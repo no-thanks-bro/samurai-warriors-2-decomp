@@ -1,0 +1,28 @@
+# Copyrighted game data — never commit
+*.iso
+*.ISO
+*.bin
+*.elf
+/disc/
+/extracted/
+/assets/
+/build/
+/expected/
+SLUS_*
+SLES_*
+SLPM_*
+
+# Generated disassembly contains the game's code — keep local only
+/asm/
+
+# Tooling
+.venv/
+__pycache__/
+*.pyc
+/tools/bin/
+/tools/downloads/
+.splat_cache
+*.o
+*.a
+*.map
+.ninja_*
