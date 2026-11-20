@@ -1,0 +1,11 @@
+# Samurai Warriors 2 (USA) disc file listing (ISO9660 names)
+# columns: LBA  size_bytes  path
+# 7 files, 4457344010 bytes total
+     262         <dir>  /MODULES/
+   50000       2739504  /SLUS_214.62
+   51338            57  /SYSTEM.CNF
+   51339        275345  /MODULES/IOPRP300.IMG
+   51474        348944  /MODULES/MODULES.BIN
+   51645     611954688  /LINKDATA.ANS
+  350451     623179776  /LINKDATA.BNS
+  654738    3218845696  /LINKDATA.CNS

@@ -28,18 +28,46 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   containers). WSL2 Ubuntu available. No native gcc/make/binutils on Windows.
 - Plan: run the build toolchain (mips binutils, splat, compiler) in Docker.
 
+## Key facts (from triage, 2026-11-21 — details in `docs/triage.md`)
+
+- Boot ELF: `disc/SLUS_214.62`, 2,739,504 B, sha1 `fbf675a6e7b35440f08999acb01f9b34c5cb0eb4`.
+  Stripped, no symbols, no debug info. One unnamed section holding the whole image
+  (vaddr 0x100000, filesz 0x29C380, memsz 0x515000), entry 0x100008, gp 0x3A3EF0.
+- Compiler: **Metrowerks CodeWarrior for PS2** (`.comment` = "MW MIPS C Compiler (2.4.1.01)").
+  Language: **C** (45 `.c` file names in strings, no C++ markers).
+- Text 0x100000–0x356100 (~2.45 MB, ~5,700–6,200 functions). Game code (MWCC) is mostly
+  0x172000–0x356100 (~4,500 functions). Sony SDK 3.0.x libs (built with GCC) sit in
+  islands between ~0x107000 and 0x172000, mixed with game files.
+- After text: 15 VU1 microcode packets, then data / rodata / sdata, then bss to 0x615000.
+- No overlays: all EE code is in the boot ELF. One custom IOP module (KOEI_Sound_Driver).
+- No public decomp or symbols found for this or sibling Koei Musou PS2 games.
+
+## Decisions
+
+- Scope of "game code" = the MWCC-compiled functions. Sony library islands (GCC) stay as
+  assembly and do not count toward the progress number.
+- The ELF has no real sections, so the byte-identical gate is: rebuilt image bytes ==
+  original LOAD segment, then wrap to a full ELF whose sha1 matches (custom wrapper step
+  is fine).
+- Compiler to use: an MWCC PS2 build from the decomp community's standard compiler set
+  (run via wibo in Docker). Exact build to be found by test-compiling. **Downloading it
+  needs the user's OK** (asked in chat 2026-11-21); Milestone 1 does not need it.
+
 ## Phase
 
 **Phase 0 — triage & toolchain (in progress)**
 
-- [ ] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
-- [ ] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
-- [ ] Decide compiler + splat config
-- [ ] Milestone 1: byte-identical rebuild
+- [x] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
+- [ ] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md` (agent running)
+- [ ] splat config + Milestone 1: byte-identical rebuild
+- [ ] Get MWCC, find the exact build/flags that match a few functions
 
 ## Done
 
 - 2026-11-20: repo created, `.gitignore`, this file.
+- 2026-11-21: ISO extracted to `disc/` (`tools/extract_iso.py`), triage written, helper
+  scripts in `tools/` (elf_info, code_scan, xrefs, strings_scan, disasm_range, irx_scan,
+  linkdata_scan). Python venv at `.venv/` (pycdlib, rabbitizer, spimdisasm, pyelftools, capstone).
 
 ## Lessons learned
 
