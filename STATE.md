@@ -49,9 +49,10 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 - The ELF has no real sections, so the byte-identical gate is: rebuilt image bytes ==
   original LOAD segment, then wrap to a full ELF whose sha1 matches (custom wrapper step
   is fine).
-- Compiler to use: an MWCC PS2 build from the decomp community's standard compiler set
-  (run via wibo in Docker). Exact build to be found by test-compiling. **Downloading it
-  needs the user's OK** (asked in chat 2026-11-21); Milestone 1 does not need it.
+- Compiler to use: an MWCC PS2 build from the `decompme/compilers` GitHub set, run via
+  wibo in Docker, kept in `tools/compilers/<id>/` (git-ignored). The user approved this
+  download on 2026-11-21 (that source, PS2 MWCC builds only). Exact build/flags to be
+  found by test-compiling sample functions.
 
 ## Phase
 
@@ -59,8 +60,9 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 
 - [x] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
 - [x] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
-- [ ] splat config + Milestone 1: byte-identical rebuild
-- [ ] Get MWCC, find the exact build/flags that match a few functions
+- [ ] splat config + Milestone 1: byte-identical rebuild (agent running)
+- [ ] Segment map: source-file / library boundaries → `docs/segments.md`, `config/file_map.csv` (agent running)
+- [ ] Get MWCC, find the exact build/flags that match a few functions → `docs/compiler.md` (agent running)
 
 ## Done
 
