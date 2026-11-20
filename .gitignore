@@ -26,3 +26,8 @@ __pycache__/
 *.a
 *.map
 .ninja_*
+
+# Agent scratch (contains game code)
+/scratch_segmap/
+/scratch*/
+/tools/compilers/
