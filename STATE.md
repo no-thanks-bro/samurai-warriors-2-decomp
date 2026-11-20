@@ -58,7 +58,7 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 0 — triage & toolchain (in progress)**
 
 - [x] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
-- [ ] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md` (agent running)
+- [x] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
 - [ ] splat config + Milestone 1: byte-identical rebuild
 - [ ] Get MWCC, find the exact build/flags that match a few functions
 
@@ -69,10 +69,28 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   scripts in `tools/` (elf_info, code_scan, xrefs, strings_scan, disasm_range, irx_scan,
   linkdata_scan). Python venv at `.venv/` (pycdlib, rabbitizer, spimdisasm, pyelftools, capstone).
 
+- 2026-11-21: Docker toolchain image `sw2-decomp-toolchain` (Debian trixie; binutils
+  mips-linux-gnu 2.44 + decompals PS2 binutils 0.10; splat 0.50.1, spimdisasm 1.42.4,
+  rabbitizer 1.16.2, asm-differ, m2c, objdiff-cli 3.8.3, wibo 1.2.0, ninja, make). No
+  compiler in it yet. Smoke test (toy ELF split → rebuild → byte-identical) passes.
+
 ## Lessons learned
 
-_(none yet)_
+- Debian's stock mips binutils handle R5900 fine (`-march=r5900`); no custom build needed.
+- rabbitizer 1.16.2 cannot decode EE 3-operand `multu rd,rs,rt` → such functions come out
+  as `.word` (bytes still match, just unreadable). Watch for it; may need a workaround.
+- `/work` is a 9p mount of C:\ — old 32-bit tools may fail `stat()` (EOVERFLOW) there;
+  if a compiler misbehaves, compile under `/tmp` in the container or use a Docker volume.
+- gas adds R5900 short-loop NOPs only in `.set reorder` mode; splat output is noreorder (safe).
+- Whole-file rebuild recipe (from sly1): split as `[0, databin, elf_header]` + code
+  segment + databin trailer, link with splat's script, `objcopy -O binary`, compare sha1.
+- Reference MWCC PS2 project: Persona 4 decomp (MWCCPS2 3.0.1 via wibo, `mwccgap` for
+  INCLUDE_ASM, splat `compiler: MWCCPS2`).
 
 ## How to build / verify
 
-_(not set up yet)_
+- Build image: `tools/dk.sh --build` (Git Bash) or `.	ools\dk.ps1 --build`.
+- Run anything in the container (repo at `/work`): `tools/dk.sh <cmd> [args]`.
+- Toolchain self-check: `tools/smoke_test.sh` → must end with `SMOKE TEST: PASS`.
+- Extract the disc: `.venv/Scripts/python tools/extract_iso.py "<iso>" disc`.
+- Game build / match check: _(not set up yet — Milestone 1)_
