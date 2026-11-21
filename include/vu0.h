@@ -37,8 +37,8 @@
  *  - The fixed registers are clobbered ("$6"/"$7"/"$8"/"$9"); "memory" is clobbered.
  *  - Unused helpers emit no code [V].
  *
- * Verdict per helper: SOLVED = a real game function using it matches (file in
- * staging/vu0/), BLOCK = byte-exact inside a real function whose C is not matched yet,
+ * Verdict per helper: SOLVED = a real game function using it matches (in src/ since
+ * batch 10; the four tu_00151020 ones still in staging/vu0/), BLOCK = byte-exact inside a real function whose C is not matched yet,
  * UNTESTED = written from the asm, no real-function proof yet.
  *
  * Counts below: occurrences in the 4,974 mwcc game functions / functions using it
@@ -92,7 +92,7 @@ static inline void vu0SubVector(void *d, void *a, void *b)
 }
 
 /* lqc2 vf1,(a); lqc2 vf2,(b); vmul.xyzw vf3,vf1,vf2; sqc2 vf3,(d)   6 / 6 */
-/* UNTESTED (6 sites) */
+/* SOLVED 0x332E70 (batch 10) */
 static inline void vu0MulVector(void *d, void *a, void *b)
 {
     __asm__ __volatile__(VU0_NR
@@ -184,10 +184,13 @@ static inline void vu0Normalize(void *d, void *a)
 
 /* lqc2 vf1,(a); lqc2 vf2,(b); vmul.xyz vf2,vf1,vf2; vaddy.x; vaddz.x;
  * qmfc2.ni t1,vf2; mtc1 t1,result                                   67 / 39 */
-/* SOLVED 0x3004E0 */
+/* SOLVED 0x3004E0 0x2BA210
+ * r = 0.0f is part of the original [V 0x2BA210, batch 10]: the dead zero is kept when the
+ * caller uses 0.0f later (CSE), so "mtc1 $zero" lands BEFORE the block; without a later
+ * 0.0f it disappears (0x3004E0 matches both ways). */
 static inline f32 vu0InnerProduct(void *a, void *b)
 {
-    f32 r;
+    f32 r = 0.0f;
     __asm__ __volatile__(VU0_NR
         "lqc2 $vf1, 0x0(%1)\n"
         "lqc2 $vf2, 0x0(%2)\n"
@@ -218,7 +221,7 @@ static inline void vu0OuterProduct(void *d, void *a, void *b)
 /* d = a*t + b*(1-t):  lqc2 vf1,(a); lqc2 vf2,(b); mfc1 t0,t; qmtc2.ni t0,vf3;
  * vaddw.x vf4,vf0,vf0w; vsub.x vf5,vf4,vf3; vmulax.xyzw ACC,vf1,vf3x;
  * vmaddx.xyzw vf6,vf2,vf5x; sqc2 vf6,(d)                            25 / 19 */
-/* BLOCK (exact inside 0x308030) */
+/* BLOCK (exact inside 0x308030, and twice inside 0x1FE330, batch 10) */
 static inline void vu0InterVector(void *d, void *a, void *b, f32 t)
 {
     __asm__ __volatile__(VU0_NR
@@ -327,7 +330,7 @@ static inline void vu0MulMatrix(void *d, void *a, void *b)
  * lqc2 vf1,(v); lqc2 vf2,0x30(m); lq a3,0x0(m); lq t0,0x10(m); lq t1,0x20(m);
  * vadd.xyz vf2,vf2,vf1; sq a3,0x0(d); sq t0,0x10(d); sq t1,0x20(d); sqc2 vf2,0x30(d)
  *                                                                    54 / 34 */
-/* SOLVED 0x301A30 0x1CE720 */
+/* SOLVED 0x301A30 0x1CE720 0x1FD330 0x332E70 0x335920 */
 static inline void vu0TransMatrix(void *d, void *m, void *v)
 {
     __asm__ __volatile__(VU0_NR
@@ -426,7 +429,7 @@ static inline void vu0ClampVector(void *d, void *a, void *b, f32 f)
  * mfc1 t1,f; lqc2 vf4,0(s); lqc2 vf5,0x10(s); qmtc2.ni t1,vf6; vsubx.xz vf4,vf4,vf6x;
  * vaddx.xz vf5,vf5,vf6x; sqc2 vf4,0(d); sqc2 vf5,0x10(d)                19 / 17
  * (block exact inside 0x2138E0 [V]; that function's C is not matched yet) */
-/* BLOCK (exact inside 0x2138E0) */
+/* SOLVED 0x1FD490 (batch 10); also exact inside 0x2138E0, 0x1FE330 */
 static inline void vu0GrowBoxXZ(void *d, void *s, f32 f)
 {
     __asm__ __volatile__(VU0_NR
@@ -631,7 +634,7 @@ static inline f32 vu0Micro30(f32 a, f32 b)
 
 /* mfc1 t1,x; qmtc2.ni t1,vf1; vcallms 0x20; qmfc2.i t1,vf1; mtc1 t1,r0;
  * qmfc2.ni t1,vf2; mtc1 t1,r1   (sin/cos pair)                         28 / ? */
-/* BLOCK (exact inside 0x19A780) */
+/* SOLVED 0x19A780 0x171860 (batch 10) */
 static inline void vu0Micro20(f32 x, f32 *r0, f32 *r1)
 {
     f32 a, b;
@@ -702,6 +705,25 @@ static inline void vu0Micro40(void *d, void *a)
         "sqc2 $vf18, 0x20(%0)\n"
         "sqc2 $vf19, 0x30(%0)\n"
         VU0_RE : : "r"(d), "r"(a) : "memory", "$9");
+}
+
+/* --------------------------------------------- added in batch 10 (at the end) ---- */
+
+/* sceVu0CopyMatrix: lq a2,0x0(s); lq a3,0x10(s); lq t0,0x20(s); lq t1,0x30(s);
+ * sq a2,0x0(d); sq a3,0x10(d); sq t0,0x20(d); sq t1,0x30(d)  (no COP2 at all)      */
+/* SOLVED 0x335920 */
+static inline void vu0CopyMatrix(void *d, void *s)
+{
+    __asm__ __volatile__(VU0_NR
+        "lq $6, 0x0(%1)\n"
+        "lq $7, 0x10(%1)\n"
+        "lq $8, 0x20(%1)\n"
+        "lq $9, 0x30(%1)\n"
+        "sq $6, 0x0(%0)\n"
+        "sq $7, 0x10(%0)\n"
+        "sq $8, 0x20(%0)\n"
+        "sq $9, 0x30(%0)\n"
+        VU0_RE : : "r"(d), "r"(s) : "memory", "$6", "$7", "$8", "$9");
 }
 
 #endif /* VU0_H */

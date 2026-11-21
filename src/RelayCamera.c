@@ -16,6 +16,7 @@
 #include "linkdata.h"
 #include "macros.h"
 #include "types.h"
+#include "vu0.h"
 
 #define SCE_GS_SET_SCISSOR(scax0, scax1, scay0, scay1) \
     ((u64)(scax0) | ((u64)(scax1) << 16) | ((u64)(scay0) << 32) | ((u64)(scay1) << 48))
@@ -85,7 +86,6 @@ extern void func_00196100(void);
 extern void func_001FCB90(void);
 extern u8 *func_002211D0(int, int);
 
-extern Camera *D_0039C4C0; /* current camera */
 extern int D_0039C650;
 extern Camera *D_0039C7F0;  /* .sbss */
 extern Vec4 D_005F3150[4];  /* .bss matrix */
@@ -114,7 +114,26 @@ void func_003439F0(void) {
     func_00102E90(D_005F33E0.buf);
 }
 
-INCLUDE_ASM("asm/nonmatchings/RelayCamera", func_00343A10);
+//@ func_00343A10 0x343A10
+void func_00343A10(RelayCam *r) {
+    Vec4 v;
+    Camera *cam = r->cam;
+    RelayKey *k = r->key;
+    v[0] = k->eye[0];
+    v[1] = k->eye[1];
+    v[2] = k->eye[2];
+    v[3] = 0.0f;
+    vu0ApplyMatrix(v, r->mat, v);
+    vu0AddVector(cam->eye, v, r->pos->v);
+    v[0] = k->at[0];
+    v[1] = k->at[1];
+    v[2] = k->at[2];
+    v[3] = 0.0f;
+    vu0ApplyMatrix(v, r->mat, v);
+    vu0AddVector(cam->at, v, r->pos->v);
+    cam->f224 = k->f18;
+    cam->f220 = k->f1C;
+}
 
 //@ func_00343B00 0x343B00
 void func_00343B00(RelayCam *r) {
@@ -142,7 +161,21 @@ void func_00343B40(Camera *cam) {
     cam->f22C = 22.4f;
 }
 
-INCLUDE_ASM("asm/nonmatchings/RelayCamera", func_00343BA0);
+//@ func_00343BA0 0x343BA0
+void func_00343BA0(Vec4s *pos, int idx, float rot) {
+    RelayCam *const r = &D_005F33E0;
+    D_0039C7F0 = 0;
+    func_00343B00(r);
+    r->cam = &D_005F31A0;
+    func_00179EC0(&D_005F31A0);
+    func_00343B40(r->cam);
+    r->pos = &D_005F3190;
+    vu0CopyVector(r->pos, pos);
+    r->key = (RelayKey *)((u8 *)r->buf + r->buf->e[0].ofs) + idx;
+    r->mat = D_005F3150;
+    vu0UnitMatrix(r->mat);
+    vu0Micro70(r->mat, r->mat, rot);
+}
 
 //@ func_00343CA0 0x343CA0
 int func_00343CA0(float dt) {

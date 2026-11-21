@@ -1,8 +1,11 @@
 /* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
    Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. Status: 34/51 MATCH with the harness defaults. Still INCLUDE_ASM:
-   15 functions that use VU0 (guide section 7, not attempted) and 2 parked attempts
-   (func_001FCB90 register colouring, func_001FDAA0 stack slot) in nonmatching/StgTexture/.
+   tools/mwcc_try.py. Status: 38/51 MATCH with the harness defaults. VU0 functions use
+   include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 parked;
+   0x1FB080 / 0x1FE170 have a VU0 block with C instructions inside = class D, parked on
+   sight; 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50, 0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE660 not
+   attempted yet). Parked attempts in nonmatching/StgTexture/: func_001FCB90 (register
+   colouring), func_001FDAA0 (stack slot), func_001FE330 (min.s colouring).
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
    to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
    object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
@@ -23,6 +26,7 @@
 #include "types.h"
 #include "SecretsScene.h"
 #include "ObjAction.h"
+#include "vu0.h"
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -34,6 +38,16 @@
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
 #define PKT64(a, b) do { u64 *_q = SPR(u64 *, 0x158); _q[0] = (a); _q[1] = (b); SPR(u64 *, 0x158) = _q + 2; } while (0)
+/* ---- VU0 functions (batch 10, include/vu0.h) ---- */
+typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) StMat;
+typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) StVec;
+/* abs.s through asm, as fminf_ee; volatile: a plain asm is scheduled after the next constant */
+static inline f32 fabsf_ee(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
 
 /* Obj70 (0x70-byte object, array at SPR 0x1D0): include/types.h */
 
@@ -83,7 +97,7 @@ extern int D_005830FC[];
 extern u8 *D_0039C5F0;
 extern float D_0039C648[2];
 
-int func_001FACE0(void *a, void *b, int c);
+void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 int func_001FBB50(void *a, void *b, int c, float f);
 void func_00197320(Obj70 *o);
 void func_00206AA0(int, int);
@@ -97,7 +111,6 @@ void func_00250970(Obj70 *o, float *pos, Chara *c, int n);
 int func_00208260(int a);
 void func_001FD330(Obj70 *o);
 int func_001FBE10(void *a, void *b);
-extern u8 *D_0039C4C0;
 void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
 void func_001FD8E0(Obj70 *o, void *sel);
 int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
@@ -127,7 +140,6 @@ typedef struct {
     u8 pad6[0x30 - 6];
     u16 e[1];           /* 0x30 first entry (u16 id first) */
 } Rec2081F0;
-Rec2081F0 *func_002081F0(int id);
 u16 *func_002082B0(u16 *e);
 u32 func_00210670(int id);
 u8 *func_00210690(int id);
@@ -142,7 +154,27 @@ u8 func_002082E0(u16 *e, u8 v);
 u8 func_00208310(u16 *e, u8 v);
 u8 func_00208340(u16 *e, u8 v);
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FACE0);
+extern void func_002166E0(SecHit *, int);
+//@ func_001FACE0 0x1FACE0
+void func_001FACE0(SecHit *o, void *b, int c) {
+    o->f18.w = 0;
+    o->f14 = 1.0f;
+    vu0SubVector((void *)0x700006E0, o->f4, o->f0);
+    SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+    vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+    if (!(0.1f <= vu0DistanceXZ((void *)0x700006E0, (void *)0x700000C0))) {
+        o->f18.w = 0x8000;
+    } else {
+        SPR(u8, 0x708) = c ? 2 : 0;
+        SPR(u8, 0x709) = func_00342130(o);
+        if (SPR(u8, 0x709)) {
+            func_00341980(o, 2);
+            if (!c || !(D_004E2F70[0] & 8)) {
+                func_002166E0(o, 0);
+            }
+        }
+    }
+}
 
 //@ func_001FAEB0 0x1faeb0
 void func_001FAEB0(void *a, void *b) {
@@ -154,8 +186,27 @@ void func_001FAED0(void *a, int c) {
     func_001FACE0(a, NULL, c);
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FAEF0);
+/* same hit test as SecretsScene func_001FAA80 (SecHit: include/types.h) */
+//@ func_001FAEF0 0x1FAEF0
+int func_001FAEF0(SecHit *o, int a) {
+    o->f18.w = 0;
+    o->f14 = 1.0f;
+    vu0SubVector((void *)0x700006E0, o->f4, o->f0);
+    vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+    SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+    SPR(u8, 0x708) = 0;
+    SPR(int, 0x70C) = a;
+    if (!(0.1f <= vu0DistanceXZ((void *)0x700006E0, (void *)0x700000C0))) {
+        SPR(u8, 0x708) |= 1;
+    }
+    SPR(u8, 0x709) = func_00342130(o);
+    if (SPR(u8, 0x709)) {
+        func_002166E0(o, 3);
+    }
+    return SPR(int, 0x738) & 0x200;
+}
 
+/* class D (VU0 block with C inside), parked on sight - batch 10 */
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB080);
 
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB290);
@@ -174,14 +225,14 @@ void func_001FC070(int a) {
     if (!(D_004E2F70[0] & 0x100000) && a != 4) {
         c = func_001FA680();
         if (c) {
-            func_001FBE10(c->f90, D_0039C4C0 + 0x1C0);
+            func_001FBE10(c->f90, (u8 *)D_0039C4C0 + 0x1C0);
             c = &D_00484350[0];
         } else if (a == 3) {
             c = &D_00484350[1];
         } else {
             c = &D_00484350[0];
         }
-        func_001FBE10(c->f90, D_0039C4C0 + 0x1C0);
+        func_001FBE10(c->f90, (u8 *)D_0039C4C0 + 0x1C0);
     }
 }
 
@@ -494,9 +545,60 @@ void func_001FD2A0(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FD330);
+//@ func_001FD330 0x1FD330
+void func_001FD330(Obj70 *o) {
+    StMat m;
+    f32 a = o->f50;
+    if (!(0.05235988f <= fabsf_ee(a))) {
+        o->f50 = 0.0f;
+        o->f5B = 0;
+    } else if (!(0.05235988f <= fabsf_ee(a - 1.5707964f))) {
+        o->f50 = 1.5707964f;
+        o->f5B = 3;
+    } else if (!(0.05235988f <= fabsf_ee(1.5707964f + a))) {
+        o->f50 = -1.5707964f;
+        o->f5B = 1;
+    } else if (!(0.05235988f <= fabsf_ee(a - 3.1415927f)) || !(0.05235988f <= fabsf_ee(3.1415927f + a))) {
+        o->f50 = 3.1415927f;
+        o->f5B = 2;
+    }
+    if (o->f5B != 4) {
+        vu0Micro70(&m, (void *)0x70000000, o->f50);
+        vu0TransMatrix(o, &m, (u8 *)o + 0x30);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FD490);
+typedef struct { StVec a, b; } StBox;
+extern int func_00197010(void);
+extern int func_00197000(void);
+extern void func_00208390(StMat *m, u16 *e);
+extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
+//@ func_001FD490 0x1FD490
+int func_001FD490(Obj70 *o, u16 *e, void *k, int f) {
+    StMat m;
+    StBox *b;
+    int i;
+    if (func_00197060()) {
+        return func_00197010();
+    }
+    i = func_00197000();
+    b = &SPR(StBox *, 0x1D4)[i];
+    if (o->f56 == 0xFFFF) {
+        o->f56 = i;
+    }
+    if (e) {
+        func_00208390(&m, e);
+        vu0ApplyMatrix(&b->a, &m, k);
+        vu0ApplyMatrix(&b->b, &m, (StVec *)k + 1);
+        func_00196DB0(b, o, b);
+    } else {
+        func_00196DB0(b, o, k);
+    }
+    if (f) {
+        vu0GrowBoxXZ(b, b, 3.0f);
+    }
+    return func_00197010();
+}
 
 //@ func_001FD5F0 0x1fd5f0
 u8 func_001FD5F0(Obj70 *o, u16 *x) {
@@ -750,8 +852,10 @@ void func_001FE070(Obj70 *o, int a, int b) {
     }
 }
 
+/* class D (VU0 block with C inside), parked on sight - batch 10 */
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE170);
 
+/* PARKED: nonmatching/StgTexture/func_001FE330.c (95.2%, VU0 exact; min.s register colouring) */
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE330);
 
 //@ func_001FE520 0x1fe520

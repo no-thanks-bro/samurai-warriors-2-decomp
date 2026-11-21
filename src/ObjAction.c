@@ -3,9 +3,9 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
    per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 40/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 4 parked attempts
-   in nonmatching/ObjAction/ (func_002B9B40, func_002BA400, func_002BA650, func_002BB4A0) and
-   2 VU0 functions (func_002BA170, func_002BA210, guide section 7). Batch 7 added
+   Status: 42/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 4 parked attempts
+   in nonmatching/ObjAction/ (func_002B9B40, func_002BA400, func_002BA650, func_002BB4A0); the
+   VU0 functions func_002BA170 / func_002BA210 use include/vu0.h (batches 9-10). Batch 7 added
    func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
 
    Data of this unit:
@@ -22,6 +22,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "ObjAction.h"
+#include "vu0.h"
 
 /* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
 
@@ -98,7 +99,6 @@ extern void func_00250F60(void);
 extern u8 *func_0030AAB0(void);
 extern u8 *func_0030AAC0(void);
 extern int func_00309B10(int);
-extern void func_00118950(void *p, int c, u32 n);
 extern void func_00302410(void);
 extern void func_00303010(void);
 extern void func_00307DB0(void);
@@ -353,18 +353,69 @@ void func_002BA080(int mode, u8 a1)
     }
 }
 
-/* SKIPPED (VU0) func_002BA170 (0xA0): func_002BA170(int a0, u8 *p1, u8 *p2, int a3, float *t0):
-   writes (p2[0]-p1[0], 0, p2[1]-p1[1], 0) as floats to t0[0..3], then a VU0 cross product with
-   the scratchpad vector at 0x70000010 (lqc2 / vopmula / vopmsub / vsub.w / sqc2) into a 16-byte
-   stack vector, and calls func_002B9B40(a0, p1, p2, func_002BA210, &ctx) with
-   ctx = { vec, a3, t0, 0 } at sp+0x10..0x2C. */
-INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA170);
+/* func_002BA170 / func_002BA210: nearest crossing of the segment p1-p2 (direction dir, on
+   the stack of the caller) with the objects func_002B9B40 visits; the result point goes to out.
+   The object's first 0x40 bytes are its matrix. */
+typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) OaVec;
+typedef struct {
+    OaVec v;        /* 0x00 dir x (scratchpad 0x70000010) */
+    OaVec *out;     /* 0x10 */
+    OaVec *dir;     /* 0x14 */
+    f32 best;       /* 0x18 */
+    int found;      /* 0x1C */
+} OaCtx;            /* on the stack at sp+0x10 */
+typedef struct { u8 pad[0x10]; OaVec a; OaVec b; } OaRec;   /* func_002081F0 record */
+int func_002BA210(Obj70 *, u8 *);
+//@ func_002BA170 0x2BA170
+void func_002BA170(int a0, u8 *p1, u8 *p2, OaVec *out, f32 *dir)
+{
+    OaCtx ctx;
 
-/* SKIPPED (VU0) func_002BA210 (0x1F0): func_002B9B40 callback (Obj70 *, ctx *): reads the object's
-   matrix via func_002081F0(o->f54) and transforms points with lqc2 vf1-vf4 / vmula / vmadd /
-   sqc2, qmtc2.ni, side tests against ctx's vector (calls func_002BA9E0/func_002BA8C0-like
-   flag updates). */
-INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA210);
+    dir[0] = p2[0] - p1[0];
+    dir[1] = 0.0f;
+    dir[2] = p2[1] - p1[1];
+    dir[3] = 0.0f;
+    vu0OuterProduct(&ctx.v, dir, (void *)0x70000010);
+    ctx.out = out;
+    ctx.dir = (OaVec *)dir;
+    ctx.found = 0;
+    func_002B9B40(a0, p1, p2, func_002BA210, (u8 *)&ctx);
+}
+
+/* vu0InnerProduct's r = 0.0f puts the compare's "mtc1 $zero" before the block (include/vu0.h) */
+//@ func_002BA210 0x2BA210
+int func_002BA210(Obj70 *o, u8 *p) {
+    OaCtx *c = (OaCtx *)p;
+    OaVec b;
+    OaVec a;
+    OaVec d;
+    OaVec m;
+    OaVec t;
+    OaRec *r;
+    f32 k;
+
+    r = func_002081F0(o->f54);
+    vu0ApplyMatrix(&a, o, &r->a);
+    vu0ApplyMatrix(&b, o, &r->b);
+    vu0SubVector(&d, &b, &a);
+    k = vu0InnerProduct(c->dir, &d);
+    if (k > 0.0f) {
+        vu0CopyVector(&m, &a);
+    } else {
+        vu0ScaleVector(&t, c->dir, k);
+        vu0AddVector(&m, &a, &t);
+    }
+    k = vu0InnerProduct(c->dir, &m);
+    if (c->found == 0 || !(c->best <= k)) {
+        c->best = k;
+        k = vu0InnerProduct(&c->v, &d);
+        vu0ScaleVector(&t, &c->v, 0.5f * k);
+        vu0AddVector(c->out, &m, &t);
+        c->out->y += 0.5f * d.y;
+        c->found = 1;
+    }
+    return 1;
+}
 
 /* PARKED: nonmatching/ObjAction/func_002BA400.c (unfolded loop guard (j = 1 kept, j*3 recomputed) + kept k guard) */
 INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA400);

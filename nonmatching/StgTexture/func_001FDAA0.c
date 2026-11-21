@@ -87,7 +87,6 @@ void func_00250970(Obj70 *o, float *pos, Chara *c, int n);
 int func_00208260(int a);
 void func_001FD330(Obj70 *o);
 int func_001FBE10(void *a, void *b);
-extern u8 *D_0039C4C0;
 void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
 void func_001FD8E0(Obj70 *o, void *sel);
 int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
@@ -117,7 +116,6 @@ typedef struct {
     u8 pad6[0x30 - 6];
     u16 e[1];           /* 0x30 first entry (u16 id first) */
 } Rec2081F0;
-Rec2081F0 *func_002081F0(int id);
 u16 *func_002082B0(u16 *e);
 u32 func_00210670(int id);
 u8 *func_00210690(int id);

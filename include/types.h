@@ -111,9 +111,10 @@ extern Info64 *D_004C7844[];
 /* Stage object, 0x70 bytes; array at SPR 0x1D0 (`*(Obj70 **)0x700001D0`), count from
  * func_00196F70(). Owner unknown (StgTexture.c, ObjAction.c). Offsets [V], meanings [I]. */
 typedef struct {
-    u8 pad00[0x54];
+    u8 pad00[0x50];  /* 0x00 matrix (0x30: position row; VU0 helpers take the object) */
+    f32 f50;        /* 0x50 angle (StgTexture func_001FD330) */
     u16 f54;        /* 0x54 id (func_002081B0 / func_002081F0 key) */
-    u8 pad56[2];
+    u16 f56;        /* 0x56 box index (StgTexture func_001FD490), 0xFFFF = none */
     u16 f58;        /* 0x58 0xFFFF = none */
     u8 f5A;         /* 0x5A */
     u8 f5B;         /* 0x5B */
@@ -130,7 +131,10 @@ typedef struct {
     u8 f69;         /* 0x69 flags 1, 2, 4, 8, 0x40 (ObjAction) */
     u8 f6A;         /* 0x6A ObjAction slot index, 0xFF = none */
     u8 f6B;         /* 0x6B */
-    u8 pad6C[4];
+    u8 f6C;         /* 0x6C cell of the box min (StgTexture func_001FE330) */
+    u8 f6D;
+    u8 f6E;         /* 0x6E cell of the box max */
+    u8 f6F;
 } Obj70; /* 0x70 */
 
 /* Node of a grid-cell object list (func_00194990, Stage.c; StgTexture.c, ObjAction.c).
@@ -235,6 +239,7 @@ inline int ready_4E5BCE(void) {
 /* ---- functions of units that are still asm ---- */
 
 u64 func_001077F0(void *tex, int vram, int cbp);    /* tu_00106E30: texture upload, returns a handle */
+void func_00118950(void *p, int c, u32 n);         /* tu_00118670: fill memory (ObjAction.c, tu_00147B30.c) */
 void func_00118BC0(void *p, u32 size);              /* tu_00118670: clear memory */
 void func_00118920(void *p, u32 qw);                /* tu_00118670: clear (StgTexture.c, ObjAction.c) */
 void func_00118E30(void *dst, void *src, u32 size); /* tu_00118670: memcpy (sc_ubase.c, ObjAction.c) */
@@ -242,6 +247,7 @@ void func_00118E30(void *dst, void *src, u32 size); /* tu_00118670: memcpy (sc_u
 typedef struct {
     u8 pad0[0x14];
     u16 w;              /* 0x14 */
+    u16 h;              /* 0x16 (SceneLoading.c) */
 } TexInfo;
 TexInfo *func_001072C0(void *tim);                  /* (SceneChapterTitle.c, SceneLoading.c) */
 u64 *func_00105980(u64 tex, int a);                 /* GS packet for a texture handle (StateInitialize.c, SceneChapterTitle.c) */
@@ -256,5 +262,32 @@ void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
 /* tu_002081B0: byte k of object record id. The callee masks id to u16 (andi 0xFFFF), but
  * declared `int` here: StgTexture.c passes an `int id` without a mask. */
 u8 func_002081B0(int id, int k);
+
+/* current camera / view (0x1C0: view matrix), set by RelayCamera.c and others; 184 refs
+ * (RelayCamera.c, StgTexture.c, Bullet.c) */
+extern void *D_0039C4C0;
+
+/* hit-test record (0x30): two point (vector) pointers, the character, flags. SecretsScene.c
+ * and StgTexture.c run VU0 tests on it (scratchpad work area 0x6E0..0x73F, a copy at
+ * SPR 0x720); the tests are done by func_00342130 (owner still asm). */
+typedef struct { f32 v[4]; } __attribute__((aligned(16))) HitVec;
+typedef struct SecHit {
+    void *f0;           /* 0x00 point */
+    void *f4;           /* 0x04 point */
+    Chara *f8;          /* 0x08 */
+    float fC;           /* 0x0C */
+    float f10;          /* 0x10 */
+    float f14;          /* 0x14 */
+    union { int w; u8 b; } f18; /* 0x18 flags (word ops; the low byte is also tested alone) */
+    u8 pad1C[4];
+    HitVec f20;         /* 0x20 */
+} SecHit;
+u8 func_00342130(SecHit *h);
+void func_00341980(SecHit *h, int a);   /* (SecretsScene.c, StgTexture.c) */
+
+/* tu_002081B0: object record by id (u16: tu_00332E20 0x335920 masks the argument). Views:
+ * entry count u16 at 0x4 and entry list at 0x30 (StgTexture.c Rec2081F0), two vectors at
+ * 0x10 / 0x20 (ObjAction.c), 0x30 / 0x40 (tu_00332E20.c) */
+void *func_002081F0(u16 id);
 
 #endif /* TYPES_H */

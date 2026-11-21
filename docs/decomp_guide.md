@@ -33,7 +33,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   decompiling a unit's functions together lets you share its types and statics.
 - **Overview of a unit:** `tools/dk.sh python3 tools/funcasm.py --unit SecretsScene` - one
   line per function: address, size, `C`/`asm` (still an `INCLUDE_ASM` line), number of calls,
-  `VU0` (skip, section 7), `FPU`, and the class if not `mwcc`.
+  `VU0` (uses COP2: write it with `include/vu0.h`, section 7), `FPU`, and the class if not `mwcc`.
 - **Read a function:** `tools/dk.sh python3 tools/funcasm.py 0x1F90B0 [0x1F9200 ...] --refs`
   (addresses or names). Compact view: `ADDR  mnemonic operands`, a delay-slot instruction
   indented one more space, labels `.L<addr>:`, alignment nops after the end dropped. Line
@@ -67,7 +67,8 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      signatures; m2c.py renames reads of unset `$t0`-`$t3` to `arg4`..`arg7` (add them
      to the parameter list), outgoing arguments 5-8 of calls you read from the asm;
    - VU0 macro ops, `lqc2/sqc2`, `min.s/max.s`, `vsqrt` stay as
-     `M2C_ERROR(unknown instruction ...)`; the EE accumulator ops (`mula.s`, `madd.s` ...)
+     `M2C_ERROR(unknown instruction ...)` (replace each VU0 block by its `vu0.h` helper,
+     section 7); the EE accumulator ops (`mula.s`, `madd.s` ...)
      are rewritten with `$f31` as ACC so the arithmetic shows;
    - `Read from unset register $tN` after a call: a value kept in a temp register
      across the call; use the variable from before the call;
@@ -153,8 +154,9 @@ Shared declarations go to `include/`:
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, prototypes `func_00101440`, `func_001077F0`, `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
+| `include/vu0.h` | the game's VU0 inline helpers (section 7) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -497,6 +499,36 @@ leaves nops before labels by itself - never add nops by hand.
   jump tables (section 5). `st = 0; switch (a) { case 0: st = 0; break; ... }` gives the
   `v1 = 0` in the bounds-check delay slot plus a `b join` stub for case 0.
 
+**Floating point (batch 10)**
+- *`mula.s` takes the RIGHT product*: `x*x + z*z` compiles as `mula.s z,z; madd.s x,x`
+  (DistantView 0x23ABD0: the original `mula` on z needed `d.x * d.x + d.z * d.z`).
+- *Which FPR an madd operand gets follows the loads*: table values read into locals in a
+  fixed order (`f32 ta = A60[dir]; f32 tb = A90[dir];` then `s * tb + c * ta`) gave the
+  original registers where the inline reads did not (sc_ubase 0x19A780).
+- *`x *= c` keeps the variable first*: `mul.s f0, f2(x), f0(45.0)` came from `s *= 45.0f;`;
+  both `s * 45.0f` and `45.0f * s` put the constant first (MotionManager 0x171860).
+- *Integer clamp spelling*: `(v) > 0x63F ? 0x63F : (v)` gives `slti at, v, 0x640; bnez`
+  (`MIN(v, 0x63F)` gave `slti 0x63F; beqz`) - sc_ubase 0x19A780; the game's MIN is
+  `((a) > (b) ? (b) : (a))` for floats too (`SL_MIN(1.0f, t)` -> `c.le.s 1,t; bc1t`, 0x3542E0).
+- *Angle wrap with a `b join` after the last arm* = an inline with returns:
+  ```c
+  static inline f32 wrap_pi(f32 a) { if (3.1415927f < a) return a - 6.2831855f;
+      if (!(-3.1415927f < a)) return 6.2831855f + a; return a; }   /* 0x1C4330 */
+  ```
+  (if/else-if, ?: and the inverted ternary all gave other branches.)
+- *One-ulp constants*: 0x3C23D70B = `0.1f * 0.1f` (squared-distance threshold, Field
+  0x18D8E0), 0x3B03126E = `0.02f / 10.0f` (StgTexture 0x1FE330).
+
+**Control flow / registers (batch 10)**
+- *An early `return` in one arm of an if/else got its own epilogue copy*; the original's
+  `b end` with the store in the delay slot = write the plain if/else (SecretsScene 0x1FAA80).
+- *A local copy of a parameter changes the s-registers*: `SecHit *o = a;` swapped s0/s1
+  against using the parameter `SecHit *o` directly (StgTexture 0x1FACE0).
+- *Loop that reads `vt[i - 2]` and writes `vt[i]`*: the original walked the store with a
+  pointer IV and kept the read indexed: `for (i = 2, p = &vt[2]; i < 18; i++, p++) p->x =
+  16.0f + vt[i - 2].x;` (0x23B120); `pk->v[k].f` indexed keeps the IV on the packet base with
+  the member offsets folded (0x23ADC0).
+
 **Types, conversions, calls**
 - `u8` parameter -> `andi 0xff` in the callee; if the original compares a raw `a0`, the
   parameter is `int`. Return type shows in the callee only: `u16` adds `andi 0xFFFF` before
@@ -555,31 +587,87 @@ leaves nops before labels by itself - never add nops by hand.
   store forces a reload of the pointer), a `u64 *_q = SPR; _q[0] = a; _q[1] = b;
   SPR = _q + 2` macro for qwords (no reload) - see `PKT32`/`PKT64` in `src/StgTexture.c`.
 
-## 7. VU0 / inline-asm functions: skip for now
+## 7. VU0 functions: `include/vu0.h`
 
-A function whose asm uses COP2 - `lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `ctc2`, `cfc2`,
-`vcallms`, or any VU0 macro op (`vmulax.xyzw`, `vsub.xyzw`, `vsqrt`, `vnop` ...) - stays an
-`INCLUDE_ASM` line: no attempt, no nonmatching file. `funcasm.py --unit` marks them `VU0`.
-More than 20 harness runs on four such functions gave no match; a dedicated study comes
-first.
-Known so far (for that study; best attempts in `nonmatching/Bullet/func_001B4BD0.c`,
-`nonmatching/sc_ubase/func_0019A780.c`, `nonmatching/RelayCamera/func_00343A10.c`):
+A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
+`v...` macro op) is decompiled like any other; each VU0 block becomes one call of a helper
+from `include/vu0.h` (`funcasm.py --unit` marks such functions `VU0`). Background and the
+evidence: `docs/notes/vu0_study.md` (70+ functions matched this way, batches 9-10).
 
-- MWCC accepts GCC-style `__asm__ __volatile__("..." : outs : ins : clobbers)` with VU0
-  mnemonics, `"r"`/`"f"` operands, `$8`-style registers and multi-line strings; operands are
-  evaluated in operand-list order. CW-style `asm { lqc2 vf1, 0(a) }` also assembles, but
-  evaluates inline-function arguments right to left, takes C names like `v0`/`a0` as
-  registers, and is optimised (`sqc2` + `lqc2` of one address became `vmove`) unless
-  `#pragma volatileasm on`.
-- MWCC schedules C code into asm blocks, and its peephole pass folds `addiu rX, base, off`
-  into the asm memory operand (`lqc2 $vf1, 0x20($s0)`) where the original keeps the
-  register. `#pragma peephole off` fixes that but breaks matched functions in other units,
-  so it would have to be limited to one function.
-- **Unsolved:** MWCC puts a `nop` between `mfc1 $8, %2` and `qmtc2.ni $8, $vf2` inside the
-  asm block; the original has none. Tried without effect: `.set noreorder/nomacro/noat/
-  asm_nonvolatile`, `#pragma nomacro on`, `-flag nomacro`, an `"r"` operand.
-- Not tried yet: `#pragma enable_vu0_registers`, `cse_vector_type`, `.set asm_volatile`,
-  whole functions written as `asm`, `#pragma peephole` push/pop per function.
+**The recipe** (all helpers in `vu0.h` follow it; a new one must too): a `static inline`
+function with `void *` parameters, destination first, whose body is one GCC-style
+`__asm__ __volatile__("..." : outs : ins : clobbers)` with the text starting with
+`".set noreorder\n"` and ending with `".set reorder\n"` (`VU0_NR` / `VU0_RE`). Inside such a
+block MWCC does not schedule, does not insert the `mfc1`->`qmtc2` hazard nop and does not
+fold `addiu rX, base, off` into the memory operands - exactly like the original. No
+pragma and no flag (`#pragma peephole off` must not be used; CW-style `asm {}` and
+reorder-mode text reorder the block). Floats are `"f"` operands moved with `mfc1` into the
+fixed GPR the original uses (`$8`, or `$9` for micro calls/results); fixed registers and
+`"memory"` are clobbers. A macro instead of the inline function swaps operand registers.
+
+**Recognising the blocks** (`vu0_study.md` section 6; the header comment of each helper
+gives its exact instruction sequence):
+
+| asm | helper |
+| --- | --- |
+| `lq $a2, 0(rA)` right before `sq $a2, 0(rB)` (also in functions without COP2) | `vu0CopyVector(dst, src)` |
+| `lqc2 vf1/vf2`, `vadd/vsub/vmul.xyzw vf3`, `sqc2 vf3` | `vu0Add/Sub/MulVector` |
+| `lqc2 vf1; mfc1 t0; qmtc2.ni t0,vf2; vmulx.xyzw vf3` | `vu0ScaleVector` (vf4/vf5 + `.xyz`: `vu0ScaleVectorXYZ`) |
+| `... vdiv Q,vf0w,vf2x; vwaitq; vmulq` | `vu0DivVector` |
+| `vmul.xyz vf2,vf1,vf1; vaddy.x; vaddz.x; vsqrt ...; vmulq.xyz vf3` | `vu0Normalize` |
+| `vmul.xyz; vaddy.x; vaddz.x; qmfc2.ni t1` | `vu0InnerProduct` |
+| `vopmula.xyz; vopmsub.xyz; vsub.w` | `vu0OuterProduct` |
+| `lqc2 vf1..vf4, 0..0x30(m); lqc2 vf5; vmulax/vmadday/vmaddaz/vmaddw vf6` | `vu0ApplyMatrix` |
+| `vsub vf1,vf0,vf0; vadd.w; vmr32 x3; sqc2 0x30..0` | `vu0UnitMatrix` |
+| `lqc2 vf4..vf7; addi a3,zero,4; 1: ...; bne; vnop` | `vu0MulMatrix` |
+| `lq a3/t0/t1; vadd.xyz vf2; sqc2 vf2, 0x30` | `vu0TransMatrix` |
+| `lq a2/a3/t0/t1, 0..0x30(s)` then four `sq` (no COP2) | `vu0CopyMatrix` (batch 10) |
+| `vftoi4.xyzw vf2, vf1` | `vu0FTOI4Vector` |
+| `$vf31` + runs of `vnop` | distance helpers: `vmuly.x vf5` present = xyz, absent = xz; `cfc2.ni t1,vi22` at the end = with sqrt, `qmfc2.ni t1,vf4` = squared |
+| `mfc1 t0; qmtc2.ni t0,vf1; vsqrt; vwaitq; cfc2.ni t0,vi22` | `vu0Sqrt` |
+| `mfc1 t1; qmtc2.ni t1,vf1; ...; vcallms N` | `vu0MicroN` by the immediate (00/10/20/30 scalars, 40/50 vectors -> matrix, 60/70/80 matrix rotate) |
+| `mfc1 t1` *before* `lqc2 vf4/vf5` | second family: `vu0ClampVector`, `vu0GrowBoxXZ` |
+
+A sequence with no helper: add one at the END of `vu0.h` in the same form, with a comment
+giving the instruction sequence and the function it was proven on.
+
+**Usage rules**
+- Pass plain addresses (`&o->pos`, `&local`, `(void *)0x700000C0` for scratchpad vectors);
+  arguments are evaluated in operand order, destination first. A member at offset 0 is
+  passed in the base register itself.
+- Never pass a helper call as an argument of another helper: the inner one is then not
+  inlined (`jal vu0Sqrt`). Use a local: `s = vu0Sqrt(x); r = vu0Micro30(t, s);`.
+- Vector types need 16-byte alignment: `typedef struct { f32 x, y, z, w; }
+  __attribute__((aligned(16))) Vec;` (attribute before the name).
+- Only the helper's operand registers differ? Steer them like any register-allocation
+  issue (section 6): a local pointer for one operand (`Vec *b = &o->f20;`), removing such a
+  local, declaration order.
+- The C around the blocks is ordinary MWCC work (section 6 idioms apply).
+- Operand registers swapped (`lqc2 vf1, 0(v1)` where the original has v0): a local pointer
+  for one operand fixed it every time in batch 10 (`T33Vec *q = &r[1]; vu0SubVector(&d, q, r);`
+  0x332E70; `u8 *v = q + 0x10;` for TransMatrix's vector, 0x335920; `Vec *b = &o->f20;` 0x20D930).
+- `vu0InnerProduct` initialises its result (`f32 r = 0.0f;`): MWCC keeps that dead zero when the
+  caller uses 0.0f later and places its `mtc1 $zero` before the block (0x2BA210). If a
+  `mtc1 $zero` sits right before another float-returning helper's block, try the same there.
+- A static callee keeps FPRs too: the original kept f5-f8 / a2 / a3 live across calls of two
+  small static functions (SceneLoading 0x354200 / 0x354240 made `static`, 0x3542E0).
+- Scratchpad work areas: `#define SPR_HIT ((SecHit *)0x70000720)` (constant-propagated per
+  access like the original); a `SecHit *w = (SecHit *)0x70000720;` local is kept in an s-register.
+
+**Other small asm helpers** (EE FPU, not VU0, same idea): `min.s` / `max.s` / `abs.s` come
+from one-instruction inline asm (`fminf_ee` in src/SecretsScene.c, `fabsf_ee` in
+src/StgTexture.c). `abs.s` needed `__asm__ __volatile__` (a plain asm was scheduled after the
+next constant load); `__fabsf()` goes through double (`fptodp`) - never use it.
+
+**Where we stand** (batch 10): 16 of 21 attempted VU0 functions matched (most in 1-5 runs);
+in 4 of the 5 parked ones the helper blocks were exact and only C differed (register
+colouring, GS packet / pointer-increment forms); the fifth was too far off to tell. Classes from `scratch_vu0/estimate.py`: A = only proven
+helpers, B = + block-exact helpers (now mostly proven), D = park.
+
+**Park on sight**: a VU0 block with ordinary C-generated instructions inside it (a C
+`addiu`/`lw`/`sw` between the block's own instructions, a lone `vnop`, `vmini/vmax` pairs
+split by C) is not one of the helpers - the study's hypothesis is a helper written without
+`.set noreorder`; untested. Put the best attempt in `nonmatching/` and note it.
 
 ## 8. A function that will not match
 

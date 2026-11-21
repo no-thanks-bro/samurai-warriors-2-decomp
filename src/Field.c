@@ -46,6 +46,7 @@ INCLUDE_ASM("asm/nonmatchings/Field", func_0018D6C0);
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018D840);
 
+/* PARKED: nonmatching/Field/func_0018D8E0.c (96.6%, VU0 exact; addu operand order / colouring) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018D8E0);
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018DD90);

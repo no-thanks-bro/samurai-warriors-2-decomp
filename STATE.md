@@ -59,10 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 3.144% — 403 / 4,974 game functions, 69,648 / 2,215,120 bytes** in
-matching C inside the real build (37 C units), sha1 OK; all 37 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 8).
-Waiting outside the build: 31 matched VU0 functions in `staging/vu0/`.
+complete. **Progress: 3.661% — 446 / 4,974 game functions, 81,088 / 2,215,120 bytes** in
+matching C inside the real build (49 C units), sha1 OK; all 49 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 10).
+Waiting in `staging/`: `tu_00151020.c` (50 functions, 13,808 B), `Stage.c` (60) and
+`im_manager.c` (52) — the last two are being extended by batch 12.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -93,21 +94,19 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 9 (agent a2f69a251c5af1208, harness-only → `staging/tu_00151020.c`,
-  `docs/notes/batch9.md`, maybe `staging/vu0_extra.h`): first cold use of the VU0
-  helpers on the most VU0-heavy unit (0x151020–0x15FB70).
-- Batch 10 (the only agent in the real build): promote the 31 VU0 fix files from
-  `staging/vu0/` (9 into existing C units, 22 into asm units that become C units),
-  rewrite guide §7 from `docs/notes/vu0_study.md` §10, then the skipped VU0 functions of
-  existing C units (SecretsScene 0x1FA870/0x1FAA80, ModelManager 0x1C4330, ObjAction
-  0x2BA210, StgTexture's 15, SceneLoading 2, DistantView 2 + its 2 unattempted), then
-  the 20 unattempted StateConfig functions.
-- Then: promote batch 9; `Field.c`, `Stage.c`, `im_manager.c` (not started); best VU0
-  targets: effect, tu_0020ABD0, MotionManager, tu_00300B80, tu_00161620, tu_00332E20.
-- Open tool work: `rodata_range.py` needs real item sizes; `mwcc_try.py --data` does not
-  check spacing; mwccgap `INCLUDE_RODATA` rejects splat string items and mis-aligns an
-  asm item after a C literal (workaround: make every user of the literal C).
-- `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
+- Batch 12 (agent acc4f114d67fa045e, harness-only): large-function pass continuing
+  `staging/Stage.c` and `staging/im_manager.c` → `docs/notes/batch12.md`.
+- Batch 13 (the only agent in the real build): promote `staging/tu_00151020.c` (+ the 4
+  fix files left in `staging/vu0/`), then the backlog: StgTexture 8 unattempted,
+  MotionManager 15 VU0, tu_00332E20 17 VU0, StateConfig 20, Field's remaining functions.
+- Then: promote Stage / im_manager after batch 12 (note `src/Stage.c` and
+  `src/im_manager.c` already exist with one/two VU0 functions each — merge);
+  large-function pass on tu_00151020 (19 functions, 44.6 KB); DistantView's three
+  packet builders share one packet-pointer macro style (work it out once → 3 functions);
+  VU0-heavy units: effect, tu_0020ABD0, tu_00300B80, tu_00161620, tu_00147B30.
+- Open tool work: `rodata_range.py` item sizes; `--data` spacing check; mwccgap
+  `INCLUDE_RODATA` string items. `tools/split_stats.py` / `tools/shift_test.py` not
+  re-run since per-unit asm.
 
 ## Done
 
@@ -224,8 +223,29 @@ Number: `tools/dk.sh ninja progress`.
   chain 0x2277A0 → 0x227BD0 → 0x229260 must be done in that order, as static C).
   Real-build caveat: Stage 0x1954B0 matches only if 0x194F50 (parked) is static C
   defined before it. Notes: `docs/notes/batch11.md`.
+- 2026-11-22: **Batch 10** → 3.661% (446 functions, 49 C units). 27 VU0-study functions
+  promoted (12 new C units: tu_00147B30, tu_00161620, tu_0016E9E0, Stage, effect,
+  tu_001E2F60, tu_0020ABD0, tu_002179F0, im_manager, tu_00236970, tu_00300360,
+  tu_00300B80) + 16 backlog VU0 functions matched (SecretsScene now 20/20, ModelManager
+  37/37, sc_ubase 0x19A780, …); 7 parked. Guide §7 rewritten (VU0 recipe); new helper
+  `vu0CopyMatrix`; `vu0InnerProduct` corrected (`f32 r = 0.0f;` first).
+  Notes: `docs/notes/batch10.md`.
 
 ## Lessons learned
+
+- **VU0 in the real build:** 21 attempted, 16 matched; in the parked ones the VU0 blocks
+  were exact and only the surrounding C differed. Operand-register swaps were fixed each
+  time by a local pointer for one operand. `abs.s` / `min.s` / `max.s` come from
+  one-instruction asm helpers in the same style (`abs.s` needs `__volatile__`; never
+  `__fabsf()`).
+- A shared helper can be subtly wrong and still match its first users (`vu0InnerProduct`):
+  when a helper is changed, re-run every unit and staging file that includes it (done:
+  all pass).
+- Heredocs in the Bash tool lose `
+` / `\` escapes — write files containing asm
+  strings or backslashes with the Write tool, not a heredoc.
+- Budget reality: one real-build session = ~27 mechanical promotions + ~21 attempted
+  functions. Backlog lists must be sized to that; unattempted items roll forward.
 
 - **A static callee changes the caller's register allocation, not only reloads**
   (symptom: ours is one register lower everywhere). Two "pure register colouring"

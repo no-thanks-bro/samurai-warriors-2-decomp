@@ -1,5 +1,8 @@
 #include "common.h"
 #include "linkdata.h"
+#include "types.h"
+#include "ModelManager.h"
+#include "vu0.h"
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) BulletVec;
 
@@ -88,10 +91,69 @@ void func_001B4B40(Bullet *p) {
 /* func_001B4B70: nonmatching/Bullet/func_001B4B70.c (85.7%, register only) */
 INCLUDE_ASM("asm/nonmatchings/Bullet", func_001B4B70);
 
-/* func_001B4BD0: nonmatching/Bullet/func_001B4BD0.c (84.8%, VU0 inline asm) */
-INCLUDE_ASM("asm/nonmatchings/Bullet", func_001B4BD0);
+/* hit segment: four corner vectors at 0x20..0x50 */
+typedef struct {
+    u8 pad00[0x20];
+    BulletVec f20;
+    BulletVec f30;
+    BulletVec f40;
+    BulletVec f50;
+} Seg;
+typedef struct { u8 pad[0x50]; Seg *f50; } Hit;
+typedef struct { BulletVec a, b, c, d, e; } Five;
+extern int func_0016C7B0(Five *, BulletVec *, int, f32, f32);
+//@ func_001B4BD0 0x1b4bd0
+void func_001B4BD0(Bullet *p, Hit *h, BulletVec *out, int arg3) {
+    BulletVec pos;
+    Five s;
+    BulletVec m1;
+    BulletVec m2;
+    Seg *g = h->f50;
+    vu0CopyVector(&s.a, &g->f40);
+    vu0CopyVector(&s.e, &g->f40);
+    vu0CopyVector(&s.b, &g->f50);
+    vu0CopyVector(&s.c, &g->f30);
+    vu0CopyVector(&s.d, &g->f20);
+    vu0CopyVector(&pos, &p->f30);
+    pos.y += 2.0f * p->f80;
+    if (func_0016C7B0(&s, &pos, arg3, 2.0f * (2.0f * p->f80), 2.0f * p->f78)) {
+        vu0SubVector(&m1, &g->f20, &g->f30);
+        vu0ScaleVector(&m1, &m1, 0.5f);
+        vu0AddVector(&m1, &m1, &g->f30);
+        vu0SubVector(&m2, &g->f40, &g->f50);
+        vu0ScaleVector(&m2, &m2, 0.5f);
+        vu0AddVector(&m2, &m2, &g->f50);
+        vu0SubVector(out, &m1, &m2);
+        vu0Normalize(out, out);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/Bullet", func_001B4D70);
+#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
+#define PKT_SP SPR(u32 *, 0x158)
+#define PKT32(v) (*PKT_SP++ = (v))
+extern void func_0014FD40(BulletInst *);
+extern BulletVec D_00484300;
+//@ func_001B4D70 0x1b4d70
+void func_001B4D70(Bullet *p, f32 a) {
+    BulletVec t;
+    if (p->fA0 != NULL) {
+        f32 w;
+        u32 *q;
+        vu0ApplyMatrix(&t, D_0039C4C0, (u8 *)p->fA0 + 0x150);
+        w = func_001C5C10(t.z, a);
+        q = PKT_SP;
+        *q++ = 0x10000001;
+        *q++ = 0;
+        PKT_SP = q;
+        PKT32(0);
+        PKT32(0x6C010001);
+        D_00484300.w = w;
+        vu0FTOI4Vector(PKT_SP, &D_00484300);
+        PKT_SP += 4;
+        vu0Micro50((u8 *)p->fA0 + 0x120, (void *)0x700000C0, &p->f30);
+        func_0014FD40(p->fA0);
+    }
+}
 
 /* ---- 0x1b4e90: string literal (__FILE__ of Bullet.c) owned by this function:
    the unit's rodata range in config/units.csv makes the C object provide it */

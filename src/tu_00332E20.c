@@ -1,14 +1,58 @@
 #include "common.h"
+#include "types.h"
+#include "vu0.h"
+
+typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T33Vec;
+typedef struct { T33Vec r[4]; } T33Mat;
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00332E20);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00332E70);
+typedef struct { T33Mat m; T33Vec pad; } T33Ent;        /* 0x50 */
+typedef struct { T33Vec scale; T33Ent e[1]; } T33Tbl;   /* .data 0x36E650 */
+extern T33Tbl D_0036E650;
+extern T33Vec *func_002106B0(int id);
+//@ func_00332E70 0x332E70
+void func_00332E70(u16 *id, u8 k, T33Mat *out) {
+    T33Vec t;
+    T33Vec d;
+    vu0UnitMatrix(out);
+    if (k != 0) {
+        T33Tbl *const tb = &D_0036E650;
+        T33Ent *e;
+        T33Vec *r;
+        u8 i;
+        i = k - 1;
+        e = &tb->e[i];
+        r = func_002106B0(*id);
+        if (r == NULL) {
+            vu0CopyVector(&t, (void *)0x700000C0);
+        } else {
+            T33Vec *q = &r[1];
+            vu0SubVector(&d, q, r);
+            vu0MulVector(&t, &d, &tb->scale);
+        }
+        vu0SubVector(&out->r[3], &out->r[3], &t);
+        vu0TransMatrix(out, &e->m, &t);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00332F90);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00333310);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003334C0);
+typedef struct { u16 f0; } T33Y;
+typedef struct T33O { u8 pad[0x14]; T33Mat *f14; T33Y *f18; f32 f1C; } T33O;
+extern void func_00332F90(T33O *, T33Mat *);
+extern void func_002065B0(T33Mat *, int, T33Mat *, f32);
+//@ func_003334C0 0x3334c0
+void func_003334C0(T33O *o) {
+    T33Mat m;
+    T33Mat *a = o->f14;
+    T33Y *y = o->f18;
+    func_00332F90(o, &m);
+    vu0MulMatrix(&m, a, &m);
+    func_002065B0(a, y->f0, &m, o->f1C);
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00333560);
 
@@ -52,11 +96,44 @@ INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335590);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003355B0);
 
+/* PARKED: nonmatching/tu_00332E20/func_00335830.c (80%, VU0 exact; FPR colouring) */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335830);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003358B0);
+extern f32 D_00399150[];
+//@ func_003358B0 0x3358b0
+f32 func_003358B0(f32 x) {
+    f32 t = D_00399150[0] + D_00399150[1] * x;
+    f32 s = vu0Sqrt(1.0f - t * t);
+    return vu0Micro30(t, s);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335920);
+typedef struct { T33Mat m; f32 f40; int f44; u8 pad48[8]; T33Mat m50; f32 f90; void *f94; } T33Cam;
+typedef struct { u8 pad[0x54]; u16 f54; } O33;
+typedef struct { u8 pad[0x14]; O33 *f14; } T33Own;
+extern T33Cam *D_0039C2C8;
+extern int func_002081D0(int id);
+//@ func_00335920 0x335920
+T33Cam *func_00335920(T33Own *w) {
+    T33Cam *p = D_0039C2C8;
+    if (p) {
+        D_0039C2C8 = NULL;
+    }
+    if (p) {
+        O33 *o = w->f14;
+        u8 *q = (u8 *)func_002081F0(func_002081D0(o->f54)) + 0x30;
+        p->f94 = q;
+        {
+            u8 *v = q + 0x10;
+            vu0TransMatrix(&p->m50, (void *)0x70000000, v);
+        }
+        vu0MulMatrix(&p->m50, o, &p->m50);
+        vu0CopyMatrix(p, o);
+        p->f90 = -D_00399150[3];
+        p->f44 = -2;
+        p->f40 = 1.0f;
+    }
+    return p;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335A40);
 

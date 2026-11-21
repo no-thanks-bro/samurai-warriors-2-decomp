@@ -1,4 +1,5 @@
 #include "common.h"
+#include "vu0.h"
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001713B0);
 
@@ -6,7 +7,14 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00171540);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00171650);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00171860);
+//@ func_00171860 0x171860
+f32 func_00171860(f32 a) {
+    f32 s, c;
+    vu0Micro20(a, &s, &c);
+    s *= 45.0f;
+    c *= 140.0f;
+    return vu0Sqrt(c * c + s * s);
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001718D0);
 
@@ -65,9 +73,28 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179AD0);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179BE0);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179C60);
+typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
+//@ func_00179C60 0x179C60
+void func_00179C60(MmMat *m, f32 a, f32 b, f32 c, f32 d, f32 e) {
+    vu0UnitMatrix(m);
+    m->m[0][0] = c / a;
+    m->m[1][1] = c / b;
+    m->m[2][2] = (e + d) / (e - d);
+    m->m[3][2] = (-2.0f * (e * d)) / (e - d);
+    m->m[2][3] = 1.0f;
+    m->m[3][3] = 0.0f;
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179CE0);
+//@ func_00179CE0 0x179CE0
+void func_00179CE0(MmMat *m, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f, f32 g, f32 h) {
+    vu0UnitMatrix(m);
+    m->m[0][0] = a * c;
+    m->m[1][1] = b * d;
+    m->m[2][2] = 0.5f * (-h + g);
+    m->m[3][2] = 0.5f * (h + g);
+    m->m[3][0] = e;
+    m->m[3][1] = f;
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179D50);
 
@@ -83,7 +110,18 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A7F0);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A840);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A890);
+typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MmVec;
+extern void func_0017A530();
+//@ func_0017A890 0x17a890
+void func_0017A890(MmVec *a, MmVec *p, f32 s, f32 t) {
+    MmVec tmp;
+    vu0ScaleVector(&tmp, a, s * t);
+    vu0AddVector(p, p, &tmp);
+    vu0ScaleVector(p, p, t);
+    if (vu0Distance2(p, (void *)0x700000C0) > 25.0f) {
+        func_0017A530();
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A950);
 

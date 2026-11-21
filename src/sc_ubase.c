@@ -2,6 +2,7 @@
 #include "linkdata.h"
 #include "sc_ubase.h"
 #include "types.h"   /* func_00118E30 (memcpy) */
+#include "vu0.h"
 
 //@ func_0019A520 0x19a520
 int func_0019A520(u32 i) {
@@ -69,5 +70,90 @@ void func_0019A730(void) {
     D_004C7850[0] = (UBaseRec *)((u8 *)D_004C784C[0] + 4);
 }
 
-/* func_0019A780: nonmatching/sc_ubase/func_0019A780.c (67.5%, VU0 sin/cos asm block) */
-INCLUDE_ASM("asm/nonmatchings/sc_ubase", func_0019A780);
+/* func_0019A780: places a unit near (x, z) facing dir: first try straight ahead (VU0 sin/cos
+   micro call 0x20), then a randomised ring search; the table values go through locals
+   (A60 first) for the original register choice of the madd chain. Batch 10. */
+typedef struct {
+    u8 pad00[2];
+    s16 x;          /* 0x02 */
+    s16 z;          /* 0x04 */
+    u8 pad06[8];
+    u8 f0E;         /* 0x0E: angle index */
+} UbObj;
+
+extern f32 D_003772B0[];        /* angle table (another unit's .rodata) */
+extern const f32 D_00377A60[];
+extern const f32 D_00377A90[];
+extern const int D_00377AC0[8];
+extern const int D_00377AE0[8];
+extern int func_0018C5C0(f32 *p);
+extern int func_0018C740(f32 *p);
+extern int func_0021E060(s8 *cell);
+extern u16 func_0018FA80(s8 *from, s8 *to, int flag);
+
+#define SPR_RAND (*(u32 *)0x7000015C)
+
+inline u32 ub_rand(void) {
+    SPR_RAND = SPR_RAND * 0x41C64E6D + 0x3039;
+    return (SPR_RAND >> 16) & 0xFFFF;
+}
+
+/* clamp to 0..0x63F; the MIN half spelled "> 0x63F ? 0x63F : v" (slti at, 0x640) */
+#define UB_MIN(v) ((v) > 0x63F ? 0x63F : (v))
+#define CLAMP_POS(v) (UB_MIN(v) > 0 ? UB_MIN(v) : 0)
+
+typedef struct { f32 x, z; } UbPos;
+typedef struct { u8 x, z; } UbCell;
+//@ func_0019A780 0x19a780
+int func_0019A780(UbObj *obj, int dir, int x, int z) {
+    UbCell cp;
+    UbCell cb;
+    UbPos p;
+    UbPos b;
+    f32 s, c;
+    u32 r;
+    int i, j, k;
+    u32 r2;
+    s16 v;
+
+    b.x = 100.0f * x;
+    b.z = 100.0f * z;
+    cb.x = (int)b.x / 5000;
+    cb.z = (int)b.z / 5000;
+    vu0Micro20(D_003772B0[obj->f0E], &s, &c);
+    {
+        f32 ta = D_00377A60[dir];
+        f32 tb = D_00377A90[dir];
+        p.x = b.x + 1000.0f * (s * tb + c * ta);
+        p.z = b.z + 1000.0f * (c * tb - s * ta);
+    }
+    cp.x = (int)p.x / 5000;
+    cp.z = (int)p.z / 5000;
+    if (func_0018C5C0(&p.x) && func_0018C740(&p.x) && !func_0021E060((s8 *)&cp) && func_0018FA80((s8 *)&cb, (s8 *)&cp, 0) != 0xFFF) {
+        v = p.x / 100.0f;
+        obj->x = CLAMP_POS(v);
+        v = p.z / 100.0f;
+        obj->z = CLAMP_POS(v);
+        return 1;
+    }
+    r = ub_rand() % 5;
+    for (i = 0; i < 5; i++) {
+        k = (int)(r + i) % 5;
+        r2 = ub_rand() & 7;
+        for (j = 0; j < 8; j++) {
+            int d = (int)(r2 + j) % 8;
+            p.x = b.x + k * D_00377AC0[d] * 1000;
+            p.z = b.z + k * D_00377AE0[d] * 1000;
+            cp.x = (int)p.x / 5000;
+            cp.z = (int)p.z / 5000;
+            if (func_0018C5C0(&p.x) && func_0018C740(&p.x) && !func_0021E060((s8 *)&cp) && func_0018FA80((s8 *)&cb, (s8 *)&cp, 0) != 0xFFF) {
+                v = p.x / 100.0f;
+                obj->x = CLAMP_POS(v);
+                v = p.z / 100.0f;
+                obj->z = CLAMP_POS(v);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}

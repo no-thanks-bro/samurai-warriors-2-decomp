@@ -2,16 +2,15 @@
    Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Model manager: per-kind model descriptor tables (.data 0x3636B0, 0x363AB0), loaded model
    resources, GS texture allocation, and fixed pools of model instances in .bss.
-   Status: 36/37 MATCH with the harness defaults (also with -DDEFINE_DATA); func_001C4330
-   (0x5A0, VU0 inline asm) stays INCLUDE_ASM (guide section 7), structure described in the
-   comment above its line. Model / ModelInst / ModelInst2: include/model.h. Variables stay
+   Status: 37/37 MATCH with the harness defaults (also with -DDEFINE_DATA); func_001C4330
+   (VU0) with include/vu0.h since batch 10. Model / ModelInst / ModelInst2: include/model.h. Variables stay
    extern; the DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
 
    Data of this unit:
      .rodata 0x377DF0 float[3][4], 0x377E20 float[3][4], 0x377E50 float[4] (func_001C55F0)
                                                           -- defined under DEFINE_DATA
-             0x377E60 "ModelManager.c" (0xF) -- also used by the asm func_001C4330, so the C
-                      code reaches it through the extern D_00377E60 (no rodata range)
+             0x377E60 "ModelManager.c" (0xF) -- reached through the extern D_00377E60 (no
+                      rodata range; it could now come from the C object)
      .data   0x3636B0 MdlDesc[64] (0x400), 0x363AB0 MdlDesc2[206] (0xCE0) -- extern
              (0x363170.. vec4[10] written by func_001C4330 lies before the file_map range)
      .sbss   0x39C4F4 MdlParam *, 0x39C4F8 / 0x39C500 / 0x39C508 u64 texture handles
@@ -29,6 +28,7 @@
 #include "types.h"
 #include "HorseModel.h"
 #include "ModelManager.h"
+#include "vu0.h"
 
 /* Model (0x30), ModelInst (0x170), ModelInst2 (0x220): include/model.h */
 
@@ -135,7 +135,7 @@ typedef struct {
     MdlObj10 o130[2]; /* 0x130, 0x140 */
 } MdlRes; /* 0x150 */
 extern MdlRes D_0051F8A0[64];
-extern char D_00377E60[]; /* "ModelManager.c" (shared with the asm func_001C4330) */
+extern char D_00377E60[]; /* "ModelManager.c" */
 /* per-resource parameters, file loaded into D_0039C4F4 (freed by func_001C48D0) */
 typedef struct {
     u8 pad[0x96];
@@ -247,27 +247,137 @@ MdlTex *func_001C42A0(int id) {
     return NULL;
 }
 
-/* func_001C4330 0x1C4330 (0x5A0): not attempted (contains VU0 inline asm; guide section 7).
-   ModelManager init. Structure (from the disassembly / m2c):
-     func_00102650(1, 0x14E); D_0039C4F4 = func_001026A0(1, 0x14E, NULL, 1, 0, 0, "ModelManager.c", L);
-     .data 0x363170 vec4[10] (16-byte entries): [0] = {0, 0, 0, 1.0f}; for (i = 1; i < 10; i++):
-       a = 0.7853982f * i (pi/4 steps), wrapped into [-pi, pi]; v[i] = {0, 0, 1.5f, 1.0f};
-       then a VU0 block (UnitMatrix: vsub/vadd.w/vmr32 x3 + sqc2 x4; rotation microcode
-       qmtc2.ni angle, vcallms 0x70, qmfc2.i; ApplyMatrix: vmulax/vmadday/vmaddaz/vmaddw)
-       rotates v[i] in place -- same helpers as RelayCamera.c 0x343BA0 (batch 2).
-     buf = func_001026A0(1, 0x154, ...): D_0039C500 = func_001077F0(buf, 0x2920, 0x3CE4);
-       D_0039C508 = func_001077F0(buf, 0x2920, 0x3CE0); func_00102E90(buf);
-     for 64 MdlRes r: func_001480D0(&r->o10); func_00148500(&r->m[0..1]);
-       func_00147B70(&r->o110); func_00147F60(&r->o130[0..1]);
-     for (i < 64) if (func_001C5D40(i)) { func_001C4BD0(i, 0, 1); func_001C4CF0(i); }
-     ModelInst2 pools 0x51DF20/0x517F80/0x517700/0x4FFB10: func_00148A70(p); p->f202 = n++ (s8,
-       running over all four pools);
-     for 0xCE Models D_00515060: func_00148500(m);
-     buf = BNS 0x23A: D_0039C4F8 = func_001077F0(buf, 0x2A20, 0x3ED0); free; func_001C40D0();
-     for (i < 0xCE) if (func_001C5DC0(i)) { func_001C50C0(i, 1); func_001C5200(i, -1, 0); }
-     ModelInst pools (0x504950 x183 ...): func_0014FC20(q); q->f166 = i; ModelInst2 pools
-       (0x501650 x24, 0x4FD310 x8): func_00148A70(p); p->f202 = i; ... */
-INCLUDE_ASM("asm/nonmatchings/ModelManager", func_001C4330);
+/* .data 0x363120: direction vectors at +0x50 (0x363170, 10 x 16 bytes) set up by
+   func_001C4330 (also read by MotionManager func_00178AA0). &D.v[i] keeps the +0x50 add,
+   D.v[i].x folds it into %lo(D_00363170). */
+typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MdlVec;
+typedef struct { u8 pad[0x50]; MdlVec v[10]; } MdlDirTbl;
+extern MdlDirTbl D_00363120;
+int func_001C4BD0(int i, int alt, int wait);
+int func_001C4CF0(int i);
+int func_001C50C0(int i, int wait);
+int func_001C5200(int i, int fmt, int area);
+
+/* angle wrapped into [-pi, pi]: returns in an inline (if/else or ?: give other branches) */
+static inline f32 wrap_pi(f32 a) {
+    if (3.1415927f < a) {
+        return a - 6.2831855f;
+    }
+    if (!(-3.1415927f < a)) {
+        return 6.2831855f + a;
+    }
+    return a;
+}
+
+/* ModelManager init */
+//@ func_001C4330 0x1C4330
+void func_001C4330(void) {
+    MdlVec m[4];
+    int i;
+    int n;
+    ModelInst2 *p;
+    void *buf;
+    f32 a;
+
+    func_00102650(1, 0x14E);
+    D_0039C4F4 = func_001026A0(1, 0x14E, NULL, 1, 0, 0, D_00377E60, 0xB4);
+    D_00363120.v[0].x = 0.0f;
+    D_00363120.v[0].y = 0.0f;
+    D_00363120.v[0].z = 0.0f;
+    D_00363120.v[0].w = 1.0f;
+    for (i = 1; i < 10; i++) {
+        a = 0.7853982f * i;
+        a = wrap_pi(a);
+        D_00363120.v[i].x = 0.0f;
+        D_00363120.v[i].y = 0.0f;
+        D_00363120.v[i].z = 1.5f;
+        D_00363120.v[i].w = 1.0f;
+        vu0UnitMatrix(m);
+        vu0Micro70(m, m, a);
+        vu0ApplyMatrix(&D_00363120.v[i], m, &D_00363120.v[i]);
+    }
+    buf = func_001026A0(1, 0x154, NULL, 1, 0, 0, D_00377E60, 0xC8);
+    D_0039C500 = func_001077F0(buf, 0x2920, 0x3CE4);
+    D_0039C508 = func_001077F0(buf, 0x2920, 0x3CE0);
+    func_00102E90(buf);
+    {
+        MdlRes *r;
+        for (i = 0, r = D_0051F8A0; i < 64; i++, r++) {
+            func_001480D0(&r->o10);
+            func_00148500(&r->m[0]);
+            func_00148500(&r->m[1]);
+            func_00147B70(&r->o110);
+            func_00147F60(&r->o130[0]);
+            func_00147F60(&r->o130[1]);
+        }
+    }
+    for (i = 0; i < 64; i++) {
+        if (func_001C5D40(i)) {
+            func_001C4BD0(i, 0, 1);
+            func_001C4CF0(i);
+        }
+    }
+    n = 0;
+    p = D_0051DF20;
+    for (i = 0; i < 12; i++, p++) {
+        func_00148A70(p);
+        p->f202 = n++;
+    }
+    for (i = 0, p = D_00517F80; i < 45; i++, p++) {
+        func_00148A70(p);
+        p->f202 = n++;
+    }
+    for (i = 0, p = D_00517700; i < 4; i++, p++) {
+        func_00148A70(p);
+        p->f202 = n++;
+    }
+    for (i = 0, p = D_004FFB10; i < 2; i++, p++) {
+        func_00148A70(p);
+        p->f202 = n++;
+    }
+    {
+        Model *md;
+        for (i = 0, md = D_00515060; i < MDL_NUM_SLOTS; i++, md++) {
+            func_00148500(md);
+        }
+    }
+    buf = func_001026A0(1, 0x23A, NULL, 1, 0, 0, D_00377E60, 0x106);
+    D_0039C4F8 = func_001077F0(buf, 0x2A20, 0x3ED0);
+    func_00102E90(buf);
+    func_001C40D0();
+    for (i = 0; i < MDL_NUM_SLOTS; i++) {
+        if (func_001C5DC0(i)) {
+            func_001C50C0(i, 1);
+            func_001C5200(i, -1, 0);
+        }
+    }
+    {
+        ModelInst *q;
+        for (i = 0, q = D_00504950; i < 183; i++, q++) {
+            func_0014FC20(q);
+            q->f166 = i;
+        }
+        for (i = 0, p = D_00501650; i < 24; i++, p++) {
+            func_00148A70(p);
+            p->f202 = i;
+        }
+        for (i = 0, q = D_004FE410; i < 16; i++, q++) {
+            func_0014FC20(q);
+            q->f166 = i;
+        }
+        for (i = 0, p = D_004FD310; i < 8; i++, p++) {
+            func_00148A70(p);
+            p->f202 = i;
+        }
+        for (i = 0, q = D_004FFF50; i < 16; i++, q++) {
+            func_0014FC20(q);
+            q->f166 = i;
+        }
+    }
+    func_001C4220();
+    func_001C40D0();
+    func_002F3750();
+}
 
 //@ func_001C48D0 0x1C48D0
 void func_001C48D0(void) {

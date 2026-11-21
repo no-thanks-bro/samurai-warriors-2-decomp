@@ -1,8 +1,7 @@
 /* SecretsScene.c -- 0x1FA130-0x1FACE0 (20 functions, 0xBB0 bytes).
    Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 17/20 MATCH with the harness defaults (0x1FA5E0 added in batch 7 with a per-function
-   pragma, research1); 3 still INCLUDE_ASM: 0x1FA780 (attempt in nonmatching/SecretsScene/),
-   0x1FA870, 0x1FAA80 (VU0, not attempted; structure in the comment above their INCLUDE_ASM lines).
+   Status: 20/20 MATCH (0x1FA5E0 with a per-function pragma, research1; the VU0 functions
+   0x1FA780 / 0x1FA870 / 0x1FAA80 with include/vu0.h, batches 9-10).
 
    Data owned by this unit (every reference is inside the unit):
      .rodata 0x37BAE8 (0xF, align 8)  "SecretsScene.c" -- emitted by func_001FA130
@@ -16,6 +15,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "SecretsScene.h"
+#include "vu0.h"
 
 typedef struct {
     float v[4];
@@ -259,7 +259,16 @@ float func_001FA740(void *p) {
     return fminf_ee(f, func_00212BE0(p));
 }
 
-INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FA780);
+//@ func_001FA780 0x1FA780
+void func_001FA780(HitObj *p) {
+    p->f4 = 12;
+    p->f5 = 0xFF;
+    vu0CopyVector(&p->v10, (Vec4s *)0x700000C0);
+    vu0CopyVector(&p->v30, (Vec4s *)0x70000130);
+    func_00341520(p);
+    p->v10.v[1] = p->v10.v[0];
+    func_002121D0(p);
+}
 
 //@ func_001FA7F0 0x1FA7F0
 int func_001FA7F0(Chara *p) {
@@ -280,23 +289,70 @@ int func_001FA7F0(Chara *p) {
     return 1;
 }
 
-/* PARKED func_001FA870 (0x1FA870, 0x210) and func_001FAA80 (0x1FAA80, 0x260): VU0, not compiled.
-   Both fill a scratchpad work area at 0x700006E0..0x7000073F and run hand-written VU0 inline
-   asm with explicit vnop padding (vsub, a weighted length through vf31 + vsqrt/vwaitq +
-   cfc2.ni $vi22, a normalise with vdiv), i.e. copies of three asm macros. Given that MWCC
-   optimises/schedules inside inline asm (RelayCamera.c notes), these were not attempted.
-   Structure (from the disassembly):
-     work = (Work *)0x70000720: f0 = o->f0, f4 = &o->f20, f8 = o->f8 (Chara *), fC = o->fC,
-       f10 = o->f10, f18 (u8 @0x738) = 0, f14 = 1.0f      [1FAA80 instead: o->f18 = 0; o->f14 = 1.0f]
-     *(Vec *)0x700006E0 = *work->f4 - *work->f0;  len3 -> *(float *)0x70000700;
-     *(Vec *)0x700006F0 = normalize(0x700006E0);  *(u8 *)0x70000708 = 0 (1FAA80: 2);
-     d = weighted xz length; if (!(0.1f <= d)) { o->f18 |= 0x8000; return; }      (1FA870)
-     *(u8 *)0x70000709 = func_00342130(work);
-     if (work->f8->f118 == 0x3C) func_00341980(work, 3);
-     if (*(u8 *)0x70000709) func_00341980(work, 0);
-     if (func_001FA7F0(work->f8)) func_00341AD0(work);
-     if (*(u8 *)0x70000738) o->f18 &= ~0x20;
-   func_001FAA80 additionally calls func_002158E0 / func_00215B50 / func_001FA870 and sets
-   o->f18 bits 0x4 / 0x2 / 0x8000. */
-INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FA870);
-INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FAA80);
+/* func_001FA870 / func_001FAA80: a hit test with VU0 helpers. The work area is the
+   scratchpad 0x700006E0..0x7000073F: 0x6E0 difference vector, 0x6F0 its normal, 0x700 its
+   length, 0x708/0x709 bytes, 0x720 a SecHit copy (func_001FA870 only). */
+#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
+#define SPR_HIT ((SecHit *)0x70000720)      /* a macro: a local pointer is kept in s0 */
+/* SecHit and func_00342130: include/types.h */
+extern int func_00341AD0(SecHit *);
+extern void func_002158E0(SecHit *);
+extern void func_00215B50(SecHit *);
+
+//@ func_001FA870 0x1FA870
+void func_001FA870(SecHit *o) {
+    SPR_HIT->f0 = o->f0;
+    SPR_HIT->f4 = &o->f20;
+    SPR_HIT->f8 = o->f8;
+    SPR_HIT->fC = o->fC;
+    SPR_HIT->f10 = o->f10;
+    SPR_HIT->f18.w = 0;
+    SPR_HIT->f14 = 1.0f;
+    vu0SubVector((void *)0x700006E0, SPR_HIT->f4, SPR_HIT->f0);
+    SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+    vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+    SPR(u8, 0x708) = 0;
+    if (!(0.1f <= vu0DistanceXZ((void *)0x700006E0, (void *)0x700000C0))) {
+        o->f18.w |= 0x8000;
+    } else {
+        SPR(u8, 0x709) = func_00342130(SPR_HIT);
+        if (SPR_HIT->f8->f118 == 0x3C) func_00341980(SPR_HIT, 3);
+        if (SPR(u8, 0x709)) func_00341980(SPR_HIT, 0);
+        if (func_001FA7F0(SPR_HIT->f8)) func_00341AD0(SPR_HIT);
+        if (SPR_HIT->f18.b) o->f18.w &= ~0x20;
+    }
+}
+
+/* the early return in the first arm gets its own epilogue: if/else */
+//@ func_001FAA80 0x1FAA80
+void func_001FAA80(SecHit *o) {
+    o->f18.w = 0;
+    o->f14 = 1.0f;
+    vu0SubVector((void *)0x700006E0, o->f4, o->f0);
+    SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+    vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+    SPR(u8, 0x708) = 2;
+    if (!(0.1f <= vu0DistanceXZ((void *)0x700006E0, (void *)0x700000C0))) {
+        SPR(u8, 0x709) = func_00342130(o);
+        if (SPR(u8, 0x709)) {
+            func_00215B50(o);
+            if (o->f18.w & 0x20) func_001FA870(o);
+        }
+        if (!o->f18.b) o->f18.w |= 0x8000;
+    } else {
+        SPR(u8, 0x709) = func_00342130(o);
+        if (o->f8->f118 == 0x3C) {
+            func_00341980(o, 3);
+            if (o->f18.b) o->f18.w |= 4;
+        }
+        if (SPR(u8, 0x709)) {
+            func_00341980(o, 0);
+            func_002158E0(o);
+            func_00215B50(o);
+            if (o->f18.w & 0x20) func_001FA870(o);
+        }
+        if (func_001FA7F0(o->f8)) {
+            if (func_00341AD0(o)) o->f18.w |= 2;
+        }
+    }
+}

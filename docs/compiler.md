@@ -26,6 +26,8 @@ Date: 2026-11-21. **[V]** = checked here by running the tools. **[I]** = inferen
     The same range has **0** branch-likely instructions outside that GCC island (all 20
     found lie in 0x16FA34-0x171320) [V]. The pragma
     exists only in b198 and later (string `no_branch_likely` is new in b198) [V].
+- VU0 code needs no pragma and no flag: it is GCC-style inline asm bracketed by
+  `.set noreorder` / `.set reorder` (`include/vu0.h`, guide section 7) [V, 70+ functions].
 - The `.comment` string `MW MIPS C Compiler (2.4.1.01)` / `PlayStation2` is written by the
   **linker** `mwldps2.exe`, not the compiler (section 3). It says nothing about the
   compiler build.

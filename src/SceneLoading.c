@@ -1,8 +1,9 @@
 /* SceneLoading.c -- 0x354200-0x355230 (13 functions, 0x1030 bytes).
    Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. 2 of 13 functions use VU0 (func_00354240, func_003542E0: 0x8E0 of
-   0x1030 bytes = 55%): INCLUDE_ASM, not attempted (guide section 7).
-   Status: 10/13 MATCH (--data clean); func_00354B20 parked (nonmatching/SceneLoading/).
+   tools/mwcc_try.py. 2 of 13 functions use VU0 (func_00354240, func_003542E0), written with
+   include/vu0.h (batch 10).
+   Status: 11/13 MATCH (--data clean); func_003542E0 (89.2%) and func_00354B20 parked
+   (nonmatching/SceneLoading/).
    Loading screen: six animated sprite layers (Layer, 0x34 bytes) in a block allocated by
    func_00354F90, two LINKDATA files (BNS 0xA2 + a, 0x89 + b), drawn by the VU0 function
    func_003542E0 through func_00354DE0.
@@ -16,11 +17,12 @@
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"
+#include "vu0.h"
 
 /* 0x34 bytes, six in the block Load.layer */
 typedef struct {
     u32 flags;          /* 0x00 1: loop (time back to 0 past end), 4: second pass, 0x40: blend */
-    u8 pad04[4];
+    float f4;           /* 0x04 alpha from */
     float f8;           /* 0x08 */
     float fC;           /* 0x0C */
     float f10;          /* 0x10 */
@@ -49,9 +51,9 @@ void func_00105310(u64 *p, int a);
 u64 *func_00105510(void);
 void func_001055B0(u64 *p, int a);
 u64 func_00104F90(void *tim, int vram, int cbp, int a);
-u64 func_00105C70(u64 h, int a);
-void func_00105D10(u64 h, int a);
-int func_003542E0(u64 h, Layer *l, int pass);
+u64 *func_00105C70(u64 h, int a);   /* GS packet for a texture handle */
+void func_00105D10(u64 *p, int a);
+int func_003542E0(u64 *p, Layer *l, int pass);
 void func_00354B20(Load *L);
 void func_00354D80(Load *L);
 void func_00354DE0(Layer *l);
@@ -59,8 +61,9 @@ void func_00354F20(Load *L);
 void func_00354F90(Load *L);
 void func_00354FD0(Load *L);
 
+/* static: its caller 0x3542E0 keeps a2 across the call */
 //@ func_00354200 0x354200
-u32 func_00354200(u16 n)
+static u32 func_00354200(u16 n)
 {
     u32 v = 1;
 
@@ -70,8 +73,19 @@ u32 func_00354200(u16 n)
     return v;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneLoading", func_00354240);
+/* rotate (*x, *y) by a around (cx, cy); same code as im_manager func_002236C0 */
+//@ func_00354240 0x354240
+static void func_00354240(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
+    f32 dx = *x - cx;
+    f32 dy = *y - cy;
+    *x = dx * vu0Micro10(a) + dy * vu0Micro00(a);
+    *y = dy * vu0Micro10(a) - dx * vu0Micro00(a);
+    *x += cx;
+    *y += cy;
+}
 
+/* PARKED: nonmatching/SceneLoading/func_003542E0.c (89.2%, register colouring of the
+   SCE_GS_SET_XYZ packings) -- draws one layer as a rotated sprite; VU0 parts exact */
 INCLUDE_ASM("asm/nonmatchings/SceneLoading", func_003542E0);
 
 /* PARKED: nonmatching/SceneLoading/func_00354B20.c (94.1%, constant-store scheduling in two
@@ -97,7 +111,7 @@ void func_00354D80(Load *L)
 void func_00354DE0(Layer *l)
 {
     u64 *p;
-    u64 h;
+    u64 *h;
 
     if (l->flags & 0x40) {
         p = func_001051D0();

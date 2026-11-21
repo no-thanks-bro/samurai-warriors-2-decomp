@@ -18,7 +18,9 @@ typedef struct {
 typedef struct {
     u8 pad[0x160];
     int f160;       /* 0x160 */
-    u8 pad164[4];   /* 0x166 s8: pool index (set by ModelManager 0x1C4330) */
+    u8 pad164[2];
+    s8 f166;        /* 0x166 pool index (set by ModelManager 0x1C4330) */
+    u8 pad167;
     s8 used : 1;    /* 0x168 bit 0: instance allocated */
     u8 pad169[7];
 } ModelInst;
@@ -29,12 +31,15 @@ typedef struct {
 typedef struct {
     u8 pad[0x1F8];
     int f1F8;       /* 0x1F8 nonzero = set up (released by func_001498C0) */
-    u8 pad1FC[0x10]; /* 0x202 s8: pool index (set by ModelManager 0x1C4330) */
+    u8 pad1FC[6];
+    s8 f202;        /* 0x202 pool index (set by ModelManager 0x1C4330) */
+    u8 pad203[9];
     s8 used : 1;    /* 0x20C bit 0: instance allocated */
     u8 pad20D[0x13];
 } ModelInst2;
 
 void func_00148500(Model *m);                       /* init */
+void func_00148A70(ModelInst2 *p);                  /* init (ModelManager.c) */
 void func_001486C0(void *file, Model *m, u64 tex);  /* set up from a loaded file + texture handle */
 void func_00148740(Model *m);                       /* release */
 void func_0014FC20(ModelInst *inst);
