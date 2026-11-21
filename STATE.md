@@ -141,8 +141,33 @@ after the workflow agent's final report). Number: `tools/dk.sh ninja progress`.
   fixed from the segment map (second VU block, section starts, CpuConfig, func_001193E0).
   The 20 samples + 3 pilot units are in `src/`. Build: configure ~28 s, full ninja ~12 s,
   incremental 4–8 s, harness ~1.5 s.
+- 2026-11-21: **Decomp batch 2: 49 / 57 functions match** (6,736 of 9,264 bytes;
+  harness + `--data` re-run by the main session, all clean): `staging/FlagModel.c` 8/8,
+  `BriefingCmnParts.c` 3/3, `sc_sysmsg.c` 2/2, `RelayCamera.c` 9/13, `SecretsScene.c`
+  16/20, `StateDemo.c` 11/11. **Still in `staging/` — not in the real build, not counted
+  in progress yet.** 8 parked (4 VU0 inline-asm, 2 GS-macro operand order, 1 if/else
+  index, 1 struct-copy form); best attempts are under `#if 0` in the files. Notes, new
+  idioms, shared types: `docs/notes/batch2.md`.
 
 ## Lessons learned
+
+- **Batch 2:** ~60% of harness runs went to register/schedule-only diffs in 5 functions;
+  testing 4–8 variants per compile keeps that affordable. VU0 inline-asm functions are a
+  time sink — park them at once (MWCC optimises inside `asm {}`; needs its own study).
+- First evidence for `-O4,p` over `-O3,p`: two StateDemo functions (0x1C5F10, 0x1C6010)
+  match only with `-O4,p`. `-inline auto` wrong again (breaks 5).
+- New idioms (examples in `docs/notes/batch2.md`): `T *const r = &global;` keeps an
+  address in one register; `for (i = 0, p = D; …)` ≠ `p = D; for (…)`; `a && (b && c)` ≠
+  `a && b && c`; write float compares in instruction order; statement order picks temp
+  registers; small globals reached via `lui` must be declared as incomplete arrays (plain
+  `extern int` goes gp-relative); stack args 9+ are stored with `sd`;
+  `__attribute__((aligned(16)))` gives single `lq`/`sq` copies.
+- Shared types to put in headers when promoting: generic model/instance structs (pilot's
+  HorseModel 0x30 / HorseInst 0x170 are also FlagModel's — rename neutrally), `PackHeader`,
+  scene struct 0x582DE0, Camera 0x5F31A0, game-state block 0x4DEAB0, `fminf` inline helper,
+  scratchpad RNG at 0x7000015C, `SCE_GS_SET_SCISSOR`, GS_X/GS_Y.
+- Do not run two agents in the real build at once (shared `build/`, `config/units.csv`):
+  one works in the build, the other harness-only in `staging/`, then a promotion step.
 
 - **Pilot 1 (decomp procedure):** 14 of 23 small functions matched on first compile; most
   retries were register/schedule-only diffs in 5 functions. Throughput estimate per Opus

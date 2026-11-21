@@ -1,5 +1,6 @@
 /* FlagModel.c -- 0x2EBD50-0x2EC250 (8 functions, 0x500 bytes).
    Batch 2 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Status: 8/8 MATCH with the harness defaults (config/compiler.txt).
 
    Data owned by this unit:
      .rodata 0x38F4D8 (0xC, align 8)   "FlagModel.c" -- emitted by func_002EBE80 (two uses, one copy)
@@ -8,8 +9,6 @@
      .sbss   0x39C750 int              D_0039C750, number of slots in use
      .bss    0x5CEBB0 ModelInst[10]    D_005CEBB0 (0xE60)
              0x5CFA10 FlagSlot[4]      D_005CFA10 (0x100) -- unit .bss ends at 0x5CFB10 */
-
-#pragma divbyzerocheck on
 
 typedef unsigned char u8;
 typedef unsigned short u16;
