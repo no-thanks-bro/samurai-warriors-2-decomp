@@ -12,6 +12,7 @@ The asm comes from tools/funcasm.py. Before m2c sees it:
 - the EE FPU accumulator ops (mula.s/adda.s/suba.s/madd.s/msub.s/madda.s/msuba.s)
   are rewritten with $f31 standing in for ACC (and $f30 as a temporary), unless
   the function uses $f30/$f31 itself or the op sits in a branch delay slot.
+$t0-$t3 read before being set (EABI arguments 5-8) are renamed arg4..arg7 in the output.
 Everything else m2c cannot model (VU0 macro ops, lqc2/sqc2, min.s/max.s) stays and
 shows up as M2C_ERROR(unknown instruction ...) at the right place in the output.
 The draft is only a start: write it so that tools/mwcc_try.py matches.
@@ -105,7 +106,16 @@ def main():
         ctx = context_file(unit[:-2] if unit.endswith(".c") else unit)
         if ctx:
             cmd += ["--context", ctx]
-    r = subprocess.run(cmd + extra + [tmp])
+    r = subprocess.run(cmd + extra + [tmp], capture_output=True, text=True)
+    out = r.stdout
+    # EE EABI passes arguments 5-8 in $t0-$t3; m2c (o32) reports them as unset registers
+    pat = re.compile(r"M2C_ERROR\(/\* Read from unset register \$t([0-3]) \*/\)")
+    if pat.search(out):
+        out = pat.sub(lambda m: "arg%d" % (4 + int(m.group(1))), out)
+        out = ("/* m2c.py: $t0-$t3 read before being set are EABI arguments 5-8, shown as\n"
+               "   arg4..arg7 - add them to the function's parameter list. */\n") + out
+    sys.stdout.write(out)
+    sys.stderr.write(r.stderr)
     os.unlink(tmp)
     if ctx:
         os.unlink(ctx)

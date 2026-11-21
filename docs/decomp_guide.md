@@ -31,8 +31,13 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   (`docs/segments.md`, "First-target candidates"). Work through one unit at a time:
   decompiling a unit's functions together lets you share its types and statics.
 - See a function: `tools/dk.sh python3 tools/funcasm.py 0x1F90B0 --refs`
-  (address or name; `--refs` lists the symbols it uses, their section, and which
-  are gp-relative). `--path` prints only the file.
+  (address or name). Every line carries its address; branch targets are labels named
+  after their address (`.L001F910C`); line ends note the section of each data symbol and
+  the address of renamed symbols, raw `OFF($gp)` and unpaired `lui` constants (`--raw`
+  turns the notes off). `--refs` lists the symbols used and which are gp-relative.
+  `--path` prints only the file.
+- Who else uses a symbol (static or global?): `tools/dk.sh python3 tools/refs.py D_0043F460`
+  (or an address) - functions grouped by unit.
 
 ## 2. Make the unit a C unit (first function of a unit only)
 
@@ -51,8 +56,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 1. **Draft:** `tools/dk.sh python3 tools/m2c.py 0x1F90B0 --ctx`
    (m2c `mipsee-mwcc-c`; `--ctx` feeds it the unit's C file for types and prototypes;
    extra m2c options after `--`, e.g. `-- --valid-syntax`). Known m2c gaps:
-   - it assumes o32: **arguments 5-8 (EE EABI passes them in `$t0`-`$t3`) are dropped** -
-     read them from the asm;
+   - it assumes o32: arguments 5-8 (EE EABI: `$t0`-`$t3`) are missing from calls and
+     signatures; m2c.py renames reads of unset `$t0`-`$t3` to `arg4`..`arg7` (add them
+     to the parameter list), outgoing arguments 5-8 of calls you read from the asm;
    - VU0 macro ops, `lqc2/sqc2`, `min.s/max.s`, `vsqrt` stay as
      `M2C_ERROR(unknown instruction ...)`; the EE accumulator ops (`mula.s`, `madd.s` ...)
      are rewritten with `$f31` as ACC so the arithmetic shows;
@@ -64,13 +70,20 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 3. **Compare** (about 1.5 s per run):
    ```sh
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_001F90B0          # MATCH / n bad
-   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_001F90B0 --diff   # side by side
-   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c                           # every //@ function
+   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_001F90B0 --short  # only differing lines
+   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_001F90B0 --diff   # whole side by side
+   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --data                    # every //@ function + its data
    ```
-   The harness compiles the file exactly as the build does (same compiler, flags and
-   `include/`), takes the function's bytes and compares them with the game, masking
-   relocated fields. `MATCH*` = matches but one symbol would need two addresses
-   (usually a wrong extern) - fix it.
+   The harness compiles the file exactly as the build does (compiler and flags from
+   `config/compiler.txt`, `-I` the source's directory and `include/`), takes the
+   function's bytes and compares them with the game, masking relocated fields. `MATCH*` =
+   matches but one symbol would need two addresses (usually a wrong extern) - fix it.
+   **The code comparison never looks at data**: a wrong string literal still says MATCH.
+   `--data` compares every data item of the object (literals, jump tables, defined
+   variables) with the game's bytes at the address the original code uses for it
+   (`data OK` / `DIFF` with both byte strings / `??` = address unknown) and makes the exit
+   code non-zero on a DIFF. Several C variants of one function may share an address in a
+   scratch file: one run tries them all.
 4. **Full build:** `tools/dk.sh ninja` -> the OK line. If it fails:
    - `cc.py: the compiled C emits data in .rodata ...` -> the function owns data, see
      section 5;
@@ -85,7 +98,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 
 ### Done = all three
 
-- [ ] `mwcc_try.py src/<unit>.c -f <func>` says `MATCH`
+- [ ] `mwcc_try.py src/<unit>.c --data` says `MATCH` for the function and no `data DIFF`
 - [ ] `tools/dk.sh ninja` prints the OK line
 - [ ] `tools/dk.sh ninja progress` counts the function (it counts every function of a C
       unit that is not an `INCLUDE_ASM` line)
@@ -100,11 +113,23 @@ Shared declarations go to `include/`:
 | file | what |
 | --- | --- |
 | `include/common.h` | base types (`u8`..`u64`, `s8`..`s64`, `f32`), `NULL`, `INCLUDE_ASM` macros. Every C file starts with `#include "common.h"` |
-| `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (e.g. `include/sc_ctrl.h`) |
+| `include/macros.h` | `MIN`/`MAX`, `SCE_GS_SET_RGBAQ/UV/XYZ` |
+| `include/linkdata.h` | file.c's public interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), `func_00102850`, `func_00102E90` |
+| `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `linkdata.h` for file.c - pick a descriptive name) |
 | `include/types.h` | structs used by several units before their owner is known (create when first needed) |
 
-Until a declaration is needed in two files, keep it at the top of the C file that uses it.
-Never put game data or asm under `include/` or `src/`; only our own C.
+The rule: a declaration lives in the C file that uses it while only that file uses it
+(unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
+as a second C file needs the same type, prototype or extern, move it to the header of the
+unit that defines the object/function (or `types.h` if unknown) and include that header
+in both - never two copies of one declaration (MWCC rejects conflicting ones, and a copy
+with a different size silently changes gp-relative access). Never put game data or asm
+under `include/` or `src/`; only our own C.
+
+**File names in strings.** `__FILE__` is the basename, but for a C unit that still has
+`INCLUDE_ASM` lines mwccgap compiles a temporary copy (`src/tmpXXXX.c`), so `__FILE__`
+would be wrong there: write the name and line as literals (`"file.c", 61`), as the
+matched units do.
 
 **Types.** MWCC PS2: `int` 4, `long` **8**, `long long` 8, pointer 4, `short` 2, `enum` 4
 bytes; plain `char` is signed. `u64`/`s64` are `long`.
@@ -144,7 +169,7 @@ What MWCC emits as data for a function (verified with this compiler and these fl
 | C construct | where MWCC puts it | what to do |
 | --- | --- | --- |
 | `switch` compiled to a jump table | `.rodata`, 16-aligned, its own section, before the function's code | give the unit a rodata range (below) |
-| string literal (any length) | `.rodata` (`-str readonly`), 4/8-aligned, one section per literal, before the function | rodata range, or an extern (below) |
+| string literal (any length) | `.rodata` (`-str readonly`), one section per literal (aligned 16 if >= 16 bytes, else 8; 4 for <= 4), before the function | rodata range, or an extern (below) |
 | float constant | immediate (`lui`+`mtc1`), no data | nothing |
 | `static`/global variable | `.data`/`.sdata` (<= 8 bytes)/`.bss`/`.sbss` | keep it in asm: declare it `extern` with its `D_` name |
 | `static const` table | `.rodata`, 16-aligned | rodata range, or keep as extern |
@@ -167,7 +192,16 @@ What MWCC emits as data for a function (verified with this compiler and these fl
 
 Examples in the tree: `tu_001F6F20` (jump table of `func_001F90B0` from C, plus the jump
 table of the asm function at 0x1F925C migrated in the same range), `Bullet`
-(`"Bullet.c"` literal of `func_001B4E90`).
+(`"Bullet.c"` literal of `func_001B4E90`), `StateInitialize`, `HorseModel` (one
+literal each), and **`file`**: an all-C unit that also *defines* its variables -
+`char *D_0035D6A0[4]` (.data 0x35D6A0-0x35D6B0) and `char *D_0039BF04` (.sdata
+0x39BF04-0x39BF08) - so the C object provides its .rodata 0x3746F0-0x3747B0 including
+the literals those initialisers point to (MWCC emits initialiser literals first, then
+the functions' literals in order of first use, equal literals merged).
+
+**Defining variables in C** (`data`/`sdata` columns): works when every item in the range
+is defined in the C file, in address order (verified for `file`). The variable keeps its
+`D_` name so asm elsewhere still links to it.
 
 **String used by several functions, or a mixed C/asm unit you do not want to give a
 range:** reference the existing data instead of a literal:
@@ -175,19 +209,26 @@ range:** reference the existing data instead of a literal:
 are the same (both are `lui`/`addiu` of the address).
 
 **Not solved yet:**
-- `.data`/`.sdata` ranges are accepted by configure.py/cc.py but untested; they can only
-  work once *every* item in the range is defined in the C file, in address order (mwccgap
-  has no INCLUDE_DATA). `.sbss`/`.bss` from C are not supported (cc.py refuses them).
-  Keep variables as externs until a whole unit is done.
+- `.data`/`.sdata` in a unit that still has asm functions using data in the same range:
+  mwccgap has no INCLUDE_DATA, so such data cannot come from the C object. Keep
+  variables as externs until the unit's users of that range are all C.
+- `.sbss`/`.bss` from C are not supported (cc.py refuses them; splat config has one
+  sbss and one bss block). Two known obstacles from the pilot: MWCC gives each variable
+  its own section with natural alignment while the original spaces two `u8` 4 bytes
+  apart (StateInitialize.c 0x39C47C/0x39C480), and it emits a unit's .bss sections in
+  reverse declaration order (HorseModel.c). Keep them as externs (`extern u8 D_0039C47C;`).
 - A literal that the original shares between a C function and an asm function of the
   same unit (MWCC pools equal strings per file) would be emitted twice: use the extern.
 
 ## 6. MWCC idioms that mattered so far
 
-From the 21 matched functions (`docs/compiler.md` section 4 and this guide's examples):
+From the 44 matched functions (`docs/compiler.md` section 4, `docs/notes/pilot1.md`
+section 2 - read it, it has more - and this guide's examples):
 
-- Flags are fixed (`-O4,p -flag no-tailcall -flag no_branch_likely -str readonly`):
-  no tail calls (`jal`+return, never `j func`), no branch-likely.
+- Flags are fixed in `config/compiler.txt` (`-O4,p -flag no-tailcall -flag
+  no_branch_likely -str readonly -flag divbyzerocheck`): no tail calls (`jal`+return,
+  never `j func`), no branch-likely, every division by a variable gets
+  `bnez; div; break 7`. `-inline auto` is wrong.
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`.
 - Statement and operand order matter: `a = b = 0x28` vs two statements, `x == *p` vs

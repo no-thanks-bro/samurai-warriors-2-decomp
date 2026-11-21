@@ -2,7 +2,7 @@
    LINKDATA archive access. Pilot decomp (docs/notes/pilot1.md), promoted to src/; functions tagged for tools/mwcc_try.py.
    Status: 10/10 MATCH with the harness defaults.
 
-   Data owned by this unit (verified by compiling with PILOT_DEFINE_DATA and comparing bytes):
+   Data owned by this unit (defined below; placed by the ranges in config/units.csv):
      .rodata 0x3746F0-0x3747AE  4 x "cdrom0:LINKDATA.?NS;1" (align 16), "/LINKDATA.BNS",
                                 then the function literals "\\LINKDATA.ANS", "file.c",
                                 "\\LINKDATA.BNS", "\\LINKDATA.CNS" (align 8) -- MWCC emits

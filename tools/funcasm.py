@@ -41,6 +41,55 @@ def lookup(key):
     return addr, key, (int(r["size"], 16) if r else None), (r["tu_name"] if r else None)
 
 
+GP = 0x3A3EF0
+_SYMREF = re.compile(r"%(hi|lo|gp_rel)\(([\w.$]+)\)")
+_RAWGP = re.compile(r"(-?0x[0-9A-Fa-f]+|-?\d+)\(\$gp\)")
+_RAWLUI = re.compile(r"\blui\s+\$\w+,\s*(0x[0-9A-Fa-f]+)\s*$")
+_JAL = re.compile(r"\b(?:jal|j)\s+([A-Za-z_][\w.$]*)\s*$")
+
+
+def map_addresses():
+    """symbol -> address from the last link (build/SLUS_214.62.map), {} if none."""
+    path = ROOT / "build/SLUS_214.62.map"
+    if not path.exists():
+        return {}
+    return {m.group(2): int(m.group(1), 16) for m in re.finditer(
+        r"^\s+0x([0-9a-f]{8,16})\s+([A-Za-z_.$][\w.$]*)\s*$", path.read_text(errors="replace"), re.M)}
+
+
+def annotate(text):
+    """Append `# 0xADDR section` to lines that use a data symbol (address and section;
+    for renamed symbols from the map), raw gp offsets and unpaired lui constants."""
+    amap = None
+    out = []
+    for line in text.split("\n"):
+        notes = []
+        for kind, sym in _SYMREF.findall(line):
+            m = re.search(r"_([0-9A-F]{8})$", sym)
+            if m:
+                a = int(m.group(1), 16)
+            else:
+                amap = map_addresses() if amap is None else amap
+                a = amap.get(sym)
+            if a is not None and kind != "hi":
+                notes.append(f"{sym}=0x{a:X} {section_of(a)}" if not m else f"{section_of(a)}")
+        m = _JAL.search(line)
+        if m and not re.search(r"_[0-9A-F]{8}$", m.group(1)) and not m.group(1).startswith(".L"):
+            amap = map_addresses() if amap is None else amap
+            if m.group(1) in amap:
+                notes.append(f"{m.group(1)}=0x{amap[m.group(1)]:X}")
+        if "%gp_rel" not in line:
+            for off in _RAWGP.findall(line):
+                notes.append(f"gp{off} = 0x{(GP + int(off, 0)) & 0xFFFFFFFF:X} {section_of(GP + int(off, 0))}")
+        m = _RAWLUI.search(line)
+        if m:
+            notes.append(f"0x{int(m.group(1), 16) << 16:X}")
+        if notes and not line.rstrip().endswith("*/") or notes and "/*" in line:
+            line = f"{line.rstrip():<72} # " + "; ".join(notes)
+        out.append(line)
+    return "\n".join(out)
+
+
 def find(name, addr):
     """(path, text) of the function's asm."""
     for sub in ("nonmatchings", "matchings"):
@@ -66,6 +115,7 @@ def main():
     ap.add_argument("func", help="address (0x1F90B0) or name")
     ap.add_argument("--path", action="store_true", help="only print the path of the file")
     ap.add_argument("--refs", action="store_true", help="also list the data symbols the function uses")
+    ap.add_argument("--raw", action="store_true", help="no address/section notes at line ends")
     a = ap.parse_args()
     addr, name, size, unit = lookup(a.func)
     path, text = find(name, addr)
@@ -76,7 +126,7 @@ def main():
         return 0
     sz = f", size {size:#x}" if size else ""
     print(f"# {name} @ 0x{addr:06X}{sz}, unit {unit}, from {path.relative_to(ROOT)}")
-    sys.stdout.write(text)
+    sys.stdout.write(text if a.raw else annotate(text))
     if a.refs:
         refs = sorted(set(re.findall(r"%(?:hi|lo|gp_rel)\(([\w.]+)\)", text)))
         print("# data/symbols used:")

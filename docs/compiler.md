@@ -290,7 +290,7 @@ tools/dk.sh python3 tools/mwcc_try.py x.c --syms
   that: every literal in `.rodata`. `func_001B4E90` (`"Bullet.c"`) matches with it and links
   at the original address. Added to the build and to `tools/mwcc_try.py`'s default.
 - Data sections MWCC emits [V]: one `.rodata` section per jump table (16-aligned) and per
-  string literal (4- or 8-aligned), placed before the code section of the function that
+  string literal (aligned 16 if >= 16 bytes, else 8; 4 for <= 4 bytes), placed before the code section of the function that
   uses them; `static const` tables 16-aligned; float constants are built with
   `lui`+`mtc1` (no data); variables in `.data`/`.sdata` (<= 8 bytes)/`.bss`/`.sbss`.
   Within an object, data sections keep source order, which is why the game's data follows

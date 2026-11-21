@@ -85,6 +85,12 @@ class Image:
         self.d = d
         self._starts = None
 
+    def bytes(self, va, n):
+        for sva, off, fsz in self.segs:
+            if sva <= va and va + n <= sva + fsz:
+                return self.d[off + va - sva:off + va - sva + n]
+        return None
+
     def word(self, va):
         for sva, off, fsz in self.segs:
             if sva <= va < sva + fsz:
@@ -326,10 +332,12 @@ def disasm(w, va):
         return ".word 0x%08x" % w
 
 
-def print_diff(fn, addr, orig, comp, res):
+def print_diff(fn, addr, orig, comp, res, only_bad=False):
     print("--- %s @ %#x   orig %d insns | compiled %d insns   [%s, %d bad]" % (
         fn, addr, len(orig), len(comp), res["status"], res["bad"]))
     for i, j, ok in res["rows"]:
+        if only_bad and ok:
+            continue
         lo = "%06x %08x %-34s" % (addr + 4 * i, orig[i], disasm(orig[i], addr + 4 * i)[:34]) if i is not None else " " * 51
         if j is not None:
             r = res["rinfo"].get(j)
@@ -349,6 +357,91 @@ def parse_annotations(src):
     return fns
 
 
+def check_data(obj, implied, img):
+    """Compare the object's data (.rodata/.data/.sdata items) with the game's bytes.
+
+    The code comparison masks relocated fields, so a wrong string literal or table
+    would still say MATCH. Each data symbol's address comes from the relocations of
+    the compared functions (the address the original code uses for it), from its
+    name (D_XXXXXXXX), or from a pointer to it inside data whose address is known
+    (e.g. a table of string pointers). Relocated words inside the data are masked.
+    Returns the number of items that differ."""
+    from elftools.elf.elffile import ELFFile
+    from elftools.elf.relocation import RelocationSection
+    bad = 0
+    with open(obj, "rb") as f:
+        e = ELFFile(f)
+        secs = list(e.iter_sections())
+        symlist = list(e.get_section_by_name(".symtab").iter_symbols())
+        relocs = {}  # section index -> [(offset, type, target symbol index)]
+        for sec in secs:
+            if isinstance(sec, RelocationSection):
+                relocs.setdefault(sec["sh_info"], []).extend(
+                    (r["r_offset"], r["r_info_type"], r["r_info_sym"]) for r in sec.iter_relocations())
+        items = []
+        for k, sym in enumerate(symlist):
+            sh = sym["st_shndx"]
+            if not isinstance(sh, int) or sym["st_info"]["type"] in ("STT_FUNC", "STT_SECTION", "STT_FILE"):
+                continue
+            sec = secs[sh]
+            if not (sec["sh_flags"] & 2) or sec.name.startswith(".text") or not sym.name:
+                continue
+            size = sym["st_size"] or (sec["sh_size"] - sym["st_value"])
+            addrs = set(implied.get(sym.name, set()))
+            m = re.search(r"_([0-9A-F]{8})$", sym.name)
+            if not addrs and m:
+                addrs = {int(m.group(1), 16)}
+            items.append([k, sym.name, sh, sec, sym["st_value"], size, addrs])
+        # pointers inside data whose address is known give the address of their target
+        known = {it[0]: next(iter(it[6])) for it in items if len(it[6]) == 1}
+        for it in items:
+            k, name, sh, sec, val, size, addrs = it
+            if k not in known or sec["sh_type"] == "SHT_NOBITS":
+                continue
+            data = sec.data()
+            for off, typ, tgt in relocs.get(sh, ()):
+                if typ == R_MIPS_32 and val <= off < val + size:
+                    ow = img.bytes(known[k] + off - val, 4)
+                    if ow is None:
+                        continue
+                    addend = struct.unpack_from("<I", data, off)[0]
+                    a = (struct.unpack("<I", ow)[0] - addend) & 0xFFFFFFFF
+                    for it2 in items:
+                        if it2[0] == tgt and not it2[6]:
+                            it2[6] = {a}
+        for k, name, sh, sec, val, size, addrs in items:
+            if sec["sh_type"] == "SHT_NOBITS":
+                print("    data  bss   %-22s %-7s size %#x" % (name, sec.name, size))
+                continue
+            if len(addrs) != 1:
+                print("    data  ??    %-22s %-7s size %#x  address unknown%s" % (
+                    name, sec.name, size, (" (several: %s)" % " ".join("%#x" % x for x in sorted(addrs)))
+                    if addrs else " (no tagged function uses it)"))
+                continue
+            addr = next(iter(addrs))
+            mine = bytearray(sec.data()[val:val + size])
+            orig = img.bytes(addr, size)
+            if orig is None:
+                print("    data  ??    %-22s %-7s size %#x  %#x is outside the file image" % (name, sec.name, size, addr))
+                continue
+            orig = bytearray(orig)
+            for off, typ, tgt in relocs.get(sh, ()):
+                j = off - val
+                if 0 <= j < size:
+                    w = 4 if typ == R_MIPS_32 else 0
+                    mine[j:j + w] = orig[j:j + w] = bytes(w)
+            if mine == orig:
+                print("    data  OK    %-22s %-7s size %#x  @ %#x" % (name, sec.name, size, addr))
+            else:
+                bad += 1
+                j = next(i for i in range(size) if mine[i] != orig[i])
+                print("    data  DIFF  %-22s %-7s size %#x  @ %#x, first difference at +%#x:" % (
+                    name, sec.name, size, addr, j))
+                print("          compiled %r" % bytes(mine[max(0, j - 8):j + 24]))
+                print("          original %r" % bytes(orig[max(0, j - 8):j + 24]))
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
@@ -358,6 +451,9 @@ def main():
     ap.add_argument("--matrix", help="file with one flag set per line")
     ap.add_argument("-I", dest="incs", action="append", default=[], help="include dir (passed as -I)")
     ap.add_argument("--diff", action="store_true", help="side-by-side diff for each function")
+    ap.add_argument("--short", action="store_true", help="like --diff, but only the differing lines")
+    ap.add_argument("--data", action="store_true",
+                    help="also compare the object's data (string literals, tables) with the game")
     ap.add_argument("--syms", action="store_true", help="list symbol addresses implied by the original")
     ap.add_argument("--elf", default=ELF_DEFAULT)
     ap.add_argument("--gp", type=lambda x: int(x, 0), default=GP_DEFAULT)
@@ -370,6 +466,8 @@ def main():
     a = ap.parse_args()
     if a.grid:
         a.quiet = True
+    if a.data:
+        a.quiet = False  # the data lines are printed with the per-function lines
 
     fns = []
     for f in a.func:
@@ -398,8 +496,8 @@ def main():
     # attached form: MWCC reads a separate "/work/..." argument as an option. include/ of
     # the repo is always on the path so src/ files (common.h) compile as they are.
     repo_inc = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
-    extra = ["-I" + os.path.abspath(d) for d in a.incs + [repo_inc]]
     src = os.path.abspath(a.src)
+    extra = ["-I" + os.path.abspath(d) for d in a.incs + [os.path.dirname(src), repo_inc]]
 
     outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_try_")
     os.makedirs(outdir, exist_ok=True)
@@ -413,6 +511,7 @@ def main():
             results[futs[fu]] = fu.result()
 
     any_match = {n: False for n, _ in fns}
+    data_bad = False
     wid = max(len(n) for n, _ in fns)
     if a.grid:
         print("%-26s %-22s %5s %s" % ("compiler", "flags", "match", "".join(
@@ -471,17 +570,27 @@ def main():
                 print("    %-*s %-6s %3d bad  orig %3d  comp %3d  %5.1f%%%s" % (
                     wid, n, res["status"], res["bad"], res["n_orig"], res["n_comp"], res["score"],
                     ("  inconsistent: " + ",".join(res["inconsistent"])) if res["inconsistent"] else ""))
-            if a.diff:
+            if a.diff or a.short:
                 for item in line:
                     if not isinstance(item, str):
                         n, res, orig, comp = item
-                        print_diff(n, dict(fns)[n], orig, comp, res)
+                        if a.short and res["status"] == "MATCH":
+                            continue
+                        print_diff(n, dict(fns)[n], orig, comp, res, only_bad=a.short)
             if a.syms:
                 for item in line:
                     if not isinstance(item, str):
                         n, res, orig, comp = item
                         for s, addrs in sorted(res["syms"].items()):
                             print("      sym %-30s %s" % (s, " ".join("%#x" % x for x in sorted(addrs))))
+            if a.data:
+                implied = {}
+                for item in line:
+                    if not isinstance(item, str):
+                        for sname, addrs in item[1]["syms"].items():
+                            implied.setdefault(sname, set()).update(addrs)
+                if check_data(obj, implied, img):
+                    data_bad = True
             if msg.strip() and not a.quiet:
                 print("  [compiler output] " + msg.strip().replace("\n", "\n  "))
     if len(combos) > 1:
@@ -489,7 +598,7 @@ def main():
         print("best: %d/%d by %s" % (best, len(fns), "; ".join("%s %s" % (c, fl) for m, c, fl in total if m == best)))
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)
-    sys.exit(0 if all(any_match.values()) else 1)
+    sys.exit(0 if all(any_match.values()) and not data_bad else 1)
 
 
 if __name__ == "__main__":
