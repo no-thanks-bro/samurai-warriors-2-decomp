@@ -1,5 +1,5 @@
 /* file.c -- 0x1023E0-0x1029F0 (10 functions, 0x610 bytes).
-   LINKDATA archive access. Pilot decomp (staging); functions tagged for tools/mwcc_try.py.
+   LINKDATA archive access. Pilot decomp (docs/notes/pilot1.md), promoted to src/; functions tagged for tools/mwcc_try.py.
    Status: 10/10 MATCH with the harness defaults.
 
    Data owned by this unit (verified by compiling with PILOT_DEFINE_DATA and comparing bytes):
@@ -12,15 +12,8 @@
      .sdata  0x39BF04 (4)       D_0039BF04 -> "/LINKDATA.BNS"
      .bss    0x43F460 (0x34)    D_0043F460 (FileState); unit bss ends 0x43F4A0 (16-byte align) */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-
-#define LINKDATA_MAGIC 0x33B59
+#include "common.h"
+#include "linkdata.h"
 
 /* sceCdlFILE (libcdvd, SDK 2.x+): 0x24 bytes */
 typedef struct {
@@ -31,31 +24,13 @@ typedef struct {
     u32 flag;
 } sceCdlFILE;
 
-/* One entry of a LINKDATA table (8 bytes). */
-typedef struct {
-    u32 sector; /* start sector inside the archive */
-    u32 size;   /* bytes */
-} LinkEntry;
-
-typedef struct {
-    void *buf;        /* loaded header block (0x800 bytes, starts with LINKDATA_MAGIC) */
-    LinkEntry *table; /* buf + 0x10 */
-} LinkHeader;
-
-/* 0x43F460, .bss of this unit (0x43F460-0x43F4A0) */
-typedef struct {
-    int inited;            /* 0x00 */
-    u32 lsn[4];            /* 0x04 */
-    LinkHeader hdr[4];     /* 0x14 */
-} FileState;
-extern FileState D_0043F460;
-
 /* The table pointer is read through an explicit cast of the work struct: without the cast
    MWCC folds the member offset into %lo(sym+0x18); the original keeps it in the load,
    lw 0x18(sym + 8*arc). Probably a macro in the original source. */
 #define LINK_TABLE(arc) (((FileState *)&D_0043F460)->hdr[arc].table)
 
-#ifdef PILOT_DEFINE_DATA
+/* Data of this unit, defined here: config/units.csv gives file the ranges
+   .rodata 0x3746F0-0x3747B0, .data 0x35D6A0-0x35D6B0, .sdata 0x39BF04-0x39BF08. */
 char *D_0035D6A0[4] = {
     "cdrom0:LINKDATA.ANS;1",
     "cdrom0:LINKDATA.BNS;1",
@@ -63,14 +38,9 @@ char *D_0035D6A0[4] = {
     "cdrom0:LINKDATA.DNS;1",
 };
 char *D_0039BF04 = "/LINKDATA.BNS";
-#else
-extern char *D_0035D6A0[4];   /* .data: "cdrom0:LINKDATA.ANS;1" ... ".DNS;1" */
-extern char *D_0039BF04;      /* .sdata: "/LINKDATA.BNS" */
-#endif
 
 extern void func_00100840(sceCdlFILE *, char *, int);
 extern void *func_00102D80(int align, u32 size);
-extern void func_00102E90(void *);
 extern int func_00116030(void);
 extern void func_00100CD0(char *, u32, u32, void *);
 extern void func_00100B60(char *, u32, u32, void *);

@@ -1,5 +1,5 @@
 /* HorseModel.c -- 0x2F3750-0x2F3AD0 (5 functions, 0x380 bytes).
-   Pilot decomp (staging); functions tagged for tools/mwcc_try.py.
+   Pilot decomp (docs/notes/pilot1.md), promoted to src/; functions tagged for tools/mwcc_try.py.
    Status: 5/5 MATCH with the harness defaults.
 
    Data owned by this unit:
@@ -12,13 +12,8 @@
              MWCC emits these three .bss sections in REVERSE declaration order.
    Not owned: D_0039C500 / D_0039C508 (u64, .sbss, set elsewhere). */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64;
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
+#include "common.h"
+#include "linkdata.h"
 
 #define NUM_HORSE_MODELS 17
 #define NUM_HORSE_INSTS 150
@@ -39,7 +34,6 @@ typedef struct {
     u8 data[0x4060];
 } HorseShared;
 
-extern void *func_001026A0(int, int, void *, int, u32, u32, char *, int);
 extern void func_001480D0(HorseShared *);
 extern void func_001480E0(void *, HorseShared *, int, int);
 extern void func_00148500(HorseModel *);

@@ -4,28 +4,37 @@
 Runs inside the toolchain container (see docs/build.md):
 
     tools/dk.sh python3 configure.py        # split with splat + write build.ninja
-    tools/dk.sh ninja                       # assemble, link, objcopy, sha1 check
+    tools/dk.sh ninja                       # compile/assemble, link, objcopy, sha1 check
 
 Steps done here:
-  1. splat split of config/SLUS_214.62.yaml  -> asm/, assets/, include/macro.inc,
+  1. build/splat.yaml = config/SLUS_214.62.yaml with the code and data subsegments
+     generated from config/file_map.csv (every .text unit, asm by default) and
+     config/units.csv (C units and the data ranges their objects provide)
+  2. splat split of build/splat.yaml -> asm/ (incl. asm/nonmatchings/<unit>/<func>.s
+     for C units), assets/, src/<unit>.c (only created if missing),
      build/SLUS_214.62.ld, build/undefined_{funcs,syms}_auto.txt
-  2. post-split fixups (see fixup_asm / fixup_undefined_auto)
-  3. build.ninja: as -> ld -> objcopy -> tools/check.py
+  3. post-split fixups (see fixup_asm / fixup_undefined_auto)
+  4. build.ninja: as / mwccgap+MWCC -> ld -> objcopy -> tools/check.py
 
 Options: --skip-split (only rewrite build.ninja from the existing split),
-         --clean (delete asm/, assets/, build/ first).
+         --clean (delete asm/, assets/, build/ first; asm/ is always regenerated).
 """
 import argparse
+import csv
+import io
 import re
 import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CONFIG = Path("config/SLUS_214.62.yaml")
+BASE_CONFIG = Path("config/SLUS_214.62.yaml")
+UNITS = Path("config/units.csv")          # C units (ours, hand-edited)
+FILE_MAP = Path("config/file_map.csv")    # all units (tools/segmap.py output, not edited by hand)
 BASENAME = "SLUS_214.62"
 ORIGINAL = Path("disc") / BASENAME
 BUILD = Path("build")
+SPLAT_YAML = BUILD / "splat.yaml"
 LD_SCRIPT = BUILD / f"{BASENAME}.ld"
 UNDEF_SYMS = BUILD / "undefined_syms_auto.txt"
 UNDEF_FUNCS = BUILD / "undefined_funcs_auto.txt"
@@ -33,24 +42,231 @@ ELF = BUILD / f"{BASENAME}.elf"
 BIN = BUILD / BASENAME
 MAP = BUILD / f"{BASENAME}.map"
 
+# Address space of the one PT_LOAD segment: file offset = vram - VRAM_BASE + ROM_BASE
+VRAM_BASE, ROM_BASE = 0x100000, 0x800
+TEXT_START, TEXT_END = 0x100000, 0x356100
+
 CROSS = "mips-linux-gnu-"
 ASFLAGS = "-EL -march=r5900 -mabi=eabi -G0 -no-pad-sections -Iinclude"
 LDFLAGS = "-EL --no-warn-rwx-segments"
-CONFIG_INPUTS = [CONFIG, Path("config/symbol_addrs.txt"), Path("config/reloc_addrs.txt")]
+
+# Compiler (docs/compiler.md). Copied to /tmp inside the container: wibo runs it
+# ~15x faster from there than from the 9p mount /work.
+COMPILER_TXT = Path("config/compiler.txt")
+
+
+def read_compiler_txt() -> dict:
+    """`key = value` lines of config/compiler.txt (cc, cflags) - shared with mwcc_try.py."""
+    out = {}
+    for line in (ROOT / COMPILER_TXT).read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+MWCC_ID = read_compiler_txt()["cc"]
+MWCC_SRC = Path("tools/compilers") / MWCC_ID
+MWCC_TMP = "/tmp/sw2_mwcc"
+CFLAGS = read_compiler_txt()["cflags"] + " -nostdinc -stderr -Iinclude -Isrc"
+
+CONFIG_INPUTS = [BASE_CONFIG, UNITS, FILE_MAP, COMPILER_TXT, Path("config/symbol_addrs.txt"), Path("config/reloc_addrs.txt")]
+DATA_KINDS = ("data", "rodata", "sdata")   # sections a C unit may provide (see units.csv)
+
+
+def rom(vram: int) -> int:
+    return vram - VRAM_BASE + ROM_BASE
+
+
+def vram(rom_off: int) -> int:
+    return rom_off - ROM_BASE + VRAM_BASE
 
 
 # --------------------------------------------------------------------------
-# 1. split
+# 1. units -> splat yaml
+def parse_range(s: str, what: str):
+    s = s.strip()
+    if not s:
+        return None
+    m = re.fullmatch(r"(0x[0-9A-Fa-f]+)\s*-\s*(0x[0-9A-Fa-f]+)", s)
+    if not m:
+        sys.exit(f"configure.py: {UNITS}: bad range {s!r} ({what})")
+    a, b = int(m.group(1), 16), int(m.group(2), 16)
+    if b <= a:
+        sys.exit(f"configure.py: {UNITS}: empty range {s!r} ({what})")
+    return a, b
+
+
+def load_units() -> list:
+    """Units from config/units.csv, sorted by text start (dicts)."""
+    if not UNITS.exists():
+        return []
+    rows = [l for l in UNITS.read_text().splitlines() if l.strip() and not l.lstrip().startswith("#")]
+    units = []
+    for r in csv.reader(io.StringIO("\n".join(rows))):
+        r = [x.strip() for x in r] + [""] * (6 - len(r))
+        name, lang, text = r[0], r[1], r[2]
+        if lang not in ("c", "asm"):
+            sys.exit(f"configure.py: {UNITS}: unit {name}: lang must be c or asm")
+        u = {"name": name, "lang": lang, "text": parse_range(text, name)}
+        for k, v in zip(DATA_KINDS, (r[4], r[3], r[5])):   # columns: rodata,data,sdata
+            u[k] = parse_range(v, f"{name} {k}")
+        if lang == "asm" and any(u[k] for k in DATA_KINDS):
+            sys.exit(f"configure.py: {UNITS}: unit {name}: data ranges only make sense for lang=c")
+        a, b = u["text"]
+        if a % 16 or not (TEXT_START <= a < b <= TEXT_END):
+            sys.exit(f"configure.py: {UNITS}: unit {name}: text range must be 16-aligned inside .text")
+        units.append(u)
+    units.sort(key=lambda u: u["text"][0])
+    for prev, cur in zip(units, units[1:]):
+        if cur["text"][0] < prev["text"][1]:
+            sys.exit(f"configure.py: {UNITS}: units {prev['name']} and {cur['name']} overlap")
+    return units
+
+
+def unit_basename(map_name: str) -> str:
+    """file_map.csv name -> unit path: `StateInitialize.c` -> `StateInitialize`."""
+    n = map_name[:-2] if map_name.endswith(".c") else map_name
+    return re.sub(r"[^A-Za-z0-9_]", "_", n)
+
+
+def load_map_units() -> list:
+    """.text units of config/file_map.csv (written by tools/segmap.py): (start, end, name)."""
+    if not FILE_MAP.exists():
+        return []
+    out, seen = [], {}
+    for r in csv.DictReader(FILE_MAP.open()):
+        if r["section"] != ".text":
+            continue
+        a, b = int(r["start"], 16), int(r["end"], 16)
+        name = unit_basename(r["name"])
+        seen[name] = seen.get(name, 0) + 1
+        out.append([a, b, name])
+    for u in out:   # names used twice get the start address appended
+        if seen[u[2]] > 1:
+            u[2] = f"{u[2]}_{u[0]:08X}"
+    return sorted(out)
+
+
+def text_units(units: list, map_units: list) -> list:
+    """(start, end, name, lang) covering .text: units.csv entries win; file_map.csv
+    units fill the rest (clipped where a units.csv entry overlaps them); anything
+    still uncovered becomes a text_<ADDR> asm file."""
+    own = sorted((*u["text"], u["name"], u["lang"]) for u in units)
+    out = []
+    map_bounds = {a for a, b, n in map_units} | {b for a, b, n in map_units}
+    for a, b, name, lang in own:
+        for x in (a, b):
+            if map_units and x not in map_bounds:
+                print(f"configure.py: note: {name}: 0x{x:X} is not a unit boundary in {FILE_MAP}")
+    def free(a, b):
+        """parts of [a, b) not covered by units.csv entries"""
+        parts, cur = [], a
+        for oa, ob, _, _ in own:
+            if ob <= cur or oa >= b:
+                continue
+            if oa > cur:
+                parts.append((cur, oa))
+            cur = max(cur, ob)
+        if cur < b:
+            parts.append((cur, b))
+        return parts
+    for a, b, name in map_units:
+        for pa, pb in free(a, b):
+            out.append((pa, pb, name if (pa, pb) == (a, b) else f"{name}_{pa:08X}", "asm"))
+    out += own
+    out.sort()
+    full, cur = [], TEXT_START
+    for a, b, name, lang in out:
+        if a > cur:
+            full.append((cur, a, f"text_{cur:08X}", "asm"))
+        full.append((a, b, name, lang))
+        cur = b
+    if cur < TEXT_END:
+        full.append((cur, TEXT_END, f"text_{cur:08X}", "asm"))
+    names = [u[2] for u in full]
+    dup = {n for n in names if names.count(n) > 1}
+    if dup:
+        sys.exit(f"configure.py: duplicate unit names {sorted(dup)} ({UNITS} vs {FILE_MAP})")
+    return full
+
+
+def chunked(kind: str, start: int, end: int, owned: list) -> list:
+    """Subsegments covering [start, end): owned (a, b, name, type) ranges keep their
+    type, the gaps become asm (text) / <kind> subsegments named <kind>_<ADDR>."""
+    gap_type = "asm" if kind == "text" else kind
+    out, cur = [], start
+    for a, b, name, typ in sorted(owned):
+        if not (start <= a and b <= end):
+            sys.exit(f"configure.py: {UNITS}: {name}: {kind} range 0x{a:X}-0x{b:X} outside 0x{start:X}-0x{end:X}")
+        if a < cur:
+            sys.exit(f"configure.py: {UNITS}: {name}: {kind} range 0x{a:X} overlaps the previous unit")
+        if a > cur:
+            out.append([rom(cur), gap_type, f"{kind}_{cur:08X}"])
+        out.append([rom(a), typ, name])
+        cur = b
+    if cur < end:
+        out.append([rom(cur), gap_type, f"{kind}_{cur:08X}"])
+    return out
+
+
+def write_splat_yaml(units: list, tunits: list) -> None:
+    import yaml
+
+    cfg = yaml.safe_load(BASE_CONFIG.read_text())
+    opts = cfg["options"]
+    # build/splat.yaml sits one level below the repo root, like config/
+    opts["use_legacy_include_asm"] = False      # INCLUDE_ASM("dir", name); for mwccgap
+    opts["create_asm_dependencies"] = False
+    # also write the asm of functions already in C (asm/matchings/<unit>/), so
+    # tools/funcasm.py and the diff tools can show the original of any function
+    opts["disassemble_all"] = True
+    main = next(s for s in cfg["segments"] if isinstance(s, dict) and s.get("name") == "main")
+    subs = main["subsegments"]
+
+    # vram ranges of the base text/data subsegments
+    starts = [s[0] if isinstance(s, list) else None for s in subs]
+    out = []
+    for i, s in enumerate(subs):
+        if not isinstance(s, list) or s[1] not in ("asm",) + DATA_KINDS:
+            out.append(s)
+            continue
+        a = vram(s[0])
+        nxt = next((x for x in starts[i + 1:] if x is not None), None)
+        if nxt is None:
+            nxt = cfg["segments"][cfg["segments"].index(main) + 1][0]   # next top-level segment
+        b = vram(nxt)
+        if s[1] == "asm":
+            if (a, b) != (TEXT_START, TEXT_END):
+                sys.exit(f"configure.py: {BASE_CONFIG}: expected one asm subsegment for .text")
+            out += [[rom(ua), lang, name] for ua, ub, name, lang in tunits]
+        else:
+            kind = s[1]
+            out += chunked(kind, a, b, [(*u[kind], u["name"], "." + kind) for u in units if u[kind]])
+    main["subsegments"] = out
+    SPLAT_YAML.parent.mkdir(parents=True, exist_ok=True)
+
+    class HexDumper(yaml.SafeDumper):
+        pass
+
+    HexDumper.add_representer(int, lambda d, v: d.represent_scalar("tag:yaml.org,2002:int", hex(v)))
+    text = "# Generated by configure.py from config/SLUS_214.62.yaml + config/units.csv - do not edit.\n"
+    text += yaml.dump(cfg, Dumper=HexDumper, sort_keys=False, default_flow_style=None, width=120)
+    SPLAT_YAML.write_text(text)
+
+
+# --------------------------------------------------------------------------
+# 2. split
 def run_split() -> None:
     import splat.scripts.split as split  # imported here so --skip-split works without splat
 
     # No splat cache: a full split takes ~10 s and the cache would skip
     # rewriting asm/ files that were deleted or edited by hand.
-    split.main([CONFIG], modes=["all"], verbose=False, use_cache=False)
+    split.main([SPLAT_YAML], modes=["all"], verbose=False, use_cache=False)
 
 
 # --------------------------------------------------------------------------
-# 2. fixups
+# 3. fixups
 _WORD_RE = re.compile(r"^(\s+/\* [0-9A-F]+ [0-9A-F]{8} [0-9A-F]{8} \*/\s+)\.word\s+0x([0-9A-F]{8})\b.*$")
 
 
@@ -85,6 +301,72 @@ def fixup_asm(asm_dir: Path) -> int:
     return changed
 
 
+_VU_RE = re.compile(r"^(\s*/\* [^*]*\*/\s+)(v[\w.]+)(\s+)(.*)$")
+
+
+def fixup_nonmatchings(asm_dir: Path) -> int:
+    """Per-function files of C units (asm/nonmatchings/), read by mwccgap:
+
+    - `ACC`/`Q`/`I`/`R` -> `$ACC`/... in VU0 macro instructions. splat 0.50.1 asks
+      rabbitizer for `$` on these special R5900 registers (needed by modern gas)
+      only for asm segments, not for these files, which gas then rejects.
+    - drop `nonmatching` lines inside `.section .rodata` (migrated jump tables):
+      mwccgap's .rodata parser does not know them (no bytes, only a marker symbol).
+    """
+    changed = 0
+    for path in sorted(asm_dir.rglob("*.s")):
+        text = path.read_text()
+        out, n = [], 0
+        in_rodata = False
+        for line in text.split("\n"):
+            st = line.strip()
+            if st.startswith(".section"):
+                in_rodata = st.endswith(".rodata")
+            if in_rodata and st.startswith("nonmatching "):
+                n += 1
+                continue
+            m = _VU_RE.match(line)
+            if m:
+                ops = [o.strip() for o in m.group(4).split(",")]
+                new = [("$" + o) if o in ("ACC", "Q", "I", "R") else o for o in ops]
+                if new != ops:
+                    line = f"{m.group(1)}{m.group(2)}{m.group(3)}{', '.join(new)}"
+                    n += 1
+            out.append(line)
+        if n:
+            path.write_text("\n".join(out))
+            changed += n
+    return changed
+
+
+_CHUNK_RE = re.compile(r"^(?:data|rodata|sdata)_([0-9A-F]{8})\.\w+\.s$")
+
+
+def fixup_data_chunks(data_dir: Path) -> int:
+    """Give each shared data chunk (asm/data/<kind>_<ADDR>.<kind>.s) the alignment
+    of its start address (lowest set bit, max 16).
+
+    A chunk that follows data from a C object must start exactly at ADDR, but the
+    C object's last item carries no trailing padding (MWCC pads with the *next*
+    item's alignment). With the chunk aligned like its own address, ld inserts
+    exactly the missing zero padding. Where the previous object already ends at
+    ADDR (all-asm case) this adds nothing.
+    """
+    n = 0
+    for path in sorted(data_dir.glob("*.s")):
+        m = _CHUNK_RE.match(path.name)
+        if not m:
+            continue
+        addr = int(m.group(1), 16)
+        k = (min(16, addr & -addr)).bit_length() - 1
+        lines = path.read_text().split("\n")
+        i = next(i for i, l in enumerate(lines) if l.startswith(".section"))
+        lines.insert(i + 1, f".align {k}  /* configure.py: start address 0x{addr:X} */")
+        path.write_text("\n".join(lines))
+        n += 1
+    return n
+
+
 _DEF_RE = re.compile(r"^\s*(?:glabel|alabel|dlabel|jlabel|ehlabel)\s+(\S+)", re.M)
 
 
@@ -116,7 +398,7 @@ def fixup_undefined_auto(asm_dir: Path) -> int:
 
 
 # --------------------------------------------------------------------------
-# 3. build.ninja
+# 4. build.ninja
 def objects_from_ld_script() -> list:
     """Object files in link order, as listed in splat's linker script."""
     objs = []
@@ -128,9 +410,8 @@ def objects_from_ld_script() -> list:
 
 
 def source_for(obj: Path) -> Path:
-    # splat: build/<path>.s.o  <-  <path>.s   (c files will follow the same scheme)
-    rel = obj.relative_to(BUILD)
-    return rel.with_suffix("")
+    # splat: build/<path>.s.o <- <path>.s, build/src/<unit>.c.o <- src/<unit>.c
+    return obj.relative_to(BUILD).with_suffix("")
 
 
 class Ninja:
@@ -166,34 +447,103 @@ class Ninja:
         return "\n".join(self.lines) + "\n"
 
 
-def write_ninja(objs: list) -> None:
+_INC_RE = re.compile(r'^INCLUDE_(?:ASM|RODATA)\("([^"]+)",\s*(\w+)\);', re.M)
+
+
+def c_deps(src: Path, headers: list) -> list:
+    """Implicit inputs of a C unit: headers + the asm files it INCLUDE_ASMs."""
+    deps = list(headers)
+    for d, name in _INC_RE.findall(src.read_text()):
+        p = Path(d) / f"{name}.s"
+        if p.exists():
+            deps.append(p)
+    return deps
+
+
+def write_ninja(objs: list, units: list, tunits: list) -> None:
     n = Ninja()
     n.lines.append("# Generated by configure.py - do not edit.")
     n.var("cross", CROSS)
     n.var("asflags", ASFLAGS)
     n.var("ldflags", LDFLAGS)
+    n.var("cflags", CFLAGS)
+    n.var("mwcc", f"{MWCC_TMP}/mwccps2.exe")
     n.lines.append("")
     n.rule("configure", "python3 configure.py", "Re-running configure.py (splat split)", generator="1", pool="console")
     n.rule("as", "${cross}as $asflags -o $out $in", "AS $in")
+    # GCC library units can start 8-aligned; gas always gives .text 16-byte alignment
+    n.rule("as_align", "${cross}as $asflags -o $out $in && ${cross}objcopy --set-section-alignment .text=$align $out",
+           "AS $in")
+    # tools/cc.py = mwccgap (MWCC + INCLUDE_ASM transplant) + .rodata alignment fix
+    # + check that the C object only has data in the sections units.csv gives it.
+    n.rule("cc", "python3 tools/cc.py $in $out --mwcc $mwcc --data=$datasects -- $cflags", "CC $in")
+    n.rule("mwcc_setup", f"rm -rf {MWCC_TMP} && mkdir -p {MWCC_TMP} && cp -p {MWCC_SRC}/* {MWCC_TMP}/",
+           "copy compiler to /tmp")
     n.rule("ld", f"${{cross}}ld $ldflags -T {UNDEF_SYMS} -T {UNDEF_FUNCS} -T {LD_SCRIPT} -Map {MAP} -o $out",
            "LD $out")
     n.rule("objcopy", "${cross}objcopy -O binary $in $out", "OBJCOPY $out")
     n.rule("check", f"python3 tools/check.py $in {ORIGINAL} --map {MAP}", "CHECK $in", pool="console")
+    n.rule("progress", "python3 tools/progress.py", "progress", pool="console")
 
     n.build(["build.ninja"], "configure", implicit=["configure.py", *CONFIG_INPUTS])
     n.lines.append("")
+    # The /tmp copy is order-only: a fresh container re-copies it (cp -p keeps the
+    # old mtime) without making every C object out of date.
+    n.build([f"{MWCC_TMP}/mwccps2.exe"], "mwcc_setup", [MWCC_SRC / "mwccps2.exe"])
+    headers = sorted(Path("include").rglob("*.h"))
+    starts = {f"asm/{name}": a for a, b, name, lang in tunits if lang == "asm"}
     for obj in objs:
         src = source_for(obj)
-        if src.suffix != ".s":
-            sys.exit(f"configure.py: no rule for {src} (only .s for now)")
-        n.build([obj], "as", [src], implicit=["include/macro.inc"])
+        if src.suffix == ".s":
+            start = starts.get(src.with_suffix("").as_posix())
+            if start is not None and start % 16:
+                n.build([obj], "as_align", [src], implicit=["include/macro.inc"],
+                        variables={"align": str(start & -start)})
+            else:
+                n.build([obj], "as", [src], implicit=["include/macro.inc"])
+        elif src.suffix == ".c":
+            if not src.exists():
+                sys.exit(f"configure.py: {src} missing (splat creates it for new C units)")
+            u = next((u for u in units if Path("src") / f"{u['name']}.c" == src), None)
+            datasects = ",".join(k for k in DATA_KINDS if u and u[k])
+            n.build([obj], "cc", [src],
+                    implicit=c_deps(src, headers) + ["tools/cc.py", "include/include_asm.inc", "include/macro.inc"],
+                    order_only=[f"{MWCC_TMP}/mwccps2.exe"], variables={"datasects": datasects or '""'})
+        else:
+            sys.exit(f"configure.py: no rule for {src}")
     n.lines.append("")
     n.build([ELF], "ld", objs, implicit=[LD_SCRIPT, UNDEF_SYMS, UNDEF_FUNCS])
     n.build([BIN], "objcopy", [ELF])
     # `check` never exists as a file, so it runs (and prints OK/FAIL) every time.
     n.build(["check"], "check", [BIN])
+    n.build(["progress"], "progress", [BIN])
     n.lines.append("default check")
     Path("build.ninja").write_text(n.text())
+
+
+_FUNC_DEF_RE = re.compile(r"^[A-Za-z_][^;{}()#]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
+
+
+def check_c_units(units: list) -> int:
+    """Every function splat sees in a C unit's range must be an INCLUDE_ASM line or a
+    definition in src/<unit>.c (else the code after it shifts). splat writes the
+    asm of every function that is not INCLUDE_ASM to asm/matchings/<unit>/."""
+    problems = 0
+    for u in units:
+        if u["lang"] != "c":
+            continue
+        src = Path("src") / f"{u['name']}.c"
+        mdir = Path("asm/matchings") / u["name"]
+        if not src.exists() or not mdir.is_dir():
+            continue
+        text = src.read_text()
+        defined = set(_FUNC_DEF_RE.findall(text))
+        missing = sorted(p.stem for p in mdir.glob("*.s") if p.stem not in defined)
+        for f in missing:
+            print(f"configure.py: WARNING: {f} lies in {u['name']} but {src} has neither its"
+                  f" INCLUDE_ASM line nor a definition")
+            problems += 1
+    return problems
 
 
 def main() -> int:
@@ -211,18 +561,30 @@ def main() -> int:
         for d in ("asm", "assets", "build"):
             shutil.rmtree(d, ignore_errors=True)
 
+    units = load_units()
+    tunits = text_units(units, load_map_units())
     if not a.skip_split:
+        write_splat_yaml(units, tunits)
+        # asm/ is entirely generated: start from scratch so no stale file survives
+        # (old gap files, per-function files of functions that are now C).
+        shutil.rmtree("asm", ignore_errors=True)
         run_split()
         n = fixup_asm(Path("asm"))
         print(f"configure.py: cvt.w.s -> trunc.w.s: {n} instructions")
+        n = fixup_nonmatchings(Path("asm/nonmatchings"))
+        print(f"configure.py: per-function files: {n} lines fixed for gas/mwccgap")
+        n = fixup_data_chunks(Path("asm/data"))
+        print(f"configure.py: aligned {n} shared data chunks to their start address")
         n = fixup_undefined_auto(Path("asm"))
         print(f"configure.py: removed {n} self-defined symbols from undefined_*_auto.txt")
     elif not LD_SCRIPT.exists():
         sys.exit("configure.py: --skip-split needs an existing split (run without it first)")
 
+    check_c_units(units)
     objs = objects_from_ld_script()
-    write_ninja(objs)
-    print(f"configure.py: wrote build.ninja ({len(objs)} objects)")
+    write_ninja(objs, units, tunits)
+    nc = sum(1 for o in objs if o.suffix == ".o" and o.with_suffix("").suffix == ".c")
+    print(f"configure.py: wrote build.ninja ({len(objs)} objects, {nc} from C)")
     return 0
 
 

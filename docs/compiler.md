@@ -7,7 +7,9 @@ Date: 2026-11-21. **[V]** = checked here by running the tools. **[I]** = inferen
 **Compiler: Metrowerks CodeWarrior for PS2, `mwccps2.exe` 3.0.1 build 198, 205 or 210
 (indistinguishable so far). Use build 210 (`mwcps2-3.0.1b210-060308`).**
 
-**Flags: `-O4,p -flag no-tailcall -flag no_branch_likely`** (plus `-c -nostdinc -stderr`).
+**Flags: `-O4,p -flag no-tailcall -flag no_branch_likely -str readonly`** (plus `-c -nostdinc -stderr`).
+(`-str readonly` added 2026-11-21 from the data layout, section 11; it changes no code of the
+20 samples, only where string literals go.)
 
 - 20 of 20 test functions match byte for byte (after masking relocated fields) with
   b198, b205 and b210 using these flags [V]. 15 were used to tune; 5 more ("holdout")
@@ -191,7 +193,11 @@ accessed `%gp_rel`, larger ones with `lui`/`addiu` [V: s2, s4, s12 vs s3, s17]. 
 `extern` declaration needs the right size**. A struct declared too small silently turns an
 absolute access into a gp-relative one (this happened with s17 before its type was fixed).
 
-### Assembly next to C: `mwccgap` (not installed, not tested here)
+### Assembly next to C: `mwccgap`
+
+**Now in use** (2026-11-21): the project build compiles C units through mwccgap, see
+`docs/build.md` "How C and asm are mixed" for the real command (`tools/cc.py`) and the two
+fixes it needs on top of mwccgap 147598b. The notes below are the original research.
 
 - What it is: "MWCC Global Assembly Processor", `github.com/mkst/mwccgap` (official repo,
   MIT, single script `mwccgap.py` + package dir). **Not on PyPI** (pypi.org returns 404).
@@ -269,7 +275,25 @@ tools/dk.sh python3 tools/mwcc_try.py x.c --syms
 - `-inline` setting: s15 needs its helper inlined; `inline` on the helper or
   `-inline auto` both work. Which one Koei used is unknown. Decide per file when a
   sample needs it.
-- `char` signedness, `-enum`, `-str` options: no sample depends on them yet.
-- mwccgap with these flags and R5900 asm: not tried (section 7).
+- `char` signedness, `-enum` options: no sample depends on them yet (defaults: `char` signed,
+  `enum` 4 bytes, section 11).
 - The 0x100000-0x172000 game files (font.c, Weapon.c ...) were not sampled; the region
   counts look the same as the rest of the game code.
+
+## 11. String literals, type sizes (2026-11-21)
+
+- **`-str readonly`** [V]: with the default, MWCC puts string literals in `.data`, and those
+  of 8 bytes or less in `.sdata` (accessed `%gp_rel`). The game has short literals in
+  `.rodata` read with `lui`/`addiu` (`"The %s"` 0x377280, `"the %s"` 0x377288, `"Field.c"`
+  0x3775C0; 93 short strings in .rodata referenced by game code, none gp-relative), and
+  `.rodata` holds the `__FILE__` strings between jump tables. `-str readonly` gives exactly
+  that: every literal in `.rodata`. `func_001B4E90` (`"Bullet.c"`) matches with it and links
+  at the original address. Added to the build and to `tools/mwcc_try.py`'s default.
+- Data sections MWCC emits [V]: one `.rodata` section per jump table (16-aligned) and per
+  string literal (4- or 8-aligned), placed before the code section of the function that
+  uses them; `static const` tables 16-aligned; float constants are built with
+  `lui`+`mtc1` (no data); variables in `.data`/`.sdata` (<= 8 bytes)/`.bss`/`.sbss`.
+  Within an object, data sections keep source order, which is why the game's data follows
+  function order (`docs/segments.md` section 4).
+- Sizes [V]: `int` 4, `long` 8, `long long` 8, pointer 4, `short` 2, `enum` 4; plain `char`
+  is signed by default.

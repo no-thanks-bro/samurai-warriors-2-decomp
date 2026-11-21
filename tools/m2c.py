@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""First-draft C for one function with m2c (target mipsee-mwcc-c).
+
+    tools/dk.sh python3 tools/m2c.py 0x1F90B0                  # by address or name
+    tools/dk.sh python3 tools/m2c.py 0x1F90B0 --ctx            # + types/externs of its C unit
+    tools/dk.sh python3 tools/m2c.py 0x1F90B0 -- --valid-syntax  # extra m2c options after --
+
+The asm comes from tools/funcasm.py. Before m2c sees it:
+- raw `.word`s that splat could only print as data (the 283 `vsqrt`, EE 3-operand
+  multu, ...) become the instruction from their `# insn` comment, so m2c reports
+  e.g. `unknown instruction: vsqrt $Q, $vf1x` in place instead of a bare word;
+- the EE FPU accumulator ops (mula.s/adda.s/suba.s/madd.s/msub.s/madda.s/msuba.s)
+  are rewritten with $f31 standing in for ACC (and $f30 as a temporary), unless
+  the function uses $f30/$f31 itself or the op sits in a branch delay slot.
+Everything else m2c cannot model (VU0 macro ops, lqc2/sqc2, min.s/max.s) stays and
+shows up as M2C_ERROR(unknown instruction ...) at the right place in the output.
+The draft is only a start: write it so that tools/mwcc_try.py matches.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import funcasm  # noqa: E402
+
+INSN = re.compile(r"^(\s*(?:/\*.*?\*/)?\s*)([a-z][\w.]*)(\s+)(.*?)\s*$")
+WORD = re.compile(r"^(\s*/\*.*?\*/\s*)\.word\s+0x[0-9A-Fa-f]+\s+#\s*([^#]*?)\s*#.*$")
+BRANCH = re.compile(r"^(b|j)[a-z0-9]*(\.[a-z]+)?$|^bc1[tf]l?$")
+
+
+def preprocess(text: str) -> str:
+    use_acc = "$f30" not in text and "$f31" not in text
+    out, prev_mn = [], ""
+    for line in text.split("\n"):
+        m = WORD.match(line)
+        if m and m.group(2) and not m.group(2).startswith("0x"):
+            line = f"{m.group(1)}{m.group(2)}"
+        m = INSN.match(line)
+        if not m or line.lstrip().startswith((".", "glabel", "jlabel", "alabel", "dlabel", "endlabel", "nonmatching")):
+            out.append(line)
+            continue
+        pre, mn, sp, ops = m.groups()
+        o = [x.strip() for x in ops.split(",")]
+        in_delay = bool(BRANCH.match(prev_mn))
+        new = None
+        if use_acc:
+            if mn in ("mula.s", "adda.s", "suba.s") and len(o) == 2:
+                new = [f"{mn[:3]}.s $f31, {o[0]}, {o[1]}"]
+            elif mn in ("madd.s", "msub.s") and len(o) == 3 and not in_delay:
+                new = [f"mul.s $f30, {o[1]}, {o[2]}", f"{'add' if mn == 'madd.s' else 'sub'}.s {o[0]}, $f31, $f30"]
+            elif mn in ("madda.s", "msuba.s") and len(o) == 2 and not in_delay:
+                new = [f"mul.s $f30, {o[0]}, {o[1]}", f"{'add' if mn == 'madda.s' else 'sub'}.s $f31, $f31, $f30"]
+        if new:
+            out += [f"{pre}{n}   /* was: {mn} {ops} */" for n in new]
+        else:
+            out.append(line)
+        prev_mn = mn
+    return "\n".join(out)
+
+
+def context_file(unit: str) -> str:
+    """The unit's C file run through cpp (INCLUDE_ASM lines vanish), for --context."""
+    src = ROOT / "src" / f"{unit}.c"
+    if not src.exists():
+        return None
+    p = subprocess.run(["cpp", "-P", "-undef", "-nostdinc", f"-I{ROOT / 'include'}", str(src)],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.stderr.write(p.stderr)
+        return None
+    f = tempfile.NamedTemporaryFile("w", suffix=".c", delete=False)
+    f.write(p.stdout.replace("inline ", "static "))
+    f.close()
+    return f.name
+
+
+def main():
+    argv = sys.argv[1:]
+    extra = argv[argv.index("--") + 1:] if "--" in argv else []
+    argv = argv[:argv.index("--")] if "--" in argv else argv
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("func", help="address (0x1F90B0) or name")
+    ap.add_argument("--ctx", action="store_true", help="use the function's C unit as m2c --context")
+    ap.add_argument("--show-asm", action="store_true", help="print the preprocessed asm instead")
+    a = ap.parse_args(argv)
+    addr, name, size, unit = funcasm.lookup(a.func)
+    path, text = funcasm.find(name, addr)
+    if path is None:
+        sys.exit(f"m2c.py: {name} not found under asm/")
+    asm = preprocess(text)
+    if a.show_asm:
+        print(asm)
+        return 0
+    with tempfile.NamedTemporaryFile("w", suffix=".s", delete=False) as f:
+        f.write(asm)   # m2c knows glabel/jlabel/... itself
+        tmp = f.name
+    cmd = ["python3", "/opt/m2c/m2c.py", "-t", "mipsee-mwcc-c"]
+    ctx = None
+    if a.ctx and unit:
+        ctx = context_file(unit[:-2] if unit.endswith(".c") else unit)
+        if ctx:
+            cmd += ["--context", ctx]
+    r = subprocess.run(cmd + extra + [tmp])
+    os.unlink(tmp)
+    if ctx:
+        os.unlink(ctx)
+    return r.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())

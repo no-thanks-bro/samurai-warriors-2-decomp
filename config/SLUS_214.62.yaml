@@ -79,13 +79,24 @@ segments:
       - [0x25D500, databin, vu1_mpg_12]       # 0x35CD00
       - [0x25D730, databin, vu1_mpg_13]       # 0x35CF30
       - [0x25DAF0, databin, vu1_mpg_14]       # 0x35D2F0
-      # .data (incl. libkernl kernel-mode TLB code near 0x360608, kept as data)
+      # .data 0x35D600-0x370100 (incl. libkernl kernel-mode TLB code near 0x360608, kept as data)
       - [0x25DE00, data, data]
-      # .rodata (approximate start, see docs/triage.md section 3)
+      # second VU microcode block (DMA tags + VIF MPG) 0x370100-0x374210 + zeros to
+      # 0x374300, used by tu_0014FF00 (docs/segments.md section 3). Split at the
+      # 16-aligned addresses the code refers to; the two 8-aligned labels inside
+      # (0x371F58, 0x3730E8) come out as linker-script symbols.
+      - [0x270900, databin, vu_mpg2_00]       # 0x370100
+      - [0x271700, databin, vu_mpg2_01]       # 0x370F00
+      - [0x272800, databin, vu_mpg2_02]       # 0x372000
+      - [0x273900, databin, vu_mpg2_03]       # 0x373100
+      - [0x274A10, databin, vu_mpg2_04]       # 0x374210 (end marker + zero pad)
+      # .rodata 0x374300-0x39BF00
       - [0x274B00, rodata, rodata]
       # .sdata = gp-0x7FF0 .. end of file image
       - [0x29C700, sdata, sdata]
-      - { type: bss, vram: 0x39C380, name: bss }
+      # .sbss 0x39C380-0x39C880, .bss 0x39C880-0x615000 (docs/segments.md section 3)
+      - { type: sbss, vram: 0x39C380, name: sbss }
+      - { type: bss, vram: 0x39C880, name: bss }
 
   - [0x29CB80, databin, elf_trailer]       # .shstrtab, .comment, .reginfo, section headers
   - [0x29CD30]

@@ -1,7 +1,7 @@
 /* StateInitialize.c -- 0x161110-0x161620 (8 functions, 0x510 bytes).
-   Pilot decomp (staging). Functions are tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Pilot decomp (docs/notes/pilot1.md), promoted to src/. Functions are tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Status: 8/8 MATCH with the harness defaults (b210, -O4,p no-tailcall no_branch_likely,
-   -str readonly) plus the pragma below.
+   -str readonly, -flag divbyzerocheck: config/compiler.txt).
 
    Data owned by this unit:
      .rodata 0x376E60 (0x12, align 16)  "StateInitialize.c" -- emitted by func_00161110
@@ -12,29 +12,12 @@
      All four still match when defined here as statics. Note the original spacing (u8 at
      47C and 480) is wider than MWCC's own section alignment for u8 (1). */
 
-/* Division by a variable gets "bnez; div; break 7" -- needs this (see docs/notes/pilot1.md).
-   Probably a global setting for the whole game: ~1270 of ~1300 variable divisions have it. */
-#pragma divbyzerocheck on
-
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64; /* MWCC PS2: long is 64-bit (ld/sd) */
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-
-#define MIN(a, b) ((a) < (b) ? (a) : (b))
-
-#define SCE_GS_SET_RGBAQ(r, g, b, a, q) \
-    ((u64)(r) | ((u64)(g) << 8) | ((u64)(b) << 16) | ((u64)(a) << 24) | ((u64)(q) << 32))
-#define SCE_GS_SET_UV(u, v) ((u64)(u) | ((u64)(v) << 16))
-#define SCE_GS_SET_XYZ(x, y, z) ((u64)(x) | ((u64)(y) << 16) | ((u64)(z) << 32))
+#include "common.h"
+#include "linkdata.h"
+#include "macros.h"
 
 /* ---- externs ---- */
-extern void *func_001026A0(int, int, int, int, int, int, char *, int);
 extern u64 func_001077F0(void *, int, int);
-extern void func_00102E90(void *);
 extern void func_001BF590(int, int, int);
 extern void func_00244890(int, int, int, int, int);
 extern u64 *func_00105980(u64, int);

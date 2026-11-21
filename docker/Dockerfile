@@ -87,6 +87,16 @@ RUN mkdir -p /opt/tools/bin \
  && rm /tmp/ps2binutils.tar.gz \
  && mips-ps2-decompals-as --version >/dev/null
 
+# --- mwccgap: INCLUDE_ASM for MWCC (docs/decomp_guide.md, docs/build.md) -------
+# Official repo only, pinned commit. Pure Python, no extra dependencies.
+ARG MWCCGAP_REPO=https://github.com/mkst/mwccgap.git
+ARG MWCCGAP_COMMIT=147598b36b198f267e80adbe04dd5804d070dbb3
+RUN git clone --quiet --filter=blob:none "$MWCCGAP_REPO" /opt/mwccgap \
+ && git -C /opt/mwccgap checkout --quiet "$MWCCGAP_COMMIT" \
+ && rm -rf /opt/mwccgap/.git \
+ && printf '#!/bin/sh\nexec python3 /opt/mwccgap/mwccgap.py "$@"\n' > /opt/tools/bin/mwccgap \
+ && chmod +x /opt/tools/bin/mwccgap
+
 # --- version manifest (printed by `tools/dk.sh --versions`) -------------------
 RUN { \
       echo "image built: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
@@ -103,6 +113,7 @@ RUN { \
       echo "rabbitizer: $(pip show rabbitizer | sed -n 's/^Version: //p')"; \
       echo "m2c: commit ${M2C_COMMIT}"; \
       echo "asm-differ: commit ${ASMDIFFER_COMMIT}"; \
+      echo "mwccgap: commit ${MWCCGAP_COMMIT}"; \
       echo "objdiff-cli: $(objdiff-cli --version 2>&1 | head -1)"; \
       echo "wibo: ${WIBO_VERSION} (i686 static)"; \
       echo "binutils-mips-ps2-decompals: ${PS2BINUTILS_VERSION} ($(mips-ps2-decompals-as --version | head -1))"; \

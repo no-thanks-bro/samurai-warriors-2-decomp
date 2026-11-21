@@ -1,0 +1,40 @@
+# C translation units (read by configure.py). One line per unit that is built from C.
+#
+# Every other unit comes from config/file_map.csv (tools/segmap.py output, not edited
+# by hand) and is assembled from asm/<unit>.s. This table is ours: which units are C,
+# where their source lives, and which data the C object provides. Keep each text
+# range equal to a file_map.csv .text unit (configure.py prints a note otherwise);
+# when the map changes, see docs/decomp_guide.md "When unit boundaries change".
+#
+#   name   src/<name>.c (file_map name without ".c"; tu_<ADDR> when no real name is known)
+#   lang   c (asm = force an asm unit with these bounds, rarely needed)
+#   text   vram range start-end of the unit's code (from file_map.csv)
+#   rodata, data, sdata
+#          vram range of data in that section that the C OBJECT provides (empty =
+#          stays in the shared asm data files). Needed when a C function makes the
+#          compiler emit data: switch jump tables and string literals (.rodata).
+#          Asm functions of the unit whose data lies inside the range get it moved
+#          into their INCLUDE_ASM file automatically (re-run configure.py).
+#          Get the range with: tools/dk.sh python3 tools/rodata_range.py <name>
+#          See docs/decomp_guide.md "Functions that own data".
+#
+# name,lang,text,rodata,data,sdata
+file,c,0x1023E0-0x1029F0,0x3746F0-0x3747B0,0x35D6A0-0x35D6B0,0x39BF04-0x39BF08
+StateInitialize,c,0x161110-0x161620,0x376E60-0x376E80,,
+MotionManager,c,0x1713B0-0x17B170,,,
+tu_0017BFE0,c,0x17BFE0-0x17C2F0,,,
+sc_ctrl,c,0x181EC0-0x18BC80,,,
+tu_0018C480,c,0x18C480-0x18C930,,,
+Field,c,0x18C930-0x190780,,,
+tu_00191540,c,0x191540-0x191570,,,
+tu_00196E60,c,0x196E60-0x197AB0,,,
+Bullet,c,0x1B4A30-0x1B5390,0x377D40-0x377D4C,,
+tu_001DDC50,c,0x1DDC50-0x1DE8B0,,,
+tu_001F6F20,c,0x1F6F20-0x1FA130,0x37B710-0x37B750,,
+im_main,c,0x223270-0x223410,,,
+tu_0023C8C0,c,0x23C8C0-0x240BA0,,,
+tu_0027C110,c,0x27C110-0x2889A0,,,
+tu_002BBF00,c,0x2BBF00-0x2C2160,,,
+HorseModel,c,0x2F3750-0x2F3AD0,0x38F580-0x38F590,,
+tu_00304880,c,0x304880-0x305AE0,,,
+tu_00332E20,c,0x332E20-0x337D30,,,

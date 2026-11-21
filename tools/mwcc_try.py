@@ -47,8 +47,21 @@ CC_DIR = os.path.join(ROOT, "tools", "compilers")
 CACHE = "/tmp/mwcc_cc"  # in-container copy of the compilers (9p is ~15x slower)
 
 # Current best guess for the game's settings (see docs/compiler.md).
-DEFAULT_CC = "mwcps2-3.0.1b210-060308"
-DEFAULT_FLAGS = "-O4,p -flag no-tailcall -flag no_branch_likely"
+
+
+def _compiler_txt():
+    """cc and cflags from config/compiler.txt, the same file configure.py (the build) reads."""
+    out = {}
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config", "compiler.txt")
+    for line in open(path):
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+DEFAULT_CC = _compiler_txt()["cc"]
+DEFAULT_FLAGS = _compiler_txt()["cflags"]
 BASE_FLAGS = ["-c", "-nostdinc", "-stderr"]
 
 ELF_DEFAULT = os.path.join(ROOT, "disc", "SLUS_214.62")
@@ -382,7 +395,10 @@ def main():
     ccs = resolve_ccs(a.cc)
     img = Image(a.elf)
     origs = {n: img.extent(ad) for n, ad in fns}
-    extra = sum((["-I", d] for d in a.incs), [])
+    # attached form: MWCC reads a separate "/work/..." argument as an option. include/ of
+    # the repo is always on the path so src/ files (common.h) compile as they are.
+    repo_inc = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
+    extra = ["-I" + os.path.abspath(d) for d in a.incs + [repo_inc]]
     src = os.path.abspath(a.src)
 
     outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_try_")

@@ -56,14 +56,51 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 
 ## Phase
 
-**Phase 0 — triage & toolchain (in progress)**
+**Phase 1 — decompiling (paused by the user 2026-11-21; resume here)**
 
-- [x] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
-- [x] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
-- [x] splat config + Milestone 1: byte-identical rebuild → `docs/build.md` (**done 2026-11-21**, verified by main session)
-- [x] Segment map: source-file / library boundaries → `docs/segments.md`, `config/file_map.csv`, `config/functions.csv` (**done 2026-11-21**)
-- [ ] C build workflow: MWCC C in the real build, progress counter, `docs/decomp_guide.md` (agent running)
-- [x] Get MWCC, find the exact build/flags that match a few functions → `docs/compiler.md` (**done 2026-11-21**, verified by main session: 20/20)
+Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map) is complete.
+
+**Progress: 0.217% — 44 / 4,974 game functions, 4,800 / 2,215,120 bytes in matching C,
+compiled inside the real build with the sha1 check OK** (verified by the main session at
+the stop: `configure.py` → 454 objects, 19 from C → `OK ... sha1 fbf675a6…`).
+Number comes from `tools/dk.sh python3 tools/progress.py`.
+
+### Stopped mid-task (both agents were killed at the user's stop; nothing is lost, but
+### these are UNREVIEWED — check before relying on them)
+
+1. **C build workflow agent** (id a3a4c09175225b5fc, can be resumed with SendMessage, or
+   start a fresh agent from this list). Landed and working: mixed C/asm build
+   (`src/*.c`, `config/units.csv`, `include/include_asm.inc`, `tools/cc.py`), flags in
+   `config/compiler.txt` (single source for build + harness; now includes
+   `-str readonly -flag divbyzerocheck`), `tools/progress.py`, `tools/funcasm.py`,
+   `tools/m2c.py`, `tools/import_names.py`, `tools/rodata_range.py`,
+   `docs/decomp_guide.md`, the 20 samples + the 3 pilot units promoted into `src/`.
+   It never sent its final report, so **not confirmed**: which mechanism it chose and
+   why (read `docs/decomp_guide.md` / `docs/build.md`); whether C-emitted data is placed
+   in the real build (`src/file.c` data is still behind `PILOT_DEFINE_DATA`, i.e. probably
+   NOT yet); harness `--data` check and diff-only mode (no such option found in
+   `tools/mwcc_try.py` at the stop → still to do); `funcasm.py` resolved branch/gp
+   addresses; shared headers (`include/linkdata.h`, `include/macros.h` just started);
+   the splat-config fixes from the segment map (second VU block 0x370100, `iFlushCache`
+   → CpuConfig at 0x1282F0, 0x1193E0 split); whether `docker/Dockerfile` changes were
+   built and `tools/smoke_test.sh` re-run; incremental build times.
+2. **Decomp batch 2 agent** (id a09cd6e22ada0fef1): was on its first unit.
+   `staging/FlagModel.c` is a partial, unverified draft (it was fixing declaration order
+   in `func_002EC070`). Remaining targets, untouched: BriefingCmnParts.c
+   0x31DD00–0x31DDD0, sc_sysmsg.c 0x2486C0–0x2488C0, RelayCamera.c 0x343710–0x343F40,
+   SecretsScene.c 0x1FA130–0x1FACE0, StateDemo.c 0x1C5F00–0x1C6780. No
+   `docs/notes/batch2.md` yet.
+
+### Next steps on resume (in order)
+
+1. Run the build + `tools/progress.py` to confirm the state above.
+2. One Opus agent: finish the workflow list in item 1 (first: review what exists and
+   report; then data placement for C-owned rodata/data, harness `--data`, config fixes).
+3. One Opus agent: redo decomp batch 2 following `docs/decomp_guide.md` directly in
+   `src/` (no more `staging/` once the guide is confirmed), starting from the FlagModel draft.
+4. Then keep batches going: small named state/manager/model units first (list with sizes:
+   `config/file_map.csv`; e.g. SeManager.c, ev_config.c, ModelManager.c, StateDemo.c).
+   Later: decomp-permuter with MWCC for register-only diffs.
 
 ## Done
 
@@ -183,4 +220,5 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 - Try a C function against the original: `tools/dk.sh python3 tools/mwcc_try.py FILE.c`
   (functions tagged `//@ name 0xADDR`; `--diff` for a side-by-side; see `docs/compiler.md`).
 - Fetch compilers: `tools/fetch_compilers.sh` (checksums in `tools/compilers.sha256`).
+- Progress: `tools/dk.sh python3 tools/progress.py`. Decomp procedure: `docs/decomp_guide.md`.
 - Stats: `tools/dk.sh python3 tools/split_stats.py`; shiftability: `tools/dk.sh python3 tools/shift_test.py`.

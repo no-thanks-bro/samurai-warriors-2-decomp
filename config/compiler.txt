@@ -1,0 +1,7 @@
+# The compiler and code-generation flags of the game - single source of truth.
+# Read by configure.py (the build) and tools/mwcc_try.py (its default). Evidence for
+# each flag: docs/compiler.md (sections 1, 11) and docs/notes/pilot1.md (divbyzerocheck:
+# needed by 0x1612E0; the ELF has 1,274 checked divisions). `-inline auto` is wrong.
+# Both tools add -c -nostdinc -stderr and the include paths themselves.
+cc = mwcps2-3.0.1b210-060308
+cflags = -O4,p -flag no-tailcall -flag no_branch_likely -str readonly -flag divbyzerocheck
