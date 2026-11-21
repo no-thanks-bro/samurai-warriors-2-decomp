@@ -184,8 +184,29 @@ Number: `tools/dk.sh ninja progress`.
   `Big4E5BE0` in `include/types.h`; `ModelInst2` in `model.h`; per-unit headers
   `SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`.
   Notes: `docs/notes/batch6.md`.
+- 2026-11-22: **Pattern study 1 done** (`docs/notes/research1.md`): 3 parked functions
+  now MATCH (re-run by the main session, data clean) — fix files in `staging/fixes/`
+  (`ObjAction__func_002BB340.c`, `ObjAction__func_002B9890.c`,
+  `SecretsScene__func_001FA5E0.c`), to be applied in `src/` by the real-build agent.
 
 ## Lessons learned
+
+- **The game was NOT built with one setting everywhere.** `SecretsScene.c` (at least
+  func_001FA5E0) needs `#pragma opt_rebuildconditionals off`: with it a plain
+  `if (c) i = 0; else i = 1;` keeps its branches. It is not global (on the command line it
+  breaks 10 matched functions). Recognise it: one compare-and-branch followed by two arms
+  loading 0 and 1 — default MWCC never emits that. 153 candidate sites in 55 units.
+  Pragmas apply to the calling function (no effect on an inlined helper).
+- **Switch join with `andi` in the delay slot — solved:** add a seemingly redundant
+  `default: k = a; break;` that copies the int back into the u8. Recognise it: default arm
+  is `b join; nop` and the join is `b next; andi rX,rY,0xFF` (49 such shapes in 24 units,
+  untested beyond 2). Related: a `u8` parameter makes every caller mask the argument in
+  the `jal` delay slot — use an `int` parameter and `switch ((u8)a)` when callers don't.
+- Still open after the study (park on sight, don't spend runs): the unfolded loop guard
+  (exists only in 3 ObjAction functions — leave parked); unused stack-frame space /
+  4-byte slot at the start of its 16-byte area (likely a leftover 64-bit temp spill);
+  pure register colouring (no pragma changes it); GS-macro OR order; the 16-byte copy
+  through a2 (it is Sony's `sceVu0CopyVector` inline asm → belongs to the VU0 study).
 
 - **VU0 share varies a lot by unit:** StgTexture had 55% of its bytes in VU0 functions,
   so only 40% of the unit was reachable. Until the VU0 study is done, check
