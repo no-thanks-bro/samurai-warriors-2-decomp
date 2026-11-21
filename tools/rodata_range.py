@@ -11,12 +11,15 @@ an extern; they are listed as "keep it an extern"). Prints the smallest range th
 the rest, ending at the next item so the padding after the last one is covered, and
 checks every item inside it (splat's `SYM.NON_MATCHING` aliases are not listed):
 
-  ok        used only by C functions of this unit (the C object emits it), or by one
-            asm function of this unit (configure.py moves it into that function's
-            INCLUDE_ASM file, mwccgap copies it)
-  INCLUDE   not used by code, or used by several functions of this unit: needs an
+  ok        used only by C functions of this unit (the C object emits it), or a jump
+            table of one asm function of this unit (configure.py moves it into that
+            function's INCLUDE_ASM file, mwccgap copies it)
+  INCLUDE   not used by code, used by several functions of this unit, or other data
+            (floats, tables) of one asm function - splat keeps those in their own .s
+            (StgTexture D_0037BB08): needs an
             INCLUDE_RODATA("asm/nonmatchings/<unit>", SYM); line in the C file at its
-            address position (splat writes the .s file); or pick a smaller range
+            address position, e.g. just above the owner's INCLUDE_ASM line (works,
+            StgTexture.c); or pick a smaller range
   SHARED    also used by another unit or by a C function and an asm function at once:
             avoid (reference it through an extern in C and keep it out of the range)
 
@@ -36,6 +39,7 @@ RODATA = (0x374300, 0x39BF00)
 INC_RE = re.compile(r'^INCLUDE_ASM\("[^"]+",\s*(\w+)\);', re.M)
 REF_RE = re.compile(r"%(?:hi|lo|gp_rel)\(([\w.]+)\)|\.word\s+([A-Za-z_][\w.]*)")
 GLABEL = re.compile(r"^glabel (\S+)", re.M)
+EXTERN_RE = re.compile(r"^\s*extern\b[^;]*?\b(D_[0-9A-F]{8})\b", re.M)
 
 
 def refs_by_function():
@@ -84,10 +88,15 @@ def main():
                    if r in addr_of and RODATA[0] <= addr_of[r] < RODATA[1]})
     # items other units use too stay in the shared data: the C code reaches them through an
     # extern, so they do not decide the range
-    owned = [(ad, r) for ad, r in used if not (users.get(r, set()) - unit_funcs)]
+    # items the C file declares extern (e.g. a table not defined in C) stay in the shared
+    # data too, whoever uses them
+    ext = set(EXTERN_RE.findall(src))
+    owned = [(ad, r) for ad, r in used
+             if not (users.get(r, set()) - unit_funcs) and r not in ext]
     for ad, r in used:
         if (ad, r) not in owned:
-            print(f"  (0x{ad:06X} {r}: used by other units too - keep it an extern, not in the range)")
+            why = "declared extern in the C file" if r in ext else "used by other units too"
+            print(f"  (0x{ad:06X} {r}: {why} - keep it an extern, not in the range)")
     if not owned:
         print(f"{a.unit}: its C functions use no .rodata - leave the rodata column empty")
         return 0
@@ -106,6 +115,8 @@ def main():
             st = "SHARED"
         elif not u or (len(inside) > 1 and not inside <= c_funcs):
             st = "INCLUDE"
+        elif not inside <= c_funcs and not s.startswith("jtbl_"):
+            st = "INCLUDE"  # splat migrates only jump tables into an asm function's file
         else:
             st = "ok"
         if st != "ok":

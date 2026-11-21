@@ -16,10 +16,10 @@
 #include "linkdata.h"
 #include "macros.h"
 #include "types.h"
+#include "SeManager.h"
 
 /* ---- externs ---- */
 extern void func_001BF590(int, int, int);
-extern void func_00244890(int, int, int, int, int);
 extern u64 *func_00105980(u64, int);
 extern void func_00105A20(u64 *, int);
 extern void func_0031FD10(void);

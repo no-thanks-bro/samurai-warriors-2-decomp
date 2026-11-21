@@ -141,9 +141,10 @@ Shared declarations go to `include/`:
 | `include/common.h` | base types (`u8`..`u64`, `s8`..`s64`, `f32`), `NULL`, `INCLUDE_ASM` macros. Every C file starts with `#include "common.h"` |
 | `include/macros.h` | `MIN`/`MAX`, `SCE_GS_SET_RGBAQ/UV/XYZ` |
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
-| `include/model.h` | `Model` (0x30) / `ModelInst` (0x170, `used` bit at 0x168) and their functions `func_00148500`..`func_00150070` (HorseModel.c, FlagModel.c) |
+| `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `D_004E5BCE`, `D_004E2F70`, prototypes `func_001077F0`, `func_00118BC0`, `func_0017BD10` |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h` | functions / variables of those units that other C units use |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, prototypes `func_001077F0`, `func_00118BC0`, `func_0017BD10` |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -209,19 +210,28 @@ What MWCC emits as data for a function (verified with this compiler and these fl
 
 1. `tools/dk.sh python3 tools/rodata_range.py <unit>` (after writing the C; or with
    `--also func_X` before). It prints e.g. `rodata 0x37B710-0x37B730` and checks each
-   item inside: `ok` = used only by this unit's C functions, or by exactly one asm
-   function of the unit; `INCLUDE` = needs an `INCLUDE_RODATA` line; `SHARED` = used by
+   item inside: `ok` = used only by this unit's C functions, or a jump table of exactly
+   one asm function of the unit; `INCLUDE` = needs an `INCLUDE_RODATA` line; `SHARED` = used by
    other units too - keep it out of the range (use an extern for it in C). Items your C
    uses that other units use too (a shared table reached through an extern) are listed
    as `keep it an extern` and do not decide the range.
 2. Put the range into the `rodata` column of the unit's line in `config/units.csv`.
 3. `tools/dk.sh ninja` (re-runs configure.py). Data of the unit's *asm* functions that lies
    inside the range is moved into their `INCLUDE_ASM` files by splat and copied by
-   mwccgap, so it stays in place (verified: `tu_001F6F20`). Items no single function
-   owns need `INCLUDE_RODATA("asm/nonmatchings/<unit>", D_XXXXXXXX);` at their address
-   position in the C file; splat writes such lines only when it creates a new C file
-   (and the .s file next to the function files). **Not tried yet in this project** -
-   prefer a range that `rodata_range.py` reports as all `ok`.
+   mwccgap, so it stays in place - **jump tables only** (verified: `tu_001F6F20`). Other
+   data (floats, tables), and items no single function owns, get their own
+   `asm/nonmatchings/<unit>/D_XXXXXXXX.s` and need
+   `INCLUDE_RODATA("asm/nonmatchings/<unit>", D_XXXXXXXX);` at their address position in
+   the C file (else the link fails with `undefined reference to D_XXXXXXXX`). **Works**
+   (StgTexture.c: the float pair `D_0037BB08` of the asm `func_001FCFA0`, line placed just
+   above that function's `INCLUDE_ASM` line, between the C literal at 0x37BAF8 and the C
+   jump table at 0x37BB10).
+
+`rodata_range.py` leaves out items the C file declares `extern` (a table kept in asm, or a
+literal reached through its `D_` name): they never decide the range. A literal that is
+`SHARED` between a C and an asm function of the unit (ModelManager's "ModelManager.c", also
+used by the VU0 function 0x1C4330) is passed as `extern char D_00377E60[];` - then the unit
+may need no range at all.
 
 Examples in the tree: `tu_001F6F20` (jump table of `func_001F90B0` from C, plus the jump
 table of the asm function at 0x1F925C migrated in the same range), `StateDemo` (literal +
@@ -277,6 +287,12 @@ leaves nops before labels by itself - never add nops by hand.
   Typical for words inside big game-state blocks and some 4-byte `.bss` objects.
 - *`T *const r = &global;`* keeps the address in a register for all `r->x`; a plain
   `T *r = &global` is constant-propagated to `%lo(D+ofs)` per access. Try both.
+  Declared *inside a block*, the `lui/addiu` lands at the start of that block (function scope:
+  at entry). Two blocks each with their own `Unit88 *const o = &D.unit[2]` / `[3]` keep a
+  base + offsets for both; one reassigned plain pointer folds the first into `%lo(sym+0x80)`.
+- *Pointer + large constant* uses `at`: `lui at; ori at; addu a0,v0,at` is
+  `(u8 *)p + 0x28000`. In `int + call()` MWCC puts a pointer operand first; to keep the
+  source order the call result must be an int: `a2 + (int)func_00118150()`.
 - *A pointer kept in its own register = a local pointer variable*: an
   extra s-register equal to "IV + constant", an inner-array base (`PackEntry *e = h->e;`),
   or a global base hoisted out of a loop:
@@ -301,12 +317,36 @@ leaves nops before labels by itself - never add nops by hand.
 - *Loop forms*: `for (i = 0, p = D; ...; i++, p++)` vs `p = D; for (i = 0;
   ...)` moves `daddu sN, zero, zero` between the `lui`/`addiu`; a pointer IV vs `&arr[i]`
   changes which increment lands in the delay slot; a fully unrolled loop over a global
-  array needs a pointer IV to get one base register.
+  array needs a pointer IV to get one base register. `for (p = D, i = 0; …)` vs
+  `for (i = 0, p = D; …)` (and `p++, i++` vs `i++, p++`) swaps the s0/s1 colouring; each
+  loop is coloured on its own even when nine loops reuse the same `i, p`. Index vs pointer
+  is decided per loop: one search loop needed `D[i].id`, another `p` for the test and `D[i]`
+  for the store (two registers walking one array).
+- *Init loops unroll by themselves*: a plain `for (i = 0; i < 0xCE; i++) {…}` becomes
+  8x body + remainder; never unroll by hand. Store order inside the body follows source order.
+- *Chained assignment stores right to left*: `a = b = c = 0;` stores `c` first
+  (`q->f00 = q->f08 = q->f10 = q->f18 = 0` stores 0x18 first).
 - *Commutative operands*: `x = y + x` is turned into `x += y`; reusing a parameter as
   the temporary (`idx = table[idx].sector; lsn = base + idx;`) kept the original order.
   Copy a parameter before overwriting it (`u32 len = size; if (!size) size = f();`).
 - *Parameter signedness*: `u32 i` instead of `int i` moved the copy of the parameter
   to its s-register from a delay slot to the top.
+- *A value kept in an argument register across a test is an argument*: `andi a0, v0, 0xFF;
+  beqz a0; jal f` with no `a0` set-up means `f(r)` - check the callee's asm
+  (`if (r && !func_002BB320(r))`, `int r = func_002081B0(...)`). Declaring such an `r` as
+  `int` (not `u8`) also fixed the s-register assignment of a whole function (0x1FD8E0).
+- *A call without its argument*: the caller relies on a static callee before it leaving
+  `a0` alone (`jal func_001FD330; jal func_001FDAA0` with no `a0` set-up). While that
+  callee is asm, give the second function no prototype (`void *func_001FDAA0();` and a
+  K&R definition `void *func_001FDAA0(o) Obj70 *o; {...}`) and call it with `()`; a cast
+  to a function pointer becomes `jalr`.
+- *Indexed loops make their own IVs*: `for (i…) { dst = SPR(TexRegs *, 0x760)[i].d;
+  e = t->ofs[i] + …; }` gives the `i*16` and `t+4i` registers the compiler creates (set
+  after the loop guard); written as pointer IVs they are set before it. The order of the
+  two statements decided which IV got which s-register (0x1FC720).
+- *Copy the parameter to test it before the loop*: `Node *n = list; while (n) {...}` gives
+  `beqz a0; daddu s0,a0` (test the argument register, copy in the delay slot), same for
+  `if (tbl) t = tbl; else {...}`.
 - *Store-forwarded zero index*: a zero kept in a register for an index
   (`daddu v1,0,0; addiu a0,v1,1; sw a0,cnt; sll v1,2; lw arr(v1)`) comes from a global:
   `D.f38 = 0; D.f7C = D.f3C[D.f38++];` (every local form of `i = 0` is folded).
@@ -325,10 +365,28 @@ leaves nops before labels by itself - never add nops by hand.
   A two-armed if/else producing 0/1 is always if-converted (`xor+sltu`).
   `flag = x ? 1 : 0;` vs `flag = x != 0;` swaps load registers in a bitfield store.
 - *`x |= A; x |= B;`* keeps two `lui`+`or`; `x |= A | B` folds to one constant.
+- *`x != 0` on a `u8` variable re-masks it* (`andi v0, s1, 0xFF; bnez v0`); a bare
+  `if (a)` / `a ||` tests the register. Likewise a `u8 r = 0;` written after the last call
+  lands in a delay slot (`if (e == 2) return r;`), before it it needs an s-register.
+- *Materialised booleans tested later*: `sltu; xori 1; beqz` comes from
+  `int a = !((0xC >> mode) & 1); if (a)` (an `&&` gives a plain branch); a flag set as
+  `r = 1; if (x < 1.0f) r = 0;` inside an inline gives `li 1; c.lt.s; bc1f; li 0`.
+- *Empty cases make the jump table*: the original's 10-entry table for cases 5/6/7/9 of
+  0..9 needs `case 0: case 1: case 2: case 3: case 4: case 8: break;` (without them MWCC
+  emits a compare chain). A `u8` parameter switched on is masked at the switch, not at
+  entry, and constants assigned to it are `daddiu` (an `int` gives `addiu`).
 - *`&&` grouping*: `a && (b && c)` sends every failing test to the return;
   `a && b && c` sends the first to the second test.
 - *Unsigned range tests literally*: `(u32)(i - 14) < 3` gives `addiu -14; sltiu 3`;
   `i >= 14 && i <= 16` and a switch do not.
+- *The spelling of a bound picks the compare register* (`at` vs `v0`/`v1`), no simple rule:
+  ```c
+  if (id >= 0x5AB) return 0;   /* slti v0,a0,0x5AB; bnez v0 */
+  if (id > 0x5AA)  return 0;   /* slti at,a0,0x5AB; bnez at  <- original 0x244210 */
+  ```
+  When only the compare register differs, try the other spelling (`a < 0x3F` / `a <= 0x3E`).
+- *`lbu` then `bltz`* on the loaded byte: a `u8` passed to an inline helper with an `int`
+  parameter that tests `if (c < 0 || c >= 0x2B)` - MWCC keeps the impossible test.
 - *Float compares*: write the operand order of the `c.cond.s`: `c.lt.s 188,t; bc1f`
   needs `188.0f < t` (`t > 188.0f` gives `c.le.s t,188; bc1t`); `xori 1` after
   `c.le.s a,b` is `return !(a <= b);`.
@@ -347,6 +405,20 @@ leaves nops before labels by itself - never add nops by hand.
   and `(u8)f` the 2^31-compare sequence by themselves: write the plain cast.
 - A float constant one ulp off (0x3E4CCCCC = 0.19999999f) is a compile-time expression
   such as `1.0f - 0.8f`. `mula.s`/`madd.s` come from `a*b + c*d`.
+- *FP contraction is on*: `a - b*c` becomes `adda.s/msub.s` even across statements. When
+  the original has `mul.s` + `sub.s`, split with a compound assignment:
+  `t *= x; r = 255.0f - t;` (a cast `(float)(t*x)` also blocks it but swaps the mul operands).
+- *Float clamps*: `X > Y ? A : B` gives `c.le.s X,Y; bc1t -> B` with the result preset to A;
+  `MAX(0.0f, a)` and `(255.0f > r) ? r : 255.0f` matched, `macros.h` `MIN(r, 255.0f)` did not
+  (the original MIN is probably `((a) > (b) ? (b) : (a))`).
+- *Inline helper parameter types change sharing*: a helper with a `u32` index does not
+  share the index scaling with the caller's `int`-indexed `&D[i]` (the original recomputed
+  `sll` after the calls); a `u8` return keeps the materialised `sltu v1,zero,v1; beqz`:
+  ```c
+  static inline u8 mdl_ready(u32 i) { return D_00515060[i].f8 != 0; }
+  if (slot_ready(i) || mdl_ready(i)) return 1;
+  ```
+  Where the original does share the scaling, the same helper takes `int` (ModelManager).
 - Bitfields: `s8 used : 1` gives `lb; and -2; or; sb`; reading a signed 1-bit field gives
   `dsll32 31; dsra32 31`. 1-bit fields and globals > 8 bytes need the right struct size.
 - Signed bit-array test `flags[n >> 3] & (u8)(1 << (n % 8))` gives the
@@ -358,7 +430,21 @@ leaves nops before labels by itself - never add nops by hand.
 - `MIN(a, b)` from `macros.h` for `bgtz ... andi` patterns; `min.s`/`max.s` come from
   tiny inline asm: `__asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));` (see
   `fminf_ee` in `src/SecretsScene.c`).
-- A small helper the original inlined: declare it `inline` in the C file.
+- A small helper the original inlined: declare it `inline` in the C file. Duplicated
+  tests of the same global (`if (DC0 == 2) … else { if (DC0 == 2) …` ) are a sign of one.
+- *Operand order of `addu`*: `a * 2 + b` swaps the operands (`addu a0, a1, v1`),
+  `(a << 1) + b` keeps them. For pointer + offset the pointer goes first unless the add
+  is integer: `t->ofs[0] + (u32)t` gives `addu v0, ofs, t` (`(u8 *)t + ofs` does not).
+  A constant offset is folded into the load (`t->e[i - 1]` -> `lbu 1(...)`); a separate
+  `k = i - 1; t->e[k]` keeps `addiu -1` + `lbu 2`. `>> 4 << 4` survives only inside one
+  expression; as separate statements MWCC folds it to `& -16`.
+- *Record pointer for a table element*: `Info64 *r = &D_004C7844[0][k]; idx = r->f2;`
+  gave the original's register reuse where `D_004C7844[0][k].f2` did not.
+- *Scratchpad words*: `#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))` gives
+  `lui 0x7000; lw ofs`; an address `(void *)(0x70000000 + ofs)` gives `lui; ori`.
+  Packet writes through the SPR 0x158 pointer: `*PKT_SP++ = v` for 32-bit words (each
+  store forces a reload of the pointer), a `u64 *_q = SPR; _q[0] = a; _q[1] = b;
+  SPR = _q + 2` macro for qwords (no reload) - see `PKT32`/`PKT64` in `src/StgTexture.c`.
 
 ## 7. VU0 / inline-asm functions: skip for now
 

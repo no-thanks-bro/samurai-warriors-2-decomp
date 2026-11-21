@@ -1,7 +1,7 @@
-/* model.h - the generic model object and model instance of the 0x148xxx/0x14Fxxx module
- * (tu_00147B30 / tu_0014FF00, still asm). Used with the same functions by HorseModel.c
- * and FlagModel.c [V: both match with these declarations]. Field names: only what the
- * C units read so far. */
+/* model.h - the generic model object and model instances of the 0x147xxx-0x150xxx module
+ * (tu_00147B30 / tu_0014FF00, still asm). Used with the same functions by HorseModel.c,
+ * FlagModel.c and ModelManager.c [V: all match with these declarations]. Field names: only
+ * what the C units read so far. */
 #ifndef MODEL_H
 #define MODEL_H
 
@@ -9,17 +9,30 @@
 
 /* Model (0x30 bytes): set up from a loaded model file. */
 typedef struct {
-    u8 data[0x30];
+    u8 pad00[8];
+    int f8;         /* 0x08 nonzero = set up (checked by ModelManager 0x1C5550) */
+    u8 pad0C[0x24];
 } Model;
 
 /* Model instance (0x170 bytes). */
 typedef struct {
     u8 pad[0x160];
     int f160;       /* 0x160 */
-    u8 pad164[4];
+    u8 pad164[4];   /* 0x166 s8: pool index (set by ModelManager 0x1C4330) */
     s8 used : 1;    /* 0x168 bit 0: instance allocated */
     u8 pad169[7];
 } ModelInst;
+
+/* Second, bigger model instance (0x220 bytes) with the same kind of "used" flag
+ * (ModelManager.c pools; functions func_00148A70 init, func_001498C0 release,
+ * func_00148E80 / func_00149670 / func_00149780 / func_00149960 set-up). */
+typedef struct {
+    u8 pad[0x1F8];
+    int f1F8;       /* 0x1F8 nonzero = set up (released by func_001498C0) */
+    u8 pad1FC[0x10]; /* 0x202 s8: pool index (set by ModelManager 0x1C4330) */
+    s8 used : 1;    /* 0x20C bit 0: instance allocated */
+    u8 pad20D[0x13];
+} ModelInst2;
 
 void func_00148500(Model *m);                       /* init */
 void func_001486C0(void *file, Model *m, u64 tex);  /* set up from a loaded file + texture handle */
@@ -28,5 +41,12 @@ void func_0014FC20(ModelInst *inst);
 void func_0014FC80(ModelInst *inst, int);
 void func_0014FD20(ModelInst *inst);
 void func_00150070(ModelInst *inst, Model *m);
+
+/* Model resource object, 0xA0 bytes [I, from the stores of func_001480E0: +0x00 file,
+ * +0x04 ptr, +0x08..0x0F u16 x4, +0x10 u32[16], +0x50 u32[16], (+0x90 u64 texture handle,
+ * ModelManager's MdlRes.tex), +0x98/+0x99 u8]. HorseModel.c passes the start of its
+ * 0x4060-byte block, ModelManager.c MdlRes+0x10; no shared type yet, hence void *. */
+void func_001480D0(void *obj);                              /* reset (two words) */
+void func_001480E0(void *file, void *obj, int vram, int cbp); /* set up from a loaded file */
 
 #endif /* MODEL_H */

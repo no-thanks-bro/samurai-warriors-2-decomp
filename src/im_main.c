@@ -1,5 +1,6 @@
 #include "common.h"
 #include "linkdata.h"
+#include "SeManager.h"
 
 /* 0x597AB0 (.bss, absolute): object handed to the 0x229xxx/0x22Axxx module.
  * Only im_main.c touches 0x38/0x3C/0x7C [V: refs.py]; 0x00 is also read by
@@ -23,7 +24,6 @@ extern void func_002292F0(Big_597ab0 *);
 extern void func_0022A880(Big_597ab0 *);
 extern void func_0022A980(Big_597ab0 *, void *);
 extern void func_0022A9D0(Big_597ab0 *);
-extern int func_00244210(int);  /* SeManager.c */
 
 //@ func_00223270 0x223270
 void func_00223270(int idx) {

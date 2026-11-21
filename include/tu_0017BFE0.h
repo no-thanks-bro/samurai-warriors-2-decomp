@@ -1,0 +1,13 @@
+/* tu_0017BFE0.h - tu_0017BFE0.c functions other C units call (SeManager.c). */
+#ifndef TU_0017BFE0_H
+#define TU_0017BFE0_H
+
+#include "common.h"
+
+void func_0017C060(void);
+void func_0017C0C0(void);
+void func_0017C150(void);
+void func_0017C170(int);
+void func_0017C2E0(void);
+
+#endif /* TU_0017BFE0_H */

@@ -1,14 +1,17 @@
 /* ModelManager.c -- 0x1C40D0-0x1C5DE0 (37 functions, 0x1D10 bytes).
-   Batch 4 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Model manager: per-kind model descriptor tables (.data 0x3636B0, 0x363AB0), loaded model
    resources, GS texture allocation, and fixed pools of model instances in .bss.
    Status: 36/37 MATCH with the harness defaults (also with -DDEFINE_DATA); func_001C4330
-   (0x5A0, VU0 inline asm) parked, structure described in a comment.
+   (0x5A0, VU0 inline asm) stays INCLUDE_ASM (guide section 7), structure described in the
+   comment above its line. Model / ModelInst / ModelInst2: include/model.h. Variables stay
+   extern; the DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
 
    Data of this unit:
      .rodata 0x377DF0 float[3][4], 0x377E20 float[3][4], 0x377E50 float[4] (func_001C55F0)
                                                           -- defined under DEFINE_DATA
-             0x377E60 "ModelManager.c" (0xF)             (emitted by func_001C4BD0)
+             0x377E60 "ModelManager.c" (0xF) -- also used by the asm func_001C4330, so the C
+                      code reaches it through the extern D_00377E60 (no rodata range)
      .data   0x3636B0 MdlDesc[64] (0x400), 0x363AB0 MdlDesc2[206] (0xCE0) -- extern
              (0x363170.. vec4[10] written by func_001C4330 lies before the file_map range)
      .sbss   0x39C4F4 MdlParam *, 0x39C4F8 / 0x39C500 / 0x39C508 u64 texture handles
@@ -22,31 +25,12 @@
 #include "common.h"
 #include "linkdata.h"
 #include "macros.h"
+#include "model.h"
+#include "types.h"
+#include "HorseModel.h"
+#include "ModelManager.h"
 
-/* 0x30 bytes: the generic model object (pilot "HorseModel", batch 2 "Model") */
-typedef struct {
-    u8 pad00[8];
-    int f8;        /* 0x08 nonzero = set up (checked by func_001C5550) */
-    u8 pad0C[0x24];
-} Model;
-
-/* 0x170 bytes: the generic model instance (pilot "HorseInst", batch 2 "ModelInst") */
-typedef struct {
-    u8 pad[0x160];
-    int f160;      /* 0x160 */
-    u8 pad164[4];
-    s8 used : 1;   /* 0x168 bit 0 */
-    u8 pad169[7];
-} ModelInst;
-
-/* 0x220 bytes: a second, bigger instance type with the same "used" flag */
-typedef struct {
-    u8 pad[0x1F8];
-    int f1F8;      /* 0x1F8 nonzero = set up (released by func_001498C0) */
-    u8 pad1FC[0x10];
-    s8 used : 1;   /* 0x20C bit 0 */
-    u8 pad20D[0x13];
-} ModelInst2;
+/* Model (0x30), ModelInst (0x170), ModelInst2 (0x220): include/model.h */
 
 /* .data 0x3636B0: 64 descriptors of 16 bytes */
 typedef struct {
@@ -107,13 +91,8 @@ extern ModelInst2 D_00517700[4];
 extern ModelInst2 D_00517F80[45];
 extern ModelInst2 D_0051DF20[12];
 
-extern void func_00118BC0(void *, int);
 extern u64 func_001077D0(void *, int, int, int, int, int, int);
-extern void func_002F38A0(void);
-extern void func_002F3920(void);
 extern void func_001498C0(ModelInst2 *);
-extern void func_0014FD20(ModelInst *);
-extern void func_0014FC80(ModelInst *, int);
 extern void func_00148E80(ModelInst2 *, int);
 extern void func_00149670(ModelInst2 *, int, int, int);
 extern void func_00149780(ModelInst2 *, int, int, int, int, int);
@@ -156,6 +135,7 @@ typedef struct {
     MdlObj10 o130[2]; /* 0x130, 0x140 */
 } MdlRes; /* 0x150 */
 extern MdlRes D_0051F8A0[64];
+extern char D_00377E60[]; /* "ModelManager.c" (shared with the asm func_001C4330) */
 /* per-resource parameters, file loaded into D_0039C4F4 (freed by func_001C48D0) */
 typedef struct {
     u8 pad[0x96];
@@ -172,18 +152,12 @@ typedef struct {
     u16 w;   /* 0x14 */
     u16 h;   /* 0x16 */
 } TexHdr;
-extern u64 D_0039C508;             /* texture handle used for resource 0x3C */
 extern Model D_00515060[MDL_NUM_SLOTS]; /* .bss 0x515060, one Model per MdlDesc2 */
 extern float D_0039C0E4;               /* .sbss/.sdata (gp) */
 extern float D_0039C0E8;
-extern void func_00102FD0(int);
-extern void func_00148740(Model *);
 extern void func_00148780(Model *);
-extern void func_001480D0(MdlObjA0 *);
 extern void func_00147B70(MdlObj20 *);
 extern void func_00147F60(MdlObj10 *);
-extern void func_001480E0(void *, MdlObjA0 *, int, int);
-extern void func_001486C0(void *, Model *, u64);
 extern void func_001487F0(Model *, MdlParam *);
 extern void func_001487C0(Model *, int, int, int, int, int, int);
 extern void func_00147B90(void *, MdlObj20 *);
@@ -273,7 +247,7 @@ MdlTex *func_001C42A0(int id) {
     return NULL;
 }
 
-/* func_001C4330 0x1C4330 (0x5A0): PARKED, not attempted (contains VU0 inline asm).
+/* func_001C4330 0x1C4330 (0x5A0): not attempted (contains VU0 inline asm; guide section 7).
    ModelManager init. Structure (from the disassembly / m2c):
      func_00102650(1, 0x14E); D_0039C4F4 = func_001026A0(1, 0x14E, NULL, 1, 0, 0, "ModelManager.c", L);
      .data 0x363170 vec4[10] (16-byte entries): [0] = {0, 0, 0, 1.0f}; for (i = 1; i < 10; i++):
@@ -293,6 +267,7 @@ MdlTex *func_001C42A0(int id) {
      for (i < 0xCE) if (func_001C5DC0(i)) { func_001C50C0(i, 1); func_001C5200(i, -1, 0); }
      ModelInst pools (0x504950 x183 ...): func_0014FC20(q); q->f166 = i; ModelInst2 pools
        (0x501650 x24, 0x4FD310 x8): func_00148A70(p); p->f202 = i; ... */
+INCLUDE_ASM("asm/nonmatchings/ModelManager", func_001C4330);
 
 //@ func_001C48D0 0x1C48D0
 void func_001C48D0(void) {
@@ -386,9 +361,9 @@ int func_001C4BD0(int i, int alt, int wait) {
         return 1;
     }
     if (alt) {
-        r->buf = func_001026A0(1, func_001C5CE0(i), NULL, wait, 0, 0, "ModelManager.c", 0x1C6);
+        r->buf = func_001026A0(1, func_001C5CE0(i), NULL, wait, 0, 0, D_00377E60, 0x1C6);
     } else {
-        r->buf = func_001026A0(1, func_001C5CC0(i), NULL, wait, 0, 0, "ModelManager.c", 0x1CA);
+        r->buf = func_001026A0(1, func_001C5CC0(i), NULL, wait, 0, 0, D_00377E60, 0x1CA);
     }
     return 1;
 }
@@ -496,11 +471,11 @@ int func_001C50C0(int i, int wait) {
     s = &D_004FC630[i];
     if (d->f0 != 0xFFFF && func_001C41E0(d->f0) == NULL) {
         func_00102FD0(0);
-        s->f0 = (int)func_001026A0(1, d->f0, NULL, wait, 0, 0, "ModelManager.c", 0x26C);
+        s->f0 = (int)func_001026A0(1, d->f0, NULL, wait, 0, 0, D_00377E60, 0x26C);
         s->id = d->f0;
         func_00102FD0(1);
     }
-    s->f8 = (int)func_001026A0(1, d->f4, NULL, wait, 0, 0, "ModelManager.c", 0x274);
+    s->f8 = (int)func_001026A0(1, d->f4, NULL, wait, 0, 0, D_00377E60, 0x274);
     s->fC = d->f4;
     return 1;
 }

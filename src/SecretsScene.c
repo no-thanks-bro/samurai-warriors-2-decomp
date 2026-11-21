@@ -15,22 +15,13 @@
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
+#include "SecretsScene.h"
 
 typedef struct {
     float v[4];
 } __attribute__((aligned(16))) Vec4s;
 
-/* game character / unit object (only the fields used here) */
-typedef struct Chara {
-    u8 pad0[0x118];
-    int f118;          /* 0x118 kind; 0x3C special */
-    u8 pad11C[0x32];
-    u8 f14E;           /* 0x14E */
-    u8 pad14F[0x36];
-    u8 f185;           /* 0x185 */
-    u8 pad186[0x106];
-    struct Chara *f28C; /* 0x28C */
-} Chara;
+/* game character / unit object Chara (0x630): include/types.h */
 
 typedef struct {
     u8 pad0[0x20];

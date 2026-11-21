@@ -10,11 +10,13 @@
      .bss    0x5D3010 ModelInst[150] (0xD7A0), 0x5E07B0 Model[17] (0x330),
              0x5E0AE0 HorseShared (0x4060) -- contiguous up to 0x5E4B40, each align 16.
              MWCC emits these three .bss sections in REVERSE declaration order.
-   Not owned: D_0039C500 / D_0039C508 (u64, .sbss, set elsewhere). */
+   Not owned: D_0039C500 / D_0039C508 (u64, .sbss of ModelManager.c: include/ModelManager.h). */
 
 #include "common.h"
 #include "linkdata.h"
 #include "model.h"
+#include "HorseModel.h"
+#include "ModelManager.h"
 
 #define NUM_HORSE_MODELS 17
 #define NUM_HORSE_INSTS 150
@@ -25,15 +27,11 @@ typedef struct {
     u8 data[0x4060];
 } HorseShared;
 
-extern void func_001480D0(HorseShared *);
-extern void func_001480E0(void *, HorseShared *, int, int);
 extern void func_001482F0(HorseShared *);
 
 extern u8 D_0036D950[16];                 /* .data */
 extern u8 D_0036D960[16][5];              /* .data */
 extern u16 D_0036D9B0[NUM_HORSE_MODELS];  /* .data: LINKDATA indices 0x157.. */
-extern u64 D_0039C500;
-extern u64 D_0039C508;
 
 /* .bss of this unit */
 extern ModelInst D_005D3010[NUM_HORSE_INSTS];

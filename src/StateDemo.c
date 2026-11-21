@@ -36,18 +36,8 @@ extern void func_002A6DE0(void);
 
 /* the 0x4E2Dxx..0x4E2Fxx words below are lui-addressed (inside the 0x4DEAB0 block), so they
    are declared as incomplete arrays */
-/* big game-state block at 0x4DEAB0 (only what func_001C6010 indexes) */
-typedef struct {
-    u8 pad0[0x2C];
-    u8 f2C;      /* +0x2C */
-    u8 pad2D[0xEC - 0x2D];
-} GameChara; /* 0xEC */
-
-typedef struct {
-    GameChara chara[0x24]; /* 0x0000 */
-    u8 pad[0x2144 - 0x24 * 0xEC];
-    u8 flags[0x40];        /* 0x2144 bit array */
-} GameState;
+/* big game-state block at 0x4DEAB0 (GameState, D_004DEAB0), the unit block D_004E5BE0,
+   the stage info table D_004C7844 (Info64) and D_004E2DC0/DC8/DDC/FA8: include/types.h */
 
 typedef struct {
     int a; /* 0x00 */
@@ -63,11 +53,6 @@ typedef struct {
     u8 pad[0x1400];
     StageInfo st[0x20]; /* +0x1400 */
 } StageTbl;
-
-typedef struct {
-    u8 f0;
-    u8 pad[99];
-} Info64; /* 100 bytes */
 
 typedef struct {
     u8 b0 : 1;
@@ -88,17 +73,10 @@ extern void func_00355010(int, int);
 
 extern DemoPair D_00364A80[19]; /* .data */
 extern StageTbl D_00378680;
-extern Info64 *D_004C7844[]; /* lui-addressed */
-extern GameState D_004DEAB0;
-extern int D_004E2DC0[];
 extern int D_004E2DC4[];
-extern int D_004E2DC8[];
-extern int D_004E2DDC[];
 extern int D_004E2DF0[];
 extern int D_004E2E38[];
 extern int D_004E2F7C[];
-extern int D_004E2FA8[];
-extern u8 D_004E5BE0[];
 extern u8 D_004E5C68[];
 extern Flags16 D_0058DE23;
 extern Flags16 D_0058E0B3;
@@ -252,7 +230,7 @@ void func_001C6010(int two) {
     D_0058E0B3.b2 = 1;
     D_0039C517 = D_004E18F0.b1 ? 1 : 0;
     D_004E18F0.b1 = 0;
-    func_001F6240(D_004E5BE0, 0);
+    func_001F6240(&D_004E5BE0, 0);
     func_001F6240(D_004E5C68, 0);
     func_00355010(a, info);
     func_00102930(0);

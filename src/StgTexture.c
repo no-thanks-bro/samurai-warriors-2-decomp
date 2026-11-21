@@ -1,0 +1,868 @@
+/* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
+   Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
+   tools/mwcc_try.py. Status: 34/51 MATCH with the harness defaults. Still INCLUDE_ASM:
+   15 functions that use VU0 (guide section 7, not attempted) and 2 parked attempts
+   (func_001FCB90 register colouring, func_001FDAA0 stack slot) in nonmatching/StgTexture/.
+   Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
+   to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
+   object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
+
+   Data of this unit:
+     .rodata 0x37BAF8 "StgTexture.c" (0xD)         emitted by func_001FC840
+             0x37BB08 float[2] {-1, 1}            asm func_001FCFA0, via INCLUDE_RODATA
+             0x37BB10 jump table (10 entries)      emitted by func_001FDD60
+     .bss    0x5830F0 void * file, 0x5830F4 / 0x5830F8 / 0x5830FC int GS addresses
+             (cleared together as 16 bytes) -- extern
+     .sbss   0x39C5F0 u8 * bit array, 2 bits per object -- extern
+   Scratchpad (0x70000000 + ofs, SPR() below): 0x158 packet pointer, 0x1D0 Obj70 array,
+   0x1D4 / 0x1D8 / 0x1DC buffers (0x1DC = Row25 table of node lists), 0x1E0 0x50 bytes,
+   0x760 TexRegs array / 0x764 count / 0x768, 0x888 mode, 0x88C index, 0xB50 table. */
+
+#include "common.h"
+#include "linkdata.h"
+#include "types.h"
+#include "SecretsScene.h"
+
+/* a word of the scratchpad work area (0x70000000 + ofs) */
+#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
+#define SPR_ADDR(ofs) ((void *)(0x70000000 + (ofs)))
+
+/* DMA packet write pointer at SPR 0x158: the original's packet macros [I: forms that match
+   func_001FC430 - the 32-bit stores force a reload of the pointer, the 64-bit ones do not] */
+#define PKT_SP SPR(u32 *, 0x158)
+#define PKT32(v) (*PKT_SP++ = (v))
+#define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
+#define PKT64(a, b) do { u64 *_q = SPR(u64 *, 0x158); _q[0] = (a); _q[1] = (b); SPR(u64 *, 0x158) = _q + 2; } while (0)
+
+/* 0x70-byte object, array at SPR 0x1D0 */
+typedef struct {
+    u8 pad00[0x54];
+    u16 f54;        /* 0x54 */
+    u8 pad56[2];
+    u16 f58;        /* 0x58 0xFFFF = none */
+    u8 f5A;         /* 0x5A */
+    u8 f5B;         /* 0x5B */
+    u32 f5C;        /* 0x5C bit per entry of the func_002081F0 record */
+    u8 pad60;
+    u8 f61;         /* 0x61 */
+    u8 f62;         /* 0x62 */
+    u8 f63;         /* 0x63 */
+    u8 f64;         /* 0x64 flags (func_001FD7C0) */
+    u8 f65;         /* 0x65 flags (func_001FD5F0) */
+    u8 f66;         /* 0x66 state 0..5 */
+    u8 pad67;
+    u8 f68;         /* 0x68 */
+    u8 f69;         /* 0x69 */
+    u8 f6A;         /* 0x6A */
+    u8 f6B;         /* 0x6B */
+    u8 pad6C[4];
+} Obj70; /* 0x70 */
+
+/* 100-byte row of 25 ints, array at SPR 0x1DC */
+typedef struct {
+    int v[25];
+} Row25;
+
+/* list node walked by func_001FCB00 */
+typedef struct Node {
+    int id;             /* 0x0 index into the SPR 0x1D0 array */
+    struct Node *next;  /* 0x4 */
+} Node;
+
+/* offset table at the start of a loaded file: count, then offsets from the table start */
+typedef struct {
+    int count;
+    int ofs[1];
+} OfsTbl;
+
+/* one texture entry of the stage texture file: type 2 has a second image */
+typedef struct {
+    int type;
+    int ofs[2];         /* from the start of this entry */
+} TexEnt;
+
+/* 16 bytes per stage texture at SPR 0x760: two GS register values (d[0] from
+   func_00107830, d[1] 0x60 or the second image's setting) */
+typedef struct {
+    u64 d[2];
+} TexRegs;
+
+/* TIM2 picture header (file + 0x10) */
+typedef struct {
+    u8 pad0[4];
+    int f4;             /* 0x04 */
+    u8 pad8[0x13 - 8];
+    u8 f13;             /* 0x13 */
+} Tim2Pic;
+
+/* table at SPR 0xB50 */
+typedef struct {
+    u8 pad[2];
+    u8 e[1];            /* 0x2 */
+} TblB50;
+
+extern void *D_005830F0[];
+extern int D_005830F4[];
+extern int D_005830F8[];
+extern int D_005830FC[];
+extern u8 *D_0039C5F0;
+extern float D_0039C648[2];
+
+int func_001FACE0(void *a, void *b, int c);
+int func_001FBB50(void *a, void *b, int c, float f);
+u32 func_00196F70(void);
+void func_00197320(Obj70 *o);
+void func_00118920(void *p, u32 qw);
+u8 func_002081B0(int a, int b);
+void func_00206AA0(int, int);
+void func_002066F0(int);
+void func_002069F0(void);
+void func_00250BF0(void);
+void func_00205000(void);
+void func_00206C70(void);
+int func_002BB320(int r);         /* ObjAction.c */
+int func_001972D0(Obj70 *o);
+void func_00250970(Obj70 *o, float *pos, Chara *c, int n);
+int func_00208260(int a);
+void func_001FCFA0(Obj70 *o, int a);
+void func_001FD330(Obj70 *o);
+int func_001FBE10(void *a, void *b);
+extern u8 *D_0039C4C0;
+void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
+void func_001FD8E0(Obj70 *o, void *sel);
+int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
+u8 func_001FD5F0(Obj70 *o, u16 *e);
+void *func_00210650(int id);
+Node *func_00194990(int a, int b, int c);
+u8 func_00194C60(int a, int b, int c, Node *e, u8 f);
+u8 func_00194BE0(int b, int c, Node *e, u8 f, int d);
+void func_002075F0(int);
+void func_002068C0(void);
+void func_00207EB0(int);
+void func_00197400(void);
+int func_00197060(void);
+void func_00196FB0(void);
+int func_00196FA0(void);
+int func_001071B0(void *tim2);                                  /* "TIM2" header check */
+void func_00107790(void *tim2, int vram, int cbp, int *pvram, int *pcbp);
+u64 func_00107830(void *tim2, int vram, int cbp);
+void func_001FC530(u64 *dst, u8 *tim2, u32 second);
+void func_001FC6A0(void *buf, int n);
+void func_001FC720(OfsTbl *t);
+int func_001FCAA0(int a, int b);
+void func_001FCAD0(int a, int b, int c);
+/* record returned by func_002081F0: entry list at +0x30 (func_002082B0 = next entry) */
+typedef struct {
+    u8 pad0[4];
+    u16 f4;             /* 0x4 number of entries */
+    u8 pad6[0x30 - 6];
+    u16 e[1];           /* 0x30 first entry (u16 id first) */
+} Rec2081F0;
+Rec2081F0 *func_002081F0(int id);
+u16 *func_002082B0(u16 *e);
+u32 func_00210670(int id);
+u8 *func_00210690(int id);
+void func_00197570(Obj70 *o);
+void func_001975E0(Obj70 *o);
+u8 func_00194D70(int x, int y);
+int func_00194690(int x, int y);
+u8 func_00194DB0(int x, int y);
+extern const int D_003772E0[8];     /* direction tables (Field.c) */
+extern const int D_00377300[8];
+u8 func_002082E0(u16 *e, u8 v);
+u8 func_00208310(u16 *e, u8 v);
+u8 func_00208340(u16 *e, u8 v);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FACE0);
+
+//@ func_001FAEB0 0x1faeb0
+void func_001FAEB0(void *a, void *b) {
+    func_001FACE0(a, b, 1);
+}
+
+//@ func_001FAED0 0x1faed0
+void func_001FAED0(void *a, int c) {
+    func_001FACE0(a, NULL, c);
+}
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FAEF0);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB080);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB290);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB4C0);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB880);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FBB50);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FBE10);
+
+//@ func_001FC070 0x1fc070
+void func_001FC070(int a) {
+    Chara *c;
+    if (!(D_004E2F70[0] & 0x100000) && a != 4) {
+        c = func_001FA680();
+        if (c) {
+            func_001FBE10(c->f90, D_0039C4C0 + 0x1C0);
+            c = &D_00484350[0];
+        } else if (a == 3) {
+            c = &D_00484350[1];
+        } else {
+            c = &D_00484350[0];
+        }
+        func_001FBE10(c->f90, D_0039C4C0 + 0x1C0);
+    }
+}
+
+//@ func_001FC110 0x1fc110
+void func_001FC110(void *a, void *b) {
+    func_001FBB50(a, b, 0, 45.0f);
+}
+
+//@ func_001FC140 0x1fc140
+void func_001FC140(void *a, void *b) {
+    func_001FBB50(a, b, 3, 145.0f);
+}
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FC170);
+
+//@ func_001FC400 0x1fc400
+int func_001FC400(int i) {
+    TblB50 *t = SPR(TblB50 *, 0xB50);
+    int k;
+    if (i == 0) {
+        return 15;
+    }
+    k = i - 1; /* a separate index keeps "addiu -1; addu; lbu 2" (t->e[i - 1] folds to +1) */
+    return t->e[k];
+}
+
+//@ func_001FC430 0x1fc430
+void func_001FC430(u64 *tex) {
+    PKTDMA(0x10000003, 0);                  /* DMA cnt, 3 qwords */
+    PKT32(0x11000000);                      /* VIF FLUSH */
+    PKT32(0x50000003);                      /* VIF DIRECT 3 */
+    PKT64(0x1000000000008002, 0xE);         /* GIFtag NLOOP 2, EOP, A+D */
+    PKT64(tex[1], 0x14);                    /* TEX1_1 */
+    PKT64(tex[0], 6);                       /* TEX0_1 */
+}
+
+//@ func_001FC4D0 0x1fc4d0
+void func_001FC4D0(void) {
+    if (SPR(void *, 0x760)) {
+        func_00102E90(SPR(void *, 0x760));
+        SPR(void *, 0x760) = NULL;
+    }
+    if (D_005830F0[0]) {
+        func_00102E90(D_005830F0[0]);
+        D_005830F0[0] = NULL;
+    }
+}
+
+//@ func_001FC530 0x1fc530
+void func_001FC530(u64 *dst, u8 *tim2, u32 second) {
+    Tim2Pic *pic = (Tim2Pic *)(tim2 + 0x10);
+    int vram;
+    int cbp;
+    int dummy;
+    if (!func_001071B0(tim2)) {
+        return;
+    }
+    vram = D_005830F4[0];
+    if (pic->f4) {
+        if (pic->f13 == 5) {
+            cbp = D_005830FC[0];
+            func_00107790(tim2, vram, cbp, D_005830F4, D_005830FC);
+        } else {
+            cbp = D_005830F8[0];
+            func_00107790(tim2, vram, cbp, D_005830F4, D_005830F8);
+            if (!(D_005830F8[0] & 3)) {
+                D_005830F8[0] -= 8;
+            }
+        }
+    } else {
+        cbp = D_005830F8[0];
+        func_00107790(tim2, vram, cbp, D_005830F4, &dummy);
+    }
+    if (second) {
+        dst[1] = ((u64)second << 2) | 0x1E8B00080360;
+    } else {
+        dst[0] = func_00107830(tim2, vram, cbp);
+        dst[1] = 0x60;
+    }
+}
+
+//@ func_001FC6A0 0x1fc6a0
+void func_001FC6A0(void *buf, int n) {
+    D_005830F4[0] = 0x1920;
+    D_005830FC[0] = 0x3DD0;
+    D_005830F8[0] = 0x3ECC;
+    SPR(int, 0x768) = 0;
+    if (n) {
+        D_005830F0[0] = buf;
+        SPR(int, 0x764) = n;
+        SPR(void *, 0x760) = func_00102D00(n * 16);
+    }
+    func_00118BC0(SPR(void *, 0x760), SPR(int, 0x764) * 16);
+}
+
+//@ func_001FC720 0x1fc720
+void func_001FC720(OfsTbl *tbl) {
+    OfsTbl *t;
+    u64 *dst;
+    u32 i;
+    TexEnt *e;
+    if (tbl) {
+        t = tbl;
+    } else {
+        u8 *h;
+        func_001FC6A0(NULL, 0);
+        h = D_005830F0[0];
+        if (D_004E2DC8[0] == 4) {
+            t = (OfsTbl *)(((OfsTbl *)h)->ofs[1] + (u32)h);
+        } else {
+            t = (OfsTbl *)(((OfsTbl *)h)->ofs[0] + (u32)h);
+        }
+    }
+    /* indexed, not pointer IVs: MWCC makes the i*16 and t+4i IVs itself (statement
+       order decides their registers) */
+    for (i = 0; i < SPR(u32, 0x764); i++) {
+        dst = SPR(TexRegs *, 0x760)[i].d;
+        e = (TexEnt *)(t->ofs[i] + (u32)t);
+        func_001FC530(dst, (u8 *)(e->ofs[0] + (u32)e), 0);
+        if (e->type == 2) {
+            func_001FC530(dst, (u8 *)(e->ofs[1] + (u32)e), 1);
+        }
+    }
+}
+
+/* stage index for the stage info table (same code as in StateDemo 0x1C6010) */
+static inline int stg_cur(void) {
+    if (D_004E2DC0[0] == 2) {
+        return D_004E2DC8[D_004E2FA8[0] % 5];
+    }
+    return D_004E2DC8[0];
+}
+
+//@ func_001FC840 0x1fc840
+void func_001FC840(void) {
+    int idx;
+    int k;
+    Info64 *r; /* through a record pointer: k*5 reuses k's register, table load into v0 */
+    int old;
+    OfsTbl *t;
+    func_00118BC0(SPR_ADDR(0x760), 0x10);
+    func_00118BC0(D_005830F0, 0x10);
+    if (D_004E2DC0[0] == 2) {
+        idx = D_004E2DDC[0] - 5;
+    } else {
+        k = stg_cur();
+        if (D_004E2DC0[0] == 2) {
+            k = 0x54;
+        } else if (D_004E2DC0[0] == 3) {
+            k = 0x55;
+        }
+        r = &D_004C7844[0][k];
+        idx = r->f2;
+    }
+    if (D_004E2DC0[0] != 3) {
+        old = func_00102FD0(0);
+        t = func_001026A0(1, idx + 0x58D, NULL, 1, 0, 0, "StgTexture.c", 0x108);
+        func_00102FD0(old);
+        func_001FC6A0(NULL, t->count);
+        func_001FC720(t);
+        old = func_00102FD0(0);
+        func_00102E90(t);
+        func_00102FD0(old);
+    } else {
+        /* mode 3: the file stays loaded (func_001FC6A0 keeps it in D_005830F0) */
+        t = func_001026A0(1, idx + 0x58D, NULL, 1, 0, 0, "StgTexture.c", 0x118);
+        func_001FC6A0(t, ((OfsTbl *)(t->ofs[0] + (u32)t))->count);
+    }
+}
+
+//@ func_001FC9F0 0x1fc9f0
+void func_001FC9F0(u32 a, u32 b) {
+    u32 n = (a << 1) + b; /* a * 2 + b swaps the addu operands */
+    D_0039C5F0[n >> 3] |= (u8)(1 << (n & 7));
+}
+
+//@ func_001FCA30 0x1fca30
+int func_001FCA30(u32 a, u32 b) {
+    u32 n = (a << 1) + b;
+    u8 *p = D_0039C5F0 + (n >> 3);
+    return *p & (u8)(1 << (n & 7));
+}
+
+//@ func_001FCA60 0x1fca60
+void func_001FCA60(void) {
+    /* clear the bit array: 2 bits per entry, in 16-byte units (one expression: split into
+       statements, MWCC folds ">> 4 << 4" into "& -16") */
+    func_00118920(D_0039C5F0, (((func_00196F70() * 2 + 7) >> 3) + 15) >> 4 << 4 >> 4);
+}
+
+//@ func_001FCAA0 0x1fcaa0
+int func_001FCAA0(int a, int b) {
+    return SPR(Row25 *, 0x1DC)[b].v[a];
+}
+
+//@ func_001FCAD0 0x1fcad0
+void func_001FCAD0(int a, int b, int c) {
+    SPR(Row25 *, 0x1DC)[b].v[a] = c;
+}
+
+//@ func_001FCB00 0x1fcb00
+int func_001FCB00(Node *list) {
+    Node *n = list; /* the copy gives "beqz a0; daddu s0,a0" (testing the parameter) */
+    while (n) {
+        Obj70 *o = &SPR(Obj70 *, 0x1D0)[n->id];
+        int r = func_002081B0(o->f54, 7);
+        if (r && r - 1 == 0x17) {
+            return o->f5A;
+        }
+        n = n->next;
+    }
+    return 0xFF;
+}
+
+/* func_001FCB90: 92.2%, register-colouring residual (a0/a1); attempt in nonmatching/StgTexture/. */
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FCB90);
+
+//@ func_001FCC90 0x1fcc90
+void func_001FCC90(void) {
+    SPR(int, 0x768) = 0;
+    func_00206AA0(0, 0);
+    func_002066F0(1);
+    func_002069F0();
+    if ((0xD >> SPR(int, 0x888)) & 1) {
+        func_00250BF0();
+    }
+    func_00205000();
+    func_00206C70();
+}
+
+//@ func_001FCD00 0x1fcd00
+int func_001FCD00(void) {
+    u32 n = func_00196F70();
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i;
+    for (i = 0; i < n; i++, o++) {
+        if (o->f68 >= 0xC && o->f6B == 0x8F) {
+            if (!func_001972D0(o)) {
+                return 0;
+            }
+            o->f69 &= 0xF8;
+            o->f6B = 0x90;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//@ func_001FCDA0 0x1fcda0
+int func_001FCDA0(Chara *c) {
+    u32 n = func_00196F70();
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i;
+    for (i = 0; i < n; i++, o++) {
+        if (o->f68 >= 0xC && o->f6B == 0x8F) {
+            if (!func_001972D0(o)) {
+                return 0;
+            }
+            o->f69 &= 0xF8;
+            o->f6B = c->f14E;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//@ func_001FCE50 0x1fce50
+int func_001FCE50(void) {
+    u32 n = func_00196F70();
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i;
+    for (i = 0; i < n; i++, o++) {
+        if (o->f68 >= 0xC && o->f6B != 0x8F) {
+            func_00197320(o);
+            o->f69 |= 7;
+            o->f6B = 0x8F;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//@ func_001FCEE0 0x1fcee0
+int func_001FCEE0(Chara *c) {
+    u32 n = func_00196F70();
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i;
+    for (i = 0; i < n; i++, o++) {
+        if (o->f68 >= 0xC && o->f6B != 0x8F) {
+            if (c && c->f11C) {
+                func_00250970(o, c->f90, c, 5);
+            }
+            func_00197320(o);
+            o->f69 |= 7;
+            o->f6B = 0x8F;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* .rodata 0x37BB08 float[2] {-1, 1} of the asm func_001FCFA0 (splat keeps it in its own file) */
+INCLUDE_RODATA("asm/nonmatchings/StgTexture", D_0037BB08);
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FCFA0);
+
+//@ func_001FD2A0 0x1fd2a0
+void func_001FD2A0(void) {
+    u32 n = func_00196F70();
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i;
+    for (i = 0; i < n; i++, o++) {
+        int r = func_002081B0(o->f54, 10);
+        if (r && !func_002BB320(r)) {
+            func_001FCFA0(o, o->f69 & 8);
+        }
+    }
+}
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FD330);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FD490);
+
+//@ func_001FD5F0 0x1fd5f0
+u8 func_001FD5F0(Obj70 *o, u16 *x) {
+    int id = o->f54;
+    u8 a = func_002082E0(x, func_002081B0(id, 1));
+    u8 b = func_00208310(x, func_002081B0(id, 0));
+    u8 c = func_00208340(x, func_002081B0(id, 2));
+    u8 d = func_002081B0(id, 5);
+    u8 e = func_002081B0(id, 4);
+    u8 r = 0;
+    int g = func_002081B0(id, 10);
+    int t;
+    if (e == 2) {
+        return 0;
+    }
+    if (a != 0) { /* "!= 0" re-masks the u8 (andi), a bare "if (a)" does not */
+        r |= 1;
+    }
+    if (a == 2) {
+        r |= 2;
+    }
+    if (g) {
+        t = func_002BB320(g);
+        if (t == 0) {
+            r |= 0x12;
+        } else if (t == 1) {
+            r |= 2;
+        }
+    }
+    if (b == 2) {
+        r |= 4;
+    }
+    if (c == 1) {
+        r |= 8;
+    }
+    if (c == 2) {
+        r |= 0x10;
+    }
+    if (d != 0) {
+        r |= 0x20;
+    }
+    if (o->f58 != 0xFFFF) {
+        r |= 0x80;
+    }
+    return r;
+}
+
+//@ func_001FD7C0 0x1fd7c0
+u8 func_001FD7C0(Obj70 *o, u16 *x) {
+    int id = o->f54;
+    u8 a = func_002082E0(x, func_002081B0(id, 1));
+    u8 b = func_00208310(x, func_002081B0(id, 0));
+    u8 c = func_00208340(x, func_002081B0(id, 2));
+    u8 d = func_002081B0(id, 6);
+    u8 e = func_002081B0(id, 4);
+    u8 r = 0; /* after the last call: lands in the delay slot of the "e == 2" test */
+    if (e == 2) {
+        return r;
+    }
+    if (b == 1) {
+        if (a != 2) {
+            r |= 1;
+        }
+        if (c == 1) {
+            r |= 0x40;
+        }
+    }
+    if (d != 15) {
+        r |= 2;
+    }
+    return r;
+}
+
+//@ func_001FD8E0 0x1fd8e0
+void func_001FD8E0(Obj70 *o, void *sel) {
+    int id = o->f54;
+    Rec2081F0 *s = func_002081F0(id);
+    int r = func_002081B0(id, 10); /* int: stays in a0 for func_002BB320(r) */
+    u8 f;
+    if (o->f5C == 0) {
+        if ((u8)func_002081B0(id, 2) == 4) {
+            func_001FD490(o, NULL, (u8 *)s + 0x10, 0);
+            o->f66 = 1;
+            o->f65 |= 0x10;
+        }
+        return;
+    }
+    if (o->f5B == 4 || !sel) {
+        o->f66 = 5;
+        return;
+    }
+    if (r && (u32)func_002BB320(r) < 2) {
+        o->f66 = 5;
+        return;
+    }
+    if (o->f65) {
+        f = o->f65;
+        if (f & 2) {
+            o->f66 = 2;
+        } else if (f & 4) {
+            if (f & 1) {
+                o->f66 = 3;
+            } else {
+                o->f66 = 4;
+            }
+        } else if (f & 1) {
+            if (o->f64 & 1) {
+                o->f66 = 2;
+            } else {
+                o->f66 = 1;
+            }
+        } else {
+            if (o->f64 & 1) {
+                o->f66 = 0;
+            } else {
+                o->f66 = 1;
+            }
+        }
+    }
+    if (o->f64) {
+        o->f64 |= 4;
+    }
+}
+
+/* func_001FDAA0 (Obj70 *o): 96.7%, stack-slot residual; attempt in nonmatching/StgTexture/. */
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FDAA0);
+
+//@ func_001FDC90 0x1fdc90
+int func_001FDC90(Obj70 *o) {
+    if (func_00208260(o->f54)) {
+        u8 r = func_002081B0(o->f54, 10);
+        if (r == 0x1C) {
+            o->f68 = 0xE;
+        } else if (r == 0x23) {
+            o->f68 = 0xC;
+        } else if (r == 0x40) {
+            o->f68 = 0xD;
+        } else {
+            o->f68 = 0xF;
+        }
+        o->f69 |= 7;
+        return 0;
+    }
+    func_001FD330(o);
+    /* the original calls func_001FDAA0(o) without setting a0: its static callee
+       func_001FD330 (still asm here) left a0 = o. func_001FDAA0 has no prototype (K&R
+       definition) so the call without the argument compiles. */
+    func_001FD8E0(o, func_001FDAA0());
+    return 1;
+}
+
+//@ func_001FDD60 0x1fdd60
+void func_001FDD60(Obj70 *o, int flag, int x, int y, u8 dir) {
+    u8 r = func_002081B0(o->f54, 3);
+    u8 d;
+    if (r == 0xFF) {
+        /* the empty cases make it a 10-entry jump table (jtbl_0037BB10) */
+        switch (dir) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 8:
+            break;
+        case 5:
+            dir = 1;
+            break;
+        case 6:
+            dir = 2;
+            break;
+        case 7:
+            dir = 3;
+            break;
+        case 9:
+            dir = 0;
+            break;
+        }
+    }
+    o->f61 = dir;
+    if (D_004E2DC0[0] != 2 && !flag) {
+        d = func_00194D70(x, y);
+        if (d != 8) {
+            x += D_003772E0[d];
+            y += D_00377300[d];
+            if (func_00194690(x, y)) {
+                o->f62 = d;
+                o->f63 = func_00194DB0(x, y);
+            }
+        }
+    }
+}
+
+//@ func_001FDEB0 0x1fdeb0
+u8 func_001FDEB0(Obj70 *o, int a, int b, int c, int d) {
+    Node *e;
+    Node *p;
+    u8 f = o->f64; /* declared last: s0 */
+    if (func_00197060()) {
+        func_00196FB0();
+        return 0;
+    }
+    e = (Node *)(SPR(u8 *, 0x1D8) + func_00196FA0() * 8);
+    p = func_00194990(a, b, c);
+    if (o->f65) {
+        f |= 0x80;
+    }
+    e->id = func_00196F70();
+    if (!p) {
+        if (a || D_004E2DC0[0] == 2) {
+            f = func_00194C60(a, b, c, e, f);
+        } else {
+            f = func_00194BE0(b, c, e, f, d);
+        }
+    } else {
+        while (p->next) {
+            p = p->next;
+        }
+        p->next = e;
+        if (a || D_004E2DC0[0] == 2) {
+            f = func_00194C60(a, b, c, NULL, f);
+        } else {
+            f = func_00194BE0(b, c, NULL, f, d);
+        }
+    }
+    func_00196FB0();
+    return f;
+}
+
+//@ func_001FE070 0x1fe070
+void func_001FE070(Obj70 *o, int a, int b) {
+    Node *e;
+    Node *p;
+    if ((u8)func_002081B0(o->f54, 3) >= 10) {
+        if (func_00197060()) {
+            func_00196FB0();
+            return;
+        }
+        e = (Node *)(SPR(u8 *, 0x1D8) + func_00196FA0() * 8);
+        p = (Node *)func_001FCAA0(a, b);
+        e->id = func_00196F70();
+        if (!p) {
+            func_001FCAD0(a, b, (int)e);
+        } else {
+            while (p->next) {
+                p = p->next;
+            }
+            p->next = e;
+        }
+        func_00196FB0();
+    }
+}
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE170);
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE330);
+
+//@ func_001FE520 0x1fe520
+void func_001FE520(Obj70 *o) {
+    int id = o->f54;
+    Rec2081F0 *s = func_002081F0(id);
+    int r = func_002081B0(id, 9);
+    u16 *p = s->e;
+    u32 i;
+    u32 j;
+    u32 n;
+    u8 *q;
+    if (D_004E2DC0[0] == 3) {
+        return;
+    }
+    if (D_004E2DC0[0] == 2) {
+        for (i = 0; i < s->f4; i++, p = func_002082B0(p)) {
+            n = func_00210670(*p);
+            q = func_00210690(*p);
+            for (j = 0; j < n; j++) {
+                if (q[j] <= 3) {
+                    func_00197570(o);
+                    break;
+                }
+            }
+            if (n > j) { /* "j < n" compares into v1, the original uses at */
+                break;
+            }
+        }
+    }
+    if (r && r - 1 != 2) {
+        func_001975E0(o);
+    }
+}
+
+INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE660);
+
+//@ func_001FE9B0 0x1fe9b0
+void func_001FE9B0(void) {
+    if (D_0039C5F0) {
+        func_00102E90(D_0039C5F0);
+        D_0039C5F0 = NULL;
+    }
+    if (SPR(void *, 0x1DC)) {
+        func_00102E90(SPR(void *, 0x1DC));
+        SPR(void *, 0x1DC) = NULL;
+    }
+    if (SPR(void *, 0x1D8)) {
+        func_00102E90(SPR(void *, 0x1D8));
+        SPR(void *, 0x1D8) = NULL;
+    }
+    if (SPR(void *, 0x1D4)) {
+        func_00102E90(SPR(void *, 0x1D4));
+        SPR(void *, 0x1D4) = NULL;
+    }
+    if (SPR(void *, 0x1D0)) {
+        func_00102E90(SPR(void *, 0x1D0));
+        SPR(void *, 0x1D0) = NULL;
+    }
+}
+
+//@ func_001FEA60 0x1fea60
+void func_001FEA60(u32 n, u32 m, u32 k) {
+    u32 bits = (((n * 2 + 7) >> 3) + 15) & ~15;
+    if (D_004E2DC0[0] != 2 || D_004E2FA8[0] % 5 == 0) {
+        SPR(Obj70 *, 0x1D0) = func_00102D00(n * sizeof(Obj70));
+        SPR(void *, 0x1D4) = func_00102D80(16, k * 32);
+        SPR(void *, 0x1D8) = func_00102D00(m * 8);
+        SPR(void *, 0x1DC) = func_00102D00(0x9C4);
+        D_0039C5F0 = func_00102D80(16, bits);
+    }
+    func_00118BC0(SPR(void *, 0x1D0), n * sizeof(Obj70));
+    func_00118BC0(SPR(void *, 0x1D8), m * 8);
+    func_00118BC0(SPR(void *, 0x1D4), k * 32);
+    func_00118BC0(SPR(void *, 0x1DC), 0x9C4);
+    func_00118BC0(D_0039C5F0, bits);
+}

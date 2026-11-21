@@ -1,9 +1,11 @@
 /* SeManager.c -- 0x243FC0-0x245B50 (50 functions, 0x1B90 bytes).
-   Batch 4 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Sound-effect manager: SE banks (table D_0036A9B0) uploaded to SPU2 RAM, SE files from
    LINKDATA.ANS entry 40 (0x28), per-character voice banks, stage SE list.
-   Status: 48/50 MATCH with the harness defaults (also with -DDEFINE_DATA); 2 parked under
-   #if 0 (func_00245190, func_00245560), see the comments there.
+   Status: 48/50 MATCH with the harness defaults (also with -DDEFINE_DATA); 2 still
+   INCLUDE_ASM (func_00245190, func_00245560): best attempts in nonmatching/SeManager/,
+   residuals in the comments above their INCLUDE_ASM lines. Variables stay extern; the
+   DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
 
    Data of this unit:
      .rodata 0x389820 int[11], 0x389850 int[11]  (func_00244740)      -- defined under DEFINE_DATA
@@ -17,6 +19,9 @@
 
 #include "common.h"
 #include "linkdata.h"
+#include "types.h"
+#include "SeManager.h"
+#include "tu_0017BFE0.h"
 
 /* One SE bank (0x24 bytes), table of 181 (0xB5) banks at 0x36A9B0 (.data) */
 typedef struct {
@@ -90,28 +95,7 @@ typedef struct {
     int f68;      /* 0x68 */
 } SeQueue;
 
-/* Big object at 0x4E5BE0 (253 functions in 65 units use it): 0x184 unit slots of 0x88 bytes;
-   slots 2 and 3 (0x4E5CF0, 0x4E5D78) are the two players. */
-typedef struct {
-    u8 pad[5];
-    u8 chara;    /* 0x05 character id */
-} UnitInfo;
-typedef struct {
-    u8 pad00[8];
-    UnitInfo *info; /* 0x08 */
-    u8 pad0C[0x80 - 0xC];
-    u32 flags;   /* 0x80 bit 0: active, bit 10 (0x400): checked by func_00245560 */
-    u8 pad84[4];
-} Unit88; /* 0x88 */
-typedef struct {
-    u8 data[0xC0];
-} Obj4F5940;
-typedef struct {
-    Unit88 unit[0x184];             /* 0x0000 */
-    u8 padCE20[0xFD60 - 0xCE20];
-    Obj4F5940 e[1];                 /* 0xFD60 (= 0x4F5940), indexed by Chara.f178 */
-} Big4E5BE0;
-extern Big4E5BE0 D_004E5BE0;
+/* Unit88 / Big4E5BE0 D_004E5BE0 (unit block), Chara, GameState D_004DEAB0: include/types.h */
 
 extern SeBank D_0036A9B0[SE_NUM_BANKS];
 /* Indexing through a cast of the base keeps the member offset in the load
@@ -121,7 +105,6 @@ extern SeMgr D_0059AA90;
 extern SeQueue D_0059AAB8;
 extern int D_0039C678;
 
-extern int func_00102930(int);
 extern void func_00115040(int);
 extern void func_001150E0(int);
 extern void func_001151E0(void);
@@ -140,11 +123,6 @@ extern int func_00118020(int);
 extern void func_00118050(void);
 extern void func_00118070(SeFile *, int, int, int, int, int);
 extern u8 *func_00118150(void);
-extern void func_0017C060(void);
-extern void func_0017C0C0(void);
-extern void func_0017C150(void);
-extern void func_0017C170(int);
-extern void func_0017C2E0(void);
 extern void func_002EB920(void);
 extern void func_002EBB80(void);
 extern void func_002EBBD0(void);
@@ -152,8 +130,6 @@ extern void func_002EBC00(void);
 extern void func_002EBC40(void);
 extern void func_002EBD00(void);
 
-extern u32 D_004E2F70[];
-extern int D_004E2DC8[];
 extern int D_004CA8C4[];
 typedef struct {
     u16 f0;
@@ -192,30 +168,8 @@ extern void func_00244AD0(int, int);
 extern void func_0016BB80(void *);
 extern void func_0020DA00(void *);
 
-typedef struct {
-    u8 pad000[0x118];
-    int kind;           /* 0x118 */
-    u8 pad11C[0x178 - 0x11C];
-    s16 f178;           /* 0x178 */
-    u8 pad17A[0x198 - 0x17A];
-    s8 b0 : 1;          /* 0x198 */
-    s8 b1 : 1;
-    u8 pad199[0x630 - 0x199];
-} Chara; /* 0x630 */
-extern Chara D_00484350[143];
 
 
-typedef struct {
-    int chara;     /* 0x00 */
-    u8 pad04[0x14];
-    int active;    /* 0x18 */
-    u8 pad1C[0x2C];
-} GsPlayer; /* 0x48 */
-typedef struct {
-    u8 pad[0x4340];
-    GsPlayer pl[2];
-} GameState;
-extern GameState D_004DEAB0;
 
 void func_002445E0(int id, u8 *buf, int wait);
 void func_00244680(int id, int a1);
@@ -582,7 +536,7 @@ void func_00244E70(void) {
     for (i = 0, c = D_00484350; i < 143; i++, c++) {
         if (c->b1) {
             func_0016BB80(c);
-            if ((u32)(c->kind - 0x3D) < 3) {
+            if ((u32)(c->f118 - 0x3D) < 3) {
                 func_0020DA00(&D_004E5BE0.e[c->f178]);
             }
         }
@@ -645,80 +599,15 @@ void func_00245130(void) {
     }
 }
 
-/* func_00245190 0x245190 (0x250): PARKED, best 75.9% (35/145 differ).
+/* func_00245190 0x245190 (0x250): PARKED, best 75.9% (35/145 differ);
+   attempt: nonmatching/SeManager/func_00245190.c.
    Logic complete. Residual: the original frame is 0x90 (ours 0x80: 16 bytes of unexplained
    stack), idx (0x8F..) lives in s0 and is sign-extended (dsll32/dsra32) before *every* use,
    including before the increment (ours: no extension before addiu), and q/idx/i get
    s1/s0/s5 (ours s0/s5/s1). Tried: long/int/u32 idx with (u32)/(u64) compares and
    long/int params, i+0x8F as a derived IV, indexed vs pointer arrays, inline helpers for
    the two switches, unused 16-byte local (removed by MWCC), 4 declaration orders. */
-#if 0
-int func_00245190(void) {
-    int idx;
-    SeQueue *const q = &D_0059AAB8;
-    SeEnt16 *e = q->p3C;
-    int *ids = q->p40;
-    u8 *fl = q->p44;
-    u32 i;
-    u32 n;
-    idx = 0x8F;
-    n = func_0031DEE0();
-    for (i = 0; i < n; i++, e++, ids++, fl++) {
-        int id;
-        int bank;
-        if ((u64)idx >= 0xF3) {
-            return 0;
-        }
-        func_0031DEF0(i, e, ids);
-        func_002EA130(idx, e, *ids);
-        switch (*ids) {
-        case 0x404:
-        case 0x405:
-        case 0x407:
-            *fl = 1;
-            break;
-        case 0x40A:
-        case 0x40B:
-        case 0x40C:
-            *fl = 2;
-            break;
-        case 0x400:
-        case 0x401:
-        case 0x408:
-        case 0x409:
-        case 0x40D:
-        case 0x40F:
-            *fl = 3;
-            break;
-        case 0x60B:
-            *fl = 4;
-            break;
-        default:
-            *fl = 0;
-            break;
-        }
-        id = *ids;
-        bank = id >> 8;
-        switch (bank) {
-        case 4:
-            bank = q->f2C;
-            break;
-        case 5:
-            bank = q->f30;
-            break;
-        case 6:
-            bank = q->f34;
-            break;
-        case 7:
-            bank = q->f38;
-            break;
-        }
-        *ids = (bank << 8) + (id & 0xFF);
-        idx++;
-    }
-    return 1;
-}
-#endif
+INCLUDE_ASM("asm/nonmatchings/SeManager", func_00245190);
 
 //@ func_002453E0 0x2453E0
 void func_002453E0(void) {
@@ -772,55 +661,13 @@ static inline int voice_bank(int c) {
     return c + 0x23;
 }
 
-/* func_00245560 0x245560 (0x1B0): PARKED, best 87.7% (13/106 differ).
+/* func_00245560 0x245560 (0x1B0): PARKED, best 87.7% (13/106 differ);
+   attempt: nonmatching/SeManager/func_00245560.c.
    Logic complete. Residual: temp registers only -- the unit counter k is a3 and the voice
    bank b / search pointer share t0 in the original (ours: k t0, b a3), and the list base
    addiu t1,sp,0x40 is scheduled one slot later. Tried ~30 variants: declaration orders,
    explicit write pointer (fixed t1), loop-init orders, block-scoped c/b, inline vs macro. */
-#if 0
-void func_00245560(void) {
-    int list[15];
-    int c;
-    int b;
-    u32 j;
-    u32 i;
-    u32 n;
-    Unit88 *p;
-    int *w;
-    u32 k;
-    for (i = 0; i < 15; i++) {
-        list[i] = 0x2B;
-    }
-    n = 0;
-    w = list;
-    for (p = &D_004E5BE0.unit[4], k = 4; k < 0x184; k++, p++) {
-        if ((p->flags & 1) && (p->flags & 0x400)) {
-            c = p->info->chara;
-            b = voice_bank(c);
-            if (b != SE_NUM_BANKS && (b < 0x3F || b > 0x49)) {
-                for (j = 0; j < n; j++) {
-                    if (c == list[j]) {
-                        break;
-                    }
-                }
-                if (j >= n) {
-                    if (n >= 15) {
-                        break;
-                    }
-                    *w++ = c;
-                    n++;
-                }
-            }
-        }
-    }
-    for (i = 0; i < n; i++) {
-        b = voice_bank(list[i]);
-        if (b != SE_NUM_BANKS) {
-            func_00244AD0(b, 1);
-        }
-    }
-}
-#endif
+INCLUDE_ASM("asm/nonmatchings/SeManager", func_00245560);
 
 //@ func_00245710 0x245710
 void func_00245710(void) {

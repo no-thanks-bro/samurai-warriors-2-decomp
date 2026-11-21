@@ -53,5 +53,6 @@ int func_00102960(void);
 void *func_00102D00(u32 size);
 void *func_00102D80(u32 align, u32 size);   /* align is divided with divu [V] */
 void func_00102E90(void *p);                /* free a buffer from the loaders / allocator */
+int func_00102FD0(int mode);                /* sets D_0043F4D8 if mode < 2 (unsigned), returns the old value */
 
 #endif /* LINKDATA_H */

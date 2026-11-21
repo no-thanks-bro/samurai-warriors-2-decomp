@@ -59,10 +59,10 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 0.841% — 152 / 4,974 game functions, 18,640 / 2,215,120 bytes** in
-matching C inside the real build (27 C units), sha1 OK; all 27 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-21 after the batch 2
-promotion). Another 84 matched functions (12,032 B, batch 4) wait in `staging/`.
+complete. **Progress: 1.676% — 270 / 4,974 game functions, 37,120 / 2,215,120 bytes** in
+matching C inside the real build (30 C units), sha1 OK; all 30 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-21 after batch 4 promotion
++ StgTexture). Another 49 matched functions (7,536 B, batch 5) wait in `staging/`.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -93,14 +93,17 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 5 (agent a5b6f8ccf918f6c4d, harness-only → `staging/ObjAction.c`,
-  `staging/MovieTelop.c`, maybe `staging/SceneChapterTitle.c`, `docs/notes/batch5.md`).
-- Batch 4 promotion (the only agent in the real build): `staging/SeManager.c`,
-  `staging/ModelManager.c` → `src/` (ModelManager must use `include/model.h`).
-- Then: promote batch 5; more integer-heavy named units from `config/file_map.csv`
-  (pick with `tools/funcasm.py --unit <unit>`, which flags VU0/FPU functions); a focused
-  VU0 inline-asm study; C-owned bss; decomp-permuter for register-only diffs.
-- Not re-run since the switch to per-unit asm: `tools/split_stats.py`, `tools/shift_test.py`.
+- Pattern study (agent a21e82be57fbbc2ca, harness-only → `docs/notes/research1.md`,
+  `staging/fixes/`, `scratch_research1/`): the 7 recurring residual patterns of the
+  parked functions (unfolded loop guard, switch-join delay slot, register colouring,
+  frame size, GS-macro OR order, 0/1 if/else index, 16-byte copy form).
+- Real-build agent: promote batch 5 (`staging/ObjAction.c`, `staging/MovieTelop.c`;
+  settle `func_002BB320` return type — `u8` breaks StgTexture 0x1FD5F0/0x1FD8E0, so
+  probably `int`), then decompile `SceneChapterTitle.c` and `SceneLoading.c`.
+- Then: apply study results to parked functions; more named units from
+  `config/file_map.csv` (check `tools/funcasm.py --unit <unit>` for VU0 share first —
+  StgTexture had 15 of 51 functions / 55% of bytes in VU0); VU0 inline-asm study;
+  C-owned bss; `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 
@@ -174,8 +177,26 @@ Number: `tools/dk.sh ninja progress`.
   `staging/MovieTelop.c` 12/16. **In `staging/` — not counted yet.** 7 parked, 2 VU0
   skipped, 4 not attempted (ObjAction 0x2BBB60; MovieTelop 0x1F11E0, 0x1F1960, 0x1F1D30).
   `SceneChapterTitle.c` not started. Notes: `docs/notes/batch5.md`.
+- 2026-11-21: **Batch 4 promoted + batch 6 (`StgTexture.c` 34/51 in the real build)** →
+  1.676% (270 functions, 30 C units). StgTexture: 15 VU0 functions skipped (8,864 B),
+  2 parked (register colouring; stack slot). `INCLUDE_RODATA` used for the first time
+  (works; splat moves only jump tables). Headers: merged `Chara`, `GameState`,
+  `Big4E5BE0` in `include/types.h`; `ModelInst2` in `model.h`; per-unit headers
+  `SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`.
+  Notes: `docs/notes/batch6.md`.
 
 ## Lessons learned
+
+- **VU0 share varies a lot by unit:** StgTexture had 55% of its bytes in VU0 functions,
+  so only 40% of the unit was reachable. Until the VU0 study is done, check
+  `funcasm.py --unit` before choosing a unit and prefer low-VU0 ones; the VU0 study
+  gains priority as integer-only units run out.
+- Prototype drift keeps happening between staging files and the build (e.g.
+  `func_002BB320` `u8` vs `int`; `func_00118BC0`; `func_00102FD0`). Promotion must
+  re-check every unit with `--data` after header merges (it does).
+- New idioms from batch 6 are already in guide §6 (K&R/no-prototype static callee,
+  `x != 0` on `u8` re-masks, empty `case` labels force a jump table, `(a << 1) + b`
+  operand order, `SPR()` / `PKT32` / `PKT64` macros).
 
 - **Batch 5:** the match rate dropped (49 of 62) on units with larger functions. Two
   recurring residual patterns ate ~32 runs: (1) a `for (j = const; j < global; j++)` loop

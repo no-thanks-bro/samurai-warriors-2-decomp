@@ -37,7 +37,6 @@ typedef struct {
     Model model;    /* 0x10 */
 } FlagSlot;
 
-extern void func_00102FD0(int);
 
 extern u16 D_0036D830[NUM_FLAG_TYPES][2]; /* .data */
 extern int D_0039C750;                    /* .sbss */
