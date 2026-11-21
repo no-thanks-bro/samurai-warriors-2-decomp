@@ -169,8 +169,31 @@ Number: `tools/dk.sh ninja progress`.
   VU0/FPU flags), `mwcc_try.py --variants FILE` (many versions of one function per run,
   one score line each; scores now 0–100% on a stable length), `rodata_range.py` and
   `m2c.py` fixes.
+- 2026-11-21: **Decomp batch 5: 49 / 62 functions match** (7,536 of 15,696 bytes;
+  harness + `--data` re-run by the main session, clean): `staging/ObjAction.c` 37/46,
+  `staging/MovieTelop.c` 12/16. **In `staging/` — not counted yet.** 7 parked, 2 VU0
+  skipped, 4 not attempted (ObjAction 0x2BBB60; MovieTelop 0x1F11E0, 0x1F1960, 0x1F1D30).
+  `SceneChapterTitle.c` not started. Notes: `docs/notes/batch5.md`.
 
 ## Lessons learned
+
+- **Batch 5:** the match rate dropped (49 of 62) on units with larger functions. Two
+  recurring residual patterns ate ~32 runs: (1) a `for (j = const; j < global; j++)` loop
+  where the original keeps the guard and recomputes `j*3`/`j*4` each pass while our
+  build folds/strength-reduces it (3 ObjAction functions; `#pragma opt_propagation off` +
+  `opt_strength_reduction off` fixes one but worsens the others); (2) a switch join where
+  the original has the `andi` in the branch delay slot. These need a focused compiler
+  study, not more per-function attempts → park them at first sight.
+- Bulk permutation pays: all declaration/statement orders in one `--variants` run (24–48
+  variants) matched three functions in one run each. Keep variant delimiters that cannot
+  collide with C.
+- New idioms (examples in `docs/notes/batch5.md`): `1U << (n % 8)` vs `1 << …`; a `u8`
+  local's range carries into inline helpers (`/8` → `srl`); `x==0 || x==1` merges to
+  `sltiu 2` — use `switch` with two cases to keep the chain; u8 argument masking depends
+  on the callee prototype; `a = c ? a : !a;` tail form; chained stores to separate
+  lui-addressed globals store the left side first (a swap shows as `MATCH*`).
+- Running total of functions that resisted matching (parked/nonmatching, excluding VU0):
+  about 20 of ~310 attempted. Their patterns repeat, so they are a research target.
 
 - Promotion is cheap when scripted (6 units, 49 functions in one agent pass) — the
   staging route costs little. `cc.py` refuses a unit that emits rodata without a range,
