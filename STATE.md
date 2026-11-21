@@ -59,10 +59,10 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 1.676% — 270 / 4,974 game functions, 37,120 / 2,215,120 bytes** in
-matching C inside the real build (30 C units), sha1 OK; all 30 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-21 after batch 4 promotion
-+ StgTexture). Another 49 matched functions (7,536 B, batch 5) wait in `staging/`.
+complete. **Progress: 2.437% — 352 / 4,974 game functions, 53,984 / 2,215,120 bytes** in
+matching C inside the real build (35 C units), sha1 OK; all 35 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 7).
+Nothing is waiting in `staging/` except the VU0 study's files (`staging/vu0/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -93,17 +93,17 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Pattern study (agent a21e82be57fbbc2ca, harness-only → `docs/notes/research1.md`,
-  `staging/fixes/`, `scratch_research1/`): the 7 recurring residual patterns of the
-  parked functions (unfolded loop guard, switch-join delay slot, register colouring,
-  frame size, GS-macro OR order, 0/1 if/else index, 16-byte copy form).
-- Real-build agent: promote batch 5 (`staging/ObjAction.c`, `staging/MovieTelop.c`;
-  settle `func_002BB320` return type — `u8` breaks StgTexture 0x1FD5F0/0x1FD8E0, so
-  probably `int`), then decompile `SceneChapterTitle.c` and `SceneLoading.c`.
-- Then: apply study results to parked functions; more named units from
-  `config/file_map.csv` (check `tools/funcasm.py --unit <unit>` for VU0 share first —
-  StgTexture had 15 of 51 functions / 55% of bytes in VU0); VU0 inline-asm study;
-  C-owned bss; `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
+- VU0 study (agent a23359874bf586106, harness-only → `docs/notes/vu0_study.md`,
+  `staging/vu0/` incl. a proposed `vu0.h`, `scratch_vu0/`): size of the VU0 problem,
+  catalogue of recurring inline sequences, source form that reproduces them, the
+  `mfc1`→`qmtc2` nop.
+- Batch 8 (the only agent in the real build): candidates `saveload.c`, `Field.c`,
+  `StateConfig.c`, `Stage.c`, `im_manager.c` — taken in order of lowest VU0 share.
+- Then: apply VU0 results (many skipped functions become attemptable); remaining
+  named units; unnamed `tu_*` units; C-owned bss; `tools/split_stats.py` /
+  `tools/shift_test.py` not re-run since per-unit asm.
+- Known small build gap: `SceneChapterTitle` 0x3560D0 (last function of text) matches
+  in C but must stay `INCLUDE_ASM` until `configure.py` pads before `main_DATA_START`.
 
 ## Done
 
@@ -188,8 +188,28 @@ Number: `tools/dk.sh ninja progress`.
   now MATCH (re-run by the main session, data clean) — fix files in `staging/fixes/`
   (`ObjAction__func_002BB340.c`, `ObjAction__func_002B9890.c`,
   `SecretsScene__func_001FA5E0.c`), to be applied in `src/` by the real-build agent.
+- 2026-11-22: **Batch 7: batch 5 promoted, 3 study fixes applied, +new units** → 2.437%
+  (352 functions, 35 C units). `ObjAction.c` 40/46, `MovieTelop.c` 14/16,
+  `SceneChapterTitle.c` 14/15, `SceneLoading.c` 10/13 (55% VU0), `DistantView.c` 3/8
+  (46% VU0; 0x23ADC0, 0x23B820 not attempted). `staging/fixes/` is gone. Shared inlines
+  (`pad_ok`, `pad_trig`, `ready_4E5BCE`, `stg_cur`) and more types now in
+  `include/types.h`; new `include/ObjAction.h`, `include/SceneLoading.h`.
+  Notes: `docs/notes/batch7.md`.
 
 ## Lessons learned
+
+- **`--data` checks data contents, not the spacing between C data items.** ObjAction's
+  two `static const u8 t[4]` tables were packed 4 bytes apart where the original has 8 →
+  build 16 bytes short although the harness was clean (fixed with `t[5]`). Symptom
+  "16 bytes short, first difference at `_start+0x11C`" is in guide §3.4.
+- `rodata_range.py` still gets range ends wrong without real item sizes (hand-correct
+  per guide §5). Open tool work: item sizes in `rodata_range.py`; section-layout
+  simulation in `mwcc_try.py --data`.
+- Header moves cost time because every affected unit must be re-verified — still worth
+  it; prototype conflicts settled this batch: `int func_002BB320(int)`,
+  `func_002081B0(int id)`, `ObjNode.id` is `u32`.
+- New open residual: a global re-read after an inline helper call (DistantView 0x23AC90,
+  ObjAction 0x2BA400 part 3) — not fixed by any `opt_*` pragma tried.
 
 - **The game was NOT built with one setting everywhere.** `SecretsScene.c` (at least
   func_001FA5E0) needs `#pragma opt_rebuildconditionals off`: with it a plain

@@ -13,6 +13,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "SecretsScene.h"
+#include "ObjAction.h"
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -25,40 +26,14 @@
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
 #define PKT64(a, b) do { u64 *_q = SPR(u64 *, 0x158); _q[0] = (a); _q[1] = (b); SPR(u64 *, 0x158) = _q + 2; } while (0)
 
-/* 0x70-byte object, array at SPR 0x1D0 */
-typedef struct {
-    u8 pad00[0x54];
-    u16 f54;        /* 0x54 */
-    u8 pad56[2];
-    u16 f58;        /* 0x58 0xFFFF = none */
-    u8 f5A;         /* 0x5A */
-    u8 f5B;         /* 0x5B */
-    u32 f5C;        /* 0x5C bit per entry of the func_002081F0 record */
-    u8 pad60;
-    u8 f61;         /* 0x61 */
-    u8 f62;         /* 0x62 */
-    u8 f63;         /* 0x63 */
-    u8 f64;         /* 0x64 flags (func_001FD7C0) */
-    u8 f65;         /* 0x65 flags (func_001FD5F0) */
-    u8 f66;         /* 0x66 state 0..5 */
-    u8 pad67;
-    u8 f68;         /* 0x68 */
-    u8 f69;         /* 0x69 */
-    u8 f6A;         /* 0x6A */
-    u8 f6B;         /* 0x6B */
-    u8 pad6C[4];
-} Obj70; /* 0x70 */
+/* Obj70: include/types.h */
 
 /* 100-byte row of 25 ints, array at SPR 0x1DC */
 typedef struct {
     int v[25];
 } Row25;
 
-/* list node walked by func_001FCB00 */
-typedef struct Node {
-    int id;             /* 0x0 index into the SPR 0x1D0 array */
-    struct Node *next;  /* 0x4 */
-} Node;
+/* ObjNode: include/types.h */
 
 /* offset table at the start of a loaded file: count, then offsets from the table start */
 typedef struct {
@@ -101,21 +76,16 @@ extern float D_0039C648[2];
 
 int func_001FACE0(void *a, void *b, int c);
 int func_001FBB50(void *a, void *b, int c, float f);
-u32 func_00196F70(void);
 void func_00197320(Obj70 *o);
-void func_00118920(void *p, u32 qw);
-u8 func_002081B0(int a, int b);
 void func_00206AA0(int, int);
 void func_002066F0(int);
 void func_002069F0(void);
 void func_00250BF0(void);
 void func_00205000(void);
 void func_00206C70(void);
-int func_002BB320(int r);         /* ObjAction.c */
 int func_001972D0(Obj70 *o);
 void func_00250970(Obj70 *o, float *pos, Chara *c, int n);
 int func_00208260(int a);
-void func_001FCFA0(Obj70 *o, int a);
 void func_001FD330(Obj70 *o);
 int func_001FBE10(void *a, void *b);
 extern u8 *D_0039C4C0;
@@ -124,9 +94,8 @@ void func_001FD8E0(Obj70 *o, void *sel);
 int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
 u8 func_001FD5F0(Obj70 *o, u16 *e);
 void *func_00210650(int id);
-Node *func_00194990(int a, int b, int c);
-u8 func_00194C60(int a, int b, int c, Node *e, u8 f);
-u8 func_00194BE0(int b, int c, Node *e, u8 f, int d);
+u8 func_00194C60(int a, int b, int c, ObjNode *e, u8 f);
+u8 func_00194BE0(int b, int c, ObjNode *e, u8 f, int d);
 void func_002075F0(int);
 void func_002068C0(void);
 void func_00207EB0(int);

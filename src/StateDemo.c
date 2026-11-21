@@ -23,12 +23,7 @@
 
 #define MODE_NONE 0x1C
 
-typedef struct {
-    u8 b0 : 1;
-    u8 b1 : 1; /* 0x4E18F0 bit 1 */
-    u8 rest : 6;
-    u8 pad[15];
-} Flags4E18F0; /* inside a bigger object (lui-addressed) */
+/* Flags4E18F0 D_004E18F0 (bit 1): include/types.h */
 
 extern void func_0015FFF0(int);
 extern void func_001B13D0(void *, int, int, int, int, int, int, int, int);
@@ -62,7 +57,6 @@ typedef struct {
     u8 pad[15];
 } Flags16;
 
-extern void func_00101440(int);
 extern void func_0019DA50(int, int);
 extern void func_0019E2E0(int);
 extern void func_001A4910(int);
@@ -73,15 +67,12 @@ extern void func_00355010(int, int);
 
 extern DemoPair D_00364A80[19]; /* .data */
 extern StageTbl D_00378680;
-extern int D_004E2DC4[];
-extern int D_004E2DF0[];
 extern int D_004E2E38[];
 extern int D_004E2F7C[];
 extern u8 D_004E5C68[];
 extern Flags16 D_0058DE23;
 extern Flags16 D_0058E0B3;
 
-extern Flags4E18F0 D_004E18F0;
 
 extern void *D_0039C510;
 extern u8 D_0039C514;
@@ -247,14 +238,7 @@ void func_001C64E0(void) {
     D_0039C516 = 1;
 }
 
-/* same inline as in StateInitialize.c */
-inline int ready_4E5BCE(void) {
-    u8 x = D_004E5BCE[0];
-    if (x == 0 || x == 0xFF) {
-        return 0;
-    }
-    return 1;
-}
+/* ready_4E5BCE(): include/types.h */
 
 //@ func_001C6510 0x1C6510
 int func_001C6510(void) {

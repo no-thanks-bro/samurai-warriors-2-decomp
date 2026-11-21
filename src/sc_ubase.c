@@ -1,8 +1,7 @@
 #include "common.h"
 #include "linkdata.h"
 #include "sc_ubase.h"
-
-extern void func_00118E30(void *dst, void *src, u32 size);   /* memcpy */
+#include "types.h"   /* func_00118E30 (memcpy) */
 
 //@ func_0019A520 0x19a520
 int func_0019A520(u32 i) {

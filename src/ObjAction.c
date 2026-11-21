@@ -1,15 +1,18 @@
 /* ObjAction.c -- 0x2B9890-0x2BBF00 (46 functions, 0x2670 bytes).
-   Batch 5 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Batch 5 decomp (harness), promoted into the real build in batch 7; functions tagged
+   "//@ name 0xADDR" for tools/mwcc_try.py.
    Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
    per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 37/46 MATCH (harness defaults, --data clean); 6 parked under #if 0 (func_002B9890,
-   func_002B9B40, func_002BA400, func_002BA650, func_002BB340, func_002BB4A0), 2 VU0 skipped
-   (func_002BA170, func_002BA210), 1 not attempted (func_002BBB60). See docs/notes/batch5.md.
+   Status: 40/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 4 parked attempts
+   in nonmatching/ObjAction/ (func_002B9B40, func_002BA400, func_002BA650, func_002BB4A0) and
+   2 VU0 functions (func_002BA170, func_002BA210, guide section 7). Batch 7 added
+   func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
 
    Data of this unit:
-     .rodata 0x38E360 u8[4] {0,1,2,3} (func_002BA030), 0x38E368 u8[4] {0,1,2,3}
-             (func_002BA080) -- function-local static const tables, emitted by the C
-             0x38E370 "ObjAction.c" (func_002BB7F0); 0x38E37C "" (user unknown, not emitted)
+     .rodata 0x38E360-0x38E37C from this C object (units.csv): 0x38E360 u8[5] {0,1,2,3,0}
+             (func_002BA030), 0x38E368 u8[5] {0,1,2,3,0} (func_002BA080) -- function-local
+             static const tables; 0x38E370 "ObjAction.c" (func_002BB7F0)
+             0x38E37C "" (user unknown, not emitted; stays in the asm data)
              0x38DDB0 u8[16] {0x11, 0...} (parked func_002BA400, index a0-1)
              0x38DDC0 ActType[30] (0x5A0, function pointers into other units) -- extern
      .sbss   0x39C71C..0x39C744 (10 objects, all extern)
@@ -18,42 +21,13 @@
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
+#include "ObjAction.h"
 
-/* Stage object (0x70 bytes), array at *(Obj **)0x700001D0 (scratchpad) */
-typedef struct Obj {
-    u8 pad00[0x54];
-    u16 f54;      /* 0x54 */
-    u8 pad56[0x5B - 0x56];
-    u8 f5B;       /* 0x5B bit index tested against func_002B9B40's mask */
-    u8 pad5C[0x69 - 0x5C];
-    u8 f69;       /* 0x69 flags (0x40) */
-    u8 f6A;       /* 0x6A ActSlot index, 0xFF = none */
-    u8 pad6B[0x70 - 0x6B];
-} Obj;
-
-/* 0x0C bytes, StageInfo.f10C[] */
-typedef struct {
-    u8 pad0[0xB];
-    u8 fB;        /* 0x0B 0xFF = unused */
-} StageEnt;
-
-/* *D_0039C4E8 (owner unknown) */
-typedef struct StageInfo {
-    u8 pad000[0x10A];
-    u8 f10A;          /* 0x10A number of f10C entries */
-    u8 pad10B;
-    StageEnt *f10C;   /* 0x10C */
-} StageInfo;
-
-/* linked list returned by func_00194990 (grid cell -> objects) */
-typedef struct ObjNode {
-    u32 id;               /* 0x00 index into OBJ_ARRAY */
-    struct ObjNode *next; /* 0x04 */
-} ObjNode;
+/* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
 
 /* 0x0C bytes, table D_005C4820 */
 typedef struct {
-    struct Obj *obj; /* 0x00 */
+    Obj70 *obj;   /* 0x00 */
     float f4;     /* 0x04 timer, += D_0039C730 per frame */
     u8 f8;        /* 0x08 state, 0x1E = free */
     u8 f9;        /* 0x09 */
@@ -97,7 +71,7 @@ extern const ActType D_0038DDC0[];
 /* the cast keeps the member offset in the load (lw 0x28(v1)), docs/notes/pilot1.md 12 */
 #define ACT_TYPE(t) (((ActType *)D_0038DDC0)[t])
 
-#define OBJ_ARRAY (*(Obj **)0x700001D0)
+#define OBJ_ARRAY (*(Obj70 **)0x700001D0)
 #define OBJ_SEEN ((u8 *)0x700001E0) /* scratchpad bit array, 0x50 bytes */
 
 extern ActEnt *D_0039C71C;
@@ -114,23 +88,15 @@ extern u32 D_0039C740;
 extern u8 D_005C1F20[];
 extern u8 D_005C2020[];
 extern u8 D_0058DBA0[];
-extern struct StageInfo *D_0039C4E8;
 extern ActSlot D_005C4820[];
-extern int D_004E2F7C[];
 
-extern u8 func_002081B0(u16, int);
 extern void func_00190350(u8);
-extern u32 func_00196F70(void);
-extern void func_00118920(void *p, int size);
-extern struct ObjNode *func_00194990();
 extern void func_0030AB90(void);
 extern u8 *func_003525B0(int);
-extern void func_00118E30(void *dst, void *src, u32 n);
 extern void func_00250F30(void);
+extern void func_00250F60(void);
 extern u8 *func_0030AAB0(void);
 extern u8 *func_0030AAC0(void);
-extern void func_001FD2A0(void);
-extern void func_001FCFA0(Obj *, int);
 extern int func_00309B10(int);
 extern void func_00118950(void *p, int c, u32 n);
 extern void func_00302410(void);
@@ -142,9 +108,9 @@ extern void func_00308FE0(void);
 extern void func_0030A330(void);
 extern void func_0030AB40(void);
 
-int func_002B9890(Obj *o, int a1);
-int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj *, u8 *), u8 *ctx);
-void func_002BA9E0(Obj *o, int a1);
+int func_002B9890(Obj70 *o, int a1);
+int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
+void func_002BA9E0(Obj70 *o, int a1);
 void func_002BB640(void);
 void func_002BB1C0(int i, int a1);
 void func_002BB340(int i, int a1);
@@ -210,18 +176,15 @@ static inline int act_on(u8 a1)
     return on;
 }
 
-void func_002BA8C0(Obj *o, int a1, int a2);
+void func_002BA8C0(Obj70 *o, int a1, int a2);
 
-/* PARKED func_002B9890 (0x2B0): 7 bad of 172 (96.0%), 6 runs. Residual: the same switch-join
-   delay-slot difference as func_002BB340: the original ends the flip switch with
-   `b L9AC; andi a1,a1,0xFF` (default case: `b join; nop`), MWCC here puts the andi before the
-   b, fills the b's delay slot from its target and copies the andi into the default branch.
-   Found on the way: a1 is int (masked at each u8 use), else-path k = (u8)a1, the last argument
-   needs the separate `f = o->f69 & 1; ... !f`. */
-#if 0
-//@ func_002B9890 0x2B9890
-static inline u8 flip_dir(u8 kk)
+/* 0<->1, 2<->3 for the flipped entries. The redundant `default: kk = a;` (int parameter
+   re-narrowed) gives the original's `b join; nop` default + `b next; andi a1,a1,0xFF` join
+   (docs/notes/research1.md, pattern 2; applied in batch 7) */
+static inline u8 flip_dir(int a)
 {
+    u8 kk = a;
+
     switch (kk) {
     case 0:
         kk = 1;
@@ -235,11 +198,15 @@ static inline u8 flip_dir(u8 kk)
     case 3:
         kk = 2;
         break;
+    default:
+        kk = a;
+        break;
     }
     return kk;
 }
 
-int func_002B9890(Obj *o, int a1)
+//@ func_002B9890 0x2B9890
+int func_002B9890(Obj70 *o, int a1)
 {
     u8 n = func_002081B0(o->f54, 10);
     u8 type;
@@ -282,70 +249,12 @@ int func_002B9890(Obj *o, int a1)
     }
     return 0;
 }
-#endif
 
-/* PARKED func_002B9B40 (0x2A0): 20 bad of 165 (89.7%), 4 runs. Residual: register/stack
-   allocation only -- p1[0] is loaded into a3 (original v1, after p2[0]) and the spilled a0
-   lands at sp+0xBC (original sp+0xB0); everything else lines up. Tried: 4 declaration orders,
-   compare operand order, locals for p1[0]/p2[0]. */
-#if 0
-//@ func_002B9B40 0x2B9B40
-int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj *, u8 *), u8 *ctx)
-{
-    ObjNode *n;
-    int x1;
-    int y1;
-    int y;
-    int x;
-    int x0;
-    u8 mask;
-    u8 *bp;
-    u8 m;
-    Obj *o;
-    u8 k;
-    u32 id;
-
-    if (p1[0] == p2[0]) {
-        mask = 5;
-        x0 = p1[0] * 10 + 1;
-        x1 = x0 + 8;
-        y = (p1[1] + p2[1]) * 5 + 3;
-        y1 = y + 4;
-    } else {
-        mask = 10;
-        x0 = (p1[0] + p2[0]) * 5 + 3;
-        x1 = x0 + 4;
-        y = p1[1] * 10 + 1;
-        y1 = y + 8;
-    }
-    func_00118920(OBJ_SEEN, 0x50);
-    for (; y < y1; y++) {
-        for (x = x0; x < x1; x++) {
-            for (n = func_00194990(a0, x, y); n; n = n->next) {
-                id = n->id;
-                bp = OBJ_SEEN + (id >> 3);
-                m = 1 << (id & 7);
-                if (!(m & *bp)) {
-                    *bp |= m;
-                    o = &OBJ_ARRAY[id];
-                    k = func_002081B0(o->f54, 10);
-                    if (bit738(k)) {
-                        if (!(D_0038DDC0[D_0039C71C[k].type].f10 & 2) || (mask & (1 << o->f5B))) {
-                            if (!cb(o, ctx)) {
-                                return 0;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return 1;
-}
-#endif
+/* PARKED: nonmatching/ObjAction/func_002B9B40.c (register colouring + spill slot sp+0xBC vs sp+0xB0) */
+INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002B9B40);
 
 //@ func_002B9DE0 0x2B9DE0
-int func_002B9DE0(Obj *o, u8 *ctx)
+int func_002B9DE0(Obj70 *o, u8 *ctx)
 {
     if (func_002B9890(o, ctx[0])) {
         ctx[1]++;
@@ -354,7 +263,7 @@ int func_002B9DE0(Obj *o, u8 *ctx)
 }
 
 //@ func_002B9E20 0x2B9E20
-void func_002B9E20(Obj *o)
+void func_002B9E20(Obj70 *o)
 {
     if (func_002081B0(o->f54, 10) == 0x6E) {
         o->f69 |= 0x40;
@@ -408,7 +317,7 @@ void func_002B9FC0(void)
 //@ func_002BA030 0x2BA030
 int func_002BA030(int a0, u8 *p1, u8 *p2, u8 a3)
 {
-    static const u8 D_0038E360[4] = { 0, 1, 2, 3 };
+    static const u8 D_0038E360[5] = { 0, 1, 2, 3, 0 }; /* 5 entries: see func_002BA080 */
     u8 ctx[2];
 
     ctx[0] = D_0038E360[a3];
@@ -420,10 +329,10 @@ int func_002BA030(int a0, u8 *p1, u8 *p2, u8 a3)
 //@ func_002BA080 0x2BA080
 void func_002BA080(int mode, u8 a1)
 {
-    static const u8 D_0038E368[4] = { 0, 1, 2, 3 };
+    static const u8 D_0038E368[5] = { 0, 1, 2, 3, 0 }; /* a1 = 0..4 (func_002BAF70); [4] packs the tables 4 bytes apart in the build */
     u32 i;
     u32 n;
-    Obj *o;
+    Obj70 *o;
 
     /* switches: `mode == 0 || mode == 1` is merged into one sltiu */
     switch (mode) {
@@ -449,73 +358,16 @@ void func_002BA080(int mode, u8 a1)
    the scratchpad vector at 0x70000010 (lqc2 / vopmula / vopmsub / vsub.w / sqc2) into a 16-byte
    stack vector, and calls func_002B9B40(a0, p1, p2, func_002BA210, &ctx) with
    ctx = { vec, a3, t0, 0 } at sp+0x10..0x2C. */
+INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA170);
 
-/* SKIPPED (VU0) func_002BA210 (0x1F0): func_002B9B40 callback (Obj *, ctx *): reads the object's
+/* SKIPPED (VU0) func_002BA210 (0x1F0): func_002B9B40 callback (Obj70 *, ctx *): reads the object's
    matrix via func_002081F0(o->f54) and transforms points with lqc2 vf1-vf4 / vmula / vmadd /
    sqc2, qmtc2.ni, side tests against ctx's vector (calls func_002BA9E0/func_002BA8C0-like
    flag updates). */
+INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA210);
 
-/* PARKED func_002BA400 (0x240): 56 bad of 141 (65.2%), 5 runs. Residuals: (1) the j loop has
-   the same unfolded guard / no strength reduction as func_002BB4A0 and func_002BA650 (here
-   s3 = 1, `sltu at,s3,v1`; i*3 recomputed), which also costs one s-register (frame 0x80 vs
-   0x70); (2) the k loop guard `slti at,s0,0x30` is kept after the two `k = 0` paths; (3)
-   D_004E2DC0 is re-read for the 0x54/0x55 override (CSE'd here). Experiment: `#pragma
-   opt_propagation off` + `opt_strength_reduction off` reproduces (1)/(2) here (25 bad) but
-   makes func_002BB4A0 / func_002BA650 worse, so it is not the explanation. */
-#if 0
-//@ func_002BA400 0x2BA400
-void func_002BA400(int a0, int a1)
-{
-    static const u8 D_0038DDB0[16] = { 0x11 };
-    u8 type;
-    const ActType *t;
-    u32 j;
-    int idx;
-    int r;
-    int sel;
-    int k;
-
-    if (a0 >= 0 && a0 <= 0) {
-        D_0039C720[a0] = a1;
-    } else if (a0 > 0 && a0 < 2) {
-        type = D_0038DDB0[a0 - 1];
-        t = &D_0038DDC0[type];
-        if (t->f28) {
-            for (j = 1; j < D_0039C740; j++) {
-                if (D_0039C71C[j].type == type) {
-                    t->f28(j, &D_0039C71C[j].f2, (u8)a1);
-                }
-            }
-        }
-    }
-    if (a0 == 1) {
-        if (a1 < 3) {
-            if (D_004E2DC0[0] == 2) {
-                idx = D_004E2DC8[D_004E2FA8[0] % 5];
-            } else {
-                idx = D_004E2DC8[0];
-            }
-            if (D_004E2DC0[0] == 2) {
-                idx = 0x54;
-            } else if (D_004E2DC0[0] == 3) {
-                idx = 0x55;
-            }
-            sel = func_00309B10(((u8 *)&D_004C7844[0][idx])[8 + a1]); /* Info64 +8: u8[3] */
-            if (sel) {
-                func_002BB340(sel, 2);
-            }
-        } else {
-            sel = 0;
-        }
-        for (k = 0; k < 48; k++) {
-            r = func_00309B10(k);
-            if (r && r != sel) {
-                func_002BB340(r, 3);
-            }
-        }
-    }
-}
-#endif
+/* PARKED: nonmatching/ObjAction/func_002BA400.c (unfolded loop guard (j = 1 kept, j*3 recomputed) + kept k guard) */
+INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA400);
 
 //@ func_002BA640 0x2BA640
 u8 func_002BA640(int i)
@@ -523,56 +375,8 @@ u8 func_002BA640(int i)
     return D_0039C720[i];
 }
 
-/* PARKED func_002BA650 (0x180): 18 bad of 96 (85.4%), 5 runs. Residuals: (1) the original
-   materialises 0x100000 first (`lui a0` at +0xC, `and s0,v1,a0`); (2) the unlink loop keeps
-   j = 0 in a register for the guard (`sltu at,a3,a2`, not folded to `beqz n`) and recomputes
-   j*4 every iteration (no strength reduction) -- the same loop shape as func_002BB4A0.
-   Tried: operand orders, int/u32 j, inline accessor, loop in an inline helper, -O2/-O3. */
-#if 0
-//@ func_002BA650 0x2BA650
-void func_002BA650(void)
-{
-    u32 fl = D_004E2F70[0] & 0x100000;
-    ActSlot *s = D_005C4820;
-    int i;
-    u32 j;
-    const ActType *t;
-
-    for (i = 0; i < ACT_NUM_SLOTS; i++, s++) {
-        if (s->f8 == ACT_SLOT_FREE) {
-            continue;
-        }
-        t = &D_0038DDC0[s->f8];
-        if (fl && (t->f10 & 8)) {
-            if (t->f2C) {
-                ((ActFn)t->f2C)(s);
-            }
-            continue;
-        }
-        if (!(t->f10 & 0x10)) {
-            D_0039C730 = *(float *)0x70000878;
-            D_0039C72C = *(float *)0x70000874;
-        } else {
-            D_0039C730 = 1.0f / 60.0f;
-            D_0039C72C = 60.0f;
-        }
-        s->f4 += D_0039C730;
-        if (((ActFn)t->f18)(s)) {
-            if (s->obj == NULL) {
-                for (j = 0; j < D_0039C740; j++) {
-                    if (D_0039C73C[j] == s) {
-                        D_0039C73C[j] = NULL;
-                        break;
-                    }
-                }
-            } else {
-                s->obj->f6A = 0xFF;
-            }
-            s->f8 = ACT_SLOT_FREE;
-        }
-    }
-}
-#endif
+/* PARKED: nonmatching/ObjAction/func_002BA650.c (unfolded loop guard (j = 0 kept, j*4 recomputed)) */
+INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA650);
 
 //@ func_002BA7D0 0x2BA7D0
 ActSlot *func_002BA7D0(int i)
@@ -592,7 +396,7 @@ void func_002BA7F0(int i)
 }
 
 //@ func_002BA840 0x2BA840
-ActSlot *func_002BA840(Obj *o)
+ActSlot *func_002BA840(Obj70 *o)
 {
     u8 idx = o->f6A;
 
@@ -603,7 +407,7 @@ ActSlot *func_002BA840(Obj *o)
 }
 
 //@ func_002BA880 0x2BA880
-void func_002BA880(Obj *o)
+void func_002BA880(Obj70 *o)
 {
     ActSlot *s = func_002BA840(o);
 
@@ -614,7 +418,7 @@ void func_002BA880(Obj *o)
 }
 
 //@ func_002BA8C0 0x2BA8C0
-void func_002BA8C0(Obj *o, int a1, int a2)
+void func_002BA8C0(Obj70 *o, int a1, int a2)
 {
     if (a2) {
         func_002BA9E0(o, a1);
@@ -626,7 +430,7 @@ void func_002BA8C0(Obj *o, int a1, int a2)
 }
 
 //@ func_002BA910 0x2BA910
-void func_002BA910(Obj *o, int a1)
+void func_002BA910(Obj70 *o, int a1)
 {
     if (bit738(func_002081B0(o->f54, 10))) {
         func_002BA8C0(o, o->f69 & 2, a1);
@@ -638,7 +442,7 @@ void func_002BA910(Obj *o, int a1)
 }
 
 //@ func_002BA9E0 0x2BA9E0
-void func_002BA9E0(Obj *o, int a1)
+void func_002BA9E0(Obj70 *o, int a1)
 {
     u8 n = func_002081B0(o->f54, 10);
 
@@ -675,7 +479,7 @@ ActSlot *func_002BAAA0(int i, int a1)
 }
 
 //@ func_002BAB70 0x2BAB70
-ActSlot *func_002BAB70(int a0, Obj *o, int a2)
+ActSlot *func_002BAB70(int a0, Obj70 *o, int a2)
 {
     u8 i;
     ActSlot *s;
@@ -709,7 +513,7 @@ int func_002BABF0(int i)
 }
 
 //@ func_002BAC50 0x2BAC50
-int func_002BAC50(int i, Obj *o, u32 flags)
+int func_002BAC50(int i, Obj70 *o, u32 flags)
 {
     ActEnt *e = &D_0039C71C[i];
 
@@ -727,7 +531,7 @@ int func_002BAC50(int i, Obj *o, u32 flags)
 //@ func_002BACF0 0x2BACF0
 int func_002BACF0(int idx, ActCtx *c)
 {
-    Obj *o = &OBJ_ARRAY[idx];
+    Obj70 *o = &OBJ_ARRAY[idx];
     const ActType *t = &D_0038DDC0[D_0039C71C[c->i].type];
     int flag;
     int on;
@@ -764,7 +568,7 @@ int func_002BACF0(int idx, ActCtx *c)
 //@ func_002BAE20 0x2BAE20
 int func_002BAE20(int idx, ActCtx *c)
 {
-    Obj *o = &OBJ_ARRAY[idx];
+    Obj70 *o = &OBJ_ARRAY[idx];
     const ActType *t = &D_0038DDC0[D_0039C71C[c->i].type];
     int f8;
     int g;
@@ -800,12 +604,14 @@ int func_002BAE20(int idx, ActCtx *c)
     return 0;
 }
 
+/* int a1 + switch on (u8)a1: with a u8 parameter func_002BB340's call would mask a1 in the
+   jal delay slot, the original does not */
 //@ func_002BAF70 0x2BAF70
-int func_002BAF70(int mode, u8 a1)
+int func_002BAF70(int mode, int a1)
 {
     u8 k;
 
-    switch (a1) {
+    switch ((u8)a1) {
     case 0:
         k = 0;
         break;
@@ -914,17 +720,12 @@ u8 *func_002BB300(int i)
 }
 
 //@ func_002BB320 0x2BB320
-u8 func_002BB320(int i)
+int func_002BB320(int i)
 {
     return D_0039C71C[i].type;
 }
 
-/* PARKED func_002BB340 (0xF0): 9 bad of 58 (84.7%), 8 runs. Residual: the switch join is
-   `b L414; andi a1,a2,0xFF` + `nop` in the default case's delay slot in the original; MWCC
-   here moves the andi before the b and copies it into the default branch's delay slot.
-   Tried: u8/int param, k as u8/int/u32 local, reusing a1, two calls, ternary/if flag,
-   default case, switch on (u8)a1, cast at the call. */
-#if 0
+/* the redundant `default: k = a1;` gives the original's switch join (research1 pattern 2) */
 //@ func_002BB340 0x2BB340
 void func_002BB340(int i, int a1)
 {
@@ -956,6 +757,9 @@ void func_002BB340(int i, int a1)
         case 3:
             k = 2;
             break;
+        default:
+            k = a1;
+            break;
         }
         a1 = k;
     } else {
@@ -963,7 +767,6 @@ void func_002BB340(int i, int a1)
     }
     func_002BAFE0(i, a1);
 }
-#endif
 
 //@ func_002BB430 0x2BB430
 void func_002BB430(int i, int a1)
@@ -982,40 +785,8 @@ float func_002BB490(void)
     return D_0039C730;
 }
 
-/* PARKED func_002BB4A0 (0x170): 10 bad of 91 (91.2%), 8 runs. Residual: in the second loop the
-   original keeps i = 1 in s0 for the guard (`sltu at,s0,v0`, not folded to `sltiu at,v0,2`)
-   and recomputes i*3 every iteration; MWCC here folds the guard and strength-reduces i*3
-   (s1 += 3). Tried: int/u32 loop var, separate var, while, goto-rotated do/while, continue,
-   ternary call, copy of i, act_flip(int/u32), ACT_TYPE vs direct table access. */
-#if 0
-//@ func_002BB4A0 0x2BB4A0
-void func_002BB4A0(void)
-{
-    u32 i;
-    u32 n;
-
-    if (D_004E2F7C[0] == 1) {
-        func_002BB8D0();
-    } else {
-        i = 0;
-        n = func_00196F70();
-        for (; i < n; i++) {
-            func_002BA9E0(&OBJ_ARRAY[i], 0);
-        }
-    }
-    for (i = 1; i < D_0039C740; i++) {
-        if (act_flip(i)) {
-            func_002BAFE0(i, 2);
-        } else if (D_0038DDC0[D_0039C71C[i].type].f10 & 0x20) {
-            func_002BAFE0(i, 3);
-        }
-    }
-    if (D_004E2F7C[0] == 1) {
-        func_002BBB60();
-    }
-    func_001FD2A0();
-}
-#endif
+/* PARKED: nonmatching/ObjAction/func_002BB4A0.c (unfolded loop guard (i = 1 kept, i*3 recomputed)) */
+INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BB4A0);
 
 //@ func_002BB610 0x2BB610
 void func_002BB610(void)
@@ -1027,7 +798,7 @@ void func_002BB610(void)
 //@ func_002BB640 0x2BB640
 void func_002BB640(void)
 {
-    StageInfo *st = D_0039C4E8;
+    StageHdr *st = D_0039C4E8;
     u32 n = st->f10A;
     int i;
     u32 j;
@@ -1099,7 +870,7 @@ void func_002BB8D0(void)
 {
     u32 n = func_00196F70();
     u32 i;
-    Obj *o;
+    Obj70 *o;
     u8 f;
     u8 m;
 
@@ -1136,7 +907,7 @@ void func_002BB9E0(void)
 {
     u32 n = func_00196F70();
     u32 i;
-    Obj *o;
+    Obj70 *o;
     u8 f;
     u8 m;
     ActEnt *e;
@@ -1177,8 +948,30 @@ void func_002BB9E0(void)
     func_00250F30();
 }
 
-/* NOT ATTEMPTED func_002BBB60 (0x2E0, batch budget): called from func_002BB4A0 when
-   D_004E2F7C[0] == 1; uses D_005C4820 / D_0039C728 / D_004E2DC0 (game mode) / func_001FCFA0. */
+/* called from func_002BB4A0 when D_004E2F7C[0] == 1: end-of-restore pass; merges the saved
+   object flag snapshot D_0039C728 back into the objects (bits 0x4F) */
+//@ func_002BBB60 0x2BBB60
+void func_002BBB60(void)
+{
+    u32 i;
+    u32 n;
+    Obj70 *o;
+    u8 m;
+
+    func_00250F60();
+    for (i = 1; i < D_0039C740; i++) {
+        func_002BB110(i);
+    }
+    n = func_00196F70();
+    for (i = 0; i < n; i++) {
+        o = &OBJ_ARRAY[i];
+        m = D_0039C728[i];
+        o->f69 |= m;
+        o->f69 &= (u8)~(u8)(m ^ 0x4F);
+    }
+    D_0039C728 = 0;
+    D_0039C724 = 0;
+}
 
 //@ func_002BBE40 0x2BBE40
 u8 *func_002BBE40(u8 *buf)

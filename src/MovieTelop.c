@@ -1,12 +1,14 @@
 /* MovieTelop.c -- 0x1F0AA0-0x1F2180 (16 functions, 0x16E0 bytes).
-   Batch 5 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Batch 5 decomp (harness), promoted into the real build in batch 7; functions tagged
+   "//@ name 0xADDR" for tools/mwcc_try.py.
    Movie subtitles ("telop"): text blocks loaded from LINKDATA BNS 0x9D7 + n (mode 1) and
    0xA1E + n (mode 2), "[text:ruby]" groups, two lines laid out centred at y 0x194.
-   Status: 12/16 MATCH (harness defaults, --data clean); 1 parked (func_001F0E30), 3 not
-   attempted (func_001F11E0, func_001F1960, func_001F1D30). See docs/notes/batch5.md.
+   Status: 14/16 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: func_001F0E30 and
+   func_001F1960 (parked, nonmatching/MovieTelop/). func_001F11E0 / func_001F1D30: batch 7.
+   See docs/notes/batch5.md, docs/notes/batch7.md.
 
    Data of this unit:
-     .rodata 0x37B340 "MovieTelop.c" (emitted by func_001F0D90 and func_001F1870, 1 copy)
+     .rodata 0x37B340 "MovieTelop.c" (emitted by func_001F0D90 and func_001F1870, 1 copy; units.csv range)
      .sbss   0x39C5E0 int mode, 0x39C5E4/E8/EC buffers -- extern
      .bss    0x582B70.. counters, 0x582B90 TelopLayout (to 0x582DC2), 0x582DD0..DDC reader
              state -- extern */
@@ -16,16 +18,7 @@
 #include "types.h"
 #include "macros.h"
 
-/* 0x4E18F0 (game state, also StateDemo.c: bit 1) */
-typedef struct {
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 f3 : 2;    /* bits 3-4: subtitle setting (0 = off) */
-    u8 rest : 3;
-    u8 pad[15];
-} Flags4E18F0;
-extern Flags4E18F0 D_004E18F0;
+/* Flags4E18F0 D_004E18F0 (f3 = bits 3-4, subtitle setting): include/types.h */
 
 typedef struct {
     void *f0;     /* 0x00 */
@@ -62,7 +55,8 @@ typedef struct {
     int x[2];          /* 0x220 */
     int y[2];          /* 0x228 */
     u8 cnt[2];         /* 0x230 = D_00582DC0, D_00582DC1 */
-} TelopLayout;
+    int f234;          /* 0x234 (cleared by func_001F1960) */
+} TelopLayout; /* 0x238: also the entries of D_0039C5E4 */
 extern TelopLayout D_00582B90;
 
 extern int D_00582B70[];
@@ -70,10 +64,12 @@ extern int D_00582B74[];
 extern int D_00582B78[];
 extern int D_00582B7C[];
 extern int D_00582B80[];
-extern int D_00582DD0[];
-extern int D_00582DD4[];
+extern u32 D_00582DD0[];   /* line count */
+extern u32 D_00582DD4[];   /* next line (from 1) */
 extern int D_00582DD8[];
 extern int D_00582DDC[];
+extern int D_0047C0B4[];     /* text draw mode (6 here, 5 after) */
+#define TL ((TelopLayout *)D_0039C5E4)
 
 extern void func_001475B0(void *, void *, int, int, int);
 extern void func_00146630(void *, int, int, int, int *);
@@ -83,10 +79,10 @@ void func_001F0D90(int);
 void func_001F0E10(void);
 void func_001F0E30(void);
 void func_001F1540(void);
-void func_001F11E0(void);
+void func_001F11E0(u32 t);
 void func_001F1870(int);
-void func_001F1960(void *);
-void func_001F1D30(int);
+void func_001F1960(TelopLayout *L);
+void func_001F1D30(u32 t);
 void func_001F2150(void);
 
 //@ func_001F0AA0 0x1F0AA0
@@ -171,15 +167,15 @@ void func_001F0C80(void)
 }
 
 //@ func_001F0D00 0x1F0D00
-void func_001F0D00(int a0)
+void func_001F0D00(u32 a0)
 {
     switch (D_0039C5E0) {
     case 3:
-        func_001F11E0();
+        func_001F11E0(a0);
         func_001F1D30(a0);
         break;
     case 1:
-        func_001F11E0();
+        func_001F11E0(a0);
         break;
     case 2:
         func_001F1D30(a0);
@@ -210,87 +206,58 @@ void func_001F0E10(void)
     D_0039C5EC = NULL;
 }
 
-/* PARKED func_001F0E30 (0x3B0): 25 bad of 234 (90.6%), 4 runs. Residuals: (1) prologue
-   order/registers (the original computes `DD8 & ~3` into t0 from t3 before loading DDC);
-   (2) cnt[0] = cnt[1] = 0 use two luis in the original (named D_00582DC0/D_00582DC1, i.e.
-   probably separate accesses MWCC did not merge), one here; (3) the parse loop reloads
-   `lbu t3,0(t1)` at the top in the original, MWCC here reuses the loop-test load (andi).
-   Parser for "[text:ruby]" groups and SJIS lead bytes (0x80-0x9F, 0xE0-0xEF, 0xFA-0xFC skip 2,
-   0xF0 = 2-byte escape). Found: `>= N && <= M` spelling of the SJIS ranges (35 -> 25 bad). */
-#if 0
-//@ func_001F0E30 0x1F0E30
-void func_001F0E30(void)
+/* PARKED: nonmatching/MovieTelop/func_001F0E30.c (prologue order, two luis for cnt[0]/cnt[1], parse loop reload) */
+INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F0E30);
+
+/* per-frame update of mode 1 (called by func_001F0D00 with the movie frame t): draws the two
+   lines between f210 and f214, fading over 6 frames at both ends; past f214 loads the next */
+//@ func_001F11E0 0x1F11E0
+void func_001F11E0(u32 t)
 {
-    int len = 1;
-    int *hdr = (int *)((u8 *)D_0039C5EC + (D_00582DD8[0] & ~3));
-    u8 *str = (u8 *)D_0039C5EC + D_00582DDC[0];
-    u8 *q;
+    u8 alpha;
     int i;
     int j;
-    u8 line;
-    u8 c;
-    u8 *pc;
+    int x;
+    int w;
+    int h;
+    u32 d;
 
-    D_00582B90.f210 = hdr[0];
-    D_00582B90.f214 = hdr[1];
-    D_00582DD8[0] += 8;
-    for (q = str; *q; q++) {
-        len++;
+    if (t < D_00582B90.f210) {
+        return;
     }
-    D_00582DDC[0] += len;
-    for (i = 0; i < 2; i++) {
-        for (j = 0; j < 22; j++) {
-            D_00582B90.e[i][j].text = NULL;
-            D_00582B90.e[i][j].ruby = NULL;
-        }
-    }
-    D_00582B90.cnt[0] = 0;
-    D_00582B90.cnt[1] = 0;
-    line = 0;
-    if (*str != '[') {
-        D_00582B90.e[0][0].text = str;
-        D_00582B90.cnt[0]++;
-    }
-    while (*str) {
-        c = *str;
-        if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xEF) || (c >= 0xFA && c <= 0xFC)) {
-            str += 2;
-        } else if (c == 0xF0) {
-            str += 2;
-        } else if (c == '[') {
-            *str++ = 0;
-            D_00582B90.e[line][D_00582B90.cnt[line]].text = str;
-        } else if (c == ':') {
-            *str++ = 0;
-            D_00582B90.e[line][D_00582B90.cnt[line]].ruby = str;
-        } else if (c == ']') {
-            *str++ = 0;
-            pc = &D_00582B90.cnt[line];
-            (*pc)++;
-            if (*str != '[' && *str != ']' && *str != 0 && *str != 0x0A) {
-                D_00582B90.e[line][*pc].text = str;
-                (*pc)++;
-            }
-        } else if (c == 0x0A) {
-            *str++ = 0;
-            line++;
-            if (*str != '[' && *str != ']' && *str != 0 && *str != 0x0A) {
-                D_00582B90.e[line][D_00582B90.cnt[line]].text = str;
-                D_00582B90.cnt[line]++;
-            }
+    if (t >= D_00582B90.f210 && t <= D_00582B90.f214) {
+        d = D_00582B90.f214 - t;
+        if ((f32)d <= 6.0f) {
+            alpha = (u8)(128.0f * ((f32)d / 6.0f));
         } else {
-            str++;
+            d = t - D_00582B90.f210;
+            if ((f32)d <= 6.0f) {
+                alpha = (u8)(128.0f * ((f32)d / 6.0f));
+            } else {
+                alpha = 0x80;
+            }
+        }
+        for (i = 0; i < 2; i++) {
+            if (D_00582B90.e[i][0].text == NULL) {
+                return;
+            }
+            x = D_00582B90.x[i];
+            for (j = 0; j < D_00582B90.cnt[i]; j++) {
+                func_001F0AA0((TelopText *)&D_00582B90.e[i][j], x, D_00582B90.y[i], alpha, 0);
+                D_0047C0C0[0] = 20.0f;
+                D_0047C0C4[0] = 20.0f;
+                func_001471D0(D_00582B90.e[i][j].text, &w, &h);
+                D_0047C0C0[0] = 16.0f;
+                D_0047C0C4[0] = 16.0f;
+                x += w;
+            }
+        }
+    } else if (t > D_00582B90.f214) {
+        if (D_00582DD0[0] >= D_00582DD4[0]) {
+            func_001F0E30();
         }
     }
-    func_001F1540();
-    D_00582DD4[0]++;
 }
-#endif
-
-/* NOT ATTEMPTED func_001F11E0 (0x360, FPU): per-frame update of mode 1 (called by func_001F0D00);
-   NOT ATTEMPTED func_001F1960 (0x3D0): the "[text:ruby]" parser of func_001F0E30 for one
-   0x238-byte entry of D_0039C5E4 (mode 2, called by func_001F1870 per entry);
-   NOT ATTEMPTED func_001F1D30 (0x420, FPU): per-frame update/draw of mode 2. */
 
 //@ func_001F1540 0x1F1540
 void func_001F1540(void)
@@ -376,8 +343,74 @@ void func_001F1870(int n)
     D_00582B80[0] = D_00582B7C[0] + cnt * 8;
     D_0039C5E4 = func_00102D00(cnt * 0x238);
     for (i = 0; i < D_00582B70[0]; i++) {
-        func_001F1960(D_0039C5E4 + i * 0x238);
+        func_001F1960((TelopLayout *)(D_0039C5E4 + i * 0x238));
     }
+}
+
+/* PARKED: nonmatching/MovieTelop/func_001F1960.c (67.5%, same parse-loop residual as
+   func_001F0E30) -- the "[text:ruby]" parser for one 0x238-byte entry of D_0039C5E4 */
+INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F1960);
+
+/* per-frame update/draw of mode 2: every entry of D_0039C5E4 visible at frame t, lines
+   0x18 apart from y0, fading like func_001F11E0; D_0047C0B4 = 6 while drawing */
+//@ func_001F1D30 0x1F1D30
+void func_001F1D30(u32 t)
+{
+    u32 n;
+    u8 alpha;
+    int i;
+    int j;
+    int x;
+    int y;
+    int w;
+    int h;
+    u32 d;
+
+    D_0047C0B4[0] = 6;
+    for (n = 0; n < D_00582B70[0]; n++) {
+        if (t < TL[n].f210) {
+            continue;
+        }
+        if (t >= TL[n].f210 && t <= TL[n].f214) {
+            d = TL[n].f214 - t;
+            if ((f32)d <= 6.0f) {
+                alpha = (u8)(128.0f * ((f32)d / 6.0f));
+            } else {
+                d = t - TL[n].f210;
+                if ((f32)d <= 6.0f) {
+                    alpha = (u8)(128.0f * ((f32)d / 6.0f));
+                } else {
+                    alpha = 0x80;
+                }
+            }
+            y = TL[n].y0;
+            for (i = 0; i < 2; i++) {
+                if (TL[n].e[i][0].text == NULL) {
+                    break;
+                }
+                x = TL[n].x[i];
+                /* [V] the count is read from entry i, byte i (not entry n): written on the byte
+                   pointer, as TL[i].cnt[i] the address operands come out swapped */
+                for (j = 0; j < (D_0039C5E4 + i * 0x238)[0x230 + i]; j++) {
+                    func_001F0AA0((TelopText *)&TL[n].e[i][j], x, y, alpha, 1);
+                    if (TL[n].e[i][j].text) {
+                        D_0047C0C0[0] = 20.0f;
+                        D_0047C0C4[0] = 20.0f;
+                        func_001471D0(TL[n].e[i][j].text, &w, &h);
+                        D_0047C0C0[0] = 16.0f;
+                        D_0047C0C4[0] = 16.0f;
+                        x += w;
+                    }
+                }
+                y += 0x18;
+            }
+            D_0047C0C8[0] = 0x80;
+            D_0047C0C9[0] = 0x80;
+            D_0047C0CA[0] = 0x80;
+            D_0047C0CB[0] = 0x80;
+        }
+    }
+    D_0047C0B4[0] = 5;
 }
 
 //@ func_001F2150 0x1F2150

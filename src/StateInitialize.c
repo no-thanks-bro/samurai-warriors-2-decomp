@@ -19,22 +19,13 @@
 #include "SeManager.h"
 
 /* ---- externs ---- */
-extern void func_001BF590(int, int, int);
-extern u64 *func_00105980(u64, int);
-extern void func_00105A20(u64 *, int);
 extern void func_0031FD10(void);
 extern void func_0031FDF0(void);
 extern void func_001EAC80(void);
 extern int func_00323280(void);
 extern void func_00322530(void);
 
-typedef struct {
-    u16 trig;      /* 0x00 (0x43FA4C) */
-    u8 pad02[0x16];
-    u8 f18;        /* 0x18 (0x43FA64) */
-    u8 f19;        /* 0x19 (0x43FA65) */
-} Pad43FA4C;
-extern Pad43FA4C D_0043FA4C;
+/* Pad43FA4C D_0043FA4C: include/types.h */
 
 /* .sbss of this unit */
 extern u8 D_0039C47C;
@@ -53,29 +44,9 @@ void func_00161110(void) {
     func_001BF590(1, 6, 2);
 }
 
-/* Pad helpers, inlined. "return a && b;" does NOT match here (it is turned into
-   branches); the if/return form materializes the bool first like the original. */
-inline int pad_ok(void) {
-    if (D_0043FA4C.f18 & 1) {
-        return (D_0043FA4C.f19 & 1) == 1;
-    }
-    return 0;
-}
+/* pad_ok() / pad_trig(): include/types.h */
 
-inline u16 pad_trig(void) {
-    if (pad_ok()) {
-        return D_0043FA4C.trig;
-    }
-    return 0;
-}
-
-inline int ready_4E5BCE(void) {
-    u8 x = D_004E5BCE[0];
-    if (x == 0 || x == 0xFF) {
-        return 0;
-    }
-    return 1;
-}
+/* ready_4E5BCE(): include/types.h */
 
 //@ func_001611A0 0x1611A0
 int func_001611A0(void) {

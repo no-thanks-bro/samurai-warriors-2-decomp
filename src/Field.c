@@ -1,4 +1,5 @@
 #include "common.h"
+#include "types.h"
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018C930);
 
@@ -102,8 +103,7 @@ INCLUDE_ASM("asm/nonmatchings/Field", func_00190220);
 INCLUDE_ASM("asm/nonmatchings/Field", func_00190350);
 
 /* ---- s02: 0x1905a0, gp-relative pointer, != 0 */
-typedef struct { u8 pad[0x56]; u8 f56; } Obj_1905a0;
-extern Obj_1905a0 *D_0039C4E8;
+/* D_0039C4E8 (StageHdr *): include/types.h */
 //@ func_001905A0 0x1905a0
 int func_001905A0(void) {
     return D_0039C4E8->f56 != 0;

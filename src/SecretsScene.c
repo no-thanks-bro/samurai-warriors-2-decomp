@@ -1,8 +1,8 @@
 /* SecretsScene.c -- 0x1FA130-0x1FACE0 (20 functions, 0xBB0 bytes).
    Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 16/20 MATCH with the harness defaults; 4 still INCLUDE_ASM: 0x1FA5E0, 0x1FA780
-   (attempts in nonmatching/SecretsScene/), 0x1FA870, 0x1FAA80 (VU0, not attempted; structure in
-   the comment above their INCLUDE_ASM lines).
+   Status: 17/20 MATCH with the harness defaults (0x1FA5E0 added in batch 7 with a per-function
+   pragma, research1); 3 still INCLUDE_ASM: 0x1FA780 (attempt in nonmatching/SecretsScene/),
+   0x1FA870, 0x1FAA80 (VU0, not attempted; structure in the comment above their INCLUDE_ASM lines).
 
    Data owned by this unit (every reference is inside the unit):
      .rodata 0x37BAE8 (0xF, align 8)  "SecretsScene.c" -- emitted by func_001FA130
@@ -211,7 +211,24 @@ void func_001FA5D0(void) {
     D_00582DE0.f44 = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FA5E0);
+/* opt_rebuildconditionals (on at -O4) turns the two-armed if/else into xor+sltu; the
+   original keeps the branches (bne; nop; b join; li 0 / li 1). Only for this function:
+   on the command line it breaks 10 functions elsewhere (docs/notes/research1.md, pattern 6) */
+#pragma push
+#pragma opt_rebuildconditionals off
+//@ func_001FA5E0 0x1FA5E0
+int func_001FA5E0(int id)
+{
+    int i;
+
+    if (id == D_00582DE0.p28->f14E) {
+        i = 0;
+    } else {
+        i = 1;
+    }
+    return D_00582DE0.step >= 6 || 0.0f < ((SecretScene *)&D_00582DE0)->e[i].f20;
+}
+#pragma pop
 
 //@ func_001FA660 0x1FA660
 int func_001FA660(void) {

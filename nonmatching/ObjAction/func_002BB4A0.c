@@ -1,0 +1,220 @@
+/* func_002BB4A0 - NON-MATCHING (ObjAction.c, batch 5, promoted in batch 7).
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/ObjAction/func_002BB4A0.c --diff
+ * Current score (batch 7, with the real-build headers): 10 bad, orig 91 / comp 89, 91.2%.
+ * Residual pattern: unfolded loop guard (for j = const; j < global).
+ */
+/* PARKED func_002BB4A0 (0x170): 10 bad of 91 (91.2%), 8 runs. Residual: in the second loop the
+   original keeps i = 1 in s0 for the guard (`sltu at,s0,v0`, not folded to `sltiu at,v0,2`)
+   and recomputes i*3 every iteration; MWCC here folds the guard and strength-reduces i*3
+   (s1 += 3). Tried: int/u32 loop var, separate var, while, goto-rotated do/while, continue,
+   ternary call, copy of i, act_flip(int/u32), ACT_TYPE vs direct table access. */
+
+/* ObjAction.c -- 0x2B9890-0x2BBF00 (46 functions, 0x2670 bytes).
+   Batch 5 decomp (harness), promoted into the real build in batch 7; functions tagged
+   "//@ name 0xADDR" for tools/mwcc_try.py.
+   Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
+   per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
+   Status: 37/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 6 parked attempts
+   in nonmatching/ObjAction/ (func_002B9890, func_002B9B40, func_002BA400, func_002BA650,
+   func_002BB340, func_002BB4A0), 2 VU0 functions (func_002BA170, func_002BA210, guide
+   section 7) and func_002BBB60. See docs/notes/batch5.md, docs/notes/batch7.md.
+
+   Data of this unit:
+     .rodata 0x38E360-0x38E37C from this C object (units.csv): 0x38E360 u8[4] {0,1,2,3}
+             (func_002BA030), 0x38E368 u8[4] {0,1,2,3} (func_002BA080) -- function-local
+             static const tables; 0x38E370 "ObjAction.c" (func_002BB7F0)
+             0x38E37C "" (user unknown, not emitted; stays in the asm data)
+             0x38DDB0 u8[16] {0x11, 0...} (parked func_002BA400, index a0-1)
+             0x38DDC0 ActType[30] (0x5A0, function pointers into other units) -- extern
+     .sbss   0x39C71C..0x39C744 (10 objects, all extern)
+     .bss    0x5C1F20 u8[0x100], 0x5C2020 u8[0x2800], 0x5C4820 ActSlot[50] -- extern */
+
+#include "common.h"
+#include "linkdata.h"
+#include "types.h"
+#include "ObjAction.h"
+
+/* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
+
+/* 0x0C bytes, table D_005C4820 */
+typedef struct {
+    Obj70 *obj;   /* 0x00 */
+    float f4;     /* 0x04 timer, += D_0039C730 per frame */
+    u8 f8;        /* 0x08 state, 0x1E = free */
+    u8 f9;        /* 0x09 */
+    u8 padA[2];
+} ActSlot;
+#define ACT_SLOT_FREE 0x1E
+#define ACT_NUM_SLOTS 50
+
+/* 3-byte action entry, array at D_0039C71C */
+typedef struct {
+    u8 type;      /* 0x00 index into D_0038DDC0 */
+    u8 f1;
+    u8 f2;
+} ActEnt;
+
+typedef int (*ActFn)();
+
+/* context passed through the f14 iterator to func_002BAE20 / func_002BACF0 (stack, 8 bytes) */
+typedef struct {
+    int i;        /* 0x00 action entry index */
+    u8 a1;        /* 0x04 */
+} ActCtx;
+
+/* 0x30 bytes, .rodata table D_0038DDC0 */
+typedef struct {
+    ActFn f00;    /* 0x00 init(data, size), called by func_002BB7F0 */
+    ActFn f04;
+    void *f08;
+    void *f0C;
+    int f10;
+    void *f14;
+    void *f18;
+    void *f1C;
+    void *f20;
+    void *f24;
+    ActFn f28;
+    void *f2C;
+} ActType;
+
+extern const ActType D_0038DDC0[];
+/* the cast keeps the member offset in the load (lw 0x28(v1)), docs/notes/pilot1.md 12 */
+#define ACT_TYPE(t) (((ActType *)D_0038DDC0)[t])
+
+#define OBJ_ARRAY (*(Obj70 **)0x700001D0)
+#define OBJ_SEEN ((u8 *)0x700001E0) /* scratchpad bit array, 0x50 bytes */
+
+extern ActEnt *D_0039C71C;
+extern u8 D_0039C720[4];
+extern u8 *D_0039C724;
+extern u8 *D_0039C728;
+extern float D_0039C72C;
+extern float D_0039C730;
+extern u8 *D_0039C734;
+extern u8 *D_0039C738;
+extern ActSlot **D_0039C73C;
+extern u32 D_0039C740;
+
+extern u8 D_005C1F20[];
+extern u8 D_005C2020[];
+extern u8 D_0058DBA0[];
+extern ActSlot D_005C4820[];
+extern int D_004E2F7C[];
+
+extern void func_00190350(u8);
+extern void func_0030AB90(void);
+extern u8 *func_003525B0(int);
+extern void func_00250F30(void);
+extern u8 *func_0030AAB0(void);
+extern u8 *func_0030AAC0(void);
+extern void func_001FD2A0(void);
+extern int func_00309B10(int);
+extern void func_00118950(void *p, int c, u32 n);
+extern void func_00302410(void);
+extern void func_00303010(void);
+extern void func_00307DB0(void);
+extern void func_00308250(void);
+extern void func_00305F50(void);
+extern void func_00308FE0(void);
+extern void func_0030A330(void);
+extern void func_0030AB40(void);
+
+int func_002B9890(Obj70 *o, int a1);
+int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
+void func_002BA9E0(Obj70 *o, int a1);
+void func_002BB640(void);
+void func_002BB1C0(int i, int a1);
+void func_002BB340(int i, int a1);
+int func_002BAFE0(int i, int a1);
+int func_002BAE20();
+int func_002BACF0();
+void func_002BB7F0(void);
+void func_002BB8D0(void);
+void func_002BBB60(void);
+
+/* bit n of the bit arrays D_0039C734 / D_0039C738 (bit 0 is never set) */
+static inline int bit734(int n)
+{
+    u8 *bits = D_0039C734;
+    u8 b;
+
+    if (n == 0) {
+        return 0;
+    }
+    b = bits[n / 8];
+    return ((1U << (n % 8)) & b) != 0;
+}
+
+static inline int bit738(int n)
+{
+    u8 *bits = D_0039C738;
+    u8 b;
+
+    if (n == 0) {
+        return 0;
+    }
+    b = bits[n / 8];
+    return ((1U << (n % 8)) & b) != 0;
+}
+
+/* "flip" test of action entry i: f1 != 0 in mode 2 of D_004E2DC0, else f1 == 1
+   (u32 parameter: an int one changes func_002BB4A0's loop) */
+static inline int act_flip(u32 i)
+{
+    int f1 = D_0039C71C[i].f1;
+
+    return D_004E2DC0[0] == 2 ? f1 != 0 : f1 == 1;
+}
+
+/* 1 for a1 = 0 / 2, 0 for 1 / 3 and anything else */
+static inline int act_on(u8 a1)
+{
+    int on;
+
+    switch (a1) {
+    case 0:
+    case 2:
+        on = 1;
+        break;
+    case 1:
+    case 3:
+        on = 0;
+        break;
+    default:
+        on = 0;
+        break;
+    }
+    return on;
+}
+
+void func_002BA8C0(Obj70 *o, int a1, int a2);
+
+
+//@ func_002BB4A0 0x2BB4A0
+void func_002BB4A0(void)
+{
+    u32 i;
+    u32 n;
+
+    if (D_004E2F7C[0] == 1) {
+        func_002BB8D0();
+    } else {
+        i = 0;
+        n = func_00196F70();
+        for (; i < n; i++) {
+            func_002BA9E0(&OBJ_ARRAY[i], 0);
+        }
+    }
+    for (i = 1; i < D_0039C740; i++) {
+        if (act_flip(i)) {
+            func_002BAFE0(i, 2);
+        } else if (D_0038DDC0[D_0039C71C[i].type].f10 & 0x20) {
+            func_002BAFE0(i, 3);
+        }
+    }
+    if (D_004E2F7C[0] == 1) {
+        func_002BBB60();
+    }
+    func_001FD2A0();
+}

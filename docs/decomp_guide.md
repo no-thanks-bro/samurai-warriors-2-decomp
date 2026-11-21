@@ -119,7 +119,15 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `config/symbol_addrs.txt` (the next `ninja` re-runs configure.py);
    - `FAIL ... first difference at ... nearest symbol ...` -> the symbol named is where
      the bytes start to differ; usually a function in your unit that does not match yet,
-     or data placed at a wrong address.
+     or data placed at a wrong address. A first difference at `_start + 0x11C` with the
+     build 16 bytes short = a section came out 16 bytes shorter (rodata spacing, section 5,
+     or the end-of-text case below).
+   - `File includes ASM asm/nonmatchings/<unit>/func_X.s that does not exist` after putting
+     an `INCLUDE_ASM` line back -> run `tools/dk.sh python3 configure.py` (splat only writes
+     the .s of functions that are INCLUDE_ASM at configure time).
+   - The last function of the main text segment (SceneChapterTitle 0x3560D0, before
+     `main_DATA_START` 0x356100) carries 16 zero bytes of padding in its asm; compiled from C
+     the text ends 16 bytes early. Keep that one function as `INCLUDE_ASM` (C in a comment).
 5. **Progress:** `tools/dk.sh ninja progress` (headline % + table of C units).
 
 ### Done = all three
@@ -143,8 +151,8 @@ Shared declarations go to `include/`:
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h` | functions / variables of those units that other C units use |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, prototypes `func_001077F0`, `func_00118BC0`, `func_0017BD10` |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, the shared inlines `pad_ok()` / `pad_trig()`, `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, prototypes `func_00101440`, `func_001077F0`, `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -227,6 +235,19 @@ What MWCC emits as data for a function (verified with this compiler and these fl
    above that function's `INCLUDE_ASM` line, between the C literal at 0x37BAF8 and the C
    jump table at 0x37BB10).
 
+**`--data` checks contents, not spacing.** It compares each item with the bytes at the address
+the original code uses, but not where the linker will put it. ObjAction's two function-local
+`static const u8 t[4] = {0,1,2,3}` tables were `data OK`, yet the build packed them 4 bytes
+apart where the original has them 8 apart (4 zero bytes after each): the build failed 16 bytes
+short. `t[5] = {0,1,2,3,0}` (the code reads index 4 too) gave the original layout. When
+`ninja` fails right after a rodata range is set, compare the built bytes of the range with
+the original before suspecting code.
+
+`rodata_range.py` lists a splat label inside an extern table (e.g. `D_0038DDDC`, made by a
+folded `%lo(D_0038DDC0+0x1C)`) as an item of the C and widens the range to it: drop it.
+It also extends the last item to the next splat label (ObjAction: up to 0x38E380, over a
+`""` the C does not emit); end the range where the C's last item ends (0x38E37C there).
+
 `rodata_range.py` leaves out items the C file declares `extern` (a table kept in asm, or a
 literal reached through its `D_` name): they never decide the range. A literal that is
 `SHARED` between a C and an asm function of the unit (ModelManager's "ModelManager.c", also
@@ -300,6 +321,12 @@ leaves nops before labels by itself - never add nops by hand.
   UBaseRec *rec = &D_004C7850[0][0x24E];
   for (i = 0x24E; i < 0x252; i++, rec++) { memcpy(rec, src, 0x2C); src += 0x2C; }
   ```
+- *Element k > 0 of a global array kept in a register*: `addiu a0,%lo(D+0x98)` then
+  `lwc1 0x70(a0)` while element 0 uses `%lo(D+0x70)` directly = a cast base for k > 0:
+  `#define CHAP(k) ((ChapEnt *)((u8 *)D_00614740 + (k) * 0x98))`, `CHAP(1)->cur[4]`, and plain
+  `D_00614740[0].cur[4]` for element 0 (`&D[1]` cast or `T *const` locals do not do it).
+- *Byte-pointer indexing keeps the operand order*: `addu v1,base,i*0x238; addu v1,v1,i` came
+  from `(D_0039C5E4 + i * 0x238)[0x230 + i]`; `((T *)D_0039C5E4)[i].cnt[i]` swaps the operands.
 - *Index vs element pointer*: `k = rand() % 19; tbl[k].a / tbl[k].b` vs
   `DemoPair *e = &tbl[k]` assign the loop registers differently - try both.
 
@@ -350,6 +377,27 @@ leaves nops before labels by itself - never add nops by hand.
 - *Store-forwarded zero index*: a zero kept in a register for an index
   (`daddu v1,0,0; addiu a0,v1,1; sw a0,cnt; sll v1,2; lw arr(v1)`) comes from a global:
   `D.f38 = 0; D.f7C = D.f3C[D.f38++];` (every local form of `i = 0` is folded).
+- *A global loaded in the delay slot of the first branch* (`bne s0,a0,L; lw a2,%gp_rel(D)`)
+  was read into a local before the test: `int v = D_0039C644; if (i == 1) { if (v == 5) ...`.
+- *Init blocks: generate the store orders*: a 3 x 27-store init matched at once in the order
+  "one value for all four key frames, then the next value" (`key[0..3][j]`), not row by row;
+  a 3-statement block needed its natural `[0], [1], [2]` order although the stores came out
+  `[1], [0], [2]`. Put each order into one `--variants` file instead of reading the schedule.
+- *An `int` index strength-reduced into an extra s-register* (frame 16 bytes bigger, `i*4` IV)
+  where the original recomputes `sll` per use: move the indexed read into an inline helper
+  with a `u32` index (`static inline void *img(Load *L, u32 k)`, SceneLoading 0x354B20).
+- *Permute wholesale*: one function needed the full reverse of first-assignment order
+  (`ObjNode *n; int x, y1, y, x1, x0;` for code computing x0, x1, y, y1), another one store
+  order DD0, DD4, DD8, DDC out of 24. Generate all permutations into one `--variants` file.
+- *Compute from the global just stored*: `B74 = 8; B78 = B74 + p[1];` reuses the register
+  holding 8 (`addu v0,t1,t0`); `B78 = 8 + p[1]` gives `addiu`.
+- *Separate local for a late call argument*: the original loading the third argument before
+  the second argument's inline switch was `f = o->f69 & 1; ...; func(o, act_on(a1), !f);`.
+- *Two `x |= (u8)(1 << (i % 8));` statements* (one per array) instead of a shared `u8 m`
+  temporary fixed the register choice of a bit-set pair.
+- *Chained stores of separate lui-addressed bytes store the left lvalue first*:
+  `D_0047C0C9[0] = D_0047C0C8[0] = a;` stores C9 then C8 (struct members: rightmost first).
+  The harness shows a swapped pair as `MATCH*`, not as a diff.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
@@ -362,8 +410,20 @@ leaves nops before labels by itself - never add nops by hand.
   0/1 first, write `if (a) return b == 1; return 0;`.
 - *Ternary vs if/else*: `t = c ? 0.0f : a / b;` avoids two padding nops after
   `div.s` that the if/else gets; `out = (a && b) ? X : -1` materialises the `&&` first.
-  A two-armed if/else producing 0/1 is always if-converted (`xor+sltu`).
   `flag = x ? 1 : 0;` vs `flag = x != 0;` swaps load registers in a bitfield store.
+- *One compare-and-branch, then two arms loading 0 and 1* (`bne; nop; b join; li 0` / `li 1`):
+  default MWCC never emits it (it if-converts to `xor+sltu`). Wrap that one function in
+  `#pragma push` / `#pragma opt_rebuildconditionals off` / ... / `#pragma pop` and write the
+  plain if/else (SecretsScene 0x1FA5E0). Never on the command line: 10 matched functions
+  elsewhere need the if-conversion (docs/notes/research1.md, pattern 6).
+- *Switch join with `andi` in a delay slot*: default arm `b join; nop` and the join block
+  `b next; andi rX,rY,0xFF` = a redundant default that re-narrows the int value:
+  ```c
+  u8 k = a1; switch (k) { case 0: k = 1; break; ... default: k = a1; break; }
+  ```
+  (ObjAction 0x2BB340, 0x2B9890 via an inline `u8 flip_dir(int a)`; research1 pattern 2).
+  And a `u8` parameter makes every caller mask the argument in the `jal` delay slot: if the
+  callers do not mask, the parameter is `int` (switch on `(u8)a1` inside).
 - *`x |= A; x |= B;`* keeps two `lui`+`or`; `x |= A | B` folds to one constant.
 - *`x != 0` on a `u8` variable re-masks it* (`andi v0, s1, 0xFF; bnez v0`); a bare
   `if (a)` / `a ||` tests the register. Likewise a `u8 r = 0;` written after the last call
@@ -379,6 +439,14 @@ leaves nops before labels by itself - never add nops by hand.
   `a && b && c` sends the first to the second test.
 - *Unsigned range tests literally*: `(u32)(i - 14) < 3` gives `addiu -14; sltiu 3`;
   `i >= 14 && i <= 16` and a switch do not.
+- *`x == 0 || x == 1` is merged into `sltiu 2`*; a `beq 1; beqz` chain is
+  `switch (x) { case 0: case 1: ... }` (no `break` needed).
+- *`a = c ? a : !a;`* gives `beqz; b over; ... sltu; xori`; `if (!c) a = !a;` drops the `b over`.
+- *Shared return tails*: one `v0 = 0` block for several failing tests = nested ifs with a
+  single `return 0` at the end; a duplicated `daddu v0,s1` tail =
+  `if (ok) { return r; } else { r = 0; return r; }` (`if (!ok) r = 0; return r;` gives `bnez`).
+- *Byte scan*: `for (; buf[k] != 0; k++) if (buf[k] == '\n') ...` with an `int k`; `while (*p)`
+  or pointer forms add an `andi 0xFF` on the reused `u8` load.
 - *The spelling of a bound picks the compare register* (`at` vs `v0`/`v1`), no simple rule:
   ```c
   if (id >= 0x5AB) return 0;   /* slti v0,a0,0x5AB; bnez v0 */
@@ -423,6 +491,15 @@ leaves nops before labels by itself - never add nops by hand.
   `dsll32 31; dsra32 31`. 1-bit fields and globals > 8 bytes need the right struct size.
 - Signed bit-array test `flags[n >> 3] & (u8)(1 << (n % 8))` gives the
   `bgez/andi/beqz/addiu -8/sllv/andi 0xFF` sequence.
+- *`1U << k` changes the evaluation order* of a bit test: `b = bits[n / 8]; return ((1U <<
+  (n % 8)) & b) != 0;` loads the byte first (`and v0,mask,byte`); with `1 << ...` everything
+  was rescheduled (19 bad).
+- *The value range of a `u8` local reaches inlines*: `u8 n = f(); helper(n)` with `n / 8` in
+  the helper gives `srl`; `int n = f()` (f returns u8, the caller still masks) or passing
+  `f()` directly keeps the signed `bgez; addiu 7; sra` division. One file had both forms.
+- *Argument masking follows the callee prototype*: a `u8` variable passed to an `int`
+  parameter gets `andi 0xFF` at the call, to a `u8` parameter nothing. An `int` parameter
+  that the body uses as `u8` is masked at every use (`andi s0,s0,0xFF` before each one).
 - Stack arguments 9+ are stored with `sd`, even for `int`.
 - 16-byte copies with one `lq`/`sq` need `typedef struct {...} __attribute__((aligned(16))) T;`
   (attribute before the name).

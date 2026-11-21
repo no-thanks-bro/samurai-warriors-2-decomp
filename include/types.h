@@ -108,20 +108,143 @@ typedef struct {
 } Info64; /* 0x64 */
 extern Info64 *D_004C7844[];
 
+/* Stage object, 0x70 bytes; array at SPR 0x1D0 (`*(Obj70 **)0x700001D0`), count from
+ * func_00196F70(). Owner unknown (StgTexture.c, ObjAction.c). Offsets [V], meanings [I]. */
+typedef struct {
+    u8 pad00[0x54];
+    u16 f54;        /* 0x54 id (func_002081B0 / func_002081F0 key) */
+    u8 pad56[2];
+    u16 f58;        /* 0x58 0xFFFF = none */
+    u8 f5A;         /* 0x5A */
+    u8 f5B;         /* 0x5B */
+    u32 f5C;        /* 0x5C bit per entry of the func_002081F0 record */
+    u8 pad60;
+    u8 f61;         /* 0x61 */
+    u8 f62;         /* 0x62 */
+    u8 f63;         /* 0x63 */
+    u8 f64;         /* 0x64 flags (StgTexture func_001FD7C0) */
+    u8 f65;         /* 0x65 flags (StgTexture func_001FD5F0) */
+    u8 f66;         /* 0x66 state 0..5 */
+    u8 pad67;
+    u8 f68;         /* 0x68 */
+    u8 f69;         /* 0x69 flags 1, 2, 4, 8, 0x40 (ObjAction) */
+    u8 f6A;         /* 0x6A ObjAction slot index, 0xFF = none */
+    u8 f6B;         /* 0x6B */
+    u8 pad6C[4];
+} Obj70; /* 0x70 */
+
+/* Node of a grid-cell object list (func_00194990, Stage.c; StgTexture.c, ObjAction.c).
+ * id is u32: ObjAction's `id >> 3` is srl. */
+typedef struct ObjNode {
+    u32 id;                 /* 0x0 index into the SPR 0x1D0 Obj70 array */
+    struct ObjNode *next;   /* 0x4 */
+} ObjNode;
+
+/* Stage header at *D_0039C4E8 (gp-relative pointer, owner unknown; Field.c, ObjAction.c) */
+typedef struct {
+    u8 pad0[0xB];
+    u8 fB;              /* 0x0B 0xFF = unused */
+} StageHdrEnt; /* 0x0C */
+typedef struct {
+    u8 pad000[0x56];
+    u8 f56;             /* 0x056 (Field.c 0x1905A0: != 0) */
+    u8 pad057[0x10A - 0x57];
+    u8 f10A;            /* 0x10A number of f10C entries (ObjAction.c) */
+    u8 pad10B;
+    StageHdrEnt *f10C;  /* 0x10C */
+} StageHdr;
+extern StageHdr *D_0039C4E8;
+
+/* Flag byte 0x4E18F0, inside a bigger lui-addressed object (StateDemo.c: b1,
+ * MovieTelop.c: f3 = subtitle setting, 0 = off) */
+typedef struct {
+    u8 b0 : 1;
+    u8 b1 : 1;          /* bit 1 (StateDemo.c) */
+    u8 b2 : 1;
+    u8 f3 : 2;          /* bits 3-4 (MovieTelop.c) */
+    u8 rest : 3;
+    u8 pad[15];
+} Flags4E18F0;
+extern Flags4E18F0 D_004E18F0;
+
+/* Pad state at 0x43FA4C (owner unknown; StateInitialize.c, SceneChapterTitle.c) */
+typedef struct {
+    u16 trig;      /* 0x00 (0x43FA4C) pressed buttons, 0x800 = start [I] */
+    u8 pad02[0x16];
+    u8 f18;        /* 0x18 (0x43FA64) */
+    u8 f19;        /* 0x19 (0x43FA65) */
+} Pad43FA4C;
+extern Pad43FA4C D_0043FA4C;
+
 /* ---- variables (small objects the original addresses with lui/%lo: incomplete arrays,
  *      use [0]; see docs/decomp_guide.md "Idioms") ---- */
 
 extern u8 D_004E5BCE[];     /* 0xFF = not ready (StateInitialize.c, StateDemo.c) */
 extern int D_004E2DC0[];    /* game mode word: 2, 3 special (StateDemo.c, StgTexture.c) */
+extern int D_004E2DF0[];    /* (StateDemo.c; SceneChapterTitle.c: + 0x6F = title file) */
+extern int D_004E2DC4[];    /* (StateDemo.c; MovieTelop.c: telop language byte) */
 extern int D_004E2DC8[];    /* stage words [5] (StateDemo.c, SeManager.c, StgTexture.c) */
 extern int D_004E2DDC[];    /* (StateDemo.c, StgTexture.c) */
 extern int D_004E2FA8[];    /* (StateDemo.c, StgTexture.c) */
 extern u32 D_004E2F70[];    /* flag word in the game state block 0x4DEAB0.. */
 
+/* stage index for the stage info table (StgTexture.c, DistantView.c; same code as in
+ * StateDemo 0x1C6010) */
+static inline int stg_cur(void) {
+    if (D_004E2DC0[0] == 2) {
+        return D_004E2DC8[D_004E2FA8[0] % 5];
+    }
+    return D_004E2DC8[0];
+}
+
+/* D_004E5BCE is neither 0 nor 0xFF: the original's inline (StateInitialize.c, StateDemo.c,
+ * SceneChapterTitle.c); keeps the materialised 0/1 in the caller */
+/* Pad helpers, inlined (StateInitialize.c, SceneChapterTitle.c). "return a && b;" does NOT
+ * match (it is turned into branches); the if/return form materialises the bool first. */
+inline int pad_ok(void) {
+    if (D_0043FA4C.f18 & 1) {
+        return (D_0043FA4C.f19 & 1) == 1;
+    }
+    return 0;
+}
+
+inline u16 pad_trig(void) {
+    if (pad_ok()) {
+        return D_0043FA4C.trig;
+    }
+    return 0;
+}
+
+inline int ready_4E5BCE(void) {
+    u8 x = D_004E5BCE[0];
+    if (x == 0 || x == 0xFF) {
+        return 0;
+    }
+    return 1;
+}
+
 /* ---- functions of units that are still asm ---- */
 
 u64 func_001077F0(void *tex, int vram, int cbp);    /* tu_00106E30: texture upload, returns a handle */
 void func_00118BC0(void *p, u32 size);              /* tu_00118670: clear memory */
+void func_00118920(void *p, u32 qw);                /* tu_00118670: clear (StgTexture.c, ObjAction.c) */
+void func_00118E30(void *dst, void *src, u32 size); /* tu_00118670: memcpy (sc_ubase.c, ObjAction.c) */
+/* texture header returned by func_001072C0 (tu_00106E30?): u16 width at 0x14 [I] */
+typedef struct {
+    u8 pad0[0x14];
+    u16 w;              /* 0x14 */
+} TexInfo;
+TexInfo *func_001072C0(void *tim);                  /* (SceneChapterTitle.c, SceneLoading.c) */
+u64 *func_00105980(u64 tex, int a);                 /* GS packet for a texture handle (StateInitialize.c, SceneChapterTitle.c) */
+void func_00105A20(u64 *p, int a);                  /* (StateInitialize.c, SceneChapterTitle.c) */
+void func_001BF590(int, int, int);                  /* (StateInitialize.c, SceneChapterTitle.c) */
+void func_00101440(int);                            /* (StateDemo.c, SceneChapterTitle.c) */
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
+ObjNode *func_00194990(int zone, int x, int y);     /* Stage.c: objects of a grid cell */
+u32 func_00196F70(void);                            /* tu_00196E60: number of stage objects */
+void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
+/* tu_002081B0: byte k of object record id. The callee masks id to u16 (andi 0xFFFF), but
+ * declared `int` here: StgTexture.c passes an `int id` without a mask. */
+u8 func_002081B0(int id, int k);
 
 #endif /* TYPES_H */
