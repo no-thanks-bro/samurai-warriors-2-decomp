@@ -97,8 +97,34 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   0x161110–0x161620 (8 funcs), `file.c` 0x1023E0–0x1029F0 (10 funcs, holds the LINKDATA
   loader with 125 callers), `HorseModel.c` 0x2F3750–0x2F3AD0 (5 funcs). Backups:
   FlagModel.c, SeManager.c.
+- 2026-11-21: **Pilot decomp batch 1: 23/23 functions match** (harness-verified by main
+  session): `staging/StateInitialize.c` 8/8, `staging/file.c` 10/10, `staging/HorseModel.c`
+  5/5 — 3.7 KB. Not yet in the real build (waiting for the C workflow). Notes, idioms,
+  struct layouts, name suggestions: `docs/notes/pilot1.md`.
 
 ## Lessons learned
+
+- **Pilot 1 (decomp procedure):** 14 of 23 small functions matched on first compile; most
+  retries were register/schedule-only diffs in 5 functions. Throughput estimate per Opus
+  session (integer code): 30–40 small (<0x80 B), 12–20 medium, 3–6 large; ~5–10 KB.
+- The harness masks relocated fields and does **not** check data bytes (a wrong string
+  literal still showed MATCH). "Done" must include a data check — prototype
+  `scratch_pilot/objdata.py`, to be folded into the harness as `--data`.
+- `#pragma divbyzerocheck on` (or `-flag divbyzerocheck`) is needed — very likely
+  game-wide (1,274 checked divisions in the ELF). `-inline auto` is wrong (default inline
+  only). Char is probably signed (default). `-O3,p` vs `-O4,p` and enum size still open.
+- Key MWCC idioms (full list with examples in `docs/notes/pilot1.md`): switch compare
+  chains are emitted in reverse case order; local declaration order picks s-registers;
+  write unsigned range tests literally; never add NOPs by hand; `long` is 64-bit;
+  `__FILE__` is the basename so files must keep original names and line numbers literal.
+- Data rule: one rodata section per literal, align 16 if ≥16 bytes else 8;
+  data-initialiser strings first, then function literals by first use, duplicates merged.
+- Wanted tooling (ranked): harness `--data` + diff-only mode + `-I`; disassembly view
+  with resolved branch targets and gp/`lui` addresses; gp/abs reference finder;
+  decomp-permuter with MWCC for register-only diffs; shared header (loader prototype,
+  `FileState`, pad struct at 0x43FA4C with ~50 inlined uses, `SCE_GS_SET_*`).
+- Order of attack: small named state/manager/model units first; units with jump tables or
+  float constants once data placement works; VU0/float-heavy code and library islands last.
 
 - Unit boundaries: only compiler switches and differently-named neighbours are certain.
   Most cuts are "safe to split the build at" but not proven real file borders — treat
