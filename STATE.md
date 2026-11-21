@@ -93,17 +93,23 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- VU0 study (agent a23359874bf586106, harness-only → `docs/notes/vu0_study.md`,
-  `staging/vu0/` incl. a proposed `vu0.h`, `scratch_vu0/`): size of the VU0 problem,
-  catalogue of recurring inline sequences, source form that reproduces them, the
-  `mfc1`→`qmtc2` nop.
-- Batch 8 (the only agent in the real build): candidates `saveload.c`, `Field.c`,
-  `StateConfig.c`, `Stage.c`, `im_manager.c` — taken in order of lowest VU0 share.
-- Then: apply VU0 results (many skipped functions become attemptable); remaining
-  named units; unnamed `tu_*` units; C-owned bss; `tools/split_stats.py` /
-  `tools/shift_test.py` not re-run since per-unit asm.
-- Known small build gap: `SceneChapterTitle` 0x3560D0 (last function of text) matches
-  in C but must stay `INCLUDE_ASM` until `configure.py` pads before `main_DATA_START`.
+- Batch 8 (agent a5acd2ef1b2707ec6, the only agent in the real build): `saveload.c`,
+  `Field.c`, `StateConfig.c`, `Stage.c`, `im_manager.c` by lowest VU0 share; told that
+  VU0 is solved and `include/vu0.h` exists.
+- Batch 9 (harness-only → `staging/tu_00151020.c`, `docs/notes/batch9.md`): first cold
+  use of the VU0 helpers on a VU0-heavy unit.
+- **Waiting for a real-build slot:** promote the 31 matched VU0 functions in
+  `staging/vu0/<Unit>__func_XXXXXXXX.c` (9 belong to existing C units: Bullet 0x1B4BD0 +
+  0x1B4D70, RelayCamera 0x343A10 + 0x343BA0, SecretsScene 0x1FA780, ObjAction 0x2BA170,
+  MotionManager 0x17A890, tu_00332E20 0x3334C0 + 0x3358B0; 22 are in asm units), rewrite
+  guide §7 from `docs/notes/vu0_study.md` §10, note in `docs/compiler.md` that no pragma
+  or flag is involved, then delete `staging/vu0/` (`include/vu0.h` is the live copy).
+- Then: go back for the skipped VU0 functions in existing C units (all class A:
+  SecretsScene 0x1FA870/0x1FAA80, ModelManager 0x1C4330, ObjAction 0x2BA210; StgTexture
+  5 A + 8 B + 2 D; SceneLoading 2; DistantView 2); best VU0 unit targets: tu_00151020,
+  effect, tu_0020ABD0, MotionManager, tu_00300B80, tu_00161620, tu_00332E20.
+- Known small build gap: `SceneChapterTitle` 0x3560D0 (batch 8 may fix `configure.py`).
+- `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 
@@ -195,8 +201,30 @@ Number: `tools/dk.sh ninja progress`.
   (`pad_ok`, `pad_trig`, `ready_4E5BCE`, `stg_cur`) and more types now in
   `include/types.h`; new `include/ObjAction.h`, `include/SceneLoading.h`.
   Notes: `docs/notes/batch7.md`.
+- 2026-11-22: **VU0 study done — SOLVED** (`docs/notes/vu0_study.md`). 31 real VU0
+  functions MATCH standalone (re-run by the main session: 31/31, data clean), fix files
+  in `staging/vu0/`; helper library `include/vu0.h` (33 inline helpers; copied from
+  `staging/vu0/vu0.h`). Not yet in the real build.
 
 ## Lessons learned
+
+- **VU0 recipe:** GCC-style `__asm__ __volatile__` inside a `static inline` function with
+  `void *` parameters (destination first, Sony order), asm text starting with
+  `".set noreorder
+"` and ending with `".set reorder
+"`. No pragma, no flag. Inside
+  such a block MWCC neither schedules, nor inserts the `mfc1` hazard nop, nor folds
+  offsets. Without the closing `.set reorder` the mode leaks into the following C.
+  A macro instead of an inline function breaks operand registers; never nest one helper
+  call inside another's arguments (the inner one becomes a `jal`).
+- **Size of VU0:** 588 of 4,974 game functions (601 KB = 27.2% of game-code bytes) use
+  COP2; 33 helper templates cover 98.4% of the COP2 instructions. Attemptable now:
+  class A 470 functions / 456 KB (only proven helpers), B 45 / 45 KB, C 41 / 67 KB;
+  class D 32 / 34 KB (C instructions inside a block — still open, park). Plus 156
+  non-COP2 functions that contain the same `lq $a2 / sq $a2` copy: an adjacent
+  `lq $a2 / sq $a2` pair is always `vu0CopyVector`.
+- The earlier "skip VU0" rule is obsolete once guide §7 is rewritten; unit choice no
+  longer needs to avoid VU0-heavy units (prefer units with many class-A functions).
 
 - **`--data` checks data contents, not the spacing between C data items.** ObjAction's
   two `static const u8 t[4]` tables were packed 4 bytes apart where the original has 8 →
