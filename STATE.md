@@ -59,9 +59,9 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 0.217% — 44 / 4,974 game functions, 4,800 / 2,215,120 bytes** in
+complete. **Progress: 0.537% — 103 / 4,974 game functions, 11,904 / 2,215,120 bytes** in
 matching C inside the real build, sha1 OK (re-verified by the main session 2026-11-21
-after the workflow agent's final report). Number: `tools/dk.sh ninja progress`.
+after batch 3). Another 49 matched functions (6,736 B, batch 2) wait in `staging/`. Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
 
@@ -89,13 +89,13 @@ after the workflow agent's final report). Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Decomp batch 2 (agent a09cd6e22ada0fef1, harness-only, writes `staging/*.c` +
-  `docs/notes/batch2.md`): FlagModel.c, BriefingCmnParts.c, sc_sysmsg.c, RelayCamera.c,
-  SecretsScene.c, StateDemo.c. Its files must be promoted into `src/` after review.
-- Decomp batch 3 (first batch done directly in the real build via the guide): im_main.c,
-  ev_config.c, Bullet.c, sc_ubase.c.
-- Then: more small named units from `config/file_map.csv`; decomp-permuter with MWCC for
-  register-only diffs; solve C-owned bss.
+- Batch 4 (agent a13f991285fa974b9, harness-only → `staging/SeManager.c`,
+  `staging/ModelManager.c`, `docs/notes/batch4.md`).
+- Promotion + fixes agent (the only agent in the real build): move batch 2's six staging
+  units into `src/`, shared headers, and fix the guide/tool defects batch 3 listed.
+- Then: promote batch 4; more small named units from `config/file_map.csv`
+  (integer-heavy first); a focused VU0 inline-asm research task (see lessons); solve
+  C-owned bss; decomp-permuter for register-only diffs.
 - Not re-run since the switch to per-unit asm: `tools/split_stats.py`, `tools/shift_test.py`.
 
 ## Done
@@ -148,8 +148,27 @@ after the workflow agent's final report). Number: `tools/dk.sh ninja progress`.
   in progress yet.** 8 parked (4 VU0 inline-asm, 2 GS-macro operand order, 1 if/else
   index, 1 struct-copy form); best attempts are under `#if 0` in the files. Notes, new
   idioms, shared types: `docs/notes/batch2.md`.
+- 2026-11-21: **Decomp batch 3 (first one done in the real build): +59 functions,
+  +7,104 B** → 0.537%. `ev_config.c` 47/47 (fully C), `im_main.c` 4/4, `Bullet.c` 5/8,
+  `sc_ubase.c` 5/6. Nonmatching attempts saved in `nonmatching/Bullet/`,
+  `nonmatching/sc_ubase/`. Notes + guide/tool defect list: `docs/notes/batch3.md`.
 
 ## Lessons learned
+
+- **Batch 3:** plain integer code runs at ~1.3 functions per harness run (ev_config: 33 of
+  47 matched on first compile). **VU0 inline-asm code cost ~20 runs for 0 matches** —
+  two unsolved blockers: MWCC inserts a nop between `mfc1` and `qmtc2.ni` inside asm
+  blocks, and folds address offsets into asm operands unless `#pragma peephole off`.
+  Rule until a focused VU0 study is done: **skip any function using lqc2/sqc2/qmtc2/
+  qmfc2/vcallms/v-ops** (leave as INCLUDE_ASM, no attempts).
+- New idioms (examples in `docs/notes/batch3.md` §2): make a same-file callee `static`
+  when the caller does not reload a0 after calling it; booleans as
+  `int r = 0; if (c) r = 1; return r;` with r declared first; `x |= A; x |= B;` as two
+  statements; `&((T *)S.arr)[i]` to get the member offset folded into `%lo`; `u16` return
+  type adds `andi`; first-declared local gets the highest stack slot; 4-byte bss reached
+  via `lui` → `extern T *D_X[];` used as `[0]`; `1.0f - 0.8f` for a one-ulp-off constant.
+- Guide/tool defects found by the first cold run of the guide are listed (ranked) in
+  `docs/notes/batch3.md` §5 — being fixed by the promotion agent.
 
 - **Batch 2:** ~60% of harness runs went to register/schedule-only diffs in 5 functions;
   testing 4–8 variants per compile keeps that affordable. VU0 inline-asm functions are a
