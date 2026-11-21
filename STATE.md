@@ -152,8 +152,30 @@ after batch 3). Another 49 matched functions (6,736 B, batch 2) wait in `staging
   +7,104 B** → 0.537%. `ev_config.c` 47/47 (fully C), `im_main.c` 4/4, `Bullet.c` 5/8,
   `sc_ubase.c` 5/6. Nonmatching attempts saved in `nonmatching/Bullet/`,
   `nonmatching/sc_ubase/`. Notes + guide/tool defect list: `docs/notes/batch3.md`.
+- 2026-11-21: **Decomp batch 4: 84 / 87 functions match** (12,032 of 14,496 bytes;
+  harness + `--data` re-run by the main session, clean): `staging/SeManager.c` 48/50,
+  `staging/ModelManager.c` 36/37. **In `staging/` — not in the real build, not counted
+  yet.** Parked: 0x245190 (frame size 0x90 vs 0x80 + saved-register order), 0x245560
+  (temp-register swap), 0x1C4330 (VU0, not attempted). Notes: `docs/notes/batch4.md`.
 
 ## Lessons learned
+
+- **Batch 4:** ~60 of 87 functions matched on first compile; almost all remaining cost was
+  register-colouring residuals in a handful of functions (two never matched after ~10
+  runs each). Generating 6–12 variants per run from a template is the workable method;
+  a permuter remains the main missing tool. More `-O4,p` evidence (0x1C5200).
+- A harness-only agent broke mid-batch when the build agent changed `include/linkdata.h`
+  (new prototype conflicting with a local `extern`). Tell staging agents that shared
+  headers can change under them and that the header wins.
+- New idioms (examples in `docs/notes/batch4.md`): bound spelling (`>= N` vs `> N-1`)
+  picks the compare register; block-scoped `T *const p = &global;` places the address
+  load at that block; an inline helper with a `u32` index / `u8` return changes index
+  scaling and boolean materialisation; write `t *= x; r = 255 - t;` to stop `msub.s`
+  fusion; original `MIN` is probably `a > b ? b : a`; chained assignments store
+  right-to-left; `for (p = D, i = 0; …)` vs `for (i = 0, p = D; …)` swaps saved registers.
+- Shared types found: `SeBank` (0x24), `SeQueue` at 0x59AAB8 (global), unit array at
+  0x4E5BE0 (0x88-byte slots), `Chara` 0x630 × 143 at 0x484350, `ModelInst2` (0x220),
+  `MdlRes` (0x150 × 64), texture upload `func_001077D0` (7 args).
 
 - **Batch 3:** plain integer code runs at ~1.3 functions per harness run (ev_config: 33 of
   47 matched on first compile). **VU0 inline-asm code cost ~20 runs for 0 matches** —
