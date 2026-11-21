@@ -215,8 +215,31 @@ Number: `tools/dk.sh ninja progress`.
   colouring ×2; an `lbu` in a `blez` delay slot — new residual). 19 functions remain,
   all ≥ 0x350 bytes (44,640 B). **In `staging/tu_00151020.c` — not counted yet.**
   Full `Ch`/`Chara`, `Mov`, `Act`, `MotSet`, `HitPrm`, `Eff` layouts: `docs/notes/batch9.md` §5.
+- 2026-11-22: **Batch 11 (staging): `Stage.c` 60 / 72 (9,120 of 19,568 B) and
+  `im_manager.c` 52 / 81 (7,392 of 30,416 B)** — harness re-run by the main session:
+  exit 0, 60/60 and 52/52, data clean. **In `staging/` — not counted yet.** Parked: 5
+  Stage functions (register/FPU colouring ×4, constant CSE ×1). Not attempted: Stage 7
+  (0x195D40 VU0; ≥0x350: 0x193370, 0x195130, 0x191B40, 0x1920F0, 0x1927F0, 0x192CE0 —
+  the last four are siblings of matched 0x191880), im_manager 29 (all ≥0x130;
+  chain 0x2277A0 → 0x227BD0 → 0x229260 must be done in that order, as static C).
+  Real-build caveat: Stage 0x1954B0 matches only if 0x194F50 (parked) is static C
+  defined before it. Notes: `docs/notes/batch11.md`.
 
 ## Lessons learned
+
+- **A static callee changes the caller's register allocation, not only reloads**
+  (symptom: ours is one register lower everywhere). Two "pure register colouring"
+  residuals were really (a) a callee that must be `static` and defined earlier, and
+  (b) pass-through parameters (the original loads into a3 because a0–a2 hold parameters
+  it forwards). Check both before parking a colouring residual — this may reopen
+  earlier parked functions.
+- `#pragma opt_propagation off` around one function reproduces the unfolded loop guard
+  (Stage 0x193AB0) — retry ObjAction's parked 0x2BB4A0 / 0x2BA650 / 0x2BA400 with it.
+- `opt_rebuildconditionals off` is common: 6 functions in Stage/im_manager alone.
+- 5-byte tables that the original does not merge are `static const u8 t[5]`, not strings.
+- Small functions are plentiful but light: Stage's 60 matched functions are only 47% of
+  its bytes, im_manager's 52 only 24%. Bytes — the progress metric — sit in the large
+  functions, so a large-function pass is needed to move the number.
 
 - **The VU0 recipe works cold:** an agent that did not develop it recognised every COP2
   block from `vu0_study.md` §6 at first sight, and every `include/vu0.h` helper matched
