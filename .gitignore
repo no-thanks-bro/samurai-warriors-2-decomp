@@ -31,3 +31,6 @@ __pycache__/
 /scratch_segmap/
 /scratch*/
 /tools/compilers/
+
+# Generated build files
+/build.ninja

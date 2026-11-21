@@ -1,0 +1,14 @@
+// Known symbols for SLUS_214.62 (splat format). Only names that are certain.
+// See docs/triage.md for how each was identified.
+
+// crt0: 0x100000 holds two nops, the entry point is 0x100008.
+_start = 0x100008; // type:func
+// Thread root that crt0 passes to InitThread; its body is the ExitThread syscall (0x23).
+_root = 0x100220; // type:func
+
+// Called by crt0 with (argc, argv).
+main = 0x1029F0; // type:func
+
+// libkernl syscall stubs (syscall number in $v1): 0x64 FlushCache, 0x66 iFlushCache.
+FlushCache = 0x1282E0; // type:func
+iFlushCache = 0x1282F0; // type:func

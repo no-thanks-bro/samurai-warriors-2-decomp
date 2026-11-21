@@ -1,0 +1,7 @@
+// Relocation overrides for splat/spimdisasm. `rom` is the FILE OFFSET
+// (vram - 0xFF800). `reloc:MIPS_NONE` = do not symbolize, keep the raw number.
+
+// 0x135428 `lui $t1, 0x20` (constant 0x200000) was paired with the unrelated
+// counter increment `addiu $s3, $s3, 1` at 0x13550C, giving a fake symbol D_00200001.
+rom:0x35C28 reloc:MIPS_NONE symbol:none
+rom:0x35D0C reloc:MIPS_NONE symbol:none

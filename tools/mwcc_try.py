@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Compile C with MWCC for PS2 and compare functions against the game ELF.
+
+Runs inside the toolchain container (needs wibo, pyelftools, rabbitizer):
+
+    tools/dk.sh python3 tools/mwcc_try.py SRC.c [options]
+
+Functions to check come from -f NAME@ADDR options or from annotation lines in
+the source:   //@ NAME 0xADDR      (one per function)
+
+Examples
+    # default compiler + flags, all annotated functions in the file
+    tools/dk.sh python3 tools/mwcc_try.py scratch_mwcc/s01.c
+    # one function, side-by-side diff
+    tools/dk.sh python3 tools/mwcc_try.py scratch_mwcc/s01.c -f get_flag@0x1905a0 --diff
+    # flag matrix x several builds, 8 compiles in parallel
+    tools/dk.sh python3 tools/mwcc_try.py scratch_mwcc/s01.c -c all -F "-O2" -F "-O4,p" -j 8
+    tools/dk.sh python3 tools/mwcc_try.py scratch_mwcc/s01.c -c b145,b210 --matrix flags.txt
+
+-c takes compiler ids (directory names under tools/compilers/), comma separated,
+"all", or short forms like b210 / 2.4 (unique substring of an id).
+--matrix FILE: one flag set per line (# comments allowed).
+
+Comparison: instructions are aligned on opcode+registers (immediates ignored),
+then compared exactly, except fields covered by a relocation in the compiled
+object (jal target, %hi/%lo, %gp_rel ...), which are masked. Addresses implied
+by those relocations are checked for consistency (one symbol = one address) and
+listed with --syms. Status MATCH = same length and every word equal after
+masking; MATCH* = that, but a symbol resolves to two different addresses.
+
+Exit code 0 if every checked function matched for at least one combination.
+"""
+import argparse
+import concurrent.futures as cf
+import difflib
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CC_DIR = os.path.join(ROOT, "tools", "compilers")
+CACHE = "/tmp/mwcc_cc"  # in-container copy of the compilers (9p is ~15x slower)
+
+# Current best guess for the game's settings (see docs/compiler.md).
+DEFAULT_CC = "mwcps2-2.4-001213"
+DEFAULT_FLAGS = "-O4,p"
+BASE_FLAGS = ["-c", "-nostdinc", "-stderr"]
+
+ELF_DEFAULT = os.path.join(ROOT, "disc", "SLUS_214.62")
+GP_DEFAULT = 0x3A3EF0
+TEXT_END = 0x356100
+
+R_MIPS_32, R_MIPS_26, R_MIPS_HI16, R_MIPS_LO16, R_MIPS_GPREL16 = 2, 4, 5, 6, 7
+
+
+# --------------------------------------------------------------------- ELF in
+class Image:
+    def __init__(self, path):
+        d = open(path, "rb").read()
+        phoff, = struct.unpack_from("<I", d, 0x1C)
+        phnum, = struct.unpack_from("<H", d, 0x2C)
+        self.segs = []
+        for i in range(phnum):
+            t, off, va, pa, fsz, msz, fl, al = struct.unpack_from("<8I", d, phoff + 32 * i)
+            if t == 1 and fsz:
+                self.segs.append((va, off, fsz))
+        self.d = d
+        self._starts = None
+
+    def word(self, va):
+        for sva, off, fsz in self.segs:
+            if sva <= va < sva + fsz:
+                return struct.unpack_from("<I", self.d, off + va - sva)[0]
+        raise ValueError("address %#x not in image" % va)
+
+    def starts(self):
+        """Likely function starts: jal targets + 16-aligned code after jr ra/padding."""
+        if self._starts is None:
+            va0, off, fsz = self.segs[0]
+            n = (min(TEXT_END, va0 + fsz) - va0) // 4
+            W = struct.unpack_from("<%dI" % n, self.d, off)
+            s = set()
+            for i, x in enumerate(W):
+                if (x >> 26) == 3:
+                    s.add(((x & 0x3FFFFFF) << 2) | ((va0 + 4 * i) & 0xF0000000))
+                elif x == 0x03E00008:
+                    j = i + 2
+                    while j < n and W[j] == 0:
+                        j += 1
+                    if j < n and (va0 + 4 * j) % 16 == 0:
+                        s.add(va0 + 4 * j)
+            self._starts = sorted(s)
+        return self._starts
+
+    def extent(self, addr):
+        """Words of the original function at addr, trailing nop padding removed."""
+        import bisect
+        st = self.starts()
+        k = bisect.bisect_right(st, addr)
+        end = st[k] if k < len(st) else TEXT_END
+        end = min(end, addr + 0x4000)
+        ws = [self.word(a) for a in range(addr, end, 4)]
+        while ws and ws[-1] == 0:
+            ws.pop()
+        return ws
+
+
+# --------------------------------------------------------------------- .o in
+def read_obj(path):
+    """Return {func_name: (bytes, [(offset, type, symname, symvalue_is_section)])}."""
+    from elftools.elf.elffile import ELFFile
+    from elftools.elf.relocation import RelocationSection
+    out = {}
+    with open(path, "rb") as f:
+        e = ELFFile(f)
+        symtab = e.get_section_by_name(".symtab")
+        syms = list(symtab.iter_symbols())
+        relsec = {}
+        for sec in e.iter_sections():
+            if isinstance(sec, RelocationSection):
+                relsec[sec["sh_info"]] = sec
+        for sym in syms:
+            if sym["st_info"]["type"] != "STT_FUNC" or not isinstance(sym["st_shndx"], int):
+                continue
+            idx = sym["st_shndx"]
+            sec = e.get_section(idx)
+            data = sec.data()
+            lo, size = sym["st_value"], sym["st_size"]
+            body = data[lo:lo + size]
+            rels = []
+            if idx in relsec:
+                for r in relsec[idx].iter_relocations():
+                    off = r["r_offset"] - lo
+                    if 0 <= off < size:
+                        s = syms[r["r_info_sym"]]
+                        name = s.name
+                        if s["st_info"]["type"] == "STT_SECTION" or not name:
+                            name = "<%s+%#x>" % (e.get_section(s["st_shndx"]).name
+                                                 if isinstance(s["st_shndx"], int) else "?", s["st_value"])
+                        rels.append((off, r["r_info_type"], name))
+            out[sym.name] = (body, sorted(rels))
+    return out
+
+
+# ----------------------------------------------------------------- compare
+def opkey(w):
+    """Opcode + registers, immediates removed (for alignment only)."""
+    op = w >> 26
+    if op in (0, 0x1C, 0x10, 0x11, 0x12):  # SPECIAL, MMI, COP0/1/2 register forms
+        if op == 0x11 and ((w >> 21) & 31) == 8:  # bc1x: has an offset
+            return w & 0xFFFF0000
+        return w
+    if op in (2, 3):
+        return w & 0xFC000000
+    return w & 0xFFFF0000
+
+
+def reloc_mask(t):
+    if t == R_MIPS_26:
+        return 0x03FFFFFF
+    if t == R_MIPS_32:
+        return 0xFFFFFFFF
+    return 0x0000FFFF  # HI16, LO16, GPREL16, PC16, MWCC custom
+
+
+def sext16(x):
+    return x - 0x10000 if x & 0x8000 else x
+
+
+def compare(orig, comp, rels, base, gp):
+    """orig/comp: lists of words. Returns dict with status, rows, symbols."""
+    rmask = {}
+    rinfo = {}
+    for off, t, name in rels:
+        rmask[off // 4] = reloc_mask(t)
+        rinfo[off // 4] = (t, name)
+    sm = difflib.SequenceMatcher(None, [opkey(x) for x in orig], [opkey(x) for x in comp], autojunk=False)
+    rows = []  # (i or None, j or None, ok)
+    pairs = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal" or (tag == "replace" and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1):
+                pairs.append((i1 + k, j1 + k))
+        else:
+            n = max(i2 - i1, j2 - j1)
+            for k in range(n):
+                i = i1 + k if i1 + k < i2 else None
+                j = j1 + k if j1 + k < j2 else None
+                if i is not None and j is not None:
+                    pairs.append((i, j))
+                else:
+                    rows.append((i, j, False))
+    for i, j in pairs:
+        m = ~rmask.get(j, 0) & 0xFFFFFFFF
+        rows.append((i, j, (orig[i] & m) == (comp[j] & m)))
+    rows.sort(key=lambda r: (r[0] if r[0] is not None else (r[1] if r[1] is not None else 0) - 0.5,
+                             r[1] if r[1] is not None else -1))
+    bad = sum(1 for r in rows if not r[2])
+    # symbol addresses implied by the original
+    syms = {}
+    jmap = {j: i for i, j in pairs}
+    pend_hi = {}
+    for j in sorted(rinfo):
+        t, name = rinfo[j]
+        i = jmap.get(j)
+        if i is None:
+            continue
+        o, c = orig[i], comp[j]
+        pc = base + 4 * i
+        if t == R_MIPS_26:
+            addr = (((o & 0x3FFFFFF) << 2) | (pc & 0xF0000000)) - ((c & 0x3FFFFFF) << 2)
+            syms.setdefault(name, set()).add(addr)
+        elif t == R_MIPS_GPREL16:
+            addr = gp + sext16(o & 0xFFFF) - sext16(c & 0xFFFF)
+            syms.setdefault(name, set()).add(addr)
+        elif t == R_MIPS_HI16:
+            pend_hi[name] = (o & 0xFFFF, c & 0xFFFF)
+        elif t == R_MIPS_LO16 and name in pend_hi:
+            ho, hc = pend_hi[name]
+            addr = ((ho << 16) + sext16(o & 0xFFFF)) - ((hc << 16) + sext16(c & 0xFFFF))
+            syms.setdefault(name, set()).add(addr & 0xFFFFFFFF)
+    inconsistent = [n for n, a in syms.items() if len(a) > 1]
+    if bad == 0 and len(orig) == len(comp):
+        status = "MATCH*" if inconsistent else "MATCH"
+    else:
+        status = "diff"
+    n = max(len(orig), len(comp))
+    score = 100.0 * (n - bad) / n if n else 100.0
+    return dict(status=status, bad=bad, n_orig=len(orig), n_comp=len(comp), score=score,
+                rows=rows, syms=syms, inconsistent=inconsistent, rinfo=rinfo)
+
+
+# ----------------------------------------------------------------- compile
+def resolve_ccs(spec):
+    ids = sorted(x for x in os.listdir(CC_DIR) if os.path.isdir(os.path.join(CC_DIR, x)))
+    if spec in ("all", "*"):
+        return ids
+    out = []
+    for s in spec.split(","):
+        s = s.strip()
+        if s in ids:
+            out.append(s)
+            continue
+        if re.fullmatch(r"b\d+", s):
+            m = [x for x in ids if x.split("-")[1].endswith(s)]
+        else:
+            m = [x for x in ids if s in x]
+        if len(m) != 1:
+            sys.exit("compiler spec %r matches %r" % (s, m))
+        out.append(m[0])
+    return out
+
+
+def cc_exe(ccid):
+    src = os.path.join(CC_DIR, ccid)
+    dst = os.path.join(CACHE, ccid)
+    if os.path.isdir("/tmp") and os.access("/tmp", os.W_OK):
+        if not os.path.exists(os.path.join(dst, ".ok")):
+            tmp = dst + ".%d" % os.getpid()
+            shutil.rmtree(tmp, ignore_errors=True)
+            shutil.copytree(src, tmp)
+            try:
+                os.rename(tmp, dst)
+            except OSError:
+                shutil.rmtree(tmp, ignore_errors=True)
+            open(os.path.join(dst, ".ok"), "w").close()
+        src = dst
+    for n in os.listdir(src):
+        if n.lower().startswith("mwcc") and n.lower().endswith(".exe"):
+            return os.path.join(src, n)
+    raise FileNotFoundError("no mwcc*.exe in " + src)
+
+
+def compile_one(ccid, flags, src, outdir, extra):
+    exe = cc_exe(ccid)
+    obj = os.path.join(outdir, "%s__%s.o" % (ccid, re.sub(r"[^A-Za-z0-9]+", "_", flags).strip("_") or "none"))
+    cmd = ["wibo", exe] + BASE_FLAGS + extra + flags.split() + [src, "-o", obj]
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    msg = p.stdout.decode("latin-1", "replace")
+    if p.returncode != 0 or not os.path.exists(obj):
+        return None, msg, cmd
+    return obj, msg, cmd
+
+
+# ----------------------------------------------------------------- output
+def disasm(w, va):
+    try:
+        import rabbitizer
+        rabbitizer.config.regNames_gprAbiNames = rabbitizer.Abi.O32
+        ins = rabbitizer.Instruction(w, vram=va, category=rabbitizer.InstrCategory.R5900)
+        return ins.disassemble().replace("        ", " ")
+    except Exception:
+        return ".word 0x%08x" % w
+
+
+def print_diff(fn, addr, orig, comp, res):
+    print("--- %s @ %#x   orig %d insns | compiled %d insns   [%s, %d bad]" % (
+        fn, addr, len(orig), len(comp), res["status"], res["bad"]))
+    for i, j, ok in res["rows"]:
+        lo = "%06x %08x %-34s" % (addr + 4 * i, orig[i], disasm(orig[i], addr + 4 * i)[:34]) if i is not None else " " * 51
+        if j is not None:
+            r = res["rinfo"].get(j)
+            rr = (" <%s %s>" % ({4: "26", 5: "hi", 6: "lo", 7: "gp"}.get(r[0], str(r[0])), r[1])) if r else ""
+            ro = "%04x %08x %s%s" % (4 * j, comp[j], disasm(comp[j], addr + 4 * j)[:34], rr)
+        else:
+            ro = ""
+        print("%s %s %s" % (lo, " " if ok else "|", ro))
+
+
+def parse_annotations(src):
+    fns = []
+    for line in open(src, encoding="latin-1"):
+        m = re.match(r"\s*//@\s*(\w+)\s+(0x[0-9A-Fa-f]+)", line)
+        if m:
+            fns.append((m.group(1), int(m.group(2), 16)))
+    return fns
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("src")
+    ap.add_argument("-f", "--func", action="append", default=[], help="NAME@0xADDR (repeatable)")
+    ap.add_argument("-c", "--cc", default=DEFAULT_CC, help="compiler id(s), comma list, or 'all'")
+    ap.add_argument("-F", "--flags", action="append", default=[], help="one flag set (repeatable)")
+    ap.add_argument("--matrix", help="file with one flag set per line")
+    ap.add_argument("-I", dest="incs", action="append", default=[], help="include dir (passed as -I)")
+    ap.add_argument("--diff", action="store_true", help="side-by-side diff for each function")
+    ap.add_argument("--syms", action="store_true", help="list symbol addresses implied by the original")
+    ap.add_argument("--elf", default=ELF_DEFAULT)
+    ap.add_argument("--gp", type=lambda x: int(x, 0), default=GP_DEFAULT)
+    ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--keep", help="keep objects in this directory")
+    ap.add_argument("-q", "--quiet", action="store_true", help="summary lines only")
+    a = ap.parse_args()
+
+    fns = []
+    for f in a.func:
+        n, _, ad = f.partition("@")
+        fns.append((n, int(ad, 16) if ad else None))
+    if not fns:
+        fns = parse_annotations(a.src)
+    if not fns:
+        sys.exit("no functions: use -f NAME@ADDR or //@ NAME 0xADDR lines in the source")
+    ann = dict(parse_annotations(a.src))
+    fns = [(n, ad if ad is not None else ann.get(n)) for n, ad in fns]
+    if any(ad is None for n, ad in fns):
+        sys.exit("missing address for %r" % [n for n, ad in fns if ad is None])
+
+    flagsets = list(a.flags)
+    if a.matrix:
+        for line in open(a.matrix):
+            line = line.split("#")[0].strip()
+            if line:
+                flagsets.append(line)
+    if not flagsets:
+        flagsets = [DEFAULT_FLAGS]
+    ccs = resolve_ccs(a.cc)
+    img = Image(a.elf)
+    origs = {n: img.extent(ad) for n, ad in fns}
+    extra = sum((["-I", d] for d in a.incs), [])
+    src = os.path.abspath(a.src)
+
+    outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_try_")
+    os.makedirs(outdir, exist_ok=True)
+    for c in ccs:  # copy compilers to the cache once, before the pool starts
+        cc_exe(c)
+    combos = [(c, fl) for c in ccs for fl in flagsets]
+    results = {}
+    with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        futs = {ex.submit(compile_one, c, fl, src, outdir, extra): (c, fl) for c, fl in combos}
+        for fu in cf.as_completed(futs):
+            results[futs[fu]] = fu.result()
+
+    any_match = {n: False for n, _ in fns}
+    wid = max(len(n) for n, _ in fns)
+    total = []
+    for c, fl in combos:
+        obj, msg, cmd = results[(c, fl)]
+        if obj is None:
+            print("%-26s %-28s COMPILE ERROR" % (c, fl))
+            if not a.quiet:
+                print("  " + " ".join(cmd))
+                print("  " + msg.strip().replace("\n", "\n  "))
+            continue
+        funcs = read_obj(obj)
+        nmatch = 0
+        line = []
+        for n, ad in fns:
+            if n not in funcs:
+                line.append("%s=missing" % n)
+                continue
+            body, rels = funcs[n]
+            comp = list(struct.unpack("<%dI" % (len(body) // 4), body))
+            orig = origs[n]
+            # The original extent is a heuristic (next detected start). If the
+            # compiled code is shorter and the rest of the original begins at a
+            # 16-byte boundary right after a return, trust the compiled length.
+            if len(orig) > len(comp) and orig[:len(comp)] and (ad + 4 * len(comp)) % 16 == 0:
+                if len(comp) >= 2 and comp[-2] == 0x03E00008:
+                    orig = orig[:len(comp)]
+            res = compare(orig, comp, rels, ad, a.gp)
+            if res["status"].startswith("MATCH"):
+                nmatch += 1
+                any_match[n] = True
+            line.append((n, res, orig, comp))
+        total.append((nmatch, c, fl))
+        print("%-26s %-28s %d/%d match" % (c, fl, nmatch, len(fns)))
+        if not a.quiet:
+            for item in line:
+                if isinstance(item, str):
+                    print("    " + item)
+                    continue
+                n, res, orig, comp = item
+                print("    %-*s %-6s %3d bad  orig %3d  comp %3d  %5.1f%%%s" % (
+                    wid, n, res["status"], res["bad"], res["n_orig"], res["n_comp"], res["score"],
+                    ("  inconsistent: " + ",".join(res["inconsistent"])) if res["inconsistent"] else ""))
+            if a.diff:
+                for item in line:
+                    if not isinstance(item, str):
+                        n, res, orig, comp = item
+                        print_diff(n, dict(fns)[n], orig, comp, res)
+            if a.syms:
+                for item in line:
+                    if not isinstance(item, str):
+                        n, res, orig, comp = item
+                        for s, addrs in sorted(res["syms"].items()):
+                            print("      sym %-30s %s" % (s, " ".join("%#x" % x for x in sorted(addrs))))
+            if msg.strip() and not a.quiet:
+                print("  [compiler output] " + msg.strip().replace("\n", "\n  "))
+    if len(combos) > 1:
+        best = max(t[0] for t in total)
+        print("best: %d/%d by %s" % (best, len(fns), "; ".join("%s %s" % (c, fl) for m, c, fl in total if m == best)))
+    if not a.keep:
+        shutil.rmtree(outdir, ignore_errors=True)
+    sys.exit(0 if all(any_match.values()) else 1)
+
+
+if __name__ == "__main__":
+    main()

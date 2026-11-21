@@ -78,6 +78,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 
 ## Lessons learned
 
+- **Usage limit (2026-11-21):** three heavy Opus agents at once (after two earlier ones)
+  hit the 5-hour usage limit and all three died mid-task. From now on run **2 agents at
+  a time**, give them narrower tasks, and tell them to keep bulk output (disassembly,
+  dumps) out of their context by using scripts that print summaries. Interrupted agents
+  can be resumed with SendMessage; their partial files are checkpoint-committed.
+
 - Debian's stock mips binutils handle R5900 fine (`-march=r5900`); no custom build needed.
 - rabbitizer 1.16.2 cannot decode EE 3-operand `multu rd,rs,rt` → such functions come out
   as `.word` (bytes still match, just unreadable). Watch for it; may need a workaround.
