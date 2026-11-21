@@ -35,6 +35,7 @@ import concurrent.futures as cf
 import difflib
 import os
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -46,8 +47,8 @@ CC_DIR = os.path.join(ROOT, "tools", "compilers")
 CACHE = "/tmp/mwcc_cc"  # in-container copy of the compilers (9p is ~15x slower)
 
 # Current best guess for the game's settings (see docs/compiler.md).
-DEFAULT_CC = "mwcps2-2.4-001213"
-DEFAULT_FLAGS = "-O4,p"
+DEFAULT_CC = "mwcps2-3.0.1b210-060308"
+DEFAULT_FLAGS = "-O4,p -flag no-tailcall -flag no_branch_likely"
 BASE_FLAGS = ["-c", "-nostdinc", "-stderr"]
 
 ELF_DEFAULT = os.path.join(ROOT, "disc", "SLUS_214.62")
@@ -104,9 +105,24 @@ class Image:
         end = st[k] if k < len(st) else TEXT_END
         end = min(end, addr + 0x4000)
         ws = [self.word(a) for a in range(addr, end, 4)]
+        n = len(ws)
         while ws and ws[-1] == 0:
             ws.pop()
+        # a trailing nop that is the delay slot of a jump/return is code, not padding
+        if ws and len(ws) < n and is_jump(ws[-1]):
+            ws.append(0)
         return ws
+
+
+def is_jump(w):
+    op = w >> 26
+    if op == 0 and (w & 0x3F) in (8, 9):  # jr, jalr
+        return True
+    if op in (2, 3):  # j, jal
+        return True
+    if op == 4 and ((w >> 16) & 0x3FF) == 0:  # b (beq zero,zero)
+        return True
+    return False
 
 
 # --------------------------------------------------------------------- .o in
@@ -278,7 +294,7 @@ def cc_exe(ccid):
 def compile_one(ccid, flags, src, outdir, extra):
     exe = cc_exe(ccid)
     obj = os.path.join(outdir, "%s__%s.o" % (ccid, re.sub(r"[^A-Za-z0-9]+", "_", flags).strip("_") or "none"))
-    cmd = ["wibo", exe] + BASE_FLAGS + extra + flags.split() + [src, "-o", obj]
+    cmd = ["wibo", exe] + BASE_FLAGS + extra + shlex.split(flags) + [src, "-o", obj]
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     msg = p.stdout.decode("latin-1", "replace")
     if p.returncode != 0 or not os.path.exists(obj):
@@ -335,7 +351,12 @@ def main():
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--keep", help="keep objects in this directory")
     ap.add_argument("-q", "--quiet", action="store_true", help="summary lines only")
+    ap.add_argument("-g", "--grid", action="store_true",
+                    help="one line per combination: M = match, m = match with symbol "
+                         "inconsistency, number = differing instructions")
     a = ap.parse_args()
+    if a.grid:
+        a.quiet = True
 
     fns = []
     for f in a.func:
@@ -377,6 +398,11 @@ def main():
 
     any_match = {n: False for n, _ in fns}
     wid = max(len(n) for n, _ in fns)
+    if a.grid:
+        print("%-26s %-22s %5s %s" % ("compiler", "flags", "match", "".join(
+            "%3s" % ("s%d" % (k + 1))[-3:] for k in range(len(fns)))))
+        for k, (n, ad) in enumerate(fns):
+            print("  s%-3d %-28s %#x" % (k + 1, n, ad))
     total = []
     for c, fl in combos:
         obj, msg, cmd = results[(c, fl)]
@@ -408,6 +434,17 @@ def main():
                 any_match[n] = True
             line.append((n, res, orig, comp))
         total.append((nmatch, c, fl))
+        if a.grid:
+            cells = []
+            for item in line:
+                if isinstance(item, str):
+                    cells.append("  -")
+                else:
+                    r = item[1]
+                    cells.append("  M" if r["status"] == "MATCH" else "  m" if r["status"] == "MATCH*"
+                                 else "%3d" % min(r["bad"], 99))
+            print("%-26s %-22s %2d/%d %s" % (c, fl, nmatch, len(fns), "".join(cells)))
+            continue
         print("%-26s %-28s %d/%d match" % (c, fl, nmatch, len(fns)))
         if not a.quiet:
             for item in line:

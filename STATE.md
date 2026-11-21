@@ -62,7 +62,7 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 - [x] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
 - [x] splat config + Milestone 1: byte-identical rebuild → `docs/build.md` (**done 2026-11-21**, verified by main session)
 - [ ] Segment map: source-file / library boundaries → `docs/segments.md`, `config/file_map.csv` (agent running)
-- [ ] Get MWCC, find the exact build/flags that match a few functions → `docs/compiler.md` (agent running)
+- [x] Get MWCC, find the exact build/flags that match a few functions → `docs/compiler.md` (**done 2026-11-21**, verified by main session: 20/20)
 
 ## Done
 
@@ -79,8 +79,23 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   rebuild it; sha1 matches the original. 6,108 functions found; 99.95% of text is real
   instructions; a shift test (relink 0x40 higher) shows all references are symbolic
   except a handful listed below. 23 MWCC PS2 builds fetched to `tools/compilers/`.
+- 2026-11-21: **Compiler found.** MWCC PS2 3.0.1 build 210 (`mwcps2-3.0.1b210-060308`;
+  b198/b205 give identical output) with `-O4,p -flag no-tailcall -flag no_branch_likely`.
+  20 of 20 sample functions match byte for byte (5 were holdouts written after the flags
+  were fixed). Their C is saved in `src/_pending/matched_samples.c` until the C build
+  workflow places them in real source files. Compare tool: `tools/mwcc_try.py`.
 
 ## Lessons learned
+
+- The ELF's "MW MIPS C Compiler (2.4.1.01)" string is written by the **linker**, not the
+  compiler — it says nothing about the compiler build.
+- Game code has no tail calls and no branch-likely instructions → needs the two `-flag`s.
+  Default small-data threshold (8 bytes) is right: `extern`s must be declared with the
+  correct size or gp-relative vs `lui` access comes out wrong.
+- wibo on the 9p mount is ~15x slower than in `/tmp`; the harness copies the compiler
+  to `/tmp/mwcc_cc` first. The project build should do the same.
+- Still open (no sample distinguishes them): `-O3,p` vs `-O4,p`, `-inline` setting, char
+  signedness, enum size.
 
 - splat 0.50.1 lists symbols in `undefined_*_auto.txt` that the asm itself defines; this
   silently makes them absolute (non-shiftable). `configure.py` strips them.
@@ -120,4 +135,7 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 - Game build + match check (details in `docs/build.md`):
   `tools/dk.sh python3 configure.py` then `tools/dk.sh ninja` → must print
   `OK   build/SLUS_214.62: sha1 fbf675a6… matches`. `tools/dk.sh ninja check` re-checks.
+- Try a C function against the original: `tools/dk.sh python3 tools/mwcc_try.py FILE.c`
+  (functions tagged `//@ name 0xADDR`; `--diff` for a side-by-side; see `docs/compiler.md`).
+- Fetch compilers: `tools/fetch_compilers.sh` (checksums in `tools/compilers.sha256`).
 - Stats: `tools/dk.sh python3 tools/split_stats.py`; shiftability: `tools/dk.sh python3 tools/shift_test.py`.
