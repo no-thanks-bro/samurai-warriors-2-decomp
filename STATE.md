@@ -60,7 +60,7 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 
 - [x] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
 - [x] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
-- [ ] splat config + Milestone 1: byte-identical rebuild (agent running)
+- [x] splat config + Milestone 1: byte-identical rebuild → `docs/build.md` (**done 2026-11-21**, verified by main session)
 - [ ] Segment map: source-file / library boundaries → `docs/segments.md`, `config/file_map.csv` (agent running)
 - [ ] Get MWCC, find the exact build/flags that match a few functions → `docs/compiler.md` (agent running)
 
@@ -75,8 +75,24 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   mips-linux-gnu 2.44 + decompals PS2 binutils 0.10; splat 0.50.1, spimdisasm 1.42.4,
   rabbitizer 1.16.2, asm-differ, m2c, objdiff-cli 3.8.3, wibo 1.2.0, ninja, make). No
   compiler in it yet. Smoke test (toy ELF split → rebuild → byte-identical) passes.
+- 2026-11-21: **Milestone 1 reached.** `configure.py` + ninja split the ELF with splat and
+  rebuild it; sha1 matches the original. 6,108 functions found; 99.95% of text is real
+  instructions; a shift test (relink 0x40 higher) shows all references are symbolic
+  except a handful listed below. 23 MWCC PS2 builds fetched to `tools/compilers/`.
 
 ## Lessons learned
+
+- splat 0.50.1 lists symbols in `undefined_*_auto.txt` that the asm itself defines; this
+  silently makes them absolute (non-shiftable). `configure.py` strips them.
+- EE `cvt.w.s` must be written as `trunc.w.s` for gas (`configure.py` rewrites 1,231).
+- 283 `vsqrt` stay `.word` (game encoding 0x4A0503BD differs from gas's) — needs a macro
+  before m2c can read those functions.
+- `.gitignore` pattern `SLUS_*` also hid `config/SLUS_214.62.yaml`; fixed with a negation.
+  Always check `git status` for expected new files after an agent finishes.
+- Known non-shiftable leftovers (matter only once C replaces asm): ~60 `lui` halves that
+  MWCC saves to the stack and reloads (cannot be auto-paired), 237 raw data words inside
+  the image range (unchecked), `D_615000` heap-start marker.
+- No 3-operand `multu` in this game, so the rabbitizer gap does not matter here.
 
 - **Usage limit (2026-11-21):** three heavy Opus agents at once (after two earlier ones)
   hit the 5-hour usage limit and all three died mid-task. From now on run **2 agents at
@@ -101,4 +117,7 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 - Run anything in the container (repo at `/work`): `tools/dk.sh <cmd> [args]`.
 - Toolchain self-check: `tools/smoke_test.sh` → must end with `SMOKE TEST: PASS`.
 - Extract the disc: `.venv/Scripts/python tools/extract_iso.py "<iso>" disc`.
-- Game build / match check: _(not set up yet — Milestone 1)_
+- Game build + match check (details in `docs/build.md`):
+  `tools/dk.sh python3 configure.py` then `tools/dk.sh ninja` → must print
+  `OK   build/SLUS_214.62: sha1 fbf675a6… matches`. `tools/dk.sh ninja check` re-checks.
+- Stats: `tools/dk.sh python3 tools/split_stats.py`; shiftability: `tools/dk.sh python3 tools/shift_test.py`.

@@ -12,3 +12,8 @@ main = 0x1029F0; // type:func
 // libkernl syscall stubs (syscall number in $v1): 0x64 FlushCache, 0x66 iFlushCache.
 FlushCache = 0x1282E0; // type:func
 iFlushCache = 0x1282F0; // type:func
+
+// $gp anchor: crt0 loads $gp = &_gp (0x3A3EF0 = .sdata start + 0x7FF0). The value
+// itself comes from the linker script (ld_gp_expression), so it is not emitted
+// in the asm and moves with .sdata.
+_gp = 0x3A3EF0; // defined:True

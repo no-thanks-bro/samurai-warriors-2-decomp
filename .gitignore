@@ -34,3 +34,5 @@ __pycache__/
 
 # Generated build files
 /build.ninja
+# ...but the splat config named after the ELF is ours (no game data)
+!/config/SLUS_*.yaml
