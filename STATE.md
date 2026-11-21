@@ -59,9 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 0.537% — 103 / 4,974 game functions, 11,904 / 2,215,120 bytes** in
-matching C inside the real build, sha1 OK (re-verified by the main session 2026-11-21
-after batch 3). Another 49 matched functions (6,736 B, batch 2) wait in `staging/`. Number: `tools/dk.sh ninja progress`.
+complete. **Progress: 0.841% — 152 / 4,974 game functions, 18,640 / 2,215,120 bytes** in
+matching C inside the real build (27 C units), sha1 OK; all 27 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-21 after the batch 2
+promotion). Another 84 matched functions (12,032 B, batch 4) wait in `staging/`.
+Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
 
@@ -75,7 +77,9 @@ after batch 3). Another 49 matched functions (6,736 B, batch 2) wait in `staging
 - "Done" for a function = `mwcc_try.py --data` MATCH with no data DIFF + build OK line +
   counted by progress. Non-matching attempts go to `nonmatching/<unit>/<func>.c`.
 - Shared headers: `include/common.h` (long = 8 bytes, char signed, enum 4 bytes),
-  `include/linkdata.h`, `include/macros.h`. A declaration stays in its one C file until a
+  `include/linkdata.h` (loader + allocator prototypes), `include/macros.h`,
+  `include/model.h` (`Model` 0x30, `ModelInst` 0x170), `include/types.h` (shared things
+  whose owning unit is unknown or still asm), `include/sc_ubase.h`. A declaration stays in its one C file until a
   second file needs it.
 
 ### Data from C: what works / what does not
@@ -89,13 +93,13 @@ after batch 3). Another 49 matched functions (6,736 B, batch 2) wait in `staging
 
 ### Running / next
 
-- Batch 4 (agent a13f991285fa974b9, harness-only → `staging/SeManager.c`,
-  `staging/ModelManager.c`, `docs/notes/batch4.md`).
-- Promotion + fixes agent (the only agent in the real build): move batch 2's six staging
-  units into `src/`, shared headers, and fix the guide/tool defects batch 3 listed.
-- Then: promote batch 4; more small named units from `config/file_map.csv`
-  (integer-heavy first); a focused VU0 inline-asm research task (see lessons); solve
-  C-owned bss; decomp-permuter for register-only diffs.
+- Batch 5 (agent a5b6f8ccf918f6c4d, harness-only → `staging/ObjAction.c`,
+  `staging/MovieTelop.c`, maybe `staging/SceneChapterTitle.c`, `docs/notes/batch5.md`).
+- Batch 4 promotion (the only agent in the real build): `staging/SeManager.c`,
+  `staging/ModelManager.c` → `src/` (ModelManager must use `include/model.h`).
+- Then: promote batch 5; more integer-heavy named units from `config/file_map.csv`
+  (pick with `tools/funcasm.py --unit <unit>`, which flags VU0/FPU functions); a focused
+  VU0 inline-asm study; C-owned bss; decomp-permuter for register-only diffs.
 - Not re-run since the switch to per-unit asm: `tools/split_stats.py`, `tools/shift_test.py`.
 
 ## Done
@@ -157,8 +161,22 @@ after batch 3). Another 49 matched functions (6,736 B, batch 2) wait in `staging
   `staging/ModelManager.c` 36/37. **In `staging/` — not in the real build, not counted
   yet.** Parked: 0x245190 (frame size 0x90 vs 0x80 + saved-register order), 0x245560
   (temp-register swap), 0x1C4330 (VU0, not attempted). Notes: `docs/notes/batch4.md`.
+- 2026-11-21: **Batch 2 promoted into the real build** → 0.841% (152 functions).
+  Shared headers `include/model.h`, `include/types.h` added; prototype conflicts settled
+  from the asm (`int func_00102930(int wait)`, `func_00102D80(u32 align, u32 size)`,
+  `int func_0017BD10(int)`). Guide now has the merged idiom list (§6) and the VU0 skip
+  rule (§7). Tools: `funcasm.py` compact default + `--unit <unit>` (per-function
+  VU0/FPU flags), `mwcc_try.py --variants FILE` (many versions of one function per run,
+  one score line each; scores now 0–100% on a stable length), `rodata_range.py` and
+  `m2c.py` fixes.
 
 ## Lessons learned
+
+- Promotion is cheap when scripted (6 units, 49 functions in one agent pass) — the
+  staging route costs little. `cc.py` refuses a unit that emits rodata without a range,
+  so set each unit's range before building.
+- Identical declarations drifted between units within three batches (three prototype
+  conflicts). Rule: when a second unit needs a declaration it moves to a header at once.
 
 - **Batch 4:** ~60 of 87 functions matched on first compile; almost all remaining cost was
   register-colouring residuals in a handful of functions (two never matched after ~10

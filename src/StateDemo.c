@@ -1,6 +1,7 @@
 /* StateDemo.c -- 0x1C5F00-0x1C6780 (11 functions, 0x880 bytes).
-   Batch 2 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 11/11 MATCH with the harness defaults (also with -DDEFINE_DATA).
+   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Status: 11/11 MATCH with the harness defaults. Variables stay extern (the .data table
+   0x364A80 could be defined here; checked in staging, not enabled).
 
    Data owned by this unit:
      .rodata 0x377E70 (0xC, align 8)   "StateDemo.c" -- emitted by func_001C5F40
@@ -13,23 +14,13 @@
              0x39C516 u8      D_0039C516  "demo was played" flag
              0x39C517 u8      D_0039C517
              (all referenced only inside this unit -> static candidates)
-   Not owned: D_0039C894 (mode block, see StateInitialize.c), D_004E5BCE, D_004E18F0,
+   Not owned: D_0039C894 (mode block, include/types.h), D_004E5BCE, D_004E18F0,
               D_004DEAB0 (big game state), D_004E2F70 ... */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64; /* MWCC PS2: long is 64-bit */
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
+#include "common.h"
+#include "linkdata.h"
+#include "types.h"
 
-typedef struct {
-    int prev; /* 0x39C894 */
-    int cur;  /* 0x39C898 */
-    int next; /* 0x39C89C */
-    int req;  /* 0x39C8A0 */
-} Mode39C894;
 #define MODE_NONE 0x1C
 
 typedef struct {
@@ -39,13 +30,9 @@ typedef struct {
     u8 pad[15];
 } Flags4E18F0; /* inside a bigger object (lui-addressed) */
 
-extern void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 ofs, char *file, int line);
-extern void func_00102E90(void *);
 extern void func_0015FFF0(int);
-extern int func_0017BD10(int);
 extern void func_001B13D0(void *, int, int, int, int, int, int, int, int);
 extern void func_002A6DE0(void);
-
 
 /* the 0x4E2Dxx..0x4E2Fxx words below are lui-addressed (inside the 0x4DEAB0 block), so they
    are declared as incomplete arrays */
@@ -91,7 +78,6 @@ typedef struct {
 } Flags16;
 
 extern void func_00101440(int);
-extern void func_00102930(int);
 extern void func_0019DA50(int, int);
 extern void func_0019E2E0(int);
 extern void func_001A4910(int);
@@ -100,16 +86,7 @@ extern void func_001DABD0(void);
 extern void func_001F6240(void *, int);
 extern void func_00355010(int, int);
 
-#ifdef DEFINE_DATA /* -DDEFINE_DATA: data defined here (checked against the ELF) */
-DemoPair D_00364A80[19] = {
-    { 0x00, 0x01 }, { 0x01, 0x1A }, { 0x02, 0x0A }, { 0x03, 0x10 }, { 0x04, 0x16 },
-    { 0x05, 0x12 }, { 0x07, 0x09 }, { 0x08, 0x1A }, { 0x0B, 0x0E }, { 0x0D, 0x17 },
-    { 0x0E, 0x0F }, { 0x10, 0x1A }, { 0x11, 0x13 }, { 0x13, 0x1A }, { 0x14, 0x1A },
-    { 0x15, 0x1A }, { 0x16, 0x1A }, { 0x18, 0x1A }, { 0x19, 0x1A },
-};
-#else
 extern DemoPair D_00364A80[19]; /* .data */
-#endif
 extern StageTbl D_00378680;
 extern Info64 *D_004C7844[]; /* lui-addressed */
 extern GameState D_004DEAB0;
@@ -119,7 +96,6 @@ extern int D_004E2DC8[];
 extern int D_004E2DDC[];
 extern int D_004E2DF0[];
 extern int D_004E2E38[];
-extern u32 D_004E2F70[];
 extern int D_004E2F7C[];
 extern int D_004E2FA8[];
 extern u8 D_004E5BE0[];
@@ -127,8 +103,6 @@ extern u8 D_004E5C68[];
 extern Flags16 D_0058DE23;
 extern Flags16 D_0058E0B3;
 
-extern Mode39C894 D_0039C894;
-extern u8 D_004E5BCE[];
 extern Flags4E18F0 D_004E18F0;
 
 extern void *D_0039C510;

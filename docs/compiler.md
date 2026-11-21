@@ -240,7 +240,8 @@ tools/dk.sh python3 tools/mwcc_try.py x.c --syms
 ```
 
 - Functions: `-f NAME@0xADDR` (repeatable) or `//@ NAME 0xADDR` lines in the source.
-  Several C variants of one function can share an address.
+  Several C variants of one function can share an address; `--variants FILE` tries the
+  versions of one function in place inside a unit's C file (`docs/decomp_guide.md` section 3).
 - `-c`: build ids, short forms (`b210`, `2.4`), comma lists or `all`. `--flags=` (use the
   `=` form, flags start with `-`) or `--matrix FILE` (one flag set per line). Flags are
   split like a shell (`shlex`), so `-pragma "tailcall off"` works.

@@ -24,10 +24,6 @@ extern void func_0022A880(Big_597ab0 *);
 extern void func_0022A980(Big_597ab0 *, void *);
 extern void func_0022A9D0(Big_597ab0 *);
 extern int func_00244210(int);  /* SeManager.c */
-/* file.c defines these as (void); the callers here pass an argument (a0 = 1/0),
- * see docs/notes/batch3.md. */
-extern int func_00102930(int);
-extern int func_00102960(void);
 
 //@ func_00223270 0x223270
 void func_00223270(int idx) {

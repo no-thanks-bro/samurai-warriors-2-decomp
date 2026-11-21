@@ -1,6 +1,8 @@
 /* SecretsScene.c -- 0x1FA130-0x1FACE0 (20 functions, 0xBB0 bytes).
-   Batch 2 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 16/20 MATCH with the harness defaults; 4 parked (0x1FA5E0, 0x1FA780 under #if 0; 0x1FA870, 0x1FAA80 VU0, described at the end).
+   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Status: 16/20 MATCH with the harness defaults; 4 still INCLUDE_ASM: 0x1FA5E0, 0x1FA780
+   (attempts in nonmatching/SecretsScene/), 0x1FA870, 0x1FAA80 (VU0, not attempted; structure in
+   the comment above their INCLUDE_ASM lines).
 
    Data owned by this unit (every reference is inside the unit):
      .rodata 0x37BAE8 (0xF, align 8)  "SecretsScene.c" -- emitted by func_001FA130
@@ -10,14 +12,9 @@
    Not owned: D_0039C4A8 (int, .sbss), D_004E2F70 (u32 flags inside a big object),
               D_004C4360 (signed bitfield byte inside a big object). */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64; /* MWCC PS2: long is 64-bit */
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
-
+#include "common.h"
+#include "linkdata.h"
+#include "types.h"
 
 typedef struct {
     float v[4];
@@ -81,9 +78,7 @@ typedef struct {
     Vec4s v30;  /* 0x30 */
 } HitObj;
 
-extern void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 ofs, char *file, int line);
 extern void func_00102380(void (*)(void));
-extern void func_00102E90(void *);
 extern void func_001CFB80(void);
 extern void func_001D1F60(void *, int);
 extern void func_002121D0(HitObj *);
@@ -107,7 +102,6 @@ extern void func_00341520(HitObj *);
 
 extern int D_0039C4A8;
 extern Flags4C4360 D_004C4360;
-extern u32 D_004E2F70[];
 extern SecretScene D_00582DE0;
 extern u8 D_00582EB0[0x120];
 extern u8 D_00582FD0[0x120];
@@ -226,20 +220,7 @@ void func_001FA5D0(void) {
     D_00582DE0.f44 = 1;
 }
 
-/* PARKED func_001FA5E0 (0x1FA5E0, 0x80): best 75.9% (7 of 29 differ).
-   Residual: the original computes the 0/1 index with a two-armed if/else into the parameter's
-   register a0 (bne; nop; b; li 0 / li 1). MWCC turns every two-armed form (if/else, ?:,
-   parameter reuse, inline helper) into xor+sltu and sinks it; only "i = 1; if (==) i = 0;"
-   keeps branches, but with i in a1 and a different layout (below). */
-#if 0
-int func_001FA5E0(int id) {
-    int i = 1;
-    if (id == D_00582DE0.p28->f14E) {
-        i = 0;
-    }
-    return D_00582DE0.step >= 6 || 0.0f < ((SecretScene *)&D_00582DE0)->e[i].f20;
-}
-#endif
+INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FA5E0);
 
 //@ func_001FA660 0x1FA660
 int func_001FA660(void) {
@@ -270,22 +251,7 @@ float func_001FA740(void *p) {
     return fminf_ee(f, func_00212BE0(p));
 }
 
-/* PARKED func_001FA780 (0x1FA780, 0x70): best 8.3% by instruction count; logic complete.
-   Residual: the two 16-byte scratchpad copies. The original computes the destination address
-   into a register (addiu a1, s0, 0x10) and copies through a2 (lq a2 / sq a2, 0(a1)), like an
-   inlined block move; an aligned(16) struct assignment (also via an inline helper, array
-   member, or u64 pair struct) gives "lq v1; sq v1, 0x10(s0)", which shifts every register. */
-#if 0
-void func_001FA780(HitObj *p) {
-    p->f4 = 12;
-    p->f5 = 0xFF;
-    p->v10 = *(Vec4s *)0x700000C0;
-    p->v30 = *(Vec4s *)0x70000130;
-    func_00341520(p);
-    p->v10.v[1] = p->v10.v[0];
-    func_002121D0(p);
-}
-#endif
+INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FA780);
 
 //@ func_001FA7F0 0x1FA7F0
 int func_001FA7F0(Chara *p) {
@@ -324,3 +290,5 @@ int func_001FA7F0(Chara *p) {
      if (*(u8 *)0x70000738) o->f18 &= ~0x20;
    func_001FAA80 additionally calls func_002158E0 / func_00215B50 / func_001FA870 and sets
    o->f18 bits 0x4 / 0x2 / 0x8000. */
+INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FA870);
+INCLUDE_ASM("asm/nonmatchings/SecretsScene", func_001FAA80);

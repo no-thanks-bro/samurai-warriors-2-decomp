@@ -1,6 +1,7 @@
 /* FlagModel.c -- 0x2EBD50-0x2EC250 (8 functions, 0x500 bytes).
-   Batch 2 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
-   Status: 8/8 MATCH with the harness defaults (config/compiler.txt).
+   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Status: 8/8 MATCH with the harness defaults (config/compiler.txt). Model / ModelInst:
+   include/model.h.
 
    Data owned by this unit:
      .rodata 0x38F4D8 (0xC, align 8)   "FlagModel.c" -- emitted by func_002EBE80 (two uses, one copy)
@@ -10,34 +11,15 @@
      .bss    0x5CEBB0 ModelInst[10]    D_005CEBB0 (0xE60)
              0x5CFA10 FlagSlot[4]      D_005CFA10 (0x100) -- unit .bss ends at 0x5CFB10 */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64; /* MWCC PS2: long is 64-bit */
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
+#include "common.h"
+#include "linkdata.h"
+#include "model.h"
+#include "types.h"
 
 #define FLAG_NONE 15
 #define NUM_FLAG_TYPES 15
 #define NUM_FLAG_SLOTS 4
 #define NUM_FLAG_INSTS 10
-
-/* 0x30 bytes; the same model object as HorseModel in HorseModel.c (func_00148500 init,
-   func_001486C0 setup, func_00148740 release). */
-typedef struct {
-    u8 data[0x30];
-} Model;
-
-/* 0x170 bytes; the same instance object as HorseInst in HorseModel.c
-   (func_0014FC20 / func_0014FC80 / func_0014FD20 / func_00150070). */
-typedef struct {
-    u8 pad[0x160];
-    int f160;      /* 0x160 */
-    u8 pad164[4];
-    s8 used : 1;   /* 0x168 bit 0 */
-    u8 pad169[7];
-} ModelInst;
 
 /* texture header loaded from LINKDATA (only the two fields used here) */
 typedef struct {
@@ -55,32 +37,12 @@ typedef struct {
     Model model;    /* 0x10 */
 } FlagSlot;
 
-extern void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 ofs, char *file, int line);
-extern void func_00102E90(void *);
 extern void func_00102FD0(int);
-extern u64 func_001077F0(void *, int, int);
-extern void func_00148500(Model *);
-extern void func_001486C0(void *, Model *, u64);
-extern void func_00148740(Model *);
-extern void func_0014FC20(ModelInst *);
-extern void func_0014FC80(ModelInst *, int);
-extern void func_0014FD20(ModelInst *);
 
-#ifdef DEFINE_DATA /* -DDEFINE_DATA: data defined here (checked against the ELF) */
-u16 D_0036D830[NUM_FLAG_TYPES][2] = {
-    { 0x374, 0x375 }, { 0x376, 0x377 }, { 0x378, 0x379 }, { 0x37A, 0x37B }, { 0x37C, 0x37D },
-    { 0x37E, 0x37F }, { 0x380, 0x381 }, { 0x382, 0x383 }, { 0x384, 0x385 }, { 0x386, 0x387 },
-    { 0x388, 0x389 }, { 0x38A, 0x38B }, { 0x38C, 0x38D }, { 0x38E, 0x38F }, { 0x390, 0x391 },
-};
-int D_0039C750;
-ModelInst D_005CEBB0[NUM_FLAG_INSTS];
-FlagSlot D_005CFA10[NUM_FLAG_SLOTS];
-#else
 extern u16 D_0036D830[NUM_FLAG_TYPES][2]; /* .data */
 extern int D_0039C750;                    /* .sbss */
 extern ModelInst D_005CEBB0[NUM_FLAG_INSTS];
 extern FlagSlot D_005CFA10[NUM_FLAG_SLOTS];
-#endif
 
 //@ func_002EBD50 0x2EBD50
 void func_002EBD50(void) {

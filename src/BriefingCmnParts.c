@@ -1,5 +1,5 @@
 /* BriefingCmnParts.c -- 0x31DD00-0x31DDD0 (3 functions, 0xD0 bytes).
-   Batch 2 decomp (staging); functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
+   Batch 2 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Status: 3/3 MATCH with the harness defaults (config/compiler.txt).
 
    Data owned by this unit:
@@ -9,16 +9,9 @@
              neighbours 0x5EC5D8 and 0x5EC5E0.. are 4-byte absolute .bss objects too), so it is
              declared as an incomplete array here to get the same addressing. */
 
-typedef unsigned char u8;
-typedef unsigned short u16;
-typedef unsigned int u32;
-typedef unsigned long u64; /* MWCC PS2: long is 64-bit */
-typedef signed char s8;
-typedef short s16;
-typedef int s32;
+#include "common.h"
+#include "linkdata.h"
 
-extern void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 ofs, char *file, int line);
-extern void func_00102E90(void *);
 extern void func_001B1890(void *, int, int, int, int, int, int, u8, int, int);
 
 extern void *D_005EC5DC[]; /* .bss, see above */

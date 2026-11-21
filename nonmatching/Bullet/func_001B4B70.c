@@ -1,4 +1,5 @@
 /* func_001B4B70 - NON-MATCHING: 3 bad of 21 (85.7%), register only.
+ * Harness now (exact original length, score = equal insns / longer side): 3 bad, orig 21 / compiled 21 insns, 85.7%.
  * The original loads q->f1A into $a1 (q's own register); MWCC here always picks $a0
  * (lbu/beqz/beq use a0 instead of a1). Everything else identical.
  * Tried (all a0): u8 *q / struct Q *q, early returns, nested ifs, local u8/int x

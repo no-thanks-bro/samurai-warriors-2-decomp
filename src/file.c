@@ -14,6 +14,7 @@
 
 #include "common.h"
 #include "linkdata.h"
+#include "types.h"
 
 /* sceCdlFILE (libcdvd, SDK 2.x+): 0x24 bytes */
 typedef struct {
@@ -40,15 +41,13 @@ char *D_0035D6A0[4] = {
 char *D_0039BF04 = "/LINKDATA.BNS";
 
 extern void func_00100840(sceCdlFILE *, char *, int);
-extern void *func_00102D80(int align, u32 size);
 extern int func_00116030(void);
 extern void func_00100CD0(char *, u32, u32, void *);
 extern void func_00100B60(char *, u32, u32, void *);
 extern void func_00100C30(u32, u32, u32, void *);
 extern void func_00100A90(u32, u32, u32, void *);
 extern u32 func_00115E80(char *);
-extern void func_00118BC0(void *, u32);
-extern int func_00100A00(void);
+extern int func_00100A00(int wait);
 extern int func_00100A70(void);
 extern int func_00115580(void);
 extern void func_00100D70(void);
@@ -185,8 +184,8 @@ void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char 
 }
 
 //@ func_00102930 0x102930
-int func_00102930(void) {
-    return func_00100A00() == 1;
+int func_00102930(int wait) {
+    return func_00100A00(wait) == 1;
 }
 
 //@ func_00102960 0x102960

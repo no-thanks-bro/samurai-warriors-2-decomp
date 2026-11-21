@@ -13,6 +13,11 @@ The asm comes from tools/funcasm.py. Before m2c sees it:
   are rewritten with $f31 standing in for ACC (and $f30 as a temporary), unless
   the function uses $f30/$f31 itself or the op sits in a branch delay slot.
 $t0-$t3 read before being set (EABI arguments 5-8) are renamed arg4..arg7 in the output.
+MWCC's unsigned int -> float sequence, which m2c prints as
+`if ((s32) x >= 0) { v = (f32) x; } else { v = 2.0f * (f32) ((x >> 1) | (x & 1)); }`,
+is rewritten to `v = (f32) (u32) x;` (write the plain cast of the unsigned value).
+Not rewritten: float -> unsigned (`(u32)f`, `(u8)f`) shows as a compare with 2.1474836e9f
+and two conversions - that is also just the plain cast.
 Everything else m2c cannot model (VU0 macro ops, lqc2/sqc2, min.s/max.s) stays and
 shows up as M2C_ERROR(unknown instruction ...) at the right place in the output.
 The draft is only a start: write it so that tools/mwcc_try.py matches.
@@ -64,6 +69,18 @@ def preprocess(text: str) -> str:
     return "\n".join(out)
 
 
+_X = r"[A-Za-z_][\w.\[\]]*(?:->[\w.\[\]]+)*"
+UCVT_IF = re.compile(
+    r"^(?P<ind>[ \t]*)if \(\(s32\) (?P<x>" + _X + r") >= 0\) \{\n"
+    r"(?P=ind)[ \t]+(?P<v>" + _X + r") = \(f32\) (?P=x);\n"
+    r"(?P=ind)\} else \{\n"
+    r"(?P=ind)[ \t]+(?P=v) = 2\.0f \* \(f32\) \(\((?P=x) >> 1\) \| \((?P=x) & 1\)\);\n"
+    r"(?P=ind)\}\n", re.M)
+UCVT_TERN = re.compile(
+    r"\(?\(s32\) (?P<x>" + _X + r") >= 0\)? \? \(f32\) (?P=x) : 2\.0f \* \(f32\) "
+    r"\(\((?P=x) >> 1\) \| \((?P=x) & 1\)\)")
+
+
 def context_file(unit: str) -> str:
     """The unit's C file run through cpp (INCLUDE_ASM lines vanish), for --context."""
     src = ROOT / "src" / f"{unit}.c"
@@ -108,6 +125,11 @@ def main():
             cmd += ["--context", ctx]
     r = subprocess.run(cmd + extra + [tmp], capture_output=True, text=True)
     out = r.stdout
+    # MWCC's unsigned int -> float sequence (bltz; srl; andi; or; cvt.s.w; add.s) comes out
+    # of m2c as a branch; in the source it is a plain cast of an unsigned value
+    out, n_u = UCVT_IF.subn(lambda m: "%s%s = (f32) (u32) %s;  /* m2c.py: unsigned -> float */\n"
+                            % (m["ind"], m["v"], m["x"]), out)
+    out, n_t = UCVT_TERN.subn(lambda m: "(f32) (u32) %s" % m["x"], out)
     # EE EABI passes arguments 5-8 in $t0-$t3; m2c (o32) reports them as unset registers
     pat = re.compile(r"M2C_ERROR\(/\* Read from unset register \$t([0-3]) \*/\)")
     if pat.search(out):

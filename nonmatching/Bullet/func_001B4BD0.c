@@ -1,4 +1,5 @@
 /* func_001B4BD0 - NON-MATCHING: 16 bad of 103 (84.8%). First VU0 function tried.
+ * Harness now (exact original length, score = equal insns / longer side): 16 bad, orig 103 / compiled 105 insns, 90.5%.
  * What works [V]: GCC-style __asm__ __volatile__ VU0 helpers (operands are evaluated in
  * operand-list order d, a, b like the original); 16-byte struct copies come from an asm
  * copy helper "lq $6 / sq $6"; vector type = struct with __attribute__((aligned(16)))

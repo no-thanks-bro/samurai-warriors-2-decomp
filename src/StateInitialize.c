@@ -15,9 +15,9 @@
 #include "common.h"
 #include "linkdata.h"
 #include "macros.h"
+#include "types.h"
 
 /* ---- externs ---- */
-extern u64 func_001077F0(void *, int, int);
 extern void func_001BF590(int, int, int);
 extern void func_00244890(int, int, int, int, int);
 extern u64 *func_00105980(u64, int);
@@ -26,7 +26,6 @@ extern void func_0031FD10(void);
 extern void func_0031FDF0(void);
 extern void func_001EAC80(void);
 extern int func_00323280(void);
-extern void func_0017BD10(int);
 extern void func_00322530(void);
 
 typedef struct {
@@ -36,16 +35,6 @@ typedef struct {
     u8 f19;        /* 0x19 (0x43FA65) */
 } Pad43FA4C;
 extern Pad43FA4C D_0043FA4C;
-
-extern u8 D_004E5BCE[];
-
-typedef struct {
-    int prev; /* 0x39C894 */
-    int cur;  /* 0x39C898 */
-    int next; /* 0x39C89C */
-    int req;  /* 0x39C8A0 */
-} Mode39C894;
-extern Mode39C894 D_0039C894;
 
 /* .sbss of this unit */
 extern u8 D_0039C47C;

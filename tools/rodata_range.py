@@ -6,8 +6,10 @@
 
 Looks at the unit's functions that are written in C (not INCLUDE_ASM in src/<unit>.c,
 plus --also) and the .rodata items their original asm uses (jump tables, string
-literals). Prints the smallest range that holds them, ending at the next item so
-the padding after the last one is covered, and checks every item inside it:
+literals). Items that other units use too are left out (the C code reaches them through
+an extern; they are listed as "keep it an extern"). Prints the smallest range that holds
+the rest, ending at the next item so the padding after the last one is covered, and
+checks every item inside it (splat's `SYM.NON_MATCHING` aliases are not listed):
 
   ok        used only by C functions of this unit (the C object emits it), or by one
             asm function of this unit (configure.py moves it into that function's
@@ -76,9 +78,16 @@ def main():
         for r in rs:
             users.setdefault(r, set()).add(f)
     ro_syms = sorted((v, k) for k, v in addr_of.items() if RODATA[0] <= v < RODATA[1]
-                     and not k.endswith(("_START", "_END", "_SIZE", "_VRAM")) and not k.startswith("."))
-    owned = sorted({(addr_of[r], r) for f in c_funcs for r in refs.get(f, ())
-                    if r in addr_of and RODATA[0] <= addr_of[r] < RODATA[1]})
+                     and not k.endswith(("_START", "_END", "_SIZE", "_VRAM", ".NON_MATCHING"))
+                     and not k.startswith("."))
+    used = sorted({(addr_of[r], r) for f in c_funcs for r in refs.get(f, ())
+                   if r in addr_of and RODATA[0] <= addr_of[r] < RODATA[1]})
+    # items other units use too stay in the shared data: the C code reaches them through an
+    # extern, so they do not decide the range
+    owned = [(ad, r) for ad, r in used if not (users.get(r, set()) - unit_funcs)]
+    for ad, r in used:
+        if (ad, r) not in owned:
+            print(f"  (0x{ad:06X} {r}: used by other units too - keep it an extern, not in the range)")
     if not owned:
         print(f"{a.unit}: its C functions use no .rodata - leave the rodata column empty")
         return 0

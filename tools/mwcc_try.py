@@ -17,6 +17,21 @@ Examples
     tools/dk.sh python3 tools/mwcc_try.py scratch_mwcc/s01.c -c all -F "-O2" -F "-O4,p" -j 8
     tools/dk.sh python3 tools/mwcc_try.py scratch_mwcc/s01.c -c b145,b210 --matrix flags.txt
 
+    # several versions of one function, each put in place of it in the unit's C file
+    tools/dk.sh python3 tools/mwcc_try.py src/Bullet.c --variants scratch/v.c [-f func_X] [--short]
+
+--variants FILE: FILE holds versions of ONE function, each after a line `//== NAME`.
+Text before the first `//==` is put in front of every version (extra externs, helpers);
+a `//@ NAME 0xADDR` line there (or -f NAME) says which function. Each version replaces
+that function's INCLUDE_ASM line or its //@-tagged definition in SRC (rest of the unit
+unchanged), all are compiled in parallel, and one line per version is printed
+(status, bad, compiled length, score; COMPILE ERROR with the message).
+
+Numbers: "orig N" is the original function's length in instructions (its size in
+config/functions.csv minus the alignment nops: the same for every variant); "bad" counts
+differing aligned instructions plus unpaired ones; the score is equal instructions divided
+by the longer of the two lengths (0..100%).
+
 -c takes compiler ids (directory names under tools/compilers/), comma separated,
 "all", or short forms like b210 / 2.4 (unique substring of an id).
 --matrix FILE: one flag set per line (# comments allowed).
@@ -116,13 +131,18 @@ class Image:
             self._starts = sorted(s)
         return self._starts
 
-    def extent(self, addr):
-        """Words of the original function at addr, trailing nop padding removed."""
+    def extent(self, addr, size=None):
+        """Words of the original function at addr, trailing nop padding removed. With the
+        function's size (config/functions.csv) the length is exact; without it the end is
+        guessed from the next likely function start."""
         import bisect
-        st = self.starts()
-        k = bisect.bisect_right(st, addr)
-        end = st[k] if k < len(st) else TEXT_END
-        end = min(end, addr + 0x4000)
+        if size:
+            end = addr + size
+        else:
+            st = self.starts()
+            k = bisect.bisect_right(st, addr)
+            end = st[k] if k < len(st) else TEXT_END
+            end = min(end, addr + 0x4000)
         ws = [self.word(a) for a in range(addr, end, 4)]
         n = len(ws)
         while ws and ws[-1] == 0:
@@ -131,6 +151,17 @@ class Image:
         if ws and len(ws) < n and is_jump(ws[-1]):
             ws.append(0)
         return ws
+
+
+def function_sizes():
+    """address -> size from config/functions.csv (the split's function table), {} if missing."""
+    path = os.path.join(ROOT, "config", "functions.csv")
+    out = {}
+    if os.path.exists(path):
+        import csv
+        for r in csv.DictReader(open(path)):
+            out[int(r["addr"], 16)] = int(r["size"], 16)
+    return out
 
 
 def is_jump(w):
@@ -264,7 +295,8 @@ def compare(orig, comp, rels, base, gp):
     else:
         status = "diff"
     n = max(len(orig), len(comp))
-    score = 100.0 * (n - bad) / n if n else 100.0
+    good = sum(1 for r in rows if r[2])
+    score = 100.0 * good / n if n else 100.0   # equal instructions / longer side: 0..100
     return dict(status=status, bad=bad, n_orig=len(orig), n_comp=len(comp), score=score,
                 rows=rows, syms=syms, inconsistent=inconsistent, rinfo=rinfo)
 
@@ -442,6 +474,108 @@ def check_data(obj, implied, img):
     return bad
 
 
+def split_variants(path):
+    """(prefix, target tag or None, [(name, text)]) from a variants file: text before the
+    first `//== NAME` line is shared by every variant; `//@ NAME 0xADDR` in it names the
+    target function."""
+    txt = open(path, encoding="latin-1").read()
+    parts = re.split(r"^//==[ \t]*(\S*)[^\n]*\n", txt, flags=re.M)
+    prefix, rest = parts[0], parts[1:]
+    tag = re.search(r"^//@\s*(\w+)\s+(0x[0-9A-Fa-f]+)[^\n]*\n?", prefix, re.M)
+    if tag:
+        prefix = prefix[:tag.start()] + prefix[tag.end():]
+    vs = [(rest[k] or "v%d" % (k // 2 + 1), rest[k + 1]) for k in range(0, len(rest), 2)]
+    return prefix, (tag.group(1), int(tag.group(2), 16)) if tag else None, vs
+
+
+def substitute(src_text, name, addr, body):
+    """src_text with function `name` (its INCLUDE_ASM line, or its //@-tagged definition up
+    to the next `}` in column 0) replaced by `body`; None if neither is found."""
+    tagline = "//@ %s %#x\n" % (name, addr)
+    m = re.search(r'^INCLUDE_ASM\("[^"]+",\s*%s\);[^\n]*\n' % re.escape(name), src_text, re.M)
+    if m:
+        return src_text[:m.start()] + tagline + body.rstrip() + "\n" + src_text[m.end():]
+    m = re.search(r"^//@\s*%s\s+0x[0-9A-Fa-f]+[^\n]*\n" % re.escape(name), src_text, re.M)
+    if m:
+        e = re.compile(r"^\}[^\n]*\n", re.M).search(src_text, m.end())
+        if e:
+            return src_text[:m.start()] + tagline + body.rstrip() + "\n" + src_text[e.end():]
+    return None
+
+
+def run_variants(a):
+    """--variants: put each variant of one function into the C file in place of the function
+    and compare only that function; one line per variant."""
+    prefix, tag, vs = split_variants(a.variants)
+    if not vs:
+        sys.exit("--variants: no `//== NAME` lines in %s" % a.variants)
+    if a.func:
+        n, _, ad = a.func[0].partition("@")
+        tag = (n, int(ad, 16) if ad else (tag[1] if tag and tag[0] == n else None))
+    if not tag:
+        sys.exit("--variants: name the function with -f NAME[@ADDR] or a //@ NAME 0xADDR line before the first //==")
+    name, addr = tag
+    if addr is None:
+        addr = dict(parse_annotations(a.src)).get(name)
+        m = re.search(r"_([0-9A-F]{8})$", name)
+        addr = addr if addr is not None else (int(m.group(1), 16) if m else None)
+    if addr is None:
+        sys.exit("--variants: no address for %s" % name)
+    src = os.path.abspath(a.src)
+    src_text = open(src, encoding="latin-1").read()
+    repo_inc = os.path.join(ROOT, "include")
+    extra = ["-I" + os.path.abspath(d) for d in a.incs + [os.path.dirname(src), repo_inc]]
+    flags = a.flags[0] if a.flags else DEFAULT_FLAGS
+    ccid = resolve_ccs(a.cc)[0]
+    cc_exe(ccid)
+    outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_var_")
+    jobs = []
+    for k, (vname, body) in enumerate(vs):
+        # the shared text (externs, helpers) goes in front of each variant
+        txt = substitute(src_text, name, addr, (prefix.strip() + "\n\n" if prefix.strip() else "") + body)
+        if txt is None:
+            sys.exit("--variants: %s has neither an INCLUDE_ASM line nor a //@-tagged definition in %s" % (name, a.src))
+        d = os.path.join(outdir, "v%02d" % k)
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, os.path.basename(src))
+        open(path, "w", encoding="latin-1").write(txt)
+        jobs.append((vname, path, d))
+    sizes = function_sizes()
+    img = Image(a.elf)
+    orig0 = img.extent(addr, sizes.get(addr))
+    with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        res = list(ex.map(lambda j: compile_one(ccid, flags, j[1], j[2], extra), jobs))
+    wid = max(len(v) for v, _, _ in jobs)
+    print("%s %#x: %d variants, orig %d insns   (%s %s)" % (name, addr, len(jobs), len(orig0), ccid, flags))
+    best = None
+    for (vname, path, d), (obj, msg, cmd) in zip(jobs, res):
+        if obj is None:
+            ls = [l.lstrip("#").strip() for l in msg.splitlines()]
+            k = next((i for i, l in enumerate(ls) if l.startswith("Error")), None)
+            why = ("%s  (at: %s)" % (ls[k + 1] if k + 1 < len(ls) else "", ls[k - 1] if k else "")
+                   if k is not None else (ls[-1] if ls else ""))
+            print("  %-*s COMPILE ERROR  %s" % (wid, vname, why))
+            continue
+        funcs = read_obj(obj)
+        if name not in funcs:
+            print("  %-*s missing (no function %s in the object)" % (wid, vname, name))
+            continue
+        body, rels = funcs[name]
+        comp = list(struct.unpack("<%dI" % (len(body) // 4), body))
+        r = compare(orig0, comp, rels, addr, a.gp)
+        print("  %-*s %-6s %3d bad  comp %3d  %5.1f%%%s" % (wid, vname, r["status"], r["bad"], len(comp), r["score"],
+              ("  inconsistent: " + ",".join(r["inconsistent"])) if r["inconsistent"] else ""))
+        if (a.diff or a.short) and not (a.short and r["status"] == "MATCH"):
+            print_diff("%s [%s]" % (name, vname), addr, orig0, comp, r, only_bad=a.short)
+        if best is None or r["score"] > best[1]:
+            best = (vname, r["score"], r["status"])
+    if best:
+        print("best: %s (%s, %.1f%%)" % (best[0], best[2], best[1]))
+    if not a.keep:
+        shutil.rmtree(outdir, ignore_errors=True)
+    sys.exit(0 if best and best[2].startswith("MATCH") else 1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
@@ -463,7 +597,12 @@ def main():
     ap.add_argument("-g", "--grid", action="store_true",
                     help="one line per combination: M = match, m = match with symbol "
                          "inconsistency, number = differing instructions")
+    ap.add_argument("--variants", metavar="FILE",
+                    help="try each variant in FILE (blocks after `//== NAME` lines) in place of one "
+                         "function of SRC; one result line per variant")
     a = ap.parse_args()
+    if a.variants:
+        return run_variants(a)
     if a.grid:
         a.quiet = True
     if a.data:
@@ -492,7 +631,8 @@ def main():
         flagsets = [DEFAULT_FLAGS]
     ccs = resolve_ccs(a.cc)
     img = Image(a.elf)
-    origs = {n: img.extent(ad) for n, ad in fns}
+    sizes = function_sizes()
+    origs = {n: img.extent(ad, sizes.get(ad)) for n, ad in fns}
     # attached form: MWCC reads a separate "/work/..." argument as an option. include/ of
     # the repo is always on the path so src/ files (common.h) compile as they are.
     repo_inc = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
@@ -540,7 +680,7 @@ def main():
             # The original extent is a heuristic (next detected start). If the
             # compiled code is shorter and the rest of the original begins at a
             # 16-byte boundary right after a return, trust the compiled length.
-            if len(orig) > len(comp) and orig[:len(comp)] and (ad + 4 * len(comp)) % 16 == 0:
+            if ad not in sizes and len(orig) > len(comp) and orig[:len(comp)] and (ad + 4 * len(comp)) % 16 == 0:
                 if len(comp) >= 2 and comp[-2] == 0x03E00008:
                     orig = orig[:len(comp)]
             res = compare(orig, comp, rels, ad, a.gp)

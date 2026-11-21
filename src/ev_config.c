@@ -2,6 +2,7 @@
 #include "linkdata.h"
 #include "macros.h"
 #include "sc_ubase.h"
+#include "types.h"
 
 #define EV_NUM 0xB0     /* number of event slots */
 
@@ -46,22 +47,10 @@ extern u8 D_00369470[];         /* .data, 0x1C entries */
 extern int D_0039C5C0;          /* .sbss (outside this unit): 0 = use cur/f320, 1 = f318/f321 */
 extern u32 D_0039C610;
 extern u32 D_0039C614;
-extern u32 D_004E2F70[];        /* flag word (bss, absolute) */
 extern int D_0039C890[];        /* bss, absolute; just before the mode block */
-
-/* Mode block 0x39C894 (bss, owner unknown). Same layout as Mode39C894 in
- * StateInitialize.c - should move to a shared header (include/types.h). */
-typedef struct {
-    int prev;   /* 0x39C894 */
-    int cur;    /* 0x39C898 */
-    int next;   /* 0x39C89C */
-    int req;    /* 0x39C8A0 */
-} Mode39C894;
-extern Mode39C894 D_0039C894;
+/* Mode39C894 D_0039C894 (the mode block right after it): include/types.h */
 
 extern void func_001DE600(void);
-extern u32 func_00102650(int arc, int idx);    /* file.c: LINKDATA entry size */
-extern void *func_00102D00(u32 size);          /* allocator */
 
 /* .sbss of this unit: a linear work buffer [D_0039C5F8, D_0039C5FC), next free D_0039C600 */
 extern u8 *D_0039C5F8;
@@ -71,9 +60,7 @@ extern u8 *D_0039C600;
 extern u8 *D_0039C604;
 extern u8 *D_0039C608;
 extern u8 *D_0039C60C;
-extern void *func_00102D80(u32 align, u32 size);   /* aligned allocator */
 
-extern void func_00118BC0(void *p, u32 size);
 void func_00216810(u32 n, int on, u32 *bits);
 u32 func_00216860(u32 n, u32 *bits);
 void func_00216890(u32 *bits);

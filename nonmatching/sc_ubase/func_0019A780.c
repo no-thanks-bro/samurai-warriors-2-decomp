@@ -1,4 +1,5 @@
 /* func_0019A780 - NON-MATCHING: 123 bad of 354 (67.5%). Time-boxed (5 runs).
+ * Harness now (exact original length, score = equal insns / longer side): 123 bad, orig 354 / compiled 379 insns, 73.4%.
  * Structure is right (first try at the probe, two-level retry loop with the scratchpad
  * rand() at 0x7000015C, CLAMP to 0..0x63F, /5000 cells). Residuals:
  *  - the VU0 sin/cos block (vcallms 0x20) gets a nop between "mfc1 $9" and "qmtc2.ni $9":
