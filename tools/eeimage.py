@@ -94,9 +94,7 @@ def decode_branch(w, pc):
         if rt in REGIMM_BRANCH_RT:
             t = (pc + 4 + (s16(w & 0xFFFF) << 2)) & 0xFFFFFFFF
             rs = (w >> 21) & 31
-            if rt in (0x10, 0x11, 0x12, 0x13):
-                if rt == 0x11 and rs == 0:
-                    return ("bal", t)
+            if rt in (0x10, 0x11, 0x12, 0x13):   # bltzal/bgezal(l): calls, not intra-function
                 return ("bal", t)
             if rt == 1 and rs == 0:          # bgez zero = unconditional
                 return ("bu", t)

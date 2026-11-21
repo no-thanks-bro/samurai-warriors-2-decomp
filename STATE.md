@@ -61,7 +61,8 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 - [x] Extract ISO, find main ELF, identify compiler / SDK / symbols → `docs/triage.md`
 - [x] Reproducible toolchain in Docker (binutils-mips, splat) → `docs/toolchain.md`
 - [x] splat config + Milestone 1: byte-identical rebuild → `docs/build.md` (**done 2026-11-21**, verified by main session)
-- [ ] Segment map: source-file / library boundaries → `docs/segments.md`, `config/file_map.csv` (agent running)
+- [x] Segment map: source-file / library boundaries → `docs/segments.md`, `config/file_map.csv`, `config/functions.csv` (**done 2026-11-21**)
+- [ ] C build workflow: MWCC C in the real build, progress counter, `docs/decomp_guide.md` (agent running)
 - [x] Get MWCC, find the exact build/flags that match a few functions → `docs/compiler.md` (**done 2026-11-21**, verified by main session: 20/20)
 
 ## Done
@@ -84,8 +85,26 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   20 of 20 sample functions match byte for byte (5 were holdouts written after the flags
   were fixed). Their C is saved in `src/_pending/matched_samples.c` until the C build
   workflow places them in real source files. Compare tool: `tools/mwcc_try.py`.
+- 2026-11-21: **Segment map done** (`tools/segmap.py` regenerates it in ~2 s).
+  6,109 functions: **4,974 MWCC game functions = 2,215,120 bytes (the progress
+  denominator)**, 938 GCC library, 197 hand-written asm (163 syscall stubs). 420 text units
+  (360 game, 59 library, crt0); all 47 `__FILE__` names land in separate units. 194
+  functions named (syscall stubs + some SDK). Corrected section map: .data 0x35D600,
+  second VU block 0x370100–0x374210, .rodata 0x374300, .sdata 0x39BF00, .sbss 0x39C380,
+  .bss 0x39C880–0x615000. MWCC zones: 0x100240–0x107928, 0x1145F0–0x119208,
+  0x143B50–0x16F7D0, 0x1713B0–0x356100.
+- First decomp targets (small, integer-only, named): `StateInitialize.c`
+  0x161110–0x161620 (8 funcs), `file.c` 0x1023E0–0x1029F0 (10 funcs, holds the LINKDATA
+  loader with 125 callers), `HorseModel.c` 0x2F3750–0x2F3AD0 (5 funcs). Backups:
+  FlagModel.c, SeManager.c.
 
 ## Lessons learned
+
+- Unit boundaries: only compiler switches and differently-named neighbours are certain.
+  Most cuts are "safe to split the build at" but not proven real file borders — treat
+  unit names without a `__FILE__` string as placeholders, and expect to merge units later.
+- Each object's data/rodata/sdata/bss follows text link order (verified on the 8 Sony
+  libs and all 47 `__FILE__` strings) — use this to place C-emitted data.
 
 - The ELF's "MW MIPS C Compiler (2.4.1.01)" string is written by the **linker**, not the
   compiler — it says nothing about the compiler build.
