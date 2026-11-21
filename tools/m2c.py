@@ -81,6 +81,28 @@ UCVT_TERN = re.compile(
     r"\(\((?P=x) >> 1\) \| \((?P=x) & 1\)\)")
 
 
+def jump_tables(text: str) -> str:
+    """The function's jump tables (`jtbl_X` referenced by its code) as an .rodata block for
+    m2c, copied from the asm data files (m2c fails with 'jump table is not provided'
+    otherwise). Only `.word` lines between `dlabel jtbl_X` and `enddlabel jtbl_X`."""
+    names = sorted(set(re.findall(r"\b(jtbl_[0-9A-Fa-f]{8})\b", text)))
+    if not names:
+        return ""
+    out = []
+    files = list((ROOT / "asm").rglob("*.s"))
+    for name in names:
+        if re.search(r"^\s*dlabel %s\b" % name, text, re.M):
+            continue   # already in the function's file
+        for fp in files:
+            src = fp.read_text(errors="replace")
+            m = re.search(r"^\s*dlabel %s\b(.*?)^\s*enddlabel %s\b" % (name, name), src, re.M | re.S)
+            if m:
+                words = [l.split("*/")[-1].strip() for l in m.group(1).splitlines() if ".word" in l]
+                out += ["", ".section .rodata", "glabel %s" % name] + words
+                break
+    return "\n".join(out) + "\n" if out else ""
+
+
 def context_file(unit: str) -> str:
     """The unit's C file run through cpp (INCLUDE_ASM lines vanish), for --context."""
     src = ROOT / "src" / f"{unit}.c"
@@ -110,7 +132,7 @@ def main():
     path, text = funcasm.find(name, addr)
     if path is None:
         sys.exit(f"m2c.py: {name} not found under asm/")
-    asm = preprocess(text)
+    asm = preprocess(text) + jump_tables(text)
     if a.show_asm:
         print(asm)
         return 0

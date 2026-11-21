@@ -59,10 +59,10 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 2.437% — 352 / 4,974 game functions, 53,984 / 2,215,120 bytes** in
-matching C inside the real build (35 C units), sha1 OK; all 35 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 7).
-Nothing is waiting in `staging/` except the VU0 study's files (`staging/vu0/`).
+complete. **Progress: 3.144% — 403 / 4,974 game functions, 69,648 / 2,215,120 bytes** in
+matching C inside the real build (37 C units), sha1 OK; all 37 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 8).
+Waiting outside the build: 31 matched VU0 functions in `staging/vu0/`.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -93,22 +93,20 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 8 (agent a5acd2ef1b2707ec6, the only agent in the real build): `saveload.c`,
-  `Field.c`, `StateConfig.c`, `Stage.c`, `im_manager.c` by lowest VU0 share; told that
-  VU0 is solved and `include/vu0.h` exists.
-- Batch 9 (harness-only → `staging/tu_00151020.c`, `docs/notes/batch9.md`): first cold
-  use of the VU0 helpers on a VU0-heavy unit.
-- **Waiting for a real-build slot:** promote the 31 matched VU0 functions in
-  `staging/vu0/<Unit>__func_XXXXXXXX.c` (9 belong to existing C units: Bullet 0x1B4BD0 +
-  0x1B4D70, RelayCamera 0x343A10 + 0x343BA0, SecretsScene 0x1FA780, ObjAction 0x2BA170,
-  MotionManager 0x17A890, tu_00332E20 0x3334C0 + 0x3358B0; 22 are in asm units), rewrite
-  guide §7 from `docs/notes/vu0_study.md` §10, note in `docs/compiler.md` that no pragma
-  or flag is involved, then delete `staging/vu0/` (`include/vu0.h` is the live copy).
-- Then: go back for the skipped VU0 functions in existing C units (all class A:
-  SecretsScene 0x1FA870/0x1FAA80, ModelManager 0x1C4330, ObjAction 0x2BA210; StgTexture
-  5 A + 8 B + 2 D; SceneLoading 2; DistantView 2); best VU0 unit targets: tu_00151020,
-  effect, tu_0020ABD0, MotionManager, tu_00300B80, tu_00161620, tu_00332E20.
-- Known small build gap: `SceneChapterTitle` 0x3560D0 (batch 8 may fix `configure.py`).
+- Batch 9 (agent a2f69a251c5af1208, harness-only → `staging/tu_00151020.c`,
+  `docs/notes/batch9.md`, maybe `staging/vu0_extra.h`): first cold use of the VU0
+  helpers on the most VU0-heavy unit (0x151020–0x15FB70).
+- Batch 10 (the only agent in the real build): promote the 31 VU0 fix files from
+  `staging/vu0/` (9 into existing C units, 22 into asm units that become C units),
+  rewrite guide §7 from `docs/notes/vu0_study.md` §10, then the skipped VU0 functions of
+  existing C units (SecretsScene 0x1FA870/0x1FAA80, ModelManager 0x1C4330, ObjAction
+  0x2BA210, StgTexture's 15, SceneLoading 2, DistantView 2 + its 2 unattempted), then
+  the 20 unattempted StateConfig functions.
+- Then: promote batch 9; `Field.c`, `Stage.c`, `im_manager.c` (not started); best VU0
+  targets: effect, tu_0020ABD0, MotionManager, tu_00300B80, tu_00161620, tu_00332E20.
+- Open tool work: `rodata_range.py` needs real item sizes; `mwcc_try.py --data` does not
+  check spacing; mwccgap `INCLUDE_RODATA` rejects splat string items and mis-aligns an
+  asm item after a C literal (workaround: make every user of the literal C).
 - `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
@@ -205,8 +203,26 @@ Number: `tools/dk.sh ninja progress`.
   functions MATCH standalone (re-run by the main session: 31/31, data clean), fix files
   in `staging/vu0/`; helper library `include/vu0.h` (33 inline helpers; copied from
   `staging/vu0/vu0.h`). Not yet in the real build.
+- 2026-11-22: **Batch 8** → 3.144% (403 functions, 37 C units): `saveload.c` 37/38
+  (14,048 of 15,392 B), `StateConfig.c` 13/34 (20 not attempted), `SceneChapterTitle.c`
+  now 15/15 (`configure.py` adds `. = ALIGN(0x20);` before `main_TEXT_END`, so the last
+  text function builds from C). `tools/m2c.py` now handles functions with jump tables.
+  VU0 share of the remaining candidates: Field 7.5%, Stage 21.5%, im_manager 28.6%.
+  Notes: `docs/notes/batch8.md`.
 
 ## Lessons learned
+
+- **A "register swap" can be a missing call argument:** a constant loaded into an
+  argument register for a compare right before a call is that call's argument
+  (`if (x == 5) f(s, 5);`). Two functions parked as colouring-only matched once the
+  argument was added — check this before parking a colouring residual.
+- New idioms in guide §6: static callees keep `v0` too; rolled constant-count loop →
+  `#pragma opt_unroll_loops off` around the function; loads hoisted out of a loop only
+  from a `const` table; a byte read twice with nothing between → `volatile` global;
+  `xor x,x,$zero; sltiu 1` is a written-out `(x == 0)`.
+- Low-VU0 integer units go fast: saveload was 37 of 38 in one session, 44 of 51 new
+  functions within 2 runs. Remaining residual class is instruction scheduling of
+  stores/loads (saveload 0x3205E0, StateConfig 0x1EAAB0) — park on sight.
 
 - **VU0 recipe:** GCC-style `__asm__ __volatile__` inside a `static inline` function with
   `void *` parameters (destination first, Sony order), asm text starting with

@@ -167,10 +167,11 @@ typedef struct {
 } Flags4E18F0;
 extern Flags4E18F0 D_004E18F0;
 
-/* Pad state at 0x43FA4C (owner unknown; StateInitialize.c, SceneChapterTitle.c) */
+/* Pad state at 0x43FA4C (owner unknown; StateInitialize.c, SceneChapterTitle.c, saveload.c) */
 typedef struct {
     u16 trig;      /* 0x00 (0x43FA4C) pressed buttons, 0x800 = start [I] */
-    u8 pad02[0x16];
+    u16 rep;       /* 0x02 (0x43FA4E) buttons with auto-repeat? 0x1000/0x4000 = up/down [I] */
+    u8 pad04[0x14];
     u8 f18;        /* 0x18 (0x43FA64) */
     u8 f19;        /* 0x19 (0x43FA65) */
 } Pad43FA4C;
@@ -187,6 +188,7 @@ extern int D_004E2DC8[];    /* stage words [5] (StateDemo.c, SeManager.c, StgTex
 extern int D_004E2DDC[];    /* (StateDemo.c, StgTexture.c) */
 extern int D_004E2FA8[];    /* (StateDemo.c, StgTexture.c) */
 extern u32 D_004E2F70[];    /* flag word in the game state block 0x4DEAB0.. */
+extern u8 D_004E18F3[];     /* sound setting byte after D_004E18F0 (SeManager.c, StateConfig.c) */
 
 /* stage index for the stage info table (StgTexture.c, DistantView.c; same code as in
  * StateDemo 0x1C6010) */
@@ -215,6 +217,13 @@ inline u16 pad_trig(void) {
     return 0;
 }
 
+inline u16 pad_rep(void) {
+    if (pad_ok()) {
+        return D_0043FA4C.rep;
+    }
+    return 0;
+}
+
 inline int ready_4E5BCE(void) {
     u8 x = D_004E5BCE[0];
     if (x == 0 || x == 0xFF) {
@@ -239,6 +248,7 @@ u64 *func_00105980(u64 tex, int a);                 /* GS packet for a texture h
 void func_00105A20(u64 *p, int a);                  /* (StateInitialize.c, SceneChapterTitle.c) */
 void func_001BF590(int, int, int);                  /* (StateInitialize.c, SceneChapterTitle.c) */
 void func_00101440(int);                            /* (StateDemo.c, SceneChapterTitle.c) */
+int func_00103810(int);                             /* returns the old value; saved and restored (SceneChapterTitle.c, saveload.c) */
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
 ObjNode *func_00194990(int zone, int x, int y);     /* Stage.c: objects of a grid cell */
 u32 func_00196F70(void);                            /* tu_00196E60: number of stage objects */

@@ -1,7 +1,7 @@
 /* SceneChapterTitle.c -- 0x355230-0x356100 (15 functions, 0xED0 bytes).
    Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. No VU0 functions in this unit. Status: 14/15 MATCH (--data clean); the
-   last one, func_003560D0, matches too but stays INCLUDE_ASM (end-of-text padding, see there).
+   tools/mwcc_try.py. No VU0 functions in this unit. Status: 15/15 MATCH (--data clean); the
+   last one, func_003560D0, needs the .text pad in configure.py (batch 8).
    Chapter title scene: three title entries (D_00614740, 0x98 bytes each) drawn between their
    first/last frame with GS sprite packets (func_00355230), the scene's mode switch through
    the D_0039C894 block.
@@ -44,7 +44,6 @@ extern u8 D_004E5BCC[];
 extern u8 D_0039C850;
 extern int D_0039C854;
 
-int func_00103810(int);
 int func_00104B00(void *file, int vram, int a);
 int func_00104E20(void *file, int cbp, int a);
 u64 func_00107000(int a, int b);
@@ -361,9 +360,10 @@ void func_003560C0(void)
 {
 }
 
-/* func_003560D0 stays asm: it is the last function of the main text segment and its asm
-   carries the 16 zero bytes 0x3560F0-0x356100 before main_DATA_START. This C matches the
-   function itself (harness MATCH), but compiled from C the build ends .text at 0x3560F0 and
-   comes out 16 bytes short (verified batch 7):
-       void func_003560D0(void) { func_00355CE0(); }                                        */
-INCLUDE_ASM("asm/nonmatchings/SceneChapterTitle", func_003560D0);
+/* last function of the main text segment: built from C it ends at 0x3560F0; configure.py pads
+   .text to 0x20 (ALIGN before main_TEXT_END) for the 16 zero bytes before main_DATA_START */
+//@ func_003560D0 0x3560d0
+void func_003560D0(void)
+{
+    func_00355CE0();
+}

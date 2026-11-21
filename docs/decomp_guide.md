@@ -61,7 +61,8 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 
 1. **Draft:** `tools/dk.sh python3 tools/m2c.py 0x1F90B0 --ctx`
    (m2c `mipsee-mwcc-c`; `--ctx` feeds it the unit's C file for types and prototypes;
-   extra m2c options after `--`, e.g. `-- --valid-syntax`). Known m2c gaps:
+   extra m2c options after `--`, e.g. `-- --valid-syntax`; the function's jump tables are
+   copied in from the asm data files automatically). Known m2c gaps:
    - it assumes o32: arguments 5-8 (EE EABI: `$t0`-`$t3`) are missing from calls and
      signatures; m2c.py renames reads of unset `$t0`-`$t3` to `arg4`..`arg7` (add them
      to the parameter list), outgoing arguments 5-8 of calls you read from the asm;
@@ -127,7 +128,8 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      the .s of functions that are INCLUDE_ASM at configure time).
    - The last function of the main text segment (SceneChapterTitle 0x3560D0, before
      `main_DATA_START` 0x356100) carries 16 zero bytes of padding in its asm; compiled from C
-     the text ends 16 bytes early. Keep that one function as `INCLUDE_ASM` (C in a comment).
+     the text ends 16 bytes early. Solved (batch 8): configure.py inserts `. = ALIGN(0x20);`
+     before `main_TEXT_END` in splat's linker script; the function is C now.
 5. **Progress:** `tools/dk.sh ninja progress` (headline % + table of C units).
 
 ### Done = all three
@@ -151,8 +153,8 @@ Shared declarations go to `include/`:
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, the shared inlines `pad_ok()` / `pad_trig()`, `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, prototypes `func_00101440`, `func_001077F0`, `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, prototypes `func_00101440`, `func_001077F0`, `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -281,6 +283,11 @@ are the same (both are `lui`/`addiu` of the address).
   with natural alignment while the original spaces two `u8` 4 bytes apart
   (StateInitialize.c 0x39C47C/0x39C480), and it emits a unit's .bss sections in reverse
   declaration order (HorseModel.c). Keep them as externs (`extern u8 D_0039C47C;`).
+- `INCLUDE_RODATA` of a splat item holding *strings* fails in mwccgap ("Unexpected entry in
+  .rodata section" on splat's `/* hex */` comment line; floats/words work), and an asm item
+  that follows a C literal is placed by its `.align 2`, not at the original 8-aligned address.
+  For literals inside a range, make every user C and let the C object emit them (saveload:
+  "%s\n%s" was shared with two asm functions; decompiling both solved it).
 - A literal that the original shares between a C function and an asm function of the
   same unit (MWCC pools equal strings per file) would be emitted twice: use the extern.
 
@@ -334,7 +341,13 @@ leaves nops before labels by itself - never add nops by hand.
 - *Static callee keeps registers*: callers of a `static` function defined earlier in
   the file do not reload argument registers the callee leaves alone. Symptom: `jal f;
   daddu a0, s0` and then `jal g` with no `a0` setup although `a0` must be `s0` -> make the
-  callee `static` (works while asm callers in the unit still reference it).
+  callee `static` (works while asm callers in the unit still reference it). It covers `v0`
+  too: `addiu v0, %lo(D); jal f; daddu a0, v0` then `addiu a0, v0, 8` after the call = a
+  `T *const p = &D;` kept in v0 across a static leaf callee (StateConfig 0x1EACF0).
+- *A constant loaded into an argument register for a compare just before a call is that
+  call's argument*: `li a1, 5; bne v1, a1; ...; jal f` with no other `a1` set-up =
+  `if (s->f90 == 5) f(s, 5);` (saveload 0x322530: looked like a pure register swap until the
+  callee was found to take two arguments); same for `li a1, 1` before `f(s, 1)` (0x322300).
 - *Declaration order of locals*: declared first = higher s-register (also with
   initialisers: `u32 size; u8 *p = ...;` gives p s2, size s3) and higher stack address.
   `ModelInst *p = D_005D3010; int i;` swaps s0/s1 against `int i; ModelInst *p`.
@@ -395,13 +408,32 @@ leaves nops before labels by itself - never add nops by hand.
   the second argument's inline switch was `f = o->f69 & 1; ...; func(o, act_on(a1), !f);`.
 - *Two `x |= (u8)(1 << (i % 8));` statements* (one per array) instead of a shared `u8 m`
   temporary fixed the register choice of a bit-set pair.
+- *A constant-count loop the original did not unroll*: every plain form is unrolled 8x;
+  `#pragma push` / `#pragma opt_unroll_loops off` / ... / `#pragma pop` around that one function
+  gives the rolled loop (saveload 0x31FC90, 0x23000 iterations).
+- *Several selections passed as call arguments*: a `c ? a : b` macro/inline is evaluated right to
+  left across the arguments; an inline with `if (c) return a; return b;` keeps left to right
+  (saveload `msg()`).
+- *Loads hoisted out of a loop (and spilled to 16-byte stack slots)* need a `const` table:
+  `extern char *const D_00388EC0[];` (saveload 0x3205E0); 35 other functions were unaffected.
+- *A byte read twice although nothing in between could change it* = a `volatile` global
+  (`extern volatile s8 D_004E18F5[];`, StateConfig 0x1EA370; it also fixed the load order of
+  0x1EA670).
+- *Duplicated store tails are not merged*: two `sw zero, state` in different arms = the store is
+  written in both arms (`if (!x) s->state = 0; else if (...) {...} else s->state = 0;`).
+- *Switch case bodies follow source order*: when a jump table's targets are not in case order,
+  write the cases in the order of their blocks (saveload 0x322B50).
+- *`int r = 0;` at the declaration* vs `r = 0;` after the first statement changed the scheduling
+  of the function's first stores (saveload 0x322300).
 - *Chained stores of separate lui-addressed bytes store the left lvalue first*:
   `D_0047C0C9[0] = D_0047C0C8[0] = a;` stores C9 then C8 (struct members: rightmost first).
   The harness shows a swapped pair as `MATCH*`, not as a diff.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
-  `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`.
+  `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
+  `x == 0` (`(w->f20 == 0)`), with `xori 1` after it `!(x == 0)` (saveload 0x321A10; `x != 0`,
+  `!!x`, `x ? 1 : 0` all give `sltu`).
 - *Boolean result declared first*: `int r = 0; if (x >= 0x28 && x < 0x42) r = 1;
   return r;` keeps branches; `r` declared second, or the body in an inline function with x
   as a parameter, is if-converted to `slti/xori`. An inline helper *without* parameters

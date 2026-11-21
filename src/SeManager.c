@@ -137,7 +137,6 @@ typedef struct {
 } Obj4CA8AC;
 extern Obj4CA8AC *D_004CA8AC[];
 
-extern u8 D_004E18F3[];
 
 #ifdef DEFINE_DATA /* -DDEFINE_DATA: .rodata tables defined here (checked against the ELF) */
 /* 0x389820, 0x389850: per sound-library-group settings for func_00244740 */
@@ -177,7 +176,6 @@ void func_00244740(void);
 void func_00244920(void);
 void func_00244BA0(void);
 void func_002449B0(int bank, int wait);
-void func_00245070(u8 vol);
 void func_002446A0(void);
 void func_00245130(void);
 void func_002453E0(void);

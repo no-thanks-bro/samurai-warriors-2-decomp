@@ -263,6 +263,12 @@ def run_split() -> None:
     # No splat cache: a full split takes ~10 s and the cache would skip
     # rewriting asm/ files that were deleted or edited by hand.
     split.main([SPLAT_YAML], modes=["all"], verbose=False, use_cache=False)
+    # main_DATA_START is 0x356100; the last text function (SceneChapterTitle 0x3560D0) ends
+    # at 0x3560F0 when built from C (its asm carries the 16 zero bytes): pad .text to 0x20
+    # (a no-op while the padding comes from the asm)
+    ld = LD_SCRIPT.read_text()
+    ld = ld.replace("        main_TEXT_END = .;", "        . = ALIGN(0x20);\n        main_TEXT_END = .;", 1)
+    LD_SCRIPT.write_text(ld)
 
 
 # --------------------------------------------------------------------------
