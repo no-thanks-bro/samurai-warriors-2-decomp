@@ -209,8 +209,32 @@ Number: `tools/dk.sh ninja progress`.
   text function builds from C). `tools/m2c.py` now handles functions with jump tables.
   VU0 share of the remaining candidates: Field 7.5%, Stage 21.5%, im_manager 28.6%.
   Notes: `docs/notes/batch8.md`.
+- 2026-11-22: **Batch 9 (staging): `tu_00151020` 50 / 72 functions match** (13,808 of
+  60,240 B; harness re-run by the main session: exit 0, 50/50) — character
+  action/movement code, 65% VU0. 19 of 34 COP2 functions matched. 3 parked (register
+  colouring ×2; an `lbu` in a `blez` delay slot — new residual). 19 functions remain,
+  all ≥ 0x350 bytes (44,640 B). **In `staging/tu_00151020.c` — not counted yet.**
+  Full `Ch`/`Chara`, `Mov`, `Act`, `MotSet`, `HitPrm`, `Eff` layouts: `docs/notes/batch9.md` §5.
 
 ## Lessons learned
+
+- **The VU0 recipe works cold:** an agent that did not develop it recognised every COP2
+  block from `vu0_study.md` §6 at first sight, and every `include/vu0.h` helper matched
+  byte-exact as written, first time (21 COP2 functions; no new helper; no operand
+  steering needed). VU0 functions cost the same as plain ones (2.5 vs 2.3 runs each).
+  → VU0 is no longer a reason to defer a unit.
+- Pin callee parameter widths before tuning callers: one wrong width (`u16 id` in
+  func_00156EB0) broke 3 matched functions at once.
+- New idioms (examples in `docs/notes/batch9.md` §4): `return r;` with `r` uninitialised
+  gives the early-return layout with no v0 set; several 1-bit stores sharing
+  `andi tN, zero, 1` come from an inline with an int value parameter called with 0;
+  `(f32)` of a u8 gives the unsigned sequence, `(f32)(int)` the plain one;
+  `x = a; x += K;` keeps the operand order `x = a + K` swaps; `sizeof(T)/sizeof(T[0])`
+  loop bound gives `b test` + `sltiu`; a callee must be `static` when its caller keeps
+  t0–t3 live across the call.
+- What is left in a unit after one session is its large functions (≥ 0x350 B): those
+  need a different rhythm (m2c control flow first, more runs each). Plan a "large
+  functions" pass per unit rather than mixing them with small ones.
 
 - **A "register swap" can be a missing call argument:** a constant loaded into an
   argument register for a compare right before a call is that call's argument
