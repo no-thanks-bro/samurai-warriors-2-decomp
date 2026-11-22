@@ -276,7 +276,7 @@ int func_001FA7F0(Chara *p) {
         return 0;
     }
     if (p->f118 == 0x3C) {
-        Chara *q = p->f28C;
+        Chara *q = p->m.fAC;
         if (!q) {
             return 1;
         }

@@ -225,14 +225,14 @@ void func_001FC070(int a) {
     if (!(D_004E2F70[0] & 0x100000) && a != 4) {
         c = func_001FA680();
         if (c) {
-            func_001FBE10(c->f90, (u8 *)D_0039C4C0 + 0x1C0);
+            func_001FBE10(&c->f90, (u8 *)D_0039C4C0 + 0x1C0);
             c = &D_00484350[0];
         } else if (a == 3) {
             c = &D_00484350[1];
         } else {
             c = &D_00484350[0];
         }
-        func_001FBE10(c->f90, (u8 *)D_0039C4C0 + 0x1C0);
+        func_001FBE10(&c->f90, (u8 *)D_0039C4C0 + 0x1C0);
     }
 }
 
@@ -517,7 +517,7 @@ int func_001FCEE0(Chara *c) {
     for (i = 0; i < n; i++, o++) {
         if (o->f68 >= 0xC && o->f6B != 0x8F) {
             if (c && c->f11C) {
-                func_00250970(o, c->f90, c, 5);
+                func_00250970(o, &c->f90.x, c, 5);
             }
             func_00197320(o);
             o->f69 |= 7;

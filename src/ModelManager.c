@@ -168,7 +168,6 @@ u16 func_001C5CE0(int i);
 int func_001C5D00(int i);
 int func_001C5D20(int i);
 u8 func_001C5D60(int i);
-u8 func_001C5D80(int i);
 int func_001C4BA0(int i);
 void func_001C4970(void);
 int func_001C4FC0(int i);

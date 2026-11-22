@@ -94,16 +94,22 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+- **2026-11-22: batches 12 and 13 were killed by the 5-hour usage limit and resumed with
+  SendMessage.** Checkpoint state (verified by the main session): real build green,
+  3.661% (446 functions); `src/tu_00151020.c` exists as a skeleton only (promotion cut
+  off during the `Ch` → `Chara` header merge, so `staging/tu_00151020.c` does not compile
+  against the current headers until batch 13 finishes); `staging/Stage.c` 66/66,
+  `staging/im_manager.c` 52/52.
 - Batch 12 (agent acc4f114d67fa045e, harness-only): large-function pass continuing
   `staging/Stage.c` and `staging/im_manager.c` → `docs/notes/batch12.md`.
-- Batch 13 (the only agent in the real build): promote `staging/tu_00151020.c` (+ the 4
-  fix files left in `staging/vu0/`), then the backlog: StgTexture 8 unattempted,
-  MotionManager 15 VU0, tu_00332E20 17 VU0, StateConfig 20, Field's remaining functions.
-- Then: promote Stage / im_manager after batch 12 (note `src/Stage.c` and
-  `src/im_manager.c` already exist with one/two VU0 functions each — merge);
-  large-function pass on tu_00151020 (19 functions, 44.6 KB); DistantView's three
-  packet builders share one packet-pointer macro style (work it out once → 3 functions);
-  VU0-heavy units: effect, tu_0020ABD0, tu_00300B80, tu_00161620, tu_00147B30.
+- Batch 13 (agent af1dd29fbc5ab3921, the only agent in the real build): finish promoting
+  `staging/tu_00151020.c` (+ the 4 fix files in `staging/vu0/`), then the backlog:
+  MotionManager VU0, tu_00332E20 VU0, StgTexture 8, StateConfig 20, Field.
+- Then: promote Stage / im_manager after batch 12 (`src/Stage.c`, `src/im_manager.c`
+  already exist with a few VU0 functions — merge); large-function pass on tu_00151020
+  (19 functions, 44.6 KB); DistantView's three packet builders (one shared
+  packet-pointer macro style); VU0-heavy units: effect, tu_0020ABD0, tu_00300B80,
+  tu_00161620, tu_00147B30.
 - Open tool work: `rodata_range.py` item sizes; `--data` spacing check; mwccgap
   `INCLUDE_RODATA` string items. `tools/split_stats.py` / `tools/shift_test.py` not
   re-run since per-unit asm.
@@ -232,6 +238,12 @@ Number: `tools/dk.sh ninja progress`.
   Notes: `docs/notes/batch10.md`.
 
 ## Lessons learned
+
+- **Usage limit hit again (2026-11-22)** with only 2 agents, after ~10 long agent
+  sessions in one 5-hour window (each used 400–600k tokens). Two agents at a time is not
+  enough of a brake on its own: also cap the work per agent (shorter target lists, ask
+  for the report earlier) so sessions end around 300k tokens, and prefer one long-lived
+  build agent plus one staging agent rather than back-to-back relaunches.
 
 - **VU0 in the real build:** 21 attempted, 16 matched; in the parked ones the VU0 blocks
   were exact and only the surrounding C differed. Operand-register swaps were fixed each

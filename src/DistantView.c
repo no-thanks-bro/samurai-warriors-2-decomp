@@ -57,7 +57,6 @@ void func_0023AB60(int i)
 }
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) DvVec;
-extern f32 func_00137080(f32, f32);
 
 /* camera direction angles; mula.s takes the RIGHT product of x*x + z*z */
 //@ func_0023ABD0 0x23ABD0

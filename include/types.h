@@ -30,28 +30,168 @@ typedef struct {
 } Mode39C894;
 extern Mode39C894 D_0039C894;
 
+/* 16-byte vector (x, y, z, w) of the shared structs below. Named QVec here because many C
+ * units define their own `Vec` with the same layout; a unit that works on Chara writes
+ * `typedef QVec Vec;` instead (tu_00151020.c). */
+typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) QVec;
+
+struct Chara;
+struct Atk;
+struct MotSet;
+
+/* Current action record of a character (Mov.f30 / f34). tu_00151020.c. */
+typedef struct {
+    u16 f00;            /* 0x00 action id */
+    u8 pad02[4];
+    s16 f06;            /* 0x06 */
+    u8 pad08[0xC];
+    struct Atk *f14;    /* 0x14 attack record (tu_00151020.c Atk) */
+    u32 f18;            /* 0x18 flags */
+    u32 f1C;            /* 0x1C flags */
+} Act;
+
+/* Movement block of a character, Chara + 0x1E0 (0xB0 bytes). tu_00151020.c. */
+typedef struct {
+    QVec v00;           /* 0x1E0 */
+    QVec v10;           /* 0x1F0 knock-back direction */
+    QVec v20;           /* 0x200 */
+    Act *f30;           /* 0x210 current action */
+    Act *f34;           /* 0x214 previous action */
+    u8 pad38[4];
+    f32 f3C;            /* 0x21C */
+    u8 pad40[4];
+    f32 f44;            /* 0x224 */
+    f32 f48;            /* 0x228 speed */
+    f32 f4C;            /* 0x22C */
+    u8 pad50[4];
+    f32 f54;            /* 0x234 */
+    f32 f58;            /* 0x238 direction (atan2) */
+    u8 pad5C[0x20];
+    s8 b7C_0 : 1;       /* 0x25C */
+    s8 b7C_1 : 1;
+    u8 pad7D[3];
+    s16 f80[6];         /* 0x260 effect ids, -1 = free */
+    u8 pad8C[4];
+    struct Chara *f90;  /* 0x270 lock-on target */
+    u8 f94;             /* 0x274 */
+    u8 f95;             /* 0x275 */
+    u8 f96;             /* 0x276 */
+    u8 pad97[0x9C - 0x97];
+    s8 b9C_0 : 1;       /* 0x27C */
+    s8 b9C_1 : 1;
+    s8 b9C_2 : 1;
+    s8 b9C_3 : 1;
+    s8 b9C_4 : 1;
+    s8 b9C_5 : 1;
+    s8 b9C_6 : 1;
+    s8 b9C_7 : 1;
+    u8 pad9D[3];
+    struct Chara *fA0;  /* 0x280 grab link: holder */
+    struct Chara *fA4;  /* 0x284 grab link: held */
+    struct Chara *fA8;  /* 0x288 */
+    struct Chara *fAC;  /* 0x28C (SecretsScene.c 0x1FA7F0) */
+} Mov; /* 0xB0 */
+
 /* Character object, 0x630 bytes; table of 143 at 0x484350 (D_00484350, SeManager.c).
- * SecretsScene.c and StgTexture.c pass pointers to it. Offsets [V], meanings [I]. */
+ * Layout mostly from tu_00151020.c (the character action / movement code); SecretsScene.c,
+ * SeManager.c and StgTexture.c use it too. Offsets [V], meanings [I]. */
 typedef struct Chara {
-    u8 pad000[0x90];
-    float f90[4];       /* 0x90 position (vector; StgTexture passes &f90 to VU0 code) */
-    u8 pad0A0[0x118 - 0xA0];
+    u8 pad000[0x40];
+    QVec f40;           /* 0x040 */
+    QVec f50;           /* 0x050 rotation? (.y = direction) */
+    QVec f60;           /* 0x060 scale (x used as scalar) */
+    QVec f70;           /* 0x070 */
+    QVec f80;           /* 0x080 */
+    QVec f90;           /* 0x090 position (StgTexture passes &f90 to VU0 code) */
+    QVec fA0;           /* 0x0A0 */
+    QVec fB0;           /* 0x0B0 */
+    QVec fC0;           /* 0x0C0 */
+    u8 pad0D0[0x40];
+    struct MotSet *f110; /* 0x110 motion set (tu_00151020.c MotSet) */
+    struct Chara *f114; /* 0x114 */
     int f118;           /* 0x118 kind (0x3C special, 0x3D..0x3F checked by SeManager) */
     int f11C;           /* 0x11C (StgTexture 0x1FCEE0: nonzero = ...) */
-    u8 pad120[0x14E - 0x120];
-    u8 f14E;            /* 0x14E */
-    u8 pad14F[0x178 - 0x14F];
+    u8 pad120[0x1C];
+    u32 f13C;           /* 0x13C flags */
+    u8 pad140[8];
+    u16 f148;           /* 0x148 */
+    u16 f14A;           /* 0x14A */
+    u8 f14C;
+    u8 f14D;            /* 0x14D */
+    u8 f14E;            /* 0x14E side / player index */
+    u8 f14F;            /* 0x14F */
+    u8 pad150[4];
+    u8 f154;            /* 0x154 */
+    u8 f155;
+    u8 f156;            /* 0x156 */
+    u8 f157;            /* 0x157 */
+    u8 f158;
+    u8 f159;            /* 0x159 */
+    u8 f15A;            /* 0x15A */
+    u8 f15B;            /* 0x15B index into D_00484350 */
+    u16 f15C;           /* 0x15C */
+    s16 f15E;           /* 0x15E */
+    f32 f160;           /* 0x160 */
+    f32 f164;           /* 0x164 */
+    u8 pad168[0x172 - 0x168];
+    u16 f172;           /* 0x172 */
+    u16 f174;           /* 0x174 */
+    u8 pad176[2];
     s16 f178;           /* 0x178 index into D_004E5BE0.e[] */
-    u8 pad17A[0x185 - 0x17A];
-    u8 f185;            /* 0x185 */
-    u8 pad186[0x198 - 0x186];
-    s8 b0 : 1;          /* 0x198 */
-    s8 b1 : 1;
-    u8 pad199[0x28C - 0x199];
-    struct Chara *f28C; /* 0x28C */
+    u8 pad17A[2];
+    u8 f17C;            /* 0x17C */
+    u8 pad17D;
+    u8 f17E;            /* 0x17E */
+    u8 f17F;            /* 0x17F level? (x60, x100/3) */
+    u8 pad180[2];
+    u8 f182;            /* 0x182 */
+    u8 pad183[2];
+    u8 f185;            /* 0x185 (SecretsScene.c) */
+    u8 pad186[2];
+    u16 f188;           /* 0x188 */
+    u8 pad18A[6];
+    s16 f190;           /* 0x190 */
+    u8 pad192[2];
+    s16 f194;           /* 0x194 */
+    u8 pad196[2];
+    s8 b198_0 : 1;      /* 0x198 */
+    s8 b198_1 : 1;      /* (SeManager.c) */
+    u8 pad199[3];
+    s8 b19C_0 : 1;      /* 0x19C */
+    s8 b19C_1 : 1;
+    s8 b19C_2 : 1;
+    s8 b19C_3 : 1;
+    s8 b19C_4 : 1;
+    s8 b19C_5 : 1;
+    s8 b19C_6 : 1;
+    s8 b19C_7 : 1;
+    s8 b19D_0 : 1;      /* 0x19D */
+    s8 b19D_1 : 1;
+    s8 b19D_2 : 1;
+    s8 b19D_3 : 1;
+    s8 b19D_4 : 1;
+    s8 b19D_5 : 1;
+    s8 b19D_6 : 1;
+    s8 b19D_7 : 1;
+    s8 b19E_0 : 1;      /* 0x19E */
+    s8 b19E_1 : 1;
+    s8 b19E_2 : 1;
+    s8 b19E_3 : 1;
+    s8 b19E_4 : 1;
+    s8 b19E_5 : 1;
+    s8 b19E_6 : 1;
+    s8 b19E_7 : 1;
+    s8 b19F_0 : 1;      /* 0x19F */
+    s8 b19F_1 : 1;
+    u8 pad1A0[0x1B4 - 0x1A0];
+    void *f1B4;         /* 0x1B4 */
+    s16 f1B8;           /* 0x1B8 */
+    u8 pad1BA[0x1D0 - 0x1BA];
+    QVec f1D0;          /* 0x1D0 */
+    Mov m;              /* 0x1E0 */
     u8 pad290[0x630 - 0x290];
 } Chara; /* 0x630 */
-extern Chara D_00484350[143];  /* SeManager.c, StgTexture.c */
+extern Chara D_00484350[143];  /* SeManager.c, StgTexture.c, tu_00151020.c */
 
 /* Big object at 0x4E5BE0 (253 functions in 65 units use it): 0x184 unit slots of 0x88
  * bytes; slots 2 and 3 (0x4E5CF0, 0x4E5D78) are the two players. (SeManager.c, StateDemo.c) */
@@ -262,6 +402,7 @@ void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
 /* tu_002081B0: byte k of object record id. The callee masks id to u16 (andi 0xFFFF), but
  * declared `int` here: StgTexture.c passes an `int id` without a mask. */
 u8 func_002081B0(int id, int k);
+f32 func_00137080(f32 x, f32 z);                    /* atan2-like (DistantView.c, tu_00151020.c) */
 
 /* current camera / view (0x1C0: view matrix), set by RelayCamera.c and others; 184 refs
  * (RelayCamera.c, StgTexture.c, Bullet.c) */

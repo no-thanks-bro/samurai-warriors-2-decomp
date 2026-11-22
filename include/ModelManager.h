@@ -9,5 +9,6 @@ extern u64 D_0039C500;
 extern u64 D_0039C508;      /* texture handle used for model resource 0x3C */
 
 float func_001C5C10(float a, float b);   /* (Bullet.c) */
+u8 func_001C5D80(int i);                 /* (tu_00151020.c) */
 
 #endif /* MODELMANAGER_H */

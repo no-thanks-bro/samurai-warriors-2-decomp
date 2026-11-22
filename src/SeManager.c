@@ -532,7 +532,7 @@ void func_00244E70(void) {
     int i;
     Chara *c;
     for (i = 0, c = D_00484350; i < 143; i++, c++) {
-        if (c->b1) {
+        if (c->b198_1) {
             func_0016BB80(c);
             if ((u32)(c->f118 - 0x3D) < 3) {
                 func_0020DA00(&D_004E5BE0.e[c->f178]);
