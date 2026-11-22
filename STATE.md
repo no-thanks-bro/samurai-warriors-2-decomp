@@ -279,8 +279,30 @@ Number: `tools/dk.sh ninja progress`.
   `__fixunssfdi = 0x124A58` added to `config/symbol_addrs.txt` (MWCC emits a call to that
   name itself for a float→u64 cast, so the libgcc function must carry the real name).
   Notes: `docs/notes/batch18.md`.
+- 2026-11-22: **Batch 19 (staging copy): `StateConfig.c` now 30 / 34 (13,648 of
+  17,136 B = 80%)** — harness re-run by the main session: exit 0, 30/30, 7 data items
+  clean; `src/StateConfig.c` untouched. +6 functions, +7,344 B. **`staging/StateConfig.c`
+  is a full replacement for the real file — not swapped in yet.** Proposed rodata range
+  0x37AFC0–0x37B110 (unconfirmed). 4 parked: 0x1EAAB0 (57.8%), 0x1EA8C0 (82.1%),
+  0x1EB700 (98.6%, one lui-register swap), 0x1EC600 (90.1%, globals read twice).
+  Promotion list (statics `func_001EA370`, `func_001EA430`; header moves; the
+  0x2FCF30-family draw callees must keep `u8` parameters): `docs/notes/batch19.md`.
 
 ## Lessons learned
+
+- Make a same-file callee `static` even when nothing is live across the call: if the code
+  before the call merely avoids a register, the caller knows the callee's clobber set
+  (0x1EC170: 13 bad → 0).
+- Callee parameter types set argument LOAD ORDER: `u8` parameters load u8 globals in the
+  original order, `int` parameters load them first and the handle last (0x1EE000: 57
+  bad → 0). Shared prototypes must therefore keep the exact widths.
+- `b +4; ld ra` lands on the first unconditional jump to the epilogue in source order —
+  place an explicit `return;` (or `default: return;`) to move it. Compare spellings:
+  `x > C` → `slti at, C+1; bnez`; `x <= C` → `slti at, C+1; beqz`; `x >= C` → `slti vN`.
+- The "global read twice" residual (0x1EC600) reproduces only when several globals are
+  reached through ONE base symbol — a hint that the original treats that work block
+  (0x582950) as one struct; the harness rejects it because relocations then name another
+  symbol. Open question for a later study: struct-typed work blocks vs splat's symbols.
 
 - A `static` C function called by a function that is still asm in the same unit links
   fine (local symbol + `R_MIPS_26` relocations) — no workaround needed.
