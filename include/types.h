@@ -122,7 +122,7 @@ typedef struct Chara {
     u8 f14F;            /* 0x14F */
     u8 pad150[4];
     u8 f154;            /* 0x154 */
-    u8 f155;
+    u8 f155;            /* 0x155 side (MotionManager.c 0x173C10) */
     u8 f156;            /* 0x156 */
     u8 f157;            /* 0x157 */
     u8 f158;
@@ -143,7 +143,8 @@ typedef struct Chara {
     u8 pad17D;
     u8 f17E;            /* 0x17E */
     u8 f17F;            /* 0x17F level? (x60, x100/3) */
-    u8 pad180[2];
+    u8 f180;            /* 0x180 (MotionManager.c: row of D_00378680) */
+    u8 pad181;
     u8 f182;            /* 0x182 */
     u8 pad183[2];
     u8 f185;            /* 0x185 (SecretsScene.c) */
@@ -183,10 +184,17 @@ typedef struct Chara {
     s8 b19E_7 : 1;
     s8 b19F_0 : 1;      /* 0x19F */
     s8 b19F_1 : 1;
+    s8 b19F_2 : 1;
+    s8 b19F_3 : 1;      /* (MotionManager.c 0x171540) */
+    s8 b19F_4 : 1;
+    s8 b19F_5 : 1;
+    s8 b19F_6 : 1;
+    s8 b19F_7 : 1;
     u8 pad1A0[0x1B4 - 0x1A0];
     void *f1B4;         /* 0x1B4 */
     s16 f1B8;           /* 0x1B8 */
-    u8 pad1BA[0x1D0 - 0x1BA];
+    u8 f1BA;            /* 0x1BA (MotionManager.c) */
+    u8 pad1BB[0x1D0 - 0x1BB];
     QVec f1D0;          /* 0x1D0 */
     Mov m;              /* 0x1E0 */
     u8 pad290[0x630 - 0x290];
@@ -430,5 +438,15 @@ void func_00341980(SecHit *h, int a);   /* (SecretsScene.c, StgTexture.c) */
  * entry count u16 at 0x4 and entry list at 0x30 (StgTexture.c Rec2081F0), two vectors at
  * 0x10 / 0x20 (ObjAction.c), 0x30 / 0x40 (tu_00332E20.c) */
 void *func_002081F0(u16 id);
+/* the record's entry list view (StgTexture.c, tu_00332E20.c): func_002082B0 = next entry */
+typedef struct {
+    u8 pad0[4];
+    u16 f4;             /* 0x4 number of entries */
+    u8 pad6[0x30 - 6];
+    u16 e[1];           /* 0x30 first entry (u16 id first) */
+} Rec2081F0;
+u16 *func_002082B0(u16 *e);
+
+void func_002EACD0(int id, int a, void *pos);   /* sound at a position (tu_00151020.c, tu_00332E20.c) */
 
 #endif /* TYPES_H */

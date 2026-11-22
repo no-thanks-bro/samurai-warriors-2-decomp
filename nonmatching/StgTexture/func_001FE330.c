@@ -14,7 +14,6 @@
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) StVec;
 typedef struct { StVec a, b; } StBox;
-typedef struct { u8 pad0[4]; u16 f4; u8 pad6[0x30 - 6]; u16 e[1]; } Rec2081F0;
 extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
 extern void func_001946E0(u8 *out, int x, int z);
 static inline f32 st_min(f32 a, f32 b) {

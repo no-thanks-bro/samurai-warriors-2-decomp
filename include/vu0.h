@@ -38,7 +38,7 @@
  *  - Unused helpers emit no code [V].
  *
  * Verdict per helper: SOLVED = a real game function using it matches (in src/ since
- * batch 10; the four tu_00151020 ones still in staging/vu0/), BLOCK = byte-exact inside a real function whose C is not matched yet,
+ * batch 10), BLOCK = byte-exact inside a real function whose C is not matched yet,
  * UNTESTED = written from the asm, no real-function proof yet.
  *
  * Counts below: occurrences in the 4,974 mwcc game functions / functions using it
@@ -301,29 +301,32 @@ static inline void vu0UnitMatrix(void *m)
  * vmadday; vmaddaz; vmaddw.xyzw vf9,vf7,vf8w; sqc2 vf9,(d); addi a3,a3,-1;
  * addi b,b,0x10; addi d,d,0x10; bne zero,a3,1b; vnop                    65 / 47
  * d and b are advanced inside the asm (as in Sony's code). When d and b are the same
- * expression MWCC copies it into a second register first (daddu v0,v1,zero) [V]. */
-/* SOLVED 0x3334C0 */
+ * expression MWCC copies it into a second register first (daddu v0,v1,zero) [V].
+ * Operand list in Sony's order ("r"(d), "r"(b), "r"(a): %1 = b, %2 = a), changed in batch 13:
+ * MWCC evaluates the operands in list order, and MotionManager 0x17A1F0 computes b before
+ * a ("daddu a0,s0; addiu v1,s0,0x40"); 0x3334C0 / 0x173EB0 / Stage 0x193990 match either way. */
+/* SOLVED 0x3334C0 0x173EB0 0x17A1F0 */
 static inline void vu0MulMatrix(void *d, void *a, void *b)
 {
     __asm__ __volatile__(VU0_NR
-        "lqc2 $vf4, 0x0(%1)\n"
-        "lqc2 $vf5, 0x10(%1)\n"
-        "lqc2 $vf6, 0x20(%1)\n"
-        "lqc2 $vf7, 0x30(%1)\n"
+        "lqc2 $vf4, 0x0(%2)\n"
+        "lqc2 $vf5, 0x10(%2)\n"
+        "lqc2 $vf6, 0x20(%2)\n"
+        "lqc2 $vf7, 0x30(%2)\n"
         "addi $7, $0, 4\n"
         "1:\n"
-        "lqc2 $vf8, 0x0(%2)\n"
+        "lqc2 $vf8, 0x0(%1)\n"
         "vmulax.xyzw $ACC, $vf4, $vf8x\n"
         "vmadday.xyzw $ACC, $vf5, $vf8y\n"
         "vmaddaz.xyzw $ACC, $vf6, $vf8z\n"
         "vmaddw.xyzw $vf9, $vf7, $vf8w\n"
         "sqc2 $vf9, 0x0(%0)\n"
         "addi $7, $7, -1\n"
-        "addi %2, %2, 0x10\n"
+        "addi %1, %1, 0x10\n"
         "addi %0, %0, 0x10\n"
         "bne $0, $7, 1b\n"
         "vnop\n"
-        VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory", "$7");
+        VU0_RE : : "r"(d), "r"(b), "r"(a) : "memory", "$7");
 }
 
 /* Sony's sceVu0TransMatrix text (vf1/vf2, GPRs a3/t0/t1 fixed):
@@ -655,7 +658,7 @@ static inline void vu0Micro20(f32 x, f32 *r0, f32 *r1)
  * qmfc2.i t1,vf1; sqc2 vf16..vf19,0x0..0x30(d)   (rotate matrix by angle x)
  * 0x70: 68 sites, 0x80: 10, 0x60: 4                                          */
 /* CALL is a complete string literal such as "vcallms 0x70\n" */
-/* vu0Micro70: SOLVED 0x343BA0; vu0Micro60 / vu0Micro80: UNTESTED (same text) */
+/* vu0Micro70: SOLVED 0x343BA0; vu0Micro80: SOLVED 0x17A1F0 (batch 13); vu0Micro60: UNTESTED (same text) */
 #define VU0_MICRO_ROT_ASM(d, m, x, CALL)                                           \
     __asm__ __volatile__(VU0_NR                                                    \
         "lqc2 $vf16, 0x0(%1)\n"                                                    \
@@ -724,6 +727,50 @@ static inline void vu0CopyMatrix(void *d, void *s)
         "sq $8, 0x20(%0)\n"
         "sq $9, 0x30(%0)\n"
         VU0_RE : : "r"(d), "r"(s) : "memory", "$6", "$7", "$8", "$9");
+}
+
+/* --------------------------------------------- added in batch 13 (at the end) ---- */
+
+/* sceVu0InversMatrix (inverse of a rotation + translation matrix: transpose the 3x3 with
+ * the EE 128-bit ops, new translation = -(R^T t)); GPRs t0..t7 fixed:
+ * lq t0,0x0(s); lq t1,0x10(s); lq t2,0x20(s); lqc2 vf1,0x30(s); vmove.xyzw vf2,vf1;
+ * vsub.xyz vf1,vf1,vf1; vmove.xyzw vf6,vf1; qmfc2.ni t3,vf1; pextlw t4,t1,t0;
+ * pextuw t5,t1,t0; pextlw t6,t3,t2; pextuw t7,t3,t2; pcpyld t0,t6,t4; pcpyud t1,t4,t6;
+ * pcpyld t2,t7,t5; qmtc2.ni t0/t1/t2,vf3/vf4/vf5; vmulax.xyz ACC,vf3,vf2x;
+ * vmadday.xyz ACC,vf4,vf2y; vmaddz.xyz vf1,vf5,vf2z; vsub.xyz vf1,vf6,vf1;
+ * sq t0/t1/t2,0x0/0x10/0x20(d); sqc2 vf1,0x30(d)                       2 functions */
+/* SOLVED 0x179D50 (MotionManager, batch 13) */
+static inline void vu0InversMatrix(void *d, void *s)
+{
+    __asm__ __volatile__(VU0_NR
+        "lq $8, 0x0(%1)\n"
+        "lq $9, 0x10(%1)\n"
+        "lq $10, 0x20(%1)\n"
+        "lqc2 $vf1, 0x30(%1)\n"
+        "vmove.xyzw $vf2, $vf1\n"
+        "vsub.xyz $vf1, $vf1, $vf1\n"
+        "vmove.xyzw $vf6, $vf1\n"
+        "qmfc2.ni $11, $vf1\n"
+        "pextlw $12, $9, $8\n"
+        "pextuw $13, $9, $8\n"
+        "pextlw $14, $11, $10\n"
+        "pextuw $15, $11, $10\n"
+        "pcpyld $8, $14, $12\n"
+        "pcpyud $9, $12, $14\n"
+        "pcpyld $10, $15, $13\n"
+        "qmtc2.ni $8, $vf3\n"
+        "qmtc2.ni $9, $vf4\n"
+        "qmtc2.ni $10, $vf5\n"
+        "vmulax.xyz $ACC, $vf3, $vf2x\n"
+        "vmadday.xyz $ACC, $vf4, $vf2y\n"
+        "vmaddz.xyz $vf1, $vf5, $vf2z\n"
+        "vsub.xyz $vf1, $vf6, $vf1\n"
+        "sq $8, 0x0(%0)\n"
+        "sq $9, 0x10(%0)\n"
+        "sq $10, 0x20(%0)\n"
+        "sqc2 $vf1, 0x30(%0)\n"
+        VU0_RE : : "r"(d), "r"(s)
+        : "memory", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15");
 }
 
 #endif /* VU0_H */

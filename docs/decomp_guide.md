@@ -154,8 +154,8 @@ Shared declarations go to `include/`:
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `func_002EACD0` (sound at a position), `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
@@ -430,6 +430,17 @@ leaves nops before labels by itself - never add nops by hand.
 - *Chained stores of separate lui-addressed bytes store the left lvalue first*:
   `D_0047C0C9[0] = D_0047C0C8[0] = a;` stores C9 then C8 (struct members: rightmost first).
   The harness shows a swapped pair as `MATCH*`, not as a diff.
+- *Compare of two loaded bytes with swapped `bne` operands* (loads already in the right order):
+  read the second operand into a local first: `u8 a = p->f154; if (o->f154 == a) return 0;`
+  (MotionManager 0x171540 / 0x1713B0 / 0x171650; batch 13).
+- *`i++` in the delay slot of the loop's last call*: put the call into the for-increment after
+  `i++`: `for (i = 0, e = q->e; i < n; i++, e = func_002082B0(e))` (also sets `e` after the
+  loop guard, in the `beqz` delay slot); tu_00332E20 0x3337C0.
+- *Offset kept in the load of a table entry* (`addiu v0,%lo(D); addu v0,v1; lbu 0x1D07(v0)`):
+  a byte-pointer local, `u8 *b = D_00378680 + o->f180 * 2; c = b[0x1D07];` (a plain
+  `D[i*2 + 0x1D07]` folds 0x1D07 into `%lo`); MotionManager 0x171650.
+- *A field read twice with nothing in between* (two `lwc1` of `p->f04`): plain C CSEs it; a
+  `volatile` field gives two loads but not in the original order (parked tu_00332E20 0x335220).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
@@ -627,6 +638,11 @@ gives its exact instruction sequence):
 | `mfc1 t0; qmtc2.ni t0,vf1; vsqrt; vwaitq; cfc2.ni t0,vi22` | `vu0Sqrt` |
 | `mfc1 t1; qmtc2.ni t1,vf1; ...; vcallms N` | `vu0MicroN` by the immediate (00/10/20/30 scalars, 40/50 vectors -> matrix, 60/70/80 matrix rotate) |
 | `mfc1 t1` *before* `lqc2 vf4/vf5` | second family: `vu0ClampVector`, `vu0GrowBoxXZ` |
+| `lq t0/t1/t2, 0..0x20(s); lqc2 vf1, 0x30(s); ... pextlw/pextuw/pcpyld ...; qmtc2.ni vf3-vf5; vmulax/vmadday/vmaddz.xyz vf1` | `vu0InversMatrix` (batch 13, Sony's sceVu0InversMatrix) |
+
+`vu0MulMatrix` lists its operands in Sony's order (`"r"(d), "r"(b), "r"(a)`, batch 13): MWCC
+evaluates asm operands in list order, so the original computes `b` before `a`
+(`daddu a0,s0; addiu v1,s0,0x40`, MotionManager 0x17A1F0).
 
 A sequence with no helper: add one at the END of `vu0.h` in the same form, with a comment
 giving the instruction sequence and the function it was proven on.

@@ -64,7 +64,38 @@ INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00333640);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00333720);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003337C0);
+typedef struct { T33Mat m; f32 f40; int f44; u8 pad48[8]; T33Mat m50; f32 f90; void *f94; } T33Cam;
+/* object with a matrix at 0 (passed to vu0 matrix helpers) */
+typedef struct { u8 pad[0x54]; u16 f54; u8 pad56[0x69 - 0x56]; u8 f69; } O33;
+typedef struct { u8 pad[0x10]; T33Cam *f10; O33 *f14; } T33Own;
+extern T33Cam *D_0039C2C8;
+extern int func_002081D0(int id);
+int func_0024F210(O33 *o, int i);
+
+//@ func_003337C0 0x3337c0
+void func_003337C0(T33Own *w) {
+    T33Mat t;
+    T33Mat m;
+    O33 *o;
+    T33Cam *c = w->f10;
+    u32 bits;
+    Rec2081F0 *q;
+    u32 n;
+    u32 i;
+    u16 *e;
+    o = w->f14;
+    bits = c->f44;
+    q = func_002081F0(func_002081D0(o->f54));
+    n = q->f4;
+    for (i = 0, e = q->e; i < n; i++, e = func_002082B0(e)) {
+        if (bits & (1 << i)) {
+            func_00332E70(e, func_0024F210(o, i), &m);
+            vu0TransMatrix(&t, &m, (u8 *)e + 0x10);
+            vu0MulMatrix(&t, c, &t);
+            func_002065B0((T33Mat *)o, *e, &t, c->f40);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00333910);
 
@@ -107,11 +138,6 @@ f32 func_003358B0(f32 x) {
     return vu0Micro30(t, s);
 }
 
-typedef struct { T33Mat m; f32 f40; int f44; u8 pad48[8]; T33Mat m50; f32 f90; void *f94; } T33Cam;
-typedef struct { u8 pad[0x54]; u16 f54; } O33;
-typedef struct { u8 pad[0x14]; O33 *f14; } T33Own;
-extern T33Cam *D_0039C2C8;
-extern int func_002081D0(int id);
 //@ func_00335920 0x335920
 T33Cam *func_00335920(T33Own *w) {
     T33Cam *p = D_0039C2C8;

@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 3.661% — 446 / 4,974 game functions, 81,088 / 2,215,120 bytes** in
-matching C inside the real build (49 C units), sha1 OK; all 49 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 10).
-Waiting in `staging/`: `tu_00151020.c` (50 functions, 13,808 B), `Stage.c` (60) and
-`im_manager.c` (52) — the last two are being extended by batch 12.
+complete. **Progress: 4.456% — 504 / 4,974 game functions, 98,704 / 2,215,120 bytes** in
+matching C inside the real build (50 C units), sha1 OK; all 50 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 13).
+Waiting in `staging/`: `Stage.c` (67 functions, 17,600 B) and `im_manager.c` (59+,
+being extended by batch 14).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,23 +94,21 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- **2026-11-22: batches 12 and 13 were killed by the 5-hour usage limit and resumed with
-  SendMessage.** Checkpoint state (verified by the main session): real build green,
-  3.661% (446 functions); `src/tu_00151020.c` exists as a skeleton only (promotion cut
-  off during the `Ch` → `Chara` header merge, so `staging/tu_00151020.c` does not compile
-  against the current headers until batch 13 finishes); `staging/Stage.c` 66/66,
-  `staging/im_manager.c` 52/52.
-- Batch 12 (agent acc4f114d67fa045e, harness-only): large-function pass continuing
-  `staging/Stage.c` and `staging/im_manager.c` → `docs/notes/batch12.md`.
-- Batch 13 (agent af1dd29fbc5ab3921, the only agent in the real build): finish promoting
-  `staging/tu_00151020.c` (+ the 4 fix files in `staging/vu0/`), then the backlog:
-  MotionManager VU0, tu_00332E20 VU0, StgTexture 8, StateConfig 20, Field.
-- Then: promote Stage / im_manager after batch 12 (`src/Stage.c`, `src/im_manager.c`
-  already exist with a few VU0 functions — merge); large-function pass on tu_00151020
-  (19 functions, 44.6 KB); DistantView's three packet builders (one shared
-  packet-pointer macro style); VU0-heavy units: effect, tu_0020ABD0, tu_00300B80,
-  tu_00161620, tu_00147B30.
-- Open tool work: `rodata_range.py` item sizes; `--data` spacing check; mwccgap
+- Batch 14 (agent ad445be9ceab2e280, harness-only, capped at 12 functions): the rest of
+  `staging/im_manager.c` → `docs/notes/batch14.md`.
+- Batch 15 (the only agent in the real build): promote `staging/Stage.c` into the
+  existing `src/Stage.c` (caveat: 0x1954B0 and 0x195130 match only with the parked
+  0x194F50 compiled `static` before them — keep those as `INCLUDE_ASM` with the C saved,
+  unless 0x194F50 gets matched), then a capped large-function pass on `tu_00151020`
+  (19 functions ≥ 0x350, 44.6 KB).
+- Then: promote im_manager after batch 14 (its 7 chain functions go together; `fabs_bits`
+  and the predicates to a shared header); remaining backlog — MotionManager VU0 ≥ 0x350
+  (0x172790, 0x173380, 0x178CC0, 0x1769A0, 0x174150, 0x1718D0, 0x174ED0), tu_00332E20
+  (0x333310, 0x335370, 0x3355B0, 0x3376F0, 0x3379F0, larger ones), StgTexture 8,
+  StateConfig 20, Field; DistantView's packet builders; VU0-heavy units effect,
+  tu_0020ABD0, tu_00300B80, tu_00161620, tu_00147B30.
+- Open tool work: `rodata_range.py` (item sizes; refuses a unit not yet in `units.csv` —
+  add the row first with an empty rodata column); `--data` spacing check; mwccgap
   `INCLUDE_RODATA` string items. `tools/split_stats.py` / `tools/shift_test.py` not
   re-run since per-unit asm.
 
@@ -245,8 +243,25 @@ Number: `tools/dk.sh ninja progress`.
   Real-build caveats: Stage 0x1954B0 and 0x195130 match only with the parked 0x194F50
   compiled `static` before them; im_manager's 7 chain functions (0x226850, 0x226C10,
   0x227010, 0x2273C0, 0x2277A0, 0x227BD0 static; 0x229260 global) must be promoted together.
+- 2026-11-22: **Batch 13** → 4.456% (504 functions, 50 C units). `tu_00151020` promoted
+  (50 functions; rodata 0x376E00–0x376E38); `Ch` merged into `Chara` in
+  `include/types.h` (layouts agreed everywhere), `Act` / `Mov` shared, vector type named
+  `QVec`. +8 VU0 functions (MotionManager 7, tu_00332E20 1); 2 parked. New helper
+  `vu0InversMatrix`; `vu0MulMatrix` operand list put in Sony's order. `staging/vu0/` is
+  gone. Notes: `docs/notes/batch13.md`.
 
 ## Lessons learned
+
+- Capped sessions work: batch 13 finished a promotion plus 10 attempted functions in
+  ~350k tokens and reported cleanly. Keep caps of roughly "one promotion + 10–12
+  functions" (real build) or "12 functions" (staging) per session.
+- Making three callees `static` took their caller from 82.5% to 99% — when a large
+  function is stuck in the 80s, check the linkage of its same-file callees first.
+- MWCC computes inline-asm operand addresses in operand-list order, so a helper's
+  operand list must follow the original (Sony's) order even if the text is renumbered.
+- New open residuals: a missing `b join` after an inlined angle wrap stored straight to
+  memory (MotionManager 0x17A530, 98.3%); a field the original reads twice where C
+  merges the loads (tu_00332E20 0x335220).
 
 - **Large functions are not slower per byte:** ~363 B per compile run for functions
   ≥ 0x350 (vs ~190 B/run for the small ones in the same batch), 1–8 runs each, when the

@@ -133,14 +133,6 @@ void func_001FC6A0(void *buf, int n);
 void func_001FC720(OfsTbl *t);
 int func_001FCAA0(int a, int b);
 void func_001FCAD0(int a, int b, int c);
-/* record returned by func_002081F0: entry list at +0x30 (func_002082B0 = next entry) */
-typedef struct {
-    u8 pad0[4];
-    u16 f4;             /* 0x4 number of entries */
-    u8 pad6[0x30 - 6];
-    u16 e[1];           /* 0x30 first entry (u16 id first) */
-} Rec2081F0;
-u16 *func_002082B0(u16 *e);
 u32 func_00210670(int id);
 u8 *func_00210690(int id);
 void func_00197570(Obj70 *o);
