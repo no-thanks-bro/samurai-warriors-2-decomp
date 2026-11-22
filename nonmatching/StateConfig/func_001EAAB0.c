@@ -1,23 +1,21 @@
-/* func_001EAAB0 - NON-MATCHING (StateConfig.c, batch 8).
+/* func_001EAAB0 - NON-MATCHING (StateConfig.c, batch 8; retried batch 19).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/StateConfig/func_001EAAB0.c --diff
- * Result: 23 bad, orig 45 / comp 45, 57.8% (5 runs, 30 forms)
- * Residual / tried: instruction scheduling: the original loads w->f20 and w->f21 and computes both ==0 flags before the first compare (D_004DEAB0 base in v0); every form tried loads f21 first / computes the second flag late. Tried: locals in 6 orders, compare operand orders, PadFlags copy, u8 locals, byte-pointer base.
+ * Result: 23 bad, orig 45 / comp 45, 57.8% (harness, batch 23 headers)
+ * Residual: instruction scheduling of the two flag computations + loop IV colouring: the
+ * original loads w->f20 and w->f21 and computes both ==0 flags before the first compare
+ * (D_004DEAB0 base in v0); every form tried loads f21 first / computes the second flag late.
+ * Tried (batch 8, 5 runs / 30 forms): locals in 6 orders, compare operand orders, PadFlags copy,
+ * u8 locals, byte-pointer base. Batch 19 (3 runs, 18 forms): opt_rebuildconditionals off changes
+ * nothing (no if/else on f20 to anchor the loads); flags-first / b-first / || / inline compare /
+ * record pointer / opt_* pragmas all 53-57.8%.
  */
-
-/* StateConfig.c -- 0x1EA370-0x1EE660 (34 functions, 0x42F0 bytes).
-   Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. No VU0 functions.
-   Options screen: copies the settings bytes after D_004E18F0 and the two pad set-ups in the
-   game state to work copies (D_00582950 block, .bss) and back.
-
-   Data of this unit: all extern (.bss 0x582950-0x582A40, .rodata jump tables at
-   0x37AFC0-0x37B110 stay in asm until a C function needs one). */
 
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
 #include "SeManager.h"
 #include "tu_0017BFE0.h"
+#include "saveload.h"
 
 /* settings bytes after D_004E18F0 (Flags4E18F0, types.h) [V offsets, I meanings] */
 typedef struct {
@@ -69,6 +67,15 @@ typedef struct {
 extern int D_003690F0[8];   /* .data: byte offsets into PadRec.key */
 #define GSPAD(pl) (((GsPad *)&D_004DEAB0)->pad[pl])
 
+/* game-state chara record (GameChara, types.h) with the field this unit reads */
+typedef struct {
+    u8 pad0[0x28];
+    u8 f28;             /* 0x28 (func_001EA580: / 3 = level row) */
+    u8 pad29[0xEC - 0x29];
+} GChara28; /* 0xEC */
+#define GCHARA(ch) (((GChara28 *)&D_004DEAB0)[ch])
+extern u8 D_00378680[];     /* .rodata table (StateDemo.c: StageTbl); 0x20-byte chara rows at +0x1550 */
+
 extern CfgOpt D_00582950;
 extern int D_005829FC[];
 extern int D_00582A00[];
@@ -77,12 +84,57 @@ extern void *D_00582A20[];
 extern void *D_00582A24[];
 extern int D_00582A3C[];
 extern u8 D_00582988[];     /* sound settings work copy (5 bytes) */
+extern u8 D_00582990[];     /* passed to func_00318330 (func_001EDC90) */
+extern int D_00582A18[];
+extern u8 D_00582A29[];
+extern u8 D_00582A2A[];     /* cursor 0..2 (func_001EB560) */
+extern int D_00582A1C[];    /* scroll direction 0 / 1 / 2 (func_001EB0A0) */
+extern u8 D_00582A2E[];
+extern u8 D_00582A2F[];
+
+extern int D_00582A14[];
+extern int D_00582A0C[];    /* key-config edit mode 0 / 1 (func_001EC600) */
+extern int D_00582A10[];
+extern int D_00582A38[];
+extern PadW D_00582964;     /* pad set-up work copy (0x24): D_00582950 + 0x14 */
+extern u8 D_00582A28[];
+extern u8 D_00582A2B[];
+extern u8 D_00582A2C[];
+extern u8 D_00582A2D[];
+extern u8 D_00582A30[];     /* = func_001EA580(...) */
+extern u8 D_00582A32[];
+extern u8 D_00582A31[];     /* tens digit kept while D_00582A33 = 0xFF (func_001ED550) */
+extern u8 D_00582A33[];
+extern u8 D_00582A34[];
+extern u8 D_00582A35[];
+extern int D_005EC5D8[];    /* .bss word before SaveLoad D_005EC5E0 (saveload.c) */
+
+void func_00318330(void *p);
+void func_002F9D10(int);
+void func_001EADA0(int);
+void func_001EB250(void);
+void func_001EB700(void);
+void func_001EBB70(void);
+void func_001EC170(void);
+void func_001EC600(void);
+void func_001ECC80(void);
+void func_001ED550(void);
+void func_001A6730(int);
+/* func_001B5390, func_001B6640, func_00120820, Ent128 / E3090(), D_0043FBEC + pad1_ok /
+   pad1_trig / pad1_rep, func_00106170 / 00106210 / 001062E0: types.h; saveload.c functions:
+   saveload.h (batch 23) */
+extern char *const D_003890C4[];            /* .rodata string pointer (3 users, all here) */
 
 void func_00100EA0(int *a, int *b);
 void func_0030C0C0(void);
 void func_0030C100(void);
+void func_001EA8C0(int pl, PadW *w);
+int func_001EAAB0(int pl, PadW *w);
+void func_001EAC80(void);
+void func_00352660(void);
+extern int D_005F4200[];    /* .bss (saveload.c: u8[]) */
 
-#define GSPAD(pl) (((GsPad *)&D_004DEAB0)->pad[pl])
+
 //@ func_001EAAB0 0x1eaab0
 int func_001EAAB0(int pl, PadW *w)
 {

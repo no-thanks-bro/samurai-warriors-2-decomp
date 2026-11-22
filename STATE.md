@@ -59,12 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 6.891% — 654 / 4,974 game functions, 152,640 / 2,215,120 bytes** in
+complete. **Progress: 7.475% — 685 / 4,974 game functions, 165,584 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 20).
-Waiting in `staging/` (full replacement copies of real units): `StateConfig.c`
-(30 of 34 functions; +17 over the build) and `MotionManager.c` (23+ of 50; being
-extended by batch 22).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 23).
+Waiting in `staging/`: `MotionManager.c` (full replacement copy, 35 of 50 functions;
++23 over the build; the angle-wrap study may unpark 3 more in it).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -95,20 +94,21 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 22 (agent a916cd941e629668c, harness-only, capped at 14 functions): more of
-  `staging/MotionManager.c`, upward in size → `docs/notes/batch22.md`.
-- Batch 23 (the only agent in the real build, capped): swap `staging/StateConfig.c` into
-  `src/` (rodata range ≈ 0x37AFC0–0x37B110; header moves per `docs/notes/batch19.md`),
-  then start `Field.c` (48 functions left).
-- Then: swap the MotionManager copy in after batch 22 (fix `func_00118950` prototype;
-  header moves per `docs/notes/batch21.md`); tu_00151020's last 8 never-attempted
-  functions are all 0x6A0–0x1930 and need new struct views (hints for 0x156450 in
-  `docs/notes/batch20.md`) — expensive, do later; tu_00332E20; StgTexture 8;
-  DistantView's packet builders; VU0-heavy units effect, tu_0020ABD0, tu_00300B80,
-  tu_00161620, tu_00147B30; then unnamed `tu_*` units by the unit template.
-- Open tool work: `rodata_range.py` (item sizes; needs the unit row first); `--data`
-  spacing check; mwccgap `INCLUDE_RODATA` string items. `tools/split_stats.py` /
-  `tools/shift_test.py` not re-run since per-unit asm.
+- Angle-wrap study (agent af3dbf4216a7539f0, harness-only → `docs/notes/wrap_study.md`,
+  `staging/fixes/`, may edit `staging/MotionManager.c` to unpark 0x17A530 / 0x17A840 /
+  0x17A950): the inlined angle-wrap branch layout (also tu_00151020 0x152DA0, 99.8%).
+- Batch 24 (the only agent in the real build, capped at 16 functions): more of `Field.c`
+  (16 of 50 are C; 33 never attempted; next by size 0x18FA10).
+- Then: swap the MotionManager copy in after the study (statics 0x179C60, 0x179CE0,
+  0x179D50, 0x17A890; fix `func_00118950` prototype; header moves per
+  `docs/notes/batch22.md` §6); apply any wrap fix to `src/tu_00151020.c`; StgTexture 8;
+  tu_00332E20; DistantView's packet builders; tu_00151020's last 8 (0x6A0–0x1930,
+  expensive); VU0-heavy units effect, tu_0020ABD0, tu_00300B80, tu_00161620,
+  tu_00147B30; then unnamed `tu_*` units by the unit template.
+- Small cleanup: a `StateConfig.h` for `func_001EAC80` (declared in two units).
+- Open tool work: `rodata_range.py` (item sizes; stretches into extern tables; needs the
+  unit row first); `--data` spacing check; mwccgap `INCLUDE_RODATA` string items.
+  `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 
@@ -312,8 +312,22 @@ Number: `tools/dk.sh ninja progress`.
   (0x177750, 0x172790, 0x177CB0, 0x172DD0, 0x178440, 0x173380, 0x178CC0, 0x1769A0,
   0x174150, 0x1718D0, 0x174ED0 — mostly large VU0). Promotion list (statics 0x179C60,
   0x179CE0, 0x179D50, 0x17A890; header moves): `docs/notes/batch22.md` §6.
+- 2026-11-22: **Batch 23** → 7.475% (685 functions). `StateConfig.c` copy swapped in
+  (30 of 34; rodata 0x37AFC0–0x37B110; new `include/saveload.h`; pad-1 helpers,
+  `Ent128`, `Big4E3090`, `E3090()` in `types.h`). `Field.c`: 14 attempted, 14 matched in
+  2 compile runs (+864 B) → 16 of 50; new `include/Field.h`; `StageHdr` is the 0x110-byte
+  Field object. ~194k tokens. Notes: `docs/notes/batch23.md`.
 
 ## Lessons learned
+
+- **Draft-all-then-compile-once** is the cheapest method for small functions in a unit
+  with known types: 14 Field functions drafted, one whole-file compile matched 13, one
+  `--variants` run fixed the last (2 runs total, 432 B/run). Use it for every unit's
+  small functions instead of one compile per function.
+- Swapping a staging copy in is mechanical and cheap (17 functions counted; the expected
+  headline was hit exactly): the copy route is now the standard way to extend a built unit.
+- For a clamped `u16` local, `return 0xFFF;` gives `addiu`, `r = 0xFFF;` gives `daddiu`,
+  and an `int r` adds an extra `andi 0xFFFF`.
 
 - **0x17A530 (98.3%, the inlined angle wrap) now blocks three functions / 0x400 bytes in
   MotionManager** (0x17A530 itself, 0x17A840, 0x17A950 — both callers match unchanged

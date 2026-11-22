@@ -305,10 +305,22 @@ typedef struct {
     u8 pad0[0xB];
     u8 fB;              /* 0x0B 0xFF = unused */
 } StageHdrEnt; /* 0x0C */
+/* = the Field.c object (0x110 bytes, 5 at D_004CA8D0, Field 0x18CBC0); buffers freed by
+   func_0018D1D0 / func_0018D520 (batch 23) */
 typedef struct {
-    u8 pad000[0x56];
+    void *f0;           /* 0x000 */
+    void *f4;           /* 0x004 */
+    void *f8;           /* 0x008 */
+    u8 pad00C[0x50 - 0xC];
+    void *f50;          /* 0x050 */
+    u8 pad054[2];
     u8 f56;             /* 0x056 (Field.c 0x1905A0: != 0) */
-    u8 pad057[0x10A - 0x57];
+    u8 pad057[0xF4 - 0x57];
+    void *fF4;          /* 0x0F4 */
+    u8 pad0F8[0x100 - 0xF8];
+    void *f100;         /* 0x100 0x800-byte buffer */
+    void *f104;         /* 0x104 0x57-byte buffer */
+    u8 pad108[0x10A - 0x108];
     u8 f10A;            /* 0x10A number of f10C entries (ObjAction.c) */
     u8 pad10B;
     StageHdrEnt *f10C;  /* 0x10C */
@@ -384,6 +396,29 @@ inline u16 pad_trig(void) {
 inline u16 pad_rep(void) {
     if (pad_ok()) {
         return D_0043FA4C.rep;
+    }
+    return 0;
+}
+
+/* second pad (0x43FBEC = D_0043FA4C + 0x1A0), same helpers (StateConfig.c, batch 17/19) */
+extern Pad43FA4C D_0043FBEC;
+inline int pad1_ok(void) {
+    if (D_0043FBEC.f18 & 1) {
+        return (D_0043FBEC.f19 & 1) == 1;
+    }
+    return 0;
+}
+
+inline u16 pad1_trig(void) {
+    if (pad1_ok()) {
+        return D_0043FBEC.trig;
+    }
+    return 0;
+}
+
+inline u16 pad1_rep(void) {
+    if (pad1_ok()) {
+        return D_0043FBEC.rep;
     }
     return 0;
 }
@@ -470,5 +505,31 @@ typedef struct {
 u16 *func_002082B0(u16 *e);
 
 int func_002EACD0(int id, int a, void *pos);    /* sound at a position (returns a handle, 0x107 = none; func_00156AF0) (tu_00151020.c, tu_00332E20.c) */
+
+/* 0x4E3090 block (owner unknown; tu_001B5390 has 20 users): 0x128-byte records from
+   +0x2574, indexed by the save slot / player (func_001B5750 sets f0..f8, func_001B5780
+   fC/f10). Only offsets are known. (saveload.c, StateConfig.c; batch 23) */
+typedef struct {
+    int f0, f4, f8, fC, f10;    /* +0x00 */
+    u8 pad14[0x11F - 0x14];
+    u8 f11F;                    /* +0x11F */
+    u8 f120;                    /* +0x120 */
+    u8 pad121[0x126 - 0x121];
+    u8 f126;                    /* +0x126 */
+    u8 pad127;
+} Ent128; /* 0x128 */
+typedef struct {
+    u8 pad[0x2574];
+    Ent128 e[1];
+} Big4E3090;
+extern u8 D_004E3090[];
+#define E3090(i) (((Big4E3090 *)D_004E3090)->e[i])
+void func_001B5390(int, u8 *, int);         /* (saveload.c, StateConfig.c) */
+void func_001B6640(int);                    /* (saveload.c, StateConfig.c) */
+int func_00120820(u8 *buf, char *fmt, ...); /* sprintf [I] (saveload.c, StateConfig.c) */
+/* GS packet buffer (RelayCamera.c, StateConfig.c) */
+u64 *func_00106170(void);
+void func_00106210(u64 *, int);
+void func_001062E0(u64 *);
 
 #endif /* TYPES_H */

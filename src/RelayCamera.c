@@ -74,9 +74,7 @@ typedef struct {
 extern void func_00105490(u64 *);
 extern u64 *func_00105510(void);
 extern void func_00105670(u64 *);
-extern u64 *func_00106170(void);
-extern void func_00106210(u64 *, int);
-extern void func_001062E0(u64 *);
+/* func_00106170 / func_00106210 / func_001062E0: types.h */
 extern void func_00179AD0(void);
 extern void func_00179EC0(Camera *);
 extern void func_0017A1F0(Camera *);

@@ -3,6 +3,7 @@
 #include "sc_ubase.h"
 #include "types.h"   /* func_00118E30 (memcpy) */
 #include "vu0.h"
+#include "Field.h"
 
 //@ func_0019A520 0x19a520
 int func_0019A520(u32 i) {
@@ -89,7 +90,7 @@ extern const int D_00377AE0[8];
 extern int func_0018C5C0(f32 *p);
 extern int func_0018C740(f32 *p);
 extern int func_0021E060(s8 *cell);
-extern u16 func_0018FA80(s8 *from, s8 *to, int flag);
+/* func_0018FA80: Field.h */
 
 #define SPR_RAND (*(u32 *)0x7000015C)
 

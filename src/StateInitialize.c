@@ -17,13 +17,12 @@
 #include "macros.h"
 #include "types.h"
 #include "SeManager.h"
+#include "saveload.h"
 
 /* ---- externs ---- */
-extern void func_0031FD10(void);
-extern void func_0031FDF0(void);
+/* func_0031FD10, func_0031FDF0, func_00322530: saveload.h */
 extern void func_001EAC80(void);
 extern int func_00323280(void);
-extern void func_00322530(void);
 
 /* Pad43FA4C D_0043FA4C: include/types.h */
 

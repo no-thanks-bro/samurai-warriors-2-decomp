@@ -10,6 +10,7 @@ void func_0017C0C0(void);
 void func_0017C0E0(int);       /* (SceneChapterTitle.c) */
 void func_0017C150(void);
 void func_0017C170(int);
+int func_0017C250(void);             /* current BGM id [I] (StateConfig.c) */
 void func_0017C270(u8 vol, int a1);  /* (StateConfig.c) */
 void func_0017C2C0(u8 vol);          /* (StateConfig.c) */
 void func_0017C2E0(void);

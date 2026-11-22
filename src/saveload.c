@@ -21,6 +21,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "SeManager.h"
+#include "saveload.h"
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
@@ -80,24 +81,7 @@ extern IconSys D_0036E280[];
 extern int D_0039C2A0[2];   /* .sdata: sizes, indexed by SaveLoad.f80 */
 extern int D_0039C7CC;
 extern u8 D_004E5729[];
-/* 0x4E3090 block (owner unknown; tu_001B5390 has 20 users): 0x128-byte records from
-   +0x2574, indexed by the save slot / player (func_001B5750 sets f0..f8, func_001B5780
-   fC/f10). Only offsets are known. */
-typedef struct {
-    int f0, f4, f8, fC, f10;    /* +0x00 */
-    u8 pad14[0x11F - 0x14];
-    u8 f11F;                    /* +0x11F */
-    u8 f120;                    /* +0x120 */
-    u8 pad121[0x126 - 0x121];
-    u8 f126;                    /* +0x126 */
-    u8 pad127;
-} Ent128; /* 0x128 */
-typedef struct {
-    u8 pad[0x2574];
-    Ent128 e[1];
-} Big4E3090;
-extern u8 D_004E3090[];
-#define E3090(i) (((Big4E3090 *)D_004E3090)->e[i])
+/* 0x4E3090 block Ent128 / E3090(): types.h (batch 23) */
 extern u8 D_005F4200[];
 extern u8 D_005C19D0[];
 extern u8 D_004E0BF4[];
@@ -140,10 +124,8 @@ int func_001040E0(void);
 void func_0015FFD0(int);
 void func_001A50E0(void);
 void func_0011EEF0(void *dst, void *src, u32 size);
-void func_001B5390(int, u8 *, int);
 void func_001B5750(int, int, int, int);
 void func_001B5780(int, int, int);
-void func_001B6640(int);
 void func_001B6810(int);
 void func_001BF220(void);
 void func_0023A040(int);
@@ -158,7 +140,6 @@ void func_0031FBB0();
 void func_0031FBE0();
 void func_0031FC10(void);
 void func_0031FC20(void);
-int func_00120820(u8 *buf, char *fmt, ...);
 void func_00321110(SaveLoad *s);
 void func_003200C0(SaveLoad *s, int mode);
 void func_00320330(SaveLoad *s);
