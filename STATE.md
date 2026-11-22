@@ -249,8 +249,24 @@ Number: `tools/dk.sh ninja progress`.
   `QVec`. +8 VU0 functions (MotionManager 7, tu_00332E20 1); 2 parked. New helper
   `vu0InversMatrix`; `vu0MulMatrix` operand list put in Sony's order. `staging/vu0/` is
   gone. Notes: `docs/notes/batch13.md`.
+- 2026-11-22: **Batch 14 (staging, capped): `im_manager.c` now 71 / 81 (18,192 of
+  30,416 B = 60%)** — harness re-run by the main session: exit 0, 71/71, data clean.
+  12 attempted, 12 matched, +5,424 B, ~196k tokens. **Still in `staging/` — not counted
+  yet.** Remaining 10 (12,224 B): VU0 0x223760, 0x2241A0, 0x224AC0, 0x2254F0, 0x225BF0;
+  plain 0x223EB0, 0x227E80, 0x228730 (owns jump table 0x37BE30), 0x228A50, 0x228D40.
+  Promotion notes (statics, chains, `fabs_bits`): `docs/notes/batch14.md`.
 
 ## Lessons learned
+
+- **Best session shape so far:** one unit whose structs/helpers are already pinned, 12
+  functions in ascending size, hard cap → 12 of 12 matched (10 on first compile),
+  ~387 B per run, under 200k tokens. Mid-sized functions (0x130–0x280) in a
+  well-understood unit are the cheapest bytes in the project; prefer finishing units
+  over opening new ones.
+- New idioms (`docs/notes/batch14.md` §2): previous-element pointer as `&xs[i] - 1`
+  (not `&xs[i - 1]`); sums computed in earlier branches' delay slots are locals assigned
+  before the tests; in GS macro arguments `dsll32; dsrl32` = `u32` parameter,
+  `dsll32; dsra32` = `int`; `lhu; bltz` before `cvt.s.w` = u16 converted through u32.
 
 - Capped sessions work: batch 13 finished a promotion plus 10 attempted functions in
   ~350k tokens and reported cleanly. Keep caps of roughly "one promotion + 10–12

@@ -1,10 +1,12 @@
-/* im_manager.c -- 0x223470-0x22AB40 (81 functions, 0x76D0 bytes), staging copy (batch 11).
+/* im_manager.c -- 0x223470-0x22AB40 (81 functions, 0x76D0 bytes), staging copy (batches
+   11, 12, 14: 71 of 81 match; not done: 0x223760, 0x223EB0, 0x2241A0, 0x224AC0, 0x2254F0,
+   0x225BF0, 0x227E80, 0x228730, 0x228A50, 0x228D40).
    Harness only: tools/dk.sh python3 tools/mwcc_try.py staging/im_manager.c --data
    The unit is still an asm unit in the build; functions here are in address order, the
    ones not done yet are simply absent. A manager of 0xC8-byte records (Rec, table at
    Mgr.f88, count Mgr.f8C) driven by small byte-code scripts (Scr: f08 = current command,
    f18/f1C = argument byte streams, command tables D_00369F60 / D_0039C100).
-   See docs/notes/batch11.md. */
+   See docs/notes/batch11.md, batch12.md, batch14.md. */
 
 #include "common.h"
 #include "types.h"
@@ -12,6 +14,7 @@
 #include "tu_0017BFE0.h"
 #include "SeManager.h"
 #include "vu0.h"
+#include "macros.h"
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -53,17 +56,28 @@ typedef struct {
     u8 pad78[0x88 - 0x78];
     f32 f88;            /* 0x88 x1 */
     f32 f8C;            /* 0x8C y1 */
-    u8 pad90[0xA0 - 0x90];
+    f32 f90;            /* 0x90 1 / texture width (func_00223540) */
+    f32 f94;            /* 0x94 1 / texture height */
+    f32 f98;            /* 0x98 (w - 1) / pow2(w) */
+    f32 f9C;            /* 0x9C (h - 1) / pow2(h) */
     u32 fA0;            /* 0xA0 flags, bit 0 = used, bit 1 */
     int fA4;            /* 0xA4 */
     f32 fA8;            /* 0xA8 */
     int fAC;            /* 0xAC id (-1 = none) */
     int fB0;            /* 0xB0 (-1) */
-    u8 padB4[0xBC - 0xB4];
+    u8 padB4[0xB8 - 0xB4];
+    u8 *fB8;            /* 0xB8 texture (func_00223540) */
     int fBC;            /* 0xBC 0x80 */
     int fC0;            /* 0xC0 0x80 */
     int fC4;            /* 0xC4 0x80 */
 } Rec; /* 0xC8 */
+
+/* draw-order key (Im.f90, sorted by func_00118740) */
+typedef struct {
+    f32 key;            /* 0x00 -fA4 (draw priority) */
+    int idx;            /* 0x04 record index */
+    int pad[2];
+} ImKey; /* 0x10 */
 
 /* the manager object: a byte-code script state (0x00-0x34) and a record table (0x88) */
 typedef struct {
@@ -88,12 +102,14 @@ typedef struct {
     f32 f84;            /* 0x84 */
     Rec *f88;           /* 0x88 record table */
     int f8C;            /* 0x8C number of records */
-    void *f90;          /* 0x90 buffer */
+    ImKey *f90;         /* 0x90 draw-order keys, one per record */
     void *f94;          /* 0x94 */
     void *f98;          /* 0x98 */
     void *f9C;          /* 0x9C */
     void *fA0;          /* 0xA0 */
-    u8 padA4[0x104 - 0xA4];
+    f32 fA4[8];         /* 0xA4 rectangle + fades (func_002246A0 layout), mode 0x800 */
+    f32 fC4[8];         /* 0xC4 mode 0x1000 */
+    f32 fE4[8];         /* 0xE4 mode 0x4000 (func_00225480 fills 0..3) */
 } Im; /* 0x104 */
 typedef Im Mgr;
 typedef Im Scr;
@@ -123,7 +139,7 @@ void *func_00105F20(void);
 void func_00144060(void *a, void *b, int n);
 void func_00228140(Mgr *m);
 f32 func_001DE990(void);
-void func_00228310(int a, int b, int c, int d, int e, int k);
+void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 void func_002281B0(Rec *r, void *src);
 void func_00105890(void *h);
 void func_001057D0(void *h, int k);
@@ -134,6 +150,14 @@ void func_001053D0(u64 *p, int k);
 void func_00228730(Im *m);
 int func_00244260(int id);             /* SeManager.c (asm) */
 void func_00223B90(Mgr *m, int n);
+void func_00223540(Rec *r, u8 *src);
+u64 func_00104F90(void *tim, int vram, int cbp, int a);     /* SceneLoading.c */
+u64 *func_001051D0(void);                                   /* SceneLoading.c */
+void func_00105310(u64 *p, int a);                          /* SceneLoading.c */
+void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b);
+void func_00225BF0(Im *m, Rec *r, void **t, f32 x);
+void func_002241A0(Im *m, Rec *r, u64 *h);
+void func_00118740(int n, ImKey *k);                        /* sort the keys */
 
 /* read one argument of the current command into dst (streams f18 / f1C, values f14) */
 static inline void scr_arg(Scr *s, void *dst) {
@@ -142,8 +166,9 @@ static inline void scr_arg(Scr *s, void *dst) {
     s->f14 = func_001DE8F0(dst, s->f14, *a, *b);
 }
 
+/* static: func_00223540 keeps a2 across its calls */
 //@ func_00223470 0x223470
-u32 func_00223470(u16 n) {
+static u32 func_00223470(u16 n) {
     u32 v = 1;
     do {
         v <<= 1;
@@ -173,6 +198,17 @@ void func_002234B0(int *a, int n) {
         a[i] = a[j];
         a[j] = t;
     }
+}
+
+/* texture of a record: reciprocal size and the used fraction of the power-of-two size */
+//@ func_00223540 0x223540
+void func_00223540(Rec *r, u8 *src) {
+    TexInfo *t = func_001072C0(src);
+    r->fB8 = src;
+    r->f90 = 1.0f / (u32)t->w;
+    r->f94 = 1.0f / (u32)t->h;
+    r->f98 = (f32)(t->w - 1) / func_00223470(t->w);
+    r->f9C = (f32)(t->h - 1) / func_00223470(t->h);
 }
 
 //@ func_002236C0 0x2236c0
@@ -288,6 +324,105 @@ void func_00223DE0(void **t, int k) {
     }
 }
 
+/* alpha (0..128) of point (x, y) in rectangle b[0..3] with fade widths b[6] left, b[4]
+   top, b[7] right, b[5] bottom; 0 outside */
+//@ func_002246A0 0x2246a0
+f32 func_002246A0(f32 *b, f32 x, f32 y) {
+    f32 a = 128.0f;
+    f32 t;
+    f32 e0;
+    f32 e1;
+    if (x <= b[0] || y <= b[1] || b[2] <= x || b[3] <= y) {
+        return 0.0f;
+    }
+    e0 = b[0] + b[6];
+    e1 = b[1] + b[4];
+    if (x < e0) {
+        t = 128.0f * (x - b[0]) / b[6];
+        a = (a > t) ? t : a;
+    }
+    if (y < e1) {
+        t = 128.0f * (y - b[1]) / b[4];
+        a = (a > t) ? t : a;
+    }
+    e0 = b[2] - b[7];
+    e1 = b[3] - b[5];
+    if (e0 < x) {
+        t = 128.0f + -128.0f * (x - e0) / b[7];
+        a = (a > t) ? t : a;
+    }
+    if (e1 < y) {
+        t = 128.0f + -128.0f * (y - e1) / b[5];
+        a = (a > t) ? t : a;
+    }
+    return a;
+}
+
+/* clip [x0, x1] x [y0, y1] to rectangle b and split it at the fade edges: xs[0..3] /
+   ys[0..3] = clipped start, the next two edges inside (or a repeat), clipped end */
+//@ func_00224840 0x224840
+void func_00224840(f32 *b, f32 *xs, f32 *ys, f32 x0, f32 y0, f32 x1, f32 y1) {
+    int i;
+    f32 *px;
+    f32 *py;
+    f32 cx;
+    f32 cy;
+    xs[0] = (x0 > b[0]) ? x0 : b[0];
+    ys[0] = (y0 > b[1]) ? y0 : b[1];
+    xs[3] = (x1 > b[2]) ? b[2] : x1;
+    ys[3] = (y1 > b[3]) ? b[3] : y1;
+    for (i = 1; i < 3; i++) {
+        px = &xs[i] - 1;    /* not &xs[i - 1]: derived from the store pointer */
+        py = &ys[i] - 1;
+        cx = b[0];
+        cy = b[1];
+        if (px && *px < cx && cx < x1) {
+            xs[i] = cx;
+            px = 0;
+        }
+        if (py && *py < cy && cy < y1) {
+            ys[i] = cy;
+            py = 0;
+        }
+        cx = b[0] + b[6];
+        cy = b[1] + b[4];
+        if (px && *px < cx && cx < x1) {
+            xs[i] = cx;
+            px = 0;
+        }
+        if (py && *py < cy && cy < y1) {
+            ys[i] = cy;
+            py = 0;
+        }
+        cx = b[2] - b[7];
+        cy = b[3] - b[5];
+        if (px && *px < cx && cx < x1) {
+            xs[i] = cx;
+            px = 0;
+        }
+        if (py && *py < cy && cy < y1) {
+            ys[i] = cy;
+            py = 0;
+        }
+        cx = b[2];
+        cy = b[3];
+        if (px && *px < cx && cx < x1) {
+            xs[i] = cx;
+            px = 0;
+        }
+        if (py && *py < cy && cy < y1) {
+            ys[i] = cy;
+            py = 0;
+        }
+        if (px) {
+            xs[i] = *px;
+        }
+        if (py) {
+            ys[i] = *py;
+        }
+    }
+}
+
 //@ func_00225480 0x225480
 void func_00225480(void *a, f32 *out, Rec *r) {
     func_00223EB0(a, r);
@@ -345,6 +480,68 @@ static inline int rec_out(Im *m, Rec *r) {
 
 static inline int rec_mid(Im *m, Rec *r) {
     return !(rec_in(m, r) || rec_out(m, r) || rec_wait(m, r) || rec_ended(m, r));
+}
+
+/* draw one record: texture upload, then one of the five draw modes (fA0 bits) */
+//@ func_00226480 0x226480
+void func_00226480(Im *m, Rec *r) {
+    u64 h = func_00104F90(r->fB8, 0x1D00, 0x3FFC, 1);
+    if (r->fA0 & 0x800) {
+        u64 **t = func_00223C60(h);
+        func_00224AC0(m, r, t, m->fA4);
+        func_00223CD0(t, 1);
+        return;
+    } else if (r->fA0 & 0x1000) {
+        u64 **t = func_00223C60(h);
+        func_00224AC0(m, r, t, m->fC4);
+        func_00223CD0(t, 1);
+    } else if (r->fA0 & 0x2000) {
+        void **t = func_00223D50();
+        func_00225BF0(m, r, t, m->f34);
+        func_00223DE0(t, 1);
+    } else if (r->fA0 & 0x4000) {
+        u64 **t = func_00223C60(h);
+        func_00225480(m, m->fE4, r);
+        func_00224AC0(m, r, t, m->fE4);
+        func_00223CD0(t, 1);
+    } else {
+        u64 *p = func_00105C70(h, 1);
+        func_002241A0(m, r, p);
+        if (r->fA0 & 0x400) {
+            u64 *q = func_001051D0();
+            q[2] = 0x48;
+            q[3] = 0x43;
+            func_00105310(q, 1);
+            func_00105D10(p, 1);
+            func_002263B0(1);
+        } else {
+            func_00105D10(p, 1);
+        }
+    }
+}
+
+static inline int rec_draw(Im *m, Rec *r) {
+    return (r->fA0 & 1) && !rec_ended(m, r) && !rec_wait(m, r) && !(r->fA0 & 0x40);
+}
+
+/* draw the visible records sorted by -fA4 */
+//@ func_00226660 0x226660
+void func_00226660(Im *m) {
+    int i;
+    int n = 0;
+    for (i = 0; i < m->f8C; i++) {
+        Rec *r = &m->f88[i];
+        if (r->fB8 && rec_draw(m, r)) {
+            ImKey *k = &m->f90[n];
+            k->key = -1.0f * r->fA4;
+            k->idx = i;
+            n++;
+        }
+    }
+    func_00118740(n, m->f90);
+    for (i = 0; i < n; i++) {
+        func_00226480(m, &m->f88[m->f90[i].idx]);
+    }
 }
 
 /* the callees of func_002277A0 must be static C defined before it: it keeps a0 / a1 / f12 /
@@ -484,6 +681,21 @@ static void func_00227BD0(Im *m, f32 dt) {
     }
 }
 
+/* record 1000 drives m->f30 (+3 per time unit in its "out" phase, max 0x7F); when it has
+   ended, m->f30 = 0 and flag 1 */
+//@ func_00227CC0 0x227cc0
+void func_00227CC0(Im *m, f32 dt) {
+    Rec *r = func_00223AB0(m, 1000);
+    if (rec_out(m, r)) {
+        m->f30 += (int)(3.0f * dt);
+        m->f30 = (m->f30 < 0x7F) ? m->f30 : 0x7F;
+    }
+    if (!(m->f00 & 1) && (r->fA0 & 1) && rec_ended(m, r)) {
+        m->f30 = 0;
+        m->f00 |= 1;
+    }
+}
+
 //@ func_00228140 0x228140
 void func_00228140(Mgr *m) {
     int i;
@@ -513,6 +725,29 @@ void func_00228290(Im *o) {
     int k = (u32)(func_00102090() * 4) % 314;
     f32 a = 0.01f * k;
     o->f2C = 0.5f + 0.5f * vu0Micro00(a);
+}
+
+/* full-screen sprite (4 vertices x 0x7000..0x9000, y +-0xE00 / SPR 0x154 around 0x8000)
+   at depth 0xFFFE - z with colour (r, g, b, a) */
+//@ func_00228310 0x228310
+void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k) {
+    u64 *p = func_00105730();
+    u64 c = SCE_GS_SET_RGBAQ(r, g, b, a, 0x3F800000);
+    p[3] = c;
+    p[5] = c;
+    p[7] = c;
+    p[9] = c;
+    p[4] = SCE_GS_SET_XYZ(0x7000, -0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
+    p[6] = SCE_GS_SET_XYZ(0x9000, -0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(0x7000, 0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
+    p[10] = SCE_GS_SET_XYZ(0x9000, 0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
+    if (k == 9) {
+        PKTDMA(0x30000006, (u32)p);
+        PKT32(0x13000000);
+        PKT32(0x51000006);
+    } else {
+        func_001057D0(p, k);
+    }
 }
 
 //@ func_00228530 0x228530
@@ -597,7 +832,6 @@ void func_00229230(Mgr *m) {
     func_00102E90(m->f80);
 }
 
-void func_00227CC0(Im *m, f32 dt);
 int func_00244110(void);                /* SeManager.c */
 extern int D_0039C678;                  /* SeManager.c */
 
@@ -629,6 +863,32 @@ void func_002292F0(Mgr *m) {
 void func_00229370(Scr *s) {
     func_00228D40(s);
     func_00226660(s);
+}
+
+/* new record: id, two script offsets (func_00223540 data, func_002281B0 data), u16 */
+//@ func_002293A0 0x2293a0
+void func_002293A0(Scr *s) {
+    u16 w;
+    int off;
+    int id;
+    Rec *r;
+    u8 *a;
+    u8 *b;
+    r = func_00223B00(s);
+    if (r) {
+        func_00223B50(r);
+        scr_arg(s, &id);
+        scr_arg(s, &off);
+        a = s->f04 + off + 4;
+        scr_arg(s, &off);
+        b = s->f04 + off + 4;
+        scr_arg(s, &w);
+        func_002281B0(r, b);
+        func_00223540(r, a);
+        r->fAC = id;
+        r->fA4 = w;
+        r->fA0 |= 1;
+    }
 }
 
 //@ func_00229510 0x229510
@@ -710,6 +970,26 @@ void func_00229830(Scr *s) {
     }
 }
 
+/* (id, script offset, u16) triples: func_00229E60 for each */
+//@ func_002298E0 0x2298e0
+void func_002298E0(Scr *s) {
+    int i;
+    for (i = 0; i < s->f08[6] / 3; i++) {
+        u16 w;
+        int id;
+        int off;
+        Rec *r;
+        scr_arg(s, &id);
+        scr_arg(s, &off);
+        scr_arg(s, &w);
+        r = func_00223AB0(s, id);
+        if (r) {
+            func_002281B0(r, s->f04 + off + 4);
+            r->fA4 = w;
+        }
+    }
+}
+
 //@ func_00229A40 0x229a40
 void func_00229A40(Scr *s) {
     if (s->f0C) {
@@ -729,6 +1009,35 @@ void func_00229A80(Scr *s) {
     s->f14 = func_001DE8F0(&s->f30, s->f14, *a, *b);
 }
 
+/* new record (no null check): id, fB0 value, two script offsets (func_002281B0 data,
+   func_00223540 data), u16; flags 1 | 0x100 */
+//@ func_00229AD0 0x229ad0
+void func_00229AD0(Scr *s) {
+    u16 w;
+    int off;
+    int id;
+    int v;
+    Rec *r;
+    u8 *a;
+    u8 *b;
+    scr_arg(s, &id);
+    scr_arg(s, &v);
+    r = func_00223B00(s);
+    func_00223B50(r);
+    scr_arg(s, &off);
+    a = s->f04 + off + 4;
+    scr_arg(s, &off);
+    b = s->f04 + off + 4;
+    scr_arg(s, &w);
+    func_002281B0(r, a);
+    func_00223540(r, b);
+    r->fAC = id;
+    r->fA4 = w;
+    r->fA0 |= 1;
+    r->fB0 = v;
+    r->fA0 |= 0x100;
+}
+
 //@ func_00229C80 0x229c80
 void func_00229C80(Scr *s) {
     int id;
@@ -740,6 +1049,31 @@ void func_00229C80(Scr *s) {
     if (r) {
         r->fB0 = v;
         r->fA0 |= 0x200;
+    }
+}
+
+/* create records from a table at script offset off: word 0 = count, then offsets of the
+   entries; ids base, base + 1, ... */
+//@ func_00229D30 0x229d30
+void func_00229D30(Scr *s) {
+    int off;
+    int base;
+    u32 *p;
+    u32 i;
+    Rec *r;
+    scr_arg(s, &off);
+    scr_arg(s, &base);
+    p = (u32 *)(s->f04 + off + 4);
+    for (i = 0; i < p[0]; i++) {
+        r = func_00223B00(s);
+        if (!r) {
+            return;
+        }
+        func_00223540(r, (u8 *)p + p[i + 1]);
+        r->f60 = 99999.0f;
+        r->fAC = base + i;
+        r->fA4 = 3;
+        r->fA0 |= 1;
     }
 }
 
@@ -886,6 +1220,31 @@ void func_0022A430(Scr *s) {
         scr_arg(s, &r->fC0);
         scr_arg(s, &r->fC4);
     }
+}
+
+/* set draw rectangle k (0..2): x, y, w, h (stored as x1 = x + w, y1 = y + h), 4 fades */
+//@ func_0022A530 0x22a530
+void func_0022A530(Scr *s) {
+    u16 k;
+    f32 *b;
+    scr_arg(s, &k);
+    if (k == 0) {
+        b = s->fA4;
+    } else if (k == 1) {
+        b = s->fC4;
+    } else {
+        b = s->fE4;
+    }
+    scr_arg(s, &b[0]);
+    scr_arg(s, &b[1]);
+    scr_arg(s, &b[2]);
+    scr_arg(s, &b[3]);
+    b[2] += b[0];
+    b[3] += b[1];
+    scr_arg(s, &b[4]);
+    scr_arg(s, &b[5]);
+    scr_arg(s, &b[6]);
+    scr_arg(s, &b[7]);
 }
 
 //@ func_0022A760 0x22a760
