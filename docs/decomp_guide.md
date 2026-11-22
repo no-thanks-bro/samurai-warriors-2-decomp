@@ -124,6 +124,10 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      or data placed at a wrong address. A first difference at `_start + 0x11C` with the
      build 16 bytes short = a section came out 16 bytes shorter (rodata spacing, section 5,
      or the end-of-text case below).
+   - link error `undefined reference to '__fixunssfdi'` (or another `__` runtime helper):
+     MWCC calls libgcc helpers by their own names (`(u64)` of a float -> `__fixunssfdi`). Name
+     the game's copy in `config/symbol_addrs.txt` (`__fixunssfdi = 0x124A58; // type:func`,
+     batch 18; find the address from the original's `jal`).
    - `File includes ASM asm/nonmatchings/<unit>/func_X.s that does not exist` after putting
      an `INCLUDE_ASM` line back -> run `tools/dk.sh python3 configure.py` (splat only writes
      the .s of functions that are INCLUDE_ASM at configure time).
@@ -154,10 +158,11 @@ Shared declarations go to `include/`:
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
 | `include/Stage.h` | Stage.c functions other C units call (batch 15): `func_00193B30(int, void *cam)`, `func_00196100` (RelayCamera.c), `func_00194690`, and the `u8`-returning `func_00194BE0` / `func_00194C60` / `func_00194D70` / `func_00194DB0` (StgTexture.c; `u8` and `int` returns both match in Stage.c, `u8` is what StgTexture's callers need) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
-| `include/vu0.h` | the game's VU0 inline helpers (section 7) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action) |
+| `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
+| `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -259,6 +264,9 @@ literal reached through its `D_` name): they never decide the range. A literal t
 used by the VU0 function 0x1C4330) is passed as `extern char D_00377E60[];` - then the unit
 may need no range at all.
 
+A 13-byte literal at the end of a range: end the range at the next 16-byte boundary (HorseModel
+0x38F580-0x38F590, im_manager 0x37BE30-0x37BEA0: jump table + "im_manager.c"; both build OK).
+
 Examples in the tree: `tu_001F6F20` (jump table of `func_001F90B0` from C, plus the jump
 table of the asm function at 0x1F925C migrated in the same range), `StateDemo` (literal +
 26-entry jump table), `Bullet`, `HorseModel` (one literal each), and **`file`**: an all-C
@@ -344,7 +352,9 @@ leaves nops before labels by itself - never add nops by hand.
 - *Static callee keeps registers*: callers of a `static` function defined earlier in
   the file do not reload argument registers the callee leaves alone. Symptom: `jal f;
   daddu a0, s0` and then `jal g` with no `a0` setup although `a0` must be `s0` -> make the
-  callee `static` (works while asm callers in the unit still reference it). It covers `v0`
+  callee `static` (works while asm callers in the unit still reference it: the asm's `jal`
+  relocates against the local symbol in the same object - im_manager func_002236C0 / 0x223EB0,
+  batch 18). It covers `v0`
   too: `addiu v0, %lo(D); jal f; daddu a0, v0` then `addiu a0, v0, 8` after the call = a
   `T *const p = &D;` kept in v0 across a static leaf callee (StateConfig 0x1EACF0).
 - *A constant loaded into an argument register for a compare just before a call is that
@@ -466,6 +476,36 @@ leaves nops before labels by itself - never add nops by hand.
   you used - types.h `SecHit` is 0x30, the game's hit block on the stack is 0x40:
   `typedef struct { SecHit h; u8 pad30[0x10]; } Hit40;` (0x1516C0; its trace call is compiled
   out, the code still reads `w.h.f18.w & 0x100` of the uninitialised block).
+
+**im_manager / tu_00151020 (batches 14, 16, 18; details in docs/notes/batch14.md, batch16.md, batch18.md)**
+- *Previous-element pointer from the store pointer*: `px = &xs[i] - 1;` (not `&xs[i - 1]`) when the
+  original derives it with `addiu a2, a3, -4` (0x224840).
+- *Sums in the delay slots of earlier branches* = locals assigned before the tests
+  (`e0 = b[0] + b[6]; e1 = b[1] + b[4]; if (x < e0) ... if (y < e1) ...`, 0x2246A0).
+- *GS macro arguments*: `dsll32; dsrl32` = `u32` parameter, `dsll32; dsra32` = `int` (0x228310).
+- *u16 field to float*: write the cast: `(u32)t->w` for `lhu; bltz; ... cvt.s.w`, `(int)t->w`
+  for the plain `cvt.s.w` (the bare field gave the plain form in `1.0f / t->w`, 0x223540, but
+  the unsigned one in `t->w * sx`, 0x223EB0).
+- *Inline-helper locals get a stack slot per inlined call* (vectors, also an `int f` passed as
+  `&f`: four copies at sp+0x3C/38/34/30 in 0x15C240); for one shared slot pass the caller's
+  locals (`im_xyz(&v, &iv, ...)`, 0x223760).
+- *Inline value arguments are evaluated before the body*: when the original reads x / y before a
+  VU0 block and z after it, pass pointers and dereference in the body (`im_xyzp`, 0x2241A0).
+- *`(u64)` of a float* is a `jal __fixunssfdi` (0x2254F0; see section 3 step 4 for the link).
+- *A call's pointer argument loaded first* = computed in a statement before the call
+  (`p = t[5 + n++]; f(p, ...)`, 0x225BF0).
+- *Stop an `i * 4` IV with a `u32` index*: `m->f80[(u32)i + 2]` (0x228730).
+- *Compare operand order through a pointer IV*: `for (i = 0, p = ids; ...; i++, p++) if (*p != D)`
+  (0x228730).
+- *The game's MIN as one assignment*: `ub = SL_MIN((f32)(w - 1), ua + du);` with
+  `#define SL_MIN(a, b) ((a) > (b) ? (b) : (a))` fixed rotated f20-f23 that the two-step
+  `ub = ua + du; ub = (wm1 > ub) ? ub : wm1;` gave (0x224AC0).
+- *s16 field minus an int*: `o->f1B8 = o->f1B8 - k;` (`-=` sign-extends k first; 0x153770).
+  `lhu` of an `s16` field in a test: `(u16)o->f194`.
+- *CSE is lexical on the base*: `Atk *t = o->m.f30->f14;` makes every later `o->m.f30` reuse the
+  load; through `Mov *mv = &o->m; t = mv->f30->f14;` the original's later reloads stay
+  (0x15C240). An `addiu s0, s1, 0x1E0` repeated in a tail = an inline with its own
+  `Mov *mv = &o->m;`.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

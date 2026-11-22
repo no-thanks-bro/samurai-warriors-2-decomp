@@ -46,13 +46,8 @@ typedef struct {
 
 extern Load D_00614730;
 
-u64 *func_001051D0(void);
-void func_00105310(u64 *p, int a);
 u64 *func_00105510(void);
 void func_001055B0(u64 *p, int a);
-u64 func_00104F90(void *tim, int vram, int cbp, int a);
-u64 *func_00105C70(u64 h, int a);   /* GS packet for a texture handle */
-void func_00105D10(u64 *p, int a);
 int func_003542E0(u64 *p, Layer *l, int pass);
 void func_00354B20(Load *L);
 void func_00354D80(Load *L);

@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 5.292% — 571 / 4,974 game functions, 117,232 / 2,215,120 bytes** in
+complete. **Progress: 6.710% — 651 / 4,974 game functions, 148,624 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 15).
-Waiting in `staging/`: `im_manager.c` (79 of 81 functions, 27,168 B) and
-`StateConfig.c` (a working copy of the real unit, being extended by batch 17).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 18).
+Waiting in `staging/`: `StateConfig.c` (a full replacement copy of the real unit, 24+
+of 34 functions, being extended by batch 19).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,14 +94,14 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 17 (agent a939a76bbeee8a5f2, harness-only, capped at 12 functions): works on
-  `staging/StateConfig.c`, a copy of `src/StateConfig.c` (it can replace the real file
-  unchanged once verified) → `docs/notes/batch17.md`.
-- Batch 18 (the only agent in the real build, capped): promote `staging/im_manager.c`
-  into the existing `src/im_manager.c` (promotion list: `docs/notes/batch16.md`), then a
-  few large functions (im_manager 0x224AC0; tu_00151020 0x153770, 0x15C240, 0x151C00).
-- Then: promote the StateConfig copy; remaining large functions of tu_00151020 (16 left,
-  ~42 KB); MotionManager VU0 ≥ 0x350; tu_00332E20; StgTexture 8; Field; DistantView's
+- Batch 19 (agent a52ab06cbfb002496, harness-only, capped at 10 functions): the rest of
+  `staging/StateConfig.c` → `docs/notes/batch19.md`.
+- Batch 20 (the only agent in the real build, capped at 8 functions): large-function
+  pass on `tu_00151020` (0x151C00 first; 56 of 72 are C, ~38 KB left in 13 unattempted
+  + 5 parked).
+- Then: swap the StateConfig copy into `src/` (rodata range ≈ 0x37AFC0–…; move `Ent128`,
+  `Big4E3090`, `E3090()`, `pad1_ok` / `pad1_trig`, three prototypes to `types.h`);
+  MotionManager VU0 ≥ 0x350; tu_00332E20; StgTexture 8; Field (48 left); DistantView's
   packet builders; VU0-heavy units effect, tu_0020ABD0, tu_00300B80, tu_00161620,
   tu_00147B30; then unnamed `tu_*` units by the unit template (small → chain → mid →
   large/VU0).
@@ -272,8 +272,25 @@ Number: `tools/dk.sh ninja progress`.
   in yet.** Proposed rodata range 0x37AFC0–0x37B070 (unconfirmed). Left: 8 not attempted
   (0x1EBB70, 0x1EB250, 0x1EB700, 0x1EC170, 0x1ED550, 0x1EE000, 0x1EC600, 0x1ECC80) and
   2 parked (0x1EAAB0, 0x1EA8C0 at 82.1%). Promotion list: `docs/notes/batch17.md`.
+- 2026-11-22: **Batch 18** → 6.710% (651 functions, 50 C units). `im_manager.c` promoted
+  and finished to 80 of 81 (0x224AC0, 0x9C0, matched in 5 runs; only 0x223EB0 parked at
+  90.4%); rodata 0x37BE30–0x37BEA0; new `include/im_manager.h`; `fabs_bits` now in
+  `vu0.h`. `tu_00151020` +2 large (0x153770, 0x15C240) → 56 of 72.
+  `__fixunssfdi = 0x124A58` added to `config/symbol_addrs.txt` (MWCC emits a call to that
+  name itself for a float→u64 cast, so the libgcc function must carry the real name).
+  Notes: `docs/notes/batch18.md`.
 
 ## Lessons learned
+
+- A `static` C function called by a function that is still asm in the same unit links
+  fine (local symbol + `R_MIPS_26` relocations) — no workaround needed.
+- Compiler runtime helpers (`__fixunssfdi` and other `__` names) must be named in
+  `config/symbol_addrs.txt`; they cannot be declared under a `func_XXXXXXXX` name.
+- Once a unit's pieces are known, its large functions go at ~410 B per run (3 of 3
+  matched, 11 runs). CSE matches loads by base pointer: read through the same pointer
+  the original used (`mv->f30`, not `o->m.f30`).
+- A promotion session now costs ~300k tokens including 3 extra large functions; the
+  staging copy route keeps the build agent and the staging agent from blocking each other.
 
 - Working on a staging COPY of a unit that already exists in `src/` works: the copy keeps
   its `INCLUDE_ASM` lines, the harness accepts it, and it can replace the real file

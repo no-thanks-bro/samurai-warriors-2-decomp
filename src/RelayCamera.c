@@ -71,7 +71,6 @@ typedef struct {
     PackHeader *buf;  /* 0x18 LINKDATA BNS 0x36 -- not cleared by func_00343B00 */
 } RelayCam;
 
-extern u64 *func_001051D0(void);
 extern void func_00105490(u64 *);
 extern u64 *func_00105510(void);
 extern void func_00105670(u64 *);

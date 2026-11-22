@@ -1,9 +1,14 @@
-/* SeManager.h - SeManager.c functions other C units call (im_main.c, StateInitialize.c, StateConfig.c). */
+/* SeManager.h - SeManager.c functions other C units call (im_main.c, im_manager.c, StateInitialize.c, StateConfig.c). */
 #ifndef SEMANAGER_H
 #define SEMANAGER_H
 
 #include "common.h"
 
+extern int D_0039C678;                                      /* (im_manager.c) */
+
+int func_00244110(void);                                   /* (im_manager.c) */
+int func_00244260(int id);                                 /* (im_manager.c) */
+void func_00244840(int id, int a1);                        /* (im_manager.c) */
 int func_00244210(int id);                                  /* 0 if id > 0x5AA */
 void func_00244890(int id, int a1, int a2, int a3, int a4); /* play (3D) by id >> 8 bank */
 

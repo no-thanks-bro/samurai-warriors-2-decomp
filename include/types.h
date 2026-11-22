@@ -57,7 +57,7 @@ typedef struct {
     QVec v20;           /* 0x200 */
     Act *f30;           /* 0x210 current action */
     Act *f34;           /* 0x214 previous action */
-    u8 pad38[4];
+    Act *f38;           /* 0x218 next action (func_0015C240) */
     f32 f3C;            /* 0x21C */
     u8 pad40[4];
     f32 f44;            /* 0x224 */
@@ -410,6 +410,16 @@ typedef struct {
 TexInfo *func_001072C0(void *tim);                  /* (SceneChapterTitle.c, SceneLoading.c) */
 u64 *func_00105980(u64 tex, int a);                 /* GS packet for a texture handle (StateInitialize.c, SceneChapterTitle.c) */
 void func_00105A20(u64 *p, int a);                  /* (StateInitialize.c, SceneChapterTitle.c) */
+u64 func_00104F90(void *tim, int vram, int cbp, int a);    /* (SceneLoading.c, im_manager.c) */
+u64 *func_001051D0(void);                           /* (SceneLoading.c, RelayCamera.c, im_manager.c) */
+void func_00105310(u64 *p, int a);                  /* (SceneLoading.c, im_manager.c) */
+u64 *func_00105C70(u64 h, int a);                   /* GS packet for a texture handle (SceneLoading.c, im_manager.c) */
+void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manager.c) */
+/* 0x124A58 (libc_001247B0, GCC code; func_00124A58 before batch 18) is libgcc's
+   __fixunssfdi: MWCC calls it by that name for a float -> u64 conversion (SCE_GS_SET_RGBAQ
+   with a float alpha, im_manager.c func_002254F0), so it is named in config/symbol_addrs.txt.
+   No C file calls it directly. */
+u64 __fixunssfdi(f32 x);
 void func_001BF590(int, int, int);                  /* (StateInitialize.c, SceneChapterTitle.c) */
 void func_00101440(int);                            /* (StateDemo.c, SceneChapterTitle.c) */
 int func_00103810(int);                             /* returns the old value; saved and restored (SceneChapterTitle.c, saveload.c) */

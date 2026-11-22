@@ -103,7 +103,6 @@ extern SeBank D_0036A9B0[SE_NUM_BANKS];
 #define SE_BANK(i) (((SeBank *)D_0036A9B0)[i])
 extern SeMgr D_0059AA90;
 extern SeQueue D_0059AAB8;
-extern int D_0039C678;
 
 extern void func_00115040(int);
 extern void func_001150E0(int);

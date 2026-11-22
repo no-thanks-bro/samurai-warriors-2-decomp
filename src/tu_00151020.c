@@ -24,10 +24,13 @@ typedef struct Atk {
     u8 f04;             /* 0x04 */
     u8 pad05;
     u8 f06;             /* 0x06 */
-    u8 pad07[0x1C - 7];
+    s8 f07;             /* 0x07 (func_00153770: Mov f4C) */
+    u8 pad08[0x1C - 8];
     u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
     u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
-    u8 pad1F[0x28 - 0x1F];
+    u8 pad1F[3];
+    s16 f22;            /* 0x22 frame of the next action (func_0015C240) */
+    u8 pad24[4];
     u32 f28;            /* 0x28 flags (0x40000000) */
     u32 f2C;            /* 0x2C flags (0x400) */
     u8 pad30[0xB8 - 0x30];
@@ -792,7 +795,99 @@ void func_001536F0(Chara *o) {
     o->m.b9C_1 = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00153770);
+int func_0029D1A0(Chara *o, void *b);
+int func_0016B230(Chara *o);
+void func_001CE7B0(int a, void *pos, Vec *v, int f);
+int func_0029D860(Chara *o, int k, f32 *out);
+void func_002AF8A0(void *pos, int a, int b, f32 f);
+
+/* f194 read as u16 (lhu) */
+inline int chr_busy(Chara *o) {
+    return o->f157 || (u16)o->f194;
+}
+
+/* knock-back by a hit: direction from v (y = 0, normalised; facing unless keep_dir),
+   sound / effect, action 0x5D / 0x64 / 0x10 (unless no_act), Mov f4C = q->f07 and the
+   speed factor f54 from the animation length; returns 0 when the effect path ran.
+   "o->f1B8 = o->f1B8 - k" (not -=, which sign-extends k as s16) */
+//@ func_00153770 0x153770
+int func_00153770(Chara *o, void *b, Atk *q, Vec *v, int k, int keep_dir, int no_act) {
+    Mov *mv = &o->m;
+    int r = 1;
+    int s;
+    u16 id;
+    int a;
+    f32 t;
+    v->y = 0.0f;
+    vu0Normalize(v, v);
+    if (!keep_dir) {
+        mv->f58 = func_00137080(v->x, v->z);
+    }
+    if (mv->f30->f18 & 0x8000000) {
+        func_002AF8A0(&o->f90, 2, 0x10, 500.0f);
+        if (!no_act) {
+            func_00156EB0(o, 0x5D);
+        }
+    } else {
+        if (b) {
+            s = func_0029D1A0(o, b);
+        } else {
+            s = 0;
+        }
+        if ((q->f28 & 0x8000000) && !chr_busy(o)) {
+            int f;
+            id = 0x64;
+            if (func_0016B230(o)) {
+                f = 0x200;
+            } else {
+                f = 0;
+            }
+            SPR(int, 0xD60) = 1;
+            func_001CE7B0(6, &o->f90, v, f);
+            if (q->f28 & 0x40000000) {
+                a = 0;
+            } else {
+                a = 3;
+            }
+            r = 0;
+        } else {
+            id = 0x10;
+            a = 2;
+        }
+        func_002AF8A0(&o->f90, a, 0x10, 500.0f);
+        if (!no_act) {
+            func_00156EB0(o, id);
+        }
+        o->b19D_1 = 1;
+        vu0ScaleVector(&mv->v10, v, -1.0f);
+        mv->f4C = q->f07;
+        if (s) {
+            mv->f54 = 1.5f;
+        } else {
+            Mot20 *e = &o->f110->f08[mv->f30->f00];
+            Anm20 *x;
+            int n;
+            s16 h;
+            if (e->f1C & 0x40000000) {
+                x = &D_004C7838[0][e->f02];
+            } else if (e->f1C & 0x80000000) {
+                x = &D_004C45E8[o->f110->f1C].f50[e->f02];
+            } else {
+                x = &D_004C45E8[o->f110->f1C].f00[e->f02];
+            }
+            n = x->f00->f8;
+            h = ((s16)k / 2 > 10) ? 10 : (s16)k / 2;
+            mv->f54 = (f32)n / (f32)(n + h / 2);
+        }
+    }
+    if (func_0029D860(o, k, &t)) {
+        func_0016B370(o, t);
+    }
+    if (o->f110->f1C == 0x3A) {
+        o->f1B8 = o->f1B8 - k;
+    }
+    return r;
+}
 
 void func_001D36F0(Chara *c);
 /* rand_sp() without the "& 0xFFFF": "rand_raw() % 2" gives the original's srl 16 / andi 1
@@ -1574,7 +1669,94 @@ INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00159A80);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015AEF0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015C240);
+int func_0024C240(Chara *o, int *f, int m);
+int func_0024AAE0(Chara *o, int *f, int m);
+int func_0024CA70(Chara *o, Atk *t);
+int func_0024D1D0(Chara *o, Atk *t);
+
+int func_0024C240(Chara *o, int *f, int m);
+int func_0024AAE0(Chara *o, int *f, int m);
+int func_0024CA70(Chara *o, Atk *t);
+int func_0024D1D0(Chara *o, Atk *t);
+
+/* next action id by o->f118 (< 0x3C: func_0024C240 / func_0024AAE0 with a flag out) */
+inline u16 act_pick(Chara *o, Atk *t, int *f, int m) {
+    if (o->f118 < 0x3C) {
+        if (o->m.f30->f18 & 0x8000000) {
+            return func_0024C240(o, f, m);
+        }
+        return func_0024AAE0(o, f, m);
+    } else if (o->f118 == 0x3C) {
+        return func_0024CA70(o, t);
+    }
+    return func_0024D1D0(o, t);
+}
+
+inline void act_go(Chara *o, Mov *mv, Atk *t, int m) {
+    int f;
+    u16 id = act_pick(o, t, &f, m);
+    if (mv->f30->f00 != id) {
+        func_00156EB0(o, id);
+    }
+}
+
+inline void act_go2(Chara *o, Mov *mv, Atk *t, int m) {
+    int f;
+    u16 id = act_pick(o, t, &f, m);
+    if (mv->f30->f00 != id) {
+        if (f) {
+            func_00156EB0(o, id);
+        } else {
+            mv->f38 = (Act *)&o->f110->f08[id];
+        }
+    }
+}
+
+/* start the queued next action Mov f38 (attack flag 0x2000: only with Mov bit 9C.3) */
+inline void act_queued(Chara *o) {
+    Act *n = o->m.f38;
+    Mov *mv = &o->m;
+    if (n) {
+        Atk *u = n->f14;
+        if (u && (u->f28 & 0x2000)) {
+            if (mv->b9C_3) {
+                func_00156EB0(o, n->f00);
+            }
+            mv->f38 = NULL;
+            return;
+        }
+        func_00156EB0(o, n->f00);
+        mv->f38 = NULL;
+    }
+}
+
+/* when the current action reaches its attack record's frame f22 (Mov f3C + dt), pick the next
+   action (act_pick by o->f118); with Atk f1C bit 0 clear the id may only be queued in Mov f38
+   (act_go2) and a queued action is started (act_queued). t must be read through mv (with
+   o->m.f30->f14 the later o->m.f30 reads are CSEd: 75 %); the queued-action tail needs its
+   own inline with a fresh Mov pointer (o->m.f38 reads via o, addiu s0 again). */
+//@ func_0015C240 0x15c240
+void func_0015C240(Chara *o, f32 dt) {
+    Mov *mv = &o->m;
+    Atk *t = mv->f30->f14;
+    if (o->b19C_7 && o->f15A != 1) {
+        return;
+    }
+    if (t && t->f22 > 0) {
+        if (t->f1C & 1) {
+            if ((s16)(mv->f3C + dt) >= t->f22) {
+                act_go(o, mv, t, 0);
+            }
+        } else if ((s16)(mv->f3C + dt) >= t->f22) {
+            act_go2(o, mv, t, 1);
+            act_queued(o);
+        } else {
+            act_go2(o, mv, t, 0);
+        }
+    } else {
+        act_go(o, mv, t, 0);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015C640);
 

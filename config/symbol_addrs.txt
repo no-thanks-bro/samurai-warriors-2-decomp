@@ -14,6 +14,11 @@ main = 0x1029F0; // type:func
 FlushCache = 0x1282E0; // type:func
 CpuConfig = 0x1282F0; // type:func
 
+// libgcc (libc_001247B0, GCC code), was func_00124A58: float -> u64. MWCC emits
+// "jal __fixunssfdi" by itself for a (u64) cast of a float, and the original's call goes
+// to 0x124A58 (im_manager.c func_002254F0, batch 18); the C object needs this name to link.
+__fixunssfdi = 0x124A58; // type:func
+
 // libcdvd: separate function that splat folded into func_00119310 (docs/segments.md).
 func_001193E0 = 0x1193E0; // type:func
 

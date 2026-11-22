@@ -773,4 +773,22 @@ static inline void vu0InversMatrix(void *d, void *s)
         : "memory", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15");
 }
 
+/* EE FPU, not VU0 (same recipe): |x| by clearing the sign bit in a fixed GPR:
+ * mfc1 t2,x; lui t1,0x7FFF; ori t1,t1,0xFFFF; and t2,t2,t1; mtc1 t2,r
+ * The same five instructions appear in im_manager 0x227BD0 (via near1()) and in 4 other
+ * functions, e.g. DistantView 0x23B120 (batch 14 count). */
+/* SOLVED 0x227BD0 (im_manager, batch 12; moved here in batch 18) */
+static inline f32 fabs_bits(f32 x)
+{
+    f32 r;
+    __asm__ __volatile__(VU0_NR
+        "mfc1 $t2, %1\n"
+        "lui $t1, 0x7FFF\n"
+        "ori $t1, $t1, 0xFFFF\n"
+        "and $t2, $t2, $t1\n"
+        "mtc1 $t2, %0\n"
+        VU0_RE : "=f"(r) : "f"(x) : "t1", "t2");
+    return r;
+}
+
 #endif /* VU0_H */
