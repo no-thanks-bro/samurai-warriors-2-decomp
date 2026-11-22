@@ -22,8 +22,21 @@
 typedef struct {
     f32 f00;            /* 0x00 x */
     f32 f04;            /* 0x04 y */
-    u8 pad08[0x40 - 0x08];
-    f32 f40;            /* 0x40 */
+    f32 f08;            /* 0x08 x/y rates of the three phases (func_00227010) */
+    f32 f0C;
+    f32 f10;
+    f32 f14;
+    f32 f18;
+    f32 f1C;
+    f32 f20;            /* 0x20 value, rates f24/f28/f2C, clamped >= 0 (func_00226C10) */
+    f32 f24;
+    f32 f28;
+    f32 f2C;
+    f32 f30;            /* 0x30 value, rates f34/f38/f3C, clamped >= 0 */
+    f32 f34;
+    f32 f38;
+    f32 f3C;
+    f32 f40;            /* 0x40 value in [0, 1], rates f44/f48/f4C (func_00226850) */
     f32 f44;            /* 0x44 */
     f32 f48;            /* 0x48 */
     f32 f4C;            /* 0x4C */
@@ -304,6 +317,173 @@ void func_002263B0(int k) {
     }
 }
 
+/* Record timeline (all f32): f60 start (compared with the manager time m->f20), fA8 local
+   time, phase 1 ("in") until f64, phase 3 ("out") from f68 for f6C; fA0 & 0x80 = started.
+   The predicates are inlines returning && / || expressions: MWCC materialises each
+   (li 1; bc1t; li 0 / sltu; xori), which is the shape of 0x226850-0x2277A0. */
+static inline int rec_wait(Im *m, Rec *r) {
+    if (r->fA0 & 0x80) {
+        return 0;
+    }
+    return m->f20 < r->f60;
+}
+
+static inline int rec_ended(Im *m, Rec *r) {
+    if (rec_wait(m, r)) {
+        return 0;
+    }
+    return r->f68 + r->f6C <= r->fA8;
+}
+
+static inline int rec_in(Im *m, Rec *r) {
+    return r->fA8 < r->f64 && !rec_wait(m, r);
+}
+
+static inline int rec_out(Im *m, Rec *r) {
+    return r->f68 <= r->fA8 && !rec_ended(m, r) && !rec_wait(m, r);
+}
+
+static inline int rec_mid(Im *m, Rec *r) {
+    return !(rec_in(m, r) || rec_out(m, r) || rec_wait(m, r) || rec_ended(m, r));
+}
+
+/* the callees of func_002277A0 must be static C defined before it: it keeps a0 / a1 / f12 /
+   f4 across their calls */
+//@ func_00226850 0x226850
+static void func_00226850(Im *m, Rec *r, f32 dt) {
+    if (rec_in(m, r)) {
+        r->f40 = 0.0f + r->f40 + r->f44 * dt;
+    } else if (rec_mid(m, r)) {
+        r->f40 = 0.0f + r->f40 + r->f48 * dt;
+    } else if (rec_out(m, r)) {
+        r->f40 = 0.0f + r->f40 + r->f4C * dt;
+    }
+    r->f40 = (0.0f > r->f40) ? 0.0f : r->f40;
+    r->f40 = (1.0f > r->f40) ? r->f40 : 1.0f;
+}
+
+//@ func_00226C10 0x226c10
+static void func_00226C10(Im *m, Rec *r, f32 dt) {
+    if (rec_in(m, r)) {
+        r->f20 = 0.0f + r->f20 + r->f24 * dt;
+        r->f30 = 0.0f + r->f30 + r->f34 * dt;
+    } else if (rec_mid(m, r)) {
+        r->f20 = 0.0f + r->f20 + r->f28 * dt;
+        r->f30 = 0.0f + r->f30 + r->f38 * dt;
+    } else if (rec_out(m, r)) {
+        r->f20 = 0.0f + r->f20 + r->f2C * dt;
+        r->f30 = 0.0f + r->f30 + r->f3C * dt;
+    }
+    r->f20 = (0.0f > r->f20) ? 0.0f : r->f20;
+    r->f30 = (0.0f > r->f30) ? 0.0f : r->f30;
+}
+
+//@ func_00227010 0x227010
+static void func_00227010(Im *m, Rec *r, f32 dt) {
+    if (rec_in(m, r)) {
+        r->f00 = 0.0f + r->f00 + r->f08 * dt;
+        r->f04 = 0.0f + r->f04 + r->f0C * dt;
+    } else if (rec_mid(m, r)) {
+        r->f00 = 0.0f + r->f00 + r->f10 * dt;
+        r->f04 = 0.0f + r->f04 + r->f14 * dt;
+    } else if (rec_out(m, r)) {
+        r->f00 = 0.0f + r->f00 + r->f18 * dt;
+        r->f04 = 0.0f + r->f04 + r->f1C * dt;
+    }
+}
+
+//@ func_002273C0 0x2273c0
+static void func_002273C0(Im *m, Rec *r, f32 dt) {
+    if (rec_in(m, r)) {
+        r->f50 = 0.0f + r->f50 + r->f54 * dt;
+    } else if (rec_mid(m, r)) {
+        r->f50 = 0.0f + r->f50 + r->f58 * dt;
+    } else if (rec_out(m, r)) {
+        r->f50 = 0.0f + r->f50 + r->f5C * dt;
+    }
+    if (3.14159274f < r->f50) {
+        r->f50 -= 6.28318548f;
+    } else if (r->f50 < -3.14159274f) {
+        r->f50 += 6.28318548f;
+    }
+}
+
+/* advance a record by dt, splitting the step at the next phase boundary */
+//@ func_002277A0 0x2277a0
+static void func_002277A0(Im *m, Rec *r, f32 dt) {
+    f32 t;
+    if (rec_in(m, r)) {
+        t = r->f64 - r->fA8;
+        t = (dt > t) ? t : dt;
+    } else if (rec_mid(m, r)) {
+        t = r->f68 - r->fA8;
+        t = (dt > t) ? t : dt;
+    } else if (rec_out(m, r)) {
+        t = r->f68 + r->f6C - r->fA8;
+        t = (dt > t) ? t : dt;
+    } else {
+        t = dt;
+    }
+    func_00226850(m, r, t);
+    func_00226C10(m, r, t);
+    func_00227010(m, r, t);
+    func_002273C0(m, r, t);
+    if (!rec_wait(m, r)) {
+        r->fA8 += t;
+        t = dt - t;
+        func_00226850(m, r, t);
+        func_00226C10(m, r, t);
+        func_00227010(m, r, t);
+        func_002273C0(m, r, t);
+        r->fA8 += t;
+    }
+}
+
+/* |x| by clearing the sign bit in $t2 (fixed $t1 / $t2: an asm helper; the same five
+   instructions appear in 4 other functions, e.g. DistantView 0x23B120) */
+static inline f32 fabs_bits(f32 x) {
+    f32 r;
+    __asm__ __volatile__(".set noreorder
+"
+        "mfc1 $t2, %1
+"
+        "lui $t1, 0x7FFF
+"
+        "ori $t1, $t1, 0xFFFF
+"
+        "and $t2, $t2, $t1
+"
+        "mtc1 $t2, %0
+"
+        ".set reorder
+" : "=f"(r) : "f"(x) : "t1", "t2");
+    return r;
+}
+
+static inline int near1(f32 t) {
+    return !(0.0001f <= fabs_bits(t - 1.0f));
+}
+
+//@ func_00227BD0 0x227bd0
+static void func_00227BD0(Im *m, f32 dt) {
+    int i;
+    Rec *r;
+    f32 t;
+    for (i = 0; i < m->f8C; i++) {
+        r = &m->f88[i];
+        if (r->fA0 & 1) {
+            if (r->fA0 & 2) {
+                t = (f32)((int)(0.0001f + r->fA8) + 1) - r->fA8;
+                if (!near1(t)) {
+                    func_002277A0(m, r, t);
+                }
+            } else {
+                func_002277A0(m, r, dt);
+            }
+        }
+    }
+}
+
 //@ func_00228140 0x228140
 void func_00228140(Mgr *m) {
     int i;
@@ -415,6 +595,23 @@ void func_002291C0(Mgr *m) {
 void func_00229230(Mgr *m) {
     func_00223C20(m);
     func_00102E90(m->f80);
+}
+
+void func_00227CC0(Im *m, f32 dt);
+int func_00244110(void);                /* SeManager.c */
+extern int D_0039C678;                  /* SeManager.c */
+
+/* per-frame update: records, then the script; m stays in a0 across the static
+   func_00227BD0 (no reload before func_00227CC0) */
+//@ func_00229260 0x229260
+void func_00229260(Im *m, f32 dt) {
+    func_00227BD0(m, dt);
+    func_00227CC0(m, dt);
+    if (func_00102930(0) && !D_0039C678 && !func_00244110()) {
+        func_00244210(m->f7C);
+    }
+    m->f20 += dt;
+    m->f28 += dt;
 }
 
 //@ func_002292F0 0x2292f0

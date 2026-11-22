@@ -236,8 +236,37 @@ Number: `tools/dk.sh ninja progress`.
   37/37, sc_ubase 0x19A780, …); 7 parked. Guide §7 rewritten (VU0 recipe); new helper
   `vu0CopyMatrix`; `vu0InnerProduct` corrected (`f32 r = 0.0f;` first).
   Notes: `docs/notes/batch10.md`.
+- 2026-11-22: **Batch 12 (staging, large-function pass): `Stage.c` now 67 / 72
+  (17,600 of 19,568 B = 90%), `im_manager.c` 59 / 81 (12,768 of 30,416 B = 42%)** —
+  harness re-run by the main session: exit 0, 67/67 and 59/59, data clean. +14 functions,
+  +13,856 B this batch. **Still in `staging/` — not counted yet.** Stage: 5 parked remain
+  (0x194F50, 0x1941E0, 0x194420, 0x1957B0, 0x191570; retry did not match them).
+  im_manager: 22 not attempted (17,648 B, list in `docs/notes/batch12.md` §6).
+  Real-build caveats: Stage 0x1954B0 and 0x195130 match only with the parked 0x194F50
+  compiled `static` before them; im_manager's 7 chain functions (0x226850, 0x226C10,
+  0x227010, 0x2273C0, 0x2277A0, 0x227BD0 static; 0x229260 global) must be promoted together.
 
 ## Lessons learned
+
+- **Large functions are not slower per byte:** ~363 B per compile run for functions
+  ≥ 0x350 (vs ~190 B/run for the small ones in the same batch), 1–8 runs each, when the
+  unit's pieces are already solved. What works: start from a matched sibling's source;
+  write shared inline predicates once (five predicates were ~60% of five functions);
+  one whole-file compile per shared fix; `--variants` for ordering (120 declaration
+  orders in one run); fix only the first differing region. m2c drafts help for plain
+  control flow, not where static callees keep values in t-registers.
+- So the order per unit is: small functions first (pins structs, helpers, predicates),
+  then a large-function pass in the same unit — that is where the bytes are.
+- Revert a speculative pragma that does not help at once: an unneeded
+  `opt_rebuildconditionals off` silently broke another function later (it changes FPU
+  colouring of float ternaries).
+- Static leaf callees must have exactly the original's clobber set; a caller that keeps
+  a0/a1/f12 live across calls forces a whole chain of callees to be static C first.
+- The fabs sequence through fixed `$t1/$t2` (`mfc1 $t2; lui/ori $t1 0x7FFFFFFF; and;
+  mtc1`) is an inline-asm helper (`fabs_bits` in `staging/im_manager.c`; also in
+  DistantView 0x23B120 and 3 other functions) — move it to a shared header on promotion.
+- The static-callee and pass-through checks did not rescue any of Stage's 5 parked
+  functions; pure colouring residuals remain the main unsolved class.
 
 - **Usage limit hit again (2026-11-22)** with only 2 agents, after ~10 long agent
   sessions in one 5-hour window (each used 400–600k tokens). Two agents at a time is not

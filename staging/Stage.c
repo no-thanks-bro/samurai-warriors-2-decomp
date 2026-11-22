@@ -107,7 +107,7 @@ void func_0020A010(void);
 void func_00209B20(void);
 void func_002096E0(void);
 void *func_002210F0(int a, int i);
-f32 func_00208D40(void);
+f32 func_00208D40(int mode, u8 *a);
 void func_00193370(int mode, u8 *a);
 void func_00197210(int mode, f32 f);
 void func_00195D40(int mode, u8 *a);
@@ -151,9 +151,12 @@ void func_00250690(void);
    Residual: the return value's constant 0x70000B90 - the original materialises it with
    "lui at / ori at / addu v0,a0,at" scheduled early (not CSE'd with the stores' lui 0x7000);
    ours re-uses the lui of the last store (lui v0 / ori v0,v1,0xB90) after it. Tried 20 forms
-   (C4 struct, u8[4] rows, SPR struct, pointer local, int/u32 index, int return). */
+   (C4 struct, u8[4] rows, SPR struct, pointer local, int/u32 index, int return). Batch 12:
+   int parameters (the caller 0x195D40 passes unmasked ints; same 70.6%), 11 more return /
+   index forms (pointer + int folds the constant into the stores: 29%). Leaf - the
+   static-callee / pass-through checks do not apply. */
 #if 0
-u8 *func_00191570(int i, u8 a, u8 b, u8 c, u8 d) {
+u8 *func_00191570(int i, int a, int b, int c, int d) {
     ((u8 *)0x70000B90)[i * 4] = a;
     ((u8 *)0x70000B91)[i * 4] = b;
     ((u8 *)0x70000B92)[i * 4] = c;
@@ -895,7 +898,7 @@ void func_00193AB0(int a) {
 //@ func_00193B30 0x193b30
 void func_00193B30(int mode, u8 *a) {
     int k = (0x18 >> mode) & 1;
-    f32 f = func_00208D40();
+    f32 f = func_00208D40(mode, a);
     func_00193990(k, a);
     func_00193370(mode, a);
     func_00197210(mode, f);
@@ -1018,23 +1021,27 @@ void func_00194080(int n) {
     func_00196450();
 }
 
-/* PARKED func_001941E0 (0x1941E0, 0x110): 88.1% (8 bad, orig 67 comp 67).
-   Residual: pure register colouring - D_004E2DC0 value in a2 and the base pointer in a1 in the
-   original, swapped here. Tried: declaration orders, a local for the mode, record pointer vs
-   indexed f2 (record pointer fixed the k*25 order: 79% -> 88%), struct base. */
+/* PARKED func_001941E0 (0x1941E0, 0x110): 91.0% (7 bad, orig 67 comp 67).
+   Residual: temporaries only - the original sets the constant 2 (v1) and loads D_0039C4EC
+   into a0 before the base; ours loads D_0039C4EC into v1 and the 2 into v0. Batch 12: the
+   mode local "int m = D_004E2DC0[0];" declared first fixed the a1/a2 (base / mode) swap
+   (88.1% -> 91.0%). Static-callee / pass-through checks do not apply (void(void), only an
+   extern callee). Tried: declaration orders, embedded "(m = ...) == 2", statement orders of
+   m / base, record pointer vs indexed f2 (79% -> 88% in batch 11), struct base. */
 #if 0
 void func_001941E0(void) {
+    int m = D_004E2DC0[0];
     u8 *base = (u8 *)D_0039C4EC[1] + 4;
     u8 *p;
     int k;
     Info64 *r;
-    if (D_004E2DC0[0] == 2) {
+    if (m == 2) {
         p = base + 0x1B0;
     } else {
         k = stg_cur();
-        if (D_004E2DC0[0] == 2) {
+        if (m == 2) {
             k = 0x54;
-        } else if (D_004E2DC0[0] == 3) {
+        } else if (m == 3) {
             k = 0x55;
         }
         r = &D_004C7844[0][k];
@@ -1090,7 +1097,10 @@ static inline void reloc(u32 *h) {
    Residual: pure register colouring in the mode-2 loop - the outer counter k is a0 and the
    inner walking pointer a2 in the original, swapped here (a2 / a0). Fixed on the way: the
    four header words read into locals declared d, a, b, c and loaded in that order (s3..s0),
-   the table pointer t declared before k. Tried 9 reloc-inline / loop / declaration forms. */
+   the table pointer t declared before k. Tried 9 reloc-inline / loop / declaration forms.
+   Batch 12 static-callee check: all five same-file callees (0x1941E0 as C, 0x193E10,
+   0x194080, 0x194330, 0x193CF0 - each called only from Stage.c) made static: no change
+   (the other functions still match with them static). 6 more loop forms: no change. */
 #if 0
 void func_00194420(void) {
     u32 **t;
@@ -1403,15 +1413,17 @@ void func_00194DE0(void) {
     func_00193770();
 }
 
-/* PARKED func_00194F50 (0x194F50, 0x1E0): 84.7% (20 bad, orig 118 comp 118).
+/* PARKED func_00194F50 (0x194F50, 0x1E0): 87.3% (15 bad, orig 118 comp 118).
    NOT under #if 0 and without its //@ tag on purpose: func_001954B0 matches only when
    func_00194F50 is a static function defined before it (MWCC then knows the callee's
    register use and allocates 0x1954B0's temporaries from v1 up, as the original).
-   Residual: register colouring - x0 (t2) and oz (t0) swapped (t0 / t2 here), plus the order
-   of the two constant set-ups at entry (lui 0.002 / ori / lui 0.5). Solved on the way: the
-   clamps are MAX(x, lo) / MIN(hi - 2, x) ternaries; the two andi 0xFF on ox/oz come from
-   passing them to a u8 parameter of an inline (markA); oz = r[1] read after the first clamp.
-   Tried 24 declaration orders + 10 structural forms. */
+   Residual: pure register colouring - x0 (orig t2) and oz (orig t0) swapped. Batch 12
+   solved the constant order (lui 0.002 / lbu r[0] / lui 0.5) by reading ox = r[0] AFTER
+   x0's conversion. Solved earlier: the clamps are MAX(x, lo) / MIN(hi - 2, x) ternaries; the
+   two andi 0xFF on ox/oz come from passing them to a u8 parameter of an inline (markA);
+   oz = r[1] read after the first clamp. Static-callee / pass-through checks do not apply
+   (leaf, parameters used in place). Tried 48+24 declaration orders, embedded assignments
+   (ox = r[0] / oz = r[1] inside MAX), no-local forms, clamp order. */
 static inline void markA(u32 *bits, int x0, int z0, int x1, int z1, u8 ox, u8 oz) {
     x0 -= ox;
     x1 -= ox;
@@ -1430,8 +1442,8 @@ static inline void markA(u32 *bits, int x0, int z0, int x1, int z1, u8 ox, u8 oz
 static void func_00194F50(Cam *c, u8 *r, u32 *bits) {
     int x0, z0, oz, ox;
     int x1, z1;
-    ox = r[0];
     x0 = (int)(0.00199999986f * c->v1C0.x - 0.5f);
+    ox = r[0];
     z0 = (int)(0.00199999986f * c->v1C0.z - 0.5f);
     x0 = MAX(x0, ox);
     oz = r[1];
@@ -1540,11 +1552,16 @@ void func_001954B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
     func_00194F50(c, r, bits);
 }
 
-/* PARKED func_001957B0 (0x1957B0, 0x310): 86.2% (36 bad, orig 195 comp 195).
+/* PARKED func_001957B0 (0x1957B0, 0x310): 87.3% (28 bad, orig 195 comp 197).
    Residual: FPU register colouring of the long-lived floats (original d = f25, lim = f26,
-   ymax = f27, y = f28; ours d = f28 ...) and the evaluation order of the last compare
-   (original: abs first, then d / ymax). Control flow, VU0 blocks and the cell pointer cp
-   (++ per x, only set on the y == 0 path) are right. 1.1025f is 0x3F8D1EB7 (1.10249984f). */
+   ymax = f27, y = f28; ours lim = f25, ymax = f26, y = f27, d = f28 - d is coloured last)
+   and the evaluation order of the last compare (original: abs first, then d / ymax; two
+   extra nops in ours). Batch 12: "ymax *= 1.1025f" in place (the original multiplies f27 in
+   place, no new local) and the embedded "p.z = 500.0f * (z = r[1])" (86.2% -> 87.3%).
+   Static-callee check does not apply (func_00194800 is also called from tu_00341D40);
+   declaration order of cp / lim / x,z / d has no effect (48 orders), nor the flipped
+   compare. Control flow, VU0 blocks and the cell pointer cp (++ per x, only set on the
+   y == 0 path) are right. 1.1025f is 0x3F8D1EB7 (1.10249984f). */
 #if 0
 void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
     Vec q;
@@ -1553,11 +1570,9 @@ void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
     f32 lim;
     int x, z;
     f32 d;
-    f32 ym;
     lim = 0.5f * c->f1F8;
-    z = r[1];
-    ym = ymax * 1.10249984f;
-    p.z = 500.0f * z;
+    ymax *= 1.10249984f;
+    p.z = 500.0f * (z = r[1]);
     p.w = 1.0f;
     for (; z < r[3] - 1; z++) {
         x = r[0];
@@ -1568,7 +1583,7 @@ void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
             d = vu0Distance2XZ(&p, &c->v1C0);
             if (!(4000000.0f <= d)) {
                 mark2(bits, x - r[0], z - r[1]);
-            } else if (!(ym <= d)) {
+            } else if (!(ymax <= d)) {
                 if (y != 0.0f) {
                     p.y = y + 1000.0f;
                 } else {
@@ -1576,7 +1591,7 @@ void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax) {
                     p.y = cp->f04;
                 }
                 vu0ApplyMatrix(&q, &c->m100, &p);
-                if (fabsf_ee(c->f200 - q.x / q.w) < lim * (2.0f - d / ym)) {
+                if (fabsf_ee(c->f200 - q.x / q.w) < lim * (2.0f - d / ymax)) {
                     mark2(bits, x - r[0], z - r[1]);
                 }
             }
@@ -1623,6 +1638,75 @@ void func_00195AC0(Cam *c, u32 *bits) {
             }
         }
     }
+}
+
+u8 *func_00191570(int i, int x0, int z0, int x1, int z1);
+void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
+
+//@ func_00195D40 0x195d40
+void func_00195D40(int mode, u8 *a) {
+    Vec v;
+    Cam *c = (Cam *)a;
+    int k = (0x18 >> mode) & 1;
+    int n;
+    f32 ymax;
+    f32 y;
+    f32 h;
+    int i;
+    int x0, z0, x1, z1;
+    u8 *r;
+    u32 *bits;
+    if ((0xC >> mode) & 1) {
+        n = 0xF;
+    } else {
+        n = 0x16;
+    }
+    ymax = func_00208D40(mode, (u8 *)c);   /* through c: a1 is re-copied from s2 */
+    y = 0.0f;
+    if (func_00193770()) {
+        i = func_001938B0(&c->v1C0);
+        if (i >= 0) {
+            y = func_00193780(i);
+        }
+    } else if (D_004E2DC0[0] == 2) {
+        y = func_00193780(0);
+    }
+    v.x = c->v1E0.x;
+    v.y = 0.0f;
+    v.z = c->v1E0.z;
+    v.w = 0.0f;
+    vu0Normalize(&v, &v);
+    h = 0.5f * (n - 1);
+    x0 = 0.0f + h * (c->v1E0.x - 1.0f) + 0.00199999986f * c->v1C0.x;
+    z0 = 0.0f + h * (c->v1E0.z - 1.0f) + 0.00199999986f * c->v1C0.z;
+    x1 = MIN(x0 + n, SPR(u8, 0x840));
+    z1 = MIN(z0 + n, SPR(u8, 0x841));
+    if (x0 < 0) {
+        x0 = 0;
+    }
+    if (z0 < 0) {
+        z0 = 0;
+    }
+    if (x1 < 0) {
+        x1 = 0;
+    }
+    if (z1 < 0) {
+        z1 = 0;
+    }
+    r = func_00191570(k, x0, z0, x1, z1);
+    bits = (u32 *)((u8 *)0x70000BA0 + k * 0x60);
+    ymax *= ymax;
+    func_00118920(bits, 6);
+    if (mode == 1) {
+        func_001957B0(c, r, bits, y, ymax);
+    } else if (y != 0.0f) {
+        func_001954B0(c, r, bits, y, ymax);
+    } else {
+        func_00195130(c, r, bits, ymax);
+    }
+    bits = (u32 *)((u8 *)0x70000C80 + k * 0x70);
+    func_00118920(bits, 7);
+    func_00195AC0(c, bits);
 }
 
 //@ func_00196040 0x196040
