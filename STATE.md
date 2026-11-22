@@ -287,8 +287,33 @@ Number: `tools/dk.sh ninja progress`.
   0x1EB700 (98.6%, one lui-register swap), 0x1EC600 (90.1%, globals read twice).
   Promotion list (statics `func_001EA370`, `func_001EA430`; header moves; the
   0x2FCF30-family draw callees must keep `u8` parameters): `docs/notes/batch19.md`.
+- 2026-11-22: **Batch 21 (staging copy): `MotionManager.c` now 23 / 50 (5,568 of
+  40,384 B = 14%)** — harness re-run by the main session: exit 0, 23/23;
+  `src/MotionManager.c` untouched. 12 attempted, 11 matched (7 on first compile), but
+  only +1,520 B: they were the 12 smallest. ~166k tokens. **`staging/MotionManager.c`
+  is a full replacement for the real file — not swapped in yet.** Parked: 0x17A840
+  (matches unchanged once the parked 0x17A530 is static C before it — unpark together).
+  27 still asm: 25 never tried (next smallest 0x17AB00, 0x17A950, 0x172CD0, 0x17ADF0,
+  0x173DA0, 0x179AD0; the 7 big VU0 ones 0x172790–0x174ED0 untouched).
+  Header defect to fix on promotion: `func_00118950` is `(void *p, u32 n, int c)`.
+  Notes: `docs/notes/batch21.md`.
 
 ## Lessons learned
+
+- "12 smallest functions" is cheap in tokens (~166k) but can be tiny in bytes (1.5 KB in
+  a 40 KB unit). Cap by a mix: finish the remaining small ones quickly, then spend the
+  session on mid-sized and large functions — the progress number is bytes.
+- Declaration order of LOOP variables matters even without initialisers (`Chara *c;
+  int i;` vs the reverse swaps s0/s1) — the guide's "only with initialisers" note is too
+  narrow.
+- `if (n) { for (i = 0; i < n; i++) … }` gives the doubled `beqz`; a parameter copied to
+  an s-register then `addiu +4` is the walking pointer itself (`*d++`);
+  `andi tX, $zero, 1` + `or` in a bitfield store is just `b = 0` on an `s8 : 1` field;
+  `andi 0xFFFF; xori 0xFFFF; sltu` after a call is `return f(i) != 0xFFFF;` with a
+  `u16` return.
+- A caller can depend on a callee that is only PARKED (0x17A840 needs the 98.3% C of
+  0x17A530 as static): parked near-misses block their callers, so they are worth a
+  second look when a caller is otherwise identical.
 
 - Make a same-file callee `static` even when nothing is live across the call: if the code
   before the call merely avoids a register, the caller knows the callee's clobber set
