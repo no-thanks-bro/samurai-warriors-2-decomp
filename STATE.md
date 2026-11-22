@@ -303,8 +303,28 @@ Number: `tools/dk.sh ninja progress`.
   instruction after an inlined angle wrap, ours has a `nop`). New `VU0_DISTANCE2XZ`
   statement macro in `vu0.h`. 14 functions left in the unit (37.7 KB): 6 parked, 8 never
   attempted (0x6A0–0x1930). Notes: `docs/notes/batch20.md`.
+- 2026-11-22: **Batch 22 (staging copy): `MotionManager.c` now 35 / 50 (9,680 of
+  40,384 B = 24%)** — harness re-run by the main session: exit 0, 35/35;
+  `src/MotionManager.c` untouched. 14 attempted, 12 matched, +4,112 B, ~279k tokens.
+  **`staging/MotionManager.c` is a full replacement for the real file — not swapped in
+  yet.** Parked: 0x17A950 (needs static C 0x17A530), 0x178240 (94.4%, a1/a2 colouring).
+  15 still asm (30.7 KB): the 0x17A530 trio, 0x178240, and 11 never attempted
+  (0x177750, 0x172790, 0x177CB0, 0x172DD0, 0x178440, 0x173380, 0x178CC0, 0x1769A0,
+  0x174150, 0x1718D0, 0x174ED0 — mostly large VU0). Promotion list (statics 0x179C60,
+  0x179CE0, 0x179D50, 0x17A890; header moves): `docs/notes/batch22.md` §6.
 
 ## Lessons learned
+
+- **0x17A530 (98.3%, the inlined angle wrap) now blocks three functions / 0x400 bytes in
+  MotionManager** (0x17A530 itself, 0x17A840, 0x17A950 — both callers match unchanged
+  once it is static C) and the same wrap residual parks tu_00151020 0x152DA0 at 99.8%.
+  → a focused angle-wrap study is the best-value research task right now.
+- New idioms (`docs/notes/batch22.md`): a sub-record local pointer (`b = &r->s60;`) folds
+  the bit test but routes the field load through `addiu`; on a u8 field `x == 0 || x == 3`
+  keeps the load in one register while `!x` re-masks; write a 64-bit expression twice
+  rather than through a `u64` local; `static inline T *rec(int i) { return &D[i]; }`
+  swaps the s-registers of parameter and pointer; `vu0CopyMatrix(m++, a);` reproduces
+  next-pointer-before-copy; independent global stores matched when grouped per player.
 
 - **Float-returning VU0 helpers (any helper with an `"=f"` output) never inline inside
   another inline function** — you get `jal vu0Distance2XZ` / `jal vu0Sqrt` — whatever the
