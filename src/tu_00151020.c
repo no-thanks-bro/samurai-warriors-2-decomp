@@ -4,7 +4,7 @@
    batch 13; parked attempts: nonmatching/tu_00151020/. func_00157BF0 must stay static
    (func_00157C70 relies on it keeping t-registers). The rodata range (units.csv) is the jump
    table jtbl_00376E00 of func_0015EA30; D_00376DE8 / D_00376DF0 stay extern (asm users).
-   Notes: docs/notes/batch9.md, docs/notes/batch13.md. */
+   Notes: docs/notes/batch9.md, docs/notes/batch13.md (later: batch15, batch18, batch20). */
 
 #include "common.h"
 #include "types.h"
@@ -22,8 +22,8 @@ typedef struct { Vec r[4]; } Mat;
 typedef struct Atk {
     u8 pad00[4];
     u8 f04;             /* 0x04 */
-    u8 pad05;
-    u8 f06;             /* 0x06 */
+    u8 f05;             /* 0x05 first active frame (func_00152DA0) */
+    u8 f06;             /* 0x06 last active frame */
     s8 f07;             /* 0x07 (func_00153770: Mov f4C) */
     u8 pad08[0x1C - 8];
     u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
@@ -125,8 +125,8 @@ void func_002785B0(void);
 extern u16 D_0039BF58[4];
 extern int D_0039C4C8;
 extern f32 D_0039BF7C;
-/* view of ModelManager.c MdlRes (0x150): o130[1] at 0x140 */
-typedef struct { u8 pad000[0x140]; u8 f140[0x10]; } MdlRes;
+/* view of ModelManager.c MdlRes (0x150): o130[0] at 0x130, o130[1] at 0x140 */
+typedef struct { u8 pad000[0x130]; u8 f130[0x10]; u8 f140[0x10]; } MdlRes;
 extern MdlRes D_0051F8A0[64];
 typedef struct { u8 pad00[0x38]; u32 f38; u8 pad3C[0x120 - 0x3C]; } Rec120;
 extern Rec120 D_0057E7D0[];
@@ -179,8 +179,13 @@ typedef struct {
     u8 pad8E[0x98 - 0x8E];
     f32 f98;
     f32 f9C;
-    u8 padA0[0x20];
+    u8 padA0[0x18];
+    u32 fB8;            /* 0xB8 flags (0x26C: func_00152DA0) */
+    u8 padBC[4];
 } UnitE;
+/* +0x80 of a D_004E5BE0.e[] record: the s16 pair at +0x86 / +0x88 (func_00151C00,
+   func_00157F00), a float at +0x94 (func_00155830 jump speed) */
+typedef struct { u8 pad0[6]; s16 f6; s16 f8; u8 padA[0x14 - 0xA]; f32 f14; } E80;
 /* records at 0x583544 + 0x14 * side */
 typedef struct {
     int f0;
@@ -520,7 +525,94 @@ void func_00151A30(Chara *o) {
     func_0025C020(3, o);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00151C00);
+extern u32 D_005BD9C0[];
+int func_00277F70(Chara *o);
+void func_0025C3B0(int k, Chara *o);
+int func_00278100(Chara *o);
+void func_001D7530(Chara *o);
+void func_001D7FF0(Chara *c);
+f32 func_002780E0(int k);
+inline void set_b19D_5(Chara *o, int v) {
+    o->b19D_5 = v;
+}
+inline void set_b19D_4(Chara *o, int v) {
+    o->b19D_4 = v;
+}
+/* MIN of two s16 (slt + branches, 16-bit sign extension after the join) */
+inline s16 min16(s16 a, s16 b) {
+    if (a < b) {
+        return a;
+    }
+    return b;
+}
+/* the (s8) cast gives the dsll32/dsra32 24 between the materialised && and the bit store;
+   `c = 0` before set_b19D_4 (after it: andi v0 / sll v1 colouring) */
+//@ func_00151C00 0x151c00
+void func_00151C00(Chara *o) {
+    E80 *s;
+    Chara *c;
+    set_b19C_6(o, 0);
+    s = (E80 *)(D_004E5BE0.e[o->f178].data + 0x80);
+    o->f182 = s->f8 / func_00277F70(o);
+    o->f182--;
+    func_0025C3B0(1, o);
+    D_005BD9C0[o->f14E] &= ~2;
+    set_b19D_5(o, 0);
+    o->b19F_1 = (s8)(func_00278100(o) && !o->b19E_2);
+    if (o->f14E < 2 && func_001C5D80(o->f118) && o->f11C) {
+        o->f1B4 = D_0051F8A0[o->f118].f130;
+    }
+    if (o->m.f30->f18 & 0x8000000) {
+        s16 k;
+        o->b19D_4 = 1;
+        k = 0.7f * s->f8;
+        s->f8 = min16(s->f6, k) > 0 ? min16(s->f6, k) : 0;
+        func_001D7530(o);
+        if (o->f14E < 2) {
+            func_00151A30(o);
+        }
+    } else {
+        c = 0;
+        set_b19D_4(o, 0);
+        if (o->f14E < 2) {
+            c = func_001516C0(o, 300.0f);
+            if (c) {
+                func_001D7FF0(c);
+                o->b19D_5 = 1;
+            }
+        }
+        if (!(D_004E2F70[0] & 0x14000000) && func_001FA580()) {
+            func_001FA5D0();
+            D_0039C4C8 = 0;
+            o->b19D_5 = 1;
+        } else if (!(D_004E2F70[0] & 0x14000000) && o->b19D_5 && c) {
+            D_004E2F70[0] |= 0x800000;
+            func_001FA210(o, c, 2);
+            D_0039C4C8 = 0;
+            func_001CF140(1);
+        } else if (!(D_004E2F70[0] & 0x14000002) && func_00278100(o) && !o->b19E_2) {
+            if (o->f14E < 2) {
+                D_004E2F70[0] |= 0x800000;
+                func_001FA210(o, 0, 0);
+                D_0039C4C8 = 0;
+                func_001CF140(1);
+            } else {
+                func_001D7530(o);
+            }
+        } else {
+            func_001D7530(o);
+            if (o->f14E < 2) {
+                func_00151A30(o);
+            }
+        }
+    }
+    if (o->f14E < 2 && !(D_004E2F70[0] & 8)) {
+        f32 t = func_002780E0(o->f182);
+        if (!(D_0039BF7C <= t)) {
+            D_0039BF7C = t;
+        }
+    }
+}
 
 //@ func_00152080 0x152080
 void func_00152080(Chara *o, int f) {
@@ -1100,7 +1192,135 @@ int func_001557E0(Chara *o, f32 a, f32 b) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00155830);
+/* Chara + 0xD0 (0x40 bytes, types.h pad0D0): ground / landing block */
+typedef struct {
+    u8 pad00[0x10];
+    f32 f10;            /* 0xE0 ground height */
+    u8 pad14[4];
+    u8 b18_0 : 1;       /* 0xE8 */
+    u8 b18_1 : 1;
+    u8 pad19[7];
+    Vec f20;            /* 0xF0 */
+    u8 pad30[0x10];
+} Gnd;
+#define GND(o) ((Gnd *)(o)->pad0D0)
+/* effect parameter records (0x48 bytes) at D_0039C4F0 + 0x10; the index is added inside the
+   inline (two addiu: + 0x10, + i * 0x48) */
+typedef struct { u8 d[0x48]; } Rec48;
+#define FXT ((Rec48 *)((u8 *)D_0039C4F0 + 0x10))
+inline Rec48 *fx(Rec48 *t, int i) {
+    return &t[i];
+}
+void func_001D71F0(Chara *o);
+void func_001D7060(Chara *o);
+void *func_00169350(Chara *o, int k);
+inline void mv_b7(Mov *mv, int v) {
+    mv->b9C_7 = v;
+}
+/* identity: keeps a pointer opaque to copy propagation (the original kept g = o + 0xD0 in a0
+   and formed g + 0x20 for the VU0 block, the bit test reads 0xE8(o)) */
+static inline void *vp(void *a) {
+    return a;
+}
+/* jump speed from the unit record (+0x94), scaled near the scratchpad target; called twice.
+   s before a (a0 = g, a1 = s); the distance block is the vu0.h macro (a float-returning helper
+   is not inlined inside an inline) */
+static inline f32 jump_v(Gnd *g, Obj4F5940 *r) {
+    E80 *s = (E80 *)(r->data + 0x80);
+    Gnd *a = vp(g);
+    if (g->b18_1 == 1) {
+        f32 d;
+        VU0_DISTANCE2XZ(d, &a->f20, SPR_VEC);
+        if (d < 100.0f) {
+            return 0.75f * s->f14;
+        }
+        return 0.25f * s->f14;
+    }
+    return s->f14;
+}
+/* gravity / landing step: f12 = dt, f13 = gravity; 1 = landed */
+//@ func_00155830 0x155830
+int func_00155830(Chara *o, f32 dt, f32 g) {
+    Vec tmp;
+    Vec p;
+    Vec w;
+    Mov *mv = &o->m;
+    int f;
+    if (o->f118 < 0x3C && mv->f30->f00 == 0xB) {
+        if (o->f13C & 0x100000) {
+            mv->f44 = jump_v(GND(o), &D_004E5BE0.e[o->f178]);
+        }
+    } else if (o->f118 == 0x3C && mv->f30->f00 == 0xF && (o->f13C & 0x10000)) {
+        mv->f44 = jump_v(GND(o), &D_004E5BE0.e[o->f178]);
+    }
+    o->f40.y -= mv->f44 * dt;
+    mv->f44 -= g * dt;
+    if (!(-25.0f <= mv->f44)) {
+        mv->f44 = mv->f44 > -30.0f ? mv->f44 : -30.0f;
+        f = 1;
+    } else {
+        f = 0;
+    }
+    vu0AddVector(&tmp, &o->f40, &o->f80);
+    {
+        /* read before the test: lwc1 0xE0 in the delay slot of the first bc1f */
+        f32 h = GND(o)->f10;
+        if (mv->f44 < -0.0001f && o->f40.y > 0.0001f + h) {
+            int fl = mv->f30->f18 & 0x800;
+            int hit;
+            o->f40.y = h;
+            hit = 0;
+            if (mv->f30->f18 & 0x40) {
+                mv->f44 = 0.0f;
+                mv->f48 = 0.0f;
+                mv_b1(mv, 0);
+                if (!o->f181) {
+                    func_001D71F0(o);
+                }
+            } else if (f) {
+                hit = 1;
+                func_001511E0(o);
+                if (!o->f181) {
+                    func_001D7060(o);
+                }
+            } else {
+                hit = 1;
+                func_00151020(o);
+                if (!o->f181) {
+                    func_001D7060(o);
+                }
+            }
+            if (fl && hit && o->f16C) {
+                Rec48 *a = fx(FXT, 21);
+                Eff *e;
+                if (o->f11C) {
+                    vu0CopyVector(&p, &o->f90);
+                } else {
+                    vu0CopyVector(&p, &o->f40);
+                }
+                e = func_001776A0();
+                func_001B3410(e, a, &p, &o->f70, o->f16C);
+                o->f16C = 0;
+            }
+            if (o->f118 == 0x3C && o->f11C && !mv->b9C_7) {
+                Chara *c = o->m.fAC;
+                if (c) {
+                    Eff *e;     /* declared before a: a s1, e s3 */
+                    Rec48 *a;
+                    void *m;
+                    a = fx(FXT, 20);
+                    e = func_001776A0();
+                    m = func_00169350(o, 0x11);
+                    vu0ApplyMatrix(&w, m, (void *)0x70000030);
+                    func_001B3410(e, a, &w, &o->f70, c);
+                }
+            }
+            mv_b7(mv, 0);
+            return 1;
+        }
+    }
+    return 0;
+}
 
 //@ func_00155D60 0x155d60
 int func_00155D60(Chara *o, f32 dt) {
@@ -1344,7 +1564,6 @@ inline s16 neg0(s16 v) {
 }
 /* the record pointer is the inline's parameter: the first read keeps 0x86(rec), the other
    accesses go through rec + 0x80 (written in the caller, 0x80 is folded into the 0xFD60) */
-typedef struct { u8 pad0[6]; s16 f6; s16 f8; } E80;
 inline void e80_clr(Obj4F5940 *r) {
     E80 *s = (E80 *)(r->data + 0x80);
     s->f8 = neg0(s->f6) > 0 ? neg0(s->f6) : 0;
@@ -1644,7 +1863,107 @@ int func_00159120(Chara *o) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00159190);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00159340);
+/* (func_0016BB50 result: a recorded pose) */
+typedef struct {
+    Vec f00;            /* position */
+    Vec f10;            /* rotation (.y = direction) */
+    f32 f20;
+    u8 pad24[8];
+    u16 f2C;            /* action id */
+    u16 f2E;
+    Vec f30;
+} Pose40;
+Pose40 *func_0016BB50(int i, int k);
+void func_001616B0(Vec *, void *);  /* (as in tu_00161620.c) */
+/* the tail of func_001659F0: clear f80, f90 = f40 + f80, fB0 = f90, fA0 = f40 */
+inline void pos_sync(Chara *o) {
+    o->f80.x = 0.0f;
+    o->f80.y = 0.0f;
+    o->f80.z = 0.0f;
+    o->f80.w = 0.0f;
+    vu0AddVector(&o->f90, &o->f40, &o->f80);
+    vu0CopyVector(&o->fB0, &o->f90);
+    vu0CopyVector(&o->fA0, &o->f40);
+}
+/* the clone's life timer (written twice in the original: cases 0 and 1 are not merged) */
+inline void fade_tick(Chara *o, f32 dt, f32 lim, int a) {
+    o->f164 += dt;
+    o->f160 -= dt;
+    if (o->f160 < lim) {
+        o->f14D = o->f160;
+    } else {
+        o->f14D = a;
+    }
+    if (o->f160 < 0.0f) {
+        func_00165A90(o);
+    }
+}
+/* clone character update (func_00158D40 creates them: f15A kind, f15B owner, f17C slot).
+   mv per case (a function-scope `Mov *mv = &o->m;` is computed at entry); `r->f2E ? 1 : 0`
+   keeps the andi 1 of the bit store (`!= 0` drops it) */
+//@ func_00159340 0x159340
+void func_00159340(Chara *o, f32 dt) {
+    Chara *p = CH(o->f15B);
+    Mov *pm = &p->m;
+    switch (o->f15A) {
+    case 0: {
+        Mov *mv = &o->m;
+        Pose40 *r = func_0016BB50(o->f15B, (o->f17C + 1) * 9);
+        if (1.0f < vu0Distance(r, SPR_VEC)) {
+            if (mv->f30->f00 != r->f2C) {
+                vu0CopyVector(&o->f1D0, &r->f30);
+                func_00156EB0(o, r->f2C);
+            }
+            mv->f3C = r->f20;
+            mv_b1(mv, r->f2E ? 1 : 0);
+            vu0CopyVector(&o->f40, r);
+            pos_sync(o);
+            o->m.f58 = r->f10.y;
+            set_b9C_0(o, 0);
+            vu0CopyVector(&o->f50, &r->f10);
+        }
+        fade_tick(o, dt, 96.0f, 0x60);
+        break;
+    }
+    case 1:
+        fade_tick(o, dt, 96.0f, 0x60);
+        break;
+    case 2:
+        o->f164 += 1.0f;
+        o->f160 -= 1.0f;
+        if (o->f160 < 32.0f) {
+            o->f14D = 4.0f * o->f160;
+            o->f14D = o->f14D > 0x30 ? 0x30 : o->f14D;
+        }
+        if (o->f160 < 0.0f) {
+            func_00165A90(o);
+        }
+        break;
+    case 3: {
+        Mov *mv = &o->m;
+        Vec v;
+        if (o->m.f30->f00 != pm->f30->f00) {
+            vu0CopyVector(&o->f1D0, &p->f1D0);
+            func_00156EB0(o, pm->f30->f00);
+        }
+        mv->f3C = pm->f3C;
+        func_001616B0(&v, p);
+        vu0ScaleVector(&v, &v, -50.0f);
+        v.y -= 20.0f;
+        vu0AddVector(&v, &v, &p->f90);
+        vu0CopyVector(&o->f40, &v);
+        pos_sync(o);
+        o->m.f58 = p->f50.y;
+        set_b9C_0(o, 0);
+        vu0CopyVector(&o->f50, &p->f50);
+        if (o->f160 > 90.0f && (pm->f30->f18 & 0x440)) {
+            o->f160 = 90.0f;
+        }
+        fade_tick(o, dt, 90.0f, 0x5A);
+        break;
+    }
+    }
+}
 
 //@ func_00159940 0x159940
 void func_00159940(Chara *o) {

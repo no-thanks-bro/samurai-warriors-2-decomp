@@ -791,4 +791,29 @@ static inline f32 fabs_bits(f32 x)
     return r;
 }
 
+/* vu0Distance2XZ as a statement macro (r = result lvalue). A helper with an "=f" output
+ * (every float-returning helper, also one returning through a pointer) is NEVER inlined when it
+ * is called from inside another inline function, static or not (`jal vu0Distance2XZ`; batch
+ * 20 test: vu0Sqrt the same, vu0AddVector - no output - is inlined). Inside such a wrapper
+ * write the block with this macro instead. */
+/* SOLVED 0x155830 (tu_00151020, batch 20: inside the static inline jump_v) */
+#define VU0_DISTANCE2XZ(r, a, b) __asm__ __volatile__(VU0_NR \
+        "lqc2 $vf1, 0x0(%1)\n" \
+        "lqc2 $vf2, 0x0(%2)\n" \
+        "vsub.xyzw $vf3, $vf2, $vf1\n" \
+        "vnop\n" \
+        "vnop\n" \
+        "vnop\n" \
+        "vmulz.x $vf6, $vf31, $vf3z\n" \
+        "vnop\n" \
+        "vnop\n" \
+        "vmulax.x $ACC, $vf3, $vf3x\n" \
+        "vmaddz.x $vf4, $vf6, $vf3z\n" \
+        "vnop\n" \
+        "vnop\n" \
+        "vnop\n" \
+        "qmfc2.ni $9, $vf4\n" \
+        "mtc1 $9, %0\n" \
+        VU0_RE : "=f"(r) : "r"(a), "r"(b) : "memory", "$9")
+
 #endif /* VU0_H */

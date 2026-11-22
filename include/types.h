@@ -138,7 +138,9 @@ typedef struct Chara {
     s16 f15E;           /* 0x15E */
     f32 f160;           /* 0x160 */
     f32 f164;           /* 0x164 */
-    u8 pad168[0x172 - 0x168];
+    u8 pad168[4];
+    struct Chara *f16C; /* 0x16C (func_00155830: effect owner on landing, then cleared) */
+    u8 pad170[2];
     u16 f172;           /* 0x172 */
     u16 f174;           /* 0x174 */
     u8 pad176[2];
@@ -149,7 +151,7 @@ typedef struct Chara {
     u8 f17E;            /* 0x17E */
     u8 f17F;            /* 0x17F level? (x60, x100/3) */
     u8 f180;            /* 0x180 (MotionManager.c: row of D_00378680) */
-    u8 pad181;
+    u8 f181;            /* 0x181 (func_00155830) */
     u8 f182;            /* 0x182 */
     u8 pad183[2];
     u8 f185;            /* 0x185 (SecretsScene.c) */

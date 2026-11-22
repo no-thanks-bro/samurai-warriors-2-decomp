@@ -59,11 +59,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 6.710% — 651 / 4,974 game functions, 148,624 / 2,215,120 bytes** in
+complete. **Progress: 6.891% — 654 / 4,974 game functions, 152,640 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 18).
-Waiting in `staging/`: `StateConfig.c` (a full replacement copy of the real unit, 24+
-of 34 functions, being extended by batch 19).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 20).
+Waiting in `staging/` (full replacement copies of real units): `StateConfig.c`
+(30 of 34 functions; +17 over the build) and `MotionManager.c` (23+ of 50; being
+extended by batch 22).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,17 +95,17 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 19 (agent a52ab06cbfb002496, harness-only, capped at 10 functions): the rest of
-  `staging/StateConfig.c` → `docs/notes/batch19.md`.
-- Batch 20 (the only agent in the real build, capped at 8 functions): large-function
-  pass on `tu_00151020` (0x151C00 first; 56 of 72 are C, ~38 KB left in 13 unattempted
-  + 5 parked).
-- Then: swap the StateConfig copy into `src/` (rodata range ≈ 0x37AFC0–…; move `Ent128`,
-  `Big4E3090`, `E3090()`, `pad1_ok` / `pad1_trig`, three prototypes to `types.h`);
-  MotionManager VU0 ≥ 0x350; tu_00332E20; StgTexture 8; Field (48 left); DistantView's
-  packet builders; VU0-heavy units effect, tu_0020ABD0, tu_00300B80, tu_00161620,
-  tu_00147B30; then unnamed `tu_*` units by the unit template (small → chain → mid →
-  large/VU0).
+- Batch 22 (agent a916cd941e629668c, harness-only, capped at 14 functions): more of
+  `staging/MotionManager.c`, upward in size → `docs/notes/batch22.md`.
+- Batch 23 (the only agent in the real build, capped): swap `staging/StateConfig.c` into
+  `src/` (rodata range ≈ 0x37AFC0–0x37B110; header moves per `docs/notes/batch19.md`),
+  then start `Field.c` (48 functions left).
+- Then: swap the MotionManager copy in after batch 22 (fix `func_00118950` prototype;
+  header moves per `docs/notes/batch21.md`); tu_00151020's last 8 never-attempted
+  functions are all 0x6A0–0x1930 and need new struct views (hints for 0x156450 in
+  `docs/notes/batch20.md`) — expensive, do later; tu_00332E20; StgTexture 8;
+  DistantView's packet builders; VU0-heavy units effect, tu_0020ABD0, tu_00300B80,
+  tu_00161620, tu_00147B30; then unnamed `tu_*` units by the unit template.
 - Open tool work: `rodata_range.py` (item sizes; needs the unit row first); `--data`
   spacing check; mwccgap `INCLUDE_RODATA` string items. `tools/split_stats.py` /
   `tools/shift_test.py` not re-run since per-unit asm.
@@ -297,8 +298,30 @@ Number: `tools/dk.sh ninja progress`.
   0x173DA0, 0x179AD0; the 7 big VU0 ones 0x172790–0x174ED0 untouched).
   Header defect to fix on promotion: `func_00118950` is `(void *p, u32 n, int c)`.
   Notes: `docs/notes/batch21.md`.
+- 2026-11-22: **Batch 20** → 6.891% (654 functions). `tu_00151020` +3 large (0x151C00,
+  0x155830, 0x159340) → 58 of 72; 0x152DA0 parked at 99.8% (one `b` to the next
+  instruction after an inlined angle wrap, ours has a `nop`). New `VU0_DISTANCE2XZ`
+  statement macro in `vu0.h`. 14 functions left in the unit (37.7 KB): 6 parked, 8 never
+  attempted (0x6A0–0x1930). Notes: `docs/notes/batch20.md`.
 
 ## Lessons learned
+
+- **Float-returning VU0 helpers (any helper with an `"=f"` output) never inline inside
+  another inline function** — you get `jal vu0Distance2XZ` / `jal vu0Sqrt` — whatever the
+  wrapper's linkage. Write the asm as a statement macro inside the wrapper (guide §7
+  corrected). Helpers without an output (`vu0AddVector`) do inline there.
+- The "inlined angle wrap" residual now has three victims (MotionManager 0x17A530 at
+  98.3%, tu_00151020 0x152DA0 at 99.8%, and 0x17A840 which depends on the first): the
+  original has a `b` over nothing / a missing `b join` after the wrap's last arm. A
+  focused study of how the original wrote the wrap (macro vs inline, `while` vs `if`
+  chains, `fmodf`-based) would unlock all three plus callers — worth one research task.
+- Identity inlines control folding: `inline T *vp(T *p) { return p; }` keeps a pointer
+  from being folded into its uses; `inline R *fx(R *t, int i) { return &t[i]; }` keeps
+  table base + constant index as two `addiu`s.
+- Identical asm text in a unit is not independent: merely defining an unused asm inline
+  changed another helper's register choice — keep unused helpers out of a unit.
+- Large functions that need a NEW mechanism are the expensive ones (0x155830 took ~20
+  runs to discover the non-inlining rule); the rest went in 2–6 runs. Overall 93 B/run.
 
 - "12 smallest functions" is cheap in tokens (~166k) but can be tiny in bytes (1.5 KB in
   a 40 KB unit). Cap by a mix: finish the remaining small ones quickly, then spend the

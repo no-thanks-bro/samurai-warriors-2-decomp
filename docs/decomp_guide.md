@@ -160,9 +160,9 @@ Shared declarations go to `include/`:
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
 | `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
 | `include/Stage.h` | Stage.c functions other C units call (batch 15): `func_00193B30(int, void *cam)`, `func_00196100` (RelayCamera.c), `func_00194690`, and the `u8`-returning `func_00194BE0` / `func_00194C60` / `func_00194D70` / `func_00194DB0` (StgTexture.c; `u8` and `int` returns both match in Stage.c, `u8` is what StgTexture's callers need) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action); batch 20: Chara `f16C` (`Chara *`, 0x16C) and `f181` (u8) |
 | `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
-| `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18) |
+| `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -506,6 +506,22 @@ leaves nops before labels by itself - never add nops by hand.
   load; through `Mov *mv = &o->m; t = mv->f30->f14;` the original's later reloads stay
   (0x15C240). An `addiu s0, s1, 0x1E0` repeated in a tail = an inline with its own
   `Mov *mv = &o->m;`.
+- *`addiu s0, s3, 0x1E0` inside each switch case* (not at entry): a `Mov *mv = &o->m;` declared
+  in each case block; one function-scope initialised `mv` is computed at entry (0x159340).
+- *Materialised `&&` sign-extended before a bit store* (`sltu; beqz; ...; dsll32/dsra32 24;
+  andi 1; sll 1`): `o->b19F_1 = (s8)(func_00278100(o) && !o->b19E_2);` (0x151C00).
+- *`andi 1` kept between `sltu` and the bit store's `sll`*: `mv_b1(mv, r->f2E ? 1 : 0);` -
+  with `r->f2E != 0` (inline or direct) MWCC drops the `andi` (0x159340).
+- *Two `addiu`s for table base + constant index* (`addiu v1, 0x10; addiu s1, v1, 0x5E8`; plain C
+  folds to `+0x5F8`): the index added in an inline that takes the table base,
+  `inline Rec48 *fx(Rec48 *t, int i) { return &t[i]; }` called as `fx(FXT, 21)` (0x155830).
+- *A field loaded in the delay slot of the first float test and stored later*: read it into a
+  block-local before the `if`: `{ f32 h = GND(o)->f10; if (mv->f44 < -0.0001f &&
+  o->f40.y > 0.0001f + h) { o->f40.y = h; ... } }` (0x155830).
+- *Identical inline asm text is not independent*: in 0x152DA0 merely DEFINING an unused
+  `static inline` with `__asm__ __volatile__("abs.s %0, %1" ...)` changed the colouring of the
+  unit's non-volatile `fabsf_ee` (`lwc1 f0; abs.s f1, f0` vs `lwc1 f1; abs.s f1, f1`) - so
+  adding such a helper to a unit can move other functions; re-run `--data` on the whole unit.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
@@ -721,6 +737,19 @@ giving the instruction sequence and the function it was proven on.
 - Helpers called from inside another (non-static `inline`) function that is itself used twice
   were not inlined either (`jal vu0Normalize`, `jal vu0ScaleVector`; tu_00151020 0x153B50):
   write such a duplicated block out at each place (a `#define` of the block also works).
+- **A helper with an `"=f"` output (every float-returning helper: vu0Distance*, vu0Sqrt,
+  vu0InnerProduct, vu0Micro30 ...) is NEVER inlined inside another inline function** - static
+  or not, used once or twice, straight-line or not, also when rewritten to return through a
+  pointer (batch 20 test on 0x155830: `jal vu0Distance2XZ` / `jal vu0Sqrt`; vu0AddVector, which
+  has no output, was inlined in the same position; im_manager's static wrappers work because
+  vu0FTOI4Vector has no output). Inside such a wrapper write the asm as a statement macro:
+  `VU0_DISTANCE2XZ(d, &a->f20, SPR_VEC);` (end of vu0.h; copy its form for other helpers).
+- *A pointer the original keeps in a register but MWCC folds* (original: `addiu a0, s0, 0xD0`
+  before a test, `addiu v1, a0, 0x20` for a VU0 operand, while the test itself reads
+  `0xE8(s0)`): pass it through an identity inline inside the wrapper, `Gnd *a = vp(g);`
+  (`static inline void *vp(void *a) { return a; }`) and use `&a->f20` in the block. The order
+  of the wrapper's locals then decides the argument registers (`E80 *s` before `Gnd *a` gave
+  a0 = g, a1 = s; 0x155830).
 - Unsolved (park on sight, batch 15): a local vector initialised from its `.data` template
   with BOTH an element-wise `lwc1/swc1` copy and an `lq/sq` block copy into the same slot
   (0x1589F0). Aligned struct / nested / const / partial init give only `lq/sq`; `f32[4]`
