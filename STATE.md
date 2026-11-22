@@ -338,8 +338,30 @@ Number: `tools/dk.sh ninja progress`.
   main session: exit 0, 24/24; `src/effect.c` untouched) — 24 attempted, 23 matched in 4
   runs, ~155k tokens, +1,104 B. Six effect record pools pinned (`Fx…` types). Parked:
   0x1D3470 (needs 0x1D2B00 / 0x1D2BA0 as static C first). Notes: `docs/notes/batch25.md`.
+- 2026-11-22: **Batch 27 (staging copy): `effect.c` now 55 / 163 (5,584 of 52,528 B =
+  11%)** — harness re-run by the main session: exit 0, 55/55; `src/effect.c` untouched.
+  30 attempted, 30 matched (+0x1D3470 unparked), +4,336 B, 15 runs, ~254k tokens.
+  **`staging/effect.c` is a full replacement for the real file — not swapped in yet.**
+  All six pool record sizes pinned (`Fx526730` is 0x390 × 255, not 254). Skipped because
+  their callees must be static C first: 0x1C9D30 (needs 0x1C7B10, 0x1C7D40, 0x1C7E30),
+  0x1CC4A0 (needs 0x1CC370). 108 functions still asm; next 0x1CD830, 0x1CF320, then the
+  0xC0 ones (0x1C9ED0, 0x1CAF30 are siblings of 0x1CB4A0). Promotion list (statics
+  0x1D2B00, 0x1D2BA0; `include/effect.h`; `SCE_VIF1_SET_UNPACK`, `SPR()` → `macros.h`):
+  `docs/notes/batch27.md`.
 
 ## Lessons learned
+
+- effect.c confirms the cheap shape: 30 of 30 small/mid functions, 26 on first compile,
+  289 B per run. Six near-identical pool allocators matched from one shape in one
+  compile — look for sibling families first in every unit.
+- New idioms (`docs/notes/batch27.md`): a return value built as two separate `addiu`s
+  comes from passing the pointer through inline-function returns
+  (`return pk_mscnt(pk_unp18(p, a, f));`); `xori; xori; sltu; sltu; and; beqz` is
+  `s != 4 && ((s != 1) & (s != 3))`; `xor` keeps source operand order
+  (`int h = n == l->d;`); a float's bits to a packet is `p[5] = *(u32 *)&f;`; a search
+  loop testing `sltu; xori 1; bnez` is `int z = !(m & (1 << i)); if (!z) {…}` with `u32 i`.
+- "Callee must be static C first" recurs in every unit (effect: two chains). Scan a unit
+  for callers that keep t-registers live across calls and do those callees early.
 
 - Field's mid-sized functions cost ~95 B per run (vs 432 B/run for its small ones):
   the draft-all method wins on small functions; mid-sized ones still need per-function
