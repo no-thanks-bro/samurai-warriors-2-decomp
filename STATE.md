@@ -265,8 +265,28 @@ Number: `tools/dk.sh ninja progress`.
   0x194F50 (87.3%, register colouring) to become static C. New `include/Stage.h`.
   `tu_00151020`: +3 large VU0 functions (0x1516C0, 0x157F00, 0x153B50), 2 parked
   (0x1589F0 86.3%, 0x156AF0 96.7%); now 53 of 72. Notes: `docs/notes/batch15.md`.
+- 2026-11-22: **Batch 17 (staging copy): `StateConfig.c` now 24 / 34 (6,304 of 17,136 B
+  = 37%)** — harness re-run by the main session: exit 0, 24/24, data clean (3 jump tables
+  + literal); `src/StateConfig.c` untouched. 12 attempted, 11 matched, +4,736 B, ~245k
+  tokens. **`staging/StateConfig.c` is a full replacement for the real file — not swapped
+  in yet.** Proposed rodata range 0x37AFC0–0x37B070 (unconfirmed). Left: 8 not attempted
+  (0x1EBB70, 0x1EB250, 0x1EB700, 0x1EC170, 0x1ED550, 0x1EE000, 0x1EC600, 0x1ECC80) and
+  2 parked (0x1EAAB0, 0x1EA8C0 at 82.1%). Promotion list: `docs/notes/batch17.md`.
 
 ## Lessons learned
+
+- Working on a staging COPY of a unit that already exists in `src/` works: the copy keeps
+  its `INCLUDE_ASM` lines, the harness accepts it, and it can replace the real file
+  unchanged. This lets a harness-only agent extend a built unit without touching the build.
+- New idioms (`docs/notes/batch17.md`): constants assigned in a switch with `daddiu` mean
+  a `u8` local and `u8` return type; keep pad words in `int` locals (a `u16` re-masks
+  before every test); where a `u8 *` base pointer is assigned decides where its
+  `addiu %lo` lands; in a jump-table switch every case ends in `break`; two independent
+  stores after a switch join come out in reverse source order; a 1-bit field needs
+  `f->b = a != 0;`; clamp spellings `v < -K ? -K : v` and `v < K ? v : K` match,
+  `v > K-1 ? K : v` does not.
+- `opt_rebuildconditionals off` + `if (x == 0) on = 0; else on = 1; a = x == 0;` gives
+  branches with both flags at the top — try it first on the parked 0x1EAAB0.
 
 - Large functions in a unit whose pieces are NOT yet all known are slower: tu_00151020's
   first large-function pass gave ~83 B per run overall (vs ~360 B/run in Stage /
