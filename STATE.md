@@ -359,8 +359,35 @@ Number: `tools/dk.sh ninja progress`.
   now 38 of 50 (7,952 of 15,952 B); 7 parked in `nonmatching/Field/`. A scan for names
   declared in two units moved the identical ones to headers (new `StateConfig.h`,
   `tu_00161620.h`, `RelayCamera.h`). Notes: `docs/notes/batch29.md`.
+- 2026-11-22: **Batch 30 (staging copy): `effect.c` now 67 / 163 (8,320 of 52,528 B =
+  16%)** — harness re-run by the main session: exit 0, 67/67; `src/effect.c` untouched.
+  14 attempted, 12 matched, +2,736 B, ~418k tokens (over the session target).
+  **`staging/effect.c` is a full replacement for the real file — not swapped in yet.**
+  Parked: 0x1C7E30 (0x830, 87.7%: 7 extra `nop`s, one per rolled loop — loop-label
+  padding) and 0x1C9D30 (its C matches once 0x1C7E30 is static C before it). Statics now:
+  0x1D2B00, 0x1D2BA0, 0x1C7B10, 0x1C7D40. Second chain still to do: 0x1CB930, 0x1CBB90,
+  0x1CBF50, 0x1CC1C0, 0x1CC290 (static) → 0x1CC370 (static) → 0x1CC4A0. Next small ones:
+  0x1CDAA0 (VU0), the 0xD0 packet family 0x1D3110 / 0x1D3230 / 0x1D3350, then 0x1C7890,
+  0x1CF060, 0x1D00C0. Notes: `docs/notes/batch30.md`.
 
 ## Lessons learned
+
+- **Enforce the per-function run cap.** One large function (0x1C7E30) took 22 of batch
+  30's 30 runs and still parked at 87.7%; the other 10 functions took 4 runs (~484 B per
+  run). A function that is not converging by ~8 runs gets parked, whatever its size —
+  say so explicitly in every brief, and put large chain-blockers at the END of a
+  session, not the start.
+- New unsolved residual: **loop-label padding** — a `nop` per rolled loop, either before
+  the loop's test label or after its `bnez; nop` (our labels land 8-aligned, the
+  original's sit at 4 mod 8). Not fixed by loop forms, per-loop counters,
+  `opt_unroll_loops off`, linkage or 9 other pragmas. Candidate for a study if it
+  recurs (it blocks 0x1C9D30 and probably 0x1C9FE0 too).
+- New idioms (`docs/notes/batch30.md`): random-range inline `fx_rnd(b, r)` over an
+  expression-macro LCG with `(int)` before `% 0xFFFF`; keep a product from fusing into
+  `madda.s` by putting it in a local (`f32 h = 0.5f*r; … b + (f32)h - …`); give each
+  rolled loop its own counter (inline helper with a local `u32 i`); a no-op cast on an
+  argument reorders argument loads; `madd.s fd,t,c` for `c + t*c` needs the quotient in a
+  local first.
 
 - An interrupted agent's work can be recovered cheaply from its single checkpoint commit:
   the review found batch 26 had in fact finished everything it started; only notes were
