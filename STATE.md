@@ -317,8 +317,30 @@ Number: `tools/dk.sh ninja progress`.
   `Ent128`, `Big4E3090`, `E3090()` in `types.h`). `Field.c`: 14 attempted, 14 matched in
   2 compile runs (+864 B) → 16 of 50; new `include/Field.h`; `StageHdr` is the 0x110-byte
   Field object. ~194k tokens. Notes: `docs/notes/batch23.md`.
+- 2026-11-22: **Angle-wrap study done — SOLVED** (`docs/notes/wrap_study.md`).
+  `staging/MotionManager.c` is now 38 / 50 (harness re-run by the main session: exit 0,
+  38/38): 0x17A530 matched as a `static` K&R function using `wrap_h`, and 0x17A840 /
+  0x17A950 unparked unchanged. tu_00151020 0x152DA0 matches via
+  `staging/fixes/tu_00151020__func_00152DA0.c` (a `--variants` file for the real unit;
+  re-run by the main session) — to be applied in `src/` by the real-build agent.
 
 ## Lessons learned
+
+- **Angle wrap in straight-line code = `wrap_h`:**
+  `static inline f32 wrap_h(f32 a) { if (PI < a) { return a - TWO_PI; } return (-PI >= a) ? TWO_PI + a : a; }`
+  — an if-return followed by a ternary, second test spelled `-PI >= a`. Recognise it:
+  `c.lt.s -pi,a; bc1t J` … `mtc1; b J; add.s a,2pi,a` with J right after that delay slot.
+  The older `wrap_pi` (all if-returns) is only for the in-loop form with a dead nop after
+  each arm. Test spelling matters: `-PI >= a` → `c.lt.s -pi,a; bc1t`; `a <= -PI` →
+  `c.le.s a,-pi; bc1f`.
+- Scale of the unlock: 61 such sites in 36 functions across the game (all two-sided wraps
+  whose second test is `c.lt.s -pi,a; bc1t`); 34 functions remain — 11 in existing C
+  units (tu_00151020 0x156EB0, 0x15AEF0, 0x15C640, 0x15EE50; effect 0x1C87A0, 0x1C9260,
+  0x1CA580, 0x1CA730; tu_0020ABD0 0x20AC50, 0x20BBB0; DistantView 0x23B120).
+- Research tasks on a recurring residual keep paying off (pattern study, VU0 study, wrap
+  study): when one residual blocks 3+ functions, study it in miniature instead of
+  retrying per function. Next candidates: "global/field read twice" (struct-typed work
+  blocks), pure register colouring, the `max.s`/`min.s` shared-register clamp.
 
 - **Draft-all-then-compile-once** is the cheapest method for small functions in a unit
   with known types: 14 Field functions drafted, one whole-file compile matched 13, one

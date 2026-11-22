@@ -874,7 +874,33 @@ void func_0017A1F0(MmCam *c) {
     vu0MulMatrix(&c->m180, &c->m180, c);
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A530);
+/* LCG on the scratchpad word 0x7000015C (as tu_00151020.c rand_sp) */
+inline u32 rand_sp(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* angle wrap into -pi..pi with the original's "b join" after the last arm (wrap study,
+ * docs/notes/wrap_study.md): an if-return, then a ternary whose plain `: a` arm is a copy the
+ * register allocator deletes only after branch optimisation; `-pi >= a` = "c.lt.s -pi,a; bc1t". */
+static inline f32 wrap_h(f32 a) {
+    if (3.1415927f < a) {
+        return a - 6.2831855f;
+    }
+    return (-3.1415927f >= a) ? 6.2831855f + a : a;
+}
+
+/* random unit direction: three LCG angles wrapped into -pi..pi, w = 0, normalised.
+ * static (func_0017A840 / func_0017A950 rely on its clobber set) and K&R (func_0017A890 calls
+ * it without an argument). */
+//@ func_0017A530 0x17a530
+static void func_0017A530(v) Vec *v; {
+    v->x = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
+    v->y = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
+    v->z = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
+    v->w = 0.0f;
+    vu0Normalize(v, v);
+}
 
 /* 0x50 block cleared by func_0017A7F0 / set up by func_0017A840 */
 typedef struct {
@@ -909,14 +935,8 @@ void func_0017A7F0(MmObj50 *p) {
     p->v40.w = 0.0f;
 }
 
-extern void func_0017A530();
-
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A840);
-#if 0
-/* PARKED (batch 21): 22.7% here, 18 bad - only s0 vs t1 (plus the s0 save): the original keeps p
- * in t1 across both calls, i.e. it knew the clobber set of a STATIC C func_0017A530. Proven in
- * scratch: with the parked 98.3% C of func_0017A530 made `static` (before this function, K&R kept)
- * this text MATCHES unchanged and func_0017A890 still matches. Unpark together with 0x17A530. */
+/* p stays in t1 across both calls: needs the static C func_0017A530 above (batch 21/22) */
+//@ func_0017A840 0x17a840
 void func_0017A840(MmObj50 *p, int a) {
     p->f0 = a;
     p->f4 = a;
@@ -931,7 +951,6 @@ void func_0017A840(MmObj50 *p, int a) {
     p->v40.z = 0.0f;
     p->v40.w = 0.0f;
 }
-#endif
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MmVec;
 //@ func_0017A890 0x17a890
@@ -945,12 +964,9 @@ static void func_0017A890(MmVec *a, MmVec *p, f32 s, f32 t) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A950);
-#if 0
-/* PARKED (batch 22): 37.5% here (40 bad, 64 vs 60 insns), only colouring + frame: the original keeps p in t2 and t in f13
- * across both func_0017A890 calls = it knew the clobber set of static func_0017A890 AND of a
- * STATIC C func_0017A530 (called by it). Proven in scratch_batch22/mm_test.c: with the parked
- * 98.3% C of func_0017A530 made static, this text MATCHES unchanged. Unpark with 0x17A530. */
+/* p stays in t2 and t in f13 across both func_0017A890 calls: needs static func_0017A890 and
+ * the static C func_0017A530 (batch 22) */
+//@ func_0017A950 0x17a950
 void func_0017A950(MmObj50 *p) {
     f32 t = (f32)(u32)p->f0 / (f32)(u32)p->f4;
     t = t > 1.0f ? 1.0f : t;
@@ -960,7 +976,6 @@ void func_0017A950(MmObj50 *p) {
         p->f0--;
     }
 }
-#endif
 
 /* model set: data block, count, func_00102D00-allocated MdlObj20 array (as ModelManager.c) */
 typedef struct {
