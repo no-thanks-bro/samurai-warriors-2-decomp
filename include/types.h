@@ -29,6 +29,7 @@ typedef struct {
     int req;  /* 0x39C8A0 */
 } Mode39C894;
 extern Mode39C894 D_0039C894;
+#define MODE_NONE 0x1C  /* no mode requested: next / req >= MODE_NONE (StateDemo.c, SceneChapterTitle.c; batch 29) */
 
 /* 16-byte vector (x, y, z, w) of the shared structs below. Named QVec here because many C
  * units define their own `Vec` with the same layout; a unit that works on Chara writes
@@ -315,14 +316,22 @@ typedef struct {
     void *f0;           /* 0x000 */
     void *f4;           /* 0x004 32 x 32 cell pointers (Field.c FldCell, batch 24) */
     void *f8;           /* 0x008 */
-    u8 pad00C[0x50 - 0xC];
+    u8 pad00C[0x10 - 0xC];
+    u8 f10[0x10][4];    /* 0x010 f55 (record index, byte) pairs, 4 bytes apart (Field.c 0x18D230, batch 29) */
     void *f50;          /* 0x050 f54 records of 0x80 bytes (Field.c 0x18DD90) */
     u8 f54;             /* 0x054 */
-    u8 pad055;
-    u8 f56;             /* 0x056 (Field.c 0x1905A0: != 0) */
-    u8 pad057[0xF4 - 0x57];
+    u8 f55;             /* 0x055 number of f10 pairs */
+    u8 f56;             /* 0x056 (Field.c 0x1905A0: != 0) bits 0/1: pending passes, 0x80: f0F0 scan (0x1905D0) */
+    u8 f57;             /* 0x057 next f50 record of the pending pass (Field.c 0x1905D0) */
+    u8 pad058[0x5C - 0x58];
+    u8 *f5C;            /* 0x05C 16-byte entries (Field.c 0x18CCD0: FldCell f4) */
+    u8 pad060[0xA0 - 0x60];
+    u8 fA0[0x50];       /* 0x0A0 bit array scanned with fF0 (tu_00236970 func_002383B0; Field.c 0x1905D0) */
+    u32 fF0;            /* 0x0F0 current bit of fA0 */
     void *fF4;          /* 0x0F4 */
-    u8 pad0F8[0x100 - 0xF8];
+    u8 pad0F8;
+    u8 fF9;             /* 0x0F9 count of f18[0..3] bytes with bit 0 set over the f50 records (Field.c 0x18CCD0) */
+    u8 pad0FA[0x100 - 0xFA];
     void *f100;         /* 0x100 0x800-byte buffer = 0x40 nodes of 0x20 (Field.c FldNode) */
     void *f104;         /* 0x104 0x57-byte buffer */
     u8 f108;            /* 0x108 first node index [I] (Field.c 0x18D840) */
@@ -373,6 +382,8 @@ extern int D_0039C4C8;      /* .sbss (MotionManager.c, tu_00151020.c; 7 units in
 extern u8 D_0058DBA0[];     /* .bss bit arrays at +0x278 / +0x508, one bit per StageHdrEnt (ObjAction.c, Field.c; 15 units) */
 extern f32 D_0039C648[2];   /* per-buffer value tested >= 1.0f (StgTexture.c, Stage.c) */
 extern void *D_0039C4F0;    /* .sbss LINKDATA file 0x152 (Bullet.c loads it; tu_00151020.c: + 0x10 = 0x48-byte records) */
+extern f32 D_0039BF7C;      /* .sdata (MotionManager.c, Stage.c, tu_00151020.c; batch 29) */
+extern QVec D_00377170;     /* .rodata vector outside the C units' ranges (MotionManager.c, tu_00151020.c, tu_001E2F60.c; batch 29) */
 
 /* stage index for the stage info table (StgTexture.c, DistantView.c; same code as in
  * StateDemo 0x1C6010) */
@@ -457,6 +468,7 @@ u64 *func_00105980(u64 tex, int a);                 /* GS packet for a texture h
 void func_00105A20(u64 *p, int a);                  /* (StateInitialize.c, SceneChapterTitle.c) */
 u64 func_00104F90(void *tim, int vram, int cbp, int a);    /* (SceneLoading.c, im_manager.c) */
 u64 *func_001051D0(void);                           /* (SceneLoading.c, RelayCamera.c, im_manager.c) */
+u64 *func_00105510(void);                           /* tu_00105100 (RelayCamera.c, SceneLoading.c; batch 29) */
 void func_00105310(u64 *p, int a);                  /* (SceneLoading.c, im_manager.c) */
 u64 *func_00105C70(u64 h, int a);                   /* GS packet for a texture handle (SceneLoading.c, im_manager.c) */
 void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manager.c) */
@@ -471,6 +483,7 @@ int func_00103810(int);                             /* returns the old value; sa
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
 ObjNode *func_00194990(int zone, int x, int y);     /* Stage.c: objects of a grid cell */
 u32 func_00196F70(void);                            /* tu_00196E60: number of stage objects */
+void func_00191550(int x);                          /* tu_00191540 (RelayCamera.c, Stage.c; batch 29) */
 void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
 /* tu_002081B0: byte k of object record id. The callee masks id to u16 (andi 0xFFFF), but
  * declared `int` here: StgTexture.c passes an `int id` without a mask. */

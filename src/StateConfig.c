@@ -19,6 +19,7 @@
 #include "SeManager.h"
 #include "tu_0017BFE0.h"
 #include "saveload.h"
+#include "StateConfig.h"
 
 /* settings bytes after D_004E18F0 (Flags4E18F0, types.h) [V offsets, I meanings] */
 typedef struct {
@@ -133,7 +134,7 @@ void func_0030C0C0(void);
 void func_0030C100(void);
 void func_001EA8C0(int pl, PadW *w);
 int func_001EAAB0(int pl, PadW *w);
-void func_001EAC80(void);
+/* func_001EAC80: StateConfig.h */
 void func_00352660(void);
 extern int D_005F4200[];    /* .bss (saveload.c: u8[]) */
 

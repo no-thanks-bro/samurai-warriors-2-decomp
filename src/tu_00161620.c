@@ -1,8 +1,9 @@
 #include "common.h"
+#include "types.h"
 #include "vu0.h"
+#include "tu_00161620.h"
 
-typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) Vec;
-extern void func_001616B0(Vec *, void *);
+typedef QVec Vec;  /* include/types.h */
 
 INCLUDE_ASM("asm/nonmatchings/tu_00161620", func_00161620);
 

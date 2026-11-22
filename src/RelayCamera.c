@@ -18,9 +18,8 @@
 #include "types.h"
 #include "Stage.h"
 #include "vu0.h"
+#include "RelayCamera.h"
 
-#define SCE_GS_SET_SCISSOR(scax0, scax1, scay0, scay1) \
-    ((u64)(scax0) | ((u64)(scax1) << 16) | ((u64)(scay0) << 32) | ((u64)(scay1) << 48))
 #define SCE_GS_SCISSOR_1 0x40
 
 /* screen -> GS primitive coordinates (12.4 fixed point, offset 2048-256 / 2048-224) */
@@ -28,9 +27,7 @@
 #define GS_Y(y) (((y) << 4) + 0x7900)
 
 typedef float Vec4[4];
-typedef struct {
-    float v[4];
-} __attribute__((aligned(16))) Vec4s; /* aligned(16): copied with one lq/sq (MWCC honours it) */
+/* Vec4s, func_00343BA0: include/RelayCamera.h */
 
 /* camera object at 0x5F31A0 (0x240 bytes); only the fields used here */
 typedef struct {
@@ -72,13 +69,11 @@ typedef struct {
 } RelayCam;
 
 extern void func_00105490(u64 *);
-extern u64 *func_00105510(void);
 extern void func_00105670(u64 *);
 /* func_00106170 / func_00106210 / func_001062E0: types.h */
 extern void func_00179AD0(void);
 extern void func_00179EC0(Camera *);
 extern void func_0017A1F0(Camera *);
-extern void func_00191550(int);
 extern void func_001FCB90(void);
 extern u8 *func_002211D0(int, int);
 

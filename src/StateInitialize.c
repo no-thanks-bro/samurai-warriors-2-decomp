@@ -18,10 +18,11 @@
 #include "types.h"
 #include "SeManager.h"
 #include "saveload.h"
+#include "StateConfig.h"
 
 /* ---- externs ---- */
 /* func_0031FD10, func_0031FDF0, func_00322530: saveload.h */
-extern void func_001EAC80(void);
+/* func_001EAC80: StateConfig.h */
 extern int func_00323280(void);
 
 /* Pad43FA4C D_0043FA4C: include/types.h */

@@ -22,6 +22,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "ObjAction.h"
+#include "Field.h"
 #include "vu0.h"
 
 /* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
@@ -90,7 +91,7 @@ extern u8 D_005C1F20[];
 extern u8 D_005C2020[];
 extern ActSlot D_005C4820[];
 
-extern void func_00190350(u8);
+/* func_00190350: Field.h */
 extern void func_0030AB90(void);
 extern u8 *func_003525B0(int);
 extern void func_00250F30(void);

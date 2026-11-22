@@ -19,7 +19,7 @@
 #include "macros.h"
 #include "SceneLoading.h"
 
-#define MODE_NONE 0x1C
+/* MODE_NONE: include/types.h */
 
 /* 0x98 bytes, D_00614740[3]: a title element animated over 4 key frames */
 typedef struct {

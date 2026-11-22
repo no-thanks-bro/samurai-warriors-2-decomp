@@ -1,11 +1,12 @@
 #include "common.h"
+#include "types.h"
 #include "vu0.h"
 
-typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) Vec;
+typedef QVec Vec;  /* include/types.h */
 typedef struct { u8 pad[0x10]; Vec f10; } Obj1E8;
 extern Obj1E8 *D_0039C640;   /* .sbss */
 extern Vec D_00582660;       /* .bss */
-extern Vec D_00377170;       /* .rodata */
+/* D_00377170 (.rodata vector): include/types.h */
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E2F60);
 

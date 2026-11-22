@@ -81,7 +81,6 @@ typedef struct {
 typedef struct { u8 data[0x1E90]; } Rec1E90;
 extern Rec1E90 D_004CAE20[2][5];
 extern u32 *D_0039C4EC;
-extern f32 D_0039BF7C;
 
 /* defined further down in this file */
 Blk *func_00194830(int i, int x, int z);
@@ -89,7 +88,6 @@ Cell *func_00194800(int x, int z);
 void *func_00194940(int x, int z);
 int func_00193770(void);
 
-void func_00191550(int x);
 void func_00197690(void);
 int func_003525B0(int);
 void func_00197790(int);

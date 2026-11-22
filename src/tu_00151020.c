@@ -11,6 +11,7 @@
 #include "vu0.h"
 #include "SecretsScene.h"
 #include "ModelManager.h"
+#include "tu_00161620.h"
 #include "MotionManager.h"
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -124,7 +125,6 @@ void func_00152990(Chara *o);
 void func_001D75E0(Chara *o);
 void func_002785B0(void);
 extern u16 D_0039BF58[4];
-extern f32 D_0039BF7C;
 /* view of ModelManager.c MdlRes (0x150): o130[0] at 0x130, o130[1] at 0x140 */
 typedef struct { u8 pad000[0x130]; u8 f130[0x10]; u8 f140[0x10]; } MdlRes;
 extern MdlRes D_0051F8A0[64];
@@ -153,7 +153,7 @@ void func_002EB0E0(u8 side, int id);
 void func_002EADC0(int side, int id);
 extern u8 D_004E2FC1[];
 extern u8 D_004E2FC2[];
-extern Vec D_00377170;  /* .rodata vector (outside the unit's range) */
+/* D_00377170 (.rodata vector outside the unit's range): include/types.h */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* u32: the load order of the args needs unsigned params */
 void func_0025C9D0(Chara *c, int k);
 int func_001D76B0(Chara *o, Chara *p, Atk *q, Vec *v);
@@ -1989,7 +1989,7 @@ typedef struct {
     Vec f30;
 } Pose40;
 Pose40 *func_0016BB50(int i, int k);
-void func_001616B0(Vec *, void *);  /* (as in tu_00161620.c) */
+/* func_001616B0: include/tu_00161620.h */
 /* the tail of func_001659F0: clear f80, f90 = f40 + f80, fB0 = f90, fA0 = f40 */
 inline void pos_sync(Chara *o) {
     o->f80.x = 0.0f;

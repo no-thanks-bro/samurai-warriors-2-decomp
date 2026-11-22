@@ -1,6 +1,7 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 30/50 C (batch 23: +14, batch 24: +14). Parked (nonmatching/Field/): func_0018D8E0
-   (96.6%), func_0018D840 (86.8%), func_0018F370 (83.3%).
+   Status: 38/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6). Parked
+   (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018F0F0 (93.9%), func_0018D840 (86.8%),
+   func_0018C9A0 (85.4%), func_0018F370 (83.3%), func_0018E410 (73.6%), func_0018D230 (36.0%).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
    func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
 #include "common.h"
@@ -8,6 +9,7 @@
 #include "types.h"
 #include "Field.h"
 #include "ObjAction.h"
+#include "RelayCamera.h"
 
 /* Field object = StageHdr (types.h), 0x110 bytes, 5 of them; D_0039C4E8 points at the
    current one (func_0018CBC0) */
@@ -21,22 +23,38 @@ typedef struct {
     u16 b;              /* 0x6 cell */
 } FldQ;
 
-/* what a cell's f0 points at */
+/* per-direction byte of a FldInfo: camera index k (func_00343BA0), b6: look from the far cell */
+typedef struct {
+    u8 k : 6;
+    u8 b6 : 1;
+    u8 b7 : 1;
+} FldBits;
+
+/* what a cell's f0 points at: the 0x40-byte records of the file part (func_0018CCD0) */
 typedef struct {
     u32 f0;             /* 0x0 default flags (func_0018F2C0 ors them back) */
-    u8 pad4[2];
+    u16 f4;             /* 0x4 cell pair (func_00190350) */
     u16 f6;             /* 0x6 cell pair (u8 x, u8 z) passed to func_002BA170 */
-    u8 pad8;
+    u8 f8;              /* 0x8 StageHdr f10 pair slot, 0xFF = none (func_0018CCD0) */
     u8 f9;              /* 0x9 */
+    u8 padA[0x10 - 0xA];
+    u8 f10[8];          /* 0x10 copied to FldCell f18 */
+    u8 pad18[0x1E - 0x18];
+    u16 f1E;            /* 0x1E index of a 16-byte entry at StageHdr f5C */
+    u8 pad20[0x28 - 0x20];
+    FldBits f28[8];     /* 0x28 one per direction (func_0018FCA0) */
+    u8 pad30[0x40 - 0x30];
 } FldInfo;
 
 /* the h->f54 records of 0x80 bytes at h->f50; the 32 x 32 grid h->f4 points at them
    (cells addressed by (u8 x, u8 z), both < 0x20) */
 typedef struct {
     FldInfo *f0;        /* 0x00 */
-    u8 pad04[0x10 - 0x4];
+    u8 *f4;             /* 0x04 StageHdr f5C + f0->f1E * 16 */
+    u8 pad08[0x10 - 0x8];
     u32 f10;            /* 0x10 flags: 0x40, 0x1000000, 0x2000000 */
-    u8 pad14[0x18 - 0x14];
+    u8 f14[3];          /* 0x14 cleared at set-up */
+    u8 f17;             /* 0x17 set from the StageHdr f10 pairs (func_0018D230) */
     u8 f18[8];          /* 0x18 bit bytes (D_003775E0 masks) */
     u8 pad20[0x80 - 0x20];
 } FldCell;
@@ -84,14 +102,25 @@ void func_0018D840(StageHdr *h);
 void func_0018DE30(StageHdr *h, void *rec, int j);
 void func_0018E5C0(StageHdr *h, int id);
 void func_0018EC20(void);
+int func_0018F010(u8 *p);
 int func_0018F050(u8 *p);
-void func_0018F0F0(void *p);
+int func_0018F0F0(u8 *p);
 int func_0018F590(StageHdr *h, FldQ *q, s8 *to, int a3);
 int func_0018F8A0(StageHdr *h, FldQ *q);
 int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
-void func_0018FCA0(void *a, void *b);
-int func_0018FF00(void *a, void *b, u8 kind);
+void func_0018FCA0(u8 *c, int j);
+void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
+int func_0018FF00(u8 *c, int j, u8 kind);
 void func_001905D0(int a0);
+
+/* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) [I] */
+int func_00102330(int ticks, int (*cb)(int, int, int, int *), int *flag);
+void func_00102310(int t);
+int func_00191540(int a, int b, int c, int *d);        /* tu_00191540.c: the timer callback */
+/* tu_00236970: the StageHdr fA0 bit array / fF0 bit index */
+void func_00238780(StageHdr *h, u32 bit);
+int func_002383B0(u8 *bits, u32 *cur);
+u8 *func_003525B0(int k);                               /* (ObjAction.c: u8 *; Stage.c: int) */
 
 /* the (int) casts keep the impossible bltz of the original; the || form (not && or an
    int-parameter helper, which materialise 0/1) gives its fail block before the lookup */
@@ -164,7 +193,62 @@ u32 func_0018CC10(FldPart **out, FldPack *pk, u32 size)
     return pk->n;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018CCD0);
+static inline FldCell *fld_rec(StageHdr *h, u8 k)
+{
+    return &((FldCell *)h->f50)[k];
+}
+
+#pragma push
+#pragma opt_propagation off
+//@ func_0018CCD0 0x18ccd0
+void func_0018CCD0(StageHdr *h, FldPart *part)
+{
+    FldInfo *info = (FldInfo *)part->p;   /* loaded right after part->size */
+    u32 size;
+    u8 i;
+    FldCell *c;
+    int j;
+    u8 *src;
+    h->f54 = part->size >> 6;
+    h->f55 = 0;
+    h->fF9 = 0;
+    size = h->f54 * sizeof(FldCell);
+    h->f50 = func_00102D00(size);
+    func_00118BC0(h->f50, size);
+    i = 0;
+    if (h->f54 > 0) {
+        do {
+            c = fld_rec(h, i);
+            c->f0 = &info[i];
+            c->f10 = c->f0->f0;
+            func_00118E30(c->f18, c->f0->f10, 8);
+            func_00118BC0(c->f14, 3);
+            c->f4 = h->f5C + c->f0->f1E * 16;
+            if (c->f0->f8 != 0xFF) {
+                h->f10[c->f0->f8][0] = i;
+                h->f55++;
+            }
+            for (j = 0; j < 4; j++) {
+                if (c->f18[j] & 1) {
+                    h->fF9++;
+                }
+            }
+            i++;
+        } while (i < h->f54);
+    }
+    if (D_004E2F7C[0] == 1) {
+        src = func_003525B0(4);
+        i = 0;
+        if (h->f54 > 0) {
+            do {
+                func_00118E30(&fld_rec(h, i)->f10, src, 0x10);
+                i++;
+                src += 0x10;
+            } while (i < h->f54);
+        }
+    }
+}
+#pragma pop
 
 /* ---- s01: 0x18cea0, leaf, struct copy with shift */
 typedef struct { u32 a; u32 b; } Src_18cea0;
@@ -426,17 +510,64 @@ void func_0018EA70(int on)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018EC20);
+//@ func_0018EC20 0x18ec20
+void func_0018EC20(void)
+{
+    StageHdr *h = D_0039C4E8;
+    u32 n = h->f10A;
+    int i;
+    for (i = 0; i < n; i++) {
+        StageHdrEnt *e = &h->f10C[i];
+        if (e->fB == 0xFF && (int)e->f8 >= 0 && (int)e->f8 < 0x20 && (int)e->f9 >= 0 && (int)e->f9 < 0x20) {
+            int r = func_0018F010((u8 *)e);
+            if (D_0039C4E8->f10C[(u32)i].fA & 0x20) {   /* (u32): i * 12 recomputed, not the loop IV */
+                if ((D_0058DBA0[0x278 + (i >> 3)] & (u8)(1 << (i % 8))) ? !(r != 0) : r) {
+                    func_0018EA70(r);
+                }
+            } else if (r) {
+                D_0058DBA0[0x278 + (i >> 3)] |= (u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] |= (u8)(1 << (i % 8));
+            } else {
+                D_0058DBA0[0x278 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018EE10);
+/* func_0018EC20 for the entries without fA bit 0x40, through func_0018F0F0 */
+//@ func_0018EE10 0x18ee10
+void func_0018EE10(void)
+{
+    StageHdr *h = D_0039C4E8;
+    u32 n = h->f10A;
+    int i;
+    for (i = 0; i < n; i++) {
+        StageHdrEnt *e = &h->f10C[i];
+        if (e->fB == 0xFF && !(e->fA & 0x40) && (int)e->f8 >= 0 && (int)e->f8 < 0x20 && (int)e->f9 >= 0 && (int)e->f9 < 0x20) {
+            int r = func_0018F0F0((u8 *)e);
+            if (D_0039C4E8->f10C[(u32)i].fA & 0x20) {
+                if ((D_0058DBA0[0x278 + (i >> 3)] & (u8)(1 << (i % 8))) ? !(r != 0) : r) {
+                    func_0018EA70(r);
+                }
+            } else if (r) {
+                D_0058DBA0[0x278 + (i >> 3)] |= (u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] |= (u8)(1 << (i % 8));
+            } else {
+                D_0058DBA0[0x278 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+            }
+        }
+    }
+}
 
 //@ func_0018F010 0x18f010
-void func_0018F010(u8 *p)
+int func_0018F010(u8 *p)
 {
     if (p[0xA] & 0x40) {
-        func_0018F050(p);
+        return func_0018F050(p);
     } else {
-        func_0018F0F0(p);
+        return func_0018F0F0(p);
     }
 }
 
@@ -576,7 +707,7 @@ static inline int fb_ok(u8 k)
 }
 
 //@ func_0018FB90 0x18fb90
-int func_0018FB90(void *a, void *b, u8 kind)
+int func_0018FB90(u8 *a, int b, u8 kind)
 {
     if (func_0018FF00(a, b, kind)) {
         if (fb_ok(kind)) {
@@ -587,7 +718,60 @@ int func_0018FB90(void *a, void *b, u8 kind)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018FCA0);
+static inline f32 fld_fabs(f32 x)
+{
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* (once per D_004E2F70 bit 0x400000) puts the camera at the cell c (j >= 4: the neighbour in
+   direction j, looking back) facing the direction func_00190220 returns */
+//@ func_0018FCA0 0x18fca0
+void func_0018FCA0(u8 *c, int j)
+{
+    u8 n[2];
+    u8 m[2];
+    QVec v;
+    QVec d;
+    StageHdr *h;
+    FldCell *e;
+    FldBits *b;
+    f32 a;
+    if (D_004E2F70[0] & 0x400000) {
+        return;
+    }
+    h = D_0039C4E8;
+    if (j < 4) {
+        *(u16 *)n = *(u16 *)c;
+    } else {
+        n[0] = c[0] + D_003772E0[j];
+        n[1] = c[1] + D_00377300[j];
+        j = (j + 4) & 7;
+    }
+    e = fld_cell(h, n);
+    b = &e->f0->f28[j];
+    if (!b->b6) {
+        func_00190220(n, j, &v, &d.x);
+    } else {
+        m[0] = n[0] + D_003772E0[j];
+        m[1] = n[1] + D_00377300[j];
+        func_00190220(m, (j + 4) & 7, &v, &d.x);
+    }
+    if (fld_fabs(d.z - 1.0f) < 0.0001f) {
+        a = 0.0f;
+    } else if (fld_fabs(d.x - 1.0f) < 0.0001f) {
+        a = 1.5707964f;
+    } else if (fld_fabs(1.0f + d.z) < 0.0001f) {
+        a = 3.1415927f;
+    } else if (fld_fabs(1.0f + d.x) < 0.0001f) {
+        a = -1.5707964f;
+    } else {
+        a = 0.0f;
+    }
+    D_004E2F70[0] |= 0x400000;
+    func_00343BA0((Vec4s *)&v, b->k, a);
+}
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018FF00);
 
@@ -609,7 +793,63 @@ void func_00190220(u8 *c, int dir, QVec *out, f32 *d)
     func_002BA170(k, p0, p1, out, d);
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_00190350);
+#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
+/* the game's LCG on the scratchpad word 0x15C (as MotionManager.c rand_sp) */
+inline u32 fld_rand(void)
+{
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* collects the (cell, direction) pairs of the records whose f18[j] bit 0 is set and that
+   func_0018FF00 accepts, then passes a random one to func_0018FCA0 */
+#pragma push
+#pragma opt_propagation off
+/* n is reused as the counter and the record offset is a byte-offset local: both give the original's s1 / s3 */
+//@ func_00190350 0x190350
+void func_00190350(u8 kind)
+{
+    StageHdr *h = D_0039C4E8;
+    u32 n = h->fF9;
+    u16 *cells;
+    u8 *dirs;
+    u32 i;
+    int j;
+    u8 c[2];
+    u32 off;
+    u16 *w;
+    if (n != 0) {
+        cells = func_00102D00(n * 2);
+        dirs = func_00102D00(n);
+        n = 0;
+        i = 0;
+        if (h->f54 != 0) {
+            w = cells;
+            off = 0;
+            do {
+                FldCell *r = (FldCell *)((u8 *)h->f50 + off);
+                for (j = 0; j < 4; j++) {
+                    *(u16 *)c = r->f0->f4;
+                    if ((r->f18[j] & 1) && func_0018FF00(c, j, kind)) {
+                        *w = *(u16 *)c;
+                        dirs[n] = j;
+                        n++;
+                        w++;
+                    }
+                }
+                i++;
+                off += 0x80;
+            } while (i < h->f54);
+        }
+        if (fb_ok(kind)) {
+            u32 k = n ? fld_rand() % n : 0;
+            func_0018FCA0((u8 *)&cells[k], dirs[k]);
+        }
+        func_00102E90(cells);
+        func_00102E90(dirs);
+    }
+}
+#pragma pop
 
 /* ---- s02: 0x1905a0, gp-relative pointer, != 0 */
 /* D_0039C4E8 (StageHdr *): include/types.h */
@@ -624,4 +864,51 @@ void func_001905B0(void)
     func_001905D0(0x75300);
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_001905D0);
+/* "timer not expired" materialised in a local (sltu; xori 1; beqz): the bit-scan loop's tests;
+   the first loop's `!done` tests the word directly */
+static inline int tm_ok(int *f)
+{
+    int z = !(*f != 0);
+    return z;
+}
+
+/* a0 != 0: bounded by the 0x75300 timer (func_00102330 sets done); runs the pending f50 record
+   passes (f56 bits 0/1, f57 next record), then the fA0 bit scan (f56 bit 7) */
+//@ func_001905D0 0x1905d0
+void func_001905D0(int a0)
+{
+    StageHdr *h = D_0039C4E8;
+    int i = 0;
+    int t = -1;
+    int done = 0;
+    if (a0) {
+        t = func_00102330(0x75300, func_00191540, &done);
+    }
+    while (i < 2 && !done) {
+        if (h->f56 & (1 << i)) {
+            if (h->f57 != h->f54) {
+                func_0018DE30(h, (FldCell *)h->f50 + h->f57, i);
+                h->f57++;
+            } else {
+                h->f56 &= (u8)~(1 << i);
+                i++;
+                h->f57 = 0;
+            }
+        } else {
+            i++;
+        }
+    }
+    if (h->f56 & 0x80) {
+        while (tm_ok(&done)) {
+            func_00238780(h, h->fF0);
+            h->fA0[h->fF0 >> 3] &= (u8)~(1 << (h->fF0 & 7));
+            if (func_002383B0(h->fA0, &h->fF0) == 0) {
+                h->f56 &= 0x7F;
+                break;
+            }
+        }
+    }
+    if (a0) {
+        func_00102310(t);
+    }
+}

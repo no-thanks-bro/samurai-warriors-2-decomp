@@ -5,6 +5,8 @@
 #include "model.h"
 #include "SecretsScene.h"
 #include "MotionManager.h"
+#include "ModelManager.h"
+#include "macros.h"
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -360,7 +362,6 @@ typedef struct {
     u8 pad3D[0xF0 - 0x3D];
 } MmRec0F0;
 extern MmRec0F0 D_004C3F50[];
-extern f32 D_0039BF7C;          /* .sdata */
 extern int D_0039BF84;          /* .sdata */
 extern int D_0039C4A4;          /* .sbss */
 extern Chara *D_00484310[];     /* .bss: 16 pointers right before D_00484350 */
@@ -423,7 +424,6 @@ void func_00177A20(void) {
 
 void func_00177A20(void);
 void func_002EC120(void);
-void func_001C4970(void);
 void func_0017AD60(void);
 void func_00254EC0(void);
 void func_0016BF20(void);
@@ -469,7 +469,6 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178440);
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
-#define SCE_GS_SET_SCISSOR(scax0, scax1, scay0, scay1)     ((u64)(scax0) | ((u64)(scax1) << 16) | ((u64)(scay0) << 32) | ((u64)(scay1) << 48))
 int func_00100F80(void);    /* screen width */
 int func_00100F90(void);    /* screen height */
 #define SCE_GS_SET_ZBUF(zbp, psm, zmsk)     ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
@@ -671,7 +670,7 @@ typedef struct {
     f32 f238;           /* 0x238 */
     f32 f23C;           /* 0x23C */
 } MmCam;
-extern Vec D_00377170;  /* .rodata (tu_001E2F60.c) */
+/* D_00377170 (.rodata vector): include/types.h */
 f32 func_00136FF0(f32 a);
 f32 func_00100FA0(void);
 

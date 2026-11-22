@@ -110,7 +110,6 @@ extern u8 *func_0030AAB0(void);
 extern u8 *func_0030AAC0(void);
 extern void func_001FD2A0(void);
 extern int func_00309B10(int);
-extern void func_00118950(void *p, int c, u32 n);
 extern void func_00302410(void);
 extern void func_00303010(void);
 extern void func_00307DB0(void);

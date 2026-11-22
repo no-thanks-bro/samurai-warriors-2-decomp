@@ -21,7 +21,7 @@
 #include "linkdata.h"
 #include "types.h"
 
-#define MODE_NONE 0x1C
+/* MODE_NONE: include/types.h */
 
 /* Flags4E18F0 D_004E18F0 (bit 1): include/types.h */
 
