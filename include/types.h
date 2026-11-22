@@ -221,7 +221,7 @@ typedef struct {
     UnitInfo *info;     /* 0x08 */
     u8 pad0C[0x80 - 0xC];
     u32 flags;          /* 0x80 bit 0: active, bit 10 (0x400): checked by SeManager 0x245560 */
-    u8 pad84[4];
+    u32 f84;            /* 0x84 bit 14 (0x4000) tested by sc_ctrl.c 0x18AFB0 */
 } Unit88; /* 0x88 */
 typedef struct {
     u8 data[0xC0];
@@ -242,7 +242,8 @@ typedef struct {
 } GameChara; /* 0xEC */
 typedef struct {
     int chara;          /* 0x00 */
-    u8 pad04[0x14];
+    s16 f04;            /* 0x04 (lh; sc_ctrl.c 0x189410) */
+    u8 pad06[0x12];
     int active;         /* 0x18 */
     u8 pad1C[0x2C];
 } GsPlayer; /* 0x48 */
@@ -256,7 +257,8 @@ typedef struct {
 } GameState;
 extern GameState D_004DEAB0;
 
-/* Stage info record, 0x64 bytes; the table pointer D_004C7844 is lui-addressed (use [0]).
+/* Stage info record, 0x64 bytes; the table pointer D_004C7844 is lui-addressed (use [0]);
+ * sc_ctrl.c 0x185C70 sets it to LINKDATA file 0x28 + 4 (a count word first, in D_004C7848).
  * Index = stage, or 0x54 / 0x55 in game modes 2 / 3 (StateDemo.c, StgTexture.c). */
 typedef struct {
     u8 f0;              /* 0x0 (StateDemo.c) */

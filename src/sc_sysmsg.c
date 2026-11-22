@@ -11,6 +11,7 @@
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
+#include "sc_sysmsg.h"
 
 #define SYSMSG_N1 34
 #define SYSMSG_N2 17

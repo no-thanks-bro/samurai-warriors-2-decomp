@@ -10,6 +10,9 @@
  * ObjAction.c's definition (`lbu` only) matches either way. */
 int func_002BB320(int i);
 
+/* (sc_ctrl.c 0x18A490; batch 31) a1 is int: the callers pass it unmasked */
+void func_002BB340(int i, int a1);
+
 /* (Field.c, batch 24) */
 void func_002B9E70(u8 *pos);
 void func_002B9FC0(void);

@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 8.169% — 734 / 4,974 game functions, 180,944 / 2,215,120 bytes** in
+complete. **Progress: 8.260% — 764 / 4,974 game functions, 182,976 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 29).
-Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, 55+ of 163
-functions; being extended by batch 30).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 31).
+Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, 67+ of 163
+functions; being extended by batch 32).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,28 +94,25 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 30 (agent ac5a4e07852191c2e, harness-only, capped at 30 functions): continues
-  `staging/effect.c` (static-callee chains 0x1C7B10 / 0x1C7D40 / 0x1C7E30 → 0x1C9D30 and
-  0x1CC370 → 0x1CC4A0; siblings 0x1C9ED0 / 0x1CAF30; then ascending size)
-  → `docs/notes/batch30.md`.
-- Batch 31 (the only agent in the real build, capped): `sc_ctrl.c` small functions by the
-  draft-all method (130 functions, 40,384 B, only 1 in C so far), plus Field's two
-  never-attempted mid-sized ones (0x18CF00 — outline in `docs/notes/batch29.md` —, 0x18F590).
+- Batch 32 (agent adbc5ec8c4fddd5ef, harness-only, capped at 30 functions and 8 runs per
+  function): continues `staging/effect.c` → `docs/notes/batch32.md`.
+- Batch 33 (the only agent in the real build, capped at 30 functions and 8 runs per
+  function): more of `sc_ctrl.c` (34 of 130 are C; 96 left, 38.1 KB) — the colour family
+  0x182190 / 0x182270 / 0x182380, the `D_004E2F80` users 0x181F00 / 0x181F90 / 0x182090,
+  likely sibling pairs 0x186220 / 0x186320, 0x1899E0 / 0x189AA0, 0x1870F0 / 0x1871C0,
+  0x18AAF0 (static) → 0x18ADD0, then ascending size.
 - Then: swap the effect copy in (`include/effect.h`; `SCE_VIF1_SET_UNPACK`, `SPR()` /
-  `PKT*` → `include/macros.h` — `SPR()` is local in 10 units; statics 0x1D2B00, 0x1D2BA0
-  before 0x1D3470; `docs/notes/batch27.md` + batch 30 notes); the other `wrap_h` sites
-  (tu_00151020 0x156EB0, 0x15AEF0, 0x15C640, 0x15EE50; effect 0x1C87A0, 0x1C9260,
-  0x1CA580, 0x1CA730; tu_0020ABD0 0x20AC50, 0x20BBB0; DistantView 0x23B120); Field's last
-  5 (0x18CF00, 0x18F590, 0x18FF00, 0x18E700, 0x18DE30) + 7 parked; StgTexture 8;
-  tu_00332E20; MotionManager's 11 large VU0 functions; then more named units (cmnparts,
-  StateShop, PartsSugo6, SceneTitle, …) and unnamed `tu_*` units by the unit template.
-- Declarations still duplicated with DIFFERENT types (need unifying before a header
-  move): `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
-  `func_00120C98`, `func_001B3A30` / `func_001B4B40` (`Bullet *` vs `Eff *`),
-  `func_001FC720`, `func_003525B0`, `GND`.
-- Research candidates (each blocks several functions): "field/global/local read twice"
-  (Field 0x18F370, 0x18F0F0; StateConfig 0x1EC600; tu_00332E20 0x335220); pure register
-  colouring; the `max.s`/`min.s` shared-register clamp.
+  `PKT*` → `include/macros.h`; statics per `docs/notes/batch30.md` + batch 32 notes);
+  the other `wrap_h` sites; Field's last 4 never-attempted (0x18CF00, 0x18F590, 0x18FF00,
+  0x18E700, 0x18DE30) + 7 parked; StgTexture 8; tu_00332E20; MotionManager's 11 large
+  VU0 functions; more named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …) and
+  unnamed `tu_*` units by the unit template.
+- Declarations duplicated with DIFFERENT types (unify before a header move):
+  `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`, `func_00120C98`,
+  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
+- Research candidates: "field/global/local read twice" (5 functions in 4 units);
+  loop-label padding (effect 0x1C7E30; sc_ctrl 0x182B70 has odd padding nops in its loop
+  too); pure register colouring; the `max.s`/`min.s` shared-register clamp.
 - Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py`
   (item sizes; extern tables); `--data` spacing check. `tools/split_stats.py` /
   `tools/shift_test.py` not re-run since per-unit asm.
@@ -369,8 +366,23 @@ Number: `tools/dk.sh ninja progress`.
   0x1CBF50, 0x1CC1C0, 0x1CC290 (static) → 0x1CC370 (static) → 0x1CC4A0. Next small ones:
   0x1CDAA0 (VU0), the 0xD0 packet family 0x1D3110 / 0x1D3230 / 0x1D3350, then 0x1C7890,
   0x1CF060, 0x1D00C0. Notes: `docs/notes/batch30.md`.
+- 2026-11-22: **Batch 31** → 8.260% (764 functions). `sc_ctrl.c` 34 of 130 (+30 in one
+  session, 30 of 30 attempted, 26 on first compile, ~233k tokens; 2,032 B — the small
+  ones). Types: `ScEnts` at 0x4C7970 (16 × 0x170), `ScBlk` at 0x4C7840 (the "sc_" units
+  probably share one .bss work block), `ScCol D_004C9428[64]`. New `include/sc_sysmsg.h`.
+  The "sc_ctrl.c" literal at 0x377220 is shared with asm functions 0x183A20 / 0x185AC0,
+  so it stays an extern. Notes: `docs/notes/batch31.md`.
 
 ## Lessons learned
+
+- A fresh unit's 30 smallest functions take one ~230k-token session with the draft-all
+  method (sc_ctrl: 30/30). That is the standard opening move for every remaining unit.
+- Work-area arrays inside a unit's .bss block are reached from the block's first label
+  with the offset in the store: write `((ScBlk *)&D_004C7840)->arr[i]`.
+- In a switch whose cases all end in `break`, `default: return;` flips which branch to
+  the epilogue gets `ld ra` in its delay slot; `x == 1 || x == 2` gives `sltiu at, 2`
+  while `(u32)(x - 1) < 2` gives `sltiu v1`; a static callee also decides the register a
+  saved parameter is copied to (v1 instead of v0).
 
 - **Enforce the per-function run cap.** One large function (0x1C7E30) took 22 of batch
   30's 30 runs and still parked at 87.7%; the other 10 functions took 4 runs (~484 B per

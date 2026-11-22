@@ -18,4 +18,7 @@ typedef struct {
 extern void *D_004C784C[];      /* loaded block (BNS 0x26) */
 extern UBaseRec *D_004C7850[];  /* = D_004C784C[0] + 4: the record table */
 
+void func_0019A710(void);       /* free the loaded block (sc_ctrl.c 0x185CD0) */
+void func_0019A730(void);       /* load it (sc_ctrl.c 0x185D00) */
+
 #endif /* SC_UBASE_H */
