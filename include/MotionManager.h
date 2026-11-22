@@ -1,0 +1,51 @@
+/* MotionManager.h - MotionManager.c types, variables and functions other C units use
+ * (tu_00151020.c, SecretsScene.c). Batch 26. */
+#ifndef MOTIONMANAGER_H
+#define MOTIONMANAGER_H
+
+#include "common.h"
+#include "types.h"
+
+/* effect object (0xC0), pool D_004BD2F0 (.bss, 0x40 entries): func_001776A0 takes the next free
+ * slot (b8C_2 = busy; b8C_0 set -> released with func_001B4A30 first). Cleared by 0x177A20. */
+typedef struct {
+    u8 pad00[0x20];
+    QVec f20;           /* 0x20 */
+    QVec f30;           /* 0x30 position */
+    u8 pad40[0x30];
+    int f70;            /* 0x70 */
+    u8 pad74[0x14];
+    int f88;            /* 0x88 */
+    s8 b8C_0 : 1;       /* 0x8C */
+    s8 b8C_1 : 1;
+    s8 b8C_2 : 1;       /* busy */
+    s8 b8C_3 : 1;
+    u8 pad8D[3];
+    int f90;            /* 0x90 */
+    s16 f94;            /* 0x94 pool index */
+    s16 f96;            /* 0x96 */
+    int f98;            /* 0x98 */
+    int f9C;            /* 0x9C */
+    int fA0;            /* 0xA0 */
+    int fA4;            /* 0xA4 */
+    u8 padA8[4];
+    int fAC;            /* 0xAC */
+    u64 fB0;            /* 0xB0 */
+    int fB8;            /* 0xB8 */
+    u8 padBC[4];
+} Eff;
+extern Eff D_004BD2F0[];
+Eff *func_001776A0(void);
+
+/* signed 1-bit flags in lui-addressed bytes inside big .bss objects (size unknown, > 8);
+ * D_004C4360: MotionManager.c, SecretsScene.c (b1); D_004C45A0: MotionManager.c */
+typedef struct {
+    s8 b0 : 1;
+    s8 b1 : 1;          /* 0x4C4360 bit 1 */
+    s8 rest : 6;
+    u8 pad[15];
+} Flags4C4360;
+extern Flags4C4360 D_004C4360;
+extern Flags4C4360 D_004C45A0;
+
+#endif /* MOTIONMANAGER_H */

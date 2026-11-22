@@ -249,7 +249,8 @@ typedef struct {
     GameChara chara[0x24];          /* 0x0000 */
     u8 pad2130[0x2144 - 0x24 * 0xEC];
     u8 flags[0x40];                 /* 0x2144 bit array */
-    u8 pad2184[0x4340 - 0x2184];
+    u8 pad2184[0x432C - 0x2184];
+    int f432C[5];                   /* 0x432C one id per Field object (Field.c 0x18C9A0) */
     GsPlayer pl[2];                 /* 0x4340 */
 } GameState;
 extern GameState D_004DEAB0;
@@ -302,7 +303,10 @@ typedef struct ObjNode {
 
 /* Stage header at *D_0039C4E8 (gp-relative pointer, owner unknown; Field.c, ObjAction.c) */
 typedef struct {
-    u8 pad0[0xB];
+    u8 pad0[8];
+    u8 f8;              /* 0x08 cell x (Field.c 0x18EA70) */
+    u8 f9;              /* 0x09 cell z */
+    u8 fA;              /* 0x0A flags (0x60) */
     u8 fB;              /* 0x0B 0xFF = unused */
 } StageHdrEnt; /* 0x0C */
 /* = the Field.c object (0x110 bytes, 5 at D_004CA8D0, Field 0x18CBC0); buffers freed by
@@ -365,6 +369,8 @@ extern u32 D_004E2F70[];    /* flag word in the game state block 0x4DEAB0.. */
 extern u8 D_004E18F3[];     /* sound setting byte after D_004E18F0 (SeManager.c, StateConfig.c) */
 extern int D_004E2F7C[];    /* restore-pass flag word (StateDemo.c, Stage.c; ObjAction tests == 1) */
 extern int D_0039C4A8;      /* .sbss (SecretsScene.c, Stage.c) */
+extern int D_0039C4C8;      /* .sbss (MotionManager.c, tu_00151020.c; 7 units in all) */
+extern u8 D_0058DBA0[];     /* .bss bit arrays at +0x278 / +0x508, one bit per StageHdrEnt (ObjAction.c, Field.c; 15 units) */
 extern f32 D_0039C648[2];   /* per-buffer value tested >= 1.0f (StgTexture.c, Stage.c) */
 extern void *D_0039C4F0;    /* .sbss LINKDATA file 0x152 (Bullet.c loads it; tu_00151020.c: + 0x10 = 0x48-byte records) */
 
@@ -436,7 +442,7 @@ inline int ready_4E5BCE(void) {
 /* ---- functions of units that are still asm ---- */
 
 u64 func_001077F0(void *tex, int vram, int cbp);    /* tu_00106E30: texture upload, returns a handle */
-void func_00118950(void *p, int c, u32 n);         /* tu_00118670: fill memory (ObjAction.c, tu_00147B30.c) */
+void func_00118950(void *p, u32 n, int c);         /* tu_00118670: fill n bytes at p with the byte c (ObjAction.c, tu_00147B30.c, Stage.c, MotionManager.c) */
 void func_00118BC0(void *p, u32 size);              /* tu_00118670: clear memory */
 void func_00118920(void *p, u32 qw);                /* tu_00118670: clear (StgTexture.c, ObjAction.c) */
 void func_00118E30(void *dst, void *src, u32 size); /* tu_00118670: memcpy (sc_ubase.c, ObjAction.c) */

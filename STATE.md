@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 7.691% — 700 / 4,974 game functions, 170,368 / 2,215,120 bytes** in
-matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 24).
-Waiting in `staging/` (full replacement copies of real units): `MotionManager.c`
-(38 of 50 functions; +26 over the build) and `effect.c` (24 of 163; +23).
+complete. **Progress: 8.028% — 728 / 4,974 game functions, 177,840 / 2,215,120 bytes** in
+matching C inside the real build (50 C units), sha1 OK (re-verified by the main session
+at the user's stop on 2026-11-22: clean `configure.py` + `ninja` → OK line).
+Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, 55 of 163
+functions; +54 over the build).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,26 +94,49 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 26 (the only agent in the real build, capped): swap `staging/MotionManager.c`
-  into `src/` (statics 0x179C60, 0x179CE0, 0x179D50, 0x17A890, 0x17A530 K&R; fix
-  `func_00118950(void *p, u32 n, int c)`; header moves per `docs/notes/batch22.md` §6;
-  then move `wrap_h` to `include/vu0.h` and drop the local copies in MotionManager.c and
-  tu_00151020.c), then up to 10 more `Field.c` functions (17 never attempted, 11.9 KB).
-- Batch 27 (harness-only, capped at 30 functions): continue `staging/effect.c`
-  (draft-all method; pull 0x1D2B00 / 0x1D2BA0 forward as static to unblock 0x1D3470; the
-  six pool allocators) → `docs/notes/batch27.md`.
-- Then: swap the effect copy in (`include/effect.h` for `func_001CEF70`;
-  `SCE_VIF1_SET_UNPACK` and `SPR()` to `include/macros.h` — `SPR()` is defined locally
-  in 6 units); the other wrap_h sites (tu_00151020 0x156EB0, 0x15AEF0, 0x15C640,
-  0x15EE50; effect 0x1C87A0, 0x1C9260, 0x1CA580, 0x1CA730; tu_0020ABD0 0x20AC50,
-  0x20BBB0; DistantView 0x23B120); StgTexture 8; tu_00332E20; MotionManager's 11 large
-  VU0 functions; then unnamed `tu_*` units by the unit template.
+**Paused by the user on 2026-11-22 (5-hour usage limit at ~90%). Resume here.**
+
+State at the stop (checked by the main session; everything is committed):
+- Build green, 8.028% (728 functions). `src/Field.c` 32/32, `src/MotionManager.c` 38/38,
+  `src/tu_00151020.c` 59/59, `staging/effect.c` 55/55 under `mwcc_try.py --data`.
+- **Batch 26 (agent a67caea7ce0c59d78) was stopped mid-task and never sent its report —
+  its work is UNREVIEWED.** What landed: the MotionManager copy is swapped into `src/`
+  (38 of 50; `staging/MotionManager.c` deleted; new `include/MotionManager.h`;
+  `nonmatching/MotionManager/func_00178240.c`; changes to `include/types.h`, `vu0.h`,
+  `model.h`, `SecretsScene.h` and to `src/ModelManager.c`, `ObjAction.c`,
+  `SecretsScene.c`, `tu_00151020.c`), and Field gained 2 functions (30 → 32) with two new
+  parked attempts (`nonmatching/Field/func_0018C9A0.c`, `func_0018E410.c`). It was parking
+  0x18C9A0 when stopped. No `docs/notes/batch26.md` exists. Not confirmed: whether
+  `wrap_h` moved to `vu0.h`, whether the `func_00118950` prototype was fixed, which
+  header moves were done, whether guide edits are complete. The per-unit `--data` loop
+  over all `src/*.c` was not re-run after its header changes (the green build implies
+  the bytes match).
+- **Batch 28 (agent a0a3069ecabf974f3) was stopped after ~4 minutes**; `staging/effect.c`
+  is unchanged at 55 of 163. Its targets are untouched: the static-callee chains
+  (0x1C7B10, 0x1C7D40, 0x1C7E30 → 0x1C9D30; 0x1CC370 → 0x1CC4A0), siblings 0x1C9ED0 /
+  0x1CAF30, then ascending size from 0x1CD830, 0x1CF320.
+
+Next steps on resume (in order; keep 2 capped agents at a time):
+1. Run `tools/dk.sh python3 configure.py && tools/dk.sh ninja && tools/dk.sh ninja progress`
+   and the `mwcc_try.py --data` loop over `src/*.c` to confirm the state above.
+2. Real-build agent: review what batch 26 left (write the missing notes, finish its
+   header list: `wrap_h` → `vu0.h`, `func_00118950` prototype, promotion list in
+   `docs/notes/batch22.md` §6), then swap `staging/effect.c` into `src/`
+   (`include/effect.h`; `SCE_VIF1_SET_UNPACK` and `SPR()` → `include/macros.h`; statics
+   0x1D2B00, 0x1D2BA0 before 0x1D3470; promotion list in `docs/notes/batch27.md`), then
+   Field's remaining never-attempted functions (cap ~10).
+3. Staging agent: redo batch 28's effect.c list on a fresh copy of `src/effect.c` AFTER
+   step 2's swap (or on `staging/effect.c` if the swap has not happened yet), cap 30.
+4. Then: the other `wrap_h` sites (tu_00151020 0x156EB0, 0x15AEF0, 0x15C640, 0x15EE50;
+   effect 0x1C87A0, 0x1C9260, 0x1CA580, 0x1CA730; tu_0020ABD0 0x20AC50, 0x20BBB0;
+   DistantView 0x23B120); StgTexture 8; tu_00332E20; MotionManager's 11 large VU0
+   functions; then unnamed `tu_*` units by the unit template.
 - Research candidates (each blocks several functions): "field/global read twice"
   (Field 0x18F370, StateConfig 0x1EC600, tu_00332E20 0x335220); pure register colouring;
   the `max.s`/`min.s` shared-register clamp.
-- Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0` (parked blocks must not
-  carry their tag); `rodata_range.py` (item sizes; extern tables); `--data` spacing
-  check. `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
+- Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py`
+  (item sizes; extern tables); `--data` spacing check. `tools/split_stats.py` /
+  `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 

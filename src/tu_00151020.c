@@ -11,6 +11,7 @@
 #include "vu0.h"
 #include "SecretsScene.h"
 #include "ModelManager.h"
+#include "MotionManager.h"
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define SPR_VEC ((void *)0x700000C0)
@@ -123,7 +124,6 @@ void func_00152990(Chara *o);
 void func_001D75E0(Chara *o);
 void func_002785B0(void);
 extern u16 D_0039BF58[4];
-extern int D_0039C4C8;
 extern f32 D_0039BF7C;
 /* view of ModelManager.c MdlRes (0x150): o130[0] at 0x130, o130[1] at 0x140 */
 typedef struct { u8 pad000[0x130]; u8 f130[0x10]; u8 f140[0x10]; } MdlRes;
@@ -131,20 +131,7 @@ extern MdlRes D_0051F8A0[64];
 typedef struct { u8 pad00[0x38]; u32 f38; u8 pad3C[0x120 - 0x3C]; } Rec120;
 extern Rec120 D_0057E7D0[];
 void func_001D5740(Chara *o, Chara *p);
-/* effect object (0xC0, pool D_004BD2F0) returned by func_001776A0 */
-typedef struct {
-    u8 pad00[0x20];
-    Vec f20;            /* 0x20 */
-    Vec f30;            /* 0x30 position */
-    u8 pad40[0x8C - 0x40];
-    s8 b8C_0 : 1;
-    s8 b8C_1 : 1;
-    s8 b8C_2 : 1;
-    s8 b8C_3 : 1;
-    u8 pad8D[0xC0 - 0x8D];
-} Eff;
-extern Eff D_004BD2F0[];
-Eff *func_001776A0(void);
+/* effect object Eff + pool D_004BD2F0 + func_001776A0: include/MotionManager.h */
 void func_001B3320(Eff *e, void *a, void *b, Vec *pos, void *c);
 extern const f32 D_00376DE8[2];
 extern const f32 D_00376DF0[4];
@@ -843,17 +830,7 @@ inline int act_in(Atk *t, f32 f) {
     }
     return 0;
 }
-/* angle wrap into -pi..pi whose last arm keeps "b join" (wrap study): an if-return, then a
-   ternary whose plain `: a` arm is a copy the register allocator removes after branch
-   optimisation; the second test written `-pi >= a` gives "c.lt.s -pi, a; bc1t".
-   Kept local (batch 24): in include/vu0.h it clashes with staging/MotionManager.c's own
-   wrap_h ("object redefined"); move it once that file is promoted without its copy. */
-static inline f32 wrap_h(f32 a) {
-    if (3.1415927f < a) {
-        return a - 6.2831855f;
-    }
-    return (-3.1415927f >= a) ? 6.2831855f + a : a;
-}
+/* angle wrap wrap_h (b join after the last arm): include/vu0.h (batch 26) */
 inline u32 ue_fl(Obj4F5940 *r) {
     return ((UnitE *)r)->fB8 & 0x26C;
 }

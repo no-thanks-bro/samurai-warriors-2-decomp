@@ -88,7 +88,6 @@ extern u32 D_0039C740;
 
 extern u8 D_005C1F20[];
 extern u8 D_005C2020[];
-extern u8 D_0058DBA0[];
 extern ActSlot D_005C4820[];
 
 extern void func_00190350(u8);

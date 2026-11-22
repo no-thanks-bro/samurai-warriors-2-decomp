@@ -54,4 +54,12 @@ void func_00150070(ModelInst *inst, Model *m);
 void func_001480D0(void *obj);                              /* reset (two words) */
 void func_001480E0(void *file, void *obj, int vram, int cbp); /* set up from a loaded file */
 
+/* 0x20-byte model object (ModelManager.c MdlRes.o110, MotionManager.c MmSet arrays; batch 26) */
+typedef struct {
+    int f0;
+    u8 pad[0x1C];
+} MdlObj20;
+void func_00147B70(MdlObj20 *m);                    /* reset */
+void func_00147B90(void *file, MdlObj20 *m);        /* set up from a loaded file entry */
+
 #endif /* MODEL_H */

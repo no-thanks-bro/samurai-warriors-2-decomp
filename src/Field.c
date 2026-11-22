@@ -44,7 +44,7 @@ typedef struct {
 /* h->f100: 0x40 nodes of 0x20 bytes, a hash table (h->f104: 0x57 chain heads) with an LRU
    list (fD links, f4 = the byte that holds this node's index, h->f109 = tail) */
 typedef struct {
-    u8 pad00[4];
+    u8 *f0;             /* 0x00 the hash-chain byte that holds this node's index (func_0018D6C0) */
     u8 *f4;             /* 0x04 */
     u32 f8;             /* 0x08 hash (func_0018D3F0) */
     u8 fC;              /* 0x0C next node of the hash chain, 0xFF = end */
@@ -82,6 +82,7 @@ void func_0018CF00(void *a, void *buf, u32 size);
 void func_0018D1D0(StageHdr *h);
 void func_0018D840(StageHdr *h);
 void func_0018DE30(StageHdr *h, void *rec, int j);
+void func_0018E5C0(StageHdr *h, int id);
 void func_0018EC20(void);
 int func_0018F050(u8 *p);
 void func_0018F0F0(void *p);
@@ -100,6 +101,15 @@ static inline FldCell *fld_cell(StageHdr *h, u8 *c)
         return NULL;
     }
     return ((FldCell **)h->f4)[c[1] * 32 + c[0]];
+}
+
+/* like stg_cur() (types.h) but on the D_004E2DDC words, and the != 2 arm first */
+static inline int stg_dd(void)
+{
+    if (D_004E2DC0[0] != 2) {
+        return D_004E2DDC[0];
+    }
+    return D_004E2DDC[D_004E2FA8[0] % 5];
 }
 
 //@ func_0018C930 0x18c930
@@ -286,7 +296,39 @@ int func_0018D560(StageHdr *h, Key18D480 *k, int *out)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018D6C0);
+//@ func_0018D6C0 0x18d6c0
+void func_0018D6C0(StageHdr *h, Key18D480 *k, int r)
+{
+    u8 idx = h->f108;
+    FldNode *base = h->f100;
+    FldNode *nd = &base[idx];
+    u32 hv;
+    base[nd->fD].f4 = nd->f4;
+    *nd->f4 = nd->fD;
+    nd->f4 = &((FldNode *)h->f100)[h->f109].fD;
+    nd->fD = 0xFF;
+    *nd->f4 = idx;
+    h->f109 = idx;
+    if (nd->bE0) {
+        if (nd->fC != 0xFF) {
+            ((FldNode *)h->f100)[nd->fC].f0 = nd->f0;
+        }
+        *nd->f0 = nd->fC;
+    }
+    hv = func_0018D3F0(k);
+    nd->f10 = *k->f0;
+    nd->f18 = *k->f4;
+    nd->bE1 = k->f8 & 1 ? 1 : 0;     /* "!= 0" for both bits colours the key copies differently */
+    nd->bE2 = r ? 1 : 0;
+    nd->bE0 = 1;
+    nd->f8 = hv;
+    nd->f0 = (u8 *)h->f104 + hv % 0x57;
+    nd->fC = *nd->f0;
+    if (nd->fC != 0xFF) {
+        ((FldNode *)h->f100)[nd->fC].f0 = &nd->fC;
+    }
+    *nd->f0 = idx;
+}
 
 /* PARKED: nonmatching/Field/func_0018D840.c (86.8%, id increment scheduled early) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018D840);
@@ -317,6 +359,7 @@ void func_0018DD90(StageHdr *h)
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018DE30);
 
+/* PARKED: nonmatching/Field/func_0018E410.c (73.6%, register colouring of the three nested loops) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018E410);
 
 //@ func_0018E5C0 0x18e5c0
@@ -350,7 +393,38 @@ void func_0018E5C0(StageHdr *h, int id)
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018E700);
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018EA70);
+//@ func_0018EA70 0x18ea70
+void func_0018EA70(int on)
+{
+    StageHdr *h = D_0039C4E8;
+    u32 n = h->f10A;
+    int i;
+    for (i = 0; i < n; i++) {
+        StageHdrEnt *e = &h->f10C[i];
+        if (e->fB == 0xFF && (e->fA & 0x60) == 0x60) {
+            u8 c[2];
+            FldCell *f;
+            c[0] = e->f8;
+            c[1] = e->f9;
+            f = fld_cell(h, c);
+            if (f != NULL) {
+                if (on) {
+                    f->f10 |= 0x1000000;
+                } else {
+                    f->f10 &= ~0x1000000;
+                    f->f10 |= f->f0->f0;
+                }
+            }
+            if (on) {
+                D_0058DBA0[0x278 + (i >> 3)] |= (u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] |= (u8)(1 << (i % 8));
+            } else {
+                D_0058DBA0[0x278 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018EC20);
 
@@ -482,15 +556,6 @@ int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit)
 int func_0018FB60(u8 *c, int a1, int a2)
 {
     return func_0018FAC0(D_0039C4E8, c, a1, a2);
-}
-
-/* like stg_cur() (types.h) but on the D_004E2DDC words, and the != 2 arm first */
-static inline int stg_dd(void)
-{
-    if (D_004E2DC0[0] != 2) {
-        return D_004E2DDC[0];
-    }
-    return D_004E2DDC[D_004E2FA8[0] % 5];
 }
 
 /* the returns inside one inline give the materialised v0 = 0 / 1 and the `b L; nop` stub */

@@ -15,6 +15,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "SecretsScene.h"
+#include "MotionManager.h"
 #include "vu0.h"
 
 typedef struct {
@@ -51,12 +52,7 @@ typedef struct {
     SceneElem e[2];  /* 0x70 */
 } SecretScene;
 
-typedef struct {
-    s8 b0 : 1;
-    s8 b1 : 1; /* 0x4C4360 bit 1 */
-    s8 rest : 6;
-    u8 pad[15];
-} Flags4C4360; /* size unknown (> 8: lui-addressed) */
+/* Flags4C4360 (D_004C4360 bit 1): include/MotionManager.h */
 
 /* object handled by func_001FA780 */
 typedef struct {
@@ -91,7 +87,6 @@ extern void func_0025FFA0(SecretScene *);
 extern float func_00341060(void *);
 extern void func_00341520(HitObj *);
 
-extern Flags4C4360 D_004C4360;
 extern SecretScene D_00582DE0;
 extern u8 D_00582EB0[0x120];
 extern u8 D_00582FD0[0x120];

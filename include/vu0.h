@@ -791,6 +791,21 @@ static inline f32 fabs_bits(f32 x)
     return r;
 }
 
+/* EE FPU, plain C (no asm): angle wrap into -pi..pi with the original's "b join" after the
+ * last arm, straight-line code (docs/notes/wrap_study.md): an if-return, then a ternary whose
+ * plain `: a` arm is a copy the register allocator deletes only after branch optimisation;
+ * `-pi >= a` = "c.lt.s -pi,a; bc1t". Asm: c.lt.s pi,a; bc1f ... b J; sub.s ... c.lt.s -pi,a;
+ * bc1t J ... mtc1; b J; add.s a,2pi,a  (J right after that delay slot).
+ * SOLVED tu_00151020 0x152DA0, MotionManager 0x17A530 (moved here in batch 26). The in-loop
+ * form with a dead nop after every arm is wrap_pi (src/ModelManager.c). */
+static inline f32 wrap_h(f32 a)
+{
+    if (3.1415927f < a) {
+        return a - 6.2831855f;
+    }
+    return (-3.1415927f >= a) ? 6.2831855f + a : a;
+}
+
 /* vu0Distance2XZ as a statement macro (r = result lvalue). A helper with an "=f" output
  * (every float-returning helper, also one returning through a pointer) is NEVER inlined when it
  * is called from inside another inline function, static or not (`jal vu0Distance2XZ`; batch

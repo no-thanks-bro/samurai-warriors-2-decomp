@@ -115,10 +115,7 @@ typedef struct {
     int f0;      /* nonzero = set up */
     u8 pad[0x8C];
 } MdlObjA0;     /* reset by func_001480D0 (init and release) */
-typedef struct {
-    int f0;
-    u8 pad[0x1C];
-} MdlObj20;     /* reset by func_00147B70 */
+/* MdlObj20 (reset by func_00147B70): include/model.h */
 typedef struct {
     int f0;
     u8 pad[0xC];
@@ -156,11 +153,9 @@ extern Model D_00515060[MDL_NUM_SLOTS]; /* .bss 0x515060, one Model per MdlDesc2
 extern float D_0039C0E4;               /* .sbss/.sdata (gp) */
 extern float D_0039C0E8;
 extern void func_00148780(Model *);
-extern void func_00147B70(MdlObj20 *);
 extern void func_00147F60(MdlObj10 *);
 extern void func_001487F0(Model *, MdlParam *);
 extern void func_001487C0(Model *, int, int, int, int, int, int);
-extern void func_00147B90(void *, MdlObj20 *);
 extern void func_00147F80(void *, MdlObj10 *);
 
 u16 func_001C5CC0(int i);

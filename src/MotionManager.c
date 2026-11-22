@@ -1,6 +1,10 @@
 #include "common.h"
+#include "linkdata.h"
 #include "types.h"
 #include "vu0.h"
+#include "model.h"
+#include "SecretsScene.h"
+#include "MotionManager.h"
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -138,7 +142,42 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001718D0);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172790);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172CD0);
+/* more 1-bit flags of Chara byte 0x198 (types.h has b198_0 / b198_1 only) */
+typedef struct {
+    s8 b0 : 1;
+    s8 b1 : 1;
+    s8 b2 : 1;
+    s8 b3 : 1;
+    s8 b4 : 1;
+} MmBits;
+#define B198(c) ((MmBits *)((u8 *)(c) + 0x198))
+void func_00172790(Chara *c);
+
+//@ func_00172CD0 0x172cd0
+void func_00172CD0(void) {
+    int i;
+    Chara *c;
+    for (i = 0, c = D_00484350; i < 143; i++, c++) {
+        if (!c->b198_1) {
+            continue;
+        }
+        if (c->b19C_7 && (c->f15A == 0 || c->f15A == 3)) {
+            continue;
+        }
+        if (c->m.fA8) {
+            u16 k = c->m.f30->f00;
+            if (k != 0x55 && k != 0x56 && k != 0x60 && k != 0x61) {
+                continue;
+            }
+        }
+        if ((u32)(c->f118 - 0x3D) <= 2) {
+            continue;
+        }
+        if (B198(c)->b4) {
+            func_00172790(c);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172DD0);
 
@@ -186,9 +225,32 @@ Chara *func_00173C10(Chara *o, int side, f32 r, f32 h) {
     return NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00173DA0);
-
 extern u8 D_004C02F0[];
+
+//@ func_00173DA0 0x173da0
+int func_00173DA0(Vec *a, f32 r) {
+    ChList l;
+    f32 box[4];
+    int n = 0;
+    u32 i;
+    box[0] = a->x - r;
+    box[1] = a->x + r;
+    box[2] = a->z - r;
+    box[3] = a->z + r;
+    l.n = 0;
+    func_0017D2C0(D_004C02F0, &l, box);
+    for (i = 0; i < l.n; i++) {
+        Chara *c = l.e[i];
+        if (c->b198_1) {
+            f32 dx = c->f40.x - a->x;
+            f32 dz = c->f40.z - a->z;
+            if (dx > -r && r > dx && dz > -r && r > dz) {
+                n++;
+            }
+        }
+    }
+    return n;
+}
 
 //@ func_00173EB0 0x173eb0
 int func_00173EB0(Vec *a, Vec *b, f32 w) {
@@ -239,23 +301,213 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00174ED0);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001769A0);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001776A0);
+/* effect object Eff + pool D_004BD2F0: include/MotionManager.h */
+extern u32 D_0039C4BC;      /* .sbss: next pool slot (0..0x3F) */
+void func_001B4A30(Eff *p);
+
+//@ func_001776A0 0x1776a0
+Eff *func_001776A0(void) {
+    Eff *p;
+    for (;;) {
+        p = &D_004BD2F0[D_0039C4BC];
+        if (!p->b8C_2) {
+            if (p->b8C_0) {
+                func_001B4A30(p);
+            }
+            if (++D_0039C4BC >= 0x40) {
+                D_0039C4BC = 0;
+            }
+            return p;
+        }
+        if (++D_0039C4BC >= 0x40) {
+            D_0039C4BC = 0;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177750);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177990);
+/* flags D_004C4360 / D_004C45A0 (Flags4C4360): include/MotionManager.h */
+void func_00177C30(void);
+void func_0017ACE0(void);
+void func_001C48D0(void);
+void func_001B4ED0(void);
+void func_002EBDE0(void);
+void func_0016BEF0(void);
+void func_00254DF0(void);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177A20);
+//@ func_00177990 0x177990
+void func_00177990(void) {
+    func_00177C30();
+    func_001C48D0();
+    func_0017ACE0();
+    func_001B4ED0();
+    func_002EBDE0();
+    func_0016BEF0();
+    func_00254DF0();
+    D_0039C4C0 = 0;
+    D_004C4360.b0 = 0;
+    D_004C45A0.b0 = 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177C30);
+/* 0xF0 records (tu_00151020.c Rec0F0), one per player */
+typedef struct {
+    int f0;             /* 0x00 */
+    int f4;             /* 0x04 */
+    u8 pad08[0x34];
+    s8 b3C_0 : 1;       /* 0x3C */
+    s8 b3C_1 : 1;
+    u8 pad3D[0xF0 - 0x3D];
+} MmRec0F0;
+extern MmRec0F0 D_004C3F50[];
+extern f32 D_0039BF7C;          /* .sdata */
+extern int D_0039BF84;          /* .sdata */
+extern int D_0039C4A4;          /* .sbss */
+extern Chara *D_00484310[];     /* .bss: 16 pointers right before D_00484350 */
+extern u32 D_0039C4B8;          /* .sbss: count of D_00484310 */
+void func_00164B20(Chara *c);
+void func_00164850(Chara *c, u8 i);
+void func_0017CEA0(void *grid);
+
+//@ func_00177A20 0x177a20
+void func_00177A20(void) {
+    Chara *c;
+    int i;
+    Eff *e;
+    for (i = 0, c = D_00484350; i < 143; i++, c++) {
+        if (c->b198_0) {
+            func_00164B20(c);
+        }
+        func_00164850(c, i);
+    }
+    for (i = 0, e = D_004BD2F0; i < 0x40; i++, e++) {
+        e->f70 = 0;
+        e->f88 = 0;
+        e->b8C_0 = 0;
+        e->b8C_1 = 0;
+        e->b8C_2 = 0;
+        e->b8C_3 = 0;
+        e->f90 = 0;
+        e->fA4 = 0;
+        e->f96 = 3;
+        e->fB0 = 0;
+        e->fAC = 0;
+        e->fA0 = 0;
+        e->f98 = 0;
+        e->f9C = 0;
+        e->fB8 = 0;
+        e->f94 = i;
+    }
+    D_0039C4BC = 0;
+    func_0017CEA0(D_004C2120);
+    func_0017CEA0(D_004C02F0);
+    D_0039BF7C = 1.0f;
+    D_0039BF84 = 15;
+    D_0039C4A4 = 0;
+    D_0039C4C8 = 0;
+    D_0039C4A8 = 0;
+    func_00118BC0(D_004C2120, 0x1E30);
+    func_00118BC0(D_004C02F0, 0x1E30);
+    D_0039C4C0 = 0;
+    D_0039C4B8 = 0;
+    D_004C4360.b0 = 0;
+    D_004C3F50[0].f0 = 0;
+    D_004C3F50[0].f4 = 0;
+    D_004C45A0.b0 = 0;
+    D_004C3F50[1].f0 = 0;
+    D_004C3F50[1].f4 = 0;
+    for (i = 0; i < 15; i++) {
+        D_00484310[i] = 0;
+    }
+}
+
+void func_00177A20(void);
+void func_002EC120(void);
+void func_001C4970(void);
+void func_0017AD60(void);
+void func_00254EC0(void);
+void func_0016BF20(void);
+
+//@ func_00177C30 0x177c30
+void func_00177C30(void) {
+    func_00177A20();
+    func_002EC120();
+    func_001C4970();
+    func_0017AD60();
+    func_00254EC0();
+    func_0016BF20();
+    D_0039C4C0 = 0;
+    D_004C4360.b0 = 0;
+    D_004C45A0.b0 = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177CB0);
+
+/* Chara + 0xD0 (types.h pad0D0): ground block (as tu_00151020.c Gnd, plus f00); GND / MV98 /
+ * func_001FA780 are for the parked func_00178240 (nonmatching/MotionManager/func_00178240.c) */
+typedef struct {
+    void *f00;          /* 0xD0 position vector for func_001FA780 */
+    u8 pad04[0xC];
+    f32 f10;            /* 0xE0 ground height */
+    u8 pad14[0x2C];
+} MmGnd;
+typedef struct {
+    u8 pad000[0xD0];
+    MmGnd g;            /* 0xD0 */
+} MmCharaD0;
+#define GND(o) (&((MmCharaD0 *)(o))->g)  /* a member path: folded into the loads */
+/* u16 at Mov + 0x98 (types.h: pad97) */
+#define MV98(mv) (*(u16 *)((u8 *)(mv) + 0x98))
+void func_001FA780(void *p);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178240);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178440);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178AA0);
+/* DMA packet write pointer at SPR 0x158 (as src/StgTexture.c PKT32 / PKTDMA) */
+#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
+#define PKT_SP SPR(u32 *, 0x158)
+#define PKT32(v) (*PKT_SP++ = (v))
+#define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
+#define SCE_GS_SET_SCISSOR(scax0, scax1, scay0, scay1)     ((u64)(scax0) | ((u64)(scax1) << 16) | ((u64)(scay0) << 32) | ((u64)(scay1) << 48))
+int func_00100F80(void);    /* screen width */
+int func_00100F90(void);    /* screen height */
+#define SCE_GS_SET_ZBUF(zbp, psm, zmsk)     ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
+u32 func_00100FB0(void);    /* z buffer base pointer */
+extern u8 D_003592F0[];     /* VU1 microprogram */
+extern u8 D_00363120[];     /* .data */
+
+//@ func_00178AA0 0x178aa0
+void func_00178AA0(MmMat *a, MmMat *b) {
+    u64 *q;
+    MmMat *m;
+    PKTDMA(0x10000004, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000004);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008003;  /* GIF tag: nloop 3, eop, A+D */
+    q[1] = 0xE;
+    q[2] = 0x7800D;
+    q[3] = 0x47;                /* TEST_1 */
+    q[4] = 0x44;
+    q[5] = 0x42;                /* ALPHA_1 */
+    q[6] = SCE_GS_SET_ZBUF(func_00100FB0(), 0x3A, 1);
+    q[7] = 0x4E;                /* ZBUF_1 */
+    SPR(u64 *, 0x158) = q + 8;
+    PKTDMA(0x50000000, (u32)D_003592F0);
+    PKT32(0x13000000);
+    PKT32(0);
+    PKTDMA(0x10000008, 0);
+    PKT32(0);
+    PKT32(0x6C08000C);
+    m = SPR(MmMat *, 0x158);
+    vu0CopyMatrix(m++, a);      /* m++ in the argument: end pointer formed before each copy */
+    vu0CopyMatrix(m++, b);
+    SPR(MmMat *, 0x158) = m;
+    PKTDMA(0x3000000F, (u32)D_00363120);
+    PKT32(0);
+    PKT32(0);
+}
 
 /* ---- s07: 0x178ca0, non-leaf wrapper */
 extern void func_00178CC0(int);
@@ -266,13 +518,88 @@ void func_00178CA0(void) {
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178CC0);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001798F0);
+void func_00150080(void *cam);
+void func_001501D0(void);
+void func_001504B0(int n);
+void func_002F3B80(Chara *c);
+void func_00168AD0(Chara *c, int k);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001799A0);
+//@ func_001798F0 0x1798f0
+void func_001798F0(void) {
+    u32 i;
+    int k = func_001FA4E0();
+    func_00150080(D_0039C4C0);
+    func_001501D0();
+    func_001504B0(100);
+    if (D_0039C4B8) {
+        for (i = 0; i < D_0039C4B8; i++) {
+            Chara *c = D_00484310[i];
+            if (c) {
+                func_002F3B80(c);
+                func_00168AD0(c, k);
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179AD0);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179BE0);
+
+//@ func_001799A0 0x1799a0
+void func_001799A0(int k) {
+    int w = func_00100F80();
+    int h;
+    u64 *q;
+    if (k == 0) {
+        k = 0;
+        h = func_00100F90() / 2;
+    } else {
+        k = func_00100F90() / 2;
+        h = func_00100F90();
+    }
+    PKTDMA(0x10000003, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000003);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008002;
+    q[1] = 0xE;
+    q[2] = SCE_GS_SET_SCISSOR(0, w - 1, k, h - 1);  /* written twice: one CSE'd value */
+    q[3] = 0x40;
+    q[4] = SCE_GS_SET_SCISSOR(0, w - 1, k, h - 1);
+    q[5] = 0x41;
+    SPR(u64 *, 0x158) = q + 6;
+}
+
+//@ func_00179AD0 0x179ad0
+void func_00179AD0(void) {
+    u64 *q;
+    PKTDMA(0x10000003, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000003);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008002;  /* GIF tag: nloop 2, eop, A+D */
+    q[1] = 0xE;
+    q[2] = SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1);
+    q[3] = 0x40;                /* SCISSOR_1 */
+    q[4] = SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1);
+    q[5] = 0x41;                /* SCISSOR_2 */
+    SPR(u64 *, 0x158) = q + 6;
+}
+
+extern int D_0039BF80;          /* .sdata */
+void func_001652F0(Chara *c);
+
+//@ func_00179BE0 0x179be0
+void func_00179BE0(void) {
+    Chara *c;
+    int i;
+    for (i = 0, c = D_00484350; i < 143; i++, c++) {
+        if (c->b198_1 && c->f11C) {
+            func_001652F0(c);
+        }
+    }
+    D_0039C4C8 = 0;
+    D_0039BF80 = 8;
+}
 
 //@ func_00179C60 0x179C60
 static void func_00179C60(MmMat *m, f32 a, f32 b, f32 c, f32 d, f32 e) {
@@ -309,10 +636,6 @@ static void func_00179D50(MmMat *m, Vec *pos, Vec *dir, Vec *up) {
     vu0InversMatrix(m, &t);
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00179EC0);
-
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A020);
-
 /* camera object (the D_0039C4C0 kind): view / projection matrices, eye, target */
 typedef struct {
     MmMat m00;          /* 0x000 view */
@@ -325,7 +648,10 @@ typedef struct {
     Vec eye;            /* 0x1C0 */
     Vec at;             /* 0x1D0 */
     Vec dir;            /* 0x1E0 */
-    u8 pad1F0[0x10];
+    f32 f1F0;           /* 0x1F0 */
+    f32 f1F4;
+    f32 f1F8;
+    f32 f1FC;
     f32 f200;           /* 0x200 */
     f32 f204;
     f32 f208;
@@ -338,9 +664,94 @@ typedef struct {
     f32 f224;           /* 0x224 field of view */
     f32 f228;           /* 0x228 */
     f32 f22C;           /* 0x22C */
+    s8 b230_0 : 1;      /* 0x230 */
+    s8 b230_1 : 1;
+    s8 b230_2 : 1;      /* far clip: 4500 / 10000 */
+    u8 pad231[7];
+    f32 f238;           /* 0x238 */
+    f32 f23C;           /* 0x23C */
 } MmCam;
 extern Vec D_00377170;  /* .rodata (tu_001E2F60.c) */
 f32 func_00136FF0(f32 a);
+f32 func_00100FA0(void);
+
+//@ func_00179EC0 0x179ec0
+void func_00179EC0(MmCam *c) {
+    c->eye.x = 0.0f;
+    c->eye.y = 0.0f;
+    c->eye.z = -100.0f;
+    c->eye.w = 1.0f;
+    c->at.x = 0.0f;
+    c->at.y = 0.0f;
+    c->at.z = 0.0f;
+    c->at.w = 1.0f;
+    c->f1F0 = 0.0f;
+    c->f1F4 = 0.0f;
+    c->f1F8 = 512.0f;
+    c->f1FC = func_00100FA0();
+    c->f200 = 2048.0f;
+    c->f204 = 2048.0f;
+    c->f208 = 0.8f;
+    c->f20C = func_00100FA0() / 480.0f;
+    c->f210 = 64.0f;
+    c->f214 = 50000.0f;
+    c->f218 = 2047.96875f;
+    c->f21C = 2047.96875f;
+    c->f220 = 0.0f;
+    c->f224 = 0.2617994f;
+    c->b230_1 = 0;
+    c->f22C = 112.0f;
+    c->f228 = c->f22C / func_00136FF0(0.5f * c->f224);
+    c->b230_2 = 0;
+    c->f238 = 1.0f;
+    if (c->b230_2) {
+        c->f23C = 4500.0f;
+    } else {
+        c->f23C = 10000.0f;
+    }
+}
+
+//@ func_0017A020 0x17a020
+void func_0017A020(MmCam *c, int k) {
+    c->eye.x = 0.0f;
+    c->eye.y = 0.0f;
+    c->eye.z = -100.0f;
+    c->eye.w = 1.0f;
+    c->at.x = 0.0f;
+    c->at.y = 0.0f;
+    c->at.z = 0.0f;
+    c->at.w = 1.0f;
+    c->f1F0 = 0.0f;
+    c->f1F4 = 0.0f;
+    c->f1F8 = 512.0f;
+    c->f1FC = 0.5f * func_00100FA0();
+    if (k == 0) {
+        c->f200 = 2048.0f;
+        c->f204 = 2048.0f - 0.5f * c->f1FC;
+    } else {
+        c->f200 = 2048.0f;
+        c->f204 = 2048.0f + 0.5f * c->f1FC;
+    }
+    c->f208 = 0.8f;
+    c->f20C = 224.0f / 480.0f;
+    c->f210 = 64.0f;
+    c->f214 = 50000.0f;
+    c->f218 = 2047.96875f;
+    c->f21C = 0.5f * (4095.9375f - func_00100FA0());
+    c->f220 = 0.0f;
+    c->f224 = 0.2617994f;
+    c->b230_1 = 0;
+    c->f22C = 0.5f * c->f1FC;
+    c->f228 = c->f22C / func_00136FF0(0.5f * c->f224);
+    c->b230_2 = 1;
+    c->f238 = 1.0f;
+    if (c->b230_2) {
+        c->f23C = 4500.0f;
+    } else {
+        c->f23C = 10000.0f;
+    }
+}
+
 
 //@ func_0017A1F0 0x17a1f0
 void func_0017A1F0(MmCam *c) {
@@ -368,16 +779,79 @@ void func_0017A1F0(MmCam *c) {
     vu0MulMatrix(&c->m180, &c->m180, c);
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A530);
+/* LCG on the scratchpad word 0x7000015C (as tu_00151020.c rand_sp) */
+inline u32 rand_sp(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A7F0);
+/* angle wrap wrap_h (b join after the last arm, wrap study): include/vu0.h (batch 26) */
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A840);
+/* random unit direction: three LCG angles wrapped into -pi..pi, w = 0, normalised.
+ * static (func_0017A840 / func_0017A950 rely on its clobber set) and K&R (func_0017A890 calls
+ * it without an argument). */
+//@ func_0017A530 0x17a530
+static void func_0017A530(v) Vec *v; {
+    v->x = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
+    v->y = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
+    v->z = wrap_h(9.5875264e-05f * (f32)(rand_sp() % 0xFFFF));
+    v->w = 0.0f;
+    vu0Normalize(v, v);
+}
+
+/* 0x50 block cleared by func_0017A7F0 / set up by func_0017A840 */
+typedef struct {
+    int f0;             /* 0x00 */
+    int f4;             /* 0x04 */
+    u8 pad8[8];
+    Vec v10;            /* 0x10 random direction */
+    Vec v20;            /* 0x20 */
+    Vec v30;            /* 0x30 random direction */
+    Vec v40;            /* 0x40 */
+} MmObj50;
+
+//@ func_0017A7F0 0x17a7f0
+void func_0017A7F0(MmObj50 *p) {
+    p->f0 = 0;
+    p->f4 = 0;
+    p->v10.x = 0.0f;
+    p->v10.y = 0.0f;
+    p->v10.z = 0.0f;
+    p->v10.w = 0.0f;
+    p->v20.x = 0.0f;
+    p->v20.y = 0.0f;
+    p->v20.z = 0.0f;
+    p->v20.w = 0.0f;
+    p->v30.x = 0.0f;
+    p->v30.y = 0.0f;
+    p->v30.z = 0.0f;
+    p->v30.w = 0.0f;
+    p->v40.x = 0.0f;
+    p->v40.y = 0.0f;
+    p->v40.z = 0.0f;
+    p->v40.w = 0.0f;
+}
+
+/* p stays in t1 across both calls: needs the static C func_0017A530 above (batch 21/22) */
+//@ func_0017A840 0x17a840
+void func_0017A840(MmObj50 *p, int a) {
+    p->f0 = a;
+    p->f4 = a;
+    func_0017A530(&p->v10);
+    p->v20.x = 0.0f;
+    p->v20.y = 0.0f;
+    p->v20.z = 0.0f;
+    p->v20.w = 0.0f;
+    func_0017A530(&p->v30);
+    p->v40.x = 0.0f;
+    p->v40.y = 0.0f;
+    p->v40.z = 0.0f;
+    p->v40.w = 0.0f;
+}
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MmVec;
-extern void func_0017A530();
 //@ func_0017A890 0x17a890
-void func_0017A890(MmVec *a, MmVec *p, f32 s, f32 t) {
+static void func_0017A890(MmVec *a, MmVec *p, f32 s, f32 t) {
     MmVec tmp;
     vu0ScaleVector(&tmp, a, s * t);
     vu0AddVector(p, p, &tmp);
@@ -387,22 +861,226 @@ void func_0017A890(MmVec *a, MmVec *p, f32 s, f32 t) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017A950);
+/* p stays in t2 and t in f13 across both func_0017A890 calls: needs static func_0017A890 and
+ * the static C func_0017A530 (batch 22) */
+//@ func_0017A950 0x17a950
+void func_0017A950(MmObj50 *p) {
+    f32 t = (f32)(u32)p->f0 / (f32)(u32)p->f4;
+    t = t > 1.0f ? 1.0f : t;
+    func_0017A890((MmVec *)&p->v10, (MmVec *)&p->v20, 10.0f, t);
+    func_0017A890((MmVec *)&p->v30, (MmVec *)&p->v40, 10.0f, t);
+    if (p->f0) {
+        p->f0--;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017AA40);
+/* model set: data block, count, func_00102D00-allocated MdlObj20 array (MdlObj20 and
+ * func_00147B70 / func_00147B90: include/model.h) */
+typedef struct {
+    u8 *f0;             /* 0x00 data: u32 n, u32 ofs[n] */
+    u32 f4;             /* 0x04 n */
+    MdlObj20 *f8;       /* 0x08 */
+    s8 bC_0 : 1;        /* 0x0C */
+} MmSet;
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017AB00);
+//@ func_0017AA40 0x17aa40
+int func_0017AA40(u32 *d, MmSet *s) {
+    MdlObj20 *m;
+    u32 i;
+    s->f0 = (u8 *)d;
+    s->f4 = *d++;
+    s->f8 = m = func_00102D00(s->f4 * 32);
+    for (i = 0; i < s->f4; i++, m++, d++) {
+        func_00147B70(m);
+        func_00147B90(s->f0 + (*d & ~3), m);
+    }
+    s->bC_0 = 1;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017ABC0);
+/* 62 records of 0xD0 at D_004C45D0, followed by D_004C7830; f0 / f4 are data blocks
+ * (u32 n, u32 ofs[n]) whose entries are loaded into the model sets below */
+typedef struct {
+    void *f0;           /* 0x00 data block (func_00102E90) */
+    void *f4;           /* 0x04 data block (func_00102E90) */
+    u8 pad8[8];
+    MmSet s10;          /* 0x10 */
+    MmSet s20;          /* 0x20 */
+    MmSet s30;          /* 0x30 */
+    u8 f40[0x10];       /* 0x40 (func_0015FD30 / func_0015FD50) */
+    s8 b50_0 : 1;       /* 0x50 */
+    u8 pad51[0xF];
+    MmSet s60;          /* 0x60 */
+    MdlObj20 m70[3];    /* 0x70 */
+} MmRec;
+extern MmRec D_004C45D0[62];
+extern void *D_004C7830[];
+extern u8 D_004C45B0[];
+int func_001C5E60(int i);
+void func_0017AB00(int i);
+void func_00147D30(void *p);
+void func_0015FD30(void *p);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017ACE0);
+//@ func_0017AB00 0x17ab00
+void func_0017AB00(int i) {
+    MmRec *r = &D_004C45D0[i];
+    MmSet *b;
+    func_00102E90(r->s10.f8);
+    b = &r->s60;
+    if (b->bC_0) {
+        func_00102E90(b->f8);
+        func_00102E90(r->f4);
+    }
+    b = &r->s20;
+    if (b->bC_0) {
+        func_00102E90(b->f8);
+    }
+    b = &r->s30;
+    if (b->bC_0) {
+        func_00102E90(b->f8);
+    }
+    func_00102E90(r->f0);
+    func_00118950(r, 0xD0, 0);
+    func_0015FD30(r->f40);
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017AD60);
+extern const char D_00377180[];  /* "MotionManager.c" (func_0017ABC0, func_0017ADF0) */
+int func_0017ADF0(int i, int b, int w);
+int func_0017AEF0(int i);
+int func_0017B140(int i);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017ADF0);
+//@ func_0017ABC0 0x17abc0
+void func_0017ABC0(void) {
+    int i;
+    MmRec *r;
+    for (i = 0, r = D_004C45D0; i < 0x3E; i++, r++) {
+        func_00118950(r, 0xD0, 0);
+        func_0015FD30(r->f40);
+    }
+    func_00147B70((MdlObj20 *)D_004C45B0);
+    func_00147B90(func_001026A0(1, 0x151, 0, 1, 0, 0, (char *)D_00377180, 0x67), (MdlObj20 *)D_004C45B0);
+    func_0017AA40(func_001026A0(1, 0x1DD, 0, 1, 0, 0, (char *)D_00377180, 0x6D), (MmSet *)D_004C7830);
+    for (i = 0; i < 0x3E; i++) {
+        if (func_001C5E60(i)) {
+            func_0017ADF0(i, func_0017B140(i), 1);
+            func_0017AEF0(i);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017AEF0);
+//@ func_0017ACE0 0x17ace0
+void func_0017ACE0(void) {
+    int i;
+    func_0017AD60();
+    for (i = 0; i < 0x3E; i++) {
+        if (func_001C5E60(i)) {
+            func_0017AB00(i);
+        }
+    }
+    {
+        void **const r = D_004C7830;
+        func_00102E90(r[0]);
+        func_00102E90(r[2]);
+    }
+    func_00147D30(D_004C45B0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017B090);
+//@ func_0017AD60 0x17ad60
+void func_0017AD60(void) {
+    int i;
+    MmRec *r;
+    for (i = 0, r = D_004C45D0; i < 0x3E; i++, r++) {
+        if (!func_001C5E60(i)) {
+            if (r->s10.bC_0) {
+                func_0017AB00(i);
+            } else {
+                func_00118950(r, 0xD0, 0);
+                func_0015FD30(r->f40);
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_0017B140);
+u16 func_001C5DE0(int i);
+u16 func_001C5E00(int i);
+
+//@ func_0017ADF0 0x17adf0
+int func_0017ADF0(int i, int b, int w) {
+    MmRec *r = &D_004C45D0[i];
+    if (r->f0 || r->b50_0) {
+        return 1;
+    }
+    r->f0 = func_001026A0(1, func_001C5DE0(i), 0, w, 0, 0, (char *)D_00377180, 0xC2);
+    if (b) {
+        r->f4 = func_001026A0(1, func_001C5E00(i), 0, w, 0, 0, (char *)D_00377180, 0xC6);
+    }
+    return 1;
+}
+
+int func_001C5E20(int i);
+int func_001C5E40(int i);
+void func_0015FD50(void *p, void *q, u8 k);
+void func_00147D70(void *p, MdlObj20 *m);
+
+/* record pointer through an accessor: gives r the lower s-register than i (batch 22) */
+static inline MmRec *rec(int i) {
+    return &D_004C45D0[i];
+}
+
+//@ func_0017AEF0 0x17aef0
+int func_0017AEF0(int i) {
+    u32 k;
+    u8 *a;
+    u32 *d;
+    MmRec *r = rec(i);
+    if (r->b50_0) {
+        return 1;
+    }
+    d = r->f0;
+    func_0017AA40((u32 *)((u8 *)d + (d[1] & ~3)), &r->s10);
+    a = (u8 *)r->f0 + (d[2] & ~3);
+    if (func_001C5E20(i)) {
+        func_0017AA40((u32 *)a, &r->s20);
+    }
+    a = (u8 *)r->f0 + (d[3] & ~3);
+    if (func_001C5E40(i)) {
+        func_0017AA40((u32 *)a, &r->s30);
+    }
+    func_0015FD50((u8 *)r->f0 + (d[4] & ~3), r->f40, i);
+    if (r->f4) {
+        u32 *e = r->f4;
+        u32 n = e[0];
+        u32 *p = e + 2;
+        func_0017AA40((u32 *)((u8 *)e + (e[1] & ~3)), &r->s60);
+        if (n == 4) {
+            for (k = 0; k < 3; k++) {
+                u8 *b = (u8 *)r->f4 + (*p++ & ~3);
+                func_00147B70(&r->m70[k]);
+                func_00147D70(b, &r->m70[k]);
+            }
+        }
+    }
+    return 1;
+}
+
+//@ func_0017B090 0x17b090
+void func_0017B090(void) {
+    int i;
+    MmRec *r;
+    MmRec *q;
+    for (i = 0, r = D_004C45D0, q = D_004C45D0; i < 0x3E; i++, r++, q++) {
+        if (!func_001C5E60(i) && !r->b50_0 && r->f0) {
+            func_00102E90(q->f0);
+            q->f0 = 0;
+            if (q->f4) {
+                func_00102E90(q->f4);
+                q->f4 = 0;
+            }
+        }
+    }
+}
+
+//@ func_0017B140 0x17b140
+int func_0017B140(int i) {
+    return func_001C5E00(i) != 0xFFFF;
+}
