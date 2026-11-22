@@ -10,7 +10,10 @@
 typedef struct {
     u8 pad00[6];
     u8 f06;         /* read by ev_config.c (records 0x24E/0x24F) */
-    u8 pad07[0x25];
+    u8 f07;         /* 0x07 / 0x09: read with f06 by sc_ctrl.c 0x1833B0 */
+    u8 pad08;
+    u8 f09;
+    u8 pad0A[0x22];
 } UBaseRec;
 
 /* 0x4C784C / 0x4C7850 (.bss): 4-byte pointers that the original addresses with lui/%lo,

@@ -215,11 +215,25 @@ extern Chara D_00484350[143];  /* SeManager.c, StgTexture.c, tu_00151020.c */
 typedef struct {
     u8 pad[5];
     u8 chara;           /* 0x05 character id */
+    u8 f06;             /* 0x06..0x09: passed to func_002A8900 / 0x2A8980 / 0x2A8A20 */
+    u8 f07;             /*   by sc_ctrl.c 0x1833B0, like the same bytes of its UBaseRec */
+    u8 pad08;
+    u8 f09;
+    u8 pad0A[0x20 - 0xA];
+    u16 f20;            /* 0x20 index into the sc_ubase table D_004C7850 (sc_ctrl.c 0x1833B0) */
 } UnitInfo;
 typedef struct {
     u8 pad00[8];
     UnitInfo *info;     /* 0x08 */
-    u8 pad0C[0x80 - 0xC];
+    u8 pad0C[4];
+    u32 f10;            /* 0x10 index into Big4E5BE0.grp (valid if < 0x70; sc_ctrl.c 0x1899E0) */
+    u8 pad14[0x4E - 0x14];
+    s16 f4E;            /* 0x4E (sc_ctrl.c 0x1871C0) */
+    s16 f50;            /* 0x50 */
+    s16 f52;            /* 0x52 = max(min(f4E, f50), 0) in sc_ctrl.c 0x1871C0 */
+    u8 pad54[0x74 - 0x54];
+    u8 f74;             /* 0x74 */
+    u8 pad75[0x80 - 0x75];
     u32 flags;          /* 0x80 bit 0: active, bit 10 (0x400): checked by SeManager 0x245560 */
     u32 f84;            /* 0x84 bit 14 (0x4000) tested by sc_ctrl.c 0x18AFB0 */
 } Unit88; /* 0x88 */
@@ -227,8 +241,11 @@ typedef struct {
     u8 data[0xC0];
 } Obj4F5940;
 typedef struct {
+    u8 data[0x6C];
+} Rec6C; /* 0x6C: entries of Big4E5BE0.grp (passed to func_001DC460 / 0x1DC4C0 / 0x1DC520) */
+typedef struct {
     Unit88 unit[0x184];             /* 0x0000 */
-    u8 padCE20[0xFD60 - 0xCE20];
+    Rec6C grp[0x70];                /* 0xCE20 (= 0x4F2A00), indexed by Unit88.f10 (sc_ctrl.c) */
     Obj4F5940 e[1];                 /* 0xFD60 (= 0x4F5940), indexed by Chara.f178 */
 } Big4E5BE0;
 extern Big4E5BE0 D_004E5BE0;

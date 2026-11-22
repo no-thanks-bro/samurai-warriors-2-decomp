@@ -110,7 +110,6 @@ int func_0018F8A0(StageHdr *h, FldQ *q);
 int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
 void func_0018FCA0(u8 *c, int j);
 void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
-int func_0018FF00(u8 *c, int j, u8 kind);
 void func_001905D0(int a0);
 
 /* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) [I] */

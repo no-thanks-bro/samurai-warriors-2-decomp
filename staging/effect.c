@@ -36,14 +36,14 @@ typedef struct Fx524F30 {
  * unlink func_001CB6E0), at +0x30 in FxNodeB (func_001C7210 tests/sets bit 0 of 0x2AC);
  * one type for both is an inference */
 /* FxSub.f268: optional per-frame vector tables indexed by FxSub.f26C (func_001C7D40) */
-typedef struct { u8 pad0[8]; Vec *f8; Vec *fC; } FxTbl;
+typedef struct { u8 pad0[8]; Vec *f8; Vec *fC; Vec *f10; } FxTbl;
 /* per-view block at the start of FxSub, indexed by SPR 0x150 (func_001D0540, func_001CC4A0) */
 typedef struct { u8 b[0x130]; } FxView;
 /* FxLists.f60[SPR 0x150], passed to func_001C9DC0 by func_001C70B0 (element size 0x50) */
 typedef struct { u8 b[0x50]; } Fx50;
 typedef struct FxSub {
     FxView view[2]; struct FxSub *prev; struct FxSub *next;
-    FxTbl *f268; int f26C; int f270; u8 pad274[4]; int f278; int f27C;
+    FxTbl *f268; int f26C; int f270; int f274; int f278; int f27C;
     f32 f280; f32 f284; f32 f288; f32 f28C; f32 f290; f32 f294; f32 f298; f32 f29C;
     f32 f2A0; int f2A4; u8 pad2A8[4];
     s8 f2AC_0 : 1;
@@ -51,7 +51,8 @@ typedef struct FxSub {
 } FxSub;
 /* list nodes walked by func_001C9F90 / 1CAFF0 (next at 0x14 / 0x18) */
 typedef struct FxNodeA {
-    f32 f0; f32 f4; f32 f8; u8 padC[4]; struct FxNodeA *prev; struct FxNodeA *next; u8 pad18[8]; FxSub sub;
+    f32 f0; f32 f4; f32 f8; struct FxDef *fC; struct FxNodeA *prev; struct FxNodeA *next;
+    u8 pad18[8]; FxSub sub;
 } FxNodeA;
 typedef struct FxNodeB {
     f32 f0; u8 pad4[0x10]; struct FxNodeB *prev; struct FxNodeB *next; u8 pad1C[0x14]; FxSub sub;
@@ -117,17 +118,15 @@ extern u32 D_0039C548;
 extern u32 D_0039C540;
 extern u32 D_0039C538;
 
-/* effect object: f298 advanced by func_001C8C70 */
-typedef struct { u8 pad0[0x298]; f32 f298; } FxBig;
 /* its parameter block (func_001C8C70) */
 typedef struct {
-    u8 pad0[4]; int f4; int f8; u8 padC[8]; f32 f14; u8 pad18[0xC]; f32 f24; f32 f28; f32 f2C;
-    f32 f30; f32 f34; f32 f38; f32 f3C; f32 f40; f32 f44; u8 pad48[8];
-    Vec v50; Vec v60; u8 pad70[0x10]; Vec v80; Vec v90; Vec vA0; Vec vB0; u8 padC0[0x10];
-    Vec vD0; Vec vE0; Vec vF0; Vec v100; u8 pad110[0x10]; Vec v120; Vec v130;
+    u8 pad0[4]; int f4; int f8; u8 padC[4]; f32 f10; f32 f14; f32 f18; f32 f1C; f32 f20; f32 f24;
+    f32 f28; f32 f2C; f32 f30; f32 f34; f32 f38; f32 f3C; f32 f40; f32 f44; u8 pad48[8];
+    Vec v50; Vec v60; Vec v70; Vec v80; Vec v90; Vec vA0; Vec vB0; Vec vC0;
+    Vec vD0; Vec vE0; Vec vF0; Vec v100; Vec v110; Vec v120; Vec v130;
 } FxAnim;
 /* the record func_001C9D30 starts an effect from (FxAnim at +0x10) */
-typedef struct { u8 pad0[0x10]; FxAnim anim; } FxDef;
+typedef struct FxDef { u8 pad0[0x10]; FxAnim anim; } FxDef;
 /* optional emitter parameters of func_001C7E30 (a2) */
 typedef struct {
     u8 pad0[0x1C]; int f1C; f32 f20; u8 pad24[4]; f32 f28; f32 f2C; Vec v30; Vec v40;
@@ -162,7 +161,7 @@ int func_001C75D0(void *o);  /* 0 = finished (func_001C7760 then frees the node)
 void func_001C7890(FxN1 *n);
 void func_001C7970(FxN2 *n);
 void func_001C7A60(FxLists *o);
-void func_001CC4A0(void *n);  /* per-node draw steps of func_001CCD70 */
+void func_001CC4A0(FxHdr *h);  /* per-node draw steps of func_001CCD70 */
 void func_001CC550(void *n);
 void func_001CCC00(void *n);
 void func_001C9ED0(FxLists *l, FxNodeA *n);
@@ -310,8 +309,21 @@ extern int D_0039C564;  /* .sbss */
 extern int D_0039C568;
 void *func_001D01A0(void *p);
 void *func_001D2970(void *p, int a);
-void *func_001D2CD0(void *p, void *a, void *b, void *c);
+u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);
 void *func_001D3350(void *p);
+u32 *func_001D3110(u32 *p);
+extern u8 D_00359930[];  /* vu1 microcode block (func_001D2CD0) */
+int func_00102330(int ticks, void *cb, int *flag);  /* timer with callback (src/Field.c) */
+void func_00102310(int t);
+int func_001CF850(void *a, void *b, void *c, int *done);
+extern f32 D_0039C524;  /* .sbss, fade step of func_001CF1F0 */
+extern int D_0039C56C;
+extern int D_0057EA28[];  /* .bss, group 6 / 14 words (func_001CFB80) */
+extern int D_0057EA48[];
+extern const int D_00378290[];  /* .rodata VRAM pages, 0x11 words (D_003782B4.. are [9]..[12]) */
+extern void *D_0057E1B0[];  /* .bss, 4 slots for ids 13..16, right after D_0057E0B0 */
+void func_001D04A0(void);
+void func_001D0540(void);
 extern int D_0039C0C8;  /* .sdata: last value written by func_001D2B00 / func_001D2BA0 */
 extern int D_0039C0CC;  /* (reset by func_001D3420) */
 extern u32 D_0039C0D0;
@@ -562,7 +574,39 @@ void func_001C7210(FxLists *l) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C72C0);
+//@ func_001C72C0 0x1c72c0
+int func_001C72C0(FxHdr *h) {
+    int r = 1;  /* one return: v0 = 1 in the first delay slot, temps avoid v0 */
+    if (h->f38 & 4) {
+        r = 0;
+    } else if (h->f38 & 8) {
+        h->f38 |= 4;
+    } else if (h->f34 & 1) {
+        h->f28 = 0.0f;
+        h->f40++;
+        h->f38 &= ~4;
+        if (h->f34 & 0x2000000) {
+            FxNodeA *a;
+            FxNodeB *b;
+            for (a = h->a; a != NULL; a = a->next) {
+                a->f0 = 0.0f;
+            }
+            for (b = h->b; b != NULL; b = b->next) {
+                b->f0 = 0.0f;
+            }
+        } else {
+            h->f3C = 0;
+            h->f4C = 0;
+        }
+        if (h->f34 & 2) {
+            h->f34 &= ~1;
+            h->f34 &= ~2;
+        }
+    } else if (h->c == NULL && h->b == NULL && h->a == NULL) {
+        h->f38 |= 4;
+    }
+    return r;
+}
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001C7400);
 
@@ -809,14 +853,164 @@ static void func_001C7E30(FxSub *s, FxAnim *a, FxPrm *q, int f1, int f2, int k) 
 }
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C8660);
+/* a1 of func_001C8660 / func_001C9020: f0 strength, v20 constant step, v40 attractor point */
+typedef struct { f32 f0; u8 pad4[0x1C]; Vec v20; u8 pad30[0x10]; Vec v40; } FxFrc;
+void func_001C9020(FxSub *s, FxFrc *a, u32 f);
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C87A0);
+//@ func_001C8660 0x1c8660
+void func_001C8660(FxSub *s, FxFrc *a, u32 f) {
+    Vec d;
+    Vec e;
+    if (f & 8) {
+        vu0AddVector(&s->v2C0, &s->v2C0, &a->v20);
+    }
+    if (f & 0x20) {
+        f32 r;
+        vu0SubVector(&d, &a->v40, &s->v2B0);
+        r = vu0Distance(&d, (void *)0x700000C0);
+        vu0ScaleVector(&e, &d, a->f0 / r);
+        vu0AddVector(&s->v2C0, &s->v2C0, &e);
+    }
+    if (f & 0x100) {
+        func_001C9020(s, a, 0x100);
+    }
+    if (f & 0x400) {
+        func_001C9020(s, a, 0x400);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C8A70);
+/* EE min.s / max.s through one-instruction inline asm (as fminf_ee in src/SecretsScene.c) */
+static inline f32 fx_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline f32 fx_max(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* chain 3, static: func_001C9DC0 keeps t5-t8 live across the calls. Steps the FxSub vectors:
+ * velocity, position, spin, angles (wrapped to -pi..pi), colour (clamped to 0..1) */
+//@ func_001C87A0 0x1c87a0
+static int func_001C87A0(FxSub *s, FxAnim *a, u32 f, Vec *d) {
+    Vec t;
+    Vec *pos = &s->v2B0;
+    Vec *vel = &s->v2C0;
+    Vec *rot = &s->v2D0;
+    Vec *spin = &s->v2E0;
+    Vec *col = &s->v2F0;
+    Vec *dc = &s->v300;
+    if (f & 2) {
+        vu0AddVector(vel, vel, &a->v70);
+    }
+    if (f & 0x100B) {
+        vu0AddVector(pos, pos, vel);
+    }
+    if (f & 0x20) {
+        vu0AddVector(spin, spin, &a->vC0);
+    }
+    if (d != NULL) {
+        vu0AddVector(pos, pos, d);
+    }
+    if (f & 0xB0) {
+        vu0AddVector(&t, rot, &s->v2E0);
+        rot->x = wrap_h(t.x);
+        rot->y = wrap_h(t.y);
+        rot->z = wrap_h(t.z);
+    }
+    if (f & 0x200) {
+        if (s->f268 != NULL && s->f268->f10 != NULL) {
+            vu0AddVector(dc, dc, &s->f268->f10[s->f26C]);
+        } else {
+            vu0AddVector(dc, dc, &a->v110);
+        }
+    }
+    if (f & 0xB00) {
+        vu0AddVector(&t, col, dc);
+        col->x = fx_max(0.0f, fx_min(1.0f, t.x));
+        col->y = fx_max(0.0f, fx_min(1.0f, t.y));
+        col->z = fx_max(0.0f, fx_min(1.0f, t.z));
+        col->w = fx_max(0.0f, fx_min(1.0f, t.w));
+    }
+    return 1;
+}
+
+/* max.s with the operands listed b first (MWCC evaluates asm operands in list order): in
+ * func_001C8A70 this puts the 0.0f in the register the result reuses (`max.s f0, f0(0), f1`);
+ * fx_max gives `max.s f0, f1(0), f0` there, while func_001C87A0 needs fx_max */
+static inline f32 fx_max_r(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %2, %1" : "=f"(r) : "f"(b), "f"(a));
+    return r;
+}
+
+/* alpha (FxSub v2F0.w) fade in / out by the 0x400..0x8000 flags; t / u are the fade-in /
+ * fade-out phases (u defaults to the k parameter itself). FPRs follow the declaration
+ * order c, dt, du, u, t (f7..f3) */
+//@ func_001C8A70 0x1c8a70
+static void func_001C8A70(FxSub *s, FxAnim *a, f32 *tp, f32 *up, int fl, f32 k) {
+    f32 c;
+    f32 dt = a->f18;
+    f32 du = a->f20;
+    int on = 0;
+    f32 u;
+    f32 t;
+    if (s->f268 != NULL && s->f268->f8 != NULL) {
+        c = s->f268->f8[s->f26C].w;
+    } else {
+        c = a->vF0.w;
+    }
+    if (tp != NULL) {
+        t = *tp;
+        if (t < 1.0f) {
+            on = 1;
+        }
+    }
+    if (up == NULL) {  /* u read in each arm (k reloaded from its stack slot) */
+        u = k;
+        up = &k;
+    } else {
+        u = *up;
+    }
+    if (SPR(int, 0xD68) != 0) {
+        dt *= SPR(f32, 0xD6C);
+        du *= SPR(f32, 0xD6C);
+    }
+    if (on == 1) {
+        if (fl & 0x400) {
+            s->v2F0.w = fx_min(c, c * t);
+        } else if (fl & 0x800) {
+            f32 p = c * t;
+            f32 v = fx_max_r(0.0f, (c - p) + t * p);
+            f32 r = c - v;
+            r += p;  /* `add.s r, r, p`; `(c - v) + p` in one expression swaps the operands */
+            s->v2F0.w = fx_min(c, r);
+        } else if (fl & 0x1000) {
+            f32 p = c * t;
+            f32 v = fx_max_r(0.0f, (c - p) + t * p);
+            s->v2F0.w = fx_min(c, p - (c - v));
+        }
+        *tp += dt;
+    } else if (!(k < a->f1C)) {
+        if (fl & 0x2000) {
+            s->v2F0.w = fx_max_r(0.0f, c - c * u);
+        } else if (fl & 0x4000) {
+            f32 q = c * u;
+            s->v2F0.w = fx_max_r(0.0f, c - u * q);
+        } else if (fl & 0x8000) {
+            f32 q = c * u;
+            f32 w = fx_max_r(0.0f, c - q);
+            f32 x = fx_max_r(0.0f, c - u * q);
+            s->v2F0.w = fx_max_r(0.0f, w - (x - w));
+        }
+        *up += du;
+    }
+}
 
 //@ func_001C8C70 0x1c8c70
-void func_001C8C70(FxBig *o, FxAnim *s) {
+static void func_001C8C70(FxSub *o, FxAnim *s) {  /* o: FxSub (func_001C9DC0 passes it) */
     if (SPR(int, 0xD68) != 0) {
         o->f298 += s->f24 * SPR(f32, 0xD6C);
     } else {
@@ -829,9 +1023,9 @@ void func_001C8C70(FxBig *o, FxAnim *s) {
 
 /* steps the FxSub speeds (f288 / f28C by FxAnim f30 / f34) and positions (f290 / f294),
  * scaled by the frame step SPR 0xD6C when SPR 0xD68 is set; leaf callee of func_001C9DC0
- * (asm, keeps t5-t8 across it: needs this static once 0x1C9DC0 is done) */
+ * (asm, keeps t5-t8 across it: static, chain 3) */
 //@ func_001C8CF0 0x1c8cf0
-void func_001C8CF0(FxSub *s, FxAnim *a) {
+static void func_001C8CF0(FxSub *s, FxAnim *a) {
     if (SPR(int, 0xD68)) {
         s->f288 += a->f30 * SPR(f32, 0xD6C);
         s->f28C += a->f34 * SPR(f32, 0xD6C);
@@ -862,7 +1056,69 @@ INCLUDE_ASM("asm/nonmatchings/effect", func_001C8E10);
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001C9020);
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C9260);
+/* double-evaluating float clamps in the include/macros.h-style `>` form (the MIN is evaluated
+ * again for the MAX result): `c.le.s 1, x; bc1t` with 1.0 preset; a `<=` form gives bc1f + b */
+#define FX_MIN(a, b) ((a) > (b) ? (b) : (a))
+#define FX_MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* chain 3, static: the frame-step (SPR 0xD6C) scaled version of func_001C87A0 */
+//@ func_001C9260 0x1c9260
+static int func_001C9260(FxSub *s, FxAnim *a, u32 f, Vec *d) {
+    Vec t;
+    Vec tmp;
+    Vec *pos = &s->v2B0;
+    Vec *vel = &s->v2C0;
+    Vec *rot = &s->v2D0;
+    Vec *spin = &s->v2E0;
+    Vec *dc = &s->v300;
+    if (f & 2) {
+        vu0ScaleVector(&tmp, &a->v70, SPR(f32, 0xD6C));
+        vu0AddVector(vel, vel, &tmp);
+    }
+    if (f & 0x100B) {
+        vu0ScaleVector(&tmp, vel, SPR(f32, 0xD6C));
+        vu0AddVector(pos, pos, &tmp);
+    }
+    if (f & 0x20) {
+        vu0ScaleVector(&tmp, &a->vC0, SPR(f32, 0xD6C));
+        vu0AddVector(spin, spin, &tmp);
+    }
+    if (d != NULL) {
+        vu0AddVector(pos, pos, d);
+    }
+    if (f & 0xB0) {
+        vu0ScaleVector(&tmp, spin, SPR(f32, 0xD6C));
+        vu0AddVector(&t, rot, &tmp);
+        rot->x = wrap_h(t.x);
+        rot->y = wrap_h(t.y);
+        rot->z = wrap_h(t.z);
+    }
+    if (f & 0x200) {
+        if (s->f268 != NULL && s->f268->f10 != NULL) {
+            vu0ScaleVector(&tmp, &s->f268->f10[s->f26C], SPR(f32, 0xD6C));
+            vu0AddVector(dc, dc, &tmp);
+        } else {
+            vu0ScaleVector(&tmp, &a->v110, SPR(f32, 0xD6C));
+            vu0AddVector(dc, dc, &a->v110);  /* the unscaled vector (as the original) */
+        }
+    }
+    if (f & 0x200) {  /* tested again: tmp added a second time */
+        vu0AddVector(dc, dc, &tmp);
+    }
+    if (f & 0xB00) {
+        f32 x;
+        vu0ScaleVector(&tmp, dc, SPR(f32, 0xD6C));
+        x = s->v2F0.x + tmp.x;
+        s->v2F0.x = FX_MAX(0.0f, FX_MIN(1.0f, x));
+        x = s->v2F0.y + tmp.y;
+        s->v2F0.y = FX_MAX(0.0f, FX_MIN(1.0f, x));
+        x = s->v2F0.z + tmp.z;
+        s->v2F0.z = FX_MAX(0.0f, FX_MIN(1.0f, x));
+        x = s->v2F0.w + tmp.w;
+        s->v2F0.w = FX_MAX(0.0f, FX_MIN(1.0f, x));
+    }
+    return 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001C9780);
 
@@ -888,7 +1144,39 @@ void func_001C9D30(FxNodeA *n, FxDef *d) {
 }
 #endif
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C9DC0);
+void func_002ECDB0(int idx, Fx50 *v);
+
+/* steps one FxNodeA effect: keeps n / v / sub / anim in t5-t8 across the five static callees */
+//@ func_001C9DC0 0x1c9dc0
+void func_001C9DC0(FxNodeA *n, Fx50 *v) {
+    FxSub *s = &n->sub;
+    FxAnim *a = &n->fC->anim;
+    f32 k;
+    /* n->f0 read at the end of each arm: the original loads f12 in the `b` delay slot and
+     * before the join, then s->f270; passing n->f0 directly loads f270 first (3 bad) */
+    if (SPR(int, 0xD68) != 0) {
+        func_001C9260(s, a, s->f278, NULL);
+        k = n->f0;
+    } else {
+        func_001C87A0(s, a, s->f278, NULL);
+        k = n->f0;
+    }
+    func_001C8A70(s, a, &n->f4, &n->f8, s->f270, k);
+    if (s->f270 & 1) {
+        func_001C8C70(s, a);
+    }
+    if (s->f270 & 2) {
+        func_001C8CF0(s, a);
+    }
+    if (SPR(int, 0xD68) != 0) {
+        n->f0 += a->f10 * SPR(f32, 0xD6C);
+    } else {
+        n->f0 += a->f10;
+    }
+    if (s->f2A4 != 0x30) {
+        func_002ECDB0(s->f2A4, v);
+    }
+}
 
 //@ func_001C9ED0 0x1c9ed0
 void func_001C9ED0(FxLists *l, FxNodeA *n) {
@@ -1051,19 +1339,215 @@ void func_001CB6E0(FxLists *l, FxSub *n) {
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001CB770);
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CB930);
+/* per-view vertex block at FxView + 0x60 (func_001CC370), records of 0x30: corner k's UV at
+ * o[k].s / .t (func_001CB930), RGBA in record 0 at 0x20 (func_001CC1C0), corner k's position
+ * in o[k + 1].v (func_001CC370 fills corner 0 and copies it to 1..3, func_001CC290 scales
+ * them by D_00377F10) - i.e. GIF-packed {ST, RGBA, XYZ} per corner from +0x10 */
+typedef struct { Vec v; f32 s; f32 t; u8 pad18[8]; int c[4]; } FxVtx;
+/* .rodata 0x40, corner signs (only func_001CC290); const: its loads are scheduled before the
+ * field loads (a plain table loads the field first) */
+extern const Vec D_00377F10[4];
+extern const u8 D_00377EF0[];  /* .rodata 0x10: uv[] index of s per corner, 4 sets (only 1CB930) */
+extern const u8 D_00377F00[];  /* .rodata 0x10: uv[] index of t per corner */
+extern u8 D_00378140[];  /* .rodata 0x70: rows per texture id (also tu_00221B50) */
+extern u8 D_003781B0[];  /* .rodata 0x70: columns per texture id (also tu_00221B50) */
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CBB90);
+/* chain 2, all static: func_001CC370 keeps t3-t8 / f4 live across the calls */
+//@ func_001CB930 0x1cb930
+static void func_001CB930(FxSub *s, FxVtx *o, u32 f) {
+    f32 uv[4];
+    int cols = D_003781B0[s->f27C];
+    int rows = D_00378140[s->f27C];
+    int n = (int)s->f298;
+    int c = n % cols;
+    int r = n / cols;
+    int m;
+    const u8 *a;
+    const u8 *b;
+    if (!(f & 0x4000000)) {
+        uv[0] = (f32)c / (f32)cols;
+        uv[1] = (f32)r / (f32)rows;
+        uv[2] = (f32)(c + 1) / (f32)cols;
+        uv[3] = (f32)(r + 1) / (f32)rows;
+    } else {
+        uv[0] = (f32)(c + 1) / (f32)cols;
+        uv[1] = (f32)r / (f32)rows;
+        uv[2] = (f32)c / (f32)cols;
+        uv[3] = (f32)(r + 1) / (f32)rows;
+    }
+    if (!(f & 0x70000000)) {
+        m = 0;
+    } else if (f & 0x10000000) {
+        m = 4;
+    } else if (f & 0x20000000) {
+        m = 8;
+    } else if (f & 0x40000000) {
+        m = 12;
+    }
+    a = D_00377EF0 + m;
+    b = D_00377F00 + m;
+    o[0].s = uv[a[0]];
+    o[0].t = uv[b[0]];
+    o[1].s = uv[a[1]];
+    o[1].t = uv[b[1]];
+    o[2].s = uv[a[2]];
+    o[2].t = uv[b[2]];
+    o[3].s = uv[a[3]];
+    o[3].t = uv[b[3]];
+}
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CBF50);
+/* look-at rotation rows of the sprite (m->r[3] = the SPR 0x30 vector) */
+//@ func_001CBB90 0x1cbb90
+static void func_001CBB90(FxSub *s, int g, Mat *m) {
+    if (g & 0x40000) {
+        vu0CopyVector(&m->r[1], &D_00377170);
+        vu0SubVector(&m->r[0], &s->v2B0, &s->v310);
+        vu0OuterProduct(&m->r[2], &m->r[0], &m->r[1]);
+        vu0OuterProduct(&m->r[1], &m->r[0], &m->r[2]);
+        vu0Normalize(&m->r[0], &m->r[0]);
+        vu0Normalize(&m->r[1], &m->r[1]);
+        vu0Normalize(&m->r[2], &m->r[2]);
+        vu0CopyVector(&m->r[3], (void *)0x70000030);
+    } else if (g & 0x80000) {
+        vu0CopyVector(&m->r[1], &D_00377170);
+        vu0SubVector(&m->r[2], &s->v2B0, &s->v310);
+        vu0OuterProduct(&m->r[0], &m->r[2], &m->r[1]);
+        vu0OuterProduct(&m->r[1], &m->r[0], &m->r[2]);
+        vu0OuterProduct(&m->r[2], &m->r[1], &m->r[0]);
+        vu0Normalize(&m->r[0], &m->r[0]);
+        vu0Normalize(&m->r[1], &m->r[1]);
+        vu0Normalize(&m->r[2], &m->r[2]);
+        vu0CopyVector(&m->r[3], (void *)0x70000030);
+    } else if (g & 0x200000) {
+        vu0CopyVector(&m->r[1], (void *)0x700000C0);
+        m->r[1].z = 1.0f;
+        vu0SubVector(&m->r[0], &s->v2B0, &s->v310);
+        vu0OuterProduct(&m->r[2], &m->r[0], &m->r[1]);
+        vu0OuterProduct(&m->r[1], &m->r[2], &m->r[0]);
+        vu0Normalize(&m->r[0], &m->r[0]);
+        vu0Normalize(&m->r[1], &m->r[1]);
+        vu0Normalize(&m->r[2], &m->r[2]);
+        vu0CopyVector(&m->r[3], (void *)0x70000030);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CC1C0);
+/* the view matrix at FxView + 0x10 */
+//@ func_001CBF50 0x1cbf50
+static void func_001CBF50(FxView *v, FxSub *s, int f, int g, Mat *m) {
+    Mat b;
+    Mat a;
+    if (f & 0xC) {
+        vu0Micro80(v->b + 0x10, (void *)0x70000000, s->v2D0.z);
+        return;
+    }
+    if (g & 0x2C0000) {
+        vu0Micro40(v->b + 0x10, &s->v2D0);
+        vu0MulMatrix(v->b + 0x10, m, v->b + 0x10);
+    } else if (SPR(int, 0xD60) == 6 || SPR(int, 0xD60) == 14) {
+        vu0Micro80(v->b + 0x10, (void *)0x70000000, s->v2D0.z);
+    } else if (g & 0x400000) {
+        vu0Micro70(&a, (void *)0x70000000, s->f29C);
+        vu0Micro60(&b, (void *)0x70000000, s->v2D0.x);
+        vu0MulMatrix(&a, &a, &b);
+        vu0ApplyMatrix(v->b + 0x20, &a, (void *)0x70000010);
+    } else {
+        vu0Micro40(v->b + 0x10, &s->v2D0);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CC290);
+//@ func_001CC1C0 0x1cc1c0
+static void func_001CC1C0(FxVtx *o, FxSub *s, int f, f32 k) {
+    f32 a = k * s->v2F0.w;
+    if (SPR(int, 0xD60) == 3) {
+        o->c[0] = 0;
+        o->c[1] = 0;
+        o->c[2] = 0;
+        o->c[3] = 0xFF;
+    } else if (f & 0x10A) {
+        int w = (int)(128.0f * a);
+        o->c[0] = (int)(128.0f * s->v2F0.x);
+        o->c[1] = (int)(128.0f * s->v2F0.y);
+        o->c[2] = (int)(128.0f * s->v2F0.z);
+        o->c[3] = w;
+    } else {
+        o->c[3] = (int)(128.0f * a);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CC370);
+//@ func_001CC290 0x1cc290
+static void func_001CC290(FxVtx *o, int f, f32 k) {
+    u32 i;
+    const Vec *t;
+    for (i = 0, t = D_00377F10; i < 4; i++, o++, t++) {
+        if (f & 2) {
+            Vec *q;
+            o[1].v.x *= t->x;
+            q = &o[1].v;  /* a local: the later fields go through t1 = o + 0x30 */
+            if (SPR(int, 0xD60) == 6 || SPR(int, 0xD60) == 14) {
+                int b = 0xFFFE0;  /* stored as float bits through a stack word */
+                q->y *= 0.54f * t->y;
+                q->z = *(f32 *)&b;
+            } else {
+                q->y *= t->y;
+            }
+            if (f & 0x100) {
+                q->y -= k;
+            }
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CC4A0);
+/* static: func_001CC4A0 keeps t9 live across the call; it keeps its own values in t3-t8 / f4
+ * across the five static callees above */
+//@ func_001CC370 0x1cc370
+static void func_001CC370(FxView *v, FxSub *s) {
+    FxVtx *o = (FxVtx *)(v->b + 0x60);
+    int f = s->f270;
+    int g = s->f274;
+    int k = s->f278;
+    Mat m;
+    f32 h;
+    if (f & 2) {
+        u32 i;
+        f32 x = s->f290 / 2.0f;  /* both halves before the stores (f294 read before them) */
+        h = s->f294 / 2.0f;
+        o[1].v.x = x;
+        o[1].v.y = h;
+        o[1].v.z = 0.0f;
+        for (i = 1; i < 4; i++) {
+            FxVtx *p = &o[i];  /* `&o[i + 1]` folds the +0x30 differently */
+            vu0CopyVector(&p[1].v, &o[1].v);
+        }
+    }
+    if (f & 1) {
+        func_001CB930(s, o, f);
+    }
+    func_001CBB90(s, g, &m);
+    func_001CBF50(v, s, f, g, &m);
+    vu0CopyVector(v->b + 0x40, &s->v2B0);
+    if (SPR(int, 0xD60) == 6 || SPR(int, 0xD60) == 14) {
+        *(f32 *)(v->b + 0x48) = 0.0f;
+    }
+    func_001CC1C0(o, s, k, s->f2A0);
+    func_001CC290(o, f, h);
+}
+
+//@ func_001CC4A0 0x1cc4a0
+void func_001CC4A0(FxHdr *h) {
+    if (!(h->f38 & 0xC)) {
+        FxNodeA *a;
+        FxNodeB *b;
+        /* a FxSub local: &n->sub first (a1), the view from it; it also puts b in s0 */
+        for (a = h->a; a != NULL; a = a->next) {
+            FxSub *s = &a->sub;
+            func_001CC370(&s->view[SPR(int, 0x150)], s);
+        }
+        for (b = h->b; b != NULL; b = b->next) {
+            FxSub *s = &b->sub;
+            func_001CC370(&s->view[SPR(int, 0x150)], s);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001CC550);
 
@@ -1422,7 +1906,40 @@ void func_001CF140(int k) {
     SPR(int, 0xD60) = old;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CF1F0);
+//@ func_001CF1F0 0x1cf1f0
+void func_001CF1F0(void) {
+    /* two stack words, both cleared (0x3C first, 0x38 in the jal delay slot); only w[1] is
+     * the done flag - a second plain int local is dropped */
+    int w[2];
+    int v = D_0039C564;
+    int t;
+    w[1] = 0;
+    w[0] = 0;
+    t = func_00102330(0x16E68, func_001CF850, &w[1]);
+    if (v == 0) {
+        func_001C6B40();
+    } else if (v == 1) {
+        func_001C6C10();
+    } else if (v == 2) {
+        func_001C6CD0();
+    } else if (v == 3) {
+        func_001C6DE0();
+    } else if (v == 4) {
+        func_001C6E70();
+    }
+    func_00102310(t);
+    /* negated test: bc1t to the add, the else store in the `b` delay slot */
+    if (!(D_0039C524 < 1.0f)) {
+        D_0039C56C = 0;
+    } else {
+        D_0039C524 += 1.0f / 30.0f;
+    }
+    if (w[1]) {
+        D_0039C524 = 0.0f;
+        D_0039C56C = 1;
+    }
+    SPR(int, 0xD60) = 0;
+}
 
 //@ func_001CF320 0x1cf320
 void func_001CF320(void) {
@@ -1520,7 +2037,38 @@ void func_001CFAC0(int a) {
     SPR(int, 0xD60) = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CFB80);
+//@ func_001CFB80 0x1cfb80
+void func_001CFB80(void) {
+    int c = 1;
+    u32 d;
+    if (!(D_004E2F70[0] & 0x20000) && !(D_004E2F70[0] & 0x40000)) {
+        c = 0;
+    }
+    d = D_004E2F70[0] & 0x100000;
+    if (!c && !d) {
+        if (D_0057EA28[0] != 0 || D_0057EA48[0] != 0) {
+            SPR(void *, 0x158) = func_001D3350(SPR(void *, 0x158));
+        }
+        if (D_0057EA28[0] != 0) {
+            SPR(u32 *, 0x158) = func_001D3110(SPR(u32 *, 0x158));
+            SPR(int, 0xD60) = 6;
+            func_001D04A0();
+        }
+        if (D_0057EA48[0] != 0) {
+            func_001D0540();
+        }
+        if (D_0057EA28[0] != 0 || D_0057EA48[0] != 0) {
+            func_001D0280();
+        }
+    }
+    if (!c && D_0057EA38[0] != 0) {
+        func_001D0230();
+        SPR(int, 0xD60) = 10;
+        func_001D0E10();
+        func_001D0280();
+    }
+    SPR(int, 0xD60) = 0;
+}
 
 /* the camera block D_0039C4C0 points at (0x240 bytes, copied by func_001CFCC0) */
 typedef struct { u8 pad0[0x220]; int f220; f32 f224; u8 pad228[0x14]; f32 f23C; } FxCam;
@@ -2004,7 +2552,47 @@ void func_001D20C0(void *tim, int a, int b, int c) {
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001D2130);
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D22F0);
+/* VRAM page of texture id k (an int-parameter inline: slti in the u32 loop); the default
+ * preset in a local (`li 0x169` in the delay slot; a ternary or if-return gives `b; li` and
+ * swaps the loop's s0/s1) */
+static inline int fx_page(int k) {
+    int v = 0x169;
+    if (k < 0x11) {
+        v = D_00378290[k];
+    }
+    return v;
+}
+/* bounds-checked clear of the D_0057E1B0 slot of id k (13..16) */
+static inline void fx_tex_clr(int k) {
+    if (k >= 13 && k < 17) {
+        D_0057E1B0[k - 13] = NULL;
+    }
+}
+
+//@ func_001D22F0 0x1d22f0
+void func_001D22F0(void) {
+    u32 i;
+    func_00102FD0(0);
+    if (!(D_004E2F70[0] & 2)) {
+        if (D_0057E7C0[0] != NULL) {
+            func_001077F0(D_0057E7C0[0], D_003782C0[0] << 5, 0);
+        }
+        if (D_0057E7C0[1] != NULL) {
+            func_001077F0(D_0057E7C0[1], D_003782BC[0] << 5, 0);
+        }
+    }
+    for (i = 9; i < 13; i++) {
+        if (D_0057E7C0[i - 9] != NULL) {
+            func_001077F0(D_0057E7C0[i - 9], fx_page(i) << 5, 0);
+            func_00102E90(D_0057E7C0[i - 9]);
+            D_0057E7C0[i - 9] = NULL;
+        }
+    }
+    for (i = 13; i < 17; i++) {
+        fx_tex_clr(i);
+    }
+    func_00102FD0(1);
+}
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001D2430);
 
@@ -2070,7 +2658,40 @@ void func_001D2C50(void *a, void *b) {
     vu0CopyVector(D_00581C60, b);
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D2CD0);
+/* two-word packet step through an inline return: the returned pointer is advanced once per
+ * call (`addiu +8` x4) while the stores fold (func_001D2FD0, func_001D2CD0) */
+static inline u32 *pk_w2(u32 *p, u32 a, u32 b) {
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+
+//@ func_001D2CD0 0x1d2cd0
+u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c) {
+    Mat *m;
+    Vec *v;
+    p = pk_w2(p, 0x50000000, (u32)D_00359930);
+    p = pk_w2(p, 0x11000000, 0);
+    p = pk_w2(p, 0x30000007, (u32)D_00581C00);
+    p = pk_w2(p, 0, 0);
+    p = pk_w2(p, 0x1000000D, 0);
+    p = pk_w2(p, 0x11000000, 0x6C0D0006);
+    m = (Mat *)p;
+    vu0CopyMatrix(m++, (u8 *)D_0039C4C0 + 0x100);
+    vu0CopyMatrix(m++, (u8 *)D_0039C4C0 + 0xC0);
+    v = (Vec *)m;
+    vu0CopyVector(v++, (u8 *)D_0039C4C0 + 0x1C0);
+    vu0CopyVector(v++, (u8 *)D_0039C4C0 + 0x1D0);
+    vu0CopyVector(v++, a);
+    vu0CopyVector(v++, b);
+    vu0CopyVector(v++, c);
+    p = (u32 *)v;
+    p[0] = 0x10000000;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x14000000;
+    return p + 4;
+}
 
 //@ func_001D2E10 0x1d2e10
 int func_001D2E10(u32 f, Vec *v) {
@@ -2132,14 +2753,6 @@ static inline u32 *pk_mscnt(u32 *p) {
 //@ func_001D2F60 0x1d2f60
 u32 *func_001D2F60(u32 *p, u32 a, f32 f) {
     return pk_mscnt(pk_unp18(p, a, f));
-}
-
-/* two-word packet step through an inline return: the returned pointer is advanced once per
- * call (`addiu +8` x4) while the stores fold (func_001D2FD0) */
-static inline u32 *pk_w2(u32 *p, u32 a, u32 b) {
-    p[0] = a;
-    p[1] = b;
-    return p + 2;
 }
 
 /* the qword copies go through post-incremented Mat / Vec pointers: the next pointer is
