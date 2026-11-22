@@ -372,8 +372,34 @@ Number: `tools/dk.sh ninja progress`.
   probably share one .bss work block), `ScCol D_004C9428[64]`. New `include/sc_sysmsg.h`.
   The "sc_ctrl.c" literal at 0x377220 is shared with asm functions 0x183A20 / 0x185AC0,
   so it stays an extern. Notes: `docs/notes/batch31.md`.
+- 2026-11-22: **Batch 32 (staging copy): `effect.c` now 90 / 163 (14,032 of 52,528 B =
+  27%)** — harness re-run by the main session: exit 0, 90/90; `src/effect.c` untouched.
+  26 attempted, 23 matched (5 VU0), +5,856 B, 34 runs, ~393k tokens.
+  **`staging/effect.c` is a full replacement for the real file — not swapped in yet
+  (89 functions over the build).** Parked: 0x1D3110 / 0x1D3230 / 0x1D3350 (local vector
+  copied twice from its .data template), 0x1CF3D0 (86.8%: empty return block vs register
+  colouring), 0x1CCD70 (87.7%: one temp in v0 instead of v1). Blocked: 0x1C9DC0 needs
+  0x1C9260, 0x1C87A0, 0x1C8A70, 0x1C8C70, 0x1C8CF0 as static C first (chain 3); chain 2
+  (0x1CB930 … 0x1CC370 → 0x1CC4A0) not started. Next: 0x1CF1F0, the 0x140 group
+  (0x1C72C0, 0x1C8660, 0x1CFB80, 0x1D22F0, 0x1D2CD0), then 0x150 and up.
+  `include/effect.h` list (9 functions called by other units) and rodata externs
+  (D_00377F80 "effect.c", D_003782B4…C0): `docs/notes/batch32.md`.
 
 ## Lessons learned
+
+- The strict 8-run cap held (the worst function took 7 runs) and the session still
+  matched 23; but ~393k tokens for 26 functions is high — mid-sized effect functions with
+  VU0 cost more context than runs. Keep the cap at ~20 functions for this unit's
+  mid-sized range.
+- New idioms (`docs/notes/batch32.md`): an `(int)` cast on a `u32` loop index stops table
+  indexing from becoming extra pointer registers (`D + (int)i * 0x30`); a shift written
+  as its own statement stays inside the loop while the load hoists
+  (`int v = D[0]; v <<= 5;`); `{ f32 t = a * b; x += t * c; }` gives the right `madd`
+  operand order; relocate-in-place is `*(u32 *)&e->p = (u32)e->p + base;`; a local
+  `Vec *p = &s->v` plus a literal `&s->v` reproduces two registers holding one address.
+- Residual seen twice now: one temp/compare constant in v0 vs v1 with otherwise exact
+  code (0x1CF3D0, 0x1CCD70) — possibly a v0-avoidance rule tied to how the return value
+  is produced. Add to the register-colouring study list.
 
 - A fresh unit's 30 smallest functions take one ~230k-token session with the draft-all
   method (sc_ctrl: 30/30). That is the standard opening move for every remaining unit.
