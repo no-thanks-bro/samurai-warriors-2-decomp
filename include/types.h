@@ -309,18 +309,20 @@ typedef struct {
    func_0018D1D0 / func_0018D520 (batch 23) */
 typedef struct {
     void *f0;           /* 0x000 */
-    void *f4;           /* 0x004 */
+    void *f4;           /* 0x004 32 x 32 cell pointers (Field.c FldCell, batch 24) */
     void *f8;           /* 0x008 */
     u8 pad00C[0x50 - 0xC];
-    void *f50;          /* 0x050 */
-    u8 pad054[2];
+    void *f50;          /* 0x050 f54 records of 0x80 bytes (Field.c 0x18DD90) */
+    u8 f54;             /* 0x054 */
+    u8 pad055;
     u8 f56;             /* 0x056 (Field.c 0x1905A0: != 0) */
     u8 pad057[0xF4 - 0x57];
     void *fF4;          /* 0x0F4 */
     u8 pad0F8[0x100 - 0xF8];
-    void *f100;         /* 0x100 0x800-byte buffer */
+    void *f100;         /* 0x100 0x800-byte buffer = 0x40 nodes of 0x20 (Field.c FldNode) */
     void *f104;         /* 0x104 0x57-byte buffer */
-    u8 pad108[0x10A - 0x108];
+    u8 f108;            /* 0x108 first node index [I] (Field.c 0x18D840) */
+    u8 f109;            /* 0x109 0x3F at reset [I] */
     u8 f10A;            /* 0x10A number of f10C entries (ObjAction.c) */
     u8 pad10B;
     StageHdrEnt *f10C;  /* 0x10C */

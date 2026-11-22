@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 7.475% — 685 / 4,974 game functions, 165,584 / 2,215,120 bytes** in
+complete. **Progress: 7.691% — 700 / 4,974 game functions, 170,368 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 23).
-Waiting in `staging/`: `MotionManager.c` (full replacement copy, 35 of 50 functions;
-+23 over the build; the angle-wrap study may unpark 3 more in it).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 24).
+Waiting in `staging/` (full replacement copies of real units): `MotionManager.c`
+(38 of 50 functions; +26 over the build) and `effect.c` (24 of 163; +23).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,21 +94,26 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Angle-wrap study (agent af3dbf4216a7539f0, harness-only → `docs/notes/wrap_study.md`,
-  `staging/fixes/`, may edit `staging/MotionManager.c` to unpark 0x17A530 / 0x17A840 /
-  0x17A950): the inlined angle-wrap branch layout (also tu_00151020 0x152DA0, 99.8%).
-- Batch 24 (the only agent in the real build, capped at 16 functions): more of `Field.c`
-  (16 of 50 are C; 33 never attempted; next by size 0x18FA10).
-- Then: swap the MotionManager copy in after the study (statics 0x179C60, 0x179CE0,
-  0x179D50, 0x17A890; fix `func_00118950` prototype; header moves per
-  `docs/notes/batch22.md` §6); apply any wrap fix to `src/tu_00151020.c`; StgTexture 8;
-  tu_00332E20; DistantView's packet builders; tu_00151020's last 8 (0x6A0–0x1930,
-  expensive); VU0-heavy units effect, tu_0020ABD0, tu_00300B80, tu_00161620,
-  tu_00147B30; then unnamed `tu_*` units by the unit template.
-- Small cleanup: a `StateConfig.h` for `func_001EAC80` (declared in two units).
-- Open tool work: `rodata_range.py` (item sizes; stretches into extern tables; needs the
-  unit row first); `--data` spacing check; mwccgap `INCLUDE_RODATA` string items.
-  `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
+- Batch 26 (the only agent in the real build, capped): swap `staging/MotionManager.c`
+  into `src/` (statics 0x179C60, 0x179CE0, 0x179D50, 0x17A890, 0x17A530 K&R; fix
+  `func_00118950(void *p, u32 n, int c)`; header moves per `docs/notes/batch22.md` §6;
+  then move `wrap_h` to `include/vu0.h` and drop the local copies in MotionManager.c and
+  tu_00151020.c), then up to 10 more `Field.c` functions (17 never attempted, 11.9 KB).
+- Batch 27 (harness-only, capped at 30 functions): continue `staging/effect.c`
+  (draft-all method; pull 0x1D2B00 / 0x1D2BA0 forward as static to unblock 0x1D3470; the
+  six pool allocators) → `docs/notes/batch27.md`.
+- Then: swap the effect copy in (`include/effect.h` for `func_001CEF70`;
+  `SCE_VIF1_SET_UNPACK` and `SPR()` to `include/macros.h` — `SPR()` is defined locally
+  in 6 units); the other wrap_h sites (tu_00151020 0x156EB0, 0x15AEF0, 0x15C640,
+  0x15EE50; effect 0x1C87A0, 0x1C9260, 0x1CA580, 0x1CA730; tu_0020ABD0 0x20AC50,
+  0x20BBB0; DistantView 0x23B120); StgTexture 8; tu_00332E20; MotionManager's 11 large
+  VU0 functions; then unnamed `tu_*` units by the unit template.
+- Research candidates (each blocks several functions): "field/global read twice"
+  (Field 0x18F370, StateConfig 0x1EC600, tu_00332E20 0x335220); pure register colouring;
+  the `max.s`/`min.s` shared-register clamp.
+- Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0` (parked blocks must not
+  carry their tag); `rodata_range.py` (item sizes; extern tables); `--data` spacing
+  check. `tools/split_stats.py` / `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 
@@ -323,8 +328,31 @@ Number: `tools/dk.sh ninja progress`.
   0x17A950 unparked unchanged. tu_00151020 0x152DA0 matches via
   `staging/fixes/tu_00151020__func_00152DA0.c` (a `--variants` file for the real unit;
   re-run by the main session) — to be applied in `src/` by the real-build agent.
+- 2026-11-22: **Batch 24** → 7.691% (700 functions). `Field.c` 30 of 50 (+14, 3,120 B;
+  2 parked: 0x18D840 scheduling, 0x18F370 field read three times); the angle-wrap fix
+  applied to `src/tu_00151020.c` (0x152DA0 → 59 of 72; `staging/fixes/` gone); guide §6
+  wrap entry split into `wrap_h` / `wrap_pi`. `wrap_h` is still unit-local (moving it to
+  `vu0.h` collides with the staging MotionManager copy's own definition).
+  Notes: `docs/notes/batch24.md`.
+- 2026-11-22: **Batch 25 (staging copy): `effect.c` 24 / 163** (harness re-run by the
+  main session: exit 0, 24/24; `src/effect.c` untouched) — 24 attempted, 23 matched in 4
+  runs, ~155k tokens, +1,104 B. Six effect record pools pinned (`Fx…` types). Parked:
+  0x1D3470 (needs 0x1D2B00 / 0x1D2BA0 as static C first). Notes: `docs/notes/batch25.md`.
 
 ## Lessons learned
+
+- Field's mid-sized functions cost ~95 B per run (vs 432 B/run for its small ones):
+  the draft-all method wins on small functions; mid-sized ones still need per-function
+  work. Mix both in a session, small group first.
+- A VIF UNPACK word with a variable address needs Sony's macro shape
+  (`SCE_VIF1_SET_UNPACK(vuaddr, num, cmd, irq)` with each field cast to `u32`); every
+  hand-written OR folded the 0x8000 into the constant.
+- Moving a shared inline into a header breaks any staging copy that defines it locally
+  ("redefined") — do such moves in the same session that swaps the copy in.
+- Field idioms (guide §6 "Field (batch 24)"): one `||` condition with `(int)c[0] < 0`
+  casts keeps `bltz`; inner loop guard unfolded but outer folded = `opt_propagation off`
+  with the outer loop as `if (n > 0) do {…} while`; `(tbl + ia*w)[ib]` for row-pointer
+  first; `u8 p[2]` locals give 4-byte stack slots.
 
 - **Angle wrap in straight-line code = `wrap_h`:**
   `static inline f32 wrap_h(f32 a) { if (PI < a) { return a - TWO_PI; } return (-PI >= a) ? TWO_PI + a : a; }`

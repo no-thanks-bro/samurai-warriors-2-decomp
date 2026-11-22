@@ -158,9 +158,9 @@ Shared declarations go to `include/`:
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h`, `saveload.h`, `Field.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` / `int func_0017C250(void)` for StateConfig.c; `saveload.h` (batch 23): `func_0031FD10` / `func_0031FDF0` / `func_00322530` (StateInitialize.c, StateConfig.c), `int func_00322300` / `int func_00322ED0` / `func_00323100`; `Field.h` (batch 23): `u16 func_0018FA80(s8 *, s8 *, int)` for sc_ubase.c) |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h`, `saveload.h`, `Field.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; batch 24: `func_002B9E70(u8 *)` / `func_002B9FC0` / `func_002BA170(int, u8 *, u8 *, QVec *, f32 *)` for Field.c (ObjAction.c's `OaVec` is `typedef QVec OaVec;`); `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` / `int func_0017C250(void)` for StateConfig.c; `saveload.h` (batch 23): `func_0031FD10` / `func_0031FDF0` / `func_00322530` (StateInitialize.c, StateConfig.c), `int func_00322300` / `int func_00322ED0` / `func_00323100`; `Field.h` (batch 23): `u16 func_0018FA80(s8 *, s8 *, int)` for sc_ubase.c; batch 24: the direction tables `const int D_003772E0[8]` / `D_00377300[8]` (StgTexture.c, Field.c)) |
 | `include/Stage.h` | Stage.c functions other C units call (batch 15): `func_00193B30(int, void *cam)`, `func_00196100` (RelayCamera.c), `func_00194690`, and the `u8`-returning `func_00194BE0` / `func_00194C60` / `func_00194D70` / `func_00194DB0` (StgTexture.c; `u8` and `int` returns both match in Stage.c, `u8` is what StgTexture's callers need) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action); batch 20: Chara `f16C` (`Chara *`, 0x16C) and `f181` (u8); batch 23: the second pad `D_0043FBEC` + `pad1_ok()` / `pad1_trig()` / `pad1_rep()`, the 0x4E3090 block `Ent128` / `Big4E3090` / `E3090(i)`, `func_001B5390` / `func_001B6640` / `func_00120820` (sprintf, saveload.c + StateConfig.c), the GS packet buffer `func_00106170` / `func_00106210` / `func_001062E0` (RelayCamera.c, StateConfig.c), `StageHdr` = the 0x110-byte Field object (`f0`/`f4`/`f8`/`f50`/`fF4`/`f100`/`f104` buffers) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action); batch 20: Chara `f16C` (`Chara *`, 0x16C) and `f181` (u8); batch 23: the second pad `D_0043FBEC` + `pad1_ok()` / `pad1_trig()` / `pad1_rep()`, the 0x4E3090 block `Ent128` / `Big4E3090` / `E3090(i)`, `func_001B5390` / `func_001B6640` / `func_00120820` (sprintf, saveload.c + StateConfig.c), the GS packet buffer `func_00106170` / `func_00106210` / `func_001062E0` (RelayCamera.c, StateConfig.c), `StageHdr` = the 0x110-byte Field object (`f0`/`f4`/`f8`/`f50`/`fF4`/`f100`/`f104` buffers); batch 24: StageHdr `f54` (u8, count of the 0x80-byte f50 records), `f108` / `f109` (u8, node-list head / tail) |
 | `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
@@ -526,6 +526,35 @@ leaves nops before labels by itself - never add nops by hand.
   unit's non-volatile `fabsf_ee` (`lwc1 f0; abs.s f1, f0` vs `lwc1 f1; abs.s f1, f1`) - so
   adding such a helper to a unit can move other functions; re-run `--data` on the whole unit.
 
+**Field (batch 24; docs/notes/batch24.md)**
+- *Bounds test of a `u8 *` pair with `lbu; bltz` and the fail block (`b J; a0 = 0`) before the
+  lookup*: one `||` condition with `(int)` casts (an int-parameter helper or `&&` materialise 0/1):
+  ```c
+  if (c == NULL || (int)c[0] < 0 || (int)c[0] >= 0x20 || (int)c[1] < 0 || (int)c[1] >= 0x20)
+      return NULL;
+  return ((FldCell **)h->f4)[c[1] * 32 + c[0]];          /* fld_cell, 9 Field functions */
+  ```
+- *`sltu; xori 1; beqz` on a plain int parameter*: `int z = !(on != 0); if (z) ...` (`!on`,
+  `(on != 0) == 0` and `int f = on != 0; if (!f)` all test the register directly).
+- *Inner loop guard unfolded (`slti at, s0(=0), 2`) but the outer one folded (`blez n`)*:
+  `opt_propagation off` on the function and the outer loop written out:
+  `i = 0; if (h->f54 > 0) { do { for (j = 0; j < 2; j++) ...; i++; } while (i < h->f54); }`.
+- *64-bit halves*: `h += (int)(*k->f0 >> 32); h += (int)(*k->f0 & 0xFFFFFFFF);` with the
+  dereference repeated (CSE'd); `u64 a = *k->f0;` locals colour the loads differently.
+- *A variable-bound loop the original unrolls 8x*: read the bound into a local first
+  (`u32 n = h->f54; for (i = 0; i < n; i++)`); a field bound re-read per iteration stays rolled.
+- *Row pointer first*: `(tbl + ia * w)[ib]` gives `tbl + ia*w*2`, then `+ ib*2`;
+  `tbl[ia * w + ib]` adds the indices first.
+- *`addu off, base` (offset first) for `base[i].f`*: a local `FldNode *base = h->f100;` -
+  `((FldNode *)h->f100)[i].f` gives `addu base, off`.
+- *Switch inside an `if` that materialises v0 = 0/1 with a `b L; nop` stub after the default*:
+  put the `if`, the switch with `return 1;` / `return 0;` cases and both trailing `return 0;`
+  into one inline (`fb_ok`, 0x18FB90); a local `r` assigned in cases lands in `a0`.
+- *Locals 4 bytes apart on the stack* (0x1C / 0x18 / 0x14) where `u16` locals pack 2 apart:
+  `u8 p[2]` arrays with `*(u16 *)p = v;` (0x190220).
+- *A load the original schedules above an aliasing store*: read it into a local between the
+  stores (`*(u16 *)p0 = ...; k = e1->f0->f9; *(u16 *)p1 = ...; f(k, p0, p1);`).
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
@@ -605,12 +634,22 @@ leaves nops before labels by itself - never add nops by hand.
 - *Integer clamp spelling*: `(v) > 0x63F ? 0x63F : (v)` gives `slti at, v, 0x640; bnez`
   (`MIN(v, 0x63F)` gave `slti 0x63F; beqz`) - sc_ubase 0x19A780; the game's MIN is
   `((a) > (b) ? (b) : (a))` for floats too (`SL_MIN(1.0f, t)` -> `c.le.s 1,t; bc1t`, 0x3542E0).
-- *Angle wrap with a `b join` after the last arm* = an inline with returns:
-  ```c
-  static inline f32 wrap_pi(f32 a) { if (3.1415927f < a) return a - 6.2831855f;
-      if (!(-3.1415927f < a)) return 6.2831855f + a; return a; }   /* 0x1C4330 */
-  ```
-  (if/else-if, ?: and the inverted ternary all gave other branches.)
+- *Angle wrap into -pi..pi* (docs/notes/wrap_study.md) - two inline forms:
+  - **straight-line code: `wrap_h`** (an if-return, then a ternary), recognised as
+    `c.lt.s -pi,a; bc1t J` ... `mtc1; b J; add.s a,2pi,a` with J right after that delay slot:
+    ```c
+    static inline f32 wrap_h(f32 a) { if (3.1415927f < a) { return a - 6.2831855f; }
+        return (-3.1415927f >= a) ? 6.2831855f + a : a; }      /* tu_00151020 0x152DA0 */
+    ```
+  - **in-loop form where every arm ends in `b J; op; nop`: `wrap_pi`** (all if-returns):
+    ```c
+    static inline f32 wrap_pi(f32 a) { if (3.1415927f < a) return a - 6.2831855f;
+        if (!(-3.1415927f < a)) return 6.2831855f + a; return a; }   /* 0x1C4330 */
+    ```
+  - Spelling of the second test: `-PI >= a` -> `c.lt.s -pi,a; bc1t`; `a <= -PI` -> `c.le.s
+    a,-pi; bc1f`. Fallback: the full ternary `(PI < a) ? a - 2PI : (-PI >= a) ? 2PI + a : a`.
+  - `wrap_h` is a local copy in tu_00151020.c (and staging/MotionManager.c has its own); it is
+    not in `vu0.h` yet because a second definition there is an "object redefined" error.
 - *One-ulp constants*: 0x3C23D70B = `0.1f * 0.1f` (squared-distance threshold, Field
   0x18D8E0), 0x3B03126E = `0.02f / 10.0f` (StgTexture 0x1FE330).
 

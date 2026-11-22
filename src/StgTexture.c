@@ -27,6 +27,7 @@
 #include "SecretsScene.h"
 #include "ObjAction.h"
 #include "Stage.h"
+#include "Field.h"
 #include "vu0.h"
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
@@ -135,8 +136,7 @@ u32 func_00210670(int id);
 u8 *func_00210690(int id);
 void func_00197570(Obj70 *o);
 void func_001975E0(Obj70 *o);
-extern const int D_003772E0[8];     /* direction tables (Field.c) */
-extern const int D_00377300[8];
+/* direction tables D_003772E0 / D_00377300: include/Field.h */
 u8 func_002082E0(u16 *e, u8 v);
 u8 func_00208310(u16 *e, u8 v);
 u8 func_00208340(u16 *e, u8 v);

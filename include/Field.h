@@ -6,4 +6,8 @@
 
 u16 func_0018FA80(s8 *from, s8 *to, int flag);   /* (sc_ubase.c) cells = (s8 x, s8 z) pairs */
 
+/* .rodata direction tables (8 directions: x step, z step) - StgTexture.c, Field.c 0x190220 */
+extern const int D_003772E0[8];
+extern const int D_00377300[8];
+
 #endif /* FIELD_H */

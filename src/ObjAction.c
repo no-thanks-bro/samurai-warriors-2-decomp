@@ -356,9 +356,9 @@ void func_002BA080(int mode, u8 a1)
 /* func_002BA170 / func_002BA210: nearest crossing of the segment p1-p2 (direction dir, on
    the stack of the caller) with the objects func_002B9B40 visits; the result point goes to out.
    The object's first 0x40 bytes are its matrix. */
-typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) OaVec;
+typedef QVec OaVec;     /* types.h; func_002BA170's prototype is in ObjAction.h */
 typedef struct {
-    OaVec v;        /* 0x00 dir x (scratchpad 0x70000010) */
+    OaVec v;       /* 0x00 dir x (scratchpad 0x70000010) */
     OaVec *out;     /* 0x10 */
     OaVec *dir;     /* 0x14 */
     f32 best;       /* 0x18 */
