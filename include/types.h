@@ -63,10 +63,13 @@ typedef struct {
     f32 f44;            /* 0x224 */
     f32 f48;            /* 0x228 speed */
     f32 f4C;            /* 0x22C */
-    u8 pad50[4];
+    f32 f50;            /* 0x230 (func_00157F00 clears it with the facing update) */
     f32 f54;            /* 0x234 */
     f32 f58;            /* 0x238 direction (atan2) */
-    u8 pad5C[0x20];
+    u8 pad5C[4];
+    f32 f60;            /* 0x240 rotation angle (func_001589F0: vu0Micro60) */
+    f32 f64;            /* 0x244 (func_00153B50: 5.0f) */
+    u8 pad68[0x14];
     s8 b7C_0 : 1;       /* 0x25C */
     s8 b7C_1 : 1;
     u8 pad7D[3];
@@ -111,7 +114,9 @@ typedef struct Chara {
     struct Chara *f114; /* 0x114 */
     int f118;           /* 0x118 kind (0x3C special, 0x3D..0x3F checked by SeManager) */
     int f11C;           /* 0x11C (StgTexture 0x1FCEE0: nonzero = ...) */
-    u8 pad120[0x1C];
+    u8 pad120[8];
+    int f128;           /* 0x128 sound handle, -1 = none (func_00156AF0) */
+    u8 pad12C[0x10];
     u32 f13C;           /* 0x13C flags */
     u8 pad140[8];
     u16 f148;           /* 0x148 */
@@ -154,7 +159,8 @@ typedef struct Chara {
     s16 f190;           /* 0x190 */
     u8 pad192[2];
     s16 f194;           /* 0x194 */
-    u8 pad196[2];
+    u8 f196;            /* 0x196 (func_00156AF0) */
+    u8 pad197;
     s8 b198_0 : 1;      /* 0x198 */
     s8 b198_1 : 1;      /* (SeManager.c) */
     u8 pad199[3];
@@ -341,6 +347,10 @@ extern int D_004E2DDC[];    /* (StateDemo.c, StgTexture.c) */
 extern int D_004E2FA8[];    /* (StateDemo.c, StgTexture.c) */
 extern u32 D_004E2F70[];    /* flag word in the game state block 0x4DEAB0.. */
 extern u8 D_004E18F3[];     /* sound setting byte after D_004E18F0 (SeManager.c, StateConfig.c) */
+extern int D_004E2F7C[];    /* restore-pass flag word (StateDemo.c, Stage.c; ObjAction tests == 1) */
+extern int D_0039C4A8;      /* .sbss (SecretsScene.c, Stage.c) */
+extern f32 D_0039C648[2];   /* per-buffer value tested >= 1.0f (StgTexture.c, Stage.c) */
+extern void *D_0039C4F0;    /* .sbss LINKDATA file 0x152 (Bullet.c loads it; tu_00151020.c: + 0x10 = 0x48-byte records) */
 
 /* stage index for the stage info table (StgTexture.c, DistantView.c; same code as in
  * StateDemo 0x1C6010) */
@@ -447,6 +457,6 @@ typedef struct {
 } Rec2081F0;
 u16 *func_002082B0(u16 *e);
 
-void func_002EACD0(int id, int a, void *pos);   /* sound at a position (tu_00151020.c, tu_00332E20.c) */
+int func_002EACD0(int id, int a, void *pos);    /* sound at a position (returns a handle, 0x107 = none; func_00156AF0) (tu_00151020.c, tu_00332E20.c) */
 
 #endif /* TYPES_H */

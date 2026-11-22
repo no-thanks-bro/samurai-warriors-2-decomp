@@ -157,7 +157,6 @@ void func_001B4D70(Bullet *p, f32 a) {
 
 /* ---- 0x1b4e90: string literal (__FILE__ of Bullet.c) owned by this function:
    the unit's rodata range in config/units.csv makes the C object provide it */
-extern void *D_0039C4F0;
 //@ func_001B4E90 0x1b4e90
 void func_001B4E90(void) {
     D_0039C4F0 = func_001026A0(1, 0x152, 0, 1, 0, 0, "Bullet.c", 0x2DF);

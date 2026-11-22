@@ -16,6 +16,7 @@
 #include "linkdata.h"
 #include "macros.h"
 #include "types.h"
+#include "Stage.h"
 #include "vu0.h"
 
 #define SCE_GS_SET_SCISSOR(scax0, scax1, scay0, scay1) \
@@ -81,8 +82,6 @@ extern void func_00179AD0(void);
 extern void func_00179EC0(Camera *);
 extern void func_0017A1F0(Camera *);
 extern void func_00191550(int);
-extern void func_00193B30(int, Camera *);
-extern void func_00196100(void);
 extern void func_001FCB90(void);
 extern u8 *func_002211D0(int, int);
 

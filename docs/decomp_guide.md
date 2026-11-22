@@ -155,7 +155,8 @@ Shared declarations go to `include/`:
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c) |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c) |
 | `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h` | functions / variables of those units that other C units use (`ObjAction.h`: `int func_002BB320(int)`, StgTexture.c; `ModelManager.h`: `func_001C5C10` for Bullet.c, `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`; `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` for StateConfig.c) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `func_002EACD0` (sound at a position), `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
+| `include/Stage.h` | Stage.c functions other C units call (batch 15): `func_00193B30(int, void *cam)`, `func_00196100` (RelayCamera.c), `func_00194690`, and the `u8`-returning `func_00194BE0` / `func_00194C60` / `func_00194D70` / `func_00194DB0` (StgTexture.c; `u8` and `int` returns both match in Stage.c, `u8` is what StgTexture's callers need) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0` |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
@@ -441,6 +442,30 @@ leaves nops before labels by itself - never add nops by hand.
   `D[i*2 + 0x1D07]` folds 0x1D07 into `%lo`); MotionManager 0x171650.
 - *A field read twice with nothing in between* (two `lwc1` of `p->f04`): plain C CSEs it; a
   `volatile` field gives two loads but not in the original order (parked tu_00332E20 0x335220).
+- *Sub-record pointer kept unfolded* (`ori at,0xFD60; addu v1; addiu a0,v1,0x80; lh 0x86(v1)`
+  then `lh 6(a0)` / `sh 8(a0)`): pass the RECORD pointer to an inline and form the +0x80 there;
+  formed in the caller, 0x80 is folded into the 0xFD60 (`ori 0xFDE0`). A double-evaluating
+  max over an s16 inline re-reads the field (`bgez`/sign-extend twice), tu_00151020 0x157F00:
+  ```c
+  inline void e80_clr(Obj4F5940 *r) { E80 *s = (E80 *)(r->data + 0x80);
+      s->f8 = neg0(s->f6) > 0 ? neg0(s->f6) : 0; }      /* e80_clr(&D_004E5BE0.e[o->f178]); */
+  ```
+- *Two pointer locals swapped in s1/s2*: the order counts only for declarations WITH
+  initialisers: `Act *b = o->m.f34; Act *a = o->m.f30;` (b declared first -> s2) fixed it, the
+  same declarations followed by separate assignments changed nothing (0x156AF0, parked 96.7%).
+- *`i + base` recomputed per iteration* (no IV): a separate `int base = ...;` local before the
+  loop; `CH(i + o->f14E * 3 + 0x89)` strength-reduced into an incremented register.
+- *u16 local tested lazily*: `andi v0,v0,0xFFFF` only in the second condition
+  (`andi v1,fl,2; bnez v1; nop; andi v0,0xFFFF; bnez v0`) = `u16 h; ... if ((fl & 2) || h == 0)`
+  (`!h` tests the register unmasked; an `int` h with `(u16)h` gives `addiu` instead of the
+  original's `daddiu v0,zero,1` for `h = 1`), tu_00151020 0x153B50.
+- *LCG bit without the 0xFFFF mask*: `srl v0,v1,16; andi v0,1` = an rand inline returning
+  `SPR(u32, 0x15C) >> 16` (no `& 0xFFFF`) with `% 2`; with the masked `rand_sp()` the
+  `andi 0xFFFF` stays in front of the `andi 1` (0x153B50 `rand_raw`).
+- *Frame 16 bytes too small with every offset right*: a local struct is bigger than the type
+  you used - types.h `SecHit` is 0x30, the game's hit block on the stack is 0x40:
+  `typedef struct { SecHit h; u8 pad30[0x10]; } Hit40;` (0x1516C0; its trace call is compiled
+  out, the code still reads `w.h.f18.w & 0x100` of the uninitialised block).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
@@ -653,6 +678,14 @@ giving the instruction sequence and the function it was proven on.
   passed in the base register itself.
 - Never pass a helper call as an argument of another helper: the inner one is then not
   inlined (`jal vu0Sqrt`). Use a local: `s = vu0Sqrt(x); r = vu0Micro30(t, s);`.
+- Helpers called from inside another (non-static `inline`) function that is itself used twice
+  were not inlined either (`jal vu0Normalize`, `jal vu0ScaleVector`; tu_00151020 0x153B50):
+  write such a duplicated block out at each place (a `#define` of the block also works).
+- Unsolved (park on sight, batch 15): a local vector initialised from its `.data` template
+  with BOTH an element-wise `lwc1/swc1` copy and an `lq/sq` block copy into the same slot
+  (0x1589F0). Aligned struct / nested / const / partial init give only `lq/sq`; `f32[4]`
+  aligned or an unaligned struct only the element copy; a compound literal copies through a
+  temporary (frame + 0x20).
 - Vector types need 16-byte alignment: `typedef struct { f32 x, y, z, w; }
   __attribute__((aligned(16))) Vec;` (attribute before the name).
 - Only the helper's operand registers differ? Steer them like any register-allocation

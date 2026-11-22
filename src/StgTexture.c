@@ -26,6 +26,7 @@
 #include "types.h"
 #include "SecretsScene.h"
 #include "ObjAction.h"
+#include "Stage.h"
 #include "vu0.h"
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
@@ -95,7 +96,6 @@ extern int D_005830F4[];
 extern int D_005830F8[];
 extern int D_005830FC[];
 extern u8 *D_0039C5F0;
-extern float D_0039C648[2];
 
 void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 int func_001FBB50(void *a, void *b, int c, float f);
@@ -116,8 +116,6 @@ void func_001FD8E0(Obj70 *o, void *sel);
 int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
 u8 func_001FD5F0(Obj70 *o, u16 *e);
 void *func_00210650(int id);
-u8 func_00194C60(int a, int b, int c, ObjNode *e, u8 f);
-u8 func_00194BE0(int b, int c, ObjNode *e, u8 f, int d);
 void func_002075F0(int);
 void func_002068C0(void);
 void func_00207EB0(int);
@@ -137,9 +135,6 @@ u32 func_00210670(int id);
 u8 *func_00210690(int id);
 void func_00197570(Obj70 *o);
 void func_001975E0(Obj70 *o);
-u8 func_00194D70(int x, int y);
-int func_00194690(int x, int y);
-u8 func_00194DB0(int x, int y);
 extern const int D_003772E0[8];     /* direction tables (Field.c) */
 extern const int D_00377300[8];
 u8 func_002082E0(u16 *e, u8 v);

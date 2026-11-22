@@ -24,7 +24,8 @@ typedef struct Atk {
     u8 f04;             /* 0x04 */
     u8 pad05;
     u8 f06;             /* 0x06 */
-    u8 pad07[0x1E - 7];
+    u8 pad07[0x1C - 7];
+    u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
     u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
     u8 pad1F[0x28 - 0x1F];
     u32 f28;            /* 0x28 flags (0x40000000) */
@@ -406,7 +407,73 @@ u16 func_00151590(Chara *o, Chara *p, int k) {
     return r;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_001516C0);
+typedef struct { u8 pad00[0x14]; Chara *f14; u8 pad18[0xB8 - 0x18]; u32 fB8; u8 padBC[4]; } RecC0;
+extern RecC0 D_004F5940;
+extern RecC0 D_004F5A00;
+extern RecC0 D_004F5AC0;
+extern RecC0 D_004F5B80;
+int func_00278060(Chara *c);
+/* the 0x40-byte hit-test block (types.h SecHit is its first 0x30 bytes) */
+typedef struct { SecHit h; u8 pad30[0x10]; } Hit40;
+//@ func_001516C0 0x1516c0
+Chara *func_001516C0(Chara *o, f32 r) {
+    Hit40 w;
+    Vec a;
+    Vec b;
+    RecC0 *t;
+    Chara *c;
+    if (o->b19E_2) {
+        return 0;
+    }
+    t = o->f14E == 0 ? &D_004F5A00 : &D_004F5940;
+    if ((t->fB8 & 1) && !(t->fB8 & 2)) {
+        c = t->f14;
+        if (c->b198_1 && c->f11C) {
+            if (!(r * r <= vu0Distance2(&o->f90, &c->f90))) {
+                if (!c->b19E_2 && (c->m.f30->f18 & 0x400000) && !(c->m.f30->f18 & 0x8000000) &&
+                    !c->b19C_1 && func_00278060(c)) {
+                    vu0CopyVector(&a, &o->f90);
+                    vu0CopyVector(&b, &c->f90);
+                    a.y -= 50.0f;
+                    b.y -= 50.0f;
+                    w.h.f4 = &b;
+                    w.h.f0 = &a;
+                    w.h.f8 = o;
+                    w.h.fC = o->f114->f80.z;
+                    w.h.f10 = o->f114->f80.y;
+                    if (!(w.h.f18.w & 0x100)) {
+                        return c;
+                    }
+                }
+            }
+        }
+    }
+    if (D_004E2F70[0] & 2) {
+        return 0;
+    }
+    t = o->f14E == 0 ? &D_004F5AC0 : &D_004F5B80;
+    if (!(t->fB8 & 1) || (t->fB8 & 2)) {
+        return 0;
+    }
+    c = t->f14;
+    if (!c->b198_1) {
+        return 0;
+    }
+    if (!c->f11C) {
+        return 0;
+    }
+    if (!(r * r <= vu0Distance2(&o->f90, &c->f90)) && (c->m.f30->f18 & 0x400000) &&
+        !(c->m.f30->f18 & 0x8000000) && !c->b19C_1 && func_00278060(c)) {
+        vu0CopyVector(&a, &o->f90);
+        vu0CopyVector(&b, &c->f90);
+        a.y -= 50.0f;
+        b.y -= 50.0f;
+        if (!(w.h.f18.w & 0x100)) {
+            return c;
+        }
+    }
+    return 0;
+}
 
 inline void set_b19C_6(Chara *o, int v) {
     o->b19C_6 = v;
@@ -727,7 +794,80 @@ void func_001536F0(Chara *o) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00153770);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00153B50);
+void func_001D36F0(Chara *c);
+/* rand_sp() without the "& 0xFFFF": "rand_raw() % 2" gives the original's srl 16 / andi 1
+   (with rand_sp() the andi 0xFFFF stays in front of the andi 1) */
+inline u32 rand_raw(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return SPR(u32, 0x15C) >> 16;
+}
+typedef struct { u8 pad[0x82]; u16 f82; } E82;
+//@ func_00153B50 0x153b50
+int func_00153B50(Chara *o, HitPrm *p, int k, Vec *v, Atk *q, int f, int *out) {
+    Mov *mv = &o->m;
+    int id = p->f0C;
+    Mot20 *e = &o->f110->f08[id];
+    if (!(o->m.f30->f18 & 0x8000000)) {
+        func_00156EB0(o, (u8)k + 0x2C);
+        v->y = 0.0f;
+        vu0Normalize(v, v);
+        vu0ScaleVector(&mv->v10, v, -1.0f);
+        if (e->f18 & 0x20) {
+            mv->f4C = p->f0A;
+            if (p->f0B) {
+                o->m.f44 = p->f0B;
+                o->m.b9C_1 = 1;
+            }
+        } else {
+            mv->f4C = 12.0f;
+            o->m.f44 = 10.0f;
+            o->m.b9C_1 = 1;
+        }
+        return 1;
+    } else {
+        Chara *c = o->m.fA8;
+        E82 *r = (E82 *)&D_004E5BE0.e[c->f178];
+        u32 fl = q->fB8;
+        u16 h;
+        if (fl & 0x800) {
+            h = 1;
+        } else if (r) {
+            h = r->f82;
+        }
+        if ((fl & 2) || h == 0) {
+            Mov *cm = &c->m;
+            if (fl & 0x800) {
+                func_00156EB0(c, rand_raw() % 2 + 0x18);
+                func_001D36F0(c);
+            } else if (!(cm->f30->f18 & 0x40020)) {
+                func_00156EB0(c, 8);
+            }
+            func_00156EB0(o, (u8)k + 0x2C);
+            v->y = 0.0f;
+            vu0Normalize(v, v);
+            vu0ScaleVector(&mv->v10, v, -1.0f);
+            if (e->f18 & 0x20) {
+                mv->f4C = p->f0A;
+                if (p->f0B) {
+                    o->m.f44 = p->f0B;
+                    o->m.b9C_1 = 1;
+                }
+            } else {
+                mv->f4C = 12.0f;
+                o->m.f44 = 10.0f;
+                o->m.b9C_1 = 1;
+            }
+            return 1;
+        }
+        if (f) {
+            mv->f64 = 5.0f;
+            *out = 1;
+        } else {
+            func_00156EB0(o, (u8)k + 0x5E);
+        }
+        return 0;
+    }
+}
 
 //@ func_00153ED0 0x153ed0
 int func_00153ED0(Chara *o, Chara *p, Atk *q) {
@@ -1099,7 +1239,73 @@ int func_00157C70(Chara *o, int *a, int *b) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00157F00);
+void func_00203970(int side);
+/* MIN(v, 0) of an s16 (bgez + 16-bit sign extension) */
+inline s16 neg0(s16 v) {
+    if (v < 0) {
+        return v;
+    }
+    return 0;
+}
+/* the record pointer is the inline's parameter: the first read keeps 0x86(rec), the other
+   accesses go through rec + 0x80 (written in the caller, 0x80 is folded into the 0xFD60) */
+typedef struct { u8 pad0[6]; s16 f6; s16 f8; } E80;
+inline void e80_clr(Obj4F5940 *r) {
+    E80 *s = (E80 *)(r->data + 0x80);
+    s->f8 = neg0(s->f6) > 0 ? neg0(s->f6) : 0;
+}
+inline void set_b9C_2(Chara *c, int v) {
+    c->m.b9C_2 = v;
+}
+//@ func_00157F00 0x157f00
+void func_00157F00(Chara *o, int a1, int a2) {
+    Mov *mv = &o->m;
+    func_001529E0(o, a1);
+    if (a1 == 3) {
+        e80_clr(&D_004E5BE0.e[o->f178]);
+    }
+    if (mv->fA0->b198_1) {
+        Mov *pm;
+        func_001529E0(mv->fA0, a2);
+        pm = &mv->fA0->m;
+        if (o->f14E < 2 && a1 == 2) {
+            Vec d;
+            f32 t;
+            vu0SubVector(&d, &mv->fA0->f40, &o->f40);
+            d.y = 0.0f;
+            vu0Normalize(&d, &d);
+            t = vu0Micro30(d.x, d.z);
+            o->f50.y = t;
+            mv->f58 = t;
+            mv->f50 = 0.0f;
+            mv->b9C_0 = 1;
+            t = o->f50.y;
+            t += 3.1415927f;
+            if (!(t <= 3.1415927f)) {
+                t -= 6.2831855f;
+            }
+            mv->fA0->f50.y = t;
+            vu0ScaleVector(&d, &d, 120.0f);
+            vu0AddVector(&mv->fA0->f40, &o->f40, &d);
+            pm->f58 = mv->fA0->f50.y;
+            pm->f50 = 0.0f;
+            pm->b9C_0 = 1;
+        }
+        if (a2 == 3) {
+            e80_clr(&D_004E5BE0.e[mv->fA0->f178]);
+        }
+        pm->fA4 = 0;
+        pm->f95 = 0xFF;
+        pm->f96 = 0xFF;
+        set_b9C_2(mv->fA0, 0);
+    }
+    mv->fA0 = 0;
+    set_b9C_2(o, 0);
+    if (o->f14E < 2) {
+        func_002DC680(&D_004C3F50[o->f14E], 0);
+        func_00203970(o->f14E);
+    }
+}
 
 //@ func_00158270 0x158270
 f32 func_00158270(Chara *o, f32 *out) {

@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 4.456% — 504 / 4,974 game functions, 98,704 / 2,215,120 bytes** in
+complete. **Progress: 5.292% — 571 / 4,974 game functions, 117,232 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 13).
-Waiting in `staging/`: `Stage.c` (67 functions, 17,600 B) and `im_manager.c` (59+,
-being extended by batch 14).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 15).
+Waiting in `staging/`: `im_manager.c` (79 of 81 functions, 27,168 B) and
+`StateConfig.c` (a working copy of the real unit, being extended by batch 17).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,23 +94,20 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 14 (agent ad445be9ceab2e280, harness-only, capped at 12 functions): the rest of
-  `staging/im_manager.c` → `docs/notes/batch14.md`.
-- Batch 15 (the only agent in the real build): promote `staging/Stage.c` into the
-  existing `src/Stage.c` (caveat: 0x1954B0 and 0x195130 match only with the parked
-  0x194F50 compiled `static` before them — keep those as `INCLUDE_ASM` with the C saved,
-  unless 0x194F50 gets matched), then a capped large-function pass on `tu_00151020`
-  (19 functions ≥ 0x350, 44.6 KB).
-- Then: promote im_manager after batch 14 (its 7 chain functions go together; `fabs_bits`
-  and the predicates to a shared header); remaining backlog — MotionManager VU0 ≥ 0x350
-  (0x172790, 0x173380, 0x178CC0, 0x1769A0, 0x174150, 0x1718D0, 0x174ED0), tu_00332E20
-  (0x333310, 0x335370, 0x3355B0, 0x3376F0, 0x3379F0, larger ones), StgTexture 8,
-  StateConfig 20, Field; DistantView's packet builders; VU0-heavy units effect,
-  tu_0020ABD0, tu_00300B80, tu_00161620, tu_00147B30.
-- Open tool work: `rodata_range.py` (item sizes; refuses a unit not yet in `units.csv` —
-  add the row first with an empty rodata column); `--data` spacing check; mwccgap
-  `INCLUDE_RODATA` string items. `tools/split_stats.py` / `tools/shift_test.py` not
-  re-run since per-unit asm.
+- Batch 17 (agent a939a76bbeee8a5f2, harness-only, capped at 12 functions): works on
+  `staging/StateConfig.c`, a copy of `src/StateConfig.c` (it can replace the real file
+  unchanged once verified) → `docs/notes/batch17.md`.
+- Batch 18 (the only agent in the real build, capped): promote `staging/im_manager.c`
+  into the existing `src/im_manager.c` (promotion list: `docs/notes/batch16.md`), then a
+  few large functions (im_manager 0x224AC0; tu_00151020 0x153770, 0x15C240, 0x151C00).
+- Then: promote the StateConfig copy; remaining large functions of tu_00151020 (16 left,
+  ~42 KB); MotionManager VU0 ≥ 0x350; tu_00332E20; StgTexture 8; Field; DistantView's
+  packet builders; VU0-heavy units effect, tu_0020ABD0, tu_00300B80, tu_00161620,
+  tu_00147B30; then unnamed `tu_*` units by the unit template (small → chain → mid →
+  large/VU0).
+- Open tool work: `rodata_range.py` (item sizes; needs the unit row first); `--data`
+  spacing check; mwccgap `INCLUDE_RODATA` string items. `tools/split_stats.py` /
+  `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 
@@ -262,8 +259,26 @@ Number: `tools/dk.sh ninja progress`.
   one register — MWCC inline asm refuses an output named twice); 0x224AC0 (0x9C0, VU0)
   not attempted (structure notes in `docs/notes/batch16.md` §6). Full promotion list
   (statics + order, rodata items, `fabs_bits`) in the same notes.
+- 2026-11-22: **Batch 15** → 5.292% (571 functions, 50 C units). `Stage.c` promoted:
+  65 of 72 functions are C (rodata 0x3775E8–0x3777C8; region tables spaced correctly on
+  the first build); 7 stay asm — 5 parked plus 0x195130 / 0x1954B0, which wait for
+  0x194F50 (87.3%, register colouring) to become static C. New `include/Stage.h`.
+  `tu_00151020`: +3 large VU0 functions (0x1516C0, 0x157F00, 0x153B50), 2 parked
+  (0x1589F0 86.3%, 0x156AF0 96.7%); now 53 of 72. Notes: `docs/notes/batch15.md`.
 
 ## Lessons learned
+
+- Large functions in a unit whose pieces are NOT yet all known are slower: tu_00151020's
+  first large-function pass gave ~83 B per run overall (vs ~360 B/run in Stage /
+  im_manager), 3 of 5 matched. Expect the first large functions of a unit to be
+  expensive and the later siblings cheap.
+- New unsolved residual: a local vector copied from its `.data` template twice into the
+  same slot (element-wise lwc1/swc1 AND block lq/sq) — likely MWCC aggregate-initialiser
+  behaviour (tu_00151020 0x1589F0).
+- VU0 helpers inside a NON-static inline function used twice are not inlined
+  (`jal vu0Normalize`): write the block out, or make the wrapper `static inline`.
+- Declaration order decides s-registers only for declarations with initialisers; a frame
+  16 bytes too small with all offsets right means a local struct is bigger than assumed.
 
 - im_manager went from 0 to 89% of its bytes in four staging sessions (batches 11, 12,
   14, 16): small functions → dependency chain → mid-sized → large/VU0. That sequence is

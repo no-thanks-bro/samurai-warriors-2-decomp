@@ -68,7 +68,6 @@ extern void func_00355010(int, int);
 extern DemoPair D_00364A80[19]; /* .data */
 extern StageTbl D_00378680;
 extern int D_004E2E38[];
-extern int D_004E2F7C[];
 extern u8 D_004E5C68[];
 extern Flags16 D_0058DE23;
 extern Flags16 D_0058E0B3;

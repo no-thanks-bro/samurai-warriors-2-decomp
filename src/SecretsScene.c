@@ -91,7 +91,6 @@ extern void func_0025FFA0(SecretScene *);
 extern float func_00341060(void *);
 extern void func_00341520(HitObj *);
 
-extern int D_0039C4A8;
 extern Flags4C4360 D_004C4360;
 extern SecretScene D_00582DE0;
 extern u8 D_00582EB0[0x120];
