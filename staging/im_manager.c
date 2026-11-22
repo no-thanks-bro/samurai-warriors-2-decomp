@@ -1,12 +1,12 @@
 /* im_manager.c -- 0x223470-0x22AB40 (81 functions, 0x76D0 bytes), staging copy (batches
-   11, 12, 14: 71 of 81 match; not done: 0x223760, 0x223EB0, 0x2241A0, 0x224AC0, 0x2254F0,
-   0x225BF0, 0x227E80, 0x228730, 0x228A50, 0x228D40).
+   11, 12, 14, 16: 79 of 81 match; not done: 0x223EB0 (parked under #if 0, 90.4 %),
+   0x224AC0 (not attempted)).
    Harness only: tools/dk.sh python3 tools/mwcc_try.py staging/im_manager.c --data
    The unit is still an asm unit in the build; functions here are in address order, the
    ones not done yet are simply absent. A manager of 0xC8-byte records (Rec, table at
    Mgr.f88, count Mgr.f8C) driven by small byte-code scripts (Scr: f08 = current command,
    f18/f1C = argument byte streams, command tables D_00369F60 / D_0039C100).
-   See docs/notes/batch11.md, batch12.md, batch14.md. */
+   See docs/notes/batch11.md, batch12.md, batch14.md, batch16.md. */
 
 #include "common.h"
 #include "types.h"
@@ -53,8 +53,11 @@ typedef struct {
     f32 f6C;            /* 0x6C */
     f32 f70;            /* 0x70 rectangle x0 */
     f32 f74;            /* 0x74 y0 */
-    u8 pad78[0x88 - 0x78];
-    f32 f88;            /* 0x88 x1 */
+    f32 f78;            /* 0x78 corner 2 (x1, y0), rotated (func_00223EB0) */
+    f32 f7C;
+    f32 f80;            /* 0x80 corner 3 (x0, y1) */
+    f32 f84;
+    f32 f88;            /* 0x88 x1 (corner 4) */
     f32 f8C;            /* 0x8C y1 */
     f32 f90;            /* 0x90 1 / texture width (func_00223540) */
     f32 f94;            /* 0x94 1 / texture height */
@@ -65,7 +68,7 @@ typedef struct {
     f32 fA8;            /* 0xA8 */
     int fAC;            /* 0xAC id (-1 = none) */
     int fB0;            /* 0xB0 (-1) */
-    u8 padB4[0xB8 - 0xB4];
+    int fB4;            /* 0xB4 alpha 0..0x80 (func_00223EB0) */
     u8 *fB8;            /* 0xB8 texture (func_00223540) */
     int fBC;            /* 0xBC 0x80 */
     int fC0;            /* 0xC0 0x80 */
@@ -114,6 +117,24 @@ typedef struct {
 typedef Im Mgr;
 typedef Im Scr;
 
+/* animated texture of the 0x143F80 unit (Im.f94 / f9C; func_00144020 / func_00144060) [I] */
+typedef struct {
+    u8 pad00[8];
+    u16 f08;            /* 0x08 width */
+    u16 f0A;            /* 0x0A height */
+    u32 f0C;            /* 0x0C number of frames */
+} ImAnimHdr;
+
+typedef struct {
+    u8 pad00[8];
+    ImAnimHdr *f08;     /* 0x08 */
+    u8 pad0C[4];
+    void *f10;          /* 0x10 texture data (func_00107080) */
+} ImAnim;
+
+void func_00143F80(ImAnim *a, u32 frame);
+u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
+
 
 extern void (*D_00369F60[])(Scr *s);    /* .data, 27 command handlers (opcode [5]) */
 extern void (*D_0039C100[1])(Scr *s);   /* .sdata, handler for opcode [4] == 0 */
@@ -126,7 +147,7 @@ extern int func_00102090(void);
 u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);
 void func_00228D40(Scr *s);
 void func_00226660(Scr *s);
-void func_00223EB0(void *a, Rec *r);
+void func_00223EB0(Im *m, Rec *r);
 void func_00227E80(Mgr *m, Rec *r);
 void func_00144020(void *p);
 
@@ -190,7 +211,7 @@ static inline u32 rnd_n(int n) {
 }
 
 //@ func_002234B0 0x2234b0
-void func_002234B0(int *a, int n) {
+static void func_002234B0(int *a, int n) {
     int i;
     for (i = 0; i < n; i++) {
         int j = rnd_n(n);
@@ -211,14 +232,68 @@ void func_00223540(Rec *r, u8 *src) {
     r->f9C = (f32)(t->h - 1) / func_00223470(t->h);
 }
 
+/* static: func_002254F0 (and the parked func_00223EB0) keep f5 / f12 / f13 / v0 / v1 / t2
+   (func_00223EB0: f5-f8 / f12 / f13 / v1) across its calls */
 //@ func_002236C0 0x2236c0
-void func_002236C0(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
+static void func_002236C0(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
     f32 dx = *x - cx;
     f32 dy = *y - cy;
     *x = dx * vu0Micro10(a) + dy * vu0Micro00(a);
     *y = dy * vu0Micro10(a) - dx * vu0Micro00(a);
     *x += cx;
     *y += cy;
+}
+
+typedef struct { int x, y, z, w; } __attribute__((aligned(16))) ImIVec;
+
+/* GS XYZ of screen point (x, y) (12.4 fixed point via vftoi4; y scaled 640/480 * 448/512
+   and divided by SPR 0x154 around 0x8000) at depth 0xFFFE - z; v / iv are the caller's (an
+   inline's own locals get a stack slot pair per call; a macro version was 83 %) */
+static inline u64 im_xyz(QVec *v, ImIVec *iv, f32 x, f32 y, int z) {
+    v->x = x;
+    v->y = y;
+    v->z = 0.0f;
+    v->w = 0.0f;
+    vu0FTOI4Vector(iv, v);
+    return SCE_GS_SET_XYZ(iv->x + 0x7000, (iv->y * 640 / 480 * 448 / 512 - 0xE00) / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
+}
+
+/* the same for the point (*x, *y) at depth 0xFFFE - *z, all read in the body (x / y before the
+   VU0 block, z after it) and the result through a local (func_002241A0; returning the
+   expression directly or passing values instead of pointers did not match) */
+static inline u64 im_xyzp(QVec *v, ImIVec *iv, f32 *x, f32 *y, int *z) {
+    int zz;
+    u64 d;
+    v->x = *x;
+    v->y = *y;
+    v->z = 0.0f;
+    v->w = 0.0f;
+    vu0FTOI4Vector(iv, v);
+    zz = *z;
+    d = SCE_GS_SET_XYZ(iv->x + 0x7000, (iv->y * 640 / 480 * 448 / 512 - 0xE00) / SPR(int, 0x154) + 0x8000, 0xFFFE - zz);
+    return d;
+}
+
+/* the same for a point in two stack locals, read in the body (*x first; value arguments
+   are evaluated right to left: func_002254F0) */
+static inline u64 im_xyz2(QVec *v, ImIVec *iv, f32 *x, f32 *y, int z) {
+    v->x = *x;
+    v->y = *y;
+    v->z = 0.0f;
+    v->w = 0.0f;
+    vu0FTOI4Vector(iv, v);
+    return SCE_GS_SET_XYZ(iv->x + 0x7000, (iv->y * 640 / 480 * 448 / 512 - 0xE00) / SPR(int, 0x154) + 0x8000, 0xFFFE - z);
+}
+
+/* the four XYZ words (p[6], p[9], p[12], p[15]) of a textured quad */
+//@ func_00223760 0x223760
+void func_00223760(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1) {
+    ImIVec iv;
+    QVec v;
+    p[6] = im_xyz(&v, &iv, x0, y0, z);
+    p[9] = im_xyz(&v, &iv, x1, y0, z);
+    p[12] = im_xyz(&v, &iv, x0, y1, z);
+    p[15] = im_xyz(&v, &iv, x1, y1, z);
 }
 
 //@ func_00223AB0 0x223ab0
@@ -234,7 +309,7 @@ static Rec *func_00223AB0(Mgr *m, int id) {
 }
 
 //@ func_00223B00 0x223b00
-Rec *func_00223B00(Mgr *m) {
+static Rec *func_00223B00(Mgr *m) {
     int i;
     for (i = 0; i < m->f8C; i++) {
         Rec *r = &m->f88[i];
@@ -324,10 +399,118 @@ void func_00223DE0(void **t, int k) {
     }
 }
 
+/* PARKED func_00223EB0: 90.4 % (20 bad, all in the +-1200 clamp). Residual: FPU colouring of
+   an EE max.s/min.s clamp - the original loads both constants first (lui a0 / lui v1) and
+   writes both instructions into one register (max.s f8,f3,f1; min.s f8,f8,f0; x in f3);
+   every C form here gives max.s f2,f7,f1; min.s f8,f2,f0 (x in f7). An asm that names %0
+   twice is refused by MWCC ("illegal operand", =f / +f, volatile / noreorder). Tried: two
+   asms (=f, +f, volatile, macro), nested min(max()), separate pre-clamp locals, declaration
+   orders. Everything else (incl. f12 / f13 / v1 kept across func_002236C0) matched with
+   func_002236C0 static - make it static when this matches. */
+#if 0
+/* clamp x to [lo, hi] with EE max.s + min.s (cf. fminf_ee in src/SecretsScene.c) */
+static inline f32 fclamp_ee(f32 x, f32 lo, f32 hi) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(x), "f"(lo));
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(r), "f"(hi));
+    return r;
+}
+
+/* screen rectangle of a record: scaled texture size (f20 / f30, max 2000), centred on
+   (f00, f04) (+ record fB0's position with fA0 & 0x100; centred on the screen with fA0 & 8 /
+   0x10), clamped to +-1200, its four corners f70..f8C rotated by f50; alpha fB4 */
+// parked: func_00223EB0 0x223eb0
+void func_00223EB0(Im *m, Rec *r) {
+    TexInfo *t = func_001072C0(r->fB8);
+    f32 sx = (0.0f > r->f20) ? 0.0f : r->f20;
+    f32 w = (int)t->w * sx;
+    f32 sy = (0.0f > r->f30) ? 0.0f : r->f30;
+    f32 h = (int)t->h * sy;
+    f32 x;
+    f32 y;
+    f32 cx;
+    f32 cy;
+    w = (2000.0f > w) ? w : 2000.0f;
+    h = (2000.0f > h) ? h : 2000.0f;
+    x = 0.0f + r->f00 - 0.5f * (w - (int)t->w);
+    y = 0.0f + r->f04 - 0.5f * (h - (int)t->h);
+    if (r->fA0 & 0x100) {
+        Rec *o = func_00223AB0(m, r->fB0);
+        if (o) {
+            x += o->f00;
+            y += o->f04;
+        }
+    }
+    if (r->fA0 & 8) {
+        x = 0.5f * (512.0f - w);
+    }
+    if (r->fA0 & 0x10) {
+        y = 0.5f * (384.0f - h);
+    }
+    x = fclamp_ee(x, -1200.0f, 1200.0f);
+    y = fclamp_ee(y, -1200.0f, 1200.0f);
+    r->f70 = x;
+    r->f74 = y;
+    cx = 0.0f + x + 0.5f * w;
+    cy = 0.0f + y + 0.5f * h;
+    func_002236C0(&r->f70, &r->f74, cx, cy, r->f50);
+    w = x + w - 1.0f;
+    r->f78 = w;
+    r->f7C = y;
+    func_002236C0(&r->f78, &r->f7C, cx, cy, r->f50);
+    h = y + h - 1.0f;
+    r->f80 = x;
+    r->f84 = h;
+    func_002236C0(&r->f80, &r->f84, cx, cy, r->f50);
+    r->f88 = w;
+    r->f8C = h;
+    func_002236C0(&r->f88, &r->f8C, cx, cy, r->f50);
+    r->fB4 = (int)(128.0f * r->f40);
+    if (r->fA0 & 4) {
+        r->fB4 = (int)(128.0f * r->f40 * m->f2C);
+    }
+    r->fB4 = (r->fB4 < 0) ? 0 : r->fB4;
+    r->fB4 = (r->fB4 > 0x80) ? 0x80 : r->fB4;
+}
+#endif
+
+/* GS ST word from two floats' bits (stack locals read back with lwu) */
+#define GS_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
+
+/* draw a record as one textured quad: rectangle (func_00223EB0), XYZ / ST / RGBAQ words */
+//@ func_002241A0 0x2241a0
+void func_002241A0(Im *m, Rec *r, u64 *p) {
+    f32 s;
+    f32 t;
+    QVec v;
+    ImIVec iv;
+    func_00223EB0(m, r);
+    p[6] = im_xyzp(&v, &iv, &r->f70, &r->f74, &r->fA4);
+    p[9] = im_xyzp(&v, &iv, &r->f78, &r->f7C, &r->fA4);
+    p[12] = im_xyzp(&v, &iv, &r->f80, &r->f84, &r->fA4);
+    p[15] = im_xyzp(&v, &iv, &r->f88, &r->f8C, &r->fA4);
+    s = r->f90;
+    t = r->f94;
+    p[5] = GS_ST(s, t);
+    s = r->f98;
+    t = r->f94;
+    p[8] = GS_ST(s, t);
+    s = r->f90;
+    t = r->f9C;
+    p[11] = GS_ST(s, t);
+    s = r->f98;
+    t = r->f9C;
+    p[14] = GS_ST(s, t);
+    p[4] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, r->fB4, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, r->fB4, 0x3F800000);
+    p[10] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, r->fB4, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, r->fB4, 0x3F800000);
+}
+
 /* alpha (0..128) of point (x, y) in rectangle b[0..3] with fade widths b[6] left, b[4]
    top, b[7] right, b[5] bottom; 0 outside */
 //@ func_002246A0 0x2246a0
-f32 func_002246A0(f32 *b, f32 x, f32 y) {
+static f32 func_002246A0(f32 *b, f32 x, f32 y) {
     f32 a = 128.0f;
     f32 t;
     f32 e0;
@@ -430,6 +613,98 @@ void func_00225480(void *a, f32 *out, Rec *r) {
     out[1] = r->f74 + 1.0f;
     out[2] = r->f88 - 1.0f;
     out[3] = r->f8C - 1.0f;
+}
+
+/* a fan of 5 triangles: centre (cx, cy) with colour (r, g, b, 128 * alpha), rim point
+   (x, y) rotated 5 times by a / 5 about the centre, rim alpha 0 (GS words p[3..16]) */
+//@ func_002254F0 0x2254f0
+void func_002254F0(u64 *p, int z, int r, int g, int b, f32 cx, f32 cy, f32 x, f32 y, f32 a, f32 alpha) {
+    f32 px;
+    f32 py;
+    ImIVec iv;
+    QVec v;
+    p[4] = im_xyz(&v, &iv, cx, cy, z);
+    px = x;
+    py = y;
+    p[6] = im_xyz(&v, &iv, x, y, z);
+    func_002236C0(&px, &py, cx, cy, a / 5.0f);
+    p[8] = im_xyz2(&v, &iv, &px, &py, z);
+    func_002236C0(&px, &py, cx, cy, a / 5.0f);
+    p[10] = im_xyz2(&v, &iv, &px, &py, z);
+    func_002236C0(&px, &py, cx, cy, a / 5.0f);
+    p[12] = im_xyz2(&v, &iv, &px, &py, z);
+    func_002236C0(&px, &py, cx, cy, a / 5.0f);
+    p[14] = im_xyz2(&v, &iv, &px, &py, z);
+    func_002236C0(&px, &py, cx, cy, a / 5.0f);
+    p[16] = im_xyz2(&v, &iv, &px, &py, z);
+    p[3] = SCE_GS_SET_RGBAQ(r, g, b, (f32)(int)(128.0f * alpha), 0x3F800000);    /* (u64)float: __fixunssfdi = func_00124A58 */
+    p[5] = SCE_GS_SET_RGBAQ(r, g, b, 0, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(r, g, b, 0, 0x3F800000);
+    p[9] = SCE_GS_SET_RGBAQ(r, g, b, 0, 0x3F800000);
+    p[11] = SCE_GS_SET_RGBAQ(r, g, b, 0, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(r, g, b, 0, 0x3F800000);
+    p[15] = SCE_GS_SET_RGBAQ(r, g, b, 0, 0x3F800000);
+}
+
+/* draw mode 0x2000: the record's rectangle with fade width w on all sides as a 3 x 3 grid
+   (func_00224840 edges): quarter-circle fans (func_002254F0, t[5..8]) in the corners,
+   quads (t[0..4]) with per-vertex alpha f40 * func_002246A0 elsewhere */
+//@ func_00225BF0 0x225bf0
+void func_00225BF0(Im *m, Rec *r, void **t, f32 w) {
+    f32 b[8];
+    f32 xs[4];
+    f32 ys[4];
+    ImIVec iv;
+    QVec v;
+    int al[4];
+    int i;
+    int j;
+    int k;
+    int n = 0;
+    int q = 0;
+    u64 *p;
+    func_00223EB0(m, r);
+    b[0] = r->f70;
+    b[1] = r->f74;
+    b[2] = r->f88;
+    b[3] = r->f8C;
+    b[4] = w;
+    b[5] = w;
+    b[6] = w;
+    b[7] = w;
+    func_00224840(b, xs, ys, b[0], b[1], b[2], b[3]);
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < 3; j++) {
+            k = j + i * 3;
+            if (k == 0) {
+                p = t[5 + n++];
+                func_002254F0(p, r->fA4, r->fBC, r->fC0, r->fC4, xs[i + 1], ys[j + 1], xs[i + 1], ys[j], 1.5707964f, r->f40);
+            } else if (k == 2) {
+                p = t[5 + n++];
+                func_002254F0(p, r->fA4, r->fBC, r->fC0, r->fC4, xs[i + 1], ys[j], xs[i], ys[j], 1.5707964f, r->f40);
+            } else if (k == 6) {
+                p = t[5 + n++];
+                func_002254F0(p, r->fA4, r->fBC, r->fC0, r->fC4, xs[i], ys[j + 1], xs[i + 1], ys[j + 1], 1.5707964f, r->f40);
+            } else if (k == 8) {
+                p = t[5 + n++];
+                func_002254F0(p, r->fA4, r->fBC, r->fC0, r->fC4, xs[i], ys[j], xs[i], ys[j + 1], 1.5707964f, r->f40);
+            } else {
+                al[0] = (int)(r->f40 * func_002246A0(b, xs[i], ys[j]));
+                al[1] = (int)(r->f40 * func_002246A0(b, xs[i + 1], ys[j]));
+                al[2] = (int)(r->f40 * func_002246A0(b, xs[i], ys[j + 1]));
+                al[3] = (int)(r->f40 * func_002246A0(b, xs[i + 1], ys[j + 1]));
+                p = t[q++];
+                p[4] = im_xyzp(&v, &iv, &xs[i], &ys[j], &r->fA4);
+                p[6] = im_xyzp(&v, &iv, &xs[i + 1], &ys[j], &r->fA4);
+                p[8] = im_xyzp(&v, &iv, &xs[i], &ys[j + 1], &r->fA4);
+                p[10] = im_xyzp(&v, &iv, &xs[i + 1], &ys[j + 1], &r->fA4);
+                p[3] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, al[0], 0x3F800000);
+                p[5] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, al[1], 0x3F800000);
+                p[7] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, al[2], 0x3F800000);
+                p[9] = SCE_GS_SET_RGBAQ(r->fBC, r->fC0, r->fC4, al[3], 0x3F800000);
+            }
+        }
+    }
 }
 
 //@ func_002263B0 0x2263b0
@@ -696,6 +971,25 @@ void func_00227CC0(Im *m, f32 dt) {
     }
 }
 
+/* start a record when its time comes, free it when it has ended (unless fA0 & 0x20); with
+   fA0 & 0x200 it holds its "out" phase until record fB0 is in its own */
+//@ func_00227E80 0x227e80
+void func_00227E80(Mgr *m, Rec *r) {
+    if (!(r->fA0 & 0x80) && !rec_wait(m, r)) {
+        r->fA0 |= 0x80;
+        r->fA8 = 0.0f;
+    }
+    if (rec_ended(m, r) && !(r->fA0 & 0x20)) {
+        func_00223B50(r);
+    }
+    if (r->fA0 & 0x200) {
+        Rec *o = func_00223AB0(m, r->fB0);
+        if (o && rec_out(m, o) && !rec_out(m, r)) {
+            r->f68 = r->fA8;
+        }
+    }
+}
+
 //@ func_00228140 0x228140
 void func_00228140(Mgr *m) {
     int i;
@@ -790,6 +1084,146 @@ void func_00228630(int a, int k) {
         func_001053D0(p, k);
     }
     func_00228310(0, a, a, a, 0x80, k);
+}
+
+/* records 1000 / 1001 (Im.f94 / f9C sprites), then one record (id 1002 + i) per unlocked
+   picture i of 24 (game-state bit k(i)); script entry 0x6C for the current one
+   (D_004E2DC4[0]), 0x68 for the others; at most 15 kept (random others freed) */
+//@ func_00228730 0x228730
+void func_00228730(Im *m) {
+    int ids[24];
+    int i;
+    int k;
+    int n;
+    int *p;
+    Rec *r = func_00223B00(m);
+    r->fAC = 1000;
+    r->fA0 |= 1;
+    r->fA0 |= 0x20;
+    r->f60 = 99999.0f;
+    r->fB8 = 0;
+    r = func_00223B00(m);
+    r->fAC = 1001;
+    r->fA0 |= 1;
+    r->fA0 |= 0x20;
+    r->f60 = 99999.0f;
+    r->fB8 = 0;
+    m->f84 = 0.0f;
+    for (i = 0; i < 24; i++) {
+        ids[i] = i;
+        k = 0;
+        switch (i) {
+        case 0: k = 0; break;
+        case 1: k = 1; break;
+        case 2: k = 2; break;
+        case 3: k = 3; break;
+        case 4: k = 4; break;
+        case 5: k = 5; break;
+        case 6: k = 7; break;
+        case 7: k = 8; break;
+        case 8: k = 9; break;
+        case 9: k = 10; break;
+        case 10: k = 11; break;
+        case 11: k = 13; break;
+        case 12: k = 14; break;
+        case 13: k = 15; break;
+        case 14: k = 16; break;
+        case 15: k = 17; break;
+        case 16: k = 18; break;
+        case 17: k = 19; break;
+        case 18: k = 20; break;
+        case 19: k = 21; break;
+        case 20: k = 22; break;
+        case 21: k = 23; break;
+        case 22: k = 24; break;
+        case 23: k = 25; break;
+        }
+        if (D_004DEAB0.flags[k >> 3] & (u8)(1 << (k % 8))) {
+            r = func_00223B00(m);
+            if (i == D_004E2DC4[0]) {
+                func_002281B0(r, (u8 *)m->f80 + m->f80[0x6C / 4]);
+            } else {
+                func_002281B0(r, (u8 *)m->f80 + m->f80[0x68 / 4]);
+            }
+            r->fAC = i + 1002;
+            r->fA4 = 5;
+            r->fA0 |= 1;
+            func_00223540(r, (u8 *)m->f80 + m->f80[(u32)i + 2]);    /* (u32): no i * 4 induction variable */
+            m->f84 += 1.0f;
+        }
+    }
+    n = (int)m->f84 - 15;
+    if (n > 0) {
+        func_002234B0(ids, 24);
+        for (i = 0, p = ids; i < 24; i++, p++) {
+            r = func_00223AB0(m, *p + 1002);
+            if (r && *p != D_004E2DC4[0]) {
+                func_00223B50(r);
+                n--;
+            }
+            if (n <= 0) {
+                break;
+            }
+        }
+        m->f84 = 15.0f;
+    }
+}
+
+/* full-screen animated texture (Im.f94 / f9C, a random frame) as a sprite scaled by the
+   record's f20 / f30 (512 x 448 at 1.0, max 0xFA0), placed at (f00, f04), alpha 128 * f40 */
+//@ func_00228A50 0x228a50
+void func_00228A50(ImAnim *a, Rec *r) {
+    ImAnimHdr *h = a->f08;
+    u64 *p;
+    f32 sx;
+    f32 sy;
+    int w;
+    int ht;
+    int x;
+    int y;
+    int al;
+    func_00143F80(a, ((u32)func_00102090() >> 1) % h->f0C);
+    p = func_00105980(func_00107080(a->f10, 0, 0, 0, h->f08, h->f0A), 0);
+    sx = (0.0f > r->f20) ? 0.0f : r->f20;
+    w = (int)(512.0f * sx);
+    sy = (0.0f > r->f30) ? 0.0f : r->f30;
+    ht = (int)(448.0f * sy);
+    w = (w < 0xFA0) ? w : 0xFA0;
+    ht = (ht < 0xFA0) ? ht : 0xFA0;
+    x = (int)r->f00 - ((w - 0x200) >> 1);
+    y = (int)r->f04 - ((ht - 0x1C0) >> 1);
+    al = (int)(128.0f * r->f40);
+    p[6] = SCE_GS_SET_XYZ((x << 4) + 0x7000, ((y << 4) - 0xE00) / SPR(int, 0x154) + 0x8000, 0xFFF6);
+    p[8] = SCE_GS_SET_XYZ(((w + x) << 4) + 0x7000, (((ht + y) << 4) - 0xE00) / SPR(int, 0x154) + 0x8000, 0xFFF6);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(((h->f08 - 1) << 4) | 8, ((h->f0A - 1) << 4) | 8);
+    PKTDMA(0x30000005, (u32)p);
+    PKT32(0x13000000);
+    PKT32(0x51000005);
+}
+
+/* with Im.f00 & 0x10: draw records 1000 (Im.f94) and 1001 (Im.f9C) and the fades */
+//@ func_00228D40 0x228d40
+void func_00228D40(Scr *s) {
+    Rec *a = func_00223AB0(s, 1000);
+    Rec *b = func_00223AB0(s, 1001);
+    if (s->f00 & 0x10) {
+        if (rec_draw(s, a)) {
+            func_002263B0(9);
+            func_00228A50(s->f94, a);
+            func_00228530(s->f30, 9);
+            func_00228630(s->f30, 9);
+        }
+        if (rec_draw(s, b)) {
+            func_002263B0(9);
+            func_00228A50(s->f9C, b);
+            if (!rec_out(s, a)) {
+                func_00228530(s->f30, 9);
+                func_00228630(s->f30, 9);
+            }
+        }
+    }
 }
 
 //@ func_00229070 0x229070

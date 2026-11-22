@@ -255,8 +255,28 @@ Number: `tools/dk.sh ninja progress`.
   yet.** Remaining 10 (12,224 B): VU0 0x223760, 0x2241A0, 0x224AC0, 0x2254F0, 0x225BF0;
   plain 0x223EB0, 0x227E80, 0x228730 (owns jump table 0x37BE30), 0x228A50, 0x228D40.
   Promotion notes (statics, chains, `fabs_bits`): `docs/notes/batch14.md`.
+- 2026-11-22: **Batch 16 (staging): `im_manager.c` now 79 / 81 (27,168 of 30,416 B =
+  89%)** — harness re-run by the main session: exit 0, 79/79, data clean (jump table
+  0x37BE30 + literal 0x37BE90). +8 functions, +8,976 B. **Still in `staging/` — not
+  counted yet.** Left: 0x223EB0 parked at 90.4% (EE `max.s`/`min.s` clamp written into
+  one register — MWCC inline asm refuses an output named twice); 0x224AC0 (0x9C0, VU0)
+  not attempted (structure notes in `docs/notes/batch16.md` §6). Full promotion list
+  (statics + order, rodata items, `fabs_bits`) in the same notes.
 
 ## Lessons learned
+
+- im_manager went from 0 to 89% of its bytes in four staging sessions (batches 11, 12,
+  14, 16): small functions → dependency chain → mid-sized → large/VU0. That sequence is
+  the template for a unit.
+- New idioms (`docs/notes/batch16.md`): an inline helper's value arguments are evaluated
+  before its body (pass pointers and dereference in the body when the original reads
+  some fields before a VU0 block and others after); an inline's own locals get one stack
+  slot set per call (pass the caller's locals by pointer for a single pair);
+  `(u64)` of a float in a GS macro is `jal __fixunssfdi` (func_00124A58);
+  `m->f80[(u32)i + 2]` stops an `i*4` induction variable; compute a call's pointer
+  argument in a statement before the call when the original loads it first.
+- New open residual: an EE `max.s`/`min.s` clamp whose two instructions share one output
+  register (0x223EB0) — MWCC inline asm cannot name an output twice.
 
 - **Best session shape so far:** one unit whose structs/helpers are already pinned, 12
   functions in ascending size, hard cap → 12 of 12 matched (10 on first compile),
