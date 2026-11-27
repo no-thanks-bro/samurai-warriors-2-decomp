@@ -453,8 +453,31 @@ Number: `tools/dk.sh ninja progress`.
   only). `Chara` + 0x118 is an anonymous union (`int f118` / `u8 b118`);
   `include/effect.h` gained three prototypes; guide §6 has the batch 38 and batch 40
   idiom blocks. Notes: `docs/notes/batch40.md`.
+- 2026-11-28: **Batch 41 (staging, new unit): `ModelSugo6.c` 28 / 57 (2,864 of 12,976 B
+  = 22%)** — harness re-run by the main session: exit 0, 28/28. 30 attempted, 28 matched
+  (25 on their group's first compile), 16 runs, ~305k tokens. The unit is the
+  board-game ("sugoroku") mode's model objects; one block struct `SgBlk D_005C5C30`
+  (0x1F0) serves all matches (the file map's .bss start for the unit should probably be
+  0x5C5C30, not 0x5C5C48). **`staging/ModelSugo6.c` is a from-scratch file (address
+  order, `/* func_X: asm */` placeholders); the unit is still plain asm in the build.**
+  Parked: 0x2E64B0 (94.4%, constant-temp colouring of pi), 0x2E7080 (89.5%, FPU
+  colouring). 27 not attempted; next 0x2E7BC0, the pair 0x2E78E0 / 0x2E79A0, 0x2E8280,
+  0x2E86D0, 0x2E87D0, 0x2E8420. Promotion list (effect.h / model.h additions, cast
+  macros `MI_B166` / `MI_B167`, rodata externs): `docs/notes/batch41.md`.
 
 ## Lessons learned
+
+- Opening a new unit with the reload model in hand: declaring the unit's work block as
+  ONE struct global from the start (`extern SgBlk D_005C5C30;`) matched 28 functions with
+  no re-read residual at all — make "one struct per work block" the default when opening
+  a unit, instead of separate incomplete-array externs.
+- The alias rule also orders the schedule: with an incomplete array a pointer store is
+  scheduled above a later load from it; with a sized array the loads stay first.
+- New idioms (`docs/notes/batch41.md`): `abs.s` with a matching constraint
+  (`"abs.s %0, %0" : "=f"(r) : "0"(x)`); write `D.a[i] = alloc(..); p = D.a[i];` to get
+  the slot address computed before the call; `SgBlk *const b = &D;` with early reads as
+  `D.x` and later ones as `b->x` keeps the base register only for the later accesses;
+  a table after a header kept as its own pointer: `e = (Ent *)(t + 1);`.
 
 - A staging agent's "new field" may land on an existing field of another width
   (`CHR_B118` vs `int f118`, 27 users): an anonymous union gives the byte view without
