@@ -17,6 +17,8 @@
 #include "SecretsScene.h"
 #include "MotionManager.h"
 #include "vu0.h"
+#include "macros.h"
+#include "effect.h"
 
 typedef struct {
     float v[4];
@@ -66,8 +68,6 @@ typedef struct {
 } HitObj;
 
 extern void func_00102380(void (*)(void));
-extern void func_001CFB80(void);
-extern void func_001D1F60(void *, int);
 extern void func_002121D0(HitObj *);
 extern float func_002126F0(void *);
 extern float func_00212BE0(void *);
@@ -104,15 +104,15 @@ inline float fminf_ee(float a, float b) {
 //@ func_001FA130 0x1FA130
 void func_001FA130(void) {
     D_00582DE0.buf = func_001026A0(1, 0x891, 0, 1, 0, 0, "SecretsScene.c", 11);
-    func_001D1F60(D_00582EB0, 0x30);
-    func_001D1F60(D_00582FD0, 0x30);
+    func_001D1F60((struct Fx5765A0 *)D_00582EB0, 0x30);
+    func_001D1F60((struct Fx5765A0 *)D_00582FD0, 0x30);
     D_00582DE0.mode = 3;
 }
 
 //@ func_001FA1A0 0x1FA1A0
 void func_001FA1A0(void) {
-    func_001D1F60(D_00582EB0, 0x30);
-    func_001D1F60(D_00582FD0, 0x30);
+    func_001D1F60((struct Fx5765A0 *)D_00582EB0, 0x30);
+    func_001D1F60((struct Fx5765A0 *)D_00582FD0, 0x30);
 }
 
 //@ func_001FA1E0 0x1FA1E0
@@ -286,7 +286,6 @@ int func_001FA7F0(Chara *p) {
 /* func_001FA870 / func_001FAA80: a hit test with VU0 helpers. The work area is the
    scratchpad 0x700006E0..0x7000073F: 0x6E0 difference vector, 0x6F0 its normal, 0x700 its
    length, 0x708/0x709 bytes, 0x720 a SecHit copy (func_001FA870 only). */
-#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define SPR_HIT ((SecHit *)0x70000720)      /* a macro: a local pointer is kept in s0 */
 /* SecHit and func_00342130: include/types.h */
 extern int func_00341AD0(SecHit *);

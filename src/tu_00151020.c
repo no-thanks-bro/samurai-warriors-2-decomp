@@ -13,8 +13,9 @@
 #include "ModelManager.h"
 #include "tu_00161620.h"
 #include "MotionManager.h"
+#include "macros.h"
+#include "effect.h"
 
-#define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define SPR_VEC ((void *)0x700000C0)
 
 typedef QVec Vec;  /* include/types.h */
@@ -114,7 +115,6 @@ typedef struct { u8 pad0[0x28]; u8 f28; u8 pad29[0xEC - 0x29]; } GChara;
 void func_0016B370(Chara *o, f32 f);
 void func_002DC210(Rec0F0 *p, int chara);
 void func_002DC670(Rec0F0 *p);
-void func_001CF140(int);
 void func_00165A90(Chara *c);
 void func_0025C020(int k, Chara *o);
 void func_00164B50(Chara *o);
@@ -142,9 +142,6 @@ void func_001659F0(Chara *o, Vec *p);
 extern int D_0039C564;
 typedef struct { int f0; int f4; } Pair8;
 extern Pair8 D_0057E0A0[];
-int func_001CEB30(int id, void *a, int b, int c);
-void func_001CEE10(Rec120 *r, int id, void *a, int b, int c);
-void func_001CEF70(int id, Chara *o, int b, int c);
 void func_002DC680(Rec0F0 *p, Chara *o);
 void func_001D51F0(Chara *o);
 void func_001D5210(Chara *o, Chara *p);
@@ -506,7 +503,7 @@ void func_00151A30(Chara *o) {
         b = 0x144;
     }
     SPR(int, 0xD60) = 5;
-    func_001CEE10(&D_0057E7D0[o->f14E], a, m, 0, f | 0x324);
+    func_001CEE10((struct FxN2 *)&D_0057E7D0[o->f14E], a, m, 0, f | 0x324);
     SPR(int, 0xD60) = 0;
     func_001CEF70(b, o, 0, f | 0x208);
     func_0025C020(3, o);

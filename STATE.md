@@ -59,12 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 8.456% — 790 / 4,974 game functions, 187,312 / 2,215,120 bytes** in
+complete. **Progress: 9.651% — 908 / 4,974 game functions, 213,776 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-22 after batch 33, just
-before the user's stop).
-Waiting in `staging/`: `effect.c` (full replacement copy of the real unit; 90 of 163
-verified at commit c6b7134, more added by the interrupted batch 34 — see below).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 35).
+Waiting in `staging/`: `sc_ctrl.c` (full replacement copy of the real unit, 79 of 130
+functions; +19 over the build).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -95,54 +94,33 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Paused by the user on 2026-11-22 (5-hour usage limit). Resume here. Everything is
-committed.**
-
-State at the stop:
-- Real build green at 8.456% (790 functions) — verified by the main session after batch
-  33 (clean `configure.py` + `ninja` → OK line; `--data` loop over all 50 `src/*.c`: no
-  failures). `sc_ctrl.c` is 60 of 130 (70 left, 33.8 KB; 5 attempts in
-  `nonmatching/sc_ctrl/`).
-- **Batch 34 (agent af038b8b49e8e4c2f, harness-only on `staging/effect.c`) was stopped
-  mid-task and never reported — its additions are UNREVIEWED.** Harness on the staging
-  file at the stop: `exit=0 107/107 match nonmatch=0` (nonmatch = tagged functions not
-  at MATCH; it was replacing a function by hand when stopped, so the file may hold one
-  half-edited function). No `docs/notes/batch34.md` unless listed in git. Its scope was:
-  0x1CF1F0; the 0x140 group 0x1C72C0, 0x1C8660, 0x1CFB80, 0x1D22F0, 0x1D2CD0; static
-  chain 2 (0x1CB930, 0x1CBB90, 0x1CBF50, 0x1CC1C0, 0x1CC290 → 0x1CC370 → 0x1CC4A0);
-  static chain 3 (0x1C8A70, 0x1C87A0, 0x1C9260, with 0x1C8C70 / 0x1C8CF0 made static →
-  0x1C9DC0). The last fully verified version of the file is commit c6b7134 (90/90).
-
-Next steps on resume (in order; 2 capped agents at a time, 8 runs per function max):
-1. Confirm: `tools/dk.sh python3 configure.py && tools/dk.sh ninja && tools/dk.sh ninja
-   progress`, and `tools/dk.sh python3 tools/mwcc_try.py staging/effect.c --short --data`.
-2. Staging agent: bring `staging/effect.c` back to a clean exit 0 (finish or park whatever
-   batch 34 left half-done; write `docs/notes/batch34.md` from the diff against c6b7134),
-   then continue its scope list above (cap 20).
-3. Real-build agent: more of `sc_ctrl.c` (cap 20) — 0x185D60 first (0x18A340 and 0x18A2A0
-   call it), then 0x185F60, 0x187490, 0x189CE0, 0x1832F0, 0x1894D0, 0x189810, 0x188420;
-   0x183090 needs `D_00378680` reconciled first (MotionManager.c and StateDemo.c declare
-   it differently); skip 0x182B70, 0x18AAF0 / 0x18ADD0 and the eight ≥ 0x400.
-4. Then swap the effect copy into `src/` once step 2 is clean (`include/effect.h` with
-   the 9 functions other units call; `SCE_VIF1_SET_UNPACK`, `SPR()` / `PKT*` →
-   `include/macros.h`; statics and rodata externs per `docs/notes/batch32.md`) — it is
-   the largest block of uncounted work (89+ functions, ~14 KB).
-5. Later: the other `wrap_h` sites; Field's last never-attempted functions + 7 parked;
-   StgTexture 8; tu_00332E20; MotionManager's 11 large VU0 functions; more named units
-   (cmnparts, StateShop, PartsSugo6, SceneTitle, …) and unnamed `tu_*` units — open each
-   with its 30 smallest functions by the draft-all method.
+- Register study (agent a09362b90fe994809, harness-only → `docs/notes/reg_study.md`,
+  `staging/fixes/`, `scratch_regstudy/`): the "one value in v0 vs v1" residual and
+  related one-register cases (sc_ctrl 0x182380, 0x18B130, 0x182090; effect 0x1CCD70,
+  0x1CF3D0; StateConfig 0x1EB700; MotionManager 0x178240; Bullet 0x1B4B70; StgTexture
+  0x1FCB90).
+- Batch 37 (the only agent in the real build, capped): swap `staging/sc_ctrl.c` into
+  `src/` (turn the cast macros `UNIT_F24`, `INFO_F06`, `GSPL_F14`, `GSPL_F40` into real
+  `types.h` fields; header moves per `docs/notes/batch36.md`), then up to 12 more
+  sc_ctrl functions (0x186000, 0x1838F0, 0x187540, 0x1898D0, 0x185080, 0x187E20,
+  0x18AC90, FPU 0x183440, 0x189BA0).
+- Then: effect's remaining 44 (25.9 KB, 7 parked; next 0x1CE7B0, 0x1CCC00, 0x1CE5A0, the
+  0x190 group 0x1C75D0, 0x1CF4E0, 0x1CF6C0, 0x1D2970; cheap lead: make `func_001CC4A0`
+  static to retry 0x1CCD70); the other `wrap_h` sites; Field's last never-attempted
+  functions + 7 parked; StgTexture 8; tu_00332E20; MotionManager's 11 large VU0
+  functions; more named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …) and
+  unnamed `tu_*` units — open each with its 30 smallest functions (draft-all method).
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`, `func_00120C98`,
-  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
-- Research candidates: one lone temp in v0 vs v1 with otherwise exact code (sc_ctrl
-  0x182380, 0x18B130; effect 0x1CF3D0, 0x1CCD70 — now 4+ functions, the best next
-  study); "field/global/local read twice" (5 functions in 4 units; sc_ctrl 0x18AAF0
-  re-reads a flag word each loop pass); loop-label padding (effect 0x1C7E30, sc_ctrl
-  0x182B70); the `max.s`/`min.s` shared-register clamp.
-- Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`, and a helper placed
-  between the tag and its function breaks `--variants`; `rodata_range.py` (item sizes;
-  extern tables); `--data` spacing check. `tools/split_stats.py` / `tools/shift_test.py`
-  not re-run since per-unit asm.
+  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`,
+  `func_00255E90` (`BulletVec *` vs `u8 *`).
+- Research candidates after the register study: "field/global/local read twice";
+  loop-label padding (effect 0x1C7E30 blocks 0x1C9D30; sc_ctrl 0x182B70); local vector
+  copied twice from its .data template (effect 0x1D3110 family; tu_00151020 0x1589F0);
+  the `max.s`/`min.s` shared-register clamp.
+- Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py`
+  (item sizes; extern tables); `--data` spacing check. `tools/split_stats.py` /
+  `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
 
@@ -426,8 +404,27 @@ Next steps on resume (in order; 2 capped agents at a time, 8 runs per function m
   0x1838F0, 0x187540, 0x1898D0, 0x185080, 0x187E20, 0x18AC90, FPU 0x183440, 0x189BA0.
   Promotion list (header moves; four `types.h` fields currently written as cast macros
   `UNIT_F24`, `INFO_F06`, `GSPL_F14`, `GSPL_F40`): `docs/notes/batch36.md`.
+- 2026-11-28: **Batch 35 (+ batch 34 reconstructed in `docs/notes/batch34.md`)** →
+  9.651% (908 functions). The effect copy is swapped in: `effect.c` is 119 of 163
+  (26,608 of 52,528 B); static chains 2 and 3 are complete (batch 34 had finished them
+  before it was cut off); chain 1 (→ 0x1C9D30) is still blocked by the parked 0x1C7E30.
+  New `include/effect.h`; `SCE_VIF1_SET_UNPACK` and a guarded `SPR()` are in
+  `include/macros.h` (nine units still carry an identical local `SPR`). 5 attempts in
+  `nonmatching/effect/`. Job B: 12 of 12 matched in 10 runs (461 B/run).
+  Notes: `docs/notes/batch35.md`.
 
 ## Lessons learned
+
+- The swap of a 107-function staging copy hit the expected headline exactly (790 + 106)
+  and cost one short session including header moves — large staging backlogs are safe,
+  but they hide progress; swap whenever a copy is clean and the build slot is free.
+- A cut-off agent's file can be fully usable: batch 34's staging file was clean
+  (107/107) and its work was documented afterwards from `git diff` alone. Always run the
+  harness on an interrupted agent's file before assuming it is broken.
+- A parked attempt can go stale when a callee's prototype changes (0x1CCD70's best form
+  no longer compiles): parked files should be self-contained or re-scored at promotion.
+- Sibling groups in a known unit: 12 functions in 10 runs. Writing an SPR read twice
+  instead of through an `int k` local gives the original index register.
 
 - sc_ctrl mid-sized functions on a staging copy: 19 of 20 in 18 runs — the best rate for
   mid-sized code so far (221 B/run). The unit's types being pinned is what makes it cheap.
