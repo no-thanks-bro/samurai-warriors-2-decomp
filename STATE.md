@@ -412,8 +412,35 @@ Number: `tools/dk.sh ninja progress`.
   `include/macros.h` (nine units still carry an identical local `SPR`). 5 attempts in
   `nonmatching/effect/`. Job B: 12 of 12 matched in 10 runs (461 B/run).
   Notes: `docs/notes/batch35.md`.
+- 2026-11-28: **Register study done** (`docs/notes/reg_study.md`): the v0-vs-v1 cause is
+  found and 3 parked functions MATCH via fix files (re-run by the main session, each
+  100%): `staging/fixes/sc_ctrl__func_00182380.c`, `sc_ctrl__func_00182090.c`,
+  `effect__func_001CCD70.c` — to be applied in `src/`. Explained but blocked: sc_ctrl
+  0x18B130 (needs 0x18ADD0, 0x18AAF0, 0x18AC90 as static C). Narrowed: effect 0x1CF3D0
+  (registers explained; a stray `b +1; nop` remains). Open: StateConfig 0x1EB700,
+  StgTexture 0x1FCB90, Bullet 0x1B4B70, MotionManager 0x178240 (a0/a1/a2 choices).
 
 ## Lessons learned
+
+- **The v0-vs-v1 rule:** in a `void` function MWCC treats v0 as live at exit, so a short
+  temp avoids v0 (takes v1) whenever some path from it reaches the exit without a call
+  that clobbers v0. Calls that clobber v0: extern functions, asm functions, functions
+  defined later in the file. Calls that do NOT: a `static` function defined EARLIER in
+  the file whose code (and callees) never writes v0. An `int` function ending in
+  `return CONST` has v0 dead (temps take v0); one that falls off the end behaves like
+  `void`. **Recipe:** original has v1 where ours has v0 for a temp in a void function,
+  and the next call on that path goes to a same-unit function → make that callee
+  `static` and define it above the caller. The reverse (original v0, ours v1) means the
+  callee should NOT be static, or the function ends in `return CONST`.
+- This unifies earlier findings ("static callee changes the caller's register
+  allocation", "static callee picks the copy register"). Scan: 416 game functions never
+  touch v0 and are called only from their own unit (59 are non-static C now) — every one
+  is a candidate `static` (`scratch_regstudy/scan_v0.py`; lists in the notes).
+- A `u8` callee parameter makes the caller load that argument late, through an
+  s-register copy of the pointer (sc_ctrl 0x182090) — another case of "callee parameter
+  widths set argument load order".
+- Four studies, four recurring residuals solved (pragma/switch, VU0, angle wrap,
+  v0/v1): keep doing a ~200k-token study whenever one residual parks 3+ functions.
 
 - The swap of a 107-function staging copy hit the expected headline exactly (790 + 106)
   and cost one short session including header moves — large staging backlogs are safe,
