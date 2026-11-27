@@ -439,8 +439,39 @@ Number: `tools/dk.sh ninja progress`.
   attempted, 16 matched (+ the 0x1CCD70 fix), +7,184 B, 35 runs, ~436k tokens. Parked:
   0x1CB770 (58.2%, copy-loop strength reduction around `vu0CopyVector`). 27 still asm.
   Notes: `docs/notes/batch38.md`.
+- 2026-11-28: **Read-again study done** (`docs/notes/reread_study.md`): 5 parked
+  functions MATCH via fix files (re-run by the main session, each 100%):
+  `staging/fixes/DistantView__func_0023AC90.c`, `Field__func_0018F370.c`,
+  `Field__func_0018F0F0.c`, `ObjAction__func_002BA400.c` (real build needs `int f4310;`
+  as a declared `GameState` member in `types.h`), `StateConfig__func_001EC600.c` (the
+  0x582950 work block declared as one struct `CfgBlk`, unit-local). Improved, still
+  parked: tu_00332E20 0x335220 (94.0%, s0/s2 swap left), sc_ctrl 0x18AC90 (61.2%; needs
+  `GameState` extended to 0x44C4 with `u32 f44C0;`). Open: sc_ctrl 0x18AAF0. To be
+  applied in `src/` by the next real-build agent.
 
 ## Lessons learned
+
+- **The compiler's reload model.** Forces a reload: a call (extern or non-inline static)
+  reloads every global; a store through ANY pointer kills loads of members of
+  struct-typed globals, scalars, sized arrays and every pointer-based load; a
+  variable-index store into an object kills that object's other members. Does NOT force
+  a reload: pointer stores never kill an INCOMPLETE array `extern T X[];` (the project's
+  convention for lui-addressed objects — which is why our code reuses values the
+  original reloads); direct stores to other named objects kill nothing.
+- Loads are merged exactly when they name the same symbol and offset: two symbols for
+  one address (`D_004DEAB0+0x4310` vs `D_004E2DC0`) always load again; with nothing
+  between two reads only `volatile` gives a second load (write the volatile read first).
+- **Recipes:** the original reloads a global after a pointer store, or keeps its `lw`
+  inside a loop → reach it as a declared MEMBER of its block's struct (not an incomplete
+  array, not a cast view — a cast view breaks inside loops / with `opt_propagation off`);
+  the original reloads with nothing in between → read once through the label and once
+  through the block; a work block whose words are reloaded after stores → declare the
+  whole block as one struct (`CfgBlk`); a field read twice → one `volatile` read first.
+- The harness accepts "several globals through one base symbol": it derives each
+  symbol's address from the original's %hi/%lo minus the compiled offset. No tool change
+  is needed. (A cast view fails for a different reason: it compiles to different code.)
+- Five studies, five residual classes solved or mostly solved. Remaining big classes:
+  GPR colouring with no call involved (14), scheduling (9).
 
 - **A blanket retry pass over parked functions has low yield** (1 of 10): functions are
   parked for reasons the known recipes do not cover, and the recipes were mostly already
