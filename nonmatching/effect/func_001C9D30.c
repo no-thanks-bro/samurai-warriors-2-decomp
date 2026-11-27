@@ -1,5 +1,5 @@
 /* func_001C9D30 - NON-MATCHING (moved out of staging/effect.c in batch 35).
- * Score: 35.9% (26 bad, orig 33 / comp 39) in src/effect.c today; MATCH (batch 30) once func_001C7E30 is static C before it.
+ * Score: 35.9% (26 bad, orig 33 / comp 39) in src/effect.c (re-scored batch 40, unchanged); MATCH (batch 30) once func_001C7E30 is static C before it.
  * Residual: blocked by func_001C7E30 (t7-t9 live across the three static callees).
  * Uses the types / prototypes / inlines of src/effect.c: paste the function over its
  * INCLUDE_ASM line there, or run

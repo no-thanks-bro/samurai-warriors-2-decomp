@@ -1,5 +1,5 @@
 /* func_001C7E30 - NON-MATCHING (moved out of staging/effect.c in batch 35).
- * Score: 87.7% (103 bad, orig 523 / comp 530), re-scored batch 35 in src/effect.c.
+ * Score: 87.7% (103 bad, orig 523 / comp 530), re-scored batch 35 and batch 40 (unchanged) in src/effect.c.
  * Residual: loop-exit label padding: one extra nop per rolled loop (7 loops); must stay static (func_001C9D30 keeps t7-t9 across it, func_001C9FE0 keeps v0).
  * Uses the types / prototypes / inlines of src/effect.c: paste the function over its
  * INCLUDE_ASM line there, or run

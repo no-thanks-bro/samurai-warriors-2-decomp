@@ -7,6 +7,7 @@
 
 struct Fx5765A0;   /* 0x120-byte effect record (effect.c); SecretsScene.c passes its own blocks */
 struct FxN2;       /* the same 0x120 record seen as a group-list node (effect.c) */
+struct FxMat;      /* effect.c's 4x4 matrix `Mat` ({ QVec r[4]; }) */
 
 void func_001CDB60(void);   /* load the effect files (tu_00100240) */
 void func_001CE350(void);   /* (StateBattle) */
@@ -25,5 +26,11 @@ void func_001CFB80(void);   /* (SecretsScene.c passes it as a callback) */
 void func_001CFCC0(int a);  /* (tu_0025CDA0) */
 void func_001D1F60(struct Fx5765A0 *p, u32 idx);      /* record init (SecretsScene.c) */
 int func_001D2E10(u32 f, QVec *v);                    /* (tu_00221B50, tu_00257480, tu_002F3C20) */
+/* batch 40 (prototypes settled by the batch 38 matches) */
+/* fill m with effect id's matrix; returns the FxN1 record (as int) when c & 1, else 0
+ * (MotionManager 0x173380, tu_00167600; both asm) */
+int func_001CE5A0(int id, struct FxMat *m, int c);
+int func_001CE7B0(int p, QVec *pos, QVec *dir, int x);  /* effect at pos facing dir (tu_00151020.c) */
+void func_001CF6C0(u8 s);                             /* (tu_00167600, asm) */
 
 #endif /* EFFECT_H */

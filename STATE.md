@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 9.967% — 937 / 4,974 game functions, 220,784 / 2,215,120 bytes** in
+complete. **Progress: 10.445% — 963 / 4,974 game functions, 231,376 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 39).
-Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, 136 of 163
-functions; +17 over the build) and the already-applied `staging/fixes/effect__func_001CCD70.c`.
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 40).
+Waiting outside the build: 5 matched fix files in `staging/fixes/` (read-again study)
+and `staging/ModelSugo6.c` (a new unit being opened by batch 41).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,29 +94,28 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 40 (the only agent in the real build, capped): swap `staging/effect.c` into
-  `src/` (136 of 163; `static func_001CC4A0` above 0x1CCD70; `include/effect.h` gains
-  `func_001CF6C0(u8)`, `func_001CE7B0`, `func_001CE5A0` — remove tu_00151020.c's `void`
-  copy of 0x1CE7B0; `CHR_B118` → a real `Chara` field; delete the applied fix file;
-  promotion list in `docs/notes/batch38.md`), then sc_ctrl's next group (0x187330,
-  0x18BB20, 0x183550, 0x189E10, 0x18A120, 0x1884E0, 0x182550 — pin its parameter widths
-  first —, 0x1829C0).
-- Re-read study (harness-only → `docs/notes/reread_study.md`, `staging/fixes/`): the
-  "field / global / stack value read again" residual — 8 parked functions; several
-  re-read the same two words `D_004E2DC0` and `D_004E2F70`; sc_ctrl 0x18AAF0 / 0x18AC90
-  reload a flag word every loop pass and block 0x18ADD0 → 0x18B130.
-- Then: effect's last 27 (7 parked; next 0x1C8E10, 0x1CE920, 0x1CC550, 0x1C6870,
-  0x1C9020, 0x1C9780, 0x1CA8D0, 0x1CB250); ObjAction 0x2BB4A0 (96.7% — try the
-  `ActEnt *e` local + the three loop pragmas, 1–2 runs); the other `wrap_h` sites;
-  Field's last never-attempted functions; StgTexture 8; tu_00332E20; MotionManager's 11
-  large VU0 functions; more named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …)
-  and unnamed `tu_*` units — open each with its 30 smallest functions (draft-all), and
-  decide linkage early with `scratch_regstudy/scan_v0.py`.
-- Still parked outside effect, by residual class (batch 39 tally, 53 functions): GPR
-  colouring with no call involved 14; scheduling 9; field/global/stack re-reads 8; FPU
-  colouring 4; structure / not tuned 4; blocked by another parked function 3;
-  commutative operand order 3; stack frame / spill slot 3; `min.s`/`max.s` sharing 2;
-  branch layout 1; 64-bit sign-extending copy 1; .data template double copy 1.
+- Batch 41 (agent a234b15a9405b69f5, harness-only, capped at 30 functions / 8 runs each):
+  opens `ModelSugo6.c` (0x2E6190–0x2E9440, 57 functions, 12,976 B) as
+  `staging/ModelSugo6.c` (written from scratch, address order, `/* func_X: asm */`
+  placeholders) → `docs/notes/batch41.md`.
+- Batch 42 (the only agent in the real build, capped): apply the five read-again fixes
+  from `staging/fixes/` (DistantView 0x23AC90; Field 0x18F370, 0x18F0F0; ObjAction
+  0x2BA400 — needs `int f4310;` as a declared `GameState` member; StateConfig 0x1EC600 —
+  `CfgBlk`), store the two improved bodies in their parked files (tu_00332E20 0x335220,
+  sc_ctrl 0x18AC90), write the reload model into guide §6, then try the model on the
+  other re-read-class parked functions (MovieTelop 0x1F0E30 / 0x1F1960 first).
+- Then: promote the ModelSugo6 copy (needs a `config/units.csv` row; the unit is asm-only
+  in the build); effect's last 27 (5 parked files; next 0x1C8E10, 0x1CE920, 0x1CC550,
+  0x1C6870, 0x1C9020, 0x1C9780, 0x1CA8D0, 0x1CB250); sc_ctrl's last 33 (97 of 130 are C);
+  ObjAction 0x2BB4A0 (96.7%); the other `wrap_h` sites; Field's last never-attempted
+  functions; StgTexture 8; tu_00332E20; MotionManager's 11 large VU0 functions; more
+  named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …) and unnamed `tu_*` units —
+  open each with its 30 smallest functions (draft-all), deciding linkage early
+  (`scratch_regstudy/scan_v0.py`).
+- Still-unexplained residual classes (batch 39 tally): GPR colouring with no call
+  involved (14 parked), scheduling (9, now also sc_ctrl 0x182810 at 98.1%), FPU colouring
+  (4), commutative operand order (3), stack frame / spill slot (3), `min.s`/`max.s`
+  sharing (2), loop-label padding, .data template double copy.
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
@@ -448,8 +447,24 @@ Number: `tools/dk.sh ninja progress`.
   parked: tu_00332E20 0x335220 (94.0%, s0/s2 swap left), sc_ctrl 0x18AC90 (61.2%; needs
   `GameState` extended to 0x44C4 with `u32 f44C0;`). Open: sc_ctrl 0x18AAF0. To be
   applied in `src/` by the next real-build agent.
+- 2026-11-28: **Batch 40** → **10.445%** (963 functions; the 10% mark is passed). The
+  effect copy is swapped in: `effect.c` is 136 of 163 (27 asm left, 5 parked files);
+  `sc_ctrl.c` is 97 of 130 (+9 of 10 attempted; 0x182810 parked at 98.1%, scheduling
+  only). `Chara` + 0x118 is an anonymous union (`int f118` / `u8 b118`);
+  `include/effect.h` gained three prototypes; guide §6 has the batch 38 and batch 40
+  idiom blocks. Notes: `docs/notes/batch40.md`.
 
 ## Lessons learned
+
+- A staging agent's "new field" may land on an existing field of another width
+  (`CHR_B118` vs `int f118`, 27 users): an anonymous union gives the byte view without
+  touching the other users.
+- Pin a callee's parameter widths from the CALLEE's own code (unmasked copy at entry,
+  `andi` before each use ⇒ `u8`) — it settled 0x182550 and kept its caller matching.
+- A list and count inside a big block must be real struct members (not cast views) —
+  consistent with the reload model.
+- Fix files written against a tree that another agent is changing must be re-checked
+  against the final tree before applying (done here: all seven unchanged).
 
 - **The compiler's reload model.** Forces a reload: a call (extern or non-inline static)
   reloads every global; a store through ANY pointer kills loads of members of

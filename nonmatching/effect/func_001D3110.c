@@ -1,5 +1,5 @@
 /* func_001D3110 - NON-MATCHING (moved out of staging/effect.c in batch 35).
- * Score: 41.2% (37 bad, orig 51 / comp 48), re-scored batch 35.
+ * Score: 41.2% (37 bad, orig 51 / comp 48), re-scored batch 35 and batch 40 (unchanged).
  * Residual: local vector copied twice from its .data template (guide section 7, unsolved); func_001D3230 / func_001D3350 are the same family.
  * Uses the types / prototypes / inlines of src/effect.c: paste the function over its
  * INCLUDE_ASM line there, or run

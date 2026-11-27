@@ -999,7 +999,6 @@ void func_001536F0(Chara *o) {
 
 int func_0029D1A0(Chara *o, void *b);
 int func_0016B230(Chara *o);
-void func_001CE7B0(int a, void *pos, Vec *v, int f);
 int func_0029D860(Chara *o, int k, f32 *out);
 void func_002AF8A0(void *pos, int a, int b, f32 f);
 
@@ -1323,7 +1322,6 @@ inline Rec48 *fx(Rec48 *t, int i) {
 }
 void func_001D71F0(Chara *o);
 void func_001D7060(Chara *o);
-void *func_00169350(Chara *o, int k);
 inline void mv_b7(Mov *mv, int v) {
     mv->b9C_7 = v;
 }

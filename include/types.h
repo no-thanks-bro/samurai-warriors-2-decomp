@@ -113,7 +113,10 @@ typedef struct Chara {
     u8 pad0D0[0x40];
     struct MotSet *f110; /* 0x110 motion set (tu_00151020.c MotSet) */
     struct Chara *f114; /* 0x114 */
-    int f118;           /* 0x118 kind (0x3C special, 0x3D..0x3F checked by SeManager) */
+    union {
+        int f118;       /* 0x118 kind (0x3C special, 0x3D..0x3F checked by SeManager) */
+        u8 b118;        /* 0x118 its low byte (effect.c 0x1CCC00 passes it as a u8) */
+    };
     int f11C;           /* 0x11C (StgTexture 0x1FCEE0: nonzero = ...) */
     u8 pad120[8];
     int f128;           /* 0x128 sound handle, -1 = none (func_00156AF0) */
@@ -227,9 +230,13 @@ typedef struct {
     UnitInfo *info;     /* 0x08 */
     u8 pad0C[4];
     u32 f10;            /* 0x10 index into Big4E5BE0.grp (valid if < 0x70; sc_ctrl.c 0x1899E0) */
-    u8 pad14[0x24 - 0x14];
+    u8 pad14[0x1C - 0x14];
+    void *f1C;          /* 0x1C target unit (Unit88 *; sc_ctrl.c 0x18A120, func_001DC370) */
+    u8 pad20[0x24 - 0x20];
     f32 f24;            /* 0x24 clamped to 1..20 (sc_ctrl.c 0x189740) */
-    u8 pad28[0x4E - 0x28];
+    f32 f28[2];         /* 0x28 x / z point, copied with ld (sc_ctrl.c 0x189E10) */
+    f32 f30[2];         /* 0x30 the same, used when flags & 0x20000 */
+    u8 pad38[0x4E - 0x38];
     s16 f4E;            /* 0x4E (sc_ctrl.c 0x1871C0) */
     s16 f50;            /* 0x50 */
     s16 f52;            /* 0x52 = max(min(f4E, f50), 0) in sc_ctrl.c 0x1871C0 */
@@ -238,7 +245,11 @@ typedef struct {
     f32 f5C;            /* 0x5C */
     u8 pad60[0x74 - 0x60];
     u8 f74;             /* 0x74 */
-    u8 pad75[0x80 - 0x75];
+    u8 pad75[0x7C - 0x75];
+    u8 f7C;             /* 0x7C list mode, < 4 (sc_ctrl.c 0x1884E0) */
+    u8 pad7D;
+    u8 f7E;             /* 0x7E 3 while in the 0x4FC490 list */
+    u8 pad7F;
     u32 flags;          /* 0x80 bit 0: active, bit 10 (0x400): checked by SeManager 0x245560 */
     u32 f84;            /* 0x84 bit 14 (0x4000) tested by sc_ctrl.c 0x18AFB0 */
 } Unit88; /* 0x88 */
@@ -251,14 +262,21 @@ typedef struct {
 typedef struct {
     Unit88 unit[0x184];             /* 0x0000 */
     Rec6C grp[0x70];                /* 0xCE20 (= 0x4F2A00), indexed by Unit88.f10 (sc_ctrl.c) */
-    Obj4F5940 e[1];                 /* 0xFD60 (= 0x4F5940), indexed by Chara.f178 */
+    Obj4F5940 e[1];                 /* 0xFD60 (= 0x4F5940), indexed by Chara.f178 (count unknown) */
+    u8 padFE20[0x168B0 - 0xFE20];
+    /* unit list (sc_ctrl.c 0x1884E0 walks it from the block's base register and re-reads n
+     * after every list store, so both are members of this object) */
+    Unit88 *list[6];                /* 0x168B0 (= 0x4FC490) */
+    u32 n;                          /* 0x168C8 (= 0x4FC4A8) entries in list */
 } Big4E5BE0;
 extern Big4E5BE0 D_004E5BE0;
 
 /* Big game-state block at 0x4DEAB0 (owner unknown). StateDemo.c indexes chara[]/flags[],
  * SeManager.c the two players. */
 typedef struct {
-    u8 pad0[0x2C];
+    u8 pad0[0x28];
+    u8 f28;             /* +0x28 level-like value, (f32) / 165 in sc_ctrl.c 0x1829C0 */
+    u8 pad29[3];
     u8 f2C;             /* +0x2C */
     u8 pad2D[0xEC - 0x2D];
 } GameChara; /* 0xEC */
@@ -276,7 +294,8 @@ typedef struct {
     GameChara chara[0x24];          /* 0x0000 */
     u8 pad2130[0x2144 - 0x24 * 0xEC];
     u8 flags[0x40];                 /* 0x2144 bit array */
-    u8 pad2184[0x432C - 0x2184];
+    u8 pad2184[0x4318 - 0x2184];
+    int f4318[5];                   /* 0x4318 file ids (+ 0x750; sc_ctrl.c 0x185AC0) */
     int f432C[5];                   /* 0x432C one id per Field object (Field.c 0x18C9A0) */
     GsPlayer pl[2];                 /* 0x4340 */
 } GameState;
@@ -518,6 +537,7 @@ void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
  * declared `int` here: StgTexture.c passes an `int id` without a mask. */
 u8 func_002081B0(int id, int k);
 f32 func_00137080(f32 x, f32 z);                    /* atan2-like (DistantView.c, tu_00151020.c) */
+void *func_00169350(Chara *o, int k);               /* tu_00167600: matrix of o's part k (effect.c, tu_00151020.c; batch 40) */
 
 /* current camera / view (0x1C0: view matrix), set by RelayCamera.c and others; 184 refs
  * (RelayCamera.c, StgTexture.c, Bullet.c) */

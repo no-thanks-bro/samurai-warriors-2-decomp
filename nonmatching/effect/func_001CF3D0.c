@@ -1,5 +1,6 @@
 /* func_001CF3D0 - NON-MATCHING (moved out of staging/effect.c in batch 35).
- * Score: 86.8% (9 bad, orig 66 / comp 68), re-scored batch 35.
+ * Score: 86.8% (9 bad, orig 66 / comp 68), re-scored batch 35 and batch 40 (second parameter
+ * now `Vec *x`: func_001CD8E0 takes a `Vec *` since batch 38; same score).
  * Residual: empty default-return block (`b +1; nop`) vs v0/v1 colouring of the compare constants.
  * Uses the types / prototypes / inlines of src/effect.c: paste the function over its
  * INCLUDE_ASM line there, or run
@@ -12,7 +13,7 @@
  * (66 insns, 90.9%) but the three compare constants go to v1. Tried: switch (jump chain),
  * else / plain-if / r-local / if (k < 6) / goto forms (14 variants). */
 //@ func_001CF3D0 0x1cf3d0
-int func_001CF3D0(int k, int x) {
+int func_001CF3D0(int k, Vec *x) {
     if (k >= 6) {
         return 1;
     }
