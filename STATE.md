@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 9.651% — 908 / 4,974 game functions, 213,776 / 2,215,120 bytes** in
+complete. **Progress: 9.950% — 936 / 4,974 game functions, 220,400 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 35).
-Waiting in `staging/`: `sc_ctrl.c` (full replacement copy of the real unit, 79 of 130
-functions; +19 over the build).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 37).
+Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, being
+extended by batch 38) and `staging/fixes/effect__func_001CCD70.c` (applied in that copy).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,30 +94,30 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Register study (agent a09362b90fe994809, harness-only → `docs/notes/reg_study.md`,
-  `staging/fixes/`, `scratch_regstudy/`): the "one value in v0 vs v1" residual and
-  related one-register cases (sc_ctrl 0x182380, 0x18B130, 0x182090; effect 0x1CCD70,
-  0x1CF3D0; StateConfig 0x1EB700; MotionManager 0x178240; Bullet 0x1B4B70; StgTexture
-  0x1FCB90).
-- Batch 37 (the only agent in the real build, capped): swap `staging/sc_ctrl.c` into
-  `src/` (turn the cast macros `UNIT_F24`, `INFO_F06`, `GSPL_F14`, `GSPL_F40` into real
-  `types.h` fields; header moves per `docs/notes/batch36.md`), then up to 12 more
-  sc_ctrl functions (0x186000, 0x1838F0, 0x187540, 0x1898D0, 0x185080, 0x187E20,
-  0x18AC90, FPU 0x183440, 0x189BA0).
-- Then: effect's remaining 44 (25.9 KB, 7 parked; next 0x1CE7B0, 0x1CCC00, 0x1CE5A0, the
-  0x190 group 0x1C75D0, 0x1CF4E0, 0x1CF6C0, 0x1D2970; cheap lead: make `func_001CC4A0`
-  static to retry 0x1CCD70); the other `wrap_h` sites; Field's last never-attempted
-  functions + 7 parked; StgTexture 8; tu_00332E20; MotionManager's 11 large VU0
-  functions; more named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …) and
-  unnamed `tu_*` units — open each with its 30 smallest functions (draft-all method).
+- Batch 38 (agent abef2acd85382c91b, harness-only, capped at 20 functions / 8 runs each):
+  extends `staging/effect.c` (a copy of `src/effect.c`, 119 of 163 at the start; applies
+  the 0x1CCD70 fix; next 0x1CE7B0, 0x1CCC00, 0x1CE5A0, the 0x190 group, the `wrap_h`
+  ones 0x1CA580 / 0x1CA730) → `docs/notes/batch38.md`.
+- Batch 39 (the only agent in the real build, capped): retry pass over parked functions
+  (59 files under `nonmatching/`) with the recipes found since they were parked — the
+  v0-live-at-exit / static-callee rule, callee parameter widths, `wrap_h`, the pragmas —
+  in every unit except effect; also copy batch 36's idioms into guide §6.
+- Then: swap the effect copy in; sc_ctrl's next group (0x187330, 0x18BB20, 0x183550,
+  0x189E10, 0x18A120, 0x1884E0, 0x182550 — pin its parameter widths first —, 0x1829C0;
+  88 of 130 are C, 26 eligible asm functions after that group); the other `wrap_h`
+  sites; Field's last never-attempted functions; StgTexture 8; tu_00332E20;
+  MotionManager's 11 large VU0 functions; more named units (cmnparts, StateShop,
+  PartsSugo6, SceneTitle, …) and unnamed `tu_*` units — open each with its 30 smallest
+  functions (draft-all method), and decide linkage (`static`) early using
+  `scratch_regstudy/scan_v0.py`.
 - Declarations duplicated with DIFFERENT types (unify before a header move):
-  `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`, `func_00120C98`,
-  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`,
-  `func_00255E90` (`BulletVec *` vs `u8 *`).
-- Research candidates after the register study: "field/global/local read twice";
-  loop-label padding (effect 0x1C7E30 blocks 0x1C9D30; sc_ctrl 0x182B70); local vector
-  copied twice from its .data template (effect 0x1D3110 family; tu_00151020 0x1589F0);
-  the `max.s`/`min.s` shared-register clamp.
+  `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
+  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
+- Research candidates: "field/global/local re-read" (now also sc_ctrl 0x18AAF0 /
+  0x18AC90, which reload a flag word every loop pass — 7+ functions; the best next
+  study); loop-label padding (effect 0x1C7E30, sc_ctrl 0x182B70); local vector copied
+  twice from its .data template; one-early-return branch layout (sc_ctrl 0x1898D0,
+  effect 0x1CF3D0); the `max.s`/`min.s` shared-register clamp.
 - Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py`
   (item sizes; extern tables); `--data` spacing check. `tools/split_stats.py` /
   `tools/shift_test.py` not re-run since per-unit asm.
@@ -419,8 +419,27 @@ Number: `tools/dk.sh ninja progress`.
   0x18B130 (needs 0x18ADD0, 0x18AAF0, 0x18AC90 as static C). Narrowed: effect 0x1CF3D0
   (registers explained; a stray `b +1; nop` remains). Open: StateConfig 0x1EB700,
   StgTexture 0x1FCB90, Bullet 0x1B4B70, MotionManager 0x178240 (a0/a1/a2 choices).
+- 2026-11-28: **Batch 37** → 9.950% (936 functions). The sc_ctrl copy is swapped in and
+  extended: `sc_ctrl.c` is 88 of 130 (13,232 B); the two register-study fixes for
+  sc_ctrl are applied (0x182380, 0x182090); its first rodata range is set
+  (0x377230–0x377260, the jump table of 0x187540). Guide §6 now has the
+  v0-live-at-exit rule as one merged entry. `func_00255E90(int, QVec *)` settled
+  (`BulletVec` is `QVec`). 3 new parked: 0x1894D0, 0x1898D0, 0x18AC90.
+  Notes: `docs/notes/batch37.md`.
 
 ## Lessons learned
+
+- Turning a staging agent's cast macros into real header fields can change register
+  choices in one place (`D[0][k].f06` swapped three registers; a block-local
+  `Info64 *r = &D[0][k];` restored the match) — re-verify after that conversion.
+- A parameter's true type can be settled from the callee's code (one `lq` copy ⇒ a
+  16-byte vector ⇒ `QVec *`), which removes a "declared differently in two units" case.
+- New idioms (guide §6 "sc_ctrl (batch 37)"): a 1-bit field set from a bool is
+  `!f ? 0 : 1`; `b join; nop` followed by `join: b epilogue+4; ld ra` means an explicit
+  `return;` after an if/else; a .data table copied as `lwc1/swc1` pairs comes from
+  `*(T *)D_x` with `extern int D_x[]`.
+- Guide upkeep slipped once (batch 36's idioms never reached §6): staging agents cannot
+  edit the guide, so the promoting agent must copy their idioms in — say so in the brief.
 
 - **The v0-vs-v1 rule:** in a `void` function MWCC treats v0 as live at exit, so a short
   temp avoids v0 (takes v1) whenever some path from it reaches the exit without a call

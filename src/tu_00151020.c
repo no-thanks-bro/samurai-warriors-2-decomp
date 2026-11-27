@@ -148,8 +148,6 @@ void func_001D5210(Chara *o, Chara *p);
 void func_00152080(Chara *o, int f);
 void func_002EB0E0(u8 side, int id);
 void func_002EADC0(int side, int id);
-extern u8 D_004E2FC1[];
-extern u8 D_004E2FC2[];
 /* D_00377170 (.rodata vector outside the unit's range): include/types.h */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* u32: the load order of the args needs unsigned params */
 void func_0025C9D0(Chara *c, int k);

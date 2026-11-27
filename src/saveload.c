@@ -152,7 +152,6 @@ int func_0023A6E0(void);
 void func_0023A6A0(int);
 u32 func_0023A780(void);
 int func_0023A7E0(void);
-void func_00120C98(u8 *dst, char *src);
 void func_0023A8C0(void *, int);
 void func_0023A900(int, int);
 void func_0023A940(int, u8 *);

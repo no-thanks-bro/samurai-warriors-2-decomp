@@ -23,5 +23,6 @@ extern UBaseRec *D_004C7850[];  /* = D_004C784C[0] + 4: the record table */
 
 void func_0019A710(void);       /* free the loaded block (sc_ctrl.c 0x185CD0) */
 void func_0019A730(void);       /* load it (sc_ctrl.c 0x185D00) */
+int func_0019A520(u32 i);       /* (sc_ctrl.c 0x184750; batch 37) */
 
 #endif /* SC_UBASE_H */

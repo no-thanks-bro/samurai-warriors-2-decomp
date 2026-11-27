@@ -4,7 +4,7 @@
 #include "ModelManager.h"
 #include "vu0.h"
 
-typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) BulletVec;
+typedef QVec BulletVec;   /* types.h */
 
 /* Model instance (0x170 bytes) from the 0x14Fxxx module; same "used" bit as
  * HorseInst in HorseModel.c. */
@@ -49,7 +49,6 @@ typedef struct {
 } Bullet;
 
 extern void func_0016B1C0(void *, Bullet *);
-extern void func_00255E90(int, BulletVec *);
 extern void func_001B3A30(Bullet *);
 void func_001B4B40(Bullet *p);
 

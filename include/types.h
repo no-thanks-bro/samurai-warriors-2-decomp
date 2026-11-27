@@ -227,11 +227,16 @@ typedef struct {
     UnitInfo *info;     /* 0x08 */
     u8 pad0C[4];
     u32 f10;            /* 0x10 index into Big4E5BE0.grp (valid if < 0x70; sc_ctrl.c 0x1899E0) */
-    u8 pad14[0x4E - 0x14];
+    u8 pad14[0x24 - 0x14];
+    f32 f24;            /* 0x24 clamped to 1..20 (sc_ctrl.c 0x189740) */
+    u8 pad28[0x4E - 0x28];
     s16 f4E;            /* 0x4E (sc_ctrl.c 0x1871C0) */
     s16 f50;            /* 0x50 */
     s16 f52;            /* 0x52 = max(min(f4E, f50), 0) in sc_ctrl.c 0x1871C0 */
-    u8 pad54[0x74 - 0x54];
+    u8 pad54[0x58 - 0x54];
+    f32 f58;            /* 0x58 = 0.01f * arg (sc_ctrl.c 0x189BA0) */
+    f32 f5C;            /* 0x5C */
+    u8 pad60[0x74 - 0x60];
     u8 f74;             /* 0x74 */
     u8 pad75[0x80 - 0x75];
     u32 flags;          /* 0x80 bit 0: active, bit 10 (0x400): checked by SeManager 0x245560 */
@@ -260,9 +265,12 @@ typedef struct {
 typedef struct {
     int chara;          /* 0x00 */
     s16 f04;            /* 0x04 (lh; sc_ctrl.c 0x189410) */
-    u8 pad06[0x12];
+    u8 pad06[0x14 - 0x06];
+    int f14;            /* 0x14 sc_ubase record index 0x24E + i (sc_ctrl.c 0x184750) */
     int active;         /* 0x18 */
-    u8 pad1C[0x2C];
+    u8 pad1C[0x40 - 0x1C];
+    u16 f40;            /* 0x40 = UBaseRec.f06 (sc_ctrl.c 0x184750) */
+    u8 pad42[0x48 - 0x42];
 } GsPlayer; /* 0x48 */
 typedef struct {
     GameChara chara[0x24];          /* 0x0000 */
@@ -281,7 +289,9 @@ typedef struct {
     u8 f0;              /* 0x0 (StateDemo.c) */
     u8 f1;
     u16 f2;             /* 0x2 stage texture set: LINKDATA BNS 0x58D + f2 (StgTexture.c) */
-    u8 pad4[0x60];
+    u8 pad4[2];
+    u8 f06;             /* 0x6 (sc_ctrl.c 0x183200) */
+    u8 pad7[0x64 - 7];
 } Info64; /* 0x64 */
 extern Info64 *D_004C7844[];
 
@@ -571,5 +581,22 @@ int func_00120820(u8 *buf, char *fmt, ...); /* sprintf [I] (saveload.c, StateCon
 u64 *func_00106170(void);
 void func_00106210(u64 *, int);
 void func_001062E0(u64 *);
+/* batch 37 */
+void func_0019DA50(int a, int b);           /* (StateDemo.c, sc_ctrl.c) */
+void func_00255E90(int a, QVec *pos);       /* ItemModel (asm): copies *pos with lq (Bullet.c, sc_ctrl.c) */
+void func_00120C98(void *dst, const void *src);   /* string copy [I] (saveload.c, sc_ctrl.c) */
+extern int D_004E2E38[];                    /* .bss, second index of the D_0039C580 resource (effect.c 0x1CE200, StateDemo.c, sc_ctrl.c) */
+extern u8 D_004E2FC1[];                     /* .bss flag bytes (sc_ctrl.c 0x187540; tu_00151020.c declared them) */
+extern u8 D_004E2FC2[];
+/* flag bytes with bit 2 set together (StateDemo.c, sc_ctrl.c 0x187540) */
+typedef struct {
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1; /* bit 2 */
+    u8 rest : 5;
+    u8 pad[15];
+} Flags16;
+extern Flags16 D_0058DE23;
+extern Flags16 D_0058E0B3;
 
 #endif /* TYPES_H */

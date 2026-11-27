@@ -49,15 +49,6 @@ typedef struct {
     StageInfo st[0x20]; /* +0x1400 */
 } StageTbl;
 
-typedef struct {
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1; /* bit 2 */
-    u8 rest : 5;
-    u8 pad[15];
-} Flags16;
-
-extern void func_0019DA50(int, int);
 extern void func_0019E2E0(int);
 extern void func_001A4910(int);
 extern void func_001A6FD0(void);
@@ -67,10 +58,7 @@ extern void func_00355010(int, int);
 
 extern DemoPair D_00364A80[19]; /* .data */
 extern StageTbl D_00378680;
-extern int D_004E2E38[];
 extern u8 D_004E5C68[];
-extern Flags16 D_0058DE23;
-extern Flags16 D_0058E0B3;
 
 
 extern void *D_0039C510;

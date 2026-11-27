@@ -161,11 +161,11 @@ Shared declarations go to `include/`:
 | `include/effect.h` | (batch 35) effect.c functions other units call: `func_001CDB60`, `func_001CE350`, `func_001CE480`, `func_001CEB30` / `func_001CECA0` (int return = the new record), `func_001CEE10(struct FxN2 *, ...)`, `func_001CEF70`, `func_001CF060`, `func_001CF140`, `func_001CF1F0`, `func_001CFB80`, `func_001CFCC0`, `func_001D1F60(struct Fx5765A0 *, u32)`, `func_001D2E10(u32, QVec *)`; only the struct tags are declared, the record types stay in effect.c (callers with their own blocks cast: `(struct Fx5765A0 *)D_00582EB0`) |
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
 | `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c); batch 26: `MdlObj20` (0x20) + `func_00147B70` / `func_00147B90(void *, MdlObj20 *)` (ModelManager.c, MotionManager.c) |
-| `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c); batch 31: `func_0019A710` / `func_0019A730` (free / load, sc_ctrl.c); batch 33: `UBaseRec.f07` / `f09` (sc_ctrl.c 0x1833B0) |
+| `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c); batch 31: `func_0019A710` / `func_0019A730` (free / load, sc_ctrl.c); batch 33: `UBaseRec.f07` / `f09` (sc_ctrl.c 0x1833B0); batch 37: `int func_0019A520(u32)` (sc_ctrl.c) |
 | `include/sc_sysmsg.h` | (batch 31) `func_002486C0` / `func_002486E0` (free / load the system message file, sc_ctrl.c) |
-| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h`, `saveload.h`, `Field.h`, `StateConfig.h`, `tu_00161620.h`, `RelayCamera.h` | functions / variables of those units that other C units use (batch 29: `StateConfig.h` `func_001EAC80` for StateInitialize.c, `tu_00161620.h` `func_001616B0(QVec *, void *)` for tu_00151020.c, `ModelManager.h` `func_001C4970` for MotionManager.c, `RelayCamera.h` `Vec4s` + `func_00343BA0(Vec4s *, int, float)` for Field.c, `Field.h` `func_00190350(u8)` for ObjAction.c; `ObjAction.h`: `int func_002BB320(int)`, StgTexture.c, batch 31 `func_002BB340(int, int)` (sc_ctrl.c); batch 24: `func_002B9E70(u8 *)` / `func_002B9FC0` / `func_002BA170(int, u8 *, u8 *, QVec *, f32 *)` for Field.c (ObjAction.c's `OaVec` is `typedef QVec OaVec;`); `ModelManager.h`: `func_001C5C10` for Bullet.c (and effect.c, batch 35), `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`, `int func_001FA4E0(void)` (batch 26, MotionManager.c); `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` / `int func_0017C250(void)` for StateConfig.c; `saveload.h` (batch 23): `func_0031FD10` / `func_0031FDF0` / `func_00322530` (StateInitialize.c, StateConfig.c), `int func_00322300` / `int func_00322ED0` / `func_00323100`; `Field.h` (batch 23): `u16 func_0018FA80(s8 *, s8 *, int)` for sc_ubase.c, batch 33: `int func_0018FB90(u8 *, int, u8)` / `int func_0018FF00(u8 *, int, u8)` for sc_ctrl.c 0x18A400 (FF00 moved from Field.c's local list); batch 24: the direction tables `const int D_003772E0[8]` / `D_00377300[8]` (StgTexture.c, Field.c)) |
+| `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h`, `saveload.h`, `Field.h`, `StateConfig.h`, `tu_00161620.h`, `RelayCamera.h` | functions / variables of those units that other C units use (batch 29: `StateConfig.h` `func_001EAC80` for StateInitialize.c, `tu_00161620.h` `func_001616B0(QVec *, void *)` for tu_00151020.c, `ModelManager.h` `func_001C4970` for MotionManager.c, `RelayCamera.h` `Vec4s` + `func_00343BA0(Vec4s *, int, float)` for Field.c, `Field.h` `func_00190350(u8)` for ObjAction.c; `ObjAction.h`: `int func_002BB320(int)`, StgTexture.c, batch 31 `func_002BB340(int, int)` (sc_ctrl.c), batch 37 `func_002BA080(int, u8)` (sc_ctrl.c); batch 24: `func_002B9E70(u8 *)` / `func_002B9FC0` / `func_002BA170(int, u8 *, u8 *, QVec *, f32 *)` for Field.c (ObjAction.c's `OaVec` is `typedef QVec OaVec;`); `ModelManager.h`: `func_001C5C10` for Bullet.c (and effect.c, batch 35), `func_001C5D80`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`, `int func_001FA4E0(void)` (batch 26, MotionManager.c); `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` / `int func_0017C250(void)` for StateConfig.c; `saveload.h` (batch 23): `func_0031FD10` / `func_0031FDF0` / `func_00322530` (StateInitialize.c, StateConfig.c), `int func_00322300` / `int func_00322ED0` / `func_00323100`; `Field.h` (batch 23): `u16 func_0018FA80(s8 *, s8 *, int)` for sc_ubase.c, batch 33: `int func_0018FB90(u8 *, int, u8)` / `int func_0018FF00(u8 *, int, u8)` for sc_ctrl.c 0x18A400 (FF00 moved from Field.c's local list); batch 24: the direction tables `const int D_003772E0[8]` / `D_00377300[8]` (StgTexture.c, Field.c)) |
 | `include/Stage.h` | Stage.c functions other C units call (batch 15): `func_00193B30(int, void *cam)`, `func_00196100` (RelayCamera.c), `func_00194690`, and the `u8`-returning `func_00194BE0` / `func_00194C60` / `func_00194D70` / `func_00194DB0` (StgTexture.c; `u8` and `int` returns both match in Stage.c, `u8` is what StgTexture's callers need) |
-| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action); batch 20: Chara `f16C` (`Chara *`, 0x16C) and `f181` (u8); batch 23: the second pad `D_0043FBEC` + `pad1_ok()` / `pad1_trig()` / `pad1_rep()`, the 0x4E3090 block `Ent128` / `Big4E3090` / `E3090(i)`, `func_001B5390` / `func_001B6640` / `func_00120820` (sprintf, saveload.c + StateConfig.c), the GS packet buffer `func_00106170` / `func_00106210` / `func_001062E0` (RelayCamera.c, StateConfig.c), `StageHdr` = the 0x110-byte Field object (`f0`/`f4`/`f8`/`f50`/`fF4`/`f100`/`f104` buffers); batch 24: StageHdr `f54` (u8, count of the 0x80-byte f50 records), `f108` / `f109` (u8, node-list head / tail); batch 26: `extern int D_0039C4C8` (.sbss, 7 units), the fill prototype corrected to `func_00118950(void *p, u32 n, int c)` (a1 = byte count, a2 = fill byte; same code either way); batch 29: `extern f32 D_0039BF7C` (.sdata), `extern QVec D_00377170` (.rodata vector), `#define MODE_NONE 0x1C` (Mode39C894 next/req), `u64 *func_00105510(void)`, `func_00191550(int)`; batch 31: `GsPlayer.f04` (s16), `Unit88.f84` (u32); batch 33: `Unit88.f10` (u32, index into the new `Big4E5BE0.grp[0x70]` of `Rec6C` at 0xCE20) / `f4E` / `f50` / `f52` (s16) / `f74` (u8), `UnitInfo.f06` / `f07` / `f09` / `f20` (u16 index into D_004C7850) |
+| `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action); batch 20: Chara `f16C` (`Chara *`, 0x16C) and `f181` (u8); batch 23: the second pad `D_0043FBEC` + `pad1_ok()` / `pad1_trig()` / `pad1_rep()`, the 0x4E3090 block `Ent128` / `Big4E3090` / `E3090(i)`, `func_001B5390` / `func_001B6640` / `func_00120820` (sprintf, saveload.c + StateConfig.c), the GS packet buffer `func_00106170` / `func_00106210` / `func_001062E0` (RelayCamera.c, StateConfig.c), `StageHdr` = the 0x110-byte Field object (`f0`/`f4`/`f8`/`f50`/`fF4`/`f100`/`f104` buffers); batch 24: StageHdr `f54` (u8, count of the 0x80-byte f50 records), `f108` / `f109` (u8, node-list head / tail); batch 26: `extern int D_0039C4C8` (.sbss, 7 units), the fill prototype corrected to `func_00118950(void *p, u32 n, int c)` (a1 = byte count, a2 = fill byte; same code either way); batch 29: `extern f32 D_0039BF7C` (.sdata), `extern QVec D_00377170` (.rodata vector), `#define MODE_NONE 0x1C` (Mode39C894 next/req), `u64 *func_00105510(void)`, `func_00191550(int)`; batch 31: `GsPlayer.f04` (s16), `Unit88.f84` (u32); batch 33: `Unit88.f10` (u32, index into the new `Big4E5BE0.grp[0x70]` of `Rec6C` at 0xCE20) / `f4E` / `f50` / `f52` (s16) / `f74` (u8), `UnitInfo.f06` / `f07` / `f09` / `f20` (u16 index into D_004C7850); batch 37: `Unit88.f24` (f32) / `f58` / `f5C` (f32), `Info64.f06` (u8), `GsPlayer.f14` (int) / `f40` (u16), `void func_0019DA50(int, int)` (StateDemo.c, sc_ctrl.c), `void func_00255E90(int, QVec *)` (Bullet.c: `typedef QVec BulletVec;`), `void func_00120C98(void *, const void *)` (string copy; saveload.c, sc_ctrl.c), `extern int D_004E2E38[]` (StateDemo.c, sc_ctrl.c; effect.c still has its own identical copy), `u8 D_004E2FC1[]` / `D_004E2FC2[]`, `Flags16` + `D_0058DE23` / `D_0058E0B3` (bit 2; StateDemo.c, sc_ctrl.c) |
 | `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
 | `include/MotionManager.h` | (batch 26) the effect object `Eff` (0xC0) + pool `D_004BD2F0[]` + `Eff *func_001776A0(void)` (tu_00151020.c), the flag bytes `Flags4C4360 D_004C4360` / `D_004C45A0` (SecretsScene.c) |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers) |
@@ -355,14 +355,34 @@ leaves nops before labels by itself - never add nops by hand.
   `DemoPair *e = &tbl[k]` assign the loop registers differently - try both.
 
 **Register assignment and order**
-- *Static callee keeps registers*: callers of a `static` function defined earlier in
-  the file do not reload argument registers the callee leaves alone. Symptom: `jal f;
-  daddu a0, s0` and then `jal g` with no `a0` setup although `a0` must be `s0` -> make the
-  callee `static` (works while asm callers in the unit still reference it: the asm's `jal`
-  relocates against the local symbol in the same object - im_manager func_002236C0 / 0x223EB0,
-  batch 18). It covers `v0`
-  too: `addiu v0, %lo(D); jal f; daddu a0, v0` then `addiu a0, v0, 8` after the call = a
-  `T *const p = &D;` kept in v0 across a static leaf callee (StateConfig 0x1EACF0).
+- *Static callee keeps registers; v0 is live at the exit of a void function* (the rule;
+  docs/notes/reg_study.md). MWCC knows the register use of a `static` function defined
+  EARLIER in the file (and of its callees): registers it never writes stay live across the
+  call. Every other call (extern, asm `INCLUDE_ASM`, or a function defined later) clobbers all
+  caller-saved registers. Consequences:
+  - Argument / temp registers kept across the call: `jal f; daddu a0, s0` then `jal g` with no
+    `a0` set-up although `a0` must be `s0`; `addiu v0, %lo(D); jal f; daddu a0, v0` then
+    `addiu a0, v0, 8` (a `T *const p = &D;` kept in v0, StateConfig 0x1EACF0); a flags parameter
+    kept in a t-register (`or t1, t0, ...; jal f; andi v0, t1`, effect 0x1CEE10 across
+    func_001CDAA0) -> make the callee `static` (works while asm callers in the unit still
+    reference it: their `jal` relocates against the local symbol in the same object -
+    im_manager func_002236C0 / 0x223EB0, batch 18).
+  - **v0 vs v1 for a short temp**: in a `void` function MWCC treats v0 as live at the exit,
+    so a temp avoids v0 (takes v1) whenever some path from it reaches the exit without a call
+    that clobbers v0. A `static` function defined earlier whose code (and callees) never
+    writes v0 does not clobber it. An `int` function ending in `return CONST;` has v0 dead
+    (temps take v0); one that falls off the end behaves like `void`.
+    **Recipe**: original v1 where ours has v0 for a temp in a void function, and the next call
+    on that path goes to a same-unit function -> make that callee `static` and define it above
+    the caller (sc_ctrl 0x182380: `static void func_00182150(...)`, whose only callee is the
+    static leaf 0x182130; effect 0x1CCD70: `static` func_001CC4A0). The reverse (original v0,
+    ours v1) = the callee should not be static, or the function ends in `return CONST`. The
+    same mechanism picks a copy register: `daddu v1, a0` ... `jal f; daddu a1, v1` came out
+    `v0` with an extern callee, `v1` with the static 0x182130 (sc_ctrl 0x182150, batch 31).
+  - Before parking a "one value in v0 vs v1" residual, check the next same-unit callee on
+    that path: its asm has no `$v0` and it calls only functions of the same kind -> it should
+    be a static C function defined earlier (it may have to be decompiled first: sc_ctrl
+    0x18B130 needs 0x18ADD0 / 0x18AAF0 / 0x18AC90 as static C).
 - *A constant loaded into an argument register for a compare just before a call is that
   call's argument*: `li a1, 5; bne v1, a1; ...; jal f` with no other `a1` set-up =
   `if (s->f90 == 5) f(s, 5);` (saveload 0x322530: looked like a pure register swap until the
@@ -584,9 +604,8 @@ leaves nops before labels by itself - never add nops by hand.
   loaded late (0x18CCD0).
 
 **sc_ctrl (batch 31; docs/notes/batch31.md)**
-- *Static callee picks the copy register*: `daddu v1, a0` ... `jal f; daddu a1, v1` (a parameter
-  saved across its own overwrite, used in the delay slot) came out `v0` with an extern callee;
-  making the same-file callee `static` gave `v1` (0x182150 -> static 0x182130).
+- *Static callee picks the copy register* (0x182150 -> static 0x182130): merged into
+  "Static callee keeps registers; v0 is live at the exit" under Register assignment.
 - *`default: return;`* in a switch whose cases end in `break`, when the original's default is
   `b L_ld; nop` and the case-0 call's `b L_jr; ld ra` (the plain switch fills the other branch's
   delay slot; every case order / fall-through gave 4 bad; 0x188E60).
@@ -626,6 +645,24 @@ leaves nops before labels by itself - never add nops by hand.
   first: `m = e[4]; e[0] = *src++;`; declare the loop's `u32 j; u32 m;` before the initialised
   pointer locals for the original j/d registers (0x186220, 0x186320).
 
+**sc_ctrl (batch 37; docs/notes/batch37.md)**
+- *1-bit field set from a bool with `sltu; xori 1; sltu; xori 1; andi 1; sll 2`*: `b.b2 = !f ? 0 :
+  1;` (also `!(!f != 0)`, `!(f != 0) ? 0 : 1`). `!(f == 0)` gives `xor; sltiu`; `f != 0`, `!!f`,
+  `f ? 1 : 0`, `!(!f)` fold to 4 instructions (0x187540, where the byte flags take `f != 0`).
+- *`b join; nop` then `join: b epilogue+4; ld ra`* after an if/else of two calls = an explicit
+  `return;` after the if/else; without it the first arm ends `b epilogue+4; ld ra` and the
+  outer arm `b; nop` (0x189BA0; it also fixed one of the two spots of the parked 0x1898D0):
+  ```c
+  if (p[0] == 0 && u->f10 < 0x70) { Rec6C *g = &D_004E5BE0.grp[u->f10];
+      if (p[1] == 0) func_001DC5F0(g, (s16)p[3]); else func_001DC5A0(g, (s16)p[3]); return; }
+  ```
+  The `Rec6C *g` local shares one address computation before the `p[1]` test; the expression
+  in each arm was computed twice.
+- *Local copy of a .data table as `lwc1/swc1` word pairs* (each word its own `lui`/`%lo`, splat
+  labels D_00363210..38): `extern int D_00363210[];` and `ScIdx11 t = *(ScIdx11 *)D_00363210;`
+  (`typedef struct { int v[11]; } ScIdx11;`). An `extern ScIdx11 D_00363210;` copies with
+  `lq/sq/ld/sd` (it assumes the extern 16-aligned; 0x183440).
+
 **effect (batch 35; docs/notes/batch35.md)**
 - *Index register picked by a repeated SPR read*: `f50[k ^ 1]` / `f50[k]` with an `int k = SPR(int,
   0x150);` local put k in a0 (20 bad); the SPR expression written twice (CSE'd into one `lw`) gave
@@ -633,8 +670,8 @@ leaves nops before labels by itself - never add nops by hand.
   ```c
   vu0CopyMatrix(h->f50[SPR(int, 0x150) ^ 1].m, h->f50[SPR(int, 0x150)].m);
   ```
-- *A flags parameter kept in a t-register across a call* (`or t1, t0, ...; jal f; andi v0, t1`):
-  the callee is a same-file `static` function defined before (0x1CEE10 across func_001CDAA0).
+- *A flags parameter kept in a t-register across a call* (0x1CEE10 across the static
+  func_001CDAA0): merged into "Static callee keeps registers" under Register assignment.
 - *Consecutive narrowing list scans*: `for (p = head; p; p = p->next) if (A) break; for (; p; p =
   p->next) if (B) break; ...` - each loop's own guard is the only NULL test; an extra
   `if (p != NULL)` around a scan adds a second `beqz` (0x1CB580).
@@ -783,6 +820,13 @@ leaves nops before labels by itself - never add nops by hand.
 - *Argument masking follows the callee prototype*: a `u8` variable passed to an `int`
   parameter gets `andi 0xFF` at the call, to a `u8` parameter nothing. An `int` parameter
   that the body uses as `u8` is masked at every use (`andi s0,s0,0xFF` before each one).
+- *Callee parameter widths set the argument load order* (pin them before tuning a caller):
+  an `int` argument is loaded early, a `u8` one late - after the first argument is built, so
+  through the s-register copy of the pointer once a0 is overwritten (sc_ctrl 0x182090:
+  `void func_0018A5A0(u16 *p, u8 a1, int a2);` gave `lbu a1, 1(s0)`; the other caller
+  0x185EE0 then needed `u8 a = p[1];` instead of `u32`; reg_study). `func_00190B60(u8 *, u8 *,
+  u8 c, int)` moved the `lbu a2` of `(u8)p[1]` above a clamp (parked 0x1894D0, batch 36).
+  `u16` / `u32` / `short` parameters and casts on the argument changed nothing.
 - Stack arguments 9+ are stored with `sd`, even for `int`.
 - 16-byte copies with one `lq`/`sq` need `typedef struct {...} __attribute__((aligned(16))) T;`
   (attribute before the name).
