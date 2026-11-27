@@ -565,6 +565,17 @@ leaves nops before labels by itself - never add nops by hand.
 - *Inner loop guard unfolded (`slti at, s0(=0), 2`) but the outer one folded (`blez n`)*:
   `opt_propagation off` on the function and the outer loop written out:
   `i = 0; if (h->f54 > 0) { do { for (j = 0; j < 2; j++) ...; i++; } while (i < h->f54); }`.
+  **The full form (ObjAction, batch 39)**: a loop whose guard keeps `j = 1` (`sltu at, s0, v0`)
+  *and* recomputes `j*3` / `j*4` every iteration (no strength-reduced IV) *and* leaves a float
+  constant store in the loop = `opt_propagation off` + `opt_strength_reduction off` +
+  `opt_loop_invariants off` on the function; then write by hand every fold / IV / hoist the
+  original still has: a constant-bound outer loop as `i = 0; do {...} while (i++, s++, i < 50);`,
+  a folded `beqz n` guard as `if (n != 0) do {...} while (i < n);`, an IV the original keeps as
+  `off = 0; ... off += 0x70;`, a table load after the guard as `n = D_0039C740; j = 0; if (j < n)
+  { tbl = D_0039C73C; do {...} while (j < n); }`, an early `lui` mask as `u32 m = 0x100000; fl = D
+  & m;` (0x2BA650 MATCH; 0x2BB4A0 3 bad, 0x2BA400 28 bad). `&D_0039C71C[j]` into an `ActEnt *e`
+  local fixed a base/index swap of the `addu` (0x2BA400). Loads the original re-reads after
+  stores in a loop are aliasing re-reads, not this pragma (0x18AAF0 / 0x18AC90 got worse).
 - *64-bit halves*: `h += (int)(*k->f0 >> 32); h += (int)(*k->f0 & 0xFFFFFFFF);` with the
   dereference repeated (CSE'd); `u64 a = *k->f0;` locals colour the loads differently.
 - *A variable-bound loop the original unrolls 8x*: read the bound into a local first
@@ -644,6 +655,25 @@ leaves nops before labels by itself - never add nops by hand.
 - *Byte-copy loops*: in `e[0] = *src++; m = e[4]; for (j...)` the original loaded `e[4]`
   first: `m = e[4]; e[0] = *src++;`; declare the loop's `u32 j; u32 m;` before the initialised
   pointer locals for the original j/d registers (0x186220, 0x186320).
+
+**sc_ctrl (batch 36; docs/notes/batch36.md)**
+- *Bool built in two steps* (`andi 1; beqz L; li r,0 / and; sltu; xori 1; beqz L; nop; li r,1`):
+  an inline with the result first and the second test double-negated: `int r = 0; if (u->flags &
+  1) { int z = !((u->flags & 0xC40002) != 0); if (z) r = 1; } return r;` (`&&` if-converts; 0x185D60).
+- *Parameter reused for a call result*: `id = func_00185E40(id);` copies the other parameter in
+  the jal delay slot and gives the result the higher s-register (`u32 i = ...` swapped s0/s1).
+- *Field load in the delay slot of the `p[0] == 0` test* (`bnez v0; lw v1, 0x10(a0)`): read it
+  into a local first, `g = u->f10; if (p[0] == 0 && g < 0x70)` (0x186B80, 0x186E20).
+- *Upper clamp `slti at, v, 20; bnez skip; nop; li 19`* = `v = v > 19 ? 19 : v;` (`if (v > 19)
+  v = 19;`, `MIN(v, 19)` and `v < 20 ? v : 19` all differ; 0x183130, 0x183200).
+- *A local read on a path where it is never set lives in a1* = a second parameter: `if (s == 2) k
+  = 0x54; else if (s == 3) k = 0x55;` then used -> `void func_00183200(int m, int k)` (inferred).
+- *A call argument loaded before a ternary argument*: read it into a local first, `UnitInfo *inf =
+  u->info; func_0031E9A0(inf, (f & X) ? a : b, p[0] + 1);` (inline, the ternary is evaluated first).
+- *64-bit counter add with unsigned clamp* (`dsll32/dsra32` or `dsrl32`, `daddu`, `sltu`): `u64 s =
+  (u64)v + D_004E2FC8[0];` (int global), `u64 s = D_004E0BF8[0] + (u64)(u32)v;` (u32 global, `lwu`).
+- *Pointer passed straight to an inline folds the member offset* (`addiu %lo(D+0x80); lw 0`); a
+  block-local `Unit88 *u = &D.unit[i];` keeps `lw 0x80(u)` (0x189CE0).
 
 **sc_ctrl (batch 37; docs/notes/batch37.md)**
 - *1-bit field set from a bool with `sltu; xori 1; sltu; xori 1; andi 1; sll 2`*: `b.b2 = !f ? 0 :

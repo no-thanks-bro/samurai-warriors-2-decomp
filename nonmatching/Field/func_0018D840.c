@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma sweep on top of opt_propagation off (opt_strength_reduction / opt_loop_invariants / both / opt_lifetimes / opt_common_subs off; 1 run) - no change (7 bad; common_subs off 25 bad). */
 /* func_0018D840 (0x18D840, 0xA0, Field) - PARKED, batch 24.
  * Harness: diff 7 bad, orig 38 / comp 38, 86.8%
  *   (tools/dk.sh python3 tools/mwcc_try.py nonmatching/Field/func_0018D840.c --short)

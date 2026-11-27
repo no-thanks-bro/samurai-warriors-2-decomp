@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma recipe (opt_loop_invariants off, with opt_propagation / opt_strength_reduction off; 1 run) - all worse (68-84 bad vs 59): the original keeps its other invariants hoisted, so the D_004E2F70 reload is an aliasing re-read (as in func_0018AAF0), not a pragma effect. */
 /* func_0018AC90 - NON-MATCHING (batch 37). Leaf, called by the parked asm 0x18ADD0.
  * 59 bad of 80 (36.2%, 2 runs). Residual: loop structure / t-register colouring - the original
  * reloads D_004E2F70 at the top of every outer iteration (ours hoists it out of the loop),

@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 9.950% — 936 / 4,974 game functions, 220,400 / 2,215,120 bytes** in
+complete. **Progress: 9.967% — 937 / 4,974 game functions, 220,784 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 37).
-Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, being
-extended by batch 38) and `staging/fixes/effect__func_001CCD70.c` (applied in that copy).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 39).
+Waiting in `staging/`: `effect.c` (full replacement copy of the real unit, 136 of 163
+functions; +17 over the build) and the already-applied `staging/fixes/effect__func_001CCD70.c`.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,30 +94,32 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 38 (agent abef2acd85382c91b, harness-only, capped at 20 functions / 8 runs each):
-  extends `staging/effect.c` (a copy of `src/effect.c`, 119 of 163 at the start; applies
-  the 0x1CCD70 fix; next 0x1CE7B0, 0x1CCC00, 0x1CE5A0, the 0x190 group, the `wrap_h`
-  ones 0x1CA580 / 0x1CA730) → `docs/notes/batch38.md`.
-- Batch 39 (the only agent in the real build, capped): retry pass over parked functions
-  (59 files under `nonmatching/`) with the recipes found since they were parked — the
-  v0-live-at-exit / static-callee rule, callee parameter widths, `wrap_h`, the pragmas —
-  in every unit except effect; also copy batch 36's idioms into guide §6.
-- Then: swap the effect copy in; sc_ctrl's next group (0x187330, 0x18BB20, 0x183550,
-  0x189E10, 0x18A120, 0x1884E0, 0x182550 — pin its parameter widths first —, 0x1829C0;
-  88 of 130 are C, 26 eligible asm functions after that group); the other `wrap_h`
-  sites; Field's last never-attempted functions; StgTexture 8; tu_00332E20;
-  MotionManager's 11 large VU0 functions; more named units (cmnparts, StateShop,
-  PartsSugo6, SceneTitle, …) and unnamed `tu_*` units — open each with its 30 smallest
-  functions (draft-all method), and decide linkage (`static`) early using
-  `scratch_regstudy/scan_v0.py`.
+- Batch 40 (the only agent in the real build, capped): swap `staging/effect.c` into
+  `src/` (136 of 163; `static func_001CC4A0` above 0x1CCD70; `include/effect.h` gains
+  `func_001CF6C0(u8)`, `func_001CE7B0`, `func_001CE5A0` — remove tu_00151020.c's `void`
+  copy of 0x1CE7B0; `CHR_B118` → a real `Chara` field; delete the applied fix file;
+  promotion list in `docs/notes/batch38.md`), then sc_ctrl's next group (0x187330,
+  0x18BB20, 0x183550, 0x189E10, 0x18A120, 0x1884E0, 0x182550 — pin its parameter widths
+  first —, 0x1829C0).
+- Re-read study (harness-only → `docs/notes/reread_study.md`, `staging/fixes/`): the
+  "field / global / stack value read again" residual — 8 parked functions; several
+  re-read the same two words `D_004E2DC0` and `D_004E2F70`; sc_ctrl 0x18AAF0 / 0x18AC90
+  reload a flag word every loop pass and block 0x18ADD0 → 0x18B130.
+- Then: effect's last 27 (7 parked; next 0x1C8E10, 0x1CE920, 0x1CC550, 0x1C6870,
+  0x1C9020, 0x1C9780, 0x1CA8D0, 0x1CB250); ObjAction 0x2BB4A0 (96.7% — try the
+  `ActEnt *e` local + the three loop pragmas, 1–2 runs); the other `wrap_h` sites;
+  Field's last never-attempted functions; StgTexture 8; tu_00332E20; MotionManager's 11
+  large VU0 functions; more named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …)
+  and unnamed `tu_*` units — open each with its 30 smallest functions (draft-all), and
+  decide linkage early with `scratch_regstudy/scan_v0.py`.
+- Still parked outside effect, by residual class (batch 39 tally, 53 functions): GPR
+  colouring with no call involved 14; scheduling 9; field/global/stack re-reads 8; FPU
+  colouring 4; structure / not tuned 4; blocked by another parked function 3;
+  commutative operand order 3; stack frame / spill slot 3; `min.s`/`max.s` sharing 2;
+  branch layout 1; 64-bit sign-extending copy 1; .data template double copy 1.
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
-- Research candidates: "field/global/local re-read" (now also sc_ctrl 0x18AAF0 /
-  0x18AC90, which reload a flag word every loop pass — 7+ functions; the best next
-  study); loop-label padding (effect 0x1C7E30, sc_ctrl 0x182B70); local vector copied
-  twice from its .data template; one-early-return branch layout (sc_ctrl 0x1898D0,
-  effect 0x1CF3D0); the `max.s`/`min.s` shared-register clamp.
 - Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py`
   (item sizes; extern tables); `--data` spacing check. `tools/split_stats.py` /
   `tools/shift_test.py` not re-run since per-unit asm.
@@ -426,8 +428,39 @@ Number: `tools/dk.sh ninja progress`.
   v0-live-at-exit rule as one merged entry. `func_00255E90(int, QVec *)` settled
   (`BulletVec` is `QVec`). 3 new parked: 0x1894D0, 0x1898D0, 0x18AC90.
   Notes: `docs/notes/batch37.md`.
+- 2026-11-28: **Batch 39 (retry pass over parked functions)** → 9.967% (937 functions).
+  54 triaged, 10 retried, 1 matched (ObjAction 0x2BA650, 384 B, with the three loop
+  pragmas + the original's remaining folds written by hand); ObjAction 0x2BB4A0 improved
+  to 96.7% and 0x2BA400 to 83.0%. No blocker cleared (Stage 0x194F50; sc_ctrl
+  0x18AAF0 / 0x18AC90). Guide §6 now has batch 36's idioms and the full loop recipe.
+  Notes + triage table + tally: `docs/notes/batch39.md`.
+- 2026-11-28: **Batch 38 (staging copy): `effect.c` 136 / 163 (33,792 of 52,528 B = 64%)**
+  — harness re-run by the main session: exit 0, 136/136; `src/effect.c` untouched. 17
+  attempted, 16 matched (+ the 0x1CCD70 fix), +7,184 B, 35 runs, ~436k tokens. Parked:
+  0x1CB770 (58.2%, copy-loop strength reduction around `vu0CopyVector`). 27 still asm.
+  Notes: `docs/notes/batch38.md`.
 
 ## Lessons learned
+
+- **A blanket retry pass over parked functions has low yield** (1 of 10): functions are
+  parked for reasons the known recipes do not cover, and the recipes were mostly already
+  applied where they fit. Don't repeat it; target parked functions only when a new study
+  solves their specific residual class.
+- The full "unfolded loop" recipe is THREE pragmas around the function —
+  `opt_propagation off`, `opt_strength_reduction off`, `opt_loop_invariants off` — with
+  every fold the original still has written out by hand (do-while outer loop, hoisted
+  bound and table pointer, masked constant in a local). The earlier verdict that
+  propagation-off "is not the explanation" for ObjAction's loops was wrong.
+- v0 rule nuance: a variable with a definition on a call-free path to the exit avoids v0
+  (effect 0x1CCC00: an otherwise-uninitialised pointer defaults to
+  `(Mat *)0x70000000` and lands in v1). `int` functions ending in `return CONST` keep
+  temps in v0, as predicted.
+- effect idioms (`docs/notes/batch38.md`): one plain group pointer reassigned
+  (`g = &D[1]; … g = &D[0];`) keeps base+offset where const pointers / inlines fold; an
+  identity inline into a local keeps a sub-pointer unfolded; parameter order decides what
+  fills a branch delay slot; plain locals for global vector addresses load them at entry
+  in declaration order.
+- Save `--variants` output to a file and grep it instead of re-running to filter.
 
 - Turning a staging agent's cast macros into real header fields can change register
   choices in one place (`D[0][k].f06` swapped three registers; a block-local

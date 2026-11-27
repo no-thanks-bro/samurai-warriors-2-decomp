@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma sweep on top of opt_propagation off (opt_strength_reduction / opt_loop_invariants / both / opt_lifetimes off; 1 run) - no gain (37 bad unchanged; loop invariants off 102 bad). */
 /* func_0018E410 (0x18E410, 0x1B0, Field) - PARKED, batch 26.
  * Harness: 37 bad, orig 106 / comp 105, 73.6%
  *   (tools/dk.sh python3 tools/mwcc_try.py nonmatching/Field/func_0018E410.c --diff)

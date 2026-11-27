@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma recipe (opt_propagation off, first loop as if + do-while with a byte-offset local, opt_strength_reduction off) - 91.2% -> 96.7% (3 bad, 4 runs); left: a0/a1 swapped in D_0039C71C + i*3 (base vs index operand order of the addu). Next (not run, per-function cap): an ActEnt *e = &D_0039C71C[i] local in the loop / act_flip taking the entry - it fixed the same swap in func_002BA400; func_002BA650 matched with opt_loop_invariants off + the table read after the guard. Body below is the batch 39 best. */
 /* func_002BB4A0 - NON-MATCHING (ObjAction.c, batch 5, promoted in batch 7).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/ObjAction/func_002BB4A0.c --diff
  * Current score (batch 7, with the real-build headers): 10 bad, orig 91 / comp 89, 91.2%.
@@ -191,18 +192,27 @@ void func_002BA8C0(Obj70 *o, int a1, int a2);
 
 
 //@ func_002BB4A0 0x2BB4A0
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
 void func_002BB4A0(void)
 {
     u32 i;
     u32 n;
+    u32 off;
 
     if (D_004E2F7C[0] == 1) {
         func_002BB8D0();
     } else {
         i = 0;
         n = func_00196F70();
-        for (; i < n; i++) {
-            func_002BA9E0(&OBJ_ARRAY[i], 0);
+        if (n != 0) {
+            off = 0;
+            do {
+                func_002BA9E0((Obj70 *)((u8 *)OBJ_ARRAY + off), 0);
+                i++;
+                off += 0x70;
+            } while (i < n);
         }
     }
     for (i = 1; i < D_0039C740; i++) {
@@ -217,3 +227,4 @@ void func_002BB4A0(void)
     }
     func_001FD2A0();
 }
+#pragma pop

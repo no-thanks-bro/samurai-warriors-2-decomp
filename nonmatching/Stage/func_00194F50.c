@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma sweep (opt_propagation / opt_lifetimes / opt_common_subs / opt_strength_reduction / opt_loop_invariants / opt_dead_code off, one variants run) - no gain (best 15 bad, unchanged; propagation off 20). No other batch-39 recipe fits a leaf. */
 /* func_00194F50 - NON-MATCHING (Stage.c, parked in batch 12, moved here in batch 15).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/Stage/func_00194F50.c --diff
  */

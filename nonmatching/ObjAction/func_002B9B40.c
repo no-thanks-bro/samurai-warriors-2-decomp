@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma sweep (opt_propagation / opt_strength_reduction / opt_loop_invariants off and combinations; 1 run) - no gain (best 20 bad = unchanged, with strength reduction off; propagation off 45). */
 /* func_002B9B40 - NON-MATCHING (ObjAction.c, batch 5, promoted in batch 7).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/ObjAction/func_002B9B40.c --diff
  * Current score (batch 7, with the real-build headers): 20 bad, orig 165 / comp 165, 89.7%.

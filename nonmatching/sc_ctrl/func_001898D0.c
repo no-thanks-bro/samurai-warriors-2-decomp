@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma recipe (opt_rebuildconditionals off / opt_propagation off; with empty then-arm, !(fl & 4) block, return-else and goto forms; 2 runs) - no change (6 bad, 63 insns, every form). */
 /* func_001898D0 - NON-MATCHING (batch 37).
  * 6 bad of 65 (90.8%, 8 runs). Residual: branch layout of one early return - the original
  * tests `fl & 4` as `beqz v1, L; nop; b epilogue+4; ld ra` (a skip over an unconditional return

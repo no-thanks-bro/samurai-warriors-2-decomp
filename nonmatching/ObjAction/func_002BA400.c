@@ -1,3 +1,4 @@
+/* 2026-11-28 batch 39: pragma recipe (opt_propagation + opt_strength_reduction off) plus an ActEnt *e = &D_0039C71C[j] local (fixes the base/index registers of the j loop) - 67.4% -> 83.0% (28 bad, 3 runs + this check). Left: the D_004E2DC0 re-read for the 0x54/0x55 override (CSE'd here; stg_cur() and opt_common_subs off do not help), the +8 of the Info64 byte index added to a1 first (addiu v1,s5,8; an Info64 view struct with u8 f8[3] gives the same), and bne s1,v1 operand order of the type test (either source order). */
 /* func_002BA400 - NON-MATCHING (ObjAction.c, batch 5, promoted in batch 7).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/ObjAction/func_002BA400.c --diff
  * Current score (batch 7, with the real-build headers): 54 bad, orig 141 / comp 136, 67.4%.
@@ -193,6 +194,10 @@ void func_002BA8C0(Obj70 *o, int a1, int a2);
 
 
 //@ func_002BA400 0x2BA400
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+
 void func_002BA400(int a0, int a1)
 {
     static const u8 D_0038DDB0[16] = { 0x11 };
@@ -211,25 +216,22 @@ void func_002BA400(int a0, int a1)
         t = &D_0038DDC0[type];
         if (t->f28) {
             for (j = 1; j < D_0039C740; j++) {
-                if (D_0039C71C[j].type == type) {
-                    t->f28(j, &D_0039C71C[j].f2, (u8)a1);
+                ActEnt *e = &D_0039C71C[j];
+                if (type == e->type) {
+                    t->f28(j, &e->f2, (u8)a1);
                 }
             }
         }
     }
     if (a0 == 1) {
         if (a1 < 3) {
-            if (D_004E2DC0[0] == 2) {
-                idx = D_004E2DC8[D_004E2FA8[0] % 5];
-            } else {
-                idx = D_004E2DC8[0];
-            }
+            idx = stg_cur();
             if (D_004E2DC0[0] == 2) {
                 idx = 0x54;
             } else if (D_004E2DC0[0] == 3) {
                 idx = 0x55;
             }
-            sel = func_00309B10(((u8 *)&D_004C7844[0][idx])[8 + a1]); /* Info64 +8: u8[3] */
+            sel = func_00309B10(((u8 *)&D_004C7844[0][idx])[8 + a1] /* Info64 +8: u8[3] */);
             if (sel) {
                 func_002BB340(sel, 2);
             }
@@ -244,3 +246,4 @@ void func_002BA400(int a0, int a1)
         }
     }
 }
+#pragma pop

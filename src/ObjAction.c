@@ -3,8 +3,8 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
    per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 42/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 4 parked attempts
-   in nonmatching/ObjAction/ (func_002B9B40, func_002BA400, func_002BA650, func_002BB4A0); the
+   Status: 43/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 3 parked attempts
+   in nonmatching/ObjAction/ (func_002B9B40, func_002BA400, func_002BB4A0; func_002BA650 batch 39); the
    VU0 functions func_002BA170 / func_002BA210 use include/vu0.h (batches 9-10). Batch 7 added
    func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
 
@@ -416,7 +416,7 @@ int func_002BA210(Obj70 *o, u8 *p) {
     return 1;
 }
 
-/* PARKED: nonmatching/ObjAction/func_002BA400.c (unfolded loop guard (j = 1 kept, j*3 recomputed) + kept k guard) */
+/* PARKED: nonmatching/ObjAction/func_002BA400.c (batch 39: 83.0% with the opt_propagation / opt_strength_reduction recipe; left: D_004E2DC0 re-read, +8 index fold) */
 INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA400);
 
 //@ func_002BA640 0x2BA640
@@ -425,8 +425,68 @@ u8 func_002BA640(int i)
     return D_0039C720[i];
 }
 
-/* PARKED: nonmatching/ObjAction/func_002BA650.c (unfolded loop guard (j = 0 kept, j*4 recomputed)) */
-INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA650);
+/* Batch 39: the unlink loop keeps j = 0 for its guard, recomputes j*4 and hoists only the
+   table load: opt_propagation / opt_strength_reduction / opt_loop_invariants off, the outer
+   loop as a do-while, the j loop written out with the table read after the guard, and the
+   0x100000 mask as a local (its lui comes first). */
+//@ func_002BA650 0x2BA650
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+#pragma opt_loop_invariants off
+void func_002BA650(void)
+{
+    u32 m = 0x100000;
+    u32 fl = D_004E2F70[0] & m;
+    ActSlot *s = D_005C4820;
+    int i;
+    u32 j;
+    u32 n;
+    ActSlot **tbl;
+    const ActType *t;
+
+    i = 0;
+    do {
+        if (s->f8 == ACT_SLOT_FREE) {
+            continue;
+        }
+        t = &D_0038DDC0[s->f8];
+        if (fl && (t->f10 & 8)) {
+            if (t->f2C) {
+                ((ActFn)t->f2C)(s);
+            }
+            continue;
+        }
+        if (!(t->f10 & 0x10)) {
+            D_0039C730 = *(float *)0x70000878;
+            D_0039C72C = *(float *)0x70000874;
+        } else {
+            D_0039C730 = 1.0f / 60.0f;
+            D_0039C72C = 60.0f;
+        }
+        s->f4 += D_0039C730;
+        if (((ActFn)t->f18)(s)) {
+            if (s->obj == NULL) {
+                n = D_0039C740;
+                j = 0;
+                if (j < n) {
+                    tbl = D_0039C73C;
+                    do {
+                        if (s == tbl[j]) {
+                            tbl[j] = NULL;
+                            break;
+                        }
+                        j++;
+                    } while (j < n);
+                }
+            } else {
+                s->obj->f6A = 0xFF;
+            }
+            s->f8 = ACT_SLOT_FREE;
+        }
+    } while (i++, s++, i < ACT_NUM_SLOTS);
+}
+#pragma pop
 
 //@ func_002BA7D0 0x2BA7D0
 ActSlot *func_002BA7D0(int i)
@@ -835,7 +895,7 @@ float func_002BB490(void)
     return D_0039C730;
 }
 
-/* PARKED: nonmatching/ObjAction/func_002BB4A0.c (unfolded loop guard (i = 1 kept, i*3 recomputed)) */
+/* PARKED: nonmatching/ObjAction/func_002BB4A0.c (batch 39: 96.7%, 3 bad, with the opt_propagation / opt_strength_reduction recipe; left: base/index addu order) */
 INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BB4A0);
 
 //@ func_002BB610 0x2BB610
