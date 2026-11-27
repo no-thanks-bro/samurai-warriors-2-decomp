@@ -3,8 +3,8 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
    per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 43/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 3 parked attempts
-   in nonmatching/ObjAction/ (func_002B9B40, func_002BA400, func_002BB4A0; func_002BA650 batch 39); the
+   Status: 44/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 2 parked attempts
+   in nonmatching/ObjAction/ (func_002B9B40, func_002BB4A0; func_002BA650 batch 39, func_002BA400 batch 42); the
    VU0 functions func_002BA170 / func_002BA210 use include/vu0.h (batches 9-10). Batch 7 added
    func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
 
@@ -13,7 +13,7 @@
              (func_002BA030), 0x38E368 u8[5] {0,1,2,3,0} (func_002BA080) -- function-local
              static const tables; 0x38E370 "ObjAction.c" (func_002BB7F0)
              0x38E37C "" (user unknown, not emitted; stays in the asm data)
-             0x38DDB0 u8[16] {0x11, 0...} (parked func_002BA400, index a0-1)
+             0x38DDB0 u8[16] {0x11, 0...} (func_002BA400, index a0-1; extern D_0038DDAF, asm data)
              0x38DDC0 ActType[30] (0x5A0, function pointers into other units) -- extern
      .sbss   0x39C71C..0x39C744 (10 objects, all extern)
      .bss    0x5C1F20 u8[0x100], 0x5C2020 u8[0x2800], 0x5C4820 ActSlot[50] -- extern */
@@ -416,8 +416,70 @@ int func_002BA210(Obj70 *o, u8 *p) {
     return 1;
 }
 
-/* PARKED: nonmatching/ObjAction/func_002BA400.c (batch 39: 83.0% with the opt_propagation / opt_strength_reduction recipe; left: D_004E2DC0 re-read, +8 index fold) */
-INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BA400);
+/* 0x38DDB0 u8[16] {0x11, 0...}, indexed a0 - 1: reached through splat's label for the folded
+   -1 (a function-local static const would put 16 bytes into this C object's .rodata range) */
+extern const u8 D_0038DDAF[];
+
+/* The 0x54/0x55 override reads the mode word as the GameState member f4310, a second symbol
+   for the D_004E2DC0 that stg_cur() reads, so MWCC loads it again (reread study R1). A cast
+   view keeps the address in a register under opt_propagation off; it has to be a member.
+   Matched in batch 42. */
+//@ func_002BA400 0x2BA400
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+
+void func_002BA400(int a0, int a1)
+{
+    u8 type;
+    const ActType *t;
+    u32 j;
+    int idx;
+    int r;
+    int sel;
+    int k;
+
+    if (a0 >= 0 && a0 <= 0) {
+        D_0039C720[a0] = a1;
+    } else if (a0 > 0 && a0 < 2) {
+        type = D_0038DDAF[a0];
+        t = &D_0038DDC0[type];
+        if (t->f28) {
+            for (j = 1; j < D_0039C740; j++) {
+                ActEnt *e = &D_0039C71C[j];
+                if (e->type == type) {
+                    t->f28(j, &e->f2, (u8)a1);
+                }
+            }
+        }
+    }
+    if (a0 == 1) {
+        if (a1 < 3) {
+            idx = stg_cur();
+            if (D_004DEAB0.f4310 == 2) {
+                idx = 0x54;
+            } else if (D_004DEAB0.f4310 == 3) {
+                idx = 0x55;
+            }
+            {
+                u8 *bb = (u8 *)&D_004C7844[0][idx];
+                sel = func_00309B10((bb + a1)[8]);
+            }
+            if (sel) {
+                func_002BB340(sel, 2);
+            }
+        } else {
+            sel = 0;
+        }
+        for (k = 0; k < 48; k++) {
+            r = func_00309B10(k);
+            if (r && r != sel) {
+                func_002BB340(r, 3);
+            }
+        }
+    }
+}
+#pragma pop
 
 //@ func_002BA640 0x2BA640
 u8 func_002BA640(int i)

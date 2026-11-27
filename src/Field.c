@@ -1,7 +1,7 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 38/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6). Parked
-   (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018F0F0 (93.9%), func_0018D840 (86.8%),
-   func_0018C9A0 (85.4%), func_0018F370 (83.3%), func_0018E410 (73.6%), func_0018D230 (36.0%).
+   Status: 40/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2).
+   Parked (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018D840 (86.8%),
+   func_0018C9A0 (85.4%), func_0018E410 (73.6%), func_0018D230 (36.0%).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
    func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
 #include "common.h"
@@ -585,7 +585,51 @@ int func_0018F050(u8 *p)
     return (e->f10 & 0x1000000) != 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018F0F0);
+/* The stack re-read of c[1] inside fld_cell(h, c): the caller's n[1] sum reads c[1] through
+   a pointer to the local array (q), c[0] directly. A load through a pointer is killed by the
+   later stores to n[]; the named element is not, so fld_cell reuses c[0] and reloads c[1]
+   (reread study R4, batch 42). */
+//@ func_0018F0F0 0x18f0f0
+#pragma push
+#pragma opt_rebuildconditionals off
+int func_0018F0F0(u8 *p)
+{
+    StageHdr *h = D_0039C4E8;
+    u8 fl = p[0xA];
+    int s = (fl & 0x80) != 0;
+    int d;
+    u8 c[2], n[2];
+    u8 *q = c;
+    FldCell *a, *b;
+    int r;
+    if (!(fl & 1)) {
+        d = 0;
+    } else {
+        d = 2;
+    }
+    c[0] = p[8];
+    c[1] = p[9];
+    n[0] = c[0] + D_003772E0[d];
+    n[1] = q[1] + D_00377300[d];
+    a = fld_cell(h, c);
+    b = fld_cell(h, n);
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    {
+        u32 x = a->f10 & b->f10;
+        u32 o = a->f10 | b->f10;
+        if (o & 0x2000000) {
+            return 0;
+        }
+        if ((x & 0x40) && !(o & 0x1000000)) {
+            return 0;
+        }
+    }
+    r = func_0018FAC0(h, c, d, 0);
+    return s ? r : !(r != 0);
+}
+#pragma pop
 
 //@ func_0018F2C0 0x18f2c0
 void func_0018F2C0(u8 *c, int on)
@@ -602,8 +646,25 @@ void func_0018F2C0(u8 *c, int on)
     }
 }
 
-/* PARKED: nonmatching/Field/func_0018F370.c (83.3%, e->f10 read three times) */
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018F370);
+/* e->f10 is loaded three times: the tests go through f (declared inside the block, so the
+   first folds into 0x10(a2) with the addiu in the delay slot), the |= through e. Load 3 is a
+   real aliasing reload (the store through e kills loads through f); load 2 right after load 1
+   needs the volatile (reread study R3, batch 42). */
+//@ func_0018F370 0x18f370
+void func_0018F370(u8 *c)
+{
+    FldCell *e = fld_cell(D_0039C4E8, c);
+    if (e != NULL) {
+        volatile u32 *f = &e->f10;
+        if (!(*f & 0x1000000)) {
+            e->f10 |= 0x1000000;
+            if (*f & 0x40) {
+                func_0018EC20();
+                func_002B9E70(c);
+            }
+        }
+    }
+}
 
 //@ func_0018F430 0x18f430
 void func_0018F430(void)

@@ -2,8 +2,8 @@
    Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. 2 of 8 functions use VU0 (func_0023ABD0, func_0023B120), written with
    include/vu0.h (batch 10).
-   Status: 4/8 MATCH (--data clean); parked in nonmatching/DistantView/: func_0023AC90 (91.9%),
-   func_0023ADC0 (69.5%, GS packet tables), func_0023B120 (42.6%, VU0 parts recognised),
+   Status: 5/8 MATCH (--data clean; func_0023AC90 matched in batch 42); parked in
+   nonmatching/DistantView/: func_0023ADC0 (69.5%, GS packet tables), func_0023B120 (42.6%, VU0 parts recognised),
    func_0023B820 (17.1%, DMA packet; pointer-increment form unknown).
    Distant view (stage background): two LINKDATA images (D_0039C698[2]) uploaded with
    func_001077F0, handles in D_0059A410[2].
@@ -69,8 +69,43 @@ void func_0023ABD0(f32 *yaw, f32 *pitch) {
     *yaw = vu0Micro30(d.x, d.z);
 }
 
-/* PARKED: nonmatching/DistantView/func_0023AC90.c (91.9%, D_004E2DC0 re-read after stg_cur()) */
-INCLUDE_ASM("asm/nonmatchings/DistantView", func_0023AC90);
+/* The game-mode word is read through two symbols: stg_cur() reads D_004E2DC0, the tests read
+   it as D_004DEAB0 + 0x4310. MWCC merges global loads only on the same symbol + offset, so the
+   second symbol gives the original's fresh lui/lw right after the inline (reread study R1,
+   batch 42). The cast view is fine here because there is no loop. */
+typedef struct { u8 pad[0x4310]; int mode; } GsMode4310;   /* D_004DEAB0 + 0x4310 = D_004E2DC0 */
+#define GS_MODE (((GsMode4310 *)&D_004DEAB0)->mode)
+
+//@ func_0023AC90 0x23AC90
+void func_0023AC90(void)
+{
+    int k;
+    int id;
+    u32 i;
+
+    k = stg_cur();
+    if (GS_MODE == 2) {
+        k = 0x54;
+    } else if (GS_MODE == 3) {
+        k = 0x55;
+    }
+    {
+        Info64 *r = &D_004C7844[0][k];
+        id = r->f2;
+    }
+    if (GS_MODE == 3) {
+        func_00102FD0(1);
+    } else {
+        func_00102FD0(0);
+    }
+    if (D_004E2DC0[0] != 2) {
+        for (i = 0; i < 2; i++) {
+            D_0039C698[i] = NULL;
+            func_0023AA00(i, id);
+        }
+    }
+    func_00102FD0(1);
+}
 
 /* PARKED: nonmatching/DistantView/func_0023ADC0.c (69.5%, header store scheduling) */
 INCLUDE_ASM("asm/nonmatchings/DistantView", func_0023ADC0);

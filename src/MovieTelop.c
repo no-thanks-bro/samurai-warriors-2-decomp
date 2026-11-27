@@ -206,7 +206,7 @@ void func_001F0E10(void)
     D_0039C5EC = NULL;
 }
 
-/* PARKED: nonmatching/MovieTelop/func_001F0E30.c (prologue order, two luis for cnt[0]/cnt[1], parse loop reload) */
+/* PARKED: nonmatching/MovieTelop/func_001F0E30.c (96.2%, batch 42: parse-loop reload solved; left: buf / DD8 colouring, the cnt[0] / cnt[1] store pair) */
 INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F0E30);
 
 /* per-frame update of mode 1 (called by func_001F0D00 with the movie frame t): draws the two
@@ -347,8 +347,9 @@ void func_001F1870(int n)
     }
 }
 
-/* PARKED: nonmatching/MovieTelop/func_001F1960.c (67.5%, same parse-loop residual as
-   func_001F0E30) -- the "[text:ruby]" parser for one 0x238-byte entry of D_0039C5E4 */
+/* PARKED: nonmatching/MovieTelop/func_001F1960.c (83 bad, 243/243 insns, batch 42: all re-reads
+   reproduced; left: GPR colouring of the parse loop) -- the "[text:ruby]" parser for one
+   0x238-byte entry of D_0039C5E4 */
 INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F1960);
 
 /* per-frame update/draw of mode 2: every entry of D_0039C5E4 visible at frame t, lines

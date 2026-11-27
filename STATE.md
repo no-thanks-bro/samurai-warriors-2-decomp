@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 10.445% — 963 / 4,974 game functions, 231,376 / 2,215,120 bytes** in
+complete. **Progress: 10.590% — 968 / 4,974 game functions, 234,576 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 40).
-Waiting outside the build: 5 matched fix files in `staging/fixes/` (read-again study)
-and `staging/ModelSugo6.c` (a new unit being opened by batch 41).
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 42).
+Waiting outside the build: `staging/ModelSugo6.c` (a new unit, 28+ of 57 functions,
+being extended by batch 43). `staging/fixes/` is empty again.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,28 +94,25 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 41 (agent a234b15a9405b69f5, harness-only, capped at 30 functions / 8 runs each):
-  opens `ModelSugo6.c` (0x2E6190–0x2E9440, 57 functions, 12,976 B) as
-  `staging/ModelSugo6.c` (written from scratch, address order, `/* func_X: asm */`
-  placeholders) → `docs/notes/batch41.md`.
-- Batch 42 (the only agent in the real build, capped): apply the five read-again fixes
-  from `staging/fixes/` (DistantView 0x23AC90; Field 0x18F370, 0x18F0F0; ObjAction
-  0x2BA400 — needs `int f4310;` as a declared `GameState` member; StateConfig 0x1EC600 —
-  `CfgBlk`), store the two improved bodies in their parked files (tu_00332E20 0x335220,
-  sc_ctrl 0x18AC90), write the reload model into guide §6, then try the model on the
-  other re-read-class parked functions (MovieTelop 0x1F0E30 / 0x1F1960 first).
-- Then: promote the ModelSugo6 copy (needs a `config/units.csv` row; the unit is asm-only
-  in the build); effect's last 27 (5 parked files; next 0x1C8E10, 0x1CE920, 0x1CC550,
-  0x1C6870, 0x1C9020, 0x1C9780, 0x1CA8D0, 0x1CB250); sc_ctrl's last 33 (97 of 130 are C);
-  ObjAction 0x2BB4A0 (96.7%); the other `wrap_h` sites; Field's last never-attempted
-  functions; StgTexture 8; tu_00332E20; MotionManager's 11 large VU0 functions; more
-  named units (cmnparts, StateShop, PartsSugo6, SceneTitle, …) and unnamed `tu_*` units —
-  open each with its 30 smallest functions (draft-all), deciding linkage early
-  (`scratch_regstudy/scan_v0.py`).
-- Still-unexplained residual classes (batch 39 tally): GPR colouring with no call
-  involved (14 parked), scheduling (9, now also sc_ctrl 0x182810 at 98.1%), FPU colouring
-  (4), commutative operand order (3), stack frame / spill slot (3), `min.s`/`max.s`
-  sharing (2), loop-label padding, .data template double copy.
+- Batch 43 (agent af4f941a9f305cd1d, harness-only, capped at 20 functions / 8 runs each):
+  continues `staging/ModelSugo6.c` (0x2E7BC0, the pair 0x2E78E0 / 0x2E79A0, 0x2E8280,
+  0x2E86D0, 0x2E87D0, 0x2E8420, then the FPU/VU0 ones and the dispatchers)
+  → `docs/notes/batch43.md`.
+- Batch 44 (the only agent in the real build, capped at 12 functions / 8 runs each): more
+  of `effect.c` (136 of 163 are C; next 0x1C8E10, 0x1CE920, 0x1CC550, 0x1C6870,
+  0x1C9020, 0x1C9780, 0x1CA8D0, 0x1CB250).
+- Then: promote the ModelSugo6 copy (needs a `config/units.csv` row; `effect.h` /
+  `model.h` additions; cast macros `MI_B166` / `MI_B167` → fields; the unit's .bss
+  starts at 0x5C5C30); sc_ctrl's last 33 (97 of 130 are C); ObjAction 0x2BB4A0 (96.7%);
+  MovieTelop 0x1F0E30 (96.2%) / 0x1F1960 (GPR colouring left); the other `wrap_h`
+  sites; Field's last never-attempted functions; StgTexture 8; tu_00332E20;
+  MotionManager's 11 large VU0 functions; more named units (cmnparts, StateShop,
+  PartsSugo6, SceneTitle, …) and unnamed `tu_*` units — open each with its 30 smallest
+  functions (draft-all), one struct per work block, linkage decided early.
+- Still-unexplained residual classes: GPR colouring with no call involved (the largest:
+  ~16 parked incl. the remains of several re-read cases), scheduling (~10), FPU
+  colouring (4), commutative operand order (3), stack frame / spill slot (3),
+  `min.s`/`max.s` sharing (2), loop-label padding, .data template double copy.
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
@@ -464,8 +461,25 @@ Number: `tools/dk.sh ninja progress`.
   colouring). 27 not attempted; next 0x2E7BC0, the pair 0x2E78E0 / 0x2E79A0, 0x2E8280,
   0x2E86D0, 0x2E87D0, 0x2E8420. Promotion list (effect.h / model.h additions, cast
   macros `MI_B166` / `MI_B167`, rodata externs): `docs/notes/batch41.md`.
+- 2026-11-28: **Batch 42** → 10.590% (968 functions). The five read-again fixes are in
+  the build (DistantView 0x23AC90; Field 0x18F370, 0x18F0F0 → Field is 40 of 50;
+  StateConfig 0x1EC600 → 31 of 34; ObjAction 0x2BA400 → 44 of 46); `GameState.f4310` is
+  a declared member. The reload model is guide §6 "Re-reads: when MWCC loads a value
+  again". MovieTelop 0x1F0E30 improved to 96.2% and 0x1F1960 to 83 bad (was 88) — both
+  now limited by GPR colouring. `staging/fixes/` is gone. Notes: `docs/notes/batch42.md`.
 
 ## Lessons learned
+
+- A fix file's function-local `static const` table can land in the unit's C rodata range
+  and break the link: when the table already exists in the asm data, reference it as an
+  `extern` (and mind splat's folded labels — `D_0038DDAF` with the `a0-1` index folded
+  in, there is no `D_0038DDB0`). Fix files prove code bytes, not data layout.
+- The reload model, applied: with nothing between a loop test and the body read, the
+  second load is a `volatile` read; when pointer stores sit between two reads of an
+  incomplete array, the original's reload comes from a SECOND symbol for the same
+  address (or the struct-block form).
+- Once a residual class is solved, what remains in its functions is usually GPR
+  colouring — now clearly the dominant unexplained class.
 
 - Opening a new unit with the reload model in hand: declaring the unit's work block as
   ONE struct global from the start (`extern SgBlk D_005C5C30;`) matched 28 functions with

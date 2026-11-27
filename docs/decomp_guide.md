@@ -212,7 +212,8 @@ extern void *D_004C784C[];      /* 4-byte object the original reaches with lui: 
 A struct declared too small silently turns an absolute access into a gp-relative one
 (mwcc_try then shows a mismatch at that instruction). Objects in `.sdata`/`.sbss`
 (0x39BF00-0x39C880) are the gp-relative ones; a small object elsewhere (`.bss`, or a word
-inside a big block) that the original reaches with `lui` is declared as an incomplete array.
+inside a big block) that the original reaches with `lui` is declared as an incomplete array
+(unless the original reloads it after pointer stores: §6 "Re-reads").
 
 **Prototypes.** Declare every called function with the right parameter types; a `u8`/`s16`
 parameter makes the *callee* zero/sign-extend it (`andi 0xff` at the top of the
@@ -257,7 +258,12 @@ the original code uses, but not where the linker will put it. ObjAction's two fu
 apart where the original has them 8 apart (4 zero bytes after each): the build failed 16 bytes
 short. `t[5] = {0,1,2,3,0}` (the code reads index 4 too) gave the original layout. When
 `ninja` fails right after a rodata range is set, compare the built bytes of the range with
-the original before suspecting code.
+the original before suspecting code. A harness-only fix with a function-local `static const`
+table that lies OUTSIDE the unit's rodata range (ObjAction 0x2BA400: `D_0038DDB0[16]`, the
+range is 0x38E360-0x38E37C) would add those bytes to the C object: make it an extern of the
+splat label instead. When the code indexes `t[a0 - 1]`, splat's label is the folded one
+(`extern const u8 D_0038DDAF[]; ... D_0038DDAF[a0]`, same code; there is no `D_0038DDB0`
+symbol to link against).
 
 `rodata_range.py` lists a splat label inside an extern table (e.g. `D_0038DDDC`, made by a
 folded `%lo(D_0038DDC0+0x1C)`) as an item of the C and widens the range to it: drop it.
@@ -330,6 +336,9 @@ leaves nops before labels by itself - never add nops by hand.
 - *Small globals reached with `lui`*: declare as an incomplete array and use
   `[0]`: `extern UBaseRec *D_004C7850[]; ... D_004C7850[0][i]`, `extern int D_004E2DC0[];`.
   Typical for words inside big game-state blocks and some 4-byte `.bss` objects.
+  **Caution**: this form makes MWCC REUSE the value - pointer stores never kill an incomplete
+  array's load, so it is hoisted out of loops and kept across stores. Where the original
+  reloads such a word, it is wrong: use a member of the block's struct (see "Re-reads" below).
 - *`T *const r = &global;`* keeps the address in a register for all `r->x`; a plain
   `T *r = &global` is constant-propagated to `%lo(D+ofs)` per access. Try both.
   Declared *inside a block*, the `lui/addiu` lands at the start of that block (function scope:
@@ -353,6 +362,54 @@ leaves nops before labels by itself - never add nops by hand.
   from `(D_0039C5E4 + i * 0x238)[0x230 + i]`; `((T *)D_0039C5E4)[i].cnt[i]` swaps the operands.
 - *Index vs element pointer*: `k = rand() % 19; tbl[k].a / tbl[k].b` vs
   `DemoPair *e = &tbl[k]` assign the loop registers differently - try both.
+
+**Re-reads: when MWCC loads a value again (the reload model)** (reread study 2026-11-28,
+`docs/notes/reread_study.md`; verified in miniature and on 5 real matches, batch 42). When the
+original loads a value our C loads once (or the other way round), find what lies between the
+two reads in the original and use this table:
+- *What forces a reload*: (1) a call reloads every global (an inline without stores is
+  transparent); (2) a store through ANY pointer, of any type, kills loads of members of
+  struct-typed globals, of scalars, of sized arrays (`extern int G[4];`) and every
+  pointer-based load (`p->x`, `p[1]`, also through the same p; no type or offset
+  disambiguation); (3) a variable-index store into an object (`G[i] = ..`, `s.key[i] = ..`)
+  kills that object's other members; (4) a load through a pointer to an address-taken local
+  is killed by any store to an address-taken local.
+- *What does not*: a pointer store never kills a load of an incomplete array `extern T X[];`
+  (whatever the pointer's type); direct stores to other named objects, or to other constant
+  members of the same object, kill nothing; direct global stores do not kill pointer loads.
+  A load after a store through the same pointer gets the stored value forwarded.
+- *When two loads merge*: globals exactly when they name the same symbol and offset (syntax
+  does not matter: `*G` = `G[0]`, a cast view of the same symbol = its member). Two symbols for
+  one address (`D_004E2DC0` vs `D_004DEAB0 + 0x4310`) always load again, even with nothing in
+  between. Pointer loads merge on the base pointer. With nothing at all between two reads,
+  only `volatile` gives a second load (and a volatile read keeps its place in the order).
+- *Recipes* (see the study for the full forms):
+  - original reloads a lui-addressed global after a pointer store, or keeps its `lw` inside a
+    loop while the `lui` is hoisted (sc_ctrl 0x18AC90, `sw` through `d` in the body) ->
+    declare it as a MEMBER of its block's struct and read it as `D_004DEAB0.f44C0` (not as an
+    incomplete array, which is hoisted and the loop unswitched; not as a cast view
+    `((T *)&D_004DEAB0)->f`, which inside a loop or under `opt_propagation off` puts the
+    whole address into a register: `lui; addiu; lw 0(reg)`).
+  - original reloads a global with no store or call in between (typically right after a
+    header inline such as `stg_cur()`) -> read it once through its label (`D_004E2DC0[0]`)
+    and once through its block (`D_004DEAB0.f4310`, or a cast view in plain code); DistantView
+    0x23AC90, ObjAction 0x2BA400, StateConfig 0x1EC600.
+  - a work block whose words are reloaded after stores into one part of it -> declare the
+    whole block as ONE struct and reach the stored-into array through a member pointer
+    (`extern CfgBlk D_00582950; PadW *const w = &D_00582950.w;`, the reloaded bytes as
+    `D_00582950.b2D`; StateConfig 0x1EC600). The other functions keep their own labels.
+  - a field read again after a store through the record -> a separate pointer to the field,
+    declared in the block where it is used: `volatile u32 *f = &e->f10;` (the first use folds
+    into `0x10(a2)`; Field 0x18F370).
+  - a stack element re-read inside an inline -> read that element in the caller through a
+    pointer to the local array (`u8 *q = c; n[1] = q[1] + ..;`, `c[0]` direct; Field 0x18F0F0).
+  - a field read twice in a row -> make ONE read volatile and write it first, the other plain
+    after it: `t = *(volatile f32 *)&p->f04 + dt; a = 4.0f * p->f04;` (a volatile field, both
+    reads volatile, gives the wrong order / FPR; tu_00332E20 0x335220).
+- *Harness*: several globals reached through one base symbol are fine (`compare()` derives
+  each symbol address from the original's %hi/%lo minus the compiled addend and never
+  compares names); no tool change is needed. A unit-local stand-in (`extern GsX D_004DEAB0x;`
+  with a padded struct) is enough to try a member form before touching `include/types.h`.
 
 **Register assignment and order**
 - *Static callee keeps registers; v0 is live at the exit of a void function* (the rule;
@@ -460,7 +517,8 @@ leaves nops before labels by itself - never add nops by hand.
   `extern char *const D_00388EC0[];` (saveload 0x3205E0); 35 other functions were unaffected.
 - *A byte read twice although nothing in between could change it* = a `volatile` global
   (`extern volatile s8 D_004E18F5[];`, StateConfig 0x1EA370; it also fixed the load order of
-  0x1EA670).
+  0x1EA670). First check that it is not two symbols for one address or an aliasing reload
+  (§6 "Re-reads"); with truly nothing in between, only `volatile` gives the second load.
 - *Duplicated store tails are not merged*: two `sw zero, state` in different arms = the store is
   written in both arms (`if (!x) s->state = 0; else if (...) {...} else s->state = 0;`).
 - *Switch case bodies follow source order*: when a jump table's targets are not in case order,
@@ -480,7 +538,10 @@ leaves nops before labels by itself - never add nops by hand.
   a byte-pointer local, `u8 *b = D_00378680 + o->f180 * 2; c = b[0x1D07];` (a plain
   `D[i*2 + 0x1D07]` folds 0x1D07 into `%lo`); MotionManager 0x171650.
 - *A field read twice with nothing in between* (two `lwc1` of `p->f04`): plain C CSEs it; a
-  `volatile` field gives two loads but not in the original order (parked tu_00332E20 0x335220).
+  `volatile` field gives two loads but not in the original order. Make ONE read volatile and
+  write it first: `t = *(volatile f32 *)&p->f04 + dt; a = 4.0f * p->f04;` gives the original's
+  two loads in its order (tu_00332E20 0x335220, batch 42; that function is still parked on
+  GPR colouring).
 - *Sub-record pointer kept unfolded* (`ori at,0xFD60; addu v1; addiu a0,v1,0x80; lh 0x86(v1)`
   then `lh 6(a0)` / `sh 8(a0)`): pass the RECORD pointer to an inline and form the +0x80 there;
   formed in the caller, 0x80 is folded into the 0xFD60 (`ori 0xFDE0`). A double-evaluating
@@ -531,9 +592,10 @@ leaves nops before labels by itself - never add nops by hand.
   `ub = ua + du; ub = (wm1 > ub) ? ub : wm1;` gave (0x224AC0).
 - *s16 field minus an int*: `o->f1B8 = o->f1B8 - k;` (`-=` sign-extends k first; 0x153770).
   `lhu` of an `s16` field in a test: `(u16)o->f194`.
-- *CSE is lexical on the base*: `Atk *t = o->m.f30->f14;` makes every later `o->m.f30` reuse the
-  load; through `Mov *mv = &o->m; t = mv->f30->f14;` the original's later reloads stay
-  (0x15C240). An `addiu s0, s1, 0x1E0` repeated in a tail = an inline with its own
+- *What a load is matched on*: globals on symbol + offset, pointer loads on the base pointer,
+  and any pointer store kills every pointer load (§6 "Re-reads"). So `Atk *t = o->m.f30->f14;`
+  makes every later `o->m.f30` reuse the load; through `Mov *mv = &o->m; t = mv->f30->f14;`
+  (another base pointer) the original's later reloads stay (0x15C240). An `addiu s0, s1, 0x1E0` repeated in a tail = an inline with its own
   `Mov *mv = &o->m;`.
 - *`addiu s0, s3, 0x1E0` inside each switch case* (not at entry): a `Mov *mv = &o->m;` declared
   in each case block; one function-scope initialised `mv` is computed at entry (0x159340).
@@ -573,9 +635,10 @@ leaves nops before labels by itself - never add nops by hand.
   a folded `beqz n` guard as `if (n != 0) do {...} while (i < n);`, an IV the original keeps as
   `off = 0; ... off += 0x70;`, a table load after the guard as `n = D_0039C740; j = 0; if (j < n)
   { tbl = D_0039C73C; do {...} while (j < n); }`, an early `lui` mask as `u32 m = 0x100000; fl = D
-  & m;` (0x2BA650 MATCH; 0x2BB4A0 3 bad, 0x2BA400 28 bad). `&D_0039C71C[j]` into an `ActEnt *e`
+  & m;` (0x2BA650 MATCH; 0x2BB4A0 3 bad; 0x2BA400 28 bad, MATCH in batch 42 with §6 "Re-reads"). `&D_0039C71C[j]` into an `ActEnt *e`
   local fixed a base/index swap of the `addu` (0x2BA400). Loads the original re-reads after
-  stores in a loop are aliasing re-reads, not this pragma (0x18AAF0 / 0x18AC90 got worse).
+  stores in a loop are aliasing re-reads, not this pragma (0x18AAF0 / 0x18AC90 got worse):
+  the cause is the incomplete-array declaration, the fix a struct member (§6 "Re-reads").
 - *64-bit halves*: `h += (int)(*k->f0 >> 32); h += (int)(*k->f0 & 0xFFFFFFFF);` with the
   dereference repeated (CSE'd); `u64 a = *k->f0;` locals colour the loads differently.
 - *A variable-bound loop the original unrolls 8x*: read the bound into a local first
@@ -700,7 +763,8 @@ leaves nops before labels by itself - never add nops by hand.
   every list store): make both real members of the block's struct and use them directly,
   `D_004E5BE0.list[k]` / `D_004E5BE0.n` (0x1884E0). A cast-base view `((ScBig *)&D_004E5BE0)->n`
   keeps the count's address in a register (CSE), separate externs hoist the count out of the
-  copy loop (no alias with the list).
+  copy loop (no alias with the list). This is rule (3) of §6 "Re-reads" (a variable-index
+  store into the same object).
 - *Walking pointer in the base's register*: `ScEnts *const d = &D_004C7970; u32 i; ScEnt *e;`
   with `for (i = 0, e = d->e; ...)` gives d / e one register (a1) and i a2; `ScEnt *e` declared
   before `u32 i` swaps them (0x18BB20, every init / increment order the same).

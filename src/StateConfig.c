@@ -1,9 +1,10 @@
 /* StateConfig.c -- 0x1EA370-0x1EE660 (34 functions, 0x42F0 bytes).
    Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. No VU0 functions.
-   Status: 30/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
-   staging/ in batch 23). Parked (best attempts in nonmatching/StateConfig/, docs/notes/batch17.md,
-   batch19.md): func_001EAAB0, func_001EA8C0, func_001EB700, func_001EC600.
+   Status: 31/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
+   staging/ in batch 23; batch 42: +1, func_001EC600). Parked (best attempts in
+   nonmatching/StateConfig/, docs/notes/batch17.md, batch19.md): func_001EAAB0, func_001EA8C0,
+   func_001EB700.
    Options screen: copies the settings bytes after D_004E18F0 and the two pad set-ups in the
    game state to work copies (D_00582950 block, .bss) and back.
    func_001EA430 must stay static (func_001EC170 relies on its clobber set, batch 19).
@@ -80,7 +81,22 @@ typedef struct {
 #define GCHARA(ch) (((GChara28 *)&D_004DEAB0)[ch])
 extern u8 D_00378680[];     /* .rodata table (StateDemo.c: StageTbl); 0x20-byte chara rows at +0x1550 */
 
-extern CfgOpt D_00582950;
+/* the work block at 0x582950, declared as ONE object: func_001EC600 reloads its words after
+   a variable-index store into w->key[] (same object) and reads the player word through a
+   second symbol (reread study R1 / R2, batch 42). The other functions still reach the
+   CfgOpt at 0x00 as (CfgOpt *)&D_00582950 and the pieces through their own labels. */
+typedef struct {
+    int f0, f4, f8, fC;     /* 0x00 = CfgOpt */
+    u8 f10, f11, f12, f13;
+    PadW w;                 /* 0x14 = D_00582964 */
+    u8 pad38[0xC4 - 0x38];
+    int pl;                 /* 0xC4 = D_00582A14 */
+    u8 padC8[0xDD - 0xC8];
+    u8 b2D;                 /* 0xDD = D_00582A2D */
+    u8 padDE[0xE5 - 0xDE];
+    u8 b35;                 /* 0xE5 = D_00582A35 */
+} CfgBlk;
+extern CfgBlk D_00582950;
 extern int D_005829FC[];
 extern int D_00582A00[];
 extern int D_00582A04[];
@@ -324,7 +340,7 @@ void func_001EAC80(void)
 //@ func_001EACF0 0x1eacf0
 void func_001EACF0(void)
 {
-    CfgOpt *const p = &D_00582950;
+    CfgOpt *const p = (CfgOpt *)&D_00582950;
 
     func_001EA370(p);
     func_00100EA0(&p->f8, &p->fC);
@@ -332,7 +348,7 @@ void func_001EACF0(void)
 //@ func_001EAD20 0x1ead20
 void func_001EAD20(void)
 {
-    CfgOpt *const p = &D_00582950;
+    CfgOpt *const p = (CfgOpt *)&D_00582950;
 
     p->f0 = 0;
     p->f4 = 0;
@@ -389,7 +405,7 @@ void func_001EADA0(int s)
     case 5:
         if (D_005829FC[0] < s) {
             D_00582A2B[0] = 0;
-            func_001EA370(&D_00582950);
+            func_001EA370((CfgOpt *)&D_00582950);
         }
         func_002F9D10(8);
         break;
@@ -622,7 +638,7 @@ void func_001EBE20(void)
 {
     int t = pad_trig();
     int r = pad_rep();
-    CfgOpt *const p = &D_00582950;
+    CfgOpt *const p = (CfgOpt *)&D_00582950;
     int v;
 
     if (t & 0x10) {
@@ -752,8 +768,132 @@ void func_001EC170(void)
 
 void func_001A6CF0(int);
 
-/* PARKED: nonmatching/StateConfig/func_001EC600.c (90.1%, globals the original reads twice). */
-INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EC600);
+/* key config: the player word is tested as D_00582A14 but passed as the block member (two
+   symbols: fresh load); the swap reads b2D / b35 as block members after the variable-index
+   store w->key[i] (same object: reload). Matched in batch 42 (reread study). */
+//@ func_001EC600 0x1ec600
+void func_001EC600(void)
+{
+    PadW *const w = &D_00582950.w;
+    int t;
+    int r;
+    int i;
+
+    if (D_00582A14[0] == 0) {
+        t = pad_trig();
+        r = pad_rep();
+    } else if (D_00582A14[0] == 1) {
+        t = pad1_trig();
+        r = pad1_rep();
+    } else {
+        return;
+    }
+    if (t & 0x40) {
+        switch (D_00582A0C[0]) {
+        default:
+            return;
+        case 0:
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00582A0C[0] = 1;
+            D_00582A35[0] = w->key[D_00582A2D[0]];
+            func_002F9D10(0x18);
+            break;
+        case 1:
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00582A0C[0] = 0;
+            for (i = 0; i < 8; i++) {
+                if (D_00582950.b35 == w->key[i]) {
+                    break;
+                }
+            }
+            w->key[i] = w->key[D_00582950.b2D];
+            w->key[D_00582950.b2D] = D_00582950.b35;
+            func_002F9D10(0x19);
+            break;
+        }
+    } else if (t & 0x10) {
+        switch (D_00582A0C[0]) {
+        case 0:
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_001EADA0(9);
+            break;
+        case 1:
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00582A0C[0] = 0;
+            func_002F9D10(0x19);
+            break;
+        }
+    } else if (t & 0x800) {
+        switch (D_00582A0C[0]) {
+        case 0:
+            func_001A6CF0(D_00582950.pl);
+            func_001EA430(D_00582A14[0], &D_00582964);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            break;
+        case 1:
+            break;
+        }
+    } else if (r & 0x1000) {
+        switch (D_00582A0C[0]) {
+        case 0:
+            if (D_00582A2D[0] <= 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00582A2D[0] = (D_00582A2D[0] + 1) % 2;
+            } else {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00582A2D[0] = (D_00582A2D[0] + 3) % 6 + 2;
+            }
+            break;
+        case 1:
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00582A35[0] = (D_00582A35[0] + 7) % 8;
+            break;
+        }
+    } else if (r & 0x4000) {
+        switch (D_00582A0C[0]) {
+        case 0:
+            if (D_00582A2D[0] <= 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00582A2D[0] = (D_00582A2D[0] + 1) % 2;
+            } else {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00582A2D[0] = (D_00582A2D[0] - 1) % 6 + 2;
+            }
+            break;
+        case 1:
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00582A35[0] = (D_00582A35[0] + 1) % 8;
+            break;
+        }
+    } else if (r & 0x8000) {
+        switch (D_00582A0C[0]) {
+        case 0:
+            if (D_00582A2D[0] > 1) {
+                if (D_00582A2D[0] <= 3) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    D_00582A2D[0] = 0;
+                } else {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    D_00582A2D[0] = 1;
+                }
+            }
+            break;
+        case 1:
+            break;
+        }
+    } else if (r & 0x2000) {
+        switch (D_00582A0C[0]) {
+        case 0:
+            if (D_00582A2D[0] <= 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00582A2D[0] += 3;
+            }
+            break;
+        case 1:
+            break;
+        }
+    }
+}
 
 extern int D_0036DCF0[];    /* .data: BGM id per sound-test index (snd[4]) */
 extern u8 D_004E1889[];     /* .bss: BGM unlocked bits */
@@ -1268,7 +1408,7 @@ void func_001EE000(void)
         }
         break;
     case 5:
-        D_00582A38[0] = func_002FE570(D_00582A20[0], &D_00582950, D_00582A2B[0]);
+        D_00582A38[0] = func_002FE570(D_00582A20[0], (CfgOpt *)&D_00582950, D_00582A2B[0]);
         break;
     case 8:
         D_00582A38[0] = func_002FEE90(D_00582A20[0]);

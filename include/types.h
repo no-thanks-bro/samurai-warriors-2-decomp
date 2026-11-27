@@ -294,8 +294,12 @@ typedef struct {
     GameChara chara[0x24];          /* 0x0000 */
     u8 pad2130[0x2144 - 0x24 * 0xEC];
     u8 flags[0x40];                 /* 0x2144 bit array */
-    u8 pad2184[0x4318 - 0x2184];
-    int f4318[5];                   /* 0x4318 file ids (+ 0x750; sc_ctrl.c 0x185AC0) */
+    u8 pad2184[0x4310 - 0x2184];
+    int f4310;                      /* 0x4310 game mode word = D_004E2DC0 (ObjAction.c 0x2BA400:
+                                       read as a member, it is a second symbol for the word
+                                       stg_cur() reads, so MWCC loads it again; reread study) */
+    u8 pad4314[0x4318 - 0x4314];
+    int f4318[5];                  /* 0x4318 file ids (+ 0x750; sc_ctrl.c 0x185AC0) */
     int f432C[5];                   /* 0x432C one id per Field object (Field.c 0x18C9A0) */
     GsPlayer pl[2];                 /* 0x4340 */
 } GameState;
