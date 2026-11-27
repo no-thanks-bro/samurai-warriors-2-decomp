@@ -416,8 +416,29 @@ Next steps on resume (in order; 2 capped agents at a time, 8 runs per function m
   a0 vs s0; 0x18AAF0 has the wrong loop structure) and 0x18ADD0 blocked by 0x18AAF0.
   `ScCol` renamed `ScReq` (a 64-entry request queue); `Unit88`, `UnitInfo`,
   `Big4E5BE0.grp[0x70]` fields added in `types.h`. Notes: `docs/notes/batch33.md`.
+- 2026-11-28: **Batch 36 (staging copy): `sc_ctrl.c` now 79 / 130 (10,592 of 40,384 B =
+  26%)** — harness re-run by the main session: exit 0, 79/79; `src/sc_ctrl.c` untouched.
+  20 attempted, 19 matched, +3,984 B, 18 runs (~221 B/run), ~270k tokens.
+  **`staging/sc_ctrl.c` is a full replacement for the real file — not swapped in yet;
+  it relies on `SPR()` being defined in `include/macros.h` (batch 35's change).** Parked:
+  0x1894D0 (95.7%, two values competing for a3). 51 still asm (29.8 KB): 6 parked, 3
+  skipped on purpose (0x182B70, 0x183090, 0x18B1B0), 8 of ≥ 0x400. Next group: 0x186000,
+  0x1838F0, 0x187540, 0x1898D0, 0x185080, 0x187E20, 0x18AC90, FPU 0x183440, 0x189BA0.
+  Promotion list (header moves; four `types.h` fields currently written as cast macros
+  `UNIT_F24`, `INFO_F06`, `GSPL_F14`, `GSPL_F40`): `docs/notes/batch36.md`.
 
 ## Lessons learned
+
+- sc_ctrl mid-sized functions on a staging copy: 19 of 20 in 18 runs — the best rate for
+  mid-sized code so far (221 B/run). The unit's types being pinned is what makes it cheap.
+- New idioms (`docs/notes/batch36.md`): reuse the parameter for a call result
+  (`id = f(id);`) to get the original s-register assignment; upper clamp is
+  `v = v > 19 ? 19 : v;` (not `if`/`MIN`); read a field into a local before a call whose
+  other argument is a ternary; a block-local `Unit88 *u` keeps `lw 0x80(u)` where passing
+  `&D.unit[i]` straight to an inline folds the offset; a two-step bool comes from an
+  inline that declares `r = 0` first and writes `int z = !((f & C) != 0); if (z) r = 1;`.
+- A staging agent cannot add fields to shared headers; it writes cast macros instead —
+  the promotion step must turn those into real fields.
 
 - The "one register, v0 vs v1" residual is now the most common parked pattern (4+
   functions in two units, each at 93–98% with otherwise exact code) — the next research
