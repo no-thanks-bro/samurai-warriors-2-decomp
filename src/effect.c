@@ -230,7 +230,7 @@ extern FxN1 *D_00524CC0[];  /* .bss, 5 slots; func_001C7890 clears the one holdi
 extern void *D_0057E1C0[];  /* .bss, 0x17E effect resources (func_001C6780 fills, 1CDAA0 reads) */
 extern int *D_003683F0[];   /* .data, 0x17E: alias index per resource or NULL (func_001C6780) */
 extern int D_0039C518;      /* .sbss */
-void func_001CF4E0(int k);
+/* func_001CF4E0: effect.h (batch 60) */
 extern int D_0057EA2C[];    /* .bss, group 7's word (func_001CFCC0) */
 extern u8 D_00524CE0[];     /* .bss, 0x240 camera copy (func_001CFCC0) */
 extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
@@ -322,7 +322,7 @@ extern int D_0039C56C;
 extern int D_0057EA28[];  /* .bss, group 6 / 14 words (func_001CFB80) */
 extern int D_0057EA48[];
 extern const int D_00378290[];  /* .rodata VRAM pages, 0x11 words (D_003782B4.. are [9]..[12]) */
-extern void *D_0057E1B0[];  /* .bss, 4 slots for ids 13..16, right after D_0057E0B0 */
+/* D_0057E1B0 (.bss, 4 slots for ids 13..16): effect.h (batch 60) */
 void func_001D04A0(void);
 void func_001D0540(void);
 extern int D_0039C0C8;  /* .sdata: last value written by func_001D2B00 / func_001D2BA0 */
@@ -343,7 +343,7 @@ void func_001D1740(void);
 void func_001FA1A0(void);  /* (SecretsScene.c) */
 float func_001FA700(void *p);  /* (SecretsScene.c) height under p [I] */
 void func_00217F50(void);
-void func_00102380(void (*cb)(void));  /* as in SecretsScene.c */
+/* func_00102380: types.h (batch 60) */
 /* (the prototypes above: func_001C6870, parked; its draft in nonmatching/effect/ also shows
  * FxGrp's real layout: FxN1 + FxN2 + FxLists fake nodes at 0 / 0x110 / 0x230, then the tails) */
 extern u8 D_00364B80[];

@@ -283,12 +283,16 @@ typedef struct {
 typedef struct {
     int chara;          /* 0x00 */
     s16 f04;            /* 0x04 (lh; sc_ctrl.c 0x189410) */
-    u8 pad06[0x14 - 0x06];
+    u8 pad06[0x08 - 0x06];
+    u32 f08;            /* 0x08 = D_0039C598[i] (StateBattle.c 0x1D8F20; batch 60) */
+    u32 f0C;            /* 0x0C maximum of f08 */
+    u8 pad10[0x14 - 0x10];
     int f14;            /* 0x14 sc_ubase record index 0x24E + i (sc_ctrl.c 0x184750) */
     int active;         /* 0x18 */
     u8 pad1C[0x40 - 0x1C];
     u16 f40;            /* 0x40 = UBaseRec.f06 (sc_ctrl.c 0x184750) */
-    u8 pad42[0x48 - 0x42];
+    u8 f42;             /* 0x42 pad index (0x4E2E32 / 0x4E2E7A; StateBattle.c 0x1D9DE0) */
+    u8 pad43[0x48 - 0x43];
 } GsPlayer; /* 0x48 */
 typedef struct {
     GameChara chara[0x24];          /* 0x0000 */
@@ -629,5 +633,75 @@ void func_00107790(void *tim2, int vram, int cbp, int *pvram, int *pcbp); /* tu_
 u64 func_00107830(void *tim2, int vram, int cbp);                         /* tu_00106E30: texture handle (StgTexture.c, ModelSugo6.c) */
 int func_00102090(void);                    /* random number [I] (im_manager.c, ModelSugo6.c) */
 /* func_002A8900 / 8980 / 8A20 (SceneTitle): include/SceneTitle.h since batch 54 (int returns) */
+/* batch 60 (StateShop.c promoted; each moved from the other units' local copies) */
+void func_0030C0C0(void);                   /* owner asm (StateConfig.c, PartsSugo6.c, StateShop.c) */
+void func_0030C100(void);                   /* owner asm (StateConfig.c, StateShop.c) */
+extern int D_005EC5D8[];                    /* .bss word before SaveLoad D_005EC5E0 (StateConfig.c, StateShop.c) */
+extern u32 D_004E0BF8[];                    /* money (sc_ctrl.c, StateShop.c) */
+extern u8 D_004E18C5[];                     /* (sc_ctrl.c, StateShop.c) */
+extern u8 D_00378680[];                     /* .rodata big constant table: chara rows of 0x20 at +0x1550,
+                                               stage records at +0x1E60 (MotionManager.c, StateConfig.c,
+                                               StateShop.c; StateDemo.c casts it to its StageTbl) */
+/* the pads at 0x43FA00, 0x68 bytes each ([0] / [4] are D_0043FA4C / D_0043FBEC seen from
+   0x43FA00) and the helpers by pad index: the test bytes through one pointer (`lbu 0x64(a2)` /
+   `lbu 0x65(a2)`), trig / rep folded into %lo (StateShop.c, StateBattle.c; batch 60) */
+typedef struct {
+    u8 pad0[0x4C];
+    u16 trig;       /* 0x4C */
+    u16 rep;        /* 0x4E */
+    u8 pad50[0x14];
+    u8 f64;         /* 0x64 */
+    u8 f65;         /* 0x65 */
+    u8 pad66[2];
+} Pad68;
+extern Pad68 D_0043FA00[];
+static inline int padn_ok(int k) {
+    Pad68 *pd = &D_0043FA00[k];
+    if (pd->f64 & 1) {
+        return (pd->f65 & 1) == 1;
+    }
+    return 0;
+}
+static inline u16 padn_trig(int k) {
+    if (padn_ok(k)) {
+        return D_0043FA00[k].trig;
+    }
+    return 0;
+}
+static inline u16 padn_rep(int k) {
+    if (padn_ok(k)) {
+        return D_0043FA00[k].rep;
+    }
+    return 0;
+}
+/* batch 60 (StateBattle.c promoted; each moved from the other units' local copies) */
+extern int D_004E2F80[];                    /* game state word next to D_004E2F70 (sc_ctrl.c, StateBattle.c) */
+extern int D_004E2FAC[];                    /* game counter: StateBattle.c compares it signed (MIN 0x34BC0);
+                                               sc_ctrl.c (stores it to a u32 field) had u32 */
+extern int D_0039C650;                      /* .sbss camera index 0 / 1 (RelayCamera.c, StateBattle.c) */
+extern int D_0039BF80;                      /* .sdata (MotionManager.c, StateBattle.c) */
+extern int D_0039C890[];                    /* .bss word just before the mode block, absolute (ev_config.c, StateBattle.c) */
+struct Obj1E8;                              /* tu_001E2F60.c defines the record */
+extern struct Obj1E8 *D_0039C640;           /* .sbss (tu_001E2F60.c; StateBattle.c tests it for NULL) */
+void func_0015FFF0(int);                    /* tu_0015FFD0, asm (StateDemo.c, StateBattle.c) */
+void func_00102380(void (*cb)(void));       /* tu_00100DE0_gs_dma, asm (SecretsScene.c, effect.c, StateBattle.c) */
+void func_001BF220(void);                   /* tu_001B5390, asm (saveload.c, StateBattle.c) */
+/* the two per-player cameras at 0x4C4130, 0x240 each (D_0039C4C0 points at one of them;
+   MotionManager.h's D_004C4360 / D_004C45A0 are their flag bytes at +0x230) */
+typedef struct {
+    QVec m[4];          /* 0x000 matrix */
+    u8 pad[0x200];      /* 0x040 (tu_00151020.c: + 0x180 = a second matrix) */
+} Rec240;
+extern Rec240 D_004C4130[];                 /* (tu_00151020.c, StateBattle.c) */
+/* the two per-player 0xF0 records at 0x4C3F50 (MotionManager.c, tu_00151020.c, StateBattle.c) */
+typedef struct {
+    int f0;             /* 0x00 */
+    int f4;             /* 0x04 */
+    u8 pad08[0x34];
+    s8 b3C_0 : 1;       /* 0x3C */
+    s8 b3C_1 : 1;
+    u8 pad3D[0xF0 - 0x3D];
+} Rec0F0;
+extern Rec0F0 D_004C3F50[];
 
 #endif /* TYPES_H */

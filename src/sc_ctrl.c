@@ -148,8 +148,7 @@ extern int D_004CA8C0[];        /* .bss, = 1 in func_00185000 */
 extern int D_004CA8C4[];        /* .bss, = p[0] in func_00189450 */
 extern u8 D_004CA8CB[];         /* .bss flag byte (func_00182770) */
 extern u8 D_004E186E[];         /* .bss bit array (func_00187290) */
-extern u32 D_004E2FAC[];        /* game state word (func_0018B130) */
-extern int D_004E2F80[];        /* game state word next to D_004E2F70 (9 units) */
+/* D_004E2FAC (int; was u32 here: only stored to a u32 field), D_004E2F80: types.h (batch 60) */
 extern char D_00377220[];       /* "sc_ctrl.c", also used by the asm 0x183A20 / 0x185AC0 */
 
 int func_002481A0(u8 *p);
@@ -223,9 +222,8 @@ int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each u
 void func_00183440(void);
 void func_00183550(void);
 void func_001836C0(void);
-void func_002A8790(void);
+/* func_002A8790 / func_002A8CB0: SceneTitle.h (batch 60) */
 int func_001F80E0(int a);
-void func_002A8CB0(int a);
 extern u8 D_004CA8C8[];         /* .bss flag bytes set by func_00187540 */
 extern u8 D_004CA8C9[];
 extern u8 D_004CA8CA[];
@@ -270,9 +268,8 @@ typedef struct {
 extern Sc4C90A0 D_004C90A0;
 extern int D_004E2F94[];        /* game state words (func_00183130) */
 extern int D_004E2F98[];
-extern u8 D_004E18C5[];
 extern int D_004E2FC8[];        /* counters capped at 9999999 (func_00188340) */
-extern u32 D_004E0BF8[];
+/* D_004E18C5, D_004E0BF8 (money): types.h (batch 60) */
 int func_00183090(int a);
 void func_0031E9A0(UnitInfo *info, u8 *a, int b);
 

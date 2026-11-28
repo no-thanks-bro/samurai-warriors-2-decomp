@@ -33,5 +33,9 @@ int func_001CE5A0(int id, struct FxMat *m, int c);
 int func_001CE7B0(int p, QVec *pos, QVec *dir, int x);  /* effect at pos facing dir (tu_00151020.c) */
 int func_001CE720(int p, QVec *pos, QVec *dir, int x);  /* effect at pos (ModelSugo6.c; batch 46) */
 void func_001CF6C0(u8 s);                             /* (tu_00167600, asm) */
+/* batch 60 (StateBattle.c) */
+extern void *D_0057E1B0[];      /* .bss, 4 texture slots for ids 13..16, right after D_0057E0B0 */
+void func_001CF320(void);       /* (PartsSugo6.c) */
+void func_001CF4E0(int k);
 
 #endif /* EFFECT_H */

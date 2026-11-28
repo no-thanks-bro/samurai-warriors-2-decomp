@@ -14,16 +14,7 @@
 
 typedef QVec Vec;  /* include/types.h */
 
-/* 0xF0 records (tu_00151020.c Rec0F0), one per player */
-typedef struct {
-    int f0;             /* 0x00 */
-    int f4;             /* 0x04 */
-    u8 pad08[0x34];
-    s8 b3C_0 : 1;       /* 0x3C */
-    s8 b3C_1 : 1;
-    u8 pad3D[0xF0 - 0x3D];
-} MmRec0F0;
-extern MmRec0F0 D_004C3F50[];
+/* the 0xF0 records, one per player (Rec0F0 D_004C3F50[]): types.h (batch 60) */
 
 /* Chara + 0xD0 (types.h pad0D0): ground block (as tu_00151020.c Gnd, plus f00) */
 typedef struct {

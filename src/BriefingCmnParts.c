@@ -13,6 +13,7 @@
 #include "linkdata.h"
 
 #include "cmnparts.h"
+#include "BriefingCmnParts.h"
 
 extern void *D_005EC5DC[]; /* .bss, see above */
 

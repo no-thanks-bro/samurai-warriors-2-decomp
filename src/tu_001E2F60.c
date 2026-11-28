@@ -3,8 +3,8 @@
 #include "vu0.h"
 
 typedef QVec Vec;  /* include/types.h */
-typedef struct { u8 pad[0x10]; Vec f10; } Obj1E8;
-extern Obj1E8 *D_0039C640;   /* .sbss */
+typedef struct Obj1E8 { u8 pad[0x10]; Vec f10; } Obj1E8;
+/* D_0039C640 (.sbss, struct Obj1E8 *): types.h (batch 60) */
 extern Vec D_00582660;       /* .bss */
 /* D_00377170 (.rodata vector): include/types.h */
 

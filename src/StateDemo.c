@@ -21,12 +21,13 @@
 #include "linkdata.h"
 #include "types.h"
 #include "SceneTitle.h"   /* func_002A6DE0 */
+#include "StateBattle.h"  /* func_001DABD0 */
 
 /* MODE_NONE: include/types.h */
 
 /* Flags4E18F0 D_004E18F0 (bit 1): include/types.h */
 
-extern void func_0015FFF0(int);
+/* func_0015FFF0: types.h (batch 60) */
 extern void func_001B13D0(void *, int, int, int, int, int, int, int, int);
 
 /* the 0x4E2Dxx..0x4E2Fxx words below are lui-addressed (inside the 0x4DEAB0 block), so they
@@ -52,12 +53,12 @@ typedef struct {
 extern void func_0019E2E0(int);
 extern void func_001A4910(int);
 extern void func_001A6FD0(void);
-extern void func_001DABD0(void);
+/* func_001DABD0: StateBattle.h (batch 60) */
 extern void func_001F6240(void *, int);
 extern void func_00355010(int, int);
 
 extern DemoPair D_00364A80[19]; /* .data */
-extern StageTbl D_00378680;
+/* D_00378680: types.h `u8 []` (batch 60), seen here through a StageTbl cast */
 extern u8 D_004E5C68[];
 
 
@@ -187,7 +188,7 @@ void func_001C6010(int two) {
     case 24: st = 22; break;
     case 25: st = 23; break;
     }
-    x = ((StageTbl *)&D_00378680)->st[st].b0;
+    x = ((StageTbl *)D_00378680)->st[st].b0;
     y = x;
     if (D_004E2DC0[0] == 2) {
         y = 0x54;

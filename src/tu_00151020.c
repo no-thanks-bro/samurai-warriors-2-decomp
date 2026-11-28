@@ -103,10 +103,7 @@ typedef struct {
 #define CH(i) (&((Chara *)D_00484350)[i])
 
 extern u16 D_0039BF60[4];
-typedef struct { Mat m; u8 pad[0x200]; } Rec240;
-extern Rec240 D_004C4130[];
-typedef struct { u8 d[0xF0]; } Rec0F0;
-extern Rec0F0 D_004C3F50[];
+/* Rec240 D_004C4130[] (cameras), Rec0F0 D_004C3F50[]: types.h (batch 60) */
 extern u16 D_00362E38[];
 extern u16 D_00362E28[];
 /* view of include/types.h GameChara with the byte at 0x28 */

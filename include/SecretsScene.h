@@ -9,5 +9,11 @@ void func_001FA210(Chara *a, Chara *b, int mode);   /* (tu_00151020.c) */
 float func_001FA700(void *p);                       /* (tu_00151020.c) */
 int func_001FA4E0(void);        /* (MotionManager.c) */
 void func_001FAA80(SecHit *o);  /* hit test (tu_00151020.c's parked 0x159190 passes a 0x40-byte block) */
+/* (batch 60) StateBattle.c */
+void func_001FA2B0(void);
+int func_001FA370(float dt);
+int func_001FA550(void);
+int func_001FA5E0(int id);
+int func_001FA660(void);
 
 #endif /* SECRETSSCENE_H */

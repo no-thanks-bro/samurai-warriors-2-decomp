@@ -50,5 +50,10 @@ extern Flags4C4360 D_004C45A0;
 void func_0017AD60(void);           /* (ModelSugo6.c; batch 46) */
 int func_0017ADF0(int i, int b, int w);  /* (SceneTitle.c; batch 56, moved from MotionManager.c) */
 int func_0017AEF0(int i);
+/* (batch 60, moved from MotionManager.c's / RelayCamera.c's local lists) StateBattle.c */
+void func_00177A20(void);
+void func_00177C30(void);
+void func_00178CC0(int k);          /* asm */
+void func_00179AD0(void);           /* (RelayCamera.c) */
 
 #endif /* MOTIONMANAGER_H */

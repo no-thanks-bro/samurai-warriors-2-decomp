@@ -12,5 +12,15 @@ void func_002A6DE0(void);           /* StateDemo.c */
 /* (batch 55) the title pack's func_001B1890 wrapper (image i at rectangle r, alpha a; c / b
    go to the callee in the opposite order); PartsSugo6.c */
 void func_002A7550(int i, s16 *r, int a, int c, int b);
+/* (batch 60) sc_ctrl.c, StateBattle.c */
+void func_002A8790(void);
+void func_002A8CB0(int m);
+/* (batch 60) StateShop.c */
+void func_002A6910(void);
+void func_002A6A80(void);
+void func_002A6CD0(void);
+void func_002A6D50(void);
+void func_002A6E60(void);
+void func_002A6F30(void);
 
 #endif /* SCENETITLE_H */

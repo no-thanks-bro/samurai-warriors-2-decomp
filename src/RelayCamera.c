@@ -19,6 +19,8 @@
 #include "Stage.h"
 #include "vu0.h"
 #include "RelayCamera.h"
+#include "MotionManager.h"
+#include "StgTexture.h"
 
 #define SCE_GS_SCISSOR_1 0x40
 
@@ -71,13 +73,12 @@ typedef struct {
 /* func_00105490: types.h (batch 46) */
 extern void func_00105670(u64 *);
 /* func_00106170 / func_00106210 / func_001062E0: types.h */
-extern void func_00179AD0(void);
+/* func_00179AD0: MotionManager.h, func_001FCB90: StgTexture.h (batch 60) */
 extern void func_00179EC0(Camera *);
 extern void func_0017A1F0(Camera *);
-extern void func_001FCB90(void);
 extern u8 *func_002211D0(int, int);
 
-extern int D_0039C650;
+/* D_0039C650: types.h (batch 60) */
 extern Camera *D_0039C7F0;  /* .sbss */
 extern Vec4 D_005F3150[4];  /* .bss matrix */
 extern Vec4s D_005F3190;    /* .bss */

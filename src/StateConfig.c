@@ -79,7 +79,7 @@ typedef struct {
     u8 pad29[0xEC - 0x29];
 } GChara28; /* 0xEC */
 #define GCHARA(ch) (((GChara28 *)&D_004DEAB0)[ch])
-extern u8 D_00378680[];     /* .rodata table (StateDemo.c: StageTbl); 0x20-byte chara rows at +0x1550 */
+/* D_00378680 (.rodata table; 0x20-byte chara rows at +0x1550): types.h (batch 60) */
 
 /* the work block at 0x582950, declared as ONE object: func_001EC600 reloads its words after
    a variable-index store into w->key[] (same object) and reads the player word through a
@@ -127,7 +127,7 @@ extern u8 D_00582A31[];     /* tens digit kept while D_00582A33 = 0xFF (func_001
 extern u8 D_00582A33[];
 extern u8 D_00582A34[];
 extern u8 D_00582A35[];
-extern int D_005EC5D8[];    /* .bss word before SaveLoad D_005EC5E0 (saveload.c) */
+/* D_005EC5D8 (.bss word before SaveLoad D_005EC5E0): types.h (batch 60) */
 
 void func_00318330(void *p);
 void func_002F9D10(int);
@@ -146,8 +146,7 @@ void func_001A6730(int);
 extern char *const D_003890C4[];            /* .rodata string pointer (3 users, all here) */
 
 void func_00100EA0(int *a, int *b);
-void func_0030C0C0(void);
-void func_0030C100(void);
+/* func_0030C0C0 / func_0030C100: types.h (batch 60) */
 void func_001EA8C0(int pl, PadW *w);
 int func_001EAAB0(int pl, PadW *w);
 /* func_001EAC80: StateConfig.h */

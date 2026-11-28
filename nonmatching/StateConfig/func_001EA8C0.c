@@ -140,18 +140,10 @@ typedef struct {
     u8 b3 : 1;
     u8 rest : 4;
 } PadBits;
-typedef struct {
-    u8 pad00[0x4C];
-    u16 trig;
-    u16 rep;
-    u8 pad50[0x14];
-    u8 f64;
-    u8 f65;
-    u8 pad66[2];
-} PadPort; /* 0x68 */
-extern PadPort D_0043FA00[];
+/* the pads at 0x43FA00: types.h Pad68 D_0043FA00[] (batch 60) */
+typedef Pad68 PadPort; /* 0x68 */
 void func_001036C0(int port, int on);
-inline int padn_ok(PadPort *p) {
+inline int padp_ok(PadPort *p) {
     if (p->f64 & 1) {
         return (p->f65 & 1) == 1;
     }
@@ -181,7 +173,7 @@ void func_001EA8C0(int pl, PadW *w)
     f->b2 = b != 0;
     pp = &D_0043FA00[port];
     pb = (PadBits *)&pp->f64;
-    if (padn_ok(pp)) pb->b3 = b != 0;
+    if (padp_ok(pp)) pb->b3 = b != 0;
     k = GSPAD(pl).key;
     *(u8 *)(D_003690F0[0] + (u32)k) = w->key[0];
     *(u8 *)(D_003690F0[1] + (u32)k) = w->key[1];

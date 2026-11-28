@@ -127,7 +127,7 @@ void func_0011EEF0(void *dst, void *src, u32 size);
 void func_001B5750(int, int, int, int);
 void func_001B5780(int, int, int);
 void func_001B6810(int);
-void func_001BF220(void);
+/* func_001BF220: types.h (batch 60) */
 void func_0023A040(int);
 void func_0023A080(int);
 int func_0023A7B0(void);

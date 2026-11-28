@@ -16,5 +16,7 @@ void func_002447C0(void);                                  /* (SceneChapterTitle
 void func_002446F0(u8 vol);                                /* (StateConfig.c) */
 void func_00245070(u8 vol);                                /* (StateConfig.c) */
 void func_00245A50(int a);                                 /* (StateConfig.c) */
+int func_00244080(void);                                   /* (StateShop.c) */
+void func_002445C0(void);                                  /* (StateShop.c) */
 
 #endif /* SEMANAGER_H */

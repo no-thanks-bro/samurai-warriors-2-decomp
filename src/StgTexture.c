@@ -28,6 +28,7 @@
 #include "ObjAction.h"
 #include "Stage.h"
 #include "Field.h"
+#include "StgTexture.h"
 #include "vu0.h"
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */

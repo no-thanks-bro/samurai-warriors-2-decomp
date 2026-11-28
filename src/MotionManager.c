@@ -87,7 +87,7 @@ int func_00171540(Chara *o, Chara *p, int k) {
     return 1;
 }
 
-extern u8 D_00378680[];     /* .rodata table (StateDemo.c: StageTbl) */
+/* D_00378680 (.rodata table): types.h (batch 60) */
 void func_002DCFC0(Chara *p, Chara *q, int k, int m);
 
 //@ func_00171650 0x171650
@@ -330,7 +330,7 @@ Eff *func_001776A0(void) {
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177750);
 
 /* flags D_004C4360 / D_004C45A0 (Flags4C4360): include/MotionManager.h */
-void func_00177C30(void);
+/* func_00177C30: MotionManager.h (batch 60) */
 void func_0017ACE0(void);
 void func_001C48D0(void);
 void func_001B4ED0(void);
@@ -352,16 +352,7 @@ void func_00177990(void) {
     D_004C45A0.b0 = 0;
 }
 
-/* 0xF0 records (tu_00151020.c Rec0F0), one per player */
-typedef struct {
-    int f0;             /* 0x00 */
-    int f4;             /* 0x04 */
-    u8 pad08[0x34];
-    s8 b3C_0 : 1;       /* 0x3C */
-    s8 b3C_1 : 1;
-    u8 pad3D[0xF0 - 0x3D];
-} MmRec0F0;
-extern MmRec0F0 D_004C3F50[];
+/* the 0xF0 records, one per player (Rec0F0 D_004C3F50[]): types.h (batch 60) */
 extern int D_0039BF84;          /* .sdata */
 extern int D_0039C4A4;          /* .sbss */
 extern Chara *D_00484310[];     /* .bss: 16 pointers right before D_00484350 */
@@ -422,7 +413,7 @@ void func_00177A20(void) {
     }
 }
 
-void func_00177A20(void);
+/* func_00177A20: MotionManager.h (batch 60) */
 void func_002EC120(void);
 /* func_0017AD60: MotionManager.h (batch 46) */
 void func_00254EC0(void);
@@ -509,7 +500,7 @@ void func_00178AA0(MmMat *a, MmMat *b) {
 }
 
 /* ---- s07: 0x178ca0, non-leaf wrapper */
-extern void func_00178CC0(int);
+/* func_00178CC0: MotionManager.h (batch 60) */
 //@ func_00178CA0 0x178ca0
 void func_00178CA0(void) {
     func_00178CC0(0);
@@ -584,7 +575,7 @@ void func_00179AD0(void) {
     SPR(u64 *, 0x158) = q + 6;
 }
 
-extern int D_0039BF80;          /* .sdata */
+/* D_0039BF80 (.sdata): types.h (batch 60) */
 void func_001652F0(Chara *c);
 
 //@ func_00179BE0 0x179be0

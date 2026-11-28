@@ -1,18 +1,20 @@
 /* StateShop.c -- 0x2DD390-0x2E6190 (43 functions, 0x8E00 bytes).
-   Staging copy (harness only, not in the build; batch 57): the shop state (buying items with
-   the money word D_004E0BF8, two players). Functions in address order; a function still in asm
-   is a placeholder comment. Notes: docs/notes/batch57.md.
+   The shop state (buying items with the money word D_004E0BF8, two players). Written from
+   scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
+   (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 24 of 43 functions MATCH (harness, --data clean), 6,080 bytes; 3 parked
-   (func_002DF380, func_002E18F0, func_002E3720: staging/nonmatching/StateShop/).
+   Status: 24 of 43 functions MATCH (6,080 bytes); 3 parked (func_002DF380, func_002E18F0,
+   func_002E3720: nonmatching/StateShop/, --variants files against this file).
    `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked
-   func_002E18F0 / func_002E3720, keep registers across the call). No pragmas.
+   func_002E18F0 / func_002E3720, keep registers across the call; the asm callers link to the
+   local symbols). No pragmas.
    Globals called from outside: the two state tables in .rodata 0x3743B8 / 0x374668 (asm data)
    and func_002E60D0 (StatePostBattle, tu_00278E50).
 
-   Data the C emits: .rodata jump tables jtbl_0038ED10 (func_002DE4C0, 10 words),
-   jtbl_0038ED40 (func_002DE5C0, 17 words), jtbl_0038ED90 (func_002DE620, 17 words): the
-   promotion's rodata range is 0x38ED10-0x38EDE0.
+   Data the C emits (config/units.csv rodata 0x38ED10-0x38EDE0): the jump tables jtbl_0038ED10
+   (func_002DE4C0, 10 words), jtbl_0038ED40 (func_002DE5C0, 17 words), jtbl_0038ED90
+   (func_002DE620, 17 words). "StateShop.c" (0x38EF28, only user func_002E5200) stays asm data
+   until that function is C.
    Data used through externs:
      .bss  0x5C5430-0x5C5C30  D_005C5430, the unit's work block (ShopWork, 0x800); every splat
                               label 0x5C5434 .. 0x5C5C28 is one of its members
@@ -25,8 +27,9 @@
 #include "types.h"
 #include "linkdata.h"     /* func_00102E90 */
 #include "SeManager.h"    /* func_00244890 */
-#include "SceneTitle.h"   /* func_002A6DE0 */
+#include "SceneTitle.h"   /* func_002A6DE0, func_002A6910 .. func_002A6F30 */
 #include "tu_0017BFE0.h"  /* func_0017C150 / func_0017C170 */
+#include "BriefingCmnParts.h" /* func_0031DD50 */
 
 /* ---- types ---- */
 
@@ -71,16 +74,7 @@ typedef struct {
     u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
 } ShopBits;
 
-/* the pads at 0x43FA00, 0x68 bytes each (player 0 = [0] = D_0043FA4C's, player 1 = [4]) */
-typedef struct {
-    u8 pad0[0x4C];
-    u16 trig;       /* 0x4C */
-    u16 rep;        /* 0x4E */
-    u8 pad50[0x14];
-    u8 f64;         /* 0x64 */
-    u8 f65;         /* 0x65 */
-    u8 pad66[2];
-} ShopPad;
+/* the pads at 0x43FA00 (Pad68 D_0043FA00[]) and padn_ok / padn_trig / padn_rep: types.h */
 
 /* item slot of a player's grid (D.item[p][4][5]) */
 typedef struct {
@@ -200,17 +194,14 @@ typedef struct {
 extern int D_0039C748;          /* .sbss */
 extern u8 D_0039C74C;           /* .sbss sub-state (0x2DE4C0's switch) */
 extern u8 D_0039C74D;           /* .sbss */
-extern u8 D_00378680[];         /* .rodata table (MotionManager.c, StateConfig.c; StateDemo.c: StageTbl) */
+/* D_00378680 (the big .rodata table), D_004E0BF8 (money), D_004E18C5, D_005EC5D8: types.h */
 extern u8 D_0038EC50[];         /* .rodata u8[20] */
 extern u8 D_0038EC70[];         /* .rodata u8[34] */
 extern ShopRange D_0038ECA0[];  /* .rodata */
-extern ShopPad D_0043FA00[];
-extern u32 D_004E0BF8[];        /* money (sc_ctrl.c) */
 extern u8 D_004E189E[];         /* bit array (bought list 2) */
 extern u8 D_004E18A5[];         /* bit array (bought list 1) */
 extern u8 D_004E18BA[];         /* = SGS->l2E0A */
 extern u8 D_004E18C2[];         /* = SGS->l2E12 */
-extern u8 D_004E18C5[];         /* (sc_ctrl.c) */
 extern ShopBits D_004E18C9[];
 extern int D_004E2FC4[];
 extern int D_005D3004[];        /* (tu_002ED2E0) */
@@ -218,19 +209,14 @@ extern u8 D_005EC594[];
 extern u8 D_005EC596[];
 extern int D_005EC598[];
 extern int D_005EC59C[];
-extern int D_005EC5D8[];
 extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
 
 /* ---- functions ---- */
 
-/* other units */
+/* other units (SceneTitle.c's func_002A6910 .. func_002A6F30: SceneTitle.h; SeManager.c's
+   func_00244080 / func_002445C0: SeManager.h; func_0030C0C0 / func_0030C100: types.h;
+   func_0031DD50: BriefingCmnParts.h) */
 void func_001A2830(ShopRec19 *r);
-void func_002A6910(void);
-void func_002A6A80(void);       /* SceneTitle.c */
-void func_002A6CD0(void);       /* SceneTitle.c */
-void func_002A6D50(void);       /* SceneTitle.c */
-void func_002A6E60(void);       /* SceneTitle.c */
-void func_002A6F30(void);       /* SceneTitle.c */
 void func_002AF330(void);
 void func_002AF3A0(void);
 void func_002AF460(void);
@@ -240,16 +226,11 @@ void func_002ED2E0(int);
 void func_00311E40(ShopPl *p, int chara);
 void func_00311EE0(u8 *l);
 void func_00311F70(u8 *l);
-void func_0031DD50(void);       /* BriefingCmnParts.c */
 void func_00326250(int);
-void func_0030C0C0(void);       /* StateConfig.c, PartsSugo6.c */
-void func_0030C100(void);       /* StateConfig.c */
 void func_00326E30(void);
 void func_00326EE0(void);
 void func_00326FC0(void);
 void func_003270C0(void);
-int func_00244080(void);        /* SeManager.c */
-void func_002445C0(void);       /* SeManager.c */
 
 /* this unit, still asm */
 void func_002DEA60(int p);
@@ -264,27 +245,7 @@ static inline u32 shop_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* the pads at 0x43FA00 by index (types.h pad_ok / pad_trig / pad_rep on one of them); the
-   test bytes through one pointer (`lbu 0x64(a2)` / `lbu 0x65(a2)`), trig / rep folded */
-static inline int padn_ok(int k) {
-    ShopPad *pd = &D_0043FA00[k];
-    if (pd->f64 & 1) {
-        return (pd->f65 & 1) == 1;
-    }
-    return 0;
-}
-static inline u16 padn_trig(int k) {
-    if (padn_ok(k)) {
-        return D_0043FA00[k].trig;
-    }
-    return 0;
-}
-static inline u16 padn_rep(int k) {
-    if (padn_ok(k)) {
-        return D_0043FA00[k].rep;
-    }
-    return 0;
-}
+/* padn_ok / padn_trig / padn_rep (the pads at 0x43FA00 by index): types.h (batch 60) */
 
 //@ func_002DD390 0x2DD390
 void func_002DD390(void) {
@@ -380,7 +341,7 @@ void func_002DD750(void) {
     func_0017C150();
 }
 
-/* func_002DD770: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DD770);
 
 //@ func_002DE4B0 0x2DE4B0
 void func_002DE4B0(void) {
@@ -582,11 +543,12 @@ void func_002DEA30(ShopItem *a, ShopItem *b) {
     a->fC = b->fC;
 }
 
-/* func_002DEA60: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DEA60);
 
-/* func_002DF380: asm -- PARKED 69.9% (loop IV colouring), staging/nonmatching/StateShop/func_002DF380.c */
+/* func_002DF380: NON-MATCHING (69.9% (loop IV colouring)), best attempt in nonmatching/StateShop/func_002DF380.c */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF380);
 
-/* func_002DF5C0: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF5C0);
 
 //@ func_002DFD20 0x2DFD20
 void func_002DFD20(int p) {
@@ -624,7 +586,7 @@ void func_002DFEB0(int p) {
     }
 }
 
-/* func_002DFF40: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DFF40);
 
 //@ func_002E03D0 0x2E03D0
 void func_002E03D0(int p, u8 k) {
@@ -638,8 +600,8 @@ void func_002E03D0(int p, u8 k) {
     func_002DFD20(p);
 }
 
-/* func_002E04D0: asm */
-/* func_002E0BD0: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E04D0);
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E0BD0);
 
 //@ func_002E1830 0x2E1830
 void func_002E1830(void) {
@@ -663,9 +625,10 @@ static void func_002E18D0(ShopEnt *a, ShopEnt *b) {
     a->f8 = b->f8;
 }
 
-/* func_002E18F0: asm -- PARKED 84.0% (t-register colouring), staging/nonmatching/StateShop/func_002E18F0.c */
+/* func_002E18F0: NON-MATCHING (84.0% (t-register colouring)), best attempt in nonmatching/StateShop/func_002E18F0.c */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E18F0);
 
-/* func_002E1BE0: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E1BE0);
 
 //@ func_002E2110 0x2E2110
 void func_002E2110(int p) {
@@ -698,8 +661,8 @@ void func_002E2110(int p) {
     }
 }
 
-/* func_002E2310: asm */
-/* func_002E2980: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2310);
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2980);
 
 //@ func_002E35F0 0x2E35F0
 void func_002E35F0(void) {
@@ -730,10 +693,11 @@ static void func_002E3700(ShopEnt *a, ShopEnt *b) {
     a->f8 = b->f8;
 }
 
-/* func_002E3720: asm -- PARKED 88.4% (preheader colouring), staging/nonmatching/StateShop/func_002E3720.c */
+/* func_002E3720: NON-MATCHING (88.4% (preheader colouring)), best attempt in nonmatching/StateShop/func_002E3720.c */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3720);
 
-/* func_002E3A40: asm */
-/* func_002E3ED0: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3A40);
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3ED0);
 
 //@ func_002E4510 0x2E4510
 void func_002E4510(int p) {
@@ -801,9 +765,9 @@ void func_002E4700(int p) {
     }
 }
 
-/* func_002E49C0: asm */
-/* func_002E4DE0: asm */
-/* func_002E5200: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E49C0);
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E4DE0);
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E5200);
 
 //@ func_002E5620 0x2E5620
 void func_002E5620(void) {
@@ -848,13 +812,13 @@ void func_002E5690(void) {
     }
 }
 
-/* func_002E57C0: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E57C0);
 
 //@ func_002E5BC0 0x2E5BC0
 void func_002E5BC0(void) {
 }
 
-/* func_002E5BD0: asm */
+INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E5BD0);
 
 //@ func_002E60D0 0x2E60D0
 void func_002E60D0(int p) {

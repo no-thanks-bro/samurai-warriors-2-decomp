@@ -133,7 +133,6 @@ void func_0029FB00(int x, int y, u8 alpha);
 void func_002A1970(void);
 void func_002A6F90(void);
 void func_002A7270(int y, int a, int b);    /* VU0 (asm); a1 / a2 = 0x10, 1 from func_0029E3C0 [I] */
-void func_002A8790(void);
 void *func_002A9360(StLz *p);
 /* LZ unpackers (asm; parked: nonmatching/SceneTitle/func_002A8F10.c) */
 void func_002A8F10(StLz *h, u8 *dst);

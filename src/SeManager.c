@@ -185,7 +185,6 @@ void func_00245840(void);
 void func_002458E0(void);
 void func_002442F0(void);
 void func_002447C0(void);
-void func_002445C0(void);
 void func_002450C0(void);
 void func_00245920(void);
 

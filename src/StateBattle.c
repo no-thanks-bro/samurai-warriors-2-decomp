@@ -1,18 +1,19 @@
 /* StateBattle.c -- 0x1D8470-0x1DB650 (33 functions, 0x31E0 bytes).
-   Staging copy (harness only, not in the build; batch 59): the battle state (state-table
-   entries at .rodata 0x374400.., the per-frame update, the start / end set-ups). Functions in
-   address order; a function still in asm is a placeholder comment. Notes: docs/notes/batch59.md.
+   The battle state (state-table entries at .rodata 0x374400.., the per-frame update, the start /
+   end set-ups). Written from scratch in staging (batch 59, docs/notes/batch59.md), promoted into
+   the build in batch 60 (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR".
 
-   Status: 30 of 33 functions MATCH (harness, --data clean), 9,568 bytes; 1 parked
-   (func_001D9530: staging/nonmatching/StateBattle/), 2 not attempted (func_001D8B50 0x3D0 VU0,
-   func_001D9880 0x560). `static`: func_001D8970 only (its caller func_001D9300 passes dt on to
-   func_001D8B50 in f12 without reloading it). No pragmas.
+   Status: 30 of 33 functions MATCH, 9,568 bytes; 1 parked (func_001D9530:
+   nonmatching/StateBattle/, a --variants file against this file), 2 not attempted
+   (func_001D8B50 0x3D0 VU0, func_001D9880 0x560). `static`: func_001D8970 only (its caller
+   func_001D9300 passes dt on to func_001D8B50 in f12 without reloading it). No pragmas.
    Globals called from outside: the state table in .rodata 0x374400..0x3744DC (asm data) and
-   func_001D8860 / 0x1D8900 / 0x1D9150 / 0x1DA950 / 0x1DABD0 (StateDemo.c) / 0x1DB2E0 / 0x1DB380.
+   func_001D8860 / 0x1D8900 / 0x1D9150 / 0x1DA950 / 0x1DABD0 (StateDemo.c, include/StateBattle.h)
+   / 0x1DB2E0 / 0x1DB380.
 
-   Data the C emits: .rodata jtbl_0037AF00 (func_001DA050, 8 words): the promotion's rodata
-   range is 0x37AF00-0x37AF20. "StateBattle.c" (0x37AEE8) belongs to the parked func_001D9530
-   and stays asm data until that function is C.
+   Data the C emits (config/units.csv rodata 0x37AF00-0x37AF20): jtbl_0037AF00 (func_001DA050,
+   8 words). "StateBattle.c" (0x37AEE8) belongs to the parked func_001D9530 and stays asm data
+   until that function is C (then the range can start at 0x37AEE8).
    Data used through externs:
      .bss  0x581C70-0x581C80  D_00581C70, the unit's work block (BtlWork, 0x10)
      .sbss 0x39C590-0x39C5A0  D_0039C590 (f32[2] timers), D_0039C598 (u32[2] counters)
@@ -30,7 +31,11 @@
 #include "tu_0017BFE0.h"  /* func_0017C020 / 0x17C170 / 0x17C250 */
 #include "Stage.h"        /* func_00196100 */
 #include "SceneLoading.h" /* func_003550D0 */
-#include "MotionManager.h" /* D_004C4360 / D_004C45A0 (Flags4C4360) */
+#include "MotionManager.h" /* D_004C4360 / D_004C45A0 (Flags4C4360), func_00177A20 .. func_00179AD0 */
+#include "StgTexture.h"   /* func_001FCB90 */
+#include "ev_config.h"    /* func_00217750 */
+#include "tu_001DDC50.h"  /* func_001DE640 / 0x1DE780 / 0x1DE880 */
+#include "StateBattle.h"
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -51,32 +56,11 @@ typedef struct {
 extern BtlWork D_00581C70;
 #define W D_00581C70
 
-/* a player record of the game state block (GsPlayer, 0x48) seen by this unit */
-typedef struct {
-    int chara;      /* 0x00 */
-    u8 pad04[4];
-    u32 f08;        /* 0x08 = D_0039C598[i] (func_001D8F20) */
-    u32 f0C;        /* 0x0C maximum of f08 */
-    u8 pad10[0x42 - 0x10];
-    u8 f42;         /* 0x42 pad index (D_004E2E32 / D_004E2E7A) */
-    u8 pad43[0x48 - 0x43];
-} BtlPl;
-typedef struct {
-    u8 pad0[0x4340];
-    BtlPl pl[2];    /* 0x4340 */
-} BtlGs;
-#define BGS ((BtlGs *)&D_004DEAB0)
+/* the game state block through a cast view (func_001D8F20 needs the offsets kept in the
+   loads): types.h GameState, GsPlayer f08 / f0C / f42 */
+#define BGS ((GameState *)&D_004DEAB0)
 
-/* the pads at 0x43FA00, 0x68 bytes each (same layout as staging/StateShop.c ShopPad) */
-typedef struct {
-    u8 pad0[0x4C];
-    u16 trig;       /* 0x4C */
-    u16 rep;        /* 0x4E */
-    u8 pad50[0x14];
-    u8 f64;         /* 0x64 */
-    u8 f65;         /* 0x65 */
-    u8 pad66[2];
-} BtlPad;
+/* the pads at 0x43FA00 (Pad68 D_0043FA00[]) and padn_ok / padn_trig: types.h */
 
 /* MotSet (tu_00151020.c) as far as this unit reads it */
 typedef struct {
@@ -84,14 +68,8 @@ typedef struct {
     u8 f1C;         /* 0x1C character id */
 } BtlMot;
 
-/* the two cameras at 0x4C4130 (0x240 each; D_0039C4C0 points at one of them) and the two
-   0xF0 records at 0x4C3F50 */
-typedef struct {
-    u8 d[0x240];
-} BtlCam;
-typedef struct {
-    u8 d[0xF0];
-} BtlRec0F0;
+/* the two cameras at 0x4C4130 (Rec240 D_004C4130[]) and the two 0xF0 records at 0x4C3F50
+   (Rec0F0 D_004C3F50[]): types.h */
 
 #define CH(k) ((Chara *)((u8 *)D_00484350 + (k) * 0x630))
 
@@ -100,46 +78,38 @@ typedef struct {
 extern f32 D_0039C590[2];       /* .sbss timers */
 extern u32 D_0039C598[2];       /* .sbss counters (<= 9999) */
 extern int D_0039C4C4;          /* .sbss */
-extern int D_0039C650;          /* .sbss (RelayCamera.c) */
-extern void *D_0039C640;        /* .sbss (tu_001E2F60.c: Obj1E8 *) */
-extern int D_0039BF80;          /* .sdata (MotionManager.c) */
-extern int D_0039C890[];        /* (ev_config.c) */
+/* D_0039C650, D_0039C640 (tested for NULL), D_0039BF80, D_0039C890, D_004E2F80, D_004E2FAC
+   (int: compared signed here), D_004C4130 (Rec240), D_004C3F50 (Rec0F0): types.h;
+   D_0057E1B0: effect.h (batch 60) */
 extern const u8 D_0037AE40[];   /* .rodata u8[0xA7] */
-extern int D_004E2F80[];        /* (sc_ctrl.c) */
-extern int D_004E2FAC[];        /* (sc_ctrl.c: u32) */
 extern int D_004E2FB0[];
 extern u8 D_004E5973[];
 extern u8 D_004E5A9B[];
 extern u8 D_004E5BC3[];
 extern u32 D_004F59F8[];        /* D_004E5BE0.e[0] + 0xB8 */
 extern u32 D_004F5AB8[];        /* D_004E5BE0.e[1] + 0xB8 */
-extern BtlPad D_0043FA00[];
-extern BtlCam D_004C4130[];
-extern BtlRec0F0 D_004C3F50[];
-extern void *D_0057E1B0[];      /* (effect.c) */
 extern void *D_0057E58C[];
 
 /* ---- functions ---- */
 
-/* other units */
+/* other units (func_001BF220 / func_00102380 / func_0015FFF0: types.h; func_00177A20 /
+   func_00177C30 / func_00178CC0 / func_00179AD0: MotionManager.h; func_001CF320 /
+   func_001CF4E0: effect.h; func_001FCB90: StgTexture.h; func_00217750: ev_config.h;
+   func_002A8790 / func_002A8CB0: SceneTitle.h; func_001FA2B0 .. func_001FA660:
+   SecretsScene.h; func_001DE640 / 0x1DE780 / 0x1DE880: tu_001DDC50.h) */
 void func_001D83F0(void);
 void func_00245970(void);
-void func_001BF220(void);
 void func_003434B0(void);
 void func_0021CBC0(void);
 void func_00204730(void);
-void func_00177C30(void);
 void func_0021F920(void);
 void func_0023BA50(void);
 void func_00343B20(void);
-void func_00102380(void (*cb)(void));
 void func_00255030(void);
-void func_00177A20(void);
 void func_001A4460(void);
 void func_00184EA0(void);
 void func_001CE460(void);
 void func_002A8ED0(void);
-void func_00217750(void);
 void func_002AF830(void);
 void func_00184F10(void);
 void func_001942F0(void);
@@ -152,7 +122,6 @@ void func_00252940(int i, int k, int f);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_00252D40(int i, int k);
-void func_0015FFF0(int);
 void func_001C5F10(void);
 void func_001C5F90(void);
 void func_0021DA50(void);
@@ -167,14 +136,11 @@ int func_00343CA0(f32 t);
 void func_00343F20(void);
 void func_00181F90(void);
 int func_0016B260(Chara *c);
-void func_001CF4E0(int k);
 void func_00178440(void);
 void func_00193BC0(void);
-void func_001CF320(void);
 void func_00245AD0(void);
 void func_0023B120(void);
 void func_00196080(void);
-void func_001FCB90(void);
 void func_00178CA0(void);
 void func_001FCC90(void);
 void func_003435A0(int a, int b);
@@ -184,11 +150,6 @@ void func_00343D60(void);
 void func_0023B820(int k);
 void func_001799A0(int k);
 void func_00221AA0(void);
-void func_00178CC0(int k);
-void func_00179AD0(void);
-int func_001FA550(void);
-int func_001FA5E0(int id);
-int func_001FA660(void);
 void func_00204A20(void);
 void func_0021DB60(void);
 void func_001C5FC0(void);
@@ -223,18 +184,11 @@ void func_00254E80(void);
 void func_0021F9B0(void);
 void func_0031EAC0(void);
 void func_0018CBC0(void);
-void func_002A8790(void);
 void func_002E8A90(void);
-void func_002A8CB0(int m);
 void func_0028A490(int k);
-int func_001FA370(f32 dt);      /* SecretsScene.c */
-void func_001FA2B0(void);       /* SecretsScene.c */
-int func_001DE640(int *done, f32 dt);   /* tu_001DDC50 (asm) */
-void func_001DE780(void);       /* tu_001DDC50 (asm) */
-int func_001DE880(f32 t);       /* tu_001DDC50.c */
 void func_001DE8B0(void);       /* tu_001DE8B0 */
 
-/* this unit, defined later or still asm */
+/* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
 void func_001D8B50(f32 t);
 int func_001D9530(f32 dt);
 int func_001D9880(void);
@@ -282,20 +236,7 @@ static inline int stg_f2(void) {
     return r->f2;
 }
 
-/* the pads at 0x43FA00 by index (staging/StateShop.c padn_ok / padn_trig) */
-static inline int padn_ok(int k) {
-    BtlPad *pd = &D_0043FA00[k];
-    if (pd->f64 & 1) {
-        return (pd->f65 & 1) == 1;
-    }
-    return 0;
-}
-static inline u16 padn_trig(int k) {
-    if (padn_ok(k)) {
-        return D_0043FA00[k].trig;
-    }
-    return 0;
-}
+/* padn_ok / padn_trig (the pads at 0x43FA00 by index): types.h (batch 60) */
 
 /* flag word bits 0x400000 set, 0x800000 and 0x2000000 clear (a macro: an inline returning
    the `&&` materialises 0/1) */
@@ -443,7 +384,7 @@ void func_001D8A10(void) {
     }
 }
 
-/* func_001D8B50: asm */
+INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D8B50);
 
 //@ func_001D8F20 0x1D8F20
 void func_001D8F20(void) {
@@ -571,9 +512,10 @@ void func_001D9300(f32 dt) {
     }
 }
 
-/* func_001D9530: asm -- PARKED 96.2% (address CSE / fold of chara 1), staging/nonmatching/StateBattle/func_001D9530.c */
+/* func_001D9530: NON-MATCHING (96.2% (address CSE / fold of chara 1)), best attempt in nonmatching/StateBattle/func_001D9530.c */
+INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D9530);
 
-/* func_001D9880: asm */
+INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D9880);
 
 //@ func_001D9DE0 0x1D9DE0
 int func_001D9DE0(void) {

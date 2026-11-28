@@ -1,4 +1,5 @@
 #include "common.h"
+#include "tu_001DDC50.h"
 
 INCLUDE_ASM("asm/nonmatchings/tu_001DDC50", func_001DDC50);
 

@@ -19,7 +19,7 @@ Next free batch number: **67**.
 
 ## Real-build lane
 
-### [ ] 60 | real build | promote StateShop and StateBattle
+### [x] 60 | real build | promote StateShop and StateBattle
 
 Two promotions, one after the other; run `tools/verify.sh` after the first before starting
 the second.

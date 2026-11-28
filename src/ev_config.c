@@ -3,6 +3,7 @@
 #include "macros.h"
 #include "sc_ubase.h"
 #include "types.h"
+#include "ev_config.h"
 
 #define EV_NUM 0xB0     /* number of event slots */
 
@@ -47,7 +48,7 @@ extern u8 D_00369470[];         /* .data, 0x1C entries */
 extern int D_0039C5C0;          /* .sbss (outside this unit): 0 = use cur/f320, 1 = f318/f321 */
 extern u32 D_0039C610;
 extern u32 D_0039C614;
-extern int D_0039C890[];        /* bss, absolute; just before the mode block */
+/* D_0039C890 (.bss, absolute; just before the mode block): types.h (batch 60) */
 /* Mode39C894 D_0039C894 (the mode block right after it): include/types.h */
 
 extern void func_001DE600(void);
@@ -70,7 +71,7 @@ void func_00217670(void);
 void func_00217570(void);
 void func_00217640(u32 i);
 void func_00217710(u32 size);
-void func_00217750(void);
+/* func_00217750: ev_config.h (batch 60) */
 void func_002177A0(void);
 void func_00217860(void);
 EvData *func_002178D0(int idx, int wait);

@@ -67,7 +67,7 @@ typedef struct {
     Vec4s v30;  /* 0x30 */
 } HitObj;
 
-extern void func_00102380(void (*)(void));
+/* func_00102380: types.h (batch 60) */
 extern void func_002121D0(HitObj *);
 extern float func_002126F0(void *);
 extern float func_00212BE0(void *);
