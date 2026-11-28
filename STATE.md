@@ -72,14 +72,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 17.968% of game code in matching C (398,016 / 2,215,120 bytes; 1354 / 4974 functions), 59 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 71 (2026-11-29).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 68
-(2026-11-29: sha1 OK, 16.920%, 1310 functions, all 58 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 72
+(2026-11-29: sha1 OK, 17.968%, 1354 functions, all 59 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: `staging/SceneStageSel.c` (29 of 38 functions, 5,616 bytes;
-passes `tools/verify.sh staging/SceneStageSel.c`; promotion list in
-`docs/notes/batch66.md`) and five fix files in `staging/fixes/` (2,656 bytes; batch 68,
-how to apply in `docs/notes/batch68.md`) — together about +0.37%; queue item 69 takes
-both in.
+Waiting outside the build — two staging units, each passing
+`tools/verify.sh staging/<Unit>.c`: `staging/SceneCharaSel.c` (16 of 25 functions, 4,608
+bytes; promotion list in `docs/notes/batch70.md`; queue item 73) and
+`staging/StatePreBattle.c` (18 of 27, 6,448 bytes; `docs/notes/batch72.md`; queue item
+75) — together about +0.50%. No fix files waiting.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -111,13 +111,13 @@ Number: `tools/dk.sh ninja progress`.
 ### Running / next
 
 **Running (2026-11-29): light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`).
-Last checkpoint: after batch 68. In flight after it: batch 69 (real build) and batch 70
+Last checkpoint: after batch 72. In flight after it: batch 73 (real build) and batch 74
 (harness-only). If a new chat finds them unticked in `docs/queue.md`, they were cut off —
 playbook §1 step 2, then re-launch the same items.**
 
-- The work is in **`docs/queue.md`** (two lanes, written out in full): 69 / 70, then
-  71 / 72, then the next **checkpoint** (every 4 batches — the user's number), then
-  73 / 74. Next free batch number: 75.
+- The work is in **`docs/queue.md`** (two lanes, written out in full): 73 / 74, then
+  75 / 76, then the next **checkpoint** (every 4 batches — the user's number), then
+  77 / 78. Next free batch number: 79.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
   to commit when the check fails; writes the progress line above; ticks the queue item).
@@ -132,8 +132,9 @@ playbook §1 step 2, then re-launch the same items.**
   reviewed (own verify run, notes) while the harness batch of the pair is still running.
 - The "Done" list below gets one line per batch only at checkpoints; between them the
   record is `git log` and `docs/notes/batchN.md`.
-- Cost seen in batches 60–68 (Opus agents): 250k–510k tokens and 23–45 minutes per batch
-  (promotions are the cheap ones); about 1.5M tokens per checkpoint interval.
+- Cost seen in batches 60–72 (Opus agents): 250k–625k tokens and 23–60 minutes per batch
+  (promotions are the cheap ones, 8 large functions the dear ones); 1.5M–2.1M tokens per
+  checkpoint interval, about +0.7–1.0% progress per interval.
 - If the user later asks for "option B": the main session runs on Opus and does the same
   dispatching; Fable is used only for the checkpoint review. Not active.
 
@@ -709,6 +710,18 @@ Reference for writing queue items (details that are not in the queue's short bac
     `staging/fixes/`; the 4 × 4 matrix shape (0x2D48F0) still open at 72.7%.
   - Checkpoint: own `tools/verify.sh` PASS at 16.920%; queue refilled (69–74); brief:
     templates for every large function, union idiom, `u8` prototypes, parked check.
+
+- **2026-11-29 — batches 69–72 (third checkpoint interval)**:
+  - Batch 69 (c588d7f, b425487): SceneStageSel promoted (29/38); the five template-copy
+    fixes applied (effect ×2, cmnparts ×2, tu_00151020); StateShop 0x2E49C0 / 0x2E4DE0;
+    tu_001E2F60 0x1E3580 parked 84.4%. 17.359%, 1346 functions, 59 units.
+  - Batch 70 (7f18ed1): `staging/SceneCharaSel.c` from scratch, 16/25, 3 parked.
+  - Batch 71 (87c893d, 9180e07): SceneMugenSel complete (31/31, jump table from C);
+    StateShop 0x2DFF40 / 0x2E3A40 / 0x2E1BE0 / 0x2E3ED0 → 33/43; sc_ctrl's
+    `func_00183090` prototype corrected. 17.968%, 1354 functions.
+  - Batch 72 (9a52114): `staging/StatePreBattle.c` from scratch, 18/27, 2 parked.
+  - Checkpoint: own `tools/verify.sh` PASS at 17.968%; queue refilled (73–78); decisions
+    for SceneCharaSel's two conflicts are in queue item 73.
 
 ## Lessons learned
 
@@ -1559,6 +1572,24 @@ Reference for writing queue items (details that are not in the queue's short bac
   hit by the real-build agent's `configure.py` rewriting `asm/` — copy the unit's asm to
   scratch first (brief). (6) A study batch needs `tools/commit_batch.sh study` (no unit
   file to check) — worked as written.
+
+- **Checkpoint after batch 72 (2026-11-29).** (1) Templates hold up: batch 71 did 8
+  large functions (13,504 bytes) with nothing parked, 2–7 runs each; the misses were
+  structural (shared return blocks, static callees, declaration order), not register
+  noise. A 0xBD0 phase switch placed 522 stores at the first compile once the commands
+  were written in the order of each case's last store. (2) From-scratch units of *new
+  families* yield less than siblings: SceneCharaSel 16/25 and StatePreBattle 18/27 (the
+  small half plus one large) against 27/31 and 29/38 for the two before — what is left
+  in each new unit is 6–9 large / VU0 functions, so real-build batches of large functions
+  are now where the bytes are. (3) The remaining parked functions of the new units are
+  95–99% exact and fall into two classes: load / argument issue order (→ study, queue
+  item 76) and register colouring. (4) A queue item must not call a function "cheap"
+  from a scan hit alone — give its size (0x14EAC0 was 0x9D0 VU0). (5) Harness agents
+  needed a scratch stub for every large function still held as a placeholder comment →
+  `mwcc_try.py` fix in item 73. (6) Ownership of a shared work block shows up only when
+  the owning unit is written (`D_005C1B04`): the defining unit's type wins at promotion,
+  a caller that stops matching keeps a local declaration. (7) No VU0 function has been
+  attempted in the six newest units — a VU0 pilot is the next unexplored area (backlog).
 
 ## How to build / verify
 

@@ -94,6 +94,16 @@ them into the guide.
   the 3-member union idiom of batch 68 (guide §6 once batch 69 has copied it;
   `docs/notes/batch68.md` until then) — no longer "park on sight". Only the three-copy
   4 × 4 matrix shape is still unsolved.
+- Template traps (batch 71): put prototypes and inlines that contain `@{...}` parts into
+  the BASE section (until batch 73 has fixed it, a placeholder in the template head is
+  not expanded); an inline function **used before its definition** compiles silently as
+  a real call — define inlines above their first user.
+- A phase-switch "store blast" (hundreds of stores setting up interpolators): write the
+  interpolator commands in the order of each case's **last** store
+  (`tools/store_decode.py`; batch 71 placed 522 stores at the first compile that way).
+- When a caller sets up a1 / a2 before a call whose prototype has fewer parameters, the
+  prototype is wrong, not the caller (batch 71: sc_ctrl's `func_00183090`). Fix the
+  prototype in the owner's header and re-check the owner.
 - Byte fields passed to a callee whose prototype says `int` can be loaded out of order:
   try `u8` parameters in the prototype even when the callee's entry code has no `andi`
   (batch 65).
