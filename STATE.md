@@ -65,9 +65,9 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 13.904% — 1,176 / 4,974 game functions, 308,000 / 2,215,120 bytes** in
+complete. **Progress: 14.569% — 1,188 / 4,974 game functions, 322,720 / 2,215,120 bytes** in
 matching C inside the real build (54 C units), sha1 OK, and all 54 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 56; Docker
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 58; Docker
 Desktop must be running for every build step).
 Waiting outside the build: `staging/StateShop.c` (24 of 43 functions match in the harness,
 6,080 bytes; promotion list in `docs/notes/batch57.md`) and `staging/StateBattle.c` (30 of
@@ -102,14 +102,12 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Wrap-up in progress (2026-11-28): the user asked to let the running batches 58 and 61
-finish, NOT to start batch 60, and then stop; the user will say when to continue.
-Batches 56, 57 and 59 are done and committed. (Earlier the same day the 5-hour limit cut
-batches 58 and 59 off; both were resumed in the same chat after the reset.) If a new chat
-finds this text, the chat was cut off before batches 58 / 61 were committed: check
-`git status`, run the verify command (`docs/playbook.md` §4; for a staging file the
-`mwcc_try.py` line there), commit what passes (park or revert what does not), then go on
-with batch 60.**
+**Wrap-up in progress (2026-11-28): the user asked to let the running batches finish, NOT
+to start batch 60, and then stop; the user will say when to continue. Batches 56, 57, 58
+and 59 are done and committed; only batch 61 is still running. If a new chat finds this
+text, the chat was cut off before batch 61 was committed: check `git status`, check
+`staging/ScenePreBattle.c` with the `mwcc_try.py` line of `docs/playbook.md` §4, commit
+it if it passes (park or remove what does not), then go on with batch 60.**
 
 Next free batch number: **62**. "Large" function = 0x400 bytes or more.
 
@@ -117,7 +115,7 @@ Next free batch number: **62**. "Large" function = 0x400 bytes or more.
   (ScenePreBattle, text 0x2CDB80–0x2DB8E0, 51 functions), its ~30 smallest functions;
   notes → `docs/notes/batch61.md` with a promotion list. When it reports: check with
   `mwcc_try.py staging/ScenePreBattle.c --short --data`, commit.
-- **Batch 60 — real build, NEXT (after batch 58 has finished and is committed)**: two
+- **Batch 60 — real build, NEXT (first thing when the user says "continue")**: two
   promotions.
   1. `staging/StateShop.c` → `src/StateShop.c` following `docs/notes/batch57.md`
      (`config/units.csv` row `StateShop,c,0x2DD390-0x2E6190,0x38ED10-0x38EDE0,,` between
@@ -135,22 +133,17 @@ Next free batch number: **62**. "Large" function = 0x400 bytes or more.
   range can grow to 0x38ED10–0x38EFF0), then 0x2E49C0, 0x2E4DE0; StateBattle's last three
   0x1D9880 (0x560), 0x1D8B50 (0x3D0, VU0), parked 0x1D9530 (address CSE / folding, 96.2%;
   once it is C the rodata range grows to 0x37AEE8–0x37AF20).
-- **Batch 58 — real build, RUNNING**: (1) move the store-block decode scripts from
-  `build/b56/` (git-ignored) to `tools/` with a short section in the guide; (2) SceneTitle
-  next group (46 of 71 are C), large functions, cap 8: 0x2A6680 (rodata range
-  0x38D760–0x38D7C0), 0x2A3A10 (0xA90, same command-block kind as batch 56's set-ups),
-  0x2A6090, 0x2A0C60, 0x29E3C0, 0x2A6F90, 0x2A07B0 / 0x2A0A40, the pair 0x2A7790 /
-  0x2A7F90. Not in it: the LZ family (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and
-  0x2A9360 (PARKED), 0x29DB30 (BLOCKED: its jump-table rodata range holds string items of
-  the asm function 0x29FB00 — needs 0x29FB00 in C first), the VU0 functions (0x29DE40,
-  0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970, 0x2A7270).
+- **SceneTitle** (58 of 71 are C after batch 58; 13 remain): next 0x2A0180 (0x630, uses
+  the same tables as 0x2A07B0), then the VU0 functions starting with 0x2A7270 (0x29DE40,
+  0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970). Still PARKED: the LZ family
+  (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360. List and header candidates
+  in `docs/notes/batch58.md`. A later real-build batch, after the promotions.
 - The loop-alignment pragma candidates in open units (sc_ctrl 0x1851C0; tu_002BBF00
   0x2BCC40, 0x2BD0F0, 0x2C1570) were checked in batch 56: **none needs the pragma** —
   they are ordinary large targets. The candidates in unopened units (0x2F1470 in
   tu_002ED2E0, 0x2C4840 / 0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are still
   unchecked; check them when those units are opened.
-- **After that** (backlog, pick by `docs/playbook.md` §2 order): promote StateShop;
-  PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
+- **After that** (backlog, pick by `docs/playbook.md` §2 order): PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
   `nonmatching/PartsSugo6/`, 18 never attempted, all large — list in
   `docs/notes/batch55.md`; when 0x29B0B0 matches, the unit's `.sdata` range in
   `config/units.csv` (now ending 0x39C175) must grow to include its templates at 0x39C178
@@ -653,6 +646,14 @@ Next free batch number: **62**. "Large" function = 0x400 bytes or more.
   blocked (rodata shared with asm 0x29FB00). Prototypes moved into `ModelManager.h` /
   `MotionManager.h`, new `include/FlagModel.h`. Nothing parked. Progress 13.904% (1,176
   functions, 54 C units), sha1 OK. Details: `docs/notes/batch56.md`.
+- **Batch 58 (2026-11-28; cut off by the usage limit and resumed)**: new
+  `tools/store_decode.py` (lists a function's stores in order, records sorted by last /
+  first store, `--src` side by side, `--variants`; replaces the `build/b56/` scripts;
+  documented in guide §1 and §6). SceneTitle +12 (58 of 71): 0x2A6090, 0x2A3A10,
+  0x2A0C60, 0x2A07B0, 0x2A0A40, the pair 0x2A7790 / 0x2A7F90, 0x2A6F90, 0x29E3C0,
+  0x2A6680, and 0x29FB00 which unblocked 0x29DB30. SceneTitle rodata range now
+  0x38D680–0x38D7C0. Nothing parked. Progress 14.569% (1,188 functions, 54 C units),
+  sha1 OK. Details: `docs/notes/batch58.md`.
 - **Batch 57 (2026-11-28, harness-only)**: `staging/StateShop.c` from scratch — 24 of 43
   functions match (all small ones tried, plus 0x2DE620), three jump tables data OK.
   Parked in `staging/nonmatching/StateShop/`: 0x2DF380 (loop induction variables, 69.9%),
@@ -1467,6 +1468,14 @@ Next free batch number: **62**. "Large" function = 0x400 bytes or more.
   = records sorted by where their LAST store appears in the original. A scan that flags
   "pragma candidates" only finds places to look — check the label addresses by hand
   before spending runs (all four flagged functions needed no pragma).
+- Batch 58: `MATCH*` on a store blast = two stores swapped — `tools/store_decode.py`
+  shows which. Always include the natural (source) order among the variants, not only
+  orders read off the schedule (0x2A3A10 matched only in natural order). A caller's
+  register choice can depend on its callees being static C (0x2A6680 needed 0x29DB30,
+  0x2A3A10 and 0x29DAD0 static): test that cheaply with a variant that calls
+  already-matched static leaves before decompiling the callees. MWCC emits a function's
+  string literals first (in order of first use), then its jump table — one scratch
+  compile of the rodata order shows which single function really blocks a range.
 
 ## How to build / verify
 

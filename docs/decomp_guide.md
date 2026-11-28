@@ -42,6 +42,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   symbols used and which are gp-relative. `--full` prints splat's lines, `--path` only the file.
 - Who else uses a symbol (static or global?): `tools/dk.sh python3 tools/refs.py D_0043F460`
   (or an address) - functions grouped by unit.
+- **Store sequences** (big init / set-up blocks): `tools/dk.sh python3 tools/store_decode.py
+  0x2A3A10 [--src src/<unit>.c [--variants v.c [--side NAME]]]` - the stores in order as
+  `target = value` lines, original vs ours (§6 "SceneTitle (batch 56)", usage in its docstring).
 
 ## 2. Make the unit a C unit (first function of a unit only)
 
@@ -337,7 +340,8 @@ are the same (both are `lui`/`addiu` of the address).
   .rodata section" on splat's `/* hex */` comment line; floats/words work), and an asm item
   that follows a C literal is placed by its `.align 2`, not at the original 8-aligned address.
   For literals inside a range, make every user C and let the C object emit them (saveload:
-  "%s\n%s" was shared with two asm functions; decompiling both solved it).
+  "%s\n%s" was shared with two asm functions; decompiling both solved it; SceneTitle, batch 58:
+  the two strings of func_0029FB00 blocked func_0029DB30's jump table until 0x29FB00 was C).
 - A literal that the original shares between a C function and an asm function of the
   same unit (MWCC pools equal strings per file) would be emitted twice: use the extern.
 
@@ -994,6 +998,15 @@ two reads in the original and use this table:
   Generate 6-8 orders per `--variants` run with a small script; decoding the original's stores
   into `lerp[k].field = table[i]` lines (and ours from `--keep` + objdump) shows where the orders
   part (docs/notes/batch56.md, "Method").
+  **Tool (batch 58): `tools/store_decode.py`** does the decoding for any function. `store_decode.py
+  0x2A3A10` prints the original's stores in order (`sh W.lerp[3].tgt[0] = D_0038D528[0]`, `call`
+  lines), the records by LAST store (the order to write the commands in) and by first store, and
+  each record's stores; `--src src/<unit>.c` compiles the unit and prints ours side by side (`|` =
+  differs); `--variants v.c` gives one line per variant (`stores 189/189 set ok  same-place N
+  in-order M`: same stores in any order, equal at the same index, longest common subsequence -
+  rank orders by in-order, then read `--side NAME`). Work blocks are named with `--base
+  W=0x5C1860,0x190` / `--rec W.lerp=0x5C1868,0x14,18,lerp`; SceneTitle's (O / W / F, StLerp fields)
+  are applied by themselves. Other names come from the last link (`build/SLUS_214.62.elf`).
 - *Stores folded `%lo(D+off)` before a branch, `off(reg)` through one base register after it*:
   `StWork *const w = &D;` at function scope, the first block written through the global
   (`&D.lerp[k]`), everything after the `if` through `w` (`&w->lerp[k]`); 0x2A4E50 / 0x2A5630.
@@ -1013,6 +1026,36 @@ two reads in the original and use this table:
 - *A global's `lw` scheduled right after the first store of a store run, its `sltu`/`sb` at the
   end*: write `w->f170 = D_005F4200[0] != 0;` as the SECOND statement (0x2A6910; as a local read
   first, or as the last statement, the load moves).
+
+**SceneTitle (batch 58; docs/notes/batch58.md)**
+- *`MATCH*` on a store blast = two stores swapped*: the harness masks the relocated offsets, so
+  two records (or two globals) in the wrong order still look equal; `tools/store_decode.py
+  --variants` shows it (`same-place 204` of 228). 0x2A3A10 (228 stores, reset of all 19
+  interpolators): the last-store order AND the first-store order were both `MATCH*`; the
+  natural record order (with 5 and 6 last, as the original lists them) was MATCH - put the
+  natural order into every `--variants` run, not only the orders read off the schedule.
+- *One temp in v1 instead of v0 in a void function, all calls on its paths to the exit are to
+  same-unit functions* = every one of those callees is a `static` function defined above that
+  never writes v0 (the "v0 is live at the exit" rule, transitively). 0x2A6680 (the phase
+  switch) needed the 14 set-ups, func_002A3A10, func_0029DB30 AND func_0029DB30's callee
+  func_0029DAD0 static. Test it cheaply before decompiling the callees: replace the calls by
+  calls of static leaves that are already C (`MATCH*` = only the targets differ).
+- *A byte re-read right after it was stored* (`sb a0, phase` then `lbu v1, phase` with its own
+  `lui`): `switch (*(volatile u8 *)&D_005C1860.phase)`; plain C forwards the stored a0.
+- *`sltiu at, v0, 3` for a u8 field*: `if (w->f7 < 3U)` (`< 3` gives `slti`; 0x2A6680).
+- *A pointer parameter's NULL test kept although the caller passes `&local`*: write the test
+  `if (p != NULL)` (or `!= 0`, `(int)p`) in the inline; a bare `if (p)` is folded away and the
+  locals go to registers (0x29FB00's frames -> minutes / seconds / ms inline; an array, a macro
+  with pointer locals and `opt_propagation off` did not keep the tests).
+- *GS sprites / 3 x 3 frames*: PartsSugo6.c's `PF_SPRITE` / `PS_FRAME` shape matched at once
+  (`ST_SPRITE` / `ST_FRAME`, 0x2A7790 / 0x2A7F90 0x800 each); the operand order of a summed
+  y can differ between two sprites of one function (`ST_SY(h) + ST_SY(y)` in one, `y + h` in
+  the other: 0x2A0C60, the addu operands).
+- *rodata order inside a function (verified with a scratch compile)*: a function's literals come
+  first, in order of first use, then its jump table; functions in source order. So a range
+  holding asm jump tables, C literals and C jump tables in the original order builds once
+  every literal user is C (SceneTitle 0x38D680-0x38D7C0: the asm jump tables of
+  func_0029DB30 / func_002A6680 migrated, the build was OK before those two were C).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

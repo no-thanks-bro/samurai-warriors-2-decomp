@@ -1,19 +1,22 @@
 /* SceneTitle.c -- 0x29DAD0-0x2A93A0 (71 functions, 0xB8D0 bytes).
    Batch 54: first C functions, written in the real build; functions tagged "//@ name 0xADDR"
-   for tools/mwcc_try.py. 7 functions use VU0 (all still asm). Status: 46/71 MATCH (--data
+   for tools/mwcc_try.py. 7 functions use VU0 (all still asm). Status: 58/71 MATCH (--data
    clean; batch 56 added 20: the flag-list loops, the menu step pair, the phase set-ups
-   func_002A44A0..func_002A5D50 built from the st_lerp_* inlines, docs/notes/batch56.md);
-   parked: the LZ unpackers func_002A8F10 / 9000 / 90F0 / 91E0 (register colouring) and
-   func_002A9360 (blocked by them) - nonmatching/SceneTitle/, docs/notes/batch54.md;
-   func_0029DB30 is blocked by its jump table (the rodata between it and the unit's range
-   holds strings of the asm func_0029FB00).
+   func_002A44A0..func_002A5D50 built from the st_lerp_* inlines, docs/notes/batch56.md;
+   batch 58 added 12: the reset block func_002A3A10, the fades func_002A6090, the phase switch
+   func_002A6680 with func_0029DB30 / func_0029FB00 (rodata range widened), the GS sprite /
+   frame drawers, docs/notes/batch58.md); parked: the LZ unpackers func_002A8F10 / 9000 / 90F0 /
+   91E0 (register colouring) and func_002A9360 (blocked by them) - nonmatching/SceneTitle/,
+   docs/notes/batch54.md. Static functions: func_002A6680 needs its callees func_0029DB30 (and
+   func_0029DAD0), func_002A3A10, the set-ups and func_002A6090 static (none writes v0).
    Title screen scene: the title object D_005C1830 (state, the 0x24-byte animated texture
    object, two LINKDATA files: 1/4 and the parts pack 1/5, unpacked by func_002A9360), the menu
    work block D_005C1860 (phase byte, 18 interpolators drawn with the cmnparts API through the
    wrappers func_002A7550..func_002A7740), and the flag lists D_005C19F0 (used by sc_ctrl.c).
 
-   Data of this unit (docs/notes/batch54.md):
-     .rodata 0x38D7B0 "SceneTitle.c" (func_002A6CD0 / func_002A6DE0)
+   Data of this unit (docs/notes/batch54.md, batch58.md): .rodata range 0x38D680-0x38D7C0:
+     the jump tables of func_0029DB30 / func_0029FB00 / func_002A6680, the literals "%3d" and
+     "%02d'%02d\"%02d" (func_0029FB00) and "SceneTitle.c" (func_002A6CD0 / func_002A6DE0)
      .bss    0x5C1830 StObj, 0x5C1860 StWork, 0x5C19F0 StFlags */
 
 #include "common.h"
@@ -98,6 +101,9 @@ extern const s16 D_0038D478[4], D_0038D480[4], D_0038D488[4], D_0038D490[4], D_0
     D_0038D600[4], D_0038D608[4], D_0038D610[4], D_0038D618[4], D_0038D620[4], D_0038D628[4],
     D_0038D630[4], D_0038D638[4], D_0038D640[4], D_0038D648[4], D_0038D668[4], D_0038D670[4],
     D_0038D678[4];
+/* the rest rects of func_002A3A10 (batch 58) */
+extern const s16 D_0038D4A0[4], D_0038D4C0[4], D_0038D4D0[4], D_0038D4E0[4], D_0038D500[4],
+    D_0038D520[4], D_0038D548[4], D_0038D5B8[4], D_0038D5D0[4];
 extern s16 D_0039C198[4];       /* .sdata: three s16 arguments of func_0016C0A0 */
 extern int D_005F4200[];        /* .bss (StateConfig.c: int[], saveload.c: u8[]) */
 
@@ -116,17 +122,17 @@ void func_002EC070(void);
 void func_0016BFF0(int a, int w);
 void func_0016C0A0(int a, int b, int w);
 
-void func_0029DB30(void);
-void func_002A3A10(void);
 void func_002A6680(u8 k);
+u64 func_002A7740(int i, int a);    /* the texture handle of pack image i (func_00104F90) */
 void func_0029DE40(void);
 void func_0029E3C0(void);
 void func_0029E680(void);
 void func_0029ECB0(void);
 void func_0029F470(void);
-void func_0029FB00(int a, int b, int c);
+void func_0029FB00(int x, int y, u8 alpha);
 void func_002A1970(void);
 void func_002A6F90(void);
+void func_002A7270(int y, int a, int b);    /* VU0 (asm); a1 / a2 = 0x10, 1 from func_0029E3C0 [I] */
 void func_002A8790(void);
 void *func_002A9360(StLz *p);
 /* LZ unpackers (asm; parked: nonmatching/SceneTitle/func_002A8F10.c) */
@@ -271,7 +277,7 @@ static inline void st_lerp_put(StLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 }
 
 //@ func_0029DAD0 0x29dad0
-void func_0029DAD0(void)
+static void func_0029DAD0(void)
 {
     StWork *w = &D_005C1860;
     int n = w->f18A;
@@ -279,7 +285,105 @@ void func_0029DAD0(void)
     w->f18B = n ? st_rand() % n : 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029DB30);
+/* collects the list f172 of the menu: for each of the 24 entries whose GameState byte
+   (0x254B + 4i) is set, its item number (k = i with 6 and 12 skipped). `static` with
+   func_0029DAD0: neither writes v0, which func_002A6680 relies on */
+//@ func_0029DB30 0x29db30
+static void func_0029DB30(void)
+{
+    StWork *const w = &D_005C1860;
+    int i;
+    int k;
+    u8 *p;
+
+    if (D_005C1860.f18A != 0) {
+        func_0029DAD0();
+        return;
+    }
+    w->f18A = 0;
+    for (i = 0, p = (u8 *)&D_004DEAB0; i < 0x18; i++, p += 4) {
+        if (p[0x254B] > 0) {
+            k = 0;
+            switch (i) {
+            case 0:
+                k = 0;
+                break;
+            case 1:
+                k = 1;
+                break;
+            case 2:
+                k = 2;
+                break;
+            case 3:
+                k = 3;
+                break;
+            case 4:
+                k = 4;
+                break;
+            case 5:
+                k = 5;
+                break;
+            case 6:
+                k = 7;
+                break;
+            case 7:
+                k = 8;
+                break;
+            case 8:
+                k = 9;
+                break;
+            case 9:
+                k = 0xA;
+                break;
+            case 10:
+                k = 0xB;
+                break;
+            case 11:
+                k = 0xD;
+                break;
+            case 12:
+                k = 0xE;
+                break;
+            case 13:
+                k = 0xF;
+                break;
+            case 14:
+                k = 0x10;
+                break;
+            case 15:
+                k = 0x11;
+                break;
+            case 16:
+                k = 0x12;
+                break;
+            case 17:
+                k = 0x13;
+                break;
+            case 18:
+                k = 0x14;
+                break;
+            case 19:
+                k = 0x15;
+                break;
+            case 20:
+                k = 0x16;
+                break;
+            case 21:
+                k = 0x17;
+                break;
+            case 22:
+                k = 0x18;
+                break;
+            case 23:
+                k = 0x19;
+                break;
+            }
+            w->f172[w->f18A] = k;
+            w->f18A++;
+        }
+    }
+    func_0029DAD0();
+}
 
 //@ func_0029DD30 0x29dd30
 void func_0029DD30(void)
@@ -308,7 +412,35 @@ void func_0029DD80(void)
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029DE40);
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029E3C0);
+/* draws the menu parts: each interpolator's current rect / alpha (func_001B4EF0, not
+   linear) as pack image i; lerp 7..10 through the global, the rest through w */
+#define ST_DRAW(l, i)                                                                   \
+    func_001B4EF0(l, r, &a, 0, 1.0f);                                                   \
+    func_002A7550(i, r, a, 0, 1);
+
+//@ func_0029E3C0 0x29e3c0
+void func_0029E3C0(void)
+{
+    StWork *const w = &D_005C1860;
+    u8 a;
+    s16 r[4];
+
+    ST_DRAW(&D_005C1860.lerp[7], 0xC)
+    ST_DRAW(&D_005C1860.lerp[10], 0x15)
+    ST_DRAW(&D_005C1860.lerp[9], 0x16)
+    ST_DRAW(&D_005C1860.lerp[8], 0xF)
+    func_001B4EF0(&D_005C1860.lerp[10], r, &a, 0, 1.0f);
+    if (D_005C1860.phase >= 3) {
+        func_002A7270(r[1], 0x10, 1);
+    }
+    ST_DRAW(&w->lerp[12], 0xD)
+    ST_DRAW(&w->lerp[11], w->f172[w->f18B] + 0x17)
+    ST_DRAW(&w->lerp[13], 0x10)
+    ST_DRAW(&w->lerp[14], 0x11)
+    ST_DRAW(&w->lerp[15], 0x14)
+    ST_DRAW(&w->lerp[16], 0xE)
+    ST_DRAW(&w->lerp[17], 0x13)
+}
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029E680);
 
@@ -316,7 +448,203 @@ INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029ECB0);
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029F470);
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029FB00);
+/* the save-slot summary panel (x, y, alpha): play mode, name, place, play time and the two
+   level / rank numbers, drawn with the font.c state D_0047C0A4.. saved and restored. The save
+   summary as func_001A5640 fills it (12 bytes; func_0029DD30 reads byte 0xA). The callees are
+   asm; declared here as PartsSugo6.c / MovieTelop.c do (PartsSugo6.c has func_0019D0B0 void) */
+typedef struct {
+    int time;       /* 0x0 play time in frames */
+    s16 f4;         /* 0x4 */
+    u8 mode;        /* 0x6 */
+    u8 f7;          /* 0x7 */
+    u8 f8;          /* 0x8 */
+    u8 f9;
+    u8 fA;          /* 0xA */
+    u8 fB;          /* 0xB */
+} StSave;
+extern int D_0047C0A4[];
+extern f32 D_0047C0C0[];
+extern char *D_00382890[];
+extern char *D_00398228[];
+void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a); /* (PartsSugo6.c) */
+void func_00146630(void *buf, int x, int y, int a, int *b);
+void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);
+char *func_0019D0B0(void *buf, int n);
+char *func_0019D410(void *buf, u8 i);
+char *func_0019D4B0(void *buf, u8 i);
+void func_0030B380(void *s, int x, int y, int a, int b, f32 sc);
+void func_0030B220(void *s, int x, int y, int a, int b, f32 sc);
+u16 func_0019D220(u8 i);
+u16 func_0019D1E0(u8 i);
+int func_0019CEC0(int a, int b, f32 sc);
+void func_001AF1F0(CpObj *o, int v, int a);
+
+/* frames (60 per second) to minutes, seconds, milliseconds: `p != NULL` keeps the original's
+   tests of the callers' stack addresses (a bare `if (p)` is folded away) */
+static inline void st_time(int t, int *ms, int *sec, int *min)
+{
+    if (ms != NULL) {
+        *ms = t % 60 * 1000 / 60;
+    }
+    if (sec != NULL) {
+        *sec = t / 60 % 60;
+    }
+    if (min != NULL) {
+        *min = t / 60 / 60;
+    }
+}
+
+//@ func_0029FB00 0x29fb00
+void func_0029FB00(int x, int y, u8 alpha)
+{
+    int min;
+    int sec;
+    int ms;
+    StSave s;
+    s16 r[4];
+    u8 buf[0x100];
+    int k;
+    int w;
+    int keep;
+    CpObj *o;
+    int n;
+
+    func_001A5640((u8 *)&s, func_003525B0(0));
+    k = s.fB < 0x1A;
+    if (k) {
+        w = 0x1C0;
+    } else {
+        w = 0x174;
+    }
+    func_001A9110(x, y, 0, w, 0x88, alpha, 3);
+    keep = D_0047C0A4[0];
+    D_0047C0A4[0] = 6;
+    D_0047C0A4[1] = 6;
+    D_0047C0A4[2] = 6;
+    D_0047C0A4[3] = 6;
+    D_0047C0C0[0] = 20.0f;
+    D_0047C0C0[1] = 20.0f;
+    func_00146630(D_00382890[s.mode], x + 0x10, y + 8, 3, NULL);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C0[1] = 16.0f;
+    r[0] = x + 0x20;
+    r[1] = y + 0x60;
+    r[2] = -1;
+    r[3] = -1;
+    if (s.mode == 2) {
+        r[1] = y + 0x38;
+        func_002A7550(0x5E, r, alpha, 0, 3);
+        func_00120820(buf, "%3d", s.f4);
+        func_0030B380(buf, x + 0x88, y + 0x38, 3, 0, 16.0f);
+    } else {
+        if (s.mode == 0) {
+            n = 0;
+            switch (s.f7) {
+            case 0:
+                n = 0;
+                break;
+            case 1:
+                n = 1;
+                break;
+            case 2:
+                n = 2;
+                break;
+            case 3:
+                n = 3;
+                break;
+            case 4:
+                n = 4;
+                break;
+            case 5:
+                n = 5;
+                break;
+            case 6:
+                n = 7;
+                break;
+            case 7:
+                n = 8;
+                break;
+            case 8:
+                n = 9;
+                break;
+            case 9:
+                n = 0xA;
+                break;
+            case 10:
+                n = 0xB;
+                break;
+            case 11:
+                n = 0xD;
+                break;
+            case 12:
+                n = 0xE;
+                break;
+            case 13:
+                n = 0xF;
+                break;
+            case 14:
+                n = 0x10;
+                break;
+            case 15:
+                n = 0x11;
+                break;
+            case 16:
+                n = 0x12;
+                break;
+            case 17:
+                n = 0x13;
+                break;
+            case 18:
+                n = 0x14;
+                break;
+            case 19:
+                n = 0x15;
+                break;
+            case 20:
+                n = 0x16;
+                break;
+            case 21:
+                n = 0x17;
+                break;
+            case 22:
+                n = 0x18;
+                break;
+            case 23:
+                n = 0x19;
+                break;
+            }
+            func_00120820(buf, D_00398228[0], func_0019D0B0(buf, n));
+            func_00146630(buf, x + 0x20, y + 0x24, 3, NULL);
+        }
+        func_00146F10(func_0019D410(buf, s.f8), x + 0x28, y + 0x38, 0xE0, 0x10, 3, 0);
+        func_0030B220(func_0019D4B0(buf, s.f8), x + 0x108, y + 0x4C, 3, 0, 16.0f);
+        func_002A7550(0x5A, r, alpha, 0, 3);
+        st_time(s.time, &ms, &sec, &min);
+        func_00120820(buf, "%02d'%02d\"%02d", min, sec, ms / 10);
+        func_0030B380(buf, x + 0x64, y + 0x60, 3, 0, 16.0f);
+    }
+    o = func_001AEA40(x + 0x110, y + 0x20, 0, 0x40, 0x48, alpha, 0, 0);
+    func_001AF1F0(o, s.fA, 0);
+    func_001AF930(o, 3);
+    if (k) {
+        func_001B0250(func_0019D220(s.fA), func_0019D1E0(s.fA), x + 0x100, y + 0x10, 0, 3, 6, 0x80, 16.0f,
+                      16.0f);
+        n = func_0019CEC0(func_0019D220(s.fB), func_0019D1E0(s.fB), 16.0f);
+        func_001B0250(func_0019D220(s.fB), func_0019D1E0(s.fB), x + w - 0x14 - n, y + 0x70, 0, 3, 6, 0x80,
+                      16.0f, 16.0f);
+        o = func_001AEA40(x + 0x15C, y + 0x28, 0, 0x40, 0x48, alpha, 0, 0);
+        func_001AF1F0(o, s.fB, 0);
+        func_001AF930(o, 3);
+    } else {
+        n = func_0019CEC0(func_0019D220(s.fA), func_0019D1E0(s.fA), 16.0f);
+        func_001B0250(func_0019D220(s.fA), func_0019D1E0(s.fA), x + w - 0x14 - n, y + 0x10, 0, 3, 6, 0x80,
+                      16.0f, 16.0f);
+    }
+    D_0047C0A4[0] = keep;
+    D_0047C0A4[1] = keep;
+    D_0047C0A4[2] = keep;
+    D_0047C0A4[3] = keep;
+}
 
 //@ func_002A0170 0x2a0170
 void func_002A0170(void)
@@ -326,11 +654,135 @@ void func_002A0170(void)
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A0180);
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A07B0);
+/* the two 8-entry {x, y, z} tables of the menu entries' positions (f170 == 1: 7 entries,
+   else 6); also read by the VU0 functions (asm) */
+typedef struct {
+    f32 x, y, z;
+} StV3;
+extern const StV3 D_0038D3D0[], D_0038D430[];
+#define ST_V3(i) (D_005C1860.f170 == 1 ? &D_0038D3D0[i] : &D_0038D430[i])
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A0A40);
+static inline f32 st_fmax(f32 a, f32 b)
+{
+    f32 r;
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A0C60);
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* menu entry i's position while the menu turns (f5 counts 15 frames down). `n >= i` gives the
+   original's `slt v1` (`i <= n` gives `slt at`) */
+//@ func_002A07B0 0x2a07b0
+void func_002A07B0(f32 *out, int i)
+{
+    StWork *const w = &D_005C1860;
+    int n;
+    f32 t;
+    f32 s;
+    f32 v;
+
+    if (D_005C1860.f170 == 1) {
+        n = 3;
+    } else {
+        n = 2;
+    }
+    t = (f32)w->f5 / 15.0f;
+    s = 1.0f - t;
+    v = 1.0f - 2.0f * s;
+    if (0.0f > v) {
+        v += 4.0f;
+    } else if (4.0f <= v) {
+        v -= 4.0f;
+    }
+    if (n >= i) {
+        if (v < 2.0f) {
+            out[0] = st_fmax(v, ST_V3(i)->x);
+        } else {
+            out[0] = ST_V3(i)->x;
+        }
+    } else {
+        if (v < 2.0f) {
+            out[0] = v;
+        } else {
+            out[0] = st_fmax(v, ST_V3(i)->x);
+        }
+    }
+    out[1] = s * ST_V3(i)->y;
+    out[2] = ST_V3(i)->z;
+}
+
+/* the same for the other menu mode: entries slide from the centre entry n */
+//@ func_002A0A40 0x2a0a40
+void func_002A0A40(f32 *out, int i)
+{
+    StWork *const w = &D_005C1860;
+    int n;
+    f32 t;
+    f32 x0;
+
+    if (D_005C1860.f170 == 1) {
+        n = 3;
+    } else {
+        n = 2;
+    }
+    t = (f32)w->f5 / 15.0f;
+    x0 = ST_V3(n)->x;
+    if (i < n) {
+        out[0] = x0 * (1.0f - t) + t * ST_V3(i)->x;
+    } else if (n < i) {
+        out[0] = x0 * (1.0f - t) + t * (ST_V3(i)->x - 4.0f);
+    }
+    out[1] = t * ST_V3(i)->y;
+    out[2] = ST_V3(i)->z;
+}
+
+/* GS screen coordinates (as PartsSugo6.c PS_SY / PF_X / PF_Y): y scaled 640/480 * 448/512,
+   then divided by the SPR 0x154 word */
+#define ST_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define ST_X(v) ((v) * 16 + 0x7000)
+#define ST_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+/* draws pack image 0x32 twice (at rect r centred on r[0] / r[1], and 12 lines above the bottom
+   edge) with alpha; the two ALPHA register packets around it. The first sprite's bottom edge is
+   ST_SY(h) + ST_SY(y) (the other order swaps the addu operands), the second's y + h */
+//@ func_002A0C60 0x2a0c60
+void func_002A0C60(s16 *r, int alpha)
+{
+    u64 *p;
+    u64 tex;
+    int w;
+    int h;
+    u64 c;
+
+    p = func_001051D0();
+    p[2] = 0x48;
+    p[3] = 0x43;
+    func_00105310(p, 1);
+    tex = func_002A7740(0x32, 1);
+    func_001B1AF0(D_005C1830.buf, 0x32, &w, &h);
+    w--;
+    h--;
+    r[0] -= r[2] >> 1;
+    r[1] -= r[3] >> 1;
+    p = func_00105980(tex, 0);
+    p[4] = c = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(w << 4 | 8, h << 4 | 8);
+    p[6] = SCE_GS_SET_XYZ(ST_X(r[0]), ST_Y(ST_SY(r[1])), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(ST_X(r[2] + r[0]), ST_Y(ST_SY(h) + ST_SY(r[1])), 0xFFFE);
+    func_00105A20(p, 1);
+    p = func_00105980(tex, 0);
+    p[4] = c;
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(w << 4 | 8, h << 4 | 8);
+    p[6] = SCE_GS_SET_XYZ(ST_X(r[0]), ST_Y(ST_SY(r[1] + r[3] - 0xC)), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(ST_X(r[2] + r[0]), ST_Y(ST_SY(r[1] + r[3] - 0xC) + ST_SY(h)), 0xFFFE);
+    func_00105A20(p, 1);
+    p = func_001051D0();
+    p[2] = (u64)0x80 << 32 | 0x44;
+    p[3] = 0x43;
+    func_00105310(p, 1);
+}
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A11B0);
 
@@ -382,12 +834,37 @@ ST_MENU_STEP(func_002A37B0, 1, n - 1)
 //@ func_002A38E0 0x2a38e0
 ST_MENU_STEP(func_002A38E0, 2, 1)
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A3A10);
+/* resets every interpolator to its rest rect at once (func_002A6680 phase 0, func_002A6910).
+   `static`: func_002A6680 keeps v0 live across it. Natural record order with 5 and 6 last
+   (the last-store order and the first-store order both gave MATCH* = two records swapped) */
+//@ func_002A3A10 0x2a3a10
+static void func_002A3A10(void)
+{
+    st_lerp_put(OL, D_0038D480[0], D_0038D480[1], D_0038D480[2], D_0038D480[3], 0x50);
+    ST_PUT(WL(0), D_0038D4A0, 0x80)
+    ST_PUT(WL(1), D_0038D4B0, 0x80)
+    ST_PUT(WL(2), D_0038D4B8, 0x80)
+    ST_PUT(WL(3), D_0038D4C0, 0x80)
+    ST_PUT(WL(4), D_0038D4D0, 0x80)
+    ST_PUT(WL(7), D_0038D510, 0x80)
+    ST_PUT(WL(8), D_0038D588, 0)
+    ST_PUT(WL(9), D_0038D520, 0)
+    ST_PUT(WL(10), D_0038D548, 0)
+    ST_PUT(WL(11), D_0038D5D0, 0)
+    ST_PUT(WL(12), D_0038D5B8, 0)
+    ST_PUT(WL(13), D_0038D5F0, 0)
+    ST_PUT(WL(14), D_0038D608, 0)
+    ST_PUT(WL(15), D_0038D620, 0)
+    ST_PUT(WL(16), D_0038D638, 0)
+    ST_PUT(WL(17), D_0038D668, 0)
+    ST_PUT(WL(5), D_0038D4E0, 0)
+    ST_PUT(WL(6), D_0038D500, 0)
+}
 
 /* phase set-ups (func_002A6680): one interpolator command per record, in the original's
    first-store order (the stores themselves are scheduled into one block) */
 //@ func_002A44A0 0x2a44a0
-void func_002A44A0(void)
+static void func_002A44A0(void)
 {
     D_005C1830.f24[1] = 1;
     ST_FROM(OL, D_0038D488, 0x50, D_0038D490, 0x80, 0x1E)
@@ -398,7 +875,7 @@ void func_002A44A0(void)
 }
 
 //@ func_002A46E0 0x2a46e0
-void func_002A46E0(void)
+static void func_002A46E0(void)
 {
     D_005C1830.f24[1] = 0;
     ST_TO(WL(3), D_0038D4C8, 0x80, 0xF)
@@ -414,7 +891,7 @@ void func_002A46E0(void)
 }
 
 //@ func_002A4A50 0x2a4a50
-void func_002A4A50(void)
+static void func_002A4A50(void)
 {
     D_005C1830.f24[1] = 0;
     ST_TO(WL(3), D_0038D4C8, 0x80, 0xF)
@@ -426,7 +903,7 @@ void func_002A4A50(void)
 }
 
 //@ func_002A4C70 0x2a4c70
-void func_002A4C70(void)
+static void func_002A4C70(void)
 {
     ST_TO(WL(9), D_0038D528, 0x80, 0x1E)
     ST_TO(WL(10), D_0038D550, 0x80, 0x1E)
@@ -437,7 +914,7 @@ void func_002A4C70(void)
 }
 
 //@ func_002A4E50 0x2a4e50
-void func_002A4E50(u8 p)
+static void func_002A4E50(u8 p)
 {
     StWork *const w = &D_005C1860;
 
@@ -457,7 +934,7 @@ void func_002A4E50(u8 p)
 }
 
 //@ func_002A5110 0x2a5110
-void func_002A5110(void)
+static void func_002A5110(void)
 {
     ST_TO(OL, D_0038D498, 0x80, 0xF)
     ST_TO(WL(9), D_0038D528, 0x80, 0xF)
@@ -470,7 +947,7 @@ void func_002A5110(void)
 }
 
 //@ func_002A53F0 0x2a53f0
-void func_002A53F0(u8 p)
+static void func_002A53F0(u8 p)
 {
     StWork *const w = &D_005C1860;
 
@@ -488,7 +965,7 @@ void func_002A53F0(u8 p)
 }
 
 //@ func_002A5630 0x2a5630
-void func_002A5630(u8 p)
+static void func_002A5630(u8 p)
 {
     StWork *const w = &D_005C1860;
 
@@ -506,7 +983,7 @@ void func_002A5630(u8 p)
 }
 
 //@ func_002A5830 0x2a5830
-void func_002A5830(u8 p)
+static void func_002A5830(u8 p)
 {
     StWork *const w = &D_005C1860;
 
@@ -522,7 +999,7 @@ void func_002A5830(u8 p)
 }
 
 //@ func_002A5A10 0x2a5a10
-void func_002A5A10(void)
+static void func_002A5A10(void)
 {
     ST_TO(WL(8), D_0038D5A8, 0x80, 0xF)
     ST_TO(WL(10), D_0038D580, 0x80, 0x1E)
@@ -537,7 +1014,7 @@ void func_002A5A10(void)
 }
 
 //@ func_002A5D50 0x2a5d50
-void func_002A5D50(u8 p)
+static void func_002A5D50(u8 p)
 {
     StWork *const w = &D_005C1860;
 
@@ -557,7 +1034,7 @@ void func_002A5D50(u8 p)
 }
 
 //@ func_002A6020 0x2a6020
-void func_002A6020(void)
+static void func_002A6020(void)
 {
     D_005C1860.f171 = 0;
     D_005C1860.lerp[5].a1 = 0;
@@ -569,10 +1046,50 @@ void func_002A6020(void)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A6090);
+/* n <= -1 (f5 is a u8: never): put interpolator k at D_0038D478 with alpha 0 at once, else
+   fade it to alpha 0 in n frames; f5 is re-read after the stores of each record */
+#define ST_GO0(k)                                                                       \
+    if (n <= -1) {                                                                      \
+        const s16 *const t = D_0038D478;                                                \
+                                                                                        \
+        st_lerp_put(&w->lerp[k], t[0], t[1], t[2], t[3], 0);                            \
+    } else {                                                                            \
+        w->lerp[k].len = n;                                                             \
+        w->lerp[k].a1 = 0;                                                              \
+    }
+
+//@ func_002A6090 0x2a6090
+static void func_002A6090(void)
+{
+    StWork *const w = &D_005C1860;
+    int n;
+
+    n = D_005C1860.f5;
+    ST_GO0(8)
+    n = w->f5;
+    ST_GO0(9)
+    n = w->f5;
+    ST_GO0(10)
+    n = w->f5;
+    ST_GO0(12)
+    n = w->f5;
+    ST_GO0(11)
+    n = w->f5;
+    ST_GO0(13)
+    n = w->f5;
+    ST_GO0(14)
+    n = w->f5;
+    ST_GO0(15)
+    n = w->f5;
+    ST_GO0(16)
+    n = w->f5;
+    ST_GO0(17)
+    n = w->f5;
+    ST_GO0(6)
+}
 
 //@ func_002A64F0 0x2a64f0
-void func_002A64F0(void)
+static void func_002A64F0(void)
 {
     StWork *const w = &D_005C1860;
     StObj *const o = &D_005C1830;
@@ -615,7 +1132,102 @@ void func_002A64F0(void)
     w->lerp[6].len = 0xF;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A6680);
+/* the phase switch: sets the phase byte and starts that phase's set-up (jump table 0x38D760;
+   0x12 = nothing). The switch re-reads the byte just stored (a volatile read; plain C forwards
+   the stored value). Phase 0's D_005F4200 test takes v1 because every callee on its paths that
+   reach the exit (func_0029DB30, func_002A3A10) is a static function above that never writes
+   v0; the set-ups are static for the same reason */
+//@ func_002A6680 0x2a6680
+void func_002A6680(u8 k)
+{
+    StWork *const w = &D_005C1860;
+    u8 p = D_005C1860.phase;
+
+    D_005C1860.phase = k;
+    switch (*(volatile u8 *)&D_005C1860.phase) {
+    case 0:
+        if (D_005F4200[0] != 0) {
+            w->f7 = 6;
+            func_0029DD30();
+        } else {
+            w->f7 = 0;
+            func_0029DB30();
+        }
+        func_002A3A10();
+        return;
+    case 1:
+        w->f5 = 0xF;
+        func_002A44A0();
+        break;
+    case 2:
+        w->f5 = 0xF;
+        ST_TO(WP(3), D_0038D4C8, 0x80, 0xF)
+        ST_TO(WP(4), D_0038D4D8, 0x80, 0xF)
+        break;
+    case 3:
+        w->f5 = 0xF;
+        func_002A46E0();
+        break;
+    case 4:
+        func_002A4A50();
+        func_002A6680(w->f7 + 6);
+        w->f6 = 3;
+        w->f5 = 0xF;
+        break;
+    case 5:
+        w->f6 = 3;
+        w->f5 = 0xF;
+        func_002A4C70();
+        break;
+    case 6:
+        func_002A4E50(p);
+        break;
+    case 7:
+        func_002A5110();
+        break;
+    case 8:
+        func_002A53F0(p);
+        break;
+    case 9:
+        func_002A5630(p);
+        break;
+    case 10:
+        func_002A5830(p);
+        break;
+    case 11:
+        func_002A5A10();
+        break;
+    case 12:
+        func_002A5D50(p);
+        break;
+    case 13:
+        w->f5 = 0xF;
+        w->f6 = 4;
+        func_002A6020();
+        break;
+    case 14:
+        w->f5 = 0xF;
+        func_002A6090();
+        break;
+    case 15:
+        w->f5 = 0x3C;
+        break;
+    case 16:
+        w->f5 = 0x1E;
+        if (w->f7 < 3U) {
+            func_001BF590(2, 6, 4);
+        } else {
+            func_001BF590(0, 6, 8);
+        }
+        break;
+    case 17:
+        w->f5 = 0xF;
+        func_002A64F0();
+        break;
+    case 18:
+        break;
+    }
+}
 
 //@ func_002A6900 0x2a6900
 u8 func_002A6900(void)
@@ -824,7 +1436,47 @@ void func_002A6F30(void)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A6F90);
+/* the title object's animated texture (D_005C1830.f4; the same layout as im_manager.c ImAnim /
+   PartsSugo6.c PsAnim - still three local copies) and its callees (tu_00104F90 / the 0x143F80
+   unit, asm; declared as im_manager.c and PartsSugo6.c do) */
+typedef struct {
+    u8 pad00[8];
+    u16 f08;            /* 0x08 width */
+    u16 f0A;            /* 0x0A height */
+    u32 f0C;            /* 0x0C number of frames */
+} StAnimHdr;
+typedef struct {
+    u8 pad00[8];
+    StAnimHdr *f08;     /* 0x08 */
+} StAnim;
+void func_00143F80(void *a, u32 frame);
+u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
+void func_00105AE0(u64 *p);
+
+/* draws the title: a random step of the animated texture (f24[2] == 0 stops it), then the
+   frame at the title interpolator's rect / alpha (XYZ stored first, as PartsSugo6 PS_SPR_X) */
+//@ func_002A6F90 0x2a6f90
+void func_002A6F90(void)
+{
+    StObj *const o = &D_005C1830;
+    StAnimHdr *t = ((StAnim *)D_005C1830.f4)->f08;
+    u8 a;
+    s16 r[4];
+    u64 *p;
+
+    if (D_005C1830.f24[2] == 0 && !(func_00102090() & 1)) {
+        o->f24[3] = (o->f24[3] + 1) % t->f0C;
+    }
+    func_00143F80(o->f4, o->f24[3]);
+    func_001B4EF0(&o->lerp, r, &a, 1, 1.0f);
+    p = func_00105980(func_00107080((void *)0x1D00, 0, 0, 0, t->f08, 0xA0), 0);
+    p[6] = SCE_GS_SET_XYZ(ST_X(r[0]), ST_Y(ST_SY(r[1])), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(ST_X(r[2] + r[0]), ST_Y(ST_SY(r[3]) + ST_SY(r[1])), 0xFFFE);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(t->f08 << 4 | 8, 0x988);
+    func_00105AE0(p);
+}
 
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A7270);
 
@@ -879,16 +1531,53 @@ void func_002A76E0(int i, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
 }
 
 //@ func_002A7740 0x2a7740
-void func_002A7740(int i, int a)
+u64 func_002A7740(int i, int a)
 {
     CpBuf *b = D_005C1830.buf;
 
-    func_00104F90(CP_IMG(b, i), 0x1D00, 0x3FFC, a);
+    return func_00104F90(CP_IMG(b, i), 0x1D00, 0x3FFC, a);
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A7790);
+/* a window frame of 3 x 3 sprites (corners 0x10 x 8, edges, centre) from pack image id, as
+   PartsSugo6.c's PS_FRAME: one GS packet per sprite (func_00105980 / func_00105A20); x / w in
+   screen pixels, y / h scaled by ST_SY. The pair differs only in the image (0x4B / 0x4C) */
+#define ST_SPRITE(u0, v0, u1, v1, xa, ya, xb, yb)                         \
+    p = func_00105980(tex, 0);                                            \
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);         \
+    p[5] = SCE_GS_SET_UV(u0, v0);                                         \
+    p[7] = SCE_GS_SET_UV(u1, v1);                                         \
+    p[6] = SCE_GS_SET_XYZ(ST_X(xa), ST_Y(ya), 0xFFFE - z);                \
+    p[8] = SCE_GS_SET_XYZ(ST_X(xb), ST_Y(yb), 0xFFFE - z);                \
+    func_00105A20(p, a);
+#define ST_FRAME(name, id)                                                                  \
+    void name(int x, int y, int z, int w, int h, u8 alpha, int a)                          \
+    {                                                                                      \
+        u64 tex = func_002A7740(id, a);                                                    \
+        int sy = ST_SY(y);                                                                 \
+        int cw;                                                                            \
+        int x2;                                                                            \
+        int x3;                                                                            \
+        u64 *p;                                                                            \
+        h = ST_SY(h);                                                                      \
+        cw = w - 0x20;                                                                     \
+        x2 = cw + (x + 0x10);                                                              \
+        x3 = x + 0x20 + cw;                                                                \
+        ST_SPRITE(8, 8, 0x108, 0x88, x, sy, x + 0x10, sy + 8)                              \
+        ST_SPRITE(0x108, 8, 0x188, 0x88, x + 0x10, sy, x2, sy + 8)                         \
+        ST_SPRITE(0x188, 8, 0x288, 0x88, x2, sy, x3, sy + 8)                               \
+        ST_SPRITE(8, 0x88, 0x108, 0x108, x, sy + 8, x + 0x10, h - 0x10 + (sy + 8))         \
+        ST_SPRITE(0x108, 0x88, 0x188, 0x108, x + 0x10, sy + 8, x2, h - 0x10 + (sy + 8))    \
+        ST_SPRITE(0x188, 0x88, 0x288, 0x108, x2, sy + 8, x3, h - 0x10 + (sy + 8))          \
+        ST_SPRITE(8, 0x108, 0x108, 0x188, x, sy + h - 8, x + 0x10, sy + h)                 \
+        ST_SPRITE(0x108, 0x108, 0x188, 0x188, x + 0x10, sy + h - 8, x2, sy + h)            \
+        ST_SPRITE(0x188, 0x108, 0x288, 0x188, x2, sy + h - 8, x3, sy + h)                  \
+    }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A7F90);
+//@ func_002A7790 0x2a7790
+ST_FRAME(func_002A7790, 0x4B)
+
+//@ func_002A7F90 0x2a7f90
+ST_FRAME(func_002A7F90, 0x4C)
 
 //@ func_002A8790 0x2a8790
 void func_002A8790(void)
