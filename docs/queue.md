@@ -86,7 +86,7 @@ Still PARKED, not in this batch: StateShop 0x2DF380, 0x2E18F0, 0x2E3720; StateBa
 
 ## Harness-only lane
 
-### [ ] 62 | harness-only | ScenePreBattle next group (staging)
+### [x] 62 | harness-only | ScenePreBattle next group (staging)
 
 Extend `staging/ScenePreBattle.c` (26 of 51 functions match; text 0x2CDB80–0x2DB8E0).
 Read `docs/notes/batch61.md` first (types, idioms, "what remains"). Next group, in this
