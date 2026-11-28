@@ -1,0 +1,768 @@
+/* StatePostBattle.c -- 0x22AF30-0x22FAA0 (19 functions, 0x4B70 bytes).
+   Staging copy (harness only, not in the build; batch 74): the post-battle state (state 0x12
+   of the state table at .rodata 0x374588: init func_0022D460, exit func_0022DA90, update
+   func_0022DAF0, func_0022F5C0, draw func_0022F5D0). It takes the battle result of each
+   player (experience, items, money, the stage record), runs the result pages (W.f04) and
+   draws them through ScenePreBattle-side drawing functions (func_002C....).
+   Functions in address order; a function still in asm is a placeholder comment.
+   Notes: docs/notes/batch74.md.
+
+   Status: 11 of 19 functions MATCH (harness, --data clean): the 10 small ones func_0022B490 ..
+   func_0022F5C0 except func_0022BD20 / func_0022BE00, plus func_0022CFA0 (0x4C0) and func_0022D460
+   (0x630). 5 parked in staging/nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BE00
+   85.0%, and func_0022C6A0 / func_0022CC80 / func_0022F5D0, which are TRUE matches that
+   tools/mwcc_try.py reports as MATCH* (its HI16/LO16 pairing, see the files' headers). 3 large
+   ones not attempted (func_0022AF30 0x560, func_0022BEA0 0x540, func_0022DAF0 0x1AD0).
+   No statics, no pragmas.
+
+   Data (docs/notes/batch74.md):
+     .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The original reaches
+             its per-player arrays from the first label (`%lo(D_00597C20)` + p * size + offset)
+             and every other label of the range is a constant member (`%lo(D_00597C20 + off)`),
+             so it is declared as one struct extern and every access is a member
+     .rodata from C: jtbl_0037BEA0 (func_0022C3E0), "StatePostBattle.c" D_0037BF50 and
+             jtbl_0037BF70 (func_0022D460); the other jump tables of 0x37BEA0-0x37C060 belong to
+             one asm function each (they migrate); the message table D_00388EC0 (types.h) and
+             the character table D_00378680 are externs */
+
+#include "common.h"
+#include "macros.h"
+#include "types.h"
+#include "linkdata.h"       /* func_001026A0 / 0x102E90 */
+#include "tu_0017BFE0.h"    /* func_0017C150 / 0x17C170 */
+#include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
+#include "saveload.h"       /* func_00323100 */
+
+/* ---- types ---- */
+
+/* an item record (0x13 bytes; StatePreBattle.c SpbItem, ScenePreBattle.c PbItem) */
+typedef struct {
+    u8 id;          /* 0x00 */
+    u8 f1;          /* 0x01 */
+    u8 k[8];        /* 0x02 */
+    u8 v[8];        /* 0x0A */
+    u8 f12;         /* 0x12 */
+} SpoItem;
+
+/* an item dropped in the battle (D_004DEAB0 + 0x43E0, 8 of them) */
+typedef struct {
+    SpoItem it;     /* 0x00 */
+    u8 owner;       /* 0x13 player, 2 = nobody */
+} SpoDrop;          /* 0x14 */
+
+/* a (kind, value) pick-up: D_004DEAB0 + 0x4480 (8 of them) and the work block's b[].e[] */
+typedef struct {
+    int id;         /* 0x0 */
+    u8 v;           /* 0x4 */
+    u8 f5;          /* 0x5 */
+    u8 pad6[2];
+} SpoGet;           /* 8 */
+
+/* a character's status block (GameChara + 4) */
+typedef struct {
+    int f00;        /* +0x00 (chara + 0x04) */
+    int f04[7];     /* +0x04 (chara + 0x08) */
+    int exp;        /* +0x20 (chara + 0x24) */
+    u8 lv;          /* +0x24 (chara + 0x28) level */
+} SpoStat;          /* 0x28 */
+
+/* types.h GameChara (0xEC) as this unit reads it */
+typedef struct {
+    u8 pad0[4];
+    SpoStat st;         /* 0x04 */
+    u8 pad2C[0xC5 - 0x2C];
+    u8 fC5[0x27];       /* 0xC5 per item kind (bit 7 kept) */
+} SpoChara;             /* 0xEC */
+
+/* types.h GsPlayer (0x48) as this unit reads it */
+typedef struct {
+    int chara;          /* 0x00 */
+    int f04;            /* 0x04 */
+    u8 pad08[4];
+    int f0C;            /* 0x0C */
+    u8 pad10[0x3E - 0x10];
+    u16 f3E;            /* 0x3E */
+    u8 pad40[8];
+} SpoGsPl;              /* 0x48 */
+
+/* each player's own item (StatePreBattle.c SpbMine) */
+typedef struct {
+    int f0;
+    u32 f4;
+} SpoMine;
+
+/* the best result of each stage (D_004DEAB0 + 0x2150, by stage) */
+typedef struct {
+    u32 f0;         /* 0x0 kept smaller (SpoC.f84) */
+    u32 f4;         /* 0x4 kept bigger (SpoC.f80) */
+    u8 f8;
+    u8 f9;          /* 0x9 kept smaller (SpoC.f94, the rank) */
+    u8 padA[2];
+} SpoStg;           /* 0xC */
+
+/* 4-byte records at D_004DEAB0 + 0x2548 indexed by D_004E2DC4 */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+} SpoB4;
+
+/* the game state block D_004DEAB0 (types.h GameState) as this unit reads it */
+typedef struct {
+    SpoChara chara[0x24];       /* 0x0000 */
+    u8 pad2130[0x2150 - 0x2130];
+    SpoStg f2150[0x54];         /* 0x2150 */
+    u8 pad2540[0x2548 - 0x2540];
+    SpoB4 f2548[0x40];          /* 0x2548 */
+    u8 pad2648[0x4340 - 0x2648];
+    SpoGsPl pl[2];              /* 0x4340 */
+    SpoMine f43D0[2];           /* 0x43D0 (D_004E2E80 / D_004E2E88 = [0].f0 / [1].f0) */
+    SpoDrop f43E0[8];           /* 0x43E0 */
+    SpoGet f4480[8];            /* 0x4480 */
+} SpoGs;
+#define SPOGS ((SpoGs *)&D_004DEAB0)
+
+/* the two players' characters as they were before the battle (D_004E235C = D_004DEAB0 +
+   0x38AC) and the money before it */
+typedef struct {
+    SpoChara c[2];      /* 0x000 */
+    u8 pad1D8[0x238 - 0x1D8];
+    u32 money;          /* 0x238 */
+} SpoSnap;
+
+/* a player's record list (func_00311E40 fills it; StateShop.c ShopPl, StatePreBattle.c SpbPl) */
+typedef struct {
+    u8 data[0x98];
+    u8 n;           /* 0x98 */
+    u8 f99;
+} SpoPl;            /* 0x9A */
+
+/* the work block's per-player records */
+typedef struct {
+    SpoItem it;     /* 0x00 */
+    u8 pad13[5];
+} SpoAEnt;          /* 0x18 */
+typedef struct {
+    SpoAEnt e[8];   /* 0x00 the items this player got */
+    u8 n;           /* 0xC0 */
+    u8 padC1[3];
+} SpoA;             /* 0xC4 */
+
+typedef struct {
+    SpoGet e[41];   /* 0x000 */
+    u8 n;           /* 0x148 */
+    u8 pad149[3];
+} SpoB;             /* 0x14C */
+
+typedef struct {
+    f32 f00[9];     /* 0x00 func_00310BC0(chara, i) */
+    int f24;        /* 0x24 level + 1 */
+    int f28;        /* 0x28 */
+    int f2C[8];     /* 0x2C */
+    u8 f4C[0x28];   /* 0x4C func_00310490 */
+    u32 f74;        /* 0x74 money */
+    u32 f78;        /* 0x78 money won */
+    int f7C;        /* 0x7C */
+    int f80;        /* 0x80 */
+    int f84;        /* 0x84 */
+    int f88;        /* 0x88 */
+    int f8C;        /* 0x8C */
+    int f90;        /* 0x90 */
+    u8 f94;         /* 0x94 rank 0..4 */
+    u8 f95;         /* 0x95 */
+    u8 f96;         /* 0x96 */
+    u8 pad97;
+    int f98;        /* 0x98 (D_0059816C / D_0059820C = c[0] / c[1]) */
+    int f9C;        /* 0x9C */
+} SpoC;             /* 0xA0 */
+
+typedef struct {
+    u8 pad0[0x24];
+    u8 f24[0x28];   /* 0x24 func_00310830 */
+    int f4C;        /* 0x4C */
+    int f50;        /* 0x50 */
+    int f54;        /* 0x54 */
+    int f58;        /* 0x58 */
+    int f5C;        /* 0x5C */
+    int f60;        /* 0x60 */
+    int f64;        /* 0x64 (D_00598278 / D_005982E4 = d[0] / d[1]) */
+    int f68;        /* 0x68 */
+} SpoD;             /* 0x6C */
+
+/* the free-mode result (D_005982EC) */
+typedef struct {
+    int f00;        /* 0x00 */
+    int f04;        /* 0x04 */
+    int f08;        /* 0x08 */
+    int f0C[7];     /* 0x0C */
+    int f28;        /* 0x28 */
+    int f2C;        /* 0x2C */
+    u32 f30;        /* 0x30 D_0059831C */
+    int f34;        /* 0x34 */
+    int f38;        /* 0x38 */
+    int f3C;        /* 0x3C */
+    u8 f40;
+    u8 f41;         /* 0x41 */
+    u8 f42;         /* 0x42 */
+    u8 pad43;
+} SpoE;             /* 0x44 */
+
+/* 14-byte rows of the .rodata table D_00378680 at +0x1400 (by character; func_0022C6A0) */
+typedef struct {
+    u8 f0[6];
+    u8 f6;          /* 0x6 stage */
+    u8 pad7[7];
+} SpoTR;            /* 0xE */
+typedef struct {
+    u8 pad0[0x1400];
+    SpoTR r[1];     /* 0x1400 */
+} SpoTbl;
+
+/* the unit's .bss 0x597C20-0x598480 */
+typedef struct {
+    int f00;            /* 0x000 D_00597C20 state */
+    int f04;            /* 0x004 D_00597C24 page */
+    int f08;            /* 0x008 D_00597C28 */
+    int f0C;            /* 0x00C D_00597C2C */
+    int f10;            /* 0x010 D_00597C30 */
+    int f14;            /* 0x014 D_00597C34 */
+    int p;              /* 0x018 D_00597C38 the player */
+    void *f1C;          /* 0x01C D_00597C3C LINKDATA 1/0x2D */
+    void *f20;          /* 0x020 D_00597C40 1/0x29 */
+    void *f24;          /* 0x024 D_00597C44 1/0x2E */
+    void *f28;          /* 0x028 D_00597C48 1/func_0022CFA0() */
+    void *f2C;          /* 0x02C D_00597C4C 1/0x3C */
+    int f30;            /* 0x030 D_00597C50 */
+    int f34;            /* 0x034 D_00597C54 */
+    u8 pad38[0x94 - 0x38];
+    SpoA a[2];          /* 0x094 */
+    SpoB b[2];          /* 0x21C */
+    SpoC c[2];          /* 0x4B4 D_005980D4 */
+    SpoD d[2];          /* 0x5F4 */
+    SpoE e;             /* 0x6CC D_005982EC */
+    SpoPl pl[2];        /* 0x710 D_00598330 / D_005983CA */
+    u8 f844[2];         /* 0x844 D_00598464 */
+    u8 f846;            /* 0x846 */
+    u8 f847;            /* 0x847 */
+    u8 f848;            /* 0x848 */
+    u8 f849;            /* 0x849 */
+    u8 f84A;            /* 0x84A */
+    u8 pad84B;
+    u8 f84C;            /* 0x84C */
+    u8 pad84D[0x854 - 0x84D];
+    int f854;           /* 0x854 D_00598474 */
+    u8 pad858[8];
+} SpoWork;              /* 0x860 */
+
+/* ---- data ---- */
+
+extern SpoWork D_00597C20;
+#define W D_00597C20
+
+extern SpoSnap D_004E235C;
+extern u8 D_004E186E[];         /* .bss bit array (sc_ctrl.c) */
+extern int D_004E2FC8[];        /* (sc_ctrl.c) */
+extern int D_004E2F98[];        /* (sc_ctrl.c) */
+extern u8 *D_004CA8AC[];        /* (sc_ctrl.c; SeManager.c: Obj4CA8AC *) */
+extern int D_005C50E0[];
+extern int D_005C50DC[];
+extern int D_005C50BC[];
+extern int D_005C5418[];        /* ScenePreBattle.c W.f328 */
+extern int D_004E2E80[];        /* D_004DEAB0 + 0x43D0: player 0's item (StatePreBattle.c) */
+extern int D_004E2E88[];        /* D_004DEAB0 + 0x43D8: player 1's item */
+extern s16 D_004E0FF0[];        /* D_004DEAB0 + 0x2540: highest floor (SceneMugenSel.c) */
+extern u8 D_004E0FF2[];         /* D_004DEAB0 + 0x2542: bit array */
+extern u8 D_004E0FF9[];         /* D_004DEAB0 + 0x2549 */
+
+/* ---- functions ---- */
+
+/* other units (some are used only by the parked functions in staging/nonmatching/StatePostBattle/,
+   which are checked against this file: func_002C5EA0 .. func_002CC990, func_00352660,
+   func_001A6FD0, func_00105670 .. func_002C2810; the func_002C.... page / draw functions are
+   tu_002C2160 (asm), func_00310490 .. 0x311F70 tu_00310490 (asm)) */
+int func_001A0580(int p, int n, int f);
+int func_001A1B40(int p, int n, int f);
+void func_002C2160(int k);
+void func_002C5EA0(SpoE *e);
+void func_002C5F30(SpoE *e);
+void func_002C5310(SpoC *c);
+void func_002C72D0(SpoD *d);
+void func_002C6960(SpoD *d);
+void func_002C8960(void);
+void func_002CC990(void);
+void func_00352660(void);           /* (StateConfig.c) */
+void func_001A6FD0(void);           /* (StateDemo.c) */
+void func_001A7570(void);
+void func_00310830(int id, u8 *p);
+void func_00105670(u64 *p);         /* (RelayCamera.c) */
+int func_001A4460(void);            /* (StateBattle.c: void) */
+void func_0017C2F0(int a, int b, int c);
+void func_002E60D0(int p);          /* StateShop.c */
+void func_002C2FA0(void *a, void *b, int ch, int d, u32 e);    /* u32 e: W.f30 loaded first */
+void func_002C5FC0(void *a, int p, SpoE *e);
+void func_002C5390(void *a, int p, SpoC *c);
+void func_002C7B50(void *a, void *b, void *c, u8 d, u8 e, u8 f, int g, SpoA *h, SpoPl *i, u8 j);
+void func_002CD5D0(void *a, void *b, int c, int d, int p, SpoC *e);
+void func_002C9C80(void *a, void *b, SpoGet *e, u8 n);
+void func_002C7350(void *a, void *b, void *c, int p, SpoD *d);
+void func_002C69E0(void *a, void *b, void *c, int p, SpoD *d);
+void func_002C2810(void *a, int page, u8 c, int d);
+void func_001A3880(void);
+void func_00311E40(SpoPl *p, int chara);    /* (StateShop.c ShopPl *, StatePreBattle.c SpbPl *) */
+
+/* this unit, defined later or still asm */
+void func_0022AF30(int p);
+int func_0022BD20(int p);
+
+/* ---- helpers ---- */
+
+/* upper clamp (float: `c.le.s v, m; bc1t` to the v arm) */
+#define SPO_CLGT(v, m) ((v) > (m) ? (m) : (v))
+
+/* request mode m unless one is pending (StateBattle.c, StatePreBattle.c) */
+static inline void mode_req(int m) {
+    if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
+        D_0039C894.next = m;
+    }
+}
+
+/* advance the mode block (StateBattle.c) */
+static inline void mode_step(void) {
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
+    }
+}
+
+/* stage word D_004E2DDC, the != 2 arm first (= StatePreBattle.c spb_dd(), Field.c stg_dd();
+   types.h stg_cur() has the == 2 arm first) */
+static inline int spo_dd(void) {
+    if (D_004E2DC0[0] != 2) {
+        return D_004E2DDC[0];
+    }
+    return D_004E2DDC[D_004E2FA8[0] % 5];
+}
+
+/* func_0022AF30: asm */
+
+//@ func_0022B490 0x22b490
+void func_0022B490(int p)
+{
+    SpoC *c = &W.c[p];
+    int n = c->f8C;
+    int k;
+
+    while (n > 0) {
+        k = n > 200 ? 200 : n;
+        if (func_001A0580(p, k, 1)) {
+            c->f9C = 1;
+        }
+        n -= k;
+    }
+    {
+        u64 s = D_004E0BF8[0] + (u64)c->f78;
+        if (s > 9999999) {
+            s = 9999999;
+        }
+        D_004E0BF8[0] = s;
+    }
+}
+
+//@ func_0022B580 0x22b580
+void func_0022B580(int p)
+{
+    SpoE *const e = &W.e;
+    SpoSnap *const sn = &D_004E235C;
+    SpoStat *st = &sn->c[p].st;
+    int r;
+    u8 q;
+
+    r = st->lv / 3;
+    e->f41 = r > 6 ? 6 : r;
+    q = SPOGS->chara[SPOGS->pl[p].chara].st.lv / 3;
+    e->f42 = q > 6 ? 6 : q;
+    e->f00 = st->lv + 1;
+        e->f04 = st->exp;
+        e->f08 = st->f00;
+        e->f0C[0] = st->f04[0];
+        e->f0C[1] = st->f04[1];
+        e->f0C[2] = st->f04[2];
+        e->f0C[3] = st->f04[3];
+        e->f0C[4] = st->f04[4];
+        e->f0C[5] = st->f04[5];
+        e->f0C[6] = st->f04[6];
+        e->f38 = e->f3C = SPOGS->chara[SPOGS->pl[p].chara].st.exp - st->exp;
+        e->f28 = D_004E2FC8[0];
+    if (!(D_004E186E[0] & 1) && W.c[p].f98 != 0) {
+        e->f2C = func_003238C0(D_004E2FA8[0] - 4, D_004E2FC4[0]);
+    } else {
+        e->f2C = 0;
+    }
+    e->f30 = e->f28 + e->f2C;
+    e->f34 = sn->money;
+}
+
+//@ func_0022B780 0x22b780
+void func_0022B780(void)
+{
+    u64 s = D_004E0BF8[0] + (u64)W.e.f30;
+    if (s > 9999999) {
+        s = 9999999;
+    }
+    D_004E0BF8[0] = s;
+}
+
+//@ func_0022B7D0 0x22b7d0
+void func_0022B7D0(int p)
+{
+    int id = SPOGS->f43D0[p].f0;
+    SpoMine *m = &SPOGS->f43D0[p];
+    SpoD *d = &W.d[p];
+    Unit88 *u;
+    f32 k;
+
+        switch (p) {
+        case 0:
+            u = &D_004E5BE0.unit[2];
+            break;
+        case 1:
+            u = &D_004E5BE0.unit[3];
+            break;
+        }
+    d->f68 = 0;
+    func_00310830(m->f0, d->f24);
+    d->f4C = id;
+    if (u->flags & 2) {
+        k = 0.4f;
+    } else {
+        k = 1.0f;
+    }
+    if (D_004E2DC0[0] == 2) {
+        f32 v = k * ((u32)SPOGS->pl[p].f3E / 10.0f);
+        d->f50 = (int)SPO_CLGT(v, 1000.0f);
+        v = 10.0f * SPOGS->f43D0[p].f4;
+        d->f54 = (int)SPO_CLGT(v, 500.0f);
+        d->f58 = 0;
+        d->f5C = d->f60 = d->f50 + d->f54;
+    } else {
+        f32 v = k * ((u32)SPOGS->pl[p].f3E / 10.0f);
+        d->f50 = (int)SPO_CLGT(v, 1000.0f);
+        v = 10.0f * SPOGS->f43D0[p].f4;
+        d->f54 = (int)SPO_CLGT(v, 500.0f);
+        v = 20.0f * (D_004E2F98[0] + 6);
+        d->f58 = (int)SPO_CLGT(v, 500.0f);
+        d->f5C = d->f60 = d->f58 + (d->f50 + d->f54);
+    }
+}
+
+//@ func_0022BB60 0x22bb60
+void func_0022BB60(int p)
+{
+    SpoD *d = &W.d[p];
+    int n = d->f5C;
+    int k;
+
+    while (n > 0) {
+        k = n > 200 ? 200 : n;
+        if (func_001A1B40(p, k, 1)) {
+            d->f68 = 1;
+        }
+        n -= k;
+    }
+}
+
+//@ func_0022BC20 0x22bc20
+void func_0022BC20(int p)
+{
+        SpoA *a = &W.a[p];
+        int i;
+        SpoAEnt *q;
+        a->n = 0;
+        q = a->e;
+        for (i = 0; i < 8; i++) {
+            SpoDrop r = SPOGS->f43E0[i];
+            if (r.owner == p && SPOGS->f43E0[i].owner != 2) {
+                q->it = r.it;
+                q++;
+                a->n++;
+            }
+        }
+        if (a->n < 8) {
+            q->it.id = 0x7F;
+        }
+}
+
+/* func_0022BD20: asm -- PARKED 64.8% (the clamp's second division CSE'd), staging/nonmatching/StatePostBattle/func_0022BD20.c */
+
+/* func_0022BE00: asm -- PARKED 85.0% (register colouring of three temporaries), staging/nonmatching/StatePostBattle/func_0022BE00.c */
+
+/* func_0022BEA0: asm */
+
+//@ func_0022C3E0 0x22c3e0
+void func_0022C3E0(int k)
+{
+    int p = W.p;
+    SpoA *a = &W.a[p];
+    SpoB *b = &W.b[p];
+    SpoC *c = &W.c[p];
+
+    D_005C50E0[0] = 1;
+    switch (k) {
+    case 0:
+        W.f08 = k;
+        if (D_004E2DC0[0] == 2) {
+            func_002C2160(1);
+        } else {
+            func_002C2160(0);
+        }
+        break;
+    case 1:
+        if (a->n == 0 || c->f98 == 0) {
+            func_0022C3E0(2);
+        } else {
+            func_002C2160(2);
+            W.f08 = k;
+            W.f00 = 2;
+            W.f846 = 0;
+            W.f847 = 0;
+            W.f848 = 0;
+            W.f849 = 0;
+        }
+        break;
+    case 2:
+        if (!func_0022BD20(p)) {
+            func_0022C3E0(3);
+        } else {
+            W.f08 = k;
+            func_002C2160(0xB);
+        }
+        break;
+    case 3:
+        if (b->n == 0) {
+            func_0022C3E0(4);
+        } else {
+            W.f08 = k;
+            func_002C2160(0xA);
+        }
+        break;
+    case 4:
+        if (c->f98 != 0) {
+            if (SPOGS->f43D0[p].f0 >= 0x36) {
+                if ((D_004E2F70[0] & 2) && p == 0) {
+                    func_0022C3E0(0);
+                } else {
+                    func_0022C3E0(5);
+                }
+            } else {
+                W.f08 = k;
+                if (D_004E2DC0[0] == 2) {
+                    func_002C2160(0xD);
+                } else {
+                    func_002C2160(0xC);
+                }
+            }
+        } else {
+            if ((D_004E2F70[0] & 2) && p == 0) {
+                func_0022C3E0(0);
+            } else {
+                func_0022C3E0(5);
+            }
+        }
+        break;
+    case 5:
+        func_0017C150();
+        W.f08 = k;
+        break;
+    case 6:
+        W.f08 = k;
+        break;
+    case 7:
+        W.f08 = k;
+        break;
+    }
+    W.f0C = 2;
+}
+
+/* func_0022C6A0: asm -- PARKED true MATCH, the harness says MATCH* (HI16/LO16 pairing), staging/nonmatching/StatePostBattle/func_0022C6A0.c */
+
+/* func_0022CC80: asm -- PARKED true MATCH, the harness says MATCH* (HI16/LO16 pairing), staging/nonmatching/StatePostBattle/func_0022CC80.c */
+
+//@ func_0022CFA0 0x22cfa0
+int func_0022CFA0(void)
+{
+    if (D_004E2DC0[0] == 2) {
+        return 0x55;
+    }
+        if (spo_dd() < 0xD) {
+            return spo_dd() + 0x3E;
+        } else if (spo_dd() == 0xD) {
+            if (stg_cur() == 0x35 || stg_cur() == 0x36) {
+                return 0x4B;
+            }
+            if (stg_cur() == 0x37 || stg_cur() == 0x38) {
+                return 0x4C;
+            }
+        } else if (spo_dd() < 0x13) {
+            return spo_dd() + 0x3F;
+        } else if (spo_dd() == 0x13) {
+            if (stg_cur() == 0x4E) {
+                return 0x52;
+            }
+            if (stg_cur() == 0x4C || stg_cur() == 0x4D || stg_cur() == 0x4F) {
+                return 0x53;
+            }
+        } else if (spo_dd() == 0x14) {
+            return 0x54;
+        }
+    return 0;
+}
+
+//@ func_0022D460 0x22d460
+void func_0022D460(void)
+{
+    func_00101440(1);
+    W.f1C = func_001026A0(1, 0x2D, 0, 1, 0, 0, "StatePostBattle.c", 0x3E1);
+    W.f20 = func_001026A0(1, 0x29, 0, 1, 0, 0, "StatePostBattle.c", 0x3E2);
+    W.f24 = func_001026A0(1, 0x2E, 0, 1, 0, 0, "StatePostBattle.c", 0x3E3);
+    W.f2C = func_001026A0(1, 0x3C, 0, 1, 0, 0, "StatePostBattle.c", 0x3E4);
+    W.f28 = func_001026A0(1, func_0022CFA0(), 0, 1, 0, 0, "StatePostBattle.c", 0x3E5);
+    func_0031DD00();
+        W.f00 = 0;
+        W.f04 = 0;
+        W.f08 = 0;
+        W.f0C = 7;
+        W.f847 = 0;
+        W.f848 = 0;
+        W.f849 = 0;
+        W.f30 = 0;
+        W.p = 0;
+        D_005C5418[0] = 0;
+        W.f84A = 0;
+        W.f84C = 0;
+        W.f854 = 1;
+    switch (D_004E2F80[0]) {
+    case 0:
+    case 8:
+        if (D_004E2DC0[0] == 2) {
+            if (!(D_004E186E[0] & 1)) {
+                func_001A3880();
+                D_004E0FF2[D_004E2FC4[0] >> 3] |= (u8)(1 << (D_004E2FC4[0] % 8));
+            }
+            {
+                int n = D_004E2FA8[0] + 1;
+                if (n % 10 == 0 && n < 0x33 && D_004E0FF0[0] < n) {
+                    D_004E0FF9[0] = 1;
+                }
+            }
+        }
+        W.c[0].f98 = 1;
+        W.d[0].f64 = 1;
+        if (D_004E2F70[0] & 2) {
+            W.c[1].f98 = 1;
+            W.d[1].f64 = 1;
+        } else {
+            W.c[1].f98 = 0;
+            W.d[1].f64 = 0;
+        }
+        func_0017C170(0x1A);
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        func_0017C170(0x1A);
+        W.c[0].f98 = 0;
+        W.d[0].f64 = 0;
+        W.c[1].f98 = 0;
+        W.d[1].f64 = 0;
+        D_005C50DC[0] = 0;
+        break;
+    case 5:
+    case 6:
+    case 7:
+        mode_req(1);
+        mode_step();
+        W.c[0].f98 = 0;
+        W.d[0].f64 = 0;
+        W.c[1].f98 = 0;
+        W.d[1].f64 = 0;
+        break;
+    case 9:
+        break;
+    }
+    func_0022BC20(0);
+    func_00311E40(&W.pl[0], D_004E2DF0[0]);
+    if (D_004E2E80[0] < 0x36) {
+        func_0022B7D0(0);
+        if (W.d[0].f64 != 0) {
+            func_0022BB60(0);
+        }
+    }
+    if (D_004E2DC0[0] == 2) {
+        func_0022B580(0);
+        func_0022B780();
+        func_002C2160(1);
+    } else {
+        func_0022AF30(0);
+        if (W.c[0].f98 != 0) {
+            func_0022B490(0);
+        }
+        func_002C2160(0);
+    }
+    if (D_004E2F70[0] & 2) {
+        func_0022BC20(1);
+        func_00311E40(&W.pl[1], D_004E2E38[0]);
+        if (D_004E2E88[0] < 0x36) {
+            func_0022B7D0(1);
+            if (W.d[1].f64 != 0) {
+                func_0022BB60(1);
+            }
+        }
+        func_0022AF30(1);
+        if (W.c[1].f98 != 0) {
+            func_0022B490(1);
+        }
+    }
+    if (D_004E2DC0[0] == 1 && W.c[0].f98 != 0) {
+                int k = stg_cur();
+                SpoC *c = &W.c[0];
+                if (SPOGS->f2150[k].f0 == 0) {
+                    SPOGS->f2150[k].f0 = c->f84;
+                    SPOGS->f2150[k].f4 = c->f80;
+                    SPOGS->f2150[k].f9 = c->f94;
+                } else {
+                    SPOGS->f2150[k].f0 = SPOGS->f2150[k].f0 < c->f84 ? SPOGS->f2150[k].f0 : c->f84;
+                    SPOGS->f2150[k].f4 = c->f80 > SPOGS->f2150[k].f4 ? c->f80 : SPOGS->f2150[k].f4;
+                    SPOGS->f2150[k].f9 = (u32)c->f94 > SPOGS->f2150[k].f9 ? SPOGS->f2150[k].f9 : c->f94;
+                }
+    }
+    D_005C50E0[0] = 0;
+    func_001BF590(1, 6, 8);
+}
+
+//@ func_0022DA90 0x22da90
+void func_0022DA90(void)
+{
+    func_0031DD50();
+    func_00102E90(W.f28);
+    func_00102E90(W.f2C);
+    func_00102E90(W.f24);
+    func_00102E90(W.f20);
+    func_00102E90(W.f1C);
+    func_001A7570();
+}
+
+/* func_0022DAF0: asm */
+
+//@ func_0022F5C0 0x22f5c0
+void func_0022F5C0(void)
+{
+}
+
+/* func_0022F5D0: asm -- PARKED true MATCH, the harness says MATCH* (HI16/LO16 pairing), staging/nonmatching/StatePostBattle/func_0022F5D0.c */

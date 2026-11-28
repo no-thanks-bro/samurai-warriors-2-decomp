@@ -106,7 +106,7 @@ Commit extra paths: `staging/StatePostBattle.c staging/nonmatching/StatePostBatt
 
 ## Harness-only lane
 
-### [ ] 74 | harness-only | StatePostBattle from scratch (staging)
+### [x] 74 | harness-only | StatePostBattle from scratch (staging)
 
 New file `staging/StatePostBattle.c` for the unit StatePostBattle.c: text
 0x22AF30–0x22FAA0, 19 functions (`grep -n StatePostBattle config/file_map.csv`: rodata
