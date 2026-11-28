@@ -1,8 +1,10 @@
 # Samurai Warriors 2 decomp — ground rules
 
 These rules were set by the user and govern the whole project. When the user says
-"start the decomp" (or "continue"), read this file, then `STATE.md` if it exists,
-and begin or resume the loop below without asking for permission to start.
+"start the decomp" (or "continue"), read this file, then `STATE.md` if it exists
+(top down to `## Done`) and `docs/playbook.md`, and begin or resume the loop below
+without asking for permission to start. A new chat starts with no other context —
+see section 8.
 
 Input: `Samurai Warriors 2 (USA).iso` in this folder (PS2). Never commit the ISO or
 any copyrighted game data extracted from it — keep them in `.gitignore`.
@@ -74,7 +76,7 @@ install/permission, a destructive action, a decision that is truly theirs).
   - key decisions and lessons learned (and why)
   - how to build / verify
 - When the user says stop: finish or cleanly abandon the running batch, commit,
-  update `STATE.md`, and print a short final report.
+  update `STATE.md`, do the full handoff in section 8, and print a short final report.
 
 ## 6. Progress reports
 
@@ -95,3 +97,31 @@ long they apply, follow them while active, and remove them when they expire or
 the user cancels them.
 
 _None active._
+
+## 8. Stop = full handoff to a fresh chat
+
+The user keeps chats short on purpose (a long chat means a huge context). Every time
+the user says stop or wrap up, the next step will be a **brand-new chat** where they
+only say "continue" — possibly on a **different Claude subscription/account**. That
+chat must be able to carry on exactly where this one left off.
+
+- **Nothing may live only in the chat.** Do not rely on chat history, the summary of
+  an earlier conversation, or Claude's own memory folder — a new chat or another
+  account has none of them. Everything needed is written into this repo and committed.
+- The full handoff is done **only when the user says stop / wrap up** — not between
+  batches and not on every commit (the normal per-batch `STATE.md` update in section 5
+  stays as it is).
+- At a stop, after the running batch is finished or cleanly abandoned and committed:
+  1. `STATE.md` → "Running / next" says: stopped, nothing running, the exact next
+     steps in order (files, addresses, batch number), and anything half-done.
+  2. `docs/playbook.md` (how the main session runs the loop: resume checklist, agent
+     briefs, verify command, commit conventions, stop procedure) is brought up to date
+     with anything this chat learned about *how to work* that is not yet written down.
+  3. Any decision, approval or preference the user gave in the chat is recorded
+     (rules → this file; approvals and decisions → `STATE.md`).
+  4. Go through the handoff checklist at the end of `docs/playbook.md`.
+  5. Commit, confirm `git status` is clean, then print the final report.
+- In a new chat, "continue" means: read this file, `STATE.md` from the top down to
+  `## Done`, and `docs/playbook.md`; then resume the loop without asking. The long
+  "Done" and "Lessons learned" parts of `STATE.md` are reference — search them when
+  needed instead of reading them through.

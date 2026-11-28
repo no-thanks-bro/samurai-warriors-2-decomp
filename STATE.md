@@ -2,6 +2,12 @@
 
 Working memory for the project. Read `CLAUDE.md` first (ground rules), then this.
 
+**New chat? ("continue")** Read this file from here down to `## Done`, then
+`docs/playbook.md` (how the main session runs the loop: resume checklist, agent briefs,
+verify command, commit rules, stop procedure). "Done" and "Lessons learned" below are a
+long reference log — search them, do not read them through. Nothing else is needed: no
+chat history, no Claude memory. Everything is local to this folder (no git remote).
+
 ## Goal (decided by Fable, 2026-11-20)
 
 A **matching decompilation** of the main game executable on the disc:
@@ -97,6 +103,12 @@ Number: `tools/dk.sh ninja progress`.
 
 **Stopped on the user's request after batch 55 (2026-11-28). No agent is running; the
 tree is clean and committed. Resume here when the user says "continue":**
+
+Next batch number: **56**. Run two agents (see `docs/playbook.md` §2): batch 56 in the
+real build = the first two bullets below (fix files, then the pragma candidates, then as
+much of the SceneTitle next group as the caps allow); the harness-only partner = a
+from-scratch `staging/<Unit>.c` for a not-yet-opened named unit (pick the next one from
+`config/file_map.csv`, e.g. StateShop) or a study of the `.data` template double copy.
 
 - First (real build, small): apply the four fix files in `staging/fixes/` in this order:
   `effect__func_001C7E30.c` (parked body wrapped in `#pragma push` /
