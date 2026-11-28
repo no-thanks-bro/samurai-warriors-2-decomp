@@ -15,6 +15,7 @@
 #include "linkdata.h"
 #include "model.h"
 #include "types.h"
+#include "FlagModel.h"
 
 #define FLAG_NONE 15
 #define NUM_FLAG_TYPES 15

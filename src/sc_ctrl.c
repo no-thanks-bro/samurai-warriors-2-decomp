@@ -606,7 +606,23 @@ int func_00182B50(int x) {
     return x;
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00182B70);
+/* D_004E2F84 (.bss word, also read by asm in tu_001BF8E0 / tu_001F2180 / ScenePreBattle); the
+ * two arrays are words / bytes of the game-state block past the end of GameState (types.h stops
+ * at 0x43D0): a local view */
+extern int D_004E2F84[];
+typedef struct { u8 pad0[0x44D8]; int f44D8[3]; u8 pad44E4[0x4508 - 0x44E4]; u8 f4508[3]; } GsX;
+/* the in-loop select needs its constant arm first (`i < n ? w[i] : 0` gives `sltu at; beqz`) */
+//@ func_00182B70 0x182b70
+int func_00182B70(void) {
+    int s = 0;
+    u32 i;
+    for (i = 0; i < 3; i++) {
+        if (!((GsX *)&D_004DEAB0)->f4508[i]) {
+            s += i >= D_004E2F84[0] ? 0 : ((GsX *)&D_004DEAB0)->f44D8[i];
+        }
+    }
+    return s;
+}
 
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00182BE0);
 

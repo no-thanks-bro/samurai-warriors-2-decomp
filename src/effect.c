@@ -33,7 +33,7 @@ typedef struct Fx524F30 {
  * unlink func_001CB6E0), at +0x30 in FxNodeB (func_001C7210 tests/sets bit 0 of 0x2AC);
  * one type for both is an inference */
 /* FxSub.f268: optional per-frame vector tables indexed by FxSub.f26C (func_001C7D40) */
-typedef struct { u8 pad0[8]; Vec *f8; Vec *fC; Vec *f10; } FxTbl;
+typedef struct { u8 pad0[8]; Vec *f8; Vec *fC; Vec *f10; int *f14; int *f18; u32 *f1C; } FxTbl;
 /* per-view block at the start of FxSub, indexed by SPR 0x150 (func_001D0540, func_001CC4A0) */
 typedef struct { u8 b[0x130]; } FxView;
 /* FxLists.f60[SPR 0x150], passed to func_001C9DC0 by func_001C70B0 (element size 0x50) */
@@ -54,7 +54,7 @@ typedef struct FxNodeA {
     u8 pad18[8]; FxSub sub;
 } FxNodeA;
 typedef struct FxNodeB {
-    f32 f0; u8 pad4[0x10]; struct FxNodeB *prev; struct FxNodeB *next; u8 pad1C[0x14]; FxSub sub;
+    f32 f0; f32 f4; f32 f8; f32 fC; void *f10; struct FxNodeB *prev; struct FxNodeB *next; u8 pad1C[8]; f32 f24; u8 pad28[8]; FxSub sub;
 } FxNodeB;
 /* the Fx5743A0 pool record (0x110 x 32; func_001C7A60 frees one through func_001D1CC0):
  * list head/tail pairs at 0x0-0x1C (tails seen for c and d), flags 0x34, owner 0xF0,
@@ -122,7 +122,7 @@ extern u32 D_0039C538;
 
 /* its parameter block (func_001C8C70) */
 typedef struct {
-    u8 pad0[4]; int f4; int f8; f32 fC; f32 f10; f32 f14; f32 f18; f32 f1C; f32 f20; f32 f24;
+    int f0; int f4; int f8; f32 fC; f32 f10; f32 f14; f32 f18; f32 f1C; f32 f20; f32 f24;
     f32 f28; f32 f2C; f32 f30; f32 f34; f32 f38; f32 f3C; f32 f40; f32 f44; u8 pad48[8];
     Vec v50; Vec v60; Vec v70; Vec v80; Vec v90; Vec vA0; Vec vB0; Vec vC0;
     Vec vD0; Vec vE0; Vec vF0; Vec v100; Vec v110; Vec v120; Vec v130;
@@ -560,7 +560,7 @@ static inline f32 fx_max(f32 a, f32 b) {
  * step of FxHdr.f28. Entry type 0 points at an FxDef (anim at 0x10), type 1 at an object with
  * a vector at 0x40 and its anim at 0x50. FxAnim.fC = start time */
 typedef struct {
-    u8 pad0[4]; u32 f4; u32 f8; int fC; u32 f10; u8 pad14[8]; int f1C; f32 f20; f32 f24;
+    int f0; u32 f4; u32 f8; int fC; u32 f10; f32 f14; f32 f18; int f1C; f32 f20; f32 f24;
     u8 pad28[0x18]; f32 f40; f32 f44; f32 f48; u8 pad4C[4]; FxAnim anim;
 } FxBfeObj;  /* f4: 1 / 2 / 4 = emission rate laws, 0x100000 = f1C per step (func_001CB250);
               * f24 = rate decay factor */
@@ -941,7 +941,87 @@ static inline void fx_rndn(f32 *p, f32 *r, u32 n) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C7E30);
+//@ func_001C7E30 0x1c7e30
+#pragma push
+#pragma opt_returnloopdepthinstatementvalue on
+static void func_001C7E30(FxSub *s, FxAnim *a, FxPrm *q, int f1, int f2, int k) {
+    Vec c;
+    Vec r;
+    Vec v;
+    Mat m;
+    f32 d;
+    int n;
+
+    if (f1 & 0xF000) {
+        if (f1 & 0x2000) {
+            c.x = 0.0f; c.y = 0.0f; c.z = 0.0f; c.w = 0.0f;
+            r.x = 500.0f; r.z = 500.0f; r.y = 0.0f; r.w = 0.0f;
+        } else if (f1 & 0x4000) {
+            c.x = 0.0f; c.y = 0.0f; c.z = 0.0f; c.w = 0.0f;
+            r.x = 500.0f; r.y = 500.0f; r.z = 0.0f; r.w = 0.0f;
+        } else if (f1 & 0x8000) {
+            c.x = 0.0f; c.y = -250.0f; c.z = 0.0f; c.w = 0.0f;
+            r.x = 500.0f; r.y = 500.0f; r.z = 0.0f; r.w = 0.0f;
+        } else {
+            c.x = 0.0f; c.y = 0.0f; c.z = 0.0f; c.w = 0.0f;
+            r.x = 500.0f; r.y = 500.0f; r.z = 500.0f; r.w = 0.0f;
+        }
+        fx_rndn(VF(c), VF(r), 3);
+        d = vu0Distance(&c, (void *)0x700000C0);
+        vu0ScaleVector(&c, &c, q->f20 / d);
+        vu0AddVector(&s->v2B0, &s->v2B0, &c);
+    } else if (f1 & 0x30000) {
+        if (f1 & 0x10000) {
+            c.x = 0.0f; c.y = 0.0f; c.z = q->f20; c.w = 0.0f;
+        } else {
+            c.x = 0.0f; c.y = -1.0f * q->f20; c.z = 0.0f; c.w = 0.0f;
+        }
+        n = q->f1C;
+        d = (q->f2C - q->f28) / n;
+        if (!(f1 & 0x100000)) {
+            k = n ? RAND_SP() % n : 0;
+        }
+        s->f29C = q->f28 + d * k;
+        if (f1 & 0x10000) {
+            vu0Micro70(&m, (void *)0x70000000, s->f29C);
+        } else {
+            vu0Micro80(&m, (void *)0x70000000, s->f29C);
+        }
+        vu0ApplyMatrix(&c, &m, &c);
+        vu0AddVector(&s->v2B0, &s->v2B0, &c);
+    } else if (f2 & 4) {
+        fx_rndn(VF(s->v2B0), VF(a->v80), 3);
+    }
+    if (q != NULL) {
+        if (f2 & 0x2000) {
+            vu0SubVector(&v, &s->v2B0, &q->v30);
+            vu0Micro40(&m, &q->v40);
+            vu0ApplyMatrix(&v, &m, &v);
+            vu0AddVector(&s->v2B0, &v, &q->v30);
+        }
+        if (f1 & 0x2C0000) {
+            vu0CopyVector(&s->v310, &q->v30);
+        }
+    }
+    if (f2 & 0xCC8) {
+        if (f2 & 8) {
+            fx_rndn(VF(s->v2C0), VF(a->v90), 3);
+        }
+        if (f2 & 0x40) {
+            fx_rndn(VF(s->v2D0), VF(a->vD0), 3);
+        }
+        if (f2 & 0x80) {
+            fx_rndn(VF(s->v2E0), VF(a->vE0), 3);
+        }
+        if (f2 & 0x400) {
+            fx_rndn(VF(s->v2F0), VF(a->v120), 4);
+        }
+        if (f2 & 0x800) {
+            fx_rndn(VF(s->v300), VF(a->v130), 4);
+        }
+    }
+}
+#pragma pop
 
 /* a1 of func_001C8660 / func_001C8E10 / func_001C9020: f0 / f4 strengths, v20 / v30 constant
  * steps, v40 / v50 attractor points (the second set of each pair: func_001C8E10, in the FxSub's
@@ -1342,7 +1422,21 @@ void func_001C9780(FxSub *s, FxFrc *a, u32 f) {
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001C99C0);
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C9D30);
+//@ func_001C9D30 0x1c9d30
+void func_001C9D30(FxNodeA *n, FxDef *d) {
+    FxSub *s = &n->sub;
+    FxAnim *a = &d->anim;
+    func_001C7B10(s, a, n->sub.f270);
+    func_001C7D40(s, a);
+    func_001C7E30(s, a, NULL, 0, s->f278, 0);
+    n->f0 = 0.0f;
+    n->f8 = 0.0f;
+    n->f4 = a->f14;
+    if (n->f4 < 1.0f) {
+        s->v2F0.w = 0.0f;
+    }
+    s->f2A0 = 1.0f;
+}
 
 void func_002ECDB0(int idx, Fx50 *v);
 
@@ -1411,7 +1505,126 @@ void func_001C9F90(FxLists *l) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C9FE0);
+extern const u8 D_00378060[];
+extern const u8 D_003780D0[];
+extern void *D_0057E17C[];
+Fx526730 *func_001D1DB0(void);
+void func_001CB580(FxHdr *h, FxSub *s);
+void func_001CB770(FxSub *s);
+/* FxLists.f60[SPR 0x150] as a matrix (its row 3 = position) */
+#define FX_VM(l) ((Mat *)&(l)->f60[SPR(int, 0x150)])
+typedef struct { Mat m; u8 pad40[0x10]; } Fx50m;   /* FxLists.f60[] element viewed as a matrix + 0x10 */
+/* fx_rnd with the half range in a local and no base: "h - (step * k)" (func_001C9FE0) */
+static inline f32 fx_rndh2(f32 r) {
+    f32 h = 0.5f * r;
+    int k = RAND_SP() % 0xFFFF;
+    return (f32)h - (f32)((r / 65535.0f) * k);
+}
+//@ func_001C9FE0 0x1c9fe0
+void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al) {
+    FxTbl *t = (FxTbl *)al;
+    FxAnim *a = &o->anim;
+    u32 lf = l->f34;
+    u32 f1 = o->f4;
+    FxFrc *fr = (FxFrc *)((u8 *)o + 0x190);
+    u32 f2;
+    FxNodeB *n;
+
+    if (t != NULL && t->f1C != NULL) {
+        f2 = t->f1C[e];
+    } else {
+        f2 = o->f8;
+    }
+    n = (FxNodeB *)func_001D1DB0();
+    if (n != NULL) {
+        FxSub *s;
+        int f;
+        n->prev = NULL;
+        n->next = NULL;
+        if (l->btail != NULL) {
+            l->btail->next = n;
+            n->prev = l->btail;
+        } else {
+            l->b = n;
+        }
+        l->btail = n;
+        s = &n->sub;
+        if (t != NULL && t->f14 != NULL) {
+            s->f27C = t->f14[e];
+        } else {
+            s->f27C = o->anim.f0;
+        }
+        if (lf & 0x80) {
+            s->f27C = D_00378060[s->f27C];
+        }
+        {
+            u8 c = D_003780D0[s->f27C];
+            if (c != 0x11) {
+                void *p = NULL;
+                if (c >= 0xD && c <= 0x10) {
+                    p = D_0057E17C[c];
+                }
+                if (p == NULL) {
+                    s->f27C = 0;
+                }
+            }
+        }
+        if (l->f34 & 0x800000) {
+            n->f24 = fx_rndh2(6.4f);
+        } else if (l->f34 & 0x400000) {
+            n->f24 = fx_rndh2(4.7f);
+        }
+        if (t != NULL && t->f18 != NULL) {
+            f = t->f18[e];
+            s->f270 = f;
+        } else {
+            f = o->f0;
+            s->f270 = f;
+        }
+        s->f278 = f2;
+        s->f274 = f1;
+        s->f2AC_0 = 0;
+        s->f2A0 = 1.0f;
+        n->f10 = o;
+        s->f26C = e;
+        s->f268 = t;
+        func_001C7B10(s, a, f);
+        func_001C7D40(s, a);
+        func_001C7E30(s, a, (FxPrm *)o, f1, f2, i);
+        n->f0 = 0.0f;
+        n->f4 = a->f14;
+        n->f8 = 0.0f;
+        if (f & 0x80) {
+            n->fC = fx_rndc(o->f14, o->f18);
+        } else {
+            n->fC = o->f14;
+            if (n->f4 < 1.0f && (f & 0x1C00)) {
+                s->v2F0.w = 0.0f;
+            }
+        }
+        if (f2 & 0x1000) {
+            func_001C8660(s, fr, f1);
+        }
+        if (lf & 0x10) {
+            if (lf & 0x2000) {
+                s->v2B0.x += ((Fx50m *)l->f60)[SPR(int, 0x150)].m.r[3].x;
+                s->v2B0.z += ((Fx50m *)l->f60)[SPR(int, 0x150)].m.r[3].z;
+                s->v2B0.y += func_001FA700(&s->v2B0);
+            } else {
+                vu0ApplyMatrix(&s->v2B0, FX_VM(l), &s->v2B0);
+            }
+            vu0CopyMatrix(&s->m320, FX_VM(l));
+            vu0CopyVector(&s->m320.r[3], (void *)0x70000030);
+            vu0ApplyMatrix(&s->v2C0, &s->m320, &s->v2C0);
+            s->f2AC_1 = 1;
+        } else {
+            s->f2AC_1 = 0;
+        }
+        func_001CB580((FxHdr *)l, &n->sub);
+        func_001CB770(s);
+        s->f2A4 = 0x30;
+    }
+}
 
 f32 func_00136D30(f32 a);  /* sin / cos of a wrapped angle (FPU in, FPU out) */
 /* abs.s through asm (as StgTexture's fabsf_ee) */

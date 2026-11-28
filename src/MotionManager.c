@@ -944,8 +944,6 @@ void func_0017AB00(int i) {
 }
 
 extern const char D_00377180[];  /* "MotionManager.c" (func_0017ABC0, func_0017ADF0) */
-int func_0017ADF0(int i, int b, int w);
-int func_0017AEF0(int i);
 int func_0017B140(int i);
 
 //@ func_0017ABC0 0x17abc0

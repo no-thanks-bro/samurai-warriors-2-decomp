@@ -171,7 +171,6 @@ u16 func_001C5DC0(int i);
 MdlDesc2 *func_001C5DA0(int i);
 MdlTex *func_001C42A0(int id);
 MdlSlot *func_001C41E0(int id);
-void func_001C40D0(void);
 void func_001C4220(void);
 
 /* "is set up" helpers: the u32 index keeps MWCC from sharing the index scaling with
@@ -246,8 +245,6 @@ MdlTex *func_001C42A0(int id) {
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MdlVec;
 typedef struct { u8 pad[0x50]; MdlVec v[10]; } MdlDirTbl;
 extern MdlDirTbl D_00363120;
-int func_001C4BD0(int i, int alt, int wait);
-int func_001C4CF0(int i);
 int func_001C50C0(int i, int wait);
 int func_001C5200(int i, int fmt, int area);
 

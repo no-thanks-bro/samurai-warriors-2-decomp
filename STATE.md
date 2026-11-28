@@ -65,12 +65,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 13.278% — 1,152 / 4,974 game functions, 294,128 / 2,215,120 bytes** in
+complete. **Progress: 13.904% — 1,176 / 4,974 game functions, 308,000 / 2,215,120 bytes** in
 matching C inside the real build (54 C units), sha1 OK, and all 54 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 55; Docker
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 56; Docker
 Desktop must be running for every build step).
-Waiting outside the build: four verified fix files in `staging/fixes/` (effect 0x1C7E30,
-0x1C9D30, 0x1C9FE0; sc_ctrl 0x182B70) from the loop-alignment study.
+Waiting outside the build: `staging/StateShop.c` once batch 57 has reported (see below).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -101,39 +100,31 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request after batch 55 (2026-11-28). No agent is running; the
-tree is clean and committed. Resume here when the user says "continue":**
+**Running (2026-11-28, second chat of the day): batch 56 is done and committed. If a new
+chat finds this text, the agents below were cut off — check `git status`, run the verify
+command (`docs/playbook.md` §4) and commit what passes before relaunching.**
 
-Next batch numbers: **56** (real build) and **57** (its harness-only partner). Each agent
-gets its own number and its own `docs/notes/batchN.md`. "Large" function = 0x400 bytes or
-more. Launch both at once (see `docs/playbook.md` §2–§3):
+Next free batch number: **59**. "Large" function = 0x400 bytes or more.
 
-- **Batch 56 — real build**, in this order:
-  1. Apply the four verified fix files in `staging/fixes/`: `effect__func_001C7E30.c`
-     (the parked body wrapped in `#pragma push` /
-     `#pragma opt_returnloopdepthinstatementvalue on` / `#pragma pop`), then
-     `effect__func_001C9D30.c`, then `effect__func_001C9FE0.c` (needs field-name edits in
-     effect.c types FxTbl, FxNodeB, FxAnim, FxBfeObj — listed in the file), and
-     `sc_ctrl__func_00182B70.c`. Each file says what to change in `src/`. Afterwards
-     delete the four fix files and `nonmatching/effect/func_001C7E30.c` /
-     `func_001C9D30.c`. Expected: +4 functions (1,156).
-  2. Add the pragma rule to guide §6 (wording in `docs/notes/align_followup.md` §6).
-  3. Try the same pragma on the study's candidates that are in units already in the
-     build: sc_ctrl 0x1851C0 and tu_002BBF00's 0x2C1570 / 0x2BD0F0 / 0x2BCC40 (max 4
-     runs each; check each by hand — the scan also flagged two functions that already
-     match without it). The other candidates (0x2F1470 in tu_002ED2E0, 0x2C4840 /
-     0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are in units NOT yet opened —
-     leave them until those units are opened.
-  4. SceneTitle next group (26 of 71 are C), as far as the caps allow; list in
-     `docs/notes/batch54.md` "What remains / next group": 0x2A8790, 0x2A8CB0 / 0x2A8DC0,
-     0x2A8B20, the pair 0x2A37B0 / 0x2A38E0, 0x2A6910, 0x2A6A90, 0x2A64F0, 0x29DB30, then
-     the 11 `D_0038D518` functions (0x2A44A0..0x2A5D50) with `st_lerp_to`. The LZ family
-     (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360 are PARKED — not in this
-     batch.
-- **Batch 57 — harness-only partner**: start a from-scratch `staging/StateShop.c`
-  (StateShop.c, text 0x2DD390–0x2E6190, 43 functions, `config/file_map.csv` line 315)
-  with its ~30 smallest functions, "draft all, compile once"; no `ninja`, no edits in
-  `src/` / `include/` / `config/`. Notes → `docs/notes/batch57.md` with a promotion list.
+- **Batch 57 — harness-only, RUNNING**: from-scratch `staging/StateShop.c` (StateShop.c,
+  text 0x2DD390–0x2E6190, 43 functions, `config/file_map.csv` line 315), its ~30 smallest
+  functions; notes → `docs/notes/batch57.md` with a promotion list. When it reports:
+  check with `mwcc_try.py staging/StateShop.c --short --data`, commit, then a later
+  real-build batch promotes it.
+- **Batch 58 — real build, RUNNING**: (1) move the store-block decode scripts from
+  `build/b56/` (git-ignored) to `tools/` with a short section in the guide; (2) SceneTitle
+  next group (46 of 71 are C), large functions, cap 8: 0x2A6680 (rodata range
+  0x38D760–0x38D7C0), 0x2A3A10 (0xA90, same command-block kind as batch 56's set-ups),
+  0x2A6090, 0x2A0C60, 0x29E3C0, 0x2A6F90, 0x2A07B0 / 0x2A0A40, the pair 0x2A7790 /
+  0x2A7F90. Not in it: the LZ family (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and
+  0x2A9360 (PARKED), 0x29DB30 (BLOCKED: its jump-table rodata range holds string items of
+  the asm function 0x29FB00 — needs 0x29FB00 in C first), the VU0 functions (0x29DE40,
+  0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970, 0x2A7270).
+- The loop-alignment pragma candidates in open units (sc_ctrl 0x1851C0; tu_002BBF00
+  0x2BCC40, 0x2BD0F0, 0x2C1570) were checked in batch 56: **none needs the pragma** —
+  they are ordinary large targets. The candidates in unopened units (0x2F1470 in
+  tu_002ED2E0, 0x2C4840 / 0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are still
+  unchecked; check them when those units are opened.
 - **After that** (backlog, pick by `docs/playbook.md` §2 order): promote StateShop;
   PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
   `nonmatching/PartsSugo6/`, 18 never attempted, all large — list in
@@ -630,6 +621,14 @@ more. Launch both at once (see `docs/playbook.md` §2–§3):
   SceneTitle.h, `configure.py` counts a `//@` tag as a definition (silences 10 false
   warnings). Progress 13.278% (1,152 functions, 54 C units), sha1 OK.
   Details: `docs/notes/batch55.md`.
+- **Batch 56 (2026-11-28)**: the four loop-alignment fix files applied (effect 0x1C7E30
+  with the pragma, 0x1C9D30, 0x1C9FE0; sc_ctrl 0x182B70) and deleted; pragma rule in guide
+  §6; the four pragma candidates in open units need no pragma (not decompiled);
+  SceneTitle +20 (46 of 71): 0x2A8790, 0x2A8B20, 0x2A8CB0, 0x2A8DC0, 0x2A37B0 / 0x2A38E0,
+  0x2A6910, 0x2A6A90, 0x2A64F0 and the 11 phase set-ups 0x2A44A0..0x2A5D50; 0x29DB30
+  blocked (rodata shared with asm 0x29FB00). Prototypes moved into `ModelManager.h` /
+  `MotionManager.h`, new `include/FlagModel.h`. Nothing parked. Progress 13.904% (1,176
+  functions, 54 C units), sha1 OK. Details: `docs/notes/batch56.md`.
 
 ## Lessons learned
 
@@ -1428,6 +1427,12 @@ more. Launch both at once (see `docs/playbook.md` §2–§3):
   configure — the build passed first try. When a header widens a callee parameter
   (u8 → int) the mask moves up to the next caller: fix the wrapper's parameter, then
   re-check every caller of that wrapper.
+- Store-blast set-up functions (long runs of field stores from small inline commands,
+  batch 56): the position-based diff score is misleading (10–50% for a nearly right
+  order). Decode both sides into a list of stores and compare the lists. Statement order
+  = records sorted by where their LAST store appears in the original. A scan that flags
+  "pragma candidates" only finds places to look — check the label addresses by hand
+  before spending runs (all four flagged functions needed no pragma).
 
 ## How to build / verify
 
