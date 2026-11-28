@@ -100,7 +100,7 @@ Notes → `docs/notes/batch62.md` with an **updated promotion list** for the who
 (batch 63 promotes from it).
 Commit: `tools/commit_batch.sh staging 62 "<what>" staging/ScenePreBattle.c`.
 
-### [ ] 64 | harness-only | SceneMugenSel from scratch (staging)
+### [x] 64 | harness-only | SceneMugenSel from scratch (staging)
 
 New file `staging/SceneMugenSel.c` for the unit SceneMugenSel.c: text 0x323930–0x327170,
 31 functions (find its `.text` row and its data rows with
