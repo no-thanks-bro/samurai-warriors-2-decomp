@@ -20,7 +20,7 @@ Next free batch number: **71**.
 
 ## Real-build lane
 
-### [ ] 65 | real build | promote SceneMugenSel, then StateShop / StateBattle next group
+### [x] 65 | real build | promote SceneMugenSel, then StateShop / StateBattle next group
 
 1. `staging/SceneMugenSel.c` → `src/SceneMugenSel.c` with `tools/promote.py`, following
    the promotion list of `docs/notes/batch64.md` (27 of 31 functions; three `static`:

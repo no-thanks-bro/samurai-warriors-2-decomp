@@ -3,9 +3,8 @@
    end set-ups). Written from scratch in staging (batch 59, docs/notes/batch59.md), promoted into
    the build in batch 60 (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR".
 
-   Status: 30 of 33 functions MATCH, 9,568 bytes; 1 parked (func_001D9530:
-   nonmatching/StateBattle/, a --variants file against this file), 2 not attempted
-   (func_001D8B50 0x3D0 VU0, func_001D9880 0x560). `static`: func_001D8970 only (its caller
+   Status: 31 of 33 functions MATCH, 10,944 bytes (func_001D9880 0x560 added in batch 65); 1 parked (func_001D9530: nonmatching/StateBattle/, a --variants file against this
+   file), 1 not attempted (func_001D8B50 0x3D0 VU0). `static`: func_001D8970 only (its caller
    func_001D9300 passes dt on to func_001D8B50 in f12 without reloading it). No pragmas.
    Globals called from outside: the state table in .rodata 0x374400..0x3744DC (asm data) and
    func_001D8860 / 0x1D8900 / 0x1D9150 / 0x1DA950 / 0x1DABD0 (StateDemo.c, include/StateBattle.h)
@@ -186,11 +185,12 @@ void func_0018CBC0(void);
 void func_002E8A90(void);
 void func_0028A490(int k);
 void func_001DE8B0(void);       /* tu_001DE8B0 */
+void func_0031DFC0(int a);      /* (asm; batch 65) */
+void func_001014A0(int a);      /* tu_00100DE0_gs_dma (asm; batch 65) */
 
 /* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
 void func_001D8B50(f32 t);
 int func_001D9530(f32 dt);
-int func_001D9880(void);
 void func_001D92C0(void);
 void func_001DA460(void);
 void func_001DA510(void);
@@ -514,7 +514,93 @@ void func_001D9300(f32 dt) {
 /* func_001D9530: NON-MATCHING (96.2% (address CSE / fold of chara 1)), best attempt in nonmatching/StateBattle/func_001D9530.c */
 INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D9530);
 
-INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D9880);
+//@ func_001D9880 0x1D9880
+int func_001D9880(void) {
+    u32 f = D_004E2F70[0];
+    if (f & 0x20000000) {
+        W.f2 = 300;
+        W.f0 = 7;
+        W.f8 = 0;
+        W.f9 = 0;
+        W.f4 = 0;
+        return 1;
+    }
+    if (f & 0x8000000) {
+        switch (D_004E2F80[0]) {
+        case 0:
+        case 3:
+        case 4:
+            if ((f & 8) && D_004E2DC8[0] < 6) {
+                mode_req(0xD);
+                func_001BF590(0, 6, 8);
+                W.f0 = 6;
+            } else if (func_00102930(0)) {
+                if (W.fB == 0) {
+                    func_0031DFC0(0);
+                    func_001DDC50(0);
+                    W.fB = 1;
+                } else if (func_0017C020()) {
+                    int b = func_0017C250();
+                    if (b == 0x1F || b == 0x21) {
+                        func_001014A0(1);
+                        D_004E2F70[0] |= 0x100000;
+                        D_0039C890[0] = 1;
+                        mode_req(0xE);
+                        mode_step();
+                    }
+                } else if (D_004E2F80[0] == 0) {
+                    func_0017C170(0x1F);
+                } else {
+                    func_0017C170(0x21);
+                }
+            }
+            break;
+        case 5:
+        case 6:
+            if ((f & 0x10) && func_00102930(0)) {
+                mode_req(0x1B);
+                func_001BF590(0, 6, 8);
+                W.f0 = 6;
+            }
+            break;
+        default:
+            if (f & 4) {
+                mode_req(0xC);
+            } else if (f & 8) {
+                mode_req(0xD);
+            } else {
+                mode_req(0xB);
+            }
+            func_001BF590(0, 6, 8);
+            W.f0 = 6;
+            break;
+        }
+        return 1;
+    }
+    if (f & 0x800000) {
+        W.f0 = 2;
+        return 1;
+    }
+    if (f & 0x2000000) {
+        W.f0 = 3;
+        return 1;
+    }
+    if (f & 0x80000) {
+        W.f0 = 4;
+        return 1;
+    }
+    if (f & 0x200000) {
+        W.f0 = 5;
+        return 1;
+    }
+    if (f & 0x100000) {
+        D_0039C890[0] = 1;
+        mode_req(0xE);
+        mode_step();
+        return 1;
+    }
+    return 0;
+}
 
 //@ func_001D9DE0 0x1D9DE0
 int func_001D9DE0(void) {

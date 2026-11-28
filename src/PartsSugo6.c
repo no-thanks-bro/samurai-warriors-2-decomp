@@ -239,7 +239,6 @@ extern char *const D_00398310;
 extern char *const D_00398314;
 extern char D_0038D2C8[];   /* .rodata "%4d" (this unit; also func_00297CC0, asm) */
 extern char *const D_003893C4;  /* .rodata string pointer (0x37C528 block) */
-void func_001AD6D0(char *s, int a, int b);  /* (StateConfig.c) */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);   /* (im_manager.c) */
 /* the 0x24-byte object at PsWork.f6C (func_00144060 / func_00143ED0, tu_00143B80) */
 typedef struct {

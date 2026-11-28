@@ -3,18 +3,22 @@
    scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
    (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 24 of 43 functions MATCH (6,080 bytes); 3 parked (func_002DF380, func_002E18F0,
-   func_002E3720: nonmatching/StateShop/, --variants files against this file).
+   Status: 27 of 43 functions MATCH (9,600 bytes; func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in
+   batch 65); 3 parked (func_002DF380, func_002E18F0, func_002E3720: nonmatching/StateShop/,
+   --variants files against this file).
    `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked
    func_002E18F0 / func_002E3720, keep registers across the call; the asm callers link to the
    local symbols). No pragmas.
    Globals called from outside: the two state tables in .rodata 0x3743B8 / 0x374668 (asm data)
    and func_002E60D0 (StatePostBattle, tu_00278E50).
 
-   Data the C emits (config/units.csv rodata 0x38ED10-0x38EDE0): the jump tables jtbl_0038ED10
-   (func_002DE4C0, 10 words), jtbl_0038ED40 (func_002DE5C0, 17 words), jtbl_0038ED90
-   (func_002DE620, 17 words). "StateShop.c" (0x38EF28, only user func_002E5200) stays asm data
-   until that function is C.
+   Data the C emits (config/units.csv rodata 0x38ED10-0x38EFF0, batch 65): the jump tables
+   jtbl_0038ED10 (func_002DE4C0, 10 words), jtbl_0038ED40 (func_002DE5C0, 17 words),
+   jtbl_0038ED90 (func_002DE620, 17 words), "StateShop.c" (0x38EF28, func_002E5200),
+   jtbl_0038EF40 (func_002E57C0, 17 words), jtbl_0038EF90 / jtbl_0038EFC0 (func_002E5BD0's second /
+   first switch, 10 words each - MWCC puts the later switch's table first). The asm tables in
+   between (jtbl_0038EDE0 / EE50 of func_002DFF40, jtbl_0038EEC0 of func_002E2980) migrate into
+   their INCLUDE_ASM files.
    Data used through externs:
      .bss  0x5C5430-0x5C5C30  D_005C5430, the unit's work block (ShopWork, 0x800); every splat
                               label 0x5C5434 .. 0x5C5C28 is one of its members
@@ -30,6 +34,9 @@
 #include "SceneTitle.h"   /* func_002A6DE0, func_002A6910 .. func_002A6F30 */
 #include "tu_0017BFE0.h"  /* func_0017C150 / func_0017C170 */
 #include "BriefingCmnParts.h" /* func_0031DD50 */
+#include "SceneMugenSel.h" /* func_00326250, func_00326E30 / 0x326EE0 / 0x326FC0 / 0x3270C0 */
+#include "cmnparts.h"     /* func_001B2840 */
+#include "ScenePreBattle.h" /* func_002DA280 */
 
 /* ---- types ---- */
 
@@ -136,11 +143,7 @@ typedef struct {
     void *f794;                 /* 0x794 D_005C5BC4 */
     void *f798;                 /* 0x798 D_005C5BC8 */
     void *f79C;                 /* 0x79C D_005C5BCC */
-    u8 f7A0;                    /* 0x7A0 D_005C5BD0 */
-    u8 f7A1;
-    u8 f7A2;
-    u8 f7A3;
-    u8 pad7A4[4];
+    u8 f7A0[2][4];              /* 0x7A0 D_005C5BD0 per player (func_002E5BD0 passes &f7A0[p]) */
     u8 cnt[2];                  /* 0x7A8 D_005C5BD8 entries in rec[p] */
     u8 n7AA;                    /* 0x7AA D_005C5BDA entries in e280 */
     u8 n7AB;                    /* 0x7AB D_005C5BDB entries in e2E0 */
@@ -209,6 +212,18 @@ extern u8 D_005EC596[];
 extern int D_005EC598[];
 extern int D_005EC59C[];
 extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
+extern ShopBits D_004E18C8[];   /* flag byte before D_004E18C9 (bit 0: first visit, func_002E5200) */
+extern char *const D_00389304;  /* .rodata string pointers (func_002E5BD0's help lines) */
+extern char *const D_00389308;
+extern char *const D_0038930C;
+extern char *const D_00389310;
+extern char *const D_00389314;
+extern char *const D_00389318;
+extern char *const D_0038931C;
+extern char *const D_00389320;
+extern char *const D_00389324;
+extern char *const D_00389328;
+extern char *const D_0038932C;
 
 /* ---- functions ---- */
 
@@ -225,17 +240,32 @@ void func_002ED2E0(int);
 void func_00311E40(ShopPl *p, int chara);
 void func_00311EE0(u8 *l);
 void func_00311F70(u8 *l);
-void func_00326250(int);
-void func_00326E30(void);
-void func_00326EE0(void);
-void func_00326FC0(void);
-void func_003270C0(void);
+/* (batch 65) the shop's screens (tu_002EED40.., asm); widths from the callees' entry code */
+void func_002EED40(void *buf, int a);
+void func_002EEE00(void *buf, int m, int p);
+void func_002F1470(void *buf, u8 *f, int id);
+void func_002F1920(void *buf, void *b, int m, ShopItem *row, u8 *f, int sel, u8 c);
+void func_002F1E40(void *buf, void *b, void *c, ShopRec *r, u8 n, u8 s, u8 k, int p);
+void func_002F2240(void *buf, void *b, void *c, ShopEnt *e, u8 n, u8 cur);
+void func_002F2AC0(void *buf, void *b, void *c, ShopEnt *e, u8 n, u8 x, u8 cur);
+void func_002F26A0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
+void func_002F28E0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
+void func_002F32D0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
+void func_002F3540(void *buf, void *b, void *c, u8 s, u8 *l, int p);
 
 /* this unit, still asm */
 void func_002DEA60(int p);
 void func_002DF380(int p);
+void func_002DF5C0(int p);
+void func_002E04D0(int p);
 void func_002E0BD0(void);
+void func_002E1BE0(int p);
+void func_002E2310(int p);
 void func_002E2980(void);
+void func_002E3A40(int p);
+void func_002E3ED0(int p);
+void func_002E49C0(int p);
+int func_002E4DE0(int p);
 void func_002E60D0(int p);
 
 /* scratchpad LCG (0x7000015C) */
@@ -766,7 +796,68 @@ void func_002E4700(int p) {
 
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E49C0);
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E4DE0);
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E5200);
+//@ func_002E5200 0x2e5200
+void func_002E5200(void) {
+    D.f77C = D_0039C894.prev;
+    D.f780 = 0;
+    D.f78C = func_001026A0(1, 0x2F, 0, 1, 0, 0, "StateShop.c", 0xB3A);
+    D.f790 = func_001026A0(1, 0x29, 0, 1, 0, 0, "StateShop.c", 0xB3B);
+    D.f794 = func_001026A0(1, 0x2E, 0, 1, 0, 0, "StateShop.c", 0xB3C);
+    D.f798 = func_001026A0(1, 0x2B, 0, 1, 0, 0, "StateShop.c", 0xB3D);
+    D.f79C = func_001026A0(1, 0x3C, 0, 1, 0, 0, "StateShop.c", 0xB3E);
+    func_0031DD00();
+    func_00102930(1);
+    D_004E5BCE[0] = 0;
+    D.f768 = 0;
+    D.f76C = 0;
+    D.f770 = 0;
+    D.f778 = 3;
+    D.f7B4 = 0;
+    D.f7AF = 0;
+    D.f7AD = 0;
+    D.f7AC = 0;
+    D.f7B8 = 0;
+    D.f7BC = 0;
+    D.f7C0 = 0;
+    D.f7CC = 0;
+    func_00311EE0(D.a620);
+    func_00311F70(D.a62C);
+    func_00311E40(&D.pl[0], GS->pl[0].chara);
+    if (D_004E2F70[0] & 2) {
+        func_00311E40(&D.pl[1], GS->pl[1].chara);
+    }
+    func_002DFD20(0);
+    func_002DFEB0(0);
+    if (D_004E2F70[0] & 2) {
+        func_002DFD20(1);
+        func_002DFEB0(1);
+    }
+    if (!D_004E18C8[0].b0) {
+        D.f784 = 0xB2;
+        D.f788 = 0x22;
+        D_004E18C8[0].b0 = 1;
+    } else if ((D.f7C0 == 1 || D.f7C8 == 1) && shop_rand() % 100 < 25) {
+        D.f784 = 0xB4;
+        D.f788 = 0x24;
+    } else if ((D.f7BC == 1 || D.f7C4 == 1) && shop_rand() % 100 < 25) {
+        D.f784 = 0xB3;
+        D.f788 = 0x23;
+    } else if (shop_rand() % 100 < 50) {
+        D.f784 = 0xB0;
+        D.f788 = 0x20;
+    } else {
+        D.f784 = 0xB1;
+        D.f788 = 0x21;
+    }
+    func_002440B0(D.f788);
+    func_0030C0C0();
+    func_0030C100();
+    func_001B2840(D.f78C, 5);
+    func_002ED2E0(0);
+    D_005D3004[0] = 0;
+    func_0017C170(0x24);
+    func_001BF590(1, 6, 8);
+}
 
 //@ func_002E5620 0x2E5620
 void func_002E5620(void) {
@@ -811,13 +902,196 @@ void func_002E5690(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E57C0);
+//@ func_002E57C0 0x2e57c0
+int func_002E57C0(void) {
+    int t0 = pad_trig();
+    int t1 = pad1_trig();
+    if (func_00102930(0) == 0) {
+        return 1;
+    }
+    switch (D.f778) {
+    case 0:
+        D.f778 = 3;
+        return 1;
+    case 1:
+        if (D.f770 == 0x10) {
+            if (!func_00244080()) {
+                if (func_0017C020()) {
+                    func_0017C150();
+                }
+                func_001BF590(0, 6, 8);
+                D.f778 = 2;
+            }
+            if (t0 & 0x10) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                if (func_0017C020()) {
+                    func_0017C150();
+                }
+                func_002445C0();
+                func_002ED2E0(1);
+                D.f778 = 2;
+                func_001BF590(0, 6, 8);
+            }
+            if ((t1 & 0x10) && (D_004E2F70[0] & 2)) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                if (func_0017C020()) {
+                    func_0017C150();
+                }
+                func_002445C0();
+                func_002ED2E0(1);
+                D.f778 = 2;
+                func_001BF590(0, 6, 8);
+            }
+        } else {
+            func_002DE620();
+            D.f778 = 0;
+        }
+        return 1;
+    case 2:
+        if (!func_0017C020() && !ready_4E5BCE()) {
+            func_002DE620();
+        }
+        return 1;
+    case 3:
+    default:
+        switch (D.f76C) {
+        case 0:
+            if (!func_002E4DE0(0) && (D_004E2F70[0] & 2)) {
+                func_002E4DE0(1);
+            }
+            break;
+        case 2:
+            func_002E4700(D.f780);
+            break;
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+            func_002DF5C0(D.f780);
+            break;
+        case 9:
+            func_002E49C0(D.f780);
+            break;
+        case 1:
+            func_002E04D0(D.f780);
+            break;
+        case 4:
+            func_002E1BE0(D.f780);
+            break;
+        case 3:
+            func_002E3A40(D.f780);
+            break;
+        case 11:
+            func_002E2310(D.f780);
+            break;
+        case 14:
+            func_002E3ED0(D.f780);
+            break;
+        case 12:
+            func_002E2110(D.f780);
+            break;
+        case 15:
+            func_002E4510(D.f780);
+            break;
+        case 10:
+        case 13:
+        case 16:
+            break;
+        }
+        break;
+    }
+    return 1;
+}
 
 //@ func_002E5BC0 0x2E5BC0
 void func_002E5BC0(void) {
 }
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E5BD0);
+//@ func_002E5BD0 0x2e5bd0
+void func_002E5BD0(void) {
+    u64 *pk;
+    func_002EED40(D.f78C, 0);
+    pk = func_00106170();
+    func_00106210(pk, 0);
+    func_001062E0(pk);
+    switch (D.f768) {
+    case 0:
+        func_002F1470(D.f78C, &D.f7AC, D.f784);
+        break;
+    case 2:
+        func_002F1920(D.f78C, D.f790, D.f76C, D.item[D.f780][D.f7AF], D.f7A0[D.f780], D.f7AF, D.f7B4);
+        break;
+    case 1:
+        func_002F1E40(D.f78C, D.f794, D.f790, D.rec[D.f780], D.cnt[D.f780], D.f7B4, D.f7AE, D.f780);
+        break;
+    case 4:
+        func_002F2240(D.f78C, D.f798, D.f790, D.e280, D.n7AA, D.f7B1);
+        break;
+    case 3:
+        func_002F2AC0(D.f78C, D.f79C, D.f790, D.e2E0, D.n7AB, D.f7B2, D.f7B3);
+        break;
+    case 6:
+        func_002F32D0(D.f78C, D.f790, D.f79C, D.f7B4, D.a620, D.f780);
+        break;
+    case 5:
+        func_002F26A0(D.f78C, D.f790, D.f798, D.f7B4, D.a62C, D.f780);
+        break;
+    case 7:
+        func_002F28E0(D.f78C, D.f790, D.f798, D.f7B4, D.a62C, D.f780);
+        break;
+    case 8:
+        func_002F3540(D.f78C, D.f790, D.f79C, D.f7B4, D.a620, D.f780);
+        break;
+    case 9:
+        func_002DA280(GS->pl[D.f780].chara, D.f7B5);
+        break;
+    }
+    switch (D.f768) {
+    case 0:
+        func_001AD6D0(D_00389304, 0x80, 1);
+        break;
+    case 2:
+        if (D.f76C >= 5) {
+            func_001AD6D0(D_0038930C, 0x80, 1);
+        } else {
+            func_001AD6D0(D_00389308, 0x80, 1);
+        }
+        break;
+    case 1:
+        func_001AD6D0(D_00389314, 0x80, 1);
+        break;
+    case 4:
+        if (D.n62F <= 0) {
+            func_001AD6D0(D_0038931C, 0x80, 1);
+        } else {
+            func_001AD6D0(D_00389318, 0x80, 1);
+        }
+        break;
+    case 3:
+        if (D.n628 <= 0) {
+            func_001AD6D0(D_00389328, 0x80, 1);
+        } else {
+            func_001AD6D0(D_00389324, 0x80, 1);
+        }
+        break;
+    case 6:
+        func_001AD6D0(D_0038932C, 0x80, 1);
+        break;
+    case 5:
+        func_001AD6D0(D_00389320, 0x80, 1);
+        break;
+    case 7:
+        func_001AD6D0(D_00389310, 0x80, 1);
+        break;
+    case 8:
+        func_001AD6D0(D_00389310, 0x80, 1);
+        break;
+    case 9:
+        func_001AD6D0(D_00389310, 0x80, 1);
+        break;
+    }
+    func_002EEE00(D.f78C, D.f768, D.f780);
+}
 
 //@ func_002E60D0 0x2E60D0
 void func_002E60D0(int p) {

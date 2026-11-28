@@ -32,6 +32,7 @@
 #include "sc_ubase.h"     /* UBaseRec, D_004C7850 */
 #include "font.h"         /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
+#include "ScenePreBattle.h"
 
 /* ---- types ---- */
 
@@ -273,8 +274,6 @@ int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i
 u64 func_00107040(u64 h, int id);
 void func_001056F0(u64 *p);
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);
-void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);    /* window */
-void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);
 void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
 void func_0031DC50(int i, int x, int y, int z, int k, int alpha);
 int func_0030C1B0(void *o);
@@ -317,7 +316,6 @@ void func_001A5660(int ch);
 void func_001A5740(int ch);
 void func_001A5820(int ch);
 void func_001A5900(int ch);
-int func_00323850(int a, u8 b);
 int func_003238C0(int a, u8 b);
 
 /* ---- this unit, defined later or still asm ---- */

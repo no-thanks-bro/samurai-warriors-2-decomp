@@ -1,5 +1,5 @@
 /* SceneMugenSel.c -- 0x323930-0x327170 (31 functions, 0x3840 bytes).
-   Staging copy (harness only, not in the build; batch 64): the stage select of the shop's
+   Written from scratch in staging (batch 64), promoted into the build in batch 65: the stage select of the shop's
    "mugen" mode (StateShop.c calls func_00326E30 / 0x326EE0 / 0x326FC0 / 0x3270C0 / 0x326250 and
    the asm func_002DD770 the rest). One work block D_005EC680 (MsWork: the parts pack, 16
    interpolators drawn with the cmnparts API through the wrappers func_00323930..func_00323A80,
@@ -7,7 +7,7 @@
    Functions in address order; a function still in asm is a placeholder comment.
    Notes: docs/notes/batch64.md.
 
-   Status: 27 of 31 functions MATCH (harness, --data clean), 6,160 of 14,400 bytes; nothing
+   Status: 27 of 31 functions MATCH (in the build since batch 65), 6,160 of 14,400 bytes; nothing
    parked; 4 not attempted (func_00323DE0 0x8F0, func_003246D0 0x750, func_00324F80 0x420,
    func_00326250 0xBD0). Static: func_00325B50 / 0x325C20 / 0x325CB0 (their only caller
    func_00325E50 keeps a0 / a1 / t-registers across the calls); everything else global. No
@@ -28,6 +28,8 @@
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, CP_IMG, func_001B1460 / 0x1B1890 / 0x1B18F0 */
 #include "font.h"         /* func_00146F10, the draw state D_0047C0A4 .. D_0047C0B0 */
+#include "SceneTitle.h"   /* func_002A6F90, func_002A75A0 */
+#include "SceneMugenSel.h"
 
 /* ---- types ---- */
 
@@ -106,16 +108,11 @@ extern char *const D_00389740;
 
 /* ---- functions of other units ---- */
 
+/* (types.h: func_001013D0, func_001AD6D0, func_0030DBC0 / 0x30E9A0, func_00323850;
+   SceneTitle.h: func_002A6F90, func_002A75A0) */
 int func_001B4EF0(MsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_002A6F90(void);                                       /* SceneTitle.c */
-void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b);  /* SceneTitle.c */
-void func_001013D0(int a);
-void func_001AD6D0(char *s, int a, int b);                     /* (PartsSugo6.c, StateConfig.c) */
-void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);    /* window */
-void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);
-void func_0030EE30(int x, int y, int z, int w, int h, int alpha, int k);
+void func_0030EE30(int x, int y, int z, int w, int h, int alpha, int k);    /* window (tu_0030D340) */
 void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, int c);
-int func_00323850(int a, u8 b);                                 /* tu_00323850 (price) */
 void func_002AABA0(s16 *r, int a, int c);                       /* SceneCharaSel (asm) */
 void func_002A93F0(int i, s16 *r, int a, int c, int b);         /* SceneCharaSel (asm) */
 
@@ -128,7 +125,6 @@ void func_003246D0(void);
 void func_00324F80(int a, int sel, int x, int y, int alpha);
 void func_00325450(int st, int sel, int x, int y, int a);
 void func_003255E0(int sel, int x, int y, int a);
-void func_00326250(int k);
 
 /* ======================================================================= functions ==== */
 
@@ -230,9 +226,9 @@ void func_00323B70(void)
     }
 }
 
-/* func_00323DE0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_00323DE0);
 
-/* func_003246D0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_003246D0);
 
 //@ func_00324E20 0x324e20
 void func_00324E20(void)
@@ -255,7 +251,7 @@ void func_00324E20(void)
     func_002A93F0(D_005C1CDC[D_005C1CD6[0]] + 0x82, r, a, 0, 1);
 }
 
-/* func_00324F80: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_00324F80);
 
 //@ func_003253A0 0x3253a0
 void func_003253A0(void)
@@ -622,7 +618,7 @@ void func_00325E50(void)
     w->n = n;
 }
 
-/* func_00326250: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_00326250);
 
 //@ func_00326E20 0x326e20
 u8 func_00326E20(void)

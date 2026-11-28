@@ -4,6 +4,7 @@
 
 #include "common.h"
 
+void func_001DDC50(int a);                  /* asm (StateBattle.c; batch 65) */
 int func_001DE640(int *done, float dt);     /* asm (StateBattle.c) */
 void func_001DE780(void);                   /* asm (StateBattle.c) */
 int func_001DE880(float t);                 /* (StateBattle.c) */

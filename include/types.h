@@ -720,5 +720,11 @@ int func_00104B00(void *file, int vram, int a);     /* (SceneChapterTitle.c, cmn
 int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
 u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
 void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
+/* batch 65 (SceneMugenSel.c promoted; each moved from the other units' local copies) */
+void func_001013D0(int a);                  /* tu_00100DE0_gs_dma, asm (SceneTitle.c, SceneMugenSel.c) */
+void func_001AD6D0(char *s, int a, int b);  /* tu_001AD1A0, asm (PartsSugo6.c, StateConfig.c, SceneMugenSel.c) */
+void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);  /* window, tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
+void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
+int func_00323850(int a, u8 b);             /* price, tu_00323850, asm (ScenePreBattle.c, SceneMugenSel.c) */
 
 #endif /* TYPES_H */

@@ -21,6 +21,7 @@
 #include "tu_0017BFE0.h"
 #include "saveload.h"
 #include "StateConfig.h"
+#include "SceneTitle.h"   /* func_002A6F90 */
 
 /* settings bytes after D_004E18F0 (Flags4E18F0, types.h) [V offsets, I meanings] */
 typedef struct {
@@ -1349,7 +1350,6 @@ extern char *const D_00389450[];
 extern char *const D_00389454[];
 extern char *const D_00389458[];
 extern char *const D_0038945C[];
-void func_002A6F90(void);
 void func_002FABC0(void *);
 void func_002FADD0(void *, int, int, int, int, int, int, int, int);
 int func_002FCF30(void *, u8);
@@ -1364,7 +1364,7 @@ int func_002FF0C0(void *);
 int func_002FF2A0(void *, PadW *, u8);
 int func_002FF790(void *, PadW *, u8, u8, int);
 int func_002FF940(void *, u8 *, u8);
-void func_001AD6D0(char *, int, int);
+/* (types.h: func_001AD6D0; SceneTitle.h: func_002A6F90) */
 
 //@ func_001EE000 0x1ee000
 void func_001EE000(void)

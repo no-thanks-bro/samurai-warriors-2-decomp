@@ -109,7 +109,6 @@ extern const s16 D_0038D4A0[4], D_0038D4C0[4], D_0038D4D0[4], D_0038D4E0[4], D_0
 extern s16 D_0039C198[4];       /* .sdata: three s16 arguments of func_0016C0A0 */
 extern int D_005F4200[];        /* .bss (StateConfig.c: int[], saveload.c: u8[]) */
 
-void func_001013D0(int a);
 void func_001A5640(u8 *out, u8 *src);
 u8 *func_003525B0(int k);
 int func_001B4EF0(StLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
@@ -133,7 +132,6 @@ void func_0029ECB0(void);
 void func_0029F470(void);
 void func_0029FB00(int x, int y, u8 alpha);
 void func_002A1970(void);
-void func_002A6F90(void);
 void func_002A7270(int y, int a, int b);    /* VU0 (asm); a1 / a2 = 0x10, 1 from func_0029E3C0 [I] */
 void *func_002A9360(StLz *p);
 /* LZ unpackers (asm; parked: nonmatching/SceneTitle/func_002A8F10.c) */
