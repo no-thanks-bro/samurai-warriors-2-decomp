@@ -1,6 +1,7 @@
 /* SceneTitle.c -- 0x29DAD0-0x2A93A0 (71 functions, 0xB8D0 bytes).
    Batch 54: first C functions, written in the real build; functions tagged "//@ name 0xADDR"
-   for tools/mwcc_try.py. 7 functions use VU0 (all still asm). Status: 58/71 MATCH (--data
+   for tools/mwcc_try.py. 7 functions use VU0 (all still asm). Status: 59/71 MATCH (batch 63:
+   func_002A0180, the menu scroll position, docs/notes/batch63.md) (--data
    clean; batch 56 added 20: the flag-list loops, the menu step pair, the phase set-ups
    func_002A44A0..func_002A5D50 built from the st_lerp_* inlines, docs/notes/batch56.md;
    batch 58 added 12: the reset block func_002A3A10, the fades func_002A6090, the phase switch
@@ -647,8 +648,6 @@ void func_002A0170(void)
     D_005C1860.f5 = 0xF;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A0180);
-
 /* the two 8-entry {x, y, z} tables of the menu entries' positions (f170 == 1: 7 entries,
    else 6); also read by the VU0 functions (asm) */
 typedef struct {
@@ -663,6 +662,63 @@ static inline f32 st_fmax(f32 a, f32 b)
 
     __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
     return r;
+}
+
+/* menu entry i's position while the menu scrolls by one entry (f6 = 1 / 2: the direction; f5
+   counts 15 frames down): from entry k (the neighbour) to i, x the short way round the 4.0
+   circle; the entry that wraps (m) dips through y */
+//@ func_002A0180 0x2a0180
+void func_002A0180(f32 *out, int i)
+{
+    StWork *const w = &D_005C1860;
+    int n;
+    int k;
+    int m;
+    f32 t;
+    f32 s;
+    f32 v;
+
+    t = (f32)D_005C1860.f5 / 15.0f;
+    s = 1.0f - t;
+    if (D_005C1860.f170 == 1) {
+        n = 7;
+    } else {
+        n = 6;
+    }
+    k = i;
+    if (w->f6 == 1) {
+        k = (i + n - 1) % n;
+    } else if (w->f6 == 2) {
+        k = (i + 1) % n;
+    }
+    if (3.0f < ST_V3(i)->x - ST_V3(k)->x) {
+        out[0] = ST_V3(k)->x + s * (ST_V3(i)->x - ST_V3(k)->x - 4.0f);
+    } else if (-3.0f > ST_V3(i)->x - ST_V3(k)->x) {
+        out[0] = ST_V3(k)->x + s * (4.0f + (ST_V3(i)->x - ST_V3(k)->x));
+    } else {
+        out[0] = ST_V3(k)->x + s * (ST_V3(i)->x - ST_V3(k)->x);
+    }
+    if (0.0f > out[0]) {
+        out[0] += 4.0f;
+    } else if (4.0f <= out[0]) {
+        out[0] -= 4.0f;
+    }
+    out[2] = ST_V3(k)->z + s * (ST_V3(i)->z - ST_V3(k)->z);
+    if (w->f6 == 1) {
+        m = n - 1;
+    } else if (w->f6 == 2) {
+        m = 0;
+    }
+    if (m == k) {
+        v = 2.0f + -4.0f * s;
+        if (0.0f > v) {
+            v *= -1.0f;
+        }
+        v = st_fmax(0.0f, v - 1.0f);    /* its own statement: before ST_V3(i)'s f170 load */
+        out[1] = v * ST_V3(i)->y;
+    } else {
+        out[1] = ST_V3(k)->y + s * (ST_V3(i)->y - ST_V3(k)->y);
+    }
 }
 
 /* menu entry i's position while the menu turns (f5 counts 15 frames down). `n >= i` gives the

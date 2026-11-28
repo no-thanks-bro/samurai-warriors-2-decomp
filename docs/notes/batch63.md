@@ -9,8 +9,9 @@ in the guide's table (types.h, cmnparts.h, BriefingCmnParts.h rows, new font.h r
 `staging/ScenePreBattle.c` and `staging/nonmatching/ScenePreBattle/` are gone; the six parked
 attempts are in `nonmatching/ScenePreBattle/` with their re-run lines pointing at src (scores
 re-measured against src: unchanged).
-`tools/verify.sh`: PASS, 16.160% (1,275 functions, 57 C units).
-Part 2 (SceneTitle 0x2A0180): see the section at the end.
+`tools/verify.sh`: PASS, 16.160% (1,275 functions, 57 C units) - committed as part 1 (0cb4031).
+Part 2: **SceneTitle func_002A0180** (0x630) MATCH in 2 runs - SceneTitle 59 of 71; +1 function,
+1,584 bytes (final numbers: see the commit line). Nothing parked in this batch.
 
 Scratch: `scratch_b63/` (git-ignored): `decls.py` (lists the file-scope `func_` / `D_`
 declarations of a unit that another C file or header also declares), `drop.py` (drop / replace
@@ -77,3 +78,24 @@ type is the backlog's header clean-up), `D_004E3078` (a word of cmnparts.c's wor
   notes were all type-only: none changed code.
 - `nonmatching/saveload/func_003205E0.c` has not compiled for a long time (see above) - the batch
   60 suggestion stands: `tools/verify.sh` could compile every parked file and report.
+
+## Part 2: SceneTitle func_002A0180 (0x630)
+
+| addr | size | runs | what made it match |
+|---|---|---|---|
+| 0x2A0180 | 0x630 | 2 | the batch 58 `ST_V3` / `st_fmax` carried over (moved above the function: it is the first user now); `t = (f32)D_005C1860.f5 / 15.0f` (the original folds f5 into `%lo(D_005C1865)`) with `StWork *const w` for f6 (`lbu 6(a3)`); `k = i;` then `(i + n - 1) % n` / `(i + 1) % n` by f6; the x / y / z differences written out in the test and in every arm (the original reloads them); `m` uninitialised on the third f6 path; run 2: `v = st_fmax(0.0f, v - 1.0f);` as its own statement before `out[1] = v * ST_V3(i)->y;` (in one expression the f170 select was hoisted above the max.s: 25 bad) |
+
+Global (its only caller is the asm VU0 function func_002A1970, as for 0x2A07B0 / 0x2A0A40).
+No data, no header change; `--data` 59/59, the 6 data items OK. Idioms in guide §6
+"SceneTitle (batch 63)".
+
+## What remains
+
+- ScenePreBattle (18 asm): parked 0x2CF4C0, 0x2D1A40, 0x2D48F0, 0x2D6CB0, 0x2D9EA0, 0x2DAAA0
+  (do not retry without a new idea); never attempted 0x2CEF70 (0x550), 0x2D6610 (0x560), 0x2D7320
+  / 0x2D78C0 (0x5A0 / 0x5C0, VU0 siblings), 0x2D9010 (0x650), 0x2D0070 (0x900), 0x2D0970 (0xA70),
+  0x2D2CF0 (0xB60), 0x2D5580 (0xBF0, VU0), 0x2D3850 (0x10A0, VU0), 0x2D7E80 (0x1190), 0x2CDBF0
+  (0x1290). Suggested next group (batch 62's list): 0x2D6610, 0x2CEF70, 0x2D9010, then the VU0
+  pair 0x2D7320 / 0x2D78C0 - now real-build work (the unit is in src/).
+- SceneTitle (12 asm): the VU0 group 0x29DE40, 0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970,
+  0x2A7270 (backlog); parked LZ family + 0x2A9360.

@@ -1072,6 +1072,18 @@ two reads in the original and use this table:
   every literal user is C (SceneTitle 0x38D680-0x38D7C0: the asm jump tables of
   func_0029DB30 / func_002A6680 migrated, the build was OK before those two were C).
 
+**SceneTitle (batch 63; docs/notes/batch63.md)**
+- *An inline's result multiplied by a table value whose select (byte load, `lui` pair) comes
+  AFTER the inline's code*: give the inline its own statement, `v = st_fmax(0.0f, v - 1.0f); out[1]
+  = v * ST_V3(i)->y;` - in one expression `st_fmax(...) * ST_V3(i)->y` the select is hoisted above
+  the `max.s` (25 bad; the swapped product 26 bad; 0x2A0180, MATCH in 2 runs).
+- *A difference re-loaded in each arm* (`ST_V3(i)->x - ST_V3(k)->x` loaded for the test, then
+  again in every branch): write the expression in the test and in each arm, no local; the
+  `adda.s 0, a; madd.s s, d` of `out = a + s * d` follows from plain `ST_V3(k)->x + s * (...)`.
+- *A variable set on two of three paths* (`if (f6 == 1) m = n - 1; else if (f6 == 2) m = 0;` and
+  then `if (m == k)`): the original leaves it uninitialised on the third path - write it so, no
+  default (0x2A0180).
+
 **StateShop (batch 57; docs/notes/batch57.md; promoted in batch 60)**
 - *Three global stores scheduled in reverse* (the original loads two .sbss words, then stores
   18C5, FA8, FC4): `D_004E2FA8[0] = D_0039C748; D_004E2FC4[0] = D_0039C74D; D_004E18C5[0] = 1;` -
