@@ -82,7 +82,6 @@ extern int D_0039C4C4;          /* .sbss */
    (int: compared signed here), D_004C4130 (Rec240), D_004C3F50 (Rec0F0): types.h;
    D_0057E1B0: effect.h (batch 60) */
 extern const u8 D_0037AE40[];   /* .rodata u8[0xA7] */
-extern int D_004E2FB0[];
 extern u8 D_004E5973[];
 extern u8 D_004E5A9B[];
 extern u8 D_004E5BC3[];

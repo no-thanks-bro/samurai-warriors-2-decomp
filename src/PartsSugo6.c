@@ -44,6 +44,7 @@
 #include "SceneTitle.h" /* func_002A7550 */
 #include "sugoroku.h" /* SgPl / SgGame, D_005BE140 */
 #include "cmnparts.h" /* CpBuf / CpEnt / CP_IMG and the func_001B0E20 .. func_001B1970 draws */
+#include "font.h"     /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 
 /* sprite rectangle: x, y, w, h */
 typedef s16 PsRect[4];
@@ -212,32 +213,18 @@ static inline u32 ps_rand_raw(void) {
 /* texture helpers (tu_00104560 / tu_00104F90, asm) */
 int func_00104B70(void *tim, int vram);
 int func_00104D50(void *tim, int cbp);
-u64 func_00104FF0(void *tim, int vram, int cbp);
-u64 func_00107000(int a, int b);    /* (SceneChapterTitle.c) */
+/* func_00104FF0 / func_00107000 / func_00105730 / func_0030F810: types.h (batch 63) */
 void func_002FB870(u64 *p, int i, int a, int b, int c, int d, int e, int f); /* tu_002F9D10 (asm) */
-/* font.c (asm): text layout (w / h out) and draw; MovieTelop.c declares them with ints for
-   the pointers */
-void func_001475B0(void *msg, void *buf, int w, int *pw, int *ph);
-void func_00146630(void *buf, int x, int y, int a, int *b);
-extern f32 D_0047C0C0[];            /* .bss: text cell width / height (MovieTelop.c) */
-extern f32 D_0047C0C4[];
+/* font.c (asm): func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
+   D_0047C0B4, D_0047C0C0 / C4: font.h (batch 63) */
 void func_0017A1F0(void *cam);      /* MotionManager.c (MmCam *) */
 /* func_001CF320: effect.h (batch 60) */
 void func_002E8E70(void);           /* ModelSugo6.c */
-/* font.c (asm) .bss draw state: colour / mode words set around text draws (MovieTelop.c
-   declares D_0047C0B4 the same way) */
-extern int D_0047C0A4[];
-extern int D_0047C0A8[];
-extern int D_0047C0AC[];
-extern int D_0047C0B0[];
-extern int D_0047C0B4[];
-extern int D_0047C0B8[];
+extern int D_0047C0B8[];            /* font.c .bss draw state (only user) */
 void func_0030B500(void *buf, int x, int y, int a, int *b);   /* font (asm): text draw variants */
 void func_0030B2C0(void *buf, int x, int y, int a, int *b);
-void *func_00105730(void);                  /* (im_manager.c) full-screen GS packet */
 void func_001057D0(void *h, int k);
 void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* tu_001A8A00 frame */
-void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* (saveload) bar */
 int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 /* .rodata pointer words (tu_00308A80's range in the file map; only users here) */
 extern char *const D_00396490;
@@ -269,7 +256,6 @@ typedef struct {
 void func_00143ED0(void *o, int k, int c);
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
 int func_00251250(QVec *out, void *pos);    /* tu_0024xxxx (asm): world -> screen, 0 = off */
-void func_00105AE0(u64 *p);                 /* (tu_00104F90, asm): packet submit (one argument: a1 is not set) */
 /* this unit, still asm */
 void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 void func_002922D0(int k, int x, int y, int a, int b);
@@ -282,7 +268,6 @@ extern u8 D_0038C9F0[];         /* another unit's .rodata: square tables, stride
 extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's map range) */
 extern char *const D_003982A4;
 void func_0019D0B0(void *buf, int n);                                   /* (asm) name of n */
-void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);  /* font.c (asm): boxed text */
 /* tu_0028CC60 (asm, probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
 extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */

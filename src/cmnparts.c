@@ -49,9 +49,6 @@ void func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, int f, f32
 f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, f32 sy);
 int func_0019CDF0(int a);
 int func_001B4EF0(CpLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-int func_00104B00(void *file, int vram, int a);  /* (SceneChapterTitle.c, local) */
-int func_00104E20(void *file, int cbp, int a);
-u64 func_00107000(int a, int b);
 extern int D_0039C3C8; /* .sbss: 1 = the texture goes to VRAM 0x1320 instead of 0x1D00 */
 
 /* interpolator set-up as func_001B2660 / func_001B2840 write it (the store order MWCC

@@ -8,9 +8,10 @@
    side's QVec positions at PbSide + 0x00 / + 0xC0, two marker loops over f180 / f198 with
    func_002D2CF0 / func_00205BD0(k, &m[i]); the frame is 0x3A0: m at 0x50, b[6] at 0x90,
    a[6] at 0x210, t at 0x398). Retry only after the template-copy study.
-   Re-run (in staging: put the function back under its //@ tag; after the promotion against the
-   INCLUDE_ASM line of src/ScenePreBattle.c): mwcc_try.py <unit C file> --variants <this file> --short
-   (needs the staging file's PbMat / PbSide / PbUnit types and the D_0036D450 / func_002D2CF0 /
+   Re-run (batch 63, promoted: against the INCLUDE_ASM line of src/ScenePreBattle.c; score
+   re-measured there, unchanged):
+     tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002D48F0.c --short
+   (needs src/ScenePreBattle.c's PbMat / PbSide / PbUnit types and the D_0036D450 / func_002D2CF0 /
    func_00205BD0 / func_00205D80 / func_00205DC0 declarations). */
 //@ func_002D48F0 0x2d48f0
 //== best

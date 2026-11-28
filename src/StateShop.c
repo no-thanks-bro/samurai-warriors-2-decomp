@@ -203,7 +203,6 @@ extern u8 D_004E18A5[];         /* bit array (bought list 1) */
 extern u8 D_004E18BA[];         /* = SGS->l2E0A */
 extern u8 D_004E18C2[];         /* = SGS->l2E12 */
 extern ShopBits D_004E18C9[];
-extern int D_004E2FC4[];
 extern int D_005D3004[];        /* (tu_002ED2E0) */
 extern u8 D_005EC594[];
 extern u8 D_005EC596[];

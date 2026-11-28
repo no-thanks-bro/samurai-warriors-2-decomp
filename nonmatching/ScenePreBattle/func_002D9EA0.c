@@ -1,7 +1,8 @@
 /* func_002D9EA0 (0x3E0) -- PARKED (batch 62), best 92.3%: 22 bad, orig 246 / comp 248.
-   Re-run (in staging: put the function back under its //@ tag; after the promotion against the
-   INCLUDE_ASM line of src/ScenePreBattle.c): mwcc_try.py <unit C file> --variants <this file> --short
-   (needs the staging file's PbItem / PbChara types and the func_003165C0 / func_00316A80
+   Re-run (batch 63, promoted: against the INCLUDE_ASM line of src/ScenePreBattle.c; score
+   re-measured there, unchanged):
+     tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002D9EA0.c --short
+   (needs src/ScenePreBattle.c's PbItem / PbChara types and the func_003165C0 / func_00316A80
    prototypes).
 
    Everything up to the PL(24) call is exact. What made the head match:

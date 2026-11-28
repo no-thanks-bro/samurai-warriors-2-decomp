@@ -1,7 +1,7 @@
 /* func_002CF4C0 (0x2CF4C0, 0x3A0) -- PARKED, batch 61: best 66.8% (88 bad, comp 232 vs orig 232).
-   Re-run (in staging: put the function back into staging/ScenePreBattle.c under its //@ tag; after
-   the promotion against the INCLUDE_ASM line of src/ScenePreBattle.c):
-     tools/dk.sh python3 tools/mwcc_try.py staging/ScenePreBattle.c --variants staging/nonmatching/ScenePreBattle/func_002CF4C0.c
+   Re-run (batch 63, promoted: against the INCLUDE_ASM line of src/ScenePreBattle.c; score
+   re-measured there, unchanged):
+     tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002CF4C0.c --short
    Fills the two unit lists of a PbSide from the two unit groups D_004C91F0[0] / [1]: kind 0
    (Unit f79 == 0) into f180[] / n1B8, kinds 1 and 2 into f198[] / n1B9, no duplicates.
    Structure and every instruction kind match (4 search loops, the 6x unrolled clear, the

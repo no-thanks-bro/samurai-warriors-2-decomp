@@ -1,13 +1,12 @@
 /* ScenePreBattle.c -- 0x2CDB80-0x2DB8E0 (51 functions, 0xDD60 bytes).
-   Staging copy (harness only, not in the build; batches 61, 62): the pre-battle briefing scene's
-   drawing (interpolated panels through Bullet.c's func_001B4EF0, the font.c text state
-   D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Functions in address order; a
-   function still in asm is a placeholder comment. Notes: docs/notes/batch61.md,
-   docs/notes/batch62.md.
+   Written harness-only in staging (batches 61, 62), promoted into the build in batch 63: the
+   pre-battle briefing scene's drawing (interpolated panels through Bullet.c's func_001B4EF0, the
+   font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
+   docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md.
 
-   Status: 33 of 51 functions MATCH (harness, --data clean), 19,600 bytes; 6 parked
-   (func_002CF4C0, func_002D1A40, func_002D48F0, func_002D6CB0, func_002D9EA0, func_002DAAA0:
-   staging/nonmatching/ScenePreBattle/), 12 not attempted (all 0x550 bytes or more). Every C
+   Status: 33 of 51 functions MATCH, 19,600 bytes; 6 parked (func_002CF4C0, func_002D1A40,
+   func_002D48F0, func_002D6CB0, func_002D9EA0, func_002DAAA0: nonmatching/ScenePreBattle/),
+   12 not attempted (all 0x550 bytes or more). Every C
    function is global (no `static` needed); outside callers: StatePreBattle (asm) for most
    (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
    0x2D6F20 / 0x2DA280 / 0x2DA820, and the C func_002C0490 -> func_002DA990), tu_0023C8C0 (0x2CF860,
@@ -31,6 +30,8 @@
 #include "linkdata.h"     /* func_00102E90 */
 #include "cmnparts.h"     /* CpBuf / CpObj, func_001AEA40 / 0x1AF930 / 0x1B0250 / 0x1B1890 / 0x1B2AA0 */
 #include "sc_ubase.h"     /* UBaseRec, D_004C7850 */
+#include "font.h"         /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
+#include "BriefingCmnParts.h" /* func_0031DD70 */
 
 /* ---- types ---- */
 
@@ -225,20 +226,13 @@ typedef struct {
 
 /* ---- data ---- */
 
-extern int D_004E2FAC[];        /* (sc_ctrl.c: u32 []; StateBattle.c: int []) */
-extern int D_004E2FB0[];        /* (StateBattle.c) */
-extern int D_004E2FC4[];        /* (StateShop.c) */
-extern u8 D_004E2FC3[16];       /* a byte of the 0x4DEAB0 block (sc_ctrl.c: u8 []); sized so
-                                   that the store in func_002CF860's loop kills it (an
-                                   incomplete array is hoisted out of the loop) */
+/* types.h (batch 63): D_004E2FAC (int []), D_004E2FB0, D_004E2FC4, D_004E2FC3[16] (sized: the store
+   in func_002CF860's loop must kill it - an incomplete array is hoisted out of the loop), D_00378680,
+   and the GS / texture helpers func_00105730 (u64 *), func_00105890 (void *), func_00105AE0,
+   func_00104FF0, func_00104B00, func_00104E20, func_00107000, func_001914B0 (void *, void *),
+   func_0030F810. font.h: the font.c draw state and text functions. cmnparts.h: func_001AF1F0. */
+
 extern u64 D_004E3078[];        /* cmnparts.c's work block (CpTex.h[1]): a texture handle */
-extern u8 D_00378680[];         /* .rodata table (MotionManager.c, StateConfig.c, StateShop.c) */
-extern int D_0047C0A4[];        /* font.c .bss draw state (PartsSugo6.c, SceneTitle.c) */
-extern int D_0047C0A8[];
-extern int D_0047C0AC[];
-extern int D_0047C0B0[];
-extern f32 D_0047C0C0[];        /* text cell width / height (MovieTelop.c, PartsSugo6.c) */
-extern f32 D_0047C0C4[];
 extern char *const D_00381AA0;  /* .rodata string pointers (another unit's) */
 extern char *const D_00381AA4;
 extern char *const D_00381AA8;
@@ -275,28 +269,14 @@ extern char *D_0037F7F0[];      /* .rodata record names (another unit's) */
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_001914B0(void *out, void *pos);   /* (sc_ctrl.c: u8 *, ScPt *) */
 int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i of group g */
 u64 func_00107040(u64 h, int id);
-u64 *func_00105730(void);                   /* (im_manager.c: void *) */
 void func_001056F0(u64 *p);
-void func_00105890(u64 *p);                 /* (im_manager.c: void *) */
-void func_00105AE0(u64 *p);                 /* (PartsSugo6.c) */
-u64 func_00104FF0(void *tim, int vram, int cbp);    /* (PartsSugo6.c) */
-int func_00104B00(void *file, int vram, int a);     /* (SceneChapterTitle.c, cmnparts.c) */
-int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmnparts.c) */
-u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c) */
-void func_001475B0(void *msg, void *buf, int w, int *pw, int *ph);  /* font.c (PartsSugo6.c) */
-void func_00146630(void *buf, int x, int y, int a, int *b);
-void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);
-void func_001AF1F0(CpObj *o, int v, int a);     /* (SceneTitle.c) */
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);
 void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);    /* window */
 void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);
-void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);    /* (PartsSugo6.c) */
 void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
 void func_0031DC50(int i, int x, int y, int z, int k, int alpha);
-void func_0031DD70(int a, int b, int c, int d, int e, int f, int g, u8 h);  /* BriefingCmnParts.c */
 int func_0030C1B0(void *o);
 void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
 void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);
@@ -414,7 +394,7 @@ u8 func_002CDB80(int p)
     return 8;
 }
 
-/* func_002CDBF0: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CDBF0);
 
 /* screen position of the world point pos (out = the projected vector); 1 = on screen */
 //@ func_002CEE80 0x2cee80
@@ -431,9 +411,10 @@ int func_002CEE80(QVec *out, void *pos)
     return !(112.0f < fabsf_ee(out->y - 2048.0f));
 }
 
-/* func_002CEF70: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CEF70);
 
-/* func_002CF4C0: asm -- PARKED 66.8% (s-register colouring), staging/nonmatching/ScenePreBattle/func_002CF4C0.c */
+/* func_002CF4C0: NON-MATCHING (66.8% (s-register colouring)), best attempt in nonmatching/ScenePreBattle/func_002CF4C0.c */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CF4C0);
 
 /* the stage's list of up to 8 ids (< 0x38; id 4 only while D_004E2FC3 is clear) */
 //@ func_002CF860 0x2cf860
@@ -549,9 +530,9 @@ void func_002CFE10(int x, int y, int z, int k, u8 alpha)
     func_00314A80(x + 0x6C, y + 5, 0x10, k, 0, v);
 }
 
-/* func_002D0070: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D0070);
 
-/* func_002D0970: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D0970);
 
 /* the header panel: the window (or, in game mode 2, func_0031B040), with n > 0 the round title
    (pack image 0x50 / n + 0x4B / n + 0x4A), and with flag 2 the icon j of the shared table
@@ -635,7 +616,8 @@ void func_002D17C0(PbBar *b)
     func_00105890(p);
 }
 
-/* func_002D1A40: asm -- PARKED 33.9% (tile block schedule), staging/nonmatching/ScenePreBattle/func_002D1A40.c */
+/* func_002D1A40: NON-MATCHING (33.9% (tile block schedule)), best attempt in nonmatching/ScenePreBattle/func_002D1A40.c */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D1A40);
 
 //@ func_002D1EF0 0x2d1ef0
 void func_002D1EF0(CpBuf *b, int c)
@@ -727,11 +709,12 @@ PB_SPRITE(func_002D2890, 0xF88, 0x488, 0x1078, 0x5F8)
 //@ func_002D2AC0 0x2d2ac0
 PB_SPRITE(func_002D2AC0, 0x1E08, 0x1508, 0x1FF8, 0x16F8)
 
-/* func_002D2CF0: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D2CF0);
 
-/* func_002D3850: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D3850);
 
-/* func_002D48F0: asm -- PARKED on sight 49.0% (.data template double copy), staging/nonmatching/ScenePreBattle/func_002D48F0.c */
+/* func_002D48F0: NON-MATCHING (on sight 49.0% (.data template double copy)), best attempt in nonmatching/ScenePreBattle/func_002D48F0.c */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D48F0);
 
 /* the n entries of a list (images of pack b, one PbPos each), each sliding in from x = -160
    two frames after the one before it; the selected ones (SEL sets s) at full brightness, the
@@ -785,7 +768,7 @@ PB_SLIDE(func_002D4CE0, u8 *sel,
 //@ func_002D5160 0x2d5160
 PB_SLIDE(func_002D5160, u8 sel, s = (i == sel) ? 1.0f : 0.45f;)
 
-/* func_002D5580: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D5580);
 
 /* the character page: window, the three images a / c / b, seven labels, the level and the
    second value (colour 1 when func_00311B60 says so), the name, five value bars */
@@ -833,7 +816,7 @@ void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int x, int y, int k, in
     }
 }
 
-/* func_002D6610: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D6610);
 
 /* lays out message msg in a 0x100-byte buffer; 3 lines or more (and split): again with 14-pixel
    cells; *h = the extra height (18 per line after the first), out = the text */
@@ -864,7 +847,8 @@ void func_002D6B70(void *msg, u8 *out, int w, int *h, int split)
     func_00120C98(out, buf);
 }
 
-/* func_002D6CB0: asm -- PARKED 98.7% (one temp register), staging/nonmatching/ScenePreBattle/func_002D6CB0.c */
+/* func_002D6CB0: NON-MATCHING (98.7% (one temp register)), best attempt in nonmatching/ScenePreBattle/func_002D6CB0.c */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D6CB0);
 
 //@ func_002D6F20 0x2d6f20
 void func_002D6F20(int x, int y, int z, int w, u8 alpha, int k, PbList *l, u8 sel, int skip)
@@ -944,13 +928,13 @@ int func_002D7150(char *out, PbUnit *u, u8 *col)
     return 1;
 }
 
-/* func_002D7320: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D7320);
 
-/* func_002D78C0: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D78C0);
 
-/* func_002D7E80: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D7E80);
 
-/* func_002D9010: asm */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D9010);
 
 /* unit u's panel: window, portrait, name, four values with their numbers */
 //@ func_002D9660 0x2d9660
@@ -1065,7 +1049,8 @@ void func_002D9DA0(int x, int y, int z, int w, int h, int k, u8 a, u8 sel, int s
 
 /* player p's character list: the records slide in one per two frames (W.list), the selected
    one (fC4) and the cursor cur marked, then the cursor's record, then (b != 0xFF) the menu */
-/* func_002D9EA0: asm -- PARKED 92.3% (tail register colouring), staging/nonmatching/ScenePreBattle/func_002D9EA0.c */
+/* func_002D9EA0: NON-MATCHING (92.3% (tail register colouring)), best attempt in nonmatching/ScenePreBattle/func_002D9EA0.c */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D9EA0);
 
 //@ func_002DA280 0x2da280
 void func_002DA280(int ch, u8 side)
@@ -1178,7 +1163,8 @@ void func_002DA990(int p0, u8 p1, u8 p2, int p3, int p4, PbTeam *t)
     }
 }
 
-/* func_002DAAA0: asm -- PARKED 89.4% (s0/s1 swap of two locals), staging/nonmatching/ScenePreBattle/func_002DAAA0.c */
+/* func_002DAAA0: NON-MATCHING (89.4% (s0/s1 swap of two locals)), best attempt in nonmatching/ScenePreBattle/func_002DAAA0.c */
+INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002DAAA0);
 
 //@ func_002DAD00 0x2dad00
 void func_002DAD00(CpBuf *pk, CpBuf *b, u8 k)

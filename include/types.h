@@ -703,5 +703,22 @@ typedef struct {
     u8 pad3D[0xF0 - 0x3D];
 } Rec0F0;
 extern Rec0F0 D_004C3F50[];
+/* batch 63 (ScenePreBattle.c promoted; each moved from the other units' local copies) */
+extern int D_004E2FB0[];                    /* game state word (StateBattle.c, ScenePreBattle.c) */
+extern int D_004E2FC4[];                    /* game state word (StateShop.c, ScenePreBattle.c) */
+extern u8 D_004E2FC3[16];                   /* flag byte next to D_004E2FC1 / C2 (sc_ctrl.c stores it,
+                                               ScenePreBattle.c 0x2CF860 re-reads it in a loop with
+                                               pointer stores: SIZED, so the stores kill it; an
+                                               incomplete array would be hoisted) */
+void func_001914B0(void *out, void *pos);   /* tu_00191160, asm (sc_ctrl.c passes u8 * / ScPt *) */
+u64 *func_00105730(void);                   /* full-screen GS packet (im_manager.c, PartsSugo6.c, ScenePreBattle.c;
+                                               was void * in the first two) */
+void func_00105890(void *h);                /* (im_manager.c; ScenePreBattle.c passes a u64 *) */
+void func_00105AE0(u64 *p);                 /* tu_00104F90, asm: packet submit (PartsSugo6.c, SceneTitle.c, ScenePreBattle.c) */
+u64 func_00104FF0(void *tim, int vram, int cbp);    /* (PartsSugo6.c, ScenePreBattle.c) */
+int func_00104B00(void *file, int vram, int a);     /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
+int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
+u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
+void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
 
 #endif /* TYPES_H */

@@ -1,0 +1,25 @@
+#ifndef FONT_H
+#define FONT_H
+/* font.c (0x146...; still asm): the text layout / draw functions and the .bss draw state that
+   several C units use (batch 63, moved from the local copies of PartsSugo6.c, SceneTitle.c,
+   MovieTelop.c and ScenePreBattle.c; all lui-addressed, so incomplete arrays). */
+
+#include "common.h"
+
+/* draw state: colour / mode words set around text draws */
+extern int D_0047C0A4[];        /* (PartsSugo6.c, SceneTitle.c, ScenePreBattle.c) */
+extern int D_0047C0A8[];        /* (PartsSugo6.c, ScenePreBattle.c) */
+extern int D_0047C0AC[];
+extern int D_0047C0B0[];
+extern int D_0047C0B4[];        /* text draw mode (MovieTelop.c, PartsSugo6.c) */
+extern f32 D_0047C0C0[];        /* text cell width / height (MovieTelop.c, PartsSugo6.c,
+                                   SceneTitle.c, ScenePreBattle.c) */
+extern f32 D_0047C0C4[];
+
+/* text layout of msg into buf, w = the line width; *pw / *ph (may be NULL: MovieTelop.c passes
+   0, 0) = the size */
+void func_001475B0(void *msg, void *buf, int w, int *pw, int *ph);
+void func_00146630(void *buf, int x, int y, int a, int *b);
+void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);   /* boxed text */
+
+#endif /* FONT_H */

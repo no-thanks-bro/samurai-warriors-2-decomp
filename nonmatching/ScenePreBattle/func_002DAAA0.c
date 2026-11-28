@@ -1,7 +1,7 @@
 /* func_002DAAA0 (0x2DAAA0, 0x260) -- PARKED, batch 61: best 89.4% (16 bad, comp 151 vs orig 151).
-   Re-run (in staging: put the function back into staging/ScenePreBattle.c under its //@ tag; after
-   the promotion against the INCLUDE_ASM line of src/ScenePreBattle.c):
-     tools/dk.sh python3 tools/mwcc_try.py staging/ScenePreBattle.c --variants staging/nonmatching/ScenePreBattle/func_002DAAA0.c
+   Re-run (batch 63, promoted: against the INCLUDE_ASM line of src/ScenePreBattle.c; score
+   re-measured there, unchanged):
+     tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002DAAA0.c --short
    Residual: s0 / s1 swapped between two locals, nothing else. The original keeps the stage-table
    byte t (D_00378680 row byte 0x1551, the switch value, passed on to func_00318B50) in s0 and the
    clamped level lv (GameChara.f28 / 3, at most 6) in s1; ours the other way round. Instruction

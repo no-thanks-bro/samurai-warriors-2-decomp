@@ -32,6 +32,7 @@ typedef struct {
 
 CpObj *func_001AEA40(int a, int b, int c, int d, int e, int f, int g, int h);
 void func_001AEAF0(CpObj *o, int a, int b, int c, int d, int e, int f, int g, int h);
+void func_001AF1F0(CpObj *o, u16 c, int sel);  /* glyph c set-up (asm; SceneTitle.c, ScenePreBattle.c pass u8 values; u16 = the callee's andi 0xFFFF; batch 63) */
 void func_001AF920(CpObj *o);
 void func_001AF930(CpObj *o, int a);
 /* text glyphs: id = character, pos / x, y, z = position and depth, k = the GS argument passed

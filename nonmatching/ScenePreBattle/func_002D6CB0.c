@@ -1,7 +1,7 @@
 /* func_002D6CB0 (0x2D6CB0, 0x270) -- PARKED, batch 61: best 98.7% (3 bad, comp 156 vs orig 156).
-   Re-run (in staging: put the function back into staging/ScenePreBattle.c under its //@ tag; after
-   the promotion against the INCLUDE_ASM line of src/ScenePreBattle.c):
-     tools/dk.sh python3 tools/mwcc_try.py staging/ScenePreBattle.c --variants staging/nonmatching/ScenePreBattle/func_002D6CB0.c
+   Re-run (batch 63, promoted: against the INCLUDE_ASM line of src/ScenePreBattle.c; score
+   re-measured there, unchanged):
+     tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002D6CB0.c --short
    Residual: one temp register. In the second func_0031DC50 call the original loads a.v[2] straight
    into a1 (`lw a1, 0x298(sp)` ... `addiu a1, a1, -0x10`, b.v[1] loaded into a0 before the addiu);
    ours loads it into a0 and subtracts into a1 (`lw a0, 0x298(sp)` ... `addiu a1, a0, -0x10`, then

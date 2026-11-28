@@ -44,9 +44,6 @@ extern u8 D_004E5BCC[];
 extern u8 D_0039C850;
 extern int D_0039C854;
 
-int func_00104B00(void *file, int vram, int a);
-int func_00104E20(void *file, int cbp, int a);
-u64 func_00107000(int a, int b);
 void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v, int alpha);
 void func_003554A0(int);
 int func_00355870(void);

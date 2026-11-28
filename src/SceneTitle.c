@@ -29,6 +29,7 @@
 #include "ModelManager.h"
 #include "MotionManager.h"
 #include "FlagModel.h"
+#include "font.h"
 
 /* interpolator (0x14), the same layout as Bullet.c's BulletLerp / cmnparts.c's CpLerp */
 typedef struct {
@@ -461,13 +462,9 @@ typedef struct {
     u8 fA;          /* 0xA */
     u8 fB;          /* 0xB */
 } StSave;
-extern int D_0047C0A4[];
-extern f32 D_0047C0C0[];
 extern char *D_00382890[];
 extern char *D_00398228[];
 void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a); /* (PartsSugo6.c) */
-void func_00146630(void *buf, int x, int y, int a, int *b);
-void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);
 char *func_0019D0B0(void *buf, int n);
 char *func_0019D410(void *buf, u8 i);
 char *func_0019D4B0(void *buf, u8 i);
@@ -476,7 +473,6 @@ void func_0030B220(void *s, int x, int y, int a, int b, f32 sc);
 u16 func_0019D220(u8 i);
 u16 func_0019D1E0(u8 i);
 int func_0019CEC0(int a, int b, f32 sc);
-void func_001AF1F0(CpObj *o, int v, int a);
 
 /* frames (60 per second) to minutes, seconds, milliseconds: `p != NULL` keeps the original's
    tests of the callers' stack addresses (a bare `if (p)` is folded away) */
@@ -1450,7 +1446,6 @@ typedef struct {
 } StAnim;
 void func_00143F80(void *a, u32 frame);
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
-void func_00105AE0(u64 *p);
 
 /* draws the title: a random step of the animated texture (f24[2] == 0 stops it), then the
    frame at the title interpolator's rect / alpha (XYZ stored first, as PartsSugo6 PS_SPR_X) */

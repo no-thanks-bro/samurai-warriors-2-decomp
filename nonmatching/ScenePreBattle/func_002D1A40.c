@@ -1,7 +1,8 @@
 /* func_002D1A40 (0x4B0) -- PARKED (batch 62), best 33.9%: 278 bad, orig 298 / comp 295.
-   Re-run (in staging: put the function back under its //@ tag; after the promotion against the
-   INCLUDE_ASM line of src/ScenePreBattle.c): mwcc_try.py <unit C file> --variants <this file> --short
-   (needs the staging file's PbTile type, D_0036D230 and the pb_tile inline below).
+   Re-run (batch 63, promoted: against the INCLUDE_ASM line of src/ScenePreBattle.c; score
+   re-measured there, unchanged):
+     tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002D1A40.c --short
+   (needs src/ScenePreBattle.c's PbTile type, D_0036D230 and the pb_tile inline below).
 
    The structure is right: the first loop (12 x ALPHA packet + texture packet into pk[i], the
    slot stored and re-read around the second func_00107040), the third loop (func_00105AE0) and

@@ -207,7 +207,6 @@ void func_0018C2C0(void);
 void func_00186000(void);
 void func_0018B1B0(void);
 void func_00182500(int a);
-void func_001914B0(u8 *out, ScPt *v);
 void func_001DC0C0(Rec6C *g, int a, int b, int c);
 void func_001DC040(Rec6C *g, int a);
 void func_001DC1B0(Rec6C *g, f32 a);
@@ -230,7 +229,6 @@ extern u8 D_004CA8CA[];
 extern u8 D_004CA8CC[];
 extern u8 D_004E2FB9[];
 extern u8 D_004E2FBA[];
-extern u8 D_004E2FC3[];         /* (D_004E2FC1 / C2 and the Flags16 bytes: types.h) */
 void func_0019CCF0(u8 *a);
 void func_00186470(int a, int b, int *c);
 void func_0023C870(u8 *a, u8 *b);

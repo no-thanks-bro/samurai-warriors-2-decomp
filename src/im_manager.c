@@ -122,14 +122,12 @@ void func_00227E80(Mgr *m, Rec *r);
 void func_00144020(void *p);
 
 void func_00105DD0(u64 *h);
-void *func_00105730(void);
 void *func_00105F20(void);
 void func_00144060(void *a, void *b, int n);
 void func_00228140(Mgr *m);
 f32 func_001DE990(void);
 void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 void func_002281B0(Rec *r, void *src);
-void func_00105890(void *h);
 void func_001057D0(void *h, int k);
 void func_00106080(void *h);
 void func_00105FC0(void *h, int k);

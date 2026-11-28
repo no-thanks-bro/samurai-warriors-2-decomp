@@ -17,6 +17,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"
+#include "font.h"     /* func_001475B0 / func_00146630, D_0047C0B4 / C0 / C4 */
 
 /* Flags4E18F0 D_004E18F0 (f3 = bits 3-4, subtitle setting): include/types.h */
 
@@ -27,8 +28,6 @@ typedef struct {
 } TelopText;
 
 /* text drawing state (other unit, lui-addressed) */
-extern float D_0047C0C0[];
-extern float D_0047C0C4[];
 extern u8 D_0047C0C8[];
 extern u8 D_0047C0C9[];
 extern u8 D_0047C0CA[];
@@ -68,11 +67,8 @@ extern u32 D_00582DD0[];   /* line count */
 extern u32 D_00582DD4[];   /* next line (from 1) */
 extern int D_00582DD8[];
 extern int D_00582DDC[];
-extern int D_0047C0B4[];     /* text draw mode (6 here, 5 after) */
 #define TL ((TelopLayout *)D_0039C5E4)
 
-extern void func_001475B0(void *, void *, int, int, int);
-extern void func_00146630(void *, int, int, int, int *);
 extern void func_001471D0(void *, int *, int *);
 
 void func_001F0D90(int);

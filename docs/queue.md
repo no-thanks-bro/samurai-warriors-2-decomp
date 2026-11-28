@@ -45,7 +45,7 @@ For the model of a promotion see `docs/notes/batch55.md`. Do NOT touch
 Commit: `tools/commit_batch.sh build 60 "<what>" staging/StateShop.c staging/StateBattle.c staging/nonmatching/StateShop staging/nonmatching/StateBattle`.
 Expected: +54 functions, 56 C units.
 
-### [ ] 63 | real build | promote ScenePreBattle, then SceneTitle 0x2A0180
+### [x] 63 | real build | promote ScenePreBattle, then SceneTitle 0x2A0180
 
 Needs: 60 and 62 ticked.
 
