@@ -482,7 +482,16 @@ def write_ninja(objs: list, units: list, tunits: list) -> None:
            "AS $in")
     # tools/cc.py = mwccgap (MWCC + INCLUDE_ASM transplant) + .rodata alignment fix
     # + check that the C object only has data in the sections units.csv gives it.
-    n.rule("cc", "python3 tools/cc.py $in $out --mwcc $mwcc --data=$datasects -- $cflags", "CC $in")
+    # Dependencies (docs/build.md "Dependencies"): besides the implicit inputs of each
+    # build line (headers present when configure.py ran, INCLUDE_ASM .s files, tools/cc.py),
+    # every compile writes a depfile listing all include/*.h, include/*.inc and src/*.h that
+    # exist at that moment; ninja keeps it in .ninja_deps, so a header created after the
+    # last configure.py run is a dependency from the next compile of each unit on.
+    # SW2_CC_ID puts the compiler id of config/compiler.txt into the command (ninja
+    # rebuilds an object whose command changed, as it does for $cflags).
+    n.rule("cc", f"SW2_CC_ID={MWCC_ID} python3 tools/cc.py $in $out --mwcc $mwcc --data=$datasects -- $cflags"
+           " && echo \"$out: $$(ls include/*.h include/*.inc src/*.h 2>/dev/null | tr '\\n' ' ')\" > $out.d",
+           "CC $in", depfile="$out.d", deps="gcc")
     n.rule("mwcc_setup", f"rm -rf {MWCC_TMP} && mkdir -p {MWCC_TMP} && cp -p {MWCC_SRC}/* {MWCC_TMP}/",
            "copy compiler to /tmp")
     n.rule("ld", f"${{cross}}ld $ldflags -T {UNDEF_SYMS} -T {UNDEF_FUNCS} -T {LD_SCRIPT} -Map {MAP} -o $out",

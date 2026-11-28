@@ -59,12 +59,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 11.533% — 1,056 / 4,974 game functions, 255,472 / 2,215,120 bytes** in
-matching C inside the real build (52 C units), sha1 OK after a FORCED rebuild of every C
-object (`touch src/*.c`), and all 52 units pass `mwcc_try.py --data` (re-verified by the
-main session 2026-11-28 after batch 50).
-Waiting outside the build: `staging/PartsSugo6.c` (48+ of 87 functions, being extended
-by batch 51).
+complete. **Progress: 11.652% — 1,060 / 4,974 game functions, 258,112 / 2,215,120 bytes** in
+matching C inside the real build (52 C units), sha1 OK, and all 52 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 52; a
+touched header now recompiles all 52 C objects).
+Waiting outside the build: `staging/PartsSugo6.c` (61+ of 87 functions, ~26 KB, being
+extended by batch 53).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -95,35 +95,34 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 51 (agent a719c7b9fc1b5d925, harness-only, capped at 20 functions): continues
-  `staging/PartsSugo6.c` (untried functions < 0x400, then 0x28DA20, then 0x29C020)
-  → `docs/notes/batch51.md`.
-- Batch 52 (the only agent in the real build, capped): FIRST fix the build gap — ninja
-  does not rebuild a C object when only a header changes (make every C object depend on
-  the headers) — then more of `cmnparts.c` (26 of 40 are C): 0x1B2840, 0x1B2660,
-  0x1AFF60, 0x1B2AA0, then 0x1B0E20 (the sprite primitive) and 0x1AF990 as static C
-  (unblocks the parked 0x1B0150).
-- **Until the header-dependency fix is in: verify with `touch src/*.c` before `ninja`.**
+- Batch 53 (agent aa5ceb3c913c3e826, harness-only, capped at 8 functions): large-function
+  pass on `staging/PartsSugo6.c` — 0x294590 and 0x2948C0 first (they own the format
+  strings sandwiched between C-owned data), then 0x29BD70, 0x28DA20, 0x29C020
+  → `docs/notes/batch53.md`.
+- Batch 54 (the only agent in the real build, capped at 30 functions / 8 runs each): opens
+  `SceneTitle.c` (0x29DAD0–0x2A93A0, 71 functions, 47,312 B) directly in the build.
 - Then: promote PartsSugo6 (sugoroku header; switch to `include/cmnparts.h` — known
   disagreements: 0x1B1890's 8th parameter is `int` (wrapper 0x28CD90 needs `int a`);
-  0x1B0E20's 12th and 0x1B15B0's 4th parameters are `u8 *col`; the `D_005C127A`
-  conflict with ModelSugo6); ModelSugo6's last 6; effect's last 5 eligible; sc_ctrl's
+  0x1B0E20's 12th and 0x1B15B0's 4th parameters are `u8 *col`; the `D_005C127A` conflict
+  with ModelSugo6; the rodata/sdata ordering constraint); cmnparts' remainder (30 of 40
+  are C: six of ≥ 0x400 incl. 0x1B04F0, probably a sibling of the parked 0x1AF990, which
+  blocks 0x1AFF60 and 0x1B0150); ModelSugo6's last 6; effect's last 5 eligible; sc_ctrl's
   last 33; ObjAction 0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8;
   tu_00332E20; MotionManager's 11 large VU0 functions; more named units (StateShop,
-  SceneTitle, StateBattle, ScenePreBattle, …) and unnamed `tu_*` units — open each with
-  its 30 smallest functions (draft-all), one struct per work block, linkage decided
-  early, sibling families first (write a family as one macro).
-- Still-unexplained residual classes: GPR colouring with no call involved (~17 parked),
-  scheduling (~11), FPU colouring (5), .data template double copy (now 5: effect ×3,
-  tu_00151020, cmnparts ×2 — a study candidate), commutative operand order (3), stack
-  frame / spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding,
+  StateBattle, ScenePreBattle, …) and unnamed `tu_*` units — open each with its 30
+  smallest functions (draft-all), one struct per work block, linkage decided early,
+  sibling families first (one macro per family); open API units early.
+- Still-unexplained residual classes: GPR colouring with no call involved (~18 parked,
+  incl. cmnparts 0x1AF990 which blocks two more), scheduling (~13), FPU colouring (5),
+  .data template double copy (5 — a study candidate), commutative operand order (3),
+  stack frame / spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding,
   opposite-pragma selects (1), unrolled-init-loop index form (1).
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
-- Open tool work: header dependencies in `configure.py` (batch 52); `mwcc_try.py` shows a
-  missing float prototype only as a bad score (the link fails with `fptodp`); it reads a
-  `//@` tag inside `#if 0`; `rodata_range.py` (item sizes; extern tables; folded
+- Open tool work: `configure.py` warns about a static K&R function (`func_0017A530`,
+  harmless); `mwcc_try.py` shows a missing float prototype only as a bad score and reads
+  a `//@` tag inside `#if 0`; `rodata_range.py` (item sizes; extern tables; folded
   labels); `--data` spacing check. `tools/split_stats.py` / `tools/shift_test.py` not
   re-run since per-unit asm.
 
@@ -540,8 +539,27 @@ Number: `tools/dk.sh ninja progress`.
   the build together with those two functions as C (or with those strings defined in C
   in address order); `.sdata` has the same issue around 0x39C170.
   Promotion list: `docs/notes/batch51.md`.
+- 2026-11-28: **Batch 52** → 11.652% (1,060 functions). **Build gap fixed** in
+  `configure.py`: the `cc` rule now writes a depfile listing every header that exists at
+  compile time (the static header list was frozen at configure time, so a header created
+  later — like `cmnparts.h` — was a dependency of nothing), and the compiler id is part
+  of the command; proven with a breakage test (a `#error` in a new header now fails the
+  build). `cmnparts.c` is 30 of 40 (+4 of 6 attempted, incl. the sprite primitive
+  0x1B0E20); parked: 0x1AF990 (67.6%, register colouring; blocks 0x1AFF60 at 95.1% and
+  0x1B0150 at 90.8%). `CpLerp lerp[5]`, `CpFont` added. Notes: `docs/notes/batch52.md`.
 
 ## Lessons learned
+
+- The dependency gap was narrower than first described: existing headers WERE tracked;
+  only headers created after the last `configure.py` run were not. Depfiles written at
+  compile time close it. A header edit now costs ~28 s (all 52 C units rebuild).
+- For a multi-record init, write the stores grouped as the original has them (all "from"
+  groups, then all "to" groups, records in order 0, 2, 1, 3) — store order follows the
+  source; loads of the same global in several branches come from an inline helper with
+  early returns.
+- A parked large function can block several small ones (cmnparts 0x1AF990 → 0x1AFF60,
+  0x1B0150): GPR colouring "from the first instruction on" in a VU0 function is the
+  residual to study next if it recurs in its probable sibling 0x1B04F0.
 
 - **Data ownership constrains promotion order.** A unit's C-emitted rodata / sdata must
   form one contiguous range, so a function that owns an item cannot be promoted while a

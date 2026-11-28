@@ -65,9 +65,17 @@ void func_001B18F0(CpBuf *p, int i, int x, int y, int z, int w, int h, int u, in
                    int vh, int a, int b, int c);
 void func_001B1AF0(CpBuf *p, int i, int *w, int *h);
 void func_001B2600(CpBuf *p, int i, int *w, int *h);
+/* glyph b (and glyph func_0019CDF0(a) from the second packet p + 0x50 if a != b) at pos,
+   advancing pos->x; *out (may be NULL) = the width drawn; returns 1 or 2 glyphs (batch 52) */
+int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32 *out, f32 sx,
+                  f32 sy); /* pos: a QVec (x, y, z) */
+/* the window: func_001B2660 resets its four parts, func_001B2840 also sets up image i of p,
+   func_001B2AA0 draws parts i0..i3 (and image i4 if img) and steps it (batch 52) */
+void func_001B2660(void);
 void func_001B2820(void);
-int func_001B2AA0(int a, int b, int c, int d, int e, int f, int g, int h);
-int func_001B2CC0(int a, int b, int c, int d, int e, int f, int g);
+void func_001B2840(CpBuf *p, int i);
+int func_001B2AA0(CpBuf *p, int i0, int i1, int i2, int i3, int i4, int c, int img);
+int func_001B2CC0(CpBuf *p, int i0, int i1, int i2, int i3, int i4, int c);
 void func_001B2CE0(int k);
 void func_001B2D40(void);
 void func_001B2E60(void);

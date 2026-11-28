@@ -1,6 +1,6 @@
 /* cmnparts.c -- 0x1AE940-0x1B2E80 (40 functions, 0x4540 bytes): the common UI-parts drawing API
-   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C.
-   Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py; docs/notes/batch50.md.
+   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30.
+   Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py; docs/notes/batch50.md, batch52.md.
 
    Data of this unit (all still owned by the asm side / splat):
      .bss    0x4E2FE0-0x4E3090  the work block D_004E2FE0 (CpWork below)
@@ -10,6 +10,7 @@
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
+#include "macros.h"     /* SCE_GS_SET_RGBAQ / UV / XYZ */
 #include "cmnparts.h"
 
 /* the unit's .bss work block, 0x4E2FE0-0x4E3090 */
@@ -18,18 +19,20 @@ typedef struct {
     int f18;        /* 0xA8 D_004E3088 */
     u8 *buf;        /* 0xAC D_004E308C: 0x87 images of 0x1600 bytes (func_001AE940) */
 } CpTex;
+/* interpolator of Bullet.c's func_001B4EF0 (Bullet.c: BulletLerp): cur[] moves towards tgt[],
+   alpha a0 towards a1, over len frames; time counts frames */
 typedef struct {
-    u8 f00[0x28];   /* 0x00 D_004E2FE0 (func_001B2840 / func_001B2AA0) */
-    u8 f28[0x50];   /* 0x28-0x77 D_004E3008..D_004E3057 (func_001B2660) */
-    u8 pad78[8];
-    s16 f80;        /* 0x80-0x8A: set by func_001B29D0 */
-    s16 f82;
-    s16 f84;
-    s16 f86;
-    u8 f88;
-    u8 f89;
-    u8 f8A;
-    u8 f8B;
+    s16 cur[4];     /* x, y, w, h */
+    s16 tgt[4];
+    u8 a0;          /* 0x10 */
+    u8 a1;          /* 0x11 */
+    u8 len;         /* 0x12 */
+    u8 time;        /* 0x13 */
+} CpLerp;
+typedef struct {
+    u8 f00[0x28];   /* 0x00 D_004E2FE0 (not used by the functions in C) */
+    CpLerp lerp[5]; /* 0x28-0x8B D_004E3008..: four window parts (func_001B2660) + one image
+                       (func_001B2840 / func_001B29D0), drawn by func_001B2AA0 */
     u8 f8C;         /* 0x8C D_004E306C */
     u8 f8D;         /* 0x8D D_004E306D */
     u8 pad8E[2];
@@ -45,9 +48,46 @@ u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp); /* 
 void func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, int f, f32 sx, f32 sy);
 f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, f32 sy);
 int func_0019CDF0(int a);
+int func_001B4EF0(CpLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
+int func_00104B00(void *file, int vram, int a);  /* (SceneChapterTitle.c, local) */
+int func_00104E20(void *file, int cbp, int a);
+u64 func_00107000(int a, int b);
+extern int D_0039C3C8; /* .sbss: 1 = the texture goes to VRAM 0x1320 instead of 0x1D00 */
+
+/* interpolator set-up as func_001B2660 / func_001B2840 write it (the store order MWCC
+   schedules from depends on this statement order: all FROMs, then all TOs, parts 0, 2, 1, 3) */
+#define CP_LERP_FROM(l, x, y, w, h, a) \
+    (l).cur[0] = (x);                  \
+    (l).cur[1] = (y);                  \
+    (l).cur[2] = (w);                  \
+    (l).cur[3] = (h);                  \
+    (l).time = 0;                      \
+    (l).a0 = (a)
+#define CP_LERP_TO(l, x, y, w, h, b, n) \
+    (l).tgt[0] = (x);                   \
+    (l).tgt[1] = (y);                   \
+    (l).tgt[2] = (w);                   \
+    (l).tgt[3] = (h);                   \
+    (l).a1 = (b);                       \
+    (l).len = (n)
 
 /* .data of the asm side (0x361E70.., the font state; 0x363610-0x3636B0 this unit) */
-extern u64 D_00361E70[];
+typedef struct {
+    u64 tex;        /* 0x00 D_00361E70: texture handle */
+    u64 tex2;       /* 0x08 D_00361E78: second texture handle (-1 = none) */
+    u16 (*cell)[2]; /* 0x10 per-glyph texel position {u, v} (flagged codes) */
+    int f14;
+    u8 *width;      /* 0x18 D_00361E88: glyph widths */
+    u16 tw;         /* 0x1C texture width */
+    u16 th;         /* 0x1E texture height */
+    u16 cw;         /* 0x20 cell width */
+    u16 ch;         /* 0x22 cell height */
+    u16 f24;
+    u16 f26;
+    u16 cols;       /* 0x28 D_00361E98: cells per row */
+    u16 rows;       /* 0x2A D_00361E9A */
+} CpFont;
+extern CpFont D_00361E70;
 extern u64 D_00361E78[];
 extern u8 *D_00361E88[];
 extern u16 D_00361E98[];
@@ -161,7 +201,59 @@ void func_001B0D90(int a, int x, int y, int z, int k, int col, int ocol, int alp
     func_001B0C70(a, x - v, y, z, k, col, ocol, alpha, sx, sy);
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B0E20);
+/* the sprite primitive: texture upload, then an RGBAQ / UV / XYZ2 sprite packet; texel rectangle
+   (u, v)-(u + uw, v + vh) (-1 = the image size - 1), size w x h (-1 = the image size), y scaled
+   640/480 * 448/512 and divided by the SPR 0x154 word (as SceneChapterTitle.c 0x355230);
+   c != 0: (x, y) is the centre */
+//@ func_001B0E20 0x1b0e20
+void func_001B0E20(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
+                   int uw, int vh, u8 *col, int b, int c) {
+    TexInfo *t = func_001072C0(tim);
+    int a;
+    int k;
+    u64 *p;
+
+    if (D_0039C3C8 == 1) {
+        a = func_00104B00(tim, 0x1320, b);
+    } else {
+        a = func_00104B00(tim, 0x1D00, b);
+    }
+    k = func_00104E20(clut, 0x3FFC, b);
+    p = func_00105980(func_00107000(a, k), 0);
+    p[4] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], col[3], 0x3F800000);
+    if (uw == -1) {
+        uw = t->w - 1;
+    }
+    if (vh == -1) {
+        vh = t->h - 1;
+    }
+    p[5] = SCE_GS_SET_UV((u << 4) | 8, (v << 4) | 8);
+    p[7] = SCE_GS_SET_UV(((uw + u) << 4) | 8, ((vh + v) << 4) | 8);
+    if (w == -1) {
+        w = t->w;
+    }
+    if (h == -1) {
+        h = t->h;
+    }
+    if (c != 0) {
+        int y0 = y - h / 2;
+        int x0 = x - w / 2;
+        p[6] = SCE_GS_SET_XYZ((x0 << 4) + 0x7000,
+                              ((y0 * 640 / 480 * 448 / 512) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                              0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(((w + x0) << 4) + 0x7000,
+                              (((h + y0) * 640 / 480 * 448 / 512) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                              0xFFFE - z);
+    } else {
+        p[6] = SCE_GS_SET_XYZ((x << 4) + 0x7000,
+                              ((y * 640 / 480 * 448 / 512) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                              0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(((w + x) << 4) + 0x7000,
+                              (((h + y) * 640 / 480 * 448 / 512) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                              0xFFFE - z);
+    }
+    func_00105A20(p, b);
+}
 
 //@ func_001B1300 0x1b1300
 void func_001B1300(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
@@ -257,7 +349,18 @@ void func_001B2600(CpBuf *p, int i, int *w, int *h) {
     *h = t->h - 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B2660);
+/* the four window parts slide in: from 0x10 / 0x28 above (or 0x10 / 0x28 below) in 15 frames */
+//@ func_001B2660 0x1b2660
+void func_001B2660(void) {
+    CP_LERP_FROM(D_004E2FE0.lerp[0], 0, -0x10, 0x168, 0x28, 0x80);
+    CP_LERP_FROM(D_004E2FE0.lerp[2], 0, -0x28, 0x130, 0x38, 0x80);
+    CP_LERP_FROM(D_004E2FE0.lerp[1], 0x98, 0x168, 0x168, 0x28, 0x80);
+    CP_LERP_FROM(D_004E2FE0.lerp[3], 0xD0, 0x170, 0x130, 0x38, 0x80);
+    CP_LERP_TO(D_004E2FE0.lerp[0], 0, 0, 0x168, 0x28, 0x80, 0xF);
+    CP_LERP_TO(D_004E2FE0.lerp[2], 0, 0, 0x130, 0x38, 0x80, 0xF);
+    CP_LERP_TO(D_004E2FE0.lerp[1], 0x98, 0x158, 0x168, 0x28, 0x80, 0xF);
+    CP_LERP_TO(D_004E2FE0.lerp[3], 0xD0, 0x148, 0x130, 0x38, 0x80, 0xF);
+}
 
 //@ func_001B2820 0x1b2820
 void func_001B2820(void) {
@@ -265,7 +368,37 @@ void func_001B2820(void) {
     D_004E2FE0.f8D = 0xF;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B2840);
+//@ func_001B2840 0x1b2840
+void func_001B2840(CpBuf *p, int i) {
+    CpWork *w = &D_004E2FE0;
+    int ww;
+    int hh;
+    if (p != NULL) {
+        func_001B2820();
+        func_001B2600(p, i, &ww, &hh);
+        CP_LERP_FROM(w->lerp[0], 0, -0x10, 0x168, 0x28, 0x80);
+        CP_LERP_FROM(w->lerp[2], 0, -0x28, 0x130, 0x38, 0x80);
+        CP_LERP_FROM(w->lerp[1], 0x98, 0x168, 0x168, 0x28, 0x80);
+        CP_LERP_FROM(w->lerp[3], 0xD0, 0x170, 0x130, 0x38, 0x80);
+        /* the image: not moving yet (func_001B29D0 sets its target), h written before w */
+        w->lerp[4].cur[0] = 0xC;
+        w->lerp[4].tgt[0] = 0xC;
+        w->lerp[4].cur[1] = -0x28;
+        w->lerp[4].tgt[1] = -0x28;
+        w->lerp[4].cur[3] = hh;
+        w->lerp[4].tgt[3] = hh;
+        w->lerp[4].cur[2] = ww;
+        w->lerp[4].tgt[2] = ww;
+        w->lerp[4].len = 0;
+        w->lerp[4].time = 0;
+        w->lerp[4].a0 = 0;
+        w->lerp[4].a1 = 0;
+        CP_LERP_TO(w->lerp[0], 0, 0, 0x168, 0x28, 0x80, 0xF);
+        CP_LERP_TO(w->lerp[2], 0, 0, 0x130, 0x38, 0x80, 0xF);
+        CP_LERP_TO(w->lerp[1], 0x98, 0x158, 0x168, 0x28, 0x80, 0xF);
+        CP_LERP_TO(w->lerp[3], 0xD0, 0x148, 0x130, 0x38, 0x80, 0xF);
+    }
+}
 
 //@ func_001B29D0 0x1b29d0
 void func_001B29D0(CpWork *w, CpBuf *p, int i) {
@@ -286,12 +419,12 @@ void func_001B29D0(CpWork *w, CpBuf *p, int i) {
         func_001B2600(p, i, &ww, &hh);
         b = hh; /* read before the stores (stores through w would order the loads after them) */
         a = ww;
-        w->f80 = 0xC;
-        w->f82 = 0xC;
-        w->f84 = a;
-        w->f86 = b;
-        w->f89 = 0x80;
-        w->f8A = 0xF;
+        w->lerp[4].tgt[0] = 0xC;
+        w->lerp[4].tgt[1] = 0xC;
+        w->lerp[4].tgt[2] = a;
+        w->lerp[4].tgt[3] = b;
+        w->lerp[4].a1 = 0x80;
+        w->lerp[4].len = 0xF;
     } else if (w->f8C == 1) {
         w->f8C = 4;
     } else if (w->f8C == 2) {
@@ -299,10 +432,35 @@ void func_001B29D0(CpWork *w, CpBuf *p, int i) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B2AA0);
+/* draws the four window parts (images i0..i3 of p) and, if img, image i4 through the
+   interpolators, then steps the image's state (func_001B29D0) */
+//@ func_001B2AA0 0x1b2aa0
+int func_001B2AA0(CpBuf *p, int i0, int i1, int i2, int i3, int i4, int c, int img) {
+    CpWork *w = &D_004E2FE0;
+    s16 r[4];
+    u8 a;
+    if (p == NULL) {
+        return 0;
+    }
+    a = 0x80;
+    func_001B4EF0(&w->lerp[2], r, &a, 0, 1.0f);
+    func_001B1890(p, i0, r[0], r[1], 0, r[2], r[3], a, c, 0);
+    func_001B4EF0(&w->lerp[3], r, &a, 0, 1.0f);
+    func_001B1890(p, i1, r[0], r[1], 0, r[2], r[3], a, c, 0);
+    func_001B4EF0(&w->lerp[0], r, &a, 0, 1.0f);
+    func_001B1890(p, i2, r[0], r[1], 0, r[2], r[3], a, c, 0);
+    func_001B4EF0(&w->lerp[1], r, &a, 0, 1.0f);
+    func_001B1890(p, i3, r[0], r[1], 0, r[2], r[3], a, c, 0);
+    if (img != 0) {
+        func_001B4EF0(&w->lerp[4], r, &a, 0, 1.0f);
+        func_001B1890(p, i4, r[0], r[1], 0, r[2], r[3], a, c, 0);
+    }
+    func_001B29D0(w, p, i4);
+    return 1;
+}
 
 //@ func_001B2CC0 0x1b2cc0
-int func_001B2CC0(int a, int b, int c, int d, int e, int f, int g) {
+int func_001B2CC0(CpBuf *a, int b, int c, int d, int e, int f, int g) {
     return func_001B2AA0(a, b, c, d, e, f, g, 1);
 }
 
