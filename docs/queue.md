@@ -118,7 +118,7 @@ C is not solved).
 Notes → `docs/notes/batch70.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 70 "<what>" staging/SceneCharaSel.c`.
 
-### [ ] 72 | harness-only | StatePreBattle from scratch (staging)
+### [x] 72 | harness-only | StatePreBattle from scratch (staging)
 
 New file `staging/StatePreBattle.c` for the unit StatePreBattle.c: text
 0x22FAA0–0x234E40, 27 functions (`grep -n StatePreBattle config/file_map.csv`: rodata
