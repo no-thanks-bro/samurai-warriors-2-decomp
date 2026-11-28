@@ -85,6 +85,10 @@ them into the guide.
 - For a function made of several independent parts that each have 2–4 plausible
   spellings, generate the combinations into one `--variants` file from a small
   dictionary per part (batch 64: both multi-part functions matched in 6–9 runs this way).
+- Harness agent: the real-build agent's `configure.py` regenerates `asm/`, so for a short
+  time a lookup (funcasm / refs / grep in `asm/`) can say "not found" or "0 users". Copy
+  your unit's asm into your scratch directory at the start, and re-run any empty lookup
+  before believing it.
 - Set parameter widths from the callee's entry code (`sb` / `andi` = u8, `sw` = int).
 - For runs of field stores use `tools/store_decode.py`; `MATCH*` there means two stores
   are swapped. Always include the natural source order among the variants.
