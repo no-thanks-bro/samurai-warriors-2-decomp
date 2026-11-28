@@ -102,14 +102,14 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-11-28): the 5-hour limit cut batches 58 and 59 off mid-work; after the
-reset the user said "continue" and both agents were resumed in the same chat (their
-partial work was on disk: `src/SceneTitle.c`, `tools/store_decode.py`,
-`staging/StateBattle.c`). The loop is running again — the earlier "wrap up" request is
-over. Batches 56 and 57 are done and committed. If a new chat finds this text, the chat
-was cut off before batches 58 / 59 were committed: check `git status`, run the verify
-command (`docs/playbook.md` §4; for a staging file the `mwcc_try.py` line there), commit
-what passes (park or revert what does not), then go on with batch 60.**
+**Wrap-up in progress (2026-11-28): the user asked to let the running batches 58 and 61
+finish, NOT to start batch 60, and then stop; the user will say when to continue.
+Batches 56, 57 and 59 are done and committed. (Earlier the same day the 5-hour limit cut
+batches 58 and 59 off; both were resumed in the same chat after the reset.) If a new chat
+finds this text, the chat was cut off before batches 58 / 61 were committed: check
+`git status`, run the verify command (`docs/playbook.md` §4; for a staging file the
+`mwcc_try.py` line there), commit what passes (park or revert what does not), then go on
+with batch 60.**
 
 Next free batch number: **62**. "Large" function = 0x400 bytes or more.
 
