@@ -100,7 +100,7 @@ Commit extra paths: `staging/SceneStageSel.c staging/nonmatching/SceneStageSel s
 
 ## Harness-only lane
 
-### [ ] 66 | harness-only | SceneStageSel from scratch (staging)
+### [x] 66 | harness-only | SceneStageSel from scratch (staging)
 
 New file `staging/SceneStageSel.c` for the unit SceneStageSel.c: text 0x2B03C0–0x2B6E30,
 38 functions (`grep -n SceneStageSel config/file_map.csv`: rodata 0x38DC10–0x38DDAF, one
