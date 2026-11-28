@@ -41,6 +41,7 @@
 #include "ScenePreBattle.h" /* func_002DA280 */
 #include "SceneStageSel.h"  /* func_002B6C40 */
 #include "sc_ctrl.h"       /* func_00183090 (batch 71) */
+#include "SceneCharaSel.h"  /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680 (batch 73) */
 
 /* ---- types ---- */
 
@@ -246,10 +247,7 @@ extern u8 D_004E584B[];         /* .bss flag byte (func_002E3A40; D_004E5723: ty
    func_00244080 / func_002445C0: SeManager.h; func_0030C0C0 / func_0030C100: types.h;
    func_0031DD50: BriefingCmnParts.h) */
 void func_001A2830(ShopRec19 *r);
-void func_002AF330(void);
-void func_002AF3A0(void);
-void func_002AF460(void);
-void func_002AF680(void);
+/* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680: SceneCharaSel.h (batch 73) */
 void func_002ED2E0(int);
 void func_00311E40(ShopPl *p, int chara);
 void func_00311EE0(u8 *l);

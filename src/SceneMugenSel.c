@@ -30,6 +30,7 @@
 #include "cmnparts.h"     /* CpBuf, CP_IMG, func_001B1460 / 0x1B1890 / 0x1B18F0 */
 #include "font.h"         /* func_00146F10, the draw state D_0047C0A4 .. D_0047C0B0 */
 #include "SceneTitle.h"   /* func_002A6F90, func_002A75A0 */
+#include "SceneCharaSel.h" /* func_002A93F0, func_002AABA0, D_005C1B04 (batch 73) */
 #include "SceneMugenSel.h"
 
 /* ---- types ---- */
@@ -91,7 +92,7 @@ typedef struct {
 /* ---- data ---- */
 
 extern s16 D_004E0FF0[];        /* .bss game-state word (D_004DEAB0 + 0x2540): highest floor */
-/* D_005C1B04 (another scene's parts pack): SceneTitle.h (batch 69) */
+/* D_005C1B04 (SceneCharaSel's parts pack): SceneCharaSel.h (batch 73) */
 extern u8 D_005C1CD6[];         /* .bss (SceneCharaSel) */
 extern u8 D_005C1CDC[];         /* .bss (SceneCharaSel) */
 extern u8 D_0039C29C[];         /* .sdata colour bytes (only the address is used) */
@@ -112,8 +113,7 @@ extern char D_00398E20[];       /* .rodata "%2d" (func_00324F80) */
 int func_001B4EF0(MsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 void func_0030EE30(int x, int y, int z, int w, int h, int alpha, int k);    /* window (tu_0030D340) */
 void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, int c);
-void func_002AABA0(s16 *r, int a, int c);                       /* SceneCharaSel (asm) */
-void func_002A93F0(int i, s16 *r, int a, int c, int b);         /* SceneCharaSel (asm) */
+/* func_002AABA0 / func_002A93F0: SceneCharaSel.h (batch 73) */
 /* (types.h, batch 71: func_003238C0, func_0031DC50, func_0030B610, func_0030B500, D_00397810,
    D_00388EC0) */
 void func_00147060(char *msg, int x, int y, int w, int h, int k, int c);  /* font.c (asm) */

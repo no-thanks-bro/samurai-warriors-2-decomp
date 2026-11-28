@@ -27,7 +27,8 @@
 #include "types.h"
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1460 .. func_001B1AF0 */
-#include "SceneTitle.h"   /* func_002A6F90, D_005C1B04 */
+#include "SceneTitle.h"   /* func_002A6F90 */
+#include "SceneCharaSel.h" /* func_002ABF20, D_005C1B04 (batch 73) */
 #include "SceneStageSel.h"
 
 /* ---- types ---- */
@@ -106,8 +107,7 @@ extern char D_0038DDA0[];       /* .rodata "SceneStageSel.c" */
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(SsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_002ABF20(s16 *r, int a, int b, int c);                /* SceneCharaSel (asm) */
-/* func_0030C130: types.h; D_005C1B04: SceneTitle.h (batch 69) */
+/* func_0030C130: types.h; func_002ABF20, D_005C1B04: SceneCharaSel.h (batch 73) */
 
 /* ---- functions of this unit ---- */
 

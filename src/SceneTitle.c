@@ -444,7 +444,7 @@ typedef struct {
 } StSave;
 extern char *D_00382890[];
 extern char *D_00398228[];
-void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a); /* (PartsSugo6.c) */
+/* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
 char *func_0019D0B0(void *buf, int n);
 char *func_0019D410(void *buf, u8 i);
 char *func_0019D4B0(void *buf, u8 i);

@@ -226,7 +226,7 @@ extern int D_0047C0B8[];            /* font.c .bss draw state (only user) */
 /* func_0030B500 (font (asm): text draw variants): types.h (batch 71) */
 void func_0030B2C0(void *buf, int x, int y, int a, int *b);
 void func_001057D0(void *h, int k);
-void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* tu_001A8A00 frame */
+/* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
 int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 /* .rodata pointer words (tu_00308A80's range in the file map; only users here) */
 extern char *const D_00396490;

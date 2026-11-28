@@ -5,10 +5,7 @@
    puts the cursor on the character in D_0039C710's slot; k != 0 skips D_004E2DF0 and puts the
    cursor on D_0039C714; modes 1 / 2 the same without the slot test; mode 3 skips characters a
    board-game player already has (SG_GAME->pl[j].fD, j < func_003271D0()).
-   Re-run (in staging: put the `//== best` function in place of the placeholder in a scratch copy
-   of staging/SceneCharaSel.c as a `//@ func_002AD970 0x2ad970` tagged definition, then
-   --variants against that copy (checked so, 99.4%); after the promotion against the INCLUDE_ASM
-   line of src/SceneCharaSel.c):
+   Re-run (batch 73: promoted; against the INCLUDE_ASM line of src/SceneCharaSel.c, 99.4%):
      tools/dk.sh python3 tools/mwcc_try.py src/SceneCharaSel.c --variants nonmatching/SceneCharaSel/func_002AD970.c --short
    Solved (exact): the slot map as an inline with a 26-case switch (`int s = 0;` and `case 0:
    s = 0; break;` - a bare `case 0: break;` drops the original's empty `b join; nop` block and

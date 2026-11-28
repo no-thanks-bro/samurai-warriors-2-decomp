@@ -742,5 +742,7 @@ char *func_0019D260(u8 *buf, int id);       /* item name into buf, asm (ScenePre
 extern u8 D_004E5723[];                     /* .bss flag byte (SceneStageSel.c) */
 extern char *D_0037FAE0[];                  /* .rodata string pointer table (ScenePreBattle.c; StateShop asm too) */
 void func_001A4910(int a);                  /* tu_001A1EB0, asm (StateDemo.c) */
+/* batch 73 (SceneCharaSel.c promoted; moved from the other units' local copies) */
+void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* frame, tu_001A8A00, asm (PartsSugo6.c, SceneTitle.c) */
 
 #endif /* TYPES_H */

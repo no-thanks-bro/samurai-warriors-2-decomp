@@ -1,9 +1,9 @@
 /* func_002AF680 (0x2AF680, 0x190) -- PARKED, batch 70: best 97.0% (3 bad, comp 99 vs orig 100).
    The draw dispatcher of SceneCharaSel (StateShop.c calls it).
-   Re-run (in staging: put the `//== best` function below in place of the placeholder in a
-   scratch copy of staging/SceneCharaSel.c, as a `//@ func_002AF680 0x2af680` tagged definition,
-   then --variants against that copy (checked so, 97.0%); after the promotion against the
-   INCLUDE_ASM line of src/SceneCharaSel.c):
+   Re-run (batch 73: promoted; against the INCLUDE_ASM line of src/SceneCharaSel.c). Batch 73
+   measured 95.0% (7 bad): besides the addu below, the func_002ABF20 call now loads a2 (the
+   f1D8 byte) before a0 (&r) - the same in staging before the promotion, so a header change
+   between batches 70 and 72 moved it (not investigated):
      tools/dk.sh python3 tools/mwcc_try.py src/SceneCharaSel.c --variants nonmatching/SceneCharaSel/func_002AF680.c --short
    Everything is exact except ONE instruction: the original tests the game mode word with
    `lw v1, D_004E2DC0; addu v1, v1, $zero; sltiu at, v1, 2; beqz at` (a range test 0..1 that

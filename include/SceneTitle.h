@@ -28,10 +28,11 @@ void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b);
 /* (batch 67, moved from StateBattle.c's local list) */
 void func_002A8DC0(void);
 void func_002A8ED0(void);
-/* (batch 69) a parts pack pointer in SceneTitle's .bss (0x5C1834-0x5C1BF8; set by asm), drawn
-   from by SceneMugenSel.c and SceneStageSel.c; struct CpBuf = cmnparts.h CpBuf */
+/* (batch 73) the frame of image 0x4B (ST_FRAME; SceneCharaSel.c) */
+void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a);
+/* struct CpBuf = cmnparts.h CpBuf (StObj below). D_005C1B04, which batch 69 put here, is
+   SceneCharaSel's: SceneCharaSel.h (batch 73) */
 struct CpBuf;
-extern struct CpBuf *D_005C1B04[];
 
 /* (batch 71, moved from SceneTitle.c) the interpolator (0x14; the layout of Bullet.c's
    func_001B4EF0 record - SceneMugenSel.c's MsLerp is this type) and the title object

@@ -27,11 +27,7 @@ typedef struct {
     int f8;       /* 0x08 */
 } TelopText;
 
-/* text drawing state (other unit, lui-addressed) */
-extern u8 D_0047C0C8[];
-extern u8 D_0047C0C9[];
-extern u8 D_0047C0CA[];
-extern u8 D_0047C0CB[];
+/* text colour bytes D_0047C0C8 .. D_0047C0CB: font.h (batch 73) */
 
 extern int D_0039C5E0;      /* mode: 0 off, 1, 2, 3 */
 extern u8 *D_0039C5E4;      /* D_00582B70[0] entries of 0x238 bytes */
@@ -69,7 +65,7 @@ extern int D_00582DD8[];
 extern int D_00582DDC[];
 #define TL ((TelopLayout *)D_0039C5E4)
 
-extern void func_001471D0(void *, int *, int *);
+/* func_001471D0: font.h (batch 73) */
 
 void func_001F0D90(int);
 void func_001F0E10(void);

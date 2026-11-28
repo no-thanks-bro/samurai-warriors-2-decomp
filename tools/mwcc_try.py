@@ -23,7 +23,8 @@ Examples
 --variants FILE: FILE holds versions of ONE function, each after a line `//== NAME`.
 Text before the first `//==` is put in front of every version (extra externs, helpers);
 a `//@ NAME 0xADDR` line there (or -f NAME) says which function. Each version replaces
-that function's INCLUDE_ASM line or its //@-tagged definition in SRC (rest of the unit
+that function's INCLUDE_ASM line, its staging placeholder comment (`/* NAME: asm */`,
+`/* NAME: asm -- PARKED ... */`) or its //@-tagged definition in SRC (rest of the unit
 unchanged), all are compiled in parallel, and one line per version is printed
 (status, bad, compiled length, score; COMPILE ERROR with the message).
 
@@ -489,10 +490,14 @@ def split_variants(path):
 
 
 def substitute(src_text, name, addr, body):
-    """src_text with function `name` (its INCLUDE_ASM line, or its //@-tagged definition up
-    to the next `}` in column 0) replaced by `body`; None if neither is found."""
+    """src_text with function `name` (its INCLUDE_ASM line, a staging placeholder comment
+    `/* name: asm */` / `/* name: asm -- PARKED ... */` (may run over several lines; the
+    form tools/promote.py reads), or its //@-tagged definition up to the next `}` in
+    column 0) replaced by `body`; None if none is found."""
     tagline = "//@ %s %#x\n" % (name, addr)
     m = re.search(r'^INCLUDE_ASM\("[^"]+",\s*%s\);[^\n]*\n' % re.escape(name), src_text, re.M)
+    if not m:
+        m = re.search(r'^/\* %s: asm(?: \*/| --.*?\*/)[^\n]*\n' % re.escape(name), src_text, re.M | re.S)
     if m:
         return src_text[:m.start()] + tagline + body.rstrip() + "\n" + src_text[m.end():]
     m = re.search(r"^//@\s*%s\s+0x[0-9A-Fa-f]+[^\n]*\n" % re.escape(name), src_text, re.M)
@@ -534,7 +539,7 @@ def run_variants(a):
         # the shared text (externs, helpers) goes in front of each variant
         txt = substitute(src_text, name, addr, (prefix.strip() + "\n\n" if prefix.strip() else "") + body)
         if txt is None:
-            sys.exit("--variants: %s has neither an INCLUDE_ASM line nor a //@-tagged definition in %s" % (name, a.src))
+            sys.exit("--variants: %s has no INCLUDE_ASM line, placeholder comment or //@-tagged definition in %s" % (name, a.src))
         d = os.path.join(outdir, "v%02d" % k)
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, os.path.basename(src))

@@ -15,11 +15,18 @@ extern int D_0047C0B4[];        /* text draw mode (MovieTelop.c, PartsSugo6.c) *
 extern f32 D_0047C0C0[];        /* text cell width / height (MovieTelop.c, PartsSugo6.c,
                                    SceneTitle.c, ScenePreBattle.c) */
 extern f32 D_0047C0C4[];
+/* (batch 73) text colour bytes r, g, b, a (MovieTelop.c, SceneCharaSel.c) */
+extern u8 D_0047C0C8[];
+extern u8 D_0047C0C9[];
+extern u8 D_0047C0CA[];
+extern u8 D_0047C0CB[];
 
 /* text layout of msg into buf, w = the line width; *pw / *ph (may be NULL: MovieTelop.c passes
    0, 0) = the size */
 void func_001475B0(void *msg, void *buf, int w, int *pw, int *ph);
 void func_00146630(void *buf, int x, int y, int a, int *b);
 void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);   /* boxed text */
+void func_001471D0(void *s, int *w, int *h);    /* size of a laid-out text (batch 73: MovieTelop.c,
+                                                   SceneCharaSel.c) */
 
 #endif /* FONT_H */

@@ -38,6 +38,11 @@ keys is written; the version name joins the keys (`pc_og_012`). A value may span
 lines: when @{NAME} stands alone on its line, the value's later lines get its indentation.
 A value may itself contain @{OTHER} (expanded too). More than --max versions (default 200)
 is refused - narrow the selection.
+
+@{NAME} in the shared head works too (batch 73): such a head is expanded per version and
+written in front of that version's BASE (its //@ tag lines stay shared). mwcc_try.py puts
+the shared text and the version together in place of the function either way, so a
+prototype or inline with a placeholder may sit in the head or in BASE.
 """
 import argparse
 import itertools
@@ -115,8 +120,8 @@ def main():
     ap.add_argument("--max", type=int, default=200, help="refuse more versions than this (default 200)")
     a = ap.parse_args()
     head, base, parts = parse(a.template)
-    used = PH.findall(base) + [n for _, (kind, d) in parts.items() if kind == "dict"
-                               for _, t in d for n in PH.findall(t)]
+    used = PH.findall(base) + PH.findall(head) + [n for _, (kind, d) in parts.items() if kind == "dict"
+                                                  for _, t in d for n in PH.findall(t)]
     if a.list:
         for name, (kind, data) in parts.items():
             ks = keys_of(kind, data)
@@ -144,11 +149,25 @@ def main():
         total *= len(l)
     if total > a.max:
         sys.exit("%d versions (more than --max %d): narrow the selection" % (total, a.max))
+    # A head with @{...} cannot stay shared: its //@ tag lines stay in front of the first
+    # //== line, the rest of it is expanded per version and put before the version's BASE.
+    vhead = ""
+    if PH.search(head):
+        keep = [l for l in head.split("\n") if re.match(r"\s*//@", l)]
+        vhead = "\n".join(l for l in head.split("\n") if not re.match(r"\s*//@", l)).strip("\n")
+        head = "\n".join(keep)
+        for l in vhead.split("\n"):
+            for n in PH.findall(l):
+                if n not in parts:
+                    sys.exit("template head: @{%s} (line `%s`): no such part" % (n, l.strip()))
     out = [head.rstrip("\n") + "\n" if head.strip() else ""]
     for combo in itertools.product(*lists):
         vals = {n: value(parts[n][0], parts[n][1], k) for n, k in zip(names, combo)}
         vname = "_".join(k for n, k in zip(names, combo) if n in used or not used) or "base"
-        out.append("//== %s\n%s\n" % (vname, subst(base, vals)))
+        body = subst(base, vals)
+        if vhead:
+            body = subst(vhead, vals) + "\n\n" + body
+        out.append("//== %s\n%s\n" % (vname, body))
     txt = "".join(out)
     if a.out:
         open(a.out, "w", encoding="latin-1").write(txt)

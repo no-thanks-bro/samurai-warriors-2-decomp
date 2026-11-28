@@ -5,10 +5,7 @@
    "%s" / "%s(%s)" title from the 14-byte records at D_0038C9F0 + 0xB / + 0x46B (names in
    D_00382A60[]), and five bars (func_001ADFA0) from the game state's per-character record
    (D_004DEAB0 + 0xEC * id: f24 / 99999, f04 / 320, f08 / 320, f0C / 200, f10 / 200).
-   Re-run (in staging: put the `//== best` function in place of the placeholder in a scratch copy
-   of staging/SceneCharaSel.c as a `//@ func_002AB6A0 0x2ab6a0` tagged definition, then
-   --variants against that copy (checked so, 95.8%); after the promotion against the INCLUDE_ASM
-   line of src/SceneCharaSel.c):
+   Re-run (batch 73: promoted; against the INCLUDE_ASM line of src/SceneCharaSel.c, 95.8%):
      tools/dk.sh python3 tools/mwcc_try.py src/SceneCharaSel.c --variants nonmatching/SceneCharaSel/func_002AB6A0.c --short
    Exact: everything except the `"%s(%s)"` call of ids 0x14 / 0x15. Found on the way: `u8 a`
    (and `u8 alpha` for func_0031DC50: the original passes a unmasked to it and to
@@ -56,7 +53,11 @@ static inline char *cs_nmb(int k)
 {
     return D_00382A60[((CsSqTbl *)D_0038C9F0)->b[k].fB];
 }
-void func_0031DC50(int i, int x, int y, int z, int k, u8 alpha);
+/* batch 73: types.h (batch 71) declares func_0031DC50 with `int alpha`; this attempt needs u8
+   (int gives 93.3%), so it calls the u8 prototype under another name - harness only (the
+   jal target is masked); a build would need the prototype settled or a symbol alias */
+void func_0031DC50_u8(int i, int x, int y, int z, int k, u8 alpha);
+#define func_0031DC50 func_0031DC50_u8
 //@ func_002AB6A0 0x2ab6a0
 //== best
 void func_002AB6A0(s16 *r, u8 a)

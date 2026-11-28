@@ -1,24 +1,25 @@
 /* SceneCharaSel.c -- 0x2A93A0-0x2AF810 (25 functions, 0x6470 bytes).
-   Staging copy (harness only, not in the build; batch 70): the character select (StateShop.c
+   Written in staging by batch 70 (harness only), promoted in batch 73: the character select (StateShop.c
    calls the load / set-up / free / draw entry points, the asm tu_00278E50 the rest). One work
    block D_005C1B00 (CsWork: the parts pack, 23 interpolators, the phase / cursor bytes and the
    character list), the game state D_004DEAB0 (item records at 0x254A, flag bits at 0x2144).
-   Functions in address order; a function still in asm is a placeholder comment.
+   Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch70.md.
 
    Status: 16 of 25 functions MATCH (harness, --data clean: the one C literal), 15 of the 16
-   functions under 0x400 bytes plus func_002ABF20 (0x450); 3 parked in
-   staging/nonmatching/SceneCharaSel/ (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%,
+   functions under 0x400 bytes plus func_002ABF20 (0x450); 3 parked (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%,
    func_002AB6A0 0x660 95.8%); 6 large ones not attempted (func_002A9410 0x8A0, func_002A9CB0
    0x7C0 VU0, func_002AA470 0x730 VU0, func_002AABA0 0xB00, func_002AC6E0 0xE40 VU0,
-   func_002ADEE0 0x1440). No statics, no pragmas.
+   func_002ADEE0 0x1440). No statics, no pragmas. The parked attempts are in
+   nonmatching/SceneCharaSel/.
 
    Data (docs/notes/batch70.md):
      .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
              but the block's labels D_005C1B00 / D_005C1B04 / D_005C1C48 ... are this unit's;
              D_005C1B04 / D_005C1CD6 / D_005C1CDC / D_005C1CF7 are also read by other units)
      .sbss   0x39C710 / 0x39C714 (u8)
-     .rodata "SceneCharaSel.c" D_0038DB80 (C literal; its only user is func_002AF330) */
+     .rodata "SceneCharaSel.c" D_0038DB80 (C literal; its only user is func_002AF330;
+             config/units.csv range 0x38DB80-0x38DB90) */
 
 #include "common.h"
 #include "macros.h"
@@ -26,7 +27,8 @@
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1890 */
 #include "font.h"         /* func_00146630, the draw state D_0047C0A4 .. D_0047C0B0 */
-#include "SceneTitle.h"   /* func_002A6F90, func_002A7550 */
+#include "SceneTitle.h"   /* func_002A6F90, func_002A7550, func_002A7790 */
+#include "SceneCharaSel.h" /* this unit's functions other units call, D_005C1B04 (batch 73) */
 #include "sugoroku.h"     /* SG_GAME (the board-game players; the parked func_002AD970) */
 
 /* ---- types ---- */
@@ -81,10 +83,7 @@ extern u8 D_0039C1A0[8];        /* .sdata template of func_002ABF20's CsT8 (size
 extern u8 D_0036CB50[];         /* .data template of func_002ABF20's CsT16 */
 extern u8 D_0039C710;           /* .sbss */
 extern u8 D_0039C714;           /* .sbss */
-extern u8 D_0047C0C8[];         /* .bss font colour bytes (MovieTelop.c) */
-extern u8 D_0047C0C9[];
-extern u8 D_0047C0CA[];
-extern u8 D_0047C0CB[];
+/* the font colour bytes D_0047C0C8 .. D_0047C0CB: font.h (batch 73) */
 extern char *const D_0038910C;  /* .rodata string pointers (another unit's) */
 extern char *const D_00389114;
 extern char *const D_00380EF0;  /* .rodata the choice labels' strings (another unit's) */
@@ -94,19 +93,16 @@ extern char *const D_00380EFC;
 
 /* ---- functions of other units ---- */
 
-void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a); /* SceneTitle.c (C) */
 int func_001B4EF0(CsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_001471D0(void *s, int *w, int *h);                    /* font.c (MovieTelop.c) */
 char *func_0019D120(char *buf, int id);                         /* tu_0019D020 (asm) */
-void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a); /* tu_001A8A00 frame */
 void func_002916A0(int a, int b, int c);    /* PartsSugo6 (asm; the parked func_002AF680) */
 int func_003271D0(void);                    /* tu_00327170 (asm; lbu getters, but the callers */
 int func_003271E0(void);                    /* use the value unmasked: int; func_002AF680) */
-void func_0030C130(void);                   /* (types.h since batch 69, same type) */
+/* (SceneTitle.h: func_002A7790; font.h: func_001471D0; types.h: func_001A9110, func_0030C130) */
 
 /* ---- functions of this unit ---- */
 
-void func_002AABA0(s16 *r, int a, int c);
+/* func_002AABA0, func_002ABF20 and the entry points: SceneCharaSel.h */
 void func_002AB6A0(s16 *r, u8 a);           /* u8: see its parked attempt */
 void func_002ADEE0(int k);                  /* the phase switch (asm): `sb a0, phase` */
 
@@ -171,15 +167,16 @@ void func_002A93F0(int i, s16 *r, int a, int c, int b)
     func_002A93A0(i, r, a, c, b);
 }
 
-/* func_002A9410: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9410);
 
-/* func_002A9CB0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9CB0);
 
-/* func_002AA470: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AA470);
 
-/* func_002AABA0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AABA0);
 
-/* func_002AB6A0: asm -- PARKED 95.8% (argument order of the "%s(%s)" sprintf), staging/nonmatching/SceneCharaSel/func_002AB6A0.c */
+/* func_002AB6A0: NON-MATCHING (95.8% (argument order of the "%s(%s)" sprintf)), best attempt in nonmatching/SceneCharaSel/func_002AB6A0.c */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AB6A0);
 
 /* the two character pictures of the cursor (interpolators 15 / 14), the step's previous
    character first */
@@ -371,7 +368,7 @@ void func_002AC540(void)
     D_0047C0CB[0] = 0x80;
 }
 
-/* func_002AC6E0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AC6E0);
 
 /* step forward (phase 0xF: the choice; 9 / 0xA / 0xD / 0xE / 0x10: the character list) */
 //@ func_002AD520 0x2ad520
@@ -430,9 +427,10 @@ void func_002AD960(void)
     D_0039C714 = 0;
 }
 
-/* func_002AD970: asm -- PARKED 99.4% (D_0039C710 load in the delay slot or a1 / a2 swapped), staging/nonmatching/SceneCharaSel/func_002AD970.c */
+/* func_002AD970: NON-MATCHING (99.4% (D_0039C710 load in the delay slot or a1 / a2 swapped)), best attempt in nonmatching/SceneCharaSel/func_002AD970.c */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AD970);
 
-/* func_002ADEE0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002ADEE0);
 
 //@ func_002AF320 0x2af320
 u8 func_002AF320(void)
@@ -542,4 +540,5 @@ void func_002AF4B0(void)
     }
 }
 
-/* func_002AF680: asm -- PARKED 97.0% (one addu v1, v1, $zero of the mode range test), staging/nonmatching/SceneCharaSel/func_002AF680.c */
+/* func_002AF680: NON-MATCHING (97.0% (one addu v1, v1, $zero of the mode range test)), best attempt in nonmatching/SceneCharaSel/func_002AF680.c */
+INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AF680);

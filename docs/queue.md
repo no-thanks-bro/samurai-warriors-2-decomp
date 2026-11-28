@@ -20,7 +20,7 @@ Next free batch number: **79**.
 
 ## Real-build lane
 
-### [ ] 73 | real build | promote SceneCharaSel, two tool fixes, SceneStageSel's non-VU0 large functions
+### [x] 73 | real build | promote SceneCharaSel, two tool fixes, SceneStageSel's non-VU0 large functions
 
 1. `staging/SceneCharaSel.c` → `src/SceneCharaSel.c` with `tools/promote.py`, following
    the promotion list of `docs/notes/batch70.md` (16 of 25 functions; three parked
