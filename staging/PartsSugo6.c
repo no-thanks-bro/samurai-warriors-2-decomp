@@ -1,19 +1,23 @@
 /* PartsSugo6.c -- 0x28CD50-0x29D080 (87 functions, 66,352 bytes).
-   Staging copy (harness only, not in the build; batches 45, 47, 51): the board-game (sugoroku)
+   Staging copy (harness only, not in the build; batches 45, 47, 51, 53): the board-game (sugoroku)
    mode's 2D parts (sprites drawn through cmnparts.c). Functions in address order; a
    function still in asm is a placeholder comment. Notes: docs/notes/batch45.md, batch47.md,
-   batch51.md.
+   batch51.md, batch53.md.
 
-   Status: 61 of 87 functions MATCH (harness, --data clean), 26,080 bytes; 3 parked in `#if 0`
-   at their places (func_00298390, func_0029A6F0, func_0029B0B0). `static`: func_0029BA10
-   (above its only caller func_0029C020, still asm). No pragmas. Families written as macros:
-   PS_FRAME (the six 0x810-byte frames), PS_SPR / PS_SPR_X (one sprite, two store orders).
-   func_0028CE50's int `c` follows its float parameters; func_0028CF00's colour argument is a
-   `u8 *`; func_00105AE0 takes one argument.
+   Status: 64 of 87 functions MATCH (harness, --data clean), 31,872 bytes; 5 parked in `#if 0`
+   at their places (func_00294590, func_00298390, func_0029A6F0, func_0029B0B0, func_0029C020).
+   `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
+   Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
+   (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
+   func_0028CE50's and func_0028CD50's int `c` follow their float parameters; func_0028CF00's
+   colour argument is a `u8 *`; func_00105AE0 takes one argument.
 
    Data the C emits: .rodata "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 /
-   293AB0 are its only users), .rodata jump table 0x38D2B0 (0x18, func_00296C30), .sdata
-   template 0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50). Data used through externs:
+   293AB0 are its only users), "%02d" 0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18,
+   func_00296C30); .sdata templates 0x39C148 / 150 / 158 / 160 / 168 (8 each, func_002948C0) and
+   0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50); .data template 0x36CB10 (0x10, s16[8],
+   func_002948C0). "%5d" 0x38D2A0 (func_00294590, parked) is still asm data.
+   Data used through externs:
      .bss 0x5C1290-0x5C1834  D_005C1290, the unit's work block (PsWork, 0x5A4); its img[]
                              (0x5C1294) is also read by tu_0028CC60, f75 (0x5C1305) and 0x5C1310
                              by tu_0027C110
@@ -24,13 +28,16 @@
      .data 0x3690F0          D_003690F0[8] key offsets (StateConfig.c)
      .bss 0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
      .rodata                 "%4d" 0x38D2C8 (also func_00297CC0, asm) and string-pointer words
-                             D_00396490/94, D_003982AC/B0, D_00398300..14, D_003893C4 */
+                             D_00396490/94, D_003982A0/A4/AC/B0, D_00398300..14, D_003893C4;
+                             D_0038C9F0 (square tables, another unit), D_0038D300 (vector)
+     .sbss 0x39C4C0          D_0039C4C0, the current camera pointer (MotionManager.c etc.) */
 
 #include "common.h"
 #include "linkdata.h"
 #include "macros.h"
 #include "types.h"
 #include "vu0.h"
+#include "effect.h"   /* func_001CF1F0 */
 
 /* cmnparts image pack (loaded file): entry i's image is at buf + size * e[i].idx */
 typedef struct {
@@ -68,14 +75,41 @@ typedef struct {
     u8 time;
 } PsLerp;
 typedef struct {
-    u8 cam[0x240];    /* 0x000 D_005C1310 */
-    u8 pad240[0x264 - 0x240];
+    u8 cam[0x1C0];    /* 0x000 D_005C1310: MmCam (0x240) */
+    f32 eye[4];       /* 0x1C0 D_005C14D0: MmCam.eye */
+    f32 at[4];        /* 0x1D0 D_005C14E0: MmCam.at */
+    u8 cam1E0[0x240 - 0x1E0];
+    f32 f240[4];      /* 0x240 */
+    f32 f250[4];      /* 0x250 */
+    int f260;         /* 0x260 */
     PsPadW padw;      /* 0x264 D_005C1574 */
-    PsLerp lerp[6];   /* 0x288 D_005C1598 .. 0x2EC D_005C15FC (lerp[5] also tu_00327170)
-                         [I: count; 0x288 / 0x29C / 0x2EC used here] */
-    u8 pad300[0x507 - 0x300];
+    PsLerp lerp[6];   /* 0x288 D_005C1598 .. 0x2EC D_005C15FC (lerp[5] also tu_00327170;
+                         all six set by func_0029BD70) */
+    u8 f300;          /* 0x300 */
+    u8 pad301[0x500 - 0x301];
+    s16 f500;         /* 0x500 */
+    s16 f502;         /* 0x502 */
+    u8 f504;          /* 0x504 */
+    u8 f505[2];       /* 0x505: cleared by func_00118BC0 */
     u8 f507;          /* 0x507 D_005C1817 */
 } PsSub;
+/* PsSub seen past its 0x508 bytes: func_0029BD70 writes PsWork 0x589 .. 0x595 through its PsSub
+   pointer (PsWork.f588 / f589 are PsSub + 0x508 / 0x509). [promotion: PsSub probably extends
+   over PsWork 0x588 .. 0x596; then f588 / f589 become PsSub members] */
+typedef struct {
+    u8 pad[0x509];
+    u8 f509;          /* 0x509 = PsWork.f589 */
+    u8 pad50A[2];
+    u8 f50C;
+    u8 f50D;
+    u8 f50E;
+    u8 f50F;
+    u8 f510;
+    u8 pad511[3];
+    u8 f514;
+    u8 f515;
+} PsSubT;
+#define PS_SUBT(s) ((PsSubT *)(s))
 
 /* .bss 0x5C1290-0x5C1834: the unit's work block (splat labels D_005C1290 / 1294 / 12FC / 1300 /
    1304 .. 130A / 1310 .. 1821 are its members). img[] (0x5C1294) is also read by the two
@@ -111,7 +145,11 @@ typedef struct {
     u8 fD;          /* 0x2E5D + 0x30 * j */
     u8 fE;
     u8 fF;          /* 0x2E5F + 0x30 * j: board square (players on one square are spread out) */
-    u8 pad10[0x12];
+    u8 pad10;
+    u8 f11[3];      /* 0x2E61 + 0x30 * j: squares of the three side pieces (func_0029C020) */
+    u8 f14;         /* 0x2E64 + 0x30 * j (ModelSugo6.c: second piece model) */
+    u8 f15;         /* 0x2E65 + 0x30 * j: count of icons drawn by func_002948C0 */
+    u8 pad16[0xC];
     u8 f22;         /* 0x2E72 + 0x30 * j: object index */
     u8 f23;         /* 0x2E73 + 0x30 * j: piece colour */
     SgBits f24;     /* 0x2E74 + 0x30 * j */
@@ -130,7 +168,11 @@ typedef struct {
     u8 ord[4];      /* 0x00 D_005C127A: player order */
     u8 turn;        /* 0x04 D_005C127E: current turn index into ord[] */
     u8 size;        /* 0x05 D_005C127F: 1 = big board */
-    u8 pad06[0x10];
+    u8 pad06[7];
+    SgBits f0D;     /* 0x0D D_005C1287 (b1 / b2 / b3 pick an icon in func_002948C0) */
+    u8 f0E;         /* 0x0E D_005C1288 */
+    u8 f0F;         /* 0x0F D_005C1289: a player index (func_002948C0) */
+    u8 pad10[6];
 } SgTurn;
 extern SgTurn D_005C127A;
 #define SG_CUR (D_005C127A.ord[D_005C127A.turn])
@@ -141,6 +183,8 @@ typedef struct {
     f32 f44;
     f32 f48;
     f32 f4C;
+    u8 pad50[0x270 - 0x50];
+    f32 pos[4];     /* 0x270 */
 } PsObjB;           /* ModelSugo6.c SgObjB (0x2A0) */
 typedef struct {
     u8 m[0x5C0];    /* ModelInst m[4] */
@@ -148,9 +192,15 @@ typedef struct {
     int f5D0[4];    /* 0x5D0: 8 = not drawn */
 } PsObjE;           /* ModelSugo6.c SgObjE (0x5E0) */
 typedef struct {
+    u8 m[0x170];    /* ModelInst */
+    f32 pos[4];     /* 0x170 */
+    f32 f180[4];
+} PsObjD;           /* ModelSugo6.c SgObjD (0x190) */
+typedef struct {
     void *a[2];
     PsObjB *b[4];   /* 0x008 D_005C5C38 */
-    u8 pad18[0x188 - 0x18];
+    u8 pad18[0x158 - 0x18];
+    PsObjD *d[4][3]; /* 0x158 D_005C5D88 */
     PsObjE *e;      /* 0x188 D_005C5DB8 */
     u8 pad18C[0x1F0 - 0x18C];
 } PsSgBlk;          /* = ModelSugo6.c SgBlk (0x1F0) */
@@ -160,7 +210,7 @@ extern PsSgBlk D_005C5C30;
    pointer stores (an incomplete array would not be) */
 typedef struct {
     PsObjE *e;      /* 0x188 D_005C5DB8 */
-    void *f;        /* 0x18C D_005C5DBC */
+    PsObjD *f;      /* 0x18C D_005C5DBC */
     void *mdl0;     /* 0x190 D_005C5DC0 */
 } PsSgE;
 extern PsSgE D_005C5DB8;
@@ -169,7 +219,8 @@ extern u8 D_005BE140[];
 /* the same 0x30-byte player records seen from 0x2E48: pad key bytes at +5 (0x2E4D + 0x30 * j),
    indexed through D_003690F0[] [I: the record really starts at 0x2E48?] */
 typedef struct {
-    u8 pad0[5];
+    int f0;         /* 0x2E48 + 0x30 * j: a signed amount (func_002948C0 prints it, < 0 in colour 1) */
+    u8 pad4;
     u8 key[0x2B];
 } SgKey;
 typedef struct {
@@ -271,9 +322,21 @@ void func_00298590(int k, int x, int y, int a, int b);
 void func_00289970(int n, int *out);        /* tu_00289490 (asm): players in rank order */
 void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
+/* batch 53 */
+extern u8 D_0038C9F0[];         /* another unit's .rodata: square tables, strides 3 and 14 (as ModelSugo6.c) */
+extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's map range) */
+extern char *const D_003982A4;
+void func_0019D0B0(void *buf, int n);                                   /* (asm) name of n */
+void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);  /* font.c (asm): boxed text */
+/* tu_0028CC60 (asm, probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
+void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
+extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */
+void func_00179EC0(void *cam);  /* MotionManager.c (MmCam *): camera defaults */
+void func_00299BF0(u8 a);       /* this unit (asm): board-UI mode switch (0 .. 0xE) */
+void func_002E8D30(f32 t);      /* ModelSugo6.c */
 
 //@ func_0028CD50 0x28CD50
-void func_0028CD50(int i, f32 *pos, int a, int b, int c, f32 sx, f32 sy) {
+void func_0028CD50(int i, f32 *pos, int a, int b, f32 sx, f32 sy, int c) {
     func_001B1460(PS_PACK, i, pos, a, c, b, sx, sy);
 }
 
@@ -434,7 +497,58 @@ u64 func_0028D1C0(int i, int a) {
 //@ func_0028D210 0x28D210
 PS_FRAME(func_0028D210, 0x70, 0x10, 0x10, 8, 0x10, 0x10, 8, 0x88, 0x108, 0x188, 0x88, 0x108, 0x188)
 
-/* func_0028DA20: asm */
+/* func_0028DA20: the frame family's 0xBD0 relative (PS_FRAME's 3 x 3 layout and order; image 0x98,
+   every column the whole texture width): the middle column is PF_SPRITE, the side pieces are
+   4-vertex strips (func_00105C70 / func_00105D10, 0x18 bytes per vertex: RGBAQ, UV, XYZ) whose
+   alpha fades from 0 at the outer edge (c0 = left vertices, c1 = right vertices). */
+#define PF_C0 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000)
+#define PF_C1 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000)
+#define PF_STRIP(c0, c1, u0, v0, u1, v1, xa, ya, xb, yb)                  \
+    p = func_00105C70(tex, 0);                                            \
+    p[4] = c0;                                                            \
+    p[7] = c1;                                                            \
+    p[10] = c0;                                                           \
+    p[13] = c1;                                                           \
+    p[5] = SCE_GS_SET_UV(u0, v0);                                         \
+    p[8] = SCE_GS_SET_UV(u1, v0);                                         \
+    p[11] = SCE_GS_SET_UV(u0, v1);                                        \
+    p[14] = SCE_GS_SET_UV(u1, v1);                                        \
+    p[6] = SCE_GS_SET_XYZ(PF_X(xa), PF_Y(ya), 0xFFFE - z);                \
+    p[9] = SCE_GS_SET_XYZ(PF_X(xb), PF_Y(ya), 0xFFFE - z);                \
+    p[12] = SCE_GS_SET_XYZ(PF_X(xa), PF_Y(yb), 0xFFFE - z);               \
+    p[15] = SCE_GS_SET_XYZ(PF_X(xb), PF_Y(yb), 0xFFFE - z);               \
+    func_00105D10(p, a);
+//@ func_0028DA20 0x28DA20
+void func_0028DA20(int x, int y, int z, int w, int h, int alpha, int a) {
+    u64 tex = func_0028D1C0(0x98, a);
+    int sy = y * 640 / 480 * 448 / 512;
+    int cw;
+    int ch;
+    int x2;
+    int x3;
+    u64 *p;
+    h = h * 640 / 480 * 448 / 512;
+    if (w < 0xC) {
+        w = 0xC;
+    }
+    if (h < 0xC) {
+        h = 0xC;
+    }
+    cw = w - 0x80;
+    ch = h - 0xC;
+    x2 = cw + (x + 0x40);
+    x3 = x + 0x80 + cw;
+    PF_STRIP(PF_C0, PF_C1, 8, 8, 0x178, 0x68, x, sy, x + 0x40, sy + 6)
+    PF_SPRITE(8, 8, 0x178, 0x68, x + 0x40, sy, x2, sy + 6)
+    PF_STRIP(PF_C1, PF_C0, 8, 8, 0x178, 0x68, x2, sy, x3, sy + 6)
+    PF_STRIP(PF_C0, PF_C1, 8, 0x68, 0x178, 0xE8, x, sy + 6, x + 0x40, ch + (sy + 6))
+    PF_SPRITE(8, 0x68, 0x178, 0xE8, x + 0x40, sy + 6, x2, ch + (sy + 6))
+    PF_STRIP(PF_C1, PF_C0, 8, 0x68, 0x178, 0xE8, x2, sy + 6, x3, ch + (sy + 6))
+    PF_STRIP(PF_C0, PF_C1, 8, 0xE8, 0x178, 0x148, x, ch + (sy + 6), x + 0x40, sy + 0xC + ch)
+    PF_SPRITE(8, 0xE8, 0x178, 0x148, x + 0x40, ch + (sy + 6), x2, sy + 0xC + ch)
+    PF_STRIP(PF_C1, PF_C0, 8, 0xE8, 0x178, 0x148, x2, ch + (sy + 6), x3, sy + 0xC + ch)
+}
+
 //@ func_0028E5F0 0x28E5F0
 PS_FRAME(func_0028E5F0, 0x75, 0x10, 0x10, 8, 0x20, 0x20, 0x10, 0x88, 0x108, 0x188, 0x108, 0x188, 0x288)
 
@@ -497,7 +611,7 @@ void func_00291330(int x, int y, void *msg, int a) {
     v[1] = y;
     v[2] = 0;
     v[3] = 0;
-    func_0028CD50(0x6F, v, 0x80, 0, 0, 1.0f, 1.0f);
+    func_0028CD50(0x6F, v, 0x80, 0, 1.0f, 1.0f, 0);
 }
 
 //@ func_00291490 0x291490
@@ -808,8 +922,205 @@ void func_00293B20(void) {
 }
 
 /* func_00293B70: asm */
-/* func_00294590: asm */
-/* func_002948C0: asm */
+/* func_00294590: asm. PARKED (batch 53, 8 runs): best 99.0% (202/202 insns, 2 bad) with the form
+   below (no pragma). Pattern: two selects needing opposite opt_rebuildconditionals settings.
+   The square-owner select (`if (o >= 4) c = 4; else c = pl[o].f23;`, 4 kept in the beq's
+   register) is exact only with the default setting; the loop's board-table ternary is exact
+   only with `#pragma opt_rebuildconditionals off` (as ModelSugo6.c func_002E72F0, the same
+   loop): with it the loop matches and the select swaps a0 / v1 (base / constant 4; 94.6%, 13
+   bad, 25 forms tried: struct view of the 6-byte squares, u8 / s16 / u32 c and o, branch order,
+   statement order). Without it the ternary join gets `andi 0xFF` (u8 arms) or no hazard nop
+   plus a nop after the loop (int arms). Owns "%5d" (0x38D2A0, 4 bytes; stays asm data while
+   parked). Certain: the prototype (k, x, y), the stack layout (r 0xE8, q 0xE0, buf[0x80] 0x60,
+   v 0x50), the 6-byte square records at 0x2F08 (+0 s16 value, +2 owner, 4 = none). */
+#if 0
+void func_00294590(int k, int x, int y) {
+    s16 r[4];
+    s16 q[4];
+    u8 buf[0x80];
+    f32 v[4];
+    u8 *e;
+    u8 *sq;
+    int f;
+    int i;
+    int o;
+    int c;
+    func_00105510();
+    v[0] = x;
+    v[1] = y;
+    v[2] = 0;
+    v[3] = 0;
+    func_0028CD50(0x69, v, 0x80, 0, 1.0f, 1.0f, 0);
+    v[0] = x + 9;
+    v[1] = y + 9;
+    v[2] = 0;
+    v[3] = 0;
+    if (D_005C127A.size == 1) {
+        e = D_0038C9F0 + k * 14;
+    } else {
+        e = D_0038C9F0 + k * 14 + 0x460;
+    }
+    func_0028CD50(e[0xB] + 0x2E, v, 0x80, 0, 1.0f, 1.0f, 0);
+    f = D_005C127A.size;
+    for (i = 0; i < 4; i++) {
+        if (k == (f == 1 ? D_0038C9F0[SG_GAME->pl[i].fD * 3 + 0x77E]
+                         : D_0038C9F0[SG_GAME->pl[i].fD * 3 + 0x77F])) {
+            v[0] = x + 0x51;
+            v[1] = y + 0xB;
+            v[2] = 0;
+            v[3] = 0;
+            func_0028CD50(6, v, 0x80, 0, 1.0f, 1.0f, 0);
+            break;
+        }
+    }
+    sq = D_005BE140 + k * 6;
+    o = sq[0x2F0A];
+    if (o != 4) {
+        q[0] = 0;
+        if (o >= 4) {
+            c = 4;
+        } else {
+            c = SG_GAME->pl[o].f23;
+        }
+        q[1] = c << 4;
+        q[2] = 0x10;
+        q[3] = 0x10;
+        r[0] = x + 0x41;
+        r[1] = y + 0x27;
+        r[2] = 0x10;
+        r[3] = 0x10;
+        func_0028CDE0(0xB, r, q, 0x80, 0, 0);
+        func_0019D0B0(buf, SG_GAME->pl[o].fD);
+        func_00146F10(buf, x + 0x51, y + 0x27, 0x50, 0x10, 0, 0);
+    } else {
+        func_00146F10(D_003982A0, x + 0x5B, y + 0x27, 0x50, 0x10, 0, 0);
+    }
+    func_00120820(buf, "%5d", *(s16 *)(sq + 0x2F08));
+    func_0030B500(buf, x + 0x91, y + 0x39, 0, 0);
+}
+#endif
+
+/* a bit as 0 / 1 (the original materialises it with branches before the test) */
+#define PS_TF(x) ((x) == 0 ? 0 : 1)
+//@ func_002948C0 0x2948C0
+void func_002948C0(int i, int x, int y) {
+    s16 r[4];
+    s16 q[4];
+    u8 buf[0x80];
+    f32 v[4];
+    u32 j;
+    int k;
+    u32 n;
+    func_00105510();
+    k = D_005C127A.ord[i];
+    v[0] = x;
+    v[1] = y;
+    v[2] = 0;
+    v[3] = 0;
+    func_0028CD50(i + 0x6A, v, 0x80, 0, 1.0f, 1.0f, 0);
+    {
+        u8 t[8] = {0x36, 0x1B, 0x0A, 0x1B, 0x36, 0x25, 0x0A, 0x25};
+        if (PS_TF(SG_GAME->pl[k].f24.b1)) {
+            q[0] = 0;
+            q[1] = k * 16;
+            q[2] = 0x18;
+            q[3] = 0x10;
+        } else {
+            q[0] = 0;
+            q[1] = 0x40;
+            q[2] = 0x18;
+            q[3] = 0x10;
+        }
+        r[0] = x + t[i * 2];
+        r[1] = y + t[i * 2 + 1] - 2;
+        r[2] = 0x18;
+        r[3] = 0x14;
+        func_0028CDE0(0x28, r, q, 0x80, 0, 0);
+        v[0] = x + t[i * 2] + 0x1C;
+        v[1] = y + t[i * 2 + 1];
+        v[2] = 0;
+        v[3] = 0;
+        func_0028CD50(SG_GAME->pl[k].fD + 0xD, v, 0x80, 0, 1.0f, 1.0f, 0);
+    }
+    {
+        u8 t[8] = {0x3E, 0x34, 0x0F, 0x34, 0x3E, 0x10, 0x0F, 0x10};
+        func_00120820(buf, D_003982A4, SG_KEY(k).f0);
+        if (SG_KEY(k).f0 < 0) {
+            D_0047C0A4[0] = 1;
+            D_0047C0A8[0] = 1;
+            D_0047C0AC[0] = 1;
+            D_0047C0B0[0] = 1;
+        } else {
+            D_0047C0A4[0] = 6;
+            D_0047C0A8[0] = 6;
+            D_0047C0AC[0] = 6;
+            D_0047C0B0[0] = 6;
+        }
+        D_0047C0C0[0] = 12.0f;
+        D_0047C0C4[0] = 12.0f;
+        func_0030B2C0(buf, x + t[i * 2], y + t[i * 2 + 1], 0, 0);
+    }
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    {
+        u8 t[8] = {0x30, 0x08, 0x20, 0x08, 0x30, 0x38, 0x20, 0x38};
+        n = SG_GAME->pl[k].f15;
+        for (j = 0; n > j; j++) {
+            v[0] = x + t[i * 2] + j * 16;
+            v[1] = y + t[i * 2 + 1];
+            v[2] = 0;
+            v[3] = 0;
+            func_0028CD50(5, v, 0x80, 0, 1.0f, 1.0f, 0);
+        }
+    }
+    {
+        u8 t[8] = {0x11, 0x09, 0x79, 0x09, 0x11, 0x3B, 0x79, 0x3B};
+        func_00120820(buf, "%02d", ((GameChara *)&D_004DEAB0)[SG_GAME->pl[k].fD].f28 + 1);
+        D_0047C0C0[0] = 12.0f;
+        D_0047C0C4[0] = 12.0f;
+        func_0030B2C0(buf, x + t[i * 2], y + t[i * 2 + 1], 0, 0);
+    }
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    {
+        u8 t[8] = {0x08, 0x19, 0x70, 0x19, 0x08, 0x0B, 0x70, 0x0B};
+        v[2] = 0;
+        v[3] = 0;
+        v[0] = x + t[i * 2];
+        v[1] = y + t[i * 2 + 1];
+        if (k == D_005C127A.f0F) {
+            if (PS_TF(D_005C127A.f0D.b1)) {
+                func_0028CD50(0xAC, v, 0x80, 0, 1.0f, 1.0f, 0);
+            } else if (PS_TF(D_005C127A.f0D.b2)) {
+                func_0028CD50(0xAB, v, 0x80, 0, 1.0f, 1.0f, 0);
+            } else if (PS_TF(D_005C127A.f0D.b3)) {
+                func_0028CD50(0xAD, v, 0x80, 0, 1.0f, 1.0f, 0);
+            }
+        } else {
+            func_0028CC60(k, 0, v, 0x80, 1.0f, 1.0f, 0, 0);
+        }
+    }
+    {
+        s16 t[8] = {0x13, 0x49, 0x91, 0x49, 0x13, 0x07, 0x91, 0x07};
+        if (i == D_005C127A.turn) {
+            v[2] = 0;
+            v[3] = 0;
+            v[0] = x + t[i * 2];
+            v[1] = y + t[i * 2 + 1];
+            {
+                f32 m = (u32)func_00102090() % 60;
+                f32 s = vu0Micro00(3.1415927f * m / 60.0f);
+                f32 sc = 1.0f + s;
+                func_0028CD50(7, v, (int)(64.0f - 64.0f * s), 1, sc, sc, 0);
+            }
+            func_0028CD50(7, v, 0x80, 1, 1.0f, 1.0f, 0);
+        }
+    }
+}
 //@ func_00295100 0x295100
 void func_00295100(int a, int b, int x, int y) {
     u8 buf[0x80];
@@ -1500,13 +1811,196 @@ void func_0029BCF0(void) {
         D_005C1290.f589 = (D_005C1290.f589 + 1) % 2;
     }
 }
-/* func_0029BD70: asm */
+/* one PsLerp at rest on x, y, w, h (cur = tgt) */
+#define PS_LINIT(L, x, y, w, h)                                                           \
+    (L).cur[0] = x;                                                                       \
+    (L).cur[1] = y;                                                                       \
+    (L).cur[2] = w;                                                                       \
+    (L).cur[3] = h;                                                                       \
+    (L).tgt[0] = x;                                                                       \
+    (L).tgt[1] = y;                                                                       \
+    (L).tgt[2] = w;                                                                       \
+    (L).tgt[3] = h;                                                                       \
+    (L).len = 0;                                                                          \
+    (L).time = 0;                                                                         \
+    (L).f10 = 0;                                                                          \
+    (L).f11 = 0;
+//@ func_0029BD70 0x29BD70
+void func_0029BD70(void) {
+    PsSub *s = &D_005C1290.s;
+    PsLerp *l;
+    func_00101440(1);
+    D_005C1290.f588 = 0;
+    D_005C1290.s.f507 = 0;
+    func_00179EC0(s);
+    D_005C1290.s.at[0] = 0.0f;
+    D_005C1290.s.at[1] = 0.0f;
+    D_005C1290.s.at[2] = 0.0f;
+    D_005C1290.s.at[3] = 1.0f;
+    D_0039C4C0 = &D_005C1290.s;   /* not `= s`: the stored address is a copy of s (a1) */
+    {
+        f32 *a = D_005C1290.s.at;   /* a0 for the operand (register order) */
+        vu0AddVector(D_005C1290.s.eye, a, D_0038D300);
+    }
+    vu0CopyVector((u8 *)D_0039C4C0 + 0x240, (u8 *)D_0039C4C0 + 0x1D0);
+    s->f240[0] = 0.0f;
+    s->f240[1] = 0.0f;
+    s->f240[2] = 0.0f;
+    s->f240[3] = 1.0f;
+    s->f250[0] = 0.0f;
+    s->f250[1] = 0.0f;
+    s->f250[2] = 0.0f;
+    s->f250[3] = 1.0f;
+    s->f260 = 0;
+    s->f300 = 0;
+    s->f500 = 0;
+    s->f502 = 0;
+    s->f504 = 0;
+    func_00118BC0(s->f505, 2);
+    PS_SUBT(s)->f509 = 0;
+    PS_SUBT(s)->f50C = 4;
+    PS_SUBT(s)->f50D = 4;
+    PS_SUBT(s)->f50E = 0;
+    PS_SUBT(s)->f50F = 0;
+    PS_SUBT(s)->f510 = 1;
+    PS_SUBT(s)->f514 = 0;
+    PS_SUBT(s)->f515 = 0;
+    func_00292C20();
+    D_005C1290.f588 = D_005C1290.s.f507;
+    D_005C1290.s.f507 = 0;
+    PS_LINIT(s->lerp[0], 0xC, -0x24, -1, -1)
+    PS_LINIT(s->lerp[1], 0xC, -0x24, -1, -1)
+    PS_LINIT(s->lerp[2], 0, 0, -1, -1)
+    PS_LINIT(s->lerp[3], 0, 0, -1, -1)
+    PS_LINIT(s->lerp[4], 0, 0, -1, -1)
+    PS_LINIT(s->lerp[5], 0, 0, -1, -1)
+    l = &D_005C1290.s.lerp[2];
+    l->tgt[0] = 0;
+    l->tgt[1] = 0;
+    l->tgt[2] = -1;
+    l->tgt[3] = -1;
+    l->f11 = 0x80;
+    l->len = 0x3C;
+    func_00299BF0(0);
+}
 //@ func_0029C000 0x29C000
 void func_0029C000(void) {
     func_00292C90();
 }
 
-/* func_0029C020: asm */
+/* func_0029C020: asm. PARKED (batch 53, 4 runs): best 72.2% (440/460 insns, 154 bad) with the
+   form below. Certain: the switch (source order 0..4, 0xE, 0xF empty; 5; 9; 0xB gives the
+   original beq chain 0xB, 9, 5, 0xF .. 0), the stack slots (q 0x40, u 0x30, p 0x20, t 0x10 =
+   declaration order q, u, p, t), `!(3600.0f < d)` for the c.lt.s / bc1t tests, the first
+   vu0SubVector through block-local pointers declared b then a (registers a0 / v0 / v1), the
+   first f260 read through the global member (lw %lo(D_005C1570)) and the second through a
+   block-local `PsSub *w`, func_002E8D30(1.0f) (f12 = the 1.0f of the w stores), the player
+   loop (as ModelSugo6 func_002E8280's b4 / b5 / b6 chain). Residuals: (1) in the f260 block
+   the original recomputes the whole square address (lui / sll / subu / addu, + 0x460) for the
+   z select (no CSE, ~20 insns more), while in the player loop it reuses T + n * 14 like ours
+   (forms tried: inline with int n, direct macro, a local n, an `s16 *e` per component, the
+   pragma); (2) the player loop's register allocation: the original recomputes d[j]'s row
+   (j * 12) inside the inner loop and keeps D_005C5C30 / &q / pl[j] / the table in a1 / a0 /
+   a3 / v0 (ours hoists j * 12 and spills into t4 / t5); (3) operand evaluation order of the
+   else-arm vu0SubVector. Not tried: opt_loop_invariants off, a 2-D table type for D_0038C9F0
+   (80 records of 14 bytes per board). */
+#if 0
+/* board square n's record (D_0038C9F0, 14 bytes: s16 x, z, ...; the small board's table is 0x460
+   further on), re-evaluated at every use */
+#define SG_SQ(n)                                                                          \
+    (D_005C127A.size == 1 ? (s16 *)(D_0038C9F0 + (n) * 14)                                \
+                          : (s16 *)(D_0038C9F0 + (n) * 14 + 0x460))
+/* the board position of square n: (330 x, 0, 330 z, 1) */
+static inline void ps_sqpos(QVec *p, int n) {
+    p->x = 330.0f * SG_SQ(n)[0];
+    p->y = 0.0f;
+    p->z = 330.0f * SG_SQ(n)[1];
+    p->w = 1.0f;
+}
+void func_0029C020(void) {
+    PsSub *s = &D_005C1290.s;
+    int j;
+    switch (D_005C1290.s.f507) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 0xE:
+    case 0xF:
+        break;
+    case 5: {
+        QVec q;
+        QVec u;
+        QVec p;
+        QVec t;
+        {
+            f32 *b = D_005C1290.s.at;    /* operand registers: b, a declared in this order */
+            f32 *a = D_005C1290.s.f240;
+            vu0SubVector(&t, a, b);
+        }
+        if (!(3600.0f < vu0Distance2(&t, (void *)0x700000C0))) {
+            vu0CopyVector(s->at, s->f240);
+            vu0AddVector(s->eye, s->at, D_0038D300);
+        } else {
+            vu0SubVector(&u, s->f240, s->at);
+            vu0Normalize(&u, &u);
+            vu0ScaleVector(&u, &u, 60.0f);
+            vu0AddVector(s->at, s->at, &u);
+            vu0AddVector(s->eye, s->at, D_0038D300);
+        }
+        {
+            PsSub *w = &D_005C1290.s;
+            ps_sqpos(&p, D_005C1290.s.f260);
+            vu0SubVector(&p, &p, w->f250);
+            if (!(3600.0f < vu0Distance2(&p, (void *)0x700000C0))) {
+                ps_sqpos(&p, w->f260);
+                vu0CopyVector(w->f250, &p);
+            } else {
+                vu0Normalize(&p, &p);
+                vu0ScaleVector(&p, &p, 60.0f);
+                vu0AddVector(w->f250, w->f250, &p);
+            }
+            D_0039C4C0 = s;
+        }
+        for (j = 0; j < 4; j++) {
+            int k;
+            ps_sqpos(&q, SG_GAME->pl[j].fF);
+            func_0029BA10(j, &q.x);
+            vu0CopyVector(D_005C5C30.b[SG_GAME->pl[j].f22]->pos, &q);
+            for (k = 0; k < 3; k++) {
+                int f;
+                if (k == 0) {
+                    f = SG_GAME->pl[j].f24.b4 != 0;
+                } else if (k == 1) {
+                    f = SG_GAME->pl[j].f24.b5 != 0;
+                } else {
+                    f = SG_GAME->pl[j].f24.b6 != 0;
+                }
+                if (!f) {
+                    ps_sqpos(&q, SG_GAME->pl[j].f11[k]);
+                    vu0CopyVector(D_005C5C30.d[j][k]->pos, &q);
+                }
+            }
+        }
+        vu0CopyVector(D_005C5DB8.f->pos, s->f250);
+        func_002E8D30(1.0f);
+        func_001CF1F0();
+        break;
+    }
+    case 9:
+        if (D_005C1290.f7A == 0) {
+            s->f507 = 10;
+        }
+        break;
+    case 0xB:
+        if (D_005C1290.f7A == 0) {
+            s->f507 = 12;
+        }
+        break;
+    }
+}
+#endif
 //@ func_0029C750 0x29C750
 void func_0029C750(void) {
     PsSub *s = &D_005C1290.s;

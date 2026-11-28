@@ -547,8 +547,32 @@ Number: `tools/dk.sh ninja progress`.
   build). `cmnparts.c` is 30 of 40 (+4 of 6 attempted, incl. the sprite primitive
   0x1B0E20); parked: 0x1AF990 (67.6%, register colouring; blocks 0x1AFF60 at 95.1% and
   0x1B0150 at 90.8%). `CpLerp lerp[5]`, `CpFont` added. Notes: `docs/notes/batch52.md`.
+- 2026-11-28: **Batch 53 (staging): `PartsSugo6.c` 64 / 87 (31,872 of 66,352 B = 48%)** —
+  harness re-run by the main session: exit 0, 64/64, 10 data items OK. 5 attempted, 3
+  matched: 0x2948C0 (0x840; owns "%02d", five `.sdata` templates and one `.data`
+  template), 0x29BD70 (init block), **0x28DA20 (0xBD0) on the first compile** via the
+  planned `PF_STRIP` macro. Parked: 0x294590 (99.0%, two selects needing opposite
+  `opt_rebuildconditionals` settings), 0x29C020 (72.2%). +5,792 B in 24 runs, ~418k
+  tokens. **The rodata ordering problem is NOT resolved:** "%5d" (0x38D2A0) belongs to
+  the parked 0x294590 and still sits between C-owned items; the new `.sdata`
+  (0x39C148–0x39C175) and `.data` (0x36CB10) items have asm-owned data on both sides.
+  Untested idea: define `const char D_0038D2A0[] = "%5d";` in C at its position. Left: 5
+  parked, 18 never-attempted functions of ≥ 0x400. Promotion list: `docs/notes/batch53.md`.
 
 ## Lessons learned
+
+- A planned macro pays off: 0x28DA20 (3 KB) matched on the FIRST compile from the
+  characterisation written the session before (frame layout + one strip macro). Writing
+  down the structure of a large function before attempting it is worth a session's tail.
+- Loop test `n > j` gives `sltu $at; bnez $at` with no nop, `j < n` gives `nop; sltu v0`
+  whatever the types or pragmas; a bit test turned into 0/1 by branches is
+  `if ((x) == 0 ? 0 : 1)` (`x ? 1 : 0` swaps the arms); in init blocks the non-zero
+  constant stores are scheduled first and the `$zero` stores last, each group in source
+  order — so the zero stores reveal the source order.
+- "Two selects needing opposite `opt_rebuildconditionals` settings" now parks two
+  functions (ModelSugo6 0x2E9140 at 96.2%, PartsSugo6 0x294590 at 99.0%) and holds up a
+  unit's data promotion — a study target.
+- Data items in `.sdata` / `.data` have the same contiguity constraint as rodata.
 
 - The dependency gap was narrower than first described: existing headers WERE tracked;
   only headers created after the last `configure.py` run were not. Depfiles written at
