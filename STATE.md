@@ -111,9 +111,13 @@ Number: `tools/dk.sh ninja progress`.
 ### Running / next
 
 **Running (2026-11-29): light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`).
-Last checkpoint: after batch 72. In flight after it: batch 73 (real build) and batch 74
-(harness-only). If a new chat finds them unticked in `docs/queue.md`, they were cut off —
-playbook §1 step 2, then re-launch the same items.**
+Last checkpoint: after batch 72. Batches 73 and 74 are committed. In flight: batch 75
+(real build) and batch 76 (harness-only study). If a new chat finds them unticked in
+`docs/queue.md`, they were cut off — playbook §1 step 2, then re-launch the same items.**
+
+**Wrap-up requested by the user (2026-11-29): let 75 and 76 finish, do the checkpoint
+after them, then stop with the full handoff. Do NOT launch 77 / 78 in this chat — they
+are the first items when the user says "continue" in a new chat.**
 
 - The work is in **`docs/queue.md`** (two lanes, written out in full): 73 / 74, then
   75 / 76, then the next **checkpoint** (every 4 batches — the user's number), then
