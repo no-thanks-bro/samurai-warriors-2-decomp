@@ -104,38 +104,54 @@ Number: `tools/dk.sh ninja progress`.
 **Stopped on the user's request after batch 55 (2026-11-28). No agent is running; the
 tree is clean and committed. Resume here when the user says "continue":**
 
-Next batch number: **56**. Run two agents (see `docs/playbook.md` §2): batch 56 in the
-real build = the first two bullets below (fix files, then the pragma candidates, then as
-much of the SceneTitle next group as the caps allow); the harness-only partner = a
-from-scratch `staging/<Unit>.c` for a not-yet-opened named unit (pick the next one from
-`config/file_map.csv`, e.g. StateShop) or a study of the `.data` template double copy.
+Next batch numbers: **56** (real build) and **57** (its harness-only partner). Each agent
+gets its own number and its own `docs/notes/batchN.md`. "Large" function = 0x400 bytes or
+more. Launch both at once (see `docs/playbook.md` §2–§3):
 
-- First (real build, small): apply the four fix files in `staging/fixes/` in this order:
-  `effect__func_001C7E30.c` (parked body wrapped in `#pragma push` /
-  `#pragma opt_returnloopdepthinstatementvalue on` / `#pragma pop`), then
-  `effect__func_001C9D30.c`, then `effect__func_001C9FE0.c` (needs field-name edits in
-  effect.c types FxTbl, FxNodeB, FxAnim, FxBfeObj — listed in the file), and
-  `sc_ctrl__func_00182B70.c`. Each file says what to change in `src/`. Delete the fix
-  files and the matching `nonmatching/effect/` files afterwards. Add the pragma rule to
-  guide §6 (wording in `docs/notes/align_followup.md` section 6).
-- Then try the pragma on the study's candidates (check each by hand; the scan also flags
-  two functions that matched without it): 0x2F1470, 0x2C4840/0x2C44C0, 0x1851C0,
-  0x2C1570/0x2BD0F0/0x2BCC40, 0x1F6A10.
-- Then: SceneTitle next group (26 of 71 are C; list in `docs/notes/batch54.md`: 0x2A8790,
-  0x2A8CB0/8DC0, 0x2A8B20, pair 0x2A37B0/38E0, 0x2A6910, 0x2A6A90, 0x2A64F0, 0x29DB30,
-  the 11 `D_0038D518` functions with `st_lerp_to`, the LZ family 0x2A8F10/9000/90F0/91E0);
+- **Batch 56 — real build**, in this order:
+  1. Apply the four verified fix files in `staging/fixes/`: `effect__func_001C7E30.c`
+     (the parked body wrapped in `#pragma push` /
+     `#pragma opt_returnloopdepthinstatementvalue on` / `#pragma pop`), then
+     `effect__func_001C9D30.c`, then `effect__func_001C9FE0.c` (needs field-name edits in
+     effect.c types FxTbl, FxNodeB, FxAnim, FxBfeObj — listed in the file), and
+     `sc_ctrl__func_00182B70.c`. Each file says what to change in `src/`. Afterwards
+     delete the four fix files and `nonmatching/effect/func_001C7E30.c` /
+     `func_001C9D30.c`. Expected: +4 functions (1,156).
+  2. Add the pragma rule to guide §6 (wording in `docs/notes/align_followup.md` §6).
+  3. Try the same pragma on the study's candidates that are in units already in the
+     build: sc_ctrl 0x1851C0 and tu_002BBF00's 0x2C1570 / 0x2BD0F0 / 0x2BCC40 (max 4
+     runs each; check each by hand — the scan also flagged two functions that already
+     match without it). The other candidates (0x2F1470 in tu_002ED2E0, 0x2C4840 /
+     0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are in units NOT yet opened —
+     leave them until those units are opened.
+  4. SceneTitle next group (26 of 71 are C), as far as the caps allow; list in
+     `docs/notes/batch54.md` "What remains / next group": 0x2A8790, 0x2A8CB0 / 0x2A8DC0,
+     0x2A8B20, the pair 0x2A37B0 / 0x2A38E0, 0x2A6910, 0x2A6A90, 0x2A64F0, 0x29DB30, then
+     the 11 `D_0038D518` functions (0x2A44A0..0x2A5D50) with `st_lerp_to`. The LZ family
+     (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360 are PARKED — not in this
+     batch.
+- **Batch 57 — harness-only partner**: start a from-scratch `staging/StateShop.c`
+  (StateShop.c, text 0x2DD390–0x2E6190, 43 functions, `config/file_map.csv` line 315)
+  with its ~30 smallest functions, "draft all, compile once"; no `ninja`, no edits in
+  `src/` / `include/` / `config/`. Notes → `docs/notes/batch57.md` with a promotion list.
+- **After that** (backlog, pick by `docs/playbook.md` §2 order): promote StateShop;
   PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
-  `nonmatching/PartsSugo6/`, 18 never attempted, all ≥ 0x400 — list in
-  `docs/notes/batch55.md`; when 0x29B0B0 matches, widen `.sdata` to 0x39C178/0x39C180;
-  tu_0028CC60 is very probably the start of this file — merge when one of its two
-  functions is decompiled); cmnparts' remainder (30 of 40
-  are C: six of ≥ 0x400 incl. 0x1B04F0, probably a sibling of the parked 0x1AF990, which
-  blocks 0x1AFF60 and 0x1B0150); ModelSugo6's last 5; effect's remainder; sc_ctrl's
-  last 32; ObjAction 0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8;
-  tu_00332E20; MotionManager's 11 large VU0 functions; more named units (StateShop,
-  StateBattle, ScenePreBattle, …) and unnamed `tu_*` units — open each with its 30
-  smallest functions (draft-all), one struct per work block, linkage decided early,
-  sibling families first (one macro per family); open API units early.
+  `nonmatching/PartsSugo6/`, 18 never attempted, all large — list in
+  `docs/notes/batch55.md`; when 0x29B0B0 matches, the unit's `.sdata` range in
+  `config/units.csv` (now ending 0x39C175) must grow to include its templates at 0x39C178
+  and 0x39C180; tu_0028CC60 is very probably the start of this file — merge when one of
+  its two functions is decompiled); cmnparts' remainder (30 of 40 are C: six large incl.
+  0x1B04F0, probably a sibling of the parked 0x1AF990, which blocks 0x1AFF60 and
+  0x1B0150); ModelSugo6's last 5; effect's remainder; sc_ctrl's last 32; ObjAction
+  0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8; tu_00332E20; MotionManager's
+  11 large VU0 functions; more named units (StateBattle 0x1D8470–0x1DB650, 33 functions;
+  ScenePreBattle 0x2CDB80–0x2DB8E0, 51 functions; …) and unnamed `tu_*` units — open each
+  with its 30 smallest functions (draft-all), one struct per work block, linkage decided
+  early, sibling families first (one macro per family); open API units early.
+- Study candidates for a later harness-only slot: the `.data` template double copy
+  (known cases 0x1589F0, 0x1B0B10, 0x1B0250; find the rest with
+  `grep -ril "template" nonmatching docs/notes`); the SceneTitle LZ family (untried:
+  n / w / len types, the flag word through an index — `docs/notes/batch54.md`).
 - Header candidates: `docs/notes/batch55.md` lists ~20 local declarations duplicated
   across C files (one with different types: MovieTelop's `func_001475B0`).
 - Still-unexplained residual classes: GPR colouring with no call involved (~18 parked,

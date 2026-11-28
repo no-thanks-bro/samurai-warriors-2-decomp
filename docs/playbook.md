@@ -12,8 +12,8 @@ Updated only at a stop / wrap-up (CLAUDE.md section 8), or when the way of worki
 1. Read `CLAUDE.md`, `STATE.md` from the top down to `## Done`, and this file. Do not
    read the "Done" / "Lessons learned" parts of `STATE.md` through — search them with
    grep when a question comes up. Do not read `docs/decomp_guide.md` either (agents do).
-2. `git status --short` and `git log --oneline -5`. A clean tree at the commit named in
-   STATE.md = start from "Running / next". A dirty tree = a batch was cut off (crash,
+2. `git status --short` and `git log --oneline -5`. A clean tree = start from STATE.md
+   "Running / next" (the last commit is the handoff commit of the previous chat). A dirty tree = a batch was cut off (crash,
    usage limit): the files on disk are usually good — run the verify command (section 4)
    before deciding anything; commit what passes, park or revert what does not.
 3. Docker must be running — every build and compare step runs in it. Check with
@@ -23,7 +23,9 @@ Updated only at a stop / wrap-up (CLAUDE.md section 8), or when the way of worki
    (rebuild only if missing: `tools/dk.sh --build`).
 4. Say in one or two lines what you are resuming, then launch the next batch from
    STATE.md "Running / next". No question to the user first.
-5. If the main session is not Fable, say so once and carry on (CLAUDE.md section 1).
+5. If the main session is not Fable, say so once and carry on (CLAUDE.md section 1):
+   the roles stay the same — the main session still only plans and reviews, and the
+   agents are still launched with `model: "opus"`.
 
 Everything the work needs is local to this folder on this PC: the ISO, `disc/`, `asm/`,
 `build/`, `tools/compilers/`, `.venv/` and the Docker image are **not in git** (game data
@@ -32,7 +34,7 @@ this same folder.
 
 ## 2. Shape of a batch
 
-- **At most 2 Opus agents at a time** (`Agent` tool, `model: "opus"`,
+- **2 Opus agents at a time** (CLAUDE.md allows 2–3; 2 is what has worked) (`Agent` tool, `model: "opus"`,
   `subagent_type: "general-purpose"`; they run in the background and report back).
   Three heavy agents at once have hit the 5-hour usage limit more than once.
 - **Only one agent in the real build** (`src/`, `include/`, `config/`, `build/`,
@@ -45,12 +47,17 @@ this same folder.
   Later a real-build batch **promotes** the staging file or applies the fix files.
 - Kinds of real-build batch: open a new unit with its ~30 smallest functions ("draft all,
   compile once"); a next group in an open unit; a promotion; applying fix files.
-- Batches are numbered; notes go to `docs/notes/batchN.md`. **Next number: see STATE.md.**
+- **Every agent gets its own batch number** and its own `docs/notes/batchN.md` (two
+  agents launched together = batch N for the real build and N+1 for the partner; a study
+  uses a name instead, `docs/notes/<name>_study.md`). **Next numbers: see STATE.md.**
+- "Small" function = under 0x400 bytes; "large" = 0x400 bytes or more.
 - Pick work in this order: ready results waiting outside the build (fix files, staging
   files) → next group of an open unit → open a new named unit → a study when one mismatch
   class keeps coming back (each study so far unlocked several parked functions).
 - Do **not** run a blanket "retry everything parked" pass (yield was 1 of 10). Parked
-  functions are revisited only through a study that explains their mismatch class.
+  functions are revisited only through a study that explains their mismatch class. A
+  notes file saying a parked function is "worth one more look" is a study candidate, not
+  part of a normal batch.
 
 ## 3. What every agent brief must contain
 
@@ -115,8 +122,9 @@ change next time?) and put the answers into the next brief.
 - Staging / study batch while the build agent is still working: add the new files and
   commit only them: `git add <files> && git commit --only -m "…" -- <files>`.
 - Message style: `Batch N: <what> — progress X% (F functions, U C units), sha1 OK`.
-  Every message ends with the line
-  `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`.
+  Every message ends with the co-author line the current session is told to use for
+  its own model (in a Fable session: `Co-Authored-By: Claude Fable 5.2
+  <noreply@anthropic.com>`, on one line).
 - Never commit the ISO or game data (`.gitignore` covers `disc/`, `asm/`, `build/`,
   `scratch*/`, `tools/compilers/`). `asm/` is generated disassembly = game code.
 - `STATE.md` edits per batch: the progress paragraph (between `complete. **Progress:`
