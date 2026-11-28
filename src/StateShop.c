@@ -3,12 +3,14 @@
    scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
    (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 27 of 43 functions MATCH (9,440 bytes; func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in
-   batch 65); 3 parked (func_002DF380, func_002E18F0, func_002E3720: nonmatching/StateShop/,
-   --variants files against this file).
+   Status: 33 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
+   0x2E49C0 / 0x2E4DE0 in batch 69, 0x2DFF40 / 0x2E1BE0 / 0x2E3A40 / 0x2E3ED0 in batch 71); 3
+   parked (func_002DF380, func_002E18F0, func_002E3720: nonmatching/StateShop/, --variants
+   files against this file).
    `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked
    func_002E18F0 / func_002E3720, keep registers across the call; the asm callers link to the
-   local symbols). No pragmas.
+   local symbols), func_002DE5C0 (batch 69) and func_002DE520 (batch 71: func_002DFF40 keeps
+   t0 across it). No pragmas.
    Globals called from outside: the two state tables in .rodata 0x3743B8 / 0x374668 (asm data)
    and func_002E60D0 (StatePostBattle, tu_00278E50).
 
@@ -16,9 +18,9 @@
    jtbl_0038ED10 (func_002DE4C0, 10 words), jtbl_0038ED40 (func_002DE5C0, 17 words),
    jtbl_0038ED90 (func_002DE620, 17 words), "StateShop.c" (0x38EF28, func_002E5200),
    jtbl_0038EF40 (func_002E57C0, 17 words), jtbl_0038EF90 / jtbl_0038EFC0 (func_002E5BD0's second /
-   first switch, 10 words each - MWCC puts the later switch's table first). The asm tables in
-   between (jtbl_0038EDE0 / EE50 of func_002DFF40, jtbl_0038EEC0 of func_002E2980) migrate into
-   their INCLUDE_ASM files.
+   first switch, 10 words each - MWCC puts the later switch's table first); since batch 71 also
+   jtbl_0038EDE0 / jtbl_0038EE50 (func_002DFF40's second / first switch, 26 words each). The asm
+   table in between (jtbl_0038EEC0 of func_002E2980) migrates into its INCLUDE_ASM file.
    Data used through externs:
      .bss  0x5C5430-0x5C5C30  D_005C5430, the unit's work block (ShopWork, 0x800); every splat
                               label 0x5C5434 .. 0x5C5C28 is one of its members
@@ -38,6 +40,7 @@
 #include "cmnparts.h"     /* func_001B2840 */
 #include "ScenePreBattle.h" /* func_002DA280 */
 #include "SceneStageSel.h"  /* func_002B6C40 */
+#include "sc_ctrl.h"       /* func_00183090 (batch 71) */
 
 /* ---- types ---- */
 
@@ -227,6 +230,15 @@ extern char *const D_00389320;
 extern char *const D_00389324;
 extern char *const D_00389328;
 extern char *const D_0038932C;
+extern char *const D_00389130;  /* .rodata string pointers (func_002E3A40's messages) */
+extern char *const D_0038914C;
+extern char *const D_00389154;
+extern char *const D_00389168;  /* (func_002E1BE0) */
+extern char *const D_00389170;
+extern char *const D_00389160;  /* (func_002E3ED0) */
+extern int D_004E2E80[];        /* game-state words (func_002E3ED0) */
+extern int D_004E2E88[];
+extern u8 D_004E584B[];         /* .bss flag byte (func_002E3A40; D_004E5723: types.h) */
 
 /* ---- functions ---- */
 
@@ -254,6 +266,11 @@ void func_002F26A0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
 void func_002F28E0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
 void func_002F32D0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
 void func_002F3540(void *buf, void *b, void *c, u8 s, u8 *l, int p);
+/* (batch 71) func_002E3A40's callees (asm): tu_001B5390, tu_0030B0B0 (the list cursor; m is
+   u8: with an int parameter the u8 local is masked again at the call) */
+void func_001B6660(int a, int k);
+void func_001B69A0(int u);
+int func_0030B810(int k, u8 *pos, u8 *cur, u8 m, u8 n);
 
 /* this unit, still asm */
 void func_002DEA60(int p);
@@ -264,8 +281,10 @@ void func_002E0BD0(void);
 void func_002E1BE0(int p);
 void func_002E2310(int p);
 void func_002E2980(void);
-void func_002E3A40(int p);
-void func_002E3ED0(int p);
+void func_002E18F0(void);       /* parked (nonmatching/StateShop/) */
+void func_002E3720(void);       /* parked (nonmatching/StateShop/) */
+int func_002E3A40(int p);
+int func_002E3ED0(int p);
 /* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
 void func_002E60D0(int p);
 
@@ -276,6 +295,16 @@ static inline u32 shop_rand(void) {
 }
 
 /* padn_ok / padn_trig / padn_rep (the pads at 0x43FA00 by index): types.h (batch 60) */
+
+/* 1 when f is one of the two busy states of an E3090 record (func_002E1BE0 / 0x2E3A40;
+   branches: `return f == 2 || f == 7;` gives set-on instructions) */
+static inline int shop_busy(int f)
+{
+    if (f == 2 || f == 7) {
+        return 1;
+    }
+    return 0;
+}
 
 //@ func_002DD390 0x2DD390
 void func_002DD390(void) {
@@ -397,8 +426,10 @@ void func_002DE4C0(void) {
     }
 }
 
+/* static (batch 71): func_002DFF40 keeps t0 across the call; the asm caller func_002E2980
+   links to the local symbol */
 //@ func_002DE520 0x2DE520
-int func_002DE520(int c, int *out) {
+static int func_002DE520(int c, int *out) {
     u8 *t = D_00378680 + c * 14 + 0x1400;
     int j;
     int n;
@@ -618,7 +649,104 @@ void func_002DFEB0(int p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DFF40);
+/* the category of an item index j (0..25; 6 and 12 = 0x18, none). A macro on the caller's t:
+   as an inline its own t takes the lower s-register (the loop's t / j swapped). `case 0: t =
+   0;` keeps the original's separate case-0 block (`case 0: break;` merges it into the join) */
+#define SHOP_CAT(t, j)                                                          \
+    t = 0;                                                                      \
+    switch (j) {                                                                \
+    case 0: t = 0; break;                                                       \
+    case 1: t = 1; break;                                                       \
+    case 2: t = 2; break;                                                       \
+    case 3: t = 3; break;                                                       \
+    case 4: t = 4; break;                                                       \
+    case 5: t = 5; break;                                                       \
+    case 6: t = 0x18; break;                                                    \
+    case 7: t = 6; break;                                                       \
+    case 8: t = 7; break;                                                       \
+    case 9: t = 8; break;                                                       \
+    case 10: t = 9; break;                                                      \
+    case 11: t = 0xA; break;                                                    \
+    case 12: t = 0x18; break;                                                   \
+    case 13: t = 0xB; break;                                                    \
+    case 14: t = 0xC; break;                                                    \
+    case 15: t = 0xD; break;                                                    \
+    case 16: t = 0xE; break;                                                    \
+    case 17: t = 0xF; break;                                                    \
+    case 18: t = 0x10; break;                                                   \
+    case 19: t = 0x11; break;                                                   \
+    case 20: t = 0x12; break;                                                   \
+    case 21: t = 0x13; break;                                                   \
+    case 22: t = 0x14; break;                                                   \
+    case 23: t = 0x15; break;                                                   \
+    case 24: t = 0x16; break;                                                   \
+    case 25: t = 0x17; break;                                                   \
+    }
+
+/* a roll below n (0 when n is 0; MotionManager.c's form) */
+static inline u32 shop_roll(u32 n)
+{
+    if (n != 0) {
+        return shop_rand() % n;
+    }
+    return 0;
+}
+
+/* record r, slot k (a value >= 10 = not yet set): a random digit (at most three of each in
+   v[0..9]) into v[k], and a level from the best rank of item id's category (id 12 / 6: of all
+   categories) into v[k + 8]. Declaration order best, c, t, j first (24 orders tried: the
+   s-registers of best / c / t / j) */
+//@ func_002DFF40 0x2DFF40
+void func_002DFF40(ShopRec19 *r, u8 k, int id)
+{
+    int best;
+    int c;
+    int t;
+    int j;
+    u8 cnt[10];
+    int i;
+    u8 d;
+    int lv;
+    u8 v;
+
+    if (k < r->n && r->v[k] >= 10) {
+        for (i = 0; i < 10; i++) {
+            cnt[i] = 0;
+        }
+        for (i = 0; i < 10; i++) {
+            if (r->v[i] < 10) {
+                cnt[r->v[i]]++;
+            }
+        }
+        do {
+            d = shop_rand() % 10;
+        } while (cnt[d] >= 3);
+        if (id == 0xC || id == 6) {
+            best = 0;
+            for (j = 0; j < 0x1A; j++) {
+                SHOP_CAT(t, j)
+                if (t < 0x18) {
+                    int tb[7];
+                    int e = func_002DE520(t, tb);
+                    c = tb[e - 1];
+                    best = MAX(best, func_00183090(t, c));
+                }
+            }
+        } else {
+            int tb[7];
+            int e;
+            SHOP_CAT(t, id)
+            e = func_002DE520(t, tb);
+            best = func_00183090(t, tb[e - 1]);
+        }
+        lv = 0.78f * (best + 6);
+        lv = lv > 19 ? 19 : lv;
+        v = (lv + 4 + shop_roll(lv + 0x13)) / 2;
+        v = MIN(v, 0x14);
+        r->v[k] = d;
+        r->v[k + 8] = v;
+    }
+}
 
 //@ func_002E03D0 0x2E03D0
 void func_002E03D0(int p, u8 k) {
@@ -660,7 +788,94 @@ static void func_002E18D0(ShopEnt *a, ShopEnt *b) {
 /* func_002E18F0: NON-MATCHING (84.0% (t-register colouring)), best attempt in nonmatching/StateShop/func_002E18F0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E18F0);
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E1BE0);
+/* the buy list (state 4), func_002E3A40's sibling on e280: pad 0x10 back, 0x40 buy the entry
+   under the cursor, 0x20 to state 0xC, rep 0x1000 / 0x4000 move the cursor. The id 0x10 test
+   reads through `ShopEnt *const e` (a2, set at entry; declared after u), the rest through D */
+//@ func_002E1BE0 0x2E1BE0
+void func_002E1BE0(int p)
+{
+    int u = 5;
+    ShopEnt *const e = D.e280;
+    int k;
+    int trig;
+    int rep;
+    int s;
+    u8 buf[0x100];
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (D_004E5723[0]) {
+        u = 0;
+    } else if (D_004E584B[0]) {
+        u = 1;
+    }
+    s = u == 5 ? 0 : E3090(u).f120;
+    if (u == 0) {
+        return;
+    }
+    if (u == 1) {
+        if (s == 4) {
+            if (D.n62F >= 3) {
+                func_002DE5C0(0xB);
+            } else {
+                func_002E18F0();
+            }
+        } else if (trig & 0x10) {
+            func_001B69A0(1);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        return;
+    }
+    if (u != 5 && shop_busy(E3090(u).f11F)) {
+        return;
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(0);
+    } else if (trig & 0x40) {
+        if (D.n7AA <= 0) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else if (e[D.f7B1].id == 0x10) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else {
+            int id = D.e280[D.f7B1].id;
+            if (D_004E0BF8[0] < D.e280[D.f7B1].price) {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00120820(buf, D_00389130);
+                func_001B5390(0, buf, 1);
+                func_001B6660(0, k);
+            } else if (D.n62F >= 3) {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00120820(buf, D_00389170);
+                func_001B5390(1, buf, 1);
+                func_001B6660(1, k);
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00120820(buf, D_00389168, D_0037FAE0[id]);
+                func_001B5390(1, buf, 1);
+                func_001B6660(1, k);
+            }
+        }
+    } else if (trig & 0x20) {
+        if (D.n62F > 0) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_002DE5C0(0xC);
+        }
+    } else if (D.n7AA > 1) {
+        if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B1 = (D.f7B1 + D.n7AA - 1) % D.n7AA;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B1 = (D.f7B1 + 1) % D.n7AA;
+        }
+    }
+}
 
 //@ func_002E2110 0x2E2110
 void func_002E2110(int p) {
@@ -728,8 +943,215 @@ static void func_002E3700(ShopEnt *a, ShopEnt *b) {
 /* func_002E3720: NON-MATCHING (88.4% (preheader colouring)), best attempt in nonmatching/StateShop/func_002E3720.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3720);
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3A40);
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3ED0);
+/* the sale list (state 3): u = 0 / 1 / 5 from the two flag bytes, s = E3090(u).f120; pad 0x10
+   back, 0x40 buy the entry under the cursor (price, full list, else the name message), 0x20 to
+   the list of state 0xF, then the cursor (func_0030B810). The u == 1 block ends in one shared
+   `return 0;` (the n628 arm falls into it, the `return 1;` goes to the epilogue). m = the
+   visible rows, declared last and passed as u8 */
+//@ func_002E3A40 0x2E3A40
+int func_002E3A40(int p)
+{
+    int n = D.n7AB;
+    int u = 5;
+    int id;
+    int k;
+    int trig;
+    int s;
+    u8 m = MIN(n, 8);
+    u8 buf[0x100];
+    u8 nm[0x80];
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    if (D_004E5723[0]) {
+        u = 0;
+    } else if (D_004E584B[0]) {
+        u = 1;
+    }
+    s = u == 5 ? 0 : E3090(u).f120;
+    if (u == 0) {
+        return 0;
+    }
+    if (u == 1) {
+        if (s == 4) {
+            if (D.n628 >= 8) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_002DE5C0(0xE);
+            } else {
+                func_002E3720();
+                return 1;
+            }
+        } else if (trig & 0x10) {
+            func_001B69A0(1);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        return 0;
+    }
+    if (u != 5 && shop_busy(E3090(u).f11F)) {
+        return 0;
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(0);
+    } else if (trig & 0x40) {
+        if (n <= 0) {
+            return 0;
+        }
+        id = D.e2E0[D.f7B3].id;
+        if (id == 0x36) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            return 0;
+        }
+        if (D_004E0BF8[0] < D.e2E0[D.f7B3].price) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00120820(buf, D_00389130);
+            func_001B5390(0, buf, 1);
+            func_001B6660(0, k);
+        } else if (D.n628 >= 8) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00120820(buf, D_00389154);
+            func_001B5390(1, buf, 1);
+            func_001B6660(1, k);
+        } else {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00120820(buf, D_0038914C, func_0019D260(nm, id));
+            func_001B5390(1, buf, 1);
+            func_001B6660(1, k);
+        }
+    } else if (trig & 0x20) {
+        if (D.n628 > 0) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_002DE5C0(0xF);
+        }
+    } else if (n < 2) {
+        return 0;
+    }
+    return func_0030B810(k, &D.f7B2, &D.f7B3, m, D.n7AB);
+}
+
+/* the sell list (state 14) on a620 / n628 with the marks f7D0[] and their count f7B7: with u
+   == 1 and s == 4 the entry under the cursor is sold (removed from the list and the game's
+   item list), s == 5 / pad 0x10 clear the marks; otherwise 0x40 toggles the mark, 0x20 back,
+   rep 0x1000 / 0x4000 move the cursor (return 1). The 0x10 arm has no own `return 0;`: as the
+   first arm into the final return block it takes that block's delay-slot fill, and the later
+   `b` stay unfilled, as in the original (with its own return the 0x40 arm took the fill) */
+//@ func_002E3ED0 0x2E3ED0
+int func_002E3ED0(int p)
+{
+    int u = 5;
+    int k;
+    int trig;
+    int rep;
+    int s;
+    int n;
+    int i;
+    u8 buf[0x100];
+    u8 nm[0x80];
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (D_004E5723[0]) {
+        u = 0;
+    } else if (D_004E584B[0]) {
+        u = 1;
+    }
+    s = u == 5 ? 0 : E3090(u).f120;
+    if (u == 0) {
+        return 0;
+    }
+    if (u == 1) {
+        if (s == 4) {
+            int v = D.a620[D.f7B4];
+            if (v == D_004E2E80[0]) {
+                func_001A4910(0);
+            } else if (v == D_004E2E88[0]) {
+                func_001A4910(1);
+            }
+            /* the second array starts at 0x7F0 (= f7D0[8]) in the original */
+            for (i = D.f7B4; i < D.n628 - 1; i++) {
+                SGS->l2E0A[i] = D.a620[i + 1];
+                D.f7D0[i + 8] = D.f7D0[i + 9];
+            }
+            D_004E18BA[i] = 0x36;
+            func_00311EE0(D.a620);
+            func_002E3720();
+            func_00311EE0(D.a620);
+            D.f7B4 = MIN(D.n628 - D.f7B7, D.f7B4);
+            func_002DE5C0(3);
+        } else if (s == 5) {
+            D.f7B7 = 0;
+            D.f7D0[0] = 0;
+            D.f7D0[1] = 0;
+            D.f7D0[2] = 0;
+            D.f7D0[3] = 0;
+            D.f7D0[4] = 0;
+            D.f7D0[5] = 0;
+            D.f7D0[6] = 0;
+            D.f7D0[7] = 0;
+        } else if (trig & 0x10) {
+            func_001B69A0(1);
+            D.f7B7 = 0;
+            D.f7D0[0] = 0;
+            D.f7D0[1] = 0;
+            D.f7D0[2] = 0;
+            D.f7D0[3] = 0;
+            D.f7D0[4] = 0;
+            D.f7D0[5] = 0;
+            D.f7D0[6] = 0;
+            D.f7D0[7] = 0;
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        return 0;
+    }
+    if (u != 5 && shop_busy(E3090(u).f11F)) {
+        return 0;
+    }
+    n = D.n628;
+    if (n <= 0) {
+        func_002DE5C0(3);
+        return 0;
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(3);
+    } else if (trig & 0x40) {
+        if (n != 0) {
+            D.f7D0[D.f7B4] = D.f7D0[D.f7B4] != 1;
+            if (D.f7D0[D.f7B4] == 1) {
+                D.f7B7++;
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00120820(buf, D_00389160, func_0019D260(nm, D.a620[D.f7B4]));
+                func_001B5390(1, buf, 1);
+                func_001B6660(1, k);
+            } else {
+                D.f7B7--;
+            }
+        }
+    } else if (trig & 0x20) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(3);
+    } else if (n < 2) {
+        return 0;
+    } else if (rep & 0x1000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f7B4 = (D.f7B4 + D.n628 - 1) % D.n628;
+        return 1;
+    } else if (rep & 0x4000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f7B4 = (D.f7B4 + 1) % D.n628;
+        return 1;
+    }
+    return 0;
+}
 
 //@ func_002E4510 0x2E4510
 void func_002E4510(int p) {

@@ -292,7 +292,7 @@ extern int D_0036D4D0[];
 extern int D_0036D4F0[];
 extern int D_0036D510[];
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's) */
-extern char *D_0037FAE0[];      /* .rodata string pointer table (another unit's; StateShop asm too) */
+/* D_0037FAE0: types.h (batch 71) */
 extern int D_0036D528[];        /* .data template (func_002D6610) */
 extern int D_0036D580[];        /* .data templates of func_002D9010 (3 words, 3 pairs) */
 extern int D_0036D590[];
@@ -341,7 +341,7 @@ void func_00205D80(void);
 void func_00205DC0(void);
 void func_00205BD0(int k, PbMat *m);
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
-char *func_0019D260(u8 *buf, int id);
+/* func_0019D260: types.h (batch 71) */
 void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);
 char *func_0019D370(int ch);
 void func_001A5660(int ch);

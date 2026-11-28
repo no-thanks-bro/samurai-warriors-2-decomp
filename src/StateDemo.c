@@ -52,7 +52,7 @@ typedef struct {
 } StageTbl;
 
 extern void func_0019E2E0(int);
-extern void func_001A4910(int);
+/* func_001A4910: types.h (batch 71) */
 extern void func_001A6FD0(void);
 /* func_001DABD0: StateBattle.h (batch 60) */
 extern void func_001F6240(void *, int);

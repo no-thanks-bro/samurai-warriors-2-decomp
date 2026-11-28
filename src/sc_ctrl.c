@@ -269,7 +269,7 @@ extern int D_004E2F94[];        /* game state words (func_00183130) */
 extern int D_004E2F98[];
 extern int D_004E2FC8[];        /* counters capped at 9999999 (func_00188340) */
 /* D_004E18C5, D_004E0BF8 (money): types.h (batch 60) */
-int func_00183090(int a);
+/* func_00183090: sc_ctrl.h (batch 71; two parameters - func_00183200 passes its k on in a1) */
 void func_0031E9A0(UnitInfo *info, u8 *a, int b);
 
 /* one-instruction EE FPU min / max (as fminf_ee in SecretsScene.c) */
@@ -643,7 +643,7 @@ void func_00183130(int m) {
 void func_00183200(int m, int k) {
     int v;
     if (m == 0) {
-        v = func_00183090(D_004E2DC4[0]);
+        v = func_00183090(D_004E2DC4[0], k);
     } else if (m == 1) {
         int s = D_004E2DC0[0];
         if (s == 2) {

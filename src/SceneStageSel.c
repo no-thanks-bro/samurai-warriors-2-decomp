@@ -84,7 +84,7 @@ typedef struct {
 /* ---- data ---- */
 
 extern u8 D_0039C718;           /* .sbss the group to start on (func_002B4FB0) */
-extern u8 D_004E5723[];         /* .bss */
+/* D_004E5723: types.h (batch 71) */
 extern s16 D_0038DC50[][2];     /* .rodata x, y per group (func_002B1150) */
 extern s16 D_0038DCB0[];        /* .rodata x, y of special cases */
 extern s16 D_0038DCB4[];

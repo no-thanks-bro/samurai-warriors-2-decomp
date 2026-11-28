@@ -737,5 +737,10 @@ extern char *D_00397810[];                  /* .rodata string pointer table (tu_
 /* the message table (StatePreBattle.c's .rodata; saveload.c, SceneMugenSel.c): entries 0..0x2D
    have a second copy 0x2E entries later. const: saveload.c func_003205E0 hoists its loads */
 extern char *const D_00388EC0[];
+/* batch 71 (StateShop.c 0x2E3A40; moved from the other unit's local copy) */
+char *func_0019D260(u8 *buf, int id);       /* item name into buf, asm (ScenePreBattle.c) */
+extern u8 D_004E5723[];                     /* .bss flag byte (SceneStageSel.c) */
+extern char *D_0037FAE0[];                  /* .rodata string pointer table (ScenePreBattle.c; StateShop asm too) */
+void func_001A4910(int a);                  /* tu_001A1EB0, asm (StateDemo.c) */
 
 #endif /* TYPES_H */
