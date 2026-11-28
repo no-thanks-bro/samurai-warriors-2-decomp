@@ -10,7 +10,7 @@ typedef struct {
     int idx;
     int f4;
 } CpEnt;
-typedef struct {
+typedef struct CpBuf {   /* tag: SceneTitle.h declares D_005C1B04 without this header */
     int f0;
     int f4;
     int size;     /* 0x08 */

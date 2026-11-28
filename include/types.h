@@ -316,7 +316,8 @@ typedef struct {
     u8 f0;              /* 0x0 (StateDemo.c) */
     u8 f1;
     u16 f2;             /* 0x2 stage texture set: LINKDATA BNS 0x58D + f2 (StgTexture.c) */
-    u8 pad4[2];
+    u8 f04;             /* 0x4 picture: image 0x30 + f04 (SceneStageSel.c 0x2B0670; batch 69) */
+    u8 pad5;
     u8 f06;             /* 0x6 (sc_ctrl.c 0x183200) */
     u8 pad7[0x64 - 7];
 } Info64; /* 0x64 */
@@ -636,6 +637,7 @@ int func_00102090(void);                    /* random number [I] (im_manager.c, 
 /* batch 60 (StateShop.c promoted; each moved from the other units' local copies) */
 void func_0030C0C0(void);                   /* owner asm (StateConfig.c, PartsSugo6.c, StateShop.c) */
 void func_0030C100(void);                   /* owner asm (StateConfig.c, StateShop.c) */
+void func_0030C130(void);                   /* owner asm (saveload.c, SceneStageSel.c; batch 69) */
 extern int D_005EC5D8[];                    /* .bss word before SaveLoad D_005EC5E0 (StateConfig.c, StateShop.c) */
 extern u32 D_004E0BF8[];                    /* money (sc_ctrl.c, StateShop.c) */
 extern u8 D_004E18C5[];                     /* (sc_ctrl.c, StateShop.c) */

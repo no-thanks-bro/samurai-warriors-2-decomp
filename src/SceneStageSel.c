@@ -27,7 +27,8 @@
 #include "types.h"
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1460 .. func_001B1AF0 */
-#include "SceneTitle.h"   /* func_002A6F90 */
+#include "SceneTitle.h"   /* func_002A6F90, D_005C1B04 */
+#include "SceneStageSel.h"
 
 /* ---- types ---- */
 
@@ -64,15 +65,6 @@ typedef struct {
 extern SsWork D_005C1D30;
 #define W D_005C1D30
 
-/* the stage info record (types.h Info64, 0x64) with byte 4 as a member */
-typedef struct {
-    u8 f0;              /* 0x0 group (func_002B06D0) */
-    u8 f1;
-    u16 f2;
-    u8 f4;              /* 0x4 picture (func_002B0670: image 0x30 + f4) */
-    u8 pad5[0x64 - 5];
-} SsInfo;
-
 /* the game state block D_004DEAB0 as this unit reads it */
 typedef struct {
     int f0;             /* 0x0 nonzero = cleared (func_002B5500) */
@@ -93,7 +85,6 @@ typedef struct {
 
 extern u8 D_0039C718;           /* .sbss the group to start on (func_002B4FB0) */
 extern u8 D_004E5723[];         /* .bss */
-extern CpBuf *D_005C1B04[];     /* .bss another scene's parts pack (SceneMugenSel.c) */
 extern s16 D_0038DC50[][2];     /* .rodata x, y per group (func_002B1150) */
 extern s16 D_0038DCB0[];        /* .rodata x, y of special cases */
 extern s16 D_0038DCB4[];
@@ -116,7 +107,7 @@ extern char D_0038DDA0[];       /* .rodata "SceneStageSel.c" */
 
 int func_001B4EF0(SsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 void func_002ABF20(s16 *r, int a, int b, int c);                /* SceneCharaSel (asm) */
-void func_0030C130(void);                                       /* tu_0030C0C0 (saveload.c) */
+/* func_0030C130: types.h; D_005C1B04: SceneTitle.h (batch 69) */
 
 /* ---- functions of this unit ---- */
 
@@ -237,13 +228,17 @@ void func_002B0620(s16 *r, int a, int b)
 //@ func_002B0670 0x2b0670
 static int func_002B0670(int st)
 {
+    Info64 *r;
+
     if (D_004E2DC0[0] == 2) {
         st = 0x54;
     } else if (D_004E2DC0[0] == 3) {
         st = 0x55;
     }
-    /* a scalar member at 4 (Info64's pad4[0] gives other registers) */
-    return ((SsInfo *)D_004C7844[0])[st].f4;
+    /* through a record pointer (or a cast of the table); the plain D_004C7844[0][st].f04
+       multiplies in other registers (batch 69) */
+    r = &D_004C7844[0][st];
+    return r->f04;
 }
 
 //@ func_002B06D0 0x2b06d0
@@ -257,9 +252,9 @@ static int func_002B06D0(int st)
     return D_004C7844[0][st].f0;
 }
 
-/* func_002B0730: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B0730);
 
-/* func_002B0B50: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B0B50);
 
 /* position of group k on the map for character c (D_004E2DC4), special cases per character */
 //@ func_002B1150 0x2b1150
@@ -326,15 +321,15 @@ void func_002B1150(int c, int k, int *x, int *y)
     }
 }
 
-/* func_002B1360: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B1360);
 
-/* func_002B1D00: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B1D00);
 
-/* func_002B2F90: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B2F90);
 
-/* func_002B4460: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B4460);
 
-/* func_002B49C0: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B49C0);
 
 /* the map panel: interpolator 2 moves to (0x3C, 0x71), shifted so that the current group's
    map position stays inside image 0xF3 */
@@ -608,7 +603,8 @@ void func_002B5730(void)
     }
 }
 
-/* func_002B5960: asm -- PARKED 63.8% (entry / first-loop colouring), staging/nonmatching/SceneStageSel/func_002B5960.c */
+/* func_002B5960: NON-MATCHING (63.8% (entry / first-loop colouring)), best attempt in nonmatching/SceneStageSel/func_002B5960.c */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B5960);
 
 /* the stage list of group g: the open stages of D_0038DCF0 in that group; cursor clamped,
    top scrolled so the cursor is within 3 of it; returns the count. static: func_002B5C50
@@ -670,7 +666,7 @@ u8 func_002B5C50(void)
     return w->gn;
 }
 
-/* func_002B5D10: asm */
+INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B5D10);
 
 //@ func_002B6AD0 0x2b6ad0
 u8 func_002B6AD0(void)

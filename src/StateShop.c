@@ -37,6 +37,7 @@
 #include "SceneMugenSel.h" /* func_00326250, func_00326E30 / 0x326EE0 / 0x326FC0 / 0x3270C0 */
 #include "cmnparts.h"     /* func_001B2840 */
 #include "ScenePreBattle.h" /* func_002DA280 */
+#include "SceneStageSel.h"  /* func_002B6C40 */
 
 /* ---- types ---- */
 
@@ -235,7 +236,6 @@ void func_002AF330(void);
 void func_002AF3A0(void);
 void func_002AF460(void);
 void func_002AF680(void);
-void func_002B6C40(void);
 void func_002ED2E0(int);
 void func_00311E40(ShopPl *p, int chara);
 void func_00311EE0(u8 *l);

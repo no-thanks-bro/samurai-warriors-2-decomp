@@ -20,7 +20,7 @@ Next free batch number: **75**.
 
 ## Real-build lane
 
-### [ ] 69 | real build | promote SceneStageSel, apply the template-copy fixes, two follow-ups
+### [x] 69 | real build | promote SceneStageSel, apply the template-copy fixes, two follow-ups
 
 1. `staging/SceneStageSel.c` → `src/SceneStageSel.c` with `tools/promote.py`, following
    the promotion list of `docs/notes/batch66.md` (29 of 38 functions; units.csv row with

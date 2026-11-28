@@ -96,7 +96,7 @@ typedef struct {
 /* ---- data ---- */
 
 extern s16 D_004E0FF0[];        /* .bss game-state word (D_004DEAB0 + 0x2540): highest floor */
-extern CpBuf *D_005C1B04[];     /* .bss another scene's parts pack */
+/* D_005C1B04 (another scene's parts pack): SceneTitle.h (batch 69) */
 extern u8 D_005C1CD6[];         /* .bss (SceneCharaSel) */
 extern u8 D_005C1CDC[];         /* .bss (SceneCharaSel) */
 extern u8 D_0039C29C[];         /* .sdata colour bytes (only the address is used) */

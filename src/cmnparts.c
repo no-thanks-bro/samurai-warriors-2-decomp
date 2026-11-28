@@ -89,13 +89,17 @@ extern u64 D_00361E78[];
 extern u8 *D_00361E88[];
 extern u16 D_00361E98[];
 extern u16 D_00361E9A[];
-extern QVec D_00363610; /* template vector (func_001B0250) */
+/* the template vectors as a 3-member union: copied by name, lq/sq + two lwc1/swc1 copies
+   (guide section 6, template double copy; batch 68) */
+typedef struct { f32 x, y, z, w; } CpV4u;
+typedef union { f32 a[4]; QVec q; CpV4u s; } __attribute__((aligned(16))) CpVU;
+extern CpVU D_00363610; /* template vector (func_001B0250) */
 typedef struct {
     int x;
     int y;
 } CpOfs;
 extern CpOfs D_00363620[8]; /* outline offsets (func_001B03C0) */
-extern QVec D_00363660; /* template vector (func_001B0B10) */
+extern CpVU D_00363660; /* template vector (func_001B0B10) */
 extern CpOfs D_00363670[8]; /* outline offsets (func_001B0C70) */
 
 /* Copies the 0x87 images of pack 1/8 (0x1600 bytes each, after a 0x40-byte header) into one
@@ -160,7 +164,19 @@ INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001AFF60);
 
 INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B0150);
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B0250);
+//@ func_001B0250 0x1b0250
+void func_001B0250(int a, int b, int x, int y, int z, int k, int col, int alpha, f32 sx, f32 sy) {
+    CpVU v = D_00363610;
+    f32 r;
+    v.q.x = x;
+    v.q.y = y;
+    v.q.z = z;
+    r = func_001B0150(b, &v, k, col, alpha, 1, sx, sy);
+    v.q.x += r + (int)(8.0f * sx / 20.0f);
+    if (a != b) {
+        func_001B0150(func_0019CDF0(a), &v, k, col, alpha, 1, sx, sy);
+    }
+}
 
 //@ func_001B03C0 0x1b03c0
 void func_001B03C0(int a, int b, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx,
@@ -175,7 +191,26 @@ void func_001B03C0(int a, int b, int x, int y, int z, int k, int col, int ocol, 
 
 INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B04F0);
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B0B10);
+//@ func_001B0B10 0x1b0b10
+void func_001B0B10(int a, int x, int y, int z, int k, int col, int alpha, f32 sx, f32 sy) {
+    CpVU v = D_00363660;
+    u64 *p;
+    int n = D_00361E98[0] * D_00361E9A[0];
+    u64 t = D_00361E78[0];
+    v.q.x = x;
+    v.q.y = y;
+    v.q.z = z;
+    if (t == -1) {
+        t = D_00361E70.tex;
+    } else if (n != 0) {
+        t = D_00361E70.tex;
+    }
+    p = func_00105980(t, 1);
+    p[6] = 0;
+    p[8] = 0;
+    func_001B04F0(p, a, &v.q, col, alpha, 1, 0, sx, sy);
+    func_00105A20(p, k);
+}
 
 //@ func_001B0C70 0x1b0c70
 void func_001B0C70(int a, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx, f32 sy) {

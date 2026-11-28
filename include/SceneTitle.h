@@ -28,5 +28,9 @@ void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b);
 /* (batch 67, moved from StateBattle.c's local list) */
 void func_002A8DC0(void);
 void func_002A8ED0(void);
+/* (batch 69) a parts pack pointer in SceneTitle's .bss (0x5C1834-0x5C1BF8; set by asm), drawn
+   from by SceneMugenSel.c and SceneStageSel.c; struct CpBuf = cmnparts.h CpBuf */
+struct CpBuf;
+extern struct CpBuf *D_005C1B04[];
 
 #endif /* SCENETITLE_H */

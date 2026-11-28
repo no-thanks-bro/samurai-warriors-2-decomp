@@ -1881,7 +1881,57 @@ void func_001588D0(void *a0, void *a1, void *a2, Vec *v) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_001589F0);
+/* the two local vectors are a 3-member union copied from their .data templates (externs
+   of the union): lq/sq + two lwc1/swc1 copies (guide section 6, template double copy;
+   batch 68) */
+typedef struct { f32 x, y, z, w; } TuV4u;
+typedef union { f32 a[4]; Vec q; TuV4u s; } TuVU3;  /* 16-aligned through Vec */
+extern TuVU3 D_00362E50;    /* .data template {0, 0, 1, 0} (only user: this function) */
+extern TuVU3 D_00362E60;    /* .data template {120, 0, 5, 1} (only user: this function) */
+static inline u8 cid(Chara *o) {
+    if (o->f110) {
+        return o->f110->f1C;
+    }
+    return 0x3E;
+}
+static inline int cid_2C(Chara *o) { u8 id = cid(o); return id == 0x2C || id == 0x1F; }
+static inline int cid_2D(Chara *o) { u8 id = cid(o); return id == 0x2D || id == 0x1E; }
+//@ func_001589F0 0x1589f0
+void func_001589F0(Chara *o, int a1) {
+    Mat m;
+    Vec p;
+    TuVU3 v = D_00362E50;
+    int k;
+    Rec48 *s;
+    Eff *e;
+    if (cid_2C(o)) {
+        k = 0;
+    } else if (cid_2D(o)) {
+        k = 1;
+    } else {
+        k = 2;
+    }
+    s = fx(FXT, a1 + k);
+    if (o->f11C) {
+        if (k == 0) {
+            vu0ApplyMatrix(&p, func_00169350(o, 0x13), (void *)0x70000030);
+        } else if (k == 1) {
+            TuVU3 w = D_00362E60;
+            vu0ApplyMatrix(&p, func_00169350(o, 0x14), &w);
+        } else {
+            vu0ApplyMatrix(&p, func_00169350(o, 0x12), (void *)0x70000030);
+        }
+        vu0DivVector(&p, &p, p.w);
+    } else {
+        vu0CopyVector(&p, &o->f40);
+        p.y -= o->f114->f80.x;
+    }
+    vu0Micro60(&m, (void *)0x70000000, o->m.f60);
+    vu0Micro70(&m, &m, o->f50.y);
+    vu0ApplyMatrix(&v, &m, &v);
+    e = func_001776A0();
+    func_001B3410(e, s, &p, (Vec *)&v, o);
+}
 
 //@ func_00158D40 0x158d40
 void func_00158D40(Chara *o, u8 kind, u8 k) {

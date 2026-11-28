@@ -289,6 +289,7 @@ extern int D_0057EA44[];
 void func_002588C0(void);
 void func_002F5690(int a, void *b, void *c, void *d);
 extern u8 D_0035BFD0[];  /* vu1 microcode blocks sent by DMA call tags */
+extern u8 D_0035CD00[];  /* (func_001D3230) */
 extern u8 D_0035C9F0[];
 extern void *D_0039C57C;  /* .sbss buffers released by func_001CDC70 */
 extern void *D_0039C588;
@@ -4325,7 +4326,31 @@ u32 *func_001D30F0(u32 *p) {
     return p + 4;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D3110);
+/* the local vector is a 3-member union copied from its .data template (an extern of the
+   union): lq/sq + two lwc1/swc1 copies into one slot (guide section 6, template double
+   copy; batch 68) */
+typedef struct { f32 x, y, z, w; } FxV4u;
+typedef union { f32 a[4]; Vec q; FxV4u s; } FxVU;   /* 16-aligned through Vec */
+extern FxVU D_00368D70;     /* .data template {1792, 1936, 0, 1} */
+extern FxVU D_00368D80;     /* .data template {1792, 1936, 0, 1} (func_001D3230) */
+
+//@ func_001D3110 0x1d3110
+u32 *func_001D3110(u32 *p) {
+    FxVU v = D_00368D70;
+    Vec *q;
+    p = pk_w2(p, 0x50000000, (u32)D_0035BFD0);
+    p = pk_w2(p, 0x11000000, 0);
+    p = pk_w2(p, 0x10000001, 0);
+    p = pk_w2(p, 0x11000000, 0x6C010000);
+    q = (Vec *)p;
+    vu0CopyVector(q++, &v);
+    p = (u32 *)q;
+    p[0] = 0x10000000;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x14000000;
+    return p + 4;
+}
 
 //@ func_001D31E0 0x1d31e0
 u32 *func_001D31E0(u32 *p, u32 *q) {
@@ -4346,7 +4371,23 @@ u32 *func_001D3210(u32 *p) {
     return p + 4;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D3230);
+//@ func_001D3230 0x1d3230
+u32 *func_001D3230(u32 *p) {
+    FxVU v = D_00368D80;
+    Vec *q;
+    p = pk_w2(p, 0x50000000, (u32)D_0035CD00);
+    p = pk_w2(p, 0x11000000, 0);
+    p = pk_w2(p, 0x10000001, 0);
+    p = pk_w2(p, 0x11000000, 0x6C010000);
+    q = (Vec *)p;
+    vu0CopyVector(q++, &v);
+    p = (u32 *)q;
+    p[0] = 0x10000000;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x14000000;
+    return p + 4;
+}
 
 //@ func_001D3300 0x1d3300
 u32 *func_001D3300(u32 *p, u32 *q) {

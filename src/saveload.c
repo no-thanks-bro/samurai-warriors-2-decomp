@@ -135,7 +135,6 @@ int func_0023A810(void);
 void func_0023A890(void);
 int func_0023A8A0(void);
 void func_0023A8B0(int);
-void func_0030C130(void);
 void func_0031FBB0();
 void func_0031FBE0();
 void func_0031FC10(void);
