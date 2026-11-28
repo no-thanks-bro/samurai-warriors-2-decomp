@@ -3,7 +3,7 @@
    scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
    (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 27 of 43 functions MATCH (9,600 bytes; func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in
+   Status: 27 of 43 functions MATCH (9,440 bytes; func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in
    batch 65); 3 parked (func_002DF380, func_002E18F0, func_002E3720: nonmatching/StateShop/,
    --variants files against this file).
    `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked

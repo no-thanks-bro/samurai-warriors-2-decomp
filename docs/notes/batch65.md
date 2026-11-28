@@ -12,7 +12,8 @@
   MATCH; the unit's rodata range grew to **0x38ED10-0x38EFF0** (every item checked, build OK at
   once). StateShop 27 of 43.
 - Part 3: StateBattle **func_001D9880** (0x560) MATCH. StateBattle 31 of 33.
-- Part 2 + 3: +4 functions, 6,272 bytes. Nothing parked in this batch.
+- Part 2 + 3: +4 functions, 4,736 bytes. Nothing parked in this batch. Final: VERIFY PASS, 16.724%
+  (1,307 functions, 58 C units).
 
 Scratch: `scratch_b65/` (git-ignored): `entry.sh ADDR...` (prints the argument-register moves at
 each function's entry - for parameter widths), `gen_d9880.py` / `v_d9880.c` (the store-order
