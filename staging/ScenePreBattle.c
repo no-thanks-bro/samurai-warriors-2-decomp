@@ -1,0 +1,972 @@
+/* ScenePreBattle.c -- 0x2CDB80-0x2DB8E0 (51 functions, 0xDD60 bytes).
+   Staging copy (harness only, not in the build; batch 61): the pre-battle briefing scene's
+   drawing (interpolated panels through Bullet.c's func_001B4EF0, the font.c text state
+   D_0047C0A4.., GS sprites). Functions in address order; a function still in asm is a
+   placeholder comment. Notes: docs/notes/batch61.md.
+
+   Status: 26 of 51 functions MATCH (harness, --data clean), 12,000 bytes; 3 parked
+   (func_002CF4C0, func_002D6CB0, func_002DAAA0: staging/nonmatching/ScenePreBattle/), 22 not
+   attempted (all 0x3E0 bytes or more). Every C function is global (no `static` needed); outside
+   callers: StatePreBattle (asm) for most, tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
+   0x2D6F20 / 0x2DA280 / 0x2DA820, and the C func_002C0490 -> func_002DA990), tu_0023C8C0 (0x2CF860,
+   0x2DB870), tu_002C2160 / tu_00315390 (0x2D2660 / 2890 / 2AC0), StateShop / tu_002F9D10
+   (0x2DA280). No pragmas.
+
+   Data used through externs (the C object provides no data at all):
+     .bss  0x5C50F0-0x5C5430  D_005C50F0, the unit's work block (PbWork, 0x340)
+     .rodata 0x38E990..0x38EC20 (this unit's): D_0038E990 / 997 / 99E (u8 tables), "%d"
+             D_0038EC10, "%s" D_0038EC18 - kept extern (the strings are shared with asm
+             functions of the unit)
+     .sdata D_0039C1A8 (int[2] template), D_0039C1B0 (u8[3] template)
+     .data  D_0036D100.. (tables / templates of this unit's .data row) */
+
+#include "common.h"
+#include "macros.h"
+#include "types.h"
+#include "vu0.h"
+#include "linkdata.h"     /* func_00102E90 */
+#include "cmnparts.h"     /* CpBuf / CpObj, func_001AEA40 / 0x1AF930 / 0x1B0250 / 0x1B1890 / 0x1B2AA0 */
+#include "sc_ubase.h"     /* UBaseRec, D_004C7850 */
+
+/* ---- types ---- */
+
+/* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.c StLerp, cmnparts.c CpLerp) */
+typedef struct {
+    s16 cur[4];     /* 0x00 x, y, w, h */
+    s16 tgt[4];     /* 0x08 */
+    u8 a0;          /* 0x10 */
+    u8 a1;          /* 0x11 */
+    u8 len;         /* 0x12 */
+    u8 time;        /* 0x13 */
+} PbLerp;
+
+/* .bss 0x5C50F0 (0x340): the unit's work block */
+typedef struct {
+    PbLerp lerp[14];        /* 0x000 D_005C50F0 */
+    PbLerp list[11];        /* 0x118 one per list entry (func_002DA3F0 / func_002DA5F0 walk it:
+                               the IV is the block base, +0x118 at each use) */
+    PbLerp lerp2[14];       /* 0x1F4 .. 0x5C53FC */
+    u8 f30C[0x18];          /* 0x30C D_005C53FC blink object (func_0030C1B0) */
+    volatile u32 cnt;       /* 0x324 D_005C5414 frame counter (the original re-reads it for
+                               the increment: volatile) */
+    int f328;               /* 0x328 D_005C5418 */
+    u8 pad32C;
+    u8 f32D;                /* 0x32D D_005C541D */
+    u8 pad32E[2];
+    int done;               /* 0x330 D_005C5420 all interpolators finished (tu_002BBF00.c:
+                               extern int D_005C5420[4]) */
+    int f334;               /* 0x334 D_005C5424 */
+    u8 pad338[8];
+} PbWork;
+extern PbWork D_005C50F0;
+#define W D_005C50F0
+/* interpolator k of the block (0..38, a constant) */
+#define PL(k) ((k) < 14 ? &W.lerp[k] : (k) < 25 ? &W.list[(k) - 14] : &W.lerp2[(k) - 25])
+
+/* the game state block seen by this unit (types.h GameState stops at 0x43D0) */
+typedef struct {
+    GameChara chara[0x24];      /* 0x0000 (f28: level) */
+    u8 pad2130[0x2E0A - 0x2130];
+    u8 l2E0A[8];                /* 0x2E0A item list (StateShop.c ShopGs.l2E0A) */
+    u8 pad2E12[0x4340 - 0x2E12];
+    GsPlayer pl[2];             /* 0x4340 */
+    struct {
+        int f0;
+        int f4;
+    } f43D0[2];                 /* 0x43D0 */
+} PbGs;
+#define PGS ((PbGs *)&D_004DEAB0)
+
+/* a byte list with its count (func_002CF860 fills it) */
+typedef struct {
+    u8 id[8];       /* 0x0 */
+    u8 n;           /* 0x8 */
+} PbList;
+
+/* three ids, their count and one selection per player (func_002DA3F0) */
+typedef struct {
+    u8 id[3];       /* 0x0 */
+    u8 n;           /* 0x3 */
+    u8 sel[2];      /* 0x4 */
+} PbSel;
+
+/* stage info record (types.h Info64) seen by func_002CF860 */
+typedef struct {
+    u8 pad0[0x3A];
+    u8 f3A[8];      /* 0x3A */
+    u8 pad42[0x64 - 0x42];
+} PbInfo;
+
+/* the loaded files of the scene (func_002CFD40 frees them) */
+typedef struct {
+    void *f0[2];        /* 0x00 */
+    void *f8[2];        /* 0x08 */
+    void *f10[2];       /* 0x10 */
+    void *f18[2][4];    /* 0x18 */
+    void *f38[8];       /* 0x38 */
+    void *f58;          /* 0x58 */
+} PbFiles;
+
+/* unit (types.h Unit88) seen by this file: info, byte 0x79, flags */
+typedef struct {
+    u16 f0;         /* 0x0 */
+    u16 f2;         /* 0x2 */
+    u8 pad4[2];
+    u8 f06;         /* 0x6 */
+} PbUInfo;
+typedef struct {
+    u8 pad0[8];
+    PbUInfo *info;  /* 0x08 */
+    u8 padC[0x79 - 0xC];
+    u8 f79;         /* 0x79 */
+    u8 pad7A[6];
+    u32 flags;      /* 0x80 */
+    u8 pad84[4];
+} PbUnit;
+
+/* a team record (func_002DA990's sixth argument; func_002D0970 reads 0x460 / 0x461) */
+typedef struct {
+    u8 pad0[0x18];
+    int f18[3][30];         /* 0x018 */
+    PbUnit *f180[3][30];    /* 0x180 */
+    u8 pad2E8[0x461 - 0x2E8];
+    u8 f461[4];             /* 0x461 */
+} PbTeam;
+
+/* the two sides' unit lists (func_002CF4C0 fills them; func_002DA820 passes the record on,
+   func_002D7320 / 0x2D78C0 draw the lists, func_002D6CB0 the two messages). The 0x180 bytes in
+   front are not used by the C functions (PbTeam's f18 rows may be the same record) */
+typedef struct {
+    u8 pad0[0x180];
+    PbUnit *f180[6];    /* 0x180 units of kind 0 (f79 == 0), n1B8 of them */
+    PbUnit *f198[6];    /* 0x198 units of kind 1 and 2, n1B9 of them */
+    void *f1B0;         /* 0x1B0 message of group 0 (D_004C91F0[0].msg) */
+    void *f1B4;         /* 0x1B4 message of group 1 */
+    u8 n1B8;            /* 0x1B8 */
+    u8 n1B9;            /* 0x1B9 */
+} PbSide;
+
+/* .bss 0x4C91F0 (owner asm, tu_0018BC80 reads it): two unit groups of 0x9C */
+typedef struct {
+    u8 pad0[0x18];
+    u8 n;           /* 0x18 entries (func_0018BC80 checks i < n) */
+    u8 pad19[3];
+    u8 msg[0x80];   /* 0x1C */
+} PbGrp;
+extern PbGrp D_004C91F0[2];
+
+/* 12-byte position records (.data D_0036D1B0 / D_0036D1F0, stack copies of D_0036D5B0 / 5F0) */
+typedef struct {
+    int f0;
+    int f4;
+    int f8;
+} PbPos;
+typedef struct { PbPos p[3]; } PbPos3;
+typedef struct { int v[4]; } PbI4;
+typedef struct { int v[2]; } PbI2;
+
+/* a gradient bar (.data D_0036D180 / 190 / 1A0) */
+typedef struct {
+    int x;          /* 0x0 */
+    int w;          /* 0x4 */
+    u8 c[5];        /* 0x8 r, g, b, top alpha, bottom alpha */
+} PbBar;
+
+/* stage table record at D_00378680 + 0x1E60 (34 bytes; StateShop.c ShopTblSt / ShopSt) */
+typedef struct {
+    u8 f0[4];
+    u8 f4;          /* 0x4 */
+    u8 pad5[0x22 - 5];
+} PbSt;
+typedef struct {
+    u8 pad0[0x1E60];
+    PbSt st[1];     /* 0x1E60 */
+} PbTblSt;
+
+/* ---- data ---- */
+
+extern int D_004E2FAC[];        /* (sc_ctrl.c: u32 []; StateBattle.c: int []) */
+extern int D_004E2FB0[];        /* (StateBattle.c) */
+extern int D_004E2FC4[];        /* (StateShop.c) */
+extern u8 D_004E2FC3[16];       /* a byte of the 0x4DEAB0 block (sc_ctrl.c: u8 []); sized so
+                                   that the store in func_002CF860's loop kills it (an
+                                   incomplete array is hoisted out of the loop) */
+extern u64 D_004E3078[];        /* cmnparts.c's work block (CpTex.h[1]): a texture handle */
+extern u8 D_00378680[];         /* .rodata table (MotionManager.c, StateConfig.c, StateShop.c) */
+extern int D_0047C0A4[];        /* font.c .bss draw state (PartsSugo6.c, SceneTitle.c) */
+extern int D_0047C0A8[];
+extern int D_0047C0AC[];
+extern int D_0047C0B0[];
+extern f32 D_0047C0C0[];        /* text cell width / height (MovieTelop.c, PartsSugo6.c) */
+extern f32 D_0047C0C4[];
+extern char *const D_00381AA0;  /* .rodata string pointers (another unit's) */
+extern char *const D_00381AA4;
+extern char *const D_00381AA8;
+extern char *const D_00381AAC;
+extern char *D_003819D0[];      /* .rodata string pointer table */
+extern char *D_00397810[];      /* .rodata string pointer table */
+extern char D_0038EC10[];       /* "%d" (this unit's .rodata, also used by asm functions) */
+extern char D_0038EC18[];       /* "%s" */
+extern u8 D_0038E990[];         /* .rodata u8[7] tables (only func_002DAAA0) */
+extern u8 D_0038E997[];
+extern u8 D_0038E99E[];
+extern u8 D_0039C1B0[3];        /* .sdata colour template (func_002D7150) */
+extern int D_0039C1A8[2];       /* .sdata template (func_002D6CB0) */
+extern int D_0036D100[][4][2];  /* .data positions, 4 per kind */
+extern PbBar D_0036D180, D_0036D190, D_0036D1A0;
+extern PbPos D_0036D1B0[];      /* .data */
+extern PbPos D_0036D1F0[];
+extern int D_0036D540[];        /* .data template (func_002D6CB0) */
+extern int D_0036D5B0[];        /* .data template (func_002DAD00) */
+extern int D_0036D5F0[];        /* .data template (func_002DB390) */
+
+/* ---- functions of other units ---- */
+
+int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
+void func_001914B0(void *out, void *pos);   /* (sc_ctrl.c: u8 *, ScPt *) */
+int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i of group g */
+u64 func_00107040(u64 h, int id);
+u64 *func_00105730(void);                   /* (im_manager.c: void *) */
+void func_001056F0(u64 *p);
+void func_00105890(u64 *p);                 /* (im_manager.c: void *) */
+void func_00105AE0(u64 *p);                 /* (PartsSugo6.c) */
+u64 func_00104FF0(void *tim, int vram, int cbp);    /* (PartsSugo6.c) */
+void func_001475B0(void *msg, void *buf, int w, int *pw, int *ph);  /* font.c (PartsSugo6.c) */
+void func_00146630(void *buf, int x, int y, int a, int *b);
+void func_00146F10(void *s, int x, int y, int w, int h, int a, int b);
+void func_001AF1F0(CpObj *o, int v, int a);     /* (SceneTitle.c) */
+void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);
+void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);    /* window */
+void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);
+void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);    /* (PartsSugo6.c) */
+void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
+void func_0031DC50(int i, int x, int y, int z, int k, int alpha);
+void func_0031DD70(int a, int b, int c, int d, int e, int f, int g, u8 h);  /* BriefingCmnParts.c */
+int func_0030C1B0(void *o);
+void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
+void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);
+void func_0030B610(void *buf, int x, int y, int k, int a, int c, f32 sc);
+f32 func_00310BC0(int ch, int i);
+int func_00311B60(int ch, int i);
+int func_00310510(u8 ch, u8 i);
+void func_00314A80(int x, int y, int a, int k, int b, f32 v);
+void func_00315AF0(int x, int y, int z, int w, int h, u8 a, int f, u8 side, int ch, int d);
+void func_00316210(int x, int y, int z, int w, int h, u8 a, int f, u8 side, int ch, int d);
+void func_00315430(int x, int y, int w, int h, u8 a, int f, int ch, u8 side, int d);
+void func_00317150(int x, int y, int r0, int r1, int z, int w, int h, int a, int f, int id,
+                   int b0, int b1);
+void func_00317440(int x, int y, int r0, int r1, int z, int id, int b);
+void func_00317C40(int x, int y, int z, int r0, int r1, int f, int w, int h, u8 a, int g,
+                   int id, int b0, int b1);
+void func_00317F30(int x, int y, int z, int r0, int r1, int f, u8 id, int b);
+void func_00318B50(int x, int y, int z, int a, int b, int t);
+void func_00318DB0(int x, int y, int z, int a, u8 lv);
+void func_00319220(int x, int y, int z, int a, u8 lv);
+void func_00319710(int x, int y, int z, int a, u8 lv);
+void func_0031A050(int x, int y, int c, int z, int t, int a);
+void func_0031A8D0(int x, int y, int a, int z, int i, int t);
+int func_00323850(int a, u8 b);
+int func_003238C0(int a, u8 b);
+
+/* ---- this unit, defined later or still asm ---- */
+
+void func_002D0070(int x, int y, int z);
+void func_002D0970(int x, int y, int z, int w, u8 a, PbTeam *t);
+void func_002D1A40(void);
+void func_002D4CE0(int x, PbPos *t, u8 n, u8 *sel, int z);
+void func_002D5160(int x, PbPos *t, u8 n, u8 k, int z);
+void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c);
+void func_002D6170(int x, void *a, void *b, void *c, int r0, int r1, int z, int ch);
+void func_002D6610(int x, void **a, void **b, int p2, int r0, int r1, int z, int p, int p5);
+void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
+void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
+void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, int p3,
+                   int g);
+void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z);
+void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k);
+void func_002DAF80(int x, void **a, void **b, int r0, int r1, int z, int p);
+void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip);
+
+/* ---- helpers ---- */
+
+/* abs.s into another register (StgTexture.c / ModelSugo6.c fabsf_ee) */
+static inline f32 fabsf_ee(f32 x)
+{
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* GS screen coordinates (SceneTitle.c ST_SY / ST_X / ST_Y) */
+#define PB_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define PB_X(v) ((v) * 16 + 0x7000)
+#define PB_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+/* font.c state: colour words and cell size */
+#define PB_COL(c)                                                                       \
+    D_0047C0A4[0] = c;                                                                  \
+    D_0047C0A8[0] = c;                                                                  \
+    D_0047C0AC[0] = c;                                                                  \
+    D_0047C0B0[0] = c;
+#define PB_CELL(w, h)                                                                   \
+    D_0047C0C0[0] = w;                                                                  \
+    D_0047C0C4[0] = h;
+
+/* ======================================================================= functions ==== */
+
+//@ func_002CDB80 0x2cdb80
+u8 func_002CDB80(int p)
+{
+    u8 i;
+    int c = PGS->f43D0[p].f0;
+    for (i = 0; i < 8; i++) {
+        u8 v = PGS->l2E0A[i];
+        if (v == c) {
+            return i;
+        }
+        if (v >= 0x36) {
+            break;
+        }
+    }
+    return 8;
+}
+
+/* func_002CDBF0: asm */
+
+/* screen position of the world point pos (out = the projected vector); 1 = on screen */
+//@ func_002CEE80 0x2cee80
+int func_002CEE80(QVec *out, void *pos)
+{
+    QVec t;
+    func_001914B0(&t, pos);
+    vu0CopyVector(out, &t);
+    vu0ApplyMatrix(out, (u8 *)D_0039C4C0 + 0x100, out);
+    vu0ScaleVector(out, out, 1.0f / out->w);
+    if (256.0f < fabsf_ee(out->x - 2048.0f)) {
+        return 0;
+    }
+    return !(112.0f < fabsf_ee(out->y - 2048.0f));
+}
+
+/* func_002CEF70: asm */
+
+/* func_002CF4C0: asm -- PARKED 66.8% (s-register colouring), staging/nonmatching/ScenePreBattle/func_002CF4C0.c */
+
+/* the stage's list of up to 8 ids (< 0x38; id 4 only while D_004E2FC3 is clear) */
+//@ func_002CF860 0x2cf860
+void func_002CF860(PbList *l)
+{
+    int k = stg_cur();
+    PbInfo *r;
+    u32 i;
+    if (D_004DEAB0.f4310 == 2) {
+        k = 0x54;
+    } else if (D_004DEAB0.f4310 == 3) {
+        k = 0x55;
+    }
+    r = (PbInfo *)&D_004C7844[0][k];
+    l->n = 0;
+    for (i = 0; i < 8; i++) {
+        u8 c = r->f3A[i];
+        if (c < 0x38) {
+            if (c != 4 || !D_004E2FC3[0]) {
+                l->id[l->n] = c;
+                l->n++;
+            }
+        }
+    }
+}
+
+/* func_002CF960: asm */
+
+//@ func_002CFD40 0x2cfd40
+void func_002CFD40(PbFiles *f)
+{
+    int i;
+    int j;
+    for (i = 7; i >= 0; i--) {
+        func_00102E90(f->f38[i]);
+    }
+    func_00102E90(f->f58);
+    for (i = 1; i >= 0; i--) {
+        for (j = 3; j >= 0; j--) {
+            func_00102E90(f->f18[i][j]);
+        }
+        func_00102E90(f->f10[i]);
+        func_00102E90(f->f8[i]);
+        func_00102E90(f->f0[i]);
+    }
+}
+
+//@ func_002CFE10 0x2cfe10
+void func_002CFE10(int x, int y, int z, int k, u8 alpha)
+{
+    int v = D_004E2FB0[0] - D_004E2FAC[0];
+    u64 *p = func_00105980(4, 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F57);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(0x288, 0x788);
+    p[7] = SCE_GS_SET_UV(0x918, 0x8F8);
+    p[6] = SCE_GS_SET_XYZ(PB_X(x), PB_Y(PB_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(PB_X(x + 0x6A), PB_Y(PB_SY(y + 0x18)), 0xFFFE - z);
+    func_00105A20(p, k);
+    func_00314A80(x + 0x6C, y + 5, 0x10, k, 0, v);
+}
+
+/* func_002D0070: asm */
+
+/* func_002D0970: asm */
+
+/* func_002D13E0: asm */
+
+/* a four-vertex gradient bar (top colour c[3], bottom c[4]) */
+//@ func_002D17C0 0x2d17c0
+void func_002D17C0(PbBar *b)
+{
+    u64 *p = func_00105730();
+    func_001056F0(p);
+    {
+        long x = PB_X(b->x);
+        p[4] = SCE_GS_SET_XYZ(x, PB_Y(0), 0xFFFE);
+    }
+    {
+        long x = PB_X(b->x + b->w);
+        p[6] = (((u64)(PB_Y(0)) << 16) | (u64)(x) | ((u64)0xFFFE << 32));
+    }
+    {
+        long x = PB_X(b->x);
+        p[8] = SCE_GS_SET_XYZ(x, PB_Y(0x1C0), 0xFFFE);
+    }
+    {
+        long x = PB_X(b->x + b->w);
+        p[10] = (((u64)(PB_Y(0x1C0)) << 16) | (u64)(x) | ((u64)0xFFFE << 32));
+    }
+    p[3] = SCE_GS_SET_RGBAQ(b->c[0], b->c[1], b->c[2], b->c[3], 0x3F800000);
+    p[5] = SCE_GS_SET_RGBAQ(b->c[0], b->c[1], b->c[2], b->c[4], 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(b->c[0], b->c[1], b->c[2], b->c[3], 0x3F800000);
+    p[9] = SCE_GS_SET_RGBAQ(b->c[0], b->c[1], b->c[2], b->c[4], 0x3F800000);
+    func_00105890(p);
+}
+
+/* func_002D1A40: asm */
+
+//@ func_002D1EF0 0x2d1ef0
+void func_002D1EF0(CpBuf *b, int c)
+{
+    void *img;
+    TexInfo *ti;
+    u64 h;
+    u64 *p;
+    int tw;
+    int th;
+    func_002D17C0(&D_0036D180);
+    img = CP_IMG(b, 11);
+    ti = func_001072C0(img);
+    h = func_00104FF0(img, 0x1320, 0x3FFC);
+    p = func_00105980(h, 0);
+    p[3] = h;
+    th = ti->h - 1;
+    tw = ti->w - 1;
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(tw << 4 | 8, th << 4 | 8);
+    p[6] = SCE_GS_SET_XYZ(PB_X(0x128), PB_Y(0), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(PB_X(0x200), PB_Y(0x1C0), 0xFFFE);
+    func_00105AE0(p);
+    p = func_00105980(func_00107040(D_004E3078[0], 0x3F63), 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F63);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(0x1708, 0xB08);
+    p[7] = SCE_GS_SET_UV(0x1CF8, 0x10F8);
+    p[6] = SCE_GS_SET_XYZ(PB_X(0xD), PB_Y(0x39), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(PB_X(0xA6), PB_Y(0xEC), 0xFFFE);
+    func_00105AE0(p);
+    func_002D1A40();
+    func_002D17C0(&D_0036D190);
+    func_002D17C0(&D_0036D1A0);
+    func_001B2AA0(b, 0x55, 0x57, 0x56, 0x58, 0, c, 0);
+}
+
+/* func_002D21C0: asm */
+
+/* the three sprites of texture 0x3F56 (one macro, texel rectangles u0, v0 - u1, v1) */
+#define PB_SPRITE(name, u0, v0, u1, v1)                                                 \
+    void name(int x, int y, int w, int h, int k, u8 alpha)                              \
+    {                                                                                   \
+        u64 *p = func_00105980(func_00107040(D_004E3078[0], 0x3F56), 0);                \
+        p[3] = func_00107040(D_004E3078[0], 0x3F56);                                    \
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)alpha, 0x3F800000);                   \
+        p[5] = SCE_GS_SET_UV(u0, v0);                                                   \
+        p[7] = SCE_GS_SET_UV(u1, v1);                                                   \
+        p[6] = SCE_GS_SET_XYZ(PB_X(x), PB_Y(PB_SY(y)), 0xFFFE);                         \
+        p[8] = SCE_GS_SET_XYZ(PB_X(w + x), PB_Y(PB_SY(h + y)), 0xFFFE);                 \
+        func_00105A20(p, k);                                                            \
+    }
+
+//@ func_002D2660 0x2d2660
+PB_SPRITE(func_002D2660, 0x1588, 0xB08, 0x16F8, 0xBF8)
+
+//@ func_002D2890 0x2d2890
+PB_SPRITE(func_002D2890, 0xF88, 0x488, 0x1078, 0x5F8)
+
+//@ func_002D2AC0 0x2d2ac0
+PB_SPRITE(func_002D2AC0, 0x1E08, 0x1508, 0x1FF8, 0x16F8)
+
+/* func_002D2CF0: asm */
+
+/* func_002D3850: asm */
+
+/* func_002D48F0: asm */
+
+/* func_002D4CE0: asm */
+
+/* func_002D5160: asm */
+
+/* func_002D5580: asm */
+
+/* func_002D6170: asm */
+
+/* func_002D6610: asm */
+
+/* lays out message msg in a 0x100-byte buffer; 3 lines or more (and split): again with 14-pixel
+   cells; *h = the extra height (18 per line after the first), out = the text */
+//@ func_002D6B70 0x2d6b70
+void func_002D6B70(void *msg, u8 *out, int w, int *h, int split)
+{
+    u8 buf[0x100];
+    int j;
+    int n;
+    func_001475B0(msg, buf, w, 0, 0);
+    n = 0;
+    for (j = 0; buf[j] != 0; j++) {
+        if (buf[j] == '\n') {
+            n++;
+        }
+    }
+    if (n > 2 && split) {
+        f32 cw = D_0047C0C0[0];
+        f32 ch = D_0047C0C4[0];
+        D_0047C0C0[0] = 14.0f;
+        D_0047C0C4[0] = ch;
+        func_002D6B70(msg, out, w, h, 0);
+        D_0047C0C0[0] = cw;
+        D_0047C0C4[0] = ch;
+        return;
+    }
+    *h = n > 1 ? (n - 1) * 18 : 0;
+    func_00120C98(out, buf);
+}
+
+/* func_002D6CB0: asm -- PARKED 98.7% (one temp register), staging/nonmatching/ScenePreBattle/func_002D6CB0.c */
+
+//@ func_002D6F20 0x2d6f20
+void func_002D6F20(int x, int y, int z, int w, u8 alpha, int k, PbList *l, u8 sel, int skip)
+{
+    f32 pos[2];
+    QVec v;
+    int i;
+    for (i = 0; i < l->n; i++) {
+        func_0030E9A0(x, y + i * 0x18, z, w, 0x18, 0x80, k);
+        PB_COL(0xB)
+        PB_CELL(16.0f, 16.0f)
+        func_00146F10(D_003819D0[l->id[i]], x + 0x10, y + 3 + i * 0x18, w - 0x20, 0x10, k, 0);
+        PB_CELL(16.0f, 16.0f)
+        PB_COL(5)
+    }
+    if (skip == 0) {
+        for (i = 0; i < l->n; i++) {
+            u8 *t = D_00378680 + l->id[i] * 2;
+            int px = t[0x1DF0];
+            int py = t[0x1DF1];
+            pos[0] = 1000.0f * px + 500.0f;
+            pos[1] = 1000.0f * py + 500.0f;
+            func_002CEE80(&v, pos);
+            func_002D5580(x - 0x18, y + 0x13 + i * 0x18, w + 0x10, &v, k, 4, 0, 1);
+        }
+    }
+}
+
+/* the colour (*col) and name (out) of unit u; 1 = the name was replaced */
+//@ func_002D7150 0x2d7150
+int func_002D7150(char *out, PbUnit *u, u8 *col)
+{
+    u8 c[3];
+    int is6;
+    int is15;
+    u8 k;
+    char tmp[0x40];
+    c[0] = D_0039C1B0[0];
+    c[1] = D_0039C1B0[1];
+    c[2] = D_0039C1B0[2];
+    switch (stg_cur()) {
+    case 6:
+        is6 = 1;
+        is15 = 0;
+        break;
+    case 0xF:
+        is6 = 0;
+        is15 = 1;
+        break;
+    default:
+        is15 = 0;
+        is6 = 0;
+        break;
+    }
+    if (u->flags & 0x400000) {
+        *col = 2;
+        func_00120C98(out, D_00381AAC);
+    } else {
+        k = u->f79;
+        if ((UBaseRec *)u->info - D_004C7850[0] == 0x215) {
+            if (is6) {
+                *col = 2;
+                func_00120C98(out, D_00381AA0);
+            } else if (is15) {
+                *col = 2;
+                func_00120C98(out, D_00381AA4);
+            } else {
+                *col = c[k];
+                func_00120C98(tmp, D_00381AA8);
+                func_00120820((u8 *)out, D_0038EC18, tmp);
+            }
+        } else {
+            *col = c[k];
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* func_002D7320: asm */
+
+/* func_002D78C0: asm */
+
+/* func_002D7E80: asm */
+
+/* func_002D9010: asm */
+
+/* unit u's panel: window, portrait, name, four values with their numbers */
+//@ func_002D9660 0x2d9660
+void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k)
+{
+    int ch = PGS->pl[p].chara;
+    CpObj *o;
+    int i;
+    u8 f;
+    int c;
+    u8 buf[0x80];
+    if (u == NULL) {
+        return;
+    }
+    func_0030DBC0(x, y, 0, 0xE0, 0x7C, 0x80, k);
+    f = u->info->f06;
+    o = func_001AEA40(x - 0xC, y - 0x1E, 0, 0x3C, 0x44, 0x80, 0, 1);
+    func_001AF1F0(o, f, 1);
+    func_001AF930(o, 0);
+    func_001B0250(u->info->f0, u->info->f2, x + 0x34, y + 0x12, 0, k, 6, 0x80, 20.0f, 20.0f);
+    for (i = 0; i < 4; i++) {
+        func_0031DC50(i, x + 0x10, y + 0x2E + i * 0x12, 0, k, 0x80);
+    }
+    for (i = 0; i < 4; i++) {
+        f32 v = func_00310BC0(ch, i);
+        func_001ADFA0(x + 0x44, y + 0x32 + i * 0x12, 0, i + 5, 0, 0x60, 0, v, 0.0f, 1.0f);
+        c = func_00311B60(ch, i) ? 1 : 6;
+        func_00120820(buf, D_0038EC10, func_00310510(ch, i));
+        func_0030B610(buf, x + 0xCE, y + 0x2F + i * 0x12, k, 0, c, 14.0f);
+    }
+}
+
+//@ func_002D9870 0x2d9870
+void func_002D9870(int x, u8 *sel, PbList *l, PbTeam *t, int *off)
+{
+    u8 a;
+    s16 r[4];
+    u32 c;
+    u8 n;
+    u8 b;
+    if (l->n > 0) {
+        int d = !func_001B4EF0(PL(3), r, &a, 0, 1.0f);
+        func_002D6F20(r[0], r[1], 0, r[2], a, 0, l, sel[0], d);
+    }
+    c = W.cnt;
+    n = MIN(c / 2 + 1, 5);
+    if (c < 0x14) {
+        W.cnt++;
+    }
+    b = func_0030C1B0(W.f30C);
+    if (D_004E2F70[0] & 2) {
+        a = off[0] ? 0 : b;
+        func_0030C330(-0x3C, D_0036D1B0[sel[0]].f4 - 2, 0x100, 0x1C, 0, 0x9E,
+                      D_0036D1B0[sel[0]].f4, 0, a);
+        a = off[1] ? 0 : b;
+        func_0030C330(-0x3C, D_0036D1B0[sel[1]].f4 - 2, 0x100, 0x1C, 1, 0xBE,
+                      D_0036D1B0[sel[1]].f4, 0, a);
+    } else {
+        func_0030CD00(-0x3C, D_0036D1B0[sel[0]].f4 - 2, 0x100, 0x1C, 0, b);
+    }
+    func_002D4CE0(x, D_0036D1B0, n, sel, 0);
+    func_001B4EF0(PL(5), r, &a, 0, 1.0f);
+    func_002CFE10(r[0], r[1], 0, 0, a);
+    func_001B4EF0(PL(4), r, &a, 0, 1.0f);
+    func_002D0970(r[0], r[1], 0, 0, a, t);
+    func_001B4EF0(PL(6), r, &a, 0, 1.0f);
+    func_002D0070(r[0], r[1], 0);
+}
+
+//@ func_002D9B60 0x2d9b60
+void func_002D9B60(int x, PbFiles *f, int p2, u8 k, int p, int p5)
+{
+    u8 n;
+    int ch = PGS->pl[p].chara;
+    u8 a;
+    s16 r[4];
+    u32 c;
+    int d;
+    c = W.cnt;
+    n = MIN(c / 2 + 1, 4);
+    if (c < 0x12) {
+        W.cnt++;
+        W.done = 1;
+    } else {
+        W.done = 0;
+    }
+    a = func_0030C1B0(W.f30C);
+    func_0030CD00(-0x3C, D_0036D1F0[k].f4 - 2, 0x100, 0x1C, 0, a);
+    func_002D5160(x, D_0036D1F0, n, k, 0);
+    d = !func_001B4EF0(PL(11), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_002D6170(x, f->f0[p], f->f8[p], f->f10[p], r[0], r[1], 0, ch);
+    d = !func_001B4EF0(PL(12), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_002D6610(x, f->f18[p], f->f38, p2, r[0], r[1], 0, p, p5);
+}
+
+//@ func_002D9DA0 0x2d9da0
+void func_002D9DA0(int x, int y, int z, int w, int h, int k, u8 a, u8 sel, int skip)
+{
+    int i;
+    func_0030DBC0(x, y, z, w, h, a, k);
+    if (skip != 0) {
+        return;
+    }
+    func_0030F810(x + 0x18, y + 0x20 + sel * 20, z, 0x60, 0x10, 0x80, k);
+    func_0031DD70(0x30, x + 0x20, y + 0xC, 0, -1, -1, k, 0x80);
+    for (i = 0; i < 11; i++) {
+        func_0031DD70(i + 0x25, x + 0x20, y + 0x20 + i * 0x14, 0, -1, -1, k, 0x80);
+    }
+}
+
+/* func_002D9EA0: asm */
+
+//@ func_002DA280 0x2da280
+void func_002DA280(int ch, u8 side)
+{
+    u8 a;
+    s16 r[4];
+    int d;
+    d = !func_001B4EF0(PL(34), r, &a, 0, 1.0f);
+    W.done = d;
+    func_00315AF0(r[0], r[1], 0, r[2], r[3], a, 0, side, ch, d);
+    d = !func_001B4EF0(PL(33), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_00316210(r[0], r[1], 0, r[2], r[3], a, 0, side, ch, d);
+    d = !func_001B4EF0(PL(35), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_00315430(r[0], r[1], r[2], r[3], a, 0, ch, side, d);
+}
+
+//@ func_002DA3F0 0x2da3f0
+void func_002DA3F0(int x, int y, u8 cur, int pl, PbSel *s)
+{
+    u8 a;
+    s16 r[4];
+    u32 c;
+    u8 n;
+    int i;
+    int d;
+    W.done = 0;
+    c = W.cnt;
+    n = c >> 1;
+    if (n < s->n) {
+        W.cnt = c + 1;
+    }
+    for (i = 0; i < n; i++) {
+        int b1 = i == cur;
+        int b0 = i == s->sel[pl];
+        d = !func_001B4EF0(&W.list[i], r, &a, 0, 1.0f);
+        W.done = d || W.done;
+        func_00317C40(x, y, 0, r[0], r[1], 0, 0xF8, 0x18, 0x80, 0, s->id[i], b0, b1);
+    }
+    d = !func_001B4EF0(PL(26), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_00317F30(x, y, 0, r[0], r[1], 0, s->id[cur], cur == s->sel[pl]);
+}
+
+/* id is player pl's own (the 0x43D0 word): through an int parameter the compare keeps the
+   original's `xor rd, id, word` operand order (written in place it is `xor rd, word, id`) */
+static inline int pb_mine(int id, int pl)
+{
+    return id == PGS->f43D0[pl].f0;
+}
+
+//@ func_002DA5F0 0x2da5f0
+void func_002DA5F0(int x, int *y, u8 cur, int pl, PbList *l)
+{
+    u8 a;
+    s16 r[4];
+    u32 c;
+    u8 n;
+    int i;
+    int d;
+    W.done = 0;
+    c = W.cnt;
+    n = c >> 1;
+    if (n < l->n) {
+        W.cnt = c + 1;
+    }
+    for (i = 0; i < n; i++) {
+        int b1 = i == cur;
+        int b0 = pb_mine(l->id[i], pl);
+        d = !func_001B4EF0(&W.list[i], r, &a, 0, 1.0f);
+        W.done = d || W.done;
+        func_00317150(x, y[i], r[0], r[1], 0, 0xE0, 0x18, 0x80, 0, l->id[i], b0, b1);
+    }
+    d = !func_001B4EF0(PL(25), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_00317440(x, y[cur], r[0], r[1], 0, l->id[cur], pb_mine(l->id[cur], pl));
+}
+
+//@ func_002DA820 0x2da820
+void func_002DA820(PbSide *s, int unused, int p2)
+{
+    u8 a;
+    s16 r[4];
+    int d;
+    d = !func_001B4EF0(PL(30), r, &a, 0, 1.0f);
+    W.done = d;
+    func_002D7320(r[0], r[1], 0, r[2], a, 0, s, p2, d);
+    d = !func_001B4EF0(PL(31), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_002D78C0(r[0], r[1], 0, r[2], a, 0, s, p2, d);
+    d = !func_001B4EF0(PL(29), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_002D6CB0(s, r[0], r[1], 0, r[2], r[3], 0, a, d);
+}
+
+//@ func_002DA990 0x2da990
+void func_002DA990(int p0, u8 p1, u8 p2, int p3, int p4, PbTeam *t)
+{
+    int k;
+    PbUnit *u;
+    W.done = 0;
+    func_002D7E80(0, 0x3C, 0, 0x98, 0, t->f461[p4], t, p1, p2, p3, 0x80);
+    k = t->f461[p4];
+    u = t->f180[k][p2];
+    if (u->flags & 0x30) {
+        func_002D9660(p0, u, t->f18[k][p2], 0x114, 0xDE, 0);
+    } else {
+        func_002D9010(p0, (u8)k, u, t->f18[(u8)k][p2], 0x110, 0xBA, 0);
+    }
+}
+
+/* func_002DAAA0: asm -- PARKED 89.4% (s0/s1 swap of two locals), staging/nonmatching/ScenePreBattle/func_002DAAA0.c */
+
+//@ func_002DAD00 0x2dad00
+void func_002DAD00(int x, CpBuf *b, u8 k)
+{
+    u8 a;
+    s16 r[4];
+    PbPos3 tb = *(PbPos3 *)D_0036D5B0;
+    PbSt *st = &((PbTblSt *)D_00378680)->st[D_004E2FC4[0]];
+    u32 c;
+    u8 n;
+    int d;
+    int id;
+    c = W.cnt;
+    n = MIN(c / 2 + 1, 3);
+    if (c < 0x10) {
+        W.cnt++;
+        W.done = 1;
+    } else {
+        W.done = 0;
+    }
+    a = func_0030C1B0(W.f30C);
+    func_0030CD00(-0x3C, tb.p[k].f4 - 2, 0x100, 0x1C, 0, a);
+    func_002D5160(x, tb.p, n, k, 0);
+    func_001B4EF0(PL(5), r, &a, 0, 1.0f);
+    func_002CFE10(r[0], r[1], 0, 0, a);
+    d = !func_001B4EF0(PL(27), r, &a, 0, 1.0f);
+    id = st->f4;
+    W.done = d;
+    func_001B1890(b, id, r[0] - 0x18, r[1], 0, -1, -1, 0x80, 0, 0);
+    d = !func_001B4EF0(PL(28), r, &a, 0, 1.0f);
+    W.done = d;
+    func_002DB610(r[0], r[1], 0, r[2], r[3], 0, a, d);
+}
+
+/* func_002DAF80: asm */
+
+//@ func_002DB390 0x2db390
+void func_002DB390(int x, PbFiles *f, u8 k, int p)
+{
+    u8 n;
+    u8 a;
+    s16 r[4];
+    PbPos3 tb = *(PbPos3 *)D_0036D5F0;
+    int ch = PGS->pl[p].chara;
+    u32 c;
+    int d;
+    c = W.cnt;
+    n = MIN(c / 2 + 1, 3);
+    if (c < 0x10) {
+        W.cnt++;
+        W.done = 1;
+    } else {
+        W.done = 0;
+    }
+    a = func_0030C1B0(W.f30C);
+    func_0030CD00(-0x3C, D_0036D1F0[k].f4 - 2, 0x100, 0x1C, 0, a);
+    func_002D5160(x, tb.p, n, k, 0);
+    d = !func_001B4EF0(PL(11), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_002D6170(x, f->f0[p], f->f8[p], f->f10[p], r[0], r[1], 0, ch);
+    d = !func_001B4EF0(PL(12), r, &a, 0, 1.0f);
+    W.done = d || W.done;
+    func_002DAF80(x, f->f18[p], f->f38, r[0], r[1], 0, p);
+}
+
+//@ func_002DB610 0x2db610
+void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip)
+{
+    u8 buf[0x200];
+    func_0030DBC0(x, y, z, w, h, alpha, k);
+    if (skip) {
+        return;
+    }
+    func_0031DC50(0x19, x + 0x10, y + 8, z, k, 0x80);
+    func_00120820(buf, D_0038EC10, func_00323850(D_004E2FA8[0], D_004E2FC4[0]));
+    func_0030B610(buf, x + 0xE0, y + 8, k, 0, 6, 16.0f);
+    func_0031DC50(0x1B, x + 0xE0, y + 8, z, k, 0x80);
+    func_0031DC50(0x1A, x + 0x10, y + 0x20, z, k, 0x80);
+    func_00120820(buf, D_0038EC10, func_003238C0(D_004E2FA8[0], D_004E2FC4[0]));
+    func_0030B610(buf, x + 0xE0, y + 0x1C, k, 0, 6, 16.0f);
+    func_0031DC50(0x1B, x + 0xE0, y + 0x1C, z, k, 0x80);
+    func_00310390(x, y + 0x35, z, 0x100, 8, alpha, k);
+    func_001475B0(D_00397810[D_004E2FC4[0]], buf, w - 0x20, 0, 0);
+    PB_COL(6)
+    PB_CELL(16.0f, 16.0f)
+    func_00146630(buf, x + 0x10, y + 0x3C, k, 0);
+    PB_CELL(16.0f, 16.0f)
+    PB_COL(5)
+}
+
+//@ func_002DB870 0x2db870
+void func_002DB870(void)
+{
+    u8 a;
+    s16 r[4];
+    int d;
+    d = !func_001B4EF0(PL(28), r, &a, 0, 1.0f);
+    W.done = d;
+    func_002DB610(r[0], r[1], 0, r[2], r[3], 0, a, d);
+}

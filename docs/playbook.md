@@ -65,6 +65,11 @@ this same folder.
   functions each take an Opus agent about 45–55 minutes and 500–600k tokens (batches
   56 / 57). Two such pairs fit in one 5-hour window with room for the handoff; a third
   pair usually does not.
+- Do not let staging units pile up: from-scratch staging is the cheapest source of
+  matches, but nothing counts until it is promoted. At most two promotions per
+  real-build batch (each has header moves and type conflicts to settle); when three
+  units are waiting, the harness-only partner extends an existing staging file that is
+  not being promoted in that batch instead of opening a fourth unit.
 - Do **not** run a blanket "retry everything parked" pass (yield was 1 of 10). Parked
   functions are revisited only through a study that explains their mismatch class. A
   notes file saying a parked function is "worth one more look" is a study candidate, not

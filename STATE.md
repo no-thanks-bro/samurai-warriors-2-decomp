@@ -69,9 +69,12 @@ complete. **Progress: 14.569% — 1,188 / 4,974 game functions, 322,720 / 2,215,
 matching C inside the real build (54 C units), sha1 OK, and all 54 units pass
 `mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 58; Docker
 Desktop must be running for every build step).
-Waiting outside the build: `staging/StateShop.c` (24 of 43 functions match in the harness,
-6,080 bytes; promotion list in `docs/notes/batch57.md`) and `staging/StateBattle.c` (30 of
-33, 9,568 bytes; promotion list in `docs/notes/batch59.md`).
+Waiting outside the build — three staging units, 80 functions / 27,648 bytes (about
++1.25% when promoted), each verified with `mwcc_try.py staging/<Unit>.c --short --data`:
+`staging/StateShop.c` (24 of 43 functions, 6,080 bytes; promotion list in
+`docs/notes/batch57.md`), `staging/StateBattle.c` (30 of 33, 9,568 bytes;
+`docs/notes/batch59.md`), `staging/ScenePreBattle.c` (26 of 51, 12,000 bytes;
+`docs/notes/batch61.md`). Parked attempts of each are in `staging/nonmatching/<Unit>/`.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -102,21 +105,31 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Wrap-up in progress (2026-11-28): the user asked to let the running batches finish, NOT
-to start batch 60, and then stop; the user will say when to continue. Batches 56, 57, 58
-and 59 are done and committed; only batch 61 is still running. If a new chat finds this
-text, the chat was cut off before batch 61 was committed: check `git status`, check
-`staging/ScenePreBattle.c` with the `mwcc_try.py` line of `docs/playbook.md` §4, commit
-it if it passes (park or remove what does not), then go on with batch 60.**
+**Stopped on the user's request after batches 56–59 and 61 (2026-11-28). No agent is
+running; the tree is clean and committed; batch 60 was NOT started (the user asked for
+that). Resume here when the user says "continue":**
 
-Next free batch number: **62**. "Large" function = 0x400 bytes or more.
+Batch numbers: **60** (real build) and **62** (its harness-only partner) are assigned
+below; the next free number after them is **63**. Each agent gets its own number and its
+own `docs/notes/batchN.md`. "Large" function = 0x400 bytes or more. Launch 60 and 62 at
+once (see `docs/playbook.md` §2–§3):
 
-- **Batch 61 — harness-only, RUNNING**: from-scratch `staging/ScenePreBattle.c`
-  (ScenePreBattle, text 0x2CDB80–0x2DB8E0, 51 functions), its ~30 smallest functions;
-  notes → `docs/notes/batch61.md` with a promotion list. When it reports: check with
-  `mwcc_try.py staging/ScenePreBattle.c --short --data`, commit.
-- **Batch 60 — real build, NEXT (first thing when the user says "continue")**: two
-  promotions.
+- **Batch 62 — harness-only partner of batch 60**: next group in
+  `staging/ScenePreBattle.c` (26 of 51 match; text 0x2CDB80–0x2DB8E0), list in
+  `docs/notes/batch61.md` "what remains": the sibling pair 0x2D4CE0 / 0x2D5160 (one
+  macro), then 0x2D9EA0, 0x2D13E0, 0x2CF960, 0x2D48F0, 0x2DAF80. Its three parked
+  functions (0x2D6CB0 98.7%, 0x2DAAA0 89.4%, 0x2CF4C0 66.8% — register assignment) stay
+  parked. No `ninja`, no edits in `src/` / `include/` / `config/` / the guide, and it
+  must not touch `staging/StateShop.c` / `staging/StateBattle.c` (batch 60 promotes
+  them). Notes → `docs/notes/batch62.md` with an updated promotion list.
+- **Batch 63 — the real-build batch after 60**: promote `staging/ScenePreBattle.c`
+  following `docs/notes/batch61.md` + `batch62.md` (row
+  `ScenePreBattle,c,0x2CDB80-0x2DB8E0,,,` — no data ranges — after tu_002BBF00 and before
+  StateShop; every function global; keep tu_002BBF00's local `void (void)` declaration of
+  `func_002DA990`; prototype conflicts listed in the notes: `func_00105730` / `5890`,
+  `func_001914B0`, `D_004E2FAC`, `D_004E2FC3[16]`; copy its 14 idioms into guide §6),
+  then SceneTitle 0x2A0180.
+- **Batch 60 — real build, FIRST when the user says "continue"**: two promotions.
   1. `staging/StateShop.c` → `src/StateShop.c` following `docs/notes/batch57.md`
      (`config/units.csv` row `StateShop,c,0x2DD390-0x2E6190,0x38ED10-0x38EDE0,,` between
      tu_002BBF00 and ModelSugo6; 0x2E18D0 and 0x2E3700 are `static`; move the seven
@@ -664,6 +677,11 @@ Next free batch number: **62**. "Large" function = 0x400 bytes or more.
   bytes), jump table 0x37AF00 data OK. Parked: 0x1D9530 (address CSE / folding, 96.2%).
   Not attempted: 0x1D8B50 (VU0), 0x1D9880. Not in the build yet. Details and promotion
   list: `docs/notes/batch59.md`.
+- **Batch 61 (2026-11-28, harness-only)**: `staging/ScenePreBattle.c` from scratch — 26 of
+  51 functions match (12,000 of 56,672 bytes; all 28 under 0x300 tried), no data emitted.
+  Parked in `staging/nonmatching/ScenePreBattle/`: 0x2D6CB0 (one temp register, 98.7%),
+  0x2DAAA0 (s0/s1 swapped, 89.4%), 0x2CF4C0 (s-register assignment, 66.8%). Not in the
+  build yet. Details and promotion list: `docs/notes/batch61.md`.
 
 ## Lessons learned
 
@@ -1476,6 +1494,12 @@ Next free batch number: **62**. "Large" function = 0x400 bytes or more.
   already-matched static leaves before decompiling the callees. MWCC emits a function's
   string literals first (in order of first use), then its jump table — one scratch
   compile of the rodata order shows which single function really blocks a range.
+- From-scratch staging units (batches 57 / 59 / 61): 24–30 small functions per session,
+  7–16 match on the first compile, the rest come from `--variants` files with 5–7 forms
+  each. Set parameter widths from each callee's entry code (`sb` / `andi` = u8, `sw` =
+  int). For 1–3-instruction misses change the expression or branch structure, not the
+  declaration order. A `volatile` member / store keeps a re-read or a store the
+  optimiser would drop. Remaining parked functions are almost all register assignment.
 
 ## How to build / verify
 
