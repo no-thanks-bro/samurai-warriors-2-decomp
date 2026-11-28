@@ -80,6 +80,20 @@ Needs: 73 ticked.
    array at 0x7F0 that runs past the 0x800 work block — settle it from these functions'
    accesses and write the answer into the notes.
 
+3. **Do this first, before part 1** (decided by the main session after batch 74's
+   report): the HI16/LO16 pairing fix in `tools/mwcc_try.py`, exactly as
+   `docs/notes/batch74.md` section "MATCH* artifact" describes (`compare()` pairs each
+   LO16 with the last HI16 of the symbol in offset order; MWCC writes each HI16 directly
+   followed by its LO16 in `.rel.text` and GNU ld pairs in table order — pair in table
+   order; the three-line change is described there, the scratch copy
+   `scratch_b74/mwcc_pair.py` may be gone). Proof it is right: `tools/harness_all.py`
+   still says every unit clean, `tools/check_parked.sh` scores do not get worse, and
+   `tools/dk.sh python3 tools/mwcc_try.py staging/StatePostBattle.c --data` plus the three
+   parked files `staging/nonmatching/StatePostBattle/func_0022C6A0.c`, `func_0022CC80.c`,
+   `func_0022F5D0.c` now say MATCH instead of MATCH*. Do **not** edit
+   `staging/StatePostBattle.c` or those parked files (batch 77 promotes them). Note in
+   guide §2 what MATCH* still means after the fix.
+
 PARKED, do not retry: StateShop 0x2DF380, 0x2E18F0, 0x2E3720.
 Commit: `tools/commit_batch.sh build 75 "<what>" staging/StatePreBattle.c staging/nonmatching/StatePreBattle`.
 Expected from part 1: +18 functions, 61 C units.
@@ -92,7 +106,14 @@ written ahead and may be revised at the checkpoint.
 Needs: 74, 75 and 76 ticked.
 
 1. `staging/StatePostBattle.c` → `src/StatePostBattle.c` with `tools/promote.py`,
-   following the promotion list of `docs/notes/batch74.md`. Copy its idioms into guide §6.
+   following the promotion list of `docs/notes/batch74.md` (11 of 19 functions match in
+   the harness; the unit's `.bss` 0x597C20–0x598480 is one struct extern). Three more
+   functions are true matches that the old harness showed as MATCH* (func_0022C6A0,
+   func_0022CC80, func_0022F5D0, 3,536 bytes; parked files in
+   `staging/nonmatching/StatePostBattle/`): batch 75 fixed the harness pairing — put the
+   three into the C file too; the sha1 gate of the real build is the judge (if one of
+   them breaks the sha1, it goes back to `INCLUDE_ASM` and the notes say why). Really
+   parked, do not retry: 0x22BD20, 0x22BE00. Copy its idioms into guide §6.
 2. Apply the fix files of batch 76 (`staging/fixes/*.c`, if any; method in
    `docs/notes/batch76.md`); delete each fix file and the parked attempt it replaces; put
    the idiom into guide §6.
