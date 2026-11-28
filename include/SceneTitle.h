@@ -9,5 +9,8 @@ int func_002A8980(int a, int b);    /* sc_ctrl.c, ModelSugo6.c */
 int func_002A8A20(int a);           /* sc_ctrl.c, ModelSugo6.c */
 int func_002A8AA0(int a);           /* sc_ctrl.c */
 void func_002A6DE0(void);           /* StateDemo.c */
+/* (batch 55) the title pack's func_001B1890 wrapper (image i at rectangle r, alpha a; c / b
+   go to the callee in the opposite order); PartsSugo6.c */
+void func_002A7550(int i, s16 *r, int a, int c, int b);
 
 #endif /* SCENETITLE_H */

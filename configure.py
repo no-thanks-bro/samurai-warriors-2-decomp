@@ -537,6 +537,9 @@ def write_ninja(objs: list, units: list, tunits: list) -> None:
 
 
 _FUNC_DEF_RE = re.compile(r"^[A-Za-z_][^;{}()#]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
+# a `//@ func_X 0xADDR` harness tag also counts: it sits above definitions the regex cannot
+# see, e.g. ones made by a macro (PartsSugo6.c PS_FRAME, SceneTitle.c ST_FLAG_ADD; batch 55)
+_TAG_RE = re.compile(r"^//@ (\w+) ", re.M)
 
 
 def check_c_units(units: list) -> int:
@@ -552,7 +555,7 @@ def check_c_units(units: list) -> int:
         if not src.exists() or not mdir.is_dir():
             continue
         text = src.read_text()
-        defined = set(_FUNC_DEF_RE.findall(text))
+        defined = set(_FUNC_DEF_RE.findall(text)) | set(_TAG_RE.findall(text))
         missing = sorted(p.stem for p in mdir.glob("*.s") if p.stem not in defined)
         for f in missing:
             print(f"configure.py: WARNING: {f} lies in {u['name']} but {src} has neither its"

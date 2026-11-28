@@ -101,7 +101,6 @@ void func_0029F470(void);
 void func_0029FB00(int a, int b, int c);
 void func_002A1970(void);
 void func_002A6F90(void);
-void func_002A7550(int i, s16 *r, int a, int c, int b);
 void func_002A8790(void);
 void *func_002A9360(StLz *p);
 /* LZ unpackers (asm; parked: nonmatching/SceneTitle/func_002A8F10.c) */

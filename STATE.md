@@ -59,12 +59,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 11.779% — 1,086 / 4,974 game functions, 260,912 / 2,215,120 bytes** in
-matching C inside the real build (53 C units), sha1 OK, and all 53 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 54 and a PC
-crash; Docker Desktop must be running for every build step).
-Waiting outside the build: `staging/PartsSugo6.c` (65 of 87 functions, 32,688 B, verified)
-and `staging/fixes/ModelSugo6__func_002E9140.c` (verified 100%).
+complete. **Progress: 13.278% — 1,152 / 4,974 game functions, 294,128 / 2,215,120 bytes** in
+matching C inside the real build (54 C units), sha1 OK, and all 54 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 55; Docker
+Desktop must be running for every build step).
+Waiting outside the build: four verified fix files in `staging/fixes/` (effect 0x1C7E30,
+0x1C9D30, 0x1C9FE0; sc_ctrl 0x182B70) from the loop-alignment study.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -95,29 +95,37 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 55 (the only agent in the real build): promote `staging/PartsSugo6.c` into
-  `src/PartsSugo6.c` (65 functions; promotion lists in `docs/notes/batch45/47/51/53.md`;
-  known issues: switch to `include/cmnparts.h` — 0x1B1890's 8th parameter is `int`
-  (wrapper 0x28CD90 needs `int a`), 0x1B0E20's 12th and 0x1B15B0's 4th are `u8 *col`;
-  `func_002A7550` takes `int a` (SceneTitle.h); the `D_005C127A` conflict with ModelSugo6;
-  rodata 0x38D290–0x38D2C8, sdata 0x39C148–0x39C175, data 0x36CB10, "%4d" at 0x38D2C8
-  stays extern; `static` 0x29BA10 above 0x29C020) and apply the ModelSugo6 0x2E9140 fix
-  file → `docs/notes/batch55.md`.
-- Loop-alignment follow-up (harness-only, ~25 runs): effect 0x1C7E30 (87.7%, 7 extra
-  nops; blocks 0x1C9D30, probably 0x1C9FE0) and sc_ctrl 0x182B70 →
-  `docs/notes/align_followup.md`, fix files in `staging/fixes/`. A first attempt was cut
-  off by a PC crash and left nothing.
+**Stopped on the user's request after batch 55 (2026-11-28). No agent is running; the
+tree is clean and committed. Resume here when the user says "continue":**
+
+- First (real build, small): apply the four fix files in `staging/fixes/` in this order:
+  `effect__func_001C7E30.c` (parked body wrapped in `#pragma push` /
+  `#pragma opt_returnloopdepthinstatementvalue on` / `#pragma pop`), then
+  `effect__func_001C9D30.c`, then `effect__func_001C9FE0.c` (needs field-name edits in
+  effect.c types FxTbl, FxNodeB, FxAnim, FxBfeObj — listed in the file), and
+  `sc_ctrl__func_00182B70.c`. Each file says what to change in `src/`. Delete the fix
+  files and the matching `nonmatching/effect/` files afterwards. Add the pragma rule to
+  guide §6 (wording in `docs/notes/align_followup.md` section 6).
+- Then try the pragma on the study's candidates (check each by hand; the scan also flags
+  two functions that matched without it): 0x2F1470, 0x2C4840/0x2C44C0, 0x1851C0,
+  0x2C1570/0x2BD0F0/0x2BCC40, 0x1F6A10.
 - Then: SceneTitle next group (26 of 71 are C; list in `docs/notes/batch54.md`: 0x2A8790,
   0x2A8CB0/8DC0, 0x2A8B20, pair 0x2A37B0/38E0, 0x2A6910, 0x2A6A90, 0x2A64F0, 0x29DB30,
   the 11 `D_0038D518` functions with `st_lerp_to`, the LZ family 0x2A8F10/9000/90F0/91E0);
-  PartsSugo6's 18 large functions; cmnparts' remainder (30 of 40
+  PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
+  `nonmatching/PartsSugo6/`, 18 never attempted, all ≥ 0x400 — list in
+  `docs/notes/batch55.md`; when 0x29B0B0 matches, widen `.sdata` to 0x39C178/0x39C180;
+  tu_0028CC60 is very probably the start of this file — merge when one of its two
+  functions is decompiled); cmnparts' remainder (30 of 40
   are C: six of ≥ 0x400 incl. 0x1B04F0, probably a sibling of the parked 0x1AF990, which
-  blocks 0x1AFF60 and 0x1B0150); ModelSugo6's last 5; effect's last 5 eligible; sc_ctrl's
-  last 33; ObjAction 0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8;
+  blocks 0x1AFF60 and 0x1B0150); ModelSugo6's last 5; effect's remainder; sc_ctrl's
+  last 32; ObjAction 0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8;
   tu_00332E20; MotionManager's 11 large VU0 functions; more named units (StateShop,
   StateBattle, ScenePreBattle, …) and unnamed `tu_*` units — open each with its 30
   smallest functions (draft-all), one struct per work block, linkage decided early,
   sibling families first (one macro per family); open API units early.
+- Header candidates: `docs/notes/batch55.md` lists ~20 local declarations duplicated
+  across C files (one with different types: MovieTelop's `func_001475B0`).
 - Still-unexplained residual classes: GPR colouring with no call involved (~18 parked,
   incl. cmnparts 0x1AF990 which blocks two more), scheduling (~13), FPU colouring (5),
   .data template double copy (5 — a study candidate), commutative operand order (3),
@@ -578,6 +586,22 @@ Number: `tools/dk.sh ninja progress`.
   const table through a register base needs an inner-block `const s16 *const t` + inline;
   byte list by index through a plain local struct pointer. Progress 11.779% (1,086
   functions, 53 C units), sha1 OK. Details: `docs/notes/batch54.md`.
+
+- **Loop-alignment study (2026-11-28, harness-only)**: MWCC pads a label to 8 bytes when
+  the code just before it is inside a loop (if-joins in a loop body, inner-loop heads, the
+  label after a back edge); checked on 275 matched functions with loops (0 labels padded
+  after out-of-loop code). `#pragma opt_returnloopdepthinstatementvalue on` around a
+  function (push/pop) turns the padding off and changed nothing else. Matched in the
+  harness: effect 0x1C7E30, 0x1C9D30, 0x1C9FE0; sc_ctrl 0x182B70 (its fix was only
+  "constant arm first" in a ternary). Fix files in `staging/fixes/`, not yet applied.
+  Details: `docs/notes/align_followup.md`.
+- **Batch 55 (2026-11-28)**: `staging/PartsSugo6.c` promoted to `src/PartsSugo6.c`
+  (text 0x28CD50–0x29D080, rodata 0x38D290–0x38D2C8, data 0x36CB10–0x36CB20, sdata
+  0x39C148–0x39C175; 65 of 87 functions C), ModelSugo6 0x2E9140 fix applied (52/57), new
+  `include/sugoroku.h` (SgBits/SgPl/SgGame/D_005BE140), `func_002A7550` prototype moved to
+  SceneTitle.h, `configure.py` counts a `//@` tag as a definition (silences 10 false
+  warnings). Progress 13.278% (1,152 functions, 54 C units), sha1 OK.
+  Details: `docs/notes/batch55.md`.
 
 ## Lessons learned
 
@@ -1371,6 +1395,11 @@ Number: `tools/dk.sh ninja progress`.
   segment + databin trailer, link with splat's script, `objcopy -O binary`, compare sha1.
 - Reference MWCC PS2 project: Persona 4 decomp (MWCCPS2 3.0.1 via wibo, `mwccgap` for
   INCLUDE_ASM, splat `compiler: MWCCPS2`).
+- Promotions: if every data item in a range has only C users (`refs.py` on each item and
+  its neighbours) and the harness says data OK, set all data ranges before the first
+  configure — the build passed first try. When a header widens a callee parameter
+  (u8 → int) the mask moves up to the next caller: fix the wrapper's parameter, then
+  re-check every caller of that wrapper.
 
 ## How to build / verify
 

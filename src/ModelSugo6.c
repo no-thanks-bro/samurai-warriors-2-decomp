@@ -1,17 +1,18 @@
 /* ModelSugo6.c -- 0x2E6190-0x2E9440 (57 functions, 0x32B0 bytes): the board-game
    (sugoroku) mode's model objects. Written from scratch in staging/ModelSugo6.c (batches 41
    and 43, harness only) and promoted into the build in batch 46. Notes:
-   docs/notes/batch41.md, batch43.md, batch46.md.
+   docs/notes/batch41.md, batch43.md, batch46.md; func_002E9140 matched by the select study
+   (docs/notes/select_study.md), applied in batch 55.
 
    Parked (best attempts as --variants files in nonmatching/ModelSugo6/): func_002E64B0,
-   func_002E7080, func_002E9140. func_002E6690 is blocked by func_002E64B0, func_002E67E0 by
+   func_002E7080. func_002E6690 is blocked by func_002E64B0, func_002E67E0 by
    func_002E6690 (draft in nonmatching/ModelSugo6/func_002E67E0.c).
 
    Data the C emits (.rodata, units.csv range 0x38F080-0x38F0C0): jtbl 0x38F080 (0x30,
    func_002E76F0) and "ModelSugo6.c" 0x38F0B0 (0xD, func_002E8A90). Data of this unit used
    through externs:
      .rodata 0x38EFF0 u8[21][2]   D_0038EFF0, per model type: (model file index, texture
-                                  index) (func_002E8B20); also read by the parked func_002E9140
+                                  index) (func_002E8B20, func_002E9140)
      .rodata 0x38C9F0             D_0038C9F0, another unit's square tables (func_002E72F0)
      .rodata 0x38F020 f32[8][3]   D_0038F020, board positions {x, z, facing} (func_002E8570 only)
      .data   0x36D730..0x36D7B0   light tables for func_00149960 / func_0014FF00
@@ -33,6 +34,7 @@
 #include "ModelManager.h"  /* func_001C4970 */
 #include "MotionManager.h" /* func_0017AD60 */
 #include "SceneTitle.h"    /* func_002A8900, func_002A8980, func_002A8A20 */
+#include "sugoroku.h"      /* SgPl / SgGame, D_005BE140 */
 
 /* object with one model instance, 0x1E0 bytes (func_002E6370) */
 typedef struct {
@@ -116,28 +118,8 @@ typedef struct {
     f32 z;
 } SgXZ;
 
-/* .bss 0x5BE140: the board-game state block (asm units); per-player records of 0x30
-   bytes at 0x2E50 (only the bytes read here) */
-typedef struct {
-    u8 pad00[0xD];
-    u8 fD;          /* 0x2E5D + 0x30 * j */
-    u8 pad0E[6];
-    u8 f14;         /* 0x2E64 + 0x30 * j: 1 = second piece model (func_002E72F0) */
-    u8 pad15[0xD];
-    u8 f22;         /* 0x2E72 + 0x30 * j: object index */
-    u8 f23;         /* 0x2E73 + 0x30 * j: piece colour (func_002E9140) */
-    struct {
-        u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
-    } f24;          /* 0x2E74 + 0x30 * j: b4..b6 = row 0..2 hidden (func_002E8280) */
-    u8 pad25[0xB];
-} SgPl;
-typedef struct {
-    u8 pad[0x2E50];
-    SgPl pl[4];     /* 0x2E50 */
-} SgGame;
-extern u8 D_005BE140[];
-#define SG_GAME ((SgGame *)D_005BE140)
-/* (the byte at 0x2F0A + 6 * i = owner of board square i, read by the parked func_002E9140) */
+/* SgPl / SgGame, D_005BE140 / SG_GAME: include/sugoroku.h */
+/* (the byte at 0x2F0A + 6 * i = owner of board square i, read by func_002E9140) */
 
 extern SgBlk D_005C5C30;
 extern u8 D_0038EFF0[][2];
@@ -1092,8 +1074,61 @@ void func_002E9080(int k, u8 c) {
     b->texc = c;
 }
 
-/* func_002E9140: NON-MATCHING, best attempt in nonmatching/ModelSugo6/func_002E9140.c */
-INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E9140);
+/* the board's square count (D_005C127F == 1: the small board, 0x50 squares). The enum-typed
+   target keeps the select below as branches with 8-aligned labels (`b J; li 0x50; nop; L:
+   li 0x39; nop; J:`) where an int is rebuilt into a conditional expression (select study,
+   docs/notes/select_study.md; batch 55) */
+typedef enum { SG_SQ_LARGE = 0x39, SG_SQ_SMALL = 0x50 } SgSqCount;
+static inline int sg_sq_count(void) {
+    SgSqCount n;
+    if (D_005C127F[0] == 1) {
+        n = SG_SQ_SMALL;
+    } else {
+        n = SG_SQ_LARGE;
+    }
+    return n;
+}
+//@ func_002E9140 0x2E9140
+void func_002E9140(int load) {
+    SgBlk *const b = &D_005C5C30;
+    int t0;
+    int t1;
+    int next;
+    int vram;
+    int i, j;
+    int k, c;
+    if (load) {
+        SgTex *t = b->tex;
+        SgTexEnt *e = (SgTexEnt *)(t + 1);
+        vram = 0x1820;
+        for (i = 0; i < 21; i++) {
+            func_00107790((u8 *)t + t->f8 * e[D_0038EFF0[i][1]].f0, vram, 0x4000, &next, 0);
+            vram = next;
+        }
+    }
+    b->texk = 0x27;
+    b->texc = 0xFF;
+    for (i = 0; i < 4; i++) {
+        func_002E7BC0(i);
+    }
+    for (i = 0; i < 2; i++) {
+        func_002E6370(i, 1);
+    }
+    for (i = 0; sg_sq_count() > i; i++) {
+        func_002E72F0(i, &t0, &t1);
+        k = D_005BE140[0x2F0A + i * 6];
+        if (k >= 4) c = 4; else c = D_005BE140[0x2E73 + k * 0x30];
+        func_002E7580(i, t0, t1, c);
+    }
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 3; j++) {
+            if (i >= 4) c = 4; else c = D_005BE140[0x2E73 + i * 0x30];
+            func_002E8050(i, j, 3, c);
+        }
+    }
+    func_002E8420(0, 4);
+    func_002E87D0(2, 4);
+}
 
 //@ func_002E9350 0x2E9350
 #pragma push
