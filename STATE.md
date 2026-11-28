@@ -72,14 +72,13 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 16.232% of game code in matching C (359,552 / 2,215,120 bytes; 1276 / 4974 functions), 57 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 63 (2026-11-28).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session on 2026-11-28 (sha1 OK, all 54 units
-pass `mwcc_try.py --data`). Docker Desktop must be running for every build step.
-Waiting outside the build — three staging units, 80 functions / 27,648 bytes (about
-+1.25% when promoted), each passing `tools/verify.sh staging/<Unit>.c`:
-`staging/StateShop.c` (24 of 43 functions, 6,080 bytes; promotion list in
-`docs/notes/batch57.md`), `staging/StateBattle.c` (30 of 33, 9,568 bytes;
-`docs/notes/batch59.md`), `staging/ScenePreBattle.c` (26 of 51, 12,000 bytes;
-`docs/notes/batch61.md`). Parked attempts of each are in `staging/nonmatching/<Unit>/`.
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 64
+(2026-11-28: sha1 OK, 16.232%, 1276 functions, all 57 units pass `mwcc_try.py --data`).
+Docker Desktop must be running for every build step.
+Waiting outside the build — one staging unit: `staging/SceneMugenSel.c` (27 of 31
+functions, 6,160 bytes, about +0.28% when promoted; passes
+`tools/verify.sh staging/SceneMugenSel.c`; promotion list in `docs/notes/batch64.md`;
+queue item 65 promotes it). No fix files waiting.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -110,39 +109,37 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request (2026-11-28) after batches 56–59 and 61. No agent is
-running; the tree is clean and committed. Resume here when the user says "continue".**
+**Running (2026-11-28): light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`).
+Last checkpoint: after batch 64. In flight after it: batch 65 (real build) and batch 66
+(harness-only). If a new chat finds them unticked in `docs/queue.md`, they were cut off —
+playbook §1 step 2, then re-launch the same items.**
 
-**New way of working since 2026-11-28 — light-Fable mode ("option A", `CLAUDE.md` §7,
-`docs/playbook.md`):** the user wants less Fable use and is trying this for a few batches.
-
-- The work is in **`docs/queue.md`** (two lanes, written out in full). First when the
-  user says "continue": launch **batch 60** (real build: promote StateShop and
-  StateBattle) and **batch 62** (harness-only: ScenePreBattle next group) at once, each
-  with the four-line launch message of `docs/playbook.md` §2. Then 63 / 64, then the first
-  **checkpoint** (every 4 batches — the user's number), then 65 / 66. Next free batch number: 67.
+- The work is in **`docs/queue.md`** (two lanes, written out in full): 65 / 66, then
+  67 / 68, then the next **checkpoint** (every 4 batches — the user's number), then
+  69 / 70. Next free batch number: 71.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
-  it themselves with `tools/commit_batch.sh` (refuses to commit when the check fails;
-  writes the progress line above; ticks the queue item).
+  it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
+  to commit when the check fails; writes the progress line above; ticks the queue item).
+  **The flow was piloted with batches 60–64 and works**: every commit held the right
+  files, the progress line and the queue ticks were written, the main session's own
+  `tools/verify.sh` at the checkpoint gave the same number as the last agent commit.
 - Between checkpoints the main session only dispatches (playbook §2). The full review —
   own `tools/verify.sh` run, reading the notes, lessons, refilling the queue, updating
   this file, the report to the user — happens at checkpoints (playbook §4).
-- **These scripts and the agent-committing flow are new and have not been used by an
-  agent yet** (tested by the main session: full check and staging check on the real repo,
-  the commit logic in a throwaway repo). Treat the first pair (60 / 62) as the pilot: when
-  each reports, besides the two closing lines look at `git show --stat HEAD` once to see
-  that the commit holds the right files and that `STATE.md`'s progress line and the queue
-  tick were written. If something in the flow is wrong, fix the script or
-  `docs/agent_brief.md` before launching the next pair.
-- From batch 60 on, the "Done" list below gets one line per batch only at checkpoints;
-  between them the record is `git log` and `docs/notes/batchN.md`.
+- When a lane's next item "Needs" a batch that is still running, the lane waits (as
+  batch 63 waited for 62). At a `CHECKPOINT` line the real-build side can already be
+  reviewed (own verify run, notes) while the harness batch of the pair is still running.
+- The "Done" list below gets one line per batch only at checkpoints; between them the
+  record is `git log` and `docs/notes/batchN.md`.
+- Cost seen in batches 60–64 (Opus agents): 250k–510k tokens and 23–40 minutes per batch
+  (promotions are the cheap ones); about 1.5M tokens per checkpoint interval.
 - If the user later asks for "option B": the main session runs on Opus and does the same
   dispatching; Fable is used only for the checkpoint review. Not active.
 
 Reference for writing queue items (details that are not in the queue's short backlog):
 
-- **SceneTitle** (58 of 71 are C after batch 58; 13 remain): next 0x2A0180 (0x630, uses
-  the same tables as 0x2A07B0; in queue item 63), then the VU0 functions starting with
+- **SceneTitle** (59 of 71 are C after batch 63; 12 remain; 0x2A0180 is done): next the
+  VU0 functions starting with
   0x2A7270 (0x29DE40, 0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970). Still PARKED: the
   LZ family (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360. List and header
   candidates in `docs/notes/batch58.md`.
@@ -684,6 +681,18 @@ Reference for writing queue items (details that are not in the queue's short bac
   commit; agents commit through it), `docs/agent_brief.md` (standing brief),
   `docs/queue.md` (work queue, items 60–66), rule in `CLAUDE.md` §7, playbook rewritten.
   From here on this list gets its batch lines at checkpoints.
+
+- **2026-11-28 — batches 60, 62, 63, 64 (first checkpoint interval of light-Fable mode)**:
+  - Batch 60 (df094d6): StateShop (24/43) and StateBattle (30/33) promoted; the three
+    type conflicts settled (`D_004E2FAC` `int[]`, `D_0039C640` `struct Obj1E8 *`,
+    `Rec240` / `Rec0F0` in types.h); `tools/promote.py`. 15.275%, 56 units.
+  - Batch 62 (495ae61): ScenePreBattle 33/51 in staging (+7; parked 0x2D9EA0, 0x2D48F0,
+    0x2D1A40).
+  - Batch 63 (0cb4031, 3101e72): ScenePreBattle promoted (33/51), `include/font.h`;
+    SceneTitle 0x2A0180 → 59/71. 16.232%, 1276 functions, 57 units.
+  - Batch 64 (792d4fe): `staging/SceneMugenSel.c` from scratch, 27/31, nothing parked.
+  - Checkpoint: own `tools/verify.sh` PASS at 16.232%; `tools/commit_batch.sh` got a
+    `study` mode; `docs/agent_brief.md` got four habits; queue refilled (65–70).
 
 ## Lessons learned
 
@@ -1502,6 +1511,22 @@ Reference for writing queue items (details that are not in the queue's short bac
   int). For 1–3-instruction misses change the expression or branch structure, not the
   declaration order. A `volatile` member / store keeps a re-read or a store the
   optimiser would drop. Remaining parked functions are almost all register assignment.
+
+- **Checkpoint after batch 64 (2026-11-28).** (1) Light-Fable mode works: agents
+  verified and committed through the scripts without a single failed or wrong commit, and
+  promotions with `tools/promote.py` are mechanical (25 minutes, ~250k tokens, built OK at
+  the first `ninja` each time). (2) From-scratch staging units stay the best yield: 27 of
+  31 in one batch for SceneMugenSel (23 of 26 drafts matched at the first compile) — a
+  sibling of units already done is cheap; open siblings in a row (SceneStageSel,
+  SceneCharaSel). (3) Type conflicts named by staging notes were all type-only — they
+  never changed code; settle them at promotion, do not fear them. (4) Staging files must
+  not reuse names that shared headers use (promotion renames). (5) Nothing checks the
+  parked `nonmatching/` files: two had not compiled for many batches → queue item 67 adds
+  `tools/check_parked.sh` (report-only). (6) The `.data` template double copy now has
+  four known members → study in queue item 68. New residual kind: inline sprite-block
+  scheduling (ScenePreBattle 0x2D1A40) — study candidate. (7) Multi-part functions match
+  fastest with generated variant combinations (one dictionary per part) → item 67 makes
+  it `tools/gen_variants.py`.
 
 ## How to build / verify
 

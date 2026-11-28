@@ -14,6 +14,11 @@
 #       ticks item N in docs/queue.md, and commits only: docs/queue.md
 #       docs/notes/batchN.md, the given paths, and staging/nonmatching/<Unit>/.
 #
+#   tools/commit_batch.sh study   <N> "<what was done>" [staging/fixes/... paths]
+#       Harness-only STUDY batch. No check is run (the agent checks its fix files itself
+#       and says so in the notes). Ticks item N and commits only: docs/queue.md,
+#       docs/notes/batchN.md and the given paths (never src/, include/, config/, tools/).
+#
 # Env: COAUTHOR="Co-Authored-By: Name <mail>"  trailer for the commit message
 #      DRY_RUN=1                               check and print, change and commit nothing
 #
@@ -61,8 +66,21 @@ staging)
         paths+=("staging/nonmatching/$u")
     done
     ;;
+study)
+    # Harness-only STUDY batch: notes plus fix files / other given paths. Nothing is built
+    # and nothing is checked here - the agent checks each fix file with mwcc_try.py and
+    # writes the command and its result into the notes; the real build verifies a fix
+    # when a later real-build batch applies it.
+    for p in "$@"; do
+        case "$p" in src/*|include/*|config/*|tools/*|nonmatching/*|STATE.md|CLAUDE.md)
+            no "study mode commits only notes, staging/fixes and scratch-free paths, not '$p'" ;;
+        esac
+    done
+    msg="Batch $n: $what (study, nothing in the build changed)"
+    paths=(docs/queue.md "$notes" "$@")
+    ;;
 *)
-    no "first argument must be 'build' or 'staging', got '$mode'"
+    no "first argument must be 'build', 'staging' or 'study', got '$mode'"
     ;;
 esac
 

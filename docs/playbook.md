@@ -85,6 +85,14 @@ The scripts do what the main session used to do by hand:
   `<!-- progress:begin/end -->` markers), ticks item N in `docs/queue.md`, commits only
   that agent's paths (`git commit --only`), one committer at a time (lock in `.git/`).
   `DRY_RUN=1` checks and prints without changing anything.
+  `tools/commit_batch.sh study N "<what>" [staging/fixes/…]` — for a harness-only study
+  (no staging unit file): no check is run, it ticks the item and commits the notes and the
+  given paths only (the agent checks its fix files itself; the real build verifies them
+  when a later batch applies them).
+- At a `CHECKPOINT` line the two batches of the pair rarely end together: start the
+  review of the finished side (own `tools/verify.sh`, its notes) while the other batch
+  runs, but edit `docs/queue.md` / `STATE.md` only when no agent is running — an agent's
+  commit includes `docs/queue.md`.
 
 ## 3. Shape of the work (what goes into queue items)
 

@@ -59,6 +59,9 @@ them into the guide.
 - Groups of small functions: "draft all, compile once", then fix the misses with
   `--variants` files (5–7 forms each) rather than one guess per run.
 - Do not retry functions that the queue item or earlier notes mark as PARKED.
+- When a queue item asks for "the ~30 smallest" and the unit has fewer small functions,
+  fill up to the cap with the smallest large ones (prefer one that is the only caller of
+  functions you already wrote) and say so in the notes.
 
 ## 5. Working habits that have paid off
 
@@ -72,6 +75,16 @@ them into the guide.
 - Before declaring an external function or global, grep `include/`, `src/` and
   `staging/*.c` for an existing declaration and use the same type. Note conflicts in your
   notes instead of inventing another type.
+- Before naming a new helper, macro or type in a staging file, grep `include/` for that
+  name: a name that a shared header already uses (or will get) with another meaning forces
+  a rename at promotion (batch 60: `padn_ok`, `Rec0F0`). Prefix unit-private names with
+  the unit's short tag (`PB_`, `Pb…`, `ms_…`).
+- Real-build agent: after changing a shared header run `tools/check_parked.sh` (once it
+  exists — queue item 67 adds it) and repair parked files your change broke; list
+  pre-existing breakage in the notes instead of fixing it at length.
+- For a function made of several independent parts that each have 2–4 plausible
+  spellings, generate the combinations into one `--variants` file from a small
+  dictionary per part (batch 64: both multi-part functions matched in 6–9 runs this way).
 - Set parameter widths from the callee's entry code (`sb` / `andi` = u8, `sw` = int).
 - For runs of field stores use `tools/store_decode.py`; `MATCH*` there means two stores
   are swapped. Always include the natural source order among the variants.
@@ -106,6 +119,11 @@ them into the guide.
    Harness-only agent (checks only your staging file, no build):
    ```
    COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh staging N "<short description>" staging/<Unit>.c
+   ```
+   Harness-only **study** (no staging unit file; the script runs no check, so check each
+   fix file yourself with `mwcc_try.py` and write the command and its result in the notes):
+   ```
+   COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh study N "<short description>" [staging/fixes/<Unit>__func_XXXXXXXX.c ...]
    ```
 3. If it prints `RESULT: NOT COMMITTED`: read the reason, fix it (park the failing
    function if you are out of budget) and run it again. Do not work around the script.
