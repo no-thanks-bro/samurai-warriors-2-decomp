@@ -145,7 +145,10 @@ Commit: `tools/commit_batch.sh staging 74 "<what>" staging/StatePostBattle.c`.
   promotions per real-build batch.
 - Template double copy, more members (list in `docs/notes/batch68.md`): the matrix shape
   — ScenePreBattle 0x2D48F0 (72.7%, third copy open), 0x2D3850, tu_002BBF00 0x2C04C0
-  (try `union { f32 m[4][4]; rows; elements; }`) — a small second study; six hits in
+  (try `union { f32 m[4][4]; rows; elements; }`) — a small second study;
+  tu_00147B30 0x14EAC0 (vector shape, but a 0x9D0 VU0 / FPU function — batch 69 did not
+  attempt it: a large-function item of its own, not a cheap follow-up); tu_001E2F60
+  0x1E3580 is parked at 84.4% (template copies exact, table-index colouring left); six hits in
   asm-only units (StgAmbient 0x21EB30, tu_00208EC0 0x2096E0, tu_00221B50 0x221C40,
   tu_00257480 0x257650, tu_0034B300 0x34B680, tu_00352ED0 0x353990) for when those
   units are opened.
