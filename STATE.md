@@ -72,13 +72,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 16.920% of game code in matching C (374,800 / 2,215,120 bytes; 1310 / 4974 functions), 58 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 67 (2026-11-29).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 64
-(2026-11-28: sha1 OK, 16.232%, 1276 functions, all 57 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 68
+(2026-11-29: sha1 OK, 16.920%, 1310 functions, all 58 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build — one staging unit: `staging/SceneMugenSel.c` (27 of 31
-functions, 6,160 bytes, about +0.28% when promoted; passes
-`tools/verify.sh staging/SceneMugenSel.c`; promotion list in `docs/notes/batch64.md`;
-queue item 65 promotes it). No fix files waiting.
+Waiting outside the build: `staging/SceneStageSel.c` (29 of 38 functions, 5,616 bytes;
+passes `tools/verify.sh staging/SceneStageSel.c`; promotion list in
+`docs/notes/batch66.md`) and five fix files in `staging/fixes/` (2,656 bytes; batch 68,
+how to apply in `docs/notes/batch68.md`) — together about +0.37%; queue item 69 takes
+both in.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -109,14 +110,14 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-11-28): light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`).
-Last checkpoint: after batch 64. In flight after it: batch 65 (real build) and batch 66
+**Running (2026-11-29): light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`).
+Last checkpoint: after batch 68. In flight after it: batch 69 (real build) and batch 70
 (harness-only). If a new chat finds them unticked in `docs/queue.md`, they were cut off —
 playbook §1 step 2, then re-launch the same items.**
 
-- The work is in **`docs/queue.md`** (two lanes, written out in full): 65 / 66, then
-  67 / 68, then the next **checkpoint** (every 4 batches — the user's number), then
-  69 / 70. Next free batch number: 71.
+- The work is in **`docs/queue.md`** (two lanes, written out in full): 69 / 70, then
+  71 / 72, then the next **checkpoint** (every 4 batches — the user's number), then
+  73 / 74. Next free batch number: 75.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
   to commit when the check fails; writes the progress line above; ticks the queue item).
@@ -131,7 +132,7 @@ playbook §1 step 2, then re-launch the same items.**
   reviewed (own verify run, notes) while the harness batch of the pair is still running.
 - The "Done" list below gets one line per batch only at checkpoints; between them the
   record is `git log` and `docs/notes/batchN.md`.
-- Cost seen in batches 60–64 (Opus agents): 250k–510k tokens and 23–40 minutes per batch
+- Cost seen in batches 60–68 (Opus agents): 250k–510k tokens and 23–45 minutes per batch
   (promotions are the cheap ones); about 1.5M tokens per checkpoint interval.
 - If the user later asks for "option B": the main session runs on Opus and does the same
   dispatching; Fable is used only for the checkpoint review. Not active.
@@ -693,6 +694,21 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Batch 64 (792d4fe): `staging/SceneMugenSel.c` from scratch, 27/31, nothing parked.
   - Checkpoint: own `tools/verify.sh` PASS at 16.232%; `tools/commit_batch.sh` got a
     `study` mode; `docs/agent_brief.md` got four habits; queue refilled (65–70).
+
+- **2026-11-28/29 — batches 65–68 (second checkpoint interval)**:
+  - Batch 65 (9863ca5, 668b278): SceneMugenSel promoted (27/31, rodata from C); StateShop
+    0x2E5200 / 0x2E57C0 / 0x2E5BD0 (rodata range to 0x38EFF0); StateBattle 0x1D9880.
+    16.724%, 1307 functions, 58 units.
+  - Batch 66 (92ee663): `staging/SceneStageSel.c` from scratch, 29/38, parked 0x2B5960.
+  - Batch 67 (e57c881, 37aefe9): `tools/check_parked.sh` (5 broken parked files
+    repaired), `tools/gen_variants.py`, `tools/harness_all.py`, `tools/local_protos.py`;
+    StateBattle.c's 56 foreign prototypes moved to owners' headers, camera-pointer
+    conflict closed; ScenePreBattle 0x2D6610 / 0x2CEF70 / 0x2D9010 → 36/51. 16.920%, 1310.
+  - Batch 68 (17ce7ea, study): the `.data` template double copy solved for vectors
+    (3-member union copied from an extern of the same union type); 5 fix files in
+    `staging/fixes/`; the 4 × 4 matrix shape (0x2D48F0) still open at 72.7%.
+  - Checkpoint: own `tools/verify.sh` PASS at 16.920%; queue refilled (69–74); brief:
+    templates for every large function, union idiom, `u8` prototypes, parked check.
 
 ## Lessons learned
 
@@ -1527,6 +1543,22 @@ Reference for writing queue items (details that are not in the queue's short bac
   scheduling (ScenePreBattle 0x2D1A40) — study candidate. (7) Multi-part functions match
   fastest with generated variant combinations (one dictionary per part) → item 67 makes
   it `tools/gen_variants.py`.
+
+- **Checkpoint after batch 68 (2026-11-29).** (1) **Variant templates make large
+  functions cheap**: with `tools/gen_variants.py` three large ScenePreBattle functions
+  matched in 9 runs, four more (StateShop, StateBattle) in 1–2 runs each. Large
+  functions of open units are no longer something to postpone — every large function is
+  written as a template from the first draft (agent brief §5). (2) **Studies keep paying**:
+  the template double copy (parked on sight since batch 15) is a union copied member by
+  member; 5 functions at once, ~10 more members known. One recurring class → one study.
+  (3) A report-only parked-file check found 6 of 78 parked attempts broken (one had its
+  whole body commented out since batch 42): parked files rot unless checked — the
+  real-build agent now runs `tools/check_parked.sh` after header changes. (4) The
+  header clean-up of one unit (56 prototypes) was mechanical and changed no code;
+  `tools/local_protos.py` gives the worklist for the next one. (5) A harness agent can be
+  hit by the real-build agent's `configure.py` rewriting `asm/` — copy the unit's asm to
+  scratch first (brief). (6) A study batch needs `tools/commit_batch.sh study` (no unit
+  file to check) — worked as written.
 
 ## How to build / verify
 

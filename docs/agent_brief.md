@@ -79,12 +79,24 @@ them into the guide.
   name: a name that a shared header already uses (or will get) with another meaning forces
   a rename at promotion (batch 60: `padn_ok`, `Rec0F0`). Prefix unit-private names with
   the unit's short tag (`PB_`, `Pb…`, `ms_…`).
-- Real-build agent: after changing a shared header run `tools/check_parked.sh` (once it
-  exists — queue item 67 adds it) and repair parked files your change broke; list
-  pre-existing breakage in the notes instead of fixing it at length.
-- For a function made of several independent parts that each have 2–4 plausible
-  spellings, generate the combinations into one `--variants` file from a small
-  dictionary per part (batch 64: both multi-part functions matched in 6–9 runs this way).
+- Real-build agent: after changing a shared header run `tools/check_parked.sh` (all
+  parked files in ~7 s) and repair parked files your change broke. Between header moves
+  `tools/harness_all.py` (all units, ~5 s) is enough; the full `tools/verify.sh` once per
+  group of moves.
+- **Every large function (≥ 0x400 bytes) is written as a `tools/gen_variants.py`
+  template from the first draft on** (usage in the script and guide §2): the base
+  function with `@{NAME}` placeholders, 2–4 spellings per uncertain part, `//%%perm`
+  parts for declaration / store order — one harness run then tries 8–120 versions. Batch
+  67 matched three large functions in 9 runs this way. Small functions: use it as soon as
+  the first compile misses in more than one place. Harness agents may run the tool (not
+  edit it).
+- A local vector copied from a `.data` template with one `lq/sq` plus element copies is
+  the 3-member union idiom of batch 68 (guide §6 once batch 69 has copied it;
+  `docs/notes/batch68.md` until then) — no longer "park on sight". Only the three-copy
+  4 × 4 matrix shape is still unsolved.
+- Byte fields passed to a callee whose prototype says `int` can be loaded out of order:
+  try `u8` parameters in the prototype even when the callee's entry code has no `andi`
+  (batch 65).
 - Harness agent: the real-build agent's `configure.py` regenerates `asm/`, so for a short
   time a lookup (funcasm / refs / grep in `asm/`) can say "not found" or "0 users". Copy
   your unit's asm into your scratch directory at the start, and re-run any empty lookup
