@@ -69,7 +69,8 @@ complete. **Progress: 13.904% — 1,176 / 4,974 game functions, 308,000 / 2,215,
 matching C inside the real build (54 C units), sha1 OK, and all 54 units pass
 `mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 56; Docker
 Desktop must be running for every build step).
-Waiting outside the build: `staging/StateShop.c` once batch 57 has reported (see below).
+Waiting outside the build: `staging/StateShop.c` (24 of 43 functions match in the harness,
+6,080 bytes; promotion list in `docs/notes/batch57.md`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -104,13 +105,21 @@ Number: `tools/dk.sh ninja progress`.
 chat finds this text, the agents below were cut off — check `git status`, run the verify
 command (`docs/playbook.md` §4) and commit what passes before relaunching.**
 
-Next free batch number: **59**. "Large" function = 0x400 bytes or more.
+Next free batch number: **60**. "Large" function = 0x400 bytes or more.
 
-- **Batch 57 — harness-only, RUNNING**: from-scratch `staging/StateShop.c` (StateShop.c,
-  text 0x2DD390–0x2E6190, 43 functions, `config/file_map.csv` line 315), its ~30 smallest
-  functions; notes → `docs/notes/batch57.md` with a promotion list. When it reports:
-  check with `mwcc_try.py staging/StateShop.c --short --data`, commit, then a later
-  real-build batch promotes it.
+- **Batch 59 — harness-only, RUNNING**: from-scratch `staging/StateBattle.c` (StateBattle,
+  text 0x1D8470–0x1DB650, 33 functions), its ~30 smallest functions; notes →
+  `docs/notes/batch59.md` with a promotion list. When it reports: check with
+  `mwcc_try.py staging/StateBattle.c --short --data`, commit.
+- **Batch 60 — real build, NEXT (after batch 58 has finished and is committed)**: promote
+  `staging/StateShop.c` to `src/StateShop.c` following `docs/notes/batch57.md`
+  (`config/units.csv` row `StateShop,c,0x2DD390-0x2E6190,0x38ED10-0x38EDE0,,` between
+  tu_002BBF00 and ModelSugo6; 0x2E18D0 and 0x2E3700 are `static`; move the seven
+  declarations with a second C user to headers; copy the 14 idioms into guide §6; the
+  three parked attempts move from `staging/nonmatching/StateShop/` to
+  `nonmatching/StateShop/`), and `staging/StateBattle.c` too if batch 59 is committed by
+  then. Then StateShop's next group: 0x2E5200, 0x2E57C0, 0x2E5BD0 (with all three in C
+  the rodata range can grow to 0x38ED10–0x38EFF0), then 0x2E49C0, 0x2E4DE0.
 - **Batch 58 — real build, RUNNING**: (1) move the store-block decode scripts from
   `build/b56/` (git-ignored) to `tools/` with a short section in the guide; (2) SceneTitle
   next group (46 of 71 are C), large functions, cap 8: 0x2A6680 (rodata range
@@ -629,6 +638,11 @@ Next free batch number: **59**. "Large" function = 0x400 bytes or more.
   blocked (rodata shared with asm 0x29FB00). Prototypes moved into `ModelManager.h` /
   `MotionManager.h`, new `include/FlagModel.h`. Nothing parked. Progress 13.904% (1,176
   functions, 54 C units), sha1 OK. Details: `docs/notes/batch56.md`.
+- **Batch 57 (2026-11-28, harness-only)**: `staging/StateShop.c` from scratch — 24 of 43
+  functions match (all small ones tried, plus 0x2DE620), three jump tables data OK.
+  Parked in `staging/nonmatching/StateShop/`: 0x2DF380 (loop induction variables, 69.9%),
+  0x2E18F0 (t-register assignment, 84.0%), 0x2E3720 (same + `lui` never shared, 88.4%).
+  Not in the build yet. Details and promotion list: `docs/notes/batch57.md`.
 
 ## Lessons learned
 

@@ -1,0 +1,874 @@
+/* StateShop.c -- 0x2DD390-0x2E6190 (43 functions, 0x8E00 bytes).
+   Staging copy (harness only, not in the build; batch 57): the shop state (buying items with
+   the money word D_004E0BF8, two players). Functions in address order; a function still in asm
+   is a placeholder comment. Notes: docs/notes/batch57.md.
+
+   Status: 24 of 43 functions MATCH (harness, --data clean), 6,080 bytes; 3 parked
+   (func_002DF380, func_002E18F0, func_002E3720: staging/nonmatching/StateShop/).
+   `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked
+   func_002E18F0 / func_002E3720, keep registers across the call). No pragmas.
+   Globals called from outside: the two state tables in .rodata 0x3743B8 / 0x374668 (asm data)
+   and func_002E60D0 (StatePostBattle, tu_00278E50).
+
+   Data the C emits: .rodata jump tables jtbl_0038ED10 (func_002DE4C0, 10 words),
+   jtbl_0038ED40 (func_002DE5C0, 17 words), jtbl_0038ED90 (func_002DE620, 17 words): the
+   promotion's rodata range is 0x38ED10-0x38EDE0.
+   Data used through externs:
+     .bss  0x5C5430-0x5C5C30  D_005C5430, the unit's work block (ShopWork, 0x800); every splat
+                              label 0x5C5434 .. 0x5C5C28 is one of its members
+     .sbss 0x39C748 / 74C / 74D  D_0039C748 (int), D_0039C74C (u8 sub-state), D_0039C74D (u8)
+     .rodata 0x38EC50 / 70 / A0  tables of func_002DD4F0 (only user, kept extern)
+     .rodata D_00378680       the game's big constant table (item / chara records) */
+
+#include "common.h"
+#include "macros.h"
+#include "types.h"
+#include "linkdata.h"     /* func_00102E90 */
+#include "SeManager.h"    /* func_00244890 */
+#include "SceneTitle.h"   /* func_002A6DE0 */
+#include "tu_0017BFE0.h"  /* func_0017C150 / func_0017C170 */
+
+/* ---- types ---- */
+
+/* one of the 8 19-byte records at GameChara + 0x2C (copied whole, byte loop) */
+typedef struct {
+    u8 f0;          /* 0x00 < 0x7F = valid */
+    u8 f1;
+    u8 v[16];       /* 0x02 */
+    u8 n;           /* 0x12 entries in v[] */
+} ShopRec19;
+
+/* GameChara (0xEC) seen by the shop */
+typedef struct {
+    u8 pad0[0x2C];
+    ShopRec19 r[8]; /* 0x2C */
+    u8 padC4[0xEC - 0xC4];
+} ShopChara;
+
+/* the game state block D_004DEAB0 seen by the shop (cast view; GameState in types.h has
+   chara[] / f4318 / f432C / pl[] but not these) */
+typedef struct {
+    ShopChara chara[0x24];      /* 0x0000 */
+    u8 pad2130[0x2548 - 0x2130];
+    u8 f2548[0x24][4];          /* 0x2548: byte 2 = count (func_002DE520) */
+    u8 pad25D8[0x2E0A - 0x25D8];
+    u8 l2E0A[8];                /* 0x2E0A = D_004E18BA item list (sorted) */
+    u8 l2E12[3];                /* 0x2E12 = D_004E18C2 list; bits 6 / 7 = the marks at
+                                   D.f630 / D.f631 */
+    u8 f2E15;                   /* 0x2E15 = D_004E18C5 */
+    u8 pad2E16[0x44F8 - 0x2E16];
+    int f44F8;                  /* 0x44F8 = D_004E2FA8 */
+    u8 pad44FC[0x4514 - 0x44FC];
+    int f4514;                  /* 0x4514 = D_004E2FC4 */
+} ShopGs;
+#define GS  ((GameState *)&D_004DEAB0)
+#define SGS ((ShopGs *)&D_004DEAB0)
+
+/* flag byte 0x4E18C9. func_002E35F0 reads two bits through a cast, `((ShopBits *)X)->b4`:
+   each bit gets its own hoisted `lbu`; `X[0].b4` / `X->b4` load the byte once and add an
+   `andi 0xFF` per bit */
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} ShopBits;
+
+/* the pads at 0x43FA00, 0x68 bytes each (player 0 = [0] = D_0043FA4C's, player 1 = [4]) */
+typedef struct {
+    u8 pad0[0x4C];
+    u16 trig;       /* 0x4C */
+    u16 rep;        /* 0x4E */
+    u8 pad50[0x14];
+    u8 f64;         /* 0x64 */
+    u8 f65;         /* 0x65 */
+    u8 pad66[2];
+} ShopPad;
+
+/* item slot of a player's grid (D.item[p][4][5]) */
+typedef struct {
+    int id;         /* 0x0 < 0x28 = used */
+    int price;      /* 0x4 */
+    u8 f8;          /* 0x8 */
+    u8 pad9[3];
+    int fC;         /* 0xC */
+} ShopItem;
+
+/* entry of the two sale lists (D.e280[8], D.e2E0[]) */
+typedef struct {
+    u32 price;      /* 0x0 */
+    u8 id;          /* 0x4 */
+    u8 pad5[3];
+    int f8;         /* 0x8 == 1: 80% */
+} ShopEnt;
+
+/* a player's record list entry (D.rec[p][8]) */
+typedef struct {
+    int price;      /* 0x00 */
+    ShopRec19 rec;  /* 0x04 copy of the chara's record */
+    u8 f17;         /* 0x17 entries of rec.v[] below 10 */
+    int f18;        /* 0x18 */
+} ShopRec;
+
+typedef struct {
+    u8 data[0x98];
+    u8 n;           /* 0x98 */
+    u8 f99;
+} ShopPl;
+
+/* .bss 0x5C5430: the unit's work block */
+typedef struct {
+    ShopItem item[2][4][5];     /* 0x000 */
+    ShopEnt e280[8];            /* 0x280 D_005C56B0 */
+    ShopEnt e2E0[32];           /* 0x2E0 D_005C5710 */
+    ShopRec rec[2][8];          /* 0x460 */
+    u8 a620[8];                 /* 0x620 D_005C5A50 (func_00311EE0) */
+    u8 n628;                    /* 0x628 D_005C5A58 */
+    u8 pad629[3];
+    u8 a62C[3];                 /* 0x62C D_005C5A5C (func_00311F70) */
+    u8 n62F;                    /* 0x62F D_005C5A5F */
+    u8 f630;                    /* 0x630 D_005C5A60 */
+    u8 f631;                    /* 0x631 D_005C5A61 */
+    u8 pad632[2];
+    ShopPl pl[2];               /* 0x634 D_005C5A64 (n: D_005C5AFC / D_005C5B96) */
+    int f768;                   /* 0x768 D_005C5B98 */
+    int f76C;                   /* 0x76C D_005C5B9C */
+    int f770;                   /* 0x770 D_005C5BA0 sub-mode (func_002DE5C0) */
+    int f774;                   /* 0x774 D_005C5BA4 */
+    int f778;                   /* 0x778 D_005C5BA8 */
+    int f77C;                   /* 0x77C D_005C5BAC */
+    int f780;                   /* 0x780 D_005C5BB0 */
+    int f784;                   /* 0x784 D_005C5BB4 */
+    int f788;                   /* 0x788 D_005C5BB8 */
+    void *f78C;                 /* 0x78C D_005C5BBC buffers freed by func_002E5620 */
+    void *f790;                 /* 0x790 D_005C5BC0 */
+    void *f794;                 /* 0x794 D_005C5BC4 */
+    void *f798;                 /* 0x798 D_005C5BC8 */
+    void *f79C;                 /* 0x79C D_005C5BCC */
+    u8 f7A0;                    /* 0x7A0 D_005C5BD0 */
+    u8 f7A1;
+    u8 f7A2;
+    u8 f7A3;
+    u8 pad7A4[4];
+    u8 cnt[2];                  /* 0x7A8 D_005C5BD8 entries in rec[p] */
+    u8 n7AA;                    /* 0x7AA D_005C5BDA entries in e280 */
+    u8 n7AB;                    /* 0x7AB D_005C5BDB entries in e2E0 */
+    u8 f7AC;                    /* 0x7AC D_005C5BDC */
+    u8 f7AD;
+    u8 f7AE;
+    u8 f7AF;                    /* 0x7AF D_005C5BDF */
+    u8 f7B0;
+    u8 f7B1;                    /* 0x7B1 D_005C5BE1 cursor in e280 */
+    u8 f7B2;                    /* 0x7B2 D_005C5BE2 */
+    u8 f7B3;                    /* 0x7B3 D_005C5BE3 cursor in e2E0 */
+    u8 f7B4;                    /* 0x7B4 D_005C5BE4 */
+    u8 f7B5;
+    u8 f7B6;
+    u8 f7B7;
+    u8 f7B8;                    /* 0x7B8 D_005C5BE8 */
+    u8 pad7B9[3];
+    int f7BC;                   /* 0x7BC D_005C5BEC */
+    int f7C0;                   /* 0x7C0 D_005C5BF0 */
+    int f7C4;                   /* 0x7C4 D_005C5BF4 */
+    int f7C8;                   /* 0x7C8 D_005C5BF8 */
+    int f7CC;                   /* 0x7CC D_005C5BFC */
+    int f7D0[11];               /* 0x7D0 D_005C5C00 .. D_005C5C28 */
+    u8 pad7FC[4];
+} ShopWork;
+extern ShopWork D_005C5430;
+#define D D_005C5430
+
+typedef struct {
+    s16 lo;
+    s16 hi;
+} ShopRange;
+
+/* the 34-byte stage records at D_00378680 + 0x1E60 (func_002DD4F0) */
+typedef struct {
+    u8 pad0[5];
+    u8 a[5];        /* 0x05 >= 0xE: fixed value b[i], else a range of D_0038ECA0 */
+    u8 b[5];        /* 0x0A */
+    u8 c[5];        /* 0x0F 0xFA / 0xFB: random from D_0038EC70 / D_0038EC50 */
+    u8 pad14[0x22 - 0x14];
+} ShopSt;
+/* D_00378680 seen as a struct: `&T->st[i]` adds 0x1E60 after the index (a cast pointer
+   `(ShopSt *)(D_00378680 + 0x1E60) + i` folds it into %lo) */
+typedef struct {
+    u8 pad[0x1E60];
+    ShopSt st[1];
+} ShopTblSt;
+
+/* ---- variables ---- */
+
+extern int D_0039C748;          /* .sbss */
+extern u8 D_0039C74C;           /* .sbss sub-state (0x2DE4C0's switch) */
+extern u8 D_0039C74D;           /* .sbss */
+extern u8 D_00378680[];         /* .rodata table (MotionManager.c, StateConfig.c; StateDemo.c: StageTbl) */
+extern u8 D_0038EC50[];         /* .rodata u8[20] */
+extern u8 D_0038EC70[];         /* .rodata u8[34] */
+extern ShopRange D_0038ECA0[];  /* .rodata */
+extern ShopPad D_0043FA00[];
+extern u32 D_004E0BF8[];        /* money (sc_ctrl.c) */
+extern u8 D_004E189E[];         /* bit array (bought list 2) */
+extern u8 D_004E18A5[];         /* bit array (bought list 1) */
+extern u8 D_004E18BA[];         /* = SGS->l2E0A */
+extern u8 D_004E18C2[];         /* = SGS->l2E12 */
+extern u8 D_004E18C5[];         /* (sc_ctrl.c) */
+extern ShopBits D_004E18C9[];
+extern int D_004E2FC4[];
+extern int D_005D3004[];        /* (tu_002ED2E0) */
+extern u8 D_005EC594[];
+extern u8 D_005EC596[];
+extern int D_005EC598[];
+extern int D_005EC59C[];
+extern int D_005EC5D8[];
+extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
+
+/* ---- functions ---- */
+
+/* other units */
+void func_001A2830(ShopRec19 *r);
+void func_002A6910(void);
+void func_002A6A80(void);       /* SceneTitle.c */
+void func_002A6CD0(void);       /* SceneTitle.c */
+void func_002A6D50(void);       /* SceneTitle.c */
+void func_002A6E60(void);       /* SceneTitle.c */
+void func_002A6F30(void);       /* SceneTitle.c */
+void func_002AF330(void);
+void func_002AF3A0(void);
+void func_002AF460(void);
+void func_002AF680(void);
+void func_002B6C40(void);
+void func_002ED2E0(int);
+void func_00311E40(ShopPl *p, int chara);
+void func_00311EE0(u8 *l);
+void func_00311F70(u8 *l);
+void func_0031DD50(void);       /* BriefingCmnParts.c */
+void func_00326250(int);
+void func_0030C0C0(void);       /* StateConfig.c, PartsSugo6.c */
+void func_0030C100(void);       /* StateConfig.c */
+void func_00326E30(void);
+void func_00326EE0(void);
+void func_00326FC0(void);
+void func_003270C0(void);
+int func_00244080(void);        /* SeManager.c */
+void func_002445C0(void);       /* SeManager.c */
+
+/* this unit, still asm */
+void func_002DEA60(int p);
+void func_002DF380(int p);
+void func_002E0BD0(void);
+void func_002E2980(void);
+void func_002E60D0(int p);
+
+/* scratchpad LCG (0x7000015C) */
+static inline u32 shop_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* the pads at 0x43FA00 by index (types.h pad_ok / pad_trig / pad_rep on one of them); the
+   test bytes through one pointer (`lbu 0x64(a2)` / `lbu 0x65(a2)`), trig / rep folded */
+static inline int padn_ok(int k) {
+    ShopPad *pd = &D_0043FA00[k];
+    if (pd->f64 & 1) {
+        return (pd->f65 & 1) == 1;
+    }
+    return 0;
+}
+static inline u16 padn_trig(int k) {
+    if (padn_ok(k)) {
+        return D_0043FA00[k].trig;
+    }
+    return 0;
+}
+static inline u16 padn_rep(int k) {
+    if (padn_ok(k)) {
+        return D_0043FA00[k].rep;
+    }
+    return 0;
+}
+
+//@ func_002DD390 0x2DD390
+void func_002DD390(void) {
+    D_0039C74C = 0;
+    D_0039C74D = 0;
+    D_004E2F70[0] = (D_004E2F70[0] & ~3) | 1;
+    D_0039C748 = D_004E2FA8[0];
+    func_002B6C40();
+    D_005EC7C8[0] = 0;
+    if (D_0039C894.prev == 0x11) {
+        func_002A6CD0();
+        func_002A6DE0();
+        func_002A6E60();
+        func_002A6910();
+        func_002AF330();
+        func_002AF3A0();
+        func_00326E30();
+        func_00326EE0();
+        D_0039C74C = 6;
+        func_0017C170(0x18);
+    } else if (D_0039C894.prev == 0x12 || D_004E2F7C[0] == 2) {
+        D_005EC7C8[0] = 1;
+        func_00326E30();
+        func_00326EE0();
+        D_0039C74C = 6;
+        if (D_004E2F7C[0] == 2) {
+            func_001BF590(3, 6, 8);
+        }
+        func_0017C170(0x18);
+        if (D_004E2F7C[0] == 2) {
+            func_002E60D0(0);
+        }
+    } else {
+        func_002AF3A0();
+        D_0039C74C = 0;
+        func_00326E30();
+    }
+}
+
+//@ func_002DD4F0 0x2DD4F0
+void func_002DD4F0(void) {
+    int i;
+    ShopSt *st;
+    func_00326FC0();
+    if (D_0039C894.cur != 1) {
+        func_002AF460();
+        func_002A6A80();
+        func_002A6F30();
+        func_002A6D50();
+        func_0017C150();
+        D_004E2FA8[0] = D_0039C748;
+        D_004E2FC4[0] = D_0039C74D;
+        D_004E18C5[0] = 1;
+        st = &((ShopTblSt *)D_00378680)->st[D_0039C74D];
+        for (i = 0; i < 5; i++) {
+            if (st->a[i] >= 0xE) {
+                GS->f4318[(u32)i] = st->b[i];
+            } else {
+                int n = D_0038ECA0[st->a[i]].hi - D_0038ECA0[st->a[i]].lo + 1;
+                u32 v;
+                if (n != 0) {
+                    v = shop_rand() % n;
+                } else {
+                    v = 0;
+                }
+                { int lo = D_0038ECA0[st->a[i]].lo; GS->f4318[(u32)i] = lo + v; }
+            }
+            switch (st->c[i]) {
+            case 0xFB:
+                GS->f432C[(u32)i] = D_0038EC50[shop_rand() % 20];
+                break;
+            case 0xFA:
+                GS->f432C[(u32)i] = D_0038EC70[shop_rand() % 34];
+                break;
+            default:
+                GS->f432C[(u32)i] = st->c[i];
+                break;
+            }
+        }
+    }
+}
+
+//@ func_002DD710 0x2DD710
+void func_002DD710(void) {
+    D_0039C74C = 6;
+    func_00326250(4);
+    func_0017C170(0x18);
+    func_001BF590(1, 6, 8);
+}
+
+//@ func_002DD750 0x2DD750
+void func_002DD750(void) {
+    func_0017C150();
+}
+
+/* func_002DD770: asm */
+
+//@ func_002DE4B0 0x2DE4B0
+void func_002DE4B0(void) {
+}
+
+//@ func_002DE4C0 0x2DE4C0
+void func_002DE4C0(void) {
+    switch (D_0039C74C) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 7:
+        func_002AF680();
+        break;
+    case 5:
+    case 6:
+    case 8:
+    case 9:
+        func_003270C0();
+        break;
+    }
+}
+
+//@ func_002DE520 0x2DE520
+int func_002DE520(int c, int *out) {
+    u8 *t = D_00378680 + c * 14 + 0x1400;
+    int j;
+    int n;
+    int lim;
+    out[0] = 0x54;
+    out[1] = 0x54;
+    out[2] = 0x54;
+    out[3] = 0x54;
+    out[4] = 0x54;
+    out[5] = 0x54;
+    out[6] = 0x54;
+    lim = SGS->f2548[c][2];
+    for (j = 0, n = 0; n <= lim; j++) {
+        if (t[j] < 0x54) {
+            *out++ = t[j];
+            n++;
+        }
+    }
+    return n;
+}
+
+//@ func_002DE5C0 0x2DE5C0
+void func_002DE5C0(int m) {
+    D.f774 = D.f76C;
+    switch (m) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+        break;
+    case 16:
+        D_005D3004[0] = 1;
+        break;
+    }
+    D.f778 = 1;
+    D.f770 = m;
+}
+
+//@ func_002DE620 0x2DE620
+void func_002DE620(void) {
+    func_0030C0C0();
+    func_0030C100();
+    switch (D.f770) {
+    case 0:
+        D.f768 = 0;
+        D.f7B4 = 0;
+        func_002ED2E0(2);
+        break;
+    case 2:
+        if (D.f76C < 2) {
+            D.f7AF = 0;
+            D.f7B4 = 0;
+            func_002ED2E0(3);
+        }
+        D.f768 = 2;
+        if (D.f76C == 0) {
+            func_002ED2E0(0x15);
+        }
+        if ((D_004E2F70[0] & 2) && D.f76C == 0) {
+            func_002ED2E0(0x14);
+        }
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+        D.f768 = 2;
+        if (D.f76C != 9) {
+            D.f7B4 = 0;
+        }
+        break;
+    case 1:
+        D.f768 = 1;
+        D.f7B4 = 0;
+        D.f7AE = 0xFF;
+        func_002ED2E0(5);
+        if (D.f76C == 0) {
+            func_002ED2E0(0x15);
+        }
+        if ((D_004E2F70[0] & 2) && D.f76C == 0) {
+            func_002ED2E0(0x14);
+        }
+        break;
+    case 4:
+        D.f768 = 4;
+        if (D.f76C != 0xB && D.f76C != 0xC) {
+            D.f7B1 = 0;
+        }
+        func_002ED2E0(6);
+        if (D.f76C == 0) {
+            func_002ED2E0(0x15);
+        }
+        if ((D_004E2F70[0] & 2) && D.f76C == 0) {
+            func_002ED2E0(0x14);
+        }
+        break;
+    case 3:
+        D.f768 = 3;
+        if (D.f76C != 0xE && D.f76C != 0xF) {
+            D.f7B2 = 0;
+            D.f7B3 = 0;
+        }
+        func_002ED2E0(4);
+        if (D.f76C == 0) {
+            func_002ED2E0(0x15);
+        }
+        if ((D_004E2F70[0] & 2) && D.f76C == 0) {
+            func_002ED2E0(0x14);
+        }
+        break;
+    case 14:
+        D.f768 = 6;
+        D.f7B7 = 0;
+        D.f7B4 = 0;
+        func_002ED2E0(0xB);
+        break;
+    case 11:
+        D.f768 = 5;
+        D.f7B4 = 0;
+        func_002ED2E0(0xC);
+        break;
+    case 15:
+        D.f768 = 8;
+        D.f7B4 = 0;
+        func_002ED2E0(0xD);
+        break;
+    case 12:
+        D.f768 = 7;
+        D.f7B4 = 0;
+        func_002ED2E0(0xE);
+        break;
+    case 9:
+        D_005EC5D8[0] = D.f780;
+        func_002ED2E0(0xF);
+        D.f768 = 9;
+        D.f7B5 = 0;
+        D.f7B6 = 0;
+        break;
+    case 16:
+        if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+            D_0039C894.prev = D_0039C894.cur;
+            D_0039C894.cur = D_0039C894.req;
+            D_0039C894.next = MODE_NONE;
+        } else {
+            D_0039C894.prev = D_0039C894.cur;
+            D_0039C894.cur = D_0039C894.next;
+            D_0039C894.next = D_0039C894.req;
+        }
+        D.f7B4 = 0;
+        break;
+    }
+    D.f76C = D.f770;
+}
+
+//@ func_002DEA30 0x2DEA30
+void func_002DEA30(ShopItem *a, ShopItem *b) {
+    a->id = b->id;
+    a->price = b->price;
+    a->f8 = b->f8;
+    a->fC = b->fC;
+}
+
+/* func_002DEA60: asm */
+
+/* func_002DF380: asm -- PARKED 69.9% (loop IV colouring), staging/nonmatching/StateShop/func_002DF380.c */
+
+/* func_002DF5C0: asm */
+
+//@ func_002DFD20 0x2DFD20
+void func_002DFD20(int p) {
+    int c = GS->pl[p].chara;
+    int k;
+    int j;
+    D.cnt[p] = 0;
+    for (k = 0; k < 8; k++) {
+        D.rec[p][D.cnt[p]].rec = SGS->chara[c].r[k];
+        if (D.rec[p][D.cnt[p]].rec.f0 < 0x7F) {
+            D.rec[p][D.cnt[p]].f17 = 0;
+            for (j = 0; j < D.rec[p][D.cnt[p]].rec.n; j++) {
+                if (D.rec[p][D.cnt[p]].rec.v[j] < 10) {
+                    D.rec[p][D.cnt[p]].f17++;
+                }
+            }
+            D.cnt[p]++;
+        }
+    }
+    for (j = 0; j < D.cnt[p]; j++) {
+        D.rec[p][j].f18 = 0;
+    }
+}
+
+//@ func_002DFEB0 0x2DFEB0
+void func_002DFEB0(int p) {
+    int i;
+    ShopRec *r = D.rec[p];
+    for (i = 0; i < D.cnt[p]; i++, r++) {
+        if (r->f17 >= r->rec.n) {
+            r->price = 0;
+        } else {
+            r->price = r->f17 * 100 + 300;
+        }
+    }
+}
+
+/* func_002DFF40: asm */
+
+//@ func_002E03D0 0x2E03D0
+void func_002E03D0(int p, u8 k) {
+    int c = GS->pl[p].chara;
+    ShopRec19 *r = &SGS->chara[c].r[k];
+    ShopRec19 tmp;
+    tmp = *r;
+    func_001A2830(&tmp);
+    *r = tmp;
+    func_00311E40(&D.pl[p], c);
+    func_002DFD20(p);
+}
+
+/* func_002E04D0: asm */
+/* func_002E0BD0: asm */
+
+//@ func_002E1830 0x2E1830
+void func_002E1830(void) {
+    int i;
+    ShopEnt *e = D.e280;
+    for (i = 0; i < D.n7AA; i++, e++) {
+        u8 *b = D_00378680 + e->id * 2;
+        int x = b[0x1D07] + 2;
+        int v = x * x * 200;
+        if (e->f8 == 1) {
+            v = v * 8 / 10;
+        }
+        e->price = v;
+    }
+}
+
+//@ func_002E18D0 0x2E18D0
+static void func_002E18D0(ShopEnt *a, ShopEnt *b) {
+    a->id = b->id;
+    a->price = b->price;
+    a->f8 = b->f8;
+}
+
+/* func_002E18F0: asm -- PARKED 84.0% (t-register colouring), staging/nonmatching/StateShop/func_002E18F0.c */
+
+/* func_002E1BE0: asm */
+
+//@ func_002E2110 0x2E2110
+void func_002E2110(int p) {
+    int k;
+    int trig;
+    int rep;
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(4);
+        return;
+    }
+    if (trig & 0x20) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(4);
+    } else if (D.n62F > 1) {
+        if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B4 = (D.f7B4 + D.n62F - 1) % D.n62F;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B4 = (D.f7B4 + 1) % D.n62F;
+        }
+    }
+}
+
+/* func_002E2310: asm */
+/* func_002E2980: asm */
+
+//@ func_002E35F0 0x2E35F0
+void func_002E35F0(void) {
+    int i;
+    ShopEnt *e = D.e2E0;
+    for (i = 0; i < D.n7AB; i++, e++) {
+        int v;
+        if (e->id == 0x34 && ((ShopBits *)D_004E18C9)->b4) {
+            v = 0;
+        } else if (e->id == 0x35 && ((ShopBits *)D_004E18C9)->b5) {
+            v = 0;
+        } else {
+            u8 *b = D_00378680 + e->id * 12;
+            int x = b[0x1891] + 3;
+            v = x * x * 100;
+            if (e->f8 == 1) {
+                v = v * 8 / 10;
+            }
+        }
+        e->price = v;
+    }
+}
+
+//@ func_002E3700 0x2E3700
+static void func_002E3700(ShopEnt *a, ShopEnt *b) {
+    a->id = b->id;
+    a->price = b->price;
+    a->f8 = b->f8;
+}
+
+/* func_002E3720: asm -- PARKED 88.4% (preheader colouring), staging/nonmatching/StateShop/func_002E3720.c */
+
+/* func_002E3A40: asm */
+/* func_002E3ED0: asm */
+
+//@ func_002E4510 0x2E4510
+void func_002E4510(int p) {
+    int k;
+    int trig;
+    int rep;
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(3);
+        return;
+    }
+    if (trig & 0x20) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(3);
+    } else if (rep & 0x1000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f7B4 = (D.f7B4 + D.n628 - 1) % D.n628;
+    } else if (rep & 0x4000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f7B4 = (D.f7B4 + 1) % D.n628;
+    }
+}
+
+//@ func_002E4700 0x2E4700
+void func_002E4700(int p) {
+    int trig;
+    int rep;
+    if (p == 0) {
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(0);
+        return;
+    }
+    if (trig & 0x40) {
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f76C = D.f7AF + 5;
+        D.f7B4 = 0;
+        D_005EC594[0] = D_005EC596[0];
+        D_005EC598[0] = 0;
+        D_005EC59C[0] = 1;
+    } else if (trig & 0x20) {
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(9);
+    } else if (rep & 0x1000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f7AF = (D.f7AF + 3) % 4;
+        func_002ED2E0(0x10);
+    } else if (rep & 0x4000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D.f7AF = (D.f7AF + 1) % 4;
+        func_002ED2E0(0x10);
+    }
+}
+
+/* func_002E49C0: asm */
+/* func_002E4DE0: asm */
+/* func_002E5200: asm */
+
+//@ func_002E5620 0x2E5620
+void func_002E5620(void) {
+    if (func_00244080()) {
+        func_002445C0();
+    }
+    func_0031DD50();
+    func_00102E90(D.f79C);
+    func_00102E90(D.f798);
+    func_00102E90(D.f794);
+    func_00102E90(D.f790);
+    func_00102E90(D.f78C);
+}
+
+//@ func_002E5690 0x2E5690
+void func_002E5690(void) {
+    u8 i;
+    switch (D.f77C) {
+    case 3:
+    case 4:
+        func_002B6C40();
+        func_002AF460();
+        func_002A6A80();
+        func_002A6F30();
+        func_002A6D50();
+        break;
+    case 5:
+        func_00326FC0();
+        func_002AF460();
+        func_002A6A80();
+        func_002A6F30();
+        func_002A6D50();
+        break;
+    }
+    for (i = 0; i < D.pl[0].n; i++) {
+        func_002E03D0(0, i);
+    }
+    if (D_004E2F70[0] & 2) {
+        for (i = 0; i < D.pl[1].n; i++) {
+            func_002E03D0(1, i);
+        }
+    }
+}
+
+/* func_002E57C0: asm */
+
+//@ func_002E5BC0 0x2E5BC0
+void func_002E5BC0(void) {
+}
+
+/* func_002E5BD0: asm */
+
+//@ func_002E60D0 0x2E60D0
+void func_002E60D0(int p) {
+    D.f7C4 = 0;
+    D.f7C8 = 0;
+    func_00311EE0(D.a620);
+    func_00311F70(D.a62C);
+    func_00311E40(&D.pl[p], GS->pl[p].chara);
+    func_002DEA60(p);
+    func_002DF380(p);
+    if (p == 0) {
+        func_002E0BD0();
+        func_002E1830();
+        func_002E2980();
+        func_002E35F0();
+    }
+}
