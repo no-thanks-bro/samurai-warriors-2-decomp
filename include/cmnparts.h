@@ -1,0 +1,75 @@
+#ifndef CMNPARTS_H
+#define CMNPARTS_H
+/* cmnparts.c (0x1AE940-0x1B2E80): the game's common UI-parts drawing API (batch 50).
+   Parameter widths are taken from each function's own entry code and from the pass-through
+   chains (a register or stack argument passed on unmasked keeps its width); see
+   docs/notes/batch50.md. */
+
+/* cmnparts image pack (a loaded LINKDATA file): entry i's image is at buf + size * e[i].idx */
+typedef struct {
+    int idx;
+    int f4;
+} CpEnt;
+typedef struct {
+    int f0;
+    int f4;
+    int size;     /* 0x08 */
+    int fC;
+    CpEnt e[1];   /* 0x10 */
+} CpBuf;
+#define CP_IMG(b, i) ((void *)((u8 *)(b) + (b)->size * (b)->e[i].idx))
+
+/* the 0x170-byte parts object made by func_001AEA40 (func_00104290(0x170)) */
+typedef struct {
+    u8 f00[0x90];   /* packet set up by func_00104560, drawn by func_00104720 */
+    u8 f90[0x90];   /* the same, second one */
+    u64 f120[6];    /* packet for func_00105910 / func_00105A20 */
+    u64 f150;       /* nonzero = func_001AF930 draws */
+    u64 f158;
+    u64 f160;
+    u64 f168;
+} CpObj;
+
+CpObj *func_001AEA40(int a, int b, int c, int d, int e, int f, int g, int h);
+void func_001AEAF0(CpObj *o, int a, int b, int c, int d, int e, int f, int g, int h);
+void func_001AF920(CpObj *o);
+void func_001AF930(CpObj *o, int a);
+/* text glyphs: id = character, pos / x, y, z = position and depth, k = the GS argument passed
+   to func_00105A20, col = colour, alpha; the outline forms draw the glyph 8 times at the
+   offsets of a .data table with colour ocol and alpha / 2, then once with col at k + 1 */
+f32 func_001B0150(int id, void *pos, int k, int col, int alpha, int f, f32 sx, f32 sy); /* pos: QVec */
+void func_001B0250(int a, int b, int x, int y, int z, int k, int col, int alpha, f32 sx, f32 sy);
+void func_001B03C0(int a, int b, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx,
+                   f32 sy);
+void func_001B0B10(int a, int x, int y, int z, int k, int col, int alpha, f32 sx, f32 sy);
+void func_001B0C70(int a, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx, f32 sy);
+void func_001B0D90(int a, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx, f32 sy);
+/* draw a sprite of a TIM2 image: tim / clut (callers pass the same image twice), position
+   x, y, depth z, size w x h, texel rectangle u, v, uw, vh (-1 = whole image), RGBA col */
+void func_001B0E20(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
+                   int uw, int vh, u8 *col, int b, int c);
+void func_001B1300(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
+                   int uw, int vh, int a, int b, int c);
+void func_001B1360(void *img, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+                   int a, int b, int c);
+void func_001B13D0(void *img, int x, int y, int z, int w, int h, int a, int b, int c);
+void func_001B1410(void *img, int *w, int *h);
+/* pack image i at pos[0..2] (x, y, depth; floats), scaled by sx / sy, alpha a or colour col */
+void func_001B1460(CpBuf *p, int i, f32 *pos, int a, int b, int c, f32 sx, f32 sy);
+void func_001B15B0(CpBuf *p, int i, f32 *pos, u8 *col, int b, int c, f32 sx, f32 sy);
+/* the same with image j as the CLUT image */
+void func_001B1710(CpBuf *p, int i, int j, f32 *pos, u8 *col, int b, int c, f32 sx, f32 sy);
+void func_001B1970(CpBuf *p, int i, int j, f32 *pos, int a, int b, int c, f32 sx, f32 sy);
+void func_001B1890(CpBuf *p, int i, int x, int y, int z, int w, int h, int a, int b, int c);
+void func_001B18F0(CpBuf *p, int i, int x, int y, int z, int w, int h, int u, int v, int uw,
+                   int vh, int a, int b, int c);
+void func_001B1AF0(CpBuf *p, int i, int *w, int *h);
+void func_001B2600(CpBuf *p, int i, int *w, int *h);
+void func_001B2820(void);
+int func_001B2AA0(int a, int b, int c, int d, int e, int f, int g, int h);
+int func_001B2CC0(int a, int b, int c, int d, int e, int f, int g);
+void func_001B2CE0(int k);
+void func_001B2D40(void);
+void func_001B2E60(void);
+
+#endif

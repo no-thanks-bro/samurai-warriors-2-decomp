@@ -12,7 +12,7 @@
 #include "common.h"
 #include "linkdata.h"
 
-extern void func_001B1890(void *, int, int, int, int, int, int, u8, int, int);
+#include "cmnparts.h"
 
 extern void *D_005EC5DC[]; /* .bss, see above */
 
@@ -26,7 +26,9 @@ void func_0031DD50(void) {
     func_00102E90(D_005EC5DC[0]);
 }
 
+/* h is u8: the original masks it (andi) before passing it to func_001B1890, whose alpha
+   parameter is int (batch 50, pinned from the cmnparts call chain). */
 //@ func_0031DD70 0x31DD70
-void func_0031DD70(int a, int b, int c, int d, int e, int f, int g, int h) {
+void func_0031DD70(int a, int b, int c, int d, int e, int f, int g, u8 h) {
     func_001B1890(D_005EC5DC[0], a, b, c, d, e, f, h, g, 0);
 }

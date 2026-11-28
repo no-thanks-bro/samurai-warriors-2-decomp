@@ -59,12 +59,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 11.345% — 1,030 / 4,974 game functions, 251,312 / 2,215,120 bytes** in
-matching C inside the real build (51 C units), sha1 OK; all 51 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 46).
-Waiting outside the build: `staging/PartsSugo6.c` (30+ of 87 functions, being extended
-by batch 49; 48 of 87 verified). `staging/ModelSugo6.c` was deleted after batch 47
-(the unit lives in `src/`).
+complete. **Progress: 11.533% — 1,056 / 4,974 game functions, 255,472 / 2,215,120 bytes** in
+matching C inside the real build (52 C units), sha1 OK after a FORCED rebuild of every C
+object (`touch src/*.c`), and all 52 units pass `mwcc_try.py --data` (re-verified by the
+main session 2026-11-28 after batch 50).
+Waiting outside the build: `staging/PartsSugo6.c` (48+ of 87 functions, being extended
+by batch 51).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -95,52 +95,37 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on 2026-11-28 because the usage limit was reached. Resume here. Everything is
-committed (checkpoint).** State measured by the main session at the stop:
-- Build: `configure.py: wrote build.ninja (474 objects, 52 from C) OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches disc/SLUS_214.62 (2739504 bytes)`
-- `progress: 11.345% of game code in matching C (251,312 / 2,215,120 bytes; 1030 / 4974 functions)`
-- `src/cmnparts.c` harness: `the source`; `staging/PartsSugo6.c` harness: `48/48 match`.
-- **Batch 48 (agent a9deda99659311228, real build, opening `cmnparts.c`) and batch 49
-  (agent afa9fc9a170ac8496, staging, `PartsSugo6.c`) were both stopped mid-task and
-  never reported — their changes are UNREVIEWED and have no notes files.** Last fully
-  verified commits: b3fee05 (real build, 11.345%, 1,030 functions) and 65c6d41
-  (`staging/PartsSugo6.c` 48/48). If the build line above is not OK, the cause is batch
-  48's half-finished work in `src/cmnparts.c` / `config/units.csv` / `include/cmnparts.h`:
-  fix or revert those to b3fee05 first.
-- On resume: (1) confirm the build and both harness lines; (2) real-build agent: review
-  and finish batch 48 (write `docs/notes/batch48.md` from the diff against b3fee05), cap
-  30 functions; (3) staging agent: redo batch 49's scope on `staging/PartsSugo6.c`
-  (untried functions < 0x400, then 0x28DA20, then 0x29C020), cap 20; (4) then promote
-  PartsSugo6 (sugoroku header, `cmnparts.h`, the `D_005C127A` conflict with ModelSugo6).
-  The earlier plan items below still stand.
-
-- Batch 47 (agent ae8790642af8f7c10, harness-only, capped at 20 functions): continues
-  `staging/PartsSugo6.c` — the small/mid group, 0x29BA10 (static) → 0x29C020, then the
-  0x810-byte sibling family of six (0x28D210, 0x28E5F0, 0x28EE00, 0x28F610, 0x28FE20,
-  0x290630) → `docs/notes/batch47.md`.
-- Batch 48 (the only agent in the real build, capped at 30 functions / 8 runs each):
-  opens `cmnparts.c` (0x1AE940–0x1B2E80, 40 functions, 17,728 B) directly in the build —
-  the common UI-parts API that PartsSugo6's wrappers and BriefingCmnParts call.
-- Then: delete `staging/ModelSugo6.c`; promote PartsSugo6 with a shared sugoroku header
-  (`SgGame` / `SgPl` / `D_005BE140`, `PsWork`) and a `cmnparts.h`; ModelSugo6's last 6
-  (0x2E6990; parked 0x2E64B0, 0x2E7080, 0x2E9140; blocked 0x2E6690 → 0x2E67E0); effect's
-  last 5 eligible (0x1D1480, 0x1D2430, 0x1CAC20, 0x1D1740, 0x1C99C0); sc_ctrl's last 33;
-  ObjAction 0x2BB4A0; the other `wrap_h` sites; Field's last never-attempted functions;
-  StgTexture 8; tu_00332E20; MotionManager's 11 large VU0 functions; more named units
-  (StateShop, SceneTitle, StateBattle, ScenePreBattle, …) and unnamed `tu_*` units —
-  open each with its 30 smallest functions (draft-all), one struct per work block,
-  linkage decided early, and diff equal-sized functions for sibling families first.
+- Batch 51 (agent a719c7b9fc1b5d925, harness-only, capped at 20 functions): continues
+  `staging/PartsSugo6.c` (untried functions < 0x400, then 0x28DA20, then 0x29C020)
+  → `docs/notes/batch51.md`.
+- Batch 52 (the only agent in the real build, capped): FIRST fix the build gap — ninja
+  does not rebuild a C object when only a header changes (make every C object depend on
+  the headers) — then more of `cmnparts.c` (26 of 40 are C): 0x1B2840, 0x1B2660,
+  0x1AFF60, 0x1B2AA0, then 0x1B0E20 (the sprite primitive) and 0x1AF990 as static C
+  (unblocks the parked 0x1B0150).
+- **Until the header-dependency fix is in: verify with `touch src/*.c` before `ninja`.**
+- Then: promote PartsSugo6 (sugoroku header; switch to `include/cmnparts.h` — known
+  disagreements: 0x1B1890's 8th parameter is `int` (wrapper 0x28CD90 needs `int a`);
+  0x1B0E20's 12th and 0x1B15B0's 4th parameters are `u8 *col`; the `D_005C127A`
+  conflict with ModelSugo6); ModelSugo6's last 6; effect's last 5 eligible; sc_ctrl's
+  last 33; ObjAction 0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8;
+  tu_00332E20; MotionManager's 11 large VU0 functions; more named units (StateShop,
+  SceneTitle, StateBattle, ScenePreBattle, …) and unnamed `tu_*` units — open each with
+  its 30 smallest functions (draft-all), one struct per work block, linkage decided
+  early, sibling families first (write a family as one macro).
 - Still-unexplained residual classes: GPR colouring with no call involved (~17 parked),
-  scheduling (~10), FPU colouring (5), commutative operand order (3), stack frame /
-  spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding, .data template double
-  copy, opposite-pragma selects in one function (1), unrolled-init-loop index form (1).
+  scheduling (~11), FPU colouring (5), .data template double copy (now 5: effect ×3,
+  tu_00151020, cmnparts ×2 — a study candidate), commutative operand order (3), stack
+  frame / spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding,
+  opposite-pragma selects (1), unrolled-init-loop index form (1).
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
-- Open tool work: `configure.py` warns about a static K&R function (`func_0017A530`,
-  harmless); `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py` (item
-  sizes; extern tables; folded labels); `--data` spacing check. `tools/split_stats.py` /
-  `tools/shift_test.py` not re-run since per-unit asm.
+- Open tool work: header dependencies in `configure.py` (batch 52); `mwcc_try.py` shows a
+  missing float prototype only as a bad score (the link fails with `fptodp`); it reads a
+  `//@` tag inside `#if 0`; `rodata_range.py` (item sizes; extern tables; folded
+  labels); `--data` spacing check. `tools/split_stats.py` / `tools/shift_test.py` not
+  re-run since per-unit asm.
 
 ## Done
 
@@ -534,8 +519,32 @@ committed (checkpoint).** State measured by the main session at the stop:
   (try the `PS_FRAME` structure on 0x28DA20 first). Conflict to settle at promotion:
   ModelSugo6.c declares `D_005C127A` / `7E` / `7F` as `u8[]`, PartsSugo6 needs the struct
   `SgTurn D_005C127A`. Promotion list: `docs/notes/batch47.md`.
+- 2026-11-28: **Batch 50** → 11.533% (1,056 functions, 52 C units). `cmnparts.c` is 26
+  of 40 (+26 of 30 attempted; 4,160 B). New `include/cmnparts.h` with 29 prototypes
+  (23 C functions, 6 asm) and the pack types; `BriefingCmnParts.c` uses it. Work block
+  `CpWork D_004E2FE0` (0xB0 bytes). Parked: 0x1B0150 (blocked by 0x1AF990, which must be
+  static C), 0x1B0B10 / 0x1B0250 (template vector copied twice from .data), 0x1AF1F0
+  (81.2%). Not attempted: 4 functions < 0x400 and six of ≥ 0x400.
+  Notes: `docs/notes/batch50.md`.
 
 ## Lessons learned
+
+- **Build gap found: ninja does not rebuild a C object when only a header changes.** A
+  header that broke a unit still gave the sha1 OK line until the source was touched. All
+  earlier verifications ran `mwcc_try.py --data` on every unit (which compiles from
+  scratch), so nothing wrong slipped through — confirmed now by a forced full rebuild —
+  but the build alone was not a sufficient check. Fix the dependencies; until then
+  `touch src/*.c` before `ninja`.
+- Stack parameters pin widths: `lw` from the incoming stack slot means `int`, `lbu` means
+  `u8`; a wrapper chain with no `andi` has one width throughout. (An alpha parameter
+  assumed `u8` by two callers is `int` along the whole cmnparts chain.)
+- `#pragma opt_strength_reduction off` ALONE matched a loop that recomputes `i * 0x1600`
+  and `&e[i]` every iteration (the three-pragma set was worse) — try the loop pragmas
+  singly as well as together.
+- A missing prototype for a callee that takes floats shows in the harness only as a bad
+  score (~15%) and fails the link with `fptodp` — check prototypes before tuning.
+- An API unit's real prototypes can contradict what earlier callers assumed (here two):
+  open API units early so callers are written against true signatures.
 
 - **A sibling family written as one macro** matched six 2 KB functions in four runs
   (738 B per run for the batch — the best rate of the whole project). The original
