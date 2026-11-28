@@ -99,6 +99,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      lines (or `//--`-separated blocks) are permuted (keys = item orders `0123`, `1023` ...;
      `'*'` = all). `--list` shows the parts; more than `--max` (200) versions is refused. Full
      format in the script's docstring; §6 "Variant generators" says when it pays off.
+   - `tools/dk.sh python3 tools/harness_all.py [files...]`: `mwcc_try.py --data` on every
+     `src/*.c` in parallel (~5 s; one line per unit that is not clean) - the quick check between
+     header moves; `tools/verify.sh` once at the end. `tools/dk.sh python3 tools/local_protos.py
+     src/<Unit>.c`: the unit's local prototypes of other units' functions with owner, C / asm,
+     defined-in-C, headers and other src copies - the worklist of a header clean-up.
 
 ## 3. The loop for one function
 
@@ -1324,6 +1329,39 @@ two reads in the original and use this table:
   shared `li v0, 1` after the inner switch's `break`s): written so, both state functions matched at
   the first compile; v0 left at 1 by a `beq v1, v0(=1)` compare is reused for a `return 1;` by
   itself (0x2E57C0 case 0, 0x1D9880; not compared against other spellings).
+
+**ScenePreBattle (batch 67; docs/notes/batch67.md)**
+- *A template copy's `lui` temporaries in other registers than the original* (ours `lui v1` early
+  for element 1 and `lwc1 f1, 4(v1)`, the original one `lui v0` per element, each just before its
+  `lwc1`; also the `sll` temps of the next index): the order of the function's local declarations
+  decides it. 0x2D6610: 24 of 120 orders of five declaration groups matched (`PbSel *s = (PbSel
+  *)p5; PbItem it; PbPos t = *(PbPos *)D_0036D528; int ch = ...; int c, m, i;`), the natural order
+  had 9 bad. Generate the orders with a `//%%perm` part of `tools/gen_variants.py` (one run).
+- *A flag word read again in every iteration while its `lui` is hoisted* (`lui s5, %hi(D_004E2F70)`
+  before the loop, `lw %lo(D_004E2F70)(s5)` inside after pointer stores): types.h's incomplete
+  `D_004E2F70[]` is hoisted out of the loop; `*(volatile u32 *)D_004E2F70 & 0xC` gives the
+  original (0x2CEF70; the read stays at its place, the address is still hoisted).
+- *A count-down shift loop that the original unrolls 8x* (an `addiu -8` body of 8 copies with one
+  pointer per copy, a remainder loop, and before them a block of flag tests with the constants 1 /
+  0x80000000 / 0x80000001 hoisted into registers - MWCC's overflow checks for the unrolled
+  count): the loop needs its init in the `for`, `for (n = t->f0[kind]; n > j; n--) { t->f180[kind][n]
+  = t->f180[kind][n - 1]; ... }` (the checks re-read the init expression); `for (; n > j; n--)` with
+  n set before stays rolled (0x2CEF70).
+- *`i * 0x6C` recomputed per iteration (sll / addu / subu chain) where ours walks a pointer IV*:
+  `&D_004E5BE0.grp[(u32)i]` (the `(u32)i` rule for struct-array addresses); the same `(u32)i` on
+  `PGS->f4508[(u32)i]` kept a byte table indexed per iteration in a 3-iteration loop (0x2CEF70).
+- *`sltu at` (not `sltu t7`) for an unsigned compare in a loop exit test*: the bound-first spelling,
+  `if (kk != key && kk > key) break;` (`key < kk` gives `sltu t7`); `D_004E18C5[0] <= 1` gives `slti
+  at` where `< 2` gives `slti v0` (0x2D9010).
+- *A clamp to 1..8 with the lower bound evaluated twice* (`bgtz k` for the test value, then again
+  `bgtz k; li k, 1` in the taken arm, `slti at, v, 8; beqz -> 8`): `MIN(PB_MAX1(k), 8)` with
+  `#define PB_MAX1(a) ((a) < 1 ? 1 : (a))` and macros.h `MIN` (0x2D9010).
+- *Pointer difference to a record index*: `(u32)(f - (PbUInfo *)D_004C7850[0]) < 0x26` gives the
+  `mult 0x2E8BA2E9; sra 3` division by 44 and the unsigned compare; the local view PbUInfo must be
+  0x2C bytes (sc_ubase.h UBaseRec's size).
+- *Parameters spilled to the stack* (`sw a1, 0xFC(sp)` and reloads, all nine s-registers in use) and
+  hoisted invariants spilled with `sq` came out by themselves once the C matched - not a sign of
+  a different source (0x2D9010, 0x2CEF70).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

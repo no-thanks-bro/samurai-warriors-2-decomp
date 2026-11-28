@@ -1,6 +1,10 @@
 # Batch 67: parked-file check, variant tool, header clean-up, ScenePreBattle group (real build)
 
-**Summary (first commit: parts 1-3; part 4 follows in a second commit of this batch).**
+**Summary.** All four parts done, in two commits (parts 1-3: e57c881; part 4: the second).
+- **Part 4: ScenePreBattle +3 functions, 4,352 bytes, all MATCH** (0x2D6610 0x560, 0x2CEF70
+  0x550, 0x2D9010 0x650): 36 of 51 functions C, nothing parked. 9 compile runs in all (variant
+  files from `tools/gen_variants.py` templates, 8-120 versions per run; plus a few one-version
+  `--diff` views).
 - New `tools/check_parked.sh` (+ `tools/check_parked.py`): every parked attempt compiled and
   scored in ~7 s. It found 6 broken files; 5 repaired by declaration fixes, 1 left (batch 68's).
 - New `tools/gen_variants.py`: base function + spellings per part (+ permutation parts) -> one
@@ -82,7 +86,7 @@ each new header is also included by its owner, so the definition is checked agai
   (MotionManager 0x1769A0 / 0x177CB0 / 0x178440, Field 0x18C9A0, Stage 0x194420, effect 0x1CDD10,
   DistantView 0x23ADC0 / 0x23B120 / 0x23B820, tu_00161620 0x161FA0) moved too (MotionManager.h
   already held asm prototypes of its unit, e.g. func_00178CC0). Left in StateBattle.c: only
-  functions of asm-only units (~40).
+  functions of asm-only units (36).
 - **Camera conflict:** MotionManager.h has `typedef struct MmCam MmCam;` (incomplete) and the
   three prototypes on `MmCam *`; MotionManager.c's `typedef struct {...} MmCam;` became `struct
   MmCam {...};`. Casts at the users (same code, every unit matched): RelayCamera.c `(MmCam
@@ -102,3 +106,67 @@ each new header is also included by its owner, so the definition is checked agai
   result.
 - The header-score mismatches above could be cleaned by re-writing each parked file's first
   score line from `tools/check_parked.sh` - cheap, but not asked.
+
+## 4. ScenePreBattle: 0x2D6610, 0x2CEF70, 0x2D9010 (all MATCH)
+
+| addr | size | runs | what made it match |
+|---|---|---|---|
+| 0x2D6610 | 0x560 | 4 | the func_002DAF80 pattern (item copy, `m = c % 4` with `(u8)m`, PB_COL / PB_CELL, `PbMine *q`, `u8 *e = D_00378680 + n * 12` byte-pointer locals); p5 is a `PbSel *` passed as int: `PbSel *s = (PbSel *)p5;` at the top, `s->id[s->sel[p]]`; the last 7-9 bad were the template copy's `lui` registers, fixed by the declaration order (a `//%%perm` run over five declaration groups: 24 of 120 matched; used `s, it, t, ch, c/m/i`) |
+| 0x2CEF70 | 0x550 | 4 | (run 1: 17%, 213 of 337 insns - the shift loop rolled) `for (n = t->f0[kind]; n > j; n--)` with the init in the `for` gives MWCC's 8x unrolled copy loop with its overflow-check block (52%); `&D_004E5BE0.grp[(u32)i]` stops the group pointer IV (87%); then in one run: `int j;` declared before `int n = t->f0[kind];` (s2 / s3), `kk != key && kk > key` (`sltu at`), the value as `v = g->u->f79 == 0 ? 0x15E : 0x28A;` inside the if/else (the original re-reads g->u after the stores), `PGS->f4508[(u32)i]` in the last loop, the flag word read `*(volatile u32 *)D_004E2F70` (reloaded in the loop with the lui hoisted) |
+| 0x2D9010 | 0x650 | 1 | 32 versions of 5 parts, 4 matched: `u8 lv`, `D_004E18C5[0] <= 1`, `idx >= 0x239 && idx < 0x23C` (u32 idx = `u->info - (PbUInfo *)D_004C7850[0]`), `MIN(PB_MAX1(k), 8)`; the sprite = PB_CELLSPR's packet with x + 0xC6 / 0xD6 and `y + 0x53 + n * 0x14` / `+ 0x63` (n counts the shown entries: three strength-reduced IVs); the m of the bar as an if / else-if chain (an inline with returns matches too) |
+
+All three global (outside callers: StatePreBattle / tu_0023C8C0 for 0x2CEF70, the C func_002D9B60 /
+func_002DA990 for the others). No data from C (`--data` 36/36, no items), no rodata range.
+
+New in `src/ScenePreBattle.c` (types are unit-local views; every other function still matched
+after each change):
+- `PbTeam` now spelled out: `f0[3]` / `fC[3]` counts, `f18[3][30]`, `f180[3][30]`, `f2E8[3][30]`
+  (units of flag 0x400000), `f450` / `f454`, `f460` (count), `f461[3]` (was pad + `f461[4]`; same
+  size 0x464).
+- `PbUnit.f4` (0x04, `u8 *`: a 32-byte record from `D_004C7950[0]` on - the sort key).
+- `PbUInfo` grown to 0x2C (= sc_ubase.h UBaseRec): `f10` (s16), `f1D`, `f22[3]` ids, `f25[3]` levels.
+- `PbChara.fC5[0x27]` (0xC5..0xEB, a byte per id; was padding), `PbGs.f4508[3]` (0x4508, per unit
+  kind; sc_ctrl.c's GsX has the same field).
+- `PbGrpU` (a D_004E5BE0.grp entry: `u` at 0, `f4C`), `PbI2x3`, macro `PB_MAX1`.
+- Externs: `D_0036D528`, `D_0036D580`, `D_0036D590` (.data templates of this unit's .data row,
+  kept extern), `char *D_0037FAE0[]` (another unit's .rodata string table; StateShop asm uses it
+  too), `u8 *D_004C7950[4]` (.bss of tu_001BF8E0, asm; sized so the loop's pointer stores kill
+  it - the original reloads it in the outer loop).
+- Prototypes (owners asm, widths from the callees): `u16 func_0019D340(int)` / `u16
+  func_0019D310(int)` (tu_0019D310: `lhu` of a UBaseRec field), `func_00315300(int, int, int, int,
+  int, int, u8 id)` (tu_00315070: `andi t2, 0xFF` at its use), `func_0031B090(..., int id, u8 lv)`
+  (tu_00315390: `lw 0xB0(sp)` / `lbu 0xB8(sp)`), `func_001ADF40(int x, int y, int z, int c, int w,
+  int v, int k, f32 s)` (tu_001AD7E0). Not in a header: only this unit declares them.
+- Guide §6 "ScenePreBattle (batch 67)": 8 idioms (declaration order and a template copy's
+  registers, the volatile flag word, the unrolled shift loop's init, `(u32)i` for a group address,
+  `kk > key` / `<= 1` spellings, the double-evaluated clamp, the record index, stack spills).
+
+## What remains in ScenePreBattle (15 asm)
+
+- Parked (unchanged, scores re-checked with `tools/check_parked.sh`): 0x2CF4C0 66.8%, 0x2D1A40
+  33.9%, 0x2D48F0 49.0% (batch 68's class), 0x2D6CB0 98.7%, 0x2D9EA0 92.3%, 0x2DAAA0 89.4%.
+- Never attempted: 0x2D7320 (0x5A0, VU0) / 0x2D78C0 (0x5C0, VU0) - the sibling pair, next;
+  0x2D0070 (0x900), 0x2D0970 (0xA70), 0x2D2CF0 (0xB60), 0x2D5580 (0xBF0, VU0), 0x2D3850 (0x10A0,
+  VU0), 0x2D7E80 (0x1190), 0x2CDBF0 (0x1290).
+
+## For the next review (part 4)
+
+- The variant tool paid off at once: 0x2D6610's residual was a pure declaration-order problem
+  (the natural order 9 bad, one perm run found the match) and 0x2CEF70 / 0x2D9010 went from draft
+  to MATCH in 4 / 1 runs with 12-64 versions per run. Worth making "write a template, not one
+  draft" the default for every large function in the agent brief.
+- The `*(volatile u32 *)D_004E2F70` read is the second unit-local work-around for types.h's
+  incomplete `D_004E2F70[]` (sc_ctrl 0x18AAF0 is parked on the same reload). A `GameState`
+  member at 0x44C0 would be the reread study's way; not tried (it means growing types.h's
+  GameState past 0x43D0).
+
+## Two more small tools (second commit)
+
+- `tools/harness_all.py [files...]`: `mwcc_try.py --data` on all 58 units in parallel, ~5 s (one
+  line per unclean unit, `units N, bad M`) - used between the header moves instead of a full
+  `tools/verify.sh` (which then ran once per group).
+- `tools/local_protos.py src/<Unit>.c`: a unit's local prototypes of other units' functions with
+  owner / C or asm / defined-in-C / headers / other src copies - the worklist of part 3 (for the
+  backlog's next header clean-up: e.g. `func_001B4EF0` is declared in five C files with five
+  interpolator types, the batch 63 notes' known case).
+Usage lines in both scripts and guide §2 step 4.

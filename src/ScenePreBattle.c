@@ -2,11 +2,12 @@
    Written harness-only in staging (batches 61, 62), promoted into the build in batch 63: the
    pre-battle briefing scene's drawing (interpolated panels through Bullet.c's func_001B4EF0, the
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
-   docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md.
+   docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 33 of 51 functions MATCH, 19,600 bytes; 6 parked (func_002CF4C0, func_002D1A40,
+   Status: 36 of 51 functions MATCH, 23,952 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010);
+   6 parked (func_002CF4C0, func_002D1A40,
    func_002D48F0, func_002D6CB0, func_002D9EA0, func_002DAAA0: nonmatching/ScenePreBattle/),
-   12 not attempted (all 0x550 bytes or more). Every C
+   9 not attempted (all 0x5A0 bytes or more). Every C
    function is global (no `static` needed); outside callers: StatePreBattle (asm) for most
    (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
    0x2D6F20 / 0x2DA280 / 0x2DA820, and the C func_002C0490 -> func_002DA990), tu_0023C8C0 (0x2CF860,
@@ -84,7 +85,7 @@ typedef struct {
     u8 pad29[3];
     PbItem f2C[8];      /* 0x2C (types.h: u8 f2C) */
     u8 fC4;             /* 0xC4 the selected record */
-    u8 padC5[0xEC - 0xC5];
+    u8 fC5[0xEC - 0xC5];    /* 0xC5 a byte per id (bit 7 a flag; func_002D9010) */
 } PbChara;
 
 /* the game state block seen by this unit (types.h GameState stops at 0x43D0) */
@@ -102,6 +103,8 @@ typedef struct {
     u8 pad2E12[0x4340 - 0x2E12];
     GsPlayer pl[2];             /* 0x4340 */
     PbMine f43D0[2];            /* 0x43D0 */
+    u8 pad43E0[0x4508 - 0x43E0];
+    u8 f4508[3];                /* 0x4508 per unit kind (PbUnit.f79): set = left out (func_002CEF70) */
 } PbGs;
 #define PGS ((PbGs *)&D_004DEAB0)
 
@@ -143,9 +146,18 @@ typedef struct {
     u16 f2;         /* 0x2 */
     u8 pad4[2];
     u8 f06;         /* 0x6 */
-} PbUInfo;
+    u8 pad07[0x10 - 7];
+    s16 f10;        /* 0x10 (func_002D9010) */
+    u8 pad12[0x1D - 0x12];
+    u8 f1D;         /* 0x1D */
+    u8 pad1E[0x22 - 0x1E];
+    u8 f22[3];      /* 0x22 three ids (< 0x28 = set) */
+    u8 f25[3];      /* 0x25 their levels */
+    u8 pad28[0x2C - 0x28];
+} PbUInfo;          /* = sc_ubase.h UBaseRec (0x2C; info - D_004C7850[0] = the record index) */
 typedef struct {
-    u8 pad0[8];
+    u8 pad0[4];
+    u8 *f4;         /* 0x04 a 32-byte record from D_004C7950[0] on (func_002CEF70 sorts by it) */
     PbUInfo *info;  /* 0x08 */
     u8 padC[0x79 - 0xC];
     u8 f79;         /* 0x79 */
@@ -156,11 +168,16 @@ typedef struct {
 
 /* a team record (func_002DA990's sixth argument; func_002D0970 reads 0x460 / 0x461) */
 typedef struct {
-    u8 pad0[0x18];
-    int f18[3][30];         /* 0x018 */
-    PbUnit *f180[3][30];    /* 0x180 */
-    u8 pad2E8[0x461 - 0x2E8];
-    u8 f461[4];             /* 0x461 */
+    int f0[3];              /* 0x000 units of each kind in f180 / f18 (func_002CEF70 fills it) */
+    int fC[3];              /* 0x00C units of each kind in f2E8 */
+    int f18[3][30];         /* 0x018 a value per f180 entry */
+    PbUnit *f180[3][30];    /* 0x180 units of flag 0x800, sorted by their f4 record */
+    PbUnit *f2E8[3][30];    /* 0x2E8 units of flag 0x400000 */
+    PbUnit *f450;           /* 0x450 the unit of flag 0x10 */
+    PbUnit *f454;           /* 0x454 the unit of flag 0x20 */
+    u8 pad458[8];
+    u8 f460;                /* 0x460 kinds in f461 */
+    u8 f461[3];             /* 0x461 the kinds with units (and f4508 clear) */
 } PbTeam;
 
 /* the two sides' unit lists (func_002CF4C0 fills them; func_002DA820 passes the record on,
@@ -175,6 +192,14 @@ typedef struct {
     u8 n1B8;            /* 0x1B8 */
     u8 n1B9;            /* 0x1B9 */
 } PbSide;
+
+/* an entry of D_004E5BE0.grp (types.h Rec6C, 0x6C) as func_002CEF70 reads it */
+typedef struct {
+    PbUnit *u;      /* 0x00 */
+    u8 pad4[0x4C - 4];
+    int f4C;        /* 0x4C */
+    u8 pad50[0x6C - 0x50];
+} PbGrpU;
 
 /* .bss 0x4C91F0 (owner asm, tu_0018BC80 reads it): two unit groups of 0x9C */
 typedef struct {
@@ -194,6 +219,7 @@ typedef struct {
 typedef struct { PbPos p[3]; } PbPos3;
 typedef struct { int v[4]; } PbI4;
 typedef struct { int v[2]; } PbI2;
+typedef struct { PbI2 p[3]; } PbI2x3;    /* .data D_0036D590 (func_002D9010) */
 /* a background tile (.data D_0036D230[12], func_002D1A40) */
 typedef struct {
     int x, y, w, h;     /* 0x00 */
@@ -266,6 +292,12 @@ extern int D_0036D4D0[];
 extern int D_0036D4F0[];
 extern int D_0036D510[];
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's) */
+extern char *D_0037FAE0[];      /* .rodata string pointer table (another unit's; StateShop asm too) */
+extern int D_0036D528[];        /* .data template (func_002D6610) */
+extern int D_0036D580[];        /* .data templates of func_002D9010 (3 words, 3 pairs) */
+extern int D_0036D590[];
+extern u8 *D_004C7950[4];       /* .bss, tu_001BF8E0 (asm): base of the 32-byte records of
+                                   PbUnit.f4; sized: reloaded in func_002CEF70's loop */
 
 /* ---- functions of other units ---- */
 
@@ -317,6 +349,11 @@ void func_001A5740(int ch);
 void func_001A5820(int ch);
 void func_001A5900(int ch);
 int func_003238C0(int a, u8 b);
+u16 func_0019D340(int i);       /* tu_0019D310 (asm): lhu of UBaseRec 0x1A4 + i (f0 / f2) */
+u16 func_0019D310(int i);
+void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_00315070 (asm) */
+void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);  /* tu_00315390 (asm) */
+void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);  /* tu_001AD7E0 (asm) */
 
 /* ---- this unit, defined later or still asm ---- */
 
@@ -359,6 +396,9 @@ static inline void *pb_img(CpBuf *b, CpEnt *e, u32 i)
 }
 
 /* GS screen coordinates (SceneTitle.c ST_SY / ST_X / ST_Y) */
+/* the lower clamp of func_002D9010's bar (MIN(PB_MAX1(k), 8) evaluates it twice, as the original) */
+#define PB_MAX1(a) ((a) < 1 ? 1 : (a))
+
 #define PB_SY(y) ((y) * 640 / 480 * 448 / 512)
 #define PB_X(v) ((v) * 16 + 0x7000)
 #define PB_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
@@ -409,7 +449,83 @@ int func_002CEE80(QVec *out, void *pos)
     return !(112.0f < fabsf_ee(out->y - 2048.0f));
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CEF70);
+/* fills team record t from the 0x70 groups of D_004E5BE0: per unit kind (f79, skipped when
+   PGS->f4508[kind] is set) the active units (flag 1, none of 2 / 4 / 0x40000 / 0x100000 / 0x800000 /
+   0x80 / 0x100): flag 0x400000 -> f2E8, flag 0x800 -> f180 sorted by the index of their f4 record
+   (30 at most: then stop), f18 = 0x15E / 0x28A by kind when D_004E2F70 & 0xC, else the group's f4C;
+   f450 / f454 = the units of flags 0x10 / 0x20; f461 = the kinds that have f180 units.
+   (u32)i stops the group-address IV (the original recomputes i * 0x6C); the flag word is read
+   volatile (the original reloads it in the loop, types.h's incomplete array is hoisted); the shift
+   loop needs its init `n = t->f0[kind]` for MWCC's 8x unrolling with the overflow checks */
+//@ func_002CEF70 0x2cef70
+void func_002CEF70(PbTeam *t)
+{
+    int i;
+    for (i = 0; i < 3; i++) {
+        t->f0[i] = 0;
+        t->fC[i] = 0;
+    }
+    for (i = 0; i < 0x70; i++) {
+        PbGrpU *g = (PbGrpU *)&D_004E5BE0.grp[(u32)i];
+        PbUnit *u = g->u;
+        int kind;
+        if (u == NULL) {
+            continue;
+        }
+        kind = u->f79;
+        if (PGS->f4508[kind] != 0) {
+            continue;
+        }
+        if (!(u->flags & 1) || (u->flags & 2) || (u->flags & 4) || (u->flags & 0x40000) ||
+            (u->flags & 0x100000) || (u->flags & 0x800000) || (u->flags & 0x80) || (u->flags & 0x100)) {
+            continue;
+        }
+        if (u->flags & 0x10) {
+            t->f450 = u;
+        }
+        if (u->flags & 0x20) {
+            t->f454 = u;
+        }
+        if (u->flags & 0x400000) {
+            t->f2E8[kind][t->fC[kind]] = u;
+            t->fC[kind]++;
+        } else if (u->flags & 0x800) {
+            int j;
+            int n = t->f0[kind];
+            u32 key;
+            int v;
+            if (n >= 30) {
+                break;
+            }
+            key = (u->f4 - D_004C7950[0]) / 32;
+            for (j = 0; j < t->f0[kind]; j++) {
+                u32 kk = (t->f180[kind][j]->f4 - D_004C7950[0]) / 32;
+                if (kk != key && kk > key) {
+                    break;
+                }
+            }
+            for (n = t->f0[kind]; n > j; n--) {
+                t->f180[kind][n] = t->f180[kind][n - 1];
+                t->f18[kind][n] = t->f18[kind][n - 1];
+            }
+            if (*(volatile u32 *)D_004E2F70 & 0xC) {
+                v = g->u->f79 == 0 ? 0x15E : 0x28A;
+            } else {
+                v = g->f4C;
+            }
+            t->f18[kind][j] = v;
+            t->f180[kind][j] = u;
+            t->f0[kind]++;
+        }
+    }
+    t->f460 = 0;
+    for (i = 0; i < 3; i++) {
+        if (PGS->f4508[(u32)i] == 0 && t->f0[i] > 0) {
+            t->f461[t->f460] = i;
+            t->f460++;
+        }
+    }
+}
 
 /* func_002CF4C0: NON-MATCHING (66.8% (s-register colouring)), best attempt in nonmatching/ScenePreBattle/func_002CF4C0.c */
 INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CF4C0);
@@ -814,7 +930,72 @@ void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int x, int y, int k, in
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D6610);
+/* player p's item panel (func_002D9B60): window, two rules, the selected record's icon and name
+   (as func_002DAF80), the chosen entry s->id[s->sel[p]] of the selection p5 (a PbSel) with its
+   name, the player's own item through func_0019D340 / 0x19D310, three labels; the locals'
+   declaration order picks the registers of the template copy (24 of 120 orders tried) */
+//@ func_002D6610 0x2d6610
+void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int x, int y, int k, int p, int p5)
+{
+    PbSel *s = (PbSel *)p5;
+    PbItem it;
+    PbPos t = *(PbPos *)D_0036D528;
+    int ch = PGS->pl[p].chara;
+    int c;
+    int m;
+    int i;
+    func_0030DBC0(x, y, 0, 0x116, 0x8A, 0x80, k);
+    func_00310390(x, y + 0x2F, 0, 0x116, 8, 0x80, k);
+    func_00310390(x, y + 0x5B, 0, 0x116, 8, 0x80, k);
+    it = PGS->chara[ch].f2C[PGS->chara[ch].fC4];
+    c = it.id;
+    m = c % 4;
+    func_00313070(a[(u8)m], x + 0xD4, y + 4, 0, 0x34, 0x28, k, 0x80);
+    if ((u8)m >= 3) {
+        func_0030B750(D_0037F7F0[c], x + 0x56, y + 8, 0x7C, k, 0, 16.0f);
+    } else {
+        PB_COL(6)
+        PB_CELL(16.0f, 16.0f)
+        func_00146F10(D_0037F7F0[c], x + 0x56, y + 8, 0x7C, 0x10, k, 0);
+        PB_CELL(16.0f, 16.0f)
+        PB_COL(5)
+    }
+    if (s->sel[p] < 3) {
+        func_00315300(p2, x + 0xD4, y + 0x5E, 0x34, 0x28, k, s->id[s->sel[p]]);
+        {
+            int id = s->id[s->sel[p]];
+            u8 *e = D_00378680 + id * 2;
+            if (e[0x1D07] >= 4) {
+                func_0030B750(D_0037FAE0[id], x + 0x54, y + 0x60, 0x7C, k, 0, 16.0f);
+            } else {
+                PB_COL(6)
+                PB_CELL(16.0f, 16.0f)
+                func_00146F10(D_0037FAE0[id], x + 0x54, y + 0x60, 0x7C, 0x10, k, 0);
+                PB_CELL(16.0f, 16.0f)
+                PB_COL(5)
+            }
+        }
+    }
+    {
+        PbMine *q = &PGS->f43D0[p];
+        if (q->f0 < 0x36) {
+            func_00313070(b[func_002CDB80(p)], x + 0xDD, y + 0x32, 0, 0x23, 0x28, k, 0x80);
+            {
+                u8 *e = D_00378680 + q->f0 * 12;
+                if (e[0x1891] >= 5) {
+                    func_001B03C0(func_0019D340(q->f0), func_0019D310(q->f0), x + 0x56, y + 0x34, 0, k,
+                                  0x17, 0x16, 0x80, 16.0f, 16.0f);
+                } else {
+                    func_001B0250(func_0019D340(q->f0), func_0019D310(q->f0), x + 0x56, y + 0x34, 0, k,
+                                  6, 0x80, 16.0f, 16.0f);
+                }
+            }
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        func_0031DC50((&t.f0)[i], x + 0x10, y + 8 + i * 0x2C, 0, k, 0x80);
+    }
+}
 
 /* lays out message msg in a 0x100-byte buffer; 3 lines or more (and split): again with 14-pixel
    cells; *h = the extra height (18 per line after the first), out = the text */
@@ -932,7 +1113,84 @@ INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D78C0);
 
 INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D7E80);
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D9010);
+/* unit u's info panel (func_002DA990): window, the unit's portrait (parts object, icon 0x23 for
+   records 0x239..0x23B), name, three labels; up to three entries info->f22[i] (< 0x28) with their
+   level f25[i] - left out when the table says 3, the level is 3 or more, b is set and
+   D_004E18C5 <= 1 - each with a mark (texture 0x3F7F) when the chara's fC5[id] (bit 7 masked)
+   reaches the level; the bar of func_002D21C0 (f1D less 0 / 1 / 2 by f10 for records below
+   0x26, minus 7, clamped to 1..8) and the value v as 88 * v / 1000 */
+//@ func_002D9010 0x2d9010
+void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z)
+{
+    PbPos t = *(PbPos *)D_0036D580;
+    PbI2x3 o = *(PbI2x3 *)D_0036D590;
+    int ch = PGS->pl[p].chara;
+    int i;
+    int n;
+    u32 idx;
+    u8 c;
+    CpObj *ob;
+    if (u == NULL) {
+        return;
+    }
+    func_0030DBC0(x, y, 0, 0xE8, 0x94, 0x80, z);
+    idx = u->info - (PbUInfo *)D_004C7850[0];
+    c = u->info->f06;
+    if (idx >= 0x239 && idx < 0x23C) {
+        c = 0x23;
+    }
+    ob = func_001AEA40(x - 8, y - 0x1A, 0, 0x3C, 0x44, 0x80, 0, 1);
+    func_001AF1F0(ob, c, 1);
+    func_001AF930(ob, 0);
+    func_001B0250(u->info->f0, u->info->f2, x + 0x38, y + 0x12, 0, z, 6, 0x80, 20.0f, 20.0f);
+    for (i = 0; i < 3; i++) {
+        func_0031DC50((&t.f0)[i], x + o.p[i].v[0], y + o.p[i].v[1], 0, z, 0x80);
+    }
+    for (i = 0, n = 0; i < 3; i++) {
+        int id = u->info->f22[i];
+        u8 lv = u->info->f25[i];
+        if (id >= 0x28) {
+            continue;
+        }
+        {
+            u8 *s = D_00378680 + id * 8;
+            if (s[0x1B9D] == 3 && lv >= 3 && b != 0 && D_004E18C5[0] <= 1) {
+                continue;
+            }
+        }
+        func_0031B090(x + 0x54, y + 0x52 + n * 0x14, 0, 0x70, 0x12, 0x80, 0x80, z, id, lv);
+        if ((u8)(PGS->chara[ch].fC5[id] & ~0x80) >= lv) {
+            u64 *q = func_00105980(func_00107040(D_004E3078[0], 0x3F7F), 0);
+            q[3] = func_00107040(D_004E3078[0], 0x3F7F);
+            q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            q[5] = SCE_GS_SET_UV(0x1908, 0x1508);
+            q[7] = SCE_GS_SET_UV(0x1A08, 0x1608);
+            q[6] = SCE_GS_SET_XYZ(PB_X(x + 0xC6), PB_Y(PB_SY(y + 0x53 + n * 0x14)), 0xFFFE);
+            q[8] = SCE_GS_SET_XYZ(PB_X(x + 0xD6), PB_Y(PB_SY(y + 0x63 + n * 0x14)), 0xFFFE);
+            func_00105A20(q, z);
+        }
+        n++;
+    }
+    {
+        PbUInfo *f = u->info;
+        int m;
+        int k;
+        if ((u32)(f - (PbUInfo *)D_004C7850[0]) < 0x26) {
+            if (f->f10 >= 0x35) {
+                m = 0;
+            } else if (f->f10 >= 0x32) {
+                m = 1;
+            } else {
+                m = 2;
+            }
+        } else {
+            m = 0;
+        }
+        k = f->f1D - m - 7;
+        func_002D21C0(x + 0x54, y + 0x2E, 0x10, 0x10, MIN(PB_MAX1(k), 8), z);
+    }
+    func_001ADF40(x + 0x54, y + 0x44, 0, 9, 0x60, (int)(88.0f * (f32)v / 1000.0f), z, 1.0f);
+}
 
 /* unit u's panel: window, portrait, name, four values with their numbers */
 //@ func_002D9660 0x2d9660

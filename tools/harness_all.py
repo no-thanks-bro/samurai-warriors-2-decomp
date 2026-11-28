@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""mwcc_try.py --data on every src/*.c unit (or the given C files) in parallel - the harness half
+of tools/verify.sh in ~5 s instead of minutes (no configure, no ninja, no sha1: use it between
+header moves, then run tools/verify.sh once at the end).
+
+    tools/dk.sh python3 tools/harness_all.py                 # all src/*.c
+    tools/dk.sh python3 tools/harness_all.py src/StateBattle.c staging/SceneStageSel.c
+
+Prints one line per unit that is not clean (a function not MATCH, MATCH*, a data DIFF, a compile
+error with its first message), then `units N, bad M`. Exit code 1 when M > 0.
+"""
+import concurrent.futures as cf
+import glob
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def one(f):
+    p = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "mwcc_try.py"), f, "--data", "-j", "1"],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT)
+    out = p.stdout.decode("latin-1", "replace")
+    m = re.search(r"(\d+)/(\d+) match", out)
+    bad = "DIFF" in out or "MATCH*" in out or "COMPILE ERROR" in out or p.returncode != 0
+    err = ""
+    if "COMPILE ERROR" in out:
+        ls = out.splitlines()
+        for i, l in enumerate(ls):
+            if "Error:" in l:
+                err = ls[i - 1].strip() + " | " + (ls[i + 1].strip() if i + 1 < len(ls) else "")
+                break
+    nonm = [l.strip() for l in out.splitlines() if re.match(r"\s+func_\w+\s+(diff|MATCH\*|missing)", l)]
+    return f, (m.group(0) if m else "?"), bad, err, nonm[:4]
+
+
+def main():
+    files = sys.argv[1:] or sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, "src", "*.c")))
+    with cf.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
+        res = list(ex.map(one, files))
+    nbad = 0
+    for f, m, bad, err, nonm in res:
+        if bad:
+            nbad += 1
+            print("BAD  %-28s %s %s %s" % (f, m, err, " ; ".join(nonm)))
+    print("units %d, bad %d" % (len(res), nbad))
+    return 1 if nbad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
