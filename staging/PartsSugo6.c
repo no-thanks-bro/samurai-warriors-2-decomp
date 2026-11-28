@@ -4,8 +4,8 @@
    function still in asm is a placeholder comment. Notes: docs/notes/batch45.md, batch47.md,
    batch51.md, batch53.md.
 
-   Status: 64 of 87 functions MATCH (harness, --data clean), 31,872 bytes; 5 parked in `#if 0`
-   at their places (func_00294590, func_00298390, func_0029A6F0, func_0029B0B0, func_0029C020).
+   Status: 65 of 87 functions MATCH (harness, --data clean), 32,688 bytes; 4 parked in `#if 0`
+   at their places (func_00298390, func_0029A6F0, func_0029B0B0, func_0029C020).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -13,10 +13,11 @@
    colour argument is a `u8 *`; func_00105AE0 takes one argument.
 
    Data the C emits: .rodata "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 /
-   293AB0 are its only users), "%02d" 0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18,
+   293AB0 are its only users), "%5d" 0x38D2A0 (4, func_00294590), "%02d" 0x38D2A8 (5,
+   func_002948C0), jump table 0x38D2B0 (0x18,
    func_00296C30); .sdata templates 0x39C148 / 150 / 158 / 160 / 168 (8 each, func_002948C0) and
    0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50); .data template 0x36CB10 (0x10, s16[8],
-   func_002948C0). "%5d" 0x38D2A0 (func_00294590, parked) is still asm data.
+   func_002948C0).
    Data used through externs:
      .bss 0x5C1290-0x5C1834  D_005C1290, the unit's work block (PsWork, 0x5A4); its img[]
                              (0x5C1294) is also read by tu_0028CC60, f75 (0x5C1305) and 0x5C1310
@@ -922,18 +923,15 @@ void func_00293B20(void) {
 }
 
 /* func_00293B70: asm */
-/* func_00294590: asm. PARKED (batch 53, 8 runs): best 99.0% (202/202 insns, 2 bad) with the form
-   below (no pragma). Pattern: two selects needing opposite opt_rebuildconditionals settings.
-   The square-owner select (`if (o >= 4) c = 4; else c = pl[o].f23;`, 4 kept in the beq's
-   register) is exact only with the default setting; the loop's board-table ternary is exact
-   only with `#pragma opt_rebuildconditionals off` (as ModelSugo6.c func_002E72F0, the same
-   loop): with it the loop matches and the select swaps a0 / v1 (base / constant 4; 94.6%, 13
-   bad, 25 forms tried: struct view of the 6-byte squares, u8 / s16 / u32 c and o, branch order,
-   statement order). Without it the ternary join gets `andi 0xFF` (u8 arms) or no hazard nop
-   plus a nop after the loop (int arms). Owns "%5d" (0x38D2A0, 4 bytes; stays asm data while
-   parked). Certain: the prototype (k, x, y), the stack layout (r 0xE8, q 0xE0, buf[0x80] 0x60,
-   v 0x50), the 6-byte square records at 0x2F08 (+0 s16 value, +2 owner, 4 = none). */
-#if 0
+/* func_00294590 (select study, docs/notes/select_study.md): the loop's board-table select is
+   written into an enum-typed local `n`. An enum target keeps MWCC from rebuilding the if/else
+   into a conditional expression, so it stays as branches with its labels 8-aligned (the
+   original's nop at the end of the else arm), while the square-owner select below is rebuilt
+   as usual (default setting, no pragma). Owns "%5d" (0x38D2A0). Certain: the prototype
+   (k, x, y), the stack layout (r 0xE8, q 0xE0, buf[0x80] 0x60, v 0x50), the 6-byte square
+   records at 0x2F08 (+0 s16 value, +2 owner, 4 = none). */
+typedef enum { PS_SQ_0 } PsSq; /* square index read from D_0038C9F0 (values unknown) */
+//@ func_00294590 0x294590
 void func_00294590(int k, int x, int y) {
     s16 r[4];
     s16 q[4];
@@ -945,6 +943,7 @@ void func_00294590(int k, int x, int y) {
     int i;
     int o;
     int c;
+    PsSq n;
     func_00105510();
     v[0] = x;
     v[1] = y;
@@ -963,8 +962,12 @@ void func_00294590(int k, int x, int y) {
     func_0028CD50(e[0xB] + 0x2E, v, 0x80, 0, 1.0f, 1.0f, 0);
     f = D_005C127A.size;
     for (i = 0; i < 4; i++) {
-        if (k == (f == 1 ? D_0038C9F0[SG_GAME->pl[i].fD * 3 + 0x77E]
-                         : D_0038C9F0[SG_GAME->pl[i].fD * 3 + 0x77F])) {
+        if (f == 1) {
+            n = D_0038C9F0[SG_GAME->pl[i].fD * 3 + 0x77E];
+        } else {
+            n = D_0038C9F0[SG_GAME->pl[i].fD * 3 + 0x77F];
+        }
+        if (k == n) {
             v[0] = x + 0x51;
             v[1] = y + 0xB;
             v[2] = 0;
@@ -998,7 +1001,6 @@ void func_00294590(int k, int x, int y) {
     func_00120820(buf, "%5d", *(s16 *)(sq + 0x2F08));
     func_0030B500(buf, x + 0x91, y + 0x39, 0, 0);
 }
-#endif
 
 /* a bit as 0 / 1 (the original materialises it with branches before the test) */
 #define PS_TF(x) ((x) == 0 ? 0 : 1)

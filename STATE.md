@@ -558,8 +558,33 @@ Number: `tools/dk.sh ninja progress`.
   (0x39C148–0x39C175) and `.data` (0x36CB10) items have asm-owned data on both sides.
   Untested idea: define `const char D_0038D2A0[] = "%5d";` in C at its position. Left: 5
   parked, 18 never-attempted functions of ≥ 0x400. Promotion list: `docs/notes/batch53.md`.
+- 2026-11-28: **Select study done — SOLVED, with no pragma** (`docs/notes/select_study.md`).
+  `staging/PartsSugo6.c` is now 65 / 87 (harness re-run by the main session: exit 0,
+  65/65, 11 data items OK incl. "%5d" at 0x38D2A0 — **the rodata ordering blocker is
+  gone**: C now owns 0x38D290–0x38D2C8 contiguously). ModelSugo6 0x2E9140 matches via
+  `staging/fixes/ModelSugo6__func_002E9140.c` (re-run by the main session: 100%) — to be
+  applied in `src/`.
 
 ## Lessons learned
+
+- **Per-select control without a pragma:** write the select that must stay branchy as an
+  if/else into a local whose type is an ENUM (`typedef enum { X_0 } T; T n;
+  if (c) n = A; else n = B;`) — MWCC does not rebuild a two-armed if/else whose target
+  has enum type, so it keeps its branches (and, inside a loop, its padding nops) while
+  every other select in the function gets default code. For a select in a loop test use
+  an inline helper returning the enum local, or `(c ? (n = A) : (n = B)), n > i`.
+- **What the padding nops are:** 8-byte alignment of labels INSIDE LOOPS, applied only to
+  if/else blocks that stay as branches (a rebuilt select is never aligned; blocks on a
+  `break` path are not aligned). `opt_rebuildconditionals off` merely stops the rebuild
+  for the whole function, so every in-loop select gets aligned labels.
+  `opt_returnloopdepthinstatementvalue on` removes all label alignment.
+- Pragma granularity, confirmed: the state at the function's closing brace applies to the
+  whole function (push/off/pop around one statement does nothing).
+- About 58 game functions show the same mix of padded and unpadded selects in loops
+  (heuristic scan, list in the notes); the five ModelSugo6 functions that use the pragma
+  could probably use the enum form instead (untested).
+- Six studies, six residual classes solved. The label-alignment finding may also explain
+  the "one nop per rolled loop" residual (effect 0x1C7E30, sc_ctrl 0x182B70) — follow-up.
 
 - A planned macro pays off: 0x28DA20 (3 KB) matched on the FIRST compile from the
   characterisation written the session before (frame layout + one strip macro). Writing
