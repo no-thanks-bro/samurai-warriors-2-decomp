@@ -95,6 +95,25 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Stopped on 2026-11-28 because the usage limit was reached. Resume here. Everything is
+committed (checkpoint).** State measured by the main session at the stop:
+- Build: `configure.py: wrote build.ninja (474 objects, 52 from C) OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches disc/SLUS_214.62 (2739504 bytes)`
+- `progress: 11.345% of game code in matching C (251,312 / 2,215,120 bytes; 1030 / 4974 functions)`
+- `src/cmnparts.c` harness: `the source`; `staging/PartsSugo6.c` harness: `48/48 match`.
+- **Batch 48 (agent a9deda99659311228, real build, opening `cmnparts.c`) and batch 49
+  (agent afa9fc9a170ac8496, staging, `PartsSugo6.c`) were both stopped mid-task and
+  never reported — their changes are UNREVIEWED and have no notes files.** Last fully
+  verified commits: b3fee05 (real build, 11.345%, 1,030 functions) and 65c6d41
+  (`staging/PartsSugo6.c` 48/48). If the build line above is not OK, the cause is batch
+  48's half-finished work in `src/cmnparts.c` / `config/units.csv` / `include/cmnparts.h`:
+  fix or revert those to b3fee05 first.
+- On resume: (1) confirm the build and both harness lines; (2) real-build agent: review
+  and finish batch 48 (write `docs/notes/batch48.md` from the diff against b3fee05), cap
+  30 functions; (3) staging agent: redo batch 49's scope on `staging/PartsSugo6.c`
+  (untried functions < 0x400, then 0x28DA20, then 0x29C020), cap 20; (4) then promote
+  PartsSugo6 (sugoroku header, `cmnparts.h`, the `D_005C127A` conflict with ModelSugo6).
+  The earlier plan items below still stand.
+
 - Batch 47 (agent ae8790642af8f7c10, harness-only, capped at 20 functions): continues
   `staging/PartsSugo6.c` — the small/mid group, 0x29BA10 (static) → 0x29C020, then the
   0x810-byte sibling family of six (0x28D210, 0x28E5F0, 0x28EE00, 0x28F610, 0x28FE20,
