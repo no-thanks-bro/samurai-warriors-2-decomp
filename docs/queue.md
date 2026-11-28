@@ -75,7 +75,20 @@ written ahead and may be revised at the checkpoint.
 Needs: 70 and 71 ticked.
 
 1. `staging/SceneCharaSel.c` → `src/SceneCharaSel.c` with `tools/promote.py`, following
-   the promotion list of `docs/notes/batch70.md`. Copy its idioms into guide §6.
+   the promotion list of `docs/notes/batch70.md` (16 of 25 functions; three parked
+   attempts move to `nonmatching/SceneCharaSel/`, do not retry). Copy its idioms into
+   guide §6. Decisions for the two conflicts batch 70 reported (main session, 2026-11-29):
+   - `D_005C1B04`: the work block at 0x5C1B00 belongs to SceneCharaSel. Move its
+     declaration from `SceneTitle.h` (batch 69 put it there) to a new `SceneCharaSel.h`
+     with the type SceneCharaSel.c uses, and include that header in the other users. If a
+     user stops matching with the owner's type, that user keeps a local declaration /
+     cast and the notes say so — never change matching code to fit a header.
+   - `func_002ABF20`: the defining unit wins — prototype with `u8 a` in
+     `SceneCharaSel.h`. If SceneStageSel.c's caller no longer matches with it, that file
+     keeps its own local declaration (precedent: tu_002BBF00's local `func_002DA990`).
+   Also teach `tools/check_parked.py` about staging parked files (batch 70: it reports
+   them BROKEN while the function is still a placeholder comment in the staging file) —
+   check them against a temporary copy with the placeholder replaced, or print `SKIP`.
 2. SceneStageSel (`src/SceneStageSel.c`; `docs/notes/batch66.md` "What remains"), as
    templates: 0x2B0730 (0x420), 0x2B49C0 (0x470; once it is C its "%d" / "" strings at
    0x38DD60 can come from C — rodata procedure), 0x2B4460 (0x560), then 0x2B5D10 (0xDC0,
