@@ -214,6 +214,8 @@ extern int D_005EC598[];
 extern int D_005EC59C[];
 extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
 extern ShopBits D_004E18C8[];   /* flag byte before D_004E18C9 (bit 0: first visit, func_002E5200) */
+extern u8 D_004E0BF4[];         /* flag bytes before the money D_004E0BF8 (func_002E4DE0) */
+extern u8 D_004E0BF5[];
 extern char *const D_00389304;  /* .rodata string pointers (func_002E5BD0's help lines) */
 extern char *const D_00389308;
 extern char *const D_0038930C;
@@ -264,8 +266,7 @@ void func_002E2310(int p);
 void func_002E2980(void);
 void func_002E3A40(int p);
 void func_002E3ED0(int p);
-void func_002E49C0(int p);
-int func_002E4DE0(int p);
+/* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
 void func_002E60D0(int p);
 
 /* scratchpad LCG (0x7000015C) */
@@ -420,7 +421,9 @@ int func_002DE520(int c, int *out) {
 }
 
 //@ func_002DE5C0 0x2DE5C0
-void func_002DE5C0(int m) {
+/* static: it never writes v0, so a caller's temp before the call avoids v0 (0x2E49C0;
+   batch 69) - the other C callers match either way */
+static void func_002DE5C0(int m) {
     D.f774 = D.f76C;
     switch (m) {
     case 0:
@@ -794,8 +797,117 @@ void func_002E4700(int p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E49C0);
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E4DE0);
+//@ func_002E49C0 0x2E49C0
+void func_002E49C0(int p) {
+    int trig;
+    int rep;
+    if (p == 0) {
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(D.f774);
+        return;
+    }
+    if (trig & 0x20) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(D.f774);
+    } else if (rep & 0x4000) {
+        if (D.f7B5 == 0xFF) {
+            D.f7B5 = D.f7B6 * 10;
+            func_002ED2E0(0x11);
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else if (D.f7B5 % 10 < 9) {
+            D.f7B5 = D.f7B5 + 1;
+            func_002ED2E0(0x11);
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+    } else if (rep & 0x1000) {
+        if (D.f7B5 % 10 == 0) {
+            D.f7B6 = D.f7B5 / 10;
+            D.f7B5 = 0xFF;
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_002ED2E0(0x11);
+        } else if (D.f7B5 != 0xFF) {
+            D.f7B5 = (D.f7B5 + 9) % 10 + D.f7B5 / 10 * 10;
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_002ED2E0(0x11);
+        }
+    } else if (rep & 0x2000) {
+        if (D.f7B5 != 0xFF && D.f7B5 < 0x1E) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B5 = D.f7B5 + 10;
+            func_002ED2E0(0x11);
+        }
+    } else if (rep & 0x8000) {
+        if (D.f7B5 != 0xFF && D.f7B5 >= 10) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B5 = D.f7B5 - 10;
+            func_002ED2E0(0x11);
+        }
+    }
+}
+
+//@ func_002E4DE0 0x2E4DE0
+int func_002E4DE0(int p) {
+    int trig;
+    int rep;
+    if (p == 0) {
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (trig & 0x10) {
+        if (D.f7B8 >= 3) {
+            if (!(D_004E0BF4[0] & 0x40) && shop_rand() % 100 < 25) {
+                D.f784 = 0xB8;
+                D.f788 = 0x28;
+            } else if (!(D_004E0BF5[0] & 0x10) && shop_rand() % 100 < 25) {
+                D.f784 = 0xBA;
+                D.f788 = 0x29;
+            } else {
+                D.f784 = 0xB6;
+                D.f788 = 0x26;
+            }
+        } else if (D.f7CC == 1 && shop_rand() % 100 < 50) {
+            D.f784 = 0xB7;
+            D.f788 = 0x27;
+        } else {
+            D.f784 = 0xB5;
+            D.f788 = 0x25;
+        }
+        if (func_00244080()) {
+            func_002445C0();
+        }
+        func_002440B0(D.f788);
+        func_002DE5C0(0x10);
+        return 1;
+    }
+    if (trig & 0x40) {
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0((&D.f7AC)[p] + 1);
+        D.f780 = p;
+        return 1;
+    }
+    if (rep & 0x1000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        (&D.f7AC)[p] = ((&D.f7AC)[p] + 3) % 4;
+        return 0;
+    }
+    if (rep & 0x4000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        (&D.f7AC)[p] = ((&D.f7AC)[p] + 1) % 4;
+        return 0;
+    }
+    return 0;
+}
+
 //@ func_002E5200 0x2e5200
 void func_002E5200(void) {
     D.f77C = D_0039C894.prev;

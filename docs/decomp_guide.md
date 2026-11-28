@@ -1364,6 +1364,17 @@ two reads in the original and use this table:
   hoisted invariants spilled with `sq` came out by themselves once the C matched - not a sign of
   a different source (0x2D9010, 0x2CEF70).
 
+**StateShop (batch 69; docs/notes/batch69.md)**
+- *The v0 / v1 recipe confirmed on an argument temp*: `lui v1; jal func_002DE5C0; lw a0, %lo(D.f774)(v1)`
+  where ours took `lui v0` = the callee never writes v0 (its asm has no `$v0`) -> make it `static`
+  (defined above every caller): 0x2E49C0 4 bad -> MATCH; the unit's 27 other C functions matched
+  unchanged with the static callee.
+- *Each test its own `if` with `return 0;`* (`b end; daddu v0, zero` per arm, then a final
+  `daddu v0, zero`): `if (rep & 0x1000) { ...; return 0; } if (rep & 0x4000) { ...; return 0; }
+  return 0;` - an else-if chain with one `return 0;` is 9 bad (0x2E4DE0).
+- *A byte of consecutive scalar members indexed by the player*: `(&D.f7AC)[p]` gives `addiu
+  %lo(D+0x7AC); addu p; lbu 0` (a `u8 *c = &D.f7AC + p;` local adds instructions; 0x2E4DE0).
+
 **Template double copy (batch 68 study; docs/notes/batch68.md; applied in batch 69)**
 - *`lq/sq` of a `.data` template AND one or two `lwc1/swc1` copies of every word into the same
   stack slot* (then maybe field stores): the local is a **union**, copied from the template declared

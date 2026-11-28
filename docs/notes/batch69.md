@@ -13,13 +13,16 @@
 - Part 3: tu_001E2F60 **0x1E3580** (0x270) PARKED at 84.4% after 8 runs (the template copies are
   exact; the residual is index colouring). tu_00147B30 **0x14EAC0** not attempted: it is 0x9D0 bytes
   of VU0 / FPU bone maths (see "For the next review").
-- Part 4 (StateShop 0x2E49C0 / 0x2E4DE0): see the end of this file.
+- Part 4: StateShop **0x2E49C0** (0x420, 2 runs) and **0x2E4DE0** (0x420, 1 run) MATCH (+2 functions,
+  2,112 bytes; StateShop 29 of 43); func_002DE5C0 is `static` now.
+- Parts 1-3 were committed first (c588d7f, 17.263%); parts 4 + this note in the second commit.
 - Guide: the batch 66 idioms and the union idiom are in §6 ("Template double copy", "SceneStageSel
   (batch 66 ...)"), §7's "Unsolved (park on sight, batch 15)" entry now names only the three-copy
   matrix shape, the headers table has the new / changed headers.
 
-Scratch: `scratch_b69/` (git-ignored): `t3580.c` = the `tools/gen_variants.py` template of 0x1E3580
-(parts LD / FIRST / R / TAIL), `v0670.c` = the three spellings of 0x2B0670 below.
+Scratch: `scratch_b69/` (git-ignored): `t3580.c` / `t49C0.c` / `t4DE0.c` = the `tools/gen_variants.py`
+templates of 0x1E3580 (parts LD / FIRST / R / TAIL), 0x2E49C0 (C9 / C1E / CA / L) and 0x2E4DE0
+(A / T); `v0670.c` = the three spellings of 0x2B0670 below.
 
 ## Part 1: the promotion
 
@@ -100,3 +103,36 @@ records with 16 VU0 matrix-multiply blocks, `vsqrt` / `vdiv` normalise sequences
 `vcallms 0x20` blocks with two outputs, a float angle wrap (`div.s` / `trunc.w.s` / `msub.s` around
 2 pi) and a 5-way switch on a signed byte. Not a "cheap follow-up": a large-function batch of its
 own (and the unit has only 2 C functions, no types for these records yet).
+
+## Part 4: StateShop 0x2E49C0 / 0x2E4DE0
+
+| addr | size | runs | what made it match |
+|---|---|---|---|
+| 0x2E49C0 | 0x420 | 2 | the pad pair of the matched siblings (`int trig, rep;` from `pad_trig()` / `pad1_trig()` ...), an if / else-if chain over trig 0x10 (`return;`) / 0x20 and rep 0x4000 / 0x1000 / 0x2000 / 0x8000 editing the two-digit number `D.f7B5` (0xFF = none, tens in `D.f7B6`); the 0x1000 arm through the field (`if (D.f7B5 % 10 == 0) { D.f7B6 = D.f7B5 / 10; D.f7B5 = 0xFF; ...} else if (D.f7B5 != 0xFF) D.f7B5 = (D.f7B5 + 9) % 10 + D.f7B5 / 10 * 10;` - a `u8 v` local was worse); bounds `% 10 < 9`, `< 0x1E`, `>= 10` (24 versions, run 1: 4 bad); run 2: `static` func_002DE5C0 (guide: v0 / v1 recipe) |
+| 0x2E4DE0 | 0x420 | 1 | `int` return; the trig 0x10 arm chooses the shop's tune (`D.f784` / `D.f788` pairs) with `D.f7B8 >= 3`, `!(D_004E0BF4[0] & 0x40) && shop_rand() % 100 < 25` chains (func_002E5200's form), then `if (func_00244080()) func_002445C0(); func_002440B0(D.f788); func_002DE5C0(0x10); return 1;`; trig 0x40 `func_002DE5C0((&D.f7AC)[p] + 1); D.f780 = p; return 1;`; rep 0x1000 / 0x4000 as separate `if`s with `return 0;` each, `(&D.f7AC)[p] = ((&D.f7AC)[p] + 3) % 4` (6 versions, the else-if chain 9 bad) |
+
+New declarations (StateShop.c only): `extern u8 D_004E0BF4[]; extern u8 D_004E0BF5[];` (bytes before
+the money word; no other C user). The two prototypes in the "this unit, still asm" list are gone
+(both definitions are above their callers). `tools/check_parked.sh nonmatching/StateShop`: the three
+parked files keep 69.9 / 84.0 / 88.4%.
+
+## What remains
+
+- SceneStageSel (9 asm): parked 0x2B5960; the large 0x2B0730, 0x2B49C0, 0x2B4460, 0x2B5D10,
+  0x2B0B50 (queue item 73) and the VU0 0x2B1360 / 0x2B1D00 / 0x2B2F90.
+- StateShop (14 asm): parked 0x2DF380 / 0x2E18F0 / 0x2E3720; 0x2DFF40, 0x2E3A40, 0x2E1BE0, 0x2E3ED0
+  (queue item 71), 0x2DD770, 0x2DEA60, 0x2DF5C0, 0x2E04D0, 0x2E0BD0, 0x2E2310, 0x2E2980.
+- tu_001E2F60: parked 0x1E3580 (84.4%).
+
+## For the next review
+
+- Queue item 69 part 3 overestimated tu_00147B30 0x14EAC0: its template copy is three lines of a
+  0x9D0-byte VU0 / FPU function (description above). Suggest a large-function item of its own or
+  the backlog; not a union follow-up.
+- 0x1E3580 shows that the union type alone is not enough when several templates are copied in one
+  block: the copies' `lui` registers follow what else the block loads first (here `o->f28` had to
+  be the first declaration). The 6 asm-unit hits of batch 68's scan will meet the same.
+- Batch 66's idiom 4 ("scalar member") was a misreading: the form (record pointer / cast) matters,
+  not the member's type. The guide now says so.
+- Interim commit: parts 1-3 were committed on their own after their verify (the queue item was
+  ticked then); part 4 is a second commit through the same script.
