@@ -7,15 +7,16 @@
    Functions in address order; a function still in asm is a placeholder comment.
    Notes: docs/notes/batch64.md.
 
-   Status: 27 of 31 functions MATCH (in the build since batch 65), 6,160 of 14,400 bytes; nothing
-   parked; 4 not attempted (func_00323DE0 0x8F0, func_003246D0 0x750, func_00324F80 0x420,
-   func_00326250 0xBD0). Static: func_00325B50 / 0x325C20 / 0x325CB0 (their only caller
-   func_00325E50 keeps a0 / a1 / t-registers across the calls); everything else global. No
-   pragmas.
+   Status: all 31 functions MATCH (27 since batch 65, the last four - func_00323DE0,
+   func_003246D0, func_00324F80, func_00326250 - in batch 71, docs/notes/batch71.md). Static:
+   func_00325B50 / 0x325C20 / 0x325CB0 (their only caller func_00325E50 keeps a0 / a1 /
+   t-registers across the calls) and func_00325E50 (func_00326250 keeps t9 across it);
+   everything else global. No pragmas.
 
-   Data (docs/notes/batch64.md):
+   Data (docs/notes/batch64.md, batch71.md):
      .rodata 0x398E28-0x398E70 (this unit's): "%s" (func_00325450 / 0x3255E0), jtbl_00398E30
-             (func_00326250, asm), "SceneMugenSel.c" (func_00326E30) - the two literals from C
+             (func_00326250), "SceneMugenSel.c" (func_00326E30) - all from C; "%4d" / "%2d"
+             (0x398E18 / 0x398E20, before the range) and the price table D_00398E00 are externs
      .bss    0x5EC680-0x5EC810 D_005EC680 (MsWork); the file map's row starts at 0x5EC684, but
              D_005EC680 (the "set up" word) is used only by this unit and StateShop's asm
              func_002DD770
@@ -33,15 +34,9 @@
 
 /* ---- types ---- */
 
-/* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.c StLerp, ScenePreBattle.c PbLerp) */
-typedef struct {
-    s16 cur[4];     /* 0x00 x, y, w, h */
-    s16 tgt[4];     /* 0x08 */
-    u8 a0;          /* 0x10 */
-    u8 a1;          /* 0x11 */
-    u8 len;         /* 0x12 */
-    u8 time;        /* 0x13 */
-} MsLerp;
+/* interpolator of Bullet.c's func_001B4EF0 (= ScenePreBattle.c PbLerp): SceneTitle.h's StLerp
+   (batch 71: func_00326250 also sets the title object's one, D_005C1830.lerp) */
+typedef StLerp MsLerp;
 
 /* D_005EC680 (0x190): the unit's work block */
 typedef struct {
@@ -105,6 +100,10 @@ extern char *const D_00389390;  /* .rodata string pointers (another unit's) */
 extern char *const D_00389394;
 extern char *const D_00389398;
 extern char *const D_00389740;
+extern u32 D_00398E00[];        /* .rodata floor-group prices (0, 500 .. 3000); also StateShop /
+                                   StatePostBattle asm */
+extern char D_00398E18[];       /* .rodata "%4d" (func_00323DE0 / 0x3246D0 / 0x324F80) */
+extern char D_00398E20[];       /* .rodata "%2d" (func_00324F80) */
 
 /* ---- functions of other units ---- */
 
@@ -115,6 +114,12 @@ void func_0030EE30(int x, int y, int z, int w, int h, int alpha, int k);    /* w
 void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, int c);
 void func_002AABA0(s16 *r, int a, int c);                       /* SceneCharaSel (asm) */
 void func_002A93F0(int i, s16 *r, int a, int c, int b);         /* SceneCharaSel (asm) */
+/* (types.h, batch 71: func_003238C0, func_0031DC50, func_0030B610, func_0030B500, D_00397810,
+   D_00388EC0) */
+void func_00147060(char *msg, int x, int y, int w, int h, int k, int c);  /* font.c (asm) */
+void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_00315390 (asm); t0 `sb` */
+/* tu_002EED40 region (asm); v int: the u32 money argument is converted, so loaded first */
+void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k);
 
 /* ---- functions of this unit ---- */
 
@@ -124,7 +129,78 @@ void func_00323DE0(void);
 void func_003246D0(void);
 void func_00324F80(int a, int sel, int x, int y, int alpha);
 void func_00325450(int st, int sel, int x, int y, int a);
+u8 func_00325940(void);
 void func_003255E0(int sel, int x, int y, int a);
+
+/* GS screen coordinates (ScenePreBattle.c PB_SY / PB_X / PB_Y): y scaled 640/480 * 448/512, and
+   divided by the SPR 0x154 word */
+#define MS_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define MS_X(v) ((v) * 16 + 0x7000)
+#define MS_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+/* one sprite of texture tex: colour 0x80 with alpha al, texels (u0, v0)-(u1, v1), screen
+   (xa, ya)-(xb, yb) through MS_X / MS_Y (the equal coordinates of neighbouring sprites are
+   CSE'd across the calls, as in the original); p is the caller's u64 * */
+#define MS_SPR(tex, u0, v0, u1, v1, xa, ya, xb, yb, al, k)                     \
+    p = func_00105980(tex, 0);                                                   \
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);                   \
+    p[5] = SCE_GS_SET_UV(u0, v0);                                                \
+    p[7] = SCE_GS_SET_UV(u1, v1);                                                \
+    p[6] = SCE_GS_SET_XYZ(MS_X(xa), MS_Y(ya), 0xFFFE);                           \
+    p[8] = SCE_GS_SET_XYZ(MS_X(xb), MS_Y(yb), 0xFFFE);                           \
+    func_00105A20(p, k);
+
+/* a texel coordinate (PartsSugo6.c PS_UV) */
+#define MS_UV(t) (((t) << 4) | 8)
+
+/* font.c draw state: colour words and cell size (ScenePreBattle.c PB_COL / PB_CELL) */
+#define MS_COL(c)                                                               \
+    D_0047C0A4[0] = c;                                                          \
+    D_0047C0A8[0] = c;                                                          \
+    D_0047C0AC[0] = c;                                                          \
+    D_0047C0B0[0] = c;
+#define MS_CELL(w, h)                                                           \
+    D_0047C0C0[0] = w;                                                          \
+    D_0047C0C4[0] = h;
+
+/* interpolator commands (SceneTitle.c st_lerp_put / st_lerp_at / st_lerp_to, the same bodies):
+   put = at rect r with alpha a at once, at = start rect / alpha, to = target rect / alpha in n
+   frames */
+static inline void ms_put(MsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->len = 0;
+    l->time = 0;
+    l->a0 = a;
+    l->a1 = a;
+}
+
+static inline void ms_at(MsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void ms_to(MsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
 
 /* ======================================================================= functions ==== */
 
@@ -226,9 +302,145 @@ void func_00323B70(void)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_00323DE0);
+/* one digit n (0..9) of texture tex, a 0x15-pixel-wide sprite at r[0] + dx, r[1] + 4 (r and
+   the alpha are read through pointers: after the packet call, as in the original) */
+static inline void ms_dig(u64 tex, int n, s16 *r, u8 *a, int dx)
+{
+    u64 *p = func_00105980(tex, 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, *a, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(MS_UV(0), MS_UV(n * 0x20));
+    p[7] = SCE_GS_SET_UV(MS_UV(0x18), MS_UV(n * 0x20 + 0x20));
+    p[6] = SCE_GS_SET_XYZ(MS_X(r[0] + dx), MS_Y(MS_SY(r[1] + 4)), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(MS_X(r[0] + dx + 0x15), MS_Y(MS_SY(r[1] + 4) + 0x20), 0xFFFE);
+    func_00105A20(p, 4);
+}
 
-INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_003246D0);
+/* the phase-3 panel: the floor-group window with its two-digit floor number (fl = sel * 10 +
+   1), the price ("%4d" of D_00398E00) with its icon, the group's text and the images of
+   func_00324E20. One variable n for both digits: with a local per digit MWCC moves each
+   division below the packet call (single-assignment locals are forward-substituted); the
+   original computes them before it, into s0 */
+//@ func_00323DE0 0x323de0
+void func_00323DE0(void)
+{
+    MsWork *const w = &W;
+    int fl = W.sel * 10 + 1;
+    u64 tex;
+    u64 *p;
+    int save;
+    int n;
+    u8 a;
+    s16 r[4];
+    s16 r2[4];
+    u8 buf[0x100];
+
+    func_001B4EF0(&W.lerp[12], r, &a, 0, 1.0f);
+    func_0030DBC0(r[0], r[1], 0, r[2], r[3], a, 4);
+    r2[0] = r[0] + 0x37;
+    r2[1] = r[1] + 3;
+    r2[2] = -1;
+    r2[3] = -1;
+    func_00323970(0x13, r2, a, 0, 4);
+    tex = func_00323A80(0x12, 4);
+    if (fl >= 10) {
+        n = fl / 10;
+        ms_dig(tex, n, r, &a, 0x10);
+    }
+    n = fl % 10;
+    ms_dig(tex, n, r, &a, 0x26);
+    p = func_00105980(func_00323A80(0xF, 4), 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(0x308, 0x108);
+    p[6] = SCE_GS_SET_XYZ(MS_X(r[0] + 0xC8), MS_Y(MS_SY(r[1] + 0xE)), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(MS_X(r[0] + 0xF8), MS_Y(MS_SY(r[1] + 0xE) + 0x12), 0xFFFE);
+    func_00105A20(p, 4);
+    MS_COL(6)
+    func_00120820(buf, D_00398E18, D_00398E00[w->sel]);
+    func_0030B610(buf, r[0] + 0x140, r[1] + 0xD, 4, 0, 6, 16.0f);
+    func_0031DC50(0x1B, r[0] + 0x140, r[1] + 0xE, 0, 4, 0x80);
+    save = D_0047C0A4[0];
+    MS_COL(6)
+    {
+        /* the index in its own local: in place 0x21A * 4 folds into the address */
+        int j = w->sel + 0x21A;
+        func_00147060(D_00388EC0[j], r[0] + 0x10, r[1] + 0x22, r[2] - 0x28, 0x10, 4, 0);
+    }
+    MS_COL(save)
+    func_001B4EF0(&w->lerp[11], r, &a, 0, 1.0f);
+    func_002AABA0(r, a, 0);
+    func_001B4EF0(&w->lerp[7], r, &a, 0, 1.0f);
+    func_002A93F0(D_005C1CDC[D_005C1CD6[0]] + 0x68, r, a, 0, 4);
+    r[2] = 0x40;
+    r[3] = 0x40;
+    r[0] -= 3;
+    r[1] -= 0x10;
+    func_002A93F0(D_005C1CDC[D_005C1CD6[0]] + 0x82, r, a, 0, 4);
+    func_001B4EF0(&w->lerp[15], r, &a, 0, 1.0f);
+    func_002EF4D0(W.buf, 0x3E, r[0], r[1], r[2], r[3], D_004E0BF8[0], 4);
+}
+
+/* the phase-4 panel: the floor header, then for the stage under the cursor (func_00325940 <
+   0x38) its name image, a window with a three-sprite bar, the two prices ("%4d") with their
+   icons, the description text and two more images. The first reads through W (folded), the
+   ones after the test through w */
+//@ func_003246D0 0x3246d0
+void func_003246D0(void)
+{
+    MsWork *const w = &W;
+    int st = func_00325940();
+    u8 a;
+    s16 r[4];
+    u8 buf[0x200];
+
+    func_0031AA60(D_004E2FA8[0] + 1, 0x10, 0x30, 0, 0x80, 4);
+    func_001B4EF0(&W.lerp[15], r, &a, 0, 1.0f);
+    func_002EF4D0(W.buf, 0x3E, r[0], r[1], r[2], r[3], D_004E0BF8[0], 4);
+    if (st < 0x38) {
+        u64 tex;
+        int x;
+        int y;
+        int save;
+        u64 *p;
+
+        r[0] = 0xE1;
+        r[1] = 0x5F;
+        r[2] = -1;
+        r[3] = -1;
+        func_00323970(MST(st)->f4 + 0x17, r, 0x80, 0, 4);
+        func_001B4EF0(&w->lerp[13], r, &a, 0, 1.0f);
+        func_0030DBC0(r[0], r[1], 0, r[2], r[3], a, 4);
+        tex = func_00323A80(0x14, 4);
+        x = r[0];
+        y = MS_SY(r[1] + 0x35);
+        MS_SPR(tex, 8, 8, 0x108, 0x88, x, y, x + 0x10, y + 8, a, 4)
+        MS_SPR(tex, 0x108, 8, 0x188, 0x88, x + 0x10, y, x + 0xF0, y + 8, a, 4)
+        MS_SPR(tex, 0x188, 8, 0x288, 0x88, x + 0xF0, y, x + 0x100, y + 8, a, 4)
+        save = D_0047C0A4[0];
+        MS_COL(6)
+        func_0031DC50(0x19, r[0] + 0x10, r[1] + 8, 0, 4, 0x80);
+        func_00120820(buf, D_00398E18, func_00323850(D_004E2FA8[0], st));
+        func_0030B610(buf, r[0] + 0xE0, r[1] + 7, 4, 0, 6, 16.0f);
+        func_0031DC50(0x1B, r[0] + 0xE0, r[1] + 8, 0, 4, 0x80);
+        func_0031DC50(0x1A, r[0] + 0x10, r[1] + 0x20, 0, 4, 0x80);
+        func_00120820(buf, D_00398E18, func_003238C0(D_004E2FA8[0], st));
+        func_0030B610(buf, r[0] + 0xE0, r[1] + 0x1F, 4, 0, 6, 16.0f);
+        func_0031DC50(0x1B, r[0] + 0xE0, r[1] + 0x20, 0, 4, 0x80);
+        MS_COL(save)
+        func_001475B0(D_00397810[st], buf, r[2] - 0x20, 0, 0);
+        MS_COL(6)
+        MS_CELL(16.0f, 16.0f)
+        func_00146630(buf, r[0] + 0x10, r[1] + 0x3C, 4, 0);
+        MS_CELL(16.0f, 16.0f)
+        MS_COL(5)
+        func_001B4EF0(&w->lerp[14], r, &a, 0, 1.0f);
+        func_00323970(0x11, r, 0x80, 0, 4);
+        r[2] = 0x188;
+        r[0] += 0x24;
+        r[3] = 0x1C;
+        func_00323970(6, r, 0x80, 0, 4);
+    }
+}
 
 //@ func_00324E20 0x324e20
 void func_00324E20(void)
@@ -251,7 +463,57 @@ void func_00324E20(void)
     func_002A93F0(D_005C1CDC[D_005C1CD6[0]] + 0x82, r, a, 0, 1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_00324F80);
+/* the floor-group button of func_003253A0: window (dimmed when the group's price is above the
+   money), floor number and price, two sprites. The parameter y is reused for its scaled value
+   after a copy `ty` is taken (the original reads a3 itself for the scaling, before its copy into
+   an s-register; a separate `int sy = MS_SY(y)` swaps y / alpha's s-registers) */
+//@ func_00324F80 0x324f80
+void func_00324F80(int a, int sel, int x, int y, int alpha)
+{
+    int ty = y;
+    int g;
+    int save;
+    u64 *p;
+    u8 buf[0x20];
+
+    y = MS_SY(y);
+    g = a / 10;
+    if (sel) {
+        func_0030EE30(x, ty, 0, 0xE0, 0x18, alpha, 1);
+    } else {
+        func_0030E9A0(x, ty, 0, 0xE0, 0x18, alpha, 1);
+        if (D_00398E00[g] > D_004E0BF8[0]) {
+            func_0030F700(x, ty, 0, 0xE0, 0x18, D_0039C29C, 0x4A, 0x4A, 1);
+        }
+    }
+    save = D_0047C0A4[0];
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    func_00120820(buf, D_00398E20, a);
+    func_0030B500(buf, x + 0x28, ty + 3, 1, 0);
+    func_00120820(buf, D_00398E18, D_00398E00[g]);
+    func_0030B500(buf, x + 0xC0, ty + 3, 1, 0);
+    D_0047C0A4[0] = save;
+    D_0047C0A8[0] = save;
+    D_0047C0AC[0] = save;
+    D_0047C0B0[0] = save;
+    p = func_00105980(func_00323A80(0xC, 1), 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(0x108, 0x108);
+    p[6] = SCE_GS_SET_XYZ(MS_X(x + 0x28), MS_Y(y + 4), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(MS_X(x + 0x3C), MS_Y(y + 0x18), 0xFFFE);
+    func_00105A20(p, 1);
+    p = func_00105980(func_00323A80(0xE, 1), 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(0x108, 0x108);
+    p[6] = SCE_GS_SET_XYZ(MS_X(x + 0xC0), MS_Y(y + 4), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(MS_X(x + 0xD4), MS_Y(y + 0x18), 0xFFFE);
+    func_00105A20(p, 1);
+}
 
 //@ func_003253A0 0x3253a0
 void func_003253A0(void)
@@ -538,9 +800,10 @@ static int func_00325CB0(int st)
 
 /* builds the stage list: every stage that can be offered (func_00325CB0) and does not clash
    with another candidate (func_00325C20), group 0 then group 1 shuffled; when fewer than 4,
-   four slots get group 2 (30%) or 3 and are filled from those groups, shuffled; at most 4 */
+   four slots get group 2 (30%) or 3 and are filled from those groups, shuffled; at most 4.
+   static: func_00326250 keeps its work-block base in t9 across the call */
 //@ func_00325E50 0x325e50
-void func_00325E50(void)
+static void func_00325E50(void)
 {
     MsWork *const w = &W;
     int cand[0x38];
@@ -618,7 +881,115 @@ void func_00325E50(void)
     w->n = n;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneMugenSel", func_00326250);
+/* the phase switch: sets up the 16 interpolators (and the title object's) for phase k. A store
+   blast of constants: the commands per record in the original's order of LAST stores matched
+   at once (tools/store_decode.py: all 522 stores in place); in case 2 the timer store before
+   the title object's command decides which of a2 / a3 holds 0x80 / 0x1E. Case 0 (reset) falls
+   into case 2 (opening). Bases: w (t9) and o (a1) at entry, the phase byte through W (folded)
+   and re-read after its store (volatile). func_00325E50 is static: t9 stays live across it */
+#define L(k) (&w->lerp[k])
+//@ func_00326250 0x326250
+void func_00326250(int k)
+{
+    MsWork *const w = &W;
+    StObj *const o = &D_005C1830;
+
+    W.prev = W.phase;
+    W.phase = k;
+    switch (*(volatile u8 *)&W.phase) {
+    case 0:
+        ms_put(&o->lerp, -0x50, 0, 0x2A0, 0x190, 0x80);
+        ms_put(L(0), 0, 0, 0x168, 0x28, 0x80);
+        ms_put(L(2), 0, 0, 0x130, 0x38, 0x80);
+        ms_put(L(1), 0x98, 0x158, 0x168, 0x28, 0x80);
+        ms_put(L(3), 0xD0, 0x148, 0x130, 0x38, 0x80);
+        ms_put(L(5), 0x149, 0xB, 0xA8, 0x18, 0x80);
+        ms_put(L(6), 0xD0, 0, 0x130, 0x180, 0x80);
+        ms_put(L(4), 0xC, -0x28, -1, -1, 0);
+        ms_put(L(8), -0x100, 0, 0x100, 0x100, 0);
+        ms_put(L(10), 0x4D, 0x3B, 0xB4, 0x34, 0);
+        ms_put(L(11), 0x10C, 0xC4, 0xEC, 0x9A, 0x80);
+        ms_put(L(7), 0x151, 0x8D, 0xA8, 0x38, 0x80);
+        ms_put(L(12), 0x38, 0x4A, 0x190, 0x3A, 0);
+        ms_put(L(13), 0xF8, 0x98, 0x100, 0xA4, 0);
+        ms_put(L(14), 4, 0x13F, 0x1F8, 0x1C, 0);
+        ms_put(L(15), 0x110, 0x26, 0xE8, 0x1C, 0);
+        /* fall through */
+    case 2:
+        w->phase = 2;
+        w->f14C = 3;
+        w->timer = 0x1E;
+        ms_to(&o->lerp, -0x50, 0, 0x2A0, 0x190, 0x80, 0x1E);
+        ms_to(L(0), 0, 0, 0x168, 0x28, 0x80, 0x1E);
+        ms_to(L(2), 0, 0, 0x130, 0x38, 0x80, 0x1E);
+        ms_to(L(1), 0x98, 0x158, 0x168, 0x28, 0x80, 0x1E);
+        ms_to(L(3), 0xD0, 0x148, 0x130, 0x38, 0x80, 0x1E);
+        ms_to(L(12), 0x38, 0x4A, 0x190, 0x3A, 0x80, 0x1E);
+        ms_to(L(4), 0xC, 0xC, -1, -1, 0x80, 0x1E);
+        ms_to(L(5), 0x149, 0xB, 0xA8, 0x18, 0x80, 0x1E);
+        ms_to(L(6), 0xD0, 0, 0x130, 0x180, 0x80, 0x1E);
+        ms_to(L(8), 0, 0, 0x100, 0x100, 0x80, 0x1E);
+        ms_to(L(7), 0x151, 0x8D, 0xA8, 0x38, 0x80, 0x1E);
+        ms_to(L(15), 0x110, 0x26, 0xE8, 0x1C, 0x80, 0x1E);
+        break;
+    case 1:
+        ms_put(L(0), 0, 0, 0x168, 0x28, 0x80);
+        ms_put(L(2), 0, 0, 0x130, 0x38, 0x80);
+        ms_put(L(1), 0x98, 0x158, 0x168, 0x28, 0x80);
+        ms_put(L(3), 0xD0, 0x148, 0x130, 0x38, 0x80);
+        ms_put(L(4), 0xC, -0x28, -1, -1, 0);
+        ms_put(L(5), 0x149, 0xB, 0xA8, 0x18, 0x80);
+        ms_put(L(13), 0xF8, 0x98, 0x100, 0xA4, 0);
+        ms_put(L(14), 4, 0x13F, 0x1F8, 0x1C, 0);
+        ms_put(L(10), 0x4D, 0x3B, 0xB4, 0x34, 0);
+        if (D_0039C894.prev != 0x18) {
+            func_00325E50();
+        }
+        ms_to(L(4), 0xC, 0xC, -1, -1, 0x80, 0x1E);
+        ms_to(L(5), 0x149, 0xB, 0xA8, 0x18, 0x80, 0x1E);
+        ms_to(L(13), 0xF8, 0x98, 0x100, 0xA4, 0x80, 0x1E);
+        ms_to(L(14), 4, 0x13F, 0x1F8, 0x1C, 0x80, 0x1E);
+        ms_to(L(15), 0x110, 0x26, 0xE8, 0x1C, 0x80, 0x1E);
+        break;
+    case 5:
+        w->timer = 0xF;
+        ms_to(L(10), 0x4D, 0x3B, 0xB4, 0x34, 0x80, 0xF);
+        ms_at(L(8), -0x100, 0, 0x100, 0x100, 0);
+        ms_to(L(8), 0, 0, 0x100, 0x100, 0x80, 0xF);
+        break;
+    case 4:
+        if (D_0039C894.prev != 0x18) {
+            func_00325E50();
+        }
+        ms_to(L(13), 0xF8, 0x98, 0x100, 0xA4, 0x80, 0x1E);
+        ms_to(L(14), 4, 0x13F, 0x1F8, 0x1C, 0x80, 0x1E);
+        ms_to(L(15), 0x110, 0x26, 0xE8, 0x1C, 0x80, 0x1E);
+        break;
+    case 6:
+        w->f14C = 4;
+        w->timer = 0x1E;
+        ms_to(L(0), 0, -0x28, 0x168, 0x28, 0x80, 0x1E);
+        ms_to(L(2), 0, -0x38, 0x130, 0x38, 0x80, 0x1E);
+        ms_to(L(1), 0x98, 0x180, 0x168, 0x28, 0x80, 0x1E);
+        ms_to(L(3), 0xD0, 0x180, 0x130, 0x38, 0x80, 0x1E);
+        ms_to(L(5), 0x149, 0xB, 0xA8, 0x18, 0, 0x1E);
+        ms_to(L(6), 0xD0, 0, 0x130, 0x180, 0, 0x1E);
+        ms_to(L(4), 0xC, -0x28, -1, -1, 0, 0x1E);
+        ms_to(L(8), -0x100, 0, 0x100, 0x100, 0, 0x1E);
+        ms_to(L(10), 0x90, 0x93, -1, -1, 0, 0x1E);
+        ms_to(L(15), 0x110, 0x26, 0xE8, 0x1C, 0x80, 0x1E);
+        break;
+    case 7:
+        w->timer = 0xF;
+        w->f14C = 4;
+        ms_to(L(4), 0xC, -0x28, -1, -1, 0, 0x1E);
+        ms_to(L(8), -0x100, 0, 0x100, 0x100, 0, 0x1E);
+        break;
+    case 8:
+        break;
+    }
+}
+#undef L
 
 //@ func_00326E20 0x326e20
 u8 func_00326E20(void)

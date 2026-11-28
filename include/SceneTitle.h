@@ -33,4 +33,26 @@ void func_002A8ED0(void);
 struct CpBuf;
 extern struct CpBuf *D_005C1B04[];
 
+/* (batch 71, moved from SceneTitle.c) the interpolator (0x14; the layout of Bullet.c's
+   func_001B4EF0 record - SceneMugenSel.c's MsLerp is this type) and the title object
+   D_005C1830, whose interpolator SceneMugenSel.c's phase switch func_00326250 sets too */
+typedef struct {
+    s16 cur[4];     /* 0x00 x, y, w, h */
+    s16 tgt[4];     /* 0x08 */
+    u8 a0;          /* 0x10 */
+    u8 a1;          /* 0x11 */
+    u8 len;         /* 0x12 */
+    u8 time;        /* 0x13 */
+} StLerp;
+typedef struct {
+    int state;              /* 0x00 D_005C1830 */
+    void *f4;               /* 0x04 0x24-byte animated texture object (func_00144060) */
+    void *f8;               /* 0x08 D_005C1838 LINKDATA 1/4 */
+    struct CpBuf *buf;      /* 0x0C D_005C183C parts pack (LINKDATA 1/5, unpacked) */
+    StLerp lerp;            /* 0x10 D_005C1840 */
+    u8 f24[4];              /* 0x24 */
+    u8 pad28[8];
+} StObj;
+extern StObj D_005C1830;
+
 #endif /* SCENETITLE_H */

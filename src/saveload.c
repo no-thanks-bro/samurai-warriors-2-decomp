@@ -104,8 +104,7 @@ extern char D_00398D00[];   /* "BASLUS-20878XXXXXXXX" */
    0..0x2D have a second copy 0x2E entries later (0x388F78), selected by D_0039C7CC
    (= func_001040E0()). const: func_003205E0 hoists the loads out of its loop (the separate
    j keeps func_00320DC0's variable index unfolded: `D_00388EC0[i + 0x2E]` folds the 0x2E into
-   the address, `i += 0x2E` stops the hoisting). */
-extern char *const D_00388EC0[];
+   the address, `i += 0x2E` stops the hoisting). The declaration is in types.h (batch 71). */
 /* Inline with if/return: a ternary evaluates several of these as call arguments right
    to left. */
 static inline char *msg(int i)

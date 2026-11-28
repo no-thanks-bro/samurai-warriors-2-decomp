@@ -265,7 +265,7 @@ extern char *const D_00381AA4;
 extern char *const D_00381AA8;
 extern char *const D_00381AAC;
 extern char *D_003819D0[];      /* .rodata string pointer table */
-extern char *D_00397810[];      /* .rodata string pointer table */
+/* D_00397810: types.h (batch 71) */
 extern char D_0038E9B0[];       /* "ScenePreBattle.c" (this unit's .rodata; func_002CF960 and asm
                                    users) */
 extern char D_0038EC10[];       /* "%d" (this unit's .rodata, also used by asm functions) */
@@ -307,11 +307,11 @@ u64 func_00107040(u64 h, int id);
 void func_001056F0(u64 *p);
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);
 void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
-void func_0031DC50(int i, int x, int y, int z, int k, int alpha);
+/* func_0031DC50: types.h (batch 71) */
 int func_0030C1B0(void *o);
 void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
 void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);
-void func_0030B610(void *buf, int x, int y, int k, int a, int c, f32 sc);
+/* func_0030B610: types.h (batch 71) */
 f32 func_00310BC0(int ch, int i);
 int func_00311B60(int ch, int i);
 int func_00310510(u8 ch, u8 i);
@@ -348,7 +348,7 @@ void func_001A5660(int ch);
 void func_001A5740(int ch);
 void func_001A5820(int ch);
 void func_001A5900(int ch);
-int func_003238C0(int a, u8 b);
+/* func_003238C0: types.h (batch 71) */
 u16 func_0019D340(int i);       /* tu_0019D310 (asm): lhu of UBaseRec 0x1A4 + i (f0 / f2) */
 u16 func_0019D310(int i);
 void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_00315070 (asm) */

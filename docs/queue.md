@@ -46,7 +46,7 @@ Do NOT touch `staging/SceneCharaSel.c` (batch 70 is writing it).
 Commit: `tools/commit_batch.sh build 69 "<what>" staging/SceneStageSel.c staging/nonmatching/SceneStageSel staging/fixes`.
 Expected: +29 functions from part 1, +5 from part 2, 59 C units.
 
-### [ ] 71 | real build | large functions with templates: SceneMugenSel's last 4, StateShop
+### [x] 71 | real build | large functions with templates: SceneMugenSel's last 4, StateShop
 
 Needs: 69 ticked.
 

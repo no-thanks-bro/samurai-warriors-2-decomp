@@ -32,27 +32,8 @@
 #include "FlagModel.h"
 #include "font.h"
 
-/* interpolator (0x14), the same layout as Bullet.c's BulletLerp / cmnparts.c's CpLerp */
-typedef struct {
-    s16 cur[4];     /* 0x00 x, y, w, h */
-    s16 tgt[4];     /* 0x08 */
-    u8 a0;          /* 0x10 */
-    u8 a1;          /* 0x11 */
-    u8 len;         /* 0x12 */
-    u8 time;        /* 0x13 */
-} StLerp;
-
-/* D_005C1830 (0x30): the title object */
-typedef struct {
-    int state;      /* 0x00 D_005C1830 */
-    void *f4;       /* 0x04 0x24-byte animated texture object (func_00144060) */
-    void *f8;       /* 0x08 D_005C1838 LINKDATA 1/4 */
-    CpBuf *buf;     /* 0x0C D_005C183C parts pack (LINKDATA 1/5, unpacked) */
-    StLerp lerp;    /* 0x10 D_005C1840 */
-    u8 f24[4];      /* 0x24 */
-    u8 pad28[8];
-} StObj;
-extern StObj D_005C1830;
+/* the interpolator StLerp (0x14, the same layout as Bullet.c's BulletLerp / cmnparts.c's
+   CpLerp) and the title object StObj D_005C1830 (0x30): SceneTitle.h (batch 71) */
 
 /* D_005C1860 (0x190): the menu work block */
 typedef struct {

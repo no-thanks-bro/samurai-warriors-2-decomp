@@ -638,6 +638,7 @@ int func_00102090(void);                    /* random number [I] (im_manager.c, 
 void func_0030C0C0(void);                   /* owner asm (StateConfig.c, PartsSugo6.c, StateShop.c) */
 void func_0030C100(void);                   /* owner asm (StateConfig.c, StateShop.c) */
 void func_0030C130(void);                   /* owner asm (saveload.c, SceneStageSel.c; batch 69) */
+void func_0030B500(void *buf, int x, int y, int a, int *b);  /* text draw, tu_0030B0B0, asm (PartsSugo6.c, SceneMugenSel.c; batch 71) */
 extern int D_005EC5D8[];                    /* .bss word before SaveLoad D_005EC5E0 (StateConfig.c, StateShop.c) */
 extern u32 D_004E0BF8[];                    /* money (sc_ctrl.c, StateShop.c) */
 extern u8 D_004E18C5[];                     /* (sc_ctrl.c, StateShop.c) */
@@ -728,5 +729,13 @@ void func_001AD6D0(char *s, int a, int b);  /* tu_001AD1A0, asm (PartsSugo6.c, S
 void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);  /* window, tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
 void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
 int func_00323850(int a, u8 b);             /* price, tu_00323850, asm (ScenePreBattle.c, SceneMugenSel.c) */
+/* batch 71 (SceneMugenSel.c 0x3246D0 / 0x323DE0; each moved from ScenePreBattle.c's local copy) */
+int func_003238C0(int a, u8 b);             /* tu_00323850, asm */
+void func_0031DC50(int i, int x, int y, int z, int k, int alpha);    /* tu_0031D9C0, asm */
+void func_0030B610(void *buf, int x, int y, int k, int a, int c, f32 sc);  /* text, tu_0030B0B0, asm */
+extern char *D_00397810[];                  /* .rodata string pointer table (tu_002F9D10's range) */
+/* the message table (StatePreBattle.c's .rodata; saveload.c, SceneMugenSel.c): entries 0..0x2D
+   have a second copy 0x2E entries later. const: saveload.c func_003205E0 hoists its loads */
+extern char *const D_00388EC0[];
 
 #endif /* TYPES_H */

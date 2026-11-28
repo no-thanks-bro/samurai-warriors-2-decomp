@@ -223,7 +223,7 @@ void func_002FB870(u64 *p, int i, int a, int b, int c, int d, int e, int f); /* 
 /* func_001CF320: effect.h (batch 60) */
 void func_002E8E70(void);           /* ModelSugo6.c */
 extern int D_0047C0B8[];            /* font.c .bss draw state (only user) */
-void func_0030B500(void *buf, int x, int y, int a, int *b);   /* font (asm): text draw variants */
+/* func_0030B500 (font (asm): text draw variants): types.h (batch 71) */
 void func_0030B2C0(void *buf, int x, int y, int a, int *b);
 void func_001057D0(void *h, int k);
 void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* tu_001A8A00 frame */
