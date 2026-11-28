@@ -54,6 +54,17 @@ this same folder.
 - Pick work in this order: ready results waiting outside the build (fix files, staging
   files) → next group of an open unit → open a new named unit → a study when one mismatch
   class keeps coming back (each study so far unlocked several parked functions).
+- The two agents rarely finish together. When the harness-only partner reports first,
+  verify and commit its files, then launch the **next harness-only** job (a new staging
+  unit or a study) — a promotion needs the real build and waits until the real-build
+  agent has finished and is committed. When the real-build agent reports first, verify,
+  commit, and launch the next real-build batch. The verify command (section 4) can be
+  run while a harness-only agent is working. `ListAgents` shows which agents are still
+  running (useful after the chat's context was summarised).
+- A from-scratch staging unit of ~30 small functions and a real-build batch of ~20–24
+  functions each take an Opus agent about 45–55 minutes and 500–600k tokens (batches
+  56 / 57). Two such pairs fit in one 5-hour window with room for the handoff; a third
+  pair usually does not.
 - Do **not** run a blanket "retry everything parked" pass (yield was 1 of 10). Parked
   functions are revisited only through a study that explains their mismatch class. A
   notes file saying a parked function is "worth one more look" is a study candidate, not
@@ -93,7 +104,15 @@ The agent knows nothing. Write the brief fresh each time, in this order:
 
 A complete recent example of each kind of brief is described by its result notes:
 promotion → `docs/notes/batch55.md`; opening a unit → `docs/notes/batch54.md`;
-study → `docs/notes/align_followup.md`.
+study → `docs/notes/align_followup.md`; from-scratch staging unit →
+`docs/notes/batch57.md`; next group in an open unit → `docs/notes/batch56.md`.
+
+Brief details that paid off (batches 56–59): give the starting progress numbers; name
+the other agent's paths explicitly; for a staging agent, ask for the exact
+`config/units.csv` row and where it goes; point a new staging agent at the notes of the
+previous staging unit (its idioms are not in the guide until a promotion copies them);
+when an agent leaves useful scripts in `build/` or `scratch*/` (git-ignored), make
+"move them to `tools/` and document them" step 1 of the next real-build batch.
 
 ## 4. Review after every batch (main session, by hand)
 
@@ -161,7 +180,11 @@ When the user says stop, wrap up, or that the usage limit is near:
   download or system-wide install needs a new yes from the user.
 - Nothing is installed system-wide; tools live in `.venv/`, the Docker image, `tools/`.
 - The user keeps chats short: stop → new chat → "continue" (2026-11-28, CLAUDE.md §8).
-- The user tells us when the 5-hour usage limit is near; treat that as "wrap up now".
+- The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
+  unless they say "finish this batch and wrap up" (2026-11-28): then the running agents
+  finish, nothing new is launched, and the handoff notes are written and committed
+  *while waiting*, so a cut-off chat still leaves a resumable repo.
+- After a stop the user comes back when the limit has reset and says "continue".
 
 ## 9. Handoff checklist (run at every stop)
 

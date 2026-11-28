@@ -101,9 +101,12 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-11-28, second chat of the day): batch 56 is done and committed. If a new
-chat finds this text, the agents below were cut off — check `git status`, run the verify
-command (`docs/playbook.md` §4) and commit what passes before relaunching.**
+**Wrap-up in progress (2026-11-28, second chat of the day): the user asked to let batches
+58 and 59 finish, launch nothing new, and stop (5-hour usage limit near; the user will say
+when to continue). Batches 56 and 57 are done and committed. If a new chat finds this
+text, the chat was cut off before batches 58 / 59 were committed: check `git status`, run
+the verify command (`docs/playbook.md` §4; for a staging file the `mwcc_try.py` line
+there), commit what passes (park or revert what does not), then go on with batch 60.**
 
 Next free batch number: **60**. "Large" function = 0x400 bytes or more.
 
