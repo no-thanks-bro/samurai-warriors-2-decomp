@@ -467,8 +467,31 @@ Number: `tools/dk.sh ninja progress`.
   a declared member. The reload model is guide §6 "Re-reads: when MWCC loads a value
   again". MovieTelop 0x1F0E30 improved to 96.2% and 0x1F1960 to 83 bad (was 88) — both
   now limited by GPR colouring. `staging/fixes/` is gone. Notes: `docs/notes/batch42.md`.
+- 2026-11-28: **Batch 43 (staging): `ModelSugo6.c` 47 / 57 (8,320 of 12,976 B = 64%)** —
+  harness re-run by the main session: exit 0, 47/47, jump table 0x38F080 (0x30) and the
+  "ModelSugo6.c" literal 0x38F0B0 (0xD) data OK. 20 attempted, 19 matched (16 on first
+  compile), +5,456 B, 15 runs (364 B/run), ~317k tokens. Parked: 0x2E9140 (96.2%, pragma
+  conflict: one ternary needs `opt_rebuildconditionals off`, another select in the same
+  function must not have it). Blocked: 0x2E6690 (needs the parked 0x2E64B0 as static C).
+  Not attempted: 0x2E88B0, 0x2E8B20, 0x2E7D30, 0x2E67E0, 0x2E72F0, 0x2E6990. Rodata range
+  for `config/units.csv`: 0x38F080–0x38F0C0 (`D_0038EFF0` stays extern). Promotion list:
+  `docs/notes/batch43.md`.
 
 ## Lessons learned
+
+- A pragma's state at the END of a function applies to all of it (an off/on pair inside
+  one body acts as on; an inline defined under the pragma does not carry it). So two
+  selects in one function that need opposite `opt_rebuildconditionals` settings cannot
+  both be satisfied by pragmas — new unsolved residual (ModelSugo6 0x2E9140).
+- `opt_rebuildconditionals off` is what adds the padding nops in a two-constant ternary
+  (`bne; nop; b; li; nop; li; nop`), and it adds them to every select in the function.
+- New idioms (`docs/notes/batch43.md`): bound first for an `slt at` loop test
+  (`(c ? 0x50 : 0x39) > i`); a u8-index form `D[0x2E73 + k * 0x30]` re-materialises the
+  base register where a struct lookup shares it with the pointer IV; `k >= 4 ? 4 : tbl[k]`
+  (constant arm first) for `slti v0; bnez v0`; a caller's `mov.s f12, f20` before calling
+  a function that never writes f12 means that function takes a float and passes it on.
+- Second session on a freshly opened unit: 364 B per run (vs 179 in the first) — the
+  first session's types pay off immediately.
 
 - A fix file's function-local `static const` table can land in the unit's C rodata range
   and break the link: when the table already exists in the asm data, reference it as an
