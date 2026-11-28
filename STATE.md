@@ -63,8 +63,8 @@ complete. **Progress: 11.345% — 1,030 / 4,974 game functions, 251,312 / 2,215,
 matching C inside the real build (51 C units), sha1 OK; all 51 units pass
 `mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 46).
 Waiting outside the build: `staging/PartsSugo6.c` (30+ of 87 functions, being extended
-by batch 47). `staging/ModelSugo6.c` is now obsolete (the unit is in `src/`); it is kept
-only until batch 47 ends, then delete it.
+by batch 49; 48 of 87 verified). `staging/ModelSugo6.c` was deleted after batch 47
+(the unit lives in `src/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -504,8 +504,33 @@ Number: `tools/dk.sh ninja progress`.
   `u8 f166`, `u8 f167`; several prototypes moved to `effect.h`, `model.h`, `types.h`,
   `MotionManager.h`; `BulletInst` is a typedef of `ModelInst`. Guide §2 has a new step on
   promoting a harness-only staging file. Notes: `docs/notes/batch46.md`.
+- 2026-11-28: **Batch 47 (staging): `PartsSugo6.c` 48 / 87 (18,416 of 66,352 B = 28%)** —
+  harness re-run by the main session: exit 0, 48/48, data OK. 19 attempted, 18 matched,
+  +15,504 B in 21 runs (~738 B/run), ~369k tokens. **The 0x810 family of six matched
+  through ONE macro** `PS_FRAME(name, id, wmin, wsub, xl, hmin, hsub, yt, u1..u3, v1..v3)`
+  (first member 3 runs, the five siblings in one run): a window frame drawn as 9
+  GS-packet sprites, modelled on SceneChapterTitle 0x355230. `static` 0x29BA10 (above
+  0x29C020). Parked: 0x29A6F0 (34.6%, the twin of StateConfig 0x1EA8C0). Not attempted:
+  0x29C020 (0x730, VU0; prep in the notes). Left: 17 functions < 0x400, 21 of ≥ 0x400
+  (try the `PS_FRAME` structure on 0x28DA20 first). Conflict to settle at promotion:
+  ModelSugo6.c declares `D_005C127A` / `7E` / `7F` as `u8[]`, PartsSugo6 needs the struct
+  `SgTurn D_005C127A`. Promotion list: `docs/notes/batch47.md`.
 
 ## Lessons learned
+
+- **A sibling family written as one macro** matched six 2 KB functions in four runs
+  (738 B per run for the batch — the best rate of the whole project). The original
+  source almost certainly used a macro or copy-paste here; when listings differ only in
+  immediates, write the family as a parameterised macro, not six hand-edited copies.
+- An already-matched function in ANOTHER unit can be the template for a large function
+  (SceneChapterTitle's frame drawer for PartsSugo6's): search matched code for the same
+  call sequence before drafting a large function from the listing.
+- An int argument set up after the float arguments is declared after the float
+  parameters (ints and floats use separate registers, so the callee's code is unchanged).
+- Small byte globals that the original re-reads after pointer stores need ONE struct
+  larger than 8 bytes (incomplete arrays stay cached; small sized arrays go gp-relative).
+- One field read twice: first read through the global member, second through a local
+  pointer to the sub-struct.
 
 - Promoting a from-scratch staging file is scriptable: a merge script maps the three
   placeholder kinds (plain asm, parked `#if 0`, blocked) onto the skeleton's
