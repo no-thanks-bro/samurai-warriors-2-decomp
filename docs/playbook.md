@@ -185,6 +185,11 @@ When the user says stop, wrap up, or that the usage limit is near:
   finish, nothing new is launched, and the handoff notes are written and committed
   *while waiting*, so a cut-off chat still leaves a resumable repo.
 - After a stop the user comes back when the limit has reset and says "continue".
+- When the limit cuts agents off and the user says "continue" in the **same** chat:
+  check `git status`, then resume each cut-off agent with `SendMessage` to its agent id
+  (it keeps its context; tell it to re-run the harness / build first and fix anything
+  half-written) instead of launching a fresh agent. In a new chat that is not possible —
+  verify what is on disk and write a fresh brief for the remainder.
 
 ## 9. Handoff checklist (run at every stop)
 
