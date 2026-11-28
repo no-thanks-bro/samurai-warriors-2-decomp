@@ -8,6 +8,7 @@
 #include "tu_0017BFE0.h" /* func_0017C0C0, func_0017C150, func_0017C250 */
 #include "Field.h"      /* func_0018FB90, func_0018FF00 */
 #include "SceneTitle.h"  /* func_002A8900, func_002A8980, func_002A8A20, func_002A8AA0 */
+#include "sc_ctrl.h"     /* this unit's functions other units call (batch 67) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */

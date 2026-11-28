@@ -81,6 +81,24 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    helpers that clash with what the moves put into headers. When a header gains a type or an
    inline, re-run the parked `nonmatching/` files of the units that include it: standalone ones
    with a local copy of the same name stop compiling (batch 60 fixed seven).
+4. **Parked files and variant files (tools, batch 67).**
+   - `tools/check_parked.sh [paths...]` (Git Bash; ~10 s for all 78 files): compiles every
+     `nonmatching/**/*.c` the way its header says - a `--variants` file (`//==` lines) against
+     `src/<Unit>.c`, a standalone file (`#include "common.h"`) by itself, a bare function
+     ("paste it over the INCLUDE_ASM line") as a one-version variants file against the unit -
+     and prints `OK <score>  <file>  [mode]  header <score in its comment>` or `BROKEN <file>
+     <first error>`, then a count. Report only (exit 0), not part of `tools/verify.sh`. Run it
+     after every shared-header change and repair what it reports (usually a dropped duplicate
+     declaration). `OK MATCH` = a parked attempt that matches as it is (Stage 0x195130 /
+     0x1954B0 do, but only with a static C callee in the same file - read the header).
+     `staging/nonmatching/<Unit>` paths work too (against `staging/<Unit>.c`).
+   - `tools/dk.sh python3 tools/gen_variants.py T.c [NAME=k1,k2 | NAME='*' ...] -o v.c` writes
+     one `--variants` file with every combination of the chosen spellings: the template has a
+     `//%% BASE` section (the function with `@{NAME}` placeholders), one `//%% NAME key` section
+     per spelling (the first key of a part is its default) and `//%%perm NAME` sections whose
+     lines (or `//--`-separated blocks) are permuted (keys = item orders `0123`, `1023` ...;
+     `'*'` = all). `--list` shows the parts; more than `--max` (200) versions is refused. Full
+     format in the script's docstring; §6 "Variant generators" says when it pays off.
 
 ## 3. The loop for one function
 
@@ -211,10 +229,11 @@ Shared declarations go to `include/`:
 | `include/FlagModel.h` | (batch 56) `int func_002EBE80(int type, int wait)` / `int func_002EBF80(void)` (FlagModel.c defines them; SceneTitle.c) |
 | `include/SceneTitle.h` | (batch 54) the flag-list functions `int func_002A8900(int)` / `func_002A8980(int, int)` / `func_002A8A20(int)` / `func_002A8AA0(int)` (1 = present or added, 0 = full; were `void` in types.h - sc_ctrl.c, ModelSugo6.c) and `void func_002A6DE0(void)` (StateDemo.c dropped its local copy); batch 55: `void func_002A7550(int i, s16 *r, int a, int c, int b)` (defined in SceneTitle.c, which dropped its forward declaration; PartsSugo6.c); batch 60: `func_002A8790` / `func_002A8CB0(int)` (sc_ctrl.c, StateBattle.c), `func_002A6910` / `6A80` / `6CD0` / `6D50` / `6E60` / `6F30` (StateShop.c); batch 65: `void func_002A6F90(void)` (StateConfig.c, SceneMugenSel.c) and `func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b)` (SceneMugenSel.c) |
 | `include/ScenePreBattle.h` | (batch 65) `func_002DA280(int ch, u8 side)` (StateShop.c 0x2E5BD0) |
+| `include/sc_ctrl.h`, `StateDemo.h`, `DistantView.h`, `PartsSugo6.h`, `ModelSugo6.h` | (batch 67, new; each included by its owner too, so the definitions are checked against it) StateBattle.c's local prototypes of those units: sc_ctrl `func_00181F90` / `1832F0` / `184EA0` / `184F10` / `185000` / `185A80` / `185AC0`; StateDemo `func_001C5F10` / `1C5F90` / `1C5FC0`; DistantView `func_0023AC90` / `0023BA50`, `func_0023ADC0` / `0023B120` / `func_0023B820(int)` (asm); PartsSugo6 `func_00292EA0` / `00293B20` / `0029C000`; ModelSugo6 `func_002E8A90` / `002E8CA0` / `func_002E9140(int load)` (ModelSugo6.c's forward declaration dropped). All `void`. The same batch added StateBattle.c's other prototypes to the existing owner headers: `Field.h` `func_0018C9A0` (asm) / `0018CB40` / `0018CBC0`; `Stage.h` `func_00193BC0`, `func_00193C00(f32)`, `func_001942F0`, `func_001943A0`, `func_00194420` (asm), `func_00196080`; `ModelManager.h` `func_001C55F0`; `effect.h` `func_001CDD10(int)` (asm), `func_001CE200`, `func_001CE460`, `func_001CFAC0(int)`; `StgTexture.h` `func_001FCC90`; `ev_config.h` `func_002176E0`; `SeManager.h` `func_00245970` / `002459C0` / `00245AD0`; `SceneTitle.h` `func_002A8DC0` / `002A8ED0`; `RelayCamera.h` `func_00343B20`, `int func_00343CA0(f32)`, `func_00343D60`, `func_00343F20`; `tu_00161620.h` `func_00161FA0(void *, void *, void *cam)` (asm); MotionManager.h see its row. StateBattle.c keeps only the prototypes of asm-only units |
 | `include/SceneMugenSel.h` | (batch 65) `func_00326250(int)` (asm), `func_00326E30` / `func_00326EE0` / `func_00326FC0` / `func_003270C0` (StateShop.c dropped its local copies; it keeps its own label `extern u8 D_005EC7C8[]` for the work block's `mode` byte) |
 | `include/BriefingCmnParts.h`, `StateBattle.h`, `StgTexture.h`, `ev_config.h`, `tu_001DDC50.h` | (batch 60, one or a few prototypes each) `func_0031DD50` (StateShop.c), batch 63 `func_0031DD70(..., u8 h)` (ScenePreBattle.c), batch 65 `func_0031DD00` (StateShop.c); `func_001DABD0` (StateDemo.c); `func_001FCB90` (asm; RelayCamera.c, StateBattle.c); `func_00217750`; `int func_001DE640(int *, float)` / `func_001DE780` (asm) / `int func_001DE880(float)` (StateBattle.c), batch 65 `func_001DDC50(int)` (asm; StateBattle.c). Also batch 60: `SeManager.h` `int func_00244080` / `func_002445C0` (StateShop.c), batch 65 `func_002440B0(int)` (StateShop.c), `SecretsScene.h` `func_001FA2B0` / `int func_001FA370(float)` / `int func_001FA550` / `int func_001FA5E0(int)` / `int func_001FA660` (StateBattle.c) |
 | `include/sugoroku.h` | (batch 55) the board-game state block `D_005BE140` (`extern u8 []`, owner tu_0028AFD0 is asm) + `SG_GAME`, its per-player records `SgPl` (0x30 at 0x2E50) / `SgGame` (`ord[4]` at 0x313A) and the bit byte `SgBits`; ModelSugo6.c and PartsSugo6.c (both still match). The turn bytes at 0x5C127A stay unit-local: ModelSugo6 needs incomplete arrays, PartsSugo6 one struct (`SgTurn`). effect.c still declares `extern u8 D_005BE140[]` itself (same type) |
-| `include/MotionManager.h` | (batch 26) the effect object `Eff` (0xC0) + pool `D_004BD2F0[]` + `Eff *func_001776A0(void)` (tu_00151020.c), the flag bytes `Flags4C4360 D_004C4360` / `D_004C45A0` (SecretsScene.c); batch 46: `void func_0017AD60(void)` (ModelSugo6.c); batch 56: `int func_0017ADF0(int i, int b, int w)` / `int func_0017AEF0(int i)` (SceneTitle.c, moved from MotionManager.c's local list); batch 60: `func_00177A20`, `func_00177C30`, `func_00178CC0(int)` (asm), `func_00179AD0` (RelayCamera.c, StateBattle.c) |
+| `include/MotionManager.h` | (batch 26) the effect object `Eff` (0xC0) + pool `D_004BD2F0[]` + `Eff *func_001776A0(void)` (tu_00151020.c), the flag bytes `Flags4C4360 D_004C4360` / `D_004C45A0` (SecretsScene.c); batch 46: `void func_0017AD60(void)` (ModelSugo6.c); batch 56: `int func_0017ADF0(int i, int b, int w)` / `int func_0017AEF0(int i)` (SceneTitle.c, moved from MotionManager.c's local list); batch 60: `func_00177A20`, `func_00177C30`, `func_00178CC0(int)` (asm), `func_00179AD0` (RelayCamera.c, StateBattle.c); batch 67: the camera as an incomplete type, `typedef struct MmCam MmCam;` (the layout stays in MotionManager.c as `struct MmCam {...}`) and `func_00179EC0(MmCam *)` / `func_0017A020(MmCam *, int)` / `func_0017A1F0(MmCam *)` - the old conflict (`Camera *` in RelayCamera.c, `void *` in PartsSugo6.c / effect.c / StateBattle.c) is closed by casts at the calls (`(MmCam *)&D_005F31A0`, `(MmCam *)s`, `(MmCam *)D_00524CE0`, `(MmCam *)&D_004C4130[k]`; same code); `func_001769A0(int)` / `func_00177CB0(f32)` / `func_00178440` (asm), `func_00178CA0` / `func_001798F0` / `func_001799A0(int)` (StateBattle.c) |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
@@ -1282,7 +1301,8 @@ two reads in the original and use this table:
   0;` (effect's form; 0x325B50); `u32 % 100 < 30 ? 2 : 3` gives the `divu` + `sltiu` (0x325E50).
 - *Variant generators* for functions made of independent parts with 2-4 spellings each: one small
   dictionary per part, all combinations into one `--variants` file (both multi-part functions of the
-  unit matched in 6-9 runs).
+  unit matched in 6-9 runs). Generic tool since batch 67: `tools/gen_variants.py` (§2 step 4), also
+  for statement permutations (`//%%perm` parts).
 
 **StateShop / StateBattle (batch 65; docs/notes/batch65.md)**
 - *A byte field passed to an `int` parameter is loaded out of order*: with `int` parameters for the

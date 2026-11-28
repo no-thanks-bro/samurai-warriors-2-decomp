@@ -58,8 +58,7 @@ void func_00105310(u64 *p, int a);
 u64 *func_00105510(void);
 void func_001055B0(u64 *p, int a);
 u64 func_00104F90(void *tim, int vram, int cbp, int a);
-u64 func_00105C70(u64 h, int a);
-void func_00105D10(u64 h, int a);
+/* func_00105C70 / func_00105D10: types.h (batch 67: the old local copies with other types dropped) */
 int func_003542E0(u64 h, Layer *l, int pass);
 void func_00354B20(Load *L);
 void func_00354D80(Load *L);

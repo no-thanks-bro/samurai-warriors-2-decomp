@@ -74,8 +74,7 @@ typedef struct {
 extern void func_00105670(u64 *);
 /* func_00106170 / func_00106210 / func_001062E0: types.h */
 /* func_00179AD0: MotionManager.h, func_001FCB90: StgTexture.h (batch 60) */
-extern void func_00179EC0(Camera *);
-extern void func_0017A1F0(Camera *);
+/* func_00179EC0 / func_0017A1F0: MotionManager.h on MmCam * (batch 67; Camera is cast) */
 extern u8 *func_002211D0(int, int);
 
 /* D_0039C650: types.h (batch 60) */
@@ -159,7 +158,7 @@ void func_00343BA0(Vec4s *pos, int idx, float rot) {
     D_0039C7F0 = 0;
     func_00343B00(r);
     r->cam = &D_005F31A0;
-    func_00179EC0(&D_005F31A0);
+    func_00179EC0((MmCam *)&D_005F31A0);
     func_00343B40(r->cam);
     r->pos = &D_005F3190;
     vu0CopyVector(r->pos, pos);
@@ -183,7 +182,7 @@ int func_00343CA0(float dt) {
 //@ func_00343D00 0x343D00
 void func_00343D00(void) {
     func_00343A10(&D_005F33E0);
-    func_0017A1F0(D_005F33E0.cam);
+    func_0017A1F0((MmCam *)D_005F33E0.cam);
     D_0039C650 = 2;
     func_00193B30(4, D_005F33E0.cam);
     D_0039C7F0 = D_0039C4C0;

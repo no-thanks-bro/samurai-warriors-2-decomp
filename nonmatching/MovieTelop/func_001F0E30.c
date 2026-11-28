@@ -24,6 +24,9 @@
    probably separate accesses MWCC did not merge), one here; (3) the parse loop reloads
    `lbu t3,0(t1)` at the top in the original, MWCC here reuses the loop-test load (andi).
    Parser for "[text:ruby]" groups and SJIS lead bytes (0x80-0x9F, 0xE0-0xEF, 0xFA-0xFC skip 2,
+   0xF0 = 2-byte escape). Found: `>= N && <= M` spelling of the SJIS ranges (35 -> 25 bad). */
+/* (batch 67: the two lines above were lost in batch 42, which left this comment open and the
+   whole function commented out - tools/check_parked.sh found it.) */
 extern u8 D_00582DC0[];
 extern u8 D_00582DC1[];
 extern int D_00582DA0[];

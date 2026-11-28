@@ -8,7 +8,7 @@
  * and run tools/dk.sh python3 tools/mwcc_try.py src/sc_ctrl.c -f func_0018B130 --short
  */
 //@ func_0018B130 0x18b130
-void func_0018B130(int id, int a1, int a2, int a3) {
+void func_0018B130(int id, int a1, int a2, u8 *a3) {   /* batch 67: u8 *a3 as src/sc_ctrl.c declares it (was int) */
     ScEnt *e = func_0018AEA0();
     if (e) {
         e->f0 = 1;

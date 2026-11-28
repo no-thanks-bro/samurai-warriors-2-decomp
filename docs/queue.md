@@ -42,7 +42,7 @@ Do NOT touch `staging/SceneStageSel.c` (batch 66 is writing it).
 Commit: `tools/commit_batch.sh build 65 "<what>" staging/SceneMugenSel.c staging/nonmatching/SceneMugenSel`.
 Expected from part 1: +27 functions, 58 C units.
 
-### [ ] 67 | real build | parked-file check, variant tool, header clean-up, ScenePreBattle group
+### [x] 67 | real build | parked-file check, variant tool, header clean-up, ScenePreBattle group
 
 Needs: 65 ticked.
 

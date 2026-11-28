@@ -22,6 +22,7 @@
 #include "types.h"
 #include "SceneTitle.h"   /* func_002A6DE0 */
 #include "StateBattle.h"  /* func_001DABD0 */
+#include "StateDemo.h"    /* this unit's functions other units call (batch 67) */
 
 /* MODE_NONE: include/types.h */
 

@@ -13,4 +13,12 @@ u8 func_00194C60(int i, int x, int z, void *p, u8 fl);     /* StgTexture.c */
 u8 func_00194D70(int x, int z);                            /* StgTexture.c */
 u8 func_00194DB0(int x, int z);                            /* StgTexture.c */
 
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_00193BC0(void);
+void func_00193C00(f32 t);
+void func_001942F0(void);
+void func_001943A0(void);
+void func_00194420(void);                                   /* asm, parked in nonmatching/Stage/ */
+void func_00196080(void);
+
 #endif /* STAGE_H */

@@ -5,6 +5,7 @@
 #include "macros.h"     /* SPR(), SCE_VIF1_SET_UNPACK */
 #include "ModelManager.h"
 #include "effect.h"
+#include "MotionManager.h" /* func_0017A1F0 (MmCam), batch 67 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
@@ -234,7 +235,7 @@ extern int D_0039C518;      /* .sbss */
 extern int D_0057EA2C[];    /* .bss, group 7's word (func_001CFCC0) */
 extern u8 D_00524CE0[];     /* .bss, 0x240 camera copy (func_001CFCC0) */
 extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
-void func_0017A1F0(void *cam);
+/* func_0017A1F0: MotionManager.h on MmCam * (batch 67; D_00524CE0 is cast) */
 u32 *func_001D0F10(u32 *p, void *node, int f);
 u32 *func_001D3420(u32 *p);
 u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
@@ -3369,7 +3370,7 @@ void func_001CFCC0(int a) {
         D_0039C4C0 = D_00524CE0;
         ((FxCam *)D_0039C4C0)->f224 = 0.2617994f;
         ((FxCam *)D_0039C4C0)->f220 = 0;
-        func_0017A1F0(D_00524CE0);
+        func_0017A1F0((MmCam *)D_00524CE0);
         func_001CF860();
         func_001D0230();
         func_001D0E10();
@@ -3418,7 +3419,7 @@ void func_001CFDB0(int a, int k) {
         }
         vu0AddVector(&((FxCam *)D_0039C4C0)->v1C0, &((FxCam *)D_0039C4C0)->v1C0, &e);
         vu0AddVector(&((FxCam *)D_0039C4C0)->v1D0, &((FxCam *)D_0039C4C0)->v1D0, &e);
-        func_0017A1F0(D_00524CE0);
+        func_0017A1F0((MmCam *)D_00524CE0);
         func_001CF860();
         func_001D0230();
         func_001D0E10();
@@ -3588,7 +3589,7 @@ void func_001D0540(void) {
     D_0039C4C0 = D_00524CE0; \
     ((FxCam *)D_0039C4C0)->f224 = 0.2617994f; \
     ((FxCam *)D_0039C4C0)->f220 = 0; \
-    func_0017A1F0(D_00524CE0); \
+    func_0017A1F0((MmCam *)D_00524CE0); \
     func_001CF860(); \
     func_001D0230(); \
     func_001D0E10(); \
@@ -3708,7 +3709,7 @@ void func_001D0C00(int a) {
     D_0039C4C0 = D_00524CE0;
     ((FxCam *)D_0039C4C0)->f224 = 0.2617994f;
     ((FxCam *)D_0039C4C0)->f220 = 0;
-    func_0017A1F0(D_00524CE0);
+    func_0017A1F0((MmCam *)D_00524CE0);
     func_001CF860();
     func_001D0230();
     func_001D0E10();

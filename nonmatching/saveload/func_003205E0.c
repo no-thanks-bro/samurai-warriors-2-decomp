@@ -79,24 +79,8 @@ extern IconSys D_0036E280[];
 extern int D_0039C2A0[2];   /* .sdata: sizes, indexed by SaveLoad.f80 */
 extern int D_0039C7CC;
 extern u8 D_004E5729[];
-/* 0x4E3090 block (owner unknown; tu_001B5390 has 20 users): 0x128-byte records from
-   +0x2574, indexed by the save slot / player (func_001B5750 sets f0..f8, func_001B5780
-   fC/f10). Only offsets are known. */
-typedef struct {
-    int f0, f4, f8, fC, f10;    /* +0x00 */
-    u8 pad14[0x11F - 0x14];
-    u8 f11F;                    /* +0x11F */
-    u8 f120;                    /* +0x120 */
-    u8 pad121[0x126 - 0x121];
-    u8 f126;                    /* +0x126 */
-    u8 pad127;
-} Ent128; /* 0x128 */
-typedef struct {
-    u8 pad[0x2574];
-    Ent128 e[1];
-} Big4E3090;
-extern u8 D_004E3090[];
-#define E3090(i) (((Big4E3090 *)D_004E3090)->e[i])
+/* The 0x4E3090 block (Ent128 / Big4E3090 / D_004E3090 / E3090) and func_00120C98 are in
+   types.h (batch 67: the local copies, redeclared since batch 23 / 37, dropped). */
 extern u8 D_005F4200[];
 extern u8 D_005C19D0[];
 extern u8 D_004E0BF4[];
@@ -170,7 +154,6 @@ int func_0023A6E0(void);
 void func_0023A6A0(int);
 u32 func_0023A780(void);
 int func_0023A7E0(void);
-void func_00120C98(u8 *dst, char *src);
 void func_0023A8C0(void *, int);
 void func_0023A900(int, int);
 void func_0023A940(int, u8 *);

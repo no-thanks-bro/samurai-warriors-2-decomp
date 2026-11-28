@@ -5,5 +5,6 @@
 #include "common.h"
 
 void func_001FCB90(void);   /* asm, parked in nonmatching/StgTexture/ (RelayCamera.c, StateBattle.c) */
+void func_001FCC90(void);   /* (StateBattle.c; batch 67) */
 
 #endif /* STGTEXTURE_H */

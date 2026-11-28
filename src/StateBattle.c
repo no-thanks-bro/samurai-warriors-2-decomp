@@ -34,6 +34,15 @@
 #include "StgTexture.h"   /* func_001FCB90 */
 #include "ev_config.h"    /* func_00217750 */
 #include "tu_001DDC50.h"  /* func_001DE640 / 0x1DE780 / 0x1DE880 */
+#include "Field.h"        /* func_0018C9A0 / 0x18CB40 / 0x18CBC0 (batch 67) */
+#include "ModelManager.h" /* func_001C55F0 (batch 67) */
+#include "RelayCamera.h"  /* func_00343B20 .. func_00343F20 (batch 67) */
+#include "tu_00161620.h"  /* func_00161FA0 (batch 67) */
+#include "DistantView.h"  /* func_0023AC90 .. func_0023BA50 (batch 67) */
+#include "ModelSugo6.h"   /* func_002E8A90 / 0x2E8CA0 / 0x2E9140 (batch 67) */
+#include "PartsSugo6.h"   /* func_00292EA0 / 0x293B20 / 0x29C000 (batch 67) */
+#include "StateDemo.h"    /* func_001C5F10 / 0x1C5F90 / 0x1C5FC0 (batch 67) */
+#include "sc_ctrl.h"      /* func_00181F90 .. func_00185AC0 (batch 67) */
 #include "StateBattle.h"
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
@@ -94,95 +103,42 @@ extern void *D_0057E58C[];
    func_00177C30 / func_00178CC0 / func_00179AD0: MotionManager.h; func_001CF320 /
    func_001CF4E0: effect.h; func_001FCB90: StgTexture.h; func_00217750: ev_config.h;
    func_002A8790 / func_002A8CB0: SceneTitle.h; func_001FA2B0 .. func_001FA660:
-   SecretsScene.h; func_001DE640 / 0x1DE780 / 0x1DE880: tu_001DDC50.h) */
+   SecretsScene.h; func_001DE640 / 0x1DE780 / 0x1DE880: tu_001DDC50.h). Batch 67 moved the
+   56 functions of other C units (defined there, or INCLUDE_ASM in a C unit) to the owners'
+   headers included above; the camera functions take MotionManager.h's MmCam (cast). Left
+   here: the functions of asm-only units. */
 void func_001D83F0(void);
-void func_00245970(void);
 void func_003434B0(void);
 void func_0021CBC0(void);
 void func_00204730(void);
 void func_0021F920(void);
-void func_0023BA50(void);
-void func_00343B20(void);
 void func_00255030(void);
 void func_001A4460(void);
-void func_00184EA0(void);
-void func_001CE460(void);
-void func_002A8ED0(void);
 void func_002AF830(void);
-void func_00184F10(void);
-void func_001942F0(void);
-void func_0018CB40(void);
-void func_00292EA0(void);
-void func_00293B20(void);
 Chara *func_0024A580(Chara *c);
 void func_002526A0(int i, int k);
 void func_00252940(int i, int k, int f);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_00252D40(int i, int k);
-void func_001C5F10(void);
-void func_001C5F90(void);
 void func_0021DA50(void);
-void func_00193C00(f32 t);
 void func_001C32E0(void);
-void func_001832F0(void);
-void func_001769A0(int k);
-void func_00177CB0(f32 t);
 void func_00343530(f32 t);
 void func_0021FE00(void);
-int func_00343CA0(f32 t);
-void func_00343F20(void);
-void func_00181F90(void);
 int func_0016B260(Chara *c);
-void func_00178440(void);
-void func_00193BC0(void);
-void func_00245AD0(void);
-void func_0023B120(void);
-void func_00196080(void);
-void func_00178CA0(void);
-void func_001FCC90(void);
 void func_003435A0(int a, int b);
-void func_001CFAC0(int a);
-void func_001798F0(void);
-void func_00343D60(void);
-void func_0023B820(int k);
-void func_001799A0(int k);
 void func_00221AA0(void);
 void func_00204A20(void);
 void func_0021DB60(void);
-void func_001C5FC0(void);
-void func_002E9140(int load);
-void func_002E8CA0(void);
-void func_0029C000(void);
 void func_0028C210(void);
-void func_0017A020(void *cam, int k);
-void func_00161FA0(void *a, void *b, void *cam);
-void func_0017A1F0(void *cam);
-void func_00179EC0(void *cam);
 void func_001A4F70(void);
 void func_0021CB20(int k);
-void func_001CDD10(int a);
-void func_0018C9A0(void);
 void func_0021F700(void);
-void func_00194420(void);
-void func_001C55F0(void);
-void func_00185AC0(void);
-void func_00185A80(void);
-void func_0023AC90(void);
-void func_002176E0(void);
-void func_001CE200(void);
-void func_001943A0(void);
-void func_002A8DC0(void);
-void func_0023ADC0(void);
-void func_00185000(void);
 void func_00204350(void);
-void func_002459C0(void);
 void func_00343410(int k);
 void func_00254E80(void);
 void func_0021F9B0(void);
 void func_0031EAC0(void);
-void func_0018CBC0(void);
-void func_002E8A90(void);
 void func_0028A490(int k);
 void func_001DE8B0(void);       /* tu_001DE8B0 */
 void func_0031DFC0(int a);      /* (asm; batch 65) */
@@ -892,19 +848,19 @@ void func_001DA950(void) {
 //@ func_001DAA90 0x1DAA90
 void func_001DAA90(void) {
     if (D_004E2F70[0] & 2) {
-        func_0017A020(&D_004C4130[0], 0);
+        func_0017A020((MmCam *)&D_004C4130[0], 0);
         func_00161FA0(&D_004C3F50[0], &D_00484350[0], &D_004C4130[0]);
         D_004C4360.b0 = 1;
-        func_0017A1F0(&D_004C4130[0]);
-        func_0017A020(&D_004C4130[1], 1);
+        func_0017A1F0((MmCam *)&D_004C4130[0]);
+        func_0017A020((MmCam *)&D_004C4130[1], 1);
         func_00161FA0(&D_004C3F50[1], &D_00484350[1], &D_004C4130[1]);
         D_004C45A0.b0 = 1;
-        func_0017A1F0(&D_004C4130[1]);
+        func_0017A1F0((MmCam *)&D_004C4130[1]);
     } else {
-        func_00179EC0(&D_004C4130[0]);
+        func_00179EC0((MmCam *)&D_004C4130[0]);
         func_00161FA0(&D_004C3F50[0], &D_00484350[0], &D_004C4130[0]);
         D_004C4360.b0 = 1;
-        func_0017A1F0(&D_004C4130[0]);
+        func_0017A1F0((MmCam *)&D_004C4130[0]);
     }
     D_0039C4C0 = &D_004C4130[0];
 }

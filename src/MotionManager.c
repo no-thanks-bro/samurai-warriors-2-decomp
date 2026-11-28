@@ -627,7 +627,7 @@ static void func_00179D50(MmMat *m, Vec *pos, Vec *dir, Vec *up) {
 }
 
 /* camera object (the D_0039C4C0 kind): view / projection matrices, eye, target */
-typedef struct {
+struct MmCam {   /* typedef in MotionManager.h (batch 67) */
     MmMat m00;          /* 0x000 view */
     MmMat m40;          /* 0x040 */
     MmMat m80;          /* 0x080 */
@@ -660,7 +660,7 @@ typedef struct {
     u8 pad231[7];
     f32 f238;           /* 0x238 */
     f32 f23C;           /* 0x23C */
-} MmCam;
+};
 /* D_00377170 (.rodata vector): include/types.h */
 f32 func_00136FF0(f32 a);
 f32 func_00100FA0(void);

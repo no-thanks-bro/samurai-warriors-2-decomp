@@ -16,5 +16,7 @@ void func_001C40D0(void);
 int func_001C4BD0(int i, int alt, int wait);
 int func_001C4CF0(int i);
 void func_001C5490(void);
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_001C55F0(void);
 
 #endif /* MODELMANAGER_H */

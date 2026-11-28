@@ -10,4 +10,10 @@ typedef struct {
 
 void func_00343BA0(Vec4s *pos, int idx, float rot);   /* (Field.c 0x18FCA0) */
 
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_00343B20(void);
+int func_00343CA0(f32 dt);
+void func_00343D60(void);
+void func_00343F20(void);
+
 #endif /* RELAYCAMERA_H */

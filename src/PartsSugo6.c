@@ -44,7 +44,9 @@
 #include "SceneTitle.h" /* func_002A7550 */
 #include "sugoroku.h" /* SgPl / SgGame, D_005BE140 */
 #include "cmnparts.h" /* CpBuf / CpEnt / CP_IMG and the func_001B0E20 .. func_001B1970 draws */
+#include "MotionManager.h" /* func_00179EC0 / func_0017A1F0 (MmCam), batch 67 */
 #include "font.h"     /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
+#include "PartsSugo6.h" /* this unit's functions other units call (batch 67) */
 
 /* sprite rectangle: x, y, w, h */
 typedef s16 PsRect[4];
@@ -217,7 +219,7 @@ int func_00104D50(void *tim, int cbp);
 void func_002FB870(u64 *p, int i, int a, int b, int c, int d, int e, int f); /* tu_002F9D10 (asm) */
 /* font.c (asm): func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
    D_0047C0B4, D_0047C0C0 / C4: font.h (batch 63) */
-void func_0017A1F0(void *cam);      /* MotionManager.c (MmCam *) */
+/* func_0017A1F0 / func_00179EC0: MotionManager.h on MmCam * (batch 67; PsSub * is cast) */
 /* func_001CF320: effect.h (batch 60) */
 void func_002E8E70(void);           /* ModelSugo6.c */
 extern int D_0047C0B8[];            /* font.c .bss draw state (only user) */
@@ -270,7 +272,6 @@ void func_0019D0B0(void *buf, int n);                                   /* (asm)
 /* tu_0028CC60 (asm, probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
 extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */
-void func_00179EC0(void *cam);  /* MotionManager.c (MmCam *): camera defaults */
 void func_00299BF0(u8 a);       /* this unit (asm): board-UI mode switch (0 .. 0xE) */
 void func_002E8D30(f32 t);      /* ModelSugo6.c */
 
@@ -1651,7 +1652,7 @@ void func_0029BD70(void) {
     func_00101440(1);
     D_005C1290.f588 = 0;
     D_005C1290.s.f507 = 0;
-    func_00179EC0(s);
+    func_00179EC0((MmCam *)s);
     D_005C1290.s.at[0] = 0.0f;
     D_005C1290.s.at[1] = 0.0f;
     D_005C1290.s.at[2] = 0.0f;
@@ -1714,7 +1715,7 @@ void func_0029C750(void) {
     PsSub *s = &D_005C1290.s;
     if (D_005C1290.s.f507 == 5) {
         func_002E8E70();
-        func_0017A1F0(s);
+        func_0017A1F0((MmCam *)s);
         func_001CF320();
     }
 }

@@ -55,5 +55,19 @@ void func_00177A20(void);
 void func_00177C30(void);
 void func_00178CC0(int k);          /* asm */
 void func_00179AD0(void);           /* (RelayCamera.c) */
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_001769A0(int k);          /* asm */
+void func_00177CB0(f32 t);          /* asm */
+void func_00178440(void);           /* asm */
+void func_00178CA0(void);
+void func_001798F0(void);
+void func_001799A0(int k);
+/* (batch 67) the camera object (0x240 bytes; its layout is in MotionManager.c, the other units
+ * only pass a pointer: RelayCamera.c's Camera, PartsSugo6.c's PsSub, effect.c's copy D_00524CE0,
+ * StateBattle.c's Rec240 D_004C4130[] - each casts) */
+typedef struct MmCam MmCam;
+void func_00179EC0(MmCam *c);       /* camera defaults (eye, far clip ...) */
+void func_0017A020(MmCam *c, int k);
+void func_0017A1F0(MmCam *c);       /* view / projection matrices from eye and target */
 
 #endif /* MOTIONMANAGER_H */

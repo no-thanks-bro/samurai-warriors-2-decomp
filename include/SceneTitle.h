@@ -25,5 +25,8 @@ void func_002A6F30(void);
 /* (batch 65) SceneMugenSel.c; func_002A6F90 also StateConfig.c */
 void func_002A6F90(void);
 void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b);
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_002A8DC0(void);
+void func_002A8ED0(void);
 
 #endif /* SCENETITLE_H */

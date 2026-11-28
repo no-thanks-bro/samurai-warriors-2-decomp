@@ -37,5 +37,10 @@ void func_001CF6C0(u8 s);                             /* (tu_00167600, asm) */
 extern void *D_0057E1B0[];      /* .bss, 4 texture slots for ids 13..16, right after D_0057E0B0 */
 void func_001CF320(void);       /* (PartsSugo6.c) */
 void func_001CF4E0(int k);
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_001CDD10(int a);      /* asm */
+void func_001CE200(void);
+void func_001CE460(void);
+void func_001CFAC0(int a);
 
 #endif /* EFFECT_H */

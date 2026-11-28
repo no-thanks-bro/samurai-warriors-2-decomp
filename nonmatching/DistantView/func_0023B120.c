@@ -31,7 +31,7 @@ extern u32 func_00100FB0(void);
 extern u8 *func_002211D0(int, int);
 extern void func_001D0060(int);
 extern int D_0039C650;
-extern f32 D_0039C648;
+/* D_0039C648: types.h (f32 [2]; batch 67: the local `f32` copy dropped, read as [0]) */
 #define Q32(v) (*q++ = (u32)(v))
 #define Q64(v) (*(u64 *)q = (v), q += 2)
 static inline f32 dv_min(f32 a, f32 b) {
@@ -147,7 +147,7 @@ void func_0023B120(void) {
         p->y += v0;
         *st = *(DvST *)p;
     }
-    a = D_0039C648;
+    a = D_0039C648[0];
     rgb = func_002211D0(7, 0);
     pk->v[0].xyz[3] = pk->v[1].xyz[3] = (int)dv_max(0.0f, dv_min(255.0f, 255.0f * (1.0f - a))) << 4;
     for (i = 0; i < 18; i += 2) {

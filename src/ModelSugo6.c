@@ -35,6 +35,7 @@
 #include "MotionManager.h" /* func_0017AD60 */
 #include "SceneTitle.h"    /* func_002A8900, func_002A8980, func_002A8A20 */
 #include "sugoroku.h"      /* SgPl / SgGame, D_005BE140 */
+#include "ModelSugo6.h"    /* this unit's functions other units call (batch 67; func_002E9140 was a forward declaration here) */
 
 /* object with one model instance, 0x1E0 bytes (func_002E6370) */
 typedef struct {
@@ -137,7 +138,6 @@ void func_002E8170(int a, int b);
 void func_002E8570(void);
 void func_002E88B0(void);
 void func_002E6990(int i);
-void func_002E9140(int load);
 extern u8 D_005C127A[];          /* .bss u8[4]: player order (?) */
 extern u8 D_005C127E[];          /* .bss byte: current turn index into D_005C127A (?) */
 void func_002E9060(void);

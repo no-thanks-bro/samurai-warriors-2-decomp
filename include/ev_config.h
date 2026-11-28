@@ -5,5 +5,6 @@
 #include "common.h"
 
 void func_00217750(void);   /* (StateBattle.c) */
+void func_002176E0(void);   /* (StateBattle.c; batch 67) */
 
 #endif /* EV_CONFIG_H */

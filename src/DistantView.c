@@ -18,6 +18,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "vu0.h"
+#include "DistantView.h"  /* this unit's functions other units call (batch 67) */
 
 extern void *D_0039C698[2];
 extern int D_0039C110[2];

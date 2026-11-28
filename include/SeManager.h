@@ -19,5 +19,9 @@ void func_00245A50(int a);                                 /* (StateConfig.c) */
 int func_00244080(void);                                   /* (StateShop.c) */
 void func_002445C0(void);                                  /* (StateShop.c) */
 void func_002440B0(int id);                                /* (StateShop.c, batch 65) */
+/* (batch 67, moved from StateBattle.c's local list) */
+void func_00245970(void);
+void func_002459C0(void);
+void func_00245AD0(void);
 
 #endif /* SEMANAGER_H */
