@@ -167,7 +167,7 @@ void func_00352620(void);
 void func_00146630(u8 *str, int x, int y, int a, int b);
 void func_001475B0(u8 *dst, u8 *src, int w, int *pw, int *ph);
 void func_001A9920(int x, int y, int a2, int w, int h, int a5, int a6);
-void func_0030B380(u8 *str, int x, int y, int a, int b, float scale);
+/* func_0030B380: types.h (batch 73: void *s) */
 void func_0030F810(int x, int y, int a2, int w, int h, int a5, int a6);
 extern char D_00398C30[];   /* "%2d:%02d:%02d" */
 extern char D_00398C40[];   /* "%d:" */

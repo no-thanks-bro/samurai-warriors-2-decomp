@@ -318,8 +318,10 @@ typedef struct {
     u16 f2;             /* 0x2 stage texture set: LINKDATA BNS 0x58D + f2 (StgTexture.c) */
     u8 f04;             /* 0x4 picture: image 0x30 + f04 (SceneStageSel.c 0x2B0670; batch 69) */
     u8 pad5;
-    u8 f06;             /* 0x6 (sc_ctrl.c 0x183200) */
-    u8 pad7[0x64 - 7];
+    u8 f06;             /* 0x6 (sc_ctrl.c 0x183200); the stage's rank-star count (SceneStageSel.c 0x2B4460) */
+    u8 pad7;
+    u8 f08;             /* 0x8 image of the stage's list entry (SceneStageSel.c 0x2B4460; batch 73) */
+    u8 pad9[0x64 - 9];
 } Info64; /* 0x64 */
 extern Info64 *D_004C7844[];
 
@@ -744,5 +746,12 @@ extern char *D_0037FAE0[];                  /* .rodata string pointer table (Sce
 void func_001A4910(int a);                  /* tu_001A1EB0, asm (StateDemo.c) */
 /* batch 73 (SceneCharaSel.c promoted; moved from the other units' local copies) */
 void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* frame, tu_001A8A00, asm (PartsSugo6.c, SceneTitle.c) */
+void func_0030B380(void *s, int x, int y, int a, int b, f32 sc);   /* text, tu_0030B0B0, asm (SceneTitle.c, SceneStageSel.c) */
+/* a byte of eight one-bit flags (the name is StateShop.c's, where it came from) and the game-state
+   flag byte 0x4E18C8 (bit 0: StateShop's first visit; SceneStageSel.c func_002B5D10 tests it) */
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} ShopBits;
+extern ShopBits D_004E18C8[];
 
 #endif /* TYPES_H */

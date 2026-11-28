@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Per-block store listing of a phase switch / store blast, with the interpolator commands
+drafted as C (batch 73; batch 71's scratch_b71/cases.py + order.py made general).
+
+    tools/dk.sh python3 tools/case_stores.py 0x2B5D10 --reg s1=W:0x5C1D30 --reg s0=O:0x5C1830 \
+        --rec W.lerp=8,0x14,22 --rec O.lerp=0x10,0x14,1 [--member W.phase=0x1C0 ...] [--draft]
+
+funcasm.py's listing of the function is split at its labels; per block every store is printed
+as `name = value` (constants tracked through `addiu r, zero, imm` / `daddu r, zero, zero` /
+register copies; a value the tool cannot follow shows as ?reg), calls and branches in between.
+Bases: `--reg REG=NAME:ADDR` (a register that holds &NAME = ADDR for the whole function, e.g.
+`SsWork *const w = &W;` in s1) and every folded `%lo(D_X)` store whose D_X lies in
+[ADDR, ADDR+0x1000). `--rec NAME.f=OFF,SIZE,COUNT` names records of the StLerp layout (0x14:
+cur[4], tgt[4], a0, a1, len, time) inside a base; `--member NAME.f=OFF` names single members.
+The jump table entries that point at a block (any jtbl in asm/data/ whose `.word .L...` are
+labels of this function) are printed with the block: `case k`.
+
+Per block, `last:` lists the records in the order of their LAST store (batch 71: writing the
+commands in that order placed all 522 stores of SceneMugenSel 0x326250 at the first compile),
+and --draft prints C for the block: each record's stores as put / at / to commands
+(`X_put(&w->lerp[k], x, y, w, h, a)` = cur + tgt + a0 + a1 + len 0 + time 0, `X_at(..., a)` =
+cur + a0 + time 0, `X_to(..., a, n)` = tgt + a1 + len), other members as plain stores, all in
+last-store order, the block's calls (`func_X(...);`) where they fall. Records whose stores fit
+none of the three are printed field by field; a value the tool could not follow is `?reg`.
+`last nonzero:` / --nonzero: the order of each record's last store of a NONZERO value - use it
+for a block with a call in it, where MWCC sinks every `$zero` store down to the call (batch 73:
+SceneStageSel 0x2B5D10's case 1 matched only in this order).
+"""
+import argparse
+import glob
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LERP = {0: "cur[0]", 2: "cur[1]", 4: "cur[2]", 6: "cur[3]", 8: "tgt[0]", 10: "tgt[1]",
+        12: "tgt[2]", 14: "tgt[3]", 16: "a0", 17: "a1", 18: "len", 19: "time"}
+
+
+def parse_args():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("func")
+    ap.add_argument("--reg", action="append", default=[], help="REG=NAME:ADDR")
+    ap.add_argument("--rec", action="append", default=[], help="NAME.f=OFF,SIZE,COUNT")
+    ap.add_argument("--member", action="append", default=[], help="NAME.f=OFF")
+    ap.add_argument("--draft", action="store_true", help="print a C draft per block")
+    ap.add_argument("--prefix", default="ss", help="name prefix of the put / at / to inlines (default ss)")
+    ap.add_argument("--nonzero", action="store_true",
+                    help="draft in the order of the last store of a NONZERO value (stores of $zero "
+                         "float to the end of a block before a call; batch 73)")
+    return ap.parse_args()
+
+
+def main():
+    a = parse_args()
+    regs0 = {}
+    bases = {}
+    for r in a.reg:
+        reg, _, rest = r.partition("=")
+        name, _, addr = rest.partition(":")
+        regs0[reg] = name
+        bases[name] = int(addr, 16)
+    recs = []
+    for r in a.rec:
+        nm, _, rest = r.partition("=")
+        base, _, field = nm.partition(".")
+        off, size, cnt = [int(x, 0) for x in rest.split(",")]
+        recs.append((base, field, off, size, cnt))
+    members = {}
+    for m in a.member:
+        nm, _, off = m.partition("=")
+        base, _, field = nm.partition(".")
+        members[(base, int(off, 0))] = field
+
+    out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "funcasm.py"), a.func, "--raw"],
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT).stdout.decode("latin-1")
+    lines = out.splitlines()
+    m = re.match(r"# (\w+) @ (0x[0-9A-Fa-f]+), size (0x[0-9a-fA-F]+)", lines[0]) if lines else None
+    if not m:
+        sys.exit(out)
+    fstart, fsize = int(m.group(2), 16), int(m.group(3), 16)
+    labels = set()
+    for line in lines:
+        mm = re.match(r"^\.L([0-9A-F]+):", line)
+        if mm:
+            labels.add(int(mm.group(1), 16))
+    # jump tables pointing into this function
+    cases = {}
+    for path in glob.glob(os.path.join(ROOT, "asm", "data", "*.s")):
+        tbl, k = None, 0
+        for line in open(path, encoding="latin-1"):
+            mm = re.match(r"\s*dlabel (jtbl_\w+)", line)
+            if mm:
+                tbl, k = mm.group(1), 0
+                continue
+            mm = re.search(r"\.word \.L([0-9A-F]+)", line)
+            if mm and tbl:
+                t = int(mm.group(1), 16)
+                if fstart <= t < fstart + fsize:
+                    cases.setdefault(t, []).append("%s case %d" % (tbl, k))
+                k += 1
+            elif tbl and "enddlabel" in line:
+                tbl = None
+
+    def name_of(base, off):
+        for b, f, o, size, cnt in recs:
+            if b == base and o <= off < o + size * cnt:
+                k, r = divmod(off - o, size)
+                return ("%s.%s[%d]" % (b, f, k), LERP.get(r, "+%x" % r) if size == 0x14 else "+%x" % r)
+        if (base, off) in members:
+            return (base, members[(base, off)])
+        return (base, "f%X" % off)
+
+    blocks = [["entry", None, []]]
+    regs = dict((r, ("BASE", n)) for r, n in regs0.items())
+    regs["zero"] = 0
+    clobber = 0
+    for line in lines[1:]:
+        if clobber:
+            clobber -= 1
+            if clobber == 0:
+                for r in list(regs):
+                    if r in ("v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5",
+                             "t6", "t7", "t8", "t9", "at"):
+                        regs.pop(r, None)
+        mm = re.match(r"^\.L([0-9A-F]+):", line)
+        if mm:
+            blocks.append([".L%s" % mm.group(1), int(mm.group(1), 16), []])
+            continue
+        mm = re.match(r"^\s*([0-9A-F]{6})\s+(\S+)\s*(.*)$", line)
+        if not mm:
+            continue
+        addr, op, args = mm.groups()
+        args = args.split("#")[0].strip().replace("$", "")
+        ops = [x.strip().lstrip("$") for x in re.split(r",\s*", args)] if args else []
+        ev = blocks[-1][2]
+        if op == "addiu" and len(ops) == 3 and ops[1] == "zero":
+            regs[ops[0]] = int(ops[2], 0)
+        elif op in ("daddu", "addu", "or") and len(ops) == 3 and ops[1] == "zero" and ops[2] == "zero":
+            regs[ops[0]] = 0
+        elif op in ("daddu", "addu", "or") and len(ops) == 3 and ops[2] == "zero":
+            regs[ops[0]] = regs.get(ops[1], "?" + ops[1])
+        elif op in ("sh", "sb", "sw"):
+            mo = re.match(r"(-?0x[0-9A-Fa-f]+|-?\d+|%lo\((\w+)\))\((\w+)\)", ops[1])
+            target = None
+            if mo:
+                off, sym, breg = mo.groups()
+                if sym:
+                    sa = re.search(r"_([0-9A-F]{8})$", sym)
+                    sa = int(sa.group(1), 16) if sa else None
+                    best = None
+                    for bn, ba in bases.items():   # the nearest base below the address
+                        if sa is not None and ba <= sa < ba + 0x1000 and (best is None or ba > best[1]):
+                            best = (bn, ba)
+                    if best:
+                        target = name_of(best[0], sa - best[1])
+                    if target is None:
+                        target = (sym, "")
+                else:
+                    bv = regs.get(breg)
+                    if isinstance(bv, tuple) and bv[0] == "BASE":
+                        target = name_of(bv[1], int(off, 0))
+            if target is None:
+                ev.append(("raw", "%s %s %s" % (addr, op, args)))
+                continue
+            v = regs.get(ops[0], "?" + ops[0])
+            if isinstance(v, int):
+                if op == "sh":
+                    v &= 0xFFFF
+                    v = v - 0x10000 if v & 0x8000 else v
+                elif op == "sb":
+                    v &= 0xFF
+            ev.append(("st", addr, op, target, v))
+        elif op == "jal" or op.startswith("b") or op in ("jr", "lw", "lbu", "lh", "lhu"):
+            ev.append(("raw", "%s %s %s" % (addr, op, args)))
+            if op == "jal":
+                clobber = 2     # after the delay-slot instruction
+            elif op in ("lw", "lbu", "lh", "lhu"):
+                regs[ops[0]] = "?" + ops[0]
+        else:
+            if ops and op not in ("sq", "sd", "nop", "mtc1", "swc1") and ops[0] in regs and ops[0] not in regs0:
+                regs[ops[0]] = "?" + ops[0]
+
+    def fmt(v):
+        if isinstance(v, int):
+            return hex(v) if v >= 0 else "-" + hex(-v)
+        return str(v)
+
+    for lab, laddr, ev in blocks:
+        sts = [e for e in ev if e[0] == "st"]
+        if not ev:
+            continue
+        tag = ("  <- " + ", ".join(cases[laddr])) if laddr in cases else ""
+        print("--- %s%s" % (lab, tag))
+        for e in ev:
+            if e[0] == "raw":
+                print("  %s" % e[1])
+            else:
+                _, addr, op, (rec, fld), v = e
+                print("  %s %s %s%s = %s" % (addr, op, rec, ("." + fld) if fld else "", fmt(v)))
+        if not sts:
+            continue
+        last, first, lastnz = {}, {}, {}
+        for i, (_, _, _, (rec, fld), v) in enumerate(sts):
+            key = rec if "[" in rec or rec.endswith("lerp") else rec + "." + fld
+            last[key] = i
+            first.setdefault(key, i)
+            if v != 0:
+                lastnz[key] = i
+        for k in last:
+            lastnz.setdefault(k, last[k])
+        print("  last : " + " ".join("%s@%d" % (k, last[k]) for k in sorted(last, key=last.get)))
+        print("  last nonzero: " + " ".join("%s@%d" % (k, lastnz[k]) for k in sorted(lastnz, key=lastnz.get)))
+        print("  first: " + " ".join(k for k in sorted(first, key=first.get)))
+        if not a.draft:
+            continue
+        print("  draft:")
+        # calls: a command whose last store comes after a call follows it in the source (a
+        # store in the call's delay slot still counts as before it)
+        calls = []
+        for e in ev:
+            if e[0] == "raw" and " jal " in " %s " % e[1]:
+                ja = int(e[1].split()[0], 16)
+                calls.append([sum(1 for s_ in sts if int(s_[1], 16) <= ja + 4), e[1].split()[-1]])
+        order = lastnz if a.nonzero else last
+        for k in sorted(order, key=order.get):
+            while calls and calls[0][0] <= last[k]:
+                print("    %s(...);" % calls.pop(0)[1])
+            fs = {}
+            for _, _, _, (rec, fld), v in sts:
+                kk = rec if "[" in rec or rec.endswith("lerp") else rec + "." + fld
+                if kk == k:
+                    fs[fld] = v
+            if not ("[" in k or k.endswith("lerp")):
+                print("    %s = %s;" % (k.replace(".", "->", 1) if not k.startswith("D_") else k, fmt(list(fs.values())[-1])))
+                continue
+            cur = [fs.get("cur[%d]" % i) for i in range(4)]
+            tgt = [fs.get("tgt[%d]" % i) for i in range(4)]
+            kb, kf = k.split(".", 1)
+            kf, _, kn = kf.partition("[")
+            one = any(b == kb and f == kf and cnt == 1 for b, f, o, size, cnt in recs)
+            ref = "&%s->%s" % (kb.lower(), kf) if one else "&%s->%s[%s" % (kb.lower(), kf, kn)
+            keys = set(fs)
+            p = a.prefix
+            put = set(LERP.values())
+            at = {"cur[0]", "cur[1]", "cur[2]", "cur[3]", "a0", "time"}
+            to = {"tgt[0]", "tgt[1]", "tgt[2]", "tgt[3]", "a1", "len"}
+            if keys == put and cur == tgt and fs["a0"] == fs["a1"] and fs["len"] == 0 and fs["time"] == 0:
+                print("    %s_put(%s, %s, %s);" % (p, ref, ", ".join(fmt(x) for x in cur), fmt(fs["a0"])))
+            elif keys == at | to and fs["time"] == 0:
+                print("    %s_at(%s, %s, %s);" % (p, ref, ", ".join(fmt(x) for x in cur), fmt(fs["a0"])))
+                print("    %s_to(%s, %s, %s, %s);" % (p, ref, ", ".join(fmt(x) for x in tgt), fmt(fs["a1"]), fmt(fs["len"])))
+            elif keys == at and fs["time"] == 0:
+                print("    %s_at(%s, %s, %s);" % (p, ref, ", ".join(fmt(x) for x in cur), fmt(fs["a0"])))
+            elif keys == to:
+                print("    %s_to(%s, %s, %s, %s);" % (p, ref, ", ".join(fmt(x) for x in tgt), fmt(fs["a1"]), fmt(fs["len"])))
+            else:
+                print("    /* %s: %s */" % (k, ", ".join("%s = %s" % (f, fmt(v)) for f, v in fs.items())))
+        for c in calls:
+            print("    %s(...);" % c[1])
+
+
+if __name__ == "__main__":
+    main()

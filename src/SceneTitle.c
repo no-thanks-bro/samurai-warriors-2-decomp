@@ -448,7 +448,7 @@ extern char *D_00398228[];
 char *func_0019D0B0(void *buf, int n);
 char *func_0019D410(void *buf, u8 i);
 char *func_0019D4B0(void *buf, u8 i);
-void func_0030B380(void *s, int x, int y, int a, int b, f32 sc);
+/* func_0030B380: types.h (batch 73) */
 void func_0030B220(void *s, int x, int y, int a, int b, f32 sc);
 u16 func_0019D220(u8 i);
 u16 func_0019D1E0(u8 i);

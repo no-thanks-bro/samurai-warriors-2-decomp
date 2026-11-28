@@ -79,12 +79,9 @@ typedef struct {
 #define GS  ((GameState *)&D_004DEAB0)
 #define SGS ((ShopGs *)&D_004DEAB0)
 
-/* flag byte 0x4E18C9. func_002E35F0 reads two bits through a cast, `((ShopBits *)X)->b4`:
-   each bit gets its own hoisted `lbu`; `X[0].b4` / `X->b4` load the byte once and add an
-   `andi 0xFF` per bit */
-typedef struct {
-    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
-} ShopBits;
+/* flag byte 0x4E18C9 (ShopBits: types.h since batch 73). func_002E35F0 reads two bits through a
+   cast, `((ShopBits *)X)->b4`: each bit gets its own hoisted `lbu`; `X[0].b4` / `X->b4` load the
+   byte once and add an `andi 0xFF` per bit */
 
 /* the pads at 0x43FA00 (Pad68 D_0043FA00[]) and padn_ok / padn_trig / padn_rep: types.h */
 
@@ -217,7 +214,7 @@ extern u8 D_005EC596[];
 extern int D_005EC598[];
 extern int D_005EC59C[];
 extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
-extern ShopBits D_004E18C8[];   /* flag byte before D_004E18C9 (bit 0: first visit, func_002E5200) */
+/* D_004E18C8 (flag byte before D_004E18C9, bit 0: first visit): types.h (batch 73) */
 extern u8 D_004E0BF4[];         /* flag bytes before the money D_004E0BF8 (func_002E4DE0) */
 extern u8 D_004E0BF5[];
 extern char *const D_00389304;  /* .rodata string pointers (func_002E5BD0's help lines) */

@@ -109,6 +109,15 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      header moves; `tools/verify.sh` once at the end. `tools/dk.sh python3 tools/local_protos.py
      src/<Unit>.c`: the unit's local prototypes of other units' functions with owner, C / asm,
      defined-in-C, headers and other src copies - the worklist of a header clean-up.
+   - (batch 73) `tools/dk.sh python3 tools/apply_variant.py src/<Unit>.c v.c NAME`: writes version
+     NAME of a variants file into the unit (the same text mwcc_try compiled; the `//@` tag goes
+     directly above the definition, the version's helpers / typedefs above it - move them to the
+     unit's lists afterwards). `tools/dk.sh python3 tools/case_stores.py 0xADDR --reg s1=W:0x5C1D30
+     --reg s0=O:0x5C1830 --rec W.lerp=8,0x14,22 --rec O.lerp=0x10,0x14,1 --member W.phase=0x1C0
+     ... --draft [--nonzero]`: a phase switch / store blast per label block (jump-table cases
+     named), each store as `name = value`, the records in last-store order, and with `--draft` the
+     interpolator commands as C (`ss_put` / `ss_at` / `ss_to`, calls at their place) - SceneStageSel
+     0x2B5D10's 877 instructions matched in 3 runs from its draft (§6 "SceneStageSel (batch 73)").
 
 ## 3. The loop for one function
 
@@ -1431,6 +1440,38 @@ two reads in the original and use this table:
 - *One shared else block for two failing tests plus a value loaded before an inline*: `if (A && (p =
   e[0], ss_posc(t, s) <= p)) X; else Y;` - the `&&` gives the single `Y` block, the comma operator
   hoists the `e[0]` load above the inlined loop (0x2B5960).
+
+**SceneStageSel (batch 73; docs/notes/batch73.md)**
+- *Store blast with a call in the middle: order by the last NONZERO store.* Before a call MWCC
+  sinks every `sh $zero` / `sb $zero` to the end of the block (they need no register), so the
+  plain last-store order puts records with a zero field too late. Ordering the commands by each
+  record's last store of a nonzero value matched 0x2B5D10's case 1 (10 `to` commands before a
+  `func_001B1AF0` call) at once, where the plain order had 105 bad (`tools/case_stores.py
+  --nonzero`). Blocks without a call still follow the plain last-store rule (its case 0: 22 `put`s,
+  matched at the first compile).
+- *A float parameter's position decides the jal delay slot.* A call evaluates its arguments in
+  parameter order and the last one lands in the delay slot. The original's `mov.s f13, f12; daddu
+  t0; jal; addiu t1, 4` (ours: `...; addiu t1; jal; mov.s f13`) = the callee's prototype has the
+  floats BEFORE the trailing ints: `func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int
+  c, int b)`, `func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)` - the same code in
+  the callee (the EE ABI puts floats in f12 / f13 either way), so reorder a C callee's parameters
+  freely (0x2B0B50: 4 bad -> MATCH; 0x2B4460: -10).
+- *A rect copied element by element when its values are also the next call's arguments*: `q.v[0] =
+  r[0]; ... q.v[3] = r[3]; f(q.v[0], q.v[1], 0, q.v[2], q.v[3], a, 4);` gives the original's four
+  `lh` shared by the stores and the call; a struct copy `q = *(SsRect *)r` loads r a second time for
+  the call (0x2B49C0: 72 / 49 bad -> MATCH). Batch 70's struct copy is the case where the call
+  comes before the copy.
+- *An inline with pointer outputs called with `&local`*: MWCC keeps each `if (p != NULL)` as `addiu
+  v1, sp, X; beqz v1` (the addresses of locals are not folded to non-null) - the original's
+  `beqz` on a stack address is such an inline (`ss_hms(t, &ms, &s, &m)`, frames to time, 0x2B49C0).
+- *Loop bound compare register*: `MIN(w->n, 3) > i` gives `slt at, s4, v1`, `i < MIN(w->n, 3)`
+  `slt v0` (the guide's "spelling of a bound picks the compare register", for a loop test).
+- *Index base order*: `((u8 *)w + 0x1DF)[w->cur]` gives `addu v0, s2, v0` (the base first),
+  `w->list[w->cur]` `addu v0, v0, s2`; a message index `int j = i + 0x1DC; D_00388EC0[j]` keeps the
+  `addiu; sll` unfolded (batch 71's rule again; 0x2B4460, parked for the scroll test's v0 / v1).
+- *Rodata range with a literal and a later function's jump table*: "%d" (3 bytes, 0x38DD60) of
+  0x2B49C0 and jtbl_0038DD70 of 0x2B5D10 as one range 0x38DD60-0x38DDA0 (ends at the 16-aligned
+  "SceneStageSel.c" that stays an extern): `--data` OK for both, `ninja` OK at the first build.
 
 **SceneCharaSel (batch 70; docs/notes/batch70.md; promoted in batch 73)**
 - *A local byte array copied from a .data / .sdata template with MWCC's byte-pair loop* (`lb; lb;

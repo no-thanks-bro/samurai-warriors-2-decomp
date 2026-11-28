@@ -20,6 +20,7 @@ extern u8 D_0047C0C8[];
 extern u8 D_0047C0C9[];
 extern u8 D_0047C0CA[];
 extern u8 D_0047C0CB[];
+extern u8 D_0047C0CC[];         /* text size byte, saved / set to 0x12 around draws (SceneStageSel.c) */
 
 /* text layout of msg into buf, w = the line width; *pw / *ph (may be NULL: MovieTelop.c passes
    0, 0) = the size */

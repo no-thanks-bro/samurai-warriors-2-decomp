@@ -28,8 +28,9 @@ void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b);
 /* (batch 67, moved from StateBattle.c's local list) */
 void func_002A8DC0(void);
 void func_002A8ED0(void);
-/* (batch 73) the frame of image 0x4B (ST_FRAME; SceneCharaSel.c) */
+/* (batch 73) the frames of images 0x4B / 0x4C (ST_FRAME; SceneCharaSel.c, SceneStageSel.c) */
 void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a);
+void func_002A7F90(int x, int y, int z, int w, int h, u8 alpha, int a);   /* image 0x4C (SceneStageSel.c) */
 /* struct CpBuf = cmnparts.h CpBuf (StObj below). D_005C1B04, which batch 69 put here, is
    SceneCharaSel's: SceneCharaSel.h (batch 73) */
 struct CpBuf;

@@ -1,47 +1,43 @@
 /* SceneStageSel.c -- 0x2B03C0-0x2B6E30 (38 functions, 0x6A70 bytes).
-   Staging copy (harness only, not in the build; batch 66): the stage select (tu_00278E50
-   calls the set-up / step / draw entry points). One work block D_005C1D30 (SsWork: the parts
-   pack, 22 interpolators, the phase / cursor bytes, a group list and a stage list), the stage
-   info table D_004C7844, the game state D_004DEAB0 (per-stage records at 0x2150, item records
-   at 0x254A). Functions in address order; a function still in asm is a placeholder comment.
-   Notes: docs/notes/batch66.md.
+   Written in staging by batch 66 (harness only), promoted in batch 69: the stage select
+   (tu_00278E50 calls the set-up / step / draw entry points). One work block D_005C1D30 (SsWork:
+   the parts pack, 22 interpolators, the phase / cursor bytes, a group list and a stage list),
+   the stage info table D_004C7844, the game state D_004DEAB0 (per-stage records at 0x2150, item
+   records at 0x254A). Functions in address order; a function still in asm is an INCLUDE_ASM line.
+   Notes: docs/notes/batch66.md, batch69.md, batch73.md.
 
-   Status: 29 of 38 functions MATCH (harness, --data clean: the C emits no data), all 30
-   functions under 0x400 bytes attempted, 1 parked (func_002B5960, 63.8%, in
-   staging/nonmatching/SceneStageSel/); 8 large ones not attempted (func_002B0730 0x420,
-   func_002B0B50 0x600, func_002B1360 0x9A0 VU0, func_002B1D00 0x1290 VU0, func_002B2F90 0x14D0
-   VU0, func_002B4460 0x560, func_002B49C0 0x470, func_002B5D10 0xDC0). Static: func_002B0670,
-   func_002B06D0, func_002B5B30 (their C callers keep argument / temp registers across the
-   calls); everything else global. No pragmas.
+   Status: 33 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
+   func_002B0B50 (0x600), func_002B49C0 (0x470) and the phase switch func_002B5D10 (0xDC0).
+   Parked in nonmatching/SceneStageSel/: func_002B5960 (63.8%), func_002B4460 (97.1%, batch 73).
+   Not attempted: the VU0 functions func_002B1360 (0x9A0), func_002B1D00 (0x1290), func_002B2F90
+   (0x14D0). Static: func_002B0670, func_002B06D0, func_002B5B30 (their C callers keep argument /
+   temp registers across the calls); everything else global. No pragmas.
 
-   Data (docs/notes/batch66.md): everything stays an extern (no rodata range):
+   Data:
      .bss    0x5C1D30-0x5C1F20 D_005C1D30 (SsWork); D_005C1EF4 / D_005C1EF5 also read by the asm
              tu_00278E50
      .sbss   0x39C718 D_0039C718 (u8)
-     .rodata 0x38DC50-0x38DCF0 the position tables of func_002B1150, D_0038DCF0 (stage ids,
-             also func_002B4460), "SceneStageSel.c" D_0038DDA0 (its last byte is the folded
-             label D_0038DDAF of ObjAction.c, so no C literal) */
+     .rodata 0x38DD60-0x38DDA0 from C (config/units.csv, batch 73): "%d" (func_002B49C0) and the
+             jump table of func_002B5D10. Externs: 0x38DC50-0x38DCF0 the position tables of
+             func_002B1150, D_0038DCF0 (stage ids, also func_002B4460), "SceneStageSel.c"
+             D_0038DDA0 (its last byte is the folded label D_0038DDAF of ObjAction.c, so no C
+             literal) */
 
 #include "common.h"
 #include "macros.h"
 #include "types.h"
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1460 .. func_001B1AF0 */
+#include "font.h"         /* the draw state D_0047C0A4 .. D_0047C0B0 (batch 73) */
 #include "SceneTitle.h"   /* func_002A6F90 */
 #include "SceneCharaSel.h" /* func_002ABF20, D_005C1B04 (batch 73) */
 #include "SceneStageSel.h"
 
 /* ---- types ---- */
 
-/* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.c StLerp, SceneMugenSel.c MsLerp) */
-typedef struct {
-    s16 cur[4];     /* 0x00 x, y, w, h */
-    s16 tgt[4];     /* 0x08 */
-    u8 a0;          /* 0x10 */
-    u8 a1;          /* 0x11 */
-    u8 len;         /* 0x12 */
-    u8 time;        /* 0x13 */
-} SsLerp;
+/* interpolator of Bullet.c's func_001B4EF0: SceneTitle.h's StLerp (batch 73: func_002B5D10 also
+   sets the title object's, D_005C1830.lerp; SceneMugenSel.c's MsLerp is the same typedef) */
+typedef StLerp SsLerp;
 
 /* D_005C1D30 (0x1F0): the unit's work block */
 typedef struct {
@@ -68,10 +64,11 @@ extern SsWork D_005C1D30;
 
 /* the game state block D_004DEAB0 as this unit reads it */
 typedef struct {
-    int f0;             /* 0x0 nonzero = cleared (func_002B5500) */
-    u8 pad4[4];
+    int f0;             /* 0x0 nonzero = cleared (func_002B5500); best time in frames (func_002B49C0) */
+    int f4;             /* 0x4 a count shown with "%d" (func_002B49C0) */
     u8 f8;              /* 0x8 nonzero = open (func_002B5B30) */
-    u8 pad9[3];
+    u8 f9;              /* 0x9 rank picture row (func_002B49C0: v = f9 * 16) */
+    u8 padA[2];
 } SsSt; /* 0xC */
 typedef struct {
     u8 pad0[0x2150];
@@ -81,6 +78,9 @@ typedef struct {
                                f2548[k][3]) */
 } SsGs;
 #define SGS ((SsGs *)&D_004DEAB0)
+
+/* a rectangle x, y, w, h copied by value (func_002B49C0) */
+typedef struct { s16 v[4]; } SsRect;
 
 /* ---- data ---- */
 
@@ -103,10 +103,16 @@ extern s16 D_0038DCE0[];
 extern s16 D_0038DCE4[];
 extern u8 D_0038DCF0[];         /* .rodata 0x28 stage ids (func_002B5B30) */
 extern char D_0038DDA0[];       /* .rodata "SceneStageSel.c" */
+/* .rodata "%d" (0x38DD60, func_002B49C0) and func_002B5D10's jump table (0x38DD70) come from C:
+   config/units.csv range 0x38DD60-0x38DDA0 (batch 73) */
+extern char *const D_00398210;  /* .rodata the time format (another unit's; func_002B49C0) */
+extern u8 *const D_00389110;    /* .rodata message pointer (another unit's; func_002B5D10) */
+/* D_004E18C8 (ShopBits flag byte, func_002B5D10): types.h (batch 73) */
 
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(SsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
+/* func_0030B380 (text, asm): types.h (batch 73) */
 /* func_0030C130: types.h; func_002ABF20, D_005C1B04: SceneCharaSel.h (batch 73) */
 
 /* ---- functions of this unit ---- */
@@ -123,6 +129,7 @@ u8 func_002B5090(void);
 u8 func_002B5100(void);
 void func_002B5190(int k);
 void func_002B5330(int st);
+u8 func_002B5960(int k);                    /* parked (asm; u8 as in its parked attempt) */
 void func_002B5D10(int k);
 
 /* ---- helpers ---- */
@@ -131,7 +138,24 @@ void func_002B5D10(int k);
 #define SS_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define SS_MAX(a, b) ((a) < (b) ? (b) : (a))
 
-/* interpolator commands (SceneTitle.c st_lerp_at / st_lerp_to) */
+/* interpolator commands (SceneTitle.c st_lerp_put / st_lerp_at / st_lerp_to; put = at rect r
+   with alpha a at once, func_002B5D10) */
+static inline void ss_put(SsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->len = 0;
+    l->time = 0;
+    l->a0 = a;
+    l->a1 = a;
+}
+
 static inline void ss_at(SsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 {
     l->cur[0] = x;
@@ -152,6 +176,19 @@ static inline void ss_to(SsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
+/* the cursor of the active list is on its first entry (above its first user,
+   func_002B0730: an inline used before its definition compiles as a call) */
+static inline int ss_at0(void)
+{
+    if (D_004E2DC0[0] == 0) {
+        return W.cur == 0;
+    }
+    if (D_004E2DC0[0] == 1) {
+        return W.grp == 0;
+    }
+    return 0;
+}
+
 /* ======================================================================= functions ==== */
 
 /* cmnparts wrappers on the unit's parts pack (SceneTitle.c func_002A7550.. on its own pack);
@@ -168,8 +205,10 @@ void func_002B0410(int i, s16 *r, s16 *uv, int a, int c, int b)
     func_001B18F0(W.buf, i, r[0], r[1], 0, r[2], r[3], uv[0], uv[1], uv[2], uv[3], a, b, c);
 }
 
+/* the floats before c / b (batch 73, as func_002B04E0): the same code here, and the caller
+   func_002B0B50 evaluates its arguments in this order (t0 = b lands in the jal delay slot) */
 //@ func_002B0480 0x2b0480
-void func_002B0480(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
+void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -180,8 +219,10 @@ void func_002B0480(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
     func_001B1460(W.buf, i, pos, a, b, c, sx, sy);
 }
 
+/* the floats before c / b (batch 73): the same code here, and the caller func_002B4460 (parked)
+   evaluates its arguments in this order (t1 = b lands in the jal delay slot) */
 //@ func_002B04E0 0x2b04e0
-void func_002B04E0(int i, int j, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
+void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -252,9 +293,153 @@ static int func_002B06D0(int st)
     return D_004C7844[0][st].f0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B0730);
+/* the background panels: interpolator 1 (SceneTitle image 0xC), 10 (the other scene's pack),
+   12 (the previous entry's group picture), 11 (the current one's) and 9 (image 0xFC) */
+//@ func_002B0730 0x2b0730
+void func_002B0730(void)
+{
+    SsWork *const w = &W;
+    u8 a;
+    s16 r[4];
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B0B50);
+    func_001B4EF0(&W.lerp[1], r, &a, 0, 1.0f);
+    func_002A7550(0xC, r, a, 0, 0);
+    func_001B4EF0(&W.lerp[10], r, &a, 0, 1.0f);
+    func_002B0620(r, a, 0);
+    func_001B4EF0(&W.lerp[12], r, &a, 0, 1.0f);
+    if (W.phase == 2) {
+        if (w->list[w->old] < 0x54) {
+            if (func_002B06D0(w->list[w->old]) == 0x13) {
+                if (w->list[w->old] == 0x4E) {
+                    func_002B03C0(0x13, r, a, 0, 0);
+                } else {
+                    func_002B03C0(0x16, r, a, 0, 0);
+                }
+            } else if (func_002B06D0(w->list[w->old]) == 0xD) {
+                if (w->list[w->old] == 0x37 || w->list[w->old] == 0x38) {
+                    func_002B03C0(0x15, r, a, 0, 0);
+                } else {
+                    func_002B03C0(0xD, r, a, 0, 0);
+                }
+            } else {
+                func_002B03C0(func_002B06D0(w->list[w->old]), r, a, 0, 0);
+            }
+        } else if (w->old == 0) {
+            func_002B03C0(0x17, r, a, 0, 0);
+        }
+    } else if (w->phase == 3 || w->phase == 4 || w->phase == 5) {
+        func_002B03C0(w->glist[w->old], r, a, 0, 0);
+    }
+    func_001B4EF0(&w->lerp[11], r, &a, 0, 1.0f);
+    if (ss_at0()) {
+        func_002B03C0(0x17, r, a, 0, 0);
+    } else if (func_002B5090() < 0x15) {
+        if (func_002B06D0(w->list[w->cur]) == 0x13) {
+            if (w->list[w->cur] == 0x4E) {
+                func_002B03C0(0x13, r, a, 0, 0);
+            } else {
+                func_002B03C0(0x16, r, a, 0, 0);
+            }
+        } else if (func_002B06D0(w->list[w->cur]) == 0xD) {
+            if (w->list[w->cur] == 0x37 || w->list[w->cur] == 0x38) {
+                func_002B03C0(0x15, r, a, 0, 0);
+            } else {
+                func_002B03C0(0xD, r, a, 0, 0);
+            }
+        } else {
+            func_002B03C0(func_002B5090(), r, a, 0, 0);
+        }
+    }
+    func_001B4EF0(&w->lerp[9], r, &a, 0, 1.0f);
+    func_002B03C0(0xFC, r, a, 0, 0);
+}
+
+/* the foreground: frames 0x45 .. 0x48, the mode label, the picture of the entry under the
+   cursor (phase 2: the stage, 3 .. 5: the group), the character, the help line */
+//@ func_002B0B50 0x2b0b50
+void func_002B0B50(void)
+{
+    SsWork *const w = &W;
+    int img;
+    u8 a;
+    s16 r[4];
+    s16 uv[4];
+    int msg;
+
+    func_001B4EF0(&W.lerp[5], r, &a, 0, 1.0f);
+    func_002A7550(0x48, r, a, 0, 2);
+    func_001B4EF0(&W.lerp[6], r, &a, 0, 1.0f);
+    func_002A7550(0x46, r, a, 0, 2);
+    func_001B4EF0(&W.lerp[3], r, &a, 0, 1.0f);
+    func_002A7550(0x47, r, a, 0, 2);
+    func_001B4EF0(&W.lerp[4], r, &a, 0, 1.0f);
+    func_002A7550(0x45, r, a, 0, 2);
+    func_001B4EF0(&W.lerp[7], r, &a, 0, 1.0f);
+    if (D_004E2DC0[0] == 0) {
+        func_002B03C0(0xFA, r, a, 0, 2);
+    } else {
+        func_002B03C0(0xF9, r, a, 0, 2);
+    }
+    if (w->phase == 2) {
+        if (ss_at0() || func_002B5100() < 0x54) {
+            func_001B4EF0(&w->lerp[15], r, &a, 0, 1.0f);
+            func_002B03C0(0xFF, r, a, 0, 0);
+            func_001B4EF0(&w->lerp[13], r, &a, 0, 1.0f);
+            if (ss_at0()) {
+                img = 0xAB;
+            } else if (func_002B5100() < 0x54) {
+                img = (u8)func_002B0670(func_002B5100()) + 0x30;
+            }
+            func_002B0480(img, r, a, 1.0f, 1.0f, 0, 2);
+        }
+    } else if ((u32)(w->phase - 3) < 3) {
+        func_001B4EF0(&w->lerp[15], r, &a, 0, 1.0f);
+        func_002B03C0(0xFF, r, a, 0, 0);
+        func_001B4EF0(&w->lerp[13], r, &a, 0, 1.0f);
+        if (ss_at0()) {
+            img = 0xAB;
+        } else if (func_002B5090() < 0x15) {
+            img = func_002B5090() + 0x96;
+        }
+        func_002B03C0(img, r, a, 0, 2);
+    }
+    if (w->phase == 2) {
+        func_001B4EF0(&w->lerp[16], r, &a, 0, 1.0f);
+        func_002B03C0(0x100, r, a, 0, 0);
+        func_001B4EF0(&w->lerp[14], r, &a, 0, 1.0f);
+        func_002B03C0(D_004E2DC4[0] + 0x18, r, a, 0, 2);
+    }
+    func_001B4EF0(&w->lerp[8], r, &a, 0, 1.0f);
+    uv[0] = 0;
+    uv[1] = 0;
+    if (D_004E2DC0[0] == 1) {
+        uv[1] = 0x18;
+    }
+    uv[2] = 0xA8;
+    uv[3] = 0x18;
+    func_002A75A0(0x51, r, uv, a, 0, 2);
+    msg = -1;
+    if (w->phase == 2) {
+        if (ss_at0()) {
+            msg = 0x110;
+        } else {
+            msg = 0x10F;
+        }
+    } else if (w->phase == 3) {
+        if (ss_at0()) {
+            msg = 0x15A;
+        } else {
+            msg = 0x132;
+        }
+    } else if (w->phase == 4) {
+        msg = 0x133;
+    } else if (w->phase == 5) {
+        msg = 0x10E;
+    }
+    if (msg != -1) {
+        func_001AD6D0(D_00388EC0[msg], 0x80, 2);
+    }
+}
 
 /* position of group k on the map for character c (D_004E2DC4), special cases per character */
 //@ func_002B1150 0x2b1150
@@ -329,7 +514,103 @@ INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B2F90);
 
 INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B4460);
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B49C0);
+/* frames -> 1/1000 s, s, min (at 60 frames a second) */
+static inline void ss_hms(int t, int *ms, int *s, int *m)
+{
+    if (ms != NULL) {
+        *ms = (t % 60) * 1000 / 60;
+    }
+    if (s != NULL) {
+        *s = t / 60 % 60;
+    }
+    if (m != NULL) {
+        *m = t / 60 / 60;
+    }
+}
+
+/* the stage record panel of phase 4: best time (min / s / 1/100 s from frames), rank picture
+   row, a count; three rows in frames 0x4B with image 0x103 */
+//@ func_002B49C0 0x2b49c0
+void func_002B49C0(void)
+{
+    u8 a;
+    int m;
+    int s;
+    int ms;
+    s16 r[4];
+    SsRect q;
+    s16 uv[4];
+    u8 buf[0x80];
+    int save;
+
+    save = D_0047C0A4[0];
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    func_001B4EF0(&W.lerp[17], r, &a, 0, 1.0f);
+    q.v[0] = r[0];
+    q.v[1] = r[1];
+    q.v[2] = r[2];
+    q.v[3] = r[3];
+    func_001A9110(q.v[0], q.v[1], 0, q.v[2], q.v[3], a, 4);
+    q.v[2] = 0x70;
+    q.v[3] = 0x10;
+    q.v[0] = r[0] + 0x10;
+    q.v[1] = r[1] + 4;
+    uv[0] = 0;
+    uv[1] = 0;
+    uv[2] = 0x70;
+    uv[3] = 0x10;
+    func_002B0410(0x103, q.v, uv, a, 0, 4);
+    ss_hms(SGS->st[func_002B5100()].f0, &ms, &s, &m);
+    func_00120820(buf, D_00398210, m, s, ms / 10);
+    func_0030B380(buf, q.v[0] + 0x78, q.v[1], 4, 0, 14.0f);
+    r[1] += 0x1C;
+    q.v[0] = r[0];
+    q.v[1] = r[1];
+    q.v[2] = r[2];
+    q.v[3] = r[3];
+    func_001A9110(q.v[0], q.v[1], 0, q.v[2], q.v[3], a, 4);
+    q.v[2] = 0x70;
+    q.v[3] = 0x10;
+    q.v[0] = r[0] + 0x10;
+    q.v[1] = r[1] + 4;
+    uv[0] = 0;
+    uv[1] = 0x10;
+    uv[2] = 0x70;
+    uv[3] = 0x10;
+    func_002B0410(0x103, q.v, uv, a, 0, 4);
+    q.v[2] = 0x10;
+    q.v[3] = 0x10;
+    q.v[0] += 0x78;
+    uv[0] = 0;
+    uv[1] = SGS->st[func_002B5100()].f9 * 0x10;
+    uv[2] = 0x10;
+    uv[3] = 0x10;
+    func_002B0410(0xFB, q.v, uv, a, 0, 4);
+    r[1] += 0x1C;
+    q.v[0] = r[0];
+    q.v[1] = r[1];
+    q.v[2] = r[2];
+    q.v[3] = r[3];
+    func_001A9110(q.v[0], q.v[1], 0, q.v[2], q.v[3], a, 4);
+    q.v[2] = 0x70;
+    q.v[3] = 0x10;
+    q.v[0] = r[0] + 0x10;
+    q.v[1] = r[1] + 4;
+    uv[0] = 0;
+    uv[1] = 0x20;
+    uv[2] = 0x70;
+    uv[3] = 0x10;
+    func_002B0410(0x103, q.v, uv, a, 0, 4);
+    func_00120820(buf, "%d", SGS->st[func_002B5100()].f4);
+    func_0030B380(buf, q.v[0] + 0x78, q.v[1], 4, 0, 14.0f);
+    D_0047C0A4[0] = save;
+    D_0047C0A8[0] = save;
+    D_0047C0AC[0] = save;
+    D_0047C0B0[0] = save;
+}
 
 /* the map panel: interpolator 2 moves to (0x3C, 0x71), shifted so that the current group's
    map position stays inside image 0xF3 */
@@ -424,18 +705,6 @@ u8 func_002B5090(void)
 u8 func_002B5100(void)
 {
     return W.list[W.cur];
-}
-
-/* the cursor of the active list is on its first entry */
-static inline int ss_at0(void)
-{
-    if (D_004E2DC0[0] == 0) {
-        return W.cur == 0;
-    }
-    if (D_004E2DC0[0] == 1) {
-        return W.grp == 0;
-    }
-    return 0;
 }
 
 //@ func_002B5120 0x2b5120
@@ -666,7 +935,144 @@ u8 func_002B5C50(void)
     return w->gn;
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B5D10);
+/* the phase switch: sets up the 22 interpolators (and the title object's) for phase k. A store
+   blast of constants, written per case in the order of each record's LAST store - and in case
+   1's "to" block before the func_001B1AF0 call in the order of the last NONZERO store: the
+   `sh $zero` stores all float down to the call (tools/case_stores.py --nonzero; batch 73). Case
+   0 (reset) falls into case 1 (opening). The phase byte is re-read after its store (volatile),
+   as in SceneMugenSel.c's func_00326250 */
+#define L(k) (&w->lerp[k])
+//@ func_002B5D10 0x2b5d10
+void func_002B5D10(int k)
+{
+    SsWork *const w = &W;
+    StObj *const o = &D_005C1830;
+    int iw;
+    int ih;
+
+    W.prev = W.phase;
+    W.phase = k;
+    switch (*(volatile u8 *)&W.phase) {
+    case 0:
+        ss_put(&o->lerp, -0x50, 0, 0x2A0, 0x190, 0x80);
+        ss_put(L(1), 0, 0x180, 0x200, 0x58, 0x80);
+        ss_put(L(3), 0, 0, 0x168, 0x28, 0x80);
+        ss_put(L(5), 0, 0, 0x130, 0x38, 0x80);
+        ss_put(L(4), 0x98, 0x158, 0x168, 0x28, 0x80);
+        ss_put(L(6), 0xD0, 0x148, 0x130, 0x38, 0x80);
+        ss_put(L(8), 0x149, 0xB, 0xA8, 0x18, 0x80);
+        ss_put(L(10), 0xD0, 0, 0x130, 0x180, 0x80);
+        ss_put(L(7), 0xC, -0x28, -1, -1, 0);
+        ss_put(L(9), 8, 0x8D, 0x1F0, 0xC8, 0);
+        ss_put(L(11), -0x100, 0, 0x100, 0x100, 0);
+        ss_put(L(12), -0x100, 0, 0x100, 0x100, 0);
+        ss_put(L(13), -0xF8, 0x36, -1, -1, 0);
+        ss_put(L(15), -0x1A4, 0x30, 0x1A4, 0x50, 0);
+        ss_put(L(14), 0x200, 0x130, -1, -1, 0);
+        ss_put(L(16), 0x200, 0x12E, -1, -1, 0);
+        ss_put(L(2), 0x3C, 0x71, -1, -1, 0);
+        ss_put(L(17), 0x200, 0x98, 0x118, 0x18, 0);
+        ss_put(L(18), 8, 0xFE, 0x110, 0x5C, 0);
+        ss_put(L(19), 0x118, 0xFA, 0xE0, 0x64, 0);
+        ss_put(L(21), 0x90, 0x93, -1, -1, 0);
+        ss_put(L(20), 8, 0x122, 0xF0, 0x38, 0);
+        /* fall through */
+    case 1:
+        w->dir = 3;
+        w->phase = 1;
+        w->timer = 0x1E;
+        if (D_004E2DC0[0] == 0) {
+            func_002B5960(D_004E2DC4[0]);
+            func_002B5330(func_002B5100());
+            func_002B4E30();
+        } else if (D_004E2DC0[0] == 1) {
+            func_002B5C50();
+            func_002B5190(func_002B5090());
+            func_002B4E30();
+        } else {
+            ss_to(L(2), 0x3C, 0x71, -1, -1, 0x80, 0x1E);
+        }
+        ss_to(&o->lerp, -0x50, 0, 0x2A0, 0x190, 0x80, 0x1E);
+        ss_to(L(1), 0, 0x180, 0x200, 0x58, 0x80, 0x1E);
+        ss_to(L(3), 0, 0, 0x168, 0x28, 0x80, 0x1E);
+        ss_to(L(5), 0, 0, 0x130, 0x38, 0x80, 0x1E);
+        ss_to(L(4), 0x98, 0x158, 0x168, 0x28, 0x80, 0x1E);
+        ss_to(L(6), 0xD0, 0x148, 0x130, 0x38, 0x80, 0x1E);
+        ss_to(L(7), 0xC, 0xC, -1, -1, 0x80, 0x1E);
+        ss_to(L(8), 0x149, 0xB, 0xA8, 0x18, 0x80, 0x1E);
+        ss_to(L(9), 8, 0x8D, 0x1F0, 0xC8, 0x80, 0x1E);
+        ss_to(L(10), 0xD0, 0, 0x130, 0x180, 0x80, 0x1E);
+        func_001B1AF0(w->buf, D_004E2DC4[0] + 0x18, &iw, &ih);
+        ss_to(L(14), 0x1F8 - iw, 0x130, -1, -1, 0x80, 0x1E);
+        ss_to(L(16), 0x1B4 - iw, 0x12E, -1, -1, 0x80, 0x1E);
+        break;
+    case 2:
+        if (!D_004E18C8[0].b0 && D_004E0BF8[0] != 0) {
+            func_001B5390(0, D_00389110, 1);
+            func_001B6640(0);
+        }
+        func_002B5960(D_004E2DC4[0]);
+        break;
+    case 3:
+        if (!D_004E18C8[0].b0 && D_004E0BF8[0] != 0) {
+            func_001B5390(0, D_00389110, 1);
+            func_001B6640(0);
+        }
+        func_002B5C50();
+        ss_put(L(18), 8, 0xFE, 0x110, 0x5C, 0);
+        ss_put(L(19), 0x118, 0xFA, 0xE0, 0x64, 0);
+        ss_put(L(17), 0x200, 0x98, 0x118, 0x18, 0);
+        break;
+    case 4:
+        func_002B5B30(func_002B5090());
+        ss_to(L(18), 8, 0xFE, 0x110, 0x5C, 0x80, 0x1E);
+        ss_to(L(19), 0x118, 0xFA, 0xE0, 0x64, 0x80, 0x1E);
+        if (ss_done(func_002B5100())) {
+            ss_to(L(17), 0xE0, 0x98, 0x118, 0x18, 0x80, 0x1E);
+        } else {
+            ss_to(L(17), 0x200, 0x98, 0x118, 0x18, 0, 0x1E);
+        }
+        break;
+    case 5:
+        ss_to(L(20), 8, 0x122, 0xF0, 0x38, 0x80, 0x1E);
+        break;
+    case 6:
+        w->dir = 5;
+        w->timer = 0x1E;
+        ss_to(L(3), 0, -0x28, 0x168, 0x28, 0x80, 0x1E);
+        ss_to(L(5), 0, -0x38, 0x130, 0x38, 0x80, 0x1E);
+        ss_to(L(4), 0x98, 0x180, 0x168, 0x28, 0x80, 0x1E);
+        ss_to(L(6), 0xD0, 0x180, 0x130, 0x38, 0x80, 0x1E);
+        ss_to(L(8), 0x149, 0xB, 0xA8, 0x18, 0, 0x1E);
+        ss_to(L(10), 0xD0, 0, 0x130, 0x180, 0, 0x1E);
+        ss_to(L(7), 0xC, -0x28, -1, -1, 0, 0x1E);
+        ss_to(L(9), 8, 0x8D, 0x1F0, 0xC8, 0, 0x1E);
+        ss_to(L(11), -0x100, 0, 0x100, 0x100, 0, 0x1E);
+        ss_to(L(13), -0x150, 0x30, -1, -1, 0, 0x1E);
+        ss_to(L(14), 0x200, 0x130, -1, -1, 0, 0x1E);
+        ss_to(L(17), 0x200, 0x98, 0x118, 0x18, 0, 0x1E);
+        ss_to(L(18), 8, 0xFE, 0x110, 0x5C, 0, 0x1E);
+        ss_to(L(19), 0x118, 0xFA, 0xE0, 0x64, 0, 0x1E);
+        ss_to(L(21), 0x90, 0x93, -1, -1, 0, 0x1E);
+        ss_to(L(20), 8, 0x122, 0xF0, 0x38, 0, 0x1E);
+        break;
+    case 7:
+        w->timer = 0xF;
+        w->dir = 5;
+        ss_to(L(7), 0xC, -0x28, -1, -1, 0, 0x1E);
+        ss_to(L(9), 9, 0x92, 0x1F0, 0xB0, 0, 0x1E);
+        ss_to(L(11), -0x100, 0, 0x100, 0x100, 0, 0x1E);
+        ss_to(L(13), -0x150, 0x30, -1, -1, 0, 0x1E);
+        ss_to(L(14), 0x200, 0x130, -1, -1, 0, 0x1E);
+        if (D_004E2DC0[0] == 1) {
+            func_002B4E30();
+        }
+        break;
+    case 8:
+        break;
+    }
+}
+#undef L
 
 //@ func_002B6AD0 0x2b6ad0
 u8 func_002B6AD0(void)
