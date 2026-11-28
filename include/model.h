@@ -16,11 +16,14 @@ typedef struct {
 
 /* Model instance (0x170 bytes). */
 typedef struct {
-    u8 pad[0x160];
+    u8 pad[0x120];
+    f32 m120[4][4]; /* 0x120 the instance's 4x4 matrix (vu0MulMatrix destination in
+                       ModelSugo6.c; copied with lq by func_0014FD40; batch 46) */
     int f160;       /* 0x160 */
     u8 pad164[2];
-    s8 f166;        /* 0x166 pool index (set by ModelManager 0x1C4330) */
-    u8 pad167;
+    u8 f166;        /* 0x166 pool index (set by ModelManager 0x1C4330); ModelSugo6.c: a
+                       colour / variant byte (read with lbu) */
+    u8 f167;        /* 0x167 ModelSugo6.c: the model type (index into its model table) */
     s8 used : 1;    /* 0x168 bit 0: instance allocated */
     u8 pad169[7];
 } ModelInst;
@@ -46,6 +49,11 @@ void func_0014FC20(ModelInst *inst);
 void func_0014FC80(ModelInst *inst, int);
 void func_0014FD20(ModelInst *inst);
 void func_00150070(ModelInst *inst, Model *m);
+/* batch 46 (ModelSugo6.c) */
+void func_00148780(Model *m);                       /* (ModelManager.c) */
+void func_00149960(ModelInst2 *, const float (*)[4], const float (*)[4], const float *); /* lights (ModelManager.c) */
+void func_0014FD40(ModelInst *inst);                /* draw: reads 0x160 / 0x164 / 0x165, lq of m120 (Bullet.c) */
+void func_0014FF00(const float (*)[4], const float (*)[4], const float *); /* lights, as func_00149960 */
 
 /* Model resource object, 0xA0 bytes [I, from the stores of func_001480E0: +0x00 file,
  * +0x04 ptr, +0x08..0x0F u16 x4, +0x10 u32[16], +0x50 u32[16], (+0x90 u64 texture handle,

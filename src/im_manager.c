@@ -113,7 +113,7 @@ extern u8 D_0039C0F0[8];                /* .sdata */
 extern u64 *D_00597BC0[];             /* .bss, 9 handles */
 extern void *D_00597BF0[];            /* .bss, 5 + 4 handles */
 
-extern int func_00102090(void);
+/* func_00102090: types.h (batch 46) */
 u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);
 void func_00228D40(Scr *s);
 void func_00226660(Scr *s);

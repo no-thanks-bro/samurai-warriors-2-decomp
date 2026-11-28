@@ -59,11 +59,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 10.887% — 979 / 4,974 game functions, 241,152 / 2,215,120 bytes** in
-matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 44).
-Waiting outside the build: `staging/ModelSugo6.c` (47 of 57 functions, 8,320 B; the unit
-is still asm in the build) and `staging/PartsSugo6.c` (being opened by batch 45).
+complete. **Progress: 11.345% — 1,030 / 4,974 game functions, 251,312 / 2,215,120 bytes** in
+matching C inside the real build (51 C units), sha1 OK; all 51 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 46).
+Waiting outside the build: `staging/PartsSugo6.c` (30+ of 87 functions, being extended
+by batch 47). `staging/ModelSugo6.c` is now obsolete (the unit is in `src/`); it is kept
+only until batch 47 ends, then delete it.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,33 +95,32 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 45 (agent ad5da9047e188a33a, harness-only, capped at 30 functions / 8 runs each):
-  opens `PartsSugo6.c` (0x28CD50–0x29D080, 87 functions, 66,352 B) as
-  `staging/PartsSugo6.c`; it copies sugoroku types from `staging/ModelSugo6.c`
-  → `docs/notes/batch45.md`.
-- Batch 46 (the only agent in the real build, capped): promote `staging/ModelSugo6.c`
-  into the build as a new C unit (`config/units.csv` row; rodata 0x38F080–0x38F0C0;
-  `effect.h` / `model.h` / `types.h` additions; cast macros `MI_B166`, `MI_B167`,
-  `MI_M120` → `ModelInst` fields; the unit's .bss block starts at 0x5C5C30; Sg types stay
-  unit-local until PartsSugo6 is promoted; the staging file is kept until batch 45 ends),
-  then its remaining never-attempted functions (0x2E88B0, 0x2E8B20, 0x2E7D30, 0x2E67E0,
-  0x2E72F0).
-- Then: promote PartsSugo6 with a shared sugoroku header; effect's last 5 eligible
-  (0x1D1480, 0x1D2430, 0x1CAC20 — check its callees' linkage —, 0x1D1740, 0x1C99C0; 147
-  of 163 are C, 8 parked); sc_ctrl's last 33 (97 of 130); ObjAction 0x2BB4A0 (96.7%);
-  the other `wrap_h` sites; Field's last never-attempted functions; StgTexture 8;
-  tu_00332E20; MotionManager's 11 large VU0 functions; more named units (cmnparts,
-  StateShop, SceneTitle, StateBattle, …) and unnamed `tu_*` units — open each with its
-  30 smallest functions (draft-all), one struct per work block, linkage decided early.
-- Still-unexplained residual classes: GPR colouring with no call involved (~16 parked),
-  scheduling (~10), FPU colouring (4), commutative operand order (3), stack frame /
+- Batch 47 (agent ae8790642af8f7c10, harness-only, capped at 20 functions): continues
+  `staging/PartsSugo6.c` — the small/mid group, 0x29BA10 (static) → 0x29C020, then the
+  0x810-byte sibling family of six (0x28D210, 0x28E5F0, 0x28EE00, 0x28F610, 0x28FE20,
+  0x290630) → `docs/notes/batch47.md`.
+- Batch 48 (the only agent in the real build, capped at 30 functions / 8 runs each):
+  opens `cmnparts.c` (0x1AE940–0x1B2E80, 40 functions, 17,728 B) directly in the build —
+  the common UI-parts API that PartsSugo6's wrappers and BriefingCmnParts call.
+- Then: delete `staging/ModelSugo6.c`; promote PartsSugo6 with a shared sugoroku header
+  (`SgGame` / `SgPl` / `D_005BE140`, `PsWork`) and a `cmnparts.h`; ModelSugo6's last 6
+  (0x2E6990; parked 0x2E64B0, 0x2E7080, 0x2E9140; blocked 0x2E6690 → 0x2E67E0); effect's
+  last 5 eligible (0x1D1480, 0x1D2430, 0x1CAC20, 0x1D1740, 0x1C99C0); sc_ctrl's last 33;
+  ObjAction 0x2BB4A0; the other `wrap_h` sites; Field's last never-attempted functions;
+  StgTexture 8; tu_00332E20; MotionManager's 11 large VU0 functions; more named units
+  (StateShop, SceneTitle, StateBattle, ScenePreBattle, …) and unnamed `tu_*` units —
+  open each with its 30 smallest functions (draft-all), one struct per work block,
+  linkage decided early, and diff equal-sized functions for sibling families first.
+- Still-unexplained residual classes: GPR colouring with no call involved (~17 parked),
+  scheduling (~10), FPU colouring (5), commutative operand order (3), stack frame /
   spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding, .data template double
   copy, opposite-pragma selects in one function (1), unrolled-init-loop index form (1).
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
-- Open tool work: `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py`
-  (item sizes; extern tables); `--data` spacing check. `tools/split_stats.py` /
+- Open tool work: `configure.py` warns about a static K&R function (`func_0017A530`,
+  harmless); `mwcc_try.py` reads a `//@` tag inside `#if 0`; `rodata_range.py` (item
+  sizes; extern tables; folded labels); `--data` spacing check. `tools/split_stats.py` /
   `tools/shift_test.py` not re-run since per-unit asm.
 
 ## Done
@@ -497,8 +497,28 @@ Number: `tools/dk.sh ninja progress`.
   — 12.4 KB for one real match plus five derivations. 0x29BA10 must be `static` above
   0x29C020. 57 not attempted. Promotion list (new `cmnparts.h`, sugoroku header, rodata
   range 0x38D290–0x38D2A0): `docs/notes/batch45.md`.
+- 2026-11-28: **Batch 46** → **11.345%** (1,030 functions, 51 C units). `ModelSugo6.c`
+  is promoted from its from-scratch staging file (47 functions; the expected headline was
+  hit exactly) and extended to 51 of 57 (+4 of 5 attempted; 0x2E67E0 is blocked by
+  0x2E6690, which is blocked by the parked 0x2E64B0). `ModelInst` gained `m120[4][4]`,
+  `u8 f166`, `u8 f167`; several prototypes moved to `effect.h`, `model.h`, `types.h`,
+  `MotionManager.h`; `BulletInst` is a typedef of `ModelInst`. Guide §2 has a new step on
+  promoting a harness-only staging file. Notes: `docs/notes/batch46.md`.
 
 ## Lessons learned
+
+- Promoting a from-scratch staging file is scriptable: a merge script maps the three
+  placeholder kinds (plain asm, parked `#if 0`, blocked) onto the skeleton's
+  `INCLUDE_ASM` list and checks the function order; parked blocks become `--variants`
+  files with their helpers above the `//@` tag. It cost about as much as swapping a copy.
+- A matrix member inside a shared struct must not raise the struct's alignment: use
+  `f32 m[4][4]`, not `QVec[4]` (QVec is aligned(16)).
+- A callee's parameter type can be settled from which offsets it reads (0x160, 0x164,
+  0x165, an `lq` copy of the matrix at 0x120 ⇒ `ModelInst *`), which let two units'
+  differently-typed declarations be unified with a typedef.
+- Parked functions now form chains inside units (0x2E64B0 → 0x2E6690 → 0x2E67E0): a
+  single colouring residual can hold three functions. Worth remembering when choosing
+  what to study next.
 
 - Before opening a unit, diff the instruction lists of equal-sized functions: PartsSugo6
   has six 0x810-byte functions that differ only in labels and immediates — sibling

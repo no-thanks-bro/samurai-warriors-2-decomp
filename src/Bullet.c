@@ -2,17 +2,14 @@
 #include "linkdata.h"
 #include "types.h"
 #include "ModelManager.h"
+#include "model.h"
 #include "vu0.h"
 
 typedef QVec BulletVec;   /* types.h */
 
-/* Model instance (0x170 bytes) from the 0x14Fxxx module; same "used" bit as
- * HorseInst in HorseModel.c. */
-typedef struct {
-    u8 pad000[0x168];
-    s8 used : 1;        /* 0x168 bit 0 */
-    u8 pad169[7];
-} BulletInst;
+/* Model instance (0x170 bytes) from the 0x14Fxxx module: model.h's ModelInst (the same
+ * "used" bit at 0x168; batch 46). */
+typedef ModelInst BulletInst;
 
 typedef struct {
     u8 pad00[0x30];
@@ -130,8 +127,7 @@ void func_001B4BD0(Bullet *p, Hit *h, BulletVec *out, int arg3) {
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
-extern void func_0014FD40(BulletInst *);
-extern BulletVec D_00484300;
+/* func_0014FD40: model.h, D_00484300: types.h (batch 46) */
 //@ func_001B4D70 0x1b4d70
 void func_001B4D70(Bullet *p, f32 a) {
     BulletVec t;

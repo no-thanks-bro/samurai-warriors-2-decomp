@@ -96,7 +96,7 @@ extern void func_001498C0(ModelInst2 *);
 extern void func_00148E80(ModelInst2 *, int);
 extern void func_00149670(ModelInst2 *, int, int, int);
 extern void func_00149780(ModelInst2 *, int, int, int, int, int);
-extern void func_00149960(ModelInst2 *, const float (*)[4], const float (*)[4], const float *);
+/* func_00149960 (lights): model.h (batch 46) */
 
 #ifdef DEFINE_DATA /* -DDEFINE_DATA: .rodata tables defined here (checked against the ELF) */
 /* 0x377DF0 / 0x377E20 / 0x377E50: default light directions, light colours, ambient
@@ -152,7 +152,7 @@ typedef struct {
 extern Model D_00515060[MDL_NUM_SLOTS]; /* .bss 0x515060, one Model per MdlDesc2 */
 extern float D_0039C0E4;               /* .sbss/.sdata (gp) */
 extern float D_0039C0E8;
-extern void func_00148780(Model *);
+/* func_00148780: model.h (batch 46) */
 extern void func_00147F60(MdlObj10 *);
 extern void func_001487F0(Model *, MdlParam *);
 extern void func_001487C0(Model *, int, int, int, int, int, int);

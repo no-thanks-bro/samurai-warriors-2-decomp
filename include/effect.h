@@ -31,6 +31,7 @@ int func_001D2E10(u32 f, QVec *v);                    /* (tu_00221B50, tu_002574
  * (MotionManager 0x173380, tu_00167600; both asm) */
 int func_001CE5A0(int id, struct FxMat *m, int c);
 int func_001CE7B0(int p, QVec *pos, QVec *dir, int x);  /* effect at pos facing dir (tu_00151020.c) */
+int func_001CE720(int p, QVec *pos, QVec *dir, int x);  /* effect at pos (ModelSugo6.c; batch 46) */
 void func_001CF6C0(u8 s);                             /* (tu_00167600, asm) */
 
 #endif /* EFFECT_H */

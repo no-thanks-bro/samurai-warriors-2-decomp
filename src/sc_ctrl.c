@@ -196,9 +196,7 @@ int func_0017C260(void);
 void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
 void func_0018ADD0(ScEnts *d, u32 n);
-void func_002A8900(int a);
-void func_002A8980(int a, int b);
-void func_002A8A20(int a);
+/* func_002A8900 / 8980 / 8A20: types.h (batch 46) */
 void func_001DBA80(Rec6C *g, int a, int b);
 void func_001DC640(Rec6C *g, int a);
 void func_001F6240(Unit88 *u, u8 a);

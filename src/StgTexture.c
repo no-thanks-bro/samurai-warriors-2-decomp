@@ -125,8 +125,8 @@ int func_00197060(void);
 void func_00196FB0(void);
 int func_00196FA0(void);
 int func_001071B0(void *tim2);                                  /* "TIM2" header check */
-void func_00107790(void *tim2, int vram, int cbp, int *pvram, int *pcbp);
-u64 func_00107830(void *tim2, int vram, int cbp);
+/* func_00107790: types.h (batch 46) */
+/* func_00107830: types.h (batch 46) */
 void func_001FC530(u64 *dst, u8 *tim2, u32 second);
 void func_001FC6A0(void *buf, int n);
 void func_001FC720(OfsTbl *t);

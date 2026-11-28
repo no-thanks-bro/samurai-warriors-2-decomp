@@ -424,7 +424,7 @@ void func_00177A20(void) {
 
 void func_00177A20(void);
 void func_002EC120(void);
-void func_0017AD60(void);
+/* func_0017AD60: MotionManager.h (batch 46) */
 void func_00254EC0(void);
 void func_0016BF20(void);
 
