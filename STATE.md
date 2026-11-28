@@ -119,8 +119,8 @@ running; the tree is clean and committed. Resume here when the user says "contin
 - The work is in **`docs/queue.md`** (two lanes, written out in full). First when the
   user says "continue": launch **batch 60** (real build: promote StateShop and
   StateBattle) and **batch 62** (harness-only: ScenePreBattle next group) at once, each
-  with the four-line launch message of `docs/playbook.md` §2. Then 63 / 64, then 65 / 66,
-  then the first **checkpoint**. Next free batch number: 67.
+  with the four-line launch message of `docs/playbook.md` §2. Then 63 / 64, then the first
+  **checkpoint** (every 4 batches — the user's number), then 65 / 66. Next free batch number: 67.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (refuses to commit when the check fails;
   writes the progress line above; ticks the queue item).

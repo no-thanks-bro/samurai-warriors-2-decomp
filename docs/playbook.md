@@ -118,10 +118,13 @@ facts and traps (prototype conflicts, data ranges, linkage, sibling families), w
 PARKED and must not be retried, what the other lane owns, "Needs" (batches that must be
 ticked first), the notes file to write, and the exact commit command with its extra
 paths. Caps, rules, definition of done and report format are **not** repeated — they are
-in `docs/agent_brief.md`. Keep three batch pairs queued ahead.
+in `docs/agent_brief.md`. Keep three batch pairs queued ahead (one pair more than a
+checkpoint interval, so a lane never runs dry just before a checkpoint).
 
-## 4. Checkpoint: the full review (about every three batch pairs)
+## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
+The interval is the user's number (2026-11-28: every 4 batches; 6 was too many, every
+single batch was too much Fable). Do not change it without the user.
 This is where Fable is spent. Do it at a `CHECKPOINT` line, when a report needs Fable,
 when a lane runs dry, and always at a stop.
 

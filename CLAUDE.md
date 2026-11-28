@@ -112,7 +112,8 @@ less Fable. It replaces "after every batch" in section 2 and steps 3–5 of sect
   closing lines of its report (`RESULT:` and `NEEDS FABLE:`), take one look at
   `git log` / `git status`, launch the next queue item of that lane. No own verify run,
   no reading of notes, no `STATE.md` editing, no long brief, at most one line in the chat.
-- **Fable reviews at checkpoints**: after about three batch pairs (the `CHECKPOINT` lines
+- **Fable reviews at checkpoints**: after every **4 batches** (two batch pairs — the user
+  set this number on 2026-11-28; do not change it without the user; the `CHECKPOINT` lines
   in the queue), and at once when a report says `NOT COMMITTED` or `NEEDS FABLE: yes`,
   or when a lane's queue is empty. At a checkpoint Fable runs `tools/verify.sh` itself,
   reads the notes of the batches since the last checkpoint, asks the three questions of

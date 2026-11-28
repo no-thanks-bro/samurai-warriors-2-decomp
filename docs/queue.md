@@ -11,6 +11,7 @@ batches it names are ticked.
 
 **CHECKPOINT** lines are for the main session: stop launching, do the full review
 (`docs/playbook.md` §4), refill this queue, report to the user.
+A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
 Next free batch number: **67**.
 
@@ -62,6 +63,9 @@ Needs: 60 and 62 ticked.
 
 Commit extra paths: `staging/ScenePreBattle.c staging/nonmatching/ScenePreBattle`.
 
+**CHECKPOINT after 63 and 64 are both ticked (every 4 batches).** Items below are
+written ahead and may be revised at the checkpoint.
+
 ### [ ] 65 | real build | StateShop and StateBattle next groups
 
 Needs: 60 ticked.
@@ -77,8 +81,6 @@ Needs: 60 ticked.
 
 Still PARKED, not in this batch: StateShop 0x2DF380, 0x2E18F0, 0x2E3720; StateBattle
 0x1D9530.
-
-**CHECKPOINT after 65 and 66 are both ticked.**
 
 ---
 
@@ -111,6 +113,9 @@ SceneTitle (`docs/notes/batch56.md`, `batch58.md`); `src/SceneTitle.c` /
 Notes → `docs/notes/batch64.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 64 "<what>" staging/SceneMugenSel.c`.
 
+**CHECKPOINT after 63 and 64 are both ticked (every 4 batches).** Items below are
+written ahead and may be revised at the checkpoint.
+
 ### [ ] 66 | harness-only | SceneStageSel from scratch (staging)
 
 New file `staging/SceneStageSel.c` for the unit SceneStageSel.c: text 0x2B03C0–0x2B6E30,
@@ -121,8 +126,6 @@ the code is the same, and say so in the notes).
 
 Notes → `docs/notes/batch66.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 66 "<what>" staging/SceneStageSel.c`.
-
-**CHECKPOINT after 65 and 66 are both ticked.**
 
 ---
 
