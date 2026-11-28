@@ -486,8 +486,32 @@ Number: `tools/dk.sh ninja progress`.
   form: the original unrolls a 15-group reset loop 5× and recomputes the index with a
   `mult` in every copy). 16 asm left in effect: 8 parked, 3 set aside, 5 eligible.
   Notes: `docs/notes/batch44.md`.
+- 2026-11-28: **Batch 45 (staging, new unit): `PartsSugo6.c` 30 / 87 (2,912 of 66,352 B
+  = 4%)** — harness re-run by the main session: exit 0, 30/30, "PartsSugo6.c" literal
+  (0x38D290, 0xD) data OK. 30 attempted, 30 matched (26 on their group's first compile),
+  8 runs, ~247k tokens. Work block `PsWork D_005C1290` (0x5A4 bytes; the file map starts
+  the unit's .bss at 0x5C12FC and gives 0x5C1290 / 0x5C1294 to neighbouring units — and
+  tu_0028CC60 at 0x28CC60–0x28CD50 is probably this unit's first two functions).
+  **A 0x810-byte sibling family of six** (0x28D210, 0x28E5F0, 0x28EE00, 0x28F610,
+  0x28FE20, 0x290630; 0x28DA20 is a larger member) differs only in labels and immediates
+  — 12.4 KB for one real match plus five derivations. 0x29BA10 must be `static` above
+  0x29C020. 57 not attempted. Promotion list (new `cmnparts.h`, sugoroku header, rodata
+  range 0x38D290–0x38D2A0): `docs/notes/batch45.md`.
 
 ## Lessons learned
+
+- Before opening a unit, diff the instruction lists of equal-sized functions: PartsSugo6
+  has six 0x810-byte functions that differ only in labels and immediates — sibling
+  families are the cheapest bytes there are, also among LARGE functions.
+- A plain (non-`const`) `T *w = &global;` gives `lui` + `%lo(D+off)` for accesses in the
+  function's first basic block and the base register for later blocks; `const` makes the
+  entry block use the register too; direct struct members give every access its own
+  `lui`. Pick the form from where the original first uses a base register.
+- A byte field used unmasked as an index goes into a `u32` local (a `u8` local re-masks,
+  an `int` local moves the loop's registers); argument registers a wrapper never sets
+  (t0, f12, f13) are its own parameters passed through.
+- The file map's .bss ownership near unit borders is unreliable (two units so far):
+  derive a unit's work-block start from its code, not from the map.
 
 - With the register rule and the reload model in the guide, mid-sized effect functions
   went at 470 B per tuning run (11 of 12, six on the first draft) — the two studies paid
