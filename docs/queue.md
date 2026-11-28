@@ -116,7 +116,7 @@ SceneTitle (`docs/notes/batch56.md`, `batch58.md`; `src/SceneTitle.c` /
 Notes → `docs/notes/batch66.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 66 "<what>" staging/SceneStageSel.c`.
 
-### [ ] 68 | harness-only | study: the `.data` template double copy
+### [x] 68 | harness-only | study: the `.data` template double copy
 
 A study, not a unit (about 25 harness runs in all; scratch in `scratch_tmpl/`). The class:
 a local array / vector / matrix initialised from its `.data` template, where the original
