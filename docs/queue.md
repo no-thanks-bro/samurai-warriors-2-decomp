@@ -89,7 +89,7 @@ Commit extra paths: `staging/SceneCharaSel.c staging/nonmatching/SceneCharaSel`.
 
 ## Harness-only lane
 
-### [ ] 70 | harness-only | SceneCharaSel from scratch (staging)
+### [x] 70 | harness-only | SceneCharaSel from scratch (staging)
 
 New file `staging/SceneCharaSel.c` for the unit SceneCharaSel.c: text 0x2A93A0–0x2AF810,
 25 functions (`grep -n SceneCharaSel config/file_map.csv`: `.data` 0x36CB50–0x36CB60,

@@ -1,0 +1,545 @@
+/* SceneCharaSel.c -- 0x2A93A0-0x2AF810 (25 functions, 0x6470 bytes).
+   Staging copy (harness only, not in the build; batch 70): the character select (StateShop.c
+   calls the load / set-up / free / draw entry points, the asm tu_00278E50 the rest). One work
+   block D_005C1B00 (CsWork: the parts pack, 23 interpolators, the phase / cursor bytes and the
+   character list), the game state D_004DEAB0 (item records at 0x254A, flag bits at 0x2144).
+   Functions in address order; a function still in asm is a placeholder comment.
+   Notes: docs/notes/batch70.md.
+
+   Status: 16 of 25 functions MATCH (harness, --data clean: the one C literal), 15 of the 16
+   functions under 0x400 bytes plus func_002ABF20 (0x450); 3 parked in
+   staging/nonmatching/SceneCharaSel/ (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%,
+   func_002AB6A0 0x660 95.8%); 6 large ones not attempted (func_002A9410 0x8A0, func_002A9CB0
+   0x7C0 VU0, func_002AA470 0x730 VU0, func_002AABA0 0xB00, func_002AC6E0 0xE40 VU0,
+   func_002ADEE0 0x1440). No statics, no pragmas.
+
+   Data (docs/notes/batch70.md):
+     .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
+             but the block's labels D_005C1B00 / D_005C1B04 / D_005C1C48 ... are this unit's;
+             D_005C1B04 / D_005C1CD6 / D_005C1CDC / D_005C1CF7 are also read by other units)
+     .sbss   0x39C710 / 0x39C714 (u8)
+     .rodata "SceneCharaSel.c" D_0038DB80 (C literal; its only user is func_002AF330) */
+
+#include "common.h"
+#include "macros.h"
+#include "types.h"
+#include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
+#include "cmnparts.h"     /* CpBuf, func_001B1890 */
+#include "font.h"         /* func_00146630, the draw state D_0047C0A4 .. D_0047C0B0 */
+#include "SceneTitle.h"   /* func_002A6F90, func_002A7550 */
+#include "sugoroku.h"     /* SG_GAME (the board-game players; the parked func_002AD970) */
+
+/* ---- types ---- */
+
+/* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.c StLerp, SceneMugenSel.c MsLerp) */
+typedef struct {
+    s16 cur[4];     /* 0x00 x, y, w, h */
+    s16 tgt[4];     /* 0x08 */
+    u8 a0;          /* 0x10 */
+    u8 a1;          /* 0x11 */
+    u8 len;         /* 0x12 */
+    u8 time;        /* 0x13 */
+} CsLerp;
+
+/* D_005C1B00 (0x1F8): the unit's work block */
+typedef struct {
+    int f0;             /* 0x000 D_005C1B00 1 = set up (func_002AF3A0) */
+    CpBuf *buf;         /* 0x004 D_005C1B04 parts pack (LINKDATA 1/6) */
+    CsLerp lerp[23];    /* 0x008 (D_005C1BF8 = lerp[12], D_005C1C48 = lerp[16], D_005C1CC0 =
+                           lerp[22]) */
+    u8 phase;           /* 0x1D4 D_005C1CD4 */
+    u8 timer;           /* 0x1D5 D_005C1CD5 */
+    u8 cur;             /* 0x1D6 D_005C1CD6 cursor in list */
+    u8 dir;             /* 0x1D7 1 / 2 = last step forward / back, 3 = reset */
+    u8 f1D8;            /* 0x1D8 phase-0xF choice (0..3), from D_004E18C5 */
+    u8 f1D9;            /* 0x1D9 */
+    u8 f1DA;            /* 0x1DA 0 / 1 / 2 */
+    u8 f1DB;            /* 0x1DB frame counter (to 0x3C) */
+    u8 list[0x1A];      /* 0x1DC D_005C1CDC character ids */
+    u8 n;               /* 0x1F6 D_005C1CF6 entries in list */
+    u8 chara;           /* 0x1F7 D_005C1CF7 character shown (0x1A = none) */
+} CsWork;
+extern CsWork D_005C1B00;
+#define W D_005C1B00
+
+/* the game state block D_004DEAB0 as this unit reads it (SceneStageSel.c SsGs) */
+typedef struct {
+    u8 pad0[0x254A];
+    u8 f254A[0x18][4];      /* 0x254A item records ([k][1] = count) */
+} CsGs;
+#define CGS ((CsGs *)&D_004DEAB0)
+
+/* func_002ABF20's local tables, copied from their templates (MWCC's byte-pair loop: the
+   source is reached through a u8 pointer, so its alignment is unknown) */
+typedef struct { u8 v[8]; } CsT8;      /* x of the 4 + 3 choice labels */
+typedef struct { u8 v[16]; } CsT16;    /* x, y of the cursor box per choice (4 + 4 pairs) */
+typedef struct { s16 v[4]; } CsRect;   /* x, y, w, h (copied with four lh / sh) */
+
+/* ---- data ---- */
+
+extern u8 D_0039C1A0[8];        /* .sdata template of func_002ABF20's CsT8 (sized 8: gp-relative) */
+extern u8 D_0036CB50[];         /* .data template of func_002ABF20's CsT16 */
+extern u8 D_0039C710;           /* .sbss */
+extern u8 D_0039C714;           /* .sbss */
+extern u8 D_0047C0C8[];         /* .bss font colour bytes (MovieTelop.c) */
+extern u8 D_0047C0C9[];
+extern u8 D_0047C0CA[];
+extern u8 D_0047C0CB[];
+extern char *const D_0038910C;  /* .rodata string pointers (another unit's) */
+extern char *const D_00389114;
+extern char *const D_00380EF0;  /* .rodata the choice labels' strings (another unit's) */
+extern char *const D_00380EF4;
+extern char *const D_00380EF8;
+extern char *const D_00380EFC;
+
+/* ---- functions of other units ---- */
+
+void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a); /* SceneTitle.c (C) */
+int func_001B4EF0(CsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
+void func_001471D0(void *s, int *w, int *h);                    /* font.c (MovieTelop.c) */
+char *func_0019D120(char *buf, int id);                         /* tu_0019D020 (asm) */
+void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a); /* tu_001A8A00 frame */
+void func_002916A0(int a, int b, int c);    /* PartsSugo6 (asm; the parked func_002AF680) */
+int func_003271D0(void);                    /* tu_00327170 (asm; lbu getters, but the callers */
+int func_003271E0(void);                    /* use the value unmasked: int; func_002AF680) */
+void func_0030C130(void);                   /* (types.h since batch 69, same type) */
+
+/* ---- functions of this unit ---- */
+
+void func_002AABA0(s16 *r, int a, int c);
+void func_002AB6A0(s16 *r, u8 a);           /* u8: see its parked attempt */
+void func_002ADEE0(int k);                  /* the phase switch (asm): `sb a0, phase` */
+
+/* ---- helpers ---- */
+
+/* interpolator commands (SceneTitle.c st_lerp_at / st_lerp_to, SceneStageSel.c ss_at / ss_to) */
+static inline void cs_at(CsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void cs_to(CsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
+
+/* the panels slide after a step of the cursor (func_002AD520 / func_002AD730); this order
+   (lerp[10] last) was 1 of 120 generated orders, the natural 10, 12 .. 15 had 79 bad */
+#define CS_SLIDE(w)                                                         \
+    (w)->timer = 0xF;                                                       \
+    cs_at(&(w)->lerp[12], 0x200, 0, 0x130, 0x180, 0);                       \
+    cs_to(&(w)->lerp[12], 0xD0, 0, 0x130, 0x180, 0x80, 0x1E);               \
+    cs_at(&(w)->lerp[13], 0xD0, 0, 0x130, 0x180, 0x80);                     \
+    cs_to(&(w)->lerp[13], 0xD0, 0, 0x130, 0x180, 0, 0x1E);                  \
+    cs_at(&(w)->lerp[14], 0x151, 0x8D, 0xA8, 0x38, 0);                      \
+    cs_to(&(w)->lerp[14], 0x151, 0x8D, 0xA8, 0x38, 0x80, 0x1E);             \
+    cs_at(&(w)->lerp[15], 0x151, 0x8D, 0xA8, 0x38, 0x80);                   \
+    cs_to(&(w)->lerp[15], 0x151, 0x8D, 0xA8, 0x38, 0, 0x1E);                \
+    cs_to(&(w)->lerp[10], 0x3E, 0x138, 0x90, 0x20, 0x80, 0xF);
+
+/* 4 choices in phase 0xF once items 2, 11 and 14 are owned twice, else 3 */
+#define CS_NCHOICE(n)                                                                     \
+    if (CGS->f254A[2][1] >= 2 && CGS->f254A[11][1] >= 2 && CGS->f254A[14][1] >= 2) {      \
+        n = 4;                                                                            \
+    } else {                                                                              \
+        n = 3;                                                                            \
+    }
+
+/* ======================================================================= functions ==== */
+
+/* cmnparts wrapper on the unit's parts pack (SceneStageSel.c func_002B03C0 on its own); the
+   last two int arguments come in the opposite order of the cmnparts parameters */
+//@ func_002A93A0 0x2a93a0
+void func_002A93A0(int i, s16 *r, int a, int c, int b)
+{
+    func_001B1890(W.buf, i, r[0], r[1], 0, r[2], r[3], a, b, c);
+}
+
+//@ func_002A93F0 0x2a93f0
+void func_002A93F0(int i, s16 *r, int a, int c, int b)
+{
+    func_002A93A0(i, r, a, c, b);
+}
+
+/* func_002A9410: asm */
+
+/* func_002A9CB0: asm */
+
+/* func_002AA470: asm */
+
+/* func_002AABA0: asm */
+
+/* func_002AB6A0: asm -- PARKED 95.8% (argument order of the "%s(%s)" sprintf), staging/nonmatching/SceneCharaSel/func_002AB6A0.c */
+
+/* the two character pictures of the cursor (interpolators 15 / 14), the step's previous
+   character first */
+//@ func_002ABD00 0x2abd00
+void func_002ABD00(void)
+{
+    CsWork *const w = &W;
+    u8 a;
+    s16 r[4];
+    s16 q[4];
+    int id;
+
+    func_001B4EF0(&W.lerp[16], r, &a, 0, 1.0f);
+    if (D_004E2DC0[0] == 3) {
+        func_002AB6A0(r, a);
+    } else {
+        func_002AABA0(r, a, w->f1D9 != 0);
+    }
+    id = W.list[W.cur];
+    if (w->dir == 1) {
+        id = w->list[(u8)((w->cur + w->n - 1) % w->n)];
+    } else if (w->dir == 2) {
+        id = w->list[(u8)((w->cur + 1) % w->n)];
+    }
+    func_001B4EF0(&w->lerp[15], r, &a, 0, 1.0f);
+    q[2] = 0x40;
+    q[3] = 0x40;
+    q[0] = r[0] - 3;
+    q[1] = r[1] - 0x10;
+    func_002A93A0(id + 0x82, q, a, 0, 3);
+    func_002A93A0(id + 0x68, r, a, 0, 3);
+    func_001B4EF0(&w->lerp[14], r, &a, 0, 1.0f);
+    q[2] = 0x40;
+    q[3] = 0x40;
+    q[0] = r[0] - 3;
+    q[1] = r[1] - 0x10;
+    func_002A93A0(W.list[W.cur] + 0x82, q, a, 0, 3);
+    func_002A93A0(W.list[W.cur] + 0x68, r, a, 0, 3);
+}
+
+/* the phase-0xF choice panel: a frame (wider with 4 choices), the title image 0x57, the
+   cursor box on choice sel and the 3 or 4 labels; a / sel are byte values (a u8, sel an int
+   masked at each use; a `u8 sel` is spilled to its home slot instead of the labels' x) */
+//@ func_002ABF20 0x2abf20
+void func_002ABF20(s16 *r, u8 a, int sel, int k)
+{
+    CsT8 xs = *(CsT8 *)D_0039C1A0;
+    CsRect q;
+    int bw;
+    int save;
+    int four = 0;
+    CsT16 e = *(CsT16 *)D_0036CB50;
+
+    e.v[0] = xs.v[0] - 6;
+    e.v[2] = xs.v[1] - 6;
+    e.v[4] = xs.v[2] - 6;
+    e.v[6] = xs.v[3] - 6;
+    e.v[8] = xs.v[4] - 6;
+    e.v[10] = xs.v[5] - 6;
+    e.v[12] = xs.v[6] - 6;
+    e.v[14] = xs.v[7] - 6;
+    if (CGS->f254A[2][1] >= 2 && CGS->f254A[11][1] >= 2 && CGS->f254A[14][1] >= 2) {
+        four = 1;
+    }
+    func_002A7790(r[0], r[1], 0, r[2] + (four ? 0x10 : 0), r[3], a, k);
+    save = D_0047C0A4[0];
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    q = *(CsRect *)r;
+    q.v[2] = -1;
+    q.v[3] = 0xE;
+    q.v[0] += 0x10;
+    q.v[1] += 8;
+    func_002A7550(0x57, q.v, a, 0, k);
+    switch ((u8)sel) {
+    case 0:
+        bw = 0x32;
+        break;
+    case 1:
+        bw = 0x48;
+        break;
+    case 2:
+        bw = 0x34;
+        break;
+    case 3:
+        bw = 0x40;
+        break;
+    }
+    if (four) {
+        func_0030F810(r[0] + e.v[(sel & 0xFF) * 2], r[1] + e.v[(sel & 0xFF) * 2 + 1], 0, bw, 0x10, 0x80, k);
+        func_00146630(D_00380EF0, r[0] + xs.v[0], r[1] + 0x20, k, NULL);
+        func_00146630(D_00380EF4, r[0] + xs.v[1], r[1] + 0x20, k, NULL);
+        func_00146630(D_00380EF8, r[0] + xs.v[2], r[1] + 0x20, k, NULL);
+        func_00146630(D_00380EFC, r[0] + xs.v[3], r[1] + 0x20, k, NULL);
+    } else {
+        func_0030F810(r[0] + e.v[8 + (sel & 0xFF) * 2], r[1] + e.v[8 + (sel & 0xFF) * 2 + 1], 0, bw, 0x10, 0x80, k);
+        func_00146630(D_00380EF0, r[0] + xs.v[4], r[1] + 0x20, k, NULL);
+        func_00146630(D_00380EF4, r[0] + xs.v[5], r[1] + 0x20, k, NULL);
+        func_00146630(D_00380EF8, r[0] + xs.v[6], r[1] + 0x20, k, NULL);
+    }
+    D_0047C0A4[0] = save;
+    D_0047C0A8[0] = save;
+    D_0047C0AC[0] = save;
+    D_0047C0B0[0] = save;
+}
+
+/* the name panel: the character picture (interpolator 12), its name in a frame
+   (interpolator 22) */
+//@ func_002AC370 0x2ac370
+void func_002AC370(void)
+{
+    u8 a;
+    int w;
+    int h;
+    s16 r[4];
+    u8 buf[0x100];
+    char fmt[0x100];
+    char name[0x40];
+
+    func_001B4EF0(&W.lerp[12], r, &a, 0, 1.0f);
+    func_002A93A0(W.chara, r, a, 0, 0);
+    func_00120C98(fmt, D_0038910C);
+    func_00120820(buf, fmt, func_0019D120(name, W.chara));
+    func_001471D0(buf, &w, &h);
+    w += 0x20;
+    h += 0x10;
+    func_001B4EF0(&W.lerp[22], r, &a, 0, 1.0f);
+    r[0] -= (s16)(w >> 1);
+    r[1] -= (s16)(h >> 1);
+    func_001A9110(r[0], r[1], 0, w, h, a, 3);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C8[0] = a;
+    D_0047C0C9[0] = a;
+    D_0047C0CA[0] = a;
+    D_0047C0CB[0] = a;
+    func_00146630(buf, r[0] + 0x10, r[1] + 8, 3, NULL);
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    D_0047C0C8[0] = 0x80;
+    D_0047C0C9[0] = 0x80;
+    D_0047C0CA[0] = 0x80;
+    D_0047C0CB[0] = 0x80;
+}
+
+/* the same frame without the picture (another text) */
+//@ func_002AC540 0x2ac540
+void func_002AC540(void)
+{
+    u8 a;
+    int w;
+    int h;
+    s16 r[4];
+    u8 buf[0x100];
+    char fmt[0x100];
+    char name[0x40];
+
+    func_00120C98(fmt, D_00389114);
+    func_00120820(buf, fmt, func_0019D120(name, W.chara));
+    func_001471D0(buf, &w, &h);
+    w += 0x20;
+    h += 0x10;
+    func_001B4EF0(&W.lerp[22], r, &a, 0, 1.0f);
+    r[0] -= (s16)(w >> 1);
+    r[1] -= (s16)(h >> 1);
+    func_001A9110(r[0], r[1], 0, w, h, a, 3);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C8[0] = a;
+    D_0047C0C9[0] = a;
+    D_0047C0CA[0] = a;
+    D_0047C0CB[0] = a;
+    func_00146630(buf, r[0] + 0x10, r[1] + 8, 3, NULL);
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    D_0047C0C8[0] = 0x80;
+    D_0047C0C9[0] = 0x80;
+    D_0047C0CA[0] = 0x80;
+    D_0047C0CB[0] = 0x80;
+}
+
+/* func_002AC6E0: asm */
+
+/* step forward (phase 0xF: the choice; 9 / 0xA / 0xD / 0xE / 0x10: the character list) */
+//@ func_002AD520 0x2ad520
+void func_002AD520(void)
+{
+    CsWork *const w = &W;
+
+    if (W.phase == 0xF) {
+        int n;
+
+        CS_NCHOICE(n)
+        w->f1D8 = (w->f1D8 + 1) % n;
+    } else if (w->phase == 9 || w->phase == 0xA || w->phase == 0xD || w->phase == 0xE ||
+               w->phase == 0x10) {
+        w->dir = 1;
+        w->cur = (w->cur + 1) % w->n;
+        CS_SLIDE(w)
+    }
+}
+
+/* step back */
+//@ func_002AD730 0x2ad730
+void func_002AD730(void)
+{
+    CsWork *const w = &W;
+
+    if (W.phase == 0xF) {
+        int n;
+
+        CS_NCHOICE(n)
+        w->f1D8 = (w->f1D8 + n - 1) % n;
+    } else if (w->phase == 9 || w->phase == 0xA || w->phase == 0xD || w->phase == 0xE ||
+               w->phase == 0x10) {
+        w->dir = 2;
+        w->cur = (w->cur + w->n - 1) % w->n;
+        CS_SLIDE(w)
+    }
+}
+
+//@ func_002AD940 0x2ad940
+void func_002AD940(int k)
+{
+    D_0039C710 = k;
+}
+
+//@ func_002AD950 0x2ad950
+void func_002AD950(int k)
+{
+    D_0039C714 = k;
+}
+
+//@ func_002AD960 0x2ad960
+void func_002AD960(void)
+{
+    D_0039C710 = 0;
+    D_0039C714 = 0;
+}
+
+/* func_002AD970: asm -- PARKED 99.4% (D_0039C710 load in the delay slot or a1 / a2 swapped), staging/nonmatching/SceneCharaSel/func_002AD970.c */
+
+/* func_002ADEE0: asm */
+
+//@ func_002AF320 0x2af320
+u8 func_002AF320(void)
+{
+    return W.phase;
+}
+
+//@ func_002AF330 0x2af330
+void func_002AF330(void)
+{
+    CsWork *const w = &W;
+
+    if (W.buf == NULL) {
+        w->buf = func_001026A0(1, 6, NULL, 0, 0, 0, "SceneCharaSel.c", 0x53E);
+        func_00102930(0);
+        w->f0 = 0;
+    }
+}
+
+//@ func_002AF3A0 0x2af3a0
+void func_002AF3A0(void)
+{
+    CsWork *const w = &W;
+
+    func_001BF590(3, 6, 8);
+    if (W.f0 != 0) {
+        func_002ADEE0(0);
+        w->f1DA = 0;
+        w->f1DB = 0;
+        w->f1D9 = 0;
+        return;
+    }
+    func_00102930(1);
+    w->timer = 0xF;
+    w->phase = 0;
+    w->dir = 3;
+    w->cur = 0;
+    w->f1D9 = 0;
+    w->f1DA = 0;
+    w->f1D8 = D_004E18C5[0];
+    w->chara = 0x1A;
+    w->f1DB = 0;
+    func_002ADEE0(0);
+    func_0030C130();
+    w->f0 = 1;
+}
+
+//@ func_002AF460 0x2af460
+void func_002AF460(void)
+{
+    CsWork *const w = &W;
+
+    if (W.buf != NULL) {
+        func_00102930(1);
+        func_00102E90(w->buf);
+        w->buf = NULL;
+        w->f0 = 0;
+    }
+}
+
+/* timer step: the phase that follows when the timer runs out; the blink counter f1DB */
+//@ func_002AF4B0 0x2af4b0
+void func_002AF4B0(void)
+{
+    CsWork *const w = &W;
+
+    if (W.timer > 0) {
+        w->timer--;
+        if (w->timer == 0) {
+            if (w->phase == 6) {
+                func_002ADEE0(7);
+            } else if (w->phase == 7) {
+                if (D_004E2DC0[0] == 3) {
+                    func_002ADEE0(0x10);
+                } else {
+                    func_002ADEE0(9);
+                }
+            } else if (w->phase == 0x13) {
+                func_002ADEE0(1);
+            } else if (w->phase == 0x14) {
+                func_002ADEE0(1);
+            } else if (w->phase == 0xB) {
+                func_002ADEE0(0xC);
+            } else if (w->phase == 0xC) {
+                func_002ADEE0(0xD);
+            } else if (w->phase == 8) {
+                func_002ADEE0(7);
+            } else if (w->phase == 0x11) {
+                func_002ADEE0(0x10);
+            } else if (w->phase == 0x12) {
+                func_002ADEE0(0x11);
+            }
+        }
+    }
+    if (w->f1DB < 0x3C) {
+        w->f1DB++;
+        if (w->f1DB >= 0x3C) {
+            if (w->f1DA == 0) {
+                w->f1DB = 0;
+            } else if (w->f1DA == 1) {
+                w->f1DB = 0;
+                w->f1DA = 2;
+            } else if (w->f1DA == 2) {
+                w->f1DB = 0;
+            }
+        }
+    }
+}
+
+/* func_002AF680: asm -- PARKED 97.0% (one addu v1, v1, $zero of the mode range test), staging/nonmatching/SceneCharaSel/func_002AF680.c */
