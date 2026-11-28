@@ -628,8 +628,6 @@ extern QVec D_00484300;                     /* .bss colour vector put into GS pa
 void func_00107790(void *tim2, int vram, int cbp, int *pvram, int *pcbp); /* tu_00106E30: TIM2 upload (StgTexture.c, ModelSugo6.c) */
 u64 func_00107830(void *tim2, int vram, int cbp);                         /* tu_00106E30: texture handle (StgTexture.c, ModelSugo6.c) */
 int func_00102090(void);                    /* random number [I] (im_manager.c, ModelSugo6.c) */
-void func_002A8900(int a);                  /* SceneTitle (asm; sc_ctrl.c, ModelSugo6.c) */
-void func_002A8980(int a, int b);
-void func_002A8A20(int a);
+/* func_002A8900 / 8980 / 8A20 (SceneTitle): include/SceneTitle.h since batch 54 (int returns) */
 
 #endif /* TYPES_H */

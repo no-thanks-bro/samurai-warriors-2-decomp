@@ -32,6 +32,7 @@
 #include "effect.h"        /* func_001CE720 */
 #include "ModelManager.h"  /* func_001C4970 */
 #include "MotionManager.h" /* func_0017AD60 */
+#include "SceneTitle.h"    /* func_002A8900, func_002A8980, func_002A8A20 */
 
 /* object with one model instance, 0x1E0 bytes (func_002E6370) */
 typedef struct {

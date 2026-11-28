@@ -20,6 +20,7 @@
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
+#include "SceneTitle.h"   /* func_002A6DE0 */
 
 /* MODE_NONE: include/types.h */
 
@@ -27,7 +28,6 @@
 
 extern void func_0015FFF0(int);
 extern void func_001B13D0(void *, int, int, int, int, int, int, int, int);
-extern void func_002A6DE0(void);
 
 /* the 0x4E2Dxx..0x4E2Fxx words below are lui-addressed (inside the 0x4DEAB0 block), so they
    are declared as incomplete arrays */

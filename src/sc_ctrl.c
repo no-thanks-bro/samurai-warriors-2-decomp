@@ -7,6 +7,7 @@
 #include "macros.h"     /* MAX */
 #include "tu_0017BFE0.h" /* func_0017C0C0, func_0017C150, func_0017C250 */
 #include "Field.h"      /* func_0018FB90, func_0018FF00 */
+#include "SceneTitle.h"  /* func_002A8900, func_002A8980, func_002A8A20, func_002A8AA0 */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -196,7 +197,7 @@ int func_0017C260(void);
 void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
 void func_0018ADD0(ScEnts *d, u32 n);
-/* func_002A8900 / 8980 / 8A20: types.h (batch 46) */
+/* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
 void func_001DBA80(Rec6C *g, int a, int b);
 void func_001DC640(Rec6C *g, int a);
 void func_001F6240(Unit88 *u, u8 a);
@@ -224,7 +225,6 @@ void func_00183550(void);
 void func_001836C0(void);
 void func_002A8790(void);
 int func_001F80E0(int a);
-void func_002A8AA0(int a);
 void func_002A8CB0(int a);
 extern u8 D_004CA8C8[];         /* .bss flag bytes set by func_00187540 */
 extern u8 D_004CA8C9[];

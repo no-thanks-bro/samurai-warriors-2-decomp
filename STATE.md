@@ -59,12 +59,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 11.652% — 1,060 / 4,974 game functions, 258,112 / 2,215,120 bytes** in
-matching C inside the real build (52 C units), sha1 OK, and all 52 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 52; a
-touched header now recompiles all 52 C objects).
-Waiting outside the build: `staging/PartsSugo6.c` (61+ of 87 functions, ~26 KB, being
-extended by batch 53).
+complete. **Progress: 11.779% — 1,086 / 4,974 game functions, 260,912 / 2,215,120 bytes** in
+matching C inside the real build (53 C units), sha1 OK, and all 53 units pass
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 54 and a PC
+crash; Docker Desktop must be running for every build step).
+Waiting outside the build: `staging/PartsSugo6.c` (65 of 87 functions, 32,688 B, verified)
+and `staging/fixes/ModelSugo6__func_002E9140.c` (verified 100%).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -95,18 +95,24 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 53 (agent aa5ceb3c913c3e826, harness-only, capped at 8 functions): large-function
-  pass on `staging/PartsSugo6.c` — 0x294590 and 0x2948C0 first (they own the format
-  strings sandwiched between C-owned data), then 0x29BD70, 0x28DA20, 0x29C020
-  → `docs/notes/batch53.md`.
-- Batch 54 (the only agent in the real build, capped at 30 functions / 8 runs each): opens
-  `SceneTitle.c` (0x29DAD0–0x2A93A0, 71 functions, 47,312 B) directly in the build.
-- Then: promote PartsSugo6 (sugoroku header; switch to `include/cmnparts.h` — known
-  disagreements: 0x1B1890's 8th parameter is `int` (wrapper 0x28CD90 needs `int a`);
-  0x1B0E20's 12th and 0x1B15B0's 4th parameters are `u8 *col`; the `D_005C127A` conflict
-  with ModelSugo6; the rodata/sdata ordering constraint); cmnparts' remainder (30 of 40
+- Batch 55 (the only agent in the real build): promote `staging/PartsSugo6.c` into
+  `src/PartsSugo6.c` (65 functions; promotion lists in `docs/notes/batch45/47/51/53.md`;
+  known issues: switch to `include/cmnparts.h` — 0x1B1890's 8th parameter is `int`
+  (wrapper 0x28CD90 needs `int a`), 0x1B0E20's 12th and 0x1B15B0's 4th are `u8 *col`;
+  `func_002A7550` takes `int a` (SceneTitle.h); the `D_005C127A` conflict with ModelSugo6;
+  rodata 0x38D290–0x38D2C8, sdata 0x39C148–0x39C175, data 0x36CB10, "%4d" at 0x38D2C8
+  stays extern; `static` 0x29BA10 above 0x29C020) and apply the ModelSugo6 0x2E9140 fix
+  file → `docs/notes/batch55.md`.
+- Loop-alignment follow-up (harness-only, ~25 runs): effect 0x1C7E30 (87.7%, 7 extra
+  nops; blocks 0x1C9D30, probably 0x1C9FE0) and sc_ctrl 0x182B70 →
+  `docs/notes/align_followup.md`, fix files in `staging/fixes/`. A first attempt was cut
+  off by a PC crash and left nothing.
+- Then: SceneTitle next group (26 of 71 are C; list in `docs/notes/batch54.md`: 0x2A8790,
+  0x2A8CB0/8DC0, 0x2A8B20, pair 0x2A37B0/38E0, 0x2A6910, 0x2A6A90, 0x2A64F0, 0x29DB30,
+  the 11 `D_0038D518` functions with `st_lerp_to`, the LZ family 0x2A8F10/9000/90F0/91E0);
+  PartsSugo6's 18 large functions; cmnparts' remainder (30 of 40
   are C: six of ≥ 0x400 incl. 0x1B04F0, probably a sibling of the parked 0x1AF990, which
-  blocks 0x1AFF60 and 0x1B0150); ModelSugo6's last 6; effect's last 5 eligible; sc_ctrl's
+  blocks 0x1AFF60 and 0x1B0150); ModelSugo6's last 5; effect's last 5 eligible; sc_ctrl's
   last 33; ObjAction 0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8;
   tu_00332E20; MotionManager's 11 large VU0 functions; more named units (StateShop,
   StateBattle, ScenePreBattle, …) and unnamed `tu_*` units — open each with its 30
@@ -564,6 +570,14 @@ Number: `tools/dk.sh ninja progress`.
   gone**: C now owns 0x38D290–0x38D2C8 contiguously). ModelSugo6 0x2E9140 matches via
   `staging/fixes/ModelSugo6__func_002E9140.c` (re-run by the main session: 100%) — to be
   applied in `src/`.
+
+- **Batch 54 (2026-11-28)**: `src/SceneTitle.c` opened in the real build (0x29DAD0–0x2A93A0,
+  71 functions): 26 matched, rodata 0x38D7B0–0x38D7C0, new `include/SceneTitle.h`; work
+  blocks `StObj D_005C1830`, `StWork D_005C1860`, `StFlags D_005C19F0`; parked: LZ family
+  0x2A8F10/9000/90F0/91E0 and 0x2A9360. New idioms in guide §6 ("SceneTitle (batch 54)"):
+  const table through a register base needs an inner-block `const s16 *const t` + inline;
+  byte list by index through a plain local struct pointer. Progress 11.779% (1,086
+  functions, 53 C units), sha1 OK. Details: `docs/notes/batch54.md`.
 
 ## Lessons learned
 
