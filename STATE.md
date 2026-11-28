@@ -3,8 +3,8 @@
 Working memory for the project. Read `CLAUDE.md` first (ground rules), then this.
 
 **New chat? ("continue")** Read this file from here down to `## Done`, then
-`docs/playbook.md` (how the main session runs the loop: resume checklist, agent briefs,
-verify command, commit rules, stop procedure). "Done" and "Lessons learned" below are a
+`docs/playbook.md` (how the main session runs the loop: resume checklist, dispatching,
+checkpoints, stop procedure) and `docs/queue.md` (the work that is lined up). "Done" and "Lessons learned" below are a
 long reference log — search them, do not read them through. Nothing else is needed: no
 chat history, no Claude memory. Everything is local to this folder (no git remote).
 
@@ -65,12 +65,17 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 14.569% — 1,188 / 4,974 game functions, 322,720 / 2,215,120 bytes** in
-matching C inside the real build (54 C units), sha1 OK, and all 54 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 58; Docker
-Desktop must be running for every build step).
+complete. Current number (the line between the markers is rewritten by
+`tools/commit_batch.sh` after every real-build batch — do not edit it by hand):
+
+<!-- progress:begin -->
+**Progress: 14.569% of game code in matching C (322,720 / 2,215,120 bytes; 1188 / 4974 functions), 54 C units, sha1 OK** — written by hand after batch 58 (2026-11-28).
+<!-- progress:end -->
+
+Checked with `tools/verify.sh` by the main session on 2026-11-28 (sha1 OK, all 54 units
+pass `mwcc_try.py --data`). Docker Desktop must be running for every build step.
 Waiting outside the build — three staging units, 80 functions / 27,648 bytes (about
-+1.25% when promoted), each verified with `mwcc_try.py staging/<Unit>.c --short --data`:
++1.25% when promoted), each passing `tools/verify.sh staging/<Unit>.c`:
 `staging/StateShop.c` (24 of 43 functions, 6,080 bytes; promotion list in
 `docs/notes/batch57.md`), `staging/StateBattle.c` (30 of 33, 9,568 bytes;
 `docs/notes/batch59.md`), `staging/ScenePreBattle.c` (26 of 51, 12,000 bytes;
@@ -105,58 +110,50 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request after batches 56–59 and 61 (2026-11-28). No agent is
-running; the tree is clean and committed; batch 60 was NOT started (the user asked for
-that). Resume here when the user says "continue":**
+**Stopped on the user's request (2026-11-28) after batches 56–59 and 61. No agent is
+running; the tree is clean and committed. Resume here when the user says "continue".**
 
-Batch numbers: **60** (real build) and **62** (its harness-only partner) are assigned
-below; the next free number after them is **63**. Each agent gets its own number and its
-own `docs/notes/batchN.md`. "Large" function = 0x400 bytes or more. Launch 60 and 62 at
-once (see `docs/playbook.md` §2–§3):
+**New way of working since 2026-11-28 — light-Fable mode ("option A", `CLAUDE.md` §7,
+`docs/playbook.md`):** the user wants less Fable use and is trying this for a few batches.
 
-- **Batch 62 — harness-only partner of batch 60**: next group in
-  `staging/ScenePreBattle.c` (26 of 51 match; text 0x2CDB80–0x2DB8E0), list in
-  `docs/notes/batch61.md` "what remains": the sibling pair 0x2D4CE0 / 0x2D5160 (one
-  macro), then 0x2D9EA0, 0x2D13E0, 0x2CF960, 0x2D48F0, 0x2DAF80. Its three parked
-  functions (0x2D6CB0 98.7%, 0x2DAAA0 89.4%, 0x2CF4C0 66.8% — register assignment) stay
-  parked. No `ninja`, no edits in `src/` / `include/` / `config/` / the guide, and it
-  must not touch `staging/StateShop.c` / `staging/StateBattle.c` (batch 60 promotes
-  them). Notes → `docs/notes/batch62.md` with an updated promotion list.
-- **Batch 63 — the real-build batch after 60**: promote `staging/ScenePreBattle.c`
-  following `docs/notes/batch61.md` + `batch62.md` (row
-  `ScenePreBattle,c,0x2CDB80-0x2DB8E0,,,` — no data ranges — after tu_002BBF00 and before
-  StateShop; every function global; keep tu_002BBF00's local `void (void)` declaration of
-  `func_002DA990`; prototype conflicts listed in the notes: `func_00105730` / `5890`,
-  `func_001914B0`, `D_004E2FAC`, `D_004E2FC3[16]`; copy its 14 idioms into guide §6),
-  then SceneTitle 0x2A0180.
-- **Batch 60 — real build, FIRST when the user says "continue"**: two promotions.
-  1. `staging/StateShop.c` → `src/StateShop.c` following `docs/notes/batch57.md`
-     (`config/units.csv` row `StateShop,c,0x2DD390-0x2E6190,0x38ED10-0x38EDE0,,` between
-     tu_002BBF00 and ModelSugo6; 0x2E18D0 and 0x2E3700 are `static`; move the seven
-     declarations with a second C user to headers; copy the 14 idioms into guide §6; the
-     three parked attempts move from `staging/nonmatching/StateShop/` to
-     `nonmatching/StateShop/`).
-  2. `staging/StateBattle.c` → `src/StateBattle.c` following `docs/notes/batch59.md` (row
-     `StateBattle,c,0x1D8470-0x1DB650,0x37AF00-0x37AF20,,` between effect and
-     tu_001DDC50; only 0x1D8970 is `static`; copy idioms 1–8 into guide §6; parked
-     0x1D9530 moves to `nonmatching/StateBattle/`; decide the three type conflicts in the
-     notes: `D_004E2FAC` u32 vs signed compare, `D_0039C640` `Obj1E8 *` vs `void *`,
-     `D_004C4130` / `D_004C3F50` record types).
-  Later groups: StateShop 0x2E5200, 0x2E57C0, 0x2E5BD0 (with all three in C the rodata
-  range can grow to 0x38ED10–0x38EFF0), then 0x2E49C0, 0x2E4DE0; StateBattle's last three
-  0x1D9880 (0x560), 0x1D8B50 (0x3D0, VU0), parked 0x1D9530 (address CSE / folding, 96.2%;
-  once it is C the rodata range grows to 0x37AEE8–0x37AF20).
+- The work is in **`docs/queue.md`** (two lanes, written out in full). First when the
+  user says "continue": launch **batch 60** (real build: promote StateShop and
+  StateBattle) and **batch 62** (harness-only: ScenePreBattle next group) at once, each
+  with the four-line launch message of `docs/playbook.md` §2. Then 63 / 64, then 65 / 66,
+  then the first **checkpoint**. Next free batch number: 67.
+- Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
+  it themselves with `tools/commit_batch.sh` (refuses to commit when the check fails;
+  writes the progress line above; ticks the queue item).
+- Between checkpoints the main session only dispatches (playbook §2). The full review —
+  own `tools/verify.sh` run, reading the notes, lessons, refilling the queue, updating
+  this file, the report to the user — happens at checkpoints (playbook §4).
+- **These scripts and the agent-committing flow are new and have not been used by an
+  agent yet** (tested by the main session: full check and staging check on the real repo,
+  the commit logic in a throwaway repo). Treat the first pair (60 / 62) as the pilot: when
+  each reports, besides the two closing lines look at `git show --stat HEAD` once to see
+  that the commit holds the right files and that `STATE.md`'s progress line and the queue
+  tick were written. If something in the flow is wrong, fix the script or
+  `docs/agent_brief.md` before launching the next pair.
+- From batch 60 on, the "Done" list below gets one line per batch only at checkpoints;
+  between them the record is `git log` and `docs/notes/batchN.md`.
+- If the user later asks for "option B": the main session runs on Opus and does the same
+  dispatching; Fable is used only for the checkpoint review. Not active.
+
+Reference for writing queue items (details that are not in the queue's short backlog):
+
 - **SceneTitle** (58 of 71 are C after batch 58; 13 remain): next 0x2A0180 (0x630, uses
-  the same tables as 0x2A07B0), then the VU0 functions starting with 0x2A7270 (0x29DE40,
-  0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970). Still PARKED: the LZ family
-  (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360. List and header candidates
-  in `docs/notes/batch58.md`. A later real-build batch, after the promotions.
+  the same tables as 0x2A07B0; in queue item 63), then the VU0 functions starting with
+  0x2A7270 (0x29DE40, 0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970). Still PARKED: the
+  LZ family (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360. List and header
+  candidates in `docs/notes/batch58.md`.
+- StateBattle: once the parked 0x1D9530 (address CSE / folding, 96.2%) is C, the rodata
+  range grows to 0x37AEE8–0x37AF20.
 - The loop-alignment pragma candidates in open units (sc_ctrl 0x1851C0; tu_002BBF00
   0x2BCC40, 0x2BD0F0, 0x2C1570) were checked in batch 56: **none needs the pragma** —
   they are ordinary large targets. The candidates in unopened units (0x2F1470 in
   tu_002ED2E0, 0x2C4840 / 0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are still
   unchecked; check them when those units are opened.
-- **After that** (backlog, pick by `docs/playbook.md` §2 order): PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
+- Backlog detail (the short list is at the end of `docs/queue.md`): PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
   `nonmatching/PartsSugo6/`, 18 never attempted, all large — list in
   `docs/notes/batch55.md`; when 0x29B0B0 matches, the unit's `.sdata` range in
   `config/units.csv` (now ending 0x39C175) must grow to include its templates at 0x39C178
@@ -682,6 +679,11 @@ once (see `docs/playbook.md` §2–§3):
   Parked in `staging/nonmatching/ScenePreBattle/`: 0x2D6CB0 (one temp register, 98.7%),
   0x2DAAA0 (s0/s1 swapped, 89.4%), 0x2CF4C0 (s-register assignment, 66.8%). Not in the
   build yet. Details and promotion list: `docs/notes/batch61.md`.
+- **2026-11-28 — light-Fable mode set up (user's decision, "option A")**:
+  `tools/verify.sh` (full check / staging check), `tools/commit_batch.sh` (check, then
+  commit; agents commit through it), `docs/agent_brief.md` (standing brief),
+  `docs/queue.md` (work queue, items 60–66), rule in `CLAUDE.md` §7, playbook rewritten.
+  From here on this list gets its batch lines at checkpoints.
 
 ## Lessons learned
 
@@ -1514,4 +1516,8 @@ once (see `docs/playbook.md` §2–§3):
   (functions tagged `//@ name 0xADDR`; `--diff` for a side-by-side; see `docs/compiler.md`).
 - Fetch compilers: `tools/fetch_compilers.sh` (checksums in `tools/compilers.sha256`).
 - Progress: `tools/dk.sh python3 tools/progress.py`. Decomp procedure: `docs/decomp_guide.md`.
+- **Everything in one command:** `tools/verify.sh` (configure, ninja, sha1 line, progress,
+  every `src/*.c` through `mwcc_try.py --data`; ends `VERIFY PASS` / `VERIFY FAIL`).
+  A staging file only: `tools/verify.sh staging/<Unit>.c`. Check + commit a batch:
+  `tools/commit_batch.sh build|staging <N> "<what>" [paths]` (see its header).
 - Stats: `tools/dk.sh python3 tools/split_stats.py`; shiftability: `tools/dk.sh python3 tools/shift_test.py`.

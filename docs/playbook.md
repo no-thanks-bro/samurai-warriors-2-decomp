@@ -1,30 +1,39 @@
 # Main-session playbook
 
 How the main session (Fable, the "brain") runs the decomp loop. `CLAUDE.md` holds the
-user's rules; `STATE.md` holds where the project is; this file holds **how to operate**,
-so a brand-new chat (maybe on another Claude account) can carry on with no chat history.
-`docs/decomp_guide.md` is the manual for the Opus agents, not for the main session.
+user's rules; `STATE.md` holds where the project is; `docs/queue.md` holds the work that
+is lined up; this file holds **how to operate**, so a brand-new chat (maybe on another
+Claude account) can carry on with no chat history. `docs/agent_brief.md` is the standing
+brief every agent follows and `docs/decomp_guide.md` is the agents' manual — neither is
+for the main session to read through.
 
-Updated only at a stop / wrap-up (CLAUDE.md section 8), or when the way of working changes.
+**Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
+agents verify and commit their own work through scripts, the work comes from the queue,
+and the main session only dispatches between checkpoints. The user is trying this for a
+few batches to see whether Fable usage drops enough.
+
+Updated only at a stop / wrap-up (CLAUDE.md §8), or when the way of working changes.
 
 ## 1. Resume checklist (new chat, the user said "continue")
 
-1. Read `CLAUDE.md`, `STATE.md` from the top down to `## Done`, and this file. Do not
-   read the "Done" / "Lessons learned" parts of `STATE.md` through — search them with
-   grep when a question comes up. Do not read `docs/decomp_guide.md` either (agents do).
-2. `git status --short` and `git log --oneline -5`. A clean tree = start from STATE.md
-   "Running / next" (the last commit is the handoff commit of the previous chat). A dirty tree = a batch was cut off (crash,
-   usage limit): the files on disk are usually good — run the verify command (section 4)
-   before deciding anything; commit what passes, park or revert what does not.
+1. Read `CLAUDE.md`, `STATE.md` from the top down to `## Done`, this file, and
+   `docs/queue.md`. Do not read the "Done" / "Lessons learned" parts of `STATE.md`, the
+   guide, the agent brief or old notes through — search them when a question comes up.
+2. `git status --short` and `git log --oneline -5`. A clean tree = start from the first
+   open item of each lane in `docs/queue.md`. A dirty tree = a batch was cut off (crash,
+   usage limit): the files on disk are usually good — run `tools/verify.sh` (or
+   `tools/verify.sh staging/<Unit>.c`); if it passes, commit with
+   `tools/commit_batch.sh` yourself (the notes file must exist; write a three-line one
+   if the agent did not get that far); park or revert what does not pass.
 3. Docker must be running — every build and compare step runs in it. Check with
    `docker info`. If it is down, start it from PowerShell:
    `Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"`, then wait until
    `docker info` answers (1–3 minutes). The image is `sw2-decomp-toolchain:latest`
    (rebuild only if missing: `tools/dk.sh --build`).
-4. Say in one or two lines what you are resuming, then launch the next batch from
-   STATE.md "Running / next". No question to the user first.
-5. If the main session is not Fable, say so once and carry on (CLAUDE.md section 1):
-   the roles stay the same — the main session still only plans and reviews, and the
+4. Say in one or two lines what you are resuming, then launch the first open item of
+   each lane. No question to the user first.
+5. If the main session is not Fable, say so once and carry on (CLAUDE.md §1): the roles
+   stay the same — the main session dispatches and reviews at checkpoints, and the
    agents are still launched with `model: "opus"`.
 
 Everything the work needs is local to this folder on this PC: the ISO, `disc/`, `asm/`,
@@ -32,147 +41,155 @@ Everything the work needs is local to this folder on this PC: the ISO, `disc/`, 
 or large tools). There is **no git remote; never push**. A new chat must be opened in
 this same folder.
 
-## 2. Shape of a batch
+## 2. The loop between checkpoints (cheap on purpose)
 
-- **2 Opus agents at a time** (CLAUDE.md allows 2–3; 2 is what has worked) (`Agent` tool, `model: "opus"`,
-  `subagent_type: "general-purpose"`; they run in the background and report back).
-  Three heavy agents at once have hit the 5-hour usage limit more than once.
-- **Only one agent in the real build** (`src/`, `include/`, `config/`, `build/`,
-  `docs/decomp_guide.md`). The second agent is **harness-only**:
-  - a from-scratch file `staging/<Unit>.c` for a unit not yet in the build, or
-  - a full copy of a `src/` unit in `staging/`, or
-  - a **study** of one recurring mismatch class (scratch in `scratch_<name>/`, notes in
-    `docs/notes/<name>_study.md`, verified results as fix files
-    `staging/fixes/<Unit>__func_XXXXXXXX.c`, about 25 harness runs).
-  Later a real-build batch **promotes** the staging file or applies the fix files.
-- Kinds of real-build batch: open a new unit with its ~30 smallest functions ("draft all,
-  compile once"); a next group in an open unit; a promotion; applying fix files.
-- **Every agent gets its own batch number** and its own `docs/notes/batchN.md` (two
-  agents launched together = batch N for the real build and N+1 for the partner; a study
-  uses a name instead, `docs/notes/<name>_study.md`). **Next numbers: see STATE.md.**
+**Launch.** Two Opus agents at a time, one per lane (`Agent` tool, `model: "opus"`,
+`subagent_type: "general-purpose"`; they run in the background and report back). The
+whole brief is this, with the numbers filled in:
+
+```
+You are batch N, the <real-build | harness-only> agent of the Samurai Warriors 2 (PS2)
+matching decompilation. Repo: <repo root>
+Read docs/agent_brief.md and follow it exactly. Your task is item N of docs/queue.md.
+The other agent running now is batch M (<role>) — stay inside your own paths.
+```
+
+Do not add scope, lessons or rules to the launch message — if something is missing, it
+belongs in the queue item or in `docs/agent_brief.md`, where the next agent finds it too.
+
+**When an agent reports.** Its report ends with two lines:
+
+```
+RESULT: COMMITTED <hash> | Batch N: … — progress X% (…), sha1 OK
+NEEDS FABLE: no
+```
+
+- `COMMITTED` and `NEEDS FABLE: no` → one command,
+  `git log --oneline -3 && git status --short` (the commit is there; nothing of that
+  agent is left uncommitted), then launch the next open item of that lane whose "Needs"
+  are ticked. No own verify run, no reading of the notes, no `STATE.md` edit, at most one
+  line in the chat. If the lane's next item needs a batch that is still running, leave
+  the lane idle until that batch is committed.
+- `NOT COMMITTED`, `NEEDS FABLE: yes`, a report without those two lines, an agent cut
+  off, or a lane with no open item → that is a checkpoint now (section 4), at least for
+  the part that needs a decision.
+- A `CHECKPOINT` line reached in the queue → section 4.
+
+The scripts do what the main session used to do by hand:
+
+- `tools/verify.sh` — full check: configure, ninja, the sha1 line, the progress line,
+  `mwcc_try.py --data` on every `src/*.c`. Ends `VERIFY PASS …` / `VERIFY FAIL` + reasons.
+  `tools/verify.sh staging/<Unit>.c` — harness check of a staging file only, no build.
+- `tools/commit_batch.sh build|staging N "<what>" [paths]` — runs the check, refuses to
+  commit on failure, writes the progress line into `STATE.md` (between the
+  `<!-- progress:begin/end -->` markers), ticks item N in `docs/queue.md`, commits only
+  that agent's paths (`git commit --only`), one committer at a time (lock in `.git/`).
+  `DRY_RUN=1` checks and prints without changing anything.
+
+## 3. Shape of the work (what goes into queue items)
+
+- **Only one agent in the real build** (`src/`, `include/`, `config/`, `build/`, `tools/`,
+  the guide). The second agent is **harness-only**: a from-scratch file
+  `staging/<Unit>.c` for a unit not yet in the build, the next group in an existing
+  staging file, or a **study** of one recurring mismatch class (scratch in
+  `scratch_<name>/`, notes in its batch notes, verified results as fix files
+  `staging/fixes/<Unit>__func_XXXXXXXX.c`, about 25 harness runs).
+- Kinds of real-build item: a **promotion** (staging file → `src/`, at most two per
+  batch — each has header moves and type conflicts to settle); the next group in an open
+  unit; applying fix files; opening a new unit directly with its ~30 smallest functions.
+- Do not let staging units pile up: nothing counts until it is promoted. When three
+  units are waiting, the harness lane extends an existing staging file that is not being
+  promoted at that moment instead of opening another unit.
+- **Every agent gets its own batch number** and its own `docs/notes/batchN.md`. The next
+  free number is at the top of `docs/queue.md`.
 - "Small" function = under 0x400 bytes; "large" = 0x400 bytes or more.
-- Pick work in this order: ready results waiting outside the build (fix files, staging
-  files) → next group of an open unit → open a new named unit → a study when one mismatch
-  class keeps coming back (each study so far unlocked several parked functions).
-- The two agents rarely finish together. When the harness-only partner reports first,
-  verify and commit its files, then launch the **next harness-only** job (a new staging
-  unit or a study) — a promotion needs the real build and waits until the real-build
-  agent has finished and is committed. When the real-build agent reports first, verify,
-  commit, and launch the next real-build batch. The verify command (section 4) can be
-  run while a harness-only agent is working. `ListAgents` shows which agents are still
-  running (useful after the chat's context was summarised).
-- A from-scratch staging unit of ~30 small functions and a real-build batch of ~20–24
-  functions each take an Opus agent about 45–55 minutes and 500–600k tokens (batches
-  56 / 57). Two such pairs fit in one 5-hour window with room for the handoff; a third
-  pair usually does not.
-- Do not let staging units pile up: from-scratch staging is the cheapest source of
-  matches, but nothing counts until it is promoted. At most two promotions per
-  real-build batch (each has header moves and type conflicts to settle); when three
-  units are waiting, the harness-only partner extends an existing staging file that is
-  not being promoted in that batch instead of opening a fourth unit.
-- Do **not** run a blanket "retry everything parked" pass (yield was 1 of 10). Parked
-  functions are revisited only through a study that explains their mismatch class. A
-  notes file saying a parked function is "worth one more look" is a study candidate, not
-  part of a normal batch.
+- Pick work in this order: results waiting outside the build (staging files, fix files)
+  → next group of an open unit → a new named unit → a study when one mismatch class
+  keeps coming back (each study so far unlocked several parked functions).
+- Do **not** queue a blanket "retry everything parked" pass (yield was 1 of 10). Parked
+  functions are revisited only through a study that explains their mismatch class.
+- Size: a from-scratch staging unit of ~30 small functions, or a real-build batch of
+  ~12–24 functions, takes an Opus agent about 45–55 minutes and 450–700k tokens. Two
+  pairs fit in one 5-hour window; a third pair usually does not.
 
-## 3. What every agent brief must contain
+A queue item must be complete on its own (the agent sees nothing else from the main
+session): unit, text range, function addresses in order, the notes files to read, known
+facts and traps (prototype conflicts, data ranges, linkage, sibling families), what is
+PARKED and must not be retried, what the other lane owns, "Needs" (batches that must be
+ticked first), the notes file to write, and the exact commit command with its extra
+paths. Caps, rules, definition of done and report format are **not** repeated — they are
+in `docs/agent_brief.md`. Keep three batch pairs queued ahead.
 
-The agent knows nothing. Write the brief fresh each time, in this order:
+## 4. Checkpoint: the full review (about every three batch pairs)
 
-1. One line of context: matching decomp of a PS2 game (MIPS R5900, Metrowerks
-   CodeWarrior), repo path `<repo root>`.
-2. "Read `docs/decomp_guide.md` first" (+ the specific `docs/notes/*.md` that matter).
-3. Hard rules: do not edit `CLAUDE.md` or `STATE.md`; do not `git commit`; never copy
-   game data out of the repo; tools run via `tools/dk.sh <cmd>` (bash; `python3` exists
-   only in the container); files containing `\n` / `\\` escapes are written with the
-   file-writing tool, not a bash heredoc.
-4. Who else is working and **which paths are yours / not yours** (real-build agent vs
-   harness-only agent). A harness-only agent must not run `ninja` / `configure.py` and
-   must not touch `src/`, `include/`, `config/`, the guide.
-5. Exact scope: unit, address range, function addresses, known facts and traps from
-   earlier notes (prototype conflicts, data ranges, linkage, sibling families).
-6. **Caps**: N functions per session (30 small / 8 large), **8 compile runs per function
-   (12 for a large one)**, a total run budget for studies. "Park and move on" when a cap
-   is hit: attempt goes to `nonmatching/<unit>/<func>.c` with its best score and the
-   remaining diff class. One large function once ate 22 of 30 runs — hence the cap.
-7. **Definition of done**, with the commands and the outputs to paste: the sha1 `OK` line,
-   the progress line (give the starting numbers), `mwcc_try.py --short --data` on every
-   touched unit with every function `MATCH` (never `MATCH*`) and data OK; any unit that
-   includes a changed header re-checked.
-8. Deliverables: `docs/notes/batchN.md` (what was done, parked functions and why, new
-   idioms, what remains / suggested next group); real-build agents also update guide §6
-   (idioms) and the headers table. Staging agents cannot edit the guide, so a promoting
-   agent copies their idioms in — say so.
-9. "Leave the tree passing the sha1 gate — never leave it broken." Give a fallback.
-10. Report format: under ~400 words — final progress line, sha1 line, what changed,
-    surprises, lessons for the next batch.
+This is where Fable is spent. Do it at a `CHECKPOINT` line, when a report needs Fable,
+when a lane runs dry, and always at a stop.
 
-A complete recent example of each kind of brief is described by its result notes:
-promotion → `docs/notes/batch55.md`; opening a unit → `docs/notes/batch54.md`;
-study → `docs/notes/align_followup.md`; from-scratch staging unit →
-`docs/notes/batch57.md`; next group in an open unit → `docs/notes/batch56.md`.
+1. Run `tools/verify.sh` yourself (a few minutes). Pass = last line `VERIFY PASS` with the
+   same progress line as the last build commit; the sha1 line is
+   `OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches
+   disc/SLUS_214.62 (2739504 bytes)`. Check each staging file waiting for promotion with
+   `tools/verify.sh staging/<Unit>.c`.
+2. `git log --oneline` since the last checkpoint: one commit per batch, messages in the
+   usual form, nothing unexpected in `git status`.
+3. Read the **Summary**, **Parked** and **For the next review** sections of each new
+   `docs/notes/batchN.md` (not the per-function tables).
+4. Ask the three questions of CLAUDE.md §2: still on the right path? is the result really
+   verified? what did these batches teach that should change the next ones? Put the
+   answers where agents will read them: a rule or habit → `docs/agent_brief.md`; a
+   matching idiom → make sure it reached guide §6 (a queue item can say "copy the idioms
+   of batch N into the guide"); a tool gap → a queue item.
+5. Refill `docs/queue.md`: three pairs ahead, remove ticked items that are older than
+   the last checkpoint (they are in `git log`), update the backlog and the next free
+   number, move the `CHECKPOINT` lines.
+6. Update `STATE.md`: "Running / next" (short — it points at the queue), one line per
+   batch at the end of "Done", lessons at the end of "Lessons learned". Commit
+   (`git add STATE.md docs/queue.md docs/agent_brief.md docs/playbook.md && git commit`,
+   message `Checkpoint after batch N: …`, ending with the co-author line the session is
+   told to use — in a Fable session `Co-Authored-By: Claude Fable 5.2
+   <noreply@anthropic.com>`).
+7. Print the progress report to the user (section 6) and launch the next pair.
 
-Brief details that paid off (batches 56–59): give the starting progress numbers; name
-the other agent's paths explicitly; for a staging agent, ask for the exact
-`config/units.csv` row and where it goes; point a new staging agent at the notes of the
-previous staging unit (its idioms are not in the guide until a promotion copies them);
-when an agent leaves useful scripts in `build/` or `scratch*/` (git-ignored), make
-"move them to `tools/` and document them" step 1 of the next real-build batch.
+## 5. Cut-offs and odd cases
 
-## 4. Review after every batch (main session, by hand)
-
-An agent's report is a claim, not proof. Run this from Git Bash in the repo root (takes
-a few minutes; it rebuilds, checks the sha1, prints progress, and runs the compare tool
-with data checks on every C unit):
-
-```
-(tools/dk.sh python3 configure.py 2>&1 | tail -1; tools/dk.sh ninja 2>&1 | tail -1) && tools/dk.sh python3 tools/progress.py 2>&1 | head -1 && bad=0; for f in src/*.c; do tools/dk.sh python3 tools/mwcc_try.py $f --data >/tmp/o.txt 2>&1 || { bad=$((bad+1)); echo "FAIL $f"; }; grep -q 'DIFF\|MATCH\*' /tmp/o.txt && echo "DATA/STAR $f"; done; echo "src units=$(ls src/*.c | wc -l) failing=$bad"
-```
-
-Pass = the line `OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4
-matches disc/SLUS_214.62 (2739504 bytes)`, a progress line equal to what the agent
-reported, `failing=0`, and no `FAIL` / `DATA/STAR` lines. For a staging file:
-`tools/dk.sh python3 tools/mwcc_try.py staging/<Unit>.c --short --data` (exit 0, all MATCH).
-
-Then ask the three questions of CLAUDE.md section 2 (right path? verified? what should
-change next time?) and put the answers into the next brief.
-
-## 5. Commit and STATE.md after every batch
-
-- Real-build batch:
-  `git add STATE.md config include src nonmatching docs/decomp_guide.md docs/notes/batchN.md`
-  (plus `configure.py`, `tools/`, `docs/build.md`, deleted `staging/` files when the
-  batch changed them), then commit. Leave the other agent's in-progress files out.
-- Staging / study batch while the build agent is still working: add the new files and
-  commit only them: `git add <files> && git commit --only -m "…" -- <files>`.
-- Message style: `Batch N: <what> — progress X% (F functions, U C units), sha1 OK`.
-  Every message ends with the co-author line the current session is told to use for
-  its own model (in a Fable session: `Co-Authored-By: Claude Fable 5.2
-  <noreply@anthropic.com>`, on one line).
+- **The usage limit cut agents off and the user says "continue" in the same chat**:
+  check `git status`, then resume each cut-off agent with `SendMessage` to its agent id
+  (it keeps its context; tell it to re-run `tools/verify.sh` first and fix anything
+  half-written, then finish with the commit script). In a new chat that is not possible:
+  do step 2 of the resume checklist, then re-launch the same queue item — its brief is
+  unchanged, add one line: "an earlier agent was cut off; your files on disk are its
+  partial work, check them first".
+- `ListAgents` shows which agents are still running (useful after the chat's context
+  was summarised).
+- The two agents rarely finish together. Each lane simply moves to its next item; a
+  promotion item waits for the batches it "Needs".
+- If `tools/commit_batch.sh` reports a stale lock (`.git/batch_commit.lock`) and no
+  other commit is running, remove the directory.
 - Never commit the ISO or game data (`.gitignore` covers `disc/`, `asm/`, `build/`,
   `scratch*/`, `tools/compilers/`). `asm/` is generated disassembly = game code.
-- `STATE.md` edits per batch: the progress paragraph (between `complete. **Progress:`
-  and `### How C is built`), the "Running / next" list, one new entry at the end of
-  "Done" (just before `## Lessons learned`), and a lesson at the end of "Lessons learned"
-  when there is one. A small Python script that replaces text between those markers works
-  well (`.venv/Scripts/python.exe` on the host, or `tools/dk.sh python3 - < script.py`).
+- The agents' commits end with the co-author line their own session is told to use
+  (passed as `COAUTHOR=`); the main session's own commits use its own line.
 
 ## 6. Reports to the user
 
-Short and plain, every few batches or at a milestone, never pausing the work: where we
+Short and plain, **at each checkpoint** (and at a stop), never pausing the work: where we
 are (one number), what was done, any problem or plan change, what is next. No jargon.
+Between checkpoints say at most one line when a batch lands.
 
 ## 7. Stop / wrap-up procedure
 
 When the user says stop, wrap up, or that the usage limit is near:
 
-1. If they said "after batch N finishes": let it finish, launch nothing new. If they
-   said stop now / limit near: stop the agents (TaskStop), do not wait for reports.
-2. Check the tree: run the verify command. Commit what passes. A cut-off agent's work is
-   usually usable — run the compare tool on its files before assuming breakage; park or
-   revert only what fails. Never leave the build broken in a commit.
-3. Do the full handoff of CLAUDE.md section 8: STATE.md "Running / next" (stopped,
-   nothing running, exact next steps, next batch number, anything half-done), this
+1. "Finish this batch and wrap up" → let the running agents finish, launch nothing new.
+   "Stop now" / limit near → stop the agents (`TaskStop`), do not wait for reports.
+   Either way write the handoff notes (below) and commit them **while waiting**, so a
+   cut-off chat still leaves a resumable repo.
+2. Check the tree as in resume step 2: verify, commit what passes with
+   `tools/commit_batch.sh`, park or revert what fails. Never leave the build broken in a
+   commit.
+3. Do a checkpoint (section 4) without launching anything, then the full handoff of
+   CLAUDE.md §8: `STATE.md` "Running / next" (stopped, nothing running, what is first,
+   anything half-done), `docs/queue.md` (open items in order, next free number), this
    playbook, any user decision or approval given in the chat.
 4. Go through the checklist in section 9, commit, confirm `git status --short` is empty.
 5. Final report: progress number, what was done, what is first when we continue.
@@ -180,34 +197,37 @@ When the user says stop, wrap up, or that the usage limit is near:
 ## 8. Things the user has decided or approved (also in CLAUDE.md / STATE.md)
 
 - Only Fable (main) + Opus 5.5 (agents). Few parallel agents. Infinite loop until "stop".
+- **Light-Fable mode, option A (2026-11-28)**: agents verify and commit through the
+  scripts; Fable dispatches from the queue and reviews at checkpoints. The user watches
+  the usage for a few batches. If it is not low enough, the user may ask for option B
+  (the main session on Opus runs the dispatching; Fable only for the checkpoint review)
+  — do not switch on your own.
 - Compiler download approved once (2026-11-21): PS2 MWCC builds from the
   `decompme/compilers` GitHub set only, run only inside the Docker container. Any other
   download or system-wide install needs a new yes from the user.
 - Nothing is installed system-wide; tools live in `.venv/`, the Docker image, `tools/`.
-- The user keeps chats short: stop → new chat → "continue" (2026-11-28, CLAUDE.md §8).
+- The user keeps chats short: stop → new chat → "continue" (CLAUDE.md §8).
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
-  unless they say "finish this batch and wrap up" (2026-11-28): then the running agents
-  finish, nothing new is launched, and the handoff notes are written and committed
-  *while waiting*, so a cut-off chat still leaves a resumable repo.
-- After a stop the user comes back when the limit has reset and says "continue".
-- When the limit cuts agents off and the user says "continue" in the **same** chat:
-  check `git status`, then resume each cut-off agent with `SendMessage` to its agent id
-  (it keeps its context; tell it to re-run the harness / build first and fix anything
-  half-written) instead of launching a fresh agent. In a new chat that is not possible —
-  verify what is on disk and write a fresh brief for the remainder.
+  unless they say "finish this batch and wrap up": then the running agents finish and
+  nothing new is launched. After a stop the user comes back when the limit has reset and
+  says "continue".
+- Not a user rule, a fact to keep in mind: on 2026-11-28 the app warned that the weekly
+  usage would run out early. Most of the usage is the Opus agents, so option A alone
+  does not fix that; the user decides how many batches to run per day.
 
 ## 9. Handoff checklist (run at every stop)
 
 - [ ] No agent running; nothing half-written outside git (`git status --short` empty
       after the final commit; `scratch*/` is ignored and disposable).
-- [ ] The last commit passed the verify command, and STATE.md's progress line equals the
-      output of `tools/progress.py`.
-- [ ] STATE.md "Running / next" names the first step concretely enough to write an agent
-      brief from it without this chat: files, addresses, order, notes to read, next
-      batch number.
-- [ ] Results waiting outside the build (`staging/`, `staging/fixes/`) are listed in
-      STATE.md with how to apply them.
-- [ ] Anything learned in this chat about *how to work* is in this playbook; anything
-      learned about *how to match code* is in `docs/decomp_guide.md` or a notes file.
-- [ ] Every user rule / approval from this chat is in `CLAUDE.md` or STATE.md.
+- [ ] `tools/verify.sh` passed on the last commit, and the progress line in `STATE.md`
+      equals its output.
+- [ ] `docs/queue.md` has the next items of both lanes written out completely enough for
+      an agent to work from them without this chat, with "Needs" and the next free batch
+      number correct; ticked items match `git log`.
+- [ ] `STATE.md` "Running / next" says stopped, what is first, and lists the results
+      waiting outside the build (`staging/`, `staging/fixes/`).
+- [ ] Anything learned in this chat about *how to work* is in this playbook or in
+      `docs/agent_brief.md`; anything learned about *how to match code* is in
+      `docs/decomp_guide.md` or a notes file.
+- [ ] Every user rule / approval from this chat is in `CLAUDE.md` or `STATE.md`.
 - [ ] Nothing needed is only in chat history or in Claude's memory folder.

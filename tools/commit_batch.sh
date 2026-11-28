@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Verify a finished batch and commit it - the ONLY way an agent commits.
+# It refuses to commit when the check fails. Run from Git Bash on the host.
+#
+#   tools/commit_batch.sh build   <N> "<what was done>" [extra paths...]
+#       Real-build agent. Runs the FULL tools/verify.sh, writes the progress line into
+#       STATE.md, ticks item N in docs/queue.md, and commits:
+#       STATE.md docs/queue.md config include src nonmatching tools configure.py
+#       docs/decomp_guide.md docs/build.md docs/notes/batchN.md + the extra paths
+#       (e.g. staging files a promotion deleted or moved).
+#
+#   tools/commit_batch.sh staging <N> "<what was done>" staging/Unit.c [extra paths...]
+#       Harness-only agent. Checks each staging/*.c given with tools/verify.sh (no build),
+#       ticks item N in docs/queue.md, and commits only: docs/queue.md
+#       docs/notes/batchN.md, the given paths, and staging/nonmatching/<Unit>/.
+#
+# Env: COAUTHOR="Co-Authored-By: Name <mail>"  trailer for the commit message
+#      DRY_RUN=1                               check and print, change and commit nothing
+#
+# Last line: "RESULT: COMMITTED <hash> | <message>" (exit 0)
+#         or "RESULT: NOT COMMITTED - <why>"        (exit 1)
+# Never run `git commit`, `git push`, `git reset`, `git checkout --` or `--amend` by hand.
+set -u
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+no() { echo "RESULT: NOT COMMITTED - $*"; exit 1; }
+
+[ $# -ge 3 ] || no "usage: tools/commit_batch.sh build|staging <N> \"<what>\" [paths...]"
+mode="$1"; n="$2"; what="$3"; shift 3
+case "$n" in ''|*[!0-9]*) no "batch number must be a number, got '$n'" ;; esac
+notes="docs/notes/batch$n.md"
+[ -f "$notes" ] || no "$notes does not exist - write the notes first"
+
+paths=()
+case "$mode" in
+build)
+    out="$(tools/verify.sh)"; rc=$?
+    echo "$out"
+    [ $rc -eq 0 ] || no "tools/verify.sh failed (fix it, or put the function back to INCLUDE_ASM and park the attempt)"
+    prog="$(echo "$out" | grep '^progress:' | tail -1)"
+    pct="$(echo "$prog" | sed 's/^progress: *\([0-9.]*%\).*/\1/')"
+    funcs="$(echo "$prog" | sed 's/.*; *\([0-9]*\) *\/ *[0-9]* functions.*/\1/')"
+    units="$(ls src/*.c | wc -l | tr -d ' ')"
+    msg="Batch $n: $what — progress $pct ($funcs functions, $units C units), sha1 OK"
+    paths=(STATE.md docs/queue.md config include src nonmatching tools configure.py
+           docs/decomp_guide.md docs/build.md "$notes" "$@")
+    ;;
+staging)
+    cfiles=()
+    for p in "$@"; do
+        case "$p" in staging/*.c) [ -f "$p" ] && cfiles+=("$p") ;; esac
+    done
+    [ ${#cfiles[@]} -gt 0 ] || no "staging mode needs at least one existing staging/<Unit>.c"
+    out="$(tools/verify.sh "${cfiles[@]}")"; rc=$?
+    echo "$out"
+    [ $rc -eq 0 ] || no "tools/verify.sh failed on the staging file (park the failing function and retry)"
+    msg="Batch $n: $what (staging, not in the build yet)"
+    paths=(docs/queue.md "$notes" "$@")
+    for f in "${cfiles[@]}"; do
+        u="$(basename "$f" .c)"
+        paths+=("staging/nonmatching/$u")
+    done
+    ;;
+*)
+    no "first argument must be 'build' or 'staging', got '$mode'"
+    ;;
+esac
+
+# Keep only paths git can commit: on disk, in the index, or in HEAD (a deleted file).
+keep=()
+for p in "${paths[@]}"; do
+    if [ -e "$p" ] || git ls-files --error-unmatch -- "$p" >/dev/null 2>&1 \
+       || git cat-file -e "HEAD:$p" 2>/dev/null; then
+        keep+=("$p")
+    fi
+done
+
+if [ "${DRY_RUN:-0}" = "1" ]; then
+    echo "DRY RUN - would commit: ${keep[*]}"
+    echo "DRY RUN - message: $msg"
+    echo "RESULT: NOT COMMITTED - dry run"
+    exit 0
+fi
+
+# One committer at a time (two agents may finish together).
+lock=".git/batch_commit.lock"
+i=0
+until mkdir "$lock" 2>/dev/null; do
+    i=$((i + 1))
+    [ $i -le 60 ] || no "could not get $lock after 2 minutes (remove it if no other commit is running)"
+    sleep 2
+done
+trap 'rmdir "$lock" 2>/dev/null' EXIT
+
+if [ "$mode" = "build" ]; then
+    line="**Progress: ${prog#progress: }, $units C units, sha1 OK** — written by \`tools/commit_batch.sh\` after batch $n ($(date +%F))."
+    awk -v line="$line" '
+        /<!-- progress:begin -->/ { print; print line; skip = 1; next }
+        /<!-- progress:end -->/   { skip = 0 }
+        !skip { print }
+    ' STATE.md > STATE.md.tmp && mv STATE.md.tmp STATE.md
+fi
+
+if grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null; then
+    sed -i "s/^### \[ \] $n |/### [x] $n |/" docs/queue.md
+else
+    echo "note: no open item '### [ ] $n |' in docs/queue.md (nothing ticked)"
+fi
+
+for p in "${keep[@]}"; do
+    if [ -e "$p" ] || git ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then
+        git add -A -- "$p" 2>/dev/null || true    # an empty directory adds nothing
+    fi
+done
+# Commit only what git now knows (index or HEAD); an empty directory is dropped here.
+final=()
+for p in "${keep[@]}"; do
+    if git ls-files --error-unmatch -- "$p" >/dev/null 2>&1 || git cat-file -e "HEAD:$p" 2>/dev/null; then
+        final+=("$p")
+    fi
+done
+
+args=(-m "$msg")
+[ -n "${COAUTHOR:-}" ] && args+=(-m "$COAUTHOR")
+if ! git commit -q --only "${args[@]}" -- "${final[@]}"; then
+    no "git commit failed (see the message above; nothing was lost, the files are still on disk)"
+fi
+echo "RESULT: COMMITTED $(git rev-parse --short HEAD) | $msg"

@@ -173,7 +173,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 - [ ] `tools/dk.sh ninja progress` counts the function (it counts every function of a C
       unit that is not an `INCLUDE_ASM` line)
 
-Then commit `src/`, `include/`, `config/` changes together, in small commits.
+At the end of a batch, one command checks all of this for the whole build and commits
+only if it passes: `tools/commit_batch.sh build <N> "<what>"` (a staging file:
+`tools/commit_batch.sh staging <N> "<what>" staging/<Unit>.c`). `tools/verify.sh` is the
+same check without the commit. Agents commit only through that script — the rules are in
+`docs/agent_brief.md` §6.
 
 ## 4. Conventions
 

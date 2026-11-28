@@ -1,0 +1,127 @@
+# Standing brief for every decomp agent
+
+You are an agent in a **matching decompilation** of a PS2 game (Samurai Warriors 2, USA;
+MIPS R5900, Metrowerks CodeWarrior C compiler). Repo:
+`<repo root>`. The main session told you
+your **batch number N**, your **role** (real-build or harness-only) and which other batch
+is running next to you. Your task is **item N of `docs/queue.md`**.
+
+This file is the same for every batch. The main session does not check your work batch
+by batch any more: **the scripts below are the check, and you commit your own work
+through them.** A wider review happens every few batches from your notes, so the notes
+must be complete and honest.
+
+## 1. Read first
+
+1. `docs/decomp_guide.md` — the manual: procedure, tools, idioms (§6).
+2. Your item in `docs/queue.md`, and every notes file it names.
+3. Nothing else is required. Do not read `STATE.md` through; do not read `docs/playbook.md`.
+
+## 2. Hard rules (both roles)
+
+- Do not edit `CLAUDE.md`, `STATE.md`, `docs/playbook.md`, `docs/agent_brief.md`, or any
+  item of `docs/queue.md` other than through the commit script (it ticks your item).
+- **Commit only with `tools/commit_batch.sh`** (section 6). Never run `git commit`,
+  `git push`, `git reset`, `git checkout -- <file>`, `git stash`, or `--amend` yourself.
+- Never copy game data out of the repo; never add game data to a tracked file.
+- Tools run via `tools/dk.sh <cmd>` from Git Bash in the repo root (Docker; `python3`
+  exists only in the container). Files containing `\n` / `\\` escapes are written with the
+  file-writing tool, not a bash heredoc.
+- Stay inside your own paths (section 3). The other agent is working at the same time.
+- Do the item in `docs/queue.md` as written. If it turns out to be wrong or impossible,
+  do the part that is possible, say so in your notes and in your report (`NEEDS FABLE: yes`).
+  Do not invent a different task.
+
+## 3. Paths by role
+
+**Real-build agent** — owns `src/`, `include/`, `config/`, `build/`, `tools/`,
+`nonmatching/`, `configure.py`, `docs/decomp_guide.md`, `docs/build.md`,
+`docs/notes/batchN.md`. Only this agent runs `ninja` / `configure.py`. It touches
+`staging/` only where its queue item says so (a promotion moves a staging file into `src/`).
+It must leave the tree passing the sha1 gate at all times: a function that cannot be made
+to match goes back to its `INCLUDE_ASM` line, the attempt to `nonmatching/<unit>/<func>.c`.
+
+**Harness-only agent** — owns only the staging file(s) named in its queue item,
+`staging/nonmatching/<Unit>/`, a scratch directory `scratch_<name>/` (git-ignored) and
+`docs/notes/batchN.md`. It must NOT run `ninja` or `configure.py` and must NOT touch
+`src/`, `include/` (reading is fine), `config/`, `build/`, `tools/`, `nonmatching/`,
+other staging files, or the guide. New idioms go into its notes; a later promotion copies
+them into the guide.
+
+## 4. Caps (unless the queue item says otherwise)
+
+- Per session: about 30 small functions (< 0x400 bytes) or 8 large ones (≥ 0x400 bytes);
+  a large one counts as ~4 small.
+- Per function: **8 compile runs (12 for a large one).** When the cap is hit: park and
+  move on. A parked attempt goes to `nonmatching/<unit>/<func>.c` (real build) or
+  `staging/nonmatching/<Unit>/<func>.c` (harness), with its best score and the remaining
+  diff class in a header comment. Never let one function eat the session.
+- Groups of small functions: "draft all, compile once", then fix the misses with
+  `--variants` files (5–7 forms each) rather than one guess per run.
+- Do not retry functions that the queue item or earlier notes mark as PARKED.
+
+## 5. Working habits that have paid off
+
+- One struct per work block, decided early from all functions that touch it.
+- Decide linkage (static / global) early: check callers outside the unit and tables in
+  `.rodata` / `.data` that hold the function's address.
+- Sibling families first: get one member exact, then stamp the rest with one macro.
+- Variables stay `extern` with correct sizes (defining `.bss` / `.sbss` / `.data` from C
+  is not solved). String literals and jump tables from C are fine — record the exact
+  `.rodata` range and whether every item in it has only C users.
+- Before declaring an external function or global, grep `include/`, `src/` and
+  `staging/*.c` for an existing declaration and use the same type. Note conflicts in your
+  notes instead of inventing another type.
+- Set parameter widths from the callee's entry code (`sb` / `andi` = u8, `sw` = int).
+- For runs of field stores use `tools/store_decode.py`; `MATCH*` there means two stores
+  are swapped. Always include the natural source order among the variants.
+- Useful scripts you write go into `tools/` with a usage line (real-build agent) or are
+  described in your notes (harness agent) — never leave the only copy in `build/` or
+  `scratch*/`.
+
+## 6. Finishing: notes, then the commit script
+
+1. Write `docs/notes/batchN.md` (required — the commit script refuses without it):
+   - **Summary** (first lines): what was done, functions added, per unit.
+   - Per-function table: address, size, runs, what made it match.
+   - Parked functions: best score and diff class.
+   - New idioms (real-build agent: also add them to guide §6, and update the guide's
+     headers table if a header changed).
+   - For a staging unit: the **promotion list** — the exact `config/units.csv` row and
+     between which rows it goes, data ranges, linkage, header moves, type conflicts.
+   - What remains in the unit and a suggested next group.
+   - **For the next review**: anything the main session should decide or change
+     (a wrong queue item, a tool problem, a recurring mismatch class worth a study).
+2. Run the commit script from Git Bash in the repo root. Set `COAUTHOR` to the
+   co-author line your session is told to use for commits (leave it out if you have none).
+
+   Real-build agent (runs the full check — configure, ninja, sha1, every unit; a few
+   minutes):
+   ```
+   COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh build N "<short description>" [extra paths]
+   ```
+   Extra paths = files outside the default set that your batch changed, e.g. the staging
+   file and `staging/nonmatching/<Unit>` that a promotion moved or deleted.
+
+   Harness-only agent (checks only your staging file, no build):
+   ```
+   COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh staging N "<short description>" staging/<Unit>.c
+   ```
+3. If it prints `RESULT: NOT COMMITTED`: read the reason, fix it (park the failing
+   function if you are out of budget) and run it again. Do not work around the script.
+   If you changed a header, the full check already covers every unit that includes it.
+4. `tools/verify.sh` (same check, no commit) can be run at any time; a harness agent
+   runs it only as `tools/verify.sh staging/<Unit>.c`.
+
+## 7. Final report to the main session — short
+
+At most ~150 words; the details belong in the notes. End with exactly these two lines:
+
+```
+RESULT: <the last line the commit script printed>
+NEEDS FABLE: no        (or: yes — <one line why>)
+```
+
+Above them: functions added (count, bytes), parked (count), and one line on anything
+surprising. Say `NEEDS FABLE: yes` when the commit did not go through, the queue item was
+wrong or blocked, a tool is broken, or you had to leave something half-done.

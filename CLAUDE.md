@@ -2,8 +2,8 @@
 
 These rules were set by the user and govern the whole project. When the user says
 "start the decomp" (or "continue"), read this file, then `STATE.md` if it exists
-(top down to `## Done`) and `docs/playbook.md`, and begin or resume the loop below
-without asking for permission to start. A new chat starts with no other context —
+(top down to `## Done`), `docs/playbook.md` and `docs/queue.md`, and begin or resume the
+loop below without asking for permission to start. A new chat starts with no other context —
 see section 8.
 
 Input: `Samurai Warriors 2 (USA).iso` in this folder (PS2). Never commit the ISO or
@@ -96,7 +96,32 @@ more Fable", "run more parallel agents". Write them here with the date and how
 long they apply, follow them while active, and remove them when they expire or
 the user cancels them.
 
-_None active._
+### Light-Fable mode ("option A") — set by the user 2026-11-28
+
+On trial for a few batches; stays active until the user changes it. Goal: spend much
+less Fable. It replaces "after every batch" in section 2 and steps 3–5 of section 4 with
+"at every checkpoint". Everything else above stays as it is.
+
+- **Agents check and commit their own work.** `tools/commit_batch.sh` runs the full check
+  (`tools/verify.sh`: build, sha1, progress, every unit) and refuses to commit when it
+  fails. The agents' standing instructions are in `docs/agent_brief.md`.
+- **The work comes from a queue.** Fable writes `docs/queue.md` a few batches ahead (two
+  lanes: real build and harness-only). Launching an agent is a few lines: batch number,
+  role, "follow `docs/agent_brief.md`, do item N of `docs/queue.md`".
+- **Between checkpoints Fable only dispatches.** When an agent reports: read the two
+  closing lines of its report (`RESULT:` and `NEEDS FABLE:`), take one look at
+  `git log` / `git status`, launch the next queue item of that lane. No own verify run,
+  no reading of notes, no `STATE.md` editing, no long brief, at most one line in the chat.
+- **Fable reviews at checkpoints**: after about three batch pairs (the `CHECKPOINT` lines
+  in the queue), and at once when a report says `NOT COMMITTED` or `NEEDS FABLE: yes`,
+  or when a lane's queue is empty. At a checkpoint Fable runs `tools/verify.sh` itself,
+  reads the notes of the batches since the last checkpoint, asks the three questions of
+  section 2, applies the lessons, refills the queue, updates `STATE.md`, and prints the
+  progress report (section 6).
+- Still at most 2–3 agents at a time (section 3), still only Fable and Opus (section 1).
+- **If this is not enough ("option B", not active):** the main session runs on Opus and
+  does this same dispatching; Fable is used only for the checkpoint review (one Fable
+  agent, or the user switches the model for one message). Switch only when the user says so.
 
 ## 8. Stop = full handoff to a fresh chat
 
@@ -121,7 +146,9 @@ chat must be able to carry on exactly where this one left off.
      (rules → this file; approvals and decisions → `STATE.md`).
   4. Go through the handoff checklist at the end of `docs/playbook.md`.
   5. Commit, confirm `git status` is clean, then print the final report.
+- While the light-Fable rule of section 7 is active, also bring `docs/queue.md` up to
+  date at a stop (open items, order, next free batch number).
 - In a new chat, "continue" means: read this file, `STATE.md` from the top down to
-  `## Done`, and `docs/playbook.md`; then resume the loop without asking. The long
+  `## Done`, `docs/playbook.md` and `docs/queue.md`; then resume the loop without asking. The long
   "Done" and "Lessons learned" parts of `STATE.md` are reference — search them when
   needed instead of reading them through.
