@@ -526,8 +526,37 @@ Number: `tools/dk.sh ninja progress`.
   static C), 0x1B0B10 / 0x1B0250 (template vector copied twice from .data), 0x1AF1F0
   (81.2%). Not attempted: 4 functions < 0x400 and six of ≥ 0x400.
   Notes: `docs/notes/batch50.md`.
+- 2026-11-28: **Batch 51 (staging): `PartsSugo6.c` 61 / 87 (26,080 of 66,352 B = 39%)** —
+  harness re-run by the main session: exit 0, 61/61, 3 data items OK ("PartsSugo6.c"
+  0x38D290, jump table 0x38D2B0 of 0x296C30, `.sdata` template 0x39C170 of 0x296F50).
+  15 attempted, 13 matched, +7,664 B, 21 runs (365 B/run), ~447k tokens (over target).
+  Parked: 0x298390 (95.2%, store/lui scheduling), 0x29B0B0 (66.7%, preamble scheduling
+  around a rolled clear loop). 0x28DA20 characterised (same 3×3 layout as `PS_FRAME`;
+  the six side pieces are 4-vertex gradient strips via `func_00105C70` /
+  `func_00105D10` — plan in the notes), not attempted; 0x29C020 not attempted. Left: 3
+  parked, 2 small (0x294590, 0x29BD70), 21 of ≥ 0x400. **Rodata ordering problem for
+  promotion:** "%5d" (0x38D2A0, used by 0x294590) and "%02d" (0x38D2A8, used by
+  0x2948C0) lie between the C-owned literal and jump table, so 0x296C30 can only go into
+  the build together with those two functions as C (or with those strings defined in C
+  in address order); `.sdata` has the same issue around 0x39C170.
+  Promotion list: `docs/notes/batch51.md`.
 
 ## Lessons learned
+
+- **Data ownership constrains promotion order.** A unit's C-emitted rodata / sdata must
+  form one contiguous range, so a function that owns an item cannot be promoted while a
+  function still in asm owns an item lying between two C-owned ones. Staging agents must
+  record, per data item, its address and owner, and flag "sandwiched" items — and it is
+  worth doing the owners of sandwiched items early.
+- New idioms (`docs/notes/batch51.md`): a u8 out-parameter test is `if (vis == 0) return;`
+  (no `andi`); a fill loop after an `n++` chain needs a fresh variable to get the 8×
+  unroll; texels are `t << 4 | 8`, not `* 16 + 8`; a local's address passed as `int` is
+  hoisted into an s-register — type the parameter `u8 *`; only `do { } while (--n)` keeps
+  a constant-count clear loop rolled; an s16-array initialiser copies the whole template,
+  a struct initialiser only its constant members; a pointer member of another unit's
+  block is read through its own label as a struct view larger than 8 bytes.
+- Sessions on mid/large PartsSugo6 functions run long (~447k tokens for 15 functions):
+  cap large-function sessions at 8 functions.
 
 - **Build gap found: ninja does not rebuild a C object when only a header changes.** A
   header that broke a unit still gave the sha1 OK line until the source was touched. All

@@ -1,28 +1,36 @@
 /* PartsSugo6.c -- 0x28CD50-0x29D080 (87 functions, 66,352 bytes).
-   Staging copy (harness only, not in the build; batches 45, 47): the board-game (sugoroku)
+   Staging copy (harness only, not in the build; batches 45, 47, 51): the board-game (sugoroku)
    mode's 2D parts (sprites drawn through cmnparts.c). Functions in address order; a
-   function still in asm is a placeholder comment. Notes: docs/notes/batch45.md, batch47.md.
+   function still in asm is a placeholder comment. Notes: docs/notes/batch45.md, batch47.md,
+   batch51.md.
 
-   Status: 48 of 87 functions MATCH (harness, --data clean), 18,416 bytes; 1 parked
-   (func_0029A6F0, in `#if 0` at its place). `static`: func_0029BA10 (above its only caller
-   func_0029C020, still asm). No pragmas. The six 0x810-byte frame functions are one macro
-   (PS_FRAME). func_0028CE50's int `c` follows its float parameters (caller argument order).
+   Status: 61 of 87 functions MATCH (harness, --data clean), 26,080 bytes; 3 parked in `#if 0`
+   at their places (func_00298390, func_0029A6F0, func_0029B0B0). `static`: func_0029BA10
+   (above its only caller func_0029C020, still asm). No pragmas. Families written as macros:
+   PS_FRAME (the six 0x810-byte frames), PS_SPR / PS_SPR_X (one sprite, two store orders).
+   func_0028CE50's int `c` follows its float parameters; func_0028CF00's colour argument is a
+   `u8 *`; func_00105AE0 takes one argument.
 
-   Data the C emits (.rodata): "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 /
-   293AB0 are its only users). No other rodata, no jump tables. Data used through externs:
+   Data the C emits: .rodata "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 /
+   293AB0 are its only users), .rodata jump table 0x38D2B0 (0x18, func_00296C30), .sdata
+   template 0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50). Data used through externs:
      .bss 0x5C1290-0x5C1834  D_005C1290, the unit's work block (PsWork, 0x5A4); its img[]
                              (0x5C1294) is also read by tu_0028CC60, f75 (0x5C1305) and 0x5C1310
                              by tu_0027C110
      .bss 0x5C127A           D_005C127A turn state (SgTurn view; ModelSugo6.c: u8[] labels)
      .bss 0x5BE140           D_005BE140, the board-game state block (types from ModelSugo6.c)
-     .bss 0x5C5C30           D_005C5C30, ModelSugo6.c's object block (b[] = D_005C5C38)
+     .bss 0x5C5C30           D_005C5C30, ModelSugo6.c's object block (b[] = D_005C5C38; e =
+                             D_005C5DB8 through its own label)
      .data 0x3690F0          D_003690F0[8] key offsets (StateConfig.c)
-     .bss 0x47C0C0 / C4      D_0047C0C0 / C4 text cell size (MovieTelop.c) */
+     .bss 0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
+     .rodata                 "%4d" 0x38D2C8 (also func_00297CC0, asm) and string-pointer words
+                             D_00396490/94, D_003982AC/B0, D_00398300..14, D_003893C4 */
 
 #include "common.h"
 #include "linkdata.h"
 #include "macros.h"
 #include "types.h"
+#include "vu0.h"
 
 /* cmnparts image pack (loaded file): entry i's image is at buf + size * e[i].idx */
 typedef struct {
@@ -50,11 +58,22 @@ typedef struct {
     u8 f21;           /* 0x21 = !b3 */
     u8 pad22[2];
 } PsPadW; /* 0x24 */
+/* Bullet.c's BulletLerp (0x14): cur[] moves to tgt[], alpha f10 to f11 over len frames */
+typedef struct {
+    s16 cur[4];
+    s16 tgt[4];
+    u8 f10;
+    u8 f11;
+    u8 len;
+    u8 time;
+} PsLerp;
 typedef struct {
     u8 cam[0x240];    /* 0x000 D_005C1310 */
     u8 pad240[0x264 - 0x240];
     PsPadW padw;      /* 0x264 D_005C1574 */
-    u8 pad288[0x507 - 0x288];
+    PsLerp lerp[6];   /* 0x288 D_005C1598 .. 0x2EC D_005C15FC (lerp[5] also tu_00327170)
+                         [I: count; 0x288 / 0x29C / 0x2EC used here] */
+    u8 pad300[0x507 - 0x300];
     u8 f507;          /* 0x507 D_005C1817 */
 } PsSub;
 
@@ -124,11 +143,27 @@ typedef struct {
     f32 f4C;
 } PsObjB;           /* ModelSugo6.c SgObjB (0x2A0) */
 typedef struct {
+    u8 m[0x5C0];    /* ModelInst m[4] */
+    QVec f5C0;      /* 0x5C0 */
+    int f5D0[4];    /* 0x5D0: 8 = not drawn */
+} PsObjE;           /* ModelSugo6.c SgObjE (0x5E0) */
+typedef struct {
     void *a[2];
     PsObjB *b[4];   /* 0x008 D_005C5C38 */
-    u8 pad18[0x1F0 - 0x18];
+    u8 pad18[0x188 - 0x18];
+    PsObjE *e;      /* 0x188 D_005C5DB8 */
+    u8 pad18C[0x1F0 - 0x18C];
 } PsSgBlk;          /* = ModelSugo6.c SgBlk (0x1F0) */
 extern PsSgBlk D_005C5C30;
+/* D_005C5C30.e through its own label (the member form keeps 0x188 in the load: `lw 0x188(a0)`);
+   a struct over 8 bytes: lui + %lo (a scalar would be gp-relative) and reloaded after the
+   pointer stores (an incomplete array would not be) */
+typedef struct {
+    PsObjE *e;      /* 0x188 D_005C5DB8 */
+    void *f;        /* 0x18C D_005C5DBC */
+    void *mdl0;     /* 0x190 D_005C5DC0 */
+} PsSgE;
+extern PsSgE D_005C5DB8;
 extern u8 D_005BE140[];
 #define SG_GAME ((SgGame *)D_005BE140)
 /* the same 0x30-byte player records seen from 0x2E48: pad key bytes at +5 (0x2E4D + 0x30 * j),
@@ -183,8 +218,58 @@ void func_0017A1F0(void *cam);      /* MotionManager.c (MmCam *) */
 void func_001CF320(void);           /* effect.c */
 void func_002E8E70(void);           /* ModelSugo6.c */
 void func_002A7550(int i, s16 *r, u8 a, int b, int c);  /* SceneTitle (asm): its 0x28CD90 */
+/* font.c (asm) .bss draw state: colour / mode words set around text draws (MovieTelop.c
+   declares D_0047C0B4 the same way) */
+extern int D_0047C0A4[];
+extern int D_0047C0A8[];
+extern int D_0047C0AC[];
+extern int D_0047C0B0[];
+extern int D_0047C0B4[];
+extern int D_0047C0B8[];
+void func_0030B500(void *buf, int x, int y, int a, int *b);   /* font (asm): text draw variants */
+void func_0030B2C0(void *buf, int x, int y, int a, int *b);
+void *func_00105730(void);                  /* (im_manager.c) full-screen GS packet */
+void func_001057D0(void *h, int k);
+void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* tu_001A8A00 frame */
+void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* (saveload) bar */
+int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
+/* .rodata pointer words (tu_00308A80's range in the file map; only users here) */
+extern char *const D_00396490;
+extern char *const D_00396494;
+extern char *const D_003982AC;
+extern char *const D_003982B0;
+extern char *const D_00398300;
+extern char *const D_00398304;
+extern char *const D_00398308;
+extern char *const D_0039830C;
+extern char *const D_00398310;
+extern char *const D_00398314;
+extern char D_0038D2C8[];   /* .rodata "%4d" (this unit; also func_00297CC0, asm) */
+extern char *const D_003893C4;  /* .rodata string pointer (0x37C528 block) */
+void func_001AD6D0(char *s, int a, int b);  /* (StateConfig.c) */
+u64 func_00107080(void *tex, int a, int b, int c, int w, int h);   /* (im_manager.c) */
+/* the 0x24-byte object at PsWork.f6C (func_00144060 / func_00143ED0, tu_00143B80) */
+typedef struct {
+    u8 pad0[8];
+    u16 f8;         /* image width */
+    u8 padA[2];
+    u32 fC;         /* entry count */
+} PsAnimHdr;
+typedef struct {
+    void *f0;
+    void *f4;
+    PsAnimHdr *f8;
+} PsAnim;
+void func_00143ED0(void *o, int k, int c);
+typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
+int func_00251250(QVec *out, void *pos);    /* tu_0024xxxx (asm): world -> screen, 0 = off */
+void func_00105AE0(u64 *p);                 /* (tu_00104F90, asm): packet submit (one argument: a1 is not set) */
 /* this unit, still asm */
 void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
+void func_002922D0(int k, int x, int y, int a, int b);
+void func_00298590(int k, int x, int y, int a, int b);
+void func_00289970(int n, int *out);        /* tu_00289490 (asm): players in rank order */
+void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
 
 //@ func_0028CD50 0x28CD50
@@ -209,11 +294,11 @@ void func_0028CE50(int i, s16 *r, s16 *q, int a, int b, f32 sx, f32 sy, int c) {
 }
 
 //@ func_0028CF00 0x28CF00
-void func_0028CF00(int i, s16 *r, s16 *q, int a, int b, int c, f32 sx, f32 sy) {
+void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, int c, f32 sx, f32 sy) {
     CpBuf *p = PS_PACK;
     void *t = CP_IMG(p, i);
     func_001B0E20(t, t, r[0], r[1], 0, (s16)(r[2] * sx), (s16)(r[3] * sy), q[0], q[1], q[2], q[3],
-                  a, c, b);
+                  (int)a, c, b);
 }
 
 //@ func_0028CFC0 0x28CFC0
@@ -315,6 +400,37 @@ u64 func_0028D1C0(int i, int a) {
         PF_SPRITE(u2, v2, u3, v3, x2, ch + (sy + yt), x3, sy + hsub + ch)                  \
     }
 
+/* one textured sprite (colour 0x80, fixed y scale: the frame's PF_Y with SPR 0x154 = 2) at
+   screen x / y (pixels; y and h scaled 640/480 * 448 / 512), size w x h, texels u, v, uw x vh,
+   depth z. Macros: their arguments are read where they are used (after func_00105980). Texel
+   coordinates are `t << 4 | 8` (an OR: `* 16 + 8` folds into the loop IV). Two store orders:
+   PS_SPR (colour, UVs, then XYZ) and PS_SPR_X (XYZ first). */
+#define PS_UV(t) ((((t)) << 4) | 8)
+#define PS_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define PS_SPR(tex, x, y, w, h, u, v, uw, vh, z)                                          \
+    {                                                                                     \
+        u64 *_p = func_00105980(tex, 0);                                                  \
+        int _sy;                                                                          \
+        _p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);                     \
+        _p[5] = SCE_GS_SET_UV(PS_UV(u), PS_UV(v));                                        \
+        _p[7] = SCE_GS_SET_UV(PS_UV((u) + (uw)), PS_UV((v) + (vh)));                      \
+        _sy = PS_SY(y);                                                                   \
+        _p[6] = SCE_GS_SET_XYZ((x) * 16 + 0x7000, _sy * 8 + 0x7900, z);                   \
+        _p[8] = SCE_GS_SET_XYZ(((x) + (w)) * 16 + 0x7000, (_sy + PS_SY(h)) * 8 + 0x7900, z); \
+        func_00105A20(_p, 0);                                                             \
+    }
+#define PS_SPR_X(tex, x, y, w, h, u, v, uw, vh, z)                                        \
+    {                                                                                     \
+        u64 *_p = func_00105980(tex, 0);                                                  \
+        int _sy = PS_SY(y);                                                               \
+        _p[6] = SCE_GS_SET_XYZ((x) * 16 + 0x7000, _sy * 8 + 0x7900, z);                   \
+        _p[8] = SCE_GS_SET_XYZ(((x) + (w)) * 16 + 0x7000, (_sy + PS_SY(h)) * 8 + 0x7900, z); \
+        _p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);                     \
+        _p[5] = SCE_GS_SET_UV(PS_UV(u), PS_UV(v));                                        \
+        _p[7] = SCE_GS_SET_UV(PS_UV((u) + (uw)), PS_UV((v) + (vh)));                      \
+        func_00105A20(_p, 0);                                                             \
+    }
+
 //@ func_0028D210 0x28D210
 PS_FRAME(func_0028D210, 0x70, 0x10, 0x10, 8, 0x10, 0x10, 8, 0x88, 0x108, 0x188, 0x88, 0x108, 0x188)
 
@@ -355,8 +471,74 @@ void func_00290E40(void *msg, int a) {
 }
 
 /* func_00290F20: asm */
-/* func_00291330: asm */
-/* func_00291490: asm */
+//@ func_00291330 0x291330
+void func_00291330(int x, int y, void *msg, int a) {
+    int w;
+    int h;
+    u8 buf[0x208];
+    f32 v[4];
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_001475B0(msg, buf, 0x140, &w, &h);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    if (h < 0x14) {
+        h += 0x10;
+        w += 0x10;
+        func_0028D210(x + 0x4A, y + 0x2A, 0, w, h, a, 0);
+        func_00146630(buf, x + 0x52, y + 0x32, 0, 0);
+    } else {
+        h += 0x10;
+        w += 0x10;
+        func_0028D210(x + 0x4A, y + 0x22, 0, w, h, a, 0);
+        func_00146630(buf, x + 0x52, y + 0x2A, 0, 0);
+    }
+    v[0] = x;
+    v[1] = y;
+    v[2] = 0;
+    v[3] = 0;
+    func_0028CD50(0x6F, v, 0x80, 0, 0, 1.0f, 1.0f);
+}
+
+//@ func_00291490 0x291490
+void func_00291490(int sel, void *msg, int a) {
+    int w;
+    int h;
+    u8 buf[0x208];
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_001475B0(msg, buf, 0x120, &w, &h);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    w += 0x10;
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    h += 0x18;
+    switch (sel) {
+    case 0:
+        func_0028EE00(0x10, 0x54, 0, w, h, a, 0);
+        func_00146630(buf, 0x18, 0x64, 0, 0);
+        break;
+    case 1:
+        func_0028F610(0x1E8 - w, 0x54, 0, w, h, a, 0);
+        func_00146630(buf, 0x1F0 - w, 0x64, 0, 0);
+        break;
+    case 2:
+        func_0028FE20(0x10, 0x12C - h, 0, w, h, a, 0);
+        func_00146630(buf, 0x18, 0x134 - h, 0, 0);
+        break;
+    case 3:
+        func_00290630(0x1E8 - w, 0x12C - h, 0, w, h, a, 0);
+        func_00146630(buf, 0x1F0 - w, 0x134 - h, 0, 0);
+        break;
+    }
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+}
 /* func_002916A0: asm */
 //@ func_00291B50 0x291B50
 void func_00291B50(int sel, int x, int y, u8 a, int b) {
@@ -392,8 +574,85 @@ void func_00291C20(int x, int y, int w, int h, int c, int a) {
 }
 /* func_00291D20: asm */
 /* func_002922D0: asm */
-/* func_00292780: asm */
-/* func_00292990: asm */
+//@ func_00292780 0x292780
+void func_00292780(int x, int y) {
+    s16 r[4];
+    s16 q[4];
+    u8 vis;
+    int i;
+    func_001B4EF0(&D_005C1290.s.lerp[5], r, &vis, 0, 1.0f);
+    if (vis == 0) {
+        return;
+    }
+    func_0028DA20(x, y, 0, 0x200, 0x84, vis, 0);
+    x += 0x1C;
+    for (i = 0; i < 4; i++) {
+        int k = SG_GAME->ord[(u32)i];
+        int c = SG_GAME->pl[k].fD;
+        func_002922D0(k, x, y + 0xC, vis, 0);
+        if (SG_GAME->pl[k].f24.b1) {
+            q[0] = 0;
+            q[1] = k * 16;
+            q[2] = 0x20;
+            q[3] = 0x10;
+        } else {
+            q[0] = 0;
+            q[1] = 0x40;
+            q[2] = 0x20;
+            q[3] = 0x10;
+        }
+        r[0] = x - 4;
+        r[1] = y + 0x68;
+        r[2] = 0x20;
+        r[3] = 0x10;
+        func_0028CDE0(0x95, r, q, vis, 0, 0);
+        r[0] = x + 0x1C;
+        r[1] = y + 0x68;
+        r[2] = -1;
+        r[3] = -1;
+        func_0028CD90(c + 0xD, r, vis, 0, 0);
+        q[0] = 0;
+        q[1] = i * 0x34;
+        q[2] = 0x28;
+        q[3] = 0x34;
+        r[0] = x;
+        r[1] = y + 0xC;
+        r[2] = 0x28;
+        r[3] = 0x34;
+        func_0028CDE0(0x9C, r, q, vis, 0, 0);
+        x += 0x78;
+    }
+}
+//@ func_00292990 0x292990
+void func_00292990(int k, int c, void *pos) {
+    QVec v;
+    PsIVec a;
+    PsIVec b;
+    if (func_00251250(&v, pos)) {
+        int i = k * 6 + 0x76;
+        u64 tex = func_0028D130(i, i + c + 1);
+        f32 r = (u32)func_00102090() % 60;
+        f32 s = vu0Micro00(6.2831855f * r / 60.0f - 3.1415927f);
+        u64 *p;
+        v.y = 0.0f + v.y + 2.0f * s;
+        v.z -= c;
+        p = func_00105980(tex, 0);
+        v.x -= 16.0f;
+        v.y -= 18.0f;
+        vu0FTOI4Vector(&a, &v);
+        a.z >>= 4;
+        p[6] = SCE_GS_SET_XYZ(a.x, a.y, a.z);
+        v.x += 32.0f;
+        v.y += 18.0f;
+        vu0FTOI4Vector(&b, &v);
+        b.z >>= 4;
+        p[8] = SCE_GS_SET_XYZ(b.x, b.y, b.z);
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        p[5] = SCE_GS_SET_UV(8, 8);
+        p[7] = SCE_GS_SET_UV(0x1F8, 0x238);
+        func_00105AE0(p);
+    }
+}
 //@ func_00292BD0 0x292BD0
 void func_00292BD0(void) {
     D_005C1290.pack = func_001026A0(1, 0xD7, 0, 0, 0, 0, "PartsSugo6.c", 1231);
@@ -500,7 +759,34 @@ void func_00292FD0(void) {
     func_00102FD0(1);
 }
 
-/* func_00293030: asm */
+//@ func_00293030 0x293030
+void func_00293030(void) {
+    PsAnimHdr *t = ((PsAnim *)D_005C1290.f6C)->f8;
+    u64 *p;
+    func_00143ED0(D_005C1290.f6C, ((u32)func_00102090() >> 1) % t->fC, 0);
+    PS_SPR_X(func_00107080((void *)0x1320, 0, 0, 0, t->f8, 0xA0), 0, 0, 0x200, 0x180, 0, 0, t->f8,
+           0x98, 0);
+    p = func_00105730();
+    p[3] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0x40, 0x3F800000);
+    p[5] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0x40, 0x3F800000);
+    p[9] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0, 0x3F800000);
+    p[4] = SCE_GS_SET_XYZ(0x7000, -0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    p[6] = SCE_GS_SET_XYZ(0x7640, -0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(0x7000, 0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    p[10] = SCE_GS_SET_XYZ(0x7640, 0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    func_001057D0(p, 0);
+    p = func_00105730();
+    p[3] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0, 0x3F800000);
+    p[5] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0x40, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0, 0x3F800000);
+    p[9] = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0x40, 0x3F800000);
+    p[4] = SCE_GS_SET_XYZ(0x89C0, -0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    p[6] = SCE_GS_SET_XYZ(0x9000, -0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(0x89C0, 0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    p[10] = SCE_GS_SET_XYZ(0x9000, 0xE00 / SPR(int, 0x154) + 0x8000, 0xFFFE);
+    func_001057D0(p, 0);
+}
 /* func_002933F0: asm */
 //@ func_00293AB0 0x293AB0
 void func_00293AB0(void) {
@@ -524,7 +810,26 @@ void func_00293B20(void) {
 /* func_00293B70: asm */
 /* func_00294590: asm */
 /* func_002948C0: asm */
-/* func_00295100: asm */
+//@ func_00295100 0x295100
+void func_00295100(int a, int b, int x, int y) {
+    u8 buf[0x80];
+    func_0028E5F0(x, y, 0, 0xC0, 0x7C, 0x80, 0);
+    func_00146630(D_00398300, x + 0x28, y + 0x12, 0, 0);
+    func_00120820(buf, D_00398304);
+    func_00146630(buf, x + 0x10, y + 0x24, 0, 0);
+    func_00120820(buf, D_00398314, a);
+    func_0030B500(buf, x + 0xB0, y + 0x24, 0, 0);
+    func_00120820(buf, D_00398308);
+    func_00146630(buf, x + 0x10, y + 0x36, 0, 0);
+    func_00120820(buf, D_00398314, b);
+    func_0030B500(buf, x + 0xB0, y + 0x36, 0, 0);
+    func_00120820(buf, D_0039830C);
+    func_0030B2C0(buf, x + 0xE, y + 0x48, 0, 0);
+    func_00120820(buf, D_00398310);
+    func_00146630(buf, x + 0x10, y + 0x5A, 0, 0);
+    func_00120820(buf, D_00398314, a + b);
+    func_0030B500(buf, x + 0xB0, y + 0x5A, 0, 0);
+}
 /* func_002952B0: asm */
 /* func_00295CA0: asm */
 //@ func_00296290 0x296290
@@ -542,7 +847,73 @@ void func_002962C0(void) {
 }
 
 /* func_002962F0: asm */
-/* func_00296C30: asm */
+//@ func_00296C30 0x296C30
+void func_00296C30(int i) {
+    s16 r[4];
+    s16 q[4];
+    int n;
+    func_0028DA20(0, 0xB0, 0, 0x200, 0x40, 0x80, 0);
+    q[0] = 0;
+    q[1] = i * 32;
+    q[2] = 0x98;
+    q[3] = 0x1F;
+    r[0] = 0xB4;
+    r[1] = 0x9C;
+    r[2] = 0x98;
+    r[3] = 0x20;
+    func_0028CDE0(0xB1, r, q, 0x80, 0, 0);
+    q[0] = 0;
+    q[1] = i * 24;
+    q[2] = 0x1D0;
+    q[3] = 0x18;
+    r[0] = 0x18;
+    r[1] = 0xBE;
+    r[2] = 0x1D0;
+    r[3] = 0x18;
+    func_0028CDE0(0xB3, r, q, 0x80, 0, 0);
+    r[0] = 0x40;
+    r[1] = 0xD5;
+    r[2] = 0xA8;
+    r[3] = 0x14;
+    func_0028CD90(0xB2, r, 0x80, 0, 0);
+    switch (i) {
+    case 0:
+        n = 0x1E;
+        break;
+    case 1:
+        n = 0x1F4;
+        break;
+    case 2:
+        n = 0x64;
+        break;
+    case 3:
+        n = 0xA;
+        break;
+    case 4:
+        n = 0x64;
+        break;
+    case 5:
+        n = 7;
+        break;
+    }
+    func_001A7D60(n, 3, 0xE8, 0xD9, 0, 0x10, 0x10, 0x80, 0);
+    if (i == 3) {
+        q[0] = 0;
+        q[1] = 0;
+        q[2] = 0xB8;
+        q[3] = 0x14;
+    } else {
+        q[0] = 0;
+        q[1] = i * 20;
+        q[2] = 0xB8;
+        q[3] = 0x14;
+    }
+    r[0] = 0x118;
+    r[1] = 0xD6;
+    r[2] = 0xB8;
+    r[3] = 0x14;
+    func_0028CDE0(0xD8, r, q, 0x80, 0, 0);
+}
 //@ func_00296E60 0x296E60
 void func_00296E60(int i) {
     s16 r[4];
@@ -567,7 +938,40 @@ void func_00296E60(int i) {
     r[3] = 0x18;
     func_0028CDE0(0xB3, r, q, 0x80, 0, 0);
 }
-/* func_00296F50: asm */
+//@ func_00296F50 0x296F50
+void func_00296F50(int i, int j) {
+    s16 r[4];
+    s16 q[4];
+    u8 t[5] = {0, 2, 3, 4, 1};
+    r[0] = 0xB4;
+    r[1] = 0xF0;
+    r[2] = 0x98;
+    r[3] = 0x68;
+    func_0028CD90(0xF7, r, 0x80, 0, 0);
+    r[0] = 0x90;
+    r[1] = 0x102;
+    r[2] = 0xE0;
+    r[3] = 0x40;
+    func_0028CD90(0xAF, r, 0x80, 0, 0);
+    q[0] = 0;
+    q[1] = i * 16;
+    q[2] = 0x10;
+    q[3] = 0x10;
+    r[0] = 0xCC;
+    r[1] = 0x111;
+    r[2] = 0x10;
+    r[3] = 0x10;
+    func_0028CDE0(0xB0, r, q, 0x80, 0, 0);
+    q[0] = 0;
+    q[1] = t[j] * 16;
+    q[2] = 0x10;
+    q[3] = 0x10;
+    r[0] = 0x144;
+    r[1] = 0x125;
+    r[2] = 0x10;
+    r[3] = 0x10;
+    func_0028CDE0(0xB0, r, q, 0x80, 0, 0);
+}
 /* func_002970C0: asm */
 //@ func_00297810 0x297810
 void func_00297810(void) {
@@ -662,16 +1066,270 @@ void func_00297B40(int i) {
     }
 }
 /* func_00297CC0: asm */
-/* func_002981D0: asm */
-/* func_00298390: asm */
+//@ func_002981D0 0x2981D0
+void func_002981D0(int x, int y, int c, int k) {
+    s16 r[4];
+    s16 q[4];
+    u8 buf[0x40];
+    q[0] = 0;
+    q[1] = k * 0x68;
+    q[2] = 0xA0;
+    q[3] = 0x68;
+    r[0] = x;
+    r[1] = y;
+    r[2] = 0xA0;
+    r[3] = 0x68;
+    func_0028CDE0(0xEA, r, q, 0x80, 0, 0);
+    if (k == 2) {
+        D_0047C0B8[0] = 3;
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0B4[0] = 0x15;
+        func_00120820(buf, D_003982AC);
+        func_00146630(buf, x + 0x3E, y + 0xC, 0, 0);
+        func_00120820(buf, D_003982B0);
+        func_0030B2C0(buf, x + 0x6A, y + 0x24, 0, 0);
+        D_0047C0A4[0] = 1;
+        D_0047C0A8[0] = 1;
+        D_0047C0AC[0] = 1;
+        D_0047C0B0[0] = 1;
+        func_00120820(buf, D_0038D2C8, c);
+        func_0030B500(buf, x + 0x6A, y + 0x24, 0, 0);
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+        D_0047C0B4[0] = 5;
+        D_0047C0B8[0] = 1;
+    }
+}
+
+/* func_00298390: asm. PARKED (batch 51, 6 runs): best 95.2% (126/126 insns, 10 bad) with the
+   form below. Certain: `u8 sel`, the GS packet (as im_manager 0x228310), const .rodata string
+   pointers hoisted out of the loop, the switch on i (case 0 / 1), the store ORDER A4, A8, B8,
+   AC, B0, B4 at the loop end. Residual: lui / constant scheduling of those six stores (ours
+   loads 1 and pairs the B0 / B4 luis; the original puts `i++` right after the first store and
+   B0 / B4 as plain lui+sw pairs); volatile externs, a struct view, an inline, chained stores,
+   other store orders and an explicit `i++` before the stores do not change it. */
+#if 0
+void func_00298390(u8 sel) {
+    u8 buf[0x100];
+    int i;
+    u64 *p = func_00105730();
+    u64 c = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0x60, 0x3F800000);
+    p[3] = c;
+    p[5] = c;
+    p[7] = c;
+    p[9] = c;
+    p[4] = SCE_GS_SET_XYZ(0x7000, 0x7900, 0xFFFE);
+    p[6] = SCE_GS_SET_XYZ(0x9000, 0x7900, 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(0x7000, 0x8700, 0xFFFE);
+    p[10] = SCE_GS_SET_XYZ(0x9000, 0x8700, 0xFFFE);
+    func_001057D0(p, 1);
+    for (i = 0; i < 2; i++) {
+        if (sel == i) {
+            D_0047C0B8[0] = 3;
+            D_0047C0B4[0] = 4;
+            D_0047C0A4[0] = 5;
+            D_0047C0A8[0] = 5;
+            D_0047C0AC[0] = 5;
+            D_0047C0B0[0] = 5;
+        } else {
+            D_0047C0B8[0] = 1;
+            D_0047C0A4[0] = 0;
+            D_0047C0A8[0] = 0;
+            D_0047C0AC[0] = 0;
+            D_0047C0B0[0] = 0;
+        }
+        switch (i) {
+        case 0:
+            func_00120C98(buf, D_00396490);
+            break;
+        case 1:
+            func_00120C98(buf, D_00396494);
+            break;
+        }
+        func_00146630(buf, 0xC8, 0xAC + i * 0x1E, 1, 0);
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0B8[0] = 1;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+        D_0047C0B4[0] = 5;
+    }
+}
+#endif
 /* func_00298590: asm */
-/* func_00298C20: asm */
-/* func_00298E60: asm */
+//@ func_00298C20 0x298C20
+void func_00298C20(void) {
+    s16 r[4];
+    s16 q[4];
+    int rank[4];
+    int i;
+    int j;
+    int x;
+    r[0] = 0xA2;
+    r[1] = 0xB;
+    r[2] = -1;
+    r[3] = -1;
+    func_0028CD90(0xA8, r, 0x80, 0, 0);
+    x = 0x1C;
+    func_00289970(4, rank);
+    for (i = 0; i < 4; i++) {
+        int k = SG_GAME->ord[(u32)i];
+        int c = SG_GAME->pl[k].fD;
+        for (j = 0; j < 4; j++) {
+            if (k == rank[j]) {
+                break;
+            }
+        }
+        func_002922D0(k, x, 0x54, 0x80, 0);
+        if (SG_GAME->pl[k].f24.b1) {
+            q[0] = 0;
+            q[1] = k * 16;
+            q[2] = 0x20;
+            q[3] = 0x10;
+        } else {
+            q[0] = 0;
+            q[1] = 0x40;
+            q[2] = 0x20;
+            q[3] = 0x10;
+        }
+        r[0] = x - 4;
+        r[1] = 0x44;
+        r[2] = 0x20;
+        r[3] = 0x10;
+        func_0028CDE0(0x95, r, q, 0x80, 0, 0);
+        r[0] = x + 0x1C;
+        r[1] = 0x44;
+        r[2] = -1;
+        r[3] = -1;
+        func_0028CD90(c + 0xD, r, 0x80, 0, 0);
+        q[0] = 0;
+        q[1] = j * 0x38;
+        q[2] = 0x68;
+        q[3] = 0x38;
+        r[0] = x - 4;
+        r[1] = 0xB0;
+        r[2] = 0x68;
+        r[3] = 0x38;
+        func_0028CDE0(0xA7, r, q, 0x80, 0, 0);
+        func_00298590(k, x - 8, 0xE8, 0x80, 0);
+        x += 0x78;
+    }
+}
+//@ func_00298E60 0x298E60
+void func_00298E60(int sel) {
+    s16 r[4];
+    u64 tex;
+    int i;
+    int x;
+    int y;
+    func_0028DA20(0, 0x5A, 0, 0x200, 0xE0, 0x80, 0);
+    tex = func_0028D1C0(0xEE, 0);
+    for (i = 0; i < 8; i++) {
+        if (i != sel) {
+            x = (i / 4) * 0xB9 + 0x68;
+            y = (i % 4) * 32 + 0x8D;
+            PS_SPR(tex, x, y, 0x90, 0x20, 0, i * 32, 0x90, 0x20, 0xFFFE);
+        }
+    }
+    x = (sel / 4) * 0xB9 + 0x68;
+    y = (sel % 4) * 32 + 0x8D;
+    PS_SPR(func_0028D1C0(0xED, 0), x, y, 0x90, 0x20, 0, sel * 32, 0x90, 0x20, 0xFFFE);
+    r[0] = x - 0x20;
+    r[1] = y - 4;
+    r[2] = -1;
+    r[3] = -1;
+    func_0028CD90(0xEB, r, 0x80, 0, 0);
+    func_001AD6D0(D_003893C4, 0x80, 3);
+}
 /* func_00299220: asm */
 /* func_00299650: asm */
 /* func_00299BF0: asm */
-/* func_0029A060: asm */
-/* func_0029A280: asm */
+//@ func_0029A060 0x29A060
+void func_0029A060(void) {
+    PsSub *s = &D_005C1290.s;
+    s16 r[4];
+    u8 a;
+    func_001B4EF0(&D_005C1290.s.lerp[1], r, &a, 0, 1.0f);
+    switch (D_005C1290.f588) {
+    case 0:
+    case 1:
+        break;
+    case 2:
+        func_002A7550(0x5F, r, a, 0, 3);
+        break;
+    case 3:
+        func_002A7550(0x60, r, a, 0, 3);
+        break;
+    case 4:
+        func_0028CD90(0x9D, r, a, 0, 3);
+        break;
+    case 0xE:
+        func_0028CD90(0xEF, r, a, 0, 3);
+        break;
+    case 0xF:
+        break;
+    }
+    func_001B4EF0(&s->lerp[0], r, &a, 0, 1.0f);
+    switch (s->f507) {
+    case 0:
+    case 1:
+        break;
+    case 2:
+        func_002A7550(0x5F, r, a, 0, 3);
+        break;
+    case 3:
+        func_002A7550(0x60, r, a, 0, 3);
+        break;
+    case 4:
+        func_0028CD90(0x9D, r, a, 0, 3);
+        break;
+    case 0xE:
+        func_0028CD90(0xEF, r, a, 0, 3);
+        break;
+    case 0xF:
+        func_0028CD90(0xEF, r, a, 0, 3);
+        break;
+    }
+}
+//@ func_0029A280 0x29A280
+void func_0029A280(QVec *pos, int *d) {
+    int n;
+    int i;
+    vu0CopyVector(&D_005C5DB8.e->f5C0, pos);
+    n = 0;
+    if (d[1] != 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 1;
+    }
+    if (d[3] != 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 3;
+    }
+    if (d[5] != 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 5;
+    }
+    if (d[7] != 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 7;
+    }
+    if (d[0] != 0x50 && d[1] == 0x50 && d[7] == 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 0;
+    }
+    if (d[4] != 0x50 && d[3] == 0x50 && d[5] == 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 4;
+    }
+    if (d[2] != 0x50 && d[1] == 0x50 && d[3] == 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 2;
+    }
+    if (d[6] != 0x50 && d[7] == 0x50 && d[5] == 0x50) {
+        D_005C5DB8.e->f5D0[n++] = 6;
+    }
+    for (i = n; i < 4; i++) {
+        D_005C5DB8.e->f5D0[i] = 8;
+    }
+}
 //@ func_0029A5C0 0x29A5C0
 void func_0029A5C0(int j) {
     PsPadW *w = &D_005C1290.s.padw;
@@ -726,7 +1384,51 @@ void func_0029A6F0(int j) {
 }
 #endif
 /* func_0029A830: asm */
-/* func_0029B0B0: asm */
+/* func_0029B0B0: asm. PARKED (batch 51, 6 runs): best 66.7% (102/102 insns, 51 bad) with the
+   form below; the same with an unrolled clear (while / for loops, volatile pointer) 77.5% (33
+   bad). Certain: `u8 sel` (8th parameter, t3), w / h passed through to func_001A9110 (a3 / t0
+   never set), r / q as 8-byte structs initialised from .sdata templates (0x39C178 r = {0, 0,
+   0x88, 0x18}: the struct form loads only w / h, an s16[4] array loads all four; 0x39C180 q),
+   func_0028CF00's colour argument a pointer (an `int` made MWCC hoist &col into an s-register).
+   The 8-byte clear of the unused rectangle e is a rolled loop with a NULL test (`beqz v1; sb
+   zero; addiu -1; addiu +1; nop; nop; bnez`; the same idiom at 0x29967C and 0x33603C): only
+   do-while / `--n` forms (or opt_unroll_loops off) stay rolled. Residual: scheduling of the
+   preamble - ours sets the clear pointer / count at the top and stores r.x first, the original
+   sets them right before the beqz and stores r.y first. */
+#if 0
+typedef struct { s16 x, y, w, h; } PsBox;
+static inline void ps_clr(void *p, u32 n) {
+    u8 *b = p;
+    if (b) {
+        do {
+            *b++ = 0;
+        } while (--n);
+    }
+}
+void func_0029B0B0(int x, int y, int z, int w, int h, int alpha, int a, u8 sel) {
+    PsBox r = {x + 0xE, y + 6, 0x88, 0x18};
+    PsBox q = {0, 0, 0x88, 0x18};
+    PsBox e;
+    int i;
+    ps_clr(&e, 8);
+    e.x = x;
+    e.y = r.y - 2;
+    e.w = r.w;
+    e.h = r.h + 4;
+    func_001A9110(x, y, z, w, h, alpha, a);
+    func_0030F810(x + 6, y + 6 + sel * 24, z, 0x98, 0x18, alpha, a);
+    for (i = 0; i < 8; i++) {
+        u8 col[4];
+        col[0] = 0x80;
+        col[1] = 0x80;
+        col[2] = 0x80;
+        col[3] = 0x80;
+        func_0028CF00(0xF5, &r.x, &q.x, col, 0, a, 1.0f, 1.0f);
+        r.y += 0x18;
+        q.y += 0x18;
+    }
+}
+#endif
 /* func_0029B250: asm */
 /* static: its only caller func_0029C020 keeps t7 live across the call */
 //@ func_0029BA10 0x29BA10
