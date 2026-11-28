@@ -811,6 +811,33 @@ two reads in the original and use this table:
 - *Inline arm order*: `if (n != 0) return RAND_SP() % n; return 0;` lays the zero arm after the
   roll; `if (n == 0) return 0;` first gives `bnez; b; daddu` (0x1CB040).
 
+**effect (batch 44; docs/notes/batch44.md)**
+- *Call arguments left unset by some switch arms* (the original passes whatever a1 / a2 hold at
+  entry, i.e. the parameters): uninitialised locals, set only in the arms that set them, are
+  coalesced into the argument registers (0x1CE920, MATCH in 1 run):
+  `int f; int id2; int s; switch (id) { case 4: case 0x55: case 0x56: f = 0; s = 1; break;
+  ... case 3: id2 = 4; s = 1; break; } r = func_001CD830(id, f, id2, o);`
+- *Constant vector stores before the arithmetic of the same arm*: `ax.x = 0.0f; ax.y = 0.0f;
+  ax.z = 1.0f; ax.w = 0.0f; k *= a->fC; c = &a->v70;` gives the original `sw 0; sw 1.0; sw 0;
+  sw 0`; written after `k` / `c`, the 1.0f store (it needs a `lui`) is scheduled last (0x1C9020).
+- *Product operand order through a local*: `X * n->f0` in one expression puts the loaded field
+  first (`mul.s f1, f1(t), f2`); `f32 a = (f32)(c * 2) * (dt * dt); n->fC += a * n->f0 / dt;`
+  keeps `mul.s f1, f2(a), f1(t)` (0x1CB250).
+- *Inline predicate with a preset flag, on the record pointer*: `static inline int
+  fx_l_fading(FxLists *e) { int t = 1; if (!(e->f34 & 0x400) && !(e->f34 & 0x800)) t = 0;
+  return t; }` keeps the branches (`li 1` hoisted out of the loop, `daddu t0, a2` in the first
+  delay slot); the same body on a `u32 f` parameter, and `return a || b`, give `sltu` (0x1CD5A0).
+- *A 16-qword DMA/GS packet through inline returns*: `pk_w4(p, a, b, c, d)` (4 words, `return
+  p + 4`) and `pk_ad(q, d, a)` per qword - every store folds to `off(s5)` of the base while the
+  returned pointer is a chain of 16 `addiu +0x10`; GS words as plain `(u64)i << 32 | (u64)j << 48`
+  (int: `dsll32; dsra32`), `(u64)u` of a u32 (`dsrl32`) - 0x1D2700, MATCH in 1 run.
+- *Struct sizes from the pools*: FxSub has a Mat at 0x320 (FxNodeA 0x380 = the Fx55F3A0 record,
+  FxNodeB 0x390 = Fx526730); FxGrp = FxN1 + FxN2 + FxLists fake nodes (0 / 0x110 / 0x230) + tails.
+- *Park on sight (new)*: an init loop the original unrolls 5x with a `mult` per copy (index
+  `i + k` multiplied in each copy, no strength reduction): our forms stay rolled with pointer IVs,
+  or (struct view with the fake nodes as members) unroll 5x but strength-reduced, also under
+  `opt_strength_reduction off` / the loop trio (0x1C6870, 6 runs, best 42.3%).
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
@@ -874,8 +901,9 @@ two reads in the original and use this table:
   `c.le.s a,b` is `return !(a <= b);`.
 - *One `return` at the end* instead of an early return can be needed for the branch
   layout; an if/else-if chain with a shared fall-through `return 1` is natural.
-- *Switch*: compare chains (<= 5 cases, no dense range) test the case labels in
-  reverse source order - the chain gives the case order back; bigger dense switches become
+- *Switch*: compare chains (<= 5 cases, no dense range; also 14 sparse cases 1..0xED in three
+  groups, effect 0x1CE920, batch 44) test the case labels in reverse source order - the chain
+  gives the case order back, the case bodies follow in source order; bigger dense switches become
   jump tables (section 5). `st = 0; switch (a) { case 0: st = 0; break; ... }` gives the
   `v1 = 0` in the bounds-check delay slot plus a `b join` stub for case 0.
 

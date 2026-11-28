@@ -59,11 +59,11 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 **Phase 1 — decompiling (in progress)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
-complete. **Progress: 10.590% — 968 / 4,974 game functions, 234,576 / 2,215,120 bytes** in
+complete. **Progress: 10.887% — 979 / 4,974 game functions, 241,152 / 2,215,120 bytes** in
 matching C inside the real build (50 C units), sha1 OK; all 50 units pass
-`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 42).
-Waiting outside the build: `staging/ModelSugo6.c` (a new unit, 28+ of 57 functions,
-being extended by batch 43). `staging/fixes/` is empty again.
+`mwcc_try.py --data` (re-verified by the main session 2026-11-28 after batch 44).
+Waiting outside the build: `staging/ModelSugo6.c` (47 of 57 functions, 8,320 B; the unit
+is still asm in the build) and `staging/PartsSugo6.c` (being opened by batch 45).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -94,25 +94,28 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-- Batch 43 (agent af4f941a9f305cd1d, harness-only, capped at 20 functions / 8 runs each):
-  continues `staging/ModelSugo6.c` (0x2E7BC0, the pair 0x2E78E0 / 0x2E79A0, 0x2E8280,
-  0x2E86D0, 0x2E87D0, 0x2E8420, then the FPU/VU0 ones and the dispatchers)
-  → `docs/notes/batch43.md`.
-- Batch 44 (the only agent in the real build, capped at 12 functions / 8 runs each): more
-  of `effect.c` (136 of 163 are C; next 0x1C8E10, 0x1CE920, 0x1CC550, 0x1C6870,
-  0x1C9020, 0x1C9780, 0x1CA8D0, 0x1CB250).
-- Then: promote the ModelSugo6 copy (needs a `config/units.csv` row; `effect.h` /
-  `model.h` additions; cast macros `MI_B166` / `MI_B167` → fields; the unit's .bss
-  starts at 0x5C5C30); sc_ctrl's last 33 (97 of 130 are C); ObjAction 0x2BB4A0 (96.7%);
-  MovieTelop 0x1F0E30 (96.2%) / 0x1F1960 (GPR colouring left); the other `wrap_h`
-  sites; Field's last never-attempted functions; StgTexture 8; tu_00332E20;
-  MotionManager's 11 large VU0 functions; more named units (cmnparts, StateShop,
-  PartsSugo6, SceneTitle, …) and unnamed `tu_*` units — open each with its 30 smallest
-  functions (draft-all), one struct per work block, linkage decided early.
-- Still-unexplained residual classes: GPR colouring with no call involved (the largest:
-  ~16 parked incl. the remains of several re-read cases), scheduling (~10), FPU
-  colouring (4), commutative operand order (3), stack frame / spill slot (3),
-  `min.s`/`max.s` sharing (2), loop-label padding, .data template double copy.
+- Batch 45 (agent ad5da9047e188a33a, harness-only, capped at 30 functions / 8 runs each):
+  opens `PartsSugo6.c` (0x28CD50–0x29D080, 87 functions, 66,352 B) as
+  `staging/PartsSugo6.c`; it copies sugoroku types from `staging/ModelSugo6.c`
+  → `docs/notes/batch45.md`.
+- Batch 46 (the only agent in the real build, capped): promote `staging/ModelSugo6.c`
+  into the build as a new C unit (`config/units.csv` row; rodata 0x38F080–0x38F0C0;
+  `effect.h` / `model.h` / `types.h` additions; cast macros `MI_B166`, `MI_B167`,
+  `MI_M120` → `ModelInst` fields; the unit's .bss block starts at 0x5C5C30; Sg types stay
+  unit-local until PartsSugo6 is promoted; the staging file is kept until batch 45 ends),
+  then its remaining never-attempted functions (0x2E88B0, 0x2E8B20, 0x2E7D30, 0x2E67E0,
+  0x2E72F0).
+- Then: promote PartsSugo6 with a shared sugoroku header; effect's last 5 eligible
+  (0x1D1480, 0x1D2430, 0x1CAC20 — check its callees' linkage —, 0x1D1740, 0x1C99C0; 147
+  of 163 are C, 8 parked); sc_ctrl's last 33 (97 of 130); ObjAction 0x2BB4A0 (96.7%);
+  the other `wrap_h` sites; Field's last never-attempted functions; StgTexture 8;
+  tu_00332E20; MotionManager's 11 large VU0 functions; more named units (cmnparts,
+  StateShop, SceneTitle, StateBattle, …) and unnamed `tu_*` units — open each with its
+  30 smallest functions (draft-all), one struct per work block, linkage decided early.
+- Still-unexplained residual classes: GPR colouring with no call involved (~16 parked),
+  scheduling (~10), FPU colouring (4), commutative operand order (3), stack frame /
+  spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding, .data template double
+  copy, opposite-pragma selects in one function (1), unrolled-init-loop index form (1).
 - Declarations duplicated with DIFFERENT types (unify before a header move):
   `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
   `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
@@ -476,8 +479,27 @@ Number: `tools/dk.sh ninja progress`.
   Not attempted: 0x2E88B0, 0x2E8B20, 0x2E7D30, 0x2E67E0, 0x2E72F0, 0x2E6990. Rodata range
   for `config/units.csv`: 0x38F080–0x38F0C0 (`D_0038EFF0` stays extern). Promotion list:
   `docs/notes/batch43.md`.
+- 2026-11-28: **Batch 44** → 10.887% (979 functions). `effect.c` is 147 of 163 (+11 of 12
+  attempted, 6,576 B, 14 tuning runs = 470 B/run, ~360k tokens); `func_001C9020` and
+  `func_001D1FD0` became `static` by the register rule; the reload model explained three
+  functions' reloads from plain C. Parked: 0x1C6870 (42.3%, unrolled-init-loop index
+  form: the original unrolls a 15-group reset loop 5× and recomputes the index with a
+  `mult` in every copy). 16 asm left in effect: 8 parked, 3 set aside, 5 eligible.
+  Notes: `docs/notes/batch44.md`.
 
 ## Lessons learned
+
+- With the register rule and the reload model in the guide, mid-sized effect functions
+  went at 470 B per tuning run (11 of 12, six on the first draft) — the two studies paid
+  for themselves within one batch.
+- Call arguments that some switch arms leave unset are uninitialised locals (MWCC leaves
+  them in a1/a2, which still hold the parameters); a sparse 14-case switch becomes a
+  compare chain in reverse source order (not only "≤ 5 cases" — guide corrected).
+- Write a constant vector's stores before the arm's arithmetic; put a factor in a local
+  to keep the `mul.s` operand order; a preset-flag predicate taking the record pointer
+  keeps its branches, the same body taking a `u32` flags parameter becomes `sltu`.
+- A heredoc-broken variants file still costs a run: write variants files with the
+  file-writing tool.
 
 - A pragma's state at the END of a function applies to all of it (an off/on pair inside
   one body acts as on; an inline defined under the pragma does not carry it). So two
