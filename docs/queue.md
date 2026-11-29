@@ -113,7 +113,7 @@ Commit extra paths: `staging/StateTreasures.c staging/nonmatching/StateTreasures
 
 ## Harness-only lane
 
-### [ ] 78 | harness-only | StateTreasures from scratch (staging)
+### [x] 78 | harness-only | StateTreasures from scratch (staging)
 
 New file `staging/StateTreasures.c` for the unit StateTreasures.c: text
 0x1EE660–0x1F0AA0, 17 functions (`grep -n StateTreasures config/file_map.csv`: rodata
