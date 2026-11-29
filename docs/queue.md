@@ -113,7 +113,7 @@ Commit extra paths: `staging/fixes` (if fix files were applied).
 
 ## Harness-only lane
 
-### [ ] 82 | harness-only | Weapon from scratch (staging)
+### [x] 82 | harness-only | Weapon from scratch (staging)
 
 New file `staging/Weapon.c` for the unit Weapon.c: text 0x16BDA0–0x16E910, 23 functions
 (`grep -n "Weapon\.c" config/file_map.csv`: rodata 0x376F08–0x376F40, `.sbss`
