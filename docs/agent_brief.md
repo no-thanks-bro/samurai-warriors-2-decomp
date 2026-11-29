@@ -99,14 +99,32 @@ them into the guide.
   not move it. What pins a chain: read the **first load** of the chain the original
   issues first through a `volatile` pointer as its own statement, or give that value a
   local that is **assigned twice** (batch 76; guide §6 "Scheduling order of independent
-  chains" once batch 77 has copied it, `docs/notes/batch76.md` until then). Try this
-  before anything else on such a miss — one `--variants` run with the head of each chain
-  pinned.
+  chains"). Try this before anything else on such a miss — one `--variants` run with the
+  head of each chain pinned. The same two-definition local fixes an `or` / `addu` whose
+  result lands in the other operand's register: `int v = a; v = v | b; x = v;` keeps the
+  result in `a`'s register (batch 79). It does **not** fix two live values whose
+  registers are swapped while the order is right (batch 84 studies that class — park it).
 - The `.bss` of a State unit is **one struct** in the original (batches 72, 74): declare
   the unit's whole `.bss` range as one struct extern and make every access a member.
-- The game state `D_004DEAB0`: prefer direct members of types.h's `GameState` /
-  `GameChara` over a cast view (`((T *)&D_004DEAB0)`) — cast views are the suspect in
-  three parked StateShop functions (batch 75; batch 79 extends types.h for this).
+- The game state `D_004DEAB0`: a **direct member** (`D_004DEAB0.chara[c].r[k]`) and a
+  **cast view** (`((T *)&D_004DEAB0)->…`, even to the same type) compile to different
+  code, and the original uses both, sometimes in one function (batch 79). Direct: constant
+  offsets fold into `%lo`, and a store through it does not force other values to be
+  reloaded. Cast view: offsets stay in the displacement, and a store through it makes
+  later reads of other objects reload. Start with the direct members of types.h
+  (`GameState` / `GameChara` have the item records `GcItem r[8]`, `money`, the lists and
+  the status block since batch 79); when a function misses on a reload after a store or
+  on where an offset sits, switch **that access** to the other form. Never replace a
+  unit's view everywhere as a clean-up — only per function, while it still matches.
+- VU0 (batch 80): the `vu0.h` forms assemble exactly in every unit; a VU0 function is
+  ordinary large-function work. Write the `vu0.h` call in the function body (or through a
+  `#define`) — inside an inline of a large function it becomes a real `jal`. Add
+  `#include "vu0.h"` where the unit lacks it. `QVec v = {0};` is the original's
+  NULL-tested byte clear loop (a hand-written loop gets a padding `nop`).
+- A caller that keeps an argument register alive across a call to a function **of its own
+  unit** (it does not set a1 again before the next call) matches only when that callee is
+  a `static` C function defined above it (batch 80). If the callee is still asm, the
+  callee is the prerequisite: park the caller with that note instead of spending runs.
 - A C wrapper that takes floats and ints: its callers' `jal` delay slot depends on the
   parameter order — floats before the trailing ints matched where the natural order did
   not (batch 73). Change a wrapper's parameter order only if it and all callers match.
@@ -136,7 +154,11 @@ them into the guide.
 - Harness agent: the real-build agent's `configure.py` regenerates `asm/`, so for a short
   time a lookup (funcasm / refs / grep in `asm/`) can say "not found" or "0 users". Copy
   your unit's asm into your scratch directory at the start, and re-run any empty lookup
-  before believing it.
+  before believing it. The real-build agent also edits `include/` while you work: copy
+  `include/*.h` to `scratch_<name>/inc/` at the start and pass `-I scratch_<name>/inc` to
+  `mwcc_try.py` (its `-I` directories are searched before `include/`), so you never
+  compile against a half-edited header; repeat the final check against the live
+  `include/` before you commit (batch 80).
 - Set parameter widths from the callee's entry code (`sb` / `andi` = u8, `sw` = int).
 - For runs of field stores use `tools/store_decode.py`; `MATCH*` there means two stores
   are swapped. Always include the natural source order among the variants.

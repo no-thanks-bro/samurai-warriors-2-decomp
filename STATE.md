@@ -72,19 +72,18 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 19.678% of game code in matching C (435,888 / 2,215,120 bytes; 1414 / 4974 functions), 62 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 79 (2026-11-30).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 76
-(2026-11-29: sha1 OK, 18.794%, 1392 functions, all 61 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 80
+(2026-11-30: sha1 OK, 19.678%, 1414 functions, all 62 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build (queue item 77 takes all of it in):
-- `staging/StatePostBattle.c` — 11 of 19 functions match in the file (5,808 bytes;
-  passes `tools/verify.sh staging/StatePostBattle.c`), plus three true matches held as
-  parked files in `staging/nonmatching/StatePostBattle/` (func_0022C6A0, func_0022CC80,
-  func_0022F5D0, 3,536 bytes — the old harness said MATCH*, batch 75 fixed the harness
-  and they say MATCH now). Promotion list: `docs/notes/batch74.md`.
-- Four fix files in `staging/fixes/` (batch 76, 4,156 bytes): SceneCharaSel 0x2AB6A0,
-  StatePreBattle 0x232CF0, ModelSugo6 0x2E7080, SceneStageSel 0x2B4460. How to apply:
-  `docs/notes/batch76.md`.
-Together about +0.61% when in the build.
+Waiting outside the build (queue item 81 takes all of it in):
+- `staging/StateTreasures.c` — 16 of 17 functions match in the file (7,552 bytes;
+  passes `tools/verify.sh staging/StateTreasures.c`). Promotion list:
+  `docs/notes/batch78.md`.
+- Two fix files in `staging/fixes/` (batch 80, 4,096 bytes): StateBattle 0x1D8B50,
+  SceneCharaSel 0x2AA470. How to apply: `docs/notes/batch80.md` "Fix files".
+- Two parked files in `staging/nonmatching/ScenePreBattle/` (0x2D7320, 0x2D78C0; 2,912
+  bytes) that match once `func_002D2CF0` is a static C function (item 81 part 4).
+Together about +0.53% when in the build (+0.66% with the last two).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -115,27 +114,29 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request (2026-11-29) after batches 60–76 and the checkpoint
-after batch 76. No agent is running; the tree is clean and committed. Resume here when
-the user says "continue" (possibly in a new chat, possibly on another account).**
+**Running (the user said "continue" on 2026-11-29; checkpoint after batch 80 done on
+2026-11-30).** The loop is running in the chat that did this checkpoint. If you read
+this in a new chat, that chat ended without a wrap-up: do the resume checklist of
+`docs/playbook.md` §1 (step 2 covers a batch that was cut off), then go on with the first
+open item of each lane in `docs/queue.md`.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–76 and kept it; nothing was said about option B.
 
-- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 77** (real build: promote StatePostBattle
-  with its three extra matches, apply the four scheduling fix files, StatePreBattle
-  pages) and **batch 78** (harness-only: StateTreasures from scratch) together, each
-  with the four-line launch message of playbook §2. Then 79 / 80, then the
-  **checkpoint** (every 4 batches — the user's number), then 81 / 82. All six items are
-  written out in `docs/queue.md`. Next free batch number: 83.
-- Nothing is half-done. No batch was cut off; every queue item up to 76 is ticked.
+- **Next:** **batch 81** (real build: promote StateTreasures, apply the VU0 pilot's two
+  fix files, ScenePreBattle `func_002D2CF0` as a static function which unblocks 0x2D7320
+  / 0x2D78C0, StatePreBattle pages) and **batch 82** (harness-only: Weapon from scratch)
+  together; then 83 (promote Weapon, large functions) / 84 (study: which of two live
+  values gets which register); then the **checkpoint** (every 4 batches — the user's
+  number); then 85 / 86. All six items are written out in `docs/queue.md`. Next free
+  batch number: 87.
+- Every queue item up to 80 is ticked and its agent has reported; nothing is half-done.
 - Decisions already taken by the main session and written into the queue items (do not
-  re-decide): `func_00311E40` stays a local declaration per C unit while its owner is
-  asm (item 77); `func_0031DC50`: try `u8 alpha` in types.h, else a local declaration in
-  SceneCharaSel.c (item 77); the three former MATCH* functions of StatePostBattle go
-  into the build at promotion with the sha1 gate as judge (item 77); the game-state
-  members go into types.h only if a harness test shows they help (item 79).
+  re-decide): StateTreasures' cast view is replaced by direct members only for the
+  functions that still match (item 81); `func_002D2CF0` becomes static only if it matches
+  (item 81); the retries of StateShop 0x2E3720 and PartsSugo6 0x29B0B0 are allowed
+  because each has a new idea, with a lower run cap (item 83); `func_00311E40` stays a
+  local declaration per C unit while its owner is asm.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
   to commit when the check fails; writes the progress line above; ticks the queue item).
@@ -760,6 +761,25 @@ Reference for writing queue items (details that are not in the queue's short bac
     StatePreBattle 0x232CF0, ModelSugo6 0x2E7080, SceneStageSel 0x2B4460).
   - Checkpoint + stop: own `tools/verify.sh` PASS at 18.794%; queue refilled (77–82);
     full handoff (this file, queue, playbook, agent brief).
+  - Batch 77 (5e3fc8f): StatePostBattle promoted (14/19, the three former MATCH* are
+    byte-exact in the build); batch 76's four fix files applied; `func_0031DC50` with
+    `u8 alpha` in types.h; StatePreBattle pages 0x230F30 / 0x232060 MATCH at the first
+    compile, 0x233120 parked 94.6%; `tools/od.sh`; `include/StateShop.h`. 19.523%, 1412
+    functions, 62 units.
+  - Batch 78 (77425f0): `staging/StateTreasures.c` from scratch, 16/17 (7,552 bytes),
+    func_001EED10 parked 99.5%; the unit's `.bss` as one struct (third confirmation).
+  - Batch 79 (538f830): types.h game-state members (`GcItem`, `GameChara.r[8]`, status
+    block, `GameState.money`, lists, 0x43D0–0x44C0 records); StateShop 0x2E04D0 /
+    0x2E2310 MATCH; 0x2E18F0 91.4%, 0x2DF5C0 76.4%, 0x2DEA60 60.3% parked; the scheduling
+    rule on RelayCamera / ModelSugo6 / cmnparts / Field: none matched;
+    `tools/scan_parked.py`. 19.678%, 1414 functions, 62 units.
+  - Batch 80 (bc44409, study): VU0 pilot — every `vu0.h` block exact at the first
+    compile in three new units; fix files StateBattle 0x1D8B50, SceneCharaSel 0x2AA470
+    (4,096 bytes); ScenePreBattle 0x2D7320 / 0x2D78C0 match once `func_002D2CF0` is
+    static C.
+  - Checkpoint after batch 80 (2026-11-30): own `tools/verify.sh` PASS at 19.678%; queue
+    refilled (81–86); agent brief (direct member vs cast view, VU0 rules, static callee,
+    two-definition `or`, header snapshot for harness agents).
 
 ## Lessons learned
 
@@ -1647,6 +1667,26 @@ Reference for writing queue items (details that are not in the queue's short bac
   lane's next item only after the agent's report (playbook §2). (7) First-pass yield by
   unit family so far: sibling select screens 85–90% of functions, new families 55–65%
   (the small half); what remains everywhere is large, VU0 and register-colouring work.
+- **Checkpoint after batch 80 (2026-11-30).** Interval 77–80: 18.794% → 19.678%
+  (+0.884%), 1.78M agent tokens, four commits, own verify equal to the last agent commit.
+  (1) **A direct member and a cast view of a global are different code** (even a cast to
+  the same type), and the original mixes both in one function: direct folds offsets into
+  `%lo` and its stores force no reloads; a view keeps the offsets and its stores make
+  other reads reload. So a unit's view is never replaced as a clean-up, only per
+  function (brief §5). (2) **VU0 is no longer a blocker class**: the `vu0.h` forms were
+  exact at the first compile in three new units; the ~12 waiting VU0 functions are
+  ordinary large work with three rules (call at depth 1, the include, same-unit
+  callees). (3) **A caller can depend on its callee being static C** (argument register
+  kept across the call): then the callee is the prerequisite, not more runs on the
+  caller. (4) **Applying a solved rule to "candidates" from a scan paid nothing** (batch
+  79 part 3: 0 of 5; the functions were not that class) while the retries that had a
+  *new, tested idea* paid 2 of 5 — queue a retry only with a test that showed the idea
+  on that function, and keep the lower cap. Batch 79 was the dearest batch (555k tokens,
+  55 minutes) for +2 functions. (5) Promotions and first-compile page templates are the
+  cheapest progress (batch 77: +20 functions for 338k tokens). (6) Harness agents
+  snapshot `include/` while a real-build agent edits headers (brief §5). (7) The largest
+  open class is still "two live values, registers swapped" — it is in four of the five
+  newest parks; batch 84 is the study.
 
 ## How to build / verify
 
