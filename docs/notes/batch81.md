@@ -16,10 +16,12 @@
 - **Tool**: `tools/rodata_range.py --staging staging/<Unit>.c` (and items outside the unit's
   file-map `.rodata` row no longer widen the range).
 
-Functions added: 16 (StateTreasures) + 2 (fix files) + 3 (ScenePreBattle) = **21**, 7,552 + 976 +
-1,840 + 2,912 + 1,440 + 1,472 = **16,192 bytes**. Parked: 0 new (func_001EED10 moved, not retried).
+- **Part 5** (as budget allows): **StatePreBattle func_00230900 (0x630) and func_00232580 (0x770)
+  MATCH** as templates (2 and 7 runs); StatePreBattle now 23 of 27 in C.
 
-Part 5 (StatePreBattle 0x230900 / 0x232580 templates): see the section at the end.
+Functions added: 16 (StateTreasures) + 2 (fix files) + 3 (ScenePreBattle) + 2 (StatePreBattle) =
+**23**, 7,552 + 976 + 1,840 + 2,912 + 1,440 + 1,472 + 1,584 + 1,904 = **19,680 bytes**. Parked: 0 new
+(func_001EED10 moved, not retried). Two commits: parts 1-4 (ed09f85, 20.409%), then part 5.
 
 ## Per function
 
@@ -31,6 +33,8 @@ Part 5 (StatePreBattle 0x230900 / 0x232580 templates): see the section at the en
 | ScenePreBattle | 0x2D2CF0 | 0xB60 | 3 | template (scratch_b81/t_2D2CF0.c): `if ((A \|\| B \|\| C) != 0)` (value-`\|\|`, below), the rect test inline in if-return form, the stage word into a local first |
 | ScenePreBattle | 0x2D7320 | 0x5A0 | 1 | batch 80's `static_callee` version (PbUCell view -> the new PbUnit members f46 / f47) |
 | ScenePreBattle | 0x2D78C0 | 0x5C0 | 1 | the same (PbUF84 view -> the new PbUnit member f84) |
+| StatePreBattle | 0x230900 | 0x630 | 2 | template: the mode-2 arm and the else arm as if / else with one shared final `return 0;` (an early `return 0;` in the mode-2 arm: 8 bad) |
+| StatePreBattle | 0x232580 | 0x770 | 7 | template: the variable-id count byte as an integer sum with the index first (below), spb_on() `if (v == 0) return 0; return (v & 0x80) == 0;`, `(u8)(v & ~0x80) > 0` |
 
 ## Part 1: StateTreasures promotion
 
@@ -110,7 +114,7 @@ Part 5 (StatePreBattle 0x230900 / 0x232580 templates): see the section at the en
   otherwise): 49.0% -> **49.8%** (still the .data template double copy, not retried).
   0x2D3850 and 0x2D7E80 have no parked attempts (INCLUDE_ASM, never tried) - nothing to measure.
 
-## New idioms (copied into guide §6 "ScenePreBattle (batch 81)")
+## New idioms (copied into guide §6 "ScenePreBattle (batch 81)"; 5-7 into the StatePreBattle block)
 
 1. **Every `||` operand and join normalised with `sltu v0, zero, v0`** = the `||` chain used as a
    value: `if ((A || B || C) != 0)` (or a variable `r = A || B || C; if (r)`); a plain `if (A || B ||
@@ -121,6 +125,39 @@ Part 5 (StatePreBattle 0x230900 / 0x232580 templates): see the section at the en
    __attribute__((aligned(8))) PbPt;` and `*t = p;`.
 4. **Jump-table entries that go to the default**: empty cases `case 0: case 4: case 7: ... case 21:
    break;` (the table starts at 0 and ends at the highest listed case).
+5. **Paths that branch to the function's final `return 0` block** after the other arm's call = an
+   if / else with one shared `return 0;` (not an early `return 0;` in the first arm).
+6. **`addiu a0, id, 0xC1; addu v1, a0, s0` with the base CSE'd in s0**: `*(u8 *)((u32)(id + 0xC1) +
+   (u32)view)`; the member form `view->cnt[id]` folds 0xC1 into the load and puts s0 first. Keep
+   the member form for a constant index.
+7. **`(u8)(v & ~0x80) > 0`** for `and -0x81; andi 0xFF; blez`; **`if (v == 0) return 0; return (v &
+   0x80) == 0;`** for `bnez v, L; b J; daddu v0, 0` + `andi; xor zero; sltiu`.
+
+## Part 5: StatePreBattle 0x230900 / 0x232580 (templates)
+
+- **func_00230900** (0x630, the side page: cursor D_00598C70[p], 3 entries in mode 2 else 5; returns
+  1 when a button was taken). Run 1: 98.0%, 8 bad - the mode-2 arm's 0x1000 / 0x4000 paths branch
+  to the function's final `daddu v0, zero, zero` (after the else arm's func_0034CC10 call); my
+  early `return 0;` in the mode-2 arm made its own copy. Run 2 (if / else, one shared `return 0;`):
+  MATCH. Everything else matched at the first compile: the pad select of 0x230F30, `switch
+  (D_00598C70[p] + 5)` with cases 5, 6, 7 ascending for the 7, 6, 5 chain, the redundant mode
+  re-tests in the else arm (`if (D_004E2DC0[0] != 2)` around func_0022FAA0(2) / (3) and the 0x10
+  message), the reused compare constants as call arguments (plain C), a new extern
+  `extern char *const D_003890B4;` (.rodata message pointer, next to D_0038915C / D_00389178).
+- **func_00232580** (0x770, the item-kind page: 0x40 / 0x80 clear / set bit 7 of a count byte of
+  the player's character - kind 0x28 when no number is entered (D_00598C74 == 0xFF), else kind
+  D_00598C74 -, 0x10 back, the four direction repeats edit a two-digit number exactly as
+  StateTreasures' func_001EF4C0). Runs: (1) 9 versions (spb_on() if-return / zero-test-first /
+  `&&`, three count-test spellings): best 90.5% (zero-test-first + `(u8)(v & ~0x80) > 0`), the miss:
+  the variable-id byte's address. The original: `addiu a0, id, 0xC1` first, the base `chara + 4`
+  in s0 (kept across the sound call), `addu v1, a0, s0; lbu 0(v1)`; ours with StateShop's view
+  `((SpbCnt *)((u8 *)&chara[c] + 4))->cnt[id]`: `addu v1, s0, id; lbu 0xC1(v1)`. (2) index forms
+  `(id) + 0xC1` through the f04 member / the pad array / `p + 4`: no change. (3) `(u32)((id) +
+  0xC1)` as the index (or integer sums): 4 bad - only the `addu` operand order (s0 first). (4) a
+  block-local base pointer (one / two definitions): no change. (5) the integer sum with the index
+  first, `*(u8 *)((u32)(id + 0xC1) + (u32)view)`, for the variable id and the view for the
+  constant 0x28 (the integer sum splits that constant into +4 / +0xE9): **MATCH** (runs 6-7: the
+  clean version). Per-function cap 12: 7 used.
 
 ## What remains in the touched units
 
@@ -131,6 +168,8 @@ Part 5 (StatePreBattle 0x230900 / 0x232580 templates): see the section at the en
 - ScenePreBattle: 6 not attempted - func_002CDBF0, 0x2D0070, 0x2D0970, **0x2D3850** (calls
   func_002D2CF0, which is static C now - the batch 80 prerequisite is gone), 0x2D5580 (VU0),
   **0x2D7E80** (calls func_002D2CF0 too); 6 parked.
+- StatePreBattle: func_0022FB10 (0xCF0, VU0; item 85), func_002345D0 (0x7E0; with it the rodata
+  range can grow to 0x37C060-0x37C150); parked 0x231C50 / 0x233120 (study 84 has 0x233120).
 
 ## For the next review
 

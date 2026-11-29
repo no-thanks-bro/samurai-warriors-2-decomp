@@ -6,12 +6,12 @@
    menu state D_00598B00 (jtbl_0037C0C0) to the per-page handlers.
    Functions in address order. Notes: docs/notes/batch72.md, batch75.md, batch77.md.
 
-   Status: 21 of 27 functions MATCH (--data clean: the two C rodata items, units.csv rodata
+   Status: 23 of 27 functions MATCH (--data clean: the two C rodata items, units.csv rodata
    0x37C0A0-0x37C0F0): all 17 functions under 0x400 bytes plus func_00231540 (0x490),
    func_00232CF0 (0x430, batch 77 from batch 76's fix), func_00230F30 and func_00232060 (0x520
-   each, batch 77); 2 parked in nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%,
-   func_00233120 0x580 94.6%); 4 large ones not attempted (func_0022FB10 0xCF0 VU0,
-   func_00230900 0x630, func_00232580 0x770, func_002345D0 0x7E0).
+   each, batch 77), func_00230900 (0x630) and func_00232580 (0x770, batch 81); 2 parked in
+   nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00233120 0x580 94.6%); 2 large
+   ones not attempted (func_0022FB10 0xCF0 VU0, func_002345D0 0x7E0).
    No statics, no pragmas.
 
    Data (docs/notes/batch72.md):
@@ -212,6 +212,7 @@ extern u8 D_00399710[][16];
 extern SpbF12 D_00399DA0[];
 extern char *const D_0038915C;  /* .rodata message pointers (func_00230F30's "no items" lines) */
 extern char *const D_00389178;
+extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, button 0x10) */
 
 /* ---- functions ---- */
 
@@ -317,7 +318,129 @@ void func_00230800(int p)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00230900);
+/* the side page of player p (D_00598C70[p] = its cursor; 3 entries in game mode 2, else 5):
+   0x40 opens the entry's page, 0x800 jumps to the last entry / acts on it, 0x1000 / 0x4000 move;
+   outside mode 2 a pending "ready" flag (D_004E2F70 bit 2, D_00598C8C[p] == 1) is cleared by 0x10
+   first, and 0x10 shows the message D_003890B4. Returns 1 when a button was taken. Batch 81:
+   template, MATCH in 2 runs - the mode-2 arm falls through to the function's shared `return 0`
+   (an if / else, not an early return 0), cases written in ascending order for the reverse compare
+   chains, the mode re-tests inside the else arm (`if (D_004E2DC0[0] != 2)`) are the original's */
+//@ func_00230900 0x230900
+int func_00230900(int p)
+{
+    char buf[0x100];
+    int k;
+    int trig;
+    int rep;
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (D_004E2DC0[0] == 2) {
+        if (trig & 0x40) {
+            switch (D_00598C70[p] + 5) {
+            case 5:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00598C72[0] = 0;
+                func_0022FAA0(1);
+                break;
+            case 6:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005EC5D8[0] = p;
+                func_0022FAA0(5);
+                break;
+            case 7:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                mode_req(8);
+                func_0022FAA0(0xB);
+                break;
+            }
+            return 1;
+        } else if (trig & 0x800) {
+            if (D_00598C70[p] != 2) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00598C70[p] = 2;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                mode_req(7);
+                func_0022FAA0(0xB);
+            }
+            return 1;
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C70[p] = (D_00598C70[p] + 2) % 3;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C70[p] = (D_00598C70[p] + 1) % 3;
+        }
+    } else {
+        if ((D_004E2F70[0] & 2) && D_00598C8C[p] == 1) {
+            if (trig & 0x10) {
+                D_00598C8C[p] = 0;
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                return 1;
+            }
+            return 0;
+        }
+        if (trig & 0x40) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            switch (D_00598C70[p]) {
+            case 0:
+                D_00598C72[0] = 0;
+                func_0022FAA0(1);
+                break;
+            case 1:
+                if (D_004E2DC0[0] != 2) {
+                    func_0022FAA0(2);
+                }
+                break;
+            case 2:
+                if (D_004E2DC0[0] != 2) {
+                    func_0022FAA0(3);
+                }
+                break;
+            case 3:
+                D_005EC5D8[0] = p;
+                func_0022FAA0(5);
+                break;
+            case 4:
+                func_00230800(p);
+                break;
+            }
+            D_00598B0C[0] = p;
+            return 1;
+        } else if (trig & 0x10) {
+            if (D_004E2DC0[0] != 2) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00120C98(buf, D_003890B4);
+                func_001B5390(1, (u8 *)buf, 1);
+                func_001B6660(1, k);
+                return 1;
+            }
+        } else if (trig & 0x800) {
+            if (D_00598C70[p] != 4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00598C70[p] = 4;
+                return 1;
+            }
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00230800(p);
+            return 1;
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C70[p] = (D_00598C70[p] + 4) % 5;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C70[p] = (D_00598C70[p] + 1) % 5;
+        }
+        func_0034CC10(k);
+    }
+    return 0;
+}
 
 /* the main menu page: button 0x40 opens the page of entry D_00598C72 (3 entries in game mode 2,
    else 4; the item pages only when their lists are not empty), 0x10 goes back, 0x1000 / 0x4000
@@ -630,7 +753,139 @@ void func_00232060(int p)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232580);
+/* the item-kind page of player p: with no number entered (D_00598C74 == 0xFF) buttons 0x40 / 0x80
+   clear / set the flag bit 7 of kind 0x28's count byte of the player's character, else of kind
+   D_00598C74; 0x10 goes back; 0x4000 / 0x1000 / 0x2000 / 0x8000 edit a two-digit number in
+   D_00598C74 (tens column = 0xFF, tens kept in D_00598C77; StateTreasures func_001EF4C0's shape),
+   each change redrawn by func_002CDBF0(0xA). Batch 81: template, MATCH in 7 runs - the variable-id
+   count byte as an integer sum with the index first (SPB_CNTV), the constant one through the view,
+   spb_on() in if-return form with the zero test first, `(u8)(v & ~0x80) > 0` for the count test */
+/* GameChara + 0xC5 + id seen from GameChara + 4 (StateShop's ShopCnt: the original's
+   `addiu id, 0xC1` + `lbu 4(base)`) */
+typedef struct {
+    u8 padC1[0xC1];
+    u8 cnt[0x27];
+} SpbCnt;
+#define SPB_CNT(c) ((SpbCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))
+/* the kind is counted and its flag bit 7 is clear (materialised 0 / 1) */
+static inline int spb_on(u8 v)
+{
+    if (v == 0) {
+        return 0;
+    }
+    return (v & 0x80) == 0;
+}
+/* the count bits are not zero (`and -0x81; andi 0xFF; blez`) */
+#define SPB_HAS(v) ((u8)((v) & ~0x80) > 0)
+/* the same byte for a variable id: as an integer sum with the index first - the original adds
+   (id + 0xC1) to the base kept in s0 (`addu v1, a0, s0`); the member form puts the base first */
+#define SPB_CNTV(c, id) (*(u8 *)((u32)((id) + 0xC1) + (u32)SPB_CNT(c)))
+
+//@ func_00232580 0x232580
+void func_00232580(int p)
+{
+    GsPlayer *g = &SPGS->pl[p];
+    int c = g->chara;
+    int trig;
+    int rep;
+
+    if (p == 0) {
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (trig & 0x40) {
+        if (D_00598C74[0] == 0xFF) {
+            if (SPB_HAS(SPB_CNT(c)->cnt[0x28])) {
+                if (!spb_on(SPB_CNT(c)->cnt[0x28])) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    SPB_CNT(c)->cnt[0x28] &= 0x7F;
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else {
+            
+            if (SPB_HAS(SPB_CNTV(c, D_00598C74[0]))) {
+                if (!spb_on(SPB_CNTV(c, D_00598C74[0]))) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    SPB_CNTV(c, D_00598C74[0]) &= 0x7F;
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        }
+    } else if (trig & 0x80) {
+        if (D_00598C74[0] == 0xFF) {
+            if (SPB_HAS(SPB_CNT(c)->cnt[0x28])) {
+                if (spb_on(SPB_CNT(c)->cnt[0x28])) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    SPB_CNT(c)->cnt[0x28] |= 0x80;
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else {
+            
+            if (SPB_HAS(SPB_CNTV(c, D_00598C74[0]))) {
+                if (spb_on(SPB_CNTV(c, D_00598C74[0]))) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    SPB_CNTV(c, D_00598C74[0]) |= 0x80;
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        }
+    } else if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_0022FAA0(1);
+    } else if (rep & 0x4000) {
+        if (D_00598C74[0] == 0xFF) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C74[0] = D_00598C77[0] * 10;
+            func_002CDBF0(0xA);
+        } else if (D_00598C74[0] % 10 < 9) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C74[0]++;
+            func_002CDBF0(0xA);
+        }
+    } else if (rep & 0x1000) {
+        if (D_00598C74[0] != 0xFF) {
+            if (D_00598C74[0] % 10 == 0) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00598C77[0] = D_00598C74[0] / 10;
+                D_00598C74[0] = 0xFF;
+                func_002CDBF0(0xA);
+            } else {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_00598C74[0]--;
+                func_002CDBF0(0xA);
+            }
+        }
+    } else if (rep & 0x2000) {
+        if (D_00598C74[0] != 0xFF && D_00598C74[0] < 0x1E) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C74[0] += 10;
+            func_002CDBF0(0xA);
+        }
+    } else if (rep & 0x8000) {
+        if (D_00598C74[0] != 0xFF && D_00598C74[0] >= 10) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C74[0] -= 10;
+            func_002CDBF0(0xA);
+        }
+    }
+}
 
 /* the item menu input (button 0x40: use / give, 0x80: drop); both item compares read the player word
    first through a volatile pointer (batch 76 scheduling rule; guide section 6) */

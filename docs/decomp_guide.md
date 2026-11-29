@@ -1627,6 +1627,21 @@ two reads in the original and use this table:
 - (batch 77) *The player word through the view or the label changes far-away colours*: in
   0x233120 `int o = (SPBV->f68C + 1) % 2;` gave the pad block the original's registers (83.8%),
   `D_00598B0C[0]` there 71.5% - try both forms of a global read once in a whole-function variant.
+- (batch 81) *More menu pages* (0x230900 MATCH in 2 runs, 0x232580 in 7): an arm whose last paths
+  branch to the function's final `daddu v0, zero, zero` (after a call the other arm makes) = an if
+  / else with ONE shared `return 0;` at the end - an early `return 0;` in the first arm gives it its
+  own copy (8 bad). Re-tests of the mode word inside its own else arm (`if (D_004E2DC0[0] != 2)`
+  with the loaded value reused, `beq a3, 2`) are the original's.
+- (batch 81) *GameChara + 0xC5 + id with the base kept in s0 across a call* (`addiu a0, id, 0xC1;
+  ... addiu s0, chara, 4; addu v1, a0, s0; lbu 0(v1)`): the view `((T *)((u8 *)&chara[c] +
+  4))->cnt[id]` (StateShop's form, right when nothing is CSE'd) gives `addu v1, s0, id; lbu
+  0xC1(v1)` here (47 bad); `(u32)((id) + 0xC1)` as the index keeps the `addiu` but puts s0 first in
+  the `addu` (4 bad); an INTEGER sum with the index first gives the original: `*(u8 *)((u32)(id +
+  0xC1) + (u32)view)` (SPB_CNTV, 0x232580). With a constant id use the view (`->cnt[0x28]`: folded
+  `addiu s0, chara, 0xED`); the integer sum there splits the constant (+4, +0xE9).
+- (batch 81) *`and v, -0x81; andi 0xFF; blez`* = `(u8)(v & ~0x80) > 0`; *`bnez v, L; b J; daddu v0,
+  0 / L: andi 0x80; xor zero; sltiu 1`* = an inline `if (v == 0) return 0; return (v & 0x80) ==
+  0;` (`if (v) return ..; return 0;` 20 more bad, `return v && ..` 18 more).
 
 **StateShop (batch 75; docs/notes/batch75.md)**
 - *`x[f - 1]` with the -1 NOT folded into the load offset* (`addu a1, base, f; addiu v1, f, -1;
