@@ -136,7 +136,7 @@ snapshot `include/` into your scratch directory as `docs/agent_brief.md` §5 say
 Notes → `docs/notes/batch82.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 82 "<what>" staging/Weapon.c`.
 
-### [ ] 84 | harness-only | study: which of two live values gets which register
+### [x] 84 | harness-only | study: which of two live values gets which register
 
 Needs: 81 ticked (it moves two of the member files).
 
