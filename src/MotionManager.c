@@ -434,7 +434,7 @@ void func_00177C30(void) {
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177CB0);
 
 /* Chara + 0xD0 (types.h pad0D0): ground block (as tu_00151020.c Gnd, plus f00); GND / MV98 /
- * func_001FA780 are for the parked func_00178240 (nonmatching/MotionManager/func_00178240.c) */
+ * func_001FA780 are for func_00178240 (MATCH since batch 85, batch 84's colour rule) */
 typedef struct {
     void *f00;          /* 0xD0 position vector for func_001FA780 */
     u8 pad04[0xC];
@@ -450,7 +450,64 @@ typedef struct {
 #define MV98(mv) (*(u16 *)((u8 *)(mv) + 0x98))
 void func_001FA780(void *p);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178240);
+static inline int mm_land(Chara *o, Act *a, Mov *mv) {
+    u32 f = a->f18;
+    if (f & 0x40000020) {
+        return 0;
+    }
+    if (o->m.fA8) {
+        return 1;
+    }
+    if (((MmGnd *)o->pad0D0)->f10 - o->f40.y < 50.0f) {
+        return 0;
+    }
+    if (f & 0x440) {
+        if (f & 0x1000000) {
+            MV98(mv) = 0x33;
+        } else {
+            MV98(mv) = 0x32;
+        }
+        return 1;
+    }
+    if (o->f11C && *(u32 *)(o->f11C + 0x204) < 2) {
+        return 0;
+    }
+    if (o->f118 == 0x3C) {
+        MV98(mv) = 0x11;
+    } else {
+        MV98(mv) = 0xD;
+    }
+    return 1;
+}
+
+//@ func_00178240 0x178240
+void func_00178240(Chara *o) {
+    Vec v;
+    f32 y0 = GND(o)->f10;
+    f32 y;
+    vu0CopyVector(&v, &o->f90);
+    v.y = o->f40.y - o->f114->f80.x;
+    GND(o)->f00 = &v;
+    func_001FA780(GND(o));
+    y = GND(o)->f10;
+    if (o->f14E < 2 && 400.0f < y - y0) {
+        D_004C3F50[o->f14E].b3C_1 = 1;
+    }
+    if (!o->b19E_6) {
+        if (o->m.b9C_1) {
+            if (y < o->f40.y) {
+                o->f40.y = y;
+            }
+        } else {
+            Mov *mv = &o->m;
+            Act *a = o->m.f30;
+            MV98(&o->m) = 0xFFFF;
+            if (!mm_land(o, a, mv)) {
+                o->f40.y = y;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178440);
 

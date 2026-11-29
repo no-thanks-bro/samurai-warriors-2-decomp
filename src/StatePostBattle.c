@@ -6,11 +6,12 @@
    (func_002C....). Written from scratch as a staging file (batch 74), promoted in batch 77.
    Notes: docs/notes/batch74.md, docs/notes/batch77.md.
 
-   Status: 15 of 19 functions MATCH: the 10 small ones func_0022B490 .. func_0022F5C0 except
-   func_0022BD20 / func_0022BE00, plus func_0022AF30 (0x560, batch 83), func_0022C6A0 (0x5E0),
-   func_0022CC80 (0x320), func_0022CFA0 (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0).
-   Parked in nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BE00 85.0%, func_0022BEA0
-   43.4% (batch 83). Not attempted: func_0022DAF0 (0x1AD0). No statics, no pragmas.
+   Status: 16 of 19 functions MATCH: the 10 small ones func_0022B490 .. func_0022F5C0 except
+   func_0022BD20, plus func_0022BE00 (batch 84's colour rule, applied in batch 85),
+   func_0022AF30 (0x560, batch 83), func_0022C6A0 (0x5E0), func_0022CC80 (0x320), func_0022CFA0
+   (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0).
+   Parked in nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BEA0 43.4% (batch 83).
+   Not attempted: func_0022DAF0 (0x1AD0). No statics, no pragmas.
 
    Data (docs/notes/batch74.md):
      .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The original reaches
@@ -559,8 +560,22 @@ void func_0022BC20(int p)
 /* func_0022BD20: NON-MATCHING (64.8% (the clamp's second division CSE'd)), best attempt in nonmatching/StatePostBattle/func_0022BD20.c */
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BD20);
 
-/* func_0022BE00: NON-MATCHING (85.0% (register colouring of three temporaries)), best attempt in nonmatching/StatePostBattle/func_0022BE00.c */
-INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BE00);
+//@ func_0022BE00 0x22be00
+void func_0022BE00(int p, SpoB *b)
+{
+    int i;
+
+    for (i = 0; i < b->n; i++) {
+        SpoGet *e = &b->e[i];
+        int id = e->id;
+        if (id < 0x28 || id >= 0x35) {
+            int v = e->v;
+            int c = *(volatile int *)&SPOGS->pl[p].chara;
+            v = v | (u8)(SPOGS->chara[c].fC5[id] & 0x80);
+            SPOGS->chara[c].fC5[id] = v;
+        }
+    }
+}
 
 /* func_0022BEA0: NON-MATCHING (43.4% (branchy 0 / 1 and the unrolled shift loop's IVs)), best attempt in nonmatching/StatePostBattle/func_0022BEA0.c */
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BEA0);

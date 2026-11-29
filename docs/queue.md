@@ -21,7 +21,7 @@ Next free batch number: **91**.
 
 ## Real-build lane
 
-### [ ] 85 | real build | apply the colouring study's fixes, SceneCharaSel's phase switch, two VU0 functions
+### [x] 85 | real build | apply the colouring study's fixes, SceneCharaSel's phase switch, two VU0 functions
 
 1. Apply the four fix files of batch 84 (`staging/fixes/*.c`; `docs/notes/batch84.md`
    "Fix files"): StatePostBattle 0x22BE00, ObjAction 0x2BB4A0, MotionManager 0x178240,

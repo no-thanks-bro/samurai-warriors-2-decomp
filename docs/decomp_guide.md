@@ -564,6 +564,12 @@ two reads in the original and use this table:
 - *Declaration order of locals*: declared first = higher s-register (also with
   initialisers: `u32 size; u8 *p = ...;` gives p s2, size s3) and higher stack address.
   `ModelInst *p = D_005D3010; int i;` swaps s0/s1 against `int i; ModelInst *p`.
+  **Qualifier (batch 84):** it held in no test of batch 84 (a-registers in miniature,
+  s-registers in tu_00332E20 0x335220): what counts is the **definition** order after forward
+  substitution - the later-defined value gets the lower register (block "Register colour of two
+  live values (batch 84)" below). Declarations with initialisers are definitions, so the examples
+  above are that rule; batch 83's "local declared last" fix of SceneCharaSel 0x2AABA0 is the same
+  thing. Plain declarations followed by separate assignments do not count.
 - *Statement order matters even for independent statements*: it decides
   temp/`lui` register assignment and the order of stores before a possibly aliasing load.
   When only registers differ, try the permutations of the independent statements (variants).
@@ -1696,7 +1702,8 @@ two reads in the original and use this table:
 - *`(u8)(x & 0x80)` gives the double `andi 0x80; andi 0xFF`* before an `or` (0x22BE00, parked for
   colouring).
 - Open (parked): 0x22BD20 - the original computes `lv / 3` twice (compare and clamp arm) without
-  CSE; every spelling CSE's it (64.8%). 0x22BE00 - three temporaries coloured differently (85.0%).
+  CSE; every spelling CSE's it (64.8%). 0x22BE00 - three temporaries coloured differently (85.0%;
+  MATCH since batch 85 with batch 84's colour rule, block "Register colour of two live values").
 
 **Scheduling order of independent chains (batch 76; docs/notes/batch76.md; applied in batch 77)**
 - *Symptom*: a 95-99% function whose only miss is which of two independent load chains (two call
@@ -1748,6 +1755,67 @@ two reads in the original and use this table:
   sibling 0x2E18F0 84.0% -> 91.4%). Every single-definition spelling (both operand orders, temps,
   `&=` then `|=`) gives the same code. Did NOT help RelayCamera 0x343710 (the GS XYZ `or`: there the
   operand order is tied to the schedule of the x / y chains; best still 96.6%).
+- *See also the next block*: this block pins the ORDER of two chains; batch 84's rule decides which
+  of two live values gets the LOWER register (definition order). Its four matches combine both: the
+  value to rank first as a two-definition local, the other chain's head pinned after it.
+
+**Register colour of two live values (batch 84; docs/notes/batch84.md; applied in batch 85)**
+- *Symptom*: loads and order right, two values live at the same time with their registers swapped
+  (ours a2 / a1, the original a1 / a2; also t-registers, CSE temporaries, s-registers).
+- *Colour order = reverse definition order.* MWCC colours a function's values from the last-defined
+  to the first-defined (IR order, i.e. after forward substitution), each taking the lowest free
+  register (v0 / v1 / a0 / a1 / ...; v0 skipped where it is live at the exit of a void function). Of
+  two values live together the LATER-defined one gets the LOWER register: `int x = A[0]; int y =
+  B[0];` used together gives B the lower register, `y = B[0]; x = A[0];` gives A the lower one; in
+  `A[0] - B[0]` the second load is lower. Each arm's web of a variable reassigned per arm is coloured
+  on its own. A value that lives longer meets more coloured neighbours (t0 instead of a1).
+- *The scheduler runs on top*: it hoists loads and chain heads and fills delay slots, so the final
+  order is not the definition order. "X issued before Y, but X in the lower register" in the
+  original = Y was defined first in the original's IR.
+- *Recipe*: define first what the original keeps in the HIGHER register, in a form MWCC does not
+  forward-substitute - a two-definition local whose FIRST definition is the load and whose second
+  is real (`v = e->v; ... v = v | x;`), a variable used in two blocks, a pointer local - and pin the
+  other chain right after it with a volatile head read when needed (previous block). The load still
+  floats down to the original's place. Each piece alone (the pin alone, the two-definition local
+  alone, the pin before the local) gave 3-7 bad. The four matches:
+  ```c
+  int v = e->v;                                   /* StatePostBattle 0x22BE00: e->v (t2) first, */
+  int c = *(volatile int *)&SPOGS->pl[p].chara;   /* the chara index pinned after it,           */
+  v = v | (u8)(SPOGS->chara[c].fC5[id] & 0x80);   /* the or in v                                */
+  SPOGS->chara[c].fC5[id] = v;
+
+  int ax = a.v[2];                                /* ScenePreBattle 0x2D6CB0: the operand whose */
+  int bx = *(volatile int *)&b.v[1];              /* register the result keeps, defined first,  */
+  ax = ax - 0x10;                                 /* the other argument pinned after it         */
+  func_0031DC50(bx, ax, a.v[3] - hB, 0, k, 0x80);
+
+  Mov *mv = &o->m;                                /* MotionManager 0x178240: mv (a2, computed   */
+  Act *a = o->m.f30;                              /* late in a delay slot) defined before the   */
+  ... mm_land(o, a, mv) ...                       /* Act pointer (a1), passed to the inline     */
+
+  ActEnt *e = &D_0039C71C[i];                     /* ObjAction 0x2BB4A0 (opt_propagation off):  */
+  if (oa_flipe(e)) ...                            /* the entry as a body-local pointer          */
+  ```
+- *Not substituted (keeps its definition point)*: a two-definition local with a real second
+  definition; a variable used in two blocks; a volatile read (also pins the issue position). A DEAD
+  first definition (`int v = 0; v = e->v;`) changed nothing here.
+- *Biased colouring*: a value later moved into an argument register takes that register whatever
+  its definition order (`x = A[0]; y = B[0]; P[0] = x - y; f1(x);` gives x a0).
+- *Inline parameters that stay variables are assigned right to left*: `take(CUR[0], PL[0], &pk)`
+  loads PL first, `take2(PL[0], CUR[0], &pk)` CUR first. Substituted parameters: order irrelevant.
+- *No effect* (checked in miniature): declaration order or scope of the locals, the value's type
+  (u8 / int / u32), the compare spelling, copies into other locals (propagated), an earlier read of
+  the same global elsewhere, a variable shared by several arms.
+- *Open (park without more runs)*: (a) the value the rule wants first feeds the block's own branch -
+  the scheduler then issues it first and sinks the other load into the delay slot (StatePreBattle
+  0x233120); (b) a loop counter against a compiler-made pointer IV (StatePreBattle 0x231C50, Stage
+  0x194420); (c) a 0 / 1 flag preset `r = 1;` cleared on a compare (StgTexture 0x1FCB90); (d) a
+  constant assignment (`t = 0`) in a switch block changes the schedule of its loads (StateTreasures
+  0x1EED10).
+- *Tool*: `tools/win.py DIS SYM N [skip] [gen.c]` groups the functions of an `od.sh` disassembly by
+  the N instructions after their call to SYM and prints each distinct window with the functions
+  (and a generator's `/* index ... */` spellings) - "which of 250 spellings gives the original's 7
+  instructions" in one compile.
 
 **StateShop (batch 79; docs/notes/batch79.md)**
 - *A direct member and a cast view of a global are different code*: `D_004DEAB0.m` is an access to

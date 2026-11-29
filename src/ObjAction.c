@@ -3,8 +3,9 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Stage-object actions: a table of 30 action types (D_0038DDC0, 0x30 bytes each, callbacks),
    per-stage action entries (D_0039C71C, 3 bytes), 50 running action slots (D_005C4820).
-   Status: 44/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 2 parked attempts
-   in nonmatching/ObjAction/ (func_002B9B40, func_002BB4A0; func_002BA650 batch 39, func_002BA400 batch 42); the
+   Status: 45/46 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: 1 parked attempt
+   in nonmatching/ObjAction/ (func_002B9B40; func_002BA650 batch 39, func_002BA400 batch 42, func_002BB4A0
+   batch 85 with batch 84's colour rule); the
    VU0 functions func_002BA170 / func_002BA210 use include/vu0.h (batches 9-10). Batch 7 added
    func_002BBB60 and the research1 fixes of func_002B9890 / func_002BB340. See docs/notes/batch5.md, docs/notes/batch7.md.
 
@@ -957,8 +958,51 @@ float func_002BB490(void)
     return D_0039C730;
 }
 
-/* PARKED: nonmatching/ObjAction/func_002BB4A0.c (batch 39: 96.7%, 3 bad, with the opt_propagation / opt_strength_reduction recipe; left: base/index addu order) */
-INCLUDE_ASM("asm/nonmatchings/ObjAction", func_002BB4A0);
+static inline int oa_flipe(ActEnt *e)
+{
+    int f1 = e->f1;
+
+    return D_004E2DC0[0] == 2 ? f1 != 0 : f1 == 1;
+}
+
+#pragma push
+#pragma opt_propagation off
+#pragma opt_strength_reduction off
+//@ func_002BB4A0 0x2bb4a0
+void func_002BB4A0(void)
+{
+    u32 i;
+    u32 n;
+    u32 off;
+
+    if (D_004E2F7C[0] == 1) {
+        func_002BB8D0();
+    } else {
+        i = 0;
+        n = func_00196F70();
+        if (n != 0) {
+            off = 0;
+            do {
+                func_002BA9E0((Obj70 *)((u8 *)OBJ_ARRAY + off), 0);
+                i++;
+                off += 0x70;
+            } while (i < n);
+        }
+    }
+    for (i = 1; i < D_0039C740; i++) {
+        ActEnt *e = &D_0039C71C[i];
+        if (oa_flipe(e)) {
+            func_002BAFE0(i, 2);
+        } else if (D_0038DDC0[D_0039C71C[i].type].f10 & 0x20) {
+            func_002BAFE0(i, 3);
+        }
+    }
+    if (D_004E2F7C[0] == 1) {
+        func_002BBB60();
+    }
+    func_001FD2A0();
+}
+#pragma pop
 
 //@ func_002BB610 0x2BB610
 void func_002BB610(void)

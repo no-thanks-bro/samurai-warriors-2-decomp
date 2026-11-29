@@ -1,8 +1,12 @@
-/* PARKED func_00152B30 0x152b30: 94.8% (8 bad), 8 iterations. Residual: pure FPU register
-   colouring of the two products (original x in f2 = f1 * f2, y in f3 = f3 * f4; ours
-   f2 = f2 * f1, f3 = f4 * f3). Found on the way: eo computed before ep and y before x in the
-   source give the original's load order; the 0.0f of the last test must be a local set
-   before the vu0InnerProduct block (else mtc1 lands after the block, +1 insn). 
+/* PARKED func_00152B30 0x152b30: 96.7% (5 bad), 8 iterations + batch 84 (2 runs). Residual:
+   FPU register colouring of the two products (original x in f2 = f1 * f2, y in f3 = f3 * f4).
+   Batch 84 (colour rule, applied in batch 85): the x product as a two-definition local holding
+   the field first (`f32 x = ep->f98; x = ep->f8A * x;`) makes the x load / cvt exact (94.8% ->
+   96.7%); left: `mul.s f2, f2, f1` where the original has `mul.s f2, f1, f2`, and the y
+   product's registers (cvt f4 / field f3; seven y spellings 85-93%). Found on the way: eo
+   computed before ep and y before x in the source give the original's load order; the 0.0f of
+   the last test must be a local set before the vu0InnerProduct block (else mtc1 lands after
+   the block, +1 insn).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00151020/func_00152B30.c --diff */
 
 #include "common.h"
@@ -355,7 +359,8 @@ int func_00152B30(Chara *o, Chara *p, Atk *q, Vec *v, int *out) {
         UnitE *eo = (UnitE *)&D_004E5BE0.e[o->f178];
         UnitE *ep = (UnitE *)&D_004E5BE0.e[p->f178];
         f32 y = eo->f8C * eo->f9C;
-        f32 x = ep->f8A * ep->f98;
+        f32 x = ep->f98;
+        x = ep->f8A * x;
         if (!(x / y < 4.0f)) {
             if (q->f04 * x / y < 80.0f) {
                 goto no;

@@ -4,9 +4,9 @@
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
    docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 39 of 51 functions MATCH, 29,776 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
-   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0); 6 parked (func_002CF4C0, func_002D1A40,
-   func_002D48F0, func_002D6CB0, func_002D9EA0, func_002DAAA0: nonmatching/ScenePreBattle/),
+   Status: 40 of 51 functions MATCH, 30,400 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
+   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0; batch 85: +0x2D6CB0); 5 parked (func_002CF4C0,
+   func_002D1A40, func_002D48F0, func_002D9EA0, func_002DAAA0: nonmatching/ScenePreBattle/),
    6 not attempted (all 0x5A0 bytes or more). Every C function is global except func_002D2CF0
    (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
    register across the call); outside callers: StatePreBattle (asm) for most
@@ -1120,8 +1120,38 @@ void func_002D6B70(void *msg, u8 *out, int w, int *h, int split)
     func_00120C98(out, buf);
 }
 
-/* func_002D6CB0: NON-MATCHING (98.7% (one temp register)), best attempt in nonmatching/ScenePreBattle/func_002D6CB0.c */
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D6CB0);
+//@ func_002D6CB0 0x2d6cb0
+void func_002D6CB0(PbSide *s, int x, int y, int z, int w, int h, int k, u8 alpha, int skip)
+{
+    int hA = 0;
+    int hB = 0;
+    PbI2 b = *(PbI2 *)D_0039C1A8;
+    PbI4 a = *(PbI4 *)D_0036D540;
+    u8 bufA[0x100];
+    u8 bufB[0x100];
+    func_002D6B70(s->f1B0, bufA, 0x14C, &hA, 1);
+    func_002D6B70(s->f1B4, bufB, 0x14C, &hB, 1);
+    func_0030DBC0(x - 0x10, y - hA - hB, z, w + 0x20, h + hA + hB, alpha, k);
+    if (skip != 0) {
+        return;
+    }
+    func_0031DC50(b.v[0], a.v[0] - 0x10, a.v[1] - hA - hB, 0, k, 0x80);
+    {
+        int ax = a.v[2];
+        int bx = *(volatile int *)&b.v[1];
+
+        ax = ax - 0x10;
+        func_0031DC50(bx, ax, a.v[3] - hB, 0, k, 0x80);
+    }
+    PB_COL(6)
+    PB_CELL(16.0f, 16.0f)
+    func_00146630(bufA, x + 0x5C, y + 8 - hA - hB, k, 0);
+    PB_COL(6)
+    PB_CELL(16.0f, 16.0f)
+    func_00146630(bufB, x + 0x5C, y + 0x34 - hB, k, 0);
+    PB_CELL(16.0f, 16.0f)
+    PB_COL(5)
+}
 
 //@ func_002D6F20 0x2d6f20
 void func_002D6F20(int x, int y, int z, int w, u8 alpha, int k, PbList *l, u8 sel, int skip)
