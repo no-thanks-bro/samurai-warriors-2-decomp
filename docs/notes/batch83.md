@@ -40,7 +40,7 @@ bytes 8,208 + 2,912 + 1,376 + 416 = **12,912**. Parked: 2 new.
 | SceneCharaSel | 0x2AABA0 | 0xB00 | 12 (cap) | PARKED 97.7% (20 bad) - the message index, below |
 | StateShop | 0x2E3720 | 0x320 | 3 of 6 | still 88.4% (27 bad, unchanged) |
 
-## Header / declaration changes (all units and parked files checked: harness_all 64/64, check_parked 86 OK, scores unchanged)
+## Header / declaration changes (all units and parked files checked: harness_all 64/64, check_parked 85 OK - 0x29B0B0 left, 0x2AABA0 / 0x22BEA0 added - every other score unchanged)
 
 - `include/Weapon.h` (new): `func_0016BEF0`, `func_0016BF20` (MotionManager.c dropped its copies),
   `int func_0016BFF0(int, int)`, `int func_0016C0A0(int, int, int)` (SceneTitle.c dropped its
@@ -103,12 +103,22 @@ top-test search loop.
 ## What remains
 
 - Weapon: complete. StatePostBattle: 15 of 19 (0x22BD20, 0x22BE00, 0x22BEA0 parked; 0x22DAF0
-  0x1AD0 not attempted). SceneCharaSel: 19 of 25 (0x2AABA0, 0x2AD970, 0x2AF680 parked; 0x2A9410,
+  0x1AD0 not attempted). SceneCharaSel: 18 of 25 (0x2AABA0, 0x2AD970, 0x2AF680 parked; 0x2A9410,
   0x2A9CB0 VU0, 0x2AC6E0 VU0, 0x2ADEE0 not attempted). PartsSugo6: 66 of 87.
 - SceneCharaSel 0x2ADEE0 (0x1440, the phase switch) was not started: it is the last item and
   needs its whole budget (store_decode / case_stores drafting of ~1300 instructions); this session
   had used 4 large-function slots and ~40 compile runs on the templates. Suggested as a batch of
-  its own (or the first large item of the next real-build batch).
+  its own (or the first large item of the next real-build batch). Prepared (no compile run):
+  `tools/dk.sh python3 tools/case_stores.py 0x2ADEE0 --reg s0=W:0x5C1B00 --reg a2=O:0x5C1830
+  --rec W.lerp=8,0x14,23 --rec O.lerp=0x10,0x14,1 --member W.phase=0x1D4 --member W.timer=0x1D5
+  --member W.cur=0x1D6 --member W.dir=0x1D7 --member W.f1D9=0x1D9 --draft --prefix cs` drafts
+  every block (only 2 values unresolved; the unit's `cs_at` / `cs_to` exist, a `cs_put` is
+  needed). Control flow read from the asm: `u8 old = W.phase; W.phase = k; switch (W.phase)` (21
+  cases, jtbl_0038DB20); cases 0 / 7 / 19 / 20 pick lerp[16]'s width by `D_004E2DC0[0] == 3`
+  (0xC8, else 0xEC); case 7's put block is skipped when `old` is 6 or 0xF, then (shared with
+  nothing else) `f1D9 = 0; timer = 0xF; if (old == 0xF) timer = 1; else { dir = 3;
+  func_002AD970(0); }` + `func_001A49F0()` + the to-commands; case 12 the same head with
+  `func_002AD970(1)`; cases 2 / 4 end with `func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000)`.
 
 ## For the next review
 
