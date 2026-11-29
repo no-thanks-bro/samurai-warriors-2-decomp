@@ -131,7 +131,7 @@ is extending types.h for this).
 Notes → `docs/notes/batch78.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 78 "<what>" staging/StateTreasures.c`.
 
-### [ ] 80 | harness-only | study: VU0 pilot in the new units
+### [x] 80 | harness-only | study: VU0 pilot in the new units
 
 A study (about 30 harness runs; scratch in `scratch_vu0/`). None of the units opened
 since batch 55 has a VU0 function in C; about 15 are waiting. Find out whether the VU0
