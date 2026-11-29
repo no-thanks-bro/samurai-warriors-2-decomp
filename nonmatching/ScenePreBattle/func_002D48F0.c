@@ -1,4 +1,4 @@
-/* func_002D48F0 (0x3F0) -- PARKED ON SIGHT (batch 62), first draft 49.0% (131 bad, orig 249 /
+/* func_002D48F0 (0x3F0) -- PARKED ON SIGHT (batch 62), first draft 49.0% (49.8% since batch 81: `PbPt t`; 131 bad, orig 249 /
    comp 153). The guide's unsolved class (decomp_guide.md section 7, "a local vector initialised
    from its .data template with BOTH an element-wise lwc1/swc1 copy and an lq/sq block copy";
    backlog study candidate "the .data template double copy"): the 4 x 4 template D_0036D450 is
@@ -21,7 +21,7 @@ void func_002D48F0(int unused, PbSide *s)
     PbMat b[6];
     PbMat a[6];
     int i;
-    int t;
+    PbPt t;          /* func_002D2CF0's target point (was int t before batch 81) */
     func_00205D80();
     for (i = 0; i < s->n1B8; i++) {
         a[i] = m;

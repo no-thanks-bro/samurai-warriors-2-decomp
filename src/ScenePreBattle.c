@@ -4,21 +4,24 @@
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
    docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 36 of 51 functions MATCH, 23,952 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010);
-   6 parked (func_002CF4C0, func_002D1A40,
+   Status: 39 of 51 functions MATCH, 29,776 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
+   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0); 6 parked (func_002CF4C0, func_002D1A40,
    func_002D48F0, func_002D6CB0, func_002D9EA0, func_002DAAA0: nonmatching/ScenePreBattle/),
-   9 not attempted (all 0x5A0 bytes or more). Every C
-   function is global (no `static` needed); outside callers: StatePreBattle (asm) for most
+   6 not attempted (all 0x5A0 bytes or more). Every C function is global except func_002D2CF0
+   (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
+   register across the call); outside callers: StatePreBattle (asm) for most
    (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
    0x2D6F20 / 0x2DA280 / 0x2DA820, and the C func_002C0490 -> func_002DA990), tu_0023C8C0 (0x2CF860,
    0x2DB870), tu_002C2160 / tu_00315390 (0x2D2660 / 2890 / 2AC0), StateShop / tu_002F9D10
    (0x2DA280). No pragmas.
 
-   Data used through externs (the C object provides no data at all):
+   Data from C (batch 81): .rodata 0x38EB40-0x38EBA0 = jtbl_0038EB40 (func_002D2CF0's switch).
+   Data used through externs (everything else):
      .bss  0x5C50F0-0x5C5430  D_005C50F0, the unit's work block (PbWork, 0x340)
      .rodata 0x38E990..0x38EC20 (this unit's): D_0038E990 / 997 / 99E (u8 tables),
              "ScenePreBattle.c" D_0038E9B0, "%d" D_0038EC10, "%s" D_0038EC18 - kept extern
-             (the strings are shared with asm functions of the unit)
+             (the strings are shared with asm functions of the unit); the int tables
+             D_0038E9D0 / D_0038EB00 of func_002D2CF0, D_0038EBA0 / D_0038EBC0 of 0x2D7320
      .rodata of other units: D_003983F0 (icon table), D_0037F7F0 / D_003819D0 / D_00397810
              (string tables), D_00381AA0.. (string pointers), D_00378680
      .sdata D_0039C1A8 (int[2] template), D_0039C1B0 (u8[3] template)
@@ -159,11 +162,14 @@ typedef struct {
     u8 pad0[4];
     u8 *f4;         /* 0x04 a 32-byte record from D_004C7950[0] on (func_002CEF70 sorts by it) */
     PbUInfo *info;  /* 0x08 */
-    u8 padC[0x79 - 0xC];
+    u8 padC[0x46 - 0xC];
+    u8 f46;         /* 0x46 grid cell x (func_002D2CF0, batch 81) */
+    u8 f47;         /* 0x47 grid cell y */
+    u8 pad48[0x79 - 0x48];
     u8 f79;         /* 0x79 */
     u8 pad7A[6];
     u32 flags;      /* 0x80 */
-    u8 pad84[4];
+    u32 f84;        /* 0x84 a second flag word (0x8000: no marker; func_002D78C0, batch 81) */
 } PbUnit;
 
 /* a team record (func_002DA990's sixth argument; func_002D0970 reads 0x460 / 0x461) */
@@ -336,7 +342,11 @@ void func_003165C0(CpBuf *pk, void **tb, int x, int y, int w, int h, int k, PbIt
 void func_00316A80(CpBuf *pk, void **tb, int x, int y, int k, PbItem *it, int b);
 void func_00313070(void *tim, int x, int y, int z, int w, int h, int k, u8 a);
 void func_0031B040(int a, int y, int b, int c, int d);
-int func_002D2CF0(PbUnit *u, int *t);
+/* a point of the stage map (x, z; copied with ld / sd) */
+typedef struct {
+    f32 x, y;
+} __attribute__((aligned(8))) PbPt;
+static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in this unit (batch 81) */
 void func_00205D80(void);
 void func_00205DC0(void);
 void func_00205BD0(int k, PbMat *m);
@@ -823,7 +833,91 @@ PB_SPRITE(func_002D2890, 0xF88, 0x488, 0x1078, 0x5F8)
 //@ func_002D2AC0 0x2d2ac0
 PB_SPRITE(func_002D2AC0, 0x1E08, 0x1508, 0x1FF8, 0x16F8)
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D2CF0);
+/* func_002D2CF0 (0xB60, batch 81): the target point of unit u on the stage map. p = the centre of
+   u's grid cell (1000 * cell + 500); on the stages with rectangles (pb_dd() 1, 2, 3, 5, 6) a point
+   inside one rectangle of a group gives that group's target point in t (return 1), else t = p
+   (return 0). The rectangles D_0038E9D0 and the targets D_0038EB00 are ints in .rodata (kept
+   extern); the jump table jtbl_0038EB40 (0..21) comes from C. Static: every caller is in this unit
+   and 0x2D7320 / 0x2D78C0 keep &q in a1 across the call (docs/notes/batch80.md idiom 4).
+   What matched (3 runs): `if ((A || B || C) != 0)` - the original materialises each `||` as a
+   value (`sltu v0, zero, v0` per operand and join; a plain `if (A || B)` branches directly, 47
+   bad); the test inline in if-return form (`return a && b ...` gives other code); the stage word
+   read into a local before p (pb_dd: the != 2 arm first). */
+/* the stage map's rectangles (x0, y0, x1, y1) and the target points: ints in .rodata */
+typedef struct {
+    int x0, y0, x1, y1;
+} PbRect;
+typedef struct {
+    int x, y;
+} PbIPt;
+extern const PbRect D_0038E9D0[19];
+extern const PbIPt D_0038EB00[7];
+/* stage word D_004E2DDC, the != 2 arm first (StatePreBattle.c spb_dd, Field.c stg_dd) */
+static inline int pb_dd(void)
+{
+    if (D_004E2DC0[0] != 2) {
+        return D_004E2DDC[0];
+    }
+    return D_004E2DDC[D_004E2FA8[0] % 5];
+}
+/* p strictly inside r */
+static inline int pb_in(PbPt *p, const PbRect *r)
+{
+    if (p->x > r->x0 && p->x < r->x1 && p->y > r->y0 && p->y < r->y1) {
+        return 1;
+    }
+    return 0;
+}
+#define PB_IN(k) pb_in(&p, &D_0038E9D0[k])
+#define PB_TO(k) { t->x = D_0038EB00[k].x; t->y = D_0038EB00[k].y; return 1; }
+//@ func_002D2CF0 0x2d2cf0
+static int func_002D2CF0(PbUnit *u, PbPt *t)
+{
+    int k = pb_dd();
+    PbPt p;
+
+    p.x = 1000.0f * (int)u->f46 + 500.0f;
+    p.y = 1000.0f * (int)u->f47 + 500.0f;
+    switch (k) {
+    case 1:
+        if (PB_IN(0) != 0) PB_TO(0)
+        if ((PB_IN(1) || PB_IN(2) || PB_IN(3)) != 0) PB_TO(1)
+        break;
+    case 2:
+        if ((PB_IN(4) || PB_IN(5) || PB_IN(6)) != 0) PB_TO(2)
+        if ((PB_IN(7) || PB_IN(8)) != 0) PB_TO(3)
+        break;
+    case 3:
+        if ((PB_IN(9) || PB_IN(10) || PB_IN(11) || PB_IN(12)) != 0) PB_TO(4)
+        break;
+    case 5:
+        if ((PB_IN(13) || PB_IN(14) || PB_IN(15)) != 0) PB_TO(5)
+        break;
+    case 6:
+        if ((PB_IN(16) || PB_IN(17) || PB_IN(18)) != 0) PB_TO(6)
+        break;
+    case 0:
+    case 4:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+    case 20:
+    case 21:
+        break;
+    }
+    *t = p;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D3850);
 
@@ -1107,9 +1201,171 @@ int func_002D7150(char *out, PbUnit *u, u8 *col)
     return 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D7320);
+/* func_002D7320 / func_002D78C0 (0x5A0 / 0x5C0, VU0; batch 80's parked files, put in by batch 81 once
+   func_002D2CF0 was static C): the two unit lists of a side (f180 / n1B8, f198 / n1B9) - a name line
+   per unit, then a map marker at the projected target point of each unit (func_002D2CF0, or the
+   fixed point D_0038EBC0 / C4 when the cell lies in a stage 3 / 4 rectangle and D_004E2FC3 is set).
+   What they needed (docs/notes/batch80.md): func_002D2CF0 STATIC and defined above (&q stays in a1
+   across the call), `pp = q;` in both arms, the projection at depth 1 (PB_PROJ; as an inline the
+   vu0ApplyMatrix / vu0ScaleVector blocks are called), `if (d || rec.b2) return;`. */
+/* D_0058DBA0 as 0x290-byte records (W.f328 = the index), bit 2 of byte 0x283 */
+typedef struct {
+    u8 pad0[0x283];
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 rest : 5;
+    u8 pad284[0x290 - 0x284];
+} PbRec290;
+extern int D_0038EBA0[2][4];    /* .rodata: two screen rectangles x0, y0, x1, y1 */
+extern f32 D_0038EBC0[];        /* .rodata */
+extern f32 D_0038EBC4[];
+/* the stage word (types.h stg_cur with the f4318 member kept in the load) */
+static inline int pb_stage(void)
+{
+    if (D_004E2DC0[0] == 2) {
+        return ((GameState *)&D_004DEAB0)->f4318[D_004E2FA8[0] % 5];
+    }
+    return D_004E2DC8[0];
+}
+/* cell point p inside one of the two rectangles (stages 3 / 4 only) */
+static inline int pb_inrect(f32 *p)
+{
+    int k;
+    if (pb_stage() == 3 || pb_stage() == 4) {
+        for (k = 0; k < 2; k++) {
+            if (p[0] > D_0038EBA0[k][0] && p[0] < D_0038EBA0[k][2] &&
+                p[1] > D_0038EBA0[k][1] && p[1] < D_0038EBA0[k][3]) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+static inline int pb_live(u32 fl)
+{
+    return (fl & 1) && !(fl & 0xC40002);
+}
+/* func_002CEE80's body at depth 1 (its result unused: the second fabs stays, its compare goes) */
+#define PB_PROJ(out, t, pos)                                                            \
+    func_001914B0(&t, pos);                                                             \
+    vu0CopyVector(&out, &t);                                                            \
+    vu0ApplyMatrix(&out, (u8 *)D_0039C4C0 + 0x100, &out);                               \
+    vu0ScaleVector(&out, &out, 1.0f / out.w);                                           \
+    if (256.0f < fabsf_ee(out.x - 2048.0f) || 112.0f < fabsf_ee(out.y - 2048.0f)) {     \
+    }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D78C0);
+//@ func_002D7320 0x2d7320
+void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d)
+{
+    char buf[0x80];
+    QVec t;
+    QVec o;
+    f32 q[2];
+    f32 p[2];
+    u8 col;
+    int i;
+    if (s->n1B8 <= 0) {
+        return;
+    }
+    for (i = 0; i < s->n1B8; i++) {
+        if (s->f180[i] == NULL) {
+            break;
+        }
+        func_0030E9A0(x, y + i * 0x18, z, 0xA0, 0x18, 0x80, f);
+        if (func_002D7150(buf, s->f180[i], &col)) {
+            PB_COL(col)
+            PB_CELL(16.0f, 16.0f)
+            func_00146630(buf, x + 0x10, y + 3 + i * 0x18, f, NULL);
+            PB_CELL(16.0f, 16.0f)
+            PB_COL(5)
+        } else {
+            func_001B0250(s->f180[i]->info->f0, s->f180[i]->info->f2, x + 0x10, y + 3 + i * 0x18, 0, f,
+                          col, 0x80, 16.0f, 16.0f);
+        }
+    }
+    if (d || ((PbRec290 *)D_0058DBA0)[W.f328].b2) {
+        return;
+    }
+    for (i = 0; i < s->n1B8; i++) {
+        PbUnit *u = s->f180[i];
+        f32 *pp;
+        p[0] = 1000.0f * (int)u->f46 + 500.0f;
+        p[1] = 1000.0f * (int)u->f47 + 500.0f;
+        if (pb_inrect(p) && D_004E2FC3[0]) {
+            q[0] = D_0038EBC0[0];
+            q[1] = D_0038EBC4[0];
+            pp = q;
+        } else {
+            pp = q;
+            func_002D2CF0(u, (PbPt *)pp);
+        }
+        PB_PROJ(o, t, pp);
+        u = s->f180[i];
+        if (!(u->flags & 0x400000) && (UBaseRec *)u->info - D_004C7850[0] != 0x215 && (u->flags & 0x40000)) {
+            continue;
+        }
+        if ((u->flags & 0x400000) || pb_live(u->flags)) {
+            func_002D5580(x + 8, y + 0x13 + i * 0x18, 0xB0, &o, f, u->f79, 1, 1);
+        }
+    }
+}
+
+//@ func_002D78C0 0x2d78c0
+void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d)
+{
+    char buf[0x80];
+    QVec t;
+    QVec o;
+    f32 q[2];
+    f32 p[2];
+    u8 col;
+    int i;
+    if (s->n1B9 <= 0) {
+        return;
+    }
+    for (i = 0; i < s->n1B9; i++) {
+        if (s->f198[i] == NULL) {
+            break;
+        }
+        func_0030E9A0(x, y + i * 0x18, z, 0xA0, 0x18, 0x80, f);
+        if (func_002D7150(buf, s->f198[i], &col)) {
+            PB_COL(col)
+            PB_CELL(16.0f, 16.0f)
+            func_00146F10(buf, x + 0x10, y + 3 + i * 0x18, 0x80, 0x10, f, 0);
+            PB_CELL(16.0f, 16.0f)
+            PB_COL(5)
+        } else {
+            func_001B0250(s->f198[i]->info->f0, s->f198[i]->info->f2, x + 0x10, y + 3 + i * 0x18, 0, f,
+                          col, 0x80, 16.0f, 16.0f);
+        }
+    }
+    if (d || ((PbRec290 *)D_0058DBA0)[W.f328].b2) {
+        return;
+    }
+    for (i = 0; i < s->n1B9; i++) {
+        PbUnit *u = s->f198[i];
+        f32 *pp;
+        p[0] = 1000.0f * (int)u->f46 + 500.0f;
+        p[1] = 1000.0f * (int)u->f47 + 500.0f;
+        if (pb_inrect(p) && D_004E2FC3[0]) {
+            q[0] = D_0038EBC0[0];
+            q[1] = D_0038EBC4[0];
+            pp = q;
+        } else {
+            pp = q;
+            func_002D2CF0(u, (PbPt *)pp);
+        }
+        PB_PROJ(o, t, pp);
+        u = s->f198[i];
+        if (!(u->flags & 0x400000) && (UBaseRec *)u->info - D_004C7850[0] != 0x215 && (u->flags & 0x40000)) {
+            continue;
+        }
+        if (((u->flags & 0x400000) || pb_live(u->flags)) && !(u->f84 & 0x8000)) {
+            func_002D5580(x - 0x18, y + 0x13 + i * 0x18, 0xB0, &o, f, u->f79, 0, 1);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D7E80);
 

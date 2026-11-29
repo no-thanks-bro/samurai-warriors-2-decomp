@@ -31,6 +31,10 @@ void func_002A8ED0(void);
 /* (batch 73) the frames of images 0x4B / 0x4C (ST_FRAME; SceneCharaSel.c, SceneStageSel.c) */
 void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a);
 void func_002A7F90(int x, int y, int z, int w, int h, u8 alpha, int a);   /* image 0x4C (SceneStageSel.c) */
+/* (batch 81) image i at pt with the colour bytes col, scale sx / sy (func_001B15B0); the floats
+   come BEFORE the two trailing ints: then the callers fill the jal delay slot with the last int
+   as the original (batch 73 rule; batch 80: SceneCharaSel 0x2AA470). Definition matches either way */
+void func_002A76E0(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b);
 /* struct CpBuf = cmnparts.h CpBuf (StObj below). D_005C1B04, which batch 69 put here, is
    SceneCharaSel's: SceneCharaSel.h (batch 73) */
 struct CpBuf;

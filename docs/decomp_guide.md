@@ -62,7 +62,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 3. **Promoting a harness-only staging file** (`staging/<unit>.c`, written from scratch with a
    `//@` tag per C function, placeholder comments for asm ones; first done for ModelSugo6,
    batch 46, `docs/notes/batch46.md`): put the rodata range the staging notes name into the
-   `units.csv` row *before* configure (C literals / jump tables need it), run configure, then
+   `units.csv` row *before* configure (C literals / jump tables need it; a harness agent computes
+   it with `tools/dk.sh python3 tools/rodata_range.py --staging staging/<Unit>.c`, batch 81 -
+   section 5), run configure, then
    build `src/<unit>.c` from the staging file with a script: keep everything, replace each
    placeholder by the function's `INCLUDE_ASM` line, move each parked `#if 0` block to
    `nonmatching/<unit>/<func>.c` as a `--variants` file (helpers above the `//@` tag, then
@@ -260,7 +262,7 @@ Shared declarations go to `include/`:
 | `include/cmnparts.h` | (batch 50) the UI-parts API of cmnparts.c: the pack types `CpEnt` / `CpBuf` + `CP_IMG(b, i)`, the 0x170-byte parts object `CpObj` (func_001AEA40), and 29 prototypes with widths pinned from the callees (docs/notes/batch50.md); batch 52: `func_001AFF60`, `func_001B2660`, `func_001B2840`, and `func_001B2AA0` / `func_001B2CC0` take `CpBuf *` first (docs/notes/batch52.md). Self-contained (no types.h): a QVec pointer is `void *`. BriefingCmnParts.c, SceneTitle.c and (batch 55) PartsSugo6.c use it; PartsSugo6's wrappers func_0028CD90 (`int a`) and func_0028D090 (`u8 *a`) follow the header's widths (docs/notes/batch55.md); batch 63: `func_001AF1F0(CpObj *, u16 c, int sel)` (asm; u16 from the callee's `andi 0xFFFF`, the parked `nonmatching/cmnparts/func_001AF1F0.c` defines it so; SceneTitle.c / ScenePreBattle.c pass u8 values and still match); batch 69: `CpBuf` has the tag `struct CpBuf` (SceneTitle.h declares `D_005C1B04` with it) |
 | `include/font.h` | (batch 63) font.c (asm): the text draw state `int D_0047C0A4[]` .. `D_0047C0B4[]`, `f32 D_0047C0C0[]` / `D_0047C0C4[]` and `func_001475B0(void *msg, void *buf, int w, int *pw, int *ph)` / `func_00146630` / `func_00146F10` (PartsSugo6.c, SceneTitle.c, MovieTelop.c, ScenePreBattle.c; MovieTelop's old int-typed copies are gone, its `0, 0` arguments are null pointers - same code); batch 73: the colour bytes `extern u8 D_0047C0C8[]` .. `D_0047C0CB[]` and `void func_001471D0(void *s, int *w, int *h)` (MovieTelop.c, SceneCharaSel.c; MovieTelop.c dropped its copies) |
 | `include/FlagModel.h` | (batch 56) `int func_002EBE80(int type, int wait)` / `int func_002EBF80(void)` (FlagModel.c defines them; SceneTitle.c) |
-| `include/SceneTitle.h` | (batch 54) the flag-list functions `int func_002A8900(int)` / `func_002A8980(int, int)` / `func_002A8A20(int)` / `func_002A8AA0(int)` (1 = present or added, 0 = full; were `void` in types.h - sc_ctrl.c, ModelSugo6.c) and `void func_002A6DE0(void)` (StateDemo.c dropped its local copy); batch 55: `void func_002A7550(int i, s16 *r, int a, int c, int b)` (defined in SceneTitle.c, which dropped its forward declaration; PartsSugo6.c); batch 60: `func_002A8790` / `func_002A8CB0(int)` (sc_ctrl.c, StateBattle.c), `func_002A6910` / `6A80` / `6CD0` / `6D50` / `6E60` / `6F30` (StateShop.c); batch 65: `void func_002A6F90(void)` (StateConfig.c, SceneMugenSel.c) and `func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b)` (SceneMugenSel.c); batch 69: `extern struct CpBuf *D_005C1B04[]` (moved to `SceneCharaSel.h` in batch 73: it is SceneCharaSel's work block + 4); batch 71: the interpolator `StLerp` (0x14) and the title object `StObj` + `extern StObj D_005C1830` (moved from SceneTitle.c; SceneMugenSel.c's phase switch sets its interpolator, `typedef StLerp MsLerp;` there); batch 73: `void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a)` (ST_FRAME; SceneCharaSel.c) |
+| `include/SceneTitle.h` | (batch 54) the flag-list functions `int func_002A8900(int)` / `func_002A8980(int, int)` / `func_002A8A20(int)` / `func_002A8AA0(int)` (1 = present or added, 0 = full; were `void` in types.h - sc_ctrl.c, ModelSugo6.c) and `void func_002A6DE0(void)` (StateDemo.c dropped its local copy); batch 55: `void func_002A7550(int i, s16 *r, int a, int c, int b)` (defined in SceneTitle.c, which dropped its forward declaration; PartsSugo6.c); batch 60: `func_002A8790` / `func_002A8CB0(int)` (sc_ctrl.c, StateBattle.c), `func_002A6910` / `6A80` / `6CD0` / `6D50` / `6E60` / `6F30` (StateShop.c); batch 65: `void func_002A6F90(void)` (StateConfig.c, SceneMugenSel.c) and `func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b)` (SceneMugenSel.c); batch 69: `extern struct CpBuf *D_005C1B04[]` (moved to `SceneCharaSel.h` in batch 73: it is SceneCharaSel's work block + 4); batch 71: the interpolator `StLerp` (0x14) and the title object `StObj` + `extern StObj D_005C1830` (moved from SceneTitle.c; SceneMugenSel.c's phase switch sets its interpolator, `typedef StLerp MsLerp;` there); batch 73: `void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a)` (ST_FRAME; SceneCharaSel.c); batch 81: `void func_002A76E0(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)` (SceneCharaSel.c 0x2AA470; the definition in SceneTitle.c was reordered from `(.., int c, int b, f32 sx, f32 sy)`: floats before the trailing ints, the batch 73 rule - its other callers are all asm) |
 | `include/ScenePreBattle.h` | (batch 65) `func_002DA280(int ch, u8 side)` (StateShop.c 0x2E5BD0); batch 75 (StatePreBattle.c): `func_002CDBF0(int)` (asm), `func_002CEF70(struct PbTeam *)`, `func_002CF4C0(struct PbSide *)` (asm), `func_002CF860(struct PbList *)`, `func_002CF960` / `func_002CFD40(struct PbFiles *)` - the defining unit's types as incomplete tags (ScenePreBattle.c's typedefs got the tags; StatePreBattle.c casts its own views at the calls, same code) - and `extern int D_005C5420[4]` (W.done; tu_002BBF00.c dropped its copy) |
 | `include/tu_0023C8C0.h` | (batch 75, new; tu_0023C8C0.c includes it) `func_0023FD00` / `func_002401F0` / `int func_00240230` / `func_002406E0` (asm) and `func_002406C0` (StatePreBattle.c's mode-1 arm) |
 | `include/StateShop.h` | (batch 77, new; StateShop.c includes it) `void func_002E60D0(int p)` (StatePostBattle.c) |
@@ -337,7 +339,12 @@ What MWCC emits as data for a function (verified with this compiler and these fl
 **Rodata range.** The C object can provide a contiguous piece of `.rodata`:
 
 1. `tools/dk.sh python3 tools/rodata_range.py <unit>` (after writing the C; or with
-   `--also func_X` before). It prints e.g. `rodata 0x37B710-0x37B730` and checks each
+   `--also func_X` before; for a staging file whose unit is not in `config/units.csv` yet:
+   `tools/dk.sh python3 tools/rodata_range.py --staging staging/<Unit>.c` - the `//@` tags are
+   the C functions, the text range comes from the unit's `file_map.csv` row; batch 81). Items
+   outside the unit's `.rodata` row(s) of `file_map.csv` (splat labels of a folded offset into
+   another unit's table, e.g. `%lo(D_00388EC0 + 0x444)` = D_00389304) are listed and do not
+   decide the range (batch 81). It prints e.g. `rodata 0x37B710-0x37B730` and checks each
    item inside: `ok` = used only by this unit's C functions, or a jump table of exactly
    one asm function of the unit; `INCLUDE` = needs an `INCLUDE_RODATA` line; `SHARED` = used by
    other units too - keep it out of the range (use an extern for it in C). Items your C
@@ -1758,6 +1765,83 @@ two reads in the original and use this table:
   EABI registers do not change with the order. Not applied (the batch 73 rule: only when the
   callee and all callers match); the first call's `mov.s f21, f13` in the delay slot is still open.
 
+**StateTreasures (batch 78; docs/notes/batch78.md; promoted in batch 81)**
+- *The unit's `.bss` as ONE struct, third confirmation* (after StatePostBattle 74 / StatePreBattle
+  75): an indexed member reached from the first label (`%lo(D_00582A40)` + i + 0x108 = `W.cnt[i]`)
+  and every other label of the range a constant member - matched in every function at the first
+  compile.
+- *Jump-table case bodies out of numeric order, the same in all four switches of a unit*: bodies
+  laid out 0, 1, 2, 7, 3, 4, 5, 6 = `case 7:` written between `case 2:` and `case 3:` (the page id
+  7 was probably added later in the game's source).
+- *A compare chain 5, 2, 4, 3, 0 with cases 3 / 5 sharing the default's block*: source order `case
+  0, 3, 4, 2, 5` (the reverse of the test order), the cases without code written as `case 3:
+  break;` / `case 5: break;` - the chain still tests them (func_001F0490).
+- *A word read again with nothing in between while its address is kept* (`lw t0, 0(t1)` ... `lw
+  v0, 0(t1)`, t1 shared; plain C CSE's the second read into t0): the second read through a volatile
+  pointer, `*(volatile int *)&l->id[W.f124]` - the address stays CSE'd, only the load is forced (12
+  bad -> 3 bad). A read through another base (`W.list[0].id[..]` vs `l->id[..]`) reloads too but
+  recomputes the address.
+- *A switch-built value with `addiu` constants and an `andi 0xFF` at the join* = an `int` result
+  used as `(u8)k` (a `u8 k` gives `daddiu` constants); a second use of the same switch passed to an
+  `int` parameter has no `andi` at all (func_001EED10's category switches, StateShop's SHOP_CAT).
+- *A `u8` local masked at its use after a join* (`andi a0, a2, 0xFF` before `n - 1`): the local is
+  `u8` and its value crosses a join (two assignments / a switch in between); an `int` local gave 14
+  more bad.
+- *A GameChara item record copied to the stack* (`lb/sb` count loop of 0x13, then `lbu 0x10(sp)`):
+  `GcItem it = D_004DEAB0.chara[i].r[j]; if (it.id < 0x7F)` - the align-1 struct copy. Batch 81
+  replaced the unit's cast view (`TRGS->chara[i].it[j]`) by this direct member: same code here (the
+  function has no store that the cast view's pointer semantics would turn into a reload).
+
+**VU0 pilot (batch 80; docs/notes/batch80.md; applied in batch 81)**
+- *`QVec v = {0};` is the original's NULL-tested byte clear loop* (`addiu v1, sp, X; beqz v1, L;
+  li v0, 0x10; L1: sb zero, 0(v1); addiu v0, -1; addiu v1, 1; nop; nop; bnez v0, L1; nop; L:`):
+  MWCC's own aggregate zero-fill, with no 8-alignment pad at its exit label. A hand-written `if (b)
+  do { *b++ = 0; } while (--n);` gives the same loop but a padding `nop` at the exit and, as an
+  inline, pointer / counter swapped (StateBattle 0x1D8B50). The same loop is in PartsSugo6
+  0x29967C / 0x29B0B0 and tu_00332E20 0x33603C.
+- *Two inline expansions that index one table with the same `k`: MWCC CSE's the address*; the
+  original recomputes it for the second. Give the second call a differently typed index:
+  `x = -(btl_lx(k) - 0x80); z = -(btl_ly((u32)k) - 0x80);` (0x1D8B50).
+- `(u32)i` stops the strength-reduced IV of an indexed record (`D_004E5BE0.e[(u32)i]`): the
+  original keeps only the IVs of the records it reaches with plain `[i]` (0x1D8B50).
+- **A caller that keeps an argument register across a call to a function of its own unit** (it
+  does not set a1 again before the next call) **matches only when that callee is a `static` C
+  function defined above it**: ScenePreBattle 0x2D7320 / 0x2D78C0 pass `&q` to func_002D2CF0 (a
+  leaf that only reads a1) and then to func_001914B0 without setting a1 again; they matched once
+  func_002D2CF0 was static C (batch 81), with a pointer variable assigned in BOTH arms (`pp = q;`;
+  a plain `&q` is rematerialised after the call). If the callee is still asm, the callee is the
+  prerequisite - park the caller with that note.
+- *`if (d || rec.b2) return;`* as one statement gives the test shape `beqz a0, cont; nop; b
+  epilogue+4; ld ra` (two separate `if (...) return;` give `bnez a0, epilogue`).
+- *Wrapper parameter order (the batch 73 rule)*: SceneTitle.c's func_002A76E0 is `(int i, s16 *pt,
+  u8 *col, f32 sx, f32 sy, int c, int b)` since batch 81 (SceneTitle.h) - with the floats before
+  the trailing ints the callers' jal delay slot holds the last int as the original's; the
+  definition matches either way.
+- Stack slots: within one alignment class the later-declared local gets the lower address
+  (`char buf[0x80]; QVec t; QVec o;` -> o 0xC0, t 0xD0, buf 0xE0).
+- A u8 field converted to float as `int` (no unsigned path): `1000.0f * (int)u->f46 + 500.0f`.
+- A function inlined with its result unused keeps its volatile asm: func_002CEE80's body in
+  0x2D7320 keeps the second `abs.s` but drops the compare - write it as `if (256.0f <
+  fabsf_ee(..x..) || 112.0f < fabsf_ee(..y..)) { }`.
+
+**ScenePreBattle (batch 81; docs/notes/batch81.md)**
+- *Every `||` operand and join normalised with `sltu v0, zero, v0`* (a rectangle test inline
+  materialises 0/1 per operand - `b J; li v0, 1` / `daddu v0, zero, zero` - then `sltu` after each
+  operand and after each join before the `bnez` / `beqz`): the `||` chain is used as a VALUE,
+  `if ((A || B || C) != 0)` (or `r = A || B || C; if (r)` with `int r` assigned in several places).
+  A plain `if (A || B || C)` branches on each operand directly (func_002D2CF0: 47 bad -> MATCH). A
+  single test `if (A != 0)` has no `sltu` (none in the original either).
+- *A rectangle test inline in if-return form*: `if (p->x > r->x0 && p->x < r->x1 && p->y > r->y0
+  && p->y < r->y1) return 1; return 0;` (`c.le.s x, r0; bc1t F` ... `b J; li 1`); `return a && b &&
+  ...;` gives very different code (31-44%). The int corners are converted at each test (`lwc1;
+  cvt.s.w` = `(f32)` of an int in memory). The first test of each case uses the point's registers,
+  the later ones reload it from the stack (MWCC forwards stored values only within an extended
+  basic block) - no source form needed for that.
+- *A float pair copied with `ld` / `sd`*: `typedef struct { f32 x, y; } __attribute__((aligned(8)))
+  PbPt;` and `*t = p;` (also sc_ctrl.c ScPt8, tu_00236970.c XY8).
+- *A jump table whose low entries go to the default* (entries 0 and 4 and 7..21 = the after-switch
+  block): write the empty cases `case 0: case 4: case 7: ... case 21: break;`.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
@@ -1993,6 +2077,15 @@ giving the instruction sequence and the function it was proven on.
 - Helpers called from inside another (non-static `inline`) function that is itself used twice
   were not inlined either (`jal vu0Normalize`, `jal vu0ScaleVector`; tu_00151020 0x153B50):
   write such a duplicated block out at each place (a `#define` of the block also works).
+- **Depth-1 rule (batch 80): in a LARGE function (~0x500 bytes and more) a vu0.h helper inside a
+  `static inline` is called, not inlined** - also helpers without an `"=f"` output, and also when
+  the inline is used once. ScenePreBattle 0x2D7320: a `static inline` with func_002CEE80's body got
+  vu0CopyVector inlined but `jal vu0ApplyMatrix` / `jal vu0ScaleVector`; the same text as a macro
+  (`PB_PROJ`) matched. A plain-C inline that calls another inline was not expanded either. Write
+  every vu0.h call of a large function in its body or through a `#define` of the block. (In a
+  small function the nesting works - func_002CEE80 itself.) Add `#include "vu0.h"` where the unit
+  lacks it (SceneCharaSel.c has it since batch 81; SceneStageSel.c, StatePreBattle.c,
+  SceneTitle.c do not yet - no name clashes with vu0.h there).
 - **A helper with an `"=f"` output (every float-returning helper: vu0Distance*, vu0Sqrt,
   vu0InnerProduct, vu0Micro30 ...) is NEVER inlined inside another inline function** - static
   or not, used once or twice, straight-line or not, also when rewritten to return through a

@@ -1548,7 +1548,7 @@ void func_002A7670(int i, int j, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
 }
 
 //@ func_002A76E0 0x2a76e0
-void func_002A76E0(int i, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
+void func_002A76E0(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 

@@ -21,7 +21,7 @@ Next free batch number: **87**.
 
 ## Real-build lane
 
-### [ ] 81 | real build | promote StateTreasures, apply the VU0 pilot's fixes, func_002D2CF0, StatePreBattle pages
+### [x] 81 | real build | promote StateTreasures, apply the VU0 pilot's fixes, func_002D2CF0, StatePreBattle pages
 
 1. `staging/StateTreasures.c` → `src/StateTreasures.c` with `tools/promote.py`, following
    the promotion list of `docs/notes/batch78.md` (16 of 17 functions match; the

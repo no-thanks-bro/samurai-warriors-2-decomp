@@ -3,9 +3,8 @@
    category in the treasure table D_0039A000 (7-byte rows: [0] = count, [1..] = ids; ids >= 0x1A
    use row 0x18), the cursor W.f122 moves in 0..n-1; X shows the treasure (func_0017BD10) when it is
    owned (bit array D_004E187F for the 0x1A row, func_0034FA70 for the others).
-   Re-run (against the placeholder comment of the staging file):
-     tools/dk.sh python3 tools/mwcc_try.py staging/StateTreasures.c --variants staging/nonmatching/StateTreasures/func_001EED10.c --short
-   after the promotion against the INCLUDE_ASM line of src/StateTreasures.c.
+   Re-run (against the INCLUDE_ASM line of src/StateTreasures.c; promoted in batch 81):
+     tools/dk.sh python3 tools/mwcc_try.py src/StateTreasures.c --variants nonmatching/StateTreasures/func_001EED10.c --short
    Left (one block, scheduling / colouring only): after the func_0034FA70 call the original issues
    `lui v0, %hi(W.f124); lui v1, %hi(W.f122); lbu v0, W.f124; lbu a0, W.f122; sll v0, v0, 2` (the
    index chain first, the cursor byte c second); ours loads c first (`lui v0; lbu a0, c; lui v0;

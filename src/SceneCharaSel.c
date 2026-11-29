@@ -6,11 +6,11 @@
    Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch70.md.
 
-   Status: 17 of 25 functions MATCH (harness, --data clean: the one C literal), 15 of the 16
-   functions under 0x400 bytes plus func_002ABF20 (0x450) and func_002AB6A0 (0x660, batch 77 from
-   batch 76's fix); 2 parked (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%); 6 large ones
-   not attempted (func_002A9410 0x8A0, func_002A9CB0
-   0x7C0 VU0, func_002AA470 0x730 VU0, func_002AABA0 0xB00, func_002AC6E0 0xE40 VU0,
+   Status: 18 of 25 functions MATCH (harness, --data clean: the one C literal), 15 of the 16
+   functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660, batch 77 from
+   batch 76's fix) and func_002AA470 (0x730 VU0, batch 81 from batch 80's fix); 2 parked
+   (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%); 5 large ones not attempted
+   (func_002A9410 0x8A0, func_002A9CB0 0x7C0 VU0, func_002AABA0 0xB00, func_002AC6E0 0xE40 VU0,
    func_002ADEE0 0x1440). No statics, no pragmas. The parked attempts are in
    nonmatching/SceneCharaSel/.
 
@@ -25,6 +25,7 @@
 #include "common.h"
 #include "macros.h"
 #include "types.h"
+#include "vu0.h"          /* vu0Micro00 (func_002AA470, batch 81) */
 #include "linkdata.h"     /* func_001026A0 / func_00102930 / func_00102E90 */
 #include "cmnparts.h"     /* CpBuf, func_001B1890 */
 #include "font.h"         /* func_00146630, the draw state D_0047C0A4 .. D_0047C0B0 */
@@ -205,7 +206,56 @@ INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9410);
 
 INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9CB0);
 
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AA470);
+/* func_002AA470 (0x730, VU0; batch 80 fix file, applied in batch 81): the blinking "select" sprite.
+   Interpolator W.lerp[18] gives the rectangle (w / h forced to -1), then by W.f1DA a grey level from
+   the frame counter W.f1DB - 0: 64 + 64 sin(f1DB * pi/60) (vu0Micro00), 1: a ramp up to frame 30
+   (image 0x4F), then down (image 0x50), 2: 128 - 64 sin(...) (image 0x50), 3: nothing - into the
+   four colour bytes, drawn by SceneTitle.c func_002A76E0. What the C needed: only func_002A76E0's
+   parameter order, floats before the two trailing ints (SceneTitle.h; docs/notes/batch80.md). */
+/* the four colour bytes from one grey level (one float -> u8 conversion per byte) */
+#define CS_C4(c, v) c[0] = v; c[1] = v; c[2] = v; c[3] = v;
+#define CS_DRAW(i) func_002A76E0(i, r, c, 1.0f, 1.0f, 0, 2)
+
+//@ func_002AA470 0x2aa470
+void func_002AA470(void)
+{
+    CsWork *const w = &W;
+    s16 r[4];
+    u8 c[4];
+    u8 a;
+    f32 v;
+    f32 s;
+    func_001B4EF0(&w->lerp[18], r, &a, 0, 1.0f);
+    r[2] = -1;
+    r[3] = -1;
+    switch (w->f1DA) {
+    case 0:
+        s = vu0Micro00(0.05235988f * (f32)w->f1DB);
+        v = 64.0f * s + 64.0f;
+        CS_C4(c, v);
+        CS_DRAW(0x4F);
+        break;
+    case 1:
+        if (w->f1DB < 0x1E) {
+            v = 128.0f + 255.0f * (f32)w->f1DB / 60.0f;
+            CS_C4(c, v);
+            CS_DRAW(0x4F);
+        } else {
+            v = 255.0f - 255.0f * ((f32)w->f1DB - 30.0f) / 60.0f;
+            CS_C4(c, v);
+            CS_DRAW(0x50);
+        }
+        break;
+    case 2:
+        s = vu0Micro00(0.05235988f * (f32)w->f1DB);
+        v = 128.0f - 64.0f * s;
+        CS_C4(c, v);
+        CS_DRAW(0x50);
+        break;
+    case 3:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AABA0);
 

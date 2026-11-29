@@ -1,17 +1,16 @@
 /* StateTreasures.c -- 0x1EE660-0x1F0AA0 (17 functions, 0x2440 bytes).
-   Staging copy (harness only, not in the build; batch 78): the treasures state (state table
+   Written as a staging file in batch 78, promoted in batch 81: the treasures state (state table
    entry at .rodata 0x3745F8: init func_001F0120, exit func_001F0410, update func_001F0490,
    func_001F06A0, draw func_001F06B0). It loads eight LINKDATA files, builds two lists of
    characters (W.list[0] from the flag bits of the game state, W.list[1] by func_00318330),
    counts each character's items, and runs eight pages (W.f0FC; func_001EE660 requests a page,
    func_001EE6F0 switches to it) whose input handlers are func_001EEB30 .. func_001EFE30; the
    pages are drawn by tu_0034D1E0 (asm).
-   Functions in address order; a function still in asm is a placeholder comment.
-   Notes: docs/notes/batch78.md.
+   Notes: docs/notes/batch78.md, docs/notes/batch81.md.
 
-   Status: 16 of 17 functions MATCH (harness, --data clean: the six C rodata items): all 15
-   under 0x400 bytes and func_001EF4C0 (0x430). 1 parked in staging/nonmatching/StateTreasures/:
-   func_001EED10 (0x6C0) 99.5%. No statics, no pragmas.
+   Status: 16 of 17 functions in C (--data clean: the six C rodata items): all 15 under 0x400
+   bytes and func_001EF4C0 (0x430). 1 parked in nonmatching/StateTreasures/: func_001EED10
+   (0x6C0) 99.5%. No statics, no pragmas.
 
    Data (docs/notes/batch78.md):
      .bss    0x582A40-0x582B70: ONE work block `TrWork W` (D_00582A40). func_001F0120 reaches
@@ -69,28 +68,9 @@ typedef struct {
     u8 pad128[8];
 } TrWork;               /* 0x130 */
 
-/* an item record of a character (0x13 bytes; StatePreBattle.c SpbItem) */
-typedef struct {
-    u8 id;          /* 0x00, >= 0x7F = none */
-    u8 f1;
-    u8 k[8];
-    u8 v[8];
-    u8 f12;
-} TrItem;
-
-/* types.h GameChara (0xEC) as this unit reads it: the item list at 0x2C (types.h has only
-   `u8 f2C`; a direct member `TrItem f2C[8]` matches func_001F0120 too - checked with a stand-in
-   extern, docs/notes/batch78.md - so TRGS can go once types.h has the item records) */
-typedef struct {
-    u8 pad0[0x2C];
-    TrItem it[8];       /* 0x2C */
-    u8 padC4[0xEC - 0xC4];
-} TrChara;
-
-typedef struct {
-    TrChara chara[0x24];
-} TrGs;
-#define TRGS ((TrGs *)&D_004DEAB0)
+/* The item records are types.h's direct members D_004DEAB0.chara[i].r[j] (GcItem); the cast
+   view TrGs / TrChara / TrItem of batch 78 was dropped at the promotion (batch 81: the only
+   user, func_001F0120, matches either way). */
 
 /* ---- data ---- */
 
@@ -360,7 +340,8 @@ void func_001EEB30(void)
     }
 }
 
-/* func_001EED10: asm -- PARKED 99.5% (index / cursor load order after a call), staging/nonmatching/StateTreasures/func_001EED10.c */
+/* func_001EED10: NON-MATCHING (99.5% (index / cursor load order after a call)), best attempt in nonmatching/StateTreasures/func_001EED10.c */
+INCLUDE_ASM("asm/nonmatchings/StateTreasures", func_001EED10);
 
 /* page 2 */
 //@ func_001EF3D0 0x1ef3d0
@@ -613,7 +594,7 @@ void func_001F0120(void)
     for (i = 0; i < W.list[1].n; i++) {
         W.cnt[i] = 0;
         for (j = 0; j < 8; j++) {
-            TrItem it = TRGS->chara[i].it[j];
+            GcItem it = D_004DEAB0.chara[i].r[j];
             if (it.id < 0x7F) {
                 W.cnt[i]++;
             }

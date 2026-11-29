@@ -3,6 +3,22 @@
 
     tools/dk.sh python3 tools/rodata_range.py tu_001F6F20
     tools/dk.sh python3 tools/rodata_range.py tu_001F6F20 --also func_001F9200   # plan ahead
+    tools/dk.sh python3 tools/rodata_range.py --staging staging/Weapon.c          # a staging unit
+    tools/dk.sh python3 tools/rodata_range.py Weapon --staging scratch_x/copy.c   # other file name
+
+--staging (batch 81): for a harness-only staging file of a unit that is not in
+config/units.csv yet. The C functions are the file's `//@ name 0xADDR` tags (placeholder
+comments and everything else of the unit count as asm), the externs are read from the
+staging file, and the unit's .text range comes from the `.text` row of config/file_map.csv
+named `<Unit>.c` (the unit name is the file's name, or the positional argument; without a
+row, the range is taken from the tagged functions' addresses).
+
+Folded offsets into another unit's table (batch 81): a `%lo(D_00388EC0 + 0x444)` gets its own
+splat label (D_00389304), which looks like an item owned by the C function. When
+config/file_map.csv has `.rodata` row(s) for the unit, items OUTSIDE them are listed as
+"outside the unit's .rodata row" and do not decide the range (check that each is an offset
+into an extern table of a header, e.g. types.h D_00388EC0); before, they widened the range
+(StateTreasures: 0x37B110-0x389450 instead of 0x37B110-0x37B340).
 
 Looks at the unit's functions that are written in C (not INCLUDE_ASM in src/<unit>.c,
 plus --also) and the .rodata items their original asm uses (jump tables, string
@@ -40,6 +56,23 @@ INC_RE = re.compile(r'^INCLUDE_ASM\("[^"]+",\s*(\w+)\);', re.M)
 REF_RE = re.compile(r"%(?:hi|lo|gp_rel)\(([\w.]+)\)|\.word\s+([A-Za-z_][\w.]*)")
 GLABEL = re.compile(r"^glabel (\S+)", re.M)
 EXTERN_RE = re.compile(r"^\s*extern\b[^;]*?\b(D_[0-9A-F]{8})\b", re.M)
+TAG_RE = re.compile(r"^//@\s+(\w+)\s+(0x[0-9A-Fa-f]+)", re.M)
+
+
+def file_map_rows(unit, section):
+    """[(start, end)] of the rows of one section named <unit>.c in config/file_map.csv."""
+    out = []
+    for line in (ROOT / "config" / "file_map.csv").read_text().splitlines()[1:]:
+        r = line.split(",")
+        if len(r) > 4 and r[2] == section and r[4] in (unit + ".c", unit):
+            out.append((int(r[0], 16), int(r[1], 16)))
+    return out
+
+
+def file_map_text(unit):
+    """(start, end) of the .text row named <unit>.c in config/file_map.csv, or None."""
+    rows = file_map_rows(unit, ".text")
+    return rows[0] if rows else None
 
 
 def refs_by_function():
@@ -57,26 +90,53 @@ def refs_by_function():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("unit")
+    ap.add_argument("unit", nargs="?")
     ap.add_argument("--also", action="append", default=[], help="treat this function as C too")
+    ap.add_argument("--staging", metavar="FILE", help="a staging/<Unit>.c file (unit not in units.csv yet)")
     a = ap.parse_args()
-    units = {n: (s, e) for n, s, e in progress.c_units()}
-    if a.unit not in units:
-        sys.exit(f"rodata_range: {a.unit} is not a C unit in config/units.csv")
-    t0, t1 = units[a.unit]
     syms = progress.map_symbols()
+    if a.staging:
+        stg = Path(a.staging)
+        if not stg.is_absolute():
+            stg = ROOT / stg
+        if not stg.exists():
+            sys.exit(f"rodata_range: {a.staging} does not exist")
+        src = stg.read_text()
+        a.unit = a.unit or stg.stem
+        tags = TAG_RE.findall(src)
+        if not tags:
+            sys.exit(f"rodata_range: {a.staging} has no //@ tags")
+        rng = file_map_text(a.unit)
+        if rng is None:
+            ads = [int(x, 16) for _, x in tags]
+            rng = (min(ads), max(ads) + 1)
+            print(f"  (no .text row {a.unit}.c in config/file_map.csv: range from the tags)")
+        t0, t1 = rng
+        staged_c = {n for n, _ in tags}
+    else:
+        if not a.unit:
+            ap.error("give a unit or --staging FILE")
+        units = {n: (s, e) for n, s, e in progress.c_units()}
+        if a.unit not in units:
+            sys.exit(f"rodata_range: {a.unit} is not a C unit in config/units.csv"
+                     " (a staging unit: --staging staging/<Unit>.c)")
+        t0, t1 = units[a.unit]
+        src = (ROOT / "src" / f"{a.unit}.c").read_text()
+        staged_c = None
     addr_of = {k: v for k, v in syms.items()}
     # items the C object now emits have no name in the map: take the address from the name
     for r in {r for rs in refs_by_function().values() for r in rs}:
         m = re.search(r"_([0-9A-F]{8})$", r)
         if m and r not in addr_of:
             addr_of[r] = int(m.group(1), 16)
-    src = (ROOT / "src" / f"{a.unit}.c").read_text()
     asm_funcs = set(INC_RE.findall(src))
     refs = refs_by_function()
     funcs = {f: addr_of.get(f) for f in refs if addr_of.get(f) is not None}
     unit_funcs = {f for f, ad in funcs.items() if t0 <= ad < t1}
-    c_funcs = {f for f in unit_funcs if f not in asm_funcs} | set(a.also)
+    if staged_c is not None:
+        c_funcs = (unit_funcs & staged_c) | set(a.also)
+    else:
+        c_funcs = {f for f in unit_funcs if f not in asm_funcs} | set(a.also)
     users = {}
     for f, rs in refs.items():
         for r in rs:
@@ -97,6 +157,15 @@ def main():
         if (ad, r) not in owned:
             why = "declared extern in the C file" if r in ext else "used by other units too"
             print(f"  (0x{ad:06X} {r}: {why} - keep it an extern, not in the range)")
+    # a splat label of a folded offset into another unit's table looks owned: keep the
+    # items outside the unit's file-map .rodata row(s) out of the range (batch 81)
+    rows = file_map_rows(a.unit, ".rodata")
+    if rows:
+        for ad, r in owned:
+            if not any(s <= ad < e for s, e in rows):
+                print(f"  (0x{ad:06X} {r}: outside the unit's .rodata row(s) in config/file_map.csv"
+                      f" - a folded offset into an extern table? not in the range)")
+        owned = [(ad, r) for ad, r in owned if any(s <= ad < e for s, e in rows)]
     if not owned:
         print(f"{a.unit}: its C functions use no .rodata - leave the rodata column empty")
         return 0
