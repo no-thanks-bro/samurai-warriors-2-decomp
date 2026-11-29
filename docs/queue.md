@@ -146,7 +146,7 @@ describe the 10-line helper).
 Notes → `docs/notes/batch74.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 74 "<what>" staging/StatePostBattle.c`.
 
-### [ ] 76 | harness-only | study: which load chain / argument MWCC issues first
+### [x] 76 | harness-only | study: which load chain / argument MWCC issues first
 
 Needs: 73 ticked (it moves three of the member files; start after it).
 
