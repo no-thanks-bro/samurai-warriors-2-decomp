@@ -1,3 +1,8 @@
+/* 2026-11-30 batch 79 (rule candidates of batch 76, 4 runs, ~27 versions): two-definition sums
+   (`yh = y; yh = yh + h;`), two-definition or operands, seven or-tree shapes with z first / last,
+   the y terms as locals before the stores (gets the or operands in the original order but the
+   result in the other register: 87.9%) - none beats 96.6%. The or operand order and the x / y
+   chain schedule stay tied. 0x343800 (same class) not retried. */
 /* func_00343710 - NON-MATCHING (parked in batch 2; notes from the attempt):
  * Harness now (exact original length, score = equal insns / longer side): 2 bad, orig 58 / compiled 58 insns, 96.6%.
  * PARKED func_00343710 (0x343710, 0xF0): best 96.6% (2 of 58 instructions differ).

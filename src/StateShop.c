@@ -3,10 +3,14 @@
    scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
    (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 33 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
-   0x2E49C0 / 0x2E4DE0 in batch 69, 0x2DFF40 / 0x2E1BE0 / 0x2E3A40 / 0x2E3ED0 in batch 71); 3
-   parked (func_002DF380, func_002E18F0, func_002E3720: nonmatching/StateShop/, --variants
-   files against this file).
+   Status: 35 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
+   0x2E49C0 / 0x2E4DE0 in batch 69, 0x2DFF40 / 0x2E1BE0 / 0x2E3A40 / 0x2E3ED0 in batch 71,
+   0x2E04D0 / 0x2E2310 in batch 79); 5 parked (func_002DF380, func_002DF5C0, func_002DEA60,
+   func_002E18F0, func_002E3720: nonmatching/StateShop/, --variants files against this file;
+   0x2DF5C0 / 0x2DEA60 want func_002DEA30 `static`, see their headers).
+   The game state D_004DEAB0: GS = the GameState cast view (an access through a pointer), SGS =
+   this unit's ShopGs view, and direct members of types.h GameState where the original needs an
+   access to the object itself (0x2E04D0's record copy; types.h, batch 79).
    `static`: func_002E18D0 / func_002E3700 (the 12-byte copies; their only callers, the parked
    func_002E18F0 / func_002E3720, keep registers across the call; the asm callers link to the
    local symbols), func_002DE5C0 (batch 69) and func_002DE520 (batch 71: func_002DFF40 keeps
@@ -46,13 +50,9 @@
 
 /* ---- types ---- */
 
-/* one of the 8 19-byte records at GameChara + 0x2C (copied whole, byte loop) */
-typedef struct {
-    u8 f0;          /* 0x00 < 0x7F = valid */
-    u8 f1;
-    u8 v[16];       /* 0x02 */
-    u8 n;           /* 0x12 entries in v[] */
-} ShopRec19;
+/* one of the 8 19-byte records at GameChara + 0x2C (copied whole, byte loop): types.h GcItem
+   (batch 79; was this unit's own struct with `f0` for the id) */
+typedef GcItem ShopRec19;
 
 /* GameChara (0xEC) seen by the shop */
 typedef struct {
@@ -235,6 +235,9 @@ extern char *const D_00389324;
 extern char *const D_00389328;
 extern char *const D_0038932C;
 extern char *const D_00389130;  /* .rodata string pointers (func_002E3A40's messages) */
+extern char *const D_00389140;  /* (func_002E04D0) */
+extern char *const D_00389144;
+extern char *const D_0038917C;  /* (func_002E2310) */
 extern char *const D_0038914C;
 extern char *const D_00389154;
 extern char *const D_00389168;  /* (func_002E1BE0) */
@@ -287,6 +290,15 @@ int func_002E3ED0(int p);
 static inline u32 shop_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* a roll below n (0 when n is 0; MotionManager.c's form; above its first user, the parked func_002DEA60) */
+static inline u32 shop_roll(u32 n)
+{
+    if (n != 0) {
+        return shop_rand() % n;
+    }
+    return 0;
 }
 
 /* padn_ok / padn_trig / padn_rep (the pads at 0x43FA00 by index): types.h (batch 60) */
@@ -601,12 +613,13 @@ void func_002DEA30(ShopItem *a, ShopItem *b) {
     a->fC = b->fC;
 }
 
+/* func_002DEA60: NON-MATCHING (60.3% with func_002DEA30 static (two loops keep a constant-init guard and are not strength-reduced; batch 79)), best attempt in nonmatching/StateShop/func_002DEA60.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DEA60);
 
 /* func_002DF380: NON-MATCHING (69.9% (loop IV colouring)), best attempt in nonmatching/StateShop/func_002DF380.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF380);
 
-/* func_002DF5C0: NON-MATCHING (75.7% with func_002DEA30 static (address-arithmetic schedule of the buy block)), best attempt in nonmatching/StateShop/func_002DF5C0.c */
+/* func_002DF5C0: NON-MATCHING (76.4% with func_002DEA30 static (p / temp colouring, the buy block's load order; batch 79)), best attempt in nonmatching/StateShop/func_002DF5C0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF5C0);
 
 //@ func_002DFD20 0x2DFD20
@@ -617,7 +630,7 @@ void func_002DFD20(int p) {
     D.cnt[p] = 0;
     for (k = 0; k < 8; k++) {
         D.rec[p][D.cnt[p]].rec = SGS->chara[c].r[k];
-        if (D.rec[p][D.cnt[p]].rec.f0 < 0x7F) {
+        if (D.rec[p][D.cnt[p]].rec.id < 0x7F) {
             D.rec[p][D.cnt[p]].f17 = 0;
             for (j = 0; j < D.rec[p][D.cnt[p]].rec.n; j++) {
                 if (D.rec[p][D.cnt[p]].rec.v[j] < 10) {
@@ -678,15 +691,6 @@ void func_002DFEB0(int p) {
     case 24: t = 0x16; break;                                                   \
     case 25: t = 0x17; break;                                                   \
     }
-
-/* a roll below n (0 when n is 0; MotionManager.c's form) */
-static inline u32 shop_roll(u32 n)
-{
-    if (n != 0) {
-        return shop_rand() % n;
-    }
-    return 0;
-}
 
 /* record r, slot k (a value >= 10 = not yet set): a random digit (at most three of each in
    v[0..9]) into v[k], and a level from the best rank of item id's category (id 12 / 6: of all
@@ -756,8 +760,106 @@ void func_002E03D0(int p, u8 k) {
     func_002DFD20(p);
 }
 
-/* func_002E04D0: NON-MATCHING (86.8% (record copy-back: needs GameChara's item records in types.h)), best attempt in nonmatching/StateShop/func_002E04D0.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E04D0);
+/* a whole record copy with both addresses' member offsets added last (MWCC's byte loop) */
+static inline void shop_cp(ShopRec19 *d, ShopRec19 *s) {
+    *d = *s;
+}
+
+/* state 9, the record list of player D.f780 (batch 79). u == 1 / s == 4: a new value rolled
+   into record D.rec[f780][f7B4] (func_002DFF40) is copied back into the character's list - the
+   destination a DIRECT member of D_004DEAB0 (types.h GameChara.r[]: the store kills nothing,
+   f780 / f7B4 are not reloaded for `f18 = 0`; through SGS-> 91.0%), the character id read first
+   through a volatile pointer (batch 76's rule: its chain is issued first) - then the price paid
+   through `GS->money` (a store through the cast view: f780 is reloaded for the call after it, as
+   in the original; `D_004E0BF8[0] =` keeps it in a register, 95.5%). The pads through pad_trig /
+   pad_rep and pad1_trig / pad1_rep inside the p arms, declaration order k, trig, rep, u, s */
+//@ func_002E04D0 0x2E04D0
+void func_002E04D0(int p)
+{
+    int k;
+    int trig;
+    int rep;
+    int u = 5;
+    int s;
+    u8 buf[0x100];
+
+    if (p == 0) {
+        k = 0;
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        k = 4;
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (D_004E5723[0]) {
+        u = 0;
+    } else if (D_004E584B[0]) {
+        u = 1;
+    }
+    s = u == 5 ? 0 : E3090(u).f120;
+    if (u == 0) {
+        return;
+    }
+    if (u == 1) {
+        if (s == 4) {
+            func_002DFF40(&D.rec[D.f780][D.f7B4].rec, D.rec[D.f780][D.f7B4].f17, GS->pl[D.f780].chara);
+            {
+                int c = *(volatile int *)&GS->pl[D.f780].chara;
+                shop_cp(&D_004DEAB0.chara[c].r[D.f7B4], &D.rec[D.f780][D.f7B4].rec);
+            }
+            D.rec[D.f780][D.f7B4].f18 = 0;
+            GS->money = MAX((u64)D_004E0BF8[0], (u64)(u32)D.rec[D.f780][D.f7B4].price) - (u32)D.rec[D.f780][D.f7B4].price;
+            func_002DFD20(D.f780);
+            func_002DFEB0(D.f780);
+            D.f7AE = D.rec[D.f780][D.f7B4].f17;
+            func_002ED2E0(0x16);
+        } else if (trig & 0x10) {
+            func_001B69A0(1);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        return;
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(0);
+        func_002E03D0(D.f780, D.f7B4);
+    } else if (trig & 0x40) {
+        if (D.cnt[p] <= 0) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else if (D_004E0BF8[0] < D.rec[D.f780][D.f7B4].price) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00120820(buf, D_00389130);
+            func_001B5390(0, buf, 1);
+            func_001B6640(0);
+            func_001B6660(0, k);
+        } else if (D.rec[D.f780][D.f7B4].f17 >= D.rec[D.f780][D.f7B4].rec.n) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00120820(buf, D_00389144);
+            func_001B5390(0, buf, 1);
+            func_001B6660(0, k);
+        } else {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00120820(buf, D_00389140);
+            func_001B5390(1, buf, 1);
+            func_001B6660(1, k);
+        }
+    } else {
+        if (D.pl[p].n > 1) {
+            if (rep & 0x1000) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_002E03D0(D.f780, D.f7B4);
+                D.f7B4 = (D.f7B4 + D.pl[p].n - 1) % D.pl[p].n;
+                D.f7AE = 0xFF;
+            } else if (rep & 0x4000) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_002E03D0(D.f780, D.f7B4);
+                D.f7B4 = (D.f7B4 + 1) % D.pl[p].n;
+                D.f7AE = 0xFF;
+            }
+        }
+    }
+}
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E0BD0);
 
 //@ func_002E1830 0x2E1830
@@ -782,7 +884,7 @@ static void func_002E18D0(ShopEnt *a, ShopEnt *b) {
     a->f8 = b->f8;
 }
 
-/* func_002E18F0: NON-MATCHING (84.0% (t-register colouring)), best attempt in nonmatching/StateShop/func_002E18F0.c */
+/* func_002E18F0: NON-MATCHING (91.4% (t-register colouring of the insertion loop's preheader; batch 79)), best attempt in nonmatching/StateShop/func_002E18F0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E18F0);
 
 /* the buy list (state 4), func_002E3A40's sibling on e280: pad 0x10 back, 0x40 buy the entry
@@ -905,8 +1007,133 @@ void func_002E2110(int p) {
     }
 }
 
-/* func_002E2310: NON-MATCHING (98.3% (shift loop: register colouring / reload position)), best attempt in nonmatching/StateShop/func_002E2310.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2310);
+/* state 15, the second sell list (a62C / n62F with the marks f7F0[3] and their count f7B7;
+   func_002E3ED0's sibling; batch 79). u == 1 / s == 4 removes the entry under the cursor (moves
+   the mark bits 6 / 7 of the game list D_004E18C2 down, shifts list and marks, 0x10 at the end),
+   s == 5 / pad 0x10 clear the marks; otherwise 0x40 toggles the mark (message D_0038917C with the
+   item name), 0x20 back, rep 0x1000 / 0x4000 the cursor. The mark bytes through a plain
+   `u8 *l = D_004E18C2;` and block-local pointers `&l[f]` / `&l[f - 1]` (the -1 not folded); the
+   shift loop's or with a TWO-DEFINITION local `v` (batch 76's rule: v first takes a62C[i + 1],
+   then the or - the original's operand order and registers; every single-definition spelling
+   gives a62C's register to the result, 98.3%) */
+//@ func_002E2310 0x2E2310
+void func_002E2310(int p)
+{
+    int u = 5;
+    int k;
+    int trig;
+    int rep;
+    int s;
+    int n;
+    int i;
+    u8 buf[0x100];
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (D_004E5723[0]) {
+        u = 0;
+    } else if (D_004E584B[0]) {
+        u = 1;
+    }
+    s = u == 5 ? 0 : E3090(u).f120;
+    if (u == 0) {
+        return;
+    }
+    if (u == 1) {
+        if (s == 4) {
+            u8 *l = D_004E18C2;
+            i = D.f7B4;
+            if (l[i] & 0x80) {
+                l[i] &= 0x7F;
+            } else if (l[i] & 0x40) {
+                l[i] &= 0xBF;
+            } else {
+                if (i < D.f630 && D.f630 < 3) {
+                    u8 *a = &l[D.f630];
+                    u8 *b = &l[D.f630 - 1];
+                    *a &= 0x7F;
+                    *b |= 0x80;
+                }
+                if (i < D.f631 && D.f631 < 3) {
+                    u8 *a = &D_004E18C2[D.f631];
+                    u8 *b = &D_004E18C2[D.f631 - 1];
+                    *a &= 0xBF;
+                    *b |= 0x40;
+                }
+            }
+            for (; i < D.n62F - 1; i++) {
+                {
+                    int v = D.a62C[i + 1];
+
+                    v = v | (u8)(SGS->l2E12[i] & 0xC0);
+                    SGS->l2E12[i] = v;
+                }
+                D.f7F0[i] = D.f7F0[i + 1];
+            }
+            D_004E18C2[i] = 0x10;
+            func_00311F70(D.a62C);
+            func_002E18F0();
+            func_002DE5C0(4);
+            D.f7B4 = MIN(D.n62F - D.f7B7, D.f7B4);
+        } else if (s == 5) {
+            D.f7B7 = 0;
+            D.f7F0[0] = 0;
+            D.f7F0[1] = 0;
+            D.f7F0[2] = 0;
+        } else if (trig & 0x10) {
+            func_001B69A0(1);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B7 = 0;
+            D.f7F0[0] = 0;
+            D.f7F0[1] = 0;
+            D.f7F0[2] = 0;
+        }
+        return;
+    }
+    if (u != 5 && shop_busy(E3090(u).f11F)) {
+        return;
+    }
+    n = D.n62F;
+    if (n <= 0) {
+        func_002DE5C0(4);
+        return;
+    }
+    if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(0);
+    } else if (trig & 0x40) {
+        if (n <= 0) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else {
+            D.f7F0[D.f7B4] = D.f7F0[D.f7B4] != 1;
+            if (D.f7F0[D.f7B4] == 1) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D.f7B7++;
+                func_00120820(buf, D_0038917C, D_0037FAE0[D.a62C[D.f7B4]]);
+                func_001B5390(1, buf, 1);
+                func_001B6660(1, k);
+            } else {
+                D.f7B7--;
+            }
+        }
+    } else if (trig & 0x20) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_002DE5C0(4);
+    } else if (n > 1) {
+        if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B4 = (D.f7B4 + D.n62F - 1) % D.n62F;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D.f7B4 = (D.f7B4 + 1) % D.n62F;
+        }
+    }
+}
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2980);
 
 //@ func_002E35F0 0x2E35F0

@@ -1,3 +1,6 @@
+/* 2026-11-30 batch 79 (2 runs, 12 versions): r = 1 placed after the constant through a
+   two-definition `d` or r, two-definition pi / t, boolean returns (`return x < eps`, `!(..)`, ?:,
+   if-return) - all 94.4% or worse; the `lui v0; ori v1, v0` split is not r's position. */
 /* func_002E64B0 - A --variants file for the real unit:
  *   tools/dk.sh python3 tools/mwcc_try.py src/ModelSugo6.c --variants nonmatching/ModelSugo6/func_002E64B0.c --short
  * Score in the real unit (batch 46): best 2 bad, orig 36 / comp 36, 94.4%. Residual: constant-temp colouring (pi built in v1 not via `lui v0; ori v1, v0`).

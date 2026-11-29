@@ -1,3 +1,5 @@
+/* 2026-11-30 batch 79: not retried - the sibling 0x343710 (same or / schedule class) did not
+   move in 4 runs of batch 76's forms (see its header). */
 /* func_00343800 - NON-MATCHING (parked in batch 2; notes from the attempt):
  * Harness now (exact original length, score = equal insns / longer side): 8 bad, orig 101 / compiled 101 insns, 92.1%.
  * PARKED func_00343710 (0x343710, 0xF0): best 96.6% (2 of 58 instructions differ).

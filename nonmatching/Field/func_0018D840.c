@@ -1,3 +1,7 @@
+/* 2026-11-30 batch 79 (1 run, 5 versions): a do-while under the guard with id++ in the
+   condition, `id = (u8)(n, id + 1)`, a two-definition increment, id pre-incremented at the top,
+   for (;;) with a break - none better than the 86.8% below (they gave 77.5-81.6); not batch
+   76's chain-order class. */
 /* 2026-11-28 batch 39: pragma sweep on top of opt_propagation off (opt_strength_reduction / opt_loop_invariants / both / opt_lifetimes / opt_common_subs off; 1 run) - no change (7 bad; common_subs off 25 bad). */
 /* func_0018D840 (0x18D840, 0xA0, Field) - PARKED, batch 24.
  * Harness: diff 7 bad, orig 38 / comp 38, 86.8%

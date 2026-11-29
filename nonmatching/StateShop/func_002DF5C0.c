@@ -1,14 +1,21 @@
-/* func_002DF5C0 (0x2DF5C0, 0x760) -- PARKED, batch 75: best 63.2% against src as it is (func_002DEA30 global);
-   75.7% (136 bad, comp 470 = orig 470) with func_002DEA30 made `static`, as the original needs.
-   State 2 (the buy grid: row j from D.f76C 5..8, column D.f7B4 of player D.f780's
-   D.item[][4][5]): u == 1 / s == 4 buys the item under the cursor (count byte of the item id at
-   GameChara + 0xC5 + id incremented keeping bit 7, money clamp, D.f7B8++, the row shifted left
-   with func_002DEA30, 0x28 at the end, D.f7A0[p][j]-- and the cursor clamped, func_002DF380);
-   otherwise pad 0x10 (back to state 2 with the D_005EC594.. words), 0x40 (messages D_00389130 /
-   D_00389138 + D_0037F0E0[id]), REP & 0x20 (to state 9 - the original tests rep, not trig),
-   rep 0x1000 / 0x4000 the cursor over D.f7A0[p][j].
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/StateShop.c --variants nonmatching/StateShop/func_002DF5C0.c --short
-   Needs: func_002DEA30 `static` (the original keeps a2 / t0 / t3 across its call in the shift
+/* func_002DF5C0 (0x2DF5C0, 0x760) -- PARKED, batch 79: best 76.4% (126 bad, comp 470 = orig 470)
+   with func_002DEA30 made `static` (64.6% against src as it is, where func_002DEA30 is global).
+   (batch 75: 75.7% static / 63.2% global.)
+   Re-run (static): copy src/StateShop.c to a scratch dir, make func_002DEA30 `static`, then
+     tools/dk.sh python3 tools/mwcc_try.py scratch_x/StateShop.c --variants nonmatching/StateShop/func_002DF5C0.c --short
+   Batch 79 (5 runs, ~100 versions): the count byte at GameChara + 0xC5 + id is
+   `((ShopCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))->cnt[id]` - the original's `addiu id, 0xC1` +
+   `lbu 4(base)` exactly (a byte-pointer + 4 cast to a 0xC1-offset view, used as an lvalue; through
+   a pointer `u8 *q = &...->cnt[id]` MWCC folds 0xC5 again; SGS / GS / D_004DEAB0 bases all the
+   same); the money READ through the game-state object (`D_004DEAB0.money` or `GS->money`; with
+   `D_004E0BF8[0]` MWCC hoists the money load above the count store, the original loads it after).
+   Left: (1) p is kept in t1 and the pad / f76C / s temporaries in t0 (ours swapped) from the
+   first instruction on; (2) the buy block's schedule: the original loads f7B4 FIRST, then f780,
+   and computes the item address before the chara load - a volatile f7B4 pin (batch 76's rule) or
+   a two-definition k makes it worse (154 bad); locals for id / chara / price in any order, an
+   item pointer, all inline: 126-182 bad; (3) the shift loop's i / t registers (follow from 1).
+
+   Batch 75 notes: Needs: func_002DEA30 `static` (the original keeps a2 / t0 / t3 across its call in the shift
    loop: guide §6 "Static callee keeps registers"; its other caller 0x2DEA60 is asm); the
    declaration order k, trig, rep, j, u, s, id, i; the 0x10 arm's stores in the order 594, 598,
    59C; `u8 *pn = (u8 *)D.f7A0 + p * 4 + j;` (%lo(D_005C5BD0) folded, as the original).
@@ -72,9 +79,9 @@ void func_002DF5C0(int p)
             {
                 int id2 = D.item[D.f780][j][D.f7B4].id;
                 int c = GS->pl[D.f780].chara;
-                SGS->chara[c].fC5[id2] = (u8)((u8)(SGS->chara[c].fC5[id2] & ~0x80) + 1) | (u8)(SGS->chara[c].fC5[id2] & 0x80);
+                ((ShopCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))->cnt[id2] = (u8)((u8)(((ShopCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))->cnt[id2] & ~0x80) + 1) | (u8)(((ShopCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))->cnt[id2] & 0x80);
+                D_004E0BF8[0] = MAX((u64)D_004DEAB0.money, (u64)(u32)D.item[D.f780][j][D.f7B4].price) - (u32)D.item[D.f780][j][D.f7B4].price;
             }
-            D_004E0BF8[0] = MAX((u64)D_004E0BF8[0], (u64)(u32)D.item[D.f780][j][D.f7B4].price) - (u32)D.item[D.f780][j][D.f7B4].price;
             D.f7B8++;
             for (i = D.f7B4; i < 4; i++) {
                 func_002DEA30(&D.item[D.f780][j][i], &D.item[D.f780][j][i + 1]);

@@ -1,18 +1,17 @@
-/* func_002E18F0 (0x2E18F0, 0x2F0) -- PARKED, batch 57: best 84.0% (37 bad, comp 187 = orig).
-   Re-run (after the promotion, against the INCLUDE_ASM line of src/StateShop.c):
-     tools/dk.sh python3 tools/mwcc_try.py src/StateShop.c --variants nonmatching/StateShop/func_002E18F0.c
+/* func_002E18F0 (0x2E18F0, 0x2F0) -- PARKED, batch 79: best 91.4% (23 bad, comp 187 = orig)
+   (batch 57: 84.0%).
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/StateShop.c --variants nonmatching/StateShop/func_002E18F0.c
    Needs func_002E18D0 static and defined above it (a0 / a3 are kept across the call).
-   Residual: t-register colouring only. In the insertion loop's preheader the original has lv in
-   a3 and the hoisted &T2[id].f0 in t0 (ours swapped), and in `l = (u8)e2 | (u8)(l & 0xC0)` the
-   original loads l into the or's destination register (ours: the masked e2 there); same for the
-   final store after the loop. Structure is right: the ShopTbl2 cast view of D_00378680 + 0x1D06,
-   the first compare through a block-local `lv` in a do-while under `if (k > 0)` (the second
-   compare reloads through the hoisted address), the `shop_bset(&f[n >> 3], 1 << (n % 8))` flag
-   inline, compares written bound-first (`lv > x` gives `slt at`), `&list[k] + 1` for the copy.
-   D_004DEAB0x is a harness stand-in: GameState with the shop's members (l2E12 at 0x2E12) - for
-   the promotion add those members to types.h GameState and write D_004DEAB0.l2E12. The two
-   mark bytes as separate labels D_005C5A60 / D_005C5A61 (or struct members: same score).
-   4 of 8 runs used. */
+   Batch 79: the two "l = (u8)e2 | (u8)(l & 0xC0)" stores (in the loop and after it) as a
+   TWO-DEFINITION local (`int v = (u8)e2; v = v | (u8)(l[k] & 0xC0); l[k] = v;`, batch 76's rule;
+   the same fix matched the sibling func_002E2310): the or's operands and registers are right now
+   (84.0% -> 90.9%); the inner equality `T2->r[e2].f1 == T2->r[id].f1` (operands swapped) 91.4%.
+   The list as `D_004DEAB0.l2E12` (types.h GameState since batch 79) or `SGS->l2E12`: same code.
+   Left (register colouring only): the insertion loop's preheader - the original has lv in a3
+   and the hoisted &T2->r[id].f0 in t0 (ours swapped; lv as a two-definition local, a volatile
+   read, u8 / u32, declared at function scope: all the same), the t6 / t7 pair of the f1
+   compare, and `addu v1, v1, a2` (index + base) for e = &list[D.f7B1] (ours base + index;
+   `list + i`, `i + list`, `&D.e280[i]` the same). 4 runs of batch 79 (~80 versions). */
 typedef struct { u8 f0; u8 f1; } ShopDef2;
 typedef struct { u8 pad[0x1D06]; ShopDef2 r[1]; } ShopTbl2;
 #define T2 ((ShopTbl2 *)D_00378680)
@@ -21,7 +20,6 @@ static inline void shop_bset(u8 *p, u8 m) {
         *p |= m;
     }
 }
-extern ShopGs D_004DEAB0x;     /* stand-in: GameState with the shop's members */
 extern u8 D_005C5A60[];
 extern u8 D_005C5A61[];
 //@ func_002E18F0 0x2E18F0
@@ -61,21 +59,21 @@ void func_002E18F0(void) {
                 if (T2->r[id].f1 > T2->r[e2].f1) {
                     break;
                 }
-                if (T2->r[id].f1 == T2->r[e2].f1 && (int)id > e2) {
+                if (T2->r[e2].f1 == T2->r[id].f1 && (int)id > e2) {
                     break;
                 }
             }
-            D_004DEAB0x.l2E12[k] = (u8)(D_004DEAB0x.l2E12[k] & 0xC0) | (u8)e2;
+            { int v = (u8)e2; v = v | (u8)(D_004DEAB0.l2E12[k] & 0xC0); D_004DEAB0.l2E12[k] = v; }
             if (D_005C5A60[0] == k - 1) {
-                D_004DEAB0x.l2E12[D_005C5A60[0]] &= 0x7F;
-                D_004DEAB0x.l2E12[k] |= 0x80;
+                D_004DEAB0.l2E12[D_005C5A60[0]] &= 0x7F;
+                D_004DEAB0.l2E12[k] |= 0x80;
             } else if (D_005C5A61[0] == k - 1) {
-                D_004DEAB0x.l2E12[D_005C5A61[0]] &= 0xBF;
-                D_004DEAB0x.l2E12[k] |= 0x40;
+                D_004DEAB0.l2E12[D_005C5A61[0]] &= 0xBF;
+                D_004DEAB0.l2E12[k] |= 0x40;
             }
             k--;
         } while (k > 0);
     }
-    D_004E18C2[k] = (u8)(D_004E18C2[k] & 0xC0) | (u8)id;
+    { int v = (u8)id; v = v | (u8)(D_004E18C2[k] & 0xC0); D_004E18C2[k] = v; }
     func_00311F70(D.a62C);
 }

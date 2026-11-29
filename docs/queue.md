@@ -59,7 +59,7 @@ Do NOT touch `staging/StateTreasures.c` (batch 78 is writing it).
 Commit: `tools/commit_batch.sh build 77 "<what>" staging/StatePostBattle.c staging/nonmatching/StatePostBattle staging/fixes`.
 Expected: +14 functions from part 1, +4 from part 2, 62 C units.
 
-### [ ] 79 | real build | game-state members in types.h, then the StateShop retries and rule candidates
+### [x] 79 | real build | game-state members in types.h, then the StateShop retries and rule candidates
 
 Needs: 77 ticked.
 

@@ -272,13 +272,39 @@ typedef struct {
 extern Big4E5BE0 D_004E5BE0;
 
 /* Big game-state block at 0x4DEAB0 (owner unknown). StateDemo.c indexes chara[]/flags[],
- * SeManager.c the two players. */
+ * SeManager.c the two players.
+ * Direct members and cast views are not the same code (batch 79): `D_004DEAB0.m` is an access
+ * to the object itself (constant member offsets fold into %lo; a store does not kill other
+ * objects' values), while a cast view `((T *)&D_004DEAB0)->m` - also `(GameState *)&D_004DEAB0`
+ * - is an access through a pointer (the offset stays in the load / store; a store kills the
+ * values MWCC holds of other objects, e.g. a unit's work block, which are then reloaded). The
+ * original uses both: StateShop 0x2E04D0 copies a record into `D_004DEAB0.chara[c].r[k]` and
+ * stores the money through `GS->money`. */
+
+/* an item record of a character (0x13 bytes; GameChara.r[8]; copied by value = MWCC's byte
+ * loop): id (< 0x7F = used, a bigger one ends the list), then eight (kind, value) pairs - kinds
+ * in v[0..7], values in v[8..15]. StateShop.c's ShopRec19 (typedef of this); StatePreBattle.c
+ * SpbItem / StatePostBattle.c SpoItem / staging StateTreasures.c TrItem name the halves k[8] /
+ * v[8], ScenePreBattle.c PbItem keeps only the id */
 typedef struct {
-    u8 pad0[0x28];
+    u8 id;              /* 0x00 */
+    u8 f1;              /* 0x01 */
+    u8 v[16];           /* 0x02 kinds [0..7], values [8..15] */
+    u8 n;               /* 0x12 pairs in use */
+} GcItem; /* 0x13 */
+typedef struct {
+    u8 pad0[4];
+    u32 f04;            /* +0x04 the status block (StatePostBattle.c SpoStat at +4: f00, */
+    u32 f08[7];         /* +0x08  f04[7], exp, lv; SceneCharaSel.c CsChara: f04 .. f10) */
+    int f24;            /* +0x24 experience (ScenePreBattle.c PbChara.f24) */
     u8 f28;             /* +0x28 level-like value, (f32) / 165 in sc_ctrl.c 0x1829C0 */
     u8 pad29[3];
-    u8 f2C;             /* +0x2C */
-    u8 pad2D[0xEC - 0x2D];
+    union {
+        u8 f2C;         /* +0x2C (StateDemo.c: r[0].id) */
+        GcItem r[8];    /* +0x2C the item list (batch 79) */
+    };
+    u8 fC4;             /* +0xC4 the selected item (StatePreBattle.c SpbChara.fC4) */
+    u8 fC5[0xEC - 0xC5];    /* +0xC5 a byte per item kind: count in bits 0..6, bit 7 a flag */
 } GameChara; /* 0xEC */
 typedef struct {
     int chara;          /* 0x00 */
@@ -294,11 +320,37 @@ typedef struct {
     u8 f42;             /* 0x42 pad index (0x4E2E32 / 0x4E2E7A; StateBattle.c 0x1D9DE0) */
     u8 pad43[0x48 - 0x43];
 } GsPlayer; /* 0x48 */
+/* each player's own item (StatePreBattle.c SpbMine / StatePostBattle.c SpoMine): f0 < 0x36 = set */
+typedef struct {
+    int f0;             /* 0x0 (D_004E2E80 / D_004E2E88 = [0].f0 / [1].f0) */
+    u32 f4;             /* 0x4 */
+} GsMine; /* 8 */
+/* an item dropped in the battle (StatePostBattle.c SpoDrop) */
+typedef struct {
+    GcItem it;          /* 0x00 */
+    u8 owner;           /* 0x13 player, 2 = nobody */
+} GsDrop; /* 0x14 */
+/* a (kind, value) pick-up (StatePostBattle.c SpoGet) */
+typedef struct {
+    int id;             /* 0x0 */
+    u8 v;               /* 0x4 */
+    u8 f5;              /* 0x5 */
+    u8 pad6[2];
+} GsGet; /* 8 */
 typedef struct {
     GameChara chara[0x24];          /* 0x0000 */
     u8 pad2130[0x2144 - 0x24 * 0xEC];
-    u8 flags[0x40];                 /* 0x2144 bit array */
-    u8 pad2184[0x4310 - 0x2184];
+    u8 flags[4];                    /* 0x2144 bit array (D_004E0BF4 / D_004E0BF5 = flags[0] /
+                                       [1]; batch 79: was flags[0x40], which overlapped money) */
+    u32 money;                      /* 0x2148 = D_004E0BF8 (StateShop 0x2E04D0 stores it as
+                                       `GS->money`, a store through the cast view) */
+    u8 pad214C[0x2548 - 0x214C];
+    u8 f2548[0x40][4];              /* 0x2548 4-byte records (StateShop.c: [c][2] = a count) */
+    u8 pad2648[0x2E0A - 0x2648];
+    u8 l2E0A[8];                    /* 0x2E0A = D_004E18BA item list (StateShop.c, ScenePreBattle.c) */
+    u8 l2E12[3];                    /* 0x2E12 = D_004E18C2 list; bits 6 / 7 = StateShop's marks */
+    u8 f2E15;                       /* 0x2E15 = D_004E18C5 */
+    u8 pad2E16[0x4310 - 0x2E16];
     int f4310;                      /* 0x4310 game mode word = D_004E2DC0 (ObjAction.c 0x2BA400:
                                        read as a member, it is a second symbol for the word
                                        stg_cur() reads, so MWCC loads it again; reread study) */
@@ -306,7 +358,10 @@ typedef struct {
     int f4318[5];                  /* 0x4318 file ids (+ 0x750; sc_ctrl.c 0x185AC0) */
     int f432C[5];                   /* 0x432C one id per Field object (Field.c 0x18C9A0) */
     GsPlayer pl[2];                 /* 0x4340 */
-} GameState;
+    GsMine f43D0[2];                /* 0x43D0 each player's own item (batch 79) */
+    GsDrop f43E0[8];                /* 0x43E0 items dropped in the battle */
+    GsGet f4480[8];                 /* 0x4480 pick-ups */
+} GameState; /* (at least 0x44C0; D_004E2F70 = 0x44C0 and the words up to 0x4514 follow) */
 extern GameState D_004DEAB0;
 
 /* Stage info record, 0x64 bytes; the table pointer D_004C7844 is lui-addressed (use [0]);
