@@ -67,7 +67,13 @@ them into the guide.
 
 - One struct per work block, decided early from all functions that touch it.
 - Decide linkage (static / global) early: check callers outside the unit and tables in
-  `.rodata` / `.data` that hold the function's address.
+  `.rodata` / `.data` that hold the function's address. A function with neither is
+  probably `static` in the original, and it matters for its **callers**: three large
+  callers matched only once their same-unit callee was a static C function above them
+  (batches 81, 83).
+- A large function that is still **under 70% after 6 runs** has a wrong structure, not a
+  wrong spelling: park it there with what is exact and what is not, and take the next
+  one (batch 83 spent 12 runs to reach 43.4%).
 - Sibling families first: get one member exact, then stamp the rest with one macro.
 - Variables stay `extern` with correct sizes (defining `.bss` / `.sbss` / `.data` from C
   is not solved). String literals and jump tables from C are fine — record the exact
@@ -102,8 +108,18 @@ them into the guide.
   chains"). Try this before anything else on such a miss — one `--variants` run with the
   head of each chain pinned. The same two-definition local fixes an `or` / `addu` whose
   result lands in the other operand's register: `int v = a; v = v | b; x = v;` keeps the
-  result in `a`'s register (batch 79). It does **not** fix two live values whose
-  registers are swapped while the order is right (batch 84 studies that class — park it).
+  result in `a`'s register (batch 79).
+- **Two values live at the same time with their registers swapped** (loads and order
+  right; ours a2 / a1, the original a1 / a2): MWCC gives the **lower** register to the
+  value **defined later**; the scheduler reorders the instructions afterwards. So define
+  first the value the original keeps in the **higher** register, in a form MWCC does not
+  fold into its use (a two-definition local whose first definition is the load, a
+  pointer local, a variable used in two blocks), and pin the other chain right after it
+  with a volatile head read when needed (batch 84; guide §6 "Register colour of two live
+  values" once batch 85 has copied it, `docs/notes/batch84.md` until then). Declaration
+  order, scope and type of the locals do not matter. Park without more runs when the
+  value that should come first feeds the block's own branch, or the pair is a loop
+  counter against a compiler-made pointer IV — those are open.
 - The `.bss` of a State unit is **one struct** in the original (batches 72, 74): declare
   the unit's whole `.bss` range as one struct extern and make every access a member.
 - The game state `D_004DEAB0`: a **direct member** (`D_004DEAB0.chara[c].r[k]`) and a
