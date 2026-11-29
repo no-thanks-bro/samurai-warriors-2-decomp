@@ -265,7 +265,6 @@ typedef struct {
    func_00104FF0, func_00104B00, func_00104E20, func_00107000, func_001914B0 (void *, void *),
    func_0030F810. font.h: the font.c draw state and text functions. cmnparts.h: func_001AF1F0. */
 
-extern u64 D_004E3078[];        /* cmnparts.c's work block (CpTex.h[1]): a texture handle */
 extern char *const D_00381AA0;  /* .rodata string pointers (another unit's) */
 extern char *const D_00381AA4;
 extern char *const D_00381AA8;
@@ -309,7 +308,6 @@ extern u8 *D_004C7950[4];       /* .bss, tu_001BF8E0 (asm): base of the 32-byte 
 
 int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i of group g */
-u64 func_00107040(u64 h, int id);
 void func_001056F0(u64 *p);
 /* func_001ADFA0: types.h (batch 77) */
 void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);

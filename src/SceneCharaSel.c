@@ -6,12 +6,12 @@
    Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch70.md.
 
-   Status: 19 of 25 functions MATCH (harness, --data clean: the C literal and the jump table),
+   Status: 20 of 25 functions MATCH (harness, --data clean: the C literal and the jump table),
    15 of the 16 functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660,
-   batch 77 from batch 76's fix), func_002AA470 (0x730 VU0, batch 81 from batch 80's fix) and
-   the phase switch func_002ADEE0 (0x1440, batch 85); 3 parked (func_002AF680 0x190 95.0%,
-   func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83); 3 large ones not attempted
-   (func_002A9410 0x8A0, func_002A9CB0 0x7C0 VU0, func_002AC6E0 0xE40 VU0). No statics, no
+   batch 77 from batch 76's fix), func_002AA470 (0x730 VU0, batch 81 from batch 80's fix), the
+   phase switch func_002ADEE0 (0x1440) and func_002A9CB0 (0x7C0 VU0, both batch 85); 3 parked
+   (func_002AF680 0x190 95.0%, func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83);
+   2 large ones not attempted (func_002A9410 0x8A0, func_002AC6E0 0xE40 VU0). No statics, no
    pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
 
    Data (docs/notes/batch70.md):
@@ -110,6 +110,9 @@ extern char *const D_00380EF0;  /* .rodata the choice labels' strings (another u
 extern char *const D_00380EF4;
 extern char *const D_00380EF8;
 extern char *const D_00380EFC;
+extern char *const D_003892F0;  /* .rodata help-line strings (another unit's; func_002A9CB0) */
+extern char *const D_003892F4;
+extern char *const D_003892F8;
 /* D_0038C9F0 (square tables): types.h (batch 77) */
 extern char *D_00382A60[];      /* .rodata name strings by square (another unit's) */
 extern char *D_00398260[];      /* .data character name strings */
@@ -225,7 +228,110 @@ void func_002A93F0(int i, s16 *r, int a, int c, int b)
 
 INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9410);
 
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9CB0);
+/* func_002A9CB0 (0x7C0, VU0; batch 85): the panels of the list screen - the previous / next
+   character by W.dir, the current one, the frame; in the list phases a blinking layer (alpha
+   32 + 96 sin(pi * rand % 60 / 60), vu0Micro00) between two GS ALPHA packets; seven panel
+   images, the mode label (uv row by the game mode), the arrow sprites by W.f1DA, the help
+   line by phase. The current character's index is read through a block-local `CsWork *const`
+   (the original rebuilds &W there: lui / addiu, cur + base). */
+/* GS sprite coordinates (ScenePreBattle.c PB_X / PB_Y) */
+#define CS_SPY(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+#define CS_SPX(v) ((v) * 16 + 0x7000)
+#define CS_SPRITE(tex, u0, u1)                                                              \
+    {                                                                                       \
+        u64 *q = func_00105980(func_00107040(D_004E3078[0], tex), 0);                       \
+        q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);                        \
+        q[5] = SCE_GS_SET_UV(u0, 0x308);                                                    \
+        q[7] = SCE_GS_SET_UV(u1, 0x468);                                                    \
+        q[6] = SCE_GS_SET_XYZ(CS_SPX(0x10), CS_SPY(0x38), 0xFFFE);                          \
+        q[8] = SCE_GS_SET_XYZ(CS_SPX(0x30), CS_SPY(0x54), 0xFFFE);                          \
+        func_00105A20(q, 2);                                                                \
+    }
+
+//@ func_002A9CB0 0x2a9cb0
+void func_002A9CB0(void)
+{
+    CsWork *const w = &W;
+    u8 a;
+    s16 r[4];
+    s16 uv[4];
+    int id;
+    u64 *p;
+    f32 s;
+
+    id = w->list[w->cur];
+    if (w->dir == 1) {
+        id = w->list[(u8)((w->cur + w->n - 1) % w->n)];
+    } else if (w->dir == 2) {
+        id = w->list[(u8)((w->cur + 1) % w->n)];
+    }
+    func_001B4EF0(&w->lerp[13], r, &a, 0, 1.0f);
+    func_002A93A0(id, r, a, 0, 0);
+    func_001B4EF0(&w->lerp[12], r, &a, 0, 1.0f);
+    {
+        CsWork *const v = &W;
+        func_002A93A0(v->list[v->cur], r, a, 0, 0);
+    }
+    func_001B4EF0(&w->lerp[9], r, &a, 0, 1.0f);
+    func_002A7550(0x42, r, a, 0, 0);
+    if (w->phase == 9 || w->phase == 0xA || w->phase == 0xD || w->phase == 0xE || w->phase == 0x10) {
+        p = func_001051D0();
+        p[2] = 0x48;
+        p[3] = 0x43;
+        func_00105310(p, 0);
+        func_001B4EF0(&w->lerp[10], r, &a, 1, 1.0f);
+        s = vu0Micro00(3.1415927f * ((f32)((u32)func_00102090() % 60) / 60.0f));
+        a = 96.0f * s + 32.0f;
+        func_002A7550(0x43, r, a, 0, 0);
+        p = func_001051D0();
+        p[2] = 0x44 | ((u64)0x80 << 32);
+        p[3] = 0x43;
+        func_00105310(p, 0);
+    }
+    func_001B4EF0(&w->lerp[2], r, &a, 0, 1.0f);
+    func_002A7550(0x3D, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[3], r, &a, 0, 1.0f);
+    func_002A7550(0x3C, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[6], r, &a, 0, 1.0f);
+    func_002A7550(0x48, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[7], r, &a, 0, 1.0f);
+    func_002A7550(0x46, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[4], r, &a, 0, 1.0f);
+    func_002A7550(0x47, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[5], r, &a, 0, 1.0f);
+    func_002A7550(0x45, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[8], r, &a, 0, 1.0f);
+    func_002A7550(0x44, r, a, 0, 2);
+    func_001B4EF0(&w->lerp[17], r, &a, 0, 1.0f);
+    uv[0] = 0;
+    uv[1] = 0;
+    if (D_004E2DC0[0] == 1) {
+        uv[1] = 0x18;
+    } else if (D_004E2DC0[0] == 2) {
+        uv[1] = 0x48;
+    } else if (D_004E2DC0[0] == 3) {
+        uv[1] = 0x30;
+    }
+    uv[2] = 0xA8;
+    uv[3] = 0x18;
+    func_002A75A0(0x51, r, uv, a, 0, 2);
+    if (w->f1DA == 1 || w->f1DA == 2) {
+        if (w->phase == 9 || w->phase == 0xA) {
+            CS_SPRITE(0x3F79, 0x808, 0x9E8)
+        }
+    } else if (w->f1DA == 3) {
+        if (w->phase == 0xD || w->phase == 0xE) {
+            CS_SPRITE(0x3F7A, 0xA48, 0xC28)
+        }
+    }
+    if (w->phase == 9 || w->phase == 0xD) {
+        func_001AD6D0(D_003892F0, 0x80, 2);
+    } else if (w->phase == 0xA || w->phase == 0xE) {
+        func_001AD6D0(D_003892F4, 0x80, 2);
+    } else if (w->phase == 0xF) {
+        func_001AD6D0(D_003892F8, 0x80, 2);
+    }
+}
 
 /* func_002AA470 (0x730, VU0; batch 80 fix file, applied in batch 81): the blinking "select" sprite.
    Interpolator W.lerp[18] gives the rectangle (w / h forced to -1), then by W.f1DA a grey level from

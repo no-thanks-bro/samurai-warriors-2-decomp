@@ -6,12 +6,11 @@
    records at 0x254A). Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch66.md, batch69.md, batch73.md.
 
-   Status: 34 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
+   Status: 35 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
    func_002B0B50 (0x600), func_002B49C0 (0x470) and the phase switch func_002B5D10 (0xDC0).
    Parked in nonmatching/SceneStageSel/: func_002B5960 (63.8%). func_002B4460 (0x560) matched in
-   batch 77 from batch 76's fix.
-   Not attempted: the VU0 functions func_002B1360 (0x9A0), func_002B1D00 (0x1290), func_002B2F90
-   (0x14D0). Static: func_002B0670, func_002B06D0, func_002B5B30 (their C callers keep argument /
+   batch 77 from batch 76's fix; the VU0 func_002B1360 (0x9A0) in batch 85.
+   Not attempted: the VU0 functions func_002B1D00 (0x1290), func_002B2F90 (0x14D0). Static: func_002B0670, func_002B06D0, func_002B5B30 (their C callers keep argument /
    temp registers across the calls); everything else global. No pragmas.
 
    Data:
@@ -33,6 +32,7 @@
 #include "SceneTitle.h"   /* func_002A6F90 */
 #include "SceneCharaSel.h" /* func_002ABF20, D_005C1B04 (batch 73) */
 #include "SceneStageSel.h"
+#include "vu0.h"          /* vu0Micro00 (func_002B1360, batch 85) */
 
 /* ---- types ---- */
 
@@ -82,6 +82,10 @@ typedef struct {
 
 /* a rectangle x, y, w, h copied by value (func_002B49C0) */
 typedef struct { s16 v[4]; } SsRect;
+
+/* the parts pack and its entry table, kept in a local struct (func_002B1360: the original
+   stores both to the stack and never reads them back) */
+typedef struct { CpBuf *b; CpEnt *e; } SsPk;
 
 /* ---- data ---- */
 
@@ -234,8 +238,10 @@ void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
     func_001B1970(W.buf, i, j, pos, a, b, c, sx, sy);
 }
 
+/* the floats before c / b (batch 85): the same code here, and the caller func_002B1360 sets
+   f13 early and t0 = b last (its other callers func_002B1D00 / func_002B2F90 are asm) */
 //@ func_002B0550 0x2b0550
-void func_002B0550(int i, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
+void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -507,7 +513,149 @@ void func_002B1150(int c, int k, int *x, int *y)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B1360);
+/* func_002B1360 (0x9A0, VU0; batch 85): the map panel - its size scaled by the phase's timer
+   (in / out), a GS clear, the map picture (image 0xF5 of the pack, a TEST / ALPHA pair around
+   it), the frame, the stage markers of the list (phase 2), the cursor with a pulsing alpha
+   (112 + 16 sin(pi * rand % 60 / 60), vu0Micro00). One float local for the scale and the
+   random phase (the original keeps both in f20); `w->n > i` for the loop's `slt at`; the
+   pack pointer and entry table as a local struct (two dead stack stores in the original) */
+/* GS screen coordinates (ScenePreBattle.c PB_SY / PB_X / PB_Y) */
+#define SS_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define SS_X(v) ((v) * 16 + 0x7000)
+#define SS_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+//@ func_002B1360 0x2b1360
+void func_002B1360(int k)
+{
+    SsWork *const w = &W;
+    u8 a;
+    int px;
+    int py;
+    u8 col[4];
+    s16 r[4];
+    s16 r3[4];
+    s16 r2[4];
+    SsPk pk;
+    f32 t;
+    f32 s;
+    TexInfo *ti;
+    void *img;
+    u64 h;
+    u64 *p;
+    int i;
+
+    t = 1.0f;
+    if (w->phase == 1) {
+        t = 1.0f - (f32)w->timer / 30.0f;
+    } else if (w->phase == 6) {
+        t = (f32)w->timer / 30.0f;
+    } else if (w->phase == 7) {
+        t = (f32)w->timer / 15.0f;
+    } else if (w->phase == 8) {
+        t = 0.0f;
+    }
+    r[2] = 328.0f * t;
+    r[3] = 164.0f * t;
+    r[0] = (0x148 - r[2]) / 2 + 0x5C;
+    r[1] = (0xA4 - r[3]) / 2 + 0x61;
+    p = func_001051D0();
+    p[2] = 0x32001;
+    p[3] = 0x48;
+    func_00105310(p, k);
+    p = func_00105510();
+    p[3] = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+    p[4] = SCE_GS_SET_XYZ(SS_X(0), SS_Y(0), 0xFFFE);
+    p[5] = SCE_GS_SET_XYZ(SS_X(0x200), SS_Y(0x1C0), 0xFFFE);
+    func_001055B0(p, k);
+    pk.b = w->buf;
+    pk.e = pk.b->e;
+    img = (u8 *)pk.b + pk.b->size * pk.e[0xF5].idx;
+    ti = func_001072C0(img);
+    h = func_00104F90(img, 0x1D00, 0x3FFC, k);
+    p = func_001051D0();
+    p[2] = 0x3000D;
+    p[3] = 0x48;
+    func_00105310(p, k);
+    p = func_00105980(h, 0);
+    p[4] = SCE_GS_SET_RGBAQ(0, 0, 0, 0x30, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(((ti->w - 1) * 16) | 8, ((ti->h - 1) * 16) | 8);
+    p[6] = SCE_GS_SET_XYZ(SS_X(r[0]), SS_Y(SS_SY(r[1])), 0xFFFC);
+    p[8] = SCE_GS_SET_XYZ(SS_X(r[2] + r[0]), SS_Y(SS_SY(r[3]) + SS_SY(r[1])), 0xFFFC);
+    func_00105A20(p, k);
+    p = func_001051D0();
+    p[2] = 0x5000D;
+    p[3] = 0x48;
+    func_00105310(p, k);
+    func_001B4EF0(&w->lerp[2], r2, &a, 0, 1.0f);
+    func_001B1890(w->buf, 0xF3, r2[0], r2[1], 1, r2[2], r2[3], a, k, 0);
+    p = func_001051D0();
+    p[2] = 0x48;
+    p[3] = 0x43;
+    func_00105310(p, k);
+    func_002B03C0(0xF4, r, a, 0, k);
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, k);
+    if (w->phase != 1 && w->phase != 6 && w->phase != 7 && w->phase != 8) {
+        r3[2] = -1;
+        r3[3] = -1;
+        if (w->phase == 2) {
+            for (i = 1; w->n > i; i++) {
+                int c = D_004E2DC4[0];
+                u8 *tb = D_00378680 + c * 14 + 0x1400;
+                int m = SGS->f254A[c][0];
+                int st;
+
+                if (m < 6) {
+                    st = tb[m];
+                    if (st >= 0x54) {
+                        st = tb[6];
+                    }
+                } else {
+                    st = tb[6];
+                }
+                if (w->list[i] == st) {
+                    break;
+                }
+                func_002B1150(D_004E2DC4[0], func_002B06D0(w->list[i]), &px, &py);
+                r3[0] = r2[0] + px;
+                r3[1] = r2[1] + py;
+                func_001B1890(w->buf, 0xF6, r3[0], r3[1], 1, r3[2], r3[3], a, k, 0);
+            }
+        }
+        if (func_002B5090() < 0x15) {
+            {
+                int c = D_004E2DC4[0];
+
+                func_002B1150(c, func_002B5090(), &px, &py);
+            }
+            r3[0] = r2[0] + px;
+            r3[1] = r2[1] + py;
+            t = (f32)((u32)func_00102090() % 60) / 60.0f;
+            s = vu0Micro00(3.1415927f * t);
+            a = 16.0f * s + 112.0f;
+            r[2] = -1;
+            r[3] = -1;
+            col[0] = a;
+            col[1] = a;
+            col[2] = a;
+            col[3] = a;
+            r[0] = r3[0] - 0x30;
+            r[1] = r3[1] - 0x22;
+            func_002B0550(0xF8, r, col, 1.0f, 1.0f, 0, k);
+            if (w->phase == 2) {
+                r[0] = r3[0] - 8;
+                r[1] = r3[1] - 0x1F + (int)(4.0f * t);
+                func_002B03C0(0xF7, r, a, 0, k);
+                r[0] = r3[0] - 8;
+                r[1] = r3[1] - 0x1B;
+                func_002B03C0(0xF6, r3, a, 0, k);
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B1D00);
 

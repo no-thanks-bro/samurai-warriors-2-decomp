@@ -583,6 +583,7 @@ void func_00105A20(u64 *p, int a);                  /* (StateInitialize.c, Scene
 u64 func_00104F90(void *tim, int vram, int cbp, int a);    /* (SceneLoading.c, im_manager.c) */
 u64 *func_001051D0(void);                           /* (SceneLoading.c, RelayCamera.c, im_manager.c) */
 u64 *func_00105510(void);                           /* tu_00105100 (RelayCamera.c, SceneLoading.c; batch 29) */
+void func_001055B0(u64 *p, int a);                  /* tu_00105100, asm (SceneLoading.c, SceneStageSel.c; batch 85) */
 void func_00105310(u64 *p, int a);                  /* (SceneLoading.c, im_manager.c) */
 u64 *func_00105C70(u64 h, int a);                   /* GS packet for a texture handle (SceneLoading.c, im_manager.c) */
 void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manager.c) */
@@ -779,6 +780,8 @@ u64 func_00104FF0(void *tim, int vram, int cbp);    /* (PartsSugo6.c, ScenePreBa
 int func_00104B00(void *file, int vram, int a);     /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
 int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
 u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
+u64 func_00107040(u64 h, int id);                   /* texture of a pack by id (tu_00106E30, asm; ScenePreBattle.c, SceneCharaSel.c; batch 85) */
+extern u64 D_004E3078[];    /* cmnparts.c's work block (CpTex.h[1]): a texture handle (ScenePreBattle.c, SceneCharaSel.c; batch 85) */
 void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
 /* batch 65 (SceneMugenSel.c promoted; each moved from the other units' local copies) */
 void func_001013D0(int a);                  /* tu_00100DE0_gs_dma, asm (SceneTitle.c, SceneMugenSel.c) */

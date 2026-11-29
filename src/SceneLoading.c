@@ -47,7 +47,6 @@ typedef struct {
 
 extern Load D_00614730;
 
-void func_001055B0(u64 *p, int a);
 int func_003542E0(u64 *p, Layer *l, int pass);
 void func_00354B20(Load *L);
 void func_00354D80(Load *L);
