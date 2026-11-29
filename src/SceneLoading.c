@@ -18,6 +18,7 @@
 #include "types.h"
 #include "macros.h"
 #include "vu0.h"
+#include "SceneLoading.h"  /* this unit's functions other units call (checked against it, batch 75) */
 
 /* 0x34 bytes, six in the block Load.layer */
 typedef struct {

@@ -40,7 +40,6 @@ extern ChapEnt D_00614740[3];
 extern int D_00614908[];        /* frame counter */
 extern int D_0061490C[];        /* skipped: draw all entries, fade out */
 extern int D_00614910[];        /* skippable (cleared at frame 0x12A) */
-extern u8 D_004E5BCC[];
 extern u8 D_0039C850;
 extern int D_0039C854;
 

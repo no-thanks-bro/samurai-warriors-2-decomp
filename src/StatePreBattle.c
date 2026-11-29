@@ -1,15 +1,14 @@
 /* StatePreBattle.c -- 0x22FAA0-0x234E40 (27 functions, 0x53A0 bytes).
-   Staging copy (harness only, not in the build; batch 72): the pre-battle state (state 0x11 of
+   Written in staging (harness only, batch 72), promoted in batch 75: the pre-battle state (state 0x11 of
    the state table at .rodata 0x374564: init func_00233C50, func_002340B0, update func_00234480,
    func_00234570, func_00234DB0, func_00234E10). It drives ScenePreBattle.c (loads / frees its
    files, fills its unit lists) and runs the briefing menu: func_00234160 dispatches on the
    menu state D_00598B00 (jtbl_0037C0C0) to the per-page handlers.
-   Functions in address order; a function still in asm is a placeholder comment.
-   Notes: docs/notes/batch72.md.
+   Functions in address order. Notes: docs/notes/batch72.md, batch75.md.
 
-   Status: 18 of 27 functions MATCH (harness, --data clean: the two C rodata items): all 17
-   functions under 0x400 bytes plus func_00231540 (0x490); 2 parked in
-   staging/nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00232CF0 0x430 96.2%);
+   Status: 18 of 27 functions MATCH (--data clean: the two C rodata items, units.csv rodata
+   0x37C0A0-0x37C0F0): all 17 functions under 0x400 bytes plus func_00231540 (0x490); 2 parked in
+   nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00232CF0 0x430 96.2%);
    7 large ones not attempted (func_0022FB10 0xCF0 VU0, func_00230900 0x630, func_00230F30 0x520,
    func_00232060 0x520, func_00232580 0x770, func_00233120 0x580, func_002345D0 0x7E0).
    No statics, no pragmas.
@@ -32,6 +31,8 @@
 #include "SceneLoading.h"   /* func_003550D0 */
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "StateBattle.h"    /* func_001DABD0 */
+#include "tu_0023C8C0.h"    /* func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 (batch 75) */
+#include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420 (batch 75) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
    stg_cur(): include/types.h */
@@ -201,10 +202,8 @@ extern int D_00598C8C[];        /* [2] per player (D_00598C90 = [1]) */
 extern void *D_0039C840;        /* .sbss (tu_0034B300) */
 extern SpbCam D_005F3BB0;
 extern SpbObj D_005F3C70;
-extern int D_004E2E80[];        /* D_004DEAB0 + 0x43D0: player 0's item (< 0x36 = set) */
-extern int D_004E2E88[];        /* D_004DEAB0 + 0x43D8: player 1's item */
-extern u8 D_004E5BCC[];         /* (SceneChapterTitle.c) */
-extern int D_005C5420[4];       /* ScenePreBattle.c W.done (same type as tu_002BBF00.c) */
+/* D_004E2E80 / D_004E2E88 (player 0's / 1's item, < 0x36 = set), D_004E5BCC: types.h (batch 75) */
+/* D_005C5420 (ScenePreBattle.c W.done): ScenePreBattle.h (batch 75) */
 extern SpbF2 D_00399EA0[];
 extern QVec D_00399B00[];
 extern u8 D_00399710[][16];
@@ -212,37 +211,21 @@ extern SpbF12 D_00399DA0[];
 
 /* ---- functions ---- */
 
-/* other units */
-void func_0034C130(void);           /* tu_0034B300 (asm; tu_0023C8C0.c) */
-void func_001D83F0(void);           /* (asm; StateBattle.c) */
-void func_002406C0(void);           /* tu_0023C8C0.c */
-void func_002406E0(void);           /* tu_0023C8C0 (asm) */
-void func_002401F0(void);           /* tu_0023C8C0 (asm) */
-int func_00240230(void);            /* tu_0023C8C0 (asm) */
-void func_0023FD00(void);           /* tu_0023C8C0 (asm) */
+/* other units. types.h (batch 75): func_0034C130, func_001D83F0, func_0019E2E0, func_00311EE0 /
+   func_00311F70, func_0019D120, func_001B6660, func_001A4910, func_0030B810; SceneLoading.h:
+   func_00355010; tu_0023C8C0.h: func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
 void func_0034CC10(int k);          /* tu_0034CB00 (asm) */
-void func_0019E2E0(int a);          /* tu_0019E2E0 (asm; StateDemo.c) */
 void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
-void func_00311E40(SpbPl *p, int chara);    /* (StateShop.c: ShopPl *) */
-void func_00311EE0(u8 *l);          /* (StateShop.c) */
-void func_00311F70(u8 *l);          /* (StateShop.c) */
-void func_00355010(int a, int b);   /* SceneLoading.c (StateDemo.c has a local copy) */
+/* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, staging/StatePostBattle.c
+   SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
+void func_00311E40(SpbPl *p, int chara);
 void func_0034BED0(void);           /* tu_0034B300 (asm) */
-char *func_0019D120(char *buf, int id);     /* tu_0019D020 (asm; staging/SceneCharaSel.c) */
-void func_001B6660(int a, int k);   /* tu_001B5390 (asm) */
 void func_001A4800(int p, int item);        /* tu_001A1EB0 (asm) */
-void func_001A4910(int p);          /* (asm; StateDemo.c) */
-int func_0030B810(int k, u8 *pos, u8 *cur, u8 m, u8 n);    /* list cursor (asm; StateShop.c) */
 void func_0034BE10(void *p, void *t, f32 v);
 void func_0034BB30(void *p, void *t, int a, f32 v);
-/* ScenePreBattle.c (each takes its own record type there) */
-void func_002CDBF0(int a);
-void func_002CEF70(void *t);
-void func_002CF4C0(void *s);
-void func_002CF860(void *l);
-void func_002CF960(void *f);
-void func_002CFD40(void *f);
+/* ScenePreBattle.c's func_002CDBF0 / 0x2CEF70 / 0x2CF4C0 / 0x2CF860 / 0x2CF960 / 0x2CFD40:
+   ScenePreBattle.h (batch 75; the defining unit's record types, cast at the calls here) */
 
 /* this unit, defined later or still asm */
 void func_0022FB10(void);
@@ -311,7 +294,7 @@ void func_0022FAA0(int k)
     }
 }
 
-/* func_0022FB10: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_0022FB10);
 
 //@ func_00230800 0x230800
 void func_00230800(int p)
@@ -329,9 +312,9 @@ void func_00230800(int p)
     }
 }
 
-/* func_00230900: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00230900);
 
-/* func_00230F30: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00230F30);
 
 //@ func_00231450 0x231450
 void func_00231450(int p)
@@ -477,15 +460,17 @@ int func_00231BD0(SpbRec *a, SpbRec *b, int *idx, int i)
     return 0;
 }
 
-/* func_00231C50: asm -- PARKED 92.7% (register colouring of two loop IVs), staging/nonmatching/StatePreBattle/func_00231C50.c */
+/* func_00231C50: NON-MATCHING (92.7% (register colouring of two loop IVs)), best attempt in nonmatching/StatePreBattle/func_00231C50.c */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00231C50);
 
-/* func_00232060: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232060);
 
-/* func_00232580: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232580);
 
-/* func_00232CF0: asm -- PARKED 96.2% (load order / bne operands of the two item compares), staging/nonmatching/StatePreBattle/func_00232CF0.c */
+/* func_00232CF0: NON-MATCHING (96.2% (load order / bne operands of the two item compares)), best attempt in nonmatching/StatePreBattle/func_00232CF0.c */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232CF0);
 
-/* func_00233120: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00233120);
 
 //@ func_002336A0 0x2336a0
 void func_002336A0(void)
@@ -493,9 +478,9 @@ void func_002336A0(void)
     SpbCam *const s = &D_005F3BB0;
 
     func_00311EE0(D_00598C50);
-    func_002CF860(D_00598C5C);
-    func_002CEF70(&D_00598640);
-    func_002CF4C0(D_00598480);
+    func_002CF860((struct PbList *)D_00598C5C);
+    func_002CEF70((struct PbTeam *)&D_00598640);
+    func_002CF4C0((struct PbSide *)D_00598480);
     func_0034BED0();
     {
         f32 y = D_00399EA0[spb_ddm()].y;
@@ -561,7 +546,7 @@ void func_00233A60(void)
         D_00598B18[0] = func_001026A0(1, 0x3B, 0, 1, 0, 0, "StatePreBattle.c", 0x6AF);
     }
     func_0031DD00();
-    func_002CF960(D_00598AA4);
+    func_002CF960((struct PbFiles *)D_00598AA4);
     func_00102FD0(1);
 }
 
@@ -636,7 +621,7 @@ void func_00233F60(void)
     }
     D_0039C4C0 = c;
     func_00102FD0(0);
-    func_002CFD40(D_00598AA4);
+    func_002CFD40((struct PbFiles *)D_00598AA4);
     func_0031DD50();
     if (D_004E2DC0[0] != 2) {
         func_00102E90(D_00598B14[0]);
@@ -796,7 +781,7 @@ void func_00234570(void)
     }
 }
 
-/* func_002345D0: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_002345D0);
 
 //@ func_00234DB0 0x234db0
 void func_00234DB0(void)

@@ -209,7 +209,10 @@ def read_obj(path):
                             name = "<%s+%#x>" % (e.get_section(s["st_shndx"]).name
                                                  if isinstance(s["st_shndx"], int) else "?", s["st_value"])
                         rels.append((off, r["r_info_type"], name))
-            out[sym.name] = (body, sorted(rels))
+            # keep .rel.text TABLE order: MWCC writes each HI16 directly followed by its LO16
+            # and GNU ld pairs them in that order (batch 74/75; offset order mis-pairs them
+            # when luis of one symbol with different %hi are interleaved)
+            out[sym.name] = (body, rels)
     return out
 
 
@@ -271,8 +274,8 @@ def compare(orig, comp, rels, base, gp):
     syms = {}
     jmap = {j: i for i, j in pairs}
     pend_hi = {}
-    for j in sorted(rinfo):
-        t, name = rinfo[j]
+    for off, t, name in rels:  # table order (HI16 then its LO16s), not offset order
+        j = off // 4
         i = jmap.get(j)
         if i is None:
             continue

@@ -57,7 +57,8 @@ typedef struct {
 typedef struct {
     u8 pad0[0x2C];
     ShopRec19 r[8]; /* 0x2C */
-    u8 padC4[0xEC - 0xC4];
+    u8 fC4;
+    u8 fC5[0xEC - 0xC5];    /* 0xC5 per item id: count in bits 0..6, bit 7 a flag (func_002DF5C0) */
 } ShopChara;
 
 /* the game state block D_004DEAB0 seen by the shop (cast view; GameState in types.h has
@@ -168,7 +169,11 @@ typedef struct {
     int f7C4;                   /* 0x7C4 D_005C5BF4 */
     int f7C8;                   /* 0x7C8 D_005C5BF8 */
     int f7CC;                   /* 0x7CC D_005C5BFC */
-    int f7D0[11];               /* 0x7D0 D_005C5C00 .. D_005C5C28 */
+    int f7D0[8];                /* 0x7D0 D_005C5C00 .. the marks of the a620 list (func_002E3ED0) */
+    int f7F0[3];                /* 0x7F0 D_005C5C20 .. D_005C5C28 the marks of the a62C list
+                                   (func_002E2310; batch 75). func_002E3ED0's remove loop shifts
+                                   THIS array up to f7F0[7] (0x80C, past the block): the game's
+                                   copy of func_002E2310's loop, not a second 8-entry array */
     u8 pad7FC[4];
 } ShopWork;
 extern ShopWork D_005C5430;
@@ -234,8 +239,6 @@ extern char *const D_00389154;
 extern char *const D_00389168;  /* (func_002E1BE0) */
 extern char *const D_00389170;
 extern char *const D_00389160;  /* (func_002E3ED0) */
-extern int D_004E2E80[];        /* game-state words (func_002E3ED0) */
-extern int D_004E2E88[];
 extern u8 D_004E584B[];         /* .bss flag byte (func_002E3A40; D_004E5723: types.h) */
 
 /* ---- functions ---- */
@@ -247,8 +250,6 @@ void func_001A2830(ShopRec19 *r);
 /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680: SceneCharaSel.h (batch 73) */
 void func_002ED2E0(int);
 void func_00311E40(ShopPl *p, int chara);
-void func_00311EE0(u8 *l);
-void func_00311F70(u8 *l);
 /* (batch 65) the shop's screens (tu_002EED40.., asm); widths from the callees' entry code */
 void func_002EED40(void *buf, int a);
 void func_002EEE00(void *buf, int m, int p);
@@ -263,9 +264,7 @@ void func_002F32D0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
 void func_002F3540(void *buf, void *b, void *c, u8 s, u8 *l, int p);
 /* (batch 71) func_002E3A40's callees (asm): tu_001B5390, tu_0030B0B0 (the list cursor; m is
    u8: with an int parameter the u8 local is masked again at the call) */
-void func_001B6660(int a, int k);
 void func_001B69A0(int u);
-int func_0030B810(int k, u8 *pos, u8 *cur, u8 m, u8 n);
 
 /* this unit, still asm */
 void func_002DEA60(int p);
@@ -606,6 +605,7 @@ INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DEA60);
 /* func_002DF380: NON-MATCHING (69.9% (loop IV colouring)), best attempt in nonmatching/StateShop/func_002DF380.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF380);
 
+/* func_002DF5C0: NON-MATCHING (75.7% with func_002DEA30 static (address-arithmetic schedule of the buy block)), best attempt in nonmatching/StateShop/func_002DF5C0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF5C0);
 
 //@ func_002DFD20 0x2DFD20
@@ -755,6 +755,7 @@ void func_002E03D0(int p, u8 k) {
     func_002DFD20(p);
 }
 
+/* func_002E04D0: NON-MATCHING (86.8% (record copy-back: needs GameChara's item records in types.h)), best attempt in nonmatching/StateShop/func_002E04D0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E04D0);
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E0BD0);
 
@@ -903,6 +904,7 @@ void func_002E2110(int p) {
     }
 }
 
+/* func_002E2310: NON-MATCHING (98.3% (shift loop: register colouring / reload position)), best attempt in nonmatching/StateShop/func_002E2310.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2310);
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2980);
 
@@ -1071,10 +1073,10 @@ int func_002E3ED0(int p)
             } else if (v == D_004E2E88[0]) {
                 func_001A4910(1);
             }
-            /* the second array starts at 0x7F0 (= f7D0[8]) in the original */
+            /* the original shifts the OTHER list's marks f7F0[] here (see ShopWork) */
             for (i = D.f7B4; i < D.n628 - 1; i++) {
                 SGS->l2E0A[i] = D.a620[i + 1];
-                D.f7D0[i + 8] = D.f7D0[i + 9];
+                D.f7F0[i] = D.f7F0[i + 1];
             }
             D_004E18BA[i] = 0x36;
             func_00311EE0(D.a620);

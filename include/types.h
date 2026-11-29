@@ -753,5 +753,17 @@ typedef struct {
     u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
 } ShopBits;
 extern ShopBits D_004E18C8[];
+/* batch 75 (StatePreBattle.c promoted; each moved from the other units' local copies) */
+void func_00311EE0(u8 *l);                  /* item list, tu_00310490, asm (StateShop.c) */
+void func_00311F70(u8 *l);                  /* tu_00310490, asm (StateShop.c) */
+int func_0030B810(int k, u8 *pos, u8 *cur, u8 m, u8 n);   /* list cursor, tu_0030B0B0, asm (StateShop.c) */
+void func_001B6660(int a, int k);           /* tu_001B5390, asm (StateShop.c) */
+extern int D_004E2E80[];                    /* D_004DEAB0 + 0x43D0: player 0's item, < 0x36 = set (StateShop.c) */
+extern int D_004E2E88[];                    /* D_004DEAB0 + 0x43D8: player 1's item */
+void func_001D83F0(void);                   /* tu_001D5740, asm (StateBattle.c) */
+void func_0019E2E0(int a);                  /* tu_0019E2E0, asm (StateDemo.c) */
+char *func_0019D120(char *buf, int id);     /* name into buf, tu_0019D020, asm (SceneCharaSel.c) */
+extern u8 D_004E5BCC[];                     /* game-state byte (SceneChapterTitle.c) */
+void func_0034C130(void);                   /* tu_0034B300, asm (tu_0023C8C0.c) */
 
 #endif /* TYPES_H */

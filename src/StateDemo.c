@@ -23,6 +23,7 @@
 #include "SceneTitle.h"   /* func_002A6DE0 */
 #include "StateBattle.h"  /* func_001DABD0 */
 #include "StateDemo.h"    /* this unit's functions other units call (batch 67) */
+#include "SceneLoading.h" /* func_00355010 (batch 75) */
 
 /* MODE_NONE: include/types.h */
 
@@ -51,12 +52,10 @@ typedef struct {
     StageInfo st[0x20]; /* +0x1400 */
 } StageTbl;
 
-extern void func_0019E2E0(int);
-/* func_001A4910: types.h (batch 71) */
+/* func_001A4910: types.h (batch 71); func_0019E2E0: types.h, func_00355010: SceneLoading.h (batch 75) */
 extern void func_001A6FD0(void);
 /* func_001DABD0: StateBattle.h (batch 60) */
 extern void func_001F6240(void *, int);
-extern void func_00355010(int, int);
 
 extern DemoPair D_00364A80[19]; /* .data */
 /* D_00378680: types.h `u8 []` (batch 60), seen here through a StageTbl cast */

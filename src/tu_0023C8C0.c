@@ -1,4 +1,6 @@
 #include "common.h"
+#include "types.h"          /* func_0034C130 (batch 75) */
+#include "tu_0023C8C0.h"    /* this unit's functions other units call (batch 75) */
 
 INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023C8C0);
 
@@ -40,7 +42,6 @@ INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_002401F0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_00240230);
 
-extern void func_0034C130(void);
 //@ func_002406C0 0x2406c0
 void func_002406C0(void) {
     func_0034C130();

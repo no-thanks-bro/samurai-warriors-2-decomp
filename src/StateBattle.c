@@ -107,7 +107,6 @@ extern void *D_0057E58C[];
    56 functions of other C units (defined there, or INCLUDE_ASM in a C unit) to the owners'
    headers included above; the camera functions take MotionManager.h's MmCam (cast). Left
    here: the functions of asm-only units. */
-void func_001D83F0(void);
 void func_003434B0(void);
 void func_0021CBC0(void);
 void func_00204730(void);

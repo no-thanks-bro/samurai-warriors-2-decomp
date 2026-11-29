@@ -109,7 +109,7 @@ typedef struct {
 #define PGS ((PbGs *)&D_004DEAB0)
 
 /* a byte list with its count (func_002CF860 fills it) */
-typedef struct {
+typedef struct PbList {
     u8 id[8];       /* 0x0 */
     u8 n;           /* 0x8 */
 } PbList;
@@ -131,7 +131,7 @@ typedef struct {
 } PbInfo;
 
 /* the loaded files of the scene (func_002CFD40 frees them) */
-typedef struct {
+typedef struct PbFiles {
     void *f0[2];        /* 0x00 */
     void *f8[2];        /* 0x08 */
     void *f10[2];       /* 0x10 */
@@ -167,7 +167,7 @@ typedef struct {
 } PbUnit;
 
 /* a team record (func_002DA990's sixth argument; func_002D0970 reads 0x460 / 0x461) */
-typedef struct {
+typedef struct PbTeam {
     int f0[3];              /* 0x000 units of each kind in f180 / f18 (func_002CEF70 fills it) */
     int fC[3];              /* 0x00C units of each kind in f2E8 */
     int f18[3][30];         /* 0x018 a value per f180 entry */
@@ -183,7 +183,7 @@ typedef struct {
 /* the two sides' unit lists (func_002CF4C0 fills them; func_002DA820 passes the record on,
    func_002D7320 / 0x2D78C0 draw the lists, func_002D6CB0 the two messages). The 0x180 bytes in
    front are not used by the C functions (PbTeam's f18 rows may be the same record) */
-typedef struct {
+typedef struct PbSide {
     u8 pad0[0x180];
     PbUnit *f180[6];    /* 0x180 units of kind 0 (f79 == 0), n1B8 of them */
     PbUnit *f198[6];    /* 0x198 units of kind 1 and 2, n1B9 of them */

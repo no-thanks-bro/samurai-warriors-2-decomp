@@ -94,7 +94,6 @@ extern char *const D_00380EFC;
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(CsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-char *func_0019D120(char *buf, int id);                         /* tu_0019D020 (asm) */
 void func_002916A0(int a, int b, int c);    /* PartsSugo6 (asm; the parked func_002AF680) */
 int func_003271D0(void);                    /* tu_00327170 (asm; lbu getters, but the callers */
 int func_003271E0(void);                    /* use the value unmasked: int; func_002AF680) */

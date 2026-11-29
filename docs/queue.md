@@ -60,7 +60,7 @@ Do NOT touch `staging/StatePreBattle.c` (waits for batch 75) or
 Commit: `tools/commit_batch.sh build 73 "<what>" staging/SceneCharaSel.c staging/nonmatching/SceneCharaSel`.
 Expected from part 1: +16 functions, 60 C units.
 
-### [ ] 75 | real build | promote StatePreBattle, then StateShop's next group
+### [x] 75 | real build | promote StatePreBattle, then StateShop's next group
 
 Needs: 73 ticked.
 
