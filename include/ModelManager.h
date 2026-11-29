@@ -18,5 +18,14 @@ int func_001C4CF0(int i);
 void func_001C5490(void);
 /* (batch 67, moved from StateBattle.c's local list) */
 void func_001C55F0(void);
+/* batch 83 (Weapon.c; moved from ModelManager.c's own list): the model slots and the
+ * instance pools */
+#include "model.h"
+#define MDL_NUM_SLOTS 0xCE
+extern Model D_00515060[MDL_NUM_SLOTS]; /* .bss 0x515060, one Model per MdlDesc2 */
+int func_001C50C0(int i, int wait);       /* load model i */
+int func_001C5200(int i, int fmt, int area);
+ModelInst *func_001C5A30(void);           /* a free ModelInst (NULL = none) */
+ModelInst2 *func_001C5A80(void);          /* a free ModelInst2 (NULL = none) */
 
 #endif /* MODELMANAGER_H */

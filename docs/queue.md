@@ -65,7 +65,7 @@ Do NOT touch `staging/Weapon.c` (batch 82 is writing it).
 Commit: `tools/commit_batch.sh build 81 "<what>" staging/StateTreasures.c staging/nonmatching/StateTreasures staging/nonmatching/ScenePreBattle staging/fixes`.
 Expected: +16 functions from part 1, +2 from part 2, 63 C units.
 
-### [ ] 83 | real build | promote Weapon, large functions of the State / Scene units
+### [x] 83 | real build | promote Weapon, large functions of the State / Scene units
 
 Needs: 81 and 82 ticked.
 

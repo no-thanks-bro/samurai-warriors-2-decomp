@@ -20,7 +20,8 @@ typedef struct {
     f32 m120[4][4]; /* 0x120 the instance's 4x4 matrix (vu0MulMatrix destination in
                        ModelSugo6.c; copied with lq by func_0014FD40; batch 46) */
     int f160;       /* 0x160 */
-    u8 pad164[2];
+    u8 f164;        /* 0x164 (read by func_0014FD40) */
+    u8 f165;        /* 0x165 Weapon.c: the weapon's f49 (read by func_0014FD40; batch 83) */
     u8 f166;        /* 0x166 pool index (set by ModelManager 0x1C4330); ModelSugo6.c: a
                        colour / variant byte (read with lbu) */
     u8 f167;        /* 0x167 ModelSugo6.c: the model type (index into its model table) */
@@ -32,7 +33,9 @@ typedef struct {
  * (ModelManager.c pools; functions func_00148A70 init, func_001498C0 release,
  * func_00148E80 / func_00149670 / func_00149780 / func_00149960 set-up). */
 typedef struct {
-    u8 pad[0x1F8];
+    u8 pad[0x1E8];
+    int f1E8;       /* 0x1E8 Weapon.c func_0016D940 clears it on release (batch 83) */
+    u8 pad1EC[0xC];
     int f1F8;       /* 0x1F8 nonzero = set up (released by func_001498C0) */
     u8 pad1FC[6];
     s8 f202;        /* 0x202 pool index (set by ModelManager 0x1C4330) */
@@ -54,6 +57,11 @@ void func_00148780(Model *m);                       /* (ModelManager.c) */
 void func_00149960(ModelInst2 *, const float (*)[4], const float (*)[4], const float *); /* lights (ModelManager.c) */
 void func_0014FD40(ModelInst *inst);                /* draw: reads 0x160 / 0x164 / 0x165, lq of m120 (Bullet.c) */
 void func_0014FF00(const float (*)[4], const float (*)[4], const float *); /* lights, as func_00149960 */
+/* batch 83 (Weapon.c) */
+void func_001499F0(ModelInst2 *p, Model *m, int a);   /* set a ModelInst2 up from a Model */
+/* func_0014FBE0 (a model's bone matrix k) is NOT shared: Weapon.c needs `u8 k` (the callee's
+ * andi), effect.c's caller only matches with `int k` (u8 moves its lbu out of the jal delay
+ * slot) - each unit keeps its own local declaration (batch 83). */
 
 /* Model resource object, 0xA0 bytes [I, from the stores of func_001480E0: +0x00 file,
  * +0x04 ptr, +0x08..0x0F u16 x4, +0x10 u32[16], +0x50 u32[16], (+0x90 u64 texture handle,

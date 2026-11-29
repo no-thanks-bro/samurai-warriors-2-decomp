@@ -563,8 +563,8 @@ start,end,section,compiler,name,confidence,evidence
 0x00376E80,0x00376EB0,.rodata,mwcc,tu_00164810,low,1 unit-private items in monotone chain
 0x00376EB0,0x00376ED0,.rodata,mwcc,tu_00164C10,low,1 unit-private items in monotone chain
 0x00376ED0,0x00376F08,.rodata,mwcc,tu_001652F0,low,2 unit-private items in monotone chain
-0x00376F08,0x00376F40,.rodata,mwcc,Weapon.c,low,1 unit-private items in monotone chain
-0x00376F40,0x00377088,.rodata,gcc,libpad_0016F7D0,low,2 unit-private items in monotone chain
+0x00376F08,0x00376F18,.rodata,mwcc,Weapon.c,low,1 unit-private items in monotone chain; end corrected by hand in batch 83 (0x376F18 is libpad's string)
+0x00376F18,0x00377088,.rodata,gcc,libpad_0016F7D0,low,2 unit-private items in monotone chain; start corrected by hand in batch 83
 0x00377088,0x00377180,.rodata,gcc,libmtap_00170F00,low,1 unit-private items in monotone chain
 0x00377180,0x00377190,.rodata,mwcc,MotionManager.c,low,1 unit-private items in monotone chain
 0x00377190,0x003771C0,.rodata,mwcc,tu_0017BFE0,low,1 unit-private items in monotone chain
@@ -803,8 +803,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0047C080,0x0047C0BC,.bss,mwcc,tu_00143B80,low,5 unit-private items in monotone chain
 0x0047C0BC,0x0047C0D0,.bss,mwcc,font.c,low,1 unit-private items in monotone chain
 0x0047C0D0,0x0047C0E0,.bss,mwcc,tu_0014FF00,low,2 unit-private items in monotone chain
-0x0047C0E0,0x0047D000,.bss,mwcc,tu_0016B970,low,1 unit-private items in monotone chain
-0x0047D000,0x00483EC0,.bss,mwcc,Weapon.c,low,2 unit-private items in monotone chain
+0x0047C0E0,0x0047CFE0,.bss,mwcc,tu_0016B970,low,1 unit-private items in monotone chain; end corrected by hand in batch 83 (D_0047CFE0 is Weapon's)
+0x0047CFE0,0x00483EC0,.bss,mwcc,Weapon.c,low,2 unit-private items in monotone chain; start corrected by hand in batch 83 (D_0047CFE0 used only by func_0016D330)
 0x00483EC0,0x004841C0,.bss,gcc,libpad_0016F7D0,medium,5 unit-private items in monotone chain
 0x004841C0,0x00484310,.bss,gcc,libmtap_00170F00,medium,3 unit-private items in monotone chain
 0x00484310,0x004C7848,.bss,mwcc,MotionManager.c,medium,11 unit-private items in monotone chain

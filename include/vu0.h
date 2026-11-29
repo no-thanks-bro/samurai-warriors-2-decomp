@@ -561,6 +561,32 @@ static inline f32 vu0Distance2XZ(void *a, void *b)
     return r;
 }
 
+/* ... xy only, squared (vu0Distance2XZ with y for z; batch 82)         84 / 54 */
+/* SOLVED 0x16C420 (three times) */
+static inline f32 vu0Distance2XY(void *a, void *b)
+{
+    f32 r;
+    __asm__ __volatile__(VU0_NR
+        "lqc2 $vf1, 0x0(%1)\n"
+        "lqc2 $vf2, 0x0(%2)\n"
+        "vsub.xyzw $vf3, $vf2, $vf1\n"
+        "vnop\n"
+        "vnop\n"
+        "vnop\n"
+        "vmuly.x $vf6, $vf31, $vf3y\n"
+        "vnop\n"
+        "vnop\n"
+        "vmulax.x $ACC, $vf3, $vf3x\n"
+        "vmaddy.x $vf4, $vf6, $vf3y\n"
+        "vnop\n"
+        "vnop\n"
+        "vnop\n"
+        "qmfc2.ni $9, $vf4\n"
+        "mtc1 $9, %0\n"
+        VU0_RE : "=f"(r) : "r"(a), "r"(b) : "memory", "$9");
+    return r;
+}
+
 /* mfc1 t0,x; qmtc2.ni t0,vf1; vsqrt Q,vf1x; vwaitq; cfc2.ni t0,vi22; mtc1 t0,r
  *                                                                    21 / 18 */
 /* SOLVED 0x3358B0 */

@@ -31,6 +31,7 @@
 #include "MotionManager.h"
 #include "FlagModel.h"
 #include "font.h"
+#include "Weapon.h"      /* func_0016BFF0 / func_0016C0A0 (batch 83) */
 
 /* the interpolator StLerp (0x14, the same layout as Bullet.c's BulletLerp / cmnparts.c's
    CpLerp) and the title object StObj D_005C1830 (0x30): SceneTitle.h (batch 71) */
@@ -101,8 +102,6 @@ void func_001C4F30(void);
 void func_0017B090(void);
 void func_001C54A0(void);
 void func_002EC070(void);
-void func_0016BFF0(int a, int w);
-void func_0016C0A0(int a, int b, int w);
 
 void func_002A6680(u8 k);
 u64 func_002A7740(int i, int a);    /* the texture handle of pack image i (func_00104F90) */

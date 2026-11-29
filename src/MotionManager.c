@@ -7,6 +7,7 @@
 #include "MotionManager.h"
 #include "ModelManager.h"
 #include "macros.h"
+#include "Weapon.h"      /* func_0016BEF0 / func_0016BF20 (batch 83) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -335,7 +336,6 @@ void func_0017ACE0(void);
 void func_001C48D0(void);
 void func_001B4ED0(void);
 void func_002EBDE0(void);
-void func_0016BEF0(void);
 void func_00254DF0(void);
 
 //@ func_00177990 0x177990
@@ -417,7 +417,6 @@ void func_00177A20(void) {
 void func_002EC120(void);
 /* func_0017AD60: MotionManager.h (batch 46) */
 void func_00254EC0(void);
-void func_0016BF20(void);
 
 //@ func_00177C30 0x177c30
 void func_00177C30(void) {

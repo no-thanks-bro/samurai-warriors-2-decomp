@@ -60,7 +60,7 @@ typedef struct {
     int f8;   /* 0x8 */
     int fC;   /* 0xC 0xFFFF = none */
 } MdlSlot;
-#define MDL_NUM_SLOTS 0xCE
+/* MDL_NUM_SLOTS (0xCE): include/ModelManager.h (batch 83) */
 
 /* .bss 0x4FC500: 18 entries of 16 bytes */
 typedef struct {
@@ -149,7 +149,7 @@ typedef struct {
     u16 w;   /* 0x14 */
     u16 h;   /* 0x16 */
 } TexHdr;
-extern Model D_00515060[MDL_NUM_SLOTS]; /* .bss 0x515060, one Model per MdlDesc2 */
+/* D_00515060 (the Model per MdlDesc2): include/ModelManager.h (batch 83) */
 extern float D_0039C0E4;               /* .sbss/.sdata (gp) */
 extern float D_0039C0E8;
 /* func_00148780: model.h (batch 46) */
@@ -245,8 +245,6 @@ MdlTex *func_001C42A0(int id) {
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) MdlVec;
 typedef struct { u8 pad[0x50]; MdlVec v[10]; } MdlDirTbl;
 extern MdlDirTbl D_00363120;
-int func_001C50C0(int i, int wait);
-int func_001C5200(int i, int fmt, int area);
 
 /* angle wrapped into [-pi, pi]: returns in an inline (if/else or ?: give other branches) */
 static inline f32 wrap_pi(f32 a) {

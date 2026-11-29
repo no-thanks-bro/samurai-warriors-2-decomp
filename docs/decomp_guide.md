@@ -252,7 +252,7 @@ Shared declarations go to `include/`:
 | `include/macros.h` | `MIN`/`MAX`, `SCE_GS_SET_RGBAQ/UV/XYZ`, `SCE_GS_SET_SCISSOR` (batch 29: RelayCamera.c, MotionManager.c); batch 35: `SCE_VIF1_SET_UNPACK` (effect.c) and `SPR(T, ofs)` inside `#ifndef SPR` (effect.c, SecretsScene.c, tu_00151020.c use it; nine units still define the same text locally, which is harmless - drop the local copy when you touch such a unit) |
 | `include/effect.h` | (batch 35) effect.c functions other units call: `func_001CDB60`, `func_001CE350`, `func_001CE480`, `func_001CEB30` / `func_001CECA0` (int return = the new record), `func_001CEE10(struct FxN2 *, ...)`, `func_001CEF70`, `func_001CF060`, `func_001CF140`, `func_001CF1F0`, `func_001CFB80`, `func_001CFCC0`, `func_001D1F60(struct Fx5765A0 *, u32)`, `func_001D2E10(u32, QVec *)`; batch 40: `int func_001CE5A0(int, struct FxMat *, int)` (effect.c tags its `Mat` as `struct FxMat`), `int func_001CE7B0(int, QVec *, QVec *, int)` (tu_00151020.c dropped its local `void` copy), `func_001CF6C0(u8)`; batch 46: `int func_001CE720(int, QVec *, QVec *, int)` (ModelSugo6.c); batch 60: `extern void *D_0057E1B0[]`, `func_001CF320` (PartsSugo6.c), `func_001CF4E0(int)` (StateBattle.c); only the struct tags are declared, the record types stay in effect.c (callers with their own blocks cast: `(struct Fx5765A0 *)D_00582EB0`) |
 | `include/linkdata.h` | file.c's interface: `LinkEntry`, `LinkHeader`, `FileState` + `D_0043F460`, the LINKDATA loader `func_001026A0` (125 calls), entry size `func_00102650`, `func_00102850`, read status `func_00102930(int)` / `func_00102960`; the allocator `func_00102D00` / `func_00102D80(align, size)` / free `func_00102E90` |
-| `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c); batch 26: `MdlObj20` (0x20) + `func_00147B70` / `func_00147B90(void *, MdlObj20 *)` (ModelManager.c, MotionManager.c); batch 46 (ModelSugo6.c): `ModelInst` fields `f32 m120[4][4]` (the instance matrix at 0x120, kept 4-aligned so the struct's alignment does not change), `u8 f166` (was `s8`; ModelManager.c only stores it) and `u8 f167`; `func_00148780(Model *)` / `func_00149960(ModelInst2 *, 3 light tables)` (moved from ModelManager.c), `func_0014FD40(ModelInst *)` (Bullet.c now `typedef ModelInst BulletInst;`), `func_0014FF00(3 light tables)` |
+| `include/model.h` | `Model` (0x30, `f8` set-up word) / `ModelInst` (0x170, `used` bit at 0x168) / `ModelInst2` (0x220, `used` bit at 0x20C) and their functions `func_00148500`..`func_00150070`, `func_001480D0`/`func_001480E0` (HorseModel.c, FlagModel.c, ModelManager.c); batch 26: `MdlObj20` (0x20) + `func_00147B70` / `func_00147B90(void *, MdlObj20 *)` (ModelManager.c, MotionManager.c); batch 46 (ModelSugo6.c): `ModelInst` fields `f32 m120[4][4]` (the instance matrix at 0x120, kept 4-aligned so the struct's alignment does not change), `u8 f166` (was `s8`; ModelManager.c only stores it) and `u8 f167`; `func_00148780(Model *)` / `func_00149960(ModelInst2 *, 3 light tables)` (moved from ModelManager.c), `func_0014FD40(ModelInst *)` (Bullet.c now `typedef ModelInst BulletInst;`), `func_0014FF00(3 light tables)`; batch 83 (Weapon.c): `ModelInst.f164` / `f165` (u8; were `pad164[2]`), `ModelInst2.f1E8` (int), `func_001499F0(ModelInst2 *, Model *, int)`; func_0014FBE0 is deliberately NOT in it (Weapon.c needs `u8 k`, effect.c `int k` - §6 "Weapon") |
 | `include/sc_ubase.h` | `UBaseRec`, the record table `D_004C7850` and block `D_004C784C` (sc_ubase.c); batch 31: `func_0019A710` / `func_0019A730` (free / load, sc_ctrl.c); batch 33: `UBaseRec.f07` / `f09` (sc_ctrl.c 0x1833B0); batch 37: `int func_0019A520(u32)` (sc_ctrl.c) |
 | `include/sc_sysmsg.h` | (batch 31) `func_002486C0` / `func_002486E0` (free / load the system message file, sc_ctrl.c) |
 | `include/SeManager.h`, `HorseModel.h`, `ModelManager.h`, `SecretsScene.h`, `tu_0017BFE0.h`, `ObjAction.h`, `SceneLoading.h`, `saveload.h`, `Field.h`, `StateConfig.h`, `tu_00161620.h`, `RelayCamera.h` | functions / variables of those units that other C units use (batch 29: `StateConfig.h` `func_001EAC80` for StateInitialize.c, `tu_00161620.h` `func_001616B0(QVec *, void *)` for tu_00151020.c, `ModelManager.h` `func_001C4970` for MotionManager.c, `RelayCamera.h` `Vec4s` + `func_00343BA0(Vec4s *, int, float)` for Field.c, `Field.h` `func_00190350(u8)` for ObjAction.c; `ObjAction.h`: `int func_002BB320(int)`, StgTexture.c, batch 31 `func_002BB340(int, int)` (sc_ctrl.c), batch 37 `func_002BA080(int, u8)` (sc_ctrl.c); batch 24: `func_002B9E70(u8 *)` / `func_002B9FC0` / `func_002BA170(int, u8 *, u8 *, QVec *, f32 *)` for Field.c (ObjAction.c's `OaVec` is `typedef QVec OaVec;`); `ModelManager.h`: `func_001C5C10` for Bullet.c (and effect.c, batch 35), `func_001C5D80`; batch 56 (SceneTitle.c, moved from ModelManager.c's local list): `void func_001C40D0(void)`, `int func_001C4BD0(int i, int alt, int wait)`, `int func_001C4CF0(int i)`, `void func_001C5490(void)`; `SecretsScene.h`: `func_001FA680` / `func_001FA210` / `func_001FA700` / `func_001FAA80`, `int func_001FA4E0(void)` (batch 26, MotionManager.c); `SeManager.h`: the volume setters `func_002446F0(u8)` / `func_00245070(u8)` / `func_00245A50(int)`, and for im_manager.c `D_0039C678`, `func_00244110` / `func_00244260` / `func_00244840`; `tu_0017BFE0.h`: `func_0017C270(u8, int)` / `func_0017C2C0(u8)` / `int func_0017C250(void)` for StateConfig.c; `saveload.h` (batch 23): `func_0031FD10` / `func_0031FDF0` / `func_00322530` (StateInitialize.c, StateConfig.c), `int func_00322300` / `int func_00322ED0` / `func_00323100`; `Field.h` (batch 23): `u16 func_0018FA80(s8 *, s8 *, int)` for sc_ubase.c, batch 33: `int func_0018FB90(u8 *, int, u8)` / `int func_0018FF00(u8 *, int, u8)` for sc_ctrl.c 0x18A400 (FF00 moved from Field.c's local list); batch 24: the direction tables `const int D_003772E0[8]` / `D_00377300[8]` (StgTexture.c, Field.c); batch 75: `SceneLoading.h` `func_00355010(int, int)` (StateDemo.c dropped its copy, StatePreBattle.c; SceneLoading.c includes its header now)) |
@@ -273,7 +273,8 @@ Shared declarations go to `include/`:
 | `include/BriefingCmnParts.h`, `StateBattle.h`, `StgTexture.h`, `ev_config.h`, `tu_001DDC50.h` | (batch 60, one or a few prototypes each) `func_0031DD50` (StateShop.c), batch 63 `func_0031DD70(..., u8 h)` (ScenePreBattle.c), batch 65 `func_0031DD00` (StateShop.c); `func_001DABD0` (StateDemo.c); `func_001FCB90` (asm; RelayCamera.c, StateBattle.c); `func_00217750`; `int func_001DE640(int *, float)` / `func_001DE780` (asm) / `int func_001DE880(float)` (StateBattle.c), batch 65 `func_001DDC50(int)` (asm; StateBattle.c). Also batch 60: `SeManager.h` `int func_00244080` / `func_002445C0` (StateShop.c), batch 65 `func_002440B0(int)` (StateShop.c), `SecretsScene.h` `func_001FA2B0` / `int func_001FA370(float)` / `int func_001FA550` / `int func_001FA5E0(int)` / `int func_001FA660` (StateBattle.c) |
 | `include/sugoroku.h` | (batch 55) the board-game state block `D_005BE140` (`extern u8 []`, owner tu_0028AFD0 is asm) + `SG_GAME`, its per-player records `SgPl` (0x30 at 0x2E50) / `SgGame` (`ord[4]` at 0x313A) and the bit byte `SgBits`; ModelSugo6.c and PartsSugo6.c (both still match). The turn bytes at 0x5C127A stay unit-local: ModelSugo6 needs incomplete arrays, PartsSugo6 one struct (`SgTurn`). effect.c still declares `extern u8 D_005BE140[]` itself (same type) |
 | `include/MotionManager.h` | (batch 26) the effect object `Eff` (0xC0) + pool `D_004BD2F0[]` + `Eff *func_001776A0(void)` (tu_00151020.c), the flag bytes `Flags4C4360 D_004C4360` / `D_004C45A0` (SecretsScene.c); batch 46: `void func_0017AD60(void)` (ModelSugo6.c); batch 56: `int func_0017ADF0(int i, int b, int w)` / `int func_0017AEF0(int i)` (SceneTitle.c, moved from MotionManager.c's local list); batch 60: `func_00177A20`, `func_00177C30`, `func_00178CC0(int)` (asm), `func_00179AD0` (RelayCamera.c, StateBattle.c); batch 67: the camera as an incomplete type, `typedef struct MmCam MmCam;` (the layout stays in MotionManager.c as `struct MmCam {...}`) and `func_00179EC0(MmCam *)` / `func_0017A020(MmCam *, int)` / `func_0017A1F0(MmCam *)` - the old conflict (`Camera *` in RelayCamera.c, `void *` in PartsSugo6.c / effect.c / StateBattle.c) is closed by casts at the calls (`(MmCam *)&D_005F31A0`, `(MmCam *)s`, `(MmCam *)D_00524CE0`, `(MmCam *)&D_004C4130[k]`; same code); `func_001769A0(int)` / `func_00177CB0(f32)` / `func_00178440` (asm), `func_00178CA0` / `func_001798F0` / `func_001799A0(int)` (StateBattle.c) |
-| `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers) |
+| `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers); batch 83: `vu0Distance2XY` (next to vu0Distance2XZ; Weapon.c) |
+| `include/Weapon.h` | (batch 83, new; Weapon.c includes it) `func_0016BEF0` / `func_0016BF20` (MotionManager.c), `int func_0016BFF0(int k, int wait)` / `int func_0016C0A0(int k, int fmt, int area)` (SceneTitle.c had `void` copies; it ignores the results - same code). Also batch 83, `ModelManager.h` now includes `model.h` and has `MDL_NUM_SLOTS`, `extern Model D_00515060[]`, `func_001C50C0` / `func_001C5200` / `ModelInst *func_001C5A30` / `ModelInst2 *func_001C5A80` (moved from ModelManager.c's own list; Weapon.c) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -1857,6 +1858,47 @@ two reads in the original and use this table:
 - *A jump table whose low entries go to the default* (entries 0 and 4 and 7..21 = the after-switch
   block): write the empty cases `case 0: case 4: case 7: ... case 21: break;`.
 
+**Weapon (batch 82; docs/notes/batch82.md; promoted in batch 83)**
+- *Two spellings of one range test stop a CSE*: the original recomputes `k - 0x3C` in a second
+  if-chain right after a first chain computed it; with one spelling in both chains MWCC reuses
+  the first result (one instruction short, then a pad nop at the loop label: 93%). `(u32)(k - lo)
+  <= hi - lo` (signed subtraction, cast; `WP_IN`) in the test chain and `k - (u32)lo <= hi - lo`
+  (unsigned subtraction; `WP_INU`) in the count chain are not merged (func_0016D330 MATCH). `(u32)k
+  - lo` also stops it but adds an `andi 0xFF` of the u8 member; an inline taking `k` does not stop
+  it (the parameter is propagated first). `(u32)(k - 0x30) <= 7` gives `sltiu at`, `< 8` `sltiu v1`.
+- *Two independent multi-use float locals: the LATER statement's chain is issued first*: `dx = b->x
+  - a->x; dy = b->y - a->y;` gives the original's dy-first loads and registers (func_0016C420; the
+  other order 81.8%). A volatile pin or a two-definition local did not help there - for such a
+  pair try the swapped statement order first.
+- *Float tests with one `return` at the end*: `int ret = 0;`, nested / `&&` tests setting `ret =
+  1;` and one `return ret;` give the original's `bc1t end` straight to the shared `jr ra` (an early
+  `return 0;` per test gave `bc1f; b end; daddu v0, 0` stubs, 16 instructions more); an assignment
+  inside the test (`else if (0.0f == (dy = b->y - a->y))`) keeps the order. A repeated `r->x + r->z`
+  expression instead of an `x2` local changed only the FPR colouring - and matched (func_0016C5B0).
+- *A copy loop as a `static inline` forms its two addresses in the other order*: `static inline
+  void keep(WpRec *r) { int i; for (..) vu0CopyVector(&r->old[i], &r->cur[i]); }` computes src
+  before dst; the same loop in the body or as a block macro `#define WP_KEEP(r) { int k; for (k =
+  0; k < 2; k++) vu0CopyVector(&(r)->old[k], &(r)->cur[k]); }` computes dst first, as the original
+  (func_0016DCC0: seven loops at once).
+- *A block-local pointer declared with an initializer fixed a swapped s-register pair*: in one loop
+  the original's count was in s3 and the record pointer in s4, ours the other way with the
+  function-scope `r`; `WpRec *q = w->r58[i];` declared in that loop body gave the original (the
+  declaration order of the function's locals - 6 orders - changed nothing). Worth one try in the
+  colouring class.
+- *`p->m = a = f();`* (chained) stores the call result from v0 in the branch delay slot (`bnez s5;
+  sw v0, ..`); `a = f(); p->m = a;` stores from the s-register copy.
+- *Static callees confirmed again* (the batch 80 rule): func_0016D330 keeps t0 / t1 / a1 / v0
+  across `jal func_0016C1B0`, func_0016DCC0 keeps v0 / a0 / f13 across `jal func_0016C250` (then
+  `jal func_0016DB50; mov.s f12, f13` with no a0 set-up) - both callees `static`, defined above.
+- *1-bit bitfields*: set to 0 = `andi rX, zero, 1; sll rX, n` (not folded), set to 1 = `daddiu rX,
+  zero, 1` - plain `x.b = 0;` / `x.b = 1;`; an `int` parameter stored into an `s8 : 1` field is
+  sign-extended (`dsll32 24; dsra32 24`) before the `andi 1`.
+- *A shared prototype whose `u8` parameter changes another caller*: model.h's func_0014FBE0 (a
+  bone matrix) needs `u8 k` for Weapon (the callee's `andi`; the callers mask `i + 2`), but with
+  `u8` effect.c's func_001CCC00 moves its `lbu a1` out of the `jal` delay slot (97.8%), so each
+  unit keeps its own local declaration (batch 83; the test of batch 77's func_0031DC50 rule came
+  out the other way here).
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
@@ -2070,7 +2112,7 @@ gives its exact instruction sequence):
 | `lq a3/t0/t1; vadd.xyz vf2; sqc2 vf2, 0x30` | `vu0TransMatrix` |
 | `lq a2/a3/t0/t1, 0..0x30(s)` then four `sq` (no COP2) | `vu0CopyMatrix` (batch 10) |
 | `vftoi4.xyzw vf2, vf1` | `vu0FTOI4Vector` |
-| `$vf31` + runs of `vnop` | distance helpers: `vmuly.x vf5` present = xyz, absent = xz; `cfc2.ni t1,vi22` at the end = with sqrt, `qmfc2.ni t1,vf4` = squared |
+| `$vf31` + runs of `vnop` | distance helpers: `vmuly.x vf5` present = xyz, absent = xz; `cfc2.ni t1,vi22` at the end = with sqrt, `qmfc2.ni t1,vf4` = squared; `vmuly.x vf6, vf31, vf3y` + `vmaddy.x` (y where xz has z) = `vu0Distance2XY` (batch 82/83, Weapon 0x16C420) |
 | `mfc1 t0; qmtc2.ni t0,vf1; vsqrt; vwaitq; cfc2.ni t0,vi22` | `vu0Sqrt` |
 | `mfc1 t1; qmtc2.ni t1,vf1; ...; vcallms N` | `vu0MicroN` by the immediate (00/10/20/30 scalars, 40/50 vectors -> matrix, 60/70/80 matrix rotate) |
 | `mfc1 t1` *before* `lqc2 vf4/vf5` | second family: `vu0ClampVector`, `vu0GrowBoxXZ` |

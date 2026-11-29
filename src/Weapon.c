@@ -1,5 +1,5 @@
 /* Weapon.c -- 0x16BDA0-0x16E910 (23 functions, 0x2B70 bytes).
-   Staging copy (harness only, not in the build; batch 82): the character weapons. A weapon
+   The character weapons (written in batch 82 as staging, promoted in batch 83). A weapon
    object `Wp` (0x70, cleared by func_0016D310, set up by func_0016D330, released by
    func_0016D940, updated by func_0016DCC0) owns a model instance and up to four "blade"
    records `WpRec` (0xB0) taken from the pool D_0047D000[0xA0]; a record holds a start point
@@ -8,13 +8,10 @@
    func_00211270). Two LINKDATA tables (1/0x14F: 0x20-byte model id lists, 1/0x150: 0x30-byte
    blade definitions) are loaded by func_0016BDA0; D_00483E00 is a per-weapon-model "loaded"
    flag array (func_0016C0A0 sets it, func_0016C170 reads it).
-   Functions in address order; a function still in asm is a placeholder comment.
-   Notes: docs/notes/batch82.md.
+   Notes: docs/notes/batch82.md, docs/notes/batch83.md.
 
-   Status: 22 of 23 functions MATCH (harness, --data clean: "Weapon.c"): all 20 under 0x400
-   bytes, func_0016D330 (0x560) and func_0016DCC0 (0xC50). func_0016C7B0 (0xB60) is still asm
-   (not attempted: session cap). Statics: func_0016C1B0, func_0016C250 (their callers keep
-   t-registers / v0 / a0 / f13 across the calls). No pragmas.
+   Statics: func_0016C1B0, func_0016C250 (their callers keep t-registers / v0 / a0 / f13
+   across the calls). No pragmas.
 
    Data (docs/notes/batch82.md):
      .sbss   0x39C494-0x39C4A0: D_0039C494 (model id lists), D_0039C498 (blade table),
@@ -28,8 +25,10 @@
 #include "common.h"
 #include "types.h"
 #include "linkdata.h"       /* func_001026A0 / 0x102650 / 0x102E90 */
-#include "model.h"          /* Model, ModelInst, ModelInst2, func_00150070 */
-#include "vu0.h"
+#include "model.h"          /* Model, ModelInst, ModelInst2, func_00150070, func_001499F0 */
+#include "ModelManager.h"   /* D_00515060, func_001C50C0 / 0x1C5200 / 0x1C5A30 / 0x1C5A80 */
+#include "vu0.h"            /* vu0Distance2XY (batch 83) */
+#include "Weapon.h"
 
 /* func_00118950 (fill), QVec: include/types.h */
 
@@ -116,17 +115,10 @@ extern u32 D_0039C49C;          /* .sbss */
 extern WpSeg D_0047CFE0;        /* .bss */
 extern WpRec D_0047D000[0xA0];  /* .bss */
 extern u8 D_00483E00[0x85];     /* .bss */
-extern Model D_00515060[0xCE];  /* .bss, ModelManager.c (MDL_NUM_SLOTS) */
 
-/* ModelManager.c (its own forward declarations / definitions) */
-int func_001C50C0(int i, int wait);
-int func_001C5200(int i, int fmt, int area);
-ModelInst *func_001C5A30(void);
-ModelInst2 *func_001C5A80(void);
-/* tu_0014FF00 / tu_00147B30 (asm) */
-void func_001499F0(ModelInst2 *p, Model *m, int a);
-QVec *func_0014FBE0(void *mdl, u8 k);   /* the model's bone matrix k (u8: andi in the callee;
-                                           effect.c declares void *func_0014FBE0(int, int)) */
+/* tu_00147B30 (asm): the model's bone matrix k. Unit-local on purpose (batch 83): u8 from the
+   callee's andi; effect.c's caller needs `int k` (model.h) */
+QVec *func_0014FBE0(void *mdl, u8 k);
 /* tu_00210B60 (asm): the trail objects */
 void func_002111B0(WpTrail *t);
 void func_00211270(WpTrail *t, QVec *m, int b);
@@ -142,8 +134,6 @@ void func_0016D940(Wp *w);
  * not CSE'd with each other (one spelling for both chains reuses the first result). */
 #define WP_IN(k, lo, hi) ((u32)((k) - (lo)) <= (hi) - (lo))
 #define WP_INU(k, lo, hi) ((k) - (u32)(lo) <= (hi) - (lo))
-
-#define WP_I2_1E8(m) (*(int *)&(m)->pad[0x1E8])   /* ModelInst2 + 0x1E8 (model.h: pad) */
 
 /* the 0x85 model flags (func_0016BDA0, func_0016BF20) */
 static inline void wp_clr_flags(void) {
@@ -163,33 +153,6 @@ static inline WpRec *wp_alloc(void) {
         }
     }
     return NULL;
-}
-
-/* |b - a|^2 in x / y (vu0Distance2XZ with y for z): lqc2 vf1,(a); lqc2 vf2,(b);
- * vsub.xyzw vf3,vf2,vf1; vnop x3; vmuly.x vf6,vf31,vf3y; vnop x2; vmulax.x ACC,vf3,vf3x;
- * vmaddy.x vf4,vf6,vf3y; vnop x3; qmfc2.ni t1,vf4; mtc1 t1,r   (func_0016C420, three times) */
-static inline f32 wp_Distance2XY(void *a, void *b)
-{
-    f32 r;
-    __asm__ __volatile__(VU0_NR
-        "lqc2 $vf1, 0x0(%1)\n"
-        "lqc2 $vf2, 0x0(%2)\n"
-        "vsub.xyzw $vf3, $vf2, $vf1\n"
-        "vnop\n"
-        "vnop\n"
-        "vnop\n"
-        "vmuly.x $vf6, $vf31, $vf3y\n"
-        "vnop\n"
-        "vnop\n"
-        "vmulax.x $ACC, $vf3, $vf3x\n"
-        "vmaddy.x $vf4, $vf6, $vf3y\n"
-        "vnop\n"
-        "vnop\n"
-        "vnop\n"
-        "qmfc2.ni $9, $vf4\n"
-        "mtc1 $9, %0\n"
-        VU0_RE : "=f"(r) : "r"(a), "r"(b) : "memory", "$9");
-    return r;
 }
 
 #define WP_MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -369,7 +332,7 @@ int func_0016C420(QVec *p, QVec *a, QVec *b, f32 rad) {
     f32 t;
     f32 d3;
     QVec q;
-    if (!(r2 < wp_Distance2XY(p, a)) || !(r2 < wp_Distance2XY(p, b))) {
+    if (!(r2 < vu0Distance2XY(p, a)) || !(r2 < vu0Distance2XY(p, b))) {
         return 1;
     }
     dx = b->x - a->x;
@@ -378,7 +341,7 @@ int func_0016C420(QVec *p, QVec *a, QVec *b, f32 rad) {
     if (0.0f <= t && !(1.0f < t)) {
         q.x = a->x + dx * t;
         q.y = a->y + dy * t;
-        d3 = wp_Distance2XY(p, &q);
+        d3 = vu0Distance2XY(p, &q);
         if (!(r2 < d3)) {
             ret = 1;
         }
@@ -421,7 +384,7 @@ int func_0016C5B0(QVec *r, QVec *a, QVec *b) {
     return ret;
 }
 
-/* func_0016C7B0: asm */
+INCLUDE_ASM("asm/nonmatchings/Weapon", func_0016C7B0);
 
 //@ func_0016D310 0x16D310
 void func_0016D310(Wp *w) {
@@ -497,7 +460,7 @@ int func_0016D330(Wp *w, int kind, int f49, int big, int two, int skip) {
         }
         a->used = 1;
         func_00150070(a, &D_00515060[kind]);
-        a->pad164[1] = w->f49;
+        a->f165 = w->f49;
     }
     w->b0 = 1;
     w->b1 = 0;
@@ -531,7 +494,7 @@ void func_0016D940(Wp *w) {
     int i;
     if (w->mdl.p != NULL) {
         if (w->big) {
-            WP_I2_1E8(w->mdl.b) = 0;
+            w->mdl.b->f1E8 = 0;
             w->mdl.b->used = 0;
         } else {
             w->mdl.a->f160 = 0;
