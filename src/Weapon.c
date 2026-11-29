@@ -10,8 +10,10 @@
    flag array (func_0016C0A0 sets it, func_0016C170 reads it).
    Notes: docs/notes/batch82.md, docs/notes/batch83.md.
 
-   Statics: func_0016C1B0, func_0016C250 (their callers keep t-registers / v0 / a0 / f13
-   across the calls). No pragmas.
+   All 23 functions in C (func_0016C7B0 batch 83). Statics: func_0016C1B0, func_0016C250,
+   func_0016C420, func_0016C5B0 (their callers keep t-registers / v0 / a0 / a1 / f13 across
+   the calls). No pragmas. Bullet.c keeps its own declaration of func_0016C7B0 (it passes an
+   int as `out`).
 
    Data (docs/notes/batch82.md):
      .sbss   0x39C494-0x39C4A0: D_0039C494 (model id lists), D_0039C498 (blade table),
@@ -19,8 +21,8 @@
      .bss    0x47D000-0x483E00 the record pool D_0047D000[0xA0], 0x483E00 the flags
              D_00483E00[0x85] - externs; D_0047CFE0 (a WpSeg, 0x47CFE0, inside the file map's
              tu_0016B970 range, but Weapon's func_0016D330 is its only user) - extern
-     .rodata 0x376F08-0x376F18: "Weapon.c" (func_0016BDA0 only); the file map's end 0x376F40
-             is wrong (0x376F18 is libpad's "libpad: Module version mismatch ") */
+     .rodata 0x376F08-0x376F18: "Weapon.c" (func_0016BDA0 only; the file map's end was
+             corrected in batch 83: 0x376F18 is libpad's string) */
 
 #include "common.h"
 #include "types.h"
@@ -157,6 +159,17 @@ static inline WpRec *wp_alloc(void) {
 
 #define WP_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define WP_MIN(a, b) ((a) > (b) ? (b) : (a))
+
+/* func_0016C7B0 (batch 83): the five points of a quad projected to two axes, and the bounding
+ * box of the first four (nested macros: the original's double evaluation) */
+#define WP_PT2(a, b) \
+    pt[0].x = q[0].a; pt[0].y = q[0].b; \
+    pt[1].x = q[1].a; pt[1].y = q[1].b; \
+    pt[2].x = q[2].a; pt[2].y = q[2].b; \
+    pt[3].x = q[3].a; pt[3].y = q[3].b; \
+    pt[4].x = q[4].a; pt[4].y = q[4].b;
+#define WP_MIN4(c) WP_MIN(pt[0].c, WP_MIN(pt[1].c, WP_MIN(pt[2].c, pt[3].c)))
+#define WP_MAX4(c) WP_MAX(pt[0].c, WP_MAX(pt[1].c, WP_MAX(pt[2].c, pt[3].c)))
 
 /* number of r58 blades of a weapon kind (func_0016DCC0, twice; func_0016D330 writes the same
  * chain in place) */
@@ -324,7 +337,7 @@ static void func_0016C250(WpRec *r, QVec *m, f32 a, f32 b, f32 c, f32 d) {
 }
 
 //@ func_0016C420 0x16c420
-int func_0016C420(QVec *p, QVec *a, QVec *b, f32 rad) {
+static int func_0016C420(QVec *p, QVec *a, QVec *b, f32 rad) {
     int ret = 0;
     f32 r2 = rad * rad;
     f32 dx;
@@ -350,7 +363,7 @@ int func_0016C420(QVec *p, QVec *a, QVec *b, f32 rad) {
 }
 
 //@ func_0016C5B0 0x16C5B0
-int func_0016C5B0(QVec *r, QVec *a, QVec *b) {
+static int func_0016C5B0(QVec *r, QVec *a, QVec *b) {
     int ret = 0;
     f32 dx;
     f32 dy;
@@ -384,7 +397,54 @@ int func_0016C5B0(QVec *r, QVec *a, QVec *b) {
     return ret;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Weapon", func_0016C7B0);
+//@ func_0016C7B0 0x16c7b0
+int func_0016C7B0(QVec *q, QVec *pos, QVec *out, f32 v, f32 h) {
+    int ret = 0;
+    u32 i;
+    QVec pt[5];
+    QVec r;
+    QVec t;
+    r.x = pos->x - h;
+    r.y = pos->y - v;
+    r.z = 2.0f * h;
+    r.w = v;
+    WP_PT2(x, y)
+    for (i = 0; i < 4; i++) {
+        if (func_0016C5B0(&r, &pt[i], &pt[i + 1])) {
+            break;
+        }
+    }
+    if (i < 4 || (WP_MIN4(y) < r.y && WP_MAX4(y) > r.y + r.w && WP_MIN4(x) < r.x
+                  && WP_MAX4(x) > r.x + r.z)) {
+        r.x = pos->z - h;
+        WP_PT2(z, y)
+        for (i = 0; i < 4; i++) {
+            if (func_0016C5B0(&r, &pt[i], &pt[i + 1])) {
+                break;
+            }
+        }
+        if (i < 4 || (WP_MIN4(y) < r.y && WP_MAX4(y) > r.y + r.w && WP_MIN4(x) < r.x
+                      && WP_MAX4(x) > r.x + r.z)) {
+            WP_PT2(x, z)
+            if (WP_MIN4(y) < pos->z - h && WP_MAX4(y) > pos->z + h && WP_MIN4(x) < pos->x - h
+                && WP_MAX4(x) > pos->x + h) {
+                ret = 1;
+                vu0CopyVector(out, q);
+            } else {
+                vu0CopyVector(&t, pos);
+                t.y = t.z;
+                for (i = 0; i < 4; i++) {
+                    if (func_0016C420(&t, &pt[i], &pt[i + 1], h)) {
+                        ret = 1;
+                        vu0CopyVector(out, &t);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return ret;
+}
 
 //@ func_0016D310 0x16D310
 void func_0016D310(Wp *w) {

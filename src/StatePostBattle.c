@@ -6,11 +6,11 @@
    (func_002C....). Written from scratch as a staging file (batch 74), promoted in batch 77.
    Notes: docs/notes/batch74.md, docs/notes/batch77.md.
 
-   Status: 14 of 19 functions MATCH: the 10 small ones func_0022B490 .. func_0022F5C0 except
-   func_0022BD20 / func_0022BE00, plus func_0022C6A0 (0x5E0), func_0022CC80 (0x320), func_0022CFA0
-   (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0). Parked in nonmatching/StatePostBattle/:
-   func_0022BD20 64.8%, func_0022BE00 85.0%. Not attempted: func_0022AF30 (0x560), func_0022BEA0
-   (0x540), func_0022DAF0 (0x1AD0). No statics, no pragmas.
+   Status: 15 of 19 functions MATCH: the 10 small ones func_0022B490 .. func_0022F5C0 except
+   func_0022BD20 / func_0022BE00, plus func_0022AF30 (0x560, batch 83), func_0022C6A0 (0x5E0),
+   func_0022CC80 (0x320), func_0022CFA0 (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0).
+   Parked in nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BE00 85.0%, func_0022BEA0
+   43.4% (batch 83). Not attempted: func_0022DAF0 (0x1AD0). No statics, no pragmas.
 
    Data (docs/notes/batch74.md):
      .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The original reaches
@@ -268,6 +268,7 @@ extern int D_005C50BC[];
 extern int D_005C5418[];        /* ScenePreBattle.c W.f328 */
 extern u8 D_004E0FF2[];         /* D_004DEAB0 + 0x2542: bit array */
 extern u8 D_004E0FF9[];         /* D_004DEAB0 + 0x2549 */
+extern u32 D_004CA8B8[];        /* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 point pairs; func_0022AF30) */
 
 /* ---- functions ---- */
 
@@ -286,6 +287,7 @@ void func_002C8960(void);
 void func_002CC990(void);
 void func_001A7570(void);
 void func_00310830(int id, u8 *p);
+void func_00310490(int ch, u8 *p);          /* (func_0022AF30; func_00310BC0: types.h, batch 83) */
 void func_0017C2F0(int a, int b, int c);
 void func_002C2FA0(void *a, void *b, int ch, int d, u32 e);    /* u32 e: W.f30 loaded first */
 void func_002C5FC0(void *a, int p, SpoE *e);
@@ -300,13 +302,15 @@ void func_001A3880(void);
 void func_00311E40(SpoPl *p, int chara);    /* (StateShop.c ShopPl *, StatePreBattle.c SpbPl *) */
 
 /* this unit, defined later or still asm */
-void func_0022AF30(int p);
 int func_0022BD20(int p);
 
 /* ---- helpers ---- */
 
 /* upper clamp (float: `c.le.s v, m; bc1t` to the v arm) */
 #define SPO_CLGT(v, m) ((v) > (m) ? (m) : (v))
+/* the game's MIN / MAX (func_0022AF30: nested, the inner one evaluated twice) */
+#define SPO_MIN(a, b) ((a) > (b) ? (b) : (a))
+#define SPO_MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* request mode m unless one is pending (StateBattle.c, StatePreBattle.c) */
 static inline void mode_req(int m) {
@@ -337,7 +341,73 @@ static inline int spo_dd(void) {
     return D_004E2DDC[D_004E2FA8[0] % 5];
 }
 
-INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022AF30);
+//@ func_0022AF30 0x22af30
+void func_0022AF30(int p)
+{
+    f32 t = 60.0f * (u32)D_004CA8AC[0][0x29];
+    f32 u = D_004E2FAC[0] / 60.0f;
+    SpoC *c = &W.c[p];
+    SpoSnap *const sn = &D_004E235C;
+    SpoStat *st = &sn->c[p].st;
+    f32 a;
+    f32 b;
+    int m;
+    int r;
+    u8 q;
+    int i;
+
+    c->f9C = 0;
+    for (i = 0; i < 9; i++) {
+        c->f00[i] = func_00310BC0(SPOGS->pl[p].chara, i);
+    }
+    c->f24 = st->lv + 1;
+    c->f28 = st->exp;
+    c->f2C[0] = st->f00;
+    c->f2C[1] = st->f04[0];
+    c->f2C[2] = st->f04[1];
+    c->f2C[3] = st->f04[2];
+    c->f2C[4] = st->f04[3];
+    c->f2C[5] = st->f04[4];
+    c->f2C[6] = st->f04[5];
+    c->f2C[7] = st->f04[6];
+    func_00310490(SPOGS->pl[p].chara, c->f4C);
+    c->f74 = D_004E0BF8[0];
+    c->f7C = c->f74 - sn->money;
+    r = st->lv / 3;
+    c->f95 = r > 6 ? 6 : r;
+    q = SPOGS->chara[SPOGS->pl[p].chara].st.lv / 3;
+    c->f96 = q > 6 ? 6 : q;
+    c->f80 = SPOGS->pl[p].f04;
+    c->f88 = SPOGS->pl[p].f0C;
+    c->f84 = D_004E2FAC[0];
+    a = SPO_MAX(0.0f, SPO_MIN(1000.0f, 1500.0f * ((f32)c->f80 / (f32)D_004CA8B8[0])));
+    b = SPO_MAX(0.0f, SPO_MIN(1000.0f, 2000.0f - 1000.0f * (u / t)));
+    m = SPO_MIN(500, c->f88);
+    { int x3 = (int)SPO_MAX(0.0f, SPO_MIN(1000.0f, (f32)(1000 - m) * m / 250.0f)); c->f8C = c->f90 = x3 + ((int)a + (int)b); }
+    if (c->f8C >= 2500) {
+        c->f94 = 0;
+    } else if (c->f8C >= 2000) {
+        c->f94 = 1;
+    } else if (c->f8C >= 1500) {
+        c->f94 = 2;
+    } else if (c->f8C >= 1000) {
+        c->f94 = 3;
+    } else {
+        c->f94 = 4;
+    }
+    switch (D_004E18C5[0]) {
+    case 0:
+    case 1:
+        c->f78 = c->f8C / 3;
+        break;
+    case 2:
+        c->f78 = c->f8C;
+        break;
+    case 3:
+        c->f78 = c->f8C * 2;
+        break;
+    }
+}
 
 //@ func_0022B490 0x22b490
 void func_0022B490(int p)
@@ -492,6 +562,7 @@ INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BD20);
 /* func_0022BE00: NON-MATCHING (85.0% (register colouring of three temporaries)), best attempt in nonmatching/StatePostBattle/func_0022BE00.c */
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BE00);
 
+/* func_0022BEA0: NON-MATCHING (43.4% (branchy 0 / 1 and the unrolled shift loop's IVs)), best attempt in nonmatching/StatePostBattle/func_0022BEA0.c */
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BEA0);
 
 //@ func_0022C3E0 0x22c3e0

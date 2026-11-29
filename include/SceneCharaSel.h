@@ -16,7 +16,7 @@ void func_002AF680(void);
 /* the unit's cmnparts wrapper: image i at rectangle r, alpha a; c / b go to the callee in
    the opposite order (SceneMugenSel.c) */
 void func_002A93F0(int i, s16 *r, int a, int c, int b);
-void func_002AABA0(s16 *r, int a, int c);           /* mode 0-2 character panel (asm) */
+void func_002AABA0(s16 *r, u8 a, int c);            /* mode 0-2 character panel (u8 a: batch 83) */
 
 /* the phase-0xF choice panel: a is a byte value passed unmasked (u8), sel is masked at each
    use (int); SceneStageSel.c 0x2B6D50 calls it with a u8 local */

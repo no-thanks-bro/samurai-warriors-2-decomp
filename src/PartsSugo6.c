@@ -4,12 +4,13 @@
    into the build in batch 55. Notes: docs/notes/batch45.md, batch47.md, batch51.md, batch53.md,
    select_study.md, batch55.md.
 
-   65 of 87 functions are C. Parked (best attempts as --variants files in
-   nonmatching/PartsSugo6/): func_00298390, func_0029A6F0, func_0029B0B0, func_0029C020.
+   66 of 87 functions are C (func_0029B0B0 batch 83). Parked (best attempts as --variants files
+   in nonmatching/PartsSugo6/): func_00298390, func_0029A6F0, func_0029C020.
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
-   func_0028CE50's and func_0028CD50's int `c` follow their float parameters; func_0028CF00's
+   func_0028CE50's, func_0028CD50's and (batch 83) func_0028CF00's int `c` follow their float
+   parameters (func_0028CF00's only C caller func_0029B0B0 needs it; the other is asm); func_0028CF00's
    and func_0028D090's colour arguments are `u8 *` (as cmnparts.h); func_00105AE0 takes one
    argument. The unit before this one, tu_0028CC60 (0x28CC60-0x28CD50, 2 asm functions on the
    same work block), is probably the start of this file; not merged (batch 55).
@@ -297,7 +298,7 @@ void func_0028CE50(int i, s16 *r, s16 *q, int a, int b, f32 sx, f32 sy, int c) {
 }
 
 //@ func_0028CF00 0x28CF00
-void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, int c, f32 sx, f32 sy) {
+void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, f32 sx, f32 sy, int c) {
     CpBuf *p = PS_PACK;
     void *t = CP_IMG(p, i);
     func_001B0E20(t, t, r[0], r[1], 0, (s16)(r[2] * sx), (s16)(r[3] * sy), q[0], q[1], q[2], q[3],
@@ -1558,8 +1559,35 @@ void func_0029A5C0(int j) {
 /* func_0029A6F0: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_0029A6F0.c */
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A6F0);
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A830);
-/* func_0029B0B0: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_0029B0B0.c */
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029B0B0);
+/* func_0029B0B0 (batch 83): the 8-row list frame. r / q are copied from MWCC's own .sdata
+   templates (0x39C178 / 0x39C180, in this unit's sdata range), the unused rect e is the
+   NULL-tested byte clear of `= {0}` (batch 80), and func_0028CF00 takes its floats before the
+   trailing int (the jal delay slot then holds `a`, the batch 73 rule) */
+typedef struct { s16 x, y, w, h; } PsBox;
+
+//@ func_0029B0B0 0x29b0b0
+void func_0029B0B0(int x, int y, int z, int w, int h, int alpha, int a, u8 sel) {
+    PsBox r = {x + 0xE, y + 6, 0x88, 0x18};
+    PsBox q = {0, 0, 0x88, 0x18};
+    PsBox e = {0};
+    int i;
+    e.x = x;
+    e.y = r.y - 2;
+    e.w = r.w;
+    e.h = r.h + 4;
+    func_001A9110(x, y, z, w, h, alpha, a);
+    func_0030F810(x + 6, y + 6 + sel * 24, z, 0x98, 0x18, alpha, a);
+    for (i = 0; i < 8; i++) {
+        u8 col[4];
+        col[0] = 0x80;
+        col[1] = 0x80;
+        col[2] = 0x80;
+        col[3] = 0x80;
+        func_0028CF00(0xF5, &r.x, &q.x, col, 0, 1.0f, 1.0f, a);
+        r.y += 0x18;
+        q.y += 0x18;
+    }
+}
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029B250);
 /* static: its only caller func_0029C020 keeps t7 live across the call */
 //@ func_0029BA10 0x29BA10

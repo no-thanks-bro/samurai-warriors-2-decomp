@@ -9,9 +9,9 @@
    Status: 18 of 25 functions MATCH (harness, --data clean: the one C literal), 15 of the 16
    functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660, batch 77 from
    batch 76's fix) and func_002AA470 (0x730 VU0, batch 81 from batch 80's fix); 2 parked
-   (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%); 5 large ones not attempted
-   (func_002A9410 0x8A0, func_002A9CB0 0x7C0 VU0, func_002AABA0 0xB00, func_002AC6E0 0xE40 VU0,
-   func_002ADEE0 0x1440). No statics, no pragmas. The parked attempts are in
+   (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83);
+   4 large ones not attempted (func_002A9410 0x8A0, func_002A9CB0 0x7C0 VU0, func_002AC6E0 0xE40
+   VU0, func_002ADEE0 0x1440). No statics, no pragmas. The parked attempts are in
    nonmatching/SceneCharaSel/.
 
    Data (docs/notes/batch70.md):
@@ -257,6 +257,7 @@ void func_002AA470(void)
     }
 }
 
+/* func_002AABA0: NON-MATCHING (97.7% (the text index kept vs the message pointer CSE across the font call)), best attempt in nonmatching/SceneCharaSel/func_002AABA0.c */
 INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AABA0);
 
 /* the character panel (frame, labels, name, the five status bars). The "%s(%s)" call reads

@@ -811,6 +811,7 @@ extern ShopBits D_004E18C8[];
 /* batch 75 (StatePreBattle.c promoted; each moved from the other units' local copies) */
 void func_00311EE0(u8 *l);                  /* item list, tu_00310490, asm (StateShop.c) */
 void func_00311F70(u8 *l);                  /* tu_00310490, asm (StateShop.c) */
+f32 func_00310BC0(int ch, int i);         /* tu_00310490, asm: a character stat as float (ScenePreBattle.c, StatePostBattle.c; batch 83) */
 int func_0030B810(int k, u8 *pos, u8 *cur, u8 m, u8 n);   /* list cursor, tu_0030B0B0, asm (StateShop.c) */
 void func_001B6660(int a, int k);           /* tu_001B5390, asm (StateShop.c) */
 extern int D_004E2E80[];                    /* D_004DEAB0 + 0x43D0: player 0's item, < 0x36 = set (StateShop.c) */

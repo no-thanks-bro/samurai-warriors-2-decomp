@@ -318,7 +318,7 @@ int func_0030C1B0(void *o);
 void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
 void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);
 /* func_0030B610: types.h (batch 71) */
-f32 func_00310BC0(int ch, int i);
+/* func_00310BC0: types.h (batch 83) */
 int func_00311B60(int ch, int i);
 int func_00310510(u8 ch, u8 i);
 void func_00314A80(int x, int y, int a, int k, int b, f32 v);
