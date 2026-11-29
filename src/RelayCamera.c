@@ -71,7 +71,7 @@ typedef struct {
 } RelayCam;
 
 /* func_00105490: types.h (batch 46) */
-extern void func_00105670(u64 *);
+/* func_00105670: types.h (batch 77) */
 /* func_00106170 / func_00106210 / func_001062E0: types.h */
 /* func_00179AD0: MotionManager.h, func_001FCB90: StgTexture.h (batch 60) */
 /* func_00179EC0 / func_0017A1F0: MotionManager.h on MmCam * (batch 67; Camera is cast) */

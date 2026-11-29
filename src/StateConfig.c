@@ -151,7 +151,7 @@ void func_00100EA0(int *a, int *b);
 void func_001EA8C0(int pl, PadW *w);
 int func_001EAAB0(int pl, PadW *w);
 /* func_001EAC80: StateConfig.h */
-void func_00352660(void);
+/* func_00352660: types.h (batch 77) */
 extern int D_005F4200[];    /* .bss (saveload.c: u8[]) */
 
 //@ func_001EA370 0x1ea370

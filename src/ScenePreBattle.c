@@ -305,9 +305,9 @@ int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bull
 int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i of group g */
 u64 func_00107040(u64 h, int id);
 void func_001056F0(u64 *p);
-void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);
+/* func_001ADFA0: types.h (batch 77) */
 void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
-/* func_0031DC50: types.h (batch 71) */
+/* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
 int func_0030C1B0(void *o);
 void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
 void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);

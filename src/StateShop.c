@@ -38,6 +38,7 @@
 #include "BriefingCmnParts.h" /* func_0031DD50 */
 #include "SceneMugenSel.h" /* func_00326250, func_00326E30 / 0x326EE0 / 0x326FC0 / 0x3270C0 */
 #include "cmnparts.h"     /* func_001B2840 */
+#include "StateShop.h"     /* func_002E60D0 (checked against its header) */
 #include "ScenePreBattle.h" /* func_002DA280 */
 #include "SceneStageSel.h"  /* func_002B6C40 */
 #include "sc_ctrl.h"       /* func_00183090 (batch 71) */
@@ -280,7 +281,7 @@ void func_002E3720(void);       /* parked (nonmatching/StateShop/) */
 int func_002E3A40(int p);
 int func_002E3ED0(int p);
 /* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
-void func_002E60D0(int p);
+/* func_002E60D0: StateShop.h (batch 77) */
 
 /* scratchpad LCG (0x7000015C) */
 static inline u32 shop_rand(void) {

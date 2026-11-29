@@ -733,7 +733,7 @@ void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_
 int func_00323850(int a, u8 b);             /* price, tu_00323850, asm (ScenePreBattle.c, SceneMugenSel.c) */
 /* batch 71 (SceneMugenSel.c 0x3246D0 / 0x323DE0; each moved from ScenePreBattle.c's local copy) */
 int func_003238C0(int a, u8 b);             /* tu_00323850, asm */
-void func_0031DC50(int i, int x, int y, int z, int k, int alpha);    /* tu_0031D9C0, asm */
+void func_0031DC50(int i, int x, int y, int z, int k, u8 alpha);     /* tu_0031D9C0, asm; u8 alpha (batch 77: SceneCharaSel 0x2AB6A0 needs it, every other caller passes 0x80) */
 void func_0030B610(void *buf, int x, int y, int k, int a, int c, f32 sc);  /* text, tu_0030B0B0, asm */
 extern char *D_00397810[];                  /* .rodata string pointer table (tu_002F9D10's range) */
 /* the message table (StatePreBattle.c's .rodata; saveload.c, SceneMugenSel.c): entries 0..0x2D
@@ -765,5 +765,17 @@ void func_0019E2E0(int a);                  /* tu_0019E2E0, asm (StateDemo.c) */
 char *func_0019D120(char *buf, int id);     /* name into buf, tu_0019D020, asm (SceneCharaSel.c) */
 extern u8 D_004E5BCC[];                     /* game-state byte (SceneChapterTitle.c) */
 void func_0034C130(void);                   /* tu_0034B300, asm (tu_0023C8C0.c) */
+/* batch 77 (StatePostBattle.c promoted; each moved from the other units' local copies) */
+extern u8 D_004E186E[];                     /* .bss bit array (sc_ctrl.c func_00187290) */
+extern int D_004E2F98[];                    /* game-state words (sc_ctrl.c) */
+extern int D_004E2FC8[];                    /* counters capped at 9999999 (sc_ctrl.c func_00188340) */
+extern s16 D_004E0FF0[];                    /* D_004DEAB0 + 0x2540: highest floor (SceneMugenSel.c) */
+void func_00352660(void);                   /* tu_00352660, asm (StateConfig.c) */
+void func_001A6FD0(void);                   /* tu_001A1EB0, asm (StateDemo.c) */
+int func_001A4460(void);                    /* tu_001A1EB0, asm; StatePostBattle tests the result (StateBattle.c ignores it) */
+void func_00105670(u64 *p);                 /* GS packet, tu_00105100, asm (RelayCamera.c) */
+/* batch 77 (SceneCharaSel.c 0x2AB6A0; moved from the other units' local copies) */
+extern u8 D_0038C9F0[];                     /* another unit's .rodata: square tables, strides 3 and 14 (ModelSugo6.c, PartsSugo6.c) */
+void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD7E0, asm (ScenePreBattle.c) */
 
 #endif /* TYPES_H */

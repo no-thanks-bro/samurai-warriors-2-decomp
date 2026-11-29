@@ -112,7 +112,7 @@ void func_0021CBC0(void);
 void func_00204730(void);
 void func_0021F920(void);
 void func_00255030(void);
-void func_001A4460(void);
+/* func_001A4460: types.h (batch 77; int) */
 void func_002AF830(void);
 Chara *func_0024A580(Chara *c);
 void func_002526A0(int i, int k);

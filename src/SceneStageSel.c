@@ -6,9 +6,10 @@
    records at 0x254A). Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch66.md, batch69.md, batch73.md.
 
-   Status: 33 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
+   Status: 34 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
    func_002B0B50 (0x600), func_002B49C0 (0x470) and the phase switch func_002B5D10 (0xDC0).
-   Parked in nonmatching/SceneStageSel/: func_002B5960 (63.8%), func_002B4460 (97.1%, batch 73).
+   Parked in nonmatching/SceneStageSel/: func_002B5960 (63.8%). func_002B4460 (0x560) matched in
+   batch 77 from batch 76's fix.
    Not attempted: the VU0 functions func_002B1360 (0x9A0), func_002B1D00 (0x1290), func_002B2F90
    (0x14D0). Static: func_002B0670, func_002B06D0, func_002B5B30 (their C callers keep argument /
    temp registers across the calls); everything else global. No pragmas.
@@ -219,7 +220,7 @@ void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
     func_001B1460(W.buf, i, pos, a, b, c, sx, sy);
 }
 
-/* the floats before c / b (batch 73): the same code here, and the caller func_002B4460 (parked)
+/* the floats before c / b (batch 73): the same code here, and the caller func_002B4460
    evaluates its arguments in this order (t1 = b lands in the jal delay slot) */
 //@ func_002B04E0 0x2b04e0
 void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
@@ -512,7 +513,129 @@ INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B1D00);
 
 INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B2F90);
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B4460);
+/* stage st's info record (0x54 / 0x55 in game modes 2 / 3: func_002B0670's remap) */
+static inline Info64 *ss_inf(int st)
+{
+    if (D_004E2DC0[0] == 2) {
+        st = 0x54;
+    } else if (D_004E2DC0[0] == 3) {
+        st = 0x55;
+    }
+    return &D_004C7844[0][st];
+}
+
+/* the stage list panel of phase 4 (scroll, frames, entries, stars, message).
+   `int d = W.top; d = W.cur - d;` (and the same in the first loop): two definitions keep the
+   top load first and d in its register (batch 76 scheduling rule, guide section 6) */
+//@ func_002B4460 0x2b4460
+void func_002B4460(void)
+{
+    SsWork *const w = &W;
+    u8 a;
+    s16 r[4];
+    s16 q[4];
+    u8 buf[0x100];
+    int save;
+    int save2;
+    int i;
+    int y;
+    int n;
+
+
+    {
+        int d = W.top;
+    
+        d = W.cur - d;
+        while (d < 0) {
+            w->top--;
+            d = w->top;
+            d = w->cur - d;
+        }
+        while (d >= 3) {
+            w->top++;
+            d = w->cur - w->top;
+        }
+    }
+    func_001B4EF0(&w->lerp[18], r, &a, 0, 1.0f);
+    r[2] -= 0x4B;
+    r[1] -= 0x12;
+    func_002A7790(r[0], r[1], 0, r[2], r[3], a, 4);
+    q[2] = -1;
+    q[0] = r[0] + 0x10;
+    q[3] = 0xE;
+    q[1] = r[1] + 8;
+    func_002A7550(0x59, q, a, 0, 4);
+    save = D_0047C0A4[0];
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    save2 = D_0047C0CC[0];
+    D_0047C0CC[0] = 0x12;
+    for (i = 0, y = 0; MIN(w->n, 3) > i; i++) {
+        if (w->cur == i + w->top) {
+            func_0030F810(r[0] + 8, r[1] + 0x20 + y, 0, 0xB5, 0x10, 0x80, 4);
+        }
+        func_001B0B10(ss_inf(w->list[i + w->top])->f08, r[0] + 0x10, r[1] + 0x20 + y, 0, 4, 6, 0x80, 16.0f, 16.0f);
+        y += 0x12;
+    }
+    D_0047C0A4[0] = save;
+    D_0047C0A8[0] = save;
+    D_0047C0AC[0] = save;
+    D_0047C0B0[0] = save;
+    D_0047C0CC[0] = save2;
+    func_001B4EF0(&w->lerp[19], r, &a, 0, 1.0f);
+    r[0] -= 0x4B;
+    r[1] -= 0x12;
+    r[2] += 0x4B;
+    r[3] += 0x12;
+    func_002A7F90(r[0], r[1], 0, r[2], r[3], a, 4);
+    q[0] = r[0] + 0x10;
+    q[2] = -1;
+    q[3] = -1;
+    q[1] = r[1] + 0xC;
+    func_002A7550(0x58, q, a, 0, 4);
+    n = ss_inf(w->list[w->cur])->f06;
+    q[0] = r[0] + 0x52;
+    q[1] = r[1] + 0xC;
+    q[2] = -1;
+    q[3] = -1;
+    for (i = 0; i < 8; i++) {
+        if (n >= i) {
+            func_002B04E0(0x101, 0x101, q, 0x80, 1.0f, 1.0f, 0, 4);
+        } else {
+            func_002B04E0(0x101, 0x102, q, 0x80, 1.0f, 1.0f, 0, 4);
+        }
+        q[0] += 0x10;
+    }
+    save2 = D_0047C0CC[0];
+    D_0047C0CC[0] = 0x12;
+    save = D_0047C0A4[0];
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    {
+        int k = ((u8 *)w + 0x1DF)[w->cur];
+
+        for (i = 0; i < 0x28; i++) {
+            if (k == D_0038DCF0[i]) {
+                break;
+            }
+        }
+    }
+    {
+        int j = i + 0x1DC;
+    
+        func_001475B0(D_00388EC0[j], buf, r[2] - 0x20, NULL, NULL);
+    }
+    func_00146630(buf, r[0] + 0x10, r[1] + 0x24, 4, NULL);
+    D_0047C0A4[0] = save;
+    D_0047C0A8[0] = save;
+    D_0047C0AC[0] = save;
+    D_0047C0B0[0] = save;
+    D_0047C0CC[0] = save2;
+}
 
 /* frames -> 1/1000 s, s, min (at 60 frames a second) */
 static inline void ss_hms(int t, int *ms, int *s, int *m)

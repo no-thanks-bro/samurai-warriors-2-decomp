@@ -1,19 +1,16 @@
 /* StatePostBattle.c -- 0x22AF30-0x22FAA0 (19 functions, 0x4B70 bytes).
-   Staging copy (harness only, not in the build; batch 74): the post-battle state (state 0x12
-   of the state table at .rodata 0x374588: init func_0022D460, exit func_0022DA90, update
-   func_0022DAF0, func_0022F5C0, draw func_0022F5D0). It takes the battle result of each
-   player (experience, items, money, the stage record), runs the result pages (W.f04) and
-   draws them through ScenePreBattle-side drawing functions (func_002C....).
-   Functions in address order; a function still in asm is a placeholder comment.
-   Notes: docs/notes/batch74.md.
+   The post-battle state (state 0x12 of the state table at .rodata 0x374588: init
+   func_0022D460, exit func_0022DA90, update func_0022DAF0, func_0022F5C0, draw func_0022F5D0).
+   It takes the battle result of each player (experience, items, money, the stage record),
+   runs the result pages (W.f04) and draws them through ScenePreBattle-side drawing functions
+   (func_002C....). Written from scratch as a staging file (batch 74), promoted in batch 77.
+   Notes: docs/notes/batch74.md, docs/notes/batch77.md.
 
-   Status: 11 of 19 functions MATCH (harness, --data clean): the 10 small ones func_0022B490 ..
-   func_0022F5C0 except func_0022BD20 / func_0022BE00, plus func_0022CFA0 (0x4C0) and func_0022D460
-   (0x630). 5 parked in staging/nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BE00
-   85.0%, and func_0022C6A0 / func_0022CC80 / func_0022F5D0, which are TRUE matches that
-   tools/mwcc_try.py reports as MATCH* (its HI16/LO16 pairing, see the files' headers). 3 large
-   ones not attempted (func_0022AF30 0x560, func_0022BEA0 0x540, func_0022DAF0 0x1AD0).
-   No statics, no pragmas.
+   Status: 14 of 19 functions MATCH: the 10 small ones func_0022B490 .. func_0022F5C0 except
+   func_0022BD20 / func_0022BE00, plus func_0022C6A0 (0x5E0), func_0022CC80 (0x320), func_0022CFA0
+   (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0). Parked in nonmatching/StatePostBattle/:
+   func_0022BD20 64.8%, func_0022BE00 85.0%. Not attempted: func_0022AF30 (0x560), func_0022BEA0
+   (0x540), func_0022DAF0 (0x1AD0). No statics, no pragmas.
 
    Data (docs/notes/batch74.md):
      .bss    0x597C20-0x598480: ONE work block `SpoWork W` (D_00597C20). The original reaches
@@ -32,6 +29,7 @@
 #include "tu_0017BFE0.h"    /* func_0017C150 / 0x17C170 */
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "saveload.h"       /* func_00323100 */
+#include "StateShop.h"      /* func_002E60D0 */
 
 /* ---- types ---- */
 
@@ -261,26 +259,21 @@ extern SpoWork D_00597C20;
 #define W D_00597C20
 
 extern SpoSnap D_004E235C;
-extern u8 D_004E186E[];         /* .bss bit array (sc_ctrl.c) */
-extern int D_004E2FC8[];        /* (sc_ctrl.c) */
-extern int D_004E2F98[];        /* (sc_ctrl.c) */
+/* D_004E186E, D_004E2FC8, D_004E2F98, D_004E0FF0 (highest floor): types.h (batch 77);
+   D_004E2E80 / D_004E2E88 (D_004DEAB0 + 0x43D0 / 0x43D8, the players' items): types.h (batch 75) */
 extern u8 *D_004CA8AC[];        /* (sc_ctrl.c; SeManager.c: Obj4CA8AC *) */
 extern int D_005C50E0[];
 extern int D_005C50DC[];
 extern int D_005C50BC[];
 extern int D_005C5418[];        /* ScenePreBattle.c W.f328 */
-extern int D_004E2E80[];        /* D_004DEAB0 + 0x43D0: player 0's item (StatePreBattle.c) */
-extern int D_004E2E88[];        /* D_004DEAB0 + 0x43D8: player 1's item */
-extern s16 D_004E0FF0[];        /* D_004DEAB0 + 0x2540: highest floor (SceneMugenSel.c) */
 extern u8 D_004E0FF2[];         /* D_004DEAB0 + 0x2542: bit array */
 extern u8 D_004E0FF9[];         /* D_004DEAB0 + 0x2549 */
 
 /* ---- functions ---- */
 
-/* other units (some are used only by the parked functions in staging/nonmatching/StatePostBattle/,
-   which are checked against this file: func_002C5EA0 .. func_002CC990, func_00352660,
-   func_001A6FD0, func_00105670 .. func_002C2810; the func_002C.... page / draw functions are
-   tu_002C2160 (asm), func_00310490 .. 0x311F70 tu_00310490 (asm)) */
+/* other units (the func_002C.... page / draw functions are tu_002C2160 (asm), func_00310490 ..
+   0x311F70 tu_00310490 (asm); func_00352660, func_001A6FD0, func_00105670, func_001A4460: types.h,
+   func_002E60D0: StateShop.h (batch 77)) */
 int func_001A0580(int p, int n, int f);
 int func_001A1B40(int p, int n, int f);
 void func_002C2160(int k);
@@ -291,14 +284,9 @@ void func_002C72D0(SpoD *d);
 void func_002C6960(SpoD *d);
 void func_002C8960(void);
 void func_002CC990(void);
-void func_00352660(void);           /* (StateConfig.c) */
-void func_001A6FD0(void);           /* (StateDemo.c) */
 void func_001A7570(void);
 void func_00310830(int id, u8 *p);
-void func_00105670(u64 *p);         /* (RelayCamera.c) */
-int func_001A4460(void);            /* (StateBattle.c: void) */
 void func_0017C2F0(int a, int b, int c);
-void func_002E60D0(int p);          /* StateShop.c */
 void func_002C2FA0(void *a, void *b, int ch, int d, u32 e);    /* u32 e: W.f30 loaded first */
 void func_002C5FC0(void *a, int p, SpoE *e);
 void func_002C5390(void *a, int p, SpoC *c);
@@ -349,7 +337,7 @@ static inline int spo_dd(void) {
     return D_004E2DDC[D_004E2FA8[0] % 5];
 }
 
-/* func_0022AF30: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022AF30);
 
 //@ func_0022B490 0x22b490
 void func_0022B490(int p)
@@ -498,11 +486,13 @@ void func_0022BC20(int p)
         }
 }
 
-/* func_0022BD20: asm -- PARKED 64.8% (the clamp's second division CSE'd), staging/nonmatching/StatePostBattle/func_0022BD20.c */
+/* func_0022BD20: NON-MATCHING (64.8% (the clamp's second division CSE'd)), best attempt in nonmatching/StatePostBattle/func_0022BD20.c */
+INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BD20);
 
-/* func_0022BE00: asm -- PARKED 85.0% (register colouring of three temporaries), staging/nonmatching/StatePostBattle/func_0022BE00.c */
+/* func_0022BE00: NON-MATCHING (85.0% (register colouring of three temporaries)), best attempt in nonmatching/StatePostBattle/func_0022BE00.c */
+INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BE00);
 
-/* func_0022BEA0: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BEA0);
 
 //@ func_0022C3E0 0x22c3e0
 void func_0022C3E0(int k)
@@ -589,9 +579,188 @@ void func_0022C3E0(int k)
     W.f0C = 2;
 }
 
-/* func_0022C6A0: asm -- PARKED true MATCH, the harness says MATCH* (HI16/LO16 pairing), staging/nonmatching/StatePostBattle/func_0022C6A0.c */
+/* Result page 5 / 6 / 7 step (W.f04 = W.f08): the stage-clear bonus (func_0017C2F0 / func_0017BD10 by the character table D_00378680 + 0x1400), then the mode request by game mode, or the mode step. (batch 74; MATCH since the batch 75 harness pairing fix) */
 
-/* func_0022CC80: asm -- PARKED true MATCH, the harness says MATCH* (HI16/LO16 pairing), staging/nonmatching/StatePostBattle/func_0022CC80.c */
+//@ func_0022C6A0 0x22c6a0
+void func_0022C6A0(void)
+{
+    int p = W.p;
+    SpoC *c = &W.c[p];
+
+    W.f04 = W.f08;
+    W.f854 = 1;
+    D_005C50E0[0] = 0;
+    if (p == 0 && W.f04 == 0) {
+        W.p = 1;
+        D_005C5418[0] = 1;
+        return;
+    }
+    if (W.f04 == 5) {
+        if (func_001A4460()) {
+            int k = 0;
+            SpoTR *t;
+            switch (D_004E2DF0[0]) {
+            case 0: k = 0; break;
+            case 1: k = 1; break;
+            case 2: k = 2; break;
+            case 3: k = 3; break;
+            case 4: k = 4; break;
+            case 5: k = 5; break;
+            case 6: k = 0x18; break;
+            case 7: k = 6; break;
+            case 8: k = 7; break;
+            case 9: k = 8; break;
+            case 10: k = 9; break;
+            case 11: k = 0xA; break;
+            case 12: k = 0x18; break;
+            case 13: k = 0xB; break;
+            case 14: k = 0xC; break;
+            case 15: k = 0xD; break;
+            case 16: k = 0xE; break;
+            case 17: k = 0xF; break;
+            case 18: k = 0x10; break;
+            case 19: k = 0x11; break;
+            case 20: k = 0x12; break;
+            case 21: k = 0x13; break;
+            case 22: k = 0x14; break;
+            case 23: k = 0x15; break;
+            case 24: k = 0x16; break;
+            case 25: k = 0x17; break;
+            }
+            t = &((SpoTbl *)D_00378680)->r[k];
+                        {
+                            int a = D_004E2DC4[0];
+                            func_0017C2F0(3, a, stg_cur());
+                        }
+            if (t->f6 == stg_cur()) {
+                func_0017BD10(0x4C);
+            } else {
+                func_0017BD10(0x4B);
+            }
+            if (SPOGS->f2548[D_004E2DC4[0]].f3 < 2) {
+                SPOGS->f2548[D_004E2DC4[0]].f3 = 2;
+            }
+            mode_req(1);
+        } else {
+            func_002E60D0(0);
+            if (D_004E2F70[0] & 2) {
+                func_002E60D0(1);
+            }
+            if (D_004E2DC0[0] == 0) {
+                if (D_004E2F80[0] == 0) {
+                                        {
+                                            int a = D_004E2DC4[0];
+                                            func_0017C2F0(2, a, stg_cur());
+                                        }
+                }
+                mode_req(3);
+            } else if (D_004E2DC0[0] == 1) {
+                mode_req(4);
+            } else if (D_004E2DC0[0] == 2) {
+                if (c->f98 == 0) {
+                    mode_req(1);
+                } else if (D_004E2FA8[0] - 1 == 99) {
+                    func_0017BD10(0x4C);
+                }
+            } else {
+                mode_req(1);
+            }
+        }
+    } else if (W.f04 == 6) {
+        mode_step();
+    } else if (W.f04 == 7) {
+        mode_req(1);
+        mode_step();
+    }
+}
+
+/* Result page handler by W.f04 (jump table jtbl_0037BF30 from C): the page set-ups (func_002C2160 / func_002C5EA0 / ...), the save message (sprintf of D_00388EC0[0x80] / [0x7E] into a 0x100 stack buffer). (batch 74; MATCH since the batch 75 harness pairing fix) */
+
+//@ func_0022CC80 0x22cc80
+void func_0022CC80(void)
+{
+    SpoB *const b = &W.b[W.p];
+    SpoD *const d = &W.d[W.p];
+    u8 *const q = W.f844;
+    u8 buf[0x100];
+
+    switch (W.f04) {
+    case 0:
+        if (W.c[0].f98 != 0) {
+            if (D_004E2DC0[0] == 2) {
+                func_002C2160(1);
+                func_002C5EA0(&W.e);
+            } else {
+                func_002C2160(0);
+                func_002C5310(&W.c[W.p]);
+            }
+        } else if (D_004E2DC0[0] == 2) {
+            func_002C2160(1);
+            func_002C5F30(&W.e);
+        }
+        W.f00 = 0;
+        break;
+    case 1:
+        W.f846 = 0;
+        W.f00 = 2;
+        D_005C50DC[0] = 1;
+        break;
+    case 2:
+        W.f00 = 5;
+        func_002CC990();
+        break;
+    case 3:
+        q[1] = 0;
+        D_005C50BC[0] = W.p;
+        if (b->n == 1) {
+            q[0] = 1;
+            q[1]++;
+        } else {
+            q[0] = 2;
+            q[1] += 2;
+        }
+        W.f00 = 6;
+        func_002C8960();
+        break;
+    case 4:
+        if (W.c[0].f98 != 0) {
+            if (D_004E2DC0[0] == 2) {
+                func_002C2160(0xD);
+                func_002C72D0(d);
+            } else {
+                W.f00 = 1;
+                func_002C2160(0xC);
+                func_002C6960(d);
+            }
+        }
+        W.f00 = 1;
+        break;
+    case 5:
+        func_0017C150();
+        if (D_004E2DC0[0] == 2 && W.c[0].f98 != 0) {
+            W.f10 = 1;
+            func_00120820(buf, D_00388EC0[0x80]);
+            func_001BF220();
+            func_001B5390(1, buf, 1);
+            func_001B6640(1);
+            W.f00 = 8;
+            func_001A6FD0();
+        } else {
+            func_00352660();
+            func_001A6FD0();
+            func_00120820(buf, D_00388EC0[0x7E]);
+            func_001BF220();
+            func_001B5390(1, buf, 1);
+            func_001B6640(1);
+            W.f14 = 0;
+            W.f00 = 7;
+        }
+        break;
+    case 6:
+        W.f00 = 9;
+        break;
+    }
+}
 
 //@ func_0022CFA0 0x22cfa0
 int func_0022CFA0(void)
@@ -758,11 +927,95 @@ void func_0022DA90(void)
     func_001A7570();
 }
 
-/* func_0022DAF0: asm */
+INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022DAF0);
 
 //@ func_0022F5C0 0x22f5c0
 void func_0022F5C0(void)
 {
 }
 
-/* func_0022F5D0: asm -- PARKED true MATCH, the harness says MATCH* (HI16/LO16 pairing), staging/nonmatching/StatePostBattle/func_0022F5D0.c */
+/* The draw (state table, draw slot): the background (func_002C2FA0), three GS packets, the page's draw function by W.f04 (jtbl_0037C030), the help line by page (jtbl_0037C010), func_002C2810. (batch 74; MATCH since the batch 75 harness pairing fix) */
+
+//@ func_0022F5D0 0x22f5d0
+void func_0022F5D0(void)
+{
+    SpoB *const b = &W.b[W.p];
+    u8 *const q = W.f844;
+    u64 *pk;
+
+        if (W.f04 >= 5) {
+            func_00323100();
+            return;
+        }
+    func_002C2FA0(W.f1C, W.f28, SPOGS->pl[W.p].chara, 0, W.f30);
+    pk = func_001051D0();
+    pk[2] = 0x32001;
+    pk[3] = 0x48;
+    func_00105490(pk);
+    pk = func_00105510();
+    pk[4] = 0x79007000;
+    pk[5] = 0x87009000;
+    pk[3] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    func_00105670(pk);
+    pk = func_001051D0();
+    pk[2] = 0x5000D;
+    pk[3] = 0x48;
+    func_00105490(pk);
+    switch (W.f04) {
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            func_002C5FC0(W.f1C, W.p, &W.e);
+        } else {
+            func_002C5390(W.f1C, W.p, &W.c[W.p]);
+        }
+        break;
+    case 1:
+        func_002C7B50(W.f20, W.f24, W.f1C, W.f847, W.f848, W.f849, W.f00, &W.a[W.p], &W.pl[W.p], W.f846);
+        break;
+    case 2:
+        func_002CD5D0(W.f20, W.f1C, 0, 0, W.p, &W.c[W.p]);
+        break;
+    case 3:
+        func_002C9C80(W.f20, W.f1C, &b->e[q[1] - q[0]], q[0]);
+        break;
+    case 4:
+        if (D_004E2DC0[0] == 2) {
+            func_002C7350(W.f20, W.f1C, W.f2C, W.p, &W.d[W.p]);
+        } else {
+            func_002C69E0(W.f20, W.f1C, W.f2C, W.p, &W.d[W.p]);
+        }
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+        break;
+    }
+    switch (W.f04) {
+    case 0:
+        func_001AD6D0(D_00388EC0[0x12E], 0x80, 0);
+        break;
+    case 1:
+        if (W.f00 == 2) {
+            func_001AD6D0(D_00388EC0[0x12F], 0x80, 0);
+        } else if (W.f00 == 3) {
+            func_001AD6D0(D_00388EC0[0x130], 0x80, 0);
+        } else if (W.f00 == 4) {
+            func_001AD6D0(D_00388EC0[0x12E], 0x80, 0);
+        }
+        break;
+    case 2:
+        func_001AD6D0(D_00388EC0[0x12E], 0x80, 0);
+        break;
+    case 3:
+        func_001AD6D0(D_00388EC0[0x12E], 0x80, 0);
+        break;
+    case 4:
+        func_001AD6D0(D_00388EC0[0x12E], 0x80, 0);
+        break;
+    case 5:
+        break;
+    }
+    func_002C2810(W.f1C, W.f04, D_004CA8AC[0][4], 0);
+}

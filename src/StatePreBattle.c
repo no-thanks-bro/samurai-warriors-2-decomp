@@ -4,13 +4,14 @@
    func_00234570, func_00234DB0, func_00234E10). It drives ScenePreBattle.c (loads / frees its
    files, fills its unit lists) and runs the briefing menu: func_00234160 dispatches on the
    menu state D_00598B00 (jtbl_0037C0C0) to the per-page handlers.
-   Functions in address order. Notes: docs/notes/batch72.md, batch75.md.
+   Functions in address order. Notes: docs/notes/batch72.md, batch75.md, batch77.md.
 
-   Status: 18 of 27 functions MATCH (--data clean: the two C rodata items, units.csv rodata
-   0x37C0A0-0x37C0F0): all 17 functions under 0x400 bytes plus func_00231540 (0x490); 2 parked in
-   nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00232CF0 0x430 96.2%);
-   7 large ones not attempted (func_0022FB10 0xCF0 VU0, func_00230900 0x630, func_00230F30 0x520,
-   func_00232060 0x520, func_00232580 0x770, func_00233120 0x580, func_002345D0 0x7E0).
+   Status: 21 of 27 functions MATCH (--data clean: the two C rodata items, units.csv rodata
+   0x37C0A0-0x37C0F0): all 17 functions under 0x400 bytes plus func_00231540 (0x490),
+   func_00232CF0 (0x430, batch 77 from batch 76's fix), func_00230F30 and func_00232060 (0x520
+   each, batch 77); 2 parked in nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%,
+   func_00233120 0x580 94.6%); 4 large ones not attempted (func_0022FB10 0xCF0 VU0,
+   func_00230900 0x630, func_00232580 0x770, func_002345D0 0x7E0).
    No statics, no pragmas.
 
    Data (docs/notes/batch72.md):
@@ -180,6 +181,7 @@ extern u8 D_00598C50[];         /* 0xC item list (func_00311EE0) */
 extern u8 D_00598C58[];         /* its count */
 extern u8 D_00598C5C[];         /* 0xC list (ScenePreBattle func_002CF860) */
 extern u8 D_00598C68[];         /* 0x8 list (func_00311F70) */
+extern u8 D_00598C6B[];         /* its count (func_00230F30, func_00233120) */
 extern u8 D_00598C70[];
 extern u8 D_00598C71[];
 extern u8 D_00598C72[];
@@ -208,6 +210,8 @@ extern SpbF2 D_00399EA0[];
 extern QVec D_00399B00[];
 extern u8 D_00399710[][16];
 extern SpbF12 D_00399DA0[];
+extern char *const D_0038915C;  /* .rodata message pointers (func_00230F30's "no items" lines) */
+extern char *const D_00389178;
 
 /* ---- functions ---- */
 
@@ -217,7 +221,7 @@ extern SpbF12 D_00399DA0[];
 void func_0034CC10(int k);          /* tu_0034CB00 (asm) */
 void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
-/* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, staging/StatePostBattle.c
+/* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
    SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
 void func_00311E40(SpbPl *p, int chara);
 void func_0034BED0(void);           /* tu_0034B300 (asm) */
@@ -232,6 +236,7 @@ void func_0022FB10(void);
 int func_00230900(int p);
 void func_00230F30(int p);
 void func_00231540(int p);
+void func_00231C50(int p, int k);
 void func_00232060(int p);
 void func_00232580(int p);
 void func_00232CF0(int p);
@@ -314,7 +319,100 @@ void func_00230800(int p)
 
 INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00230900);
 
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00230F30);
+/* the main menu page: button 0x40 opens the page of entry D_00598C72 (3 entries in game mode 2,
+   else 4; the item pages only when their lists are not empty), 0x10 goes back, 0x1000 / 0x4000
+   move.
+   The compare chains test the cases in reverse source order (batch 72 idiom) */
+//@ func_00230F30 0x230f30
+void func_00230F30(int p)
+{
+    int k;
+    int trig;
+    int rep;
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (D_004E2DC0[0] == 2) {
+        if (trig & 0x40) {
+            switch (D_00598C72[0] + 0xC) {
+            case 0xC:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0022FAA0(7);
+                break;
+            case 0xD:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0022FAA0(8);
+                break;
+            case 0xE:
+                if (D_00598C58[0] > 0) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    func_0022FAA0(9);
+                } else {
+                    func_001B5390(0, (u8 *)D_0038915C, 1);
+                    func_001B6640(0);
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+                break;
+            }
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0022FAA0(0);
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C72[0] = (D_00598C72[0] + 2) % 3;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C72[0] = (D_00598C72[0] + 1) % 3;
+        }
+    } else {
+        if (trig & 0x40) {
+            switch (D_00598C72[0] + 8) {
+            case 8:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0022FAA0(7);
+                break;
+            case 9:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0022FAA0(8);
+                break;
+            case 0xA:
+                if (D_00598C58[0] > 0) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    func_0022FAA0(9);
+                } else {
+                    func_001B5390(0, (u8 *)D_0038915C, 1);
+                    func_001B6660(0, k);
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+                break;
+            case 0xB:
+                if (D_00598C6B[0] > 0) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    func_0022FAA0(0xA);
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    func_001B5390(0, (u8 *)D_00389178, 1);
+                    func_001B6660(0, k);
+                }
+                break;
+            }
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0022FAA0(0);
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C72[0] = (D_00598C72[0] + 3) % 4;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C72[0] = (D_00598C72[0] + 1) % 4;
+        }
+    }
+}
 
 //@ func_00231450 0x231450
 void func_00231450(int p)
@@ -463,13 +561,143 @@ int func_00231BD0(SpbRec *a, SpbRec *b, int *idx, int i)
 /* func_00231C50: NON-MATCHING (92.7% (register colouring of two loop IVs)), best attempt in nonmatching/StatePreBattle/func_00231C50.c */
 INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00231C50);
 
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232060);
+/* the character page: with no slot open (D_00598C73 == 0xFF) button 0x40 selects list entry
+   D_00598C74 as the character's item, 0x20 opens slot 0; with a slot open 0x40 stores it
+   (func_00231C50) and rebuilds the player's record list */
+//@ func_00232060 0x232060
+void func_00232060(int p)
+{
+    GsPlayer *g = &SPGS->pl[p];
+    int c = g->chara;
+    int trig;
+    int rep;
+
+    if (p == 0) {
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (D_00598C73[0] == 0xFF) {
+        if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0022FAA0(1);
+        } else if (trig & 0x40) {
+            u8 *s = &SPGS->chara[c].fC4;
+
+            if (D_00598C74[0] != *s) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                *s = D_00598C74[0];
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else if (trig & 0x20) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C73[0] = 0;
+            func_002CDBF0(2);
+        } else if (rep & 0x1000) {
+            if (D_00598B1C[D_00598B0C[0]].n > 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_00598C74[0] = (D_00598C74[0] + D_00598B1C[D_00598B0C[0]].n - 1) % D_00598B1C[D_00598B0C[0]].n;
+        } else if (rep & 0x4000) {
+            if (D_00598B1C[D_00598B0C[0]].n > 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_00598C74[0] = (D_00598C74[0] + 1) % D_00598B1C[D_00598B0C[0]].n;
+        }
+    } else if (D_00598C73[0] < 0xB) {
+        if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C73[0] = 0xFF;
+        } else if (trig & 0x40) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_00231C50(p, D_00598C73[0]);
+            func_00311E40(&SPBV->pl[p], g->chara);
+            func_002CDBF0(0xC);
+            D_00598C73[0] = 0xFF;
+        } else if (trig & 0x20) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C73[0] = 0xFF;
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C73[0] = (D_00598C73[0] + 10) % 11;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_00598C73[0] = (D_00598C73[0] + 1) % 11;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232580);
 
-/* func_00232CF0: NON-MATCHING (96.2% (load order / bne operands of the two item compares)), best attempt in nonmatching/StatePreBattle/func_00232CF0.c */
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00232CF0);
+/* the item menu input (button 0x40: use / give, 0x80: drop); both item compares read the player word
+   first through a volatile pointer (batch 76 scheduling rule; guide section 6) */
+//@ func_00232CF0 0x232cf0
+void func_00232CF0(int p)
+{
+    u8 msg[0x100];
+    u8 buf[0x80];
+    int o = (SPBV->f68C + 1) % 2;
+    int k;
+    int trig;
+    int rep;
 
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (trig & 0x40) {
+        int me;
+        int m = SPGS->f43D0[me = *(volatile int *)D_00598B0C].f0;
+        if (D_00598C50[D_00598C74[0]] == m) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else if (D_00598C50[D_00598C74[0]] == SPGS->f43D0[o].f0) {
+            if (D_004E2F70[0] & 2) {
+                char *nm = func_0019D120((char *)buf, SPGS->pl[o].chara);
+                int j = o + 0x204;
+                func_00120820(msg, D_00388EC0[j], nm);
+                func_001B5390(0, msg, 1);
+                func_001B6660(0, k);
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            } else {
+                func_001A4800(me, D_00598C50[D_00598C74[0]]);
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_001A4800(D_00598B0C[0], D_00598C50[D_00598C74[0]]);
+        }
+        func_00311EE0(D_00598C50);
+    } else if (trig & 0x80) {
+        int m = SPGS->f43D0[*(volatile int *)D_00598B0C].f0;
+        if (D_00598C50[D_00598C74[0]] == m) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_001A4910(D_00598B0C[0]);
+        } else {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+    } else if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_0022FAA0(1);
+    } else if (rep & 0x1000) {
+        if (D_00598C58[0] > 1) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        D_00598C74[0] = (D_00598C74[0] + D_00598C58[0] - 1) % D_00598C58[0];
+    } else if (rep & 0x4000) {
+        if (D_00598C58[0] > 1) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        D_00598C74[0] = (D_00598C74[0] + 1) % D_00598C58[0];
+    }
+}
+
+/* func_00233120: NON-MATCHING (94.6% (two register colour swaps)), best attempt in nonmatching/StatePreBattle/func_00233120.c */
 INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00233120);
 
 //@ func_002336A0 0x2336a0

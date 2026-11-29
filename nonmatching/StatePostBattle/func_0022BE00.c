@@ -1,8 +1,8 @@
 /* func_0022BE00 (0x22BE00, 0xA0) -- PARKED, batch 74: best 85.0% (6 bad, comp 40 vs orig 40).
    For each (kind, value) pick-up of list b (SpoB: 41 entries, count at 0x148) whose kind is not
    0x28..0x34: chara[pl[p].chara].fC5[kind] = value | (old & 0x80). Called by func_0022DAF0.
-   Re-run (against the staging file's placeholder):
-     tools/dk.sh python3 tools/mwcc_try.py staging/StatePostBattle.c --variants staging/nonmatching/StatePostBattle/func_0022BE00.c --short
+   Re-run (against the unit; promoted in batch 77):
+     tools/dk.sh python3 tools/mwcc_try.py src/StatePostBattle.c --variants nonmatching/StatePostBattle/func_0022BE00.c --short
    Exact: the loop shape (the index loop with a body-local `SpoGet *e = &b->e[i];` gives the
    original's `blez; daddu a3, zero` guard and the pointer IV; `for (i = 0, e = b->e; ...)` and the
    other pointer forms put `i = 0` before the guard, 14 bad), the double `andi 0x80; andi 0xFF`

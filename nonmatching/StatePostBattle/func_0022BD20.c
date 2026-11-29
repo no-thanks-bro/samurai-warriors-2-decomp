@@ -2,8 +2,8 @@
    Returns whether player p's rank went up in the battle: rank = MIN(level / 3, 6) of the
    character before the battle (D_004E235C.c[p], the snapshot) < the same of the character now
    (D_004DEAB0.chara[pl[p].chara]). Called by func_0022C3E0 (case 2).
-   Re-run (against the staging file's placeholder):
-     tools/dk.sh python3 tools/mwcc_try.py staging/StatePostBattle.c --variants staging/nonmatching/StatePostBattle/func_0022BD20.c --short
+   Re-run (against the unit; promoted in batch 77):
+     tools/dk.sh python3 tools/mwcc_try.py src/StatePostBattle.c --variants nonmatching/StatePostBattle/func_0022BD20.c --short
    Exact: the first rank (the snapshot read through a record pointer, `SpoChara *c =
    &D_004E235C.c[p]`, keeps `addiu %lo(D_004E235C); addu; lbu 0x28` unfolded; the variable form
    `r = lv / 3; a = r > 6 ? 6 : r;` gives the original's `slti at, 7; bnez; nop; li 6`).

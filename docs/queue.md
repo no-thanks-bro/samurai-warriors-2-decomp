@@ -22,7 +22,7 @@ Next free batch number: **83**.
 
 ## Real-build lane
 
-### [ ] 77 | real build | promote StatePostBattle, apply the four scheduling fixes, StatePreBattle pages
+### [x] 77 | real build | promote StatePostBattle, apply the four scheduling fixes, StatePreBattle pages
 
 1. `staging/StatePostBattle.c` → `src/StatePostBattle.c` with `tools/promote.py`,
    following the promotion list of `docs/notes/batch74.md` (11 of 19 functions match in

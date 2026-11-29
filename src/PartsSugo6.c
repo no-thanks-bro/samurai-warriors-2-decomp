@@ -265,7 +265,7 @@ void func_00289970(int n, int *out);        /* tu_00289490 (asm): players in ran
 void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
 /* batch 53 */
-extern u8 D_0038C9F0[];         /* another unit's .rodata: square tables, strides 3 and 14 (as ModelSugo6.c) */
+/* D_0038C9F0 (square tables): types.h (batch 77) */
 extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's map range) */
 extern char *const D_003982A4;
 void func_0019D0B0(void *buf, int n);                                   /* (asm) name of n */

@@ -4,8 +4,9 @@
    docs/notes/batch41.md, batch43.md, batch46.md; func_002E9140 matched by the select study
    (docs/notes/select_study.md), applied in batch 55.
 
-   Parked (best attempts as --variants files in nonmatching/ModelSugo6/): func_002E64B0,
-   func_002E7080. func_002E6690 is blocked by func_002E64B0, func_002E67E0 by
+   Parked (best attempts as --variants files in nonmatching/ModelSugo6/): func_002E64B0
+   (func_002E7080 matched in batch 77 from batch 76's fix). func_002E6690 is blocked by
+   func_002E64B0, func_002E67E0 by
    func_002E6690 (draft in nonmatching/ModelSugo6/func_002E67E0.c).
 
    Data the C emits (.rodata, units.csv range 0x38F080-0x38F0C0): jtbl 0x38F080 (0x30,
@@ -17,7 +18,7 @@
      .rodata 0x38F020 f32[8][3]   D_0038F020, board positions {x, z, facing} (func_002E8570 only)
      .data   0x36D730..0x36D7B0   light tables for func_00149960 / func_0014FF00
      .data   0x36D7C0 u8[][4][4]  D_0036D7C0 (func_002E6F10)
-     .data   0x36D7F8 SgXZ[7]     D_0036D7F8, x/z pairs (func_002E7080, parked)
+     .data   0x36D7F8 SgXZ[7]     D_0036D7F8, x/z pairs (func_002E7080)
      .bss    0x5C5C30 SgBlk       D_005C5C30 (0x1F0): object pointer tables, model table,
                                   texture state (splat labels D_005C5C38 / C48 / D88 / DB8 /
                                   DBC / DC0 / E14 / E18 / E1C are its members)
@@ -308,8 +309,20 @@ int func_002E6F10(int i) {
     return 0;
 }
 
-/* func_002E7080: NON-MATCHING, best attempt in nonmatching/ModelSugo6/func_002E7080.c */
-INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E7080);
+/* x / z of table entry k into the object's f1C0. x is read through a volatile pointer (the
+   original loads it first; batch 76 scheduling rule, guide section 6); the table is sized
+   (an incomplete array lets the first store move above the z load) */
+extern SgXZ D_0036D7F8[7];
+//@ func_002E7080 0x2E7080
+void func_002E7080(int i, int k) {
+    SgObjA *p = D_005C5C30.a[i];
+    f32 x = *(volatile f32 *)&D_0036D7F8[k].x;
+    f32 z = D_0036D7F8[k].z;
+    p->f1C0.x = x;
+    p->f1C0.y = 0.0f;
+    p->f1C0.z = z;
+    p->f1C0.w = 0.0f;
+}
 
 //@ func_002E70D0 0x2E70D0
 void func_002E70D0(void) {
@@ -344,7 +357,7 @@ void func_002E7280(int i, int id, QVec *ofs) {
     func_002E6330(&v, id);
 }
 
-extern u8 D_0038C9F0[];          /* another unit's .rodata: square tables, strides 3 and 14 */
+/* D_0038C9F0 (square tables): types.h (batch 77) */
 //@ func_002E72F0 0x2E72F0
 #pragma push
 #pragma opt_rebuildconditionals off

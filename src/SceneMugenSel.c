@@ -91,7 +91,7 @@ typedef struct {
 
 /* ---- data ---- */
 
-extern s16 D_004E0FF0[];        /* .bss game-state word (D_004DEAB0 + 0x2540): highest floor */
+/* D_004E0FF0 (highest floor): types.h (batch 77) */
 /* D_005C1B04 (SceneCharaSel's parts pack): SceneCharaSel.h (batch 73) */
 extern u8 D_005C1CD6[];         /* .bss (SceneCharaSel) */
 extern u8 D_005C1CDC[];         /* .bss (SceneCharaSel) */

@@ -1,6 +1,12 @@
-/* PARKED func_00156AF0 0x156AF0 (0x3C0) - batch 15: 96.7% (10 bad, orig 240 comp 240),
-   6 harness runs. Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00151020/func_00156AF0.c --diff
-   Residual (pattern: delay-slot filling / scheduling only): (1) after the first if-block the
+/* PARKED func_00156AF0 0x156AF0 (0x3C0) - 99.6% (2 bad, batch 76 / 77); batch 15: 96.7%
+   (10 bad, orig 240 comp 240), 6 harness runs. Residual (1) below is solved by the scheduling
+   rule (guide section 6 "Scheduling order of independent chains"): `Atk *bq = 0; bq = b->f14;`
+   before the second if (two definitions: the load stays in place and fills the q test's delay
+   slot; `Atk *bq = *(Atk *volatile *)&b->f14;` gives the same). Left: residual (2), the loop
+   base `addiu a1, v0, 0x89` one slot early (`int base` before / after `int i`, in the for init,
+   `0x89 + ...`, `i + (base + 0x89)`, `base + i`: all 2-3 bad; docs/notes/batch76.md).
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00151020/func_00156AF0.c --diff
+   Residual (batch 15; pattern: delay-slot filling / scheduling only): (1) after the first if-block the
    original fills the delay slot of "beqz s0" (q test) with the next test's load
    "lw v0, 0x14(s2)" (b->f14), ours leaves a nop and loads after it; (2) the 3-iteration loop:
    the original leaves its back branch "bnez v0, loop; nop" unfilled and sets the loop base
@@ -297,8 +303,13 @@ void func_00156AF0(Chara *o) {
             }
         }
     }
-    if (q && b->f14 && (b->f14->f28 & 0x80) && (q->f28 & 1)) {
-        mv->f44 = 0.0f;
+    {
+        Atk *bq = 0;
+
+        bq = b->f14;
+        if (q && bq && (bq->f28 & 0x80) && (q->f28 & 1)) {
+            mv->f44 = 0.0f;
+        }
     }
     if (!(b->f18 & 0x40) && (a->f18 & 0x40)) {
         mv->f4C = 0.0f;
