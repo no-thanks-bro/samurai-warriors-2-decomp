@@ -91,16 +91,42 @@ them into the guide.
   the first compile misses in more than one place. Harness agents may run the tool (not
   edit it).
 - A local vector copied from a `.data` template with one `lq/sq` plus element copies is
-  the 3-member union idiom of batch 68 (guide §6 once batch 69 has copied it;
-  `docs/notes/batch68.md` until then) — no longer "park on sight". Only the three-copy
-  4 × 4 matrix shape is still unsolved.
-- Template traps (batch 71): put prototypes and inlines that contain `@{...}` parts into
-  the BASE section (until batch 73 has fixed it, a placeholder in the template head is
-  not expanded); an inline function **used before its definition** compiles silently as
-  a real call — define inlines above their first user.
+  the 3-member union idiom of batch 68 (guide §6; details `docs/notes/batch68.md`) — no
+  longer "park on sight". Only the three-copy 4 × 4 matrix shape is still unsolved.
+- **Two independent load chains issued in the wrong order** (a 95–99% function whose
+  only miss is which of two loads / computations comes first): MWCC folds every local
+  that is assigned once into its use, so statement order, locals, inlines and casts do
+  not move it. What pins a chain: read the **first load** of the chain the original
+  issues first through a `volatile` pointer as its own statement, or give that value a
+  local that is **assigned twice** (batch 76; guide §6 "Scheduling order of independent
+  chains" once batch 77 has copied it, `docs/notes/batch76.md` until then). Try this
+  before anything else on such a miss — one `--variants` run with the head of each chain
+  pinned.
+- The `.bss` of a State unit is **one struct** in the original (batches 72, 74): declare
+  the unit's whole `.bss` range as one struct extern and make every access a member.
+- The game state `D_004DEAB0`: prefer direct members of types.h's `GameState` /
+  `GameChara` over a cast view (`((T *)&D_004DEAB0)`) — cast views are the suspect in
+  three parked StateShop functions (batch 75; batch 79 extends types.h for this).
+- A C wrapper that takes floats and ints: its callers' `jal` delay slot depends on the
+  parameter order — floats before the trailing ints matched where the natural order did
+  not (batch 73). Change a wrapper's parameter order only if it and all callers match.
+- Template trap (batch 71): an inline function **used before its definition** compiles
+  silently as a real call — define inlines above their first user. (`gen_variants.py`
+  expands `@{NAME}` in the template head too since batch 73; `mwcc_try.py` accepts a
+  staging file's placeholder comment as the insertion point — no scratch stub needed.)
+  `tools/apply_variant.py` puts a chosen variant back into the unit file.
 - A phase-switch "store blast" (hundreds of stores setting up interpolators): write the
-  interpolator commands in the order of each case's **last** store
-  (`tools/store_decode.py`; batch 71 placed 522 stores at the first compile that way).
+  interpolator commands in the order of each case's **last nonzero** store — MWCC moves
+  the zero stores down to the next call (`tools/store_decode.py`,
+  `tools/case_stores.py`; batches 71 and 73 placed 500+ stores at the first compile).
+- `MATCH*` from `mwcc_try.py` means "same instructions, a relocation / address detail
+  differs" — since batch 75 the HI16/LO16 pairing is right, so a remaining `MATCH*` is a
+  real difference (guide §2 / §3 says which). The real build's sha1 is always the judge.
+- A queue item's "as budget allows" list is in priority order; when a large function
+  hits its cap, park it and take the next — do not spend the session on one family
+  (batch 75: three siblings, 36 runs, no match — the cause was a type question, not
+  spelling). When two siblings fail the same way, stop and write the suspected common
+  cause into the notes instead of trying the third.
 - When a caller sets up a1 / a2 before a call whose prototype has fewer parameters, the
   prototype is wrong, not the caller (batch 71: sc_ctrl's `func_00183090`). Fix the
   prototype in the owner's header and re-check the owner.

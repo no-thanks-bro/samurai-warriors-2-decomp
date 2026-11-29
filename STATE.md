@@ -72,14 +72,19 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 18.794% of game code in matching C (416,320 / 2,215,120 bytes; 1392 / 4974 functions), 61 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 75 (2026-11-29).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 72
-(2026-11-29: sha1 OK, 17.968%, 1354 functions, all 59 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 76
+(2026-11-29: sha1 OK, 18.794%, 1392 functions, all 61 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build — two staging units, each passing
-`tools/verify.sh staging/<Unit>.c`: `staging/SceneCharaSel.c` (16 of 25 functions, 4,608
-bytes; promotion list in `docs/notes/batch70.md`; queue item 73) and
-`staging/StatePreBattle.c` (18 of 27, 6,448 bytes; `docs/notes/batch72.md`; queue item
-75) — together about +0.50%. No fix files waiting.
+Waiting outside the build (queue item 77 takes all of it in):
+- `staging/StatePostBattle.c` — 11 of 19 functions match in the file (5,808 bytes;
+  passes `tools/verify.sh staging/StatePostBattle.c`), plus three true matches held as
+  parked files in `staging/nonmatching/StatePostBattle/` (func_0022C6A0, func_0022CC80,
+  func_0022F5D0, 3,536 bytes — the old harness said MATCH*, batch 75 fixed the harness
+  and they say MATCH now). Promotion list: `docs/notes/batch74.md`.
+- Four fix files in `staging/fixes/` (batch 76, 4,156 bytes): SceneCharaSel 0x2AB6A0,
+  StatePreBattle 0x232CF0, ModelSugo6 0x2E7080, SceneStageSel 0x2B4460. How to apply:
+  `docs/notes/batch76.md`.
+Together about +0.61% when in the build.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -110,35 +115,41 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-11-29): light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`).
-Last checkpoint: after batch 72. Batches 73 and 74 are committed. In flight: batch 75
-(real build) and batch 76 (harness-only study). If a new chat finds them unticked in
-`docs/queue.md`, they were cut off — playbook §1 step 2, then re-launch the same items.**
+**Stopped on the user's request (2026-11-29) after batches 60–76 and the checkpoint
+after batch 76. No agent is running; the tree is clean and committed. Resume here when
+the user says "continue" (possibly in a new chat, possibly on another account).**
 
-**Wrap-up requested by the user (2026-11-29): let 75 and 76 finish, do the checkpoint
-after them, then stop with the full handoff. Do NOT launch 77 / 78 in this chat — they
-are the first items when the user says "continue" in a new chat.**
+The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
+The user tried it over batches 60–76 and kept it; nothing was said about option B.
 
-- The work is in **`docs/queue.md`** (two lanes, written out in full): 73 / 74, then
-  75 / 76, then the next **checkpoint** (every 4 batches — the user's number), then
-  77 / 78. Next free batch number: 79.
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 77** (real build: promote StatePostBattle
+  with its three extra matches, apply the four scheduling fix files, StatePreBattle
+  pages) and **batch 78** (harness-only: StateTreasures from scratch) together, each
+  with the four-line launch message of playbook §2. Then 79 / 80, then the
+  **checkpoint** (every 4 batches — the user's number), then 81 / 82. All six items are
+  written out in `docs/queue.md`. Next free batch number: 83.
+- Nothing is half-done. No batch was cut off; every queue item up to 76 is ticked.
+- Decisions already taken by the main session and written into the queue items (do not
+  re-decide): `func_00311E40` stays a local declaration per C unit while its owner is
+  asm (item 77); `func_0031DC50`: try `u8 alpha` in types.h, else a local declaration in
+  SceneCharaSel.c (item 77); the three former MATCH* functions of StatePostBattle go
+  into the build at promotion with the sha1 gate as judge (item 77); the game-state
+  members go into types.h only if a harness test shows they help (item 79).
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
   to commit when the check fails; writes the progress line above; ticks the queue item).
-  **The flow was piloted with batches 60–64 and works**: every commit held the right
-  files, the progress line and the queue ticks were written, the main session's own
-  `tools/verify.sh` at the checkpoint gave the same number as the last agent commit.
+  Over 17 batches every commit held the right files and the main session's own
+  `tools/verify.sh` at each checkpoint gave the same number as the last agent commit.
 - Between checkpoints the main session only dispatches (playbook §2). The full review —
   own `tools/verify.sh` run, reading the notes, lessons, refilling the queue, updating
   this file, the report to the user — happens at checkpoints (playbook §4).
-- When a lane's next item "Needs" a batch that is still running, the lane waits (as
-  batch 63 waited for 62). At a `CHECKPOINT` line the real-build side can already be
-  reviewed (own verify run, notes) while the harness batch of the pair is still running.
 - The "Done" list below gets one line per batch only at checkpoints; between them the
   record is `git log` and `docs/notes/batchN.md`.
-- Cost seen in batches 60–72 (Opus agents): 250k–625k tokens and 23–60 minutes per batch
+- Cost seen in batches 60–76 (Opus agents): 250k–625k tokens and 23–60 minutes per batch
   (promotions are the cheap ones, 8 large functions the dear ones); 1.5M–2.1M tokens per
-  checkpoint interval, about +0.7–1.0% progress per interval.
+  checkpoint interval (4 batches), about +0.7–1.0% progress per interval. Four intervals
+  (16 batches) took this chat from 14.569% to 18.794%.
 - If the user later asks for "option B": the main session runs on Opus and does the same
   dispatching; Fable is used only for the checkpoint review. Not active.
 
@@ -169,15 +180,20 @@ Reference for writing queue items (details that are not in the queue's short bac
   ScenePreBattle 0x2CDB80–0x2DB8E0, 51 functions; …) and unnamed `tu_*` units — open each
   with its 30 smallest functions (draft-all), one struct per work block, linkage decided
   early, sibling families first (one macro per family); open API units early.
-- Study candidates for a later harness-only slot: the `.data` template double copy
-  (known cases 0x1589F0, 0x1B0B10, 0x1B0250; find the rest with
-  `grep -ril "template" nonmatching docs/notes`); the SceneTitle LZ family (untried:
-  n / w / len types, the flag word through an index — `docs/notes/batch54.md`).
+- Studies done since batch 60 (each unlocked several parked functions): the `.data`
+  template double copy for vectors (batch 68 — a 3-member union; the 4 × 4 matrix shape
+  is still open) and the issue order of independent load chains (batch 76 — a volatile
+  head read or a twice-assigned local). Next candidates are in the queue's backlog:
+  VU0 pilot (queue item 80), register colouring, the matrix triple copy, the SceneTitle
+  LZ family (untried: n / w / len types, the flag word through an index —
+  `docs/notes/batch54.md`).
 - Header candidates: `docs/notes/batch55.md` lists ~20 local declarations duplicated
   across C files (one with different types: MovieTelop's `func_001475B0`).
-- Still-unexplained residual classes: GPR colouring with no call involved (~18 parked,
-  incl. cmnparts 0x1AF990 which blocks two more), scheduling (~13), FPU colouring (5),
-  .data template double copy (5 — a study candidate), commutative operand order (3),
+- Still-unexplained residual classes: GPR colouring with no call involved (the largest
+  class, ~25 parked incl. cmnparts 0x1AF990 which blocks two more), scheduling that is
+  not the batch 76 class (load after a branch, register pressure across a block), FPU
+  colouring (5), the matrix triple copy (3), cast views of the game state (StateShop,
+  batch 75 — queue item 79), commutative operand order (3),
   stack frame / spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding,
   opposite-pragma selects (1), unrolled-init-loop index form (1).
 - Declarations duplicated with DIFFERENT types (unify before a header move):
@@ -726,6 +742,24 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Batch 72 (9a52114): `staging/StatePreBattle.c` from scratch, 18/27, 2 parked.
   - Checkpoint: own `tools/verify.sh` PASS at 17.968%; queue refilled (73–78); decisions
     for SceneCharaSel's two conflicts are in queue item 73.
+
+- **2026-11-29 — batches 73–76 (fourth checkpoint interval), then stopped**:
+  - Batch 73 (8d14356, 49d5003): SceneCharaSel promoted (16/25, new SceneCharaSel.h with
+    `D_005C1B04` and `func_002ABF20(u8)`); `mwcc_try.py` accepts placeholder comments,
+    `gen_variants.py` expands the template head; SceneStageSel 0x2B0730 / 0x2B49C0 /
+    0x2B5D10 / 0x2B0B50 (first rodata range 0x38DD60–0x38DDA0), 0x2B4460 parked 97.1%;
+    `tools/apply_variant.py`, `tools/case_stores.py`. 18.503%, 1374 functions, 60 units.
+  - Batch 74 (aafb308): `staging/StatePostBattle.c` from scratch, 11/19 + 3 true matches
+    behind the harness MATCH* artefact; the unit's `.bss` is one struct.
+  - Batch 75 (4370b91): `mwcc_try.py` HI16/LO16 pairing in table order; StatePreBattle
+    promoted (18/27, rodata 0x37C0A0–0x37C0F0); StateShop 0x2E2310 (98.3%) / 0x2E04D0
+    (86.8%) / 0x2DF5C0 parked — suspect: cast views of the game state. 18.794%, 1392
+    functions, 61 units.
+  - Batch 76 (c350c15, study): issue order of independent load chains solved (volatile
+    head read / twice-assigned local); 4 fix files (SceneCharaSel 0x2AB6A0,
+    StatePreBattle 0x232CF0, ModelSugo6 0x2E7080, SceneStageSel 0x2B4460).
+  - Checkpoint + stop: own `tools/verify.sh` PASS at 18.794%; queue refilled (77–82);
+    full handoff (this file, queue, playbook, agent brief).
 
 ## Lessons learned
 
@@ -1594,6 +1628,25 @@ Reference for writing queue items (details that are not in the queue's short bac
   the owning unit is written (`D_005C1B04`): the defining unit's type wins at promotion,
   a caller that stops matching keeps a local declaration. (7) No VU0 function has been
   attempted in the six newest units — a VU0 pilot is the next unexplored area (backlog).
+
+- **Checkpoint after batch 76 (2026-11-29).** (1) **Second study, second class solved**:
+  MWCC folds every once-assigned local into its use, so only a volatile read or a
+  twice-assigned local pins which of two independent chains is issued first — 4 parked
+  functions (95–97%) matched at once, more candidates listed. Studies remain the best
+  use of the harness lane whenever a class has 3+ members. (2) **When siblings fail the
+  same way, stop**: batch 75 spent 36 runs on three StateShop siblings with no match;
+  the cause was a type question (cast view vs direct members of the game state), not a
+  spelling — the brief now says to stop after the second and write down the suspected
+  common cause. (3) **The harness can be wrong in the safe direction**: MATCH* on three
+  true matches came from HI16/LO16 pairing in `mwcc_try.py`; an agent proved it by
+  linking with GNU ld. The sha1 of the real build stays the only judge. (4) One struct
+  per State unit `.bss`. (5) Small "NEEDS FABLE: yes" decisions do not need a full
+  checkpoint: write the decision into the queue item that will act on it and commit only
+  `docs/queue.md` (playbook §2). (6) Real-build agents often commit twice; the queue
+  item is ticked at the first commit while the agent is still working — launch the
+  lane's next item only after the agent's report (playbook §2). (7) First-pass yield by
+  unit family so far: sibling select screens 85–90% of functions, new families 55–65%
+  (the small half); what remains everywhere is large, VU0 and register-colouring work.
 
 ## How to build / verify
 

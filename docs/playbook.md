@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. The user is trying this for a
-few batches to see whether Fable usage drops enough.
+and the main session only dispatches between checkpoints. It ran for batches 60–76
+(four checkpoints) without a failed or wrong commit; the user kept it.
 
 Updated only at a stop / wrap-up (CLAUDE.md §8), or when the way of working changes.
 
@@ -74,6 +74,22 @@ NEEDS FABLE: no
   off, or a lane with no open item → that is a checkpoint now (section 4), at least for
   the part that needs a decision.
 - A `CHECKPOINT` line reached in the queue → section 4.
+- **A small `NEEDS FABLE: yes`** (a conflict to decide at a later promotion, a mislabelled
+  function, a tool fix someone must make) is not a full checkpoint: take the decision,
+  write it into the queue item that will act on it (or into the backlog), and commit only
+  that — `git commit --only docs/queue.md -m "Queue item N: …"` after checking that
+  `.git/batch_commit.lock` does not exist. Then go on dispatching. A rule every agent
+  should know at once goes into `docs/agent_brief.md` the same way. Tool fixes are made
+  by the next real-build item, not by the main session.
+- **A ticked item does not mean its agent has finished.** Real-build agents often commit
+  twice (the promotion first, the rest later); the tick appears at the first commit.
+  Launch the lane's next item only after the agent's report arrived (`ListAgents` shows
+  it as completed) — two real-build agents must never run at once.
+- The harness lane's next item may be launched while the real-build agent of the old
+  pair is still finishing, as long as its "Needs" are ticked; say in the launch message
+  which real-build batch is running now and which comes next.
+- An uncommitted edit of the main session in `docs/queue.md` or `STATE.md` is swept into
+  the next agent commit (the script commits those files). So: edit, then commit at once.
 
 The scripts do what the main session used to do by hand:
 
@@ -89,6 +105,12 @@ The scripts do what the main session used to do by hand:
   (no staging unit file): no check is run, it ticks the item and commits the notes and the
   given paths only (the agent checks its fix files itself; the real build verifies them
   when a later batch applies them).
+- Agents' own tools worth knowing by name (usage lines in each; all in guide §2):
+  `tools/promote.py` (staging → src), `tools/gen_variants.py` (variant templates; every
+  large function is written this way), `tools/apply_variant.py`, `tools/harness_all.py`
+  (all units in ~5 s), `tools/check_parked.sh` (every parked attempt compiled and scored
+  in ~7 s, report-only), `tools/store_decode.py` / `tools/case_stores.py` (store blasts),
+  `tools/local_protos.py` (header clean-up worklist).
 - At a `CHECKPOINT` line the two batches of the pair rarely end together: start the
   review of the finished side (own `tools/verify.sh`, its notes) while the other batch
   runs, but edit `docs/queue.md` / `STATE.md` only when no agent is running — an agent's
@@ -116,9 +138,24 @@ The scripts do what the main session used to do by hand:
   keeps coming back (each study so far unlocked several parked functions).
 - Do **not** queue a blanket "retry everything parked" pass (yield was 1 of 10). Parked
   functions are revisited only through a study that explains their mismatch class.
-- Size: a from-scratch staging unit of ~30 small functions, or a real-build batch of
-  ~12–24 functions, takes an Opus agent about 45–55 minutes and 450–700k tokens. Two
-  pairs fit in one 5-hour window; a third pair usually does not.
+- Size and cost (batches 60–76): a batch takes an Opus agent 23–60 minutes and
+  250k–625k tokens — a promotion plus a few functions is the cheap end, a from-scratch
+  unit or 8 large functions the dear end. One checkpoint interval (4 batches) is
+  1.5M–2.1M tokens and brought +0.7–1.0% each time.
+- What a batch yields: a from-scratch unit gives 85–90% of its functions when it is a
+  sibling of a unit already done, 55–65% (the small half plus one or two large) for a
+  new family. A real-build batch of large functions written as templates: 4–8 functions,
+  2–7 runs each. A study of one mismatch class with 3+ members: 4–5 functions at once
+  plus a rule for the guide (both studies so far solved their class).
+- Mix that worked: real-build lane = promotion of what waits + large functions of open
+  units; harness lane = alternate a from-scratch unit with a study. Never more than two
+  staging units waiting.
+- Writing items: give every function's size; never call a function "cheap" from a scan
+  hit alone. Put "as budget allows" lists in priority order. Name the files the other
+  lane will move or edit during the batch, and tell a study to copy its member files to
+  its scratch directory first. When an item retries parked functions, say what the new
+  idea is and give a lower run cap. Decisions of the main session go into the item as
+  "Decision (main session): …" so the agent does not re-open them.
 
 A queue item must be complete on its own (the agent sees nothing else from the main
 session): unit, text range, function addresses in order, the notes files to read, known
@@ -136,6 +173,12 @@ single batch was too much Fable). Do not change it without the user.
 This is where Fable is spent. Do it at a `CHECKPOINT` line, when a report needs Fable,
 when a lane runs dry, and always at a stop.
 
+0. Timing: start `tools/verify.sh` in the background as soon as the interval's last
+   real-build batch has reported, and read the notes meanwhile. Edit `docs/queue.md` /
+   `STATE.md` only when no agent is running, and commit only after the verify result is
+   in. The `STATE.md` edits are easiest as one small Python script (replace the
+   "Checked with …" paragraph, the "Running / next" block, add the Done lines before
+   `## Lessons learned` and the lessons before `## How to build / verify`).
 1. Run `tools/verify.sh` yourself (a few minutes). Pass = last line `VERIFY PASS` with the
    same progress line as the last build commit; the sha1 line is
    `OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches
@@ -218,6 +261,10 @@ When the user says stop, wrap up, or that the usage limit is near:
   download or system-wide install needs a new yes from the user.
 - Nothing is installed system-wide; tools live in `.venv/`, the Docker image, `tools/`.
 - The user keeps chats short: stop → new chat → "continue" (CLAUDE.md §8).
+- 2026-11-29: the user stopped with "let the running batches finish, do the checkpoint,
+  then wrap up; I'll say when to continue" — the checkpoint and the full handoff were
+  done after batches 75 / 76 and nothing new was launched. Light-Fable mode (option A)
+  stays as it is; the user did not ask for option B.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
