@@ -70,7 +70,15 @@ Expected: +16 functions from part 1, +2 from part 2, 63 C units.
 Needs: 81 and 82 ticked.
 
 1. `staging/Weapon.c` → `src/Weapon.c` with `tools/promote.py`, following the promotion
-   list of `docs/notes/batch82.md`. Copy its idioms into guide §6.
+   list of `docs/notes/batch82.md` (22 of 23 functions match). Copy its idioms into
+   guide §6. Correct the two file-map errors its "For the next review" lists.
+   Decision (main session): `func_0014FBE0` (effect.c declares its second parameter
+   `int`, Weapon needs `u8`) — as for `func_0031DC50` in batch 77: first try `u8` in the
+   shared declaration and run `tools/harness_all.py` + `tools/check_parked.sh`; if every
+   unit and parked score stays the same, that is the prototype; if effect.c changes,
+   each unit keeps its own local declaration.
+   Then Weapon's last function 0x16C7B0 (0xB60, not attempted yet, both callees are C) as
+   a template.
 2. As templates, in this order, as budget allows:
    - StatePostBattle 0x22BEA0 (0x540), 0x22AF30 (0x560, FPU)
      (`docs/notes/batch74.md` "Suggested next group").
