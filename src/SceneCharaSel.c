@@ -6,21 +6,22 @@
    Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch70.md.
 
-   Status: 18 of 25 functions MATCH (harness, --data clean: the one C literal), 15 of the 16
-   functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660, batch 77 from
-   batch 76's fix) and func_002AA470 (0x730 VU0, batch 81 from batch 80's fix); 2 parked
-   (func_002AF680 0x190 97.0%, func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83);
-   4 large ones not attempted (func_002A9410 0x8A0, func_002A9CB0 0x7C0 VU0, func_002AC6E0 0xE40
-   VU0, func_002ADEE0 0x1440). No statics, no pragmas. The parked attempts are in
-   nonmatching/SceneCharaSel/.
+   Status: 19 of 25 functions MATCH (harness, --data clean: the C literal and the jump table),
+   15 of the 16 functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660,
+   batch 77 from batch 76's fix), func_002AA470 (0x730 VU0, batch 81 from batch 80's fix) and
+   the phase switch func_002ADEE0 (0x1440, batch 85); 3 parked (func_002AF680 0x190 95.0%,
+   func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83); 3 large ones not attempted
+   (func_002A9410 0x8A0, func_002A9CB0 0x7C0 VU0, func_002AC6E0 0xE40 VU0). No statics, no
+   pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
 
    Data (docs/notes/batch70.md):
      .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
              but the block's labels D_005C1B00 / D_005C1B04 / D_005C1C48 ... are this unit's;
              D_005C1B04 / D_005C1CD6 / D_005C1CDC / D_005C1CF7 are also read by other units)
      .sbss   0x39C710 / 0x39C714 (u8)
-     .rodata "SceneCharaSel.c" D_0038DB80 (C literal; its only user is func_002AF330;
-             config/units.csv range 0x38DB80-0x38DB90) */
+     .rodata jtbl_0038DB20 (func_002ADEE0's switch, batch 85) and "SceneCharaSel.c" D_0038DB80
+             (C literal; its only user is func_002AF330); config/units.csv range
+             0x38DB20-0x38DB90 */
 
 #include "common.h"
 #include "macros.h"
@@ -32,6 +33,7 @@
 #include "SceneTitle.h"   /* func_002A6F90, func_002A7550, func_002A7790 */
 #include "SceneCharaSel.h" /* this unit's functions other units call, D_005C1B04 (batch 73) */
 #include "sugoroku.h"     /* SG_GAME (the board-game players; the parked func_002AD970) */
+#include "SeManager.h"    /* func_00244890 (func_002ADEE0, batch 85) */
 
 /* ---- types ---- */
 
@@ -120,6 +122,7 @@ int func_001B4EF0(CsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bull
 void func_002916A0(int a, int b, int c);    /* PartsSugo6 (asm; the parked func_002AF680) */
 int func_003271D0(void);                    /* tu_00327170 (asm; lbu getters, but the callers */
 int func_003271E0(void);                    /* use the value unmasked: int; func_002AF680) */
+void func_001A49F0(void);                   /* tu_001A1EB0 (asm; func_002ADEE0) */
 /* (SceneTitle.h: func_002A7790, func_002A7F90, func_002A75A0; font.h: func_001471D0,
    func_00146F10, D_0047C0CC; types.h: func_001A9110, func_0030C130, func_0030B380, func_001ADFA0,
    func_0031DC50 (u8 alpha, batch 77)) */
@@ -128,7 +131,8 @@ int func_003271E0(void);                    /* use the value unmasked: int; func
 
 /* func_002AABA0, func_002ABF20 and the entry points: SceneCharaSel.h */
 void func_002AB6A0(s16 *r, u8 a);           /* u8: the original passes a unmasked (batch 70) */
-void func_002ADEE0(int k);                  /* the phase switch (asm): `sb a0, phase` */
+void func_002AD970(int k);                  /* the character list (asm, parked) */
+void func_002ADEE0(int k);                  /* the phase switch: `sb a0, phase` */
 
 /* ---- helpers ---- */
 
@@ -151,6 +155,23 @@ static inline void cs_to(CsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->tgt[3] = h;
     l->a1 = a;
     l->len = n;
+}
+
+/* put = at + to in one: the rectangle and alpha at once, no movement */
+static inline void cs_put(CsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->len = 0;
+    l->time = 0;
+    l->a0 = a;
+    l->a1 = a;
 }
 
 /* the panels slide after a step of the cursor (func_002AD520 / func_002AD730); this order
@@ -598,7 +619,227 @@ void func_002AD960(void)
 /* func_002AD970: NON-MATCHING (99.4% (D_0039C710 load in the delay slot or a1 / a2 swapped)), best attempt in nonmatching/SceneCharaSel/func_002AD970.c */
 INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AD970);
 
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002ADEE0);
+/* the phase switch (21 cases, jtbl_0038DB20 from C; batch 85): sets the interpolators of each
+   phase - `put` = at once, `at` + `to` = slide - in the order of each record's last store
+   (batch 73's rule), the title object's interpolator D_005C1830.lerp in phases 6 / 0x14 */
+#define CS_L(k) (&w->lerp[k])
+#define CS_OL ((CsLerp *)&o->lerp)
+
+//@ func_002ADEE0 0x2adee0
+void func_002ADEE0(int k)
+{
+    CsWork *const w = &W;
+    StObj *const o = &D_005C1830;
+    u8 old = W.phase;
+
+    W.phase = k;
+    switch (*(volatile u8 *)&W.phase) {
+    case 0:
+        cs_put(CS_L(12), 0x200, 0, 0x130, 0x180, 0);
+        cs_put(CS_L(13), 0x200, 0, 0x130, 0x180, 0);
+        cs_put(CS_L(9), -0x150, 0x77, 0x150, 0xE8, 0);
+        cs_put(CS_L(10), 0x3E, 0x138, 0x90, 0x20, 0);
+        cs_put(CS_L(8), 0xC, -0x28, 0xD8, 0x28, 0);
+        cs_put(CS_L(17), 0x149, 0xB, 0xA8, 0x18, 0);
+        cs_put(CS_L(18), 0x172, 0x1C, 0x80, 0x18, 0);
+        cs_put(CS_L(14), 0x200, 0x8D, 0xA8, 0x38, 0);
+        cs_put(CS_L(15), 0x200, 0x8D, 0xA8, 0x38, 0);
+        if (D_004E2DC0[0] == 3) {
+            cs_put(CS_L(16), 0x200, 0xC4, 0xC8, 0x9A, 0);
+        } else {
+            cs_put(CS_L(16), 0x200, 0xC4, 0xEC, 0x9A, 0);
+        }
+        cs_put(CS_L(19), 8, 0x122, 0xF0, 0x38, 0);
+        cs_put(CS_L(2), 0, 0, 0x200, 0x18, 0x80);
+        cs_put(CS_L(3), 0, 0x170, 0x200, 0x10, 0x80);
+        cs_put(CS_L(4), 0, -0x10, 0x168, 0x28, 0);
+        cs_put(CS_L(6), 0, -0x28, 0x130, 0x38, 0);
+        cs_put(CS_L(5), 0x98, 0x168, 0x168, 0x28, 0);
+        cs_put(CS_L(7), 0xD0, 0x170, 0x130, 0x38, 0);
+        cs_put(CS_L(20), 0x2E, 0x137, -1, -1, 0);
+        cs_put(CS_L(21), 0xC8, 0x137, -1, -1, 0);
+        cs_put(CS_L(22), 0, 0x100, -1, -1, 0);
+        break;
+    case 2:
+        w->timer = 0x1E;
+        cs_at(CS_L(12), 0x330, 0, 0x130, 0x180, 0);
+        cs_to(CS_L(12), 0xD0, 0, 0x130, 0x180, 0x80, 0x1E);
+        cs_at(CS_L(22), 0, 0xC0, -1, -1, 0);
+        cs_to(CS_L(22), 0x100, 0xC0, -1, -1, 0x80, 0x1E);
+        func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000);
+        break;
+    case 3:
+        w->timer = 0x1E;
+        cs_to(CS_L(12), 0xD0, 0, 0x130, 0x180, 0, 0x1E);
+        cs_to(CS_L(22), 0x200, 0xC0, -1, -1, 0, 0x1E);
+        break;
+    case 4:
+        w->timer = 0x1E;
+        cs_at(CS_L(22), 0, 0xC0, -1, -1, 0);
+        cs_to(CS_L(22), 0x100, 0xC0, -1, -1, 0x80, 0x1E);
+        func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000);
+        break;
+    case 5:
+        w->timer = 0x1E;
+        cs_to(CS_L(22), 0x200, 0xC0, -1, -1, 0, 0x1E);
+        break;
+    case 6:
+        w->timer = 0xF;
+        cs_to(CS_OL, -0x50, 0, 0x2A0, 0x190, 0x80, 0xF);
+        cs_to(CS_L(2), 0, -0x18, 0x200, 0x18, 0x80, 0xF);
+        cs_to(CS_L(3), 0, 0x180, 0x200, 0x10, 0x80, 0xF);
+        cs_to(CS_L(4), 0, 0, 0x168, 0x28, 0x80, 0xF);
+        cs_to(CS_L(6), 0, 0, 0x130, 0x38, 0x80, 0xF);
+        cs_to(CS_L(5), 0x98, 0x158, 0x168, 0x28, 0x80, 0xF);
+        cs_to(CS_L(7), 0xD0, 0x148, 0x130, 0x38, 0x80, 0xF);
+        break;
+    case 7:
+        if (old != 6 && old != 0xF) {
+            cs_put(CS_L(2), 0, -0x18, 0x200, 0x18, 0);
+            cs_put(CS_L(3), 0, 0x180, 0x200, 0x10, 0);
+            cs_put(CS_L(4), 0, 0, 0x168, 0x28, 0x80);
+            cs_put(CS_L(6), 0, 0, 0x130, 0x38, 0x80);
+            cs_put(CS_L(5), 0x98, 0x158, 0x168, 0x28, 0x80);
+            cs_put(CS_L(7), 0xD0, 0x148, 0x130, 0x38, 0x80);
+            cs_put(CS_L(9), -0x150, 0x77, 0x150, 0xE8, 0);
+            cs_put(CS_L(10), 0x3E, 0x138, 0x90, 0x20, 0);
+            cs_put(CS_L(8), 0xC, -0x28, 0xD8, 0x28, 0);
+            cs_put(CS_L(17), 0x149, 0xB, 0xA8, 0x18, 0x80);
+            cs_put(CS_L(18), 0x172, 0x1C, 0x80, 0x18, 0);
+            cs_put(CS_L(14), 0x138, 0x88, 0xC0, 0x48, 0);
+            if (D_004E2DC0[0] == 3) {
+                cs_put(CS_L(16), 0x200, 0xC4, 0xC8, 0x9A, 0);
+            } else {
+                cs_put(CS_L(16), 0x200, 0xC4, 0xEC, 0x9A, 0);
+            }
+            cs_put(CS_L(19), 8, 0x122, 0xF0, 0x38, 0);
+            cs_put(CS_L(20), 0x2E, 0x137, -1, -1, 0);
+            cs_put(CS_L(21), 0xC8, 0x137, -1, -1, 0);
+            cs_put(CS_L(12), 0xD0, 0, 0x130, 0x180, 0x80);
+        }
+        w->f1D9 = 0;
+        w->timer = 0xF;
+        if (old != 0xF) {
+            w->dir = 3;
+            func_002AD970(0);
+        } else {
+            w->timer = 1;
+        }
+        func_001A49F0();
+        cs_to(CS_L(12), 0xD0, 0, 0x130, 0x180, 0x80, 0xF);
+        cs_to(CS_L(9), 7, 0x77, 0x150, 0xE8, 0x80, 0xF);
+        cs_to(CS_L(10), 0x3E, 0x138, 0x90, 0x20, 0x80, 0xF);
+        cs_to(CS_L(8), 0xC, 0xC, 0xD8, 0x28, 0x80, 0xF);
+        cs_to(CS_L(17), 0x149, 0xB, 0xA8, 0x18, 0x80, 0xF);
+        cs_to(CS_L(18), 0x172, 0x1C, 0x80, 0x18, 0x80, 0xF);
+        cs_to(CS_L(20), 0x2E, 0x137, -1, -1, 0x80, 0xF);
+        cs_to(CS_L(21), 0xC8, 0x137, -1, -1, 0x80, 0xF);
+        cs_to(CS_L(14), 0x151, 0x8D, 0xA8, 0x38, 0x80, 0xF);
+        if (D_004E2DC0[0] == 3) {
+            cs_to(CS_L(16), 0x130, 0xC4, 0xC8, 0x9A, 0x80, 0xF);
+        } else {
+            cs_to(CS_L(16), 0x10C, 0xC4, 0xEC, 0x9A, 0x80, 0xF);
+        }
+        cs_to(CS_L(19), 8, 0x122, 0xF0, 0x38, 0x80, 0xF);
+        break;
+    case 9:
+        w->f1D9 = 0;
+        break;
+    case 10:
+        w->f1D9 = 1;
+        break;
+    case 13:
+        w->f1D9 = 0;
+        break;
+    case 14:
+        w->f1D9 = 1;
+        break;
+    case 16:
+        w->f1D9 = 0;
+        break;
+    case 17:
+        w->timer = 0xF;
+        w->f1D9 = 0;
+        w->dir = 3;
+        func_002AD970(1);
+        break;
+    case 18:
+        w->timer = 0xF;
+        w->dir = 4;
+        break;
+    case 11:
+        w->timer = 0xF;
+        w->dir = 4;
+        break;
+    case 12:
+        w->f1D9 = 0;
+        w->timer = 0xF;
+        if (old != 0xF) {
+            w->dir = 3;
+            func_002AD970(1);
+        } else {
+            w->timer = 1;
+        }
+        break;
+    case 8:
+        w->timer = 0xF;
+        w->dir = 4;
+        break;
+    case 19:
+        w->timer = 0xF;
+        w->dir = 4;
+        cs_to(CS_L(9), -0x150, 0x77, 0x150, 0xE8, 0, 0xF);
+        cs_to(CS_L(10), 0x3E, 0x138, 0x90, 0x20, 0, 0xF);
+        cs_to(CS_L(8), 0xC, -0x28, 0xD8, 0x28, 0, 0xF);
+        cs_to(CS_L(17), 0x149, 0xB, 0xA8, 0x18, 0x80, 0xF);
+        cs_to(CS_L(18), 0x172, 0x1C, 0x80, 0x18, 0, 0xF);
+        cs_to(CS_L(14), 0x138, 0x88, 0xC0, 0x48, 0, 0xF);
+        if (D_004E2DC0[0] == 3) {
+            cs_to(CS_L(16), 0x200, 0xC4, 0xC8, 0x9A, 0, 0xF);
+        } else {
+            cs_to(CS_L(16), 0x200, 0xC4, 0xEC, 0x9A, 0, 0xF);
+        }
+        cs_to(CS_L(19), 8, 0x122, 0xF0, 0x38, 0, 0xF);
+        cs_to(CS_L(20), 0x2E, 0x137, -1, -1, 0, 0xF);
+        cs_to(CS_L(21), 0xC8, 0x137, -1, -1, 0, 0xF);
+        if (D_004DEAB0.f4310 == 3) {
+            cs_to(CS_L(12), 0x200, 0, 0x130, 0x180, 0, 0xF);
+        } else {
+            cs_to(CS_L(12), 0xD0, 0, 0x130, 0x180, 0x80, 0xF);
+        }
+        break;
+    case 20:
+        w->dir = 4;
+        w->f1D9 = 0;
+        w->timer = 0xF;
+        cs_to(CS_L(12), 0x200, 0, 0x130, 0x180, 0, 0xF);
+        cs_to(CS_L(9), -0x150, 0x77, 0x150, 0xE8, 0, 0xF);
+        cs_to(CS_L(10), 0x3E, 0x138, 0x90, 0x20, 0, 0xF);
+        cs_to(CS_L(8), 0xC, -0x28, 0xD8, 0x28, 0, 0xF);
+        cs_to(CS_L(17), 0x149, 0xB, 0xA8, 0x18, 0, 0xF);
+        cs_to(CS_L(18), 0x172, 0x1C, 0x80, 0x18, 0, 0xF);
+        cs_to(CS_L(14), 0x138, 0x88, 0xC0, 0x48, 0, 0xF);
+        if (D_004E2DC0[0] == 3) {
+            cs_to(CS_L(16), 0x200, 0xC4, 0xC8, 0x9A, 0, 0xF);
+        } else {
+            cs_to(CS_L(16), 0x200, 0xC4, 0xEC, 0x9A, 0, 0xF);
+        }
+        cs_to(CS_L(19), 8, 0x122, 0xF0, 0x38, 0, 0xF);
+        cs_to(CS_OL, -0x50, 0, 0x2A0, 0x190, 0x80, 0xF);
+        cs_to(CS_L(2), 0, 0, 0x200, 0x18, 0x80, 0xF);
+        cs_to(CS_L(3), 0, 0x170, 0x200, 0x10, 0x80, 0xF);
+        cs_to(CS_L(4), 0, -0x10, 0x168, 0x28, 0, 0xF);
+        cs_to(CS_L(6), 0, -0x28, 0x130, 0x38, 0, 0xF);
+        cs_to(CS_L(5), 0x98, 0x168, 0x168, 0x28, 0, 0xF);
+        cs_to(CS_L(7), 0xD0, 0x170, 0x130, 0x38, 0, 0xF);
+        cs_to(CS_L(20), 0x2E, 0x137, -1, -1, 0, 0xF);
+        cs_to(CS_L(21), 0xC8, 0x137, -1, -1, 0, 0xF);
+        break;
+    case 1:
+        w->f1D9 = 0;
+        break;
+    }
+}
 
 //@ func_002AF320 0x2af320
 u8 func_002AF320(void)

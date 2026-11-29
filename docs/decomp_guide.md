@@ -2016,6 +2016,32 @@ two reads in the original and use this table:
   MWCC's own aggregate templates of `PsBox r = {x + 0xE, y + 6, 0x88, 0x18};` are .sdata data of
   the unit (the range 0x39C148-0x39C188 now includes 0x39C178 / 0x39C180).
 
+**SceneCharaSel phase switch (batch 85; docs/notes/batch85.md)**
+- *0x2ADEE0 (0x1440, 21 cases, ~1100 stores) matched in 3 compile runs* from `tools/case_stores.py`'s
+  draft (batch 83's command line, `--prefix cs`) with a 32-version template. Shape: `CsWork *const w
+  = &W; StObj *const o = &D_005C1830; u8 old = W.phase; W.phase = k; switch (*(volatile u8
+  *)&W.phase)` (the SceneStageSel 0x2B5D10 form), case bodies in the order of their blocks, a new
+  `cs_put` (= ss_put). Misses of the first draft and what fixed them:
+  - *Arms*: `beq old, 0xF, L_timer1` with the call arm falling through = `if (old != 0xF) { dir = 3;
+    func_002AD970(0); } else { timer = 1; }` (the then-arm is the fall-through).
+  - *One global, two forms in one case*: case 19 tests the mode word twice; the original hoists the
+    first load above the stores and loads it AGAIN for the second test after more stores through
+    `w`. First test `D_004E2DC0[0]` (incomplete array: never killed, hoisted), second test
+    `D_004DEAB0.f4310` (a struct member: killed by the pointer stores, so reloaded) - the
+    "Re-reads" rule, per access. Cases 0 / 7 / 20 test it once and keep `D_004E2DC0[0]`.
+  - *A scalar store next to the commands*: `w->timer = 0xF;` before the title object's `cs_to`
+    (case 6) and before `w->dir = 4;` (case 19) - by the last-store listing the timer store sits
+    after them; 2 x 2 orders in the template.
+  - *Command order is not issue order*: in case 20's tail the original issues the title object's
+    stores first, yet the source has `cs_to(CS_L(19), ..)` BEFORE `cs_to(CS_OL, ..)` (the other
+    order: 50 bad). The colouring (batch 84: reverse definition order) decides the registers of
+    the shared constants, and their anti-dependences the schedule - so near a miss in a store
+    blast, generate the orders of the 2-3 commands around it rather than trusting the listing.
+- *case_stores.py limits seen*: a base register that is reused as a constant in other blocks (a2 =
+  &D_005C1830 at entry, `li a2, 0x172` in case 0) is not followed - the title object's two `to`
+  commands were missing from the draft (grep the listing for `($a2)` stores); and a value carried
+  across a branch into a join block can be wrong (case 19's `len` showed 0x9A, really 0xF).
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
