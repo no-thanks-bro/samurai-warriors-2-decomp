@@ -86,7 +86,7 @@ Commit: `tools/commit_batch.sh build 89 "<what>" staging/StgAmbient.c staging/no
 
 ## Harness-only lane
 
-### [ ] 86 | harness-only | MiniMap from scratch (staging)
+### [x] 86 | harness-only | MiniMap from scratch (staging)
 
 New file `staging/MiniMap.c` for the unit MiniMap.c: text 0x218C10–0x21DAA0, 21 functions
 (`grep -n MiniMap config/file_map.csv`: `.data` 0x3697E0–0x369920, rodata

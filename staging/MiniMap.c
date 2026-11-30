@@ -1,0 +1,825 @@
+/* MiniMap.c -- 0x218550-0x21DBE0 (25 functions, 0x5690 bytes). Staging file (batch 86).
+   The file map's row 0x218C10-0x21DAA0 (21 functions) is too narrow: func_00218550 before it and
+   func_0021DAA0 / func_0021DB60 / func_0021DBB0 after it work on the same map objects
+   (docs/notes/batch86.md "Unit boundary").
+   The battle mini-map: two map objects (one per player, D_0058DBA0[2], 0x290 each; the second
+   one is drawn when D_004E2F70 & 2) with two GS packet buffers each (double-buffered by the
+   scratchpad word SPR 0x150; func_0021DB60 sends the current one). A packet holds the map
+   picture (a textured sprite), up to 48 icons of the map's 12-byte object list (f274 / n27E),
+   five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
+   dynamic quads and the scissor set-up.
+   18 of 25 functions in C; func_0021A820 parked (97.5%).
+   Notes: docs/notes/batch86.md. */
+
+#include "common.h"
+/* types.h declares `Info64 *D_004C7844[]` and `int D_004E2FA8[]`; this unit needs both as SIZED
+   arrays (func_0021C720, func_00219CD0), and MWCC keeps the first declaration of an object
+   (a later completed redeclaration changes nothing), so the types.h ones are renamed away while
+   the header is read (promotion: docs/notes/batch86.md) */
+#define D_004C7844 D_004C7844_types_h
+#define D_004E2FA8 D_004E2FA8_types_h
+#include "types.h"
+#undef D_004C7844
+#undef D_004E2FA8
+#include "macros.h"
+#include "linkdata.h"       /* func_001026A0, func_00102D80, func_00102E90 */
+#include "vu0.h"
+
+/* ---- GS packet pieces of the map buffer ---- */
+
+/* textured sprite: texture header (func_00105910) + RGBAQ / UV / XYZ2 / UV / XYZ2 */
+typedef struct {
+    u64 hdr[4];         /* 0x00 func_00105910 / func_00105B60 */
+    u64 rgbaq;          /* 0x20 */
+    u64 uv0;            /* 0x28 */
+    u64 xyz0;           /* 0x30 */
+    u64 uv1;            /* 0x38 */
+    u64 xyz1;           /* 0x40 */
+    u64 pad48;
+} MnQuad;               /* 0x50 */
+
+/* GIF tag (func_00105190) + one A+D pair + a sprite */
+typedef struct {
+    u64 tag[2];         /* 0x00 */
+    u64 f10;            /* 0x10 */
+    u64 f18;            /* 0x18 register (9) */
+    MnQuad q;           /* 0x20 */
+} MnSpr;                /* 0x70 */
+
+/* triangle fan (func_00105E50): a centre and a rim of nine points (func_00218F10) */
+typedef struct {
+    u64 tag[3];         /* 0x00 */
+    u64 c0;             /* 0x18 RGBAQ */
+    u64 xyz0;           /* 0x20 centre */
+    u64 c1;             /* 0x28 RGBAQ */
+    u64 v[9];           /* 0x30 rim */
+    u64 pad78;
+} MnFan;                /* 0x80 */
+
+/* one packet buffer (0xB550, allocated by func_0021C720) */
+typedef struct {
+    u64 tag0[2];        /* 0x0000 func_00105190 */
+    u64 f10;            /* 0x0010 0x32001 */
+    u64 f18;            /* 0x0018 0x48 */
+    u64 f20[3];         /* 0x0020 func_001054E0 */
+    u64 f38;            /* 0x0038 */
+    u64 f40;            /* 0x0040 XYZ */
+    u64 f48;            /* 0x0048 XYZ */
+    MnFan fan[5];       /* 0x0050 */
+    u64 tag1[2];        /* 0x02D0 */
+    u64 f2E0;           /* 0x02E0 scissor */
+    u64 f2E8;           /* 0x02E8 0x41 */
+    u64 tag2[2];        /* 0x02F0 */
+    u64 f300;           /* 0x0300 */
+    u64 f308;           /* 0x0308 */
+    MnSpr spr[48];      /* 0x0310 icons */
+    MnSpr map;          /* 0x1810 the map picture */
+    u64 tag3[2];        /* 0x1880 */
+    u64 f1890;          /* 0x1890 */
+    u64 f1898;          /* 0x1898 */
+    u8 f18A0[0x40];     /* 0x18A0 func_001051B0 + A+D pairs (func_0021B470) */
+    u64 f18E0;          /* 0x18E0 scissor */
+    u64 f18E8;          /* 0x18E8 0x41 */
+    MnQuad f18F0[32];   /* 0x18F0 */
+    MnQuad dyn[0x184];  /* 0x22F0 quads in use from f268 to f26C[b] (func_0021DAA0 clears the rest) */
+    MnQuad f9C30[6];    /* 0x9C30 */
+    MnQuad f9E10;       /* 0x9E10 */
+    MnQuad f9E60;       /* 0x9E60 */
+    MnQuad ent[8][3];   /* 0x9EB0 markers of ent[8] (sc_ctrl.c ScMapBuf.r at 0x9EE0 = .xyz0) */
+    MnQuad fA630[8];    /* 0xA630 */
+    MnQuad pt[12][3];   /* 0xA8B0 markers of pt[12] */
+    u8 fB3F0[0x70];     /* 0xB3F0 func_00105B60 primitive (func_0021B470) */
+    u64 tag4[2];        /* 0xB460 func_001051B0 */
+    u64 fB470[8];       /* 0xB470 A+D pairs */
+    MnQuad q[2];        /* 0xB4B0 */
+} MnBuf;                /* 0xB550 */
+typedef char MnBufSize[sizeof(MnBuf) == 0xB550 ? 1 : -1];
+
+/* a marker slot (pt[12] / ent[8]; sc_ctrl.c ScMapEnt) */
+typedef struct {
+    int n;              /* 0x00 life */
+    int t[3];           /* 0x04 timers of the three quads */
+    f32 x;              /* 0x10 */
+    f32 y;              /* 0x14 */
+    int kind;           /* 0x18 */
+} MnEnt;                /* 0x1C */
+
+/* entry of the map's object list (f274) = types.h StageHdrEnt (its pad0[8]: the icon's map
+   rectangle and its texture rectangle; Field.c reads the same tables D_0036FF30 / D_00370030) */
+typedef struct {
+    u8 x0;              /* 0x0 */
+    u8 y1;              /* 0x1 */
+    u8 x1;              /* 0x2 */
+    u8 y0;              /* 0x3 */
+    u8 u0;              /* 0x4 texture */
+    u8 v1;              /* 0x5 */
+    u8 u1;              /* 0x6 */
+    u8 v0;              /* 0x7 */
+    u8 pad8[4];         /* 0x8 StageHdrEnt f8 / f9 / fA / fB */
+} MnObj;                /* 0x0C */
+
+/* the flag byte 0x283 (reached through its own pointer: the functions keep m + 0x283 in a
+   register; ScenePreBattle.c / StatePreBattle.c test b2) */
+typedef struct {
+    u8 b0 : 1;          /* on (func_00219AA0) */
+    u8 b1 : 1;          /* locked */
+    u8 b2 : 1;          /* no camera focus (StatePreBattle.c) */
+    u8 b3 : 1;          /* scrolling map (func_0021A460) */
+    u8 b4 : 1;
+    u8 b5 : 1;          /* packets set up */
+    u8 b6 : 1;          /* game mode 2 */
+    u8 b7 : 1;          /* game mode 3 */
+} MnFlags;
+
+/* the map object (D_0058DBA0[2]; types.h declares the block as u8 [], so it is reached
+   through the cast view MN) */
+typedef struct {
+    u64 tex;            /* 0x000 texture handle of the map picture */
+    MnBuf *buf[2];      /* 0x008 */
+    MnEnt pt[12];       /* 0x010 */
+    MnEnt ent[8];       /* 0x160 */
+    f32 f240;           /* 0x240 zoom */
+    f32 f244;           /* 0x244 = f240 / 500 */
+    f32 f248;           /* 0x248 map width */
+    f32 f24C;           /* 0x24C map height */
+    f32 f250;           /* 0x250 screen x */
+    f32 f254;           /* 0x254 screen y */
+    f32 f258;           /* 0x258 view centre */
+    f32 f25C;           /* 0x25C */
+    f32 f260;           /* 0x260 player position */
+    f32 f264;           /* 0x264 */
+    int f268;           /* 0x268 first free dyn quad */
+    int f26C[2];        /* 0x26C dyn quads used, per buffer */
+    MnObj *list;        /* 0x274 */
+    u8 bits[6];         /* 0x278 one bit per list entry */
+    u8 n27E;            /* 0x27E entries in list */
+    u8 f27F;            /* 0x27F */
+    u8 f280;            /* 0x280 */
+    u8 f281;            /* 0x281 */
+    u8 f282;            /* 0x282 */
+    MnFlags fl;         /* 0x283 */
+    u8 pad284[0x290 - 0x284];
+} MnMap;                /* 0x290 */
+typedef char MnMapSize[sizeof(MnMap) == 0x290 ? 1 : -1];
+#define MN ((MnMap *)D_0058DBA0)
+
+typedef struct { int x, y, z, w; } __attribute__((aligned(16))) MnIVec;
+
+/* ---- other units ---- */
+void func_00105190(u64 *p);                 /* tu_00105100: GIF tag */
+void func_001054E0(u64 *p);
+void func_00105E50(u64 *p);
+void func_00105910(u64 *p, u64 tex, int a); /* texture header */
+void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
+u64 func_001077D0(void *, int, int, int, int, int, int);   /* (ModelManager.c) */
+
+/* ---- this unit ---- */
+void func_00218C10(int k, int b);
+void func_00218F10(int k, QVec *c, f32 r);
+void func_002191D0(int k, int on, int b);
+void func_0021A460(int k, int on);
+void func_0021B180(int k);
+void func_0021B220(int k);
+void func_0021B470(int k);
+void func_0021BF60(int k);
+void func_0021C3B0(int st);
+void func_0021C720(int k, int st);
+void func_0021CC70(int k, f32 dt);
+void func_0021DAA0(int k);
+
+/* ---- helpers ---- */
+
+/* the stage word index D_004E2FA8 (= GameState word 0x44F8) as a SIZED array: func_00219CD0's
+   loop reads it again after each store through the quad pointer (an incomplete array is hoisted
+   out of the loop); types.h's `int D_004E2FA8[]` is renamed away above */
+extern int D_004E2FA8[4];
+
+/* stage word of D_004E2DDC, the != 2 arm first (Field.c stg_dd) */
+static inline int mn_dd(void) {
+    if (D_004E2DC0[0] != 2) {
+        return D_004DEAB0.f432C[0];
+    }
+    return D_004DEAB0.f432C[D_004E2FA8[0] % 5];
+}
+
+/* the same stage word with the mode read as a GameState member (func_00219CD0's loop: reloaded
+   in each iteration like the index) */
+static inline int mn_ddm(void) {
+    if (D_004DEAB0.f4310 != 2) {
+        return D_004DEAB0.f432C[0];
+    }
+    return D_004DEAB0.f432C[D_004E2FA8[0] % 5];
+}
+
+/* screen position -> GS XYZ (12.4, y scaled by 7/6 and halved, depth 65534 - z) */
+static inline u64 mn_scr(QVec *s) {
+    MnIVec i;
+    QVec b;
+    vu0CopyVector(&b, s);
+    b.x += 1792.0f;
+    b.y += 1936.0f;
+    b.z = 65534.0f - b.z;
+    vu0FTOI4Vector(&i, &b);
+    i.z >>= 4;
+    return SCE_GS_SET_XYZ(i.x, i.y, i.z);
+}
+static inline u64 mn_xyz(QVec *p) {
+    QVec v;
+    vu0CopyVector(&v, p);
+    v.y = 0.5f * (f32)(1.1666666f * v.y);
+    return mn_scr(&v);
+}
+
+/* ---- functions ---- */
+
+/* func_00218550: asm */
+
+//@ func_00218C10 0x218C10
+void func_00218C10(int k, int b) {
+    MnMap *m = &MN[k];
+    MnBuf *p = m->buf[b];
+    QVec v;
+    int i;
+    v.z = 7.0f;
+    v.w = 1.0f;
+    for (i = 0; m->n27E > i; i++) {
+        int j = *(volatile u8 *)&m->n27E - i - 1;
+        int x0 = m->list[j].x0;
+        int x1 = m->list[j].x1;
+        if (x0 >= 0xBA) {
+            x0 += 0x40;
+            x1 += 0x40;
+        }
+        v.x = m->f250 + (f32)x0 * m->f240;
+        v.y = 1.0f + (m->f254 - m->f240 * (f32)(m->list[j].y0 + 1));
+        p->spr[i].q.xyz0 = mn_xyz(&v);
+        v.x = m->f250 + (f32)(x1 + 1) * m->f240;
+        v.y = 2.0f + (m->f254 - m->f240 * (f32)m->list[j].y1);
+        p->spr[i].q.xyz1 = mn_xyz(&v);
+    }
+}
+
+//@ func_00218F10 0x218F10
+void func_00218F10(int k, QVec *c, f32 r) {
+    MnBuf *p = MN[k].buf[SPR(int, 0x150)];
+    int i, j;
+    for (i = 0; i < 5; i++) {
+        MnFan *f = &p->fan[i];
+        if (!(0.0f < r)) {
+            f->xyz0 = 0;
+                        f->v[0] = 0;
+                        f->v[1] = 0;
+                        f->v[2] = 0;
+                        f->v[3] = 0;
+                        f->v[4] = 0;
+                        f->v[5] = 0;
+                        f->v[6] = 0;
+                        f->v[7] = 0;
+                        f->v[8] = 0;
+        } else {
+            QVec v;
+            vu0CopyVector(&v, c);
+            f->xyz0 = mn_xyz(&v);
+            for (j = 0; j < 9; j++) {
+                f32 s, t;
+                vu0Micro20(3.1415927f - 6.2831855f * (f32)(j + i * 8) / 40.0f, &s, &t);
+                vu0CopyVector(&v, c);
+                v.x = v.x + s * r;
+                v.y = v.y + t * r;
+                f->v[j] = mn_xyz(&v);
+            }
+        }
+    }
+}
+
+/* func_002191D0: asm */
+
+static inline int mn_on(MnFlags *f, int on) { if (f->b1) { return 0; } f->b0 = (on != 0); return 1; }
+static inline int mn_on2(MnFlags *f, int on) { int r = 0; if (!f->b1) { f->b0 = (on != 0); r = 1; } return r; }
+static inline int mn_on3(MnFlags *f, int on) { if (!f->b1) { f->b0 = (on != 0); return 1; } return 0; }
+
+//@ func_00219AA0 0x219AA0
+void func_00219AA0(int k, int on) {
+    MnMap *m = &MN[k];
+    MnFlags *f = &m->fl;
+    int r;
+    if (f->b1) {
+        r = 0;
+    } else {
+        f->b0 = on ? 1 : 0;
+        r = 1;
+    }
+    if (r) {
+        if (on) {
+            if (f->b7) {
+                m->f240 = 10.0f;
+            } else {
+                m->f240 = 3.8f;
+            }
+        } else if (f->b6) {
+            m->f240 = 2.4f;
+        } else if (f->b7) {
+            m->f240 = 10.0f;
+        } else if (D_004E2F70[0] & 2) {
+            m->f240 = 0.8f;
+        } else {
+            m->f240 = 1.0f;
+        }
+        m->f244 = m->f240 / 500.0f;
+        if (f->b3) {
+            func_0021A460(k, 0);
+        } else {
+            m->f250 = 496.0f - 0.5f * (m->f248 * m->f240) - 0.5f * (m->f248 * m->f240);
+            m->f254 = 32.0f + 0.5f * (m->f24C * m->f240) + 0.5f * (m->f24C * m->f240);
+            if (k == 1) {
+                m->f254 += 192.0f;
+            }
+        }
+        func_002191D0(k, on, SPR(int, 0x150));
+        func_002191D0(k, on, SPR(int, 0x150) ^ 1);
+        f->b5 = 1;
+    }
+}
+
+//@ func_00219CD0 0x219CD0
+void func_00219CD0(int k, int b) {
+    MnMap *m = &MN[k];
+    MnBuf *p;
+    int i;
+    if (mn_dd() == 3) {
+        if (m->f281 == 1) {
+            MN[0].bits[2] |= 0x80;
+            MN[1].bits[2] |= 0x80;
+        } else {
+            MN[0].bits[2] &= 0x7F;
+            MN[1].bits[2] &= 0x7F;
+        }
+        if (m->f281 == 2) {
+            MN[0].bits[3] |= 1;
+            MN[1].bits[3] |= 1;
+        } else {
+            MN[0].bits[3] &= 0xFE;
+            MN[1].bits[3] &= 0xFE;
+        }
+    }
+    p = m->buf[b];
+    for (i = 0; i < m->n27E; i++) {
+        MnQuad *q = &p->spr[*(volatile u8 *)&m->n27E - i - 1].q;
+        if (D_0058DBA0[0x278 + (i >> 3)] & (u8)(1 << (i % 8))) {
+            if (mn_ddm() == 3 && (u32)(i - 0x17) < 2) {
+                q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 2, 0x3F800000);
+            } else {
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            }
+        } else {
+            q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+        }
+    }
+}
+
+/* func_00219F60: asm */
+
+//@ func_0021A460 0x21A460
+void func_0021A460(int k, int on) {
+    MnMap *m = &MN[k];
+    QVec v, p;
+    p.x = m->f260;
+        p.y = m->f264;
+        v.x = m->f258 - 500.0f * (40.0f * m->f240);
+        v.y = m->f258 + 500.0f * (40.0f * m->f240);
+    if (v.x > p.x) {
+        m->f258 = p.x + 20000.0f * m->f240;
+    } else if (v.y < p.x) {
+        m->f258 = p.x - 20000.0f * m->f240;
+    }
+    m->f250 = 496.0f - 0.5f * (120.0f * m->f240) - m->f258 * m->f244;
+    v.z = m->f25C - 500.0f * (20.0f * m->f240);
+        v.w = m->f25C + 500.0f * (20.0f * m->f240);
+    if (v.z > p.y) {
+        m->f25C = m->f264 + 10000.0f * m->f240;
+    } else if (v.w < p.y) {
+        m->f25C = m->f264 - 10000.0f * m->f240;
+    }
+    m->f254 = 32.0f + 0.5f * (120.0f * m->f240) + m->f25C * m->f244;
+    if (k == 1) {
+        m->f254 += 192.0f;
+    }
+    if (on) {
+        MnBuf *b = m->buf[SPR(int, 0x150)];
+        v.x = m->f250;
+        v.y = m->f254 - m->f24C * m->f240;
+        v.z = 7.0f;
+        v.w = 0.0f;
+        b->map.q.xyz0 = mn_xyz(&v);
+        v.x = m->f250 + m->f248 * m->f240;
+        v.y = m->f254;
+        v.z = 7.0f;
+        v.w = 0.0f;
+        b->map.q.xyz1 = mn_xyz(&v);
+    }
+}
+
+/* func_0021A820: asm -- PARKED 97.5%, FPR colouring of the distance test, staging/nonmatching/MiniMap/func_0021A820.c */
+
+/* func_0021ABF0: asm */
+
+//@ func_0021B000 0x21B000
+void func_0021B000(int k, u8 v, int b) {
+    MnMap *m = &MN[k];
+    MnBuf *p;
+    MnQuad *q;
+    int n, x, y;
+    m->f281 = v;
+    p = m->buf[b];
+    q = &p->q[0];
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    q = &p->q[1];
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    n = m->f281 + 1;
+    x = (n % 5) * 40 + 200;
+    y = (n / 5) * 48;
+    q->uv0 = SCE_GS_SET_UV((x << 4) | 8, (y << 4) | 8);
+    q->uv1 = SCE_GS_SET_UV(((x + 40) << 4) | 8, ((y + 48) << 4) | 8);
+}
+
+//@ func_0021B120 0x21B120
+void func_0021B120(int k, int b) {
+    MnMap *m = &MN[k];
+    MnBuf *p;
+    m->f281 = 0xFF;
+    p = m->buf[b];
+    p->q[0].rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+    p->q[1].rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+}
+
+//@ func_0021B180 0x21B180
+void func_0021B180(int k) {
+    MnMap *m = &MN[k];
+    int i, j;
+    for (i = 0; i < 12; i++) {
+        m->pt[i].n = 0;
+        for (j = 0; j < 3; j++) {
+            m->pt[i].t[j] = 0;
+        }
+        m->pt[i].x = -1.0f;
+        m->pt[i].y = -1.0f;
+        m->pt[i].kind = 0;
+    }
+    for (i = 0; i < 8; i++) {
+        m->ent[i].n = 0;
+        for (j = 0; j < 3; j++) {
+            m->ent[i].t[j] = 0;
+        }
+        m->ent[i].x = -1.0f;
+        m->ent[i].y = -1.0f;
+        m->ent[i].kind = 0;
+    }
+}
+
+/* GS ST word from two float locals' bits (im_manager.c GS_ST; with `f32 s = 0.0f, t = 0.0f;`
+   the two zeros stay in s-registers like the original's) */
+#define MN_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
+
+//@ func_0021B220 0x21B220
+void func_0021B220(int k) {
+    MnMap *m = &MN[k];
+    int i, j;
+    f32 s = 0.0f, t = 0.0f;
+    m->n27E = 0;
+    for (i = 0; i < 2; i++) {
+        MnBuf *p = m->buf[i];
+        func_00105190(p->tag0);
+        p->f10 = 0x32001;
+        p->f18 = 0x48;
+        func_001054E0(p->f20);
+        p->f38 = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+        p->f40 = 0;
+        p->f48 = 0;
+        for (j = 0; j < 5; j++) {
+            func_00105E50(p->fan[j].tag);
+            p->fan[j].c0 = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+            p->fan[j].c1 = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+            p->fan[j].xyz0 = 0;
+            p->fan[j].v[0] = 0;
+            p->fan[j].v[1] = 0;
+            p->fan[j].v[2] = 0;
+            p->fan[j].v[3] = 0;
+            p->fan[j].v[4] = 0;
+            p->fan[j].v[5] = 0;
+            p->fan[j].v[6] = 0;
+            p->fan[j].v[7] = 0;
+            p->fan[j].v[8] = 0;
+        }
+        func_00105190(p->tag1);
+        p->f2E0 = 0;
+        p->f2E8 = 0x41;
+        func_00105190(p->tag2);
+        p->f300 = 0x7000D;
+        p->f308 = 0x48;
+        for (j = 0; j < 48; j++) {
+            func_00105190(p->spr[j].tag);
+            p->spr[j].f10 = 0;
+            p->spr[j].f18 = 9;
+            func_00105910(p->spr[j].q.hdr, m->tex, 1);
+            p->spr[j].q.rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+            p->spr[j].q.uv0 = MN_ST(s, t);
+            p->spr[j].q.xyz0 = 0;
+            p->spr[j].q.xyz1 = 0;
+        }
+        func_00105190(p->map.tag);
+        p->map.f10 = 0;
+        p->map.f18 = 9;
+        func_00105910(p->map.q.hdr, m->tex, 1);
+        p->map.q.rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        p->map.q.uv0 = MN_ST(s, t);
+        p->map.q.xyz0 = 0;
+        p->map.q.xyz1 = 0;
+        func_00105190(p->tag3);
+        p->f1890 = 0x5000D;
+        p->f1898 = 0x48;
+    }
+}
+
+/* func_0021B470: asm */
+
+/* the stage object lists (another unit's data; Field.c func_0018E5C0 reads the same tables with
+   the same declarations): count and list per stage, and per game-mode-2 stage id */
+extern u8 D_0039B550[];             /* .rodata [0x15] */
+extern u8 D_0039BE40[];             /* .rodata [0x14] ids searched in game mode 2 */
+extern u8 D_0039BE60[];             /* .rodata [0x14] */
+extern StageHdrEnt *D_0036FF30[];   /* .data [0x15] */
+extern StageHdrEnt *D_00370030[];   /* .data [0x14] */
+
+/* GS CLAMP register (Sony libgraph form) */
+#define MN_CLAMP(wms, wmt, minu, maxu, minv, maxv) ((u64)(wms) | ((u64)(wmt) << 2) | ((u64)(minu) << 4) | ((u64)(maxu) << 14) | ((u64)(minv) << 24) | ((u64)(maxv) << 34))
+
+//@ func_0021BF60 0x21BF60
+void func_0021BF60(int k) {
+    MnMap *m = &MN[k];
+    int st = mn_dd();
+    int b, i;
+    QVec v;
+    m->n27E = 0;
+    m->list = 0;
+    switch (D_004DEAB0.f4310) {
+    case 2:
+        st = (st - 0x20) % 0x46;
+        for (i = 0; i < 0x14; i++) {
+            if (st == D_0039BE40[i]) {
+                break;
+            }
+        }
+        if (i < 0x14) {
+            m->n27E = i < 0x14 ? D_0039BE60[i] : 0;
+            m->list = (MnObj *)(i < 0x14 ? D_00370030[i] : 0);
+        }
+        break;
+    case 3:
+        break;
+    default:
+        m->n27E = st < 0x15 ? D_0039B550[st] : 0;
+        m->list = (MnObj *)(st < 0x15 ? D_0036FF30[st] : 0);
+        break;
+    }
+    /* the count is read again for the loops: a volatile read in the test */
+    if (!*(volatile u8 *)&m->n27E) {
+        return;
+    }
+    for (b = 0; b < 2; b++) {
+        MnBuf *p = m->buf[b];
+        for (i = 0; m->n27E > i; i++) {
+            int j = m->n27E - i - 1;
+            u64 *d;
+            MnQuad *q;
+            v.x = m->list[j].u0;
+            v.y = 256.0f - (1.0f + m->list[j].v0);
+            v.z = 0.9f + m->list[j].u1;
+            v.w = 0.9f + (256.0f - m->list[j].v1);
+            d = &p->spr[i].f10;
+            d[0] = MN_CLAMP(2, 2, (int)v.x, (int)v.z, (int)v.y, (int)v.w - 1.0f);
+            d[1] = 9;
+            q = &p->spr[i].q;
+            vu0ScaleVector(&v, &v, 0.00390625f);
+            q->uv0 = MN_ST(v.x, v.y);
+            q->uv1 = MN_ST(v.z, v.w);
+        }
+    }
+}
+
+/* the stage's map sizes (21 x {w, h}, .data) */
+typedef struct { u32 e[21][2]; } MnSizes;
+extern u32 D_00369870[21][2];   /* .data: {w, h} per stage (copied to the stack as a whole) */
+extern u8 D_003697E0[][2];      /* .data: {w, h} per stage of game mode 2 */
+
+//@ func_0021C3B0 0x21C3B0
+void func_0021C3B0(int st) {
+    MnSizes t = *(MnSizes *)D_00369870;
+    void *f;
+    u64 tex;
+    switch (D_004E2DC0[0]) {
+        case 2:
+            st = (mn_dd() - 0x20) % 0x46;
+            f = func_001026A0(1, st + 0x10D, 0, 1, 0, 0, "MiniMap.c", 0x43E);
+            MN[0].f248 = 10.0f * D_003697E0[st][0];
+                    MN[0].f24C = 10.0f * D_003697E0[st][1];
+                    MN[1].f248 = 10.0f * D_003697E0[st][0];
+                    MN[1].f24C = 10.0f * D_003697E0[st][1];
+            break;
+        case 3:
+            f = func_001026A0(1, 0x10C, 0, 1, 0, 0, "MiniMap.c", 0x446);
+            MN[0].f248 = 50.0f;
+                    MN[0].f24C = 50.0f;
+                    MN[1].f248 = 50.0f;
+                    MN[1].f24C = 50.0f;
+            break;
+        default:
+            f = func_001026A0(1, st + 0xF7, 0, 1, 0, 0, "MiniMap.c", 0x44E);
+            MN[0].f248 = 10.0f * t.e[st][0];
+                    MN[0].f24C = 10.0f * t.e[st][1];
+                    MN[1].f248 = 10.0f * t.e[st][0];
+                    MN[1].f24C = 10.0f * t.e[st][1];
+            break;
+        }
+    tex = func_001077F0(f, 0x27A0, 0x3FE3);
+    MN[0].tex = tex;
+        MN[1].tex = tex;
+    func_00102E90(f);
+    if (D_004E2DC0[0] == 2) {
+        f = func_001026A0(1, 0x14D, 0, 1, 0, 0, "MiniMap.c", 0x45B);
+        func_001077D0(f, 0xF0, 0xF0, 0x100, 0x100, 0x27A0, 0x3FE3);
+        func_00102E90(f);
+    }
+}
+
+/* the stage info table pointer as a SIZED array: the original orders its load before the
+   flag-byte store that follows it in func_0021C720 (an incomplete array is never ordered against
+   pointer stores, and MWCC then schedules the store first) */
+extern Info64 *D_004C7844[4];   /* 0x4C7844, + count D_004C7848, block D_004C784C */
+
+/* stage info record of the map (index 0x54 / 0x55 in game modes 2 / 3) */
+static inline Info64 *mn_info(int st) {
+    if (D_004E2DC0[0] == 2) {
+        st = 0x54;
+    } else if (D_004E2DC0[0] == 3) {
+        st = 0x55;
+    }
+    return &D_004C7844[0][st];
+}
+
+//@ func_0021C720 0x21C720
+void func_0021C720(int k, int st) {
+    MnMap *m = &MN[k];
+    MnFlags *f;
+    MnFlags *g;
+    Info64 *in;
+    int i;
+    in = mn_info(st);
+    f = &m->fl;
+    f->b3 = 0;
+    if (in->f0 == 0xF) {
+        f->b3 = 1;
+    }
+    if (D_004E2F70[0] & 2) {
+        m->f240 = 0.8f;
+    } else {
+        m->f240 = 1.0f;
+    }
+    g = &m->fl;
+    g->b4 = 0;
+    g->b1 = 0;
+    if (!g->b1) {
+        f->b0 = 0;
+    }
+    g->b6 = 0;
+    g->b7 = 0;
+    g->b5 = 0;
+    if (D_004DEAB0.f4310 == 2) {
+        g->b6 = 1;
+        g->b7 = 0;
+        m->f240 = 2.4f;
+    } else if (D_004DEAB0.f4310 == 3) {
+        g->b6 = 0;
+        g->b7 = 1;
+        if (!g->b1) {
+            f->b0 = 1;
+        }
+        m->f240 = 10.0f;
+    }
+    m->f244 = m->f240 / 500.0f;
+    m->f250 = 496.0f - 0.5f * (m->f248 * m->f240) - 0.5f * (m->f248 * m->f240);
+    m->f254 = 32.0f + 0.5f * (m->f24C * m->f240) + 0.5f * (m->f24C * m->f240);
+    if (k == 1) {
+        m->f254 += 192.0f;
+    }
+    m->f258 = 0.5f * (500.0f * m->f248);
+    m->f25C = 0.5f * (500.0f * m->f24C);
+    m->f260 = 0.0f;
+    m->f264 = 0.0f;
+    m->bits[0] = 0;
+    m->bits[1] = 0;
+    m->bits[2] = 0;
+    m->bits[3] = 0;
+    m->bits[4] = 0;
+    m->bits[5] = 0;
+    m->f280 = 0;
+    m->f281 = 0;
+    m->f282 = 0;
+    for (i = 0; i < 2; i++) {
+        m->buf[i] = func_00102D80(0x10, 0xB550);
+    }
+    func_0021B220(k);
+    func_0021B470(k);
+    func_0021B180(k);
+    func_0021BF60(k);
+    func_00219AA0(k, f->b0 != 0);
+    func_002191D0(k, f->b0 != 0, SPR(int, 0x150) ^ 1);
+    f->b5 = 0;
+    if (D_004E2DC0[0] == 2 || D_004E2DC0[0] == 3) {
+        f->b1 = 1;
+    }
+}
+
+//@ func_0021CB20 0x21CB20
+void func_0021CB20(int st) {
+    Info64 *in = mn_info(st);
+    if (!MN[0].tex) {
+        func_0021C3B0(in->f0);
+        func_0021C720(0, st);
+        func_0021C720(1, st);
+    }
+}
+
+//@ func_0021CBC0 0x21CBC0
+void func_0021CBC0(void) {
+    MnMap *m;
+    int i;
+    m = &MN[0];
+    if (MN[0].tex) {
+        for (i = 0; i < 2; i++) {
+            func_00102E90(m->buf[i]);
+            m->buf[i] = 0;
+        }
+        m->tex = 0;
+    }
+    m = &MN[1];
+    if (m->tex) {
+        for (i = 0; i < 2; i++) {
+            func_00102E90(m->buf[i]);
+            m->buf[i] = 0;
+        }
+        m->tex = 0;
+    }
+}
+
+/* func_0021CC70: asm */
+
+//@ func_0021DA50 0x21DA50
+void func_0021DA50(f32 dt) {
+    func_0021CC70(0, dt);
+    if (D_004E2F70[0] & 2) {
+        func_0021CC70(1, dt);
+    }
+}
+
+//@ func_0021DAA0 0x21DAA0
+void func_0021DAA0(int k) {
+    MnMap *m = &MN[k];
+    MnBuf *p = m->buf[SPR(int, 0x150)];
+    int i;
+    for (i = m->f268; i < m->f26C[SPR(int, 0x150)]; i++) {
+        p->dyn[i].xyz0 = 0;
+        p->dyn[i].xyz1 = 0;
+    }
+    {
+        int *n = m->f26C;
+        n[SPR(int, 0x150)] = m->f268;
+    }
+    if (!m->fl.b2) {
+        func_00105040(p, 0xB550, 1);
+    }
+}
+
+//@ func_0021DB60 0x21DB60
+void func_0021DB60(void) {
+    if (!(D_004E2F70[0] & 0x200)) {
+        func_0021DAA0(0);
+        if (D_004E2F70[0] & 2) {
+            func_0021DAA0(1);
+        }
+    }
+}
+
+//@ func_0021DBB0 0x21DBB0
+void func_0021DBB0(void) {
+    MnMap *m;
+    int i;
+    MN[0].tex = 0;
+    for (i = 0; i < 2; i++) {
+        MN[0].buf[i] = 0;
+    }
+    m = &MN[1];
+    m->tex = 0;
+    for (i = 0; i < 2; i++) {
+        m->buf[i] = 0;
+    }
+}
