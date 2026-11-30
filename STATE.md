@@ -72,15 +72,15 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 22.338% of game code in matching C (494,816 / 2,215,120 bytes; 1489 / 4974 functions), 65 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 87 (2026-11-30).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 84
-(2026-11-30: sha1 OK, 21.149%, 1462 functions, all 64 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 88
+(2026-11-30: sha1 OK, 22.338%, 1489 functions, all 65 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build (queue item 85 takes it in):
-- Four fix files in `staging/fixes/` (batch 84, 1,664 bytes): StatePostBattle 0x22BE00,
-  ObjAction 0x2BB4A0, MotionManager 0x178240, ScenePreBattle 0x2D6CB0. How to apply:
-  `docs/notes/batch84.md` "Fix files" (re-run each check first: batch 83 edited two of
-  the unit files afterwards). About +0.08% when in the build.
-No staging unit is waiting (StateTreasures and Weapon are promoted).
+Waiting outside the build (queue item 89 takes it in):
+- `staging/StgAmbient.c` — 18 of 23 functions match in the file (7,136 bytes; passes
+  `tools/verify.sh staging/StgAmbient.c`), three parked files in
+  `staging/nonmatching/StgAmbient/`. Promotion list: `docs/notes/batch88.md`. About
+  +0.32% when in the build.
+No fix file is waiting (`staging/fixes/` is empty / gone).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -111,34 +111,33 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (the user said "continue" on 2026-11-29; checkpoints after batch 80 and after
-batch 84 done on 2026-11-30).** The loop is running in the chat that did this checkpoint. If you read
-this in a new chat, that chat ended without a wrap-up: do the resume checklist of
-`docs/playbook.md` §1 (step 2 covers a batch that was cut off), then go on with the first
-open item of each lane in `docs/queue.md`.
-
-**Wrap-up requested by the user (2026-11-30): "finish this round, wrap up and report,
-do not launch the next pair; I'll say when to continue."** Batches 85, 86 and 88 are
-committed; batch 87 (real build) is the only agent still running (two parts committed:
-MiniMap promoted, ScenePreBattle 0x2D7E80). Batches 89 / 90 are NOT to be started in
-this chat. When 87 has reported: checkpoint + full handoff (this block is rewritten then).
+**Stopped on the user's request (2026-11-30) after batches 77–88 and the checkpoint
+after batch 88. No agent is running; the tree is clean and committed. Resume here when
+the user says "continue" (possibly in a new chat, possibly on another account).** The
+user's words: "finish this round, wrap up and report, but don't launch the next pair;
+I'll let you know when to continue."
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–76 and kept it; nothing was said about option B.
+The user tried it over batches 60–88 and kept it; nothing was said about option B.
 
-- **Next:** **batch 85** (real build: apply the colouring study's four fix files,
-  SceneCharaSel's phase switch 0x2ADEE0 which batch 83 prepared, two VU0 functions) and
-  **batch 86** (harness-only: MiniMap from scratch) together; then 87 (promote MiniMap,
-  ScenePreBattle 0x2D7E80 / 0x2D3850, StatePreBattle 0x2345D0, VU0) / 88 (StgAmbient
-  from scratch); then the **checkpoint** (every 4 batches — the user's number); then 89
-  (promote StgAmbient, StateShop's three untried large functions) / 90 (study: loops
-  MWCC does not reduce or fold the usual way). All six items are written out in
-  `docs/queue.md`. Next free batch number: 91.
-- Every queue item up to 84 is ticked and its agent has reported; nothing is half-done.
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 89** (real build: promote StgAmbient, two
+  small tool fixes, StatePreBattle 0x22FB10 VU0, MiniMap 0x219F60 / 0x2191D0,
+  SceneCharaSel 0x2AC6E0 VU0) and **batch 90** (harness-only study: loops MWCC does not
+  reduce or fold the usual way — what the per-function pragmas stand for) together, each
+  with the four-line launch message of playbook §2. Then 91 (apply the study's fixes,
+  StateShop's three untried large functions) / 92 (ItemModel from scratch), then the
+  **checkpoint** (every 4 batches — the user's number), then 93 / 94. All six items are
+  written out in `docs/queue.md`. Next free batch number: 95.
+- Nothing is half-done. Every queue item up to 88 is ticked and its agent has reported.
+  (Batches 87 / 88 were cut off once by the 5-hour usage limit and resumed with
+  `SendMessage`; both finished and committed normally.)
 - Decisions already taken by the main session (do not re-decide): `func_0014FBE0` and
   `func_00311E40` stay local declarations per C unit (a shared `u8` prototype broke
   effect.c's caller, batch 83; `func_00311E40`'s owner is asm); a unit's cast view of the
-  game state is replaced by direct members only per function, while it still matches.
+  game state is replaced by direct members only per function, while it still matches;
+  MiniMap's unit is 0x218550–0x21DBE0 (confirmed by the build, batch 87);
+  `D_004C7844[4]` / `D_004E2FA8[4]` are sized in types.h (no unit changed).
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
   to commit when the check fails; writes the progress line above; ticks the queue item).
@@ -801,6 +800,23 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Checkpoint after batch 84 (2026-11-30): own `tools/verify.sh` PASS at 21.149%; queue
     refilled (85–90); agent brief (colour rule, static linkage matters for callers, park
     a large function under 70% after 6 runs).
+  - Batch 85 (6e9001e, a797eae, 06b91c3): batch 84's four colour fixes applied;
+    SceneCharaSel 0x2ADEE0 (0x1440, the 21-case phase switch) MATCH in 4 runs from the
+    prepared `case_stores.py` draft; VU0 SceneCharaSel 0x2A9CB0, SceneStageSel 0x2B1360
+    MATCH; `tools/win.py`. 21.659%, 1469 functions, 64 units.
+  - Batch 86 (7b3d375): `staging/MiniMap.c` from scratch, 18/25 (8,528 bytes), 0x21A820
+    parked 97.5%; the file map's row was too narrow at both ends (unit 0x218550–0x21DBE0).
+  - Batch 87 (a626fb6, c3691b1, 1d8da70, c85b7b1): MiniMap promoted with the corrected
+    row; `D_004C7844[4]` / `D_004E2FA8[4]` sized in types.h; `include/MiniMap.h`;
+    ScenePreBattle 0x2D7E80 (0x1190) and StatePreBattle 0x2345D0 (0x7E0, rodata range to
+    0x37C150) MATCH; prototypes decide a caller's argument load order. 22.338%, 1489
+    functions, 65 units.
+  - Batch 88 (39b101a): `staging/StgAmbient.c` from scratch, 18/23 (7,136 bytes), three
+    parked (99.6% / 97.9% / 96.2%); three functions match only with per-function pragmas.
+  - Checkpoint after batch 88 + stop (2026-11-30): own `tools/verify.sh` PASS at 22.338%;
+    queue refilled (89–94); agent brief (unit-boundary check, prototypes and argument
+    order, pragma try for loops, heredoc); playbook (decision patterns, costs, the
+    from-scratch → promotion pattern, resuming cut-off agents); full handoff.
 
 ## Lessons learned
 
@@ -1727,6 +1743,24 @@ Reference for writing queue items (details that are not in the queue's short bac
   widened only if every caller still matches (`func_0014FBE0`: `u8` broke effect.c).
   (6) Prepared-but-not-started is a good way to end a batch: batch 83 left the
   `case_stores.py` command and control flow of 0x2ADEE0 in its notes for batch 85.
+- **Checkpoint after batch 88 (2026-11-30).** Interval 85–88: 21.149% → 22.338%
+  (+1.189%), about 2.3M agent tokens, own verify equal to the last agent commit. The
+  chat as a whole (batches 77–88, three intervals): 18.794% → 22.338%, +97 functions
+  and 4 C units in the build, about 6.0M agent tokens. (1) **The file map's unit rows can be too narrow**: MiniMap was
+  25 functions, not 21 — the harness agent found it from data use, the build confirmed
+  it. It also made that batch the dearest so far (810k tokens); the brief now asks for
+  the boundary check before drafting. (2) **Prototypes decide a caller's argument load
+  order** (an `(int)`-cast pointer is evaluated first; `u8` for a pass-through byte) —
+  a new, untried explanation for parked callers with scrambled argument loads (study
+  candidate in the backlog). (3) **Per-function pragmas match loops that plain C does
+  not** (three in StgAmbient): the loop shape is per function in the original too; batch
+  90 asks what source construct that is. (4) A prepared draft pays: 0x2ADEE0 (5,184
+  bytes) matched in 4 runs. (5) The "try the shared declaration, keep it only if nothing
+  else changes" decision was right a third time (sized arrays in types.h: adopted).
+  (6) A usage-limit cut-off in the middle of a pair cost nothing: both agents were
+  resumed with `SendMessage` and finished normally (playbook §5). (7) Named units are
+  nearly used up (ItemModel and font are the last); the from-scratch lane moves to the
+  unnamed `tu_*` units next to finished ones.
 
 ## How to build / verify
 

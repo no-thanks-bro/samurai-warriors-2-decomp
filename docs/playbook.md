@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–76
-(four checkpoints) without a failed or wrong commit; the user kept it.
+and the main session only dispatches between checkpoints. It ran for batches 60–88
+(seven checkpoints) without a failed or wrong commit; the user kept it.
 
 Updated only at a stop / wrap-up (CLAUDE.md §8), or when the way of working changes.
 
@@ -81,6 +81,16 @@ NEEDS FABLE: no
   `.git/batch_commit.lock` does not exist. Then go on dispatching. A rule every agent
   should know at once goes into `docs/agent_brief.md` the same way. Tool fixes are made
   by the next real-build item, not by the main session.
+- **Decision patterns that worked** (write them into the item as "Decision (main
+  session): …"). A prototype or declaration two units want differently: "first change
+  the shared declaration and run `tools/harness_all.py` + `tools/check_parked.sh`; if
+  every unit and parked score stays the same, that is the declaration; if anything
+  changes, each unit keeps its own local one" (batches 77, 83, 87: adopted twice,
+  rejected once — the agent settles it in a few minutes). A unit boundary a harness
+  agent corrected (`NEEDS FABLE: yes — boundary`): read the evidence in its notes
+  ("Unit boundary"), look at the neighbouring `config/file_map.csv` rows; if the
+  neighbours are plain asm units, confirm the corrected row with "the sha1 gate is the
+  judge; fall back to the narrower row if the build does not match" (batch 86 → 87).
 - **A ticked item does not mean its agent has finished.** Real-build agents often commit
   twice (the promotion first, the rest later); the tick appears at the first commit.
   Launch the lane's next item only after the agent's report arrived (`ListAgents` shows
@@ -142,6 +152,17 @@ The scripts do what the main session used to do by hand:
   250k–625k tokens — a promotion plus a few functions is the cheap end, a from-scratch
   unit or 8 large functions the dear end. One checkpoint interval (4 batches) is
   1.5M–2.1M tokens and brought +0.7–1.0% each time.
+  Batches 77–88: 340k–600k tokens per batch (one from-scratch unit with a wrong file-map
+  boundary: 810k, 72 minutes); the three intervals cost 1.8M / 1.9M / 2.3M tokens and
+  brought +0.88% / +1.47% / +1.19%. Twelve batches (three intervals) fit in a bit more
+  than one 5-hour usage window: the limit hit during the third interval.
+- **The best-paying pattern is a from-scratch unit in the harness lane and its promotion
+  in the next real-build batch** (78 → 81, 82 → 83, 86 → 87, 88 → 89): 16–22 functions
+  each, every one promoted without a code change. Keep one going per pair while there
+  are units to open; put a study in the harness slot only every second pair.
+- The dear real-build batches were the ones that retried parked functions or took large
+  functions to the full run cap (79: 555k for +2 functions; 83: 600k). Queue a retry only
+  with an idea that a test already showed on that function, with a lower cap.
 - What a batch yields: a from-scratch unit gives 85–90% of its functions when it is a
   sibling of a unit already done, 55–65% (the small half plus one or two large) for a
   new family. A real-build batch of large functions written as templates: 4–8 functions,
@@ -209,7 +230,11 @@ when a lane runs dry, and always at a stop.
 - **The usage limit cut agents off and the user says "continue" in the same chat**:
   check `git status`, then resume each cut-off agent with `SendMessage` to its agent id
   (it keeps its context; tell it to re-run `tools/verify.sh` first and fix anything
-  half-written, then finish with the commit script). In a new chat that is not possible:
+  half-written, then finish with the commit script). This worked on 2026-11-30 for both
+  agents of a pair: `SendMessage` is a deferred tool (load it with `ToolSearch`
+  `select:SendMessage`), the `to` is the agent id from the failed-task notification, and
+  the message says what was committed meanwhile by the other lane (a header change, a
+  promotion) so the agent refreshes its header snapshot. In a new chat that is not possible:
   do step 2 of the resume checklist, then re-launch the same queue item — its brief is
   unchanged, add one line: "an earlier agent was cut off; your files on disk are its
   partial work, check them first".
@@ -265,6 +290,12 @@ When the user says stop, wrap up, or that the usage limit is near:
   then wrap up; I'll say when to continue" — the checkpoint and the full handoff were
   done after batches 75 / 76 and nothing new was launched. Light-Fable mode (option A)
   stays as it is; the user did not ask for option B.
+- 2026-11-30: the user said "continue" (batches 77–88 ran). The 5-hour limit cut off
+  batches 87 / 88 once; after the reset the user said "continue from where you left off"
+  in the same chat and both agents were resumed. Then: "finish this round, wrap up and
+  report, but don't launch the next pair; I'll let you know when to continue" — the
+  running batch finished, the checkpoint after batch 88 and the full handoff were done,
+  89 / 90 were not started. Light-Fable mode (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

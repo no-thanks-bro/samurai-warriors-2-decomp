@@ -25,8 +25,9 @@ must be complete and honest.
   `git push`, `git reset`, `git checkout -- <file>`, `git stash`, or `--amend` yourself.
 - Never copy game data out of the repo; never add game data to a tracked file.
 - Tools run via `tools/dk.sh <cmd>` from Git Bash in the repo root (Docker; `python3`
-  exists only in the container). Files containing `\n` / `\\` escapes are written with the
-  file-writing tool, not a bash heredoc.
+  exists only in the container). Files containing `\n` / `\\` escapes or `\` line
+  continuations (multi-line macros) are written with the file-writing tool, not a bash
+  heredoc — the heredoc drops the backslashes even when quoted (batch 88).
 - Stay inside your own paths (section 3). The other agent is working at the same time.
 - Do the item in `docs/queue.md` as written. If it turns out to be wrong or impossible,
   do the part that is possible, say so in your notes and in your report (`NEEDS FABLE: yes`).
@@ -66,6 +67,22 @@ them into the guide.
 ## 5. Working habits that have paid off
 
 - One struct per work block, decided early from all functions that touch it.
+- **A from-scratch unit: check its boundary before drafting.** The file map's row can be
+  too narrow (batch 86: MiniMap was 25 functions, not 21). The functions just before and
+  after the row belong to the unit when they use its `.bss` / `.data` objects and the
+  neighbouring unit has data of its own. Write the staging file for the corrected range,
+  give the evidence and the corrected `config/units.csv` / `config/file_map.csv` rows in
+  the notes, and report `NEEDS FABLE: yes — boundary` so the main session confirms it
+  before the promotion.
+- **Prototypes decide the order in which a caller loads its arguments** (batch 87): a
+  pointer passed through an `(int)` cast is evaluated before the plain arguments — give
+  the callee a real pointer parameter; a byte passed through wants a `u8` parameter.
+  When a call's argument loads come out in the wrong order, fix the prototype (in the
+  owner's header, re-checking the owner and the other callers) before trying spellings.
+- A loop that keeps an unfolded constant-init guard or is not strength-reduced where
+  your C is: the per-function pragmas of the guide (ObjAction, batch 39; StgAmbient,
+  batch 88) matched three functions — try them in one `--variants` run before parking
+  (batch 90 studies what they stand for).
 - Decide linkage (static / global) early: check callers outside the unit and tables in
   `.rodata` / `.data` that hold the function's address. A function with neither is
   probably `static` in the original, and it matters for its **callers**: three large
@@ -116,7 +133,7 @@ them into the guide.
   fold into its use (a two-definition local whose first definition is the load, a
   pointer local, a variable used in two blocks), and pin the other chain right after it
   with a volatile head read when needed (batch 84; guide §6 "Register colour of two live
-  values" once batch 85 has copied it, `docs/notes/batch84.md` until then). Declaration
+  values", details `docs/notes/batch84.md`). Declaration
   order, scope and type of the locals do not matter. Park without more runs when the
   value that should come first feeds the block's own branch, or the pair is a loop
   counter against a compiler-made pointer IV — those are open.
