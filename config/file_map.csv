@@ -208,10 +208,8 @@ start,end,section,compiler,name,confidence,evidence
 0x002179F0,0x00217CC0,.text,mwcc,tu_002179F0,low,start: gap between two bonded units; end: low; 5 funcs
 0x00217CC0,0x00217F50,.text,mwcc,tu_00217CC0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00217F50,0x00218550,.text,mwcc,tu_00217F50,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x00218550,0x00218C10,.text,mwcc,tu_00218550,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x00218C10,0x0021DAA0,.text,mwcc,MiniMap.c,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 21 funcs; __FILE__ MiniMap.c
-0x0021DAA0,0x0021DBB0,.text,mwcc,tu_0021DAA0,low,start: gap between two bonded units; end: low; 2 funcs
-0x0021DBB0,0x0021DFD0,.text,mwcc,tu_0021DBB0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
+0x00218550,0x0021DBE0,.text,mwcc,MiniMap.c,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 25 funcs; __FILE__ MiniMap.c; both ends corrected by hand in batch 87 (was 0x218C10-0x21DAA0; tu_00218550 / tu_0021DAA0 and func_0021DBB0 use the map objects: docs/notes/batch86.md)
+0x0021DBE0,0x0021DFD0,.text,mwcc,tu_0021DBE0,low,start corrected by hand in batch 87 (was tu_0021DBB0 at 0x21DBB0); end: low; 1 funcs
 0x0021DFD0,0x0021E350,.text,mwcc,tu_0021DFD0,low,start: next to functions with no bonding evidence; end: medium; 6 funcs
 0x0021E350,0x00221AA0,.text,mwcc,StgAmbient.c,low,start: gap between two bonded units; end: low; 23 funcs; __FILE__ StgAmbient.c
 0x00221AA0,0x00221B50,.text,mwcc,tu_00221AA0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
@@ -831,8 +829,8 @@ start,end,section,compiler,name,confidence,evidence
 0x00583570,0x00584410,.bss,mwcc,tu_00204B00,medium,6 unit-private items in monotone chain
 0x00584410,0x0058D384,.bss,mwcc,tu_00210B60,medium,4 unit-private items in monotone chain
 0x0058D384,0x0058D690,.bss,mwcc,ev_config.c,low,14 unit-private items in monotone chain
-0x0058D690,0x0058DDE8,.bss,mwcc,tu_00217F50,low,8 unit-private items in monotone chain
-0x0058DDE8,0x0058E0C0,.bss,mwcc,MiniMap.c,low,8 unit-private items in monotone chain
+0x0058D690,0x0058DBA0,.bss,mwcc,tu_00217F50,low,8 unit-private items in monotone chain; end corrected by hand in batch 87 (D_0058DBA0 = MiniMap's map objects)
+0x0058DBA0,0x0058E0C0,.bss,mwcc,MiniMap.c,low,8 unit-private items in monotone chain; start corrected by hand in batch 87 (the map objects D_0058DBA0[2], 0x290 each)
 0x0058E0C0,0x005906B0,.bss,mwcc,StgAmbient.c,medium,40 unit-private items in monotone chain
 0x005906B0,0x00597AB0,.bss,mwcc,tu_00221B50,low,1 unit-private items in monotone chain
 0x00597AB0,0x00597BC0,.bss,mwcc,im_main.c,medium,3 unit-private items in monotone chain

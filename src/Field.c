@@ -90,11 +90,6 @@ typedef struct {
 } FldPart;
 
 extern u8 D_003775E0[];             /* .rodata bit masks (shared with tu_00236970) */
-extern u8 D_0039B550[];             /* .rodata [0x15] */
-extern u8 D_0039BE40[];             /* .rodata [0x14] ids searched by func_0018E5C0 */
-extern u8 D_0039BE60[];             /* .rodata [0x14] */
-extern StageHdrEnt *D_0036FF30[];   /* .data [0x15] */
-extern StageHdrEnt *D_00370030[];   /* .data [0x14] */
 
 void func_0018CF00(void *a, void *buf, u32 size);
 void func_0018D1D0(StageHdr *h);

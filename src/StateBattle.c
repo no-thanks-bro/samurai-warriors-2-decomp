@@ -44,6 +44,7 @@
 #include "PartsSugo6.h"   /* func_00292EA0 / 0x293B20 / 0x29C000 (batch 67) */
 #include "StateDemo.h"    /* func_001C5F10 / 0x1C5F90 / 0x1C5FC0 (batch 67) */
 #include "sc_ctrl.h"      /* func_00181F90 .. func_00185AC0 (batch 67) */
+#include "MiniMap.h"      /* func_0021CB20 / 0x21CBC0 / 0x21DA50 / 0x21DB60 (batch 87) */
 #include "StateBattle.h"
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
@@ -109,7 +110,6 @@ extern void *D_0057E58C[];
    headers included above; the camera functions take MotionManager.h's MmCam (cast). Left
    here: the functions of asm-only units. */
 void func_003434B0(void);
-void func_0021CBC0(void);
 void func_00204730(void);
 void func_0021F920(void);
 void func_00255030(void);
@@ -121,7 +121,6 @@ void func_00252940(int i, int k, int f);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_00252D40(int i, int k);
-void func_0021DA50(void);
 void func_001C32E0(void);
 void func_00343530(f32 t);
 void func_0021FE00(void);
@@ -129,10 +128,8 @@ int func_0016B260(Chara *c);
 void func_003435A0(int a, int b);
 void func_00221AA0(void);
 void func_00204A20(void);
-void func_0021DB60(void);
 void func_0028C210(void);
 void func_001A4F70(void);
-void func_0021CB20(int k);
 void func_0021F700(void);
 void func_00204350(void);
 void func_00343410(int k);
@@ -514,7 +511,7 @@ void func_001D92C0(void) {
 
 //@ func_001D9300 0x1D9300
 void func_001D9300(f32 dt) {
-    func_0021DA50();
+    func_0021DA50(dt);
     func_00193C00(dt);
     SPR(int, 0xD60) = 0;
     func_001C32E0();

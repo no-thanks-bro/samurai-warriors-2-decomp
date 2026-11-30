@@ -47,7 +47,7 @@ Do NOT touch `staging/MiniMap.c` (batch 86 is writing it).
 Commit: `tools/commit_batch.sh build 85 "<what>" staging/fixes`.
 Expected: +4 functions from part 1.
 
-### [ ] 87 | real build | promote MiniMap, ScenePreBattle's unblocked pair, VU0 functions
+### [x] 87 | real build | promote MiniMap, ScenePreBattle's unblocked pair, VU0 functions
 
 Needs: 85 and 86 ticked.
 

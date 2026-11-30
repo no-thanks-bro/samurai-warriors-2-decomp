@@ -91,7 +91,6 @@ extern ModelInst2 D_00517700[4];
 extern ModelInst2 D_00517F80[45];
 extern ModelInst2 D_0051DF20[12];
 
-extern u64 func_001077D0(void *, int, int, int, int, int, int);
 extern void func_001498C0(ModelInst2 *);
 extern void func_00148E80(ModelInst2 *, int);
 extern void func_00149670(ModelInst2 *, int, int, int);

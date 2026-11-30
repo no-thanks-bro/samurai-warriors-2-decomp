@@ -378,7 +378,7 @@ typedef struct {
     u8 f08;             /* 0x8 image of the stage's list entry (SceneStageSel.c 0x2B4460; batch 73) */
     u8 pad9[0x64 - 9];
 } Info64; /* 0x64 */
-extern Info64 *D_004C7844[];
+extern Info64 *D_004C7844[4];  /* sized (batch 87): MiniMap.c 0x21C720 needs the load ordered against stores; > 8 bytes keeps lui addressing */
 
 /* Stage object, 0x70 bytes; array at SPR 0x1D0 (`*(Obj70 **)0x700001D0`), count from
  * func_00196F70(). Owner unknown (StgTexture.c, ObjAction.c). Offsets [V], meanings [I]. */
@@ -424,6 +424,13 @@ typedef struct {
     u8 fA;              /* 0x0A flags (0x60) */
     u8 fB;              /* 0x0B 0xFF = unused */
 } StageHdrEnt; /* 0x0C */
+/* the stage object lists (owner unknown; Field.c func_0018E5C0, MiniMap.c; batch 87): count and
+   list per stage, and per game-mode-2 stage id */
+extern u8 D_0039B550[];             /* .rodata [0x15] */
+extern u8 D_0039BE40[];             /* .rodata [0x14] ids searched in game mode 2 */
+extern u8 D_0039BE60[];             /* .rodata [0x14] */
+extern StageHdrEnt *D_0036FF30[];   /* .data [0x15] */
+extern StageHdrEnt *D_00370030[];   /* .data [0x14] */
 /* = the Field.c object (0x110 bytes, 5 at D_004CA8D0, Field 0x18CBC0); buffers freed by
    func_0018D1D0 / func_0018D520 (batch 23) */
 typedef struct {
@@ -487,7 +494,7 @@ extern int D_004E2DF0[];    /* (StateDemo.c; SceneChapterTitle.c: + 0x6F = title
 extern int D_004E2DC4[];    /* (StateDemo.c; MovieTelop.c: telop language byte) */
 extern int D_004E2DC8[];    /* stage words [5] (StateDemo.c, SeManager.c, StgTexture.c) */
 extern int D_004E2DDC[];    /* (StateDemo.c, StgTexture.c) */
-extern int D_004E2FA8[];    /* (StateDemo.c, StgTexture.c) */
+extern int D_004E2FA8[4];   /* (StateDemo.c, StgTexture.c); sized (batch 87): MiniMap.c 0x219CD0 reloads it in a loop */
 extern u32 D_004E2F70[];    /* flag word in the game state block 0x4DEAB0.. */
 extern u8 D_004E18F3[];     /* sound setting byte after D_004E18F0 (SeManager.c, StateConfig.c) */
 extern int D_004E2F7C[];    /* restore-pass flag word (StateDemo.c, Stage.c; ObjAction tests == 1) */
@@ -782,6 +789,7 @@ int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmn
 u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
 u64 func_00107040(u64 h, int id);                   /* texture of a pack by id (tu_00106E30, asm; ScenePreBattle.c, SceneCharaSel.c; batch 85) */
 extern u64 D_004E3078[];    /* cmnparts.c's work block (CpTex.h[1]): a texture handle (ScenePreBattle.c, SceneCharaSel.c; batch 85) */
+u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp);   /* TIM2 upload (tu_00106E30, asm; cmnparts.c, ModelManager.c, MiniMap.c; batch 87) */
 void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
 /* batch 65 (SceneMugenSel.c promoted; each moved from the other units' local copies) */
 void func_001013D0(int a);                  /* tu_00100DE0_gs_dma, asm (SceneTitle.c, SceneMugenSel.c) */

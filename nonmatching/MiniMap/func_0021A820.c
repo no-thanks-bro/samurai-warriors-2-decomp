@@ -4,7 +4,7 @@
    timer is restarted at 60; each live timer gives a square of half-size 32 * t / 60 around the
    entry's screen point, alpha 108 * (1 - t / 60); nothing is drawn when the map is "on"
    (fl.b0) and the entry lies farther than 50 / f244 from the player (f260 / f264).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/MiniMap.c --variants staging/nonmatching/MiniMap/func_0021A820.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/MiniMap.c --variants nonmatching/MiniMap/func_0021A820.c --short
    Exact: everything but the distance test (head: the remainder / quotient computed into locals
    before the `n > 0x3C` test; `if (!far) {draw} else {zero}`; e->n-- after cx / cy).
    Left: the FPR colouring of the distance block only: the original loads f244, e->y, f264,

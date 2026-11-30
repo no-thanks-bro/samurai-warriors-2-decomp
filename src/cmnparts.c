@@ -44,7 +44,6 @@ extern char D_00377D30[]; /* "cmnparts.c" */
 
 void *func_00104290(u32 size);
 void func_00104720(void *p, int a);
-u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp); /* tu_00106E30 (also ModelManager.c, local) */
 void func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, int f, f32 sx, f32 sy);
 f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, f32 sy);
 int func_0019CDF0(int a);

@@ -1,4 +1,4 @@
-/* MiniMap.c -- 0x218550-0x21DBE0 (25 functions, 0x5690 bytes). Staging file (batch 86).
+/* MiniMap.c -- 0x218550-0x21DBE0 (25 functions, 0x5690 bytes). Written as a staging file in batch 86, promoted in batch 87.
    The file map's row 0x218C10-0x21DAA0 (21 functions) is too narrow: func_00218550 before it and
    func_0021DAA0 / func_0021DB60 / func_0021DBB0 after it work on the same map objects
    (docs/notes/batch86.md "Unit boundary").
@@ -12,18 +12,13 @@
    Notes: docs/notes/batch86.md. */
 
 #include "common.h"
-/* types.h declares `Info64 *D_004C7844[]` and `int D_004E2FA8[]`; this unit needs both as SIZED
-   arrays (func_0021C720, func_00219CD0), and MWCC keeps the first declaration of an object
-   (a later completed redeclaration changes nothing), so the types.h ones are renamed away while
-   the header is read (promotion: docs/notes/batch86.md) */
-#define D_004C7844 D_004C7844_types_h
-#define D_004E2FA8 D_004E2FA8_types_h
+/* types.h declares D_004C7844 / D_004E2FA8 SIZED (batch 87): this unit needs both sized
+   (func_0021C720, func_00219CD0; an incomplete array is hoisted / not ordered against stores) */
 #include "types.h"
-#undef D_004C7844
-#undef D_004E2FA8
 #include "macros.h"
 #include "linkdata.h"       /* func_001026A0, func_00102D80, func_00102E90 */
 #include "vu0.h"
+#include "MiniMap.h"
 
 /* ---- GS packet pieces of the map buffer ---- */
 
@@ -171,7 +166,6 @@ void func_001054E0(u64 *p);
 void func_00105E50(u64 *p);
 void func_00105910(u64 *p, u64 tex, int a); /* texture header */
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
-u64 func_001077D0(void *, int, int, int, int, int, int);   /* (ModelManager.c) */
 
 /* ---- this unit ---- */
 void func_00218C10(int k, int b);
@@ -189,10 +183,9 @@ void func_0021DAA0(int k);
 
 /* ---- helpers ---- */
 
-/* the stage word index D_004E2FA8 (= GameState word 0x44F8) as a SIZED array: func_00219CD0's
-   loop reads it again after each store through the quad pointer (an incomplete array is hoisted
-   out of the loop); types.h's `int D_004E2FA8[]` is renamed away above */
-extern int D_004E2FA8[4];
+/* the stage word index D_004E2FA8 (= GameState word 0x44F8) is SIZED in types.h (batch 87):
+   func_00219CD0's loop reads it again after each store through the quad pointer (an incomplete
+   array is hoisted out of the loop) */
 
 /* stage word of D_004E2DDC, the != 2 arm first (Field.c stg_dd) */
 static inline int mn_dd(void) {
@@ -232,7 +225,7 @@ static inline u64 mn_xyz(QVec *p) {
 
 /* ---- functions ---- */
 
-/* func_00218550: asm */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_00218550);
 
 //@ func_00218C10 0x218C10
 void func_00218C10(int k, int b) {
@@ -292,7 +285,7 @@ void func_00218F10(int k, QVec *c, f32 r) {
     }
 }
 
-/* func_002191D0: asm */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_002191D0);
 
 static inline int mn_on(MnFlags *f, int on) { if (f->b1) { return 0; } f->b0 = (on != 0); return 1; }
 static inline int mn_on2(MnFlags *f, int on) { int r = 0; if (!f->b1) { f->b0 = (on != 0); r = 1; } return r; }
@@ -377,7 +370,7 @@ void func_00219CD0(int k, int b) {
     }
 }
 
-/* func_00219F60: asm */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_00219F60);
 
 //@ func_0021A460 0x21A460
 void func_0021A460(int k, int on) {
@@ -419,9 +412,10 @@ void func_0021A460(int k, int on) {
     }
 }
 
-/* func_0021A820: asm -- PARKED 97.5%, FPR colouring of the distance test, staging/nonmatching/MiniMap/func_0021A820.c */
+/* func_0021A820: NON-MATCHING (97.5%, FPR colouring of the distance test), best attempt in nonmatching/MiniMap/func_0021A820.c */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021A820);
 
-/* func_0021ABF0: asm */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021ABF0);
 
 //@ func_0021B000 0x21B000
 void func_0021B000(int k, u8 v, int b) {
@@ -540,15 +534,10 @@ void func_0021B220(int k) {
     }
 }
 
-/* func_0021B470: asm */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021B470);
 
-/* the stage object lists (another unit's data; Field.c func_0018E5C0 reads the same tables with
-   the same declarations): count and list per stage, and per game-mode-2 stage id */
-extern u8 D_0039B550[];             /* .rodata [0x15] */
-extern u8 D_0039BE40[];             /* .rodata [0x14] ids searched in game mode 2 */
-extern u8 D_0039BE60[];             /* .rodata [0x14] */
-extern StageHdrEnt *D_0036FF30[];   /* .data [0x15] */
-extern StageHdrEnt *D_00370030[];   /* .data [0x14] */
+/* the stage object lists D_0039B550 / D_0039BE40 / D_0039BE60 / D_0036FF30 / D_00370030: types.h
+   (batch 87; Field.c func_0018E5C0 reads the same tables) */
 
 /* GS CLAMP register (Sony libgraph form) */
 #define MN_CLAMP(wms, wmt, minu, maxu, minv, maxv) ((u64)(wms) | ((u64)(wmt) << 2) | ((u64)(minu) << 4) | ((u64)(maxu) << 14) | ((u64)(minv) << 24) | ((u64)(maxv) << 34))
@@ -651,10 +640,9 @@ void func_0021C3B0(int st) {
     }
 }
 
-/* the stage info table pointer as a SIZED array: the original orders its load before the
-   flag-byte store that follows it in func_0021C720 (an incomplete array is never ordered against
-   pointer stores, and MWCC then schedules the store first) */
-extern Info64 *D_004C7844[4];   /* 0x4C7844, + count D_004C7848, block D_004C784C */
+/* the stage info table pointer D_004C7844 is SIZED in types.h (batch 87): the original orders
+   its load before the flag-byte store that follows it in func_0021C720 (an incomplete array is
+   never ordered against pointer stores, and MWCC then schedules the store first) */
 
 /* stage info record of the map (index 0x54 / 0x55 in game modes 2 / 3) */
 static inline Info64 *mn_info(int st) {
@@ -771,7 +759,7 @@ void func_0021CBC0(void) {
     }
 }
 
-/* func_0021CC70: asm */
+INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021CC70);
 
 //@ func_0021DA50 0x21DA50
 void func_0021DA50(f32 dt) {

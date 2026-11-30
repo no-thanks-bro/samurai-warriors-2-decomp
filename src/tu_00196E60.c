@@ -1,4 +1,5 @@
 #include "common.h"
+#include "MiniMap.h"      /* func_00218550 (batch 87) */
 
 INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_00196E60);
 
@@ -53,7 +54,6 @@ INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_001975E0);
 /* ---- s15: 0x197620, loop with 2 sq saves, inline helper, break */
 typedef struct { u8 pad[0x40]; u8 sub[0x29]; u8 f69; } Obj_197620;
 extern Obj_197620 *D_004DEA10[32];
-extern void func_00218550(void *);
 inline int idle_197620(Obj_197620 *o) { return !(o->f69 & 7); }
 //@ func_00197620 0x197620
 void func_00197620(void) {
