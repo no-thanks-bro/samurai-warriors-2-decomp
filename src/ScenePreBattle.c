@@ -1395,7 +1395,193 @@ void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, i
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D7E80);
+/* func_002D7E80 (0x1190, batch 87): the unit list of kind k of team t (func_002DA990): the kind's
+   window and name (centred by its glyph width; with more than 11 units a wider window and the
+   scroll bar func_001A8860), up to 11 name rows from entry p2 - p1 on, the map marker of the
+   selected unit p2 (or the "no marker" form), then four icons of the .data table D_0036D550
+   ({u, v, texture - 0x3F53}; which icons from the .sdata rows D_0039C1B8 / D_0039C1C0 [p3]) with
+   two GS alpha set-ups between them. What it needed (docs/notes/batch87.md): the icon table
+   declared (and copied) first, the stage test through types.h stg_cur(), `in = ..; fl = ..;
+   if (in && fl)` (the flag's load hoisted above the branch, the result in v1), the arm order
+   `func_002D2CF0(u, q); pp = q;`, block locals u / v in the original's load order per icon, and
+   the last icon's texture written out twice (no tex local: the address of its row byte is then
+   computed once and the record offset kept across the calls). */
+void func_001A8860(int x, int y, int z, int w, int h, int alpha, int n, int vis, int pos, int k);
+                                /* tu_001A7EA0 (asm): the scroll bar */
+extern char *D_0037E520[];      /* .rodata string table (another unit's) */
+extern char D_0038EBC8[];       /* .rodata format (this unit's, outside the C range) */
+extern u8 D_004E2FBE[];         /* .bss: the name id of each kind */
+extern u8 D_0039C1B8[6];        /* .sdata templates: icon numbers [3][2] */
+extern u8 D_0039C1C0[6];
+extern int D_0036D550[];        /* .data template: 4 icons {u, v, texture} */
+typedef struct { PbPos p[4]; } PbPos4;
+typedef struct { u8 v[3][2]; } PbB6;
+/* pb_inrect with the stage word of types.h stg_cur() (D_004E2DC8 rows, not the f4318 member) */
+static inline int pb_inrect_s(f32 *p)
+{
+    int k;
+    if (stg_cur() == 3 || stg_cur() == 4) {
+        for (k = 0; k < 2; k++) {
+            if (p[0] > D_0038EBA0[k][0] && p[0] < D_0038EBA0[k][2] &&
+                p[1] > D_0038EBA0[k][1] && p[1] < D_0038EBA0[k][3]) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+/* icon j of tb: the texture packet, then RGBAQ / UV / XYZ2 / UV / XYZ2 (rows b + 3 .. b + 0x13) */
+#define PB_ICON_TOP(pk, j)                                                              \
+    {                                                                                   \
+        int tex = tb.p[j].f8 + 0x3F53;                                                  \
+        pk = func_00105980(func_00107040(D_004E3078[0], tex), 0);                       \
+        pk[3] = func_00107040(D_004E3078[0], tex);                                      \
+    }
+#define PB_ICON_SET(pk, rgba, u, v, x0, x1)                                             \
+    pk[4] = rgba;                                                                       \
+    pk[5] = SCE_GS_SET_UV((u) << 4 | 8, (v) << 4 | 8);                                  \
+    pk[7] = SCE_GS_SET_UV(((u) + 15) << 4 | 8, ((v) + 15) << 4 | 8);                    \
+    pk[6] = SCE_GS_SET_XYZ(PB_X(x0), PB_Y(PB_SY(b + 3)), 0xFFFE);                       \
+    pk[8] = SCE_GS_SET_XYZ(PB_X(x1), PB_Y(PB_SY(b + 0x13)), 0xFFFE);
+/* u / v read into block locals: the order of the two loads is the original's per icon */
+#define PB_ICON_VU(pk, j, rgba, x0, x1)                                                 \
+    {                                                                                   \
+        int v = tb.p[j].f4;                                                             \
+        int u = tb.p[j].f0;                                                             \
+        PB_ICON_SET(pk, rgba, u, v, x0, x1)                                             \
+    }
+#define PB_ICON_UV(pk, j, rgba, x0, x1)                                                 \
+    {                                                                                   \
+        int u = tb.p[j].f0;                                                             \
+        int v = tb.p[j].f4;                                                             \
+        PB_ICON_SET(pk, rgba, u, v, x0, x1)                                             \
+    }
+#define PB_ALPHA(pk, v)                                                                 \
+    pk = func_001051D0();                                                               \
+    pk[2] = v;                                                                          \
+    pk[3] = 0x43;                                                                       \
+    func_00105310(pk, e);
+#define PB_RGBA(al) SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(al), 0x3F800000)
+
+//@ func_002D7E80 0x2d7e80
+void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, int p3,
+                   int g)
+{
+    int cnt;
+    int n;
+    int w;
+    int ox;
+    int col;
+    int i;
+    u8 big;
+    u8 r;
+    u8 al;
+    u64 *pk;
+    PbUnit *u;
+    PbPos4 tb = *(PbPos4 *)D_0036D550;
+    PbB6 sa = *(PbB6 *)D_0039C1B8;
+    PbB6 sb = *(PbB6 *)D_0039C1C0;
+    f32 q[2];
+    QVec o;
+    char buf[0x80];
+    f32 p[2];
+    cnt = t->f0[k];
+    if (cnt < 0xB) {
+        n = cnt;
+    } else {
+        n = 0xB;
+    }
+    big = cnt >= 0xC;
+    if (big) {
+        func_001A8860(a + 0xA8, b + 0x1B, c, 0x10, 0x100, (u8)g, cnt, 0xB, p2 - p1, e);
+    }
+    if (D_004E2FBE[k] + 0x297 >= 0x2C8) {
+        w = 0;
+    } else {
+        w = 16.0f * D_00361E88[0][D_004E2FBE[k] + 0x297] / 20.0f;
+    }
+    if (big) {
+        ox = 0x60 - w / 2;
+    } else {
+        ox = 0x58 - w / 2;
+    }
+    if (big) {
+        func_0030E9A0(a, b, c, 0xC0, 0x18, 0x80, e);
+    } else {
+        func_0030E9A0(a, b, c, 0xB0, 0x18, 0x80, e);
+    }
+    switch (k) {
+    case 0:
+        col = 3;
+        break;
+    case 1:
+        col = 1;
+        break;
+    case 2:
+        col = 4;
+        break;
+    }
+    func_001B0B10(D_004E2FBE[k], a + ox, b + 4, c, e, col, 0x80, 16.0f, 16.0f);
+    for (i = 0; i < n; i++) {
+        int y = b + (i + 1) * 0x18;
+        func_0030E9A0(a + 8, y, c, 0xA0, 0x18, 0x80, e);
+        u = t->f180[k][p2 - p1 + i];
+        func_001B0250(u->info->f0, u->info->f2, a + 0x18, y + 3, c, e, 6, 0x80, 16.0f, 16.0f);
+    }
+    u = t->f180[k][p2];
+    if ((u->f84 & 0x8000) || ((PbRec290 *)D_0058DBA0)[W.f328].b2 ||
+        ((u->flags & 0x2000000) && k != 0)) {
+        func_002D5580(a + 0x10, b + 0x13 + (p1 + 1) * 0x18, 0x90, NULL, e, k, 1, 0);
+    } else {
+        f32 *pp;
+        int in;
+        int fl;
+        p[0] = 1000.0f * (int)u->f46 + 500.0f;
+        p[1] = 1000.0f * (int)u->f47 + 500.0f;
+        in = pb_inrect_s(p);
+        fl = D_004E2FC3[0];
+        if (in && fl) {
+            q[0] = D_0038EBC0[0];
+            q[1] = D_0038EBC4[0];
+            pp = q;
+        } else {
+            func_002D2CF0(u, (PbPt *)q);
+            pp = q;
+        }
+        func_00120820((u8 *)buf, D_0038EBC8, D_0037E520[t->f180[k][p2]->info->f0],
+                      D_0037E520[t->f180[k][p2]->info->f2]);
+        func_002CEE80(&o, pp);
+        func_002D5580(a + 0x10, b + 0x13 + (p1 + 1) * 0x18, 0xB0, &o, e, k, 1, 1);
+    }
+    r = func_0030C1B0(W.f30C);
+    PB_ICON_TOP(pk, sa.v[(u8)p3][0])
+    PB_ICON_VU(pk, sa.v[(u8)p3][0], PB_RGBA((u8)g), a + 8, a + 0x18)
+    func_00105A20(pk, e);
+    al = (u8)p3 == 1 ? 0x80 : r;
+    PB_ALPHA(pk, 0x48)
+    PB_ICON_TOP(pk, sb.v[(u8)p3][0])
+    PB_ICON_UV(pk, sb.v[(u8)p3][0], PB_RGBA(al), a + 8, a + 0x18)
+    func_00105A20(pk, e);
+    PB_ALPHA(pk, 0x44 | ((u64)0x80 << 32))
+    PB_ICON_TOP(pk, sa.v[(u8)p3][1])
+    if (big) {
+        PB_ICON_VU(pk, sa.v[(u8)p3][1], PB_RGBA((u8)g), a + 0xA8, a + 0xB8)
+    } else {
+        PB_ICON_VU(pk, sa.v[(u8)p3][1], PB_RGBA((u8)g), a + 0x98, a + 0xA8)
+    }
+    func_00105A20(pk, e);
+    al = (u8)p3 == 2 ? 0x80 : r;
+    PB_ALPHA(pk, 0x48)
+    pk = func_00105980(func_00107040(D_004E3078[0], tb.p[sb.v[(u8)p3][1]].f8 + 0x3F53), 0);
+    pk[3] = func_00107040(D_004E3078[0], tb.p[sb.v[(u8)p3][1]].f8 + 0x3F53);
+    if (big) {
+        PB_ICON_VU(pk, sb.v[(u8)p3][1], PB_RGBA(al), a + 0xA8, a + 0xB8)
+    } else {
+        PB_ICON_VU(pk, sb.v[(u8)p3][1], PB_RGBA(al), a + 0x98, a + 0xA8)
+    }
+    func_00105A20(pk, e);
+    PB_ALPHA(pk, 0x44 | ((u64)0x80 << 32))
+}
 
 /* unit u's info panel (func_002DA990): window, the unit's portrait (parts object, icon 0x23 for
    records 0x239..0x23B), name, three labels; up to three entries info->f22[i] (< 0x28) with their

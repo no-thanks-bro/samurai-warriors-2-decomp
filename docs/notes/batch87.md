@@ -38,3 +38,23 @@ functions, 65 C units).
   configure no longer prints the "not a unit boundary" note; the build is OK with the new map.
 - Guide: §6 block "MiniMap (batch 86 ...; promoted in batch 87)" with the 18 idioms; headers table
   (types.h row, new MiniMap.h row).
+
+## Part 2: ScenePreBattle func_002D7E80 (0x1190) MATCH
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2D7E80 | 0x1190 | 10 | template (`scratch_b87/`, not kept); first compile 83.2% (318 bad). Run 2: the in-rect stage test through types.h `stg_cur()` (the sibling's `pb_stage` reads the f4318 member, this one D_004E2DC8) and `func_002D2CF0(u, q); pp = q;` (262 bad). Run 3 (144 versions): block locals u / v per sprite in the original's load order (VU, UV, VU, VU) and the icon table declared first (115 bad). Run 5: sprite 4 with a block-local j (8 bad). Run 6: `in = pb_inrect_s(p); fl = D_004E2FC3[0]; if (in && fl)` (2 bad). Run 10: sprite 4's texture written out in both func_00107040 calls (no tex local) - MATCH |
+
+- Shape: kind window + centred name (`w = 16.0f * D_00361E88[0][id + 0x297] / 20.0f`, the
+  cmnparts func_001B0D90 form), scroll bar `func_001A8860` (new local prototype, 10 ints, widths
+  from its entry code) when the kind has more than 11 units, up to 11 name rows, the map marker
+  of unit p2 (sibling 0x2D7320's code with a real `jal func_002CEE80`), then four icons from the
+  .data table D_0036D550 (`PbPos4`, 4 x {u, v, texture - 0x3F53}) chosen by the .sdata byte rows
+  D_0039C1B8 / D_0039C1C0 [p3][0..1] (`PbB6`, MWCC's byte-pair copy loop through `*(PbB6 *)`).
+- Header move: `extern u8 *D_00361E88[]` (the glyph width table) cmnparts.c -> cmnparts.h
+  (ScenePreBattle.c needs it too). harness_all bad 0, check_parked unchanged, ninja OK.
+- New externs local to ScenePreBattle.c: D_0037E520 (.rodata char * table, another unit's),
+  D_0038EBC8 (.rodata format string, this unit's but outside its C range 0x38EB40-0x38EBA0),
+  D_004E2FBE (.bss u8[]), D_0039C1B8 / D_0039C1C0 (`u8 [6]`, gp-relative), D_0036D550 (int []).
+  The prototype of func_002D7E80 stays `(..., int p3, int g)`: the caller stores the int p3
+  unmasked; the callee's `lbu` comes from `(u8)p3` / `(u8)g`.

@@ -2124,6 +2124,32 @@ two reads in the original and use this table:
 - A switch on cases 2 and 3 compiles `beq 3; beq 2; b default`, bodies in source order (the compare
   chain rule).
 
+**Batch 87 (real build; docs/notes/batch87.md)**
+- *ScenePreBattle 0x2D7E80 (0x1190, 36 calls) matched in 10 runs* from a template (83% at the first
+  compile; the sibling 0x2D7320's pieces reused). What the misses were:
+  - *Initialised local copies run in declaration order*: the `.data` word table (12 `lwc1/swc1`
+    interleaved with the prologue) is copied before the two `.sdata` byte-pair loops, so it is
+    declared first; declaring the byte rows first put the table copy after both loops.
+  - *A flag loaded in the delay slot of the test before it* (`lui v0; beqz v1, L; lbu v0, flag`; the
+    inline's 0 / 1 result in v1): `in = inline(p); fl = D_004E2FC3[0]; if (in && fl)` - with `if
+    (inline(p) && D_004E2FC3[0])` the result took v0 and the flag load waited after the branch
+    (`beqz v0; nop`). The batch 84 colouring rule: the flag is now defined later and gets the
+    lower register. `!= 0`, a u8 inline, `r = 0 ... break` forms did not help.
+  - *A static callee's arm*: `func_002D2CF0(u, q); pp = q;` (the original's `jal; addiu a1, sp, q`
+    then `daddu s3, a1`) vs the sibling's `pp = q; func_002D2CF0(u, pp);` (q formed in s3 first).
+  - *Packet sprites with table UVs*: the u / v loads come in the original's order per sprite only
+    with block locals (`int v = tb.p[j].f4; int u = tb.p[j].f0;` - the 0x2D13E0 rule); 115 -> 2 bad
+    with the order chosen per sprite (two of four sprites v first).
+  - *A record offset kept across calls into both arms of a branch* (`sll s4, j*12` before the
+    texture calls, `addu a0, s4, sp` in each arm) where a sibling sprite reloads its index byte in
+    each arm: the texture written out twice, `func_00107040(D, tb.p[sb.v[i][1]].f8 + 0x3F53)` in
+    both calls (no `tex` local) - the two reads in one block CSE the address (`addiu v1, v1, 0x1F1;
+    lbu 0(v1)`, unfolded) and the arms reuse the value. A block-local `int j = sb.v[i][1];` kept
+    j*12 too but folded the address (2 bad); pointer locals (`u8 *jp = &sb.v[i][1]`) grew the
+    frame by a 16-byte slot.
+  - `(u8)p3` / `(u8)g` on `int` stack parameters load them with `lbu` (the caller stores the int
+    unmasked, so the prototype stays `int`).
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

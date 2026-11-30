@@ -85,7 +85,6 @@ typedef struct {
 } CpFont;
 extern CpFont D_00361E70;
 extern u64 D_00361E78[];
-extern u8 *D_00361E88[];
 extern u16 D_00361E98[];
 extern u16 D_00361E9A[];
 /* the template vectors as a 3-member union: copied by name, lq/sq + two lwc1/swc1 copies

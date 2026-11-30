@@ -43,6 +43,9 @@ void func_001B0250(int a, int b, int x, int y, int z, int k, int col, int alpha,
 void func_001B03C0(int a, int b, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx,
                    f32 sy);
 void func_001B0B10(int a, int x, int y, int z, int k, int col, int alpha, f32 sx, f32 sy);
+/* the font's glyph width table (cmnparts.c CpFont.width; ScenePreBattle.c 0x2D7E80 centres a
+   name with it, as func_001B0D90; batch 87) */
+extern u8 *D_00361E88[];
 void func_001B0C70(int a, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx, f32 sy);
 void func_001B0D90(int a, int x, int y, int z, int k, int col, int ocol, int alpha, f32 sx, f32 sy);
 /* draw a sprite of a TIM2 image: tim / clut (callers pass the same image twice), position
