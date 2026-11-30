@@ -35,12 +35,12 @@ INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002C0190);
 
 INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002C0460);
 
-extern void func_002DA990(void);
+/* func_002DA990: ScenePreBattle.h (batch 87) */
 /* D_005C5420: ScenePreBattle.h (batch 75) */
 extern int D_005C4D40[4];
 //@ func_002C0490 0x2c0490
-void func_002C0490(void) {
-    func_002DA990();
+void func_002C0490(int p0, u8 p1, u8 p2, u8 p3, int p4, struct PbTeam *t) {
+    func_002DA990(p0, p1, p2, p3, p4, t);
     D_005C4D40[0] = D_005C5420[0];
 }
 

@@ -6,12 +6,13 @@
    menu state D_00598B00 (jtbl_0037C0C0) to the per-page handlers.
    Functions in address order. Notes: docs/notes/batch72.md, batch75.md, batch77.md.
 
-   Status: 23 of 27 functions MATCH (--data clean: the two C rodata items, units.csv rodata
-   0x37C0A0-0x37C0F0): all 17 functions under 0x400 bytes plus func_00231540 (0x490),
+   Status: 24 of 27 functions MATCH (--data clean: the four C rodata items, units.csv rodata
+   0x37C0A0-0x37C150): all 17 functions under 0x400 bytes plus func_00231540 (0x490),
    func_00232CF0 (0x430, batch 77 from batch 76's fix), func_00230F30 and func_00232060 (0x520
-   each, batch 77), func_00230900 (0x630) and func_00232580 (0x770, batch 81); 2 parked in
-   nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00233120 0x580 94.6%); 2 large
-   ones not attempted (func_0022FB10 0xCF0 VU0, func_002345D0 0x7E0).
+   each, batch 77), func_00230900 (0x630), func_00232580 (0x770, batch 81) and func_002345D0
+   (0x7E0, batch 87); 2 parked in
+   nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00233120 0x580 94.6%); 1 large
+   one not attempted (func_0022FB10 0xCF0 VU0).
    No statics, no pragmas.
 
    Data (docs/notes/batch72.md):
@@ -20,7 +21,8 @@
              (SpbBss) where the original reaches a later object from D_00598480 (func_00231C50)
              or reads one again through a second symbol (func_00232CF0)
      .rodata "StatePreBattle.c" D_0037C0A0 (only func_00233A60) and jtbl_0037C0C0 (only
-             func_00234160) come from C; the stage tables D_00399710 .. D_00399EA0 and the
+             func_00234160), jtbl_0037C0F0 / jtbl_0037C120 (only func_002345D0, batch 87) come
+             from C; the stage tables D_00399710 .. D_00399EA0 and the
              message table D_00388EC0 (types.h) are externs */
 
 #include "common.h"
@@ -33,7 +35,8 @@
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "StateBattle.h"    /* func_001DABD0 */
 #include "tu_0023C8C0.h"    /* func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 (batch 75) */
-#include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420 (batch 75) */
+#include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420 (batch 75); func_002345D0's draws (batch 87) */
+#include "Stage.h"          /* func_00196040 (batch 87) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
    stg_cur(): include/types.h */
@@ -169,6 +172,8 @@ typedef struct { f32 f0; u8 pad4[8]; } SpbF12;  /* D_00399DA0 */
 extern u8 D_00598480[];         /* 0x1C0 the two sides' unit lists (ScenePreBattle func_002CF4C0) */
 extern SpbTeam D_00598640;      /* team record (ScenePreBattle func_002CEF70) */
 extern u8 D_00598AA4[];         /* 0x5C the scene's files (ScenePreBattle func_002CF960 / 0x2CFD40) */
+extern u8 D_00598ADC[];         /* func_002DA5F0's y table (func_002345D0) */
+extern void *D_00598AFC[];      /* the title's file (func_002D13E0, func_002345D0) */
 extern int D_00598B00[];        /* menu page (func_00234160's jump table, 0..10) */
 extern int D_00598B04[];        /* last request of func_0022FAA0 */
 extern int D_00598B08[];        /* sub-state 0 / 1 / 2 (func_00234160) */
@@ -182,6 +187,7 @@ extern u8 D_00598C58[];         /* its count */
 extern u8 D_00598C5C[];         /* 0xC list (ScenePreBattle func_002CF860) */
 extern u8 D_00598C68[];         /* 0x8 list (func_00311F70) */
 extern u8 D_00598C6B[];         /* its count (func_00230F30, func_00233120) */
+extern u8 D_00598C6C[];         /* per player (func_002345D0's page 10) */
 extern u8 D_00598C70[];
 extern u8 D_00598C71[];
 extern u8 D_00598C72[];
@@ -220,6 +226,8 @@ extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, butto
    func_00311F70, func_0019D120, func_001B6660, func_001A4910, func_0030B810; SceneLoading.h:
    func_00355010; tu_0023C8C0.h: func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
 void func_0034CC10(int k);          /* tu_0034CB00 (asm) */
+int func_0034CB00(void);            /* tu_0034CB00 (asm; func_002345D0) */
+int func_0034C1E0(void);            /* tu_0034B300 (asm; func_002345D0) */
 void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
 /* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
@@ -1264,7 +1272,177 @@ void func_00234570(void)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_002345D0);
+/* func_002345D0 (0x7E0, batch 87): the briefing draw (func_00234DB0, once the files are loaded):
+   ScenePreBattle's header panel and two GS set-ups, outside game mode 2 the stage map
+   (func_002D48F0 / func_002D3850 between func_00205D80 / 0x205DC0), the page D_00598B00's panel
+   (first switch, jtbl_0037C120), the title (func_002D13E0) and the page's help line (second
+   switch, jtbl_0037C0F0 - MWCC puts the later switch's table first). Template, MATCH in 11 runs:
+   the prototypes of ScenePreBattle.h decide the argument load order (pointer parameters for
+   func_002D9B60's p2 / p5 and func_002DA820's second one - the `(int)` casts were loaded first -
+   and u8 for func_002DA990's p3, which loads the bytes in source order), and the page 9 test
+   reads the item word through a volatile pointer as its own statement (the original loads it
+   before the list byte but compares list byte first: every non-volatile spelling either loaded
+   the byte first or swapped the `bne` operands) */
+#define SPB_MSG(i) func_001AD6D0(D_00388EC0[i], 0x80, 1)
+
+//@ func_002345D0 0x2345d0
+void func_002345D0(void)
+{
+    int c = SPGS->pl[D_00598B0C[0]].chara;
+    u8 *l5c = D_00598C5C;
+    u8 *s80 = D_00598480;
+    u64 *p;
+    if (D_00598C88[0] == 0) {
+        return;
+    }
+    func_002D1EF0(D_00598B10[0], 0);
+    p = func_001051D0();
+    p[2] = 0x32001;
+    p[3] = 0x48;
+    func_00105490(p);
+    p = func_00105510();
+    p[4] = 0x79007000;
+    p[5] = 0x87009000;
+    p[3] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    func_00105670(p);
+    p = func_001051D0();
+    p[2] = 0x5000D;
+    p[3] = 0x48;
+    func_00105490(p);
+    if (D_004E2DC0[0] != 2) {
+        if (D_00598C84[0]) {
+            D_00598C84[0] = func_0034CB00();
+            D_00598C84[0] = func_0034C1E0() || D_00598C84[0];
+        }
+        func_00196040();
+        func_00205D80();
+        func_002D48F0((int)l5c, (struct PbSide *)s80);
+        func_002D3850((struct PbTeam *)&D_00598640);
+        func_00205DC0();
+    }
+    switch (D_00598B00[0]) {
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            func_002DAD00(D_00598B10[0], D_00598B18[0], D_00598C70[0]);
+        } else {
+            func_002D9870(D_00598B10[0], D_00598C70, (struct PbList *)D_00598C5C,
+                          (struct PbTeam *)&D_00598640, D_00598C8C);
+        }
+        break;
+    case 1:
+        if (D_004E2DC0[0] == 2) {
+            func_002DB390(D_00598B10[0], (struct PbFiles *)D_00598AA4, D_00598C72[0], D_00598B0C[0]);
+        } else {
+            func_002D9B60(D_00598B10[0], (struct PbFiles *)D_00598AA4, D_00598B14[0],
+                          D_00598C72[0], D_00598B0C[0], D_00598C68);
+        }
+        break;
+    case 2:
+        func_002DA820((struct PbSide *)D_00598480, D_00598C5C, 0);
+        break;
+    case 3:
+        func_002DA990(D_00598B0C[0], D_00598C74[0], D_00598C76[0], D_00598C79[0], D_00598C75[0],
+                      (struct PbTeam *)&D_00598640);
+        break;
+    case 4:
+        func_002DB870();
+        break;
+    case 5:
+        func_002DAAA0(SPGS->pl[D_00598B0C[0]].chara);
+        break;
+    case 6:
+        break;
+    case 7:
+        func_002D9EA0(D_00598B10[0], (void **)(D_00598AA4 + D_00598B0C[0] * 16 + 0x18), D_00598C74[0],
+                      D_00598C73[0], D_00598B0C[0]);
+        break;
+    case 8:
+        func_002DA280(SPGS->pl[D_00598B0C[0]].chara, D_00598C74[0]);
+        break;
+    case 9:
+        func_002DA5F0((int)D_00598B10[0], (int *)D_00598ADC, D_00598C74[0], D_00598B0C[0],
+                      (struct PbList *)D_00598C50);
+        break;
+    case 10:
+        func_002DA3F0((int)D_00598B10[0], (int)D_00598B14[0], D_00598C74[0], D_00598B0C[0],
+                      (struct PbSel *)D_00598C68);
+        break;
+    }
+    func_002D13E0(D_00598B10[0], D_00598AFC[0], 1, D_00598B00[0], D_00598B0C[0]);
+    switch (D_00598B00[0]) {
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            SPB_MSG(0x137);
+            return;
+        }
+        SPB_MSG(0x11C);
+        break;
+    case 1:
+        SPB_MSG(0x11D);
+        break;
+    case 2:
+        SPB_MSG(0x126);
+        break;
+    case 3:
+        SPB_MSG(0x127);
+        break;
+    case 4:
+        SPB_MSG(0x126);
+        break;
+    case 5:
+        SPB_MSG(0x128);
+        break;
+    case 6:
+        break;
+    case 7:
+        if (D_00598C73[0] == 0xFF) {
+            SPB_MSG(0x11E);
+        } else {
+            SPB_MSG(0x11D);
+        }
+        break;
+    case 8:
+        if (D_00598C74[0] == 0xFF) {
+            if (SPB_HAS(SPB_CNT(c)->cnt[0x28])) {
+                if (spb_on(SPB_CNT(c)->cnt[0x28]) == 1) {
+                    SPB_MSG(0x120);
+                } else {
+                    SPB_MSG(0x121);
+                }
+            } else {
+                SPB_MSG(0x11F);
+            }
+        } else {
+            if (SPB_HAS(SPB_CNTV(c, D_00598C74[0]))) {
+                if (spb_on(SPB_CNTV(c, D_00598C74[0])) == 1) {
+                    SPB_MSG(0x120);
+                } else {
+                    SPB_MSG(0x121);
+                }
+            } else {
+                SPB_MSG(0x11F);
+            }
+        }
+        break;
+    case 9:
+        {
+            int m = *(volatile int *)&SPGS->f43D0[D_00598B0C[0]].f0;
+            if (D_00598C50[D_00598C74[0]] == m) {
+                SPB_MSG(0x122);
+            } else {
+                SPB_MSG(0x123);
+            }
+        }
+        break;
+    case 10:
+        if (D_00598C74[0] == D_00598C6C[D_00598B0C[0]]) {
+            SPB_MSG(0x125);
+        } else {
+            SPB_MSG(0x124);
+        }
+        break;
+    }
+}
 
 //@ func_00234DB0 0x234db0
 void func_00234DB0(void)

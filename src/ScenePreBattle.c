@@ -118,7 +118,7 @@ typedef struct PbList {
 } PbList;
 
 /* three ids, their count and one selection per player (func_002DA3F0) */
-typedef struct {
+typedef struct PbSel {
     u8 id[3];       /* 0x0 */
     u8 n;           /* 0x3 */
     u8 sel[2];      /* 0x4 */
@@ -345,8 +345,6 @@ typedef struct {
     f32 x, y;
 } __attribute__((aligned(8))) PbPt;
 static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in this unit (batch 81) */
-void func_00205D80(void);
-void func_00205DC0(void);
 void func_00205BD0(int k, PbMat *m);
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_0019D260: types.h (batch 71) */
@@ -375,7 +373,7 @@ void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int r0, int r1, int z, 
 void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int r0, int r1, int z, int p, int p5);
 void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
 void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
-void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, int p3,
+void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
                    int g);
 void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z);
 void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k);
@@ -1464,7 +1462,7 @@ static inline int pb_inrect_s(f32 *p)
 #define PB_RGBA(al) SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(al), 0x3F800000)
 
 //@ func_002D7E80 0x2d7e80
-void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, int p3,
+void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
                    int g)
 {
     int cnt;
@@ -1731,7 +1729,7 @@ void func_002D9870(CpBuf *pk, u8 *sel, PbList *l, PbTeam *t, int *off)
 }
 
 //@ func_002D9B60 0x2d9b60
-void func_002D9B60(CpBuf *pk, PbFiles *f, int p2, u8 k, int p, int p5)
+void func_002D9B60(CpBuf *pk, PbFiles *f, void *p2, u8 k, int p, u8 *p5)
 {
     u8 n;
     int ch = PGS->pl[p].chara;
@@ -1755,7 +1753,7 @@ void func_002D9B60(CpBuf *pk, PbFiles *f, int p2, u8 k, int p, int p5)
     func_002D6170(pk, f->f0[p], f->f8[p], f->f10[p], r[0], r[1], 0, ch);
     d = !func_001B4EF0(PL(12), r, &a, 0, 1.0f);
     W.done = d || W.done;
-    func_002D6610(pk, f->f18[p], f->f38, p2, r[0], r[1], 0, p, p5);
+    func_002D6610(pk, f->f18[p], f->f38, (int)p2, r[0], r[1], 0, p, (int)p5);
 }
 
 //@ func_002D9DA0 0x2d9da0
@@ -1857,7 +1855,7 @@ void func_002DA5F0(int x, int *y, u8 cur, int pl, PbList *l)
 }
 
 //@ func_002DA820 0x2da820
-void func_002DA820(PbSide *s, int unused, int p2)
+void func_002DA820(PbSide *s, void *unused, int p2)
 {
     u8 a;
     s16 r[4];
@@ -1874,7 +1872,7 @@ void func_002DA820(PbSide *s, int unused, int p2)
 }
 
 //@ func_002DA990 0x2da990
-void func_002DA990(int p0, u8 p1, u8 p2, int p3, int p4, PbTeam *t)
+void func_002DA990(int p0, u8 p1, u8 p2, u8 p3, int p4, PbTeam *t)
 {
     int k;
     PbUnit *u;

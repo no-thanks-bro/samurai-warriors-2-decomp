@@ -22,4 +22,27 @@ void func_002CFD40(struct PbFiles *f);
 /* the work block's W.done words (0x5C50F0 + 0x330; tu_002BBF00.c, StatePreBattle.c) */
 extern int D_005C5420[4];
 
+/* (batch 87) the briefing draws StatePreBattle.c's func_002345D0 calls (the defining unit's types
+   as tags; StatePreBattle.c passes its own .bss labels with casts). func_002D9B60's p2 / p5 and
+   func_002DA820's second parameter are pointers, func_002DA990's p3 is u8 (and func_002D7E80's,
+   which it is passed on to): the caller's argument loads need those types, the definitions match
+   either way */
+struct CpBuf;
+struct PbSel;
+void func_002D13E0(struct CpBuf *pk, void *tim, int k, int n, int j);
+void func_002D1EF0(struct CpBuf *b, int c);
+void func_002D3850(struct PbTeam *t);           /* asm */
+void func_002D48F0(int unused, struct PbSide *s);   /* asm (parked) */
+void func_002D9870(struct CpBuf *pk, u8 *sel, struct PbList *l, struct PbTeam *t, int *off);
+void func_002D9B60(struct CpBuf *pk, struct PbFiles *f, void *p2, u8 k, int p, u8 *p5);
+void func_002D9EA0(struct CpBuf *pk, void **tb, u8 cur, u8 b, int p);  /* asm (parked) */
+void func_002DA3F0(int x, int y, u8 cur, int pl, struct PbSel *s);
+void func_002DA5F0(int x, int *y, u8 cur, int pl, struct PbList *l);
+void func_002DA820(struct PbSide *s, void *unused, int p2);
+void func_002DA990(int p0, u8 p1, u8 p2, u8 p3, int p4, struct PbTeam *t);
+void func_002DAAA0(int i);                      /* asm (parked) */
+void func_002DAD00(struct CpBuf *pk, struct CpBuf *b, u8 k);
+void func_002DB390(struct CpBuf *pk, struct PbFiles *f, u8 k, int p);
+void func_002DB870(void);
+
 #endif /* SCENEPREBATTLE_H */
