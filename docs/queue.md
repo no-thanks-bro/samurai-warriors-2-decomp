@@ -119,7 +119,7 @@ the map / unit records it reads.
 Notes → `docs/notes/batch86.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 86 "<what>" staging/MiniMap.c`.
 
-### [ ] 88 | harness-only | StgAmbient from scratch (staging)
+### [x] 88 | harness-only | StgAmbient from scratch (staging)
 
 New file `staging/StgAmbient.c` for the unit StgAmbient.c: text 0x21E350–0x221AA0, 23
 functions (`grep -n StgAmbient config/file_map.csv`: `.data` 0x369920–0x369BA0, rodata

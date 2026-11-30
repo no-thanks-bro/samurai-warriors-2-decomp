@@ -1,0 +1,786 @@
+/* StgAmbient.c -- 0x21E350-0x221AA0 (23 functions, 0x3750 bytes). Staging file (batch 88).
+   The stage ambience: the LINKDATA file D_0039C640 (one per stage, six in game mode 3) holds a
+   light direction, a default parameter set and two alternative sets (AmbSet: six vectors) and
+   three sub-sets (AmbSub: four vectors). 30 parameter slots, each with six vectors
+   D_0058EF30[k][i] (the current value), D_0058FA70[k][i] (the step towards a target),
+   D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step rate
+   D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
+   and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
+   18 of 23 functions in C (0x1BE0 bytes); parked: func_0021F9B0 99.6%, func_00220860 97.9%,
+   func_002210F0 96.2% (staging/nonmatching/StgAmbient/); not attempted: func_0021FE00 (0x9E0),
+   func_0021EB30 (0xA20, the 4 x 4 matrix template copy).
+   Notes: docs/notes/batch88.md. */
+
+#include "common.h"
+#include "types.h"
+#include "macros.h"
+#include "linkdata.h"       /* func_001026A0, func_00102E90, func_00102FD0 */
+#include "effect.h"         /* func_001CEB30 */
+#include "SecretsScene.h"   /* func_001FA700 */
+#include "vu0.h"
+
+/* ---- the ambience file (types.h: `extern struct Obj1E8 *D_0039C640;`, tu_001E2F60.c reads
+   f10 through its own one-member definition) ---- */
+typedef struct {
+    int mode;           /* 0x00 2 / 3: special sets (D_004E2FB4, D_0039C66C) */
+    u8 pad04[0xC];
+    QVec v[6];          /* 0x10 */
+} AmbSet;               /* 0x70 */
+
+typedef struct {
+    QVec v[4];          /* 0x00 */
+} AmbSub;               /* 0x40 */
+
+struct Obj1E8 {
+    QVec dir;           /* 0x000 light direction (normalised and * 3800 by func_0021F9B0) */
+    QVec f10;           /* 0x010 copied to D_0058E360 (tu_001E2F60.c f10) */
+    QVec off;           /* 0x020 offset added to a set's vectors */
+    AmbSet def;         /* 0x030 */
+    AmbSet set[2];      /* 0x0A0 */
+    AmbSub sub[3];      /* 0x180 */
+};                      /* 0x240 */
+typedef struct Obj1E8 AmbFile;
+
+/* effect record (effect.c's pooled 0x120 record; func_001CEB30 returns it as an int) */
+typedef struct {
+    u8 pad00[0x38];
+    u32 f38;            /* 0x38 flags, 8 = end */
+    u8 pad3C[4];
+    int f40;            /* 0x40 state */
+} AmbFx;
+
+/* one record per player (D_0058E1B0[2]) */
+typedef struct {
+    AmbFx *w[11];       /* 0x00 [1..9]: func_00221860's effects, [7] func_002213B0's, [10] */
+} AmbFxSet;             /* 0x2C */
+
+/* second per-player record (D_0058E210[2]): [2] = func_0021F9B0's effect */
+typedef struct {
+    int f[5];
+} AmbFx2;               /* 0x14 */
+
+/* ---- data of this unit (all extern: .data / .sdata / .sbss / .bss) ---- */
+extern int D_00369930[];        /* .data effect ids per slot 1..9 (0x17E = none) */
+extern u32 D_00369964[];        /* .data effect flags per slot 1..9 */
+extern u32 D_0036997C[];        /* .data */
+extern int D_00369990[];        /* .data stage variant per stage texture set */
+extern f32 D_00369A00[];        /* .data per stage texture set (func_002213B0) */
+extern int D_00369A90[];        /* .data slot -> source slot */
+extern int D_00369B10[];        /* .data slot map, camera 0 */
+extern int D_00369B40[];        /* .data slot map, camera 1 */
+extern QVec D_00369B70;         /* .data */
+
+extern QVec D_00369920;         /* .data (func_0021FE00 reads it) */
+extern int D_00369A70[];        /* .data effect id per stage variant */
+extern f32 D_0039C0DC;          /* .sdata */
+extern f32 D_0039C0E0;          /* .sdata */
+extern f32 D_0039C0E8;          /* .sdata (ModelManager.c reads it too) */
+
+extern int D_0039C628;          /* .sbss */
+extern f32 D_0039C62C;          /* .sbss */
+extern int D_0039C630;          /* .sbss */
+extern int D_0039C634;          /* .sbss */
+extern f32 D_0039C638;          /* .sbss */
+extern int D_0039C644;          /* .sbss stage variant (DistantView.c, tu_00217F50) */
+extern int D_0039C658;          /* .sbss */
+extern int D_0039C65C;          /* .sbss */
+extern int D_0039C660[2];       /* .sbss per camera */
+extern int D_0039C668;          /* .sbss current set */
+extern int D_0039C66C;          /* .sbss current set's mode */
+
+extern QVec D_0058E0C0;         /* .bss */
+extern QVec D_0058E0D0;         /* .bss */
+extern QVec D_0058E0E0;         /* .bss */
+extern QVec D_0058E0F0;         /* .bss */
+extern void *D_0058E100[];      /* .bss [6] the files of game mode 3 */
+extern QVec *D_0058E120[];      /* .bss [10] -> D_0058EF30[5][k] (tu_002AF810 reads it) */
+extern QVec *D_0058E150[];      /* .bss [10] -> D_0058EF30[4][k] (tu_002AF810 reads it) */
+extern QVec D_0058E180[];       /* .bss [2] per player: position + light direction */
+extern u8 D_0058E1A0[];         /* .bss per slot */
+extern AmbFxSet D_0058E1B0[];   /* .bss [2] */
+extern AmbFx2 D_0058E210[];     /* .bss [2] */
+extern QVec D_0058E240[];       /* .bss [2] effect positions */
+extern f32 D_0058E260[];        /* .bss [30] step rate */
+extern f32 D_0058E2E0[];        /* .bss [30] progress */
+extern QVec D_0058E360;         /* .bss copy of the file's f10 */
+extern u8 D_0058E370[][4];      /* .bss [30] colour bytes */
+extern QVec D_0058E3F0[][30];   /* .bss [6][30] the published values */
+extern QVec D_0058EF30[][30];   /* .bss [6][30] current values */
+extern QVec D_0058F4D0[];       /* .bss [30] colours */
+extern QVec D_0058FA70[][30];   /* .bss [6][30] steps */
+extern int D_005905B0[];        /* .bss [30] */
+extern int D_00590630[];        /* .bss [30] */
+
+extern int D_004E2FB4[];        /* game state word: the current set's mode */
+
+/* ---- other units ---- */
+QVec *func_001DF460(int c);                 /* tu_001DEA00, asm */
+int func_00190910(void *pos, int mask);     /* tu_00190780, asm */
+void func_001CF670(AmbFx *p);               /* effect.c */
+int func_00346AD0(void);                    /* tu_00346AD0, asm */
+void func_00346AE0(int on);                 /* tu_00346AD0, asm */
+void func_00347440(void);                   /* tu_00346AD0, asm */
+void func_00343660(void);                   /* tu_00342260, asm */
+
+/* ---- this unit ---- */
+static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);   /* only callers: this unit */
+void func_0021F550(void);
+void func_00220860(int k);
+
+/* ---- functions ---- */
+
+/* the loop keeps its constant-init guard, recomputes &D_005905B0[i] (no IV) and the lui in
+   every iteration: the ObjAction trio of pragmas (guide §6 "Field (batch 24)", the full form) */
+#pragma push
+#pragma opt_strength_reduction off
+#pragma opt_loop_invariants off
+#pragma opt_propagation off
+//@ func_0021E350 0x21E350
+void func_0021E350(void) {
+    AmbFile *o = D_0039C640;
+    int i;
+    if (D_0039C66C == o->set[0].mode) {
+        D_0039C668 = 0;
+    } else {
+        D_0039C668 = 1;
+    }
+    {
+        AmbSet *s = &o->set[D_0039C668];   /* block-local: s gets the lower s-register */
+        for (i = 0; i < 30; i++) {
+            if (D_005905B0[i]) {
+                func_0021E410(i, s, 0, 0);
+            }
+        }
+    }
+}
+#pragma pop
+
+/* the six vectors of a set into slot i, in the original's order 0, 1, 2, 4, 5, 3 (a #define: in
+   a large function a vu0.h helper inside an inline is called, not inlined) */
+#define AMB_COPY6(i, v)                                 \
+    do {                                                \
+        vu0CopyVector(&D_0058EF30[0][i], &(v)[0]);      \
+        vu0CopyVector(&D_0058EF30[1][i], &(v)[1]);      \
+        vu0CopyVector(&D_0058EF30[2][i], &(v)[2]);      \
+        vu0CopyVector(&D_0058EF30[4][i], &(v)[4]);      \
+        vu0CopyVector(&D_0058EF30[5][i], &(v)[5]);      \
+        vu0CopyVector(&D_0058EF30[3][i], &(v)[3]);      \
+    } while (0)
+
+/* sets slot i from set s (and sub-set b for slots 10..29; the default set where s is not used),
+   adding the file's offset when add; then publishes the slot (D_0058E3F0) and its colour bytes.
+   static: its only callers are this unit's, and func_00221290 (defined below) matches only with
+   a static C callee above it (v0 is not written here) */
+//@ func_0021E410 0x21e410
+static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add) {
+    u32 k;
+    QVec t;
+    D_0058E2E0[i] = 1.0f;
+    D_0058E260[i] = 0.0f;
+    switch (i) {
+    case 0:
+        AMB_COPY6(i, s->v);
+        D_0058E1A0[i] = 0;
+        break;
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+        if (add) {
+            vu0AddVector(&D_0058EF30[0][i], &s->v[0], &D_0039C640->off);
+            vu0AddVector(&D_0058EF30[1][i], &s->v[1], &D_0039C640->off);
+            vu0AddVector(&D_0058EF30[2][i], &s->v[2], &D_0039C640->off);
+            vu0AddVector(&D_0058EF30[3][i], &s->v[3], &D_0039C640->off);
+            vu0ScaleVector(&t, &D_0039C640->off, 128.0f);
+            vu0AddVector(&D_0058EF30[4][i], &s->v[4], &t);
+            vu0AddVector(&D_0058EF30[5][i], &s->v[5], &t);
+            D_0058E1A0[i] = 1;
+        } else {
+            AMB_COPY6(i, s->v);
+            D_0058E1A0[i] = 0;
+        }
+        break;
+    case 9:
+        AMB_COPY6(i, D_0039C640->def.v);
+        D_0058E1A0[i] = 0;
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+        if (add) {
+            vu0AddVector(&D_0058EF30[0][i], &D_0039C640->def.v[0], &D_0039C640->off);
+            vu0AddVector(&D_0058EF30[1][i], &D_0039C640->def.v[1], &D_0039C640->off);
+            vu0AddVector(&D_0058EF30[2][i], &D_0039C640->def.v[2], &D_0039C640->off);
+            vu0AddVector(&D_0058EF30[3][i], &D_0039C640->def.v[3], &D_0039C640->off);
+            vu0ScaleVector(&t, &D_0039C640->off, 128.0f);
+            vu0AddVector(&D_0058EF30[4][i], &D_0039C640->def.v[4], &t);
+            vu0AddVector(&D_0058EF30[5][i], &D_0039C640->def.v[5], &t);
+            D_0058E1A0[i] = 1;
+        } else {
+            AMB_COPY6(i, D_0039C640->def.v);
+            D_0058E1A0[i] = 0;
+        }
+        break;
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 20:
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+        if (b) {
+            vu0CopyVector(&D_0058EF30[0][i], &b->v[0]);
+            vu0CopyVector(&D_0058EF30[1][i], &b->v[1]);
+            vu0CopyVector(&D_0058EF30[2][i], &b->v[2]);
+            vu0CopyVector(&D_0058EF30[4][i], &s->v[4]);
+            vu0CopyVector(&D_0058EF30[5][i], &s->v[5]);
+            vu0CopyVector(&D_0058EF30[3][i], &b->v[3]);
+        } else {
+            AMB_COPY6(i, s->v);
+        }
+        break;
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+    case 25:
+    case 26:
+    case 27:
+    case 28:
+    case 29:
+        if (b) {
+            vu0CopyVector(&D_0058EF30[0][i], &b->v[0]);
+            vu0CopyVector(&D_0058EF30[1][i], &b->v[1]);
+            vu0CopyVector(&D_0058EF30[2][i], &b->v[2]);
+            vu0CopyVector(&D_0058EF30[4][i], &D_0039C640->def.v[4]);
+            vu0CopyVector(&D_0058EF30[5][i], &D_0039C640->def.v[5]);
+            vu0CopyVector(&D_0058EF30[3][i], &b->v[3]);
+        } else {
+            AMB_COPY6(i, D_0039C640->def.v);
+        }
+        break;
+    }
+    for (k = 0; k < 6; k++) {
+        vu0CopyVector(&D_0058E3F0[k][i], &D_0058EF30[k][i]);
+    }
+    D_0058E370[i][0] = (int)(128.0f * D_0058F4D0[i].x);
+    D_0058E370[i][1] = (int)(128.0f * D_0058F4D0[i].y);
+    D_0058E370[i][2] = (int)(128.0f * D_0058F4D0[i].z);
+    D_0058E370[i][3] = (int)(128.0f * D_0058F4D0[i].w);
+    D_005905B0[i] = 0;      /* after the colour bytes (before them: 93.4%) */
+}
+
+/* func_0021EB30: asm */
+
+//@ func_0021F550 0x21F550
+void func_0021F550(void) {
+    u32 i;
+    int s;
+    for (i = 0; i < 30; i++) {
+        D_0058FA70[0][i].x = 0.0f;
+        D_0058FA70[0][i].y = 0.0f;
+        D_0058FA70[0][i].z = 0.0f;
+        D_0058FA70[0][i].w = 0.0f;
+        D_0058FA70[1][i].x = 0.0f;
+        D_0058FA70[1][i].y = 0.0f;
+        D_0058FA70[1][i].z = 0.0f;
+        D_0058FA70[1][i].w = 0.0f;
+        D_0058FA70[2][i].x = 0.0f;
+        D_0058FA70[2][i].y = 0.0f;
+        D_0058FA70[2][i].z = 0.0f;
+        D_0058FA70[2][i].w = 0.0f;
+        D_0058FA70[3][i].x = 0.0f;
+        D_0058FA70[3][i].y = 0.0f;
+        D_0058FA70[3][i].z = 0.0f;
+        D_0058FA70[3][i].w = 0.0f;
+        D_0058FA70[4][i].x = 0.0f;
+        D_0058FA70[4][i].y = 0.0f;
+        D_0058FA70[4][i].z = 0.0f;
+        D_0058FA70[4][i].w = 0.0f;
+        D_0058FA70[5][i].x = 0.0f;
+        D_0058FA70[5][i].y = 0.0f;
+        D_0058FA70[5][i].z = 0.0f;
+        D_0058FA70[5][i].w = 0.0f;
+        D_0058E2E0[i] = 1.0f;
+        D_0058E260[i] = 0.0f;
+        D_00590630[i] = 0;
+        D_005905B0[i] = 1;
+    }
+    D_0039C660[0] = 3;
+    D_0039C660[1] = 3;
+    D_0039C658 = 0;
+    D_0039C65C = 0;
+    if (D_004E2DC0[0] == 2 || D_004E2DC0[0] == 3) {
+        D_0039C668 = 0;
+    } else {
+        s = stg_cur();
+        switch (s) {        /* two compares (an `if` with || becomes a range test) */
+        case 4:
+        case 5:
+            D_0039C668 = 1;
+            break;
+        default:
+            D_0039C668 = 0;
+            break;
+        }
+    }
+    D_0039C66C = D_004E2FB4[0] = D_0039C640->set[D_0039C668].mode;
+    func_0021E350();
+}
+
+//@ func_0021F700 0x21f700
+void func_0021F700(void) {
+    int id;
+    u32 i;
+    void **f;
+    if ((u32)D_004E2DC0[0] < 2) {
+        int k = stg_cur();
+        if (D_004E2DC0[0] == 2) {
+            k = 0x54;
+        } else if (D_004E2DC0[0] == 3) {
+            k = 0x55;
+        }
+        {
+            Info64 *r = &D_004C7844[0][k];  /* through a record pointer: one lhu 2(rec) */
+            int t = r->f2;
+            id = t + 0x6DB;
+            D_0039C644 = D_00369990[t];
+        }
+    } else if (D_004E2DC0[0] == 2) {
+        id = 0x6FB;
+        D_0039C644 = 7;
+    } else if (D_004E2DC0[0] == 3) {
+        id = 0x6F5;
+        D_0039C644 = 7;
+    } else {
+        id = 0x6DB;
+        D_0039C644 = 7;
+    }
+    if (!D_0039C640) {
+        func_00102FD0(1);
+        if (id == 0x6F5) {
+            /* u32 i (sltiu) but an int sum: `id + i` with u32 is strength-reduced */
+            for (i = 0, f = D_0058E100; i < 6; i++, f++) {
+                *f = func_001026A0(1, id + (int)i, NULL, 1, 0, 0, "StgAmbient.c", 0x355);
+            }
+            D_0039C640 = D_0058E100[0];
+        } else {
+            D_0039C640 = func_001026A0(1, id, NULL, 1, 0, 0, "StgAmbient.c", 0x35B);
+        }
+    }
+    vu0Normalize(&D_00369B70, &D_00369B70);
+    func_0021F550();
+}
+
+//@ func_0021F920 0x21F920
+void func_0021F920(void) {
+    u32 i;
+    void **f;
+    if (D_0039C640) {
+        func_00102FD0(1);
+        if (D_0058E100[0]) {
+            for (i = 0, f = D_0058E100; i < 6; i++, f++) {
+                func_00102E90(*f);
+                *f = NULL;
+            }
+            D_0039C640 = NULL;
+        } else {
+            func_00102E90(D_0039C640);
+            D_0039C640 = NULL;
+        }
+    }
+}
+
+/* func_0021F9B0: asm -- PARKED 99.6%, one mtc1 (the 1.0f into f20) scheduled before the sw of the same constant, staging/nonmatching/StgAmbient/func_0021F9B0.c */
+
+/* func_0021FE00: asm */
+
+//@ func_002207E0 0x2207E0
+void func_002207E0(void) {
+    AmbFile *o = D_0039C640;
+    int k = 2;
+    if (o->set[0].mode == 2) {
+        k = 0;
+    } else if (o->set[0].mode == 3) {
+        k = 0;
+    } else if (o->set[1].mode == 2) {
+        k = 1;
+    } else if (o->set[1].mode == 3) {
+        k = 1;
+    }
+    if (k < 2) {
+        func_00220860(k);
+    }
+}
+
+/* func_00220860: asm -- PARKED 97.9%, index + file address add (register / operand order), staging/nonmatching/StgAmbient/func_00220860.c */
+
+//@ func_00220AA0 0x220AA0
+void func_00220AA0(int k) {
+    u32 i;
+    D_0039C668 = k;
+    D_0039C66C = D_004E2FB4[0] = D_0039C640->set[k].mode;
+    for (i = 0; i < 10; i++) {
+        D_005905B0[i] = 1;
+    }
+    func_0021E350();
+    if (D_0039C66C == 2 || D_0039C66C == 3) {
+        func_00346AE0(1);
+    } else if (func_00346AD0()) {
+        func_00346AE0(0);
+    }
+}
+
+//@ func_00220B60 0x220b60
+void func_00220B60(int i) {
+    QVec t;
+    D_0058E2E0[i] = 0.0f;
+    D_0058E260[i] = 1.0f / 150.0f;
+    D_00590630[i] = 1;
+    vu0ScaleVector(&D_0058FA70[0][i], &D_0039C640->off, D_0058E260[i]);
+    vu0ScaleVector(&D_0058FA70[1][i], &D_0039C640->off, D_0058E260[i]);
+    vu0ScaleVector(&D_0058FA70[2][i], &D_0039C640->off, D_0058E260[i]);
+    vu0ScaleVector(&D_0058FA70[3][i], &D_0039C640->off, D_0058E260[i]);
+    vu0ScaleVector(&t, &D_0039C640->off, 128.0f);
+    vu0ScaleVector(&D_0058FA70[4][i], &t, D_0058E260[i]);
+    vu0ScaleVector(&D_0058FA70[5][i], &t, D_0058E260[i]);
+    D_0058E1A0[i] = 1;
+}
+
+void func_00221290(int i, int k, int m, int add);
+
+//@ func_00220C90 0x220c90
+void func_00220C90(int i) {
+    func_00221290(i, D_0039C668, 3, 1);
+    D_0058E2E0[i] = 1.0f;
+    D_0058E260[i] = 0.0f;
+    D_00590630[i] = 0;
+    D_0058E1A0[i] = 1;
+}
+
+//@ func_00220D10 0x220D10
+void func_00220D10(int i) {
+    u32 k;
+    AmbFxSet *e;
+    func_00221290(i, D_0039C668, 3, 0);
+    D_0058E2E0[i] = 1.0f;
+    D_0058E260[i] = 0.0f;
+    D_00590630[i] = 0;
+    D_0058E1A0[i] = 0;
+    for (k = 0, e = D_0058E1B0; k < 2; k++, e++) {
+        if (e->w[10]) {
+            e->w[10]->f38 |= 8;
+            e->w[10] = NULL;
+        }
+    }
+}
+
+//@ func_00220DC0 0x220dc0
+void func_00220DC0(int a, int b) {
+    AmbSub *s;
+    int i, n, j;
+    QVec t;
+    D_0039C660[a] = b;
+    s = &D_0039C640->sub[b];
+    if (a == 0) {
+        i = 10;
+        n = 20;
+    } else {
+        i = 20;
+        n = 30;
+    }
+    for (; i < n; i++) {
+        D_0058E2E0[i] = 0.0f;
+        D_0058E260[i] = 1.0f / 18.0f;
+        D_00590630[i] = 1;
+        j = D_00369A90[i];
+        vu0SubVector(&t, &s->v[0], &D_0058EF30[0][j]);
+        vu0ScaleVector(&D_0058FA70[0][i], &t, 1.0f / 18.0f);
+        vu0SubVector(&t, &s->v[1], &D_0058EF30[1][j]);
+        vu0ScaleVector(&D_0058FA70[1][i], &t, 1.0f / 18.0f);
+        vu0SubVector(&t, &s->v[2], &D_0058EF30[2][j]);
+        vu0ScaleVector(&D_0058FA70[2][i], &t, 1.0f / 18.0f);
+        vu0SubVector(&t, &s->v[3], &D_0058EF30[3][j]);
+        vu0ScaleVector(&D_0058FA70[3][i], &t, 1.0f / 18.0f);
+    }
+}
+
+//@ func_00220F70 0x220f70
+void func_00220F70(int a) {
+    int i, n, j;
+    QVec t;
+    if (a == 0) {
+        i = 10;
+        n = 20;
+    } else {
+        i = 20;
+        n = 30;
+    }
+    for (; i < n; i++) {
+        D_0058E2E0[i] = 0.0f;
+        D_0058E260[i] = 1.0f / 18.0f;
+        D_00590630[i] = 1;
+        j = D_00369A90[i];
+        vu0SubVector(&t, &D_0058EF30[0][j], &D_0058EF30[0][i]);
+        vu0ScaleVector(&D_0058FA70[0][i], &t, 1.0f / 18.0f);
+        vu0SubVector(&t, &D_0058EF30[1][j], &D_0058EF30[1][i]);
+        vu0ScaleVector(&D_0058FA70[1][i], &t, 1.0f / 18.0f);
+        vu0SubVector(&t, &D_0058EF30[2][j], &D_0058EF30[2][i]);
+        vu0ScaleVector(&D_0058FA70[2][i], &t, 1.0f / 18.0f);
+        vu0SubVector(&t, &D_0058EF30[3][j], &D_0058EF30[3][i]);
+        vu0ScaleVector(&D_0058FA70[3][i], &t, 1.0f / 18.0f);
+    }
+}
+
+/* camera-dependent slot map of slots 0..9 (camera 0: D_00369B10, camera 1: D_00369B40; none
+   for camera 2 or when that camera's sub-set is 3 = off). The early return for camera 2 gives the
+   original's `bne; b join` shape (an if / else-if gives `beq`). */
+static inline int amb_map(int b) {
+    int c = D_0039C650;
+    if (c == 2) {
+        return b;
+    }
+    if (D_0039C660[c] < 3) {
+        if (c == 0) {
+            b = D_00369B10[b];
+        } else {
+            b = D_00369B40[b];
+        }
+    }
+    return b;
+}
+
+/* func_002210F0: asm -- PARKED 96.2%, delay slot of the camera-2 branch (`b join+4; sll` vs `b join; nop`), staging/nonmatching/StgAmbient/func_002210F0.c */
+
+//@ func_002211D0 0x2211D0
+u8 *func_002211D0(int a, int b) {
+    if (a == 7 && b < 10) {
+        if (!(D_004E2F70[0] & 0x100000)) {
+            b = amb_map(b);
+        }
+        return D_0058E370[b];
+    }
+    return D_0058E370[0];
+}
+
+//@ func_00221290 0x221290
+void func_00221290(int i, int k, int m, int add) {
+    AmbSet *s;
+    AmbSub *b;
+    if (k < 2) {
+        s = &D_0039C640->set[k];
+    } else {
+        s = NULL;
+    }
+    if (m < 3) {
+        b = &D_0039C640->sub[m];
+    } else {
+        b = NULL;
+    }
+    func_0021E410(i, s, b, add);
+}
+
+//@ func_00221300 0x221300
+void func_00221300(f32 *r, f32 *g, f32 *b, f32 *a) {
+    QVec *const c = D_0058F4D0;
+    *r = c->x;
+    *g = c->y;
+    *b = c->z;
+    *a = c->w;
+}
+
+//@ func_00221330 0x221330
+void func_00221330(f32 r, f32 g, f32 b, f32 a) {
+    QVec *const c = D_0058F4D0;
+    D_0058E370[0][0] = (int)(128.0f * r);
+    D_0058E370[0][1] = (int)(128.0f * g);
+    D_0058E370[0][2] = (int)(128.0f * b);
+    D_0058E370[0][3] = (int)(128.0f * a);
+    c->x = r;
+    c->y = g;
+    c->z = b;
+    c->w = a;
+    D_0039C0E8 = a;
+}
+
+/* the per-player camera (types.h Rec240 = D_004C4130[c]; D_0039C4C0 points at the current one) */
+typedef struct {
+    u8 pad000[0x230];
+    s8 b0 : 1;          /* 0x230 */
+    s8 b1 : 1;
+    s8 b2 : 1;          /* far view */
+    s8 rest : 5;
+    u8 pad231[7];
+    f32 f238;           /* 0x238 */
+    f32 f23C;           /* 0x23C */
+} AmbCam;
+/* the game mode word read again after stg_cur(): a second symbol for D_004E2DC0 */
+#define AMB_MODE (D_004DEAB0.f4310)
+/* w[7] of player c, the member offset folded into the symbol: %lo(D_0058E1B0 + 0x1C) + c * 0x2C;
+   D_0058E1CC is splat's label of the same word (the second symbol keeps the two addresses apart) */
+extern AmbFx *D_0058E1CC[];
+#define AMB_W7(c) (((AmbFxSet *)&D_0058E1B0[0].w[7])[c].w[0])
+/* the camera's view distance (written out twice in the original: the tails are not merged) */
+#define AMB_CAM(cam, r)                             \
+    do {                                            \
+        (cam)->f238 = (r);                          \
+        if ((cam)->b2) {                            \
+            (cam)->f23C = 4500.0f * (r);            \
+        } else {                                    \
+            (cam)->f23C = 10000.0f * (r);           \
+        }                                           \
+    } while (0)
+
+/* effect 0x109 (slot 7) of player c and the camera distance from the stage's texture set.
+   opt_propagation off keeps the store pointer q computed before the call (in m's register);
+   the inner loop then needs do / while (a for keeps its constant-init guard) */
+#pragma push
+#pragma opt_propagation off
+//@ func_002213B0 0x2213b0
+void func_002213B0(int c, int sel) {
+    QVec *p;
+    u32 m;
+    AmbCam *cam;
+    AmbCam *cam2;
+    int hit;
+    u32 n;
+    u32 t;
+    f32 r;
+    int k = stg_cur();
+    if (AMB_MODE == 2) {
+        k = 0x54;
+    } else if (AMB_MODE == 3) {
+        k = 0x55;
+    }
+    {
+        Info64 *rec = &D_004C7844[0][k];
+        t = rec->f2;
+    }
+    r = 1.0f;
+    if (t < 0x1A) {
+        r = D_00369A00[t];
+    }
+    m = D_0036997C[0];
+    if (sel) {
+        m &= 0xEFFFFFFF;
+        p = func_001DF460(c);
+        cam = D_0039C4C0;
+        cam2 = (AmbCam *)&D_004C4130[c];
+        hit = func_00190910(p, 0x8000);
+    } else {
+        p = &D_00484350[c].f40;
+        cam = (AmbCam *)&D_004C4130[c];
+        cam2 = cam;
+        if (D_00484350[1].b198_1) {
+            hit = 0;
+        } else {
+            hit = func_00190910(p, 0x8000);
+        }
+    }
+    if (c == 1) {
+        m |= 0x80;
+    } else {
+        m |= 0x40;
+    }
+    vu0CopyVector(&D_0058E240[c], p);
+    D_0058E240[c].y = func_001FA700(p);
+    if (hit) {
+        AmbFx **w = &D_0058E1CC[c * 11];
+        if (*w) {
+            (*w)->f38 |= 8;
+            *w = NULL;
+        }
+        SPR(int, 0xD60) = 2;
+        {
+            AmbFx **const q = &AMB_W7(c);
+            if ((*q = (AmbFx *)func_001CEB30(0x109, &D_0058E240[c], 0, m | 0x31)) != NULL) {
+                n = 0;
+                do {
+                    (*w)->f40 = 0;
+                    func_001CF670(*w);
+                } while (++n < 2);
+            }
+        }
+        AMB_CAM(cam, r);
+        AMB_CAM(cam2, r);
+    } else if (AMB_W7(c)) {
+        AMB_W7(c)->f38 |= 8;
+        AMB_W7(c) = NULL;
+        AMB_CAM(cam, 1.0f);
+        AMB_CAM(cam2, 1.0f);
+    } else {
+        AMB_CAM(cam, 1.0f);
+        AMB_CAM(cam2, 1.0f);
+    }
+    if (cam2->f238 >= 1.0f) {
+        D_0039C648[c] = 0.0f;
+    } else {
+        D_0039C648[c] = 1.0f;
+    }
+}
+#pragma pop
+
+/* effect slots 1..9 of player c around its position (a chara, or func_001DF460's point when sel):
+   SR off (the index of D_00369930 is recomputed; f / w are the source's own pointers); the
+   jal result through its own block local and the f / w / pos set-up in the for-init give the
+   original's s-registers */
+#pragma push
+#pragma opt_strength_reduction off
+//@ func_00221860 0x221860
+void func_00221860(int c, int sel) {
+    u32 j;
+    u32 m;
+    int id;
+    u32 k;
+    QVec *p;
+    if (sel) {
+        QVec *q = func_001DF460(c);
+        p = q;
+    } else {
+        p = &D_00484350[c].f40;
+    }
+    vu0CopyVector(&D_0058E240[c], p);
+    D_0058E240[c].y = func_001FA700(p);
+    if ((u32)D_0039C66C < 2) {
+        u32 *f;
+        AmbFx **w;
+        QVec *pos;
+        for (j = 1, f = D_00369964, w = &D_0058E1B0[c].w[1], pos = &D_0058E240[c]; j < 10;
+             j++, f++, w++) {
+            m = *f;
+            if (sel) {
+                m &= 0xEFFFFFFF;
+            }
+            if (c == 1) {
+                m |= 0x80;
+            } else {
+                m |= 0x40;
+            }
+            id = D_00369930[j];
+            if (id != 0x17E && j != 7) {
+                if (func_00190910(p, 0x100 << j)) {
+                    if (*w) {
+                        (*w)->f38 |= 8;
+                        *w = NULL;
+                    }
+                    SPR(int, 0xD60) = 2;
+                    if ((*w = (AmbFx *)func_001CEB30(id, pos, 0, m | 0x31)) != NULL) {
+                        for (k = 0; k < 2; k++) {
+                            (*w)->f40 = 0;
+                            func_001CF670(*w);
+                        }
+                    }
+                } else if (*w) {
+                    (*w)->f38 |= 8;
+                    *w = NULL;
+                }
+            }
+        }
+    }
+}
+#pragma pop
