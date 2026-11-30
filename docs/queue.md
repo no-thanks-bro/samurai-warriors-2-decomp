@@ -52,7 +52,25 @@ Expected: +4 functions from part 1.
 Needs: 85 and 86 ticked.
 
 1. `staging/MiniMap.c` → `src/MiniMap.c` with `tools/promote.py`, following the promotion
-   list of `docs/notes/batch86.md`. Copy its idioms into guide §6.
+   list of `docs/notes/batch86.md` (18 of 25 functions match; func_0021A820 parked, do
+   not retry it). Copy its idioms into guide §6.
+   Decision (main session), unit boundary: **confirmed — the unit row is
+   `MiniMap,c,0x218550-0x21DBE0,0x37BD78-0x37BD90,,`** as the promotion list says (the
+   functions at both ends use the map objects; the file map was too narrow). It replaces
+   the asm units tu_00218550 and tu_0021DAA0 and takes func_0021DBB0 from tu_0021DBB0;
+   func_0021DBE0 stays a unit of its own. Correct `config/file_map.csv` as the notes'
+   point 6 says. The sha1 gate is the judge: if the build does not match with this row
+   and the cause is the boundary, fall back to the notes' narrower alternative and say so.
+   Decision (main session), `D_004C7844` / `D_004E2FA8` (types.h declares them unsized,
+   MiniMap needs them sized): first make both sized in types.h — take each size from the
+   distance to the next symbol in the data layout, or the notes' `[4]` if that is not
+   clear — and run `tools/harness_all.py` + `tools/check_parked.sh`. If every unit and
+   every parked score stays the same, that is the declaration and MiniMap.c's rename
+   around `#include "types.h"` goes away. If any unit changes, types.h stays as it is
+   and MiniMap.c keeps the rename (with a comment saying why).
+   `func_0021DA50`: give it the `f32 dt` prototype in a new `include/MiniMap.h` only if
+   StateBattle's caller func_001D9300 still matches with it; else StateBattle keeps its
+   local `void` declaration.
 2. As templates, in this order, as budget allows:
    - ScenePreBattle 0x2D7E80 (calls `func_002D2CF0`, which is static C since batch 81 —
      the prerequisite is gone; its siblings 0x2D7320 / 0x2D78C0 are in the unit as models).
@@ -156,6 +174,12 @@ out if there is no fix file).
 ---
 
 ## Backlog (not yet queue items — the main session picks from here at a checkpoint)
+
+- MiniMap's remainder after the promotion (7 functions, 0x3540 bytes;
+  `docs/notes/batch86.md` "What remains"): 0x219F60 (0x500) then 0x2191D0 (0x8D0) (both
+  reuse `mn_xyz` / `MN_ST`), 0x21B470 (0xAF0, sibling of 0x21B220), 0x218550 (0x6C0,
+  VU0), 0x21CC70 (0xDE0, the update); 0x21A820 (parked 97.5%) and its sibling 0x21ABF0
+  (0x410) share one FPU-colouring block — solve it once for both.
 
 - Named units not opened yet: ItemModel (19 functions, 0x254C10–0x257480; `.data`
   0x36C570–0x36C6C0, rodata 0x389D10–0x389D80, `.sbss` 0x39C6C0–0x39C6D4, `.bss`
