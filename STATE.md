@@ -117,6 +117,12 @@ this in a new chat, that chat ended without a wrap-up: do the resume checklist o
 `docs/playbook.md` §1 (step 2 covers a batch that was cut off), then go on with the first
 open item of each lane in `docs/queue.md`.
 
+**Wrap-up requested by the user (2026-11-30): "finish this round, wrap up and report,
+do not launch the next pair; I'll say when to continue."** Batches 85, 86 and 88 are
+committed; batch 87 (real build) is the only agent still running (two parts committed:
+MiniMap promoted, ScenePreBattle 0x2D7E80). Batches 89 / 90 are NOT to be started in
+this chat. When 87 has reported: checkpoint + full handoff (this block is rewritten then).
+
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–76 and kept it; nothing was said about option B.
 
