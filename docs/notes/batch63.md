@@ -9,7 +9,7 @@ in the guide's table (types.h, cmnparts.h, BriefingCmnParts.h rows, new font.h r
 `staging/ScenePreBattle.c` and `staging/nonmatching/ScenePreBattle/` are gone; the six parked
 attempts are in `nonmatching/ScenePreBattle/` with their re-run lines pointing at src (scores
 re-measured against src: unchanged).
-`tools/verify.sh`: PASS, 16.160% (1,275 functions, 57 C units) - committed as part 1 (0cb4031).
+`tools/verify.sh`: PASS, 16.160% (1,275 functions, 57 C units) - committed as part 1 (f8776e1).
 Part 2: **SceneTitle func_002A0180** (0x630) MATCH in 2 runs - SceneTitle 59 of 71; +1 function,
 1,584 bytes (final numbers: see the commit line). Nothing parked in this batch.
 

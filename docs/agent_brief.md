@@ -1,8 +1,8 @@
 # Standing brief for every decomp agent
 
 You are an agent in a **matching decompilation** of a PS2 game (Samurai Warriors 2, USA;
-MIPS R5900, Metrowerks CodeWarrior C compiler). Repo:
-`<repo root>`. The main session told you
+MIPS R5900, Metrowerks CodeWarrior C compiler). The repo is
+your working directory. The main session told you
 your **batch number N**, your **role** (real-build or harness-only) and which other batch
 is running next to you. Your task is **item N of `docs/queue.md`**.
 

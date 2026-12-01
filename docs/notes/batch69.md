@@ -15,7 +15,7 @@
   of VU0 / FPU bone maths (see "For the next review").
 - Part 4: StateShop **0x2E49C0** (0x420, 2 runs) and **0x2E4DE0** (0x420, 1 run) MATCH (+2 functions,
   2,112 bytes; StateShop 29 of 43); func_002DE5C0 is `static` now.
-- Parts 1-3 were committed first (c588d7f, 17.263%); parts 4 + this note in the second commit.
+- Parts 1-3 were committed first (03c5754, 17.263%); parts 4 + this note in the second commit.
 - Guide: the batch 66 idioms and the union idiom are in §6 ("Template double copy", "SceneStageSel
   (batch 66 ...)"), §7's "Unsolved (park on sight, batch 15)" entry now names only the three-copy
   matrix shape, the headers table has the new / changed headers.

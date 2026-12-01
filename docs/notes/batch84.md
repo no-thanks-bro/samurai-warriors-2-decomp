@@ -2,7 +2,7 @@
 
 Scope: queue item 84, a study (no unit file). Harness only: nothing under `src/`, `include/`,
 `config/`, `tools/`, `nonmatching/` changed. Scratch: `scratch_colour/` (git-ignored): a snapshot
-of `include/` (`inc/`), the member unit files from commit a20a338, copies of the member parked
+of `include/` (`inc/`), the member unit files from commit 222319c, copies of the member parked
 files (`p/`), minimal tests `m1.c` .. `m19.c` (od.sh), generators / variant files.
 
 **Summary.** The rule found: **MWCC gives the lower free register to the value DEFINED LATER in
@@ -145,10 +145,10 @@ units that have an inline taking `&o->m` (tu_00151020).
 
 | file | checked against | command | result |
 | --- | --- | --- | --- |
-| `staging/fixes/StatePostBattle__func_0022BE00.c` | `src/StatePostBattle.c` (commit a20a338 and the working tree during batch 83), live `include/` and the batch-84 snapshot | `tools/dk.sh python3 tools/mwcc_try.py src/StatePostBattle.c --variants staging/fixes/StatePostBattle__func_0022BE00.c` | `fix MATCH 0 bad comp 40 100.0%` |
-| `staging/fixes/ObjAction__func_002BB4A0.c` | `src/ObjAction.c` (a20a338 = da8c929) | `tools/dk.sh python3 tools/mwcc_try.py src/ObjAction.c --variants staging/fixes/ObjAction__func_002BB4A0.c` | `fix MATCH 0 bad comp 91 100.0%` |
-| `staging/fixes/MotionManager__func_00178240.c` | `src/MotionManager.c` (da8c929) | `tools/dk.sh python3 tools/mwcc_try.py src/MotionManager.c --variants staging/fixes/MotionManager__func_00178240.c` | `fix MATCH 0 bad comp 125 100.0%` |
-| `staging/fixes/ScenePreBattle__func_002D6CB0.c` | `src/ScenePreBattle.c` (da8c929 and the working tree during batch 83) | `tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants staging/fixes/ScenePreBattle__func_002D6CB0.c` | `fix MATCH 0 bad comp 156 100.0%` |
+| `staging/fixes/StatePostBattle__func_0022BE00.c` | `src/StatePostBattle.c` (commit 222319c and the working tree during batch 83), live `include/` and the batch-84 snapshot | `tools/dk.sh python3 tools/mwcc_try.py src/StatePostBattle.c --variants staging/fixes/StatePostBattle__func_0022BE00.c` | `fix MATCH 0 bad comp 40 100.0%` |
+| `staging/fixes/ObjAction__func_002BB4A0.c` | `src/ObjAction.c` (222319c = 9bcdd23) | `tools/dk.sh python3 tools/mwcc_try.py src/ObjAction.c --variants staging/fixes/ObjAction__func_002BB4A0.c` | `fix MATCH 0 bad comp 91 100.0%` |
+| `staging/fixes/MotionManager__func_00178240.c` | `src/MotionManager.c` (9bcdd23) | `tools/dk.sh python3 tools/mwcc_try.py src/MotionManager.c --variants staging/fixes/MotionManager__func_00178240.c` | `fix MATCH 0 bad comp 125 100.0%` |
+| `staging/fixes/ScenePreBattle__func_002D6CB0.c` | `src/ScenePreBattle.c` (9bcdd23 and the working tree during batch 83) | `tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants staging/fixes/ScenePreBattle__func_002D6CB0.c` | `fix MATCH 0 bad comp 156 100.0%` |
 
 Each was also written into a scratch copy of its unit with `tools/apply_variant.py` and the whole
 copy checked with `mwcc_try.py --data`: ObjAction 45/45, StatePostBattle 15/15, MotionManager

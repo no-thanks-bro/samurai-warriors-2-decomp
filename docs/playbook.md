@@ -49,7 +49,7 @@ whole brief is this, with the numbers filled in:
 
 ```
 You are batch N, the <real-build | harness-only> agent of the Samurai Warriors 2 (PS2)
-matching decompilation. Repo: <repo root>
+matching decompilation. The repo is your working directory.
 Read docs/agent_brief.md and follow it exactly. Your task is item N of docs/queue.md.
 The other agent running now is batch M (<role>) — stay inside your own paths.
 ```

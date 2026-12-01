@@ -39,7 +39,7 @@ exit 0, no data items; `tools/dk.sh ninja` -> OK line; `tools/dk.sh ninja progre
 - `staging/sc_ctrl.c`: a snapshot taken before the first header change
   (`scratch_batch35/snap/sc_ctrl.c`) gives byte-identical harness output (exit 1, its own
   in-progress diffs) with the old and the new headers, after every change. The batch-36 version
-  committed later (7f114c1) has dropped its local SPR and relies on macros.h: 79/79 match, exit 0
+  committed later (21dd85b) has dropped its local SPR and relies on macros.h: 79/79 match, exit 0
   with the new macros.h; with the old one it does not compile (SPR undefined).
 
 ## Job B - 12 attempted, 12 matched, 4,608 bytes

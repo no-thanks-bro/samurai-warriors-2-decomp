@@ -1,6 +1,6 @@
 # Batch 67: parked-file check, variant tool, header clean-up, ScenePreBattle group (real build)
 
-**Summary.** All four parts done, in two commits (parts 1-3: e57c881; part 4: the second).
+**Summary.** All four parts done, in two commits (parts 1-3: 71a411d; part 4: the second).
 - **Part 4: ScenePreBattle +3 functions, 4,352 bytes, all MATCH** (0x2D6610 0x560, 0x2CEF70
   0x550, 0x2D9010 0x650): 36 of 51 functions C, nothing parked. 9 compile runs in all (variant
   files from `tools/gen_variants.py` templates, 8-120 versions per run; plus a few one-version

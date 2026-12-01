@@ -21,7 +21,7 @@
 
 Functions added: 16 (StateTreasures) + 2 (fix files) + 3 (ScenePreBattle) + 2 (StatePreBattle) =
 **23**, 7,552 + 976 + 1,840 + 2,912 + 1,440 + 1,472 + 1,584 + 1,904 = **19,680 bytes**. Parked: 0 new
-(func_001EED10 moved, not retried). Two commits: parts 1-4 (ed09f85, 20.409%), then part 5.
+(func_001EED10 moved, not retried). Two commits: parts 1-4 (571cfea, 20.409%), then part 5.
 
 ## Per function
 

@@ -7,7 +7,7 @@ Per-function results are `tools/mwcc_try.py --data` with the project defaults.
 
 | step | functions / bytes in matching C | headline |
 | --- | --- | --- |
-| start (6c52469) | 352 / 53,984 | 2.437% |
+| start (9694996) | 352 / 53,984 | 2.437% |
 | saveload.c (new C unit) | +37 / +14,048 | 3.071% |
 | StateConfig.c (new C unit) + SceneChapterTitle 0x3560D0 | +14 / +1,616 | **3.144%** (403 / 4,974; 69,648 B) |
 

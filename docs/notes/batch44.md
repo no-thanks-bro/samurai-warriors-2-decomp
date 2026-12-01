@@ -4,7 +4,7 @@
 
 | point | effect C | progress headline |
 | --- | --- | --- |
-| start (7a0996c) | 136 / 163 | 10.590% (234,576 B; 968 / 4,974 functions) |
+| start (3c239e2) | 136 / 163 | 10.590% (234,576 B; 968 / 4,974 functions) |
 | end | 147 / 163 | 10.887% (241,152 B; 979 / 4,974 functions) |
 
 End state [V]: `tools/dk.sh python3 tools/mwcc_try.py src/effect.c --short --data` -> `147/147 match`,

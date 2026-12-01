@@ -1,7 +1,7 @@
 # Batch 26 — MotionManager swap-in, Field 30 -> 32 (reconstructed in batch 29)
 
 Batch 26 was stopped before it reported. This record is rebuilt from its one commit
-(`git show be60ceb`, against `be60ceb^`) and from the checks batch 29 ran on it.
+(`git show c0c3f8b`, against `c0c3f8b^`) and from the checks batch 29 ran on it.
 [V] = verified by running the tools in batch 29; [I] = read from the diff / file comments.
 
 ## 1. What landed

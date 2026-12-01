@@ -59,6 +59,16 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   wibo in Docker, kept in `tools/compilers/<id>/` (git-ignored). The user approved this
   download on 2026-11-21 (that source, PS2 MWCC builds only). Exact build/flags to be
   found by test-compiling sample functions.
+- Commit identity (user, 2026-12-02): every commit carries the GitHub account's name and
+  its noreply address, with times in UTC. New commits get this from this folder's local
+  git settings (`git config --local user.name` / `user.email`) and from the local hook
+  `.git/hooks/post-commit`, which rewrites a new commit's time to UTC; both live inside
+  `.git`, so a clone or a copy on another PC does not have them and they must be set up
+  again there. The whole earlier history was rewritten once to the same identity (and the
+  local folder path in the brief and the playbook was replaced in every revision), so
+  commit ids changed; the ids cited in this file and in the notes were updated to the new
+  ones. Co-author lines stay as they are. `README.md` was added by the user's wish; its
+  progress line is not updated automatically.
 
 ## Phase
 
@@ -707,111 +717,111 @@ Reference for writing queue items (details that are not in the queue's short bac
   From here on this list gets its batch lines at checkpoints.
 
 - **2026-11-28 — batches 60, 62, 63, 64 (first checkpoint interval of light-Fable mode)**:
-  - Batch 60 (df094d6): StateShop (24/43) and StateBattle (30/33) promoted; the three
+  - Batch 60 (a8e47af): StateShop (24/43) and StateBattle (30/33) promoted; the three
     type conflicts settled (`D_004E2FAC` `int[]`, `D_0039C640` `struct Obj1E8 *`,
     `Rec240` / `Rec0F0` in types.h); `tools/promote.py`. 15.275%, 56 units.
-  - Batch 62 (495ae61): ScenePreBattle 33/51 in staging (+7; parked 0x2D9EA0, 0x2D48F0,
+  - Batch 62 (919267f): ScenePreBattle 33/51 in staging (+7; parked 0x2D9EA0, 0x2D48F0,
     0x2D1A40).
-  - Batch 63 (0cb4031, 3101e72): ScenePreBattle promoted (33/51), `include/font.h`;
+  - Batch 63 (f8776e1, d0519cc): ScenePreBattle promoted (33/51), `include/font.h`;
     SceneTitle 0x2A0180 → 59/71. 16.232%, 1276 functions, 57 units.
-  - Batch 64 (792d4fe): `staging/SceneMugenSel.c` from scratch, 27/31, nothing parked.
+  - Batch 64 (756f55e): `staging/SceneMugenSel.c` from scratch, 27/31, nothing parked.
   - Checkpoint: own `tools/verify.sh` PASS at 16.232%; `tools/commit_batch.sh` got a
     `study` mode; `docs/agent_brief.md` got four habits; queue refilled (65–70).
 
 - **2026-11-28/29 — batches 65–68 (second checkpoint interval)**:
-  - Batch 65 (9863ca5, 668b278): SceneMugenSel promoted (27/31, rodata from C); StateShop
+  - Batch 65 (525ddda, 4bac0e7): SceneMugenSel promoted (27/31, rodata from C); StateShop
     0x2E5200 / 0x2E57C0 / 0x2E5BD0 (rodata range to 0x38EFF0); StateBattle 0x1D9880.
     16.724%, 1307 functions, 58 units.
-  - Batch 66 (92ee663): `staging/SceneStageSel.c` from scratch, 29/38, parked 0x2B5960.
-  - Batch 67 (e57c881, 37aefe9): `tools/check_parked.sh` (5 broken parked files
+  - Batch 66 (12fdc11): `staging/SceneStageSel.c` from scratch, 29/38, parked 0x2B5960.
+  - Batch 67 (71a411d, 0aa021a): `tools/check_parked.sh` (5 broken parked files
     repaired), `tools/gen_variants.py`, `tools/harness_all.py`, `tools/local_protos.py`;
     StateBattle.c's 56 foreign prototypes moved to owners' headers, camera-pointer
     conflict closed; ScenePreBattle 0x2D6610 / 0x2CEF70 / 0x2D9010 → 36/51. 16.920%, 1310.
-  - Batch 68 (17ce7ea, study): the `.data` template double copy solved for vectors
+  - Batch 68 (d25cca1, study): the `.data` template double copy solved for vectors
     (3-member union copied from an extern of the same union type); 5 fix files in
     `staging/fixes/`; the 4 × 4 matrix shape (0x2D48F0) still open at 72.7%.
   - Checkpoint: own `tools/verify.sh` PASS at 16.920%; queue refilled (69–74); brief:
     templates for every large function, union idiom, `u8` prototypes, parked check.
 
 - **2026-11-29 — batches 69–72 (third checkpoint interval)**:
-  - Batch 69 (c588d7f, b425487): SceneStageSel promoted (29/38); the five template-copy
+  - Batch 69 (03c5754, fc2274f): SceneStageSel promoted (29/38); the five template-copy
     fixes applied (effect ×2, cmnparts ×2, tu_00151020); StateShop 0x2E49C0 / 0x2E4DE0;
     tu_001E2F60 0x1E3580 parked 84.4%. 17.359%, 1346 functions, 59 units.
-  - Batch 70 (7f18ed1): `staging/SceneCharaSel.c` from scratch, 16/25, 3 parked.
-  - Batch 71 (87c893d, 9180e07): SceneMugenSel complete (31/31, jump table from C);
+  - Batch 70 (aef59db): `staging/SceneCharaSel.c` from scratch, 16/25, 3 parked.
+  - Batch 71 (fe35a4f, 76ca032): SceneMugenSel complete (31/31, jump table from C);
     StateShop 0x2DFF40 / 0x2E3A40 / 0x2E1BE0 / 0x2E3ED0 → 33/43; sc_ctrl's
     `func_00183090` prototype corrected. 17.968%, 1354 functions.
-  - Batch 72 (9a52114): `staging/StatePreBattle.c` from scratch, 18/27, 2 parked.
+  - Batch 72 (5603000): `staging/StatePreBattle.c` from scratch, 18/27, 2 parked.
   - Checkpoint: own `tools/verify.sh` PASS at 17.968%; queue refilled (73–78); decisions
     for SceneCharaSel's two conflicts are in queue item 73.
 
 - **2026-11-29 — batches 73–76 (fourth checkpoint interval), then stopped**:
-  - Batch 73 (8d14356, 49d5003): SceneCharaSel promoted (16/25, new SceneCharaSel.h with
+  - Batch 73 (77afdeb, 7f3f547): SceneCharaSel promoted (16/25, new SceneCharaSel.h with
     `D_005C1B04` and `func_002ABF20(u8)`); `mwcc_try.py` accepts placeholder comments,
     `gen_variants.py` expands the template head; SceneStageSel 0x2B0730 / 0x2B49C0 /
     0x2B5D10 / 0x2B0B50 (first rodata range 0x38DD60–0x38DDA0), 0x2B4460 parked 97.1%;
     `tools/apply_variant.py`, `tools/case_stores.py`. 18.503%, 1374 functions, 60 units.
-  - Batch 74 (aafb308): `staging/StatePostBattle.c` from scratch, 11/19 + 3 true matches
+  - Batch 74 (e4fb767): `staging/StatePostBattle.c` from scratch, 11/19 + 3 true matches
     behind the harness MATCH* artefact; the unit's `.bss` is one struct.
-  - Batch 75 (4370b91): `mwcc_try.py` HI16/LO16 pairing in table order; StatePreBattle
+  - Batch 75 (88925f2): `mwcc_try.py` HI16/LO16 pairing in table order; StatePreBattle
     promoted (18/27, rodata 0x37C0A0–0x37C0F0); StateShop 0x2E2310 (98.3%) / 0x2E04D0
     (86.8%) / 0x2DF5C0 parked — suspect: cast views of the game state. 18.794%, 1392
     functions, 61 units.
-  - Batch 76 (c350c15, study): issue order of independent load chains solved (volatile
+  - Batch 76 (ff5bb32, study): issue order of independent load chains solved (volatile
     head read / twice-assigned local); 4 fix files (SceneCharaSel 0x2AB6A0,
     StatePreBattle 0x232CF0, ModelSugo6 0x2E7080, SceneStageSel 0x2B4460).
   - Checkpoint + stop: own `tools/verify.sh` PASS at 18.794%; queue refilled (77–82);
     full handoff (this file, queue, playbook, agent brief).
-  - Batch 77 (5e3fc8f): StatePostBattle promoted (14/19, the three former MATCH* are
+  - Batch 77 (ca291a2): StatePostBattle promoted (14/19, the three former MATCH* are
     byte-exact in the build); batch 76's four fix files applied; `func_0031DC50` with
     `u8 alpha` in types.h; StatePreBattle pages 0x230F30 / 0x232060 MATCH at the first
     compile, 0x233120 parked 94.6%; `tools/od.sh`; `include/StateShop.h`. 19.523%, 1412
     functions, 62 units.
-  - Batch 78 (77425f0): `staging/StateTreasures.c` from scratch, 16/17 (7,552 bytes),
+  - Batch 78 (6db3cb9): `staging/StateTreasures.c` from scratch, 16/17 (7,552 bytes),
     func_001EED10 parked 99.5%; the unit's `.bss` as one struct (third confirmation).
-  - Batch 79 (538f830): types.h game-state members (`GcItem`, `GameChara.r[8]`, status
+  - Batch 79 (42953eb): types.h game-state members (`GcItem`, `GameChara.r[8]`, status
     block, `GameState.money`, lists, 0x43D0–0x44C0 records); StateShop 0x2E04D0 /
     0x2E2310 MATCH; 0x2E18F0 91.4%, 0x2DF5C0 76.4%, 0x2DEA60 60.3% parked; the scheduling
     rule on RelayCamera / ModelSugo6 / cmnparts / Field: none matched;
     `tools/scan_parked.py`. 19.678%, 1414 functions, 62 units.
-  - Batch 80 (bc44409, study): VU0 pilot — every `vu0.h` block exact at the first
+  - Batch 80 (96dd76e, study): VU0 pilot — every `vu0.h` block exact at the first
     compile in three new units; fix files StateBattle 0x1D8B50, SceneCharaSel 0x2AA470
     (4,096 bytes); ScenePreBattle 0x2D7320 / 0x2D78C0 match once `func_002D2CF0` is
     static C.
   - Checkpoint after batch 80 (2026-11-30): own `tools/verify.sh` PASS at 19.678%; queue
     refilled (81–86); agent brief (direct member vs cast view, VU0 rules, static callee,
     two-definition `or`, header snapshot for harness agents).
-  - Batch 81 (ed09f85, 7a124b7): StateTreasures promoted (16/17, the cast view replaced
+  - Batch 81 (571cfea, b12b908): StateTreasures promoted (16/17, the cast view replaced
     by the direct `GcItem` member); batch 80's two fix files in (func_002A76E0's
     parameters reordered); ScenePreBattle `func_002D2CF0` MATCH as a static function,
     then 0x2D7320 / 0x2D78C0 unchanged; StatePreBattle 0x230900 / 0x232580 MATCH;
     `tools/rodata_range.py --staging`. 20.566%, 1437 functions, 63 units.
-  - Batch 82 (b7cb199): `staging/Weapon.c` from scratch, 22/23 (8,208 bytes), nothing
+  - Batch 82 (4ce7df9): `staging/Weapon.c` from scratch, 22/23 (8,208 bytes), nothing
     parked.
-  - Batch 83 (da8c929, 786b136, 7c49d90): Weapon promoted without a change and completed
+  - Batch 83 (9bcdd23, d744744, 7cf4b6f): Weapon promoted without a change and completed
     (23/23, 0x16C7B0 at the first compile once its two callees were static);
     StatePostBattle 0x22AF30, PartsSugo6 0x29B0B0 (`= {0}`) MATCH; 0x22BEA0 (43.4%) and
     SceneCharaSel 0x2AABA0 (97.7%) parked; `func_0014FBE0` stays a local declaration per
     unit; file-map corrections for Weapon. 21.149%, 1462 functions, 64 units.
-  - Batch 84 (051342c, study): register colour of two live values — the later-defined
+  - Batch 84 (cd57cc5, study): register colour of two live values — the later-defined
     value gets the lower register; four fix files (StatePostBattle 0x22BE00, ObjAction
     0x2BB4A0, MotionManager 0x178240, ScenePreBattle 0x2D6CB0); 0x233120 / 0x1EED10 not
     solved.
   - Checkpoint after batch 84 (2026-11-30): own `tools/verify.sh` PASS at 21.149%; queue
     refilled (85–90); agent brief (colour rule, static linkage matters for callers, park
     a large function under 70% after 6 runs).
-  - Batch 85 (6e9001e, a797eae, 06b91c3): batch 84's four colour fixes applied;
+  - Batch 85 (86a26cf, e09bd78, 2bd9277): batch 84's four colour fixes applied;
     SceneCharaSel 0x2ADEE0 (0x1440, the 21-case phase switch) MATCH in 4 runs from the
     prepared `case_stores.py` draft; VU0 SceneCharaSel 0x2A9CB0, SceneStageSel 0x2B1360
     MATCH; `tools/win.py`. 21.659%, 1469 functions, 64 units.
-  - Batch 86 (7b3d375): `staging/MiniMap.c` from scratch, 18/25 (8,528 bytes), 0x21A820
+  - Batch 86 (a5d8af4): `staging/MiniMap.c` from scratch, 18/25 (8,528 bytes), 0x21A820
     parked 97.5%; the file map's row was too narrow at both ends (unit 0x218550–0x21DBE0).
-  - Batch 87 (a626fb6, c3691b1, 1d8da70, c85b7b1): MiniMap promoted with the corrected
+  - Batch 87 (e883b08, 64d7d54, d3060a3, 7f3ac10): MiniMap promoted with the corrected
     row; `D_004C7844[4]` / `D_004E2FA8[4]` sized in types.h; `include/MiniMap.h`;
     ScenePreBattle 0x2D7E80 (0x1190) and StatePreBattle 0x2345D0 (0x7E0, rodata range to
     0x37C150) MATCH; prototypes decide a caller's argument load order. 22.338%, 1489
     functions, 65 units.
-  - Batch 88 (39b101a): `staging/StgAmbient.c` from scratch, 18/23 (7,136 bytes), three
+  - Batch 88 (333c0dd): `staging/StgAmbient.c` from scratch, 18/23 (7,136 bytes), three
     parked (99.6% / 97.9% / 96.2%); three functions match only with per-function pragmas.
   - Checkpoint after batch 88 + stop (2026-11-30): own `tools/verify.sh` PASS at 22.338%;
     queue refilled (89–94); agent brief (unit-boundary check, prototypes and argument

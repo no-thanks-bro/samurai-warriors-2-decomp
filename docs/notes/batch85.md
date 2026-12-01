@@ -1,6 +1,6 @@
 # Batch 85 (real build): the colouring study's fixes, SceneCharaSel's phase switch, VU0
 
-Queue item 85, committed in three parts (6e9001e, a797eae, and the last one).
+Queue item 85, committed in three parts (86a26cf, e09bd78, and the last one).
 
 **Summary.** +7 functions, 11,296 bytes, 0 parked; all three parts of the item done.
 - Part 1: batch 84's four colour fixes applied (StatePostBattle 0x22BE00, ObjAction 0x2BB4A0,

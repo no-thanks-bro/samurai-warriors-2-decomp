@@ -94,7 +94,7 @@ Fix files are under `staging/fixes/`. Each top comment has the unit change and t
 - `sc_ctrl__func_00182090.c`: `fix MATCH 0 bad comp 38 100.0%` (u8 second parameter of
   func_0018A5A0 + `u8 a` in func_00185EE0; unit 82/82)
 - `effect__func_001CCD70.c`: `fix MATCH 0 bad comp 73 100.0%` (`static` func_001CC4A0;
-  src/effect.c 119/119, dd1cbe6 staging copy 107/107)
+  src/effect.c 119/119, d4ed6f6 staging copy 107/107)
 
 ## How many asm functions might be affected
 

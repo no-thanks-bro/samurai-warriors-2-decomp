@@ -20,7 +20,7 @@ Nothing in `src/`, `include/`, `config/` or `tools/` changed. Unit copies and a 
 `scratch_vu0/b80/` (git-ignored): the real-build agents edited `include/types.h` while this ran
 (batch 77, then 79), so every harness run used `-I scratch_vu0/b80/inc` (a copy of `include/*.h`;
 mwcc_try's `-I` dirs come before `include/`). The final checks were repeated against the live
-`src/` files (commit 5e3fc8f, batch 79's working-tree types.h): same results.
+`src/` files (commit ca291a2, batch 79's working-tree types.h): same results.
 
 ## Per function
 

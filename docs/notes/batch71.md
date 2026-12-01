@@ -9,7 +9,7 @@
 - Part 2: StateShop **func_002DFF40** (0x490, FPU), **func_002E3A40** (0x490), **func_002E1BE0**
   (0x530), **func_002E3ED0** (0x640) MATCH: +4 functions, 5,264 bytes; StateShop 33 of 43.
   func_002DE520 is `static` now. 6 / 6 / 4 / 6 harness runs.
-- In all: 8 large functions (13,504 bytes), nothing parked, 2 commits (part 1 = 87c893d).
+- In all: 8 large functions (13,504 bytes), nothing parked, 2 commits (part 1 = fe35a4f).
   `tools/check_parked.sh`: 76 OK, 0 broken; harness_all clean after every header move.
 
 Scratch: `scratch_b71/` (git-ignored): `t4F80*.c`, `t6250*.c`, `t46D0.c`, `t3DE0*.c` = the

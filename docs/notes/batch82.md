@@ -3,7 +3,7 @@
 **Summary.** New staging file `staging/Weapon.c` for the unit Weapon.c (0x16BDA0-0x16E910, 23
 functions). **22 of 23 functions MATCH** in the harness (`mwcc_try.py --data`: 22/22, data OK),
 checked against the header snapshot `scratch_weapon/inc/` and again against the live `include/`
-(after batch 81's commit ed09f85): all 20 small functions (< 0x400) and the two large ones
+(after batch 81's commit 571cfea): all 20 small functions (< 0x400) and the two large ones
 func_0016D330 (0x560) and func_0016DCC0 (0xC50) - 0x2010 bytes of the unit's 0x2B70. Not attempted:
 func_0016C7B0 (0xB60; session cap reached: 20 small + 2 large = 28 of ~30). Nothing parked, no
 pragmas, two `static` functions. No file outside `staging/Weapon.c` and this note changed.

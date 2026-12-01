@@ -1,7 +1,7 @@
 # Batch 73: promote SceneCharaSel, two tool fixes, SceneStageSel's non-VU0 large functions (real build)
 
 **Summary.** +20 functions in all (1354 -> 1370 -> 1374), 60 C units.
-- Part 1 (committed first, 8d14356): `staging/SceneCharaSel.c` promoted to `src/SceneCharaSel.c`
+- Part 1 (committed first, 77afdeb): `staging/SceneCharaSel.c` promoted to `src/SceneCharaSel.c`
   (+16 functions; the build was OK at the first `ninja`); the three parked attempts moved to
   `nonmatching/SceneCharaSel/`; the header moves of batch 70's promotion list done with the main
   session's decisions (new `include/SceneCharaSel.h`); `tools/mwcc_try.py` accepts promote.py's

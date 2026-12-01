@@ -135,10 +135,10 @@ an issue order. Leave parked.
 
 | file | checked against | command | result |
 | --- | --- | --- | --- |
-| `staging/fixes/SceneCharaSel__func_002AB6A0.c` | `src/SceneCharaSel.c` (working tree during batch 75, and the copy of commit 25ae211 in scratch_sched/) | `tools/dk.sh python3 tools/mwcc_try.py src/SceneCharaSel.c --variants staging/fixes/SceneCharaSel__func_002AB6A0.c` | `fix MATCH 0 bad comp 405 100.0%` (both) |
+| `staging/fixes/SceneCharaSel__func_002AB6A0.c` | `src/SceneCharaSel.c` (working tree during batch 75, and the copy of commit 40e0697 in scratch_sched/) | `tools/dk.sh python3 tools/mwcc_try.py src/SceneCharaSel.c --variants staging/fixes/SceneCharaSel__func_002AB6A0.c` | `fix MATCH 0 bad comp 405 100.0%` (both) |
 | `staging/fixes/StatePreBattle__func_00232CF0.c` | `staging/StatePreBattle.c` (placeholder comment) and batch 75's working-tree `src/StatePreBattle.c` (INCLUDE_ASM line) | `tools/dk.sh python3 tools/mwcc_try.py src/StatePreBattle.c --variants staging/fixes/StatePreBattle__func_00232CF0.c` | `fix MATCH 0 bad comp 266 100.0%` (both) |
-| `staging/fixes/ModelSugo6__func_002E7080.c` | `src/ModelSugo6.c` (commit 25ae211) | `tools/dk.sh python3 tools/mwcc_try.py src/ModelSugo6.c --variants staging/fixes/ModelSugo6__func_002E7080.c` | `fix MATCH 0 bad comp 19 100.0%` |
-| `staging/fixes/SceneStageSel__func_002B4460.c` | `src/SceneStageSel.c` (commit 25ae211) | `tools/dk.sh python3 tools/mwcc_try.py src/SceneStageSel.c --variants staging/fixes/SceneStageSel__func_002B4460.c` | `fix MATCH 0 bad comp 344 100.0%` |
+| `staging/fixes/ModelSugo6__func_002E7080.c` | `src/ModelSugo6.c` (commit 40e0697) | `tools/dk.sh python3 tools/mwcc_try.py src/ModelSugo6.c --variants staging/fixes/ModelSugo6__func_002E7080.c` | `fix MATCH 0 bad comp 19 100.0%` |
+| `staging/fixes/SceneStageSel__func_002B4460.c` | `src/SceneStageSel.c` (commit 40e0697) | `tools/dk.sh python3 tools/mwcc_try.py src/SceneStageSel.c --variants staging/fixes/SceneStageSel__func_002B4460.c` | `fix MATCH 0 bad comp 344 100.0%` |
 
 How to apply (batch 77): each file is a `--variants` file in the parked files' format (helpers and
 externs above the `//@` tag, the function after `//== fix`). Re-run the command above against the

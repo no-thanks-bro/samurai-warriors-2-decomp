@@ -7,7 +7,7 @@ All per-function results are `tools/mwcc_try.py --data` with the project default
 
 | step | functions / bytes in matching C | headline |
 | --- | --- | --- |
-| start (c646824) | 270 / 37,120 | 1.676% |
+| start (b333a92) | 270 / 37,120 | 1.676% |
 | Job A (ObjAction + MovieTelop promoted) | 319 / 44,656 | 2.016% |
 | research1 fixes (0x2B9890, 0x2BB340, SecretsScene 0x1FA5E0) | +3 | |
 | end of batch | **352 / 53,984** | **2.437%** |

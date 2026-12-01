@@ -1,8 +1,8 @@
 # Batch 34 - effect.c, interrupted session (staging/effect.c, harness only)
 
 The session was stopped by the user before it wrote notes; this file is reconstructed in batch 35
-from `git diff c6b7134 dd1cbe6 -- staging/effect.c` (facts from the diff only). Its result was
-verified by the main session at dd1cbe6: `mwcc_try.py staging/effect.c --data` exit 0, 107/107,
+from `git diff 5bca650 d4ed6f6 -- staging/effect.c` (facts from the diff only). Its result was
+verified by the main session at d4ed6f6: `mwcc_try.py staging/effect.c --data` exit 0, 107/107,
 no data items. Batch 35 moved the file into `src/effect.c` (see batch35.md).
 
 ## Functions added (17; 90 -> 107 in C, +7,824 bytes -> 21,856 of 52,528)

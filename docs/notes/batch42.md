@@ -120,7 +120,7 @@ Matched in Job B: none.
 ## Not verified
 
 - sc_ctrl 0x18AC90's 61.2% was not re-run in this batch (taken from the fix file, which the
-  main session re-ran at 26770a8).
+  main session re-ran at 6f6e0fb).
 - The parked 0x1F0E30 file was not run in its final form (it would have been a 5th run); its
   body and prefix declarations are byte-identical to the tested variant P1, only the comment
   block in front differs. The same format was checked on 0x1F1960.

@@ -2,7 +2,7 @@
 
 **Summary.**
 
-- **Part 1: Weapon promoted** (`src/Weapon.c`; first commit da8c929 with 22 of 23, then
+- **Part 1: Weapon promoted** (`src/Weapon.c`; first commit 9bcdd23 with 22 of 23, then
   **func_0016C7B0 (0xB60) MATCH** at the first compile -> **Weapon complete, 23 of 23**, 11,120
   bytes; 64 C units). As batch 82's promotion list said: `config/units.csv` row
   `Weapon,c,0x16BDA0-0x16E910,0x376F08-0x376F18,,` between tu_00161620 and tu_0016E9E0, configure,
