@@ -76,6 +76,12 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   line is rewritten by `tools/commit_batch.sh` with every real-build commit.
   `tools/check_personal.sh` (local hooks; full check before a push) keeps personal
   details out of files and commit messages. Rules: `CLAUDE.md` §9, `docs/playbook.md` §1.
+- First push done 2026-12-02 (the user asked for it): remote `origin` on GitHub, branch
+  `main`, repo created private (the user switches it to public). From here on the
+  history is never rewritten. Git on this PC knows more than one GitHub login, so the
+  remote URL carries the publishing account's name in front of `github.com`; keep it
+  that way, or a push is tried with the wrong login and GitHub answers "Repository not
+  found".
 
 ## Phase
 
