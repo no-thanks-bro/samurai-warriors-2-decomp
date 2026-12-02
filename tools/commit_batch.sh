@@ -4,8 +4,9 @@
 #
 #   tools/commit_batch.sh build   <N> "<what was done>" [extra paths...]
 #       Real-build agent. Runs the FULL tools/verify.sh, writes the progress line into
-#       STATE.md and the short one into README.md, ticks item N in docs/queue.md, and commits:
-#       STATE.md README.md docs/queue.md config include src nonmatching tools configure.py
+#       STATE.md and the short one into README.md, redraws the README's progress image
+#       (docs/progress-*.svg), ticks item N in docs/queue.md, and commits:
+#       STATE.md README.md docs/progress-*.svg docs/queue.md config include src nonmatching tools configure.py
 #       docs/decomp_guide.md docs/build.md docs/notes/batchN.md + the extra paths
 #       (e.g. staging files a promotion deleted or moved).
 #
@@ -47,7 +48,8 @@ build)
     funcs="$(echo "$prog" | sed 's/.*; *\([0-9]*\) *\/ *[0-9]* functions.*/\1/')"
     units="$(ls src/*.c | wc -l | tr -d ' ')"
     msg="Batch $n: $what — progress $pct ($funcs functions, $units C units), sha1 OK"
-    paths=(STATE.md README.md docs/queue.md config include src nonmatching tools configure.py
+    paths=(STATE.md README.md docs/progress-dark.svg docs/progress-light.svg docs/queue.md
+           config include src nonmatching tools configure.py
            docs/decomp_guide.md docs/build.md "$notes" "$@")
     ;;
 staging)
@@ -128,6 +130,9 @@ if [ "$mode" = "build" ]; then
             !skip { print }
         ' README.md > README.md.tmp && mv README.md.tmp README.md
     fi
+    # ... and the progress image README.md shows (docs/progress-*.svg).
+    tools/dk.sh python3 tools/progress_svg.py "$prog" \
+        || no "could not redraw the progress image (tools/progress_svg.py); nothing was committed"
 fi
 
 if grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null; then

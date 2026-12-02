@@ -4,6 +4,11 @@ A work-in-progress matching decompilation of the main executable of
 *Samurai Warriors 2* (PlayStation 2, USA, `SLUS-214.62`). The goal is C source that
 compiles to a byte-identical copy of the original executable.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/progress-dark.svg">
+  <img src="docs/progress-light.svg" alt="Decompilation progress">
+</picture>
+
 <!-- progress:begin -->
 **Progress: 22.338%** of the game's code is matching C (1489 / 4974 functions).
 <!-- progress:end -->
