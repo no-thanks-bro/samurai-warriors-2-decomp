@@ -10,3 +10,8 @@ compiles to a byte-identical copy of the original executable.
 
 This repository contains no game data. To build it you need your own copy of the game;
 see `docs/build.md`.
+
+The work is done by AI coding agents (Claude) under human direction. A function only
+counts as matched when the build reproduces the original executable byte for byte. The
+working process is kept in the open: `CLAUDE.md` (the rules), `STATE.md` (status and
+lessons learned), `docs/playbook.md` and `docs/notes/`.

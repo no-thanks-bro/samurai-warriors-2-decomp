@@ -24,6 +24,11 @@ must be complete and honest.
 - **Commit only with `tools/commit_batch.sh`** (section 6). Never run `git commit`,
   `git push`, `git reset`, `git checkout -- <file>`, `git stash`, or `--amend` yourself.
 - Never copy game data out of the repo; never add game data to a tracked file.
+- **Everything you write is published** (code, comments, notes, commit descriptions).
+  Never write a personal detail: no user-profile path (write every path relative to the
+  repo root — also inside commands you quote in your notes), no e-mail address, no real
+  name, no machine name. The commit is refused when one slips in
+  (`PERSONAL CHECK FAIL`, with file and line): remove it and run the commit script again.
 - Tools run via `tools/dk.sh <cmd>` from Git Bash in the repo root (Docker; `python3`
   exists only in the container). Files containing `\n` / `\\` escapes or `\` line
   continuations (multi-line macros) are written with the file-writing tool, not a bash

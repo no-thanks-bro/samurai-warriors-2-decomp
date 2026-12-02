@@ -153,3 +153,21 @@ chat must be able to carry on exactly where this one left off.
   `## Done`, `docs/playbook.md` and `docs/queue.md`; then resume the loop without asking. The long
   "Done" and "Lessons learned" parts of `STATE.md` are reference — search them when
   needed instead of reading them through.
+
+## 9. The repo is published, working files included (set by the user 2026-12-02)
+
+The user publishes this repo on GitHub as it is: code, tools, docs and also the files of
+the working process (this file, `STATE.md`, the playbook, the queue, the agent brief, the
+notes). So everything written here is public.
+
+- **The user pushes.** Do not push unless the user asks for that push. After the first
+  push the history is never rewritten (no amend of a pushed commit, no force-push).
+- **No personal details anywhere**: no real name, e-mail address, user name, machine
+  name or user-profile path in any file or commit message; write paths relative to the
+  repo root. Commits carry the GitHub account's name and its noreply address (this
+  folder's local git settings) and UTC times. `tools/check_personal.sh` enforces this
+  through local git hooks and must end `PERSONAL CHECK OK` before a push
+  (`docs/playbook.md` §1 says how to set it up on another PC).
+- **`README.md` stays very short for now** (a proper README comes when the decomp is
+  done). It says the work is AI-assisted, and its progress line is kept current by
+  `tools/commit_batch.sh`; do not edit that line by hand.

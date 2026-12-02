@@ -6,7 +6,8 @@ Working memory for the project. Read `CLAUDE.md` first (ground rules), then this
 `docs/playbook.md` (how the main session runs the loop: resume checklist, dispatching,
 checkpoints, stop procedure) and `docs/queue.md` (the work that is lined up). "Done" and "Lessons learned" below are a
 long reference log — search them, do not read them through. Nothing else is needed: no
-chat history, no Claude memory. Everything is local to this folder (no git remote).
+chat history, no Claude memory. The game data and the tools are local to this folder;
+the repo itself is published by the user, working files included (`CLAUDE.md` §9).
 
 ## Goal (decided by Fable, 2026-11-20)
 
@@ -67,8 +68,14 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   again there. The whole earlier history was rewritten once to the same identity (and the
   local folder path in the brief and the playbook was replaced in every revision), so
   commit ids changed; the ids cited in this file and in the notes were updated to the new
-  ones. Co-author lines stay as they are. `README.md` was added by the user's wish; its
-  progress line is not updated automatically.
+  ones. Co-author lines stay as they are.
+- Publishing (user, 2026-12-02): the repo is published as it is, process files included
+  (the user chose this after a look at other decomp repos: projects that are openly
+  AI-driven usually publish their agent files). The user pushes; nobody else does unless
+  asked. `README.md` is short on purpose, says the work is AI-assisted, and its progress
+  line is rewritten by `tools/commit_batch.sh` with every real-build commit.
+  `tools/check_personal.sh` (local hooks; full check before a push) keeps personal
+  details out of files and commit messages. Rules: `CLAUDE.md` §9, `docs/playbook.md` §1.
 
 ## Phase
 

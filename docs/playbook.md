@@ -38,8 +38,20 @@ Updated only at a stop / wrap-up (CLAUDE.md §8), or when the way of working cha
 
 Everything the work needs is local to this folder on this PC: the ISO, `disc/`, `asm/`,
 `build/`, `tools/compilers/`, `.venv/` and the Docker image are **not in git** (game data
-or large tools). There is **no git remote; never push**. A new chat must be opened in
-this same folder.
+or large tools). A new chat must be opened in this same folder.
+
+**The repo is published, working files included** (user, 2026-12-02; `CLAUDE.md` §9).
+The user creates the GitHub repo and pushes; the main session and the agents do not push
+unless the user asks for that push, and after the first push the history is never
+rewritten (no amend of pushed commits, no force-push). Because everything is public, no
+file and no commit message may contain a personal detail (a user-profile path, an e-mail
+address, a real name, a machine name): `tools/check_personal.sh` refuses such a commit
+through local git hooks, and its full check (`tools/check_personal.sh`, no argument,
+last line `PERSONAL CHECK OK`) runs before every push. The hooks, the public commit
+identity (`git config --local user.name` / `user.email`) and the list of personal
+strings (`.git/personal_patterns`) live inside `.git`: on another PC or a fresh clone
+they are missing — set the identity, write the patterns file and run
+`tools/check_personal.sh --install-hooks` before the first commit there.
 
 ## 2. The loop between checkpoints (cheap on purpose)
 
@@ -308,8 +320,10 @@ When the user says stop, wrap up, or that the usage limit is near:
 
 - [ ] No agent running; nothing half-written outside git (`git status --short` empty
       after the final commit; `scratch*/` is ignored and disposable).
-- [ ] `tools/verify.sh` passed on the last commit, and the progress line in `STATE.md`
-      equals its output.
+- [ ] `tools/verify.sh` passed on the last commit, and the progress lines in `STATE.md`
+      and `README.md` equal its output.
+- [ ] `tools/check_personal.sh` ends `PERSONAL CHECK OK` (the repo is ready for the user
+      to push).
 - [ ] `docs/queue.md` has the next items of both lanes written out completely enough for
       an agent to work from them without this chat, with "Needs" and the next free batch
       number correct; ticked items match `git log`.

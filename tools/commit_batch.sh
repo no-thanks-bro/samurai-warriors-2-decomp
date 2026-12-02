@@ -4,8 +4,8 @@
 #
 #   tools/commit_batch.sh build   <N> "<what was done>" [extra paths...]
 #       Real-build agent. Runs the FULL tools/verify.sh, writes the progress line into
-#       STATE.md, ticks item N in docs/queue.md, and commits:
-#       STATE.md docs/queue.md config include src nonmatching tools configure.py
+#       STATE.md and the short one into README.md, ticks item N in docs/queue.md, and commits:
+#       STATE.md README.md docs/queue.md config include src nonmatching tools configure.py
 #       docs/decomp_guide.md docs/build.md docs/notes/batchN.md + the extra paths
 #       (e.g. staging files a promotion deleted or moved).
 #
@@ -47,7 +47,7 @@ build)
     funcs="$(echo "$prog" | sed 's/.*; *\([0-9]*\) *\/ *[0-9]* functions.*/\1/')"
     units="$(ls src/*.c | wc -l | tr -d ' ')"
     msg="Batch $n: $what — progress $pct ($funcs functions, $units C units), sha1 OK"
-    paths=(STATE.md docs/queue.md config include src nonmatching tools configure.py
+    paths=(STATE.md README.md docs/queue.md config include src nonmatching tools configure.py
            docs/decomp_guide.md docs/build.md "$notes" "$@")
     ;;
 staging)
@@ -117,6 +117,17 @@ if [ "$mode" = "build" ]; then
         /<!-- progress:end -->/   { skip = 0 }
         !skip { print }
     ' STATE.md > STATE.md.tmp && mv STATE.md.tmp STATE.md
+    # README.md carries the same number in short form, so that every pushed state shows
+    # the current percentage.
+    if [ -f README.md ] && grep -q '<!-- progress:begin -->' README.md; then
+        total="$(echo "$prog" | sed 's/.*; *[0-9]* *\/ *\([0-9]*\) functions.*/\1/')"
+        rline="**Progress: $pct** of the game's code is matching C ($funcs / $total functions)."
+        awk -v line="$rline" '
+            /<!-- progress:begin -->/ { print; print line; skip = 1; next }
+            /<!-- progress:end -->/   { skip = 0 }
+            !skip { print }
+        ' README.md > README.md.tmp && mv README.md.tmp README.md
+    fi
 fi
 
 if grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null; then
@@ -141,6 +152,6 @@ done
 args=(-m "$msg")
 [ -n "${COAUTHOR:-}" ] && args+=(-m "$COAUTHOR")
 if ! git commit -q --only "${args[@]}" -- "${final[@]}"; then
-    no "git commit failed (see the message above; nothing was lost, the files are still on disk)"
+    no "git commit failed (see the message above; nothing was lost, the files are still on disk). If it says PERSONAL CHECK FAIL, remove what it names from the file or the description and run this again"
 fi
 echo "RESULT: COMMITTED $(git rev-parse --short HEAD) | $msg"
