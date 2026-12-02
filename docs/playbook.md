@@ -41,8 +41,13 @@ Everything the work needs is local to this folder on this PC: the ISO, `disc/`, 
 or large tools). A new chat must be opened in this same folder.
 
 **The repo is published, working files included** (user, 2026-12-02; `CLAUDE.md` §9).
-The user creates the GitHub repo and pushes; the main session and the agents do not push
-unless the user asks for that push, and after the first push the history is never
+Every batch commit is pushed at once (user, 2026-12-02): `tools/commit_batch.sh` runs
+`tools/push.sh` after its commit, and the main session runs `tools/push.sh` after its
+own commits (checkpoint, handoff). Nobody runs a bare `git push`. `tools/push.sh` pushes
+`main` to `origin`, never forces, asks nothing on the keyboard and ends `PUSH: OK …` or
+`PUSH: FAILED - <why>`; a failed push leaves the commits local and the next push carries
+them. If the reason is the GitHub login, the user signs in again by running
+`git push origin main` once in their own terminal. The history is never
 rewritten (no amend of pushed commits, no force-push). Because everything is public, no
 file and no commit message may contain a personal detail (a user-profile path, an e-mail
 address, a real name, a machine name): `tools/check_personal.sh` refuses such a commit
@@ -77,8 +82,10 @@ NEEDS FABLE: no
 ```
 
 - `COMMITTED` and `NEEDS FABLE: no` → one command,
-  `git log --oneline -3 && git status --short` (the commit is there; nothing of that
-  agent is left uncommitted), then launch the next open item of that lane whose "Needs"
+  `git log --oneline -3 && git status -sb` (the commit is there; nothing of that
+  agent is left uncommitted; the first line shows no `[ahead N]`, so it is pushed — if
+  it does, run `tools/push.sh` once and read its last line), then launch the next open
+  item of that lane whose "Needs"
   are ticked. No own verify run, no reading of the notes, no `STATE.md` edit, at most one
   line in the chat. If the lane's next item needs a batch that is still running, leave
   the lane idle until that batch is committed.
@@ -234,7 +241,7 @@ when a lane runs dry, and always at a stop.
    (`git add STATE.md docs/queue.md docs/agent_brief.md docs/playbook.md && git commit`,
    message `Checkpoint after batch N: …`, ending with the co-author line the session is
    told to use — in a Fable session `Co-Authored-By: Claude Fable 5.2
-   <noreply@anthropic.com>`).
+   <noreply@anthropic.com>`), then `tools/push.sh` (last line `PUSH: OK …`).
 7. Print the progress report to the user (section 6) and launch the next pair.
 
 ## 5. Cut-offs and odd cases
@@ -282,7 +289,8 @@ When the user says stop, wrap up, or that the usage limit is near:
    CLAUDE.md §8: `STATE.md` "Running / next" (stopped, nothing running, what is first,
    anything half-done), `docs/queue.md` (open items in order, next free number), this
    playbook, any user decision or approval given in the chat.
-4. Go through the checklist in section 9, commit, confirm `git status --short` is empty.
+4. Go through the checklist in section 9, commit, run `tools/push.sh`, confirm
+   `git status -sb` shows a clean tree with nothing ahead of `origin/main`.
 5. Final report: progress number, what was done, what is first when we continue.
 
 ## 8. Things the user has decided or approved (also in CLAUDE.md / STATE.md)
@@ -322,8 +330,9 @@ When the user says stop, wrap up, or that the usage limit is near:
       after the final commit; `scratch*/` is ignored and disposable).
 - [ ] `tools/verify.sh` passed on the last commit, and the progress line in `STATE.md`
       and the progress sentence in `README.md` agree with its output.
-- [ ] `tools/check_personal.sh` ends `PERSONAL CHECK OK` (the repo is ready for the user
-      to push).
+- [ ] `tools/push.sh` ended `PUSH: OK …` after the final commit (it runs the personal
+      check first), and `git status -sb` shows nothing ahead of `origin/main`. If the
+      push failed, say so and why in the final report — the user then pushes.
 - [ ] `docs/queue.md` has the next items of both lanes written out completely enough for
       an agent to work from them without this chat, with "Needs" and the next free batch
       number correct; ticked items match `git log`.

@@ -23,6 +23,9 @@ must be complete and honest.
   item of `docs/queue.md` other than through the commit script (it ticks your item).
 - **Commit only with `tools/commit_batch.sh`** (section 6). Never run `git commit`,
   `git push`, `git reset`, `git checkout -- <file>`, `git stash`, or `--amend` yourself.
+  The script also **pushes** your commit to the published repo (`PUSH: OK …` above its
+  `RESULT:` line). If it prints `PUSH: FAILED`, your commit is still safe and the batch
+  is done: do not push or retry yourself, report `NEEDS FABLE: yes — push failed`.
 - Never copy game data out of the repo; never add game data to a tracked file.
 - **Everything you write is published** (code, comments, notes, commit descriptions).
   Never write a personal detail: no user-profile path (write every path relative to the
@@ -253,5 +256,6 @@ NEEDS FABLE: no        (or: yes — <one line why>)
 ```
 
 Above them: functions added (count, bytes), parked (count), and one line on anything
-surprising. Say `NEEDS FABLE: yes` when the commit did not go through, the queue item was
-wrong or blocked, a tool is broken, or you had to leave something half-done.
+surprising. Say `NEEDS FABLE: yes` when the commit did not go through, the push failed,
+the queue item was wrong or blocked, a tool is broken, or you had to leave something
+half-done.

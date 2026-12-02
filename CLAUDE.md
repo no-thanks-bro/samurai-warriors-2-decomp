@@ -104,7 +104,8 @@ less Fable. It replaces "after every batch" in section 2 and steps 3–5 of sect
 
 - **Agents check and commit their own work.** `tools/commit_batch.sh` runs the full check
   (`tools/verify.sh`: build, sha1, progress, every unit) and refuses to commit when it
-  fails. The agents' standing instructions are in `docs/agent_brief.md`.
+  fails; after the commit it pushes (section 9). The agents' standing instructions are
+  in `docs/agent_brief.md`.
 - **The work comes from a queue.** Fable writes `docs/queue.md` a few batches ahead (two
   lanes: real build and harness-only). Launching an agent is a few lines: batch number,
   role, "follow `docs/agent_brief.md`, do item N of `docs/queue.md`".
@@ -160,14 +161,19 @@ The user publishes this repo on GitHub as it is: code, tools, docs and also the 
 the working process (this file, `STATE.md`, the playbook, the queue, the agent brief, the
 notes). So everything written here is public.
 
-- **The user pushes.** Do not push unless the user asks for that push. After the first
-  push the history is never rewritten (no amend of a pushed commit, no force-push).
+- **Every batch commit is pushed at once** (set by the user 2026-12-02; before that only
+  the user pushed). `tools/commit_batch.sh` pushes `main` to `origin` right after each
+  batch commit, and the main session pushes its own commits (checkpoint, handoff) the
+  same way — always through `tools/push.sh`, never a bare `git push`. A push that fails
+  does not undo the commit; the next push carries it. The history is never rewritten
+  (no amend of a pushed commit, no force-push).
 - **No personal details anywhere**: no real name, e-mail address, user name, machine
   name or user-profile path in any file or commit message; write paths relative to the
   repo root. Commits carry the GitHub account's name and its noreply address (this
   folder's local git settings) and UTC times. `tools/check_personal.sh` enforces this
-  through local git hooks and must end `PERSONAL CHECK OK` before a push
-  (`docs/playbook.md` §1 says how to set it up on another PC).
+  through local git hooks; its full check runs before every push and stops the push
+  unless it ends `PERSONAL CHECK OK` (`docs/playbook.md` §1 says how to set it up on
+  another PC).
 - **`README.md` stays very short for now** (a proper README comes when the decomp is
   done). It says the work is AI-assisted. Its "Progress" section — a frameless row of
   blocks (`docs/progress-*.svg`) with one sentence under it, both written by

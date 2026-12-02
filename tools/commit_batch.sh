@@ -20,6 +20,10 @@
 #       and says so in the notes). Ticks item N and commits only: docs/queue.md,
 #       docs/notes/batchN.md and the given paths (never src/, include/, config/, tools/).
 #
+# After the commit, every mode pushes `main` to the published repo with tools/push.sh
+# (it prints "PUSH: OK ..." or "PUSH: FAILED - ..." above the RESULT line). A failed push
+# does not undo the commit.
+#
 # Env: COAUTHOR="Co-Authored-By: Name <mail>"  trailer for the commit message
 #      DRY_RUN=1                               check and print, change and commit nothing
 #
@@ -150,4 +154,7 @@ args=(-m "$msg")
 if ! git commit -q --only "${args[@]}" -- "${final[@]}"; then
     no "git commit failed (see the message above; nothing was lost, the files are still on disk). If it says PERSONAL CHECK FAIL, remove what it names from the file or the description and run this again"
 fi
+# Every batch commit is pushed at once (user rule, CLAUDE.md section 9). A push that
+# fails does not undo the commit: the batch is done, and the next push carries it.
+tools/push.sh || echo "note: the commit is safe, only the push failed - do not push by hand; report 'NEEDS FABLE: yes — push failed'"
 echo "RESULT: COMMITTED $(git rev-parse --short HEAD) | $msg"

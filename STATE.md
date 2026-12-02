@@ -71,8 +71,9 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   ones. Co-author lines stay as they are.
 - Publishing (user, 2026-12-02): the repo is published as it is, process files included
   (the user chose this after a look at other decomp repos: projects that are openly
-  AI-driven usually publish their agent files). The user pushes; nobody else does unless
-  asked. `README.md` is short on purpose, says the work is AI-assisted, and its progress
+  AI-driven usually publish their agent files). At first only the user pushed; since
+  later the same day every batch commit is pushed at once (next bullet but one).
+  `README.md` is short on purpose, says the work is AI-assisted, and its progress
   line is rewritten by `tools/commit_batch.sh` with every real-build commit.
   `tools/check_personal.sh` (local hooks; full check before a push) keeps personal
   details out of files and commit messages. Rules: `CLAUDE.md` §9, `docs/playbook.md` §1.
@@ -82,6 +83,15 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   remote URL carries the publishing account's name in front of `github.com`; keep it
   that way, or a push is tried with the wrong login and GitHub answers "Repository not
   found".
+- Automatic push (user, 2026-12-02): the user wants GitHub to follow the work batch by
+  batch, so `tools/commit_batch.sh` pushes after every batch commit (all three modes)
+  and the main session pushes its own checkpoint / handoff commits — both through
+  `tools/push.sh` (plain push of `main`, no force, the personal check runs first, last
+  line `PUSH: OK …` / `PUSH: FAILED - …`). A failed push never undoes a commit; an agent
+  reports it as `NEEDS FABLE: yes — push failed` and the main session runs
+  `tools/push.sh` once. Pushing the main session's own commits too is Fable's reading of
+  the rule (otherwise a handoff commit would wait for the next batch). Rules:
+  `CLAUDE.md` §9, `docs/playbook.md` §1.
 
 ## Phase
 
