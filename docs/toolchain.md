@@ -1,11 +1,13 @@
 # Toolchain
 
-Everything runs inside one Docker image defined in `docker/Dockerfile`. Nothing is
-installed on Windows. The repo is mounted at `/work` inside the container.
+Everything runs inside one Docker image defined in `docker/Dockerfile`, with one
+exception: the one-time disc extraction (`tools/extract_iso.py`) runs on the host and
+needs Python 3 with the `pycdlib` package (`docs/build.md`). The repo is mounted at
+`/work` inside the container.
 
-No target compiler is in the image yet (the compiler is still being identified, see
-`docs/triage.md`). Section 6 says how to add one; section 8 lists where each
-candidate comes from.
+The game's compiler is not part of the image: `tools/fetch_compilers.sh` downloads it
+into `tools/compilers/` (git-ignored), and `docs/compiler.md` says which build it is and
+how it was identified. Sections 6 and 8 below are the notes from that search.
 
 ## 1. Commands
 

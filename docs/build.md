@@ -2,19 +2,36 @@
 
 Rebuilds the boot ELF `SLUS_214.62` from C (where decompiled) and the splat split
 (everything else), and checks that it is byte-identical to the original
-(sha1 `fbf675a6e7b35440f08999acb01f9b34c5cb0eb4`). Everything runs in the toolchain
-container (`docs/toolchain.md`). How to decompile functions: `docs/decomp_guide.md`.
+(sha1 `fbf675a6e7b35440f08999acb01f9b34c5cb0eb4`). Everything except the one-time
+disc extraction runs in the toolchain container (`docs/toolchain.md`). How to decompile
+functions: `docs/decomp_guide.md`.
 
 ## From a clean checkout
 
+You need:
+
+- your own copy of the game: the ISO of *Samurai Warriors 2* (USA, `SLUS-214.62`);
+- Docker, running (on Windows: Docker Desktop);
+- a bash shell with `curl`, `sha256sum` and `tar` (on Windows: Git Bash);
+- Python 3 with `venv` on the host, for the disc extraction only;
+- network access for the first run (the image build, the `pycdlib` package, the compiler
+  download from the `decompme/compilers` releases on GitHub);
+- about 4.5 GB of free disk space for the extracted disc.
+
 ```sh
 tools/dk.sh --build                                   # once: toolchain image
-.venv/Scripts/python tools/extract_iso.py "Samurai Warriors 2 (USA).iso" disc   # once: disc/SLUS_214.62
+python -m venv .venv                                  # once: host Python for the next step
+.venv/Scripts/python -m pip install pycdlib           # once (Linux/macOS: .venv/bin/python)
+.venv/Scripts/python tools/extract_iso.py "Samurai Warriors 2 (USA).iso" disc   # once: the disc -> disc/
 tools/fetch_compilers.sh mwcps2-3.0.1b210-060308      # once: the compiler (git-ignored)
-tools/dk.sh python3 configure.py                      # splat split + build.ninja  (~30 s)
-tools/dk.sh ninja                                     # compile, assemble, link, objcopy, check (~11-14 s)
+tools/dk.sh python3 configure.py                      # splat split + build.ninja  (~30-45 s)
+tools/dk.sh ninja                                     # compile, assemble, link, objcopy, check (~30 s)
 tools/dk.sh ninja progress                            # % of game code in matching C
 ```
+
+The extraction step takes the path of your ISO (put the file in the repo root, where
+`*.iso` is git-ignored, or pass its full path in quotes). It extracts the whole disc,
+about 4.3 GB, into `disc/`; the build uses only `disc/SLUS_214.62`.
 
 The last line of `ninja` is the check, e.g.
 
@@ -25,11 +42,14 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 On a mismatch it prints `FAIL`, the first differing file offset, its vaddr
 (`offset - 0x800 + 0x100000`), the nearest symbol from `build/SLUS_214.62.map`
 and both words; `ninja` then exits non-zero. `tools/dk.sh ninja check` re-runs only
-the check. PowerShell: the same commands with `.\tools\dk.ps1`.
+the check. PowerShell: `.\tools\dk.ps1` takes the place of `tools/dk.sh` in the container
+steps; the compiler download is a bash script, so run it (and the two `.venv` lines as
+written) from Git Bash.
 
-Verified 2026-11-21: a copy of the tracked files + `disc/SLUS_214.62` +
-`tools/fetch_compilers.sh mwcps2-3.0.1b210-060308` (from its cached archive) gives the
-OK line.
+Verified 2026-12-02 on Windows 11 (Git Bash, Docker Desktop): a fresh clone and exactly
+these steps give the OK line and the current progress number; the compiler archive was
+downloaded and matched `tools/compilers.sha256`. Not verified: a first image build
+without Docker's layer cache, the PowerShell route, Linux and macOS hosts.
 
 ## Times (Windows 11, Docker Desktop, repo on the 9p mount)
 
@@ -43,6 +63,8 @@ OK line.
 | `mwcc_try.py` on one file | ~1.5 s |
 | `ninja` after a header edit (all 52 C units, 474 objects; batch 52) | 27.6-28.0 s (the first run after the change took 66 s, cause not checked) |
 | `ninja` with nothing to do (batch 52) | 2.4-2.8 s |
+| `configure.py` in a fresh clone (65 C units, 484 objects; 2026-12-02) | 42 s |
+| first full `ninja` in a fresh clone (65 C units, 484 objects; 2026-12-02) | 28 s |
 
 (Ranges = two measuring rounds on 2026-11-21, batch-52 rows 2026-11-28. Before the switch
 to units, one big `text.s` took ~18 s to assemble on every change.)
