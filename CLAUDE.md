@@ -169,7 +169,8 @@ notes). So everything written here is public.
   through local git hooks and must end `PERSONAL CHECK OK` before a push
   (`docs/playbook.md` §1 says how to set it up on another PC).
 - **`README.md` stays very short for now** (a proper README comes when the decomp is
-  done). It says the work is AI-assisted. Its progress line and its progress image (the
-  row of blocks, `docs/progress-*.svg`, drawn by `tools/progress_svg.py`; the user chose
-  that design on 2026-12-02) are kept current by `tools/commit_batch.sh`; do not edit
-  them by hand.
+  done). It says the work is AI-assisted. Its "Progress" section — a frameless row of
+  blocks (`docs/progress-*.svg`) with one sentence under it, both written by
+  `tools/progress_svg.py` — is kept current by `tools/commit_batch.sh`; do not edit it
+  by hand. The user chose this look on 2026-12-02 and wants the README to stay cohesive:
+  plain sections in GitHub's own style, no framed cards, all words as normal text.

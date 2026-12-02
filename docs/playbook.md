@@ -320,8 +320,8 @@ When the user says stop, wrap up, or that the usage limit is near:
 
 - [ ] No agent running; nothing half-written outside git (`git status --short` empty
       after the final commit; `scratch*/` is ignored and disposable).
-- [ ] `tools/verify.sh` passed on the last commit, and the progress lines in `STATE.md`
-      and `README.md` equal its output.
+- [ ] `tools/verify.sh` passed on the last commit, and the progress line in `STATE.md`
+      and the progress sentence in `README.md` agree with its output.
 - [ ] `tools/check_personal.sh` ends `PERSONAL CHECK OK` (the repo is ready for the user
       to push).
 - [ ] `docs/queue.md` has the next items of both lanes written out completely enough for

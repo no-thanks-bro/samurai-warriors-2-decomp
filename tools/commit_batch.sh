@@ -4,8 +4,8 @@
 #
 #   tools/commit_batch.sh build   <N> "<what was done>" [extra paths...]
 #       Real-build agent. Runs the FULL tools/verify.sh, writes the progress line into
-#       STATE.md and the short one into README.md, redraws the README's progress image
-#       (docs/progress-*.svg), ticks item N in docs/queue.md, and commits:
+#       STATE.md, updates the README's progress display (its sentence and the row of
+#       blocks, docs/progress-*.svg), ticks item N in docs/queue.md, and commits:
 #       STATE.md README.md docs/progress-*.svg docs/queue.md config include src nonmatching tools configure.py
 #       docs/decomp_guide.md docs/build.md docs/notes/batchN.md + the extra paths
 #       (e.g. staging files a promotion deleted or moved).
@@ -119,20 +119,11 @@ if [ "$mode" = "build" ]; then
         /<!-- progress:end -->/   { skip = 0 }
         !skip { print }
     ' STATE.md > STATE.md.tmp && mv STATE.md.tmp STATE.md
-    # README.md carries the same number in short form, so that every pushed state shows
-    # the current percentage.
-    if [ -f README.md ] && grep -q '<!-- progress:begin -->' README.md; then
-        total="$(echo "$prog" | sed 's/.*; *[0-9]* *\/ *\([0-9]*\) functions.*/\1/')"
-        rline="**Progress: $pct** of the game's code is matching C ($funcs / $total functions)."
-        awk -v line="$rline" '
-            /<!-- progress:begin -->/ { print; print line; skip = 1; next }
-            /<!-- progress:end -->/   { skip = 0 }
-            !skip { print }
-        ' README.md > README.md.tmp && mv README.md.tmp README.md
-    fi
-    # ... and the progress image README.md shows (docs/progress-*.svg).
+    # README.md shows the same numbers, so that every pushed state is current: the row
+    # of blocks (docs/progress-*.svg) and the sentence under it, both written by
+    # tools/progress_svg.py.
     tools/dk.sh python3 tools/progress_svg.py "$prog" \
-        || no "could not redraw the progress image (tools/progress_svg.py); nothing was committed"
+        || no "could not update the README's progress display (tools/progress_svg.py); nothing was committed"
 fi
 
 if grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null; then
