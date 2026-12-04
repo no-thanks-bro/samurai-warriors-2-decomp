@@ -21,6 +21,7 @@
 #include "RelayCamera.h"
 #include "MotionManager.h"
 #include "StgTexture.h"
+#include "StgAmbient.h"    /* func_002211D0 (batch 89) */
 
 #define SCE_GS_SCISSOR_1 0x40
 
@@ -75,7 +76,7 @@ typedef struct {
 /* func_00106170 / func_00106210 / func_001062E0: types.h */
 /* func_00179AD0: MotionManager.h, func_001FCB90: StgTexture.h (batch 60) */
 /* func_00179EC0 / func_0017A1F0: MotionManager.h on MmCam * (batch 67; Camera is cast) */
-extern u8 *func_002211D0(int, int);
+/* func_002211D0: StgAmbient.h (batch 89) */
 
 /* D_0039C650: types.h (batch 60) */
 extern Camera *D_0039C7F0;  /* .sbss */

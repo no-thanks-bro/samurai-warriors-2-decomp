@@ -2,7 +2,7 @@
    Selects parameter set k of the ambience file (D_0039C668 = k, its mode to D_004E2FB4 /
    D_0039C66C, the sky switch func_00346AE0) and starts slots 0..4 moving towards the set's six
    vectors in 90 steps (D_0058FA70[n][i] = (set.v[n] - D_0058EF30[n][i]) / 90).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/StgAmbient.c --variants staging/nonmatching/StgAmbient/func_00220860.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/StgAmbient.c --variants nonmatching/StgAmbient/func_00220860.c --short
    Exact: everything but the address of the set. Needs `opt_strength_reduction off` +
    `opt_propagation off` (the loop keeps its constant-init guard and recomputes i*4 / i*16; with
    opt_loop_invariants off too it is 30%), the slot stores in the order E2E0, E260, 0630, the mode

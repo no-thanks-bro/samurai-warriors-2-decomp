@@ -21,5 +21,6 @@ void func_001943A0(void);
 void func_00194420(void);                                   /* asm, parked in nonmatching/Stage/ */
 void func_00196080(void);
 void func_00196040(void);                                   /* StatePreBattle.c (batch 87) */
+u8 *func_00194670(void);                                    /* StatePreBattle.c (batch 89) */
 
 #endif /* STAGE_H */

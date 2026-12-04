@@ -166,10 +166,12 @@ void func_001054E0(u64 *p);
 void func_00105E50(u64 *p);
 void func_00105910(u64 *p, u64 tex, int a); /* texture header */
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
+int func_00100F80(void);                    /* screen width (MotionManager.c) */
+int func_00100F90(void);                    /* screen height */
 
 /* ---- this unit ---- */
-void func_00218C10(int k, int b);
-void func_00218F10(int k, QVec *c, f32 r);
+static void func_00218C10(int k, int b);   /* static (batch 89): only this unit calls it; its callers then keep v0 free */
+static void func_00218F10(int k, QVec *c, f32 r);
 void func_002191D0(int k, int on, int b);
 void func_0021A460(int k, int on);
 void func_0021B180(int k);
@@ -223,12 +225,16 @@ static inline u64 mn_xyz(QVec *p) {
     return mn_scr(&v);
 }
 
+/* GS ST word from two float locals' bits (im_manager.c GS_ST; with `f32 s = 0.0f, t = 0.0f;`
+   the two zeros stay in s-registers like the original's; moved up in batch 89) */
+#define MN_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
+
 /* ---- functions ---- */
 
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_00218550);
 
 //@ func_00218C10 0x218C10
-void func_00218C10(int k, int b) {
+static void func_00218C10(int k, int b) {
     MnMap *m = &MN[k];
     MnBuf *p = m->buf[b];
     QVec v;
@@ -253,7 +259,7 @@ void func_00218C10(int k, int b) {
 }
 
 //@ func_00218F10 0x218F10
-void func_00218F10(int k, QVec *c, f32 r) {
+static void func_00218F10(int k, QVec *c, f32 r) {
     MnBuf *p = MN[k].buf[SPR(int, 0x150)];
     int i, j;
     for (i = 0; i < 5; i++) {
@@ -285,6 +291,7 @@ void func_00218F10(int k, QVec *c, f32 r) {
     }
 }
 
+/* func_002191D0: NON-MATCHING (93.6%, the order of the fl.b3 scissor terms), best attempt in nonmatching/MiniMap/func_002191D0.c */
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_002191D0);
 
 static inline int mn_on(MnFlags *f, int on) { if (f->b1) { return 0; } f->b0 = (on != 0); return 1; }
@@ -370,7 +377,76 @@ void func_00219CD0(int k, int b) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/MiniMap", func_00219F60);
+/* the map picture's UV / XYZ and the scissor of the current buffer, then the circle fans and the
+   object icons (batch 89). fl.b4 arm: the original reads both s words before computing t - the
+   first s read and the first m->f264 read are volatile (they pin the order), x is defined twice
+   (its colouring); needs func_00218C10 / func_00218F10 static (this function never uses v0) */
+//@ func_00219F60 0x219f60
+void func_00219F60(int k)
+{
+    MnMap *m = &MN[k];
+    f32 h = 0.5f * (100.0f / m->f240);
+    MnBuf *p = m->buf[SPR(int, 0x150)];
+    MnQuad *q = &p->map.q;
+    f32 s;
+    f32 t;
+    QVec c;
+    QVec w;
+    if (m->fl.b4) {
+        f32 x = m->f260 - 32000.0f;
+        u64 s0;
+        u64 s1;
+        x = x / 500.0f;
+        s = (x - h) / 256.0f;
+        s0 = *(volatile u32 *)&s;
+        s = (x + h) / 256.0f;
+        s1 = *(u32 *)&s;
+        t = ((256.0f - *(volatile f32 *)&m->f264 / 500.0f) - h) / 256.0f;
+        q->uv0 = s0 | ((u64)*(u32 *)&t << 32);
+        t = ((256.0f - m->f264 / 500.0f) + h) / 256.0f;
+        q->uv1 = s1 | ((u64)*(u32 *)&t << 32);
+    } else {
+        s = (m->f260 / 500.0f - h) / 256.0f;
+        t = ((256.0f - m->f264 / 500.0f) - h) / 256.0f;
+        q->uv0 = MN_ST(s, t);
+        s = (m->f260 / 500.0f + h) / 256.0f;
+        t = ((256.0f - m->f264 / 500.0f) + h) / 256.0f;
+        q->uv1 = MN_ST(s, t);
+    }
+    c.x = 396.0f;
+    c.y = 32.0f;
+    c.z = 7.0f;
+    c.w = 0.0f;
+    if (k == 1) {
+        c.y += 192.0f;
+    }
+    q->xyz0 = mn_xyz(&c);
+    w.x = 496.0f;
+    w.y = 132.0f;
+    w.z = 7.0f;
+    w.w = 0.0f;
+    if (k == 1) {
+        w.y += 192.0f;
+    }
+    q->xyz1 = mn_xyz(&w);
+    p->f18E0 = SCE_GS_SET_SCISSOR((int)c.x, (int)w.x - 1, (int)(1.1666666f * (0.5f * c.y)),
+                                  (int)(1.1666666f * (0.5f * w.y - 1.0f)));
+    p->f18E8 = 0x41;
+    c.x = 446.0f;
+    c.y = 82.0f;
+    c.z = 8.0f;
+    c.w = 0.0f;
+    if (k == 1) {
+        c.y += 192.0f;
+    }
+    func_00218F10(k, &c, 50.0f);
+    m->f250 = 446.0f - m->f260 * m->f244;
+    m->f254 = 82.0f + m->f264 * m->f244;
+    if (k == 1) {
+        m->f254 += 192.0f;
+    }
+    func_00218C10(k, SPR(int, 0x150));
+}
 
 //@ func_0021A460 0x21A460
 void func_0021A460(int k, int on) {
@@ -469,10 +545,6 @@ void func_0021B180(int k) {
         m->ent[i].kind = 0;
     }
 }
-
-/* GS ST word from two float locals' bits (im_manager.c GS_ST; with `f32 s = 0.0f, t = 0.0f;`
-   the two zeros stay in s-registers like the original's) */
-#define MN_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
 
 //@ func_0021B220 0x21B220
 void func_0021B220(int k) {

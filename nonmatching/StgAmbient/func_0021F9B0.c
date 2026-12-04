@@ -5,7 +5,7 @@
    and for a chara with b198_1 places D_0058E180[s] = chara position + direction and (stage
    variants 5 / 6, not game mode 2) starts effect D_00369A70[variant] there; finally points
    D_0058E120[k] / D_0058E150[k] at slots k of vectors 5 / 4.
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/StgAmbient.c --variants staging/nonmatching/StgAmbient/func_0021F9B0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/StgAmbient.c --variants nonmatching/StgAmbient/func_0021F9B0.c --short
    Exact: everything but one instruction's place: the original stores 1.0f to D_0039C0DC with
    `sw v1` and THEN copies it into f20 (`mtc1 v1, f20`, the 1.0f of D_0058E180[s].w in the loop);
    ours has the mtc1 before the sw.

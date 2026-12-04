@@ -45,6 +45,7 @@
 #include "StateDemo.h"    /* func_001C5F10 / 0x1C5F90 / 0x1C5FC0 (batch 67) */
 #include "sc_ctrl.h"      /* func_00181F90 .. func_00185AC0 (batch 67) */
 #include "MiniMap.h"      /* func_0021CB20 / 0x21CBC0 / 0x21DA50 / 0x21DB60 (batch 87) */
+#include "StgAmbient.h"   /* func_0021F700 / 0x21F920 / 0x21F9B0 / 0x21FE00 (batch 89) */
 #include "StateBattle.h"
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
@@ -111,7 +112,6 @@ extern void *D_0057E58C[];
    here: the functions of asm-only units. */
 void func_003434B0(void);
 void func_00204730(void);
-void func_0021F920(void);
 void func_00255030(void);
 /* func_001A4460: types.h (batch 77; int) */
 void func_002AF830(void);
@@ -123,18 +123,15 @@ int func_001C5EE0(int k);
 void func_00252D40(int i, int k);
 void func_001C32E0(void);
 void func_00343530(f32 t);
-void func_0021FE00(void);
 int func_0016B260(Chara *c);
 void func_003435A0(int a, int b);
 void func_00221AA0(void);
 void func_00204A20(void);
 void func_0028C210(void);
 void func_001A4F70(void);
-void func_0021F700(void);
 void func_00204350(void);
 void func_00343410(int k);
 void func_00254E80(void);
-void func_0021F9B0(void);
 void func_0031EAC0(void);
 void func_0028A490(int k);
 void func_001DE8B0(void);       /* tu_001DE8B0 */

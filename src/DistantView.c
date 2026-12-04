@@ -19,12 +19,13 @@
 #include "types.h"
 #include "vu0.h"
 #include "DistantView.h"  /* this unit's functions other units call (batch 67) */
+#include "StgAmbient.h"   /* D_0039C644 (batch 89) */
 
 extern void *D_0039C698[2];
 extern int D_0039C110[2];
 extern int D_0039C118[2];
 extern int D_0039C120[2];
-extern int D_0039C644;          /* stage variant (tu_00217F50, StgAmbient.c) */
+/* D_0039C644: StgAmbient.h (batch 89) */
 extern u64 D_0059A410[];
 
 void func_0023AA00(int i, int a1);

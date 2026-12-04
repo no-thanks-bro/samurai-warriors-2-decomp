@@ -1,4 +1,5 @@
-/* StgAmbient.c -- 0x21E350-0x221AA0 (23 functions, 0x3750 bytes). Staging file (batch 88).
+/* StgAmbient.c -- 0x21E350-0x221AA0 (23 functions, 0x3750 bytes). Written as a staging file
+   (batch 88), promoted in batch 89.
    The stage ambience: the LINKDATA file D_0039C640 (one per stage, six in game mode 3) holds a
    light direction, a default parameter set and two alternative sets (AmbSet: six vectors) and
    three sub-sets (AmbSub: four vectors). 30 parameter slots, each with six vectors
@@ -7,7 +8,7 @@
    D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
    and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
    18 of 23 functions in C (0x1BE0 bytes); parked: func_0021F9B0 99.6%, func_00220860 97.9%,
-   func_002210F0 96.2% (staging/nonmatching/StgAmbient/); not attempted: func_0021FE00 (0x9E0),
+   func_002210F0 96.2% (nonmatching/StgAmbient/); not attempted: func_0021FE00 (0x9E0),
    func_0021EB30 (0xA20, the 4 x 4 matrix template copy).
    Notes: docs/notes/batch88.md. */
 
@@ -18,6 +19,7 @@
 #include "effect.h"         /* func_001CEB30 */
 #include "SecretsScene.h"   /* func_001FA700 */
 #include "vu0.h"
+#include "StgAmbient.h"     /* what other units use of this unit (batch 89) */
 
 /* ---- the ambience file (types.h: `extern struct Obj1E8 *D_0039C640;`, tu_001E2F60.c reads
    f10 through its own one-member definition) ---- */
@@ -74,14 +76,14 @@ extern QVec D_00369920;         /* .data (func_0021FE00 reads it) */
 extern int D_00369A70[];        /* .data effect id per stage variant */
 extern f32 D_0039C0DC;          /* .sdata */
 extern f32 D_0039C0E0;          /* .sdata */
-extern f32 D_0039C0E8;          /* .sdata (ModelManager.c reads it too) */
+/* D_0039C0E8 (.sdata): StgAmbient.h */
 
 extern int D_0039C628;          /* .sbss */
 extern f32 D_0039C62C;          /* .sbss */
 extern int D_0039C630;          /* .sbss */
 extern int D_0039C634;          /* .sbss */
 extern f32 D_0039C638;          /* .sbss */
-extern int D_0039C644;          /* .sbss stage variant (DistantView.c, tu_00217F50) */
+/* D_0039C644 (.sbss, the stage variant): StgAmbient.h */
 extern int D_0039C658;          /* .sbss */
 extern int D_0039C65C;          /* .sbss */
 extern int D_0039C660[2];       /* .sbss per camera */
@@ -275,7 +277,7 @@ static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add) {
     D_005905B0[i] = 0;      /* after the colour bytes (before them: 93.4%) */
 }
 
-/* func_0021EB30: asm */
+INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021EB30);
 
 //@ func_0021F550 0x21F550
 void func_0021F550(void) {
@@ -396,9 +398,10 @@ void func_0021F920(void) {
     }
 }
 
-/* func_0021F9B0: asm -- PARKED 99.6%, one mtc1 (the 1.0f into f20) scheduled before the sw of the same constant, staging/nonmatching/StgAmbient/func_0021F9B0.c */
+/* func_0021F9B0: NON-MATCHING (99.6%, one mtc1 (the 1.0f into f20) scheduled before the sw of the same constant), best attempt in nonmatching/StgAmbient/func_0021F9B0.c */
+INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021F9B0);
 
-/* func_0021FE00: asm */
+INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021FE00);
 
 //@ func_002207E0 0x2207E0
 void func_002207E0(void) {
@@ -418,7 +421,8 @@ void func_002207E0(void) {
     }
 }
 
-/* func_00220860: asm -- PARKED 97.9%, index + file address add (register / operand order), staging/nonmatching/StgAmbient/func_00220860.c */
+/* func_00220860: NON-MATCHING (97.9%, index + file address add (register / operand order)), best attempt in nonmatching/StgAmbient/func_00220860.c */
+INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_00220860);
 
 //@ func_00220AA0 0x220AA0
 void func_00220AA0(int k) {
@@ -555,7 +559,8 @@ static inline int amb_map(int b) {
     return b;
 }
 
-/* func_002210F0: asm -- PARKED 96.2%, delay slot of the camera-2 branch (`b join+4; sll` vs `b join; nop`), staging/nonmatching/StgAmbient/func_002210F0.c */
+/* func_002210F0: NON-MATCHING (96.2%, delay slot of the camera-2 branch (`b join+4; sll` vs `b join; nop`)), best attempt in nonmatching/StgAmbient/func_002210F0.c */
+INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_002210F0);
 
 //@ func_002211D0 0x2211D0
 u8 *func_002211D0(int a, int b) {

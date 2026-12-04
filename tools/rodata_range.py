@@ -19,6 +19,10 @@ config/file_map.csv has `.rodata` row(s) for the unit, items OUTSIDE them are li
 "outside the unit's .rodata row" and do not decide the range (check that each is an offset
 into an extern table of a header, e.g. types.h D_00388EC0); before, they widened the range
 (StateTreasures: 0x37B110-0x389450 instead of 0x37B110-0x37B340).
+Batch 89: the range also ends at the first item after its start that ANOTHER unit uses: folded
+labels inside a shared table that lies within a wide file-map row (StatePreBattle's row runs to
+0x389368 and holds the message table's D_00389338..) are listed as "after 0x..., the first item
+another unit uses" and left out (StatePreBattle: 0x37C0A0-0x37C150, was 0x37C0A0-0x389358).
 
 Looks at the unit's functions that are written in C (not INCLUDE_ASM in src/<unit>.c,
 plus --also) and the .rodata items their original asm uses (jump tables, string
@@ -131,6 +135,12 @@ def main():
             addr_of[r] = int(m.group(1), 16)
     asm_funcs = set(INC_RE.findall(src))
     refs = refs_by_function()
+    # a `static` C function has no symbol in the build map: take its address from its name
+    # (batch 89: StgAmbient's static func_0021E410 made its own jump table look shared)
+    for f in refs:
+        m = re.fullmatch(r"func_([0-9A-F]{8})", f)
+        if m and f not in addr_of:
+            addr_of[f] = int(m.group(1), 16)
     funcs = {f: addr_of.get(f) for f in refs if addr_of.get(f) is not None}
     unit_funcs = {f for f, ad in funcs.items() if t0 <= ad < t1}
     if staged_c is not None:
@@ -170,9 +180,21 @@ def main():
         print(f"{a.unit}: its C functions use no .rodata - leave the rodata column empty")
         return 0
     start = owned[0][0]
+    # the range ends at the first item after its start that another unit also uses (batch 89):
+    # owned-looking items past it are splat labels of folded offsets into a shared table
+    # (StatePreBattle: D_00389338.. inside the message table D_00388EC0, batch 87)
+    cut = next((ad for ad, s in ro_syms if ad > start and users.get(s, set()) - unit_funcs), None)
+    if cut is not None and owned[-1][0] >= cut:
+        for ad, r in owned:
+            if ad >= cut:
+                print(f"  (0x{ad:06X} {r}: after 0x{cut:06X}, the first item another unit uses"
+                      f" - a folded offset into a shared table? not in the range)")
+        owned = [(ad, r) for ad, r in owned if ad < cut]
     addrs = [x for x, _ in ro_syms]
     i = bisect.bisect_right(addrs, owned[-1][0])
     end = addrs[i] if i < len(addrs) else RODATA[1]
+    if cut is not None:
+        end = min(end, cut)
     print(f"{a.unit}: rodata 0x{start:X}-0x{end:X}   (units.csv column: 0x{start:X}-0x{end:X})")
     worst = "ok"
     for ad, s in ro_syms:

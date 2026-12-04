@@ -22,7 +22,7 @@ Next free batch number: **95**.
 
 ## Real-build lane
 
-### [ ] 89 | real build | promote StgAmbient, two tool fixes, VU0 and MiniMap functions
+### [x] 89 | real build | promote StgAmbient, two tool fixes, VU0 and MiniMap functions
 
 1. `staging/StgAmbient.c` → `src/StgAmbient.c` with `tools/promote.py`, following the
    promotion list of `docs/notes/batch88.md` (18 of 23 functions match; the unit row

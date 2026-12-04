@@ -1,0 +1,19 @@
+#ifndef STGAMBIENT_H
+#define STGAMBIENT_H
+/* StgAmbient.c (0x21E350-0x221AA0) functions and variables other C units use (batch 89;
+   each moved from the other units' local copies). */
+
+#include "common.h"
+
+extern int D_0039C644;          /* .sbss stage variant (DistantView.c; tu_00217F50) */
+extern f32 D_0039C0E8;          /* .sdata the 4th value of func_00221330 (ModelManager.c) */
+
+void func_0021F700(void);       /* load the stage's ambience files (StateBattle.c) */
+void func_0021F920(void);       /* free them (StateBattle.c) */
+void func_0021F9B0(void);       /* asm (parked); StateBattle.c */
+void func_0021FE00(void);       /* asm; the per-frame update (StateBattle.c) */
+u8 *func_002211D0(int a, int b);    /* the colour bytes of a slot (RelayCamera.c) */
+/* NOT here: func_002210F0 (asm; Stage.c declares `void *`, the parked C returns `QVec *` -
+   the header takes `QVec *` once it is C, docs/notes/batch88.md). */
+
+#endif /* STGAMBIENT_H */

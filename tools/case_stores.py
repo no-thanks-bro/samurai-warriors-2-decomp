@@ -8,9 +8,13 @@ drafted as C (batch 73; batch 71's scratch_b71/cases.py + order.py made general)
 funcasm.py's listing of the function is split at its labels; per block every store is printed
 as `name = value` (constants tracked through `addiu r, zero, imm` / `daddu r, zero, zero` /
 register copies; a value the tool cannot follow shows as ?reg), calls and branches in between.
-Bases: `--reg REG=NAME:ADDR` (a register that holds &NAME = ADDR for the whole function, e.g.
-`SsWork *const w = &W;` in s1) and every folded `%lo(D_X)` store whose D_X lies in
-[ADDR, ADDR+0x1000). `--rec NAME.f=OFF,SIZE,COUNT` names records of the StLerp layout (0x14:
+Bases: `--reg REG=NAME:ADDR` (a register that holds &NAME = ADDR, e.g. `SsWork *const w = &W;`
+in s1) and every folded `%lo(D_X)` store whose D_X lies in [ADDR, ADDR+0x1000). Since batch 89
+a --reg base is followed per block: from each label until the register is redefined in that
+block (a constant, copy, load, other write or call; a value carried across the label is still
+used as a stored value), so an a-register base that other blocks reuse for constants is found
+(SceneCharaSel 0x2ADEE0: a2 = &D_005C1830, `li a2, 0x172` in case 0). `addiu r, x, %lo(D_X)`
+with D_X at a base's ADDR makes r that base anywhere (also a register not given with --reg). `--rec NAME.f=OFF,SIZE,COUNT` names records of the StLerp layout (0x14:
 cur[4], tgt[4], a0, a1, len, time) inside a base; `--member NAME.f=OFF` names single members.
 The jump table entries that point at a block (any jtbl in asm/data/ whose `.word .L...` are
 labels of this function) are printed with the block: `case k`.
@@ -116,17 +120,36 @@ def main():
     regs = dict((r, ("BASE", n)) for r, n in regs0.items())
     regs["zero"] = 0
     clobber = 0
+    # A --reg base is followed in EVERY block, from the block's label until the register is
+    # redefined in that block (a constant, a copy, a load, any other write, a call); the value a
+    # register carries across a label is kept for its use as a stored value. `addiu r, x,
+    # %lo(SYM)` with SYM at a base's address (re)defines the base anywhere. (Batch 89: in
+    # SceneCharaSel 0x2ADEE0 a2 = &D_005C1830 at entry, `li a2, 0x172` in case 0, stores through
+    # a2 again in cases 6 / 20 - batch 85's blind spot.)
+    base_at = dict((addr, name) for name, addr in bases.items())
+    SRC_FIRST = ("sb", "sh", "sw", "sd", "sq", "swc1", "sqc2", "mtc1", "mthi", "mtlo",
+                 "mult", "multu", "div", "divu", "dmult", "dmultu", "ddiv", "ddivu", "nop")
+    CALLER_SAVED = ("v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5",
+                    "t6", "t7", "t8", "t9", "at")
+    killed = set()      # --reg registers redefined since the current block's label
+
+    def setreg(r, v):
+        regs[r] = v
+        if r in regs0:
+            killed.add(r)
+
     for line in lines[1:]:
         if clobber:
             clobber -= 1
             if clobber == 0:
-                for r in list(regs):
-                    if r in ("v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5",
-                             "t6", "t7", "t8", "t9", "at"):
-                        regs.pop(r, None)
+                for r in CALLER_SAVED:
+                    regs.pop(r, None)
+                    if r in regs0:
+                        killed.add(r)
         mm = re.match(r"^\.L([0-9A-F]+):", line)
         if mm:
             blocks.append([".L%s" % mm.group(1), int(mm.group(1), 16), []])
+            killed.clear()
             continue
         mm = re.match(r"^\s*([0-9A-F]{6})\s+(\S+)\s*(.*)$", line)
         if not mm:
@@ -135,12 +158,17 @@ def main():
         args = args.split("#")[0].strip().replace("$", "")
         ops = [x.strip().lstrip("$") for x in re.split(r",\s*", args)] if args else []
         ev = blocks[-1][2]
-        if op == "addiu" and len(ops) == 3 and ops[1] == "zero":
-            regs[ops[0]] = int(ops[2], 0)
+        mlo = re.match(r"%lo\((\w+)\)$", ops[2]) if op == "addiu" and len(ops) == 3 else None
+        mla = re.search(r"_([0-9A-F]{8})$", mlo.group(1)) if mlo else None
+        if mla and int(mla.group(1), 16) in base_at:
+            setreg(ops[0], ("BASE", base_at[int(mla.group(1), 16)]))
+        elif op == "addiu" and len(ops) == 3 and ops[1] == "zero":
+            setreg(ops[0], int(ops[2], 0))
         elif op in ("daddu", "addu", "or") and len(ops) == 3 and ops[1] == "zero" and ops[2] == "zero":
-            regs[ops[0]] = 0
+            setreg(ops[0], 0)
         elif op in ("daddu", "addu", "or") and len(ops) == 3 and ops[2] == "zero":
-            regs[ops[0]] = regs.get(ops[1], "?" + ops[1])
+            src = ("BASE", regs0[ops[1]]) if ops[1] in regs0 and ops[1] not in killed else None
+            setreg(ops[0], src or regs.get(ops[1], "?" + ops[1]))
         elif op in ("sh", "sb", "sw"):
             mo = re.match(r"(-?0x[0-9A-Fa-f]+|-?\d+|%lo\((\w+)\))\((\w+)\)", ops[1])
             target = None
@@ -159,6 +187,8 @@ def main():
                         target = (sym, "")
                 else:
                     bv = regs.get(breg)
+                    if breg in regs0 and breg not in killed:
+                        bv = ("BASE", regs0[breg])
                     if isinstance(bv, tuple) and bv[0] == "BASE":
                         target = name_of(bv[1], int(off, 0))
             if target is None:
@@ -172,19 +202,22 @@ def main():
                 elif op == "sb":
                     v &= 0xFF
             ev.append(("st", addr, op, target, v))
-        elif op == "jal" or op.startswith("b") or op in ("jr", "lw", "lbu", "lh", "lhu"):
+        elif op in ("jal", "jalr") or op.startswith("b") or op in ("jr", "lw", "lbu", "lh", "lhu"):
             ev.append(("raw", "%s %s %s" % (addr, op, args)))
-            if op == "jal":
+            if op in ("jal", "jalr"):
                 clobber = 2     # after the delay-slot instruction
             elif op in ("lw", "lbu", "lh", "lhu"):
-                regs[ops[0]] = "?" + ops[0]
+                setreg(ops[0], "?" + ops[0])
         else:
-            if ops and op not in ("sq", "sd", "nop", "mtc1", "swc1") and ops[0] in regs and ops[0] not in regs0:
-                regs[ops[0]] = "?" + ops[0]
+            # any other write ends what the register held (a --reg base: until the next label)
+            if ops and op not in SRC_FIRST and (ops[0] in regs or ops[0] in regs0):
+                setreg(ops[0], "?" + ops[0])
 
     def fmt(v):
         if isinstance(v, int):
             return hex(v) if v >= 0 else "-" + hex(-v)
+        if isinstance(v, tuple) and v[0] == "BASE":
+            return "&" + v[1]
         return str(v)
 
     for lab, laddr, ev in blocks:

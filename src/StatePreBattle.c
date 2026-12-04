@@ -36,7 +36,8 @@
 #include "StateBattle.h"    /* func_001DABD0 */
 #include "tu_0023C8C0.h"    /* func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 (batch 75) */
 #include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420 (batch 75); func_002345D0's draws (batch 87) */
-#include "Stage.h"          /* func_00196040 (batch 87) */
+#include "Stage.h"          /* func_00196040 (batch 87), func_00194670 (batch 89) */
+#include "vu0.h"            /* func_0022FB10 (batch 89) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
    stg_cur(): include/types.h */
@@ -65,7 +66,7 @@ typedef struct {
     u8 pad0[0x2C];
     SpbItem f2C[8];     /* 0x2C the item list */
     u8 fC4;             /* 0xC4 the selected item */
-    u8 padC5[0xEC - 0xC5];
+    u8 fC5[0xEC - 0xC5];   /* 0xC5 item kind counts ([0x28] reaches 0xED, func_0022FB10) */
 } SpbChara;
 
 /* each player's own item (ScenePreBattle.c PbMine): f0 < 0x36 = set */
@@ -111,7 +112,16 @@ typedef struct {
     int f34;        /* 0x34 */
     int f38;        /* 0x38 */
     u8 pad3C[0x14];
-    u8 f50[0x50];   /* 0x50 (func_0034BE10 / func_0034BB30) */
+    union {
+        u8 f50[0x50];   /* 0x50 (func_0034BE10 / func_0034BB30 / func_0034C150) */
+        struct {
+            u8 pad50[0x10];
+            QVec f60;   /* 0x60 (func_0022FB10) */
+            u8 pad70[0x18];
+            int f88;    /* 0x88 = D_005F3C38 */
+            u8 pad8C[0x14];
+        };
+    };
     f32 fA0;        /* 0xA0 */
     f32 fA4;        /* 0xA4 */
     f32 fA8;        /* 0xA8 */
@@ -148,8 +158,12 @@ typedef struct {
 
 /* D_005F3C70 (owner asm, follows D_005F3BB0) */
 typedef struct {
-    u8 pad0[0x1D0];
+    u8 pad0[0x1C0];
+    QVec f1C0;      /* 0x1C0 (func_0022FB10) */
     QVec f1D0;      /* 0x1D0 */
+    u8 pad1E0[0x20];
+    f32 f200;       /* 0x200 (func_0022FB10) */
+    f32 f204;       /* 0x204 */
 } SpbObj;
 
 /* D_0058DBA0 (types.h u8 []) as per-player records of 0x290: a flag bit at 0x283 */
@@ -164,7 +178,7 @@ typedef struct {
 
 /* the stage tables of func_002336A0 (another unit's .rodata, indexed by the stage word) */
 typedef struct { f32 x, y; } SpbF2;            /* D_00399EA0 (D_00399EA4 = .y) */
-typedef struct { f32 f0; u8 pad4[8]; } SpbF12;  /* D_00399DA0 */
+typedef struct { f32 f0; f32 f4; f32 f8; } SpbF12;  /* D_00399DA0 (D_00399DA4 / DA8 = .f4 / .f8) */
 
 /* ---- data ---- */
 
@@ -216,6 +230,12 @@ extern SpbF2 D_00399EA0[];
 extern QVec D_00399B00[];
 extern u8 D_00399710[][16];
 extern SpbF12 D_00399DA0[];
+extern u8 D_00399860[][16];     /* (func_0022FB10's table reads, batch 89) */
+extern QVec D_003999B0[];
+extern QVec D_00399C50[];
+extern f32 D_00399F48[];        /* (two floats: D_00399F48 / D_00399F4C, separate %lo) */
+extern f32 D_00399F4C[];
+extern int D_005C5418[];        /* ScenePreBattle.c W.f328 (StatePostBattle.c has the same local copy) */
 extern char *const D_0038915C;  /* .rodata message pointers (func_00230F30's "no items" lines) */
 extern char *const D_00389178;
 extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, button 0x10) */
@@ -237,6 +257,8 @@ void func_0034BED0(void);           /* tu_0034B300 (asm) */
 void func_001A4800(int p, int item);        /* tu_001A1EB0 (asm) */
 void func_0034BE10(void *p, void *t, f32 v);
 void func_0034BB30(void *p, void *t, int a, f32 v);
+void func_0034C150(void *p, int k);         /* tu_0034B300 (asm; func_0022FB10) */
+void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) */
 /* ScenePreBattle.c's func_002CDBF0 / 0x2CEF70 / 0x2CF4C0 / 0x2CF860 / 0x2CF960 / 0x2CFD40:
    ScenePreBattle.h (batch 75; the defining unit's record types, cast at the calls here) */
 
@@ -262,6 +284,19 @@ static inline void mode_req(int m) {
     }
 }
 
+/* advance the mode block (StateBattle.c, StatePostBattle.c) */
+static inline void mode_step(void) {
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
+    }
+}
+
 /* stage word D_004E2DDC, the != 2 arm first (= Field.c stg_dd(); stg_cur() of types.h has the
    == 2 arm first) */
 static inline int spb_dd(void) {
@@ -280,6 +315,28 @@ static inline int spb_ddm(void) {
     }
     return D_004E2DDC[D_004E2FA8[0] % 5];
 }
+
+/* (moved up in batch 89: func_0022FB10 uses spb_on / SPB_HAS too) */
+/* GameChara + 0xC5 + id seen from GameChara + 4 (StateShop's ShopCnt: the original's
+   `addiu id, 0xC1` + `lbu 4(base)`) */
+typedef struct {
+    u8 padC1[0xC1];
+    u8 cnt[0x27];
+} SpbCnt;
+#define SPB_CNT(c) ((SpbCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))
+/* the kind is counted and its flag bit 7 is clear (materialised 0 / 1) */
+static inline int spb_on(u8 v)
+{
+    if (v == 0) {
+        return 0;
+    }
+    return (v & 0x80) == 0;
+}
+/* the count bits are not zero (`and -0x81; andi 0xFF; blez`) */
+#define SPB_HAS(v) ((u8)((v) & ~0x80) > 0)
+/* the same byte for a variable id: as an integer sum with the index first - the original adds
+   (id + 0xC1) to the base kept in s0 (`addu v1, a0, s0`); the member form puts the base first */
+#define SPB_CNTV(c, id) (*(u8 *)((u32)((id) + 0xC1) + (u32)SPB_CNT(c)))
 
 /* wait for the sound / file loads of the state start (func_00234480; its two `return 1`
    join inside the inline, then the caller jumps to its epilogue) */
@@ -308,7 +365,230 @@ void func_0022FAA0(int k)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_0022FB10);
+/* D_00598C50 seen as ScenePreBattle.c's PbList (a byte list and its count): through this cast
+   view the count is read as 8(base), not folded into %lo (func_0022FB10, case 9) */
+typedef struct {
+    u8 id[8];
+    u8 n;
+} SpbList;
+
+/* the battle camera at each step of the pre-battle sequence (batch 89; written as the
+   template scratch: case 8 walks the chara's count bytes with a u8 pointer in a while loop,
+   case 9 compares through a local `c`, case 7 stores C74 before C73) */
+//@ func_0022FB10 0x22fb10
+void func_0022FB10(void)
+{
+    QVec v;
+    QVec d;
+    QVec a;
+    QVec p;
+    QVec *b;
+    u8 *pp = func_00194670();
+    SpbCam *const s = &D_005F3BB0;
+    f32 len;
+
+    func_0030C0C0();
+    func_0030C100();
+    {
+        f32 y = D_005F3C70.f204;
+        f32 x = D_005F3C70.f200;
+        D_005F3BB0.fB0 = 0;
+        D_005F3BB0.fA4 = y;
+        D_005F3BB0.fA0 = x;
+        D_005F3BB0.f34 = 0;
+    }
+    D_005F3BB0.f00 = *(QVec *)&D_005F3C70.f1D0;
+    b = &D_005F3C70.f1D0;
+    vu0SubVector(&d, &D_005F3C70.f1C0, b);
+    len = vu0Distance(&d, (void *)0x700000C0);
+    vu0ScaleVector(&d, &d, 1.0f / len);
+    func_0034BE10(s->f50, &d, len);
+    func_0034BB30(s->f50, D_00399710[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f0);
+    D_00598C74[0] = 0;
+    switch (D_00598B04[0]) {
+    case 0:
+        func_002CDBF0(4);
+        D_005F3BB0.fB8 = 2;
+        {
+            f32 y = D_00399EA0[spb_ddm()].y;
+            f32 x = D_00399EA0[spb_ddm()].x;
+            s->fA8 = x;
+            s->fAC = y;
+            s->fB4 = 0xF;
+        }
+        vu0CopyVector(&v, &D_00399B00[spb_ddm()]);
+        s->f38 = 0xF;
+        s->f10 = v;
+        func_0034BB30(s->f50, D_00399710[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f0);
+        D_00598C84[0] = 1;
+        if (D_00598B00[0] == 2) {
+            D_005F3BB0.fB8 = 0;
+        } else {
+            func_0034C150(s->f50, 2);
+        }
+        break;
+    case 1:
+        func_002CDBF0(6);
+        func_002CDBF0(1);
+        if (D_00598B00[0] == 0) {
+            func_002CDBF0(3);
+        }
+        if (D_00598B04[0] > D_00598B00[0]) {
+            D_00598C72[0] = 0;
+        }
+        break;
+    case 2:
+        D_005F3BB0.fB8 = 0;
+        {
+            f32 y = D_00399F4C[0];
+            f32 x = D_00399F48[0];
+            s->fB4 = 0xF;
+            s->fAC = y;
+            s->fA8 = x;
+        }
+        vu0CopyVector(&v, &D_00399C50[spb_ddm()]);
+        s->f38 = 0xF;
+        s->f10 = v;
+        func_0034BB30(s->f50, D_00399860[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f4);
+        func_002CDBF0(0x12);
+        if (D_00598B00[0] == 0) {
+            func_002CDBF0(1);
+            func_002CDBF0(3);
+        }
+        D_005C5418[0] = D_00598B0C[0];
+        D_00598C84[0] = 1;
+        break;
+    case 3:
+        /* written C75 first: the original stores C76 first and these two stores come out in
+           reverse order (the harness masks the %lo and says MATCH* either way; only the
+           sha1 check told them apart) */
+        D_00598C75[0] = 0;
+        D_00598C76[0] = 0;
+        D_00598C79[0] = 0;
+        if (!((SpbPlF *)D_0058DBA0)[D_00598B0C[0]].b2) {
+            D_005F3BB0.fB8 = 1;
+            s->fB4 = 0xF;
+            s->fA8 = 2048.0f;
+            s->fAC = 2048.0f;
+            {
+                SpbTeam *const t = &D_00598640;
+                SpbUnit *u = t->f180[t->f461[D_00598C75[0]]][D_00598C76[0]];
+                func_001914B0(&p, (u->flags & 0x20000) ? u->f30 : u->f28);
+            }
+            s->f38 = 0xF;
+            s->f10 = p;
+            func_0034BB30(s->f50, &D_003999B0[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f8);
+            func_0034C150(s->f50, 1);
+            D_00598C84[0] = 1;
+        } else {
+            s->fA8 = 2048.0f;
+            s->fB4 = 0xF;
+            s->fAC = 2020.0f;
+            vu0AddVector(&a, pp, pp + 0x10);
+            vu0ScaleVector(&a, &a, 0.5f);
+            vu0CopyVector(&v, &a);
+            s->f38 = 0xF;
+            s->f10 = v;
+            {
+                int k = spb_ddm();
+                s->f88 = 0xF;
+                s->f60 = D_003999B0[k];
+            }
+            func_0034C150(s->f50, 1);
+            D_00598C84[0] = 1;
+        }
+        D_005C5418[0] = D_00598B0C[0];
+        func_002CDBF0(0x14);
+        if (D_00598B00[0] == 0) {
+            func_002CDBF0(1);
+            func_002CDBF0(3);
+        }
+        break;
+    case 4:
+        func_002CDBF0(0x16);
+        if (D_00598B00[0] == 0) {
+            func_002CDBF0(1);
+            func_002CDBF0(3);
+        }
+        break;
+    case 5:
+        func_002CDBF0(0x18);
+        if (D_00598B00[0] == 0) {
+            func_002CDBF0(1);
+            func_002CDBF0(3);
+        }
+        break;
+    case 7:
+        func_002CDBF0(0xC);
+        func_002CDBF0(1);
+        D_00598C74[0] = SPGS->chara[SPGS->pl[D_00598B0C[0]].chara].fC4;
+        D_00598C73[0] = 0xFF;
+        break;
+    case 8:
+        D_005EC5D8[0] = D_00598B0C[0];
+        func_002CDBF0(8);
+        func_002CDBF0(1);
+        {
+            int i;
+            u8 *ch = (u8 *)&SPGS->chara[SPGS->pl[D_00598B0C[0]].chara];
+            if (SPB_HAS(ch[0xED]) && spb_on(ch[0xED])) {
+                D_00598C74[0] = 0xFF;
+            } else {
+                D_00598C74[0] = 0;
+                i = 0;
+                while (i < 0x28) {
+                    if (SPB_HAS(ch[0xC5]) && spb_on(ch[0xC5])) {
+                        D_00598C74[0] = i;
+                        break;
+                    }
+                    i++;
+                    ch++;
+                }
+            }
+        }
+        break;
+    case 9:
+        func_002CDBF0(0xE);
+        func_002CDBF0(1);
+        {
+            int it = SPGS->f43D0[D_00598B0C[0]].f0;
+            int i;
+            if (it == 0x36) {
+                D_00598C74[0] = 0;
+            } else {
+                SpbList *l = (SpbList *)D_00598C50;
+                D_00598C74[0] = 0;
+                for (i = 0; i < l->n; i++) {
+                    int c = l->id[i];
+                    if (c == it) {
+                        D_00598C74[0] = i;
+                        break;
+                    }
+                }
+            }
+        }
+        break;
+    case 10:
+        func_002CDBF0(0x10);
+        func_002CDBF0(1);
+        if (D_00598C6C[D_00598B0C[0]] >= 3) {
+            D_00598C74[0] = 0;
+        } else {
+            D_00598C74[0] = D_00598C6C[D_00598B0C[0]];
+        }
+        break;
+    case 11:
+        func_001A6FD0();
+        func_001A7580();
+        mode_step();
+        break;
+    case 12:
+        mode_step();
+        func_001D83F0();
+        break;
+    }
+    D_00598B00[0] = D_00598B04[0];
+}
 
 //@ func_00230800 0x230800
 void func_00230800(int p)
@@ -768,26 +1048,6 @@ void func_00232060(int p)
    each change redrawn by func_002CDBF0(0xA). Batch 81: template, MATCH in 7 runs - the variable-id
    count byte as an integer sum with the index first (SPB_CNTV), the constant one through the view,
    spb_on() in if-return form with the zero test first, `(u8)(v & ~0x80) > 0` for the count test */
-/* GameChara + 0xC5 + id seen from GameChara + 4 (StateShop's ShopCnt: the original's
-   `addiu id, 0xC1` + `lbu 4(base)`) */
-typedef struct {
-    u8 padC1[0xC1];
-    u8 cnt[0x27];
-} SpbCnt;
-#define SPB_CNT(c) ((SpbCnt *)((u8 *)&D_004DEAB0.chara[c] + 4))
-/* the kind is counted and its flag bit 7 is clear (materialised 0 / 1) */
-static inline int spb_on(u8 v)
-{
-    if (v == 0) {
-        return 0;
-    }
-    return (v & 0x80) == 0;
-}
-/* the count bits are not zero (`and -0x81; andi 0xFF; blez`) */
-#define SPB_HAS(v) ((u8)((v) & ~0x80) > 0)
-/* the same byte for a variable id: as an integer sum with the index first - the original adds
-   (id + 0xC1) to the base kept in s0 (`addu v1, a0, s0`); the member form puts the base first */
-#define SPB_CNTV(c, id) (*(u8 *)((u32)((id) + 0xC1) + (u32)SPB_CNT(c)))
 
 //@ func_00232580 0x232580
 void func_00232580(int p)

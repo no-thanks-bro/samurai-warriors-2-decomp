@@ -259,6 +259,7 @@ Shared declarations go to `include/`:
 | `include/Stage.h` | Stage.c functions other C units call (batch 15): `func_00193B30(int, void *cam)`, `func_00196100` (RelayCamera.c), `func_00194690`, and the `u8`-returning `func_00194BE0` / `func_00194C60` / `func_00194D70` / `func_00194DB0` (StgTexture.c; `u8` and `int` returns both match in Stage.c, `u8` is what StgTexture's callers need); batch 87: `func_00196040` (StatePreBattle.c) |
 | `include/types.h` | declarations several units share whose owner is unknown or still asm: `PackHeader`/`PackEntry`, `Mode39C894` + `D_0039C894`, `Chara` (0x630) + `D_00484350[143]`, the unit block `Big4E5BE0 D_004E5BE0` (`Unit88` slots), the game state `GameState D_004DEAB0`, the stage info table `Info64 *D_004C7844[]`, `D_004E5BCE`, `D_004E2DC0`/`DC8`/`DDC`/`FA8`, `D_004E2F70`, the stage object `Obj70` (SPR 0x1D0 array) and its grid list `ObjNode`, the stage header `StageHdr *D_0039C4E8`, `Flags4E18F0 D_004E18F0`, the pad block `Pad43FA4C D_0043FA4C`, `D_004E2DC4`, `D_004E2DF0`, `QVec` (16-byte vector; a unit with its own `Vec` writes `typedef QVec Vec;`), `Act` + `Mov` (Chara + 0x1E0) and the full `Chara` layout of tu_00151020.c (batch 13), `Rec2081F0` + `func_002082B0` (object record entries), `int func_002EACD0` (sound at a position, returns a handle; 0x107 = none), batch 15: `D_004E2F7C[]`, `D_0039C4A8`, `D_0039C648[2]`, `void *D_0039C4F0`, Mov `f50`/`f60`/`f64`, Chara `f128`/`f196`, `func_00137080` (atan2-like), the shared inlines `pad_ok()` / `pad_trig()` / `pad_rep()` (`rep` at 0x43FA4E), the settings byte `D_004E18F3`, `func_00103810` (saved/restored setting), `ready_4E5BCE()`, `stg_cur()` (stage index), `TexInfo *func_001072C0(void *)`, the current camera pointer `void *D_0039C4C0`, prototypes `func_00101440`, `func_001077F0`, `func_00118950` (fill), `func_00105980`, `func_00105A20`, `func_00118BC0`, `func_00118920`, `func_00118E30`, `func_0017BD10`, `func_00194990`, `func_00196F70`, `func_001BF590`, `func_001FCFA0`, `func_002081B0`; batch 18: the GS packet helpers `func_00104F90` / `func_001051D0` / `func_00105310` / `func_00105C70` / `func_00105D10` (SceneLoading.c, RelayCamera.c, im_manager.c), `u64 __fixunssfdi(f32)` (0x124A58, libgcc), `Mov.f38` (`Act *` next action); batch 20: Chara `f16C` (`Chara *`, 0x16C) and `f181` (u8); batch 23: the second pad `D_0043FBEC` + `pad1_ok()` / `pad1_trig()` / `pad1_rep()`, the 0x4E3090 block `Ent128` / `Big4E3090` / `E3090(i)`, `func_001B5390` / `func_001B6640` / `func_00120820` (sprintf, saveload.c + StateConfig.c), the GS packet buffer `func_00106170` / `func_00106210` / `func_001062E0` (RelayCamera.c, StateConfig.c), `StageHdr` = the 0x110-byte Field object (`f0`/`f4`/`f8`/`f50`/`fF4`/`f100`/`f104` buffers); batch 24: StageHdr `f54` (u8, count of the 0x80-byte f50 records), `f108` / `f109` (u8, node-list head / tail); batch 26: `extern int D_0039C4C8` (.sbss, 7 units), the fill prototype corrected to `func_00118950(void *p, u32 n, int c)` (a1 = byte count, a2 = fill byte; same code either way); batch 29: `extern f32 D_0039BF7C` (.sdata), `extern QVec D_00377170` (.rodata vector), `#define MODE_NONE 0x1C` (Mode39C894 next/req), `u64 *func_00105510(void)`, `func_00191550(int)`; batch 31: `GsPlayer.f04` (s16), `Unit88.f84` (u32); batch 33: `Unit88.f10` (u32, index into the new `Big4E5BE0.grp[0x70]` of `Rec6C` at 0xCE20) / `f4E` / `f50` / `f52` (s16) / `f74` (u8), `UnitInfo.f06` / `f07` / `f09` / `f20` (u16 index into D_004C7850); batch 37: `Unit88.f24` (f32) / `f58` / `f5C` (f32), `Info64.f06` (u8), `GsPlayer.f14` (int) / `f40` (u16), `void func_0019DA50(int, int)` (StateDemo.c, sc_ctrl.c), `void func_00255E90(int, QVec *)` (Bullet.c: `typedef QVec BulletVec;`), `void func_00120C98(void *, const void *)` (string copy; saveload.c, sc_ctrl.c), `extern int D_004E2E38[]` (StateDemo.c, sc_ctrl.c, effect.c - its copy dropped in batch 40), `u8 D_004E2FC1[]` / `D_004E2FC2[]`, `Flags16` + `D_0058DE23` / `D_0058E0B3` (bit 2; StateDemo.c, sc_ctrl.c); batch 40: Chara `f118` is an anonymous union with `u8 b118` (its low byte; effect.c 0x1CCC00 - no other use changes), `void *func_00169350(Chara *, int)` (tu_00167600, asm; effect.c, tu_00151020.c); also batch 40 (sc_ctrl.c): `Unit88.f1C` (`void *` target unit), `f28[2]` / `f30[2]` (f32 point pairs), `f7C` / `f7E` (u8), `GameChara.f28` (u8), `GameState.f4318[5]` (int), `Big4E5BE0.padFE20` + `list[6]` (0x168B0 = D_004FC490) + `n` (0x168C8 = D_004FC4A8); `e[1]` keeps its declared size; batch 46 (ModelSugo6.c; each moved from the one other unit's local copy, which is dropped): `func_00105490(u64 *)` (RelayCamera.c), `extern QVec D_00484300` (Bullet.c's `BulletVec` = QVec), `func_00107790` / `u64 func_00107830` (TIM2 upload / texture handle, StgTexture.c), `int func_00102090(void)` (random, im_manager.c), `func_002A8900(int)` / `func_002A8980(int, int)` / `func_002A8A20(int)` (SceneTitle, asm; sc_ctrl.c; moved to `SceneTitle.h` with `int` returns in batch 54); batch 60 (StateShop.c / StateBattle.c promoted, each moved from the other units' local copies): `func_0030C0C0` / `func_0030C100`, `int D_005EC5D8[]`, `u32 D_004E0BF8[]` (money), `u8 D_004E18C5[]`, `u8 D_00378680[]` (the big .rodata table; StateDemo.c casts it to its `StageTbl`), `int D_004E2F80[]`, **`int D_004E2FAC[]`** (was `u32` in sc_ctrl.c, which only stores it; StateBattle.c compares it signed), `int D_0039C650`, `int D_0039BF80` (.sdata), `int D_0039C890[]`, `struct Obj1E8 *D_0039C640` (tag only; tu_001E2F60.c defines the record), `func_0015FFF0(int)`, `func_00102380(void (*)(void))`, `func_001BF220`, the cameras `Rec240 D_004C4130[]` (`QVec m[4]` + pad, 0x240) and the records `Rec0F0 D_004C3F50[]` (f0 / f4 / bits at 0x3C; MotionManager.c's `MmRec0F0`), the pads `Pad68 D_0043FA00[]` + `static inline` `padn_ok(k)` / `padn_trig(k)` / `padn_rep(k)`, `GsPlayer.f08` / `f0C` (u32) / `f42` (u8, pad index); batch 63 (ScenePreBattle.c promoted, each moved from the other units' local copies): `int D_004E2FB0[]` (StateBattle.c), `int D_004E2FC4[]` (StateShop.c), **`u8 D_004E2FC3[16]`** (sized on purpose: ScenePreBattle 0x2CF860 needs the loop's pointer stores to kill it; sc_ctrl.c had `u8 []` and only stores it), `func_001914B0(void *, void *)` (sc_ctrl.c had `(u8 *, ScPt *)`), **`u64 *func_00105730(void)`** (was `void *` in im_manager.c / PartsSugo6.c), `func_00105890(void *)` (ScenePreBattle passes a `u64 *`), `func_00105AE0(u64 *)` (PartsSugo6.c, SceneTitle.c), `u64 func_00104FF0(void *, int, int)`, `int func_00104B00` / `int func_00104E20(void *, int, int)` / `u64 func_00107000(int, int)` (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c), `func_0030F810` (PartsSugo6.c); batch 65 (SceneMugenSel.c promoted, moved from the other units' local copies): `func_001013D0(int)` (SceneTitle.c), `func_001AD6D0(char *, int, int)` (PartsSugo6.c, StateConfig.c), the windows `func_0030DBC0` / `func_0030E9A0` (7 ints) and `int func_00323850(int, u8)` (ScenePreBattle.c); batch 69 (SceneStageSel.c promoted): `func_0030C130` (saveload.c dropped its copy), `Info64.f04` (u8, was `pad4[0]`; SceneStageSel 0x2B0670 reads it through a record pointer); batch 71 (SceneMugenSel.c, each moved from the one other unit's local copy): `func_0030B500` (PartsSugo6.c), `int func_003238C0(int, u8)` / `func_0031DC50` (6 ints) / `func_0030B610(..., f32)` / `extern char *D_00397810[]` (ScenePreBattle.c), `extern char *const D_00388EC0[]` (the message table; saveload.c); and (StateShop.c) `char *func_0019D260(u8 *, int)` / `extern char *D_0037FAE0[]` (ScenePreBattle.c), `extern u8 D_004E5723[]` (SceneStageSel.c), `void func_001A4910(int)` (StateDemo.c); batch 73 (SceneCharaSel.c promoted): `void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a)` (the tu_001A8A00 frame; PartsSugo6.c, SceneTitle.c dropped their copies); batch 75 (StatePreBattle.c promoted, each moved from the other units' local copies): `func_00311EE0(u8 *)` / `func_00311F70(u8 *)` (tu_00310490), `int func_0030B810(int, u8 *, u8 *, u8, u8)` (the list cursor), `func_001B6660(int, int)`, `extern int D_004E2E80[]` / `D_004E2E88[]` (StateShop.c), `func_001D83F0(void)` (StateBattle.c), `func_0019E2E0(int)` (StateDemo.c), `char *func_0019D120(char *, int)` (SceneCharaSel.c), `extern u8 D_004E5BCC[]` (SceneChapterTitle.c), `func_0034C130(void)` (tu_0023C8C0.c); batch 83: `f32 func_00310BC0(int ch, int i)` (tu_00310490, asm; ScenePreBattle.c's copy moved, StatePostBattle.c 0x22AF30). NOT moved: `func_00311E40(<0x9A record> *, int)` - the owner is asm and three units pass their own record type (StateShop.c ShopPl, StatePreBattle.c SpbPl, StatePostBattle.c SpoPl), so each keeps a local prototype until the owner is C (main-session decision, batch 77); batch 77 (StatePostBattle.c promoted, each moved from the other units' local copies): `extern u8 D_004E186E[]`, `int D_004E2F98[]` / `D_004E2FC8[]` (sc_ctrl.c), `s16 D_004E0FF0[]` (SceneMugenSel.c), `void func_00352660(void)` (StateConfig.c), `void func_001A6FD0(void)` (StateDemo.c), **`int func_001A4460(void)`** (was `void` in StateBattle.c, which ignores the result; StatePostBattle tests it), `void func_00105670(u64 *)` (RelayCamera.c); and (SceneCharaSel.c 0x2AB6A0) `extern u8 D_0038C9F0[]` (ModelSugo6.c, PartsSugo6.c), `func_001ADFA0(x, y, z, c0, c1, a, k, f32 v, f32 f1, f32 f2)` (ScenePreBattle.c); **`func_0031DC50(..., u8 alpha)`** (was `int alpha`: 0x2AB6A0 needs u8, every other caller passes 0x80 and all units and parked files stay the same - no alias needed); batch 79 (StateShop.c 0x2E04D0; §6 "StateShop (batch 79)"): the item record `GcItem` (0x13: `id`, `f1`, `v[16]` = 8 kinds + 8 values, `n`; StateShop.c's `ShopRec19` is now a typedef of it, its `.f0` became `.id`), GameChara `f04` / `f08[7]` / `f24` (the status block), `r[8]` (anonymous union with the old `u8 f2C`), `fC4`, `fC5[0x27]`; GameState `flags[4]` (was `[0x40]`, which overlapped the money word), `u32 money` (0x2148 = D_004E0BF8), `f2548[0x40][4]`, `l2E0A[8]` / `l2E12[3]` / `f2E15`, and after `pl[2]` the new `GsMine f43D0[2]` / `GsDrop f43E0[8]` / `GsGet f4480[8]` (StatePostBattle.c's SpoMine / SpoDrop / SpoGet). Every unit's own cast view stays (cast view and direct member are different code); batch 85 (each moved from the one other unit's local copy): `u64 func_00107040(u64 h, int id)` / `extern u64 D_004E3078[]` (ScenePreBattle.c; SceneCharaSel.c 0x2A9CB0), `void func_001055B0(u64 *p, int a)` (SceneLoading.c; SceneStageSel.c 0x2B1360); batch 87 (MiniMap.c promoted): **`Info64 *D_004C7844[4]`** and **`int D_004E2FA8[4]`** (were incomplete; sized for MiniMap 0x21C720 / 0x219CD0 - every unit and parked score unchanged; > 8 bytes keeps the lui access), `u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp)` (cmnparts.c, ModelManager.c, MiniMap.c dropped their copies), the stage object lists `u8 D_0039B550[]` / `D_0039BE40[]` / `D_0039BE60[]`, `StageHdrEnt *D_0036FF30[]` / `D_00370030[]` (Field.c, MiniMap.c); `void func_00205D80(void)` / `func_00205DC0` (tu_00204B00, asm; ScenePreBattle.c dropped its copies, StatePreBattle.c) |
 | `include/MiniMap.h` | (batch 87, new; MiniMap.c includes it) `func_00218550(void *)` (asm; tu_00196E60.c), `func_00219AA0(int k, int on)`, `func_0021CB20(int st)`, `func_0021CBC0`, **`func_0021DA50(f32 dt)`** (StateBattle.c had `void (void)`; its func_001D9300 now passes `dt` - same code), `func_0021DB60` (StateBattle.c dropped its copies). The map objects stay types.h's `u8 D_0058DBA0[]`; MiniMap.c's `MnMap` is a cast view |
+| `include/StgAmbient.h` | (batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Not in it: `func_002210F0` (asm; Stage.c has `void *`, the parked C returns `QVec *` - the header takes `QVec *` once it is C). `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view) |
 | `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
 | `include/cmnparts.h` | (batch 50) the UI-parts API of cmnparts.c: the pack types `CpEnt` / `CpBuf` + `CP_IMG(b, i)`, the 0x170-byte parts object `CpObj` (func_001AEA40), and 29 prototypes with widths pinned from the callees (docs/notes/batch50.md); batch 52: `func_001AFF60`, `func_001B2660`, `func_001B2840`, and `func_001B2AA0` / `func_001B2CC0` take `CpBuf *` first (docs/notes/batch52.md). Self-contained (no types.h): a QVec pointer is `void *`. BriefingCmnParts.c, SceneTitle.c and (batch 55) PartsSugo6.c use it; PartsSugo6's wrappers func_0028CD90 (`int a`) and func_0028D090 (`u8 *a`) follow the header's widths (docs/notes/batch55.md); batch 63: `func_001AF1F0(CpObj *, u16 c, int sel)` (asm; u16 from the callee's `andi 0xFFFF`, the parked `nonmatching/cmnparts/func_001AF1F0.c` defines it so; SceneTitle.c / ScenePreBattle.c pass u8 values and still match); batch 69: `CpBuf` has the tag `struct CpBuf` (SceneTitle.h declares `D_005C1B04` with it); batch 87: `extern u8 *D_00361E88[]` (the glyph width table, moved from cmnparts.c; ScenePreBattle.c 0x2D7E80) |
 | `include/font.h` | (batch 63) font.c (asm): the text draw state `int D_0047C0A4[]` .. `D_0047C0B4[]`, `f32 D_0047C0C0[]` / `D_0047C0C4[]` and `func_001475B0(void *msg, void *buf, int w, int *pw, int *ph)` / `func_00146630` / `func_00146F10` (PartsSugo6.c, SceneTitle.c, MovieTelop.c, ScenePreBattle.c; MovieTelop's old int-typed copies are gone, its `0, 0` arguments are null pointers - same code); batch 73: the colour bytes `extern u8 D_0047C0C8[]` .. `D_0047C0CB[]` and `void func_001471D0(void *s, int *w, int *h)` (MovieTelop.c, SceneCharaSel.c; MovieTelop.c dropped its copies) |
@@ -346,7 +347,9 @@ What MWCC emits as data for a function (verified with this compiler and these fl
    the C functions, the text range comes from the unit's `file_map.csv` row; batch 81). Items
    outside the unit's `.rodata` row(s) of `file_map.csv` (splat labels of a folded offset into
    another unit's table, e.g. `%lo(D_00388EC0 + 0x444)` = D_00389304) are listed and do not
-   decide the range (batch 81). It prints e.g. `rodata 0x37B710-0x37B730` and checks each
+   decide the range (batch 81); since batch 89 the range also ends at the first item after its
+   start that another unit uses (the same folded labels inside a wide file-map row: StatePreBattle
+   now gets 0x37C0A0-0x37C150, was 0x37C0A0-0x389358). It prints e.g. `rodata 0x37B710-0x37B730` and checks each
    item inside: `ok` = used only by this unit's C functions, or a jump table of exactly
    one asm function of the unit; `INCLUDE` = needs an `INCLUDE_RODATA` line; `SHARED` = used by
    other units too - keep it out of the range (use an extern for it in C). Items your C
@@ -2040,7 +2043,9 @@ two reads in the original and use this table:
     blast, generate the orders of the 2-3 commands around it rather than trusting the listing.
 - *case_stores.py limits seen*: a base register that is reused as a constant in other blocks (a2 =
   &D_005C1830 at entry, `li a2, 0x172` in case 0) is not followed - the title object's two `to`
-  commands were missing from the draft (grep the listing for `($a2)` stores); and a value carried
+  commands were missing from the draft (**fixed in batch 89**: a `--reg` base is followed per block
+  from its label until the register is redefined there, and `addiu r, x, %lo(base)` re-makes it;
+  0x2ADEE0's draft now has both `cs_to(&o->lerp, ..)`); and a value carried
   across a branch into a join block can be wrong (case 19's `len` showed 0x9A, really 0xF).
 
 **SceneCharaSel / SceneStageSel VU0 draws (batch 85; docs/notes/batch85.md)**
@@ -2171,6 +2176,80 @@ two reads in the original and use this table:
     with the full prototype in ScenePreBattle.h it is now `(int p0, u8 p1, u8 p2, u8 p3, int p4,
     struct PbTeam *t)` calling `func_002DA990(p0, .., t)` - same 11 instructions (`int`
     parameters add masks).
+
+**StgAmbient (batch 88; docs/notes/batch88.md; promoted in batch 89)**
+- *The store target computed before the call* (0x2213B0): the original stores the call result
+  with `sw v0, 0(s4)` in the delay slot of the `beqz` after the call, s4 = the slot address formed
+  BEFORE the call (in the argument set-up), while a loop after it reaches the same word through
+  another pointer. MWCC CSEs the two addresses, or (two symbols for the word, splat's `D_0058E1CC`
+  vs `D_0058E1B0 + 0x1C`) recomputes the store address after the call; `T **const q`, inline
+  wrappers and pre-declared locals are all propagated to the use. What works: **`#pragma
+  opt_propagation off` around the function + `AmbFx **const q = &AMB_W7(c);` declared before the
+  call + the other pointer through the other symbol**. Under propagation off a constant-count
+  `for (n = 0; n < 2; n++)` keeps its init guard (`sltiu at, n, 2; beqz`): write `n = 0; do {...}
+  while (++n < 2);`.
+- *Two equality tests on adjacent constants stay two compares only as a switch*: `switch (s) {
+  case 4: case 5: ...; default: ... }` (`if (s == 4 || s == 5)` becomes `addiu -4; sltiu 2`;
+  0x21F550). The reverse holds too: an original `addiu -2; sltiu 2` is `x == 2 || x == 3`.
+- *float -> u8 store*: `D_0058E370[0][k] = (int)(128.0f * x);` - without the `(int)` MWCC takes the
+  unsigned path (`c.le.s 2^31`, `sub.s`, `or 0x80000000`, three times the code; 0x221330,
+  0x21E410).
+- *`bne c, K; b join`* (a fall-through into an unconditional branch to the join) = an inline with an
+  early `return b;` for c == K (`amb_map`, 0x2211D0); if / else-if, switch, goto, ternary and
+  `opt_rebuildconditionals off` all give `beq c, K, join`.
+- *A u32 loop counter in an int sum*: `f(id + (int)i)` keeps `addu a1, s0, s2` per call; `id + i`
+  with `u32 i` is strength-reduced into an incremented copy of id (0x21F700).
+- *Loop shapes matched with per-function pragmas* (study 90's material): 0x21E350 (a loop with a
+  call keeps its init guard `slti at, i(=0), 30`, no IV, its `lui` in the loop) = the ObjAction trio
+  (strength reduction / loop invariants / propagation off); 0x221860 (a table index recomputed while
+  explicit pointers are the IVs) = `opt_strength_reduction off` only; 0x220860 (parked) needs SR +
+  propagation off. The rest of the unit matched without pragmas.
+- *Register choice through definitions* (the batch 84 rule): a call result through its own block
+  local before the join (`QVec *q = func_001DF460(c); p = q;` - p gets s6, not fp; 0x221860); pointer
+  IVs assigned in the for-init rather than as initialised block locals (0x221860); a second loop of
+  a function with its own block-local counter (0x21F9B0); the declaration order of plain locals
+  (`p, m, cam, cam2`, from a perm) mattered in 0x2213B0.
+- *Slot set-up store order* progress / rate / busy (E2E0, E260, 0630): the source order decides each
+  base's register (0x220DC0, 0x220F70, 0x220860). A jump table whose case bodies lie in block order
+  0, 1-4, 9, 5-8, 10-14 / 20-24, 15-19 / 25-29 is written in that order (0x21E410, 455 insns at the
+  first compile).
+- Open (parked; see §8): 0x2210F0 (the filled `b` delay slot), 0x21F9B0 (99.6%: `lui; sw; mtc1` -
+  the original issues the `mtc1` of the 1.0f constant after the integer store of the same GPR, ours
+  before it).
+
+**StatePreBattle 0x22FB10 and MiniMap 0x219F60 (batch 89; docs/notes/batch89.md)**
+- *Region-wise templates for a big switch*: when the parts sit in separate cases, one
+  `--variants` run can hold several small selections (each part varied alone, the rest at the
+  best key) joined into one file, then one run that combines the best key of each part. 0x22FB10
+  (0xCF0, 13 cases) went 92.9% -> 98.2% -> MATCH in 4 runs this way (the join script is a few
+  lines of shell: one `gen_variants.py` call per selection, the `//==` blocks of all appended
+  to the first output).
+- *`MATCH*` on two byte stores to globals with one `%hi`*: `D_00598C76[0] = 0; D_00598C75[0] = 0;`
+  came out C75 first; the harness masked the `%lo` (MATCH*), the sha1 check failed on that word.
+  Swapping the two statements gave MATCH. Treat a `MATCH*` that names two neighbouring globals as
+  two swapped stores, not as a wrong extern.
+- *A per-byte loop that the original runs on the struct pointer itself*: `ch` (chara pointer)
+  incremented in the loop with the index as a separate counter came out with `ch` in the SPGS base
+  register only as `u8 *ch = (u8 *)&...; i = 0; while (i < 0x28) { ... i++; ch++; }` (a `for`
+  with a separate `u8 *q = (u8 *)ch` gave the two registers swapped).
+- *A list count read through a cast view*: `l[8]` of a `u8 *l = D_00598C50` folds to
+  `%lo(D_00598C50 + 8)`; the original's `lbu a0, 8(a1)` from the base register needs a struct view
+  (`SpbList *l = (SpbList *)D_00598C50; l->n`, = ScenePreBattle.c PbList). The compare
+  `bne loaded, it` came out with swapped operands for `l->id[i] == it` and `it == l->id[i]`; a
+  block local `int c = l->id[i]; if (c == it)` fixed it.
+- *A store pair in the other order*: `C74 = ...; C73 = 0xFF;` (the original loads B0C before the
+  C73 store) and `s->f60 = ...` before `s->f88 = 0xF` - one perm or two keys per such pair.
+- *A callee that never writes v0 lets the caller avoid v0 entirely*: MiniMap 0x219F60 has no `$v0`
+  anywhere; with its two callees (func_00218C10 / func_00218F10, only called inside MiniMap) made
+  `static` (prototype and definition) the first compile went from 254 bad to 53. Check whether a
+  function's asm uses v0 at all before the first run.
+- *Two float chains, the original's order*: the fl.b4 arm reads the bits of both `s` values (one
+  stack slot, `swc1; lwu` each) before it computes `t` from m->f264; ours hoisted the f264 load
+  and its `div.s` to the top. A volatile read of the first `s` bits and of the first m->f264
+  (`*(volatile f32 *)&m->f264`) pinned it; then a local defined twice (`x = m->f260 - 32000.0f;
+  x = x / 500.0f;`) gave the colouring (f260 in f3, not in x's f4). The same pin fixed a scissor
+  word of 0x2191D0 (`*(volatile f32 *)&v.z` in the y0 term: the original computes that term
+  first).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
@@ -2479,6 +2558,25 @@ wrong for many variants):
    At the top, a comment with the result (the harness line: `n bad`, `orig`/`comp`, score),
    what differs (register swap, instruction order, a missing `andi`...) and what was tried.
 3. Move on. Do not hold up the rest of the unit.
+
+**Open mismatch classes** (no fix known: park without spending more runs; a new idea goes into a
+study first). The details are in the §6 blocks named:
+- the value the colour rule wants first feeds the block's own branch; a loop counter against a
+  compiler-made pointer IV; a preset 0 / 1 flag; a constant assignment in a switch block ("Register
+  colour of two live values (batch 84)", Open (a)-(d));
+- a pinned load the original keeps after a `beq; nop` while ours fills the delay slot ("Scheduling
+  order of independent chains", SceneCharaSel 0x2AD970);
+- a duplicated division the original does not CSE (StatePostBattle 0x22BD20); a 0 / 1 value with
+  branches next to a keep-max that needs rebuild-conditionals (0x22BEA0, "Batch 83");
+- the three-copy 4 x 4 matrix template (§7, "Park on sight");
+- (batch 88) **an unconditional `b` whose delay slot the original fills from the target**: `b
+  join+4; sll v1, a0, 4` (the join's first instruction copied into the slot), ours `b join; nop`.
+  The same source matches the sibling whose join starts with a `lui` (the original leaves the nop
+  there). StgAmbient 0x2210F0 (96.2%, `nonmatching/StgAmbient/func_002210F0.c`).
+- (batch 89) **a scissor word whose terms the original computes in the other order** with a
+  term kept for a second word: MiniMap 0x2191D0's fl.b3 arm computes y1, x0, then y0 (reused by
+  the second word); ours y0 first. Pins, locals, hand-written OR orders and an inline did not move
+  it (93.6%, `nonmatching/MiniMap/func_002191D0.c`).
 
 ## 9. When unit boundaries change
 

@@ -28,6 +28,7 @@
 #include "types.h"
 #include "HorseModel.h"
 #include "ModelManager.h"
+#include "StgAmbient.h"     /* D_0039C0E8 (batch 89) */
 #include "vu0.h"
 
 /* Model (0x30), ModelInst (0x170), ModelInst2 (0x220): include/model.h */
@@ -150,7 +151,7 @@ typedef struct {
 } TexHdr;
 /* D_00515060 (the Model per MdlDesc2): include/ModelManager.h (batch 83) */
 extern float D_0039C0E4;               /* .sbss/.sdata (gp) */
-extern float D_0039C0E8;
+/* D_0039C0E8: StgAmbient.h (batch 89) */
 /* func_00148780: model.h (batch 46) */
 extern void func_00147F60(MdlObj10 *);
 extern void func_001487F0(Model *, MdlParam *);
