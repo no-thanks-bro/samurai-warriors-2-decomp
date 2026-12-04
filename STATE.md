@@ -144,6 +144,17 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Interim note, 2026-12-04 (replaced by the handoff at the end of this round):** the user
+said "continue" in a new chat and batches 89–92 are this round. The user's instruction
+during the round: finish these four batches (89, 90, 91, 92), commit, push, do the
+checkpoint and the full handoff, and **do not start 93 / 94**. When this note was
+written: 90 committed (a278422, 14 fix files in `staging/fixes/`), 89 (real build) and 92
+(harness-only) running, 91 not launched yet (it needs 89). If the chat was cut off before
+the handoff: resume checklist of `docs/playbook.md` §1 (a dirty tree = a batch was cut
+off), finish 89, then 91, and 92; then the checkpoint; then ask nothing and carry on with
+93 / 94 only if the user said "continue". The paragraphs below describe the state before
+this round.
+
 **Stopped on the user's request (2026-11-30) after batches 77–88 and the checkpoint
 after batch 88. No agent is running; the tree is clean and committed. Resume here when
 the user says "continue" (possibly in a new chat, possibly on another account).** The
