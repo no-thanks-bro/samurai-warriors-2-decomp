@@ -60,6 +60,15 @@ Needs: 89 and 90 ticked.
    (batch 79)" (direct member vs cast view per access, the two-definition `or`). Then
    MiniMap 0x21B470 (0xAF0, sibling of the matched 0x21B220 — start from its loops).
 
+3. Tool (small; decision of the main session): batch 90's study commit (a278422) also
+   took in batch 89's staged `git mv` renames `staging/nonmatching/StgAmbient/*.c` →
+   `nonmatching/StgAmbient/` although `tools/commit_batch.sh` commits with `--only` and
+   those paths were not batch 90's (contents unchanged, no harm done). Find why (the
+   `git add -A -- "$p"` step, the path list of the mode, or a rename with one side
+   outside the given paths) and make a batch commit hold only that batch's own paths
+   whatever another agent has staged; test it with `DRY_RUN=1` and a staged rename
+   outside the paths. Say in the notes what the cause was.
+
 Do NOT touch `staging/ItemModel.c` (batch 92 is writing it).
 Commit: `tools/commit_batch.sh build 91 "<what>" staging/fixes` (leave `staging/fixes`
 out if no fix file was applied).
