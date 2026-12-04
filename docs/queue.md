@@ -84,7 +84,7 @@ Commit: `tools/commit_batch.sh build 93 "<what>" staging/ItemModel.c staging/non
 
 ## Harness-only lane
 
-### [ ] 90 | harness-only | study: loops MWCC does not reduce or fold the usual way
+### [x] 90 | harness-only | study: loops MWCC does not reduce or fold the usual way
 
 A study (about 30 harness runs plus small `tools/od.sh` compiles; scratch in
 `scratch_loop/`). Several functions miss — or match only with a per-function pragma — on
