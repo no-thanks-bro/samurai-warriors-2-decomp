@@ -206,6 +206,19 @@ them into the guide.
 - Useful scripts you write go into `tools/` with a usage line (real-build agent) or are
   described in your notes (harness agent) — never leave the only copy in `build/` or
   `scratch*/`.
+- Loops (batches 90 / 91, guide §6 "Loop pragmas as plain C" and "Loop unrolling and
+  register webs"): never write a loop pragma or a volatile re-read of a count first. Run
+  `tools/dk.sh python3 tools/loop_guards.py --unit <Unit>` when you open a unit: a loop
+  that keeps its constant-init guard has an enum-typed counter; an index or a loop test
+  with an int / u32 conversion stops strength reduction / unrolling for that one place;
+  a `for` without an init statement is never unrolled.
+- A register swap between two loop variables: try a dedicated local per loop against one
+  reused variable before anything else (batch 91).
+- `tools/rodata_range.py` reads `asm/`, which the real-build agent's configure rewrites:
+  an empty or odd answer ("uses no .rodata") is re-run a minute later before it is
+  believed (batch 92).
+- Resumed after a cut-off with "do not start any new function": finish what is in hand,
+  the notes and the commit — nothing else.
 
 ## 6. Finishing: notes, then the commit script
 

@@ -105,15 +105,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 22.894% of game code in matching C (507,120 / 2,215,120 bytes; 1510 / 4974 functions), 66 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 91 (2026-12-05).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 88
-(2026-11-30: sha1 OK, 22.338%, 1489 functions, all 65 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 92
+(2026-12-05: sha1 OK, 22.894%, 1510 functions, all 66 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build (queue item 89 takes it in):
-- `staging/StgAmbient.c` — 18 of 23 functions match in the file (7,136 bytes; passes
-  `tools/verify.sh staging/StgAmbient.c`), three parked files in
-  `staging/nonmatching/StgAmbient/`. Promotion list: `docs/notes/batch88.md`. About
-  +0.32% when in the build.
-No fix file is waiting (`staging/fixes/` is empty / gone).
+Waiting outside the build (queue item 93 takes it in):
+- `staging/ItemModel.c` — all 19 functions match in the file (10,352 bytes; passes
+  `tools/verify.sh staging/ItemModel.c`), nothing parked. Promotion list:
+  `docs/notes/batch92.md`. About +0.47% when in the build.
+No fix file is waiting (`staging/fixes/` is gone; batch 91 applied all of batch 90's).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -144,38 +143,32 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Interim note, 2026-12-04 (replaced by the handoff at the end of this round):** the user
-said "continue" in a new chat and batches 89–92 are this round. The user's instruction
-during the round: finish these four batches (89, 90, 91, 92), commit, push, do the
-checkpoint and the full handoff, and **do not start 93 / 94**. When this note was
-written: 90 committed (a278422, 14 fix files in `staging/fixes/`), 89 (real build) and 92
-(harness-only) running, 91 not launched yet (it needs 89). If the chat was cut off before
-the handoff: resume checklist of `docs/playbook.md` §1 (a dirty tree = a batch was cut
-off), finish 89, then 91, and 92; then the checkpoint; then ask nothing and carry on with
-93 / 94 only if the user said "continue". The paragraphs below describe the state before
-this round.
-
-**Stopped on the user's request (2026-11-30) after batches 77–88 and the checkpoint
-after batch 88. No agent is running; the tree is clean and committed. Resume here when
-the user says "continue" (possibly in a new chat, possibly on another account).** The
-user's words: "finish this round, wrap up and report, but don't launch the next pair;
-I'll let you know when to continue."
+**Stopped on the user's request (2026-12-05) after batches 89–92 and the checkpoint
+after batch 92. No agent is running; the tree is clean, committed and pushed. Resume here
+when the user says "continue" (possibly in a new chat, possibly on another account).**
+The user's words (2026-12-04): "do this batch, commit, push and wrap up. Don't start the
+next batch. So we only do these 4 and don't start the next 4." — one checkpoint interval
+per sitting; whether the next sitting is again 4 batches is the user's call (run the
+loop as usual until they say stop).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–88 and kept it; nothing was said about option B.
+The user tried it over batches 60–92 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 89** (real build: promote StgAmbient, two
-  small tool fixes, StatePreBattle 0x22FB10 VU0, MiniMap 0x219F60 / 0x2191D0,
-  SceneCharaSel 0x2AC6E0 VU0) and **batch 90** (harness-only study: loops MWCC does not
-  reduce or fold the usual way — what the per-function pragmas stand for) together, each
-  with the four-line launch message of playbook §2. Then 91 (apply the study's fixes,
-  StateShop's three untried large functions) / 92 (ItemModel from scratch), then the
-  **checkpoint** (every 4 batches — the user's number), then 93 / 94. All six items are
-  written out in `docs/queue.md`. Next free batch number: 95.
-- Nothing is half-done. Every queue item up to 88 is ticked and its agent has reported.
-  (Batches 87 / 88 were cut off once by the 5-hour usage limit and resumed with
+  (clean tree, Docker up), then launch **batch 93** (real build: promote ItemModel — 19
+  functions, two small tool chores, StateShop 0x2E2980, StgAmbient 0x21FE00, MiniMap
+  0x21B470 / 0x218550) and **batch 94** (harness-only: font from scratch, then
+  tu_0021DBE0 / tu_0021DFD0) together, each with the four-line launch message of
+  playbook §2. Then 95 (promote font and the two small units, large functions) / 96
+  (harness-only study: which value gets which s-register), then the **checkpoint**
+  (every 4 batches — the user's number), then 97 / 98. All six items are written out in
+  `docs/queue.md`. Next free batch number: 99.
+- Nothing is half-done. Every queue item up to 92 is ticked and its agent has reported.
+  (Batches 91 / 92 were cut off once by the 5-hour usage limit and resumed with
   `SendMessage`; both finished and committed normally.)
+- The local git hooks were reinstalled in this checkout by batch 91 (the post-commit hook
+  no longer takes another agent's staged files into a commit). On another PC or a fresh
+  clone run `bash tools/check_personal.sh --install-hooks` (playbook §1 and §5).
 - Decisions already taken by the main session (do not re-decide): `func_0014FBE0` and
   `func_00311E40` stay local declarations per C unit (a shared `u8` prototype broke
   effect.c's caller, batch 83; `func_00311E40`'s owner is asm); a unit's cast view of the
@@ -861,6 +854,25 @@ Reference for writing queue items (details that are not in the queue's short bac
     queue refilled (89–94); agent brief (unit-boundary check, prototypes and argument
     order, pragma try for loops, heredoc); playbook (decision patterns, costs, the
     from-scratch → promotion pattern, resuming cut-off agents); full handoff.
+  - Batch 89 (51eef1f): StgAmbient promoted (18 functions, `include/StgAmbient.h`, 66
+    units); StatePreBattle 0x22FB10 (0xCF0, VU0) and MiniMap 0x219F60 (0x500) MATCH;
+    MiniMap 0x2191D0 parked 93.6%; `rodata_range.py` ends at the first shared item and
+    knows static functions, `case_stores.py` follows a `--reg` base per block. 22.868%,
+    1509 functions.
+  - Batch 90 (a278422): loop study — an enum-typed loop counter = propagation + strength
+    reduction off for that loop; an int / u32 conversion in an index or loop test = no
+    strength reduction / no unrolling there; 16 fix files (14 MATCH, parked StgAmbient
+    0x220860 solved, Field 0x18E410 → 95.3%, StateShop 0x2DEA60 → 92.8%).
+  - Batch 91 (5cac60a): the 16 fix files applied (no loop pragma left in 11 matched
+    functions; StgAmbient 0x220860 in C); StateShop 0x2E0BD0 parked 97.2%;
+    `tools/loop_guards.py`; the post-commit hook and `tools/commit_batch.sh` no longer
+    take another agent's staged files into a commit. 22.894%, 1510 functions.
+  - Batch 92 (366627c): `staging/ItemModel.c` from scratch, 19/19 (10,352 bytes), nothing
+    parked; the file map's rows hold.
+  - Checkpoint after batch 92 + stop (2026-12-05): own `tools/verify.sh` PASS at 22.894%;
+    queue refilled (93–98); agent brief (loop rules and `loop_guards.py`, dedicated
+    locals, re-run an empty `rodata_range.py`); playbook (hook fix, cost of this
+    interval, resume message); full handoff.
 
 ## Lessons learned
 
@@ -1805,6 +1817,23 @@ Reference for writing queue items (details that are not in the queue's short bac
   resumed with `SendMessage` and finished normally (playbook §5). (7) Named units are
   nearly used up (ItemModel and font are the last); the from-scratch lane moves to the
   unnamed `tu_*` units next to finished ones.
+- **Checkpoint after batch 92 (2026-12-05).** Interval 89–92: 22.338% → 22.894%
+  (+0.556%) in the build, ItemModel complete in staging (+0.47% waiting). (1) A study of
+  one mismatch class paid again, and more than any before: the loop study gave a rule
+  (enum-typed counter; int / u32 conversions) that removed every loop pragma and applies
+  to ~25 functions still to be written. Per-function pragmas that "work" are a sign of a
+  source construct not yet found — queue a study, do not spread the pragma. (2) A
+  `MATCH*` in the harness was a real miss once more (two swapped byte stores); only the
+  sha1 gate caught it — the gate stays the judge. (3) The one wrong commit of light-Fable
+  mode (foreign staged renames in batch 90's commit) came from a local git hook, not
+  from an agent or the script; the fix went to the next real-build item as a queue
+  decision, which is the right size of response. (4) `static` is evidence-driven both
+  ways: MiniMap 0x219F60 needed two callees static, ItemModel's func_00254FD0 must stay
+  global. (5) One interval of 4 batches is about one 5-hour usage window with the main
+  session on Fable; the limit cut the second pair off and resuming with "finish what is
+  in hand, start nothing new" closed the round in minutes. (6) Next study: register webs
+  (a variable reused by several loops is coloured before a single-use one) — the largest
+  parked class.
 
 ## How to build / verify
 

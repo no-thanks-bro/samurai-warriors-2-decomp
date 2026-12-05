@@ -9,8 +9,10 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–88
-(seven checkpoints) without a failed or wrong commit; the user kept it.
+and the main session only dispatches between checkpoints. It ran for batches 60–92
+(eight checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+in three renames another agent had staged — the cause was the local post-commit hook,
+fixed in batch 91 (section 5).
 
 Updated only at a stop / wrap-up (CLAUDE.md §8), or when the way of working changes.
 
@@ -175,6 +177,10 @@ The scripts do what the main session used to do by hand:
   boundary: 810k, 72 minutes); the three intervals cost 1.8M / 1.9M / 2.3M tokens and
   brought +0.88% / +1.47% / +1.19%. Twelve batches (three intervals) fit in a bit more
   than one 5-hour usage window: the limit hit during the third interval.
+  Batches 89–92 (one interval, 2026-12-04/05): +0.556% in the build (22.338% → 22.894%)
+  plus ItemModel complete in staging (+0.47% when promoted). The 5-hour limit hit during
+  the second pair, so with the main session on Fable **one interval of 4 batches is about
+  one usage window**; the user now asks for one interval per sitting.
 - **The best-paying pattern is a from-scratch unit in the harness lane and its promotion
   in the next real-build batch** (78 → 81, 82 → 83, 86 → 87, 88 → 89): 16–22 functions
   each, every one promoted without a code change. Keep one going per pair while there
@@ -257,6 +263,16 @@ when a lane runs dry, and always at a stop.
   do step 2 of the resume checklist, then re-launch the same queue item — its brief is
   unchanged, add one line: "an earlier agent was cut off; your files on disk are its
   partial work, check them first".
+  Done again on 2026-12-05 (batches 91 / 92): add "do not start any new function: finish
+  what is in hand, the notes, and commit" to the resume message when the user wants the
+  round closed — the two agents then needed 10 and 2 minutes.
+- **Staged files of another agent in a commit** (batch 90): the local post-commit hook
+  (UTC time) amended with the whole index. Since batch 91 the hook amends from the
+  commit's own tree and `tools/commit_batch.sh` writes UTC dates itself, checks that its
+  commit holds only its own paths and does not push if not (`NEEDS FABLE: yes — commit
+  holds foreign paths`). The hook lives in `.git`: after a fresh clone, or if
+  `tools/check_personal.sh` changes, run `bash tools/check_personal.sh --install-hooks`.
+  The main session's own commits stay `git commit --only <files>`.
 - `ListAgents` shows which agents are still running (useful after the chat's context
   was summarised).
 - The two agents rarely finish together. Each lane simply moves to its next item; a
@@ -316,6 +332,14 @@ When the user says stop, wrap up, or that the usage limit is near:
   report, but don't launch the next pair; I'll let you know when to continue" — the
   running batch finished, the checkpoint after batch 88 and the full handoff were done,
   89 / 90 were not started. Light-Fable mode (option A) stays; option B was not asked for.
+- 2026-12-04: the user said "continue" in a new chat (batches 89–92 ran). During the
+  round: "do this batch, commit, push and wrap up; don't start the next batch — we only
+  do these 4 and don't start the next 4; wrap up so a new chat continues from where we
+  left off". The 5-hour limit cut off batches 91 / 92; after the reset (2026-12-05) the
+  user said "continue from where you left off" in the same chat, both agents were
+  resumed and finished, then the checkpoint after batch 92 and the full handoff were
+  done. 93 / 94 were not started. Light-Fable mode (option A) stays; option B was not
+  asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
