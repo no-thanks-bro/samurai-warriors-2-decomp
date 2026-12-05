@@ -140,7 +140,7 @@ residuals, and which other parked functions (`tools/check_parked.sh`,
 Commit: `tools/commit_batch.sh study 90 "<what>" staging/fixes` (leave `staging/fixes`
 out if there is no fix file).
 
-### [ ] 92 | harness-only | ItemModel from scratch (staging)
+### [x] 92 | harness-only | ItemModel from scratch (staging)
 
 New file `staging/ItemModel.c` for the unit ItemModel.c: text 0x254C10–0x257480, 19
 functions (`grep -n ItemModel config/file_map.csv`: `.data` 0x36C570–0x36C6C0, rodata
