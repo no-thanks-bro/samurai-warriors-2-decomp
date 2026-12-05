@@ -113,13 +113,20 @@ exec bash tools/check_personal.sh --message "$1"
 EOF
     cat > "$h/post-commit" <<'EOF'
 #!/bin/sh
-# local hook: every new commit gets its time stored in UTC instead of the local time zone
+# local hook: every new commit gets its time stored in UTC instead of the local time zone.
+# The amend commits a temporary index read from the new commit's own tree: a plain
+# `git commit --amend` takes the whole real index, so a `git commit --only <paths>` of one
+# agent took in what another agent had staged (batch 91).
 [ -n "$ANON_FIXING_TZ" ] && exit 0
 tz="$(git log -1 --format='%ad %cd' --date=format:'%z')"
 [ "$tz" = "+0000 +0000" ] && exit 0
 at="$(git log -1 --format=%at)"
-ANON_FIXING_TZ=1 TZ=UTC GIT_COMMITTER_DATE="$at +0000" \
+idx="$(git rev-parse --git-dir)/index.post-commit"
+rm -f "$idx"
+GIT_INDEX_FILE="$idx" git read-tree HEAD || { rm -f "$idx"; exit 0; }
+GIT_INDEX_FILE="$idx" ANON_FIXING_TZ=1 TZ=UTC GIT_COMMITTER_DATE="$at +0000" \
     git commit -q --amend --no-edit --no-verify --allow-empty --date="$at +0000"
+rm -f "$idx"
 EOF
     cat > "$h/pre-push" <<'EOF'
 #!/bin/sh

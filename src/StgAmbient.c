@@ -7,8 +7,8 @@
    D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step rate
    D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
    and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
-   18 of 23 functions in C (0x1BE0 bytes); parked: func_0021F9B0 99.6%, func_00220860 97.9%,
-   func_002210F0 96.2% (nonmatching/StgAmbient/); not attempted: func_0021FE00 (0x9E0),
+   19 of 23 functions in C (0x1E20 bytes; func_00220860 since batch 91); parked: func_0021F9B0
+   99.6%, func_002210F0 96.2% (nonmatching/StgAmbient/); not attempted: func_0021FE00 (0x9E0),
    func_0021EB30 (0xA20, the 4 x 4 matrix template copy).
    Notes: docs/notes/batch88.md. */
 
@@ -60,6 +60,11 @@ typedef struct {
 typedef struct {
     int f[5];
 } AmbFx2;               /* 0x14 */
+
+/* the type of a slot counter whose loop the original does not reduce: an enum-typed counter
+   keeps the loop's constant-init guard, recomputes every access it indexes and is never
+   unrolled (guide §6 "Loop pragmas as plain C (batch 90)"; func_0021E350, func_00220860) */
+typedef enum { AMB_SLOT0, AMB_SLOTS = 30 } AmbSlot;
 
 /* ---- data of this unit (all extern: .data / .sdata / .sbss / .bss) ---- */
 extern int D_00369930[];        /* .data effect ids per slot 1..9 (0x17E = none) */
@@ -132,15 +137,12 @@ void func_00220860(int k);
 /* ---- functions ---- */
 
 /* the loop keeps its constant-init guard, recomputes &D_005905B0[i] (no IV) and the lui in
-   every iteration: the ObjAction trio of pragmas (guide §6 "Field (batch 24)", the full form) */
-#pragma push
-#pragma opt_strength_reduction off
-#pragma opt_loop_invariants off
-#pragma opt_propagation off
+   every iteration: the counter is an AmbSlot (batch 90; it replaced the ObjAction trio of
+   pragmas) */
 //@ func_0021E350 0x21E350
 void func_0021E350(void) {
     AmbFile *o = D_0039C640;
-    int i;
+    AmbSlot i;
     if (D_0039C66C == o->set[0].mode) {
         D_0039C668 = 0;
     } else {
@@ -155,7 +157,6 @@ void func_0021E350(void) {
         }
     }
 }
-#pragma pop
 
 /* the six vectors of a set into slot i, in the original's order 0, 1, 2, 4, 5, 3 (a #define: in
    a large function a vu0.h helper inside an inline is called, not inlined) */
@@ -421,8 +422,44 @@ void func_002207E0(void) {
     }
 }
 
-/* func_00220860: NON-MATCHING (97.9%, index + file address add (register / operand order)), best attempt in nonmatching/StgAmbient/func_00220860.c */
-INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_00220860);
+/* select set k: the slot counter is an AmbSlot (its loop keeps the guard and recomputes i*4 /
+   i*16), the rest is compiled normally, which gives the set address in the original's order (m
+   read through o->set[k] first) - batch 90; before, 97.9% with two pragmas */
+//@ func_00220860 0x220860
+void func_00220860(int k) {
+    AmbFile *o = D_0039C640;
+    AmbSet *s;
+    AmbSlot i;
+    int m;
+    QVec t;
+    D_0039C668 = k;
+    m = o->set[k].mode;
+    s = &o->set[k];
+    D_0039C66C = D_004E2FB4[0] = m;
+    if (m == 2 || m == 3) {
+        func_00346AE0(1);
+        func_00347440();
+    } else if (func_00346AD0()) {
+        func_00346AE0(0);
+    }
+    for (i = 0; i < 5; i++) {
+        D_0058E2E0[i] = 0.0f;
+        D_0058E260[i] = 1.0f / 90.0f;
+        D_00590630[i] = 1;
+        vu0SubVector(&t, &s->v[0], &D_0058EF30[0][i]);
+        vu0ScaleVector(&D_0058FA70[0][i], &t, D_0058E260[i]);
+        vu0SubVector(&t, &s->v[1], &D_0058EF30[1][i]);
+        vu0ScaleVector(&D_0058FA70[1][i], &t, D_0058E260[i]);
+        vu0SubVector(&t, &s->v[2], &D_0058EF30[2][i]);
+        vu0ScaleVector(&D_0058FA70[2][i], &t, D_0058E260[i]);
+        vu0SubVector(&t, &s->v[3], &D_0058EF30[3][i]);
+        vu0ScaleVector(&D_0058FA70[3][i], &t, D_0058E260[i]);
+        vu0SubVector(&t, &s->v[4], &D_0058EF30[4][i]);
+        vu0ScaleVector(&D_0058FA70[4][i], &t, D_0058E260[i]);
+        vu0SubVector(&t, &s->v[5], &D_0058EF30[5][i]);
+        vu0ScaleVector(&D_0058FA70[5][i], &t, D_0058E260[i]);
+    }
+}
 
 //@ func_00220AA0 0x220AA0
 void func_00220AA0(int k) {
@@ -731,11 +768,10 @@ void func_002213B0(int c, int sel) {
 #pragma pop
 
 /* effect slots 1..9 of player c around its position (a chara, or func_001DF460's point when sel):
-   SR off (the index of D_00369930 is recomputed; f / w are the source's own pointers); the
+   the index of D_00369930 is recomputed through its (int) conversion (batch 90; it replaced
+   opt_strength_reduction off), f / w are the source's own pointers; the
    jal result through its own block local and the f / w / pos set-up in the for-init give the
    original's s-registers */
-#pragma push
-#pragma opt_strength_reduction off
 //@ func_00221860 0x221860
 void func_00221860(int c, int sel) {
     u32 j;
@@ -766,7 +802,7 @@ void func_00221860(int c, int sel) {
             } else {
                 m |= 0x40;
             }
-            id = D_00369930[j];
+            id = D_00369930[(int)j];   /* the conversion keeps this access un-reduced */
             if (id != 0x17E && j != 7) {
                 if (func_00190910(p, 0x100 << j)) {
                     if (*w) {
@@ -788,4 +824,3 @@ void func_00221860(int c, int sel) {
         }
     }
 }
-#pragma pop

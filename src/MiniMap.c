@@ -241,8 +241,8 @@ static void func_00218C10(int k, int b) {
     int i;
     v.z = 7.0f;
     v.w = 1.0f;
-    for (i = 0; m->n27E > i; i++) {
-        int j = *(volatile u8 *)&m->n27E - i - 1;
+    for (i = 0; MN[k].n27E > i; i++) {   /* the count through the global: read again */
+        int j = m->n27E - i - 1;
         int x0 = m->list[j].x0;
         int x1 = m->list[j].x1;
         if (x0 >= 0xBA) {
@@ -642,8 +642,8 @@ void func_0021BF60(int k) {
         m->list = (MnObj *)(st < 0x15 ? D_0036FF30[st] : 0);
         break;
     }
-    /* the count is read again for the loops: a volatile read in the test */
-    if (!*(volatile u8 *)&m->n27E) {
+    /* the count is read again for the loops: through the global here, the pointer below */
+    if (!MN[k].n27E) {
         return;
     }
     for (b = 0; b < 2; b++) {

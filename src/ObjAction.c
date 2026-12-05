@@ -70,6 +70,13 @@ typedef struct {
     void *f2C;
 } ActType;
 
+/* the type of a loop counter (or local) that MWCC must not reduce or propagate: an enum-typed
+   counter keeps its loop's constant-init guard and recomputes every access it indexes, an
+   enum local is not constant-propagated (guide §6 "Loop pragmas as plain C (batch 90)"; it
+   replaced opt_propagation / opt_strength_reduction / opt_loop_invariants off in
+   func_002BA400, func_002BA650, func_002BB4A0) */
+typedef enum { OA_E0 } OaIdx;
+
 extern const ActType D_0038DDC0[];
 /* the cast keeps the member offset in the load (lw 0x28(v1)), docs/notes/pilot1.md 12 */
 #define ACT_TYPE(t) (((ActType *)D_0038DDC0)[t])
@@ -423,22 +430,18 @@ extern const u8 D_0038DDAF[];
 
 /* The 0x54/0x55 override reads the mode word as the GameState member f4310, a second symbol
    for the D_004E2DC0 that stg_cur() reads, so MWCC loads it again (reread study R1). A cast
-   view keeps the address in a register under opt_propagation off; it has to be a member.
-   Matched in batch 42. */
+   view keeps the address in a register; it has to be a member. Matched in batch 42 (with
+   opt_propagation / opt_strength_reduction off; since batch 90 the OaIdx counters j / k). */
 //@ func_002BA400 0x2BA400
-#pragma push
-#pragma opt_propagation off
-#pragma opt_strength_reduction off
-
 void func_002BA400(int a0, int a1)
 {
     u8 type;
     const ActType *t;
-    u32 j;
+    OaIdx j;
     int idx;
     int r;
     int sel;
-    int k;
+    OaIdx k;
 
     if (a0 >= 0 && a0 <= 0) {
         D_0039C720[a0] = a1;
@@ -480,7 +483,6 @@ void func_002BA400(int a0, int a1)
         }
     }
 }
-#pragma pop
 
 //@ func_002BA640 0x2BA640
 u8 func_002BA640(int i)
@@ -489,27 +491,20 @@ u8 func_002BA640(int i)
 }
 
 /* Batch 39: the unlink loop keeps j = 0 for its guard, recomputes j*4 and hoists only the
-   table load: opt_propagation / opt_strength_reduction / opt_loop_invariants off, the outer
-   loop as a do-while, the j loop written out with the table read after the guard, and the
-   0x100000 mask as a local (its lui comes first). */
+   table load, and the 0x100000 mask is a value (its lui comes first). Batch 90: an OaIdx
+   counter j and an OaIdx mask m give that with plain for loops (it replaced three pragmas, a
+   do-while outer loop and the hand-written j loop). */
 //@ func_002BA650 0x2BA650
-#pragma push
-#pragma opt_propagation off
-#pragma opt_strength_reduction off
-#pragma opt_loop_invariants off
 void func_002BA650(void)
 {
-    u32 m = 0x100000;
+    OaIdx m = 0x100000;   /* an enum local is not constant-propagated: the mask stays a value */
     u32 fl = D_004E2F70[0] & m;
-    ActSlot *s = D_005C4820;
+    ActSlot *s;
     int i;
-    u32 j;
-    u32 n;
-    ActSlot **tbl;
+    OaIdx j;
     const ActType *t;
 
-    i = 0;
-    do {
+    for (s = D_005C4820, i = 0; i < ACT_NUM_SLOTS; i++, s++) {
         if (s->f8 == ACT_SLOT_FREE) {
             continue;
         }
@@ -530,26 +525,19 @@ void func_002BA650(void)
         s->f4 += D_0039C730;
         if (((ActFn)t->f18)(s)) {
             if (s->obj == NULL) {
-                n = D_0039C740;
-                j = 0;
-                if (j < n) {
-                    tbl = D_0039C73C;
-                    do {
-                        if (s == tbl[j]) {
-                            tbl[j] = NULL;
-                            break;
-                        }
-                        j++;
-                    } while (j < n);
+                for (j = 0; j < D_0039C740; j++) {
+                    if (s == D_0039C73C[j]) {
+                        D_0039C73C[j] = NULL;
+                        break;
+                    }
                 }
             } else {
                 s->obj->f6A = 0xFF;
             }
             s->f8 = ACT_SLOT_FREE;
         }
-    } while (i++, s++, i < ACT_NUM_SLOTS);
+    }
 }
-#pragma pop
 
 //@ func_002BA7D0 0x2BA7D0
 ActSlot *func_002BA7D0(int i)
@@ -965,15 +953,13 @@ static inline int oa_flipe(ActEnt *e)
     return D_004E2DC0[0] == 2 ? f1 != 0 : f1 == 1;
 }
 
-#pragma push
-#pragma opt_propagation off
-#pragma opt_strength_reduction off
 //@ func_002BB4A0 0x2bb4a0
 void func_002BB4A0(void)
 {
     u32 i;
     u32 n;
     u32 off;
+    OaIdx k;
 
     if (D_004E2F7C[0] == 1) {
         func_002BB8D0();
@@ -989,12 +975,12 @@ void func_002BB4A0(void)
             } while (i < n);
         }
     }
-    for (i = 1; i < D_0039C740; i++) {
-        ActEnt *e = &D_0039C71C[i];
+    for (k = 1; k < D_0039C740; k++) {
+        ActEnt *e = &D_0039C71C[k];
         if (oa_flipe(e)) {
-            func_002BAFE0(i, 2);
-        } else if (D_0038DDC0[D_0039C71C[i].type].f10 & 0x20) {
-            func_002BAFE0(i, 3);
+            func_002BAFE0(k, 2);
+        } else if (D_0038DDC0[D_0039C71C[k].type].f10 & 0x20) {
+            func_002BAFE0(k, 3);
         }
     }
     if (D_004E2F7C[0] == 1) {
@@ -1002,7 +988,6 @@ void func_002BB4A0(void)
     }
     func_001FD2A0();
 }
-#pragma pop
 
 //@ func_002BB610 0x2BB610
 void func_002BB610(void)

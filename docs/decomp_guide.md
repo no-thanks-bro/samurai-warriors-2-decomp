@@ -636,7 +636,8 @@ two reads in the original and use this table:
   temporary fixed the register choice of a bit-set pair.
 - *A constant-count loop the original did not unroll*: every plain form is unrolled 8x;
   `#pragma push` / `#pragma opt_unroll_loops off` / ... / `#pragma pop` around that one function
-  gives the rolled loop (saveload 0x31FC90, 0x23000 iterations).
+  gives the rolled loop (saveload 0x31FC90, 0x23000 iterations). **Superseded (batch 90)**: an
+  int counter against an unsigned bound, `i < 0x23000u` - §6 "Loop pragmas as plain C" (C).
 - *Loop labels never padded*: no padding nop before any label in a function with loops
   (if-joins / loop-exit labels after in-loop code at addresses ending in 4 / C, ours with a
   `nop` in front of each) = `#pragma push` / `#pragma opt_returnloopdepthinstatementvalue on` /
@@ -774,6 +775,8 @@ two reads in the original and use this table:
   local fixed a base/index swap of the `addu` (0x2BA400). Loads the original re-reads after
   stores in a loop are aliasing re-reads, not this pragma (0x18AAF0 / 0x18AC90 got worse):
   the cause is the incomplete-array declaration, the fix a struct member (§6 "Re-reads").
+  **Superseded (batch 90)**: both forms are an enum-typed counter for the guarded loop and plain
+  `for` loops, no pragma (all four functions applied in batch 91) - §6 "Loop pragmas as plain C".
 - *64-bit halves*: `h += (int)(*k->f0 >> 32); h += (int)(*k->f0 & 0xFFFFFFFF);` with the
   dereference repeated (CSE'd); `u64 a = *k->f0;` locals colour the loads differently.
 - *A variable-bound loop the original unrolls 8x*: read the bound into a local first
@@ -1032,7 +1035,8 @@ two reads in the original and use this table:
   variable -> `int` parameter give the same mask (BriefingCmnParts: `u8 h` -> int alpha).
 - *i * const and &e[i] recomputed in every iteration (no IVs), nothing else odd*:
   `#pragma opt_strength_reduction off` alone around the function (0x1AE940, MATCH; the trio was
-  4 bad). A store to the work block before the loop written to the global directly (`D.tex.buf
+  4 bad; since batch 90 `(u32)i` in both accesses instead - §6 "Loop pragmas as plain C" (B)). A
+  store to the work block before the loop written to the global directly (`D.tex.buf
   = alloc()` gives `%lo(D+0xAC)`), the loop through the plain `CpTex *w = &D.tex;` (`lw 0x1C(s1)`).
 - *Address-taken locals filled by a call, then stored through a pointer*: read them into plain
   locals in the original's load order before the stores (`b = hh; a = ww; w->f80 = 0xC; ...
@@ -1846,7 +1850,8 @@ two reads in the original and use this table:
   slti at, t6, 0x28; beqz`) and are not strength-reduced, the function's other loops are both
   folded and reduced; `#pragma opt_strength_reduction off` reproduces the main loop exactly but
   then nothing else is reduced. No plain form found yet (od.sh: for / while / comma init / chained
-  zero init / u8 / s16 counters all fold the guard).
+  zero init / u8 / s16 counters all fold the guard). **Found in batch 90**: enum-typed counters
+  for exactly those two loops (92.8%, parked; §6 "Loop pragmas as plain C" (A)).
 - *Float parameters of an asm callee placed between the ints* (cmnparts 0x1AFF60, batch 73's
   rule extended): `func_001AF990(p, id, pos, col, sx, sy, alpha, f)` instead of the natural order
   with the floats last moves the second call's delay slot to the original's (95.1% -> 97.5%); the
@@ -2088,7 +2093,9 @@ two reads in the original and use this table:
   `!=` do not) (func_00218C10).
 - *A count the original reads again at the top of the loop body* (MWCC would reuse the loop test's
   load): `*(volatile u8 *)&m->n27E` there (func_00218C10, func_00219CD0; func_0021BF60's early-return
-  test). Batch 86 suggests a study for a non-volatile spelling.
+  test). Batch 86 suggests a study for a non-volatile spelling. **Found in batch 90**: one read
+  through the global `MN[k].n27E`, the other through `m` (0x218C10, 0x21BF60; not 0x219CD0) - §6
+  "Loop pragmas as plain C" (D).
 - *A nested constant loop keeps an outer constant-count loop rolled*: `for (i < 12) { ...; for (j = 0;
   j < 3; j++) e[i].t[j] = 0; ... }` keeps the original's rolled 12- / 8-iteration loops (flat stores
   were unrolled 8x) - the effect of `#pragma opt_unroll_loops off` without a pragma (func_0021B180).
@@ -2203,7 +2210,9 @@ two reads in the original and use this table:
   call keeps its init guard `slti at, i(=0), 30`, no IV, its `lui` in the loop) = the ObjAction trio
   (strength reduction / loop invariants / propagation off); 0x221860 (a table index recomputed while
   explicit pointers are the IVs) = `opt_strength_reduction off` only; 0x220860 (parked) needs SR +
-  propagation off. The rest of the unit matched without pragmas.
+  propagation off. The rest of the unit matched without pragmas. **Superseded (batch 90, applied
+  in batch 91)**: an `AmbSlot` enum counter in 0x21E350 / 0x220860 (now MATCH), `D_00369930[(int)j]`
+  in 0x221860 - §6 "Loop pragmas as plain C".
 - *Register choice through definitions* (the batch 84 rule): a call result through its own block
   local before the join (`QVec *q = func_001DF460(c); p = q;` - p gets s6, not fp; 0x221860); pointer
   IVs assigned in the for-init rather than as initialised block locals (0x221860); a second loop of
@@ -2250,6 +2259,74 @@ two reads in the original and use this table:
   x = x / 500.0f;`) gave the colouring (f260 in f3, not in x's f4). The same pin fixed a scissor
   word of 0x2191D0 (`*(volatile f32 *)&v.z` in the y0 term: the original computes that term
   first).
+
+**Loop pragmas as plain C (batch 90 study, applied in batch 91; docs/notes/batch90.md)**
+What decides a loop's shape is the **type of its counter (or of the index / test expression)**,
+not the loop's form. Every loop pragma of the matched C units is replaced by these (11 functions,
+39 pragma lines; StgAmbient 0x220860 matched with (A) after being parked at 97.9% with pragmas).
+- **(A) An enum-typed counter = `opt_propagation off` + `opt_strength_reduction off` for that one
+  loop**: `typedef enum { X0 } T; T i; for (i = 0; i < 30; i++) if (A[i]) g(i);` keeps the
+  constant-init guard (`daddu sN, zero, zero; slti at, sN, 30; beqz at`), recomputes every access
+  indexed by i (`lui; sll; addu`, no pointer IV) and is never unrolled; the same loop with `int i`
+  folds the guard, strength-reduces and unrolls. It holds for `for` / `while` / count-down / start
+  at 1 / a bound from memory, a parameter or a u32 global (`j < D_0039C740`); in nested loops only
+  the enum loop is affected; an enum used only as an index (an int drives the test) leaves its
+  accesses un-reduced without a guard. An **enum local is never constant-propagated**: `T m =
+  0x100000;` stays a register value (ObjAction 0x2BA650's early `lui` mask). Not for u8 / u16
+  counters (an enum has no `andi 0xFF`). One enum type per unit, with its types (`AmbSlot`,
+  `FldJ`, `StgSlot`, `OaIdx`); the names are ours - the original's cannot be told.
+- **(B) An index with a signedness conversion = `opt_strength_reduction off` for that one
+  access**: `A[(int)j]` for a u32 j, `A[(u32)i]` / `(u32)i * 0x1600` for an int i (or an inline
+  whose parameter has the other signedness) - that access is recomputed each iteration, the others
+  are reduced, the loop unrolled / folded as usual (StgAmbient 0x221860, cmnparts 0x1AE940).
+- **(C) A loop test with a signedness conversion = `opt_unroll_loops off` for that loop**: `int i;
+  for (i = 0; i < 0x23000u; i++)` (or `(int)u < K` for a u32 u) is not unrolled; guard folded, SR
+  as usual (saveload 0x31FC90). `u32 i; i < 0x23000` IS unrolled - the conversion matters.
+- **(D) A count read twice** without volatile: a read through the pointer local (`m->n27E`) and
+  one through the global (`MN[k].n27E`) are two `lbu` - MWCC does not merge them (MiniMap
+  0x218C10, 0x21BF60; 0x219CD0 keeps its volatile: (D) gives 65.9% there).
+- **Reading an old pragma'd function**: `opt_propagation off` for a loop guard -> (A);
+  `opt_strength_reduction off` for a whole loop -> (A), for one access -> (B); `opt_unroll_loops
+  off` -> (C). Propagation off for something that is not a loop stays a pragma (StgAmbient
+  0x2213B0's store target). The hand-written folds of the old "full form" (if + do-while for a
+  folded guard, a table load after the guard) are not needed with (A): write plain `for` loops.
+- **Does not matter** (minimal tests): `#pragma optimization_level`, empty asm statements, the
+  counter as a parameter, const globals / enum constants as the bound, goto / `while (1)` loops,
+  loops in inlines; u8 / u16 / long long counters stop SR but add masks / 64-bit ops.
+- A loop of an asm function with a constant-init guard is a candidate for (A) when it is
+  written: **`tools/dk.sh python3 tools/loop_guards.py [--unit Field.c]`** (batch 90's scanner,
+  in `tools/` since batch 91; ~10 s) lists the 32 MWCC functions with such a guard and their C /
+  asm state (e.g. sc_ctrl 0x187F60, Field 0x18CF00 / 0x18DE30, StgAmbient 0x21FE00, tu_00236970
+  0x2374F0); run it on a unit before drafting its loops.
+  Parked with (A) applied, still open: Field 0x18E410 (95.3%, prologue scheduling), StateShop
+  0x2DEA60 (92.8%, a `b` to the next instruction with the increment in its delay slot).
+  The scanner misses a guard whose `beqz` is more than 8 instructions after its `slti`
+  (StateShop 0x2E0BD0's main loop, found in batch 91).
+
+**Loop unrolling and register webs (StateShop 0x2E0BD0, batch 91; docs/notes/batch91.md)**
+- *A `for` without an init statement is never unrolled*; with an init it is unrolled 8x, and
+  for a count from memory with the safety checks (the `0x7FFFFFFF` / `0x80000001` tests and an
+  8-step body plus a 1-step remainder loop). A shift loop `for (m = cnt[row]; m > k; m--)
+  l[m] = l[m - 1];` is the original's 8x form; `m = cnt[row]; for (; m > k; m--)` stays rolled.
+- *Reading a constant count from an unrolled loop*: the bottom test of the 8x body is `slti x, N
+  - 8` (counter + 8 each pass) and the remainder after it is N % 8 single steps; the 26-chara sum
+  is `slti a0, v1, 0x12` + 2 steps, not 18. MWCC picks other factors for other counts (6 for
+  18, 5 + 1 for 11).
+- *A nested constant loop keeps the outer loop rolled* and unrolls the inner fully: the
+  original's `for (k = 0; k < 6; k++) for (m = 0; m < 2; m++) list[k][m] = 0x10;` over `int
+  list[3][2]` (6 rows: it writes past the array into the next local, cnt, which is then cleared).
+- *The unroller re-evaluates the for-init expression in its checks*: where the original reads a
+  global (here SPR 0x15C) again inside the unroll checks, the init is a macro (a comma
+  expression) - an inline call there is evaluated once into a register.
+- *A variable reused in several loops has a later register web than a variable used only once*:
+  each reuse is split into its own web (a new, later node), and later nodes are coloured first
+  (lower register; block "Register colour of two live values (batch 84)"). The original's second
+  sum (k a2, pointer a3, sum t0) needed a local used only for that sum; the reused `sum` (or any
+  other reused local) gave k a3, pointer t0, sum a2. Try a dedicated local when one loop's
+  values come out rotated.
+- Smaller ones: `for (k = 0, n = 0; k < 3; k++)` puts n's `daddu` first (`n = 0;` before the
+  loop puts k's first); `int *l = list[row];` defined before `lv = d->f1;` gives lv the lower
+  register; a record pointer `d = &T2->r[i];` gives the original's `+ 0x1D06` address.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

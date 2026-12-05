@@ -169,23 +169,20 @@ void func_0031FC30(void)
 }
 
 /* Fills the save image with pseudo-random nibbles (LCG in SPR 0x15C). The original loop is
-   not unrolled: only `#pragma opt_unroll_loops off` gives that (any plain loop with a
-   constant count is unrolled 8x). */
+   not unrolled (a plain loop with a constant count is unrolled 8x): an int counter tested
+   against an unsigned bound gives that (batch 90; it replaced opt_unroll_loops off). */
 //@ func_0031FC90 0x31fc90
-#pragma push
-#pragma opt_unroll_loops off
 void func_0031FC90(SaveLoad *s)
 {
-    u32 i;
+    int i;
     u8 *p = s->buf;
 
-    for (i = 0; i < 0x23000; i++) {
+    for (i = 0; i < 0x23000u; i++) {   /* signed counter, unsigned bound: not unrolled */
         SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
         *p++ = (SPR(u32, 0x15C) >> 16) & 0xF;
     }
     *(int *)(s->buf + 0x214C) = 0;
 }
-#pragma pop
 
 //@ func_0031FCF0 0x31fcf0
 void func_0031FCF0(void)

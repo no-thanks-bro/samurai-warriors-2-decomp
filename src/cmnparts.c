@@ -101,12 +101,11 @@ extern CpVU D_00363660; /* template vector (func_001B0B10) */
 extern CpOfs D_00363670[8]; /* outline offsets (func_001B0C70) */
 
 /* Copies the 0x87 images of pack 1/8 (0x1600 bytes each, after a 0x40-byte header) into one
-   buffer. The original recomputes i * 0x1600 and &e[i] in every iteration: only
-   opt_strength_reduction off gives that; the first store is written to the global directly
+   buffer. The original recomputes i * 0x1600 and &e[i] in every iteration: the (u32)
+   conversion of i in both does that (batch 90; it replaced opt_strength_reduction off); the
+   first store is written to the global directly
    (through w it uses the base register), the loop reads w->buf. */
 //@ func_001AE940 0x1ae940
-#pragma push
-#pragma opt_strength_reduction off
 void func_001AE940(void) {
     CpTex *w = &D_004E2FE0.tex;
     CpBuf *p;
@@ -117,11 +116,10 @@ void func_001AE940(void) {
     p = func_001026A0(1, 8, NULL, 1, 0, 0, D_00377D30, 0x4A1);
     e = p->e;
     for (i = 0; i < 0x87; i++) {
-        func_00118E30(w->buf + i * 0x1600, (u8 *)p + p->size * e[i].idx + 0x40, 0x1600);
+        func_00118E30(w->buf + (u32)i * 0x1600, (u8 *)p + p->size * e[(u32)i].idx + 0x40, 0x1600);
     }
     func_00102E90(p);
 }
-#pragma pop
 
 //@ func_001AEA20 0x1aea20
 void func_001AEA20(void) {

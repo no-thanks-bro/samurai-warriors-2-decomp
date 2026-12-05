@@ -49,7 +49,7 @@ Next free batch number: **95**.
 Commit: `tools/commit_batch.sh build 89 "<what>" staging/StgAmbient.c staging/nonmatching/StgAmbient`.
 Expected: +18 functions from part 1, 66 C units.
 
-### [ ] 91 | real build | apply the loop study's fixes, StateShop's three untried large functions
+### [x] 91 | real build | apply the loop study's fixes, StateShop's three untried large functions
 
 Needs: 89 and 90 ticked.
 

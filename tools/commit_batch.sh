@@ -101,6 +101,16 @@ done
 
 if [ "${DRY_RUN:-0}" = "1" ]; then
     echo "DRY RUN - would commit: ${keep[*]}"
+    other=()
+    while IFS= read -r f; do
+        ok=0
+        for p in "${keep[@]}"; do
+            p="${p%/}"
+            case "$f" in "$p"|"$p"/*) ok=1; break ;; esac
+        done
+        [ $ok -eq 1 ] || other+=("$f")
+    done < <(git diff --cached --name-only --no-renames)
+    [ ${#other[@]} -eq 0 ] || echo "DRY RUN - staged by someone else, stays out of the commit: ${other[*]}"
     echo "DRY RUN - message: $msg"
     echo "RESULT: NOT COMMITTED - dry run"
     exit 0
@@ -151,10 +161,33 @@ done
 
 args=(-m "$msg")
 [ -n "${COAUTHOR:-}" ] && args+=(-m "$COAUTHOR")
-if ! git commit -q --only "${args[@]}" -- "${final[@]}"; then
+# The dates are given in UTC here, so the post-commit hook has nothing to fix: its amend
+# (`git commit --amend`) used to commit the whole real index, i.e. also what another agent
+# had staged outside this batch's paths (batch 91; the hook now amends from a temporary
+# index too).
+now="$(date +%s) +0000"
+if ! GIT_AUTHOR_DATE="$now" GIT_COMMITTER_DATE="$now" \
+        git commit -q --only "${args[@]}" -- "${final[@]}"; then
     no "git commit failed (see the message above; nothing was lost, the files are still on disk). If it says PERSONAL CHECK FAIL, remove what it names from the file or the description and run this again"
 fi
-# Every batch commit is pushed at once (user rule, CLAUDE.md section 9). A push that
-# fails does not undo the commit: the batch is done, and the next push carries it.
-tools/push.sh || echo "note: the commit is safe, only the push failed - do not push by hand; report 'NEEDS FABLE: yes — push failed'"
+# The commit must hold only this batch's paths (each changed path equal to or below one of
+# them). If not, it is not pushed: the main session looks at it first.
+foreign=()
+while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    ok=0
+    for p in "${final[@]}"; do
+        p="${p%/}"
+        case "$f" in "$p"|"$p"/*) ok=1; break ;; esac
+    done
+    [ $ok -eq 1 ] || foreign+=("$f")
+done < <(git diff-tree --no-commit-id --name-only -r --no-renames HEAD)
+if [ ${#foreign[@]} -gt 0 ]; then
+    echo "WARNING: the commit holds paths outside this batch's list: ${foreign[*]}"
+    echo "note: not pushed - report 'NEEDS FABLE: yes — commit holds foreign paths'"
+else
+    # Every batch commit is pushed at once (user rule, CLAUDE.md section 9). A push that
+    # fails does not undo the commit: the batch is done, and the next push carries it.
+    tools/push.sh || echo "note: the commit is safe, only the push failed - do not push by hand; report 'NEEDS FABLE: yes — push failed'"
+fi
 echo "RESULT: COMMITTED $(git rev-parse --short HEAD) | $msg"

@@ -1,7 +1,7 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
    Status: 40/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2).
    Parked (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018D840 (86.8%),
-   func_0018C9A0 (85.4%), func_0018E410 (73.6%), func_0018D230 (36.0%).
+   func_0018C9A0 (85.4%), func_0018E410 (95.3%), func_0018D230 (36.0%).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
    func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
 #include "common.h"
@@ -88,6 +88,12 @@ typedef struct {
     u8 *p;
     u32 size;
 } FldPart;
+
+/* the type of a direction counter whose loop keeps its constant-init guard (`slti at, j(=0), K`
+   unfolded) and is not reduced: an enum-typed counter does that for one loop (guide §6 "Loop
+   pragmas as plain C (batch 90)"; it replaced opt_propagation off in func_0018CCD0,
+   func_0018DD90, func_00190350) */
+typedef enum { FLD_J0 } FldJ;
 
 extern u8 D_003775E0[];             /* .rodata bit masks (shared with tu_00236970) */
 
@@ -192,8 +198,6 @@ static inline FldCell *fld_rec(StageHdr *h, u8 k)
     return &((FldCell *)h->f50)[k];
 }
 
-#pragma push
-#pragma opt_propagation off
 //@ func_0018CCD0 0x18ccd0
 void func_0018CCD0(StageHdr *h, FldPart *part)
 {
@@ -201,7 +205,7 @@ void func_0018CCD0(StageHdr *h, FldPart *part)
     u32 size;
     u8 i;
     FldCell *c;
-    int j;
+    FldJ j;
     u8 *src;
     h->f54 = part->size >> 6;
     h->f55 = 0;
@@ -209,40 +213,30 @@ void func_0018CCD0(StageHdr *h, FldPart *part)
     size = h->f54 * sizeof(FldCell);
     h->f50 = func_00102D00(size);
     func_00118BC0(h->f50, size);
-    i = 0;
-    if (h->f54 > 0) {
-        do {
-            c = fld_rec(h, i);
-            c->f0 = &info[i];
-            c->f10 = c->f0->f0;
-            func_00118E30(c->f18, c->f0->f10, 8);
-            func_00118BC0(c->f14, 3);
-            c->f4 = h->f5C + c->f0->f1E * 16;
-            if (c->f0->f8 != 0xFF) {
-                h->f10[c->f0->f8][0] = i;
-                h->f55++;
+    for (i = 0; i < h->f54; i++) {
+        c = fld_rec(h, i);
+        c->f0 = &info[i];
+        c->f10 = c->f0->f0;
+        func_00118E30(c->f18, c->f0->f10, 8);
+        func_00118BC0(c->f14, 3);
+        c->f4 = h->f5C + c->f0->f1E * 16;
+        if (c->f0->f8 != 0xFF) {
+            h->f10[c->f0->f8][0] = i;
+            h->f55++;
+        }
+        for (j = 0; j < 4; j++) {
+            if (c->f18[j] & 1) {
+                h->fF9++;
             }
-            for (j = 0; j < 4; j++) {
-                if (c->f18[j] & 1) {
-                    h->fF9++;
-                }
-            }
-            i++;
-        } while (i < h->f54);
+        }
     }
     if (D_004E2F7C[0] == 1) {
         src = func_003525B0(4);
-        i = 0;
-        if (h->f54 > 0) {
-            do {
-                func_00118E30(&fld_rec(h, i)->f10, src, 0x10);
-                i++;
-                src += 0x10;
-            } while (i < h->f54);
+        for (i = 0; i < h->f54; i++, src += 0x10) {
+            func_00118E30(&fld_rec(h, i)->f10, src, 0x10);
         }
     }
 }
-#pragma pop
 
 /* ---- s01: 0x18cea0, leaf, struct copy with shift */
 typedef struct { u32 a; u32 b; } Src_18cea0;
@@ -414,30 +408,23 @@ INCLUDE_ASM("asm/nonmatchings/Field", func_0018D840);
 /* PARKED: nonmatching/Field/func_0018D8E0.c (96.6%, VU0 exact; addu operand order / colouring) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018D8E0);
 
-/* opt_propagation off keeps the inner loop's unfolded guard (slti at, s0(=0), 2); the outer
-   guard is folded in the original (blez f54), so it is written out as if + do-while */
-#pragma push
-#pragma opt_propagation off
+/* the FldJ counter keeps the inner loop's unfolded guard (slti at, s0(=0), 2); the outer guard
+   is folded in the original (blez f54), as MWCC folds it for a plain for (batch 90) */
 //@ func_0018DD90 0x18dd90
 void func_0018DD90(StageHdr *h)
 {
     u8 i;
-    int j;
-    i = 0;
-    if (h->f54 > 0) {
-        do {
-            for (j = 0; j < 2; j++) {
-                func_0018DE30(h, (u8 *)h->f50 + i * 0x80, j);
-            }
-            i++;
-        } while (i < h->f54);
+    FldJ j;
+    for (i = 0; i < h->f54; i++) {
+        for (j = 0; j < 2; j++) {
+            func_0018DE30(h, (u8 *)h->f50 + i * 0x80, j);
+        }
     }
 }
-#pragma pop
 
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018DE30);
 
-/* PARKED: nonmatching/Field/func_0018E410.c (73.6%, register colouring of the three nested loops) */
+/* PARKED: nonmatching/Field/func_0018E410.c (95.3%, prologue scheduling; batch 90: FldJ j, no pragma) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018E410);
 
 //@ func_0018E5C0 0x18e5c0
@@ -858,8 +845,6 @@ inline u32 fld_rand(void)
 
 /* collects the (cell, direction) pairs of the records whose f18[j] bit 0 is set and that
    func_0018FF00 accepts, then passes a random one to func_0018FCA0 */
-#pragma push
-#pragma opt_propagation off
 /* n is reused as the counter and the record offset is a byte-offset local: both give the original's s1 / s3 */
 //@ func_00190350 0x190350
 void func_00190350(u8 kind)
@@ -869,7 +854,7 @@ void func_00190350(u8 kind)
     u16 *cells;
     u8 *dirs;
     u32 i;
-    int j;
+    FldJ j;
     u8 c[2];
     u32 off;
     u16 *w;
@@ -904,7 +889,6 @@ void func_00190350(u8 kind)
         func_00102E90(dirs);
     }
 }
-#pragma pop
 
 /* ---- s02: 0x1905a0, gp-relative pointer, != 0 */
 /* D_0039C4E8 (StageHdr *): include/types.h */

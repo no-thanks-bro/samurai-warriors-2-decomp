@@ -613,7 +613,7 @@ void func_002DEA30(ShopItem *a, ShopItem *b) {
     a->fC = b->fC;
 }
 
-/* func_002DEA60: NON-MATCHING (60.3% with func_002DEA30 static (two loops keep a constant-init guard and are not strength-reduced; batch 79)), best attempt in nonmatching/StateShop/func_002DEA60.c */
+/* func_002DEA60: NON-MATCHING (92.8% with func_002DEA30 static (batch 90: ShopId / ShopRow enum counters, no pragma; left: a `b` to the next instruction with the increment in its delay slot, colouring)), best attempt in nonmatching/StateShop/func_002DEA60.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DEA60);
 
 /* func_002DF380: NON-MATCHING (69.9% (loop IV colouring)), best attempt in nonmatching/StateShop/func_002DF380.c */
@@ -860,6 +860,7 @@ void func_002E04D0(int p)
         }
     }
 }
+/* func_002E0BD0: NON-MATCHING (97.2% (batch 91: i / shift counter s4 / s5 swapped)), best attempt in nonmatching/StateShop/func_002E0BD0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E0BD0);
 
 //@ func_002E1830 0x2E1830
