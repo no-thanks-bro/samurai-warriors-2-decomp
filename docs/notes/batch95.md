@@ -9,7 +9,10 @@
   - **tu_0021DBE0** (`staging/tu_0021DBE0.c` -> `src/tu_0021DBE0.c`): 0x21DBE0-0x21E350 (the file
     map's tu_0021DFD0 merged in), 7 functions, 6 C (0x380 bytes), func_0021DBE0 parked 97.6%
     (`nonmatching/tu_0021DBE0/`).
-- Part 2: large functions (below).
+- **Part 2: large functions** (templates, `scratch_b95/`): MiniMap 0x21B470 (0xAF0) **MATCH**
+  in 7 runs; MiniMap 0x218550 (0x6C0, VU0) **parked 60.9%** after 6 runs
+  (`nonmatching/MiniMap/func_00218550.c`). MiniMap.c: 20 functions C, 5 asm (0x218550, 0x2191D0
+  and 0x21A820 parked, 0x21ABF0, 0x21CC70).
 
 ## Part 1: promotions
 
@@ -64,3 +67,58 @@
 - §6 "font / tu_0021DBE0 (batch 94 ...)": batch 94's idioms a-u.
 - §4 headers table: font.h row (the int returns, func_00147060), new rows Field.h (the cell types)
   and tu_0021DBE0.h.
+
+## Part 2: large functions
+
+| function | size | result | runs | what decided it |
+|---|---|---|---|---|
+| MiniMap 0x21B470 | 0xAF0 | MATCH | 7 | loop-invariant colour / XYZ words written inside the loop (MWCC hoists and spills them: 85.8% -> 97%); quad store order rgbaq, uv0, uv1, xyz0, xyz1 (97.0% -> MATCH); ST words through f32 locals |
+| MiniMap 0x218550 | 0x6C0 | parked 60.9% | 6 | CSE / register copies and half 0's distance test (see the parked file's header) |
+
+### 0x21B470 (MATCH)
+
+- Second half of the packet set-up of map k for both buffers (after func_0021B220): A+D block at
+  f18A0 with the map scissor, the strip fB3F0, the quads f9E60 / dyn[0x184] / f9C30[6] /
+  ent[8][3] / fA630[8] / pt[12][3] / f9E10 / f18F0[32] (texture ids 0x3F2D..0x3F32 of the pack
+  D_004E3070), the full-screen scissor block fB470 and the corner quads q[0] / q[1].
+- MiniMap.c type changes: new `MnStrip` (hdr[4], rgbaq, v[4][2], pad; 0x70) for `fB3F0`; new
+  `MnTagB` + `MN_EOP(t)` (the GIF tag EOP bit as a 1-bit field); `MnBuf.f18A0[0x40]` became
+  `u64 tag5[2]; u64 ad5[3][2];`; `fB470[8]` became `u64 fB470[4][2]`. Every other MiniMap
+  function still MATCH (20/20).
+- New prototypes / externs in MiniMap.c: `func_001051B0(u64 *)`, `func_00105B60(u64 *, u64, int)`,
+  `extern u64 D_004E3070[]` (cmnparts.c's texture pack; local for now), `extern const u8
+  D_0037BD6C[] / D_0037BD6D[] / D_0037BD6E[]` (three arrays: one array indexed 0..2 was
+  "inconsistent").
+- Steps: draft 85.8% (invariants before the loop) -> invariants inside the loop 97.0% -> store
+  order uv0, uv1, xyz0, xyz1 MATCH. Also needed: `MnStrip *r = &p->fB3F0` (direct members fold
+  each offset), the scissor of fB470[3] through a local `v` computed before the pointer.
+- The helpers `MN_ST2` / `MN_YY` / `MN_QSET` sit above the function with a comment.
+- Tried and dropped: a direct `MnMap D_0058DBA0[2]` declaration (types.h's `u8 []` renamed):
+  20/20 MATCH too, but not needed - `MN[0].f282` already folds as the splat label.
+
+### 0x218550 (parked 60.9%)
+
+- Template `scratch_b95/t550.c`, 46 versions over 6 runs. Right: the data flow, the VU0 block,
+  half 1's distance test and tail, the XYZ words. Wrong: half 0's p / distance test shape (the
+  original uses folded MN[0] fields and a plain `bc1t`), a register copy of m for the draw in both
+  halves (an inline helper with a MnMap * parameter? tried, 55-58.6%), the recomputed chara
+  address for the level byte (ours CSEs it), func_00191070 returns int.
+
+## Guide
+
+- §6 new block "MiniMap 0x21B470 / 0x218550 (batch 95)": loop-invariant hoisting / spill, ST words
+  through f32 locals, the EOP 1-bit field, quad store order, the sub-struct pointer, the local
+  before a pointer taken after calls, three `.rodata` byte arrays, MN[0] constant folding.
+
+## What remains of item 95
+
+- Not reached (budget): MiniMap 0x21CC70 (0xDE0), SceneCharaSel 0x2AC6E0 (0xE40, VU0), StateShop
+  0x2DD770 (0xD40), ScenePreBattle 0x2D3850 (0x10A0, VU0).
+
+## For the next review
+
+- 0x218550: start from the parked file's leads (int return of func_00191070; a helper that takes
+  the map pointer for the draw; the level byte read in a form MWCC does not CSE with mn_has).
+- `D_004E3070` (texture pack handle) is a local extern in MiniMap.c; cmnparts.c reaches it as
+  a member of its block (CpTex at 0x90) and types.h has the neighbour `D_004E3078[]`: a types.h
+  candidate (`extern u64 D_004E3070[]`) when a second unit needs it.

@@ -2498,6 +2498,36 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
 - The stage cell types `FldQ` / `FldBits` / `FldInfo` / `FldCell` and the inlines `fld_cell` /
   `fld_rec` are in `Field.h` since batch 95 (Field.c, tu_0021DBE0.c).
 
+**MiniMap 0x21B470 / 0x218550 (batch 95; docs/notes/batch95.md)**
+
+- *Values spilled to the stack before a loop and reloaded in it* (`sq` / `sd` to 0xA0.. in the
+  prologue area, `ld` inside the loop) are loop-invariant expressions written *inside* the loop:
+  MWCC hoists them to the preheader and keeps them on the stack. Computing them before the loop
+  into locals put them in the wrong place (MiniMap 0x21B470: the colour word of f9E60 from three
+  `.rodata` bytes and the XYZ words of the two corner quads; 85.8% -> MATCH).
+- *A 64-bit ST word built from two float constants with `lui; dsll32; dsrl32` per half* (not one
+  folded 64-bit constant): go through two function-scope `f32` locals,
+  `#define MN_ST2(a, b) (s = (a), t = (b), MN_ST(s, t))`; an inline taking two floats gave 57%.
+- *`andi rX, zero, 1; sll rX, rX, 7` and an `sb` into byte 1 of a GIF tag*: a 1-bit bitfield
+  store `= 0` (`typedef struct { u8 b0; u8 nloop : 7; u8 eop : 1; } MnTagB;
+  ((MnTagB *)tag)->eop = 0`); the constant is not folded.
+- *Store order of a quad*: the original stores rgbaq, uv0, uv1, then the two XYZ words (zero
+  stores sink to their source position); uv0, xyz0, uv1, xyz1 gave 97.0%.
+- *A struct member at a big offset reached as `ori at, ...; addu` once, then small offsets*: take
+  a pointer to the sub-struct (`MnStrip *r = &p->fB3F0;`); the direct `p->fB3F0.x` folds each
+  offset into its own `lui` / `addu`.
+- *A store whose pointer is taken after two calls*: compute the value into a local first (`v =
+  SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1); a = p->fB470[3]; a[0] =
+  v;`).
+- *`lui` byte reads of three neighbouring `.rodata` labels* (`D_0037BD6C` / `6D` / `6E`, each
+  splat-labelled): three `extern const u8 D_X[];` arrays; one array indexed 0..2 gives
+  "inconsistent".
+- *A `MnMap` field at a constant index* (`MN[0].f282`) folds into `%lo(D_0058DBA0 + off)` as the
+  original's splat label (`D_0058DE22`) - no direct `MnMap D_0058DBA0[2]` declaration needed.
+- 0x218550 (parked 60.9%): the original computes a pointer copy of the map (`daddu a1, s0`) for
+  the draw, recomputes the GameState chara address after an inline test of the same byte, and
+  tests `50 / f244` straight into `bc1t`; open leads are in `nonmatching/MiniMap/func_00218550.c`.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

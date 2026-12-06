@@ -33,6 +33,24 @@ typedef struct {
     u64 pad48;
 } MnQuad;               /* 0x50 */
 
+/* textured 4-vertex strip: texture header (func_00105B60) + RGBAQ + four ST / XYZ2 pairs
+   (func_0021B470) */
+typedef struct {
+    u64 hdr[4];         /* 0x00 */
+    u64 rgbaq;          /* 0x20 */
+    u64 v[4][2];        /* 0x28 ST, XYZ2 */
+    u64 pad68;
+} MnStrip;              /* 0x70 */
+
+/* the EOP bit of a GIF tag (byte 1, bit 7) as a 1-bit field: `= 0` gives the original's
+   unfolded `andi rX, zero, 1; sll rX, 7` (func_0021B470) */
+typedef struct {
+    u8 b0;
+    u8 nloop : 7;
+    u8 eop : 1;
+} MnTagB;
+#define MN_EOP(t) (((MnTagB *)(t))->eop)
+
 /* GIF tag (func_00105190) + one A+D pair + a sprite */
 typedef struct {
     u64 tag[2];         /* 0x00 */
@@ -72,7 +90,8 @@ typedef struct {
     u64 tag3[2];        /* 0x1880 */
     u64 f1890;          /* 0x1890 */
     u64 f1898;          /* 0x1898 */
-    u8 f18A0[0x40];     /* 0x18A0 func_001051B0 + A+D pairs (func_0021B470) */
+    u64 tag5[2];        /* 0x18A0 func_001051B0 (func_0021B470) */
+    u64 ad5[3][2];      /* 0x18B0 A+D pairs */
     u64 f18E0;          /* 0x18E0 scissor */
     u64 f18E8;          /* 0x18E8 0x41 */
     MnQuad f18F0[32];   /* 0x18F0 */
@@ -83,9 +102,9 @@ typedef struct {
     MnQuad ent[8][3];   /* 0x9EB0 markers of ent[8] (sc_ctrl.c ScMapBuf.r at 0x9EE0 = .xyz0) */
     MnQuad fA630[8];    /* 0xA630 */
     MnQuad pt[12][3];   /* 0xA8B0 markers of pt[12] */
-    u8 fB3F0[0x70];     /* 0xB3F0 func_00105B60 primitive (func_0021B470) */
+    MnStrip fB3F0;      /* 0xB3F0 func_00105B60 primitive (func_0021B470) */
     u64 tag4[2];        /* 0xB460 func_001051B0 */
-    u64 fB470[8];       /* 0xB470 A+D pairs */
+    u64 fB470[4][2];    /* 0xB470 A+D pairs */
     MnQuad q[2];        /* 0xB4B0 */
 } MnBuf;                /* 0xB550 */
 typedef char MnBufSize[sizeof(MnBuf) == 0xB550 ? 1 : -1];
@@ -165,6 +184,13 @@ void func_00105190(u64 *p);                 /* tu_00105100: GIF tag */
 void func_001054E0(u64 *p);
 void func_00105E50(u64 *p);
 void func_00105910(u64 *p, u64 tex, int a); /* texture header */
+void func_001051B0(u64 *p);                 /* GIF tag (A+D) */
+void func_00105B60(u64 *p, u64 tex, int a); /* strip header */
+extern u64 D_004E3070[];                    /* .bss texture pack handle (cmnparts.c CpTex) */
+extern const u8 D_0037BD6C[];               /* .rodata colour r, g, b (func_0021B470; splat labels
+                                               each byte, lui-addressed: arrays) */
+extern const u8 D_0037BD6D[];
+extern const u8 D_0037BD6E[];
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
 int func_00100F80(void);                    /* screen width (MotionManager.c) */
 int func_00100F90(void);                    /* screen height */
@@ -606,7 +632,156 @@ void func_0021B220(int k) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021B470);
+/* func_0021B470's helpers (batch 95):
+   MN_ST2: an ST word from two float constants through the function's f32 locals s / t (the
+   original's `lui; dsll32; dsrl32` per use: float bits, not a folded 64-bit constant; an inline
+   taking two floats gave 57%);
+   MN_YY: the integer screen y of the two corner quads q[0] / q[1];
+   MN_QSET: a quad's colour and texture words in the original's store order (uv0, uv1, then the
+   two XYZ words; uv0, xyz0, uv1, xyz1 gave 97.0%) */
+#define MN_ST2(a, b) (s = (a), t = (b), MN_ST(s, t))
+#define MN_YY(y) (((y) + 36) * 640 / 480 * 448 / 512)
+#define MN_QSET(q, c, a, b, d, e, x0, x1) (q)->rgbaq = (c); (q)->uv0 = MN_ST2(a, b); \
+    (q)->uv1 = MN_ST2(d, e); (q)->xyz0 = (x0); (q)->xyz1 = (x1)
+
+/* Second half of the packet set-up for both buffers of map k (after func_0021B220): the A+D block
+   at f18A0 with the map scissor, the strip fB3F0, the quads f9E60 / dyn[0x184] / f9C30[6] /
+   ent[8][3] / fA630[8] / pt[12][3] / f9E10 / f18F0[32] (texture ids 0x3F2D..0x3F32 of the pack
+   D_004E3070, fixed ST rectangles), the full-screen scissor block at fB470 and the two corner
+   quads q[0] / q[1]. The colour of f9E60 and the XYZ words of q[0] / q[1] are loop-invariant
+   expressions written in the loop: MWCC hoists them and spills them to the stack (0xA0..0xE0);
+   computed before the loop they came out in the wrong place (85.8%). The scissor of fB470[3]
+   goes through a local `v` (the pointer taken after the two calls) (batch 95, 7 runs) */
+//@ func_0021B470 0x21b470
+void func_0021B470(int k) {
+    MnMap *m = &MN[k];
+    int i, j, n;
+    int y;
+    f32 s, t;
+    y = 0;
+    if (k == 1) {
+        y = 0xC0;
+    }
+    m->f268 = 0;
+    m->f26C[0] = 0;
+    m->f26C[1] = 0;
+    m->f27F = 0;
+    for (i = 0; i < 2; i++) {
+        MnBuf *p = m->buf[i];
+        MnQuad *q;
+        MnStrip *r;
+        u64 *a;
+        u64 v;
+        func_001051B0(p->tag5);
+        MN_EOP(p->tag5) = 0;
+        p->ad5[0][0] = 0x44;
+        p->ad5[0][1] = 0x43;
+        p->ad5[1][0] = 0x60;
+        p->ad5[1][1] = 0x15;
+        p->ad5[2][0] = 0x5000D;
+        p->ad5[2][1] = 0x48;
+        p->f18E0 = SCE_GS_SET_SCISSOR((int)m->f250, 0x1EF, 0x12,
+                                      (int)(1.1666666f * (0.5f * m->f254 - 1.0f)));
+        p->f18E8 = 0x41;
+        r = &p->fB3F0;
+        func_00105B60(r->hdr, func_00107040(D_004E3070[0], 0x3F2F), 1);
+        MN_EOP(r->hdr) = 0;
+        r->rgbaq = SCE_GS_SET_RGBAQ(0x20, 0x80, 0x20, 0x80, 0x3F800000);
+        r->v[0][0] = MN_ST2(140.0f / 256.0f, 193.0f / 256.0f);
+        r->v[1][0] = MN_ST2(148.0f / 256.0f, 193.0f / 256.0f);
+        r->v[2][0] = MN_ST2(140.0f / 256.0f, 208.0f / 256.0f);
+        r->v[3][0] = MN_ST2(148.0f / 256.0f, 208.0f / 256.0f);
+        r->v[0][1] = 0;
+        r->v[1][1] = 0;
+        r->v[2][1] = 0;
+        r->v[3][1] = 0;
+        q = &p->f9E60;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F2E), 1);
+        MN_EOP(q->hdr) = 0;
+        MN_QSET(q, SCE_GS_SET_RGBAQ(D_0037BD6C[0], D_0037BD6D[0], D_0037BD6E[0], 0x80, 0x3F800000),
+                132.0f / 256.0f, 193.0f / 256.0f, 140.0f / 256.0f, 208.0f / 256.0f, 0, 0);
+        for (j = 0; j < 0x184; j++) {
+            q = &p->dyn[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F2E), 1);
+            MN_EOP(q->hdr) = 0;
+            MN_QSET(q, SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000),
+                    132.0f / 256.0f, 193.0f / 256.0f, 140.0f / 256.0f, 208.0f / 256.0f, 0, 0);
+        }
+        for (j = 0; j < 6; j++) {
+            q = &p->f9C30[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F2E), 1);
+            MN_EOP(q->hdr) = 0;
+            MN_QSET(q, SCE_GS_SET_RGBAQ(0x40, 0x40, 0x80, 0x80, 0x3F800000),
+                    132.0f / 256.0f, 193.0f / 256.0f, 140.0f / 256.0f, 208.0f / 256.0f, 0, 0);
+        }
+        for (j = 0; j < 8; j++) {
+            for (n = 0; n < 3; n++) {
+                q = &p->ent[j][n];
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F2D), 1);
+                MN_EOP(q->hdr) = 0;
+                MN_QSET(q, SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000),
+                        116.0f / 256.0f, 192.0f / 256.0f, 132.0f / 256.0f, 224.0f / 256.0f, 0, 0);
+            }
+        }
+        for (j = 0; j < 8; j++) {
+            q = &p->fA630[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F30), 1);
+            MN_EOP(q->hdr) = 0;
+            MN_QSET(q, SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000),
+                    148.0f / 256.0f, 192.0f / 256.0f, 156.0f / 256.0f, 208.0f / 256.0f, 0, 0);
+        }
+        for (j = 0; j < 12; j++) {
+            for (n = 0; n < 3; n++) {
+                q = &p->pt[j][n];
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F2D), 1);
+                MN_EOP(q->hdr) = 0;
+                MN_QSET(q, SCE_GS_SET_RGBAQ(0x40, 0x40, 0x80, 0x80, 0x3F800000),
+                        116.0f / 256.0f, 192.0f / 256.0f, 132.0f / 256.0f, 224.0f / 256.0f, 0, 0);
+            }
+        }
+        q = &p->f9E10;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F32), 1);
+        MN_EOP(q->hdr) = 0;
+        MN_QSET(q, SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000),
+                164.5f / 256.0f, 192.0f / 256.0f, 172.0f / 256.0f, 208.0f / 256.0f, 0, 0);
+        for (j = 0; j < 32; j++) {
+            q = &p->f18F0[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F32), 1);
+            MN_EOP(q->hdr) = 0;
+            MN_QSET(q, SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000),
+                    156.0f / 256.0f, 192.0f / 256.0f, 164.0f / 256.0f, 208.0f / 256.0f, 0, 0);
+        }
+        func_001051B0(p->tag4);
+        a = p->fB470[0];
+        a[0] = 0x8000000044;
+        a[1] = 0x43;
+        a = p->fB470[1];
+        a[0] = 0x5000D;
+        a[1] = 0x48;
+        a = p->fB470[2];
+        a[0] = 0x60;
+        a[1] = 0x15;
+        v = SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1);
+        a = p->fB470[3];
+        a[0] = v;
+        a[1] = 0x41;
+        q = &p->q[0];
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EED), 0);
+        MN_EOP(q->hdr) = 0;
+        q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+        q->uv0 = SCE_GS_SET_UV(0xF08, 0x988);
+        q->uv1 = SCE_GS_SET_UV(0x1088, 0xB08);
+        q->xyz0 = SCE_GS_SET_XYZ(0x88C0, MN_YY(y) * 8 + 0x7900, 0xFFFE);
+        q->xyz1 = SCE_GS_SET_XYZ(0x8A40, (MN_YY(y) + 28) * 8 + 0x7900, 0xFFFE);
+        q = &p->q[1];
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EED), 0);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+        q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+        q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+        q->xyz0 = SCE_GS_SET_XYZ(0x87C0, MN_YY(y) * 8 + 0x7900, 0xFFFE);
+        q->xyz1 = SCE_GS_SET_XYZ(0x8900, (MN_YY(y) + 28) * 8 + 0x7900, 0xFFFE);
+    }
+}
 
 /* the stage object lists D_0039B550 / D_0039BE40 / D_0039BE60 / D_0036FF30 / D_00370030: types.h
    (batch 87; Field.c func_0018E5C0 reads the same tables) */
