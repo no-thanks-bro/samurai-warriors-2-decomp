@@ -107,7 +107,7 @@ sitting: full handoff, nothing is launched after it.**
 
 ## Harness-only lane
 
-### [ ] 102 | harness-only | study: how MWCC numbers compiler values (temps, CSE'd and hoisted values)
+### [x] 102 | harness-only | study: how MWCC numbers compiler values (temps, CSE'd and hoisted values)
 
 A study (about 25 harness runs plus small `tools/od.sh` compiles; scratch in
 `scratch_temps/`; copy the member files and `include/*.h` there first — batch 101 edits
