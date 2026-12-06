@@ -22,7 +22,7 @@ Next free batch number: **99**.
 
 ## Real-build lane
 
-### [ ] 93 | real build | promote ItemModel, two tool chores, large functions with a kept loop guard
+### [x] 93 | real build | promote ItemModel, two tool chores, large functions with a kept loop guard
 
 1. `staging/ItemModel.c` → `src/ItemModel.c` with `tools/promote.py`, following the
    promotion list of `docs/notes/batch92.md` (all 19 functions match, nothing parked; row

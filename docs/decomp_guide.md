@@ -114,7 +114,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    - (batch 73) `tools/dk.sh python3 tools/apply_variant.py src/<Unit>.c v.c NAME`: writes version
      NAME of a variants file into the unit (the same text mwcc_try compiled; the `//@` tag goes
      directly above the definition, the version's helpers / typedefs above it - move them to the
-     unit's lists afterwards). `tools/dk.sh python3 tools/case_stores.py 0xADDR --reg s1=W:0x5C1D30
+     unit's lists afterwards). `--func-only` (batch 93) takes only the function (definition line to
+     the first `}` in column 0) and lists the head lines it left out - for fix files whose head
+     repeats the unit's own typedefs / externs. `tools/dk.sh python3 tools/case_stores.py 0xADDR --reg s1=W:0x5C1D30
      --reg s0=O:0x5C1830 --rec W.lerp=8,0x14,22 --rec O.lerp=0x10,0x14,1 --member W.phase=0x1C0
      ... --draft [--nonzero]`: a phase switch / store blast per label block (jump-table cases
      named), each store as `name = value`, the records in last-store order, and with `--draft` the
@@ -2300,8 +2302,9 @@ not the loop's form. Every loop pragma of the matched C units is replaced by the
   0x2374F0); run it on a unit before drafting its loops.
   Parked with (A) applied, still open: Field 0x18E410 (95.3%, prologue scheduling), StateShop
   0x2DEA60 (92.8%, a `b` to the next instruction with the increment in its delay slot).
-  The scanner misses a guard whose `beqz` is more than 8 instructions after its `slti`
-  (StateShop 0x2E0BD0's main loop, found in batch 91).
+  Since batch 93 the scanner also finds a guard whose `beqz` lies up to 40 instructions after
+  its `slti` (no other branch or `$at` write between; StateShop 0x2E0BD0's main loop is 10
+  apart): 34 functions, StateShop 0x2E0BD0 / 0x2E2980 added.
 
 **Loop unrolling and register webs (StateShop 0x2E0BD0, batch 91; docs/notes/batch91.md)**
 - *A `for` without an init statement is never unrolled*; with an init it is unrolled 8x, and
@@ -2327,6 +2330,50 @@ not the loop's form. Every loop pragma of the matched C units is replaced by the
 - Smaller ones: `for (k = 0, n = 0; k < 3; k++)` puts n's `daddu` first (`n = 0;` before the
   loop puts k's first); `int *l = list[row];` defined before `lv = d->f1;` gives lv the lower
   register; a record pointer `d = &T2->r[i];` gives the original's `+ 0x1D06` address.
+
+**ItemModel (batch 92; docs/notes/batch92.md; promoted in batch 93)**
+- *A function that only its own unit calls is not automatically `static`*: if the callers keep
+  their temps in **s-registers** across the call, the callee is global (func_00254FD0: as a
+  `static` C function above 0x255030 / 0x2550A0, MWCC used its register use and kept the
+  callers' values in caller-saved registers). The other direction is batch 88's 0x221290 /
+  batches 80, 81, 83: callers that keep an argument or temp in a caller-saved register across
+  the call need the callee `static` and defined above them. Read the callers' registers
+  around the `jal` before deciding linkage.
+- *for-init order decides the order of the IV set-up* (`daddu sN, zero, zero` against the
+  `lui` / `addiu` of the array): `for (p = D_005A2450, i = 0; ...)` and `for (i = 0, p =
+  D_005A2450; ...)` both occur in one unit - try both when those two instructions are swapped.
+- *Declaration order of the locals colours the s-registers* when several IVs are live (0x2550A0:
+  `int i; int j; ImItem *p; Chara *c;`, one of seven orders matched).
+- *An early int -> float conversion into its own f32* stays in an FPR until its late use
+  (0x2558C0: `c = p->inst.f164;` at the top, `a = c / 128.0f` after the colour; converting at
+  the use moves the `cvt.s.w` down).
+- *An end pointer computed before an inline-asm copy* (`n = q + 16; vu0CopyMatrix(q, m); PKT_SP =
+  n;`) gives the original's `addiu` before the `lqc2` / `sqc2` block.
+- *The E80 gauge clamp* (gauges at +0x80 of a `D_004E5BE0.e[]` record, tu_00151020.c's `E80`):
+  the pointer `s = r->data + 0x80` taken before the flag test, the sum MIN'd into an `s16 n`,
+  clamp and store in an inline that takes the **record** (`im_set82(r, n)`) and forms +0x80
+  itself (its first read folds into `0x80(rec)`, the rest go through a second register).
+- *vu0ApplyMatrix with a camera global*: a block-local `ImCam *c = IM_CAM;` per call gives the
+  original's argument registers (camera load in a0, destination in a1); the global written in
+  the call fills them the other way round.
+- *`x > a ? a : x` is not `MIN(a, x)` for u8*: the ternary in that order puts the `andi 0xFF` on
+  the alpha, as the original; `MIN(p->alpha, x)` leaves it unmasked.
+- *f32 operand order*: a self-update `fh = 20.0f * fh` is canonicalised to `mul.s fh, const`; a
+  new variable `v = 20.0f * fh` keeps `mul.s const, fh` (and a new f32 variable instead of a
+  reused one also swaps the f-register order).
+- *An enum side variable* (rule (A)'s "an enum local is never constant-propagated" in another
+  use): with `enum ImSide pl`, the constants 0 / 1 / 2 set in an if-chain are not folded into
+  `IM_GS->pl[pl]` - the index is computed in each branch, as in the original.
+- *A cast view keeps the field offset in the load*: `((GameState *)&D_004DEAB0)->chara[ch].fC5[0x1E]`
+  gives `lbu x, 0xE3(base)`; the direct member folds it into the `%lo`.
+- *Equality chains become range tests*: `k == 5 || k == 6` -> `addiu -5; sltiu 2`; in `k == 0 ||
+  .. || k == 3 || k == 5 || k == 6` the 0..3 part stays four compares and 5 / 6 the range test.
+- *Byte externs the original reaches with `lui` / `%lo` are arrays* (`extern u8 D_0037A30F[];`);
+  a scalar `extern u8` is small data and goes `%gp_rel`.
+- `(f32)(u32)(u8 * u8)` gives the unsigned int -> float sequence; without the `u32` cast it is
+  the signed `cvt.s.w`.
+- Repeated switch cases (func_002561A0, 23 cases, 0x10E0): macros (`IM_HEAL`, `IM_MUSOU`, ...)
+  matched where inlines did not.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

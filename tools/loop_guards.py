@@ -8,10 +8,13 @@ head test). MWCC keeps such a guard only for a loop whose counter has an enum ty
 "Loop pragmas as plain C", rule (A)): write that loop's counter as an enum when the function is
 decompiled. Prints one line per function: address, unit, C / asm / C+pragma state (from
 src/*.c), guard count, and the guard addresses. A bound from memory (slt / sltu with a register)
-is not caught. Reads the ELF (disc/SLUS_214.62); ~10 s."""
+is not caught. The `beqz` may lie up to GUARD_GAP instructions after the compare (batch 93: was
+8, which missed StateShop 0x2E0BD0's main loop, 10 apart) as long as no other branch / jump and
+no other write of $at lies between them. Reads the ELF (disc/SLUS_214.62); ~10 s."""
 import csv, re, struct, sys, glob
 import rabbitizer
 
+GUARD_GAP = 40
 ELF = 'disc/SLUS_214.62'
 d = open(ELF, 'rb').read()
 phoff, = struct.unpack_from('<I', d, 0x1C)
@@ -103,10 +106,16 @@ for r in rows:
             s2 = ins[j].disassemble()
             m2 = re.match(r'(slti|sltiu)\s+\$at,\s*\$' + r_ + r',\s*(\S+)$', s2)
             if m2:
-                for jj in range(j + 1, min(j + 8, n)):
+                # the beqz may sit well after the slti (the scheduler fills the gap with the loop
+                # preheader's set-up: 10 instructions in StateShop 0x2E0BD0, batch 93); stop at
+                # any other branch / jump or a new write of $at
+                for jj in range(j + 1, min(j + GUARD_GAP, n)):
                     s3 = ins[jj].disassemble()
-                    if re.match(r'(beqz\s+\$at|beq\s+\$at,\s*\$zero)', s3) and real_guard(ins, k, j, jj):
-                        guards.append('%X' % ins[k].vram)
+                    if re.match(r'(beqz\s+\$at|beq\s+\$at,\s*\$zero)', s3):
+                        if real_guard(ins, k, j, jj):
+                            guards.append('%X' % ins[k].vram)
+                        break
+                    if re.match(r'(b|j)\w*\s', s3) or re.match(r'\w+\s+\$at,', s3):
                         break
                 break
             # redefinition of r_
