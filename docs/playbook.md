@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–92
-(eight checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–96
+(nine checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -181,9 +181,13 @@ The scripts do what the main session used to do by hand:
   plus ItemModel complete in staging (+0.47% when promoted). The 5-hour limit hit during
   the second pair, so with the main session on Fable **one interval of 4 batches is about
   one usage window**; the user now asks for one interval per sitting.
+  Batches 93–96 (one interval, 2026-12-06): +1.136% (22.894% → 24.030%, +38 functions,
+  three units promoted) for about 1.16M agent tokens (304k / 306k / 328k / 221k) and
+  43–62 minutes per batch — the cheapest interval per percent so far. It fitted in one
+  sitting with room left, PC crash included.
 - **The best-paying pattern is a from-scratch unit in the harness lane and its promotion
-  in the next real-build batch** (78 → 81, 82 → 83, 86 → 87, 88 → 89): 16–22 functions
-  each, every one promoted without a code change. Keep one going per pair while there
+  in the next real-build batch** (78 → 81, 82 → 83, 86 → 87, 88 → 89, 92 → 93, 94 → 95):
+  16–22 functions each, every one promoted without a code change. Keep one going per pair while there
   are units to open; put a study in the harness slot only every second pair.
 - The dear real-build batches were the ones that retried parked functions or took large
   functions to the full run cap (79: 555k for +2 functions; 83: 600k). Queue a retry only
@@ -266,6 +270,20 @@ when a lane runs dry, and always at a stop.
   Done again on 2026-12-05 (batches 91 / 92): add "do not start any new function: finish
   what is in hand, the notes, and commit" to the resume message when the user wants the
   round closed — the two agents then needed 10 and 2 minutes.
+- **The PC (or the app) crashed while agents ran, and the user says "continue" in the
+  same chat** (2026-12-06, batches 93 / 94): the chat shows a notice that the agents
+  "didn't finish before the previous session ended", with their ids. Check
+  `git status` / `git log` and that no `.git/batch_commit.lock` or `.git/index.lock` is
+  left; start Docker Desktop first (it is down after a reboot — section 1 step 3) and
+  wait until `docker info` answers; then resume each agent with `SendMessage` to its id
+  exactly as after a usage cut-off (what is committed, what is uncommitted on disk and
+  may be half-written, what the other lane committed meanwhile, "re-run
+  `tools/verify.sh` first"). Both agents carried on from their transcripts and finished
+  normally; a file an agent's tool was writing at the crash was intact.
+- **`tools/push.sh` says `PUSH: FAILED` although the push went through**: an agent's
+  commit and push ran at the same moment as the main session's (2026-12-06). Run
+  `tools/push.sh` once more and read its last line; `git status -sb` without
+  `[ahead N]` settles it.
 - **Staged files of another agent in a commit** (batch 90): the local post-commit hook
   (UTC time) amended with the whole index. Since batch 91 the hook amends from the
   commit's own tree and `tools/commit_batch.sh` writes UTC dates itself, checks that its
@@ -340,6 +358,13 @@ When the user says stop, wrap up, or that the usage limit is near:
   resumed and finished, then the checkpoint after batch 92 and the full handoff were
   done. 93 / 94 were not started. Light-Fable mode (option A) stays; option B was not
   asked for.
+- 2026-12-06: the user said "continue" in a new chat (batches 93–96 ran; the PC crashed
+  once during 93 / 94, the user said "continue" in the same chat and both agents were
+  resumed). During 95 / 96: "let this round finish, but don't start the next round; wrap
+  up everything and stop after this batch; commit and push as well; the next batch I
+  will start in a new chat". The checkpoint after batch 96 and the full handoff were
+  done; 97 / 98 were not started. Light-Fable mode (option A) stays; option B was not
+  asked for. One round of 4 batches per sitting is how the user runs it now.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

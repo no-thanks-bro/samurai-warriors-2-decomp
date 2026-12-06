@@ -212,8 +212,18 @@ them into the guide.
   that keeps its constant-init guard has an enum-typed counter; an index or a loop test
   with an int / u32 conversion stops strength reduction / unrolling for that one place;
   a `for` without an init statement is never unrolled.
-- A register swap between two loop variables: try a dedicated local per loop against one
-  reused variable before anything else (batch 91).
+- Two values in swapped registers and nothing else wrong (batch 96, guide §6 "Register
+  numbering", `docs/notes/batch96.md`): the value the original gives the **lower**
+  register must be numbered **later**. Parameters come first, then real locals in
+  declaration order, then the compiler's own values, and last every later reuse of a
+  variable that was already used. So: declare that variable later, or make it a later
+  web (reuse a variable that already held a call result or a pointer load); a dedicated
+  local per loop does the opposite (batch 91). Try this before any other spelling.
+- When the last mismatch of a caller is an argument register, read the callee's entry
+  code: an asm callee can take more arguments than its C callers pass (batch 93,
+  func_0021EB30 reads `a1`).
+- A large function that is still below 70% after 3 runs is parked there, with its leads
+  in the parked file (batch 95: two at 60% after 6 runs each).
 - `tools/rodata_range.py` reads `asm/`, which the real-build agent's configure rewrites:
   an empty or odd answer ("uses no .rodata") is re-run a minute later before it is
   believed (batch 92).
