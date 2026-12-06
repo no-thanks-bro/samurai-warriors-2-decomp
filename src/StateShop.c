@@ -19,7 +19,8 @@
    Globals called from outside: the two state tables in .rodata 0x3743B8 / 0x374668 (asm data)
    and func_002E60D0 (StatePostBattle, tu_00278E50).
 
-   Data the C emits (config/units.csv rodata 0x38ED10-0x38EFF0, batch 65): the jump tables
+   Data the C emits (config/units.csv rodata 0x38ECE0-0x38EFF0 since batch 101, was 0x38ED10-;
+   jtbl_0038ECE0 is func_002DD770's 10-word table; batch 65): the jump tables
    jtbl_0038ED10 (func_002DE4C0, 10 words), jtbl_0038ED40 (func_002DE5C0, 17 words),
    jtbl_0038ED90 (func_002DE620, 17 words), "StateShop.c" (0x38EF28, func_002E5200),
    jtbl_0038EF40 (func_002E57C0, 17 words), jtbl_0038EF90 / jtbl_0038EFC0 (func_002E5BD0's second /
@@ -448,7 +449,300 @@ void func_002DD750(void) {
     func_0017C150();
 }
 
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DD770);
+/* ---- func_002DD770: the floor menu (SceneMugenSel) and the character choice (SceneCharaSel)
+   of the shop's sub-states D_0039C74C 0-9 (batch 101) ---- */
+
+/* SceneMugenSel's work block D_005EC680 (MsWork) as the shop's floor menu reads it */
+typedef struct {
+    u8 pad0[0x14E];
+    u8 cur;             /* 0x14E cursor in list */
+    u8 pad14F[0x188 - 0x14F];
+    u8 n;               /* 0x188 entries in list */
+} ShopMsW;
+extern ShopMsW D_005EC680;
+extern u8 D_004E584C[];         /* .bss: 4 = the floor menu (with D_004E584B) */
+extern u8 D_004E0FF9[];         /* .bss: 1 = a new highest floor to announce */
+extern u8 D_005C1CD5[];         /* .bss (SceneCharaSel's work block) */
+extern u8 D_005C1CD6[];
+extern u8 D_005C1CDA[];
+extern u8 D_005C1CDB[];
+extern u8 D_005C1CDC[];
+extern u8 D_005C1CF7[];
+/* D_00398E00 (floor-group prices): types.h (batch 101) */
+extern char *const D_00389708;  /* .rodata string pointers (func_002DD770's messages) */
+extern char *const D_0038970C;
+extern char *const D_00389710;
+extern char *const D_00389714;
+extern char *const D_00389718;
+/* func_00325920 .. func_00327010: SceneMugenSel.h; func_002AD520 .. func_002AF4B0: SceneCharaSel.h (batch 101) */
+#define SH_SND(k, b) func_00244890((k), (b), 0x2CDC, 0x2CDC, 0x1000)
+/* types.h's ready_4E5BCE() with the byte read twice: its `u8 x` copy gets an `andi 0xFF` where
+   the second test (case 8) reuses the first test's register */
+static inline int sh_ready(void) {
+    if (D_004E5BCE[0] == 0 || D_004E5BCE[0] == 0xFF) {
+        return 0;
+    }
+    return 1;
+}
+/* request mode m unless one is pending; advance the mode block (StateBattle.c's mode_req /
+   mode_step) */
+static inline void sh_mode_req(int m) {
+    if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
+        D_0039C894.next = m;
+    }
+}
+static inline void sh_mode_step(void) {
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
+    }
+}
+
+//@ func_002DD770 0x2dd770
+int func_002DD770(void) {
+    u8 b240[0x100];
+    u8 b140[0x100];
+    u8 b40[0x100];
+    int rep;
+    int trig;
+    ShopMsW *w;
+
+    rep = pad_rep();
+    trig = pad_trig();
+    w = &D_005EC680;
+    if (sh_ready()) {
+        return 1;
+    }
+    if (D_004E5723[0]) {
+        return 1;
+    }
+    if (D_004E584B[0]) {
+        if (D_004E584C[0] == 4) {
+            if (D_0039C74C == 5) {
+                D_0039C748 = func_00325920();
+                D_004E2FA8[0] = D_0039C748;
+                if (D_0039C748 > 0) {
+                    int g = func_00325920() / 10;
+                    if (g > 5) {
+                        g = 5;
+                    }
+                    D_004E0BF8[0] = MAX((u64)D_004E0BF8[0], (u64)D_00398E00[g]) - D_00398E00[g];
+                }
+                D_0039C74C = 6;
+                func_00326250(4);
+            } else if (D_0039C74C == 6) {
+                u32 p;
+                D_0039C74C = 9;
+                func_00326250(6);
+                D_0039C74D = func_00325940();
+                p = func_00323850(D_0039C748, D_0039C74D);
+                D_004E0BF8[0] = MAX((u64)D_004E0BF8[0], (u64)p) - p;
+                if (func_0017C020()) {
+                    func_0017C150();
+                }
+            }
+        }
+        func_002AF4B0();
+        func_00327010();
+        return 1;
+    }
+    switch (D_0039C74C) {
+    case 0:
+        D_005C1CDA[0] = 3;
+        D_005C1CDB[0] = 0;
+        D_0039C74C = 1;
+        break;
+    case 1:
+        if (D_005C1CD5[0] == 0) {
+            int i;
+            D_0039C74C = 3;
+            for (i = 0; i < 0x1A; i++) {
+                if (GS->chara[i + 1].pad0[2] == 1) {
+                    D_0039C74C = 2;
+                    GS->chara[i + 1].pad0[2] = 0;
+                    D_005C1CF7[0] = i;
+                    func_002ADEE0(2);
+                    break;
+                }
+            }
+            if (D_0039C74C == 3) {
+                func_002ADEE0(6);
+            }
+        }
+        break;
+    case 2:
+        if (D_005C1CD5[0] == 0 && (trig & 0x40)) {
+            D_0039C74C = 1;
+            func_002ADEE0(3);
+        }
+        break;
+    case 7:
+        if (func_002AF320() == 1) {
+            D_0039C890[0] = 1;
+            sh_mode_step();
+        }
+        break;
+    case 3:
+        if (func_002AF320() >= 9) {
+            if (rep & 0x8000) {
+                u8 s = D_005C1CDC[D_005C1CD6[0]];
+                func_002AD730();
+                if (s != D_005C1CDC[D_005C1CD6[0]]) {
+                    SH_SND(0, 0);
+                }
+            } else if (rep & 0x2000) {
+                u8 s = D_005C1CDC[D_005C1CD6[0]];
+                func_002AD520();
+                if (s != D_005C1CDC[D_005C1CD6[0]]) {
+                    SH_SND(0, 0);
+                }
+            } else if (trig & 0x40) {
+                int k;
+                SH_SND(1, 0);
+                SH_SND(D_005C1CDC[D_005C1CD6[0]] + 0x305, 1);
+                k = D_005C1CDC[D_005C1CD6[0]];
+                D_004E2DF0[0] = k;
+                func_002AD940(k);
+                D_0039C74C = 4;
+                func_002ADEE0(0x13);
+                func_002E60D0(0);
+            } else if (trig & 0x20) {
+                SH_SND(1, 0);
+                if (func_002AF320() == 9) {
+                    func_002ADEE0(0xA);
+                } else {
+                    func_002ADEE0(9);
+                }
+            } else if (trig & 0x10) {
+                SH_SND(2, 0);
+                D_0039C74C = 7;
+                func_002ADEE0(0x14);
+                sh_mode_req(1);
+            }
+        }
+        break;
+    case 4:
+        if (func_002AF320() == 1) {
+            D_0039C74C = 5;
+            func_00326EE0();
+            if (D_004E0FF9[0] == 1) {
+                int m = D_004E0FF0[0];
+                m = m - m % 10 + 1;
+                m = (0x33 > m) ? m : 0x33;
+                func_00120820(b240, D_00389710, m);
+                SH_SND(1, 0);
+                func_001B5390(0, b240, 1);
+                func_001B6640(0);
+                D_004E0FF9[0] = 0;
+            }
+        }
+        break;
+    case 5:
+        if (trig & 0x10) {
+            if (func_00326E20() != 5) {
+                func_002ADEE0(7);
+                SH_SND(2, 0);
+                D_0039C74C = 3;
+            } else {
+                func_00326250(3);
+            }
+        } else if (rep & 0x1000) {
+            u8 s = func_00325920();
+            func_00325980();
+            if (s != func_00325920()) {
+                SH_SND(0, 0);
+            }
+        } else if (rep & 0x4000) {
+            u8 s = func_00325920();
+            func_00325A70();
+            if (s != func_00325920()) {
+                SH_SND(0, 0);
+            }
+        } else if (trig & 0x40) {
+            if (func_00325920() > 0) {
+                int g = func_00325920() / 10;
+                u32 p;
+                if (g > 5) {
+                    g = 5;
+                }
+                p = D_00398E00[g];
+                if (D_004E0BF8[0] < p) {
+                    func_00120820(b140, D_00389130);
+                    SH_SND(1, 0);
+                    func_001B5390(0, b140, 1);
+                    func_001B6640(0);
+                } else {
+                    func_00120820(b140, D_00389708, p, func_00325920() + 1);
+                    SH_SND(1, 0);
+                    func_001B5390(1, b140, 1);
+                    func_001B6640(1);
+                }
+            } else {
+                func_00120820(b40, D_0038970C);
+                SH_SND(1, 0);
+                func_001B5390(1, b40, 1);
+                func_001B6640(1);
+            }
+        }
+        break;
+    case 8:
+        if (!sh_ready() && !func_0017C020()) {
+            sh_mode_step();
+        }
+        break;
+    case 6:
+        if (rep & 0x1000) {
+            u8 s = func_00325940();
+            func_00325980();
+            if (s != func_00325940()) {
+                SH_SND(0, 0);
+            }
+        } else if (rep & 0x4000) {
+            u8 s = func_00325940();
+            func_00325A70();
+            if (s != func_00325940()) {
+                SH_SND(0, 0);
+            }
+        } else if (trig & 0x40) {
+            if (w->cur == w->n) {
+                SH_SND(1, 0);
+                func_001BF590(0, 6, 8);
+                if (func_0017C020()) {
+                    func_0017C150();
+                }
+                D_0039C894.next = 0x18;
+                D_0039C894.req = D_0039C894.cur;
+                D_0039C74C = 8;
+            } else if (func_00323850(D_0039C748, func_00325940()) > D_004E0BF8[0]) {
+                SH_SND(4, 0);
+                func_001B5390(0, (u8 *)D_00389718, 1);
+                func_001B6640(0);
+            } else {
+                SH_SND(1, 0);
+                func_001B5390(1, (u8 *)D_00389714, 1);
+                func_001B6640(1);
+            }
+        } else if ((trig & 0x20) && w->cur < w->n) {
+            SH_SND(0, 0);
+            w->cur = w->n;
+        }
+        break;
+    case 9:
+        if (!func_0017C020()) {
+            sh_mode_req(0x11);
+            sh_mode_step();
+        }
+        break;
+    }
+    func_002AF4B0();
+    func_00327010();
+    return 1;
+}
 
 //@ func_002DE4B0 0x2DE4B0
 void func_002DE4B0(void) {

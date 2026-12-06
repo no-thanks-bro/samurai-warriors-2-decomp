@@ -19,6 +19,7 @@
 #include "effect.h"         /* func_001CECA0, func_001CE7B0, func_001D2E10 */
 #include "vu0.h"
 #include "tu_00257480.h"
+#include "tu_00234E40.h"     /* func_00235B70 */
 
 /* ---- types ---- */
 
@@ -110,7 +111,6 @@ int func_001CF3D0(int k, QVec *x);                      /* effect.c (asm) */
 u32 *func_001D1480(u32 *p, HxFx *n, int r, f32 t);      /* effect.c (asm) */
 u32 *func_001D3470(u32 *p, int a, u32 b);               /* effect.c */
 void func_00222FF0(int k, QVec *pos);                   /* tu_00221B50 */
-void func_00235B70(int k);                              /* tu_00234E40 */
 int func_002ECC40(u8 k, void *m);                       /* tu_002ECBE0 */
 void func_002ECD50(int idx);                            /* tu_002ECBE0 */
 void func_002ECDB0(u32 idx, void *m);                   /* tu_002ECBE0 */

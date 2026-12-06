@@ -101,8 +101,7 @@ extern char *const D_00389390;  /* .rodata string pointers (another unit's) */
 extern char *const D_00389394;
 extern char *const D_00389398;
 extern char *const D_00389740;
-extern u32 D_00398E00[];        /* .rodata floor-group prices (0, 500 .. 3000); also StateShop /
-                                   StatePostBattle asm */
+/* D_00398E00 (floor-group prices): types.h (batch 101) */
 extern char D_00398E18[];       /* .rodata "%4d" (func_00323DE0 / 0x3246D0 / 0x324F80) */
 extern char D_00398E20[];       /* .rodata "%2d" (func_00324F80) */
 

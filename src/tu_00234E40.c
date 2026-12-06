@@ -20,6 +20,7 @@
 #include "macros.h"         /* SPR, SCE_GS_SET_SCISSOR */
 #include "vu0.h"            /* wrap_h */
 #include "MotionManager.h"  /* D_004C45A0 */
+#include "tu_00234E40.h"
 
 /* ---- types ---- */
 

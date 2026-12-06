@@ -6,13 +6,13 @@
    Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch70.md.
 
-   Status: 20 of 25 functions MATCH (harness, --data clean: the C literal and the jump table),
+   Status: 21 of 25 functions MATCH (harness, --data clean: the C literal and the jump table),
    15 of the 16 functions under 0x400 bytes plus func_002ABF20 (0x450), func_002AB6A0 (0x660,
    batch 77 from batch 76's fix), func_002AA470 (0x730 VU0, batch 81 from batch 80's fix), the
-   phase switch func_002ADEE0 (0x1440) and func_002A9CB0 (0x7C0 VU0, both batch 85); 3 parked
-   (func_002AF680 0x190 95.0%, func_002AD970 0x570 99.4%, func_002AABA0 0xB00 97.7% batch 83);
-   2 large ones not attempted (func_002A9410 0x8A0, func_002AC6E0 0xE40 VU0). No statics, no
-   pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
+   phase switch func_002ADEE0 (0x1440), func_002A9CB0 (0x7C0 VU0, both batch 85) and
+   func_002A9410 (0x8A0, batch 101); 3 parked (func_002AF680 0x190 95.0%, func_002AD970 0x570
+   99.4%, func_002AABA0 0xB00 97.7% batch 83); 1 large one not attempted (func_002AC6E0 0xE40
+   VU0). No statics, no pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
 
    Data (docs/notes/batch70.md):
      .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
@@ -226,7 +226,90 @@ void func_002A93F0(int i, s16 *r, int a, int c, int b)
     func_002A93A0(i, r, a, c, b);
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9410);
+/* GS sprite coordinates (ScenePreBattle.c PB_X / PB_Y) */
+#define CS_SPY(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+#define CS_SPX(v) ((v) * 16 + 0x7000)
+/* 640x480 layout y to the 448-line screen; a texel coordinate to a GS UV (texel centre) */
+#define CS_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define CS_UV(t) (((t) << 4) | 8)
+
+extern s16 D_0038D800[][2]; /* .rodata (also read by tu_002F9D10): [k][0] = a width in texels */
+
+/* func_002A9410 (0x8A0; batch 101): pack image i drawn at rect r (x, y, w, h) as two quads
+   split at the width D_0038D800[k][0] * s, colour alpha a0 on the left edge and a1 on the
+   right edge of the first quad (swapped in the second); the CLUT image by mode (0: image i,
+   1: i + 1, 2: i + 2, else none). Matching forms: the entry pointer `CpEnt *e = b->e` in its
+   own local and `i++` / `i += 2` in the cases (the original computes (i + 1) << 3 fresh, not
+   i * 8 + 8), and SCE_GS_SET_UV(uu, 8) written at each use (a `u64 uv` local schedules the
+   0x80000 constant late: 34 bad). */
+//@ func_002A9410 0x2a9410
+void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
+{
+    CpBuf *b = W.buf;
+    CpEnt *e = b->e;
+    void *img = (u8 *)b + b->size * e[i].idx;
+    TexInfo *t = func_001072C0(img);
+    int h0 = func_00104B00(img, 0x1D00, 1);
+    int h1;
+    u64 tex;
+    int u;
+    u64 *p;
+    u64 c0;
+    u64 c1;
+    int uu;
+    int w;
+
+    switch (mode) {
+    case 0:
+        h1 = func_00104E20(img, 0x3FFC, 1);
+        break;
+    case 1:
+        i++;
+        h1 = func_00104E20((u8 *)b + b->size * e[i].idx, 0x3FFC, 1);
+        break;
+    case 2:
+        i += 2;
+        h1 = func_00104E20((u8 *)b + b->size * e[i].idx, 0x3FFC, 1);
+        break;
+    default:
+        h1 = 0;
+        break;
+    }
+    tex = func_00107000(h0, h1);
+    u = D_0038D800[k][0];
+    p = func_00105C70(tex, 0);
+    c0 = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a0, 0x3F800000);
+    c1 = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a1, 0x3F800000);
+    uu = CS_UV(u);
+    p[4] = c0;
+    p[7] = c1;
+    p[10] = c0;
+    p[13] = c1;
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[8] = SCE_GS_SET_UV(uu, 8);
+    p[11] = SCE_GS_SET_UV(8, CS_UV(t->h - 1));
+    p[14] = SCE_GS_SET_UV(uu, CS_UV(t->h - 1));
+    p[6] = SCE_GS_SET_XYZ(CS_SPX(r[0]), CS_SPY(CS_SY(r[1])), 0xFFFE);
+    w = (f32)u * s;
+    p[9] = SCE_GS_SET_XYZ(CS_SPX(r[0] + w), CS_SPY(CS_SY(r[1])), 0xFFFE);
+    p[12] = SCE_GS_SET_XYZ(CS_SPX(r[0]), CS_SPY(CS_SY(r[1] + r[3])), 0xFFFE);
+    p[15] = SCE_GS_SET_XYZ(CS_SPX(r[0] + w), CS_SPY(CS_SY(r[1] + r[3])), 0xFFFE);
+    func_00105D10(p, 1);
+    p = func_00105C70(tex, 0);
+    p[4] = c1;
+    p[7] = c0;
+    p[10] = c1;
+    p[13] = c0;
+    p[5] = SCE_GS_SET_UV(uu, 8);
+    p[8] = SCE_GS_SET_UV(CS_UV(t->w - 1), 8);
+    p[11] = SCE_GS_SET_UV(uu, CS_UV(t->h - 1));
+    p[14] = SCE_GS_SET_UV(CS_UV(t->w - 1), CS_UV(t->h - 1));
+    p[6] = SCE_GS_SET_XYZ(CS_SPX(r[0] + w), CS_SPY(CS_SY(r[1])), 0xFFFE);
+    p[9] = SCE_GS_SET_XYZ(CS_SPX(r[0] + r[2]), CS_SPY(CS_SY(r[1])), 0xFFFE);
+    p[12] = SCE_GS_SET_XYZ(CS_SPX(r[0] + w), CS_SPY(CS_SY(r[1] + r[3])), 0xFFFE);
+    p[15] = SCE_GS_SET_XYZ(CS_SPX(r[0] + r[2]), CS_SPY(CS_SY(r[1] + r[3])), 0xFFFE);
+    func_00105D10(p, 1);
+}
 
 /* func_002A9CB0 (0x7C0, VU0; batch 85): the panels of the list screen - the previous / next
    character by W.dir, the current one, the frame; in the list phases a blinking layer (alpha
@@ -234,9 +317,6 @@ INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002A9410);
    images, the mode label (uv row by the game mode), the arrow sprites by W.f1DA, the help
    line by phase. The current character's index is read through a block-local `CsWork *const`
    (the original rebuilds &W there: lui / addiu, cur + base). */
-/* GS sprite coordinates (ScenePreBattle.c PB_X / PB_Y) */
-#define CS_SPY(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
-#define CS_SPX(v) ((v) * 16 + 0x7000)
 #define CS_SPRITE(tex, u0, u1)                                                              \
     {                                                                                       \
         u64 *q = func_00105980(func_00107040(D_004E3078[0], tex), 0);                       \

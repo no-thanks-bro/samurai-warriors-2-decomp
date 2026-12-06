@@ -324,9 +324,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00300360,0x00300B80,.text,mwcc,tu_00300360,low,start: next to functions with no bonding evidence; end: low; 8 funcs
 0x00300B80,0x00301FC0,.text,mwcc,tu_00300B80,low,start: next to functions with no bonding evidence; end: low; 20 funcs
 0x00301FC0,0x00302200,.text,mwcc,tu_00301FC0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x00302200,0x00304700,.text,mwcc,tu_00302200,low,start: next to functions with no bonding evidence; end: low; 39 funcs
-0x00304700,0x00304880,.text,mwcc,tu_00304700,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: low; 6 funcs
-0x00304880,0x00305AE0,.text,mwcc,tu_00304880,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 20 funcs
+0x00302200,0x00305AE0,.text,mwcc,tu_00302200,low,start: next to functions with no bonding evidence; end: medium; 65 funcs; merged by hand in batch 101 (was tu_00302200 0x302200-0x304700 + tu_00304700 0x304700-0x304880 + tu_00304880 0x304880-0x305AE0: 0x304AB0 keeps a1 across its call of func_003024E0; docs/notes/batch97.md section Unit boundary)
 0x00305AE0,0x003077F0,.text,mwcc,tu_00305AE0,medium,"start: gap between two bonded units [data interleaves: bss,sbss]; end: medium; 17 funcs"
 0x003077F0,0x00307DB0,.text,mwcc,tu_003077F0,low,"start: gap between two bonded units [data interleaves: bss,rodata,sbss]; end: low; 9 funcs"
 0x00307DB0,0x00307DD0,.text,mwcc,tu_00307DB0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
@@ -866,7 +864,7 @@ start,end,section,compiler,name,confidence,evidence
 0x005D3010,0x005E4B40,.bss,mwcc,HorseModel.c,medium,3 unit-private items in monotone chain
 0x005E4B40,0x005E7100,.bss,mwcc,tu_002F3C20,low,4 unit-private items in monotone chain
 0x005E7100,0x005EBF10,.bss,mwcc,tu_002F9D10,medium,240 unit-private items in monotone chain
-0x005EBF10,0x005EC590,.bss,mwcc,tu_00304880,low,12 unit-private items in monotone chain
+0x005EBF10,0x005EC590,.bss,mwcc,tu_00302200,low,12 unit-private items in monotone chain; renamed from tu_00304880 in batch 101 (units merged)
 0x005EC590,0x005EC5DC,.bss,mwcc,tu_0030C0C0,low,4 unit-private items in monotone chain
 0x005EC5DC,0x005EC5E0,.bss,mwcc,BriefingCmnParts.c,low,1 unit-private items in monotone chain
 0x005EC5E0,0x005EC684,.bss,mwcc,saveload.c,low,17 unit-private items in monotone chain

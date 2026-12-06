@@ -4,10 +4,11 @@
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
    docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 41 of 51 functions MATCH, 31,008 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
-   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0; batch 85: +0x2D6CB0; batch 97: +0x2DAAA0); 4 parked
-   (func_002CF4C0, func_002D1A40, func_002D48F0, func_002D9EA0: nonmatching/ScenePreBattle/),
-   6 not attempted (all 0x5A0 bytes or more). Every C function is global except func_002D2CF0
+   Status: 42 of 51 functions MATCH, 33,312 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
+   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0; batch 85: +0x2D6CB0; batch 97: +0x2DAAA0; batch
+   101: +0x2D0070); 5 parked (func_002CF4C0, func_002D0970, func_002D1A40, func_002D48F0,
+   func_002D9EA0: nonmatching/ScenePreBattle/), 4 not attempted (all 0x5A0 bytes or more;
+   func_002D3850 was looked at in batch 101: its 4x4 matrix copies, docs/notes/batch101.md). Every C function is global except func_002D2CF0
    (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
    register across the call); outside callers: StatePreBattle (asm) for most
    (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
@@ -106,7 +107,10 @@ typedef struct {
     u8 pad2E12[0x4340 - 0x2E12];
     GsPlayer pl[2];             /* 0x4340 */
     PbMine f43D0[2];            /* 0x43D0 */
-    u8 pad43E0[0x4508 - 0x43E0];
+    u8 pad43E0[0x44D8 - 0x43E0];
+    int f44D8[3];               /* 0x44D8 a value per unit kind, D_004E2F84 of them set (func_002D0070;
+                                   sc_ctrl.c func_00182B70 sums them) */
+    u8 pad44E4[0x4508 - 0x44E4];
     u8 f4508[3];                /* 0x4508 per unit kind (PbUnit.f79): set = left out (func_002CEF70) */
 } PbGs;
 #define PGS ((PbGs *)&D_004DEAB0)
@@ -363,7 +367,7 @@ void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);  /* 
 
 /* ---- this unit, defined later or still asm ---- */
 
-void func_002D0070(int x, int y, int z);
+void func_002D0070(int x, int y, int k);
 void func_002D0970(int x, int y, int z, int w, u8 a, PbTeam *t);
 void func_002D1A40(void);
 void func_002D4CE0(CpBuf *b, PbPos *t, u8 n, u8 *sel, int k);
@@ -650,7 +654,95 @@ void func_002CFE10(int x, int y, int z, int k, u8 alpha)
     func_00314A80(x + 0x6C, y + 5, 0x10, k, 0, v);
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D0070);
+/* func_002D0070 (0x900; batch 101): the unit-strength bar - a three-piece frame (texture 0x3F22)
+   and three coloured pieces 108 pixels wide in all, the widths by the units' values
+   PGS->f44D8[i] (0 past the count D_004E2F84) over their sum, a left-out unit (f4508) gets
+   none: blue from the left, red after it, orange from the right. Matching forms: `int w[3]`
+   (the original reads the uninitialised w[1] / w[2] from their frame slots at entry: no
+   width is set when both units 1 and 2 are left out), the flag test indexed `[(u32)i]` (no
+   pointer IV, rule B), `long` locals for the x words computed before a division's zero check
+   (xm, xr, xl), and a separate counter j for the draw loop (with i the counter and the
+   pointer IV swap s0 / s1). */
+extern u64 D_004E3070[];    /* cmnparts.c's work block (CpTex.h[0]): a texture handle */
+extern u32 D_004E2F84[];    /* the number of set PGS->f44D8 values (sc_ctrl.c) */
+void func_00105910(u64 *p, u64 tex, int a); /* texture header (MiniMap.c) */
+static inline int pb_unit(u32 i)
+{
+    return i >= D_004E2F84[0] ? 0 : PGS->f44D8[i];
+}
+#define PB_BARQ(q, rgba, u0, u1, x0, y0, x1, y1)                                        \
+    q = func_00105980(0x3F, 0);                                                         \
+    func_00105910(q, func_00107040(D_004E3070[0], 0x3F22), 0);                          \
+    q[4] = rgba;                                                                        \
+    q[5] = u0;                                                                          \
+    q[7] = u1;                                                                          \
+    q[6] = SCE_GS_SET_XYZ(PB_X(x0), PB_Y(y0), 0xFFFE);                                  \
+    q[8] = SCE_GS_SET_XYZ(PB_X(x1), PB_Y(y1), 0xFFFE);
+//@ func_002D0070 0x2d0070
+void func_002D0070(int x, int y, int k)
+{
+    u64 *p[6];
+    int w[3];
+    f32 sum;
+    int i;
+    int sy = PB_SY(y);
+    long xm;
+    long xr;
+    long xl;
+    int j;
+
+    PB_BARQ(p[0], SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000), 0x0B081308, 0x0C0813E8,
+            x, sy, x + 0xE, sy + 0x12);
+    PB_BARQ(p[1], SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000), 0x0B0813E8, 0x0C0814A8,
+            x + 0xE, sy, x + 0x7A, sy + 0x12);
+    PB_BARQ(p[2], SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000), 0x0B0814A8, 0x0C081588,
+            x + 0x7A, sy, x + 0x88, sy + 0x12);
+    sum = 0.0f;
+    for (i = 0; i < 3; i++) {
+        if (!PGS->f4508[(u32)i]) {
+            sum += pb_unit(i);
+        }
+    }
+    w[0] = 108.0f * pb_unit(0) / sum;
+    if (!PGS->f4508[1] && !PGS->f4508[2]) {
+        w[1] = 108.0f * pb_unit(1) / sum;
+        w[2] = 108 - w[1] - w[0];
+    } else if (!PGS->f4508[1] && PGS->f4508[2]) {
+        w[1] = 108 - w[0];
+        w[2] = 0;
+    } else if (PGS->f4508[1] && !PGS->f4508[2]) {
+        w[1] = 0;
+        w[2] = 108 - w[0];
+    }
+    sy = PB_SY(y + 3);
+    p[3] = func_00105980(0x3F, 0);
+    func_00105910(p[3], func_00107040(D_004E3070[0], 0x3F22), 0);
+    p[3][4] = SCE_GS_SET_RGBAQ(0x30, 0x4C, 0xE0, 0x80, 0x3F800000);
+    p[3][5] = 0x0B081008;
+    p[3][7] = 0x0C081078;
+    p[3][6] = SCE_GS_SET_XYZ(PB_X(x + 0xE), PB_Y(sy), 0xFFFE);
+    xm = PB_X(w[0] + (x + 0xE));
+    p[3][8] = SCE_GS_SET_XYZ(xm, PB_Y(sy + 7), 0xFFFE);
+    p[5] = func_00105980(0x3F, 0);
+    func_00105910(p[5], func_00107040(D_004E3070[0], 0x3F22), 0);
+    xr = PB_X(x + 0x7A - w[2]);
+    p[5][4] = SCE_GS_SET_RGBAQ(0xD6, 0x8C, 0x04, 0x80, 0x3F800000);
+    p[5][5] = 0x0B081008;
+    p[5][7] = 0x0C081078;
+    p[5][6] = SCE_GS_SET_XYZ(xr, PB_Y(sy), 0xFFFE);
+    p[5][8] = SCE_GS_SET_XYZ(PB_X(x + 0x7A), PB_Y(sy + 7), 0xFFFE);
+    p[4] = func_00105980(0x3F, 0);
+    func_00105910(p[4], func_00107040(D_004E3070[0], 0x3F22), 0);
+    p[4][4] = SCE_GS_SET_RGBAQ(0x84, 0x08, 0x00, 0x80, 0x3F800000);
+    p[4][5] = 0x0B081008;
+    p[4][7] = 0x0C081078;
+    p[4][6] = SCE_GS_SET_XYZ(xm, PB_Y(sy), 0xFFFE);
+    xl = PB_X(w[1] + (w[0] + (x + 0xE)));
+    p[4][8] = SCE_GS_SET_XYZ(xl, PB_Y(sy + 7), 0xFFFE);
+    for (j = 0; j < 6; j++) {
+        func_00105A20(p[j], k);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D0970);
 

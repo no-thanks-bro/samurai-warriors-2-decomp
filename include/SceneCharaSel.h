@@ -12,6 +12,14 @@ void func_002AF330(void);
 void func_002AF3A0(void);
 void func_002AF460(void);
 void func_002AF680(void);
+/* batch 101 (StateShop.c func_002DD770): cursor steps, choose k, the phase switch, phase,
+   per-frame step */
+void func_002AD520(void);
+void func_002AD730(void);
+void func_002AD940(int k);
+void func_002ADEE0(int k);
+u8 func_002AF320(void);
+void func_002AF4B0(void);
 
 /* the unit's cmnparts wrapper: image i at rectangle r, alpha a; c / b go to the callee in
    the opposite order (SceneMugenSel.c) */

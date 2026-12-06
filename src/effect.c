@@ -7,6 +7,7 @@
 #include "effect.h"
 #include "MotionManager.h" /* func_0017A1F0 (MmCam), batch 67 */
 #include "tu_00257480.h" /* func_00257940 / 8710 / 8760 / 88C0 / 8940, batch 99 */
+#include "tu_00234E40.h" /* func_002359A0 / 5C00 / 5C60 / 5E60 / 6320 / 6560, batch 101 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
@@ -160,7 +161,6 @@ typedef struct { u8 pad0[0x40]; u32 f40; } FxObj;
 void func_001C6870(void);
 void func_0034B080(void);
 void func_00223080(void);
-void func_00235C00(void);
 int func_001C75D0(void *o);  /* 0 = finished (func_001C7760 then frees the node) */
 void func_001C7890(FxN1 *n);
 void func_001C7970(FxN2 *n);
@@ -175,7 +175,6 @@ int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f);
 void func_0034A9B0(void);  /* called in a row by func_001C6AB0 */
 void func_00210E40(void);
 void func_00222F60(void);
-void func_002359A0(void);
 void func_002ECBE0(void);
 void func_00249C70(void);
 void func_002F4DD0(void);
@@ -184,7 +183,6 @@ void func_0034AB30(void);  /* called in a row by func_001CFA50 */
 void func_002118E0(void);
 void func_002181C0(void);
 void func_002230E0(void);
-void func_00235C60(void);
 void func_001CF860(void);
 void func_001C7760(void);  /* draws the group selected by SPR 0xD60 */
 void func_001CB250(FxLists *l, Fx524F30 *n);
@@ -237,9 +235,6 @@ extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
 u32 *func_001D0F10(u32 *p, void *node, int f);
 u32 *func_001D3420(u32 *p);
 u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
-u32 *func_00235E60(void *p, int a, int b);  /* packet builders used by func_001D02B0 */
-u32 *func_00236320(u32 *p);
-u32 *func_00236560(u32 *p, int id);
 u32 *func_002ECEE0(u32 *p, FxView *v, int idx, f32 f);
 extern void *D_0039C584;  /* .sbss, cleared by func_001CDB60 (with D_0039C57C / 588) */
 extern void *D_0039C580;

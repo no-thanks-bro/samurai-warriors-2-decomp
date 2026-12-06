@@ -23,7 +23,7 @@ Next free batch number: **105**.
 
 ## Real-build lane
 
-### [ ] 101 | real build | promote tu_00234E40, merge tu_00302200 / tu_00304700 / tu_00304880, large functions
+### [x] 101 | real build | promote tu_00234E40, merge tu_00302200 / tu_00304700 / tu_00304880, large functions
 
 1. Promote `staging/tu_00234E40.c` with `tools/promote.py`, following the promotion list
    of `docs/notes/batch100.md` (the `config/units.csv` row goes between StatePreBattle
