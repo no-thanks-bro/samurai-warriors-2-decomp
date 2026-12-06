@@ -147,7 +147,7 @@ solved, residuals.
 Commit: `tools/commit_batch.sh study 102 "<what>" staging/fixes` (leave `staging/fixes`
 out if there is no fix file).
 
-### [ ] 104 | harness-only | the front of tu_00302200 from scratch (staging)
+### [x] 104 | harness-only | the front of tu_00302200 from scratch (staging)
 
 Needs: 101 ticked (it merges tu_00302200 / tu_00304700 / tu_00304880 into one C unit,
 `src/tu_00302200.c`, text 0x302200–0x305AE0, and writes func_003024E0 as C; if its notes
