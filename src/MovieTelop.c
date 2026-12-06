@@ -3,8 +3,8 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Movie subtitles ("telop"): text blocks loaded from LINKDATA BNS 0x9D7 + n (mode 1) and
    0xA1E + n (mode 2), "[text:ruby]" groups, two lines laid out centred at y 0x194.
-   Status: 14/16 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: func_001F0E30 and
-   func_001F1960 (parked, nonmatching/MovieTelop/). func_001F11E0 / func_001F1D30: batch 7.
+   Status: 15/16 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: func_001F1960
+   (parked, nonmatching/MovieTelop/). func_001F0E30: batch 102's fix, applied in batch 103. func_001F11E0 / func_001F1D30: batch 7.
    See docs/notes/batch5.md, docs/notes/batch7.md.
 
    Data of this unit:
@@ -63,6 +63,11 @@ extern u32 D_00582DD0[];   /* line count */
 extern u32 D_00582DD4[];   /* next line (from 1) */
 extern int D_00582DD8[];
 extern int D_00582DDC[];
+/* the labels func_001F0E30's relocations use inside D_00582B90 (batch 102) */
+extern u8 D_00582DC0[];
+extern u8 D_00582DC1[];
+extern int D_00582DA0[];
+extern int D_00582DA4[];
 #define TL ((TelopLayout *)D_0039C5E4)
 
 /* func_001471D0: font.h (batch 73) */
@@ -198,8 +203,77 @@ void func_001F0E10(void)
     D_0039C5EC = NULL;
 }
 
-/* PARKED: nonmatching/MovieTelop/func_001F0E30.c (96.2%, batch 42: parse-loop reload solved; left: buf / DD8 colouring, the cnt[0] / cnt[1] store pair) */
-INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F0E30);
+/* func_001F0E30: batch 102 (a named offset local ranks before the unnamed CSE value of the
+   base load; `line = 0` before the cnt pair) */
+//@ func_001F0E30 0x1F0E30
+void func_001F0E30(void)
+{
+    int off = D_00582DD8[0];
+    int len = 1;
+    int *hdr = (int *)((u8 *)D_0039C5EC + (off & ~3));
+    u8 *str;
+    u8 *q;
+    int i;
+    int j;
+    u8 line;
+    u8 c;
+    u8 *pc;
+
+    D_00582DA0[0] = hdr[0];
+    D_00582DA4[0] = hdr[1];
+    str = (u8 *)D_0039C5EC + D_00582DDC[0];
+    D_00582DD8[0] = off + 8;
+    for (q = str; *q; q++) {
+        len++;
+    }
+    D_00582DDC[0] += len;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 22; j++) {
+            D_00582B90.e[i][j].text = NULL;
+            D_00582B90.e[i][j].ruby = NULL;
+        }
+    }
+    line = 0;
+    D_00582DC0[0] = 0;
+    D_00582DC1[0] = 0;
+    if (*str != '[') {
+        D_00582B90.e[0][0].text = str;
+        D_00582DC0[0]++;
+    }
+    while (*str) {
+        c = *(volatile u8 *)str;
+        if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xEF) || (c >= 0xFA && c <= 0xFC)) {
+            str += 2;
+        } else if (c == 0xF0) {
+            str += 2;
+        } else if (c == '[') {
+            *str++ = 0;
+            D_00582B90.e[line][D_00582B90.cnt[line]].text = str;
+        } else if (c == ':') {
+            *str++ = 0;
+            D_00582B90.e[line][D_00582B90.cnt[line]].ruby = str;
+        } else if (c == ']') {
+            *str++ = 0;
+            pc = &D_00582B90.cnt[line];
+            (*pc)++;
+            if (*str != '[' && *str != ']' && *str != 0 && *str != 0x0A) {
+                D_00582B90.e[line][*pc].text = str;
+                (*pc)++;
+            }
+        } else if (c == 0x0A) {
+            *str++ = 0;
+            line++;
+            if (*str != '[' && *str != ']' && *str != 0 && *str != 0x0A) {
+                D_00582B90.e[line][D_00582B90.cnt[line]].text = str;
+                D_00582B90.cnt[line]++;
+            }
+        } else {
+            str++;
+        }
+    }
+    func_001F1540();
+    D_00582DD4[0]++;
+}
 
 /* per-frame update of mode 1 (called by func_001F0D00 with the movie frame t): draws the two
    lines between f210 and f214, fading over 6 frames at both ends; past f214 loads the next */

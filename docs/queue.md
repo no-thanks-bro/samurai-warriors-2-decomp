@@ -73,7 +73,7 @@ Next free batch number: **105**.
 Batch 102 (study) works on scratch copies; nothing of it is in your paths.
 Commit: `tools/commit_batch.sh build 101 "<what>" staging/tu_00234E40.c`.
 
-### [ ] 103 | real build | apply the temps study's fixes, the stack-slot lead, loop-guard and large functions
+### [x] 103 | real build | apply the temps study's fixes, the stack-slot lead, loop-guard and large functions
 
 Needs: 101 and 102 ticked.
 

@@ -46,7 +46,7 @@ typedef struct {
     u8 padA[0x10 - 0xA];
     u8 f10[8];          /* 0x10 copied to FldCell f18 */
     u8 f18[5];          /* 0x18 5 x 5 sub-cells: bit col of byte row = blocked (tu_0021DBE0.c) */
-    u8 pad1D;
+    u8 f1D;             /* 0x1D number of 16-byte entries at f1E (tu_00236970 0x238780) */
     u16 f1E;            /* 0x1E index of a 16-byte entry at StageHdr f5C */
     u8 pad20[0x28 - 0x20];
     FldBits f28[8];     /* 0x28 one per direction (func_0018FCA0) */
@@ -63,7 +63,8 @@ typedef struct {
     u8 f14[3];          /* 0x14 cleared at set-up */
     u8 f17;             /* 0x17 set from the StageHdr f10 pairs (func_0018D230) */
     u8 f18[8];          /* 0x18 bit bytes per direction (D_003775E0 masks; 0x11 = open) */
-    u8 pad20[0x80 - 0x20];
+    u8 f20[11][8];      /* 0x20 per neighbour k (D_0037C460[k]): min byte per entry (tu_00236970 0x238780) */
+    u8 pad78[0x80 - 0x78];
 } FldCell;
 
 u16 func_0018F9E0(StageHdr *h, FldQ *q);         /* (tu_0021DBE0.c; batch 95) */

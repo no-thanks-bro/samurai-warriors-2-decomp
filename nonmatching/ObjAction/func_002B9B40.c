@@ -1,3 +1,10 @@
+/* 2026-12-06 batch 103: batch 98's merge lead for the spilled parameter a0 (2 runs, 8 forms):
+   a copy `g = a0` in both arms of the first if (end of both arms, or start of one / end of the
+   other) gives g a 4-byte home at 0xAC and pushes x0 to 0xB0 (49 bad); `int g = a0` at
+   function scope, in the y loop or in the x loop, a K&R definition and an inline taking a0:
+   unchanged (20 bad, a0 at 0xBC) or worse. The merge rule that matched StgTexture 0x1FDAA0
+   (a block-local taking two values on two arms, copied into the result after them) needs a
+   value with two different definitions; a parameter has only one. Still open. */
 /* 2026-11-28 batch 39: pragma sweep (opt_propagation / opt_strength_reduction / opt_loop_invariants off and combinations; 1 run) - no gain (best 20 bad = unchanged, with strength reduction off; propagation off 45). */
 /* func_002B9B40 - NON-MATCHING (ObjAction.c, batch 5, promoted in batch 7).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/ObjAction/func_002B9B40.c --diff

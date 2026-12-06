@@ -1,11 +1,11 @@
 /* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
    Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. Status: 38/51 MATCH with the harness defaults. VU0 functions use
+   tools/mwcc_try.py. Status: 39/51 MATCH with the harness defaults. VU0 functions use
    include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 parked;
    0x1FB080 / 0x1FE170 have a VU0 block with C instructions inside = class D, parked on
    sight; 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50, 0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE660 not
    attempted yet). Parked attempts in nonmatching/StgTexture/: func_001FCB90 (register
-   colouring), func_001FDAA0 (stack slot), func_001FE330 (min.s colouring).
+   colouring), func_001FE330 (min.s colouring); func_001FDAA0 matched in batch 103.
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
    to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
    object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
@@ -711,8 +711,53 @@ void func_001FD8E0(Obj70 *o, void *sel) {
     }
 }
 
-/* func_001FDAA0 (Obj70 *o): 96.7%, stack-slot residual; attempt in nonmatching/StgTexture/. */
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FDAA0);
+/* func_001FDAA0 (Obj70 *o), K&R definition (func_001FDC90 calls it without an argument).
+   The stack slot of the spilled return value (0xD0, the bottom of its 16-byte area; a plain
+   `ret = p` / `ret = NULL` gave a 4-byte home at 0xDC): a block-local r takes p or NULL on the
+   two arms and is copied into ret after them - a value merging two named variables gets a
+   16-byte allocator slot at +0 (batch 98's lead, matched in batch 103). */
+//@ func_001FDAA0 0x1FDAA0
+void *func_001FDAA0(o)
+    Obj70 *o;
+{
+    Rec2081F0 *s = func_002081F0(o->f54);
+    u16 *p = s->e;
+    int sel = 0xFFFF;
+    void *ret = NULL;
+    u32 i;
+    u32 n;
+    u8 a;
+    u8 b;
+    u8 *k;
+    u8 *q;
+    u32 j;
+    for (i = 0; i < s->f4; i++, p = func_002082B0(p)) {
+        n = func_00210670(*p);
+        a = func_001FD7C0(o, p);
+        b = func_001FD5F0(o, p);
+        if (n) {
+            o->f65 |= b;
+            o->f64 |= a;
+            if (a != 0 || (b & ~0x80)) {
+                k = func_00210650(*p);
+                q = func_00210690(*p);
+                for (j = 0; j < n; j++, k += 0x20) {
+                    void *r;
+                    o->f5C |= 1 << i;
+                    if (q[j] == 4 && sel == 0xFFFF) {
+                        sel = func_001FD490(o, p, k, a || (b & 4));
+                        r = p;
+                    } else {
+                        func_001FD490(o, p, k, a || (b & 4));
+                        r = NULL;
+                    }
+                    ret = r;
+                }
+            }
+        }
+    }
+    return ret;
+}
 
 //@ func_001FDC90 0x1fdc90
 int func_001FDC90(Obj70 *o) {

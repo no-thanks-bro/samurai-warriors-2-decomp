@@ -4,10 +4,10 @@
    docs/notes/batch41.md, batch43.md, batch46.md; func_002E9140 matched by the select study
    (docs/notes/select_study.md), applied in batch 55.
 
-   Parked (best attempts as --variants files in nonmatching/ModelSugo6/): func_002E64B0
-   (func_002E7080 matched in batch 77 from batch 76's fix). func_002E6690 is blocked by
-   func_002E64B0, func_002E67E0 by
-   func_002E6690 (draft in nonmatching/ModelSugo6/func_002E67E0.c).
+   func_002E7080 matched in batch 77 from batch 76's fix; func_002E64B0 (batch 102's fix),
+   func_002E6690 and func_002E67E0 matched in batch 103 (a chain of same-unit static callees:
+   each caller keeps a value in a register across its call). Still asm: func_002E6990
+   (hand-written VU0 code). Parked (nonmatching/ModelSugo6/): none.
 
    Data the C emits (.rodata, units.csv range 0x38F080-0x38F0C0): jtbl 0x38F080 (0x30,
    func_002E76F0) and "ModelSugo6.c" 0x38F0B0 (0xD, func_002E8A90). Data of this unit used
@@ -253,11 +253,26 @@ void func_002E6460(int i) {
     D_005C5C30.a[i] = 0;
 }
 
-/* func_002E64B0: NON-MATCHING, best attempt in nonmatching/ModelSugo6/func_002E64B0.c */
-INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E64B0);
+/* func_002E64B0: static - only func_002E6690 / func_002E6990 call it, and 0x2E6690 keeps f3
+   across the call (batch 102 fix: the last compare returned as a value). */
+//@ func_002E64B0 0x2E64B0
+static int func_002E64B0(f32 a) {
+    f32 t;
+    if (!(0.0017453294f <= fabsf_m(a))) {
+        return 1;
+    }
+    t = fabsf_m(a);
+    if (!(0.0017453294f <= fabsf_m(1.5707964f - t))) {
+        return 1;
+    }
+    t = fabsf_m(a);
+    return 0.0017453294f > 3.1415927f - t;
+}
 
+/* static: only func_002E67E0 calls it. Parameter order (f32 *p, f32 a) - both orders
+   compile to the same code here, the caller needs the pointer first (batch 103). */
 //@ func_002E6540 0x2E6540
-int func_002E6540(f32 a, f32 *p) {
+static int func_002E6540(f32 *p, f32 a) {
     f32 d = 0.7853982f - fabsf_m(a);
     if (!(0.2617994f <= fabsf_ee(d))) {
         *p *= -1.2f + 0.2f * fabsf_ee(d) / 0.2617994f;
@@ -277,13 +292,50 @@ int func_002E6540(f32 a, f32 *p) {
     return 0;
 }
 
-/* func_002E6690: asm -- BLOCKED by func_002E64B0 (parked): it keeps f3 (the argument)
-   live across `jal func_002E64B0`, so 0x2E64B0 must be a static C function first. */
-INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E6690);
-/* func_002E67E0: BLOCKED by func_002E6690 - it keeps its argument in a1 across the calls of
-   func_002E6540 and func_002E6690, so both must be static C above it (draft:
-   nonmatching/ModelSugo6/func_002E67E0.c) */
-INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E67E0);
+/* func_002E6690: static (only func_002E67E0 calls it); it keeps f3 (the argument) live
+   across `jal func_002E64B0`, which needs that callee as a static C function above it
+   (batch 103: matched at the first run once 0x2E64B0 was static; one if / else-if chain
+   with a result variable, the early-return form adds a branch per arm). */
+//@ func_002E6690 0x2E6690
+static f32 func_002E6690(f32 a) {
+    f32 r;
+    if (func_002E64B0(a)) {
+        r = 0.0f;
+    } else if (!(0.7853982f <= fabsf_ee(a))) {
+        r = 0.1f * -a;
+    } else if (!(2.3561945f <= fabsf_ee(a))) {
+        if (0.0f < a) {
+            r = 0.1f * (1.5707964f - a);
+        } else {
+            r = 0.1f * (-1.5707964f - a);
+        }
+    } else if (0.0f < a) {
+        r = 0.1f * (3.1415927f - a);
+    } else {
+        r = 0.1f * (-3.1415927f - a);
+    }
+    return r;
+}
+/* func_002E67E0: keeps its argument in a1 across the calls of func_002E6540 and
+   func_002E6690, so both are static C above it; global, the asm func_002E6990 calls it.
+   Its last miss (the first lwc1 read p through a0, the original through the a1 copy) was
+   func_002E6540's parameter order: `(f32 *p, f32 a)` - the pointer argument is evaluated
+   first, so a0 is overwritten before the float load (batch 103). */
+//@ func_002E67E0 0x2E67E0
+void func_002E67E0(SgObjA *p) {
+    if (!func_002E6540(&p->f190.x, p->f1C0.x)) {
+        p->f190.x = func_002E6690(p->f1C0.x);
+    }
+    p->f190.x = wrap_h(p->f190.x);
+    if (!func_002E6540(&p->f190.y, p->f1C0.y)) {
+        p->f190.y = func_002E6690(p->f1C0.y);
+    }
+    p->f190.y = wrap_h(p->f190.y);
+    if (!func_002E6540(&p->f190.z, p->f1C0.z)) {
+        p->f190.z = func_002E6690(p->f1C0.z);
+    }
+    p->f190.z = wrap_h(p->f190.z);
+}
 INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E6990);
 
 //@ func_002E6EA0 0x2E6EA0
