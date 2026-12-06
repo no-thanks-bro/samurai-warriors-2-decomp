@@ -1,4 +1,4 @@
-/* tu_00257480 -- 0x257480-0x258A10 (11 functions). Staging file (batch 98).
+/* tu_00257480 -- 0x257480-0x258A10 (11 functions). Written in staging (batch 98), promoted in batch 99.
    Hit / weapon effects by table: func_00257A50 (called by tu_001B2E80 with an id 0..0x82, the
    position, the direction and the character) starts up to two effect.c records from the id's
    rows of the .rodata tables 0x389D80-0x38AD40, plus a third one or three placed 120 degrees
@@ -11,13 +11,14 @@
    - 64 pooled vectors D_005A4B20[64] with the used bytes D_005A4F20[64]: alloc
      func_00257480, free func_00258710 (effect.c too); func_00258570 (tu_001B2E80) moves the
      position / direction of up to two records and a slot into the pool.
-   Notes: docs/notes/batch98.md. */
+   Notes: docs/notes/batch98.md, docs/notes/batch99.md. */
 
 #include "common.h"
 #include "types.h"
 #include "macros.h"         /* SPR */
 #include "effect.h"         /* func_001CECA0, func_001CE7B0, func_001D2E10 */
 #include "vu0.h"
+#include "tu_00257480.h"
 
 /* ---- types ---- */
 
@@ -114,9 +115,6 @@ int func_002ECC40(u8 k, void *m);                       /* tu_002ECBE0 */
 void func_002ECD50(int idx);                            /* tu_002ECBE0 */
 void func_002ECDB0(u32 idx, void *m);                   /* tu_002ECBE0 */
 u32 *func_002ECEE0(u32 *p, void *v, int idx, f32 f);    /* tu_002ECBE0 */
-
-/* ---- this unit ---- */
-void func_00258710(u32 k);
 
 /* ---- functions ---- */
 
@@ -264,8 +262,8 @@ void func_00257940(void) {
     }
 }
 
-/* func_00257A50: asm -- PARKED at 99.4% (only the stack slot of the parameter pb differs),
-   staging/nonmatching/tu_00257480/func_00257A50.c */
+/* func_00257A50: NON-MATCHING (at 99.4% (only the stack slot of the parameter pb differs)), best attempt in nonmatching/tu_00257480/func_00257A50.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00257480", func_00257A50);
 
 //@ func_00258570 0x258570
 void func_00258570(HxFx *a, HxFx *b, HxSlot *c) {

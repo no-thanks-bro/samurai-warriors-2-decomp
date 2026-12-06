@@ -9,7 +9,7 @@
    D_0038A5C0[id] (ids 0x65 / 0x69: three copies 120 degrees apart around dir), then
    func_00222FF0(D_0038AB90[id], pos) unless 7 and, for players on screen,
    func_00235B70(D_0038AC20[id]) unless 0x1F or camera 1's flag bit is set.
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00257480.c --variants staging/nonmatching/tu_00257480/func_00257A50.c --diff
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00257480.c --variants nonmatching/tu_00257480/func_00257A50.c --diff
    Exact: all code and registers. Left (diff class: stack slot only): the parameter pb is spilled
    to its 4-byte home at 0xEC (top of its 16-byte area); the original has a 16-byte slot at 0xE0
    (the docs/notes/research1.md section 8 residual).

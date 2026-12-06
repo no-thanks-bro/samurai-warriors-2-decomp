@@ -271,6 +271,7 @@ Shared declarations go to `include/`:
 | `include/Field.h` | (batch 95; also the older rows above) Field.c's stage cell types `FldQ` / `FldBits` / `FldInfo` (0x40; `f18[5]` from tu_0021DBE0) / `FldCell` (0x80), the inlines `fld_cell(h, c)` / `fld_rec(h, k)` and `u16 func_0018F9E0(StageHdr *, FldQ *)`, moved from Field.c (tu_0021DBE0.c had copies); Field.h now includes `types.h` (StageHdr) |
 | `include/tu_0021DBE0.h` | (batch 95, new; tu_0021DBE0.c includes it) `u8 *func_0021E060(u8 *c)` (sc_ubase.c had `int (s8 *)`; it only tests the result - same code) |
 | `include/MiniMap.h` | (batch 87, new; MiniMap.c includes it) `func_00218550(void *)` (asm; tu_00196E60.c), `func_00219AA0(int k, int on)`, `func_0021CB20(int st)`, `func_0021CBC0`, **`func_0021DA50(f32 dt)`** (StateBattle.c had `void (void)`; its func_001D9300 now passes `dt` - same code), `func_0021DB60` (StateBattle.c dropped its copies). The map objects stay types.h's `u8 D_0058DBA0[]`; MiniMap.c's `MnMap` is a cast view |
+| `include/tu_00257480.h` | (batch 99, new; tu_00257480.c includes it) the effect slot functions effect.c calls: `func_00257940` (init), **`func_00258710(u32 k)`** (effect.c had `int k`; the definition needs `sltiu`, effect.c's func_001C7970 still matches), `func_00258760`, `func_002588C0`, `u32 *func_00258940(u32 *p)` (effect.c dropped its copies). Not in it: `func_00257A50` / `func_00258570` (only the asm tu_001B2E80 calls them) |
 | `include/StgAmbient.h` | (batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Not in it: `func_002210F0` (asm; Stage.c has `void *`, the parked C returns `QVec *` - the header takes `QVec *` once it is C). `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view) |
 | `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
 | `include/cmnparts.h` | (batch 50) the UI-parts API of cmnparts.c: the pack types `CpEnt` / `CpBuf` + `CP_IMG(b, i)`, the 0x170-byte parts object `CpObj` (func_001AEA40), and 29 prototypes with widths pinned from the callees (docs/notes/batch50.md); batch 52: `func_001AFF60`, `func_001B2660`, `func_001B2840`, and `func_001B2AA0` / `func_001B2CC0` take `CpBuf *` first (docs/notes/batch52.md). Self-contained (no types.h): a QVec pointer is `void *`. BriefingCmnParts.c, SceneTitle.c and (batch 55) PartsSugo6.c use it; PartsSugo6's wrappers func_0028CD90 (`int a`) and func_0028D090 (`u8 *a`) follow the header's widths (docs/notes/batch55.md); batch 63: `func_001AF1F0(CpObj *, u16 c, int sel)` (asm; u16 from the callee's `andi 0xFFFF`, the parked `nonmatching/cmnparts/func_001AF1F0.c` defines it so; SceneTitle.c / ScenePreBattle.c pass u8 values and still match); batch 69: `CpBuf` has the tag `struct CpBuf` (SceneTitle.h declares `D_005C1B04` with it); batch 87: `extern u8 *D_00361E88[]` (the glyph width table, moved from cmnparts.c; ScenePreBattle.c 0x2D7E80) |
@@ -2665,6 +2666,70 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
 - *Register numbering (batch 96) does not reach temps*: RelayCamera 0x343800's CSE'd sums `x +
   w` / `y + h`, tu_00332E20 0x335220's `k` / `q` and Stage 0x194F50's temps did not move with
   declaration order (4 runs each); later-web forms move some registers but not to the original's.
+
+**tu_00257480 (batch 98; docs/notes/batch98.md; promoted in batch 99)**
+- *A 4-byte stack home at the top of its 16-byte area where the original has a 16-byte slot at
+  +0* (research1 §8, still open for parameters): a single named variable spilled across calls
+  gets its own 4-byte home (homes are laid out top-down next to the other locals); a value that
+  **merges two named variables at a join** gets a 16-byte allocator slot at +0, like the `sq`
+  spills. func_00257A50's pl moved from 0xCC to 0xC0 with `int p = f(o); ... if (c) pl = f(x);
+  else pl = p;` and nothing else changed (the copy after the if/else is propagated away; after
+  the inner if it adds a block). The parameter pb of the same function stays at 0xEC (parked
+  99.4%; `register`, a function-scope copy, `pa = pb` reuse did not move it). Probably the same
+  shape for func_001FDAA0's spilled return value.
+- *A record byte reached as `lui; addiu base; lb off(base)` at its use* (offset not folded into
+  `%lo`): a block-local pointer to the record, declared in the **innermost** block that holds the
+  test (`Chara *c1 = &D_00484350[1]; if (c1->b198_1)`); declared one level further out, the
+  `lui / addiu` is hoisted above the tests; the direct member and a cast view fold the offset.
+- *vu0ApplyMatrix with a constant matrix address and a0 = matrix, v1 = &t*: pass the matrix
+  through a block-local pointer (`{ QVec *cm = ((HxCam *)D_004C4130)[i].mC0; vu0ApplyMatrix(&t,
+  cm, pos); }`) - ItemModel's camera rule in another form; the direct argument swaps them.
+- *`flags | CONST | table[i]` with the table address set up before the constant*: load the table
+  word into a block-local first (`u32 f = D_0038A1A0[id].a; ... fl | 0x20000000 | f`); all 11
+  orders / groupings of the plain three-term OR give one of two wrong forms.
+- *A cull inline that itself calls an inline is not expanded at depth 2* (it became `jal
+  hx_clip_out`, 62%): write the test in the function as a materialised flag, `if (hx_clip_out(&t)
+  && !(n->f34 & 0x20)) c = 1; else c = 0;` (func_00257650).
+- *An lq / lbu register swap in the prologue*: declare and initialise the byte read first as a
+  real local (`int g = s->grp;` before the union copy `HxVU up = D_0036C6C0;`); the `.data` up
+  vector is batch 68's 3-member union, not a matrix.
+- *int, not u8, for byte-table values passed to calls* (kind / grp / lv of func_00257A50): a u8
+  local is re-masked with `andi 0xFF` after each call.
+- *A static C function whose only caller is asm* (func_00257520, called only by the parked asm
+  0x257A50): MWCC still emits the unreferenced static, and the build links the asm `jal` to it
+  (sha1 OK at the first build of batch 99).
+- `include/tu_00257480.h` (batch 99): the five functions effect.c calls; `func_00258710(u32 k)`
+  (effect.c had `int k`; the definition tests with `sltiu`, effect.c still matches).
+
+**font glyph draws (batch 99; docs/notes/batch99.md)** - five sprite-packet functions
+(func_00144340 / 0x144830 / 0x144C30 / 0x145060 / 0x145C30) with one inline `fn_tex` and one
+macro `FN_GLYPH_UV` shared by all.
+- *A texture choice whose two loads are one shared block*: an inline with early returns of the
+  first handle and one `return rec->clut;` at the end (`fn_tex`); an if/else chain assigning a
+  local gives one load per arm.
+- *A product computed twice where the loads are shared*: CSE of expressions runs before load
+  CSE / copy propagation, so `n = c->rec->cols * c->rec->rows;` is not merged with the same
+  product through the local `rec` (0x144C30 / 0x145060 / 0x145C30); through `rec` it is merged
+  (0x144340 / 0x144830).
+- *Locals re-read after a call where the original has no s-register for them*: assign them again
+  after the call (`code = c->code; rec = c->rec;`, 0x144340). Without it MWCC keeps them in
+  s-registers or reloads `c->rec` per branch and picks `div` over `divu`.
+- *u32 vs int UV locals*: u32 when the UV words are zero-extended (`dsrl32`, 0x144340); int in
+  the other four.
+- *`w + x` with x loaded first* (the register of x below that of w): read the operand loaded
+  first through a volatile view, `c->w + *(volatile int *)&c->x` (0x144340) or
+  `*(volatile int *)&c->w + (c->x + 1)` (0x145C30: w loaded first). The generic rule is
+  "Scheduling order of independent chains" above.
+- *A UV word after a loop that re-uses the loop's hoisted stack copy* (the original computes it
+  again): spell it differently, `(int)(((u32)u << 4) | 8)`. The loop-invariant packed word was
+  hoisted and spilled (`sq` / `lq`) because no s-register was free (0x145060 / 0x145C30).
+- *A colour product times the loop counter, alpha sign-extended like the products*:
+  `(int)c->col[0].a` (0x144C30).
+- *Loop locals x / y in s1 / s0*: assign x before y in the body (0x144C30 / 0x145060).
+- *Pointer and counter of one loop*: `for (i = 0, o = D_00361EA0; i < 8; i++, o++)` - the init
+  order sets the order of the two moves (0x145C30, `.data` table of 8 `{ int x, y; }` offsets).
+- *A packet word stored twice in a row*: write both stores; MWCC keeps a dead store to memory
+  (0x145060's p[4], first with colour 1's own alpha, then with 0x40).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

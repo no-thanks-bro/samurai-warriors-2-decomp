@@ -64,7 +64,7 @@ Next free batch number: **103**.
 Do NOT touch `staging/tu_00257480.c` (batch 98 is writing it).
 Commit: `tools/commit_batch.sh build 97 "<what>" staging/fixes`.
 
-### [ ] 99 | real build | promote tu_00257480, font's five glyph draws, large functions
+### [x] 99 | real build | promote tu_00257480, font's five glyph draws, large functions
 
 Needs: 97 and 98 ticked.
 

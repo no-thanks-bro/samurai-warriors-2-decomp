@@ -6,6 +6,7 @@
 #include "ModelManager.h"
 #include "effect.h"
 #include "MotionManager.h" /* func_0017A1F0 (MmCam), batch 67 */
+#include "tu_00257480.h" /* func_00257940 / 8710 / 8760 / 88C0 / 8940, batch 99 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
@@ -175,7 +176,6 @@ void func_0034A9B0(void);  /* called in a row by func_001C6AB0 */
 void func_00210E40(void);
 void func_00222F60(void);
 void func_002359A0(void);
-void func_00257940(void);
 void func_002ECBE0(void);
 void func_00249C70(void);
 void func_002F4DD0(void);
@@ -187,7 +187,6 @@ void func_002230E0(void);
 void func_00235C60(void);
 void func_001CF860(void);
 void func_001C7760(void);  /* draws the group selected by SPR 0xD60 */
-void func_00258760(void);
 void func_001CB250(FxLists *l, Fx524F30 *n);
 void func_001CB6E0(FxLists *l, FxSub *n);
 void func_002ECD50(int idx);  /* releases FxSub.f2A4 unless 0x30 (func_001C9ED0, 1CAF30) */
@@ -226,7 +225,6 @@ u32 *func_001D3210(u32 *p);
 void func_001D1B20(Fx579BA0 *p);
 void func_001D1BF0(Fx5765A0 *p);
 void func_002F5290(u32 k);  /* releases FxN1.f100 unless >= 0xFF (func_001C7890) */
-void func_00258710(int k);  /* releases FxN2.f110 / f114 unless 0x40 (func_001C7970) */
 extern FxN1 *D_00524CC0[];  /* .bss, 5 slots; func_001C7890 clears the one holding the node */
 extern void *D_0057E1C0[];  /* .bss, 0x17E effect resources (func_001C6780 fills, 1CDAA0 reads) */
 extern int *D_003683F0[];   /* .data, 0x17E: alias index per resource or NULL (func_001C6780) */
@@ -243,7 +241,6 @@ u32 *func_00235E60(void *p, int a, int b);  /* packet builders used by func_001D
 u32 *func_00236320(u32 *p);
 u32 *func_00236560(u32 *p, int id);
 u32 *func_002ECEE0(u32 *p, FxView *v, int idx, f32 f);
-u32 *func_00258940(u32 *p);
 extern void *D_0039C584;  /* .sbss, cleared by func_001CDB60 (with D_0039C57C / 588) */
 extern void *D_0039C580;
 extern void *D_0039C578;
@@ -286,7 +283,6 @@ extern int D_0057EA14[];
 extern int D_0057EA1C[];
 extern int D_0057EA34[];
 extern int D_0057EA44[];
-void func_002588C0(void);
 void func_002F5690(int a, void *b, void *c, void *d);
 extern u8 D_0035BFD0[];  /* vu1 microcode blocks sent by DMA call tags */
 extern u8 D_0035CD00[];  /* (func_001D3230) */
