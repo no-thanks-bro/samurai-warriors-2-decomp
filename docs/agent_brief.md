@@ -186,6 +186,11 @@ them into the guide.
   (batch 75: three siblings, 36 runs, no match — the cause was a type question, not
   spelling). When two siblings fail the same way, stop and write the suspected common
   cause into the notes instead of trying the third.
+- "As budget allows" does not mean optional. After the fixed parts of your item, keep
+  taking the next entry of the list until your session has made about 250 tool calls.
+  A compaction of your context is normal during a batch and is not a reason to stop:
+  re-read the queue item and your notes file (keep it up to date as you go) and carry
+  on (batch 99 stopped at 150 calls with its whole list untouched).
 - When a caller sets up a1 / a2 before a call whose prototype has fewer parameters, the
   prototype is wrong, not the caller (batch 71: sc_ctrl's `func_00183090`). Fix the
   prototype in the owner's header and re-check the owner.

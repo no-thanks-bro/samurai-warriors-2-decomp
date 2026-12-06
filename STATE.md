@@ -105,16 +105,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 24.829% of game code in matching C (550,000 / 2,215,120 bytes; 1574 / 4974 functions), 70 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 99 (2026-12-06).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 96
-(2026-12-06: sha1 OK, 24.030%, 1548 functions, all 69 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 100
+(2026-12-06: sha1 OK, 24.829%, 1574 functions, all 70 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build (queue item 97 takes them in):
-- `staging/fixes/` — six fix files of batch 96's register study: four MATCH (StateShop
-  0x2E0BD0, Stage 0x194420, ScenePreBattle 0x2DAAA0, SeManager 0x245560; +4,560 bytes,
-  about +0.21%) and two NOT A MATCH that improve parked files (StatePreBattle 0x231C50
-  96.2%, cmnparts 0x1AF990 83.2%). Table and check commands: `docs/notes/batch96.md`.
-No staging unit file is waiting (ItemModel, font and tu_0021DBE0 were promoted in
-batches 93 / 95).
+Waiting outside the build:
+- `staging/tu_00234E40.c` — 0x234E40–0x236970, all 18 functions match (6,960 bytes,
+  about +0.31%), nothing parked; `tools/verify.sh staging/tu_00234E40.c` passes. Queue
+  item 101 promotes it (promotion list: `docs/notes/batch100.md`).
+- `staging/fixes/` is empty (batch 97 applied batch 96's six files).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -145,31 +143,27 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request (2026-12-06) after batches 93–96 and the checkpoint
-after batch 96. No agent is running; the tree is clean, committed and pushed. Resume here
-when the user says "continue" (in a new chat, possibly on another account).**
-The user's words (2026-12-06): "let this round finish, but don't start the next round;
-wrap up everything and stop after this batch; commit and push as well; the next batch I
-will start in a new chat." — one checkpoint interval (4 batches) per sitting, as on
-2026-12-04; whether the next sitting is again 4 batches is the user's call (run the loop
-as usual until they say stop).
+**Running (2026-12-06, second sitting of the day): batches 97–100 and the checkpoint
+after batch 100 are done; 101 / 102 are launched, then 103 / 104, then the checkpoint
+after batch 104 and a full stop.**
+The user's words (2026-12-06): "Continue, but I want you to do only 2 checkpoint
+intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue in the
+new chat later." — so this sitting is batches 97–104; nothing is launched after 104.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–96 and kept it; nothing was said about option B.
+The user tried it over batches 60–100 and kept it; nothing was said about option B.
 
-- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 97** (real build: apply batch 96's six
-  fix files, the register rule into guide §6, two tool chores, then parked functions
-  with a tested rule or a lead, then loop-guard functions) and **batch 98**
-  (harness-only: `staging/tu_00257480.c` from scratch, 11 functions) together, each with
-  the four-line launch message of playbook §2. Then 99 (promote tu_00257480, font's five
-  glyph draws, large functions) / 100 (harness-only: `staging/tu_00234E40.c` from
-  scratch, 18 functions), then the **checkpoint** (every 4 batches — the user's number),
-  then 101 / 102 (102 is a study: header prototypes and the order of argument loads).
-  All six items are written out in `docs/queue.md`. Next free batch number: 103.
-- Nothing is half-done. Every queue item up to 96 is ticked and its agent has reported.
-  (Batches 93 / 94 were cut off once by a PC crash and resumed with `SendMessage`; both
-  finished and committed normally — playbook §5 has the procedure.)
+- **If a new chat finds this text** (the sitting was cut off): resume checklist of
+  `docs/playbook.md` §1, then the first open item of each lane in `docs/queue.md`
+  (101 real build: promote tu_00234E40, merge tu_00302200 / tu_00304700 / tu_00304880
+  into one C unit, large functions; 102 harness-only: the study of how MWCC numbers
+  compiler values; 103 real build: the study's fixes, the stack-slot lead, loop-guard
+  and large functions; 104 harness-only: the front of tu_00302200 from scratch). After
+  104: checkpoint and stop. Next free batch number: 105.
+- Decision (main session, checkpoint after batch 100): tu_00302200, tu_00304700 and
+  tu_00304880 are one source file, 0x302200–0x305AE0 (batch 97: 0x304AB0 keeps `a1`
+  across a call of func_003024E0 in tu_00302200); item 101 merges them under the name
+  tu_00302200 with the sha1 gate as the judge.
 - The local git hooks were reinstalled in this checkout by batch 91 (the post-commit hook
   no longer takes another agent's staged files into a commit). On another PC or a fresh
   clone run `bash tools/check_personal.sh --install-hooks` (playbook §1 and §5).
@@ -901,6 +895,24 @@ Reference for writing queue items (details that are not in the queue's short bac
     queue refilled (97–102); agent brief (register-numbering recipe, asm callees with
     more arguments, park a large function below 70% after 3 runs); playbook (resume
     after a PC crash, push race, cost of this interval); full handoff.
+  - Batch 97 (b2ddc03): batch 96's four MATCH fixes applied; font 0x146370 / 0x1471D0
+    MATCH; loop-guard templates tu_00196E60 0x197070 (+ two getters), sc_ctrl 0x187F60,
+    Field 0x18CF00 MATCH; MiniMap 0x21CC70 60.2% → 95.7% (same-unit callees static);
+    tu_00304880 0x304AB0 parked 69.7% (unit boundary); `tools/od_regs.py`,
+    `tools/scan_regonly.py`, compile-only check of an all-parked staging file. 24.344%,
+    1559 functions.
+  - Batch 98 (bac2a43): `staging/tu_00257480.c`, 10 of 11 match, 0x257A50 parked 99.4%
+    (a parameter's stack slot); boundary confirmed; lead on the 16-byte spill slot (a
+    merge of two named variables).
+  - Batch 99 (9b9d3c4): tu_00257480 promoted (70 units, `include/tu_00257480.h`);
+    font's five glyph draws MATCH (font.c is all C, 17 functions); the three large
+    functions of its list not attempted. 24.829%, 1574 functions.
+  - Batch 100 (ffda653): `staging/tu_00234E40.c`, all 18 functions match (6,960 bytes),
+    boundary confirmed, four packet-code idioms.
+  - Checkpoint after batch 100 (2026-12-06): own `tools/verify.sh` PASS at 24.829%;
+    queue refilled (101–104): the three-unit merge around 0x304AB0, the temps study in
+    place of the argument-load study (now in the backlog); agent brief ("as budget
+    allows" is not optional, a compaction is no reason to stop).
 
 ## Lessons learned
 
@@ -1880,6 +1892,23 @@ Reference for writing queue items (details that are not in the queue's short bac
   (6) A PC crash during a pair cost little: Docker restarted, both agents resumed from
   their transcripts with `SendMessage`, the commit script had left no half commit.
   (7) Next study: header prototypes and the order of argument loads (item 102).
+- **Checkpoint after batch 100 (2026-12-06).** Interval 97–100: 24.030% → 24.829%
+  (+0.799%, +26 functions, 69 → 70 units) plus 18 matched functions waiting in staging
+  (+0.31%), for about 0.86M agent tokens. (1) A function can prove a unit boundary:
+  0x304AB0 matches only with a leaf of the "previous unit" defined above it in the same
+  file (an argument register kept across the call), so three file-map units are one
+  file; the same kind of evidence (static callees that never write `v0`) took MiniMap
+  0x21CC70 from 60% to 96%. Linkage and file membership of callees are part of a
+  function's match — check them before spelling variants. (2) The register-numbering
+  rule of batch 96 stops at compiler values (CSE'd sums, hoisted values): nine parked
+  functions are in that class, so it is the next study (item 102); the argument-load
+  study moved to the backlog (one known member). (3) A real-build agent stopped after
+  its fixed parts because its context was compacted once (batch 99, a third of the
+  usual cost, three large functions untouched): the brief now says that "as budget
+  allows" is the main part of a batch and a compaction is no reason to stop. (4) Both
+  from-scratch units of the interval had correct file-map boundaries; checking them
+  cost little and stays in every item. (5) A sibling unit of a finished one matched
+  18 / 18 (tu_00234E40 next to effect.c).
 
 ## How to build / verify
 
