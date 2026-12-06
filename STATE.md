@@ -143,6 +143,16 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Interim note (2026-12-06, written while batches 95 / 96 run):** the user said
+"continue" in a new chat; batches 93 and 94 are committed (a PC crash cut both off once,
+both were resumed with `SendMessage` and finished), 95 (real build) and 96 (study) are
+running. The user then said: let this round finish, do not start the next round, wrap up,
+commit and push; the next round starts in a new chat. So: **when 95 and 96 have reported,
+do the checkpoint and the full handoff; 97 / 98 are not started.** If this note is still
+here in a new chat, that handoff did not happen: check `git log` for batches 95 / 96 and
+the tree (playbook §1 step 2), then do the checkpoint first. The text below is the state
+after batch 92.
+
 **Stopped on the user's request (2026-12-05) after batches 89–92 and the checkpoint
 after batch 92. No agent is running; the tree is clean, committed and pushed. Resume here
 when the user says "continue" (possibly in a new chat, possibly on another account).**
