@@ -5,9 +5,10 @@
 
    Status: 35 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
    0x2E49C0 / 0x2E4DE0 in batch 69, 0x2DFF40 / 0x2E1BE0 / 0x2E3A40 / 0x2E3ED0 in batch 71,
-   0x2E04D0 / 0x2E2310 in batch 79); 5 parked (func_002DF380, func_002DF5C0, func_002DEA60,
-   func_002E18F0, func_002E3720: nonmatching/StateShop/, --variants files against this file;
-   0x2DF5C0 / 0x2DEA60 want func_002DEA30 `static`, see their headers).
+   0x2E04D0 / 0x2E2310 in batch 79, 0x2E2980 in batch 93); 6 parked (func_002DF380,
+   func_002DF5C0, func_002DEA60, func_002E0BD0, func_002E18F0, func_002E3720:
+   nonmatching/StateShop/, --variants files against this file; 0x2DF5C0 / 0x2DEA60 want
+   func_002DEA30 `static`, see their headers).
    The game state D_004DEAB0: GS = the GameState cast view (an access through a pointer), SGS =
    this unit's ShopGs view, and direct members of types.h GameState where the original needs an
    access to the object itself (0x2E04D0's record copy; types.h, batch 79).
@@ -23,8 +24,9 @@
    jtbl_0038ED90 (func_002DE620, 17 words), "StateShop.c" (0x38EF28, func_002E5200),
    jtbl_0038EF40 (func_002E57C0, 17 words), jtbl_0038EF90 / jtbl_0038EFC0 (func_002E5BD0's second /
    first switch, 10 words each - MWCC puts the later switch's table first); since batch 71 also
-   jtbl_0038EDE0 / jtbl_0038EE50 (func_002DFF40's second / first switch, 26 words each). The asm
-   table in between (jtbl_0038EEC0 of func_002E2980) migrates into its INCLUDE_ASM file.
+   jtbl_0038EDE0 / jtbl_0038EE50 (func_002DFF40's second / first switch, 26 words each), and
+   since batch 93 jtbl_0038EEC0 (func_002E2980, 26 words; it migrated into the INCLUDE_ASM file
+   while the function was asm).
    Data used through externs:
      .bss  0x5C5430-0x5C5C30  D_005C5430, the unit's work block (ShopWork, 0x800); every splat
                               label 0x5C5434 .. 0x5C5C28 is one of its members
@@ -200,6 +202,44 @@ typedef struct {
     ShopSt st[1];
 } ShopTblSt;
 
+/* the 0x36 item records at D_00378680 + 0x1890 (12 bytes: row of the sale list, level, a
+   flag compared with the stage info byte 0x2B; func_002E2980, func_002E35F0 reads f1 as
+   b[0x1891]) */
+typedef struct {
+    u8 f0;          /* row (< 11) */
+    u8 f1;          /* level */
+    u8 f2;          /* 0 = always, else the Info64 byte 0x2B it needs */
+    u8 pad3[9];
+} ShopDef;
+typedef struct {
+    u8 pad[0x1890];
+    ShopDef r[0x36];
+} ShopTblDef;
+#define TDEF ((ShopTblDef *)D_00378680)
+
+/* the 0x2C-byte head shared by a GameChara and the 54 officer records that follow the 26
+   characters in D_004DEAB0 (0x17F8 .. 0x2140; types.h's GameState.chara[0x24] spans them):
+   +0x28 is the level byte. func_002E2980 reads the characters' through
+   `((ShopHead *)&D_004DEAB0.chara[k])->f28` - a direct member, so the unrolled body's IV is not
+   shared with the officers' base, and the byte offset stays out of the remainder's %lo */
+typedef struct {
+    u8 pad0[0x28];
+    u8 f28;
+    u8 pad29[3];
+} ShopHead;
+typedef struct {
+    u8 pad[0x17F8];
+    ShopHead off[54];
+} ShopGsOff;
+#define SGSO ((ShopGsOff *)&D_004DEAB0)
+
+/* the unit's enum type for loop counters that keep their constant-init guard (guide §6 "Loop
+   pragmas as plain C", rule (A)): func_002E2980's main loop */
+typedef enum { SH_SP0, SH_SPN = 0x36 } ShopSp;
+
+/* byte 0x2B of a stage info record (types.h Info64 has it in pad9) */
+#define SHOP_INFO2B(v) (D_004C7844[0][v].pad9[0x2B - 9])
+
 /* ---- variables ---- */
 
 extern int D_0039C748;          /* .sbss */
@@ -244,6 +284,7 @@ extern char *const D_00389168;  /* (func_002E1BE0) */
 extern char *const D_00389170;
 extern char *const D_00389160;  /* (func_002E3ED0) */
 extern u8 D_004E584B[];         /* .bss flag byte (func_002E3A40; D_004E5723: types.h) */
+extern u8 D_004E18C6[];         /* .bss: 1 = mark every new item (func_002E2980; 2 in func_002E0BD0) */
 
 /* ---- functions ---- */
 
@@ -433,8 +474,8 @@ void func_002DE4C0(void) {
     }
 }
 
-/* static (batch 71): func_002DFF40 keeps t0 across the call; the asm caller func_002E2980
-   links to the local symbol */
+/* static (batch 71): func_002DFF40 keeps t0 across the call (and func_002E2980, C since batch
+   93, keeps t1..t6 across it) */
 //@ func_002DE520 0x2DE520
 static int func_002DE520(int c, int *out) {
     u8 *t = D_00378680 + c * 14 + 0x1400;
@@ -1135,7 +1176,228 @@ void func_002E2310(int p)
         }
     }
 }
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E2980);
+
+/* func_002E2980 (batch 93): builds the second sale list D.e2E0[] / D.n7AB from the 0x36 records
+   TDEF->r[i] whose level is below 5 and at most (sum of the 26 characters' levels + 4 * the 54
+   officers' levels) / 40, that are not in D.a620[0..7] and - when f2 is set and the character
+   D_004E2DF0 is not 12 / 6 - whose f2 is the 0x2B byte of one of the stages func_002DE520 lists
+   for that character; up to 3 per row in list[row][] sorted by level (a random slot replaced
+   when the row is full); then the specials 0x34 / 0x35 (flag bits of D_004E18C9 / D_004E18C8),
+   the rows in order, the "new" marks f8 and D.f7C4 / D.f7C0.
+   What it needed (guide §6 "StateShop (batch 93)"): the arrays declared cnt, list, buf (stack
+   order buf, list, cnt); the character sum through `((ShopHead *)&D_004DEAB0.chara[k])->f28`;
+   the stage-id loop on the reused k; dedicated block locals (f, q) for each of the three D.a620
+   searches, `f = 0;` before `for (q = 0; ...)`; `a = 0;` before the switch and `case 0: a = 0;`;
+   `list[row][cnt[row]] = id; cnt[row]++;` for the specials. */
+//@ func_002E2980 0x2e2980
+void func_002E2980(void)
+{
+    int cnt[11];
+    int list[11][7];
+    int buf[7];
+    int sum;
+    int lim;
+    ShopSp i;
+    int k;
+    int m;
+    int n;
+    int row;
+    int found;
+    int lv;
+    int a;
+    u8 fl;
+    int ch = D_004E2DF0[0];
+    ShopEnt *e = D.e2E0;
+    ShopDef *d;
+    for (k = 0; k < 11; k++) {
+        for (m = 0; m < 3; m++) {
+            list[k][m] = 0x36;
+        }
+    }
+    for (k = 0; k < 11; k++) {
+        cnt[k] = 0;
+    }
+    D.n7AB = 0;
+    sum = 0;
+    for (k = 0; k < 26; k++) {
+        sum += ((ShopHead *)&D_004DEAB0.chara[k])->f28;
+    }
+    for (k = 0; k < 54; k++) {
+        sum += SGSO->off[k].f28 * 4;
+    }
+    lim = sum / 40;
+    for (i = 0; i < 0x36; i++) {
+        d = &TDEF->r[i];
+        row = d->f0;
+        fl = d->f2;
+        if (d->f1 >= 5 || d->f1 > lim) {
+            continue;
+        }
+        if (fl != 0 && ch != 12 && ch != 6) {
+            a = 0;
+            switch (ch) {
+            case 0: a = 0; break;
+            case 1: a = 1; break;
+            case 2: a = 2; break;
+            case 3: a = 3; break;
+            case 4: a = 4; break;
+            case 5: a = 5; break;
+            case 6: a = 0x18; break;
+            case 7: a = 6; break;
+            case 8: a = 7; break;
+            case 9: a = 8; break;
+            case 10: a = 9; break;
+            case 11: a = 10; break;
+            case 12: a = 0x18; break;
+            case 13: a = 11; break;
+            case 14: a = 12; break;
+            case 15: a = 13; break;
+            case 16: a = 14; break;
+            case 17: a = 15; break;
+            case 18: a = 16; break;
+            case 19: a = 17; break;
+            case 20: a = 18; break;
+            case 21: a = 19; break;
+            case 22: a = 20; break;
+            case 23: a = 21; break;
+            case 24: a = 22; break;
+            case 25: a = 23; break;
+            }
+            n = func_002DE520(a, buf);
+            found = 0;
+            for (k = 0; k < n; k++) {
+                if (buf[k] < 0x54 && fl == SHOP_INFO2B(buf[k])) {
+                    found = 1;
+                    break;
+                }
+            }
+            if (!found) {
+                continue;
+            }
+        }
+        {
+            int q;
+            int f;
+            f = 0;
+            for (q = 0; q < 8; q++) {
+                if (D.a620[q] == i) {
+                    f = 1;
+                    break;
+                }
+            }
+            if (f) {
+                continue;
+            }
+        }
+        if (cnt[row] < 3) {
+            for (k = 0; k < cnt[row]; k++) {
+                if (d->f1 < TDEF->r[list[row][k]].f1) {
+                    break;
+                }
+            }
+            for (m = cnt[row]; m > k; m--) {
+                list[row][m] = list[row][m - 1];
+            }
+            list[row][k] = i;
+            cnt[row]++;
+        } else {
+            k = shop_rand() % 3;
+            if (k < 3) {
+                int *l = list[row];
+                lv = d->f1;
+                if (TDEF->r[l[k]].f1 < lv) {
+                    for (; k < 2; k++) {
+                        if (lv < TDEF->r[l[k]].f1) {
+                            break;
+                        }
+                        l[k] = l[k + 1];
+                    }
+                    l[k] = i;
+                } else {
+                    for (; k > 0; k--) {
+                        if (lv > TDEF->r[l[k - 1]].f1) {
+                            break;
+                        }
+                        l[k] = l[k - 1];
+                    }
+                    l[k] = i;
+                }
+            }
+        }
+    }
+    if (D_004E18C9[0].b4 || D_004E18C8[0].b5) {
+        int q;
+        int f;
+        f = 0;
+        for (q = 0; q < 8; q++) {
+            if (D.a620[q] == 0x34) {
+                f = 1;
+                break;
+            }
+        }
+        if (!f) {
+            row = TDEF->r[0x34].f0;
+            list[row][cnt[row]] = 0x34;
+            cnt[row]++;
+        }
+    }
+    if (D_004E18C9[0].b5 || D_004E18C8[0].b6) {
+        int q;
+        int f;
+        f = 0;
+        for (q = 0; q < 8; q++) {
+            if (D.a620[q] == 0x35) {
+                f = 1;
+                break;
+            }
+        }
+        if (!f) {
+            row = TDEF->r[0x35].f0;
+            list[row][cnt[row]] = 0x35;
+            cnt[row]++;
+        }
+    }
+    for (k = 0; k < 11; k++) {
+        D.n7AB += cnt[k];
+        for (m = 0; m < cnt[k]; m++) {
+            e->id = list[k][m];
+            e++;
+        }
+    }
+    if (D_004E18C6[0] == 1) {
+        for (k = 0; k < D.n7AB; k++) {
+            if (D.e2E0[k].id == 0x34 || D.e2E0[k].id == 0x35) {
+                D.e2E0[k].f8 = 0;
+            } else {
+                D.e2E0[k].f8 = 1;
+                D.f7C4 = 1;
+            }
+        }
+        D_004E18C6[0] = 0;
+    } else {
+        u8 sel;
+        if (shop_rand() % 100 < 50) {
+            sel = shop_roll(D.n7AB);
+        } else {
+            sel = 0xFF;
+        }
+        for (k = 0; k < D.n7AB; k++) {
+            if (D.e2E0[k].id == 0x34 || D.e2E0[k].id == 0x35) {
+                D.e2E0[k].f8 = 0;
+            } else {
+                D.e2E0[k].f8 = k == sel;
+                if (D.e2E0[k].f8) {
+                    D.f7C4 = 1;
+                }
+            }
+        }
+    }
+    for (k = 0; k < D.n7AB; k++) {
+        if (TDEF->r[D.e2E0[k].id].f1 >= 5) {
+            D.f7C0 = 1;
+        }
+    }
+}
 
 //@ func_002E35F0 0x2E35F0
 void func_002E35F0(void) {

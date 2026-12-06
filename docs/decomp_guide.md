@@ -106,6 +106,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      placeholder in the template's head (the text before the first `//%%` line: prototypes,
      inlines) is expanded per version too since batch 73 (the head then goes into every version;
      its `//@` tag stays shared); an unknown `@{NAME}` there stops the tool with the line.
+     `tools/join_variants.sh T.c out.c "A:SEL" "B:SEL" ...` (batch 93) writes several selections
+     of one template into one `--variants` file (names prefixed `A_`, `B_`): vary each region of a
+     large function alone, read each region's best key off one run, combine them in the next.
    - `tools/dk.sh python3 tools/harness_all.py [files...]`: `mwcc_try.py --data` on every
      `src/*.c` in parallel (~5 s; one line per unit that is not clean) - the quick check between
      header moves; `tools/verify.sh` once at the end. `tools/dk.sh python3 tools/local_protos.py
@@ -2330,6 +2333,40 @@ not the loop's form. Every loop pragma of the matched C units is replaced by the
 - Smaller ones: `for (k = 0, n = 0; k < 3; k++)` puts n's `daddu` first (`n = 0;` before the
   loop puts k's first); `int *l = list[row];` defined before `lv = d->f1;` gives lv the lower
   register; a record pointer `d = &T2->r[i];` gives the original's `+ 0x1D06` address.
+
+**StateShop 0x2E2980 (batch 93; docs/notes/batch93.md)** - the sibling of parked 0x2E0BD0, 0xC70,
+MATCH in 7 runs (84.8% at the first compile) with region-wise templates (batch 89's join of one
+`gen_variants.py` selection per region; script in the notes).
+- *Stack order of local arrays is not the declaration order*: `int buf[7]; int list[11][7]; int
+  cnt[11];` came out cnt, list, buf (lowest first); declared `cnt, list, buf` they came out buf,
+  list, cnt as in the original. Batch 91's 0x2E0BD0 (`list, cnt` -> list lowest) shows it is not
+  simply reversed either: put the arrays into a `//%%perm` part and let one run decide.
+- *An unrolled loop's remainder folds a direct member's offset into `%lo`*: the 26-chara sum
+  `D_004DEAB0.chara[k].f28` gave the original's unrolled body (IV = `&D_004DEAB0`, `lbu 0x28(iv)`)
+  but a remainder with `%lo(D_004DEAB0 + 0x28)` and `0(v1)` / `0xEC(v1)`; the cast view
+  `GS->chara[k].f28` gave the remainder right (`0x28(v1)`) but CSE'd the body's base with the next
+  loop's (a copy `daddu a0, a1, zero` as the IV). **`((ShopHead *)&D_004DEAB0.chara[k])->f28`** -
+  the element address of the direct member, the field read through another struct (here the
+  0x2C head that the 54 officer records share) - gives both (also `*((u8 *)&D.chara[k] + 0x28)`).
+- *The batch 91 web rule, both ways*: the stage-id loop after the call needed the **reused** counter
+  `k` (its web split off late, so it is coloured before the compiler's pointer IV: k a2, pointer
+  a3), while the three 8-entry "already listed" searches needed **dedicated** block locals
+  (`{ int q; int f; f = 0; for (q = 0; q < 8; q++) ... }`: pointer a0, f a1, q a2) - the shared
+  `found` / `k` gave the pointer the highest register. Read which value the original colours
+  first: a value coloured before the compiler's IV is a split (reused) web, one coloured after it
+  a single (dedicated) one.
+- `f = 0; for (q = 0; ...)` and `for (f = 0, q = 0; ...)` put f's `daddu` first; `for (q = 0, f = 0;
+  ...)` put q's first (the opposite of batch 91's `for (k = 0, n = 0;` - decide with a variant).
+- *A switch whose case 0 is a `b` with an empty delay slot*: `a = 0; switch (ch) { case 0: a = 0;
+  break; case 1: a = 1; break; ... }` - the `a = 0` before the switch lands in the range check's
+  delay slot, `case 0: break;` (no statement) points the table entry at the join instead. Case
+  bodies that only differ in a constant reuse a compare constant already in a register (`daddu a0,
+  a1, zero` for `a = 6` after `ch != 6`).
+- `list[row][cnt[row]] = id; cnt[row]++;` forms `&cnt[row]` once (`addiu a3, a0, 0x1A0`, then
+  `0(a3)`); `list[row][cnt[row]++] = id;` indexes `cnt` from the row offset each time.
+- A static C callee above (func_002DE520) lets the caller keep six values in t1..t6 across the
+  `jal` (no s-register except for the 8x shift loop): check the original's registers around the
+  call before deciding that a function needs s-registers.
 
 **ItemModel (batch 92; docs/notes/batch92.md; promoted in batch 93)**
 - *A function that only its own unit calls is not automatically `static`*: if the callers keep

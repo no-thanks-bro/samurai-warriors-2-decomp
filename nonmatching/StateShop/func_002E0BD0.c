@@ -25,7 +25,7 @@
 typedef struct { u8 f0; u8 f1; } ShopDef2;
 typedef struct { u8 pad[0x1D06]; ShopDef2 r[1]; } ShopTbl2;
 #define T2 ((ShopTbl2 *)D_00378680)
-typedef enum { SH_SP0, SH_SPS = 12 } ShopSp;
+/* ShopSp: the unit's enum type (src/StateShop.c, batch 93) */
 extern u8 D_004E18C6[];
 #define SHOP_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
 #define SH_FOUND(id) for (k = 0, found = 0; k < 3; k++) { if (D.a62C[k] == (id)) { found = 1; } }
