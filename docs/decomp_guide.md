@@ -2018,7 +2018,7 @@ two reads in the original and use this table:
   b L; addiu`): `for (j = 0;; j++) { id = X[j].id; if (!(id < g.id || (id >= 0x28 && id < 0x35)))
   break; }`; a `for` with that condition in its header is rotated (test at the bottom)
   (StatePostBattle 0x22BEA0).
-- *Not solved (parked 0x22BEA0)*: a 0 / 1 value with BRANCHES (`bnez x, L1; nop; b J; daddu a1,
+- *Not solved (parked 0x22BEA0; to try: an enum-typed variable, StgAmbient 0x21FE00 batch 93)*: a 0 / 1 value with BRANCHES (`bnez x, L1; nop; b J; daddu a1,
   zero, zero; L1: daddu a1, a2(=1)`) in a function that also needs rebuild-conditionals for a
   keep-max: every spelling is if-converted to `sltu`; `#pragma opt_rebuildconditionals off`
   gives branches but breaks the keep-max. And an 8x-unrolled shift loop whose writes use a
@@ -2367,6 +2367,40 @@ MATCH in 7 runs (84.8% at the first compile) with region-wise templates (batch 8
 - A static C callee above (func_002DE520) lets the caller keep six values in t1..t6 across the
   `jal` (no s-register except for the 8x shift loop): check the original's registers around the
   call before deciding that a function needs s-registers.
+
+**StgAmbient 0x21FE00 (batch 93; docs/notes/batch93.md)** - the per-frame ambience update, 0x9E0,
+MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/join_variants.sh`).
+- *Which f-register an operand gets follows the statement that reads it*: in the original the
+  first operand of `c + D` / `D62C * D0DC` sits in the LOWER register. The plain expression gives
+  it the higher one (and `D + c` / `D0DC * D62C` give the same code: the order is canonicalised).
+  Read the second operand into a local in an earlier statement: `g = D_0039C0DC;
+  ... wrap_h(D_0039C62C * g)` (the loads swap, operand order kept).
+- *An inline's argument is substituted into the body when it has no memory read*: `a = D;
+  D = wrap_h(c + a);` evaluates the body's `pi < (c + a)` first (pi built before the step constant
+  c); with a global read in the argument it is computed first. To get "old value first, then c,
+  then pi": `a = D; b = c + a; D = wrap_h(b);` (one phase matched with `a = D; D = wrap_h(c + a);`,
+  the other only with the extra statement - try both).
+- *A 0 / 1 index with branches* (`bne i, 10, L1; nop; b J; daddu v1, zero, zero; L1: daddu v1,
+  s2(=1), zero`): every `int m` spelling (if / else, ternary, inline with returns, the reused
+  counter) is if-converted to `xori; sltu`; **an enum-typed `m`** (`AmbSlot m; if (i == 10) m = 0;
+  else m = 1;`) keeps the branches (rule (A)'s "an enum local is never constant-propagated";
+  untested on parked StatePostBattle 0x22BEA0, whose "not solved" 0 / 1 value has this shape).
+- *A dead `nop` before a block's first instruction* (after `bne i, 20, skip; nop`) is the removed
+  jump into an inline function's body: the toggle block as `static inline void amb_toggle(AmbSlot
+  i)` called from `if (i == 10 || i == 20)` gives it; the same code written inline does not.
+- *The madd of `4.0f + C * (f32)r` and the LCG order*: the modulo inside a second inline (`u32
+  amb_rnd(void) { return amb_rand() % 0xFFFF; }`) builds the 0xFFFF divisor before the seed is
+  read; the cast and the multiply stay in the caller (`4.0f + (12.0f / 65535.0f) *
+  (f32)amb_rnd()`) or the `adda/madd` pair becomes `mul; add`. The store `D_0039C62C = 0.0f` written
+  after the madd statement lands after the u32 -> float diamond as in the original.
+- `t = c ? x : 0` as a branchy value: `fl = 0; if (i < 10) fl = D_0058E1A0[i]; if (fl)` (the `0` in
+  the `beqz` delay slot; the ternary and `&&` give a `b` around the load).
+- *An address register that is neither operand of its `addu`* (`addu a1, v1, a0` where v1 dies):
+  the value is an argument of the next call - here `func_0021EB30(s, &D_00484350[s])`, whose
+  asm reads `a1` in its prologue. Check the callee's first instructions for argument registers
+  before trying spellings of the access (six spellings of the bit-field read all gave `v1`).
+- `1.0f - x * x` inside `amb_min(1.0f, ...)` from direct reads of the global
+  (`1.0f - D * D`) gave the original's `mul.s; sub.s`; with a local copy it became `adda / msub`.
 
 **ItemModel (batch 92; docs/notes/batch92.md; promoted in batch 93)**
 - *A function that only its own unit calls is not automatically `static`*: if the callers keep

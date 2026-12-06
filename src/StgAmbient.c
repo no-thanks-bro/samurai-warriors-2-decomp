@@ -7,10 +7,10 @@
    D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step rate
    D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
    and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
-   19 of 23 functions in C (0x1E20 bytes; func_00220860 since batch 91); parked: func_0021F9B0
-   99.6%, func_002210F0 96.2% (nonmatching/StgAmbient/); not attempted: func_0021FE00 (0x9E0),
-   func_0021EB30 (0xA20, the 4 x 4 matrix template copy).
-   Notes: docs/notes/batch88.md. */
+   20 of 23 functions in C (0x2800 bytes; func_00220860 since batch 91, func_0021FE00 since
+   batch 93); parked: func_0021F9B0 99.6%, func_002210F0 96.2% (nonmatching/StgAmbient/); not
+   attempted: func_0021EB30 (0xA20, the 4 x 4 matrix template copy).
+   Notes: docs/notes/batch88.md, docs/notes/batch93.md (func_0021FE00). */
 
 #include "common.h"
 #include "types.h"
@@ -78,6 +78,7 @@ extern int D_00369B40[];        /* .data slot map, camera 1 */
 extern QVec D_00369B70;         /* .data */
 
 extern QVec D_00369920;         /* .data (func_0021FE00 reads it) */
+extern QVec D_00369B80;         /* .data (func_0021FE00 writes it) */
 extern int D_00369A70[];        /* .data effect id per stage variant */
 extern f32 D_0039C0DC;          /* .sdata */
 extern f32 D_0039C0E0;          /* .sdata */
@@ -128,9 +129,11 @@ int func_00346AD0(void);                    /* tu_00346AD0, asm */
 void func_00346AE0(int on);                 /* tu_00346AD0, asm */
 void func_00347440(void);                   /* tu_00346AD0, asm */
 void func_00343660(void);                   /* tu_00342260, asm */
+f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
 
 /* ---- this unit ---- */
 static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);   /* only callers: this unit */
+void func_0021EB30(int s, Chara *c);        /* asm; c = &D_00484350[s] in a1 (func_0021FE00) */
 void func_0021F550(void);
 void func_00220860(int k);
 
@@ -402,7 +405,159 @@ void func_0021F920(void) {
 /* func_0021F9B0: NON-MATCHING (99.6%, one mtc1 (the 1.0f into f20) scheduled before the sw of the same constant), best attempt in nonmatching/StgAmbient/func_0021F9B0.c */
 INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021F9B0);
 
-INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021FE00);
+/* EE min.s / max.s through one-instruction inline asm (as fx_min / fx_max in effect.c) */
+static inline f32 amb_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline f32 amb_max(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* scratchpad LCG (0x7000015C, as shop_rand in StateShop.c) and a roll below 0xFFFF: the two
+   nested inlines build the 0xFFFF divisor before the seed is read, as the original does (the
+   modulo written in the caller builds it after the multiplier) */
+static inline u32 amb_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+static inline u32 amb_rnd(void) {
+    return amb_rand() % 0xFFFF;
+}
+
+/* the camera sub-set toggle of slot 10 / 20 when its blend ends: the index m is an AmbSlot (an
+   int m, every if / else or ternary spelling, is if-converted to `xori; sltu`; the enum keeps the
+   original's branches), and the block as an inline function gives the dead nop before it */
+static inline void amb_toggle(AmbSlot i) {
+    AmbSlot m;
+    if (i == 10) {
+        m = 0;
+    } else {
+        m = 1;
+    }
+    if ((&D_0039C658)[m] == 1) {
+        (&D_0039C658)[m] = 0;
+        D_0039C660[m] = 3;
+    } else {
+        (&D_0039C658)[m] = 1;
+    }
+}
+
+/* the per-frame update (StateBattle.c): the fade-in level v (f21, read again in the slot loop
+   even when this frame did not set it), two phases (D_0039C638, D_0039C62C, both wrapped into
+   -pi..pi; the second with a random rate D_0039C0DC in 4..16 restarted at every zero crossing),
+   the 30 slots (step, colour bytes, end of a blend; the published copies D_0058E3F0), then the
+   two players' matrix copies. Batch 93, 12 runs (docs/notes/batch93.md): the operand read in an
+   earlier statement takes the higher f-register, so each phase's old value and D_0039C0DC are
+   read into a local first (a = ..., g = ...); `b = c + a` as its own statement keeps the step
+   constant ahead of wrap_h's pi; func_0021EB30 takes the Chara pointer as its 2nd argument */
+//@ func_0021FE00 0x21FE00
+void func_0021FE00(void) {
+    AmbSlot i;
+    u32 k;
+    f32 v;
+    f32 a;
+    QVec t;
+    AmbSlot s;
+    int fl;
+    f32 b;
+    f32 g;
+    if (D_0039C0E0 < 1.0f) {
+        if (D_0039C634 == 0 && D_0039C0E0 > 0.75f) {
+            D_0039C0E0 = 0.0f;
+            D_0039C634 = 1;
+        }
+        v = amb_max(0.0f, amb_min(1.0f, 1.0f - D_0039C0E0 * D_0039C0E0));
+        D_0058E0D0.x = v;
+        D_0058E0D0.y = v;
+        D_0058E0D0.z = v;
+        D_0039C0E0 += 1.0f / 18.0f;
+    }
+    a = D_0039C638;
+    D_0039C638 = wrap_h(0.023809526f + a);
+    D_0058E0F0.x = 0.078125f * func_00136F08(D_0039C638);
+    a = D_0039C62C;
+    b = 0.023809526f + a;
+    D_0039C62C = wrap_h(b);
+    if (D_0039C628 == 0 && (int)wrap_h(D_0039C62C * D_0039C0DC) == 0) {
+        D_0039C628 = 1;
+        D_0039C0DC = 4.0f + (12.0f / 65535.0f) * (f32)amb_rnd();
+        D_0039C62C = 0.0f;
+    } else if (D_0039C628 == 1) {
+        if (wrap_h(D_0039C62C * D_0039C0DC) >= 1.5707964f) {
+            D_0039C628 = 0;
+        }
+    }
+    g = D_0039C0DC;
+    D_0058E0C0.x = 20.0f * func_00136F08(wrap_h(D_0039C62C * g));
+    vu0AddVector(&D_00369B80, &D_00369920, &D_0058E0C0);
+    for (i = 0; i < 30; i++) {
+        if (D_00590630[i]) {
+            D_0058E2E0[i] += D_0058E260[i];
+            vu0AddVector(&D_0058EF30[0][i], &D_0058FA70[0][i], &D_0058EF30[0][i]);
+            vu0AddVector(&D_0058EF30[1][i], &D_0058FA70[1][i], &D_0058EF30[1][i]);
+            vu0AddVector(&D_0058EF30[2][i], &D_0058FA70[2][i], &D_0058EF30[2][i]);
+            vu0AddVector(&D_0058EF30[3][i], &D_0058FA70[3][i], &D_0058EF30[3][i]);
+            vu0AddVector(&D_0058EF30[4][i], &D_0058FA70[4][i], &D_0058EF30[4][i]);
+            vu0AddVector(&D_0058EF30[5][i], &D_0058FA70[5][i], &D_0058EF30[5][i]);
+            D_0058E370[i][0] = (int)(128.0f * D_0058EF30[3][i].x);
+            D_0058E370[i][1] = (int)(128.0f * D_0058EF30[3][i].y);
+            D_0058E370[i][2] = (int)(128.0f * D_0058EF30[3][i].z);
+            D_0058E370[i][3] = (int)(128.0f * D_0058EF30[3][i].w);
+            if (D_0058E2E0[i] >= 0.99f) {
+                D_00590630[i] = 0;
+                if (i == 10 || i == 20) {
+                    amb_toggle(i);
+                }
+            }
+        }
+        fl = 0;
+        if (i < 10) {
+            fl = D_0058E1A0[i];
+        }
+        if (fl) {
+            for (k = 0; k < 6; k++) {
+                vu0AddVector(&D_0058E3F0[k][i], &D_0058EF30[k][i], &D_0058E0F0);
+            }
+        } else if (D_0039C0E0 < 1.0f) {
+            D_0058E3F0[0][i].x = amb_min(2.0f, D_0058E0D0.x + D_0058EF30[0][i].x);
+            D_0058E3F0[0][i].y = amb_min(2.0f, D_0058E0D0.y + D_0058EF30[0][i].y);
+            D_0058E3F0[0][i].z = amb_min(2.0f, D_0058E0D0.z + D_0058EF30[0][i].z);
+            D_0058E3F0[1][i].x = amb_min(2.0f, D_0058EF30[1][i].x + D_0058E0D0.x);
+            D_0058E3F0[1][i].y = amb_min(2.0f, D_0058EF30[1][i].y + D_0058E0D0.y);
+            D_0058E3F0[1][i].z = amb_min(2.0f, D_0058EF30[1][i].z + D_0058E0D0.z);
+            D_0058E3F0[2][i].x = amb_min(2.0f, D_0058EF30[2][i].x + D_0058E0D0.x);
+            D_0058E3F0[2][i].y = amb_min(2.0f, D_0058EF30[2][i].y + D_0058E0D0.y);
+            D_0058E3F0[2][i].z = amb_min(2.0f, D_0058EF30[2][i].z + D_0058E0D0.z);
+            D_0058E3F0[5][i].x = amb_min(255.0f, D_0058EF30[5][i].x + 128.0f * D_0058E0D0.x);
+            D_0058E3F0[5][i].y = amb_min(255.0f, D_0058EF30[5][i].y + 128.0f * D_0058E0D0.y);
+            D_0058E3F0[5][i].z = amb_min(255.0f, D_0058EF30[5][i].z + 128.0f * D_0058E0D0.z);
+            vu0ScaleVector(&D_0039C640->f10, &D_0058E0E0, v);
+            vu0ScaleVector(&t, &D_0058E360, 1.0f - v);
+            vu0AddVector(&D_0039C640->f10, &t, &D_0039C640->f10);
+            vu0Normalize(&D_0039C640->f10, &D_0039C640->f10);
+        } else if (D_0039C630) {
+            D_0039C630 = 0;
+            vu0CopyVector(&D_0058E3F0[0][i], &D_0058EF30[0][i]);
+            vu0CopyVector(&D_0058E3F0[1][i], &D_0058EF30[1][i]);
+            vu0CopyVector(&D_0058E3F0[2][i], &D_0058EF30[2][i]);
+            vu0CopyVector(&D_0058E3F0[5][i], &D_0058EF30[5][i]);
+            vu0CopyVector(&D_0039C640->f10, &D_0058E360);
+        } else if (D_00590630[i]) {
+            for (k = 0; k < 6; k++) {
+                vu0CopyVector(&D_0058E3F0[k][i], &D_0058EF30[k][i]);
+            }
+        }
+    }
+    for (s = 0; s < 2; s++) {
+        if (D_00484350[s].b198_1) {
+            func_0021EB30(s, &D_00484350[s]);
+        }
+    }
+}
 
 //@ func_002207E0 0x2207E0
 void func_002207E0(void) {

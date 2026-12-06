@@ -11,7 +11,7 @@ extern f32 D_0039C0E8;          /* .sdata the 4th value of func_00221330 (ModelM
 void func_0021F700(void);       /* load the stage's ambience files (StateBattle.c) */
 void func_0021F920(void);       /* free them (StateBattle.c) */
 void func_0021F9B0(void);       /* asm (parked); StateBattle.c */
-void func_0021FE00(void);       /* asm; the per-frame update (StateBattle.c) */
+void func_0021FE00(void);       /* the per-frame update (StateBattle.c); C since batch 93 */
 u8 *func_002211D0(int a, int b);    /* the colour bytes of a slot (RelayCamera.c) */
 /* NOT here: func_002210F0 (asm; Stage.c declares `void *`, the parked C returns `QVec *` -
    the header takes `QVec *` once it is C, docs/notes/batch88.md). */

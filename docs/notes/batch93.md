@@ -9,8 +9,8 @@
   `tools/loop_guards.py` finds guards whose `beqz` is up to 40 instructions after the `slti`
   (34 functions, StateShop 0x2E0BD0 / 0x2E2980 added).
 - **Part 3: StateShop 0x2E2980 MATCH** (0xC70 = 3,184 bytes, 7 runs, 84.8% at the first
-  compile). (Interim commit after it; StgAmbient 0x21FE00 follows - this note is completed at the
-  batch's last commit.)
+  compile; interim commit 366a3de) and **StgAmbient 0x21FE00 MATCH** (0x9E0 = 2,528 bytes, 12
+  runs, 84.8% at the first compile). Progress after it 23.619% (1531 / 4974 functions).
 - The PC crashed during part 3, after `apply_variant.py` had written the function into
   `src/StateShop.c` and before its types were added. On resume: the function in the file was
   compared with the matching version of the variants file (identical), the types were added, the
@@ -50,6 +50,7 @@ Done exactly as the promotion list of `docs/notes/batch92.md`:
 | Function | Size | Runs | Result |
 |---|---|---|---|
 | StateShop 0x2E2980 | 0xC70 | 7 | MATCH |
+| StgAmbient 0x21FE00 | 0x9E0 | 12 | MATCH |
 
 ### StateShop 0x2E2980 (MATCH, 7 runs)
 
@@ -92,3 +93,37 @@ What made it match (guide §6 "StateShop 0x2E2980 (batch 93)"):
 - The template join (batch 89's idea) is now **`tools/join_variants.sh`** (usage in its head; guide
   §2): `tools/join_variants.sh T.c out.c "A:SEL" "B:SEL" ...` - one `gen_variants.py` selection per
   region, all in one `--variants` file, names prefixed with the tag. Run 3 above was made this way.
+
+### StgAmbient 0x21FE00 (MATCH, 12 runs)
+
+The per-frame ambience update (comment above the function in `src/StgAmbient.c`). Runs, all
+`--variants` files made with `tools/join_variants.sh` (one selection per region):
+1. 41 versions (fade-in block, phase add order, random forms, flag, compare spellings): 87.7%.
+2. 20 versions: the flag as `fl = 0; if (i < 10) fl = ...;` matched its part; 89.1%.
+3. 29 versions: the first phase as `a = D; D = wrap_h(c + a);` matched; 90.0%.
+4. 9 versions: **`AmbSlot m`** for the slot-10 / 20 camera index (branches instead of `xori;
+   sltu`): 97.3%.
+5. 10 versions: `amb_rnd()` (the modulo in a nested inline) fixed the LCG order: 97.6%.
+6. 10 versions (inline wrap helpers, a switch, the last loop on `i`): no gain.
+7. 11 versions: `g = D_0039C0DC;` before the last phase read fixed its load order: 97.8%.
+8. 7 versions: the toggle block as an inline function plus `a = D; b = c + a; D = wrap_h(b);`
+   for the second phase: 99.5% (all 632 instructions).
+9. 3 versions: `if (D_0039C628 == 0 && (int)wrap_h(...) == 0) ... else if (D_0039C628 == 1)`
+   (one `&&`, not nested ifs): 99.7%, only `addu a1` / `lb (a1)` of the last loop left.
+10. 6 versions, 11. 6 versions: spellings of the bit-field read and of the counter - all `v1`.
+12. `func_0021EB30(s, &D_00484350[s])`: MATCH. The callee's prologue saves `a1` (`daddu s5, a1,
+    zero`, then `lbu 0xED(s5)`, `addiu s0, s5, 0x40`): it takes the Chara pointer too.
+
+What made it match (guide §6 "StgAmbient 0x21FE00 (batch 93)"):
+- f-register order of a two-operand expression follows the statement that reads each operand:
+  reading the second operand into a local first gives the original's order (three places).
+- An inline's argument without a memory read is substituted into the body (`wrap_h(c + a)`
+  evaluates `pi < c + a` first): the add as its own statement.
+- An enum-typed 0 / 1 index keeps the original's branches; the block as an inline function gives
+  the dead `nop` in front of it.
+- The modulo of the LCG in a second inline; the madd stays in the caller.
+- `func_0021EB30` (still asm) is declared `void func_0021EB30(int s, Chara *c);` in the unit (no
+  other C caller). New in the unit: `amb_min` / `amb_max` / `amb_rand` / `amb_rnd` /
+  `amb_toggle`, `extern QVec D_00369B80;`, `f32 func_00136F08(f32 a);` (gcclib, a sine). The two
+  parked files of the unit re-checked (`tools/check_parked.sh nonmatching/StgAmbient`: 2 OK, scores
+  unchanged); `include/StgAmbient.h` comment updated.
