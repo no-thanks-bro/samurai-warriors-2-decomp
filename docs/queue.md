@@ -55,8 +55,19 @@ Commit: `tools/commit_batch.sh build 93 "<what>" staging/ItemModel.c`.
 Needs: 93 and 94 ticked.
 
 1. Promote what batch 94 wrote (`docs/notes/batch94.md`, one promotion list per unit):
-   `staging/font.c`, then `staging/tu_0021DBE0.c` / `staging/tu_0021DFD0.c` (the two
-   small ones count as one promotion). Copy their idioms into guide §6.
+   `staging/font.c` (10 functions match, 2 parked, 5 large draws stay asm), then
+   `staging/tu_0021DBE0.c` (6 match, func_0021DBE0 parked 97.6%). Copy their idioms into
+   guide §6.
+   Decision (main session) on batch 94's two boundary corrections — both confirmed, the
+   neighbours are plain asm units; use the corrected `config/file_map.csv` rows of its
+   notes ("Unit boundary"): **font.c = 0x144340–0x147B20** (tu_00144340's six glyph draws
+   are in font.c's draw table D_00376CE0; 17 functions; `.bss` rows tu_00143B80
+   0x47C080–0x47C0A0 / font.c 0x47C0A0–0x47C0D0) and **tu_0021DBE0 = 0x21DBE0–0x21E350**
+   (tu_0021DFD0 merged into it, 7 functions, the `.sbss` row 0x39C618–0x39C628 goes to
+   tu_0021DBE0; there is no `staging/tu_0021DFD0.c`). The sha1 gate is the judge: if the
+   build does not match with a widened row, fall back to the file map's narrower rows for
+   that unit (batch 94's notes say the tu_0021DBE0 file splits with no code change) and
+   say so in the notes.
 2. As templates, as budget allows: what item 93 did not reach of its list; then MiniMap
    0x21CC70 (0xDE0, the update with 14 calls), SceneCharaSel 0x2AC6E0 (0xE40, VU0, 10
    calls; func_002A76E0 with batch 81's prototype), StateShop 0x2DD770 (0xD40, 88 calls),
@@ -66,7 +77,7 @@ Needs: 93 and 94 ticked.
 
 Batch 96 (study) works on scratch copies of StateShop / Stage / StatePreBattle / cmnparts
 functions; nothing of it is in your paths.
-Commit: `tools/commit_batch.sh build 95 "<what>" staging/font.c staging/tu_0021DBE0.c staging/tu_0021DFD0.c`
+Commit: `tools/commit_batch.sh build 95 "<what>" staging/font.c staging/tu_0021DBE0.c`
 (add `staging/nonmatching/<Unit>` for each of the units that has parked files).
 
 **CHECKPOINT after 95 and 96 are both ticked (every 4 batches).** Items below are
