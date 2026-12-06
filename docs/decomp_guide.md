@@ -2498,7 +2498,7 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
 - The stage cell types `FldQ` / `FldBits` / `FldInfo` / `FldCell` and the inlines `fld_cell` /
   `fld_rec` are in `Field.h` since batch 95 (Field.c, tu_0021DBE0.c).
 
-**MiniMap 0x21B470 / 0x218550 (batch 95; docs/notes/batch95.md)**
+**MiniMap 0x21B470 / 0x218550 / 0x21CC70 (batch 95; docs/notes/batch95.md)**
 
 - *Values spilled to the stack before a loop and reloaded in it* (`sq` / `sd` to 0xA0.. in the
   prologue area, `ld` inside the loop) are loop-invariant expressions written *inside* the loop:
@@ -2527,6 +2527,26 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
 - 0x218550 (parked 60.9%): the original computes a pointer copy of the map (`daddu a1, s0`) for
   the draw, recomputes the GameState chara address after an inline test of the same byte, and
   tests `50 / f244` straight into `bc1t`; open leads are in `nonmatching/MiniMap/func_00218550.c`.
+- *A materialised bit test `bnez v0, L1; nop; b J; li v0, 0; L1: li v0, 1; J: bnez/beqz v0`* (the
+  0 on the fall-through path) = an inline `if (!MN[k].fl.bX) { return 0; } return 1;`; `if (x)
+  return 1; return 0;` and `x ? 1 : 0` put the 1 on the fall-through (`beqz`). The same
+  early-return shape for chains of such inlines: `if (!mn_pb(n)) return 0; if ((b & 1) == 1)
+  return 1; return 0;` gives `li a2, 1; bne a0, a2, L; b J; nop; L: li a2, 0` (`return (b & 1) ==
+  1;` gives `xori; sltiu`), and the caller `if (!mn_pok(n)) return 0; return trig;` (MiniMap
+  0x21CC70, the pad test of a pad index).
+- *`bnez k, L; nop; b J; li v0, 0; L: li v0, 4`* = `k == 0 ? 0 : 4` (`k ? 4 : 0` gives `beqz`).
+- *`lbu 0x64(a0)` after `addiu a0, %lo(D_0043FA00)` + index (offset not folded into `%lo`)*: a
+  cast view `((Pad68 *)(u8 *)D_0043FA00)[n].f64`; the direct `D_0043FA00[n].f64` folds the 0x64
+  into `%lo`. The same for `((Unit88 *)&D_004E5BE0)[k].flags` (`lw 0x80(a0)`).
+- *An inline function holding vu0 inlines, called twice in a large function, compiled its vu0
+  helpers as `jal vu0UnitMatrix` etc.* (MWCC's inline budget): write the block as a macro with
+  the locals passed in, or put the asm in the inline itself (MiniMap 0x21CC70's arrow; both
+  forms give the same code).
+- *An inline's arguments loaded before its first test* (`lwc1 f0, 0x104(sp); lwc1 f8; lwc1 f5`
+  before the branches): in a macro, copy the arguments into locals at the top (`f32 aa = (ANG),
+  az = (Z), ax = (X);` - the original's load order is the reverse of the argument order).
+- *s2 / s3 swapped between two variables*: the declaration order decides it - 0x21CC70 needs
+  `int i; int on; int tg = 0;` (tg declared first took s3).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

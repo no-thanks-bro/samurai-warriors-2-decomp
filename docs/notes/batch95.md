@@ -10,9 +10,9 @@
     map's tu_0021DFD0 merged in), 7 functions, 6 C (0x380 bytes), func_0021DBE0 parked 97.6%
     (`nonmatching/tu_0021DBE0/`).
 - **Part 2: large functions** (templates, `scratch_b95/`): MiniMap 0x21B470 (0xAF0) **MATCH**
-  in 7 runs; MiniMap 0x218550 (0x6C0, VU0) **parked 60.9%** after 6 runs
-  (`nonmatching/MiniMap/func_00218550.c`). MiniMap.c: 20 functions C, 5 asm (0x218550, 0x2191D0
-  and 0x21A820 parked, 0x21ABF0, 0x21CC70).
+  in 7 runs; MiniMap 0x218550 (0x6C0, VU0) **parked 60.9%** after 6 runs; MiniMap 0x21CC70
+  (0xDE0, VU0) **parked 60.2%** after 6 runs (`nonmatching/MiniMap/`). MiniMap.c: 20 functions C,
+  5 asm (0x218550, 0x2191D0, 0x21A820 and 0x21CC70 parked; 0x21ABF0 still asm).
 
 ## Part 1: promotions
 
@@ -74,6 +74,7 @@
 |---|---|---|---|---|
 | MiniMap 0x21B470 | 0xAF0 | MATCH | 7 | loop-invariant colour / XYZ words written inside the loop (MWCC hoists and spills them: 85.8% -> 97%); quad store order rgbaq, uv0, uv1, xyz0, xyz1 (97.0% -> MATCH); ST words through f32 locals |
 | MiniMap 0x218550 | 0x6C0 | parked 60.9% | 6 | CSE / register copies and half 0's distance test (see the parked file's header) |
+| MiniMap 0x21CC70 | 0xDE0 | parked 60.2% | 6 | register permutation: the original uses no $v0 temporary after the first func_00191070 call; structure, calls and order right |
 
 ### 0x21B470 (MATCH)
 
@@ -104,19 +105,41 @@
   halves (an inline helper with a MnMap * parameter? tried, 55-58.6%), the recomputed chara
   address for the level byte (ours CSEs it), func_00191070 returns int.
 
+### 0x21CC70 (parked 60.2%)
+
+- The per-frame update of map k (func_0021DA50 calls it for map 0, and for map 1 in 2-player
+  mode): toggle by the pad button of the chara's item 7 or the f280 timer, the player arrow (the
+  strip fB3F0 turned by the chara's direction: vu0UnitMatrix, vu0Micro70(-dir),
+  vu0ApplyMatrix of (6, 0, 6, 1)), the area byte f282, fl.b4 from the unit flag 0x4000000, then
+  the icon / fan / marker refresh calls and the clearing loops.
+- Template `scratch_b95/tcc70.c`. Steps: draft 17.7% (the arrow as an inline function: its vu0
+  helpers stayed `jal`s in this big function) -> 47.2% (arrow as a macro) -> 55.7% (cast views,
+  `int i; int on; int tg = 0;`) -> 58.8% (pad test with early returns, arguments read first)
+  -> 60.2% (vu0CopyVector for the Chara vectors, `if (!mn_pok(n)) return 0;`). An inline
+  arrow with the asm written in it (no nested inlines) works too: 60.1%.
+- What is left is a register permutation over the second half (v1 / a0 / a1 / a2 in the
+  original where ours has v0 / v1 / a0 / a1) and the scheduling of the item loop's set-up.
+
 ## Guide
 
-- §6 new block "MiniMap 0x21B470 / 0x218550 (batch 95)": loop-invariant hoisting / spill, ST words
-  through f32 locals, the EOP 1-bit field, quad store order, the sub-struct pointer, the local
-  before a pointer taken after calls, three `.rodata` byte arrays, MN[0] constant folding.
+- §6 new block "MiniMap 0x21B470 / 0x218550 / 0x21CC70 (batch 95)": loop-invariant hoisting /
+  spill, ST words through f32 locals, the EOP 1-bit field, quad store order, the sub-struct
+  pointer, the local before a pointer taken after calls, three `.rodata` byte arrays, MN[0]
+  constant folding; from 0x21CC70: materialised bools from `if (!x) return 0; return 1;`, the
+  early-return pad chain, `k == 0 ? 0 : 4`, cast views against %lo folding, nested vu0 inlines
+  that stay calls in a big function.
 
 ## What remains of item 95
 
-- Not reached (budget): MiniMap 0x21CC70 (0xDE0), SceneCharaSel 0x2AC6E0 (0xE40, VU0), StateShop
-  0x2DD770 (0xD40), ScenePreBattle 0x2D3850 (0x10A0, VU0).
+- Not reached (budget): SceneCharaSel 0x2AC6E0 (0xE40, VU0), StateShop 0x2DD770 (0xD40),
+  ScenePreBattle 0x2D3850 (0x10A0, VU0).
 
 ## For the next review
 
+- 0x21CC70: only the register choice is wrong (no $v0 temporaries after the first call of
+  func_00191070 in the original); worth one look by someone who knows what makes MWCC skip v0
+  (a value it believes live in v0? an allocation order?) - the same cause may be behind other
+  "shifted by one register" diffs.
 - 0x218550: start from the parked file's leads (int return of func_00191070; a helper that takes
   the map pointer for the draw; the level byte read in a form MWCC does not CSE with mn_has).
 - `D_004E3070` (texture pack handle) is a local extern in MiniMap.c; cmnparts.c reaches it as

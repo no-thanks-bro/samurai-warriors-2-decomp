@@ -8,7 +8,8 @@
    picture (a textured sprite), up to 48 icons of the map's 12-byte object list (f274 / n27E),
    five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
    dynamic quads and the scissor set-up.
-   18 of 25 functions in C; func_0021A820 parked (97.5%).
+   20 of 25 functions in C; parked: func_00218550 (60.9%), func_002191D0 (93.6%), func_0021A820
+   (97.5%), func_0021CC70 (60.2%); func_0021ABF0 (the sibling of 0x21A820) still asm.
    Notes: docs/notes/batch86.md. */
 
 #include "common.h"
@@ -257,6 +258,7 @@ static inline u64 mn_xyz(QVec *p) {
 
 /* ---- functions ---- */
 
+/* func_00218550: NON-MATCHING (60.9%, CSE / register copies and the shape of the first distance test), best attempt in nonmatching/MiniMap/func_00218550.c */
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_00218550);
 
 //@ func_00218C10 0x218C10
@@ -1006,6 +1008,7 @@ void func_0021CBC0(void) {
     }
 }
 
+/* func_0021CC70: NON-MATCHING (60.2%, register permutation: no $v0 temporaries after the first func_00191070 call), best attempt in nonmatching/MiniMap/func_0021CC70.c */
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021CC70);
 
 //@ func_0021DA50 0x21DA50
