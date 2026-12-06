@@ -132,7 +132,7 @@ functions "draft all, compile once", then 0x257A50 as a template.
 Notes → `docs/notes/batch98.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 98 "<what>" staging/tu_00257480.c`.
 
-### [ ] 100 | harness-only | tu_00234E40 from scratch (staging)
+### [x] 100 | harness-only | tu_00234E40 from scratch (staging)
 
 New file `staging/tu_00234E40.c` for the unit between StatePreBattle and tu_00236970
 (both are C units — look in `src/StatePreBattle.c`, `src/tu_00236970.c` and their
