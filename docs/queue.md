@@ -112,7 +112,7 @@ Commit: `tools/commit_batch.sh build 101 "<what>" staging/tu_00234E40.c`
 
 ## Harness-only lane
 
-### [ ] 98 | harness-only | tu_00257480 from scratch (staging)
+### [x] 98 | harness-only | tu_00257480 from scratch (staging)
 
 New file `staging/tu_00257480.c` for the unit after ItemModel: text 0x257480–0x258A10,
 11 functions (0x257480 0xA0, 0x257520 0x70, 0x257590 0xC0, 0x257650 0x2F0, 0x257940
