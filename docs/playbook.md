@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–96
-(nine checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–104
+(eleven checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -112,6 +112,15 @@ NEEDS FABLE: no
   ("Unit boundary"), look at the neighbouring `config/file_map.csv` rows; if the
   neighbours are plain asm units, confirm the corrected row with "the sha1 gate is the
   judge; fall back to the narrower row if the build does not match" (batch 86 → 87).
+  Two or three file-map units that are one source file (a real-build agent reports that
+  a function matches only with a function of the neighbouring unit defined above it —
+  an argument register kept across the call, or a temp kept out of `v0`): look at the
+  `config/file_map.csv` rows between the two addresses; if they are contiguous, write
+  "merge them into one C unit named after the first, one `INCLUDE_ASM` line per
+  function, the sha1 gate is the judge, fall back to the old rows if it does not match"
+  into the next real-build item, and give the unit's untouched functions to the harness
+  lane as a from-scratch item that takes its types from the existing `src/` file
+  (batches 97 → 101 → 104: sha1 OK at the first build, 43 functions in one batch).
 - **A ticked item does not mean its agent has finished.** Real-build agents often commit
   twice (the promotion first, the rest later); the tick appears at the first commit.
   Launch the lane's next item only after the agent's report arrived (`ListAgents` shows
@@ -185,6 +194,21 @@ The scripts do what the main session used to do by hand:
   three units promoted) for about 1.16M agent tokens (304k / 306k / 328k / 221k) and
   43–62 minutes per batch — the cheapest interval per percent so far. It fitted in one
   sitting with room left, PC crash included.
+  Batches 97–104 (two intervals in one sitting, 2026-12-06): +0.799% and +0.814%
+  (24.030% → 25.643%, +61 functions, 69 → 71 units, 43 more functions waiting in
+  staging) for about 0.86M and 0.91M agent tokens (115k–307k per batch, 34–52 minutes
+  each). Two intervals fitted in one sitting without a cut-off.
+- **What fits in a batch**: agents treat about 250 tool calls as a batch (the brief says
+  so since the checkpoint after batch 100). A real-build item's fixed parts (a
+  promotion, fix files, a merge) plus two or three large functions fill it; what stands
+  further down an "as budget allows" list is not reached. So keep those lists to three
+  or four entries, and move an entry that was deferred twice to the top of the next
+  item (or back to the backlog) instead of copying the tail forward again.
+- Numbers in an item ("N functions of the unit are C") come from a tool's own line
+  (`mwcc_try.py`'s N / N, `tools/verify.sh`), not from counting lines with `grep`
+  (the checkpoint after batch 100 counted `INCLUDE_ASM` lines as C functions).
+- Every study item gets a scan step for further members: batch 102's larger match came
+  from its scan, not from the member list it was given.
 - **The best-paying pattern is a from-scratch unit in the harness lane and its promotion
   in the next real-build batch** (78 → 81, 82 → 83, 86 → 87, 88 → 89, 92 → 93, 94 → 95):
   16–22 functions each, every one promoted without a code change. Keep one going per pair while there
@@ -365,6 +389,14 @@ When the user says stop, wrap up, or that the usage limit is near:
   will start in a new chat". The checkpoint after batch 96 and the full handoff were
   done; 97 / 98 were not started. Light-Fable mode (option A) stays; option B was not
   asked for. One round of 4 batches per sitting is how the user runs it now.
+- 2026-12-06, second sitting: the user said "Continue, but I want you to do only 2
+  checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll
+  continue in the new chat later." Batches 97–104 ran with the checkpoint after batch
+  100 in between (report printed, work not paused); after 104 the checkpoint and the
+  full handoff were done and 105 / 106 were not started. No cut-off happened. When the
+  user names a number of intervals, write it into the queue's head and `STATE.md`
+  "Running / next" at the first checkpoint, so a cut-off chat knows where to stop.
+  Light-Fable mode (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

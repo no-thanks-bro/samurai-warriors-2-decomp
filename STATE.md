@@ -105,14 +105,16 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 25.643% of game code in matching C (568,016 / 2,215,120 bytes; 1609 / 4974 functions), 71 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 103 (2026-12-06).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 100
-(2026-12-06: sha1 OK, 24.829%, 1574 functions, all 70 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 104
+(2026-12-06: sha1 OK, 25.643%, 1609 functions, all 71 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build:
-- `staging/tu_00234E40.c` — 0x234E40–0x236970, all 18 functions match (6,960 bytes,
-  about +0.31%), nothing parked; `tools/verify.sh staging/tu_00234E40.c` passes. Queue
-  item 101 promotes it (promotion list: `docs/notes/batch100.md`).
-- `staging/fixes/` is empty (batch 97 applied batch 96's six files).
+- `staging/tu_00302200.c` — the front of the unit tu_00302200 (0x302200–0x304880): 43
+  new functions match (0x2140 = 8,512 bytes, about +0.38%), func_003037D0 parked 98.2%
+  in `staging/nonmatching/tu_00302200/`; `tools/verify.sh staging/tu_00302200.c` passes.
+  Queue item 105 merges it into `src/tu_00302200.c` (promotion list:
+  `docs/notes/batch104.md`).
+- `staging/fixes/` does not exist (batch 103 applied batch 102's two fix files).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -143,27 +145,35 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-12-06, second sitting of the day): batches 97–100 and the checkpoint
-after batch 100 are done; 101 / 102 are launched, then 103 / 104, then the checkpoint
-after batch 104 and a full stop.**
-The user's words (2026-12-06): "Continue, but I want you to do only 2 checkpoint
-intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue in the
-new chat later." — so this sitting is batches 97–104; nothing is launched after 104.
+**Stopped on the user's request (2026-12-06) after batches 97–104 and the checkpoint
+after batch 104. No agent is running; the tree is clean, committed and pushed. Resume here
+when the user says "continue" (in a new chat, possibly on another account).**
+The user's words (2026-12-06, at the start of the sitting): "Continue, but I want you to
+do only 2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And
+I'll continue in the new chat later." — so this sitting was two intervals (8 batches);
+how many the next sitting gets is the user's call (run the loop as usual until they say
+stop, or for the number of intervals they name).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–100 and kept it; nothing was said about option B.
+The user tried it over batches 60–104 and kept it; nothing was said about option B.
 
-- **If a new chat finds this text** (the sitting was cut off): resume checklist of
-  `docs/playbook.md` §1, then the first open item of each lane in `docs/queue.md`
-  (101 real build: promote tu_00234E40, merge tu_00302200 / tu_00304700 / tu_00304880
-  into one C unit, large functions; 102 harness-only: the study of how MWCC numbers
-  compiler values; 103 real build: the study's fixes, the stack-slot lead, loop-guard
-  and large functions; 104 harness-only: the front of tu_00302200 from scratch). After
-  104: checkpoint and stop. Next free batch number: 105.
-- Decision (main session, checkpoint after batch 100): tu_00302200, tu_00304700 and
-  tu_00304880 are one source file, 0x302200–0x305AE0 (batch 97: 0x304AB0 keeps `a1`
-  across a call of func_003024E0 in tu_00302200); item 101 merges them under the name
-  tu_00302200 with the sha1 gate as the judge.
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 105** (real build: merge
+  `staging/tu_00302200.c` into `src/tu_00302200.c`, the 18 asm functions of the unit's
+  back, ScenePreBattle 0x2CDBF0, a `vcallms` form for `include/vu0.h`) and **batch 106**
+  (harness-only: `staging/tu_00305AE0.c` from scratch, 17 functions) together, each with
+  the four-line launch message of playbook §2. Then 107 (promote tu_00305AE0,
+  tu_00236970's remainder, Field 0x18DE30) / 108 (harness-only study: the 4 × 4 matrix
+  copy from a `.data` template), then the **checkpoint** (every 4 batches — the user's
+  number), then 109 / 110 (110: `staging/tu_001DB650.c` from scratch, 31 functions).
+  All six items are written out in `docs/queue.md`. Next free batch number: 111.
+- Nothing is half-done. Every queue item up to 104 is ticked and its agent has reported.
+- Decisions taken at the checkpoints of this sitting (do not re-decide): tu_00302200,
+  tu_00304700 and tu_00304880 are one source file, the C unit **tu_00302200**
+  (0x302200–0x305AE0; batch 101 merged them, sha1 OK at the first build, and 0x304AB0
+  matched with func_003024E0 as a static above it); the study of compiler-value
+  numbering ran as batch 102 in place of the argument-load study, which is in the
+  queue's backlog as the next study after the matrix one (item 108).
 - The local git hooks were reinstalled in this checkout by batch 91 (the post-commit hook
   no longer takes another agent's staged files into a commit). On another PC or a fresh
   clone run `bash tools/check_personal.sh --install-hooks` (playbook §1 and §5).
@@ -181,7 +191,8 @@ The user tried it over batches 60–100 and kept it; nothing was said about opti
   to commit when the check fails; writes the progress line above; ticks the queue item).
   Over the batches since 60 every commit but one (batch 90, a hook — fixed) held the
   right files and the main session's own
-  `tools/verify.sh` at each checkpoint gave the same number as the last agent commit.
+  `tools/verify.sh` at each checkpoint gave the same number as the last agent commit
+  (eleven checkpoints up to batch 104).
 - Between checkpoints the main session only dispatches (playbook §2). The full review —
   own `tools/verify.sh` run, reading the notes, lessons, refilling the queue, updating
   this file, the report to the user — happens at checkpoints (playbook §4).
@@ -913,6 +924,27 @@ Reference for writing queue items (details that are not in the queue's short bac
     queue refilled (101–104): the three-unit merge around 0x304AB0, the temps study in
     place of the argument-load study (now in the backlog); agent brief ("as budget
     allows" is not optional, a compaction is no reason to stop).
+  - Batch 101 (3e604a6): tu_00234E40 promoted (18 functions, 71 units); tu_00302200 /
+    tu_00304700 / tu_00304880 merged into one C unit tu_00302200 (sha1 OK at the first
+    build), func_003024E0 (static) and 0x304AB0 MATCH; StateShop 0x2DD770 (0xD40),
+    SceneCharaSel 0x2A9410 (0x8A0), ScenePreBattle 0x2D0070 (0x900) MATCH; ScenePreBattle
+    0x2D0970 parked 89.1%, 0x2D3850 left for a matrix study. 25.516%, 1597 functions.
+  - Batch 102 (464af78): study of MWCC's value numbering — a local keeps declaration
+    order only when it is copied to a call argument or returned; other locals and
+    unnamed CSE values are numbered at their first definition / occurrence (right
+    operand first, call arguments right to left); a named local ranks before an unnamed
+    value. Two MATCH fix files (ModelSugo6 0x2E64B0, MovieTelop 0x1F0E30 — the second
+    found by the scan step); seven members unchanged, each with its reason.
+  - Batch 103 (0a60ed8): the two fix files applied, ModelSugo6 0x2E6690 / 0x2E67E0
+    MATCH; StgTexture 0x1FDAA0 MATCH (batch 98's merged-local spill slot); tu_00236970
+    typed, 7 functions MATCH, 4 parked (96.9 / 92.3 / 91.6 / 70.1%). 25.643%, 1609
+    functions.
+  - Batch 104 (968aefb): `staging/tu_00302200.c`, the front 0x302200–0x304880: 43 new
+    functions match (0x2140 bytes), 0x3037D0 parked 98.2%; unit start confirmed.
+  - Checkpoint after batch 104 + stop (2026-12-06): own `tools/verify.sh` PASS at
+    25.643%; queue refilled (105–110); playbook (unit-merge decision pattern, what a
+    batch's budget is, deferred list entries go first, cost of this sitting); full
+    handoff.
 
 ## Lessons learned
 
@@ -1909,6 +1941,28 @@ Reference for writing queue items (details that are not in the queue's short bac
   from-scratch units of the interval had correct file-map boundaries; checking them
   cost little and stays in every item. (5) A sibling unit of a finished one matched
   18 / 18 (tu_00234E40 next to effect.c).
+- **Checkpoint after batch 104 (2026-12-06).** Interval 101–104: 24.829% → 25.643%
+  (+0.814%, +35 functions, 70 → 71 units) plus 43 matched functions waiting in staging
+  (+0.38%), for about 0.91M agent tokens. The sitting (97–104, two intervals): +1.613%,
+  +61 functions, about 1.77M agent tokens, no cut-off. (1) Merging three file-map units
+  into one on the evidence of a single function paid at once: the merged unit built
+  identical at the first try, the blocked function matched, and the unit's front gave
+  43 functions in one harness batch (static callees above their callers are part of the
+  match). Look for the same evidence at every low-confidence boundary. (2) The fourth
+  study in a row that paid, but less (2 functions): the numbering rule is now precise
+  (copied locals vs. the rest), and seven members turned out to be other problems
+  (missing static callees, data labels, code order). Its best find came from the scan
+  step, not from the member list — every study gets a scan step. (3) Agents treat about
+  250 tool calls as the size of a batch. A real-build item's fixed parts plus two or
+  three large functions fill that; entries further down an "as budget allows" list are
+  not reached (ScenePreBattle 0x2CDBF0 and SceneCharaSel 0x2AC6E0 were deferred by three
+  batches in a row). An entry deferred twice goes to the top of the next item or back
+  to the backlog. (4) The queue text was wrong once ("19 C functions" was the count of
+  `INCLUDE_ASM` lines): take such numbers from `mwcc_try.py`'s N / N line. Both agents
+  noticed and worked from the file. (5) The original's stack frame holes give the
+  locals' real sizes — a lead for parked functions with frame offsets off by 4 or 8.
+  (6) Next study: the 4 × 4 matrix copy from a `.data` template (item 108); it blocks
+  about 2,000 instructions in four functions of C units.
 
 ## How to build / verify
 
