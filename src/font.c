@@ -141,8 +141,18 @@ void func_00146310(int a) {
     }
 }
 
-/* func_00146370: NON-MATCHING (80.0% (an extra b)), best attempt in nonmatching/font/func_00146370.c */
-INCLUDE_ASM("asm/nonmatchings/font", func_00146370);
+/* the glyph index of character c in font rec (batch 97: the reversed ternary `r >= n ? 8 : r`
+   gives the original's `b` over the empty arm; an if without else does not) */
+//@ func_00146370 0x146370
+int func_00146370(FontRec *rec, int c) {
+    int r;
+    if (rec->f10 != NULL) {
+        return c | 0x80000000;
+    }
+    r = c - 0x20;
+    r = r >= rec->n ? 8 : r;
+    return r;
+}
 
 /* an icon (0xF0 + code) */
 //@ func_001463B0 0x1463B0
@@ -359,8 +369,75 @@ void func_00147060(void *s, int x, int y, int w, int h, int a, int b) {
     D_0047C0A0.h = sh;
 }
 
-/* func_001471D0: NON-MATCHING (93.1% (one load addressing)), best attempt in nonmatching/font/func_001471D0.c */
-INCLUDE_ASM("asm/nonmatchings/font", func_001471D0);
+/* the width (returned, and *pw) and height (*ph) of text str at the current size (batch 97: the
+   width-table test reads through `((FontRec *volatile)rec)->wtab` - the original's
+   `lw v0, 0x18(s4)` through the register copy, not CSE'd with the later rec->wtab) */
+//@ func_001471D0 0x1471d0
+int func_001471D0(void *str, int *pw, int *ph) {
+    u8 *s = str;
+    FontRec *rec;
+    int x = 0;
+    int max = 0;
+    int h = 0;
+    f32 fw = D_0047C0A0.w;
+    FontState *fs = &D_0047C0A0;
+    int c;
+    int code;
+    f32 t;
+
+    if (*s != 0) {
+        h = fs->h;
+    }
+    rec = D_00361E40;
+    while ((c = *s) != 0) {
+        switch (c) {
+        case '\n':
+            x = MAX(x, max);
+            max = x;
+            x = 0;
+            h += fs->lh;
+            break;
+        case '\t':
+            break;
+        case '[':
+            s += 2;
+            break;
+        case ']':
+            break;
+        default:
+            if (c >= 0x20 && c < 0x7F) {
+                code = (u8)c;
+            } else if (FN_SJIS(c)) {
+                s++;
+                code = 0x40;
+            } else {
+                if (c == 0xF0) {
+                    s++;
+                    x += (int)fw;
+                }
+                break;
+            }
+            if (((FontRec *volatile)rec)->wtab == NULL || D_0047C0A0.b0) {
+                x += (int)((f32)rec->cw * fw / 20.0f);
+            } else if (D_0047C0A0.b1) {
+                x += 12;
+            } else {
+                t = (f32)(rec->cw * rec->wtab[func_00146370(rec, code)] / rec->gw);
+                x += (int)(t * fw / 20.0f);
+            }
+            break;
+        }
+        s++;
+    }
+    x = MAX(x, max);
+    if (pw != NULL) {
+        *pw = x;
+    }
+    if (ph != NULL) {
+        *ph = h;
+    }
+    return x;
+}
 
 /* the number of characters of text s */
 //@ func_001474C0 0x1474C0

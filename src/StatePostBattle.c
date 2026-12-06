@@ -10,7 +10,7 @@
    func_0022BD20, plus func_0022BE00 (batch 84's colour rule, applied in batch 85),
    func_0022AF30 (0x560, batch 83), func_0022C6A0 (0x5E0), func_0022CC80 (0x320), func_0022CFA0
    (0x4C0), func_0022D460 (0x630) and func_0022F5D0 (0x4D0).
-   Parked in nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BEA0 43.4% (batch 83).
+   Parked in nonmatching/StatePostBattle/: func_0022BD20 64.8%, func_0022BEA0 46.7% (batch 83; batch 97).
    Not attempted: func_0022DAF0 (0x1AD0). No statics, no pragmas.
 
    Data (docs/notes/batch74.md):
@@ -577,7 +577,7 @@ void func_0022BE00(int p, SpoB *b)
     }
 }
 
-/* func_0022BEA0: NON-MATCHING (43.4% (branchy 0 / 1 and the unrolled shift loop's IVs)), best attempt in nonmatching/StatePostBattle/func_0022BEA0.c */
+/* func_0022BEA0: NON-MATCHING (46.7% (the unrolled shift loop's IVs; the branchy 0 / 1 solved in batch 97)), best attempt in nonmatching/StatePostBattle/func_0022BEA0.c */
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BEA0);
 
 //@ func_0022C3E0 0x22c3e0

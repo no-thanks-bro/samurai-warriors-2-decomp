@@ -12,9 +12,7 @@
    read, u8 / u32, declared at function scope: all the same), the t6 / t7 pair of the f1
    compare, and `addu v1, v1, a2` (index + base) for e = &list[D.f7B1] (ours base + index;
    `list + i`, `i + list`, `&D.e280[i]` the same). 4 runs of batch 79 (~80 versions). */
-typedef struct { u8 f0; u8 f1; } ShopDef2;
-typedef struct { u8 pad[0x1D06]; ShopDef2 r[1]; } ShopTbl2;
-#define T2 ((ShopTbl2 *)D_00378680)
+/* ShopDef2 / ShopTbl2 / T2: src/StateShop.c (above func_002E0BD0, batch 97) */
 static inline void shop_bset(u8 *p, u8 m) {
     if (!(*p & m)) {
         *p |= m;

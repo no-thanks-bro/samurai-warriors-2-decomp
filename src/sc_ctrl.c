@@ -1434,7 +1434,56 @@ void func_00187E20(u16 *p) {
     func_0023BAE0(D_004C9528, k, 2);
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00187F60);
+/* the word view of D_004C90A0's message block (Sc4C90A0.f8 holds these words) */
+typedef struct { u8 pad[0x110]; int f110, f114, f118, f11C, f120, f124; u8 pad128[0x24]; int f14C; } ScMsgW;
+void func_0023BDB0(u8 *buf, int n);
+static inline int sc_live(u32 fl) {
+    return (fl & 1) && !(fl & 0xC40002);
+}
+
+/* batch 97: message for unit-base record p[0] (15 instead of 0x25 when a player is 0xD); returns
+   early when the unit of that record is active but not live. Matched by: the cast view
+   ((UBaseRec *)D_004C7850[0])[k] at the tail (the plain index loads the table pointer before the
+   index math), the loop pointer initialised before the counter (`u = ..., j = 0`: the order of
+   the two inits decides where `daddu t2, zero, zero` goes), s set after the loop (a `const s`
+   at the top is set in the prologue), and the 1 of f14C reused for f118 (`one = 1; ... if
+   (p[2] == 0) one = 0;` - the original's `bnez; daddu a0, zero, zero`) */
+//@ func_00187F60 0x187f60
+void func_00187F60(u16 *p) {
+    ScMsgW *s;
+    u32 k = p[0];
+    u32 j;
+    Unit88 *u;
+    int one;
+    if (k == 0x25 && p[2] == 0) {
+        if (D_004E2DF0[0] == 0xD || ((D_004E2F70[0] & 2) && D_004E2E38[0] == 0xD)) {
+            k = 15;
+        }
+    }
+    if (k < 0x1A4 && p[5] == 0) {
+        for (u = D_004E5BE0.unit, j = 0; j < 0x184; j++, u++) {
+            if ((u->flags & 1) && k == (UBaseRec *)u->info - D_004C7850[0]) {
+                if (sc_live(u->flags)) {
+                    break;
+                }
+                return;
+            }
+        }
+    }
+    s = (ScMsgW *)&D_004C90A0;
+    func_0023BDB0((u8 *)s + 8, p[1]);
+    s->f114 = k;
+    one = 1;
+    s->f14C = one;
+    s->f11C = ((UBaseRec *)D_004C7850[0])[k].f06;
+    s->f120 = p[3];
+    s->f124 = p[4] == 1;
+    if (p[2] == 0) {
+        one = 0;
+    }
+    s->f118 = one;
+    func_0023BAE0(D_004C9528, s->f110, 1);
+}
 
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188120);
 

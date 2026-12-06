@@ -9,7 +9,10 @@
    five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
    dynamic quads and the scissor set-up.
    20 of 25 functions in C; parked: func_00218550 (60.9%), func_002191D0 (93.6%), func_0021A820
-   (97.5%), func_0021CC70 (60.2%); func_0021ABF0 (the sibling of 0x21A820) still asm.
+   (97.5%), func_0021CC70 (95.7%); func_0021ABF0 (the sibling of 0x21A820) still asm.
+   `static` (batch 97): func_00219CD0 / 0x219F60 / 0x21A460 / 0x21B000 / 0x21B120 - their only
+   caller is func_0021CC70 (func_00219AA0 calls 0x21A460 too); none writes v0, so func_0021CC70
+   keeps v0 free after its first func_00191070 call (guide §6 "Static callee keeps registers").
    Notes: docs/notes/batch86.md. */
 
 #include "common.h"
@@ -200,7 +203,7 @@ int func_00100F90(void);                    /* screen height */
 static void func_00218C10(int k, int b);   /* static (batch 89): only this unit calls it; its callers then keep v0 free */
 static void func_00218F10(int k, QVec *c, f32 r);
 void func_002191D0(int k, int on, int b);
-void func_0021A460(int k, int on);
+static void func_0021A460(int k, int on);
 void func_0021B180(int k);
 void func_0021B220(int k);
 void func_0021B470(int k);
@@ -370,7 +373,7 @@ void func_00219AA0(int k, int on) {
 }
 
 //@ func_00219CD0 0x219CD0
-void func_00219CD0(int k, int b) {
+static void func_00219CD0(int k, int b) {
     MnMap *m = &MN[k];
     MnBuf *p;
     int i;
@@ -410,7 +413,7 @@ void func_00219CD0(int k, int b) {
    first s read and the first m->f264 read are volatile (they pin the order), x is defined twice
    (its colouring); needs func_00218C10 / func_00218F10 static (this function never uses v0) */
 //@ func_00219F60 0x219f60
-void func_00219F60(int k)
+static void func_00219F60(int k)
 {
     MnMap *m = &MN[k];
     f32 h = 0.5f * (100.0f / m->f240);
@@ -477,7 +480,7 @@ void func_00219F60(int k)
 }
 
 //@ func_0021A460 0x21A460
-void func_0021A460(int k, int on) {
+static void func_0021A460(int k, int on) {
     MnMap *m = &MN[k];
     QVec v, p;
     p.x = m->f260;
@@ -522,7 +525,7 @@ INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021A820);
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021ABF0);
 
 //@ func_0021B000 0x21B000
-void func_0021B000(int k, u8 v, int b) {
+static void func_0021B000(int k, u8 v, int b) {
     MnMap *m = &MN[k];
     MnBuf *p;
     MnQuad *q;
@@ -541,7 +544,7 @@ void func_0021B000(int k, u8 v, int b) {
 }
 
 //@ func_0021B120 0x21B120
-void func_0021B120(int k, int b) {
+static void func_0021B120(int k, int b) {
     MnMap *m = &MN[k];
     MnBuf *p;
     m->f281 = 0xFF;
@@ -1008,7 +1011,7 @@ void func_0021CBC0(void) {
     }
 }
 
-/* func_0021CC70: NON-MATCHING (60.2%, register permutation: no $v0 temporaries after the first func_00191070 call), best attempt in nonmatching/MiniMap/func_0021CC70.c */
+/* func_0021CC70: NON-MATCHING (95.7%: two arrow-head schedules; the last loops need func_0021A820 / func_0021ABF0 as static C), best attempt in nonmatching/MiniMap/func_0021CC70.c */
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021CC70);
 
 //@ func_0021DA50 0x21DA50

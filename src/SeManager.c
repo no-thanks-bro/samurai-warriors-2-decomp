@@ -2,9 +2,9 @@
    Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Sound-effect manager: SE banks (table D_0036A9B0) uploaded to SPU2 RAM, SE files from
    LINKDATA.ANS entry 40 (0x28), per-character voice banks, stage SE list.
-   Status: 48/50 MATCH with the harness defaults (also with -DDEFINE_DATA); 2 still
-   INCLUDE_ASM (func_00245190, func_00245560): best attempts in nonmatching/SeManager/,
-   residuals in the comments above their INCLUDE_ASM lines. Variables stay extern; the
+   Status: 49/50 MATCH with the harness defaults (func_00245560 since batch 97); 1 still
+   INCLUDE_ASM (func_00245190): best attempt in nonmatching/SeManager/, residual in the
+   comment above its INCLUDE_ASM line. Variables stay extern; the
    DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
 
    Data of this unit:
@@ -657,13 +657,50 @@ static inline int voice_bank(int c) {
     return c + 0x23;
 }
 
-/* func_00245560 0x245560 (0x1B0): PARKED, best 87.7% (13/106 differ);
-   attempt: nonmatching/SeManager/func_00245560.c.
-   Logic complete. Residual: temp registers only -- the unit counter k is a3 and the voice
-   bank b / search pointer share t0 in the original (ours: k t0, b a3), and the list base
-   addiu t1,sp,0x40 is scheduled one slot later. Tried ~30 variants: declaration orders,
-   explicit write pointer (fixed t1), loop-init orders, block-scoped c/b, inline vs macro. */
-INCLUDE_ASM("asm/nonmatchings/SeManager", func_00245560);
+/* func_00245560 (batch 97, from batch 96's fix file): one counter k for all three loops (the
+   unit loop is k's later web, batch 96's register numbering rule) and `w = list` in the unit
+   loop's for-init after p. */
+//@ func_00245560 0x245560
+void func_00245560(void) {
+    int list[15];
+    int c;
+    int b;
+    u32 j;
+    u32 n;
+    Unit88 *p;
+    int *w;
+    u32 k;
+    for (k = 0; k < 15; k++) {
+        list[k] = 0x2B;
+    }
+    n = 0;
+    for (p = &D_004E5BE0.unit[4], w = list, k = 4; k < 0x184; k++, p++) {
+        if ((p->flags & 1) && (p->flags & 0x400)) {
+            c = p->info->chara;
+            b = voice_bank(c);
+            if (b != SE_NUM_BANKS && (b < 0x3F || b > 0x49)) {
+                for (j = 0; j < n; j++) {
+                    if (c == list[j]) {
+                        break;
+                    }
+                }
+                if (j >= n) {
+                    if (n >= 15) {
+                        break;
+                    }
+                    *w++ = c;
+                    n++;
+                }
+            }
+        }
+    }
+    for (k = 0; k < n; k++) {
+        b = voice_bank(list[k]);
+        if (b != SE_NUM_BANKS) {
+            func_00244AD0(b, 1);
+        }
+    }
+}
 
 //@ func_00245710 0x245710
 void func_00245710(void) {

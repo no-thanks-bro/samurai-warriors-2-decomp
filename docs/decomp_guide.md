@@ -129,6 +129,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      (any `//@ name 0xADDR` tag) with the build's MWCC and prints the objdump of its functions - for
      "what does MWCC emit for form X" questions without a real function (§6 "Scheduling order of
      independent chains").
+     (batch 96 / 97) `tools/dk.sh python3 tools/od_regs.py scratch_od/k_<file>/dis.txt -g REGEX`
+     prints per miniature function the instructions matching REGEX on one line (which register
+     each value got; without `-g` it groups identical functions and diffs the groups);
+     `tools/dk.sh python3 tools/scan_regonly.py SCAN [0.8]` reads `tools/scan_parked.py` output and
+     lists the parked functions whose diff is (nearly) all register names.
 
 ## 3. The loop for one function
 
@@ -581,6 +586,13 @@ two reads in the original and use this table:
   live values (batch 84)" below). Declarations with initialisers are definitions, so the examples
   above are that rule; batch 83's "local declared last" fix of SceneCharaSel 0x2AABA0 is the same
   thing. Plain declarations followed by separate assignments do not count.
+  **Qualifier (batch 96):** batch 84's values were forward-substituted loads, which follow the
+  definition order. **Real variables** (a call result, a pointer / absolute load, a counter, a
+  variable with two unfolded definitions, a value live across a call) are numbered in
+  **declaration order**, also when declared without initialiser and assigned later - the one
+  declared later gets the lower register (StateShop 0x2E0BD0: `int k; int m; int n; ShopSp i;`).
+  Later webs of reused variables come after all of them. Block "Register numbering: declaration
+  order and later webs (batch 96)" below.
 - *Statement order matters even for independent statements*: it decides
   temp/`lui` register assignment and the order of stores before a possibly aliasing load.
   When only registers differ, try the permutations of the independent statements (variants).
@@ -1820,13 +1832,68 @@ two reads in the original and use this table:
   loads PL first, `take2(PL[0], CUR[0], &pk)` CUR first. Substituted parameters: order irrelevant.
 - *No effect* (checked in miniature): declaration order or scope of the locals, the value's type
   (u8 / int / u32), the compare spelling, copies into other locals (propagated), an earlier read of
-  the same global elsewhere, a variable shared by several arms.
+  the same global elsewhere, a variable shared by several arms. **Qualifier (batch 96):** that holds
+  for forward-substituted values (what batch 84 tested). For real variables the declaration order
+  (and block scope: a block-local is numbered at its place) DOES decide - next block.
 - *Open (park without more runs)*: (a) the value the rule wants first feeds the block's own branch -
   the scheduler then issues it first and sinks the other load into the delay slot (StatePreBattle
-  0x233120); (b) a loop counter against a compiler-made pointer IV (StatePreBattle 0x231C50, Stage
-  0x194420); (c) a 0 / 1 flag preset `r = 1;` cleared on a compare (StgTexture 0x1FCB90); (d) a
-  constant assignment (`t = 0`) in a switch block changes the schedule of its loads (StateTreasures
-  0x1EED10).
+  0x233120); (b) ~~a loop counter against a compiler-made pointer IV~~ - solved by batch 96 (a
+  later web of a reused variable beats a compiler IV: Stage 0x194420 MATCH, StatePreBattle 0x231C50
+  96.2%; next block); (c) a 0 / 1 flag preset `r = 1;` cleared on a compare (StgTexture 0x1FCB90);
+  (d) a constant assignment (`t = 0`) in a switch block changes the schedule of its loads
+  (StateTreasures 0x1EED10).
+
+**Register numbering: declaration order and later webs (batch 96; docs/notes/batch96.md; applied
+in batch 97)**
+- *Symptom*: two values live at the same time in swapped registers (s-registers across calls, or
+  a- / t-registers of one loop), loads and order right. Four parked functions matched with this
+  block alone (StateShop 0x2E0BD0, Stage 0x194420, ScenePreBattle 0x2DAAA0, SeManager 0x245560).
+- *Numbering*: MWCC numbers a function's values and colours them from the **highest number down**,
+  each taking the lowest free register of its class (v0 v1 a0..a3 t0..t7 for values not live
+  across a call, s0..s7 for values live across one). So **the value numbered later gets the lower
+  register**. The order: (1) parameters, in parameter order; (2) real local variables in
+  **declaration order** (a block-local one at its place in the text); (3) the optimiser's own
+  values (strength-reduction pointer IVs, hoisted invariants, the `andi` of a u8); (4) **last,
+  every later web of a reused variable**.
+- *Later webs*: a variable assigned again after its first use is split into webs. Its first web
+  in code order keeps the variable's number; every later web is renumbered after everything else
+  (the compiler's IVs too). Among later webs, the variables come **in the order of each variable's
+  FIRST web in the code** (not the order of the later webs). Reuse AFTER a loop does not change
+  that loop's colours; reuse BEFORE it does.
+- *Real web or not*: real = a call result (`x = g0();`), a load through a pointer or an absolute
+  address (`x = SPR(int, 0x884);`), a counter / accumulator, two unfolded definitions, a value live
+  across a call. Not real (forward-substituted; its declaration place does not count) = a plain gp
+  global read used once (`x = D_x; f(x);`), a single-definition expression (`int w = A[0] + A[1];`
+  ranks even below the parameters), copies into other locals.
+- *No effect on the numbering*: the type (enum / int / u32; a u8 adds `andi` temps), the order
+  inside a for-init (`for (z = 2, y = 1, x = 0; ...)` = `x, y, z`) - but the for-init order does
+  move independent `daddu` / `lui` / `addiu` (scheduling: 0x2E0BD0's `for (k = 0, s2 = 0; ...)`,
+  0x245560's `w = list` in the for-init after p).
+- *Recipe for a swapped pair*: (1) which of the two does the original give the LOWER register? That
+  one must be numbered LATER. (2) Real variables: declare it later, or make it a later web - reuse
+  a variable that already had an earlier web (a call result or a pointer load is enough; a plain
+  global read used once is not). (3) The later webs of two variables follow the order of their
+  first webs. (4) A compiler IV is beaten only by a later web. A dedicated local per loop does the
+  opposite (batch 91). Try this before any other spelling.
+- *The four matches*:
+  ```c
+  int k; int m; int n; ShopSp i;        /* StateShop 0x2E0BD0: i declared after m (m s5, i s4)     */
+  for (k = 0, s2 = 0; k < 3; k++)       /* ... and k's daddu first                                  */
+
+  STG_RELOC(h, j);                      /* Stage 0x194420: ONE counter j for both relocation loops  */
+  k = func_00196AA0((void *)d);         /* k gets an earlier web (a call result) after j's first   */
+  func_00194080(k);                     /* web, so k's later web (the mode-2 loop) is numbered last */
+
+  t = PGS->chara[i].f28 / 3;            /* ScenePreBattle 0x2DAAA0: the u8 t first holds the level, */
+  lv = t > 6 ? 6 : t;                   /* then the row byte - t's later web, coloured first (s0)   */
+  ... t = row[0x1551]; switch (t) ...
+
+  for (k = 0; k < 15; k++) list[k] = 0x2B;                          /* SeManager 0x245560: one k */
+  for (p = &D_004E5BE0.unit[4], w = list, k = 4; k < 0x184; k++, p++) /* for all three loops    */
+  ```
+- *Open*: a parameter live through the whole function is sometimes coloured first against the rule
+  (batch 96's miniatures f2 / f8 / k3); compiler-made temps of one loop preheader (StateShop
+  0x2E3720, 88.4%) are not reached by declaration order or reuse.
 - *Tool*: `tools/win.py DIS SYM N [skip] [gen.c]` groups the functions of an `od.sh` disassembly by
   the N instructions after their call to SYM and prints each distinct window with the functions
   (and a generator's `/* index ... */` spellings) - "which of 250 spellings gives the original's 7
@@ -2020,10 +2087,13 @@ two reads in the original and use this table:
   b L; addiu`): `for (j = 0;; j++) { id = X[j].id; if (!(id < g.id || (id >= 0x28 && id < 0x35)))
   break; }`; a `for` with that condition in its header is rotated (test at the bottom)
   (StatePostBattle 0x22BEA0).
-- *Not solved (parked 0x22BEA0; to try: an enum-typed variable, StgAmbient 0x21FE00 batch 93)*: a 0 / 1 value with BRANCHES (`bnez x, L1; nop; b J; daddu a1,
-  zero, zero; L1: daddu a1, a2(=1)`) in a function that also needs rebuild-conditionals for a
-  keep-max: every spelling is if-converted to `sltu`; `#pragma opt_rebuildconditionals off`
-  gives branches but breaks the keep-max. And an 8x-unrolled shift loop whose writes use a
+- *A 0 / 1 value with BRANCHES (`bnez x, L1; nop; b J; daddu a1, zero, zero; L1: daddu a1,
+  a2(=1)`) in a function that also needs rebuild-conditionals for a keep-max*: every int
+  spelling is if-converted to `sltu` (`#pragma opt_rebuildconditionals off` gives branches but
+  breaks the keep-max). **Solved in batch 97** with an enum (batch 90's rule: an enum value is
+  not constant-propagated): `typedef enum { SPO_F0, SPO_F1 } SpoF5; SpoF5 f_ = (x) == 0 ? SPO_F0
+  : SPO_F1; dst = f_;` gives the original's arms in its order (0x22BEA0 43.4% -> 46.7%; the rest
+  of that function is the next point). Still open there: an 8x-unrolled shift loop whose writes use a
   pointer register and reads a W-based address with ONE IV each: a pointer-based write gives an
   IV per unrolled copy.
 - *Confirmed again*: `QVec`/struct `= {0}` for the NULL-tested byte clear (PartsSugo6 0x29B0B0) and
@@ -2310,6 +2380,10 @@ not the loop's form. Every loop pragma of the matched C units is replaced by the
   Since batch 93 the scanner also finds a guard whose `beqz` lies up to 40 instructions after
   its `slti` (no other branch or `$at` write between; StateShop 0x2E0BD0's main loop is 10
   apart): 34 functions, StateShop 0x2E0BD0 / 0x2E2980 added.
+  Batch 97 wrote the small asm ones as templates: tu_00196E60 0x197070 and Field 0x18CF00 match
+  with (A); sc_ctrl 0x187F60's hit is not a loop guard (`k = 15` on one path before an `if (k <
+  0x1A4 ...)`) and matched as plain C; tu_00304880 0x304AB0 matches with (A) only standalone
+  (batch 97 block below: a callee of another unit kept a1 live).
 
 **Loop unrolling and register webs (StateShop 0x2E0BD0, batch 91; docs/notes/batch91.md)**
 - *A `for` without an init statement is never unrolled*; with an init it is unrolled 8x, and
@@ -2331,7 +2405,10 @@ not the loop's form. Every loop pragma of the matched C units is replaced by the
   (lower register; block "Register colour of two live values (batch 84)"). The original's second
   sum (k a2, pointer a3, sum t0) needed a local used only for that sum; the reused `sum` (or any
   other reused local) gave k a3, pointer t0, sum a2. Try a dedicated local when one loop's
-  values come out rotated.
+  values come out rotated. **Batch 96:** a later web is numbered after the compiler's IVs too, and
+  the order among later webs follows each variable's FIRST web in the code (block "Register
+  numbering" above). Batch 91's note "the declaration order of i changed nothing" (0x2E0BD0) is
+  wrong: i declared after m is half of the fix (12 of the 24 orders of `k, m, n, i` give 99.9%).
 - Smaller ones: `for (k = 0, n = 0; k < 3; k++)` puts n's `daddu` first (`n = 0;` before the
   loop puts k's first); `int *l = list[row];` defined before `lv = d->f1;` gives lv the lower
   register; a record pointer `d = &T2->r[i];` gives the original's `+ 0x1D06` address.
@@ -2547,6 +2624,47 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
   az = (Z), ax = (X);` - the original's load order is the reverse of the argument order).
 - *s2 / s3 swapped between two variables*: the declaration order decides it - 0x21CC70 needs
   `int i; int on; int tg = 0;` (tg declared first took s3).
+
+**Batch 97 (docs/notes/batch97.md)**
+- *A `b` over an empty arm before a return*: `r = r >= n ? 8 : r; return r;` (the reversed
+  ternary) gives the original's `slt; bnez; b; li 8` (font 0x146370); `if (r >= n) r = 8;` has no
+  `b`.
+- *A member test read through the register copy and not merged with the later reads of the same
+  member* (the original's `lw v0, 0x18(s4)`): read it through a volatile-qualified pointer cast,
+  `((FontRec *volatile)rec)->wtab == NULL` (font 0x1471D0; `rec->wtab` was CSE'd with the later
+  reads, the global form `D_00361E40[0].wtab` used the global's address).
+- *v0 / v1 temps that are all one register off in a function with many same-unit calls*: make
+  every callee of the unit `static` (defined above) when none of them writes v0 - one non-static
+  callee on a path keeps the temps out of v0 ("v0 is live at the exit"). MiniMap 0x21CC70 60.2%
+  -> 95.7% with func_00219CD0 / 0x219F60 / 0x21A460 / 0x21B000 / 0x21B120 static (the unit
+  still matches 20 / 20); its last ~10 bad need func_0021A820 / 0x21ABF0 (asm, no `$v0`, no
+  calls) as static C too.
+- *An argument register kept across a `jal` to a function of ANOTHER unit*
+  (`daddu a1, a0; jal f; lbu a0, 0xB(a0)` and `a1` used as the parameter after the call): f is
+  defined earlier in the SAME source file, so our unit split cuts one file in two. tu_00304880
+  0x304AB0 MATCHES when func_003024E0 (tu_00302200) is pasted in front of it as a static C
+  function (parked at 69.7% until the units are merged).
+- *A 0 / 1 store that reuses a constant 1 of an earlier store* (`li a0, 1; sw a0, 0x14C(s0);
+  ... bnez v0, L; daddu a0, zero, zero; L: sw a0, 0x118(s0)`): one variable for both, `one = 1;
+  s->f14C = one; ... if (p[2] == 0) one = 0; s->f118 = one;` (sc_ctrl 0x187F60).
+- *A loop with a pointer IV and a separate counter*: the order of the two initialisers decides
+  where `daddu t2, zero, zero` is scheduled - `for (u = D.unit, j = 0; ...; j++, u++)` matched
+  where `j = 0, u = D.unit` and `&D.unit[j]` were 2 bad (sc_ctrl 0x187F60).
+- *An index into a table pointer loaded after the index math* (`sll; addu; ...; lui; lw table`):
+  a cast view of the loaded pointer, `((UBaseRec *)D_004C7850[0])[k].f06`; the plain
+  `D_004C7850[0][k]` loads the pointer first (sc_ctrl 0x187F60).
+- *A pointer to a global set in the prologue where the original sets it late*: drop the
+  `T *const s = &G;` at the top and assign `s = (T *)&G;` where the original's `lui; addiu` is.
+- *A u16 copied to the stack and read as two bytes in 4-byte slots* (`sh a2, 0x58(sp); lbu
+  0x58(sp); lbu 0x59(sp)`, the slots 4 apart): `u32 a; *(u16 *)&a = info->f4; ((u8 *)&a)[0]`;
+  u16 locals are packed 2 apart and moved above the other locals (Field 0x18CF00).
+- *The enum counter of (A) with pointer IVs*: an enum `i` keeps the constant-init guard while
+  `a++, b++` pointers in the same `for` stay pointer IVs (tu_00196E60 0x197070, Field 0x18CF00's
+  `for (j = 1; j < 2; j++)` with the table write through a member view `((FldHdrT *)h)->tbl[j]`
+  - FLD_TBL's cast `((u16 **)&h->f8)[j]` swaps the `addu` operands).
+- *Register numbering (batch 96) does not reach temps*: RelayCamera 0x343800's CSE'd sums `x +
+  w` / `y + h`, tu_00332E20 0x335220's `k` / `q` and Stage 0x194F50's temps did not move with
+  declaration order (4 runs each); later-web forms move some registers but not to the original's.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

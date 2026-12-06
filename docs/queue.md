@@ -22,7 +22,7 @@ Next free batch number: **103**.
 
 ## Real-build lane
 
-### [ ] 97 | real build | apply the register study's fixes, its next candidates, parked functions with a lead
+### [x] 97 | real build | apply the register study's fixes, its next candidates, parked functions with a lead
 
 1. Apply the fix files of batch 96 (`staging/fixes/`, table in `docs/notes/batch96.md`
    "Fix files"; re-run each file's check command first). Four are MATCH — StateShop

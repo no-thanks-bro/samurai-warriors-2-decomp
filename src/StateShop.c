@@ -3,10 +3,10 @@
    scratch in staging (batch 57, docs/notes/batch57.md), promoted into the build in batch 60
    (docs/notes/batch60.md). Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
 
-   Status: 35 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
+   Status: 36 of 43 functions MATCH (func_002E5200 / 0x2E57C0 / 0x2E5BD0 added in batch 65,
    0x2E49C0 / 0x2E4DE0 in batch 69, 0x2DFF40 / 0x2E1BE0 / 0x2E3A40 / 0x2E3ED0 in batch 71,
-   0x2E04D0 / 0x2E2310 in batch 79, 0x2E2980 in batch 93); 6 parked (func_002DF380,
-   func_002DF5C0, func_002DEA60, func_002E0BD0, func_002E18F0, func_002E3720:
+   0x2E04D0 / 0x2E2310 in batch 79, 0x2E2980 in batch 93, 0x2E0BD0 in batch 97); 5 parked
+   (func_002DF380, func_002DF5C0, func_002DEA60, func_002E18F0, func_002E3720:
    nonmatching/StateShop/, --variants files against this file; 0x2DF5C0 / 0x2DEA60 want
    func_002DEA30 `static`, see their headers).
    The game state D_004DEAB0: GS = the GameState cast view (an access through a pointer), SGS =
@@ -901,8 +901,164 @@ void func_002E04D0(int p)
         }
     }
 }
-/* func_002E0BD0: NON-MATCHING (97.2% (batch 91: i / shift counter s4 / s5 swapped)), best attempt in nonmatching/StateShop/func_002E0BD0.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E0BD0);
+/* func_002E0BD0 (batch 97, from batch 96's fix file): i declared after m (batch 96's register
+   numbering rule: the later-declared real variable gets the lower register) and
+   `for (k = 0, s2 = 0; ...)` for the last daddu. */
+typedef struct { u8 f0; u8 f1; } ShopDef2;
+typedef struct { u8 pad[0x1D06]; ShopDef2 r[1]; } ShopTbl2;
+#define T2 ((ShopTbl2 *)D_00378680)
+#define SHOP_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
+#define SH_FOUND(id) for (k = 0, found = 0; k < 3; k++) { if (D.a62C[k] == (id)) { found = 1; } }
+//@ func_002E0BD0 0x2e0bd0
+void func_002E0BD0(void)
+{
+    int list[3][2];
+    int cnt[3];
+    int sum;
+    int k;
+    int m;
+    int n;
+    ShopSp i;
+    int row;
+    int found;
+    int lv;
+    int s2;
+    ShopEnt *e = D.e280;
+    ShopDef2 *d;
+    for (k = 0; k < 6; k++) {
+        for (m = 0; m < 2; m++) {
+            list[k][m] = 0x10;
+        }
+    }
+    for (k = 0; k < 3; k++) {
+        cnt[k] = 0;
+    }
+    sum = 0;
+    for (k = 0; k < 26; k++) {
+        sum += GS->chara[k].f28 + 1;
+    }
+    D.n7AA = 0;
+    for (i = 0; i <= 11; i++) {
+        d = &T2->r[i];
+        if (sum < (d->f1 + 1) * 24) {
+            continue;
+        }
+        row = d->f0;
+        if (row >= 3) {
+            continue;
+        }
+        SH_FOUND(i);
+        if (found == 1) {
+            continue;
+        }
+        if (cnt[row] < 2) {
+            for (k = 0; k < cnt[row]; k++) {
+                if (d->f1 < T2->r[list[row][k]].f1) {
+                    break;
+                }
+            }
+            for (m = cnt[row]; m > k; m--) {
+                list[row][m] = list[row][m - 1];
+            }
+            list[row][k] = i;
+            cnt[row]++;
+        } else {
+            k = (u8)(shop_rand() % 3);
+            if (k < 2) {
+                int *l = list[row];
+                lv = d->f1;
+                if (T2->r[l[k]].f1 < lv) {
+                    for (; k < 1; k++) {
+                        if (lv < T2->r[l[k]].f1) {
+                            break;
+                        }
+                        l[k] = l[k + 1];
+                    }
+                    l[k] = i;
+                } else {
+                    for (; k > 0; k--) {
+                        if (lv > T2->r[l[k - 1]].f1) {
+                            break;
+                        }
+                        l[k] = l[k - 1];
+                    }
+                    l[k] = i;
+                }
+            }
+        }
+    }
+    
+    for (k = 0, n = 0; k < 3; k++) {
+        for (m = 0; m < cnt[k]; m++) {
+            e[n++].id = list[k][m];
+        }
+    }
+    for (k = 0, s2 = 0; k < 3; k++) {
+            u8 v = D_004DEAB0.l2E12[k] & ~0xC0;
+            if (v < 0x10) {
+                s2 += T2->r[v].f1;
+            }
+        }
+        if (s2 >= 6) {
+        SH_FOUND(12);
+        if (!found) {
+            e[n++].id = 12;
+        }
+    }
+    if (D_004E18C8[0].b1) {
+        SH_FOUND(13);
+        if (!found) {
+            e[n++].id = 13;
+        }
+    }
+    if (D_004E18C8[0].b2) {
+        SH_FOUND(15);
+        if (!found) {
+            if (n >= 8) {
+                for (k = SHOP_RAND() % 3 * 2; k < 7; k++) {
+                    e[k].id = e[k + 1].id;
+                }
+                n--;
+            }
+            e[n++].id = 15;
+        }
+    }
+    D.n7AA = n;
+    if (D_004E18C6[0] == 2) {
+        for (k = 0; k < D.n7AA; k++) {
+            if (e[k].id == 15 || e[k].id == 12 || e[k].id == 13) {
+                e[k].f8 = 0;
+            } else {
+                e[k].f8 = 1;
+                D.f7C4 = 1;
+            }
+        }
+        D_004E18C6[0] = 0;
+    } else {
+        u8 sel;
+        if (shop_rand() % 100 < 50) {
+            sel = shop_roll(D.n7AA);
+        } else {
+            sel = 0xFF;
+        }
+        for (k = 0; k < D.n7AA; k++) {
+            if (e[k].id == 15 || e[k].id == 12 || e[k].id == 13) {
+                e[k].f8 = 0;
+            } else {
+                e[k].f8 = k == sel;
+                if (e[k].f8) {
+                    D.f7C4 = 1;
+                }
+            }
+        }
+    }
+    for (k = 0; k < D.n7AA; k++) {
+        if (T2->r[e[k].id].f1 >= 4) {
+            D.f7C8 = 1;
+            break;
+        }
+    }
+}
 
 //@ func_002E1830 0x2E1830
 void func_002E1830(void) {

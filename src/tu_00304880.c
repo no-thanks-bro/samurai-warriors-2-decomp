@@ -8,6 +8,8 @@ INCLUDE_ASM("asm/nonmatchings/tu_00304880", func_00304960);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00304880", func_003049E0);
 
+/* parked 69.7% (nonmatching/tu_00304880/func_00304AB0.c): MATCHES once func_003024E0
+   (tu_00302200) is a static C function in front of it - the two units look like one file */
 INCLUDE_ASM("asm/nonmatchings/tu_00304880", func_00304AB0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00304880", func_00304BE0);

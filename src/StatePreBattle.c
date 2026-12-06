@@ -11,7 +11,7 @@
    func_00232CF0 (0x430, batch 77 from batch 76's fix), func_00230F30 and func_00232060 (0x520
    each, batch 77), func_00230900 (0x630), func_00232580 (0x770, batch 81) and func_002345D0
    (0x7E0, batch 87); 2 parked in
-   nonmatching/StatePreBattle/ (func_00231C50 0x410 92.7%, func_00233120 0x580 94.6%); 1 large
+   nonmatching/StatePreBattle/ (func_00231C50 0x410 96.5%, func_00233120 0x580 94.6%); 1 large
    one not attempted (func_0022FB10 0xCF0 VU0).
    No statics, no pragmas.
 
@@ -969,7 +969,7 @@ int func_00231BD0(SpbRec *a, SpbRec *b, int *idx, int i)
     return 0;
 }
 
-/* func_00231C50: NON-MATCHING (92.7% (register colouring of two loop IVs)), best attempt in nonmatching/StatePreBattle/func_00231C50.c */
+/* func_00231C50: NON-MATCHING (96.5% (batch 97: the copy-back preheader colours and one unrolled-loop swap left)), best attempt in nonmatching/StatePreBattle/func_00231C50.c */
 INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00231C50);
 
 /* the character page: with no slot open (D_00598C73 == 0xFF) button 0x40 selects list entry

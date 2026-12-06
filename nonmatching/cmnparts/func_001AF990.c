@@ -1,5 +1,6 @@
-/* func_001AF990 (0x1AF990, 0x5D0, VU0 + FPU, leaf) -- parked, batch 52: 67.6% (139 bad, orig 372 /
-   comp 373), 8 runs (whole draft + 6 variants runs + this file's check).
+/* func_001AF990 (0x1AF990, 0x5D0, VU0 + FPU, leaf) -- parked, best 83.2% (65 bad, orig 372 /
+   comp 375; batch 96's fix file, put here in batch 97); batch 52's draft: 67.6% (139 bad, orig
+   372 / comp 373), 8 runs (whole draft + 6 variants runs + this file's check).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/cmnparts.c --variants nonmatching/cmnparts/func_001AF990.c --short
    (the version is non-static so it compiles against src/cmnparts.c's extern prototype; as `static`
    - with the prototype at the top of src/cmnparts.c made static too - it compiles identically.)
@@ -13,7 +14,18 @@
    explicit flag variable or a bitfield union: no change (67.6%) or worse. The cell + ST part as an
    inline with its OWN `CpFont *fn` puts the code in a2 (73.5%) but loads the pointer twice.
    Blocks func_001B0150 (p kept in a0 across this leaf) and probably func_001AFF60 (delay slots
-   at both calls). */
+   at both calls).
+   Batch 96 (register numbering rule, docs/notes/batch96.md): `CpFont *fn;` without initialiser,
+   set by a statement `fn = &D_00361E70;` before `if (id < 0x298)` and AGAIN before
+   `c = id | 0x80000000;`. The second assignment makes the font pointer of the cell / ST part a
+   later web of fn (numbered after the other values, coloured first), so the colouring from the
+   code on follows the original much more closely. Caveat: the original keeps fn in v1 as ONE web
+   (one lui / addiu); the second assignment rebuilds the address (3 extra instructions), so this
+   `//== best` is a pointer to the right colour order, not the final source. The extra
+   assignment at four places (16 combinations): before the code 83.2%, before the RGBAQ word
+   74.9%, before the cell part 73.5% (with several, the last one decides), after the width 67.2%.
+   Untried: make the code's web later instead (the code in a reused variable, e.g. one that first
+   holds a value used by the width test), so fn stays one web. */
 #include "vu0.h"
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) CpIVec;
 extern u8 D_00376C80[][4]; /* .rodata: glyph colours (r, g, b, -) */
@@ -43,11 +55,11 @@ static inline u64 cp_font_tex(u32 c) {
    scale (else VU0 ftoi4); returns its advance sx * width / 20. Static: func_001B0150 keeps p
    in a0 across the call (MWCC knew this leaf's register use). */
 //@ func_001AF990 0x1af990
-//== draft
+//== best
 f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, f32 sy) {
     f32 s;
     f32 t;
-    CpFont *fn = &D_00361E70;
+    CpFont *fn;
     f32 w = 0.0f;
     QVec a;
     QVec b;
@@ -57,6 +69,7 @@ f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, 
     int u;
     int v;
 
+    fn = &D_00361E70;
     if (id < 0x298) {
         w = sx * fn->width[id] / 20.0f;
     }
@@ -69,6 +82,7 @@ f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, 
         b.x += 0.8f * w;
         b.y += 0.5f * sy;
     }
+    fn = &D_00361E70;
     c = id | 0x80000000;
     p[3] = cp_font_tex(c);
     p[4] = SCE_GS_SET_RGBAQ(D_00376C80[col][0], D_00376C80[col][1], D_00376C80[col][2], alpha,

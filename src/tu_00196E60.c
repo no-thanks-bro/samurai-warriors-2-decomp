@@ -1,4 +1,7 @@
 #include "common.h"
+#include "types.h"
+#include "vu0.h"
+#include "macros.h"
 #include "MiniMap.h"      /* func_00218550 (batch 87) */
 
 INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_00196E60);
@@ -25,11 +28,47 @@ INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_00197010);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_00197060);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_00197070);
+/* ---- the stage's two matrix tables, D_004DDFC0.a[k] / .b[k] (10 each per stage side k;
+   Stage.c calls func_00197070(k)); the getters index them by the scratchpad word 0x88C */
+typedef enum { T196_0 } T196Idx;    /* batch 97: the loop counter (guide §6 "Loop pragmas as plain C" (A)) */
+typedef struct { QVec m[4]; } T196Mat;
+typedef struct { u8 pad[0x30]; T196Mat a[2][10]; T196Mat b[2][10]; } T196Mats;
+extern T196Mats D_004DDFC0;
+void *func_002210F0(int a, int i);                              /* StgAmbient, parked */
+void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
+void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
+#define T196_SPR ((void *)0x700000C0)
 
-INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_001971B0);
+/* batch 97: the enum counter keeps the constant-init guard while a / b stay pointer IVs; the
+   matrix declared second (m) gets the lower stack slot */
+//@ func_00197070 0x197070
+void func_00197070(int k) {
+    T196Mat v;
+    T196Mat m;
+    T196Idx i;
+    T196Mat *a;
+    T196Mat *b;
+    void *p;
+    a = D_004DDFC0.a[k];
+    b = D_004DDFC0.b[k];
+    for (i = 0; i < 10; i++, a++, b++) {
+        p = func_002210F0(1, i);
+        func_001434E8(&v, (u8 *)D_0039C640 + 0x10, T196_SPR, T196_SPR);
+        func_001435A8(&m, func_002210F0(2, i), T196_SPR, T196_SPR, p);
+        vu0MulMatrix(a, &m, &v);
+        func_001435A8(b, T196_SPR, T196_SPR, T196_SPR, p);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_001971E0);
+//@ func_001971B0 0x1971B0
+T196Mat *func_001971B0(void) {
+    return D_004DDFC0.b[SPR(int, 0x88C)];
+}
+
+//@ func_001971E0 0x1971E0
+T196Mat *func_001971E0(void) {
+    return D_004DDFC0.a[SPR(int, 0x88C)];
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00196E60", func_00197210);
 

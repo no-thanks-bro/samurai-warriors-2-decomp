@@ -4,9 +4,9 @@
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
    docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 40 of 51 functions MATCH, 30,400 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
-   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0; batch 85: +0x2D6CB0); 5 parked (func_002CF4C0,
-   func_002D1A40, func_002D48F0, func_002D9EA0, func_002DAAA0: nonmatching/ScenePreBattle/),
+   Status: 41 of 51 functions MATCH, 31,008 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
+   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0; batch 85: +0x2D6CB0; batch 97: +0x2DAAA0); 4 parked
+   (func_002CF4C0, func_002D1A40, func_002D48F0, func_002D9EA0: nonmatching/ScenePreBattle/),
    6 not attempted (all 0x5A0 bytes or more). Every C function is global except func_002D2CF0
    (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
    register across the call); outside callers: StatePreBattle (asm) for most
@@ -1887,8 +1887,53 @@ void func_002DA990(int p0, u8 p1, u8 p2, u8 p3, int p4, PbTeam *t)
     }
 }
 
-/* func_002DAAA0: NON-MATCHING (89.4% (s0/s1 swap of two locals)), best attempt in nonmatching/ScenePreBattle/func_002DAAA0.c */
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002DAAA0);
+/* func_002DAAA0 (batch 97, from batch 96's fix file): the u8 t is reused - first the level, then
+   the row byte, which is t's later web (batch 96's register numbering rule). */
+//@ func_002DAAA0 0x2daaa0
+void func_002DAAA0(int i)
+{
+    int kind;
+    u8 lv;
+    u8 *row;
+    u8 t;
+    t = PGS->chara[i].f28 / 3;
+    lv = t > 6 ? 6 : t;
+    W.done = 0;
+    row = D_00378680 + i * 32;
+    t = row[0x1551];
+    switch (t) {
+    case 1: {
+        int c = D_0038E990[lv];
+        if (c < 10) {
+            func_0031A050(0, 0, c, 0, 0, 0x80);
+            kind = 0;
+        } else {
+            func_0031A050(0, 0, c, 0, 1, 0x80);
+            kind = 1;
+        }
+        func_00318DB0(0, 0, 0, 0x80, lv);
+        break;
+    }
+    case 0:
+        func_0031A050(0, 0, D_0038E997[lv], 0, 2, 0x80);
+        func_00319220(0, 0, 0, 0x80, lv);
+        kind = 2;
+        break;
+    case 2:
+        func_0031A050(0, 0, D_0038E99E[lv], 0, 3, 0x80);
+        func_00319710(0, 0, 0, 0x80, lv);
+        kind = 3;
+        break;
+    }
+    {
+        int j;
+        for (j = 0; j < 4; j++) {
+            func_0031DC50(j + 0x1D, D_0036D100[kind][j][0], D_0036D100[kind][j][1], 0, 0, 0x80);
+        }
+    }
+    func_0031A8D0(0, 0, 0x80, 0, i, kind);
+    func_00318B50(0xE0, 0x38, 0, 0x80, 0, t);
+}
 
 //@ func_002DAD00 0x2dad00
 void func_002DAD00(CpBuf *pk, CpBuf *b, u8 k)

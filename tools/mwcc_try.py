@@ -45,6 +45,8 @@ listed with --syms. Status MATCH = same length and every word equal after
 masking; MATCH* = that, but a symbol resolves to two different addresses.
 
 Exit code 0 if every checked function matched for at least one combination.
+--data on a file with no //@ functions (a staging file whose functions are all parked or
+asm, batch 97) only compiles it: `0/0 match` and exit 0, or COMPILE ERROR and exit 1.
 """
 import argparse
 import concurrent.futures as cf
@@ -584,6 +586,27 @@ def run_variants(a):
     sys.exit(0 if best and best[2].startswith("MATCH") else 1)
 
 
+def compile_check_only(a):
+    """--data on a file without //@ functions (a staging file whose functions are all parked or
+    asm, batch 97): nothing to compare, so only check that the file compiles; prints a
+    `0/0 match` line (tools/verify.sh reads it) and exits non-zero on a compile error."""
+    repo_inc = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "include")
+    src = os.path.abspath(a.src)
+    extra = ["-I" + os.path.abspath(d) for d in a.incs + [os.path.dirname(src), repo_inc]]
+    fl = (list(a.flags) or [DEFAULT_FLAGS])[0]
+    c = resolve_ccs(a.cc)[0]
+    outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_try_")
+    os.makedirs(outdir, exist_ok=True)
+    obj, msg, cmd = compile_one(c, fl, src, outdir, extra)
+    if obj is None:
+        print("%-26s %-28s COMPILE ERROR" % (c, fl))
+        print("  " + " ".join(cmd))
+        print("  " + msg.strip().replace("\n", "\n  "))
+        sys.exit(1)
+    print("%-26s %-28s 0/0 match (no //@ functions: compile check only)" % (c, fl))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
@@ -622,6 +645,8 @@ def main():
         fns.append((n, int(ad, 16) if ad else None))
     if not fns:
         fns = parse_annotations(a.src)
+    if not fns and a.data:
+        return compile_check_only(a)
     if not fns:
         sys.exit("no functions: use -f NAME@ADDR or //@ NAME 0xADDR lines in the source")
     ann = dict(parse_annotations(a.src))

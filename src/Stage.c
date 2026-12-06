@@ -1,8 +1,8 @@
 /* Stage.c -- 0x191570-0x1961E0 (72 functions, 0x4C70 bytes).
    Stage / field grid code: the scratchpad holds the stage work area (SPR 0x7E0..0x8A0,
    0xB54..0xBA0); see docs/notes/batch11.md (structs) and batch12.md (large functions).
-   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the five parked functions
-   (nonmatching/Stage/) and func_00195130 / func_001954B0, which match only with
+   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the four parked functions
+   (nonmatching/Stage/; func_00194420 matches since batch 97) and func_00195130 / func_001954B0, which match only with
    func_00194F50 compiled as a static C function in front of them (see nonmatching/Stage/). */
 
 #include "common.h"
@@ -1034,7 +1034,47 @@ void func_001943A0(void) {
     func_00196A90();
 }
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_00194420);
+/* func_00194420 (batch 97, from batch 96's fix file): both relocation loops use ONE counter j
+   (j's later web), and k gets an earlier web from a call result after j's first web, so the
+   mode-2 loop's colours follow batch 96's register numbering rule.
+   STG_RELOC: a LINKDATA-style block: word 0 = count, words 1.. = offsets made absolute
+   (j = the caller's counter, shared by both loops). */
+#define STG_RELOC(h, j) for (j = 0; j < (h)[0]; j++) { (h)[j + 1] += (u32)(h); }
+//@ func_00194420 0x194420
+void func_00194420(void) {
+    u32 **t;
+    int k;
+    u32 *h;
+    u32 d, a, b, c;
+    u32 j;
+    func_001941E0();
+    func_00193E10();
+    h = SPR(u32 *, 0x880);
+    STG_RELOC(h, j);
+    d = h[1];
+    a = h[2];
+    b = h[3];
+    c = h[4];
+    func_001FC840();
+    k = func_00196AA0((void *)d);
+    func_00194080(k);
+    func_00196C20(a, b, c);
+    func_00197A10(SPR(int, 0x884));
+    if (D_004E2DC0[0] == 2) {
+        t = (u32 **)0x70000B58;
+        for (k = 1; k < 5; k++, t++) {
+            u32 *q = *t;
+            STG_RELOC(q, j);
+        }
+        func_00194330();
+    } else {
+        func_00196EE0();
+        if (D_004E2F7C[0] == 1) {
+            func_00193CF0();
+        }
+        func_002BB4A0();
+    }
+}
 
 //@ func_00194580 0x194580
 void func_00194580(void) {

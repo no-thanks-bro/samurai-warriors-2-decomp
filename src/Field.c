@@ -1,5 +1,6 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 40/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2).
+   Status: 41/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2,
+   batch 97: +1, 0x18CF00 - with func_0018CEA0 / 0x18CEC0 / 0x18CEE0 made static).
    Parked (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018D840 (86.8%),
    func_0018C9A0 (85.4%), func_0018E410 (95.3%), func_0018D230 (36.0%).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
@@ -57,7 +58,7 @@ typedef enum { FLD_J0 } FldJ;
 
 extern u8 D_003775E0[];             /* .rodata bit masks (shared with tu_00236970) */
 
-void func_0018CF00(void *a, void *buf, u32 size);
+void func_0018CF00(StageHdr *h, void *buf, u32 size);
 void func_0018D1D0(StageHdr *h);
 void func_0018D840(StageHdr *h);
 void func_0018DE30(StageHdr *h, void *rec, int j);
@@ -187,24 +188,105 @@ void func_0018CCD0(StageHdr *h, FldPart *part)
 typedef struct { u32 a; u32 b; } Src_18cea0;
 typedef struct { u8 pad[0x58]; u32 x58; u32 x5c; u32 x60; u32 x64; u32 x68; u32 x6c; } Dst_18cea0;
 //@ func_0018CEA0 0x18cea0
-void func_0018CEA0(Dst_18cea0 *d, Src_18cea0 *s) {
+static void func_0018CEA0(Dst_18cea0 *d, Src_18cea0 *s) {
     d->x58 = s->b >> 4;
     d->x5c = s->a;
 }
 
 //@ func_0018CEC0 0x18cec0
-void func_0018CEC0(Dst_18cea0 *d, Src_18cea0 *s) {
+static void func_0018CEC0(Dst_18cea0 *d, Src_18cea0 *s) {
     d->x60 = s->b >> 4;
     d->x64 = s->a;
 }
 
 //@ func_0018CEE0 0x18cee0
-void func_0018CEE0(Dst_18cea0 *d, Src_18cea0 *s) {
+static void func_0018CEE0(Dst_18cea0 *d, Src_18cea0 *s) {
     d->x68 = s->b >> 3;
     d->x6c = s->a;
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018CF00);
+/* the three 16-byte entries at h + 0x70 and the byte at 0xF8 (not in StageHdr yet), and the u16
+   tables at h->f8 as members (FLD_TBL's cast gives `addu v1, v0, s1`, the member `s1, v0`) */
+typedef struct { int f0; s8 f4; s8 f5; u8 f6; u8 pad7; f32 f8; f32 fC; } FldEnt;
+typedef struct { u8 pad[0x70]; FldEnt e[3]; u8 padA0[0xF8 - 0xA0]; u8 fF8; } FldHdrE;
+typedef struct { u8 pad[8]; u16 *tbl[2]; } FldHdrT;
+void func_0018D4E0(StageHdr *h);
+void func_0018DD90(StageHdr *h);
+void func_00238470(StageHdr *h);                        /* tu_00236970 (asm) */
+void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 (parked) */
+
+/* batch 97: load the stage file parts into h. Matched by: the three leaf callees above made
+   `static` (they never write a0, which stays h across them), the enum counter j (the guarded
+   1..2 loop), the cell pairs copied with `*(u16 *)&a` into u32 locals (4-byte stack slots in
+   declaration order below parts; u16 locals are packed 2 bytes apart), and k / a / b loaded
+   before e is taken (e first gives another register choice) */
+//@ func_0018CF00 0x18cf00
+void func_0018CF00(StageHdr *h, void *buf, u32 size)
+{
+    FldPart *parts;
+    int t;
+    int n;
+    FldJ j;
+    u8 i;
+    FldEnt *e;
+    FldCell *c;
+    u32 a;
+    u32 b;
+    u32 xz;
+    h->f0 = buf;
+    t = func_00102FD0(0);
+    func_0018CC10(&parts, buf, size);
+    t = func_00102FD0(t);
+    func_0018CEA0((Dst_18cea0 *)h, (Src_18cea0 *)&parts[1]);
+    func_0018CEE0((Dst_18cea0 *)h, (Src_18cea0 *)&parts[3]);
+    func_0018CEC0((Dst_18cea0 *)h, (Src_18cea0 *)&parts[2]);
+    func_0018CCD0(h, parts);
+    t = func_00102FD0(t);
+    func_00102E90(parts);
+    func_00102FD0(t);
+    n = h->f54 * h->f54;
+    h->f56 = 0;
+    func_00118BC0(h->fA0, 0x50);
+    h->f8 = func_00102D00(n * 4);
+    h->fF4 = func_00102D00(0x14000);
+    for (j = 1; j < 2; j++) {
+        ((FldHdrT *)h)->tbl[j] = (u16 *)h->f8 + n * j;
+    }
+    func_0018D4E0(h);
+    func_00118BC0(((FldHdrE *)h)->e, 0x30);
+    for (i = 0; i < h->f54; i++) {
+        FldInfo *info = fld_rec(h, i)->f0;
+        u8 k = info->f9;
+        *(u16 *)&a = info->f4;
+        *(u16 *)&b = info->f6;
+        e = &((FldHdrE *)h)->e[k];
+        if (e->f0 == 0) {
+            ((FldHdrE *)h)->e[k].f4 = ((u8 *)&a)[0] - ((u8 *)&b)[0];
+            ((FldHdrE *)h)->e[k].f5 = ((u8 *)&a)[1] - ((u8 *)&b)[1];
+            e->f0 = 1;
+        }
+    }
+    h->f4 = func_00102D00(0x1000);
+    func_00118BC0(h->f4, 0x1000);
+    for (i = 0; i < h->f54; i++) {
+        c = fld_rec(h, i);
+        *(u16 *)&xz = c->f0->f4;
+        ((FldCell **)h->f4)[((u8 *)&xz)[0] + ((u8 *)&xz)[1] * 32] = c;
+    }
+    for (i = 0; i < 3; i++) {
+        e = &((FldHdrE *)h)->e[i];
+        if (e->f0 == 0) {
+            break;
+        }
+        e->f8 = e->f4 * 5000;
+        e->fC = e->f5 * 5000;
+        e->f6 = i;
+    }
+    ((FldHdrE *)h)->fF8 = i;
+    func_0018DD90(h);
+    func_00238470(h);
+    func_0021DBE0(h);
+}
 
 void func_0018D520(StageHdr *h);
 

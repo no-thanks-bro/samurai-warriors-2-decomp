@@ -19,6 +19,16 @@
    three checks before a `goto found` and `e[2] = x + ...` - compiles to the original's length
    (251) at 32.3%, i.e. probably with the extension but rotated registers (the new s16 x takes
    one). Try h2 with x declared at other places (first / after n / last).
+   Batch 97 (4 runs, 32 versions, nothing better than 97.6%): h2 with `s16 x` / `int x` at every
+   place of the declaration list (40 versions: all 32.3% - x is a new real variable that takes an
+   s-register and rotates the others; the original has no such variable); the random loop's
+   increment as `(*pu)++`, `*pu += 1`, `(*pu += 1) == 5` (97.6%), `*pu = *pu + 1` (94.0%), `>= 5`
+   (33.1%); the found block through an inline with s16 / int parameters (`dbe_sub(*pu, pos[0])`:
+   97.6%; a void inline taking e: 33.5%), block-local s16 copies of *pu / *pv (33.5%), and *pu
+   stored first into a dead s16 / int local of the function (a later web: `a = *pu;`, `n = *pu;`,
+   `dx = *pu;`: 97.6%, no extension). The original's extension at found looks like an int -> s16
+   conversion of the CSE'd t9 (as `n++` gives `dsll32 / dsra32 16` for the s16 n); which source
+   needs an s16 there is open.
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0021DBE0.c --variants nonmatching/tu_0021DBE0/func_0021DBE0.c --short
    What it does: for each StageHdr f10 pair: [1] = the record's f17 in the restore pass
    (D_004E2F7C == 1) else 0xFF; the record's first direction k (0..3) whose f18[2k] has bit
