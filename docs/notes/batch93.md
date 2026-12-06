@@ -10,7 +10,9 @@
   (34 functions, StateShop 0x2E0BD0 / 0x2E2980 added).
 - **Part 3: StateShop 0x2E2980 MATCH** (0xC70 = 3,184 bytes, 7 runs, 84.8% at the first
   compile; interim commit 366a3de) and **StgAmbient 0x21FE00 MATCH** (0x9E0 = 2,528 bytes, 12
-  runs, 84.8% at the first compile). Progress after it 23.619% (1531 / 4974 functions).
+  runs, 84.8% at the first compile; interim commit da11ff6). Progress after it 23.619% (1531 /
+  4974 functions). Nothing parked. MiniMap 0x21B470 / 0x218550 not attempted (budget; what
+  0x21B470 needs is under "Not attempted this batch").
 - The PC crashed during part 3, after `apply_variant.py` had written the function into
   `src/StateShop.c` and before its types were added. On resume: the function in the file was
   compared with the matching version of the variants file (identical), the types were added, the
@@ -127,3 +129,38 @@ What made it match (guide §6 "StgAmbient 0x21FE00 (batch 93)"):
   `amb_toggle`, `extern QVec D_00369B80;`, `f32 func_00136F08(f32 a);` (gcclib, a sine). The two
   parked files of the unit re-checked (`tools/check_parked.sh nonmatching/StgAmbient`: 2 OK, scores
   unchanged); `include/StgAmbient.h` comment updated.
+
+### Not attempted this batch
+
+- **MiniMap 0x21B470** (0xAF0, the second packet half of the buffer: f18A0 .. fB3F0): asm read,
+  not compiled. What it needs: the GIF tag's EOP bit (byte 1, bit 7) written as a 1-bit field set
+  to 0 (`andi v0, zero, 1; sll 7` at every tag, guide "1-bit bitfields"), so a tag type with that
+  field over `f18A0` / the MnQuad headers; ST pairs as 64-bit constants (`0x3F0C0000`, `0x3F410000`
+  ... as MN_ST); a prologue that builds four XYZ words from `k == 1 ? 0xC0 : 0` through `/ 15` and
+  `/ 512` (signed, magic 0x88888889) and keeps them on the stack (0xA0 .. 0xE0); loops of 0x184, 6,
+  8 x 3, 8, 12 x 3 and 32 quads, each `func_00107040(D_004E3070, 0x3F2E)` then `func_00105910`;
+  then `func_00100F80` / `func_00100F90` (screen size) for the last pieces. 0x21B220's loop style
+  (`MnBuf *p = m->buf[i]` over i < 2) is the frame: the outer loop here is `s7` over 2 buffers,
+  `p = *(fp + 8)` with fp stepping.
+- **MiniMap 0x218550** (0x6C0, VU0): not started.
+
+## What remains
+
+- Item 93 part 3: MiniMap 0x21B470 and 0x218550 (above).
+- Parked, unchanged: StateShop 0x2E0BD0 97.2% (not retried, as the queue said), StgAmbient
+  0x21F9B0 99.6% and 0x2210F0 96.2%.
+
+## For the next review
+
+- Three new rules from 0x21FE00 (guide §6 "StgAmbient 0x21FE00"): operand registers follow the
+  statement that reads the operand; an inline's memory-free argument is substituted into its body;
+  an enum-typed 0 / 1 index keeps branches. The last one may solve parked StatePostBattle
+  0x22BEA0 (guide §6's "not solved" 0 / 1 value with branches; not tried).
+- A callee in asm can take more arguments than its C callers pass: func_0021EB30 reads `a1`
+  (the Chara pointer). The prototype is now in `src/StgAmbient.c` only (no other caller).
+- Info64 byte 0x2B (`SHOP_INFO2B`) is still a `pad9` index in types.h; the GameState record at
+  D_004DEAB0 + 0x17F8 holds 54 officer records of 0x2C after the 26 GameChara (`ShopGsOff`, only in
+  `src/StateShop.c`) - candidates for types.h when a second unit needs them.
+- The parked StateShop 0x2E0BD0 may profit from 0x2E2980's keys (declaration order of the arrays,
+  dedicated block locals for the "already listed" searches, `a = 0;` before the switch, the
+  specials' `list[row][cnt[row]] = id; cnt[row]++;`).
