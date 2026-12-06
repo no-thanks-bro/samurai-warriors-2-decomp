@@ -92,7 +92,7 @@ out if no fix file was applied).
 
 ## Harness-only lane
 
-### [ ] 94 | harness-only | font from scratch (staging), then the two units after MiniMap
+### [x] 94 | harness-only | font from scratch (staging), then the two units after MiniMap
 
 Small units in one batch (one staging file per unit; verify each with
 `tools/verify.sh staging/<Unit>.c`):
