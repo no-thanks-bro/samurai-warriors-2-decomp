@@ -4,6 +4,7 @@
 #include "types.h"   /* func_00118E30 (memcpy) */
 #include "vu0.h"
 #include "Field.h"
+#include "tu_0021DBE0.h"   /* func_0021E060 */
 
 //@ func_0019A520 0x19a520
 int func_0019A520(u32 i) {
@@ -89,7 +90,7 @@ extern const int D_00377AC0[8];
 extern const int D_00377AE0[8];
 extern int func_0018C5C0(f32 *p);
 extern int func_0018C740(f32 *p);
-extern int func_0021E060(s8 *cell);
+/* func_0021E060: tu_0021DBE0.h (batch 95) */
 /* func_0018FA80: Field.h */
 
 #define SPR_RAND (*(u32 *)0x7000015C)
@@ -130,7 +131,7 @@ int func_0019A780(UbObj *obj, int dir, int x, int z) {
     }
     cp.x = (int)p.x / 5000;
     cp.z = (int)p.z / 5000;
-    if (func_0018C5C0(&p.x) && func_0018C740(&p.x) && !func_0021E060((s8 *)&cp) && func_0018FA80((s8 *)&cb, (s8 *)&cp, 0) != 0xFFF) {
+    if (func_0018C5C0(&p.x) && func_0018C740(&p.x) && !func_0021E060((u8 *)&cp) && func_0018FA80((s8 *)&cb, (s8 *)&cp, 0) != 0xFFF) {
         v = p.x / 100.0f;
         obj->x = CLAMP_POS(v);
         v = p.z / 100.0f;
@@ -147,7 +148,7 @@ int func_0019A780(UbObj *obj, int dir, int x, int z) {
             p.z = b.z + k * D_00377AE0[d] * 1000;
             cp.x = (int)p.x / 5000;
             cp.z = (int)p.z / 5000;
-            if (func_0018C5C0(&p.x) && func_0018C740(&p.x) && !func_0021E060((s8 *)&cp) && func_0018FA80((s8 *)&cb, (s8 *)&cp, 0) != 0xFFF) {
+            if (func_0018C5C0(&p.x) && func_0018C740(&p.x) && !func_0021E060((u8 *)&cp) && func_0018FA80((s8 *)&cb, (s8 *)&cp, 0) != 0xFFF) {
                 v = p.x / 100.0f;
                 obj->x = CLAMP_POS(v);
                 v = p.z / 100.0f;

@@ -19,7 +19,7 @@
    three checks before a `goto found` and `e[2] = x + ...` - compiles to the original's length
    (251) at 32.3%, i.e. probably with the extension but rotated registers (the new s16 x takes
    one). Try h2 with x declared at other places (first / after n / last).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0021DBE0.c --variants staging/nonmatching/tu_0021DBE0/func_0021DBE0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0021DBE0.c --variants nonmatching/tu_0021DBE0/func_0021DBE0.c --short
    What it does: for each StageHdr f10 pair: [1] = the record's f17 in the restore pass
    (D_004E2F7C == 1) else 0xFF; the record's first direction k (0..3) whose f18[2k] has bit
    0x11 set; the neighbour cell in direction 2k; then [2] / [3] = a sub-cell (x * 5 + col,

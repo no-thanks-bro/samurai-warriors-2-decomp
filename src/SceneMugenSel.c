@@ -116,7 +116,7 @@ void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, i
 /* func_002AABA0 / func_002A93F0: SceneCharaSel.h (batch 73) */
 /* (types.h, batch 71: func_003238C0, func_0031DC50, func_0030B610, func_0030B500, D_00397810,
    D_00388EC0) */
-void func_00147060(char *msg, int x, int y, int w, int h, int k, int c);  /* font.c (asm) */
+/* func_00147060: font.h (batch 95) */
 void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_00315390 (asm); t0 `sb` */
 /* tu_002EED40 region (asm); v int: the u32 money argument is converted, so loaded first */
 void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k);

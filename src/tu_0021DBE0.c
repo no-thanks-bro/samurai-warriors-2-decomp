@@ -1,4 +1,4 @@
-/* tu_0021DBE0 -- 0x21DBE0-0x21E350 (7 functions). Staging file (batch 94).
+/* tu_0021DBE0 -- 0x21DBE0-0x21E350 (7 functions). Staging file of batch 94, promoted in batch 95.
    ONE unit, not the file map's two (tu_0021DBE0 0x21DBE0-0x21DFD0 + tu_0021DFD0
    0x21DFD0-0x21E350): the file map's split there had no evidence ("next to functions with
    no bonding evidence"), and the two halves are one module on the same data - the stage's
@@ -11,46 +11,19 @@
    func_0021E010 with the unit's .sbss query blocks D_0039C618 / D_0039C620).
    Uses the stage header D_0039C4E8 (types.h), the direction tables D_003772E0 / D_00377300
    (Field.h) and the scratchpad random seed.
-   The types and the two cell inlines are Field.c's (same layout; promotion: move them to
-   Field.h). Notes: docs/notes/batch94.md. */
+   The types and the two cell inlines are Field.c's, in Field.h since the promotion (batch 95).
+   Notes: docs/notes/batch94.md, batch95.md. */
 
 #include "common.h"
 #include "types.h"
 #include "macros.h"         /* SPR */
-#include "Field.h"          /* D_003772E0, D_00377300 */
+#include "Field.h"          /* D_003772E0, D_00377300, FldQ / FldInfo / FldCell, fld_cell / fld_rec,
+                               func_0018F9E0 */
+#include "tu_0021DBE0.h"    /* func_0021E060 */
 
-/* ---- types (= Field.c's) ---- */
+/* ---- types ---- */
 
-/* query block of func_0018F9E0: f0 + two cells (x, z bytes) */
-typedef struct {
-    int f0;             /* 0x0 */
-    u16 a;              /* 0x4 cell (u8 x, u8 z) */
-    u16 b;              /* 0x6 cell */
-} FldQ;
-
-/* what a cell's f0 points at (0x40) */
-typedef struct {
-    u32 f0;             /* 0x00 */
-    u16 f4;             /* 0x04 cell pair (u8 x, u8 z) */
-    u16 f6;             /* 0x06 */
-    u8 f8;              /* 0x08 StageHdr f10 pair slot, 0xFF = none */
-    u8 f9;              /* 0x09 */
-    u8 padA[0x18 - 0xA];
-    u8 f18[5];          /* 0x18 5 x 5 sub-cells: bit col of byte row = blocked */
-    u8 pad1D[0x40 - 0x1D];
-} FldInfo;
-
-/* the h->f54 records of 0x80 bytes at h->f50; the grid h->f4 points at them */
-typedef struct {
-    FldInfo *f0;        /* 0x00 */
-    u8 *f4;             /* 0x04 */
-    u8 pad08[0x10 - 0x8];
-    u32 f10;            /* 0x10 */
-    u8 f14[3];          /* 0x14 */
-    u8 f17;             /* 0x17 */
-    u8 f18[8];          /* 0x18 per direction: bits 0x11 = open */
-    u8 pad20[0x80 - 0x20];
-} FldCell;
+/* FldQ, FldInfo, FldCell and the inlines fld_cell / fld_rec: Field.h (batch 95) */
 
 /* a direction counter that keeps its constant-init loop guard (guide §6 "Loop pragmas as
    plain C"; Field.c's FldJ) */
@@ -60,26 +33,9 @@ typedef enum { PAIR_K0 } PairK;
 extern FldQ D_0039C618;             /* .sbss query of func_0021DFD0 */
 extern FldQ D_0039C620;             /* .sbss query of func_0021E010 */
 
-/* ---- other units ---- */
-u16 func_0018F9E0(StageHdr *h, FldQ *q);                /* Field.c */
-
 /* ---- this unit ---- */
 int func_0021E130(StageHdr *h, FldQ *q);
 int func_0021E230(StageHdr *h, FldQ *q, u8 k);
-
-/* = Field.c's: the (int) casts keep the impossible bltz of the original */
-static inline FldCell *fld_cell(StageHdr *h, u8 *c)
-{
-    if (c == NULL || (int)c[0] < 0 || (int)c[0] >= 0x20 || (int)c[1] < 0 || (int)c[1] >= 0x20) {
-        return NULL;
-    }
-    return ((FldCell **)h->f4)[c[1] * 32 + c[0]];
-}
-
-static inline FldCell *fld_rec(StageHdr *h, u8 k)
-{
-    return &((FldCell *)h->f50)[k];
-}
 
 /* the game's LCG on the scratchpad seed (0x7000015C), upper 16 bits (= sc_ctrl.c's) */
 static inline u32 pair_rand(void)
@@ -89,7 +45,8 @@ static inline u32 pair_rand(void)
     return (x >> 16) & 0xFFFF;
 }
 
-/* func_0021DBE0: asm -- PARKED 97.6% (one sign extension), staging/nonmatching/tu_0021DBE0/func_0021DBE0.c */
+/* func_0021DBE0: NON-MATCHING (97.6% (one sign extension)), best attempt in nonmatching/tu_0021DBE0/func_0021DBE0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0021DBE0", func_0021DBE0);
 
 /* the pair nearest to cell c (func_0018F9E0's distance): its cell, or NULL */
 //@ func_0021DFD0 0x21DFD0

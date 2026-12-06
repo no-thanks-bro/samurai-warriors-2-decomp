@@ -18,14 +18,7 @@
 #include "types.h"
 #include "Field.h"
 
-typedef struct {
-    void *f0;           /* 0x00 */
-    u8 pad04[0x10 - 0x4];
-    u32 f10;            /* 0x10 flags */
-    u8 pad14[3];
-    u8 f17;             /* 0x17 */
-    u8 pad18[0x80 - 0x18];
-} FldCell;
+/* FldCell: Field.h (batch 95; this file's own copy had the same f10 / f17 offsets) */
 
 //@ func_0018D230 0x18d230
 u8 *func_0018D230(u8 *out)

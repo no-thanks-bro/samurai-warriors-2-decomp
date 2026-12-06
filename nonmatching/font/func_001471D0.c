@@ -10,7 +10,7 @@
    original's loads go through the context member - there `c.rec->cw` instead of a local
    `rec->cw` fixed the schedule; try spellings that read the table through a member /
    pointer expression rather than the local, e.g. `((FontRec *)D_00361E40)->wtab`.
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/font.c --variants staging/nonmatching/font/func_001471D0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/font.c --variants nonmatching/font/func_001471D0.c --short
    What it does: the width (returned, and *pw) and height (*ph) of text str at the current
    size (lines split at '\n', the widest line counts; "[nn" colour codes skipped; 0xF0 icons
    count the cell width). */

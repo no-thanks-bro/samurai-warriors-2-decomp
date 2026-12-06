@@ -1,4 +1,5 @@
-/* font.c -- 0x144340-0x147B20 (17 functions). Staging file (batch 94).
+/* font.c -- 0x144340-0x147B20 (17 functions). Written as a staging file in batch 94, promoted in
+   batch 95.
    The text renderer. The file map's row (0x146310-0x147B20, 11 functions) is too narrow: the
    six functions of tu_00144340 (0x144340-0x146310) are font.c's per-mode glyph draws - the
    draw table D_00376CE0 (in font.c's .rodata row) holds their addresses, only
@@ -11,14 +12,13 @@
    D_00376C80[24] (shared with cmnparts.c). Text: bytes 0x20..0x7E, Shift-JIS lead bytes
    (drawn as glyph 0x40), "\n", "\t", "[nn" (colour nn), "]" (colours back), 0xF0 + code
    (an icon, func_001463B0).
-   Notes: docs/notes/batch94.md. */
+   Notes: docs/notes/batch94.md, batch95.md. */
 
 #include "common.h"
 #include "types.h"
 #include "macros.h"         /* MAX */
 #include "linkdata.h"       /* func_001026A0, func_00102E90 */
-/* font.h is not included yet: its func_001471D0 / func_001475B0 return void, the definitions
-   return the width (promotion list: docs/notes/batch94.md) */
+#include "font.h"           /* func_001475B0 / 0x146630 / 0x146F10 / 0x147060 / 0x1471D0 */
 
 /* ---- types ---- */
 
@@ -102,23 +102,22 @@ void func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h);
 /* ---- this unit ---- */
 int func_00146370(FontRec *rec, int c);
 void func_001463B0(FontCtx *c);
-void func_00146630(void *buf, int x, int y, int a, int *b);
-int func_001471D0(void *str, int *pw, int *ph);
+/* func_00146630, func_001471D0: font.h */
 
 /* a Shift-JIS lead byte (the `<=` forms are the original's: with `< 0xA0` the compares of the
    first two ranges land in another register) */
 #define FN_SJIS(c) (((c) >= 0x80 && (c) <= 0x9F) || ((c) >= 0xE0 && (c) <= 0xEF) || \
                     ((c) >= 0xFA && (c) <= 0xFC))
 
-/* func_00144340: asm */
+INCLUDE_ASM("asm/nonmatchings/font", func_00144340);
 
-/* func_00144830: asm */
+INCLUDE_ASM("asm/nonmatchings/font", func_00144830);
 
-/* func_00144C30: asm */
+INCLUDE_ASM("asm/nonmatchings/font", func_00144C30);
 
-/* func_00145060: asm */
+INCLUDE_ASM("asm/nonmatchings/font", func_00145060);
 
-/* func_00145C30: asm */
+INCLUDE_ASM("asm/nonmatchings/font", func_00145C30);
 
 /* mode 5: the state's callback */
 //@ func_001462D0 0x1462d0
@@ -142,7 +141,8 @@ void func_00146310(int a) {
     }
 }
 
-/* func_00146370: asm -- PARKED 80.0% (an extra b), staging/nonmatching/font/func_00146370.c */
+/* func_00146370: NON-MATCHING (80.0% (an extra b)), best attempt in nonmatching/font/func_00146370.c */
+INCLUDE_ASM("asm/nonmatchings/font", func_00146370);
 
 /* an icon (0xF0 + code) */
 //@ func_001463B0 0x1463B0
@@ -359,7 +359,8 @@ void func_00147060(void *s, int x, int y, int w, int h, int a, int b) {
     D_0047C0A0.h = sh;
 }
 
-/* func_001471D0: asm -- PARKED 93.1% (one load addressing), staging/nonmatching/font/func_001471D0.c */
+/* func_001471D0: NON-MATCHING (93.1% (one load addressing)), best attempt in nonmatching/font/func_001471D0.c */
+INCLUDE_ASM("asm/nonmatchings/font", func_001471D0);
 
 /* the number of characters of text s */
 //@ func_001474C0 0x1474C0

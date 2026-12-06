@@ -81,8 +81,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00143718,0x00143B50,.text,gcc,gcclib_00143718,low,start: next to functions with no bonding evidence; end: high; 10 funcs
 0x00143B50,0x00143B80,.text,mwcc,tu_00143B50,low,start: compiler switch gcc->mwcc; end: low; 1 funcs
 0x00143B80,0x00144340,.text,mwcc,tu_00143B80,low,start: next to functions with no bonding evidence; end: medium; 14 funcs
-0x00144340,0x00146310,.text,mwcc,tu_00144340,medium,start: gap between two bonded units; end: medium; 6 funcs
-0x00146310,0x00147B20,.text,mwcc,font.c,low,start: gap between two bonded units [data interleaves: data]; end: low; 11 funcs; __FILE__ font.c
+0x00144340,0x00147B20,.text,mwcc,font.c,medium,batch 94: tu_00144340 (the glyph draws of the table D_00376CE0) belongs to font.c; 17 funcs; __FILE__ font.c
 0x00147B20,0x00147B30,.text,mwcc,tu_00147B20,low,start: next to functions with no bonding evidence; end: low; 1 funcs
 0x00147B30,0x0014FF00,.text,mwcc,tu_00147B30,low,start: next to functions with no bonding evidence; end: low; 65 funcs
 0x0014FF00,0x00151020,.text,mwcc,tu_0014FF00,low,start: next to functions with no bonding evidence; end: low; 17 funcs
@@ -209,8 +208,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00217CC0,0x00217F50,.text,mwcc,tu_00217CC0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00217F50,0x00218550,.text,mwcc,tu_00217F50,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00218550,0x0021DBE0,.text,mwcc,MiniMap.c,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 25 funcs; __FILE__ MiniMap.c; both ends corrected by hand in batch 87 (was 0x218C10-0x21DAA0; tu_00218550 / tu_0021DAA0 and func_0021DBB0 use the map objects: docs/notes/batch86.md)
-0x0021DBE0,0x0021DFD0,.text,mwcc,tu_0021DBE0,low,start corrected by hand in batch 87 (was tu_0021DBB0 at 0x21DBB0); end: low; 1 funcs
-0x0021DFD0,0x0021E350,.text,mwcc,tu_0021DFD0,low,start: next to functions with no bonding evidence; end: medium; 6 funcs
+0x0021DBE0,0x0021E350,.text,mwcc,tu_0021DBE0,low,batch 94: tu_0021DFD0 merged (one module on the StageHdr f10 cell pairs); start corrected by hand in batch 87; 7 funcs
 0x0021E350,0x00221AA0,.text,mwcc,StgAmbient.c,low,start: gap between two bonded units; end: low; 23 funcs; __FILE__ StgAmbient.c
 0x00221AA0,0x00221B50,.text,mwcc,tu_00221AA0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
 0x00221B50,0x00223270,.text,mwcc,tu_00221B50,low,start: next to functions with no bonding evidence; end: medium; 12 funcs
@@ -739,7 +737,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C5F0,0x0039C5F4,.sbss,mwcc,StgTexture.c,low,1 unit-private items in monotone chain
 0x0039C5F4,0x0039C5F8,.sbss,mwcc,tu_00210B60,low,1 unit-private items in monotone chain
 0x0039C5F8,0x0039C618,.sbss,mwcc,ev_config.c,low,8 unit-private items in monotone chain
-0x0039C618,0x0039C628,.sbss,mwcc,tu_0021DFD0,low,6 unit-private items in monotone chain
+0x0039C618,0x0039C628,.sbss,mwcc,tu_0021DBE0,low,6 unit-private items in monotone chain
 0x0039C628,0x0039C670,.sbss,mwcc,StgAmbient.c,medium,12 unit-private items in monotone chain
 0x0039C670,0x0039C674,.sbss,mwcc,tu_00221B50,low,1 unit-private items in monotone chain
 0x0039C674,0x0039C67C,.sbss,mwcc,im_main.c,low,1 unit-private items in monotone chain
@@ -798,8 +796,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0047A4C8,0x0047A700,.bss,gcc,gcclib_001340F0,low,1 unit-private items in monotone chain
 0x0047A700,0x0047A900,.bss,gcc,libmpeg_001370B0,low,1 unit-private items in monotone chain
 0x0047A900,0x0047C080,.bss,gcc,libmc_001415C8,low,11 unit-private items in monotone chain
-0x0047C080,0x0047C0BC,.bss,mwcc,tu_00143B80,low,5 unit-private items in monotone chain
-0x0047C0BC,0x0047C0D0,.bss,mwcc,font.c,low,1 unit-private items in monotone chain
+0x0047C080,0x0047C0A0,.bss,mwcc,tu_00143B80,low,batch 94: ends where font.c's state D_0047C0A0 starts
+0x0047C0A0,0x0047C0D0,.bss,mwcc,font.c,low,batch 94: the draw state D_0047C0A0 (0x30)
 0x0047C0D0,0x0047C0E0,.bss,mwcc,tu_0014FF00,low,2 unit-private items in monotone chain
 0x0047C0E0,0x0047CFE0,.bss,mwcc,tu_0016B970,low,1 unit-private items in monotone chain; end corrected by hand in batch 83 (D_0047CFE0 is Weapon's)
 0x0047CFE0,0x00483EC0,.bss,mwcc,Weapon.c,low,2 unit-private items in monotone chain; start corrected by hand in batch 83 (D_0047CFE0 used only by func_0016D330)

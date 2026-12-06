@@ -50,7 +50,7 @@ Do NOT retry StateShop 0x2E0BD0 (parked 97.2%; batch 96 studies its class). Do N
 `staging/font.c` / `staging/tu_0021D*.c` (batch 94 is writing them).
 Commit: `tools/commit_batch.sh build 93 "<what>" staging/ItemModel.c`.
 
-### [ ] 95 | real build | promote font and the two small units, large functions
+### [x] 95 | real build | promote font and the two small units, large functions
 
 Needs: 93 and 94 ticked.
 

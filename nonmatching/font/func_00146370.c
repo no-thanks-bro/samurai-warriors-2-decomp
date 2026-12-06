@@ -10,7 +10,7 @@
    the else - what `x = MAX(x, max)` gives in func_001475B0 (batch 94 idiom). First try
    `if (r < rec->n) {} else { r = 8; }` and `r = MAX(...)`-like ternaries
    `r = r < rec->n ? r : 8;` / `r = rec->n > r ? r : 8;`.
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/font.c --variants staging/nonmatching/font/func_00146370.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/font.c --variants nonmatching/font/func_00146370.c --short
    What it does: the glyph index of character c in font rec: c | 0x80000000 for a 2-byte font
    (rec->f10 != NULL), else c - 0x20, or glyph 8 when that is past the font's glyph count. */
 //@ func_00146370 0x146370
