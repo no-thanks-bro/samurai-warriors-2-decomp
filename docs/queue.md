@@ -125,7 +125,7 @@ Small units in one batch (one staging file per unit; verify each with
 Notes → `docs/notes/batch94.md` with one promotion list per unit.
 Commit: `tools/commit_batch.sh staging 94 "<what>" staging/font.c staging/tu_0021DBE0.c staging/tu_0021DFD0.c`.
 
-### [ ] 96 | harness-only | study: which value gets which s-register
+### [x] 96 | harness-only | study: which value gets which s-register
 
 A study (about 30 harness runs plus small `tools/od.sh` compiles; scratch in
 `scratch_web/`; copy the member files and `include/*.h` there first — batch 95 edits
