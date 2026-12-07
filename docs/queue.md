@@ -67,7 +67,10 @@ Needs: 109 and 110 ticked.
    0x2AD970; local arrays copied from `.rodata` D_0038D7C0–D_0038D7E6 — check the unit's
    rodata split first; func_002A76E0 with batch 81's prototype). The 70%-after-3-runs
    rule applies.
-3. As budget allows, in this order: what item 109 did not reach, in its order;
+3. As budget allows, in this order: tu_00236970 0x238A50 (0x430), 0x237EE0 (0x440),
+   0x237A90 (0x450) as templates (item 109 did not reach them; 0x2391A0 is PARKED at
+   97.1% now, and tu_002BBF00 0x2C04C0 is not a twin of 0x2D3850 — leave it, batch
+   109's notes);
    ScenePreBattle 0x2D0970 (0xA70, parked 89.1%: the font pointer `&D_00361E70` and
    `t->f460` are in swapped a-registers) with batch 102's numbering rules and batch
    107's "order of the assignments at a function's head" (guide §6), at most 3 runs.
