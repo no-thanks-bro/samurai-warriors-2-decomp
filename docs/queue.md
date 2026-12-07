@@ -182,7 +182,7 @@ Commit: `tools/commit_batch.sh staging 128 "<what>" staging/tu_00258A10.c`
 **CHECKPOINT after 127 and 128 are both ticked (every 4 batches).** Items below are
 written ahead and may be revised at the checkpoint.
 
-### [ ] 130 | harness-only | tu_001E2F60's group A: the 47 untried functions under 0x200 (staging)
+### [x] 130 | harness-only | tu_001E2F60's group A: the 47 untried functions under 0x200 (staging)
 
 The C unit **tu_001E2F60** (0x1E2F60–0x1EA080, between tu_001DEA00 (asm) and
 StateConfig (a C unit); file map: `.data` 0x369060–0x369090, `.rodata`
