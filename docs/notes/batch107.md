@@ -13,6 +13,8 @@ Queue item 107. Written as the batch goes; the summary is updated at each commit
 - Part 3: tu_00236970 - 17 more functions of 0x236FA0-0x239E80 MATCH (section 3), 0x2384D0
   parked 97.1%. New idiom: an 8-byte struct copied before a call that takes its address is
   `*(u64 *)&t = *(u64 *)e` (guide §6, tu_00236970 block).
+- Part 4: tu_00236970 0x236D20 (edge builder) and 0x238E80 (route planner) MATCH (section 4);
+  TuPath's wrong pad removed. Item steps 3 / 4 not reached.
 
 ## 1. The merge (part 1)
 
@@ -111,3 +113,21 @@ the ones that missed. 25 C functions of the unit match (17 new in this batch).
   was part of padA).
 - For the review: Field.c keeps its own prototypes of func_002383B0 / func_00238470 /
   func_002384D0 (lines ~83 / ~215); a header for them is still to do.
+
+## 4. tu_00236970: 0x236D20 and 0x238E80 (part 4)
+
+| function | size | result | runs | what decided it |
+|---|---|---|---|---|
+| 0x236D20 global | 0x280 | MATCH | 7 | `TuNode *na` at function level, `f32 nd = nb->d` before the inner loop (69.4 -> 86.6%); head assignment order `k, an, ca, bn, cb, nb` from a 120-version permutation (-> 97.5%); edge stores `l, c, a, b` (-> MATCH) |
+| 0x238E80 global | 0x320 | MATCH | 4 | the goal cell as `u16 tc = *(u16 *)ct` (kept in s0 across the calls: 57.0 -> 98.5%); the result slot `u16 res[2]` (4-byte slot at 0xC60) |
+
+- **TuPath fix**: `s[6]` (0x90 each) at 0x70 ends at 0x3D0, so `e[128]` follows at once; the
+  `pad3A0` member of part 3 was wrong (it put e at 0x400; size is 0xBD0).
+- Still INCLUDE_ASM: 0x237A90, 0x237EE0, 0x238A50, 0x2391A0, 0x239920 and the parked 0x236970 /
+  0x236C40 / 0x2374F0 / 0x238780 / 0x2384D0. 0x2391A0 (0x2C0) is the twin of 0x238E80 (TuPath
+  on the stack) - the next small one; draft it from 0x238E80.
+- Steps 3 (Field 0x18DE30) and 4 (ScenePreBattle 0x2D0970) of the item were not reached.
+- check_parked: 90 files OK; nonmatching/Stage/func_00195130.c and func_001954B0.c report MATCH
+  standalone (header 87.3%; not touched here - for the review).
+- The header for func_002383B0 / func_00238470 / func_002384D0 (Field.c keeps its own
+  prototypes) is still to do.

@@ -1968,6 +1968,19 @@ applied in batch 103)**
   registers; batch 106's rule applies only where the original does that).
 - *Hi clamp spelled with `>`*: `MIN(b, a) + 1 > 0x1F ? 0x1F : MIN(b, a) + 1` gave the
   original's `slt` operand order; `... < 0x20 ? ... : 0x1F` swapped them (0x2384D0 86.6 -> 97.1%).
+- *Temp registers of the values loaded at a function's head follow the assignment order*
+  (later = lower register): when only t3 / t4 / t5 or a0 / a1 are swapped, permute the head
+  assignments with a gen_variants `//%%perm` part (0x236D20: 120 versions in one run, 91.1 ->
+  97.5%). A struct written through a fresh `&p->e[n]` keeps the base `p + n*16` for the members
+  stored first: store order `l, c, a, b` gave the original's two base registers (-> MATCH).
+- *A loop-invariant field read before an inner loop* (`lwc1 f4, 8(t9)` ahead of the inner loop):
+  a local `f32 nd = nb->d;` there; the inner node declared at function level gave the original's
+  s2 for it (0x236D20).
+- *A 2-byte value kept in an s-register across calls* (`lhu s0` once, then used after calls):
+  the value of a local array whose address never escapes, read once into a local - `u16 tc =
+  *(u16 *)ct;` (0x238E80, 57.0 -> 98.5%; the extra s-register also gives the 16 bytes more frame).
+- *A `u16` out-parameter in a 4-byte slot* (other small locals at 4-byte steps): `u16 res[2]`
+  (0x238E80 -> MATCH; a plain `u16 res` went into the 2-byte hole beside a `u8 [2]`).
 
 **StateShop (batch 79; docs/notes/batch79.md)**
 - *A direct member and a cast view of a global are different code*: `D_004DEAB0.m` is an access to

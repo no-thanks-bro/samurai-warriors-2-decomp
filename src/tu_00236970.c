@@ -65,7 +65,6 @@ typedef struct {
     u8 pad28[0x30 - 0x28];
     TuLink l[4];            /* 0x30 */
     TuSet s[6];             /* 0x70 */
-    u8 pad3A0[0x3D0 - 0x3A0];
     TuEdge e[128];          /* 0x3D0 */
 } TuPath;
 
@@ -255,7 +254,71 @@ static void func_00236D10(TuLink *l, TuSet *a, TuSet *b, int c) {
     l->c = c;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00236D20);
+/* the edges of link l: one TuEdge per node pair (na of l->a, nb of l->b) whose h->fF4 block is on; nodes tested and blocked are unlinked, at most 9 per side */
+//@ func_00236D20 0x236D20
+void func_00236D20(TuPath *p, TuLink *l)
+{
+    StageHdr *h;
+    FldCell *ca;
+    TuNode *an;
+    TuNode *na;
+    TuNode *nb;
+    TuNode *bn;
+    int k;
+    FldCell *cb;
+    TuNode **pb;
+    u32 i;
+
+    func_00236C40(l->a, &p->from);
+    func_00236C40(l->b, &p->to);
+    i = 0;
+    h = p->h;
+    k = l->c;
+    an = l->a->n;
+    ca = l->a->c;
+    bn = l->b->n;
+    cb = l->b->c;
+    nb = l->b->head;
+    pb = &l->b->head;
+    for (; nb != NULL; i++) {
+        if (i >= 9) {
+            return;
+        }
+        if ((nb->st & 1) && !(nb->st & 2)) {
+            nb = nb->next;
+            *pb = nb;
+        } else {
+            u8 mb = (nb->e - TU_ENTS(cb)) / 16;
+            u32 mn = ca->f20[k][mb];
+            f32 nd = nb->d;
+            TuNode **pa = &l->a->head;
+            u32 j = 0;
+            na = *pa;
+            for (; na != NULL; j++) {
+                TuBlk *b;
+                if (j >= 9) {
+                    return;
+                }
+                if ((na->st & 1) && !(na->st & 2)) {
+                    na = na->next;
+                    *pa = na;
+                    continue;
+                }
+                b = (TuBlk *)((u8 *)h->fF4 + ((na->e - h->f5C) / 16) * 0x80 + k * 8 + mb);
+                if (b->on) {
+                    TuEdge *ed = &p->e[p->f4++]; ed->l = l; ed->c = k; ed->a = na - an; ed->b = nb - bn; 
+                    ed->d = nd + (na->d + 2000.0f * (f32)(mn + b->w));
+                    ed->next = p->fC;
+                    p->fC = ed;
+                }
+                pa = &na->next;
+                na = na->next;
+            }
+            pb = &nb->next;
+            nb = nb->next;
+        }
+    }
+}
 
 /* test edge e: the start sees its l->a node, its l->b node sees the goal (st bit 0 = tested,
    bit 1 = clear) */
@@ -478,7 +541,63 @@ INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238780);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238A50);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238E80);
+/* plan route r from .. to: straight when the goal is visible, else through the entries of one
+   cell, of two neighbour cells (test k of func_0018F590) or of the start cell for test k */
+//@ func_00238E80 0x238E80
+int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to)
+{
+    u8 cs[2]; u8 ct[2]; int kk; u16 res[2]; u16 tc;
+    FldQ fq;
+    TuPath path;
+
+    cs[0] = (int)from->x / 5000;
+    cs[1] = (int)from->y / 5000;
+    ct[0] = (int)to->x / 5000; ct[1] = (int)to->y / 5000; tc = *(u16 *)ct; path.h = h; path.f4 = 0; path.from = *from; path.to = *to;
+    if (*(u16 *)cs == tc) {
+        TuRay q;
+        q.a = from;
+        q.b = to;
+        q.mode = 1;
+        q.r = 500.0f;
+        if (func_0018D8E0(h, &q)) {
+            func_00238320(r, to);
+            return 1;
+        }
+        func_002371D0(&path, cs);
+        return func_00237EE0(&path, r);
+    }
+    fq.f0 = r->fA;
+    fq.a = *(u16 *)cs;
+    fq.b = tc;
+    if (func_0018F590(h, &fq, res, &kk)) {
+        if (res[0] == tc) {
+            TuRay q2;
+            q2.a = from;
+            q2.b = to;
+            q2.mode = 1;
+            q2.r = 500.0f;
+            if (func_0018D8E0(h, &q2)) {
+                func_00238320(r, to);
+                return 1;
+            }
+            func_002372A0(&path, &fq, kk);
+            return func_00237EE0(&path, r);
+        }
+        {
+            FldCell *c = fld_cell(h, cs);
+            int t = D_0037C410[kk];
+            if (t < 0 || t >= 8 || (D_003775E0[0] & ((u8 *)c)[t + 0x18])) {
+                return func_002374F0(&path, &fq, res, kk) && func_00237EE0(&path, r);
+            }
+            return 0;
+        }
+    }
+    if (kk == 0) {
+        return 0;
+    }
+    func_00237420(&path, cs, kk);
+    return func_00237EE0(&path, r);
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002391A0);
 
