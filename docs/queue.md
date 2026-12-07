@@ -133,7 +133,7 @@ Commit: `tools/commit_batch.sh build 127 "<what>" staging/tu_00258A10.c`
 
 ## Harness-only lane
 
-### [ ] 122 | harness-only | tu_002488C0 from scratch (staging)
+### [x] 122 | harness-only | tu_002488C0 from scratch (staging)
 
 New file `staging/tu_002488C0.c` for the unit after sc_sysmsg (a C unit,
 0x2486C0–0x2488C0 — `src/sc_sysmsg.c` for shared types; check who calls whom): text
