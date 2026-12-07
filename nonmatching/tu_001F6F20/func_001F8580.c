@@ -9,16 +9,11 @@
  * (T1F6XZ *)&p->x / f32 *v = &p->x / &p->x and &p->z as locals, a pointer-taking conversion
  * inline, f32 x local, p as f32 *, if / return and two-if forms of the test inline.
  * Not tried: the test on a pointer the original reassigns (as 0x1F7160's flag select).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001F6F20.c --variants staging/nonmatching/tu_001F6F20/func_001F8580.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001F6F20.c --variants nonmatching/tu_001F6F20/func_001F8580.c --short
  */
 //@ func_001F8580 0x1F8580
 //== best
-static inline int t1f6_stg_a(void) {
-    if (D_004E2DC0[0] != 2) {
-        return D_004E2DDC[0];
-    }
-    return D_004E2DDC[D_004E2FA8[0] % 5];
-}
+/* t1f6_stg_a: in src/tu_001F6F20.c since batch 123 */
 static inline int t1f6_pos_ok(T1F6XZ *q) {
     return q->x > 0.0f && q->z > 0.0f;
 }

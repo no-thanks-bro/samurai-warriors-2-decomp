@@ -930,5 +930,9 @@ void func_00105670(u64 *p);                 /* GS packet, tu_00105100, asm (Rela
 /* batch 77 (SceneCharaSel.c 0x2AB6A0; moved from the other units' local copies) */
 extern u8 D_0038C9F0[];                     /* another unit's .rodata: square tables, strides 3 and 14 (ModelSugo6.c, PartsSugo6.c) */
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD7E0, asm (ScenePreBattle.c) */
+/* batch 123 (tu_001DDC50.c; moved from the other units' local copies) */
+extern int D_0039C5C0;                      /* .sbss the event side index 0 / 1 of tu_001DEA00 (asm) (ev_config.c) */
+void func_00343530(f32 t);                  /* tu_00342260, asm (StateBattle.c) */
+void func_00343660(void);                   /* tu_00342260, asm (StgAmbient.c) */
 
 #endif /* TYPES_H */

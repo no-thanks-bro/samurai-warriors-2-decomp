@@ -123,7 +123,7 @@ int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_00252D40(int i, int k);
 void func_001C32E0(void);
-void func_00343530(f32 t);
+/* func_00343530: types.h (batch 123) */
 int func_0016B260(Chara *c);
 void func_003435A0(int a, int b);
 void func_00221AA0(void);
@@ -146,7 +146,7 @@ void func_001D92C0(void);
 void func_001DA460(void);
 void func_001DA510(void);
 void func_001DA680(int a, int b);
-void func_001DA950(void);
+/* func_001DA950: StateBattle.h (batch 123) */
 void func_001DAA90(void);
 
 /* ---- helpers ---- */

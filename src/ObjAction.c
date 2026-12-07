@@ -126,7 +126,7 @@ int func_002BAE20();
 int func_002BACF0();
 void func_002BB7F0(void);
 void func_002BB8D0(void);
-void func_002BBB60(void);
+/* func_002BBB60: ObjAction.h (batch 123) */
 
 /* bit n of the bit arrays D_0039C734 / D_0039C738 (bit 0 is never set) */
 static inline int bit734(int n)

@@ -23,5 +23,8 @@ void func_002440B0(int id);                                /* (StateShop.c, batc
 void func_00245970(void);
 void func_002459C0(void);
 void func_00245AD0(void);
+/* (batch 123, tu_001DDC50.c) */
+int func_00244140(int a, int b);
+void func_00244E70(void);
 
 #endif /* SEMANAGER_H */

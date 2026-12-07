@@ -45,7 +45,7 @@ extern u8 D_00581E90[];
 extern u16 D_003693C0[];        /* .data, indexed by event 0x20..0x40 */
 extern u8 D_00369450[];         /* .data, 0x1C entries */
 extern u8 D_00369470[];         /* .data, 0x1C entries */
-extern int D_0039C5C0;          /* .sbss (outside this unit): 0 = use cur/f320, 1 = f318/f321 */
+/* D_0039C5C0 (.sbss, outside this unit: 0 = use cur/f320, 1 = f318/f321): types.h (batch 123) */
 extern u32 D_0039C610;
 extern u32 D_0039C614;
 /* D_0039C890 (.bss, absolute; just before the mode block): types.h (batch 60) */
@@ -72,7 +72,7 @@ void func_00217570(void);
 void func_00217640(u32 i);
 void func_00217710(u32 size);
 /* func_00217750: ev_config.h (batch 60) */
-void func_002177A0(void);
+/* func_002177A0: ev_config.h (batch 123) */
 void func_00217860(void);
 EvData *func_002178D0(int idx, int wait);
 void func_00217980(void);

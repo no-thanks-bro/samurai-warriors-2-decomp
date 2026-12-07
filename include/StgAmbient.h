@@ -19,6 +19,9 @@ extern u8 D_0058E1A0[];         /* .bss */
 void func_00220B60(int i);
 void func_00220C90(int i);
 void func_00220D10(int i);
+/* (batch 123, tu_001DDC50.c) the ambience effects of side c */
+void func_002213B0(int c, int sel);
+void func_00221860(int c, int sel);
 /* NOT here: func_002210F0 (asm; Stage.c declares `void *`, the parked C returns `QVec *` -
    the header takes `QVec *` once it is C, docs/notes/batch88.md). */
 

@@ -9,7 +9,9 @@
  * Tried (8 runs): || test (range-folded to sltiu), ternary lim, by-value QVec prototype,
  * inline returning QVec / QVec *, struct copies (copy order and folding wrong), e declared
  * first, two entry pointers e / f, one of the two copies without e, D_004E5BE0.e[] direct.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001F6F20.c --variants staging/nonmatching/tu_001F6F20/func_001F6F20.c --short
+ * Batch 123 (1 run, 10 versions): the second address as `b->f14 + D_004E5BE0.e`,
+ * `D_004E5BE0.e + b->f14` and two byte-offset sums (0xFD60 + ...): 99.0% / 98.0%, no change.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001F6F20.c --variants nonmatching/tu_001F6F20/func_001F6F20.c --short
  */
 //@ func_001F6F20 0x1F6F20
 //== best

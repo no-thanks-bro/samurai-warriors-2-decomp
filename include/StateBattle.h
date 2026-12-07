@@ -5,5 +5,8 @@
 #include "common.h"
 
 void func_001DABD0(void);   /* (StateDemo.c) */
+/* (batch 123, tu_001DDC50.c) */
+void func_001D9150(void);
+void func_001DA950(void);
 
 #endif /* STATEBATTLE_H */

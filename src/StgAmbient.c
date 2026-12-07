@@ -127,7 +127,7 @@ void func_001CF670(AmbFx *p);               /* effect.c */
 int func_00346AD0(void);                    /* tu_00346AD0, asm */
 void func_00346AE0(int on);                 /* tu_00346AD0, asm */
 void func_00347440(void);                   /* tu_00346AD0, asm */
-void func_00343660(void);                   /* tu_00342260, asm */
+/* func_00343660 (tu_00342260, asm): types.h (batch 123) */
 f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
 
 /* ---- this unit ---- */

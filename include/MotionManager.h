@@ -62,6 +62,7 @@ void func_00178440(void);           /* asm */
 void func_00178CA0(void);
 void func_001798F0(void);
 void func_001799A0(int k);
+void func_00179BE0(void);           /* (batch 123, tu_001DDC50.c) */
 /* (batch 67) the camera object (0x240 bytes; its layout is in MotionManager.c, the other units
  * only pass a pointer: RelayCamera.c's Camera, PartsSugo6.c's PsSub, effect.c's copy D_00524CE0,
  * StateBattle.c's Rec240 D_004C4130[] - each casts) */

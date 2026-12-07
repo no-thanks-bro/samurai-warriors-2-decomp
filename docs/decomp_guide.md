@@ -387,6 +387,16 @@ What MWCC emits as data for a function (verified with this compiler and these fl
    above that function's `INCLUDE_ASM` line, between the C literal at 0x37BAF8 and the C
    jump table at 0x37BB10).
 
+**INCLUDE_RODATA for a table the C reads** (batch 123, tu_001F6F20: the id tables D_0037B690 /
+6E0 / 700 of three C functions, between two C jump tables). The table is game data, so the C
+does not define it; an `INCLUDE_RODATA` line at its address position (just above the first C
+function that reads it) places it. mwccgap replaces that line by `const unsigned char
+D_X[size] = {0, ...};` before MWCC runs, so the C's extern must have a compatible type:
+`extern const u8 D_0037B690[];` and the reads go through a cast,
+`((const int *)D_0037B690)[k]` (the unit's macro `T1F6_IDS`) - an `extern int D_X[17]` would
+conflict with the replacement. Same code as the int extern (harness 40/40, sha1 OK at the first
+build). splat writes `asm/nonmatchings/<unit>/D_X.s` for such an item by itself.
+
 **`--data` checks contents, not spacing.** It compares each item with the bytes at the address
 the original code uses, but not where the linker will put it. ObjAction's two function-local
 `static const u8 t[4] = {0,1,2,3}` tables were `data OK`, yet the build packed them 4 bytes
@@ -3480,6 +3490,85 @@ docs/notes/batch122.md)** - 20 functions, all matched in the harness.
 - *A colour word stored twice*: the sprite part stores `p[4] = RGBAQ(.., alpha & 0xFF, ..)` and the
   caller overwrites it after the corners; the first value is one CSE'd s-register for both
   sprites of 0x2BF6C0, the last `(u8)alpha` (zero-extended, no `dsll32 / dsra32`) is recomputed.
+
+**tu_001F6F20, the battle-map unit library (batch 124 staging, merged in batch 123;
+docs/notes/batch124.md)** - 39 functions; the merge needed no code change except the three id
+tables (§5 "INCLUDE_RODATA for a table the C reads").
+- *A float read twice, once in a test and once in a conversion* (0x1F7C30: `lwc1 x` reloaded
+  after `c.eq.s`, both loads before the two conversions): `T1F6Bool go = u->f38.x != 0.0f; if
+  (go) { T1F6XZ *p = &u->f38; c.x = (s32)p->x / 1000; ... }`. The local pointer to the member
+  breaks the CSE with the test's load; `q = p` (a copy of a parameter), `&p[0]`, `&p->x` locals,
+  an inline taking the pointer, a by-value struct inline (ld / sd) do not.
+- *A 16-byte copy as `lq $a2 / sq $a2` before a call* is vu0CopyVector (vu0.h), not a struct copy
+  or a by-value argument (0x1F6F20). One reassigned entry pointer (`e = T1F6_E(a->f14);
+  vu0CopyVector(&pa, &e->f14->f90); e = T1F6_E(b->f14); ...`) keeps `ori at, 0xFD60; addu; lw
+  0x14` unfolded; the member written directly folds 0xFD60 + 0x14 into `lw -0x28C`.
+- *Five `lwc1 / swc1` pairs from consecutive .data labels into a local array* (0x1F89F0,
+  D_00369110..D_00369120): `typedef struct { f32 a, b, c, d, e; } T1F6D5; T1F6D5 d = *(T1F6D5
+  *)D_00369110;` with `extern f32 D_00369110[];`, read as `((f32 *)&d)[i >> 1]`. Five separate
+  externs give the same instructions in another schedule (98.4%).
+- *VU0 locals' stack order*: the first declared local gets the highest stack address (0x1F89F0:
+  declared c1, c2, xz, p, a, dir, b, side, d for d 0x60 ... c1 0xDC).
+- *`(i & 1) == 0 ? 500.0f : 1000.0f`* gives `bnez` with 500 on the fall-through; `(i & 1) ? 1000 :
+  500`, `!(i & 1) ? 500 : 1000` and `i % 2 ? ...` give `beqz` (0x1F89F0).
+- *An enum-typed 0 / 1 index keeps the branches* (rule (A), again on 0x1F9410): `T1F6Bool k; if
+  (e->fB8 & 0x20) k = T1F6_FALSE; else k = T1F6_TRUE;` - an int k is if-converted to `sltu; xori`.
+  `slt v0; beqz v0` after a MIN: the compare stored in an enum local first (`T1F6Bool low = o->f2
+  < MIN(o->f0 / 4, 50); if (low && ...)`).
+- *A u8 field read before a select and used as an index without a mask* (0x1F96F0): `int b =
+  e->f7B;` declared after `T1F6Bool has = e->f0C != NULL;`; a `u8 b` adds `andi 0xFF`.
+- *A loop-invariant `c + 1` in an s-register* (0x1F9970: `addiu s0, s4, 1` before the loop): `u8
+  *cz = c + 1;` after the other locals, `*cz` in the loop; `c[1]` folds into `lbu 1(s3)`.
+- *Two `if (x) return v;` delay-slot forms around a single epilogue* (0x1F7D70): a result variable
+  `int r = 0x17;` returned once at the end, the `flags & 8` block and the switch in if / else (not
+  early returns); the two table loops share function-level `u32 v, i` (block locals swap the
+  pointer / counter registers of the second loop).
+- *A two-value select through a switch* (0x1F6F20: `beq 4; beq 3; b; andi s6, v0, 0xFFFF; daddiu
+  s6, 1`): `switch (a->f7B) { case 3: case 4: lim = 1; break; default: lim = 3; }` with `u16 lim`;
+  `== 4 || == 3` is range-folded to `addiu -3; sltiu 2`.
+- *The stage word with the != 2 path first* (0x1F8580, `beq 2; lw D_004E2DDC` fall-through): `if
+  (D_004E2DC0[0] != 2) return D_004E2DDC[0]; return D_004E2DDC[D_004E2FA8[0] % 5];` in an inline
+  (types.h stg_cur's order gives `bne`).
+
+**tu_001F6F20's last three and tu_001DDC50 (batch 123; docs/notes/batch123.md)**
+- *A by-value struct temp above an array, another below it* (0x1F7160: `sd` of f38 to 0x60 above
+  `f32 r[3]` at 0x50, the other path's copy at 0x48): the first is a declared block local `{
+  T1F6XZ p = a->f38; ca.x = (s32)p.x / 5000; ... }`, the second the temp of a by-value inline
+  (`t1f6_c5000v(&ca, *sel)`). Inline temps go below every declared local; with the inline on both
+  paths all instructions were right and only the frame (0x70 for 0x80) and the slots differed.
+- *A u8 kind tested, then a u16 limit rewritten from it in the same s-register* (0x1F75A0: `andi
+  s0, s1, 0xFF` once, `bne s0, 3`, then `daddiu s0, 4` / `andi s0, a0, 0xFFFF` / `daddiu s0, 8`):
+  `u8 kind = a->f7B; u16 n; ... n = kind; if (n == 3 || n == 4) {...} ... if (n == 3) n = 4;
+  else if (n == 4) n = flags ? 3 : 1; else n = 8;`. Tests on kind itself put kind in s0 and n in
+  s3; a switch for the chain gives a jump table (41%).
+- *A callee's u8 parameter decides an `andi 0xFF` at the call*: func_001F90B0 was `int (int x)`
+  with `switch ((u8)x)`; as `int (u8 x)` with `switch (x)` its own code is the same and callers
+  pass a u8 local without the mask (0x1F75A0).
+- *A materialised `!= 0` inside an && test* (0x1F75A0: `lw 8(a0); sltu v0, zero, v0; beqz`): an
+  inline returning the enum (`static inline T1F6Bool t1f6_e08(T1F6E *e) { return e->f08 != 0; }`);
+  an int return, `e->f08 != 0` in the && and `int z = !(e->f08 == 0)` branch on the word.
+- *Two paths ending in one shared `li v0, 1`* (0x1F75A0): `if (a) { ... if (d > lim && dist > rr *
+  rr) return 0; } else { if (x > y) return 0; } return 1;` - a `return 1` in each arm compiles two.
+- *Ten .rodata tables picked by a switch, copied byte by byte* (0x1F8220): `extern const u8
+  D_X[];` per table (INCLUDE_RODATA, §5), `a = (const T1F6Pair *)D_X;` in each case; the copy of
+  an 8-byte row as eight `p[i] = q[i]` through `u8 *p = (u8 *)&out[k]; const u8 *q = (const u8
+  *)&b[i];` (a struct copy or four 2-byte copies use lh / sh); `n = 2;` before a / b in the last
+  two cases (the original's order); locals i, k, a, b declared in that order for the s-registers.
+- *`<= 5` and `< 6` pick different compare registers* (0x1F8220): `x <= 5` gives `slti at, v0,
+  6`, `x < 6` gives `slti v0, v0, 6`; the original has the first form in the first test and the
+  second form in the second.
+- *A store that must not let MWCC keep a global block's words* (0x1DE780: the mode words loaded
+  after `f38 |= 8`): the store through a cast view of the other global (`TDC_FX->f38 |= 8` with
+  `#define TDC_FX ((TdcFx *)D_00581C80)`); with a plain `extern u32 D_00581CB8[]` the loads were
+  hoisted above the store (44%).
+- *`sw 0x4C(v1)` into an array of records, not 0x4C folded into %lo* (0x1DDD50): the element
+  through a cast view `((TdcSide *)D_00581DA0)[k].f4C = v;`; the direct member folds, a pointer
+  local moves the address computation.
+- *Two field clears of one record through one address* (0x1DDC50): `TdcEv *e = &D_00582340[k];
+  e->f20 = 0; e->f64 = 0;`; two `D_00582340[k].fXX = 0` compute the address twice.
+- *A pad byte's address kept in s0 across calls* (0x1DE0A0): `u8 *b1 = &D_0043FBEC.f18;` as the
+  first local and an inline taking it (`tdc_pad1_trig(b1)`).
+- *`c.lt.s 30, x; bc1f`* is `30.0f < x` (0x1DE640); `x > 30.0f` gives `c.le.s; bc1t`.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

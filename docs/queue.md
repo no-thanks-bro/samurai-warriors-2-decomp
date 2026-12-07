@@ -54,7 +54,7 @@ Needs: 122 ticked.
 Commit: `tools/commit_batch.sh build 121 "<what>" staging/fixes staging/tu_002488C0.c`
 (add `staging/nonmatching/tu_002488C0` if the unit has parked files).
 
-### [ ] 123 | real build | merge tu_001F6F20's staging group, tu_001DDC50's remainder
+### [x] 123 | real build | merge tu_001F6F20's staging group, tu_001DDC50's remainder
 
 Needs: 121 and 124 ticked.
 

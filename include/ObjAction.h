@@ -21,6 +21,10 @@ void func_002B9FC0(void);
 /* nearest crossing of the segment p1-p2 (cell pairs); ObjAction.c's OaVec = QVec (types.h) */
 void func_002BA170(int a0, u8 *p1, u8 *p2, QVec *out, f32 *dir);
 
+/* (batch 123, tu_001DDC50.c) */
+void func_002BB9E0(void);
+void func_002BBB60(void);
+
 /* (batch 111, moved from ObjAction.c; tu_00300360.c) the scratchpad bit per stage object,
    0x50 bytes */
 #define OBJ_SEEN ((u8 *)0x700001E0)
