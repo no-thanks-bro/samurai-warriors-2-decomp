@@ -2182,7 +2182,11 @@ applied in batch 103)**
   commands were missing from the draft (**fixed in batch 89**: a `--reg` base is followed per block
   from its label until the register is redefined there, and `addiu r, x, %lo(base)` re-makes it;
   0x2ADEE0's draft now has both `cs_to(&o->lerp, ..)`); and a value carried
-  across a branch into a join block can be wrong (case 19's `len` showed 0x9A, really 0xF).
+  across a branch into a join block can be wrong (case 19's `len` showed 0x9A, really 0xF;
+  **fixed in batch 105**: the values at a label are what all its predecessors agree on - the
+  fall-through and every branch to it after its delay slot - so a case block that stores a
+  compare-chain constant now shows that constant; SceneStageSel 0x2B5D10's `?v1` became the
+  source's 0x1E, nothing else changed in its listing).
 
 **SceneCharaSel / SceneStageSel VU0 draws (batch 85; docs/notes/batch85.md)**
 - Two large VU0 functions (0x2A9CB0 0x7C0, 0x2B1360 0x9A0; one `vu0Micro00` each) matched in 5 and
@@ -2919,6 +2923,22 @@ second compile; the rest:
   assignment statements in one `gen_variants.py` `//%%perm` run (120 versions; 0x305220 matched
   with `bits, ent, v, i, b8`). Declaration order decides the registers, statement order the
   scheduling ties.
+
+**ScenePreBattle 0x2CDBF0 (batch 105; docs/notes/batch105.md)** - the 0x1290-byte phase switch
+(16 cases, compare chain, 39 interpolators) matched in 5 compile runs from `case_stores.py`'s draft.
+
+- *A case block's store of a register it never sets is a compare-chain constant*: `li a3, 0x10;
+  beq a0, a3, ..` early in the chain, later `sh a3` in case 3 / case 0 = the value 0x10 (also
+  0x16, 0xE, 8, 0x1A, 0x18, 0xA here). Before batch 105 `case_stores.py` printed the value of the
+  block above instead (0x118 for 0x10; first run 75.7%, 96.6% once corrected). If a listing
+  looks odd, list each block's live-in registers (read before written) and take their values
+  from the chain. The shared constants' colouring then comes out right by itself.
+- *Rows written in a loop*: `pb_put(&W.list[i], -0xF0, i * 0x18 + 0x50, ..)` with the
+  expression spelled out in each call (MWCC strength-reduces it). A `y += 0x18` counter, a
+  `y = i * 0x18 + 0x50;` local or `y` set before the loop gives the same instructions with the
+  counter and y registers swapped (96-98%); `s16 y` adds `dsll32 / dsra32`.
+- `func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n)` (tu_0030C0C0, asm: the blink
+  object's parameters; the float goes to f12 whatever its place) and `func_0030C160(void *o)`.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

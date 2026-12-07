@@ -11,9 +11,13 @@ register copies; a value the tool cannot follow shows as ?reg), calls and branch
 Bases: `--reg REG=NAME:ADDR` (a register that holds &NAME = ADDR, e.g. `SsWork *const w = &W;`
 in s1) and every folded `%lo(D_X)` store whose D_X lies in [ADDR, ADDR+0x1000). Since batch 89
 a --reg base is followed per block: from each label until the register is redefined in that
-block (a constant, copy, load, other write or call; a value carried across the label is still
-used as a stored value), so an a-register base that other blocks reuse for constants is found
-(SceneCharaSel 0x2ADEE0: a2 = &D_005C1830, `li a2, 0x172` in case 0). `addiu r, x, %lo(D_X)`
+block (a constant, copy, load, other write or call), so an a-register base that other blocks
+reuse for constants is found (SceneCharaSel 0x2ADEE0: a2 = &D_005C1830, `li a2, 0x172` in
+case 0). Since batch 105 a stored value carried into a label is what all the label's
+predecessors agree on (the fall-through unless the code above ends in `b` / `jr`, and every
+branch to it after its delay slot; a loop head drops what its body writes): a case block's
+store of a compare-chain constant (`li a3, 0x10; beq a0, a3, ...`, later `sh a3` in another
+case) shows that constant, no longer the previous block's. `addiu r, x, %lo(D_X)`
 with D_X at a base's ADDR makes r that base anywhere (also a register not given with --reg). `--rec NAME.f=OFF,SIZE,COUNT` names records of the StLerp layout (0x14:
 cur[4], tgt[4], a0, a1, len, time) inside a base; `--member NAME.f=OFF` names single members.
 The jump table entries that point at a block (any jtbl in asm/data/ whose `.word .L...` are
@@ -138,6 +142,39 @@ def main():
         if r in regs0:
             killed.add(r)
 
+    # Batch 105: the registers at a label are what ALL its predecessors agree on - the fall-through
+    # (unless the code above ends in `b` / `jr`) and every branch to it, taken after its delay
+    # slot; a loop head also drops what the loop body writes. Before, the values of the block
+    # printed above were carried into the label, so a case block that stores a compare-chain
+    # constant (ScenePreBattle 0x2CDBF0: `sh a3` with a3 = 0x10 from `li a3, 0x10; beq a0, a3`)
+    # got the constant of the previous case instead.
+    INSN = re.compile(r"^\s*([0-9A-F]{6})\s+(\S+)\s*(.*)$")
+    loopw = {}          # label -> registers written between it and a backward branch to it
+    pos = {}
+    for i, line in enumerate(lines):
+        mm = re.match(r"^\.L([0-9A-F]+):", line)
+        if mm:
+            pos[int(mm.group(1), 16)] = i
+            continue
+        mm = INSN.match(line)
+        if mm and mm.group(2).startswith("b"):
+            mt = re.search(r"\.L([0-9A-F]+)", mm.group(3))
+            if mt and int(mt.group(1), 16) in pos:
+                w = loopw.setdefault(int(mt.group(1), 16), set())
+                for l2 in lines[pos[int(mt.group(1), 16)]:i + 2]:
+                    m2 = INSN.match(l2)
+                    if not m2:
+                        continue
+                    o2 = [x.strip().lstrip("$") for x in re.split(r",\s*", m2.group(3).split("#")[0].replace("$", ""))]
+                    if m2.group(2) in ("jal", "jalr"):
+                        w.update(CALLER_SAVED)
+                    elif m2.group(2) not in SRC_FIRST and not m2.group(2).startswith(("b", "j")):
+                        w.add(o2[0])
+    snaps = {}          # label -> register states of the branches to it seen so far
+    brq = None          # (target or None, unconditional) of a branch whose delay slot is next
+    rec = None          # ... whose delay slot is done: record the state before the next line
+    dead = False        # the code above the next label ends in an unconditional jump
+
     for line in lines[1:]:
         if clobber:
             clobber -= 1
@@ -146,17 +183,42 @@ def main():
                     regs.pop(r, None)
                     if r in regs0:
                         killed.add(r)
+        if rec is not None:
+            if rec[0] is not None:
+                snaps.setdefault(rec[0], []).append(dict(regs))
+            if rec[1]:
+                dead = True
+            rec = None
         mm = re.match(r"^\.L([0-9A-F]+):", line)
         if mm:
-            blocks.append([".L%s" % mm.group(1), int(mm.group(1), 16), []])
+            lab = int(mm.group(1), 16)
+            blocks.append([".L%s" % mm.group(1), lab, []])
             killed.clear()
+            inc = ([] if dead else [dict(regs)]) + snaps.get(lab, [])
+            new = {}
+            for r in set().union(*inc) if inc else ():
+                vs = [s_.get(r, "?" + r) for s_ in inc]
+                new[r] = vs[0] if all(v == vs[0] for v in vs) else "?" + r
+            for r in loopw.get(lab, ()):
+                if r in new or r in regs0:
+                    new[r] = "?" + r
+            new["zero"] = 0
+            regs.clear()
+            regs.update(new)
+            dead = False
             continue
-        mm = re.match(r"^\s*([0-9A-F]{6})\s+(\S+)\s*(.*)$", line)
+        mm = INSN.match(line)
         if not mm:
             continue
+        if brq is not None:
+            rec, brq = brq, None    # this is the delay slot: record the state after it
         addr, op, args = mm.groups()
         args = args.split("#")[0].strip().replace("$", "")
         ops = [x.strip().lstrip("$") for x in re.split(r",\s*", args)] if args else []
+        if op.startswith("b") or op in ("j", "jr"):
+            mt = re.search(r"\.L([0-9A-F]+)", args)
+            unc = op in ("b", "j", "jr") or (op == "beq" and ops[:2] == ["zero", "zero"])
+            brq = (int(mt.group(1), 16) if mt else None, unc)
         ev = blocks[-1][2]
         mlo = re.match(r"%lo\((\w+)\)$", ops[2]) if op == "addiu" and len(ops) == 3 else None
         mla = re.search(r"_([0-9A-F]{8})$", mlo.group(1)) if mlo else None

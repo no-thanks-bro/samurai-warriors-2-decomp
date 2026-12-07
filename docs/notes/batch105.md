@@ -11,8 +11,14 @@ ScenePreBattle 0x2CDBF0, a `vcallms` form for `include/vu0.h`.
   `staging/tu_00302200.c` deleted. The batch 104 idioms are in guide §6.
 - **Item 2 (the back)**: all 18 asm functions of 0x304880-0x305AE0 MATCH (0x1080 bytes). The
   unit is complete except the parked func_003037D0: 64 of 65 functions in C.
-- Progress 25.643% -> 26.223% (1609 -> 1670 functions).
-- Items 3 / 4: see below.
+- **Item 3**: ScenePreBattle func_002CDBF0 (0x1290) MATCH in 5 compile runs from the
+  `tools/case_stores.py` draft. The tool carried the previous block's register values into a
+  label; fixed (values at a label = what all its predecessors agree on).
+- **Item 4**: the `vcallms` forms exist since batch 10 (`vu0Micro00` = SceneCharaSel 0x2AC6E0's
+  `qmtc2.ni $t1,$vf1; vcallms 0x0; qmfc2.i $t1,$vf1`, `vu0Micro70` = ScenePreBattle 0x2D3850's
+  four `vcallms 0x70` sites, lqc2 vf16..19 / sqc2 vf16..19 included). No compile was needed.
+- Progress 25.643% -> 26.223% (1609 -> 1670 functions) at the part-1 commit; see the commit line
+  for the final number.
 
 ## Item 1: the merge
 
@@ -73,3 +79,42 @@ types).
 
 - func_003037D0 only (parked 98.2%, `nonmatching/tu_00302200/func_003037D0.c`; the backlog's
   small `tools/od.sh` question about the frame offset in a vu0 operand).
+
+## Item 3: ScenePreBattle 0x2CDBF0
+
+`void func_002CDBF0(int k)`: `W.f32D = 0x80; W.f334 = 0;` then a switch over 16 phase numbers
+(compare chain in the order 0x1A, 0x18, ..., 3, 1 = the source cases 1, 3, 0, 4, 6, 0xA, 8, 0xC,
+2, 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A); each case sets start and target of some of the 39
+interpolators (`pb_at` / `pb_to`, the list rows with `pb_put` + `pb_to` in a loop) and some
+restart the blink object (`func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1)`, then `W.cnt = 0`).
+
+| run | result | change |
+|---|---|---|
+| 1 | 75.7% | the draft as printed (`y` an `s16` loop counter) |
+| 2 | 80.8% | `int y` (no `dsll32 / dsra32`) |
+| 3 | 96.6% | four stored values were the compare chain's registers, not the draft's values: lerp[7] tgt x 0x10, lerp[0] tgt y 0xE (stage 2) and start / target x 0x10, target y 8 |
+| 4 | 97.3% | gen_variants: declaration order x 4 loop spellings of case 0xE |
+| 5 | MATCH | all three loops `i * 0x18 + 0x50` spelled out; case 0x10's loop has 3 rows, not 8 |
+
+Prototypes added (ScenePreBattle.c, next to func_0030C1B0): `func_0030C160(void *o)` and
+`func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n)` (tu_0030C0C0 is asm; from its stores
+to o + 4 / 5 / 6 / 8 and f12 to o + 0).
+
+**Tool fix** (`tools/case_stores.py`): a block's live-in register used to take the value of the
+block printed above it (which ends in `b`, so it is not a predecessor). Now the state at a label
+is the meet of the fall-through (if the code above does not end in `b` / `jr`) and of every
+branch to it (recorded after its delay slot); a loop head drops the registers its body writes.
+With it the 0x2CDBF0 draft has every value right (all `?t2` / `?v1` / `?a2` resolved, the four
+wrong ones fixed); SceneStageSel 0x2B5D10's listing changed only in one `?v1` -> 0x1E, the value
+of the matched source. The loop bodies' stores (pointer IV) are now listed raw.
+
+## Item 4: the `vcallms` form
+
+Nothing to add: `include/vu0.h` has had `vu0Micro00` (`mfc1 t1,x; qmtc2.ni t1,vf1; vcallms 0x0;
+qmfc2.i t1,vf1; mtc1 t1,r`, SOLVED 0x228290 / 0x2236C0, used by SceneCharaSel.c func_002AA470
+since batch 81) and `vu0Micro70` (the `VU0_MICRO_ROT_ASM` text: lqc2 vf16..vf19 from m, the
+angle through t1 into vf1, `vcallms 0x70`, `qmfc2.i`, sqc2 vf16..vf19 to d; SOLVED 0x343BA0)
+since batch 10. SceneCharaSel 0x2AC6E0 has one site (0x2AD3FC-0x2AD40C) and it is exactly
+vu0Micro00; ScenePreBattle 0x2D3850's four `vcallms 0x70` sites are exactly vu0Micro70. The
+"there is none yet" of batches 99 / 101 was a search miss. `vu0Micro40` is marked SOLVED now
+(it matched in func_00305610, item 2).

@@ -722,7 +722,7 @@ static inline void vu0Micro50(void *d, void *a, void *b)
 }
 
 /* lqc2 vf1,(a); vcallms 0x40; qmfc2.i t1,vf1; sqc2 vf16..vf19,(d)       8 / ? */
-/* UNTESTED (8 sites) */
+/* SOLVED 0x305610 (batch 105; 8 sites) */
 static inline void vu0Micro40(void *d, void *a)
 {
     __asm__ __volatile__(VU0_NR

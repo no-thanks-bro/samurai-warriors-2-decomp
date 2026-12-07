@@ -317,6 +317,8 @@ void func_001056F0(u64 *p);
 void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
 /* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
 int func_0030C1B0(void *o);
+void func_0030C160(void *o);                    /* tu_0030C0C0 (asm): the blink object's reset */
+void func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n);  /* ... its parameters */
 void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
 void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);
 /* func_0030B610: types.h (batch 71) */
@@ -442,7 +444,189 @@ u8 func_002CDB80(int p)
     return 8;
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002CDBF0);
+/* the interpolator commands of func_002CDBF0 (SceneStageSel.c ss_put / ss_at / ss_to):
+   put = start and target the same, at = start, to = target and length */
+static inline void pb_put(PbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->len = 0;
+    l->time = 0;
+    l->a0 = a;
+    l->a1 = a;
+}
+
+static inline void pb_at(PbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void pb_to(PbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
+
+/* the panels of phase k slide in: start and target of its interpolators, the blink object.
+   The tgt / len values equal to a case label are the compare chain's registers (lerp[7]
+   tgt x 0x10, lerp[0] tgt y 0xE / 8, lerp2[5] tgt x 0x16); the list rows' y is written
+   i * 0x18 + 0x50 (a y += 0x18 counter colours the loop's registers the other way) */
+//@ func_002CDBF0 0x2cdbf0
+void func_002CDBF0(int k)
+{
+    int i;
+
+    W.f32D = 0x80;
+    W.f334 = 0;
+    switch (k) {
+    case 1:
+        pb_at(&W.lerp[1], 0x118, -0x18, 0x88, 0x18, 0x80);
+        pb_to(&W.lerp[1], 0x118, 0x1A, 0x88, 0x18, 0x80, 0xA);
+        break;
+    case 3:
+        pb_at(&W.lerp[7], -0x88, 0x2B, 0x88, 0x18, 0x80);
+        pb_to(&W.lerp[7], 0x10, 0x2B, 0x88, 0x18, 0x80, 0xA);
+        break;
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            pb_at(&W.lerp[0], 0, -0x20, 0, 0, 0x80);
+            pb_to(&W.lerp[0], 0, 0xE, 0, 0, 0x80, 0xA);
+        } else {
+            pb_at(&W.lerp[0], 0x10, -0x28, 0xD8, 0x28, 0x80);
+            pb_to(&W.lerp[0], 0x10, 8, 0xD8, 0x28, 0x80, 0xA);
+            pb_at(&W.lerp[4], 0x258, 0x34, 0, 0, 0x80);
+            pb_to(&W.lerp[4], 0x100, 0x34, 0, 0, 0x80, 0xA);
+            pb_at(&W.lerp[6], 0x200, 0x46, 0, 0, 0x80);
+            pb_to(&W.lerp[6], 0xBC, 0x46, 0, 0, 0x80, 0xA);
+        }
+        pb_at(&W.lerp[5], 0x200, 0x144, 0, 0, 0x80);
+        pb_to(&W.lerp[5], 0xFC, 0x144, 0, 0, 0x80, 0xA);
+        pb_at(&W.lerp[3], 0x200, 0x4E, 0xA0, 0, 0x80);
+        pb_to(&W.lerp[3], 0x14A, 0x4E, 0xA0, 0, 0x80, 0xA);
+        pb_at(&W.lerp2[3], 0x200, 0x8C, 0x100, 0xA4, 0x80);
+        pb_to(&W.lerp2[3], 0xF8, 0x8C, 0x100, 0xA4, 0x80, 0xA);
+        pb_at(&W.lerp2[2], 0x200, 0x53, 0x100, 0xA4, 0x80);
+        pb_to(&W.lerp2[2], 0xF8, 0x53, 0x100, 0xA4, 0x80, 0xA);
+        func_001B2660();
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        W.cnt = 0;
+        break;
+    case 4:
+        if (D_004E2DC0[0] != 2) {
+            pb_at(&W.lerp[4], 0x258, 0x34, 0, 0, 0x80);
+            pb_to(&W.lerp[4], 0x100, 0x34, 0, 0, 0x80, 0xA);
+            pb_at(&W.lerp[6], 0x200, 0x46, 0, 0, 0x80);
+            pb_to(&W.lerp[6], 0xBC, 0x46, 0, 0, 0x80, 0xA);
+        }
+        pb_at(&W.lerp[5], 0x200, 0x144, 0, 0, 0x80);
+        pb_to(&W.lerp[5], 0xFC, 0x144, 0, 0, 0x80, 0xA);
+        pb_at(&W.lerp[3], 0x200, 0x4E, 0xA0, 0, 0x80);
+        pb_to(&W.lerp[3], 0x14A, 0x4E, 0xA0, 0, 0x80, 0xA);
+        pb_at(&W.lerp2[3], 0x200, 0x8C, 0x100, 0xA4, 0x80);
+        pb_to(&W.lerp2[3], 0xF8, 0x8C, 0x100, 0xA4, 0x80, 0xA);
+        pb_at(&W.lerp2[2], 0x200, 0x53, 0x100, 0xA4, 0x80);
+        pb_to(&W.lerp2[2], 0xF8, 0x53, 0x100, 0xA4, 0x80, 0xA);
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        W.cnt = 0;
+        break;
+    case 6:
+        pb_at(&W.lerp[11], 0x200, 0x32, 0x158, 0x9A, 0x80);
+        pb_to(&W.lerp[11], 0xA0, 0x32, 0x158, 0x9A, 0x80, 0xA);
+        pb_at(&W.lerp[12], 0x302, 0xCE, 0x116, 0x8A, 0x80);
+        pb_to(&W.lerp[12], 0xE2, 0xCE, 0x116, 0x8A, 0x80, 0xA);
+        pb_at(&W.lerp2[3], 0x200, 0x53, -1, -1, 0x80);
+        pb_to(&W.lerp2[3], 0x110, 0x53, -1, -1, 0x80, 0xA);
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        W.cnt = 0;
+        break;
+    case 0xA:
+        pb_at(&W.lerp2[10], 0x144, 0x64, 0, 0, 0x80);
+        pb_to(&W.lerp2[10], 0x8C, 0x4E, 0x170, 0x2C, 0x80, 0xA);
+        break;
+    case 8:
+        pb_at(&W.lerp2[10], 0x144, 0x64, 0, 0, 0x80);
+        pb_to(&W.lerp2[10], 0x8C, 0x4E, 0x170, 0x2C, 0x80, 0xA);
+        pb_at(&W.lerp2[8], 0x100, 0xEB, 0, 0, 0x80);
+        pb_to(&W.lerp2[8], 4, 0x7C, 0x1F8, 0xDE, 0x80, 0xA);
+        pb_at(&W.lerp2[9], 0x7E, 0x65, 0, 0, 0x80);
+        pb_to(&W.lerp2[9], 4, 0x4E, 0x90, 0x2E, 0x80, 0xA);
+        pb_at(&W.lerp2[7], -0x1FC, 0x4E, 0x1F8, 0x10C, 0x80);
+        pb_to(&W.lerp2[7], 4, 0x4E, 0x1F8, 0x10C, 0x80, 0xA);
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 0xC:
+        for (i = 0; i < 8; i++) {
+            pb_put(&W.list[i], -0xF0, i * 0x18 + 0x50, 0xF0, 0x18, 0x80);
+            pb_to(&W.list[i], 8, i * 0x18 + 0x50, 0xF0, 0x18, 0x80, 0xA);
+        }
+        pb_at(&W.list[10], 0x2F4, 0x4E, 0xEC, 0xD6, 0x80);
+        pb_to(&W.list[10], 0x10C, 0x4E, 0xEC, 0xD6, 0x80, 0xA);
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        W.cnt = 0;
+        break;
+    case 2:
+        pb_at(&W.lerp[13], 0x100, 0xC0, 0, 0, 0x80);
+        pb_to(&W.lerp[13], 0xB8, 0x3E, 0x90, 0x104, 0x80, 0xA);
+        break;
+    case 0xE:
+        for (i = 0; i < 8; i++) {
+            pb_put(&W.list[i], -0xE0, i * 0x18 + 0x50, 0xE0, 0x18, 0x80);
+            pb_to(&W.list[i], 8, i * 0x18 + 0x50, 0xE0, 0x18, 0x80, 0xA);
+        }
+        pb_at(&W.lerp2[0], 0x2FC, 0x4E, 0xE2, 0x10C, 0x80);
+        pb_to(&W.lerp2[0], 0x116, 0x4E, 0xE2, 0x10C, 0x80, 0xA);
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        W.cnt = 0;
+        break;
+    case 0x10:
+        for (i = 0; i < 3; i++) {
+            pb_put(&W.list[i], -0xF0, i * 0x18 + 0x50, 0xF8, 0x18, 0x80);
+            pb_to(&W.list[i], 8, i * 0x18 + 0x50, 0xF8, 0x18, 0x80, 0xA);
+        }
+        pb_at(&W.lerp2[1], 0x2E0, 0x4E, 0xD8, 0xBC, 0x80);
+        pb_to(&W.lerp2[1], 0x10C, 0x4E, 0xD8, 0xBC, 0x80, 0xA);
+        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        W.cnt = 0;
+        break;
+    case 0x12:
+        pb_at(&W.lerp2[4], 0x100, 0x128, 0, 0, 0x80);
+        pb_to(&W.lerp2[4], 0x20, 0xF8, 0x1C0, 0x60, 0x80, 0xA);
+        pb_at(&W.lerp2[5], -0xA0, 0x3F, 0xA0, 0, 0x80);
+        pb_to(&W.lerp2[5], 0x16, 0x3F, 0xA0, 0, 0x80, 0xA);
+        pb_at(&W.lerp2[6], 0x200, 0x3F, 0xA0, 0, 0x80);
+        pb_to(&W.lerp2[6], 0x14A, 0x3F, 0xA0, 0, 0x80, 0xA);
+        break;
+    case 0x14:
+        func_0030C160(W.f30C);
+        func_0030C190(W.f30C, 1.0f, 0, 0x20, 0, 1);
+        break;
+    case 0x16:
+        break;
+    case 0x18:
+        break;
+    case 0x1A:
+        pb_at(&W.lerp2[12], 0x100, 0x9A, 0, 0, 0x80);
+        pb_to(&W.lerp2[12], 0x1C, 0x4E, 0x1C8, 0x98, 0x80, 0xA);
+        pb_at(&W.lerp2[13], 0x100, 0x121, 0, 0, 0x80);
+        pb_to(&W.lerp2[13], 0x1C, 0xE8, 0x1C8, 0x72, 0x80, 0xA);
+        break;
+    }
+}
 
 /* screen position of the world point pos (out = the projected vector); 1 = on screen */
 //@ func_002CEE80 0x2cee80
