@@ -61,22 +61,32 @@ Commit: `tools/commit_batch.sh build 105 "<what>" staging/tu_00302200.c staging/
 Needs: 105 and 106 ticked.
 
 1. Promote `staging/tu_00305AE0.c`, following the promotion list of
-   `docs/notes/batch106.md`. Decision (main session): if batch 106 found that the unit
-   is part of tu_00302200's source file (a function keeps an argument register across a
-   call into 0x302200–0x305AE0, or calls one of that unit's static functions), put its
-   functions at the end of `src/tu_00302200.c` and widen that unit's row; if it found a
-   different boundary, use its corrected `config/file_map.csv` rows; otherwise it is a
-   new unit, `tools/promote.py`. The sha1 gate is the judge — fall back to the file
-   map's rows if the build does not match, and say so in the notes. Correct the file
-   map's `.sbss` row of tu_00305AE0 (0x39C7AC–0x39C7CC): D_0039C7C0 / C4 / C8 are used
-   only by tu_00302200 (`docs/notes/batch104.md` "Boundary and data"). Copy the unit's
-   idioms into guide §6.
+   `docs/notes/batch106.md`. Decision (main session, after batch 106's report —
+   `docs/notes/batch106.md` "Unit boundary"): the 24 contiguous file-map text rows
+   tu_00300360 … tu_0030AAD0 (0x300360–0x30B0B0) are one source file. Merge them into
+   **one C unit named `tu_00300360`** (0x300360–0x30B0B0): the three C files
+   `src/tu_00300360.c`, `src/tu_00300B80.c`, `src/tu_00302200.c` joined in address order
+   (settle clashing local names / types; their `nonmatching/` directories and headers
+   follow the new name), then the staging file's functions at 0x305AE0–0x3077F0, one
+   `INCLUDE_ASM` line per function for everything still asm (tu_00301FC0 and
+   0x3077F0–0x30B0B0); `func_00300360` and `func_00302500` become `static`, the linkage
+   of the rest as the notes of batches 104 and 106 list; `config/units.csv` gets one row
+   and the file map's text / data rows are corrected as the promotion list says (the
+   `.bss` 0x5E7BD0–0x5EC590 and `.sbss` rows; D_0039C7C0 / C4 / C8 belong to the old
+   tu_00302200 part). Do it in two builds: first the merge alone with every function
+   as it is now (sha1 must stay OK and the progress number the same), then the
+   staging functions and the static linkage. The sha1 gate is the judge — if the wide
+   merge does not match, fall back to the narrowest merge that does and say so in the
+   notes. With `func_00300360` / `func_00302500` static, re-check the parked files of
+   the three old units once (`tools/check_parked.sh`: 0x3037D0 calls func_00300360).
+   Copy the unit's idioms into guide §6.
 2. tu_00236970 (0x236970–0x23A040, 37 functions; batch 103 typed it — `TuNode`, `TuSet`,
    `TuLink`, `TuPath`, `TU_ENTS`, Field.h's `FldInfo.f1D` / `FldCell.f20`; guide §6
    "tu_00236970 (batch 103)"): the functions from 0x236D20 on that are still
    `INCLUDE_ASM` (sizes from `config/functions.csv`), all small ones "draft all, compile
    once", then the large ones as templates. PARKED, do not retry: 0x236970 (96.9%),
    0x236C40 (92.3%), 0x2374F0 (91.6%), 0x238780 (70.1%).
+   (Step 1 is larger than first planned: steps 3 and 4 are "as budget allows".)
 3. Field 0x18DE30 (0x5E0: the table D_0037C460 of 11 × {fn, arg}, shared with
    tu_00236970 0x238780 and Field 0x18F590, and a binary heap; a constant-init loop
    guard, `docs/notes/batch90.md`) as a template.
