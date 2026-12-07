@@ -193,7 +193,7 @@ Commit: `tools/commit_batch.sh staging 124 "<what>" staging/tu_001F6F20.c`
 **CHECKPOINT after 123 and 124 are both ticked (every 4 batches).** Items below are
 written ahead and may be revised at the checkpoint.
 
-### [ ] 126 | harness-only | tu_0020ABD0's group A: the 44 untried functions under 0x260 (staging)
+### [x] 126 | harness-only | tu_0020ABD0's group A: the 44 untried functions under 0x260 (staging)
 
 The C unit **tu_0020ABD0** (0x20ABD0–0x210220) has 2 of its 57 functions in C; nobody
 tried the rest. Work as batches 110 / 118 did (`docs/notes/batch118.md`: copy

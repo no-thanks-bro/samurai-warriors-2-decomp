@@ -1,0 +1,1324 @@
+/* tu_0020ABD0: 0x20ABD0-0x210220 (57 functions). Staging file (batch 126).
+   The unit tu_0020ABD0 is in the build as src/tu_0020ABD0.c (only func_0020D890 and
+   func_0020D930 are C there, batch 10); this file holds the whole unit: group A (the 44
+   functions under 0x260, batch 126: 40 as C, 4 parked in staging/nonmatching/tu_0020ABD0/),
+   group B as promote.py placeholders, and src's two
+   C functions written against this file's types (docs/notes/batch126.md, promotion list).
+   The battle entries' behaviour (D_004E5BE0.e[], types.h Obj4F5940, 0xC0; here the view
+   T20AE): func_0020D600 runs a time-limited round robin over the 143 entries (cursor at
+   D_004E5BE0 + 0x168AC) and dispatches on the entry's mode bits (fB8) to the per-mode
+   updates (0x20C8D0 normal, 0x20CFF0, 0x20CAA0 escort, 0x20CDB0, 0x20CCF0, 0x20CBF0);
+   0x20C650 / 0x20C430 / 0x20ABD0 pick a character-kind specific routine (e->f68->f1C) in
+   other units; the small functions near 0x20D840 are wrappers around the entry's character
+   (e->f14, Chara) and are called from many units. */
+
+#include "common.h"
+#include "types.h"          /* Chara, Act, Atk, Unit88, UnitCell, D_004E5BE0, QVec, D_00377170, D_004E2F70 / D_004E2DC8 / D_004E18C5, func_00191510 / func_001914B0 */
+#include "macros.h"         /* SPR, MIN */
+#include "sc_ubase.h"       /* D_004C7850 */
+#include "vu0.h"            /* vu0SubVector / vu0CopyVector / vu0Distance2 / vu0Distance2XZ / vu0InnerProduct / vu0Normalize / vu0OuterProduct */
+
+/* ---- types ---- */
+
+/* the unit's enum, a boolean (tu_001DB650.c's TdbBool): a test stored in it is materialised
+   before the branch (`sltu; beqz`) */
+typedef enum { T20A_FALSE, T20A_TRUE } T20ABool;
+
+/* an x / z pair (copied with ld / sd; tu_001D5740.c's T57XZ) */
+typedef struct {
+    f32 x;
+    f32 z;
+} __attribute__((aligned(8))) T20AXZ;
+
+/* a unit slot (types.h Unit88, 0x88) as this unit reads it (tu_001F6F20.c's T1F6U) */
+typedef struct T20AU {
+    struct T20AU *f00;  /* 0x00 */
+    void *f04;          /* 0x04 */
+    UnitInfo *info;     /* 0x08 */
+    u8 pad0C[4];
+    u32 f10;            /* 0x10 group */
+    u32 f14;            /* 0x14 index into D_004E5BE0.e (its battle entry) */
+    struct T20AU *f18;  /* 0x18 the unit it fights */
+    struct T20AU *f1C;  /* 0x1C target unit */
+    u8 pad20[8];
+    T20AXZ f28;         /* 0x28 x / z point */
+    T20AXZ f30;         /* 0x30 the same, used when flags & 0x20000 */
+    T20AXZ f38;         /* 0x38 goal point (0 = none) */
+    UnitCell f40;       /* 0x40 map cell */
+    u8 pad42[0x79 - 0x42];
+    u8 f79;             /* 0x79 side */
+    u8 f7A;             /* 0x7A state (2 = fighting, 3 = ...) */
+    u8 f7B;             /* 0x7B kind */
+    u8 pad7C[4];
+    u32 flags;          /* 0x80 */
+    u32 f84;            /* 0x84 */
+} T20AU; /* 0x88 */
+
+/* the record a battle entry points to (e->f68): a 0x2C-byte record of the sc_ubase table
+   D_004C7850 (sc_ubase.h UBaseRec; tu_001D5740.c's T57Mot) */
+typedef struct {
+    u8 pad00[0x1C];
+    u8 f1C;             /* 0x1C character kind (0..17) */
+    u8 pad1D;
+    u8 f1E;             /* 0x1E */
+    u8 pad1F[0x28 - 0x1F];
+    u32 f28;            /* 0x28 flags */
+} T20ARec; /* 0x2C */
+
+/* the life block of a battle entry (+0x80; tu_001D5740.c's T57Life) */
+typedef struct {
+    s16 f0;             /* 0x80 maximum */
+    s16 f2;             /* 0x82 current */
+} T20ALife;
+
+/* the block at +0x98 (func_0020C350: timed flags) */
+typedef struct {
+    f32 f0;             /* 0x98 */
+    f32 f4;             /* 0x9C */
+    u8 pad08[4];
+    u16 fC;             /* 0xA4 timer */
+    u8 padE[3];
+    u8 f11;             /* 0xA9 */
+} T20A98;
+
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_001D5740.c's T57E) */
+typedef struct T20AE {
+    struct T20AE *f00;  /* 0x00 */
+    struct T20AE *f04;  /* 0x04 next */
+    struct T20AE *f08;  /* 0x08 the entry it targets */
+    struct T20AE *f0C;  /* 0x0C grab partner */
+    T20AU *f10;         /* 0x10 its unit */
+    Chara *f14;         /* 0x14 its character */
+    T20AXZ f18;         /* 0x18 x / z of f20 */
+    QVec f20;           /* 0x20 goal position */
+    T20AXZ f30;         /* 0x30 */
+    T20AXZ f38;         /* 0x38 */
+    u8 pad40[0x68 - 0x40];
+    T20ARec *f68;       /* 0x68 */
+    u8 pad6C[0x78 - 0x6C];
+    u16 f78;            /* 0x78 timer */
+    u8 pad7A;
+    u8 f7B;             /* 0x7B kind */
+    u8 f7C;             /* 0x7C distance class (0..3) */
+    u8 f7D;             /* 0x7D state */
+    u8 pad7E;
+    u8 f7F;             /* 0x7F */
+    T20ALife f80;       /* 0x80 */
+    u8 pad84[0x98 - 0x84];
+    T20A98 f98;         /* 0x98 */
+    u8 padAC[0xB8 - 0xAC];
+    u32 fB8;            /* 0xB8 mode flags */
+    u32 fBC;            /* 0xBC flags (bits 6..18 a field, cleared with the state) */
+} T20AE; /* 0xC0 */
+
+#define T20A_E(k) ((T20AE *)&D_004E5BE0.e[k])
+
+/* ---- data (all extern) ---- */
+
+extern T20AE D_004F5940[];          /* = D_004E5BE0.e (a second symbol; ItemModel.c) */
+extern u8 D_00397FE0[][7];          /* .rodata per entry kind */
+/* D_004E5BE0 / D_004E2F70 / D_004E2DC8 / D_004E18C5 / D_00377170: types.h; D_004C7850:
+   sc_ubase.h */
+
+/* ---- functions of other units (asm) ---- */
+
+void func_00150660(Chara *c, QVec *d, int k);
+void func_00150980(Chara *c, QVec *d);
+void func_00150CC0(Chara *c, u32 m);
+void func_00150CE0(Chara *c, u32 m);
+int func_00173DA0(QVec *a, f32 r);          /* MotionManager.c (Vec *) */
+void func_00181A00(T20AE *e);
+f32 func_0018C890(T20AXZ *a, T20AXZ *b);    /* tu_0018C480 (tu_00236970.c: XY8 *) */
+int func_00190890(u8 *c, int k);            /* tu_00190890 */
+int func_00190910(QVec *pos, int k);        /* (tu_001D5740.c) */
+int func_00102330(int ticks, int (*cb)(int, int, int, int *), int *flag);  /* (Field.c) */
+void func_00102310(int t);                  /* (Field.c) */
+int func_001C32D0(int a, int b, int c, int *d);
+u8 *func_001F96F0(T20AE *e);                /* tu_001F6F20.c (T1F6E *) */
+int func_001F75A0(T20AU *a, T20AU *b);      /* tu_001F6F20.c */
+int func_001F7D70(T20AU *u);                /* tu_001F6F20.c */
+f32 func_001F9410(T20AE *e, int b);         /* tu_001F6F20.c */
+void func_001F9680(T20AE *e, int b, int c, f32 *out);   /* tu_001F6F20.c */
+int func_001F9CC0(u8 *c, u8 k);             /* tu_001F6F20.c */
+void func_0020AA80(T20AE *e);               /* tu_0020A1F0 */
+void func_00210220(T20AE *e);               /* tu_00210220 */
+void func_00240DC0(T20AE *e);
+void func_002410F0(T20AE *e);
+void func_00241300(T20AE *e);
+void func_00241480(T20AE *e);
+void func_00241670(T20AE *e);
+int func_00241C30(T20AE *e);
+void func_00241D10(T20AE *e);
+void func_002424A0(T20AE *e);
+void func_00243720(T20AE *e);
+void func_00243C80(T20AE *e);
+void func_00243F20(T20AE *e);
+void func_002B7290(T20AE *e);
+void func_002B7920(T20AE *e);
+void func_002B7D80(T20AE *e);
+void func_002B8450(T20AE *e, int k);
+void func_002B87F0(T20AE *e);
+void func_002B8C40(T20AE *e, int k);
+void func_002B8ED0(T20AE *e);
+void func_002B94A0(T20AE *e);
+void func_002EAB30(int k, int id);
+void func_002EB0E0(int k, int id);          /* (tu_001D5740.c: u8 side) */
+void func_002F5DA0(T20AE *e);
+void func_002F63A0(T20AE *e, int k);
+void func_002F6B50(T20AE *e);
+void func_002F7010(T20AE *e);
+void func_002F7210(T20AE *e, int k);
+void func_002F7520(T20AE *e);
+void func_002F7A50(T20AE *e);
+void func_002F8110(T20AE *e);
+void func_002F8970(T20AE *e);
+void func_002F9270(T20AE *e);
+void func_002F98A0(T20AE *e);
+void func_002F9C50(T20AE *e);
+void func_0031FB00(T20AE *e);
+void func_00339CF0(T20AE *e);
+void func_0033A5E0(T20AE *e, int k);
+void func_0033A640(T20AE *e);
+void func_0033B430(T20AE *e, int k);
+void func_0033B5C0(T20AE *e);
+void func_0033B6D0(T20AE *e);
+void func_0033BDC0(T20AE *e);
+void func_00353EC0(T20AE *e);
+
+/* ---- this unit ---- */
+
+int func_0020B440(T20AE *e);
+int func_0020B8A0(T20AE *e);
+void func_0020BBB0(T20AE *e);
+void func_0020BF40(T20AE *e);
+void func_0020CFF0(T20AE *e);
+void func_0020D930(T20AE *e);
+void func_0020D9B0(T20AE *e, u32 m);
+void func_0020D9E0(T20AE *e, u32 m);
+void func_0020DA00(T20AE *e);
+void func_0020DA90(T20AE *e, int b);
+void func_0020DB80(T20AE *e);
+int func_0020DC40(T20AE *e);
+int func_0020DEB0(T20AE *e, int b);
+void func_0020EC00(T20AE *e);
+int func_0020EE40(T20AE *e);
+void func_0020F030(T20AE *e, int b, int dbl);
+int func_0020F2E0(T20AE *e);
+int func_0020F690(T20AE *e);
+int func_0020F8C0(T20AE *e);
+int func_0020F9B0(T20AE *e);
+void func_0020FB30(T20AE *e, QVec *p);
+void func_0020FB70(T20AE *e, T20AXZ *p);
+void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir);
+int func_00210120(T20AE *e);
+
+/* ---- helpers ---- */
+
+/* the game's LCG on the scratchpad seed (sc_ctrl.c's sc_rand) */
+static inline u32 t20a_rand(void) {
+    u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
+    SPR(u32, 0x15C) = x;
+    return (x >> 16) & 0xFFFF;
+}
+
+/* stop the character: clear its move flags, copy the zero vector of the scratchpad */
+static inline void t20a_stop(Chara *c) {
+    c->f13C = 0;
+    vu0CopyVector(&c->f1D0, &SPR(QVec, 0xC0));
+}
+
+/* clear the state field (fBC bits 6..18) and set the state byte */
+static inline void t20a_state(T20AE *e, u8 k) {
+    e->fBC &= 0xFFF8003F;
+    e->f7D = k;
+}
+
+/* set the target entry; a new target clears fBC bit 1 */
+static inline void t20a_target(T20AE *e, T20AE *t) {
+    if (e->f08 != t) {
+        e->fBC &= ~2;
+    }
+    e->f08 = t;
+}
+
+/* sc_ctrl.c's sc_unit_ok: active and none of 0xC40002 */
+static inline int t20a_unit_ok(T20AU *u) {
+    int r = 0;
+    if (u->flags & 1) {
+        int z = !((u->flags & 0xC40002) != 0);
+        if (z) {
+            r = 1;
+        }
+    }
+    return r;
+}
+
+/* tu_00151020.c's act_in: the attack's active frames */
+static inline int t20a_act_in(Atk *t, f32 f) {
+    if (t && (int)t->f05 <= f && !((int)t->f06 < f)) {
+        return 1;
+    }
+    return 0;
+}
+
+/* ---- functions ---- */
+
+//@ func_0020ABD0 0x20abd0
+void func_0020ABD0(T20AE *e) {
+    switch (e->f68->f1C) {
+    case 8:
+    case 12:
+    case 13:
+    case 15:
+        func_002F63A0(e, 0);
+        break;
+    case 9:
+    case 10:
+    case 11:
+        func_002F7210(e, 0);
+        break;
+    case 16:
+        func_002B8C40(e, 0);
+        break;
+    case 17:
+        func_002B8450(e, 1);
+        break;
+    }
+}
+
+/* func_0020AC50: asm */
+
+//@ func_0020B060 0x20b060
+void func_0020B060(T20AE *e) {
+    T20AE *t = e->f08;
+    Chara *c;
+    Chara *tc;
+    u32 v;
+    u8 s;
+    if (t == NULL || !(t->fB8 & 1)) {
+        return;
+    }
+    s = t->f10->f79;
+    if (e->f10->f79 == s) {
+        return;
+    }
+    if (t->fB8 & 0x2000) {
+        return;
+    }
+    c = e->f14;
+    if (!(c->m.f30->f18 & 2)) {
+        return;
+    }
+    func_001F96F0(e);
+    v = func_0020DEB0(e, 0);
+    if (!(t20a_rand() % 100 < v)) {
+        return;
+    }
+    tc = t->f14;
+    if (tc->m.f30->f14 == NULL) {
+        return;
+    }
+    if (!t20a_act_in(tc->m.f30->f14, tc->m.f3C)) {
+        return;
+    }
+    if (vu0Distance2(&c->f40, &tc->f40) <= 250000.0f) {
+        t20a_stop(c);
+        func_0020D9B0(e, 0x80000);
+        t20a_state(e, 6);
+        e->fBC &= ~0x80000;
+    }
+}
+
+//@ func_0020B260 0x20b260
+int func_0020B260(T20AE *e) {
+    T20ABool has;
+    T20AE *t;
+    Chara *tc;
+    Chara *c;
+    QVec d;
+    f32 dot;
+    int in;
+    u8 k;
+    if (e->fB8 & 0x2000) {
+        return 0;
+    }
+    t = e->f08;
+    has = t != NULL;
+    if (!has) {
+        return 0;
+    }
+    if (e->f7C >= 2) {
+        return 0;
+    }
+    tc = t->f14;
+    if (!tc->b19C_1) {
+        return 0;
+    }
+    c = e->f14;
+    {
+        QVec *pb = &c->f90;
+        QVec *pa = &tc->f90;
+        QVec *pd = &d;
+        vu0SubVector(pd, pa, pb);
+    }
+    d.y = 0.0f;
+    vu0Normalize(&d, &d);
+    dot = vu0InnerProduct(&d, &c->f70);
+    if (dot < 0.0f || dot * dot < 0.5f) {
+        return 0;
+    }
+    k = e->f68->f1C;
+    in = 0;
+    if (k >= 8 && k < 12) {
+        in = 1;
+    }
+    if (in) {
+        if (!(c->m.f30->f18 & 2)) {
+            return 0;
+        }
+        t20a_stop(c);
+        func_0020D9B0(e, 0x80000);
+        t20a_state(e, 6);
+        e->fBC &= ~0x80000;
+    } else {
+        func_0020EC00(e);
+    }
+    return 1;
+}
+
+/* func_0020B440: asm */
+
+/* func_0020B750: asm -- PARKED 78.3% (rand block scheduling: D_004E18C5 load order), staging/nonmatching/tu_0020ABD0/func_0020B750.c */
+
+/* func_0020B8A0: asm */
+
+//@ func_0020BB00 0x20bb00
+int func_0020BB00(T20AE *e) {
+    if (func_0020B8A0(e)) {
+        return 1;
+    }
+    if (!(D_004E2F70[0] & 8) || (e->fB8 & 0x10)) {
+        if (func_0020B750(e)) {
+            return 1;
+        }
+        if (func_0020B440(e)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//@ func_0020BB90 0x20bb90
+int func_0020BB90(T20AE *e) {
+    return func_0020B8A0(e) != 0;
+}
+
+/* func_0020BBB0: asm */
+
+/* func_0020BF40: asm */
+
+//@ func_0020C1A0 0x20c1a0
+void func_0020C1A0(T20AE *e) {
+    if (!(e->f14->m.f30->f18 & 0x200000)) {
+        t20a_state(e, 0);
+    } else if (e->f78 <= 0) {
+        u8 b = e->f7B;
+        u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
+        SPR(u32, 0x15C) = x;
+        e->f78 = (int)((x >> 16 & 0xFFFF) % 20 * 5 + 80) / (b + 1);
+        func_0020D9E0(e, 0x783F);
+    }
+}
+
+//@ func_0020C260 0x20c260
+void func_0020C260(T20AE *e) {
+    if (!(e->f14->m.f30->f18 & 0x40)) {
+        t20a_state(e, 0);
+    } else if (e->f78 <= 0) {
+        func_0020D9E0(e, 0x783F);
+    }
+}
+
+//@ func_0020C2C0 0x20c2c0
+void func_0020C2C0(T20AE *e) {
+    switch (e->f7D) {
+    case 3:
+        func_0020C260(e);
+        break;
+    case 4:
+        func_0020C1A0(e);
+        break;
+    case 5:
+        func_0020BF40(e);
+        break;
+    case 6:
+        func_0020BBB0(e);
+        break;
+    }
+}
+
+//@ func_0020C350 0x20c350
+void func_0020C350(T20AE *e) {
+    T20A98 *p = &e->f98;
+    if (p->fC > 0) {
+        p->fC--;
+    }
+    if (e->fBC & 0x8000000) {
+        if (!((T20ABool)(p->fC > 0))) {
+            p->f0 = 1.0f;
+            e->fBC &= ~0x8000000;
+        }
+    } else if (e->fBC & 0x10000000) {
+        if (!((T20ABool)(p->fC > 0))) {
+            p->f4 = 1.0f;
+            e->fBC &= ~0x10000000;
+        }
+    } else if (e->fBC & 0x20000000) {
+        if (!((T20ABool)(p->fC > 0))) {
+            p->f11 = 0;
+            e->fBC &= ~0x20000000;
+        }
+    }
+}
+
+//@ func_0020C430 0x20c430
+void func_0020C430(T20AE *e) {
+    switch (e->f68->f1C) {
+    case 0:
+        func_00243720(e);
+        break;
+    case 1:
+        func_002410F0(e);
+        break;
+    case 2:
+        func_0033BDC0(e);
+        break;
+    case 3:
+        func_00241480(e);
+        break;
+    case 4:
+        func_00243F20(e);
+        break;
+    case 5:
+        func_00243C80(e);
+        break;
+    case 6:
+        func_002424A0(e);
+        break;
+    case 7:
+        func_00241300(e);
+        break;
+    case 8:
+        func_002F6B50(e);
+        break;
+    case 9:
+        func_002F7520(e);
+        break;
+    case 10:
+        func_002F5DA0(e);
+        break;
+    case 11:
+        func_002F7010(e);
+        break;
+    case 12:
+        func_002B94A0(e);
+        break;
+    case 13:
+        func_002B7290(e);
+        break;
+    case 14:
+        func_002B7920(e);
+        break;
+    case 15:
+        func_002B7D80(e);
+        break;
+    case 16:
+        func_002B8ED0(e);
+        break;
+    case 17:
+        func_002B87F0(e);
+        break;
+    }
+}
+
+//@ func_0020C590 0x20c590
+void func_0020C590(T20AE *e) {
+    u32 f = e->f68->f28;
+    if (f & 4) {
+        func_002F98A0(e);
+    } else if (f & 8) {
+        func_002F9C50(e);
+    } else if (f & 0x10) {
+        func_002F7A50(e);
+    } else if (f & 0x20) {
+        func_002F8110(e);
+    } else if (f & 0x40) {
+        func_002F8970(e);
+    } else if (f & 0x80) {
+        func_002F9270(e);
+    }
+}
+
+//@ func_0020C650 0x20c650
+void func_0020C650(T20AE *e, int b) {
+    T20AXZ p;
+    UnitCell c;
+    T20ABool has;
+    if (!func_0020EE40(e)) {
+        return;
+    }
+    func_0020F030(e, b, 0);
+    if (e->f7D == 2) {
+        func_0020AA80(e);
+        return;
+    }
+    if (e->f78 > 0) {
+        return;
+    }
+    func_00191510(&p, &e->f14->f40);
+    c.x = (s32)p.x / 5000;
+    c.z = (s32)p.z / 5000;
+    if (func_00190890((u8 *)&c, 2)) {
+        func_00210220(e);
+        return;
+    }
+    if (e->f14->m.f30->f18 & 0x20) {
+        return;
+    }
+    if (e->fB8 & 0x2000) {
+        func_0020C590(e);
+        return;
+    }
+    has = e->f08 != NULL;
+    if (has && (e->f08->f14->m.b9C_2 || (e->f08->f14->m.f30->f1C & 0x20))) {
+        func_0020D9B0(e, 0x80000);
+        func_0020D930(e);
+        return;
+    }
+    if (b) {
+        func_00241D10(e);
+    } else {
+        func_0020C430(e);
+    }
+}
+
+//@ func_0020C800 0x20c800
+int func_0020C800(T20AE *e) {
+    T20ABool has;
+    if (func_0020F8C0(e)) {
+        if (!(e->f08->fB8 & 0xC)) {
+            func_0020F690(e);
+        }
+    } else if (!func_0020F2E0(e) && !func_0020F690(e)) {
+        if (e->fB8 & 0x180) {
+            e->f10->f7A = 1;
+        }
+        t20a_state(e, 0);
+        return 0;
+    }
+    has = e->f08 != NULL;
+    if (has) {
+        func_0020C650(e, e->f0C != NULL);
+    }
+    return 1;
+}
+
+//@ func_0020C8D0 0x20c8d0
+void func_0020C8D0(T20AE *e) {
+    T20AU *u = e->f10;
+    UnitCell c;
+    T20ABool has;
+    if (u->f84 & 0x200) {
+        func_00353EC0(e);
+        return;
+    }
+    if (u->f7A != 2) {
+        t20a_target(e, NULL);
+        if (func_0020EE40(e)) {
+            if (((u->flags & 0x4000000) || (e->fB8 & 0x180)) && u->f79 == 0 && !(u->flags & 0x800) &&
+                u->f7A != 3) {
+                c.x = (s32)e->f30.x / 5000;
+                c.z = (s32)e->f30.z / 5000;
+                if (c.w != u->f40.w && !func_001F9CC0((u8 *)&c, 0)) {
+                    t20a_state(e, 0);
+                    return;
+                }
+            }
+            has = e->f0C != NULL;
+            if (!has || func_00241C30(e)) {
+                func_00210220(e);
+            }
+        } else {
+            t20a_state(e, 0);
+        }
+    } else {
+        func_0020C800(e);
+    }
+}
+
+//@ func_0020CAA0 0x20caa0
+void func_0020CAA0(T20AE *e) {
+    T20AU *u = e->f10;
+    u32 f;
+    if ((e->fB8 & 0x180) && !func_0020DC40(e)) {
+        func_0020DB80(e);
+        return;
+    }
+    if (u->f7A != 2) {
+        t20a_target(e, NULL);
+        if (e->fBC & 0x210000) {
+            f = e->f68->f28;
+            if (f & 0x20) {
+                goto stop;
+            }
+            if ((e->fB8 & 0x180) && ((f & 0x10) || (f & 4))) {
+                func_0020DB80(e);
+                return;
+            }
+            e->fBC &= ~0x210000;
+        }
+    stop:
+        t20a_stop(e->f14);
+    } else if (!func_0020C800(e) && (e->fB8 & 0x180)) {
+        func_0020DB80(e);
+    }
+}
+
+//@ func_0020CBF0 0x20cbf0
+void func_0020CBF0(T20AE *e) {
+    if (D_004E2F70[0] & 0x10) {
+        func_0020C8D0(e);
+        return;
+    }
+    if (D_004E2F70[0] & 8) {
+        if (D_004E2F70[0] & 0x4000000) {
+            t20a_stop(e->f14);
+            return;
+        }
+        switch (D_004E2DC8[0]) {
+        case 0:
+            func_0033B5C0(e);
+            break;
+        case 1:
+            func_0033B6D0(e);
+            break;
+        case 2:
+            func_00339CF0(e);
+            break;
+        case 3:
+            func_0033A5E0(e, 1);
+            break;
+        case 4:
+            func_0033A640(e);
+            break;
+        case 5:
+            func_0033B430(e, 1);
+            break;
+        }
+    }
+}
+
+//@ func_0020CCF0 0x20ccf0
+void func_0020CCF0(T20AE *e) {
+    if (func_0020EE40(e)) {
+        if (func_0020F9B0(e)) {
+            func_0031FB00(e);
+            return;
+        }
+        if (e->fBC & 0x100000) {
+            t20a_stop(e->f14);
+        } else {
+            func_00210220(e);
+        }
+        func_0020DA90(e, 0);
+    } else {
+        t20a_state(e, 0);
+        func_0020DA00(e);
+    }
+}
+
+//@ func_0020CDB0 0x20cdb0
+void func_0020CDB0(T20AE *e) {
+    T20ABool has = e->f0C != NULL;
+    Chara *c;
+    if (has) {
+        t20a_stop(e->f14);
+        return;
+    }
+    if (e->fB8 & 0x60000) {
+        if (e->fBC & 0x1000000) {
+            if (func_0020EE40(e)) {
+                if (func_0020F9B0(e)) {
+                    t20a_stop(e->f14);
+                    e->fBC &= ~0x1000000;
+                } else {
+                    func_00210220(e);
+                }
+            } else {
+                t20a_state(e, 0);
+                e->fBC &= ~0x1000000;
+            }
+        } else {
+            t20a_stop(e->f14);
+            t20a_state(e, 0);
+        }
+    } else {
+        c = e->f14;
+        if (!(vu0Distance2XZ(&c->f40, &D_004F5940[0].f14->f40) <= SPR(f32, 0x170) ||
+              ((D_004E2F70[0] & 2) && vu0Distance2XZ(&c->f40, &D_004F5940[1].f14->f40) <= SPR(f32, 0x170)))) {
+            func_00181A00(e);
+        } else {
+            t20a_stop(c);
+        }
+    }
+}
+
+/* func_0020CFF0: asm */
+
+/* func_0020D2C0: asm */
+
+//@ func_0020D600 0x20d600
+void func_0020D600(void) {
+    int flag;
+    u32 f;
+    T20AE *e;
+    u32 i;
+    u32 k;
+    int h;
+    flag = 0;
+    h = func_00102330(0x8340, func_001C32D0, &flag);
+    k = *(u32 *)&D_004E5BE0.padFE20[0x168AC - 0xFE20];
+    for (i = 0; i < SPR(u32, 0x164); i++) {
+        if (flag) {
+            break;
+        }
+        e = T20A_E(k);
+        if (k < 0x8E) {
+            k++;
+        } else {
+            k = 0;
+        }
+        if (!(e->fB8 & 1) || (e->fB8 & 2) || e->f7D >= 3) {
+            continue;
+        }
+        if (!(e->fB8 & 0xB000) && !(e->fBC & 0x200) && e->f7D == 0) {
+            t20a_stop(e->f14);
+        }
+        f = e->fB8;
+        if (!(f & 0xA46C)) {
+            func_0020C8D0(e);
+        } else if (f & 0x60) {
+            func_0020CFF0(e);
+        } else if (f & 0x2000) {
+            func_0020CAA0(e);
+        } else if (f & 0x400) {
+            func_0020CDB0(e);
+        } else if (f & 0x8000) {
+            func_0020CCF0(e);
+        } else if (f & 0x10) {
+            func_0020CBF0(e);
+        }
+    }
+    *(u32 *)&D_004E5BE0.padFE20[0x168AC - 0xFE20] = k;
+    func_00102310(h);
+}
+
+/* func_0020D840: asm -- PARKED 88.2% (one instruction scheduled early: &d), staging/nonmatching/tu_0020ABD0/func_0020D840.c */
+
+//@ func_0020D890 0x20d890
+void func_0020D890(T20AE *e) {
+    QVec d;
+    vu0SubVector(&d, &e->f20, &e->f14->f40);
+    d.y = 0.0f;
+    func_00150980(e->f14, &d);
+}
+
+//@ func_0020D8D0 0x20d8d0
+void func_0020D8D0(T20AE *e) {
+    QVec d;
+    QVec *b = &e->f20;
+    vu0SubVector(&d, &e->f14->f40, b);
+    d.y = 0.0f;
+    vu0OuterProduct(&d, &D_00377170, &d);
+    func_00150980(e->f14, &d);
+}
+
+//@ func_0020D930 0x20d930
+void func_0020D930(T20AE *e) {
+    QVec d;
+    QVec *b = &e->f20;  /* without this local: v0/v1 swapped for the two sources */
+    vu0SubVector(&d, &e->f14->f40, b);
+    d.y = 0.0f;
+    func_00150980(e->f14, &d);
+}
+
+//@ func_0020D970 0x20d970
+void func_0020D970(T20AE *e, QVec *d, int k) {
+    func_00150660(e->f14, d, k);
+}
+
+//@ func_0020D990 0x20d990
+void func_0020D990(T20AE *e, QVec *d) {
+    func_00150980(e->f14, d);
+}
+
+//@ func_0020D9B0 0x20d9b0
+void func_0020D9B0(T20AE *e, u32 m) {
+    func_00150CE0(e->f14, m & 0x3FFF8000);
+}
+
+//@ func_0020D9E0 0x20d9e0
+void func_0020D9E0(T20AE *e, u32 m) {
+    func_00150CC0(e->f14, m & 0x7FFF);
+}
+
+//@ func_0020DA00 0x20da00
+void func_0020DA00(T20AE *e) {
+    int k;
+    if (e->fBC & 0x40000000) {
+        k = e - D_004F5940;
+        func_002EAB30(k, 0x717);
+        func_002EAB30(k, 0x719);
+        e->fBC &= ~0x40000000;
+    }
+}
+
+//@ func_0020DA90 0x20da90
+void func_0020DA90(T20AE *e, int b) {
+    int k;
+    if (!(e->fBC & 0x40000000)) {
+        k = e - D_004F5940;
+        switch (e->f68 - (T20ARec *)D_004C7850[0]) {
+        case 0x239:
+            func_002EB0E0(k, b ? 0x719 : 0x717);
+            break;
+        case 0x23A:
+        case 0x23B:
+            func_002EB0E0(k, 0x717);
+            break;
+        }
+        e->fBC |= 0x40000000;
+    }
+}
+
+//@ func_0020DB80 0x20db80
+void func_0020DB80(T20AE *e) {
+    if (!(e->fB8 & 0x180)) {
+        e = T20A_E(e->f10->f14);
+    }
+    for (; e != NULL; e = e->f04) {
+        e->fB8 &= ~0x6000;
+        e->fBC &= ~0x210000;
+        func_0020EC00(e);
+        t20a_stop(e->f14);
+    }
+}
+
+//@ func_0020DC40 0x20dc40
+int func_0020DC40(T20AE *e) {
+    T20AU *u = e->f10;
+    T20ARec *m;
+    int i;
+    int cnt;
+    int lim;
+    int chk;
+    T20AE *p;
+    int n;
+    T20ABool has;
+    QVec d;
+    if (u->f7A == 3) {
+        return 0;
+    }
+    switch (u->f7B) {
+    case 4:
+    case 3:
+        if (!func_001F75A0(u, u)) {
+            return 0;
+        }
+        break;
+    }
+    m = e->f68;
+    if (m->f28 & 4) {
+        lim = 2;
+        chk = 0;
+    } else if (m->f28 & 0x20) {
+        lim = 3;
+        chk = 0;
+    } else {
+        lim = 3;
+        chk = u->f7A == 2;
+    }
+    n = m->f1E + 1;
+    i = 1;
+    cnt = 0;
+    for (p = e->f04; p != NULL; p = p->f04, i++) {
+        if (p->fB8 & 0x4000) {
+            cnt++;
+        }
+    }
+    if (!(cnt + (n - i) < lim)) {
+        return 0;
+    }
+    if (chk) {
+        has = e->f08 != NULL;
+        if (has) {
+            vu0SubVector(&d, &e->f08->f14->f40, &e->f14->f40);
+            if (e->fB8 & 0x1000) {
+                if (vu0Distance2(&d, &SPR(QVec, 0xC0)) <= 90000.0f) {
+                    return 0;
+                }
+            } else if (vu0InnerProduct(&e->f14->f70, &d) < 0.0f) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+//@ func_0020DE60 0x20de60
+int func_0020DE60(T20AE *e) {
+    if (!(e->fB8 & 0x80) || (D_004E2F70[0] & 0x4000000)) {
+        return 0x17;
+    }
+    return func_001F7D70(e->f10);
+}
+
+//@ func_0020DEB0 0x20deb0
+int func_0020DEB0(T20AE *e, int b) {
+    u8 k = e->f68->f1C;
+    int v;
+    u8 *p;
+    int m;
+    f32 cur;
+    f32 max;
+    if (k == 2) {
+        m = 2;
+        if (b) {
+            m = 3;
+        }
+        return m * (e->f7B + 2);
+    }
+    p = func_001F96F0(e);
+    if (b) {
+        v = p[0xC];
+    } else {
+        v = p[0xB];
+    }
+    if (k == 0x10) {
+        cur = e->f80.f2;
+        max = e->f80.f0;
+        if (cur < 0.5f * max) {
+            f32 r = cur / max;
+            v -= (s32)(v * ((50.0f - 100.0f * r) / 100.0f));
+            if (v > 0) {
+                return v;
+            }
+            return 0;
+        }
+    }
+    return v;
+}
+
+//@ func_0020DFD0 0x20dfd0
+int func_0020DFD0(int a, int b, int n, T20AE *d, T20AE *e, int *out) {
+    T20ALife *l;
+    u32 r;
+    u32 v;
+    if (e->fB8 & 0x846C) {
+        return 0;
+    }
+    if ((e->fB8 & 0x80) && (e->f10->flags & 0x800)) {
+        return 0;
+    }
+    if (a == 2) {
+        return 1;
+    }
+    if (b == 5 && n > 0) {
+        r = D_004E18C5[0] + 4;
+        l = &d->f80;
+        if (!((T20ABool)(l->f2 < MIN(l->f0 / 4, 50)))) {
+            r *= 2;
+        }
+        if (r) {
+            v = t20a_rand() % r;
+        } else {
+            v = 0;
+        }
+        if (!((T20ABool)(n - 1 < v))) {
+            *out = 1;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//@ func_0020E100 0x20e100
+int func_0020E100(T20AE *e) {
+    if ((e->fB8 & 0x80) && (e->f10->f84 & 0x800)) {
+        return 1;
+    }
+    return 0;
+}
+
+/* func_0020E140: asm */
+
+//@ func_0020EC00 0x20ec00
+void func_0020EC00(T20AE *e) {
+    u8 t;
+    u8 *p;
+    u32 f;
+    t20a_state(e, 0);
+    if (e->fB8 & 0x2000) {
+        u8 *row = D_00397FE0[e->f7B];
+        f = e->f68->f28;
+        if (f & 0x40) {
+            t = row[4];
+        } else if (f & 0x80) {
+            t = row[6];
+        } else {
+            t = 0;
+        }
+    } else {
+        p = func_001F96F0(e);
+        if (e->fB8 & 0x10) {
+            t = p[0xD];
+            if (D_004E2F70[0] & 8) {
+                switch (D_004E2DC8[0]) {
+                case 1:
+                    t = (t + 1) * 2;
+                    break;
+                case 3:
+                case 5:
+                    t = (t + 1) * 5;
+                    break;
+                case 4:
+                    t = 20;
+                    break;
+                }
+            }
+            t20a_stop(e->f14);
+            func_0020D9E0(e, 0x10);
+        } else {
+            if (e->f10 != NULL && (e->f10->f84 & 0x200)) {
+                t = (20 - e->f7B) * 4;
+            } else {
+                u8 b = p[0xD];
+                t = b + t20a_rand() % 40;
+            }
+            if (e->fB8 & 0x1000) {
+                func_00240DC0(e);
+            } else {
+                t20a_stop(e->f14);
+                if (e->f68->f1C == 2) {
+                    func_0020D9B0(e, 0x80000);
+                }
+            }
+        }
+    }
+    e->f78 = t;
+}
+
+//@ func_0020EE40 0x20ee40
+int func_0020EE40(T20AE *e) {
+    T20AXZ old = e->f18;
+    T20AU *u = e->f10;
+    T20AU *v;
+    T20AE *t;
+    T20ABool has;
+    QVec pos;
+    u64 cur;
+    u64 p;
+    if (func_00210120(e)) {
+        goto done;
+    }
+    t = e->f08;
+    has = t != NULL;
+    if (has) {
+        if (e->fB8 & 0x2000) {
+            goto done;
+        }
+        if ((e->fB8 & 0x400) || !(has = e->f0C != NULL)) {
+            vu0CopyVector(&pos, &t->f14->f90);
+            func_0020FB30(e, &pos);
+        } else {
+            func_00241670(e);
+        }
+        goto done;
+    }
+    v = u->f18;
+    has = v != NULL;
+    if (has) {
+        p = *(u64 *)((v->flags & 0x20000) ? &v->f30 : &v->f28);
+        func_0020FB70(e, (T20AXZ *)&p);
+        goto done;
+    }
+    has = u->f38.x != 0.0f;
+    if (has) {
+        p = *(u64 *)&u->f38;
+        func_0020FB70(e, (T20AXZ *)&p);
+        goto done;
+    }
+    v = u->f1C;
+    has = v != NULL;
+    if (has) {
+        p = *(u64 *)((v->flags & 0x20000) ? &v->f30 : &v->f28);
+        func_0020FB70(e, (T20AXZ *)&p);
+        goto done;
+    }
+    return 0;
+done:
+    cur = *(u64 *)&e->f18;
+    if (cur != *(u64 *)&old) {
+        e->fBC |= 4;
+        if (!(func_0018C890(&e->f38, (T20AXZ *)&cur) <= 1000000.0f)) {
+            e->fBC &= ~2;
+        }
+    }
+    return 1;
+}
+
+//@ func_0020F030 0x20f030
+void func_0020F030(T20AE *e, int b, int dbl) {
+    T20AE *t = e->f08;
+    T20ABool has = t != NULL;
+    f32 d;
+    f32 lim[3];
+    u32 i;
+    if (has) {
+        u8 s = t->f10->f79;
+        if (e->f10->f79 == s) {
+            e->f7C = 3;
+            return;
+        }
+        d = vu0Distance2(&e->f14->f40, &t->f14->f40);
+        if (dbl) {
+            d *= 2.0f;
+        }
+        func_001F9680(e, b, t->fB8 & 0x8000, lim);
+        for (i = 0; i < 3; i++) {
+            if (d < lim[i]) {
+                break;
+            }
+        }
+        e->f7C = i;
+    }
+}
+
+//@ func_0020F140 0x20f140
+int func_0020F140(T20AE *e) {
+    u8 side;
+    u32 i;
+    T20AE *p;
+    T20AE *best;
+    f32 bd;
+    QVec pos;
+    f32 d;
+    t20a_target(e, NULL);
+    best = NULL;
+    bd = 1.5625e10f;
+    vu0CopyVector(&pos, &e->f14->f40);
+    side = e->f10->f79;
+    for (p = &D_004F5940[4], i = 4; i < 143; i++, p++) {
+        if ((p->fB8 & 1) && !(p->fB8 & 2) && side != p->f10->f79 && !(p->f14->m.f30->f18 & 0x40) &&
+            func_00173DA0(&p->f14->f40, 300.0f) >= 3) {
+            d = vu0Distance2XZ(&pos, &p->f14->f40);
+            if (d < bd) {
+                bd = d;
+                best = p;
+            }
+        }
+    }
+    if (best) {
+        t20a_target(e, best);
+        return 1;
+    }
+    return 0;
+}
+
+/* func_0020F2E0: asm */
+
+/* func_0020F690: asm -- PARKED 94.2% (scheduling: f14 / pos and the best pointer split), staging/nonmatching/tu_0020ABD0/func_0020F690.c */
+
+//@ func_0020F8C0 0x20f8c0
+int func_0020F8C0(T20AE *e) {
+    T20AE *t = e->f08;
+    T20AU *u;
+    T20ABool has = t != NULL;
+    if (!has) {
+        return 0;
+    }
+    if (!(t->fB8 & 1)) {
+        return 0;
+    }
+    if (t->fB8 & 2) {
+        return 0;
+    }
+    u = e->f10->f18;
+    has = u != NULL;
+    if (!has) {
+        return 0;
+    }
+    if (!t20a_unit_ok(u)) {
+        return 0;
+    }
+    if (u->f7A == 3) {
+        return 0;
+    }
+    return !(func_00190910(&t->f14->f40, 2) != 0);
+}
+
+//@ func_0020F9B0 0x20f9b0
+int func_0020F9B0(T20AE *e) {
+    f32 lim;
+    T20ABool has;
+    
+    if (D_004E2F70[0] & 8) {
+        lim = 22500.0f;
+    } else if (e->fB8 & 0x60) {
+        if (e->fBC & 0x2000000) {
+            lim = func_001F9410(e, 0);
+        } else {
+            lim = 90000.0f;
+        }
+    } else if (e->fB8 & 0x400) {
+        if (e->fBC & 0x1000000) {
+            lim = 800.0f;
+        } else {
+            lim = 400.0f;
+        }
+        lim *= lim;
+    } else {
+        has = e->f0C != NULL;
+        if (has) {
+            lim = 600.0f;
+            lim *= lim;
+        } else if (e->fB8 & 0x8000) {
+            lim = 10000.0f;
+        } else {
+            lim = 90000.0f;
+        }
+    }
+    {
+        QVec *b = &e->f20;
+        QVec *a = &e->f14->f40;
+        return vu0Distance2XZ(a, b) < lim;
+    }
+}
+
+//@ func_0020FB30 0x20fb30
+void func_0020FB30(T20AE *e, QVec *p) {
+    func_00191510(&e->f18, p);
+    vu0CopyVector(&e->f20, p);
+}
+
+//@ func_0020FB70 0x20fb70
+void func_0020FB70(T20AE *e, T20AXZ *p) {
+    func_001914B0(&e->f20, p);
+    e->f18 = *p;
+}
+
+/* func_0020FBB0: asm */
+
+/* func_0020FE90: asm */
+
+/* func_00210120: asm -- PARKED 85.9% (rot vs c kept across the call), staging/nonmatching/tu_0020ABD0/func_00210120.c */
