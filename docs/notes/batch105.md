@@ -118,3 +118,28 @@ since batch 10. SceneCharaSel 0x2AC6E0 has one site (0x2AD3FC-0x2AD40C) and it i
 vu0Micro00; ScenePreBattle 0x2D3850's four `vcallms 0x70` sites are exactly vu0Micro70. The
 "there is none yet" of batches 99 / 101 was a search miss. `vu0Micro40` is marked SOLVED now
 (it matched in func_00305610, item 2).
+
+## Not reached: SceneCharaSel 0x2AC6E0 (tool budget)
+
+The queue's follow-up of item 4 (0x2AC6E0 as a template) was not started; the next agent can
+begin from these facts (read-only look, no compile):
+
+- Its only `vcallms` (0x2AD3FC-0x2AD40C) is `vu0Micro00` - no new helper needed.
+- 0x3E0 frame, s0-s7 / fp and f20 / f21 saved; u8 -> float through the unsigned `bltz / srl /
+  or` conversion (W bytes 0x1D5 / 0x1D7 of D_005C1B00 at the top).
+- Two 26-case slot switches (jtbl_0038D8F0 / jtbl_0038D960): the slot-map inline of the parked
+  `nonmatching/SceneCharaSel/func_002AD970.c` (`int s = 0;` with `case 0: s = 0; break;`).
+- Local arrays copied from .rodata D_0038D7C0-D_0038D7E6 and D_0038D800 / 0x38D802: these need
+  the unit's .rodata from C (same question as batch 70's "%d" / "%s" strings 0x38D8D8-0x38D8F0),
+  so check the unit's rodata split before writing the function.
+- Calls: func_002A76E0 / func_002A7550 / func_001B4EF0 (x 2 each), func_002A9410,
+  func_001B1AF0, func_00118670, func_00102090; reads D_004E2DC0 and D_004DEAB0.
+
+## For the next review
+
+- Batch total: 62 functions in C (43 merged from staging + 18 of the unit's back + 0x2CDBF0),
+  0x4450 bytes; nothing new parked (func_003037D0 moved to `nonmatching/tu_00302200/`).
+- Item 105 was ticked at the part-1 commit; parts 2 / 3 were committed with the same command.
+- D_0039C7BC-D_0039C7CC belong to tu_00302200, not tu_00305AE0 (see "Boundary and data").
+- `tools/case_stores.py` drafts of earlier batches may have had wrong values in join blocks; all
+  of them matched anyway, so only new drafts change.
