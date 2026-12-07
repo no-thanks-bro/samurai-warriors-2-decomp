@@ -9,7 +9,7 @@
  * The u8-local trick that matched 0x20C1A0 (a struct member load) does not work for this
  * global: the load is moved to its use. Not tried: D_004E18C5 read through a pointer local
  * or as a member of a larger struct (the symbol may be D_004E18C0 + 5).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0020ABD0.c --variants staging/nonmatching/tu_0020ABD0/func_0020B750.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0020ABD0.c --variants nonmatching/tu_0020ABD0/func_0020B750.c --short
  */
 //@ func_0020B750 0x20B750
 //== best

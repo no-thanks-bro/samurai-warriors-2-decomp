@@ -935,4 +935,46 @@ extern int D_0039C5C0;                      /* .sbss the event side index 0 / 1 
 void func_00343530(f32 t);                  /* tu_00342260, asm (StateBattle.c) */
 void func_00343660(void);                   /* tu_00342260, asm (StgAmbient.c) */
 
+/* batch 125 (tu_0023C8C0.c; moved from StatePreBattle.c, owners asm) */
+/* the camera block D_005F3BB0 (owner asm): as StatePreBattle.c func_002336A0 sets it up; tu_0023C8C0.c sets f00 / f10 / f34 / f38 */
+typedef struct {
+    QVec f00;       /* 0x00 */
+    QVec f10;       /* 0x10 */
+    u8 pad20[0x14];
+    int f34;        /* 0x34 */
+    int f38;        /* 0x38 */
+    u8 pad3C[0x14];
+    union {
+        u8 f50[0x50];   /* 0x50 (func_0034BE10 / func_0034BB30 / func_0034C150) */
+        struct {
+            u8 pad50[0x10];
+            QVec f60;   /* 0x60 (func_0022FB10) */
+            u8 pad70[0x18];
+            int f88;    /* 0x88 = D_005F3C38 */
+            u8 pad8C[0x14];
+        };
+    };
+    f32 fA0;        /* 0xA0 */
+    f32 fA4;        /* 0xA4 */
+    f32 fA8;        /* 0xA8 */
+    f32 fAC;        /* 0xAC */
+    int fB0;        /* 0xB0 */
+    int fB4;        /* 0xB4 */
+    int fB8;        /* 0xB8 D_005F3C68 */
+    u8 padBC[4];
+} SpbCam;
+extern SpbCam D_005F3BB0;
+
+/* D_005F3C70 (owner asm, follows D_005F3BB0) */
+typedef struct {
+    u8 pad0[0x1C0];
+    QVec f1C0;      /* 0x1C0 (func_0022FB10) */
+    QVec f1D0;      /* 0x1D0 */
+    u8 pad1E0[0x20];
+    f32 f200;       /* 0x200 (func_0022FB10) */
+    f32 f204;       /* 0x204 */
+} SpbObj;
+extern SpbObj D_005F3C70;
+void func_0034CC10(int k);                  /* tu_0034CB00, asm (StatePreBattle.c, tu_0023C8C0.c) */
+
 #endif /* TYPES_H */

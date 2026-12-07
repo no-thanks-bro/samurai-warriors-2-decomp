@@ -105,34 +105,6 @@ typedef struct {
 } SpbBss;
 #define SPBV ((SpbBss *)D_00598480)
 
-/* D_005F3BB0 (owner asm, tu_0023C8C0 / tu_0034B300): as func_002336A0 sets it up */
-typedef struct {
-    QVec f00;       /* 0x00 */
-    QVec f10;       /* 0x10 */
-    u8 pad20[0x14];
-    int f34;        /* 0x34 */
-    int f38;        /* 0x38 */
-    u8 pad3C[0x14];
-    union {
-        u8 f50[0x50];   /* 0x50 (func_0034BE10 / func_0034BB30 / func_0034C150) */
-        struct {
-            u8 pad50[0x10];
-            QVec f60;   /* 0x60 (func_0022FB10) */
-            u8 pad70[0x18];
-            int f88;    /* 0x88 = D_005F3C38 */
-            u8 pad8C[0x14];
-        };
-    };
-    f32 fA0;        /* 0xA0 */
-    f32 fA4;        /* 0xA4 */
-    f32 fA8;        /* 0xA8 */
-    f32 fAC;        /* 0xAC */
-    int fB0;        /* 0xB0 */
-    int fB4;        /* 0xB4 */
-    int fB8;        /* 0xB8 D_005F3C68 */
-    u8 padBC[4];
-} SpbCam;
-
 /* a unit (types.h Unit88; ScenePreBattle.c PbUnit) as func_00231540 reads it */
 typedef struct {
     u8 pad0[0x28];
@@ -156,16 +128,6 @@ typedef struct {
     u8 f460;                /* 0x460 kinds in f461 */
     u8 f461[3];             /* 0x461 the kinds with units */
 } SpbTeam;
-
-/* D_005F3C70 (owner asm, follows D_005F3BB0) */
-typedef struct {
-    u8 pad0[0x1C0];
-    QVec f1C0;      /* 0x1C0 (func_0022FB10) */
-    QVec f1D0;      /* 0x1D0 */
-    u8 pad1E0[0x20];
-    f32 f200;       /* 0x200 (func_0022FB10) */
-    f32 f204;       /* 0x204 */
-} SpbObj;
 
 /* D_0058DBA0 (types.h u8 []) as per-player records of 0x290: a flag bit at 0x283 */
 typedef struct {
@@ -223,8 +185,7 @@ extern int D_00598C8C[];        /* [2] per player (D_00598C90 = [1]) */
 
 /* other units */
 extern void *D_0039C840;        /* .sbss (tu_0034B300) */
-extern SpbCam D_005F3BB0;
-extern SpbObj D_005F3C70;
+/* D_005F3BB0 (SpbCam) / D_005F3C70 (SpbObj), func_0034CC10: types.h (batch 125) */
 /* D_004E2E80 / D_004E2E88 (player 0's / 1's item, < 0x36 = set), D_004E5BCC: types.h (batch 75) */
 /* D_005C5420 (ScenePreBattle.c W.done): ScenePreBattle.h (batch 75) */
 extern SpbF2 D_00399EA0[];
@@ -246,7 +207,6 @@ extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, butto
 /* other units. types.h (batch 75): func_0034C130, func_0019E2E0, func_00311EE0 /
    func_00311F70, func_0019D120, func_001B6660, func_001A4910, func_0030B810; SceneLoading.h:
    func_00355010; tu_0023C8C0.h: func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
-void func_0034CC10(int k);          /* tu_0034CB00 (asm) */
 int func_0034CB00(void);            /* tu_0034CB00 (asm; func_002345D0) */
 int func_0034C1E0(void);            /* tu_0034B300 (asm; func_002345D0) */
 void func_0019E7D0(int a, int b);

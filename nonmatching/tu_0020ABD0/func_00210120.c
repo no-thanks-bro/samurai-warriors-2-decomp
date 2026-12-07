@@ -9,7 +9,7 @@
  * Tried (5 runs): c / t (entry) / rot locals in all declaration orders, rot before or after
  * the copy, rot as (u8 *)c + 0x50, an inline wrapper taking rot, the copy and rot both
  * through T20A_E (the copy-first form reloads f14: 49%).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0020ABD0.c --variants staging/nonmatching/tu_0020ABD0/func_00210120.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0020ABD0.c --variants nonmatching/tu_0020ABD0/func_00210120.c --short
  */
 //@ func_00210120 0x210120
 //== best

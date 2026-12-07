@@ -23,7 +23,7 @@ Next free batch number: **133**.
 
 ## Real-build lane
 
-### [ ] 125 | real build | merge tu_0020ABD0's group A, tu_0023C8C0's small functions
+### [x] 125 | real build | merge tu_0020ABD0's group A, tu_0023C8C0's small functions
 
 Needs: 123 and 126 ticked.
 

@@ -9,7 +9,7 @@
  * Tried (5 runs): all orders of the five declarations (and with d), best = D_004F5940 /
  * &D_004F5940[0] / via q, the side compare both ways, best initialised at its declaration
  * or before the f08 block, an inline for the per-player distance.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0020ABD0.c --variants staging/nonmatching/tu_0020ABD0/func_0020F690.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0020ABD0.c --variants nonmatching/tu_0020ABD0/func_0020F690.c --short
  */
 //@ func_0020F690 0x20F690
 //== best
