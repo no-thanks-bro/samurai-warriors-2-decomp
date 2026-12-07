@@ -127,7 +127,7 @@ Notes → `docs/notes/batch114.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 114 "<what>" staging/tu_00300360.c`
 (add `staging/nonmatching/tu_00300360` if the group has parked files).
 
-### [ ] 116 | harness-only | tu_001D5740 from scratch (staging)
+### [x] 116 | harness-only | tu_001D5740 from scratch (staging)
 
 New file `staging/tu_001D5740.c` for the unit before StateBattle (a C unit,
 0x1D8470–0x1DB650; tu_001DB650 after it is the battle group module of batch 112 —
