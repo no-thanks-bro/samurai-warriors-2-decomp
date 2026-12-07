@@ -2946,14 +2946,14 @@ Fx5765A0 *func_001D1B40(void);
 #define FX_LINK2(g, n) { (g)->t2->next = (n); (n)->prev = (g)->t2; (g)->t2 = (n); (n)->next = NULL; }
 
 //@ func_001CEB30 0x1ceb30
-int func_001CEB30(int id, void *a, int b, int c) {
+int func_001CEB30(int id, void *a, void *b, int c) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     FxN2 *n = NULL;
     if (a != NULL && fx_res(id) != NULL) {
         n = (FxN2 *)func_001D1B40();
         if (n != NULL) {
             n->fF0 = a;
-            n->fF4 = b;
+            n->fF4 = (int)b;
             n->fF8 = 0;
             n->f110 = 0x40;
             n->f114 = 0x40;
@@ -2972,7 +2972,7 @@ int func_001CEB30(int id, void *a, int b, int c) {
 }
 
 //@ func_001CECA0 0x1ceca0
-int func_001CECA0(int id, void *a, int b, int c) {
+int func_001CECA0(int id, void *a, void *b, int c) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     FxN2 *n = NULL;
     if (a != NULL && fx_res(id) != NULL) {
@@ -2980,7 +2980,7 @@ int func_001CECA0(int id, void *a, int b, int c) {
         if (n != NULL) {
             n->fF0 = a;
             n->fF4 = 0;
-            n->fF8 = b;
+            n->fF8 = (int)b;
             n->f110 = 0x40;
             n->f114 = 0x40;
             n->f34 = c;

@@ -443,7 +443,7 @@ typedef struct {
     u8 f5A;         /* 0x5A */
     u8 f5B;         /* 0x5B */
     u32 f5C;        /* 0x5C bit per entry of the func_002081F0 record */
-    u8 pad60;
+    u8 f60;         /* 0x60 grid id: func_00194CC0's first argument (tu_00300360 func_00309DB0) */
     u8 f61;         /* 0x61 */
     u8 f62;         /* 0x62 */
     u8 f63;         /* 0x63 */

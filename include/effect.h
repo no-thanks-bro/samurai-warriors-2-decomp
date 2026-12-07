@@ -13,9 +13,11 @@ void func_001CDB60(void);   /* load the effect files (tu_00100240) */
 void func_001CE350(void);   /* (StateBattle) */
 void func_001CE480(void);   /* release the effect buffers (StateBattle, tu_001D5740) */
 /* start an effect id on a new pooled 0x120 record; returns the record (as int; 0 = none):
- * a / b to fF0 / fF4 (1CEB30) or fF0 / fF8 (1CECA0), c = flags (tu_00151020.c + asm units) */
-int func_001CEB30(int id, void *a, int b, int c);
-int func_001CECA0(int id, void *a, int b, int c);
+ * a / b to fF0 / fF4 (1CEB30) or fF0 / fF8 (1CECA0), c = flags (tu_00151020.c + asm units).
+ * b is a pointer (the effect's direction; batch 114): with an int parameter a caller's
+ * `(int)&r->dir` is kept across the next call in a saved register */
+int func_001CEB30(int id, void *a, void *b, int c);
+int func_001CECA0(int id, void *a, void *b, int c);
 /* the same on a caller-owned record (tu_00151020.c passes its Rec120 table entries) */
 void func_001CEE10(struct FxN2 *n, int id, void *a, int b, int c);
 void func_001CEF70(int id, Chara *o, int b, int c);   /* (tu_00151020.c + 9 asm units) */

@@ -48,7 +48,7 @@ Do NOT touch `staging/tu_00300360.c` (batch 114 is writing it; it reads
 Commit: `tools/commit_batch.sh build 113 "<what>" staging/tu_001DB650.c`
 (add `staging/nonmatching/tu_001DB650` if the unit has parked files).
 
-### [ ] 115 | real build | promote tu_00300360's group B, tu_00236970 0x238A50, large functions
+### [x] 115 | real build | promote tu_00300360's group B, tu_00236970 0x238A50, large functions
 
 Needs: 113 and 114 ticked.
 

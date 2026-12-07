@@ -12,6 +12,8 @@ u8 func_00194BE0(int x, int z, void *p, u8 fl, int set);   /* StgTexture.c */
 u8 func_00194C60(int i, int x, int z, void *p, u8 fl);     /* StgTexture.c */
 u8 func_00194D70(int x, int z);                            /* StgTexture.c */
 u8 func_00194DB0(int x, int z);                            /* StgTexture.c */
+f32 func_00193780(int i);                                  /* tu_00300360.c (batch 115) */
+int func_00194CC0(int i, int x, int z);                    /* tu_00300360.c: the cell's id in grid i */
 
 /* (batch 67, moved from StateBattle.c's local list) */
 void func_00193BC0(void);

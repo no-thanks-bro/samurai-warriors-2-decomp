@@ -1,4 +1,4 @@
-/* func_00309C20 - NON-MATCHING (batch 114, harness only): 1 bad of 99 (99.0%), operand order only.
+/* func_00309C20 - NON-MATCHING (batch 114, harness only; in src since batch 115): 1 bad of 99 (99.0%), operand order only.
  * Type 7's f14 iterator: fn(i, arg) for each object whose cell kind (func_002081B0(f54, 7) - 1,
  * 0 -> 0x28) equals D_0039C798[mode] and that has a cell of id p[0] in its box f6C..f6F.
  * Exact: every register and the stack (the hoisted &D_0039C798[k] spilled with sq at 0xA0), the
@@ -11,7 +11,7 @@
  * byte first, into the delay slot of the cell's `bnez` (11 bad).
  * Tried (12 runs): the above; leads: a different cell inline (the original may test the table
  * inside it), or `D_0039C798` read through a pointer local set before the loop.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00300360.c --variants staging/nonmatching/tu_00300360/func_00309C20.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_00309C20.c --short
  */
 
 typedef enum { T309_P1, T309_P2 } T309Side;
@@ -36,7 +36,7 @@ int func_00309C20(u8 *p, int (*fn)(u32, void *), void *arg)
 
             for (z = b[1]; z <= b[3] && !found; z++) {
                 for (x = b[0]; x <= b[2] && !found; x++) {
-                    if (p[0] == func_00194CC0(o->pad60, x, z)) {
+                    if (p[0] == func_00194CC0(o->f60, x, z)) {
                         found = 1;
                     }
                 }

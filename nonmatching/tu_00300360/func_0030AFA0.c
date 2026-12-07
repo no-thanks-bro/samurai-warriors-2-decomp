@@ -1,4 +1,4 @@
-/* func_0030AFA0 - NON-MATCHING (batch 114, harness only): 3 bad of 66 (97.0%), block order.
+/* func_0030AFA0 - NON-MATCHING (batch 114, harness only; in src since batch 115): 3 bad of 66 (97.0%), block order.
  * Type 29's f1C: when the object stands on the cell kind of type 21's current row (D_0036DEB0),
  * D_0039C780 = o in state 0 / 2, NULL in 1 / 3.
  * Exact: every register (o s2, st s1, r s0), the r select with its empty then-arm (`b` over
@@ -11,7 +11,14 @@
  * if (n == 0) n = 0x28; else n = n - 1;`, its comment: "with ?: the r != NULL test moves above
  * it") gives 66 instructions but 11 bad here (not inspected - run cap); a u8 n 6 bad / 67.
  * Tried (8 runs): the above. Lead: start from the group A spelling and read its diff.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00300360.c --variants staging/nonmatching/tu_00300360/func_0030AFA0.c --short
+ * Batch 115 (2 runs in the unit, 13 forms): the groupA form's 11 bad are registers only -
+ * o / st / r in s1 / s0 / s2 where the original has s2 / s1 / s0 (block order and length right).
+ * r initialised at its declaration, n declared first, a separate `q` for the select, `n = 0;`
+ * first, `n--`: all the same 11 bad. A u8 n: registers right but the test moves above again
+ * plus an extra andi (6 bad, 67); a u8 / int k with an int n, or `n = t309_cell(o)`: = best.
+ * So one int n assigned in both arms keeps the block order and makes r numbered first. Next:
+ * the register-numbering rules of guide §6 (batch 96 / 102) on the one-n form.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_0030AFA0.c --short
  */
 
 //@ func_0030AFA0 0x30AFA0

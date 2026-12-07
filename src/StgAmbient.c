@@ -104,7 +104,6 @@ extern void *D_0058E100[];      /* .bss [6] the files of game mode 3 */
 extern QVec *D_0058E120[];      /* .bss [10] -> D_0058EF30[5][k] (tu_002AF810 reads it) */
 extern QVec *D_0058E150[];      /* .bss [10] -> D_0058EF30[4][k] (tu_002AF810 reads it) */
 extern QVec D_0058E180[];       /* .bss [2] per player: position + light direction */
-extern u8 D_0058E1A0[];         /* .bss per slot */
 extern AmbFxSet D_0058E1B0[];   /* .bss [2] */
 extern AmbFx2 D_0058E210[];     /* .bss [2] */
 extern QVec D_0058E240[];       /* .bss [2] effect positions */

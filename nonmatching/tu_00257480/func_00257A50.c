@@ -24,7 +24,8 @@
    merge puts the spill in a 16-byte slot at +0 (pl alone gets a 4-byte home at 0xCC).
    Tried for pb (no change, all 0xEC): `register`, a function-scope copy `HxFx **q = pb`, the
    pb path through an inline taking `HxFx **out`, `pa = pb` reused for the b stores, one local
-   `pp` set to pa then pb. Next idea: the same two-named-variables-at-a-merge shape for pb. */
+   `pp` set to pa then pb. Next idea: the same two-named-variables-at-a-merge shape for pb.
+   Batch 115: effect.h's func_001CECA0 takes `void *b` now - `(int)dir` became `dir`, same score. */
 //@ func_00257A50 0x257A50
 #define HX_APPLY(i) { QVec *cm = ((HxCam *)D_004C4130)[i].mC0; vu0ApplyMatrix(&t, cm, pos); }
 //== best
@@ -78,7 +79,7 @@ void func_00257A50(int id, HxFx **pa, HxFx **pb, HxSlot **ps, QVec *pos, QVec *d
                 if (grp != 0x10) {
                     if (D_005A42E0[grp] == NULL) {
                         u32 f = D_0038A1A0[id].a;
-                        D_005A42E0[grp] = (HxFx *)func_001CECA0(e, pos, (int)dir, fl | 0x20000000 | f);
+                        D_005A42E0[grp] = (HxFx *)func_001CECA0(e, pos, dir, fl | 0x20000000 | f);
                     }
                     if (D_005A42E0[grp] != NULL) {
                         if ((*ps = func_00257520()) != NULL) {
@@ -107,7 +108,7 @@ void func_00257A50(int id, HxFx **pa, HxFx **pb, HxSlot **ps, QVec *pos, QVec *d
                 if (ok) {
                     u32 f = D_0038A1A0[id].a;
                     if (f & 1) {
-                        *pa = (HxFx *)func_001CECA0(e, pos, (int)dir, fl | f);
+                        *pa = (HxFx *)func_001CECA0(e, pos, dir, fl | f);
                         if (id == 0x75) {
                             if (D_0039C6DC > 1) {
                                 QVec *v = func_00257480(&(*pa)->f114);
@@ -119,7 +120,7 @@ void func_00257A50(int id, HxFx **pa, HxFx **pb, HxSlot **ps, QVec *pos, QVec *d
                             }
                         }
                     } else {
-                        func_001CECA0(e, pos, (int)dir, fl | f);
+                        func_001CECA0(e, pos, dir, fl | f);
                         *pa = NULL;
                     }
                 } else {
@@ -133,9 +134,9 @@ void func_00257A50(int id, HxFx **pa, HxFx **pb, HxSlot **ps, QVec *pos, QVec *d
             if (e != 0x17E) {
                 u32 f = D_0038A1A0[id].b;
                 if (f & 1) {
-                    *pb = (HxFx *)func_001CECA0(e, pos, (int)dir, fl | f);
+                    *pb = (HxFx *)func_001CECA0(e, pos, dir, fl | f);
                 } else {
-                    func_001CECA0(e, pos, (int)dir, fl | f);
+                    func_001CECA0(e, pos, dir, fl | f);
                     *pb = NULL;
                 }
             } else {

@@ -1,4 +1,4 @@
-/* func_0030A990 - NON-MATCHING (batch 114, harness only): 1 bad of 69 (98.6%), operand order only.
+/* func_0030A990 - NON-MATCHING (batch 114, harness only; in src since batch 115): 1 bad of 69 (98.6%), operand order only.
  * Type 28's f14 iterator: how many objects fn(i, arg) accepts among those whose kind
  * (func_002081B0(f54, 10)) has its bit set in row p[0] + 2 of D_005E8010 (bit 0 = none).
  * Exact: every register (cnt declared before o, as in func_0030A3F0), the byte index with `srl`
@@ -9,7 +9,7 @@
  * `m & b`, an int m, a u8 cast of the mask, if-return 1 / 0 do not change the order.
  * Tried (8 runs): the above. Lead: the bit test as a separate (non-inline) expression shape, e.g.
  * the mask computed in the caller, or the row pointer passed instead of bits.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00300360.c --variants staging/nonmatching/tu_00300360/func_0030A990.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_0030A990.c --short
  */
 
 /* bit k of a row (bit 0 = none) */
