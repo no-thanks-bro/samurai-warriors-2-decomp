@@ -115,7 +115,7 @@ out if batch 108 left no fix file).
 
 ## Harness-only lane
 
-### [ ] 106 | harness-only | tu_00305AE0 from scratch (staging)
+### [x] 106 | harness-only | tu_00305AE0 from scratch (staging)
 
 New file `staging/tu_00305AE0.c` for the unit after tu_00302200: text 0x305AE0–0x3077F0,
 17 functions (0x305AE0 0x470, 0x305F50 0x50, 0x305FA0 0xD0, 0x306070 0xE0, 0x306150
