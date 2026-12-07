@@ -161,6 +161,7 @@ int func_00237EE0(TuPath *p, TuRoute *r);
 void func_00238780(StageHdr *h, int idx);
 int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
+static int func_002394F0(StageHdr *h, u8 *e, TuSel *sel, TuStep *out);
 
 /* PARKED: nonmatching/tu_00236970/func_00236970.c (96.9%, batch 103: the entry test reads a0, ours
    the s0 copy) - sorts a node list (quicksort on the links; cmp < 0 goes in front of the pivot) */

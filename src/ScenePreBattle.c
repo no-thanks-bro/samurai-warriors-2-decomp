@@ -166,7 +166,12 @@ typedef struct {
     u8 pad0[4];
     u8 *f4;         /* 0x04 a 32-byte record from D_004C7950[0] on (func_002CEF70 sorts by it) */
     PbUInfo *info;  /* 0x08 */
-    u8 padC[0x46 - 0xC];
+    u8 padC[4];
+    u32 f10;        /* 0x10 index into D_004E5BE0.grp (func_002D3850) */
+    int f14;        /* 0x14 index into D_004E5BE0.e (func_002D3850, units f450 / f454) */
+    u8 pad18[0x20 - 0x18];
+    f32 f20;        /* 0x20 direction (func_002D3850: the marker's rotation) */
+    u8 pad24[0x46 - 0x24];
     u8 f46;         /* 0x46 grid cell x (func_002D2CF0, batch 81) */
     u8 f47;         /* 0x47 grid cell y */
     u8 pad48[0x79 - 0x48];
@@ -208,7 +213,8 @@ typedef struct {
     PbUnit *u;      /* 0x00 */
     u8 pad4[0x4C - 4];
     int f4C;        /* 0x4C */
-    u8 pad50[0x6C - 0x50];
+    u8 pad50[0x68 - 0x50];
+    u32 f68;        /* 0x68 bit 3: no marker (func_002D3850) */
 } PbGrpU;
 
 /* .bss 0x4C91F0 (owner asm, tu_0018BC80 reads it): two unit groups of 0x9C */
@@ -242,6 +248,36 @@ typedef struct { int v[7]; } PbI7;
 /* a 4 x 4 matrix of the unit markers (func_002D48F0: .data template D_0036D450, row 3 = the
    position) */
 typedef struct { QVec v[4]; } PbMat;
+/* the template's own type (batch 108): array m -> lq/sq; row r0 at offset 0 -> sq; rows r1-r3
+   (4-aligned arrays at 16 / 32 / 48) -> word copies with fresh loads; scalar view v -> element
+   copies */
+typedef struct { f32 v[4]; } PbRow;                 /* a matrix row as a 4-aligned array */
+typedef struct { f32 x, y, z, w; } PbV4u;           /* a matrix row as scalars */
+typedef union {
+    f32 m[4][4];
+    struct { PbRow r0, r1, r2, r3; } r;
+    struct { PbV4u x, y, z, w; } v;
+} PbMU;                                             /* no aligned attribute needed */
+/* batch 108's shape B (func_002D3850): a 4-aligned vector union and the matrix of its rows (r0:
+   sq + 2 element copies; r1-r3: word copy + 2; e: the third element copy) */
+typedef union { f32 v[4]; PbV4u a; PbV4u b; } PbVec;
+typedef union {
+    f32 m[4][4];
+    struct { PbVec r0, r1, r2, r3; } r;
+    struct { PbV4u x, y, z, w; } e;
+} PbMB;
+/* the flag objects of the two sides (D_004FC4AC / B0 = D_004E5BE0 + 0x168CC / 0x168D0; owner
+   tu_001D5740, asm): f14 = the flag's model */
+typedef struct {
+    u8 pad0[0x40];
+    PbV4u pos;      /* 0x40 position */
+    u8 pad50[4];
+    f32 f54;        /* 0x54 direction */
+} PbFlMdl;
+typedef struct {
+    u8 pad0[0x14];
+    PbFlMdl *f14;   /* 0x14 */
+} PbFlag;
 
 /* a gradient bar (.data D_0036D180 / 190 / 1A0) */
 typedef struct {
@@ -290,7 +326,10 @@ extern PbPos D_0036D1B0[];      /* .data */
 extern PbPos D_0036D1F0[];
 extern PbPos D_003983F0[];      /* .rodata icon table {u, v, texture} (another unit's; 6 users) */
 extern int D_0036D540[];        /* .data template (func_002D6CB0) */
-extern int D_0036D450[];        /* .data matrix template (func_002D48F0) */
+extern PbMB D_0036D410;         /* .data matrix template (func_002D3850) */
+extern PbMU D_0036D450;         /* .data matrix template (func_002D48F0) */
+extern PbFlag *D_004FC4AC[];    /* .bss: the flag objects (func_002D3850) */
+extern PbFlag *D_004FC4B0[];
 extern int D_0036D5B0[];        /* .data template (func_002DAD00) */
 extern int D_0036D5F0[];        /* .data template (func_002DB390) */
 extern int D_0036D5D8[];        /* .data template (func_002DAF80) */
@@ -1191,10 +1230,189 @@ static int func_002D2CF0(PbUnit *u, PbPt *t)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D3850);
+/* func_002D3850 (0x10A0, batch 109): the map markers - each unit of f2E8 (unless hidden: f84
+   0x8000, its group's f68 bit 3, flags 0x2000000 / 0x4000000) as the template matrix moved to
+   its cell and turned by its direction f20 (marker 8 + kind); unless one of the two hide flags
+   is set, each unit of f180 with a cell (func_002D2CF0) the same way (marker 11, kind or 3 +
+   kind), and in mode 15 the two flag objects (marker 6; the call gets the unturned matrix m2).
+   What it needed (docs/notes/batch109.md): batch 108's shape B for the four copies; m2 passed to
+   func_00205BD0 by the flag blocks - that real call makes m2 an escaped local, so the stores
+   into it keep every later pointer load behind them (without it the loads are hoisted into the
+   copies and the copies' FPRs change); the rotation as a static inline (its asm as macros:
+   depth 1); the e-record test as a u8 inline `x != 0` (keeps its sltu); the two hide flags as
+   `if (a || b) return;` (the second flag's return block stays a `b` with `ld ra` in its slot). */
+static inline int pb_hide(Flags16 *f)
+{
+    if (!f->b2) {
+        return 0;
+    }
+    return 1;
+}
+static inline u8 pb_ebusy(Obj4F5940 *e)
+{
+    return *(u32 *)&e->data[0xC] != 0;
+}
+static inline u32 pb_gflag(PbGrpU *g)
+{
+    return g->f68;
+}
+/* vu0TransMatrix as a statement macro (an inline helper inside pb_rot would be called) */
+#define PB_TRANS(d, m, v)                                                       \
+    __asm__ __volatile__(VU0_NR                                                 \
+        "lqc2 $vf1, 0x0(%2)\n"                                                  \
+        "lqc2 $vf2, 0x30(%1)\n"                                                 \
+        "lq $7, 0x0(%1)\n"                                                      \
+        "lq $8, 0x10(%1)\n"                                                     \
+        "lq $9, 0x20(%1)\n"                                                     \
+        "vadd.xyz $vf2, $vf2, $vf1\n"                                           \
+        "sq $7, 0x0(%0)\n"                                                      \
+        "sq $8, 0x10(%0)\n"                                                     \
+        "sq $9, 0x20(%0)\n"                                                     \
+        "sqc2 $vf2, 0x30(%0)\n"                                                 \
+        VU0_RE : : "r"(d), "r"(m), "r"(v) : "memory", "$7", "$8", "$9")
+/* d = m turned by r about its own position (row 3) */
+static inline void pb_rot(PbMat *d, PbMB *m, f32 r)
+{
+    PbMat rot;
+    QVec neg = {0};
+    neg.x = -m->e.w.x;
+    neg.y = -m->e.w.y;
+    neg.z = -m->e.w.z;
+    neg.w = -m->e.w.w;
+    PB_TRANS(d, m, &neg);
+    VU0_MICRO_ROT_ASM(&rot, d, r, "vcallms 0x70\n");
+    PB_TRANS(d, &rot, &m->e.w);
+}
+//@ func_002D3850 0x2d3850
+void func_002D3850(PbTeam *t)
+{
+    PbPt p;
+    PbMB m2;
+    PbMat d;
+    PbMB m = D_0036D410;
+    QVec pos;
+    int i;
+    int j;
 
-/* func_002D48F0: NON-MATCHING (on sight 49.0% (.data template double copy)), best attempt in nonmatching/ScenePreBattle/func_002D48F0.c */
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D48F0);
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < t->fC[i]; j++) {
+            if (!(t->f2E8[i][j]->f84 & 0x8000) &&
+                !(pb_gflag((PbGrpU *)&D_004E5BE0.grp[t->f2E8[i][j]->f10]) & 8) &&
+                !(t->f2E8[i][j]->flags & 0x2000000) && !(t->f2E8[i][j]->flags & 0x4000000)) {
+                p.x = 1000.0f * (int)t->f2E8[i][j]->f46 + 500.0f;
+                p.y = 1000.0f * (int)t->f2E8[i][j]->f47 + 500.0f;
+                func_001914B0(&pos, &p);
+                m2 = m;
+                m2.e.w.x = pos.x;
+                m2.e.w.y = pos.y;
+                m2.e.w.z = pos.z;
+                m2.e.w.w = pos.w;
+                pb_rot(&d, &m2, t->f2E8[i][j]->f20);
+                func_00205BD0(i + 8, &d);
+            }
+        }
+    }
+    if (pb_hide(&D_0058DE23) || pb_hide(&D_0058E0B3)) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        for (j = 0; j < t->f0[i]; j++) {
+            if (!(t->f180[i][j]->f84 & 0x8000) && !(t->f180[i][j]->flags & 0x2000000) &&
+                func_002D2CF0(t->f180[i][j], &p) == 0) {
+                p.x = 1000.0f * (int)t->f180[i][j]->f46 + 500.0f;
+                p.y = 1000.0f * (int)t->f180[i][j]->f47 + 500.0f;
+                func_001914B0(&pos, &p);
+                m2 = m;
+                m2.e.w.x = pos.x;
+                m2.e.w.y = pos.y;
+                m2.e.w.z = pos.z;
+                m2.e.w.w = pos.w;
+                pb_rot(&d, &m2, t->f180[i][j]->f20);
+                if (t->f180[i][j]->flags & 0x30) {
+                    func_00205BD0(11, &d);
+                } else if (t->f180[i][j]->flags & 0x200) {
+                    func_00205BD0(i, &d);
+                } else {
+                    func_00205BD0(i + 3, &d);
+                }
+            }
+        }
+    }
+    if (D_0039C894.cur == 15) {
+        if (!pb_ebusy(&D_004E5BE0.e[t->f450->f14]) && D_004FC4AC[0] != NULL) {
+            PbFlMdl *o = D_004FC4AC[0]->f14;
+            m2 = m;
+            m2.e.w.x = o->pos.x;
+            m2.e.w.y = o->pos.y;
+            m2.e.w.z = o->pos.z;
+            m2.e.w.w = o->pos.w;
+            pb_rot(&d, &m2, D_004FC4AC[0]->f14->f54);
+            func_00205BD0(6, (PbMat *)&m2);
+        }
+        if ((D_004E2F70[0] & 2) && !pb_ebusy(&D_004E5BE0.e[t->f454->f14]) && D_004FC4B0[0] != NULL) {
+            PbFlMdl *o = D_004FC4B0[0]->f14;
+            m2 = m;
+            m2.e.w.x = o->pos.x;
+            m2.e.w.y = o->pos.y;
+            m2.e.w.z = o->pos.z;
+            m2.e.w.w = o->pos.w;
+            pb_rot(&d, &m2, D_004FC4B0[0]->f14->f54);
+            func_00205BD0(6, (PbMat *)&m2);
+        }
+    }
+}
+
+/* func_002D48F0 (batch 108 study, applied in batch 109): the template copy is MWCC's
+   member-by-member copy of the union PbMU (guide section 6 "Matrix template copy"); row 3 of
+   each copy as four scalar assignments. */
+//@ func_002D48F0 0x2d48f0
+void func_002D48F0(int unused, PbSide *s)
+{
+    PbPt t;
+    PbMat a[6];
+    PbMat b[6];
+    PbMU m = D_0036D450;
+    int i;
+    func_00205D80();
+    for (i = 0; i < s->n1B8; i++) {
+        a[i] = *(PbMat *)&m;
+        a[i].v[3].x = ((PbMat *)s)->v[i].x;
+        a[i].v[3].y = ((PbMat *)s)->v[i].y;
+        a[i].v[3].z = ((PbMat *)s)->v[i].z;
+        a[i].v[3].w = ((PbMat *)s)->v[i].w;
+    }
+    for (i = 0; i < s->n1B9; i++) {
+        b[i] = *(PbMat *)&m;
+        b[i].v[3].x = ((PbMat *)s)->v[12 + i].x;
+        b[i].v[3].y = ((PbMat *)s)->v[12 + i].y;
+        b[i].v[3].z = ((PbMat *)s)->v[12 + i].z;
+        b[i].v[3].w = ((PbMat *)s)->v[12 + i].w;
+    }
+    for (i = 0; i < s->n1B8; i++) {
+        if (func_002D2CF0(s->f180[i], &t) == 0) {
+            if (s->f180[i]->flags & 0x400000) {
+                func_00205BD0(8, &a[i]);
+            } else if (s->f180[i]->flags & 0x200) {
+                func_00205BD0(0, &a[i]);
+            } else {
+                func_00205BD0(3, &a[i]);
+            }
+        }
+    }
+    for (i = 0; i < s->n1B9; i++) {
+        if (func_002D2CF0(s->f198[i], &t) == 0) {
+            PbUnit *u = s->f198[i];
+            if (u->flags & 0x400000) {
+                func_00205BD0(u->f79 + 8, &b[i]);
+            } else if (u->flags & 0x200) {
+                func_00205BD0(u->f79, &b[i]);
+            } else {
+                func_00205BD0(u->f79 + 3, &b[i]);
+            }
+        }
+    }
+    func_00205DC0();
+}
 
 /* the n entries of a list (images of pack b, one PbPos each), each sliding in from x = -160
    two frames after the one before it; the selected ones (SEL sets s) at full brightness, the

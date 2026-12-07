@@ -1466,8 +1466,87 @@ two reads in the original and use this table:
   only; an initialiser (`FxVU v = {{...}};`) gives the same code but emits the template into the C
   object's `.data` - use the extern. A `static inline` with an initialised aggregate local emits its
   template into `.data` even when never called: never leave one in a unit. Matched: effect
-  0x1D3110 / 0x1D3230, cmnparts 0x1B0250 / 0x1B0B10, tu_00151020 0x1589F0. Still unsolved: the
-  three-copy matrix (§7).
+  0x1D3110 / 0x1D3230, cmnparts 0x1B0250 / 0x1B0B10, tu_00151020 0x1589F0. The three-copy
+  4 x 4 matrix is solved too: next block.
+
+**Matrix template copy (batch 108 study; docs/notes/batch108.md; applied in batch 109)**
+- *The rule.* MWCC treats every local and extern of 16 bytes or more as 16-aligned whatever its
+  type; a member at offset 0 inherits that. What each union member produces for `U m = T;` (T an
+  extern of the same union; also `m2 = m;` between two locals), members in declaration order:
+
+  | member | copy |
+  | --- | --- |
+  | an array at offset 0 (`f32 m[4][4]`, `f32 v[4]`), or the first sub-member at offset 0 of a struct member | `lq/sq` (no `aligned(16)` needed). A later block copy of the same bytes only stores the register again (`sq a2` again) |
+  | an array or array-only struct (`struct { f32 v[4]; }`) at offset 16 / 32 / 48 inside a struct member, type alignment 4 | **word copy**: `lui; lwc1; swc1` per word, fresh loads that are never CSE'd with element loads |
+  | a struct of scalars (`struct { f32 x, y, z, w; }`, 16 floats, ...) | element copy `lwc1/swc1`; equal loads are shared with other *element* copies (one load, n stores) |
+  | an array or array-only struct that covers the whole union (`struct { f32 v[16]; }`, `PbRow r[4]`) | `sq` of the block registers again, no word copy |
+
+  Context effect: when `&m` goes straight into the only following statement, a call (`U m = T;
+  f(&m);`), the **last** element view also comes out as `sq` re-stores; with anything in between it
+  is element-copied. Not giving fresh loads: an extra array member between the element members,
+  element copies through pointers / an inline, an empty `asm volatile` or a label, loops.
+- *Shape A* (ScenePreBattle 0x2D48F0, MATCH): row 0 two `sq`; rows 1-3 one `sq` + one word copy;
+  then all 16 words once more, element-wise, fresh loads, in row order:
+  ```c
+  typedef struct { f32 v[4]; } PbRow;                 /* a row as a 4-aligned array: word copy */
+  typedef struct { f32 x, y, z, w; } PbV4u;           /* a row as scalars: element copy */
+  typedef union {
+      f32 m[4][4];
+      struct { PbRow r0, r1, r2, r3; } r;
+      struct { PbV4u x, y, z, w; } v;
+  } PbMU;
+  extern PbMU D_0036D450;   ...   PbMU m = D_0036D450;
+  ```
+  (Same code: rows `{ f32 r0[4]; PbRow r1, r2, r3; }`, or one 16-float struct instead of `v`.)
+- *Shape B* (ScenePreBattle 0x2D3850, tu_002BBF00 0x2C04C0, tu_0034B300 0x34B680): row 0 two
+  `sq` + three `swc1`; rows 1-3 one `sq` + four `swc1` = one word copy with its own loads + three
+  element stores of one shared load; the third element store of every word is scheduled after
+  everything else. The rows are a 4-aligned **vector union**:
+  ```c
+  typedef struct { f32 x, y, z, w; } XxV4u;
+  typedef union { f32 v[4]; XxV4u a; XxV4u b; } XxVec;            /* 4-aligned, no attribute */
+  typedef union {
+      f32 m[4][4];
+      struct { XxVec r0, r1, r2, r3; } r;   /* r0: sq + 2 element copies; r1-r3: word copy + 2 */
+      struct { XxV4u x, y, z, w; } e;       /* (or 16 floats): the third element copy */
+  } XxMat;
+  extern XxMat D_0036D410;   ...   XxMat m = D_0036D410;
+  ```
+  A local-to-local copy `m2 = m;` gives the same shape.
+- *Row stores.* The original's strictly serial `lwc1 f0; swc1 f0` per word are **four scalar
+  assignments** (`a[i].v[3].x = s->v[i].x; ...y, z, w;`). A struct assignment of the row, a 4-step
+  loop or a source pointer local issues the four loads first (92.8% on 0x2D48F0).
+- *The vector shape is the same type.* `XxVec` as a vector local copied from its template gives
+  batch 68's vector shape exactly (`lq/sq`, then two element copies with pairwise stores); effect.c
+  with `typedef union { f32 a[4]; FxV4u q; FxV4u s; } FxVU;` (no `Vec`, no alignment) still
+  matches all its functions. So the game's vector type is probably one plain union `{ f32 v[4];
+  struct a; struct b; }`; batch 68's QVec-based spelling is equivalent.
+- *Outside templates:* any copy of a 16-byte (or larger) 4-aligned struct as a whole object is
+  `lq/sq`, while the same struct as a member at offset 16 / 32 / 48 is copied word by word with
+  serial `lwc1/swc1` - a parked function with an unexplained row copy of either kind may be this.
+- *Not solved:* the grouped vector copy (StgAmbient 0x21EB30, tu_00221B50 0x221C40: the second
+  element copy's stores grouped after the first's); candidates in docs/notes/batch108.md.
+
+**ScenePreBattle 0x2D3850 (batch 109; docs/notes/batch109.md): a large matrix function**
+- *An escaped local keeps later loads behind its stores.* A local whose address goes to a **real
+  function call** anywhere in the function (not only to asm or an inline) is escaped: stores into
+  it are treated as possible stores through any pointer, so every later pointer load waits behind
+  them (strictly serial `lwc1; swc1` pairs). Not escaped, the loads are hoisted into the copies
+  and the FPR numbers change. 0x2D3850: the flag blocks pass the unturned m2 to func_00205BD0 -
+  that one call fixed four copies (checked in a miniature: the same function with and without an
+  added `h(&m2);`).
+- *Asm helpers inside a static inline: as macros.* In a large function a static inline that calls
+  another inline (vu0TransMatrix) gets the inner one **called** (depth 1). Write the inner asm as
+  a statement macro (`#define PB_TRANS(d, m, v) __asm__ __volatile__(...)`) and
+  `VU0_MICRO_ROT_ASM`; then the outer inline (`pb_rot`) is inlined whole.
+- *`if (a || b) return;`*: the first operand's branch goes straight to the epilogue, the second's
+  return block stays a `b` with `ld ra` in its delay slot (an inline helper returning 0 / 1 for
+  each flag).
+- *A u8 inline `return x != 0;`* keeps its `sltu` before the branch (an int inline folds it).
+- *A pointer-parameter inline* `pb_gflag((PbGrpU *)&D_004E5BE0.grp[k])` keeps the `ori at, 0xCE20`
+  base of the array unfolded (indexing the global directly folds it into the offset).
+- *A local matrix in an array or struct breaks the copy:* a member at offset 0x40 is word-copied,
+  not `lq/sq`, even with `aligned(16)` - keep each matrix a separate local.
 
 **SceneStageSel (batch 66; docs/notes/batch66.md; promoted in batch 69)**
 - *A global read before a nested call argument*: `f(D_004E2DC4[0], g(), &x, &y)` evaluates `g()`
@@ -3267,10 +3346,10 @@ giving the instruction sequence and the function it was proven on.
   a0 = g, a1 = s; 0x155830).
 - A local vector initialised from its `.data` template with BOTH an `lq/sq` block copy and
   one or two element-wise `lwc1/swc1` copies into the same slot: solved (batch 68), the
-  3-member union of §6 "Template double copy" (0x1589F0 and four others match). **Park on
-  sight only** the three-copy **4 x 4 matrix** shape: `lq/sq` of all rows, `sq` row 0 again +
-  `lwc1/swc1` of rows 1-3, then all 16 words element-wise **with fresh loads** (ScenePreBattle
-  0x2D48F0, best 72.7%, docs/notes/batch68.md "Not solved").
+  3-member union of §6 "Template double copy" (0x1589F0 and four others match). The three-copy
+  **4 x 4 matrix** shape (`lq/sq` of all rows, `sq` row 0 again + `lwc1/swc1` of rows 1-3, then
+  all 16 words element-wise **with fresh loads**) is solved too (batch 108): §6 "Matrix template
+  copy", shapes A and B (ScenePreBattle 0x2D48F0 matches, batch 109).
 - Vector types need 16-byte alignment: `typedef struct { f32 x, y, z, w; }
   __attribute__((aligned(16))) Vec;` (attribute before the name).
 - Only the helper's operand registers differ? Steer them like any register-allocation
@@ -3325,7 +3404,6 @@ study first). The details are in the §6 blocks named:
   order of independent chains", SceneCharaSel 0x2AD970);
 - a duplicated division the original does not CSE (StatePostBattle 0x22BD20); a 0 / 1 value with
   branches next to a keep-max that needs rebuild-conditionals (0x22BEA0, "Batch 83");
-- the three-copy 4 x 4 matrix template (§7, "Park on sight");
 - (batch 88) **an unconditional `b` whose delay slot the original fills from the target**: `b
   join+4; sll v1, a0, 4` (the join's first instruction copied into the slot), ours `b join; nop`.
   The same source matches the sibling whose join starts with a `lui` (the original leaves the nop

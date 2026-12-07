@@ -23,7 +23,7 @@ Next free batch number: **115**.
 
 ## Real-build lane
 
-### [ ] 109 | real build | apply the matrix study, the two matrix twins, tu_00236970's twin
+### [x] 109 | real build | apply the matrix study, the two matrix twins, tu_00236970's twin
 
 1. Apply the fix file of batch 108: `staging/fixes/ScenePreBattle__func_002D48F0.c`
    (table in `docs/notes/batch108.md`; delete the line `extern int D_0036D450[];` from
