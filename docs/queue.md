@@ -17,7 +17,7 @@ Last checkpoint: after batch 124 (2026-12-07; batches 121–124 are in `git log`
 **This sitting** (user, 2026-12-07): at most 4 or 5 checkpoint intervals, then the main
 session stops by itself with the full handoff — so the last batch of the sitting is 136
 at the latest (132 if the usage looks tight); the user may say stop earlier.
-Next free batch number: **133**.
+Next free batch number: **133** (real-build lane; 134 is taken), then 135.
 
 ---
 
@@ -82,6 +82,17 @@ Needs: 127 and 130 ticked.
    of batch 130 is handled as in batch 107 (the merge of the rows alone first, sha1 OK
    and the same progress number; fall back to the old rows). `tools/check_parked.sh`
    once. Idioms into guide §6.
+   **Decision (main session) on batch 130's boundary finding** (`docs/notes/batch130.md`
+   "Unit boundary"): confirmed — the unit becomes 0x1E2F60–0x1EA370 (the file-map row
+   tu_001EA080 with its 3 functions is the end of this file; `config/units.csv` and
+   the `.text` rows as the notes give them). First the widening alone (sha1 OK and
+   the same progress number), then the staging functions with func_001E2FB0 /
+   func_001E3010 static; fall back to the old rows if the widening does not match.
+   `.data`: the row 0x369090–0x3690F0 (the two handler tables) goes to tu_001E2F60;
+   D_003690F0 (0x3690F0–0x369110, read by StateConfig and PartsSugo6) keeps a row of
+   its own and stays in the data asm — its owner is not decided here. func_001E6A60
+   matches only with func_001E6640's C above it: both stay `INCLUDE_ASM` (their files
+   go to `nonmatching/tu_001E2F60/` with that note).
 2. tu_002BBF00's large functions as templates, in the order batch 121 suggested
    (`docs/notes/batch121.md` "What remains"): 0x2BCC40 0x4B0 (two of its three callers
    are C), 0x2BDFE0 0x480, 0x2C1570 0x500, 0x2BDA50 0x590 (calls the C 0x2BD6C0). The
@@ -237,6 +248,38 @@ Commit: `tools/commit_batch.sh staging 132 "<what>" staging/tu_00258A10.c`
 (add `staging/nonmatching/tu_00258A10` if the group has parked files).
 
 **CHECKPOINT after 131 and 132 are both ticked (every 4 batches).**
+
+### [ ] 134 | harness-only | tu_00197AB0 from scratch (staging), boundary to tu_00196E60
+
+(Launched early, beside batch 127: it needs nothing.)
+
+New file `staging/tu_00197AB0.c` for the asm unit between tu_00196E60 (a C unit,
+0x196E60–0x197AB0, 4 of its 33 functions are C — `src/tu_00196E60.c` for shared types;
+copy it into your scratch directory at the start, queue item 131 will work in that
+file later) and sc_ubase (a C unit, 0x19A520–0x19AD10): text 0x197AB0–0x19A520, 43
+functions — 0x197AB0 0x160, 0x197C10 0x140, 0x197D50 0xD0, 0x197E20 0x1F0, 0x198010
+0x80, 0x198090 0x80, 0x198110 0x60, 0x198170 0x180, 0x1982F0 0x150, 0x198440 0x90,
+0x1984D0 0x30, 0x198500 0x110, 0x198610 0x1F0, 0x198800 0x340, 0x198B40 0xE0, 0x198C20
+0x1F0, 0x198E10 0xB0, 0x198EC0 0x120, 0x198FE0 0x70, 0x199050 0x80, 0x1990D0 0x50,
+0x199120 0x220, 0x199340 0xC0, 0x199400 0x80, 0x199480 0x90, 0x199510 0x90, 0x1995A0
+0x1C0, 0x199760 0x80, 0x1997E0 0x100, 0x1998E0 0x120, 0x199A00 0x100, 0x199B00 0x70,
+0x199B70 0xB0, 0x199C20 0xE0, 0x199D00 0x80, 0x199D80 0xA0, 0x199E20 0x110, 0x199F30
+0x120, 0x19A050 0xA0, 0x19A0F0 0x1E0, 0x19A2D0 0xF0, 0x19A3C0 0xB0, 0x19A470 0xB0.
+File map: `.rodata` 0x3777D0–0x3779E0 (8 items; check with `tools/refs.py` /
+`tools/rodata_range.py`); tu_00196E60's `.bss` row is 0x4DDFC0–0x4E02AA. The file
+map's confidence is low at both ends: **first** settle whether this is part of
+tu_00196E60's source file (or of sc_ubase's) with the evidence of
+`docs/notes/batch106.md` "Unit boundary" (a static callee needed across the row
+border, `.bss` / `.sbss` in reverse text order across the rows, a table mixing rows,
+a register kept across a call) and write it under "Unit boundary"; report
+`NEEDS FABLE: yes — boundary` if it is part of a neighbour's file (the staging file
+is still this one, with its types taken from the src copy). Run
+`tools/loop_guards.py --unit tu_00197AB0` first. "Draft all, compile once", smallest
+first; 0x198800 (0x340) last.
+
+Notes → `docs/notes/batch134.md` with the promotion list.
+Commit: `tools/commit_batch.sh staging 134 "<what>" staging/tu_00197AB0.c`
+(add `staging/nonmatching/tu_00197AB0` if the unit has parked files).
 
 ---
 
