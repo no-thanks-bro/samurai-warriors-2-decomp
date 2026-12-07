@@ -13,154 +13,94 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 112 (2026-12-07; batches 105–112 are in `git log`). **Stopped
+Last checkpoint: after batch 116 (2026-12-07; batches 113–116 are in `git log`). **Stopped
 there on the user's request — nothing is running.** First when the user says "continue":
-launch 113 and 114 together.
-Next free batch number: **119**.
+launch 117 and 118 together.
+Next free batch number: **123**.
 
 ---
 
 ## Real-build lane
 
-### [x] 113 | real build | promote tu_001DB650, large functions
+### [ ] 117 | real build | promote tu_001D5740, tu_00300360's 0x30AFA0, tu_002BBF00 0x2C04C0
 
-Needs: 111 and 112 ticked.
-
-1. Promote `staging/tu_001DB650.c` (29 of 31 functions match; parked files in
-   `staging/nonmatching/tu_001DB650/`: 0x1DBC10 97.4%, 0x1DD0D0 82.9%), following the
-   promotion list of `docs/notes/batch112.md` (type and prototype conflicts with
-   `src/sc_ctrl.c` / `include/types.h` are listed there — settle them with the
-   "change the shared declaration, run `tools/harness_all.py` + `tools/check_parked.sh`,
-   keep it only if nothing moves" test). Decision (main session): batch 112 found
-   nothing that joins it to StateBattle's file, so it is a **new unit**,
-   `tools/promote.py`, with the file map's row 0x1DB650–0x1DD9B0. The sha1 gate is the
-   judge. Copy the notes' new idioms into guide §6.
-2. One look at `nonmatching/Stage/func_00195130.c` and `func_001954B0.c`:
-   `tools/check_parked.sh` reports both as MATCH standalone while their headers say
-   87.3% (three batches noticed it). Try them in the unit (`tools/apply_variant.py`);
-   if the build's sha1 holds they are done, if not write the reason (linkage / unit
-   context) into their headers.
-3. As budget allows, as templates, in this order: tu_00236970 0x239920 (0x4B0);
-   StatePostBattle 0x22DAF0 (0x1AD0, the update, three jump tables).
-
-Do NOT touch `staging/tu_00300360.c` (batch 114 is writing it; it reads
-`src/tu_00300360.c` from a copy).
-Commit: `tools/commit_batch.sh build 113 "<what>" staging/tu_001DB650.c`
-(add `staging/nonmatching/tu_001DB650` if the unit has parked files).
-
-### [x] 115 | real build | promote tu_00300360's group B, tu_00236970 0x238A50, large functions
-
-Needs: 113 and 114 ticked.
-
-1. Promote `staging/tu_00300360.c` (batch 114: the functions of 0x309350–0x30B0B0) into
-   `src/tu_00300360.c`, following the promotion list of `docs/notes/batch114.md` — a
-   merge by hand as batch 111 did for group A (`docs/notes/batch111.md` part 1): the
-   staging definitions replace their `INCLUDE_ASM` lines in address order, the types go
-   to the top, parked files move to `nonmatching/tu_00300360/`, linkage as the list
-   says. Decision (main session): if batch 114 reported that tu_0030B0B0 belongs to the
-   file, widen the unit as batch 107 did (the merge alone first, sha1 OK and the same
-   progress number; fall back if it does not match). Copy the notes' new idioms into
-   guide §6.
-2. tu_00236970 0x238A50 (0x430, parked 86.5%): one `--variants` run over the two
-   scheduling spots its parked file's header names (the `&q[head]` start above the loop
-   guard; the order of nd / the D_0037C410 base / `&blk[k][m]` in the inner preheader),
-   at most 3 runs.
-3. As budget allows, as templates, in this order: tu_00236970 0x237EE0 (0x440),
-   0x237A90 (0x450); ScenePreBattle 0x2D0970 (0xA70, parked 89.1%: the font pointer
-   `&D_00361E70` and `t->f460` are in swapped a-registers; batch 102's numbering rules
-   and batch 107's "order of the assignments at a function's head", guide §6; at most
-   3 runs).
-
-Do NOT touch `staging/tu_001D5740.c` (batch 116 is writing it).
-Commit: `tools/commit_batch.sh build 115 "<what>" staging/tu_00300360.c`
-(add `staging/nonmatching/tu_00300360` if the group has parked files).
-
-**CHECKPOINT after 115 and 116 are both ticked (every 4 batches).** Items below are
-written ahead and may be revised at the checkpoint.
-
-### [ ] 117 | real build | promote tu_001D5740, large functions
-
-Needs: 115 and 116 ticked.
-
-1. Promote `staging/tu_001D5740.c`, following the promotion list of
-   `docs/notes/batch116.md`. Decision (main session): a new unit with
-   `tools/promote.py`, unless batch 116 found that it is part of a neighbour's source
-   file — then merge the contiguous file-map rows as batch 107 did
-   (`docs/notes/batch107.md` section 1). The sha1 gate is the judge. Copy the notes'
-   new idioms into guide §6.
-2. As budget allows, as templates: what item 115 did not reach, in its order; tu_002BBF00
-   0x2C04C0 (0x10B0: starts with the matrix shape B copy of ScenePreBattle 0x2D3850,
-   then its own UI routine — `docs/notes/batch109.md`); StatePostBattle 0x22DAF0
-   (0x1AD0) last.
+1. Promote `staging/tu_001D5740.c` (17 of 20 functions match; parked files in
+   `staging/nonmatching/tu_001D5740/`: 0x1D5740 95.7%, 0x1D5B10 77.8%; 0x1D5B60 stays
+   `INCLUDE_ASM`), following the promotion list of `docs/notes/batch116.md` (the
+   `config/units.csv` row with `.rodata` 0x378640–0x378680 — the jump table of
+   0x1D7060; the declarations that differ from other files: D_004FC4AC, D_0057E0A0,
+   func_001D76B0, struct Atk — settle each with the "change the shared declaration, run
+   `tools/harness_all.py` + `tools/check_parked.sh`, keep it only if nothing moves"
+   test). Decision (main session): a **new unit**, `tools/promote.py`, with the file
+   map's row 0x1D5740–0x1D8470 (batch 116 found nothing against either end). The sha1
+   gate is the judge. Copy the notes' new idioms into guide §6.
+2. tu_00300360 0x30AFA0 (0x110, parked 97.0%): the two leads of
+   `docs/notes/batch115.md` (group A's one-`int n` form gives the right blocks with
+   the s-registers rotated; a `u8 n` gives the right registers with an extra `andi`),
+   one `--variants` run, at most 3 runs.
+3. As budget allows: tu_002BBF00 0x2C04C0 (0x10B0: starts with the matrix shape B copy
+   of ScenePreBattle 0x2D3850 — guide §6, `docs/notes/batch108.md` — then its own UI
+   routine, `docs/notes/batch109.md`) as a template; the 70%-after-3-runs rule applies.
 
 Do NOT touch `staging/tu_00300360.c` (batch 118 is writing it; it reads
-`src/tu_00300360.c` from a copy).
-Commit: `tools/commit_batch.sh build 117 "<what>" staging/tu_001D5740.c`
-(add `staging/nonmatching/tu_001D5740` if the unit has parked files).
+`src/tu_00300360.c` from a copy — so keep step 2's edit of that file to the one
+function).
+Commit: `tools/commit_batch.sh build 117 "<what>" staging/tu_001D5740.c staging/nonmatching/tu_001D5740`.
+
+### [ ] 119 | real build | promote tu_00300360's front, tu_001D5740 0x1D5B60
+
+Needs: 117 and 118 ticked.
+
+1. Promote `staging/tu_00300360.c` (batch 118: the front, 0x3003E0–0x301FC0) into
+   `src/tu_00300360.c`, following the promotion list of `docs/notes/batch118.md` — a
+   merge by hand as batches 111 and 115 did it (`docs/notes/batch115.md` part 1).
+   Decision (main session): if batch 118 reported that the file starts before 0x300360,
+   widen the unit as batch 107 did (the merge alone first, sha1 OK and the same progress
+   number; fall back if it does not match). With the front's helpers static C above
+   them, run `tools/check_parked.sh` once and look at the unit's parked functions
+   (0x3037D0 98.2%, 0x306150 94.3%, 0x309C20 99.0%, 0x30A990 98.6%, 0x30AFA0). Copy the
+   notes' new idioms into guide §6.
+2. One shared declaration for `func_00191510` (three local prototypes with the same
+   x / z pair: tu_00236970.c `XY8 *`, tu_001DB650.c `TdbXZ *`, tu_00300360.c
+   `T302XZ *`; `docs/notes/batch113.md`): change it, run `tools/harness_all.py` +
+   `tools/check_parked.sh`, keep it only if no unit and no parked score moves.
+3. tu_001D5740 0x1D5B60 (0x1500, its own jump table at 0x378600 — the unit's `.rodata`
+   range then starts there; `docs/notes/batch116.md`) as a template; the
+   70%-after-3-runs rule applies.
+
+Batch 120 (study) works on scratch copies; nothing of it is in your paths.
+Commit: `tools/commit_batch.sh build 119 "<what>" staging/tu_00300360.c`
+(add `staging/nonmatching/tu_00300360` if the group has parked files).
+
+**CHECKPOINT after 119 and 120 are both ticked (every 4 batches).** Items below are
+written ahead and may be revised at the checkpoint.
+
+### [ ] 121 | real build | apply the pair study, promote tu_002488C0
+
+Needs: 119, 120 and 122 ticked.
+
+1. Apply the fix files of batch 120 (`staging/fixes/`, table in `docs/notes/batch120.md`;
+   re-run each file's check command first; MATCH → `tools/apply_variant.py`, delete the
+   parked file; NOT A MATCH → the `//== best` of its parked file). Put the study's rule
+   into guide §6.
+2. Promote `staging/tu_002488C0.c`, following the promotion list of
+   `docs/notes/batch122.md`. Decision (main session): a new unit with
+   `tools/promote.py`, unless batch 122 found that it is part of a neighbour's source
+   file (sc_sysmsg is the C unit before it) — then merge the contiguous file-map rows as
+   batch 107 did (`docs/notes/batch107.md` section 1). The sha1 gate is the judge.
+
+Commit: `tools/commit_batch.sh build 121 "<what>" staging/fixes staging/tu_002488C0.c`
+(add `staging/nonmatching/tu_002488C0` if the unit has parked files; leave
+`staging/fixes` out if batch 120 left no fix file).
 
 ---
 
 ## Harness-only lane
 
-### [x] 114 | harness-only | tu_00300360 group B: 0x309350–0x30B0B0 (staging)
-
-Needs: 110 and 111 ticked (batch 111 moved group A's `staging/tu_00300360.c` into
-`src/`; you write a new `staging/tu_00300360.c`).
-
-The last group of the C unit **tu_00300360** (see item 110 for the unit's facts and the
-way of working; read `docs/notes/batch110.md` first — its types, families and linkage
-continue here; copy `src/tu_00300360.c` into your scratch directory at the start): the
-42 functions 0x309350 0xD0, 0x309420 0x90, 0x3094B0 0xE0, 0x309590 0x2A0, 0x309830
-0xC0, 0x3098F0 0x70, 0x309960 0x30, 0x309990 0x140, 0x309AD0 0x40, 0x309B10 0x20,
-0x309B30 0xC0, 0x309BF0 0x30, 0x309C20 0x190, 0x309DB0 0x1A0, 0x309F50 0x150, 0x30A0A0
-0x90, 0x30A130 0xA0, 0x30A1D0 0x160, 0x30A330 0x30, 0x30A360 0x30, 0x30A390 0x40,
-0x30A3D0 0x20, 0x30A3F0 0xD0, 0x30A4C0 0xA0, 0x30A560 0xA0, 0x30A600 0x1F0, 0x30A7F0
-0x30, 0x30A820 0x70, 0x30A890 0x40, 0x30A8D0 0x80, 0x30A950 0x40, 0x30A990 0x120,
-0x30AAB0 0x10, 0x30AAC0 0x10, 0x30AAD0 0x30, 0x30AB00 0x40, 0x30AB40 0x50, 0x30AB90
-0x40, 0x30ABD0 0x30, 0x30AC00 0x80, 0x30AC80 0x320, 0x30AFA0 0x110 (all small). Item 115 promotes this group. The
-unit ends at 0x30B0B0: check that end as `docs/agent_brief.md` §5 says (tu_0030B0B0,
-0x30B0B0–0x30BFF0, may belong to the file too — evidence as in `docs/notes/batch106.md`
-"Unit boundary"; if so, say it under "Unit boundary" and report
-`NEEDS FABLE: yes — boundary`). "Draft all, compile once", smallest first.
-
-Notes → `docs/notes/batch114.md` with the promotion list.
-Commit: `tools/commit_batch.sh staging 114 "<what>" staging/tu_00300360.c`
-(add `staging/nonmatching/tu_00300360` if the group has parked files).
-
-### [x] 116 | harness-only | tu_001D5740 from scratch (staging)
-
-New file `staging/tu_001D5740.c` for the unit before StateBattle (a C unit,
-0x1D8470–0x1DB650; tu_001DB650 after it is the battle group module of batch 112 —
-`docs/notes/batch112.md` for its types and the callers tool): text 0x1D5740–0x1D8470,
-20 functions (0x1D5740 0x290, 0x1D59D0 0x140, 0x1D5B10 0x50, 0x1D5B60 0x1500, 0x1D7060
-0x190, 0x1D71F0 0x100, 0x1D72F0 0x240, 0x1D7530 0xB0, 0x1D75E0 0xB0, 0x1D7690 0x20,
-0x1D76B0 0x170, 0x1D7820 0x1F0, 0x1D7A10 0x140, 0x1D7B50 0x90, 0x1D7BE0 0x350, 0x1D7F30
-0xC0, 0x1D7FF0 0xC0, 0x1D80B0 0x1D0, 0x1D8280 0x170, 0x1D83F0 0x80; file map: `.data`
-0x368D90–0x368EA0, `.rodata` 0x378600–0x37AE40 — check both with `tools/refs.py` and
-`tools/rodata_range.py`, the rodata row is suspiciously large). The file map's
-confidence is low at both ends (before it: tu_001D5280, 2 functions): check them first
-as `docs/agent_brief.md` §5 says, with the evidence of `docs/notes/batch106.md` "Unit
-boundary" (a register kept across a call into the neighbour, a neighbour's static
-callee, `.bss` / `.sbss` in reverse text order across the units, a table mixing units);
-if the unit is part of a neighbour's file, say so under "Unit boundary" and report
-`NEEDS FABLE: yes — boundary`. Run `tools/loop_guards.py --unit tu_001D5740` first. All
-small functions "draft all, compile once"; 0x1D5B60 (0x1500) only as budget allows, as a
-template.
-
-Notes → `docs/notes/batch116.md` with the promotion list.
-Commit: `tools/commit_batch.sh staging 116 "<what>" staging/tu_001D5740.c`
-(add `staging/nonmatching/tu_001D5740` if the unit has parked files).
-
-**CHECKPOINT after 115 and 116 are both ticked (every 4 batches).** Items below are
-written ahead and may be revised at the checkpoint.
-
 ### [ ] 118 | harness-only | tu_00300360's front: 0x3003E0–0x301FC0 (staging)
 
-Needs: 114 and 115 ticked (batch 115 moved group B's `staging/tu_00300360.c` into `src/`;
-you write a new `staging/tu_00300360.c`).
-
-The 23 functions of the C unit **tu_00300360**'s front that nobody tried (see item 114
-and `docs/notes/batch110.md` for the unit's facts and the way of working; copy
+The 23 functions of the C unit **tu_00300360**'s front that nobody tried (see
+`docs/notes/batch110.md` and `batch114.md` for the unit's facts and the way of working; copy
 `src/tu_00300360.c` into your scratch directory at the start): 0x3003E0 0x100, 0x300590
 0x150, 0x3006E0 0x1C0, 0x3008A0 0xE0, 0x300980 0x1C0, 0x300B80 0x100, 0x300C80 0x60,
 0x300CE0 0x50, 0x300D30 0x120, 0x300E50 0x130, 0x300F80 0x460, 0x3013E0 0x130, 0x301510
@@ -175,10 +115,95 @@ Notes → `docs/notes/batch118.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 118 "<what>" staging/tu_00300360.c`
 (add `staging/nonmatching/tu_00300360` if the group has parked files).
 
+### [ ] 120 | harness-only | study: swapped register pairs — parameters and constant addresses coloured first
+
+A study (about 25 harness runs plus small `tools/od.sh` compiles; scratch in
+`scratch_pair/`; copy the member files and `include/*.h` there first — batch 119 edits
+`src/tu_00300360.c`, `src/tu_001D5740.c` and headers while you work). The class: a
+function that matches except for **two values in each other's registers**, where
+MWCC's numbering rules (guide §6, the block of the batch 102 study: copied locals keep
+declaration order, the others are numbered at first definition) say the value to move
+is a **parameter** or a **constant address** — which no statement order reaches
+(`docs/notes/batch115.md` "For the next review": "a type / prototype question more
+than a spelling one"; guide §6 "swapped pairs the numbering levers do not move").
+
+Members: tu_001DB650 0x1DD0D0 (82.9%, the small clean sample: parameters get the low
+registers, accumulators the high ones — `nonmatching/tu_001DB650/`), tu_00236970
+0x2374F0 (96.9%: s0 / s1 of dir / goal) and 0x2391A0 (97.1%: a load pair around a
+store to the same object), ScenePreBattle 0x2D0970 (89.1%: the font pointer
+`&D_00361E70` and `t->f460` in swapped a-registers), tu_00300360 0x309C20 (99.0%, `bne`
+operand order) and 0x30A990 (98.6%, `and` operand order), ObjAction 0x2B9B40 (89.7%)
+and tu_00257480 0x257A50 (99.4%) for the parameter's spill slot, RelayCamera 0x343710 /
+0x343800 (`or` operand order tied to the sums' colouring).
+
+Step 1, in miniature with `tools/od.sh` only, on 0x1DD0D0's shape: what decides
+whether a parameter is coloured before a local — its type (`int` / `u8` / `s16` /
+pointer / enum / struct by value), K&R against prototype definition, an unused or
+re-assigned parameter, a parameter copied to a local at the top, the number of
+parameters, `register`, a `const` parameter, a parameter whose address is taken. The
+same for a constant address: an `extern` array against an `extern` struct, `&X` against
+`X`, a `const` object, a local pointer initialised with it, a `static` pointer. Step 2:
+the forms that move the pair go into 0x1DD0D0 and one more member (one `--variants` run
+each, at most 4 runs per member), then the other members with at most 2 runs each.
+Step 3: a scan for further members (`tools/scan_parked.py`: parked functions whose bad
+instructions are only register fields in pairs), listed with unit and score.
+
+Result: fix files `staging/fixes/<Unit>__func_XXXXXXXX.c` for what matches (an attempt
+that only improves goes there too, marked NOT A MATCH). Notes → `docs/notes/batch120.md`:
+the rule (or the list of what does not move the pair), members, residuals.
+Commit: `tools/commit_batch.sh study 120 "<what>" staging/fixes` (leave `staging/fixes`
+out if there is no fix file).
+
+**CHECKPOINT after 119 and 120 are both ticked (every 4 batches).** Items below are
+written ahead and may be revised at the checkpoint.
+
+### [ ] 122 | harness-only | tu_002488C0 from scratch (staging)
+
+New file `staging/tu_002488C0.c` for the unit after sc_sysmsg (a C unit,
+0x2486C0–0x2488C0 — `src/sc_sysmsg.c` for shared types; check who calls whom): text
+0x2488C0–0x24A2C0, 20 functions (0x2488C0 0x40, 0x248900 0x330, 0x248C30 0x460,
+0x249090 0x310, 0x2493A0 0x320, 0x2496C0 0x2A0, 0x249960 0xD0, 0x249A30 0xA0, 0x249AD0
+0xC0, 0x249B90 0x40, 0x249BD0 0x40, 0x249C10 0x60, 0x249C70 0xC0, 0x249D30 0x30,
+0x249D60 0xA0, 0x249E00 0xB0, 0x249EB0 0xA0, 0x249F50 0x90, 0x249FE0 0xC0, 0x24A0A0
+0x220; file map: `.data` 0x36C340–0x36C370 — check with `tools/refs.py`, find the
+rest with `tools/rodata_range.py`). The file map's confidence is low at both ends
+(before it sc_sysmsg, after it tu_0024A2C0): check them first as
+`docs/agent_brief.md` §5 says, with the evidence of `docs/notes/batch106.md` "Unit
+boundary" (a register kept across a call into the neighbour, a neighbour's static
+callee, `.bss` / `.sbss` in reverse text order across the units, a table mixing units);
+if the unit is part of a neighbour's file, say so under "Unit boundary" and report
+`NEEDS FABLE: yes — boundary`. Run `tools/loop_guards.py --unit tu_002488C0` first. All
+small functions "draft all, compile once", then 0x248C30 (0x460) as a template.
+
+Notes → `docs/notes/batch122.md` with the promotion list.
+Commit: `tools/commit_batch.sh staging 122 "<what>" staging/tu_002488C0.c`
+(add `staging/nonmatching/tu_002488C0` if the unit has parked files).
+
 ---
 
 ## Backlog (not yet queue items — the main session picks from here at a checkpoint)
 
+- From batches 113–116: parked — StatePostBattle 0x22DAF0 (74.4% after 7 runs: the
+  original computes the seen-bit address and mask a second time for the store, and
+  reloads a value after a struct copy; when it is promoted `D_004E584B`, `D_005EC594` /
+  `596` / `598` / `59C` move to types.h and `func_0031FE60(int)` to saveload.h);
+  tu_00236970 0x238A50 (91.4% after its cap), 0x2374F0 (96.9%), 0x2391A0 (97.1%);
+  ScenePreBattle 0x2D0970 (89.1%, 3 more runs changed nothing) — the last three are
+  members of the pair study (item 120); tu_00300360 0x309C20 / 0x30A990 / 0x30AFA0
+  (99.0 / 98.6 / 97.0%); tu_001D5740 0x1D5740 (95.7%, the last two stores of each
+  branch in the wrong order) and 0x1D5B10 (77.8%, a table address built in another
+  order). Stage 0x195130 / 0x1954B0 match only standalone; in the unit they need
+  func_00194F50 (parked 87.3%) as C above them — retry all three together when someone
+  has an idea for 0x194F50. Idioms worth a scan of parked headers: a `volatile` local
+  where the original reloads a stack variable whose address was passed out (batch 115
+  fixed a sibling at once: grep "reload"); the `||` chain of early returns (`beqz at;
+  nop; b epilogue` in the middle) and a load written before a return test that fills
+  its delay slot (batch 116); a header prototype with `int` where the callee takes a
+  pointer keeps the cast argument in a saved register (batch 114: effect.h, fixed in
+  batch 115) — the argument-load study below has one more known case now.
+  tu_001DD9B0 (4 functions) after tu_001DB650 and tu_001D5280 (2 functions) before
+  tu_001D5740 are small asm neighbours of the two new units — candidates for a
+  harness group together.
 - From batches 109–112: parked — tu_00236970 0x2391A0 (97.1%, a swapped register pair:
   a load pair around a store to the same object, both values feed the next compare),
   0x238A50 (86.5%, item 115 gives it 3 runs); SceneCharaSel 0x2AC6E0 (68.5% after 3

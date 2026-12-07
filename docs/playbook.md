@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–112
-(thirteen checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–116
+(fourteen checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -212,6 +212,9 @@ The scripts do what the main session used to do by hand:
   Batches 105–112 (two intervals in one sitting, 2026-12-07): +1.346% and +0.622%
   (25.643% → 27.611%, +149 functions, 29 more waiting in staging) for about 1.06M and
   0.86M agent tokens (189k–355k per batch, 31–55 minutes each). No cut-off.
+  Batches 113–116 (a third interval in the same sitting, 2026-12-07): +0.779%
+  (27.611% → 28.390%, +71 functions, 17 more waiting in staging) for about 0.83M agent
+  tokens (159k–278k per batch, 39–46 minutes each). Three intervals fitted in one chat.
 - **What fits in a batch**: agents treat about 250 tool calls as a batch (the brief says
   so since the checkpoint after batch 100). A real-build item's fixed parts (a
   promotion, fix files, a merge) plus two or three large functions fill it; what stands
@@ -224,6 +227,9 @@ The scripts do what the main session used to do by hand:
 - Do not write "twin of" / "stamp of" into an item unless a notes file shows it with a
   diff: two such guesses in item 109 were wrong (checkpoint after batch 112). Write
   "may be related — check before stamping".
+- A step that changes a shared declaration (a header move, one prototype for three
+  local ones) must not be queued while the harness lane writes a staging group of the
+  same unit — put it into the promotion item after that group.
 - Every study item gets a scan step for further members: batch 102's larger match came
   from its scan, not from the member list it was given.
 - **The best-paying pattern is a from-scratch unit in the harness lane and its promotion
@@ -420,6 +426,9 @@ When the user says stop, wrap up, or that the usage limit is near:
   batch 108 in between; after 112 the checkpoint and the full handoff were done and
   113 / 114 were not started. No cut-off happened. Light-Fable mode (option A) stays;
   option B was not asked for. Two intervals per sitting is how the user runs it now.
+- 2026-12-07, same chat, after the final report: "Let's continue for one more round" —
+  one more interval (batches 113–116), then the checkpoint and the full handoff again;
+  117 / 118 were not started. "One more round" = one checkpoint interval of 4 batches.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

@@ -105,15 +105,15 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 28.390% of game code in matching C (628,864 / 2,215,120 bytes; 1829 / 4974 functions), 70 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 115 (2026-12-07).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 112
-(2026-12-07: sha1 OK, 27.611%, 1758 functions, all 69 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 116
+(2026-12-07: sha1 OK, 28.390%, 1829 functions, all 70 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build:
-- `staging/tu_001DB650.c` — the unit tu_001DB650 (0x1DB650–0x1DD9B0, the battle group
-  module): 29 of 31 functions match (0x1BE4 = 7,140 bytes, about +0.32%), 0x1DBC10
-  (97.4%) and 0x1DD0D0 (82.9%) parked in `staging/nonmatching/tu_001DB650/`;
-  `tools/verify.sh staging/tu_001DB650.c` passes. Queue item 113 promotes it
-  (promotion list: `docs/notes/batch112.md`).
+- `staging/tu_001D5740.c` — the unit tu_001D5740 (0x1D5740–0x1D8470, before
+  StateBattle): 17 of 20 functions match (0x1550 = 5,456 bytes, about +0.25%), 0x1D5740
+  (95.7%) and 0x1D5B10 (77.8%) parked in `staging/nonmatching/tu_001D5740/`, 0x1D5B60
+  (0x1500) not tried; `tools/verify.sh staging/tu_001D5740.c` passes. Queue item 117
+  promotes it (promotion list: `docs/notes/batch116.md`).
 - `staging/fixes/` is empty.
 Number: `tools/dk.sh ninja progress`.
 
@@ -145,37 +145,37 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request (2026-12-07) after batches 105–112 and the checkpoint
-after batch 112. No agent is running; the tree is clean, committed and pushed. Resume here
+**Stopped on the user's request (2026-12-07) after batches 105–116 and the checkpoint
+after batch 116. No agent is running; the tree is clean, committed and pushed. Resume here
 when the user says "continue" (in a new chat, possibly on another account).**
-The user's words (2026-12-07, at the start of the sitting): "Continue, but I want you to
-do only 2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And
-I'll continue in the new chat later." — the same as the sitting before; how many
-intervals the next sitting gets is the user's call (run the loop as usual until they say
-stop, or for the number of intervals they name).
+The user's words (2026-12-07): at the start "Continue, but I want you to do only 2
+checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
+in the new chat later." (105–112), then in the same chat "Let's continue for one more
+round" (113–116, one interval, then wrap-up again). How many intervals the next sitting
+gets is the user's call (run the loop as usual until they say stop, or for the number of
+intervals they name).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–112 and kept it; nothing was said about option B.
+The user tried it over batches 60–116 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 113** (real build: promote
-  `staging/tu_001DB650.c` as a new unit, one look at two Stage parked files,
-  tu_00236970 0x239920) and **batch 114** (harness-only: `staging/tu_00300360.c`, group
-  B 0x309350–0x30B0B0, 42 small functions) together, each with the four-line launch
-  message of playbook §2. Then 115 (promote group B, tu_00236970 0x238A50) / 116
-  (harness-only: `staging/tu_001D5740.c` from scratch, 20 functions), then the
-  **checkpoint** (every 4 batches — the user's number), then 117 / 118 (118: the 23
-  untried functions of tu_00300360's front). All six items are written out in
-  `docs/queue.md`. Next free batch number: 119.
+  (clean tree, Docker up), then launch **batch 117** (real build: promote
+  `staging/tu_001D5740.c` as a new unit, tu_00300360 0x30AFA0, tu_002BBF00 0x2C04C0)
+  and **batch 118** (harness-only: `staging/tu_00300360.c`, the 23 untried functions of
+  the unit's front 0x3003E0–0x301FC0) together, each with the four-line launch message
+  of playbook §2. Then 119 (promote the front, tu_001D5740 0x1D5B60) / 120
+  (harness-only study: swapped register pairs), then the **checkpoint** (every 4
+  batches — the user's number), then 122 (`staging/tu_002488C0.c` from scratch, 20
+  functions; it needs nothing, so it can start as soon as 120 has reported) and 121
+  (apply the study, promote tu_002488C0). All six items are written out in
+  `docs/queue.md`. Next free batch number: 123.
 - Decisions taken at the checkpoints of this sitting (do not re-decide): the 24 file-map
   units 0x300360–0x30B0B0 are one source file, the C unit **tu_00300360** (201
-  functions; batch 106 found it — static `func_00300360` / `func_00302500` needed,
-  `.bss` / `.sbss` in reverse text order, a table mixing units — and batch 107 merged
-  it, sha1 OK at the first build; 134 of its functions are C after batch 111). Its
-  untouched functions go to the harness lane in groups (group A done; group B = item
-  114; the front = item 118), each promoted by a later real-build item, with another
-  unit between two groups so that no lane waits for the other. tu_001DB650 is a unit of
-  its own (batch 112 found nothing that joins it to StateBattle's file).
+  functions; batch 106 found it, batch 107 merged it, sha1 OK at the first build; 173
+  of its functions are C after batch 115, the 23 of its front are item 118, 5 are
+  parked); tu_0030B0B0 after it is not part of the file (batch 114). tu_001DB650 (in
+  the build since batch 113) and tu_001D5740 are units of their own — nothing joins
+  them to StateBattle's file.
 - Nothing is half-done. Every queue item up to 104 is ticked and its agent has reported.
 - Decisions of the sitting of 2026-12-06 (do not re-decide): the study of compiler-value
   numbering ran as batch 102 in place of the argument-load study, which is in the
@@ -198,7 +198,7 @@ The user tried it over batches 60–112 and kept it; nothing was said about opti
   Over the batches since 60 every commit but one (batch 90, a hook — fixed) held the
   right files and the main session's own
   `tools/verify.sh` at each checkpoint gave the same number as the last agent commit
-  (thirteen checkpoints up to batch 112).
+  (fourteen checkpoints up to batch 116).
 - Between checkpoints the main session only dispatches (playbook §2). The full review —
   own `tools/verify.sh` run, reading the notes, lessons, refilling the queue, updating
   this file, the report to the user — happens at checkpoints (playbook §4).
@@ -979,6 +979,20 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Checkpoint after batch 112 + stop (2026-12-07): own `tools/verify.sh` PASS at
     27.611%; queue refilled (113–118); playbook (the three boundary signs, groups of a
     merged unit, cost of this sitting); full handoff.
+
+  - Batch 113 (6521f12, d6bd92d, fc53b2e): tu_001DB650 promoted as a new unit (29
+    functions), its shared declarations moved to types.h / `include/tu_001DB650.h`;
+    tu_00236970 0x239920 MATCH; StatePostBattle 0x22DAF0 parked 74.4%. 27.995%, 1788
+    functions, 70 C units.
+  - Batch 114 (e5de42e): `staging/tu_00300360.c` group B 0x309350–0x30B0B0, 39 of 42
+    MATCH, parked 0x309C20 / 0x30A990 / 0x30AFA0 (99.0 / 98.6 / 97.0%).
+  - Batch 115 (aed1a0c, 1e462eb, ba6c235): group B promoted (39 functions; effect.h
+    prototype fixed); tu_00236970 0x237EE0 / 0x237A90 MATCH, 0x238A50 91.4%, 0x2374F0
+    96.9%. 28.390%, 1829 functions.
+  - Batch 116 (19e4535): `staging/tu_001D5740.c` from scratch, 17 of 20 MATCH, 0x1D5740
+    parked 95.7%, 0x1D5B10 parked 77.8%, 0x1D5B60 not tried.
+  - Checkpoint after batch 116 + stop (2026-12-07): own `tools/verify.sh` PASS at
+    28.390%; queue refilled (117–122); full handoff.
 
 ## Lessons learned
 
@@ -2033,6 +2047,20 @@ Reference for writing queue items (details that are not in the queue's short bac
   first (tu_001DB650 0x1DD0D0 is a small clean sample). (5) `tools/commit_batch.sh`
   says "no open item to tick" at a batch's second commit — expected, the item is
   ticked at the first.
+
+- **Checkpoint after batch 116 (2026-12-07).** (1) The interval brought +0.779% for
+  about 0.83M agent tokens; staging group → promotion again needed no code change
+  (39 functions in batch 115, 29 in batch 113). (2) A wrong header prototype costs
+  runs far from where it is written: effect.h declared a pointer argument as `int`
+  and a caller in another unit took 11 runs (batch 114). When a small function keeps
+  one extra saved register across a call, check the callee's real parameter types
+  first. (3) Several parked functions now end in the same residual — two values in
+  each other's registers where the value to move is a parameter or a constant
+  address; statement order does not reach it (3 more runs on ScenePreBattle 0x2D0970
+  changed nothing). That is the next study (item 120), not more retries. (4) An item
+  step that changes a shared declaration must not run while the harness lane writes a
+  staging group of the same unit (its local copies would clash with the new header):
+  such steps go into the promotion item after that group.
 
 ## How to build / verify
 
