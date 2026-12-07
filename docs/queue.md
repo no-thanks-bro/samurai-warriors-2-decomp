@@ -56,7 +56,7 @@ Do NOT touch `staging/tu_00305AE0.c` (batch 106 is writing it; it reads
 `src/tu_00302200.c` — it works from a copy).
 Commit: `tools/commit_batch.sh build 105 "<what>" staging/tu_00302200.c staging/nonmatching/tu_00302200`.
 
-### [ ] 107 | real build | promote tu_00305AE0, tu_00236970's remainder, Field 0x18DE30
+### [x] 107 | real build | promote tu_00305AE0, tu_00236970's remainder, Field 0x18DE30
 
 Needs: 105 and 106 ticked.
 

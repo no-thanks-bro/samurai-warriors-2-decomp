@@ -17,7 +17,7 @@
  * Matched parts kept below: the two nested if / else blocks (the shared "return 0" blocks
  * after each arm), col.n = 0 before col.f0 = r, n = col.n read once, the fx index added inside
  * an inline (two addiu: + 0x10, + i * 0x48, as tu_00151020.c's FXT).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00302200/func_003037D0.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00300360/func_003037D0.c --diff
  */
 #include "common.h"
 #include "types.h"          /* Chara D_00484350, Rec240 D_004C4130, D_0039C4F0, QVec */
@@ -25,11 +25,11 @@
 #include "macros.h"         /* SPR */
 #include "MotionManager.h"  /* Eff */
 
-/* from src/tu_00302200.c */
+/* from src/tu_00300360.c (the former src/tu_00302200.c) */
 typedef enum { T304_0 } T304Idx;
 typedef struct { u8 pad[0x230]; s8 b0 : 1; s8 rest : 7; u8 pad2[0xF]; } T304Cam;
 
-/* a row of a spawner group (0x30), see src/tu_00302200.c */
+/* a row of a spawner group (0x30), see src/tu_00300360.c */
 typedef struct {
     u8 f00;
     u8 f01;
