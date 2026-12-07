@@ -279,8 +279,8 @@ typedef struct {
     PbFlMdl *f14;   /* 0x14 */
 } PbFlag;
 
-/* a gradient bar (.data D_0036D180 / 190 / 1A0) */
-typedef struct {
+/* a gradient bar (.data D_0036D180 / 190 / 1A0; the tag is in ScenePreBattle.h) */
+typedef struct PbBar {
     int x;          /* 0x0 */
     int w;          /* 0x4 */
     u8 c[5];        /* 0x8 r, g, b, top alpha, bottom alpha */
@@ -321,7 +321,7 @@ extern u8 D_0038E99E[];
 extern u8 D_0039C1B0[3];        /* .sdata colour template (func_002D7150) */
 extern int D_0039C1A8[2];       /* .sdata template (func_002D6CB0) */
 extern int D_0036D100[][4][2];  /* .data positions, 4 per kind */
-extern PbBar D_0036D180, D_0036D190, D_0036D1A0;
+/* D_0036D180 / 190 / 1A0 (PbBar): ScenePreBattle.h (batch 121) */
 extern PbPos D_0036D1B0[];      /* .data */
 extern PbPos D_0036D1F0[];
 extern PbPos D_003983F0[];      /* .rodata icon table {u, v, texture} (another unit's; 6 users) */
@@ -353,7 +353,7 @@ int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bull
 int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i of group g */
 void func_001056F0(u64 *p);
 /* func_001ADFA0: types.h (batch 77) */
-void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);
+/* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 /* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
 int func_0030C1B0(void *o);
 void func_0030C160(void *o);                    /* tu_0030C0C0 (asm): the blink object's reset */
@@ -374,12 +374,9 @@ void func_00317440(int x, int y, int r0, int r1, int z, int id, int b);
 void func_00317C40(int x, int y, int z, int r0, int r1, int f, int w, int h, u8 a, int g,
                    int id, int b0, int b1);
 void func_00317F30(int x, int y, int z, int r0, int r1, int f, u8 id, int b);
-void func_00318B50(int x, int y, int z, int a, int b, int t);
 void func_00318DB0(int x, int y, int z, int a, u8 lv);
 void func_00319220(int x, int y, int z, int a, u8 lv);
 void func_00319710(int x, int y, int z, int a, u8 lv);
-void func_0031A050(int x, int y, int c, int z, int t, int a);
-void func_0031A8D0(int x, int y, int a, int z, int i, int t);
 void func_003165C0(CpBuf *pk, void **tb, int x, int y, int w, int h, int k, PbItem *it,
                    int b0, int b1);
 void func_00316A80(CpBuf *pk, void **tb, int x, int y, int k, PbItem *it, int b);
@@ -410,7 +407,7 @@ void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);  /* 
 
 void func_002D0070(int x, int y, int k);
 void func_002D0970(int x, int y, int z, int w, u8 a, PbTeam *t);
-void func_002D1A40(void);
+/* func_002D1A40: ScenePreBattle.h (batch 121) */
 void func_002D4CE0(CpBuf *b, PbPos *t, u8 n, u8 *sel, int k);
 void func_002D5160(CpBuf *b, PbPos *t, u8 n, u8 sel, int k);
 void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c);

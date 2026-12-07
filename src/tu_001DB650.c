@@ -707,9 +707,65 @@ static inline int tdb_power(TdbGrp *g, u32 mode) {
     return g->f4C;
 }
 
-/* func_001DD0D0: NON-MATCHING (82.9% (parameters coloured first)), best attempt in nonmatching/tu_001DB650/func_001DD0D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001DB650", func_001DD0D0);
-void func_001DD0D0(TdbGrp *g, TdbUnit *l);
+/* The loop counter i (and t) are declared before n / sum: numbered first, i is removed from the
+   interference graph before n / sum are reached, so they are not deferred and keep the high
+   registers (n s3, sum s2) while the parameters g / l are deferred and get s1 / s0
+   (batch 120, docs/notes/batch120.md "The rule"). */
+//@ func_001DD0D0 0x1DD0D0
+void func_001DD0D0(TdbGrp *g, TdbUnit *l) {
+    u16 m[3];
+    u32 i;
+    TdbUnit *t;
+    u32 mode = D_004E2F70[0] & 0xC;
+    int ok;
+    int n = 0;
+    int sum = 0;
+    for (i = 0; i < 5; i++) {
+        t = g->f34[i];
+        if (t) {
+            n++;
+            if (t->f10 < 0x70) {
+                sum += tdb_power(TDB_GRP(t->f10), mode);
+            } else {
+                sum += 100;
+            }
+        }
+    }
+    ok = 0;
+    if (n > 0 && l->f74 < 3) {
+        ok = 1;
+    } else if (n >= 5) {
+        if (tdb_power(g, mode) + 200 <= sum / n) {
+            ok = 1;
+        }
+    }
+    if (!ok) {
+        g->flags &= ~2;
+        return;
+    }
+    g->flags |= 2;
+    g->f50 = 0x1C20;
+    if (l->flags & 0x20000) {
+        return;
+    }
+    m[0] = 7;
+    m[1] = l - TDB_UNITS;
+    if (l->flags & 0x200) {
+        m[2] = 1;
+    } else {
+        m[2] = 0;
+    }
+    func_002484A0(m, 3, 0);
+    if (l->flags & 0x400) {
+        if (l->f74 > 1) {
+            if (tdb_power(g, D_004E2F70[0] & 0xC) + 300 > sum / n) {
+                return;
+            }
+        }
+        m[0] = 8;
+        func_002484A0(m, 3, 1);
+    }
+}
 
 //@ func_001DD380 0x1DD380
 int func_001DD380(TdbUnit *u, TdbUnit *t) {

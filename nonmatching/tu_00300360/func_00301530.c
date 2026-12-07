@@ -7,6 +7,9 @@
  * Tried (all 11 or 14 bad): every order of dep / d / vn / e; e or vn declared in the
  * if blocks; vn reused for the energy; dep first used for pl.w (a later web); d computed
  * as d = ...; d -= pl.w.
+ * Batch 121 (batch 120's deferral lever, one run): the 24 orders of dep / d / vn / e with the
+ * second inner product (ip) and func_00300C80's result (m) as named FP locals declared before or
+ * after them (48 forms): 11 or 14 bad, no move - the lever does not reach it.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_00301530.c --short
  */
 //@ func_00301530 0x301530

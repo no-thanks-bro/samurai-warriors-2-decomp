@@ -45,4 +45,12 @@ void func_002DAD00(struct CpBuf *pk, struct CpBuf *b, u8 k);
 void func_002DB390(struct CpBuf *pk, struct PbFiles *f, u8 k, int p);
 void func_002DB870(void);
 
+/* (batch 121) tu_002BBF00.c's pre-battle windows: the gradient bar (PbBar, the defining unit's type
+   as a tag), the background tiles (asm, parked) and the gauge */
+struct PbBar;
+void func_002CFE10(int x, int y, int z, int k, u8 alpha);
+void func_002D17C0(struct PbBar *b);
+void func_002D1A40(void);                       /* asm (parked) */
+extern struct PbBar D_0036D180, D_0036D190, D_0036D1A0;
+
 #endif /* SCENEPREBATTLE_H */

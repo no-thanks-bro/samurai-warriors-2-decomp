@@ -23,7 +23,7 @@ Next free batch number: **129**.
 
 ## Real-build lane
 
-### [ ] 121 | real build | apply the pair study, promote tu_002488C0, tu_002BBF00's small functions
+### [x] 121 | real build | apply the pair study, promote tu_002488C0, tu_002BBF00's small functions
 
 Needs: 122 ticked.
 

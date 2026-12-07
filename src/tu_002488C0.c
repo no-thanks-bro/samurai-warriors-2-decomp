@@ -1,4 +1,4 @@
-/* tu_002488C0: 0x2488C0-0x24A2C0 (20 functions). Staging file (batch 122).
+/* tu_002488C0: 0x2488C0-0x24A2C0 (20 functions). Written in staging (batch 122), promoted in batch 121.
    A character's attack-element effects: one record per character (D_0059AB28[143], index =
    the character's slot c->f14E / its D_00484350 index) holds the flag word of the last update
    (f08), the effect objects this unit started for each element slot (f1C[13], effect.c's

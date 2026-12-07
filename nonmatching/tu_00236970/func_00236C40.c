@@ -5,7 +5,10 @@
  * Exact: tail / i / n (declared i, n, tail: i s4, tail s3). Left: the two strength-reduction
  * IVs - the entry offset i * 16 and the node pointer s + i * 16 - are in s0 / s1, the original
  * s1 / s0. No effect: the order of the entry and node expressions (named e first or after p),
- * TU_ENTS; worse: a real offset variable `o += 16` (10-22 bad), &s->n[i] unnamed (25-30 bad). */
+ * TU_ENTS; worse: a real offset variable `o += 16` (10-22 bad), &s->n[i] unnamed (25-30 bad).
+ * Batch 121 (batch 120's deferral lever, one run): the 24 declaration orders of i / n / tail / p
+ * (p at block scope): best 4 bad (as before), others 9-12 - both IVs are compiler values, so
+ * declaration order does not reach them. */
 //@ func_00236C40 0x236C40
 //== best
 void func_00236C40(TuSet *s, XY8 *to) {

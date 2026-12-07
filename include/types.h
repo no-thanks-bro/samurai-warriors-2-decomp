@@ -882,6 +882,11 @@ int func_00323850(int a, u8 b);             /* price, tu_00323850, asm (ScenePre
 int func_003238C0(int a, u8 b);             /* tu_00323850, asm */
 void func_0031DC50(int i, int x, int y, int z, int k, u8 alpha);     /* tu_0031D9C0, asm; u8 alpha (batch 77: SceneCharaSel 0x2AB6A0 needs it, every other caller passes 0x80) */
 void func_0030B610(void *buf, int x, int y, int k, int a, int c, f32 sc);  /* text, tu_0030B0B0, asm */
+/* batch 121 (tu_002BBF00.c; each moved from ScenePreBattle.c's local copy) */
+void func_00310390(int x, int y, int z, int w, int h, int alpha, int k);   /* tu_00310390, asm */
+void func_00318B50(int x, int y, int z, int a, int b, int t);   /* the rank-page draws, asm */
+void func_0031A050(int x, int y, int c, int z, int t, int a);
+void func_0031A8D0(int x, int y, int a, int z, int i, int t);
 extern char *D_00397810[];                  /* .rodata string pointer table (tu_002F9D10's range) */
 /* the message table (StatePreBattle.c's .rodata; saveload.c, SceneMugenSel.c): entries 0..0x2D
    have a second copy 0x2E entries later. const: saveload.c func_003205E0 hoists its loads */
