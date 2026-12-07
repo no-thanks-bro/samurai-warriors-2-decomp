@@ -8,6 +8,8 @@ Queue item 107. Written as the batch goes; the summary is updated at each commit
   (0x300360-0x30B0B0, 201 functions) are one C unit `tu_00300360`. **sha1 OK at the first
   build as one unit** - the wide merge works, no fall-back needed. Progress unchanged
   (26.438%, 1671 functions); C files 71 -> 69 (three old C units became one).
+- Part 2: the 16 matched functions of `staging/tu_00305AE0.c` and func_00300360 (C, static) in
+  the unit, func_00302500 static; func_00306150 parked (94.3%). 17 functions, 0x1C70 bytes.
 
 ## 1. The merge (part 1)
 
@@ -38,3 +40,40 @@ Queue item 107. Written as the batch goes; the summary is updated at each commit
 - `nonmatching/tu_00302200/` -> `nonmatching/tu_00300360/` (func_003037D0.c, standalone, still
   98.2% in `tools/check_parked.sh`). `src/tu_00300B80.c` and `src/tu_00302200.c` deleted.
 - Harness: 69 / 69 MATCH, `--data` clean; `ninja`: sha1 OK.
+
+## 2. tu_00305AE0 promoted into the unit (part 2)
+
+`staging/tu_00305AE0.c` (batch 106) merged into `src/tu_00300360.c` by a script (the staging
+file's types / data / prototypes / functions into the unit's lists, the copies dropped):
+**16 functions** of 0x305AE0-0x3077F0 (0x1BF0 bytes) plus **func_00300360 (0x80) from C**, all
+MATCH without a code change; func_00306150 stays `INCLUDE_ASM` (parked 94.3%, moved to
+`nonmatching/tu_00300360/func_00306150.c`, still standalone, still 94.3%). Harness 86 / 86 MATCH,
+`--data` clean, `ninja` sha1 OK at the first build.
+
+- **func_00300360** (the first function of the file): `static f32 func_00300360(f32 lo, f32 hi)
+  { return lo + (hi - lo) * (f32)t302_rand() / 65535.0f; }` - batch 106's copy, MATCH. Its
+  `INCLUDE_ASM` callers (0x3037D0, 0x307DD0's group, 0x30AAD0's group) link to the static.
+  `t302_rand` moved up from the middle of the file into the helpers (an inline used before its
+  definition becomes a real call), the old global prototype of func_00300360 dropped.
+- **func_00302500** `static` (callers 0x3031A0 and the staging 0x306540 only).
+- Linkage of the staging functions as batch 106 listed: static 0x306070, 0x3062F0, 0x306540,
+  0x3065E0, 0x306990, 0x3069D0, 0x306D20, 0x306F50, 0x307250; global 0x305AE0 (its address is in
+  the asm `.rodata` table D_003981A0 - stays global while that table is asm), 0x305F50, 0x305FA0,
+  0x306270, 0x306280, 0x3074B0, 0x307650.
+- Copies dropped: T304Idx, T304Cam, ActSlot, T302Hdr, T302Fx (the unit's own), T305XZ ->
+  T302XZ, t305_max -> t302_max, t305_abs -> fabsf_ee, t305_rand -> t302_rand, t305_stage ->
+  t302_stage, the func_00300360 / func_00302500 copies, the second OBJ_POS, the local prototypes
+  of func_00301A30 / func_00300B40 (C in this file: the three calls cast to `PQ301 *` / `Mat *`).
+  **T305ORec -> T302ORec**: T302ORec is now `{ u8 pad[0x10]; T305Box box; }` (the box type kept
+  its staging name), the two old users read `r->box.b.y - r->box.a.y` (same code). Kept as unit
+  helpers: SPR_C0, t305_fx (the FXT-style index inline; the unit had none).
+- `#include "SecretsScene.h"` (func_001FA700, same type as the old local prototype, which is
+  dropped). The other new prototypes stay local, with the conflicts batch 106 named:
+  func_001B4BD0 (here `int (Eff *, T305Hit *, QVec *, QVec *)`, Bullet.c defines `void (Bullet *,
+  Hit *, BulletVec *, int)`), func_001FCE50 (here `int (int)`, StgTexture.c defines `int (void)`;
+  this caller sets a0 = 0), func_0024F8B0 / func_0024F9B0 `(u16, QVec *)` (asm owner).
+- `staging/tu_00305AE0.c` deleted (and its `staging/nonmatching/` directory).
+- Guide: §6 block "tu_00300360 = 0x300360-0x30B0B0, action type 15" (batch 106's idioms: static
+  same-file callee, reverse .bss order = one file, T304Idx `b test`, for-init order, f20 / f21
+  loop constants, u16 prototype, switch without default, box pointer, list-init loop); §9 the
+  wide merge recipe; the batch 101 line names the new file.

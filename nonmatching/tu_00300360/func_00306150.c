@@ -12,8 +12,9 @@
  * initialised at the declaration or in the for, while loop), an up-counting index (i < size /
  * 96, with data += 96, data + i * 96 or ((T305Area *)data)[i]), the parameter typed T305Area *,
  * index stores &D_005EBD30[D_0039C7B8] instead of p.
- * This file carries a copy of the staging unit's types and helpers so it compiles alone.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_00305AE0/func_00306150.c --diff
+ * This file carries a copy of the (batch 106 staging) types and helpers so it compiles alone;
+ * the unit is src/tu_00300360.c since batch 107.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00300360/func_00306150.c --diff
  */
 
 #include "common.h"

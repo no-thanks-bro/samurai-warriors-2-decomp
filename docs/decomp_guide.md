@@ -2702,7 +2702,8 @@ MATCH in 12 runs (84.8% at the first compile; region-wise templates with `tools/
   defined earlier in the SAME source file, so our unit split cuts one file in two. tu_00304880
   0x304AB0 MATCHES when func_003024E0 (tu_00302200) is pasted in front of it as a static C
   function. **Done in batch 101**: the map's tu_00302200 / tu_00304700 / tu_00304880 are one C
-  unit `src/tu_00302200.c` (0x302200-0x305AE0; one `units.csv` row, the three `file_map.csv`
+  unit `src/tu_00302200.c` (0x302200-0x305AE0; since batch 107 part of `src/tu_00300360.c`,
+  0x300360-0x30B0B0; one `units.csv` row, the three `file_map.csv`
   `.text` rows joined, the `.bss` row renamed, `functions.csv` tu_name updated; sha1 OK at the
   first build), func_003024E0 is static C there and 0x304AB0 matches. Merging two map units
   into one C file is just that: the INCLUDE_ASM lines in address order, `git mv` of the C file.
@@ -2939,6 +2940,42 @@ second compile; the rest:
   counter and y registers swapped (96-98%); `s16 y` adds `dsll32 / dsra32`.
 - `func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n)` (tu_0030C0C0, asm: the blink
   object's parameters; the float goes to f12 whatever its place) and `func_0030C160(void *o)`.
+
+**tu_00300360 = 0x300360-0x30B0B0, action type 15 at 0x305AE0 (batch 106 staging, promoted in
+batch 107; docs/notes/batch106.md, batch107.md)** - batch 107 merged the file map's 24 units
+tu_00300360 ... tu_0030AAD0 (three of them C units) into one C unit: sha1 OK at the first
+build (guide §9: a wide merge works when the `INCLUDE_ASM` lines stay in address order).
+- *A same-file callee keeps the caller's registers only when it is `static`* (confirmed directly):
+  C copies of func_00300360 / func_00302500 above their callers changed nothing while global;
+  `static`, 0x305AE0 went 63.8% -> MATCH, 0x306540 89.7% -> MATCH and 0x3065E0 kept t in t1.
+  So when an original keeps a1..t1 / f-registers across a `jal` into another map unit, that
+  callee is static in the same file - and every caller of it is in that file too (the evidence
+  for the merge: func_00300360's callers reach to 0x30AAD0).
+- *Reverse `.bss` / `.sbss` order = one file*: from 0x302200 to 0x30B0B0 the units' data lie in
+  reverse text order (MWCC emits a file's .bss / .sbss in reverse declaration order); the
+  neighbours on both sides are in forward order.
+- *`T304Idx` (enum) counter = loop entered with `b test`, no strength reduction*: the addresses
+  derived from the index are recomputed each pass (0x306D20 player records, 0x306F50 part
+  records). With `int` / `u32` MWCC rotates the loop and adds pointer IVs.
+- *The second for-init expression lands after the counter*: `for (i = 0, e = h->e; ...)` puts e's
+  init after `i = 0` / in the guard's delay slot; a separate `e = h->e;` before the loop goes
+  first (0x306070); 0x307250 also needed `n = h->f4` inside the for.
+- *Loop constants in f20 / f21*: locals assigned once before the loop, at the right statement
+  position (0x306F50: before `en = ...`; after it the constant's lui goes to v0, not v1).
+- *A `u16` parameter in the prototype avoids a re-extension*: with `int id` MWCC emitted `andi a0,
+  s2, 0xFFFF` before the second call although s2 was already zero-extended (func_0024F8B0 /
+  func_0024F9B0).
+- *A switch without `default`* gives the out-of-range path `b epilogue` with `v0 = 0` in the
+  delay slot and lets the case bodies fall into the shared return (0x3074B0); `default: return
+  0;` gives the bodies their own return stubs (+4 insns).
+- *Box pointer `T305Box *b = &h->box`* gives `addiu a0, v0, 0x10; addiu v0, a0, 0x10` (one base,
+  second address from the first); `&h->box.b` / `&h->box.a` give two addiu from v0.
+- *Linked-list init as a loop*: three `w[k].next = &w[k + 1]` statements fold each offset into
+  `%lo(D + k * size)`; `for (i = 0; i < 3; i++) w[i].next = &w[i + 1];` keeps one base (0x305F50).
+- Declaration-order permutations of 4-5 block locals in one `gen_variants.py` run (20 / 120
+  versions, `-j 8`) settled 0x3069D0 / 0x306F50 in one run each.
+- Open: func_00306150 (94.3%): the original divides the size parameter in a1 directly, ours
+  copies a1 to s2 first (`nonmatching/tu_00300360/func_00306150.c`).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
@@ -3286,4 +3323,11 @@ renamed. Asm units follow automatically (configure.py reads the map). For a C un
   then writes a fresh one and the C functions are pasted back over their lines.
 - Splitting a real file in two at a map boundary still matches (data order is kept);
   merging two units into one C file also works as long as the INCLUDE_ASM lines stay in
-  address order.
+  address order. Batch 107 merged 24 map units (three of them C) into one C unit
+  `tu_00300360` this way, sha1 OK at the first build: one `units.csv` row; configure's fresh
+  skeleton for the new range (old C files moved away first) as the order reference; the old C
+  bodies in address order with their `INCLUDE_ASM` paths renamed; one copy of each clashing
+  type / prototype; the file map's `.text` rows joined, its data rows renamed / split (configure
+  reads only the `.text` rows), `config/functions.csv`'s tu_name set for the range
+  (`docs/notes/batch107.md`). A static function in C may be called by `INCLUDE_ASM` functions of
+  the same unit (the `jal` links to the local symbol).
