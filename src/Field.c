@@ -1,6 +1,7 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 41/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2,
-   batch 97: +1, 0x18CF00 - with func_0018CEA0 / 0x18CEC0 / 0x18CEE0 made static).
+   Status: 42/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2,
+   batch 97: +1, 0x18CF00 - with func_0018CEA0 / 0x18CEC0 / 0x18CEE0 made static; batch 109:
+   +1, 0x18DE30).
    Parked (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018D840 (86.8%),
    func_0018C9A0 (85.4%), func_0018E410 (95.3%), func_0018D230 (36.0%).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
@@ -449,7 +450,162 @@ void func_0018DD90(StageHdr *h)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018DE30);
+/* an entry of the FLD_TBL u16 tables: route length (0xFFF = none) and first step */
+typedef struct {
+    u16 d : 12;
+    u16 k : 4;
+} FldDist;
+/* a neighbour test of D_0037C460 (as tu_00236970's TuFn) */
+typedef struct {
+    int (*fn)(StageHdr *h, u8 *a, u8 *b, int arg);
+    int arg;
+} FldFn;
+extern u16 D_003775D0[];            /* .rodata cost per direction */
+extern int D_0037C410[];            /* .rodata direction of neighbour k (-1 / >= 8: a test) */
+extern FldFn D_0037C460[11];        /* .rodata the 11 neighbour tests */
+
+/* func_0018DE30 (batch 109): Dijkstra from the record rec over table j - fills its FLD_TBL row
+   with the route length to every record and the first step k (neighbour 1-10 of D_0037C410 /
+   D_0037C460), with a binary heap of record indices (heap) and their heap slots (pos, 0xFF =
+   not queued). Cost: D_003775D0[dir] for an open side (mask bit of j), + 0x100 for a side with
+   bit 0 only, 2 through a neighbour test. What it needed: the FldJ counter written `kk <= 10`
+   (keeps the constant-init guard like `< 11`, but the bottom test is `slti at` - `< 11` gives
+   `slti v0`), the sift-down child index as an int `c` set from `(u8)(i * 2 + 1)`, the table
+   entry through a pointer set before the cell store, `cnt--` after the popped entry is read,
+   and `p = pos[ni]` read before the row store. */
+//@ func_0018DE30 0x18de30
+void func_0018DE30(StageHdr *h, void *rec, int j)
+{
+    u8 idx;
+    u8 mask;
+    u16 *row;
+    u8 *heap;
+    u8 *pos;
+    u8 cnt;
+    FldDist *e;
+    u16 d;
+    u16 k;
+    FldJ kk;
+    idx = (FldCell *)rec - (FldCell *)h->f50;
+    row = FLD_TBL(h, j) + idx * h->f54;
+    mask = D_003775E0[j];
+    heap = func_00102D00(h->f54);
+    pos = func_00102D00(h->f54);
+    cnt = 0;
+    func_00118950(row, h->f54 * 2, 0xFF);
+    func_00118950(pos, h->f54, 0xFF);
+    pos[idx] = 0;
+    heap[0] = idx;
+    cnt++;
+    e = (FldDist *)&row[idx];
+    e->d = 0;
+    e->k = 0;
+    while (cnt > 0) {
+        u8 top = heap[0];
+        FldCell *cur;
+        e = (FldDist *)&row[top];
+        cur = (FldCell *)h->f50 + top;
+        d = e->d;
+        k = e->k;
+        pos[top] = 0xFF;
+        cnt--;
+        if (cnt > 0) {
+            u8 last = heap[cnt];
+            u8 i = 0;
+            int c;
+            u16 ld = ((FldDist *)&row[last])->d;
+            heap[0] = last;
+            c = i * 2 + 1;
+            while (c < cnt) {
+                u8 ci = c;
+                u8 cn = heap[ci];
+                u16 cd = ((FldDist *)&row[cn])->d;
+                if (c < cnt - 1) {
+                    u8 c2 = c + 1;
+                    u8 cn2 = heap[c2];
+                    u16 cd2 = ((FldDist *)&row[cn2])->d;
+                    if (cd2 < cd) {
+                        ci = c2;
+                        cn = cn2;
+                        cd = cd2;
+                    }
+                }
+                if (cd >= ld) {
+                    break;
+                }
+                heap[i] = cn;
+                pos[cn] = i;
+                i = ci;
+                c = (u8)(i * 2 + 1);
+            }
+            heap[i] = last;
+            pos[last] = i;
+        }
+        for (kk = 1; kk <= 10; kk++) {
+            int dir = D_0037C410[kk];
+            FldCell *nb;
+            u16 cost;
+            if (dir >= 0 && dir < 8) {
+                u8 b = cur->f18[dir];
+                u8 c2[2];
+                if (b & mask) {
+                    cost = D_003775D0[dir];
+                } else if (b & 1) {
+                    cost = D_003775D0[dir] + 0x100;
+                } else {
+                    continue;
+                }
+                *(u16 *)c2 = cur->f0->f4;
+                c2[0] = c2[0] + D_003772E0[dir];
+                c2[1] = c2[1] + D_00377300[dir];
+                nb = fld_cell(h, c2);
+            } else {
+                u8 c3[2];
+                FldFn *t;
+                t = &D_0037C460[kk];
+                *(u16 *)c3 = cur->f0->f4;
+                if (!t->fn(h, c3, c3, t->arg)) {
+                    nb = NULL;
+                } else {
+                    nb = fld_cell(h, c3);
+                }
+                if (nb == NULL) {
+                    continue;
+                }
+                cost = 2;
+            }
+            {
+                u16 nd = d + cost;
+                u8 ni = nb - (FldCell *)h->f50;
+                FldDist *ne = (FldDist *)&row[ni];
+                if (nd < ne->d) {
+                    u8 p;
+                    p = pos[ni];
+                    ne->d = nd;
+                    ne->k = (cur == rec) ? kk : k;
+                    if (p == 0xFF) {
+                        p = cnt;
+                        cnt++;
+                    }
+                    while (p > 0) {
+                        u8 par = (p - 1) / 2;
+                        u8 pn = heap[par];
+                        if (((FldDist *)&row[pn])->d < nd) {
+                            break;
+                        }
+                        heap[p] = pn;
+                        pos[pn] = p;
+                        p = par;
+                    }
+                    heap[p] = ni;
+                    pos[ni] = p;
+                }
+            }
+        }
+    }
+    func_00102E90(heap);
+    func_00102E90(pos);
+}
 
 /* PARKED: nonmatching/Field/func_0018E410.c (95.3%, prologue scheduling; batch 90: FldJ j, no pragma) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018E410);

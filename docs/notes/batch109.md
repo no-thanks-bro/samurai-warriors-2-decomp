@@ -6,6 +6,7 @@
   written as a template, **MATCH** in 11 runs. 5 functions of the unit are still asm
   (0x2CF4C0, 0x2D0970, 0x2D1A40, 0x2D5580, 0x2D9EA0).
 - tu_00236970: **0x2391A0** (0x2C0) written from scratch, **parked at 97.1%** (register colour).
+- Field: **0x18DE30** (0x5E0, Dijkstra with a binary heap) **MATCH** in 4 runs (template).
 - tu_002BBF00 0x2C04C0 is **not a twin** of 0x2D3850 (queue item step 2 was wrong), and 0x2391A0
   is **not a stamp** of 0x238E80 — see "For the next review".
 - Guide §6: new blocks "Matrix template copy" (batch 108's forms) and "ScenePreBattle 0x2D3850"
@@ -17,6 +18,7 @@
 | ScenePreBattle 0x2D48F0 | 0x3F0 | 1 check | MATCH (fix file applied) |
 | ScenePreBattle 0x2D3850 | 0x10A0 | 11 | MATCH |
 | tu_00236970 0x2391A0 | 0x2C0 | 8 | parked, 97.1%, 5 bad |
+| Field 0x18DE30 | 0x5E0 | 4 | MATCH |
 
 ## Item 1: batch 108's fix file
 
@@ -83,6 +85,34 @@ should come first feeds the block's own branch".
 
 `src/tu_00236970.c` keeps its `INCLUDE_ASM` line; a forward declaration of the static
 func_002394F0 was added above it (the parked file needs it; harmless).
+
+## Field 0x18DE30 (0x5E0): MATCH in 4 runs
+
+Template `scratch_109/tde30.c` (git-ignored), 6 / 96 / 64 / 45 versions per run. Dijkstra from
+record `rec` over table j: fills its FLD_TBL row with route length and first step (FldDist
+`{ u16 d : 12; u16 k : 4; }`, the type of the parked 0x18E410) using a binary heap of record
+indices and a slot array (`pos`, 0xFF = not queued); neighbours 1-10 of `D_0037C410` (a direction
+0-7: cost `D_003775D0[dir]` when the side has the mask bit of j, + 0x100 with bit 0 only) or of
+the test table `D_0037C460` (cost 2). Unit-local additions: `FldDist`, `FldFn` (= tu_00236970's
+TuFn), externs `D_003775D0`, `D_0037C410`, `D_0037C460`. Run 1: 80.7% (structure right, 374 =
+374 instructions). What closed it:
+- the sift-down child index `c` as an **int** set from `(u8)(i * 2 + 1)` (the original: `addiu
+  t2, zero, 1` at the start, `andi t2, a3, 0xFF` at the bottom); the child test `c < cnt - 1`;
+- `c2[0] = c2[0] + D_003772E0[dir]` (`+=` narrowed the table loads to `lbu`);
+- the test table entry through a pointer set **before** the cell store (`t = &D_0037C460[kk];
+  *(u16 *)c3 = cur->f0->f4; t->fn(h, c3, c3, t->arg)` - the `sh` lands in the `jalr` delay slot);
+- `p = pos[ni]` read before the row store; `row` computed before `mask`; at the loop top the
+  entry before the record pointer and `cnt--` last;
+- **the FldJ counter written `kk <= 10`** (new, guide §6 "Loop pragmas as plain C"): `kk < 11`
+  gave the same guard but a bottom test `slti v0`; the original's bottom test is `slti at`.
+  `#pragma opt_propagation off` instead of the enum: 190 bad.
+
+## What remains
+
+- Item 109's last entries not reached (tool budget): tu_00236970 0x238A50, 0x237EE0, 0x237A90.
+- Field.c: 42/50 C. Asm: 0x18E700 (0x370), 0x18F590 (0x310, uses D_0037C460 like 0x18DE30 -
+  a good next one), 0x18FF00 (0x320) and the five parked ones.
+- ScenePreBattle: 0x2CF4C0, 0x2D0970, 0x2D1A40, 0x2D5580, 0x2D9EA0.
 
 ## For the next review
 

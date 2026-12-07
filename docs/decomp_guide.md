@@ -2518,6 +2518,10 @@ not the loop's form. Every loop pragma of the matched C units is replaced by the
   0x100000;` stays a register value (ObjAction 0x2BA650's early `lui` mask). Not for u8 / u16
   counters (an enum has no `andi 0xFF`). One enum type per unit, with its types (`AmbSlot`,
   `FldJ`, `StgSlot`, `OaIdx`); the names are ours - the original's cannot be told.
+  *The bottom test's register* (batch 109, Field 0x18DE30): an enum loop written `k < 11` puts
+  its bottom compare in a GPR (`slti v0, s0, 0xB; bnez v0`, as in 0x18DD90 / 0x190350); written
+  `k <= 10` it is `slti at, s0, 0xB; bnez at` - same guard (`slti at`), same everything else. A
+  guarded, un-reduced loop whose bottom test uses `at`: write the bound with `<=`.
 - **(B) An index with a signedness conversion = `opt_strength_reduction off` for that one
   access**: `A[(int)j]` for a u32 j, `A[(u32)i]` / `(u32)i * 0x1600` for an int i (or an inline
   whose parameter has the other signedness) - that access is recomputed each iteration, the others
