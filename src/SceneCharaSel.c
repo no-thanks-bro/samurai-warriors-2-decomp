@@ -11,8 +11,8 @@
    batch 77 from batch 76's fix), func_002AA470 (0x730 VU0, batch 81 from batch 80's fix), the
    phase switch func_002ADEE0 (0x1440), func_002A9CB0 (0x7C0 VU0, both batch 85) and
    func_002A9410 (0x8A0, batch 101); 3 parked (func_002AF680 0x190 95.0%, func_002AD970 0x570
-   99.4%, func_002AABA0 0xB00 97.7% batch 83); 1 large one not attempted (func_002AC6E0 0xE40
-   VU0). No statics, no pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
+   99.4%, func_002AABA0 0xB00 97.7% batch 83, func_002AC6E0 0xE40 VU0 68.5% batch 111). No
+   statics, no pragmas. The parked attempts are in nonmatching/SceneCharaSel/.
 
    Data (docs/notes/batch70.md):
      .bss    0x5C1B00-0x5C1CF8 D_005C1B00 (CsWork; the file map's .bss row starts at 0x5C1BF8,
@@ -21,7 +21,9 @@
      .sbss   0x39C710 / 0x39C714 (u8)
      .rodata jtbl_0038DB20 (func_002ADEE0's switch, batch 85) and "SceneCharaSel.c" D_0038DB80
              (C literal; its only user is func_002AF330); config/units.csv range
-             0x38DB20-0x38DB90 */
+             0x38D8F0-0x38DB90 since batch 111 (was 0x38DB20-0x38DB90): it also holds the jump
+             tables of func_002AC6E0 (jtbl_0038D8F0 / 0x38D960) and func_002AD970 (0x38D9D0 /
+             0x38DA40 / 0x38DAB0), both still asm (splat moves them into their .s files) */
 
 #include "common.h"
 #include "macros.h"
@@ -743,6 +745,8 @@ void func_002AC540(void)
     D_0047C0CB[0] = 0x80;
 }
 
+/* func_002AC6E0: NON-MATCHING (68.5%, batch 111: structure and frame exact, the first loop's
+   register allocation open), best attempt in nonmatching/SceneCharaSel/func_002AC6E0.c */
 INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AC6E0);
 
 /* step forward (phase 0xF: the choice; 9 / 0xA / 0xD / 0xE / 0x10: the character list) */

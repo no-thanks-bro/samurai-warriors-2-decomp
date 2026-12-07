@@ -135,7 +135,8 @@ typedef struct {
    (slti / beqz before the first pass; batch 97) */
 typedef enum { TU_E0 } TuE;
 
-extern u8 D_003775E0[];         /* .rodata bit masks (Field.c) */
+extern const u8 D_003775E0[];   /* .rodata bit masks (Field.c); const lets func_00238A50 hoist its
+                                   load out of the whole loop (batch 111, all functions unchanged) */
 extern int D_0037C410[];        /* per direction */
 extern int D_0037C150[][16];    /* [direction][k] next direction, 0..10 */
 int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);     /* Field.c */
@@ -540,6 +541,8 @@ INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002384D0);
    nibble pass; its head lists the declarations it needs) */
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238780);
 
+/* PARKED: nonmatching/tu_00236970/func_00238A50.c (86.5%, batch 111: breadth-first fill of the
+   blk / out tables; registers and frame exact, two scheduling spots left) */
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238A50);
 
 /* plan route r from .. to: straight when the goal is visible, else through the entries of one

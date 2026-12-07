@@ -3126,6 +3126,28 @@ docs/notes/batch110.md)** - 48 functions, 34 at the first compile of the whole f
 - A same-file static whose address is passed (func_001907E0's callback) before its definition:
   a forward `static` declaration matched, no reordering needed (0x307830 / 0x307A20 / 0x307E00).
 
+**SceneCharaSel 0x2AC6E0 / tu_00236970 0x238A50 (batch 111; docs/notes/batch111.md; both
+parked, 68.5% / 86.5%)**
+- *A counter initialised to 0 that the original keeps in an s-register* (`andi a0, s0, 0xF`,
+  `sll v1, s0, 3` where ours has `andi a2, zero, 0xF`): `int k = 0` is copy-propagated; the
+  chained `k = tail = 0;` (with `head = 0;` as its own statement, so the loop guard still folds
+  to `beqz tail`) keeps it (0x238A50: 38% -> 41%).
+- *A u8 local that the original keeps in fp is spilled to a byte home in ours* (`sb / lbu 0xE0`,
+  frame 0x10 bigger): make it `int` and write the `(u8)` at the assignment, `m = (u8)((e -
+  base) / 16);` (0x238A50: 41% -> 45%; the same mechanism as the `u8 sel` note of 0x2ABF20).
+- *A .rodata table load hoisted out of an outer loop that contains a call* (`lbu s0,
+  %lo(D_x)` before the loop): the extern must be `const`. Ours reloaded it each outer pass
+  (hoisted only out of the inner loop, into a t-register) and the s-registers shifted by one.
+  A `(const u8 *)` cast at the use does nothing; change the unit's extern and run the whole
+  unit (0x238A50: 45% -> 57%; with the next point 82%).
+- *A cell-entry base loaded once before an inner loop and spilled with `sq`* (`lw a3, 4(n);
+  addu v1, a3, m * 16; sq v1, 0xA0`): `ne = (TuEnt *)n->f4 + m;` (block-local, assigned before
+  the loop) and `&ne->fl[j]` inside. The `TU_ENTS(n)` array-index macro reloads `n->f4` in each
+  pass (the opposite of 0x236B30, where that reload is the original's).
+- *A vu0 call written inside a static inline is a `jal`* (vu0.h says so; 0x2AC6E0's Bezier
+  `vu0ApplyMatrix` again): write it in the function body; `m2 = m;` (a by-value 4-row copy, lq/sq
+  x 4) declared last gives the original's frame.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
