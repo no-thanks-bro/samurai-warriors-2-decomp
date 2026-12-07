@@ -4,6 +4,7 @@
 #include "types.h"
 #include "Field.h"     /* StageHdr, FldInfo, FldCell (the stage cell grid) */
 #include "macros.h"    /* MIN / MAX */
+#include "tu_0018C480.h" /* func_0018C7C0 / func_0018C8C0 */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) Vec;
 typedef struct { f32 x, y; } __attribute__((aligned(8))) XY8;   /* ld/sd copy */
@@ -140,6 +141,8 @@ extern const u8 D_003775E0[];   /* .rodata bit masks (Field.c); const lets func_
 extern int D_0037C410[];        /* per direction */
 extern int D_0037C150[][16];    /* [direction][k] next direction, 0..10 */
 int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);     /* Field.c */
+/* func_0018FB60: Field.h; func_0018C7C0 / func_0018C8C0: tu_0018C480.h (batch 113) */
+void func_00191510(XY8 *d, Vec *pos);   /* tu_00191160 (asm; tu_001DB650.c / tu_00300360.c have local copies with their own x / z pair types) */
 
 /* a cell's 16-byte entries (FldCell f4) read as word 1 of the cell: the original keeps &c->f4
    in a register across a loop and reloads through it - only an array-index form does that
@@ -726,7 +729,114 @@ int func_00239890(TuNav *n, XY8 *from, XY8 *to)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239920);
+/* abs.s (fabs_bits of vu0.h is the integer form) */
+static inline f32 tu_fabs(f32 x)
+{
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* |x| < 0.0001 written as !(0.0001 <= |x|): the materialised 0 / 1 and its `xori` */
+static inline int tu_near(f32 x)
+{
+    return !(0.0001f <= fabs_bits(x));
+}
+
+/* the walker moves from start to p unless the cells of start and p are neighbours that the
+   field blocks (func_0018FB60): start = p, or start.x = 0 (stopped) */
+static inline int tu_reach(TuNav *n, XY8 *p)
+{
+    u8 a[2];
+    u8 b[2];
+    /* the caller tested start.x already; the original loads it again (volatile, guide §6
+       "Re-reads": nothing lies between the two reads) */
+    a[0] = (int)*(volatile f32 *)&n->start.x / 5000;
+    a[1] = (int)n->start.y / 5000;
+    b[0] = (int)p->x / 5000;
+    b[1] = (int)p->y / 5000;
+    if (func_0018C8C0(a, b) == 1 && func_0018FB60(a, func_0018C7C0(a, b), n->r.fA) == 0) {
+        n->start.x = 0.0f;
+        return 0;
+    }
+    n->start = *p;
+    return 1;
+}
+
+/* (tu_00210220) one step of the walker: start moves towards the route's current entry by f24
+   (<= 1: a fraction, re-planned; else counted down), out = the new start; 0 = stopped */
+//@ func_00239920 0x239920
+int func_00239920(TuNav *n, XY8 *out)
+{
+    u8 *cur;
+    int go;
+    int ok;
+    XY8 w;
+    XY8 p;
+
+    if (n->start.x == 0.0f) {
+        return 0;
+    }
+    cur = n->r.cur;
+    if (cur == NULL) {
+        ok = tu_reach(n, &n->r.pos);
+    } else {
+        p = *(XY8 *)cur;
+        go = 1;
+        if (n->f24 <= 1.0f) {
+            TuRoute tmp;
+            Vec a;
+            Vec b;
+            Vec d;
+            func_001914B0(&a, &n->start);
+            func_001914B0(&b, &p);
+            vu0SubVector(&d, &b, &a);
+            vu0ScaleVector(&d, &d, n->f24);
+            vu0AddVector(&b, &a, &d);
+            func_00191510(&p, &b);
+            tmp.fA = 0;
+            if (func_00239830(&tmp, &p, &n->r.pos)) {
+                if (cur == tmp.next) {
+                    if (tu_near(n->f24 - 1.0f)) {
+                        n->f24 = 1.0f;
+                    } else {
+                        n->f24 = n->f24 / (1.0f - n->f24);
+                        go = 0;
+                    }
+                } else {
+                    int done;
+                    n->f24 = n->f20;
+                    done = 0;
+                    if (tmp.next) {
+                        XY8 q = *(XY8 *)tmp.next;
+                        if (tu_near(tu_fabs(q.x - p.x) + tu_fabs(q.y - p.y))) {
+                            n->f24 += 1.0f;
+                            done = 1;
+                        }
+                    }
+                    if (!done) {
+                        func_00118E30(n, &tmp, 0x20);
+                    }
+                }
+            } else {
+                n->start.x = 0.0f;
+                return 0;
+            }
+        } else if (n->f20 != 0.0f) {
+            n->f24 -= 1.0f;
+        }
+        if (go && !func_00239860(&n->r, &w)) {
+            n->start.x = 0.0f;
+            return 0;
+        }
+        ok = tu_reach(n, &p);
+    }
+    if (ok) {
+        *out = n->start;
+        return 1;
+    }
+    return 0;
+}
 
 /* (tu_00210220) move the walker's goal to p */
 //@ func_00239DD0 0x239DD0

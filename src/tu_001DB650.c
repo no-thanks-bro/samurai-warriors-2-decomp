@@ -19,6 +19,7 @@
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "Field.h"          /* func_0018FA80 */
 #include "tu_001DB650.h"    /* this unit's functions other units call (batch 113) */
+#include "tu_0018C480.h"    /* func_0018C8C0 */
 
 /* ---- types ---- */
 
@@ -76,7 +77,6 @@ typedef enum { TDB_FALSE, TDB_TRUE } TdbBool;
 /* ---- functions of other units ---- */
 
 /* func_002484A0 and the unit setters func_001F42B0 ... func_001F6A10: types.h (batch 113) */
-int func_0018C8C0(u8 *a, u8 *b);                            /* tu_0018C480 (asm): cell distance */
 void func_00190F10(QVec *out, u32 k);                       /* tu_00190F10 (asm) */
 u32 func_00190F40(void);                                    /* tu_00190F10 (asm) */
 void func_00191510(TdbXZ *d, QVec *pos);                    /* Stage (asm; tu_00300360.c has T302XZ *) */

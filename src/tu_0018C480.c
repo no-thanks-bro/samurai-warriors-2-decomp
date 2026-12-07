@@ -1,4 +1,5 @@
 #include "common.h"
+#include "tu_0018C480.h"   /* func_0018C7C0 / func_0018C8C0 (batch 113) */
 
 INCLUDE_ASM("asm/nonmatchings/tu_0018C480", func_0018C480);
 

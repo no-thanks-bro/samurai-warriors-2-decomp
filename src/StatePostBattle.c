@@ -69,7 +69,8 @@ typedef struct {
 typedef struct {
     u8 pad0[4];
     SpoStat st;         /* 0x04 */
-    u8 pad2C[0xC5 - 0x2C];
+    SpoItem r[8];       /* 0x2C the items carried (func_0022DAF0) */
+    u8 padC4[0xC5 - 0xC4];
     u8 fC5[0x27];       /* 0xC5 per item kind (bit 7 kept) */
 } SpoChara;             /* 0xEC */
 

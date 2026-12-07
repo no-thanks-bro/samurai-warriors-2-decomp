@@ -7,6 +7,7 @@
 
 u16 func_0018FA80(s8 *from, s8 *to, int flag);   /* (sc_ubase.c) cells = (s8 x, s8 z) pairs */
 void func_00190350(u8 kind);                      /* (ObjAction.c; batch 29) */
+int func_0018FB60(u8 *c, int a1, int a2);         /* (tu_00236970.c 0x239920; batch 113) */
 int func_0018FB90(u8 *a, int b, u8 kind);         /* (sc_ctrl.c 0x18A400; batch 33) */
 int func_0018FF00(u8 *c, int j, u8 kind);         /* (sc_ctrl.c 0x18A400; batch 33) */
 
