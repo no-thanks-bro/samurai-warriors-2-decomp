@@ -22,7 +22,7 @@ Next free batch number: **111**.
 
 ## Real-build lane
 
-### [ ] 105 | real build | promote the front of tu_00302200, the unit's back, ScenePreBattle 0x2CDBF0, the `vcallms` form
+### [x] 105 | real build | promote the front of tu_00302200, the unit's back, ScenePreBattle 0x2CDBF0, the `vcallms` form
 
 1. Promote `staging/tu_00302200.c` into `src/tu_00302200.c`, following the five points of
    the promotion list in `docs/notes/batch104.md` (the unit exists already, so this is a

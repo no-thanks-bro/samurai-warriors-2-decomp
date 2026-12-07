@@ -2857,6 +2857,69 @@ screen flash / fade effect; packet builders with `u32 *p` word steps and `u64 *q
 - *Draw loop counter and pointer IV swapped (s0 / s1)*: a fresh counter `int j` for the loop
   instead of reusing the earlier loop's `i` (0x2D0070).
 
+**tu_00302200 front (batch 104; docs/notes/batch104.md; merged into the unit in batch 105)** -
+the stage-object action handlers (sound slots, spawner groups, the "move" parameter blocks).
+- *Switch compare order is the reverse of the source case order*: cases 0,1,2,3 -> compares
+  3,2,1,0 (0x302D10); ObjAction's act_on 0,2,1,3 -> 3,1,2,0. Read the case order backwards.
+- *`a >= b` on floats* gives `c.lt.s; bc1f; v0 = 1; else v0 = 0`; `!(a < b)` gives bc1t + xori.
+- *A named local for one of two masks of the same byte* takes the higher register: `b = k & 0x40;
+  s += k & 0x3F;` gave the original's v0 for the unnamed `k & 0x3F` (0x3026B0).
+- *`switch (on) { case 0: i = 1; break; default: i = 0; }`* keeps a branchy 0 / 1 select where
+  `on ? 0 : 1` and if / else become sltu / xori (0x304200, 0x303E20).
+- *`r = (cond) ? r : NULL;`* gives the empty then-arm (`b` over `r = NULL`); an if / else in
+  place of `?:` for the next value stops MWCC hoisting the later `r != NULL` test above it
+  (0x303550).
+- *`u32 span = (u16)(a - b);`* masks once, before the next store (0x3031A0).
+- *Count loops*: `int n = 32; while (--n)` = a computed count with guard; `u32 n; for (n = 15; n
+  != 0; n--)` = the 5x unrolled bnez count-down (0x302410, 0x303010).
+- *A second pointer name keeps the parameter's register for the other uses* (`QVec *mm = (QVec
+  *)o;` in the vu0 calls, 0x302350).
+- *Shared "return 0" blocks after an arm = `if (x) { ... } else { return 0; }`*: an early
+  `if (!x) return 0;` gives an inverted branch over an inline return (0x3037D0).
+- *A dead local array cleared with the NULL-tested byte loop*: `int ids[2] = {0};` (8 bytes,
+  never read; the original stores into it in its own loop). Its initializer runs where it is
+  declared: the call before the clear (`ActSlot *s = func_002BA840(o);`) is declared first
+  (0x303E20).
+- *Loop variable order*: `u16 *e; u32 i;` (i declared after e) gave i s4 / e s5 as in the
+  original; `u32 i; u16 *e;` swapped them. `e = func_002082B0(e), i++` keeps the increment after
+  the call (0x303E20).
+- *`u32 b = o->f5A; if (b < 0xFF)`* gives `sltiu` and `addu a0, s0, s4` with no `andi`; a u8
+  local gives `slti` and an `andi 0xFF` before the add (0x303E20).
+- *A stack array element read inside a vu0 asm operand keeps the frame offset in its own
+  `addiu`* (parked 0x3037D0, 98.2%) - unsolved.
+
+**tu_00302200 back (batch 105; docs/notes/batch105.md)** - 18 functions, 15 at the first or
+second compile; the rest:
+- *An empty `bltz x, next; nop` before a u8 -> float diamond, and the vu0 operand addresses
+  computed again after it*: the float argument in its own block-scoped local, `{ f32 fk = k;
+  vu0DivVector(&p->pos, &v, fk); }`, and the same for the int conversions (`{ f32 f1 = k - 1;
+  vu0ScaleVector(...); }`). Passed directly, the conversion has one diamond and the addresses
+  stay CSE'd in other registers (0x304BE0, 80.5% -> MATCH).
+- *A call result stored and tested from a copy* (`daddu a0, v0; ... beq a0; sw v0, 4(s0)`):
+  `p->h = f(); if (p->h != 0x107) g(p->h, ...);`; `h = f(); p->h = h;` stores the copy (0x304880).
+- *An arm's `return 0` placed after the switch's other arms*: `break;` out of the case to the
+  function's final `return 0` (0x3053F0); `if (s) {...; return 1;} return 0;` inside the case puts
+  it right after the arm.
+- *`dsll32; dsra32; sltiu` on a count* = the count compared with `sizeof(a) / sizeof(a[0])`
+  (size_t is 64-bit unsigned): `D_0039C7BC < sizeof(D_005EBF80) / sizeof(D_005EBF80[0])` (0x3050A0).
+- *A sum of two quotients whose registers / addends come out swapped*: name both in the inline
+  (`f32 rise = h / up; f32 fall = h / down; return rise + fall;`) and take the inline's result in
+  a local in the caller (`f32 t = t302_total(); s->f4 -= t;`, `f32 tt = ...; f(tt + t)`; 0x3059A0,
+  0x305610). The plain expression matched only where its value went straight into a compare.
+- *An address kept in a0 across a static callee* (0x3057F0: `addiu a0, a2, 0x40` before the test,
+  reused as the next call's a2): a pointer local assigned before the `&&` test, `QVec *pos =
+  OBJ_POS40(o); ... if (near && func_003025D0(pos, r)) h = func_002EACD0(.., pos);` - works
+  because func_003025D0 is static C above.
+- *A parameter that the original keeps in the lowest s-register*: copy it to a local declared
+  last (`u8 *p = data;`, batch 102's "copied locals keep declaration order"; 0x3050A0).
+- *`d = on ? d : -d;`* gives `beqz on -> neg.s` with the load in the delay slot and a `b` over;
+  `if (!on) d = -d;` gives `bnez` over the neg (0x305220).
+- *Only the delay-slot choice wrong after the registers are right* (an `andi` where the original
+  has the `addu`): keep the declarations in register order without initialisers and permute the
+  assignment statements in one `gen_variants.py` `//%%perm` run (120 versions; 0x305220 matched
+  with `bits, ent, v, i, b8`). Declaration order decides the registers, statement order the
+  scheduling ties.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
