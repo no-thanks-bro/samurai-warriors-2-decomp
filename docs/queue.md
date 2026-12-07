@@ -115,7 +115,7 @@ Notes → `docs/notes/batch118.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 118 "<what>" staging/tu_00300360.c`
 (add `staging/nonmatching/tu_00300360` if the group has parked files).
 
-### [ ] 120 | harness-only | study: swapped register pairs — parameters and constant addresses coloured first
+### [x] 120 | harness-only | study: swapped register pairs — parameters and constant addresses coloured first
 
 A study (about 25 harness runs plus small `tools/od.sh` compiles; scratch in
 `scratch_pair/`; copy the member files and `include/*.h` there first — batch 119 edits
