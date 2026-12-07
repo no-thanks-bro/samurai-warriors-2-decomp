@@ -155,7 +155,7 @@ Notes → `docs/notes/batch122.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 122 "<what>" staging/tu_002488C0.c`
 (add `staging/nonmatching/tu_002488C0` if the unit has parked files).
 
-### [ ] 124 | harness-only | tu_001F6F20's 44 untried functions (staging)
+### [x] 124 | harness-only | tu_001F6F20's 44 untried functions (staging)
 
 The C unit **tu_001F6F20** (0x1F6F20–0x1FA130, before SecretsScene; `.rodata`
 0x37B710–0x37B750 in `config/units.csv`) has only func_001F90B0 in C; nobody tried its
