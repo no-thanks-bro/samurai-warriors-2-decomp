@@ -143,7 +143,7 @@ to move, data).
 Commit: `tools/commit_batch.sh staging 110 "<what>" staging/tu_00300360.c`
 (add `staging/nonmatching/tu_00300360` if the group has parked files).
 
-### [ ] 112 | harness-only | tu_001DB650 from scratch (staging)
+### [x] 112 | harness-only | tu_001DB650 from scratch (staging)
 
 New file `staging/tu_001DB650.c` for the unit after StateBattle (a C unit,
 0x1D8470–0x1DB650 — `src/StateBattle.c` and its header for shared types; check who
