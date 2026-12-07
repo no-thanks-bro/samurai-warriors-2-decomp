@@ -1,4 +1,4 @@
-/* func_002D0970 (0x2D0970, 0xA70) -- PARKED, batch 101: best 89.1% (74 bad, comp 668 vs orig 668).
+/* func_002D0970 (0x2D0970, 0xA70) -- PARKED, batch 101: best 89.1% (74 bad, comp 668 vs orig 668; batch 115: 3 more runs, no change).
    Re-run:
      tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002D0970.c --short
    The team's name row: by t->f460 (1-3 kinds) one name centred at x (func_001B0C70), two names
@@ -19,8 +19,21 @@
    declaration orders of x0 / x1 / f (89.1% with x1 first). By the batch-96 numbering rule the
    font pointer must be numbered after the t->f460 value; a declared local is numbered before
    the optimiser's temps.
-   Ideas left: the font pointer as a later web of a reused pointer variable (rule (4) of the
-   guide's "Register numbering" block); t->f460 read into a variable that is reused later. */
+   Batch 115 (3 runs, 34 versions, none better than 89.1%): (1) the head as statements in all 6
+   orders of the copy / `f = &D_00361E70;` / `n = t->f460;`, with no n, a u8 n or an int n;
+   (2) the font pointer as a later web (f first holds `(PbFont *)D_0036D220` for the copy: 87.9%,
+   the f460 value then goes to a0), in `p` (`p = (u64 *)&D_00361E70;`, p's later webs the
+   sprites: 89.1%), from an inline `pb_font()` returning it (89.1%); (3) t->f460 read into x0 /
+   xa / xb (reused later) or a first-declared `int n` (89.1%), into x1 (88.6%), each also with f
+   declared last or assigned by a statement. Nothing moves f460 / the font out of a1 / a2: the
+   original gives the font the LOWER register, so it must be numbered after the f460 value; a
+   constant address assigned once is not a "real" web (guide: it is forward-substituted and ranks
+   below the parameters), and a first web that is a constant address does not split f either.
+   In branch 1 the original also loads t->f461[0] into a2 (f460's register, dead there; ours a3
+   because a2 still holds the font).
+   Ideas left: a font pointer that is a real web - a value with two unfolded definitions or one
+   that comes from a load (e.g. a `PbFont *` read from memory or returned by a non-inline call
+   in the original); check cmnparts.c's callers of D_00361E70 for the original's spelling. */
 //@ func_002D0970 0x2d0970
 typedef struct { int v[3]; } PbI3;
 extern int D_0036D220[];        /* .data template: the name colours of the three kinds */

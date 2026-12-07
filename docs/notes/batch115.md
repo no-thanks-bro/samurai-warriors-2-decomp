@@ -14,6 +14,12 @@ Queue item 115.
 - Header moves (all four "header candidates" of batch 114's list): effect.h's
   func_001CEB30 / func_001CECA0 take `void *b`; types.h `Obj70.f60`; Stage.h and
   StgAmbient.h got the declarations the unit used locally.
+- **Item 2**: tu_00236970 0x238A50 still parked, 86.5% -> 91.4% (3 runs, the cap).
+- **Item 3, part 2**: tu_00236970 0x237EE0 (0x440) and 0x237A90 (0x450) MATCH; progress
+  28.291% -> 28.390% (1829 functions). ScenePreBattle 0x2D0970 (part 3): 3 runs, no change
+  (89.1%).
+- **Part 3, same-unit follow-ups of the new idioms**: parked 0x2374F0 91.6% -> 96.9% (`volatile
+  int k[2]`, `n > 0xFF`, `(e + (u8 *)cur)[0x18]`; 2 runs); parked 0x2391A0 2 runs, no change.
 
 ## Item 1: the merge
 
@@ -131,3 +137,52 @@ swapped); 7 `int fa = r->fA;` before the start chain MATCH.
   chain the original keeps in v0, then store the named local (0x237A90; batch 96's numbering).
 - *A byte store into a `u16` member hoisted as `&r->cell + 1` into an s-register*: give the
   struct a `u8 c[2]` view of the member (union) and store `r->c[1]` (0x237EE0).
+
+## Item 3: ScenePreBattle 0x2D0970 (3 runs) - still parked, 89.1%
+
+The residual (batch 101): the font pointer `&D_00361E70` and the `t->f460` compare value in
+swapped a-registers (original font a1 / f460 a2, ours a2 / a1). 34 versions, none better:
+
+| run | versions | result |
+|-----|----------|--------|
+| 1 | 18: the head as statements (struct copy / `f = &D_00361E70;` / `n = t->f460;`) in all 6 orders, with no n, a u8 n, an int n | 89.1% (all) |
+| 2 | 7: the font pointer as a later web of f (first web `(PbFont *)D_0036D220` for the copy), in `p` (whose later webs are the sprites), from an inline `pb_font()` | 87.9-89.1% |
+| 3 | 9: t->f460 read into x0 / x1 / xa / xb (reused later) or a first-declared `int n`, each with f declared last or assigned by a statement | 88.6-89.1% |
+
+Reading of it: the original gives the font the LOWER register, so the font must be numbered
+after the f460 value; a constant address assigned once is not a real web (guide: forward-
+substituted, it ranks below the parameters), and a first web that is a constant address does
+not split f either (run 2's fweb: f460 moves to a0, the font stays a2). Left as an idea in the
+parked file: a font pointer that is a real web (a load, a call result, two unfolded definitions).
+
+## Part 3: the new idioms on the unit's parked siblings
+
+- **0x2374F0** (parked 91.6%, the "one k reload" sibling of 0x237A90): `volatile int k[2]` 96.1%
+  (the k reload and the pad nop now right, 358 insns); `n > 0xFF` (`sltiu at`) 96.6%;
+  `(e + (u8 *)cur)[0x18]` (`addu v1, a2, t8`) 96.9%, 12 bad. The head's statement order changes
+  nothing. The 12 left: dir / goal / (goal & 0xFFFF) / &D_0037C410[dir] in s1 / s0 / s1 / s0,
+  the original s0 / s1 / s0 / s1 - both interfering pairs (dir-goal, andi-table pointer) are the
+  other way round; the parked file's header says so (version `best`, batch 103's as `b103`).
+- **0x2391A0** (parked 97.1%, a v0 / v1 swap of four loads in its advance step): the old entry as
+  a later web of a reused `e` (first web the `xy = e->pos` read) and its cell in cc / in the call
+  result's variable c: no change (5 bad) - batch 96's numbering does not reach these short temps
+  (as the guide's RelayCamera note says). Named locals for st.e / st.cell / the old cell in all
+  orders: worse (16-20 bad).
+
+## What remains
+
+- tu_00236970 parked: 0x238A50 91.4%, 0x2374F0 96.9%, 0x2391A0 97.1%, 0x2384D0 97.1%,
+  0x236970 96.9%, 0x236C40 92.3%, 0x238780 70.1%.
+- tu_00300360 parked: 0x309C20 99.0%, 0x30A990 98.6%, 0x30AFA0 97.0%.
+- ScenePreBattle 0x2D0970 89.1%.
+
+## For the next review
+
+- The `volatile` reload idiom fixed one sibling's miss at once (0x2374F0): worth a grep of other
+  parked headers for "reload" / "reloads" misses where a stack variable's address is passed out.
+- 0x2374F0 and 0x2D0970 now both end in "two pairs of values swapped where the numbering rule
+  says the one to move is a parameter or a constant address" - a type / prototype question
+  (e.g. 0x2374F0's `dir` parameter type, or whether 0x2D0970's font pointer came from a load in
+  the original) more than a spelling one.
+- 0x30AFA0: group A's one-`int n` form gives the right blocks with the s-registers rotated; a
+  u8 n gives the right registers with an extra andi (notes above).

@@ -3251,8 +3251,9 @@ merged in batch 115; docs/notes/batch114.md)** - 39 of 42, 31 at the first compi
 **tu_00236970 0x237EE0 / 0x237A90 (batch 115; docs/notes/batch115.md)** - both 0x440+, 3 and 7 runs.
 - *A stack variable whose address a callee gets, reloaded at every use with no store or call in
   between* (`lw a2, 0xA0(sp)` again in the else arm where a plain `int k` is CSE'd): declare it
-  `volatile` (`volatile int k[2]`, passed as `(int *)k`). 0x237A90: 90.9% -> 98.9%. The parked
-  sibling 0x2374F0 has the same "one k reload" miss.
+  `volatile` (`volatile int k[2]`, passed as `(int *)k`). 0x237A90: 90.9% -> 98.9%; the parked
+  sibling 0x2374F0 with the same "one k reload" miss: 91.6% -> 96.1% at the first try (then
+  96.9% with `n > 0xFF` and the operand order below).
 - *A list walk whose `i = 0` sits after the `beqz e` guard, not in its delay slot*: `e = head; if
   (e != NULL) { i = 0; do { .. e = e->next; i++; } while (e != NULL); }` - every for / while form
   put `i = 0` into the delay slot (2 insns short; 0x237EE0).
@@ -3271,6 +3272,12 @@ merged in batch 115; docs/notes/batch114.md)** - 39 of 42, 31 at the first compi
 - 0x238A50 (parked, 91.4%): `head = k = tail = 0;` moves an IV start below the loop guard but makes
   the guard `beq head, tail`; a named `TuBlk *cb = &blk[k][m];` gives that address the original's
   register.
+- *Swapped pairs the numbering levers do not move* (batch 115, 0x2D0970 / 0x2391A0): a pointer
+  local set once to a constant address (`PbFont *f = &D_00361E70;`) keeps its colour whatever its
+  declaration place, a later web of it whose first web is also a constant address, or the other
+  value's local (ScenePreBattle 0x2D0970, 34 versions); four v0 / v1 loads of one block keep theirs
+  with later webs of reused variables (0x2391A0). When the value the original gives the lower
+  register is a constant address or a parameter, look for a type / source question instead.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

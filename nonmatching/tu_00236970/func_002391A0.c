@@ -12,7 +12,12 @@
  * TuEnt * local (block or function scope), st.e through a local (before / after the cc load,
  * declared before cc), st through a pointer (17 bad), st.cell through a local (6 bad), operand
  * orders of both compares, a comma expression for the store (25 bad), the `||` as goto (16 bad),
- * a volatile cell load, HEAD with r->cur in a local. */
+ * a volatile cell load, HEAD with r->cur in a local.
+ * Batch 115 (2 runs, 78 versions): the old entry as a later web of `e` (its first web the
+ * `xy = e->pos` read above) with cc or c (the call result's later web) for its cell, the cell
+ * read after the store (`e->cell`): all 5 bad, no change - batch 96's numbering does not reach
+ * these v0 / v1 temps. st.e / st.cell / the old cell each in a named local (u16 or int), all 6
+ * declaration orders x 6 read orders: 16-20 bad (the loads move). */
 //@ func_002391A0 0x2391A0
 //== best
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out)
