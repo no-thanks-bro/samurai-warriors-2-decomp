@@ -65,7 +65,14 @@ Needs: 121 and 124 ticked.
    SecretsScene after it is a C unit), widen the unit as batch 107 did (the merge of
    the rows alone first: sha1 OK and the same progress number; fall back to the old
    rows if it does not match). Run `tools/check_parked.sh` once after the merge. Copy
-   the notes' new idioms into guide §6.
+   the notes' new idioms into guide §6. Decision (main session) for the `.rodata`
+   range 0x37B480–0x37B7B0 of the promotion list: the `INCLUDE_RODATA` lines are the
+   first try (guide §4 has the macro's rules); if the three tables used only by C
+   (D_0037B690 / 6E0 / 700) cannot be placed that way within two builds, keep their
+   functions func_001F8DA0 / 0x1F8E60 / 0x1F8F10 as `INCLUDE_ASM` for now (their
+   matching C goes to `nonmatching/tu_001F6F20/` with a note) and narrow the range to
+   what gives sha1 OK. The staging group's parked files move to
+   `nonmatching/tu_001F6F20/`.
 2. tu_001DDC50 (a C unit, 0x1DDC50–0x1DE8B0, 1 of 11 functions is C, nobody tried the
    rest): directly in `src/tu_001DDC50.c`, "draft all, compile once" — 0x1DE860 0x20,
    0x1DE600 0x40, 0x1DE500 0x70, 0x1DE570 0x90, 0x1DE780 0xE0, 0x1DDC50 0x100, 0x1DDF60
@@ -74,8 +81,10 @@ Needs: 121 and 124 ticked.
    0x1DE8F0 0xA0, 0x1DE990 0x40, 0x1DE9D0 0x30, after it): if a function here matches
    only with one of theirs as static C above it, write that under "Unit boundary" in
    the notes and leave the rows as they are.
-3. As budget allows: what item 121 left of tu_002BBF00's small functions
-   (`docs/notes/batch121.md` "What remains"), smallest first.
+3. As budget allows (item 121 matched all of tu_002BBF00's small functions, so this
+   replaces them): tu_001F6F20's three functions batch 124 did not reach — 0x1F8220
+   0x360 (ten `.rodata` tables), 0x1F7160 0x440, 0x1F75A0 0x5A0 — as templates; the
+   70%-after-3-runs rule applies.
 
 Batch 126 (harness-only) writes `staging/tu_0020ABD0.c` and reads `src/tu_0020ABD0.c`
 from a copy — do not touch that unit.
