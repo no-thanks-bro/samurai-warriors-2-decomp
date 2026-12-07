@@ -123,7 +123,9 @@ them into the guide.
   edit it).
 - A local vector copied from a `.data` template with one `lq/sq` plus element copies is
   the 3-member union idiom of batch 68 (guide §6; details `docs/notes/batch68.md`) — no
-  longer "park on sight". Only the three-copy 4 × 4 matrix shape is still unsolved.
+  longer "park on sight". The 4 × 4 matrix shape is solved too (batch 108: a union
+  copied member by member plus MWCC's 16-alignment rule; `docs/notes/batch108.md`
+  "The forms", guide §6).
 - **Two independent load chains issued in the wrong order** (a 95–99% function whose
   only miss is which of two loads / computations comes first): MWCC folds every local
   that is assigned once into its use, so statement order, locals, inlines and casts do

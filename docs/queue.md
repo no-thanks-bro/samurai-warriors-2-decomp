@@ -13,191 +13,134 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 104 (2026-12-06; batches 97–104 are in `git log`). **Stopped
-there on the user's request — nothing is running.** First when the user says "continue":
-launch 105 and 106 together.
-Next free batch number: **111**.
+Last checkpoint: after batch 108 (2026-12-07; batches 105–108 are in `git log`).
+**This sitting ends after batch 112** (the user, 2026-12-07: "do only 2 checkpoint
+intervals. Meaning just 8 batches. After that, just wrap up" — 105–112): after 111 and
+112 do the checkpoint and the full handoff (`docs/playbook.md` §7) and launch nothing.
+Next free batch number: **115**.
 
 ---
 
 ## Real-build lane
 
-### [x] 105 | real build | promote the front of tu_00302200, the unit's back, ScenePreBattle 0x2CDBF0, the `vcallms` form
+### [ ] 109 | real build | apply the matrix study, the two matrix twins, tu_00236970's twin
 
-1. Promote `staging/tu_00302200.c` into `src/tu_00302200.c`, following the five points of
-   the promotion list in `docs/notes/batch104.md` (the unit exists already, so this is a
-   merge by hand, not `tools/promote.py`: the staging definitions replace the
-   `INCLUDE_ASM` lines of 0x302200–0x304820 in address order; func_003024E0 keeps the
-   src copy; func_003037D0 stays `INCLUDE_ASM` and its parked file moves to
-   `nonmatching/tu_00302200/`; the types go to the top of the file, T304Idx / T304Cam
-   move up; `func_00305500` / `D_005EBF50` are rewritten as point 4 says; linkage as
-   point 2 lists). 43 functions, 0x2140 bytes. Copy the "New idioms" of
-   `docs/notes/batch104.md` into guide §6.
-2. The back of the unit (0x304880–0x305AE0; 0x304AB0 and 0x305500 are C): first the
-   siblings of the front's twelve wrappers — 0x3054A0 (0x30), 0x3054D0 (0x30), 0x305530
-   (0x60) with the front's macros and `D_005EBF50` (check 0x305530's two constants) —
-   then the other 15, "draft all, compile once", smallest first: 0x305590 (0x30),
-   0x304910 (0x50), 0x3055C0 (0x50), 0x304960 (0x80), 0x304880 (0x90), 0x305180 (0xA0),
-   0x3053F0 (0xB0), 0x3049E0 (0xD0), 0x3050A0 (0xE0), 0x3059A0 (0x140), 0x304F40
-   (0x160), 0x3057F0 (0x1B0), 0x305220 (0x1D0), 0x305610 (0x1E0), 0x304BE0 (0x360).
-   Their callees in the front are static C above them now (the registers kept across
-   those calls come from that).
-3. ScenePreBattle 0x2CDBF0 (0x1290) as a template (`docs/notes/batch67.md`). It was
-   deferred by three batches in a row — do it before anything below; the
-   70%-after-3-runs rule applies.
-4. A `vcallms` form for `include/vu0.h`: SceneCharaSel 0x2AC6E0 has `qmtc2.ni $t1, $vf1;
-   vcallms 0x0; qmfc2.i $t1, $vf1` and ScenePreBattle 0x2D3850 has a `vcallms 0x70`
-   (`docs/notes/batch99.md`, `batch101.md`). Find a spelling with `tools/od.sh` (at most
-   6 small compiles) and put it into `include/vu0.h` with a guide line; if none gives
-   those words, write down what was tried. If one does: SceneCharaSel 0x2AC6E0 (0xE40,
-   10 calls; func_002A76E0 with batch 81's prototype) as a template.
+1. Apply the fix file of batch 108: `staging/fixes/ScenePreBattle__func_002D48F0.c`
+   (table in `docs/notes/batch108.md`; delete the line `extern int D_0036D450[];` from
+   `src/ScenePreBattle.c` first — this function is its only user; re-run the file's
+   check command; MATCH → `tools/apply_variant.py`, delete the parked file). Paste the
+   study's forms ("The rule" and "The forms" of `docs/notes/batch108.md`) into guide §6
+   next to the vector form of batch 68, and correct the guide's three "three-copy
+   4 x 4 matrix" / "Park on sight" sentences (§6 "Template double copy", §7, and the
+   list near the end of §7) — the shape is solved.
+2. ScenePreBattle 0x2D3850 (0x10A0, four matrix copies of "shape B", a `vu0Micro70`
+   call — `include/vu0.h` has it since batch 10 — and a byte-clear loop;
+   `docs/notes/batch101.md`, `batch108.md`) as a template. Then its twin tu_002BBF00
+   0x2C04C0 as a stamp of the same template (`docs/notes/batch108.md` "Per function").
+3. tu_00236970 0x2391A0 (0x2C0): the twin of 0x238E80, which batch 107 matched
+   (`docs/notes/batch107.md` section 4) — a stamp. PARKED in that unit, do not retry:
+   0x236970, 0x236C40, 0x2374F0, 0x238780, 0x2384D0.
+4. As budget allows, as templates, in this order: Field 0x18DE30 (0x5E0: the table
+   D_0037C460 of 11 × {fn, arg}, shared with tu_00236970 0x238780 and Field 0x18F590,
+   and a binary heap; a constant-init loop guard, `docs/notes/batch90.md`);
+   tu_00236970 0x238A50 (0x430), 0x237EE0 (0x440), 0x237A90 (0x450).
 
-Do NOT touch `staging/tu_00305AE0.c` (batch 106 is writing it; it reads
-`src/tu_00302200.c` — it works from a copy).
-Commit: `tools/commit_batch.sh build 105 "<what>" staging/tu_00302200.c staging/nonmatching/tu_00302200`.
+Do NOT touch `src/tu_00300360.c` beyond what a build needs (batch 110 reads it — it
+works from a copy) and not `staging/tu_00300360.c`.
+Commit: `tools/commit_batch.sh build 109 "<what>" staging/fixes`.
 
-### [x] 107 | real build | promote tu_00305AE0, tu_00236970's remainder, Field 0x18DE30
+### [ ] 111 | real build | promote tu_00300360's group A, SceneCharaSel 0x2AC6E0, large functions
 
-Needs: 105 and 106 ticked.
+Needs: 109 and 110 ticked.
 
-1. Promote `staging/tu_00305AE0.c`, following the promotion list of
-   `docs/notes/batch106.md`. Decision (main session, after batch 106's report —
-   `docs/notes/batch106.md` "Unit boundary"): the 24 contiguous file-map text rows
-   tu_00300360 … tu_0030AAD0 (0x300360–0x30B0B0) are one source file. Merge them into
-   **one C unit named `tu_00300360`** (0x300360–0x30B0B0): the three C files
-   `src/tu_00300360.c`, `src/tu_00300B80.c`, `src/tu_00302200.c` joined in address order
-   (settle clashing local names / types; their `nonmatching/` directories and headers
-   follow the new name), then the staging file's functions at 0x305AE0–0x3077F0, one
-   `INCLUDE_ASM` line per function for everything still asm (tu_00301FC0 and
-   0x3077F0–0x30B0B0); `func_00300360` and `func_00302500` become `static`, the linkage
-   of the rest as the notes of batches 104 and 106 list; `config/units.csv` gets one row
-   and the file map's text / data rows are corrected as the promotion list says (the
-   `.bss` 0x5E7BD0–0x5EC590 and `.sbss` rows; D_0039C7C0 / C4 / C8 belong to the old
-   tu_00302200 part). Do it in two builds: first the merge alone with every function
-   as it is now (sha1 must stay OK and the progress number the same), then the
-   staging functions and the static linkage. The sha1 gate is the judge — if the wide
-   merge does not match, fall back to the narrowest merge that does and say so in the
-   notes. With `func_00300360` / `func_00302500` static, re-check the parked files of
-   the three old units once (`tools/check_parked.sh`: 0x3037D0 calls func_00300360).
-   Copy the unit's idioms into guide §6.
-2. tu_00236970 (0x236970–0x23A040, 37 functions; batch 103 typed it — `TuNode`, `TuSet`,
-   `TuLink`, `TuPath`, `TU_ENTS`, Field.h's `FldInfo.f1D` / `FldCell.f20`; guide §6
-   "tu_00236970 (batch 103)"): the functions from 0x236D20 on that are still
-   `INCLUDE_ASM` (sizes from `config/functions.csv`), all small ones "draft all, compile
-   once", then the large ones as templates. PARKED, do not retry: 0x236970 (96.9%),
-   0x236C40 (92.3%), 0x2374F0 (91.6%), 0x238780 (70.1%).
-   (Step 1 is larger than first planned: steps 3 and 4 are "as budget allows".)
-3. Field 0x18DE30 (0x5E0: the table D_0037C460 of 11 × {fn, arg}, shared with
-   tu_00236970 0x238780 and Field 0x18F590, and a binary heap; a constant-init loop
-   guard, `docs/notes/batch90.md`) as a template.
-4. As budget allows: ScenePreBattle 0x2D0970 (0xA70, parked 89.1%: the font pointer
-   `&D_00361E70` and `t->f460` are in swapped a-registers) with batch 102's numbering
-   rules (guide §6, the block of the batch 102 study: a local that is copied to a call
-   argument keeps declaration order, the others are numbered at their first
-   definition), at most 3 runs.
+1. Promote `staging/tu_00300360.c` (batch 110: the functions of 0x3077F0–0x309350) into
+   `src/tu_00300360.c`, following the promotion list of `docs/notes/batch110.md` — a
+   merge by hand as batch 105 did it (`docs/notes/batch105.md` "Item 1: the merge"): the
+   staging definitions replace their `INCLUDE_ASM` lines in address order, the types go
+   to the top of the file, parked files move to `nonmatching/tu_00300360/`, linkage as
+   the list says. With more callees static now, run `tools/check_parked.sh` once and
+   look at the unit's two parked functions (0x3037D0 98.2%, 0x306150 94.3%). Copy the
+   notes' new idioms into guide §6.
+2. SceneCharaSel 0x2AC6E0 (0xE40) as a template, from the leads of
+   `docs/notes/batch105.md` "Not reached: SceneCharaSel 0x2AC6E0" (its `vcallms` is
+   `vu0Micro00`; two 26-case slot switches with the slot-map inline of the parked
+   0x2AD970; local arrays copied from `.rodata` D_0038D7C0–D_0038D7E6 — check the unit's
+   rodata split first; func_002A76E0 with batch 81's prototype). The 70%-after-3-runs
+   rule applies.
+3. As budget allows, in this order: what item 109 did not reach, in its order;
+   ScenePreBattle 0x2D0970 (0xA70, parked 89.1%: the font pointer `&D_00361E70` and
+   `t->f460` are in swapped a-registers) with batch 102's numbering rules and batch
+   107's "order of the assignments at a function's head" (guide §6), at most 3 runs.
 
-Batch 108 (study) works on scratch copies; nothing of it is in your paths.
-Commit: `tools/commit_batch.sh build 107 "<what>" staging/tu_00305AE0.c`
-(add `staging/nonmatching/tu_00305AE0` if the unit has parked files).
+Do NOT touch `staging/tu_001DB650.c` (batch 112 is writing it).
+Commit: `tools/commit_batch.sh build 111 "<what>" staging/tu_00300360.c staging/nonmatching/tu_00300360`.
 
-**CHECKPOINT after 107 and 108 are both ticked (every 4 batches).** Items below are
-written ahead and may be revised at the checkpoint.
+**CHECKPOINT after 111 and 112 are both ticked (every 4 batches) — and the end of this
+sitting: full handoff, nothing launched.** Items below are written ahead and may be
+revised at the checkpoint.
 
-### [ ] 109 | real build | apply the matrix study, the matrix functions, large functions
+### [ ] 113 | real build | promote tu_001DB650, large functions
 
-Needs: 107 and 108 ticked.
+Needs: 111 and 112 ticked.
 
-1. Apply the fix files of batch 108 (`staging/fixes/`, table in `docs/notes/batch108.md`;
-   re-run each file's check command first; MATCH → `tools/apply_variant.py`, delete the
-   parked file; NOT A MATCH → the `//== best` of its parked file). Put the study's form
-   for the 4 × 4 matrix template into guide §6 next to the vector form of batch 68.
-2. If the study found the form: ScenePreBattle 0x2D3850 (0x10A0, four matrix copies, a
-   `vcallms 0x70`, a byte-clear loop; `docs/notes/batch101.md`) and StgAmbient 0x21EB30
-   (0xA20) as templates. If it did not, skip both.
-3. As budget allows, as templates: what item 105 / 107 did not reach, in their order;
-   then StatePostBattle 0x22DAF0 (0x1AD0, the update, three jump tables) last.
+1. Promote `staging/tu_001DB650.c`, following the promotion list of
+   `docs/notes/batch112.md`. Decision (main session): if batch 112 found that the unit
+   is the end of StateBattle's source file (or part of another neighbour's), merge the
+   contiguous file-map rows into that C unit as batch 107 did (`docs/notes/batch107.md`
+   section 1: first the merge alone with sha1 OK and the same progress number, then
+   the staging functions and the static linkage); otherwise it is a new unit,
+   `tools/promote.py`. The sha1 gate is the judge — fall back to the file map's rows
+   if the build does not match, and say so in the notes. Copy the notes' new idioms
+   into guide §6.
+2. As budget allows, as templates, in this order: what items 109 / 111 did not reach,
+   in their order; tu_00236970 0x239920 (0x4B0); StatePostBattle 0x22DAF0 (0x1AD0, the
+   update, three jump tables) last.
 
-Do NOT touch `staging/tu_001DB650.c` (batch 110 is writing it).
-Commit: `tools/commit_batch.sh build 109 "<what>" staging/fixes` (leave `staging/fixes`
-out if batch 108 left no fix file).
+Do NOT touch `staging/tu_00300360.c` (batch 114 is writing it; it reads
+`src/tu_00300360.c` from a copy).
+Commit: `tools/commit_batch.sh build 113 "<what>" staging/tu_001DB650.c`
+(add `staging/nonmatching/tu_001DB650` if the unit has parked files).
 
 ---
 
 ## Harness-only lane
 
-### [x] 106 | harness-only | tu_00305AE0 from scratch (staging)
+### [ ] 110 | harness-only | tu_00300360 group A: 0x3077F0–0x309350 (staging)
 
-New file `staging/tu_00305AE0.c` for the unit after tu_00302200: text 0x305AE0–0x3077F0,
-17 functions (0x305AE0 0x470, 0x305F50 0x50, 0x305FA0 0xD0, 0x306070 0xE0, 0x306150
-0x120, 0x306270 0x10, 0x306280 0x70, 0x3062F0 0x250, 0x306540 0xA0, 0x3065E0 0x3B0,
-0x306990 0x40, 0x3069D0 0x350, 0x306D20 0x230, 0x306F50 0x300, 0x307250 0x260, 0x3074B0
-0x1A0, 0x307650 0x1A0; `grep -n tu_00305AE0 config/file_map.csv`: rodata
-0x3981A0–0x3981B0, `.sbss` 0x39C7AC–0x39C7CC — of which D_0039C7C0 / C4 / C8 belong to
-tu_00302200, `docs/notes/batch104.md` "Boundary and data"; find the `.bss` with
-`tools/refs.py`). It is the neighbour of tu_00302200 (0x302200–0x305AE0, the effect
-spawner unit; its func_00302500 is called from here and this unit's 0x307250 calls
-func_00301FC0): take the shared types (`T302*`, `T304*`, `ActSlot`) from
-`src/tu_00302200.c` and `staging/tu_00302200.c` — **batch 105 moves the staging file
-into `src/tu_00302200.c` while you work, so copy both files into your scratch directory
-at the start** and copy the types you need into your staging file under a comment
-`/* from src/tu_00302200.c */` (the promotion drops the copies). The file map's
-confidence is medium: check both ends first as `docs/agent_brief.md` §5 says, and look
-for the evidence that showed tu_00302200's real extent (`docs/notes/batch97.md` "Unit
-boundary": an argument register kept across a `jal` into the neighbour, or a call of
-one of its static functions — the linkage list is in `docs/notes/batch104.md`
-"Promotion list" point 2): if this unit is part of tu_00302200's file, or takes in
-tu_003077F0 (9 functions, to 0x307DB0), say so in the notes under "Unit boundary" and
-report `NEEDS FABLE: yes — boundary`. Run `tools/loop_guards.py --unit tu_00305AE0`
-first. All small functions "draft all, compile once", then 0x3065E0 (0x3B0) and
-0x305AE0 (0x470) as templates.
+New file `staging/tu_00300360.c` for the next group of the C unit **tu_00300360**
+(0x300360–0x30B0B0, 201 functions, one source file — batch 107 merged 24 file-map units
+into it; `docs/notes/batch106.md` "Unit boundary", `batch107.md` section 1). The unit's
+C so far ends at 0x3077F0; this group is the 48 functions after it, all still
+`INCLUDE_ASM`: 0x3077F0 0x40, 0x307830 0x60, 0x307890 0x190, 0x307A20 0x30, 0x307A50
+0x50, 0x307AA0 0x70, 0x307B10 0xC0, 0x307BD0 0x90, 0x307C60 0x150, 0x307DB0 0x20,
+0x307DD0 0x30, 0x307E00 0x50, 0x307E50 0x160, 0x307FB0 0x20, 0x307FD0 0x30, 0x308000
+0x30, 0x308030 0x130, 0x308160 0x20, 0x308180 0x30, 0x3081B0 0x30, 0x3081E0 0x70,
+0x308250 0x10, 0x308260 0x30, 0x308290 0x100, 0x308390 0xC0, 0x308450 0x70, 0x3084C0
+0x190, 0x308650 0x80, 0x3086D0 0x10, 0x3086E0 0x10, 0x3086F0 0x10, 0x308700 0x60,
+0x308760 0x30, 0x308790 0x80, 0x308810 0xB0, 0x3088C0 0x50, 0x308910 0x170, 0x308A80
+0xC0, 0x308B40 0x30, 0x308B70 0x10, 0x308B80 0x200, 0x308D80 0x260, 0x308FE0 0x20,
+0x309000 0x60, 0x309060 0x20, 0x309080 0x30, 0x3090B0 0x60, 0x309110 0x240 (all
+small). Work as batch 104 did for the old tu_00302200 front (`docs/notes/batch104.md`):
+**copy `src/tu_00300360.c` into your scratch directory at the start** (batch 109 is in
+the real build; it does not edit that file) and take the unit's types, data
+declarations and static helpers from it under a comment `/* from src/tu_00300360.c */`
+(the promotion drops the copies). Facts: the file's `.bss` / `.sbss` lie in reverse
+text order (`.sbss` 0x39C770–0x39C7CC, `.bss` 0x5E7BD0–0x5EC590, `.data`
+0x36DDE0–0x36DFE0, `.rodata` 0x398070–0x398410 — `tools/refs.py` for this group's
+part); same-file callees must be `static` and defined above their caller to match
+callers that keep a register across the call (func_00300360 is static C in the unit;
+write a static copy of each callee your functions need, or declare it as the notes of
+batches 104 / 106 list its linkage); the twelve 0x30 / 0x60 wrappers of the front are
+one macro family (`docs/notes/batch104.md`) — look for the same family among the 0x30
+functions here first. Run `tools/loop_guards.py --unit tu_00300360` first. "Draft all,
+compile once", smallest first.
 
-Notes → `docs/notes/batch106.md` with the promotion list.
-Commit: `tools/commit_batch.sh staging 106 "<what>" staging/tu_00305AE0.c`
-(add `staging/nonmatching/tu_00305AE0` if the unit has parked files).
+Notes → `docs/notes/batch110.md` with the promotion list (linkage per function, types
+to move, data).
+Commit: `tools/commit_batch.sh staging 110 "<what>" staging/tu_00300360.c`
+(add `staging/nonmatching/tu_00300360` if the group has parked files).
 
-### [x] 108 | harness-only | study: the 4 × 4 matrix copy from a `.data` template
-
-A study (about 25 harness runs plus small `tools/od.sh` compiles; scratch in
-`scratch_mtx/`; copy the member files and `include/*.h` there first — batch 107 edits
-`src/tu_00236970.c`, `src/Field.c`, `src/ScenePreBattle.c` and headers while you work).
-Batch 68 solved the **vector** shape of the template double copy with a 3-member union
-(`docs/notes/batch68.md`, `batch69.md`, guide §6); the **matrix** shape is open and now
-blocks about 2,000 instructions: in the original, row 0 is two `sq` plus three `swc1`
-and rows 1–3 are one `sq` plus four `swc1` each, every word loaded fresh from the
-template (`docs/notes/batch101.md` "ScenePreBattle 0x2D3850": a union of an H3 and three
-V16 members filled member by member stored every word twice — not it).
-
-Members: ScenePreBattle 0x2D48F0 (parked 72.7%, its third copy is the open part — the
-smallest test bed in a C unit), ScenePreBattle 0x2D3850 (0x10A0, four copies, no parked
-file), StgAmbient 0x21EB30 (0xA20), tu_002BBF00 0x2C04C0, tu_00147B30 0x14EAC0 (0x9D0,
-has the vector template copy too), and in asm-only units tu_00221B50 0x221C40,
-tu_00208EC0 0x2096E0, tu_0034B300 0x34B680, tu_00352ED0 0x353990.
-
-Step 1, in miniature with `tools/od.sh` only: read the copy in two members' asm
-(`tools/funcasm.py`) and write down the exact store pattern and which words come from
-the template and which from registers. Then try source forms that could give "one `sq`
-for the row, then `swc1` per word": an aggregate initialiser of a local matrix with some
-non-constant elements (the constant part copied from a template, the rest stored after);
-a struct assignment from a `static const` / `.data` matrix followed by member stores; a
-union of a row-of-qwords view and a float view with the template assigned through one
-and the elements through the other; the Sony `sceVu0FMATRIX` typedef (`float[4][4]`)
-against a struct of four vectors; an inline that takes the template by value; the copy
-as an inline-asm `lq` / `sq` macro of `include/vu0.h` followed by C stores. Step 2: the
-form that gives the pattern goes into ScenePreBattle 0x2D48F0's third copy (one
-`--variants` run, at most 4 runs), then one more member in a C unit. Step 3: a scan for
-further members (`grep` the store pattern in `asm/`), listed with unit and size.
-
-Result: fix files `staging/fixes/<Unit>__func_XXXXXXXX.c` for what matches (an attempt
-that only improves goes there too, marked NOT A MATCH); for members without a parked
-file only the form, not the whole function. Notes → `docs/notes/batch108.md`: the form
-(or the list of what does not give it), members, residuals.
-Commit: `tools/commit_batch.sh study 108 "<what>" staging/fixes` (leave `staging/fixes`
-out if there is no fix file).
-
-**CHECKPOINT after 107 and 108 are both ticked (every 4 batches).** Items below are
-written ahead and may be revised at the checkpoint.
-
-### [ ] 110 | harness-only | tu_001DB650 from scratch (staging)
+### [ ] 112 | harness-only | tu_001DB650 from scratch (staging)
 
 New file `staging/tu_001DB650.c` for the unit after StateBattle (a C unit,
 0x1D8470–0x1DB650 — `src/StateBattle.c` and its header for shared types; check who
@@ -210,18 +153,69 @@ calls whom): text 0x1DB650–0x1DD9B0, 31 functions (0x1DB650 0x2D0, 0x1DB920 0x
 0x210, 0x1DD930 0x80; the file map has only its text row — find its data with
 `tools/refs.py` and `tools/rodata_range.py`). The file map's confidence is low at both
 ends: check them first as `docs/agent_brief.md` §5 says, with the evidence of
-`docs/notes/batch97.md` "Unit boundary" in mind (it may be the end of StateBattle's
-file). Run `tools/loop_guards.py --unit tu_001DB650` first. All small functions "draft
-all, compile once", then 0x1DBC10 (0x430) as a template.
+`docs/notes/batch97.md` and `batch106.md` "Unit boundary" in mind (a register kept
+across a call into the neighbour, a neighbour's static callee, `.bss` / `.sbss` in
+reverse text order across the units, a table mixing units) — it may be the end of
+StateBattle's file. Run `tools/loop_guards.py --unit tu_001DB650` first. All small
+functions "draft all, compile once", then 0x1DBC10 (0x430) as a template.
 
-Notes → `docs/notes/batch110.md` with the promotion list.
-Commit: `tools/commit_batch.sh staging 110 "<what>" staging/tu_001DB650.c`
+Notes → `docs/notes/batch112.md` with the promotion list.
+Commit: `tools/commit_batch.sh staging 112 "<what>" staging/tu_001DB650.c`
 (add `staging/nonmatching/tu_001DB650` if the unit has parked files).
+
+**CHECKPOINT after 111 and 112 are both ticked (every 4 batches) — and the end of this
+sitting: full handoff, nothing launched.** Items below are written ahead and may be
+revised at the checkpoint.
+
+### [ ] 114 | harness-only | tu_00300360 group B: 0x309350–0x30B0B0 (staging)
+
+Needs: 110 and 111 ticked (batch 111 moved group A's `staging/tu_00300360.c` into
+`src/`; you write a new `staging/tu_00300360.c`).
+
+The last group of the C unit **tu_00300360** (see item 110 for the unit's facts and the
+way of working; read `docs/notes/batch110.md` first — its types, families and linkage
+continue here; copy `src/tu_00300360.c` into your scratch directory at the start): the
+42 functions 0x309350 0xD0, 0x309420 0x90, 0x3094B0 0xE0, 0x309590 0x2A0, 0x309830
+0xC0, 0x3098F0 0x70, 0x309960 0x30, 0x309990 0x140, 0x309AD0 0x40, 0x309B10 0x20,
+0x309B30 0xC0, 0x309BF0 0x30, 0x309C20 0x190, 0x309DB0 0x1A0, 0x309F50 0x150, 0x30A0A0
+0x90, 0x30A130 0xA0, 0x30A1D0 0x160, 0x30A330 0x30, 0x30A360 0x30, 0x30A390 0x40,
+0x30A3D0 0x20, 0x30A3F0 0xD0, 0x30A4C0 0xA0, 0x30A560 0xA0, 0x30A600 0x1F0, 0x30A7F0
+0x30, 0x30A820 0x70, 0x30A890 0x40, 0x30A8D0 0x80, 0x30A950 0x40, 0x30A990 0x120,
+0x30AAB0 0x10, 0x30AAC0 0x10, 0x30AAD0 0x30, 0x30AB00 0x40, 0x30AB40 0x50, 0x30AB90
+0x40, 0x30ABD0 0x30, 0x30AC00 0x80, 0x30AC80 0x320, 0x30AFA0 0x110 (all small). Group B's promotion is the next real-build item after 113 (the main session writes it). The
+unit ends at 0x30B0B0: check that end as `docs/agent_brief.md` §5 says (tu_0030B0B0,
+0x30B0B0–0x30BFF0, may belong to the file too — evidence as in `docs/notes/batch106.md`
+"Unit boundary"; if so, say it under "Unit boundary" and report
+`NEEDS FABLE: yes — boundary`). "Draft all, compile once", smallest first.
+
+Notes → `docs/notes/batch114.md` with the promotion list.
+Commit: `tools/commit_batch.sh staging 114 "<what>" staging/tu_00300360.c`
+(add `staging/nonmatching/tu_00300360` if the group has parked files).
 
 ---
 
 ## Backlog (not yet queue items — the main session picks from here at a checkpoint)
 
+- From batches 105–108: the unit **tu_00300360**'s front still has 23 functions nobody
+  tried (0x3003E0–0x301FC0: 0x3003E0 0x100, 0x300590 0x150, 0x3006E0 0x1C0, 0x3008A0
+  0xE0, 0x300980 0x1C0, 0x300B80 0x100, 0x300C80 0x60, 0x300CE0 0x50, 0x300D30 0x120,
+  0x300E50 0x130, 0x300F80 0x460, 0x3013E0 0x130, 0x301510 0x20, 0x301530 0x230,
+  0x301760 0xB0, 0x301810 0x220, 0x301B80 0xC0, 0x301C40 0x140, 0x301D80 0xD0, 0x301E50
+  0x50, 0x301EA0 0x60, 0x301F00 0xC0, 0x301FC0 0x240) — a harness group after items
+  110 / 112; parked there: 0x3037D0 (98.2%), 0x306150 (94.3%, one extra copy of the
+  size parameter). The boundary evidence that found this file (static callee needed,
+  `.bss` / `.sbss` in reverse text order across file-map units, a table mixing units)
+  is a cheap scan for other wrongly split files: the group around tu_0025A2A0
+  (0x258A10–0x25CDA0, below) is the next candidate. Matrix study (batch 108): the
+  grouped **vector** copy of StgAmbient 0x21EB30 and tu_00221B50 0x221C40 has a
+  candidate form that is not proven (`docs/notes/batch108.md` "Not solved") — a short
+  follow-up; tu_0034B300 0x34B680 has the matrix shape B (unit not open). The alignment
+  rule (objects of 16+ bytes count as 16-aligned; a 4-aligned array member at offset
+  16 / 32 / 48 is copied word by word) may explain parked functions with an unexpected
+  `lwc1/swc1` row copy or `lq/sq`. tu_00236970: parked 0x2384D0 (97.1%); three
+  prototypes wait for a header (`docs/notes/batch107.md`). `nonmatching/Stage/
+  func_00195130.c` and `func_001954B0.c` show MATCH standalone but 87.3% in their
+  headers — one look in the unit.
 - From batches 101–104 (the temps study and what the real build left): batch 102's
   results for the register-only parked list of the bullet "From batches 93–96" below —
   sc_ctrl 0x18B130 needs its callees func_0018ADD0 / 0x18AAF0 / 0x18AC90 as static C
