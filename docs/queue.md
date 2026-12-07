@@ -102,7 +102,7 @@ Commit: `tools/commit_batch.sh build 117 "<what>" staging/tu_001D5740.c`
 
 ## Harness-only lane
 
-### [ ] 114 | harness-only | tu_00300360 group B: 0x309350–0x30B0B0 (staging)
+### [x] 114 | harness-only | tu_00300360 group B: 0x309350–0x30B0B0 (staging)
 
 Needs: 110 and 111 ticked (batch 111 moved group A's `staging/tu_00300360.c` into
 `src/`; you write a new `staging/tu_00300360.c`).
