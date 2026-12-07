@@ -16,7 +16,6 @@
 //@ func_001C6870 0x1c6870
 typedef struct { FxN1 n1; FxN2 n2; FxLists n3; FxN1 *t1; FxN2 *t2; FxLists *t3; u8 pad34C[4]; } FxGrpV;
 #define GV ((FxGrpV *)D_0057EA50)
-extern int D_0057E0A0[];  /* .bss, 4 words */
 #define C6870_TAIL \
     func_001D1740(); \
     func_001FA1A0(); \
@@ -25,7 +24,7 @@ extern int D_0057E0A0[];  /* .bss, 4 words */
     SPR(int, 0xD60) = 0; SPR(int, 0xD64) = 0; SPR(int, 0xD68) = 0; SPR(f32, 0xD6C) = 1.0f; \
     D_00524CC0[0] = NULL; D_00524CC0[1] = NULL; D_00524CC0[2] = NULL; D_00524CC0[3] = NULL; \
     D_00524CC0[4] = NULL; \
-    D_0057E0A0[0] = 0; D_0057E0A0[1] = 0; D_0057E0A0[2] = 0; D_0057E0A0[3] = 0; \
+    D_0057E0A0[0][0] = 0; D_0057E0A0[0][1] = 0; D_0057E0A0[1][0] = 0; D_0057E0A0[1][1] = 0; \
     func_00217F50(); \
     D_0039C524 = 0.0f; \
     func_00102380(func_001CFB80);

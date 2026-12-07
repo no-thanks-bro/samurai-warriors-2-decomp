@@ -37,8 +37,28 @@ extern Mode39C894 D_0039C894;
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) QVec;
 
 struct Chara;
-struct Atk;
 struct MotSet;
+
+/* attack / hit record (Act.f14, third argument of func_00152AA0). tu_00151020.c,
+   tu_001D5740.c (batch 117: moved from tu_00151020.c; tu_001D5740.c had its own f28 / f2C
+   completion) */
+typedef struct Atk {
+    u8 pad00[4];
+    u8 f04;             /* 0x04 */
+    u8 f05;             /* 0x05 first active frame (func_00152DA0) */
+    u8 f06;             /* 0x06 last active frame */
+    s8 f07;             /* 0x07 (func_00153770: Mov f4C) */
+    u8 pad08[0x1C - 8];
+    u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
+    u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
+    u8 pad1F[3];
+    s16 f22;            /* 0x22 frame of the next action (func_0015C240) */
+    u8 pad24[4];
+    u32 f28;            /* 0x28 flags (0x40000000) */
+    u32 f2C;            /* 0x2C flags (0x400) */
+    u8 pad30[0xB8 - 0x30];
+    u32 fB8;            /* 0xB8 flags (0x26C) */
+} Atk;
 
 /* Current action record of a character (Mov.f30 / f34). tu_00151020.c. */
 typedef struct {
@@ -881,7 +901,6 @@ int func_0030B810(int k, u8 *pos, u8 *cur, u8 m, u8 n);   /* list cursor, tu_003
 void func_001B6660(int a, int k);           /* tu_001B5390, asm (StateShop.c) */
 extern int D_004E2E80[];                    /* D_004DEAB0 + 0x43D0: player 0's item, < 0x36 = set (StateShop.c) */
 extern int D_004E2E88[];                    /* D_004DEAB0 + 0x43D8: player 1's item */
-void func_001D83F0(void);                   /* tu_001D5740, asm (StateBattle.c) */
 void func_0019E2E0(int a);                  /* tu_0019E2E0, asm (StateDemo.c) */
 char *func_0019D120(char *buf, int id);     /* name into buf, tu_0019D020, asm (SceneCharaSel.c) */
 extern u8 D_004E5BCC[];                     /* game-state byte (SceneChapterTitle.c) */

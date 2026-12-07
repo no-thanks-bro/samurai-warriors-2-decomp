@@ -274,6 +274,7 @@ Shared declarations go to `include/`:
 | `include/Field.h` | (batch 95; also the older rows above) Field.c's stage cell types `FldQ` / `FldBits` / `FldInfo` (0x40; `f18[5]` from tu_0021DBE0) / `FldCell` (0x80), the inlines `fld_cell(h, c)` / `fld_rec(h, k)` and `u16 func_0018F9E0(StageHdr *, FldQ *)`, moved from Field.c (tu_0021DBE0.c had copies); Field.h now includes `types.h` (StageHdr). Batch 103 (tu_00236970.c includes it): `FldInfo.f1D` (u8, number of 16-byte entries at the cell's f4; was `pad1D`) and `FldCell.f20[11][8]` (per neighbour test k of D_0037C460 the minimum byte per entry; was part of `pad20`). Batch 111 (tu_00300360.c includes it): `void func_0018EE10(void)`, `void func_0018F2C0(u8 *c, int on)`. Batch 113: `int func_0018FB60(u8 *c, int a1, int a2)` (tu_00236970 0x239920) |
 | `include/tu_0018C480.h` | (batch 113, new; tu_0018C480.c, tu_001DB650.c and tu_00236970.c include it) the cell helpers other units call, asm: `int func_0018C7C0(u8 *a, u8 *b)` (direction code from cell a to b), `int func_0018C8C0(u8 *a, u8 *b)` (cell distance; tu_001DB650.c dropped its copy) |
 | `include/tu_001DB650.h` | (batch 113, new; tu_001DB650.c includes it) the group functions sc_ctrl.c calls: `func_001DB920`, `func_001DBA80`, `func_001DBC10(Unit88 *)` (asm, parked), the member wrappers `func_001DC040` ... `func_001DC640` (`Rec6C *` first; sc_ctrl.c dropped its 18 copies) |
+| `include/tu_001D5740.h` | (batch 117, new; tu_001D5740.c includes it, includes `types.h`) the battle helpers other C units call: `func_001D5740` (asm, parked), `func_001D59D0(Chara *, Chara *, int)`, `func_001D7060` / `71F0` / `7530` / `75E0` / `7FF0(Chara *)`, `int func_001D76B0(Chara *, Chara *, struct Atk *, QVec *)` (tu_00151020.c dropped its 8 copies) and `void func_001D83F0(void)` (the battle tear-down; was in types.h - StateBattle.c and StatePreBattle.c include the header). Also batch 117: types.h has the full **`Atk`** (`typedef struct Atk {...} Atk;`, 0xBC, moved from tu_00151020.c; tu_001D5740.c dropped its f28 / f2C completion, four standalone parked files of tu_00151020 their older copies), effect.h has **`extern int D_0057E0A0[][2]`** (the two effect records of each side; tu_00151020.c's `Pair8` view and tu_001D5740.c's `T57Fx *` view are gone - the latter casts at its one deref). Every unit and parked score unchanged. NOT shared: `D_004FC4AC` (ScenePreBattle.c `PbFlag *[]`, tu_001D5740.c the struct `T57Flags` it needs for its reloads; ScenePreBattle matches with the struct form too, but the element types are two views of the opaque battle entry `Obj4F5940` - share it when that entry has one type) |
 | `include/tu_0021DBE0.h` | (batch 95, new; tu_0021DBE0.c includes it) `u8 *func_0021E060(u8 *c)` (sc_ubase.c had `int (s8 *)`; it only tests the result - same code) |
 | `include/MiniMap.h` | (batch 87, new; MiniMap.c includes it) `func_00218550(void *)` (asm; tu_00196E60.c), `func_00219AA0(int k, int on)`, `func_0021CB20(int st)`, `func_0021CBC0`, **`func_0021DA50(f32 dt)`** (StateBattle.c had `void (void)`; its func_001D9300 now passes `dt` - same code), `func_0021DB60` (StateBattle.c dropped its copies). The map objects stay types.h's `u8 D_0058DBA0[]`; MiniMap.c's `MnMap` is a cast view |
 | `include/tu_00257480.h` | (batch 99, new; tu_00257480.c includes it) the effect slot functions effect.c calls: `func_00257940` (init), **`func_00258710(u32 k)`** (effect.c had `int k`; the definition needs `sltiu`, effect.c's func_001C7970 still matches), `func_00258760`, `func_002588C0`, `u32 *func_00258940(u32 *p)` (effect.c dropped its copies). Not in it: `func_00257A50` / `func_00258570` (only the asm tu_001B2E80 calls them) |
@@ -3278,6 +3279,61 @@ merged in batch 115; docs/notes/batch114.md)** - 39 of 42, 31 at the first compi
   value's local (ScenePreBattle 0x2D0970, 34 versions); four v0 / v1 loads of one block keep theirs
   with later webs of reused variables (0x2391A0). When the value the original gives the lower
   register is a constant address or a parameter, look for a type / source question instead.
+
+**tu_001D5740, the characters' battle helpers (batch 116 staging, promoted in batch 117;
+docs/notes/batch116.md)** - 17 of 20; the promotion needed no code change (sha1 OK at the
+first build).
+- *One early return that is not a direct branch to the epilogue* (`sltiu at; beqz at, next; nop;
+  b epilogue; ld ra` in the middle of the early returns): the **last operand of an `||` chain**,
+  `if (!o->f11C || o->f181 || (u32)(o->f118 - 0x3D) < 3) return;` - the earlier operands branch
+  straight to the epilogue, the last one skips the then-arm. A 3-case switch gives a `beq` chain, a
+  separate `if` gives `bnez at, epilogue` (0x1D71F0 / 0x1D7060; ~10 runs before it was found).
+- *A load in the delay slot of a return branch* (`bnez a2, epi; lbu a3, 0x7C(a0)`): write the load
+  before the test, `lv = u->f7C; if (e->fB8 & 0x180) return; if (lv == 0) return;` (0x1D7A10).
+- *A 0 / 1 return kept as branches* (`bnez v0, L; nop; b RET; daddu v0, zero; L: li v0, 1`): an
+  enum local, `T57Bool r; if (!(rnd % 100 < k)) r = T57_FALSE; else r = T57_TRUE; return r;` -
+  `if (hit) return 1; return 0;` gives `sltu v0, zero, v0` (0x1D76B0 / 0x1D7820).
+- *Branch vs value compare*: `n > 30` gives `slti at` + branch, `n >= 0x1F` gives `slti v1` (batch
+  112's `n > 2` / `n >= 3` again; 0x1D72F0).
+- *A member pointer kept in an s-register across a call*: use it twice (`T57Life *l = &e->f80;
+  l->f8 = l->f6; call(e); e->f78 = l->f8;`); used once, it is folded into `e + offset` (0x1D7FF0).
+- *`beqz has, else; nop; b common; <first insn of common>`* (an empty-looking then-arm): the
+  then-arm reloads the pointer, `if (has) { e = *slot; } else { ... }`; an empty arm or `if (!has)`
+  gives a direct `bnez` (0x1D7BE0).
+- *A float threshold computed before the rand*: `th = (... / 3.0f); if (rnd() % 100 < th)`; written
+  in place, the rand update is scheduled first (0x1D7A10).
+- *Reload after pointer stores*: a struct-typed global (`extern T57Flags D_004FC4AC;` with a
+  `flag[2]` member) is read again after a store through a pointer, an incomplete `extern T *X[]` is
+  not (0x1D5740's drops; ScenePreBattle's `PbFlag *D_004FC4AC[]` reads match in both forms).
+- *A chained bit-field store* (`andi v0, zero, 1` shared by two stores): an inline with an `int v`
+  parameter, `t57_unlock(o, 0) { o->b19C_3 = v; o->b19C_2 = v; }` (0x1D8280).
+- *Inline arguments are evaluated right to left*: compute them into locals first to fix the order
+  (0x1D7B50).
+- Parked: 0x1D5740 (95.7%, `b->fB8 |= bit;` and the slot store scheduled in the other order),
+  0x1D5B10 (83.3% with `(&D_00368D90[0][k])[kind * 2]`, the table address summed in another order).
+
+**tu_002BBF00 0x2C04C0, the pre-battle message window (batch 117, parked 98.9%;
+docs/notes/batch117.md, `nonmatching/tu_002BBF00/func_002C04C0.c`)**
+- *A shape B matrix copy in the original's issue order*: give the other locals no initializer
+  (`int ok; ... T2CMB m = D_0036CE50; ...; ok = 1;` as the first statement). With `int ok = 1;`
+  declared first the copy's `lui` temps all come out in v0 and the parameter spills move up
+  (95.5% -> 98.9%).
+- *`addiu -1; sll 2; addu; lw 0x50` (the -1 not folded into the load offset)*: index with an
+  unsigned `- 1u` (`r->f50[r->m - 1u]`); `- 1` and `(u32)(r->m - 1)` give `lw 0x4C`.
+- *A pointer select whose join stays a `b; nop` block* (not threaded to the next test): the
+  select as an inline returning the pointer (`if (u->flags & 0x20000) return u->f30; return
+  u->f28;`); a macro / if-else assigning in place threads the jump.
+- *`addiu a1, v0, 8` in the `bc1f` delay slot of `x > 0 || y > 0`, then `lwc1 4(a1)`*: a pointer
+  local, `f32 *q = l->pt; if (q[0] > 0.0f || q[1] > 0.0f) f(&pos, q);`.
+- *`b test; daddu s0, 0` loop entry with `addiu s0, 1; nop; slti v0; bnez; nop`*: only the goto
+  form with an enum counter (`i = 0; goto t; b: ...; i++; t: if (i < 2) goto b;`); `for`, `while`,
+  `continue` forms and an int counter give a guard instead.
+- *Nops before an in-loop join move with the code above*: they are the 8-align pads of the label
+  rule (start of §6), not a structure; fix the first real difference and they follow.
+- *A goto loop in the middle arm of `if / else if / else` closed with `slti at; beqz join; nop;
+  b body; <body's first load>`* (the original: `slti v0; bnez body; nop; b join; nop`): written in
+  place it inverts in the full function (not in miniatures); the arm's loops in an inline do not
+  invert, but then the remaining single-web counter elsewhere numbers one register higher. Open.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

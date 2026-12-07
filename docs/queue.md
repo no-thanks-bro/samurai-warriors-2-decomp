@@ -22,7 +22,7 @@ Next free batch number: **123**.
 
 ## Real-build lane
 
-### [ ] 117 | real build | promote tu_001D5740, tu_00300360's 0x30AFA0, tu_002BBF00 0x2C04C0
+### [x] 117 | real build | promote tu_001D5740, tu_00300360's 0x30AFA0, tu_002BBF00 0x2C04C0
 
 1. Promote `staging/tu_001D5740.c` (17 of 20 functions match; parked files in
    `staging/nonmatching/tu_001D5740/`: 0x1D5740 95.7%, 0x1D5B10 77.8%; 0x1D5B60 stays

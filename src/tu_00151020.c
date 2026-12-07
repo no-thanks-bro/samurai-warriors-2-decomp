@@ -15,30 +15,12 @@
 #include "MotionManager.h"
 #include "macros.h"
 #include "effect.h"
+#include "tu_001D5740.h"    /* func_001D5740 .. func_001D7FF0 (batch 117) */
 
 #define SPR_VEC ((void *)0x700000C0)
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { Vec r[4]; } Mat;
-
-/* attack / hit record (mv->f30->f14, third argument of func_00152AA0) */
-typedef struct Atk {
-    u8 pad00[4];
-    u8 f04;             /* 0x04 */
-    u8 f05;             /* 0x05 first active frame (func_00152DA0) */
-    u8 f06;             /* 0x06 last active frame */
-    s8 f07;             /* 0x07 (func_00153770: Mov f4C) */
-    u8 pad08[0x1C - 8];
-    u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
-    u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
-    u8 pad1F[3];
-    s16 f22;            /* 0x22 frame of the next action (func_0015C240) */
-    u8 pad24[4];
-    u32 f28;            /* 0x28 flags (0x40000000) */
-    u32 f2C;            /* 0x2C flags (0x400) */
-    u8 pad30[0xB8 - 0x30];
-    u32 fB8;            /* 0xB8 flags (0x26C) */
-} Atk;
 
 /* motion set (o->f110): header with counts, a table of 0x20 records indexed by action id
    and a list of 0x30 records */
@@ -119,7 +101,6 @@ int func_001513A0(Chara *o, Chara *p, u16 k);
 void func_00159060(Chara *o, int k);
 int func_00152760(Chara *o, Act *a, HitPrm *p);
 void func_00152990(Chara *o);
-void func_001D75E0(Chara *o);
 void func_002785B0(void);
 extern u16 D_0039BF58[4];
 /* view of ModelManager.c MdlRes (0x150): o130[0] at 0x130, o130[1] at 0x140 */
@@ -127,7 +108,6 @@ typedef struct { u8 pad000[0x130]; u8 f130[0x10]; u8 f140[0x10]; } MdlRes;
 extern MdlRes D_0051F8A0[64];
 typedef struct { u8 pad00[0x38]; u32 f38; u8 pad3C[0x120 - 0x3C]; } Rec120;
 extern Rec120 D_0057E7D0[];
-void func_001D5740(Chara *o, Chara *p);
 /* effect object Eff + pool D_004BD2F0 + func_001776A0: include/MotionManager.h */
 void func_001B3320(Eff *e, void *a, void *b, Vec *pos, void *c);
 extern const f32 D_00376DE8[2];
@@ -137,8 +117,6 @@ void func_001B4B40(Eff *e);
 void func_001B3410(Eff *e, void *a, Vec *b, Vec *c, Chara *o);
 void func_001659F0(Chara *o, Vec *p);
 extern int D_0039C564;
-typedef struct { int f0; int f4; } Pair8;
-extern Pair8 D_0057E0A0[];
 void func_002DC680(Rec0F0 *p, Chara *o);
 void func_001D51F0(Chara *o);
 void func_001D5210(Chara *o, Chara *p);
@@ -148,7 +126,6 @@ void func_002EADC0(int side, int id);
 /* D_00377170 (.rodata vector outside the unit's range): include/types.h */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* u32: the load order of the args needs unsigned params */
 void func_0025C9D0(Chara *c, int k);
-int func_001D76B0(Chara *o, Chara *p, Atk *q, Vec *v);
 int func_0029D130(Chara *o);
 /* view of a D_004E5BE0.e[] record (Obj4F5940, 0xC0) */
 typedef struct {
@@ -190,7 +167,6 @@ void func_001D37B0(Chara *a, Chara *b, void *c, void *d, void *e, int f, int g, 
 void func_00155730(Chara *a, HitPrm *b, Vec *c);
 int func_0016AF20(Chara *o);
 Chara *func_0016B030(Chara *o);
-void func_001D59D0(Chara *o, Chara *p, int f);
 
 /* |a| through the EE abs.s instruction (inline asm, like SecretsScene.c fminf_ee) */
 inline float fabsf_ee(float a) {
@@ -486,13 +462,13 @@ void func_00151A30(Chara *o) {
         int g = f | 0x4325;
         a = 0x14B;
         b = 0x14C;
-        D_0057E0A0[o->f14E].f0 = func_001CEB30(0x163, m, 0, g);
-        D_0057E0A0[o->f14E].f4 = func_001CEB30(0x163, m, 0, g);
+        D_0057E0A0[o->f14E][0] = func_001CEB30(0x163, m, 0, g);
+        D_0057E0A0[o->f14E][1] = func_001CEB30(0x163, m, 0, g);
     } else if (k == 1) {
         a = 0x147;
         b = 0x148;
-        D_0057E0A0[o->f14E].f0 = func_001CEB30(0x162, m, 0, f | 0x4325);
-        D_0057E0A0[o->f14E].f4 = 0;
+        D_0057E0A0[o->f14E][0] = func_001CEB30(0x162, m, 0, f | 0x4325);
+        D_0057E0A0[o->f14E][1] = 0;
     } else {
         a = 0x143;
         b = 0x144;
@@ -508,8 +484,6 @@ extern u32 D_005BD9C0[];
 int func_00277F70(Chara *o);
 void func_0025C3B0(int k, Chara *o);
 int func_00278100(Chara *o);
-void func_001D7530(Chara *o);
-void func_001D7FF0(Chara *c);
 f32 func_002780E0(int k);
 inline void set_b19D_5(Chara *o, int v) {
     o->b19D_5 = v;
@@ -1317,8 +1291,6 @@ typedef struct { u8 d[0x48]; } Rec48;
 inline Rec48 *fx(Rec48 *t, int i) {
     return &t[i];
 }
-void func_001D71F0(Chara *o);
-void func_001D7060(Chara *o);
 inline void mv_b7(Mov *mv, int v) {
     mv->b9C_7 = v;
 }

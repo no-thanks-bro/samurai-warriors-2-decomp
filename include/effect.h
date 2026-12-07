@@ -37,6 +37,10 @@ int func_001CE720(int p, QVec *pos, QVec *dir, int x);  /* effect at pos (ModelS
 void func_001CF6C0(u8 s);                             /* (tu_00167600, asm) */
 /* batch 60 (StateBattle.c) */
 extern void *D_0057E1B0[];      /* .bss, 4 texture slots for ids 13..16, right after D_0057E0B0 */
+/* batch 117: the two effect records of each side (func_001CEB30 handles; tu_00151020.c sets them,
+   tu_001D5740.c func_001D75E0 sets their 0x800 flag and clears them, func_001C6870 clears all
+   four) - moved from those files' own views (Pair8 / T57Fx * / int) */
+extern int D_0057E0A0[][2];     /* .bss 0x57E0A0-0x57E0B0 */
 void func_001CF320(void);       /* (PartsSugo6.c) */
 void func_001CF4E0(int k);
 /* (batch 67, moved from StateBattle.c's local list) */

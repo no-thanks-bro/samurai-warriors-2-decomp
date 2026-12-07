@@ -25,6 +25,7 @@
 #include "DistantView.h"    /* func_0023BA50 */
 #include "ev_config.h"      /* func_00217750 */
 #include "tu_00234E40.h"    /* func_00235B70, func_00236950 */
+#include "tu_001D5740.h"    /* the unit's own functions other units call */
 
 /* ---- types ---- */
 
@@ -134,14 +135,6 @@ typedef struct {
     u8 pad231[0x240 - 0x231];
 } T57Cam;
 
-/* the attack record (types.h declares only the tag; tu_00151020.c's Atk) as far as this unit
-   reads it */
-struct Atk {
-    u8 pad00[0x28];
-    u32 f28;            /* 0x28 flags */
-    u32 f2C;            /* 0x2C flags */
-};
-
 /* an effect object of D_0057E0A0 (0x34: flags) */
 typedef struct {
     u8 pad00[0x34];
@@ -168,7 +161,6 @@ extern int D_004FC4D8[];        /* .bss: a timer per player */
 extern int D_004FC4E0[];        /* .bss: a unit index per player, 0x184 = none */
 extern int D_004E2FB4[];        /* game state word (StgAmbient.c) */
 extern u32 D_005BD9C0[];        /* .bss, per side (tu_00151020.c) */
-extern T57Fx *D_0057E0A0[][2];  /* .bss, per side (tu_00151020.c: Pair8) */
 extern int D_0039C564;          /* .sbss (tu_00151020.c) */
 /* void *D_0039C4F0: types.h */
 
@@ -233,7 +225,8 @@ static inline void t57_rumble(Chara *o) {
     func_0016BD30(o, k, 0, 1, 0x3C);
 }
 
-/* func_001D5740: asm -- PARKED 95.7% (store order: the last two stores of each arm swapped), staging/nonmatching/tu_001D5740/func_001D5740.c */
+/* func_001D5740: NON-MATCHING (95.7% (store order: the last two stores of each arm swapped)), best attempt in nonmatching/tu_001D5740/func_001D5740.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5740);
 
 //@ func_001D59D0 0x1D59D0
 void func_001D59D0(Chara *o, Chara *p, int f) {
@@ -270,9 +263,10 @@ void func_001D59D0(Chara *o, Chara *p, int f) {
     vu0CopyVector(&p->f1D0, SPR_VEC);
 }
 
-/* func_001D5B10: asm -- PARKED 77.8% (order / registers of the table address), staging/nonmatching/tu_001D5740/func_001D5B10.c */
+/* func_001D5B10: NON-MATCHING (77.8% (order / registers of the table address)), best attempt in nonmatching/tu_001D5740/func_001D5B10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5B10);
 
-/* func_001D5B60: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5B60);
 
 //@ func_001D7060 0x1D7060
 void func_001D7060(Chara *o) {
@@ -424,8 +418,8 @@ void func_001D75E0(Chara *o) {
         func_00236950();
         for (i = 0; i < 2; i++) {
             if (D_0057E0A0[o->f14E][i]) {
-                D_0057E0A0[o->f14E][i]->f34 |= 0x800;
-                D_0057E0A0[o->f14E][i] = NULL;
+                ((T57Fx *)D_0057E0A0[o->f14E][i])->f34 |= 0x800;
+                D_0057E0A0[o->f14E][i] = 0;
             }
         }
         D_0039C564 = 0;

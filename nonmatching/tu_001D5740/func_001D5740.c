@@ -10,7 +10,7 @@
  * spellings of the slot store, swapped statement order (73.2%), the store through the slot, and
  * the slots as members of D_004E5BE0 (ScenePreBattle.c: D_004FC4AC = D_004E5BE0 + 0x168CC; a
  * cast view builds the 0x168CC address in a register, 48.2%) - the original uses its own symbol.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001D5740.c --variants staging/nonmatching/tu_001D5740/func_001D5740.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001D5740.c --variants nonmatching/tu_001D5740/func_001D5740.c --short
  */
 
 //@ func_001D5740 0x1D5740

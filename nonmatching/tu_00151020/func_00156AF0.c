@@ -39,22 +39,6 @@
 typedef QVec Vec;  /* include/types.h */
 typedef struct { Vec r[4]; } Mat;
 
-/* attack / hit record (mv->f30->f14, third argument of func_00152AA0) */
-typedef struct Atk {
-    u8 pad00[4];
-    u8 f04;             /* 0x04 */
-    u8 pad05;
-    u8 f06;             /* 0x06 */
-    u8 pad07[0x1C - 7];
-    u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
-    u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
-    u8 pad1F[0x28 - 0x1F];
-    u32 f28;            /* 0x28 flags (0x40000000) */
-    u32 f2C;            /* 0x2C flags (0x400) */
-    u8 pad30[0xB8 - 0x30];
-    u32 fB8;            /* 0xB8 flags (0x26C) */
-} Atk;
-
 /* motion set (o->f110): header with counts, a table of 0x20 records indexed by action id
    and a list of 0x30 records */
 typedef struct {

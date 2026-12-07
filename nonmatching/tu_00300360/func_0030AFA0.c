@@ -18,6 +18,18 @@
  * plus an extra andi (6 bad, 67); a u8 / int k with an int n, or `n = t309_cell(o)`: = best.
  * So one int n assigned in both arms keeps the block order and makes r numbered first. Next:
  * the register-numbering rules of guide §6 (batch 96 / 102) on the one-n form.
+ * Batch 117 (3 runs, 56 forms, no change): on the one-n form, the cell as an inline with int n,
+ * the row as an inline, the whole head as an inline taking the group (59%), a local group
+ * pointer, early returns, nested ifs, `int s = st`, a separate q for the select, n first
+ * defined by the f05 index load (`n = D_0036DEB0.f05; r = &..rec[n]`), n / st reused for the
+ * act_on result, both declaration orders: all the same 11 bad (r s2, o s1, st s0), ?: for the
+ * act_on store 79%. On the best form: `(void)c;`, `c;`, `c = c;`, `&& c == c`, the cell in a
+ * block with `u8 k`: all the same 3 bad (r test above the cell); `r->d04 == c` 78.8%.
+ * Reading: the cell value folds into the `&&` whenever it has one definition (then the r test
+ * moves above it, registers right); a reused n keeps it in place but then the parameters are
+ * numbered after r (in the order of their first use: r, o, st - guide §6 "Open: a parameter
+ * live through the whole function"). Needs a form that keeps the cell unfolded without a
+ * later web - or a parameter-numbering rule (batch 120's study class).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_0030AFA0.c --short
  */
 

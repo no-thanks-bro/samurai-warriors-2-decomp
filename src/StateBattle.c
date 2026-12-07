@@ -47,6 +47,7 @@
 #include "MiniMap.h"      /* func_0021CB20 / 0x21CBC0 / 0x21DA50 / 0x21DB60 (batch 87) */
 #include "StgAmbient.h"   /* func_0021F700 / 0x21F920 / 0x21F9B0 / 0x21FE00 (batch 89) */
 #include "StateBattle.h"
+#include "tu_001D5740.h"   /* func_001D83F0 (batch 117; was in types.h) */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 

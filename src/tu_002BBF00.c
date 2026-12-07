@@ -1,4 +1,8 @@
 #include "common.h"
+#include "macros.h"           /* MIN; macros.h .. font.h: the parked func_002C04C0 needs them */
+#include "types.h"            /* (nonmatching/tu_002BBF00/func_002C04C0.c, batch 117) */
+#include "vu0.h"
+#include "font.h"             /* func_001475B0 / 0x146630, D_0047C0A4 .. D_0047C0CC */
 #include "ScenePreBattle.h"   /* D_005C5420 (batch 75) */
 
 INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BBF00);

@@ -38,6 +38,7 @@
 #include "ScenePreBattle.h" /* func_002CDBF0 .. func_002CFD40, D_005C5420 (batch 75); func_002345D0's draws (batch 87) */
 #include "Stage.h"          /* func_00196040 (batch 87), func_00194670 (batch 89) */
 #include "vu0.h"            /* func_0022FB10 (batch 89) */
+#include "tu_001D5740.h"    /* func_001D83F0 (batch 117; was in types.h) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
    stg_cur(): include/types.h */
@@ -242,7 +243,7 @@ extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, butto
 
 /* ---- functions ---- */
 
-/* other units. types.h (batch 75): func_0034C130, func_001D83F0, func_0019E2E0, func_00311EE0 /
+/* other units. types.h (batch 75): func_0034C130, func_0019E2E0, func_00311EE0 /
    func_00311F70, func_0019D120, func_001B6660, func_001A4910, func_0030B810; SceneLoading.h:
    func_00355010; tu_0023C8C0.h: func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
 void func_0034CC10(int k);          /* tu_0034CB00 (asm) */
