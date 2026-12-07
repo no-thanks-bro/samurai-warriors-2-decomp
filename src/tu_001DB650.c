@@ -387,7 +387,8 @@ static inline void tdb_leave(TdbGrp *g, TdbUnit *u) {
     u->f10 = 0x70;
 }
 
-/* func_001DBC10: asm -- PARKED 97.4% (/44 magic scheduling, one nop), staging/nonmatching/tu_001DB650/func_001DBC10.c */
+/* func_001DBC10: NON-MATCHING (97.4% (/44 magic scheduling, one nop)), best attempt in nonmatching/tu_001DB650/func_001DBC10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001DB650", func_001DBC10);
 
 //@ func_001DC040 0x1DC040
 void func_001DC040(TdbGrp *g, int on) {
@@ -780,7 +781,8 @@ static inline int tdb_power(TdbGrp *g, u32 mode) {
     return g->f4C;
 }
 
-/* func_001DD0D0: asm -- PARKED 82.9% (parameters coloured first), staging/nonmatching/tu_001DB650/func_001DD0D0.c */
+/* func_001DD0D0: NON-MATCHING (82.9% (parameters coloured first)), best attempt in nonmatching/tu_001DB650/func_001DD0D0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001DB650", func_001DD0D0);
 void func_001DD0D0(TdbGrp *g, TdbUnit *l);
 
 //@ func_001DD380 0x1DD380

@@ -1,12 +1,17 @@
-/* func_001DD0D0 - NON-MATCHING (staging, batch 112): 29 bad of 170 (82.9%), register colour only.
- * Sums the strength of the five groups a group fights (f34[]), sets/clears the attack flag 2 and
- * sends the messages 7 / 8. Every instruction matches except four s-registers: the original has
- * n s3, sum s2, g s1, l s0 (the zeros first in the prologue), ours g s3, l s2, n s1, sum s0 -
- * the parameters coloured first against the numbering rule (batch 96 "Open").
- * Tried (5 runs): local copies of g / l, decl orders and types of n / sum / mode / ok,
- * `register`, an inline for sum / n (value and parameter orders); the compare forms
- * (`power + 200 <= sum / n`, `l->f74 > 1`, `power + 300 > sum / n`) took it from 75.9%.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_001DB650/func_001DD0D0.c --diff
+/* func_001DBC10 - NON-MATCHING (batch 112; promoted in batch 113): 10 bad of 268 (97.4%), scheduling only.
+ * The leader leaves its group; the members join the nearest group of the side (func_001DB650,
+ * `left` places each) or a new group (func_001DCBA0), else they go home (func_001F5DC0).
+ * Exact: the stack (left 0xDC, c 0xD8, c2 0xD4 - declared in that order), every register (the
+ * member loop reuses `l`, the leader variable: its later web is coloured first, s1, as in the
+ * original; a separate `TdbUnit *m` takes s2), the do-while member count (tdb_count), the
+ * materialised `t != NULL` test (TdbBool), `idx == 0x1F9` then the range test as two arms.
+ * Not exact (10 insns): the original forms the /44 magic as `lui v0; ori v1, v0` after `lw a1`
+ * and puts `addiu v0, 0x1F9; nop` after the mult (ours: `lui v1; ori v1, v1` before), and has
+ * one more dead nop after `beqz at` of the range test; the `||` form gives that branch shape
+ * (beq to the shared arm) but one nop short (15 bad).
+ * Tried (8 runs): ||, nested, range (>= && <=), switch (two case groups), an inline for the
+ * test (value / if-return / r = 1 forms), an inline for idx; none moves the magic constant.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_001DB650/func_001DBC10.c --diff
  */
 #include "common.h"
 #include "types.h"          /* Unit88 / Rec6C / Big4E5BE0 D_004E5BE0, Chara D_00484350, QVec, D_004E2F70 */
@@ -190,65 +195,136 @@ static inline float tdb_fmax(float a, float b) {
 
 /* ---- code ---- */
 
-/* a group's strength: by side in the 0xC game modes, else f4C */
-static inline int tdb_power(TdbGrp *g, u32 mode) {
-    if (mode) {
-        return g->u[0]->f79 == 0 ? 350 : 650;
-    }
-    return g->f4C;
+TdbGrp *func_001DB650(TdbGrp *self, TdbUnit *u, u32 *out);
+void func_001DBA80(TdbGrp *g, int d, int notify);
+TdbGrp *func_001DCBA0(int first);
+void func_001DD930(TdbGrp *g);
+
+/* the number of members of a group: the do-while with the chained zero init `i = n = 0` gives
+   the original's unfolded pointer set-up (`sll v0, i, 2; addu a0, g, v0`) with no guard */
+static inline int tdb_count(TdbGrp *g) {
+    u32 i;
+    int n;
+    i = n = 0;
+    do {
+        if (g->u[i]) {
+            n++;
+        }
+    } while (++i < 13);
+    return n;
 }
 
-//@ func_001DD0D0 0x1DD0D0
-void func_001DD0D0(TdbGrp *g, TdbUnit *l) {
-    u16 m[3];
-    int n = 0;
-    int sum = 0;
-    u32 mode = D_004E2F70[0] & 0xC;
-    int ok;
-    u32 i;
-    for (i = 0; i < 5; i++) {
-        TdbUnit *t = g->f34[i];
-        if (t) {
-            n++;
-            if (t->f10 < 0x70) {
-                sum += tdb_power(TDB_GRP(t->f10), mode);
+/* take u out of the member list of g */
+static inline void tdb_leave(TdbGrp *g, TdbUnit *u) {
+    u32 j;
+    for (j = 0; j < 13; j++) {
+        if (g->u[j] == u) {
+            g->u[j] = NULL;
+            break;
+        }
+    }
+    u->f10 = 0x70;
+}
+
+//@ func_001DBC10 0x1DBC10
+void func_001DBC10(TdbUnit *u) {
+    int left;
+    TdbCell c;
+    TdbCell c2;
+    TdbGrp *g;
+    TdbUnit *l;
+    int side;
+    int searched;
+    u32 count;
+    TdbUnit *p;
+    u32 j;
+    TdbGrp *best;
+    u32 k;
+    if (u->f10 == 0x70) {
+        return;
+    }
+    g = TDB_GRP(u->f10);
+    l = g->u[0];
+    tdb_leave(g, u);
+    side = u->f79;
+    c.w = u->f40.w;
+    searched = 0;
+    if (u != l) {
+        return;
+    }
+    count = tdb_count(g);
+    best = func_001DB650(g, u, (u32 *)&left);
+    for (k = 0; k < 13; k++) {
+        l = g->u[k];
+        if (!l) {
+            continue;
+        }
+        tdb_leave(g, l);
+        if (l->f7A == 3) {
+            continue;
+        }
+        if (best) {
+            TdbUnit *lead = best->u[0];
+            TdbUnit *t;
+            func_001C1E70(NULL, l, best);
+            l->f00 = lead;
+            func_001DBA80(best, 4, 0);
+            l->f7A = 0;
+            t = l->f18;
+            {
+                TdbBool has = t != NULL;
+                if (has) {
+                    func_001F4880(l, t, 0);
+                    l->f18 = NULL;
+                    l->f84 |= 0x10;
+                }
+            }
+            func_001F6240(l, lead->f7B);
+            left--;
+            if (left <= 0) {
+                best = func_001DB650(g, u, (u32 *)&left);
+            }
+        } else {
+            int idx = l->info - D_004C7850[0];
+            int need = 0;
+            if (idx == 0x1F9) {
+                need = 1;
+            } else if ((u32)(idx - 0x1FA) < 4) {
+                need = 1;
+            } else if (count >= 5 - D_004E2F94[0] / 2) {
+                need = 1;
+            } else if (!searched) {
+
+                searched = 1;
+                for (p = TDB_UNITS, j = 0; j < 0x184; j++, p++) {
+                    if (tdb_unit_ok(p) && side == p->f79 && (p->flags & 0x800)) {
+                        c2.w = p->f40.w;
+                        if (func_0018C8C0((u8 *)&c2, (u8 *)&c) < 2) {
+                            need = 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (need) {
+                best = func_001DCBA0(0);
+                if (!best) {
+                    func_001F5DC0(l);
+                    continue;
+                }
+                func_001DD930(best);
+                l->f7C = 5;
+                l->flags |= 0x1000;
+                func_001C1E70(NULL, l, best);
+                l->f04 = NULL;
+                l->flags &= ~8;
+                l->f00 = NULL;
+                func_001F6240(l, 0);
+                left = 7;
             } else {
-                sum += 100;
+                func_001F5DC0(l);
             }
         }
     }
-    ok = 0;
-    if (n > 0 && l->f74 < 3) {
-        ok = 1;
-    } else if (n >= 5) {
-        if (tdb_power(g, mode) + 200 <= sum / n) {
-            ok = 1;
-        }
-    }
-    if (!ok) {
-        g->flags &= ~2;
-        return;
-    }
-    g->flags |= 2;
-    g->f50 = 0x1C20;
-    if (l->flags & 0x20000) {
-        return;
-    }
-    m[0] = 7;
-    m[1] = l - TDB_UNITS;
-    if (l->flags & 0x200) {
-        m[2] = 1;
-    } else {
-        m[2] = 0;
-    }
-    func_002484A0(m, 3, 0);
-    if (l->flags & 0x400) {
-        if (l->f74 > 1) {
-            if (tdb_power(g, D_004E2F70[0] & 0xC) + 300 > sum / n) {
-                return;
-            }
-        }
-        m[0] = 8;
-        func_002484A0(m, 3, 1);
-    }
+    g->flags = 0;
 }
