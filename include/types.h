@@ -398,7 +398,7 @@ typedef struct {
     u8 f64;         /* 0x64 flags (StgTexture func_001FD7C0) */
     u8 f65;         /* 0x65 flags (StgTexture func_001FD5F0) */
     u8 f66;         /* 0x66 state 0..5 */
-    u8 pad67;
+    u8 f67;         /* 0x67 action type 19's "counted" flag (tu_00300360 func_00308910) */
     u8 f68;         /* 0x68 */
     u8 f69;         /* 0x69 flags 1, 2, 4, 8, 0x40 (ObjAction) */
     u8 f6A;         /* 0x6A ObjAction slot index, 0xFF = none */

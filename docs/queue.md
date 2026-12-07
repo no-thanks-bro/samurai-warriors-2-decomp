@@ -49,7 +49,7 @@ Do NOT touch `src/tu_00300360.c` beyond what a build needs (batch 110 reads it â
 works from a copy) and not `staging/tu_00300360.c`.
 Commit: `tools/commit_batch.sh build 109 "<what>" staging/fixes`.
 
-### [ ] 111 | real build | promote tu_00300360's group A, SceneCharaSel 0x2AC6E0, large functions
+### [x] 111 | real build | promote tu_00300360's group A, SceneCharaSel 0x2AC6E0, large functions
 
 Needs: 109 and 110 ticked.
 

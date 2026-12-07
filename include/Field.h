@@ -15,6 +15,10 @@ void func_0018C9A0(void);                         /* asm, parked in nonmatching/
 void func_0018CB40(void);
 void func_0018CBC0(void);
 
+/* (batch 111; tu_00300360.c) */
+void func_0018EE10(void);
+void func_0018F2C0(u8 *c, int on);                /* set (on) or clear a cell's flags */
+
 /* .rodata direction tables (8 directions: x step, z step) - StgTexture.c, Field.c 0x190220 */
 extern const int D_003772E0[8];
 extern const int D_00377300[8];

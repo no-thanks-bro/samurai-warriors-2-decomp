@@ -82,7 +82,7 @@ extern const ActType D_0038DDC0[];
 #define ACT_TYPE(t) (((ActType *)D_0038DDC0)[t])
 
 #define OBJ_ARRAY (*(Obj70 **)0x700001D0)
-#define OBJ_SEEN ((u8 *)0x700001E0) /* scratchpad bit array, 0x50 bytes */
+/* OBJ_SEEN (the scratchpad bit array, 0x50 bytes): ObjAction.h */
 
 extern ActEnt *D_0039C71C;
 extern u8 D_0039C720[4];
