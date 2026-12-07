@@ -147,7 +147,7 @@ Notes → `docs/notes/batch126.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 126 "<what>" staging/tu_0020ABD0.c`
 (add `staging/nonmatching/tu_0020ABD0` if the group has parked files).
 
-### [ ] 128 | harness-only | the file around tu_0025A2A0: boundary and group 1, 0x258A10–0x25ADF0 (staging)
+### [x] 128 | harness-only | the file around tu_0025A2A0: boundary and group 1, 0x258A10–0x25ADF0 (staging)
 
 New file `staging/tu_00258A10.c`. The 13 file-map rows 0x258A10–0x25CDA0 (88
 functions) are probably one source file: tu_00258A10 and tu_00258DC0 share the `.bss`
