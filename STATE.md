@@ -105,13 +105,13 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 30.407% of game code in matching C (673,552 / 2,215,120 bytes; 1955 / 4974 functions), 72 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 123 (2026-12-07).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 120
-(2026-12-07: sha1 OK, 29.175%, 1869 functions, all 71 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 124
+(2026-12-07: sha1 OK, 30.407%, 1955 functions, all 72 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build:
-- `staging/fixes/tu_001DB650__func_001DD0D0.c` (batch 120's study: a MATCH) — queue
-  item 121 applies it.
-- `staging/tu_002488C0.c` is being written by batch 122 (queue item 121 promotes it).
+- `staging/tu_0020ABD0.c` (batch 126: group A of tu_0020ABD0, 40 of 44 functions match,
+  four parked in `staging/nonmatching/tu_0020ABD0/`) — queue item 125 merges it.
+- `staging/fixes/` does not exist at the moment (batch 121 applied its one file).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -142,8 +142,9 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (second chat of 2026-12-07): the checkpoint after batch 120 is done; batch
-122 (harness-only) is running, batch 121 (real build) starts when it has reported.**
+**Running (second chat of 2026-12-07): the checkpoints after batches 120 and 124 are
+done (two of at most five rounds); batches 125 (real build) and 128 (harness-only)
+are the pair that runs next.**
 The user's words at the start of this chat (2026-12-07): "I want you to continue, but
 do maximum 4 or 5 checkpoints or rounds, which with each round being 4 batches … I say
 maximum because I might say a stop when we do 3 or 4 batches, but you assume that I
@@ -157,11 +158,11 @@ unless the user names a new number.
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–120 and kept it; nothing was said about option B.
 
-- **Order from here:** `docs/queue.md` — 121 (apply the study's fix file, promote
-  tu_002488C0, tu_002BBF00's small functions) / 122, then 123 (merge tu_001F6F20's
-  group, tu_001DDC50) / 124 (tu_001F6F20's 44 untried functions), **checkpoint**, 125 /
-  126 (tu_0020ABD0), 127 / 128 (the file around tu_0025A2A0), **checkpoint**. Next free
-  batch number: 129.
+- **Order from here:** `docs/queue.md` — 125 (merge tu_0020ABD0's group A, tu_0023C8C0's
+  small functions) / 126, 127 (promote group 1 of the file around tu_0025A2A0,
+  tu_00161620's small functions) / 128, **checkpoint**, 129 (merge tu_001E2F60's group
+  A, tu_002BBF00's large functions) / 130, 131 (merge group 2, tu_00196E60) / 132,
+  **checkpoint**. Next free batch number: 133.
 - Found at the checkpoint after batch 120: eleven units that are in the build since
   batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
   480 untried functions, most of them small. They are the queue's main source now
@@ -1004,6 +1005,21 @@ Reference for writing queue items (details that are not in the queue's short bac
     file, scan of 16 register-only parked functions.
   - Checkpoint after batch 120 (2026-12-07): own `tools/verify.sh` PASS at 29.175%;
     queue refilled (121–128) from the open units that are still almost all asm.
+
+  - Batch 121 (103c040): fix file applied (tu_001DB650 0x1DD0D0 MATCH); tu_002488C0
+    promoted as a new unit (20 of 20); tu_002BBF00's 13 small functions MATCH directly
+    in the build. 29.745%, 1903 functions, 72 C units.
+  - Batch 122 (cf823ca): `staging/tu_002488C0.c` from scratch, 20 of 20 MATCH (spill
+    homes and slots in declaration order).
+  - Batch 123 (30e7f62): tu_001F6F20's group merged (39 functions; `.rodata`
+    0x37B480–0x37B7B0 with `INCLUDE_RODATA`), its three large functions MATCH in 3–5
+    runs each (43 of 45); tu_001DDC50 11 of 11. 30.407%, 1955 functions.
+  - Batch 124 (b3cfc9c): `staging/tu_001F6F20.c`, 39 of the unit's 44 untried functions
+    MATCH, 0x1F6F20 parked 99.0%, 0x1F8580 parked 95.2%.
+  - Batch 126 (3fe6034, reported during the checkpoint): `staging/tu_0020ABD0.c`, group
+    A, 40 of 44 MATCH, four parked (78.3–94.2%).
+  - Checkpoint after batch 124 (2026-12-07): own `tools/verify.sh` PASS at 30.407%;
+    queue refilled (129–132).
 
 ## Lessons learned
 
@@ -2089,6 +2105,21 @@ Reference for writing queue items (details that are not in the queue's short bac
   count what is still asm in the units that are already in the build before looking
   for new units. (5) 0x2C04C0 took the full 12-run cap for 98.9% and no match — a
   large function that is one difference short after 6 runs should be parked there.
+
+- **Checkpoint after batch 124 (2026-12-07).** (1) The interval brought +1.232%
+  (29.175% → 30.407%, +86 functions) for about 0.94M agent tokens (365k / 98k / 174k /
+  298k) — the best interval per token so far. It came from units that were already in
+  the build with nearly all functions untried. (2) A real-build item can carry more
+  than a promotion when the second step is "the 10–15 small functions of an open
+  unit, directly in the build": 13 of 13 and 10 of 10, most at the first compile.
+  (3) Once a unit's small functions are C, its large ones go as templates in 3–5 runs
+  (three of three in tu_001F6F20) — so put a unit's large functions into the
+  real-build item that merges its small ones, not into a later one. (4)
+  `INCLUDE_RODATA` works in the real build for tables inside a unit's `.rodata` range
+  (a table read by C stays an `extern const` with the macro line above its user); the
+  fallback written into the item was not needed. (5) A harness item of 44 functions
+  with four large ones at the end ran out of tool calls before the large ones: the
+  large ones belong to the real-build side (point 3).
 
 ## How to build / verify
 
