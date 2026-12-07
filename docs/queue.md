@@ -97,7 +97,7 @@ Commit: `tools/commit_batch.sh build 121 "<what>" staging/fixes staging/tu_00248
 
 ## Harness-only lane
 
-### [ ] 118 | harness-only | tu_00300360's front: 0x3003E0–0x301FC0 (staging)
+### [x] 118 | harness-only | tu_00300360's front: 0x3003E0–0x301FC0 (staging)
 
 The 23 functions of the C unit **tu_00300360**'s front that nobody tried (see
 `docs/notes/batch110.md` and `batch114.md` for the unit's facts and the way of working; copy
