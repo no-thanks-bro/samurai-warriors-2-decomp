@@ -105,7 +105,7 @@ Commit: `tools/commit_batch.sh build 113 "<what>" staging/tu_001DB650.c`
 
 ## Harness-only lane
 
-### [ ] 110 | harness-only | tu_00300360 group A: 0x3077F0–0x309350 (staging)
+### [x] 110 | harness-only | tu_00300360 group A: 0x3077F0–0x309350 (staging)
 
 New file `staging/tu_00300360.c` for the next group of the C unit **tu_00300360**
 (0x300360–0x30B0B0, 201 functions, one source file — batch 107 merged 24 file-map units
