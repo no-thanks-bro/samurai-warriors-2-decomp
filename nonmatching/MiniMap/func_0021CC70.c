@@ -35,7 +35,6 @@
    (func_0021B000 / func_0021B120 / func_00219F60 or the scrolling map), the fans
    (func_00219CD0), clear the marker quads and redraw the pt[12] / ent[8] markers. */
 //@ func_0021CC70 0x21CC70
-void func_00191510(f32 *out, void *a);      /* tu_00191160 (asm): the world x / z of a */
 int func_00191070(u8 *c);                   /* tu_00190F10 (asm): the f9 of the cell's record */
 void func_0021A820(int k, MnEnt *e, MnQuad *q);
 void func_0021ABF0(int k, MnEnt *e, MnQuad *q);

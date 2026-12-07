@@ -683,7 +683,10 @@ void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
  * declared `int` here: StgTexture.c passes an `int id` without a mask. */
 u8 func_002081B0(int id, int k);
 f32 func_00137080(f32 x, f32 z);                    /* atan2-like (DistantView.c, tu_00151020.c) */
-void *func_00169350(Chara *o, int k);               /* tu_00167600: matrix of o's part k (effect.c, tu_00151020.c; batch 40) */
+void *func_00169350(Chara *o, u8 k);                /* tu_00167600: matrix of o's part k (effect.c, tu_00151020.c; batch 40).
+                                                       u8 since batch 119 (it passes a1 on to func_0014FBE0,
+                                                       which masks it): tu_001D5740 0x1D5B60 passes a u8
+                                                       local without reusing its masked copy */
 
 /* current camera / view (0x1C0: view matrix), set by RelayCamera.c and others; 184 refs
  * (RelayCamera.c, StgTexture.c, Bullet.c) */
@@ -851,6 +854,10 @@ extern u8 D_004E2FC3[16];                   /* flag byte next to D_004E2FC1 / C2
                                                pointer stores: SIZED, so the stores kill it; an
                                                incomplete array would be hoisted) */
 void func_001914B0(void *out, void *pos);   /* tu_00191160, asm (sc_ctrl.c passes u8 * / ScPt *) */
+void func_00191510(void *xz, void *pos);    /* tu_00191160, asm: the world x / z pair (two f32) of a
+                                               vector; each caller has its own pair type, aligned 8
+                                               or not (tu_00236970.c XY8, tu_001D5740.c T57XZ,
+                                               tu_001DB650.c TdbXZ, tu_00300360.c T302XZ; batch 119) */
 u64 *func_00105730(void);                   /* full-screen GS packet (im_manager.c, PartsSugo6.c, ScenePreBattle.c;
                                                was void * in the first two) */
 void func_00105890(void *h);                /* (im_manager.c; ScenePreBattle.c passes a u64 *) */

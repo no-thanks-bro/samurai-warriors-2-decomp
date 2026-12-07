@@ -5,8 +5,14 @@
    lie in reverse text order; docs/notes/batch106.md "Unit boundary", docs/notes/batch107.md).
    .rodata 0x398070-0x398410 (stays asm), .data 0x36DDE0-0x36DFE0, .bss 0x5E7BD0-0x5EC590,
    .sbss 0x39C770-0x39C7CC.
-   0x300360-0x301FC0: vector / quaternion helpers and the physics object of func_003013E0
-   (callback tables D_003981A0 / D_003981B0).
+   0x300360-0x302200 (the front; batch 118 in staging, merged by batch 119): a small rigid-body
+   library - quaternion / matrix functions (0x300590, 0x3006E0, 0x3008A0, 0x300980, 0x301FC0),
+   the physics body T305Phys with its cached mass / inertia / inverse inertia (0x300C80-0x300E50),
+   the impulse factor (0x300B80), the contact response (0x300F80), one step (0x3013E0), gravity
+   (0x301510), the ground contact (0x301530, parked) and its impact effect (0x3003E0), stop /
+   apply an impulse (0x301760 / 0x301810), and the shape callbacks of the two .rodata tables
+   D_003981B0 (a box: 0x301AA0, 0x301B30, 0x301B80, 0x301C40) and D_003981A0 (round shapes:
+   0x301E50, 0x301EA0, 0x301F00, 0x305AE0); 0x301D80 is the distance of a point to a box.
    0x302200-0x305AE0 (the former tu_00302200; batch 101 merged it from three map units, the
    front was written in staging by batch 104 and merged by batch 105):
    Stage-object action handlers called through ObjAction.c's type table D_0038DDC0 (types 0, 1, 2,
@@ -33,8 +39,9 @@
    switches D_0039C798, StgAmbient's slots through the .data lists D_0036DF80), 9, 10 (the
    draw-table entry func_003098F0), 22 (objects thrown along a parabola, D_005E8200 /
    D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists D_005E8110), 28 (object bit
-   rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0); three parked
-   (0x309C20, 0x30A990, 0x30AFA0 in nonmatching/tu_00300360/). */
+   rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
+   Parked (nonmatching/tu_00300360/): 0x301530, 0x3037D0, 0x306150, 0x309C20, 0x30A990,
+   0x30AFA0. */
 
 #include "common.h"
 #include "types.h"          /* Obj70, Chara D_00484350, Rec240 D_004C4130, GameState, QVec */
@@ -288,25 +295,36 @@ typedef struct {
     u8 pad8D[0x33];
 } T305Eff; /* 0xC0 */
 
-/* the physics object of func_003013E0 / func_00301530 / func_00301510 (tu_00300B80's Obj301:
-   f114 / f118); func_00305AE0 is entry 3 of its callback table */
+/* the physics body of func_003013E0 / func_00301530 / func_00301510 (tu_00300B80's Obj301:
+   f114 / f118); func_00305AE0 is entry 3 of its callback table D_003981A0; members 0x000-0x10F
+   and f128 / f12C named by batch 118 */
 typedef struct {
-    u8 pad000[0x110];
-    QVec *pos;          /* 0x110 the work record's pos (velocity at pos[2]) */
+    Mat m00;            /* 0x000 the body's rotation (func_003006E0 from the quaternion) */
+    Mat m40;            /* 0x040 its transpose */
+    QVec f80;           /* 0x080 the shape's inertia (fn[2], func_00300CE0) */
+    Mat m90;            /* 0x090 world inertia (func_00300D30) */
+    Mat mD0;            /* 0x0D0 its inverse (func_00300E50) */
+    QVec *pos;          /* 0x110 the state: pos, rot (quaternion), v, spin */
     T305Box *box;       /* 0x114 */
-    QVec *f118;         /* 0x118 */
-    void **fn;          /* 0x11C D_003981A0 */
-    f32 f120;           /* 0x120 */
-    f32 f124;           /* 0x124 (func_00308B80 stores a float; func_003069D0's 0 is the same
-                           sw $zero) */
-    int f128;           /* 0x128 */
-    int f12C;           /* 0x12C */
+    QVec *f118;         /* 0x118 material: x density, y static / z sliding friction, w bounce */
+    void **fn;          /* 0x11C D_003981A0 / D_003981B0 */
+    f32 f120;           /* 0x120 gravity */
+    f32 f124;           /* 0x124 impact effect scale (func_003003E0; func_00308B80 stores a
+                           float; func_003069D0's 0 is the same sw $zero) */
+    f32 f128;           /* 0x128 mass (func_00300C80) */
+    int f12C;           /* 0x12C 1 = f128, 2 = f80, 4 = m90, 8 = mD0 are valid */
 } T305Phys; /* 0x130 */
+
+/* the callbacks of c->fn (fn[0] f32 radius is not called in this file) */
+typedef f32 (*T301Mass)(T305Phys *c);
+typedef void (*T301Inertia)(T305Phys *c, QVec *out);
+typedef f32 (*T301Contact)(T305Phys *c, QVec *n, QVec *out);
 
 /* ItemModel.c's ImGnd: the ground probe of func_001FA780 (SecretsScene.c's HitObj, 0x40) */
 typedef struct {
     QVec *pos;          /* 0x00 the point to probe */
-    u8 pad04[0xC];
+    u8 f04;             /* 0x04 the ground kind (func_001FA780 sets 12; func_003003E0's row) */
+    u8 pad05[0xB];
     QVec hit;           /* 0x10 .x = the ground height */
     QVec f20;           /* 0x20 */
     QVec nrm;           /* 0x30 the ground normal */
@@ -442,6 +460,11 @@ typedef struct {
 
 /* ---- data ---- */
 
+/* 0x300360-0x301FC0 */
+extern f32 D_00398070[];            /* .rodata (asm) the three impact levels of func_003003E0 */
+extern int D_00398080[][3];         /* .rodata (asm) effect per ground kind and level */
+extern int D_0039C4A4;              /* .sbss MotionManager.c */
+/* 0x302200-0x3077F0 */
 extern u8 D_005EC090[];             /* .bss T302Snd[32] */
 extern T302Par D_005EBF50;          /* .bss */
 extern T302Snd *D_0039C7C4;         /* .sbss free sound slots */
@@ -507,15 +530,15 @@ void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_00151020
 void func_002084D0(Obj70 *o, f32 f);
 int func_00190F50(u8 *cell, u8 k);
 void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* Stage (asm): for each cell */
-void func_00191510(T302XZ *d, QVec *pos);                           /* Stage (asm) */
 void func_002065B0(void *o, int id, void *m, f32 t);                /* tu_00332E20.c's declaration */
 void func_00208390(void *m, u16 *e);                                /* StgTexture.c's declaration */
 QVec *func_002106B0(int id);                                        /* tu_00332E20.c: a vector pair */
 void func_002F50B0(int id, int mode, f32 t);
 void func_002E9E20(int h, f32 a, f32 b, f32 c, f32 d, f32 e);
 void func_002E9ED0(int h);
-void func_003008A0(QVec *d, QVec *v);       /* asm */
-void func_00300590(void *m, QVec *v);       /* asm */
+int func_0024FA50(void);                    /* tu_0024EDC0 (asm) */
+void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
+void func_00300590(void *m, QVec *v);       /* this unit (front) */
 u32 func_00210670(int id);                  /* tu_00210220 (asm); StgTexture.c's declaration */
 void func_001B3A30(Eff *e);                 /* Bullet.c (Bullet *) */
 void func_001B4A30(Eff *e);                 /* Bullet.c (Bullet *) */
@@ -528,11 +551,11 @@ void func_002050E0(Obj70 *o, f32 f);
 int func_002081D0(int id);                  /* tu_00332E20.c's declaration */
 void func_0024F8B0(u16 id, QVec *pos);
 void func_0024F9B0(u16 id, QVec *pos);
-void func_003013E0(T305Phys *c, f32 dt);    /* asm */
-void func_00301510(T305Phys *c, f32 dt);    /* asm */
-int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* asm */
-void func_00301FC0(void *d, void *m, QVec *axis);  /* asm */
-void func_003006E0(void *a, void *b, QVec *q);     /* asm */
+void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */
+void func_00301510(T305Phys *c, f32 dt);    /* this unit (front) */
+int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit (asm, parked) */
+void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) */
+void func_003006E0(void *a, void *b, QVec *q);     /* this unit (front) */
 int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190F10 (asm): the cell has a bit of mask */
 int func_001910F0(u8 *out, u8 *cell);       /* tu_00190F10 (asm): grid zone and cell of a cell */
 void func_002F5020(u32 k, int mode);        /* tu_002F3C20 (asm; switch on (u8)mode) */
@@ -556,6 +579,9 @@ u8 *func_002BB300(int i);
 f32 func_002BB490(void);
 
 /* this unit, defined further down */
+f32 func_00300C80(T305Phys *c);
+Mat *func_00300E50(T305Phys *c);
+void func_00301810(T305Phys *c, QVec *r, QVec *imp);
 Eff *func_003037D0(T302Rec *r);
 Eff *func_00303D30(T302Fx *a, QVec *pos, QVec *dir, f32 t);
 static int func_003069D0(ActSlot *s);
@@ -595,12 +621,38 @@ static inline int act_on(u8 a1)
     return on;
 }
 
+/* EE abs.s / min.s / max.s through one-instruction inline asm (as amb_min / amb_max in
+   StgAmbient.c) */
 static inline f32 fabsf_ee(f32 x)
 {
     f32 r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
     return r;
 }
+static inline f32 t302_min(f32 a, f32 b)
+{
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline f32 t302_max(f32 a, f32 b)
+{
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* vu0.h's vu0Micro20 (sin / cos of x) as a statement macro: through the inline, s and c come
+   back in each other's FPR (func_003008A0, func_00301FC0; batch 118) */
+#define T301_MICRO20(x, s, c) __asm__ __volatile__(VU0_NR \
+        "mfc1 $9, %2\n" \
+        "qmtc2.ni $9, $vf1\n" \
+        "vcallms 0x20\n" \
+        "qmfc2.i $9, $vf1\n" \
+        "mtc1 $9, %0\n" \
+        "qmfc2.ni $9, $vf2\n" \
+        "mtc1 $9, %1\n" \
+        VU0_RE : "=f"(s), "=f"(c) : "f"(x) : "$9")
 
 /* the stage's random generator (SPR 0x15C) */
 static inline u32 t302_rand(void)
@@ -625,7 +677,34 @@ static f32 func_00300360(f32 lo, f32 hi)
     return lo + (hi - lo) * (f32)t302_rand() / 65535.0f;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003003E0);
+/* the impact effect of func_00301530: the level is the number of D_00398070 levels e reaches */
+//@ func_003003E0 0x3003E0
+void func_003003E0(int kind, QVec *pos, f32 e)
+{
+    int i;
+    int id;
+
+    for (i = 0; i < 3; i++) {
+        if (e < D_00398070[i]) {
+            break;
+        }
+    }
+    i--;
+    if (i >= 0) {
+        id = D_00398080[kind][i];
+        if (id < 0x17E) {
+            if (D_004E2F70[0] & 0x100000) {
+                SPR(int, 0xD60) = 11;
+            } else {
+                if (D_0039C4A4 != 0 || !func_0024FA50()) {
+                    return;
+                }
+                SPR(int, 0xD60) = 0;
+            }
+            func_001CE720(id, pos, NULL, 0);
+        }
+    }
+}
 
 //@ func_003004E0 0x3004e0
 void func_003004E0(Vec *d, Vec *a, Vec *b) {
@@ -642,13 +721,118 @@ void func_003004E0(Vec *d, Vec *a, Vec *b) {
     d->w = w;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300590);
+/* quaternion q -> rotation matrix m */
+//@ func_00300590 0x300590
+void func_00300590(void *m, QVec *q)
+{
+    f32 t2[4];
+    f32 t1[4];
+    f32 t0[4];
+    f32 (*a)[4] = m;
+    u32 i, j, k;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003006E0);
+    for (i = 0; i < 3; i++) {
+        t2[i] = 2.0f * (&q->x)[i] * (&q->x)[i];
+        t1[i] = 2.0f * q->w * (&q->x)[i];
+        t0[i] = 2.0f * (&q->x)[i] * (&q->x)[(i + 1) % 3];
+    }
+    vu0UnitMatrix(m);
+    for (i = 0; i < 3; i++) {
+        j = (i + 1) % 3;
+        k = (i + 2) % 3;
+        a[i][i] -= t2[j] + t2[k];
+        a[j][i] = t0[i] - t1[k];
+        a[k][i] = t0[k] + t1[j];
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003008A0);
+/* quaternion q -> rotation matrix m and its transpose mt */
+//@ func_003006E0 0x3006E0
+void func_003006E0(void *m, void *mt, QVec *q)
+{
+    f32 t2[4];
+    f32 t1[4];
+    f32 t0[4];
+    f32 (*a)[4] = m;
+    f32 (*b)[4] = mt;
+    u32 i, j, k;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300980);
+    for (i = 0; i < 3; i++) {
+        t2[i] = 2.0f * (&q->x)[i] * (&q->x)[i];
+        t1[i] = 2.0f * q->w * (&q->x)[i];
+        t0[i] = 2.0f * (&q->x)[i] * (&q->x)[(i + 1) % 3];
+    }
+    vu0UnitMatrix(m);
+    vu0UnitMatrix(mt);
+    for (i = 0; i < 3; i++) {
+        j = (i + 1) % 3;
+        k = (i + 2) % 3;
+        a[i][i] -= t2[j] + t2[k];
+        a[j][i] = t0[i] - t1[k];
+        a[k][i] = t0[k] + t1[j];
+        b[i][i] -= t2[j] + t2[k];
+        b[j][i] = t0[i] + t1[k];
+        b[k][i] = t0[k] - t1[j];
+    }
+}
+
+/* rotation vector v (axis * angle) -> quaternion d */
+//@ func_003008A0 0x3008A0
+void func_003008A0(QVec *d, QVec *v)
+{
+    f32 len;
+    f32 s, c;
+
+    len = vu0Distance(v, SPR_C0);
+    if (0.0f == len) {
+        vu0CopyVector(d, (QVec *)0x70000030);
+    } else {
+        T301_MICRO20(0.5f * len, s, c);
+        vu0ScaleVectorXYZ(d, v, s / len);
+        d->w = c;
+    }
+}
+
+/* rotation matrix m -> quaternion d */
+//@ func_00300980 0x300980
+void func_00300980(QVec *d, void *m)
+{
+    QVec q;
+    f32 (*a)[4] = m;
+    f32 t;
+    f32 s;
+
+    t = 1.0f + a[0][0] + a[1][1] + a[2][2];
+    if (t > 0.0f) {
+        q.x = a[1][2] - a[2][1];
+        q.y = a[2][0] - a[0][2];
+        q.z = a[0][1] - a[1][0];
+        q.w = t;
+    } else if (a[0][0] > a[1][1] && a[0][0] > a[2][2]) {
+        t = 1.0f + a[0][0] - a[1][1] - a[2][2];
+        q.x = t;
+        q.y = a[1][0] + a[0][1];
+        q.z = a[2][0] + a[0][2];
+        q.w = a[2][1] - a[1][2];
+    } else if (a[1][1] > a[2][2]) {
+        t = 1.0f - a[0][0] + a[1][1] - a[2][2];
+        q.x = a[1][0] + a[0][1];
+        q.y = t;
+        q.z = a[2][1] + a[1][2];
+        q.w = a[2][0] - a[0][2];
+    } else {
+        /* the original repeats the y case's sum here */
+        t = 1.0f - a[0][0] + a[1][1] - a[2][2];
+        q.x = a[2][0] + a[0][2];
+        q.y = a[2][1] + a[1][2];
+        q.z = t;
+        q.w = a[1][0] - a[0][1];
+    }
+    s = vu0Sqrt(t);
+    s = 0.5f / s;
+    vu0ScaleVector(&q, &q, s);
+    vu0CopyVector(d, &q);
+}
 
 //@ func_00300B40 0x300b40
 void func_00300B40(Mat *m, Vec *v, Vec *out) {
@@ -657,27 +841,229 @@ void func_00300B40(Mat *m, Vec *v, Vec *out) {
     vu0AddVector(out, &m->r[2], &t);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300B80);
+/* the impulse factor of a push along n at the offset r: 1 / (1 / m + n . ((I^-1 (r x n)) x r)) */
+//@ func_00300B80 0x300B80
+f32 func_00300B80(T305Phys *c, QVec *r, QVec *n)
+{
+    f32 im;
+    f32 one = 1.0f;
+    Mat *ii;
+    QVec t;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300C80);
+    im = 1.0f / func_00300C80(c);
+    ii = func_00300E50(c);
+    vu0OuterProduct(&t, r, n);
+    vu0ApplyMatrix(&t, ii, &t);
+    vu0OuterProduct(&t, &t, r);
+    return one / (im + vu0InnerProduct(n, &t));
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300CE0);
+/* the mass (fn[1], at least 1), cached */
+//@ func_00300C80 0x300C80
+f32 func_00300C80(T305Phys *c)
+{
+    if (!(c->f12C & 1)) {
+        c->f128 = t302_max(1.0f, ((T301Mass)c->fn[1])(c));
+        c->f12C |= 1;
+    }
+    return c->f128;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300D30);
+/* the shape's inertia (fn[2]), cached */
+//@ func_00300CE0 0x300CE0
+QVec *func_00300CE0(T305Phys *c)
+{
+    if (!(c->f12C & 2)) {
+        ((T301Inertia)c->fn[2])(c, &c->f80);
+        c->f12C |= 2;
+    }
+    return &c->f80;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300E50);
+/* the world inertia R diag(f80) R^T, cached */
+//@ func_00300D30 0x300D30
+Mat *func_00300D30(T305Phys *c)
+{
+    QVec *v;
+    Mat m;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00300F80);
+    if (!(c->f12C & 4)) {
+        v = func_00300CE0(c);
+        vu0UnitMatrix(&m);
+        m.r[0].x = v->x;
+        m.r[1].y = v->y;
+        m.r[2].z = v->z;
+        vu0MulMatrix(&c->m90, &m, &c->m40);
+        vu0MulMatrix(&c->m90, &c->m00, &c->m90);
+        c->f12C |= 4;
+    }
+    return &c->m90;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003013E0);
+/* its inverse R diag(1 / f80) R^T, cached */
+//@ func_00300E50 0x300E50
+Mat *func_00300E50(T305Phys *c)
+{
+    QVec *v;
+    Mat m;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301510);
+    if (!(c->f12C & 8)) {
+        v = func_00300CE0(c);
+        vu0UnitMatrix(&m);
+        m.r[0].x = 1.0f / v->x;
+        m.r[1].y = 1.0f / v->y;
+        m.r[2].z = 1.0f / v->z;
+        vu0MulMatrix(&c->mD0, &m, &c->m40);
+        vu0MulMatrix(&c->mD0, &c->m00, &c->mD0);
+        c->f12C |= 8;
+    }
+    return &c->mD0;
+}
 
+/* the contact response at the offset r from the centre, ground normal n: a bounce force
+   against the normal speed, then static / sliding friction on the tangent speed and the spin */
+//@ func_00300F80 0x300F80
+void func_00300F80(T305Phys *c, QVec *r, QVec *n, f32 dt)
+{
+    QVec v;
+    QVec vn;
+    QVec vt;
+    QVec f;
+    QVec imp;
+    QVec td;
+    QVec ft;
+    QVec dw;
+    QVec iw;
+    QVec rd;
+    f32 fn;
+    f32 idt;
+    f32 d;
+    f32 len;
+    f32 k;
+    f32 a;
+    Mat *ii;
+
+    idt = 1.0f / dt;
+    func_00300C80(c);
+    func_00300B40((Mat *)c->pos, r, &v);
+    d = vu0InnerProduct(&v, n);
+    vu0ScaleVector(&vn, n, d);
+    vu0SubVector(&vt, &v, &vn);
+    if (d < 0.0f) {
+        k = func_00300B80(c, r, n);
+        vu0ScaleVector(&f, &vn, idt * (-(1.0f + c->f118->w) * k));
+    } else {
+        vu0CopyVector(&f, SPR_C0);
+    }
+    len = vu0Distance(&vt, SPR_C0);
+    fn = vu0InnerProduct(&f, n);
+    if (fn > 0.0f) {
+        ii = func_00300D30(c);
+        vu0Normalize(&td, &vt);
+        vu0ScaleVector(&td, &td, -1.0f);
+        k = func_00300B80(c, r, &td);
+        if (len * k > dt * (c->f118->y * fn)) {
+            vu0ScaleVector(&ft, &td, c->f118->z * fn);
+        } else {
+            vu0ScaleVector(&ft, &vt, -idt * k);
+        }
+        vu0AddVector(&f, &f, &ft);
+        vu0Normalize(&rd, r);
+        a = vu0InnerProduct(&c->pos[3], &rd);
+        if (a < 0.0f) {
+            vu0ScaleVector(&rd, &rd, -1.0f);
+            a = -a;
+        }
+        vu0ApplyMatrix(&iw, ii, &rd);
+        k = vu0InnerProduct(&iw, &rd);
+        if (a > k * (dt * (c->f118->y * fn))) {
+            vu0ScaleVector(&dw, &rd, k * (dt * (-c->f118->z * fn)));
+        } else {
+            vu0ScaleVector(&dw, &rd, -a);
+        }
+        vu0AddVector(&c->pos[3], &c->pos[3], &dw);
+    }
+    vu0ScaleVector(&imp, &f, dt);
+    func_00301810(c, r, &imp);
+}
+
+/* one step: move by v, turn the quaternion by spin, normalize it, rebuild the matrices */
+//@ func_003013E0 0x3013E0
+void func_003013E0(T305Phys *c, f32 dt)
+{
+    QVec dv;
+    QVec w;
+    QVec dq;
+    Mat cp;
+    QVec sq;
+    QVec *q;
+    f32 len;
+
+    func_00118E30(&cp, c->pos, 0x40);
+    vu0ScaleVector(&dv, &cp.r[2], dt);
+    vu0AddVector(c->pos, &cp.r[0], &dv);
+    vu0ScaleVector(&w, &cp.r[3], dt);
+    func_003008A0(&dq, &w);
+    func_003004E0(&c->pos[1], &dq, &cp.r[1]);
+    q = &c->pos[1];
+    vu0MulVector(&sq, q, q);
+    len = sq.x + sq.y + sq.z + sq.w;
+    len = vu0Sqrt(len);
+    vu0DivVector(q, q, len);
+    func_003006E0(c, &c->m40, &c->pos[1]);
+}
+
+/* gravity */
+//@ func_00301510 0x301510
+void func_00301510(T305Phys *c, f32 dt)
+{
+    c->pos[2].y += c->f120 * dt;
+}
+
+/* the ground contact: 1 (and the ground normal in n) when the body is in the ground */
 INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301530);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301760);
+/* stop the body's motion at the offset r */
+//@ func_00301760 0x301760
+void func_00301760(T305Phys *c, QVec *r)
+{
+    QVec v;
+    QVec n;
+    QVec imp;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301810);
+    func_00300B40((Mat *)c->pos, r, &v);
+    vu0Normalize(&n, &v);
+    vu0ScaleVector(&imp, &v, -func_00300B80(c, r, &n));
+    func_00301810(c, r, &imp);
+}
+
+/* apply the impulse imp at the offset r (speed and spin clamped) */
+//@ func_00301810 0x301810
+void func_00301810(T305Phys *c, QVec *r, QVec *imp)
+{
+    Mat *ii;
+    f32 m;
+    f32 len;
+    QVec dv;
+    QVec t;
+    QVec dw;
+
+    ii = func_00300E50(c);
+    m = func_00300C80(c);
+    vu0DivVector(&dv, imp, m);
+    vu0AddVector(&c->pos[2], &c->pos[2], &dv);
+    len = vu0Distance(&c->pos[2], SPR_C0);
+    if (len > 7500000.0f) {
+        vu0ScaleVector(&c->pos[2], &c->pos[2], 7500000.0f / len);
+    }
+    vu0OuterProduct(&t, r, imp);
+    vu0ApplyMatrix(&dw, ii, &t);
+    vu0AddVector(&c->pos[3], &c->pos[3], &dw);
+    len = vu0Distance(&c->pos[3], SPR_C0);
+    if (len > 376.99112f) {
+        vu0ScaleVector(&c->pos[3], &c->pos[3], 376.99112f / len);
+    }
+}
 
 //@ func_00301A30 0x301a30
 void func_00301A30(PQ301 *pq, Mat *out) {
@@ -702,19 +1088,142 @@ f32 func_00301B30(Obj301 *o) {
     return *o->f118 * t.x * t.y * t.z;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301B80);
+/* D_003981B0 fn[2]: the inertia of a box */
+//@ func_00301B80 0x301B80
+void func_00301B80(T305Phys *c, QVec *out)
+{
+    QVec d;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301C40);
+    vu0SubVector(&d, &c->box->b, &c->box->a);
+    vu0ScaleVectorXYZ(&d, &d, 0.5f);
+    d.x = d.x * d.x;
+    d.y = d.y * d.y;
+    d.z = d.z * d.z;
+    out->x = d.y + d.z;
+    out->y = d.z + d.x;
+    out->z = d.x + d.y;
+    vu0ScaleVectorXYZ(out, out, func_00300C80(c) / 0.3f);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301D80);
+/* D_003981B0 fn[3]: the box corner deepest along -n (into out) and its height over the plane n */
+//@ func_00301C40 0x301C40
+f32 func_00301C40(T305Phys *c, QVec *n, QVec *out)
+{
+    QVec h;
+    QVec ln;
+    QVec p;
+    u32 i;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301E50);
+    vu0SubVector(&h, &c->box->b, &c->box->a);
+    vu0ScaleVectorXYZ(&h, &h, 0.5f);
+    vu0ApplyMatrix(&ln, &c->m40, n);
+    for (i = 0; i < 3; i++) {
+        if ((&ln.x)[i] > 0.0f) {
+            (&out->x)[i] = -(&h.x)[i];
+        } else if ((&ln.x)[i] < 0.0f) {
+            (&out->x)[i] = (&h.x)[i];
+        } else {
+            (&out->x)[i] = 0.0f;
+        }
+    }
+    out->w = 0.0f;
+    vu0ApplyMatrix(out, &c->m00, out);
+    vu0AddVector(&p, c->pos, out);
+    return vu0InnerProduct(n, &p) - n->w;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301EA0);
+/* the squared distance of the point p to the box of half size h (both about the origin) */
+//@ func_00301D80 0x301D80
+f32 func_00301D80(QVec *h, QVec *p)
+{
+    QVec d;
+    u32 i;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301F00);
+    for (i = 0; i < 3; i++) {
+        (&d.x)[i] = fabsf_ee((&p->x)[i]);
+    }
+    vu0SubVector(&d, &d, h);
+    for (i = 0; i < 3; i++) {
+        if ((&d.x)[i] < 0.0f) {
+            (&d.x)[i] = 0.0f;
+        }
+    }
+    return vu0Distance2(&d, SPR_C0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301FC0);
+/* D_003981A0 fn[0]: the radius (half the largest side of the box) */
+//@ func_00301E50 0x301E50
+f32 func_00301E50(T305Phys *c)
+{
+    QVec d;
+
+    vu0SubVector(&d, &c->box->b, &c->box->a);
+    return 0.5f * t302_max(t302_max(d.x, d.y), d.z);
+}
+
+/* D_003981A0 fn[1]: the mass */
+//@ func_00301EA0 0x301EA0
+f32 func_00301EA0(T305Phys *c)
+{
+    QVec d;
+
+    vu0SubVector(&d, &c->box->b, &c->box->a);
+    return 33.510323f * c->f118->x * d.x * d.y * d.z;
+}
+
+/* D_003981A0 fn[2]: the inertia of a round shape */
+//@ func_00301F00 0x301F00
+void func_00301F00(T305Phys *c, QVec *out)
+{
+    QVec d;
+
+    vu0SubVector(&d, &c->box->b, &c->box->a);
+    vu0ScaleVectorXYZ(&d, &d, 0.5f);
+    d.x = d.x * d.x;
+    d.y = d.y * d.y;
+    d.z = d.z * d.z;
+    out->x = d.y + d.z;
+    out->y = d.z + d.x;
+    out->z = d.x + d.y;
+    vu0ScaleVectorXYZ(out, out, 0.2f * func_00300C80(c));
+}
+
+/* d = the rotation by the rotation vector axis (axis * angle) applied to m */
+//@ func_00301FC0 0x301FC0
+void func_00301FC0(void *d, void *m, QVec *axis)
+{
+    f32 r[4][4];
+    f32 q[4];
+    f32 t2[4];
+    f32 t1[4];
+    f32 t0[4];
+    f32 len;
+    f32 s, c;
+    f32 x2;
+    u32 i, j, k;
+
+    len = vu0Distance(axis, SPR_C0);
+    if (0.0f != len) {
+        T301_MICRO20(0.5f * len, s, c);
+        vu0ScaleVectorXYZ(q, axis, s / len);
+        q[3] = c;
+        for (i = 0; i < 3; i++) {
+            x2 = 2.0f * q[i];
+            t2[i] = x2 * q[i];
+            t1[i] = 2.0f * q[3] * q[i];
+            t0[i] = x2 * q[(i + 1) % 3];
+        }
+        vu0UnitMatrix(r);
+        for (i = 0; i < 3; i++) {
+            j = (i + 1) % 3;
+            k = (i + 2) % 3;
+            r[i][i] -= t2[j] + t2[k];
+            r[j][i] = t0[i] - t1[k];
+            r[k][i] = t0[k] + t1[j];
+        }
+        vu0MulMatrix(d, r, m);
+    }
+}
 
 //@ func_00302200 0x302200
 static Eff *func_00302200(void *a, QVec *b, QVec *v, QVec *c)
@@ -1303,20 +1812,6 @@ void func_00303DE0(u8 *data, u32 size)
 {
     D_0039C7C0 = size / 32;
     func_00118E30(D_005EC050, data, size);
-}
-
-/* EE min.s / max.s through one-instruction inline asm (as amb_min / amb_max in StgAmbient.c) */
-static inline f32 t302_min(f32 a, f32 b)
-{
-    f32 r;
-    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
-    return r;
-}
-static inline f32 t302_max(f32 a, f32 b)
-{
-    f32 r;
-    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
-    return r;
 }
 
 /* pose the object's parts for action type 0: the first two parts turn by +-len (the time in
@@ -3160,7 +3655,7 @@ int func_00308B80(ActSlot *s)
         vu0MulVector(&sq, c.pos + 1, c.pos + 1);
         len = vu0Sqrt(sq.x + sq.y + sq.z + sq.w);
         vu0DivVector(c.pos + 1, c.pos + 1, len);
-        func_003006E0(&c, c.pad000 + 0x40, c.pos + 1);
+        func_003006E0(&c, &c.m40, c.pos + 1);
         func_00301510(&c, dt);
         func_00301530(&c, NULL, dt);
         e = func_002082B0(e);

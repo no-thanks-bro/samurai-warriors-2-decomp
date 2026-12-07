@@ -47,7 +47,7 @@ Do NOT touch `staging/tu_00300360.c` (batch 118 is writing it; it reads
 function).
 Commit: `tools/commit_batch.sh build 117 "<what>" staging/tu_001D5740.c staging/nonmatching/tu_001D5740`.
 
-### [ ] 119 | real build | promote tu_00300360's front, tu_001D5740 0x1D5B60
+### [x] 119 | real build | promote tu_00300360's front, tu_001D5740 0x1D5B60
 
 Needs: 117 and 118 ticked.
 

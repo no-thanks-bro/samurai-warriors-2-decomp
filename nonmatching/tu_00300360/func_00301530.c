@@ -1,4 +1,4 @@
-/* func_00301530 - NON-MATCHING (batch 118, harness): 11 bad of 137 (92.0%), same insns.
+/* func_00301530 - NON-MATCHING (batch 118, harness; in nonmatching/ since batch 119): 11 bad of 137 (92.0%), same insns.
  * Class: FP register numbering only. The original keeps vn in f23, d in f22, dt (the
  * parameter's copy) in f21 and dep (fn[3]'s result) in f20; this keeps dt in f20 and vn
  * in f21 whatever the declaration order (dep / d swap with it).
@@ -7,7 +7,7 @@
  * Tried (all 11 or 14 bad): every order of dep / d / vn / e; e or vn declared in the
  * if blocks; vn reused for the energy; dep first used for pl.w (a later web); d computed
  * as d = ...; d -= pl.w.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00300360.c --variants staging/nonmatching/tu_00300360/func_00301530.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_00301530.c --short
  */
 //@ func_00301530 0x301530
 //== best

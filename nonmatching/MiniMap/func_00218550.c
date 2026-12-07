@@ -28,7 +28,6 @@
    50 / f244 from it, add a 4x4 marker quad at a's map position to the ring f18F0[f27F]
    (32 entries) of the current packet buffer. */
 //@ func_00218550 0x218550
-void func_00191510(f32 *out, void *a);      /* tu_00191160 (asm): the world x / z of a */
 u8 func_00191070(u8 *c);                    /* tu_00190F10 (asm): the f9 of the cell's record */
 #define MN_GS ((GameState *)&D_004DEAB0)
 static inline int mn_has(int pl) {

@@ -1,4 +1,6 @@
-/* tu_001D5740 -- 0x1D5740-0x1D8470 (20 functions, 0x2D30 bytes). Staging file (batch 116).
+/* tu_001D5740 -- 0x1D5740-0x1D8470 (20 functions, 0x2D30 bytes). Written in staging by batch
+   116, promoted by batch 117; func_001D5B60 (the step sounds / dust, jump table at 0x378600)
+   by batch 119. Two parked (nonmatching/tu_001D5740/: func_001D5740, func_001D5B10).
    Battle helpers of the characters (Chara, 0x630): most functions take a character and work on
    its battle entry, the record D_004E5BE0.e[o->f178] (types.h Obj4F5940, 0xC0; here the view
    T57E), whose e[0] / e[1] belong to the two players. The callers are the character code
@@ -149,6 +151,8 @@ typedef struct {
 /* ---- data (all extern) ---- */
 
 extern u16 D_00368D90[][2];     /* .data: two sound ids per kind (func_001D5B10) */
+extern u8 D_00368DE0[][3];      /* .data: a frame per character id and step kind, 0xFF = none
+                                   (func_001D5B60) */
 /* .bss 0x4FC4AC (D_004E5BE0 + 0x168CC, after types.h Big4E5BE0's n): the players' flag
    objects. A struct-typed global: a store through a pointer makes the next read of a slot load
    again, as the original does (an incomplete array would not; func_001D5740). */
@@ -185,14 +189,23 @@ void func_00352BB0(int side, int k);
 void func_0020D840(T57E *e, int k);
 int func_001C0060(int side, T57E *e);
 void func_001F4880(void *u, Unit88 *t, int k);
-void func_00191510(T57XZ *d, QVec *pos);
 T57E *func_001BFC90(T57Tmpl *t, int k);
 void func_0020FBB0(T57E *e, QVec *pos);
 void func_001D5310(Chara *o);           /* tu_001D5280 */
 
 /* ---- this unit ---- */
 
+void func_001D5B10(Chara *o, int k);    /* asm (parked) */
+
 /* ---- helpers ---- */
+
+/* the motion time t passes the frame x in this step (t <= x < t + dt); func_001D5B60 */
+static inline int t57_cross(f32 t, f32 dt, f32 x) {
+    if (x >= t && t + dt > x) {
+        return 1;
+    }
+    return 0;
+}
 
 /* the scratchpad LCG (0x7000015C), as MotionManager.c / tu_00151020.c rand_sp */
 inline u32 t57_rand(void) {
@@ -266,7 +279,224 @@ void func_001D59D0(Chara *o, Chara *p, int f) {
 /* func_001D5B10: NON-MATCHING (77.8% (order / registers of the table address)), best attempt in nonmatching/tu_001D5740/func_001D5B10.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5B10);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5B60);
+/* the step sounds and dust of a character's motion: on the frames of the current action
+   (mv->f30->f00) that the motion time passes in this step, a foot sound (func_002EB0E0, ids
+   0x11C.. + 4 on the ground kinds 5 / 11) and a dust effect of the ground (id) at the foot
+   part n; kind 0x3C only - the others use the frame table D_00368DE0 */
+#define T57_FRAME(x) t57_cross(mv->f3C, dt, x)
+//@ func_001D5B60 0x1D5B60
+void func_001D5B60(Chara *o, int f, f32 dt) {
+    Mov *mv = &o->m;
+    int kind = ((T57Mot *)o->f110)->f1C;
+    int id;             /* declared before fx: id s2, fx s1 */
+    int fx;
+    int k;
+    T57Bool soft;
+    u8 n;
+    int c;
+    f32 fc;             /* the frame byte converted into its own variable (t then gets f0) */
+    void *m;
+
+    if (o->b19C_7) {
+        return;
+    }
+    fx = func_0016B230(o) ? 0x200 : 0;
+    if (o->b19D_3) {
+        id = 0x17E;
+    } else {
+        id = 0x17E;
+        if ((u32)(D_004E2FB4[0] - 2) < 2) {
+            if (!func_00190910(&o->f40, 0x100)) {
+                id = 0xDA;
+            }
+        }
+        if (id == 0x17E) {
+            switch (T57_GND(o)->f04) {
+            case 0:
+            case 10:
+            case 14:
+                id = 0xD8;
+                break;
+            case 1:
+                id = 0xD9;
+                break;
+            case 4:
+                id = 0xDB;
+                break;
+            case 2:
+                id = 0xDC;
+                break;
+            case 9:
+            case 13:
+                id = 0xDD;
+                break;
+            case 5:
+                id = 0xE0;
+                break;
+            case 11:
+                id = 0xE0;
+                break;
+            }
+        }
+    }
+    if (id >= 0xD8 && id < 0xDE) {
+        fx |= 0x1000000;
+    }
+    if (o->f118 == 0x3C) {
+        if (o->b19C_7) {
+            return;
+        }
+        /* each compare materialised (xori; sltiu), the second one only when the first is 0 */
+        soft = T57_GND(o)->f04 == 5;
+        if (!soft) {
+            soft = T57_GND(o)->f04 == 11;
+        }
+        k = soft ? 4 : 0;
+        n = 0x16;
+        switch (mv->f30->f00) {
+        case 3:
+            if (T57_FRAME(15.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11C);
+            } else if (T57_FRAME(25.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11D);
+            } else if (T57_FRAME(33.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11E);
+            } else if (T57_FRAME(45.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11F);
+            }
+            if (T57_FRAME(10.0f) || T57_FRAME(28.0f)) {
+                n = 8;
+            } else if (T57_FRAME(21.0f)) {
+                n = 0xA;
+            } else if (T57_FRAME(11.0f)) {
+                n = 0xB;
+            } else if (T57_FRAME(19.0f) || T57_FRAME(41.0f)) {
+                n = 9;
+            }
+            break;
+        case 4:
+            if (T57_FRAME(15.0f) || T57_FRAME(45.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11C);
+            } else if (T57_FRAME(23.0f) || T57_FRAME(50.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11D);
+            } else if (T57_FRAME(25.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11E);
+            } else if (T57_FRAME(40.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11F);
+            }
+            if (T57_FRAME(10.0f) || T57_FRAME(43.0f)) {
+                n = 8;
+            } else if (T57_FRAME(17.0f) || T57_FRAME(39.0f)) {
+                n = 0xA;
+            } else if (T57_FRAME(20.0f) || T57_FRAME(40.0f)) {
+                n = 0xB;
+            } else if (T57_FRAME(32.0f) || T57_FRAME(56.0f)) {
+                n = 9;
+            }
+            break;
+        case 5:
+            if (T57_FRAME(10.0f) || T57_FRAME(36.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11C);
+            } else if (T57_FRAME(19.0f) || T57_FRAME(49.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11D);
+            } else if (T57_FRAME(24.0f) || T57_FRAME(56.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11E);
+            } else if (T57_FRAME(31.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11F);
+            }
+            if (T57_FRAME(14.0f) || T57_FRAME(32.0f)) {
+                n = 8;
+            } else if (T57_FRAME(5.0f) || T57_FRAME(27.0f)) {
+                n = 0xA;
+            } else if (T57_FRAME(7.0f) || T57_FRAME(28.0f)) {
+                n = 0xB;
+            } else if (T57_FRAME(19.0f) || T57_FRAME(45.0f)) {
+                n = 9;
+            }
+            break;
+        case 6:
+            if (T57_FRAME(8.0f) || T57_FRAME(34.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11C);
+            } else if (T57_FRAME(14.0f) || T57_FRAME(37.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11D);
+            } else if (T57_FRAME(21.0f) || T57_FRAME(49.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11E);
+            } else if (T57_FRAME(26.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11F);
+            }
+            if (T57_FRAME(10.0f) || T57_FRAME(32.0f)) {
+                n = 8;
+            } else if (T57_FRAME(4.0f) || T57_FRAME(27.0f)) {
+                n = 0xA;
+            } else if (T57_FRAME(21.0f)) {
+                n = 0xB;
+            } else if (T57_FRAME(16.0f) || T57_FRAME(45.0f)) {
+                n = 9;
+            }
+            break;
+        case 7:
+        case 0x13:
+        case 0x99:
+        case 0x9A:
+        case 0x1C:
+            if (T57_FRAME(2.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11C);
+            } else if (T57_FRAME(8.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11D);
+            } else if (T57_FRAME(23.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11E);
+            } else if (T57_FRAME(25.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11F);
+            }
+            if (T57_FRAME(10.0f)) {
+                n = 8;
+            } else if (T57_FRAME(4.0f)) {
+                n = 0xA;
+            } else if (T57_FRAME(1.0f)) {
+                n = 0xB;
+            } else if (T57_FRAME(26.0f)) {
+                n = 9;
+            }
+            break;
+        case 0xA:
+        case 0xB:
+        case 0xC:
+        case 0xD:
+            if (T57_FRAME(1.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11C);
+            } else if (T57_FRAME(21.0f)) {
+                func_002EB0E0(o->f14E, k + 0x11E);
+            }
+            break;
+        }
+        if (n < 0x16 && id != 0x17E) {
+            m = func_00169350(o, n);
+            SPR(int, 0xD60) = 0;
+            func_001CE5A0(id, m, fx);
+        }
+    } else {
+        c = D_00368DE0[kind][f];
+        if (c != 0xFF && T57_FRAME(3.0f)) {
+            func_001D5B10(o, 0);
+            if (f == 0 && id != 0x17E) {
+                m = func_00169350(o, 6);
+                SPR(int, 0xD60) = 0;
+                func_001CE5A0(id, m, fx);
+            }
+        } else {
+            fc = c;
+            if (T57_FRAME(fc)) {
+                func_001D5B10(o, 1);
+                if (f == 0 && id != 0x17E) {
+                    m = func_00169350(o, 7);
+                    SPR(int, 0xD60) = 0;
+                    func_001CE5A0(id, m, fx);
+                }
+            }
+        }
+    }
+}
+#undef T57_FRAME
 
 //@ func_001D7060 0x1D7060
 void func_001D7060(Chara *o) {

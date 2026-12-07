@@ -148,7 +148,6 @@ extern int D_0037C410[];        /* per direction */
 extern int D_0037C150[][16];    /* [direction][k] next direction, 0..10 */
 int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);     /* Field.c */
 /* func_0018FB60: Field.h; func_0018C7C0 / func_0018C8C0: tu_0018C480.h (batch 113) */
-void func_00191510(XY8 *d, Vec *pos);   /* tu_00191160 (asm; tu_001DB650.c / tu_00300360.c have local copies with their own x / z pair types) */
 
 /* a cell's 16-byte entries (FldCell f4) read as word 1 of the cell: the original keeps &c->f4
    in a register across a loop and reloads through it - only an array-index form does that

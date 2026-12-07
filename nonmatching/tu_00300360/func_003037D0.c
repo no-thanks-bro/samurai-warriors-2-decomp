@@ -64,7 +64,6 @@ typedef struct { f32 x; f32 z; } T302XZ;
 
 int func_00190F50(u8 *cell, u8 k);
 void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);
-void func_00191510(T302XZ *d, QVec *pos);
 f32 func_00193780(int i);
 float func_001FA700(void *p);
 f32 func_00300360(f32 lo, f32 hi);
