@@ -155,7 +155,7 @@ Notes → `docs/notes/batch106.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 106 "<what>" staging/tu_00305AE0.c`
 (add `staging/nonmatching/tu_00305AE0` if the unit has parked files).
 
-### [ ] 108 | harness-only | study: the 4 × 4 matrix copy from a `.data` template
+### [x] 108 | harness-only | study: the 4 × 4 matrix copy from a `.data` template
 
 A study (about 25 harness runs plus small `tools/od.sh` compiles; scratch in
 `scratch_mtx/`; copy the member files and `include/*.h` there first — batch 107 edits
