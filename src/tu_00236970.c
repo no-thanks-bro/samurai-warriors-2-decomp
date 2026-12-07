@@ -3,6 +3,7 @@
 
 #include "types.h"
 #include "Field.h"     /* StageHdr, FldInfo, FldCell (the stage cell grid) */
+#include "macros.h"    /* MIN / MAX */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) Vec;
 typedef struct { f32 x, y; } __attribute__((aligned(8))) XY8;   /* ld/sd copy */
@@ -39,16 +40,97 @@ typedef struct TuLink {
     int c;                  /* 0xC */
 } TuLink;
 
-/* the path object of func_002374F0: the stage, a list of links and six node sets */
+/* a cost edge between a node of l->a and a node of l->b (TuPath e[], func_00236D20) */
+typedef struct TuEdge {
+    struct TuEdge *next;    /* 0x0 sorted list (func_00236970) */
+    TuLink *l;              /* 0x4 */
+    f32 d;                  /* 0x8 cost */
+    u8 a;                   /* 0xC node index in l->a */
+    u8 b;                   /* 0xD node index in l->b */
+    u8 c;                   /* 0xE l->c */
+    u8 padF;
+} TuEdge;
+
+/* the path object of func_002374F0: the stage, a list of links and six node sets (0xBD0; on
+   the stack of func_00238E80 / func_002391A0) */
 typedef struct {
     StageHdr *h;            /* 0x00 */
-    int f4;
+    int f4;                 /* 0x04 edges used */
     TuLink *links;          /* 0x08 list head */
-    int fC;
-    u8 pad10[0x30 - 0x10];
+    TuEdge *fC;             /* 0x0C edge list */
+    XY8 from;               /* 0x10 */
+    XY8 to;                 /* 0x18 */
+    u8 *f20;                /* 0x20 the first entry of set 0 that reaches set 3 (func_00236FA0) */
+    TuLink *f24;            /* 0x24 its link */
+    u8 pad28[0x30 - 0x28];
     TuLink l[4];            /* 0x30 */
     TuSet s[6];             /* 0x70 */
+    u8 pad3A0[0x3D0 - 0x3A0];
+    TuEdge e[128];          /* 0x3D0 */
 } TuPath;
+
+/* a 16-byte entry of a cell (FldCell f4): a point, its cell, four flag bytes */
+typedef struct {
+    XY8 pos;                /* 0x0 */
+    u16 cell;               /* 0x8 (x, z bytes) */
+    u8 padA[2];
+    TuFlag fl[4];           /* 0xC */
+} TuEnt;
+
+/* a byte of the h->fF4 blocks (0x80 per entry: [k * 8 + m]) */
+typedef struct {
+    u8 on : 1;
+    u8 j : 3;               /* flag byte of the entry to follow */
+    u8 w : 4;               /* cost */
+} TuBlk;
+
+/* the neighbour test k and the entry index m of a route step */
+typedef struct {
+    u8 k : 4;
+    u8 m : 4;
+} TuSel;
+
+/* a route (0x20; the first part of TuNav, copied whole by func_00239DD0) */
+typedef struct {
+    XY8 pos;                /* 0x00 the point to walk to */
+    u16 cell;               /* 0x08 its cell (x, z bytes) */
+    u8 fA;                  /* 0x0A FldQ.f0 */
+    TuSel sel;              /* 0x0B */
+    u8 *cur;                /* 0x0C current entry (TuEnt) */
+    u8 *goal;               /* 0x10 */
+    u8 *next;               /* 0x14 */
+    u8 f18;                 /* 0x18 bit 0 */
+    u8 pad19[0x20 - 0x19];
+} TuRoute;
+
+/* the walker of tu_00210220 (func_00239890 / func_00239920 / func_00239DD0) */
+typedef struct {
+    TuRoute r;              /* 0x00 */
+    f32 f20;                /* 0x20 */
+    f32 f24;                /* 0x24 */
+    XY8 start;              /* 0x28 x == 0: none */
+} TuNav;
+
+/* the step out of func_002394F0 */
+typedef struct {
+    u8 *e;                  /* 0x0 */
+    u16 cell;               /* 0x4 (not written by func_002394F0) */
+    u8 m;                   /* 0x6 */
+} TuStep;
+
+/* the ray of func_0018D8E0 (Field.c, asm) */
+typedef struct {
+    XY8 *a;                 /* 0x0 */
+    XY8 *b;                 /* 0x4 */
+    int mode;               /* 0x8 */
+    f32 r;                  /* 0xC */
+} TuRay;
+
+/* a neighbour test of D_0037C460 (11 x {fn, arg}) */
+typedef struct {
+    int (*fn)(StageHdr *h, u8 *a, u8 *b, int arg);
+    int arg;
+} TuFn;
 
 /* loop counter of the 2-pass loops: an enum keeps the original's constant-init guard
    (slti / beqz before the first pass; batch 97) */
@@ -64,7 +146,22 @@ int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);     /* Field.c */
    (c->f4 folds the offset into the load; batch 103, func_00236B30) */
 #define TU_ENTS(c) (((u8 **)(c))[1])
 
+extern TuFn D_0037C460[11];     /* .rodata the 11 neighbour tests (Field.c 0x18DE30 / 0x18F590 too) */
+f32 func_0018C890(XY8 *a, XY8 *b);              /* tu_0018C480.c (V2 *): distance */
+int func_0018D8E0(StageHdr *h, TuRay *q);       /* Field.c (asm) */
+int func_0018F8A0(StageHdr *h, FldQ *q);        /* Field.c */
+
 f32 func_00239460(XY8 *a, XY8 *b);
+/* this unit, still asm */
+TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
+void func_00236C40(TuSet *s, XY8 *to);
+void func_00236D20(TuPath *p, TuLink *l);
+int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
+int func_00237A90(TuPath *p, TuRoute *r);
+int func_00237EE0(TuPath *p, TuRoute *r);
+void func_00238780(StageHdr *h, int idx);
+int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
+int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
 
 /* PARKED: nonmatching/tu_00236970/func_00236970.c (96.9%, batch 103: the entry test reads a0, ours
    the s0 copy) - sorts a node list (quicksort on the links; cmp < 0 goes in front of the pivot) */
@@ -160,15 +257,127 @@ static void func_00236D10(TuLink *l, TuSet *a, TuSet *b, int c) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00236D20);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00236FA0);
+/* test edge e: the start sees its l->a node, its l->b node sees the goal (st bit 0 = tested,
+   bit 1 = clear) */
+//@ func_00236FA0 0x236FA0
+static int func_00236FA0(TuPath *p, TuEdge *e)
+{
+    StageHdr *h = p->h;
+    TuLink *l = e->l;
+    TuNode *na = &l->a->n[e->a];
+    TuNode *nb = &l->b->n[e->b];
+    int st = na->st;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00237100);
+    if (!(st & 1)) {
+        TuRay q;
+        XY8 t;
+        *(u64 *)&t = *(u64 *)na->e;
+        q.a = &p->from;
+        q.b = &t;
+        q.mode = 0;
+        if (func_0018D8E0(h, &q)) {
+            st = 2;
+        }
+        na->st = st | 1;
+    }
+    if (st & 2) {
+        st = nb->st;
+        if (p->f20 == NULL && l->b == &p->s[3]) {
+            p->f20 = na->e;
+            p->f24 = l;
+        }
+        if (!(st & 1)) {
+            TuRay q2;
+            XY8 t2;
+            *(u64 *)&t2 = *(u64 *)nb->e;
+            q2.a = &t2;
+            q2.b = &p->to;
+            q2.mode = 3;
+            q2.r = 500.0f;
+            if (func_0018D8E0(h, &q2)) {
+                st = 2;
+            }
+            nb->st = st | 1;
+        }
+        return (st & 2) != 0;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002371D0);
+/* the entry of c nearest to the point */
+//@ func_00237100 0x237100
+static u8 *func_00237100(FldCell *c, XY8 *to)
+{
+    u8 *best = NULL;
+    u32 i = 0;
+    f32 bd = 0.0f;
+    u32 n = c->f0->f1D;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002372A0);
+    for (; i < n; i++) {
+        u8 *e = TU_ENTS(c) + i * 16;
+        XY8 t;
+        f32 d;
+        *(u64 *)&t = *(u64 *)e;   /* the XY8 copy as u64 sets a0 before a1 (98.0% as `t = *(XY8 *)e`) */
+        d = func_0018C890(to, &t);
+        if (best == NULL || !(bd <= d)) {
+            best = e;
+            bd = d;
+        }
+    }
+    return best;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00237420);
+/* start and goal in one cell */
+//@ func_002371D0 0x2371D0
+static void func_002371D0(TuPath *p, u8 *cell)
+{
+    FldCell *c = fld_cell(p->h, cell);
+
+    func_00236B20(&p->s[0], c);
+    func_00236B20(&p->s[3], c);
+    func_00236D10(&p->l[0], &p->s[0], &p->s[3], 0);
+    p->links = NULL;
+    p->fC = NULL;
+    func_00236D20(p, &p->l[0]);
+    p->fC = (TuEdge *)func_00236970((TuNode *)p->fC, func_00236A80);
+}
+
+/* start and goal in neighbouring cells (test k) */
+//@ func_002372A0 0x2372A0
+static void func_002372A0(TuPath *p, FldQ *q, int k)
+{
+    FldCell *a = fld_cell(p->h, (u8 *)&q->a);
+    FldCell *b = fld_cell(p->h, (u8 *)&q->b);
+
+    func_00236B20(&p->s[0], a);
+    func_00236B20(&p->s[1], b);
+    func_00236B20(&p->s[2], a);
+    func_00236B20(&p->s[3], b);
+    func_00236D10(&p->l[0], &p->s[0], &p->s[2], 0);
+    func_00236D10(&p->l[1], &p->s[1], &p->s[3], 0);
+    func_00236D10(&p->l[2], &p->s[0], &p->s[3], k);
+    p->links = &p->l[2];
+    p->l[2].next = NULL;
+    p->fC = NULL;
+    func_00236D20(p, &p->l[0]);
+    func_00236D20(p, &p->l[1]);
+    p->fC = (TuEdge *)func_00236970((TuNode *)p->fC, func_00236A80);
+}
+
+/* the goal cell is unknown: the start cell's entries of this kind */
+//@ func_00237420 0x237420
+static void func_00237420(TuPath *p, u8 *cell, int kind)
+{
+    FldCell *c = fld_cell(p->h, cell);
+
+    func_00236B20(&p->s[0], c);
+    func_00236B30(&p->s[4], c, kind);
+    func_00236D10(&p->l[0], &p->s[0], &p->s[4], 0);
+    p->links = NULL;
+    p->fC = NULL;
+    func_00236D20(p, &p->l[0]);
+    p->fC = (TuEdge *)func_00236970((TuNode *)p->fC, func_00236A80);
+}
 
 /* PARKED: nonmatching/tu_00236970/func_002374F0.c (91.6%, batch 103: s0 / s1 of dir and goal
    swapped, one k reload) - walks the cells towards a goal for two directions, links the sets */
@@ -178,14 +387,89 @@ INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00237A90);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00237EE0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238320);
+//@ func_00238320 0x238320
+static void func_00238320(TuRoute *r, XY8 *pos)
+{
+    r->cur = NULL;
+    r->next = NULL;
+    r->pos = *pos;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238340);
+/* the first set bit of a 0x50-byte bit array (global: func_002384D0 keeps h in s0 across it) */
+//@ func_00238340 0x238340
+int func_00238340(u8 *bits, u32 *out)
+{
+    int n = 0;
+    u32 i;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002383B0);
+    for (i = 0; i < 0x50; i++) {
+        u8 v = bits[i];
+        if (v == 0) {
+            n += 8;
+            continue;
+        }
+        for (;;) {
+            if ((v & 1) != 0) {
+                *out = n;
+                return 1;
+            }
+            v >>= 1;
+            n++;
+        }
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238470);
+/* the next set bit after *cur (Field.c 0x1905D0) */
+//@ func_002383B0 0x2383B0
+int func_002383B0(u8 *bits, u32 *cur)
+{
+    u32 n = *cur + 1;
+    u32 i;
+    u8 v;
+    u32 k;
 
+    if (n >= 0x280) {
+        return 0;
+    }
+    i = n >> 3;
+    v = (u32)bits[i] >> (n & 7);
+    k = 8 - (n & 7);
+    for (;;) {
+        if (v == 0) {
+            n += k;
+        } else {
+            while (k != 0) {
+                if ((v & 1) != 0) {
+                    *cur = n;
+                    return 1;
+                }
+                v >>= 1;
+                n++;
+            }
+        }
+        i++;
+        if (i >= 0x50) {
+            break;
+        }
+        v = bits[i];
+        k = 8;
+    }
+    return 0;
+}
+
+/* (Field.c 0x18CF00) the per-neighbour minima of every record */
+//@ func_00238470 0x238470
+void func_00238470(StageHdr *h)
+{
+    u32 i;
+
+    for (i = 0; i < h->f54; i++) {
+        func_00238780(h, i);
+    }
+}
+
+/* PARKED: nonmatching/tu_00236970/func_002384D0.c (97.1%, batch 107: one andi in the fld_cell inline) */
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002384D0);
 
 /* PARKED: nonmatching/tu_00236970/func_00238780.c (70.1%, batch 103: loop structure of the
@@ -210,20 +494,178 @@ f32 func_00239460(XY8 *a, XY8 *b) {
     return vu0DistanceXZ(&va, &vb);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002394F0);
+/* the next entry along sel from entry e */
+//@ func_002394F0 0x2394F0
+static int func_002394F0(StageHdr *h, u8 *e, TuSel *sel, TuStep *out)
+{
+    u8 cell[4];
+    u8 pos[4];
+    FldCell *c;
+    FldCell *nc;
+    u32 g;
+    u32 r;
+    TuBlk *b;
+    TuFlag *f;
+    TuFn *t;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239710);
+    *(u16 *)cell = ((TuEnt *)e)->cell;
+    c = fld_cell(h, cell);
+    g = c->f0->f1E + (u8)((e - c->f4) / 16);
+    r = (u8)(c - (FldCell *)h->f50);
+    if ((h->fA0[r >> 3] >> (r & 7)) & 1) {
+        return 0;
+    }
+    b = (TuBlk *)((u8 *)h->fF4 + g * 0x80 + sel->k * 8 + sel->m);
+    if (!b->on) {
+        return 0;
+    }
+    f = &((TuEnt *)e)->fl[b->j];
+    t = &D_0037C460[f->kind];
+    *(u16 *)pos = c->f0->f4;
+    if (t->fn(h, pos, pos, t->arg) == 0) {
+        nc = NULL;
+    } else {
+        nc = fld_cell(h, pos);
+    }
+    out->m = f->b4;
+    out->e = nc->f4 + out->m * 16;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239720);
+/* neighbour test 0: the same cell */
+//@ func_00239710 0x239710
+int func_00239710(StageHdr *h, u8 *a, u8 *b, int arg)
+{
+    *(u16 *)a = *(u16 *)b;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239770);
+/* neighbour tests 1-8: the cell one step in direction k */
+//@ func_00239720 0x239720
+int func_00239720(StageHdr *h, u8 *a, u8 *b, int k)
+{
+    a[0] = b[0] + D_003772E0[k];
+    a[1] = b[1] + D_00377300[k];
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239830);
+/* neighbour tests 9 / 10: the cell of the record the cell's info names (fA[k]) */
+//@ func_00239770 0x239770
+int func_00239770(StageHdr *h, u8 *a, u8 *b, int k)
+{
+    FldCell *c = fld_cell(h, b);
+    FldCell *r;
+    u8 i;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239860);
+    if (c == NULL) {
+        return 0;
+    }
+    i = c->f0->fA[k];
+    if (i == 0xFF) {
+        return 0;
+    }
+    r = fld_rec(h, i);
+    if (r == NULL) {
+        return 0;
+    }
+    *(u16 *)a = r->f0->f4;
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239890);
+//@ func_00239830 0x239830
+static int func_00239830(TuRoute *r, XY8 *from, XY8 *to)
+{
+    return func_00238E80(D_0039C4E8, r, from, to);
+}
+
+//@ func_00239860 0x239860
+static int func_00239860(TuRoute *r, XY8 *out)
+{
+    return func_002391A0(D_0039C4E8, r, out);
+}
+
+/* (tu_00210220) plan the walker's route from .. to */
+//@ func_00239890 0x239890
+int func_00239890(TuNav *n, XY8 *from, XY8 *to)
+{
+    XY8 w;
+
+    if (func_00239830(&n->r, from, to) && func_00239860(&n->r, &w)) {
+        if (n->f20 == 0.0f) {
+            n->f24 = 1000.0f;
+        } else {
+            n->f24 = n->f20;
+        }
+        n->start = *from;
+        return 1;
+    }
+    n->start.x = 0.0f;
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239920);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00239DD0);
+/* (tu_00210220) move the walker's goal to p */
+//@ func_00239DD0 0x239DD0
+int func_00239DD0(TuNav *n, XY8 *p)
+{
+    XY8 w;
+    TuRoute tmp;
+    TuRay q;
+    u8 c[2];
+    u8 *cur;
+    f32 d;
+
+    if (n->start.x == 0.0f) {
+        return 0;
+    }
+    d = func_0018C890(&n->r.pos, p);
+    if (!(d <= 1000000.0f)) {
+        return 0;
+    }
+    if (d == 0.0f) {
+        return 1;
+    }
+    cur = n->r.cur;
+    if (cur == NULL) {
+        q.a = &n->start;
+        q.b = p;
+        q.mode = 1;
+        q.r = 500.0f;
+        if (func_0018D8E0(D_0039C4E8, &q)) {
+            n->r.pos = *p;
+            ((u8 *)&n->r.cell)[0] = (int)p->x / 5000;
+            ((u8 *)&n->r.cell)[1] = (int)p->y / 5000;
+            return 1;
+        }
+        return 0;
+    }
+    c[0] = (int)p->x / 5000;
+    c[1] = (int)p->y / 5000;
+    if (*(u16 *)c == n->r.cell) {
+        if (n->r.goal == NULL) {
+            n->r.pos = *p;
+            return 1;
+        }
+        if (((TuEnt *)n->r.goal)->cell == *(u16 *)c) {
+            tmp.fA = 0;
+            if (func_00239830(&tmp, &n->start, p)) {
+                if (tmp.next == cur) {
+                    n->r.pos = *p;
+                    n->r.goal = NULL;
+                    return 1;
+                }
+                if (func_00239860(&tmp, &w)) {
+                    func_00118E30(n, &tmp, 0x20);
+                    n->f24 = n->f20;
+                    return 1;
+                }
+                return 0;
+            }
+            return 0;
+        }
+        n->r.pos = *p;
+        return 1;
+    }
+    return 0;
+}

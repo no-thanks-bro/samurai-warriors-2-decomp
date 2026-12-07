@@ -1952,6 +1952,22 @@ applied in batch 103)**
   `lw` before the call, `lw a3, 0(t1)` after it; ours kept the value): the array's address
   escapes in the original. `int *dp = &d[i]; ... *dp = nd;` in another loop of the function made
   d escape and gave the reload (0x2374F0, 48 -> 31 bad).
+- (batch 107; docs/notes/batch107.md) *An 8-byte struct copied to the stack just before a call
+  that takes its address* (`ld` / `sd` next to the `jal`): spell the copy `*(u64 *)&t = *(u64
+  *)e;`, not `t = *(XY8 *)e;` - the struct assignment moves the argument setup (a1 before a0,
+  or the `sw` order of the TuRay fields after it) and costs 2-13 instructions (0x237100 98.0 ->
+  100%, 0x236FA0 86.4 -> 94.3% with the first copy, MATCH with both).
+- *A bit test as a branch*: `if ((v & 1) != 0)` gave `andi; beqz` as the original; a plain `v &
+  1` in a `for (;;)` gave `sltu / xori / bnez` (0x238340, 0x2383B0).
+- *`srl` / `srlv` on a byte index*: `u32 r = (u8)(c - base); bits[r >> 3] |= 1 << (r & 7);`
+  gives the srl of the original (a `u8 r` gives sra); `(u32)bits[i] >> (n & 7)` gives srlv.
+- *A divisor from the magic number*: `0x68DB8BAD` with `sra 11` is `/ 5000` (the cell size of
+  tu_00236970; batch 103's `/ 2000` was wrong there).
+- *Not every same-file callee may be static*: 0x2384D0 keeps h in s0 across the call of
+  func_00238340, so that callee is global (a static one lets the caller keep caller-saved
+  registers; batch 106's rule applies only where the original does that).
+- *Hi clamp spelled with `>`*: `MIN(b, a) + 1 > 0x1F ? 0x1F : MIN(b, a) + 1` gave the
+  original's `slt` operand order; `... < 0x20 ? ... : 0x1F` swapped them (0x2384D0 86.6 -> 97.1%).
 
 **StateShop (batch 79; docs/notes/batch79.md)**
 - *A direct member and a cast view of a global are different code*: `D_004DEAB0.m` is an access to

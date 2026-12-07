@@ -19,16 +19,11 @@
  * (2) the first loop: solved by TU_ENTS (the unit's macro since batch 103).
  * (3) colouring in the MIN loop (c->f0->f1D in a0 / a3).
  * Needs in the unit above it: #include "types.h" / "Field.h" (FldCell f20, FldInfo f1D since
- * batch 103), the enum TuK, the table type TuFn + extern D_0037C460[11], and
+ * batch 103), the enum TuK (TuFn and D_0037C460 are in the unit since batch 107), and
  * void func_00238A50(StageHdr *, u8 *, u8 *, u8 *) - they are in the head below. */
 #include "types.h"
 #include "Field.h"
 typedef enum { TU_K0 } TuK;
-typedef struct {
-    int (*fn)(StageHdr *h, u8 *a, u8 *b, int arg);
-    int arg;
-} TuFn;
-extern TuFn D_0037C460[11];
 void func_00238A50(StageHdr *h, u8 *e, u8 *blk, u8 *out);
 //@ func_00238780 0x238780
 //== best

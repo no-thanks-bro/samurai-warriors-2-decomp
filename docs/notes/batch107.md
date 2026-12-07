@@ -10,6 +10,9 @@ Queue item 107. Written as the batch goes; the summary is updated at each commit
   (26.438%, 1671 functions); C files 71 -> 69 (three old C units became one).
 - Part 2: the 16 matched functions of `staging/tu_00305AE0.c` and func_00300360 (C, static) in
   the unit, func_00302500 static; func_00306150 parked (94.3%). 17 functions, 0x1C70 bytes.
+- Part 3: tu_00236970 - 17 more functions of 0x236FA0-0x239E80 MATCH (section 3), 0x2384D0
+  parked 97.1%. New idiom: an 8-byte struct copied before a call that takes its address is
+  `*(u64 *)&t = *(u64 *)e` (guide §6, tu_00236970 block).
 
 ## 1. The merge (part 1)
 
@@ -77,3 +80,34 @@ MATCH without a code change; func_00306150 stays `INCLUDE_ASM` (parked 94.3%, mo
   same-file callee, reverse .bss order = one file, T304Idx `b test`, for-init order, f20 / f21
   loop constants, u16 prototype, switch without default, box pointer, list-init loop); §9 the
   wide merge recipe; the batch 101 line names the new file.
+
+## 3. tu_00236970: the small functions from 0x236D20 on (part 3)
+
+Drafts of all small functions first (scratch), one compile of the unit, then variant files for
+the ones that missed. 25 C functions of the unit match (17 new in this batch).
+
+| function | size | result | runs | what decided it |
+|---|---|---|---|---|
+| 0x236FA0 static | 0x160 | MATCH | 5 | both XY8 copies as `*(u64 *)&t = *(u64 *)na->e` (86.4 -> 94.3 -> 100%) |
+| 0x237100 static | 0xC8 | MATCH | 3 | the XY8 copy as u64 (98.0% as a struct copy) |
+| 0x2371D0 / 0x2372A0 / 0x237420 static | | MATCH | 1 | path setup for 1 / 2 / unknown goal cells |
+| 0x238320 static | | MATCH | 1 | |
+| 0x238340 global | | MATCH | 2 | `(v & 1) != 0`; must stay global (0x2384D0 keeps h in s0 across it) |
+| 0x2383B0 global | | MATCH | 2 | `u32 k`, `(u32)bits[i] >> (n & 7)`, `(v & 1) != 0` |
+| 0x238470 global | | MATCH | 1 | |
+| 0x2384D0 global | 0x2B0 | PARKED 97.1% | 5 | hi clamp `> 0x1F ? 0x1F :`; left: one `andi` in the fld_cell inline |
+| 0x2394F0 static | | MATCH | 3 | `u8 cell[4]; u8 pos[4];`, `u32 r = (u8)(...)`, the table pointer before the pos copy |
+| 0x239710 / 0x239720 / 0x239770 global | | MATCH | 1 | neighbour tests 0, 1-8, 9-10 (Field.h `FldInfo.fA[2]`) |
+| 0x239830 / 0x239860 static | | MATCH | 1 | wrappers on D_0039C4E8 |
+| 0x239890 global | | MATCH | 1 | |
+| 0x239DD0 global | | MATCH | 3 | cell size 5000 (magic 0x68DB8BAD, sra 11), nested if/else for the shared returns |
+
+- Still INCLUDE_ASM: 0x236D20, 0x237A90, 0x237EE0, 0x238A50, 0x238E80, 0x2391A0, 0x239920 and
+  the parked 0x236970 / 0x236C40 / 0x2374F0 / 0x238780 / 0x2384D0.
+- Types added to the unit: TuEdge, the full TuPath (0xBD0), TuEnt, TuBlk, TuSel, TuRoute (0x20),
+  TuNav, TuStep, TuRay, TuFn (+ `extern TuFn D_0037C460[11]`). The parked 0x238780 file's head
+  no longer declares TuFn / D_0037C460 (they are in the unit now).
+- `include/Field.h`: `FldInfo.fA[2]` (0x0A, record index of neighbour tests 9 / 10, 0xFF = none;
+  was part of padA).
+- For the review: Field.c keeps its own prototypes of func_002383B0 / func_00238470 /
+  func_002384D0 (lines ~83 / ~215); a header for them is still to do.

@@ -43,7 +43,8 @@ typedef struct {
     u16 f6;             /* 0x6 cell pair (u8 x, u8 z) passed to func_002BA170 */
     u8 f8;              /* 0x8 StageHdr f10 pair slot, 0xFF = none (func_0018CCD0) */
     u8 f9;              /* 0x9 */
-    u8 padA[0x10 - 0xA];
+    u8 fA[2];           /* 0x0A record index of neighbour tests 9 / 10 (tu_00236970 func_00239770), 0xFF = none */
+    u8 padC[0x10 - 0xC];
     u8 f10[8];          /* 0x10 copied to FldCell f18 */
     u8 f18[5];          /* 0x18 5 x 5 sub-cells: bit col of byte row = blocked (tu_0021DBE0.c) */
     u8 f1D;             /* 0x1D number of 16-byte entries at f1E (tu_00236970 0x238780) */
