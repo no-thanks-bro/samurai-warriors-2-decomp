@@ -105,16 +105,13 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 29.175% of game code in matching C (646,272 / 2,215,120 bytes; 1869 / 4974 functions), 71 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 119 (2026-12-07).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 116
-(2026-12-07: sha1 OK, 28.390%, 1829 functions, all 70 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 120
+(2026-12-07: sha1 OK, 29.175%, 1869 functions, all 71 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build:
-- `staging/tu_001D5740.c` — the unit tu_001D5740 (0x1D5740–0x1D8470, before
-  StateBattle): 17 of 20 functions match (0x1550 = 5,456 bytes, about +0.25%), 0x1D5740
-  (95.7%) and 0x1D5B10 (77.8%) parked in `staging/nonmatching/tu_001D5740/`, 0x1D5B60
-  (0x1500) not tried; `tools/verify.sh staging/tu_001D5740.c` passes. Queue item 117
-  promotes it (promotion list: `docs/notes/batch116.md`).
-- `staging/fixes/` is empty.
+- `staging/fixes/tu_001DB650__func_001DD0D0.c` (batch 120's study: a MATCH) — queue
+  item 121 applies it.
+- `staging/tu_002488C0.c` is being written by batch 122 (queue item 121 promotes it).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -145,30 +142,30 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped on the user's request (2026-12-07) after batches 105–116 and the checkpoint
-after batch 116. No agent is running; the tree is clean, committed and pushed. Resume here
-when the user says "continue" (in a new chat, possibly on another account).**
-The user's words (2026-12-07): at the start "Continue, but I want you to do only 2
-checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
-in the new chat later." (105–112), then in the same chat "Let's continue for one more
-round" (113–116, one interval, then wrap-up again). How many intervals the next sitting
-gets is the user's call (run the loop as usual until they say stop, or for the number of
-intervals they name).
+**Running (second chat of 2026-12-07): the checkpoint after batch 120 is done; batch
+122 (harness-only) is running, batch 121 (real build) starts when it has reported.**
+The user's words at the start of this chat (2026-12-07): "I want you to continue, but
+do maximum 4 or 5 checkpoints or rounds, which with each round being 4 batches … I say
+maximum because I might say a stop when we do 3 or 4 batches, but you assume that I
+won't say a stop. So after 4 or 5th batch, if I'm not stopping you, you should stop by
+yourself." Reading (main session): rounds are the intervals 117–120, 121–124, 125–128,
+129–132, 133–136; stop with the full handoff after the checkpoint after batch 136 (or
+after 132 if the usage looks tight), earlier if the user says so. If this chat is cut
+off, a new chat finishes the interval that is open in `docs/queue.md` and stops there
+unless the user names a new number.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–116 and kept it; nothing was said about option B.
+The user tried it over batches 60–120 and kept it; nothing was said about option B.
 
-- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 117** (real build: promote
-  `staging/tu_001D5740.c` as a new unit, tu_00300360 0x30AFA0, tu_002BBF00 0x2C04C0)
-  and **batch 118** (harness-only: `staging/tu_00300360.c`, the 23 untried functions of
-  the unit's front 0x3003E0–0x301FC0) together, each with the four-line launch message
-  of playbook §2. Then 119 (promote the front, tu_001D5740 0x1D5B60) / 120
-  (harness-only study: swapped register pairs), then the **checkpoint** (every 4
-  batches — the user's number), then 122 (`staging/tu_002488C0.c` from scratch, 20
-  functions; it needs nothing, so it can start as soon as 120 has reported) and 121
-  (apply the study, promote tu_002488C0). All six items are written out in
-  `docs/queue.md`. Next free batch number: 123.
+- **Order from here:** `docs/queue.md` — 121 (apply the study's fix file, promote
+  tu_002488C0, tu_002BBF00's small functions) / 122, then 123 (merge tu_001F6F20's
+  group, tu_001DDC50) / 124 (tu_001F6F20's 44 untried functions), **checkpoint**, 125 /
+  126 (tu_0020ABD0), 127 / 128 (the file around tu_0025A2A0), **checkpoint**. Next free
+  batch number: 129.
+- Found at the checkpoint after batch 120: eleven units that are in the build since
+  batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
+  480 untried functions, most of them small. They are the queue's main source now
+  (list and order: backlog of `docs/queue.md`, first bullet).
 - Decisions taken at the checkpoints of this sitting (do not re-decide): the 24 file-map
   units 0x300360–0x30B0B0 are one source file, the C unit **tu_00300360** (201
   functions; batch 106 found it, batch 107 merged it, sha1 OK at the first build; 173
@@ -993,6 +990,20 @@ Reference for writing queue items (details that are not in the queue's short bac
     parked 95.7%, 0x1D5B10 parked 77.8%, 0x1D5B60 not tried.
   - Checkpoint after batch 116 + stop (2026-12-07): own `tools/verify.sh` PASS at
     28.390%; queue refilled (117–122); full handoff.
+
+  - Batch 117 (dd39d5d): tu_001D5740 promoted as a new unit (17 of 20 functions;
+    `include/tu_001D5740.h`, `struct Atk` in types.h); tu_002BBF00 0x2C04C0 parked
+    98.9% after 12 runs; 0x30AFA0 still 97.0%. 28.636%, 1846 functions, 71 C units.
+  - Batch 118 (7cf6de6): `staging/tu_00300360.c`, the unit's front 0x3003E0–0x301FC0
+    (a small rigid-body library), 22 of 23 MATCH, 0x301530 parked 92.0%.
+  - Batch 119 (738959f): the front merged (22 functions, no code change);
+    `func_00191510` one declaration in types.h; tu_001D5740 0x1D5B60 (0x1500) MATCH in
+    5 template runs (`func_00169350` takes `u8`). 29.175%, 1869 functions.
+  - Batch 120 (87a2455): study of swapped register pairs — the rule (a value over the
+    degree limit is deferred and coloured first), tu_001DB650 0x1DD0D0 MATCH as a fix
+    file, scan of 16 register-only parked functions.
+  - Checkpoint after batch 120 (2026-12-07): own `tools/verify.sh` PASS at 29.175%;
+    queue refilled (121–128) from the open units that are still almost all asm.
 
 ## Lessons learned
 
@@ -2061,6 +2072,23 @@ Reference for writing queue items (details that are not in the queue's short bac
   step that changes a shared declaration must not run while the harness lane writes a
   staging group of the same unit (its local copies would clash with the new header):
   such steps go into the promotion item after that group.
+
+- **Checkpoint after batch 120 (2026-12-07).** (1) The interval brought +0.785%
+  (28.390% → 29.175%, +40 functions) for about 0.83M agent tokens (235k / 195k / 320k /
+  80k); both promotions needed no code change. (2) A large function written as a
+  template can go fast when the types around it are known: tu_001D5740 0x1D5B60
+  (0x1500) matched in 5 runs, first draft 94.6% — and its last mismatches were a callee
+  prototype that was too wide (`int` for a byte), not a spelling. Check callee
+  prototypes before spending runs on register residue. (3) The pair study found the
+  allocator's rule (deferred values are coloured first) but matched only one of its
+  members: the lever (number the loop counters and short temps first) reaches small
+  groups, not functions with spills. A study with a small clean sample pays; the large
+  members stay parked. (4) The cheap check `tools/funcasm.py --unit <unit>` on every
+  open unit showed eleven units opened in batch 10 with nearly all functions untried
+  (about 480 functions): the backlog had listed only unopened units. At a checkpoint,
+  count what is still asm in the units that are already in the build before looking
+  for new units. (5) 0x2C04C0 took the full 12-run cap for 98.9% and no match — a
+  large function that is one difference short after 6 runs should be parked there.
 
 ## How to build / verify
 
