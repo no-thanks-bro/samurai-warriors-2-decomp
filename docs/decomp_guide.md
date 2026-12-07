@@ -3248,6 +3248,30 @@ merged in batch 115; docs/notes/batch114.md)** - 39 of 42, 31 at the first compi
   s1 / s0; with a separate k or the inline the registers are right and the `r != NULL` test
   moves above the cell (batch 115, 13 forms).
 
+**tu_00236970 0x237EE0 / 0x237A90 (batch 115; docs/notes/batch115.md)** - both 0x440+, 3 and 7 runs.
+- *A stack variable whose address a callee gets, reloaded at every use with no store or call in
+  between* (`lw a2, 0xA0(sp)` again in the else arm where a plain `int k` is CSE'd): declare it
+  `volatile` (`volatile int k[2]`, passed as `(int *)k`). 0x237A90: 90.9% -> 98.9%. The parked
+  sibling 0x2374F0 has the same "one k reload" miss.
+- *A list walk whose `i = 0` sits after the `beqz e` guard, not in its delay slot*: `e = head; if
+  (e != NULL) { i = 0; do { .. e = e->next; i++; } while (e != NULL); }` - every for / while form
+  put `i = 0` into the delay slot (2 insns short; 0x237EE0).
+- *`addu idx, base` for a byte array member*: `(e + (u8 *)cur)[0x18]`; `cur->f18[e]` and
+  `e[cur->f18]` both give `addu base, idx` (0x237A90).
+- *Two values in v0 / v1 swapped with the instruction order already exact*: read the value the
+  original gives the higher register into a named `int` local first (`int fa = r->fA;`), then the
+  chain the original keeps in v0 (`q.a = start[0] = cur->cell;`), then store the local
+  (`q.f0 = fa;`) - batch 96's numbering again (0x237A90).
+- *A byte store into a `u16` member hoisted as `&r->cell + 1` into a saved register* (frame
+  +0x10): give the struct a `u8 c[2]` view of the member (anonymous union) and store `r->c[1]`
+  (0x237EE0). A bit-field insert of a constant (`andi v1, zero, 1; and -2; or`) into a member
+  declared `u8`: an anonymous union with a one-bit struct view (`r->f18b.b0 = 0`).
+- Bounds whose compare lands in `at`: `n > 4` / `i > 0x80` (`>= 5` / `>= 0x81` give `sltiu v0`),
+  as the 0x244210 note above.
+- 0x238A50 (parked, 91.4%): `head = k = tail = 0;` moves an IV start below the loop guard but makes
+  the guard `beq head, tail`; a named `TuBlk *cb = &blk[k][m];` gives that address the original's
+  register.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

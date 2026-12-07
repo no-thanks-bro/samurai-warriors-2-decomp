@@ -70,3 +70,64 @@ right. Tried: r initialised at its declaration, n declared first, a separate `q`
 `n = 0;` first, `n--`, u32 n (all 11 bad); a u8 n (registers right, the test moves above again
 and an extra andi: 6 bad, 67 insns); a separate u8 / int k with an int n, `n = t309_cell(o)`
 (= best, 3 bad). Still parked at 97.0%; the parked file's header has this.
+
+## Item 2: tu_00236970 0x238A50 (3 runs) - still parked, 86.5% -> 91.4%
+
+One template per spot (`scratch_b115/t_8a50*.c`), 41 versions in 3 runs:
+
+| run | versions | result |
+|-----|----------|--------|
+| 1 | 12: nd as `d = d + 1` / `d++` copies, nd / ne order, `k = tail = head = 0` | no change (86.5%) |
+| 2 | 17: d used for nd directly, 4 init chains, head / tail declaration order | `head = k = tail = 0;` 91.0% |
+| 3 | 12: `TuBlk *cb = &blk[k][m]` named, D_0037C410 through `int *dt` | cb 91.4% |
+
+- Spot 1 (the &q[head] IV start above the guard): `head = k = tail = 0;` (or `k = head = tail
+  = 0;`) moves it below the guard, but then head is not known to be 0 there: the guard becomes
+  `beq s2, s3` (orig `beqz s3`), the IV start `addu v0, s2, sp; addiu 0xF0`, and the nop after
+  the fn call's `b` goes. Net +7 insns right.
+- Spot 2 (nd / the D_0037C410 base / &blk[k][m] in the inner preheader): a named `TuBlk *cb`
+  gives &blk[k][m] the original's t1; nd and the D_0037C150 row are then swapped (t0 / a3, orig
+  a2 / t0). `d = d + 1` used for nd changes nothing; `d++` is worse (60%); a named `int *dt`
+  for D_0037C410 is worse (50%).
+- The parked file has the new best as `best` and batch 111's as `b111`, its header the details.
+
+## Item 3: tu_00236970 0x237EE0 and 0x237A90 - both MATCH
+
+| addr | size | runs | what made it match |
+|------|------|------|--------------------|
+| 0x237EE0 | 0x440 | 3 | the edge walk as `e = p->fC; if (e != NULL) { i = 0; do { .. } while (e != NULL); }` (a for / while puts `i = 0` into the guard's delay slot: 2 insns short, 98.2%); the bounds as `n > 4` / `i > 0x80` (`>= 5` / `>= 0x81` give `sltiu v0` instead of the original's `sltiu at`); the route's cell bytes through a new `u8 c[2]` member (`((u8 *)&r->cell)[1]` was hoisted into s7); the edge's two entries read into locals before the stores |
+| 0x237A90 | 0x450 | 7 | `volatile int k[2]` (the original reloads k at each of its five uses; see below); `u16 start[2]`, `u16 c[2]`, `int k[2]` = the original's stack slots; `(e + (u8 *)cur)[0x18]` for `addu e, cur`; `q.a = start[0] = cur->cell;` (no reload of start); `int fa = r->fA;` read before that chain and stored to q.f0 after it (load order and v0 / v1 exact) |
+
+Both are global (called only by the unit's func_00238E80 / func_002391A0; left global because
+they match so, and the callers matched against a global declaration).
+
+Unit changes (src/tu_00236970.c, all 30 C functions still MATCH): TuRoute's `f18` is a union
+with a bit view `f18b.b0` (0x237EE0 stores bit 0 with the bit-field insert sequence), its
+`cell` a union with `u8 c[2]`.
+
+### Run log
+
+0x237EE0: 1 first draft 81.2% (frame +0x10 from the hoisted `&r->cell + 1`, `sltiu v0`, the
+while-walks with the test at the bottom); 2 `n > 4` / `i > 0x80` and `r->c[]` 98.2%; 3 the
+if + do-while edge walk MATCH.
+
+0x237A90: 1 draft 81.8% (frame 0xA0: scalar start / c / k); 2 arrays and a 24-order perm of
+the head statements 90.9%; 3 `volatile int k[2]` 98.9%; 4 (diff only); 5 `(e + (u8 *)cur)[0x18]`
+99.3%; 6 the start load split from its stores 97.8-98.2% (instruction order exact, v0 / v1
+swapped); 7 `int fa = r->fA;` before the start chain MATCH.
+
+## New idioms (also in guide §6)
+
+- *A stack variable whose address a callee gets is reloaded at every use, even with no store or
+  call in between* (`lw a2, 0xA0(sp)` twice in one block pair, where MWCC CSEs a plain `int k`):
+  declare it `volatile` (`volatile int k[2]`, passed as `(int *)k`). 0x237A90 matched with it;
+  the parked sibling 0x2374F0 has the same miss ("one k reload").
+- *A walk `for (i = 0, e = head; e; ..)` whose `i = 0` sits after the guard, not in its delay
+  slot*: `e = head; if (e != NULL) { i = 0; do { .. } while (e != NULL); }` (0x237EE0).
+- *`addu idx, base` instead of `addu base, idx` for a byte array member*: `(e + (u8 *)cur)[0x18]`
+  where `cur->f18[e]` / `e[cur->f18]` give `addu cur, e` (0x237A90).
+- *Two loads whose v0 / v1 are swapped and whose store order is right*: read the value the
+  original gives the higher register into a named `int` local first (`int fa = r->fA;`), then the
+  chain the original keeps in v0, then store the named local (0x237A90; batch 96's numbering).
+- *A byte store into a `u16` member hoisted as `&r->cell + 1` into an s-register*: give the
+  struct a `u8 c[2]` view of the member (union) and store `r->c[1]` (0x237EE0).

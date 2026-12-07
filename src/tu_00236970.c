@@ -93,13 +93,19 @@ typedef struct {
 /* a route (0x20; the first part of TuNav, copied whole by func_00239DD0) */
 typedef struct {
     XY8 pos;                /* 0x00 the point to walk to */
-    u16 cell;               /* 0x08 its cell (x, z bytes) */
+    union {
+        u16 cell;           /* 0x08 its cell (x, z bytes) */
+        u8 c[2];            /* (func_00237EE0 writes the bytes) */
+    };
     u8 fA;                  /* 0x0A FldQ.f0 */
     TuSel sel;              /* 0x0B */
     u8 *cur;                /* 0x0C current entry (TuEnt) */
     u8 *goal;               /* 0x10 */
     u8 *next;               /* 0x14 */
-    u8 f18;                 /* 0x18 bit 0 */
+    union {
+        u8 f18;             /* 0x18 bit 0: the goal is not an entry (func_00237EE0) */
+        struct { u8 b0 : 1; u8 rest : 7; } f18b;
+    };
     u8 pad19[0x20 - 0x19];
 } TuRoute;
 
@@ -160,8 +166,8 @@ TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
 void func_00236C40(TuSet *s, XY8 *to);
 void func_00236D20(TuPath *p, TuLink *l);
 int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
-int func_00237A90(TuPath *p, TuRoute *r);
-int func_00237EE0(TuPath *p, TuRoute *r);
+int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (global: called by func_002391A0) */
+int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
 void func_00238780(StageHdr *h, int idx);
 int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
@@ -451,9 +457,221 @@ static void func_00237420(TuPath *p, u8 *cell, int kind)
    swapped, one k reload) - walks the cells towards a goal for two directions, links the sets */
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002374F0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00237A90);
+/* the path of r's walk from its entry towards r->cell (func_0018F590 steps, at most 0x100, the
+   direction from D_0037C150): a blocked step ends it (sets 2 / 3 = the two cells), a direction
+   that runs out the entries of that kind (set 4); links set 0 (the entry) to them. Batch 115:
+   `volatile int k[2]` - the original reloads k at every use (no reload with a plain int k, the
+   one open miss of the sibling func_002374F0); the sizes of start / c / k are the original's
+   stack slots; `(e + (u8 *)cur)[0x18]` gives `addu e, cur`; r->fA read into an int before the
+   start chain, stored after it (loads / registers in the original's order). */
+//@ func_00237A90 0x237a90
+int func_00237A90(TuPath *p, TuRoute *r)
+{
+    u16 start[2];
+    u16 c[2];
+    volatile int k[2];
+    FldQ q;
+    StageHdr *h;
+    u16 goal;
+    int fa;
+    int dir = 0;
+    int stuck = 0;
+    u32 n = 0;
+    int ok;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00237EE0);
+    h = p->h;
+    goal = r->cell;
+    fa = r->fA;
+    q.a = start[0] = ((TuEnt *)r->cur)->cell;
+    q.f0 = fa;
+    q.b = goal;
+    ok = func_0018F590(h, &q, c, (int *)k);
+    if (ok) {
+        u8 mask = D_003775E0[0];
+
+        for (;;) {
+            FldCell *cur;
+            int e;
+            int nd;
+
+            e = D_0037C410[dir];
+            if (n > 0xFF) {
+                return 0;
+            }
+            cur = fld_cell(h, (u8 *)&q.a);
+            if (e >= 0 && e < 8 && !(mask & (e + (u8 *)cur)[0x18])) {
+                ok = 0;
+                break;
+            }
+            nd = D_0037C150[dir][k[0]];
+            if (nd >= 0 && nd < 0xB) {
+                if (c[0] != goal) {
+                    dir = nd;
+                }
+            } else {
+                func_00236B30(&p->s[4], cur, k[0]);
+                stuck = 1;
+                break;
+            }
+            if (c[0] == goal) {
+                break;
+            }
+            q.a = c[0];
+            n++;
+            ok = func_0018F590(h, &q, c, (int *)k);
+            if (!ok) {
+                break;
+            }
+        }
+    }
+    if (!stuck) {
+        if (ok) {
+            FldCell *a = fld_cell(h, (u8 *)&q.a);
+            FldCell *b = fld_cell(h, (u8 *)&q.b);
+
+            func_00236B20(&p->s[2], a);
+            func_00236B20(&p->s[3], b);
+        } else {
+            if (k[0] == 0) {
+                return 0;
+            }
+            func_00236B30(&p->s[4], fld_cell(h, (u8 *)&q.a), k[0]);
+            stuck = 1;
+        }
+    }
+    p->links = NULL;
+    func_00236C00(&p->s[0], fld_cell(h, (u8 *)start), r->cur);
+    if (stuck) {
+        p->l[0].next = p->links;
+        p->links = &p->l[0];
+        func_00236D10(&p->l[0], &p->s[0], &p->s[4], dir);
+    } else {
+        p->l[0].next = p->links;
+        p->links = &p->l[0];
+        func_00236D10(&p->l[0], &p->s[0], &p->s[3], D_0037C150[dir][k[0]]);
+        p->l[1].next = p->links;
+        p->links = &p->l[1];
+        func_00236D10(&p->l[1], &p->s[0], &p->s[2], dir);
+    }
+    p->fC = NULL;
+    return 1;
+}
+
+/* the route r from the sorted edges p->fC: the first edge whose nodes see the start and the
+   goal (func_00236FA0), relinking up to 5 times through p->links; else towards the last link's
+   first untested nodes (func_00237100 when none). The edge walk is `if (e) { i = 0; do .. }`:
+   a for / while puts `i = 0` into the guard's delay slot (2 insns short); the bounds as
+   `n > 4` / `i > 0x80` give the original's `sltiu at` (batch 115) */
+//@ func_00237EE0 0x237ee0
+int func_00237EE0(TuPath *p, TuRoute *r)
+{
+    u32 n = 0;
+    int found = 0;
+    TuLink *l = NULL;
+    TuEdge *e;
+    u32 i;
+
+    p->f20 = NULL;
+    p->f24 = NULL;
+    for (;;) {
+        if (n > 4) {
+            return 0;
+        }
+        e = p->fC;
+        if (e != NULL) {
+            i = 0;
+            do {
+                if (i > 0x80) {
+                    return 0;
+                }
+                l = e->l;
+                if (func_00236FA0(p, e)) {
+                    u8 *ea = l->a->n[e->a].e;
+                    u8 *eb = l->b->n[e->b].e;
+
+                    found = 1;
+                    r->f18b.b0 = 0;
+                    r->cur = NULL;
+                    r->next = ea;
+                    if (ea == eb) {
+                        r->goal = NULL;
+                    } else {
+                        r->goal = eb;
+                        r->sel.k = e->c;
+                        r->sel.m = (eb - TU_ENTS(l->b->c)) / 16;
+                    }
+                    r->c[0] = (int)p->to.x / 5000;
+                    r->c[1] = (int)p->to.y / 5000;
+                    r->pos = p->to;
+                    break;
+                }
+                e = e->next;
+                i++;
+            } while (e != NULL);
+        }
+        if (found || p->links == NULL) {
+            break;
+        }
+        p->f4 = 0;
+        p->fC = NULL;
+        l = p->links;
+        func_00236D20(p, l);
+        p->links = l->next;
+        p->fC = (TuEdge *)func_00236970((TuNode *)p->fC, func_00236A80);
+        n++;
+    }
+    if (!found && l != NULL) {
+        TuNode *x;
+        int far;
+
+        r->cur = NULL;
+        if (p->f20 == NULL) {
+            TuSet *a = l->a;
+
+            for (x = a->head; x != NULL; x = x->next) {
+                if (x->st != 1) {
+                    break;
+                }
+            }
+            if (x == NULL) {
+                r->next = func_00237100(a->c, &p->from);
+            } else {
+                r->next = x->e;
+            }
+            for (x = l->b->head; x != NULL; x = x->next) {
+                if (x->st != 1) {
+                    break;
+                }
+            }
+        } else {
+            r->next = p->f20;
+            x = NULL;
+            l = p->f24;
+        }
+        if (x == NULL) {
+            r->goal = func_00237100(l->b->c, &p->to);
+            far = 1;
+        } else {
+            r->goal = x->e;
+            far = 0;
+        }
+        r->f18b.b0 = 0;
+        if (r->next == r->goal) {
+            r->goal = NULL;
+            if (far) {
+                r->f18b.b0 = 1;
+            }
+        } else {
+            r->sel.k = l->c;
+            r->sel.m = (r->goal - TU_ENTS(l->b->c)) / 16;
+        }
+        r->c[0] = (int)p->to.x / 5000;
+        r->c[1] = (int)p->to.y / 5000;
+        found = 1;
+        r->pos = p->to;
+    }
+    return found;
+}
 
 //@ func_00238320 0x238320
 static void func_00238320(TuRoute *r, XY8 *pos)
