@@ -1,3 +1,10 @@
+/* Batch 113: this file MATCHES as it is (best 100%, standalone) because it compiles func_00194F50
+   as a static C function in front of func_001954B0. In the unit it does not: tried as a variants
+   file against src/Stage.c with func_00194F50 still INCLUDE_ASM it scores 54.5% (93 bad; MWCC no
+   longer knows the callee's register use, its temporaries move). Not a linkage question: the
+   prerequisite is func_00194F50 matching (parked 87.3%, nonmatching/Stage/func_00194F50.c);
+   then paste func_00194F50 (static, untagged, with markA) and mark2 in front, and this after it.
+   check_parked's "MATCH ... header 87.3%" is this: the 87.3% is the callee's score. */
 /* func_001954B0 - NON-MATCHING (Stage.c, parked in batch 12, moved here in batch 15).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/Stage/func_001954B0.c --diff
  */

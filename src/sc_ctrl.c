@@ -9,6 +9,7 @@
 #include "Field.h"      /* func_0018FB90, func_0018FF00 */
 #include "SceneTitle.h"  /* func_002A8900, func_002A8980, func_002A8A20, func_002A8AA0 */
 #include "sc_ctrl.h"     /* this unit's functions other units call (batch 67) */
+#include "tu_001DB650.h" /* the group functions func_001DB920 ... func_001DC640 (batch 113) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -38,13 +39,8 @@ extern int D_004C785C[];
 extern int D_004C7860[];
 extern int D_004C7864[];
 
-/* 0x4C794C (.bss, 7 units): word 0 points to the current id */
-typedef struct {
-    int *p;
-    u8 *f4;                     /* 0x20-byte records, u16 at +0x14 (func_00185E40) */
-    int pad[6];
-} Sc4C794C;
-extern Sc4C794C D_004C794C;
+/* D_004C794C (Sc4C794C), D_004CA8C0, D_004E2F94, func_002484A0 and the unit setters func_001F42B0 ...
+   func_001F6A10: types.h (batch 113) */
 
 /* 0x4C7954 (.bss): a loaded table; buf + 0xC is an offset table */
 typedef struct {
@@ -145,7 +141,6 @@ extern u8 D_004C9528[];
 extern u8 D_004C952C[];
 extern u8 *D_004CA8AC[];        /* .bss pointer, byte table at +0x2C (7 units) */
 extern ScPt8 D_004CA8B0[];      /* .bss point set by func_00189D90 */
-extern int D_004CA8C0[];        /* .bss, = 1 in func_00185000 */
 extern int D_004CA8C4[];        /* .bss, = p[0] in func_00189450 */
 extern u8 D_004CA8CB[];         /* .bss flag byte (func_00182770) */
 /* D_004E186E: types.h (batch 77) */
@@ -154,7 +149,6 @@ extern char D_00377220[];       /* "sc_ctrl.c", also used by the asm 0x183A20 / 
 
 int func_002481A0(u8 *p);
 void func_001F5D00(int a);
-void func_001DB920(int a, int b, int c);
 void func_0023BE50(void);
 void func_00182270(void);
 void func_00182380(void);
@@ -164,17 +158,10 @@ void func_001851C0(void);
 void func_00186C50(u16 *p);
 void func_00186F00(u16 *p);
 void func_0018AF20(u8 *b);
-void func_002484A0(u16 *m, int a, int b);
 void func_0019A470(u8 *p, int a);
 void func_0031E100(void);
 void func_0018A5A0(u16 *p, u8 a1, int a2);
 int func_00185E40(u32 id);
-void func_001DC460(Rec6C *g);
-void func_001DC4C0(Rec6C *g, int a);
-void func_001DC520(Rec6C *g, int a);
-void func_001F5DC0(Unit88 *u);
-void func_001F5F00(Unit88 *u, u8 a);
-void func_001F5FA0(Unit88 *u, u8 a);
 void func_0018AC90(ScEnts *d, ScEnt *e);
 void func_0018C560(void);
 void func_0018C3F0(void);
@@ -198,9 +185,6 @@ void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
 void func_0018ADD0(ScEnts *d, u32 n);
 /* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
-void func_001DBA80(Rec6C *g, int a, int b);
-void func_001DC640(Rec6C *g, int a);
-void func_001F6240(Unit88 *u, u8 a);
 void func_0018AFB0(int i);
 void func_0018BDE0(int a, int *b);
 void func_00346750(int a);
@@ -208,15 +192,7 @@ void func_0018C2C0(void);
 void func_00186000(void);
 void func_0018B1B0(void);
 void func_00182500(int a);
-void func_001DC0C0(Rec6C *g, int a, int b, int c);
-void func_001DC040(Rec6C *g, int a);
-void func_001DC1B0(Rec6C *g, f32 a);
-void func_001DC3B0(Rec6C *g);
-void func_001DBC10(Unit88 *u);
 void func_001F5A90(Unit88 *u);
-void func_001F5C10(Unit88 *u);
-void func_001F6470(Unit88 *u);
-void func_001F64D0(Unit88 *u);
 void func_0019D730(int a, int b);
 int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant; batch 40) */
 void func_00183440(void);
@@ -237,23 +213,12 @@ void func_0023C8A0(void);
 void func_001C3DB0(void);
 void func_00184B30(void);
 void func_0031EB60(int a, int b);
-void func_001DC140(Rec6C *g, int a, int b);
-void func_001F42B0(Unit88 *u, int a, int b);
 void func_0023BE00(u8 *buf, int n);
 void func_0023BAE0(u8 *a, int b, int c);
 void func_0018B130(int id, int a1, int a2, u8 *s);
 void func_0018B020(u8 id, int c);
 void func_0018B0F0(u8 id, u8 *arg);
-void func_001DC5F0(Rec6C *g, int a);
-void func_001DC5A0(Rec6C *g, int a);
-void func_001DC2C0(Rec6C *g, int a);
-void func_001DC260(Rec6C *g, int a);
-void func_001DC200(Rec6C *g, int a);
-void func_001F6760(Unit88 *u, int a);
-void func_001F6660(Unit88 *u, int a);
-void func_001F6560(Unit88 *u, int a);
 Unit88 *func_001F57C0(Unit88 *u);   /* a unit standing in for u, else u */
-void func_001DC370(Rec6C *g, Unit88 *t);
 typedef struct {
     int v[11];
 } ScIdx11;
@@ -265,7 +230,6 @@ typedef struct {
     int f14C;                   /* 0x14C */
 } Sc4C90A0;
 extern Sc4C90A0 D_004C90A0;
-extern int D_004E2F94[];        /* game state words (func_00183130) */
 /* D_004E2F98, D_004E2FC8: types.h (batch 77) */
 /* D_004E18C5, D_004E0BF8 (money): types.h (batch 60) */
 /* func_00183090: sc_ctrl.h (batch 71; two parameters - func_00183200 passes its k on in a1) */
@@ -282,7 +246,6 @@ static inline float sc_fmax(float a, float b) {
     __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
     return r;
 }
-void func_001F6A10(Unit88 *u, int a, int b, int c);
 
 /* SPR(T, ofs) (scratchpad word) comes from macros.h */
 
@@ -1681,7 +1644,7 @@ void func_001899E0(u16 *p) {
         if (u->f10 < 0x70) {
             func_001DC4C0(&D_004E5BE0.grp[u->f10], (u8)p[1]);
         } else {
-            func_001F5F00(u, p[1]);
+            func_001F5F00(u, (u8)p[1]);
         }
     }
 }
@@ -1700,7 +1663,7 @@ void func_00189AA0(u16 *p) {
         if (u->f10 < 0x70) {
             func_001DC520(&D_004E5BE0.grp[u->f10], (u8)p[1]);
         } else {
-            func_001F5FA0(u, p[1]);
+            func_001F5FA0(u, (u8)p[1]);
         }
     }
 }
@@ -1836,7 +1799,7 @@ void func_0018A2A0(u16 *p) {
         if (p[0] == 0 && u->f10 < 0x70) {
             func_001DC640(&D_004E5BE0.grp[u->f10], (u8)p[2]);
         } else {
-            func_001F6240(u, p[2]);
+            func_001F6240(u, (u8)p[2]);
         }
     }
 }

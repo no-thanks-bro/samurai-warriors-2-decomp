@@ -225,18 +225,32 @@ typedef struct {
     u8 pad0A[0x20 - 0xA];
     u16 f20;            /* 0x20 index into the sc_ubase table D_004C7850 (sc_ctrl.c 0x1833B0) */
 } UnitInfo;
-typedef struct {
-    u8 pad00[8];
+/* a cell (x, z) of the battle map, copied as one halfword (tu_001DB650.c, batch 113) */
+typedef union {
+    u16 w;
+    struct {
+        u8 x;
+        u8 z;
+    };
+} UnitCell;
+typedef struct Unit88 {
+    struct Unit88 *f00; /* 0x00 the group leader, set when the unit joins a group (tu_001DB650) */
+    struct Unit88F04 *f04; /* 0x04 (byte 0xF = level; the layout is tu_001DB650.c's TdbF04) */
     UnitInfo *info;     /* 0x08 */
     u8 pad0C[4];
     u32 f10;            /* 0x10 index into Big4E5BE0.grp (valid if < 0x70; sc_ctrl.c 0x1899E0) */
-    u8 pad14[0x1C - 0x14];
+    u32 f14;            /* 0x14 index into Big4E5BE0.e (tu_001DB650) */
+    struct Unit88 *f18; /* 0x18 the unit it fights (tu_001DB650) */
     void *f1C;          /* 0x1C target unit (Unit88 *; sc_ctrl.c 0x18A120, func_001DC370) */
     u8 pad20[0x24 - 0x20];
     f32 f24;            /* 0x24 clamped to 1..20 (sc_ctrl.c 0x189740) */
     f32 f28[2];         /* 0x28 x / z point, copied with ld (sc_ctrl.c 0x189E10) */
     f32 f30[2];         /* 0x30 the same, used when flags & 0x20000 */
-    u8 pad38[0x4E - 0x38];
+    u64 f38;            /* 0x38 copied with ld / sd (tu_001DB650) */
+    UnitCell f40;       /* 0x40 map cell (tu_001DB650) */
+    u8 pad42[2];
+    u16 f44;            /* 0x44 (tu_001DB650) */
+    u8 pad46[0x4E - 0x46];
     s16 f4E;            /* 0x4E (sc_ctrl.c 0x1871C0) */
     s16 f50;            /* 0x50 */
     s16 f52;            /* 0x52 = max(min(f4E, f50), 0) in sc_ctrl.c 0x1871C0 */
@@ -245,7 +259,10 @@ typedef struct {
     f32 f5C;            /* 0x5C */
     u8 pad60[0x74 - 0x60];
     u8 f74;             /* 0x74 */
-    u8 pad75[0x7C - 0x75];
+    u8 pad75[0x79 - 0x75];
+    u8 f79;             /* 0x79 side (tu_001DB650) */
+    u8 f7A;             /* 0x7A state, 2 = fighting (tu_001DB650) */
+    u8 f7B;             /* 0x7B (tu_001DB650) */
     u8 f7C;             /* 0x7C list mode, < 4 (sc_ctrl.c 0x1884E0) */
     u8 pad7D;
     u8 f7E;             /* 0x7E 3 while in the 0x4FC490 list */
@@ -256,9 +273,17 @@ typedef struct {
 typedef struct {
     u8 data[0xC0];
 } Obj4F5940;
+/* 0x6C: a unit group (squad), entries of Big4E5BE0.grp - tu_001DB650.c's TdbGrp (batch 113) */
 typedef struct {
-    u8 data[0x6C];
-} Rec6C; /* 0x6C: entries of Big4E5BE0.grp (passed to func_001DC460 / 0x1DC4C0 / 0x1DC520) */
+    Unit88 *u[13];      /* 0x00 members, u[0] = the leader */
+    Unit88 *f34[5];     /* 0x34 the units it fights */
+    int f48;            /* 0x48 value, 1..1000 */
+    int f4C;            /* 0x4C */
+    int f50;            /* 0x50 countdown */
+    u8 pad54[4];
+    u32 bits[4];        /* 0x58 one bit per group (0x70) */
+    u32 flags;          /* 0x68 bit 0: used */
+} Rec6C;
 typedef struct {
     Unit88 unit[0x184];             /* 0x0000 */
     Rec6C grp[0x70];                /* 0xCE20 (= 0x4F2A00), indexed by Unit88.f10 (sc_ctrl.c) */
@@ -270,6 +295,33 @@ typedef struct {
     u32 n;                          /* 0x168C8 (= 0x4FC4A8) entries in list */
 } Big4E5BE0;
 extern Big4E5BE0 D_004E5BE0;
+/* the unit setters of tu_001F2180 / tu_001F5F00 (asm) that sc_ctrl.c and tu_001DB650.c call
+   (batch 113, moved from both units' local lists). func_001F5F00 / 5FA0 / 6240 take a u8 in
+   their own code (andi at the entry), but tu_001DB650's callers pass an int without a mask:
+   `int` here, sc_ctrl.c casts its u16 script words to (u8) at the call (same code). */
+void func_001F42B0(Unit88 *u, int a, int b);
+void func_001F5C10(Unit88 *u);
+void func_001F5DC0(Unit88 *u);
+void func_001F5F00(Unit88 *u, int a);
+void func_001F5FA0(Unit88 *u, int a);
+void func_001F6240(Unit88 *u, int a);
+void func_001F6470(Unit88 *u);
+void func_001F64D0(Unit88 *u);
+void func_001F6560(Unit88 *u, int a);
+void func_001F6660(Unit88 *u, int a);
+void func_001F6760(Unit88 *u, int a);
+void func_001F6A10(Unit88 *u, int a, int b, int c);
+/* the script / group globals of sc_ctrl.c and tu_001DB650.c (batch 113) */
+void func_002484A0(u16 *m, int a, int b);   /* post a message (tu_00248460, asm) */
+extern int D_004CA8C0[];        /* .bss, = 1 when a group value changed */
+extern int D_004E2F94[];        /* game state words */
+/* 0x4C794C (.bss, 7 units): word 0 points to the current id (moved from sc_ctrl.c, batch 113) */
+typedef struct {
+    int *p;
+    u8 *f4;                     /* 0x20-byte records, u16 at +0x14 (sc_ctrl.c func_00185E40) */
+    int pad[6];
+} Sc4C794C;
+extern Sc4C794C D_004C794C;
 
 /* Big game-state block at 0x4DEAB0 (owner unknown). StateDemo.c indexes chara[]/flags[],
  * SeManager.c the two players.

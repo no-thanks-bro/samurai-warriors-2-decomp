@@ -55,7 +55,7 @@ typedef struct {
 /* func_001A4910: types.h (batch 71); func_0019E2E0: types.h, func_00355010: SceneLoading.h (batch 75) */
 /* func_001A6FD0: types.h (batch 77) */
 /* func_001DABD0: StateBattle.h (batch 60) */
-extern void func_001F6240(void *, int);
+/* func_001F6240(Unit88 *, int): types.h (batch 113; the calls cast their blocks) */
 
 extern DemoPair D_00364A80[19]; /* .data */
 /* D_00378680: types.h `u8 []` (batch 60), seen here through a StageTbl cast */
@@ -209,8 +209,8 @@ void func_001C6010(int two) {
     D_0058E0B3.b2 = 1;
     D_0039C517 = D_004E18F0.b1 ? 1 : 0;
     D_004E18F0.b1 = 0;
-    func_001F6240(&D_004E5BE0, 0);
-    func_001F6240(D_004E5C68, 0);
+    func_001F6240((Unit88 *)&D_004E5BE0, 0);
+    func_001F6240((Unit88 *)D_004E5C68, 0);
     func_00355010(a, info);
     func_00102930(0);
 }
