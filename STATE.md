@@ -105,12 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 35.311% of game code in matching C (782,192 / 2,215,120 bytes; 2393 / 4974 functions), 74 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 139 (2026-12-08).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 136
-(2026-12-08: sha1 OK, 34.367%, 2299 functions, all 74 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 140
+(2026-12-08: sha1 OK, 35.311%, 2393 functions, all 74 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: nothing — every staging file of this sitting is promoted
-(`staging/` holds only two empty directories under `staging/nonmatching/`; there is no
-`staging/fixes/`).
+Waiting outside the build: nothing after batch 139 (`staging/` holds only two empty
+directories under `staging/nonmatching/`); batches 142 and 144 write
+`staging/tu_00332E20.c` and `staging/tu_001DEA00.c`, item 143 merges them.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,36 +141,19 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-08) after batches 117–136 and the checkpoint after batch 136 — the
-main session stopped by itself, as the user had asked for this sitting. No agent is
-running; the tree is clean, committed and pushed. Resume here when the user says
-"continue" (in a new chat, possibly on another account).**
-The user's words at the start of that chat (2026-12-07): "I want you to continue, but
-do maximum 4 or 5 checkpoints or rounds, which with each round being 4 batches … I say
-maximum because I might say a stop when we do 3 or 4 batches, but you assume that I
-won't say a stop. So after 4 or 5th batch, if I'm not stopping you, you should stop by
-yourself." Five rounds were run (117–120, 121–124, 125–128, 129–132, 133–136), each
-closed by a checkpoint with a report. The 5-hour usage limit cut batches 127 and 134
-off once; the user said "I hit my usage limit while you were working, but it has reset
-now. Please continue from where you left off." and both agents were resumed with
-`SendMessage` (playbook §5). How many rounds the next sitting gets is the user's call
-(run the loop as usual until they say stop, or for the number of rounds they name —
-then stop by yourself after the last one, with the full handoff).
+**Running (2026-12-08, a new chat): the user said "Continue, but I want you to do only
+2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll
+continue in the new chat later." — batches 137–144. 137–140 are done (checkpoint after
+batch 140); 141 (real build), 142 and 144 (harness) run together, then 143 (real build:
+the two merges). When 143 and 144 are ticked: checkpoint, full handoff, stop — launch
+nothing more.** If this chat was cut off: resume checklist of `docs/playbook.md` §1,
+finish the open items of `docs/queue.md` up to 144, then stop with the handoff.
+The sitting before (2026-12-07 / 08) ran five rounds, batches 117–136, and stopped by
+itself as the user had asked.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–136 and kept it; nothing was said about option B.
+The user tried it over batches 60–140 and kept it; nothing was said about option B.
 
-- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 137** (real build: tu_00147B30's group
-  B, tu_0023C8C0's large functions) and **batch 138** (harness-only study: optimizer
-  pragmas and `const` tables over the about 120 parked files) together, each with the
-  four-line launch message of playbook §2. Batch 140 (harness-only: tu_0027C110's
-  accessors and small functions, staging) needs nothing and starts when 138 has
-  reported; 139 (apply the sweep's fix files, merge tu_0027C110's group) needs 137,
-  138 and 140; then the **checkpoint** (every 4 batches — the user's number), then
-  141 (merge tu_00332E20's group, tu_001E2F60's leads and group B) / 142 (tu_00332E20's
-  small functions, staging). All six items are written out in `docs/queue.md`. Next
-  free batch number: 143.
 - Found at the checkpoint after batch 120 (and mostly worked through by batch 135 —
   the current counts are in the queue's backlog): eleven units that are in the build since
   batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
@@ -1075,6 +1058,18 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Checkpoint after batch 136 + stop (2026-12-08): own `tools/verify.sh` PASS at
     34.367%; queue brought up to date (137–142); playbook; full handoff. The sitting:
     28.390% → 34.367% (+470 functions, 70 → 74 C units) in 20 batches.
+
+  - Batch 137 (8aa21e7, c616696): tu_00147B30's group B 5 of 6 MATCH (58 of 65),
+    tu_0023C8C0 0x23F910 / 0x23DDD0 / 0x23E200 / 0x23EB00 MATCH (17 of 23). 34.727%,
+    2308 functions.
+  - Batch 138 (20369fe): study — optimizer pragmas and `const` tables over the 122
+    parked files: 6 MATCH fix files, 11 improved.
+  - Batch 140 (ae9c6d5): `staging/tu_0027C110.c` group A, 71 of 71 MATCH.
+  - Batch 139 (a113dc8, 313a925, f523f52): the 6 fix files applied; tu_0027C110's
+    group A merged and 8 more of its functions MATCH (80 of 97, all under 0x400 done
+    but one parked); `tools/pragma_variants.py`. 35.311%, 2393 functions.
+  - Checkpoint after batch 140 (2026-12-08): own `tools/verify.sh` PASS at 35.311%;
+    queue rewritten (141–144; the sitting stops after 144).
 
 ## Lessons learned
 
@@ -2222,6 +2217,18 @@ Reference for writing queue items (details that are not in the queue's short bac
   (4) Reports can arrive twice, and an agent can be shown as "waiting on its own
   background work" before its report: act only on a hand-back with the two closing
   lines, and compare the commit hash with `git log`.
+
+- Checkpoint after batch 140 (2026-12-08). (1) The interval 137–140 brought +0.944%
+  (34.367% → 35.311%, +94 functions) for about 1.31M agent tokens (314k / 366k / 322k /
+  306k). (2) A sweep over everything parked with one mechanical lever (each optimizer
+  pragma, `const` externs) is cheap and found 6 matches in 122 files; it is a tool
+  now (`tools/pragma_variants.py`) and every newly parked function gets one run. 104
+  of the 122 did not move — the pragmas are not the general answer. (3) A staging
+  group of small functions in a unit with sibling families costs little (71 functions
+  in 60 tool calls): give a harness item every function of the unit under 0x400, not
+  only the 40–50 smallest. (4) A real-build item must not wait for a staging file when
+  it has steps that need none: order the steps so the lane can start at once and put
+  the merge into the next item (141 / 143).
 
 ## How to build / verify
 
