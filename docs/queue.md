@@ -74,12 +74,15 @@ Needs: 141, 142 and 144 ticked.
 2. Promote `staging/tu_001DEA00.c` (batch 144) as a new C unit, following the promotion
    list and the boundary section of `docs/notes/batch144.md` (a boundary finding is
    handled as in batch 107: the sha1 gate is the judge, fall back to the file map's
-   rows if the build does not match).
+   rows if the build does not match). Decision (main session), for the prototype
+   conflicts its notes list (func_0025CB60, func_001E9210, func_001DE990): the same
+   test as in step 1 — one shared declaration if no unit or parked score moves,
+   otherwise local ones; `func_0014FBE0` stays a local declaration per unit (decided
+   in batch 83). `staging/nonmatching/tu_001DEA00/` moves to `nonmatching/`.
 3. As budget allows: what batch 144 left of tu_001DEA00 (smallest first), then
    tu_00332E20's 0x3340F0 0x420, 0x3372D0 0x420, 0x335A50 0x440 as templates.
 
-Commit: `tools/commit_batch.sh build 143 "<what>" staging/tu_00332E20.c staging/tu_001DEA00.c staging/nonmatching/tu_00332E20`
-(add `staging/nonmatching/tu_001DEA00` if that group has parked files).
+Commit: `tools/commit_batch.sh build 143 "<what>" staging/tu_00332E20.c staging/tu_001DEA00.c staging/nonmatching/tu_00332E20 staging/nonmatching/tu_001DEA00`.
 
 **CHECKPOINT after 143 and 144 are both ticked — and the sitting's stop (full handoff).**
 
