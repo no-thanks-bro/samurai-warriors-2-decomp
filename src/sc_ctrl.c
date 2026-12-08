@@ -10,6 +10,7 @@
 #include "SceneTitle.h"  /* func_002A8900, func_002A8980, func_002A8A20, func_002A8AA0 */
 #include "sc_ctrl.h"     /* this unit's functions other units call (batch 67) */
 #include "tu_001DB650.h" /* the group functions func_001DB920 ... func_001DC640 (batch 113) */
+#include "tu_00197AB0.h" /* func_0019A470 (the script conditions; batch 133) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -158,7 +159,6 @@ void func_001851C0(void);
 void func_00186C50(u16 *p);
 void func_00186F00(u16 *p);
 void func_0018AF20(u8 *b);
-void func_0019A470(u8 *p, int a);
 void func_0031E100(void);
 void func_0018A5A0(u16 *p, u8 a1, int a2);
 int func_00185E40(u32 id);
@@ -332,7 +332,7 @@ void func_00182190(u8 *p) {
     u8 *e = s->buf + *(u32 *)(s->buf + k * 4 + 0xC);
     u8 *t = s->f10[k];
     if (p[3] < 7) {
-        func_0019A470(t, 2);
+        func_0019A470((T197Node *)t, 2);
     }
     if (!(t[1] & 3)) {
         e[0] &= ~3;
@@ -989,12 +989,12 @@ void func_00185EE0(u8 *e, u8 *p, u16 *c, int x) {
 int func_00185F60(u8 *e, u8 *t, int c) {
     if (e[4] > 0) {
         if (c) {
-            func_0019A470(t, 1);
+            func_0019A470((T197Node *)t, 1);
             if (!(t[1] & 3)) {
                 return 0;
             }
         }
-        func_0019A470(t, 0);
+        func_0019A470((T197Node *)t, 0);
         if (!(t[1] & 3)) {
             return 0;
         }

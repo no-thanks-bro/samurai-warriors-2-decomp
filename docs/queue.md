@@ -23,7 +23,7 @@ Next free batch number: **143**.
 
 ## Real-build lane
 
-### [ ] 133 | real build | promote tu_00197AB0, tu_001E2F60's tail and group B
+### [x] 133 | real build | promote tu_00197AB0, tu_001E2F60's tail and group B
 
 Needs: 131 and 134 ticked.
 

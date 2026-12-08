@@ -281,6 +281,7 @@ Shared declarations go to `include/`:
 | `include/tu_00234E40.h` | (batch 101, new; tu_00234E40.c includes it) the flash / fade functions other units call: `func_002359A0`, **`int func_00235B70(int k)`** (tu_00257480.c had `void`; it ignores the result - same code), `func_00235C00`, `func_00235C60`, `int func_00235E10`, **`u32 *func_00235E60(u32 *p, int a, int tex)`** (effect.c had `void *p`), `func_00236320`, `func_00236560`, `func_00236940(int)`, `func_00236950` (effect.c and tu_00257480.c dropped their copies) |
 | `include/tu_00258A10.h` | (batch 131, new; tu_00258A10.c includes it, includes `types.h`) the aura-effect entry points: `func_0025BF70` (init), `func_0025C020(int k, Chara *)` (start), `func_0025C1A0` (per frame), `func_0025C3B0(int k, Chara *)` (stop), `func_0025C4B0` / `C520(Chara *)`, `func_0025C5E0(u8, u8)`, `func_0025C710` / `C780` / `C990` / `CA40` / `CC50(Chara *)`, `func_0025C870(Chara *, u8)`, **`func_0025C9D0(Chara *, u8 k)`** (tu_00151020.c had `int k`; its caller passes a u8 member - same code), `func_0025CB60(int, u8, u8)`, `func_0025CBC0(u8, u8)`, `func_0025CCE0`, `func_0025CD50` (effect.c, ItemModel.c, SecretsScene.c, tu_00151020.c, tu_00161620.c, tu_001D5740.c, tu_002488C0.c dropped their copies) |
 | `include/tu_00196E60.h` | (batch 131, new; tu_00196E60.c includes it, includes `types.h` / `model.h`) the stage object tables: `func_00196EE0`, the counters `int func_00196FA0` / **`int func_00196FB0`** (StgTexture.c had `void`) / `func_00197000` / `func_00197010` / `func_00197060`, `func_00197070(int k)`, `func_00197210(int mode, f32)`, `int func_001972D0(Obj70 *)`, **`int func_00197320(Obj70 *)`** (StgTexture.c had `void`; it ignores the result), `func_00197370(ModelInst2 *)`, `func_00197400`, `func_00197570` / `func_001975E0(Obj70 *)`, `func_00197620`, `func_00197980` (Stage.c, StgTexture.c, tu_001E2F60.c dropped their copies). NOT in it: `func_00197690` / `func_00197790` (definitions `u8 *(u8 *p)`; Stage.c's callers are `void (void)` / `void (int)`) and `func_001979D0` / `func_00197A10` (`T196Pack *`; Stage.c passes ints) - Stage.c keeps those four local copies. `func_00196F70` stays in types.h. Same batch: `StgTexture.h` got `func_001FC9F0(u32, u32)`, `func_001FE9B0`, `func_001FEA60(u32, u32, u32)` and `ObjAction.h` `func_002BB610` / `2BB640` / `2BB7B0` (ObjAction.c dropped its forward declaration) |
+| `include/tu_00197AB0.h` | (batch 133, new; tu_00197AB0.c includes it) the condition node as an incomplete `typedef struct T197Node T197Node;` (the layout `struct T197Node {...}` stays in tu_00197AB0.c) and **`int func_0019A470(T197Node *n, int mode)`** (sc_ctrl.c had `void (u8 *, int)`; it casts its byte pointer `(T197Node *)t` at the three calls and ignores the result - same code) |
 | `include/StgAmbient.h` | (batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Batch 115: `extern u8 D_0058E1A0[]` (the slots' "on" bytes) and `void func_00220B60` / `00220C90` / `00220D10(int)` (tu_00300360.c; StgAmbient.c dropped its local extern). Not in it: `func_002210F0` (asm; Stage.c has `void *`, the parked C returns `QVec *` - the header takes `QVec *` once it is C). `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view) |
 | `include/im_manager.h` | the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 9 im_manager functions im_main.c calls (`func_00229260(Im *, f32 dt)` ...); the record type stays in im_manager.c as `struct ImRec` |
 | `include/cmnparts.h` | (batch 50) the UI-parts API of cmnparts.c: the pack types `CpEnt` / `CpBuf` + `CP_IMG(b, i)`, the 0x170-byte parts object `CpObj` (func_001AEA40), and 29 prototypes with widths pinned from the callees (docs/notes/batch50.md); batch 52: `func_001AFF60`, `func_001B2660`, `func_001B2840`, and `func_001B2AA0` / `func_001B2CC0` take `CpBuf *` first (docs/notes/batch52.md). Self-contained (no types.h): a QVec pointer is `void *`. BriefingCmnParts.c, SceneTitle.c and (batch 55) PartsSugo6.c use it; PartsSugo6's wrappers func_0028CD90 (`int a`) and func_0028D090 (`u8 *a`) follow the header's widths (docs/notes/batch55.md); batch 63: `func_001AF1F0(CpObj *, u16 c, int sel)` (asm; u16 from the callee's `andi 0xFFFF`, the parked `nonmatching/cmnparts/func_001AF1F0.c` defines it so; SceneTitle.c / ScenePreBattle.c pass u8 values and still match); batch 69: `CpBuf` has the tag `struct CpBuf` (SceneTitle.h declares `D_005C1B04` with it); batch 87: `extern u8 *D_00361E88[]` (the glyph width table, moved from cmnparts.c; ScenePreBattle.c 0x2D7E80) |
@@ -3836,6 +3837,30 @@ draft compile (24 at once, the rest in 1-2 runs); the unit is complete (33 / 33)
 - *One RGBAQ with a sign-extended alpha (`dsll32; dsra32` of the `lbu`), the next with `andi
   0xFF`* from the same u8 `a`: `SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, ...)` for the first (it
   also fixed the store order q[4], q[5], q[7]), a u8-parameter inline for the second.
+
+**tu_00197AB0, the script conditions (batch 134 staging, promoted in batch 133;
+docs/notes/batch134.md)** - 39 of 43 functions; the promotion was a plain `units.csv` row with
+the `.rodata` range of its 7 C jump tables (promote.py, sha1 OK at the first build). Its own
+file: no call, data or kept register crosses either border.
+- *Range test with the lower bound on the left*: `lo <= x && x <= hi` gives two branch-form
+  tests (`slt at, x, lo; bnez at`, `slt at, hi, x; bnez at`); `x >= lo` gives a materialised
+  `slt v0, x, lo; bnez v0` for the lower test only (0x197AB0; also with `(s16)` bounds).
+- *Range guard before a switch as an early return* (0x19A0F0): `if (t < 0xE || t >= 0x1A)
+  return;` then the switch (`sltiu; bnez end; sltiu; bnez body; b end`); the `if (in range) {
+  switch }` form is two instructions shorter.
+- *Dispatchers returning u8 keep a `u8 r`*: `switch (..) { case X: r = f(n->a); break; ...
+  default: r = 0; break; } return r;` gives the `andi v0, v0, 0xFF` in the delay slot; switch
+  cases in the order of the original's compare chain (reverse source order of the tests).
+- *`v -= x;` as its own statement* is not folded back into an argument expression: it moved the
+  load order where every operand form of `v - x` inside the call gave the same code (0x199510).
+- *Loop tail order is kept*: `c += k; sum += k;` and `sum += k; c += k;` schedule differently
+  (0x19A2D0, 0x19A3C0).
+- *A single `return r;`* (one `daddu v0, sN` exit) needs if / else arms that set r; early
+  returns give separate exits (0x1995A0, 0x198C20, 0x198EC0, 0x198800).
+- *An Obj4F5940 entry by its bytes*: `(T *)(D_004E5BE0.e[i].data + 0x80)` gives the original's
+  `base + i * 0xC0 + 0xFDE0` (`ori at, 0xFDE0`, base shared with the unit address).
+- The static-callee rule (batch 80) again: 0x198C20 keeps t4-t6 across the static 0x197C10 and
+  matches only with it as static C above; both are parked together.
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

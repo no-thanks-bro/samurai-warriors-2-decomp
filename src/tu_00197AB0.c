@@ -19,15 +19,16 @@
 #include "common.h"
 #include "types.h"          /* Unit88 / Rec6C / Big4E5BE0 D_004E5BE0, GameState D_004DEAB0, D_004E2F70, D_004E2DC0 / DC4 / DF0, D_004E2FA8, D_004E18C5, D_004E186E, D_004E2FC1 / C2 / C3, Flags16 D_0058E0B3 */
 #include "macros.h"         /* MAX */
+#include "tu_00197AB0.h"    /* T197Node (tag), func_0019A470 */
 
 /* ---- types ---- */
 
 /* a condition node (0x12): the tree is stored in preorder, a group's children follow it */
-typedef struct T197Node {
+struct T197Node {
     u8 type;            /* 0x00 0..0x1F a test, 0xFE any of the children, 0xFF all of them */
     u8 res;             /* 0x01 0 = no, 1 / 2 = player 1 / 2 only, 3 = yes */
     u16 a[8];           /* 0x02 the test's arguments; a group: a[0] = number of children */
-} T197Node; /* 0x12 */
+}; /* 0x12 */
 
 /* a unit slot of D_004E5BE0.unit (types.h Unit88, 0x88) with the members this file reads */
 typedef struct {
@@ -118,7 +119,6 @@ int func_001F4960(T197Unit *u, T197Unit *v);        /* tu_001F2180 (asm) */
 int func_001F4A20(T197Unit *u, u32 g);              /* tu_001F2180 (asm) */
 int func_002BABF0(int i);                           /* ObjAction.c */
 
-int func_0019A470(T197Node *n, int mode);
 /* parked (asm in the build for now, so not static): */
 int func_00197C10(T197Unit *u, u16 *a, int big);
 u8 func_00199120(u16 *a);
@@ -173,7 +173,8 @@ static int func_00197AB0(T197Unit *u, u8 *lo, u8 *hi, int big) {
 }
 
 /* a[0] = 0: any member of u's group, 1: u itself, in the box a[2..5] */
-/* func_00197C10: asm -- PARKED batch 134 (97.5%, delay slot of the loop exit branch), staging/nonmatching/tu_00197AB0/func_00197C10.c */
+/* func_00197C10: NON-MATCHING (batch 134 (97.5%, delay slot of the loop exit branch)), best attempt in nonmatching/tu_00197AB0/func_00197C10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00197C10);
 
 //@ func_00197D50 0x197D50
 static int func_00197D50(T197Unit *u, u16 k) {
@@ -537,7 +538,8 @@ static u8 func_00198B40(u16 *a) {
 }
 
 /* 0x14 / 0x16: unit a[1] (or its group, or the players) in the box a[2..5] */
-/* func_00198C20: asm -- PARKED batch 134 (MATCH only with func_00197C10 as static C), staging/nonmatching/tu_00197AB0/func_00198C20.c */
+/* func_00198C20: NON-MATCHING (batch 134 (MATCH only with func_00197C10 as static C)), best attempt in nonmatching/tu_00197AB0/func_00198C20.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00198C20);
 
 /* 0x13: state a[1] of unit a[0] */
 //@ func_00198E10 0x198E10
@@ -621,7 +623,8 @@ static u8 func_001990D0(u16 *a) {
 }
 
 /* 0xD */
-/* func_00199120: asm -- PARKED batch 134 (98.5%, load order (scheduling)), staging/nonmatching/tu_00197AB0/func_00199120.c */
+/* func_00199120: NON-MATCHING (batch 134 (98.5%, load order (scheduling))), best attempt in nonmatching/tu_00197AB0/func_00199120.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00199120);
 
 /* 0xC: a player's value (a[2] = 0 / 1, 2 = the higher one) (op a[1]) script value a[0] */
 //@ func_00199340 0x199340
@@ -664,7 +667,8 @@ static u8 func_00199480(u16 *a) {
 }
 
 /* 0x9: player a[0]'s word 4 minus script value a[1] (op a[3]) a[2] */
-/* func_00199510: asm -- PARKED batch 134 (55.6%, operand order / registers), staging/nonmatching/tu_00197AB0/func_00199510.c */
+/* func_00199510: NON-MATCHING (batch 134 (55.6%, operand order / registers)), best attempt in nonmatching/tu_00197AB0/func_00199510.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00199510);
 
 /* 0x8: f60 of unit a[0] (or the players) (op a[2]) a[1] */
 //@ func_001995A0 0x1995A0
