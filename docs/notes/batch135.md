@@ -50,3 +50,19 @@ tu_001E2F60.c `(E2Mi *, int, int)`.
   flag, int n)`, and func_0014D760 / the asm func_00149B00's prototype take `int flag` too.
 - Check: `tools/harness_all.py` 74 units, 0 bad (before and after);
   `tools/check_parked.sh` output identical before and after (122 OK, MATCH 2, 0 broken).
+
+## 3. Large functions (item 2)
+
+Each was written as a `tools/gen_variants.py` template (`scratch_b135/t_*.c`, git-ignored).
+Runs = harness compile runs of that function (a variants run counts once).
+
+| function | size | runs | result | what decided it |
+|---|---|---|---|---|
+| tu_0020ABD0 0x20BBB0 | 0x390 | 5 | MATCH | inlines: `t20a_same_side` (t's side read first), `t20a_kind_8_11` (T20ABool range test), `t20a_atk2C` / `t20a_atk28` (attack flag words), `t20a_chance` (materialised percent test), `t20a_act_pre(Chara *)` with the frame read into a block local after the NULL test |
+| tu_0020ABD0 0x20F2E0 | 0x3B0 | 5 | MATCH | `(k & 1) == 0 ? k - 1 : k + 1`; `j == q->f7F`; `u32 k`; the best distance **reuses** the player branch's `bd` (f0) and the player branch has its own `ppos` (pos stays a2) |
+| tu_0020ABD0 0x20AC50 | 0x410 | 10 | MATCH | wrap as the inline `t20a_wrap`; the rate in a block local; ternary clamps `X > v ? v : X` / `-X > v ? -X : v`; `if (x >= 0.0f) s = lim; else s = -lim;`; `vu0CopyVector` for the two copies; the entry through a block local `o` |
+
+New in the unit: `T20AU.f20` (f32 direction at 0x20; was `pad20[8]`), the prototype of the C
+`func_0020D990` in the unit's list, the helpers above. **types.h**: `Mov.f6C` (f32 at Chara +
+0x24C, the turn rate; `pad68[0x14]` became `pad68[4]` + `f6C` + `pad70[0xC]`) - harness_all 74
+units 0 bad, check_parked output unchanged.

@@ -1,8 +1,9 @@
 /* tu_0020ABD0: 0x20ABD0-0x210220 (57 functions). func_0020D890 / func_0020D930 since batch 10;
    group A (the 44 functions under 0x260) written in staging by batch 126 and merged in batch
    125: 40 as C, 4 parked in nonmatching/tu_0020ABD0/; of group B (0x260 and up) batch 125
-   wrote 0x20B440 / 0x20B8A0 / 0x20BF40 / 0x20CFF0 / 0x20D2C0 / 0x20FBB0 / 0x20FE90, 4 are
-   still asm (docs/notes/batch126.md, batch125.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
+   wrote 0x20B440 / 0x20B8A0 / 0x20BF40 / 0x20CFF0 / 0x20D2C0 / 0x20FBB0 / 0x20FE90, batch 135
+   0x20AC50 / 0x20BBB0 / 0x20F2E0; 0x20E140 is still asm (docs/notes/batch126.md, batch125.md,
+   batch135.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
    The battle entries' behaviour (D_004E5BE0.e[], types.h Obj4F5940, 0xC0; here the view
    T20AE): func_0020D600 runs a time-limited round robin over the 143 entries (cursor at
    D_004E5BE0 + 0x168AC) and dispatches on the entry's mode bits (fB8) to the per-mode
@@ -41,7 +42,8 @@ typedef struct T20AU {
     u32 f14;            /* 0x14 index into D_004E5BE0.e (its battle entry) */
     struct T20AU *f18;  /* 0x18 the unit it fights */
     struct T20AU *f1C;  /* 0x1C target unit */
-    u8 pad20[8];
+    f32 f20;            /* 0x20 direction (func_0020AC50) */
+    u8 pad24[4];
     T20AXZ f28;         /* 0x28 x / z point */
     T20AXZ f30;         /* 0x30 the same, used when flags & 0x20000 */
     T20AXZ f38;         /* 0x38 goal point (0 = none) */
@@ -229,6 +231,7 @@ void func_0020BF40(T20AE *e);
 void func_0020CFF0(T20AE *e);
 void func_0020D930(T20AE *e);
 void func_0020D970(T20AE *e, QVec *d, int k);
+void func_0020D990(T20AE *e, QVec *d);
 void func_0020D840(T20AE *e, int k);
 void func_0020D9B0(T20AE *e, u32 m);
 void func_0020D9E0(T20AE *e, u32 m);
@@ -320,6 +323,60 @@ static inline u32 t20a_rnd5(int r) {
     return n ? t20a_rand() % n : 0;
 }
 
+/* the flag words of a character's current attack (0 without one; func_0020BBB0) */
+static inline u32 t20a_atk2C(Chara *c, u32 m) {
+    Atk *a = c->m.f30->f14;
+    return a ? a->f2C & m : 0;
+}
+static inline u32 t20a_atk28(Chara *c, u32 m) {
+    Atk *a = c->m.f30->f14;
+    return a ? a->f28 & m : 0;
+}
+
+/* the attack has not reached its next action's frame yet; the frame read after the NULL
+   test, in a local (an argument or a direct operand loads it in the other order; 0x20BBB0) */
+static inline int t20a_act_pre(Chara *c) {
+    Atk *t = c->m.f30->f14;
+    if (t) {
+        f32 f = c->m.f3C;
+        if (!((f32)t->f22 < f)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* a percent chance as a materialised 0 / 1 (`b; li 1` / `li 0`, then beqz; 0x20BBB0) */
+static inline int t20a_chance(u32 n) {
+    if (t20a_rand() % 100 < n) {
+        return 1;
+    }
+    return 0;
+}
+
+/* character kinds 8..11; the result through the enum (`slti a3; bnez` + `slti at`; 0x20BBB0) */
+static inline int t20a_kind_8_11(int k) {
+    T20ABool b = k >= 8 && k < 12;
+    return b;
+}
+
+/* the two entries are on the same side (t's side read first; 0x20BBB0) */
+static inline int t20a_same_side(T20AE *e, T20AE *t) {
+    u8 s = t->f10->f79;
+    return e->f10->f79 == s;
+}
+
+/* an angle difference into -pi .. pi (`x > pi` / `x < -pi`: c.le.s / c.lt.s; the add as x + 2pi);
+   an inline: its result is numbered after the locals (func_0020AC50's x in f3) */
+static inline f32 t20a_wrap(f32 x) {
+    if (x > 3.1415927f) {
+        x -= 6.2831855f;
+    } else if (x < -3.1415927f) {
+        x += 6.2831855f;
+    }
+    return x;
+}
+
 /* ---- functions ---- */
 
 //@ func_0020ABD0 0x20abd0
@@ -345,7 +402,80 @@ void func_0020ABD0(T20AE *e) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020AC50);
+/* turn the entry's character towards its target (the entry it targets, its unit's direction, or
+   its formation entry): a step of at most 4 degrees * m.f6C per frame */
+//@ func_0020AC50 0x20ac50
+void func_0020AC50(T20AE *e) {
+    T20AE *t = e->f08;
+    T20ABool has = t != NULL;
+    QVec d;
+    QVec *r;
+    f32 a;
+    f32 x;
+    f32 ax;
+    f32 lim;
+    f32 s;
+
+    if (!has) {
+        if (e->fB8 & 0x180) {
+            T20AU *u = e->f10;
+            if (u->f7B != 4 && u->f7B != 3) {
+                return;
+            }
+            vu0Micro20(u->f20, &d.x, &d.z);
+            d.w = 0.0f;
+            d.y = 0.0f;
+        } else {
+            T20AE *o = T20A_E(e->f10->f14);
+            vu0CopyVector(&d, &o->f14->f70);
+        }
+    } else if (t20a_same_side(e, t)) {
+        vu0CopyVector(&d, &t->f14->f70);
+    } else {
+        vu0SubVector(&d, &t->f14->f40, &e->f14->f40);
+    }
+    r = &e->f14->f50;
+    a = vu0Micro30(d.x, d.z);
+    x = t20a_wrap(a - r->y);
+    ax = t20a_fabs(x);
+    {   /* the rate in a block local: the load gets the higher register */
+        f32 rate = e->f14->m.f6C;
+        lim = 0.06981317f * rate;
+    }
+    if (!(ax <= lim)) {
+        if (x >= 0.0f) {
+            s = lim;
+        } else {
+            s = -lim;
+        }
+        a = wrap_h(r->y + s);
+    }
+    if (e->fBC & 1) {
+        Chara *c;
+        f32 p;
+        if (ax <= 0.06981317f) {
+            p = -vu0Micro30(d.y, vu0DistanceXZ(&d, &SPR(QVec, 0xC0)));
+        } else {
+            p = 0.0f;
+        }
+        c = e->f14;
+        c->m.f58 = a;
+        c->m.b9C_0 = 0;
+        c->m.f50 = 0.034906585f;
+        c->m.f60 = p;
+        c->m.f60 = 0.5235988f > c->m.f60 ? c->m.f60 : 0.5235988f;
+        c->m.f60 = -0.5235988f > c->m.f60 ? -0.5235988f : c->m.f60;
+    } else if (ax <= 0.7853982f) {
+        Chara *c = e->f14;
+        c->m.f58 = a;
+        c->m.b9C_0 = 0;
+        c->f50.y = a;
+    } else {
+        d.y = 0.0f;
+        func_0020D990(e, &d);
+        e->fBC |= 0x10;
+    }
+}
 
 //@ func_0020B060 0x20b060
 void func_0020B060(T20AE *e) {
@@ -581,7 +711,50 @@ int func_0020BB90(T20AE *e) {
     return func_0020B8A0(e) != 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020BBB0);
+//@ func_0020BBB0 0x20bbb0
+void func_0020BBB0(T20AE *e) {
+    T20AE *t = e->f08;
+    Chara *c = e->f14;
+    Chara *tc;
+    u32 m;
+    QVec d;
+    f32 a;
+
+    if (t == NULL || !(t->fB8 & 1) || t20a_same_side(e, t)) {
+        t20a_stop(c);
+        t20a_state(e, 0);
+        return;
+    }
+    tc = t->f14;
+    m = e->fB8 & 0x60;
+    if (m || t20a_kind_8_11(e->f68->f1C)) {
+        if ((c->m.f30->f18 & 4) && t20a_atk2C(tc, 0x8000000)) {
+            u32 n;
+            if (m) {
+                n = 6;
+            } else {
+                n = D_004E18C5[0] * 2 + 4;
+            }
+            if (t20a_chance(n)) {
+                t20a_stop(c);
+                func_0020ABD0(e);
+                return;
+            }
+        }
+    }
+    vu0SubVector(&d, &tc->f40, &c->f40);
+    a = vu0Micro30(d.x, d.z);
+    if (!tc->b19C_1) {
+        if ((t->fB8 & 2) || t20a_atk28(tc, 0x4000000) || tc->m.f30->f14 == NULL
+            || (!t20a_act_in(tc->m.f30->f14, tc->m.f3C) && !t20a_act_pre(tc))
+            || !(t20a_fabs(wrap_h(a - c->f50.y)) <= 1.4835298f)) {
+            t20a_stop(c);
+            t20a_state(e, 0);
+            return;
+        }
+    }
+    func_0020D9B0(e, 0x80000);
+}
 
 //@ func_0020BF40 0x20bf40
 void func_0020BF40(T20AE *e) {
@@ -1598,7 +1771,93 @@ int func_0020F140(T20AE *e) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020F2E0);
+//@ func_0020F2E0 0x20f2e0
+int func_0020F2E0(T20AE *e) {
+    T20AU *u;
+    T20AU *f;
+    T20AE *o;
+    T20AE *p;
+    T20AE *q;
+    u32 k;
+    QVec *ppos;
+    f32 bd;     /* player 0's distance, later the best distance: the reuse is numbered last (f0) */
+    QVec *pos;
+    T20AE *best;
+    f32 d;
+
+    t20a_target(e, NULL);
+    u = e->f10;
+    f = u->f18;
+    if (!(f->flags & 0x20000)) {
+        return 0;
+    }
+    if (u->f79 == f->f79) {
+        return 0;
+    }
+    o = T20A_E(f->f14);
+    if (e->fB8 & 0x2000) {
+        if (u->f79 == 0 || (f->flags & 0x400)) {
+            if (o->fB8 & 2) {
+                return 0;
+            }
+            t20a_target(e, o);
+        } else {
+            /* the nearer player (ppos is not pos: a second web of pos takes a1) */
+            p = &D_004F5940[0];
+            ppos = &e->f14->f40;
+            if (D_004E2F70[0] & 2) {
+                T20AE *p1;
+                bd = vu0Distance2XZ(ppos, &p->f14->f40);
+                p1 = &D_004F5940[1];
+                if (vu0Distance2XZ(ppos, &p1->f14->f40) < bd) {
+                    p = p1;
+                }
+            }
+            if (p->fB8 & 2) {
+                return 0;
+            }
+            t20a_target(e, p);
+        }
+        return 1;
+    }
+    if ((f->flags & 0x30) || (e->fB8 & 0x180) || (u->flags & 0x180)) {
+        if (!(o->fB8 & 2)) {
+            t20a_target(e, o);
+            return 1;
+        }
+    }
+    /* the partner entry: f7F's other half of the pair */
+    k = e->f7F;
+    if (k != 0) {
+        int j;
+        j = (k & 1) == 0 ? k - 1 : k + 1;
+        for (q = o; q != NULL; q = q->f04) {
+            if (j == q->f7F && !(q->fB8 & 2)) {
+                t20a_target(e, q);
+                return 1;
+            }
+        }
+    }
+    /* else the nearest free entry of the list (from its second entry when f7F >= 4) */
+    bd = 1.5625e10f;
+    pos = &e->f14->f40;
+    if (!(k < 4)) {
+        o = o->f04;
+    }
+    best = NULL;
+    for (q = o; q != NULL; q = q->f04) {
+        d = vu0Distance2XZ(pos, &q->f14->f40);
+        if (d < bd && !(q->fB8 & 2)) {
+            bd = d;
+            best = q;
+        }
+    }
+    if (best != NULL) {
+        t20a_target(e, best);
+        return 1;
+    }
+    return 0;
+}
 
 /* func_0020F690: NON-MATCHING (94.2% (scheduling: f14 / pos and the best pointer split)), best attempt in nonmatching/tu_0020ABD0/func_0020F690.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020F690);

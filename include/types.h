@@ -90,7 +90,9 @@ typedef struct {
     u8 pad5C[4];
     f32 f60;            /* 0x240 rotation angle (func_001589F0: vu0Micro60) */
     f32 f64;            /* 0x244 (func_00153B50: 5.0f) */
-    u8 pad68[0x14];
+    u8 pad68[4];
+    f32 f6C;            /* 0x24C turn rate (tu_0020ABD0 0x20AC50: the step per frame is 4 degrees * f6C) */
+    u8 pad70[0xC];
     s8 b7C_0 : 1;       /* 0x25C */
     s8 b7C_1 : 1;
     u8 pad7D[3];
