@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–116
-(fourteen checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–136
+(nineteen checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -132,6 +132,21 @@ NEEDS FABLE: no
   groups of 40–50 (batch 110: 48 of 48), each group a new `staging/<unit>.c` promoted
   by the next real-build item — and put another unit between two groups of the same
   file, so the second group never waits for the first one's promotion.
+- **A lane must not idle while the other one works.** When the harness lane's next
+  item needs a promotion that is still running, launch the next harness item that
+  needs nothing instead (write one ahead at every checkpoint; 134 ran beside 127 this
+  way). A second harness agent beside the first is fine when the two write different
+  staging files — three agents (one real build, two harness) ran through batches
+  129–136 without a path conflict; never more than three, never two real-build
+  agents.
+- **Not a report:** a notice that an agent "is waiting on its own background work"
+  (its check or commit is still running) — wait for the hand-back with the two
+  closing lines. A hand-back can also arrive a second time; compare its commit hash
+  with `git log` before acting on it.
+- **Leads go into the next item at once.** When a report or a notes file names a
+  cheap lead for a unit the lane's next item works in (a form that will probably
+  match a parked function, one declaration to share), add it to that item as a step
+  and commit the queue (the small-decision way above) before launching it.
 - **A ticked item does not mean its agent has finished.** Real-build agents often commit
   twice (the promotion first, the rest later); the tick appears at the first commit.
   Launch the lane's next item only after the agent's report arrived (`ListAgents` shows
@@ -178,6 +193,21 @@ The scripts do what the main session used to do by hand:
 - Kinds of real-build item: a **promotion** (staging file → `src/`, at most two per
   batch — each has header moves and type conflicts to settle); the next group in an open
   unit; applying fix files; opening a new unit directly with its ~30 smallest functions.
+- **Count what is still asm in the units that are already in the build before
+  opening new ones**: `tools/funcasm.py --unit <unit>` prints every function with
+  `C` / `asm`. At the checkpoint after batch 120 this showed eleven units that had
+  entered the build early for one or two functions and were otherwise untried (about
+  480 functions); they brought 1.1–1.6% per interval (batches 121–136). The current
+  counts are the first backlog bullet of `docs/queue.md`. Two item shapes work for
+  them: (a) harness lane — "the unit's 40–50 untried functions under 0x200 (or
+  0x260)" as a staging group that takes its types from a copy of the `src/` file,
+  merged by the next real-build item; (b) real-build lane, as steps after the
+  promotion — "the 10–15 small functions of unit X, directly in the build, draft
+  all, compile once", and a unit's large functions as templates **once its small
+  ones are C** (then they go in 3–5 runs each: put them into the item that merges the
+  small ones or the one after it, 8–10 functions in order). The three-or-four-entry
+  limit for "as budget allows" lists holds for parked retries and for units whose
+  types are not known yet.
 - Do not let staging units pile up: nothing counts until it is promoted. When three
   units are waiting, the harness lane extends an existing staging file that is not being
   promoted at that moment instead of opening another unit.
@@ -215,6 +245,12 @@ The scripts do what the main session used to do by hand:
   Batches 113–116 (a third interval in the same sitting, 2026-12-07): +0.779%
   (27.611% → 28.390%, +71 functions, 17 more waiting in staging) for about 0.83M agent
   tokens (159k–278k per batch, 39–46 minutes each). Three intervals fitted in one chat.
+  Batches 117–136 (five intervals in one chat, 2026-12-07 / 08; the user asked for
+  "maximum 4 or 5 rounds"): +0.785% / +1.232% / +1.632% / +1.189% / +1.139%
+  (28.390% → 34.367%, +470 functions, 70 → 74 units) for about 0.83M / 0.94M / 0.83M /
+  0.82M / 0.74M agent tokens (70k–365k per batch, 20–55 minutes each). The 5-hour
+  usage limit hit once, after about ten and a half batches; the rest fitted in the
+  next window.
 - **What fits in a batch**: agents treat about 250 tool calls as a batch (the brief says
   so since the checkpoint after batch 100). A real-build item's fixed parts (a
   promotion, fix files, a merge) plus two or three large functions fill it; what stands
@@ -276,7 +312,9 @@ when a lane runs dry, and always at a stop.
    in. The `STATE.md` edits are easiest as one small Python script (replace the
    "Checked with …" paragraph, the "Running / next" block, add the Done lines before
    `## Lessons learned` and the lessons before `## How to build / verify`).
-1. Run `tools/verify.sh` yourself (a few minutes). Pass = last line `VERIFY PASS` with the
+1. Run `tools/verify.sh` yourself (a few minutes; it uses the build directory, so do
+   not launch a real-build agent until it has finished — a harness-only agent can
+   start at once). Pass = last line `VERIFY PASS` with the
    same progress line as the last build commit; the sha1 line is
    `OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches
    disc/SLUS_214.62 (2739504 bytes)`. Check each staging file waiting for promotion with
@@ -317,6 +355,10 @@ when a lane runs dry, and always at a stop.
   Done again on 2026-12-05 (batches 91 / 92): add "do not start any new function: finish
   what is in hand, the notes, and commit" to the resume message when the user wants the
   round closed — the two agents then needed 10 and 2 minutes.
+  Done a third time on 2026-12-08 (batches 127 / 134, cut off in the middle of their
+  work): the failed-task notices give the ids; each message listed the agent's own
+  uncommitted files from `git status`, what others had committed meanwhile, and "run
+  `tools/verify.sh` first" — both finished normally (10 and 22 minutes).
 - **The PC (or the app) crashed while agents ran, and the user says "continue" in the
   same chat** (2026-12-06, batches 93 / 94): the chat shows a notice that the agents
   "didn't finish before the previous session ended", with their ids. Check
@@ -429,6 +471,16 @@ When the user says stop, wrap up, or that the usage limit is near:
 - 2026-12-07, same chat, after the final report: "Let's continue for one more round" —
   one more interval (batches 113–116), then the checkpoint and the full handoff again;
   117 / 118 were not started. "One more round" = one checkpoint interval of 4 batches.
+- 2026-12-07, a new chat (into 2026-12-08): "I want you to continue, but do maximum 4
+  or 5 checkpoints or rounds, which with each round being 4 batches … you assume that
+  I won't say a stop. So after 4 or 5th batch, if I'm not stopping you, you should
+  stop by yourself." Five rounds ran (batches 117–136, a report at each checkpoint,
+  work never paused); the usage limit cut two agents off once and the user said
+  "it has reset now, please continue from where you left off"; after the checkpoint
+  after batch 136 the main session stopped by itself with the full handoff; 137 /
+  138 were not started. When the user names a maximum number of rounds, plan for the
+  larger number, say so at the start, and stop by yourself after the last one.
+  Light-Fable mode (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

@@ -105,14 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 34.367% of game code in matching C (761,280 / 2,215,120 bytes; 2299 / 4974 functions), 74 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 135 (2026-12-08).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 132
-(2026-12-08: sha1 OK, 33.228%, 2196 functions, all 73 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 136
+(2026-12-08: sha1 OK, 34.367%, 2299 functions, all 74 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build:
-- `staging/tu_00197AB0.c` (batch 134: 39 of 43 functions match, four parked in
-  `staging/nonmatching/tu_00197AB0/`; its own file) — queue item 133 promotes it.
-- `staging/tu_00147B30.c` (batch 136: group A, 51 of 53 functions match, two parked in
-  `staging/nonmatching/tu_00147B30/`) — queue item 135 merges it.
+Waiting outside the build: nothing — every staging file of this sitting is promoted
+(`staging/` holds only two empty directories under `staging/nonmatching/`; there is no
+`staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -143,38 +141,49 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (second chat of 2026-12-07, into 2026-12-08): the checkpoints after batches
-120, 124, 128 and 132 are done (four of five rounds). Of the fifth round the two
-harness batches (134, 136) have reported; the real-build batches 133 and 135 run one
-after the other, then the last checkpoint and the full handoff — nothing else is
-launched in this sitting.** The 5-hour usage limit cut batches 127 and 134 off once; the
-user said "it has reset now, please continue from where you left off" in the same chat
-and both agents were resumed with `SendMessage` (playbook §5).
-The user's words at the start of this chat (2026-12-07): "I want you to continue, but
+**Stopped (2026-12-08) after batches 117–136 and the checkpoint after batch 136 — the
+main session stopped by itself, as the user had asked for this sitting. No agent is
+running; the tree is clean, committed and pushed. Resume here when the user says
+"continue" (in a new chat, possibly on another account).**
+The user's words at the start of that chat (2026-12-07): "I want you to continue, but
 do maximum 4 or 5 checkpoints or rounds, which with each round being 4 batches … I say
 maximum because I might say a stop when we do 3 or 4 batches, but you assume that I
 won't say a stop. So after 4 or 5th batch, if I'm not stopping you, you should stop by
-yourself." Reading (main session): rounds are the intervals 117–120, 121–124, 125–128,
-129–132, 133–136; stop with the full handoff after the checkpoint after batch 136 (or
-after 132 if the usage looks tight), earlier if the user says so. If this chat is cut
-off, a new chat finishes the interval that is open in `docs/queue.md` and stops there
-unless the user names a new number.
+yourself." Five rounds were run (117–120, 121–124, 125–128, 129–132, 133–136), each
+closed by a checkpoint with a report. The 5-hour usage limit cut batches 127 and 134
+off once; the user said "I hit my usage limit while you were working, but it has reset
+now. Please continue from where you left off." and both agents were resumed with
+`SendMessage` (playbook §5). How many rounds the next sitting gets is the user's call
+(run the loop as usual until they say stop, or for the number of rounds they name —
+then stop by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–120 and kept it; nothing was said about option B.
+The user tried it over batches 60–136 and kept it; nothing was said about option B.
 
-- **Order from here:** `docs/queue.md` — 133 (promote tu_00197AB0, tu_001E2F60's tail
-  and group B), then 135 (merge tu_00147B30's group A, large functions of tu_0020ABD0 /
-  tu_00161620), **checkpoint and stop**. Written ahead for the next sitting: 137
-  (tu_00147B30's group B, tu_0023C8C0's large functions) / 138 (study: optimizer
-  pragmas and `const` tables over the parked functions), 139 / 140 (tu_0027C110's
-  accessors and small functions), 141 / 142 (tu_00332E20's small functions). Next free
-  batch number: 143.
-- Found at the checkpoint after batch 120: eleven units that are in the build since
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 137** (real build: tu_00147B30's group
+  B, tu_0023C8C0's large functions) and **batch 138** (harness-only study: optimizer
+  pragmas and `const` tables over the about 120 parked files) together, each with the
+  four-line launch message of playbook §2. Batch 140 (harness-only: tu_0027C110's
+  accessors and small functions, staging) needs nothing and starts when 138 has
+  reported; 139 (apply the sweep's fix files, merge tu_0027C110's group) needs 137,
+  138 and 140; then the **checkpoint** (every 4 batches — the user's number), then
+  141 (merge tu_00332E20's group, tu_001E2F60's leads and group B) / 142 (tu_00332E20's
+  small functions, staging). All six items are written out in `docs/queue.md`. Next
+  free batch number: 143.
+- Found at the checkpoint after batch 120 (and mostly worked through by batch 135 —
+  the current counts are in the queue's backlog): eleven units that are in the build since
   batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
   480 untried functions, most of them small. They are the queue's main source now
   (list and order: backlog of `docs/queue.md`, first bullet).
-- Decisions taken at the checkpoints of this sitting (do not re-decide): the 24 file-map
+- Decisions taken in this sitting (do not re-decide): tu_00258A10 is one source file
+  0x258A10–0x25CDA0 (13 file-map rows, batch 128 → 127); tu_001E2F60 runs to 0x1EA370
+  (the old row tu_001EA080 is its end, batch 130 → 129; D_003690F0 has a `.data` row
+  of its own, owner open); tu_00197AB0, tu_002488C0 and tu_00196E60 are files of their
+  own. An optimizer pragma around one function is an accepted way to a match (batch
+  131) — it may stand for a source spelling nobody found, so the pragma is noted in
+  the function's comment.
+- Decisions taken at the checkpoints of the sitting before (do not re-decide): the 24 file-map
   units 0x300360–0x30B0B0 are one source file, the C unit **tu_00300360** (201
   functions; batch 106 found it, batch 107 merged it, sha1 OK at the first build; 173
   of its functions are C after batch 115, the 23 of its front are item 118, 5 are
@@ -203,7 +212,7 @@ The user tried it over batches 60–120 and kept it; nothing was said about opti
   Over the batches since 60 every commit but one (batch 90, a hook — fixed) held the
   right files and the main session's own
   `tools/verify.sh` at each checkpoint gave the same number as the last agent commit
-  (fourteen checkpoints up to batch 116).
+  (nineteen checkpoints up to batch 136).
 - Between checkpoints the main session only dispatches (playbook §2). The full review —
   own `tools/verify.sh` run, reading the notes, lessons, refilling the queue, updating
   this file, the report to the user — happens at checkpoints (playbook §4).
@@ -1055,6 +1064,17 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Batch 136 (6e41f3f): `staging/tu_00147B30.c` group A, 51 of 53 MATCH, two parked.
   - Checkpoint after batch 132 (2026-12-08): own `tools/verify.sh` PASS at 33.228%;
     queue written ahead for the next sitting (137–142).
+
+  - Batch 133 (080a78b, abedc34): tu_00197AB0 promoted as a new unit (39 of 43, four
+    parked; `include/tu_00197AB0.h`); tu_001E2F60's tail 3 of 3 and five of group B
+    MATCH (50 of 73), three parked. 33.818%, 2243 functions, 74 C units.
+  - Batch 135 (787e090, ae2f543, 84bc570): tu_00147B30's group A merged (51 functions,
+    53 of 65); `func_0014D930` one declaration in model.h; tu_0020ABD0 0x20BBB0 /
+    0x20F2E0 / 0x20AC50 MATCH (52 of 57); tu_00161620
+    0x162DC0 / 0x1623E0 MATCH (21 of 22). 34.367%, 2299 functions.
+  - Checkpoint after batch 136 + stop (2026-12-08): own `tools/verify.sh` PASS at
+    34.367%; queue brought up to date (137–142); playbook; full handoff. The sitting:
+    28.390% → 34.367% (+470 functions, 70 → 74 C units) in 20 batches.
 
 ## Lessons learned
 
@@ -2187,6 +2207,21 @@ Reference for writing queue items (details that are not in the queue's short bac
   items and must stay there. (5) With both lanes working inside units that are
   already in the build, three agents at a time (one real build, two harness) ran
   without a path conflict.
+
+- **Checkpoint after batch 136 (2026-12-08).** (1) The interval brought +1.139%
+  (33.228% → 34.367%, +103 functions) for about 0.74M agent tokens. The whole sitting:
+  +5.977% in 20 batches for about 4.2M agent tokens — the four intervals after the
+  find of the checkpoint after batch 120 brought 1.1–1.6% each, against 0.6–0.8%
+  before it. (2) The source of that — units already in the build with untried small
+  functions — is nearly used up after items 137–142; the next sittings open new units
+  again (function-dense rows first, and a look for rows that are one source file),
+  so expect the yield per interval to fall back toward 0.8–1.0%. (3) Leads that an
+  agent writes under "For the next review" are cheap when they are put into the very
+  next item of the same unit (the single early-return form, the guard operand pair,
+  the contraction cast): copy them into an item at once instead of into the backlog.
+  (4) Reports can arrive twice, and an agent can be shown as "waiting on its own
+  background work" before its report: act only on a hand-back with the two closing
+  lines, and compare the commit hash with `git log`.
 
 ## How to build / verify
 
