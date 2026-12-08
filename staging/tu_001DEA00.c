@@ -22,7 +22,8 @@
      .sbss   0x39C5B0 / B4 / B8[2] / C4 (D_0039C5C0 is in types.h)
      .data   0x368EA0 .. 0x369060      the handler tables, D_00368EC0 (effect ids),
                                        D_00368F60 (effect flags)
-     .rodata 0x37AF50                  jtbl of func_001E1CC0 (asm), the three format strings */
+     .rodata 0x37AF50 .. 0x37AFA0      jtbl of func_001E1CC0 and func_001E2AB0's three format
+                                       strings, all from this file's C */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
@@ -85,7 +86,9 @@ typedef struct {
 
 /* an event's play record, D_00582340[side] (0x174) */
 typedef struct {
-    u8 pad00[0x174];
+    u32 f00[8];         /* 0x00 the values of the random commands, in order */
+    int f20;            /* 0x20 the next one */
+    u8 pad24[0x174 - 0x24];
 } TdeEv;
 
 /* an effect slot, D_0039C5B8[side][16] (0x30) */
@@ -181,6 +184,7 @@ u8 *func_00217780(u32 size);                         /* ev_config.c: allocate fr
 void *func_00217320(void);                           /* ev_config.c */
 void *func_0025CB60(void *x, u8 v, u8 k);            /* tu_00258A10.c (void there) */
 void *func_0014FBE0(void *mdl, u8 k);                /* tu_00147B30 (asm): bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */
+int func_001DE9D0(int n);                            /* tu_001DE8B0 (asm) */
 int func_0019CDF0(int a);                            /* cmnparts.c */
 int func_00190910(QVec *pos, int k);                 /* tu_00190780 (asm) */
 int func_00190E90(QVec *pos, QVec *p);               /* (asm) */
@@ -267,6 +271,16 @@ static inline int tde_wait(u8 *c) {
 static inline TdeCam *tde_cam2(void) {
     return D_0058D380[0] + 1;
 }
+
+/* scratchpad LCG (0x7000015C) modulo n (as PartsSugo6.c's ps_rand): the divisor comes in as
+   an argument, so it stays in a register across the SPR stores */
+static inline u32 tde_randn(u32 n) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return ((SPR(u32, 0x15C) >> 16) & 0xFFFF) % n;
+}
+
+/* the side's event play record */
+#define TDE_EV (&D_00582340[D_0039C5C0])
 
 /* the record a 16-bit offset at q + 2 points to (0 = none) */
 static inline u8 *tde_sub(u8 *q) {
@@ -629,7 +643,57 @@ void func_001DF8F0(void) {
 
 /* func_001DFAB0: asm */
 
-/* func_001DFE60: asm */
+/* the side's two effect textures (effect.c's D_0057E1B0 slots: side 0 = 0 / 2, side 1 = 1 / 3);
+   the second one is the stage kind's (D_004E2DC0 3 / 2 / else = third / second / first
+   argument), then effect 0xF2 (on) or 0xF3 at the camera's eye */
+//@ func_001DFE60 0x1DFE60
+void func_001DFE60(TdeScr *s) {
+    u16 on;
+    int off;
+    tde_arg(s, &on);
+    tde_arg(s, &off);
+    if (D_0039C5C0 == 0) {
+        D_0057E1B0[0] = s->f04 + off + 4;
+    } else if (D_0039C5C0 == 1) {
+        D_0057E1B0[1] = s->f04 + off + 4;
+    }
+    if (D_004E2DC0[0] == 3) {
+        tde_arg(s, &off);
+        tde_arg(s, &off);
+        tde_arg(s, &off);
+    } else if (D_004E2DC0[0] == 2) {
+        tde_arg(s, &off);
+        tde_arg(s, &off);
+    } else {
+        tde_arg(s, &off);
+    }
+    if (D_0039C5C0 == 0) {
+        D_0057E1B0[2] = s->f04 + off + 4;
+    } else if (D_0039C5C0 == 1) {
+        D_0057E1B0[3] = s->f04 + off + 4;
+    }
+    SPR(int, 0xD60) = 12;
+    if (on) {
+        TdeCam *c = TDE_CAM;
+        u32 fl = 0x80024;
+        if (D_0039C5C0 == 0) {
+            fl |= 0x40;
+        } else if (D_0039C5C0 == 1) {
+            fl |= 0x80;
+        }
+        func_001CEB30(0xF2, &c->eye, NULL, fl);
+    } else {
+        TdeCam *c = TDE_CAM;
+        u32 fl = 0x80024;
+        if (D_0039C5C0 == 0) {
+            fl |= 0x40;
+        } else if (D_0039C5C0 == 1) {
+            fl |= 0x80;
+        }
+        func_001CEB30(0xF3, &c->eye, NULL, fl);
+    }
+    SPR(int, 0xD60) = 11;
+}
 
 /* an effect on bone `bone` of model mi (tu_001E2F60's list): kind 0 = func_001CE5A0 at the bone
    matrix (slot f14), else func_001CF000 on the model (slot f18) */
@@ -705,7 +769,50 @@ void func_001E04B0(TdeScr *s) {
     }
 }
 
-/* func_001E05B0: asm */
+/* a moving effect: D_00582310's position (w 1), velocity and acceleration from the script,
+   the position turned and moved like the camera (func_001DEA00), then func_001CECA0 (slot
+   f1C, kind 1 = integrated by func_001DF6F0) */
+//@ func_001E05B0 0x1E05B0
+void func_001E05B0(TdeScr *s) {
+    u16 id;
+    u16 fx;
+    u16 k;
+    QVec m[4];
+    TdeFx *p;
+    u32 fl;
+    tde_arg(s, &fx);
+    tde_arg(s, &k);
+    tde_arg(s, &id);
+    p = func_001DF5F0(id);
+    if (p != NULL) {
+        QVec *q = D_00582310;
+        tde_arg(s, &q[0].x);
+        tde_arg(s, &q[0].y);
+        tde_arg(s, &q[0].z);
+        q[0].w = 1.0f;
+        tde_arg(s, &q[1].x);
+        tde_arg(s, &q[1].y);
+        tde_arg(s, &q[1].z);
+        q[1].w = 0.0f;
+        tde_arg(s, &q[2].x);
+        tde_arg(s, &q[2].y);
+        tde_arg(s, &q[2].z);
+        q[2].w = 0.0f;
+        vu0UnitMatrix(m);
+        vu0Micro70(m, m, s->f2C);
+        vu0ApplyMatrix(q, m, q);
+        vu0AddVector(q, q, &s->f30);
+        SPR(int, 0xD60) = 11;
+        fl = D_00368F60[k];
+        if (D_0039C5C0 == 0) {
+            fl |= 0x40;
+        } else if (D_0039C5C0 == 1) {
+            fl |= 0x80;
+        }
+        p->f1C = (TdeEff *)func_001CECA0(D_00368EC0[fx], q, &q[1], fl);
+        p->f27 = 1;
+    }
+}
 
 //@ func_001E0960 0x1E0960
 void func_001E0960(TdeScr *s) {
@@ -717,7 +824,54 @@ void func_001E0960(TdeScr *s) {
     }
 }
 
-/* func_001E09E0: asm */
+/* an effect that follows bone `bone` of model mi: the slot keeps the bone matrix (f10) and
+   its position (1 below the script's height); kind 0 = func_001CE720 (slot f14), else
+   func_001CEB30 (slot f1C, follow kind 2) */
+//@ func_001E09E0 0x1E09E0
+void func_001E09E0(TdeScr *s) {
+    u16 mi;
+    u16 fx;
+    u16 k;
+    u16 bone;
+    u16 id;
+    u16 kind;
+    TdeFx *p;
+    void *m;
+    u32 fl;
+    tde_arg(s, &mi);
+    tde_arg(s, &fx);
+    tde_arg(s, &k);
+    tde_arg(s, &bone);
+    tde_arg(s, &id);
+    tde_arg(s, &kind);
+    p = func_001DF5F0(id);
+    m = func_001E89A0(mi);
+    if (m == NULL || p == NULL) {
+        return;
+    }
+    p->f10 = func_0014FBE0(m, bone);
+    vu0CopyVector(&p->pos, p->f10 + 0x30);
+    p->pos.y = s->f30.y - 1.0f;
+    SPR(int, 0xD60) = 11;
+    if (kind) {
+        fl = D_00368F60[k];
+        if (D_0039C5C0 == 0) {
+            fl |= 0x40;
+        } else if (D_0039C5C0 == 1) {
+            fl |= 0x80;
+        }
+        p->f1C = (TdeEff *)func_001CEB30(D_00368EC0[fx], p, NULL, fl);
+        p->f27 = 2;
+    } else {
+        fl = D_00368F60[k];
+        if (D_0039C5C0 == 0) {
+            fl |= 0x40;
+        } else if (D_0039C5C0 == 1) {
+            fl |= 0x80;
+        }
+        p->f14 = (TdeEff *)func_001CE720(D_00368EC0[fx], &p->pos, NULL, fl);
+    }
+}
 
 //@ func_001E0C70 0x1E0C70
 void func_001E0C70(TdeScr *s) {
@@ -1077,7 +1231,66 @@ void func_001E1CB0(TdeScr *s) {
     s->f51 = 1;
 }
 
-/* func_001E1CC0: asm */
+/* the test value of the script (f50 = the test mode): kind 0 / 1 = the bit of the side's
+   byte, 2 = all, 3 = the stage, 4 = a random bit below func_001DE9D0(v), 5 = a random value
+   up to v, 6 = v; with flag 0x10 kinds 4 / 5 replay the event's recorded values (TdeEv) */
+//@ func_001E1CC0 0x1E1CC0
+void func_001E1CC0(TdeScr *s) {
+    u16 mode;
+    u16 kind;
+    int v;
+    tde_arg(s, &mode);
+    tde_arg(s, &kind);
+    tde_arg(s, &v);
+    s->f50 = mode;
+    switch (kind) {
+    case 0:
+        s->f18 = 1 << D_0058D686[D_0058D685[0]];
+        break;
+    case 1:
+        s->f18 = 1 << D_0058D683[D_0058D685[0]];
+        break;
+    case 2:
+        s->f18 = -1;
+        break;
+    case 3:
+        s->f18 = D_0058D682[0];
+        break;
+    case 4:
+        if (s->f00 & 0x10) {
+            {
+                TdeEv *e = TDE_EV;
+                s->f18 = e->f00[e->f20++];
+            }
+        } else {
+            v = func_001DE9D0(v);
+            v = v ? tde_randn(v) : 0;
+            s->f18 = 1 << v;
+            {
+                TdeEv *e = TDE_EV;
+                e->f00[e->f20++] = s->f18;
+            }
+        }
+        break;
+    case 5:
+        if (s->f00 & 0x10) {
+            {
+                TdeEv *e = TDE_EV;
+                s->f18 = e->f00[e->f20++];
+            }
+        } else {
+            s->f18 = (v + 1) ? tde_randn(v + 1) : 0;
+            {
+                TdeEv *e = TDE_EV;
+                e->f00[e->f20++] = s->f18;
+            }
+        }
+        break;
+    case 6:
+        s->f18 = v;
+        break;
+    }
+}
 
 //@ func_001E2000 0x1E2000
 void func_001E2000(TdeScr *s) {
