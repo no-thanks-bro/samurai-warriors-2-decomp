@@ -92,7 +92,7 @@ Commit: `tools/commit_batch.sh build 141 "<what>" staging/tu_00332E20.c`
 
 ## Harness-only lane
 
-### [ ] 138 | harness-only | study: optimizer pragmas and `const` tables over the parked functions
+### [x] 138 | harness-only | study: optimizer pragmas and `const` tables over the parked functions
 
 A study (scratch in `scratch_sweep/`; copy `src/`, `include/` and `nonmatching/` there
 first — the real-build lane edits them while you work). Three levers that each
