@@ -1,4 +1,4 @@
-# Batch 131 (real build): tu_00258A10 complete, tu_00196E60 complete
+# Batch 131 (real build): tu_00258A10 complete, tu_00196E60 complete, tu_002BBF00 +2
 
 Queue item 131.
 
@@ -16,6 +16,9 @@ Queue item 131.
   (its `unused` parameter was `int`, the unit's prototype says `u8`); now OK at 98.9% as before.
 - Progress after items 1 and 2: 33.078% (2194 / 4974 functions; the batch started at 2122).
   `tools/harness_all.py` 73 units clean, `tools/check_parked.sh` 113 OK, 0 broken.
+- **Item 3 (tu_002BBF00)**: 0x2BD0F0 and 0x2BFA60 **MATCH** (the unit is 20 / 24 C), each with
+  one loop pragma on the function (`opt_dead_assignments off` / `opt_loop_invariants off`).
+  Nothing parked. Second commit of the batch.
 
 ## Item 1: the merge and the header moves
 
@@ -118,3 +121,56 @@ In guide §6, block "tu_00196E60, the stage object tables": static getters keepi
 registers; `return D.f++`; a member through a cast view plus pointer local; `(0x18 >> mode) & 1`;
 a pointer difference divided by `sizeof`; `< 0x8FU` for `sltiu`; if / else instead of an early
 return for a `b; nop`; loop pointer / counter declaration order.
+
+## Item 3: tu_002BBF00 0x2BD0F0 and 0x2BFA60
+
+**0x2BD0F0 (0x5D0) - MATCH.** Not a copy of ScenePreBattle's func_002D4CE0 (0x480): that one
+draws a pack's images (`CpBuf`, the `PB_SLIDE` macro) and tests flag 2 of D_004E2F70 inside the
+loop. 0x2BD0F0 is the two-selection sibling of this unit's 0x2BCC40: the ALPHA packet, two cursor
+bars through func_0030C330 (sel[0] / sel[1], dark while `off[j]` is set - ScenePreBattle.c's
+func_002D9870 draws the same pair), then 0x2BCC40's sliding entries with fixed textures; an
+entry of kind 6 is bright when it is sel[0], the others when they are sel[0] or sel[1].
+- Seven C runs ended at 7 bad (98.7%): the original keeps `andi s6, v1, 0xFF` (the u8 `a =
+  128.0f * s;`) at the end of each arm of `if (q->k == 6) {...} else {...}`, plain C sinks the
+  two identical moves into the join. Tried: `a` after the join (65 bad), inline / ternary /
+  casts / function-level or block-level locals / switch / two ifs / goto arms / `u32 a`.
+- Run 8, one variant per optimisation pragma on the best C: **`#pragma opt_dead_assignments
+  off` = MATCH**; opt_lifetimes / loop_invariants / dead_code / scheduling 7 bad (no effect),
+  peephole 46 bad, opt_propagation 217, opt_common_subs 278.
+- Prototype changes: the fifth parameter is `int *off`; func_002BDFE0's `p` is `int *` now (its
+  calls pass it on; still MATCH); `func_0030C330(int x, int y, int w, int h, int z, int a, int b,
+  int c, u8 d)` declared locally (the seventh argument is the bar's y; ScenePreBattle.c has the
+  same prototype - a header candidate).
+
+**0x2BFA60 (0x730) - MATCH in 8 runs.** Player p's page of new items: func_002DA280, the
+window func_002BEE40 (still asm) through the interpolator D_005C4CD8, then - unless the window
+is still moving - the kind-0x28 cell when func_002BBF90 says it grew, and a 4 x 10 grid (one
+texture per column: 0x3F65 / 69 / 68 / 66) for each kind func_002BBF00 says grew; a cell is grey
+0x80 when its count byte is new (`tb_new`: not 0, bit 7 clear), else 0x4A, plus a glow sprite
+func_002BF6C0.
+
+| run | best | what |
+|---|---|---|
+| 1 | 67.5% | template draft from 0x2BCC40 / 0x2BF6C0 |
+| 2 | 69.2% | `u32 x, y` used as `(int)x` / `(int)y` (rule B: y * 640 no longer strength-reduced); a cell inline with `int alpha` 47% |
+| 3 | 96.1% | `(int)a` in the first RGBAQ (80.5%), + `#pragma opt_loop_invariants off` (91.3%), + base pointer `t = &TB_GS->chara[ch]` and `t->fC5[j * 10 + i]` without the byte pointer (96.1%) |
+| 4 | 98.9% | `int j;` before `int i;` (registers of i / j); `y += 0x14, i++` (latch order) |
+| 5-7 | 99.8% | the for-init order (`j, t, x` 2 bad); an explicit `k += 10` for j * 10 in the order `j, t, k, x` (1 bad) |
+| 8 | MATCH | `func_002BBF00(p, i + k)` (operand order of the `addu`) |
+
+Without the pragma MWCC hoisted `x * 16 + 0x7000`, `(x + 0x70) * 16 + 0x7000` and `x - 0xD`
+out of the inner loop, which pushed p, j * 10 and the base to the stack (frame 0xF0 vs 0xB0).
+New in the unit: the inlines `tb_new` / `tb_rgba`, `extern TbLerp D_005C4CD8`, the prototype
+of func_002BEE40 (`u8 a` as its fifth argument - the caller passes the u8 `a`).
+
+## For the next review
+
+- `#pragma opt_dead_assignments off` matched a residual of the kind "identical assignment at the
+  end of both arms, merged into the join by ours". Worth trying on parked files with that
+  description (a quick pragma sweep over their best variants: one variant per pragma, as in run
+  8 above, costs one compile).
+- tu_002BBF00 has 4 asm functions left: 0x2BC070, 0x2BE460, 0x2BEE40 and 0x2C04C0 (parked,
+  98.9%). A pragma sweep on the parked one (dead_assignments / loop_invariants / lifetimes /
+  dead_code / strength_reduction / unroll_loops off) changed nothing: 12 bad each.
+- Header candidates: `func_0030C330` (tu_002BBF00.c and ScenePreBattle.c), `D_0036DFA0`
+  (tu_00300360.c and tu_00196E60.c); Stage.c's type conflicts with tu_00196E60 (item 2 above).

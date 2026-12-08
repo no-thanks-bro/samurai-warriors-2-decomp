@@ -3816,6 +3816,27 @@ draft compile (24 at once, the rest in 1-2 runs); the unit is complete (33 / 33)
 - MWCC unrolled `for (i = 0; i < n; i++, o++) *p++ = o->f69;` by 8 by itself; the zero fill after
   it, `for (; i < 0x2800; i++)`, has no init statement and stays rolled, as in the original.
 
+**tu_002BBF00 0x2BD0F0 / 0x2BFA60: two loop pragmas (batch 131; docs/notes/batch131.md)**
+- *The same move at the end of both arms of an if / else* (`andi s6, v1, 0xFF` of a u8 `a =
+  128.0f * s;` in each arm, one in the `b join` delay slot): plain C sinks the two identical moves
+  into the join block (7 bad after 7 runs of C forms). **`#pragma opt_dead_assignments off`** on
+  the function (push / pop) keeps them in the arms: MATCH (0x2BD0F0). Try it on any residual
+  where the original repeats an arm-end assignment that ours merges.
+- *An inner loop that recomputes values invariant in it* (`sll v1, s2, 4; addiu 0x7000` and
+  `addiu a0, s2, -0xD` from the outer IV x in every inner iteration; ours hoisted three of them
+  and spilled p / j*10 / the base): **`#pragma opt_loop_invariants off`** on the function (67.5%
+  -> 91%). Then write by hand what the original still hoists: the base pointer `t =
+  &TB_GS->chara[ch]` and the outer IV `k += 10` (j*10) in the for-init / increment.
+- *The for-init order schedules the preheader*: `for (j = 0, t = ..., k = 0, x = 0x14; ...; j++,
+  k += 10, x += 0x78)` gave the original's interleaving (6 orders tried: 1-10 bad).
+  `for (i = 0, y = 0x90; ...; y += 0x14, i++)`: the increment order sets the latch's order.
+  `func(p, i + k)` vs `k + i` = the operand order of the `addu`.
+- *y * 640 recomputed in the inner loop* = rule (B) above with u32 IVs: `u32 x, y;` used as
+  `TB_SY((int)y)` / `TB_X((int)x)` (int x / y: y * 640 strength-reduced into extra IVs).
+- *One RGBAQ with a sign-extended alpha (`dsll32; dsra32` of the `lbu`), the next with `andi
+  0xFF`* from the same u8 `a`: `SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, ...)` for the first (it
+  also fixed the store order q[4], q[5], q[7]), a u8-parameter inline for the second.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

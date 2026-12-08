@@ -107,6 +107,11 @@ typedef struct {
 #define TB_X(v) ((v) * 16 + 0x7000)
 #define TB_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 
+/* a count byte (bit 7 = flag) is new: not 0 and the flag clear (func_002BFA60) */
+static inline int tb_new(u8 c) { if (c == 0) return 0; return (c & 0x80) == 0; }
+/* grey c with alpha a, both u8 (`andi 0xFF` on each) */
+static inline u64 tb_rgba(u8 c, u8 a) { return SCE_GS_SET_RGBAQ(c, c, c, a, 0x3F800000); }
+
 /* font.c state: colour words and cell size (ScenePreBattle.c PB_COL / PB_CELL) */
 #define TB_COL(c)                                                                       \
     D_0047C0A4[0] = c;                                                                  \
@@ -145,6 +150,7 @@ extern TbPos D_0036CC90[];
 extern TbLerp D_005C4ABC;       /* .bss interpolators (func_002BDFE0) */
 extern TbLerp D_005C4AD0;
 extern TbLerp D_005C4AF8;
+extern TbLerp D_005C4CD8;       /* .bss interpolator (func_002BFA60) */
 extern char *D_003814F0[];      /* .rodata stage name table (by Info64.f04) */
 extern int D_0047C0B8[];        /* .bss font.c's state: text alignment (font.c reads FontState) */
 extern int D_0036CD40[];        /* .data template (func_002BD6C0) */
@@ -167,6 +173,7 @@ void func_002CAFD0(int a, u8 r0, u8 r1, int p);
 /* func_002D6F20, func_002D0970, func_002D0070: ScenePreBattle.h (batch 129) */
 int func_0030C1B0(void *o);                                     /* (asm; ScenePreBattle.c) */
 void func_0030CD00(int x, int y, int w, int h, int z, u8 a);    /* (asm; ScenePreBattle.c) */
+void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);  /* (asm; ScenePreBattle.c) */
 void func_0030C740(int x, int y, int w, int h, int z, int a);   /* tu_0030C0C0 (asm): cursor bar */
 void func_0031B040(int a, int y, int b, int c, int d);          /* (asm; ScenePreBattle.c) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
@@ -174,11 +181,12 @@ void func_0031B040(int a, int y, int b, int c, int d);          /* (asm; ScenePr
 /* ---- this unit, still asm ---- */
 
 void func_002BCC40(TbPos *t, u8 n, int sel, int k);
-void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int p);
+void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off);
 struct T2CSrc;  /* the message window's sources (layout: nonmatching/tu_002BBF00/func_002C04C0.c) */
 void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, struct T2CSrc *t, u8 p1, u8 p,
                    u8 unused, int skip);
 void func_002BE460(int x, int y, int w, int h, int z, int k, int f);
+void func_002BEE40(int x, int y, int z, int w, u8 a, int n);
 
 /* ======================================================================= functions ==== */
 
@@ -277,7 +285,56 @@ void func_002BCC40(TbPos *t, u8 n, int sel, int k)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BD0F0);
+/* the two-selection sibling of func_002BCC40: the ALPHA packet, two cursor bars (func_0030C330 for
+   sel[0] / sel[1], each dark while off[j] is set; ScenePreBattle.c's func_002D9870 draws the same
+   pair), then the sliding entries; an entry of kind 6 is bright when it is sel[0], the others when
+   they are sel[0] or sel[1]. `opt_dead_assignments off`: the original keeps the u8 move of `a` at
+   the end of each arm (plain C sinks the two identical moves into the join; 7 bad) */
+#pragma push
+#pragma opt_dead_assignments off
+//@ func_002BD0F0 0x2BD0F0
+void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off)
+{
+    int i;
+    u8 b;
+    u8 c;
+    u64 *g = func_001051D0();
+    g[2] = 0x44 | ((u64)0x80 << 32);
+    g[3] = 0x43;
+    func_00105310(g, k);
+    b = func_0030C1B0(D_005C4D14);
+    c = off[0] ? 0 : b;
+    func_0030C330(-0x3C, t[sel[0]].y - 2, 0x100, 0x1C, 0, 0x9E, t[sel[0]].y, 0, c);
+    c = off[1] ? 0 : b;
+    func_0030C330(-0x3C, t[sel[1]].y - 2, 0x100, 0x1C, 1, 0xBE, t[sel[1]].y, 0, c);
+    for (i = 0; i < n; i++) {
+        f32 s;
+        u8 a;
+        f32 v;
+        int x;
+        TbPos *q = &t[i];
+        u64 *p;
+        if (q->k == 6) {
+            s = (i == sel[0]) ? 1.0f : 0.45f;
+            a = 128.0f * s;
+        } else {
+            s = (i == sel[0] || i == sel[1]) ? 1.0f : 0.45f;
+            a = 128.0f * s;
+        }
+        v = -160.0f + (160.0f + q->x) / 10.0f * (f32)(D_005C4D30[0] - i * 2);
+        v = (q->x > v) ? v : q->x;
+        x = v;
+        p = func_00105980(func_00107040(D_004E3078[0], 0x3F60), 0);
+        p[3] = func_00107040(D_004E3078[0], 0x3F60);
+        p[4] = SCE_GS_SET_RGBAQ(a, a, a, 0x80, 0x3F800000);
+        p[5] = SCE_GS_SET_UV(D_0038E3A0[q->k].u << 4 | 8, D_0038E3A0[q->k].v << 4 | 8);
+        p[7] = SCE_GS_SET_UV((D_0038E3A0[q->k].w - 1 + D_0038E3A0[q->k].u) << 4 | 8, (D_0038E3A0[q->k].h - 1 + D_0038E3A0[q->k].v) << 4 | 8);
+        p[6] = SCE_GS_SET_XYZ(TB_X(x), TB_Y(TB_SY(q->y)), 0xFFFE);
+        p[8] = SCE_GS_SET_XYZ(TB_X(x + D_0038E3A0[q->k].w), TB_Y(TB_SY(q->y + D_0038E3A0[q->k].h)), 0xFFFE);
+        func_00105A20(p, k);
+    }
+}
+#pragma pop
 
 /* one icon of texture 0x3F53: the texel corner of kind sel[i] */
 //@ func_002BD6C0 0x2bd6c0
@@ -365,7 +422,7 @@ void func_002BDA50(int k, int c)
    - w;`: the result stays in r[0]'s register, a1), the stage record through a block-local
    pointer, the mode tests through D_004DEAB0.f4310 (stg_cur() reads D_004E2DC0) */
 //@ func_002BDFE0 0x2bdfe0
-void func_002BDFE0(u8 *sel, struct PbList *l, struct PbTeam *t, int p)
+void func_002BDFE0(u8 *sel, struct PbList *l, struct PbTeam *t, int *p)
 {
     u8 a;
     s16 r[4];
@@ -480,7 +537,101 @@ void func_002BF6C0(int x, int y, int z, int w, int alpha, int k)
     func_00105310(q, k);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BFA60);
+#pragma push
+#pragma opt_loop_invariants off
+/* player p's page of new items: the window (func_002BEE40), then the kind-0x28 cell if it grew
+   and a 4 x 10 grid of cells (one texture per column) for the kinds that grew; each cell is grey
+   0x80 when its count byte is new (tb_new), else 0x4A, with a glow sprite (func_002BF6C0).
+   `opt_loop_invariants off`: the original computes x * 16 / x - 0xD again in the inner loop;
+   (int) of u32 x / y keeps y * 640 from being strength-reduced (guide section 6 "Loop pragmas
+   as plain C" (B)); `(int)a` = the sign-extended alpha of the first RGBAQ */
+//@ func_002BFA60 0x2BFA60
+void func_002BFA60(int p, u8 side)
+{
+    s16 r[4];
+    u8 a;
+    int ch;
+    int d;
+    u64 *g;
+    u64 *q;
+    GameChara *t;
+    int j;
+    int i;
+    int k;
+    u32 x;
+    u32 y;
+    ch = TB_GS->pl[p].chara;
+    func_002DA280(ch, side);
+    D_005C4D40[0] = D_005C5420[0];
+    d = !func_001B4EF0(&D_005C4CD8, r, &a, 0, 1.0f);
+    a = func_0030C1B0(D_005C4D14);
+    func_002BEE40(r[0], r[1], 0, 0, a, func_002BC010(p));
+    D_005C4D40[0] = D_005C5420[0] || d;
+    if (d) {
+        return;
+    }
+    if (func_002BBF90(p)) {
+        g = func_001051D0();
+        g[2] = 0x48;
+        g[3] = 0x43;
+        func_00105310(g, 0);
+        q = func_00105980(func_00107040(D_004E3078[0], 0x3F67), 0);
+        q[3] = func_00107040(D_004E3078[0], 0x3F67);
+        q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, 0x3F800000);
+        q[5] = SCE_GS_SET_UV(0x1008, 0xC08);
+        q[7] = SCE_GS_SET_UV(0x16F8, 0xD38);
+        q[6] = SCE_GS_SET_XYZ(TB_X(0x14), TB_Y(TB_SY(0x63)), 0xFFFE);
+        q[8] = SCE_GS_SET_XYZ(TB_X(0x14 + 0x70), TB_Y(TB_SY(0x63 + 0x14)), 0xFFFE);
+        q[4] = tb_rgba(tb_new(TB_GS->chara[ch].fC5[0x28]) == 1 ? 0x80 : 0x4A, a);
+        func_00105A20(q, 0);
+        g = func_001051D0();
+        g[2] = 0x44 | ((u64)0x80 << 32);
+        g[3] = 0x43;
+        func_00105310(g, 0);
+        func_002BF6C0(0x14 - 0xD, 0x63 + 3, 0x20, 0x10, a, 0);
+    }
+    for (j = 0, t = &TB_GS->chara[ch], k = 0, x = 0x14; j < 4; j++, k += 10, x += 0x78) {
+        for (i = 0, y = 0x90; i < 10; y += 0x14, i++) {
+            if (func_002BBF00(p, i + k)) {
+                g = func_001051D0();
+                g[2] = 0x48;
+                g[3] = 0x43;
+                func_00105310(g, 0);
+                switch (j) {
+                case 0:
+                    q = func_00105980(func_00107040(D_004E3078[0], 0x3F65), 0);
+                    q[3] = func_00107040(D_004E3078[0], 0x3F65);
+                    break;
+                case 1:
+                    q = func_00105980(func_00107040(D_004E3078[0], 0x3F69), 0);
+                    q[3] = func_00107040(D_004E3078[0], 0x3F69);
+                    break;
+                case 2:
+                    q = func_00105980(func_00107040(D_004E3078[0], 0x3F68), 0);
+                    q[3] = func_00107040(D_004E3078[0], 0x3F68);
+                    break;
+                case 3:
+                    q = func_00105980(func_00107040(D_004E3078[0], 0x3F66), 0);
+                    q[3] = func_00107040(D_004E3078[0], 0x3F66);
+                    break;
+                }
+                q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, 0x3F800000);
+                q[5] = SCE_GS_SET_UV(0x1008, 0xC08);
+                q[7] = SCE_GS_SET_UV(0x16F8, 0xD38);
+                q[6] = SCE_GS_SET_XYZ(TB_X((int)x), TB_Y(TB_SY((int)y)), 0xFFFE);
+                q[8] = SCE_GS_SET_XYZ(TB_X((int)x + 0x70), TB_Y(TB_SY((int)y + 0x14)), 0xFFFE);
+                q[4] = tb_rgba(tb_new(t->fC5[k + i]) == 1 ? 0x80 : 0x4A, a);
+                func_00105A20(q, 0);
+                g = func_001051D0();
+                g[2] = 0x44 | ((u64)0x80 << 32);
+                g[3] = 0x43;
+                func_00105310(g, 0);
+                func_002BF6C0((int)x - 0xD, (int)y + 3, 0x20, 0x10, a, 1);
+            }
+        }
+    }
+}
+#pragma pop
 
 /* the rank page of player p: the rank before / now (level / 3, at most 6) by the character's
    kind (D_00378680 chara row byte 0x1551) */
