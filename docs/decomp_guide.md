@@ -4186,6 +4186,23 @@ unit stays an extern), sha1 OK at the first build.
   `O33 *o = w->f14; T *p = w->f10; ... u16 id = o->f54;` the loop comes after their loads, as
   the original has it (0x3340F0); `c.f124 = 0.0f;` written before `c.f120 = a.f0->f0;` (no
   pointer local for `a.f0`) gave the original's store order.
+- (batch 143) *A whole function's s-registers off, plus a `lui`/`lwc1 %lo` where ours reads
+  through gp*: one lone `.rodata` float declared `extern f32 D_X;` (gp-relative, guide §2); as
+  `extern f32 D_00399324[];` and `D_00399324[0]` everything fell into place, 85.4% -> 98.7%
+  (0x3368A0). Fix such an access first, before any register work.
+- (batch 143) *A 16-byte copy that stores through the register already holding `&v`* (`lq a2,
+  0(src); sq a2, 0(a1)`, a1 = `&v` from the call before) is `vu0CopyVector(&v, src)`; `v =
+  *(T33Vec *)src;` stores at the stack offset (0x3368A0). Two pointer locals kept on the stack
+  (`sw 0xB0(sp)` / `0xB4(sp)` in a switch, no calls) = an array `f32 *p[2];` (0x3368A0).
+- (batch 143) *An asm operand in a1 where ours has v1, with a call right after that sets only
+  a0* (`addiu a1, sp, 0x2D0; ...ApplyMatrix...; jal func_00301D80; addiu a0, sp, 0x310`): the
+  call takes the same address as its second argument, kept in a1 from the asm - read the
+  callee's asm for a1 (`func_00301D80(&d, &r)`, tu_00300360's point-to-box distance). Pointer
+  locals, casts and a hand-written asm statement changed nothing (0x333950).
+- (batch 143) *A u16 call result one s-register above the id it was computed from* (id s0, k
+  s1; ours the other way): `u16 k;` declared at function scope, `k = func_002081D0(id);` in
+  the block, and the rest (from `T33A50 a = {0};` on) in an inner block - C89 allows no
+  declaration after the assignment (0x333950).
 
 **tu_001DEA00, the battle's event scripts (batch 144 staging, promoted in batch 143;
 docs/notes/batch144.md)** - 77 of 80 functions C, `.rodata` 0x37AF50-0x37AFA0 (a jump table

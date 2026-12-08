@@ -20,7 +20,8 @@ Queue item 143.
 - **Step 3**: tu_001DEA00's two left functions **0x1DFAB0, 0x1E21E0 MATCH** (79 of 80 C; only
   the parked func_001DF190 is left), tu_00332E20's **0x3340F0 and 0x335A50 MATCH** (46 of 56
   C), **0x3372D0 parked at 98.1%** - and a **unit boundary finding**: tu_00332E20 starts at
-  0x332310, not 0x332E20 (section "Unit boundary"; `NEEDS FABLE`).
+  0x332310, not 0x332E20 (section "Unit boundary"; `NEEDS FABLE`). Then beyond the list
+  **0x3368A0 (0x4B8) and 0x333950 (0x778) MATCH** (48 of 56 C).
 - Guide: §4 headers table (types.h, tu_00258A10.h rows, the new tu_001E2F60.h row), §6 the two
   blocks "tu_00332E20's functions under 0x400" and "tu_001DEA00, the battle's event scripts"
   (batch 142's and 144's idioms).
@@ -81,6 +82,13 @@ func_0014FBE0 stays a local declaration per unit (batch 83's decision).
 | tu_00332E20 0x335A50 | 0x434 | 2 (+1 check) | `func_003358B0` made `static` (the original keeps a1 / v1 across its `jal`; global: 62.9%), the two early `return 0`s as nested `if (!(x < y)) { ... }` with the returns at the end (`bc1t` straight to them; early returns gave `bc1f; b`) |
 
 TdeEv got its fields `u32 f24[16]` / `int f64` (0x24 / 0x64; batch 144's notes).
+
+After the item's list (budget left, batch 139's precedent), tu_00332E20's next two:
+
+| function | size | runs | what made it match |
+|---|---|---|---|
+| tu_00332E20 0x3368A0 | 0x4B8 | 4 (12 + 25 + 16 + 2 forms) | sparks of class D_00398FE0 (new record type T33Spk): `D_00399324` as an array (a plain `extern f32` is gp-relative: 85.4% -> 98.7%), the copy of the scratchpad vector 0x700000C0 as `vu0CopyVector(&v, ...)` (it stores through a1 = `&v`), the two axis pointers as `f32 *p[2]` (on the stack), the random value as the inline `t33_sgn()` = `2 * ((rand % 361) / 360) - 1`; t33_rand moved above it (no code change) |
+| tu_00332E20 0x333950 | 0x778 | 5 (2 + 16 + 5 + 5 + 4 forms, 95.4% at the first) | the start of class D_00399040 (T33Swing; T33A40 / T33Swing / T33BoxP moved above it, T33Swing.f40 named): loads `tgt` before `pos`, loop locals `u16 *e; int cnt; u32 i;`, `u16 k;` at function scope with `T33A50 a = {0};` in an inner block (id s0 / k s1), and `func_00301D80(&d, &r)` - the callee (tu_00300360's point-to-box distance) takes the point too, which made the ApplyMatrix before it use a1 |
 
 ### Parked
 

@@ -391,15 +391,6 @@ void func_00333910(void) {
     p->next = NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00333950);
-
-//@ func_003340D0 0x3340D0
-void func_003340D0(T33Own *w) {
-    T33RE0 *p = w->f10;
-    p->next = D_0039C7E0;
-    D_0039C7E0 = p;
-}
-
 /* the box record of an object (func_002081F0(o->f54)): two corners */
 typedef struct { u8 pad[0x10]; T33Vec lo; T33Vec hi; } T33BoxP;
 void func_00300980(T33Vec *d, T33Mat *m);
@@ -417,7 +408,7 @@ typedef struct { T33Prm *f0; f32 f4; } T33SwArg;
    0xDC is T33RE0's) */
 typedef struct {
     T33Mat m;           /* 0x00 the matrix (m.r[3] the position) */
-    u8 pad40[4];
+    f32 f40;            /* 0x40 */
     u32 f44;            /* 0x44 parts still on (bit per entry) */
     u8 pad48[8];
     T33Vec f50;         /* 0x50 the pivot in the part */
@@ -432,6 +423,178 @@ typedef struct {
     T33Vec *fD4;        /* 0xD4 the hinge axis */
     T33SwArg *fD8;      /* 0xD8 */
 } T33Swing;
+
+/* the argument of class D_00399040 (func_00333950 reads f0 as a T33SwArg *, f14 / f18 as
+   vectors: the hit's origin and the target point) */
+typedef struct {
+    void *f0;
+    f32 f4;
+    f32 f8;
+    f32 fC;
+    f32 f10;
+    void *f14;
+    int f18;
+} T33A40;
+
+f32 func_001FA700(void *p);                 /* (SecretsScene.c) the ground height under p */
+f32 func_00301D80(T33Vec *h, T33Vec *p);    /* (tu_00300360) the distance of p to the box h */
+void func_003006E0(T33Phys *c, T33Mat *m, T33Vec *rot);    /* (tu_00300360) */
+void func_00301810(T33Phys *c, T33Vec *a, T33Vec *b);      /* (tu_00300360) an impulse */
+void func_003008A0(T33Vec *d, T33Vec *v);
+typedef void (*T33PhysFn)(T33Phys *c, T33Vec *a, T33Vec *b);
+
+/* the start of class D_00399040 (a T33Swing from the free list D_0039C7E0): the body, its
+   hinge axis and target, and for every entry of the object's record near enough to the target
+   a flying part (class D_00399020) with an impulse; the others stay on (f44). k is declared at
+   function scope and `a = {0}` in an inner block (k s1, id s0); func_00301D80 takes &r too
+   (a1 kept from the ApplyMatrix before it) */
+//@ func_00333950 0x333950
+T33Swing *func_00333950(T33Own *w, T33A40 *g) {
+    T33Mat u;
+    T33Vec t;
+    T33Vec d;
+    T33Vec sv;
+    T33Vec q;
+    T33Vec tmp;
+    T33Vec r;
+    T33Vec dv;
+    T33Vec s1;
+    T33Vec s2;
+    T33Vec n;                       /* the direction origin -> target */
+    T33Phys c;
+    T33Vec b[4];                    /* a part's body: pos, rot, v, spin */
+    T33Mat m;
+    T33Vec q2;
+    T33Vec v;
+    T33Swing *p = (T33Swing *)D_0039C7E0;
+    T33Vec *pos;
+    T33Vec *tgt;
+    u16 k;
+    if (p != NULL) {
+        D_0039C7E0 = ((T33RE0 *)p)->next;
+    }
+    tgt = (T33Vec *)g->f18;
+    pos = g->f14;
+    if (p != NULL) {
+        O33 *o = w->f14;
+        u16 id = o->f54;
+        k = func_002081D0(id);
+        {
+            T33A50 a = {0};
+            T33BoxP *h0;
+            Rec2081F0 *h;
+            T33Vec *ax;
+            T33Vec *ax2;
+            f32 s;
+            u16 *e;
+            int cnt;
+            u32 i;
+            u32 mask;
+            a.f0 = ((T33SwArg *)g->f0)->f0;
+            h0 = func_002081F0(id);
+            h = func_002081F0(k);
+            s = o->f50;
+            vu0SubVector(&d, &h0->hi, &h0->lo);
+            ax = d.x >= d.z ? (T33Vec *)o : (T33Vec *)o + 2;
+            ax2 = d.x >= d.z ? (T33Vec *)o + 2 : (T33Vec *)o;
+            p->fD4 = ax;
+            vu0InterVector(&p->f50, &h0->lo, &h0->hi, 0.5f);
+            vu0ApplyMatrix(&t, o, &p->f50);
+            vu0CopyVector(&p->f60, (void *)0x700000C0);
+            p->f60.y = func_001FA700(&t) - t.y - g->fC;
+            vu0ApplyMatrix(&p->f60, o, &p->f60);
+            vu0AddVector(&p->f70, &p->f60, &p->f50);
+            p->f60.w = 1.0f;
+            vu0ApplyMatrix(&p->f80, o, &p->f70);
+            vu0ScaleVector(&sv, (void *)0x70000010, s);
+            func_003008A0(&q, &sv);
+            vu0CopyVector(&p->f90, &t);
+            vu0CopyVector(&p->fA0, &q);
+            vu0CopyVector(&p->fB0, (void *)0x700000C0);
+            vu0CopyVector(&p->fC0, (void *)0x700000C0);
+            vu0SubVector(&dv, tgt, pos);
+            vu0Normalize(&n, &dv);
+            vu0InnerProduct(&n, tgt);
+            vu0ScaleVectorXYZ(&s1, &n, g->f4);
+            if (vu0InnerProduct(&n, ax2) >= 0.0f) {
+                vu0ScaleVectorXYZ(&s2, ax2, g->f8);
+            } else {
+                vu0ScaleVectorXYZ(&s2, ax2, -g->f8);
+            }
+            c.pos = &p->f90;
+            c.box = &h0->lo;
+            c.f118 = a.f0->f8;
+            c.fn = a.f0->fC;
+            c.f124 = 0.0f;
+            c.f120 = a.f0->f0;
+            c.f12C = 0;
+            func_003006E0(&c, &c.m40, c.pos + 1);
+            vu0SubVector(&r, tgt, &p->f50);
+            func_00301810(&c, (void *)0x700000C0, &s2);
+            {
+                f32 f;
+                f = vu0InnerProduct(&p->fC0, ax);
+                vu0ScaleVectorXYZ(&p->fC0, ax, f);
+                f = vu0InnerProduct(&p->fB0, ax);
+                vu0ScaleVectorXYZ(&tmp, ax, f);
+                vu0SubVector(&p->fB0, &p->fB0, &tmp);
+            }
+            func_00301760(&c, &p->f60);
+            mask = 0;
+            for (i = 0, cnt = h->f4, e = h->e; i < cnt; i++, e = func_002082B0(e)) {
+                T33Vec *bx = func_002106B0(*e);
+                if (bx != NULL) {
+                    u8 kk = func_0024F210(o, i);
+                    vu0SubVector(&d, bx + 1, bx);
+                    vu0ScaleVector(&d, &d, 0.5f);
+                    func_00332E70(e, kk, &m);
+                    func_00300980(&q2, &m);
+                    vu0AddVector(&v, (u8 *)e + 0x10, &m.r[3]);
+                    v.w = 1.0f;
+                    vu0ApplyMatrix(&b[0], o, &v);
+                    vu0SubVector(&r, tgt, &b[0]);
+                    func_003004E0(&b[1], &q, &q2);
+                    c.pos = b;
+                    c.box = bx;
+                    c.f12C = 0;
+                    func_003006E0(&c, &c.m40, c.pos + 1);
+                    vu0ApplyMatrix(&r, &c.m40, &r);
+                    if (func_00301D80(&d, &r) < g->f10) {
+                        T33R50 *rr;
+                        a.f4 = e;
+                        rr = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                        if (rr != NULL) {
+                            vu0CopyVector(&b[2], (void *)0x700000C0);
+                            vu0CopyVector(&b[3], (void *)0x700000C0);
+                            ((T33PhysFn)c.fn[3])(&c, &n, &r);
+                            func_00301810(&c, &r, &s1);
+                            func_00118E30(&rr->f10, b, 0x40);
+                        }
+                    } else {
+                        mask |= 1 << i;
+                    }
+                }
+            }
+            p->fD0 = 0.0f;
+            p->f40 = 0.8f;
+            p->f44 = mask;
+            p->fD8 = g->f0;
+            func_00301A30(&p->f90, (T33Mat *)p);
+            vu0UnitMatrix(&u);
+            vu0SubVector(&u.r[3], &u.r[3], &p->f50);
+            u.r[3].w = 1.0f;
+            vu0MulMatrix(p, p, &u);
+        }
+    }
+    return p;
+}
+
+//@ func_003340D0 0x3340D0
+void func_003340D0(T33Own *w) {
+    T33RE0 *p = w->f10;
+    p->next = D_0039C7E0;
+    D_0039C7E0 = p;
+}
 
 /* func_00334DF0's sibling: after the time limit the parts fly off (class D_00399020) and 1 is
    returned; before it the body swings about its axis and is pulled half-way to f80. `o` read
@@ -546,7 +709,7 @@ void func_00334DD0(T33Own *w) {
    D_0039C7DC); the free list's next pointer is at 0xBC (T33RC0) */
 typedef struct {
     T33Mat m;           /* 0x00 the matrix (m.r[3] the position) */
-    u8 pad40[4];
+    f32 f40;            /* 0x40 */
     u32 f44;            /* 0x44 parts still on (bit per entry) */
     u8 pad48[8];
     T33Vec f50;         /* 0x50 the pivot in the part */
@@ -924,7 +1087,91 @@ void func_00336860(O33 *o, int b, void *v, int d, u16 id) {
     func_0024EB20(o, D_00399160, D_00399308);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003368A0);
+/* the stage's random number (the LCG at SPR 0x15C) */
+static inline u32 t33_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* a spark of class D_00398FE0 (record of func_0024EB20) */
+typedef struct {
+    u8 pad0[6];
+    u8 f6;              /* 0x06 kind: 0 / 1 */
+    u8 pad7[9];
+    f32 f10;            /* 0x10 */
+    u8 pad14[0xC];
+    T33Vec f20;         /* 0x20 pos */
+    T33Vec f30;
+    T33Vec f40;
+    T33Vec f50;
+} T33Spk;
+
+extern T33A50 D_0039C2D8;           /* .sdata: the argument of class D_00398FE0 (prm, entry) */
+extern f32 D_00399324[];            /* .rodata (an array: a plain f32 is read through gp) */
+extern u8 D_00398FE0[];             /* .rodata class: a spark (func_003323D0 ...) */
+
+/* a random value -1..1 in 1/180 steps */
+static inline f32 t33_sgn(void) {
+    return 2.0f * ((f32)(t33_rand() % 361) / 360.0f) - 1.0f;
+}
+
+/* sparks from every entry of the object's record (count limit: func_002081B0(id, 7) - 1) */
+//@ func_003368A0 0x3368a0
+void func_003368A0(O33 *o) {
+    T33A50 a = D_0039C2D8;
+    f32 *p[2];                      /* the two axes to randomise (on the stack: 0xB0 / 0xB4) */
+    T33Vec v;
+    Rec2081F0 *h;
+    u16 *e;
+    T33Spk *r;
+    u32 i;
+    int n;
+    int m;
+    f32 s;
+    u16 id = o->f54;
+    u8 k = func_002081B0(id, 7);
+    m = k == 0 ? 40 : k - 1;
+    func_002081F0(id);
+    h = func_002081F0(func_002081D0(id));
+    n = h->f4;
+    s = o->f50;
+    e = h->e;
+    for (i = 0; i < n; i++, e = func_002082B0(e)) {
+        a.f4 = e;
+        r = (T33Spk *)func_0024EB20(o, D_00398FE0, &a);
+        if (r != NULL) {
+            vu0ApplyMatrix(&r->f20, o, (u8 *)e + 0x10);
+            vu0ScaleVector(&r->f30, (void *)0x70000010, s);
+            v.x = t33_sgn();
+            v.y = t33_sgn();
+            v.z = t33_sgn();
+            v.w = 0.0f;
+            vu0ScaleVector(&r->f40, &v, 4.0f * D_00399324[0]);
+            r->f40.y -= 300.0f;
+            r->f30.x = 0.0f;
+            r->f30.y = s;
+            r->f30.z = 0.0f;
+            r->f30.w = 0.0f;
+            vu0CopyVector(&v, (void *)0x700000C0);
+            switch (r->f6) {
+            case 0:
+                p[0] = &v.x;
+                p[1] = &v.y;
+                break;
+            case 1:
+                p[0] = &v.z;
+                p[1] = &v.y;
+                break;
+            }
+            *p[0] = t33_sgn();
+            *p[1] = t33_sgn();
+            vu0ScaleVector(&r->f50, &v, 1800.0f);
+            if (m < 40) {
+                r->f10 = 0.0f;
+            }
+        }
+    }
+}
 
 //@ func_00336D60 0x336d60
 void func_00336D60(O33 *o) {
@@ -942,17 +1189,6 @@ void func_00336DB0(O33 *o, int a, int b) {
     t[1] = b;
     func_0024EB20(o, D_00399070, t);
 }
-
-/* the argument of class D_00399040 */
-typedef struct {
-    void *f0;
-    f32 f4;
-    f32 f8;
-    f32 fC;
-    f32 f10;
-    void *f14;
-    int f18;
-} T33A40;
 
 //@ func_00336DE0 0x336de0
 void func_00336DE0(O33 *o, u8 *b, int c) {
@@ -982,12 +1218,6 @@ void func_00336E60(O33 *o, u8 *b, int c) {
 //@ func_00336F10 0x336F10
 void func_00336F10(O33 *o) {
     func_0024EB20(o, D_003990F0, NULL);
-}
-
-/* the stage's random number (the LCG at SPR 0x15C) */
-static inline u32 t33_rand(void) {
-    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
-    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
 extern T33A50 D_0039C2E0;   /* .sdata: the argument of the parts below (prm, entry) */
