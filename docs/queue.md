@@ -110,7 +110,7 @@ Notes → `docs/notes/batch142.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 142 "<what>" staging/tu_00332E20.c`
 (add `staging/nonmatching/tu_00332E20` if the group has parked files).
 
-### [ ] 144 | harness-only | the new unit tu_001DEA00 from scratch (staging)
+### [x] 144 | harness-only | the new unit tu_001DEA00 from scratch (staging)
 
 The unit **tu_001DEA00** (0x1DEA00–0x1E2F60, 80 functions, none over 0x3B0, no VU0;
 file map, all low confidence: `.data` 0x368EA0–0x369060, `.rodata` 0x37AF50–0x37AFA0,
