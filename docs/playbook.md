@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–136
-(nineteen checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–144
+(twenty-one checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -251,6 +251,19 @@ The scripts do what the main session used to do by hand:
   0.82M / 0.74M agent tokens (70k–365k per batch, 20–55 minutes each). The 5-hour
   usage limit hit once, after about ten and a half batches; the rest fitted in the
   next window.
+  Batches 137–144 (two intervals in one chat, 2026-12-08 / 09): +0.944% and +1.712%
+  (34.367% → 37.023%, +226 functions, 74 → 75 units) for about 1.31M and 1.15M agent
+  tokens (246k–366k per batch, 19–62 minutes each). No cut-off. The second interval
+  ran as one real-build agent beside two harness agents, then one real-build agent
+  that merged both staging files.
+- **Shape of an interval that worked best (141–144)**: write the real-build item so
+  that it needs no staging file (leads, large functions of open units) and launch it
+  together with two harness items that each take a whole unit's functions under 0x400
+  into different staging files; the fourth batch is the real-build item that merges
+  both (two promotions) and takes what they left. Write the decisions the harness
+  reports ask for (prototype conflicts, parked files to move, the commit paths) into
+  that merge item as each report arrives — a `--only docs/queue.md` commit while the
+  other agents run is fine.
 - **What fits in a batch**: agents treat about 250 tool calls as a batch (the brief says
   so since the checkpoint after batch 100). A real-build item's fixed parts (a
   promotion, fix files, a merge) plus two or three large functions fill it; what stands
@@ -481,6 +494,12 @@ When the user says stop, wrap up, or that the usage limit is near:
   138 were not started. When the user names a maximum number of rounds, plan for the
   larger number, say so at the start, and stop by yourself after the last one.
   Light-Fable mode (option A) stays; option B was not asked for.
+- 2026-12-08, a new chat (into 2026-12-09): "Continue, but I want you to do only 2
+  checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll
+  continue in the new chat later." Batches 137–144 ran with the checkpoint after
+  batch 140 in between (report printed, work not paused); after 144 the checkpoint
+  and the full handoff were done and 145 / 146 / 148 were not started. No cut-off
+  happened. Light-Fable mode (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

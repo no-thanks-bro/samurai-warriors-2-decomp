@@ -105,12 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 37.023% of game code in matching C (820,096 / 2,215,120 bytes; 2525 / 4974 functions), 75 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 143 (2026-12-08).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 140
-(2026-12-08: sha1 OK, 35.311%, 2393 functions, all 74 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 144
+(2026-12-09: sha1 OK, 37.023%, 2525 functions, all 75 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: nothing after batch 139 (`staging/` holds only two empty
-directories under `staging/nonmatching/`); batches 142 and 144 write
-`staging/tu_00332E20.c` and `staging/tu_001DEA00.c`, item 143 merges them.
+Waiting outside the build: nothing — every staging file of this sitting is promoted
+(`staging/` holds only empty directories under `staging/nonmatching/`; there is no
+`staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,19 +141,38 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-12-08, a new chat): the user said "Continue, but I want you to do only
-2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll
-continue in the new chat later." — batches 137–144. 137–140 are done (checkpoint after
-batch 140); 141 (real build), 142 and 144 (harness) run together, then 143 (real build:
-the two merges). When 143 and 144 are ticked: checkpoint, full handoff, stop — launch
-nothing more.** If this chat was cut off: resume checklist of `docs/playbook.md` §1,
-finish the open items of `docs/queue.md` up to 144, then stop with the handoff.
-The sitting before (2026-12-07 / 08) ran five rounds, batches 117–136, and stopped by
-itself as the user had asked.
+**Stopped (2026-12-09) after batches 137–144 and the checkpoint after batch 144 — the
+main session stopped by itself, as the user had asked for this sitting. No agent is
+running; the tree is clean, committed and pushed. Resume here when the user says
+"continue" (in a new chat, possibly on another account).**
+The user's words at the start of that chat (2026-12-08): "Continue, but I want you to
+do only 2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And
+I'll continue in the new chat later." Two rounds were run (137–140, 141–144), each
+closed by a checkpoint with a report; no cut-off happened. How many rounds the next
+sitting gets is the user's call (run the loop as usual until they say stop, or for the
+number of rounds they name — then stop by yourself after the last one, with the full
+handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–140 and kept it; nothing was said about option B.
+The user tried it over batches 60–144 and kept it; nothing was said about option B.
 
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 145** (real build: tu_00332E20 widened
+  to start at 0x332310 and its nine front functions, tu_001E2F60's 0x1E73A0,
+  tu_0027C110's large functions), **batch 146** (harness: the new unit tu_0024EDC0
+  from scratch) and **batch 148** (harness: the new unit tu_001A1EB0 from scratch)
+  together, each with the four-line launch message of playbook §2. 147 (promote
+  tu_0024EDC0) needs 145 and 146; then the **checkpoint** (every 4 batches — the
+  user's number: after 145–148); 150 (harness: tu_002413E0) needs nothing and may
+  start when 146 or 148 has reported; 149 (promote tu_001A1EB0) needs 147 and 148.
+  All six items are written out in `docs/queue.md`. Next free batch number: 151.
+- Decision taken in this sitting (do not re-decide): **tu_00332E20.c starts at
+  0x332310** (the four file-map rows before it are its front; batch 143 found it,
+  item 145 applies it with the sha1 gate as the judge). tu_001DEA00 is a unit of its
+  own (0x1DEA00–0x1E2F60, in the build since batch 143); tu_001DE8B0's four helpers
+  before it are not part of it (batch 144).
+- The small functions of the units already in the build are used up; the harness lane
+  opens new units from scratch again, each promoted by the next real-build item.
 - Found at the checkpoint after batch 120 (and mostly worked through by batch 135 —
   the current counts are in the queue's backlog): eleven units that are in the build since
   batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
@@ -1070,6 +1089,21 @@ Reference for writing queue items (details that are not in the queue's short bac
     but one parked); `tools/pragma_variants.py`. 35.311%, 2393 functions.
   - Checkpoint after batch 140 (2026-12-08): own `tools/verify.sh` PASS at 35.311%;
     queue rewritten (141–144; the sitting stops after 144).
+
+  - Batch 141 (20151c1): tu_0023C8C0 0x23F3F0 and nine functions of tu_001E2F60 MATCH
+    (59 of 73; the guard / end two-spelling loop); stage-table and StateShop
+    declarations into types.h, new `include/tu_002BBF00.h`. 35.629%, 2403 functions.
+  - Batch 142 (6c4ed22): `staging/tu_00332E20.c`, 38 new functions MATCH, three parked.
+  - Batch 144 (66589b4, 886d07f): `staging/tu_001DEA00.c` from scratch, 77 of 80
+    MATCH, one parked.
+  - Batch 143 (a32960d, 5f8e7e0, 9d7b543, dbdae3e): tu_00332E20's group merged and
+    tu_001DEA00 promoted as a new unit; four prototype conflicts settled as shared
+    declarations; seven more functions MATCH (tu_001DEA00 79 of 80, tu_00332E20 49 of
+    56); found: tu_00332E20 starts at 0x332310 (not applied). 37.023%, 2525
+    functions, 75 C units.
+  - Checkpoint after batch 144 + stop (2026-12-09): own `tools/verify.sh` PASS at
+    37.023%; queue written for the next sitting (145–150); playbook; full handoff.
+    The sitting: 34.367% → 37.023% (+226 functions, 74 → 75 C units) in 8 batches.
 
 ## Lessons learned
 
@@ -2229,6 +2263,19 @@ Reference for writing queue items (details that are not in the queue's short bac
   only the 40–50 smallest. (4) A real-build item must not wait for a staging file when
   it has steps that need none: order the steps so the lane can start at once and put
   the merge into the next item (141 / 143).
+
+- Checkpoint after batch 144 (2026-12-09). (1) The interval 141–144 brought +1.712%
+  (35.311% → 37.023%, +132 functions) for about 1.15M agent tokens (263k / 246k /
+  362k / 277k) — the best interval so far; the sitting +2.656% in 8 batches for about
+  2.46M. (2) What paid: two harness agents side by side, each with a whole unit's
+  functions under 0x400 (38 and 77 functions), and one real-build item that merged
+  both and still had budget for seven large functions. Three agents ran without a
+  path conflict; the real-build lane did not idle because its item needed no staging
+  file. (3) Decisions that an agent's report asks for (a prototype two units want
+  differently, parked files to move) go into the promotion item at once as "Decision
+  (main session)" — all four conflicts were settled by the test without a question.
+  (4) A boundary finding can come from the real-build lane too (a callee that must be
+  static above): it is written into the next real-build item as its first step.
 
 ## How to build / verify
 
