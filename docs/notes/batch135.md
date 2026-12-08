@@ -13,6 +13,10 @@ Queue item 135. Written as the batch goes; the summary is updated at each commit
 - **func_0014D930 has one shared declaration** now: `include/model.h` `void
   func_0014D930(ModelInst2 *p, int flag, int n)`. harness_all 74 units 0 bad and the full
   check_parked output identical before / after.
+- **Item 2 (large functions)**: all five MATCH - tu_0020ABD0 0x20BBB0 / 0x20F2E0 / 0x20AC50
+  (unit now 52 C of 57: 0x20E140 and the four parked functions stay asm) and tu_00161620
+  0x162DC0 / 0x1623E0 (unit **21 of 22 C**, harness `--data` 21 / 21 MATCH; both static).
+  types.h gained `Mov.f6C`. 0x1623E0 needed a cast to stop FP contraction (guide §6).
 
 ## 1. The merge (item 1)
 
@@ -66,3 +70,24 @@ New in the unit: `T20AU.f20` (f32 direction at 0x20; was `pad20[8]`), the protot
 `func_0020D990` in the unit's list, the helpers above. **types.h**: `Mov.f6C` (f32 at Chara +
 0x24C, the turn rate; `pad68[0x14]` became `pad68[4]` + `f6C` + `pad70[0xC]`) - harness_all 74
 units 0 bad, check_parked output unchanged.
+
+| function | size | runs | result | what decided it |
+|---|---|---|---|---|
+| tu_00161620 0x162DC0 | 0x420 | 1 | MATCH | `l > 60.0f`; the angle difference in one expression with the `if / else if` wrap; constant first in `0.034906585f > t161_fabs(x)` and `0.0001f > vu0Distance2(eye, at)`; static (func_00161FA0, above it, calls it through the forward declaration) |
+| tu_00161620 0x1623E0 | 0x490 | 3 | MATCH | the attack test written out (`r->c->m.f30->f14 ? r->c->m.f30->f14->f1C & 0x800 : 0`); the unit's `t161_decay` inline; `r->f14 - (f32)(D_0039C1F8 * ip)` - the cast keeps `mul.s` + `sub.s` (the plain, `t *= ip` and `-=` forms fused to `adda.s/msub.s`, 99.0%); static |
+
+New in tu_00161620: `#include "model.h"` (func_0014D930), the prototype of
+`func_002DBD20(QVec *, f32, f32, f32)` (tu_002DBD20, moves each component towards 0) in the
+"other units" list. The unit has no parked files.
+
+## What remains
+
+- tu_0020ABD0: 0x20E140 is still asm (not in this item); its four parked functions untouched.
+- tu_00161620: 0x161920 is still asm (not in this item); the rest of the unit is C.
+
+## For the next review
+
+- tu_0020ABD0's parked 0x20F690 might gain from 0x20F2E0's trick (reuse a float variable of
+  another branch for the web that must be numbered last; a separate pointer per branch).
+- The contraction cast (`(f32)(a * call())`) is worth trying on parked functions whose only
+  diff is `adda.s/msub.s` against `mul.s` + `sub.s`.

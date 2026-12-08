@@ -3960,6 +3960,19 @@ on the unit's T147 views); 2 parked (0x147B90 45.1%, 0x14DBB0 78.6% - the same k
 - `(k & 1) == 0 ? k - 1 : k + 1` for `bnez` to the `k + 1` arm with `k - 1` in the fall-through;
   `j == q->f7F` (j first) for `bne a1(j), v1` (0x20F2E0). `u32 k` (not u8) for `sltiu k, 4`.
 
+**tu_00161620's camera functions (batch 135; docs/notes/batch135.md)** - 0x162DC0 (1 run) and
+0x1623E0 (3 runs) MATCH; the unit is 21 of 22 C (0x161920 left).
+- *A cast stops FP contraction where a compound split does not*: 0x1623E0's `r->f14 = r->f14 -
+  (f32)(D_0039C1F8 * vu0InnerProduct(&v40, &v30));` gives the original's `mul.s` + `sub.s`. The
+  plain form gave `adda.s/msub.s`; `t = D; t *= ip; r->f14 = r->f14 - t;` and `r->f14 -= ip`
+  forms kept the fusion; `ip *= D` through a block local was 1 instruction short. Try the cast
+  first when the product is a call result (here the operand order of the cast did not matter).
+- *Both functions are static* (all callers in the unit; they match static or global). A
+  forward `static` declaration in the unit's list is fine for a caller above the definition
+  (func_00161FA0 calls func_00162DC0).
+- `func_002DBD20(QVec *v, f32 x, f32 y, f32 z)` (tu_002DBD20): moves each component of v
+  towards 0 by x / y / z; 0x1623E0 calls it between the two `vu0Micro70` rotations.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

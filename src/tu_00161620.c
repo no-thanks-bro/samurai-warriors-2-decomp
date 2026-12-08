@@ -4,7 +4,9 @@
    func_001645D0 (StateBattle.c, once per frame) picks the mode: the fixed view
    (func_00163BB0), a held character (func_00163D30), an event (func_00164090), a two-point
    view (func_00164400) or the normal follow (func_00163940); func_00162870 moves the
-   camera's at / eye towards the wanted points. */
+   camera's at / eye towards the wanted points.
+   21 of the 22 are C; func_00161920 is still asm. Batch 135 added func_00162DC0 and
+   func_001623E0, both static (all their callers are in this file). */
 
 #include "common.h"
 #include "types.h"
@@ -154,14 +156,16 @@ void func_00203970(int side);                   /* tu_001FEBA0 */
 void func_002DBC30(QVec *out, QVec *a, QVec *b, QVec *c, f32 x, f32 y);  /* tu_002DB8E0 */
 f32 func_002DBC80(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */
 f32 func_002DBCD0(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */
+void func_002DBD20(QVec *v, f32 x, f32 y, f32 z);   /* tu_002DBD20: move each component towards 0 */
 f32 func_002DBDE0(QVec *p, int k);              /* tu_002DBD20: ground height */
 void func_002DC500(T161Rec *r, f32 dt);         /* tu_002DC210 */
 void func_002DC680(T161Rec *r, Chara *o);       /* tu_002DC670 */
 
-/* ---- this file (asm) ---- */
+/* ---- this file: the asm func_00161920 and two static C functions (batch 135;
+   func_00161FA0 calls func_00162DC0 above its definition) ---- */
 int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k);
-void func_001623E0(T161Rec *r, QVec *out, f32 a, f32 b, f32 c);
-int func_00162DC0(T161Rec *r, QVec *eye, QVec *at, f32 *h, int k);
+static void func_001623E0(T161Rec *r, QVec *out, f32 a, f32 b, f32 c);
+static int func_00162DC0(T161Rec *r, QVec *eye, QVec *at, f32 *h, int k);
 
 /* one-instruction EE FPU min (as fminf_ee in SecretsScene.c) */
 static inline f32 t161_fmin(f32 a, f32 b) {
@@ -373,7 +377,69 @@ void func_001622C0(T161Rec *r) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00161620", func_001623E0);
+//@ func_001623E0 0x1623e0
+static void func_001623E0(T161Rec *r, QVec *out, f32 a, f32 b, f32 c) {
+    T161Cam *cam = r->cam;
+    QVec vF0;
+    QVec vE0;
+    QVec vD0;
+    QVec m90[4];
+    QVec m50[4];
+    QVec v40;
+    QVec v30;
+    f32 t;
+    Act *act;
+    f32 yaw;
+
+    if (!func_00161620(out, r->c)) {
+        vu0CopyVector(out, &r->cam->at);
+    }
+    if (r->c->m.f30->f18 & 0x8000000) {
+        t = D_0039C1D4;
+    } else {
+        t = D_0039C744;
+    }
+    if (D_004E2F70[0] & 2) {
+        t += 50.0f;
+    }
+    out->y -= t;
+    if (r->c->m.f30->f14 ? r->c->m.f30->f14->f1C & 0x800 : 0) {
+        a = 150.0f;
+        b = 70.0f;
+        c = 50.0f;
+    }
+    if (r->b3C_2) {
+        b = 100.0f;
+    }
+    vu0SubVector(&v40, out, &cam->at);
+    vu0SubVector(&v30, &cam->at, &cam->eye);
+    act = r->c->m.f30;
+    if (act->f14 != NULL || (act->f18 & 0x40) || (act->f18 & 0x400)) {
+        t161_decay(&r->f14, 2.0f * D_0039C1F8);
+    } else if (1.0f < vu0Distance2XZ(&v40, (QVec *)0x700000C0) && (act->f18 & 0x80)) {
+        v40.y = 0.0f;
+        v30.y = 0.0f;
+        vu0Normalize(&v40, &v40);
+        vu0Normalize(&v30, &v30);
+        r->f14 = r->f14 - (f32)(D_0039C1F8 * vu0InnerProduct(&v40, &v30));
+        r->f14 = 0.0f > r->f14 ? r->f14 : 0.0f;
+        t = D_0039C1F4;
+        if (D_004E2F70[0] & 2) {
+            t *= 0.3f;
+        }
+        r->f14 = -t > r->f14 ? -t : r->f14;
+    }
+    vu0SubVector(&vE0, &cam->at, &cam->eye);
+    vu0SubVector(&vF0, out, &r->f90);
+    yaw = vu0Micro30(vE0.x, vE0.z);
+    vu0Micro70(m90, (void *)0x70000000, -1.0f * yaw);
+    vu0Micro70(m50, (void *)0x70000000, yaw);
+    vu0ApplyMatrix(&vD0, m90, &vF0);
+    func_002DBD20(&vD0, a, b, c);
+    vu0ApplyMatrix(&vD0, m50, &vD0);
+    vu0AddVector(&r->f90, &r->f90, &vD0);
+    vu0CopyVector(out, &r->f90);
+}
 
 //@ func_00162870 0x162870
 static void func_00162870(T161Rec *r, QVec *at, QVec *eye, f32 ka, f32 ke, f32 ky, f32 dt) {
@@ -470,7 +536,88 @@ static void func_00162C90(T161Rec *r, QVec *eye, QVec *at, T161Ray *ray, f32 *re
     t161_decay(&r->f14, s);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00161620", func_00162DC0);
+//@ func_00162DC0 0x162dc0
+static int func_00162DC0(T161Rec *r, QVec *eye, QVec *at, f32 *h, int k) {
+    T161Ray ray;
+    QVec p;
+    QVec q;
+    QVec d;
+    QVec v1;
+    QVec v2;
+    f32 l;
+    f32 x;
+
+    *h = 0.0f;
+    if (r->b3C_1) {
+        r->f36 = 0;
+        return 0;
+    }
+    if (!func_00161620(&p, r->c)) {
+        vu0CopyVector(&p, &r->cam->at);
+    }
+    ray.a = &p;
+    ray.b = at;
+    ray.f08 = 0;
+    ray.f0C = 30.0f;
+    ray.f10 = 100.0f;
+    func_001FB4C0(&ray);
+    if ((ray.f18.w & 0xFF) && !(ray.f18.w & 0x8000)) {
+        vu0CopyVector(at, &p);
+    }
+    if (!k) {
+        r->f36 = 0;
+    }
+    if (r->f36) {
+        vu0AddVector(&q, &r->fD0, at);
+        vu0SubVector(&d, &q, eye);
+        l = vu0DistanceXZ(&d, (QVec *)0x700000C0);
+        if (l > 60.0f) {
+            vu0DivVector(&d, &d, l);
+            vu0ScaleVector(&d, &d, 60.0f);
+            vu0AddVector(eye, &d, eye);
+        } else {
+            vu0CopyVector(eye, &q);
+        }
+        ray.a = at;
+        ray.b = eye;
+        ray.f08 = 0;
+        ray.f0C = 30.0f;
+        ray.f10 = 100.0f;
+        func_001FB4C0(&ray);
+        if (ray.f18.b == 0) {
+            r->f36--;
+        }
+        vu0SubVector(&v1, at, &q);
+        vu0SubVector(&v2, at, eye);
+        x = vu0Micro30(v1.x, v1.z) - vu0Micro30(v2.x, v2.z);
+                if (x > 3.1415927f) {
+                    x -= 6.2831855f;
+                } else if (x < -3.1415927f) {
+                    x += 6.2831855f;
+                }
+        if (0.034906585f > t161_fabs(x)) {
+            r->f36 = 0;
+            return 1;
+        }
+    }
+    if (0.0001f > vu0Distance2(eye, at)) {
+        return 0;
+    }
+    ray.a = at;
+    ray.b = eye;
+    ray.f08 = 0;
+    ray.f0C = 30.0f;
+    ray.f10 = 100.0f;
+    func_001FB4C0(&ray);
+    if (!(ray.f18.w & 0xFF) || (ray.f18.w & 0x8000)) {
+        return 0;
+    }
+    if (k && func_001629D0(r, eye, at)) {
+        return 1;
+    }
+    func_00162C90(r, eye, at, &ray, h);
+    return 1;
+}
 
 //@ func_001631E0 0x1631e0
 static void func_001631E0(T161Rec *r, f32 dt) {
