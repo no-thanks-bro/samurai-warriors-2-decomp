@@ -57,7 +57,11 @@ Needs: 133 and 136 ticked.
    refuses a src that has C bodies; `INCLUDE_RODATA` lines for tables inside the
    `.rodata` range, guide §5). A boundary finding of batch 136 is handled as in batch
    107 (the rows alone first; fall back to the old rows). `tools/check_parked.sh`
-   once. Idioms into guide §6.
+   once. Idioms into guide §6. After the merge, one shared declaration for
+   `func_0014D930` (this unit's function; batch 133 found it declared with different
+   argument types in different units — `docs/notes/batch133.md`): change it, run
+   `tools/harness_all.py` + `tools/check_parked.sh`, keep it only if no unit and no
+   parked score moves; otherwise each unit keeps its own.
 2. Large functions as templates, in this order, as many as the budget allows:
    tu_0020ABD0 0x20BBB0 0x390, 0x20F2E0 0x3B0, 0x20AC50 0x410; tu_00161620 0x162DC0
    0x420, 0x1623E0 0x490 (the units' types and helpers are in place —
