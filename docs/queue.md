@@ -13,63 +13,15 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 124 (2026-12-07; batches 121–124 are in `git log`).
+Last checkpoint: after batch 128 (2026-12-08; batches 125–128 are in `git log`).
 **This sitting** (user, 2026-12-07): at most 4 or 5 checkpoint intervals, then the main
 session stops by itself with the full handoff — so the last batch of the sitting is 136
 at the latest (132 if the usage looks tight); the user may say stop earlier.
-Next free batch number: **133** (real-build lane; 134 is taken), then 135.
+Next free batch number: **137**.
 
 ---
 
 ## Real-build lane
-
-### [x] 125 | real build | merge tu_0020ABD0's group A, tu_0023C8C0's small functions
-
-Needs: 123 and 126 ticked.
-
-1. Merge `staging/tu_0020ABD0.c` (batch 126: the unit's 44 functions under 0x260) into
-   `src/tu_0020ABD0.c`, following the promotion list of `docs/notes/batch126.md`, as
-   item 123 step 1 (same decision for a boundary finding). `tools/check_parked.sh`
-   once. Idioms into guide §6.
-2. tu_0023C8C0 (a C unit, 1 of 23 functions is C, nobody tried the rest): directly in
-   `src/tu_0023C8C0.c`, "draft all, compile once" — 0x23C8C0 0x30, 0x240B70 0x30,
-   0x2401F0 0x40, 0x23F180 0xA0, 0x23C8F0 0xB0, 0x23EA10 0xF0, 0x23F090 0xF0, 0x23EF90
-   0x100, 0x23DCA0 0x130, 0x23E660 0x130, 0x23F220 0x1D0, 0x23E790 0x280. The unit's
-   ten larger functions (0x3F0–0xD00) are not part of this item.
-3. As budget allows: tu_0020ABD0's larger functions as templates, in this order —
-   0x20B8A0 0x260, 0x20BF40 0x260, 0x20FE90 0x290, 0x20CFF0 0x2D0 (the
-   70%-after-3-runs rule applies; batch 123 matched three such functions of
-   tu_001F6F20 in 3–5 runs each once the unit's small functions were C).
-
-Commit: `tools/commit_batch.sh build 125 "<what>" staging/tu_0020ABD0.c`
-(add `staging/nonmatching/tu_0020ABD0` if the group has parked files).
-
-### [x] 127 | real build | promote the file around tu_0025A2A0 (group 1), tu_00161620's small functions
-
-Needs: 125 and 128 ticked.
-
-1. Promote `staging/tu_00258A10.c` (batch 128: group 1, 0x258A10–0x25ADF0), following
-   the promotion list of `docs/notes/batch128.md`. Decision (main session): batch 128
-   checks whether the file-map rows 0x258A10–0x25CDA0 (13 rows, 88 functions) are one
-   source file; if its notes say so, merge those rows into one C unit named
-   tu_00258A10 as batch 107 did (`docs/notes/batch107.md` section 1: the merge alone
-   first — sha1 OK and the same progress number — then the staging functions; fall
-   back to the narrowest merge that matches). If the notes say the rows are separate
-   files, promote each row that has matching functions as its own unit with
-   `tools/promote.py`. The sha1 gate is the judge.
-2. tu_00161620 (a C unit, 1 of 22 functions is C, nobody tried the rest): directly in
-   `src/tu_00161620.c`, "draft all, compile once" — 0x161F20 0x80, 0x161620 0x90,
-   0x1616B0 0xE0, 0x1622C0 0x120, 0x162C90 0x130, 0x1617E0 0x140, 0x162870 0x160,
-   0x163BB0 0x180, 0x163780 0x1C0, 0x164400 0x1D0, 0x1645D0 0x240, 0x163510 0x270,
-   0x163940 0x270, 0x1629D0 0x2C0.
-3. As budget allows: the unit's next larger functions as templates — 0x161FA0 0x320,
-   0x1631E0 0x330, 0x163D30 0x360, 0x164090 0x370 (the 70%-after-3-runs rule applies).
-
-Commit: `tools/commit_batch.sh build 127 "<what>" staging/tu_00258A10.c`
-(add `staging/nonmatching/tu_00258A10` if the group has parked files).
-
-**CHECKPOINT after 127 and 128 are both ticked (every 4 batches).** Items below are
-written ahead and may be revised at the checkpoint.
 
 ### [ ] 129 | real build | merge tu_001E2F60's group A, tu_002BBF00's large functions
 
@@ -126,72 +78,59 @@ Needs: 129 and 132 ticked.
 Commit: `tools/commit_batch.sh build 131 "<what>" staging/tu_00258A10.c`
 (add `staging/nonmatching/tu_00258A10` if the group has parked files).
 
-**CHECKPOINT after 131 and 132 are both ticked (every 4 batches).**
+**CHECKPOINT after 131 and 132 are both ticked (every 4 batches).** Items below are
+written ahead and may be revised at the checkpoint.
+
+### [ ] 133 | real build | promote tu_00197AB0, tu_001E2F60's tail and group B
+
+Needs: 131 and 134 ticked.
+
+1. Promote `staging/tu_00197AB0.c`, following the promotion list of
+   `docs/notes/batch134.md`. Decision (main session): a new unit with
+   `tools/promote.py` (the file map's row 0x197AB0–0x19A520), unless batch 134's notes
+   ("Unit boundary") say that it is part of tu_00196E60's source file — then merge the
+   two rows into the C unit tu_00196E60 as batch 107 did (`docs/notes/batch107.md`
+   section 1: the merge alone first — sha1 OK and the same progress number — then the
+   staging functions; fall back to two units if it does not match). The sha1 gate is
+   the judge. Idioms into guide §6.
+2. tu_001E2F60 (0x1E2F60–0x1EA370 since item 129): the three functions of the old
+   tu_001EA080 row — 0x1EA2D0 0x50 and 0x1EA320 0x50 (a table dispatch through the
+   extern tables D_00369090 / D_003690D0), 0x1EA080 0x250 — then group B as templates,
+   smallest first, as many as the budget allows: 0x1E9210 0x210, 0x1E5230 0x230,
+   0x1E44D0 0x260, 0x1E5850 0x260, 0x1E3EE0 0x270, 0x1E8020 0x270, 0x1E7A80 0x280,
+   0x1E5D60 0x2B0, 0x1E67B0 0x2B0, 0x1E8290 0x2B0 (the 70%-after-3-runs rule applies;
+   one difference short after 6 runs → parked). The unit's parked functions are not
+   part of this item.
+
+Commit: `tools/commit_batch.sh build 133 "<what>" staging/tu_00197AB0.c`
+(add `staging/nonmatching/tu_00197AB0` if the unit has parked files).
+
+### [ ] 135 | real build | merge tu_00147B30's group A, large functions left in tu_0020ABD0 / tu_00161620
+
+Needs: 133 and 136 ticked.
+
+1. Merge `staging/tu_00147B30.c` (batch 136: the unit's 53 functions under 0x200) into
+   `src/tu_00147B30.c`, following the promotion list of `docs/notes/batch136.md`, as
+   batch 125 did (`docs/notes/batch125.md`: the skeleton step when `tools/promote.py`
+   refuses a src that has C bodies; `INCLUDE_RODATA` lines for tables inside the
+   `.rodata` range, guide §5). A boundary finding of batch 136 is handled as in batch
+   107 (the rows alone first; fall back to the old rows). `tools/check_parked.sh`
+   once. Idioms into guide §6.
+2. Large functions as templates, in this order, as many as the budget allows:
+   tu_0020ABD0 0x20BBB0 0x390, 0x20F2E0 0x3B0, 0x20AC50 0x410; tu_00161620 0x162DC0
+   0x420, 0x1623E0 0x490 (the units' types and helpers are in place —
+   `docs/notes/batch125.md`, `batch127.md`). The 70%-after-3-runs rule applies; one
+   difference short after 6 runs → parked. Not in this item: 0x20E140 (0xAC0),
+   0x161920 (0x600), and tu_0020ABD0's four parked functions.
+
+Commit: `tools/commit_batch.sh build 135 "<what>" staging/tu_00147B30.c`
+(add `staging/nonmatching/tu_00147B30` if the group has parked files).
+
+**CHECKPOINT after 135 and 136 are both ticked (every 4 batches).**
 
 ---
 
 ## Harness-only lane
-
-### [x] 126 | harness-only | tu_0020ABD0's group A: the 44 untried functions under 0x260 (staging)
-
-The C unit **tu_0020ABD0** (0x20ABD0–0x210220) has 2 of its 57 functions in C; nobody
-tried the rest. Work as batches 110 / 118 did (`docs/notes/batch118.md`: copy
-`src/tu_0020ABD0.c` into your scratch directory at the start; the new file
-`staging/tu_0020ABD0.c` takes its types from it). Group A, the 44 functions under
-0x260: 0x20ABD0 0x80, 0x20B060 0x200, 0x20B260 0x1E0, 0x20B750 0x150, 0x20BB00 0x90,
-0x20BB90 0x20, 0x20C1A0 0xC0, 0x20C260 0x60, 0x20C2C0 0x90, 0x20C350 0xE0, 0x20C430
-0x160, 0x20C590 0xC0, 0x20C650 0x1B0, 0x20C800 0xD0, 0x20C8D0 0x1D0, 0x20CAA0 0x150,
-0x20CBF0 0x100, 0x20CCF0 0xC0, 0x20CDB0 0x240, 0x20D600 0x240, 0x20D840 0x50, 0x20D8D0
-0x60, 0x20D970 0x20, 0x20D990 0x20, 0x20D9B0 0x30, 0x20D9E0 0x20, 0x20DA00 0x90,
-0x20DA90 0xF0, 0x20DB80 0xC0, 0x20DC40 0x220, 0x20DE60 0x50, 0x20DEB0 0x120, 0x20DFD0
-0x130, 0x20E100 0x40, 0x20EC00 0x240, 0x20EE40 0x1F0, 0x20F030 0x110, 0x20F140 0x1A0,
-0x20F690 0x230, 0x20F8C0 0xF0, 0x20F9B0 0x180, 0x20FB30 0x40, 0x20FB70 0x40, 0x210120
-0x100. Not in this group (group B, later): 0x20AC50 0x410, 0x20B440 0x310, 0x20B8A0
-0x260, 0x20BBB0 0x390, 0x20BF40 0x260, 0x20CFF0 0x2D0, 0x20D2C0 0x340, 0x20E140 0xAC0,
-0x20F2E0 0x3B0, 0x20FBB0 0x2E0, 0x20FE90 0x290. "Draft all, compile once", smallest
-first. Run `tools/loop_guards.py --unit tu_0020ABD0` first (0x20AC50 and 0x20BBB0 were
-named as loop-guard candidates once). Check both ends of the unit as
-`docs/agent_brief.md` §5 says (file map: low confidence; tu_0020A1F0 before it and
-tu_00210220… after it are asm).
-
-Notes → `docs/notes/batch126.md` with the promotion list.
-Commit: `tools/commit_batch.sh staging 126 "<what>" staging/tu_0020ABD0.c`
-(add `staging/nonmatching/tu_0020ABD0` if the group has parked files).
-
-### [x] 128 | harness-only | the file around tu_0025A2A0: boundary and group 1, 0x258A10–0x25ADF0 (staging)
-
-New file `staging/tu_00258A10.c`. The 13 file-map rows 0x258A10–0x25CDA0 (88
-functions) are probably one source file: tu_00258A10 and tu_00258DC0 share the `.bss`
-D_005A4FF0 / D_005BD9C0 with tu_00259330, tu_002595C0, tu_00259B30, tu_0025A0E0 and
-tu_0025A2A0 (`docs/notes/batch98.md`; the file map's `.data` row of the C unit
-tu_00257480 before it, 0x36C6C0–0x36C708, reaches into tu_0025A2A0's data — so look at
-that start too; after it is tu_0025CDA0, asm). **First** settle the boundary with the
-evidence of `docs/notes/batch106.md` "Unit boundary" (a static callee needed by
-callers in several rows, `.bss` / `.sbss` in reverse text order across the rows, a
-table mixing rows, a register kept across a call) and write it under "Unit boundary";
-report `NEEDS FABLE: yes — boundary` only if the file is wider than 0x258A10–0x25CDA0
-or the rows turn out to be separate files. File-map data rows of tu_0025A2A0:
-`.rodata` 0x38AD40–0x38BBE0, `.sdata` 0x39C128–0x39C138, `.sbss` 0x39C6F0, `.bss`
-0x5A4F60–0x5BDC00 (check with `tools/refs.py` / `tools/rodata_range.py`).
-Group 1 (45 functions): 0x258A10 0x160, 0x258B70 0x230, 0x258DA0 0x20, 0x258DC0 0x60,
-0x258E20 0x1C0, 0x258FE0 0x70, 0x259050 0x180, 0x2591D0 0x20, 0x2591F0 0x20, 0x259210
-0xC0, 0x2592D0 0x60, 0x259330 0x150, 0x259480 0x140, 0x2595C0 0x1F0, 0x2597B0 0x170,
-0x259920 0x20, 0x259940 0x20, 0x259960 0xF0, 0x259A50 0xC0, 0x259B10 0x20, 0x259B30
-0x50, 0x259B80 0x1D0, 0x259D50 0xF0, 0x259E40 0x280, 0x25A0C0 0x20, 0x25A0E0 0x40,
-0x25A120 0xA0, 0x25A1C0 0x70, 0x25A230 0x70, 0x25A2A0 0x20, 0x25A2C0 0x20, 0x25A2E0
-0xF0, 0x25A3D0 0xB0, 0x25A480 0x130, 0x25A5B0 0x140, 0x25A6F0 0x20, 0x25A710 0x40,
-0x25A750 0xB0, 0x25A800 0x70, 0x25A870 0x100, 0x25A970 0x20, 0x25A990 0x40, 0x25A9D0
-0x110, 0x25AAE0 0x70, 0x25AB50 0x2A0. The repeated shapes (a 0x20 function followed by
-two or three small ones, several times) look like sibling families — one macro or one
-shared static helper per family. "Draft all, compile once". Group 2 (0x25ADF0–0x25CDA0,
-43 functions) is a later item. Run `tools/loop_guards.py` on the rows first.
-
-Notes → `docs/notes/batch128.md` with the promotion list.
-Commit: `tools/commit_batch.sh staging 128 "<what>" staging/tu_00258A10.c`
-(add `staging/nonmatching/tu_00258A10` if the group has parked files).
-
-**CHECKPOINT after 127 and 128 are both ticked (every 4 batches).** Items below are
-written ahead and may be revised at the checkpoint.
 
 ### [x] 130 | harness-only | tu_001E2F60's group A: the 47 untried functions under 0x200 (staging)
 
@@ -281,6 +220,35 @@ Notes → `docs/notes/batch134.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 134 "<what>" staging/tu_00197AB0.c`
 (add `staging/nonmatching/tu_00197AB0` if the unit has parked files).
 
+### [ ] 136 | harness-only | tu_00147B30's group A: the 53 untried functions under 0x200 (staging)
+
+The C unit **tu_00147B30** (0x147B30–0x14FF00, after font (a C unit) and before
+tu_0014FF00 (asm); file map: `.data` 0x362D30–0x362D80, `.rodata` 0x376D50–0x376DE8)
+has 2 of its 65 functions in C; nobody tried the rest. Work as batch 126 did for
+tu_0020ABD0 (`docs/notes/batch126.md`: copy `src/tu_00147B30.c` into your scratch
+directory at the start; the new file `staging/tu_00147B30.c` takes its types from
+it). Group A, the 53 functions under 0x200: 0x147B30 0x20, 0x147B50 0x20, 0x147B70
+0x20, 0x147B90 0x1A0, 0x147D30 0x40, 0x147D70 0x10, 0x147D80 0x1E0, 0x147F60 0x20,
+0x147F80 0x20, 0x147FA0 0x10, 0x147FB0 0x50, 0x148000 0x80, 0x148080 0x50, 0x1480D0
+0x10, 0x1482F0 0x30, 0x148320 0x20, 0x148340 0x100, 0x148440 0xC0, 0x148500 0x20,
+0x148520 0x1A0, 0x1486C0 0x80, 0x148740 0x40, 0x148780 0x40, 0x1487C0 0x30, 0x1487F0
+0x40, 0x148830 0x80, 0x1488B0 0xC0, 0x148970 0x20, 0x148990 0xA0, 0x148A30 0x40,
+0x148A70 0x60, 0x148AD0 0x90, 0x148E80 0xB0, 0x149580 0xF0, 0x149670 0x110, 0x149780
+0x140, 0x1498C0 0xA0, 0x149960 0x90, 0x1499F0 0x100, 0x149AF0 0x10, 0x14D760 0x20,
+0x14D780 0x1B0, 0x14D930 0x160, 0x14DA90 0x120, 0x14DBB0 0x1C0, 0x14DD70 0x40, 0x14F490
+0x20, 0x14F720 0x160, 0x14FBE0 0x40, 0x14FC80 0xA0, 0x14FD20 0x20, 0x14FD40 0xE0,
+0x14FE20 0xE0. Not in this group (group B, later): 0x1480E0 0x210, 0x148B60 0x260,
+0x148F30 0x650, 0x149B00 0x3C60, 0x14DDB0 0x5E0, 0x14E390 0x3C0, 0x14E750 0x370,
+0x14EAC0 0x9D0, 0x14F4B0 0x270, 0x14F880 0x360. "Draft all, compile once", smallest
+first. Run `tools/loop_guards.py --unit tu_00147B30` first. Check both ends of the
+unit as `docs/agent_brief.md` §5 says (file map: low confidence).
+
+Notes → `docs/notes/batch136.md` with the promotion list.
+Commit: `tools/commit_batch.sh staging 136 "<what>" staging/tu_00147B30.c`
+(add `staging/nonmatching/tu_00147B30` if the group has parked files).
+
+**CHECKPOINT after 135 and 136 are both ticked (every 4 batches).**
+
 ---
 
 ## Backlog (not yet queue items — the main session picks from here at a checkpoint)
@@ -288,23 +256,41 @@ Commit: `tools/commit_batch.sh staging 134 "<what>" staging/tu_00197AB0.c`
 - **Open units that are still almost all asm** (found at the checkpoint after batch 120
   with `tools/funcasm.py --unit <unit>`: units that entered the build in batch 10 for
   one or two VU0 functions and were never worked through). Functions still asm /
-  total after batch 123: tu_0027C110 96 / 97 (0xC890; about twenty 0x20–0x30 accessors
-  near 0x2876C0), tu_001E2F60 69 / 70 (items 130 / 129; group B = its 22 functions of
-  0x200 and more), tu_00147B30 63 / 65 (0x83D0; one function of 0x3C60), tu_0020ABD0
-  55 / 57 (items 126 / 125; group B = 11 functions of 0x260 and more), tu_00332E20
-  50 / 56, tu_00196E60 29 / 33 (item 131; tu_00197AB0 after it, 43 functions 0x2A70,
-  is asm and may be the same file), tu_0023C8C0 22 / 23 (item 125 takes the 12 small
-  ones), tu_00161620 21 / 22 (item 127 takes the 14 small ones), tu_002BBF00 10 / 24
-  (all large; item 129 takes four). Done: tu_001DDC50 11 / 11, tu_001F6F20 43 / 45
-  (two parked). Two ways work: a staging group of the 40–50 smallest functions and its
-  merge in the next real-build batch (124 → 123: 39 functions), and, for a unit's
-  10–15 small functions, directly in the build as a real-build item's second step
-  (batch 121: 13 of 13; batch 123: 10 of 10 plus three large ones in 3–5 runs each).
-  Order after items 125–132: tu_0027C110's small half (staging), tu_00147B30's small
-  half (staging), tu_00197AB0 (staging, with the boundary to tu_00196E60), tu_00332E20,
-  tu_001E2F60's group B and tu_0020ABD0's group B as real-build templates. Unopened:
-  tu_001DEA00 (80 functions, 0x4560, after tu_001DE8B0), tu_0024A2C0 (after
-  tu_002488C0; its func_0024A440 reads that unit's D_0059AB28).
+  total after batch 127: tu_0027C110 96 / 97 (0xC890; about seventy 0x20–0x60
+  accessors in sibling pairs 0x286FD0–0x288170, eight more under 0x200, the rest
+  0x240–0x1700), tu_00147B30 63 / 65 (items 136 / 135), tu_00332E20 50 / 56 (32 of
+  them under 0x100), tu_00258A10 43 / 88 (group 2: items 132 / 131), tu_001E2F60
+  69 / 73 (41 wait in staging for item 129; the tail and group B: item 133),
+  tu_00196E60 29 / 33 (item 131), tu_0023C8C0 10 / 23 (all 0x3F0–0xD00),
+  tu_002BBF00 10 / 24 (all large; item 129 takes four), tu_0020ABD0 8 / 57 (four
+  parked, four untried: item 135), tu_00161620 3 / 22 (large; item 135 takes two).
+  Done: tu_001DDC50, tu_001F6F20 (two parked), tu_002488C0. Two ways work: a staging
+  group of the 40–50 smallest functions and its merge in the next real-build batch,
+  and — for a unit's 10–15 small functions, and for its large ones once the small
+  ones are C — directly in the build as a real-build item's later steps (batches
+  121, 123, 125, 127: every listed function matched, 3–5 runs for the large ones).
+  Order after items 129–136: tu_0027C110's accessors and small functions (staging),
+  tu_00332E20's small functions (staging), then the unopened tu_001DEA00 (80
+  functions, 0x4560, after tu_001DE8B0) and tu_0024A2C0 (after tu_002488C0; its
+  func_0024A440 reads that unit's D_0059AB28); real-build fillers: tu_0023C8C0's and
+  tu_002BBF00's large functions, tu_001E2F60's group B.
+- From batches 125–130: parked — tu_0020ABD0 0x20B750 (78.3%: a global loaded before
+  an inline LCG), 0x20D840 (88.2%), 0x20F690 (94.2%), 0x210120 (85.9%); tu_001E2F60
+  (batch 130, in `staging/nonmatching/` until item 129) 0x1E39D0 (99.1%, argument
+  order), 0x1E4730 (95.1%, scheduling), 0x1E6640 (89.9%; 0x1E6A60 matches only with
+  its C above it), 0x1E4150 (85.4%), 0x1E4370 (70.8%, drafted only). A declaration
+  permutation run is the best first try for a register-only difference (batch 126:
+  5 of 15 fixes). Header candidates: `func_0025CD50` (SecretsScene.c and
+  tu_00161620.c declare it; a `tu_00258A10.h`), `func_0016B260` (three units), the two
+  views of the camera record (types.h `Rec0F0` / `Rec240` against tu_00161620's
+  `T161Rec` / `T161Cam`; StateBattle.c casts at its calls), Chara 0x176 (u16, read
+  through `T258_F176`), the `mode_req` inline's fourth copy (`t23_mode_req`), a header
+  for tu_0020ABD0; type conflicts left in place: `func_0020FBB0`, `func_001FC110`
+  (void in StgTexture.c, int in tu_0020ABD0.c and tu_001F6F20.c), `func_0018C740`,
+  `func_002F3990` (u8 in HorseModel.c, int in tu_001E2F60's staging file). Open: the
+  owner of D_003690F0 (`.data` 0x3690F0–0x369110, read by StateConfig and PartsSugo6).
+  Chore: `tools/check_parked.sh` reads the first number of a header that says
+  "75.5% -> 94.2%".
 - From batches 121–124: parked — tu_001F6F20 0x1F6F20 (99.0%, one `addu` operand order,
   9 runs) and 0x1F8580 (95.2%: the original reloads x and z after the `> 0` tests);
   the pair study's lever did not move tu_00300360 0x301530 (48 forms) or tu_00236970

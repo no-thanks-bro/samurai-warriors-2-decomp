@@ -105,13 +105,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 32.039% of game code in matching C (709,712 / 2,215,120 bytes; 2077 / 4974 functions), 73 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 127 (2026-12-08).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 124
-(2026-12-07: sha1 OK, 30.407%, 1955 functions, all 72 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 128
+(2026-12-08: sha1 OK, 32.039%, 2077 functions, all 73 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build:
-- `staging/tu_0020ABD0.c` (batch 126: group A of tu_0020ABD0, 40 of 44 functions match,
-  four parked in `staging/nonmatching/tu_0020ABD0/`) — queue item 125 merges it.
-- `staging/fixes/` does not exist at the moment (batch 121 applied its one file).
+- `staging/tu_001E2F60.c` (batch 130: group A of tu_001E2F60, 41 of 47 functions match,
+  six parked in `staging/nonmatching/tu_001E2F60/`; the unit runs to 0x1EA370) — queue
+  item 129 merges it.
+- `staging/tu_00197AB0.c` is being written by batch 134 (queue item 133 promotes it).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -142,9 +143,12 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (second chat of 2026-12-07): the checkpoints after batches 120 and 124 are
-done (two of at most five rounds); batches 125 (real build) and 128 (harness-only)
-are the pair that runs next.**
+**Running (second chat of 2026-12-07, into 2026-12-08): the checkpoints after batches
+120, 124 and 128 are done (three of at most five rounds); batch 134 (harness-only) is
+running, batch 129 (real build) is launched with this checkpoint, batch 132 follows
+when 134 has reported.** The 5-hour usage limit cut batches 127 and 134 off once; the
+user said "it has reset now, please continue from where you left off" in the same chat
+and both agents were resumed with `SendMessage` (playbook §5).
 The user's words at the start of this chat (2026-12-07): "I want you to continue, but
 do maximum 4 or 5 checkpoints or rounds, which with each round being 4 batches … I say
 maximum because I might say a stop when we do 3 or 4 batches, but you assume that I
@@ -158,11 +162,13 @@ unless the user names a new number.
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–120 and kept it; nothing was said about option B.
 
-- **Order from here:** `docs/queue.md` — 125 (merge tu_0020ABD0's group A, tu_0023C8C0's
-  small functions) / 126, 127 (promote group 1 of the file around tu_0025A2A0,
-  tu_00161620's small functions) / 128, **checkpoint**, 129 (merge tu_001E2F60's group
-  A, tu_002BBF00's large functions) / 130, 131 (merge group 2, tu_00196E60) / 132,
-  **checkpoint**. Next free batch number: 133.
+- **Order from here:** `docs/queue.md` — 129 (merge tu_001E2F60's group A with the unit
+  widened to 0x1EA370, tu_002BBF00's large functions) / 134 (tu_00197AB0 from scratch,
+  launched early), 131 (merge group 2 of tu_00258A10, tu_00196E60's small functions) /
+  132 (group 2 of tu_00258A10), **checkpoint**, 133 (promote tu_00197AB0, tu_001E2F60's
+  tail and group B) / 136 (tu_00147B30's group A), 135 (merge it, large functions),
+  **checkpoint — then this sitting stops with the full handoff**. Next free batch
+  number: 137.
 - Found at the checkpoint after batch 120: eleven units that are in the build since
   batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
   480 untried functions, most of them small. They are the queue's main source now
@@ -1020,6 +1026,21 @@ Reference for writing queue items (details that are not in the queue's short bac
     A, 40 of 44 MATCH, four parked (78.3–94.2%).
   - Checkpoint after batch 124 (2026-12-07): own `tools/verify.sh` PASS at 30.407%;
     queue refilled (129–132).
+
+  - Batch 125 (287d70d): tu_0020ABD0's group A merged (40 functions) and seven of its
+    larger functions MATCH (49 of 57); tu_0023C8C0's 12 small functions MATCH (13 of
+    23). 31.221%, 2014 functions.
+  - Batch 126 (3fe6034): `staging/tu_0020ABD0.c`, group A, 40 of 44 MATCH, four parked.
+  - Batch 127 (2293be8; cut off by the usage limit once and resumed): the 13 file-map
+    rows 0x258A10–0x25CDA0 merged into the unit tu_00258A10, batch 128's 45 functions
+    promoted; tu_00161620's 14 small and four larger functions MATCH (19 of 22).
+    32.039%, 2077 functions, 73 C units.
+  - Batch 128 (2dd4b84): the rows around tu_0025A2A0 are one source file (88
+    functions); `staging/tu_00258A10.c` group 1, 45 of 45 MATCH.
+  - Batch 130 (f8d96c5, reported before the checkpoint): `staging/tu_001E2F60.c`, group
+    A, 41 of 47 MATCH, six parked; the file runs to 0x1EA370 (decision in item 129).
+  - Checkpoint after batch 128 (2026-12-08): own `tools/verify.sh` PASS at 32.039%;
+    queue refilled (133–136).
 
 ## Lessons learned
 
@@ -2120,6 +2141,21 @@ Reference for writing queue items (details that are not in the queue's short bac
   fallback written into the item was not needed. (5) A harness item of 44 functions
   with four large ones at the end ran out of tool calls before the large ones: the
   large ones belong to the real-build side (point 3).
+
+- **Checkpoint after batch 128 (2026-12-08).** (1) The interval brought +1.632%
+  (30.407% → 32.039%, +122 functions) for about 0.83M agent tokens (235k / 255k /
+  207k / 132k) — the largest interval so far. (2) A real-build agent that works in a
+  unit whose small functions are C finishes its list and has budget left (batch 125
+  matched its four listed larger functions at about 135 tool calls and took three
+  more): for such units an "as budget allows" list may hold 8–10 functions in order;
+  the three-or-four-entry rule is for parked retries and for units with unknown
+  types. (3) A harness lane that would wait for a promotion gets the next item that
+  needs nothing, launched early (134 beside 127) — write such an item ahead at every
+  checkpoint. (4) One 5-hour usage window held about ten and a half batches of this
+  chat (117–127 and part of 134) with the main session on Fable; both cut-off agents
+  carried on after `SendMessage` and finished normally. (5) A row of small file-map
+  units with repeated shapes was one source file again (0x258A10–0x25CDA0, 13 rows):
+  sha1 OK at the first build of the merge.
 
 ## How to build / verify
 
