@@ -105,14 +105,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 33.228% of game code in matching C (736,048 / 2,215,120 bytes; 2196 / 4974 functions), 73 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 131 (2026-12-08).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 128
-(2026-12-08: sha1 OK, 32.039%, 2077 functions, all 73 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 132
+(2026-12-08: sha1 OK, 33.228%, 2196 functions, all 73 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build:
-- `staging/tu_001E2F60.c` (batch 130: group A of tu_001E2F60, 41 of 47 functions match,
-  six parked in `staging/nonmatching/tu_001E2F60/`; the unit runs to 0x1EA370) — queue
-  item 129 merges it.
-- `staging/tu_00197AB0.c` is being written by batch 134 (queue item 133 promotes it).
+- `staging/tu_00197AB0.c` (batch 134: 39 of 43 functions match, four parked in
+  `staging/nonmatching/tu_00197AB0/`; its own file) — queue item 133 promotes it.
+- `staging/tu_00147B30.c` (batch 136: group A, 51 of 53 functions match, two parked in
+  `staging/nonmatching/tu_00147B30/`) — queue item 135 merges it.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -144,9 +144,10 @@ Number: `tools/dk.sh ninja progress`.
 ### Running / next
 
 **Running (second chat of 2026-12-07, into 2026-12-08): the checkpoints after batches
-120, 124 and 128 are done (three of at most five rounds); batch 134 (harness-only) is
-running, batch 129 (real build) is launched with this checkpoint, batch 132 follows
-when 134 has reported.** The 5-hour usage limit cut batches 127 and 134 off once; the
+120, 124, 128 and 132 are done (four of five rounds). Of the fifth round the two
+harness batches (134, 136) have reported; the real-build batches 133 and 135 run one
+after the other, then the last checkpoint and the full handoff — nothing else is
+launched in this sitting.** The 5-hour usage limit cut batches 127 and 134 off once; the
 user said "it has reset now, please continue from where you left off" in the same chat
 and both agents were resumed with `SendMessage` (playbook §5).
 The user's words at the start of this chat (2026-12-07): "I want you to continue, but
@@ -162,13 +163,13 @@ unless the user names a new number.
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–120 and kept it; nothing was said about option B.
 
-- **Order from here:** `docs/queue.md` — 129 (merge tu_001E2F60's group A with the unit
-  widened to 0x1EA370, tu_002BBF00's large functions) / 134 (tu_00197AB0 from scratch,
-  launched early), 131 (merge group 2 of tu_00258A10, tu_00196E60's small functions) /
-  132 (group 2 of tu_00258A10), **checkpoint**, 133 (promote tu_00197AB0, tu_001E2F60's
-  tail and group B) / 136 (tu_00147B30's group A), 135 (merge it, large functions),
-  **checkpoint — then this sitting stops with the full handoff**. Next free batch
-  number: 137.
+- **Order from here:** `docs/queue.md` — 133 (promote tu_00197AB0, tu_001E2F60's tail
+  and group B), then 135 (merge tu_00147B30's group A, large functions of tu_0020ABD0 /
+  tu_00161620), **checkpoint and stop**. Written ahead for the next sitting: 137
+  (tu_00147B30's group B, tu_0023C8C0's large functions) / 138 (study: optimizer
+  pragmas and `const` tables over the parked functions), 139 / 140 (tu_0027C110's
+  accessors and small functions), 141 / 142 (tu_00332E20's small functions). Next free
+  batch number: 143.
 - Found at the checkpoint after batch 120: eleven units that are in the build since
   batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
   480 untried functions, most of them small. They are the queue's main source now
@@ -1041,6 +1042,19 @@ Reference for writing queue items (details that are not in the queue's short bac
     A, 41 of 47 MATCH, six parked; the file runs to 0x1EA370 (decision in item 129).
   - Checkpoint after batch 128 (2026-12-08): own `tools/verify.sh` PASS at 32.039%;
     queue refilled (133–136).
+
+  - Batch 129 (14fb345, 17ead2b): tu_001E2F60 widened to 0x1EA370 and its group A
+    merged (41 functions, 42 of 73); tu_002BBF00's 0x2BCC40 / 0x2BDFE0 / 0x2C1570 /
+    0x2BDA50 MATCH (a `.rodata` table declared `const`). 32.593%, 2122 functions.
+  - Batch 131 (c886ba9, b368ff2): tu_00258A10's group 2 merged (88 of 88; new
+    `include/tu_00258A10.h`); tu_00196E60 33 of 33; tu_002BBF00 0x2BD0F0 / 0x2BFA60
+    MATCH with one optimizer pragma each (20 of 24). 33.228%, 2196 functions.
+  - Batch 132 (ee6ecf1): `staging/tu_00258A10.c` group 2, 43 of 43 MATCH.
+  - Batch 134 (8a51006; cut off by the usage limit once and resumed):
+    `staging/tu_00197AB0.c` from scratch, 39 of 43 MATCH, four parked; its own file.
+  - Batch 136 (6e41f3f): `staging/tu_00147B30.c` group A, 51 of 53 MATCH, two parked.
+  - Checkpoint after batch 132 (2026-12-08): own `tools/verify.sh` PASS at 33.228%;
+    queue written ahead for the next sitting (137–142).
 
 ## Lessons learned
 
@@ -2156,6 +2170,23 @@ Reference for writing queue items (details that are not in the queue's short bac
   carried on after `SendMessage` and finished normally. (5) A row of small file-map
   units with repeated shapes was one source file again (0x258A10–0x25CDA0, 13 rows):
   sha1 OK at the first build of the merge.
+
+- **Checkpoint after batch 132 (2026-12-08).** (1) The interval brought +1.189%
+  (32.039% → 33.228%, +119 functions) for about 0.82M agent tokens; four units are
+  complete or nearly so (tu_00258A10 88 / 88, tu_00196E60 33 / 33, tu_002BBF00
+  20 / 24, tu_001E2F60 42 / 73). (2) Three levers each turned a function that was one
+  difference short into a match, and each had been tried only where it was found: an
+  optimizer pragma around one function (`opt_dead_assignments off`,
+  `opt_loop_invariants off`), a `.rodata` table declared `const`, declaration order
+  for spill slots. With 107 parked functions that is worth one sweep (item 138)
+  instead of rediscovering them unit by unit. (3) "Near copy of …" in an agent's
+  notes was wrong again (0x2BD0F0 against func_002D4CE0): the item said "check with a
+  diff before stamping" and that cost nothing — keep that wording. (4) A merge can
+  break a parked file of the same unit silently (two were found BROKEN and repaired,
+  one of them a batch late): `tools/check_parked.sh` after every merge is in the
+  items and must stay there. (5) With both lanes working inside units that are
+  already in the build, three agents at a time (one real build, two harness) ran
+  without a path conflict.
 
 ## How to build / verify
 
