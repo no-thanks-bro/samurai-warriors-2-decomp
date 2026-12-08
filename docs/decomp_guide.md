@@ -3689,6 +3689,41 @@ turning src back into its 57-line skeleton: it refuses a src with `//@` tags).
   Declare the record types as incomplete struct typedefs in the header and cast at the other
   units' calls (as with MmCam).
 
+**tu_001E2F60 group A, the event scenes' command handlers (batch 130 staging, merged in batch
+129; docs/notes/batch130.md)** - 41 functions; the merge needed no code change (the unit was
+widened to 0x1EA370 first - the rows alone, sha1 OK - then promote.py on the skeleton).
+- *`daddiu` for a call argument through store-to-load forwarding* (0x1E37F0): `o->f1C = 0x1C;
+  o->f10 = func_00217780(o->f1C << 4);` gives `daddiu a0, zero, 0x1C0`; a literal 0x1C0, `0x1C *
+  sizeof(QVec)`, casts, u8 / u16 / u64 locals and inline parameters all give `addiu`. When one
+  constant argument is `daddiu`, look for a field written just before.
+- *`int i = id;` for a u16 parameter used everywhere* (0x1E39D0): the original masks the
+  parameter once into an s-register; the u16 parameter used directly keeps the raw value in s0
+  and re-masks it at each use.
+- *A result variable with if / else-if arms* (0x1E42A0: each arm `b end` with an `addiu` constant
+  in the delay slot, the masked id as the default in v0): `int r = id; if (id == 1000) { if (D ==
+  0) r = 0x41; else r = 0x42; } else if ... return r;` with an `int` return. Direct returns give a
+  ternary shape; `u16` assignments give `daddiu`.
+- *Record pointer local for the index-first order* (0x1E4310: `sll / addu / sll` of k * 0x2C
+  before `lw D_004C7850`): `UBaseRec *r = &D_004C7850[0][k]; return r->f06;` (the direct
+  `D_004C7850[0][k].f06` loads the table first).
+- *No `andi 0xFF` on a u8 function's result* (0x1E8540): the original passes v0 unmasked to a u8
+  parameter - declare the callee `int` in this file (HorseModel.c's `u8 func_002F3990`) and read
+  it into an int local before the call.
+- *A constant loop unrolled with record 0 through `%lo` and records 1 / 2 through base
+  registers* (0x1E3230): the element pointer as a block local, `for (i = 0; i < 3; i++) { E2Link
+  *p = &D_00582630[i]; p->f8 = 0; ... }`. `D_00582630[i].f8` folds every record into `%lo`; `p[i]`
+  with an outer pointer and the pointer-increment loop stay rolled.
+- *`(t = r->f00, t[k] != NULL)`* in a "model k exists" test (0x1E6F00): f00 loaded into the lower
+  register (`addu v1, a0, v1`); `r->f00[k]`, `NULL != ...` and an int k give the swapped pair.
+- *Statement order inside a loop with a local vector* (0x1E86F0): the stores of v's init before
+  the f00 load (`v.x = ... v.w = 1.0f;` first, then `id = ...; m = ...;`), with function-level
+  locals in the order `QVec v; E2Gnd g; E2Mi *m; u16 id; int i;`.
+- *A static C callee above the caller is a prerequisite* (0x1E6A60 / 0x1E6640): the caller
+  keeps v0 across the call only when the callee's C body is above it - when the callee must be
+  parked, park the caller too (batch 80's rule, seen again).
+- Range test `(u32)(id - 0x3D) < 3` (`addiu; sltiu 3`) - the "Unsigned range tests literally"
+  rule below.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

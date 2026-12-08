@@ -19,22 +19,17 @@
    local. Next idea: index the table through a u16 local read before the record index
    (`u16 k = l->fC; ... f0[k]`), or an inline taking (record index, u16 index). */
 //@ func_001E3580 0x1e3580
+/* batch 129: the unit's own E2Link / E2Obj / D_00582670 (u8[]) are used now; the record view
+   E2Rec38 and the f8 part pointer are casts (E2Link.f8 is an int in the unit). */
 typedef struct { f32 x, y, z, w; } E2V4u;
 typedef union { f32 a[4]; Vec q; E2V4u s; } E2VU;   /* 16-aligned through Vec */
 extern E2VU D_00369060;
 extern E2VU D_00369070;
 extern E2VU D_00369080;
 typedef struct { u8 pad0[0x14]; u16 f14; } E2Part;
-struct E2Obj;
-typedef struct { struct E2Obj *f0; u8 pad4[4]; E2Part *f8; u16 fC; } E2Link;
-typedef struct E2Obj { u8 pad0[0x10]; Vec *f10; u8 pad14[8]; int f1C; u8 pad20[8]; E2Link *f28; } E2Obj;
 typedef struct { int *f0; u8 pad4[0x14]; u16 *f18; u8 pad1C[0x1C]; } E2Rec38;
-extern E2Rec38 D_00582670[];
-extern int D_0039C5C0;
 void *func_0014FBE0(int a, int k);
 void func_001E3290(E2Link *l, E2Obj *o);
-static inline E2Rec38 *e2r(void) { return &D_00582670[D_0039C5C0]; }
-static inline E2Rec38 *e2r2(int i) { return &D_00582670[i]; }
 //== best
 void func_001E3580(E2Obj *o)
 {
@@ -58,5 +53,5 @@ void func_001E3580(E2Obj *o)
     } else {
         p = &a;
     }
-    vu0ApplyMatrix(o->f10, func_0014FBE0(((E2Rec38 *)D_00582670)[D_0039C5C0].f0[l->f8->f14], 0x11), p);
+    vu0ApplyMatrix(o->f10, func_0014FBE0(((E2Rec38 *)D_00582670)[D_0039C5C0].f0[((E2Part *)l->f8)->f14], 0x11), p);
 }

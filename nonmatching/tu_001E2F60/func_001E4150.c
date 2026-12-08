@@ -1,5 +1,5 @@
 /* func_001E4150 (0x1E4150, 0x150) -- PARKED, batch 130: best 85.4% (13 bad, comp 82 vs orig 82).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001E2F60.c --variants staging/nonmatching/tu_001E2F60/func_001E4150.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E4150.c --short
    The unit-record id for a model id: 1000 -> 0x24E / 0x24F by side, 1001 -> the current
    officer's record (func_00216B70), 1002 -> 0x252; else a record whose type f06 matches a
    loaded group (D_004E5BE0.grp[4..0x6F]) is kept, else the two side records by type.

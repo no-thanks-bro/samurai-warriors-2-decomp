@@ -1,6 +1,6 @@
 /* func_001E6A60 (0x1E6A60, 0x130) -- PARKED, batch 130: 100% (MATCH) while func_001E6640 is C
    above it, 95.9% (3 bad) with func_001E6640 as asm.
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001E2F60.c --variants staging/nonmatching/tu_001E2F60/func_001E6A60.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E6A60.c --short
    Script command: reads model k and entry j, and when the command has more than two arguments
    tests the script condition (e2_cond); then func_001E6640(k, 0, j).
    Blocked by func_001E6640 (parked): the original keeps v0 alive across the call (MWCC knows

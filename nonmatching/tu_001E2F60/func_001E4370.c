@@ -1,5 +1,5 @@
 /* func_001E4370 (0x1E4370, 0x160) -- PARKED, batch 130: best 70.8% (31 bad, comp 89 vs orig 88).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001E2F60.c --variants staging/nonmatching/tu_001E2F60/func_001E4370.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E4370.c --short
    Builds part table t of weapon model j: counts the used entries of w->e[j] (from the end,
    0xFF = empty), allocates t->n records (func_00217780 + func_00118BC0 clear), func_001E3B90,
    copies id / f1 per entry, then the fC flags from w->f15[j].

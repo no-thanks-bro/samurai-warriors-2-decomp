@@ -3020,9 +3020,9 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x001E9210,0x210,mwcc,tu_001E2F60,func_001E9210,,JR,score g0/m2
 0x001E9420,0x660,mwcc,tu_001E2F60,func_001E9420,,JA,score g0/m3
 0x001E9A80,0x600,mwcc,tu_001E2F60,func_001E9A80,,JA,score g0/m3
-0x001EA080,0x250,mwcc,tu_001EA080,func_001EA080,,JR,score g0/m0 +zone
-0x001EA2D0,0x50,mwcc,tu_001EA080,func_001EA2D0,,DA,score g0/m1
-0x001EA320,0x50,mwcc,tu_001EA080,func_001EA320,,DA,score g0/m0 +zone
+0x001EA080,0x250,mwcc,tu_001E2F60,func_001EA080,,JR,score g0/m0 +zone
+0x001EA2D0,0x50,mwcc,tu_001E2F60,func_001EA2D0,,DA,score g0/m1
+0x001EA320,0x50,mwcc,tu_001E2F60,func_001EA320,,DA,score g0/m0 +zone
 0x001EA370,0xC0,mwcc,StateConfig.c,func_001EA370,,JA,score g0/m0 +zone
 0x001EA430,0x110,mwcc,StateConfig.c,func_001EA430,,JA,score g0/m1
 0x001EA540,0x40,mwcc,StateConfig.c,func_001EA540,,JA,score g0/m1

@@ -1,5 +1,5 @@
 /* func_001E6640 (0x1E6640, 0x170) -- PARKED, batch 130: best 89.9% (11 bad, comp 89 vs orig 89).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001E2F60.c --variants staging/nonmatching/tu_001E2F60/func_001E6640.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E6640.c --short
    Sets entry j of model k's current part table to a (f4) and clears f8 when the entry's fC
    flag is set; only for a valid model with flag 2. It is static in the original's sense: its
    caller func_001E6A60 (MATCH) keeps v0 alive across the call only while this body is C

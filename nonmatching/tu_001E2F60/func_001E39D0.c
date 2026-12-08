@@ -1,5 +1,5 @@
 /* func_001E39D0 (0x1E39D0, 0x1C0) -- PARKED, batch 130: best 99.1% (2 bad, comp 112 vs orig 112).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001E2F60.c --variants staging/nonmatching/tu_001E2F60/func_001E39D0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E39D0.c --short
    Picks the model instance by id (0x3C: func_001C5940; 0x3D-0x3F: func_001C5BC0; resource with
    a second model: func_001C5990; else func_001C5940; func_001C59E0 when func_00216A80 /
    func_00216AB0), then binds the resource's models and sets the used / b2 bits.

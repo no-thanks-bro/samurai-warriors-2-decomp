@@ -1,5 +1,5 @@
 /* func_001E4730 (0x1E4730, 0x1F0) -- PARKED, batch 130: best 95.1% (9 bad, comp 123 vs orig 123).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001E2F60.c --variants staging/nonmatching/tu_001E2F60/func_001E4730.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E4730.c --short
    Sets model k of the side to resource id: stores the id, func_001E39D0, then
    func_001E44D0 for both part tables (f1C = 0, 1), f1C back to 0 (1 for id 0x18).
    Decided (4 runs): the range test `(u32)(id - 0x3D) < 3` (15 -> 9 bad).
