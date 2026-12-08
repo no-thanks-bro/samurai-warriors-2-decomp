@@ -189,7 +189,12 @@ typedef struct Chara {
     u8 pad197;
     s8 b198_0 : 1;      /* 0x198 */
     s8 b198_1 : 1;      /* (SeManager.c) */
-    u8 pad199[3];
+    s8 : 6;
+    s8 b199_0 : 1;      /* 0x199 */
+    s8 b199_1 : 1;
+    s8 b199_2 : 1;
+    s8 b199_3 : 1;      /* set by tu_00161620's event camera (batch 127) */
+    u8 pad19A[2];
     s8 b19C_0 : 1;      /* 0x19C */
     s8 b19C_1 : 1;
     s8 b19C_2 : 1;
@@ -976,5 +981,10 @@ typedef struct {
 } SpbObj;
 extern SpbObj D_005F3C70;
 void func_0034CC10(int k);                  /* tu_0034CB00, asm (StatePreBattle.c, tu_0023C8C0.c) */
+
+/* batch 127, each moved from the C units' local copies (same type everywhere) */
+int func_0016B230(Chara *o);                /* tu_0016B1C0, asm: o is a player (effect.c, tu_00151020.c,
+                                               tu_001D5740.c, tu_002488C0.c, tu_00257480.c, tu_00258A10.c) */
+void func_00222FF0(int k, QVec *pos);       /* tu_00221B50, asm (tu_00257480.c, tu_00258A10.c) */
 
 #endif /* TYPES_H */

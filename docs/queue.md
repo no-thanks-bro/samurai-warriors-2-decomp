@@ -44,7 +44,7 @@ Needs: 123 and 126 ticked.
 Commit: `tools/commit_batch.sh build 125 "<what>" staging/tu_0020ABD0.c`
 (add `staging/nonmatching/tu_0020ABD0` if the group has parked files).
 
-### [ ] 127 | real build | promote the file around tu_0025A2A0 (group 1), tu_00161620's small functions
+### [x] 127 | real build | promote the file around tu_0025A2A0 (group 1), tu_00161620's small functions
 
 Needs: 125 and 128 ticked.
 

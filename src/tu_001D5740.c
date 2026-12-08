@@ -172,7 +172,6 @@ extern int D_0039C564;          /* .sbss (tu_00151020.c) */
 
 void func_002EB0E0(u8 side, int id);
 int func_00190910(QVec *pos, int k);
-int func_0016B230(Chara *o);
 void func_0016B370(Chara *o, f32 f);
 int func_00277F50(Chara *o);
 void func_0025C3B0(int k, Chara *o);

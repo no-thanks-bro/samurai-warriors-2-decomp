@@ -2886,7 +2886,6 @@ int func_001CE7B0(int p, Vec *pos, Vec *dir, int x) {
     return r;
 }
 
-int func_0016B230(Chara *o);  /* (tu_00151020.c) */
 int func_001CF3D0(int k, Vec *x);  /* (asm, parked) */
 extern u32 D_0039C51C;  /* .sbss, next of the 5 D_00524CC0 slots (func_001CE920) */
 

@@ -969,7 +969,6 @@ void func_001536F0(Chara *o) {
 }
 
 int func_0029D1A0(Chara *o, void *b);
-int func_0016B230(Chara *o);
 int func_0029D860(Chara *o, int k, f32 *out);
 void func_002AF8A0(void *pos, int a, int b, f32 f);
 

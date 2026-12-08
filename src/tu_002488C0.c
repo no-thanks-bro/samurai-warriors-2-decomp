@@ -68,7 +68,6 @@ extern T24Rec D_0059AB28[143];  /* .bss 0x59AB28 (effect.c, tu_00151020, tu_0024
 extern int D_0036C340[12];      /* .data: element code of each Atk.f12 bit */
 
 /* ---- other units ---- */
-int func_0016B230(Chara *o);                    /* tu_0016B1C0 (asm) */
 int func_001CEFA0(int id, Chara *o, int b, int c);   /* effect.c */
 int func_001CF3D0(int k, QVec *x);              /* effect.c (asm) */
 int func_00223040(int id, Chara *c, u8 k);      /* tu_00221B50 (asm) */

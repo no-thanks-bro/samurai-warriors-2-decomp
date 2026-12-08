@@ -106,11 +106,9 @@ extern const u8 D_0038AC20[];       /* func_00235B70 kind, 0x1F = none */
 extern const u8 D_0038ACB0[];       /* slot group, 0x10 = none */
 
 /* ---- other units ---- */
-int func_0016B230(Chara *o);                            /* tu_0016B1C0 */
 int func_001CF3D0(int k, QVec *x);                      /* effect.c (asm) */
 u32 *func_001D1480(u32 *p, HxFx *n, int r, f32 t);      /* effect.c (asm) */
 u32 *func_001D3470(u32 *p, int a, u32 b);               /* effect.c */
-void func_00222FF0(int k, QVec *pos);                   /* tu_00221B50 */
 int func_002ECC40(u8 k, void *m);                       /* tu_002ECBE0 */
 void func_002ECD50(int idx);                            /* tu_002ECBE0 */
 void func_002ECDB0(u32 idx, void *m);                   /* tu_002ECBE0 */

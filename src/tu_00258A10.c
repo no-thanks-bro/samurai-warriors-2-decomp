@@ -71,9 +71,6 @@ extern u8 D_0036C738[16];           /* .data 11 part ids (0x2595C0 / 0x2597B0) *
 extern u8 D_0039C128[8];            /* .sdata 7 part ids (0x25A480 / 0x25A5B0) */
 
 /* ---- other units ---- */
-int func_0016B230(Chara *o);                        /* tu_0016B1C0 (asm) */
-void func_001CE920(int id, QVec *pos, QVec *dir, int x, int o);  /* effect.c */
-void func_00222FF0(int k, QVec *pos);               /* tu_00221B50 */
 int func_00277FD0(Chara *c);                        /* tu_00277F50 (asm): level */
 
 /* clear type bit k of character c. The u32 parameter numbers k before the constant 1
@@ -848,88 +845,88 @@ static void func_0025AB50(Chara *c, T258Rec *st) {
 
 /* ---- group 2 (0x25ADF0-0x25CDA0): not decompiled yet ---- */
 
-/* func_0025ADF0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025ADF0);
 
-/* func_0025AE10: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025AE10);
 
-/* func_0025AE30: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025AE30);
 
-/* func_0025AEE0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025AEE0);
 
-/* func_0025AFA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025AFA0);
 
-/* func_0025AFC0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025AFC0);
 
-/* func_0025AFE0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025AFE0);
 
-/* func_0025B090: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B090);
 
-/* func_0025B150: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B150);
 
-/* func_0025B200: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B200);
 
-/* func_0025B2F0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B2F0);
 
-/* func_0025B310: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B310);
 
-/* func_0025B350: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B350);
 
-/* func_0025B410: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B410);
 
-/* func_0025B490: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B490);
 
-/* func_0025B500: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B500);
 
-/* func_0025B520: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B520);
 
-/* func_0025B560: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B560);
 
-/* func_0025B620: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B620);
 
-/* func_0025B690: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B690);
 
-/* func_0025B760: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025B760);
 
-/* func_0025BA30: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025BA30);
 
-/* func_0025BC30: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025BC30);
 
-/* func_0025BDC0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025BDC0);
 
-/* func_0025BE90: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025BE90);
 
-/* func_0025BF70: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025BF70);
 
-/* func_0025C020: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C020);
 
-/* func_0025C1A0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C1A0);
 
-/* func_0025C3B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C3B0);
 
-/* func_0025C4B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C4B0);
 
-/* func_0025C520: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C520);
 
-/* func_0025C5E0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C5E0);
 
-/* func_0025C710: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C710);
 
-/* func_0025C780: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C780);
 
-/* func_0025C870: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C870);
 
-/* func_0025C990: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C990);
 
-/* func_0025C9D0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025C9D0);
 
-/* func_0025CA40: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025CA40);
 
-/* func_0025CB60: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025CB60);
 
-/* func_0025CBC0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025CBC0);
 
-/* func_0025CC50: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025CC50);
 
-/* func_0025CCE0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025CCE0);
 
-/* func_0025CD50: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00258A10", func_0025CD50);

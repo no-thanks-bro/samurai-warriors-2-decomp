@@ -250,19 +250,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00250FD0,0x00254C10,.text,mwcc,tu_00250FD0,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 30 funcs
 0x00254C10,0x00257480,.text,mwcc,ItemModel.c,medium,start: gap between two bonded units; end: medium; 19 funcs; __FILE__ ItemModel.c
 0x00257480,0x00258A10,.text,mwcc,tu_00257480,low,start: gap between two bonded units; end: low; 11 funcs
-0x00258A10,0x00258DC0,.text,mwcc,tu_00258A10,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00258DC0,0x002591D0,.text,mwcc,tu_00258DC0,low,start: next to functions with no bonding evidence; end: low; 4 funcs
-0x002591D0,0x002591F0,.text,mwcc,tu_002591D0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x002591F0,0x00259330,.text,mwcc,tu_002591F0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00259330,0x002595C0,.text,mwcc,tu_00259330,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x002595C0,0x00259920,.text,mwcc,tu_002595C0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x00259920,0x00259940,.text,mwcc,tu_00259920,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x00259940,0x00259B10,.text,mwcc,tu_00259940,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00259B10,0x00259B30,.text,mwcc,tu_00259B10,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x00259B30,0x0025A0C0,.text,mwcc,tu_00259B30,low,start: next to functions with no bonding evidence; end: low; 4 funcs
-0x0025A0C0,0x0025A0E0,.text,mwcc,tu_0025A0C0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x0025A0E0,0x0025A2A0,.text,mwcc,tu_0025A0E0,low,start: next to functions with no bonding evidence; end: medium; 4 funcs
-0x0025A2A0,0x0025CDA0,.text,mwcc,tu_0025A2A0,medium,start: gap between two bonded units; end: medium; 59 funcs
+0x00258A10,0x0025CDA0,.text,mwcc,tu_00258A10,medium,merged by hand in batch 127 (were the 13 rows tu_00258A10 ... tu_0025A2A0): every function of 0x258A10-0x25ADF0 is called only by tu_0025A2A0's dispatchers or its family's wrapper; families straddle the rows; tu_0025A2A0's .data lies before the other rows' tables (docs/notes/batch128.md section Unit boundary); 88 funcs
 0x0025CDA0,0x00260250,.text,mwcc,tu_0025CDA0,medium,"start: gap between two bonded units [data interleaves: bss,data,rodata]; end: medium; 23 funcs"
 0x00260250,0x00268030,.text,mwcc,tu_00260250,medium,start: gap between two bonded units; end: medium; 16 funcs
 0x00268030,0x002691D0,.text,mwcc,tu_00268030,low,start: gap between two bonded units; end: low; 5 funcs
@@ -463,10 +451,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0036C390,0x0036C3B0,.data,mwcc,tu_0024EDC0,low,1 unit-private items in monotone chain
 0x0036C3B0,0x0036C570,.data,mwcc,tu_00250FD0,low,4 unit-private items in monotone chain
 0x0036C570,0x0036C6C0,.data,mwcc,ItemModel.c,medium,5 unit-private items in monotone chain
-0x0036C6C0,0x0036C708,.data,mwcc,tu_00257480,medium,4 unit-private items in monotone chain
-0x0036C708,0x0036C728,.data,mwcc,tu_00258A10,low,3 unit-private items in monotone chain
-0x0036C728,0x0036C738,.data,mwcc,tu_00258DC0,low,3 unit-private items in monotone chain
-0x0036C738,0x0036C750,.data,mwcc,tu_002595C0,low,1 unit-private items in monotone chain
+0x0036C6C0,0x0036C6D0,.data,mwcc,tu_00257480,medium,batch 127: ends at 0x36C6D0 (D_0036C6D0 / D_0036C6F0 are tu_00258A10's: docs/notes/batch128.md)
+0x0036C6D0,0x0036C750,.data,mwcc,tu_00258A10,medium,batch 127: tu_00258A10's .data (rows tu_00258A10 / tu_00258DC0 / tu_002595C0 joined, plus 0x36C6D0-0x36C708 from tu_00257480's row)
 0x0036C750,0x0036C7E0,.data,mwcc,tu_0025CDA0,medium,3 unit-private items in monotone chain
 0x0036C7E0,0x0036C820,.data,mwcc,tu_00277F50,low,7 unit-private items in monotone chain
 0x0036C820,0x0036C990,.data,mwcc,tu_0027B5C0,low,1 unit-private items in monotone chain
@@ -592,7 +578,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00389CB0,0x00389D10,.rodata,mwcc,tu_0024EDC0,low,3 unit-private items in monotone chain
 0x00389D10,0x00389D80,.rodata,mwcc,ItemModel.c,low,2 unit-private items in monotone chain
 0x00389D80,0x0038AD40,.rodata,mwcc,tu_00257480,medium,12 unit-private items in monotone chain
-0x0038AD40,0x0038BBE0,.rodata,mwcc,tu_0025A2A0,medium,5 unit-private items in monotone chain
+0x0038AD40,0x0038BBE0,.rodata,mwcc,tu_00258A10,medium,5 unit-private items in monotone chain
 0x0038BBE0,0x0038BC40,.rodata,mwcc,tu_0025CDA0,medium,3 unit-private items in monotone chain
 0x0038BC40,0x0038BC80,.rodata,mwcc,tu_00260250,medium,7 unit-private items in monotone chain
 0x0038BC80,0x0038BCF8,.rodata,mwcc,tu_0026A1B0,low,4 unit-private items in monotone chain
@@ -668,7 +654,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C0F0,0x0039C104,.sdata,mwcc,im_manager.c,low,3 unit-private items in monotone chain
 0x0039C104,0x0039C110,.sdata,mwcc,tu_00234E40,low,2 unit-private items in monotone chain
 0x0039C110,0x0039C128,.sdata,mwcc,DistantView.c,medium,3 unit-private items in monotone chain
-0x0039C128,0x0039C138,.sdata,mwcc,tu_0025A2A0,low,2 unit-private items in monotone chain
+0x0039C128,0x0039C138,.sdata,mwcc,tu_00258A10,low,2 unit-private items in monotone chain
 0x0039C138,0x0039C190,.sdata,mwcc,PartsSugo6.c,medium,18 unit-private items in monotone chain
 0x0039C190,0x0039C1A0,.sdata,mwcc,SceneTitle.c,low,2 unit-private items in monotone chain
 0x0039C1A0,0x0039C1A8,.sdata,mwcc,SceneCharaSel.c,low,1 unit-private items in monotone chain
@@ -720,7 +706,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C6A8,0x0039C6C0,.sbss,mwcc,tu_0024EDC0,low,2 unit-private items in monotone chain
 0x0039C6C0,0x0039C6D4,.sbss,mwcc,ItemModel.c,medium,4 unit-private items in monotone chain
 0x0039C6D4,0x0039C6F0,.sbss,mwcc,tu_00257480,medium,4 unit-private items in monotone chain
-0x0039C6F0,0x0039C6F4,.sbss,mwcc,tu_0025A2A0,low,1 unit-private items in monotone chain
+0x0039C6F0,0x0039C6F4,.sbss,mwcc,tu_00258A10,low,1 unit-private items in monotone chain
 0x0039C6F4,0x0039C700,.sbss,mwcc,tu_00278E50,low,2 unit-private items in monotone chain
 0x0039C700,0x0039C710,.sbss,mwcc,tu_0027B5C0,low,2 unit-private items in monotone chain
 0x0039C710,0x0039C718,.sbss,mwcc,SceneCharaSel.c,low,2 unit-private items in monotone chain
@@ -814,7 +800,7 @@ start,end,section,compiler,name,confidence,evidence
 0x005A1C04,0x005A2210,.bss,mwcc,tu_0024EDC0,low,6 unit-private items in monotone chain
 0x005A2210,0x005A42E0,.bss,mwcc,ItemModel.c,medium,4 unit-private items in monotone chain
 0x005A42E0,0x005A4F60,.bss,mwcc,tu_00257480,medium,4 unit-private items in monotone chain
-0x005A4F60,0x005BDC00,.bss,mwcc,tu_0025A2A0,low,2 unit-private items in monotone chain
+0x005A4F60,0x005BDC00,.bss,mwcc,tu_00258A10,low,2 unit-private items in monotone chain
 0x005BDC00,0x005BE120,.bss,mwcc,tu_0025CDA0,medium,18 unit-private items in monotone chain
 0x005BE120,0x005BE144,.bss,mwcc,tu_0027C110,low,9 unit-private items in monotone chain
 0x005BE144,0x005C1294,.bss,mwcc,tu_0028AFD0,low,43 unit-private items in monotone chain

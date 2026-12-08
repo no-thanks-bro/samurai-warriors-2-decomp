@@ -38,7 +38,7 @@
 #include "Field.h"        /* func_0018C9A0 / 0x18CB40 / 0x18CBC0 (batch 67) */
 #include "ModelManager.h" /* func_001C55F0 (batch 67) */
 #include "RelayCamera.h"  /* func_00343B20 .. func_00343F20 (batch 67) */
-#include "tu_00161620.h"  /* func_00161FA0 (batch 67) */
+#include "tu_00161620.h"  /* func_00161FA0 (batch 67), func_001645D0 (batch 127) */
 #include "DistantView.h"  /* func_0023AC90 .. func_0023BA50 (batch 67) */
 #include "ModelSugo6.h"   /* func_002E8A90 / 0x2E8CA0 / 0x2E9140 (batch 67) */
 #include "PartsSugo6.h"   /* func_00292EA0 / 0x293B20 / 0x29C000 (batch 67) */
@@ -367,7 +367,7 @@ typedef struct {
 } BtlPad;
 int func_0011BAB0(int x);                       /* abs (owner asm; im_manager.c has the same) */
 void func_002DBF60(int a, QVec *v);             /* tu_002DBD20, asm */
-void func_001645D0(Rec0F0 *r, f32 t, f32 k);    /* tu_00161620 (INCLUDE_ASM) */
+/* func_001645D0: tu_00161620.h (batch 127) */
 /* stick bytes of pad k, 0x80 = centre when the pad is not ready */
 static inline u8 btl_lx(int k)
 {
@@ -425,7 +425,7 @@ void func_001D8B50(f32 t)
                     func_002DBF60(D_004C3F50[i].f0, &v);
                 }
             }
-            func_001645D0(&D_004C3F50[i], t, 60.0f);
+            func_001645D0((T161Rec *)&D_004C3F50[i], t, 60.0f);
         }
     }
 }
@@ -938,16 +938,16 @@ void func_001DA950(void) {
 void func_001DAA90(void) {
     if (D_004E2F70[0] & 2) {
         func_0017A020((MmCam *)&D_004C4130[0], 0);
-        func_00161FA0(&D_004C3F50[0], &D_00484350[0], &D_004C4130[0]);
+        func_00161FA0((T161Rec *)&D_004C3F50[0], &D_00484350[0], (T161Cam *)&D_004C4130[0]);
         D_004C4360.b0 = 1;
         func_0017A1F0((MmCam *)&D_004C4130[0]);
         func_0017A020((MmCam *)&D_004C4130[1], 1);
-        func_00161FA0(&D_004C3F50[1], &D_00484350[1], &D_004C4130[1]);
+        func_00161FA0((T161Rec *)&D_004C3F50[1], &D_00484350[1], (T161Cam *)&D_004C4130[1]);
         D_004C45A0.b0 = 1;
         func_0017A1F0((MmCam *)&D_004C4130[1]);
     } else {
         func_00179EC0((MmCam *)&D_004C4130[0]);
-        func_00161FA0(&D_004C3F50[0], &D_00484350[0], &D_004C4130[0]);
+        func_00161FA0((T161Rec *)&D_004C3F50[0], &D_00484350[0], (T161Cam *)&D_004C4130[0]);
         D_004C4360.b0 = 1;
         func_0017A1F0((MmCam *)&D_004C4130[0]);
     }
