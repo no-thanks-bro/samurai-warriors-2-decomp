@@ -203,7 +203,6 @@ int func_001FCD00(void);                    /* StgTexture.c */
 int func_001FCE50(int a);                   /* StgTexture.c (void there; this caller sets a0 = 0) */
 void func_002050E0(Obj70 *o, f32 f);
 void func_002084D0(Obj70 *o, f32 f);
-int func_002081D0(int id);                  /* tu_00332E20.c's declaration */
 void func_002065B0(void *o, int id, void *m, f32 t);    /* tu_00332E20.c's declaration */
 void func_0024F8B0(u16 id, QVec *pos);
 void func_0024F9B0(u16 id, QVec *pos);

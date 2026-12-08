@@ -16,7 +16,6 @@
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T33Vec;
 typedef struct { u8 pad[0x54]; u16 f54; u8 pad56[0x69 - 0x56]; u8 f69; } O33;
-extern int func_002081D0(int id);
 /* timer record: f04 is read twice (the first read in the source volatile, the second plain) */
 typedef struct { u8 pad[4]; f32 f04; } T33Tm;   /* f04 NOT volatile: one read is (2026-11-28) */
 typedef struct { u8 pad[0x10]; T33Tm *f10; O33 *f14; } T33Own2;

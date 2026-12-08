@@ -1,5 +1,5 @@
 /* func_003376F0 (0x3376F0, 0x300, tu_00332E20) - PARKED, batch 142. 97.9% (5 bad, 189 / 190).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00332E20.c --variants staging/nonmatching/tu_00332E20/func_003376F0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003376F0.c
  * The update callback of class D_00399300 (T33R10.fn, time limit 0.2): four hit tests
  * (func_001FAED0) along the four sides of the object's box record (func_002081F0(o->f54): two
  * corners at 0x10 / 0x20), each a segment of 398 units 51 units outside the box, moved by the

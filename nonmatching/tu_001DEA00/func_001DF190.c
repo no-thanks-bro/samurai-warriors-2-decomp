@@ -1,5 +1,5 @@
 /* func_001DF190 (0x1DF190, 0x160, tu_001DEA00) - PARKED, batch 144. 88.6% (10 bad, 88 / 88).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001DEA00.c --variants staging/nonmatching/tu_001DEA00/func_001DF190.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001DEA00.c --variants nonmatching/tu_001DEA00/func_001DF190.c
  * The script's event camera: s->f44 += dt; while key time f44 is inside the key list of
  * s->f1C + 4, func_00147D80 fills key k (eye, at, fov, roll) into the side's camera (fov
  * scaled by 224 / 160 unless flag 4), then func_001DEA00 turns and moves it; unless flag 0x20

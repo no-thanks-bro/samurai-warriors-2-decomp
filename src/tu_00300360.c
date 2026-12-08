@@ -548,7 +548,6 @@ void func_001FA780(T305Gnd *g);             /* SecretsScene.c */
 int func_001FCD00(void);                    /* StgTexture.c */
 int func_001FCE50(int a);                   /* StgTexture.c (void there; this caller sets a0 = 0) */
 void func_002050E0(Obj70 *o, f32 f);
-int func_002081D0(int id);                  /* tu_00332E20.c's declaration */
 void func_0024F8B0(u16 id, QVec *pos);
 void func_0024F9B0(u16 id, QVec *pos);
 void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */

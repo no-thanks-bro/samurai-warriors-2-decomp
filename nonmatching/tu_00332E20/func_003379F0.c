@@ -1,5 +1,5 @@
 /* func_003379F0 (0x3379F0, 0x310, tu_00332E20) - PARKED, batch 142. 97.9% (4 bad, 191 / 193).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00332E20.c --variants staging/nonmatching/tu_00332E20/func_003379F0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003379F0.c
  * The update callback of class D_00399308 (T33R10.fn, time limit 0.5): a row of hit tests
  * (func_001FAED0) along the longer horizontal side of the object's box record: the segment is
  * set 101 units outside the box, the step count comes from sqrt(298^2 - (202 + side)^2), the

@@ -24,6 +24,7 @@
 #include "ev_config.h"      /* func_00216A80 / 0x216AB0 */
 #include "tu_00196E60.h"    /* func_00197370, func_001973E0 */
 #include "ModelManager.h"   /* D_00515060, func_001C5A30 / 0x1C5A80 / 0x1C5AD0 / 0x1C5B20 */
+#include "tu_001E2F60.h"    /* the unit's own functions other units call */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct Obj1E8 { u8 pad[0x10]; Vec f10; } Obj1E8;
@@ -1336,7 +1337,7 @@ void func_001E91C0(void) {
 /* per frame: the models with flag 2 - the 0x3D..0x3F kinds through func_001E7040, the rest
    once (flag 0x80) set up with func_001E73A0 and their animation primed */
 //@ func_001E9210 0x1E9210
-void func_001E9210(void) {
+void func_001E9210(void *s) {
     u16 k;
     for (k = 0; k < E2_SET->n; k++) {
         if (E2_VALID(k) ? E2_SET->f24[k] & 2 : 0) {

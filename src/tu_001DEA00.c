@@ -1,4 +1,5 @@
-/* tu_001DEA00: 0x1DEA00-0x1E2F60 (80 functions). Staging file (batch 144), written from scratch.
+/* tu_001DEA00: 0x1DEA00-0x1E2F60 (80 functions). Written from scratch in staging (batch 144),
+   promoted in batch 143 (docs/notes/batch144.md, docs/notes/batch143.md).
    The battle's event scripts: two script states (TdeScr, 0x60; tu_001DDC50.c's TdcSide,
    D_00581DA0[2]) run the command list of an event block side by side (side index
    D_0039C5C0 = 0 / 1). A command is a word "next offset" from the block start, a class byte,
@@ -37,6 +38,8 @@
 #include "SecretsScene.h"   /* func_001FA700 */
 #include "ObjAction.h"      /* func_002BB340 */
 #include "font.h"           /* D_0047C0C0 / C4, func_001475B0 */
+#include "tu_00258A10.h"    /* func_0025CB60 */
+#include "tu_001E2F60.h"    /* func_001E9210 */
 
 /* ---- types ---- */
 
@@ -172,7 +175,6 @@ extern int D_004E2FB4[];            /* .bss game state word */
 /* ---- functions of other units ---- */
 
 u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);   /* tu_001DE8B0 (asm): read one argument */
-f32 func_001DE990(u8 *cmd);                          /* tu_001DE8B0 (asm): a command's start time */
 void func_00147D80(TdeEvCam *e, TdeKey *k, f32 t);   /* tu_00147B30 */
 void func_00221300(f32 *r, f32 *g, f32 *b, f32 *a);  /* StgAmbient.c */
 void func_00221330(f32 r, f32 g, f32 b, f32 a);      /* StgAmbient.c */
@@ -182,7 +184,6 @@ void func_002207E0(void);                            /* StgAmbient.c */
 u64 *func_00105270(void);                           /* tu_00105100: an A+D packet (im_manager.c) */
 u8 *func_00217780(u32 size);                         /* ev_config.c: allocate from the event heap */
 void *func_00217320(void);                           /* ev_config.c */
-void *func_0025CB60(void *x, u8 v, u8 k);            /* tu_00258A10.c (void there) */
 void *func_0014FBE0(void *mdl, u8 k);                /* tu_00147B30 (asm): bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */
 int func_001DE9D0(int n);                            /* tu_001DE8B0 (asm) */
 int func_0019CDF0(int a);                            /* cmnparts.c */
@@ -206,7 +207,6 @@ u16 func_001E8AF0(u16 k);
 f32 func_001E8B30(u16 k);
 void func_001E8BE0(TdeScr *s);
 void func_001E91C0(void);
-void func_001E9210(TdeScr *s);
 void func_001E9420(TdeScr *s, f32 dt);
 void func_001E9A80(TdeScr *s);
 void func_001EA080(TdeScr *s);
@@ -434,7 +434,8 @@ void func_001DF0C0(TdeScr *s) {
 TDE_DISPATCH(func_001DF140, D_00368EA0, 6, 5)
 
 /* the event camera of the script: key at time f44 */
-/* func_001DF190: asm -- PARKED 88.6%, v0 for v1 in the key block, staging/nonmatching/tu_001DEA00/func_001DF190.c */
+/* func_001DF190: NON-MATCHING (88.6%, v0 for v1 in the key block), best attempt in nonmatching/tu_001DEA00/func_001DF190.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001DF190);
 
 //@ func_001DF2F0 0x1DF2F0
 void func_001DF2F0(TdeScr *s) {
@@ -641,7 +642,7 @@ void func_001DF8F0(void) {
     }
 }
 
-/* func_001DFAB0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001DFAB0);
 
 /* the side's two effect textures (effect.c's D_0057E1B0 slots: side 0 = 0 / 2, side 1 = 1 / 3);
    the second one is the stage kind's (D_004E2DC0 3 / 2 / else = third / second / first
@@ -1339,7 +1340,7 @@ void func_001E21C0(TdeScr *s) {
     s->f00 &= ~1;
 }
 
-/* func_001E21E0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001E21E0);
 
 //@ func_001E2590 0x1E2590
 void func_001E2590(TdeScr *s, u8 *b) {

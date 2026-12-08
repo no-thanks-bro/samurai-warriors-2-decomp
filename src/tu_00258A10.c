@@ -1668,12 +1668,13 @@ void func_0025CA40(Chara *c) {
 }
 
 //@ func_0025CB60 0x25cb60
-void func_0025CB60(int x, u8 v, u8 k) {
-    T258Fx *f = (T258Fx *)func_001CF000(0xF0, x, k, 0x80000001);
+void *func_0025CB60(void *x, u8 v, u8 k) {
+    T258Fx *f = (T258Fx *)func_001CF000(0xF0, (int)x, k, 0x80000001);
     if (f != NULL) {
         f->f105 = v;
         f->f34 &= ~1;
     }
+    return f;
 }
 
 //@ func_0025CBC0 0x25cbc0

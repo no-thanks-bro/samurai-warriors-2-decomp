@@ -55,7 +55,7 @@ declaration that tu_00332E20.c uses.
 
 Commit: `tools/commit_batch.sh build 141 "<what>"`.
 
-### [ ] 143 | real build | merge tu_00332E20's group and the new unit tu_001DEA00
+### [x] 143 | real build | merge tu_00332E20's group and the new unit tu_001DEA00
 
 Needs: 141, 142 and 144 ticked.
 

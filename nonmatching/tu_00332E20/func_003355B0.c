@@ -1,5 +1,5 @@
 /* func_003355B0 (0x3355B0, 0x280, tu_00332E20) - PARKED, batch 142. 96.9% (5 bad, 160 / 160).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00332E20.c --variants staging/nonmatching/tu_00332E20/func_003355B0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003355B0.c
  * Spawns the object's flying parts (class D_00399020 = func_003335A0 ...): an effect at the
  * object (func_001776A0 / func_001B3410 with the 0x48-byte record k of D_0039C4F0 + 0x10), then
  * per entry of the object record a part task whose velocity points away from o + 0x40

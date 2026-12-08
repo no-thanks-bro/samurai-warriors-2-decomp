@@ -125,7 +125,6 @@ void func_00105DD0(u64 *h);
 void *func_00105F20(void);
 void func_00144060(void *a, void *b, int n);
 void func_00228140(Mgr *m);
-f32 func_001DE990(void);
 void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 void func_002281B0(Rec *r, void *src);
 void func_001057D0(void *h, int k);
@@ -1678,7 +1677,7 @@ static inline void scr_go(Scr *s, u8 *p) {
 void func_0022A880(Scr *s) {
     while (s->f08[4] != 0xFF) {
         if (scr_wait(s->f08[4], s->f08)) {
-            if (s->f20 < func_001DE990()) {
+            if (s->f20 < func_001DE990(s->f08)) {
                 return;
             }
         }
@@ -1707,7 +1706,7 @@ void func_0022A9D0(Scr *s) {
     while (s->f08[4] != 0xFF) {
         int op;
         if (scr_wait(s->f08[4], s->f08)) {
-            s->f20 = func_001DE990();
+            s->f20 = func_001DE990(s->f08);
         }
         op = s->f08[5];
         if (op == 5 || op == 20 || op == 16 || op == 11) {

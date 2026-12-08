@@ -723,6 +723,9 @@ void func_00341980(SecHit *h, int a);   /* (SecretsScene.c, StgTexture.c) */
  * entry count u16 at 0x4 and entry list at 0x30 (StgTexture.c Rec2081F0), two vectors at
  * 0x10 / 0x20 (ObjAction.c), 0x30 / 0x40 (tu_00332E20.c) */
 void *func_002081F0(u16 id);
+/* tu_002081B0: the record key of object id (tu_00332E20.c, tu_00300360.c; batch 143). u16:
+ * tu_00332E20 0x334DF0 / 0x336E60 need it (an `int` parameter adds an andi) */
+int func_002081D0(u16 id);
 /* the record's entry list view (StgTexture.c, tu_00332E20.c): func_002082B0 = next entry */
 typedef struct {
     u8 pad0[4];
@@ -731,6 +734,11 @@ typedef struct {
     u16 e[1];           /* 0x30 first entry (u16 id first) */
 } Rec2081F0;
 u16 *func_002082B0(u16 *e);
+
+/* tu_001DE8B0 (asm; batch 143): the start time of an event / script command (its first
+ * b-stream argument, read with func_001DE8F0). im_manager.c and tu_001DEA00.c pass the
+ * command (im_manager.c's two callers had `(void)`: a0 already held it - same code) */
+f32 func_001DE990(u8 *cmd);
 
 int func_002EACD0(int id, int a, void *pos);    /* sound at a position (returns a handle, 0x107 = none; func_00156AF0) (tu_00151020.c, tu_00332E20.c) */
 

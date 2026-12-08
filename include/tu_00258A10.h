@@ -20,7 +20,7 @@ void func_0025C870(Chara *c, u8 k);
 void func_0025C990(Chara *c);
 void func_0025C9D0(Chara *c, u8 k);         /* (tu_00151020.c had `int k`) */
 void func_0025CA40(Chara *c);
-void func_0025CB60(int x, u8 v, u8 k);
+void *func_0025CB60(void *x, u8 v, u8 k);   /* returns the effect record (tu_001DEA00.c keeps it; batch 143) */
 void func_0025CBC0(u8 ch, u8 k);            /* (tu_002488C0.c) */
 void func_0025CC50(Chara *c);
 void func_0025CCE0(void);
