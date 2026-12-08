@@ -4203,6 +4203,10 @@ unit stays an extern), sha1 OK at the first build.
   s1; ours the other way): `u16 k;` declared at function scope, `k = func_002081D0(id);` in
   the block, and the rest (from `T33A50 a = {0};` on) in an inner block - C89 allows no
   declaration after the assignment (0x333950).
+- (batch 143) *`lwc1 a; abs.s; lwc1 b; abs.s` (the second load after the first abs.s)*: a
+  `__volatile__` abs.s inline (`t33_fabs`); the non-volatile one hoists the second `lwc1`
+  above the first `abs.s` (0x334550, 99.8% -> MATCH). The sibling of a matched function: copy
+  its whole form first - 0x334550 (0x880) was 99.8% at the first compile from 0x333950's.
 
 **tu_001DEA00, the battle's event scripts (batch 144 staging, promoted in batch 143;
 docs/notes/batch144.md)** - 77 of 80 functions C, `.rodata` 0x37AF50-0x37AFA0 (a jump table

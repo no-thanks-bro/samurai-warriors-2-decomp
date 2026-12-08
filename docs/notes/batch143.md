@@ -21,7 +21,9 @@ Queue item 143.
   the parked func_001DF190 is left), tu_00332E20's **0x3340F0 and 0x335A50 MATCH** (46 of 56
   C), **0x3372D0 parked at 98.1%** - and a **unit boundary finding**: tu_00332E20 starts at
   0x332310, not 0x332E20 (section "Unit boundary"; `NEEDS FABLE`). Then beyond the list
-  **0x3368A0 (0x4B8) and 0x333950 (0x778) MATCH** (48 of 56 C).
+  **0x3368A0 (0x4B8), 0x333950 (0x778) and 0x334550 (0x880) MATCH** (49 of 56 C; still asm:
+  0x335FE0 (needs the boundary), 0x335830 / 0x335220 / 0x3355B0 / 0x3372D0 / 0x3376F0 /
+  0x3379F0 parked).
 - Guide: §4 headers table (types.h, tu_00258A10.h rows, the new tu_001E2F60.h row), §6 the two
   blocks "tu_00332E20's functions under 0x400" and "tu_001DEA00, the battle's event scripts"
   (batch 142's and 144's idioms).
@@ -89,6 +91,7 @@ After the item's list (budget left, batch 139's precedent), tu_00332E20's next t
 |---|---|---|---|
 | tu_00332E20 0x3368A0 | 0x4B8 | 4 (12 + 25 + 16 + 2 forms) | sparks of class D_00398FE0 (new record type T33Spk): `D_00399324` as an array (a plain `extern f32` is gp-relative: 85.4% -> 98.7%), the copy of the scratchpad vector 0x700000C0 as `vu0CopyVector(&v, ...)` (it stores through a1 = `&v`), the two axis pointers as `f32 *p[2]` (on the stack), the random value as the inline `t33_sgn()` = `2 * ((rand % 361) / 360) - 1`; t33_rand moved above it (no code change) |
 | tu_00332E20 0x333950 | 0x778 | 5 (2 + 16 + 5 + 5 + 4 forms, 95.4% at the first) | the start of class D_00399040 (T33Swing; T33A40 / T33Swing / T33BoxP moved above it, T33Swing.f40 named): loads `tgt` before `pos`, loop locals `u16 *e; int cnt; u32 i;`, `u16 k;` at function scope with `T33A50 a = {0};` in an inner block (id s0 / k s1), and `func_00301D80(&d, &r)` - the callee (tu_00300360's point-to-box distance) takes the point too, which made the ApplyMatrix before it use a1 |
+| tu_00332E20 0x334550 | 0x880 | 2 (2 + 2 forms, 99.8% at the first) | the start of class D_00399070 (T33Gate, moved above it; argument T33A70 = func_00336DB0's int[2]), 0x333950's form: vu0InversMatrix of the object, the axis by `!(|l.x| < |l.z|)` with nested `!(l.x <= 0.0f)` tests, the body's T33Prm read from `.rodata` D_00399090.. (`extern const`); the last 2 bad were the `lwc1` of the second `abs.s` operand scheduled above the first - a `__volatile__` abs.s inline (t33_fabs) keeps it after |
 
 ### Parked
 

@@ -696,15 +696,6 @@ void func_00334510(void) {
     p->next = NULL;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00334550);
-
-//@ func_00334DD0 0x334DD0
-void func_00334DD0(T33Own *w) {
-    T33RC0 *p = w->f10;
-    p->next = D_0039C7DC;
-    D_0039C7DC = p;
-}
-
 /* the data of class D_00399070 (a swinging part: a gate or door wing, 0xC0, free list
    D_0039C7DC); the free list's next pointer is at 0xBC (T33RC0) */
 typedef struct {
@@ -721,6 +712,191 @@ typedef struct {
     f32 fB0;            /* 0xB0 time */
     T33Vec *fB4;        /* 0xB4 the hinge axis */
 } T33Gate;
+
+/* the argument of class D_00399070 (func_00336DB0's int[2]): the target point, the hit's origin */
+typedef struct { T33Vec *f0; T33Vec *f4; } T33A70;
+
+extern T33A50 D_0039C2B0;           /* .sdata: the argument of the parts (prm, entry) */
+extern void *const D_00399098;      /* .rodata: the material of the body */
+extern void **const D_0039909C;     /* .rodata: the body's callbacks */
+extern const f32 D_00399090;        /* .rodata: the gravity (D_00399090 .. 0x39909C: a T33Prm) */
+
+/* |x| (volatile: the second operand's lwc1 stays after the first abs.s) */
+static inline f32 t33_fabs(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* the start of class D_00399070 (a T33Gate from the free list D_0039C7DC): the wing turns about
+   the object's x or z axis, the one the hit's origin is less in line with (in the object's
+   space, from the pivot); the entries in front of the hit plane and above the target fly off
+   (class D_00399020), the others stay on (f44). func_00333950's sibling */
+//@ func_00334550 0x334550
+T33Gate *func_00334550(T33Own *w, T33A70 *g) {
+    T33Mat inv;
+    T33Mat u;
+    T33Vec l;
+    T33Vec wv;
+    T33Vec d;
+    T33Vec sv;
+    T33Vec q;
+    T33Vec tmp;
+    T33Vec u2;
+    T33Vec e;
+    T33Vec t;
+    T33Vec r;
+    T33Vec dv;
+    T33Vec s1;
+    T33Vec s2;
+    T33Vec n;
+    T33Vec nx;
+    T33Phys c;
+    T33Vec v;
+    T33Mat m;
+    T33Vec q2;
+    T33Gate *p = (T33Gate *)D_0039C7DC;
+    T33Vec *pos;
+    T33Vec *tgt;
+    if (p != NULL) {
+        D_0039C7DC = ((T33RC0 *)p)->next;
+    }
+    tgt = g->f0;
+    pos = g->f4;
+    if (p != NULL) {
+        O33 *o = w->f14;
+        u16 id = o->f54;
+        u16 k = func_002081D0(id);
+        T33A50 a = D_0039C2B0;
+        T33BoxP *h0;
+        Rec2081F0 *h;
+        T33Vec *ax;
+        f32 s;
+        f32 dist;
+        u16 *ee;
+        int cnt;
+        u32 i;
+        u32 mask;
+        h0 = func_002081F0(id);
+        h = func_002081F0(k);
+        s = o->f50;
+        vu0InterVector(&p->f50, &h0->lo, &h0->hi, 0.5f);
+        vu0SubVector(&d, &h0->hi, &h0->lo);
+        vu0InversMatrix(&inv, o);
+        vu0SubVector(&inv.r[3], &inv.r[3], &p->f50);
+        inv.r[3].w = 1.0f;
+        vu0ApplyMatrix(&l, &inv, pos);
+        vu0CopyVector(&e, (void *)0x70000030);
+        e.y = p->f50.y;
+        if (!(t33_fabs(l.x) < t33_fabs(l.z))) {
+            e.z = p->f50.z;
+            ax = (T33Vec *)o + 2;
+            if (!(l.x <= 0.0f)) {
+                e.x = h0->lo.x;
+                vu0CopyVector(&nx, o);
+            } else {
+                e.x = h0->hi.x;
+                vu0ScaleVector(&nx, o, -1.0f);
+            }
+        } else {
+            e.x = p->f50.x;
+            ax = (T33Vec *)o;
+            if (!(l.z <= 0.0f)) {
+                e.z = h0->lo.z;
+                vu0CopyVector(&nx, (T33Vec *)o + 2);
+            } else {
+                e.z = h0->hi.z;
+                vu0ScaleVector(&nx, (T33Vec *)o + 2, -1.0f);
+            }
+        }
+        p->fB4 = ax;
+        vu0ApplyMatrix(&t, o, &e);
+        e.y += func_001FA700(&t) - t.y;
+        vu0SubVector(&p->f60, &e, &p->f50);
+        vu0ApplyMatrix(&wv, o, &p->f50);
+        dist = vu0InnerProduct(&nx, &wv);
+        vu0ScaleVector(&sv, (void *)0x70000010, s);
+        func_003008A0(&q, &sv);
+        vu0CopyVector(&p->f70, &wv);
+        vu0CopyVector(&p->f80, &q);
+        vu0CopyVector(&p->f90, (void *)0x700000C0);
+        vu0CopyVector(&p->fA0, (void *)0x700000C0);
+        vu0SubVector(&dv, tgt, pos);
+        dv.y = 0.0f;
+        vu0Normalize(&n, &dv);
+        vu0ScaleVectorXYZ(&s1, &n, 25000.0f);
+        vu0ScaleVectorXYZ(&s2, &nx, 0.0f);
+        c.pos = &p->f70;
+        c.box = &h0->lo;
+        c.f118 = D_00399098;
+        c.fn = D_0039909C;
+        c.f124 = 0.0f;
+        c.f120 = D_00399090;
+        c.f12C = 0;
+        func_003006E0(&c, &c.m40, c.pos + 1);
+        vu0SubVector(&r, tgt, &p->f50);
+        func_00301810(&c, (void *)0x700000C0, &s2);
+        {
+            f32 f;
+            f = vu0InnerProduct(&p->fA0, ax);
+            vu0ScaleVectorXYZ(&p->fA0, ax, f);
+            f = vu0InnerProduct(&p->f90, ax);
+            vu0ScaleVectorXYZ(&tmp, ax, f);
+            vu0SubVector(&p->f90, &p->f90, &tmp);
+        }
+        vu0ApplyMatrix(&u2, &c, &p->f60);
+        func_00301760(&c, &u2);
+        mask = 0;
+        for (i = 0, cnt = h->f4, ee = h->e; i < cnt; i++, ee = func_002082B0(ee)) {
+            T33Vec *bx = func_002106B0(*ee);
+            if (bx != NULL) {
+                f32 hgt = bx[1].y - bx[0].y;
+                func_00332E70(ee, func_0024F210(o, i), &m);
+                vu0AddVector(&v, (u8 *)ee + 0x10, &m.r[3]);
+                v.w = 1.0f;
+                vu0ApplyMatrix(&v, o, &v);
+                if (vu0InnerProduct(&nx, &v) >= dist - 100.0f && v.y + 0.5f * hgt >= tgt->y) {
+                    T33R50 *rr;
+                    a.f4 = ee;
+                    rr = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                    if (rr != NULL) {
+                        func_00300980(&q2, &m);
+                        vu0CopyVector(&rr->f10, &v);
+                        func_003004E0(&rr->f20, &q, &q2);
+                        vu0CopyVector(&rr->f30, (void *)0x700000C0);
+                        vu0CopyVector(&rr->f40, (void *)0x700000C0);
+                        c.pos = &rr->f10;
+                        c.box = bx;
+                        c.f12C = 0;
+                        func_003006E0(&c, &c.m40, c.pos + 1);
+                        vu0SubVector(&r, tgt, &rr->f10);
+                        ((T33PhysFn)c.fn[3])(&c, &n, &r);
+                        func_00301810(&c, &r, &s1);
+                    }
+                } else {
+                    mask |= 1 << i;
+                }
+            }
+        }
+        p->fB0 = 0.0f;
+        p->f40 = 0.8f;
+        p->f44 = mask;
+        func_00301A30(&p->f70, (T33Mat *)p);
+        vu0UnitMatrix(&u);
+        vu0SubVector(&u.r[3], &u.r[3], &p->f50);
+        u.r[3].w = 1.0f;
+        vu0MulMatrix(p, p, &u);
+    }
+    return p;
+}
+
+//@ func_00334DD0 0x334DD0
+void func_00334DD0(T33Own *w) {
+    T33RC0 *p = w->f10;
+    p->next = D_0039C7DC;
+    D_0039C7DC = p;
+}
+
 extern T33A50 D_0039C2B8;           /* .sdata: the argument of the parts (prm, entry) */
 extern u8 D_00399060[];             /* .rodata: the material of the body */
 extern void *D_00398FD0[];          /* .rodata: the body's callbacks */
