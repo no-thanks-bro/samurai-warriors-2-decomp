@@ -82,7 +82,7 @@ has parked files).
 
 ## Harness-only lane
 
-### [ ] 142 | harness-only | tu_00332E20's functions under 0x400 (staging)
+### [x] 142 | harness-only | tu_00332E20's functions under 0x400 (staging)
 
 The C unit **tu_00332E20** (0x332E20–0x337D30; file map: `.data` 0x36E650–0x36E7C0,
 `.rodata` 0x398FD0–0x399400, `.sdata` 0x39C2B0–0x39C2F0, `.sbss` 0x39C7D8–0x39C7F0,
