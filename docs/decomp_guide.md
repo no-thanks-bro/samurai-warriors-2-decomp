@@ -4068,7 +4068,7 @@ the first build.
   constants as call arguments (`func_00288060(2, 1)` takes a0 / a1 from the compare registers).
 
 **tu_0027C110's event steps (batch 139; docs/notes/batch139.md)** - 0x280D60, 0x2845C0, 0x286890,
-0x286AE0, 0x286D40 MATCH (77 of 97).
+0x286AE0, 0x286D40, then 0x285940, 0x284800, 0x284BE0 MATCH (80 of 97; 0x285670 parked).
 - *A constant table offset kept in the load's displacement* (`addu v1, base, k*3; lbu v1,
   0x77E(v1)` where ours had `lui/addiu %lo(D_0038C9F0 + 0x77E)` and `lbu 0(v1)`): a **cast
   view** `((T27HomeTbl *)D_0038C9F0)->h[k].big` (struct `{ u8 pad[0x77E]; T27Home h[1]; }`)
@@ -4090,6 +4090,34 @@ the first build.
 - *Four stores of one block in the wrong order*: a `//%%perm` run over the statements found
   the original's order (DF0, E38, E34, E32 in 0x286890); its sibling 0x286AE0 then matched at
   once with the same order.
+- *A bit-field store written before a plain store comes out after it*: the plain `sh` is
+  hoisted, the bit-field's `and / or` and `sb` stay late (often the delay slot of the next
+  `jal`). `D.b2 = 1; T[0] = 0x168;` gave the original's `sh; and; or; jal; sb` (0x284800);
+  the other order keeps the `sh` but moves the constant / base registers. 0x284BE0's four
+  stores: bit-field, then the three plain ones (a 24-perm run).
+- *A global read before a call and read again after it*: MWCC reuses the first load (kept in
+  an s-register) when the callee is a function of the same file that writes no memory
+  (func_00288170 returns a table field). The original loads it again: read it the second time
+  through the byte's own label (`D_005C1281[0]`, the same address as `D_005C127A.f07`), a
+  different object for MWCC (0x284BE0). Changing that callee's return type from `u16` to `int`
+  (the callee's code is the same `lhu`) removed an `andi 0xFFFF` at the caller.
+- *A loop over the five pads that recomputes `k * 0x68`*: types.h's `padn_trig(k)` in a loop
+  walks a pointer IV (`addiu a0, 0x68`); a copy with `&D_0043FA00[(u32)k]` / `D_0043FA00[(u32)k]
+  .trig` (t27_padok / t27_padtrig) recomputes it as the original does (0x284800, 0x284BE0; the
+  `(u32)i` rule).
+- *`bgtz x; ...; li 1` then `andi 0xFFFF` in both arms* = `(u16)T27_MIN(1, x)` (`1 > x ? x : 1`,
+  the 1 taken from the case compare's register); `D[0] -= (u16)T27_MIN(1, D[0]);` counts a u16
+  timer down to 0.
+- *Reconfirmed*: `if (f(i)) { ...; break; }` in a counted loop materialises the test (`sltu;
+  xori; bnez next`) while `if (f(i)) break;` with an empty body does not (0x284800, the Weapon
+  rule); `for (i = 0; i <= 8; i++)` for `slti at, s0, 9` in a loop with calls; `if (k >= 4) c =
+  4; else c = tbl[k];` for the constant arm first; `int j = T27_CUR;` with a `u8` inline and an
+  `int` inline makes the caller compute the record address twice (0x285940, as 0x285C70).
+- *`return 4;` right after an `== 4` compare* reuses the compare's register: `b epilogue + 4;
+  ld ra` with v0 still 4, no special spelling (0x285940).
+- *Float zero stores*: `p->v.x = 0.0f;` is `sw zero`; a local `f32 z = 0.0f;` stored four
+  times is `mtc1 zero; swc1` x4 in order; a chained `a = b = c = d = 0.0f;` stores backwards
+  (the parked 0x285670).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

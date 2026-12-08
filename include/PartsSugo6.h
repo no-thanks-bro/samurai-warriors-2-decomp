@@ -8,5 +8,7 @@
 void func_00292EA0(void);
 void func_00293B20(void);
 void func_0029C000(void);
+void func_0029BC70(void);   /* (batch 139, tu_0027C110.c) */
+void func_0029BCF0(void);   /* (batch 139, tu_0027C110.c) */
 
 #endif /* PARTSSUGO6_H */

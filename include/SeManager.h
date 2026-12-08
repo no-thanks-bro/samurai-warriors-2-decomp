@@ -28,5 +28,7 @@ int func_00244140(int a, int b);
 void func_00244E70(void);
 /* (batch 125, tu_0023C8C0.c) */
 void func_00244F10(int on);
+/* (batch 139, tu_0027C110.c) */
+int func_00244500(void);
 
 #endif /* SEMANAGER_H */
