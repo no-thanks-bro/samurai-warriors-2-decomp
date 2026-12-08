@@ -5,7 +5,8 @@
 - **Step 1, tu_00147B30 group B (the six functions under 0x400):** 5 MATCH (0x1480E0,
   0x148B60, 0x14F4B0, 0x14E390, 0x14E750), 1 parked (0x14F880, 81.2%). The unit is now
   58 of 65 C; the whole unit matches (58/58 in the harness).
-- **Step 2, tu_0023C8C0's large functions:** see the section below.
+- **Step 2, tu_0023C8C0's large functions:** 0x23F910, 0x23DDD0, 0x23E200, 0x23EB00 MATCH
+  (1 / 4 / 1 / 2 runs); the unit is 17 of 23 C (17/17 in the harness).
 
 ## Step 1: per function
 
@@ -23,6 +24,40 @@ for the root), T147Buf `f0` = time, `f4` = length of the blend, T147Res `f0C / f
 width / height. `func_0014DDB0` got a prototype (`(T147Inst2 *, T147Anm *, int k, int flag,
 f32 x, f32 u, f32 v0, f32 v1, f32 w0, f32 w1)`, from 0x14E390's calls). The unused helper
 `t147_wrap` (ModelManager's wrap_pi form) was dropped: `wrap_h` from vu0.h is the right one.
+
+## Step 2: per function (tu_0023C8C0)
+
+| address | size | runs | result | what made it match |
+|---|---|---|---|---|
+| 0x23F910 | 0x3F0 | 1 | MATCH | as drafted: the 0x23E660 pad branch with `pad1_rep()` too, a number cursor (0..39, 0xFF = the tens field kept in D_0059AA76); `% 10` gives `div`, `/ 10` the multiply |
+| 0x23DDD0 | 0x430 | 4 | MATCH | the materialised `(D_004E2F70[0] & 2) && D_0059AA84[p]` as an inline returning int (`t23_waiting`; the `&&` in the `if` or as `!= 0` forms branch directly); `*c > 2` for `slti at; bnez` (`*c >= 3` gave `slti v0`); the 0x800 arms joined, then `return 1` |
+| 0x23E200 | 0x460 | 1 | MATCH | `switch (D_0059AA74[p] + 7)` (the cursor plus 7 is the item); `t23_quit()` inline for the three "mode 10, page 0xB" exits; the 0x800 test as `if (*c + 7 != 10) {...} else {quit}` |
+| 0x23EB00 | 0x490 | 2 | MATCH | StatePreBattle.c func_00231540's code (the sibling) on this unit's team record D_0059A5E0; `#include "macros.h"` (see below); const pointers in the order o, t, s; the volatile kind read |
+
+**The unit did not include macros.h.** Run 1 of 0x23EB00 had k and trig in s-registers and
+one instruction more: `MIN(c, 11)` without macros.h is an implicitly declared function call
+(MWCC accepts it without a word). Including macros.h fixed it at once; the unit's other
+functions still match.
+
+New in the unit: `T23Team` (the team record D_0059A5E0, StatePreBattle.c's SpbTeam layout with
+Unit88 pointers) and `T23PlF` (D_0058DBA0's 0x290 records, bit 2 of 0x283), the externs
+D_0059A5E0, D_0059AA60, D_0059AA74, D_0059AA76..79, D_003890B4, and the helpers `t23_waiting`
+and `t23_quit`. ScenePreBattle.h (func_002CDBF0) and macros.h are included.
+
+**Not applied: 0x23FD00 (0x4F0), 99.0% after 4 runs** — `nonmatching/tu_0023C8C0/func_0023FD00.c`
+(a --variants file; it never left INCLUDE_ASM). The residual is one scheduling swap in the marks
+loop's preheader (`lui %hi(D_0059AA72)` vs `addiu a1, zero, 1`); both optimizer pragmas tried
+(opt_loop_invariants off 93.0%, opt_dead_assignments off no change). Its second half is
+StatePreBattle.c func_002336A0's camera block, so it needs StatePreBattle.c's stage tables /
+SpbF2 / SpbF12 / func_0034BE10 / func_0034BB30 declarations moved to types.h before it can go
+into src (the file's header lists all of them).
+
+**Not tried: 0x23C9A0, 0x240230, 0x2406E0** — each has a jump table (`jtbl_` in .rodata; the
+unit has no .rodata of its own yet), so the unit's .rodata range must go to the C file first
+(guide §5; batch 135's tu_00147B30 merge did the same for jtbl_00376D70). 0x240230 is the
+page dispatcher (switch on D_0059AA50 over the page handlers, all C now except 0x23F3F0 and
+0x23D6A0); 0x2406E0 is a GS packet draw. 0x240230 / 0x2406E0 are not siblings (same size
+only). 0x23F3F0 (0x520, no jtbl) was not reached.
 
 ## Parked
 
@@ -62,6 +97,11 @@ f32 x, f32 u, f32 v0, f32 v1, f32 w0, f32 w1)`, from 0x14E390's calls). The unus
   extraction — the CSE'd-bitfield pattern above. Try reading `b1` a second time (T147_MDL(p)
   twice, or the model and the bones choice from the same `p->b1`).
 
+## What remains in tu_0023C8C0
+
+17 of 23 C. Asm: 0x23C9A0 0xD00 (jtbl), 0x23D6A0, 0x23F3F0 0x520, 0x23FD00 0x4F0 (99.0%,
+see above), 0x240230 0x490 (jtbl), 0x2406E0 0x490 (jtbl).
+
 ## What remains in tu_00147B30
 
 58 of 65 C. Asm: 0x148F30, 0x149B00, 0x14DDB0, 0x14EAC0 (the four over 0x400) and the three
@@ -72,3 +112,9 @@ parked 0x147B90 (45.1%), 0x14DBB0 (78.6%), 0x14F880 (81.2%).
 - 0x14F880 is one register puzzle away: the head's alpha coalescing. When it is retried, make
   func_0014F720 static first.
 - The b1 lead for 0x14DBB0 is cheap (one run).
+- tu_0023C8C0: 0x23FD00 is 99.0% and waits only for the shared declarations (move them out of
+  StatePreBattle.c into types.h, then one or two runs on the loop). Three of the six left need
+  the unit's .rodata (jump tables) - one item for the .rodata split, then 0x240230 is easy
+  (a switch over the page handlers). 0x23F3F0 (0x520) is the next plain one.
+- A unit that does not include macros.h compiles MIN / MAX as implicit calls without a
+  warning. Checked: no other C unit in src/ uses MIN( / MAX( without including macros.h.

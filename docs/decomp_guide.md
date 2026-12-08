@@ -3999,6 +3999,22 @@ on the unit's T147 views); 2 parked (0x147B90 45.1%, 0x14DBB0 78.6% - the same k
   arguments evaluated into locals in the original's load order. 0x1480E0: an assignment inside
   the pointer expression, `q = (u64 *)((o->f04 = (u32)o->f00 + 0x20) + 0x30);`.
 
+**tu_0023C8C0's large functions (batch 137; docs/notes/batch137.md)** - 0x23F910, 0x23DDD0,
+0x23E200, 0x23EB00 MATCH (1 / 4 / 1 / 2 runs).
+- *A macro the unit does not include compiles as a call*: `MIN(c, 11)` in a unit without
+  `macros.h` is an implicitly declared function - no error, but the variables live across it
+  move to s-registers and the count is one off. Check the includes when a draft has more saved
+  registers than the original (0x23EB00).
+- *Look for the sibling in another unit*: 0x23EB00 is StatePreBattle.c func_00231540 on this
+  unit's own record (same volatile re-read, same three camera blocks); only the const pointer
+  order (o, t, s here) differed.
+- *A materialised `a && b`* (`sltu v0, zero, x; beqz v0; ...; sltu v0, zero, y; beqz v0`) is an
+  inline returning `a && b`; in the `if` directly, or with `!= 0`, it branches (0x23DDD0).
+- *`x > 2` gives `slti at, x, 3; bnez at`*, `x >= 3` gives `slti v0, x, 3; bnez v0` (0x23DDD0);
+  `x >= 10` gave the `slti v1; bnez` form in 0x23F910 - read the register of the `slti`.
+- *A switch on `cursor + 7`*: `addiu v1, v1, 7` then `beq` against 10, 9, 8, 7 is `switch (c + 7)`
+  with cases 7..10 (0x23E200).
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out
