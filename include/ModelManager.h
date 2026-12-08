@@ -27,5 +27,8 @@ int func_001C50C0(int i, int wait);       /* load model i */
 int func_001C5200(int i, int fmt, int area);
 ModelInst *func_001C5A30(void);           /* a free ModelInst (NULL = none) */
 ModelInst2 *func_001C5A80(void);          /* a free ModelInst2 (NULL = none) */
+/* batch 133 (tu_001E2F60.c): the other pools' allocators */
+ModelInst *func_001C5AD0(void);
+ModelInst2 *func_001C5B20(void);
 
 #endif /* MODELMANAGER_H */

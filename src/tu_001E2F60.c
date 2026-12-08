@@ -16,12 +16,14 @@
      each, run by func_003498E0 / func_00349C10. */
 
 #include "common.h"
+#include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, Unit88, Rec6C, Big4E5BE0 D_004E5BE0, D_004E2F70, D_0039C5C0, D_0039C640, D_00377170, func_00118BC0 */
 #include "model.h"          /* ModelInst, ModelInst2, func_0014FD40 */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "vu0.h"
 #include "ev_config.h"      /* func_00216A80 / 0x216AB0 */
-#include "tu_00196E60.h"    /* func_00197370 */
+#include "tu_00196E60.h"    /* func_00197370, func_001973E0 */
+#include "ModelManager.h"   /* D_00515060, func_001C5A30 / 0x1C5A80 / 0x1C5AD0 / 0x1C5B20 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct Obj1E8 { u8 pad[0x10]; Vec f10; } Obj1E8;
@@ -40,7 +42,10 @@ typedef struct {
     u8 *f10;            /* 0x10 argument kinds, stream a */
     u8 *f14;            /* 0x14 stream b */
     u32 f18;            /* 0x18 the value a condition argument is tested against */
-    u8 pad1C[0x50 - 0x1C];
+    u8 pad1C[0x2C - 0x1C];
+    f32 f2C;            /* 0x2C an angle (func_001E5850) */
+    QVec f30;           /* 0x30 a position (func_001E5850) */
+    u8 pad40[0x10];
     u8 f50;             /* 0x50 condition mode: 0 = any bit, 1 = equal */
 } E2Scr;
 
@@ -52,7 +57,11 @@ typedef struct {
     int f1E8;           /* 0x1E8 */
     u8 pad1EC[4];
     int f1F0;           /* 0x1F0 */
-    u8 pad1F4[0x14];
+    u8 pad1F4[8];
+    void *f1FC;         /* 0x1FC the parent model of a part (func_001E44D0) */
+    u8 f200;
+    u8 f201;            /* 0x201 (func_001E44D0) */
+    u8 pad202[6];
     int f208;           /* 0x208 */
     s8 used : 1;        /* 0x20C bit 0 */
     s8 b1 : 1;          /*       bit 1 */
@@ -84,9 +93,9 @@ typedef struct {
 /* D_00582670[2]: a side's event models (0x38) */
 typedef struct {
     E2Mi **f00;         /* 0x00 the models (NULL = none) */
-    u8 pad04[4];
+    u8 *f04;            /* 0x04 0x20 bytes per model */
     E2O10 *f08;         /* 0x08 */
-    u8 pad0C[4];
+    u32 *f0C;           /* 0x0C */
     f32 *f10;           /* 0x10 */
     int *f14;           /* 0x14 */
     u16 *f18;           /* 0x18 resource index (D_0051F8A0) */
@@ -117,10 +126,14 @@ typedef struct {
 
 /* D_0039C5D0[side] (0x30) */
 typedef struct {
-    u8 pad00[0x14];
+    QVec pos;           /* 0x00 (func_001E5850: set from the arguments, turned and moved) */
+    int f10;            /* 0x10 */
     f32 f14;            /* 0x14 */
     f32 f18;            /* 0x18 per second */
-    u8 pad1C[0x14];
+    f32 f1C;            /* 0x1C */
+    f32 f20;            /* 0x20 */
+    f32 f24;            /* 0x24 */
+    u8 pad28[8];
 } E2Obj30;
 
 struct E2Link;
@@ -196,6 +209,11 @@ extern int D_0058D678[];            /* .bss ev_config.c's D_0058D360.f318: the s
 extern u8 D_0058D683[];             /* .bss ev_config.c's D_0058D360.f323[side] */
 extern u8 D_0058D685[];             /* .bss ev_config.c's D_0058D360.f325: the side index */
 extern u8 D_0058D688[];             /* .bss ev_config.c's D_0058D360.f328[side] */
+/* a script command handler; the .data tables of func_001EA2D0 / func_001EA320 hold 21 of
+   this file's handlers (NULL = no handler) */
+typedef void (*E2Cmd)(E2Scr *s);
+extern E2Cmd D_00369090[16];        /* .data, 13 used */
+extern E2Cmd D_003690D0[8];         /* .data */
 
 /* ---- functions of other units ---- */
 
@@ -216,6 +234,7 @@ void func_001FA780(void *g);                        /* SecretsScene.c: ground pr
 void func_00147F60(E2O10 *o);                       /* tu_00147B30 (asm) */
 void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30 (asm) */
 void func_00149AF0(ModelInst2 *m);                  /* (asm) */
+void func_0014D930(E2Mi *m, int a, int n);          /* tu_00147B30 (asm; staging: T147Inst2 *, T147Anm *, int) */
 ModelInst2 *func_001C5940(void);                    /* ModelManager.c */
 ModelInst2 *func_001C5990(void);                    /* ModelManager.c */
 ModelInst2 *func_001C59E0(void);                    /* ModelManager.c */
@@ -223,13 +242,16 @@ ModelInst2 *func_001C5BC0(void);                    /* ModelManager.c */
 
 /* this file */
 void func_001E3580(E2Obj *o);
-void func_001E44D0(u16 k, E2Tbl *t, int a, E2Mi *m);
+void func_001E44D0(u16 k, E2Tbl *t, u16 id, E2Mi *m, u8 j);
+void func_001E4370(E2Tbl *t, u16 id, u8 j);
 void func_001E73A0(u16 k, f32 t);
 void func_001E4920(E2Mi *m, QVec *v, int k);
 void func_001E7D00(u16 k, u8 c);
 void func_001E8020(u16 k, int a);
 void func_001E6640(u16 k, int a, u16 j);
 E2Mi *func_001E39D0(u16 k, u16 id);
+void func_001E7040(u16 k);
+void func_001E3C20(void);
 
 /* ---- helpers ---- */
 
@@ -307,10 +329,46 @@ static inline int e2_cond(E2Scr *s) {
     return e2_test(s, (u32 *)(s->f04 + off));
 }
 
+/* e2_valid / e2_tbl as macros (batch 133): with no pointer local, MWCC's global CSE reuses the
+   side record's address and the table pointer computed by a loop's test inside the body
+   (func_001EA080; the inlines' `E2Set *r` locals recompute them) */
+#define E2_VALID(k) ((k) < E2_SET->n ? E2_SET->f00[k] != NULL : 0)
+#define E2_TBL(k) (&E2_SET->f28[E2_SET->f1C[k]][k])
+
+/* entry e (= part i of model k's current table) is set; the `&&` with one `return 0` gives
+   the original's single zero block */
+static inline int e2_hase(u16 k, u16 i, E2TEnt *e) {
+    if (E2_VALID(k) && i < E2_TBL(k)->n) {
+        return e->f0 != NULL;
+    }
+    return 0;
+}
+
+/* e2_has with the `&&` shape (one shared zero block; e2_has's early return gives a branch over
+   a branch instead): func_001E5230 */
+static inline int e2_has4(u16 k, u16 j) {
+    if (e2_valid(k) && j < e2_tbl(k)->n) {
+        return e2_tbl(k)->p[j].f0 != NULL;
+    }
+    return 0;
+}
+
+/* part j of model k's current table (its own k / j copies: the index j * 0x10 is computed
+   before the table address) */
+static inline E2TEnt *e2_ent(u16 k, u16 j) {
+    return &e2_tbl(k)->p[j];
+}
+
+/* GS packet writes through the scratchpad pointer SPR 0x158 (as src/StgTexture.c) */
+#define PKT_SP SPR(u32 *, 0x158)
+#define PKT32(v) (*PKT_SP++ = (v))
+#define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
+#define PKT64(a, b) do { u64 *_q = SPR(u64 *, 0x158); _q[0] = (a); _q[1] = (b); SPR(u64 *, 0x158) = _q + 2; } while (0)
+
 /* ---- functions ---- */
 
 //@ func_001E2F60 0x1E2F60
-int func_001E2F60(int i) {
+static int func_001E2F60(int i) {
     if (i < 0x38) {
         return 0;
     }
@@ -500,7 +558,42 @@ void func_001E3B90(E2Tbl *t) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E3C20);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E3EE0);
+void func_001E3C20(void);
+
+//@ func_001E3EE0 0x1e3ee0
+void func_001E3EE0(void) {
+    E2Set *r = E2_SET;
+    int i;
+    if (r->n == 0) {
+        return;
+    }
+    r->f00 = (E2Mi **)func_00217780(r->n * sizeof(E2Mi *));
+    r = E2_SET;
+    r->f04 = func_00217780(r->n * 0x20);
+    r = E2_SET;
+    r->f08 = (E2O10 *)func_00217780(r->n * sizeof(E2O10));
+    r = E2_SET;
+    r->f0C = (u32 *)func_00217780(r->n * sizeof(u32));
+    r = E2_SET;
+    r->f10 = (f32 *)func_00217780(r->n * sizeof(f32));
+    r = E2_SET;
+    r->f20 = (u16 *)func_00217780(r->n * sizeof(u16));
+    r = E2_SET;
+    r->f14 = (int *)func_00217780(r->n * sizeof(int));
+    r = E2_SET;
+    r->f18 = (u16 *)func_00217780(r->n * sizeof(u16));
+    r = E2_SET;
+    r->f1C = func_00217780(r->n);
+    r = E2_SET;
+    r->f30 = (u16 (*)[4])func_00217780(r->n * sizeof(u16 [4]));
+    r = E2_SET;
+    r->f24 = (u32 *)func_00217780(r->n * sizeof(u32));
+    for (i = 0; i < 2; i++) {
+        r = E2_SET;
+        r->f28[i] = (E2Tbl *)func_00217780(r->n * sizeof(E2Tbl));
+    }
+    func_001E3C20();
+}
 
 /* func_001E4150: NON-MATCHING (batch 130 (85.4%, registers / masking)), best attempt in nonmatching/tu_001E2F60/func_001E4150.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4150);
@@ -536,6 +629,7 @@ u8 func_001E4310(int i) {
 /* func_001E4370: NON-MATCHING (batch 130 (70.8%, address order)), best attempt in nonmatching/tu_001E2F60/func_001E4370.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4370);
 
+/* func_001E44D0: NON-MATCHING (batch 133 (88.0%, registers: loop counter against its IV)), best attempt in nonmatching/tu_001E2F60/func_001E44D0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E44D0);
 
 /* func_001E4730: NON-MATCHING (batch 130 (95.1%, scheduling)), best attempt in nonmatching/tu_001E2F60/func_001E4730.c */
@@ -554,7 +648,24 @@ void func_001E5160(E2Scr *s) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E5230);
+/* command: set (on) or clear bit 1 of fF of part j of model k */
+//@ func_001E5230 0x1E5230
+void func_001E5230(E2Scr *s) {
+    u16 k;
+    u16 j;
+    u16 on;
+    e2_arg(s, &k);
+    e2_arg(s, &j);
+    e2_arg(s, &on);
+    if (!e2_valid(k) || !e2_has4(k, j)) {
+        return;
+    }
+    if ((u8)on) {
+        e2_ent(k, j)->fF |= 2;
+    } else {
+        e2_ent(k, j)->fF &= ~2;
+    }
+}
 
 //@ func_001E5460 0x1E5460
 void func_001E5460(E2Scr *s) {
@@ -592,7 +703,28 @@ void func_001E5740(E2Scr *s) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E5850);
+/* command: the side's 0x30 record - id, position, four values; the position turned by the
+   script's angle f2C and moved to its f30 */
+//@ func_001E5850 0x1E5850
+void func_001E5850(E2Scr *s) {
+    E2Obj30 *p = D_0039C5D0[D_0039C5C0];
+    u16 v;
+    f32 m[4][4];
+    e2_arg(s, &v);
+    p->f10 = v;
+    e2_arg(s, &p->pos.x);
+    e2_arg(s, &p->pos.y);
+    e2_arg(s, &p->pos.z);
+    e2_arg(s, &p->f1C);
+    e2_arg(s, &p->f18);
+    e2_arg(s, &p->f20);
+    e2_arg(s, &p->f24);
+    p->f14 = 0.0f;
+    vu0UnitMatrix(m);
+    vu0Micro70(m, m, s->f2C);
+    vu0ApplyMatrix(&p->pos, m, &p->pos);
+    vu0AddVector(&p->pos, &p->pos, &s->f30);
+}
 
 //@ func_001E5AB0 0x1E5AB0
 void func_001E5AB0(E2Scr *s) {
@@ -619,6 +751,7 @@ void func_001E5C90(E2Scr *s) {
     }
 }
 
+/* func_001E5D60: NON-MATCHING (batch 133 (88.9%, registers inside the id tests and the bone arguments)), best attempt in nonmatching/tu_001E2F60/func_001E5D60.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E5D60);
 
 //@ func_001E6010 0x1E6010
@@ -741,10 +874,43 @@ INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7040);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E73A0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7A80);
+/* the packet through the scratchpad pointer (StgTexture.c's macros; the ALPHA_1 values written as
+   numbers: 0x800000004A = A 2, B 2, C 0, D 1, FIX 0x80) */
+//@ func_001E7A80 0x1E7A80
+void func_001E7A80(void) {
+    PKTDMA(0x10000003, 0);                  /* DMA cnt, 3 qwords */
+    PKT32(0x13000000);                      /* VIF FLUSHA */
+    PKT32(0x51000003);                      /* VIF DIRECTHL 3 */
+    PKT64(0x1000000000008002, 0xE);         /* GIFtag NLOOP 2, EOP, A+D */
+    PKT64(0x800000004A, 0x42);              /* ALPHA_1 */
+    PKT64(0x31801, 0x47);                   /* TEST_1 */
+    PKTDMA(0x10000004, 0);
+    PKT32(0x13000000);
+    PKT32(0x51000004);
+    PKT64(0x3027400000008001, 0x441);       /* GIFtag: sprite, RGBAQ, XYZ2, XYZ2 */
+    PKT32(0);                               /* RGBAQ 0, 0, 0, 0x80 */
+    PKT32(0);
+    PKT32(0);
+    PKT32(0x80);
+    PKT32(0x7000);                          /* XYZ2 */
+    PKT32(0x7900);
+    PKT32(0);
+    PKT32(0);
+    PKT32(0x9000);                          /* XYZ2 */
+    PKT32(0x8700);
+    PKT32(0);
+    PKT32(0);
+    PKTDMA(0x10000003, 0);
+    PKT32(0x13000000);
+    PKT32(0x51000003);
+    PKT64(0x1000000000008002, 0xE);
+    PKT64(0x8000000044, 0x42);              /* ALPHA_1: A 0, B 1, C 0, D 1, FIX 0x80 */
+    PKT64(0x5000D, 0x47);                   /* TEST_1 */
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7D00);
 
+/* func_001E8020: NON-MATCHING (batch 133 (99.4%, one operand order in the loop test's guard / end copy)), best attempt in nonmatching/tu_001E2F60/func_001E8020.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E8020);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E8290);
@@ -861,14 +1027,91 @@ void func_001E91C0(void) {
     func_001E3870();
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9210);
+
+/* per frame: the models with flag 2 - the 0x3D..0x3F kinds through func_001E7040, the rest
+   once (flag 0x80) set up with func_001E73A0 and their animation primed */
+//@ func_001E9210 0x1E9210
+void func_001E9210(void) {
+    u16 k;
+    for (k = 0; k < E2_SET->n; k++) {
+        if (E2_VALID(k) ? E2_SET->f24[k] & 2 : 0) {
+            if ((u32)(E2_SET->f18[k] - 0x3D) < 3) {
+                func_001E7040(k);
+            } else {
+                func_001E73A0(k, 0.0f);
+                if (!(E2_SET->f24[k] & 0x80)) {
+                    E2Mi *m = E2_SET->f00[k];
+                    func_001E2F60(E2_SET->f18[k]);
+                    if (E2_SET->f18[k] < 0x1C) {
+                        func_0014D930(m, func_001E2F60(E2_SET->f18[k]), 0x32);
+                    }
+                    E2_SET->f24[k] |= 0x80;
+                }
+            }
+        }
+    }
+    func_001E3900();
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9420);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9A80);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001EA080);
+/* the side's models off: clear the "used" bit and the f1E8 / f160 word of every model and of
+   every part in both part tables (the event's end) */
+//@ func_001EA080 0x1EA080
+void func_001EA080(void) {
+    u16 k;
+    u16 i;
+    u8 j;
+    for (k = 0; k < E2_SET->n; k++) {
+        if (E2_VALID(k)) {
+            E2Mi *m = E2_SET->f00[k];
+            m->used = 0;
+            m->f1E8 = 0;
+            for (j = 0; j < 2; j++) {
+                E2_SET->f1C[k] = j;
+                for (i = 0; i < E2_TBL(k)->n; i++) {
+                    E2TEnt *e = &E2_TBL(k)->p[i];
+                    if (e2_hase(k, i, e)) {
+                        if (e->fC) {
+                            E2Mi *p = e->f0;
+                            p->f1E8 = 0;
+                            p->used = 0;
+                        } else {
+                            ModelInst *p = (ModelInst *)e->f0;
+                            p->f160 = 0;
+                            p->used = 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    func_001E3090();
+    func_001973E0();
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001EA2D0);
+/* run the current command's handler of table D_00369090 (13 opcodes) */
+//@ func_001EA2D0 0x1EA2D0
+void func_001EA2D0(E2Scr *s) {
+    int op = s->f08[5];
+    if (op < 0xD) {
+        E2Cmd f = D_00369090[op];
+        if (f) {
+            f(s);
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001EA320);
+/* the same with table D_003690D0 (8 opcodes) */
+//@ func_001EA320 0x1EA320
+void func_001EA320(E2Scr *s) {
+    int op = s->f08[5];
+    if (op < 8) {
+        E2Cmd f = D_003690D0[op];
+        if (f) {
+            f(s);
+        }
+    }
+}

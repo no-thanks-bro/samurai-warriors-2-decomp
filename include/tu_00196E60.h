@@ -21,6 +21,7 @@ void func_00197210(int mode, f32 f);        /* draw distances (Stage.c) */
 int func_001972D0(Obj70 *o);                /* add o to the 4 slots: 1, or 0 when full (StgTexture.c) */
 int func_00197320(Obj70 *o);                /* remove o: 1, or 0 when not there (StgTexture.c) */
 void func_00197370(ModelInst2 *m);          /* (tu_001E2F60.c) */
+void func_001973E0(void);                   /* clear the two pointers fAE8 / fAEC (tu_001E2F60.c) */
 void func_00197400(void);                   /* draw the slots' objects (StgTexture.c) */
 void func_00197570(Obj70 *o);               /* (StgTexture.c) */
 void func_001975E0(Obj70 *o);               /* (StgTexture.c) */
