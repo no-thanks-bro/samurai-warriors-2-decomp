@@ -163,7 +163,7 @@ Notes → `docs/notes/batch130.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 130 "<what>" staging/tu_001E2F60.c`
 (add `staging/nonmatching/tu_001E2F60` if the group has parked files).
 
-### [ ] 132 | harness-only | the file around tu_0025A2A0, group 2: 0x25ADF0–0x25CDA0 (staging)
+### [x] 132 | harness-only | the file around tu_0025A2A0, group 2: 0x25ADF0–0x25CDA0 (staging)
 
 Needs: 127 ticked (group 1 is in the build then; read `docs/notes/batch128.md` and
 `batch127.md` for the file's facts, its unit name and its types; copy the unit's
