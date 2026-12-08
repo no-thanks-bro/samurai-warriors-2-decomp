@@ -64,7 +64,13 @@ Needs: 141, 142 and 144 ticked.
    (`docs/notes/batch139.md` "Step 2": `tools/promote.py` refuses a src that already
    has C bodies — put the skeleton back or replace the placeholders by hand; set the
    `.rodata` range by hand if `tools/rodata_range.py` runs on over extern tables).
-   `tools/check_parked.sh` once. Idioms into guide §6.
+   `tools/check_parked.sh` once. Idioms into guide §6. Decision (main session):
+   `func_002081D0` takes `u16` in batch 142's staging file and `int` in
+   tu_00300360.c — first make it one shared `u16` declaration and run
+   `tools/harness_all.py` + `tools/check_parked.sh`; if every unit and parked score
+   stays the same, that is the declaration; if anything changes, each unit keeps its
+   own local one. The staging group's parked files move from
+   `staging/nonmatching/tu_00332E20/` to `nonmatching/tu_00332E20/`.
 2. Promote `staging/tu_001DEA00.c` (batch 144) as a new C unit, following the promotion
    list and the boundary section of `docs/notes/batch144.md` (a boundary finding is
    handled as in batch 107: the sha1 gate is the judge, fall back to the file map's
@@ -72,9 +78,8 @@ Needs: 141, 142 and 144 ticked.
 3. As budget allows: what batch 144 left of tu_001DEA00 (smallest first), then
    tu_00332E20's 0x3340F0 0x420, 0x3372D0 0x420, 0x335A50 0x440 as templates.
 
-Commit: `tools/commit_batch.sh build 143 "<what>" staging/tu_00332E20.c staging/tu_001DEA00.c`
-(add `staging/nonmatching/tu_00332E20` / `staging/nonmatching/tu_001DEA00` if a group
-has parked files).
+Commit: `tools/commit_batch.sh build 143 "<what>" staging/tu_00332E20.c staging/tu_001DEA00.c staging/nonmatching/tu_00332E20`
+(add `staging/nonmatching/tu_001DEA00` if that group has parked files).
 
 **CHECKPOINT after 143 and 144 are both ticked — and the sitting's stop (full handoff).**
 
