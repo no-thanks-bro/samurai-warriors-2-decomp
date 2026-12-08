@@ -1,5 +1,5 @@
 /* func_0014DBB0 (0x14DBB0) -- PARKED, batch 136: best 78.6% (30 bad, 110 of 112 insns).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00147B30.c --variants staging/nonmatching/tu_00147B30/func_0014DBB0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00147B30.c --variants nonmatching/tu_00147B30/func_0014DBB0.c --short
    Diff class: one missing sign extension + registers.
    Applies the key frames of a->f0 at time t to the bones of p (p->f1F4 when b1 is set and it is
    not NULL, else p->f1F0), only for bone indices lo..hi; marks each touched bone (f68 = 1).

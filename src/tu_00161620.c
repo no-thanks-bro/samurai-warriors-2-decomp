@@ -9,6 +9,7 @@
 #include "common.h"
 #include "types.h"
 #include "vu0.h"
+#include "model.h"          /* func_0014D930 */
 #include "tu_00161620.h"
 #include "tu_00258A10.h"    /* func_0025CD50 */
 
@@ -138,7 +139,7 @@ extern f32 D_0039C1F8;              /* .sdata */
 extern f32 D_0039C744;              /* .sbss */
 
 /* ---- other units ---- */
-void func_0014D930(int m, int k, int n);        /* tu_00147B30 */
+/* func_0014D930: model.h (batch 135) */
 void func_00147D80(T161Ev *e, T161Key *k, f32 t);  /* tu_00147B30 */
 void func_00164F30(Chara *c, int k);            /* tu_00164C10 */
 void func_00166280(Chara *c);                   /* tu_001652F0 */
@@ -298,7 +299,7 @@ void func_00161FA0(T161Rec *r, Chara *c, T161Cam *cam) {
         func_00178240(h);
         func_00167AD0(h);
         if (h->f11C) {
-            func_0014D930(h->f11C, 1, 0x3C);
+            func_0014D930((ModelInst2 *)h->f11C, 1, 0x3C);
         }
     }
     func_00178240(c);
@@ -306,7 +307,7 @@ void func_00161FA0(T161Rec *r, Chara *c, T161Cam *cam) {
     func_00178240(c);
     func_00167AD0(c);
     if (c->f11C) {
-        func_0014D930(c->f11C, 0, 0x3C);
+        func_0014D930((ModelInst2 *)c->f11C, 0, 0x3C);
     }
     vu0CopyVector(&pos, &c->f40);
     pos.y -= c->f114->f80.x;

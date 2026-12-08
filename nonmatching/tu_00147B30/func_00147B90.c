@@ -1,5 +1,5 @@
 /* func_00147B90 (0x147B90) -- PARKED, batch 136: best 45.1% (58 bad, 102 insns, same count).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00147B30.c --variants staging/nonmatching/tu_00147B30/func_00147B90.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00147B30.c --variants nonmatching/tu_00147B30/func_00147B90.c --short
    Diff class: registers only (every instruction is in place; the colouring is rotated).
    Reads a key-frame header h (count at +4, records from +0xC) into one local T147Bone (frame
    0x70) for bone 0 only, then a->f10 = its v00 with w = 1.0f (vu0CopyVector) and a->f0 = h.

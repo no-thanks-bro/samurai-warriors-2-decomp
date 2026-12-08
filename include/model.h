@@ -59,6 +59,10 @@ void func_0014FD40(ModelInst *inst);                /* draw: reads 0x160 / 0x164
 void func_0014FF00(const float (*)[4], const float (*)[4], const float *); /* lights, as func_00149960 */
 /* batch 83 (Weapon.c) */
 void func_001499F0(ModelInst2 *p, Model *m, int a);   /* set a ModelInst2 up from a Model */
+/* batch 135: build the bone matrices of both frames, then n more frames (flag = func_00149B00's
+ * byte flag; tu_00161620.c passes 0 / 1, tu_001E2F60.c an int). tu_00147B30.c defines it on
+ * its own T147Inst2 view (it does not include this header). */
+void func_0014D930(ModelInst2 *p, int flag, int n);
 /* func_0014FBE0 (a model's bone matrix k) is NOT shared: Weapon.c needs `u8 k` (the callee's
  * andi), effect.c's caller only matches with `int k` (u8 moves its lbu out of the jal delay
  * slot) - each unit keeps its own local declaration (batch 83). */

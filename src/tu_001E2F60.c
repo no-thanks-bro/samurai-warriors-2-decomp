@@ -234,7 +234,7 @@ void func_001FA780(void *g);                        /* SecretsScene.c: ground pr
 void func_00147F60(E2O10 *o);                       /* tu_00147B30 (asm) */
 void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30 (asm) */
 void func_00149AF0(ModelInst2 *m);                  /* (asm) */
-void func_0014D930(E2Mi *m, int a, int n);          /* tu_00147B30 (asm; staging: T147Inst2 *, T147Anm *, int) */
+/* func_0014D930: model.h (batch 135) */
 ModelInst2 *func_001C5940(void);                    /* ModelManager.c */
 ModelInst2 *func_001C5990(void);                    /* ModelManager.c */
 ModelInst2 *func_001C59E0(void);                    /* ModelManager.c */
@@ -1043,7 +1043,7 @@ void func_001E9210(void) {
                     E2Mi *m = E2_SET->f00[k];
                     func_001E2F60(E2_SET->f18[k]);
                     if (E2_SET->f18[k] < 0x1C) {
-                        func_0014D930(m, func_001E2F60(E2_SET->f18[k]), 0x32);
+                        func_0014D930((ModelInst2 *)m, func_001E2F60(E2_SET->f18[k]), 0x32);
                     }
                     E2_SET->f24[k] |= 0x80;
                 }

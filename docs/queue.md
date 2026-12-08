@@ -47,7 +47,7 @@ Needs: 131 and 134 ticked.
 Commit: `tools/commit_batch.sh build 133 "<what>" staging/tu_00197AB0.c`
 (add `staging/nonmatching/tu_00197AB0` if the unit has parked files).
 
-### [ ] 135 | real build | merge tu_00147B30's group A, large functions left in tu_0020ABD0 / tu_00161620
+### [x] 135 | real build | merge tu_00147B30's group A, large functions left in tu_0020ABD0 / tu_00161620
 
 Needs: 133 and 136 ticked.
 
