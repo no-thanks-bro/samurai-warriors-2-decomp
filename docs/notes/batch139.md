@@ -13,8 +13,14 @@ Queue item 139.
 - **Step 2 (merge)**: `staging/tu_0027C110.c` (batch 140) is `src/tu_0027C110.c`: **71 new C
   functions** (72 of 97 with func_00287BF0, rewritten on the flag struct). sha1 OK at the first
   build; `staging/tu_0027C110.c` deleted. No boundary finding, nothing parked.
-- Guide §6: the sweep's rule ("The pragma sweep and `const` tables") and batch 140's idioms
-  ("tu_0027C110 group A"); the headers table's Stage.h row.
+- **Step 3**: all five functions of the list MATCH - 0x280D60 (one optimizer pragma), 0x2845C0,
+  0x286890, 0x286AE0, 0x286D40: **5 functions, 0xC10 bytes**; tu_0027C110 is 77 of 97 C; its
+  `.rodata` range is 0x38C3A0-0x38C430 now. New tool `tools/pragma_variants.py` (batch 138's
+  sweep for one function).
+- Guide §6: the sweep's rule ("The pragma sweep and `const` tables"), batch 140's idioms
+  ("tu_0027C110 group A"), step 3's idioms ("tu_0027C110's event steps"); the headers table's
+  Stage.h row.
+- Two commits: steps 1 + 2 (a113dc8), then step 3.
 
 ## Step 1: the fix files
 
@@ -74,6 +80,38 @@ The promotion list of `docs/notes/batch140.md` as written:
 4. `staging/tu_0027C110.c` deleted; the src head comment says what the file is now.
 No header moved (the promotion list names header candidates only; nothing else needs them yet).
 `tools/check_parked.sh` once: unchanged (118 OK).
+
+## Step 3: tu_0027C110's next five functions (77 of 97 C)
+
+All five of the item's list MATCH; sha1 OK. `.rodata` range widened to 0x38C3A0-0x38C430
+(func_00286D40's jump table jtbl_0038C3F0 is C now; jtbl_0038C3D0 of the asm func_00286110
+sits between the two C tables and moved into its INCLUDE_ASM file, as guide §5 says).
+
+| address | size | runs | what made it match |
+|---|---|---|---|
+| 0x286D40 | 0x290 | 1 | as drafted: two early `if (f()) { func_0029C020(); return 1; }`, a 13-case switch on D_005BE120 with `D_005BE121[0] = D_005BE120[0]; D_005BE120[0] = step();` per case, case 12 `if (!ready_4E5BCE()) { func_00103810(1); mode_req(0x17); mode_step(); }` |
+| 0x2845C0 | 0x240 | 4 | the home-square table through a **cast view** `((T27HomeTbl *)D_0038C9F0)->h[k].big` (keeps 0x77E in the `lbu` displacement; the plain index folds it into the address: 98.6%), `(int)` on both arms, `m = add + pl->f00` (operand order of the `addu`), `(u32)price / 5` (lh + multu) |
+| 0x280D60 | 0x250 | 8 + sweep | `u8` return and `u8 r` (constants `daddiu`; a case constant reused with `andi`), the home square as `int h` assigned in an if / else, under **`#pragma opt_rebuildconditionals off`** (the one difference without it: a `nop` after the else arm's `lbu`, 97.9%; ModelSugo6.c's sibling func_002E72F0 is under the same pragma) |
+| 0x286890 | 0x250 | 2 | `int j = T27_CUR` (u8 j: an extra `andi`), the four stores in the order DF0, E38, E34, E32 (a 96-form `//%%perm` run) |
+| 0x286AE0 | 0x260 | 1 | 0x286890's sibling with that order; `int rank[4]` filled by func_00289970(4, rank), read as `rank[0]` at each use (the original reloads it after the call) |
+
+Runs for 0x280D60: draft, return / result types and casts (8 forms), an inline helper (5),
+ten load / variable forms, volatile forms (4 + 8), the struct view (8) - every C form stayed
+at 97.9 / 98.6% (the `nop` missing, or an `andi` in its place). Then one sweep run with
+`tools/pragma_variants.py` (new tool, batch 138's sweep for one function: 2 forms x 57
+pragmas): `opt_rebuildconditionals off` matched the `int h` form only.
+
+Declarations added to tu_0027C110.c (local; header candidates): `func_002E7B50(int, int,
+QVec *)` (ModelSugo6.c), `func_00289970(int, int *)` (tu_00289490, asm; PartsSugo6.c has the
+same local copy), `func_0029C020(void)` (PartsSugo6.c, asm), `func_0033EB00(void)`
+(tu_0033BE60, asm); the unit's own asm steps 0x284800 / 0x284BE0 / 0x284FB0 / 0x285670 /
+0x285940 / 0x286110 as `int (void)` (none reads a0); the game-state labels `D_004E2E32` (u8),
+`D_004E2E34` (SgBits: b1 = player 0 is the computer) and `D_004E2FD6` (s16, the battle
+square's price) - D_004DEAB0 + 0x4382 / 0x4384 / 0x4526, used as their own symbols;
+`D_005BE121` / `D_005BE123`. `mode_req` / `mode_step` are copied as `t27_mode_req` /
+`t27_mode_step` (StateBattle.c's text; the backlog's header candidate has one more copy).
+func_00280D60's prototype went (its definition is above its one caller, func_00285E50,
+which still matches with the `u8` return).
 
 ## New idioms (also in guide §6)
 

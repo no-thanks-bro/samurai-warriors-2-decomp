@@ -4067,6 +4067,30 @@ the first build.
 - *Switch compare chains on a byte* test the cases in descending order and reuse the case
   constants as call arguments (`func_00288060(2, 1)` takes a0 / a1 from the compare registers).
 
+**tu_0027C110's event steps (batch 139; docs/notes/batch139.md)** - 0x280D60, 0x2845C0, 0x286890,
+0x286AE0, 0x286D40 MATCH (77 of 97).
+- *A constant table offset kept in the load's displacement* (`addu v1, base, k*3; lbu v1,
+  0x77E(v1)` where ours had `lui/addiu %lo(D_0038C9F0 + 0x77E)` and `lbu 0(v1)`): a **cast
+  view** `((T27HomeTbl *)D_0038C9F0)->h[k].big` (struct `{ u8 pad[0x77E]; T27Home h[1]; }`)
+  keeps it; `D[k * 3 + 0x77E]`, `(D + k * 3)[0x77E]`, `*(D + ... + 0x77E)`, `(u32)` indexes all
+  fold it (0x2845C0). Inside a loop the base is hoisted and the plain index keeps it too.
+- *`tools/pragma_variants.py V.c [NAME ...] -o OUT.c`* writes the named versions plain and
+  under each of 57 pragmas for one `--variants` run (batch 138's sweep for one function). It
+  matched 0x280D60 (8 runs of C forms stuck at one missing `nop` after an arm's `lbu`):
+  `int h` assigned in an if / else under `opt_rebuildconditionals off` - ModelSugo6.c's sibling
+  func_002E72F0 has the same pragma.
+- *A `u8` result variable*: its constants are `daddiu`, and a constant already in a compare
+  register is copied as `andi v0, a2, 0xFF` (`r = 2;` after `case 2`'s compare loaded 2); with a
+  `u8` return type there is no `andi` at the return (an `int` return adds one).
+- *`x == 0` of a bit into another bit*: `D.b1 = (p->f2C.b1 == 0);` = `dsll32; dsrl32; xor rX,
+  rX, zero; sltiu 1; sll 1; or` into the byte.
+- *`(u32)s16 / 5`* = `lh` + `multu 0xCCCCCCCD` + `srl 2` (an unsigned divide of a signed load).
+  The clamp `MAX(MIN(m, 99999), -99999)` with the game's macros (`a > b ? b : a`) evaluates MIN
+  again in the store arm, as the original does.
+- *Four stores of one block in the wrong order*: a `//%%perm` run over the statements found
+  the original's order (DF0, E38, E34, E32 in 0x286890); its sibling 0x286AE0 then matched at
+  once with the same order.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

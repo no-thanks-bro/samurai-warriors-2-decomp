@@ -102,7 +102,9 @@ typedef void (*T27Set)(int on);
 /* ---- data (all extern) ---- */
 
 extern u8 D_005BE120[];             /* .bss event bytes (lui-addressed) */
+extern u8 D_005BE121[];             /* the state the last step ran in (func_00286D40) */
 extern u8 D_005BE122[];
+extern u8 D_005BE123[];             /* step of the battle set-up (func_00286890 / 0x286AE0) */
 extern u8 D_005BE124[];
 extern u8 D_005BE125[];
 extern u8 D_005BE128[];             /* timer */
@@ -124,6 +126,10 @@ extern T27Set D_0036CAF0[];
 extern T27Msg D_0038C430[][13];     /* .rodata, a row per player kind (SgPl.fD) */
 extern T27Msg D_0038C980[];         /* .rodata */
 extern char *D_00396420[];          /* .rodata message pointers (another unit's) */
+/* the battle set-up words of the game state (D_004DEAB0 + 0x4382 / 0x4384 / 0x4526) */
+extern u8 D_004E2E32[];             /* = pl[0].f42, the pad index */
+extern SgBits D_004E2E34[];         /* b1: player 0 is the computer */
+extern s16 D_004E2FD6[];            /* the price of the square the battle is on */
 
 /* ---- functions ---- */
 
@@ -131,12 +137,17 @@ int func_0027CBB0(int sq, int k);
 int func_0027EBA0(int j);
 int func_0027F780(int sq, int j, int a2);
 int func_00280520(int sq, int j, void *p, int a3);
-int func_00280D60(int a0, int j);
 int func_00280FB0(int sq, int j);
 int func_00281420(int sq, int j, int a2);
 int func_00281FD0(int sq, int j, int a2);
 int func_00283830(int sq, int j);
 int func_002845C0(int sq, int j);
+int func_00284800(void);
+int func_00284BE0(void);
+int func_00284FB0(void);
+int func_00285670(void);
+int func_00285940(void);
+int func_00286110(void);
 void func_00288060(int k, int on);
 void func_00289350(int sq, int j, int a2);  /* tu_002890D0, asm */
 int func_0028ADB0(void);                    /* tu_00289F90, asm */
@@ -151,6 +162,10 @@ int func_002E6F10(int i);                   /* ModelSugo6.c */
 void func_002E8770(void);                   /* ModelSugo6.c */
 void func_002E9350(void);                   /* ModelSugo6.c */
 int func_00332030(int sq, int j);           /* tu_00329680, asm */
+int func_0033EB00(void);                    /* tu_0033BE60, asm */
+void func_00289970(int n, int *out);        /* tu_00289490, asm (PartsSugo6.c has the same copy) */
+void func_0029C020(void);                   /* PartsSugo6.c, asm */
+void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 
 /* the flag accessors (0x2876C0-0x288000): a getter (0x20) and a setter (0x30) per bit */
 #define T27_GET(fn, f) int fn(void) { return D_005C127A.f != 0; }
@@ -164,6 +179,45 @@ static inline int t27_trig(u8 j) {
         return 0;
     }
     return padn_trig(T27_GAME->pl[j].f04);
+}
+
+/* the game's MIN / MAX (guide §6: MIN is `a > b ? b : a`) */
+#define T27_MIN(a, b) ((a) > (b) ? (b) : (a))
+#define T27_MAX(a, b) ((a) > (b) ? (a) : (b))
+
+/* the home squares in D_0038C9F0 (another unit's square tables): 3 bytes per player kind at
+   0x77E, the square on the big board and on the small one. Through this cast view the 0x77E
+   stays in the load's displacement, as in the original (func_002845C0; the plain index
+   `D_0038C9F0[k * 3 + 0x77E]` folds it into the address) */
+typedef struct {
+    u8 big;
+    u8 small;
+    u8 f2;
+} T27Home;
+typedef struct {
+    u8 pad[0x77E];
+    T27Home h[1];       /* 0x77E */
+} T27HomeTbl;
+#define T27_HT ((T27HomeTbl *)D_0038C9F0)
+
+/* request mode m unless one is pending (StateBattle.c's mode_req) */
+static inline void t27_mode_req(int m) {
+    if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
+        D_0039C894.next = m;
+    }
+}
+
+/* advance the mode block (StateBattle.c's mode_step) */
+static inline void t27_mode_step(void) {
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
+    }
 }
 
 /* the board square of player j (func_00285C70) */
@@ -187,7 +241,81 @@ INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280520);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280960);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280D60);
+/* Matched with an optimizer pragma (batch 139, tools/pragma_variants.py): without it the
+   else arm of the home-square load ends without the original's `nop` (97.9%; ModelSugo6.c's
+   sibling func_002E72F0 is under the same pragma). It may stand for a source spelling
+   nobody has found. */
+#pragma push
+#pragma opt_rebuildconditionals off
+//@ func_00280D60 0x280d60
+u8 func_00280D60(int sq, int j) {
+    int f = D_005C127A.size;
+    int k;
+    int h;
+    u8 *e;
+    u8 o;
+    u8 r;
+    for (k = 0; k < 4; k++) {
+        if (f == 1) {
+            h = D_0038C9F0[SG_GAME->pl[k].fD * 3 + 0x77E];
+        } else {
+            h = D_0038C9F0[SG_GAME->pl[k].fD * 3 + 0x77F];
+        }
+        if (sq == h) {
+            if (k == j) {
+                if (SG_GAME->pl[j].f24.b4 && SG_GAME->pl[j].f24.b5 && SG_GAME->pl[j].f24.b6) {
+                    return 0;
+                }
+                return 8;
+            }
+            if (SG_GAME->pl[k].f14 == 1) {
+                return 9;
+            }
+            D_005BE12F[0] = k;
+            return 1;
+        }
+    }
+    r = 9;
+    if (f == 1) {
+        e = D_0038C9F0 + sq * 14;
+    } else {
+        e = D_0038C9F0 + sq * 14 + 0x460;
+    }
+    switch (e[6]) {
+    case 0:
+        break;
+    case 1:
+        o = T27_GAME->sq[sq].f2;
+        if (o == 4) {
+            r = 2;
+        } else if (j != o) {
+            D_005BE12F[0] = o;
+            r = 3;
+        } else {
+            r = 8;
+        }
+        break;
+    case 2:
+        o = T27_GAME->sq[sq].f2;
+        if (o == 4) {
+            r = 4;
+        } else if (j != o) {
+            D_005BE12F[0] = o;
+            r = 5;
+        } else {
+            r = 8;
+        }
+        break;
+    case 3:
+        r = 6;
+        break;
+    case 4:
+        r = 7;
+        break;
+    }
+    return r;
+}
+#pragma pop
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280FB0);
 
@@ -260,7 +388,39 @@ int func_00283810(int sq, int j, int a2) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00283830);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_002845C0);
+//@ func_002845C0 0x2845c0
+int func_002845C0(int sq, int j) {
+    u32 add;
+    int m;
+    switch (D_005BE130[0]) {
+    case 0:
+        if (sq == (D_005C127A.size == 1 ? (int)T27_HT->h[T27_GAME->pl[j].f15].big
+                                         : (int)T27_HT->h[T27_GAME->pl[j].f15].small)) {
+            add = (u32)T27_GAME->sq[sq].f0 / 5;
+        } else {
+            add = (u32)T27_GAME->sq[sq].f0 / 10;
+        }
+        m = add + T27_GAME->pl[j].f00;
+        T27_GAME->pl[j].f00 = T27_MAX(T27_MIN(m, 99999), -99999);
+        func_002E7B50(sq, 0xC9, 0);
+        func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_005BE128[0] = 60;
+        D_005BE130[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005BE130[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE130[0] >= 2) {
+        return 8;
+    }
+    return 7;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00284800);
 
@@ -387,11 +547,140 @@ int func_00286000(void) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00286110);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00286890);
+//@ func_00286890 0x286890
+int func_00286890(void) {
+    int j = T27_CUR;
+    switch (D_005BE123[0]) {
+    case 0:
+        D_004E2DC8[0] = 6;
+        D_004E2DF0[0] = T27_GAME->pl[j].f15;
+        D_004E2E38[0] = 0x1A;
+        D_004E2E34[0].b1 = (T27_GAME->pl[j].f2C.b1 == 0);
+        D_004E2E32[0] = T27_GAME->pl[j].f04;
+        func_0019DA50(0, 0);
+        D_004E2FD6[0] = T27_GAME->sq[T27_GAME->pl[j].f17].f0;
+        t27_mode_req(9);
+        func_001BF590(0, 6, 8);
+        func_0017C150();
+        D_005BE123[0]++;
+        break;
+    case 1:
+        if (!ready_4E5BCE() && !func_0017C020()) {
+            t27_mode_step();
+            D_005BE123[0]++;
+        }
+        break;
+    }
+    if (D_005BE123[0] >= 2) {
+        D_005BE123[0] = 0;
+        return 8;
+    }
+    return 10;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00286AE0);
+//@ func_00286AE0 0x286ae0
+int func_00286AE0(void) {
+    int rank[4];
+    switch (D_005BE123[0]) {
+    case 0:
+        D_004E2DC8[0] = 7;
+        func_00289970(4, rank);
+        D_004E2DF0[0] = T27_GAME->pl[rank[0]].f15;
+        D_004E2E38[0] = 0x1A;
+        D_004E2E34[0].b1 = (T27_GAME->pl[rank[0]].f2C.b1 == 0);
+        D_004E2E32[0] = T27_GAME->pl[rank[0]].f04;
+        func_0019DA50(0, 0);
+        D_004E2FD6[0] = T27_GAME->sq[T27_GAME->pl[rank[0]].f17].f0;
+        t27_mode_req(9);
+        func_001BF590(0, 6, 8);
+        func_0017C150();
+        D_005BE123[0]++;
+        break;
+    case 1:
+        if (!ready_4E5BCE() && !func_0017C020()) {
+            t27_mode_step();
+            D_005BE123[0]++;
+        }
+        break;
+    }
+    if (D_005BE123[0] >= 2) {
+        D_005BE123[0] = 0;
+        D_005BE128[0] = 180;
+        return 9;
+    }
+    return 11;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00286D40);
+//@ func_00286D40 0x286d40
+int func_00286D40(void) {
+    if (func_00284BE0()) {
+        func_0029C020();
+        return 1;
+    }
+    if (func_00284800()) {
+        func_0029C020();
+        return 1;
+    }
+    switch (D_005BE120[0]) {
+    case 0:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00284ED0();
+        break;
+    case 1:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00284FB0();
+        break;
+    case 2:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_0033EB00();
+        break;
+    case 3:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00285670();
+        break;
+    case 4:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00285940();
+        break;
+    case 5:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00285C70();
+        break;
+    case 6:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00285E50();
+        break;
+    case 7:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00285EF0();
+        break;
+    case 8:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00286000();
+        break;
+    case 9:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00286110();
+        break;
+    case 10:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00286890();
+        break;
+    case 11:
+        D_005BE121[0] = D_005BE120[0];
+        D_005BE120[0] = func_00286AE0();
+        break;
+    case 12:
+        if (!ready_4E5BCE()) {
+            func_00103810(1);
+            t27_mode_req(0x17);
+            t27_mode_step();
+        }
+        break;
+    }
+    func_0029C020();
+    return 1;
+}
 
 //@ func_00286FD0 0x286fd0
 void func_00286FD0(void) {
