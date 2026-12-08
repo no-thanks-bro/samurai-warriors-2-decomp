@@ -1,4 +1,7 @@
-/* func_00218550 (0x218550, 0x6C0, MiniMap) -- PARKED, batch 95: best 60.9% (236 bad, comp 423
+/* func_00218550 (0x218550, 0x6C0, MiniMap) -- PARKED, batch 95: then 60.9% (236 bad, comp 423
+   best 73.9% (140 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_propagation off` around the
+   function (staging/fixes/MiniMap__func_00218550.c, applied here); the version before it is kept as
+   `nopragma`. If it matches one day, keep a comment saying the pragma matched it.
    vs orig 430 insns), 6 runs (template scratch_b95/t550.c, 46 versions). Diff class: CSE /
    register copies and the shape of half 0's distance test; the data flow, the constants, the
    VU0 block (vu0Distance2XZ) and the two XYZ words are right.
@@ -39,6 +42,86 @@ static inline int mn_has(int pl) {
     return (x & 0x80) == 0;
 }
 //== best
+#pragma push
+#pragma opt_propagation off
+void func_00218550(void *a)
+{
+    u8 c[2];
+    f32 pos[2];
+    QVec v;
+    int n;
+    f32 r;
+    f32 t;
+    f32 sx, sy;
+    MnMap *m;
+    MnBuf *p;
+    MnQuad *q;
+    if (mn_has(D_004E2DF0[0])) {
+        n = (u8)(MN_GS->chara[D_004E2DF0[0]].fC5[0x27] & ~0x80);
+        m = &MN[0];
+        func_00191510(pos, a);
+        c[0] = (int)pos[0] / 5000;
+        c[1] = (int)pos[1] / 5000;
+        if (MN[0].f282 == func_00191070(c)) {
+            r = 1000.0f * (5.0f * (f32)n);
+            r = r * r;
+            v.x = m->f260 - pos[0];
+            v.y = 0.0f;
+            v.z = m->f264 - pos[1];
+            v.w = 0.0f;
+            if (!(r < vu0Distance2XZ(&v, (void *)0x700000C0))) {
+                p = MN[0].buf[SPR(int, 0x150)];
+                if (!MN[0].fl.b0 || (t = 50.0f / MN[0].f244, !(t * t <= (pos[1] - MN[0].f264) * (pos[1] - MN[0].f264) + (pos[0] - MN[0].f260) * (pos[0] - MN[0].f260)))) {
+                    sx = m->f250 + pos[0] * m->f244;
+                    sy = m->f254 - pos[1] * m->f244;
+                    q = &p->f18F0[m->f27F];
+                    q->xyz0 = SCE_GS_SET_XYZ((int)(sx - 2.0f) * 16 + 0x7000,
+                                             (int)(1.1666666f * (sy - 2.0f)) * 8 + 0x7900, 0xFFFB);
+                    q->xyz1 = SCE_GS_SET_XYZ((int)(2.0f + sx) * 16 + 0x7000,
+                                             (int)(1.1666666f * (2.0f + sy)) * 8 + 0x7900, 0xFFFB);
+                    m->f27F++;
+                    m->f27F &= 0x1F;
+                }
+            }
+        }
+    }
+    if (D_004E2F70[0] & 2) {
+        if (mn_has(D_004E2E38[0])) {
+            n = (u8)(MN_GS->chara[D_004E2E38[0]].fC5[0x27] & ~0x80);
+            m = &MN[1];
+            func_00191510(pos, a);
+            c[0] = (int)pos[0] / 5000;
+            c[1] = (int)pos[1] / 5000;
+            if (m->f282 == func_00191070(c)) {
+                r = 1000.0f * (5.0f * (f32)n);
+                r = r * r;
+                v.x = m->f260 - pos[0];
+                v.y = 0.0f;
+                v.z = m->f264 - pos[1];
+                v.w = 0.0f;
+                if (!(r < vu0Distance2XZ(&v, (void *)0x700000C0))) {
+                    p = m->buf[SPR(int, 0x150)];
+                    if (D_004E2F70[0] & 2) {
+                        if (!MN[1].fl.b0 || !((50.0f / m->f244) * (50.0f / m->f244) <= (pos[1] - m->f264) * (pos[1] - m->f264) + (pos[0] - m->f260) * (pos[0] - m->f260))) {
+                            sx = m->f250 + pos[0] * m->f244;
+                            sy = m->f254 - pos[1] * m->f244;
+                            q = &p->f18F0[m->f27F];
+                            q->xyz0 = SCE_GS_SET_XYZ((int)(sx - 2.0f) * 16 + 0x7000,
+                                                     (int)(1.1666666f * (sy - 2.0f)) * 8 + 0x7900, 0xFFFB);
+                            q->xyz1 = SCE_GS_SET_XYZ((int)(2.0f + sx) * 16 + 0x7000,
+                                                     (int)(1.1666666f * (2.0f + sy)) * 8 + 0x7900, 0xFFFB);
+                            m->f27F++;
+                            m->f27F &= 0x1F;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+#pragma pop
+
+//== nopragma
 void func_00218550(void *a)
 {
     u8 c[2];

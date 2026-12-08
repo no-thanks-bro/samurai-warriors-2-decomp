@@ -1,4 +1,7 @@
 /* func_0018D8E0 (0x18D8E0, 0x4B0, Field) - PARKED, batch 10.
+ * best 99.3% (4 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_treetransformation off` around the
+ * function (staging/fixes/Field__func_0018D8E0.c, applied here); without the two pragma lines it is the
+ * older score below. If it matches one day, keep a comment saying the pragma matched it.
  * Harness: diff 12 bad, orig 297 / comp 297, 96.6%
  *   (tools/dk.sh python3 tools/mwcc_try.py nonmatching/Field/func_0018D8E0.c --diff)
  * Line-of-sight test between two field points through the 32x32 cell grid.
@@ -42,6 +45,8 @@ static inline FCell *fd_cell2(FField *f, u8 *c) {
     }
     return f->f4[c[0] + c[1] * 32];
 }
+#pragma push
+#pragma opt_treetransformation off
 //@ func_0018D8E0 0x18D8E0
 int func_0018D8E0(FField *f, FSeg *s) {
     u8 c0[2];
@@ -140,3 +145,4 @@ int func_0018D8E0(FField *f, FSeg *s) {
     }
     return hit;
 }
+#pragma pop

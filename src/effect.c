@@ -3155,7 +3155,32 @@ void func_001CF320(void) {
     SPR(int, 0xD60) = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CF3D0);
+/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139; opt_dead_code off
+   matches too): without it the k == 3 arm gets its own `b; nop` default block and the compare
+   constants move out of v0 (86.8%). The pragma may stand for a source spelling nobody found. */
+#pragma push
+#pragma opt_rebuildconditionals off
+//@ func_001CF3D0 0x1cf3d0
+int func_001CF3D0(int k, Vec *x) {
+    if (k >= 6) {
+        return 1;
+    }
+    if (k == 0) {
+        return func_001CD8E0(x, D_0039C080, D_0039C084, D_0039C088);
+    } else if (k == 5) {
+        return func_001CD8E0(x, D_0039C0BC, D_0039C0C0, D_0039C0C4);
+    } else if (k == 1) {
+        return func_001CD8E0(x, D_0039C08C, D_0039C090, D_0039C094);
+    } else if (k == 4) {
+        return func_001CD8E0(x, D_0039C0B0, D_0039C0B4, D_0039C0B8);
+    } else if (k == 2) {
+        return func_001CD8E0(x, D_0039C098, D_0039C09C, D_0039C0A0);
+    } else if (k == 3) {
+        return func_001CD8E0(x, D_0039C0A4, D_0039C0A8, D_0039C0AC);
+    }
+    return 1;
+}
+#pragma pop
 
 /* relocation of an EFB file (FxBfe, defined above func_001C6EF0): n entries {type, offset} at
  * offset f14, relocated once (done flag f8); type-1 entries point at objects whose vector at

@@ -3,7 +3,7 @@
    batch 97: +1, 0x18CF00 - with func_0018CEA0 / 0x18CEC0 / 0x18CEE0 made static; batch 109:
    +1, 0x18DE30).
    Parked (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018D840 (86.8%),
-   func_0018C9A0 (85.4%), func_0018E410 (95.3%), func_0018D230 (36.0%).
+   func_0018C9A0 (85.4%), func_0018D230 (36.0%); func_0018E410 matched in batch 139 (const tables).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
    func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
 #include "common.h"
@@ -460,7 +460,8 @@ typedef struct {
     int (*fn)(StageHdr *h, u8 *a, u8 *b, int arg);
     int arg;
 } FldFn;
-extern u16 D_003775D0[];            /* .rodata cost per direction */
+extern const u16 D_003775D0[];      /* .rodata cost per direction (const: batch 139, func_0018E410) */
+extern const int D_0037C440[];      /* .rodata (func_0018E410) */
 extern int D_0037C410[];            /* .rodata direction of neighbour k (-1 / >= 8: a test) */
 extern FldFn D_0037C460[11];        /* .rodata the 11 neighbour tests */
 
@@ -607,8 +608,48 @@ void func_0018DE30(StageHdr *h, void *rec, int j)
     func_00102E90(pos);
 }
 
-/* PARKED: nonmatching/Field/func_0018E410.c (95.3%, prologue scheduling; batch 90: FldJ j, no pragma) */
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018E410);
+/* Batch 139 (batch 138's const sweep): matched once D_003775D0 / D_0037C440 are declared const -
+   MWCC schedules a load from a const object above the prologue's register saves (95.3% before). */
+//@ func_0018E410 0x18e410
+void func_0018E410(StageHdr *h, u8 b, u8 c, int t)
+{
+    FldJ j;
+    u16 w = D_003775D0[t];
+    int v = D_0037C440[t];
+    for (j = 0; j < 2; j++) {
+        u8 i = 0;
+        u8 m;
+        u16 *row = *(u16 **)((u8 *)h + 8 + (u32)j * 4);
+        u16 *rc = row + c * h->f54;
+        if (h->f54 > 0) {
+            do {
+                FldDist *e = (FldDist *)&row[b];
+                u16 d = e->d;
+                u16 k = (b == i) ? v : e->k;
+                if (d != 0xFFF) {
+                    m = 0;
+                    if (h->f54 > 0) {
+                        do {
+                            FldDist *q = (FldDist *)&row[m];
+                            u16 x = ((FldDist *)&rc[m])->d;
+                            u16 cur = q->d;
+                            if (x != 0xFFF) {
+                                u16 s = x + (d + w);
+                                if (s < cur) {
+                                    q->d = s;
+                                    q->k = k;
+                                }
+                            }
+                            m++;
+                        } while (m < h->f54);
+                    }
+                }
+                row += h->f54;
+                i++;
+            } while (i < h->f54);
+        }
+    }
+}
 
 //@ func_0018E5C0 0x18e5c0
 void func_0018E5C0(StageHdr *h, int id)

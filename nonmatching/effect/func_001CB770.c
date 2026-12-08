@@ -1,4 +1,7 @@
 /* func_001CB770 - NON-MATCHING (moved out of staging/effect.c's `#if 0` block in batch 40).
+ * best 61.8% (56 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_lifetimes off` around the
+ * function (staging/fixes/effect__func_001CB770.c, applied here); without the two pragma lines it is the
+ * older score below. If it matches one day, keep a comment saying the pragma matched it.
  * Score: 58.2% (67 bad, orig 110 / comp 110), re-scored batch 40 in src/effect.c.
  * Residual: register colouring after the loop forms (the original strength-reduces both
  * vu0CopyVector copy loops, one IV per address) and the prologue schedule.
@@ -47,6 +50,8 @@ static void func_001CC290(FxVtx *o, int f, f32 k);
     FXV_W(v, 0x54) = FXV_W(w, 0x54) = (f & 8) != 0; \
     FXV_W(v, 0x58) = FXV_W(w, 0x58) = (g & 0x400000) != 0; \
     FXV_W(v, 0x5C) = FXV_W(w, 0x5C) = (f & 0x80000000) != 0;
+#pragma push
+#pragma opt_lifetimes off
 //@ func_001CB770 0x1cb770
 void func_001CB770(FxSub *s) {
     u32 f = s->f270;
@@ -63,3 +68,4 @@ void func_001CB770(FxSub *s) {
     CB770_FLAGS
     CB770_TAIL
 }
+#pragma pop

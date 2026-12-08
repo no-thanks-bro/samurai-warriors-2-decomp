@@ -1,4 +1,7 @@
 /* func_0023B820 (0x23B820, 0x230, DistantView) - PARKED, batch 10 (not VU0), 2 runs only.
+ * best 52.8% (83 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_movepostops off` around the
+ * function (staging/fixes/DistantView__func_0023B820.c, applied here); without the two pragma lines it is the
+ * older score below. If it matches one day, keep a comment saying the pragma matched it.
  * Harness: diff 147 bad, orig 140 / comp 126, 17.1%
  *   (tools/dk.sh python3 tools/mwcc_try.py nonmatching/DistantView/func_0023B820.c --diff)
  * DMA packet for distant-view packet i (D_005993B0[i][SPR 0x150]): DMA/VIF tags, a GIF A+D
@@ -22,6 +25,8 @@ extern u8 *func_002211D0(int, int);
 extern int D_0039C650;
 #define W4(a, b, c, d) (((u32 *)q)[0] = (a), ((u32 *)q)[1] = (b), ((u32 *)q)[2] = (c), ((u32 *)q)[3] = (d), q += 2)
 #define D1(a) (*q++ = (a))
+#pragma push
+#pragma opt_movepostops off
 //@ func_0023B820 0x23B820
 void func_0023B820(int i) {
     u64 *q = SPR(u64 *, 0x158);
@@ -56,3 +61,4 @@ void func_0023B820(int i) {
     D1(0x4E);
     SPR(u64 *, 0x158) = q;
 }
+#pragma pop

@@ -1,4 +1,7 @@
-/* func_0022BD20 (0x22BD20, 0xE0) -- PARKED, batch 74: best 64.8% (19 bad, comp 50 vs orig 54).
+/* func_0022BD20 (0x22BD20, 0xE0) -- PARKED, batch 74: then 64.8% (19 bad, comp 50 vs orig 54).
+   best 70.4% (16 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_rebuildconditionals off` around the
+   function (staging/fixes/StatePostBattle__func_0022BD20.c, applied here); the version before it is kept as
+   `nopragma`. If it matches one day, keep a comment saying the pragma matched it.
    Returns whether player p's rank went up in the battle: rank = MIN(level / 3, 6) of the
    character before the battle (D_004E235C.c[p], the snapshot) < the same of the character now
    (D_004DEAB0.chara[pl[p].chara]). Called by func_0022C3E0 (case 2).
@@ -20,6 +23,25 @@
    asm-level difference?), or a different expression for one of the two divisions. */
 //@ func_0022BD20 0x22bd20
 //== best
+#pragma push
+#pragma opt_rebuildconditionals off
+int func_0022BD20(int p)
+{
+    u8 a;
+    u8 b;
+    int r;
+
+    {
+        SpoChara *c = &D_004E235C.c[p];
+        r = c->st.lv / 3;
+    }
+    a = r > 6 ? 6 : r;
+    b = SPOGS->chara[SPOGS->pl[p].chara].st.lv / 3 > 6 ? 6 : SPOGS->chara[SPOGS->pl[p].chara].st.lv / 3;
+    return a < b;
+}
+#pragma pop
+
+//== nopragma
 int func_0022BD20(int p)
 {
     u8 a;

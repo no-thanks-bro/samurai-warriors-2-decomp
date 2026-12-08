@@ -1,4 +1,7 @@
-/* func_002D0970 (0x2D0970, 0xA70) -- PARKED, batch 101: best 89.1% (74 bad, comp 668 vs orig 668; batch 115: 3 more runs, no change).
+/* func_002D0970 (0x2D0970, 0xA70) -- PARKED, batch 101: then 89.1% (74 bad, comp 668 vs orig 668; batch 115: 3 more runs, no change).
+   best 98.2% (14 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_dead_assignments off / opt_pulloutconstants off` around the
+   function (staging/fixes/ScenePreBattle__func_002D0970.c, applied here); the version before it is kept as
+   `nopragma`. If it matches one day, keep a comment saying the pragma matched it.
    Re-run:
      tools/dk.sh python3 tools/mwcc_try.py src/ScenePreBattle.c --variants nonmatching/ScenePreBattle/func_002D0970.c --short
    The team's name row: by t->f460 (1-3 kinds) one name centred at x (func_001B0C70), two names
@@ -41,6 +44,61 @@ typedef struct { u8 pad0[0x18]; u8 *width; } PbFont;
 extern PbFont D_00361E70;       /* cmnparts.c CpFont (its 0x18 = D_00361E88, the glyph widths) */
 extern u8 D_004E2FBE[];         /* .bss: the name id of each kind */
 //== best
+#pragma push
+#pragma opt_dead_assignments off
+#pragma opt_pulloutconstants off
+static inline int pb_namew(PbFont *f, int id)
+{
+    int w;
+    if (id + 0x297 >= 0x2C8) {
+        w = 0;
+    } else {
+        w = 16.0f * f->width[id + 0x297] / 20.0f;
+    }
+    return w;
+}
+#define PB_NW(i) pb_namew(f, D_004E2FBE[t->f461[i]])
+#define PB_NAME(i, nx) func_001B0C70(D_004E2FBE[t->f461[i]], nx, y, z, k, col.v[t->f461[i]], 5, 0x80, 16.0f, 16.0f)
+#define PB_SPR(x0)                                                                      \
+    p = func_00105980(4, 0);                                                            \
+    p[3] = func_00107040(D_004E3078[0], 0x3F57);                                        \
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, 0x3F800000);                      \
+    p[5] = SCE_GS_SET_UV(0x908, 0x788);                                                 \
+    p[7] = SCE_GS_SET_UV(0xA78, 0x8F8);                                                 \
+    p[6] = SCE_GS_SET_XYZ(PB_X(x0), PB_Y(PB_SY(y - 5)), 0xFFFE - z);                    \
+    p[8] = SCE_GS_SET_XYZ(PB_X((x0) + 0x18), PB_Y(PB_SY(y + 0x13)), 0xFFFE - z);        \
+    func_00105A20(p, k);
+void func_002D0970(int x, int y, int z, int k, u8 a, PbTeam *t)
+{
+    PbI3 col = *(PbI3 *)D_0036D220;
+    u64 *p;
+    int x1;
+    int x0;
+    PbFont *f = &D_00361E70;
+    int xa;
+    int xb;
+
+    if (t->f460 == 1) {
+        PB_NAME(0, x - PB_NW(0) / 2);
+    } else if (t->f460 == 2) {
+        PB_SPR(x - 0xC);
+        func_001B0D90(D_004E2FBE[t->f461[0]], x - 0x14, y, z, k, col.v[t->f461[0]], 5, 0x80, 16.0f, 16.0f);
+        PB_NAME(1, x + 0x14);
+    } else if (t->f460 == 3) {
+        x0 = x - (PB_NW(0) + 0x50 + PB_NW(1) + PB_NW(2)) / 2;
+        xa = x0 + PB_NW(0) + 8;
+        x1 = xa + 0x20;
+        xb = x1 + PB_NW(1) + 8;
+        PB_SPR(xa);
+        PB_SPR(xb);
+        PB_NAME(0, x0);
+        PB_NAME(1, x1);
+        PB_NAME(2, xb + 0x20);
+    }
+}
+#pragma pop
+
+//== nopragma
 static inline int pb_namew(PbFont *f, int id)
 {
     int w;

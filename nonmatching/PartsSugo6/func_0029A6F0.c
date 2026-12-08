@@ -1,4 +1,7 @@
 /* func_0029A6F0 - a --variants file for the real unit:
+ * best 39.7% (73 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_propagation off` around the
+ * function (staging/fixes/PartsSugo6__func_0029A6F0.c, applied here); the version before it is kept as
+ * `nopragma`. If it matches one day, keep a comment saying the pragma matched it.
  *   tools/dk.sh python3 tools/mwcc_try.py src/PartsSugo6.c --variants nonmatching/PartsSugo6/func_0029A6F0.c --short
  * Score in the real unit (batch 55): best 81 bad, orig 78 / comp 78, 34.6%. Unchanged from staging.
  * Staging notes (staging/PartsSugo6.c, promoted in batch 55):
@@ -10,6 +13,30 @@
    before f21 and stores b2 before reading the key words. */
 //@ func_0029A6F0 0x29A6F0
 //== best
+#pragma push
+#pragma opt_propagation off
+void func_0029A6F0(int j) {
+    PsPadW *w = &D_005C1290.s.padw;
+    SgBits *f;
+    u8 *k;
+    u8 a = w->f20 == 0;
+    u8 b = w->f21 == 0;
+    f = &SG_GAME->pl[j].f24;
+    f->b2 = a != 0;
+    f->b3 = b != 0;
+    k = (u8 *)&SG_KEY(j);
+    *(u8 *)(D_003690F0[0] + 5 + (u32)k) = w->key[0];
+    *(u8 *)(D_003690F0[1] + 5 + (u32)k) = w->key[1];
+    *(u8 *)(D_003690F0[2] + 5 + (u32)k) = w->key[2];
+    *(u8 *)(D_003690F0[3] + 5 + (u32)k) = w->key[3];
+    *(u8 *)(D_003690F0[4] + 5 + (u32)k) = w->key[4];
+    *(u8 *)(D_003690F0[5] + 5 + (u32)k) = w->key[5];
+    *(u8 *)(D_003690F0[6] + 5 + (u32)k) = w->key[6];
+    *(u8 *)(D_003690F0[7] + 5 + (u32)k) = w->key[7];
+}
+#pragma pop
+
+//== nopragma
 void func_0029A6F0(int j) {
     PsPadW *w = &D_005C1290.s.padw;
     SgBits *f;

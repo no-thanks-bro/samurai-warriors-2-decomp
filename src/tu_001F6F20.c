@@ -269,8 +269,51 @@ static inline int t1f6_stg_a(void) {
 
 /* ---- functions ---- */
 
-/* func_001F6F20: PARKED 99.0% (one addu operand order), nonmatching/tu_001F6F20/func_001F6F20.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001F6F20", func_001F6F20);
+/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139): without it the
+   second entry address is `addu v0, v0, t0` instead of the original's `addu v0, t0, v0`
+   (99.0%). The pragma may stand for a source spelling nobody has found. */
+#pragma push
+#pragma opt_optimizecontrolflow off
+//@ func_001F6F20 0x1f6f20
+int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb) {
+    int fa;
+    int fb;
+    u16 lim;
+    if (!(a->flags & 0x20000) || !(b->flags & 0x20000)) {
+        return 0;
+    }
+    fa = func_00191070(ca);
+    fb = func_00191070(cb);
+    if (!fa && !fb) {
+        return 0;
+    }
+    switch (a->f7B) {
+    case 3:
+    case 4:
+        lim = 1;
+        break;
+    default:
+        lim = 3;
+        break;
+    }
+    if (func_0018FA80((s8 *)ca, (s8 *)cb, 0) > lim) {
+        return 0;
+    }
+    if (fa != fb) {
+        QVec pa;
+        QVec pb;
+        T1F6E *e;
+        e = T1F6_E(a->f14);
+        vu0CopyVector(&pa, &e->f14->f90);
+        e = T1F6_E(b->f14);
+        vu0CopyVector(&pb, &e->f14->f90);
+        if (!func_001FC110(&pa, &pb)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+#pragma pop
 
 //@ func_001F70B0 0x1f70b0
 int func_001F70B0(T1F6U *u, u8 *a, u8 *b, u8 *c) {

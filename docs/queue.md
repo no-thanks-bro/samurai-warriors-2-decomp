@@ -43,7 +43,7 @@ Next free batch number: **143**.
 
 Commit: `tools/commit_batch.sh build 137 "<what>"`.
 
-### [ ] 139 | real build | apply the pragma / const sweep, merge tu_0027C110's group A
+### [x] 139 | real build | apply the pragma / const sweep, merge tu_0027C110's group A
 
 Needs: 137, 138 and 140 ticked.
 

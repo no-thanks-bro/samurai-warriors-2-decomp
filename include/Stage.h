@@ -8,6 +8,7 @@
 void func_00193B30(int mode, void *cam);                    /* RelayCamera.c */
 void func_00196100(void);                                   /* RelayCamera.c */
 int func_00194690(int x, int z);                            /* StgTexture.c */
+void func_001946E0(u8 *out, int x, int z);                  /* StgTexture.c 0x1FE330 (batch 139) */
 u8 func_00194BE0(int x, int z, void *p, u8 fl, int set);   /* StgTexture.c */
 u8 func_00194C60(int i, int x, int z, void *p, u8 fl);     /* StgTexture.c */
 u8 func_00194D70(int x, int z);                            /* StgTexture.c */

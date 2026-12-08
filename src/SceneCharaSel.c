@@ -1139,5 +1139,52 @@ void func_002AF4B0(void)
     }
 }
 
-/* func_002AF680: NON-MATCHING (97.0% (one addu v1, v1, $zero of the mode range test)), best attempt in nonmatching/SceneCharaSel/func_002AF680.c */
-INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AF680);
+/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139): without it the mode
+   range test has one extra instruction (98.0% with the pragma alone). `(int)a` in the
+   func_002ABF20 call loads `a` first, as the original does (a cast argument is evaluated
+   first). The pragma may stand for a source spelling nobody has found. */
+#pragma push
+#pragma opt_arithtransformation off
+//@ func_002AF680 0x2af680
+void func_002AF680(void)
+{
+    CsWork *const w = &W;
+    u8 a;
+    s16 r[4];
+
+    if (D_004E2DC0[0] != 3) {
+        func_002A6F90();
+    }
+    if (w->phase == 2 || w->phase == 3) {
+        func_002AC370();
+    } else if (w->phase == 4 || w->phase == 5) {
+        func_002AC540();
+    } else {
+        func_002A9CB0();
+        if (w->phase >= 7) {
+            func_002AC6E0();
+        }
+        func_002ABD00();
+        if (w->phase == 0xF) {
+            func_001B4EF0(&w->lerp[19], r, &a, 0, 1.0f);
+            func_002ABF20(r, (int)a, w->f1D8, 3);
+        }
+        if (D_004E2DC0[0] == 0 || D_004E2DC0[0] == 1) {
+            func_002AA470();
+        }
+        if (D_004E2DC0[0] == 3 && (w->phase == 0x10 || w->phase == 0x11 || w->phase == 0x12)) {
+            int n;
+
+            func_002916A0(0x22, 0xAE, 3);
+            n = func_003271E0();
+            if (func_003271D0() < n) {
+                r[0] = 0x10;
+                r[1] = 0x30;
+                r[2] = -1;
+                r[3] = -1;
+                func_002A7550(func_003271D0() + 0x53, r, 0x80, 0, 3);
+            }
+        }
+    }
+}
+#pragma pop

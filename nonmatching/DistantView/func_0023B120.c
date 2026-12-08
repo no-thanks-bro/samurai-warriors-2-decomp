@@ -1,4 +1,7 @@
 /* func_0023B120 (0x23B120, 0x700, DistantView) - PARKED, batch 10.
+ * best 47.9% (303 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_movepostops off` around the
+ * function (staging/fixes/DistantView__func_0023B120.c, applied here); without the two pragma lines it is the
+ * older score below. If it matches one day, keep a comment saying the pragma matched it.
  * Harness: diff 325 bad, orig 445 / comp 451, 42.6%
  *   (tools/dk.sh python3 tools/mwcc_try.py nonmatching/DistantView/func_0023B120.c --diff)
  * Draws the distant view: two DMA tags through a local copy of the SPR 0x158 packet pointer,
@@ -65,6 +68,8 @@ static inline f32 dv_wrap(f32 a) {
     }
     return a;
 }
+#pragma push
+#pragma opt_movepostops off
 //@ func_0023B120 0x23B120
 void func_0023B120(void) {
     DvPkt3 *pk = &D_00599CF0[SPR(int, 0x150)];
@@ -178,3 +183,4 @@ void func_0023B120(void) {
     SPR(u32 *, 0x158) = q;
     func_001D0060(0);
 }
+#pragma pop

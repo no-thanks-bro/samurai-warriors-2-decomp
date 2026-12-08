@@ -1,11 +1,12 @@
 /* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
    Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. Status: 39/51 MATCH with the harness defaults. VU0 functions use
-   include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 parked;
+   include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 matched
+   in batch 139 with an optimizer pragma;
    0x1FB080 / 0x1FE170 have a VU0 block with C instructions inside = class D, parked on
    sight; 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50, 0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE660 not
    attempted yet). Parked attempts in nonmatching/StgTexture/: func_001FCB90 (register
-   colouring), func_001FE330 (min.s colouring); func_001FDAA0 matched in batch 103.
+   colouring); func_001FDAA0 matched in batch 103.
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
    to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
    object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
@@ -879,8 +880,43 @@ void func_001FE070(Obj70 *o, int a, int b) {
 /* class D (VU0 block with C inside), parked on sight - batch 10 */
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE170);
 
-/* PARKED: nonmatching/StgTexture/func_001FE330.c (95.2%, VU0 exact; min.s register colouring) */
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE330);
+/* min.s through asm (func_001FE330) */
+static inline f32 st_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139): without it the
+   min.s results of the first func_001946E0 call get other FPRs (95.2%). The pragma may stand
+   for a source spelling nobody has found. */
+#pragma push
+#pragma opt_dead_assignments off
+//@ func_001FE330 0x1fe330
+void func_001FE330(Obj70 *o, u8 *out, int flag) {
+    u8 k0[2];
+    u8 k1[2];
+    StBox b;
+    StVec c;
+    int x, z;
+    Rec2081F0 *r = func_002081F0(o->f54);
+    func_00196DB0(&b, o, (u8 *)r + 0x10);
+    vu0InterVector((u8 *)o + 0x40, &b.a, &b.b, 0.5f);
+    vu0ScaleVector(&b.a, &b.a, 0.02f / 10.0f);
+    vu0ScaleVector(&b.b, &b.b, 0.02f / 10.0f);
+    vu0GrowBoxXZ(&b, &b, flag ? 0.5f : -0.0001f);
+    vu0InterVector(&c, &b.a, &b.b, 0.5f);
+    x = st_min(b.a.x, 249.0001f);
+    z = st_min(b.a.z, 249.0001f);
+    func_001946E0(k0, x, z);
+    func_001946E0(k1, (int)st_min(b.b.x, 249.0001f), (int)st_min(b.b.z, 249.0001f));
+    func_001946E0(out, (int)st_min(c.x, 249.0001f), (int)st_min(c.z, 249.0001f));
+    o->f6C = k0[0];
+    o->f6D = k0[1];
+    o->f6E = k1[0];
+    o->f6F = k1[1];
+}
+#pragma pop
 
 //@ func_001FE520 0x1fe520
 void func_001FE520(Obj70 *o) {

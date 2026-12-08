@@ -4537,4 +4537,27 @@ int func_0030AC80(ActSlot *s)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_0030AFA0);
+/* Matched with an optimizer pragma (batch 138 sweep, applied in batch 139; opt_dead_assignments
+   off and opt_propagation off match too): without it the `r != NULL` test moves above the
+   cell's if / else (97.0%). The pragma may stand for a source spelling nobody has found. */
+#pragma push
+#pragma opt_rebuildconditionals off
+//@ func_0030AFA0 0x30afa0
+int func_0030AFA0(Obj70 *o, int st)
+{
+    T302Rec *r = &D_0036DEB0.rec[D_0036DEB0.f05];
+    int c;
+
+    r = (r->d01 == D_0036DEB0.f05) ? r : NULL;
+    c = t309_cell(o);
+    if (r != NULL && c == r->d04) {
+        if (act_on(st)) {
+            D_0039C780 = o;
+        } else {
+            D_0039C780 = NULL;
+        }
+        return 1;
+    }
+    return 0;
+}
+#pragma pop
