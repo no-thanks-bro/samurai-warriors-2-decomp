@@ -63,7 +63,7 @@ typedef struct {
     u32 f1100;          /* 0x1100 count */
     u32 f1104;          /* 0x1104 head */
 } T2CLog;
-typedef struct {
+typedef struct T2CSrc {     /* the tag: src declares func_002C04C0 with struct T2CSrc * (batch 129) */
     T2CEnts *f0;
     T2CLog *f4;
 } T2CSrc;

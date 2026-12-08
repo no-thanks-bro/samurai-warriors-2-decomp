@@ -285,7 +285,7 @@ Shared declarations go to `include/`:
 | `include/font.h` | (batch 63) font.c (asm): the text draw state `int D_0047C0A4[]` .. `D_0047C0B4[]`, `f32 D_0047C0C0[]` / `D_0047C0C4[]` and `func_001475B0(void *msg, void *buf, int w, int *pw, int *ph)` / `func_00146630` / `func_00146F10` (PartsSugo6.c, SceneTitle.c, MovieTelop.c, ScenePreBattle.c; MovieTelop's old int-typed copies are gone, its `0, 0` arguments are null pointers - same code); batch 73: the colour bytes `extern u8 D_0047C0C8[]` .. `D_0047C0CB[]` and `void func_001471D0(void *s, int *w, int *h)` (MovieTelop.c, SceneCharaSel.c; MovieTelop.c dropped its copies); batch 95 (font.c promoted, includes it): **`int func_001471D0`** / **`int func_001475B0`** (were `void`; the definitions return the width, the callers ignore it - same code), `void func_00147060(void *s, int x, int y, int w, int h, int a, int b)` (SceneMugenSel.c dropped its copy). font.c reads the state as its own `FontState D_0047C0A0`; its types (FontRec, FontCtx, FontState, FnRgba) stay in font.c |
 | `include/FlagModel.h` | (batch 56) `int func_002EBE80(int type, int wait)` / `int func_002EBF80(void)` (FlagModel.c defines them; SceneTitle.c) |
 | `include/SceneTitle.h` | (batch 54) the flag-list functions `int func_002A8900(int)` / `func_002A8980(int, int)` / `func_002A8A20(int)` / `func_002A8AA0(int)` (1 = present or added, 0 = full; were `void` in types.h - sc_ctrl.c, ModelSugo6.c) and `void func_002A6DE0(void)` (StateDemo.c dropped its local copy); batch 55: `void func_002A7550(int i, s16 *r, int a, int c, int b)` (defined in SceneTitle.c, which dropped its forward declaration; PartsSugo6.c); batch 60: `func_002A8790` / `func_002A8CB0(int)` (sc_ctrl.c, StateBattle.c), `func_002A6910` / `6A80` / `6CD0` / `6D50` / `6E60` / `6F30` (StateShop.c); batch 65: `void func_002A6F90(void)` (StateConfig.c, SceneMugenSel.c) and `func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b)` (SceneMugenSel.c); batch 69: `extern struct CpBuf *D_005C1B04[]` (moved to `SceneCharaSel.h` in batch 73: it is SceneCharaSel's work block + 4); batch 71: the interpolator `StLerp` (0x14) and the title object `StObj` + `extern StObj D_005C1830` (moved from SceneTitle.c; SceneMugenSel.c's phase switch sets its interpolator, `typedef StLerp MsLerp;` there); batch 73: `void func_002A7790(int x, int y, int z, int w, int h, u8 alpha, int a)` (ST_FRAME; SceneCharaSel.c); batch 81: `void func_002A76E0(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)` (SceneCharaSel.c 0x2AA470; the definition in SceneTitle.c was reordered from `(.., int c, int b, f32 sx, f32 sy)`: floats before the trailing ints, the batch 73 rule - its other callers are all asm) |
-| `include/ScenePreBattle.h` | (batch 65) `func_002DA280(int ch, u8 side)` (StateShop.c 0x2E5BD0); batch 75 (StatePreBattle.c): `func_002CDBF0(int)` (asm), `func_002CEF70(struct PbTeam *)`, `func_002CF4C0(struct PbSide *)` (asm), `func_002CF860(struct PbList *)`, `func_002CF960` / `func_002CFD40(struct PbFiles *)` - the defining unit's types as incomplete tags (ScenePreBattle.c's typedefs got the tags; StatePreBattle.c casts its own views at the calls, same code) - and `extern int D_005C5420[4]` (W.done; tu_002BBF00.c dropped its copy); batch 87 (StatePreBattle.c func_002345D0): the 15 draws it calls (`func_002D13E0`, `0x2D1EF0`, `0x2D3850` / `0x2D48F0` / `0x2D9EA0` / `0x2DAAA0` (asm), `0x2D9870`, `0x2D9B60(.., void *p2, u8 k, int p, u8 *p5)`, `0x2DA3F0(.., struct PbSel *)`, `0x2DA5F0`, `0x2DA820(.., void *unused, int p2)`, **`0x2DA990(int, u8, u8, u8 p3, int, struct PbTeam *)`**, `0x2DAD00`, `0x2DB390`, `0x2DB870`); PbSel got its tag; the pointer / u8 types went into the definitions (they match either way, the caller needs them); func_002D7E80's p3 is u8 too; tu_002BBF00.c's func_002C0490 dropped its `void (void)` copy and passes the six parameters on; batch 121 (tu_002BBF00.c): `struct PbBar` (ScenePreBattle.c's gradient bar got the tag) + `extern struct PbBar D_0036D180, D_0036D190, D_0036D1A0`, `func_002D17C0(struct PbBar *)`, `func_002D1A40(void)` (asm, parked), `func_002CFE10(int x, int y, int z, int k, u8 alpha)` (ScenePreBattle.c dropped its local extern and prototype) |
+| `include/ScenePreBattle.h` | (batch 65) `func_002DA280(int ch, u8 side)` (StateShop.c 0x2E5BD0); batch 75 (StatePreBattle.c): `func_002CDBF0(int)` (asm), `func_002CEF70(struct PbTeam *)`, `func_002CF4C0(struct PbSide *)` (asm), `func_002CF860(struct PbList *)`, `func_002CF960` / `func_002CFD40(struct PbFiles *)` - the defining unit's types as incomplete tags (ScenePreBattle.c's typedefs got the tags; StatePreBattle.c casts its own views at the calls, same code) - and `extern int D_005C5420[4]` (W.done; tu_002BBF00.c dropped its copy); batch 87 (StatePreBattle.c func_002345D0): the 15 draws it calls (`func_002D13E0`, `0x2D1EF0`, `0x2D3850` / `0x2D48F0` / `0x2D9EA0` / `0x2DAAA0` (asm), `0x2D9870`, `0x2D9B60(.., void *p2, u8 k, int p, u8 *p5)`, `0x2DA3F0(.., struct PbSel *)`, `0x2DA5F0`, `0x2DA820(.., void *unused, int p2)`, **`0x2DA990(int, u8, u8, u8 p3, int, struct PbTeam *)`**, `0x2DAD00`, `0x2DB390`, `0x2DB870`); PbSel got its tag; the pointer / u8 types went into the definitions (they match either way, the caller needs them); func_002D7E80's p3 is u8 too; tu_002BBF00.c's func_002C0490 dropped its `void (void)` copy and passes the six parameters on; batch 121 (tu_002BBF00.c): `struct PbBar` (ScenePreBattle.c's gradient bar got the tag) + `extern struct PbBar D_0036D180, D_0036D190, D_0036D1A0`, `func_002D17C0(struct PbBar *)`, `func_002D1A40(void)` (asm, parked), `func_002CFE10(int x, int y, int z, int k, u8 alpha)` (ScenePreBattle.c dropped its local extern and prototype); batch 129 (tu_002BBF00.c 0x2BDFE0): `func_002D6F20(.., struct PbList *l, u8 sel, int skip)`, `func_002D0970(.., u8 a, struct PbTeam *t)` (asm, parked), `func_002D0070(int x, int y, int k)` (ScenePreBattle.c dropped its two local prototypes; tu_002BBF00.c reads the list's count through its own view `TbList`) |
 | `include/tu_0023C8C0.h` | (batch 75, new; tu_0023C8C0.c includes it) `func_0023FD00` / `func_002401F0` / `int func_00240230` / `func_002406E0` (asm) and `func_002406C0` (StatePreBattle.c's mode-1 arm) |
 | `include/StateShop.h` | (batch 77, new; StateShop.c includes it) `void func_002E60D0(int p)` (StatePostBattle.c) |
 | `include/SceneStageSel.h` | (batch 69) `void func_002B6C40(void)` (free the parts pack; StateShop.c dropped its local copy; SceneStageSel.c includes it) |
@@ -3723,6 +3723,40 @@ widened to 0x1EA370 first - the rows alone, sha1 OK - then promote.py on the ske
   parked, park the caller too (batch 80's rule, seen again).
 - Range test `(u32)(id - 0x3D) < 3` (`addiu; sltiu 3`) - the "Unsigned range tests literally"
   rule below.
+
+**tu_002BBF00's large functions, the pre-battle pages (batch 129; docs/notes/batch129.md)** -
+0x2BCC40 (0x4B0), 0x2BDFE0 (0x480), 0x2C1570 (0x500), 0x2BDA50 (0x590), all MATCH in 2-4 runs
+each; three are near copies of ScenePreBattle.c functions (PB_SLIDE, 0x2D9870, 0x2D13E0) - look
+for the sibling in the neighbouring C unit first.
+- *A `.rodata` table is `const`* (0x2C1570): with `extern const TbRect D_0038E440[2];` (and a
+  `const TbRect *q`) MWCC loads the rectangle's fields before the packet stores and does not
+  re-read them after a store (the original: u / v / h read before the RGBAQ store, u / v not
+  re-read for the second corner; only the next basic block, after a divide check, reads h / w
+  again). The non-const extern re-read every field after each packet store (76% -> 96%). A table
+  indexed by a value loaded from writable memory (0x2BCC40's `D_0038E3A0[q->k]`) is re-read
+  either way, so const or not matches there.
+- *A second packet pointer variable* (0x2BCC40): `u64 *g = func_001051D0();` for the ALPHA packet
+  before the loop and `u64 *p` for the sprites in the loop - with one `p` reused, the loop's p
+  took s2 and the `i * 2` IV s3 (swapped; the reuse is a later web, the brief's numbering rule).
+- *A difference kept in the first operand's register* (0x2BDFE0: `lh a1, r[0]; subu a1, a1, a2`
+  with w / 2 in a2): `w = func_001471D0(buf, NULL, NULL) / 2; x = r[0]; x = x - w;` - the
+  two-definition local of batch 79; `r[0] - w` as the argument put the result in w's register.
+  The halving right after the call (`/ 2` on the call) put the `sra` where the original has it.
+- *A materialised `||` flag whose operand is also an argument* (0x2C1570): `d = !f(...);
+  D_005C4D40[0] = d || D_005C4D40[0]; g(..., d);` gives `sltu; xori a0; sltu v1, zero, a0; bnez
+  v1` with d in a0; the `v = d != 0; if (!v) v = ...` form swapped the two registers. Without the
+  extra use (0x2BDFE0, 0x2BDA50) `D = !f(...) || D;` gives `sltu; xori v1; bnez v1`.
+- *A u8 parameter passed on through the stack* (0x2C1570): an asm callee's parameter that our
+  prototype had as `int` made MWCC load that byte first and keep it in a register (`lbu` of the
+  third saved byte before the others); `u8` in the prototype gives the original's `lbu; sd` per
+  argument in order (the callee ignores it - any width is free there).
+- *Locals read before the first packet store, in the original's load order* (0x2BDA50, as
+  ScenePreBattle 0x2D13E0): `int y = r[1]; int v = T[c].y; int x = r[0]; int u = T[c].x;` - one
+  `//%%perm` run over the four definitions found the order (0132 and 0312 match).
+- *The game mode read twice* (0x2BDFE0): `st = stg_cur(); if (D_004DEAB0.f4310 == 2) st = 0x54;
+  else if (D_004DEAB0.f4310 == 3) st = 0x55;` (DistantView's two-symbol rule) and the stage record
+  through a block-local `Info64 *ri = &D_004C7844[0][st];` (the direct `D_004C7844[0][st].f04`
+  computed the index in other registers).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

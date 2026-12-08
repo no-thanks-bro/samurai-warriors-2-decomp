@@ -53,4 +53,10 @@ void func_002D17C0(struct PbBar *b);
 void func_002D1A40(void);                       /* asm (parked) */
 extern struct PbBar D_0036D180, D_0036D190, D_0036D1A0;
 
+/* (batch 129) tu_002BBF00.c's side page (func_002BDFE0): the list panel, the team panel (asm,
+   parked) and the strength bar (moved from ScenePreBattle.c's local list) */
+void func_002D6F20(int x, int y, int z, int w, u8 alpha, int k, struct PbList *l, u8 sel, int skip);
+void func_002D0970(int x, int y, int z, int w, u8 a, struct PbTeam *t);   /* asm (parked) */
+void func_002D0070(int x, int y, int k);
+
 #endif /* SCENEPREBATTLE_H */

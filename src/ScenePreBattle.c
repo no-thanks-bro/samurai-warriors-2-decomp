@@ -405,8 +405,7 @@ void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);  /* 
 
 /* ---- this unit, defined later or still asm ---- */
 
-void func_002D0070(int x, int y, int k);
-void func_002D0970(int x, int y, int z, int w, u8 a, PbTeam *t);
+/* func_002D0070, func_002D0970: ScenePreBattle.h (batch 129) */
 /* func_002D1A40: ScenePreBattle.h (batch 121) */
 void func_002D4CE0(CpBuf *b, PbPos *t, u8 n, u8 *sel, int k);
 void func_002D5160(CpBuf *b, PbPos *t, u8 n, u8 sel, int k);
