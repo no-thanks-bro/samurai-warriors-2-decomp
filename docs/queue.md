@@ -73,7 +73,12 @@ Needs: 129 and 132 ticked.
    0x120, 0x197980 0x50, 0x1979D0 0x40, 0x197A10 0xA0. The asm unit after it,
    tu_00197AB0 (43 functions, 0x197AB0–0x19A520, then sc_ubase), may be the same source
    file: write what you see (a static callee, shared `.bss`, a register kept across a
-   call) under "Unit boundary" in the notes; do not merge in this item.
+   call) under "Unit boundary" in the notes; do not merge in this item. (Batch 134
+   found meanwhile that tu_00197AB0 is its own file — `docs/notes/batch134.md`.)
+3. As budget allows: tu_002BBF00 0x2BD0F0 (0x5D0; `docs/notes/batch129.md` calls it a
+   near copy of ScenePreBattle's func_002D4CE0 — check with a diff before stamping),
+   then 0x2BFA60 (0x730; its callees 0x2BBF00 / 0x2BBF90 / 0x2BC010 / 0x2BF6C0 are C)
+   as a template. The 70%-after-3-runs rule applies.
 
 Commit: `tools/commit_batch.sh build 131 "<what>" staging/tu_00258A10.c`
 (add `staging/nonmatching/tu_00258A10` if the group has parked files).
