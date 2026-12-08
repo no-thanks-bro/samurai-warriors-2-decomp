@@ -29,11 +29,11 @@ typedef struct {
 } T147MatP;
 
 /* a bone (0x70; src's Ent70) */
-typedef struct {
+typedef struct T147Bone {
     Vec v00;            /* 0x00 rotation (w = 1) */
     Vec v10;            /* 0x10 translation (w = 0) */
     Mat m20;            /* 0x20 the matrix made from v10 / v00 (VU0 micro 0x50) */
-    int f60;            /* 0x60 */
+    struct T147Bone *f60;   /* 0x60 the parent bone (NULL for the root) */
     T147MatP *f64;      /* 0x64 */
     u8 f68;             /* 0x68 1 = m20 must be rebuilt */
     u8 f69;             /* 0x69 index */
@@ -122,8 +122,8 @@ typedef struct {
     Vec b;
 } T147Pair;
 typedef struct {
-    u32 f0;
-    u32 f4;
+    f32 f0;             /* 0x00 time */
+    f32 f4;             /* 0x04 length of the blend */
     T147Pair *f8;       /* 0x08 fC records */
     u8 fC;              /* 0x0C */
     u8 fD;
@@ -195,7 +195,8 @@ typedef struct {
     void *f00;          /* 0x00 the file */
     u32 f04;            /* 0x04 the image */
     u16 f08;            /* 0x08 its qword count */
-    u16 f0A, f0C, f0E;
+    u16 f0A;            /* 0x0A number of palettes */
+    s16 f0C, f0E;       /* 0x0C width, height */
     u32 f10[16];        /* 0x10 the palettes */
     u32 f50[16];        /* 0x50 their qword counts */
     u64 tex;            /* 0x90 */
@@ -247,7 +248,10 @@ void func_00149580(T147Inst2 *p);
 void func_00149B00(T147Inst2 *p, int flag, int k);             /* asm; flag: a byte it masks (andi 0xFF) and tests */
 void func_0014DA90(T147Inst2 *p);
 void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t);
-void func_0014F4B0(T147Inst2 *p, u8 alpha);                    /* asm */
+/* asm: the key streams of bone group k at time x, blended (u, v0 / v1, w0 / w1) */
+void func_0014DDB0(T147Inst2 *p, T147Anm *a, int k, int flag, f32 x, f32 u, f32 v0, f32 v1,
+                   f32 w0, f32 w1);
+void func_0014F4B0(T147Inst2 *p, u8 alpha);
 void func_0014FC20(T147Inst *p);
 
 /* ---- helpers ---- */
@@ -269,6 +273,61 @@ static inline void t147_dma(u32 a, u32 b) {
 
 /* the model a ModelInst2 shows */
 #define T147_MDL(p) ((p)->b1 ? (p)->f1EC : (p)->f1E8)
+
+/* GS register values (Sony libgraph's macros) */
+#define T147_BITBLTBUF(sbp, sbw, spsm, dbp, dbw, dpsm) \
+    ((u64)(sbp) | ((u64)(sbw) << 16) | ((u64)(spsm) << 24) | ((u64)(dbp) << 32) | \
+     ((u64)(dbw) << 48) | ((u64)(dpsm) << 56))
+#define T147_TEX0(tbp, tbw, psm, tw, th, tcc, tfx, cbp, cpsm, csm, csa, cld) \
+    ((u64)(tbp) | ((u64)(tbw) << 14) | ((u64)(psm) << 20) | ((u64)(tw) << 26) | \
+     ((u64)(th) << 30) | ((u64)(tcc) << 34) | ((u64)(tfx) << 35) | ((u64)(cbp) << 37) | \
+     ((u64)(cpsm) << 51) | ((u64)(csm) << 55) | ((u64)(csa) << 56) | ((u64)(cld) << 61))
+
+/* |x| (abs.s; the angle wrap is vu0.h's wrap_h) */
+static inline f32 t147_fabs(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* this frame's block of a ModelInst2 (alpha, texture, bone count), the VIF codes around its
+   bone matrices (a second UNPACK after 64 bones), and the DMA refs to both */
+static inline void t147_head(T147Inst2 *p, u8 alpha) {
+    T147Pk2 *b = &p->blk[SPR(int, 0x150)];
+    T147Mdl *m = T147_MDL(p);
+    u32 *w;
+    u32 n;
+    u32 cnt;
+    u32 addr;
+    u32 *q;             /* declared after cnt: q gets the lower register */
+    b->fC0[3] = alpha;
+    b->tex[0] = m->tex;
+    b->fC0[2] = m->f24;
+    w = p->f1E0[SPR(int, 0x150)];
+    w[0] = 0;
+    w[1] = 0;
+    w[2] = 0;
+    q = &w[3];
+    n = m->f24 * 4;
+    cnt = n + 1;
+    addr = 0x14;
+    if (n > 0x100) {
+        *q = SCE_VIF1_SET_UNPACK(0x14, 0, 0x0C, 0);
+        addr += 0x100;
+        cnt++;
+        q[0x401] = 0;
+        q[0x402] = 0;
+        q[0x403] = 0;
+        q += 0x404;
+    }
+    *q = SCE_VIF1_SET_UNPACK(addr, (u8)n, 0x0C, 0);
+    PKTDMA(0x3000000D, (u32)b);
+    PKT32(0);
+    PKT32(0);
+    t147_dma(cnt | 0x30000000, (u32)p->f1E0[SPR(int, 0x150)]);
+    PKT32(0);
+    PKT32(0);
+}
 
 /* ---- functions ---- */
 
@@ -412,7 +471,52 @@ void func_001480D0(T147Res *o) {
     o->f04 = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_001480E0);
+/* buffer width in 64-pixel units (the s16 parameter re-narrows the width at its second use) */
+static inline int t147_tbw(s16 w) { return (w + 63) / 64; }
+/* log2 of a power-of-two size (TEX0's TW / TH) */
+static inline int t147_log2(u32 n) {
+    u32 v = n - 1;
+    int k = 0;
+    while (v != 0) {
+        v >>= 1;
+        k++;
+    }
+    return k;
+}
+
+/* set a resource object up from a loaded image file: the image's and each palette's BITBLTBUF
+   in their GIF packets, and TEX0 (returned) */
+//@ func_001480E0 0x1480e0
+u64 func_001480E0(u32 *file, T147Res *o, u32 vram, u32 cbp) {
+    u32 n;
+    int i;
+    int tw;
+    int th;
+    u64 *q;
+    o->f00 = file;
+    o->f0C = file[1];
+    o->f0E = file[2];
+    o->f08 = file[3];
+    o->f0A = file[4];
+    o->f98 = file[5];
+    o->f99 = file[6];
+    q = (u64 *)((o->f04 = (u32)o->f00 + 0x20) + 0x30);
+    n = file[7];
+    *q = T147_BITBLTBUF(0, 0, 0, vram, t147_tbw(o->f0C), 0x13);
+    for (i = 0; i < o->f0A; i++) {
+        o->f50[i] = n;
+        o->f10[i] = o->f04 + (o->f08 + n * i) * 16;
+        *(u64 *)(o->f10[i] + 0x20) = T147_BITBLTBUF(0, 0, 0, cbp, 1, 0);
+    }
+    for (; i < 16; i++) {
+        o->f10[i] = 0;
+        o->f50[i] = 0;
+    }
+    tw = t147_log2(o->f0C);
+    th = t147_log2(o->f0E);
+    o->tex = T147_TEX0(vram, t147_tbw(o->f0C), 0x13, tw, th, 1, 0, cbp, 0, 0, 0, 2);
+    return o->tex;
+}
 
 //@ func_001482F0 0x1482f0
 void func_001482F0(T147Res *o) {
@@ -668,7 +772,59 @@ void func_00148AD0(T147Inst2 *p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_00148B60);
+/* the bones of a ModelInst2 in the rest pose of m (and of m2 into the second bone set) */
+//@ func_00148B60 0x148b60
+void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2) {
+    int i;
+    T147Bone *e;
+    T147Src *s;
+    int *q;
+    e = p->f1F0;
+    s = m->f18;
+    q = (int *)m->f1C;
+    for (i = 0; i < m->f26; i++) {
+        func_00147B30(e);
+        e->v10.x = s->f0;
+        e->v10.y = s->f4;
+        e->v10.z = s->f8;
+        e->v10.w = 0.0f;
+        e->v00.x = s->f18;
+        e->v00.y = s->f1C;
+        e->v00.z = s->f20;
+        e->v00.w = 1.0f;
+        vu0Micro50(&e->m20, &e->v10, &e->v00);
+        e->f69 = i;
+        e->f60 = *q == -1 ? NULL : &p->f1F0[*q];
+        e->f64 = &p->f1F8[i];
+        e->f68 = 1;
+        q++;
+        s++;
+        e++;
+    }
+    if (m2 != NULL && (e = p->f1F4) != NULL) {
+        s = m2->f18;
+        q = (int *)m2->f1C;
+        for (i = 0; i < m2->f26; i++) {
+            func_00147B30(e);
+            e->v10.x = s->f0;
+            e->v10.y = s->f4;
+            e->v10.z = s->f8;
+            e->v10.w = 0.0f;
+            e->v00.x = s->f18;
+            e->v00.y = s->f1C;
+            e->v00.z = s->f20;
+            e->v00.w = 1.0f;
+            vu0Micro50(&e->m20, &e->v10, &e->v00);
+            e->f69 = i;
+            e->f60 = *q == -1 ? NULL : &p->f1F4[*q];
+            e->f64 = &p->f1F8[i];
+            e->f68 = 1;
+            q++;
+            s++;
+            e++;
+        }
+    }
+}
 
 //@ func_00148DC0 0x148dc0
 void func_00148DC0(T147Inst2 *a, T147Mdl *b) {
@@ -933,9 +1089,129 @@ void func_0014DD70(T147Inst2 *p, T147Anm *a, f32 t) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014DDB0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014E390);
+/* bone group k at time t from the blend table k of o: 3-byte entries (value, weight * 127,
+   length); one entry = a constant blend, else the two entries around t */
+//@ func_0014E390 0x14e390
+void func_0014E390(T147Inst2 *p, T147Anm *a, T147O10 *o, int k, f32 t) {
+    u8 *ea = NULL;
+    u8 *eb = NULL;
+    u8 *e;
+    int x;
+    u32 n;
+    int prev;
+    e = func_00148000(o, k);
+    x = func_00148080(o, k);
+    n = func_00147FB0(o, k);
+    if (n == 0) {
+        return;
+    }
+    if (n == 1) {
+        f32 w = e[1] / 127.0f;
+        f32 v;
+        w = 1.0f > w ? w : 1.0f;
+        v = (f32)x * (1.0f - w) + e[0] * w;
+        func_0014DDB0(p, a, k, 0, x, 1.0f, v, v, w, w);
+    } else {
+        f32 u;
+        f32 w0;
+        f32 w1;
+        f32 v0;
+        f32 v1;
+        if (e[2] >= (int)t) {
+            ea = e;
+            eb = e + 3;
+        } else {
+            int acc = 0;
+            u32 i;
+            prev = 0;
+            for (i = 0; i < n - 1; i++) {
+                prev = acc;
+                ea = e;
+                acc += e[5];
+                eb = e + 3;
+                if (!((f32)acc < t)) {
+                    break;
+                }
+                e = eb;
+            }
+        }
+        w0 = ea[1] / 127.0f;
+        w1 = eb[1] / 127.0f;
+        v0 = ea[0];
+        v1 = eb[0];
+        u = (t - prev) / eb[2];
+        u = 1.0f > u ? u : 1.0f;
+        func_0014DDB0(p, a, k, 0, x, 0.0f > u ? 0.0f : u, v0, v1, w0, w1);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014E750);
+/* the bones a ModelInst2 shows (the second set when it has one) */
+static inline T147Bone *t147_bones(T147Inst2 *p) {
+    T147Bone *e;
+    if (p->b1 && p->f1F4 != NULL) {
+        e = p->f1F4;
+    } else {
+        e = p->f1F0;
+    }
+    return e;
+}
+
+/* blend the bones of group 0 towards the pose of the f210 records (s = 1 - f0 / f4): the
+   rotation by VU0, the angles each the shorter way round, from the nearer of the two equal
+   Euler triples */
+//@ func_0014E750 0x14e750
+void func_0014E750(T147Inst2 *p) {
+    T147Mdl *m = T147_MDL(p);
+    T147Buf *o = &p->f210;
+    f32 s = 1.0f - p->f210.f0 / p->f210.f4;
+    T147Bone *e = t147_bones(p);
+    T147Pair *r = o->f8;
+    int i;
+    Vec u;
+    Vec w;
+    if (o->fE) {
+        vu0CopyVector(&r->b, &e->v00);
+    } else if (o->fD) {
+        r->b.x = 0.0f;
+        r->b.y = t147_bones(p)->v00.y;
+        r->b.z = 0.0f;
+        r->b.w = 1.0f;
+    } else {
+        r->b.x = 0.0f;
+        r->b.y = r->b.y;
+        r->b.z = 0.0f;
+        r->b.w = 1.0f;
+    }
+    for (i = 0; i < m->f29; i++, e++, r++) {
+        if (e->f68) {
+            f32 d1;
+            f32 d2;
+            vu0InterVectorXYZ(&e->v00, &e->v00, &r->b, s);
+            vu0CopyVector(&u, &r->a);
+            d1 = t147_fabs(e->v10.z - u.z) + (t147_fabs(e->v10.x - u.x) + t147_fabs(e->v10.y - u.y));
+            w.x = 3.1415927f + u.x;
+            w.y = 3.1415927f - u.y;
+            w.z = 3.1415927f + u.z;
+            w.x = wrap_h(w.x);
+            w.y = wrap_h(w.y);
+            w.z = wrap_h(w.z);
+            d2 = t147_fabs(e->v10.z - w.z) + (t147_fabs(e->v10.x - w.x) + t147_fabs(e->v10.y - w.y));
+            if (d2 > d1) {
+                vu0CopyVector(&w, &u);
+            }
+            {
+                f32 t; /* the wrapped difference in a local: t * s (an inline call's
+                          result times s gave madd s, t) */
+                t = wrap_h(e->v10.x - w.x);
+                e->v10.x = w.x + t * s;
+                t = wrap_h(e->v10.y - w.y);
+                e->v10.y = w.y + t * s;
+                t = wrap_h(e->v10.z - w.z);
+                e->v10.z = w.z + t * s;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014EAC0);
 
@@ -944,7 +1220,27 @@ void func_0014F490(T147Inst2 *p) {
     func_0014F4B0(p, 0x80);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014F4B0);
+/* draw a ModelInst2: its frame block and bone matrices, the texture's palette (or not), the
+   primitives */
+//@ func_0014F4B0 0x14f4b0
+void func_0014F4B0(T147Inst2 *p, u8 alpha) {
+    T147Mdl *m = T147_MDL(p);
+    t147_head(p, alpha);
+    if (m->f2E) {
+        PKTDMA(0x10000001, 0);
+        PKT32(0);
+        PKT32(0x6C010013);
+        PKT32(0);
+        PKT32(T147_CBP(m->tex));
+        PKT32(0);
+        PKT32(alpha);
+    } else {
+        PKTDMA(0x10000000, 0);
+        PKT32(0);
+        PKT32(0x14000000);
+    }
+    func_00148830(m);
+}
 
 /* the projection onto the plane b along a: I * (b . a) - b a^T, scaled by 1 / (b . a) */
 //@ func_0014F720 0x14f720

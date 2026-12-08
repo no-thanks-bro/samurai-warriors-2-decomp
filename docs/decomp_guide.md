@@ -3973,6 +3973,32 @@ on the unit's T147 views); 2 parked (0x147B90 45.1%, 0x14DBB0 78.6% - the same k
 - `func_002DBD20(QVec *v, f32 x, f32 y, f32 z)` (tu_002DBD20): moves each component of v
   towards 0 by x / y / z; 0x1623E0 calls it between the two `vu0Micro70` rotations.
 
+**tu_00147B30's group B (batch 137; docs/notes/batch137.md)** - 0x1480E0, 0x148B60, 0x14F4B0,
+0x14E390, 0x14E750 MATCH (4 / 2 / 2 / 3 / 6 runs); 0x14F880 parked at 81.2% (head registers).
+- *A CSE'd narrow value is re-narrowed at its later use*: bitfield `b1` read once gives `lb;
+  dsll32 30; dsra32 31`; read twice in one function (T147_MDL twice, or the model and the bones
+  choice) the shared value gets an extra `dsll32 24; dsra32 24`. An `s16` field passed to an
+  inline with an `s16` parameter does the same (`dsll32 16; dsra32 16`; 0x1480E0's
+  `t147_tbw(s16 w) { return (w + 63) / 64; }`).
+- *`lq a2 / sq a2` in plain C code is vu0CopyVector*: 0x14E750's `r->b = e->v00`, `u = r->a`,
+  `w = u` (41% -> 72%), 0x14F880's `v = *n`. A C struct copy picks other registers and is split
+  into field moves when the fields are read too.
+- *A volatile asm between products and sum stops FP contraction*: `a = n->x * pt->x; b = ...;
+  c = ...; vu0CopyVector(&v, n); v.w = c + (a + b);` gives three `mul.s` + two `add.s` (0x14F880);
+  every one-expression form (casts, locals, `+=`, struct temps, `#pragma fp_contract off`) fused.
+- *`wrap_h` inside loops too*: arms ending `b J; add.s` with no nop after it are `wrap_h`
+  (0x14E750's five wraps; `wrap_pi` gave `b; op; nop` and 72%).
+- *madd operand order through a local*: `t = wrap_h(d); x = w + t * s;` gives `madd f, t, s`;
+  `w + wrap_h(d) * s` and `w + s * wrap_h(d)` both give `madd f, s, t`; `t *= s` loses the fusion.
+- *A choice of pointer as an if/else inline* (`if (p->b1 && p->f1F4 != NULL) e = p->f1F4; else e =
+  p->f1F0; return e;`) gives `beqz b1; lw; beqz; b; [next load in both arms]` (0x14E750).
+- *Static callee (batch 80) again*: func_0014F720 static took its caller 0x14F880 from 64% to 81%;
+  F720 matches either way, but goes back to global while its only caller is asm (an unused static
+  function vanishes from the object).
+- 0x14E390: `ea` / `eb` declared first and initialised to NULL, `acc` before `i`, the call's
+  arguments evaluated into locals in the original's load order. 0x1480E0: an assignment inside
+  the pointer expression, `q = (u64 *)((o->f04 = (u32)o->f00 + 0x20) + 0x30);`.
+
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->
   `sltu`+`xori`; `x == 1` -> `xori; sltiu 1`. `xor rX, rX, $zero; sltiu 1` is a written-out

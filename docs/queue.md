@@ -22,7 +22,7 @@ Next free batch number: **143**.
 
 ## Real-build lane
 
-### [ ] 137 | real build | tu_00147B30's group B, tu_0023C8C0's large functions
+### [x] 137 | real build | tu_00147B30's group B, tu_0023C8C0's large functions
 
 1. tu_00147B30's group B, the six functions under 0x400, as templates: 0x1480E0 0x210,
    0x148B60 0x260, 0x14F4B0 0x270, 0x14F880 0x360, 0x14E750 0x370, 0x14E390 0x3C0
