@@ -15,7 +15,12 @@ Queue item 143.
   staging file is deleted, the parked func_001DF190 moved to `nonmatching/tu_001DEA00/`.
 - **Step 2 (declarations)**: the three prototype conflicts each became one shared declaration;
   every unit and parked score unchanged (below).
-- Progress after steps 1 + 2: 36.601% (2518 functions, 76 C units), sha1 OK.
+- Progress after steps 1 + 2: 36.601% (2518 functions, 75 C units), sha1 OK (first commit,
+  a32960d).
+- **Step 3**: tu_001DEA00's two left functions **0x1DFAB0, 0x1E21E0 MATCH** (79 of 80 C; only
+  the parked func_001DF190 is left), tu_00332E20's **0x3340F0 and 0x335A50 MATCH** (46 of 56
+  C), **0x3372D0 parked at 98.1%** - and a **unit boundary finding**: tu_00332E20 starts at
+  0x332310, not 0x332E20 (section "Unit boundary"; `NEEDS FABLE`).
 - Guide: §4 headers table (types.h, tu_00258A10.h rows, the new tu_001E2F60.h row), §6 the two
   blocks "tu_00332E20's functions under 0x400" and "tu_001DEA00, the battle's event scripts"
   (batch 142's and 144's idioms).
@@ -65,3 +70,53 @@ identical to the run before (122 OK, 2 MATCH):
 | func_001DE990 | types.h: `f32 func_001DE990(u8 *cmd)` (owner tu_001DE8B0, asm) | im_manager.c had `(void)`: its two calls now pass `s->f08`, which a0 held already (same code) |
 
 func_0014FBE0 stays a local declaration per unit (batch 83's decision).
+
+## Step 3: the item's list
+
+| function | size | runs | what made it match |
+|---|---|---|---|
+| tu_001DEA00 0x1DFAB0 | 0x3B0 | 1 (9 forms) | func_001E05B0's form: `u16 fx; u16 k; u16 id;` then `QVec pos; QVec rot; QVec m[4];` (stack 0x9E / 0x9C / 0x9A, 0x80, 0x70, 0x30); degrees to radians as `3.1415927f * x / 180.0f`; vu0UnitMatrix, vu0Micro40(m, &rot), vu0TransMatrix by pos, vu0Micro70 by s->f2C, vu0TransMatrix by s->f30, then `SPR(int, 0xD60) = 11;` before `if (p != NULL)` |
+| tu_001DEA00 0x1E21E0 | 0x3B0 | 2 (12 + 12 forms) | the fill loop with the count through a pointer local, `TdeEv *r = TDE_EV; int *n = &r->f64; for (i = 0; i < 16; i++) r->f24[(*n)++] = 0x5AA;` (the original's `t0 = &f64` register and MWCC's odd unrolled reuse come out by themselves); the resets through a block-local `TdeEv *r` (offsets in the displacement); the set-up test as three nested inlines (below) |
+| tu_00332E20 0x3340F0 | 0x418 | 2 (3 + 9 forms) | func_00334DF0's sibling (new record type T33Swing, 0xE0, class D_00399040): `O33 *o = w->f14;` before `p = w->f10`, `T33A50 a = {0};` declared after the initialised pointer locals (the clear loop comes after their loads), `c.f124 = 0.0f;` before `c.f120 = a.f0->f0;` with no `T33Prm *` local |
+| tu_00332E20 0x335A50 | 0x434 | 2 (+1 check) | `func_003358B0` made `static` (the original keeps a1 / v1 across its `jal`; global: 62.9%), the two early `return 0`s as nested `if (!(x < y)) { ... }` with the returns at the end (`bc1t` straight to them; early returns gave `bc1f; b`) |
+
+TdeEv got its fields `u32 f24[16]` / `int f64` (0x24 / 0x64; batch 144's notes).
+
+### Parked
+
+| function | best | diff class | file |
+|---|---|---|---|
+| tu_00332E20 0x3372D0 (0x414) | 98.1% (5 bad) | FPR colouring of the first length test (length f1 / fabs f2 in the original, ours f2 / f1) - the class of the parked 0x3355B0; and it needs func_00332310 as static C in this file (boundary) | `nonmatching/tu_00332E20/func_003372D0.c` |
+
+0x3372D0: 4 runs (6 + 144 + 16 forms) + the pragma sweep (58 forms, nothing moved). With
+func_00332310 as an extern it is 49.6%; with it as a `static` C function above it 95.4% at the
+first compile, 98.1% after the declaration order (m, q, a) and the for increment
+`e = func_002082B0(e), i++`.
+
+## Unit boundary (tu_00332E20) - for the main session
+
+**tu_00332E20.c starts at 0x332310, not at 0x332E20.** Evidence:
+
+1. func_003372D0 keeps `r` in a1 and a length in f2 across `jal func_00332310` (both are
+   caller-saved). MWCC does that only for a callee it compiled above in the same file (batch
+   80's rule, again in func_00335A50 / func_003358B0 above). The parked file compiles to 49.6%
+   with func_00332310 extern and 95.4% (then 98.1%) with it `static` above.
+2. func_00332310 (0x332310, 0x80: a random float lo..hi from the scratchpad LCG; map unit
+   tu_00332310) is called only by tu_00332E20's func_00335FE0 and func_003372D0.
+3. The class tables in tu_00332E20's own `.rodata` row (0x398FD0-0x399400) hold the functions
+   between: D_00398FE0 = func_003323D0 / 0x3324E0 / 0x332500 / 0x332BF0 (map units tu_00332390,
+   tu_00332500), D_00399000 = func_00332D30 / 0x332DE0 (tu_00332CF0) **and** func_00332E20 /
+   0x3334C0 (tu_00332E20) in one table. func_00332390 and func_00332CF0 (the class starters) are
+   called from tu_0024EDC0, like this unit's T33_START family.
+4. The `.rodata` before 0x398FD0 (jtbl_00398F40, ending at 0x398FD0) belongs to tu_00329680,
+   whose `.text` ends at 0x332310 - so 0x332310 is the start, not earlier.
+
+Corrected rows (not applied - a boundary change waits for the main session):
+- `config/units.csv`: `tu_00332E20,c,0x332310-0x337D30,,,` (or a new name for the start
+  address; 65 functions: func_00332310, 0x332390, 0x3323D0, 0x3324E0, 0x332500, 0x332BF0,
+  0x332CF0, 0x332D30, 0x332DE0 as INCLUDE_ASM lines above func_00332E20, in address order).
+- `config/file_map.csv`: the `.text` rows tu_00332310 (0x332310-0x332390), tu_00332390
+  (-0x332500), tu_00332500 (-0x332CF0), tu_00332CF0 (-0x332E20) joined into the tu_00332E20 row
+  (0x332310-0x337D30); `config/functions.csv`'s tu_name of those nine functions.
+- After it: func_00332310 as a `static` C function at the top (the form is in the parked file
+  of 0x3372D0), then 0x3372D0 (98.1%) and func_00335FE0 (0x71C, its other caller) can be worked.

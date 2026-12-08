@@ -4174,6 +4174,18 @@ unit stays an extern), sha1 OK at the first build.
 - *Open*: 0x3376F0 / 0x3379F0 (97.9%) load an argument into v0 before the `jal` and copy it into
   a0 in the delay slot (`lhu v0, 0x54(a0); jal; daddu a0, v0`) - the only such shape in the
   game's asm; no C form found (locals, masks, inlines, K&R, pragmas).
+- (batch 143) *A caller that keeps a1 / v1 / f2 across a `jal`* needs the callee as a `static` C
+  function above it - also when the callee sits in **another map unit**: func_003372D0 keeps r
+  (a1) and a length (f2) across func_00332310 (0x332310, just before the unit; 49.6% as an
+  extern, 95.4% as a static above) - evidence that the file starts there (batch 143 notes, "Unit
+  boundary"). The same rule matched 0x335A50 once func_003358B0 was `static` (62.9% global).
+- (batch 143) *Two early `return 0`s that branch (`bc1t`) straight to return blocks at the end*:
+  nested `if (!(t < 0.0f)) { ...; if (!(t < lim)) { ...; return 1; } return 0; } return 0;` -
+  early `if (t < 0.0f) return 0;` gives `bc1f; b` (0x335A50).
+- (batch 143) *`T x = {0};` (the byte clear loop) after pointer locals*: declared after
+  `O33 *o = w->f14; T *p = w->f10; ... u16 id = o->f54;` the loop comes after their loads, as
+  the original has it (0x3340F0); `c.f124 = 0.0f;` written before `c.f120 = a.f0->f0;` (no
+  pointer local for `a.f0`) gave the original's store order.
 
 **tu_001DEA00, the battle's event scripts (batch 144 staging, promoted in batch 143;
 docs/notes/batch144.md)** - 77 of 80 functions C, `.rodata` 0x37AF50-0x37AFA0 (a jump table
@@ -4205,6 +4217,16 @@ settled with one shared declaration each (headers table: types.h, tu_00258A10.h,
   0x8C, 0x8A, 0x8E); a struct's size shows in the frame (a 0x20 record: frame 0x70, not 0x60).
 - *An unused parameter the caller passes*: a caller that sets a0 = s before the `jal` of a
   function whose code never reads a0 - give the callee the parameter (func_001E9210, func_001DF2F0).
+- (batch 143) *A count kept as its own pointer register in a loop* (`t1 = rec; t0 = rec + 0x64;
+  lw a1, 0(t0)`): `int *n = &r->f64; for (..) r->f24[(*n)++] = v;` - `r->f24[r->f64++]` keeps
+  the 0x64 in the displacement (0x1E21E0; MWCC's unrolled copy, which stores the second
+  value six more times, then comes out by itself).
+- (batch 143) *Three nested 0 / 1 values* (`a3 = 1; a1 = 0; a2 = a3; ... if (!a1) { v0 = ..;
+  if (!v0) a2 = 0; } if (!a2) { ..; if (!v0) a3 = 0; }`): nested inlines, each `return
+  inner(..) || ..;` - `tde_setup(c, k) = tde_setup1(c, k) || tde_setup2(c)`, `tde_setup1 =
+  tde_setup0(k) || tde_is(c, 3, 0)`, `tde_setup2 = tde_is(c, 4, 5) || tde_is(c, 4, 1)`,
+  `tde_setup0 = k == 0 || k == 5 || k == 8` (the `sltiu 9; sllv; andi 0x121` bit test). One flat
+  `||` chain or a local gave 63-69% (0x1E21E0).
 
 **Booleans, conditions, branches**
 - `x != 0` as a value -> `sltu rd, $zero, rs`; `x == y` -> `xor`+`sltiu`; `!(x & 8)` ->

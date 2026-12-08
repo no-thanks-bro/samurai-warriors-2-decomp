@@ -91,7 +91,9 @@ typedef struct {
 typedef struct {
     u32 f00[8];         /* 0x00 the values of the random commands, in order */
     int f20;            /* 0x20 the next one */
-    u8 pad24[0x174 - 0x24];
+    u32 f24[16];        /* 0x24 the script's f4C values recorded at its start (func_001E21E0) */
+    int f64;            /* 0x64 their number */
+    u8 pad68[0x174 - 0x68];
 } TdeEv;
 
 /* an effect slot, D_0039C5B8[side][16] (0x30) */
@@ -642,7 +644,49 @@ void func_001DF8F0(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001DFAB0);
+/* an effect at a point: position and rotation (degrees) from the script, the matrix turned
+   and moved like the camera (func_001DEA00), then func_001CE5A0 with it (slot f14) */
+//@ func_001DFAB0 0x1DFAB0
+void func_001DFAB0(TdeScr *s) {
+    u16 fx;
+    u16 k;
+    u16 id;
+    QVec pos;
+    QVec rot;
+    QVec m[4];
+    TdeFx *p;
+    u32 fl;
+    tde_arg(s, &fx);
+    tde_arg(s, &k);
+    tde_arg(s, &pos.x);
+    tde_arg(s, &pos.y);
+    tde_arg(s, &pos.z);
+    pos.w = 1.0f;
+    tde_arg(s, &rot.x);
+    rot.x = 3.1415927f * rot.x / 180.0f;
+    tde_arg(s, &rot.y);
+    rot.y = 3.1415927f * rot.y / 180.0f;
+    tde_arg(s, &rot.z);
+    rot.z = 3.1415927f * rot.z / 180.0f;
+    rot.w = 0.0f;
+    tde_arg(s, &id);
+    p = func_001DF5F0(id);
+    vu0UnitMatrix(m);
+    vu0Micro40(m, &rot);
+    vu0TransMatrix(m, m, &pos);
+    vu0Micro70(m, m, s->f2C);
+    vu0TransMatrix(m, m, &s->f30);
+    SPR(int, 0xD60) = 11;
+    if (p != NULL) {
+        fl = D_00368F60[k];
+        if (D_0039C5C0 == 0) {
+            fl |= 0x40;
+        } else if (D_0039C5C0 == 1) {
+            fl |= 0x80;
+        }
+        p->f14 = (TdeEff *)func_001CE5A0(D_00368EC0[fx], (void *)m, fl);
+    }
+}
 
 /* the side's two effect textures (effect.c's D_0057E1B0 slots: side 0 = 0 / 2, side 1 = 1 / 3);
    the second one is the stage kind's (D_004E2DC0 3 / 2 / else = third / second / first
@@ -1340,7 +1384,80 @@ void func_001E21C0(TdeScr *s) {
     s->f00 &= ~1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001E21E0);
+/* the command c is of class k and opcode op (tde_wait's form) */
+static inline int tde_is(u8 *c, int k, int op) {
+    return c[4] == k && c[5] == op;
+}
+/* the commands a script runs once at its start (func_001E21E0): every command of classes 0, 5
+   and 8, class 3 opcode 0, class 4 opcodes 5 and 1. The nesting of the three inlines is what
+   gives the original's three 0 / 1 values (a1, a2, a3) */
+static inline int tde_setup0(int k) {
+    return k == 0 || k == 5 || k == 8;
+}
+static inline int tde_setup1(u8 *c, int k) {
+    return tde_setup0(k) || tde_is(c, 3, 0);
+}
+static inline int tde_setup2(u8 *c) {
+    return tde_is(c, 4, 5) || tde_is(c, 4, 1);
+}
+static inline int tde_setup(u8 *c, int k) {
+    return tde_setup1(c, k) || tde_setup2(c);
+}
+
+/* start the script of block s->f04 (e = the side's play record): clear e, fill the record's 16
+   slots with 0x5AA (the count through `int *n`: its own pointer register, and MWCC's unrolled
+   loop reuses the stored values after the second step as the original does), then with flag 1
+   run the set-up commands once, recording each change of s->f4C, and restart the script
+   (func_001E2180, func_001E2590 with the old block) with flag 0x10 */
+//@ func_001E21E0 0x1E21E0
+void func_001E21E0(TdeScr *s, TdeEv *e) {
+    u8 *b = s->f04;
+    int i;
+    func_00118BC0(e, 0x174);
+    {
+        TdeEv *r = TDE_EV;
+        int *n = &r->f64;
+        for (i = 0; i < 16; i++) {
+            r->f24[(*n)++] = 0x5AA;
+        }
+    }
+    {
+        TdeEv *r = TDE_EV;
+        r->f20 = 0;
+        r->f64 = 0;
+    }
+    s->f4C = 0x5AA;
+    if (s->f00 & 1) {
+        s->f08 = s->f04;
+        tde_cmd(s);
+        while (s->f08[4] != 0xFF) {
+            u8 *c = s->f08;
+            int k = c[4];
+            if (tde_setup(c, k)) {
+                func_001E2020(s);
+            }
+            if (tde_wait(s->f08) && s->f4C != 0x5AA) {
+                TdeEv *r = TDE_EV;
+                r->f24[r->f64++] = s->f4C;
+                s->f4C = 0x5AA;
+            }
+            s->f08 = s->f04 + *(u32 *)s->f08;
+            tde_cmd(s);
+        }
+        if (s->f4C != 0x5AA) {
+            TdeEv *r = TDE_EV;
+            r->f24[r->f64++] = s->f4C;
+        }
+        func_001E2180(s);
+        func_001E2590(s, b);
+        s->f00 |= 0x10;
+        {
+            TdeEv *r = TDE_EV;
+            r->f20 = 0;
+            r->f64 = 0;
+        }
+    }
+}
 
 //@ func_001E2590 0x1E2590
 void func_001E2590(TdeScr *s, u8 *b) {

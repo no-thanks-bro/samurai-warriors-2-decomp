@@ -400,7 +400,124 @@ void func_003340D0(T33Own *w) {
     D_0039C7E0 = p;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003340F0);
+/* the box record of an object (func_002081F0(o->f54)): two corners */
+typedef struct { u8 pad[0x10]; T33Vec lo; T33Vec hi; } T33BoxP;
+void func_00300980(T33Vec *d, T33Mat *m);
+void func_00300B40(void *m, T33Vec *v, T33Vec *out);
+void func_003004E0(T33Vec *d, T33Vec *a, T33Vec *b);
+void func_00301760(T33Phys *c, T33Vec *r);
+void func_0024F8B0(u16 id, T33Vec *pos);
+void func_0024F9B0(u16 id, T33Vec *pos);
+
+/* the parameters of a T33Swing (its fD8): the parts' parameters and the time limit */
+typedef struct { T33Prm *f0; f32 f4; } T33SwArg;
+
+/* the data of class D_00399040 (func_00336DE0 starts it; update callback func_003340F0): a
+   swinging part pulled to a target point (0xE0, free list D_0039C7E0; the next pointer at
+   0xDC is T33RE0's) */
+typedef struct {
+    T33Mat m;           /* 0x00 the matrix (m.r[3] the position) */
+    u8 pad40[4];
+    u32 f44;            /* 0x44 parts still on (bit per entry) */
+    u8 pad48[8];
+    T33Vec f50;         /* 0x50 the pivot in the part */
+    T33Vec f60;         /* 0x60 the pulled point in the part */
+    T33Vec f70;
+    T33Vec f80;         /* 0x80 the target of f60 */
+    T33Vec f90;         /* 0x90 the body: pos, rot, v, spin (T33Phys.pos) */
+    T33Vec fA0;
+    T33Vec fB0;
+    T33Vec fC0;
+    f32 fD0;            /* 0xD0 time */
+    T33Vec *fD4;        /* 0xD4 the hinge axis */
+    T33SwArg *fD8;      /* 0xD8 */
+} T33Swing;
+
+/* func_00334DF0's sibling: after the time limit the parts fly off (class D_00399020) and 1 is
+   returned; before it the body swings about its axis and is pulled half-way to f80. `o` read
+   before `p` (s5 / s4), `a = {0}` declared after them (the clear loop after their loads), and
+   c.f124 stored before c.f120 */
+//@ func_003340F0 0x3340F0
+int func_003340F0(T33Own *w, f32 dt) {
+    T33Vec q;
+    T33Vec v;
+    T33Mat m2;
+    T33Phys c;
+    T33Mat m;
+    T33Mat u;
+    T33Vec tmp;
+    T33Vec w2;
+    T33Vec d;
+    O33 *o = w->f14;
+    T33Swing *p = w->f10;
+    T33SwArg *g = p->fD8;
+    u16 id = o->f54;
+    T33A50 a = {0};
+    a.f0 = g->f0;
+    p->fD0 += dt;
+    if (!(p->fD0 <= g->f4)) {
+        u16 k;
+        Rec2081F0 *h;
+        u32 i;
+        u16 *e;
+        int n;
+        u32 mask;
+        k = func_002081D0(id);
+        h = func_002081F0(k);
+        for (i = 0, n = h->f4, mask = p->f44, e = h->e; i < n; i++, e = func_002082B0(e)) {
+            if (mask & (1 << i)) {
+                T33R50 *r;
+                a.f4 = e;
+                r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                if (r != NULL) {
+                    func_00332E70(e, func_0024F210(o, i), &m2);
+                    func_00300980(&q, &m2);
+                    vu0AddVector(&v, (u8 *)e + 0x10, &m2.r[3]);
+                    v.w = 0.0f;
+                    vu0ApplyMatrix(&v, p, &v);
+                    func_00300B40(&p->f90, &v, &r->f30);
+                    vu0CopyVector(&r->f40, (void *)0x700000C0);
+                    vu0AddVector(&r->f10, &p->m.r[3], &v);
+                    func_003004E0(&r->f20, &p->fA0, &q);
+                }
+            }
+        }
+        func_0024F8B0(k, &p->m.r[3]);
+        func_0024F9B0(k, &p->m.r[3]);
+        return 1;
+    }
+    {
+        T33Vec *ax;
+        f32 f;
+        T33BoxP *h = func_002081F0(id);
+        ax = p->fD4;
+        c.pos = &p->f90;
+        c.box = &h->lo;
+        c.f118 = a.f0->f8;
+        c.fn = a.f0->fC;
+        c.f124 = 0.0f;
+        c.f120 = a.f0->f0;
+        c.f12C = 0;
+        func_003013E0(&c, dt);
+        func_00301510(&c, dt);
+        func_00301A30(&p->f90, &m);
+        vu0UnitMatrix(&u);
+        vu0SubVector(&u.r[3], &u.r[3], &p->f50);
+        u.r[3].w = 1.0f;
+        vu0MulMatrix(p, &m, &u);
+        f = vu0InnerProduct(&p->fC0, ax);
+        vu0ScaleVector(&p->fC0, ax, f);
+        f = vu0InnerProduct(&p->fB0, ax);
+        vu0ScaleVector(&tmp, ax, f);
+        vu0SubVector(&p->fB0, &p->fB0, &tmp);
+        vu0ApplyMatrix(&w2, &m, &p->f60);
+        vu0SubVector(&d, &p->f80, &w2);
+        vu0ScaleVectorXYZ(&d, &d, 0.5f);
+        vu0AddVector(&p->f90, &p->f90, &d);
+        func_00301760(&c, &p->f60);
+        return 0;
+    }
+}
 
 //@ func_00334510 0x334510
 void func_00334510(void) {
@@ -425,9 +542,6 @@ void func_00334DD0(T33Own *w) {
     D_0039C7DC = p;
 }
 
-/* the box record of an object (func_002081F0(o->f54)): two corners */
-typedef struct { u8 pad[0x10]; T33Vec lo; T33Vec hi; } T33BoxP;
-
 /* the data of class D_00399070 (a swinging part: a gate or door wing, 0xC0, free list
    D_0039C7DC); the free list's next pointer is at 0xBC (T33RC0) */
 typedef struct {
@@ -448,12 +562,6 @@ extern T33A50 D_0039C2B8;           /* .sdata: the argument of the parts (prm, e
 extern u8 D_00399060[];             /* .rodata: the material of the body */
 extern void *D_00398FD0[];          /* .rodata: the body's callbacks */
 extern const f32 D_00399090;        /* .rodata: the gravity */
-void func_00300980(T33Vec *d, T33Mat *m);
-void func_00300B40(void *m, T33Vec *v, T33Vec *out);
-void func_003004E0(T33Vec *d, T33Vec *a, T33Vec *b);
-void func_00301760(T33Phys *c, T33Vec *r);
-void func_0024F8B0(u16 id, T33Vec *pos);
-void func_0024F9B0(u16 id, T33Vec *pos);
 
 //@ func_00334DF0 0x334DF0
 int func_00334DF0(T33Own *w, f32 dt) {
@@ -607,8 +715,9 @@ void func_003355B0(O33 *o, int k);
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335830);
 
 extern f32 D_00399150[];
+/* static: its only caller func_00335A50 keeps a1 / v1 across the call (batch 143) */
 //@ func_003358B0 0x3358b0
-f32 func_003358B0(f32 x) {
+static f32 func_003358B0(f32 x) {
     f32 t = D_00399150[0] + D_00399150[1] * x;
     f32 s = vu0Sqrt(1.0f - t * t);
     return vu0Micro30(t, s);
@@ -642,7 +751,83 @@ void func_00335A40(T33Own *w) {
     D_0039C2C8 = w->f10;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335A50);
+extern T33Vec D_00399130;           /* .rodata: the hinge point of the swinging part */
+extern T33Vec D_00399140;           /* .rodata: its axis */
+extern T33A50 D_0039C2D0;           /* .sdata: the argument of the parts (prm, entry) */
+f32 func_00335830(f32 t);           /* the swing angle at time t (parked, asm) */
+void func_003008A0(T33Vec *d, T33Vec *v);
+void func_00300590(T33Mat *m, T33Vec *v);
+
+/* the update callback of class D_003990F0 (T33Cam): the part swings about D_00399130 /
+   D_00399140 by func_00335830's angle; from time D_00399150[2] on its parts fly off (class
+   D_00399020) and 1 is returned. func_003358B0 must be static: the original keeps r (a1) and
+   &r->f30 (v1) across its `jal` (62.9% with it global). The two early `return 0`s are nested
+   ifs (`bc1t` to the returns at the end) */
+//@ func_00335A50 0x335A50
+int func_00335A50(T33Own *w, f32 dt) {
+    T33A50 a;
+    T33Vec b;
+    T33Vec av;
+    T33Vec c;
+    T33Mat m;
+    T33Vec t;
+    T33Vec d;
+    T33Vec g;
+    T33Vec k;
+    T33Cam *p = w->f10;
+    O33 *o = w->f14;
+    p->f90 += dt;
+    if (!(p->f90 < 0.0f)) {
+        vu0ScaleVectorXYZ(&av, &D_00399130, -1.0f);
+        vu0TransMatrix(p, (void *)0x70000000, &av);
+        vu0ScaleVector(&b, &D_00399140, func_00335830(p->f90));
+        func_003008A0(&c, &b);
+        func_00300590(&m, &c);
+        vu0MulMatrix(p, &m, p);
+        vu0TransMatrix(p, p, &D_00399130);
+        vu0MulMatrix(p, o, p);
+        vu0CopyMatrix(&p->m50, o);
+        vu0CopyVector(&p->m50.r[3], (void *)0x70000030);
+        vu0ApplyMatrix(&t, p, (u8 *)p->f94 + 0x10);
+        vu0TransMatrix(&p->m50, &p->m50, &t);
+        if (!(p->f90 < D_00399150[2])) {
+            Rec2081F0 *h;
+            u16 *e;
+            int n;
+            a = D_0039C2D0;
+            h = func_002081F0(func_002081D0(o->f54));
+            n = h->f4;
+            e = h->e;
+            vu0ScaleVector(&b, (void *)0x70000010, o->f50);
+            func_003008A0(&d, &b);
+            func_003004E0(&g, &d, &c);
+            while (n--) {
+                T33R50 *r;
+                a.f4 = e;
+                r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                if (r != NULL) {
+                    vu0ApplyMatrix(&r->f10, p, (u8 *)e + 0x10);
+                    if (e == p->f94) {
+                        vu0CopyVector(&r->f20, &d);
+                    } else {
+                        vu0CopyVector(&r->f20, &g);
+                    }
+                    vu0CopyVector(&k, (u8 *)e + 0x10);
+                    k.w = 0.0f;
+                    vu0ApplyMatrix(&k, p, &k);
+                    vu0SubVector(&k, (u8 *)e + 0x10, &D_00399130);
+                    vu0OuterProduct(&r->f30, &k, &D_00399140);
+                    vu0ScaleVectorXYZ(&r->f30, &r->f30, func_003358B0(p->f90));
+                    vu0CopyVector(&r->f40, (void *)0x700000C0);
+                }
+                e = func_002082B0(e);
+            }
+            return 1;
+        }
+        return 0;
+    }
+    return 0;
+}
 
 //@ func_00335E90 0x335e90
 void func_00335E90(T33Own *w) {
@@ -846,6 +1031,7 @@ void func_00336F40(O33 *o) {
     }
 }
 
+/* PARKED: nonmatching/tu_00332E20/func_003372D0.c (98.1%; needs func_00332310 as a static C function of this file - batch 143 "Unit boundary") */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003372D0);
 
 /* func_001FAED0's hit record (StgTexture.c; types.h's SecHit is 0x30, the callbacks below keep
