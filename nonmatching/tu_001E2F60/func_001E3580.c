@@ -27,8 +27,8 @@ extern E2VU D_00369060;
 extern E2VU D_00369070;
 extern E2VU D_00369080;
 typedef struct { u8 pad0[0x14]; u16 f14; } E2Part;
-typedef struct { int *f0; u8 pad4[0x14]; u16 *f18; u8 pad1C[0x1C]; } E2Rec38;
-void *func_0014FBE0(int a, int k);
+typedef struct { E2Mi **f0; u8 pad4[0x14]; u16 *f18; u8 pad1C[0x1C]; } E2Rec38;
+/* func_0014FBE0: the unit's own prototype (E2Mi *, int) since batch 141 */
 void func_001E3290(E2Link *l, E2Obj *o);
 //== best
 void func_001E3580(E2Obj *o)
@@ -40,7 +40,7 @@ void func_001E3580(E2Obj *o)
     void *m;
     E2VU *p;
     {
-        int k = ((E2Rec38 *)D_00582670)[D_0039C5C0].f0[l->fC];
+        E2Mi *k = ((E2Rec38 *)D_00582670)[D_0039C5C0].f0[l->fC];
         m = func_0014FBE0(k, 0x15);
     }
     func_001E3290(l, o);

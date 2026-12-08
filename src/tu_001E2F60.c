@@ -49,6 +49,14 @@ typedef struct {
     u8 f50;             /* 0x50 condition mode: 0 = any bit, 1 = equal */
 } E2Scr;
 
+/* a ModelInst2's per-frame block (0xD0, tu_00147B30.c's T147Pk2): the two light matrices */
+typedef struct {
+    u8 pad00[0x40];
+    f32 l0[4][4];       /* 0x40 light directions */
+    f32 l1[4][4];       /* 0x80 light colours */
+    u32 fC0[4];         /* 0xC0 */
+} E2Pk;
+
 /* ModelInst2 (model.h, 0x220) as this file sees it */
 typedef struct {
     u8 pad000[0x1A0];
@@ -204,6 +212,17 @@ extern E2Slot *D_0039C5D8[2];       /* .sbss */
 extern E2Obj30 *D_0039C5D0[2];      /* .sbss */
 extern u8 D_0039C5C8[4];            /* .sbss */
 extern E2Res D_0051F8A0[64];        /* .bss ModelManager.c's resources */
+/* the 0xD0 records at 0x4C45F4 (owner unknown, inside the camera block D_004C4130): two
+   lists of 0x20-byte entries each (func_001E67B0) */
+typedef struct {
+    u32 n0;             /* 0x00 */
+    u8 *p0;             /* 0x04 */
+    u8 pad08[8];
+    u32 n1;             /* 0x10 */
+    u8 *p1;             /* 0x14 */
+    u8 pad18[0xB8];
+} E2Rd0; /* 0xD0 */
+extern E2Rd0 D_004C45F4[];
 extern u8 D_00582340[];             /* .bss E2Ev [2] (tu_001DEA00), read through E2_EV */
 extern int D_0058D678[];            /* .bss ev_config.c's D_0058D360.f318: the second event */
 extern u8 D_0058D683[];             /* .bss ev_config.c's D_0058D360.f323[side] */
@@ -230,7 +249,15 @@ E2Wp *func_0016BFA0(int i);                         /* Weapon.c */
 void func_00148340(void *o, void *a);               /* tu_00147B30 (asm) */
 void func_0014F490(E2Mi *m);                        /* (asm) */
 void func_0014F4B0(E2Mi *m, u8 c);               /* (asm) */
+void func_0014F880(E2Mi *m, QVec *dir, QVec *n, QVec *pt, u8 *col);  /* tu_00147B30 (asm, parked) */
+void func_0014FE20(E2Mi *m);                        /* tu_00147B30 (a ModelInst) */
+void *func_0014FBE0(E2Mi *m, int k);               /* tu_00147B30 (asm): bone matrix k (Weapon.c has u8 k, not shared) */
+void func_0016F6D0(void *unused, void *m1, void *m2);  /* tu_0016E9E0.c (its own Mat type; no header yet) */
 void func_001FA780(void *g);                        /* SecretsScene.c: ground probe */
+QVec *func_002210F0(int a, u8 i);                   /* StgAmbient.c (asm; Stage.c declares (int, int)) */
+QVec *func_002AF810(int k);                         /* tu_002AF810 (asm): &D_0038DB90[k] */
+void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
+void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 void func_00147F60(E2O10 *o);                       /* tu_00147B30 (asm) */
 void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30 (asm) */
 void func_00149AF0(ModelInst2 *m);                  /* (asm) */
@@ -248,7 +275,7 @@ void func_001E73A0(u16 k, f32 t);
 void func_001E4920(E2Mi *m, QVec *v, int k);
 void func_001E7D00(u16 k, u8 c);
 void func_001E8020(u16 k, int a);
-void func_001E6640(u16 k, int a, u16 j);
+static void func_001E6640(u16 k, int a, u16 j);
 E2Mi *func_001E39D0(u16 k, u16 id);
 void func_001E7040(u16 k);
 void func_001E3C20(void);
@@ -357,6 +384,48 @@ static inline int e2_has4(u16 k, u16 j) {
    before the table address) */
 static inline E2TEnt *e2_ent(u16 k, u16 j) {
     return &e2_tbl(k)->p[j];
+}
+
+/* model k's current part table with the side record in a local but f1C read through the
+   macro: the loop guard of func_001E8020 (`f1C[k] * 4 + record`, `table + k * 8`) */
+static inline E2Tbl *e2_tblr(u16 k) {
+    E2Set *r = E2_SET;
+    return &r->f28[E2_SET->f1C[k]][k];
+}
+
+/* e2_has4 over the macros (no record local) */
+static inline int e2_hasm(u16 k, u16 j) {
+    if (E2_VALID(k) && j < E2_TBL(k)->n) {
+        return E2_TBL(k)->p[j].f0 != NULL;
+    }
+    return 0;
+}
+
+/* part j of model k is set and has bit 1 of fF */
+static inline int e2_f2b(u16 k, u16 j) {
+    return e2_hasm(k, j) ? E2_TBL(k)->p[j].fF & 2 : 0;
+}
+
+/* e2_flag2 over the macro (no record local): func_001E6640 */
+static inline u32 e2_flag2m(u16 k) {
+    return E2_VALID(k) ? E2_SET->f24[k] & 2 : 0;
+}
+
+/* e2_has4 with the macros except for the count: the table whose n is compared through the
+   inline (record local; `f1C[k] * 4 + record`), the rest through the macros (func_001E6640) */
+static inline int e2_hasn(u16 k, u16 j) {
+    if (E2_VALID(k) && j < e2_tbl(k)->n) {
+        return E2_TBL(k)->p[j].f0 != NULL;
+    }
+    return 0;
+}
+
+/* model k's MdlObj20 loads the file entry after the word p (func_001E6080's linked models) */
+static inline void e2_mload(u16 k, u32 *p) {
+    MdlObj20 *o = (MdlObj20 *)E2_SET->f04 + k;
+    func_00147B70(o);
+    func_00147B90(p + 1, o);
+    E2_SET->f10[k] = 0;
 }
 
 /* GS packet writes through the scratchpad pointer SPR 0x158 (as src/StgTexture.c) */
@@ -478,6 +547,7 @@ void func_001E3230(void) {
     }
 }
 
+/* func_001E3290: NON-MATCHING (batch 141: 94.7%, registers only), best attempt in nonmatching/tu_001E2F60/func_001E3290.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E3290);
 
 /* func_001E3580: NON-MATCHING (batch 69 (84.4%)), best attempt in nonmatching/tu_001E2F60/func_001E3580.c */
@@ -556,9 +626,33 @@ void func_001E3B90(E2Tbl *t) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E3C20);
+/* reset the side's models: every per-model array cleared (f18 = 0x40), then the slots, objects
+   and the rest (func_001E3090 / 0x1E3140 / 0x1E3230) */
+//@ func_001E3C20 0x1e3c20
+void func_001E3C20(void) {
+    int i;
+    for (i = 0; i < E2_SET->n; i++) {
+        func_00147B70((MdlObj20 *)(E2_SET->f04 + i * 0x20));
+        func_00147F60(&E2_SET->f08[i]);
+        E2_SET->f00[i] = NULL;
+        E2_SET->f10[i] = 0.0f;
+        E2_SET->f20[i] = 0;
+        E2_SET->f14[i] = 0;
+        E2_SET->f0C[i] = 0;
+        E2_SET->f18[i] = 0x40;
+        E2_SET->f1C[i] = 0;
+        func_00118BC0(E2_SET->f30[i], 8);
+        E2_SET->f24[i] = 0;
+        E2_SET->f28[0][i].p = NULL;
+        E2_SET->f28[0][i].n = 0;
+        E2_SET->f28[1][i].p = NULL;
+        E2_SET->f28[1][i].n = 0;
+    }
+    func_001E3090();
+    func_001E3140();
+    func_001E3230();
+}
 
-void func_001E3C20(void);
 
 //@ func_001E3EE0 0x1e3ee0
 void func_001E3EE0(void) {
@@ -635,7 +729,63 @@ INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E44D0);
 /* func_001E4730: NON-MATCHING (batch 130 (95.1%, scheduling)), best attempt in nonmatching/tu_001E2F60/func_001E4730.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4730);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4920);
+/* the lights of model m for this frame (block SPR 0x150): direction set 0 = D_00582660, 0, and
+   the direction from the side's E2Obj30 to v (zero without v or once the timer f14 has run out);
+   colour set 1 = ambience 5 of k, (0,0,0,1) and the colour p->f10 scaled by the fall-off with
+   the scratchpad camera distance and the remaining time (each part at most 255), ambience 4.
+   (batch 141: the copies are vu0CopyVector (`lq / sq $a2`); `0.0f > s ? 0.0f : s` and
+   `x > 255.0f ? 255.0f : x` keep the false value in the result register; the time factor in
+   t first, then `t * p->f24` as the argument) */
+//@ func_001E4920 0x1E4920
+void func_001E4920(E2Mi *m, QVec *v, int k) {
+    E2Obj30 *p = D_0039C5D0[D_0039C5C0];
+    QVec g;
+    QVec e;
+    QVec c0;
+    QVec h;
+    QVec f;
+    QVec c1;
+    QVec q;
+    E2Pk *b;
+    f32 t;
+    vu0CopyVector(&c0, &D_00582660);
+    vu0CopyVector(&c1, func_002210F0(5, k));
+    e.x = 0.0f;
+    e.y = 0.0f;
+    e.z = 0.0f;
+    e.w = 0.0f;
+    f.x = 0.0f;
+    f.y = 0.0f;
+    f.z = 0.0f;
+    f.w = 1.0f;
+    if (v != NULL && p->f14 < p->f1C) {
+        f32 r;
+        f32 s;
+        vu0SubVector(&g, v, &p->pos);
+        r = vu0Distance(&g, (void *)0x700000C0);
+        vu0Normalize(&g, &g);
+        s = 1.0f - r / p->f20;
+        t = 0.0f > s ? 0.0f : s;
+        t = t * ((p->f1C - p->f14) / p->f1C);
+        vu0ScaleVector(&h, func_002AF810(p->f10), t * p->f24);
+        h.x = h.x > 255.0f ? 255.0f : h.x;
+        h.y = h.y > 255.0f ? 255.0f : h.y;
+        h.z = h.z > 255.0f ? 255.0f : h.z;
+    } else {
+        g.x = 0.0f;
+        g.y = 0.0f;
+        g.z = 0.0f;
+        g.w = 0.0f;
+        h.x = 0.0f;
+        h.y = 0.0f;
+        h.z = 0.0f;
+        h.w = 1.0f;
+    }
+    vu0CopyVector(&q, func_002210F0(4, k));
+    b = &((E2Pk *)m)[SPR(int, 0x150)];
+    func_001434E8(b->l0, &c0, &e, &g);
+    func_001435A8(b->l1, &c1, &f, &h, &q);
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4C10);
 
@@ -766,7 +916,41 @@ void func_001E6010(E2Scr *s) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E6080);
+/* command: model k (flag 2) loads the file entry after the first argument word that passes
+   the script's test - and so do its four linked models when E2_EV's bit k is set. The model
+   pointer as `MdlObj20 *` arithmetic (the index re-masked as the original); the link loop
+   reuses i (batch 141: a dedicated counter swaps its register with the offset's) */
+//@ func_001E6080 0x1e6080
+void func_001E6080(E2Scr *s) {
+    u16 k;
+    int off;
+    u32 *p;
+    int i;
+    e2_arg(s, &k);
+    if (e2_flag2(k)) {
+        MdlObj20 *o = (MdlObj20 *)E2_SET->f04 + k;
+        for (i = 1; i < s->f08[6]; i++) {
+            e2_arg(s, &off);
+            p = (u32 *)(s->f04 + off);
+            if (e2_test(s, p)) {
+                break;
+            }
+        }
+        if (i != s->f08[6]) {
+            func_00147B70(o);
+            func_00147B90(p + 1, o);
+            E2_SET->f10[k] = 0;
+            if ((1 << k) & E2_EV->f68) {
+                for (i = 0; i < 4; i++) {
+                    u16 m = E2_SET->f30[k][i];
+                    if (e2_valid(m)) {
+                        e2_mload(m, p);
+                    }
+                }
+            }
+        }
+    }
+}
 
 //@ func_001E6390 0x1E6390
 void func_001E6390(E2Scr *s, u16 k, void *p) {
@@ -808,13 +992,73 @@ void func_001E6500(E2Scr *s) {
     }
 }
 
-/* func_001E6640: NON-MATCHING (batch 130 (89.9%, registers / branch shape)), best attempt in nonmatching/tu_001E2F60/func_001E6640.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E6640);
+/* entry j of model k's current part table gets a (f4) and f8 = 0 when its fC is set; only for
+   a valid model with flag 2. Static: its two callers below keep temporaries across the call
+   (batch 141: the macros for the flag / valid tests and the entry, e2_tbl for the count) */
+//@ func_001E6640 0x1E6640
+static void func_001E6640(u16 k, int a, u16 j) {
+    E2TEnt *e;
+    if (!e2_flag2m(k) || !e2_hasn(k, j)) {
+        return;
+    }
+    e = &e2_tbl(k)->p[j];
+    if (e->fC) {
+        e->f8 = 0;
+        e->f4 = a;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E67B0);
+/* command: model k (and its four linked models when E2_EV's bit k is set), entry j gets the
+   0x20-byte record x of list r of D_004C45F4 (list 1 when sel is set) */
+//@ func_001E67B0 0x1E67B0
+void func_001E67B0(E2Scr *s) {
+    u16 k;
+    u16 sel;
+    u16 j;
+    u16 r;
+    u16 x;
+    int a = 0;
+    e2_arg(s, &k);
+    e2_arg(s, &j);
+    e2_arg(s, &sel);
+    e2_arg(s, &r);
+    e2_arg(s, &x);
+    if (sel) {
+        u32 xx = x;
+        if (xx < D_004C45F4[r].n1) {
+            a = (int)(D_004C45F4[r].p1 + xx * 0x20);
+        }
+    } else {
+        u32 xx = x;
+        if (xx < D_004C45F4[r].n0) {
+            a = (int)(D_004C45F4[r].p0 + xx * 0x20);
+        }
+    }
+    func_001E6640(k, a, j);
+    if ((1 << k) & E2_EV->f68) {
+        int i;
+        for (i = 0; i < 4; i++) {
+            u16 m = E2_SET->f30[k][i];
+            if (e2_valid(m)) {
+                func_001E6640(m, a, j);
+            }
+        }
+    }
+}
 
-/* func_001E6A60: NON-MATCHING (batch 130 (MATCH only with func_001E6640 in C above it)), best attempt in nonmatching/tu_001E2F60/func_001E6A60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E6A60);
+/* command: model k, entry v; with more than two arguments only when the script condition
+   holds (the empty then-block gives the original's `bnez / b` pair) */
+//@ func_001E6A60 0x1E6A60
+void func_001E6A60(E2Scr *s) {
+    u16 k;
+    u16 v;
+    e2_arg(s, &k);
+    e2_arg(s, &v);
+    if (s->f08[6] > 2 && !e2_cond(s)) {
+    } else {
+        func_001E6640(k, 0, v);
+    }
+}
 
 //@ func_001E6B90 0x1E6B90
 void func_001E6B90(E2Scr *s) {
@@ -870,6 +1114,7 @@ void func_001E6F00(E2Scr *s) {
     }
 }
 
+/* func_001E7040: NON-MATCHING (batch 141: 84.7%, registers only), best attempt in nonmatching/tu_001E2F60/func_001E7040.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7040);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E73A0);
@@ -908,12 +1153,72 @@ void func_001E7A80(void) {
     PKT64(0x5000D, 0x47);                   /* TEST_1 */
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7D00);
+//@ func_001E7D00 0x1e7d00
+void func_001E7D00(u16 k, u8 c) {
+    u16 i;
+    i = 0;
+    if (i < e2_tblr(k)->n) {
+        do {
+            if (e2_f2b(k, i)) {
+                E2TEnt *e = &E2_TBL(k)->p[i];
+                if (e2_hase(k, i, e) ? e->fC : 0) {
+                    func_0014F4B0(e->f0, c);
+                } else {
+                    ModelInst *m = (ModelInst *)e->f0;
+                    m->f164 = c;
+                    func_0014FD40(m);
+                }
+                {
+                    E2Mi *m = E2_SET->f00[k];
+                    if (E2_SET->f18[k] == 5 && E2_SET->f1C[k] == 0) {
+                        void *a = func_0014FBE0(m, 0x15);
+                        func_0016F6D0(0, a, func_0014FBE0(m, 0x14));
+                    }
+                }
+            }
+            i++;
+        } while (i < E2_TBL(k)->n);
+    }
+}
 
-/* func_001E8020: NON-MATCHING (batch 133 (99.4%, one operand order in the loop test's guard / end copy)), best attempt in nonmatching/tu_001E2F60/func_001E8020.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E8020);
+/* for every part i of model k that is set, has bit 1 of fF and is a ModelInst2 (fC):
+   func_001E4920(part, NULL, a). The loop's guard and its end test are two spellings (batch
+   141): the guard through e2_tblr, the end test through the macro - each copy's operand order */
+//@ func_001E8020 0x1E8020
+void func_001E8020(u16 k, int a) {
+    u16 i;
+    i = 0;
+    if (i < e2_tblr(k)->n) {
+        do {
+            if (e2_f2b(k, i)) {
+                E2TEnt *e = &E2_TBL(k)->p[i];
+                if (e2_hase(k, i, e) ? e->fC : 0) {
+                    func_001E4920(e->f0, NULL, a);
+                }
+            }
+            i++;
+        } while (i < E2_TBL(k)->n);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E8290);
+//@ func_001E8290 0x1e8290
+void func_001E8290(u16 k, QVec *dir, QVec *n, QVec *pt, u8 *col) {
+    u16 i;
+    i = 0;
+    if (i < e2_tblr(k)->n) {
+        do {
+            if (e2_f2b(k, i)) {
+                E2TEnt *e = &E2_TBL(k)->p[i];
+                if (e2_hase(k, i, e) ? e->fC : 0) {
+                    func_0014F880(e->f0, dir, n, pt, col);
+                } else {
+                    func_0014FE20(e->f0);
+                }
+            }
+            i++;
+        } while (i < E2_TBL(k)->n);
+    }
+}
 
 //@ func_001E8540 0x1E8540
 void func_001E8540(u16 k) {

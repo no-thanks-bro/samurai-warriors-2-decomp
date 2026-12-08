@@ -993,4 +993,24 @@ void func_00222FF0(int k, QVec *pos);       /* tu_00221B50, asm (tu_00257480.c, 
 /* batch 131, moved from the C units' local copies (same type everywhere) */
 int func_00277F70(Chara *o);                /* tu_00277F50, asm (ItemModel.c, tu_00151020.c, tu_00258A10.c) */
 
+/* batch 141, moved from StatePreBattle.c (tu_0023C8C0.c 0x23FD00 has the same camera block):
+   the stage tables of the pre-battle camera (another unit's .rodata, indexed by the stage
+   word) and the camera functions of tu_0034B300 (asm) */
+typedef struct { f32 x, y; } SpbF2;                 /* D_00399EA0 (D_00399EA4 = .y) */
+typedef struct { f32 f0; f32 f4; f32 f8; } SpbF12;  /* D_00399DA0 (D_00399DA4 / DA8 = .f4 / .f8) */
+extern SpbF2 D_00399EA0[];
+extern QVec D_00399B00[];
+extern u8 D_00399710[][16];
+extern SpbF12 D_00399DA0[];
+void func_0034BED0(void);
+void func_0034BE10(void *p, void *t, f32 v);
+void func_0034BB30(void *p, void *t, int a, f32 v);
+extern u8 D_004E18C2[];                     /* = D_004DEAB0.l2E12 (StateShop.c, tu_0023C8C0.c) */
+/* batch 141, moved from StateShop.c (tu_0023C8C0.c 0x23F3F0): .bss words of an asm owner, set
+   together when a list page opens / closes */
+extern u8 D_005EC594[];
+extern u8 D_005EC596[];
+extern int D_005EC598[];
+extern int D_005EC59C[];
+
 #endif /* TYPES_H */

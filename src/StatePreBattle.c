@@ -139,9 +139,8 @@ typedef struct {
     u8 pad284[0x290 - 0x284];
 } SpbPlF;
 
-/* the stage tables of func_002336A0 (another unit's .rodata, indexed by the stage word) */
-typedef struct { f32 x, y; } SpbF2;            /* D_00399EA0 (D_00399EA4 = .y) */
-typedef struct { f32 f0; f32 f4; f32 f8; } SpbF12;  /* D_00399DA0 (D_00399DA4 / DA8 = .f4 / .f8) */
+/* the stage tables of func_002336A0 (SpbF2 / SpbF12, D_00399EA0 / D_00399B00 / D_00399710 /
+   D_00399DA0) and func_0034BED0 / func_0034BE10 / func_0034BB30: types.h (batch 141) */
 
 /* ---- data ---- */
 
@@ -188,10 +187,6 @@ extern void *D_0039C840;        /* .sbss (tu_0034B300) */
 /* D_005F3BB0 (SpbCam) / D_005F3C70 (SpbObj), func_0034CC10: types.h (batch 125) */
 /* D_004E2E80 / D_004E2E88 (player 0's / 1's item, < 0x36 = set), D_004E5BCC: types.h (batch 75) */
 /* D_005C5420 (ScenePreBattle.c W.done): ScenePreBattle.h (batch 75) */
-extern SpbF2 D_00399EA0[];
-extern QVec D_00399B00[];
-extern u8 D_00399710[][16];
-extern SpbF12 D_00399DA0[];
 extern u8 D_00399860[][16];     /* (func_0022FB10's table reads, batch 89) */
 extern QVec D_003999B0[];
 extern QVec D_00399C50[];
@@ -214,10 +209,7 @@ void func_0019EFC0(int a);
 /* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
    SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
 void func_00311E40(SpbPl *p, int chara);
-void func_0034BED0(void);           /* tu_0034B300 (asm) */
 void func_001A4800(int p, int item);        /* tu_001A1EB0 (asm) */
-void func_0034BE10(void *p, void *t, f32 v);
-void func_0034BB30(void *p, void *t, int a, f32 v);
 void func_0034C150(void *p, int k);         /* tu_0034B300 (asm; func_0022FB10) */
 void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) */
 /* ScenePreBattle.c's func_002CDBF0 / 0x2CEF70 / 0x2CF4C0 / 0x2CF860 / 0x2CF960 / 0x2CFD40:

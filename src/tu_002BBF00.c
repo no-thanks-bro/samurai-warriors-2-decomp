@@ -4,6 +4,7 @@
 #include "vu0.h"
 #include "font.h"             /* func_001475B0 / 0x146630, D_0047C0A4 .. D_0047C0CC */
 #include "ScenePreBattle.h"   /* D_005C5420 (batch 75) */
+#include "tu_002BBF00.h"      /* D_005C4D40, func_002BC070 (batch 141) */
 
 /* ---- types (batch 121) ---- */
 
@@ -126,7 +127,7 @@ static inline u64 tb_rgba(u8 c, u8 a) { return SCE_GS_SET_RGBAQ(c, c, c, a, 0x3F
 
 /* func_002DA990: ScenePreBattle.h (batch 87) */
 /* D_005C5420: ScenePreBattle.h (batch 75) */
-extern int D_005C4D40[4];
+/* D_005C4D40: tu_002BBF00.h (batch 141) */
 extern u32 D_005C4D30[];        /* .bss step counter of the window animation */
 extern TbLerp D_005C4AE4;       /* .bss interpolators */
 extern TbLerp D_005C4B0C;

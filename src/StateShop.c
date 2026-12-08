@@ -253,13 +253,10 @@ extern ShopRange D_0038ECA0[];  /* .rodata */
 extern u8 D_004E189E[];         /* bit array (bought list 2) */
 extern u8 D_004E18A5[];         /* bit array (bought list 1) */
 extern u8 D_004E18BA[];         /* = SGS->l2E0A */
-extern u8 D_004E18C2[];         /* = SGS->l2E12 */
+/* D_004E18C2 (= SGS->l2E12): types.h (batch 141) */
 extern ShopBits D_004E18C9[];
 extern int D_005D3004[];        /* (tu_002ED2E0) */
-extern u8 D_005EC594[];
-extern u8 D_005EC596[];
-extern int D_005EC598[];
-extern int D_005EC59C[];
+/* D_005EC594 / 596 / 598 / 59C: types.h (batch 141) */
 extern u8 D_005EC7C8[];         /* (SceneMugenSel) */
 /* D_004E18C8 (flag byte before D_004E18C9, bit 0: first visit): types.h (batch 73) */
 extern u8 D_004E0BF4[];         /* flag bytes before the money D_004E0BF8 (func_002E4DE0) */

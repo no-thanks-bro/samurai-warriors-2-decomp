@@ -14,6 +14,7 @@
 #include "ScenePreBattle.h" /* func_002CDBF0 (batch 137) */
 #include "vu0.h"
 #include "macros.h"         /* MIN (batch 137) */
+#include "tu_002BBF00.h"   /* D_005C4D40, func_002BC070 (batch 141) */
 
 /* ---- types ---- */
 
@@ -80,13 +81,18 @@ typedef struct {
 /* ---- data ---- */
 
 /* the unit's .bss (0x59A420-0x59AA90; separate objects, each reached with its own lui) */
+extern u8 D_0059A420[];         /* the two sides (ScenePreBattle func_002CF4C0) */
 extern T23Team D_0059A5E0;      /* the team record (func_0023EB00) */
 extern T23Ptrs D_0059AA44[];
 extern u8 D_0059AA4C[];         /* how many records back */
+extern u8 D_0059AA4D[];
+extern int D_0059AA50[];
 extern int D_0059AA54[];        /* page */
 extern int D_0059AA58[];        /* page sub-state (2 / 4) */
 extern int D_0059AA5C[];
 extern int D_0059AA60[];        /* the player who chose (func_0023DDD0) */
+extern u8 D_0059AA64[];         /* the list (ScenePreBattle func_002CF860) */
+extern u8 D_0059AA72[];         /* the marked kind (func_0023FD00; 0x10 = none) */
 extern u8 D_0059AA73[];         /* cursor 0 / 1; 0..39 or 0xFF in func_0023F910 */
 extern u8 D_0059AA74[];         /* [2] main-page cursor per player */
 extern u8 D_0059AA76[];         /* tens of the cursor while it is 0xFF (func_0023F910) */
@@ -94,6 +100,7 @@ extern u8 D_0059AA77[];         /* team page: kind */
 extern u8 D_0059AA78[];         /* team page: unit */
 extern u8 D_0059AA79[];         /* team page: last step 0 / 1 (back) / 2 (on) */
 extern u8 D_0059AA7A[];         /* which block: 0 = history, 1 = sc_ctrl's records */
+extern u8 D_0059AA7B[];         /* 1 = choosing a record of the block (func_0023F3F0) */
 extern int D_0059AA7C[];
 extern int D_0059AA84[];        /* [2] per player */
 extern void *D_0039C6A0;        /* .sbss: the camera to restore */
@@ -109,6 +116,8 @@ extern char *const D_003890D8;
 
 void func_0023C8F0(int k);
 void func_0023F180(void);
+void func_001BF340(void);       /* tu_001B5390 (asm) */
+int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0 (asm): a list cursor */
 
 /* ---- helpers ---- */
 
@@ -124,6 +133,22 @@ static inline void t23_quit(void) {
     D_0039C890[0] = 1;
     t23_mode_req(10);
     func_0023C8F0(0xB);
+}
+
+/* the stage word for the camera tables (StatePreBattle.c spb_ddm) */
+static inline int t23_ddm(void) {
+    if (D_004DEAB0.f4310 != 2) {
+        return D_004E2DDC[0];
+    }
+    return D_004E2DDC[D_004E2FA8[0] % 5];
+}
+
+/* kind i is marked for player p (bit 6 of the game list for player 1, bit 7 otherwise) */
+static inline int t23_mark(int p, int i) {
+    if (p == 1) {
+        return (D_004DEAB0.l2E12[i] & 0x40) != 0;
+    }
+    return (D_004DEAB0.l2E12[i] & 0x80) != 0;
 }
 
 /* the other player has pressed already (two-pad mode, 0x4E2F70 bit 1): a value, not a branch */
@@ -574,7 +599,83 @@ void func_0023F220(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023F3F0);
+/* the record page: block D_0059AA7A (0 = history, 1 = sc_ctrl's records) and, once chosen
+   (D_0059AA7B = 1), a record of it by the list cursor; the camera follows the record */
+//@ func_0023F3F0 0x23f3f0
+void func_0023F3F0(int p) {
+    int k;
+    int trig;
+    int rep;
+    u8 cnt[2];
+    u8 cur;
+
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    cnt[1] = D_0059AA44[0].ents->f1700;
+    cnt[0] = D_0059AA44[0].hist->f1100;
+    if (p == 0) {
+        trig = pad_trig();
+        rep = pad_rep();
+    } else if (p == 1) {
+        trig = pad1_trig();
+        rep = pad1_rep();
+    }
+    if (trig & 0x40) {
+        if (D_0059AA7B[0] == 0) {
+            if (cnt[D_0059AA7A[0]] > 0) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_0059AA7B[0] = 1;
+                D_005EC594[0] = D_005EC596[0];
+                D_005EC598[0] = 0;
+                D_005EC59C[0] = 1;
+                if (!((T23PlF *)D_0058DBA0)[p].b2) {
+                    func_0023F220();
+                }
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        }
+    } else if (trig & 0x10) {
+        if (D_0059AA7B[0] == 1) {
+            D_0059AA7B[0] = 0;
+            if (!((T23PlF *)D_0058DBA0)[p].b2) {
+                func_0023F180();
+            }
+            D_005EC594[0] = D_005EC596[0];
+            D_005EC598[0] = 1;
+            D_005EC59C[0] = 0;
+        } else if (D_0059AA7B[0] == 0) {
+            func_0023C8F0(0);
+        }
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+    } else {
+        if (D_0059AA7B[0] == 1) {
+            cur = D_0059AA4C[0];
+            if (func_0030BC00(k, &cur, D_0059AA4C, 1, cnt[D_0059AA7A[0]])) {
+                if (!((T23PlF *)D_0058DBA0)[p].b2) {
+                    func_0023F220();
+                }
+            }
+        } else if (D_0059AA7B[0] == 0) {
+            if (rep & 0x4000) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_0059AA4C[0] = 0;
+                D_0059AA4D[0] = 0;
+                D_0059AA7A[0] = (D_0059AA7A[0] + 1) % 2;
+            } else if (rep & 0x1000) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_0059AA4C[0] = 0;
+                D_0059AA4D[0] = 0;
+                D_0059AA7A[0] = (D_0059AA7A[0] + 1) % 2;
+            }
+        }
+    }
+}
 
 
 /* a number page: the cursor D_0059AA73 0..39 by ones (left / right) and tens (up / down);
@@ -635,6 +736,7 @@ void func_0023F910(int p) {
     }
 }
 
+/* func_0023FD00: NON-MATCHING (batch 141: 99.0%, one scheduling swap in the marks loop preheader), best attempt in nonmatching/tu_0023C8C0/func_0023FD00.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023FD00);
 
 //@ func_002401F0 0x2401f0

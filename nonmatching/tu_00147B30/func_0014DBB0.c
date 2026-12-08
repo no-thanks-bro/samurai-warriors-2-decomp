@@ -1,6 +1,6 @@
-/* func_0014DBB0 (0x14DBB0) -- PARKED, batch 136: best 78.6% (30 bad, 110 of 112 insns).
+/* func_0014DBB0 (0x14DBB0) -- PARKED, batch 136: 78.6%; batch 141: best 81.2% (27 bad, 112 of 112 insns).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00147B30.c --variants nonmatching/tu_00147B30/func_0014DBB0.c --short
-   Diff class: one missing sign extension + registers.
+   Diff class (batch 141): registers only (w / cnt / type / j) and `sltu t3` for the upper bound.
    Applies the key frames of a->f0 at time t to the bones of p (p->f1F4 when b1 is set and it is
    not NULL, else p->f1F0), only for bone indices lo..hi; marks each touched bone (f68 = 1).
    Caller: func_0014DD70 (lo = 0, hi = the model's f24).
@@ -16,8 +16,21 @@
    `!(hi < idx)`, nested ifs, `continue` with the step in the for-increment, `goto`).
    Tried (8 runs, ~6500 variants): the above, all 120 orders of the five outer declarations,
    type extracted before the range test (moves it out of the block: wrong), the loop as an
-   inline shared with func_00147B90 (72.3%). */
+   inline shared with func_00147B90 (72.3%).
+   Batch 141: the sign extension (1) is solved - the bones choice read twice (the inline below
+   called twice, or T147_MDL(p) in a block plus the inline; one call or an unused `m` at the
+   top does not do it): 112 insns, 81.2%. Residual (2) and (3) unchanged. Not it: the range test
+   as an inline returning int (four forms, 38-62%); the pragma sweep (no setting above 81.2%). */
 //@ func_0014DBB0 0x14dbb0
+static inline T147Bone *t147_bonesx(T147Inst2 *p) {
+    T147Bone *e;
+    if (p->b1 && p->f1F4 != NULL) {
+        e = p->f1F4;
+    } else {
+        e = p->f1F0;
+    }
+    return e;
+}
 //== best
 void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t) {
     T147KeyHdr *h;
@@ -32,11 +45,8 @@ void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t) {
     if (a == NULL) {
         return;
     }
-    if ((s8)p->b1 && p->f1F4 != NULL) {
-        b = p->f1F4;
-    } else {
-        b = p->f1F0;
-    }
+    b = t147_bonesx(p);
+    b = t147_bonesx(p);
     h = a->f0;
     k = h->keys;
     for (i = 0; i < h->f4; i++) {

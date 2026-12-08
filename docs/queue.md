@@ -24,7 +24,7 @@ Next free batch number: **145**.
 
 ## Real-build lane
 
-### [ ] 141 | real build | cheap leads, then tu_001E2F60's leads and group B
+### [x] 141 | real build | cheap leads, then tu_001E2F60's leads and group B
 
 The harness lane writes `staging/tu_00332E20.c` (142) and `staging/tu_001DEA00.c` (144)
 while you work — do not touch `src/tu_00332E20.c`, and make no change to a shared

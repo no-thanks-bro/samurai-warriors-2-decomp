@@ -1079,7 +1079,7 @@ void func_0014DA90(T147Inst2 *p) {
 }
 
 /* the bones lo..hi of an animation at time t */
-/* func_0014DBB0: NON-MATCHING (batch 136 (78.6%, one sign extension + registers)), best attempt in nonmatching/tu_00147B30/func_0014DBB0.c */
+/* func_0014DBB0: NON-MATCHING (batch 141: 81.2%, registers only), best attempt in nonmatching/tu_00147B30/func_0014DBB0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014DBB0);
 
 //@ func_0014DD70 0x14dd70
