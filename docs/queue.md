@@ -131,7 +131,7 @@ move.
 Commit: `tools/commit_batch.sh study 138 "<what>" staging/fixes` (leave
 `staging/fixes` out if there is no fix file).
 
-### [ ] 140 | harness-only | tu_0027C110's group A: accessors and small functions (staging)
+### [x] 140 | harness-only | tu_0027C110's group A: accessors and small functions (staging)
 
 The C unit **tu_0027C110** (0x27C110–0x2889A0; file map: `.data` 0x36C9B0–0x36CB10,
 `.rodata` 0x38C320–0x38C9A0, `.bss` 0x5BE120–0x5BE144) has 1 of its 97 functions in
