@@ -225,7 +225,7 @@ Notes → `docs/notes/batch134.md` with the promotion list.
 Commit: `tools/commit_batch.sh staging 134 "<what>" staging/tu_00197AB0.c`
 (add `staging/nonmatching/tu_00197AB0` if the unit has parked files).
 
-### [ ] 136 | harness-only | tu_00147B30's group A: the 53 untried functions under 0x200 (staging)
+### [x] 136 | harness-only | tu_00147B30's group A: the 53 untried functions under 0x200 (staging)
 
 The C unit **tu_00147B30** (0x147B30–0x14FF00, after font (a C unit) and before
 tu_0014FF00 (asm); file map: `.data` 0x362D30–0x362D80, `.rodata` 0x376D50–0x376DE8)
