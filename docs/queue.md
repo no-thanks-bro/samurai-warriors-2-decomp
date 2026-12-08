@@ -188,7 +188,7 @@ Commit: `tools/commit_batch.sh staging 132 "<what>" staging/tu_00258A10.c`
 
 **CHECKPOINT after 131 and 132 are both ticked (every 4 batches).**
 
-### [ ] 134 | harness-only | tu_00197AB0 from scratch (staging), boundary to tu_00196E60
+### [x] 134 | harness-only | tu_00197AB0 from scratch (staging), boundary to tu_00196E60
 
 (Launched early, beside batch 127: it needs nothing.)
 
