@@ -49,5 +49,8 @@ void func_001CDD10(int a);      /* asm */
 void func_001CE200(void);
 void func_001CE460(void);
 void func_001CFAC0(int a);
+/* batch 131, moved from the C units' local copies (same type everywhere; effect.c had `Vec *` = QVec) */
+int func_001CF000(int id, int x, int b, int c);   /* (tu_00258A10.c casts the result to its effect view) */
+int func_001CF3D0(int k, QVec *x);                /* asm, parked (effect.c, tu_002488C0.c, tu_00257480.c, tu_00258A10.c) */
 
 #endif /* EFFECT_H */

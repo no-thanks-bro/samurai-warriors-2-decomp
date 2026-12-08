@@ -30,6 +30,7 @@
 #include "Field.h"
 #include "StgTexture.h"
 #include "vu0.h"
+#include "tu_00196E60.h"   /* the object slots and counters (batch 131) */
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -101,14 +102,12 @@ extern u8 *D_0039C5F0;
 
 void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 int func_001FBB50(void *a, void *b, int c, float f);
-void func_00197320(Obj70 *o);
 void func_00206AA0(int, int);
 void func_002066F0(int);
 void func_002069F0(void);
 void func_00250BF0(void);
 void func_00205000(void);
 void func_00206C70(void);
-int func_001972D0(Obj70 *o);
 void func_00250970(Obj70 *o, float *pos, Chara *c, int n);
 int func_00208260(int a);
 void func_001FD330(Obj70 *o);
@@ -121,10 +120,6 @@ void *func_00210650(int id);
 void func_002075F0(int);
 void func_002068C0(void);
 void func_00207EB0(int);
-void func_00197400(void);
-int func_00197060(void);
-void func_00196FB0(void);
-int func_00196FA0(void);
 int func_001071B0(void *tim2);                                  /* "TIM2" header check */
 /* func_00107790: types.h (batch 46) */
 /* func_00107830: types.h (batch 46) */
@@ -135,8 +130,6 @@ int func_001FCAA0(int a, int b);
 void func_001FCAD0(int a, int b, int c);
 u32 func_00210670(int id);
 u8 *func_00210690(int id);
-void func_00197570(Obj70 *o);
-void func_001975E0(Obj70 *o);
 /* direction tables D_003772E0 / D_00377300: include/Field.h */
 u8 func_002082E0(u16 *e, u8 v);
 u8 func_00208310(u16 *e, u8 v);
@@ -557,8 +550,6 @@ void func_001FD330(Obj70 *o) {
 }
 
 typedef struct { StVec a, b; } StBox;
-extern int func_00197010(void);
-extern int func_00197000(void);
 extern void func_00208390(StMat *m, u16 *e);
 extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
 //@ func_001FD490 0x1FD490

@@ -21,6 +21,7 @@
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "vu0.h"
 #include "ev_config.h"      /* func_00216A80 / 0x216AB0 */
+#include "tu_00196E60.h"    /* func_00197370 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct Obj1E8 { u8 pad[0x10]; Vec f10; } Obj1E8;
@@ -215,7 +216,6 @@ void func_001FA780(void *g);                        /* SecretsScene.c: ground pr
 void func_00147F60(E2O10 *o);                       /* tu_00147B30 (asm) */
 void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30 (asm) */
 void func_00149AF0(ModelInst2 *m);                  /* (asm) */
-void func_00197370(ModelInst2 *m);                  /* tu_00196E60 (asm) */
 ModelInst2 *func_001C5940(void);                    /* ModelManager.c */
 ModelInst2 *func_001C5990(void);                    /* ModelManager.c */
 ModelInst2 *func_001C59E0(void);                    /* ModelManager.c */

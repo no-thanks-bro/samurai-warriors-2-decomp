@@ -10,6 +10,7 @@
 #include "types.h"
 #include "vu0.h"
 #include "tu_00161620.h"
+#include "tu_00258A10.h"    /* func_0025CD50 */
 
 typedef QVec Vec;  /* include/types.h */
 
@@ -149,7 +150,6 @@ void func_0017A950(T161Shake *p);               /* MotionManager.c */
 void func_001FA780(T161Gnd *g);                 /* SecretsScene.c */
 void func_001FB4C0(T161Ray *r);                 /* StgTexture (asm) */
 void func_00203970(int side);                   /* tu_001FEBA0 */
-void func_0025CD50(void);                       /* tu_00258A10 (asm) */
 void func_002DBC30(QVec *out, QVec *a, QVec *b, QVec *c, f32 x, f32 y);  /* tu_002DB8E0 */
 f32 func_002DBC80(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */
 f32 func_002DBCD0(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */

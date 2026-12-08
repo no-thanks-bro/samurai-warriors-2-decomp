@@ -28,6 +28,7 @@
 #include "ev_config.h"      /* func_00217750 */
 #include "tu_00234E40.h"    /* func_00235B70, func_00236950 */
 #include "tu_001D5740.h"    /* the unit's own functions other units call */
+#include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 */
 
 /* ---- types ---- */
 
@@ -174,8 +175,6 @@ void func_002EB0E0(u8 side, int id);
 int func_00190910(QVec *pos, int k);
 void func_0016B370(Chara *o, f32 f);
 int func_00277F50(Chara *o);
-void func_0025C3B0(int k, Chara *o);
-void func_0025C020(int k, Chara *o);
 void func_0016BD30(Chara *o, int pad, int a, int b, int c);
 void func_00220DC0(int a, int b);       /* StgAmbient.c */
 void func_00220F70(int a);              /* StgAmbient.c */

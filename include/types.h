@@ -189,7 +189,9 @@ typedef struct Chara {
     u8 pad197;
     s8 b198_0 : 1;      /* 0x198 */
     s8 b198_1 : 1;      /* (SeManager.c) */
-    s8 : 6;
+    s8 b198_2 : 1;
+    s8 b198_3 : 1;      /* the stage object of this character is drawn by func_00204F90 (tu_00196E60 0x197400; batch 131) */
+    s8 : 4;
     s8 b199_0 : 1;      /* 0x199 */
     s8 b199_1 : 1;
     s8 b199_2 : 1;
@@ -986,5 +988,7 @@ void func_0034CC10(int k);                  /* tu_0034CB00, asm (StatePreBattle.
 int func_0016B230(Chara *o);                /* tu_0016B1C0, asm: o is a player (effect.c, tu_00151020.c,
                                                tu_001D5740.c, tu_002488C0.c, tu_00257480.c, tu_00258A10.c) */
 void func_00222FF0(int k, QVec *pos);       /* tu_00221B50, asm (tu_00257480.c, tu_00258A10.c) */
+/* batch 131, moved from the C units' local copies (same type everywhere) */
+int func_00277F70(Chara *o);                /* tu_00277F50, asm (ItemModel.c, tu_00151020.c, tu_00258A10.c) */
 
 #endif /* TYPES_H */

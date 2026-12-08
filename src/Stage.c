@@ -11,6 +11,7 @@
 #include "linkdata.h"
 #include "vu0.h"
 #include "macros.h"
+#include "tu_00196E60.h"   /* func_00196EE0, func_00197070 / 7210 / 7620 / 7980 (batch 131) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -98,9 +99,7 @@ int func_003525B0(int);
 void func_00197790(int);
 void func_0024F1C0(void);
 void func_001FCA60(void);
-void func_00197620(void);
 void func_00205930(void);
-void func_00197980(void);
 void func_001FC4D0(void);
 void func_00209DE0(void);
 void func_00209910(int);
@@ -111,9 +110,7 @@ void func_002096E0(void);
 void *func_002210F0(int a, int i);
 f32 func_00208D40(int mode, u8 *a);
 void func_00193370(int mode, u8 *a);
-void func_00197210(int mode, f32 f);
 void func_00195D40(int mode, u8 *a);
-void func_00197070(int k);
 void func_001FC720(void *t);
 void func_00353CC0(void);
 void func_00196A90(void);
@@ -124,7 +121,6 @@ void func_0020A0A0(void);
 void func_00196250(void *p);
 void func_00196450(void);
 void func_001979D0(int a);
-void func_00196EE0(void);
 void func_002BB4A0(void);
 void func_00194DE0(void);
 int func_002090C0(int k, int r);

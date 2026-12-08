@@ -8,6 +8,7 @@
 #include "MotionManager.h" /* func_0017A1F0 (MmCam), batch 67 */
 #include "tu_00257480.h" /* func_00257940 / 8710 / 8760 / 88C0 / 8940, batch 99 */
 #include "tu_00234E40.h" /* func_002359A0 / 5C00 / 5C60 / 5E60 / 6320 / 6560, batch 101 */
+#include "tu_00258A10.h" /* func_0025C1A0, batch 131 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
@@ -2391,7 +2392,6 @@ void func_001CCD70(void) {
     }
 }
 
-void func_0025C1A0(void);
 extern int D_0057EA24[];  /* .bss, group 5 / 8 words (func_001CCEA0 / 1CD000) */
 extern int D_0057EA30[];
 /* draw group k if its "has nodes" word w is set (func_001CD4E0 written as a macro) */
@@ -2886,7 +2886,6 @@ int func_001CE7B0(int p, Vec *pos, Vec *dir, int x) {
     return r;
 }
 
-int func_001CF3D0(int k, Vec *x);  /* (asm, parked) */
 extern u32 D_0039C51C;  /* .sbss, next of the 5 D_00524CC0 slots (func_001CE920) */
 
 /* func_001CE7B0 for character o, once func_001CD830 / func_001CF3D0 allow it; the ids of the

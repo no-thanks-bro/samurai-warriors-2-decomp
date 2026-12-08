@@ -200,7 +200,7 @@ static inline void t2c_list0(int x, int y, int e, T2CSrc *t, u8 p, char *buf)
 }
 //== split
 void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, T2CSrc *t, u8 p1, u8 p,
-                   int unused, int skip)
+                   u8 unused, int skip)
 {
     int ok;
     T2CEnt *r;
@@ -325,7 +325,7 @@ void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, T2CSrc *t,
 }
 //== direct
 void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, T2CSrc *t, u8 p1, u8 p,
-                   int unused, int skip)
+                   u8 unused, int skip)
 {
     int ok;
     T2CEnt *r;

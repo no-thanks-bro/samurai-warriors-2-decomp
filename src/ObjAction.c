@@ -119,7 +119,6 @@ extern void func_0030AB40(void);
 int func_002B9890(Obj70 *o, int a1);
 int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
 void func_002BA9E0(Obj70 *o, int a1);
-void func_002BB640(void);
 void func_002BB1C0(int i, int a1);
 int func_002BAFE0(int i, int a1);
 int func_002BAE20();

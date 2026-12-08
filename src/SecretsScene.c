@@ -19,6 +19,7 @@
 #include "vu0.h"
 #include "macros.h"
 #include "effect.h"
+#include "tu_00258A10.h"     /* func_0025CD50 */
 
 typedef struct {
     float v[4];
@@ -71,7 +72,6 @@ typedef struct {
 extern void func_002121D0(HitObj *);
 extern float func_002126F0(void *);
 extern float func_00212BE0(void *);
-extern void func_0025CD50(void);
 extern void func_0025DF00(SecretScene *);
 extern void func_0025E020(SecretScene *);
 extern void func_0025E070(SecretScene *);

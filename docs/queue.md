@@ -55,7 +55,7 @@ Needs: 127 and 130 ticked.
 Commit: `tools/commit_batch.sh build 129 "<what>" staging/tu_001E2F60.c`
 (add `staging/nonmatching/tu_001E2F60` if the group has parked files).
 
-### [ ] 131 | real build | merge group 2 of tu_00258A10's file, tu_00196E60's small functions
+### [x] 131 | real build | merge group 2 of tu_00258A10's file, tu_00196E60's small functions
 
 Needs: 129 and 132 ticked.
 
