@@ -233,7 +233,7 @@ Commit: `tools/commit_batch.sh staging 168 "<what>" staging/tu_00204B00.c`
 
 **(This sitting: no checkpoint here — round 1 is 165-170, see the head.)**
 
-### [ ] 170 | harness-only | the new unit tu_002F9D10 from scratch (staging)
+### [x] 170 | harness-only | the new unit tu_002F9D10 from scratch (staging)
 
 Needs nothing; may start when 166 or 168 has reported.
 
