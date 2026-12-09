@@ -92,7 +92,14 @@ Needs: 155 and 158 ticked.
 1. Promote the staging files of batch 158 (`staging/tu_002F5C40.c` and, if written,
    `staging/tu_00240CE0.c`) as new C units, as item 155 step 1 (notes:
    `docs/notes/batch158.md`; at most two promotions).
-2. As budget allows: what item 155 step 3 did not reach.
+   Decision (main session): both rows stay as the file map has them
+   (tu_002F5C40 0x2F5C40–0x2F75C0, tu_00240CE0 0x240CE0–0x241190).
+2. The rows tu_00241190 (0x241190–0x2413E0, 2 functions, kind 7) and tu_00243DB0
+   (0x243DB0–0x243FC0, 2 functions, kind 4) become small C units of their own,
+   directly in the build, from the C that batch 158 left in `docs/notes/batch158.md`
+   (4 of 4 matched in its scratch file) — these two small units do not count against
+   the limit of two promotions.
+3. As budget allows: what item 155 step 3 did not reach.
 
 Commit: `tools/commit_batch.sh build 157 "<what>" <the staging files and parked directories batch 158 names>`.
 
