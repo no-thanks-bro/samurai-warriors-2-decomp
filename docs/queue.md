@@ -21,6 +21,13 @@ build), 166 and 168 (harness, different staging files) together; 167 when 165, 1
 168 have reported; 170 when 166 or 168 has reported; 169 when 167 and 170 have reported.
 Next free batch number: **171**.
 
+**This sitting (2026-12-09, third chat):** the user said "continue, but only do 2
+checkpoints or rounds. In total it should be something like 12 batches. After that I want
+you to stop and wrap up." Read as two rounds of 6 again: round 1 = 165-170 (checkpoint
+after all six are ticked, in place of the "after 165-168" lines below), round 2 = 171-176,
+then the checkpoint, the full handoff and a stop by the main session itself. 165, 166 and
+168 were launched together at the start.
+
 ---
 
 ## Real-build lane
