@@ -105,11 +105,13 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 41.289% of game code in matching C (914,592 / 2,215,120 bytes; 2847 / 4974 functions), 85 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 157 (2026-12-09).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 152
-(2026-12-09: sha1 OK, 39.320%, 2726 functions, all 79 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 158
+(2026-12-09: sha1 OK, 41.289%, 2847 functions, all 85 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: nothing — every staging file of this sitting is promoted
-(`staging/` holds only `staging/nonmatching/`; there is no `staging/fixes/`).
+Waiting outside the build (each passes `tools/verify.sh staging/<Unit>.c`):
+`staging/tu_00211C00.c` and `staging/tu_002EC250.c` (batch 159 → item 161),
+`staging/tu_002F3C20.c` and `staging/tu_002F75C0.c` (batch 160 → item 163),
+`staging/tu_00245B90.c` (batch 162 → item 164). There is no `staging/fixes/`.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -148,6 +150,11 @@ the main session stops by itself with the full handoff. The standing checkpoint
 interval stays 4 batches — the 6 is for this sitting only. If this chat is cut off:
 the queue's head says how far the sitting goes. The paragraph below is the state this
 sitting started from.
+
+First round done (2026-12-09): batches 153–158 are committed, the checkpoint after
+batch 158 is done (own verify PASS at 41.289%). Second round: 159, 160 (done, staging),
+162 (harness), then the real-build items 161 → 163 → 164, one after the other — all
+written out in `docs/queue.md`. After 164: checkpoint, then stop with the full handoff.
 
 **Stopped (2026-12-09) after batches 145–152 and the checkpoint after batch 152 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is
@@ -1149,6 +1156,20 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Checkpoint after batch 152 + stop (2026-12-09): own `tools/verify.sh` PASS at
     39.320%; queue written for the next sitting (153–158); playbook; full handoff.
     The sitting: 37.023% → 39.320% (+201 functions, 75 → 79 C units) in 8 batches.
+  - Batch 153 (real build): tu_001A1EB0 0x1A32C0 and 0x1A2830 MATCH; 0x1A7580 parked
+    96.1%, 0x1A2C50 92.2%; 0x1A6FD0 / 0x1A72A0 raised to 92.9% / 95.1%. 39.414%.
+  - Batch 154 (harness): tu_002E9440 from scratch, 39 of 41. Batch 156 (harness):
+    tu_00212E40 from scratch, 39 of 40 (with func_002166E0 of the row after it).
+  - Batch 155 (real build): tu_002E9440 (41 of 41) and tu_00212E40 (40 of 40, the row
+    tu_002166E0 joined) promoted; header include/tu_002E9440.h; six parked functions
+    and 0x2406E0 MATCH. 40.739%, 2813 functions.
+  - Batch 158 (harness): tu_002F5C40 21 of 21 and tu_00240CE0 8 of 8 from scratch.
+  - Batch 157 (real build): tu_002F5C40, tu_00240CE0 promoted; tu_00241190 and
+    tu_00243DB0 as small units (2 + 2); func_0023C9A0 MATCH (a twin of StatePreBattle's
+    func_0022FB10); 0x1A1F20 parked 30.3%. 41.289%, 2847 functions, 85 C units.
+  - Checkpoint after batch 158 (2026-12-09): own `tools/verify.sh` PASS at 41.289%
+    (a round of 6 batches, as the user asked for this sitting: +1.969%, +121
+    functions, 79 → 85 C units).
 
 ## Lessons learned
 
@@ -2343,6 +2364,18 @@ Reference for writing queue items (details that are not in the queue's short bac
   (the single size-byte load) did not carry to its siblings — three runs each was the
   right cap. (3) Units between two finished C units of one family (officer kinds,
   battle-map units) match at 95–100% from scratch; choose such neighbours first.
+- Checkpoint after batch 158 (2026-12-09), batches 153–158 (+1.969%, +121 functions):
+  (1) a header that gives a callee its owner's real parameter type can match a parked
+  caller with no other change (func_001D5B10, u8 → u32) — look at
+  `tools/check_parked.sh` after every promotion that brings a header. (2) A large
+  function of a menu / state unit often has a twin in a sibling unit that is already C
+  (func_002406E0, func_0023C9A0 from StatePreBattle.c: one or two runs each) — look
+  for the twin before writing a template. (3) Three parked functions of one unit that
+  miss on the same loop form are one small study, not three retries. (4) The harness
+  lane finishes long before the real-build lane: the next from-scratch items can be
+  written and launched before the checkpoint, but then several staging files wait —
+  the real-build items that follow are two promotions each.
+
 
 ## How to build / verify
 
