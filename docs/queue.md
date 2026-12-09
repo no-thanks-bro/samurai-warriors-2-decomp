@@ -113,7 +113,7 @@ Commit: `tools/commit_batch.sh build 169 "<what>" staging/tu_002F9D10.c`
 
 ## Harness-only lane
 
-### [ ] 166 | harness-only | the new unit tu_00250FD0 from scratch (staging)
+### [x] 166 | harness-only | the new unit tu_00250FD0 from scratch (staging)
 
 The unit **tu_00250FD0** (0x250FD0–0x254C10, 30 functions, 27 under 0x400; the large
 ones 0x2515F0 0x490, 0x252FC0 0x4D0 VU0, 0x251A80 0x650 VU0 last, as templates, if the
