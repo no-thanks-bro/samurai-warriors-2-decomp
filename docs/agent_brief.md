@@ -237,6 +237,13 @@ them into the guide.
 - Resumed after a cut-off with "do not start any new function": finish what is in hand,
   the notes and the commit — nothing else.
 
+- Never run `mwcc_try.py` (or anything that writes temp files) on a `src/` file while
+  `tools/commit_batch.sh` is running, and do not start the commit script detached
+  (`&`): its `git add` takes all of `src/` (batch 145).
+- A unit whose original writes `GS->arr[i].x` everywhere has no local record pointer:
+  when a small function misses on an extra address register, drop the pointer first
+  (batch 148: seven functions).
+
 ## 6. Finishing: notes, then the commit script
 
 1. Write `docs/notes/batchN.md` (required — the commit script refuses without it):
