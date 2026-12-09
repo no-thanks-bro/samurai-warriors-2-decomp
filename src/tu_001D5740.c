@@ -29,6 +29,7 @@
 #include "tu_00234E40.h"    /* func_00235B70, func_00236950 */
 #include "tu_001D5740.h"    /* the unit's own functions other units call */
 #include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 */
+#include "tu_001F2180.h"    /* func_001F4880 */
 
 /* ---- types ---- */
 
@@ -186,7 +187,6 @@ void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);
 void func_00352BB0(int side, int k);
 void func_0020D840(T57E *e, int k);
 int func_001C0060(int side, T57E *e);
-void func_001F4880(void *u, Unit88 *t, int k);
 T57E *func_001BFC90(T57Tmpl *t, int k);
 void func_0020FBB0(T57E *e, QVec *pos);
 void func_001D5310(Chara *o);           /* tu_001D5280 */
@@ -913,7 +913,7 @@ void func_001D80B0(Chara *o) {
     {
         T57Bool has = u->f18 != NULL;
         if (has) {
-            func_001F4880(u, u->f18, 0);
+            func_001F4880((Unit88 *)u, u->f18, 0);
             u->f18 = NULL;
             u->f84 |= 0x10;
         }

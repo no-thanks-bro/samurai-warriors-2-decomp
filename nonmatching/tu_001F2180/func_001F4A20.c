@@ -1,6 +1,6 @@
 /* func_001F4A20 (0x1F4A20, 0x260, tu_001F2180) - PARKED, batch 151. 67.1% (53 bad, 149 / 147);
  * the pragma sweep changes nothing (67.1%).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001F2180.c --variants staging/nonmatching/tu_001F2180/func_001F4A20.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001F2180.c --variants nonmatching/tu_001F2180/func_001F4A20.c
  * Does unit u fight group k: 1 if (u fights, f7A == 2) one live member is u's target or,
  * for an officer u (flags & 0x20000) and a member with an officer entry (flags & 0x30),
  * one entry in u's battle-entry chain (e->f04) targets that member's entry; or if a live

@@ -20,6 +20,7 @@
 #include "types.h"          /* Unit88 / Rec6C / Big4E5BE0 D_004E5BE0, GameState D_004DEAB0, D_004E2F70, D_004E2DC0 / DC4 / DF0, D_004E2FA8, D_004E18C5, D_004E186E, D_004E2FC1 / C2 / C3, Flags16 D_0058E0B3 */
 #include "macros.h"         /* MAX */
 #include "tu_00197AB0.h"    /* T197Node (tag), func_0019A470 */
+#include "tu_001F2180.h"    /* func_001F4960 / 0x1F4A20 (Unit88 *: the calls cast T197Unit *) */
 
 /* ---- types ---- */
 
@@ -115,8 +116,6 @@ int func_00185E40(u32 id);                          /* sc_ctrl.c */
 int func_00182B70(void);                            /* sc_ctrl.c */
 u8 *func_0018AEE0(int id);                          /* sc_ctrl.c (ScEnt *, 0x170) */
 f32 func_0018C890(f32 *a, f32 *b);                  /* tu_0018C480.c (V2 *): squared x / z distance */
-int func_001F4960(T197Unit *u, T197Unit *v);        /* tu_001F2180 (asm) */
-int func_001F4A20(T197Unit *u, u32 g);              /* tu_001F2180 (asm) */
 int func_002BABF0(int i);                           /* ObjAction.c */
 
 /* parked (asm in the build for now, so not static): */
@@ -219,7 +218,7 @@ static int func_00197E20(int mode, u32 i, int all, u32 j) {
                 if (g < 0x70) {
                     for (n = 0; n < 13; n++, m++) {
                         if (*m && t197_ok(*m)) {
-                            r = func_001F4A20(*m, g);
+                            r = func_001F4A20((Unit88 *)*m, g);
                             if (r) {
                                 break;
                             }
@@ -227,17 +226,17 @@ static int func_00197E20(int mode, u32 i, int all, u32 j) {
                     }
                 }
             } else {
-                r = func_001F4A20(v, u->f10);
+                r = func_001F4A20((Unit88 *)v, u->f10);
             }
         }
     } else if (all == 0) {
         if (v->f10 < 0x70) {
-            r = func_001F4A20(u, v->f10);
+            r = func_001F4A20((Unit88 *)u, v->f10);
         }
     } else {
-        r = func_001F4960(u, v);
+        r = func_001F4960((Unit88 *)u, (Unit88 *)v);
         if (!r) {
-            r = func_001F4960(v, u);
+            r = func_001F4960((Unit88 *)v, (Unit88 *)u);
         }
     }
     return r;

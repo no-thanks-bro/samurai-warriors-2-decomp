@@ -10,13 +10,8 @@
  * Left: `lui a0, %hi(D_004E2FB0)` comes one store early. Tried: D_004E2FA8[1] / [2] for
  * FAC / FB0; the pragma sweep moved nothing. */
 //@ func_001A4F70 0x1A4F70
+/* t1a_set08m: in src/tu_001A1EB0.c since batch 152 */
 //== best
-static inline void t1a_set08m(T1APl *q, u32 v) {
-    q->f08 = v;
-    if (q->f0C < q->f08) {
-        q->f0C = q->f08;
-    }
-}
 void func_001A4F70(void) {
     int i;
     int k;

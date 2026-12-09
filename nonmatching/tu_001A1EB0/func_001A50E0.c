@@ -8,12 +8,7 @@
  * for F74 / F78, D_004E2FA8[1] / [2], D_004E2F70[3] / [4], the two calls as a loop (47%);
  * the pragma sweep moved nothing. */
 //@ func_001A50E0 0x1A50E0
-static inline void t1a_set08m(T1APl *q, u32 v) {
-    q->f08 = v;
-    if (q->f0C < q->f08) {
-        q->f0C = q->f08;
-    }
-}
+/* t1a_set08m: in src/tu_001A1EB0.c since batch 152 */
 //== best
 void func_001A50E0(void) {
     int i;

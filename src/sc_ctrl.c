@@ -11,6 +11,7 @@
 #include "sc_ctrl.h"     /* this unit's functions other units call (batch 67) */
 #include "tu_001DB650.h" /* the group functions func_001DB920 ... func_001DC640 (batch 113) */
 #include "tu_00197AB0.h" /* func_0019A470 (the script conditions; batch 133) */
+#include "tu_001F2180.h" /* func_001F57C0, func_001F5A90, func_001F5D00 (the battle-map units; batch 152) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -149,7 +150,6 @@ extern u8 D_004CA8CB[];         /* .bss flag byte (func_00182770) */
 extern char D_00377220[];       /* "sc_ctrl.c", also used by the asm 0x183A20 / 0x185AC0 */
 
 int func_002481A0(u8 *p);
-void func_001F5D00(int a);
 void func_0023BE50(void);
 void func_00182270(void);
 void func_00182380(void);
@@ -192,7 +192,6 @@ void func_0018C2C0(void);
 void func_00186000(void);
 void func_0018B1B0(void);
 void func_00182500(int a);
-void func_001F5A90(Unit88 *u);
 void func_0019D730(int a, int b);
 int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant; batch 40) */
 void func_00183440(void);
@@ -218,7 +217,6 @@ void func_0023BAE0(u8 *a, int b, int c);
 void func_0018B130(int id, int a1, int a2, u8 *s);
 void func_0018B020(u8 id, int c);
 void func_0018B0F0(u8 id, u8 *arg);
-Unit88 *func_001F57C0(Unit88 *u);   /* a unit standing in for u, else u */
 typedef struct {
     int v[11];
 } ScIdx11;

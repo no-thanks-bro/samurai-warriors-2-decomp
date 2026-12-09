@@ -20,6 +20,7 @@
 #include "Field.h"          /* func_0018FA80 */
 #include "tu_001DB650.h"    /* this unit's functions other units call (batch 113) */
 #include "tu_0018C480.h"    /* func_0018C8C0 */
+#include "tu_001F2180.h"    /* func_001F4880 (TdbUnit = Unit88) */
 
 /* ---- types ---- */
 
@@ -81,7 +82,6 @@ void func_00190F10(QVec *out, u32 k);                       /* tu_00190F10 (asm)
 u32 func_00190F40(void);                                    /* tu_00190F10 (asm) */
 u16 *func_0021E010(u8 *c, u8 k);                            /* tu_0021DFD0 (asm) */
 void func_001C1E70(void *a, TdbUnit *u, TdbGrp *g);         /* tu_001BF8E0 (asm): join a group */
-void func_001F4880(TdbUnit *u, TdbUnit *t, int a);          /* tu_001F2180 (asm) */
 
 /* ---- helpers ---- */
 

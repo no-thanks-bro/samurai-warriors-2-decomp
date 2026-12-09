@@ -53,7 +53,7 @@ Needs: 147 and 148 ticked.
 
 Commit: `tools/commit_batch.sh build 149 "<what>" staging/tu_001A1EB0.c staging/nonmatching/tu_001A1EB0 staging/tu_002413E0.c`.
 
-### [ ] 152 | real build | promote tu_001F2180, tu_0027C110's size-byte lead
+### [x] 152 | real build | promote tu_001F2180, tu_0027C110's size-byte lead
 
 Needs: 149 and 151 ticked.
 

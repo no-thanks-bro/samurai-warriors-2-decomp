@@ -8,7 +8,9 @@
    r stored to *out when out is set. 4 runs (the twin form at once: 92.3% -> 95.5%).
    Residual: the same as func_00280960's - the size byte loaded once in the original (after
    the flag byte's store), twice here. Solve it there and copy it here. No pragma of
-   tools/pragma_variants.py changes it. */
+   tools/pragma_variants.py changes it.
+   Batch 152: the lead of 0x284FB0 (one load of the size byte for both selections) was run on
+   the twin 0x280960 (93.7% there, below its 95.3%; see its file), so not here. */
 #include "vu0.h"
 /* a board square seen with its flag byte (T27Sq's pad3[1]) */
 typedef struct {

@@ -25,7 +25,13 @@
    Tried without effect: a volatile flag pointer (still in the delay slot), the flag byte as
    a u8 pointer with a bit-field cast, `k` as u8 (59%), the size label for `n` (65%), every
    `i >= n` / `!(i < n)` / if-else / break spelling of the end test (all `sltu v0`), every
-   pragma of tools/pragma_variants.py. */
+   pragma of tools/pragma_variants.py.
+   Batch 152 (3 runs, the lead of 0x284FB0: x through c1lw = u32 and `1 == D_005C127F[0]`, z
+   through c1il = int and `D_005C127F[0] == 1`): the load is shared but 93.7% (17 bad, 251
+   insns: the flag store goes into the `bne` delay slot and the 1 gets v1, as in the shared-load
+   forms above). Also no better: the two inlines swapped, `c1lw(k)->x * 330.0f`, z before x
+   (91.7%), cell pointer locals (81.0%), the flag clear as `*(u8 *)f &= ~1` (92.1%), `u32 k`,
+   u32 + u32 (84.2%, arms merged), the two spellings swapped. */
 #include "vu0.h"
 /* a board square seen with its flag byte (T27Sq's pad3[1]) */
 typedef struct {

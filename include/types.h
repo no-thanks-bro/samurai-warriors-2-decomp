@@ -951,7 +951,7 @@ extern s16 D_004E0FF0[];                    /* D_004DEAB0 + 0x2540: highest floo
 extern u32 D_00398E00[];                    /* .rodata floor-group prices (0, 500 .. 3000) (SceneMugenSel.c, StateShop.c; batch 101) */
 void func_00352660(void);                   /* tu_00352660, asm (StateConfig.c) */
 void func_001A6FD0(void);                   /* tu_001A1EB0, asm (StateDemo.c) */
-int func_001A4460(void);                    /* tu_001A1EB0, asm; StatePostBattle tests the result (StateBattle.c ignores it) */
+int func_001A4460(void);                    /* tu_001A1EB0 (C since batch 152); StatePostBattle tests the result (StateBattle.c ignores it) */
 void func_00105670(u64 *p);                 /* GS packet, tu_00105100, asm (RelayCamera.c) */
 /* batch 77 (SceneCharaSel.c 0x2AB6A0; moved from the other units' local copies) */
 extern u8 D_0038C9F0[];                     /* another unit's .rodata: square tables, strides 3 and 14 (ModelSugo6.c, PartsSugo6.c) */

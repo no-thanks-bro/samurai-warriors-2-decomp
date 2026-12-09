@@ -18,7 +18,7 @@
  * the body as an inline taking row, declaration orders; TBL->stg[s] at each use moves the row
  * computation below the switch (70.9%). */
 //@ func_001A3FA0 0x1A3FA0
-typedef enum { T1A_STG0 } T1AStg;
+/* T1AStg: in src/tu_001A1EB0.c since batch 152 */
 static inline int t1a_find3(u8 *row, int c, u8 last) {
     int i;
     for (i = 0; i < 6; i++) {

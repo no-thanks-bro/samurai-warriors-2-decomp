@@ -25,7 +25,13 @@
    through a local `f32 z = 0.0f` = `mtc1 zero; swc1` in the original order; a chained
    `x = y = z = w = 0.0f` stores them backwards), the 0x800 / default arms. One inline for
    both reads (any spelling) keeps sq * 14 from the first selection (170 insns, 72.8%); u8 +
-   int parameters 76.9%. No pragma of the batch 138 sweep helped. */
+   int parameters 76.9%. No pragma of the batch 138 sweep helped.
+   Batch 152 (3 runs): the lead of 0x284FB0 (x through c1lw = u32 and `1 == D_005C127F[0]`, z
+   through a new c1il = int and `D_005C127F[0] == 1`) shares the load (180 insns) but gives
+   81.7%, as `same_lvalue`: the size load is scheduled before the ord[turn] load. The two
+   inlines swapped, batch 147's volatile turn (and a volatile ord byte too), a player
+   pointer, the turn in a local, cell pointer locals, the size byte in a u8 local passed to the
+   inlines (74.0%; read volatile 81.7%): none above 81.7%. */
 #include "vu0.h"
 extern u8 D_005C127F[];
 static inline T27Cell *c1i(int sq) {

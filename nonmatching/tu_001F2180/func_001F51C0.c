@@ -1,6 +1,6 @@
 /* func_001F51C0 (0x1F51C0, 0x2C0, tu_001F2180) - PARKED, batch 151. 97.1% (6 bad, 175 / 175);
  * the pragma sweep's best is the plain form (rebuildconditionals off 94.9%).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001F2180.c --variants staging/nonmatching/tu_001F2180/func_001F51C0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001F2180.c --variants nonmatching/tu_001F2180/func_001F51C0.c
  * The nearest enemy unit of u that it can attack: over all 0x184 units, a live free enemy
  * (not flags & 0x100000) that func_001F75A0(u, v) accepts; an officer (flags & 0x8000) or a
  * unit with an officer entry (flags & 0x30) is returned at once; else a unit in u's cell or
