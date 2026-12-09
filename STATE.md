@@ -140,6 +140,15 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Running (2026-12-09, a new chat).** The user's words: "continue, but only do 2
+checkpoints or rounds. In total it should be something like 12 batches. After that I
+want you to stop and wrap up. I'll continue in a new chat later." Read as: two rounds
+of 6 batches each (153–158, then 159–164), a checkpoint with a report after each, then
+the main session stops by itself with the full handoff. The standing checkpoint
+interval stays 4 batches — the 6 is for this sitting only. If this chat is cut off:
+the queue's head says how far the sitting goes. The paragraph below is the state this
+sitting started from.
+
 **Stopped (2026-12-09) after batches 145–152 and the checkpoint after batch 152 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is
 running; the tree is clean, committed and pushed. Resume here when the user says

@@ -13,11 +13,14 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 152 (2026-12-09; batches 149–152 are in `git log`). **Stopped
-there — the sitting's two rounds (145–152) are done, nothing is running.** First when
-the user says "continue": launch 153 (real build), 154 and 156 (harness, different
-staging files) together; 155 when 153, 154 and 156 have reported; 158 when 154 or 156
-has reported; 157 when 155 and 158 have reported.
+Last checkpoint: after batch 152 (2026-12-09; batches 149–152 are in `git log`).
+**Sitting of 2026-12-09 (second chat of the day): the user asked for 2 rounds, about 12
+batches in total — so in this sitting a round is 6 batches: 153–158, checkpoint,
+159–164, checkpoint, then the main session stops by itself with the full handoff.**
+(The standing interval stays 4 batches; the 6 is for this sitting only.)
+Order of the first round: 153 (real build), 154 and 156 (harness, different staging
+files) together; 155 when 153, 154 and 156 have reported; 158 when 154 or 156 has
+reported; 157 when 155 and 158 have reported.
 Next free batch number: **159**.
 
 ---
@@ -71,8 +74,8 @@ Needs: 153, 154 and 156 ticked.
 Commit: `tools/commit_batch.sh build 155 "<what>" staging/tu_002E9440.c staging/nonmatching/tu_002E9440 staging/tu_00212E40.c staging/nonmatching/tu_00212E40`
 (leave out a `nonmatching` path whose group has no parked files).
 
-**CHECKPOINT after 153, 154, 155 and 156 are all ticked (every 4 batches).** Items
-below are written ahead and may be revised at the checkpoint.
+(No checkpoint here in this sitting: the user asked for rounds of 6 batches — the
+**CHECKPOINT** comes when 153–158 are all ticked.)
 
 ### [ ] 157 | real build | promote tu_002F5C40 and the officer rows, large functions
 
@@ -84,6 +87,8 @@ Needs: 155 and 158 ticked.
 2. As budget allows: what item 155 step 3 did not reach.
 
 Commit: `tools/commit_batch.sh build 157 "<what>" <the staging files and parked directories batch 158 names>`.
+
+**CHECKPOINT after 153–158 are all ticked (this sitting's round of 6).**
 
 ---
 
@@ -131,8 +136,8 @@ Notes → `docs/notes/batch156.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 156 "<what>" staging/tu_00212E40.c`
 (add `staging/nonmatching/tu_00212E40` if the group has parked files).
 
-**CHECKPOINT after 153, 154, 155 and 156 are all ticked (every 4 batches).** Items
-below are written ahead and may be revised at the checkpoint.
+(No checkpoint here in this sitting: the user asked for rounds of 6 batches — the
+**CHECKPOINT** comes when 153–158 are all ticked.)
 
 ### [ ] 158 | harness-only | the officer-kind units tu_002F5C40 and tu_00240CE0 from scratch (staging)
 
@@ -154,6 +159,8 @@ you park gets one `tools/pragma_variants.py` run first.
 Notes → `docs/notes/batch158.md` with the promotion list per file and a "Unit boundary" section.
 Commit: `tools/commit_batch.sh staging 158 "<what>" staging/tu_002F5C40.c`
 (add `staging/tu_00240CE0.c` and the `staging/nonmatching/<unit>` directories that exist).
+
+**CHECKPOINT after 153–158 are all ticked (this sitting's round of 6).**
 
 ---
 
