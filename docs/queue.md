@@ -19,7 +19,8 @@ that sitting) are done, nothing is running, nothing waits in staging.** The stan
 interval is 4 batches again. First when the user says "continue": launch 165 (real
 build), 166 and 168 (harness, different staging files) together; 167 when 165, 166 and
 168 have reported; 170 when 166 or 168 has reported; 169 when 167 and 170 have reported.
-Next free batch number: **171**.
+Next free batch number: **177** (171, 173 and 175 are the real-build items of round 2;
+they are written as the harness reports arrive).
 
 **This sitting (2026-12-09, third chat):** the user said "continue, but only do 2
 checkpoints or rounds. In total it should be something like 12 batches. After that I want
@@ -91,8 +92,7 @@ Needs: 165, 166 and 168 ticked.
 Commit: `tools/commit_batch.sh build 167 "<what>" staging/tu_00250FD0.c staging/nonmatching/tu_00250FD0 staging/tu_00204B00.c staging/nonmatching/tu_00204B00`
 (leave out a `nonmatching` path whose group has no parked files).
 
-**CHECKPOINT after 165, 166, 167 and 168 are all ticked (every 4 batches).** Items
-below are written ahead and may be revised at the checkpoint.
+**(This sitting: no checkpoint here — round 1 is 165-170, see the head.)**
 
 ### [ ] 169 | real build | promote tu_002F9D10, its remaining functions
 
@@ -158,8 +158,7 @@ Notes → `docs/notes/batch168.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 168 "<what>" staging/tu_00204B00.c`
 (add `staging/nonmatching/tu_00204B00` if the group has parked files).
 
-**CHECKPOINT after 165, 166, 167 and 168 are all ticked (every 4 batches).** Items
-below are written ahead and may be revised at the checkpoint.
+**(This sitting: no checkpoint here — round 1 is 165-170, see the head.)**
 
 ### [ ] 170 | harness-only | the new unit tu_002F9D10 from scratch (staging)
 
@@ -184,6 +183,93 @@ Every function you park gets one `tools/pragma_variants.py` run first.
 Notes → `docs/notes/batch170.md` with the promotion list and a "Unit boundary" section.
 Commit: `tools/commit_batch.sh staging 170 "<what>" staging/tu_002F9D10.c`
 (add `staging/nonmatching/tu_002F9D10` if the group has parked files).
+
+**CHECKPOINT after 165-170 are all ticked (round 1 of this sitting).** The harness items
+below belong to round 2; they need no promotion and may be launched before the
+checkpoint when a harness slot is free (never more than two harness agents).
+
+### [ ] 172 | harness-only | the new unit tu_002ED2E0 from scratch (staging)
+
+Needs nothing.
+
+The unit **tu_002ED2E0** (0x2ED2E0–0x2F3750, 30 functions, 19 under 0x400, no VU0, most
+of them FPU; the eleven large ones — 0x2F1E40 0x400, 0x2F07D0 0x440, 0x2F01B0 0x460,
+0x2F2240 0x460, 0x2F0FC0 0x4B0, 0x2F1470 0x4B0, 0x2F1920 0x4D0, 0x2F2AC0 0x520,
+0x2EF6A0 0x670, 0x2EE2A0 0x790, 0x2ED2E0 0xF70 — are not part of this item, except:
+if the budget allows, the smallest two or three as templates, and one look whether
+0x2F1470 needs the loop-alignment pragma (an unchecked candidate); file map, medium
+confidence: `.data` 0x36D870–0x36D950, `.rodata` 0x38F510–0x38F580 (low), `.sdata`
+0x39C207–0x39C220, `.bss` 0x5D2E10–0x5D3010; sizes from
+`tools/funcasm.py --unit tu_002ED2E0`) is not in the build; nobody tried it. A
+from-scratch file `staging/tu_002ED2E0.c` as `docs/agent_brief.md` describes
+(`docs/notes/batch166.md` and `batch168.md` are the latest examples). After it comes
+HorseModel.c (0x2F3750–0x2F3C20, C); before it the asm row tu_002ECBE0
+(0x2ECBE0–0x2ED2E0, 6 functions), and before that tu_002EC250.c (C, figure types local
+in that file). Check both ends as the brief's §5 says — in particular whether
+tu_002ECBE0 is this file's front or tu_002EC250's tail (then say so; its six functions
+go into the staging file only if they belong here) — and report
+(`NEEDS FABLE: yes — boundary`). Take prototypes and types from the C units that call
+into this one (`tools/refs.py`), from HorseModel.c / HorseModel.h and tu_002F3C20.h
+where they share records. Run `tools/loop_guards.py --unit tu_002ED2E0` first. Every
+function you park gets one `tools/pragma_variants.py` run first.
+
+Notes → `docs/notes/batch172.md` with the promotion list and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 172 "<what>" staging/tu_002ED2E0.c`
+(add `staging/nonmatching/tu_002ED2E0` if the group has parked files).
+
+### [ ] 174 | harness-only | the two units around RelayCamera.c from scratch (staging)
+
+Needs nothing.
+
+Two units, two staging files, one batch — they lie on both sides of RelayCamera.c
+(0x343710–0x343F40, C; its parked 0x343710 / 0x343800 are not part of this item):
+
+1. **tu_00343F40** (0x343F40–0x346AD0, 24 functions, 23 under 0x400, no VU0; 0x344C00
+   0x550 last, as a template; file map, medium: `.data` 0x36F610–0x36FA90 (216 items),
+   `.rodata` 0x399600–0x3996B0; its `.bss` is not in the map — find it with
+   `tools/refs.py`; after it the asm row tu_00346AD0) → `staging/tu_00343F40.c`.
+2. **tu_00342260** (0x342260–0x343710, 15 functions, 13 under 0x400; 0x342A90 0x510 and
+   0x3423D0 0x6A0 VU0 last, as templates, if the budget allows; file map: `.data`
+   0x36E800–0x36F610 medium, `.sdata` 0x39C2F0–0x39C2F8 low; before it the asm row
+   tu_00341D40, 3 functions) → `staging/tu_00342260.c`.
+
+Nobody tried either. From-scratch files as `docs/agent_brief.md` describes
+(`docs/notes/batch166.md` and `batch168.md` are the latest examples). Read
+RelayCamera.c first for shared types and take the prototypes of the C units that call
+into these two before inventing any. Check the four ends as the brief's §5 says — in
+particular whether either unit is one source file with RelayCamera.c (a static callee,
+shared `.bss` 0x5F3150–0x5F3400 / `.sbss` 0x39C7F0, data in reverse text order) — and
+report (`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit <unit>` for
+both first. Every function you park gets one `tools/pragma_variants.py` run first.
+
+Notes → `docs/notes/batch174.md` with one promotion list and one "Unit boundary"
+section per unit.
+Commit: `tools/commit_batch.sh staging 174 "<what>" staging/tu_00343F40.c staging/tu_00342260.c`
+(add `staging/nonmatching/tu_00343F40` / `staging/nonmatching/tu_00342260` where the
+group has parked files).
+
+### [ ] 176 | harness-only | the new unit tu_0025CDA0 from scratch (staging)
+
+Needs nothing; may start when 172 or 174 has reported.
+
+The unit **tu_0025CDA0** (0x25CDA0–0x260250, 23 functions, 19 under 0x400, 10 use VU0;
+the large ones 0x25E8B0 0x4B0 VU0, 0x25E070 0x510, 0x25D680 0x6A0 VU0 as templates
+last, if the budget allows; 0x25F040 0xE70 is not part of this item; file map, medium:
+`.data` 0x36C750–0x36C7E0, `.rodata` 0x38BBE0–0x38BC40, `.bss` 0x5BDC00–0x5BE120;
+sizes from `tools/funcasm.py --unit tu_0025CDA0`) is not in the build; nobody tried
+it. A from-scratch file `staging/tu_0025CDA0.c` as `docs/agent_brief.md` describes. It
+comes right after tu_00258A10.c (0x258A10–0x25CDA0, C — one source file of 13 file-map
+rows; read it for shared types, its `.bss` D_005A4FF0 / D_005BD9C0 ends just before
+this unit's row) — check whether this unit is that file's tail or a file of its own
+(the brief's §5) and what follows at 0x260250, and report
+(`NEEDS FABLE: yes — boundary`). The VU0 functions: look for a twin in `src/` first
+(grep a distinctive constant; vu0.h has the shared macros). Run
+`tools/loop_guards.py --unit tu_0025CDA0` first. Every function you park gets one
+`tools/pragma_variants.py` run first.
+
+Notes → `docs/notes/batch176.md` with the promotion list and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 176 "<what>" staging/tu_0025CDA0.c`
+(add `staging/nonmatching/tu_0025CDA0` if the group has parked files).
 
 ---
 
