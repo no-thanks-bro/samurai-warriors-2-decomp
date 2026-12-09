@@ -102,7 +102,7 @@ Commit: `tools/commit_batch.sh build 157 "<what>" <the staging files and parked 
 
 ## Harness-only lane
 
-### [ ] 154 | harness-only | the new unit tu_002E9440 from scratch (staging)
+### [x] 154 | harness-only | the new unit tu_002E9440 from scratch (staging)
 
 The unit **tu_002E9440** (0x2E9440–0x2EBD50, 41 functions; file map, medium
 confidence: `.rodata` 0x38F0C0–0x38F4D8, `.bss` 0x5C5E20–0x5CEBB0; sizes from
