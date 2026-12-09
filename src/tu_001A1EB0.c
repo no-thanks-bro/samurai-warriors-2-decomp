@@ -153,6 +153,14 @@ typedef struct {
     T1ABuf buf;         /* 0x234 (0x3080) */
 } T1ABd; /* 0xA60 */
 
+/* a whole board-game snapshot: the game state's first word, then the block (GS + 0x2E48 is
+   f2E48 + bd; the second one at GS + 0x38AC = D_004E235C, func_001A7580; StatePostBattle.c
+   SpoSnap) */
+typedef struct {
+    u32 f0;             /* 0x000 */
+    T1ABd bd;           /* 0x004 */
+} T1ASnap; /* 0xA64 */
+
 /* the game state as this unit sees it */
 typedef struct {
     u32 f0000;                  /* 0x0000 = 0x846 */
@@ -179,7 +187,7 @@ typedef struct {
     T1ASnd snd;                 /* 0x2E40 */
     u32 f2E48;                  /* 0x2E48 the board-game block (0xA64 bytes) */
     T1ABd bd;                   /* 0x2E4C */
-    u8 pad38AC[0x4310 - 0x38AC];
+    T1ASnap sn2;                /* 0x38AC (D_004E235C) the second snapshot */
     int mode;                   /* 0x4310 */
     int f4314;                  /* 0x4314 */
     int f4318[5];               /* 0x4318 */
@@ -191,7 +199,11 @@ typedef struct {
     u32 f44C0;                  /* 0x44C0 = D_004E2F70 */
     u32 f44C4;                  /* 0x44C4 */
     u32 f44C8;                  /* 0x44C8 */
-    u8 pad44CC[0x451C - 0x44CC];
+    u8 pad44CC[0x44E4 - 0x44CC];
+    u8 f44E4;                   /* 0x44E4 (= D_004E2F94) the drop level, < 8 (func_001A2C50) */
+    u8 pad44E5[3];
+    int f44E8;                  /* 0x44E8 (= D_004E2F98) */
+    u8 pad44EC[0x451C - 0x44EC];
     u16 f451C;                  /* 0x451C */
     u16 f451E;                  /* 0x451E */
     u16 f4520;                  /* 0x4520 */
@@ -211,6 +223,25 @@ typedef struct {
     u8 val[4];          /* 0x8 */
     u8 padC[0x14];
 } T1ACRow; /* 0x20 */
+/* the item a stage gives (func_001A32C0 builds a GcItem from it) */
+typedef struct {
+    u8 id;              /* 0x00 */
+    u8 f1;              /* 0x01 */
+    u8 n;               /* 0x02 */
+    u8 k[8];            /* 0x03 kinds (< 10 = used) */
+    u8 v[8];            /* 0x0B values */
+} T1AItm; /* 0x13 */
+/* GcItem as func_001A2830 reads it: the kinds and the values as two arrays */
+typedef struct {
+    u8 id;              /* 0x00 */
+    u8 f1;              /* 0x01 */
+    u8 k[8];            /* 0x02 GcItem.v[0..7] */
+    u8 v[8];            /* 0x0A GcItem.v[8..15] */
+    u8 n;               /* 0x12 */
+} T1AIt; /* 0x13 */
+typedef struct {
+    int v;
+} T1AKey; /* func_001A2830's sort key */
 typedef struct {
     T1ASt cst[0x34];            /* 0x0000 */
     T1ASt ost[0x36];            /* 0x0680 the officers' stats */
@@ -222,7 +253,8 @@ typedef struct {
     u8 pad1CD8[0x1D28 - 0x1CD8];
     u32 exp[0x31];              /* 0x1D28 experience per level */
     u8 pad1DEC[0x1E60 - 0x1DEC];
-    u8 st[1][0x22];             /* 0x1E60 stage records */
+    u8 st[0x38][0x22];          /* 0x1E60 stage records */
+    T1AItm itm[0x1A];           /* 0x25D0 the item of each stage (func_001A32C0) */
 } T1ATbl;
 #define TBL ((T1ATbl *)D_00378680)
 
@@ -294,6 +326,7 @@ void func_00100F60(int *a, int *b); /* (asm) */
 
 /* ---- this unit ---- */
 
+void func_001A2830(GcItem *it);
 int func_001A3AF0(void);
 int func_001A3B60(void);
 int func_001A3BD0(void);
@@ -367,11 +400,121 @@ void func_001A27E0(void) {
     GS->get[7].f5 = 2;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A2830);
+/* sorts the item's eight (kind, value) pairs: the key (10 - kind) * 100 + value, an insertion
+   sort from the top, then back into the item. Only the GcItem view with two arrays matches
+   (it->v[8 + i] gives other code, 17%); the key is a one-int struct (an int array: 92%), the held
+   key a long (the dsll32 / dsra32 pair), the array one longer than used (the 0x150 frame) */
+//@ func_001A2830 0x1a2830
+void func_001A2830(GcItem *it0) {
+    T1AIt *it = (T1AIt *)it0;
+    T1AKey key[9];
+    int i;
+    int j;
+    long x;
+    for (i = 0; i < 8; i++) {
+        key[i].v = (10 - it->k[i]) * 100 + it->v[i];
+    }
+    for (i = 1; i < 8; i++) {
+        x = key[i].v;
+        for (j = i - 1; j >= 0 && key[j].v < x; j--) {
+            key[j + 1] = key[j];
+        }
+        key[j + 1].v = x;
+    }
+    for (i = 0; i < 8; i++) {
+        it->k[i] = 10 - key[i].v / 100;
+        it->v[i] = key[i].v % 100;
+    }
+}
 
+/* func_001A2C50: NON-MATCHING (92.2%, the side select and the registers of the last two loops), best attempt in nonmatching/tu_001A1EB0/func_001A2C50.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A2C50);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A32C0);
+/* the stage's item for player p: the stage index from the stage id (two sparse switches, the
+   cases in body order - the compare chains run in reverse), the GcItem from TBL->itm[st] (kinds
+   >= 10 become 10 / 0), into the first free drop slot. skip / st set in the code, not the
+   declarations (st must be numbered first: skip gets a1, st a2) */
+//@ func_001A32C0 0x1a32c0
+void func_001A32C0(int p) {
+    int st;
+    int skip;
+    T1ADrop d;
+    int k;
+    skip = 0;
+    st = 0;
+    if (D_004E2F70[0] & 4) {
+        if (GS->pl[p].chara != 0xC && GS->pl[p].chara != 6) {
+            return;
+        }
+        switch (D_004E2FC4[0]) {
+        case 0x37: st = 0xC; break;
+        case 0x12: st = 6; break;
+        default: skip = 1; break;
+        }
+    } else {
+        if (D_004E2DC0[0] != 0) {
+            return;
+        }
+        if (D_004E18C5[0] < 2) {
+            return;
+        }
+        switch (stg_cur()) {
+        case 0xC: st = 0; break;
+        case 0x3D: st = 1; break;
+        case 0x36: st = 2; break;
+        case 2: st = 3; break;
+        case 0x20: st = 4; break;
+        case 0x27: st = 5; break;
+        case 0x18: st = 7; break;
+        case 0x3A: st = 8; break;
+        case 0x4E: st = 9; break;
+        case 0x48: st = 0xA; break;
+        case 4: st = 0xB; break;
+        case 0x26: st = 0xD; break;
+        case 0x47: st = 0xE; break;
+        case 0x14: st = 0xF; break;
+        case 0x2A: st = 0x10; break;
+        case 7: st = 0x11; break;
+        case 0xF: st = 0x12; break;
+        case 0x2C: st = 0x13; break;
+        case 0x32: st = 0x14; break;
+        case 0x1F: st = 0x15; break;
+        case 0x1E: st = 0x16; break;
+        case 0x23: st = 0x17; break;
+        case 0x13: st = 0x18; break;
+        case 0x4B: st = 0x19; break;
+        default: skip = 1; break;
+        }
+    }
+    if (skip) {
+        return;
+    }
+    {
+        T1AItm *r = &TBL->itm[st];
+        d.owner = 0;
+        d.it.id = r->id;
+        d.it.f1 = r->f1;
+        d.it.n = r->n;
+        for (k = 0; k < 8; k++) {
+            if (r->k[k] < 10) {
+                d.it.v[k] = r->k[k];
+                d.it.v[8 + k] = r->v[k];
+            } else {
+                d.it.v[k] = 10;
+                d.it.v[8 + k] = 0;
+            }
+        }
+    }
+    for (k = 0; k < 8; k++) {
+        if (GS->drop[k].owner == 2) {
+            break;
+        }
+    }
+    if (k < 8) {
+        func_001A2830(&d.it);
+        GS->drop[k] = d;
+    }
+}
 
 /* func_001A36D0: NON-MATCHING (60.0%, a pointer for the f04 store shifts the registers), best attempt in nonmatching/tu_001A1EB0/func_001A36D0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A36D0);
@@ -1098,10 +1241,10 @@ void func_001A6F70(void) {
     func_001A6E30();
 }
 
-/* func_001A6FD0: NON-MATCHING (28.0%, 65.0% with optimizecontrolflow off: loop remainders, the player loop's k), best attempt in nonmatching/tu_001A1EB0/func_001A6FD0.c */
+/* func_001A6FD0: NON-MATCHING (92.9%, loop 1's remainder as func_001A7580), best attempt in nonmatching/tu_001A1EB0/func_001A6FD0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6FD0);
 
-/* func_001A72A0: NON-MATCHING (73.3% with optimizecontrolflow off: the sibling of func_001A6FD0, same misses), best attempt in nonmatching/tu_001A1EB0/func_001A72A0.c */
+/* func_001A72A0: NON-MATCHING (95.1%, loop 1's remainder as func_001A7580), best attempt in nonmatching/tu_001A1EB0/func_001A72A0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A72A0);
 
 //@ func_001A7570 0x1A7570
@@ -1109,4 +1252,5 @@ void func_001A7570(void) {
     GS->f2E48 = 0;
 }
 
+/* func_001A7580: NON-MATCHING (96.1%, loop 1's remainder: GS + i with 0x25AA in the displacement), best attempt in nonmatching/tu_001A1EB0/func_001A7580.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A7580);

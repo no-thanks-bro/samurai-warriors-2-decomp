@@ -27,7 +27,7 @@ Next free batch number: **160**.
 
 ## Real-build lane
 
-### [ ] 153 | real build | large functions of tu_001A1EB0 and tu_0023C8C0, tu_0027C110's 0x287030
+### [x] 153 | real build | large functions of tu_001A1EB0 and tu_0023C8C0, tu_0027C110's 0x287030
 
 The harness lane writes `staging/tu_002E9440.c` (154) and `staging/tu_00212E40.c` (156)
 while you work; no shared declaration of theirs is known — if you change a prototype

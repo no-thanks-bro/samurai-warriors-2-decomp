@@ -4629,6 +4629,38 @@ works on its own view `T1F2U` of the same 0x88-byte slot) and three more game-st
   in 0x280960 / 0x285670 too, but there the scheduler moves the load (before ord[turn]) or a store
   (into the `bne` delay slot): 93.7% / 81.7%, below their 95.3% / 89.0%.
 
+**tu_001A1EB0's large functions (batch 153; docs/notes/batch153.md)** - 0x1A32C0 and 0x1A2830
+MATCH, 0x1A7580 / 0x1A2C50 parked, the save-copy siblings 0x1A6FD0 / 0x1A72A0 raised to 92.9% /
+95.1%.
+- *A copy into another part of the same object*: a destination that is a member of the same cast
+  view (`T1ASnap *s = &GS->sn2;`) gives the original's strict load / store alternation in byte
+  loops; a separate extern for it lets MWCC batch the loads (0x1A7580: 49% -> 70%).
+- *Two loops over one constant-base view share the base*: the second loop's IV becomes a `daddu`
+  copy. A direct member (`D_004DEAB0.pad2648[0x2DCF - 0x2648 + i]`) for one of them avoids it
+  (0x1A7580: 70% -> 95.3%).
+- *Not solved: `addu v1, GS, i; lbu 0x25AA(v1)` in an unrolled loop's remainder*: with an address
+  constant base MWCC always puts the member offset into the index (`addiu a0, i, 0x25AA; addu
+  a0, GS, a0`); only a pointer variable keeps it in the displacement, but stays a register. Three
+  parked functions (0x1A6FD0 / 0x1A72A0 / 0x1A7580) wait on this one form.
+- *Two flags set at the top, the later one numbered first*: `int st; int skip; ... skip = 0; st =
+  0;` (statements, not initialisers) gave the original's a1 / a2 (0x1A32C0; every order with
+  initialisers was 2 bad).
+- *An array of one-int structs moved with `lwc1 / swc1`*: `typedef struct { int v; } K; K key[9];
+  key[j + 1] = key[j];` (an int array: `lw / sw`); a `long` holder gives `dsll32 / dsra32`; an
+  array one longer than used gives the larger frame (0x1A2830).
+- *GcItem's kinds and values as two arrays*: `it->v[i]` / `it->v[8 + i]` compiled to other code
+  (15%); a local view with `k[8]` / `v[8]` matched (0x1A2830).
+- *The LCG: inline vs macro decides what comes before the seed store*: the seed update as an
+  expression macro, a term written as an inline function call is computed before it, the same
+  term as a macro or written out after it (0x1A2C50: 34% -> 76%). `n ? RAND % n : 0` for the
+  zero test before a variable modulus.
+- *An incomplete extern array reloaded every pass*: types.h's `int D_004E2F98[]` is hoisted out of
+  a loop with pointer stores; read it through a sized view `(*(int (*)[4])D_004E2F98)[0]` (or
+  `*(volatile int *)`) into a local to get the original's in-loop `lw %lo(D)` with the `lui`
+  hoisted - no types.h change (0x1A2C50).
+- *`v[i - 1 < 0 ? 0 : i - 1]`* gives `bgez t; ...; daddu t, zero, zero`; `MAX(i - 1, 0)` gives
+  `blez; b` (0x1A2C50).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

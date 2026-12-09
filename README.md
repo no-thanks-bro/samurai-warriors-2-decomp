@@ -12,7 +12,7 @@ compiles to a byte-identical copy of the original executable.
 </picture>
 
 <!-- progress:begin -->
-**39.32%** of the game's code is matching C: 2,726 of 4,974 functions, 870,976 of 2,215,120 bytes.
+**39.41%** of the game's code is matching C: 2,728 of 4,974 functions, 873,072 of 2,215,120 bytes.
 <!-- progress:end -->
 
 ## Building
