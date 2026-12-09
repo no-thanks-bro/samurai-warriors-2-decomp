@@ -84,7 +84,7 @@ checkpoint, then stop with the full handoff.**
 
 ## Harness-only lane
 
-### [ ] 151 | harness-only | the new unit tu_001F2180 from scratch (staging)
+### [x] 151 | harness-only | the new unit tu_001F2180 from scratch (staging)
 
 The unit **tu_001F2180** (0x1F2180–0x1F5F00, 49 functions, one large — 0x1F2780
 0x520; file map: `.rodata` 0x37B350–0x37B400, medium confidence; find its other data
