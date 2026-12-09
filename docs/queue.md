@@ -67,6 +67,14 @@ Needs: 153, 154 and 156 ticked.
    moving, otherwise local ones (or a guard like `T_2081B0_U16`).
    `staging/nonmatching/tu_002E9440/` moves to `nonmatching/`. Idioms into guide §6.
 2. The same for `staging/tu_00212E40.c` (batch 156, `docs/notes/batch156.md`).
+   Decision (main session): the row tu_002166E0 (0x2166E0–0x2167F0, func_002166E0)
+   joins this unit — its `.data` table D_003693E0 holds exactly this file's last 7
+   functions. Merge the two file-map rows into `tu_00212E40` 0x212E40–0x2167F0 (the
+   `.data` row 0x3693E0–0x369450 moves with it, still asm data, extern in the C file);
+   the row change alone first (sha1 OK, same progress number), then the C; the sha1
+   gate is the judge — fall back to 0x212E40–0x2166E0 without func_002166E0 if it does
+   not match. tu_00211C00 stays separate. The prototype differences its notes list
+   stay local.
 3. As budget allows: what the two batches left of their units under 0x400, smallest
    first; then what item 153 did not reach (`docs/notes/batch153.md` "For the next
    review").
