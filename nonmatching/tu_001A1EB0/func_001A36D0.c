@@ -1,6 +1,6 @@
 /* func_001A36D0 (0x1A36D0, 0x1B0, tu_001A1EB0) - PARKED, batch 148. 60.0% (43 bad, 105 / 103);
  * the pragma sweep's best is opt_propagation off, 62.9%.
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001A1EB0.c --variants staging/nonmatching/tu_001A1EB0/func_001A36D0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A36D0.c
  * Adds a to player p's counter f04 (64-bit sum, clamped to 9999); every 100 it adds the
  * character's bonus 0x1F (count * rate TBL->kind[0x1F][7]) to the side's gauge in
  * D_004E5BE0.e[side] + 0x80 (max / value / peak), then calls func_00270420.

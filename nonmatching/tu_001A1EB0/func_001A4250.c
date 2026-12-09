@@ -1,6 +1,6 @@
 /* func_001A4250 (0x1A4250, 0x210, tu_001A1EB0) - PARKED, batch 148 (template, 3 runs). 68.4%
  * (49 bad, 132 / 133); the pragma sweep's best is opt_returnloopdepthinstatementvalue, 70.5%.
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001A1EB0.c --variants staging/nonmatching/tu_001A1EB0/func_001A4250.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A4250.c
  * Id c (< 0x54) is cleared on stage s = GS->f4314 (record 0x2150 + 0xC * c, f8 = 4); the stage
  * row TBL->stg[s] (0x1400 + 0xE * s: ids [0..5], the last one [6]) and its progress record
  * r254A[s] (f0 = reached, f1 = state, f2 = next) are updated: the last id -> state 5 and

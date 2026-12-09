@@ -24,7 +24,7 @@ Next free batch number: **153**.
 
 ## Real-build lane
 
-### [ ] 149 | real build | promote tu_001A1EB0 and tu_002413E0, tu_0023C8C0's jump-table functions
+### [x] 149 | real build | promote tu_001A1EB0 and tu_002413E0, tu_0023C8C0's jump-table functions
 
 Needs: 147 and 148 ticked.
 

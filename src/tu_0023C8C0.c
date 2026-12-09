@@ -746,6 +746,7 @@ void func_002401F0(void) {
     func_00244F10(1);
 }
 
+/* func_00240230: NON-MATCHING (82.2%: the save-request switch's default, a register pair in the player-1 block), best attempt in nonmatching/tu_0023C8C0/func_00240230.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_00240230);
 
 //@ func_002406C0 0x2406c0

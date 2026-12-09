@@ -1,7 +1,7 @@
 /* func_001A6730 (0x1A6730, 0x110, tu_001A1EB0) - PARKED, batch 148. 7.6% by the score (64 bad,
  * 66 / 64), but the shape is the original's: the 8-word stat copy as lw / sw groups of 3, the
  * bonus clear unrolled by 8, the four (kind, value) pairs of the table row.
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001A1EB0.c --variants staging/nonmatching/tu_001A1EB0/func_001A6730.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A6730.c
  * Sets character ch to its start values: stats from TBL->cst[ch], exp / level 0, the bonus
  * bytes 0, then bon[kind] = value | (old bit 7) for the row's 4 pairs (kind < 0x28).
  * Learned (0x1A6840 MATCH): a struct copy of T1ASt comes out as lwc1 / swc1 word copies; the

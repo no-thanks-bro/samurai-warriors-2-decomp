@@ -1,5 +1,5 @@
 /* func_001A4F70 (0x1A4F70, 0x170, tu_001A1EB0) - PARKED, batch 148. 97.8% (3 bad, 91 / 91; 98.9% with the batch's header copy).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001A1EB0.c --variants staging/nonmatching/tu_001A1EB0/func_001A4F70.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A4F70.c
  * The battle reset of both players (pad indices unless mode 3, counters, the f20[] slots and
  * their bits in f1C, f34 / f38 / f3A / f3E, bit 0 of f44, the own item's f4), then
  * func_001A2790 / 27E0 and the words D_004E2F80 / FAC / FB0 / FD4 / FD6 / FD9.

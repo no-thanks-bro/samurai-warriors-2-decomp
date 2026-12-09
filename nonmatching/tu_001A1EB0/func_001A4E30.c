@@ -1,5 +1,5 @@
 /* func_001A4E30 (0x1A4E30, 0x130, tu_001A1EB0) - PARKED, batch 148. 90.4% (12 bad, 73 / 73; 93.2% with the batch's header copy).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001A1EB0.c --variants staging/nonmatching/tu_001A1EB0/func_001A4E30.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A4E30.c
  * Resets the game state: clears D_004DEAB0 (0x452C), func_001A6F70, mode 8, both players
  * (chara 0x1A, f34 -1, the counters, pad index f42), the carried officers 0 and 0xC
  * (func_001A4800), the drops / pick-ups (func_001A2790 / 27E0) and the words after them.

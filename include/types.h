@@ -545,14 +545,18 @@ typedef struct {
 extern StageHdr *D_0039C4E8;
 
 /* Flag byte 0x4E18F0, inside a bigger lui-addressed object (StateDemo.c: b1,
- * MovieTelop.c: f3 = subtitle setting, 0 = off) */
+ * MovieTelop.c: f3 = subtitle setting, 0 = off; tu_001A1EB0.c func_001A6E30 sets the
+ * defaults of every field through this symbol: b0, b1, b2, f3, f5, g0, pad[0..4]) */
 typedef struct {
     u8 b0 : 1;
     u8 b1 : 1;          /* bit 1 (StateDemo.c) */
     u8 b2 : 1;
     u8 f3 : 2;          /* bits 3-4 (MovieTelop.c) */
-    u8 rest : 3;
-    u8 pad[15];
+    u8 f5 : 2;          /* bits 5-6 (default 1) */
+    u8 b7 : 1;
+    u8 g0 : 2;          /* 0x4E18F1 bits 0-1 (default 2) */
+    u8 grest : 6;
+    u8 pad[14];         /* 0x4E18F2 .. (pad[1] = D_004E18F3) */
 } Flags4E18F0;
 extern Flags4E18F0 D_004E18F0;
 

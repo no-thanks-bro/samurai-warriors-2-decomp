@@ -1,5 +1,5 @@
 /* func_001A50E0 (0x1A50E0, 0x180, tu_001A1EB0) - PARKED, batch 148. 86.2% (20 bad, 94 / 94; 88.3% with the batch's header copy).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001A1EB0.c --variants staging/nonmatching/tu_001A1EB0/func_001A50E0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A50E0.c
  * The new-game reset of both players (as 0x1A4F70 plus chara 0x1A, f10, the own item 0x36),
  * the words D_004E2F70 .. FB0 and FD8, then func_001A4990 for both players.
  * Exact: the loop (the 0x1A4F70 lessons). Left: the tail. The original pairs v1 / a0 for the

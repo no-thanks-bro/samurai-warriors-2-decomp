@@ -132,6 +132,25 @@ typedef struct {
     u8 pad6[2];
 } T1AGet;
 
+/* the save copy at 0x3080 (D_004E1B30, func_001A6FD0) */
+typedef struct {
+    u32 money;          /* 0x000 */
+    u32 f4;             /* 0x004 */
+    u8 a[0x801];        /* 0x008 = GS 0x25AA .. */
+    u8 b[0x11];         /* 0x809 = GS 0x2DBE .. */
+    u8 c[10];           /* 0x81A = GS 0x2DCF .. */
+    u8 d[5];            /* 0x824 = GS 0x2DD9 .. */
+} T1ABuf; /* 0x82C */
+
+/* the board-game block after its first word: GS + 0x2E4C (D_004E18FC) */
+typedef struct {
+    T1AChr chr[2];      /* 0x000 the two players' characters */
+    T1AOff off[2];      /* 0x1D8 their officers */
+    u8 ch[2];           /* 0x230 */
+    u8 of[2];           /* 0x232 */
+    T1ABuf buf;         /* 0x234 (0x3080) */
+} T1ABd; /* 0xA60 */
+
 /* the game state as this unit sees it */
 typedef struct {
     u32 f0000;                  /* 0x0000 = 0x846 */
@@ -144,7 +163,8 @@ typedef struct {
     s16 floor;                  /* 0x2540 */
     u8 pad2542[0x254A - 0x2542];
     T1ARec4 r254A[0x18];        /* 0x254A */
-    u8 pad25AA[0x2DBE - 0x25AA];
+    u8 f25AA[0x801];            /* 0x25AA (saved by func_001A6FD0) */
+    u8 pad2DAB[0x2DBE - 0x2DAB];
     u8 bits[0x2E0A - 0x2DBE];   /* 0x2DBE bit array (D_004E186E) */
     u8 l2E0A[8];                /* 0x2E0A */
     u8 l2E12[3];                /* 0x2E12 */
@@ -156,7 +176,8 @@ typedef struct {
     T1APad pad[2];              /* 0x2E1C */
     T1ASnd snd;                 /* 0x2E40 */
     u32 f2E48;                  /* 0x2E48 the board-game block (0xA64 bytes) */
-    u8 pad2E4C[0x4310 - 0x2E4C];
+    T1ABd bd;                   /* 0x2E4C */
+    u8 pad38AC[0x4310 - 0x38AC];
     int mode;                   /* 0x4310 */
     int f4314;                  /* 0x4314 */
     int f4318[5];               /* 0x4318 */
@@ -236,8 +257,9 @@ void func_001A2790(void);
 void func_001A27E0(void);
 void func_001A4800(int p, int it);
 void func_001A3C40(void);
-void func_001A3FA0(void);
+int func_001A3FA0(void);
 int func_001A60E0(int c);
+void func_001A63F0(int c);
 void func_001A6900(void);
 void func_001A6BB0(void);
 void func_001A6CF0(int p);
@@ -272,7 +294,7 @@ void func_001A1EB0(int p) {
     }
 }
 
-/* func_001A1F20: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A1F20);
 
 //@ func_001A2790 0x1A2790
 void func_001A2790(void) {
@@ -298,13 +320,14 @@ void func_001A27E0(void) {
     GS->get[7].f5 = 2;
 }
 
-/* func_001A2830: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A2830);
 
-/* func_001A2C50: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A2C50);
 
-/* func_001A32C0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A32C0);
 
-/* func_001A36D0: asm */
+/* func_001A36D0: NON-MATCHING (60.0%, a pointer for the f04 store shifts the registers), best attempt in nonmatching/tu_001A1EB0/func_001A36D0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A36D0);
 
 //@ func_001A3880 0x1A3880
 void func_001A3880(void) {
@@ -399,13 +422,15 @@ int func_001A3BD0(void) {
     return (u8)(GS->chr[c].bon[0x25] & ~0x80) >= 3;
 }
 
-/* func_001A3C40: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A3C40);
 
-/* func_001A3FA0: asm */
+/* func_001A3FA0: NON-MATCHING (95.3%, the TBL base / row registers swapped), best attempt in nonmatching/tu_001A1EB0/func_001A3FA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A3FA0);
 
-/* func_001A4250: asm */
+/* func_001A4250: NON-MATCHING (68.4%, template: s through its own symbol, flag registers), best attempt in nonmatching/tu_001A1EB0/func_001A4250.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4250);
 
-/* func_001A4460: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4460);
 
 /* the officers player p took into the battle are free again */
 /* (the mine slots are read through the GameState member here; the cast view gives other code) */
@@ -493,17 +518,20 @@ void func_001A4A30(int p) {
     }
 }
 
-/* func_001A4AD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4AD0);
 
-/* func_001A4E30: asm */
+/* func_001A4E30: NON-MATCHING (90.4%, lui pairing / order of the player stores), best attempt in nonmatching/tu_001A1EB0/func_001A4E30.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4E30);
 
 //@ func_001A4F60 0x1A4F60
 void func_001A4F60(void) {
 }
 
-/* func_001A4F70: asm */
+/* func_001A4F70: NON-MATCHING (97.8%, one lui early in the tail stores), best attempt in nonmatching/tu_001A1EB0/func_001A4F70.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4F70);
 
-/* func_001A50E0: asm */
+/* func_001A50E0: NON-MATCHING (86.2%, the tail: a0 = 0 hoisted, lui pairing), best attempt in nonmatching/tu_001A1EB0/func_001A50E0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A50E0);
 
 //@ func_001A5260 0x1A5260
 u8 *func_001A5260(u8 *dst) {
@@ -511,7 +539,8 @@ u8 *func_001A5260(u8 *dst) {
     return dst + 0x452C;
 }
 
-/* func_001A52A0: asm */
+/* func_001A52A0: NON-MATCHING (77.5%, the save half's load schedule), best attempt in nonmatching/tu_001A1EB0/func_001A52A0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A52A0);
 
 /* the save record of the battle settings (12 bytes) */
 typedef struct {
@@ -636,11 +665,13 @@ T1A_OSTAT(func_001A6000, 6)
 //@ func_001A6070 0x1A6070
 T1A_OSTAT(func_001A6070, 7)
 
-/* func_001A60E0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A60E0);
 
-/* func_001A63F0: asm */
+/* func_001A63F0: NON-MATCHING (71.5%: the bases of the stats and item stores after the clear call), best attempt in nonmatching/tu_001A1EB0/func_001A63F0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A63F0);
 
-/* func_001A6730: asm */
+/* func_001A6730: NON-MATCHING (7.6% by the score, shape right: the row base rebuilt), best attempt in nonmatching/tu_001A1EB0/func_001A6730.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6730);
 
 //@ func_001A6840 0x1A6840
 void func_001A6840(int i) {
@@ -656,7 +687,36 @@ void func_001A6840(int i) {
     GS->off[i].lv = 0;
 }
 
-/* func_001A6900: asm */
+/* stage k is open from the start: unlock bit, state at least 1, its first id marked (f8 = 2);
+   the GameState bytes through direct members (a lui per access), the first id through the
+   table symbol (D_00378680 + 0x1400 + 0xE * k folds into %lo); c is one local reused for every
+   stage (a block-local c per stage swaps its register with the constant 2) */
+#define T1A_OPEN(k, f, bit)                                     \
+    D_004DEAB0.flags[f] |= bit;                                 \
+    if (D_004DEAB0.f2548[k][3] <= 0) {                          \
+        D_004DEAB0.f2548[k][3] = 1;                             \
+    }                                                           \
+    c = D_00378680[0x1400 + (k) * 0xE];                         \
+    GS->r2150[c].f8 = 2;
+
+//@ func_001A6900 0x1A6900
+void func_001A6900(void) {
+    int i;
+    int c;
+    for (i = 0; i < 0x1A; i++) {
+        func_001A63F0(i);
+    }
+    for (i = 0; i < 0x36; i++) {
+        func_001A6840(i);
+    }
+    T1A_OPEN(0, 0, 1)
+    T1A_OPEN(3, 0, 8)
+    T1A_OPEN(5, 0, 0x20)
+    T1A_OPEN(14, 2, 1)
+    T1A_OPEN(15, 2, 2)
+    T1A_OPEN(19, 2, 0x20)
+    T1A_OPEN(22, 3, 1)
+}
 
 //@ func_001A6BB0 0x1A6BB0
 void func_001A6BB0(void) {
@@ -711,7 +771,31 @@ void func_001A6DA0(int p) {
     GS->pad[p].fl.b2 = 1;
 }
 
-/* func_001A6E30: asm */
+/* the option defaults: every bitfield through the symbol D_004E18F0 (a lui per store; the cast
+   view GS->snd keeps one address register) in the store order b0, b1, b2, f3, f5, g0 */
+//@ func_001A6E30 0x1A6E30
+void func_001A6E30(void) {
+    int a;
+    int b;
+    func_001A6DA0(0);
+    func_001A6DA0(1);
+    D_004E18F0.b0 = 0;
+    D_004E18F0.b1 = 1;
+    D_004E18F0.b2 = 0;
+    D_004E18F0.f3 = 1;
+    D_004E18F0.f5 = 1;
+    D_004E18F0.g0 = 2;
+    func_00245A50(2);
+    D_004E18F0.pad[0] = 0xF;
+    func_0017C270(0xF, 0);
+    D_004E18F0.pad[1] = 0xF;
+    func_00245070(0xF);
+    D_004E18F0.pad[2] = 0xF;
+    func_002446F0(0xF);
+    func_00100F60(&a, &b);
+    D_004E18F0.pad[3] = a;
+    D_004E18F0.pad[4] = b;
+}
 
 //@ func_001A6F70 0x1A6F70
 void func_001A6F70(void) {
@@ -723,13 +807,15 @@ void func_001A6F70(void) {
     func_001A6E30();
 }
 
-/* func_001A6FD0: asm */
+/* func_001A6FD0: NON-MATCHING (28.0%, 65.0% with optimizecontrolflow off: loop remainders, the player loop's k), best attempt in nonmatching/tu_001A1EB0/func_001A6FD0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6FD0);
 
-/* func_001A72A0: asm */
+/* func_001A72A0: NON-MATCHING (73.3% with optimizecontrolflow off: the sibling of func_001A6FD0, same misses), best attempt in nonmatching/tu_001A1EB0/func_001A72A0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A72A0);
 
 //@ func_001A7570 0x1A7570
 void func_001A7570(void) {
     GS->f2E48 = 0;
 }
 
-/* func_001A7580: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A7580);
