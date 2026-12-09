@@ -21,7 +21,7 @@ batches in total — so in this sitting a round is 6 batches: 153–158, checkpo
 Order of the first round: 153 (real build), 154 and 156 (harness, different staging
 files) together; 155 when 153, 154 and 156 have reported; 158 when 154 or 156 has
 reported; 157 when 155 and 158 have reported.
-Next free batch number: **160**.
+Next free batch number: **161**.
 
 ---
 
@@ -216,6 +216,35 @@ Run `tools/loop_guards.py --unit <unit>` first. Every function you park gets one
 Notes → `docs/notes/batch159.md` with the promotion list per file and a "Unit boundary" section.
 Commit: `tools/commit_batch.sh staging 159 "<what>" staging/tu_00211C00.c staging/tu_002EC250.c`
 (add `staging/tu_001F5F00.c` if written, and the `staging/nonmatching/<unit>` directories that exist).
+
+### [ ] 160 | harness-only | the neighbours of the officer file: tu_002F3C20 and tu_002F75C0 from scratch (staging)
+
+Launched before the checkpoint (a harness slot was free); the second batch of the
+sitting's second round. Needs nothing.
+
+1. **tu_002F3C20** (0x2F3C20–0x2F5C40, 21 functions, 20 under 0x400, the last one
+   0x2F5690 is 0x5B0 VU0; file map, low confidence: `.rodata` 0x38F590–0x38F900,
+   `.sdata` 0x39C220–0x39C228, `.sbss` 0x39C75C–0x39C770, `.bss` 0x5E4B40–0x5E7100) as
+   `staging/tu_002F3C20.c`. Batch 158 (`docs/notes/batch158.md` "Unit boundary"): its
+   end is effect code — 0x2F5290 / 0x2F53D0 / 0x2F5560 / 0x2F5690 are called from
+   effect.c, 0x2F5310 / 0x2F5340 from tu_0024EDC0.c / tu_00300360.c: take the callers'
+   prototypes and `include/effect.h` types first. Before it: HorseModel.c's row and
+   the row between (see `config/file_map.csv`) — check that end as the brief's §5 says.
+2. **tu_002F75C0** (0x2F75C0–0x2F9D10, 21 functions, 19 under 0x400; 0x2F8220 0x470 and
+   0x2F8B30 0x490 are VU0 — last, if the budget allows; the file map names no data rows
+   — find its data with `tools/refs.py`) as `staging/tu_002F75C0.c`. Batch 158: it holds
+   the flag-driven special behaviours that tu_0020ABD0.c's func_0020C590 picks by
+   `e->f68->f28` — take the entity types from `src/tu_0020ABD0.c`. After it:
+   tu_002F9D10 (asm, low confidence) — check that end.
+
+`staging/tu_002F5C40.c` lies between the two (batch 158; batch 157 promotes it — read,
+do not edit). Run `tools/loop_guards.py --unit <unit>` first. Every function you park
+gets one `tools/pragma_variants.py` run first. Report boundary findings as
+`NEEDS FABLE: yes — boundary`.
+
+Notes → `docs/notes/batch160.md` with the promotion list per file and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 160 "<what>" staging/tu_002F3C20.c staging/tu_002F75C0.c`
+(add the `staging/nonmatching/<unit>` directories that exist).
 
 ---
 
