@@ -12,6 +12,10 @@ Queue item 145.
   Progress 37.070% (2533 functions), sha1 OK.
 - **Step 1 (templates)**: **0x335FE0** (0x720, the start of the sparks of a breaking object)
   and **0x332500** (0x6F0, the spark update) MATCH; 59 of 65 C.
+- **Step 2 (tu_001E2F60)**: 0x1E73A0 (0x6E0) **parked at 96.6%** (12 runs + the pragma sweep):
+  batch 141's guard / end loop matched its loop at once; the rest is one clamp's register /
+  nop. The unit's `.rodata` 0x37AFA0-0x37AFC0 (jtbl_0037AFA0) is in `config/units.csv` (sha1
+  OK); the parked 0x1E7040 stays 84.7% with it (registers only, the jump table lines agree).
 - **0x3372D0** stays parked at 98.1% (one more run, 72 forms, nothing moved; its parked file no
   longer carries its own copy of func_00332310).
 
@@ -62,8 +66,27 @@ prototype adds the mask there). tu_00332E20 defines `T_2081B0_U16` before its in
 declares `u8 func_002081B0(u16 id, int k);` itself. harness_all: no unit changed; check_parked
 unchanged.
 
+## Step 2: tu_001E2F60
+
+- `config/units.csv`: `tu_001E2F60,c,0x1E2F60-0x1EA370,0x37AFA0-0x37AFC0,,` (the jump table of
+  0x1E7040; `tools/rodata_range.py` says "use no .rodata" because 0x1E7040 is still asm - the
+  range is for its C version). configure + ninja: sha1 OK. 0x1E7040's one run with it: 84.7%,
+  the same 36 lines (registers only; no jump-table line differs).
+- 0x1E73A0: the model's animation step (two clamps of `time + t` to 0..length - 1, then the
+  same step for every animated ModelInst2 part in the guard / end loop). What moved it:
+  the clamp as **one asm statement holding both `max.s` and `min.s`** (two one-instruction
+  inlines put the max.s before the bound's u32 -> f32 conversion: 88.9% -> 93.2%), and the
+  first valid test written out with the model local `(k < E2_SET->n ? m != NULL : 0)` (the
+  inline / macro forms swap m and the blend object between s4 and s3: 93.2% -> 96.6%). The
+  residual at 93.2% was the second clamp: the original has `mtc1 $zero, $f1` right before
+  the max.s **with no nop** and the bound in f0; ours puts a nop there (a zero by its own
+  `mtc1 zero` asm too). The obvious next try - the zero inside the one clamp asm - was never
+  compiled: three runs failed with "illegal operand" from my own string syntax (see idioms).
+  E2Mi got the bit-fields b3 / b4 (0x20C bits 3 / 4; layout unchanged).
+
 ### Parked
 
 | function | best | diff class | file |
 |---|---|---|---|
+| 0x1E73A0 (0x6E0) | 96.6% (18 bad) | the second clamp's nop / FPRs (shifts the loop's aligned labels) | `nonmatching/tu_001E2F60/func_001E73A0.c` |
 | 0x3372D0 (0x414) | 98.1% (5 bad) | FPR colouring of the first length test (length f1 / fabs f2 in the original, ours f2 / f1); unchanged by the static callee | `nonmatching/tu_00332E20/func_003372D0.c` |

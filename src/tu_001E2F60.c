@@ -75,6 +75,8 @@ typedef struct {
     s8 used : 1;        /* 0x20C bit 0 */
     s8 b1 : 1;          /*       bit 1 */
     s8 b2 : 1;          /*       bit 2 */
+    s8 b3 : 1;          /*       bit 3 */
+    s8 b4 : 1;          /*       bit 4 (func_001E73A0) */
     u8 pad20D[0x13];
 } E2Mi;
 
@@ -1118,6 +1120,7 @@ void func_001E6F00(E2Scr *s) {
 /* func_001E7040: NON-MATCHING (batch 141: 84.7%, registers only), best attempt in nonmatching/tu_001E2F60/func_001E7040.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7040);
 
+/* func_001E73A0: NON-MATCHING (batch 145: 96.6%, the second clamp's nop / FPRs), best attempt in nonmatching/tu_001E2F60/func_001E73A0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E73A0);
 
 /* the packet through the scratchpad pointer (StgTexture.c's macros; the ALPHA_1 values written as
