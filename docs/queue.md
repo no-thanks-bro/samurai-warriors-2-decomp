@@ -77,7 +77,11 @@ Needs: 145 and 146 ticked.
    (no new types.h switch).
 2. What batch 146 left of the unit (parked 0x24F6B0 92.6%, 0x250690 46.8% — at most
    3 runs each, only with a new idea).
-3. As budget allows, tu_0027C110's large functions as templates: what item 145 step 3
+3. Lead from batch 145 (`docs/notes/batch145.md`): the two square selections are two
+   inlines taking `int` and `u32` — one run with that form on the parked 0x285670
+   (76.9%); batch 145 already made the `T_2081B0_U16` guard in types.h (step 1's
+   func_002081F0 / func_002081D0 decision may use the same guard instead of a rename).
+   Then, as budget allows, tu_0027C110's large functions as templates: what item 145 step 3
    did not reach, then 0x27F780 0x560, 0x287030 0x5E0 (VU0, mode init), 0x284FB0 0x6C0.
 
 Commit: `tools/commit_batch.sh build 147 "<what>" staging/tu_0024EDC0.c staging/nonmatching/tu_0024EDC0`
