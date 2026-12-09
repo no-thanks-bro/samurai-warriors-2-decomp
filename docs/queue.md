@@ -18,7 +18,7 @@ there — the sitting's two rounds (137–144) are done, nothing is running.** F
 the user says "continue": launch 145 (real build), 146 and 148 (harness, different
 staging files) together; 147 when 145 and 146 have reported; 150 when 146 or 148 has
 reported; 149 when 147 and 148 have reported.
-Next free batch number: **151**.
+Next free batch number: **152**.
 
 ---
 
@@ -90,7 +90,7 @@ Commit: `tools/commit_batch.sh build 147 "<what>" staging/tu_0024EDC0.c staging/
 **CHECKPOINT after 145, 146, 147 and 148 are all ticked (every 4 batches).** Items
 below are written ahead and may be revised at the checkpoint.
 
-### [ ] 149 | real build | promote tu_001A1EB0, tu_0023C8C0's jump-table functions
+### [ ] 149 | real build | promote tu_001A1EB0 and tu_002413E0, tu_0023C8C0's jump-table functions
 
 Needs: 147 and 148 ticked.
 
@@ -106,13 +106,18 @@ Needs: 147 and 148 ticked.
    Then the ten functions of 0x200–0x400 batch 148 did not reach, as templates,
    smallest first (the unit writes `GS->arr[i].x` with no local record pointer —
    `docs/notes/batch148.md`); the parked ones only with a new idea.
-2. As budget allows: tu_0023C8C0 (18 of 23 C) — give the unit its `.rodata` range
+2. Promote `staging/tu_002413E0.c` (batch 150, 41 of 41 MATCH, nothing parked) as a
+   new C unit, following `docs/notes/batch150.md`. Decision (main session): **one
+   unit 0x2413E0–0x243DB0, no neighbour row joins**; `config/units.csv` row
+   `tu_002413E0,c,0x2413E0-0x243DB0,,,`; func_002425A0 is `static`. Its idioms
+   (the random-number form of tu_001D5740.c and the others of the notes) into guide §6.
+   Do this step before the leftovers of step 1 if the budget is short.
+3. As budget allows: tu_0023C8C0 (18 of 23 C) — give the unit its `.rodata` range
    (jump tables; `tools/rodata_range.py`, set by hand if it runs on over extern
    tables), then 0x240230 0x490 (a switch over the page handlers) and its same-size
    neighbour 0x2406E0 0x490 as templates (may be related — check before stamping).
 
-Commit: `tools/commit_batch.sh build 149 "<what>" staging/tu_001A1EB0.c staging/nonmatching/tu_001A1EB0`
-(leave the second path out if the group has no parked files).
+Commit: `tools/commit_batch.sh build 149 "<what>" staging/tu_001A1EB0.c staging/nonmatching/tu_001A1EB0 staging/tu_002413E0.c`.
 
 ---
 
@@ -190,6 +195,27 @@ function you park gets one `tools/pragma_variants.py` run first.
 Notes → `docs/notes/batch150.md` with the promotion list and a "Unit boundary" section.
 Commit: `tools/commit_batch.sh staging 150 "<what>" staging/tu_002413E0.c`
 (add `staging/nonmatching/tu_002413E0` if the group has parked files).
+
+### [ ] 151 | harness-only | the new unit tu_001F2180 from scratch (staging)
+
+The unit **tu_001F2180** (0x1F2180–0x1F5F00, 49 functions, one large — 0x1F2780
+0x520; file map: `.rodata` 0x37B350–0x37B400, medium confidence; find its other data
+with `tools/refs.py`) is not in the build; nobody tried it. A from-scratch file
+`staging/tu_001F2180.c` as `docs/agent_brief.md` describes (`docs/notes/batch150.md`
+and `batch146.md` are the latest examples). Every function under 0x400 is the item
+("draft all, compile once" for those under 0x200, the rest as templates, smallest
+first); 0x1F2780 last if the budget allows. Neighbours: MovieTelop.c before (a C
+unit, 0x1F0AA0–0x1F2180), tu_001F5F00 after (0x1F5F00–0x1F6F20, 11 functions, asm;
+its 0x1F6A10 is a loop-alignment pragma candidate nobody checked), then the C unit
+tu_001F6F20 — check both ends as the brief's §5 says and report a boundary finding
+(`NEEDS FABLE: yes — boundary`); functions of a row that belongs to this file go
+into the staging file. Run `tools/loop_guards.py --unit tu_001F2180` first. Every
+function you park gets one `tools/pragma_variants.py` run first. The real-build
+agent (147, then 149) promotes other staging files meanwhile.
+
+Notes → `docs/notes/batch151.md` with the promotion list and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 151 "<what>" staging/tu_001F2180.c`
+(add `staging/nonmatching/tu_001F2180` if the group has parked files).
 
 ---
 
