@@ -129,7 +129,7 @@ Notes → `docs/notes/batch146.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 146 "<what>" staging/tu_0024EDC0.c`
 (add `staging/nonmatching/tu_0024EDC0` if the group has parked files).
 
-### [ ] 148 | harness-only | the new unit tu_001A1EB0 from scratch (staging)
+### [x] 148 | harness-only | the new unit tu_001A1EB0 from scratch (staging)
 
 The unit **tu_001A1EB0** (0x1A1EB0–0x1A7980, 64 functions: 48 under 0x200, 11 of
 0x200–0x400, 5 large — 0x1A7580 0x400, 0x1A32C0 0x410, 0x1A2830 0x420, 0x1A2C50

@@ -1,0 +1,735 @@
+/* tu_001A1EB0: 0x1A1EB0-0x1A7980 (64 functions). Staging file (batch 148), written from scratch.
+   The game state D_004DEAB0 (0x452C bytes; types.h's GameState): its reset (func_001A4E30,
+   func_001A6F70), the battle / player resets (func_001A4F70, func_001A50E0), the per-player
+   counters, the officers carried into a battle (func_001A4800 / 4910 / 4990), the stat sums of
+   the characters and officers (func_001A5660 .. func_001A6070), the unlock bits
+   (func_001A60E0) and the save copies (func_001A5260 / 5570 / 5640).
+
+   This unit sees the game state through its own view T1AGs (`GS`, a cast of &D_004DEAB0;
+   offsets [V] from this unit's code). It differs from types.h's GameState where GameState is
+   coarser: the characters are 0x1A records of 0xEC from +4 (GameState.chara[0x24] starts 4
+   bytes earlier and runs over the officers), then 0x36 officer records of 0x2C at 0x17FC.
+
+   Data of this unit (all extern):
+     .bss    0x4E02AA .. 0x4E2FE0  the game state D_004DEAB0 + 0x17FA .. + 0x4530 (types.h)
+     .data   0x3635B0 .. 0x363610  floats of func_001A1F20, a table of func_001A2C50
+     .sdata  0x39BFE8 .. 0x39C080  (func_001A2C50)
+     .rodata 0x377BC0 .. 0x377D10  the jump tables of func_001A3880 (C, 0x377BC0 .. 0x377C00),
+                                   func_001A3FA0 / func_001A60E0 (still asm) */
+
+#include "common.h"
+#include "macros.h"         /* MIN / MAX */
+#include "types.h"          /* GcItem, GameState D_004DEAB0, D_004E2F70 .., D_004E5BE0, D_00378680, stg_cur, func_00118BC0, func_00118E30 */
+#include "SeManager.h"      /* func_002446F0, func_00245070, func_00245A50 */
+#include "tu_0017BFE0.h"    /* func_0017C270 */
+
+/* ---- types ---- */
+
+/* eight stats (copied as a whole from the constant table) */
+typedef struct {
+    u32 v[8];
+} T1ASt; /* 0x20 */
+
+/* a character as this unit reads it: D_004DEAB0 + 4 + 0xEC * c (types.h's GameChara starts
+   4 bytes earlier: its f04 / f08[7] / f24 / f28 / r[8] / fC4 / fC5[] are st / exp / lv / r /
+   sel / bon here) */
+typedef struct {
+    T1ASt st;           /* 0x00 */
+    int exp;            /* 0x20 experience */
+    u8 lv;              /* 0x24 level */
+    u8 pad25[3];
+    GcItem r[8];        /* 0x28 items */
+    u8 sel;             /* 0xC0 */
+    u8 bon[0x28];       /* 0xC1 a byte per item kind: count in bits 0..6, bit 7 = off */
+    u8 fE9;             /* 0xE9 */
+    u8 padEA[2];
+} T1AChr; /* 0xEC */
+
+/* an officer (0x36 of them after the characters; StateShop.c's ShopHead sees them from
+   0x17F8) */
+typedef struct {
+    T1ASt st;           /* 0x00 */
+    int exp;            /* 0x20 */
+    u8 lv;              /* 0x24 */
+    u8 pad25[4];
+    u8 own;             /* 0x29 0 = free, 1 / 2 = taken into battle by player 0 / 1 */
+    u8 pad2A[2];
+} T1AOff; /* 0x2C */
+
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} T1ABit;
+
+/* 0xC-byte records at 0x2150, one per id < 0x54 (func_001A4250: f8 = 4 / 1) */
+typedef struct {
+    u8 pad0[8];
+    u8 f8;              /* 0x8 */
+    u8 pad9[3];
+} T1ARec12;
+
+/* 4-byte records at 0x254A (SceneMugenSel.c's MsGs reads f1 as f2548[k][3], StateShop.c f0
+   as [k][2]) */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+} T1ARec4;
+
+/* a player's pad set-up (StateConfig.c PadRec) */
+typedef struct {
+    u8 key[0x11];       /* 0x00 */
+    T1ABit fl;          /* 0x11 */
+} T1APad; /* 0x12 */
+
+/* the sound / display settings at 0x2E40 (types.h Flags4E18F0 = the first byte) */
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, f3 : 2, f5 : 2, b7 : 1;  /* 0x2E40 */
+    u8 g0 : 2, grest : 6;                               /* 0x2E41 */
+    u8 f2;              /* 0x2E42 */
+    u8 f3v;             /* 0x2E43 (D_004E18F3) */
+    u8 f4;              /* 0x2E44 */
+    u8 f5v;             /* 0x2E45 */
+    u8 f6;              /* 0x2E46 */
+    u8 f7;
+} T1ASnd; /* 8 */
+
+/* a player (types.h GsPlayer) */
+typedef struct {
+    int chara;          /* 0x00 */
+    u32 f04;            /* 0x04 (types.h: s16) */
+    u32 f08;            /* 0x08 */
+    u32 f0C;            /* 0x0C the maximum of f08 */
+    u32 f10;            /* 0x10 experience into the level */
+    int f14;            /* 0x14 */
+    int active;         /* 0x18 */
+    u32 f1C;            /* 0x1C bits 0..4: f20[] set */
+    int f20[5];         /* 0x20 */
+    int f34;            /* 0x34 -1 = none */
+    u16 f38;            /* 0x38 counter of f34 */
+    u16 f3A;            /* 0x3A */
+    u16 f3C;            /* 0x3C */
+    u16 f3E;            /* 0x3E */
+    u16 f40;            /* 0x40 */
+    u8 f42;             /* 0x42 pad index */
+    u8 pad43;
+    T1ABit f44;         /* 0x44 */
+    u8 pad45[3];
+} T1APl; /* 0x48 */
+
+typedef struct {
+    int f0;             /* 0x0 the officer taken (0x36 = none) */
+    u32 f4;
+} T1AMine;
+typedef struct {
+    GcItem it;          /* 0x00 */
+    u8 owner;           /* 0x13 */
+} T1ADrop;
+typedef struct {
+    int id;
+    u8 v;
+    u8 f5;
+    u8 pad6[2];
+} T1AGet;
+
+/* the game state as this unit sees it */
+typedef struct {
+    u32 f0000;                  /* 0x0000 = 0x846 */
+    T1AChr chr[0x1A];           /* 0x0004 */
+    T1AOff off[0x36];           /* 0x17FC */
+    u8 flags[4];                /* 0x2144 unlock bits (func_001A60E0) */
+    u32 money;                  /* 0x2148 */
+    u32 f214C;                  /* 0x214C */
+    T1ARec12 r2150[0x54];       /* 0x2150 one per id < 0x54 */
+    s16 floor;                  /* 0x2540 */
+    u8 pad2542[0x254A - 0x2542];
+    T1ARec4 r254A[0x18];        /* 0x254A */
+    u8 pad25AA[0x2DBE - 0x25AA];
+    u8 bits[0x2E0A - 0x2DBE];   /* 0x2DBE bit array (D_004E186E) */
+    u8 l2E0A[8];                /* 0x2E0A */
+    u8 l2E12[3];                /* 0x2E12 */
+    u8 f2E15;                   /* 0x2E15 */
+    u8 f2E16;                   /* 0x2E16 */
+    u8 pad2E17;
+    T1ABit f2E18[2];            /* 0x2E18 (types.h ShopBits D_004E18C8[]) */
+    u8 pad2E1A[2];
+    T1APad pad[2];              /* 0x2E1C */
+    T1ASnd snd;                 /* 0x2E40 */
+    u32 f2E48;                  /* 0x2E48 the board-game block (0xA64 bytes) */
+    u8 pad2E4C[0x4310 - 0x2E4C];
+    int mode;                   /* 0x4310 */
+    int f4314;                  /* 0x4314 */
+    int f4318[5];               /* 0x4318 */
+    int f432C[5];               /* 0x432C */
+    T1APl pl[2];                /* 0x4340 */
+    T1AMine mine[2];            /* 0x43D0 */
+    T1ADrop drop[8];            /* 0x43E0 */
+    T1AGet get[8];              /* 0x4480 */
+    u32 f44C0;                  /* 0x44C0 = D_004E2F70 */
+    u32 f44C4;                  /* 0x44C4 */
+    u32 f44C8;                  /* 0x44C8 */
+    u8 pad44CC[0x451C - 0x44CC];
+    u16 f451C;                  /* 0x451C */
+    u16 f451E;                  /* 0x451E */
+    u16 f4520;                  /* 0x4520 */
+    u16 f4522;                  /* 0x4522 */
+    u16 f4524;                  /* 0x4524 */
+    u16 f4526;                  /* 0x4526 */
+    u8 f4528;                   /* 0x4528 */
+    u8 f4529;                   /* 0x4529 */
+    u8 pad452A[2];
+} T1AGs; /* 0x452C */
+#define GS ((T1AGs *)&D_004DEAB0)
+
+/* the constant table D_00378680 as this unit reads it */
+typedef struct {
+    u8 pad0[4];
+    u8 kind[4];         /* 0x4 */
+    u8 val[4];          /* 0x8 */
+    u8 padC[0x14];
+} T1ACRow; /* 0x20 */
+typedef struct {
+    T1ASt cst[0x34];            /* 0x0000 */
+    T1ASt ost[0x36];            /* 0x0680 the officers' stats */
+    u8 pad0D40[0x1400 - 0xD40];
+    u8 stg[0x18][0xE];          /* 0x1400 per stage: ids [0..5] (< 0x54 = set), [6] the last */
+    T1ACRow crow[0x1A];         /* 0x1550 */
+    u8 pad1890[0x1B98 - 0x1890];
+    u8 kind[0x28][8];           /* 0x1B98 [k][7] = the rate of item kind k */
+    u8 pad1CD8[0x1D28 - 0x1CD8];
+    u32 exp[0x31];              /* 0x1D28 experience per level */
+    u8 pad1DEC[0x1E60 - 0x1DEC];
+    u8 st[1][0x22];             /* 0x1E60 stage records */
+} T1ATbl;
+#define TBL ((T1ATbl *)D_00378680)
+
+/* the gauge of a side's battle entry: D_004E5BE0.e[side].data + 0x80 (the original's
+   pointer is to this block, offsets 0 / 2 / 4) */
+typedef struct {
+    s16 max;            /* 0x80 */
+    s16 hp;             /* 0x82 */
+    s16 f84;            /* 0x84 */
+} T1AEnt;
+
+/* a side 0 / 1 as an enum: the index stays branches (an int is if-converted to sltu) */
+typedef enum { T1A_S0, T1A_S1 } T1ASide;
+
+/* ---- data ---- */
+
+extern u8 D_004E186E[];             /* types.h */
+
+/* ---- functions of other units ---- */
+
+u8 func_0019D550(int i, int k);     /* tu_0019D310 (asm): an officer's stat bonus */
+s16 func_0019D650(int c, int k);    /* tu_0019D310 (asm): a character's stat bonus */
+void func_00270420(void);           /* (asm) */
+void func_00100F60(int *a, int *b); /* (asm) */
+
+/* ---- this unit ---- */
+
+int func_001A3AF0(void);
+int func_001A3B60(void);
+int func_001A3BD0(void);
+void func_001A4A30(int p);
+void func_001A4990(int p);
+void func_001A2790(void);
+void func_001A27E0(void);
+void func_001A4800(int p, int it);
+void func_001A3C40(void);
+void func_001A3FA0(void);
+int func_001A60E0(int c);
+void func_001A6900(void);
+void func_001A6BB0(void);
+void func_001A6CF0(int p);
+void func_001A6DA0(int p);
+void func_001A6E30(void);
+void func_001A6F70(void);
+
+/* item byte b is set and not switched off */
+static inline int t1a_on(u8 b) {
+    if (b == 0) {
+        return 0;
+    }
+    return (b & 0x80) == 0;
+}
+
+/* the counter's reset (the original passes both addresses) */
+static inline void t1a_clr(int *s, u16 *t) {
+    *s = -1;
+    *t = 0;
+}
+
+//@ func_001A1EB0 0x1A1EB0
+void func_001A1EB0(int p) {
+    if ((D_004E2F70[0] & 0x1C) == 0) {
+        if (GS->pl[p].f34 != -1) {
+            GS->pl[p].f38++;
+            if (GS->pl[p].f38 >= 0x2A30U) {
+                t1a_clr(&GS->pl[p].f34, &GS->pl[p].f38);
+                GS->pl[p].f3A = 0;
+            }
+        }
+    }
+}
+
+/* func_001A1F20: asm */
+
+//@ func_001A2790 0x1A2790
+void func_001A2790(void) {
+    GS->drop[0].owner = 2;
+    GS->drop[1].owner = 2;
+    GS->drop[2].owner = 2;
+    GS->drop[3].owner = 2;
+    GS->drop[4].owner = 2;
+    GS->drop[5].owner = 2;
+    GS->drop[6].owner = 2;
+    GS->drop[7].owner = 2;
+}
+
+//@ func_001A27E0 0x1A27E0
+void func_001A27E0(void) {
+    GS->get[0].f5 = 2;
+    GS->get[1].f5 = 2;
+    GS->get[2].f5 = 2;
+    GS->get[3].f5 = 2;
+    GS->get[4].f5 = 2;
+    GS->get[5].f5 = 2;
+    GS->get[6].f5 = 2;
+    GS->get[7].f5 = 2;
+}
+
+/* func_001A2830: asm */
+
+/* func_001A2C50: asm */
+
+/* func_001A32C0: asm */
+
+/* func_001A36D0: asm */
+
+//@ func_001A3880 0x1A3880
+void func_001A3880(void) {
+    switch (TBL->st[D_004E2FC4[0]][0x1F]) {
+    case 9:
+        GS->f2E16 = 2;
+        break;
+    case 6:
+        if (func_001A3AF0()) {
+            D_004E18C8[0].b7 = 1;
+        }
+        break;
+    case 4:
+        D_004E18C8[0].b5 = 1;
+        break;
+    case 8:
+        if (func_001A3BD0()) {
+            D_004E18C8[1].b1 = 1;
+        }
+        break;
+    case 5:
+        D_004E18C8[0].b6 = 1;
+        break;
+    case 11:
+        GS->f2E16 = 3;
+        break;
+    case 7:
+        if (func_001A3B60()) {
+            D_004E18C8[1].b0 = 1;
+        }
+        break;
+    case 10:
+        GS->f2E16 = 1;
+        break;
+    case 0:
+        D_004E18C8[0].b1 = 1;
+        break;
+    case 1:
+        D_004E18C8[0].b2 = 1;
+        break;
+    case 12:
+        D_004E18C8[0].b4 = 1;
+        func_001A60E0(0xC);
+        break;
+    }
+}
+
+//@ func_001A3A70 0x1A3A70
+int func_001A3A70(void) {
+    return !D_004E18C8[0].b1;
+}
+
+//@ func_001A3A90 0x1A3A90
+int func_001A3A90(void) {
+    return !D_004E18C8[0].b2;
+}
+
+//@ func_001A3AB0 0x1A3AB0
+int func_001A3AB0(void) {
+    return !D_004E18C8[0].b5;
+}
+
+//@ func_001A3AD0 0x1A3AD0
+int func_001A3AD0(void) {
+    return !D_004E18C8[0].b6;
+}
+
+//@ func_001A3AF0 0x1A3AF0
+int func_001A3AF0(void) {
+    int c = D_004E2DF0[0];
+    if (D_004E18C8[0].b7) {
+        return 0;
+    }
+    return (u8)(GS->chr[c].bon[9] & ~0x80) >= 3;
+}
+
+//@ func_001A3B60 0x1A3B60
+int func_001A3B60(void) {
+    int c = D_004E2DF0[0];
+    if (D_004E18C8[1].b0) {
+        return 0;
+    }
+    return (u8)(GS->chr[c].bon[0x13] & ~0x80) >= 3;
+}
+
+//@ func_001A3BD0 0x1A3BD0
+int func_001A3BD0(void) {
+    int c = D_004E2DF0[0];
+    if (D_004E18C8[1].b1) {
+        return 0;
+    }
+    return (u8)(GS->chr[c].bon[0x25] & ~0x80) >= 3;
+}
+
+/* func_001A3C40: asm */
+
+/* func_001A3FA0: asm */
+
+/* func_001A4250: asm */
+
+/* func_001A4460: asm */
+
+/* the officers player p took into the battle are free again */
+/* (the mine slots are read through the GameState member here; the cast view gives other code) */
+static inline void t1a_free(int want) {
+    int i;
+    int k;
+    for (i = 0; i < 0x36; i++) {
+        if (want == GS->off[i].own) {
+            GS->off[i].own = 0;
+            for (k = 0; k < 2; k++) {
+                if (i == D_004DEAB0.f43D0[k].f0) {
+                    D_004DEAB0.f43D0[k].f0 = 0x36;
+                }
+            }
+        }
+    }
+}
+
+
+//@ func_001A4800 0x1A4800
+void func_001A4800(int p, int it) {
+    int other = p == 0 ? 2 : 1;
+    u8 *own = &GS->off[it].own;
+    int want;
+    if (other == *own) {
+        T1ASide o = p == 0 ? T1A_S1 : T1A_S0;
+        *own = 0;
+        GS->mine[o].f0 = 0x36;
+    }
+    want = p == 0 ? 1 : 2;
+    t1a_free(want);
+    GS->mine[p].f0 = it;
+    *own = want;
+}
+
+//@ func_001A4910 0x1A4910
+void func_001A4910(int p) {
+    int want = p == 0 ? 1 : 2;
+    int i;
+    int k;
+    for (i = 0; i < 0x36; i++) {
+        if (want == GS->off[i].own) {
+            GS->off[i].own = 0;
+            for (k = 0; k < 2; k++) {
+                if (i == D_004DEAB0.f43D0[k].f0) {
+                    D_004DEAB0.f43D0[k].f0 = 0x36;
+                }
+            }
+        }
+    }
+}
+
+//@ func_001A4990 0x1A4990
+void func_001A4990(int p) {
+    int want = p == 0 ? 1 : 2;
+    int i;
+    for (i = 0; i < 0x36; i++) {
+        if (want == GS->off[i].own) {
+            GS->mine[p].f0 = i;
+        }
+    }
+}
+
+//@ func_001A49F0 0x1A49F0
+void func_001A49F0(void) {
+    D_004E2DF0[0] = 0x1A;
+    D_004E2E38[0] = 0x1A;
+    D_004E2F70[0] = (D_004E2F70[0] | 1) & ~2;
+}
+
+//@ func_001A4A30 0x1A4A30
+void func_001A4A30(int p) {
+    int c = GS->pl[p].chara;
+    if (c < 0x1A) {
+        if (GS->chr[c].lv < 0x31) {
+            u32 d = GS->chr[c].exp - TBL->exp[GS->chr[c].lv];
+            if (d < 100000) {
+                GS->pl[p].f10 = d;
+            }
+        } else {
+            GS->pl[p].f10 = 0;
+        }
+    } else {
+        GS->pl[p].f10 = 0;
+    }
+}
+
+/* func_001A4AD0: asm */
+
+/* func_001A4E30: asm */
+
+//@ func_001A4F60 0x1A4F60
+void func_001A4F60(void) {
+}
+
+/* func_001A4F70: asm */
+
+/* func_001A50E0: asm */
+
+//@ func_001A5260 0x1A5260
+u8 *func_001A5260(u8 *dst) {
+    func_00118E30(dst, &D_004DEAB0, 0x452C);
+    return dst + 0x452C;
+}
+
+/* func_001A52A0: asm */
+
+/* the save record of the battle settings (12 bytes) */
+typedef struct {
+    int f0;             /* 0x0 */
+    s16 f4;             /* 0x4 */
+    u8 f6;              /* 0x6 */
+    u8 f7;              /* 0x7 */
+    u8 f8;              /* 0x8 */
+    u8 f9;              /* 0x9 */
+    u8 fA;              /* 0xA */
+    u8 fB;              /* 0xB */
+} T1ASave;
+
+//@ func_001A5570 0x1A5570
+u8 *func_001A5570(u8 *dst) {
+    T1ASave r;
+    r.f0 = D_004E2FAC[0];
+    r.f4 = D_004E2FA8[0];
+    r.f6 = D_004E2DC0[0];
+    r.f7 = D_004E2DC4[0];
+    r.f8 = stg_cur();
+    r.f9 = D_004E18C5[0];
+    r.fA = D_004E2DF0[0];
+    r.fB = D_004E2E38[0];
+    func_00118E30(dst, &r, 0xC);
+    return dst + 0xC;
+}
+
+//@ func_001A5640 0x1A5640
+void func_001A5640(u8 *dst, u8 *src) {
+    func_00118E30(dst, src, 0xC);
+}
+
+//@ func_001A5660 0x1A5660
+int func_001A5660(int ch) {
+    T1AChr *c = &GS->chr[ch];
+    int s = c->st.v[0];
+    if (t1a_on(c->bon[9])) {
+        s += (u8)(c->bon[9] & ~0x80) * TBL->kind[9][7];
+    }
+    if (t1a_on(c->bon[0])) {
+        s += (u8)(c->bon[0] & ~0x80) * TBL->kind[0][7];
+    }
+    return s + func_0019D650(ch, 0);
+}
+
+//@ func_001A5740 0x1A5740
+int func_001A5740(int ch) {
+    T1AChr *c = &GS->chr[ch];
+    int s = c->st.v[1];
+    if (t1a_on(c->bon[1])) {
+        s += (u8)(c->bon[1] & ~0x80) * TBL->kind[1][7];
+    }
+    if (t1a_on(c->bon[9])) {
+        s += (u8)(c->bon[9] & ~0x80) * TBL->kind[9][7];
+    }
+    return s + func_0019D650(ch, 1);
+}
+
+#define T1A_STAT(name, k)                                                   \
+int name(int ch) {                                                          \
+    T1AChr *c = &GS->chr[ch];                                               \
+    int s = c->st.v[k];                                                     \
+    if (t1a_on(c->bon[9])) {                                                \
+        s += (u8)(c->bon[9] & ~0x80) * 4;                                   \
+    }                                                                       \
+    if (t1a_on(c->bon[k])) {                                                \
+        s += (u8)(c->bon[k] & ~0x80) * TBL->kind[k][7];                     \
+    }                                                                       \
+    return s + func_0019D650(ch, k);                                        \
+}
+
+//@ func_001A5820 0x1A5820
+T1A_STAT(func_001A5820, 2)
+
+//@ func_001A5900 0x1A5900
+T1A_STAT(func_001A5900, 3)
+
+//@ func_001A59E0 0x1A59E0
+T1A_STAT(func_001A59E0, 4)
+
+//@ func_001A5AC0 0x1A5AC0
+T1A_STAT(func_001A5AC0, 5)
+
+//@ func_001A5BA0 0x1A5BA0
+T1A_STAT(func_001A5BA0, 6)
+
+//@ func_001A5C80 0x1A5C80
+T1A_STAT(func_001A5C80, 7)
+
+#define T1A_OSTAT(name, k)                                                  \
+int name(int i) {                                                           \
+    int s = GS->off[i].st.v[k];                                             \
+    int n = func_0019D550(i, k);                                            \
+    if (n > 0) {                                                            \
+        s += n * TBL->kind[k][7];                                           \
+    }                                                                       \
+    return s;                                                               \
+}
+
+//@ func_001A5D60 0x1A5D60
+T1A_OSTAT(func_001A5D60, 0)
+
+//@ func_001A5DD0 0x1A5DD0
+T1A_OSTAT(func_001A5DD0, 1)
+
+//@ func_001A5E40 0x1A5E40
+T1A_OSTAT(func_001A5E40, 2)
+
+//@ func_001A5EB0 0x1A5EB0
+T1A_OSTAT(func_001A5EB0, 3)
+
+//@ func_001A5F20 0x1A5F20
+T1A_OSTAT(func_001A5F20, 4)
+
+//@ func_001A5F90 0x1A5F90
+T1A_OSTAT(func_001A5F90, 5)
+
+//@ func_001A6000 0x1A6000
+T1A_OSTAT(func_001A6000, 6)
+
+//@ func_001A6070 0x1A6070
+T1A_OSTAT(func_001A6070, 7)
+
+/* func_001A60E0: asm */
+
+/* func_001A63F0: asm */
+
+/* func_001A6730: asm */
+
+//@ func_001A6840 0x1A6840
+void func_001A6840(int i) {
+    int k;
+    T1ASt *r = &TBL->ost[i];
+    T1AOff *o = &GS->off[i];
+    func_00118BC0(o, 0x2C);
+    o->st.v[0] = r->v[0];               /* the first word through the cleared record's address */
+    for (k = 1; k < 8; k++) {
+        GS->off[i].st.v[k] = r->v[k];
+    }
+    GS->off[i].exp = 0;
+    GS->off[i].lv = 0;
+}
+
+/* func_001A6900: asm */
+
+//@ func_001A6BB0 0x1A6BB0
+void func_001A6BB0(void) {
+    int i;
+    GS->f2E15 = 1;
+    for (i = 0; i < 0x18; i++) {
+        GS->r254A[i].f0 = 0;
+        GS->r254A[i].f2 = 0;
+    }
+    GS->l2E0A[3] = 0x36;
+    GS->l2E0A[4] = 0x36;
+    GS->l2E0A[5] = 0x36;
+    GS->l2E0A[6] = 0x36;
+    GS->l2E0A[7] = 0x36;
+    GS->l2E12[0] = 0x10;
+    GS->l2E12[1] = 0x10;
+    GS->l2E12[2] = 0x10;
+    GS->l2E0A[0] = 0;
+    GS->bits[0x30] |= 1;
+    GS->l2E0A[1] = 0xC;
+    GS->bits[0x31] |= 0x10;
+    GS->l2E0A[2] = 0x1B;
+    GS->bits[0x33] |= 8;
+    GS->bits[0x1A] |= 0x20;
+    GS->bits[0x1F] |= 4;
+}
+
+//@ func_001A6CF0 0x1A6CF0
+void func_001A6CF0(int p) {
+    int i;
+    for (i = 0; i < 0x10; i++) {
+        GS->pad[p].key[i] = 10;
+    }
+    GS->pad[p].key[7] = 0;
+    GS->pad[p].key[4] = 1;
+    GS->pad[p].key[5] = 2;
+    GS->pad[p].key[3] = 3;
+    GS->pad[p].key[2] = 4;
+    GS->pad[p].key[6] = 5;
+    GS->pad[p].key[1] = 6;
+    GS->pad[p].key[0] = 7;
+    GS->pad[p].key[0xB] = 8;
+    GS->pad[p].key[9] = 9;
+}
+
+//@ func_001A6DA0 0x1A6DA0
+void func_001A6DA0(int p) {
+    func_001A6CF0(p);
+    GS->pad[p].key[0x10] = 0;
+    GS->pad[p].fl.b0 = 0;
+    GS->pad[p].fl.b1 = 1;
+    GS->pad[p].fl.b2 = 1;
+}
+
+/* func_001A6E30: asm */
+
+//@ func_001A6F70 0x1A6F70
+void func_001A6F70(void) {
+    func_00118BC0(&GS->f2E48, 0xA64);
+    func_00118BC0(&D_004DEAB0, 0x2E48);
+    GS->f0000 = 0x846;
+    func_001A6900();
+    func_001A6BB0();
+    func_001A6E30();
+}
+
+/* func_001A6FD0: asm */
+
+/* func_001A72A0: asm */
+
+//@ func_001A7570 0x1A7570
+void func_001A7570(void) {
+    GS->f2E48 = 0;
+}
+
+/* func_001A7580: asm */
