@@ -177,7 +177,7 @@ Commit: `tools/commit_batch.sh staging 158 "<what>" staging/tu_002F5C40.c`
 
 **CHECKPOINT after 153–158 are all ticked (this sitting's round of 6).**
 
-### [ ] 159 | harness-only | the small units tu_00211C00 and tu_002EC250 from scratch (staging)
+### [x] 159 | harness-only | the small units tu_00211C00 and tu_002EC250 from scratch (staging)
 
 Launched before the checkpoint (the harness lane finished its part of the round early);
 it counts as the first batch of the sitting's second round. Needs nothing.
