@@ -65,7 +65,18 @@ Needs: 145 and 146 ticked.
    `tools/harness_all.py` and `tools/check_parked.sh` show no unit or parked score
    moving, otherwise local ones. `staging/nonmatching/tu_0024EDC0/` moves to
    `nonmatching/`. Idioms into guide §6.
-2. What batch 146 left of the unit, smallest first.
+   Decision (main session): **the unit is 0x24E980–0x250FD0** (56 functions: the
+   task-pool functions 0x24E980–0x24EDC0 split off tu_0024E5C0's row, and the whole
+   row tu_00250F30), with the corrected `config/units.csv` / `config/file_map.csv`
+   rows of the notes (its `.bss` 0x59E9C0–0x5A2210 — SeManager's `.bss` row ends
+   there). Two builds: the row changes alone first (sha1 OK, same progress number),
+   then the C; fall back to the narrowest rows that match. Decision (main session):
+   func_002081F0 / func_002081D0 — first try plain `int` in the shared types.h
+   declaration; if `tools/harness_all.py` and `tools/check_parked.sh` show any unit
+   or parked score moving, keep `u16` there and the staging file's local rename
+   (no new types.h switch).
+2. What batch 146 left of the unit (parked 0x24F6B0 92.6%, 0x250690 46.8% — at most
+   3 runs each, only with a new idea).
 3. As budget allows, tu_0027C110's large functions as templates: what item 145 step 3
    did not reach, then 0x27F780 0x560, 0x287030 0x5E0 (VU0, mode init), 0x284FB0 0x6C0.
 
