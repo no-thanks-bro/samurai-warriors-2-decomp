@@ -21,7 +21,7 @@ batches in total — so in this sitting a round is 6 batches: 153–158, checkpo
 Order of the first round: 153 (real build), 154 and 156 (harness, different staging
 files) together; 155 when 153, 154 and 156 have reported; 158 when 154 or 156 has
 reported; 157 when 155 and 158 have reported.
-Next free batch number: **161**.
+Next free batch number: **161** (162 is taken; then 163).
 
 ---
 
@@ -245,6 +245,28 @@ gets one `tools/pragma_variants.py` run first. Report boundary findings as
 Notes → `docs/notes/batch160.md` with the promotion list per file and a "Unit boundary" section.
 Commit: `tools/commit_batch.sh staging 160 "<what>" staging/tu_002F3C20.c staging/tu_002F75C0.c`
 (add the `staging/nonmatching/<unit>` directories that exist).
+
+### [ ] 162 | harness-only | the new unit tu_00245B90 from scratch (staging)
+
+Launched before the checkpoint (a harness slot was free); a batch of the sitting's
+second round. Needs nothing.
+
+The unit **tu_00245B90** (0x245B90–0x248460, 25 functions, 23 under 0x400, no VU0;
+0x247760 0x400 and 0x247B60 0x440 last, as templates; file map, low confidence: `.data`
+0x36C328–0x36C340, `.rodata` 0x389970–0x389C88; sizes from
+`tools/funcasm.py --unit tu_00245B90`) is not in the build; nobody tried it. A
+from-scratch file `staging/tu_00245B90.c` as `docs/agent_brief.md` describes
+(`docs/notes/batch154.md` and `batch158.md` are the latest examples). Find its callers
+with `tools/refs.py` and take prototypes and types from the C units among them. The
+rows before and after it are asm (`config/file_map.csv`); tu_002488C0.c
+(0x2488C0–0x24A2C0) two rows further on is a C unit — check both ends as the brief's §5
+says and report a boundary finding (`NEEDS FABLE: yes — boundary`). Run
+`tools/loop_guards.py --unit tu_00245B90` first. Every function you park gets one
+`tools/pragma_variants.py` run first.
+
+Notes → `docs/notes/batch162.md` with the promotion list and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 162 "<what>" staging/tu_00245B90.c`
+(add `staging/nonmatching/tu_00245B90` if the group has parked files).
 
 ---
 
