@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–152
-(twenty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–164
+(twenty-five checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -261,6 +261,19 @@ The scripts do what the main session used to do by hand:
   (37.023% → 39.320%, +201 functions, 75 → 79 units) for about 1.19M and 0.73M agent
   tokens (129k–365k per batch, 31–60 minutes each). No cut-off. Four from-scratch
   units (146, 148, 150, 151) and four real-build batches; nothing waits in staging.
+  Batches 153–164 (two rounds of 6 in one chat, 2026-12-09 — the user asked for "2
+  rounds, about 12 batches"): +1.969% and +1.488% (39.320% → 42.777%, +210 functions,
+  79 → 90 units) for about 1.3M agent tokens plus batch 156 (not reported — it was
+  cut off after its commit) and about 1.4M (138k–351k per batch, 20–45 minutes
+  each). The 5-hour limit hit once, a few minutes after the first launch.
+- **A sitting of 12 batches** (153–164) ran as six harness and six real-build batches:
+  the harness items finish in half the time, so three of the second round's items
+  (159, 160, 162) were written and launched before the first checkpoint; the
+  real-build lane then ran 155 → 157 → 161 → 163 → 164 one after the other, two
+  promotions each, and nothing waited in staging at the stop. Write the real-build
+  promotion items as soon as the harness reports are in (a `--only docs/queue.md`
+  commit), so the lane never waits for the checkpoint; the checkpoint itself (own
+  verify, `STATE.md`) runs while only harness agents work.
 - **When the harness lane finishes its interval early** (both harness items reported
   while the first real-build item still runs): do not wait for the checkpoint — write
   the next from-scratch item at once (a `--only docs/queue.md` commit), launch it,
@@ -393,6 +406,11 @@ when a lane runs dry, and always at a stop.
   may be half-written, what the other lane committed meanwhile, "re-run
   `tools/verify.sh` first"). Both agents carried on from their transcripts and finished
   normally; a file an agent's tool was writing at the crash was intact.
+- **The limit cut agents off and one of them had already committed** (2026-12-09,
+  batch 156): its queue item is ticked, `git log` has its commit and `git status`
+  shows none of its paths — it needs no resume; read its notes for the decision it
+  asks for. Resume only the agents whose files are uncommitted. The user's "Try
+  again" after such a cut-off means "continue from where you left off".
 - **`tools/push.sh` says `PUSH: FAILED` although the push went through**: an agent's
   commit and push ran at the same moment as the main session's (2026-12-06). Run
   `tools/push.sh` once more and read its last line; `git status -sb` without
@@ -518,6 +536,16 @@ When the user says stop, wrap up, or that the usage limit is near:
   152 the checkpoint and the full handoff were done and 153 / 154 / 156 were not
   started. No cut-off happened. Light-Fable mode (option A) stays; option B was not
   asked for.
+- 2026-12-09, another new chat: "continue, but only do 2 checkpoints or rounds. In
+  total it should be something like 12 batches. After that I want you to stop and
+  wrap up. I'll continue in a new chat later." Read as two rounds of 6 batches
+  (153–158, 159–164) with a checkpoint and a report after each; the standing interval
+  of 4 was not changed. The usage limit cut the first three agents off right after
+  the launch; the user said "Try again" and they were resumed. After 164 the
+  checkpoint and the full handoff were done and 165 / 166 / 168 were not started.
+  Light-Fable mode (option A) stays; option B was not asked for. When the user names
+  a batch total that does not fit the 4-batch interval, split it into the number of
+  rounds they name and say so at the start.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
