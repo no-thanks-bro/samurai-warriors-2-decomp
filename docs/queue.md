@@ -63,7 +63,9 @@ Needs: 149 and 151 ticked.
    the judge, fall back to the file map's rows). Prototype conflicts its notes list:
    one shared declaration if `tools/harness_all.py` and `tools/check_parked.sh` show no
    unit or parked score moving, otherwise local ones (or a guard like
-   `T_2081B0_U16`). `staging/nonmatching/tu_001F2180/` moves to `nonmatching/`. Idioms
+   `T_2081B0_U16`). Decision (main session): **the unit is the row
+   0x1F2180–0x1F5F00 as it stands** (47 of 49 MATCH; tu_001F5F00 does not join — soft
+   evidence only); `.rodata` 0x37B350–0x37B400. `staging/nonmatching/tu_001F2180/` moves to `nonmatching/`. Idioms
    into guide §6.
 2. What item 149 did not reach (`docs/notes/batch149.md` "For the next review"):
    tu_001A1EB0's functions of 0x200–0x400 as templates, smallest first.
