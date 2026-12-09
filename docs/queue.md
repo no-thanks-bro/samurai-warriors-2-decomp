@@ -171,7 +171,7 @@ Commit: `tools/commit_batch.sh staging 148 "<what>" staging/tu_001A1EB0.c`
 **CHECKPOINT after 145, 146, 147 and 148 are all ticked (every 4 batches).** Items
 below are written ahead and may be revised at the checkpoint.
 
-### [ ] 150 | harness-only | the new unit tu_002413E0 from scratch (staging)
+### [x] 150 | harness-only | the new unit tu_002413E0 from scratch (staging)
 
 The unit **tu_002413E0** (0x2413E0–0x243DB0, 41 functions: 37 under 0x200, 4 of
 0x200–0x400, none larger; 6 use VU0; the file map names no data rows for it —
