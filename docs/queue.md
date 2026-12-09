@@ -147,7 +147,7 @@ Commit: `tools/commit_batch.sh staging 156 "<what>" staging/tu_00212E40.c`
 (No checkpoint here in this sitting: the user asked for rounds of 6 batches — the
 **CHECKPOINT** comes when 153–158 are all ticked.)
 
-### [ ] 158 | harness-only | the officer-kind units tu_002F5C40 and tu_00240CE0 from scratch (staging)
+### [x] 158 | harness-only | the officer-kind units tu_002F5C40 and tu_00240CE0 from scratch (staging)
 
 The per-kind officer fight units call the shared helpers of `src/tu_002413E0.c` (in
 the build since batch 149 — read it and `docs/notes/batch150.md` first: the
