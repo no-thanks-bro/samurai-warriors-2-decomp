@@ -21,7 +21,7 @@ batches in total — so in this sitting a round is 6 batches: 153–158, checkpo
 Order of the first round: 153 (real build), 154 and 156 (harness, different staging
 files) together; 155 when 153, 154 and 156 have reported; 158 when 154 or 156 has
 reported; 157 when 155 and 158 have reported.
-Next free batch number: **159**.
+Next free batch number: **160**.
 
 ---
 
@@ -169,6 +169,46 @@ Commit: `tools/commit_batch.sh staging 158 "<what>" staging/tu_002F5C40.c`
 (add `staging/tu_00240CE0.c` and the `staging/nonmatching/<unit>` directories that exist).
 
 **CHECKPOINT after 153–158 are all ticked (this sitting's round of 6).**
+
+### [ ] 159 | harness-only | the small units tu_00211C00 and tu_002EC250 from scratch (staging)
+
+Launched before the checkpoint (the harness lane finished its part of the round early);
+it counts as the first batch of the sitting's second round. Needs nothing.
+
+1. **tu_00211C00** (0x211C00–0x212E40, 8 functions: 0x211C00 0xD0, 0x211CD0 0x1F0 VU0,
+   0x211EC0 0x310, 0x2121D0 0x2D0, 0x2124A0 0x250, 0x2126F0 0x260, 0x212950 0x290,
+   0x212BE0 0x260; the file map names no data rows for it — find its data with
+   `tools/refs.py`) as `staging/tu_00211C00.c`. It is of the family of tu_00212E40, the
+   unit right after it (batch 156: `staging/tu_00212E40.c` and `docs/notes/batch156.md` —
+   read both first and take its types `T212Hit` / `T212Cell` / `T212Ent`, its helper
+   prototypes func_002081F0 / 81B0 / 210670 / 210690 / 208310 / 2082B0 and its idioms;
+   copy what you need, do not edit that file — batch 155 promotes it meanwhile).
+   SecretsScene.c calls 0x2121D0 / 0x2126F0 / 0x212BE0 (take its prototypes). Batch 156
+   found no hard evidence that the two rows are one file; if you find some (a static
+   callee, shared private data), report it. The neighbour before is tu_00210220
+   (asm).
+2. **tu_002EC250** (0x2EC250–0x2ECBE0, 16 functions, 0x990: 0x2EC250 0x80, 0x2EC2D0
+   0x280 VU0, 0x2EC550 0xB0, 0x2EC600 0x3A0 VU0, 0x2EC9A0 0xC0, then eleven of
+   0x10–0x40; file map, low confidence: `.rodata` 0x38F4F0–0x38F510) as
+   `staging/tu_002EC250.c`. It follows FlagModel.c (0x2EBD50–0x2EC250, `.rodata` to
+   0x38F4F0) and tu_002E9440 (batch 154: `staging/tu_002E9440.c`,
+   `docs/notes/batch154.md`) — a model file: types from `include/model.h`, FlagModel.c
+   and that staging file. After it: the row 0x2ECBE0–0x2ED2E0, then tu_002ED2E0 — check
+   both ends as the brief's §5 says (the eleven tiny functions at the end may be the
+   front of the next file, or FlagModel's tail).
+3. If the budget allows: **tu_001F5F00** (0x1F5F00–0x1F6F20, 11 functions; the last,
+   0x1F6A10 0x510, is an unchecked loop-alignment pragma candidate) as
+   `staging/tu_001F5F00.c`, types from `src/tu_001F2180.c` / `include/tu_001F2180.h`
+   (soft evidence of the same family; the boundary decision stands: it does not join
+   tu_001F2180).
+
+Run `tools/loop_guards.py --unit <unit>` first. Every function you park gets one
+`tools/pragma_variants.py` run first. Report boundary findings as
+`NEEDS FABLE: yes — boundary`.
+
+Notes → `docs/notes/batch159.md` with the promotion list per file and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 159 "<what>" staging/tu_00211C00.c staging/tu_002EC250.c`
+(add `staging/tu_001F5F00.c` if written, and the `staging/nonmatching/<unit>` directories that exist).
 
 ---
 
