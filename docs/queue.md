@@ -133,7 +133,7 @@ Notes → `docs/notes/batch166.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 166 "<what>" staging/tu_00250FD0.c`
 (add `staging/nonmatching/tu_00250FD0` if the group has parked files).
 
-### [ ] 168 | harness-only | the new unit tu_00204B00 from scratch (staging)
+### [x] 168 | harness-only | the new unit tu_00204B00 from scratch (staging)
 
 The unit **tu_00204B00** (0x204B00–0x2081B0, 34 functions, 33 under 0x400; 0x205150
 0x7E0 VU0 last, if the budget allows; file map: `.rodata` 0x37BB80–0x37BBE0 low
