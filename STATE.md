@@ -105,13 +105,11 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 39.320% of game code in matching C (870,976 / 2,215,120 bytes; 2726 / 4974 functions), 79 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 152 (2026-12-09).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 148
-(2026-12-09: sha1 OK, 37.757%, 2591 functions, all 76 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 152
+(2026-12-09: sha1 OK, 39.320%, 2726 functions, all 79 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build at that checkpoint: `staging/tu_001A1EB0.c` (batch 148, 42 of
-64 MATCH, parked files in `staging/nonmatching/tu_001A1EB0/`) and `staging/tu_002413E0.c`
-(batch 150, 41 of 41 MATCH) — both are item 149; `staging/tu_001F2180.c` is being
-written by batch 151 (item 152 promotes it).
+Waiting outside the build: nothing — every staging file of this sitting is promoted
+(`staging/` holds only `staging/nonmatching/`; there is no `staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -142,20 +140,35 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-12-09): the sitting of batches 145–152. The user's words at its
-start: "Continue, but I want you to do only 2 checkpoint intervals. Meaning just 8
-batches. After that, just wrap up. And I'll continue in the new chat later." The
-checkpoint after batch 148 is done (145–148 and 150 committed). Running: 151 (harness,
-tu_001F2180 from scratch) and 149 (real build: promote tu_001A1EB0 and tu_002413E0);
-then 152 (real build: promote tu_001F2180) when both have reported; after 152 the
-checkpoint and the stop with the full handoff. Nothing beyond 152 is launched in
-this sitting.** If this chat was cut off: resume checklist of `docs/playbook.md` §1,
-then the open items of `docs/queue.md` up to 152, then stop.
+**Stopped (2026-12-09) after batches 145–152 and the checkpoint after batch 152 — the
+main session stopped by itself, as the user had asked for this sitting. No agent is
+running; the tree is clean, committed and pushed. Resume here when the user says
+"continue" (in a new chat, possibly on another account).**
+The user's words at the start of that chat (2026-12-09): "Continue, but I want you to
+do only 2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And
+I'll continue in the new chat later." Two rounds were run (145–148 and 149–152; batch
+150 ran in the first, 149 after it), each closed by a checkpoint with a report; no
+cut-off happened. How many rounds the next sitting gets is the user's call (run the
+loop as usual until they say stop, or for the number of rounds they name — then stop
+by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–148 and kept it; nothing was said about option B.
+The user tried it over batches 60–152 and kept it; nothing was said about option B.
 
-- Decisions of this sitting (do not re-decide): tu_0024EDC0 is 0x24E980–0x250FD0
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 153** (real build: large functions of
+  tu_001A1EB0 and tu_0023C8C0, tu_0027C110's 0x287030), **batch 154** (harness: the
+  new unit tu_002E9440 from scratch) and **batch 156** (harness: the new unit
+  tu_00212E40 from scratch) together, each with the four-line launch message of
+  playbook §2. 155 (promote both) needs 153, 154 and 156; then the **checkpoint**
+  (every 4 batches — the user's number: after 153–156); 158 (harness: the
+  officer-kind units tu_002F5C40 / tu_00240CE0) needs nothing and may start when 154
+  or 156 has reported; 157 (promote them) needs 155 and 158. All six items are
+  written out in `docs/queue.md`. Next free batch number: 159.
+- Nothing is half-done.
+- Decisions of the sitting of 2026-12-09 (do not re-decide): tu_001F2180 is the
+  row 0x1F2180–0x1F5F00 as it stands (tu_001F5F00 does not join; in the build since
+  batch 152); tu_0024EDC0 is 0x24E980–0x250FD0
   (the task pool of tu_0024E5C0's row and the row tu_00250F30 joined; in the build
   since batch 147); tu_002413E0 is one unit 0x2413E0–0x243DB0, no neighbour row
   joins; tu_001A1EB0 keeps its start 0x1A1EB0 unless a function needs tu_001A1CA0
@@ -1113,6 +1126,20 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Batch 150 (harness, ran beside 147): tu_002413E0 from scratch, 41 of 41 MATCH.
   - Checkpoint after batch 148 (2026-12-09): own `tools/verify.sh` PASS at 37.757%;
     items 151 / 152 written; 149 also promotes tu_002413E0.
+
+  - Batch 149 (real build): tu_001A1EB0 and tu_002413E0 promoted (42 + 41 functions);
+    types.h `Flags4E18F0` names every field, 0x1A6E30 and 0x1A6900 MATCH; tu_0023C8C0
+    gets its `.rodata` range 0x37C530–0x37C5F8, 0x240230 parked 82.2%. 38.552%, 2676
+    functions, 78 C units.
+  - Batch 151 (harness): tu_001F2180 from scratch, 47 of 49 MATCH (incl. the large
+    0x1F2780); boundary: the row as it stands.
+  - Batch 152 (real build): tu_001F2180 promoted (`include/tu_001F2180.h`);
+    tu_001A1EB0 0x1A60E0, 0x1A3C40, 0x1A4460 MATCH, 0x1A4AD0 parked 62.6%; the
+    size-byte lead gave nothing on 0x280960 / 0x285670. 39.320%, 2726 functions,
+    79 C units.
+  - Checkpoint after batch 152 + stop (2026-12-09): own `tools/verify.sh` PASS at
+    39.320%; queue written for the next sitting (153–158); playbook; full handoff.
+    The sitting: 37.023% → 39.320% (+201 functions, 75 → 79 C units) in 8 batches.
 
 ## Lessons learned
 
@@ -2298,6 +2325,15 @@ Reference for writing queue items (details that are not in the queue's short bac
   pattern (the two square selections of tu_0027C110: int + u32 inlines, then the
   single size-byte load) moved three parked functions — leads from one batch's notes
   go into the next item of the same unit at once.
+
+- Checkpoint after batch 152 (2026-12-09), batches 149–152 (+1.563%, +135 functions,
+  about 0.73M agent tokens — the cheapest interval per percent so far): (1) three
+  from-scratch units promoted in one interval, two of them by one real-build item:
+  a promotion of a file that matches in the harness costs little, so "two promotions
+  plus leftovers" is a good real-build item. (2) A lead that worked on one function
+  (the single size-byte load) did not carry to its siblings — three runs each was the
+  right cap. (3) Units between two finished C units of one family (officer kinds,
+  battle-map units) match at 95–100% from scratch; choose such neighbours first.
 
 ## How to build / verify
 

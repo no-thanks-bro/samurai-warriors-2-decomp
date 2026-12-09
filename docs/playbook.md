@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–144
-(twenty-one checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–152
+(twenty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -142,7 +142,8 @@ NEEDS FABLE: no
 - **Not a report:** a notice that an agent "is waiting on its own background work"
   (its check or commit is still running) — wait for the hand-back with the two
   closing lines. A hand-back can also arrive a second time; compare its commit hash
-  with `git log` before acting on it.
+  with `git log` before acting on it. After the hand-back the same agent may still
+  send "waiting" and "finished" notices (batches 147, 149, 152) — they need nothing.
 - **Leads go into the next item at once.** When a report or a notes file names a
   cheap lead for a unit the lane's next item works in (a form that will probably
   match a parked function, one declaration to share), add it to that item as a step
@@ -256,6 +257,16 @@ The scripts do what the main session used to do by hand:
   tokens (246k–366k per batch, 19–62 minutes each). No cut-off. The second interval
   ran as one real-build agent beside two harness agents, then one real-build agent
   that merged both staging files.
+  Batches 145–152 (two intervals in one chat, 2026-12-09): +0.734% and +1.563%
+  (37.023% → 39.320%, +201 functions, 75 → 79 units) for about 1.19M and 0.73M agent
+  tokens (129k–365k per batch, 31–60 minutes each). No cut-off. Four from-scratch
+  units (146, 148, 150, 151) and four real-build batches; nothing waits in staging.
+- **When the harness lane finishes its interval early** (both harness items reported
+  while the first real-build item still runs): do not wait for the checkpoint — write
+  the next from-scratch item at once (a `--only docs/queue.md` commit), launch it,
+  and let the next real-build item take two promotions. The batch count of the
+  sitting stays the user's number: count every launched batch, whichever interval
+  its number belongs to (145–152 ran as 145 / 146 / 148, 150, 147, 151, 149, 152).
 - **Shape of an interval that worked best (141–144)**: write the real-build item so
   that it needs no staging file (leads, large functions of open units) and launch it
   together with two harness items that each take a whole unit's functions under 0x400
@@ -500,6 +511,13 @@ When the user says stop, wrap up, or that the usage limit is near:
   batch 140 in between (report printed, work not paused); after 144 the checkpoint
   and the full handoff were done and 145 / 146 / 148 were not started. No cut-off
   happened. Light-Fable mode (option A) stays; option B was not asked for.
+- 2026-12-09, a new chat : the same words again ("Continue, but I
+  want you to do only 2 checkpoint intervals. Meaning just 8 batches. After that,
+  just wrap up. And I'll continue in the new chat later."). Batches 145–152 ran with
+  the checkpoint after batch 148 in between (report printed, work not paused); after
+  152 the checkpoint and the full handoff were done and 153 / 154 / 156 were not
+  started. No cut-off happened. Light-Fable mode (option A) stays; option B was not
+  asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
