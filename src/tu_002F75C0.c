@@ -9,7 +9,7 @@
    Batch 160 (harness-only): the small functions from scratch (docs/notes/batch160.md).
    Batch 163: promoted into the build; the 12 remaining functions decompiled, 11 match
    (with the VU0 pair func_002F8220 / func_002F8B30, copies of tu_0020ABD0.c's turn code);
-   func_002F8690 parked at 93.9% (nonmatching/tu_002F75C0/, docs/notes/batch163.md).
+   func_002F8690 (parked at 93.9% in batch 163) matches since batch 165: all 21 are C.
    Data: none of its own (game state owned elsewhere). */
 
 #include "common.h"
@@ -73,9 +73,9 @@ int func_001FC140(void *a, void *b);    /* StgTexture.c (void there) */
 int func_001FC170(QVec *a, QVec *b);    /* StgTexture.c (asm); tu_00240CE0.c's declaration */
 extern const u8 D_00397FE0[][7];        /* .rodata per entry kind (tu_0020ABD0.c: u8, not const) */
 
-/* ---- this unit (asm) ---- */
+/* ---- this unit ---- */
 
-int func_002F8690(T2F7E *e);            /* parked (nonmatching/tu_002F75C0/) */
+int func_002F8690(T2F7E *e);
 static void func_002F9C10(T2F7E *e);
 
 /* ---- helpers (staging/tu_002F5C40.c's forms) ---- */
@@ -494,8 +494,67 @@ void func_002F8220(T2F7E *e) {
     }
 }
 
-/* func_002F8690: NON-MATCHING (93.9%: the schedule of the row / record-index block), best attempt in nonmatching/tu_002F75C0/func_002F8690.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002F75C0", func_002F8690);
+/* the officer's charge test (func_002F8970, distance class 0 / 1) */
+//@ func_002F8690 0x2F8690
+int func_002F8690(T2F7E *e) {
+    QVec d;
+    QVec *r;
+    Chara *tc;
+    Chara *c;
+    QVec *tp;
+    QVec *cp;
+    f32 x;
+    if (!(e->fB8 & 0x180)) {
+        return 0;
+    }
+    {
+        /* the record pointer as a real local first: its load is numbered before the row's
+           (batch 165) */
+        UBaseRec *u = e->f68;
+        const u8 *row = D_00397FE0[e->f7B];
+        u32 n;
+        if (u - D_004C7850[0] == 0x22F) {
+            n = row[2];
+        } else {
+            n = row[3];
+        }
+        if (!t2f7_chance(n)) {
+            return 0;
+        }
+    }
+    {
+        T2F7Bool has = e->f08 != NULL;
+        if (!has) {
+            return 0;
+        }
+    }
+    cp = &e->f14->f40;
+    tp = &e->f08->f14->f40;
+    vu0SubVector(&d, tp, cp);
+    r = &e->f14->f50;
+    x = vu0Micro30(d.x, d.z) - r->y;
+    if (x > 3.1415927f) {
+        x -= 6.2831855f;
+    } else if (x < -3.1415927f) {
+        x += 6.2831855f;
+    }
+    x = t2f7_fabs_m(x);
+    if (!(x <= 0.7853982f)) {
+        return 0;
+    }
+    if (!func_001FC170(cp, tp)) {
+        return 0;
+    }
+    c = e->f14;
+    func_002EADC0(c->f14E, (t2f7_rand() & 1) ? 0x14 : 0x15);
+    for (; e != NULL; e = e->f04) {
+        e->fBC |= 0x10000;
+        func_0020D9B0(e, 0x40000);
+        func_0020D9E0(e, 1);
+        e->fBC &= ~1;
+    }
+    return 1;
+}
 
 //@ func_002F8920 0x2F8920
 static void func_002F8920(T2F7E *e) {

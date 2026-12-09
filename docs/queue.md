@@ -33,7 +33,7 @@ then the checkpoint, the full handoff and a stop by the main session itself. 165
 
 ## Real-build lane
 
-### [ ] 165 | real build | leads in the units of the last sitting (needs no staging file)
+### [x] 165 | real build | leads in the units of the last sitting (needs no staging file)
 
 The harness lane writes `staging/tu_00250FD0.c` (166) and `staging/tu_00204B00.c` (168)
 while you work; no shared declaration of theirs is known — if you change a prototype

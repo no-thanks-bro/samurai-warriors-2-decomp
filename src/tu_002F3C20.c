@@ -15,10 +15,11 @@
 
    Tables (.rodata, extern; the file map's row 0x38F590-0x38F900): per kind D_0038F590 effect
    id, D_0038F630 sound id (0xFF = none), D_0038F6D0 / D_0038F770 start modes, D_0038F810 a
-   byte (negate the height), D_0038F840 effect flags; jtbl_0038F8E0 is func_002F3C20's switch.
+   byte (negate the height), D_0038F840 effect flags. jtbl_0038F8E0 is func_002F3C20's switch,
+   emitted from C (units.csv .rodata 0x38F8E0-0x38F900, batch 165).
 
-   Parked: func_002F3C20 (81.6%), func_002F4000 (90.0%), func_002F4DD0 (MATCH once the other two
-   are static C above it), nonmatching/tu_002F3C20/. func_002F5690 (VU0) matched in batch 164. */
+   All 21 functions are C since batch 165 (func_002F5690, VU0, in batch 164; func_002F3C20,
+   func_002F4000 and func_002F4DD0 in batch 165). */
 
 #include "common.h"
 #include "types.h"          /* QVec, Chara (D_00484350), Info64 / stg_cur, Rec240 (D_004C4130), D_0039C4C0 */
@@ -201,11 +202,178 @@ static inline u32 *t2f3_ref(u32 *p, u32 tag, u32 addr) {
 
 /* ---- code ---- */
 
-/* func_002F3C20: NON-MATCHING (81.6% (colours of the hoisted float constants)), best attempt in nonmatching/tu_002F3C20/func_002F3C20.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F3C20);
+/* The five 8-vertex strips D_005E68E0: a random grey per strip, a random height, alpha by
+   vertex pair, x = -300 / 300 by parity. The random part of the grey in a local `r` that is
+   assigned three times (batch 165): a two-definition local is not folded into its use, so
+   128 is materialised before 0.75 and the hoisted constants get the original's FPRs. */
+//@ func_002F3C20 0x2F3C20
+static void func_002F3C20(void) {
+    int st;
+    u16 set;
+    u32 j;
+    u32 i;
+    T2F3Str8 *s;
+    f32 y;
+    f32 h;
+    f32 r;
 
-/* func_002F4000: NON-MATCHING (22.8% (wrong structure: memory-resident position locals)), best attempt in nonmatching/tu_002F3C20/func_002F4000.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F4000);
+    st = stg_cur();
+    if (D_004DEAB0.f4310 == 2) {
+        st = 0x54;
+    } else if (D_004DEAB0.f4310 == 3) {
+        st = 0x55;
+    }
+    {
+        Info64 *inf = &D_004C7844[0][st];
+        set = inf->f2;
+    }
+    for (i = 0; i < 5; i++) {
+        s = &D_005E68E0[i];
+        s->tag[0] = 0;
+        s->tag[1] = 0;
+        s->tag[2] = 0x11000000;
+        s->tag[3] = 0x6C190018;
+        s->gif[0] = 0x303E400000008008;
+        s->gif[1] = 0x412;
+        r = 0.125f - (f32)(int)(T2F3_RAND() % 25) / 100.0f;
+        s->v[0].c[0] = (int)(128.0f * (0.75f + r));
+        r = 0.125f - (f32)(int)(T2F3_RAND() % 25) / 100.0f;
+        s->v[0].c[1] = (int)(128.0f * (0.75f + r));
+        r = 0.125f - (f32)(int)(T2F3_RAND() % 25) / 100.0f;
+        s->v[0].c[2] = (int)(128.0f * (0.75f + r));
+        s->v[0].c[3] = 0x80;
+        h = (-3250.0f + (250.0f - (f32)(int)(T2F3_RAND() % 500))) / 3.0f;
+        for (j = 0; j < 8; j++) {
+            s->v[j].c[0] = s->v[0].c[0];
+            s->v[j].c[1] = s->v[0].c[1];
+            s->v[j].c[2] = s->v[0].c[2];
+            switch (j) {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+                if (set == 0x13) {
+                    s->v[j].c[3] = 0;
+                } else {
+                    s->v[j].c[3] = 0x46;
+                }
+                break;
+            case 4:
+            case 5:
+                if (set == 0x13) {
+                    s->v[j].c[3] = 0x60;
+                } else {
+                    s->v[j].c[3] = 0x46;
+                }
+                break;
+            case 6:
+            case 7:
+                if (set == 0x13) {
+                    s->v[j].c[3] = 0xC;
+                } else {
+                    s->v[j].c[3] = 9;
+                }
+                break;
+            }
+            y = (f32)(int)(j >> 1);
+            s->v[j].p[1] = h * y;
+            s->v[j].st[0] = 0.33333334f * y;
+            if (!(j & 1)) {
+                s->v[j].p[0] = -300.0f;
+                s->v[j].st[1] = 0.0f;
+            } else {
+                s->v[j].p[0] = 300.0f;
+                s->v[j].st[1] = 1.0f;
+            }
+            s->v[j].st[2] = 1.0f;
+            s->v[j].st[3] = 0.0f;
+            s->v[j].p[2] = 0.0f;
+            s->v[j].p[3] = 1.0f;
+        }
+    }
+}
+
+/* The four 6-vertex strips D_005E63E0. The x values and the vertex constants are integer
+   copies of float locals (batch 164: taking the address keeps x0 / x1 on the stack); the
+   random part of the alpha in a two-definition local `r` (batch 165, as func_002F3C20). */
+//@ func_002F4000 0x2F4000
+static void func_002F4000(void) {
+    f32 x0;
+    f32 x1;
+    f32 y;
+    f32 z;
+    u32 j;
+    u32 i;
+    T2F3Str6 *s;
+    f32 r;
+
+    x0 = -460.0f;
+    x1 = -270.0f;
+    y = -310.0f;
+    z = -450.0f;
+    for (i = 0; i < 4; i++) {
+        s = &D_005E63E0[i];
+        s->tag[0] = 0;
+        s->tag[1] = 0;
+        s->tag[2] = 0x11000000;
+        s->tag[3] = 0x6C130018;
+        s->gif[0] = 0x303E400000008006;
+        s->gif[1] = 0x412;
+        for (j = 0; j < 6; j++) {
+            s->v[j].c[0] = 0x40;
+            s->v[j].c[1] = 0x4C;
+            s->v[j].c[2] = 0x60;
+            switch (j) {
+            case 0:
+            case 2:
+            case 4:
+            case 5:
+                r = 0.025f - (f32)(int)(T2F3_RAND() % 5) / 100.0f;
+                s->v[j].c[3] = (int)(128.0f * (0.05f + r));
+                break;
+            default:
+                r = 0.025f - (f32)(int)(T2F3_RAND() % 5) / 100.0f;
+                s->v[j].c[3] = (int)(128.0f * (0.1f + r));
+                break;
+            }
+            s->v[j].st[2] = 1.0f;
+            s->v[j].st[3] = 0.0f;
+            s->v[j].p[3] = 1.0f;
+        }
+        *(int *)&s->v[0].st[0] = 0;
+        *(int *)&s->v[0].st[1] = 0;
+        *(int *)&s->v[1].st[0] = 0;
+        *(int *)&s->v[1].st[1] = 0x3F800000;
+        *(int *)&s->v[2].st[0] = 0x3F800000;
+        *(int *)&s->v[2].st[1] = 0x3F800000;
+        *(int *)&s->v[3].st[0] = 0;
+        *(int *)&s->v[3].st[1] = 0;
+        *(int *)&s->v[4].st[0] = 0x3F800000;
+        *(int *)&s->v[4].st[1] = 0;
+        *(int *)&s->v[5].st[0] = 0;
+        *(int *)&s->v[5].st[1] = 0x3F800000;
+        *(int *)&s->v[0].p[0] = *(int *)&x0;
+        *(int *)&s->v[0].p[1] = 0;
+        *(int *)&s->v[0].p[2] = 0;
+        *(int *)&s->v[1].p[0] = *(int *)&x0;
+        *(int *)&s->v[1].p[1] = *(int *)&y;
+        *(int *)&s->v[1].p[2] = 0;
+        *(int *)&s->v[2].p[0] = *(int *)&x0;
+        *(int *)&s->v[2].p[1] = 0;
+        *(int *)&s->v[2].p[2] = *(int *)&z;
+        x0 += 250.0f;
+        *(int *)&s->v[3].p[0] = *(int *)&x1;
+        *(int *)&s->v[3].p[1] = *(int *)&y;
+        *(int *)&s->v[3].p[2] = 0;
+        *(int *)&s->v[4].p[0] = *(int *)&x1;
+        *(int *)&s->v[4].p[1] = 0;
+        *(int *)&s->v[4].p[2] = *(int *)&z;
+        *(int *)&s->v[5].p[0] = *(int *)&x1;
+        *(int *)&s->v[5].p[1] = 0;
+        *(int *)&s->v[5].p[2] = 0;
+        x1 += 250.0f;
+    }
+}
 
 //@ func_002F42B0 0x2f42b0
 static u32 *func_002F42B0(u32 *p) {
@@ -437,8 +605,43 @@ void func_002F4AF0(T2F3Rec *r, int f, int on, f32 t) {
     }
 }
 
-/* func_002F4DD0: NON-MATCHING (MATCH once func_002F3C20 / func_002F4000 are static C above it: v0 kept free), best attempt in nonmatching/tu_002F3C20/func_002F4DD0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F4DD0);
+/* effect.c's init: clears the records, the slots and the shared effects, builds the strips.
+   Matches only with func_002F3C20 / func_002F4000 as static C above it: both are leaves that
+   never write v0, so the loops keep their temporaries out of v0 (batch 160). */
+//@ func_002F4DD0 0x2F4DD0
+void func_002F4DD0(void) {
+    u32 i;
+    T2F3Rec *r;
+    T2F3Slot *s;
+
+    D_0039C75C = 0;
+    D_0039C220 = 0xFF;
+    for (i = 0, r = D_005E0B80; i < 0xFF; i++, r++) {
+        func_00118BC0(r, 0x40);
+        r->f00 = i;
+    }
+    D_0039C760 = 0;
+    D_0039C224 = 0x40;
+    for (i = 0; i < 0x40; i++) {
+        s = &D_005E4BE0[i];
+        func_00118BC0(s, 0x60);
+        s->f59 = i;
+        s->f58 = 0x28;
+        s->tag[0] = 0;
+        s->tag[1] = 0;
+        s->tag[2] = 0x11000000;
+        s->tag[3] = 0x6C040013;
+        vu0CopyMatrix(s->m, (void *)0x70000000);
+    }
+    for (i = 0; i < 0x28; i++) {
+        D_005E4B40[i] = NULL;
+    }
+    func_002F3C20();
+    func_002F4000();
+    D_0039C764 = 0;
+    D_0039C768 = 0;
+    D_0039C76C = 0;
+}
 
 //@ func_002F4F20 0x2f4f20
 int func_002F4F20(int k, QVec *pos, QVec *dir, f32 y) {

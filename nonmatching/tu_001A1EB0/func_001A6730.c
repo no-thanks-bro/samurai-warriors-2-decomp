@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 7.6% today, plain (the 19.7% below is the pragma sweep's opt_propagation off). */
 /* func_001A6730 (0x1A6730, 0x110, tu_001A1EB0) - PARKED, batch 148. 7.6% by the score (64 bad,
  * 66 / 64), but the shape is the original's: the 8-word stat copy as lw / sw groups of 3, the
  * bonus clear unrolled by 8, the four (kind, value) pairs of the table row.

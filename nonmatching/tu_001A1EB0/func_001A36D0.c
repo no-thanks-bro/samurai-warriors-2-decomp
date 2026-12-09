@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 60.0% today, plain (the 62.9% below is the pragma sweep's opt_propagation off). */
 /* func_001A36D0 (0x1A36D0, 0x1B0, tu_001A1EB0) - PARKED, batch 148. 60.0% (43 bad, 105 / 103);
  * the pragma sweep's best is opt_propagation off, 62.9%.
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A36D0.c

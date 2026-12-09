@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 92.1% today, standalone (8 bad) - the header's 96.6% below is the sibling func_00343710's. */
 /* 2026-11-30 batch 79: not retried - the sibling 0x343710 (same or / schedule class) did not
    move in 4 runs of batch 76's forms (see its header). */
 /* func_00343800 - NON-MATCHING (parked in batch 2; notes from the attempt):

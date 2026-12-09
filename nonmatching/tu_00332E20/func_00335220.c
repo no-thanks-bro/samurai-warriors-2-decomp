@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 94.0% today, standalone (5 bad; the 91.7% below is from before batch 42). */
 /* 2026-11-28 batch 42 (reread study R5): the p->f04 re-read is solved - the add reads it through *(volatile f32 *)&p->f04 written FIRST, the int read plain after it (volatile field = wrong order / FPR). 91.7% -> 94.0% (5 bad, 84/84). Left: k / q swapped in s0 / s2 (k = func_002081D0() must share s0 with id) - GPR colouring. */
 /* func_00335220 (0x335220, 0x150, tu_00332E20) - PARKED, batch 13. VU0 (InterVector, ApplyMatrix).
  * Harness: diff 8 bad, orig 84 / comp 84, 91.7%

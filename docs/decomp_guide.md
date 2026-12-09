@@ -4900,6 +4900,38 @@ the first five from batch 162's notes)**
   FPU registers instead (0x2F4000: 22.8% -> 90.0%, parked on the colouring of two hoisted float
   constants - the same left-over as 0x2F3C20).
 
+**Hoisted float constants, the scalar-assignment order, later webs (batch 165;
+docs/notes/batch165.md)**
+- *Hoisted float constants are numbered in evaluation order* (Sethi-Ullman: the operand that
+  needs more registers first), and the later-numbered value takes the lower FPR. For
+  `128 * (b + (a - x / 100))` that is 100, a, b, 128; the original had 128 before b because the
+  random part was a real variable: `r = a - (f32)(int)(rand % 25) / 100.0f; c = (int)(128.0f *
+  (b + r));` - with `r` assigned **twice or more** (three times in a row, or once per switch
+  arm). A local assigned once is folded back (a block-local `f32 r = ...`, an inline returning
+  it: no change). tu_002F3C20 0x2F3C20 81.6% / 0x2F4000 90.0% -> MATCH.
+- *A divisor and powers in the original's FPRs* (a key interpolation `(t - prev) / (s[0] -
+  prev)` then a cubic): write the divisor first in its own local (`d = s[0] - prev; u = (t -
+  prev) / d;`) and the powers as expressions (`s[1] * (u * (u * u)) + s[2] * (u * u)`), not as a
+  `u2 = u * u` local (0x2EC600: 83.2% -> 88.8%, every FPR right). func_00147D80, the matched
+  twin, has the u2 local - a twin is a hint, not the form.
+- *The record pointer as a local first* (0x2F8690, 93.9% -> MATCH): where the original loads
+  `e->f68` before the table row's address (`lw t0, 0x68(s0)` before `lui / addiu` of the
+  table), `UBaseRec *u = e->f68; const u8 *row = D_X[e->f7B]; ... if (u - D_REC[0] == 0x22F)`.
+  The index as an `int` local first, a ternary or a switch are 85-91%.
+- *A scalar assignment numbers the right side before the left side's address*: `b[i] = GS[i]`
+  always gives the byte's load the higher number. Where the original has the destination
+  address first (in the higher register - tu_001A1EB0 0x1A6FD0 / 0x1A72A0 / 0x1A7580, the
+  remainder of a byte loop unrolled by 4), a 1-byte struct or union copy (`*(S1 *)&b[i] = *(S1
+  *)&GS[i]`) numbers the left side first and gives that remainder exactly - but it also changes
+  which pointer the unrolled main loop strength-reduces (81-87 instructions for the original's
+  67). No form gives both; open (batch 165, 10 runs, the forms listed in the three parked files).
+- *A later web through reusing a pointer variable* (0x2EC2D0, 93.0% -> MATCH): the weapon
+  loop's entry pointer must be numbered after everything (it took the lower register of a
+  pair). `e = (T2ecWe *)&D_0051F8A0[ch].m[0]; func_001499F0(.., (Model *)e, 0);` - the same
+  variable used before the loop for a value live across a call - then `for (i = 0, e = r->e[0];
+  i < 4; i++, e++)`: the loop's `e` is a second web, numbered late. A separate block local for
+  the first value keeps one web per variable and the old colouring.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

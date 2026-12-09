@@ -33,6 +33,16 @@
  * (no fresh lui) and builds the IV as `addu a2, g, i` (96.1%). The 0x1A6FD0 / 0x1A72A0 remainders
  * are the same class - one fix would serve all three. Also left: i in a3 (original t0); the
  * alignment nop before the 0x3B-word copy loop comes back once the count before it is right. */
+/* Batch 165 (10 miniature runs, scratch, the queue's cap; per-function runs not spent): the
+ * remainder of loop 1 (the byte copy unrolled by 4) numbers the destination address before the
+ * byte's load in the original; MWCC numbers a scalar assignment's right side first, always. A
+ * 1-byte struct / union copy `*(S1 *)&b[i] = *(S1 *)&GS[i]` numbers the left side first and gives
+ * the remainder exactly, but then the main loop strength-reduces the destination (81-87
+ * instructions for the original's 67). No effect: cast-view / member destinations, comma
+ * expressions, destination pointer locals, inlines, b as a parameter or a loaded pointer, i as
+ * a later web, u32 / s8 types, chained assignment, memcpy, whole-struct copies (a counted lb / sb
+ * loop). A loop-carried `p++` gives the main loop but reuses p in the remainder (one instruction
+ * short). Open class: docs/notes/batch165.md, guide section 6 (batch 165). */
 //@ func_001A7580 0x1A7580
 extern u8 D_004E1889[];
 extern u8 D_004E188A[];

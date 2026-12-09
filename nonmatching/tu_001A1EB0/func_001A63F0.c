@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 71.5% today, plain (the 77.6% below is the pragma sweep's treetransformation off). */
 /* func_001A63F0 (0x1A63F0, 0x340, tu_001A1EB0) - PARKED, batch 149 (template, 8 runs). 71.5%
  * plain (72 bad, 205 / 207); the pragma sweep's best is `treetransformation off` at 77.6%
  * (`loop_invariants off` 77.1%, 51 bad).

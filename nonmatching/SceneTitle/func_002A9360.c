@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 33.3% today against src/SceneTitle.c as it is; the 92.9% below needs func_002A92D0 and the four unpackers as static C above it. */
 /* func_002A9360 (0x2A9360, 0x40) -- parked, batch 54: blocked by the func_002A8F10 family
    (nonmatching/SceneTitle/func_002A8F10.c), and 2 bad of its own (92.9%), 3 runs.
    It returns the buffer from func_00102D80 without saving it: v0 survives the call of

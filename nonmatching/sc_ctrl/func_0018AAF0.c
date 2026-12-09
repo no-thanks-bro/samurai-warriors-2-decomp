@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 8.2% today as a fragment against src/sc_ctrl.c (the 14% below was a pragma form). */
 /* 2026-11-28 batch 39: pragma recipe (opt_loop_invariants / opt_unroll_loops / opt_propagation off, one variants run with sc_mc1 / sc_map_clr, plain and volatile flag) - no fit: 84-142 insns, best 14% (unroll off + volatile, 121 insns). The re-read of D_004E2F70 is a plain aliasing re-read after the sd stores through m->buf[b] (not a pragma effect); this needs the structural work the note below describes. */
 /* func_0018AAF0 - NON-MATCHING (batch 33): about 8% (compiled 159 vs 102 insns), structure.
  * The original: one rolled 8-iteration loop over d->f1704[j] (a0 itself is the IV), the test

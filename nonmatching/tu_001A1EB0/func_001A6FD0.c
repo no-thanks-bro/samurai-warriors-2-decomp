@@ -29,6 +29,16 @@
  * 0x25AA; addu a1, GS, a1; lbu 0(a1)` - the class of func_001A7580 / func_001A72A0, see
  * func_001A7580.c for every form tried), and from it i in t0 (original t1) and the alignment nop
  * before the character copy loop. */
+/* Batch 165 (10 miniature runs, scratch, the queue's cap; per-function runs not spent): the
+ * remainder of loop 1 (the byte copy unrolled by 4) numbers the destination address before the
+ * byte's load in the original; MWCC numbers a scalar assignment's right side first, always. A
+ * 1-byte struct / union copy `*(S1 *)&b[i] = *(S1 *)&GS[i]` numbers the left side first and gives
+ * the remainder exactly, but then the main loop strength-reduces the destination (81-87
+ * instructions for the original's 67). No effect: cast-view / member destinations, comma
+ * expressions, destination pointer locals, inlines, b as a parameter or a loaded pointer, i as
+ * a later web, u32 / s8 types, chained assignment, memcpy, whole-struct copies (a counted lb / sb
+ * loop). A loop-carried `p++` gives the main loop but reuses p in the remainder (one instruction
+ * short). Open class: docs/notes/batch165.md, guide section 6 (batch 165). */
 //@ func_001A6FD0 0x1A6FD0
 extern u32 D_004E18F8[];
 extern u8 D_004E1889[];

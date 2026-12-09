@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 77.2% today, standalone (35 bad, 145 / 143 insns; the 75.9% below is the same 35 bad over the older score rule). */
 /* func_00245190 - NON-MATCHING (parked in batch 4, SeManager.c; promoted batch 6).
  * Harness (batch 6): 35 bad, orig 145 / compiled 143 insns, 77.2%.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/SeManager/func_00245190.c --diff

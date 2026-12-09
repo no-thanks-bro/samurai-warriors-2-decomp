@@ -1,3 +1,4 @@
+/* Score (batch 165, tools/check_parked.sh): best 40.3% today against src/StateShop.c as it is (func_002DEA30 global); the 92.8% below needs func_002DEA30 static (scratch copy). */
 /* func_002DEA60 (0x2DEA60, 0x920) -- PARKED, batch 90: best 92.8% (52 bad, comp 584 vs orig
    584), no pragma, func_002DEA30 made `static` (the original keeps a2 / a3 / t0 .. t6 across
    its calls).

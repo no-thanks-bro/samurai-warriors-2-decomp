@@ -11,7 +11,8 @@
 
    Data: none of its own in C. .rodata 0x38F4F0-0x38F510 is jtbl_0038F4F0, the switch of
    func_002EC600 (parked, so the table stays with its asm until it matches); no .data / .bss.
-   Parked: func_002EC2D0 (93.0%), func_002EC600 (83.2%), nonmatching/tu_002EC250/. */
+   func_002EC2D0 matches since batch 165. Parked: func_002EC600 (88.8%),
+   nonmatching/tu_002EC250/. */
 
 #include "common.h"
 #include "types.h"          /* QVec, func_00118950 */
@@ -189,8 +190,66 @@ void func_002EC250(T2ecObj *o) {
     t2ec_rest(o);
 }
 
-/* func_002EC2D0: NON-MATCHING (93.0% (two registers of the weapon loop)), best attempt in nonmatching/tu_002EC250/func_002EC2D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002EC250", func_002EC2D0);
+/* the resource's motion object (the call keeps the index computation apart from the one above) */
+static inline void *t2ec_o10(int k) {
+    return D_0051F8A0[k].o10;
+}
+
+//@ func_002EC2D0 0x2EC2D0
+void func_002EC2D0(T2ecObj *o, int ch, int mot, int wk) {
+    T2ecWm *r;
+    int big;
+    int i;
+    T2ecWe *e;
+    o->f70 = ch;
+    o->f74 = wk;
+    o->f78 = mot;
+    {
+        /* the Model pointer in e: the entry pointer of the loop below is then a later web of
+           a reused variable (numbered after the compiler's weapon IV: s3 / s4, batch 165) */
+        e = (T2ecWe *)&D_0051F8A0[ch].m[0];
+        if (D_0051F8A0[ch].m[1].f8) {
+            o->f80 = func_001C5990();
+        } else {
+            o->f80 = func_001C5940();
+        }
+        o->f80->used = 1;
+        func_001499F0((ModelInst2 *)o->f80, (Model *)e, 0);
+    }
+    o->f84 = t2ec_o10(ch);
+    if (wk < 0x85) {
+        r = func_0016BFA0(wk);
+        for (i = 0, e = r->e[0]; i < 4; i++, e++) {
+            func_0016D310(&o->w[i]);
+            if (e->id != 0xFF) {
+                switch (r->f15[0]) {
+                case 0:
+                    big = 0;
+                    break;
+                case 1:
+                    big = i == 0;
+                    break;
+                case 2:
+                    big = i == 1;
+                    break;
+                case 3:
+                    big = i == 0 || i == 1;
+                    break;
+                }
+                func_0016D330(&o->w[i], e->id, e->f1, big, 0, 1);
+                if (o->w[i].big) {
+                    T2ecMi *m = o->w[i].mdl;
+                    m->f1FC = o->f80;
+                    m->f201 = e->f1;
+                }
+            }
+        }
+    }
+    t2ec_rest(o);
+    vu0UnitMatrix(o->m);
+    func_002F3AD0(o->f250);
+    o->f7C = 0x10;
+}
 
 //@ func_002EC550 0x2ec550
 void func_002EC550(T2ecObj *o) {
@@ -209,7 +268,7 @@ void func_002EC550(T2ecObj *o) {
     func_002EC250(o);
 }
 
-/* func_002EC600: NON-MATCHING (83.2% (the key loop's temporaries)), best attempt in nonmatching/tu_002EC250/func_002EC600.c */
+/* func_002EC600: NON-MATCHING (88.8%: only the place of the type extraction), best attempt in nonmatching/tu_002EC250/func_002EC600.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002EC250", func_002EC600);
 
 //@ func_002EC9A0 0x2ec9a0
