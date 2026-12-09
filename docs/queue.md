@@ -91,7 +91,17 @@ below are written ahead and may be revised at the checkpoint.
 Needs: 147 and 148 ticked.
 
 1. Promote `staging/tu_001A1EB0.c` (batch 148) as a new C unit, as item 147 step 1
-   (notes: `docs/notes/batch148.md`). Then what batch 148 left of it, smallest first.
+   (notes: `docs/notes/batch148.md`). Decision (main session): the unit keeps its
+   start 0x1A1EB0 for the promotion; the evidence that tu_001A1CA0
+   (0x1A1CA0–0x1A1EB0) is its front is soft (same fields, no static callee) — join
+   the row only if a function of either part matches only with the other above it,
+   then as batch 145 did (the merge alone first, the sha1 gate is the judge).
+   Decision (main session): the `Flags4E18F0` change in types.h that the parked
+   0x1A6E30 needs — apply it if `tools/harness_all.py` and `tools/check_parked.sh`
+   show no unit or parked score going down, otherwise a local view in the unit.
+   Then the ten functions of 0x200–0x400 batch 148 did not reach, as templates,
+   smallest first (the unit writes `GS->arr[i].x` with no local record pointer —
+   `docs/notes/batch148.md`); the parked ones only with a new idea.
 2. As budget allows: tu_0023C8C0 (18 of 23 C) — give the unit its `.rodata` range
    (jump tables; `tools/rodata_range.py`, set by hand if it runs on over extern
    tables), then 0x240230 0x490 (a switch over the page handlers) and its same-size
