@@ -116,7 +116,7 @@ Notes → `docs/notes/batch154.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 154 "<what>" staging/tu_002E9440.c`
 (add `staging/nonmatching/tu_002E9440` if the group has parked files).
 
-### [ ] 156 | harness-only | the new unit tu_00212E40 from scratch (staging)
+### [x] 156 | harness-only | the new unit tu_00212E40 from scratch (staging)
 
 The unit **tu_00212E40** (0x212E40–0x2166E0, 39 functions; the file map names no data
 rows for it — find its data with `tools/refs.py`; sizes from
