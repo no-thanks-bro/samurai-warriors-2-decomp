@@ -306,7 +306,7 @@ Shared declarations go to `include/`:
 | `include/MotionManager.h` | (batch 26) the effect object `Eff` (0xC0) + pool `D_004BD2F0[]` + `Eff *func_001776A0(void)` (tu_00151020.c), the flag bytes `Flags4C4360 D_004C4360` / `D_004C45A0` (SecretsScene.c); batch 46: `void func_0017AD60(void)` (ModelSugo6.c); batch 56: `int func_0017ADF0(int i, int b, int w)` / `int func_0017AEF0(int i)` (SceneTitle.c, moved from MotionManager.c's local list); batch 60: `func_00177A20`, `func_00177C30`, `func_00178CC0(int)` (asm), `func_00179AD0` (RelayCamera.c, StateBattle.c); batch 67: the camera as an incomplete type, `typedef struct MmCam MmCam;` (the layout stays in MotionManager.c as `struct MmCam {...}`) and `func_00179EC0(MmCam *)` / `func_0017A020(MmCam *, int)` / `func_0017A1F0(MmCam *)` - the old conflict (`Camera *` in RelayCamera.c, `void *` in PartsSugo6.c / effect.c / StateBattle.c) is closed by casts at the calls (`(MmCam *)&D_005F31A0`, `(MmCam *)s`, `(MmCam *)D_00524CE0`, `(MmCam *)&D_004C4130[k]`; same code); `func_001769A0(int)` / `func_00177CB0(f32)` / `func_00178440` (asm), `func_00178CA0` / `func_001798F0` / `func_001799A0(int)` (StateBattle.c) |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers); batch 83: `vu0Distance2XY` (next to vu0Distance2XZ; Weapon.c) |
 | `include/Weapon.h` | (batch 83, new; Weapon.c includes it) `func_0016BEF0` / `func_0016BF20` (MotionManager.c), `int func_0016BFF0(int k, int wait)` / `int func_0016C0A0(int k, int fmt, int area)` (SceneTitle.c had `void` copies; it ignores the results - same code). Also batch 83, `ModelManager.h` now includes `model.h` and has `MDL_NUM_SLOTS`, `extern Model D_00515060[]`, `func_001C50C0` / `func_001C5200` / `ModelInst *func_001C5A30` / `ModelInst2 *func_001C5A80` (moved from ModelManager.c's own list; Weapon.c) |
-| `include/tu_002F3C20.h` | (batch 163, new; tu_002F3C20.c includes it, includes `common.h` / `types.h`) the fog / effect-slot functions other units call: `int func_002F4F20(int k, QVec *, QVec *, f32 y)`, `func_002F5020(u32 k, int mode)`, `func_002F50B0(u32 id, int mode, f32 t)`, `func_002F5290`, `int func_002F5310`, `func_002F5340`, `func_002F53D0`, `func_002F5560(int c, void *b)`, `func_002F4DD0` / `func_002F5690` (asm). effect.c, tu_0024EDC0.c, tu_00300360.c and tu_00332E20.c dropped their local copies |
+| `include/tu_002F3C20.h` | (batch 163, new; tu_002F3C20.c includes it, includes `common.h` / `types.h`) the fog / effect-slot functions other units call: `int func_002F4F20(int k, QVec *, QVec *, f32 y)`, `func_002F5020(u32 k, int mode)`, `func_002F50B0(u32 id, int mode, f32 t)`, `func_002F5290`, `int func_002F5310`, `func_002F5340`, `func_002F53D0`, `func_002F5560(int c, void *b)`, `func_002F4DD0` (asm), `func_002F5690(int a, void *b, void *c, void *d)` (C since batch 164). effect.c, tu_0024EDC0.c, tu_00300360.c and tu_00332E20.c dropped their local copies |
 | `include/HorseModel.h` (batch 163) | now also `int func_002F3990(int)` (an **int** return: the callers pass it on without `andi`; the definition was `u8`), `func_002F39B0(int, ModelInst **)`, `func_002F3AD0` / `func_002F3BC0(ModelInst **)`, `func_002F3B40(void *o, int k)`, `func_002F3B80(Chara *)`; includes `types.h` / `model.h`. MotionManager.c, tu_001E2F60.c and tu_002EC250.c include it instead of local copies. `types.h` Chara got `void *f130` (0x130, the model resource object) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
@@ -4844,6 +4844,61 @@ figure (T2ecObj, 0x270, the head of ModelSugo6.c's SgObjB).
 - *A loop over a `T **m` parameter*: the indexed form `if (m[i]) f(m[i]);` gives the original's
   registers (counter s1, pointer IV s0); `m++` (or a pointer copy declared first) swaps s0 / s1
   (HorseModel.c 0x2F3AD0 / 0x2F3BC0).
+
+**tu_00245B90 promoted, func_00247240 / func_002F5690 (batch 164; docs/notes/batch164.md;
+the first five from batch 162's notes)**
+- *A short literal the original keeps 8-aligned*: MWCC gives a `""` (any literal of 1-4 bytes) a
+  4-aligned section; where the original's literal sits on an 8- / 16-aligned address right after
+  an item that ends on a 4-byte boundary (here jtbl_00389BF0 ending 0x389C1C, `""` at 0x389C20),
+  the build comes out 16 bytes short although `--data` says OK. A function-local `static const
+  char s[16] = "";` (16-aligned, 16 zero bytes - splat's D_00389C20 was 16 bytes long) gives the
+  original layout (func_002481A0; `[8]` would do too). `--data` lists it as `s$NNN`.
+- *Nested `if`s that all end in the epilogue are one `||` chain*: `if (g->flags & 1) { u = ..;
+  if (u != NULL) { if (!ok(u)) return; ...` gave `beqz ok, epilogue`; the original's
+  `bnez ok, L; nop; b epilogue+4; ld ra` is the last operand of `if (!(g->flags & 1) || (u =
+  g->u[0]) == NULL || !ok(u)) return;` (the assignment inside the chain is fine). With it the
+  switch's `default: return;` also got the original's unfilled `b epilogue; nop` by itself
+  (0x247240: 95.9% -> MATCH; batch 162's `goto out` forms were 92.4%). The batch 56 / 127 rule
+  again - look for it whenever a nested early exit differs.
+- *Arguments evaluated into locals in load order* (0x246080): when the original loads a call's
+  arguments in an order the expression does not give, put each in its own local in that order;
+  an `int` local passed to a `u8` parameter gives the caller's `andi 0xFF` in the jal delay slot.
+- *A bool helper with one exit evaluates its arguments first*: `if (flag) r = 0; else { call;
+  r = 1; } return r;` computes the call's argument (a roll) before the flag test; with two
+  `return`s it moves into the else branch (`t245_say`, six callers).
+- *A compare assigned to an enum bool stays a value*: `T245Bool h = x != 0x184; if (h !=
+  T245_FALSE)` gives `xori; sltu; beqz` (an int local is folded into a `beq`); set by if / else
+  it gives the branchy 0 / 1 (the test's sense picks the fall-through value).
+- *u8 to float through `(int)`*: `5000.0f * (int)c.x` gives `mtc1; cvt.s.w`; the bare u8 is
+  converted as unsigned (`bltz` fix-up, 25 more instructions).
+- *Case order = layout order*: the jump table does not show the source order of the cases, the
+  layout of the case bodies does (0x247760: 7/8, 0xB..0xE, 9/0xA, 0xF..0x11).
+- *Packet steps as inlines whose arguments are evaluated before the stores* (0x2F5690, 0x5B0
+  VU0, MATCH at the sixth run): a GS / VIF packet written word by word shows `*p++` (one
+  `addiu` per word in a chain, the stores on the base) - but where the original computes a
+  stored value **before** the first store of its group (`&s->f50[k]` before the 0x30000014 tag
+  word; the 64-bit GIF tag's `dsll32` right after the shared `lui 0x1000`) the group is an
+  inline `t2f3_ref(p, tag, addr) { *p++ = tag; *p++ = addr; *p++ = 0; *p++ = 0; return p; }` /
+  `t2f3_ad(u64 *q, u64 d, u64 a) { *q++ = d; *q++ = a; return q; }`. The u64 pairs only matched
+  as `p = (u32 *)t2f3_ad((u64 *)p, d, a);` on the one u32 pointer (a separate `u64 *q`
+  variable put the pointer of the header in s1 instead of s2: 92.6%). A `.data` u64 read with
+  `lui / ld %lo` needs `extern u64 D_X[];` (a scalar u64 extern is gp-relative).
+- *Three vector copies into the packet with the stores on the walking pointer* (`addiu v1;
+  sq a2, 0(v1); addiu a1, v1, 0x10; sq a2, 0(a1)`): `v = (QVec *)p; vu0CopyVector(v++, a);
+  vu0CopyVector(v++, &D_00377170); vu0CopyVector(v++, b); p = (u32 *)v;` - a struct copy or
+  `*(QVec *)p = *a; p += 4;` puts the stores at s2 offsets (vu0.h: an `lq / sq $a2` pair is always
+  vu0CopyVector).
+- *A float field the original reads with the member offset in the `lwc1`*
+  (`D_005E0B80[s->f5C].f28[c]`: `lwc1 0x28(a0)`): the cast view
+  `((T2F3Rec *)&D_005E0B80)[s->f5C].f28[c]` (the direct index folds 0x28 into `%lo`).
+- *Float values stored from integer registers, a float local in stack memory* (`lw s4, 0x5C(sp);
+  sw s4, 0x40(t9)` next to `lwc1 / add.s / swc1 0x5C(sp)`; constants as `lui; dsll32; dsra32`
+  or `sw $zero`): integer copies of scalar f32 locals, `*(int *)&s->v[0].p[0] = *(int *)&x0;`.
+  Taking the address keeps x0 in memory, the local that is never changed is forwarded as an int
+  constant (the sign extension), and `*(int *)&dst = 0x3F800000;` gives `sw a0` for a 1.0 that
+  the float form takes from an FPU register. A local array or union of the floats is promoted to
+  FPU registers instead (0x2F4000: 22.8% -> 90.0%, parked on the colouring of two hoisted float
+  constants - the same left-over as 0x2F3C20).
 
 ## 7. VU0 functions: `include/vu0.h`
 

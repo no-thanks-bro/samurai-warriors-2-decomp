@@ -1,4 +1,4 @@
-/* tu_00245B90: staging file (batch 162), written from scratch. The file map's row
+/* tu_00245B90 (batch 162 from scratch, promoted in batch 164). The file map's row
    0x245B90-0x248460 (25 functions); boundary: docs/notes/batch162.md, "Unit boundary".
 
    The battle's message commands: sc_ctrl.c's func_00182040 runs a script request p (u8 *:
@@ -12,11 +12,13 @@
    T245Msg (sc_ctrl.c's Sc4C90A0 / ScMsgW). The helpers at the top are static: their callers
    keep t7 / t8 / t9 across the calls (func_00245D00, func_00245E10).
 
-   Status: 23 of 25 MATCH in C; parked: func_00247240 (95.9%, the two early exits) and
-   func_00247FA0 (93.0%, three registers), staging/nonmatching/tu_00245B90/ (prototypes here).
+   Status: 24 of 25 MATCH in C (func_00247240 since batch 164: its three early exits are one
+   `||` chain); parked: func_00247FA0 (93.0%, three registers), nonmatching/tu_00245B90/
+   (prototype here).
 
    Data: .rodata 0x389BE0-0x389C88 from this C: "A %s", "a %s", jtbl_00389BF0 (switch of
-   func_00247760), "" and jtbl_00389C30 (switch of func_002481A0). The tables before them,
+   func_00247760), "" (func_002481A0's static const char[16]: 8-aligned at 0x389C20, a bare
+   "" literal is 4-aligned) and jtbl_00389C30 (switch of func_002481A0). The tables before them,
    D_00389970 (int [26][4]) and D_00389B10 (int [26][2]), stay extern (game data, only read).
    .data D_0036C328 (5 u16 ids, the template of func_00246FF0's local) stays extern. Every
    other object is owned elsewhere (sc_ctrl.c's .bss block 0x4C7840.., the game state). */
@@ -620,8 +622,67 @@ void func_00247060(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     }
 }
 
-/* func_00247240: asm -- PARKED 95.9% (the two early exits), staging/nonmatching/tu_00245B90/func_00247240.c */
-void func_00247240(u8 *p, T245Msg *w, u8 *buf, u16 *a);
+//@ func_00247240 0x247240
+void func_00247240(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+    T245XZ pt;
+    T245XZ q;
+    u8 name[0x100];
+    u8 fmt[0x100];
+    Rec6C *g = &D_004E5BE0.grp[a[0]];
+    Unit88 *u;
+    T245Info *r;
+    u32 side;
+    int k;
+    u16 n0;
+    u16 n1;
+    if (!(g->flags & 1) || (u = g->u[0]) == NULL || !t245_unit_ok(u)) {
+        return;
+    }
+    r = T245_INFO(u);
+    side = u->f79;
+    switch (side) {
+    case 0:
+        k = a[1] ? 0xA : 0xD;
+        break;
+    case 1:
+        k = a[1] ? 0xB : 0xE;
+        break;
+    case 2:
+        k = a[1] ? 0xC : 0xF;
+        break;
+    default:
+        return;
+    }
+    func_0023BC70(w, fmt, t245_msg(D_004C7870[0], k));
+    n0 = r->f0;
+    n1 = r->f2;
+    func_0019D020(name, n0, n1);
+    func_00120820(buf, (char *)fmt, name);
+    pt = *T245_POS(u);
+    w->f11C = r->f6;
+    if (a[1]) {
+        w->f128 = 3;
+        w->f120 = 1;
+    } else {
+        w->f128 = 4;
+        w->f120 = 3;
+    }
+    w->f12C = n0;
+    w->f12E = n1;
+    w->f130 = side;
+    if (u->f84 & 0x8000) {
+        pt.x = -1.0f;
+        pt.z = -1.0f;
+        *(u64 *)&q = *(u64 *)&pt;
+    } else {
+        func_001F8580(&pt, &q.x, &q.z);
+    }
+    w->f138 = q.x;
+    w->f13C = q.z;
+    w->f14C = 3;
+    func_0030B0B0(&pt, buf);
+    func_0023BAE0(p, 0, 3);
+}
 
 //@ func_002474F0 0x2474f0
 void func_002474F0(u8 *p, T245Msg *w, u16 *a) {
@@ -865,15 +926,19 @@ void func_00247B60(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     }
 }
 
-/* func_00247FA0: asm -- PARKED 93.0% (three registers around the side test), staging/nonmatching/tu_00245B90/func_00247FA0.c */
+/* func_00247FA0: NON-MATCHING (93.0% (three registers around the side test)), best attempt in nonmatching/tu_00245B90/func_00247FA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00245B90", func_00247FA0);
 void func_00247FA0(u8 *p, T245Msg *w, u8 *buf, u16 *a);
 
 //@ func_002481A0 0x2481a0
 int func_002481A0(u8 *p) {
     T245Cmd *c = &D_004C7840.cmd[p[2]];
+    /* the original's "" lies 8-aligned at 0x389C20 (16 bytes to the jump table); a bare ""
+       is 4-aligned and lands at 0x389C1C, right after jtbl_00389BF0 (build 16 bytes short) */
+    static const char empty[16] = "";
     T245Msg *const w = &D_004C90A0;
     u8 *buf = w->buf;
-    func_00120C98(buf, "");
+    func_00120C98(buf, empty);
     switch (c->op) {
     case 1:
         func_00247FA0(p, w, buf, c->a);

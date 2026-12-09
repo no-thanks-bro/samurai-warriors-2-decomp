@@ -17,8 +17,8 @@
    id, D_0038F630 sound id (0xFF = none), D_0038F6D0 / D_0038F770 start modes, D_0038F810 a
    byte (negate the height), D_0038F840 effect flags; jtbl_0038F8E0 is func_002F3C20's switch.
 
-   Parked: func_002F3C20 (81.6%), func_002F4000 (22.8%), func_002F4DD0 (MATCH once the other two
-   are static C above it), nonmatching/tu_002F3C20/. func_002F5690 (VU0) not started. */
+   Parked: func_002F3C20 (81.6%), func_002F4000 (90.0%), func_002F4DD0 (MATCH once the other two
+   are static C above it), nonmatching/tu_002F3C20/. func_002F5690 (VU0) matched in batch 164. */
 
 #include "common.h"
 #include "types.h"          /* QVec, Chara (D_00484350), Info64 / stg_cur, Rec240 (D_004C4130), D_0039C4C0 */
@@ -121,7 +121,7 @@ extern const int D_0038F770[];      /* .rodata, per kind: mode for func_002F5020
 extern const u8 D_0038F810[];       /* .rodata, per kind: negate the height */
 extern const int D_0038F840[];      /* .rodata, per kind: effect flags */
 extern u8 D_0035CF30[];             /* vu1 microcode block */
-extern u64 D_00368C00;              /* .data GS word */
+extern u64 D_00368C00[];            /* .data GS word (TEX0_1 of func_002F5690; lui / %lo, not gp) */
 
 /* ---- functions of other units ---- */
 
@@ -174,6 +174,30 @@ static inline f32 t2f3_max(f32 a, f32 b) {
 
 #define T2F3_RAND() \
     (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
+
+/* func_002F5690's packet steps: word by word (`*p++`, one add per word), the arguments
+   evaluated before the stores (batch 164) */
+static inline u32 *t2f3_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
+    *p++ = a;
+    *p++ = b;
+    *p++ = c;
+    *p++ = d;
+    return p;
+}
+/* an A+D pair of the GIF packet */
+static inline u64 *t2f3_ad(u64 *q, u64 d, u64 a) {
+    *q++ = d;
+    *q++ = a;
+    return q;
+}
+/* a DMA ref tag to a strip block */
+static inline u32 *t2f3_ref(u32 *p, u32 tag, u32 addr) {
+    *p++ = tag;
+    *p++ = addr;
+    *p++ = 0;
+    *p++ = 0;
+    return p;
+}
 
 /* ---- code ---- */
 
@@ -612,4 +636,84 @@ void func_002F5560(int c, void *b) {
     SPR(u32 *, 0x158) = p;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F5690);
+//@ func_002F5690 0x2f5690
+void func_002F5690(int c, void *b, void *a, void *fg) {
+    QVec pv;
+    QVec w;
+    QVec m[4];
+    f32 t;
+    u32 *p = SPR(u32 *, 0x158);
+    u32 i;
+    u32 k;
+    T2F3Slot *s;
+    QVec *v;
+    int r;
+    if (D_0039C768 || D_0039C764) {
+        p = func_002F42B0(p);
+        p = t2f3_w4(p, 0x10000005, 0, 0x13000000, 0x51000005);
+        p = (u32 *)t2f3_ad((u64 *)p, 0x1000000000008004, 0xE);      /* GIF tag: nloop 4, eop, A+D */
+        p = (u32 *)t2f3_ad((u64 *)p, D_00368C00[0], 6);             /* TEX0_1 */
+        p = (u32 *)t2f3_ad((u64 *)p, 0x8000000048, 0x42);           /* ALPHA_1 */
+        p = (u32 *)t2f3_ad((u64 *)p, (u64)func_00100FB0() | 0x3A000000 | ((u64)1 << 32), 0x4E); /* ZBUF_1 */
+        p = (u32 *)t2f3_ad((u64 *)p, 0x5000D, 0x47);                /* TEST_1 */
+        for (s = D_005E4BE0, i = 0; i < 0x40; i++, s++) {
+            /* cast view: the 0x28 stays in the lwc1 (a direct index folds it into %lo) */
+            t = ((T2F3Rec *)&D_005E0B80)[s->f5C].f28[c];
+            if (s->f50 == NULL && s->f54 == NULL) {
+                continue;
+            }
+            vu0ApplyMatrix(&pv, (u8 *)D_0039C4C0 + 0x180, &s->m[3]);
+            if (t2f3_clip(&pv)) {
+                continue;
+            }
+            t *= t2f3_max(0.0f, t2f3_min(1.0f, ((T2F3Fog *)fg)->f0 * (((T2F3Fog *)fg)->fC - pv.z)));
+            r = func_001D2E10(0, &s->m[3]);
+            *p++ = 0x10000001;
+            *p++ = 0;
+            *p++ = 0x11000000;
+            *p++ = 0x6C010008;
+            *p++ = r;
+            *p++ = r | 0x8000;
+            *p++ = 0;
+            *p++ = *(u32 *)&t;
+            *p++ = 0x30000005;
+            *p++ = (u32)s;
+            *p++ = 0;
+            *p++ = 0;
+            if (s->f50 != NULL) {
+                for (k = 0; k < 4; k++) {
+                    p = t2f3_ref(p, 0x30000014, (u32)&s->f50[k]);
+                    p = func_002F4370(p);
+                }
+            } else if (s->f54 != NULL) {
+                *p++ = 0x10000003;
+                *p++ = 0;
+                *p++ = 0x11000000;
+                *p++ = 0x6C030013;
+                v = (QVec *)p;
+                vu0CopyVector(v++, a);
+                vu0CopyVector(v++, &D_00377170);
+                vu0CopyVector(v++, b);
+                p = (u32 *)v;
+                for (k = 0; k < 5; k++) {
+                    w.x = 0.0f;
+                    w.y = -3000.0f;
+                    w.z = -500.0f;
+                    w.w = 0.0f;
+                    vu0Micro70(m, (void *)0x70000000, 3.1415927f * (72.0f * (f32)(int)k) / 180.0f);
+                    vu0ApplyMatrix(&w, m, &w);
+                    *p++ = 0x10000001;
+                    *p++ = 0;
+                    *p++ = 0x11000000;
+                    *p++ = 0x6C010016;
+                    v = (QVec *)p;
+                    p = (u32 *)(v + 1);
+                    vu0AddVector(v, &w, &s->m[3]);
+                    p = t2f3_ref(p, 0x3000001A, (u32)&s->f54[k]);
+                    p = func_002F4370(p);
+                }
+            }
+        }
+    }
+    SPR(u32 *, 0x158) = p;
+}

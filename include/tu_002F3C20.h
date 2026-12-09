@@ -15,6 +15,6 @@ void func_002F5340(u32 k);                  /* stop record k */
 void func_002F53D0(void);                   /* effect.c, per frame: age the slots and records */
 void func_002F5560(int c, void *b);         /* effect.c: draw the shared-effect slots (b = the fog block) */
 void func_002F4DD0(void);                   /* effect.c's init (asm) */
-void func_002F5690(int a, void *b, void *c, void *d); /* effect.c: draw the strips / quads (asm, VU0) */
+void func_002F5690(int a, void *b, void *c, void *d); /* effect.c: draw the strips / quads (VU0; a = camera) */
 
 #endif /* TU_002F3C20_H */
