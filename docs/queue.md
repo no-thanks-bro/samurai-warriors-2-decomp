@@ -277,7 +277,7 @@ Commit: `tools/commit_batch.sh staging 170 "<what>" staging/tu_002F9D10.c`
 below belong to round 2; they need no promotion and may be launched before the
 checkpoint when a harness slot is free (never more than two harness agents).
 
-### [ ] 172 | harness-only | the new unit tu_002ED2E0 from scratch (staging)
+### [x] 172 | harness-only | the new unit tu_002ED2E0 from scratch (staging)
 
 Needs nothing.
 
