@@ -108,6 +108,22 @@ Needs: 167 and 170 ticked.
 
 1. Promote `staging/tu_002F9D10.c` (batch 170) as a new C unit, as item 167 step 1
    (notes: `docs/notes/batch170.md`).
+   Decision (main session): the unit row is `tu_002F9D10,c,0x2F9D10-0x300360,,,` (no
+   data ranges — the C object emits no data). The four prototype conflicts with
+   StateConfig.c: one shared declaration if `tools/harness_all.py` and
+   `tools/check_parked.sh` show nothing moving, otherwise local ones. Then, as a
+   separate small step with the sha1 gate as the judge, correct `config/file_map.csv`:
+   split the unit's `.rodata` row where batch 170's notes put its real end (near
+   0x38FA30; the remainder becomes a row named after its start address, low
+   confidence, evidence "split off in batch 169, owners open") and end its `.sdata`
+   row at 0x39C288 (D_0039C288 belongs to tu_00300360). Skip the split, and say so
+   in the notes, if it does not build byte-identical at the first try.
+   Tool fix, if the budget allows (batch 170's finding): a macro used above its
+   `#define` compiles silently as a call to an undeclared function — make
+   `tools/mwcc_try.py` (and so the harness) warn when a compiled object references
+   an undefined `func_`-less symbol or an undeclared function (a compiler flag that
+   requires prototypes, if MWCC has one that does not change the code, or a check of
+   the object's undefined symbols against the known names).
 2. What batch 170 left of the unit under 0x400, smallest first, directly in the build;
    then its large functions as templates, smallest first (0x2FD460 0x580, 0x2FBC70
    0x690, 0x2FDD20 0x730, 0x2FB0F0 0x780, 0x2FE570 0x920, 0x2FF940 0xA20, 0x2F9D10
