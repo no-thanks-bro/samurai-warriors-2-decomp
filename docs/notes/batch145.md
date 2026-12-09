@@ -10,6 +10,8 @@ Queue item 145.
 - **Step 1 (C)**: **8 new C functions** of the nine joined ones - func_00332310 (static), 0x332390,
   0x3323D0, 0x3324E0, 0x332BF0, 0x332CF0, 0x332D30, 0x332DE0 (0x420 bytes); 57 of 65 C.
   Progress 37.070% (2533 functions), sha1 OK.
+- **Step 1 (templates)**: **0x335FE0** (0x720, the start of the sparks of a breaking object)
+  and **0x332500** (0x6F0, the spark update) MATCH; 59 of 65 C.
 - **0x3372D0** stays parked at 98.1% (one more run, 72 forms, nothing moved; its parked file no
   longer carries its own copy of func_00332310).
 
@@ -38,11 +40,27 @@ Queue item 145.
 | 0x332D30 | 0xB0 | 2 (1 + 5 forms) | the start of class D_00399000: `T33Tm *p` declared before `int i = *a` (i s0, p s1), `int n = k; if (k < 2) n = (u8)(k + 1);` - an int local holding a u8 value gives the original's `andi a2, a3, 0xFF` when it is passed to the u8 parameter of func_0024F2C0 (a u8 local: no andi, 86.0%) |
 | 0x332DE0 | 0x40 | 3 (1 + 4 + 7 forms) | the free of class D_00399000: `func_0024F2C0(w->f14, p->f08, *(volatile u8 *)&p->f0D);` - the volatile read of the last argument keeps it in the `jal` delay slot (every plain form loads a0 last, into the slot); an `(int)` first parameter did not move it |
 
+| 0x335FE0 | 0x720 | 4 | the spark start of class D_00398FE0 (one spark per entry of the model's hit list): `T33A50 a = {(T33Prm *)b};` with `b` the spark parameters (Blk = T33SpkPrm); **a hoisted pointer local** `pp = (T33Vec *)o + 3;` before the loop gives the loop-invariant register (fp) - as a plain expression in the loop MWCC rebuilds it; `func_002081B0(id, 7)` with `u16 id` **unmasked** - needs a u16 prototype (see the header note below) |
+| 0x332500 | 0x6F0 | 9 | the spark update (returns 1 when its time is out): two pointer pairs `pa` / `pb` by the kind `p->f6` (two switches), func_001FAED0's hit record and func_001FA780's ground probe on the stack; the impact strength **split in two locals** `e = p->f10 * (k * k); c = 1.0f - p->fC / m->f14; ... e * c` (one expression: 93.5%, `e *= c`: 97.3%); `top` computed **before** `g.f0 = &p->f20` (after: 97.5%); y0 read before the gravity add; the f32 locals declared `top, h, y0`; **the two angle wraps as a ternary macro** `T33_WRAP(a)` (vu0.h's inline wrap_h: 98.9% - its argument is loaded before the compare's constant, so the constant of the second wrap gets another register; every inline spelling, a volatile, a pointer local stayed at 98.9%) |
+
 Types: T33Tm got its real layout (next, f04 time, f08 the entry, f0C / f0D the old / new part
 number; 0x10); T33Spk moved to the top with its head (next, f4 id, f6 kind, f7, f8 the spark's
 parameters T33SpkPrm (f10 / f14), fC time, f10 / f14 / f18); new T33SpkPrm and the enum T33Bool.
 func_0024F2C0 (tu_0024EDC0, asm; batch 146 drafts it) is declared `void func_0024F2C0(O33 *o, int
 i, u8 k)` here.
+T33SpkPrm got its head (f0 gravity, f4 the spin's damping, f8 the bounce, fC the friction) and
+replaces the old `Blk` (`typedef T33SpkPrm Blk;`); T33Hit moved up to 0x332500 and got its result
+half (f18 flags as `union { u32 w; u8 b; }`, f20 the point and f30 the normal as `f32[4]`, so its
+alignment stays 4 and the parked 0x3376F0's frame is unchanged); new T33Gnd (func_001FA780's
+ground probe: f0 the point, f4 the kind, f10, f14 the height, f30 the normal); t33_fabs moved to
+the top of the file.
+
+**Header change (`include/types.h`)**: func_002081B0's declaration `u8 func_002081B0(int id, int
+k);` is now inside `#ifndef T_2081B0_U16`. 0x335FE0 passes its `u16 id` parameter without a mask
+(an int prototype adds `andi a0, a0, 0xFFFF`), StgTexture.c passes an int without a mask (a u16
+prototype adds the mask there). tu_00332E20 defines `T_2081B0_U16` before its includes and
+declares `u8 func_002081B0(u16 id, int k);` itself. harness_all: no unit changed; check_parked
+unchanged.
 
 ### Parked
 

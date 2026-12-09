@@ -689,8 +689,13 @@ u32 func_00196F70(void);                            /* tu_00196E60: number of st
 void func_00191550(int x);                          /* tu_00191540 (RelayCamera.c, Stage.c; batch 29) */
 void func_001FCFA0(Obj70 *o, int a);                /* StgTexture.c (asm) */
 /* tu_002081B0: byte k of object record id. The callee masks id to u16 (andi 0xFFFF), but
- * declared `int` here: StgTexture.c passes an `int id` without a mask. */
+ * declared `int` here: StgTexture.c passes an `int id` without a mask. A unit whose original
+ * saw `u16 id` (tu_00332E20 0x335FE0 passes a u16 parameter without a mask) defines
+ * T_2081B0_U16 before including this file and declares `u8 func_002081B0(u16 id, int k);`
+ * itself (batch 145). */
+#ifndef T_2081B0_U16
 u8 func_002081B0(int id, int k);
+#endif
 f32 func_00137080(f32 x, f32 z);                    /* atan2-like (DistantView.c, tu_00151020.c) */
 void *func_00169350(Chara *o, u8 k);                /* tu_00167600: matrix of o's part k (effect.c, tu_00151020.c; batch 40).
                                                        u8 since batch 119 (it passes a1 on to func_0014FBE0,

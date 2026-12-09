@@ -22,6 +22,7 @@
 
 #include "common.h"
 #include "macros.h"
+#define T_2081B0_U16     /* func_002081B0 takes a u16 id here (types.h) */
 #include "types.h"
 #include "vu0.h"
 
@@ -148,6 +149,13 @@ static inline f32 t33_max(f32 a, f32 b) {
     return r;
 }
 
+/* |x| as a volatile abs.s: the second operand's load stays after the first abs.s (0x334550) */
+static inline f32 t33_fabs(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
 typedef struct { T33Mat m; T33Vec f40; } T33Ent;        /* 0x50 */
 typedef struct { T33Vec scale; T33Ent e[1]; } T33Tbl;   /* .data 0x36E650 */
 extern T33Tbl D_0036E650;
@@ -159,6 +167,7 @@ static inline u32 t33_rand(void) {
 }
 
 extern T33Vec *func_002106B0(int id);
+u8 func_002081B0(u16 id, int k);   /* tu_002081B0 (asm); u16 here, int in types.h */
 extern void func_002065B0(T33Mat *, u16, T33Mat *, f32);
 int func_0024F210(O33 *o, int i);
 void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 */
@@ -169,8 +178,23 @@ static f32 func_00332310(f32 lo, f32 hi) {
     return lo + (hi - lo) * (f32)t33_rand() / 65535.0f;
 }
 
-/* the parameters of a spark (T33A50.f0 of class D_00398FE0) */
-typedef struct { u8 pad[0x10]; f32 f10; f32 f14; } T33SpkPrm;
+/* the parameter block of a spark (T33A50.f0 of class D_00398FE0; the blocks D_00399180 ..
+   of func_00335FE0, 0x40 each) */
+typedef struct {
+    f32 f0;             /* 0x00 gravity */
+    f32 f4;             /* 0x04 the spin's damping */
+    f32 f8;             /* 0x08 the bounce */
+    f32 fC;             /* 0x0C the friction */
+    f32 f10;            /* 0x10 */
+    f32 f14;            /* 0x14 life time; the speed of a spark */
+    u8 pad18[8];
+    f32 f20;            /* 0x20 */
+    f32 f24;            /* 0x24 the spread across the hit */
+    f32 f28;            /* 0x28 */
+    f32 f2C;            /* 0x2C the drop of the speed */
+    f32 f30;            /* 0x30 the spin */
+    u8 pad34[0xC];
+} T33SpkPrm;
 
 /* a spark of class D_00398FE0 (D_005EFB30[0x80], 0x60; free list D_0039C7EC) */
 typedef struct T33Spk {
@@ -189,6 +213,36 @@ typedef struct T33Spk {
     T33Vec f40;
     T33Vec f50;
 } T33Spk;
+
+/* func_001FAED0's hit record (StgTexture.c; types.h's SecHit is 0x30, the callbacks keep a
+   0x40-byte one on the stack): two point pointers (from, to), the character, radius, height;
+   the result: f18 the flags (bit 0x4000; the low byte = hit), f20 the point, f30 the normal */
+typedef struct {
+    void *f0;           /* 0x00 */
+    void *f4;           /* 0x04 */
+    void *f8;           /* 0x08 */
+    f32 fC;             /* 0x0C */
+    f32 f10;            /* 0x10 */
+    u8 pad14[4];
+    union { u32 w; u8 b; } f18;     /* 0x18 */
+    u8 pad1C[4];
+    f32 f20[4];         /* 0x20 */
+    f32 f30[4];         /* 0x30 */
+} T33Hit;
+void func_001FAED0(T33Hit *s, int c);
+
+/* the ground probe of func_001FA780 (SecretsScene.c's HitObj, ItemModel.c's ImGnd; 0x40) */
+typedef struct {
+    void *f0;           /* 0x00 the point */
+    u8 f4;              /* 0x04 the ground kind */
+    u8 pad5[0xB];
+    f32 f10;            /* 0x10 */
+    f32 f14;            /* 0x14 the ground height */
+    u8 pad18[0x18];
+    f32 f30[4];         /* 0x30 the ground normal */
+} T33Gnd;
+void func_001FA780(T33Gnd *g);                  /* SecretsScene.c */
+void func_003003E0(int kind, T33Vec *pos, f32 e);   /* tu_00300360.c: the impact effect */
 
 extern T33Spk *D_0039C7EC;          /* .sbss */
 extern T33Spk D_005EFB30[0x80];     /* .bss */
@@ -245,7 +299,134 @@ void func_003324E0(T33Own *w) {
     D_0039C7EC = p;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00332500);
+/* the angle wrap to -pi..pi as an expression (vu0.h's wrap_h is an inline): the compare's
+   constant is built before the angle is loaded (0x332500's second wrap; the inline gives
+   another register for the constant) */
+#define T33_WRAP(a) ((3.1415927f < (a)) ? (a) - 6.2831855f : ((-3.1415927f >= (a)) ? 6.2831855f + (a) : (a)))
+
+//@ func_00332500 0x332500
+int func_00332500(T33Own *w, f32 dt) {
+    f32 *pa[2];
+    f32 *pb[2];
+    T33Vec sv;
+    T33Hit s;
+    T33Gnd g;
+    T33Vec q;
+    T33Vec b;
+    T33Vec a;
+    T33Vec n;
+    T33Spk *p = w->f10;
+    T33SpkPrm *m = p->f8;
+    int hit;
+    f32 top;
+    f32 h;
+    f32 y0;
+    p->fC += dt;
+    if (!(p->fC < m->f14)) {
+        return 1;
+    }
+    hit = 0;
+    switch (p->f6) {
+    case 0:
+        pa[0] = &p->f30.x;
+        pa[1] = &p->f30.y;
+        break;
+    case 1:
+        pa[0] = &p->f30.z;
+        pa[1] = &p->f30.y;
+        break;
+    }
+    switch (p->f6) {
+    case 0:
+        pb[0] = &p->f50.x;
+        pb[1] = &p->f50.y;
+        break;
+    case 1:
+        pb[0] = &p->f50.z;
+        pb[1] = &p->f50.y;
+        break;
+    }
+    vu0CopyVector(&n, (void *)0x700000C0);
+    y0 = p->f20.y;
+    p->f40.y += m->f0 * dt;
+    vu0ScaleVectorXYZ(&sv, &p->f40, dt);
+    vu0AddVector(&b, &p->f20, &sv);
+    vu0CopyVector(&a, &p->f20);
+    a.y += p->f14;
+    b.y += p->f14;
+    {
+        f32 sn;
+        f32 cs;
+        vu0Micro20(*pa[0], &sn, &cs);
+        q.z = p->f14 * cs;
+        q.x = p->f18 * sn;
+    }
+    {
+        f32 dd = vu0DistanceXZ(&q, (void *)0x700000C0);
+        s.f4 = &b;
+        s.f0 = &a;
+        s.f8 = NULL;
+        s.fC = dd;
+        s.f10 = 2.0f * p->f14;
+    }
+    func_001FAED0(&s, 0);
+    if (p->f7 == 1 || !(s.f18.w & 0x4000)) {
+        if (s.f18.b != 0) {
+            hit = 1;
+            vu0AddVector(&n, &n, s.f30);
+            vu0CopyVector(&p->f20, s.f20);
+        } else {
+            vu0CopyVector(&p->f20, &b);
+        }
+        p->f20.y -= p->f14;
+        p->f7 = 1;
+    } else {
+        vu0ScaleVectorXYZ(&p->f40, &p->f40, -1.0f);
+        p->f7 = 1;
+    }
+    vu0ScaleVectorXYZ(&p->f50, &p->f50, 1.0f - m->f4 * dt);
+    *pa[0] += 3.1415927f * (*pb[0] * dt) / 180.0f;
+    *pa[1] += 3.1415927f * (*pb[1] * dt) / 180.0f;
+    *pa[0] = T33_WRAP(*pa[0]);
+    *pa[1] = T33_WRAP(*pa[1]);
+    h = p->f14 * t33_fabs(vu0Micro10(*pa[0]));
+    top = 10.0f + (p->f20.y + h);
+    g.f0 = &p->f20;
+    func_001FA780(&g);
+    if (y0 < g.f14 && g.f14 <= top) {
+        T33Vec v;
+        f32 k = (top - y0) / dt;
+        f32 e = p->f10 * (k * k);
+        f32 c = 1.0f - p->fC / m->f14;
+        vu0CopyVector(&v, &p->f20);
+        v.y = g.f14;
+        func_003003E0(g.f4, &v, e * c);
+    }
+    if (!(top < g.f10)) {
+        hit = 1;
+        vu0AddVector(&n, &n, g.f30);
+        p->f20.y = g.f10 - h - 10.0f;
+    }
+    if (hit) {
+        T33Vec u;
+        T33Vec t;
+        f32 d2 = vu0Distance2(&n, (void *)0x700000C0);
+        f32 ip = vu0InnerProduct(&n, &p->f40);
+        vu0ScaleVector(&u, &n, ip / d2);
+        vu0SubVector(&t, &p->f40, &u);
+        vu0ScaleVector(&u, &u, -m->f8);
+        vu0ScaleVector(&t, &t, m->fC);
+        vu0AddVector(&p->f40, &t, &u);
+        *pb[0] *= 0.3f;
+        *pb[1] *= 0.5f;
+        if (0.0f < *pa[0]) {
+            *pb[0] += 500.0f * (1.5707964f - *pa[0]);
+        } else {
+            *pb[0] -= 500.0f * (1.5707964f + *pa[0]);
+        }
+    }
+    return 0;
+}
 
 //@ func_00332BF0 0x332BF0
 void func_00332BF0(T33Own *w) {
@@ -882,12 +1063,6 @@ extern void **const D_0039909C;     /* .rodata: the body's callbacks */
 extern const f32 D_00399090;        /* .rodata: the gravity (D_00399090 .. 0x39909C: a T33Prm) */
 
 /* |x| (volatile: the second operand's lwc1 stays after the first abs.s) */
-static inline f32 t33_fabs(f32 x) {
-    f32 r;
-    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
-    return r;
-}
-
 /* the start of class D_00399070 (a T33Gate from the free list D_0039C7DC): the wing turns about
    the object's x or z axis, the one the hit's origin is less in line with (in the object's
    space, from the pivot); the entries in front of the hit plane and above the target fly off
@@ -1379,16 +1554,115 @@ int func_00335F90(T33Own *w, f32 dt) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335FE0);
+extern u8 D_00398FE0[];             /* .rodata class: a spark (func_003323D0 ...) */
 
-typedef struct { int a[8]; } Blk;
+/* a random value -1..1 in 1/180 steps */
+static inline f32 t33_sgn(void) {
+    return 2.0f * ((f32)(t33_rand() % 361) / 360.0f) - 1.0f;
+}
+
+/* sparks from every entry of the object's record, thrown away from the hit point v across the
+   object (block b: speed f14, spread f24, push f20 / f28, drop f2C, spin f30); the T33_START
+   family below calls it. pp (the position row) is a local set once: as an expression in the
+   loop MWCC recomputes it and fp is not used */
+//@ func_00335FE0 0x335fe0
+void func_00335FE0(T33SpkPrm *b, O33 *o, void *v, u16 id) {
+    T33A50 a = {(T33Prm *)b};
+    f32 *p[2];
+    T33Vec d;
+    T33Vec u;
+    T33Vec w;
+    T33Vec nn;
+    T33Vec c;
+    T33Vec vv;
+    T33Vec f;
+    T33Vec ev;
+    T33Vec dv;
+    T33Vec cv;
+    T33BoxP *h0;
+    Rec2081F0 *h;
+    u16 *e;
+    T33Spk *r;
+    u32 i;
+    int n;
+    int m;
+    f32 s;
+    u8 k;
+    T33Vec *pp;
+    k = func_002081B0(id, 7);
+    m = k == 0 ? 40 : k - 1;
+    h0 = func_002081F0(o->f54);
+    h = func_002081F0(id);
+    s = o->f50;
+    pp = (T33Vec *)o + 3;
+    vu0SubVector(&d, &h0->hi, &h0->lo);
+    vu0InterVector(&c, &h0->hi, &h0->lo, 0.5f);
+    vu0ApplyMatrix(&c, o, &c);
+    vu0SubVector(&nn, &c, v);
+    nn.y = 0.0f;
+    vu0Normalize(&u, &nn);
+    vu0OuterProduct(&w, (void *)0x70000010, &u);
+    vu0Normalize(&w, &w);
+    n = h->f4;
+    e = h->e;
+    for (i = 0; i < n; i++, e = func_002082B0(e)) {
+        a.f4 = e;
+        r = (T33Spk *)func_0024EB20(o, D_00398FE0, &a);
+        if (r != NULL) {
+            f32 x;
+            f32 ip1;
+            f32 ip2;
+            vu0ApplyMatrix(&r->f20, o, (u8 *)e + 0x10);
+            vu0ScaleVector(&r->f30, (void *)0x70000010, s);
+            vv.x = t33_sgn();
+            vv.y = t33_sgn();
+            vv.z = t33_sgn();
+            vv.w = 0.0f;
+            vu0ScaleVector(&r->f40, &vv, b->f14);
+            r->f40.y -= b->f2C;
+            vu0SubVector(&ev, &r->f20, pp);
+            x = func_00332310(-b->f24, b->f24);
+            vu0ScaleVector(&dv, &w, x);
+            ip1 = vu0InnerProduct(&ev, &w);
+            ip2 = vu0InnerProduct(&d, &w);
+            vu0ScaleVector(&cv, &w, 2.0f * b->f20 * ip1 / t33_fabs(ip2));
+            vu0AddVector(&f, &u, &dv);
+            vu0AddVector(&f, &f, &cv);
+            vu0Normalize(&f, &f);
+            vu0ScaleVectorXYZ(&vv, &f, b->f28);
+            vu0AddVector(&r->f40, &r->f40, &vv);
+            r->f30.x = 0.0f;
+            r->f30.y = s;
+            r->f30.z = 0.0f;
+            r->f30.w = 0.0f;
+            vu0CopyVector(&vv, (void *)0x700000C0);
+            switch (r->f6) {
+            case 0:
+                p[0] = &vv.x;
+                p[1] = &vv.y;
+                break;
+            case 1:
+                p[0] = &vv.z;
+                p[1] = &vv.y;
+                break;
+            }
+            *p[0] = t33_sgn();
+            *p[1] = t33_sgn();
+            vu0ScaleVector(&r->f50, &vv, b->f30);
+            if (m < 40) {
+                r->f10 = 0.0f;
+            }
+        }
+    }
+}
+
+typedef T33SpkPrm Blk;
 extern Blk D_00399180;
 extern Blk D_003991C0;
 extern Blk D_00399200;
 extern Blk D_00399240;
 extern Blk D_00399280;
 extern Blk D_003992C0;
-extern void func_00335FE0(Blk *, O33 *, void *, u16);
 
 /* start a part task with the parameter block tb (b and d are not used) */
 #define T33_START(name, tb) void name(O33 *o, int b, void *v, int d, u16 id) { func_00335FE0(&tb, o, v, id); }
@@ -1425,13 +1699,6 @@ void func_00336860(O33 *o, int b, void *v, int d, u16 id) {
 
 extern T33A50 D_0039C2D8;           /* .sdata: the argument of class D_00398FE0 (prm, entry) */
 extern f32 D_00399324[];            /* .rodata (an array: a plain f32 is read through gp) */
-extern u8 D_00398FE0[];             /* .rodata class: a spark (func_003323D0 ...) */
-
-/* a random value -1..1 in 1/180 steps */
-static inline f32 t33_sgn(void) {
-    return 2.0f * ((f32)(t33_rand() % 361) / 360.0f) - 1.0f;
-}
-
 /* sparks from every entry of the object's record (count limit: func_002081B0(id, 7) - 1) */
 //@ func_003368A0 0x3368a0
 void func_003368A0(O33 *o) {
@@ -1581,10 +1848,6 @@ void func_00336F40(O33 *o) {
 /* PARKED: nonmatching/tu_00332E20/func_003372D0.c (98.1%: the FPRs of the first length test; batches 143 / 145) */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003372D0);
 
-/* func_001FAED0's hit record (StgTexture.c; types.h's SecHit is 0x30, the callbacks below keep
-   a 0x40-byte one on the stack): two point pointers, the character, radius, height */
-typedef struct { void *f0; void *f4; void *f8; f32 fC; f32 f10; u8 pad14[0x2C]; } T33Hit;
-void func_001FAED0(T33Hit *s, int c);
 
 /* func_003376F0: NON-MATCHING (97.9%, o->f54 loaded into v0 and copied into a0 in the delay slot), best attempt in nonmatching/tu_00332E20/func_003376F0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003376F0);
