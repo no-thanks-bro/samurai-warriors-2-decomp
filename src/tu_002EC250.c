@@ -17,6 +17,7 @@
 #include "types.h"          /* QVec, func_00118950 */
 #include "model.h"          /* Model, ModelInst, ModelInst2, func_001499F0 */
 #include "vu0.h"            /* vu0UnitMatrix, vu0Micro50, vu0MulMatrix, vu0CopyMatrix */
+#include "HorseModel.h"     /* func_002F3990 / 3AD0 / 3B40 / 3BC0 (batch 163) */
 
 /* ---- types ---- */
 
@@ -157,10 +158,6 @@ void func_0014D760(T2ecMi *p, int flag);                /* tu_00147B30.c */
 void func_0014DA90(T2ecMi *p);                          /* tu_00147B30.c */
 void func_0014DD70(T2ecMi *p, T2ecAnm *a, f32 t);       /* tu_00147B30.c */
 void func_0014F490(T2ecMi *p);                          /* tu_00147B30.c */
-int func_002F3990(int i);                               /* HorseModel.c (u8 there) */
-void func_002F3AD0(ModelInst **m);                      /* tu_002F3AD0 (asm) */
-void func_002F3B40(void *o, int k);                     /* tu_002F3AD0 (asm) */
-void func_002F3BC0(ModelInst **m);                      /* tu_002F3AD0 (asm) */
 
 /* ---- helpers ---- */
 

@@ -69,8 +69,8 @@ void func_0014D930(ModelInst2 *p, int flag, int n);
 
 /* Model resource object, 0xA0 bytes [I, from the stores of func_001480E0: +0x00 file,
  * +0x04 ptr, +0x08..0x0F u16 x4, +0x10 u32[16], +0x50 u32[16], (+0x90 u64 texture handle,
- * ModelManager's MdlRes.tex), +0x98/+0x99 u8]. HorseModel.c passes the start of its
- * 0x4060-byte block, ModelManager.c MdlRes+0x10; no shared type yet, hence void *. */
+ * ModelManager's MdlRes.tex), +0x98/+0x99 u8]. HorseModel.c passes its 0xA0-byte block
+ * D_005E0AE0 (batch 163), ModelManager.c MdlRes+0x10; no shared type yet, hence void *. */
 void func_001480D0(void *obj);                              /* reset (two words) */
 void func_001480E0(void *file, void *obj, int vram, int cbp); /* set up from a loaded file */
 

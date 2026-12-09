@@ -1,5 +1,6 @@
-/* tu_002F3C20: staging file (batch 160), written from scratch. The file map's row
-   0x2F3C20-0x2F5C40 (21 functions); boundary: docs/notes/batch160.md, "Unit boundary".
+/* tu_002F3C20 (0x2F3C20-0x2F5C40, 21 functions): written from scratch as a staging file
+   (batch 160), promoted in batch 163. Boundary: docs/notes/batch160.md, "Unit boundary" (its
+   .bss starts at 0x5E0B80 since batch 163).
 
    The stage-part effects: a pool of 255 records D_005E0B80[] (0x40 each) that other units
    start with func_002F4F20 (kind 0..0x27, position, direction vector, height offset) and drive
@@ -17,13 +18,15 @@
    byte (negate the height), D_0038F840 effect flags; jtbl_0038F8E0 is func_002F3C20's switch.
 
    Parked: func_002F3C20 (81.6%), func_002F4000 (22.8%), func_002F4DD0 (MATCH once the other two
-   are static C above it), staging/nonmatching/tu_002F3C20/. func_002F5690 (VU0) not started. */
+   are static C above it), nonmatching/tu_002F3C20/. func_002F5690 (VU0) not started. */
 
 #include "common.h"
 #include "types.h"          /* QVec, Chara (D_00484350), Info64 / stg_cur, Rec240 (D_004C4130), D_0039C4C0 */
 #include "macros.h"         /* SPR */
 #include "effect.h"         /* func_001CE5A0 / func_001CE720 / func_001D2E10 */
 #include "vu0.h"
+#include "tu_002E9440.h"    /* func_002EAB30 */
+#include "tu_002F3C20.h"
 
 /* ---- types ---- */
 
@@ -124,7 +127,6 @@ extern u64 D_00368C00;              /* .data GS word */
 
 u32 *func_001D1480(u32 *p, T2F3Fx *n, int r, f32 t);    /* effect.c (asm) */
 void func_001CF670(T2F3Fx *o);                          /* effect.c */
-void func_002EAB30(u32 obj, int se);                    /* tu_002E9440 */
 u32 func_00100FB0(void);
 
 /* ---- helpers ---- */
@@ -175,9 +177,11 @@ static inline f32 t2f3_max(f32 a, f32 b) {
 
 /* ---- code ---- */
 
-/* func_002F3C20: asm -- PARKED 81.6% (colours of the hoisted float constants), staging/nonmatching/tu_002F3C20/func_002F3C20.c */
+/* func_002F3C20: NON-MATCHING (81.6% (colours of the hoisted float constants)), best attempt in nonmatching/tu_002F3C20/func_002F3C20.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F3C20);
 
-/* func_002F4000: asm -- PARKED 22.8% (wrong structure: memory-resident position locals), staging/nonmatching/tu_002F3C20/func_002F4000.c */
+/* func_002F4000: NON-MATCHING (22.8% (wrong structure: memory-resident position locals)), best attempt in nonmatching/tu_002F3C20/func_002F4000.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F4000);
 
 //@ func_002F42B0 0x2f42b0
 static u32 *func_002F42B0(u32 *p) {
@@ -409,7 +413,8 @@ void func_002F4AF0(T2F3Rec *r, int f, int on, f32 t) {
     }
 }
 
-/* func_002F4DD0: asm -- PARKED, MATCH once func_002F3C20 / func_002F4000 are static C above it (v0 kept free), staging/nonmatching/tu_002F3C20/func_002F4DD0.c */
+/* func_002F4DD0: NON-MATCHING (MATCH once func_002F3C20 / func_002F4000 are static C above it: v0 kept free), best attempt in nonmatching/tu_002F3C20/func_002F4DD0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F4DD0);
 
 //@ func_002F4F20 0x2f4f20
 int func_002F4F20(int k, QVec *pos, QVec *dir, f32 y) {
@@ -589,7 +594,7 @@ void func_002F53D0(void) {
 }
 
 //@ func_002F5560 0x2f5560
-void func_002F5560(int c, T2F3Fog *b) {
+void func_002F5560(int c, void *b) {
     u64 mask = 0;
     u32 *p = SPR(u32 *, 0x158);
     u32 i;
@@ -607,4 +612,4 @@ void func_002F5560(int c, T2F3Fog *b) {
     SPR(u32 *, 0x158) = p;
 }
 
-/* func_002F5690: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002F3C20", func_002F5690);

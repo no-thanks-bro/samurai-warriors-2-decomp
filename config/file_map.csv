@@ -300,8 +300,7 @@ start,end,section,compiler,name,confidence,evidence
 0x002EC250,0x002ECBE0,.text,mwcc,tu_002EC250,low,start: next to functions with no bonding evidence; end: low; 16 funcs
 0x002ECBE0,0x002ED2E0,.text,mwcc,tu_002ECBE0,low,start: next to functions with no bonding evidence; end: medium; 6 funcs
 0x002ED2E0,0x002F3750,.text,mwcc,tu_002ED2E0,medium,start: gap between two bonded units; end: medium; 30 funcs
-0x002F3750,0x002F3AD0,.text,mwcc,HorseModel.c,low,start: gap between two bonded units; end: low; 5 funcs; __FILE__ HorseModel.c
-0x002F3AD0,0x002F3C20,.text,mwcc,tu_002F3AD0,low,start: next to functions with no bonding evidence; end: low; 4 funcs
+0x002F3750,0x002F3C20,.text,mwcc,HorseModel.c,low,"joined by hand in batch 163: the row tu_002F3AD0 (0x2F3AD0-0x2F3C20, 4 funcs) is its tail (docs/notes/batch160.md section Unit boundary: func_002F3B40 uses its .bss D_005E0AE0, func_002F3B80 calls its func_002F3990); 9 funcs; __FILE__ HorseModel.c"
 0x002F3C20,0x002F5C40,.text,mwcc,tu_002F3C20,low,start: next to functions with no bonding evidence; end: medium; 21 funcs
 0x002F5C40,0x002F75C0,.text,mwcc,tu_002F5C40,medium,start: gap between two bonded units; end: medium; 21 funcs
 0x002F75C0,0x002F9D10,.text,mwcc,tu_002F75C0,medium,start: gap between two bonded units; end: medium; 21 funcs
@@ -813,8 +812,8 @@ start,end,section,compiler,name,confidence,evidence
 0x005CEBB0,0x005CFB10,.bss,mwcc,FlagModel.c,low,2 unit-private items in monotone chain
 0x005CFB10,0x005D2E10,.bss,mwcc,tu_002ECBE0,low,1 unit-private items in monotone chain
 0x005D2E10,0x005D3010,.bss,mwcc,tu_002ED2E0,medium,88 unit-private items in monotone chain
-0x005D3010,0x005E4B40,.bss,mwcc,HorseModel.c,medium,3 unit-private items in monotone chain
-0x005E4B40,0x005E7100,.bss,mwcc,tu_002F3C20,low,4 unit-private items in monotone chain
+0x005D3010,0x005E0B80,.bss,mwcc,HorseModel.c,medium,3 unit-private items in monotone chain; end moved from 0x5E4B40 to 0x5E0B80 in batch 163 (D_005E0B80 is tu_002F3C20's)
+0x005E0B80,0x005E7100,.bss,mwcc,tu_002F3C20,low,4 unit-private items in monotone chain; start moved from 0x5E4B40 to 0x5E0B80 in batch 163 (its effect records D_005E0B80; docs/notes/batch160.md)
 0x005E7100,0x005E7BD0,.bss,mwcc,tu_002F9D10,medium,240 unit-private items in monotone chain; end moved from 0x5EBF10 to 0x5E7BD0 in batch 107 (the tail is tu_00300360's)
 0x005E7BD0,0x005EC590,.bss,mwcc,tu_00300360,medium,batch 107: tu_00300360's .bss (rows of the merged units joined)
 0x005EC590,0x005EC5DC,.bss,mwcc,tu_0030C0C0,low,4 unit-private items in monotone chain

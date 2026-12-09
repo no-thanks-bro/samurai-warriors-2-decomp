@@ -56,6 +56,7 @@
 #include "StgAmbient.h"     /* D_0058E1A0, func_00220B60 / C90 / D10 */
 #include "tu_0024EDC0.h"    /* func_0024EC30, func_0024FA50, func_002504A0 / 4C0 (batch 147) */
 #include "tu_002E9440.h"    /* func_002E9E20 / 9ED0 (batch 155) */
+#include "tu_002F3C20.h"    /* func_002F5020 / 50B0 / 5340 (batch 163) */
 
 /* ---- types ---- */
 
@@ -535,7 +536,6 @@ void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* Stage (a
 void func_002065B0(void *o, int id, void *m, f32 t);                /* tu_00332E20.c's declaration */
 void func_00208390(void *m, u16 *e);                                /* StgTexture.c's declaration */
 QVec *func_002106B0(int id);                                        /* tu_00332E20.c: a vector pair */
-void func_002F50B0(int id, int mode, f32 t);
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */
 u32 func_00210670(int id);                  /* tu_00210220 (asm); StgTexture.c's declaration */
@@ -556,8 +556,6 @@ void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) */
 void func_003006E0(void *a, void *b, QVec *q);     /* this unit (front) */
 int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190F10 (asm): the cell has a bit of mask */
 int func_001910F0(u8 *out, u8 *cell);       /* tu_00190F10 (asm): grid zone and cell of a cell */
-void func_002F5020(u32 k, int mode);        /* tu_002F3C20 (asm; switch on (u8)mode) */
-void func_002F5340(u32 k);                  /* tu_002F3C20 (asm) */
 void *func_00210650(int id);                /* tu_00210220 (asm); StgTexture.c's declaration */
 void func_002DCC20(Rec0F0 *r, u32 t);       /* tu_002DC670 (asm): camera shake */
 /* ObjAction.c */

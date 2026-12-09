@@ -25,6 +25,7 @@
 #include "tu_00196E60.h"    /* func_00197370, func_001973E0 */
 #include "ModelManager.h"   /* D_00515060, func_001C5A30 / 0x1C5A80 / 0x1C5AD0 / 0x1C5B20 */
 #include "tu_001E2F60.h"    /* the unit's own functions other units call */
+#include "HorseModel.h"     /* func_002F3990 / 39B0 / 3AD0 / 3B40 (batch 163) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct Obj1E8 { u8 pad[0x10]; Vec f10; } Obj1E8;
@@ -242,10 +243,6 @@ extern E2Cmd D_003690D0[8];         /* .data */
 u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);  /* tu_001DE8B0 (asm): read one argument */
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 u16 func_00216B70(int i);                           /* ev_config.c */
-int func_002F3990(int i);                           /* HorseModel.c */
-void func_002F39B0(int type, ModelInst **out);      /* HorseModel.c */
-void func_002F3AD0(ModelInst **m);                  /* tu_002F3AD0 (asm) */
-void func_002F3B40(void *o, int k);                 /* tu_002F3AD0 (asm) */
 void func_003498E0(E2Obj *o);                       /* (asm) */
 void func_00349C10(E2Obj *o);                       /* (asm) */
 E2Wp *func_0016BFA0(int i);                         /* Weapon.c */

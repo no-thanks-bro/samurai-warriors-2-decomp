@@ -8,6 +8,7 @@
 #include "ModelManager.h"
 #include "macros.h"
 #include "Weapon.h"      /* func_0016BEF0 / func_0016BF20 (batch 83) */
+#include "HorseModel.h"  /* func_002F3B80 (batch 163) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -567,7 +568,6 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178CC0);
 void func_00150080(void *cam);
 void func_001501D0(void);
 void func_001504B0(int n);
-void func_002F3B80(Chara *c);
 void func_00168AD0(Chara *c, int k);
 
 //@ func_001798F0 0x1798f0

@@ -1,6 +1,6 @@
 /* func_002F4000 (0x2F4000, 0x2B0, tu_002F3C20) - PARKED, batch 160. 14.1% (199 bad, 168 / 170);
  * 22.8% with `#pragma dead_code off` (pragma sweep, core set).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002F3C20.c --variants staging/nonmatching/tu_002F3C20/func_002F4000.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002F3C20.c --variants nonmatching/tu_002F3C20/func_002F4000.c
  * Builds the four 6-vertex strips D_005E63E0 (GIF tag 0x303E400000008006 / 0x412): colour 0x40 /
  * 0x4C / 0x60, alpha 128 * (0.05 + (0.025 - (rand % 5) / 100)) for vertices 0, 2, 4, 5 (a switch:
  * the compare chain runs 5, 4, 2, 0) and 128 * (0.1 + ...) for 1, 3; then fixed st, and positions

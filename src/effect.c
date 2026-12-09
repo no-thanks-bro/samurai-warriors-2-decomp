@@ -9,6 +9,7 @@
 #include "tu_00257480.h" /* func_00257940 / 8710 / 8760 / 88C0 / 8940, batch 99 */
 #include "tu_00234E40.h" /* func_002359A0 / 5C00 / 5C60 / 5E60 / 6320 / 6560, batch 101 */
 #include "tu_00258A10.h" /* func_0025C1A0, batch 131 */
+#include "tu_002F3C20.h" /* func_002F4DD0 / 5290 / 53D0 / 5560 / 5690, batch 163 */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
@@ -178,7 +179,6 @@ void func_00210E40(void);
 void func_00222F60(void);
 void func_002ECBE0(void);
 void func_00249C70(void);
-void func_002F4DD0(void);
 void func_00352B50(void);
 void func_0034AB30(void);  /* called in a row by func_001CFA50 */
 void func_002118E0(void);
@@ -196,7 +196,6 @@ u32 *func_002ED0E0(u32 *p, FxView *v, int idx, f32 f);
 void func_001D1D90(Fx55F3A0 *p);  /* pool frees, defined below (FxNodeA / FxNodeB records) */
 void func_001D1E70(Fx526730 *p);
 void func_00352E70(void);
-void func_002F53D0(void);
 void func_001CCD70(void);  /* draws the group selected by SPR 0xD60 (func_001CD4E0) */
 void func_001CCEA0(void);  /* one per D_0039C564 mode (func_001CF320) */
 void func_001CD000(void);
@@ -223,7 +222,6 @@ u32 *func_001D31E0(u32 *p, u32 *q);
 u32 *func_001D3210(u32 *p);
 void func_001D1B20(Fx579BA0 *p);
 void func_001D1BF0(Fx5765A0 *p);
-void func_002F5290(u32 k);  /* releases FxN1.f100 unless >= 0xFF (func_001C7890) */
 extern FxN1 *D_00524CC0[];  /* .bss, 5 slots; func_001C7890 clears the one holding the node */
 extern void *D_0057E1C0[];  /* .bss, 0x17E effect resources (func_001C6780 fills, 1CDAA0 reads) */
 extern int *D_003683F0[];   /* .data, 0x17E: alias index per resource or NULL (func_001C6780) */
@@ -273,13 +271,11 @@ extern int D_0039C0BC;
 extern f32 D_0039C0C0;
 extern f32 D_0039C0C4;
 extern u8 D_00524F20[];  /* .bss, right after D_00524CE0 (func_001D0C00) */
-void func_002F5560(int a, void *b);
 extern int D_0057EA10[];  /* .bss, per-group words (groups 0, 1, 3, 9, 13; func_001D0AE0) */
 extern int D_0057EA14[];
 extern int D_0057EA1C[];
 extern int D_0057EA34[];
 extern int D_0057EA44[];
-void func_002F5690(int a, void *b, void *c, void *d);
 extern u8 D_0035BFD0[];  /* vu1 microcode blocks sent by DMA call tags */
 extern u8 D_0035CD00[];  /* (func_001D3230) */
 extern u8 D_0035C9F0[];

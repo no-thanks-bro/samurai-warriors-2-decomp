@@ -306,6 +306,8 @@ Shared declarations go to `include/`:
 | `include/MotionManager.h` | (batch 26) the effect object `Eff` (0xC0) + pool `D_004BD2F0[]` + `Eff *func_001776A0(void)` (tu_00151020.c), the flag bytes `Flags4C4360 D_004C4360` / `D_004C45A0` (SecretsScene.c); batch 46: `void func_0017AD60(void)` (ModelSugo6.c); batch 56: `int func_0017ADF0(int i, int b, int w)` / `int func_0017AEF0(int i)` (SceneTitle.c, moved from MotionManager.c's local list); batch 60: `func_00177A20`, `func_00177C30`, `func_00178CC0(int)` (asm), `func_00179AD0` (RelayCamera.c, StateBattle.c); batch 67: the camera as an incomplete type, `typedef struct MmCam MmCam;` (the layout stays in MotionManager.c as `struct MmCam {...}`) and `func_00179EC0(MmCam *)` / `func_0017A020(MmCam *, int)` / `func_0017A1F0(MmCam *)` - the old conflict (`Camera *` in RelayCamera.c, `void *` in PartsSugo6.c / effect.c / StateBattle.c) is closed by casts at the calls (`(MmCam *)&D_005F31A0`, `(MmCam *)s`, `(MmCam *)D_00524CE0`, `(MmCam *)&D_004C4130[k]`; same code); `func_001769A0(int)` / `func_00177CB0(f32)` / `func_00178440` (asm), `func_00178CA0` / `func_001798F0` / `func_001799A0(int)` (StateBattle.c) |
 | `include/vu0.h` | the game's VU0 inline helpers (section 7), and at the end the EE FPU helper `fabs_bits` (fabs through fixed `$t1/$t2`, batch 18), the angle wrap `wrap_h` (plain C, batch 26), then the statement macro `VU0_DISTANCE2XZ(r, a, b)` (batch 20: for use inside inline wrappers); batch 83: `vu0Distance2XY` (next to vu0Distance2XZ; Weapon.c) |
 | `include/Weapon.h` | (batch 83, new; Weapon.c includes it) `func_0016BEF0` / `func_0016BF20` (MotionManager.c), `int func_0016BFF0(int k, int wait)` / `int func_0016C0A0(int k, int fmt, int area)` (SceneTitle.c had `void` copies; it ignores the results - same code). Also batch 83, `ModelManager.h` now includes `model.h` and has `MDL_NUM_SLOTS`, `extern Model D_00515060[]`, `func_001C50C0` / `func_001C5200` / `ModelInst *func_001C5A30` / `ModelInst2 *func_001C5A80` (moved from ModelManager.c's own list; Weapon.c) |
+| `include/tu_002F3C20.h` | (batch 163, new; tu_002F3C20.c includes it, includes `common.h` / `types.h`) the fog / effect-slot functions other units call: `int func_002F4F20(int k, QVec *, QVec *, f32 y)`, `func_002F5020(u32 k, int mode)`, `func_002F50B0(u32 id, int mode, f32 t)`, `func_002F5290`, `int func_002F5310`, `func_002F5340`, `func_002F53D0`, `func_002F5560(int c, void *b)`, `func_002F4DD0` / `func_002F5690` (asm). effect.c, tu_0024EDC0.c, tu_00300360.c and tu_00332E20.c dropped their local copies |
+| `include/HorseModel.h` (batch 163) | now also `int func_002F3990(int)` (an **int** return: the callers pass it on without `andi`; the definition was `u8`), `func_002F39B0(int, ModelInst **)`, `func_002F3AD0` / `func_002F3BC0(ModelInst **)`, `func_002F3B40(void *o, int k)`, `func_002F3B80(Chara *)`; includes `types.h` / `model.h`. MotionManager.c, tu_001E2F60.c and tu_002EC250.c include it instead of local copies. `types.h` Chara got `void *f130` (0x130, the model resource object) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -4818,6 +4820,30 @@ figure (T2ecObj, 0x270, the head of ModelSugo6.c's SgObjB).
   template as much as a twin in another one. Its leave test `(*c == 6 && D_004E2F7C[0] != 1) ||
   (*c == 5 && D_004E2F7C[0] == 1)` is written out; as an inline returning the `||` it
   materialises a 0 / 1 flag (85%).
+
+**tu_002F3C20 / tu_002F75C0 promoted, HorseModel.c's tail (batch 163; docs/notes/batch163.md)**
+- *A table load the original schedules above an unrelated store* (the rand seed store
+  `sw 0x15C` into the scratchpad before `lbu row[n]`): declare the table **const**
+  (`extern const u8 D_00397FE0[][7];`) and read through a `const u8 *row = D[k];` local. MWCC
+  may move a load of a const object across any store; a plain `u8` table keeps it after the
+  store (0x2F8FC0: 97.1% with every spelling of the index -> MATCH). See also "Loads hoisted
+  out of a loop ... need a const table" above. The declaring units may differ (tu_0020ABD0.c
+  keeps `u8`): it is a per-unit view of .rodata.
+- *The percent limit in a local before the roll*: `u32 n = row[1]; if (!(rand() % 100 < n))`
+  (or an inline taking `n`); the limit read inside the comparison shifts the roll's temporaries
+  by one register (0x2F7E80).
+- *One tail for two arms that work on different entries* (cross-jumped `e->fBC |= ...;
+  e->f78 = ...` after an officer arm on `t` and an else arm on `e`): reuse the parameter - walk
+  the list with `for (e = e->f04; e; e = e->f04)` and set `e = t;` after it, so both arms end
+  in the same statements on `e` (0x2F9430: 58% -> 96.9%; the rest was the QVec declaration
+  order for the stack slots).
+- *Look for a twin first*: 0x2F8220 / 0x2F8B30 (0x470 / 0x490 of VU0 and FPU code) are
+  tu_0020ABD0.c's turn code with a sideways aim offset; with its clamp spelling
+  (`c->m.f60 = 0.5235988f > c->m.f60 ? c->m.f60 : 0.5235988f;`) both matched in four runs.
+  The 2-degree constant needs nine digits (`0.034906585f`; `0.03490658f` is one ulp lower).
+- *A loop over a `T **m` parameter*: the indexed form `if (m[i]) f(m[i]);` gives the original's
+  registers (counter s1, pointer IV s0); `m++` (or a pointer copy declared first) swaps s0 / s1
+  (HorseModel.c 0x2F3AD0 / 0x2F3BC0).
 
 ## 7. VU0 functions: `include/vu0.h`
 

@@ -1,7 +1,7 @@
 /* func_002F4DD0 (0x2F4DD0, 0x150, tu_002F3C20) - PARKED, batch 160: MATCH (84 / 84) as soon as
  * func_002F3C20 and func_002F4000 are static C functions defined above it; this file carries
  * their drafts in its head, so the check below prints MATCH.
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002F3C20.c --variants staging/nonmatching/tu_002F3C20/func_002F4DD0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002F3C20.c --variants nonmatching/tu_002F3C20/func_002F4DD0.c
  * Why: both callees are leaves that never write v0 (no jal, no $v0 in their asm), and the
  * original's slot loop and clear loop keep their temporaries out of v0 (v1 / a0 / a1) - the guide's
  * "v0 vs v1 for a short temp" rule: with an extern or asm callee they come out one register lower.

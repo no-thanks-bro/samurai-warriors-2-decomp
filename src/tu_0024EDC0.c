@@ -37,6 +37,7 @@
 void *func_002081F0(int id);
 int func_002081D0(int id);
 #include "tu_0024EDC0.h"    /* this file's functions other units call; T24Class (tag only) */
+#include "tu_002F3C20.h"    /* func_002F5310 / 5340 (batch 163) */
 
 /* ---- types ---- */
 
@@ -159,8 +160,6 @@ void func_002084D0(Obj70 *o, f32 f);
 void func_00333310(Obj70 *o, f32 dt);
 QVec *func_002106B0(int id);
 f32 func_00301D80(QVec *h, QVec *p);
-int func_002F5310(int k);
-void func_002F5340(u32 k);
 void func_0018F570(void);
 void func_00353130(Obj70 *o);
 u8 *func_003525B0(int k);

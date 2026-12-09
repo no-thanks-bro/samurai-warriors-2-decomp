@@ -134,7 +134,7 @@ Needs: 157 and 159 ticked. (Second round of the sitting: 159–164.)
 
 Commit: `tools/commit_batch.sh build 161 "<what>" staging/tu_00211C00.c staging/tu_002EC250.c staging/nonmatching/tu_002EC250`
 
-### [ ] 163 | real build | promote tu_002F3C20 and tu_002F75C0; HorseModel's tail
+### [x] 163 | real build | promote tu_002F3C20 and tu_002F75C0; HorseModel's tail
 
 Needs: 160 and 161 ticked.
 

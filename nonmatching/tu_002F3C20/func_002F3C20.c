@@ -1,5 +1,5 @@
 /* func_002F3C20 (0x2F3C20, 0x3E0, tu_002F3C20) - PARKED, batch 160. 81.6% (45 bad, 245 / 245).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002F3C20.c --variants staging/nonmatching/tu_002F3C20/func_002F3C20.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002F3C20.c --variants nonmatching/tu_002F3C20/func_002F3C20.c
  * Builds the five 8-vertex strips D_005E68E0 (GIF tag 0x303E400000008008 / 0x412): a random grey
  * per strip (128 * (0.75 + (0.125 - (rand % 25) / 100))), a random height (-3250 + (250 - rand % 500)) / 3,
  * alpha by vertex pair (jump table jtbl_0038F8E0: 0-3 / 4-5 / 6-7) and the stage texture set

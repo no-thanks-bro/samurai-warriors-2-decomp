@@ -1,6 +1,7 @@
-/* HorseModel.c -- 0x2F3750-0x2F3AD0 (5 functions, 0x380 bytes).
+/* HorseModel.c -- 0x2F3750-0x2F3C20 (9 functions, 0x4D0 bytes).
    Pilot decomp (docs/notes/pilot1.md), promoted to src/; functions tagged for tools/mwcc_try.py.
-   Status: 5/5 MATCH with the harness defaults.
+   The tail 0x2F3AD0-0x2F3C20 (4 functions, the file map's row tu_002F3AD0) joined in batch 163
+   (docs/notes/batch160.md "Unit boundary") and decompiled in the same batch: all 9 match.
 
    Data owned by this unit:
      .rodata 0x38F580 (0xD, align 8)  "HorseModel.c" -- emitted by func_002F3750 (two uses, one copy)
@@ -8,12 +9,15 @@
              0x36D960 u8[16][5]       D_0036D960, model index per (horse type, part); >=17 = none
              0x36D9B0 u16[17]         D_0036D9B0, LINKDATA BNS entry per model; pad to 0x36D9E0
      .bss    0x5D3010 ModelInst[150] (0xD7A0), 0x5E07B0 Model[17] (0x330),
-             0x5E0AE0 HorseShared (0x4060) -- contiguous up to 0x5E4B40, each align 16.
+             0x5E0AE0 HorseShared (0xA0, the model resource object of model.h) -- contiguous
+             up to 0x5E0B80, each align 16 (batch 163: 0x5E0B80.. is tu_002F3C20's D_005E0B80;
+             the block was taken as 0x4060 bytes while the map gave HorseModel.c up to 0x5E4B40).
              MWCC emits these three .bss sections in REVERSE declaration order.
    Not owned: D_0039C500 / D_0039C508 (u64, .sbss of ModelManager.c: include/ModelManager.h). */
 
 #include "common.h"
 #include "linkdata.h"
+#include "types.h"
 #include "model.h"
 #include "HorseModel.h"
 #include "ModelManager.h"
@@ -24,10 +28,11 @@
 /* Model / ModelInst and their functions: include/model.h */
 
 typedef struct {
-    u8 data[0x4060];
+    u8 data[0xA0];
 } HorseShared;
 
 extern void func_001482F0(HorseShared *);
+void func_00148440(void *o, int k);  /* tu_00147B30.c (T147Res *): frame k */
 
 extern u8 D_0036D950[16];                 /* .data */
 extern u8 D_0036D960[16][5];              /* .data */
@@ -84,8 +89,9 @@ void func_002F3920(void) {
     }
 }
 
+/* int, not u8: func_002F3B80 passes the result on without an andi (the same lbu either way) */
 //@ func_002F3990 0x2F3990
-u8 func_002F3990(int i) {
+int func_002F3990(int i) {
     return D_0036D950[i];
 }
 
@@ -120,6 +126,42 @@ void func_002F39B0(int type, ModelInst **out) {
             }
         } else {
             out[j] = 0;
+        }
+    }
+}
+
+/* frees the five instances of a set from func_002F39B0 (tu_001E2F60.c, tu_002EC250.c) */
+//@ func_002F3AD0 0x2F3AD0
+void func_002F3AD0(ModelInst **m) {
+    int i;
+    for (i = 0; i < 5; i++) { /* indexed: a stepped pointer swaps s0 / s1 */
+        if (m[i]) {
+            func_00150070(m[i], 0);
+            m[i]->used = 0;
+        }
+    }
+}
+
+/* sets frame k on a model resource object and on the horses' shared one */
+//@ func_002F3B40 0x2F3B40
+void func_002F3B40(void *o, int k) {
+    func_00148440(o, k);
+    func_00148440(&D_005E0AE0, k);
+}
+
+/* the same for a character's object, with the frame of its horse type (MotionManager.c) */
+//@ func_002F3B80 0x2F3B80
+void func_002F3B80(Chara *c) {
+    func_002F3B40(c->f130, func_002F3990(c->f180));
+}
+
+/* draws the five instances of a set (tu_002EC250.c) */
+//@ func_002F3BC0 0x2F3BC0
+void func_002F3BC0(ModelInst **m) {
+    int i;
+    for (i = 0; i < 5; i++) { /* indexed: a stepped pointer swaps s0 / s1 */
+        if (m[i]) {
+            func_0014FD40(m[i]);
         }
     }
 }

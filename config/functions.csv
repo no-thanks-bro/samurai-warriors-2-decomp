@@ -5226,10 +5226,10 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x002F3920,0x70,mwcc,HorseModel.c,func_002F3920,,JR,score g0/m2
 0x002F3990,0x20,mwcc,HorseModel.c,func_002F3990,,JA,score g0/m1
 0x002F39B0,0x120,mwcc,HorseModel.c,func_002F39B0,,JA,score g0/m3
-0x002F3AD0,0x70,mwcc,tu_002F3AD0,func_002F3AD0,,JA,score g0/m3
-0x002F3B40,0x40,mwcc,tu_002F3AD0,func_002F3B40,,JA,score g0/m2
-0x002F3B80,0x40,mwcc,tu_002F3AD0,func_002F3B80,,JA,score g0/m3
-0x002F3BC0,0x60,mwcc,tu_002F3AD0,func_002F3BC0,,JA,score g0/m3
+0x002F3AD0,0x70,mwcc,HorseModel.c,func_002F3AD0,,JA,score g0/m3
+0x002F3B40,0x40,mwcc,HorseModel.c,func_002F3B40,,JA,score g0/m2
+0x002F3B80,0x40,mwcc,HorseModel.c,func_002F3B80,,JA,score g0/m3
+0x002F3BC0,0x60,mwcc,HorseModel.c,func_002F3BC0,,JA,score g0/m3
 0x002F3C20,0x3E0,mwcc,tu_002F3C20,func_002F3C20,,JA,score g0/m3
 0x002F4000,0x2B0,mwcc,tu_002F3C20,func_002F4000,,JA,score g0/m3
 0x002F42B0,0xC0,mwcc,tu_002F3C20,func_002F42B0,,JA,score g0/m1

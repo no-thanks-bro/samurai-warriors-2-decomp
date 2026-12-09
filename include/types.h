@@ -142,7 +142,9 @@ typedef struct Chara {
     int f11C;           /* 0x11C (StgTexture 0x1FCEE0: nonzero = ...) */
     u8 pad120[8];
     int f128;           /* 0x128 sound handle, -1 = none (func_00156AF0) */
-    u8 pad12C[0x10];
+    u8 pad12C[4];
+    void *f130;         /* 0x130 model resource object (HorseModel.c func_002F3B80) */
+    u8 pad134[8];
     u32 f13C;           /* 0x13C flags */
     u8 pad140[8];
     u16 f148;           /* 0x148 */
