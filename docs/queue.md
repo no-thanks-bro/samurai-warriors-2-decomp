@@ -84,6 +84,15 @@ Needs: 165, 166 and 168 ticked.
    at `tools/check_parked.sh` for parked callers that moved (batch 155).
    `staging/nonmatching/tu_00250FD0/` moves to `nonmatching/`. Idioms into guide §6.
 2. The same for `staging/tu_00204B00.c` (batch 168, `docs/notes/batch168.md`).
+   Decision (main session): the unit is the file map's row 0x204B00–0x2081B0 as it
+   stands; tu_002081B0 after it stays an asm unit of its own (batch 168 found no
+   evidence that joins them). Its two new VU0 helpers (the 3-row MulMatrix, `vmini`)
+   go into `include/vu0.h` if `tools/harness_all.py` shows no unit moving, otherwise
+   they stay local. func_002075F0's `#pragma opt_strength_reduction off` is accepted
+   (noted in the function's comment).
+   Lead from batch 166: tu_00250FD0's three icon functions 0x2526C0 / 0x252AB0 /
+   0x252D60 are parked at 88% on one thing (the load order of the first XYZ word) —
+   solve it once on the smallest, then stamp; cap 6 runs for the class.
 3. As budget allows: what the two batches left of their units under 0x400, smallest
    first; then their large functions as templates (look for a twin in `src/` first —
    grep a distinctive constant); then what item 165 did not reach
