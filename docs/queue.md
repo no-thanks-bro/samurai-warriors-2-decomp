@@ -147,13 +147,18 @@ Needs: 169 and 172 ticked.
    map's rows; one shared declaration only if `tools/harness_all.py` and
    `tools/check_parked.sh` show nothing moving; `staging/nonmatching/tu_002ED2E0/`
    moves to `nonmatching/`; idioms into guide §6).
+   Decision (main session): the unit row is `tu_002ED2E0,c,0x2ED2E0-0x2F3750,,,` (no
+   data ranges); tu_002ECBE0 before it stays an asm unit of its own (batch 172).
 2. What batches 167 and 169 left of tu_00250FD0, tu_00204B00 and tu_002F9D10
    (`docs/notes/batch167.md` / `batch169.md` "For the next review"): first the
    functions under 0x400 that are still asm and were never tried, smallest first; then
    their large functions as templates, smallest first, a twin search in `src/` before
    each (grep a distinctive constant). Parked functions only where those notes name a
    lead that a test already showed, 3 runs each.
-3. As budget allows: the large functions batch 172 did not start, smallest first.
+3. As budget allows: the large functions batch 172 did not start, smallest first
+   (0x2F1920 0x4D0, 0x2F2AC0 0x520, 0x2EF6A0 0x670, 0x2EE2A0 0x790; 0x2ED2E0 0xF70 not
+   in this item); its parked 0x2F0FC0 (98.7%, the branch shape of one min()) gets 3
+   runs.
 
 Commit: `tools/commit_batch.sh build 171 "<what>" staging/tu_002ED2E0.c`
 (add `staging/nonmatching/tu_002ED2E0` if it exists).
