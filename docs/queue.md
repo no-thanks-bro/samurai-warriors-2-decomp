@@ -122,14 +122,15 @@ Needs: 157 and 159 ticked. (Second round of the sitting: 159–164.)
    matched that way). Idioms into guide §6.
 2. tu_001A1EB0's parked 0x1A6FD0 (92.9%), 0x1A72A0 (95.1%) and 0x1A7580 (96.1%) miss
    on one loop form — the remainder of the 0x801-byte loop at GS + 0x25AA
-   (`docs/notes/batch153.md`; the forms already tried are in the parked headers — do
-   not repeat them). One cap of 10 runs for the class, on the smallest of the three;
-   apply a form that matches to all three.
-3. As budget allows, unless `docs/notes/batch157.md` says they are done: tu_0023C8C0's
-   func_0023D6A0 (0x600 — look for a twin among StatePreBattle.c's page handlers
-   first, as func_002406E0 had one, batch 155); tu_001A1EB0's 0x1A1F20 (0x870);
-   tu_0027C110's 0x287030 (0x5E0, VU0 — what its asm shows is in
-   `docs/notes/batch155.md`).
+   (`docs/notes/batch153.md`; batch 157 looked at it and compiled nothing — the forms
+   it proposes are in `docs/notes/batch157.md`; the forms already tried are in the
+   parked headers — do not repeat them). One cap of 10 runs for the class, on the
+   smallest of the three; apply a form that matches to all three.
+3. As budget allows: tu_0023C8C0's func_0023D6A0 (0x600 — look for a twin among
+   StatePreBattle.c's page handlers first: func_002406E0 and func_0023C9A0 each had
+   one and matched in one or two runs, batches 155 / 157). Not for this item: 0x1A1F20
+   (parked at 30.3% by batch 157) and tu_0027C110's 0x287030 (its class has no lead
+   left).
 
 Commit: `tools/commit_batch.sh build 161 "<what>" staging/tu_00211C00.c staging/tu_002EC250.c staging/nonmatching/tu_002EC250`
 
