@@ -1,4 +1,4 @@
-/* tu_00212E40: staging file (batch 156), written from scratch. The file map's row
+/* tu_00212E40: written from scratch as a staging file (batch 156), promoted in batch 155 (the two rows joined: 0x212E40-0x2167F0). The file map's row
    0x212E40-0x2166E0 (39 functions) plus the next row tu_002166E0 (0x2166E0-0x2167F0, one
    function: the dispatcher over this file's table D_003693E0); boundary: docs/notes/batch156.md,
    "Unit boundary".
@@ -90,7 +90,7 @@ int func_001C5EE0(u8 k);                                /* tu_001C5DE0 (asm); St
 void func_00204F90(Obj70 *o, f32 f);                    /* tu_00204B00 (asm) (tu_00196E60.c) */
 
 /* this unit */
-T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);  /* asm (parked) */
+T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);  /* (called before its definition) */
 void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o);
 void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o);
 void func_00214840(T212Hit *h, T212Box *b, Obj70 *o);
@@ -443,7 +443,25 @@ void func_00213D00(T212Hit *h, T212Box *b) {
     }
 }
 
-/* func_00213E20: asm -- PARKED 92.2% (register colouring of the turn sum), staging/nonmatching/tu_00212E40/func_00213E20.c */
+/* the side test on every shape box of e, turned by (kind + o->f5B + e->f8) % 4. The turn sum
+   matched in batch 155 (92.2% in batch 156): two int locals with two definitions each, k and
+   e->f8 loaded into them first, then s += f5B, m += s - the colour rule of guide §6. */
+//@ func_00213E20 0x213e20
+T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
+    u32 n = func_00210670(e->id);
+    u8 *q = func_00210690(e->id);
+    u32 i;
+    int s;
+    int m;
+    for (i = 0; i < n; i++, b++) {
+        s = q[i];
+        m = e->f8;
+        s = s + o->f5B;
+        m = m + s;
+        func_0033F050(h, b, m % 4);
+    }
+    return b;
+}
 
 //@ func_00213EF0 0x213ef0
 T212Box *func_00213EF0(T212Hit *h, T212Box *b, T212Ent *e) {

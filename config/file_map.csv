@@ -200,8 +200,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00210B60,0x00211A80,.text,mwcc,tu_00210B60,low,start: gap between two bonded units; end: low; 11 funcs
 0x00211A80,0x00211C00,.text,mwcc,tu_00211A80,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 1 funcs
 0x00211C00,0x00212E40,.text,mwcc,tu_00211C00,low,start: next to functions with no bonding evidence; end: medium; 8 funcs
-0x00212E40,0x002166E0,.text,mwcc,tu_00212E40,low,start: gap between two bonded units; end: low; 39 funcs
-0x002166E0,0x002167F0,.text,mwcc,tu_002166E0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x00212E40,0x002167F0,.text,mwcc,tu_00212E40,low,"joined by hand in batch 155: the row tu_002166E0 (func_002166E0) belongs to it (docs/notes/batch156.md section Unit boundary: its .data table D_003693E0 holds this file's last 7 functions); 40 funcs"
 0x002167F0,0x002179F0,.text,mwcc,ev_config.c,low,start: next to functions with no bonding evidence; end: medium; 47 funcs; __FILE__ ev_config.c
 0x002179F0,0x00217CC0,.text,mwcc,tu_002179F0,low,start: gap between two bonded units; end: low; 5 funcs
 0x00217CC0,0x00217F50,.text,mwcc,tu_00217CC0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
@@ -429,7 +428,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00369150,0x00369160,.data,mwcc,tu_00208EC0,medium,4 unit-private items in monotone chain
 0x00369160,0x00369190,.data,mwcc,tu_0020ABD0,medium,10 unit-private items in monotone chain
 0x00369190,0x003693E0,.data,mwcc,tu_00210B60,medium,21 unit-private items in monotone chain
-0x003693E0,0x00369450,.data,mwcc,tu_002166E0,low,1 unit-private items in monotone chain
+0x003693E0,0x00369450,.data,mwcc,tu_00212E40,low,1 unit-private items in monotone chain
 0x00369450,0x00369490,.data,mwcc,ev_config.c,low,2 unit-private items in monotone chain
 0x00369490,0x003697E0,.data,mwcc,tu_00217F50,low,3 unit-private items in monotone chain
 0x003697E0,0x00369920,.data,mwcc,MiniMap.c,low,3 unit-private items in monotone chain

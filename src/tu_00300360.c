@@ -55,6 +55,7 @@
 #include "Stage.h"          /* func_00193780, func_00194CC0 */
 #include "StgAmbient.h"     /* D_0058E1A0, func_00220B60 / C90 / D10 */
 #include "tu_0024EDC0.h"    /* func_0024EC30, func_0024FA50, func_002504A0 / 4C0 (batch 147) */
+#include "tu_002E9440.h"    /* func_002E9E20 / 9ED0 (batch 155) */
 
 /* ---- types ---- */
 
@@ -535,8 +536,6 @@ void func_002065B0(void *o, int id, void *m, f32 t);                /* tu_00332E
 void func_00208390(void *m, u16 *e);                                /* StgTexture.c's declaration */
 QVec *func_002106B0(int id);                                        /* tu_00332E20.c: a vector pair */
 void func_002F50B0(int id, int mode, f32 t);
-void func_002E9E20(int h, f32 a, f32 b, f32 c, f32 d, f32 e);
-void func_002E9ED0(int h);
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */
 u32 func_00210670(int id);                  /* tu_00210220 (asm); StgTexture.c's declaration */

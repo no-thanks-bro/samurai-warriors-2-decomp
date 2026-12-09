@@ -19,6 +19,7 @@
 #include "Field.h"          /* func_0018FA80 */
 #include "tu_0018C480.h"    /* func_0018C8C0 */
 #include "vu0.h"            /* vu0SubVector / vu0CopyVector / vu0Distance2 / vu0Distance2XZ / vu0InnerProduct / vu0Normalize / vu0OuterProduct */
+#include "tu_002E9440.h"    /* func_002EAB30 / B0E0 (batch 155) */
 
 /* ---- types ---- */
 
@@ -192,8 +193,6 @@ void func_002B8ED0(T20AE *e);
 int func_002B8F50(T20AE *e, T20AE *t, f32 r);
 void func_002B94A0(T20AE *e);
 int func_002B9520(T20AE *e, T20AE *t, f32 r);
-void func_002EAB30(int k, int id);
-void func_002EB0E0(int k, int id);          /* (tu_001D5740.c: u8 side) */
 void func_002F5DA0(T20AE *e);
 void func_002F63A0(T20AE *e, int k);
 void func_002F6B50(T20AE *e);

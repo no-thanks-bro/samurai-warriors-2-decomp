@@ -1,8 +1,9 @@
 /* tu_0023C8C0: 0x23C8C0-0x240BA0 (23 functions). An in-battle menu state, a sibling of
    StatePreBattle.c (the same pad / sound / camera-focus code): func_0023C8F0 sets the page,
    the page handlers take the player p (pad 0 or 4). func_002406C0 since batch 75; the twelve
-   small functions since batch 125 (docs/notes/batch125.md); the ten larger ones (0x3F0-0xD00)
-   are still asm. */
+   small functions since batch 125 (docs/notes/batch125.md); most larger ones in later batches,
+   func_00240230 / func_002406E0 in batch 155. Still asm: func_0023C9A0 (0xD00, VU0),
+   func_0023D6A0 (0x600) and the parked func_0023FD00. */
 
 #include "common.h"
 #include "types.h"          /* func_0034C130 (batch 75), SpbCam D_005F3BB0 / SpbObj D_005F3C70 / func_0034CC10 (batch 125), Mode39C894, Big4E5BE0 D_004E5BE0, pads, D_0039C4C0, func_001914B0 / func_001BF590 / func_00120820 / func_001B5390 / func_001B6660 */
@@ -746,15 +747,308 @@ void func_002401F0(void) {
     func_00244F10(1);
 }
 
-/* func_00240230: NON-MATCHING (82.2%: the save-request switch's default, a register pair in the player-1 block), best attempt in nonmatching/tu_0023C8C0/func_00240230.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_00240230);
+/* func_00240230: the pre-battle menu's update (func_002406E0 is its draw). A pending save request
+ * (D_0059AA80) is polled first; then the player of the open sub-window (E3090(p).f11F, p = 0 / 1,
+ * 5 = none) and its state f120; player 1 in state 4 handles D_0059AA5C; then the sub-state
+ * D_0059AA58 (0 -> 1, 2 / 3 / 4 wait for func_0023C9A0's window); then the page switch (jump table
+ * jtbl_0037C570, cases 0..8; the bodies in the source order 0, 1, 2, 3, 4, 6, 5, 7, 8).
+ * Batch 149 reached 82.2% (`int p = 5;` first, the 1-or-8 test as an inline with two returns);
+ * batch 155 matched it with four changes: the two switches whose default returns 1 like the
+ * other cases end in `default: goto ret;` with the label on the shared return after the switch
+ * (the delay-slot `b; li v0, 1` join, not a copied return); the sub-state switch lists an empty
+ * `case 1: break;` (the original tests 1 before 0); case 4's inner path falls to the shared
+ * `return 0`; the page switch's case 0 is one if / else-if / else chain ending in break (an early
+ * `return 1` in the first arm made the DDD0 arm's branch copy the return's li into its slot). */
+extern int D_0059AA80[];
+extern u8 D_004E584B[];
+int func_00322ED0(int k);
+void func_0031FD10(void);
+void func_0031FDF0(void);
+void func_0031FE60(int k);
+void func_0023C9A0(void);
+int func_0023D6A0(int p);
+static inline int t23_k18(u8 x) {
+    if (x == 1 || x == 8) {
+        return 1;
+    }
+    return 0;
+}
+
+//@ func_00240230 0x240230
+int func_00240230(void) {
+    int p = 5;
+    int s;
+    if (D_0059AA80[0]) {
+        switch (func_00322ED0(5)) {
+        case 0:
+            break;
+        case 1:
+        case 2:
+            D_0059AA80[0] = 0;
+            func_0031FDF0();
+            break;
+        default:
+            goto ret;
+        }
+    ret:
+        return 1;
+    }
+    
+    if (D_004E5723[0]) {
+        p = 0;
+    } else if (D_004E584B[0]) {
+        p = 1;
+    }
+    if (p == 5) {
+        s = 0;
+    } else {
+        s = E3090(p).f120;
+    }
+    if (p == 1) {
+        if (s == 4) {
+            switch (D_0059AA5C[0]) {
+            case 0:
+                break;
+            case 1:
+                func_0031FD10();
+                func_0031FE60(1);
+                D_0059AA80[0] = 1;
+                D_0059AA5C[0] = 0;
+                break;
+            case 2:
+                func_0023C8F0(0xC);
+                D_0059AA5C[0] = 0;
+                break;
+            case 3:
+                func_0023C8F0(0xC);
+                D_0059AA5C[0] = 0;
+                break;
+            default:
+                goto ret1;
+            }
+        }
+    ret1:
+        return 1;
+    }
+    if (t23_k18(D_004E5723[0])) {
+        return 1;
+    }
+    if (t23_k18(D_004E584B[0])) {
+        return 1;
+    }
+    switch (D_0059AA58[0]) {
+    case 0:
+        D_0059AA58[0] = 1;
+        return 1;
+    case 1:
+        break;
+    case 2:
+        if (!D_005C4D40[0]) {
+            func_0023C9A0();
+        }
+        return 1;
+    case 3:
+        if (!ready_4E5BCE()) {
+            D_0059AA58[0] = 0;
+            func_0023C9A0();
+        }
+        return 1;
+    case 4:
+        if (!ready_4E5BCE()) {
+            if (D_004E2F7C[0] == 1) {
+                if (!func_0017C020()) {
+                    func_0023C9A0();
+                }
+            } else {
+                func_0023C9A0();
+            }
+        }
+        return 0;
+    }
+    switch (D_0059AA50[0]) {
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            func_0023E200(D_0059AA60[0]);
+        } else if (D_004E2F7C[0] == 1) {
+            if (!func_0023DDD0(0) && (D_004E2F70[0] & 2)) {
+                func_0023DDD0(1);
+            }
+        } else {
+            if (!func_0023D6A0(0) && (D_004E2F70[0] & 2)) {
+                func_0023D6A0(1);
+            }
+        }
+        break;
+    case 1:
+        func_0023E660(D_0059AA60[0]);
+        break;
+    case 2:
+        func_0023EA10(D_0059AA60[0]);
+        break;
+    case 3:
+        func_0023EB00(D_0059AA60[0]);
+        break;
+    case 4:
+        func_0023EF90(D_0059AA60[0]);
+        break;
+    case 6:
+        func_0023F090(D_0059AA60[0]);
+        break;
+    case 5:
+        func_0023F3F0(D_0059AA60[0]);
+        break;
+    case 7:
+        func_0023E790(D_0059AA60[0]);
+        break;
+    case 8:
+        func_0023F910(D_0059AA60[0]);
+        break;
+    }
+    return 1;
+}
 
 //@ func_002406C0 0x2406c0
 void func_002406C0(void) {
     func_0034C130();
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_002406E0);
+/* func_002406E0: the pre-battle menu's draw (batch 155, MATCH at the first run): StatePreBattle.c's
+ * func_002345D0 with this menu's objects - the GS packets, the team / side panels between
+ * func_00205D80 / 0x205DC0 (the list and side addresses as initialised locals, kept in s1 / s0),
+ * the page's panel (first switch, jtbl_0037C5D0), func_002BDA50 and the page's help line (second
+ * switch, jtbl_0037C5A0). The callees' prototypes are tu_002BBF00.c's (u8 parameters decide the
+ * argument load order); the help strings are .rodata pointers, as StateConfig.c declares them. */
+extern char *const D_00389330[];
+extern char *const D_00389334[];
+extern char *const D_00389358[];
+extern char *const D_0038935C[];
+extern char *const D_00389360[];
+extern char *const D_00389368[];
+extern char *const D_0038936C[];
+extern char *const D_00389370[];
+extern char *const D_00389374[];
+int func_0034CB00(void);
+int func_0034C1E0(void);
+void func_00323100(void);
+void func_002BCAC0(void);
+void func_002BDA50(int k, int c);
+void func_002BDFE0(u8 *sel, void *l, void *t, int *p);
+void func_002BEDC0(int k);
+void func_002BFA60(int p, u8 side);
+void func_002C0190(int p);
+void func_002C0460(void *s, void *unused, int p2);
+void func_002C0490(int p0, u8 p1, u8 p2, u8 p3, int p4, void *t);
+void func_002C1570(int sel, T23Ptrs *t, u8 p1, u8 p, u8 u);
+void func_002C1A70(int a);
+void func_002C1FA0(int a, void *o);
+
+//@ func_002406E0 0x2406e0
+void func_002406E0(void) {
+    u8 *l = D_0059AA64;
+    u8 *s = D_0059A420;
+    u64 *p;
+    func_002BCAC0();
+    p = func_001051D0();
+    p[2] = 0x32001;
+    p[3] = 0x48;
+    func_00105490(p);
+    p = func_00105510();
+    p[4] = 0x79007000;
+    p[5] = 0x87009000;
+    p[3] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    func_00105670(p);
+    p = func_001051D0();
+    p[2] = 0x5000D;
+    p[3] = 0x48;
+    func_00105490(p);
+    if (D_004E2DC0[0] != 2) {
+        if (D_004E2DC0[0] != 2) {
+            if (D_0059AA7C[0]) {
+                D_0059AA7C[0] = func_0034CB00();
+                D_0059AA7C[0] = func_0034C1E0() || D_0059AA7C[0];
+            }
+            func_00196040();
+        }
+        func_00205D80();
+        func_002D3850((struct PbTeam *)&D_0059A5E0);
+        func_002D48F0((int)l, (struct PbSide *)s);
+        func_00205DC0();
+    }
+    switch (D_0059AA50[0]) {
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            func_002C1FA0(D_0059AA74[D_0059AA60[0]], D_0059A420);
+        } else {
+            func_002BDFE0(D_0059AA74, D_0059AA64, &D_0059A5E0, D_0059AA84);
+        }
+        break;
+    case 1:
+        func_002BEDC0(D_0059AA60[0]);
+        break;
+    case 2:
+        func_002C0460(D_0059A420, D_0059AA64, 0);
+        break;
+    case 3:
+        func_002C0490(D_0059AA60[0], D_0059AA73[0], D_0059AA78[0], D_0059AA79[0], D_0059AA77[0],
+                      &D_0059A5E0);
+        break;
+    case 4:
+        func_002DB870();
+        break;
+    case 6:
+        func_002C0190(D_0059AA60[0]);
+        break;
+    case 5:
+        func_002C1570(D_0059AA7A[0], D_0059AA44, D_0059AA7B[0], D_0059AA4C[0],
+                      D_0059AA4D[0] - D_0059AA4C[0]);
+        break;
+    case 7:
+        func_002C1A70(D_0059AA73[0]);
+        func_00323100();
+        break;
+    case 8:
+        func_002BFA60(D_0059AA60[0], D_0059AA73[0]);
+        break;
+    }
+    func_002BDA50(D_0059AA50[0], D_0059AA60[0]);
+    switch (D_0059AA50[0]) {
+    case 0:
+        if (D_004E2DC0[0] == 2) {
+            func_001AD6D0(D_00389334[0], 0x80, 0);
+            return;
+        }
+        func_001AD6D0(D_00389330[0], 0x80, 0);
+        break;
+    case 1:
+        func_001AD6D0(D_00389368[0], 0x80, 0);
+        break;
+    case 2:
+        func_001AD6D0(D_00389358[0], 0x80, 0);
+        break;
+    case 3:
+        func_001AD6D0(D_0038935C[0], 0x80, 0);
+        break;
+    case 4:
+        func_001AD6D0(D_0038935C[0], 0x80, 0);
+        break;
+    case 6:
+        func_001AD6D0(D_00389360[0], 0x80, 0);
+        break;
+    case 5:
+        if (D_0059AA7B[0] == 0) {
+            func_001AD6D0(D_00389370[0], 0x80, 0);
+        } else {
+            func_001AD6D0(D_00389374[0], 0x80, 0);
+        }
+        break;
+    case 7:
+        func_001AD6D0(D_00389334[0], 0x80, 0);
+        break;
+    case 8:
+        func_001AD6D0(D_0038936C[0], 0x80, 0);
+        break;
+    }
+}
 
 //@ func_00240B70 0x240b70
 void func_00240B70(void) {

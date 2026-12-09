@@ -17,6 +17,7 @@
 #include "effect.h"
 #include "tu_001D5740.h"    /* func_001D5740 .. func_001D7FF0 (batch 117) */
 #include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 / 0x25C9D0 (batch 131) */
+#include "tu_002E9440.h"    /* func_002EADC0 / B0E0 (batch 155) */
 
 #define SPR_VEC ((void *)0x700000C0)
 
@@ -121,8 +122,6 @@ void func_002DC680(Rec0F0 *p, Chara *o);
 void func_001D51F0(Chara *o);
 void func_001D5210(Chara *o, Chara *p);
 void func_00152080(Chara *o, int f);
-void func_002EB0E0(u8 side, int id);
-void func_002EADC0(int side, int id);
 /* D_00377170 (.rodata vector outside the unit's range): include/types.h */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* u32: the load order of the args needs unsigned params */
 int func_0029D130(Chara *o);

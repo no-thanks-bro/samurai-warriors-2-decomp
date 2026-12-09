@@ -1,4 +1,4 @@
-/* tu_002E9440: staging file (batch 154), written from scratch. The file map's row
+/* tu_002E9440: written from scratch as a staging file (batch 154), promoted in batch 155. The file map's row
    0x2E9440-0x2EBD50 (41 functions); boundary: docs/notes/batch154.md, "Unit boundary".
 
    The 3D sound-effect layer above SeManager.c: sounds placed on "objects" that follow a
@@ -25,6 +25,7 @@
 #include "vu0.h"            /* vu0Distance / vu0Distance2 / vu0Normalize / vu0OuterProduct / vu0ScaleVector / vu0AddVector */
 #include "SeManager.h"      /* func_00244840, func_00244890 */
 #include "StgAmbient.h"     /* D_0058E1A0 */
+#include "tu_002E9440.h"    /* this unit's functions other units call */
 
 /* ---- types ---- */
 
@@ -156,6 +157,13 @@ typedef struct {
     u8 pad1F0[0x50];
 } Se3Cam; /* 0x240 */
 
+/* Chara byte 0x19C as bits (func_002E94F0 reads bit 1 of player 2 through a byte pointer) */
+typedef struct {
+    s8 b0 : 1;
+    s8 b1 : 1;
+    s8 : 6;
+} Se3B19C;
+
 /* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940) */
 typedef struct {
     u8 pad00[0x14];
@@ -202,13 +210,10 @@ int func_00190910(void *pos, int mask);     /* tu_00190780 (StgAmbient.c) */
 int func_0031DDD0(u8 *cell);
 int func_0031DE70(u8 *cell, int k);
 
-/* this unit's functions, as they are called before their definitions */
-void func_002E9ED0(u32 obj);
-void func_002E9E20(u32 obj, f32 a, f32 b, f32 c, f32 d, f32 e);
+/* this unit's functions, as they are called before their definitions (the others are in
+   tu_002E9440.h) */
 int func_002EA880(int se);
 int func_002EA910(u32 obj, int se, int flag);
-void func_002EAB30(u32 obj, int se);
-void func_002EB0E0(u32 obj, int se);
 void func_002E9440(Se3Obj *o, Se3Voice *v, int k);
 
 /* ---- helpers ---- */
@@ -313,7 +318,84 @@ void func_002E9440(Se3Obj *o, Se3Voice *v, int k) {
     }
 }
 
-/* func_002E94F0: asm -- PARKED 48.5% (register colouring; the original reads v->se twice), staging/nonmatching/tu_002E9440/func_002E94F0.c */
+/* the per-frame update of the 100 voices: follow the source (func_00114C80), pitch and pan
+   offsets (bank 1 gets a random pitch / volume once), clamp, play or update, count down.
+   Matched in batch 155 (48.5% in batch 154): `o` block-local in the loop (o s3 above the
+   hoisted c1 s2), c1 a pointer to the bit byte set in the for-init after i / v, the switch
+   re-reading v->se through a volatile (the original loads it twice), the cases in the order
+   0x125, 0x124, 0x127, 0x126, D_004E2F70[0] read at its two uses, `p += o->f5C` first. */
+//@ func_002E94F0 0x2e94f0
+void func_002E94F0(void) {
+    Se3B19C *c1;
+    u32 i;
+    Se3Voice *v;
+    Se3Queue *q;
+    int b;
+    int x;
+    int y;
+    int p;
+
+    for (i = 0, v = D_005C5E20.voice, c1 = (Se3B19C *)((u8 *)&D_00484350[1] + 0x19C); i < 100; i++, v++) {
+        Se3Obj *o;
+
+        if (v->obj == 0x107) {
+            continue;
+        }
+        o = &D_005C5E20.obj[v->obj];
+        if (o->src == NULL) {
+            v->t = 0.0f;
+        } else {
+            func_00114C80(v, o);
+            q = (Se3Queue *)&D_0059AAB8;
+            b = v->se >> 8;
+            if (b != q->f34 && b != q->f38) {
+                p = v->f14 + o->f58;
+                x = v->f0C;
+                y = v->f10;
+                if (!(D_004E2F70[0] & 8)) {
+                    if (D_00484350[0].b19C_1 || ((D_004E2F70[0] & 2) && c1->b1)) {
+                        if (b >= 0x3F && b < 0x4A) {
+                            p -= 0x400;
+                        }
+                    }
+                }
+                if (b == 1) {
+                    switch (*(volatile int *)&v->se) {
+                    case 0x125:
+                    case 0x124:
+                    case 0x127:
+                    case 0x126:
+                        break;
+                    default:
+                        if (!v->on) {
+                            o->f5C = se3_rand() % 0x600 - 0x200;
+                            o->f60 = se3_rand() % 20 + 0x5A;
+                        }
+                        p += o->f5C;
+                        x = x * o->f60 / 100;
+                        y = y * o->f60 / 100;
+                        break;
+                    }
+                }
+                v->f0C = MAX(MIN(0x3FFF, x), -0x3FFF);
+                v->f10 = MAX(MIN(0x3FFF, y), -0x3FFF);
+                v->f14 = MAX(MIN(0x2000, p), 0x800);
+            }
+            if (v->on) {
+                func_002447F0(v->se, i + 1, v->f0C, v->f10, v->f14);
+            } else {
+                func_00244890(v->se, i + 1, v->f0C, v->f10, v->f14);
+                v->on = 1;
+            }
+            if (v->t < 100.0f) {
+                v->t -= 0.016666668f;
+            }
+        }
+        if (v->t <= 0.0f) {
+            func_002E9440(o, v, i + 1);
+        }
+    }
+}
 
 //@ func_002E98B0 0x2E98B0
 static int func_002E98B0(u32 obj, int se) {
@@ -731,7 +813,63 @@ int func_002EA880(int se) {
     return se3_remap(se);
 }
 
-/* func_002EA910: asm -- PARKED 85.1% (the first flag and the ok register), staging/nonmatching/tu_002E9440/func_002EA910.c */
+/* plays sound se on object obj: positionless sounds at once; bank 1 / 2 sounds once per frame
+   (bits in the queue; object 0 may repeat a bank-1 sound), then the bank remap and the voice.
+   Matched in batch 155 (85.1% in batch 154): the doubled test gives the original's
+   `beqz a0; bnez a0` pair, and case 2 falls into `default:` / `set:` (one shared `ok = 1`,
+   which the default's branch copies into its delay slot). */
+//@ func_002EA910 0x2ea910
+int func_002EA910(u32 obj, int se, int flag) {
+    Se3Queue *q;
+    int b;
+    int k;
+    int first;
+    int ok;
+    u64 m;
+
+    b = se >> 8;
+    if (se3_flat(se)) {
+        func_00244890(func_002EA880(se), 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 0;
+    }
+    k = se & 0xFF;
+    if (obj == 0 || obj == 0) {
+        first = 1;
+    } else {
+        first = 0;
+    }
+    q = &D_0059AAB8;
+    switch (b) {
+    case 1:
+        if (!first && (q->f20 & (1L << k))) {
+            ok = 0;
+            break;
+        }
+        q->f20 |= 1L << k;
+        goto set;
+    case 2:
+        m = 1L << (k & 0x3F);
+        if ((m & q->f00[k >> 6]) || (q->f10[k >> 6] & m)) {
+            ok = 0;
+            break;
+        }
+        q->f00[k >> 6] |= m;
+    default:
+    set:
+        ok = 1;
+        break;
+    }
+    if (!ok) {
+        return 0;
+    }
+    if (flag) {
+        se = se3_remap(se);
+    }
+    if ((se >> 8) >= 0xB5) {
+        return 0;
+    }
+    return func_002E9DB0(obj, se);
+}
 
 //@ func_002EAB30 0x2EAB30
 void func_002EAB30(u32 obj, int se) {

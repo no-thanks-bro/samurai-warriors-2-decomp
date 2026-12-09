@@ -3490,7 +3490,7 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x002164C0,0xB0,mwcc,tu_00212E40,func_002164C0,,DA,score g0/m2
 0x00216570,0xC0,mwcc,tu_00212E40,func_00216570,,DR,score g0/m1
 0x00216630,0xB0,mwcc,tu_00212E40,func_00216630,,DA,score g0/m2
-0x002166E0,0x110,mwcc,tu_002166E0,func_002166E0,,JR,score g0/m2
+0x002166E0,0x110,mwcc,tu_00212E40,func_002166E0,,JR,score g0/m2
 0x002167F0,0x20,mwcc,ev_config.c,func_002167F0,,JR,score g0/m0 +zone
 0x00216810,0x50,mwcc,ev_config.c,func_00216810,,JR,score g0/m0 +zone
 0x00216860,0x30,mwcc,ev_config.c,func_00216860,,JA,score g0/m0 +zone

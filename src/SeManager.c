@@ -22,6 +22,7 @@
 #include "types.h"
 #include "SeManager.h"
 #include "tu_0017BFE0.h"
+#include "tu_002E9440.h"    /* func_002EB920 / BB80 / BBD0 / BC00 / BC40 / BD00 (batch 155) */
 
 /* One SE bank (0x24 bytes), table of 181 (0xB5) banks at 0x36A9B0 (.data) */
 typedef struct {
@@ -122,12 +123,6 @@ extern int func_00118020(int);
 extern void func_00118050(void);
 extern void func_00118070(SeFile *, int, int, int, int, int);
 extern u8 *func_00118150(void);
-extern void func_002EB920(void);
-extern void func_002EBB80(void);
-extern void func_002EBBD0(void);
-extern void func_002EBC00(void);
-extern void func_002EBC40(void);
-extern void func_002EBD00(void);
 
 extern int D_004CA8C4[];
 typedef struct {

@@ -1,6 +1,6 @@
 /* tu_001D5740 -- 0x1D5740-0x1D8470 (20 functions, 0x2D30 bytes). Written in staging by batch
    116, promoted by batch 117; func_001D5B60 (the step sounds / dust, jump table at 0x378600)
-   by batch 119. Two parked (nonmatching/tu_001D5740/: func_001D5740, func_001D5B10).
+   by batch 119. One parked (nonmatching/tu_001D5740/func_001D5740.c); func_001D5B10 matched in batch 155.
    Battle helpers of the characters (Chara, 0x630): most functions take a character and work on
    its battle entry, the record D_004E5BE0.e[o->f178] (types.h Obj4F5940, 0xC0; here the view
    T57E), whose e[0] / e[1] belong to the two players. The callers are the character code
@@ -30,6 +30,7 @@
 #include "tu_001D5740.h"    /* the unit's own functions other units call */
 #include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 */
 #include "tu_001F2180.h"    /* func_001F4880 */
+#include "tu_002E9440.h"    /* func_002EB0E0 (batch 155) */
 
 /* ---- types ---- */
 
@@ -172,7 +173,6 @@ extern int D_0039C564;          /* .sbss (tu_00151020.c) */
 
 /* ---- functions of other units ---- */
 
-void func_002EB0E0(u8 side, int id);
 int func_00190910(QVec *pos, int k);
 void func_0016B370(Chara *o, f32 f);
 int func_00277F50(Chara *o);
@@ -193,7 +193,7 @@ void func_001D5310(Chara *o);           /* tu_001D5280 */
 
 /* ---- this unit ---- */
 
-void func_001D5B10(Chara *o, int k);    /* asm (parked) */
+void func_001D5B10(Chara *o, int k);    /* (called before its definition) */
 
 /* ---- helpers ---- */
 
@@ -274,8 +274,16 @@ void func_001D59D0(Chara *o, Chara *p, int f) {
     vu0CopyVector(&p->f1D0, SPR_VEC);
 }
 
-/* func_001D5B10: NON-MATCHING (77.8% (order / registers of the table address)), best attempt in nonmatching/tu_001D5740/func_001D5B10.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001D5740", func_001D5B10);
+/* plays the sound D_00368D90[kind][k] of the character's ground kind (Chara+0xD4, kinds
+   < 0x11). Parked at 77.8% in batch 116 (the table address order); it matches as it was
+   written once func_002EB0E0 takes `u32 obj` (tu_002E9440.h, batch 155) - with `u8 side`
+   the caller's andi changed the scheduling. */
+//@ func_001D5B10 0x1d5b10
+void func_001D5B10(Chara *o, int k) {
+    if (T57_GND(o)->f04 < 0x11) {
+        func_002EB0E0(o->f14E, D_00368D90[T57_GND(o)->f04][k]);
+    }
+}
 
 /* the step sounds and dust of a character's motion: on the frames of the current action
    (mv->f30->f00) that the motion time passes in this step, a foot sound (func_002EB0E0, ids

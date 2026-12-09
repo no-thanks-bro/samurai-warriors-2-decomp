@@ -7,8 +7,8 @@
 
 void func_0023FD00(void);   /* asm */
 void func_002401F0(void);   /* asm */
-int func_00240230(void);    /* asm (StatePreBattle.c returns its value) */
+int func_00240230(void);    /* C since batch 155 (StatePreBattle.c returns its value) */
 void func_002406C0(void);
-void func_002406E0(void);   /* asm */
+void func_002406E0(void);   /* C since batch 155 */
 
 #endif /* TU_0023C8C0_H */

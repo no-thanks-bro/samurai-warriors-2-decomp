@@ -54,7 +54,7 @@ as a template (`tools/gen_variants.py`), in this order, as far as the budget goe
 
 Commit: `tools/commit_batch.sh build 153 "<what>"`.
 
-### [ ] 155 | real build | promote tu_002E9440 and tu_00212E40
+### [x] 155 | real build | promote tu_002E9440 and tu_00212E40
 
 Needs: 153, 154 and 156 ticked.
 

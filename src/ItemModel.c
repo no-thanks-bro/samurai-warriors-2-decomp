@@ -18,6 +18,7 @@
 #include "effect.h"         /* func_001CE720 */
 #include "vu0.h"
 #include "tu_00258A10.h"     /* func_0025C710 / 0x25C780 */
+#include "tu_002E9440.h"     /* func_002EB0E0 (batch 155) */
 
 /* ---- types ---- */
 
@@ -142,7 +143,6 @@ void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground
 u8 *func_003525B0(int k);                   /* tu_00352680: the saved block k */
 void func_00150010(void *c);                /* tu_0014FF00: ambient colour */
 int func_0016B260(Chara *c);                /* tu_0016B1C0 */
-void func_002EB0E0(int a, int id);          /* tu_002E9440 (int: sltiu a0 at its entry) */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_002513E0(int a, int b, int c);    /* tu_00250FD0 (side, item, level) */
 void func_00352BB0(int a, int b);           /* tu_00352680 */

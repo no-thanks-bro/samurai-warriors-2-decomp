@@ -283,6 +283,7 @@ Shared declarations go to `include/`:
 | `include/tu_001E2F60.h` | (batch 143, new; tu_001E2F60.c and tu_001DEA00.c include it) `void func_001E9210(void *s)` (the definition had `(void)`: s is unused, but tu_001DEA00's func_001E1350 sets a0 = s before the `jal` - same code). The script state is E2Scr there and TdeScr in tu_001DEA00.c (tu_001DDC50.c's TdcSide): no shared type yet, so `void *` |
 | `include/tu_0024EDC0.h` | (batch 147, new; tu_0024EDC0.c, ObjAction.c, Stage.c, StgTexture.c, tu_00196E60.c, tu_00300360.c, tu_00332E20.c include it, includes `types.h`) the object-class helpers: `typedef struct T24Class T24Class` (the struct is in tu_0024EDC0.c; the class tables D_00399xxx stay byte arrays, callers cast them), `func_0024EB20` / `EB50` (spawn), `func_0024EC30`, `func_0024F1C0`, `func_0024F210(Obj70 *, int)`, `func_0024FA50`, `func_002504A0` / `4C0` / `4F0(Obj70 *)`, `func_00250690`, `func_00250850` / `8E0`, `func_00250970(Obj70 *, QVec *, Chara *, int)`, `func_00250BF0`, `func_00250D20(Obj70 *, f32)`, `func_00250DB0` / `E00` / `E60`, `func_00250F30` / `F60`. Kept local on purpose (per-caller parameter types change code): `func_0024F8B0` / `9B0(u16 id, ..)` and `func_0024F2C0(.., u8 k)` in tu_00300360.c / tu_00332E20.c; func_002081F0 / 81D0 stay `u16 id` in types.h (tu_0024EDC0.c renames them to `int id` around the include) |
 | `include/tu_001F2180.h` | (batch 152, new; sc_ctrl.c, tu_00197AB0.c, tu_001D5740.c, tu_001DB650.c include it, includes `types.h`; the owner tu_001F2180.c does not: it defines them on its own view `T1F2U`) the battle-map unit functions other units call, on `Unit88 *`: `func_001F4880(u, t, on)`, `int func_001F4960(u, v)`, **`int func_001F4A20(Unit88 *, u32 k)`** (asm, parked; `u32 k` is what tu_00197AB0's func_00197E20 needs), `Unit88 *func_001F57C0`, `func_001F5A90`, `func_001F5D00(int side)`. Callers with their own view of the slot (T197Unit, TdbUnit) cast at the call (same code). func_001F42B0 / 5C10 / 5DC0 stay in types.h |
+| `include/tu_002E9440.h` | (batch 155, new; tu_002E9440.c, SeManager.c, ItemModel.c, tu_00151020.c, tu_001D5740.c, tu_0020ABD0.c, tu_00300360.c include it) the 3D sound functions other C units call, with the definitions' types: `func_002E9E20(u32 obj, 5 f32)`, `func_002E9ED0(u32 obj)`, `func_002EAB30(u32 obj, int se)`, `func_002EADC0(u32 obj, int k)`, **`func_002EB0E0(u32 obj, int se)`** (tu_00151020.c / tu_001D5740.c had `u8 side`, ItemModel.c / tu_0020ABD0.c `int`: every unit unchanged, and tu_001D5740's parked func_001D5B10 matched with it), `func_002EB920` / `BB80` / `BBD0` / `BC00` / `BC40` / `BD00(void)` (SeManager.c's six copies dropped). Not in it: `func_002EACD0` (stays in types.h), `func_002EA130` (SeManager.c's parked func_00245190 passes `long` and `SeEnt16 *`; local copy kept). D_0058D380 stays per unit (`Se3Cam *[]` here, `TdeCam *[]` in tu_001DEA00.c) |
 | `include/tu_00196E60.h` | (batch 131, new; tu_00196E60.c includes it, includes `types.h` / `model.h`) the stage object tables: `func_00196EE0`, the counters `int func_00196FA0` / **`int func_00196FB0`** (StgTexture.c had `void`) / `func_00197000` / `func_00197010` / `func_00197060`, `func_00197070(int k)`, `func_00197210(int mode, f32)`, `int func_001972D0(Obj70 *)`, **`int func_00197320(Obj70 *)`** (StgTexture.c had `void`; it ignores the result), `func_00197370(ModelInst2 *)`, `func_00197400`, `func_00197570` / `func_001975E0(Obj70 *)`, `func_00197620`, `func_00197980` (Stage.c, StgTexture.c, tu_001E2F60.c dropped their copies). NOT in it: `func_00197690` / `func_00197790` (definitions `u8 *(u8 *p)`; Stage.c's callers are `void (void)` / `void (int)`) and `func_001979D0` / `func_00197A10` (`T196Pack *`; Stage.c passes ints) - Stage.c keeps those four local copies. `func_00196F70` stays in types.h. Same batch: `StgTexture.h` got `func_001FC9F0(u32, u32)`, `func_001FE9B0`, `func_001FEA60(u32, u32, u32)` and `ObjAction.h` `func_002BB610` / `2BB640` / `2BB7B0` (ObjAction.c dropped its forward declaration); batch 133: `func_001973E0(void)` (clears fAE8 / fAEC; tu_001E2F60.c 0x1EA080) |
 | `include/tu_00197AB0.h` | (batch 133, new; tu_00197AB0.c includes it) the condition node as an incomplete `typedef struct T197Node T197Node;` (the layout `struct T197Node {...}` stays in tu_00197AB0.c) and **`int func_0019A470(T197Node *n, int mode)`** (sc_ctrl.c had `void (u8 *, int)`; it casts its byte pointer `(T197Node *)t` at the three calls and ignores the result - same code) |
 | `include/StgAmbient.h` | (batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Batch 115: `extern u8 D_0058E1A0[]` (the slots' "on" bytes) and `void func_00220B60` / `00220C90` / `00220D10(int)` (tu_00300360.c; StgAmbient.c dropped its local extern). Not in it: `func_002210F0` (asm; Stage.c has `void *`, the parked C returns `QVec *` - the header takes `QVec *` once it is C). `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view) |
@@ -4661,6 +4662,102 @@ MATCH, 0x1A7580 / 0x1A2C50 parked, the save-copy siblings 0x1A6FD0 / 0x1A72A0 ra
 - *`v[i - 1 < 0 ? 0 : i - 1]`* gives `bgez t; ...; daddu t, zero, zero`; `MAX(i - 1, 0)` gives
   `blez; b` (0x1A2C50).
 
+**tu_002E9440 and tu_00212E40 (batches 154 / 156 staging, promoted in batch 155;
+docs/notes/batch154.md, batch156.md, batch155.md)** - the 3D sound layer above SeManager.c
+(`Se3Work D_005C5E20`, one struct for the whole `.bss`) and the stage-object hit tests of a
+moving point (`T212Hit` = types.h SecHit).
+- *Counter read-modify-write through a base register while the test before it is folded*:
+  `w = &D_005C5E20; if (D_005C5E20.voiceCur > 0) w->voiceCur--;` - the guard reads the global
+  directly, the update goes through `w` (0x2E9440, 0x2E9ED0); allocators declare `Se3Work *w =
+  &D_005C5E20;` and use `w` for everything except the guard (0x2E98B0, 0x2EA000).
+- *Three floats out of a QVec in f0 / f1 / f2*: `z = v.z; y = v.y; x = v.x; o->px = x; o->py = y;
+  o->pz = z;` (f32 locals); member-to-member copies colour them f2 / f1 / f0 (0x2E9C40).
+- *Small switches compare in reverse case-label order, the bodies stay in source order*: `case
+  0x403: ..; case 0x600: .. case 0x606:` gives 0x606 .. 0x600, 0x403 (0x2EA130); an if-chain
+  inverts only the last compare.
+- *The same inline in two variable orders*: a remap written k-first (`k = se & 0xFF; b = se >> 8`)
+  and b-first swaps a1 / a0 - the unit has both (0x2EA880 vs 0x2EB560).
+- *A cast view keeps the base in a register*: `q = (Se3Queue *)&D_0059AAB8;` for a load and a store
+  of one member (`q = &D_0059AAB8` folds the load, 0x2EADC0).
+- *`ok = 1; m = 1 << k; f = q->f28; if (f & m) ok = 0; else q->f28 = f | m;`* shares the constant
+  1 between ok and the shift (0x2EADC0).
+- *Byte at a fixed offset of a loop-invariant `u16 *`* gets a hoisted `addiu sN, sN, 8`: make the
+  parameter a struct pointer (`T212Ent *e; e->f8`) and the load stays `lbu 8(s0)` (0x214090).
+- *`addu` order of `q[i] + o->f5B + e->f8` where q[i] was tested before*: a `u8 k = q[i];` local
+  (0x214090 / 0x2150D0). The same sum without the test (0x213E20, 92.2% after ~60 versions in batch
+  156) matched in batch 155 with **two int locals of two definitions each**, loads first: `s =
+  q[i]; m = e->f8; s = s + o->f5B; m = m + s; f(m % 4)` - k numbered first (a0), e->f8 next (v1),
+  the f5B temp last (v0), and the separate statements stop MWCC from adding the two loads first
+  (one expression `e->f8 + (s + o->f5B)` is reassociated to `(e8 + f5B) + s`; a once-assigned
+  `m = e->f8` is folded and numbered as a temp). Single-definition locals never move colours.
+- *Masked truth test of a u8 result* (`andi v1, v0, 0xFF; beqz`): `if (func_002081B0(id, 1) &
+  0xFF)`; `(u8)` / a u8 local are folded away. *An unmasked compare / store of an asm callee's
+  byte result*: declare the callee `int` locally, and cast where the unit masks (`(u8)f(..) == 2`).
+- *A function-pointer table entry loaded above scratchpad stores* = a `const` table: `extern int
+  (*const D_00399520[])(T212Hit *h);` (0x2133F0). `D[(u32)(i * 2)]` keeps `sll` + the full
+  address per iteration (no pointer IV) where an `int` index strength-reduces (0x213630).
+- *`bne; nop; b <epilogue + 4>; ld ra` for one return among direct `beq <epilogue>` returns*: that
+  test is the last term of an `||` chain that returns (`if (!ok || .. || o->f66 == 0) return;`,
+  0x215FC0).
+- *Spill-slot and s-register order of uninitialised locals follow their declaration order*
+  (`u8 k0; u8 k1;` → `sb 0xC0` / `0xD0`; `Eff *f; void *a;`; the cell scan `T212Cell *c; ObjNode
+  *n; u8 i;`, 0x2166E0).
+- *`beqz a0, T; ..; bnez a0, F; nop; T: b J; li t0, 1; F: li t0, 0`* (two branches on one value
+  for a 0 / 1 flag) = `if (obj == 0 || obj == 0) first = 1; else first = 0;` - MWCC does not merge
+  the repeated test; `switch (obj)` gives one branch, `first = (obj == 0 || ..)` other code
+  (0x2EA910, batch 155).
+- *`b J+4` with J's first instruction (`li a3, 1`) in the delay slot, for a switch's default*: the
+  default does not have its own `ok = 1`; it shares the tail that another case reaches by `goto`
+  (`case 2: ..; default: set: ok = 1; break;` with case 1 ending `goto set;`). A separate `default:
+  ok = 1;` was dropped as redundant (a3 already held the compare constant 1) and left a `nop`
+  (0x2EA910: 85.1% -> MATCH). The same shape may explain other "delay slot filled from the target"
+  misses (§8).
+- *A hoisted constant address takes the highest s-register* (0x2E94F0, batch 155: 48.5% ->
+  MATCH): `Chara *c1 = &D_00484350[1];` (or an inline on `&D_00484350[1]`) is hoisted out of the
+  loop and coloured above every function-level local, whatever the declaration order; the
+  original had the loop's record pointer above it (`o` s3, c1 s2). Declaring `o` **block-local in
+  the loop body** (`for (..) { Se3Obj *o; ..`) gave the original's s3 / s2. A pointer to the bit
+  byte (`Se3B19C *c1 = (Se3B19C *)((u8 *)&D_00484350[1] + 0x19C); c1->b1`) gives `lb 0(s2)`
+  with 0x7CC in the hoisted address (`Chara *` keeps `lb 0x19C`), and setting it in the for-init
+  after i / v (`for (i = 0, v = .., c1 = ..; ..)`) put its `addiu` after v's `lui`.
+- *A field the original loads twice with no store between*: read it the second time through a
+  volatile (`switch (*(volatile int *)&v->se)`); a second access path
+  (`D_005C5E20.voice[i].se`) makes a second IV instead (0x2E94F0).
+- *Statement order decides colours of independent temporaries*: `p += o->f5C;` before `x = x *
+  o->f60 / 100; y = ..` gave the original's a2 / t0 for f60 / f5C (the temp numbered later gets the
+  lower register), and a global read at its two uses (`D_004E2F70[0] & 8`, `& 2`) instead of a
+  `u32 f` local swapped f / v->f14 into the original's a3 / t0 (0x2E94F0).
+- *tu_001A1EB0 0x1A2C50 (92.2% -> MATCH, batch 155), three levers*: (1) the 0 / 1 side select
+  `bnez p, T; ..; b J; li k, 0; T: li k, 1` = an **enum** local set by if / else (`T1ASide s; if
+  (p == 0) s = T1A_S0; else s = T1A_S1; be = &e[s];`) - an int / u8 / u32 is if-converted to
+  `sltu`, a switch puts the default first; (2) **a fresh counter per loop** where the original's
+  counter is above the loop's pointer IV: a reused `i` is a later web (numbered after the IV,
+  lower register); `n` for one loop and `c` (declared before the flag `fl`) for the next gave
+  the original's a3 / a2 and t0 / a2 / a3; (3) `addu t3, t3, t6` (draw + v) via a u32 local with
+  two definitions: `t = rnd(..); t = t + v; x = (t + 4) / 2;` (one expression puts v first).
+- *A callee's `u8` parameter costs the caller an `andi` that moves its scheduling even when the
+  value is already a byte* (batch 155): tu_001D5740's parked func_001D5B10 (77.8%, batch 116) matched
+  as written once func_002EB0E0 took the definition's `u32 obj` (include/tu_002E9440.h) instead of
+  the local `u8 side`. When a parked caller's miss sits around an argument, check the callee's
+  real parameter width first.
+- *tu_0023C8C0 0x240230 (82.2% -> MATCH, batch 155): the shared-tail form for switches whose
+  default does what the other cases' join does*. The original's `default:` sets the return value
+  in a branch delay slot and joins the shared return (`b R; li v0, 1`): write `default: goto
+  ret;` with `ret: return 1;` right after the switch (a `default: return 1;` copies a CSE'd 1 and
+  adds a block). Two more levers of the same function: an empty `case 1: break;` where the
+  original compares 1 before 0 (without it the case vanishes and the compare order shifts), and
+  an if / else-if / else chain ending in `break` instead of an early `return 1` in the first arm
+  (the early return made a later arm's `b` copy the return's `li v0, 1` into its delay slot and
+  retarget past it - the original's `b; nop`). Then the bodies as before: 83.5% -> 91.1% ->
+  99.3% -> MATCH in 7 runs.
+- *A sibling unit's matched function is the template* (0x2406E0, batch 155, MATCH at the first
+  run): the pre-battle draw is StatePreBattle.c's func_002345D0 with this menu's objects - the
+  initialised address locals (`u8 *l = D_0059AA64;`, kept in s1 / s0 across the calls), the GS
+  packet constants and store order, `x = f() || x;`, the two switches with the source case order
+  of the jump table. The callees' prototypes are copied from their definitions (tu_002BBF00.c:
+  u8 parameters fix the argument load order), the help-string pointers declared as StateConfig.c
+  does (`extern char *const D_00389334[];`, used as `[0]`).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
@@ -4804,7 +4901,10 @@ study first). The details are in the §6 blocks named:
 - (batch 88) **an unconditional `b` whose delay slot the original fills from the target**: `b
   join+4; sll v1, a0, 4` (the join's first instruction copied into the slot), ours `b join; nop`.
   The same source matches the sibling whose join starts with a `lui` (the original leaves the nop
-  there). StgAmbient 0x2210F0 (96.2%, `nonmatching/StgAmbient/func_002210F0.c`).
+  there). StgAmbient 0x2210F0 (96.2%, `nonmatching/StgAmbient/func_002210F0.c`). Lead (batch
+  155): in tu_002E9440 0x2EA910 the same `b J+4; <J's first insn>` came from a branch to a label
+  that two paths share (`default:` placed on a `set:` tail that another case reaches by `goto`)
+  instead of a separate copy of the statement - try that shape first.
 - (batch 89) **a scissor word whose terms the original computes in the other order** with a
   term kept for a second word: MiniMap 0x2191D0's fl.b3 arm computes y1, x0, then y0 (reused by
   the second word); ours y0 first. Pins, locals, hand-written OR orders and an inline did not move
