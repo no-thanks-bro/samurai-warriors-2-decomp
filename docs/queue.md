@@ -93,7 +93,7 @@ Commit: `tools/commit_batch.sh build 149 "<what>" staging/tu_001A1EB0.c staging/
 
 ## Harness-only lane
 
-### [ ] 146 | harness-only | the new unit tu_0024EDC0 from scratch (staging)
+### [x] 146 | harness-only | the new unit tu_0024EDC0 from scratch (staging)
 
 The unit **tu_0024EDC0** (0x24EDC0–0x250F30, 48 functions: 44 under 0x200, 4 of
 0x200–0x400, none larger; 4 use VU0; file map, all low confidence: `.data`
