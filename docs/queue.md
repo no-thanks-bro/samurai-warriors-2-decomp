@@ -217,7 +217,7 @@ Notes → `docs/notes/batch159.md` with the promotion list per file and a "Unit 
 Commit: `tools/commit_batch.sh staging 159 "<what>" staging/tu_00211C00.c staging/tu_002EC250.c`
 (add `staging/tu_001F5F00.c` if written, and the `staging/nonmatching/<unit>` directories that exist).
 
-### [ ] 160 | harness-only | the neighbours of the officer file: tu_002F3C20 and tu_002F75C0 from scratch (staging)
+### [x] 160 | harness-only | the neighbours of the officer file: tu_002F3C20 and tu_002F75C0 from scratch (staging)
 
 Launched before the checkpoint (a harness slot was free); the second batch of the
 sitting's second round. Needs nothing.
