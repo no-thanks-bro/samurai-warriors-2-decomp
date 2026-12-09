@@ -243,9 +243,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0024D480,0x0024DAA0,.text,mwcc,tu_0024D480,low,start: next to functions with no bonding evidence; end: low; 6 funcs
 0x0024DAA0,0x0024DFE0,.text,mwcc,tu_0024DAA0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
 0x0024DFE0,0x0024E5C0,.text,mwcc,tu_0024DFE0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x0024E5C0,0x0024EDC0,.text,mwcc,tu_0024E5C0,low,start: next to functions with no bonding evidence; end: low; 10 funcs
-0x0024EDC0,0x00250F30,.text,mwcc,tu_0024EDC0,low,start: next to functions with no bonding evidence; end: low; 48 funcs
-0x00250F30,0x00250FD0,.text,mwcc,tu_00250F30,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: low; 3 funcs
+0x0024E5C0,0x0024E980,.text,mwcc,tu_0024E5C0,low,start: next to functions with no bonding evidence; end: batch 147 (the task pool 0x24E980- went to tu_0024EDC0); 5 funcs
+0x0024E980,0x00250FD0,.text,mwcc,tu_0024EDC0,low,"joined by hand in batch 147: the task pool 0x24E980-0x24EDC0 (from the row tu_0024E5C0) and the row tu_00250F30 belong to it (docs/notes/batch146.md section Unit boundary: D_0039C6B4 and the pool .bss); 56 funcs"
 0x00250FD0,0x00254C10,.text,mwcc,tu_00250FD0,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 30 funcs
 0x00254C10,0x00257480,.text,mwcc,ItemModel.c,medium,start: gap between two bonded units; end: medium; 19 funcs; __FILE__ ItemModel.c
 0x00257480,0x00258A10,.text,mwcc,tu_00257480,low,start: gap between two bonded units; end: low; 11 funcs
@@ -791,8 +790,8 @@ start,end,section,compiler,name,confidence,evidence
 0x005990E0,0x00599380,.bss,mwcc,tu_0023A040_memcard,medium,9 unit-private items in monotone chain
 0x00599380,0x0059A420,.bss,mwcc,DistantView.c,medium,7 unit-private items in monotone chain
 0x0059A420,0x0059AA90,.bss,mwcc,tu_0023C8C0,low,26 unit-private items in monotone chain
-0x0059AA90,0x005A1C04,.bss,mwcc,SeManager.c,medium,7 unit-private items in monotone chain
-0x005A1C04,0x005A2210,.bss,mwcc,tu_0024EDC0,low,6 unit-private items in monotone chain
+0x0059AA90,0x0059E9C0,.bss,mwcc,SeManager.c,medium,7 unit-private items in monotone chain; end moved to 0x59E9C0 in batch 147 (the pool .bss after it is tu_0024EDC0's - docs/notes/batch146.md)
+0x0059E9C0,0x005A2210,.bss,mwcc,tu_0024EDC0,low,6 unit-private items in monotone chain; start moved to 0x59E9C0 in batch 147 (D_0059E9C0 the second pool and D_005A02E0 the main block - docs/notes/batch146.md)
 0x005A2210,0x005A42E0,.bss,mwcc,ItemModel.c,medium,4 unit-private items in monotone chain
 0x005A42E0,0x005A4F60,.bss,mwcc,tu_00257480,medium,4 unit-private items in monotone chain
 0x005A4F60,0x005BDC00,.bss,mwcc,tu_00258A10,low,2 unit-private items in monotone chain

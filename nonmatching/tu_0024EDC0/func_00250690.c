@@ -12,8 +12,13 @@
  * per list (worse), for-loops with `t = next` (worse), the dt read first / last / through a
  * plain pointer / volatile, the pragma sweep (nothing better; common_subs, schedule,
  * rotateloops, repositioncode worse).
- * Re-run (a variants file; it replaces the placeholder of staging/tu_0024EDC0.c):
- *   tools/dk.sh python3 tools/mwcc_try.py staging/tu_0024EDC0.c --variants staging/nonmatching/tu_0024EDC0/func_00250690.c
+ * Batch 147 (1 run, 8 forms, none better): the unlink written with `next` (t->list->head = next),
+ * an `int r` result tested twice, `(r = update(...)) != 0`. Observation: the matched sibling
+ * func_00250850 (no call result) uses only $v1 too - MWCC prefers $v1 there; here our
+ * temporaries move to $v0 / $a0 / $v1 where the original has $v1 / $a1 / $a0 (one register
+ * shift, as if $v0 were taken in the free / unlink block and at entry).
+ * Re-run (a variants file; it replaces the INCLUDE_ASM line of src/tu_0024EDC0.c; promoted in batch 147):
+ *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0024EDC0.c --variants nonmatching/tu_0024EDC0/func_00250690.c
  */
 //@ func_00250690 0x250690
 //== best

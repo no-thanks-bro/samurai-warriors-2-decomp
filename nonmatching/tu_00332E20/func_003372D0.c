@@ -55,7 +55,7 @@ void func_003372D0(O33 *o, Chara *c) {
     for (; i < n; e = func_002082B0(e), i++) {
         T33R50 *r;
         a.f4 = e;
-        r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+        r = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
         if (r != NULL) {
             vu0ApplyMatrix(&r->f10, &m, (u8 *)e + 0x10);
             vu0CopyVector(&r->f20, &q);

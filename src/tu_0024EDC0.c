@@ -36,6 +36,7 @@
 #undef func_002081D0
 void *func_002081F0(int id);
 int func_002081D0(int id);
+#include "tu_0024EDC0.h"    /* this file's functions other units call; T24Class (tag only) */
 
 /* ---- types ---- */
 
@@ -43,8 +44,8 @@ typedef struct { QVec r[4]; } T24Mat;
 
 typedef struct T24Task T24Task;
 
-/* a task class (8 words; .rodata tables here and in tu_00332E20) */
-typedef struct {
+/* a task class (8 words; .rodata tables here and in tu_00332E20; the typedef is in tu_0024EDC0.h) */
+struct T24Class {
     void *(*init)(T24Task *t, void *arg);   /* 0x00 returns the task's data, NULL = no task */
     void (*free)(T24Task *t);               /* 0x04 */
     int (*update)(T24Task *t, f32 dt);      /* 0x08 nonzero = done */
@@ -53,7 +54,7 @@ typedef struct {
     void (*f14)(T24Task *t);                /* 0x14 */
     void *f18;
     void *f1C;
-} T24Class;
+};
 
 typedef struct {
     T24Task *head;      /* 0x0 */
@@ -172,8 +173,6 @@ void func_00335EE0(void);
 
 /* ---- this file ---- */
 
-void *func_0024EB50(Obj70 *o, void *key, T24Class *cls, void *arg);
-void func_0024EC30(Obj70 *o);
 void func_0024FAC0(void);
 void func_002500A0(Obj70 *o, Chara *c, QVec *pos);
 
@@ -518,7 +517,8 @@ u32 func_0024F580(u32 k, Chara *c) {
     return r > 1 ? r : 1;
 }
 
-/* func_0024F6B0: asm -- PARKED 92.6%, FPR colouring (the quotient in $f2), staging/nonmatching/tu_0024EDC0/func_0024F6B0.c */
+/* func_0024F6B0: NON-MATCHING (92.6%, FPR colouring (the quotient in $f2)), best attempt in nonmatching/tu_0024EDC0/func_0024F6B0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0024EDC0", func_0024F6B0);
 
 //@ func_0024F7C0 0x24f7c0
 u32 func_0024F7C0(u32 k, Chara *c) {
@@ -855,7 +855,8 @@ void func_00250520(Obj70 *o, Chara *c, QVec *pos) {
     }
 }
 
-/* func_00250690: asm -- PARKED 46.8%, GPR colouring only (same instructions, $v1/$a1 for $v0/$a0), staging/nonmatching/tu_0024EDC0/func_00250690.c */
+/* func_00250690: NON-MATCHING (46.8%, GPR colouring only (same instructions, $v1/$a1 for $v0/$a0)), best attempt in nonmatching/tu_0024EDC0/func_00250690.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0024EDC0", func_00250690);
 
 //@ func_00250850 0x250850
 void func_00250850(void) {

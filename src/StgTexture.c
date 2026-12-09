@@ -32,6 +32,7 @@
 #include "StgTexture.h"
 #include "vu0.h"
 #include "tu_00196E60.h"   /* the object slots and counters (batch 131) */
+#include "tu_0024EDC0.h"   /* func_00250BF0, func_00250970 (batch 147) */
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -106,10 +107,8 @@ int func_001FBB50(void *a, void *b, int c, float f);
 void func_00206AA0(int, int);
 void func_002066F0(int);
 void func_002069F0(void);
-void func_00250BF0(void);
 void func_00205000(void);
 void func_00206C70(void);
-void func_00250970(Obj70 *o, float *pos, Chara *c, int n);
 int func_00208260(int a);
 void func_001FD330(Obj70 *o);
 int func_001FBE10(void *a, void *b);
@@ -499,7 +498,7 @@ int func_001FCEE0(Chara *c) {
     for (i = 0; i < n; i++, o++) {
         if (o->f68 >= 0xC && o->f6B != 0x8F) {
             if (c && c->f11C) {
-                func_00250970(o, &c->f90.x, c, 5);
+                func_00250970(o, &c->f90, c, 5);
             }
             func_00197320(o);
             o->f69 |= 7;

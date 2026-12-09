@@ -54,6 +54,7 @@
 #include "effect.h"         /* func_001CEB30, func_001CECA0, func_001CE7B0 */
 #include "Stage.h"          /* func_00193780, func_00194CC0 */
 #include "StgAmbient.h"     /* D_0058E1A0, func_00220B60 / C90 / D10 */
+#include "tu_0024EDC0.h"    /* func_0024EC30, func_0024FA50, func_002504A0 / 4C0 (batch 147) */
 
 /* ---- types ---- */
 
@@ -536,7 +537,6 @@ QVec *func_002106B0(int id);                                        /* tu_00332E
 void func_002F50B0(int id, int mode, f32 t);
 void func_002E9E20(int h, f32 a, f32 b, f32 c, f32 d, f32 e);
 void func_002E9ED0(int h);
-int func_0024FA50(void);                    /* tu_0024EDC0 (asm) */
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */
 u32 func_00210670(int id);                  /* tu_00210220 (asm); StgTexture.c's declaration */
@@ -548,8 +548,8 @@ void func_001FA780(T305Gnd *g);             /* SecretsScene.c */
 int func_001FCD00(void);                    /* StgTexture.c */
 int func_001FCE50(int a);                   /* StgTexture.c (void there; this caller sets a0 = 0) */
 void func_002050E0(Obj70 *o, f32 f);
-void func_0024F8B0(u16 id, QVec *pos);
-void func_0024F9B0(u16 id, QVec *pos);
+void func_0024F8B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there: an int prototype moves 0x306F50; batch 147) */
+void func_0024F9B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there) */
 void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */
 void func_00301510(T305Phys *c, f32 dt);    /* this unit (front) */
 int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit (asm, parked) */
@@ -561,9 +561,6 @@ void func_002F5020(u32 k, int mode);        /* tu_002F3C20 (asm; switch on (u8)m
 void func_002F5340(u32 k);                  /* tu_002F3C20 (asm) */
 void *func_00210650(int id);                /* tu_00210220 (asm); StgTexture.c's declaration */
 void func_002DCC20(Rec0F0 *r, u32 t);       /* tu_002DC670 (asm): camera shake */
-void func_0024EC30(Obj70 *o);               /* tu_0024E5C0 (asm) */
-void func_002504A0(Obj70 *o);               /* tu_0024EDC0 (asm) */
-void func_002504C0(Obj70 *o);               /* tu_0024EDC0 (asm) */
 /* ObjAction.c */
 int func_002BB2A0(int n);
 ActSlot *func_002BA7D0(int i);

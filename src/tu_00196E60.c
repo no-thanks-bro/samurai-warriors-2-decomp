@@ -7,6 +7,7 @@
 #include "StgTexture.h"   /* func_001FC9F0, func_001FE9B0, func_001FEA60 */
 #include "ObjAction.h"    /* func_002BB610 / 0x2BB640 / 0x2BB7B0 */
 #include "tu_00196E60.h"   /* the unit's own functions other units call */
+#include "tu_0024EDC0.h"   /* func_00250850 / 8E0 / DB0 / E00 / E60 (batch 147) */
 
 /* tu_00196E60 (0x196E60-0x197AB0): the stage's object tables. Its .bss is one block,
    D_004DDFC0 (0xAF0 bytes, cleared by func_00197860; GameState D_004DEAB0 follows):
@@ -54,11 +55,6 @@ void func_00208B40(void);                           /* tu_00208B40 (asm) */
 void func_00208B50(u32 a, u32 b);                   /* tu_00208B40 (asm) */
 void func_002109D0(void);                           /* tu_002106E0 (asm) */
 void func_00210A30(u32 a, u32 b);                   /* tu_002106E0 (asm) */
-void func_00250850(void);                           /* (asm) */
-void func_002508E0(void);                           /* (asm) */
-void func_00250DB0(void);                           /* (asm) */
-void func_00250E00(void);                           /* (asm) */
-void func_00250E60(void);                           /* (asm) */
 
 //@ func_00196E60 0x196e60
 static u16 func_00196E60(int i) {

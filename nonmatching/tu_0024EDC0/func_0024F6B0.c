@@ -9,8 +9,12 @@
  * func_0024F580), `x *= m`, `m *= ...`, inline helpers for the level factor and for the
  * attack part, T24Ent vs T24Sub base pointer, the pragma sweep (tools/pragma_variants.py:
  * nothing better).
- * Re-run (a variants file; it replaces the placeholder of staging/tu_0024EDC0.c):
- *   tools/dk.sh python3 tools/mwcc_try.py staging/tu_0024EDC0.c --variants staging/nonmatching/tu_0024EDC0/func_0024F6B0.c
+ * Batch 147 (3 runs, 96 forms, all <= 92.6%): the E read through a volatile (quotient first in one
+ * expression), m = 400.0f first and m = (200 + E) / m (the divisor's web, constant-folded), the
+ * cvt into m first, the attack as a two-definition local `a = (f32)A; a = a + 5.0f;` (gives the
+ * original's add.s operand order, cvt first) - the quotient always lands in the dividend's $f3.
+ * Re-run (a variants file; it replaces the INCLUDE_ASM line of src/tu_0024EDC0.c; promoted in batch 147):
+ *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0024EDC0.c --variants nonmatching/tu_0024EDC0/func_0024F6B0.c
  */
 //@ func_0024F6B0 0x24f6b0
 //== best

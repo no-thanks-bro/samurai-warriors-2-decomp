@@ -51,7 +51,7 @@ void func_003355B0(O33 *o, int k) {
     for (e = h->e; n != 0; e = func_002082B0(e), n--) {
         T33R50 *r;
         a.f4 = e;
-        r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+        r = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
         if (r != NULL) {
             vu0ApplyMatrix(&r->f10, o, (u8 *)e + 0x10);
             vu0SubVector(&d, &r->f10, pos);

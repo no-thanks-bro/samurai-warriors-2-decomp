@@ -5,7 +5,7 @@
    tu_00332CF0 joined: func_00332310 is a static callee, the class tables mix the rows -
    docs/notes/batch143.md "Unit boundary"). Parked attempts: nonmatching/tu_00332E20/.
 
-   Object tasks of the stage objects (Obj70): func_0024EB20 / func_0024EB50 (tu_0024E5C0)
+   Object tasks of the stage objects (Obj70): func_0024EB20 / func_0024EB50 (tu_0024EDC0)
    start a task for an object with a class (.rodata 0x398FD0-0x399350: init / free / update /
    draw ... function tables of this unit) and an argument; the task record (T33Own) keeps the
    class's data in f10 and the object in f14. The classes' data come from this unit's free
@@ -25,6 +25,7 @@
 #define T_2081B0_U16     /* func_002081B0 takes a u16 id here (types.h) */
 #include "types.h"
 #include "vu0.h"
+#include "tu_0024EDC0.h"   /* the task functions func_0024EB20 / EB50, func_0024F210, func_002504F0, func_00250D20 (batch 147) */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T33Vec;
 typedef struct { T33Vec r[4]; } T33Mat;
@@ -32,7 +33,7 @@ typedef struct { T33Vec r[4]; } T33Mat;
 /* the stage object (types.h's Obj70: matrix at 0, id f54, f5A, f68, flags f69) */
 typedef Obj70 O33;
 
-/* a task record of tu_0024E5C0 (func_0024EB50): f10 the class's data, f14 the object */
+/* a task record of tu_0024EDC0 (func_0024EB50): f10 the class's data, f14 the object */
 typedef struct { u8 pad[0x10]; void *f10; O33 *f14; } T33Own;
 
 /* a timer record of class D_00399000 (D_005EF930[0x20], 0x10; free list D_0039C7E8): f04 time,
@@ -127,12 +128,8 @@ extern u8 D_00399350[];
 
 /* ---- functions of other units ---- */
 
-int func_0024EB20(O33 *o, void *cls, void *arg);           /* tu_0024E5C0 */
-int func_0024EB50(O33 *o, int a, void *cls, void *arg);    /* tu_0024E5C0 */
 void func_002084D0(Obj70 *o, f32 f);
 void func_002F50B0(int id, int mode, f32 t);
-void func_00250D20(O33 *o, f32 dt);
-void func_002504F0(O33 *o);
 void func_00301A30(void *pq, T33Mat *out);
 void func_003013E0(T33Phys *c, f32 dt);
 int func_00301530(T33Phys *c, T33Vec *n, f32 dt);
@@ -169,8 +166,7 @@ static inline u32 t33_rand(void) {
 extern T33Vec *func_002106B0(int id);
 u8 func_002081B0(u16 id, int k);   /* tu_002081B0 (asm); u16 here, int in types.h */
 extern void func_002065B0(T33Mat *, u16, T33Mat *, f32);
-int func_0024F210(O33 *o, int i);
-void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 */
+void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 (int k there; 0x332D30 needs u8 here - batch 147, local) */
 
 /* a random float lo..hi (called by func_00335FE0 and func_003372D0 only) */
 //@ func_00332310 0x332310
@@ -738,8 +734,8 @@ void func_00300980(T33Vec *d, T33Mat *m);
 void func_00300B40(void *m, T33Vec *v, T33Vec *out);
 void func_003004E0(T33Vec *d, T33Vec *a, T33Vec *b);
 void func_00301760(T33Phys *c, T33Vec *r);
-void func_0024F8B0(u16 id, T33Vec *pos);
-void func_0024F9B0(u16 id, T33Vec *pos);
+void func_0024F8B0(u16 id, T33Vec *pos);    /* tu_0024EDC0 (int id there; int here moves 0x3340F0 / 0x334DF0 - batch 147, local) */
+void func_0024F9B0(u16 id, T33Vec *pos);    /* tu_0024EDC0 (int id there) */
 
 /* the parameters of a T33Swing (its fD8): the parts' parameters and the time limit */
 typedef struct { T33Prm *f0; f32 f4; } T33SwArg;
@@ -903,7 +899,7 @@ T33Swing *func_00333950(T33Own *w, T33A40 *g) {
                     if (func_00301D80(&d, &r) < g->f10) {
                         T33R50 *rr;
                         a.f4 = e;
-                        rr = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                        rr = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
                         if (rr != NULL) {
                             vu0CopyVector(&b[2], (void *)0x700000C0);
                             vu0CopyVector(&b[3], (void *)0x700000C0);
@@ -972,7 +968,7 @@ int func_003340F0(T33Own *w, f32 dt) {
             if (mask & (1 << i)) {
                 T33R50 *r;
                 a.f4 = e;
-                r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                r = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
                 if (r != NULL) {
                     func_00332E70(e, func_0024F210(o, i), &m2);
                     func_00300980(&q, &m2);
@@ -1193,7 +1189,7 @@ T33Gate *func_00334550(T33Own *w, T33A70 *g) {
                 if (vu0InnerProduct(&nx, &v) >= dist - 100.0f && v.y + 0.5f * hgt >= tgt->y) {
                     T33R50 *rr;
                     a.f4 = ee;
-                    rr = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                    rr = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
                     if (rr != NULL) {
                         func_00300980(&q2, &m);
                         vu0CopyVector(&rr->f10, &v);
@@ -1266,7 +1262,7 @@ int func_00334DF0(T33Own *w, f32 dt) {
             if (mask & (1 << i)) {
                 T33R50 *r;
                 a.f4 = e;
-                r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                r = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
                 if (r != NULL) {
                     func_00332E70(e, func_0024F210(o, i), &m2);
                     func_00300980(&q, &m2);
@@ -1478,7 +1474,7 @@ int func_00335A50(T33Own *w, f32 dt) {
             while (n--) {
                 T33R50 *r;
                 a.f4 = e;
-                r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+                r = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
                 if (r != NULL) {
                     vu0ApplyMatrix(&r->f10, p, (u8 *)e + 0x10);
                     if (e == p->f94) {
@@ -1607,7 +1603,7 @@ void func_00335FE0(T33SpkPrm *b, O33 *o, void *v, u16 id) {
     e = h->e;
     for (i = 0; i < n; i++, e = func_002082B0(e)) {
         a.f4 = e;
-        r = (T33Spk *)func_0024EB20(o, D_00398FE0, &a);
+        r = (T33Spk *)func_0024EB20(o, (T24Class *)D_00398FE0, &a);
         if (r != NULL) {
             f32 x;
             f32 ip1;
@@ -1688,13 +1684,13 @@ T33_START(func_003367F0, D_003992C0)
 //@ func_00336820 0x336820
 void func_00336820(O33 *o, int b, void *v, int d, u16 id) {
     func_00336790(o, b, v, d, id);
-    func_0024EB20(o, D_00399160, D_00399300);
+    func_0024EB20(o, (T24Class *)D_00399160, D_00399300);
 }
 
 //@ func_00336860 0x336860
 void func_00336860(O33 *o, int b, void *v, int d, u16 id) {
     func_00336760(o, b, v, d, id);
-    func_0024EB20(o, D_00399160, D_00399308);
+    func_0024EB20(o, (T24Class *)D_00399160, D_00399308);
 }
 
 extern T33A50 D_0039C2D8;           /* .sdata: the argument of class D_00398FE0 (prm, entry) */
@@ -1722,7 +1718,7 @@ void func_003368A0(O33 *o) {
     e = h->e;
     for (i = 0; i < n; i++, e = func_002082B0(e)) {
         a.f4 = e;
-        r = (T33Spk *)func_0024EB20(o, D_00398FE0, &a);
+        r = (T33Spk *)func_0024EB20(o, (T24Class *)D_00398FE0, &a);
         if (r != NULL) {
             vu0ApplyMatrix(&r->f20, o, (u8 *)e + 0x10);
             vu0ScaleVector(&r->f30, (void *)0x70000010, s);
@@ -1761,7 +1757,7 @@ void func_003368A0(O33 *o) {
 void func_00336D60(O33 *o) {
     u8 *f = &o->f69;
     *f &= ~1;
-    if (!func_0024EB20(o, D_003990B0, NULL)) {
+    if (!func_0024EB20(o, (T24Class *)D_003990B0, NULL)) {
         *f |= 1;
     }
 }
@@ -1771,7 +1767,7 @@ void func_00336DB0(O33 *o, int a, int b) {
     int t[2];
     t[0] = a;
     t[1] = b;
-    func_0024EB20(o, D_00399070, t);
+    func_0024EB20(o, (T24Class *)D_00399070, t);
 }
 
 //@ func_00336DE0 0x336de0
@@ -1784,7 +1780,7 @@ void func_00336DE0(O33 *o, u8 *b, int c) {
     a.f10 = 10000.0f;
     a.f14 = b == NULL ? (u8 *)0x700000C0 : b + 0x90;
     a.f18 = c;
-    func_0024EB20(o, D_00399040, &a);
+    func_0024EB20(o, (T24Class *)D_00399040, &a);
 }
 
 //@ func_00336E60 0x336e60
@@ -1801,7 +1797,7 @@ void func_00336E60(O33 *o, u8 *b, int c) {
 
 //@ func_00336F10 0x336F10
 void func_00336F10(O33 *o) {
-    func_0024EB20(o, D_003990F0, NULL);
+    func_0024EB20(o, (T24Class *)D_003990F0, NULL);
 }
 
 extern T33A50 D_0039C2E0;   /* .sdata: the argument of the parts below (prm, entry) */
@@ -1825,7 +1821,7 @@ void func_00336F40(O33 *o) {
     e = h->e;
     for (i = 0; i < n; i++, e = func_002082B0(e)) {
         a.f4 = e;
-        r = (T33R50 *)func_0024EB20(o, D_00399020, &a);
+        r = (T33R50 *)func_0024EB20(o, (T24Class *)D_00399020, &a);
         if (r != NULL) {
             vu0ApplyMatrix(&r->f10, o, (u8 *)e + 0x10);
             vu0ScaleVector(&v, (void *)0x70000010, s);
@@ -1860,5 +1856,5 @@ void func_003379F0(O33 *o);
 //@ func_00337D00 0x337D00
 void func_00337D00(O33 *o, int a, int b) {
     int t = b;
-    func_0024EB50(o, a, D_00399000, &t);
+    func_0024EB50(o, (void *)a, (T24Class *)D_00399000, &t);
 }

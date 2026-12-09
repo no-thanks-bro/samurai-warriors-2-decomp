@@ -54,7 +54,7 @@ prototypes of func_00332390, func_00332CF0 or the T33_START family in this batch
 
 Commit: `tools/commit_batch.sh build 145 "<what>"`.
 
-### [ ] 147 | real build | promote tu_0024EDC0, tu_0027C110's next large functions
+### [x] 147 | real build | promote tu_0024EDC0, tu_0027C110's next large functions
 
 Needs: 145 and 146 ticked.
 

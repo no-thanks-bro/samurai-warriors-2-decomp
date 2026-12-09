@@ -68,7 +68,8 @@ typedef struct {
     u8 f15;             /* 0x2E5D: = SgPl.fD, row of D_0038C430 */
     u8 f16;
     u8 f17;             /* 0x2E5F: = SgPl.fF, board square */
-    u8 pad18[0x2C - 0x18];
+    u8 f18;             /* 0x2E60: 0x50 (func_00280FB0) */
+    u8 pad19[0x2C - 0x19];
     SgBits f2C;         /* 0x2E74: = SgPl.f24; b1 = human player (pad input) */
     u8 pad2D[3];
 } T27Pl;
@@ -147,11 +148,14 @@ extern s16 D_004E2FD6[];            /* the price of the square the battle is on 
 extern u8 D_004E584B[];             /* .bss (StateShop.c) */
 extern u8 D_004E584C[];             /* .bss: 4 = the floor menu (StateShop.c) */
 extern char D_005C1610[];           /* .bss message buffer in PartsSugo6.c's work block (+ 0x380) */
+extern s16 D_005C1810[];            /* .bss, the work block + 0x580 (func_00280FB0) */
+extern s16 D_005C1812[];            /* .bss, the work block + 0x582 */
 extern u8 D_005C1814[];             /* .bss, the work block + 0x584: piece colour of the message */
 extern SgBits D_005C1815[];         /* .bss, the work block + 0x585 */
 extern SgBits D_005C1816[];         /* .bss, the work block + 0x586 */
 extern u8 D_005C1819[];             /* .bss PartsSugo6.c's PsWork.f589 */
 extern u8 *D_00396498[];            /* .rodata message pointer (= D_00396420[30]) */
+extern char *D_003964B0[];          /* .rodata message pointer (= D_00396420[36]; func_0027F780) */
 
 /* ---- functions ---- */
 
@@ -198,6 +202,12 @@ void func_00289970(int n, int *out);        /* tu_00289490, asm (PartsSugo6.c ha
 void func_0029C020(void);                   /* PartsSugo6.c, asm */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_0027C110(int a0);
+int func_002896A0(int j);                   /* tu_00289490, asm */
+int func_00289780(int j);                   /* tu_00289490, asm */
+void func_00289270(int j);                  /* tu_002890D0, asm */
+void func_00289490(int j, int k);           /* tu_00289490, asm */
+void func_0019F230(int c, int n, int x);    /* asm */
+int func_0033CF50(int j, int sq);           /* tu_0033BE60, asm */
 
 /* the flag accessors (0x2876C0-0x288000): a getter (0x20) and a setter (0x30) per bit */
 #define T27_GET(fn, f) int fn(void) { return D_005C127A.f != 0; }
@@ -220,6 +230,23 @@ static inline int t27_rep(int j) {
         return 0;
     }
     return padn_rep(T27_GAME->pl[j].f04);
+}
+
+/* t27_trig with a u32 player index (func_00280FB0: j is an int parameter tested first by the
+   caller; the int form adds an `andi 0xFF` after the shared bit test, the u8 one masks j and
+   computes the record address again) */
+static inline int t27_trigw(u32 j) {
+    if (!SG_GAME->pl[j].f24.b1) {
+        return 0;
+    }
+    return padn_trig(T27_GAME->pl[j].f04);
+}
+
+/* the two flag bits b4 / b3 of D_005C1815 set together (func_0027F780: the bit-field inserts
+   share one `andi v1, v0, 1` of the constant, which a plain `b4 = 1; b3 = 1;` folds) */
+static inline void t27_b43(int on) {
+    D_005C1815[0].b4 = on;
+    D_005C1815[0].b3 = on;
 }
 
 /* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small
@@ -291,7 +318,81 @@ INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027DF30);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027EBA0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027F780);
+//@ func_0027F780 0x27f780
+int func_0027F780(int sq, int j, int a2) {
+    char fmt[0x100];
+    u8 buf[0x100];
+    int trig = t27_trig(T27_CUR);
+    switch (D_005BE12C[0]) {
+    case 0:
+        t27_b43(1);
+        func_00120C98(fmt, D_003964B0[0]);
+        func_00120820(buf, fmt, T27_GAME->sq[sq].f0);
+        func_00120C98(D_005C1610, buf);
+        D_005BE12C[0]++;
+        D_005BE128[0] = 0x78;
+        break;
+    case 1:
+        if (a2) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 60 && !func_0033CF50(j, sq)) {
+                    D_005C1815[0].b4 = 0;
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE12C[0] = 3;
+            } else {
+                int m;
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00289350(sq, j, 1);
+                m = T27_GAME->pl[j].f00 - T27_GAME->sq[sq].f0;
+                T27_GAME->pl[j].f00 = T27_MAX(T27_MIN(m, 99999), -99999);
+                D_005BE128[0] = 60;
+                D_005BE12C[0]++;
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE12C[0] = 3;
+            D_005C1815[0].b3 = 0;
+        }
+        break;
+    case 2:
+        {
+            u8 n = D_005BE128[0] > 1 ? 1 : D_005BE128[0];
+            D_005BE128[0] -= n;
+        }
+        if (D_005BE128[0] == 0) {
+            D_005BE12C[0]++;
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 3) {
+        D_005BE12C[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027FCE0);
 
@@ -377,7 +478,78 @@ u8 func_00280D60(int sq, int j) {
 }
 #pragma pop
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280FB0);
+//@ func_00280FB0 0x280fb0
+int func_00280FB0(int sq, int j) {
+    switch (D_005BE130[0]) {
+    case 0: {
+        u8 *p = &T27_GAME->pl[j].f16;
+        int n = *p + 1;
+        int a;
+        if (n > 0x31) {
+            n = 0x31;
+        }
+        *p = n;
+        a = func_00289780(j);
+        D_005C1810[0] = func_002896A0(j);
+        D_005C1812[0] = a;
+        D_005C1815[0].b1 = 1;
+        D_005BE130[0]++;
+        D_005BE128[0] = 0xB4;
+        break;
+    }
+    case 1:
+        if (SG_GAME->pl[j].f24.b1) {
+            if (t27_trigw(j) & 0x40) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005C1815[0].b1 = 0;
+                D_005BE130[0]++;
+            }
+        } else if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b1 = 0;
+                D_005BE130[0]++;
+            }
+        }
+        break;
+    case 2: {
+        int m = func_002896A0(j);
+        m += func_00289780(j);
+        m += T27_GAME->pl[j].f00;
+        T27_GAME->pl[j].f00 = T27_MAX(T27_MIN(m, 99999), -99999);
+        func_00289270(j);
+        D_005BE130[0]++;
+        break;
+    }
+    case 3: {
+        int c = T27_GAME->pl[j].f15;
+        u8 n = (*(GameState *)&D_004DEAB0).chara[c].f28 + 1;   /* cast view: 0x28 stays in the displacement */
+        if (n < 0x31) {
+            func_0019F230(c, n, 0);
+            func_002E7B50(sq, 0x25, 0);
+            func_00244890(7, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        func_002879C0(2, 1, j);
+        D_005BE130[0]++;
+        break;
+    }
+    case 4: {
+        int i;
+        T27_GAME->pl[j].f18 = 0x50;
+        T27_GAME->pl[j].f17 = sq;
+        for (i = 0; i < 3; i++) {
+            func_00289490(j, i);
+        }
+        D_005BE130[0]++;
+        break;
+    }
+    }
+    if (D_005BE130[0] >= 5) {
+        return 8;
+    }
+    return 7;
+}
+
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00281420);
 
