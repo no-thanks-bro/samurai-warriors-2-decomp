@@ -1,4 +1,4 @@
-/* tu_00211C00: staging file (batch 159), written from scratch. The file map's row
+/* tu_00211C00: written from scratch in staging (batch 159), promoted in batch 161. The file map's row
    0x211C00-0x212E40 (8 functions); boundary: docs/notes/batch159.md, "Unit boundary".
 
    The floor-height tests of a point against the stage objects (Obj70, SPR 0x1D0): for every
@@ -17,14 +17,9 @@
 #include "macros.h"         /* SPR */
 #include "vu0.h"            /* vu0CopyVector, vu0Normalize */
 #include "ObjAction.h"      /* OBJ_SEEN */
+#include "tu_00212E40.h"    /* T212Box, T212Ent, func_00210670 / 0690, func_00208310 / 8340 (compared unmasked) */
 
 /* ---- types ---- */
-
-/* a box: min a, max b (0x20; the object boxes at SPR 0x1D4, the record's shape boxes) */
-typedef struct {
-    QVec a;             /* 0x00 min */
-    QVec b;             /* 0x10 max */
-} T211Box;
 
 /* the floor test record (SecretsScene.c HitObj, 0x40) */
 typedef struct {
@@ -40,32 +35,20 @@ typedef struct {
     QVec f30;           /* 0x30 the floor's normal */
 } T211Hit;
 
-/* an entry of the object record (types.h Rec2081F0 e[], func_002082B0 = next): id first,
-   the turn (0..3) of its shape boxes at 8 */
-typedef struct {
-    u16 id;             /* 0x00 */
-    u8 pad2[6];
-    u8 f8;              /* 0x08 */
-} T211Ent;
-
 /* ---- functions of other units ---- */
 
-void *func_00194A50(QVec *v, int m);                    /* Stage.c: the object list around v */
-u32 func_00210670(int id);                              /* tu_00210220 (asm): number of shape boxes */
-u8 *func_00210690(int id);                              /* tu_00210220 (asm): their kinds */
-int func_00208310(T211Ent *e, u8 v);                    /* tu_002081B0 (asm); compared unmasked */
-int func_00208340(T211Ent *e, u8 v);                    /* tu_002081B0 (asm) */
+void *func_00194A50(QVec *v, int m);                    /* Stage.c: the object list around v (Vec * there) */
 
 /* ---- helpers ---- */
 
 #define T211_OBJ(n) (&SPR(Obj70 *, 0x1D0)[n])
-#define T211_BOX(o) (&SPR(T211Box *, 0x1D4)[(o)->f56])
-#define T211_E0(r) ((T211Ent *)(r)->e)  /* the record's first entry */
+#define T211_BOX(o) (&SPR(T212Box *, 0x1D4)[(o)->f56])
+#define T211_E0(r) ((T212Ent *)(r)->e)  /* the record's first entry */
 #define T211_UP ((QVec *)0x70000130)    /* the normal of a flat floor */
 
 /* the entry after e */
-static inline T211Ent *t211_next(T211Ent *e) {
-    return (T211Ent *)func_002082B0(&e->id);
+static inline T212Ent *t211_next(T212Ent *e) {
+    return (T212Ent *)func_002082B0(&e->id);
 }
 
 /* EE min.s */
@@ -90,12 +73,12 @@ static inline int t211_ok(Obj70 *o, int m) {
 }
 
 /* p inside b (x / z) with a margin of 0.1 */
-static inline int t211_on(QVec *p, T211Box *b) {
+static inline int t211_on(QVec *p, T212Box *b) {
     return 0.1f + b->b.x > p->x && 0.1f + b->b.z > p->z && p->x > b->a.x - 0.1f && p->z > b->a.z - 0.1f;
 }
 
 /* the height of flat box b at p, 0 when p is not over it */
-static inline f32 t211_top(QVec *p, T211Box *b) {
+static inline f32 t211_top(QVec *p, T212Box *b) {
     if (t211_on(p, b)) {
         return b->a.y;
     }
@@ -122,7 +105,7 @@ static inline int t211_flat(T211Hit *h, f32 y, u8 m) {
 
 /* the height of ramp b (turned k quarter turns) at p */
 //@ func_00211C00 0x211c00
-static f32 func_00211C00(T211Box *b, int k, QVec *p) {
+static f32 func_00211C00(T212Box *b, int k, QVec *p) {
     f32 hy = b->b.y - b->a.y;
     f32 t;
     f32 d;
@@ -144,7 +127,7 @@ static f32 func_00211C00(T211Box *b, int k, QVec *p) {
 
 /* land h on ramp b */
 //@ func_00211CD0 0x211cd0
-static int func_00211CD0(T211Hit *h, T211Box *b, int k, u8 m) {
+static int func_00211CD0(T211Hit *h, T212Box *b, int k, u8 m) {
     QVec n;
     f32 hy = b->b.y - b->a.y;
     f32 t;
@@ -199,14 +182,14 @@ static int func_00211CD0(T211Hit *h, T211Box *b, int k, u8 m) {
 static void func_00211EC0(T211Hit *h, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
-    T211Box *b = T211_BOX(o);
+    T212Box *b = T211_BOX(o);
     u32 mask = o->f5C;
     u8 f = o->f64;
     u8 k0 = func_002081B0(id, 0);
     u32 n;              /* n, m, j before e: e s1, j s2, m s3 */
     u8 m;
     u32 j;
-    T211Ent *e;
+    T212Ent *e;
     u32 i;
     u8 k;
     int ok;
@@ -258,7 +241,7 @@ void func_002121D0(T211Hit *h) {
                 f = o->f64;
                 if (f & 4) {
                     QVec *p = h->f0;            /* before b: p a1, b v1 */
-                    T211Box *b = T211_BOX(o);
+                    T212Box *b = T211_BOX(o);
                     if (t211_flat(h, t211_top(p, b), f)) {
                         h->f4 = func_002081B0(o->f54, 6);
                     }
@@ -275,11 +258,11 @@ void func_002121D0(T211Hit *h) {
 static f32 func_002124A0(Obj70 *o, QVec *p) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
-    T211Box *b = T211_BOX(o);
+    T212Box *b = T211_BOX(o);
     u32 mask = o->f5C;
     f32 y = 0.0f;
     u8 k0 = func_002081B0(id, 0);
-    T211Ent *e;
+    T212Ent *e;
     u32 i;
     u32 n;
     u8 *q;
@@ -313,7 +296,7 @@ static f32 func_002124A0(Obj70 *o, QVec *p) {
 f32 func_002126F0(QVec *p) {
     ObjNode *n;
     Obj70 *o;
-    T211Box *b;
+    T212Box *b;
     f32 y = 0.0f;
     func_00118920(OBJ_SEEN, 0x50);
     for (n = func_00194A50(p, 1); n; n = n->next) {
@@ -342,11 +325,11 @@ static f32 func_00212950(Obj70 *o, QVec *p) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 mask = o->f5C;
-    T211Box *b = T211_BOX(o);
+    T212Box *b = T211_BOX(o);
     f32 y = 0.0f;
     u8 k0 = func_002081B0(id, 0);
     u8 k1 = func_002081B0(id, 2);
-    T211Ent *e;
+    T212Ent *e;
     u32 i;
     u32 n;
     u8 *q;
@@ -382,7 +365,7 @@ static f32 func_00212950(Obj70 *o, QVec *p) {
 f32 func_00212BE0(QVec *p) {
     ObjNode *n;
     Obj70 *o;
-    T211Box *b;
+    T212Box *b;
     f32 y = 0.0f;
     func_00118920(OBJ_SEEN, 0x50);
     for (n = func_00194A50(p, 0x40); n; n = n->next) {

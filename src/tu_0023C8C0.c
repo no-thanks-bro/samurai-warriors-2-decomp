@@ -390,7 +390,110 @@ void func_0023C9A0(void)
     D_005C4D40[0] = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023D6A0);
+/* the leave entry: page 0xB, then mode 10 (quit) or mode 7 (battle) */
+static inline void t23_leave(void) {
+    func_0023C8F0(0xB);
+    if (D_004E2F7C[0] != 1) {
+        D_0039C890[0] = 1;
+        t23_mode_req(10);
+    } else {
+        t23_mode_req(7);
+        if (func_0017C020()) {
+            func_0017C150();
+        }
+    }
+}
+
+/* the other main page (the sibling of func_0023DDD0, no two-pad wait): the cursor
+   D_0059AA74[p] over n = 6 / 7 entries; entry 6 (5 in the one-player mode, D_004E2F7C == 1)
+   leaves. The leave test is written out: as an inline returning the || it is 85%. */
+//@ func_0023D6A0 0x23d6a0
+int func_0023D6A0(int p) {
+    int n;
+    int k;
+    int trig;
+    int rep;
+    u8 *c;
+
+    if (D_004E2F7C[0] == 1) {
+        n = 6;
+    } else {
+        n = 7;
+    }
+    if (p == 0) {
+        k = 0;
+    } else if (p == 1) {
+        k = 4;
+    }
+    trig = padn_trig(k);
+    rep = padn_rep(k);
+    if (trig & 0x40) {
+        c = &D_0059AA74[p];
+        if ((*c == 6 && D_004E2F7C[0] != 1) || (*c == 5 && D_004E2F7C[0] == 1)) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            t23_leave();
+            D_0059AA60[0] = p;
+            return 1;
+        } else if (*c < 3) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0023C8F0(*c + 1);
+            D_0059AA60[0] = p;
+            return 1;
+        } else if (*c == 5) {
+            if (p == 0) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0023C8F0(7);
+                D_0059AA60[0] = p;
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else if (*c > 2) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0023C8F0(*c + 2);
+            if (*c + 2 == 6) {
+                D_005EC5D8[0] = p;
+            }
+            D_0059AA60[0] = p;
+            return 1;
+        }
+    } else if (trig & 0x20) {
+    } else if (trig & 0x800) {
+        c = &D_0059AA74[p];
+        if ((*c == 6 && D_004E2F7C[0] != 1) || (*c == 5 && D_004E2F7C[0] == 1)) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            t23_leave();
+            return 1;
+        } else {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            if (D_004E2F7C[0] != 1) {
+                *c = 6;
+            } else {
+                *c = 5;
+            }
+            return 1;
+        }
+    } else if (trig & 0x10) {
+        if (D_004E2F7C[0] != 1) {
+            D_0059AA74[p] = 6;
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0023C8F0(0xB);
+            D_0039C890[0] = 1;
+            t23_mode_req(10);
+        } else {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0023C8F0(0xC);
+        }
+        return 1;
+    } else if (rep & 0x1000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_0059AA74[p] = (D_0059AA74[p] + n - 1) % n;
+    } else if (rep & 0x4000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_0059AA74[p] = (D_0059AA74[p] + 1) % n;
+    }
+    func_0034CC10(k);
+    return 0;
+}
 
 //@ func_0023DCA0 0x23dca0
 void func_0023DCA0(int k) {

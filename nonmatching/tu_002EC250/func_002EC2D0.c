@@ -1,6 +1,6 @@
 /* func_002EC2D0 (0x2EC2D0, 0x280, tu_002EC250) - PARKED, batch 159. 93.0% (11 bad, 157 / 157);
  * the pragma sweep changes nothing.
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002EC250.c --variants staging/nonmatching/tu_002EC250/func_002EC2D0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002EC250.c --variants nonmatching/tu_002EC250/func_002EC2D0.c
  * Sets the figure up: model resource ch (a ModelInst2 from the 45-pool when the resource's
  * second model is loaded, else from the 12-pool), motion set mot, weapon set wk (up to four
  * weapons from func_0016BFA0's WpMdl; f15 says which are big), then the rest pose.

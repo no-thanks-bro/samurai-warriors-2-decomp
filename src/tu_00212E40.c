@@ -25,14 +25,9 @@
 #include "ObjAction.h"      /* OBJ_SEEN, func_002BB320 */
 #include "StgTexture.h"     /* func_001FC9F0 */
 #include "tu_0024EDC0.h"    /* func_00250970 */
+#include "tu_00212E40.h"    /* T212Box, T212Ent, func_00210670 / 0690, func_00208310 / 8340 (shared with tu_00211C00.c) */
 
 /* ---- types ---- */
-
-/* a box: min a, max b (0x20; the object boxes at SPR 0x1D4, the record's shape boxes) */
-typedef struct {
-    QVec a;             /* 0x00 min */
-    QVec b;             /* 0x10 max */
-} T212Box;
 
 /* the hit record (types.h SecHit, 0x30) as this unit reads it */
 typedef struct {
@@ -59,14 +54,6 @@ typedef struct {
     u8 pad8[0x50 - 8];
 } T212Cell;
 
-/* an entry of the object record (types.h Rec2081F0 e[], func_002082B0 = next): id first,
-   the turn (0..3) of its shape boxes at 8 */
-typedef struct {
-    u16 id;             /* 0x00 */
-    u8 pad2[6];
-    u8 f8;              /* 0x08 */
-} T212Ent;
-
 /* ---- variables ---- */
 
 extern T212Cell D_005F2C50[];                           /* .bss (tu_00341980, tu_00341D40, tu_002166E0) */
@@ -77,11 +64,7 @@ extern u8 D_004CA8CC[];                                 /* (sc_ctrl.c, tu_00197A
 
 /* ---- functions of other units ---- */
 
-u32 func_00210670(int id);                              /* tu_00210220 (asm): number of shape boxes */
-u8 *func_00210690(int id);                              /* tu_00210220 (asm): their kinds */
 u8 func_002082E0(T212Ent *e, u8 v);                     /* tu_002081B0 (asm); StgTexture.c: u16 *e */
-int func_00208310(T212Ent *e, u8 v);                    /* tu_002081B0 (asm); StgTexture.c: u8, u16 *e - */
-int func_00208340(T212Ent *e, u8 v);                    /*   0x215780 / 0x214840 compare the result unmasked */
 void func_0033F050(T212Hit *h, T212Box *b, int k);      /* tu_0033F050 (asm): side test */
 void func_0033F1B0(T212Hit *h);                         /* tu_0033F1B0 (asm) */
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 (asm) (tu_001D5740.c) */

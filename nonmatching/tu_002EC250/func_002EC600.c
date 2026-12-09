@@ -1,6 +1,6 @@
 /* func_002EC600 (0x2EC600, 0x3A0, tu_002EC250) - PARKED, batch 159. 83.2% (42 bad, 232 / 230);
  * the pragma sweep changes nothing (every setting 83.2%).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002EC250.c --variants staging/nonmatching/tu_002EC250/func_002EC600.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002EC250.c --variants nonmatching/tu_002EC250/func_002EC600.c
  * Poses the figure: matrix = rotation / position (vu0Micro50) times scale; copies it to the
  * model; when the model has more than 0x1A bones of group 0, sets bones 0x1A..0x2E from the
  * motion keys of MotionManager.c's D_004C45B0 at frame 0 (a copy of tu_00147B30's

@@ -1,4 +1,4 @@
-/* tu_002EC250: staging file (batch 159), written from scratch. The file map's row
+/* tu_002EC250: written from scratch in staging (batch 159), promoted in batch 161. The file map's row
    0x2EC250-0x2ECBE0 (16 functions); boundary: docs/notes/batch159.md, "Unit boundary".
 
    A posed character figure (T2ecObj, 0x270; ModelSugo6.c's SgObjB starts with it): a
@@ -11,7 +11,7 @@
 
    Data: none of its own in C. .rodata 0x38F4F0-0x38F510 is jtbl_0038F4F0, the switch of
    func_002EC600 (parked, so the table stays with its asm until it matches); no .data / .bss.
-   Parked: func_002EC2D0 (93.0%), func_002EC600 (83.2%), staging/nonmatching/tu_002EC250/. */
+   Parked: func_002EC2D0 (93.0%), func_002EC600 (83.2%), nonmatching/tu_002EC250/. */
 
 #include "common.h"
 #include "types.h"          /* QVec, func_00118950 */
@@ -192,7 +192,8 @@ void func_002EC250(T2ecObj *o) {
     t2ec_rest(o);
 }
 
-/* func_002EC2D0: asm -- PARKED 93.0% (two registers of the weapon loop), staging/nonmatching/tu_002EC250/func_002EC2D0.c */
+/* func_002EC2D0: NON-MATCHING (93.0% (two registers of the weapon loop)), best attempt in nonmatching/tu_002EC250/func_002EC2D0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002EC250", func_002EC2D0);
 
 //@ func_002EC550 0x2ec550
 void func_002EC550(T2ecObj *o) {
@@ -211,7 +212,8 @@ void func_002EC550(T2ecObj *o) {
     func_002EC250(o);
 }
 
-/* func_002EC600: asm -- PARKED 83.2% (the key loop's temporaries), staging/nonmatching/tu_002EC250/func_002EC600.c */
+/* func_002EC600: NON-MATCHING (83.2% (the key loop's temporaries)), best attempt in nonmatching/tu_002EC250/func_002EC600.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002EC250", func_002EC600);
 
 //@ func_002EC9A0 0x2ec9a0
 void func_002EC9A0(T2ecObj *o) {

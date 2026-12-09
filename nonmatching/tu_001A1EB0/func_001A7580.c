@@ -1,5 +1,12 @@
-/* func_001A7580 (0x1A7580, 0x400, tu_001A1EB0) - PARKED, batch 153 (template, ~14 runs). 96.1%
- * (14 bad, 255 / 255).
+/* func_001A7580 (0x1A7580, 0x400, tu_001A1EB0) - PARKED at 98.4% (4 bad, 255 / 255) since
+ * batch 161; batch 153 (template, ~14 runs): 96.1% (14 bad, 255 / 255).
+ * Batch 161 (1 run, the form found on func_001A6FD0): loop 1 reads through a pointer local
+ * `p = (u8 *)GS + i; s->bd.buf.a[i] = p[0x25AA];` (in the cast_view version, no g block; an
+ * inline returning `(u8 *)GS + i` gives the same): the remainder now has the original's
+ * `addu GS, i; lbu 0x25AA(..)` and i / the nop are right. Left: one register swap there - the
+ * original has the dest address (s + i) in a0 and GS + i / the byte in v1, ours the other way
+ * round (func_001A6FD0's last swap, same class).
+ * (older text, batch 153:)
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A7580.c
  * The third member of the save-copy family (func_001A6FD0 / func_001A72A0, both parked): it fills
  * the SECOND snapshot GS + 0x38AC (D_004E235C, the unit's new T1AGs.sn2 = T1ASnap: the game
@@ -33,6 +40,46 @@ extern u8 D_004E188B[];
 extern u8 D_004E188C[];
 extern u8 D_004E188D[];
 //== best
+void func_001A7580(void) {
+    T1ASnap *s = &GS->sn2;
+    int i;
+    u8 *p;
+    s->bd.buf.money = D_004E0BF8[0];
+    s->bd.buf.f4 = D_004E0BFC[0];
+    for (i = 0; i < 0x801; i++) {
+        p = (u8 *)GS + i;
+        s->bd.buf.a[i] = p[0x25AA];
+    }
+    for (i = 0; i < 0x11; i++) {
+        s->bd.buf.b[i] = D_004DEAB0.pad2648[0x2DBE - 0x2648 + i];
+    }
+    for (i = 0; i < 10; i++) {
+        s->bd.buf.c[i] = D_004DEAB0.pad2648[0x2DCF - 0x2648 + i];
+    }
+    s->bd.buf.d[0] = D_004E1889[0];
+    s->bd.buf.d[1] = D_004E188A[0];
+    s->bd.buf.d[2] = D_004E188B[0];
+    s->bd.buf.d[3] = D_004E188C[0];
+    s->bd.buf.d[4] = D_004E188D[0];
+    for (i = 0; i < 2; i++) {
+        s->bd.ch[i] = GS->pl[i].chara;
+        if (s->bd.ch[i] < 0x1A) {
+            s->bd.chr[i] = GS->chr[s->bd.ch[i]];
+            {
+                int j;
+                for (j = 0; j < 8; j++) {
+                    s->bd.chr[i].st.v[j] = GS->chr[s->bd.ch[i]].st.v[j];
+                }
+            }
+        }
+        s->bd.of[i] = GS->mine[i].f0;
+        if (s->bd.of[i] < 0x36) {
+            s->bd.off[i] = GS->off[s->bd.of[i]];
+        }
+    }
+    s->f0 = GS->f0000;
+}
+//== b153
 void func_001A7580(void) {
     T1ASnap *s = &GS->sn2;
     int i;

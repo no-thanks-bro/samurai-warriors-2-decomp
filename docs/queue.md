@@ -105,7 +105,7 @@ Commit: `tools/commit_batch.sh build 157 "<what>" <the staging files and parked 
 
 **CHECKPOINT after 153–158 are all ticked (this sitting's round of 6).**
 
-### [ ] 161 | real build | promote tu_00211C00 and tu_002EC250; tu_001A1EB0's loop-remainder class
+### [x] 161 | real build | promote tu_00211C00 and tu_002EC250; tu_001A1EB0's loop-remainder class
 
 Needs: 157 and 159 ticked. (Second round of the sitting: 159–164.)
 

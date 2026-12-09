@@ -1366,10 +1366,10 @@ void func_001A6F70(void) {
     func_001A6E30();
 }
 
-/* func_001A6FD0: NON-MATCHING (92.9%, loop 1's remainder as func_001A7580), best attempt in nonmatching/tu_001A1EB0/func_001A6FD0.c */
+/* func_001A6FD0: NON-MATCHING (97.8%, one register swap in loop 1's remainder), best attempt in nonmatching/tu_001A1EB0/func_001A6FD0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6FD0);
 
-/* func_001A72A0: NON-MATCHING (95.1%, loop 1's remainder as func_001A7580), best attempt in nonmatching/tu_001A1EB0/func_001A72A0.c */
+/* func_001A72A0: NON-MATCHING (98.3%, one register swap in loop 1's remainder), best attempt in nonmatching/tu_001A1EB0/func_001A72A0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A72A0);
 
 //@ func_001A7570 0x1A7570
@@ -1377,5 +1377,5 @@ void func_001A7570(void) {
     GS->f2E48 = 0;
 }
 
-/* func_001A7580: NON-MATCHING (96.1%, loop 1's remainder: GS + i with 0x25AA in the displacement), best attempt in nonmatching/tu_001A1EB0/func_001A7580.c */
+/* func_001A7580: NON-MATCHING (98.4%, one register swap in loop 1's remainder), best attempt in nonmatching/tu_001A1EB0/func_001A7580.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A7580);

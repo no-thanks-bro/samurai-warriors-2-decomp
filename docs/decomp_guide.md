@@ -284,6 +284,7 @@ Shared declarations go to `include/`:
 | `include/tu_0024EDC0.h` | (batch 147, new; tu_0024EDC0.c, ObjAction.c, Stage.c, StgTexture.c, tu_00196E60.c, tu_00300360.c, tu_00332E20.c include it, includes `types.h`) the object-class helpers: `typedef struct T24Class T24Class` (the struct is in tu_0024EDC0.c; the class tables D_00399xxx stay byte arrays, callers cast them), `func_0024EB20` / `EB50` (spawn), `func_0024EC30`, `func_0024F1C0`, `func_0024F210(Obj70 *, int)`, `func_0024FA50`, `func_002504A0` / `4C0` / `4F0(Obj70 *)`, `func_00250690`, `func_00250850` / `8E0`, `func_00250970(Obj70 *, QVec *, Chara *, int)`, `func_00250BF0`, `func_00250D20(Obj70 *, f32)`, `func_00250DB0` / `E00` / `E60`, `func_00250F30` / `F60`. Kept local on purpose (per-caller parameter types change code): `func_0024F8B0` / `9B0(u16 id, ..)` and `func_0024F2C0(.., u8 k)` in tu_00300360.c / tu_00332E20.c; func_002081F0 / 81D0 stay `u16 id` in types.h (tu_0024EDC0.c renames them to `int id` around the include) |
 | `include/tu_001F2180.h` | (batch 152, new; sc_ctrl.c, tu_00197AB0.c, tu_001D5740.c, tu_001DB650.c include it, includes `types.h`; the owner tu_001F2180.c does not: it defines them on its own view `T1F2U`) the battle-map unit functions other units call, on `Unit88 *`: `func_001F4880(u, t, on)`, `int func_001F4960(u, v)`, **`int func_001F4A20(Unit88 *, u32 k)`** (asm, parked; `u32 k` is what tu_00197AB0's func_00197E20 needs), `Unit88 *func_001F57C0`, `func_001F5A90`, `func_001F5D00(int side)`. Callers with their own view of the slot (T197Unit, TdbUnit) cast at the call (same code). func_001F42B0 / 5C10 / 5DC0 stay in types.h |
 | `include/tu_002E9440.h` | (batch 155, new; tu_002E9440.c, SeManager.c, ItemModel.c, tu_00151020.c, tu_001D5740.c, tu_0020ABD0.c, tu_00300360.c include it) the 3D sound functions other C units call, with the definitions' types: `func_002E9E20(u32 obj, 5 f32)`, `func_002E9ED0(u32 obj)`, `func_002EAB30(u32 obj, int se)`, `func_002EADC0(u32 obj, int k)`, **`func_002EB0E0(u32 obj, int se)`** (tu_00151020.c / tu_001D5740.c had `u8 side`, ItemModel.c / tu_0020ABD0.c `int`: every unit unchanged, and tu_001D5740's parked func_001D5B10 matched with it), `func_002EB920` / `BB80` / `BBD0` / `BC00` / `BC40` / `BD00(void)` (SeManager.c's six copies dropped). Not in it: `func_002EACD0` (stays in types.h), `func_002EA130` (SeManager.c's parked func_00245190 passes `long` and `SeEnt16 *`; local copy kept). D_0058D380 stays per unit (`Se3Cam *[]` here, `TdeCam *[]` in tu_001DEA00.c) |
+| `include/tu_00212E40.h` | (batch 161, new; tu_00211C00.c and tu_00212E40.c include it, includes `types.h`) the stage-object box tests' shared types and asm helpers: `T212Box` (min a, max b; the SPR 0x1D4 object boxes and the record's shape boxes), `T212Ent` (a Rec2081F0 entry: u16 id, the turn at 8), `u32 func_00210670(int id)` / `u8 *func_00210690(int id)` (tu_00210220, asm: number and kinds of the shape boxes), `int func_00208310(T212Ent *, u8)` / `int func_00208340(T212Ent *, u8)` (tu_002081B0, asm; compared unmasked). tu_00211C00.c's `T211Box` / `T211Ent` copies were renamed to these. Not in it: StgTexture.c's own `u8 func_00208310(u16 *, u8)` view, tu_00300360.c's copy of `func_00210670`, tu_00212E40.c's `func_002082E0`, the hit records (`T212Hit` = types.h SecHit, `T211Hit` = SecretsScene.c's HitObj) |
 | `include/tu_00196E60.h` | (batch 131, new; tu_00196E60.c includes it, includes `types.h` / `model.h`) the stage object tables: `func_00196EE0`, the counters `int func_00196FA0` / **`int func_00196FB0`** (StgTexture.c had `void`) / `func_00197000` / `func_00197010` / `func_00197060`, `func_00197070(int k)`, `func_00197210(int mode, f32)`, `int func_001972D0(Obj70 *)`, **`int func_00197320(Obj70 *)`** (StgTexture.c had `void`; it ignores the result), `func_00197370(ModelInst2 *)`, `func_00197400`, `func_00197570` / `func_001975E0(Obj70 *)`, `func_00197620`, `func_00197980` (Stage.c, StgTexture.c, tu_001E2F60.c dropped their copies). NOT in it: `func_00197690` / `func_00197790` (definitions `u8 *(u8 *p)`; Stage.c's callers are `void (void)` / `void (int)`) and `func_001979D0` / `func_00197A10` (`T196Pack *`; Stage.c passes ints) - Stage.c keeps those four local copies. `func_00196F70` stays in types.h. Same batch: `StgTexture.h` got `func_001FC9F0(u32, u32)`, `func_001FE9B0`, `func_001FEA60(u32, u32, u32)` and `ObjAction.h` `func_002BB610` / `2BB640` / `2BB7B0` (ObjAction.c dropped its forward declaration); batch 133: `func_001973E0(void)` (clears fAE8 / fAEC; tu_001E2F60.c 0x1EA080) |
 | `include/tu_00197AB0.h` | (batch 133, new; tu_00197AB0.c includes it) the condition node as an incomplete `typedef struct T197Node T197Node;` (the layout `struct T197Node {...}` stays in tu_00197AB0.c) and **`int func_0019A470(T197Node *n, int mode)`** (sc_ctrl.c had `void (u8 *, int)`; it casts its byte pointer `(T197Node *)t` at the three calls and ignores the result - same code) |
 | `include/StgAmbient.h` | (batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Batch 115: `extern u8 D_0058E1A0[]` (the slots' "on" bytes) and `void func_00220B60` / `00220C90` / `00220D10(int)` (tu_00300360.c; StgAmbient.c dropped its local extern). Not in it: `func_002210F0` (asm; Stage.c has `void *`, the parked C returns `QVec *` - the header takes `QVec *` once it is C). `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view) |
@@ -4769,6 +4770,54 @@ moving point (`T212Hit` = types.h SecHit).
   first time from docs/notes/batch158.md's C, with the officer-kind macros (`t24xx_rand` /
   `t24xx_chance`) local to each unit. One constant register per value: a dispatcher's
   `func_00243600(e, 1)` reuses the a1 of the case compare, as in batch 158.
+
+**tu_00211C00 and tu_002EC250 (batch 159 staging, promoted in batch 161; docs/notes/batch159.md,
+batch161.md)** - the floor-height probes of a point (T211Hit = SecretsScene.c's HitObj; the box
+and entry types shared with tu_00212E40.c through `include/tu_00212E40.h`) and a posed character
+figure (T2ecObj, 0x270, the head of ModelSugo6.c's SgObjB).
+- *A ternary inside an inline is not if / return*: `return t211_on(p, b) ? b->a.y : 0.0f;`
+  materialised the flag differently; `if (t211_on(p, b)) return b->a.y; return 0.0f;` matched
+  (0x2126F0 / 0x212BE0).
+- *`(u8)m == 0` on a u8 built with `|=`* gives the original's `andi s0` copy (0x211EC0).
+- *`q = f(x); k = q[j];` and `k = f(x)[j];` put the `addu` operands in opposite orders*
+  (0x211EC0).
+- *Inlines nested more than two deep become calls*: a box-loop inline that called `t211_flat`
+  inside a scan made `t211_flat` a real `jal`; write that loop in place.
+- *A static callee defined above its callers lets them keep a3 / v1 live across the call*
+  (func_00211C00; as a global both callers drop to 53-59%) - the batch-80 rule again.
+- *`x > 0x1A` and `x >= 0x1B` on a u8 in an `if`*: `>` gives `slti at; bnez at`, `>=` gives
+  `slti v0; bnez v0` (0x2EC600).
+- *`0.0f - prev` folds to `neg.s`*: pass the 0 as an inline parameter (the call gives `0.0f`) to
+  keep the original's `sub.s f, f7, prev` with a shared `mtc1 zero, f7`.
+- *An address the original computes again* (`ch * 0x150` twice): `D_0051F8A0[ch].o10` after
+  `Model *md = &D_0051F8A0[ch].m[0]` is CSE'd onto md's index; a one-line inline returning the
+  address keeps the second computation (0x2EC2D0).
+- *For-increment order*: `for (i = 0, e = r->e[0]; i < 4; e++, i++)` puts `addiu i` before the
+  `slti` and the pointer step in the delay slot; `i++, e++` reverses them.
+- *A copied decoder in the style of its model*: 0x2EC600's key loop written like tu_00147B30's
+  func_00147D80 (all locals at the top of the inline, u32 counter) moved it from 54% to 83%.
+- `T *const a = (T *)D_u8array;` as a block local also works for a u8[] extern used through a
+  cast: the `lui / addiu / lw 0` of the original.
+- *The remainder of an unrolled byte loop over a cast view* (tu_001A1EB0's save-copy family,
+  batch 161): the original's remainder is `addu a0, GS, i; lbu 0x25AA(a0)`, while `GS->f25AA[i]`,
+  `((u8 *)GS + i)[0x25AA]`, `((u8 *)GS)[i + 0x25AA]` and every other expression on the constant
+  base give `addiu a1, i, 0x25AA; addu a1, GS, a1; lbu 0(a1)` (MWCC puts the constant offset
+  into the index when the base is an address constant; an inline copy loop taking `T1AGs *g` does
+  the same - the argument is substituted first). **A pointer local per pass** keeps `GS + i` as
+  one value: `p = (u8 *)GS + i; b->a[i] = p[0x25AA];` (or `t1a_p(i)[0x25AA]` with an inline
+  returning `(u8 *)GS + i`) gives the original's shape and keeps the 8x unrolled IV; three parked
+  functions went from 92.9-96.1% to 97.8-98.4%. Integer arithmetic (`*(u8 *)((u32)GS + i +
+  0x25AA)`) and a two-definition `p` kill the IV (13%). Still open: one register swap in that
+  remainder (the GS + i value takes the other one of two registers; no dest-local, inline or
+  statement order moved it - notes of batch 161).
+- *Two `return 1;` arms are not one `return 1;` after an if / else*: MWCC merges the shared return
+  into one `li v0, 1` block (one instruction more, every later branch offset off by one); the
+  original had `b <epilogue>; li v0, 1` in each arm (0x23D6A0, batch 161: 95.8% -> MATCH).
+- *The other main page of tu_0023C8C0* (0x23D6A0, MATCH at the second run, batch 161) is the unit's
+  own func_0023DDD0 without the two-pad wait: a matched sibling **in the same unit** is the
+  template as much as a twin in another one. Its leave test `(*c == 6 && D_004E2F7C[0] != 1) ||
+  (*c == 5 && D_004E2F7C[0] == 1)` is written out; as an inline returning the `||` it
+  materialises a 0 / 1 flag (85%).
 
 ## 7. VU0 functions: `include/vu0.h`
 
