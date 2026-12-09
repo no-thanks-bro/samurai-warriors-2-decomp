@@ -21,7 +21,7 @@ batches in total — so in this sitting a round is 6 batches: 153–158, checkpo
 Order of the first round: 153 (real build), 154 and 156 (harness, different staging
 files) together; 155 when 153, 154 and 156 have reported; 158 when 154 or 156 has
 reported; 157 when 155 and 158 have reported.
-Next free batch number: **161** (162 is taken; then 163).
+Next free batch number: **165**.
 
 ---
 
@@ -104,6 +104,82 @@ Needs: 155 and 158 ticked.
 Commit: `tools/commit_batch.sh build 157 "<what>" <the staging files and parked directories batch 158 names>`.
 
 **CHECKPOINT after 153–158 are all ticked (this sitting's round of 6).**
+
+### [ ] 161 | real build | promote tu_00211C00 and tu_002EC250; tu_001A1EB0's loop-remainder class
+
+Needs: 157 and 159 ticked. (Second round of the sitting: 159–164.)
+
+1. Promote `staging/tu_00211C00.c` (batch 159: 8 of 8) and `staging/tu_002EC250.c`
+   (14 of 16) as new C units, following the promotion lists of
+   `docs/notes/batch159.md`. Decision (main session): both rows stay as the file map
+   has them (0x211C00–0x212E40, 0x2EC250–0x2ECBE0); tu_002EC250's jump table at
+   0x38F4F0 stays with the asm until func_002EC600 matches (no `.rodata` range).
+   `staging/nonmatching/tu_002EC250/` moves to `nonmatching/`. Types these files copied
+   from `src/tu_00212E40.c` / `include/tu_002E9440.h` / `include/model.h` are shared,
+   not duplicated, where `tools/harness_all.py` and `tools/check_parked.sh` show no
+   score moving. After a header gives a callee its owner's type, look at
+   `tools/check_parked.sh` for parked callers that moved (batch 155: func_001D5B10
+   matched that way). Idioms into guide §6.
+2. tu_001A1EB0's parked 0x1A6FD0 (92.9%), 0x1A72A0 (95.1%) and 0x1A7580 (96.1%) miss
+   on one loop form — the remainder of the 0x801-byte loop at GS + 0x25AA
+   (`docs/notes/batch153.md`; the forms already tried are in the parked headers — do
+   not repeat them). One cap of 10 runs for the class, on the smallest of the three;
+   apply a form that matches to all three.
+3. As budget allows, unless `docs/notes/batch157.md` says they are done: tu_0023C8C0's
+   func_0023D6A0 (0x600 — look for a twin among StatePreBattle.c's page handlers
+   first, as func_002406E0 had one, batch 155); tu_001A1EB0's 0x1A1F20 (0x870);
+   tu_0027C110's 0x287030 (0x5E0, VU0 — what its asm shows is in
+   `docs/notes/batch155.md`).
+
+Commit: `tools/commit_batch.sh build 161 "<what>" staging/tu_00211C00.c staging/tu_002EC250.c staging/nonmatching/tu_002EC250`
+
+### [ ] 163 | real build | promote tu_002F3C20 and tu_002F75C0; HorseModel's tail
+
+Needs: 160 and 161 ticked.
+
+1. Decision (main session), from batch 160's boundary findings
+   (`docs/notes/batch160.md` "Unit boundary"): the row tu_002F3AD0 (0x2F3AD0–0x2F3C20,
+   4 functions) is HorseModel.c's tail — HorseModel.c's text range becomes
+   0x2F3750–0x2F3C20, the four functions as `INCLUDE_ASM` lines; and the `.bss` rows of
+   `config/file_map.csv` become HorseModel.c 0x5D3010–0x5E0B80, tu_002F3C20
+   0x5E0B80–0x5E7100. The row changes alone first (sha1 OK, same progress number); the
+   sha1 gate is the judge — fall back to the old rows if the build does not match.
+2. Promote `staging/tu_002F3C20.c` (batch 160: 17 of 21; func_002F3C20 81.6% and
+   func_002F4000 22.8% parked, func_002F4DD0 matches only with those two as static C
+   above it — the three stay asm together, parked files to `nonmatching/tu_002F3C20/`)
+   and `staging/tu_002F75C0.c` (9 of 21) as new C units, following the promotion lists
+   of `docs/notes/batch160.md`.
+3. tu_002F75C0's 12 remaining functions directly in the build, in the notes' order:
+   0x2F8970 / 0x2F9270 / 0x2F99C0 (0x1C0 each; the first two call the static
+   func_002F8920), then 0x2F7800, 0x2F75C0, 0x2F7B20, 0x2F7E80, 0x2F8690, 0x2F8FC0,
+   0x2F9430; the VU0 pair 0x2F8220 (0x470) / 0x2F8B30 (0x490) last, as templates.
+4. As budget allows: tu_002F3C20's func_002F5690 (0x5B0, VU0 — the plan is in
+   `docs/notes/batch160.md`); the four functions of HorseModel.c's new tail.
+
+Commit: `tools/commit_batch.sh build 163 "<what>" staging/tu_002F3C20.c staging/tu_002F75C0.c staging/nonmatching/tu_002F3C20`
+
+### [ ] 164 | real build | promote tu_00245B90; what the round left
+
+Needs: 162 and 163 ticked.
+
+1. Promote `staging/tu_00245B90.c` (batch 162) as a new C unit, following the
+   promotion list and the "Unit boundary" section of `docs/notes/batch162.md` (a
+   boundary finding is handled as in item 155: the row changes alone first, the sha1
+   gate is the judge, fall back to the file map's rows). `staging/nonmatching/tu_00245B90/`
+   moves to `nonmatching/`. Idioms into guide §6.
+2. What batch 162 left of the unit under 0x400, smallest first; then its two large
+   ones (0x247760 0x400, 0x247B60 0x440) as templates.
+3. As budget allows: what items 161 step 3 and 163 steps 3–4 did not reach
+   (`docs/notes/batch161.md`, `batch163.md` "For the next review"); one run for
+   StgAmbient 0x2210F0 (96.2%) with the lead of `docs/notes/batch155.md` (a shared
+   tail reached by goto / fall-through for "b J+4 with J's first instruction in the
+   delay slot").
+
+Commit: `tools/commit_batch.sh build 164 "<what>" staging/tu_00245B90.c`
+(add `staging/nonmatching/tu_00245B90` if it exists).
+
+**CHECKPOINT after 159–164 are all ticked — the sitting's second and last round: the
+main session then stops with the full handoff.**
 
 ---
 
