@@ -168,8 +168,12 @@ Needs: 162 and 163 ticked.
    boundary finding is handled as in item 155: the row changes alone first, the sha1
    gate is the judge, fall back to the file map's rows). `staging/nonmatching/tu_00245B90/`
    moves to `nonmatching/`. Idioms into guide §6.
-2. What batch 162 left of the unit under 0x400, smallest first; then its two large
-   ones (0x247760 0x400, 0x247B60 0x440) as templates.
+   Decision (main session): the row stays as the file map has it (batch 162: 23 of
+   25; `tu_00245B90,c,0x245B90-0x248460,0x389BE0-0x389C88,,`).
+2. The unit's two parked functions, at most 4 runs each: func_00247240 (95.9% — only
+   its two early exits differ; batch 162's next idea is `goto out` with the new
+   statement order) and func_00247FA0 (93.0%, three temporaries — one declaration
+   permutation run).
 3. As budget allows: what items 161 step 3 and 163 steps 3–4 did not reach
    (`docs/notes/batch161.md`, `batch163.md` "For the next review"); one run for
    StgAmbient 0x2210F0 (96.2%) with the lead of `docs/notes/batch155.md` (a shared
