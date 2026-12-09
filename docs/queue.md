@@ -323,7 +323,7 @@ Notes → `docs/notes/batch160.md` with the promotion list per file and a "Unit 
 Commit: `tools/commit_batch.sh staging 160 "<what>" staging/tu_002F3C20.c staging/tu_002F75C0.c`
 (add the `staging/nonmatching/<unit>` directories that exist).
 
-### [ ] 162 | harness-only | the new unit tu_00245B90 from scratch (staging)
+### [x] 162 | harness-only | the new unit tu_00245B90 from scratch (staging)
 
 Launched before the checkpoint (a harness slot was free); a batch of the sitting's
 second round. Needs nothing.
