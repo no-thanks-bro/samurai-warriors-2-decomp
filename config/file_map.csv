@@ -341,11 +341,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00323930,0x00327170,.text,mwcc,SceneMugenSel.c,low,start: next to functions with no bonding evidence; end: medium; 31 funcs; __FILE__ SceneMugenSel.c
 0x00327170,0x00329680,.text,mwcc,tu_00327170,medium,start: gap between two bonded units [data interleaves: bss]; end: medium; 17 funcs
 0x00329680,0x00332310,.text,mwcc,tu_00329680,low,"start: gap between two bonded units [data interleaves: bss,rodata]; end: low; 33 funcs"
-0x00332310,0x00332390,.text,mwcc,tu_00332310,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x00332390,0x00332500,.text,mwcc,tu_00332390,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00332500,0x00332CF0,.text,mwcc,tu_00332500,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x00332CF0,0x00332E20,.text,mwcc,tu_00332CF0,low,start: next to functions with no bonding evidence; end: medium; 3 funcs
-0x00332E20,0x00337D30,.text,mwcc,tu_00332E20,medium,"start: gap between two bonded units [data interleaves: bss,sbss]; end: medium; 56 funcs"
+0x00332310,0x00337D30,.text,mwcc,tu_00332E20,medium,"merged by hand in batch 145 (were the 5 rows tu_00332310 ... tu_00332E20): func_00332310 is a static callee of func_003372D0 and the class tables of .rodata 0x398FD0-0x399400 mix the rows (docs/notes/batch143.md section Unit boundary); 65 funcs"
 0x00337D30,0x00339C10,.text,mwcc,tu_00337D30,medium,"start: gap between two bonded units [data interleaves: bss,rodata]; end: medium; 4 funcs"
 0x00339C10,0x0033A180,.text,mwcc,tu_00339C10,medium,start: gap between two bonded units; end: medium; 2 funcs
 0x0033A180,0x0033A640,.text,mwcc,tu_0033A180,low,start: gap between two bonded units; end: low; 4 funcs

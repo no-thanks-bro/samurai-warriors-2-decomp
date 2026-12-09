@@ -1,0 +1,51 @@
+# Batch 145 (real build): tu_00332E20 starts at 0x332310
+
+Queue item 145.
+
+## Summary
+
+- **Step 1 (boundary)**: tu_00332E20 is widened to **0x332310-0x337D30** (65 functions), the
+  main session's decision from `docs/notes/batch143.md` "Unit boundary". The merge alone built
+  with sha1 OK and the same progress number (37.023%, 2525 functions).
+- **Step 1 (C)**: **8 new C functions** of the nine joined ones - func_00332310 (static), 0x332390,
+  0x3323D0, 0x3324E0, 0x332BF0, 0x332CF0, 0x332D30, 0x332DE0 (0x420 bytes); 57 of 65 C.
+  Progress 37.070% (2533 functions), sha1 OK.
+- **0x3372D0** stays parked at 98.1% (one more run, 72 forms, nothing moved; its parked file no
+  longer carries its own copy of func_00332310).
+
+## Step 1: the merge
+
+1. `config/units.csv`: `tu_00332E20,c,0x332310-0x337D30,,,` (was 0x332E20-).
+2. `config/file_map.csv`: the `.text` rows tu_00332310 (0x332310-0x332390), tu_00332390
+   (-0x332500), tu_00332500 (-0x332CF0), tu_00332CF0 (-0x332E20) and tu_00332E20 joined into one
+   row `0x00332310,0x00337D30,.text,mwcc,tu_00332E20,medium,"merged by hand in batch 145 ..."`.
+   The four map units had no data rows of their own.
+3. `config/functions.csv`: tu_name of the nine functions 0x332310-0x332DE0 = tu_00332E20.
+4. `src/tu_00332E20.c`: nine `INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_X);` lines above
+   func_00332E20 in address order, then `configure.py` (it wrote the nine `.s` files), `ninja`:
+   sha1 OK, progress unchanged (37.023%). The src head comment names the new range.
+
+## Step 1: the functions
+
+| function | size | runs | what made it match |
+|---|---|---|---|
+| 0x332310 | 0x80 | 1 | `static f32 func_00332310(f32 lo, f32 hi) { return lo + (hi - lo) * (f32)t33_rand() / 65535.0f; }` (t33_rand moved to the top of the file) |
+| 0x332390 | 0x40 | 1 | the free-list init of func_00333560 (sparks: T33Spk D_005EFB30[0x80], head D_0039C7EC) |
+| 0x3323D0 | 0x110 | 3 (1 + 3 + 16 + 5 forms) | the start of a spark (class D_00398FE0), func_003335A0's form; the kind flag `p->f6` = **an enum local with the negated test first**: `T33Bool f; if (!(d.y < d.z)) f = T33_NO; else f = T33_YES; p->f6 = f;` (`bc1t L1; b J; li 0; L1: li 1`) - a u8 / int local, a ternary, an inline returning 0 / 1 all give the preset `li v0, 1` (92.3%); the enum with the positive test first 96.9% |
+| 0x3324E0 | 0x20 | 1 | the free of func_00333620 |
+| 0x332BF0 | 0x100 | 1 | the draw: `t = 1.0f - p->fC / p->f8->f14; t = 0.8f * (t * t); if (t != 0.0f)`, vu0Micro60 from the scratchpad matrix by f30.x, vu0Micro70 by f30.y, vu0TransMatrix by f20, func_002065B0 |
+| 0x332CF0 | 0x40 | 1 | the free-list init (T33Tm D_005EF930[0x20], head D_0039C7E8) |
+| 0x332D30 | 0xB0 | 2 (1 + 5 forms) | the start of class D_00399000: `T33Tm *p` declared before `int i = *a` (i s0, p s1), `int n = k; if (k < 2) n = (u8)(k + 1);` - an int local holding a u8 value gives the original's `andi a2, a3, 0xFF` when it is passed to the u8 parameter of func_0024F2C0 (a u8 local: no andi, 86.0%) |
+| 0x332DE0 | 0x40 | 3 (1 + 4 + 7 forms) | the free of class D_00399000: `func_0024F2C0(w->f14, p->f08, *(volatile u8 *)&p->f0D);` - the volatile read of the last argument keeps it in the `jal` delay slot (every plain form loads a0 last, into the slot); an `(int)` first parameter did not move it |
+
+Types: T33Tm got its real layout (next, f04 time, f08 the entry, f0C / f0D the old / new part
+number; 0x10); T33Spk moved to the top with its head (next, f4 id, f6 kind, f7, f8 the spark's
+parameters T33SpkPrm (f10 / f14), fC time, f10 / f14 / f18); new T33SpkPrm and the enum T33Bool.
+func_0024F2C0 (tu_0024EDC0, asm; batch 146 drafts it) is declared `void func_0024F2C0(O33 *o, int
+i, u8 k)` here.
+
+### Parked
+
+| function | best | diff class | file |
+|---|---|---|---|
+| 0x3372D0 (0x414) | 98.1% (5 bad) | FPR colouring of the first length test (length f1 / fabs f2 in the original, ours f2 / f1); unchanged by the static callee | `nonmatching/tu_00332E20/func_003372D0.c` |

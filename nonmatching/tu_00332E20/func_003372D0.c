@@ -1,6 +1,6 @@
-/* func_003372D0 (0x3372D0, 0x414, tu_00332E20) - PARKED, batch 143. 98.1% (5 bad, 261 / 261),
- * but only with func_00332310 as a static C function of this file (below): as an extern
- * (tu_00332310, asm) it is 49.6%.
+/* func_003372D0 (0x3372D0, 0x414, tu_00332E20) - PARKED, batches 143 / 145. 98.1% (5 bad, 261 / 261)
+ * with func_00332310 as the static C function above it in src/tu_00332E20.c (since batch 145,
+ * when the unit was widened to start at 0x332310); with it extern it was 49.6%.
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003372D0.c
  *
  * The parts of an object fly off from a character's hit (class D_00399020): per entry of the
@@ -8,12 +8,9 @@
  * c's matrix), a random direction scaled to 300 (or SPR 0x20 * 300 when it is near zero) and a
  * random spin of length 0..2pi.
  *
- * BOUNDARY: the original keeps r in a1 and the second length in f2 across `jal func_00332310`
- * (a random float lo..hi, 0x80 bytes just before this unit, map unit tu_00332310, called only by
- * func_00335FE0 and this function). MWCC does that only for a callee defined above in the same
- * file (batch 80's rule), so tu_00332E20.c starts at 0x332310 or earlier
- * (docs/notes/batch143.md "Unit boundary"). Until the units.csv row moves, this function and
- * func_00335FE0 cannot be C.
+ * The original keeps r in a1 and the second length in f2 across `jal func_00332310` (a random
+ * float lo..hi, static, the unit's first function) - batch 80's rule, solved by the boundary
+ * change of batch 145 (docs/notes/batch143.md "Unit boundary").
  *
  * Exact: everything but the first length test's two FPRs: the original has the length in f1 and
  * its fabs_bits in f2 (mtc1 t1,f1 / mfc1 t2,f1 / mtc1 t2,f2 / c.le.s f0,f2 / div.s f0,f0,f1),
@@ -23,14 +20,13 @@
  * before / after `l`, as a later web of a variable that held pi or a random value, the block as
  * an inline. Matched on the way: declaration order m, q, a (stack 0x70 / 0x60 / 0xB8), the for
  * increment `e = func_002082B0(e), i++`, the test inline `if (0.0001f <= fabs_bits(x)) return 0;
- * return 1;` (the b / li 0 / li 1 layout). */
+ * return 1;` (the b / li 0 / li 1 layout).
+ * Batch 145 (1 run, 72 forms, all 98.1% or worse): the first length as its own variable (block
+ * or function scope, declared first / last), the fabs result as a declared local (before / after
+ * the length) passed to an inline `if (0.0001f <= fa)`, the length re-used through `fa = l;
+ * fa = fabs_bits(fa)`, the inline taking `f32 *` (96.6%) - the two FPRs never moved. */
 extern T33A50 D_0039C2E8;   /* .sdata: the argument of the parts below (prm, entry) */
 void *func_00169370(Chara *c, u8 k);                 /* tu_00167600 (asm): matrix of c's bone k */
-/* tu_00332310 (0x332310): a random float lo..hi from the scratchpad LCG - static here */
-static f32 func_00332310(f32 lo, f32 hi) {
-    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
-    return lo + (hi - lo) * (f32)((SPR(u32, 0x15C) >> 16) & 0xFFFF) / 65535.0f;
-}
 static inline int t33_small(f32 x) {
     if (0.0001f <= fabs_bits(x)) {
         return 0;

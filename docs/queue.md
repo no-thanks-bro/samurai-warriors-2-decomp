@@ -24,7 +24,7 @@ Next free batch number: **151**.
 
 ## Real-build lane
 
-### [ ] 145 | real build | tu_00332E20 starts at 0x332310; tu_001E2F60's 0x1E73A0; tu_0027C110's large functions
+### [x] 145 | real build | tu_00332E20 starts at 0x332310; tu_001E2F60's 0x1E73A0; tu_0027C110's large functions
 
 The harness lane writes `staging/tu_0024EDC0.c` (146) and `staging/tu_001A1EB0.c` (148)
 while you work. tu_0024EDC0 calls tu_00332E20's class starters — do not change the

@@ -1,13 +1,15 @@
-/* tu_00332E20: 0x332E20-0x337D30 (56 functions). Six functions from early batches, batch
+/* tu_00332E20: 0x332310-0x337D30 (65 functions). Six functions from early batches, batch
    142's group (the functions under 0x400, written in staging), merged into the build in
-   batch 143 (docs/notes/batch142.md, docs/notes/batch143.md). Parked attempts:
-   nonmatching/tu_00332E20/.
+   batch 143 (docs/notes/batch142.md, docs/notes/batch143.md); the unit starts at 0x332310
+   since batch 145 (the file map's rows tu_00332310 / tu_00332390 / tu_00332500 /
+   tu_00332CF0 joined: func_00332310 is a static callee, the class tables mix the rows -
+   docs/notes/batch143.md "Unit boundary"). Parked attempts: nonmatching/tu_00332E20/.
 
    Object tasks of the stage objects (Obj70): func_0024EB20 / func_0024EB50 (tu_0024E5C0)
    start a task for an object with a class (.rodata 0x398FD0-0x399350: init / free / update /
    draw ... function tables of this unit) and an argument; the task record (T33Own) keeps the
    class's data in f10 and the object in f14. The classes' data come from this unit's free
-   lists (.sbss 0x39C7D8-0x39C7E4, .bss 0x5EC810-0x5EF930) and the single camera slot
+   lists (.sbss 0x39C7D8-0x39C7F0, .bss 0x5EC810-0x5F2B30) and the single camera slot
    D_0039C2C8 (.sdata).
 
    Data of this unit (all extern):
@@ -15,7 +17,7 @@
      .rodata 0x398FD0..0x399400  the class tables (function addresses), parameter blocks
                                  of func_00335FE0 (0x40 each), floats
      .sdata  0x39C2C8            the camera record slot
-     .sbss   0x39C7D8..0x39C7E4  free lists
+     .sbss   0x39C7D8..0x39C7EC  free lists
      .bss    0x5EC810..          the records of the free lists */
 
 #include "common.h"
@@ -32,8 +34,16 @@ typedef Obj70 O33;
 /* a task record of tu_0024E5C0 (func_0024EB50): f10 the class's data, f14 the object */
 typedef struct { u8 pad[0x10]; void *f10; O33 *f14; } T33Own;
 
-/* a timer record (f04 time, f0D part number, 1-based) */
-typedef struct { u8 pad[4]; f32 f04; u8 pad08[4]; u8 f0C; u8 f0D; } T33Tm;
+/* a timer record of class D_00399000 (D_005EF930[0x20], 0x10; free list D_0039C7E8): f04 time,
+   f08 the entry, f0C / f0D the old / new part number (1-based) */
+typedef struct T33Tm {
+    struct T33Tm *next;     /* 0x00 */
+    f32 f04;                /* 0x04 */
+    int f08;                /* 0x08 */
+    u8 f0C;                 /* 0x0C */
+    u8 f0D;                 /* 0x0D */
+    u8 pad0E[2];
+} T33Tm;
 
 /* the physics body of tu_00300360's func_003013E0 / func_00301530 / func_00301510
    (tu_00300360.c's T305Phys, 0x130) */
@@ -142,6 +152,160 @@ typedef struct { T33Mat m; T33Vec f40; } T33Ent;        /* 0x50 */
 typedef struct { T33Vec scale; T33Ent e[1]; } T33Tbl;   /* .data 0x36E650 */
 extern T33Tbl D_0036E650;
 
+/* the stage's random number (the LCG at SPR 0x15C) */
+static inline u32 t33_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+extern T33Vec *func_002106B0(int id);
+extern void func_002065B0(T33Mat *, u16, T33Mat *, f32);
+int func_0024F210(O33 *o, int i);
+void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 */
+
+/* a random float lo..hi (called by func_00335FE0 and func_003372D0 only) */
+//@ func_00332310 0x332310
+static f32 func_00332310(f32 lo, f32 hi) {
+    return lo + (hi - lo) * (f32)t33_rand() / 65535.0f;
+}
+
+/* the parameters of a spark (T33A50.f0 of class D_00398FE0) */
+typedef struct { u8 pad[0x10]; f32 f10; f32 f14; } T33SpkPrm;
+
+/* a spark of class D_00398FE0 (D_005EFB30[0x80], 0x60; free list D_0039C7EC) */
+typedef struct T33Spk {
+    struct T33Spk *next;    /* 0x00 */
+    u16 f4;                 /* 0x04 part id */
+    u8 f6;                  /* 0x06 kind: 0 / 1 */
+    u8 f7;                  /* 0x07 */
+    T33SpkPrm *f8;          /* 0x08 */
+    f32 fC;                 /* 0x0C time */
+    f32 f10;                /* 0x10 */
+    f32 f14;                /* 0x14 */
+    f32 f18;                /* 0x18 */
+    u8 pad1C[4];
+    T33Vec f20;             /* 0x20 pos */
+    T33Vec f30;             /* 0x30 rot */
+    T33Vec f40;
+    T33Vec f50;
+} T33Spk;
+
+extern T33Spk *D_0039C7EC;          /* .sbss */
+extern T33Spk D_005EFB30[0x80];     /* .bss */
+extern T33Tm *D_0039C7E8;           /* .sbss */
+extern T33Tm D_005EF930[0x20];      /* .bss */
+
+//@ func_00332390 0x332390
+void func_00332390(void) {
+    int n;
+    T33Spk *p;
+    p = D_005EFB30;
+    n = 0x80;
+    D_0039C7EC = p;
+    while (--n) {
+        p->next = p + 1;
+        p = p + 1;
+    }
+    p->next = NULL;
+}
+
+typedef enum { T33_NO, T33_YES } T33Bool;
+
+//@ func_003323D0 0x3323d0
+T33Spk *func_003323D0(T33Own *w, T33A50 *a) {
+    T33Vec d;
+    T33Spk *p = D_0039C7EC;
+    if (p != NULL) {
+        T33SpkPrm *m = (T33SpkPrm *)a->f0;
+        u16 id = *a->f4;
+        T33Vec *r = func_002106B0(id);
+        if (r == NULL) {
+            p = NULL;
+        } else {
+            T33Bool f;
+            D_0039C7EC = p->next;
+            p->f4 = id;
+            p->f8 = m;
+            p->fC = 0;
+            vu0SubVector(&d, &r[1], r);
+            p->f10 = m->f10 * d.x * d.y * d.z;
+            if (!(d.y < d.z)) f = T33_NO; else f = T33_YES; p->f6 = f;
+            p->f14 = t33_max(1.0f, 0.5f * d.y);
+            p->f18 = t33_max(1.0f, 0.5f * t33_min(d.x, d.z));
+            p->f7 = 0;
+        }
+    }
+    return p;
+}
+
+//@ func_003324E0 0x3324E0
+void func_003324E0(T33Own *w) {
+    T33Spk *p = w->f10;
+    p->next = D_0039C7EC;
+    D_0039C7EC = p;
+}
+
+INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00332500);
+
+//@ func_00332BF0 0x332BF0
+void func_00332BF0(T33Own *w) {
+    T33Mat m;
+    T33Spk *p = w->f10;
+    f32 t = 1.0f - p->fC / p->f8->f14;
+    t = 0.8f * (t * t);
+    if (t != 0.0f) {
+        vu0Micro60(&m, (void *)0x70000000, p->f30.x);
+        vu0Micro70(&m, &m, p->f30.y);
+        vu0TransMatrix(&m, &m, &p->f20);
+        func_002065B0((T33Mat *)w->f14, p->f4, &m, t);
+    }
+}
+
+//@ func_00332CF0 0x332CF0
+void func_00332CF0(void) {
+    int n;
+    T33Tm *p;
+    p = D_005EF930;
+    n = 0x20;
+    D_0039C7E8 = p;
+    while (--n) {
+        p->next = p + 1;
+        p = p + 1;
+    }
+    p->next = NULL;
+}
+
+//@ func_00332D30 0x332d30
+T33Tm *func_00332D30(T33Own *w, int *a) {
+    O33 *o = w->f14;
+    T33Tm *p = D_0039C7E8;
+    int i = *a;
+    u8 k = func_0024F210(o, i);
+    int n = k;
+    if (k < 2) {
+        n = (u8)(k + 1);
+    }
+    if (p == NULL) {
+        func_0024F2C0(o, i, n);
+    } else {
+        D_0039C7E8 = p->next;
+        p->f08 = i;
+        p->f0C = k;
+        p->f0D = n;
+        func_0024F2C0(o, i, 3);
+    }
+    o->f68 = 2;
+    return p;
+}
+
+//@ func_00332DE0 0x332de0
+void func_00332DE0(T33Own *w) {
+    T33Tm *p = w->f10;
+    func_0024F2C0(w->f14, p->f08, *(volatile u8 *)&p->f0D);
+    p->next = D_0039C7E8;
+    D_0039C7E8 = p;
+}
+
 //@ func_00332E20 0x332e20
 int func_00332E20(T33Own *w, f32 dt) {
     T33Tm *p = w->f10;
@@ -150,7 +314,6 @@ int func_00332E20(T33Own *w, f32 dt) {
     return p->f04 >= e->f40.z;
 }
 
-extern T33Vec *func_002106B0(int id);
 //@ func_00332E70 0x332E70
 void func_00332E70(u16 *id, u8 k, T33Mat *out) {
     T33Vec t;
@@ -231,9 +394,6 @@ void func_00332F90(T33O *o, T33Mat *out) {
     vu0TransMatrix(out, &m, &t);
     vu0TransMatrix(out, out, (u8 *)y + 0x10);
 }
-
-extern void func_002065B0(T33Mat *, u16, T33Mat *, f32);
-int func_0024F210(O33 *o, int i);
 
 //@ func_00333310 0x333310
 void func_00333310(O33 *o, f32 dt) {
@@ -1263,25 +1423,6 @@ void func_00336860(O33 *o, int b, void *v, int d, u16 id) {
     func_0024EB20(o, D_00399160, D_00399308);
 }
 
-/* the stage's random number (the LCG at SPR 0x15C) */
-static inline u32 t33_rand(void) {
-    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
-    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
-}
-
-/* a spark of class D_00398FE0 (record of func_0024EB20) */
-typedef struct {
-    u8 pad0[6];
-    u8 f6;              /* 0x06 kind: 0 / 1 */
-    u8 pad7[9];
-    f32 f10;            /* 0x10 */
-    u8 pad14[0xC];
-    T33Vec f20;         /* 0x20 pos */
-    T33Vec f30;
-    T33Vec f40;
-    T33Vec f50;
-} T33Spk;
-
 extern T33A50 D_0039C2D8;           /* .sdata: the argument of class D_00398FE0 (prm, entry) */
 extern f32 D_00399324[];            /* .rodata (an array: a plain f32 is read through gp) */
 extern u8 D_00398FE0[];             /* .rodata class: a spark (func_003323D0 ...) */
@@ -1437,7 +1578,7 @@ void func_00336F40(O33 *o) {
     }
 }
 
-/* PARKED: nonmatching/tu_00332E20/func_003372D0.c (98.1%; needs func_00332310 as a static C function of this file - batch 143 "Unit boundary") */
+/* PARKED: nonmatching/tu_00332E20/func_003372D0.c (98.1%: the FPRs of the first length test; batches 143 / 145) */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003372D0);
 
 /* func_001FAED0's hit record (StgTexture.c; types.h's SecHit is 0x30, the callbacks below keep
