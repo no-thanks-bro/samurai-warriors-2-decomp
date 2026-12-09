@@ -19,8 +19,7 @@ that sitting) are done, nothing is running, nothing waits in staging.** The stan
 interval is 4 batches again. First when the user says "continue": launch 165 (real
 build), 166 and 168 (harness, different staging files) together; 167 when 165, 166 and
 168 have reported; 170 when 166 or 168 has reported; 169 when 167 and 170 have reported.
-Next free batch number: **177** (171, 173 and 175 are the real-build items of round 2;
-they are written as the harness reports arrive).
+Next free batch number: **177**.
 
 **This sitting (2026-12-09, third chat):** the user said "continue, but only do 2
 checkpoints or rounds. In total it should be something like 12 batches. After that I want
@@ -117,6 +116,71 @@ Needs: 167 and 170 ticked.
 
 Commit: `tools/commit_batch.sh build 169 "<what>" staging/tu_002F9D10.c`
 (add `staging/nonmatching/tu_002F9D10` if it exists).
+
+**CHECKPOINT after 165-170 are all ticked (round 1 of this sitting).** The items below
+are round 2 (171-176).
+
+### [ ] 171 | real build | promote tu_002ED2E0, large functions of the round-1 units
+
+Needs: 169 and 172 ticked.
+
+1. Promote `staging/tu_002ED2E0.c` (batch 172) as a new C unit, following the promotion
+   list and the "Unit boundary" section of `docs/notes/batch172.md` — as item 167
+   step 1 describes (a boundary finding: the row changes alone first, sha1 OK and the
+   same progress number, then the C; the sha1 gate is the judge, fall back to the file
+   map's rows; one shared declaration only if `tools/harness_all.py` and
+   `tools/check_parked.sh` show nothing moving; `staging/nonmatching/tu_002ED2E0/`
+   moves to `nonmatching/`; idioms into guide §6).
+2. What batches 167 and 169 left of tu_00250FD0, tu_00204B00 and tu_002F9D10
+   (`docs/notes/batch167.md` / `batch169.md` "For the next review"): first the
+   functions under 0x400 that are still asm and were never tried, smallest first; then
+   their large functions as templates, smallest first, a twin search in `src/` before
+   each (grep a distinctive constant). Parked functions only where those notes name a
+   lead that a test already showed, 3 runs each.
+3. As budget allows: the large functions batch 172 did not start, smallest first.
+
+Commit: `tools/commit_batch.sh build 171 "<what>" staging/tu_002ED2E0.c`
+(add `staging/nonmatching/tu_002ED2E0` if it exists).
+
+### [ ] 173 | real build | promote tu_00343F40 and tu_00342260
+
+Needs: 171 and 174 ticked.
+
+1. Promote `staging/tu_00343F40.c` and `staging/tu_00342260.c` (batch 174) as new C
+   units, each as item 167 step 1 describes, following the promotion lists and the
+   "Unit boundary" sections of `docs/notes/batch174.md`. If batch 174 reports that
+   one of them is one source file with RelayCamera.c, the main session writes its
+   decision here before this item is launched; without such a line, each is a unit of
+   its own with the file map's rows. After each promotion look at
+   `tools/check_parked.sh` for RelayCamera's parked 0x343710 / 0x343800 (a shared
+   header or a static callee may move them).
+2. What batch 174 left of the two units under 0x400, smallest first; then their large
+   functions as templates (0x342A90 0x510, 0x344C00 0x550, 0x3423D0 0x6A0 VU0).
+3. As budget allows: what item 171 did not reach (`docs/notes/batch171.md` "For the
+   next review").
+
+Commit: `tools/commit_batch.sh build 173 "<what>" staging/tu_00343F40.c staging/tu_00342260.c`
+(add `staging/nonmatching/tu_00343F40` / `staging/nonmatching/tu_00342260` where they
+exist).
+
+### [ ] 175 | real build | promote tu_0025CDA0, its remaining functions
+
+Needs: 173 and 176 ticked.
+
+1. Promote `staging/tu_0025CDA0.c` (batch 176) as item 167 step 1 describes (notes:
+   `docs/notes/batch176.md`). If batch 176 reports that the unit is the tail of
+   tu_00258A10.c, the main session writes its decision here before this item is
+   launched; without such a line it is a unit of its own with the file map's rows.
+2. What batch 176 left of the unit under 0x400, smallest first; then its large
+   functions as templates, smallest first (0x25E8B0 0x4B0 VU0, 0x25E070 0x510,
+   0x25D680 0x6A0 VU0; 0x25F040 0xE70 last and only with budget to spare).
+3. As budget allows: what item 173 did not reach.
+
+Commit: `tools/commit_batch.sh build 175 "<what>" staging/tu_0025CDA0.c`
+(add `staging/nonmatching/tu_0025CDA0` if it exists).
+
+**CHECKPOINT after 171-176 are all ticked (round 2): the sitting ends there — the full
+handoff, nothing new is launched.**
 
 ---
 
