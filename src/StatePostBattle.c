@@ -267,7 +267,7 @@ extern u8 *D_004CA8AC[];        /* (sc_ctrl.c; SeManager.c: Obj4CA8AC *) */
 extern int D_005C50E0[];
 extern int D_005C50DC[];
 extern int D_005C50BC[];
-extern int D_005C5418[];        /* ScenePreBattle.c W.f328 */
+/* D_005C5418 (ScenePreBattle.c W.f328): types.h (batch 157) */
 extern u8 D_004E0FF2[];         /* D_004DEAB0 + 0x2542: bit array */
 extern u8 D_004E0FF9[];         /* D_004DEAB0 + 0x2549 */
 extern u32 D_004CA8B8[];        /* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 point pairs; func_0022AF30) */

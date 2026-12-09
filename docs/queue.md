@@ -85,7 +85,7 @@ Commit: `tools/commit_batch.sh build 155 "<what>" staging/tu_002E9440.c staging/
 (No checkpoint here in this sitting: the user asked for rounds of 6 batches — the
 **CHECKPOINT** comes when 153–158 are all ticked.)
 
-### [ ] 157 | real build | promote tu_002F5C40 and the officer rows, large functions
+### [x] 157 | real build | promote tu_002F5C40 and the officer rows, large functions
 
 Needs: 155 and 158 ticked.
 

@@ -1029,5 +1029,15 @@ extern u8 D_005EC594[];
 extern u8 D_005EC596[];
 extern int D_005EC598[];
 extern int D_005EC59C[];
+/* batch 157, moved from StatePreBattle.c (tu_0023C8C0.c 0x23C9A0, the twin of its func_0022FB10;
+   StatePostBattle.c dropped its D_005C5418 copy): more stage tables of the pre-battle camera,
+   ScenePreBattle.c's W.f328 as its own label and the camera call of tu_0034B300 (asm) */
+extern u8 D_00399860[][16];
+extern QVec D_003999B0[];
+extern QVec D_00399C50[];
+extern f32 D_00399F48[];        /* (two floats: D_00399F48 / D_00399F4C, separate %lo) */
+extern f32 D_00399F4C[];
+extern int D_005C5418[];        /* = ScenePreBattle.c W.f328 */
+void func_0034C150(void *p, int k);
 
 #endif /* TYPES_H */

@@ -1,5 +1,5 @@
-/* tu_002F5C40: staging file (batch 158), written from scratch. The file map's row
-   0x2F5C40-0x2F75C0 (21 functions); boundary: docs/notes/batch158.md, "Unit boundary".
+/* tu_002F5C40: written from scratch in batch 158 (staging), a C unit since batch 157.
+   The file map's row 0x2F5C40-0x2F75C0 (21 functions); boundary: docs/notes/batch158.md, "Unit boundary".
 
    The officers' fight routines of the character kinds 8 to 11 (the battle entries of
    D_004E5BE0.e[], types.h Obj4F5940; here the view T2F5E = tu_002413E0.c's T241E,

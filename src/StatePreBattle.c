@@ -187,12 +187,8 @@ extern void *D_0039C840;        /* .sbss (tu_0034B300) */
 /* D_005F3BB0 (SpbCam) / D_005F3C70 (SpbObj), func_0034CC10: types.h (batch 125) */
 /* D_004E2E80 / D_004E2E88 (player 0's / 1's item, < 0x36 = set), D_004E5BCC: types.h (batch 75) */
 /* D_005C5420 (ScenePreBattle.c W.done): ScenePreBattle.h (batch 75) */
-extern u8 D_00399860[][16];     /* (func_0022FB10's table reads, batch 89) */
-extern QVec D_003999B0[];
-extern QVec D_00399C50[];
-extern f32 D_00399F48[];        /* (two floats: D_00399F48 / D_00399F4C, separate %lo) */
-extern f32 D_00399F4C[];
-extern int D_005C5418[];        /* ScenePreBattle.c W.f328 (StatePostBattle.c has the same local copy) */
+/* D_00399860 / D_003999B0 / D_00399C50 / D_00399F48 / D_00399F4C (func_0022FB10's table
+   reads, batch 89) and D_005C5418 (ScenePreBattle.c W.f328): types.h (batch 157) */
 extern char *const D_0038915C;  /* .rodata message pointers (func_00230F30's "no items" lines) */
 extern char *const D_00389178;
 extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, button 0x10) */
@@ -210,7 +206,7 @@ void func_0019EFC0(int a);
    SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
 void func_00311E40(SpbPl *p, int chara);
 void func_001A4800(int p, int item);        /* tu_001A1EB0 (asm) */
-void func_0034C150(void *p, int k);         /* tu_0034B300 (asm; func_0022FB10) */
+/* func_0034C150 (tu_0034B300, asm; func_0022FB10): types.h (batch 157) */
 void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) */
 /* ScenePreBattle.c's func_002CDBF0 / 0x2CEF70 / 0x2CF4C0 / 0x2CF860 / 0x2CF960 / 0x2CFD40:
    ScenePreBattle.h (batch 75; the defining unit's record types, cast at the calls here) */

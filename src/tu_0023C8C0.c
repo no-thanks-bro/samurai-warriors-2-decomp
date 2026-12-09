@@ -103,8 +103,10 @@ extern u8 D_0059AA79[];         /* team page: last step 0 / 1 (back) / 2 (on) */
 extern u8 D_0059AA7A[];         /* which block: 0 = history, 1 = sc_ctrl's records */
 extern u8 D_0059AA7B[];         /* 1 = choosing a record of the block (func_0023F3F0) */
 extern int D_0059AA7C[];
+extern int D_0059AA80[];
 extern int D_0059AA84[];        /* [2] per player */
 extern void *D_0039C6A0;        /* .sbss: the camera to restore */
+extern int D_0039C410;          /* .sbss (asm owner): set to 1 by func_0023C9A0's page 12 */
 
 /* other units */
 extern T23Ents D_004C7970;      /* sc_ctrl.c (ScEnts) */
@@ -112,6 +114,7 @@ extern T23Hists D_004C9730;     /* tu_0030B0B0 (asm) */
 extern char *const D_003890B4;
 extern char *const D_003890B8;  /* .rodata message pointers */
 extern char *const D_003890D8;
+extern int D_005C4D34[];        /* tu_002BBF00's .bss: the stage record index (func_0023C9A0) */
 
 /* ---- functions ---- */
 
@@ -119,6 +122,7 @@ void func_0023C8F0(int k);
 void func_0023F180(void);
 void func_001BF340(void);       /* tu_001B5390 (asm) */
 int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0 (asm): a list cursor */
+void func_002C9D70(void);       /* tu_002C2160 (asm) */
 
 /* ---- helpers ---- */
 
@@ -126,6 +130,19 @@ int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0 (asm):
 static inline void t23_mode_req(int m) {
     if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
         D_0039C894.next = m;
+    }
+}
+
+/* take the requested mode (StatePreBattle.c's mode_step) */
+static inline void t23_mode_step(void) {
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
     }
 }
 
@@ -184,7 +201,194 @@ void func_0023C8F0(int k) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023C9A0);
+/* the pre-battle menu's camera at each page (batch 157): the twin of StatePreBattle.c's
+   func_0022FB10, written from it - this menu's page word D_0059AA54 and page calls
+   func_002BC070, case 6 written before case 5 (the original's body order), cases 9 / 10 empty;
+   the only change the compare asked for: D_0059AA78 stored before D_0059AA77 in case 3 */
+//@ func_0023C9A0 0x23c9a0
+void func_0023C9A0(void)
+{
+    QVec v;
+    QVec d;
+    QVec a;
+    QVec p;
+    QVec *b;
+    u8 *pp = func_00194670();
+    SpbCam *const s = &D_005F3BB0;
+    f32 len;
+
+    func_0030C0C0();
+    func_0030C100();
+    func_0030C130();
+    {
+        f32 y = D_005F3C70.f204;
+        f32 x = D_005F3C70.f200;
+        D_005F3BB0.fB0 = 0;
+        D_005F3BB0.fA4 = y;
+        D_005F3BB0.fA0 = x;
+        D_005F3BB0.f34 = 0;
+    }
+    D_005F3BB0.f00 = *(QVec *)&D_005F3C70.f1D0;
+    b = &D_005F3C70.f1D0;
+    vu0SubVector(&d, &D_005F3C70.f1C0, b);
+    len = vu0Distance(&d, (void *)0x700000C0);
+    vu0ScaleVector(&d, &d, 1.0f / len);
+    func_0034BE10(s->f50, &d, len);
+    func_0034BB30(s->f50, D_00399710[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f0);
+    D_005C4D40[0] = 1;
+    switch (D_0059AA54[0]) {
+    case 0:
+        func_002BC070(1);
+        D_005F3BB0.fB8 = 0;
+        {
+            f32 y = D_00399EA0[t23_ddm()].y;
+            f32 x = D_00399EA0[t23_ddm()].x;
+            s->fA8 = x;
+            s->fAC = y;
+            s->fB4 = 0xF;
+        }
+        vu0CopyVector(&v, &D_00399B00[t23_ddm()]);
+        s->f38 = 0xF;
+        s->f10 = v;
+        func_0034BB30(s->f50, D_00399710[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f0);
+        D_0059AA7C[0] = 1;
+        if (D_0059AA50[0] == 2) {
+            D_005F3BB0.fB8 = 0;
+        } else {
+            func_0034C150(s->f50, 2);
+        }
+        break;
+    case 1:
+        func_002BC070(3);
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        break;
+    case 2:
+        func_002BC070(7);
+        D_005F3BB0.fB8 = 0;
+        {
+            f32 y = D_00399F4C[0];
+            f32 x = D_00399F48[0];
+            s->fB4 = 0xF;
+            s->fAC = y;
+            s->fA8 = x;
+        }
+        vu0CopyVector(&v, &D_00399C50[t23_ddm()]);
+        s->f38 = 0xF;
+        s->f10 = v;
+        func_0034BB30(s->f50, D_00399860[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f4);
+        D_0059AA7C[0] = 1;
+        D_005C5418[0] = D_0059AA60[0];
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        break;
+    case 3:
+        func_002BC070(9);
+        D_0059AA78[0] = 0;
+        D_0059AA77[0] = 0;
+        D_005F3BB0.fB8 = 1;
+        if (!((T23PlF *)D_0058DBA0)[D_0059AA60[0]].b2) {
+            s->fB4 = 0xF;
+            s->fA8 = 2048.0f;
+            s->fAC = 2048.0f;
+            {
+                T23Team *const t = &D_0059A5E0;
+                Unit88 *u = t->f180[t->f461[D_0059AA77[0]]][D_0059AA78[0]];
+                func_001914B0(&p, (u->flags & 0x20000) ? u->f30 : u->f28);
+            }
+            s->f38 = 0xF;
+            s->f10 = p;
+            func_0034BB30(s->f50, &D_003999B0[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f8);
+            func_0034C150(s->f50, 1);
+            D_0059AA7C[0] = 1;
+        } else {
+            s->fA8 = 2048.0f;
+            s->fB4 = 0xF;
+            s->fAC = 2020.0f;
+            vu0AddVector(&a, pp, pp + 0x10);
+            vu0ScaleVector(&a, &a, 0.5f);
+            vu0CopyVector(&v, &a);
+            s->f38 = 0xF;
+            s->f10 = v;
+            func_0034BB30(s->f50, &D_003999B0[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f8);
+            func_0034C150(s->f50, 1);
+            D_0059AA7C[0] = 1;
+        }
+        D_005C5418[0] = D_0059AA60[0];
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        break;
+    case 4:
+        func_002BC070(0xD);
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        break;
+    case 6:
+        func_002BC070(0xF);
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        func_002C9D70();
+        break;
+    case 5:
+        func_002BC070(0xB);
+        D_0059AA7A[0] = 0;
+        D_0059AA7B[0] = 0;
+        D_0059AA4C[0] = 0;
+        D_0059AA4D[0] = 0;
+        s->fB4 = 0xF;
+        D_005F3BB0.fB8 = 1;
+        s->fA8 = 2048.0f;
+        s->fAC = 2020.0f;
+        vu0AddVector(&a, pp, pp + 0x10);
+        vu0ScaleVector(&a, &a, 0.5f);
+        vu0CopyVector(&v, &a);
+        s->f38 = 0xF;
+        s->f10 = v;
+        func_0034BB30(s->f50, &D_003999B0[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f8);
+        func_0034C150(s->f50, 1);
+        D_0059AA7C[0] = 1;
+        D_005C4D34[0] = D_0059AA60[0];
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        break;
+    case 7:
+        func_002BC070(0x13);
+        D_0059AA80[0] = 0;
+        if (D_0059AA50[0] == 0) {
+            func_002BC070(0x14);
+        }
+        break;
+    case 8:
+        D_005EC5D8[0] = 0;
+        func_002BC070(5);
+        break;
+    case 11:
+        t23_mode_step();
+        break;
+    case 12:
+        if (D_004E2F7C[0] != 1) {
+            D_0039C410 = 1;
+        } else {
+            if (func_0017C020()) {
+                func_0017C150();
+            }
+            t23_mode_req(1);
+            t23_mode_step();
+            func_001D83F0();
+        }
+        break;
+    }
+    D_0059AA73[0] = 0;
+    D_0059AA50[0] = D_0059AA54[0];
+    D_0059AA58[0] = 0;
+    D_005C4D40[0] = 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_0023C8C0", func_0023D6A0);
 
@@ -759,7 +963,6 @@ void func_002401F0(void) {
  * `case 1: break;` (the original tests 1 before 0); case 4's inner path falls to the shared
  * `return 0`; the page switch's case 0 is one if / else-if / else chain ending in break (an early
  * `return 1` in the first arm made the DDD0 arm's branch copy the return's li into its slot). */
-extern int D_0059AA80[];
 extern u8 D_004E584B[];
 int func_00322ED0(int k);
 void func_0031FD10(void);
