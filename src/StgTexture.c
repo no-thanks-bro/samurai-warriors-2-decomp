@@ -33,6 +33,7 @@
 #include "vu0.h"
 #include "tu_00196E60.h"   /* the object slots and counters (batch 131) */
 #include "tu_0024EDC0.h"   /* func_00250BF0, func_00250970 (batch 147) */
+#include "tu_00204B00.h"   /* the stage object draws func_00205000 .. func_00207EB0 (batch 167) */
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -104,11 +105,6 @@ extern u8 *D_0039C5F0;
 
 void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 int func_001FBB50(void *a, void *b, int c, float f);
-void func_00206AA0(int, int);
-void func_002066F0(int);
-void func_002069F0(void);
-void func_00205000(void);
-void func_00206C70(void);
 int func_00208260(int a);
 void func_001FD330(Obj70 *o);
 int func_001FBE10(void *a, void *b);
@@ -117,9 +113,6 @@ void func_001FD8E0(Obj70 *o, void *sel);
 int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
 u8 func_001FD5F0(Obj70 *o, u16 *e);
 void *func_00210650(int id);
-void func_002075F0(int);
-void func_002068C0(void);
-void func_00207EB0(int);
 int func_001071B0(void *tim2);                                  /* "TIM2" header check */
 /* func_00107790: types.h (batch 46) */
 /* func_00107830: types.h (batch 46) */

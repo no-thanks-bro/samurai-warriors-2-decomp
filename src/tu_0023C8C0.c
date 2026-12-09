@@ -16,6 +16,7 @@
 #include "vu0.h"
 #include "macros.h"         /* MIN (batch 137) */
 #include "tu_002BBF00.h"   /* D_005C4D40, func_002BC070 (batch 141) */
+#include "tu_00204B00.h"     /* func_00205D80 / 0x205DC0 (batch 167; was in types.h) */
 
 /* ---- types ---- */
 

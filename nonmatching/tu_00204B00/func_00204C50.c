@@ -1,5 +1,5 @@
 /* func_00204C50 (0x204C50, 0x340, tu_00204B00) - PARKED, batch 168. 98.0% (6 bad, 205 / 205).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00204B00.c --variants staging/nonmatching/tu_00204B00/func_00204C50.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00204B00.c --variants nonmatching/tu_00204B00/func_00204C50.c
  * Needs func_00204B00 `static` and defined above it (the original keeps a3 = &p across the
  * calls). The only miss: before the third call the original recomputes &y (`addiu v0, sp, 0x60`);
  * MWCC here reuses a1 from the second call (`daddu v0, a1, zero`), i.e. it knows the static
@@ -50,10 +50,10 @@ u8 *func_00204C50(u8 *d, void *m, int a, int b, int c)
     }
     p[0] = func_002210F0(1, a);
     p[1] = func_002210F0(1, b);
-    t204_MinVector(&u, p[0], p[1]);
+    vu0MinVector(&u, p[0], p[1]);
     func_001434E8(&lm, &v, T204_SPRV, T204_SPRV);
     func_001435A8(&cm, &w, T204_SPRV, T204_SPRV, &u);
     vu0MulMatrix(&lm, &cm, &lm);
-    t204_MulMatrix3(d, &lm, m);
+    vu0MulMatrix3(d, &lm, m);
     return d + 0x40;
 }

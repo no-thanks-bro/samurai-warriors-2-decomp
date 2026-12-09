@@ -25,6 +25,7 @@
 #include "ObjAction.h"      /* OBJ_SEEN, func_002BB320 */
 #include "StgTexture.h"     /* func_001FC9F0 */
 #include "tu_0024EDC0.h"    /* func_00250970 */
+#include "tu_00204B00.h"    /* func_00204F90 (batch 167) */
 #include "tu_00212E40.h"    /* T212Box, T212Ent, func_00210670 / 0690, func_00208310 / 8340 (shared with tu_00211C00.c) */
 
 /* ---- types ---- */
@@ -70,7 +71,6 @@ void func_0033F1B0(T212Hit *h);                         /* tu_0033F1B0 (asm) */
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 (asm) (tu_001D5740.c) */
 int func_002BA640(int i);                               /* ObjAction.c (u8 there; 0x213EF0 stores it unmasked) */
 int func_001C5EE0(u8 k);                                /* tu_001C5DE0 (asm); StateBattle.c has int k */
-void func_00204F90(Obj70 *o, f32 f);                    /* tu_00204B00 (asm) (tu_00196E60.c) */
 
 /* this unit */
 T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);  /* (called before its definition) */

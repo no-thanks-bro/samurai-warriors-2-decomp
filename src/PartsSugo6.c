@@ -48,6 +48,7 @@
 #include "MotionManager.h" /* func_00179EC0 / func_0017A1F0 (MmCam), batch 67 */
 #include "font.h"     /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 #include "PartsSugo6.h" /* this unit's functions other units call (batch 67) */
+#include "tu_00250FD0.h" /* func_00251250 (batch 167) */
 
 /* sprite rectangle: x, y, w, h */
 typedef s16 PsRect[4];
@@ -257,7 +258,6 @@ typedef struct {
 } PsAnim;
 void func_00143ED0(void *o, int k, int c);
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
-int func_00251250(QVec *out, void *pos);    /* tu_0024xxxx (asm): world -> screen, 0 = off */
 /* this unit, still asm */
 void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 void func_002922D0(int k, int x, int y, int a, int b);

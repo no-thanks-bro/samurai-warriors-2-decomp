@@ -38,6 +38,7 @@
 #include "font.h"         /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "ScenePreBattle.h"
+#include "tu_00204B00.h"   /* func_00205BD0 / 0x205D80 / 0x205DC0 (batch 167) */
 
 /* ---- types ---- */
 
@@ -387,7 +388,6 @@ typedef struct {
     f32 x, y;
 } __attribute__((aligned(8))) PbPt;
 static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in this unit (batch 81) */
-void func_00205BD0(int k, PbMat *m);
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_0019D260: types.h (batch 71) */
 void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);

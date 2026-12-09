@@ -13,6 +13,7 @@
 #include "macros.h"
 #include "tu_00196E60.h"   /* func_00196EE0, func_00197070 / 7210 / 7620 / 7980 (batch 131) */
 #include "tu_0024EDC0.h"   /* func_0024F1C0, func_00250690 (batch 147) */
+#include "tu_00204B00.h"   /* func_00205930 (batch 167) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -99,7 +100,6 @@ void func_00197690(void);
 int func_003525B0(int);
 void func_00197790(int);
 void func_001FCA60(void);
-void func_00205930(void);
 void func_001FC4D0(void);
 void func_00209DE0(void);
 void func_00209910(int);

@@ -48,6 +48,7 @@
 #include "StgAmbient.h"   /* func_0021F700 / 0x21F920 / 0x21F9B0 / 0x21FE00 (batch 89) */
 #include "StateBattle.h"
 #include "tu_001D5740.h"   /* func_001D83F0 (batch 117; was in types.h) */
+#include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 (batch 167) */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -117,11 +118,8 @@ void func_00255030(void);
 /* func_001A4460: types.h (batch 77; int) */
 void func_002AF830(void);
 Chara *func_0024A580(Chara *c);
-void func_002526A0(int i, int k);
-void func_00252940(int i, int k, int f);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
-void func_00252D40(int i, int k);
 void func_001C32E0(void);
 /* func_00343530: types.h (batch 123) */
 int func_0016B260(Chara *c);

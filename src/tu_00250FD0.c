@@ -1,7 +1,8 @@
-/* tu_00250FD0: staging file (batch 166), written from scratch. The file map's row
+/* tu_00250FD0: written from scratch in staging (batch 166), promoted in batch 167. The file map's row
    0x250FD0-0x254C10 (30 functions); boundary: docs/notes/batch166.md, "Unit boundary".
-   Status: 17 of 30 match; 10 parked (staging/nonmatching/tu_00250FD0/); the three large
-   ones (0x2515F0, 0x251A80, 0x252FC0) not started.
+   Status (batch 167): 22 of 30 match; 5 parked (nonmatching/tu_00250FD0/: 0x252270,
+   0x254090, 0x254440, 0x254940, 0x254AB0); the three large ones (0x2515F0, 0x251A80,
+   0x252FC0) not started.
 
    The battle HUD's floating markers, drawn into the per-frame packet buffers
    D_00583100.buf[2] (= D_005833E0[SPR 0x150] for the frame being built; T250Buf):
@@ -29,6 +30,7 @@
 #include "types.h"          /* Chara D_00484350, Big4E5BE0 D_004E5BE0, Unit88, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, D_004E18F0, func_00107040 */
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
 #include "vu0.h"
+#include "tu_00250FD0.h"     /* this unit's functions other units call (batch 167) */
 
 /* ---- types ---- */
 
@@ -190,8 +192,6 @@ int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32
 /* ---- this unit's functions ---- */
 
 int func_00250FD0(int k, QVec *out, Chara *c, f32 h);
-int func_00251250(QVec *out, QVec *pos);
-void func_002513E0(int ch, int kind, int lv);
 int func_00251560(int a, int b);
 void func_002515F0(int i, T250St *s, T250Buf *b);
 int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b);
@@ -319,7 +319,58 @@ int func_00251250(QVec *out, QVec *pos) {
 /* item kind picked up by character ch at level lv (ItemModel.c): into the first free slot,
    else over the oldest; split screen: slots 0..4 and a copy in 5..9. Kind 0x1C locks the
    list and drops every other item that is not shown yet */
-/* func_002513E0: asm -- PARKED register webs of the slot search, staging/nonmatching/tu_00250FD0/func_002513E0.c */
+//@ func_002513E0 0x2513E0
+void func_002513E0(int ch, int kind, int lv) {
+    T250St *const s = &D_005833E8;
+    int i;
+    int j;
+    int best;
+    int n;
+    n = 10;
+    if (D_004E2F70[0] & 2) {
+        n = 5;
+    }
+    if (s->f53 == 1) {
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        if (s->chara[i] == 0xFF) {
+            break;
+        }
+    }
+    if (n <= i) {
+        best = 0;
+        i = 0;
+        for (j = 0; j < n; j++) {
+            if (best < s->time[j]) {
+                best = s->time[j];
+                i = j;
+            }
+        }
+    }
+    if (i < n) {
+        s->chara[i] = ch;
+                s->kind[i] = kind;
+                s->time[i] = 0;
+                s->lv[i] = lv;
+        if (*(volatile u32 *)D_004E2F70 & 2) {   /* read again: volatile (batch 167) */
+            s->time[i + 5] = s->time[i];
+                        s->kind[i + 5] = s->kind[i];
+                        s->lv[i + 5] = s->lv[i];
+                        s->chara[i + 5] = s->chara[i];
+        }
+        if (kind == 0x1C) {
+            s->f53 = 1;
+            for (j = 0; j < 10; j++) {
+                if (s->kind[j] != 0x1C && s->time[j] == 0) {
+                    s->chara[j] = 0xFF;
+                    s->kind[j] = 0x1D;
+                    s->lv[j] = 6;
+                }
+            }
+        }
+    }
+}
 
 /* the alpha of an item name at frame a of its 120, starting at frame b */
 //@ func_00251560 0x251560
@@ -336,9 +387,9 @@ int func_00251560(int a, int b) {
     return (a - b) * 128 / 18;
 }
 
-/* func_002515F0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_002515F0);
 
-/* func_00251A80: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00251A80);
 
 /* one item name per frame: set up on its first two frames, then drawn; cleared when the
    player is off screen or after 120 frames */
@@ -373,7 +424,8 @@ void func_002520D0(int k, int i, T250St *s, T250Buf *b) {
 }
 
 /* clear the item list and set up its packets in both buffers */
-/* func_00252270: asm -- PARKED loop counter registers, staging/nonmatching/tu_00250FD0/func_00252270.c */
+/* func_00252270: NON-MATCHING (loop counter registers), best attempt in nonmatching/tu_00250FD0/func_00252270.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00252270);
 
 /* item slot i in view k */
 //@ func_00252440 0x252440
@@ -472,7 +524,41 @@ void func_002526A0(int i, int k) {
     }
 
 /* request 0: a 38 x 24 icon 100 above character ch's position, fading out */
-/* func_002526C0: asm -- PARKED first XYZ load order (same as 252AB0 / 252D60), staging/nonmatching/tu_00250FD0/func_002526C0.c */
+//@ func_002526C0 0x2526C0
+void func_002526C0(int i, u8 ch, u8 t) {
+    T250Hud *const hud = &D_00583100;
+    T250Buf *b = D_005833E0[SPR(int, 0x150)];
+    f32 h = 100.0f;
+    QVec w;
+    QVec v;
+    T250IVec p0;
+    T250IVec p1;
+    if (t == 1) {
+        T250_HIDE(i, 0)
+        return;
+    }
+    vu0CopyVector(&v, &D_00484350[ch].f90);
+    v.y -= h;
+    if (!func_00251250(&w, &v)) {
+        T250_HIDE(i, 0)
+        return;
+    }
+    {
+        int al = t * 128 / 12;
+        T250Quad *q = &b->side[i].q[0];
+        w.x -= 19.2f;
+        w.y -= 12.0f;
+        vu0FTOI4Vector(&p0, &w);
+        p0.z >>= 4;
+        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first (batch 167) */
+        w.x += 38.4f;
+        w.y += 24.0f;
+        vu0FTOI4Vector(&p1, &w);
+        p1.z >>= 4;
+        q->xyz1 = SCE_GS_SET_XYZ(p1.x, p1.y, p1.z);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    }
+}
 
 /* request 1 for player i: icon over character k, f selects the picture (StateBattle.c) */
 //@ func_00252940 0x252940
@@ -507,7 +593,43 @@ void func_00252940(int i, int k, int f) {
 }
 
 /* request 1: the icon over character ch's head (40 above for characters 0x7A..0x88) */
-/* func_00252AB0: asm -- PARKED first XYZ load order (same as 2526C0 / 252D60), staging/nonmatching/tu_00250FD0/func_00252AB0.c */
+//@ func_00252AB0 0x252AB0
+void func_00252AB0(int i, u8 ch, u8 t) {
+    T250Hud *const hud = &D_00583100;
+    T250Buf *b = D_005833E0[SPR(int, 0x150)];
+    f32 h = 100.0f;
+    int f;
+    QVec w;
+    T250IVec p0;
+    T250IVec p1;
+    if (t == 1) {
+        T250_HIDE(i, 1)
+        return;
+    }
+    f = (u32)ch >= 0x7A && (u32)ch < 0x89;
+    if (f) {
+        h = 40.0f;
+    }
+    if (!func_00250FD0(i, &w, &D_00484350[ch], h)) {
+        T250_HIDE(i, 1)
+        return;
+    }
+    {
+        int al = t * 128 / 12;
+        T250Quad *q = &b->side[i].q[1];
+        w.x -= 19.2f;
+        w.y -= 12.0f;
+        vu0FTOI4Vector(&p0, &w);
+        p0.z >>= 4;
+        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first (batch 167) */
+        w.x += 38.4f;
+        w.y += 24.0f;
+        vu0FTOI4Vector(&p1, &w);
+        p1.z >>= 4;
+        q->xyz1 = SCE_GS_SET_XYZ(p1.x, p1.y, p1.z);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    }
+}
 
 /* request 2 for player i (StateBattle.c) */
 //@ func_00252D40 0x252D40
@@ -518,9 +640,40 @@ void func_00252D40(int i, int k) {
 }
 
 /* request 2: the icon 100 above character ch's head */
-/* func_00252D60: asm -- PARKED first XYZ load order (same as 2526C0 / 252AB0), staging/nonmatching/tu_00250FD0/func_00252D60.c */
+//@ func_00252D60 0x252D60
+void func_00252D60(int i, u8 ch, u8 t) {
+    T250Hud *const hud = &D_00583100;
+    T250Buf *b = D_005833E0[SPR(int, 0x150)];
+    f32 h = 100.0f;
+    QVec w;
+    T250IVec p0;
+    T250IVec p1;
+    if (t == 1) {
+        T250_HIDE(i, 2)
+        return;
+    }
+    if (!func_00250FD0(i, &w, &D_00484350[ch], h)) {
+        T250_HIDE(i, 2)
+        return;
+    }
+    {
+        int al = t * 128 / 12;
+        T250Quad *q = &b->side[i].q[2];
+        w.x -= 19.2f;
+        w.y -= 12.0f;
+        vu0FTOI4Vector(&p0, &w);
+        p0.z >>= 4;
+        q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);  /* y pinned first (batch 167) */
+        w.x += 38.4f;
+        w.y += 24.0f;
+        vu0FTOI4Vector(&p1, &w);
+        p1.z >>= 4;
+        q->xyz1 = SCE_GS_SET_XYZ(p1.x, p1.y, p1.z);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    }
+}
 
-/* func_00252FC0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00252FC0);
 
 /* request 3 for player i: 100 frames (tu_001FEBA0) */
 //@ func_00253490 0x253490
@@ -637,7 +790,49 @@ void func_00253700(void) {
 
 /* the players' icons of this frame (tu_001FEBA0): camera and scissor per player, then
    every running request */
-/* func_00253AD0: asm -- PARKED not studied (one run), staging/nonmatching/tu_00250FD0/func_00253AD0.c */
+//@ func_00253AD0 0x253ad0
+void func_00253AD0(void) {
+    int i;
+    T250St *const s = &D_005833E8;
+    void *cam = D_0039C4C0;
+    for (i = 0; i < 2; i++) {
+        T250Hdr *h;
+        D_0039C4C0 = &D_004C4130[i];
+        h = &D_00583100.buf[SPR(int, 0x150)]->side[i].h;
+        func_00105190(h->tag);
+        if (D_004E2F70[0] & 2) {
+            h->sc = t250_scissor(i);
+            h->reg = 0x41;
+        } else {
+            h->sc = T250_SC_ALL;
+            h->reg = 0x41;
+        }
+        if (s->e[0].t[i] > 0) {
+            func_002526C0(i, s->e[0].a[i], s->e[0].t[i]);
+            s->e[0].t[i]--;
+        }
+        if (s->e[1].t[i] > 0) {
+            func_00252AB0(i, s->e[1].a[i], s->e[1].t[i]);
+            s->e[1].t[i]--;
+        }
+        if (s->e[2].t[i] > 0) {
+            func_00252D60(i, s->e[2].a[i], s->e[2].t[i]);
+            s->e[2].t[i]--;
+        }
+        if (s->e[3].t[i] > 0) {
+            func_002534C0(i, s->e[3].a[i], s->e[3].t[i]);
+            s->e[3].t[i]--;
+        }
+        if (s->e[4].t[i] > 0) {
+            func_002535F0(i, s->e[4].a[i], s->e[4].t[i]);
+            s->e[4].t[i]--;
+        }
+        if (s->e[4].t[i] == 0 && s->e[3].t[i] == 0) {
+            s->f52 = 0;
+        }
+    }
+    D_0039C4C0 = cam;
+}
 
 /* the name (a / b, width from func_0019CEC0) 10 above pos in colour col; the unused digit
    packets of the gauge are hidden */
@@ -662,10 +857,12 @@ void func_00253D10(u16 a, u16 bb, QVec *pos, int col, u8 al) {
 }
 
 /* the gauge of value v of cap (150 wide at 1000) under pos, in the colour of side */
-/* func_00254090: asm -- PARKED not studied (first draft), staging/nonmatching/tu_00250FD0/func_00254090.c */
+/* func_00254090: NON-MATCHING (not studied (first draft)), best attempt in nonmatching/tu_00250FD0/func_00254090.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254090);
 
 /* the gauge (and name) of D_004E5BE0.e[e] in view k */
-/* func_00254440: asm -- PARKED not studied (first draft), staging/nonmatching/tu_00250FD0/func_00254440.c */
+/* func_00254440: NON-MATCHING (not studied (first draft)), best attempt in nonmatching/tu_00250FD0/func_00254440.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254440);
 
 /* set up gauge record r */
 static inline u64 t250_font_tex(void) {
@@ -716,7 +913,8 @@ void func_00254790(T250Bar *r) {
 }
 
 /* clear the gauges and set up their packets in both buffers (tu_001FEBA0) */
-/* func_00254940: asm -- PARKED one store scheduled late, staging/nonmatching/tu_00250FD0/func_00254940.c */
+/* func_00254940: NON-MATCHING (one store scheduled late), best attempt in nonmatching/tu_00250FD0/func_00254940.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254940);
 
 /* the gauges of every active officer in view k */
 //@ func_00254A10 0x254a10
@@ -732,4 +930,5 @@ void func_00254A10(int k) {
 
 /* the gauges of this frame (tu_001FEBA0): split screen, each view also shows the other
    player's gauge; the records left over from the last time this buffer was used are hidden */
-/* func_00254AB0: asm -- PARKED loop bound hoisted vs reloaded, staging/nonmatching/tu_00250FD0/func_00254AB0.c */
+/* func_00254AB0: NON-MATCHING (loop bound hoisted vs reloaded), best attempt in nonmatching/tu_00250FD0/func_00254AB0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254AB0);

@@ -1,5 +1,5 @@
 /* func_00254090 (0x254090, 0x3B0, tu_00250FD0) - PARKED, batch 166. 79.0% (66 bad, 233 / 233).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00250FD0.c --variants staging/nonmatching/tu_00250FD0/func_00254090.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00250FD0.c --variants nonmatching/tu_00250FD0/func_00254090.c
  * First draft (the gauge: strip, fill, max.s); not studied further for lack of budget.
  * The pragma sweep (tools/pragma_variants.py): see docs/notes/batch166.md. */
 //@ func_00254090 0x254090

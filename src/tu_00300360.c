@@ -57,6 +57,7 @@
 #include "tu_0024EDC0.h"    /* func_0024EC30, func_0024FA50, func_002504A0 / 4C0 (batch 147) */
 #include "tu_002E9440.h"    /* func_002E9E20 / 9ED0 (batch 155) */
 #include "tu_002F3C20.h"    /* func_002F5020 / 50B0 / 5340 (batch 163) */
+#include "tu_00204B00.h"    /* func_002050E0, func_002065B0 (batch 167) */
 
 /* ---- types ---- */
 
@@ -533,7 +534,6 @@ void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_00151020
 void func_002084D0(Obj70 *o, f32 f);
 int func_00190F50(u8 *cell, u8 k);
 void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* Stage (asm): for each cell */
-void func_002065B0(void *o, int id, void *m, f32 t);                /* tu_00332E20.c's declaration */
 void func_00208390(void *m, u16 *e);                                /* StgTexture.c's declaration */
 QVec *func_002106B0(int id);                                        /* tu_00332E20.c: a vector pair */
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
@@ -546,7 +546,6 @@ int func_001B4BD0(Eff *e, T305Hit *h, QVec *a, QVec *b);   /* Bullet.c (void the
 void func_001FA780(T305Gnd *g);             /* SecretsScene.c */
 int func_001FCD00(void);                    /* StgTexture.c */
 int func_001FCE50(int a);                   /* StgTexture.c (void there; this caller sets a0 = 0) */
-void func_002050E0(Obj70 *o, f32 f);
 void func_0024F8B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there: an int prototype moves 0x306F50; batch 147) */
 void func_0024F9B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there) */
 void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */

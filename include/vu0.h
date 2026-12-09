@@ -329,6 +329,47 @@ static inline void vu0MulMatrix(void *d, void *a, void *b)
         VU0_RE : : "r"(d), "r"(b), "r"(a) : "memory", "$7");
 }
 
+/* vu0MulMatrix with three rows of b, then row 3 of a (vf7) stored as row 3 of d (a
+ * rotation times a full matrix that keeps a's translation): the text above with
+ * "addi a3,zero,3" and, after the loop, "sqc2 vf7,0x0(d)"              (batch 168 / 167) */
+/* SOLVED 0x205970 0x205DE0 0x2061D0; also exact inside 0x204C50 */
+static inline void vu0MulMatrix3(void *d, void *a, void *b)
+{
+    __asm__ __volatile__(VU0_NR
+        "lqc2 $vf4, 0x0(%2)\n"
+        "lqc2 $vf5, 0x10(%2)\n"
+        "lqc2 $vf6, 0x20(%2)\n"
+        "lqc2 $vf7, 0x30(%2)\n"
+        "addi $7, $0, 3\n"
+        "1:\n"
+        "lqc2 $vf8, 0x0(%1)\n"
+        "vmulax.xyzw $ACC, $vf4, $vf8x\n"
+        "vmadday.xyzw $ACC, $vf5, $vf8y\n"
+        "vmaddaz.xyzw $ACC, $vf6, $vf8z\n"
+        "vmaddw.xyzw $vf9, $vf7, $vf8w\n"
+        "sqc2 $vf9, 0x0(%0)\n"
+        "addi $7, $7, -1\n"
+        "addi %1, %1, 0x10\n"
+        "addi %0, %0, 0x10\n"
+        "bne $0, $7, 1b\n"
+        "vnop\n"
+        "sqc2 $vf7, 0x0(%0)\n"
+        VU0_RE : : "r"(d), "r"(b), "r"(a) : "memory", "$7");
+}
+
+/* d = min(a, b) per element: lqc2 vf4,(a); lqc2 vf5,(b); vmini.xyzw vf6,vf4,vf5;
+ * sqc2 vf6,(d)                                                          (batch 168 / 167) */
+/* BLOCK 0x204C50 */
+static inline void vu0MinVector(void *d, void *a, void *b)
+{
+    __asm__ __volatile__(VU0_NR
+        "lqc2 $vf4, 0x0(%1)\n"
+        "lqc2 $vf5, 0x0(%2)\n"
+        "vmini.xyzw $vf6, $vf4, $vf5\n"
+        "sqc2 $vf6, 0x0(%0)\n"
+        VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory");
+}
+
 /* Sony's sceVu0TransMatrix text (vf1/vf2, GPRs a3/t0/t1 fixed):
  * lqc2 vf1,(v); lqc2 vf2,0x30(m); lq a3,0x0(m); lq t0,0x10(m); lq t1,0x20(m);
  * vadd.xyz vf2,vf2,vf1; sq a3,0x0(d); sq t0,0x10(d); sq t1,0x20(d); sqc2 vf2,0x30(d)

@@ -27,6 +27,7 @@
 #include "vu0.h"
 #include "tu_0024EDC0.h"   /* the task functions func_0024EB20 / EB50, func_0024F210, func_002504F0, func_00250D20 (batch 147) */
 #include "tu_002F3C20.h"   /* func_002F50B0 (batch 163) */
+#include "tu_00204B00.h"   /* func_002065B0 (batch 167) */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T33Vec;
 typedef struct { T33Vec r[4]; } T33Mat;
@@ -165,7 +166,6 @@ static inline u32 t33_rand(void) {
 
 extern T33Vec *func_002106B0(int id);
 u8 func_002081B0(u16 id, int k);   /* tu_002081B0 (asm); u16 here, int in types.h */
-extern void func_002065B0(T33Mat *, u16, T33Mat *, f32);
 void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 (int k there; 0x332D30 needs u8 here - batch 147, local) */
 
 /* a random float lo..hi (called by func_00335FE0 and func_003372D0 only) */
@@ -434,7 +434,7 @@ void func_00332BF0(T33Own *w) {
         vu0Micro60(&m, (void *)0x70000000, p->f30.x);
         vu0Micro70(&m, &m, p->f30.y);
         vu0TransMatrix(&m, &m, &p->f20);
-        func_002065B0((T33Mat *)w->f14, p->f4, &m, t);
+        func_002065B0((Obj70 *)w->f14, p->f4, &m, t);
     }
 }
 
@@ -586,7 +586,7 @@ void func_00333310(O33 *o, f32 dt) {
             func_00332E70(e, k, &m);
             vu0TransMatrix(&m, &m, (u8 *)e + 0x10);
             vu0MulMatrix(&m, o, &m);
-            func_002065B0((T33Mat *)o, *e, &m, dt);
+            func_002065B0((Obj70 *)o, *e, &m, dt);
         }
     }
     if (!(o->f69 & 0x10)) {
@@ -611,7 +611,7 @@ void func_003334C0(T33O *o) {
     T33Y *y = o->f18;
     func_00332F90(o, &m);
     vu0MulMatrix(&m, a, &m);
-    func_002065B0(a, y->f0, &m, o->f1C);
+    func_002065B0((Obj70 *)a, y->f0, &m, o->f1C);
 }
 
 //@ func_00333560 0x333560
@@ -682,7 +682,7 @@ void func_00333720(T33Own *w) {
     f32 t = 1.0f - p->f8 / p->fC->f4;
     if (!(t <= 0.0f)) {
         func_00301A30(&p->f10, &m);
-        func_002065B0((T33Mat *)w->f14, p->f4, &m, 0.8f * (t * t));
+        func_002065B0((Obj70 *)w->f14, p->f4, &m, 0.8f * (t * t));
     }
 }
 
@@ -709,7 +709,7 @@ void func_003337C0(T33Own *w) {
             func_00332E70(e, func_0024F210(o, i), &m);
             vu0TransMatrix(&t, &m, (u8 *)e + 0x10);
             vu0MulMatrix(&t, c, &t);
-            func_002065B0((T33Mat *)o, *e, &t, c->f40);
+            func_002065B0((Obj70 *)o, *e, &t, c->f40);
         }
     }
 }
@@ -1504,7 +1504,7 @@ void func_00335E90(T33Own *w) {
     O33 *o = w->f14;
     T33Cam *c = w->f10;
     func_003337C0(w);
-    func_002065B0((T33Mat *)o, *(u16 *)c->f94, &c->m50, c->f40);
+    func_002065B0((Obj70 *)o, *(u16 *)c->f94, &c->m50, c->f40);
 }
 
 //@ func_00335EE0 0x335EE0

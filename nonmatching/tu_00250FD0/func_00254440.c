@@ -1,5 +1,5 @@
 /* func_00254440 (0x254440, 0x350, tu_00250FD0) - PARKED, batch 166. 61.0% (115 bad, 209 / 251).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00250FD0.c --variants staging/nonmatching/tu_00250FD0/func_00254440.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00250FD0.c --variants nonmatching/tu_00250FD0/func_00254440.c
  * First draft with the scissor inline; 42 instructions too many - the flag tests are
  * probably written another way. Not studied further for lack of budget.
  * The pragma sweep (tools/pragma_variants.py): see docs/notes/batch166.md. */

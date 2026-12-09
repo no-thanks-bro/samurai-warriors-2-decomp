@@ -69,7 +69,7 @@ Not for this item (no lead): tu_00245B90's func_00247FA0 (93.0%), tu_001A1EB0's
 
 Commit: `tools/commit_batch.sh build 165 "<what>"`.
 
-### [ ] 167 | real build | promote tu_00250FD0 and tu_00204B00
+### [x] 167 | real build | promote tu_00250FD0 and tu_00204B00
 
 Needs: 165, 166 and 168 ticked.
 

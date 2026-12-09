@@ -1,4 +1,4 @@
-/* tu_00204B00: staging file (batch 168), written from scratch. The file map's row
+/* tu_00204B00: written from scratch in staging (batch 168), promoted in batch 167. The file map's row
    0x204B00-0x2081B0 (34 functions); boundary: docs/notes/batch168.md, "Unit boundary".
 
    The stage objects' draw code. Each stage object (Obj70, the array at SPR 0x1D0) has a
@@ -11,9 +11,8 @@
    the camera in the order of its view direction and draw the objects of each cell once
    (bit array at SPR 0x1E0).
 
-   Status (batch 168): 29 of 34 match (harness, 0x204B00-0x2081B0); parked in
-   staging/nonmatching/tu_00204B00/: func_00204C50 98.0%, func_00206E40 94.0%,
-   func_002070E0 95.8%, func_002073E0 95.2%; func_00205150 (0x7E0, VU0) not tried.
+   Status (batch 167): 32 of 34 match; parked in nonmatching/tu_00204B00/:
+   func_00204C50 98.0%; func_00205150 (0x7E0, VU0) not tried.
    func_002075F0 matches only with `#pragma opt_strength_reduction off` (the pragma sweep).
 
    Data: .bss D_00583570 (0xEA0, two T204List, cleared by func_00208180) is this unit's
@@ -25,6 +24,7 @@
 #include "macros.h"         /* SPR */
 #include "vu0.h"
 #include "StgAmbient.h"     /* D_0058E1A0, func_002211D0 */
+#include "tu_00204B00.h"     /* this unit's functions other units call (batch 167) */
 
 /* ---- types ---- */
 
@@ -110,38 +110,20 @@ f32 func_00136E30(f32 x);                                       /* gcclib */
 /* ---- this unit's functions ---- */
 
 u8 *func_00204C50(u8 *d, void *m, int a, int b, int c);
-int func_00204F90(Obj70 *o, f32 f);
-void func_00205000(void);
-int func_002050E0(Obj70 *o, f32 f);
-void func_00205150(void);        /* asm; called by MotionManager func_00178CC0 (asm) */
-void func_00205930(void);
 void func_00205970(T204Mdl *p, void *m, f32 f);
-void func_00205BD0(int k, void *m);
 void func_00205C10(void);
 void func_00205C40(void);
-void func_00205D80(void);
-void func_00205DC0(void);
 void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f);
 void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
 void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
-void func_002065B0(Obj70 *o, u16 id, void *m, f32 f);
-void func_002066F0(int flag);
-void func_002068C0(void);
-void func_002069F0(void);
-void func_00206AA0(int a, int b);
-void func_00206C70(void);
 int func_00206D50(Obj70 *o);
 void func_00206E40(int i, int b);
 int func_002070E0(int i, int side);
 void func_002073E0(ObjNode *n, int b);
 void func_00207490(ObjNode *n, int side, int b);
-void func_002075F0(int b);
 void func_00207700(int b);
 void func_00207AC0(int i, int b);
-void func_00207EB0(int b);
 void func_00207F70(T204Mdl *p, int flag, u16 id);
-void func_00208170(void);
-void func_00208180(void);
 
 /* ---- helpers ---- */
 
@@ -159,42 +141,7 @@ void func_00208180(void);
 #define T204_B98 (((u8 *)0x70000B98)[SPR(int, 0x88C)])
 #define T204_OBJ(i) (&SPR(Obj70 *, 0x1D0)[i])
 
-/* lqc2 vf4,(a); lqc2 vf5,(b); vmini.xyzw vf6,vf4,vf5; sqc2 vf6,(d) */
-static inline void t204_MinVector(void *d, void *a, void *b)
-{
-    __asm__ __volatile__(VU0_NR
-        "lqc2 $vf4, 0x0(%1)\n"
-        "lqc2 $vf5, 0x0(%2)\n"
-        "vmini.xyzw $vf6, $vf4, $vf5\n"
-        "sqc2 $vf6, 0x0(%0)\n"
-        VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory");
-}
-
-/* vu0MulMatrix with three rows of b, then row 3 of a (vf7) stored as row 3 of d:
-   lqc2 vf4..vf7,0x0..0x30(a); addi a3,zero,3; 1: ...; bne zero,a3,1b; vnop; sqc2 vf7,0(d) */
-static inline void t204_MulMatrix3(void *d, void *a, void *b)
-{
-    __asm__ __volatile__(VU0_NR
-        "lqc2 $vf4, 0x0(%2)\n"
-        "lqc2 $vf5, 0x10(%2)\n"
-        "lqc2 $vf6, 0x20(%2)\n"
-        "lqc2 $vf7, 0x30(%2)\n"
-        "addi $7, $0, 3\n"
-        "1:\n"
-        "lqc2 $vf8, 0x0(%1)\n"
-        "vmulax.xyzw $ACC, $vf4, $vf8x\n"
-        "vmadday.xyzw $ACC, $vf5, $vf8y\n"
-        "vmaddaz.xyzw $ACC, $vf6, $vf8z\n"
-        "vmaddw.xyzw $vf9, $vf7, $vf8w\n"
-        "sqc2 $vf9, 0x0(%0)\n"
-        "addi $7, $7, -1\n"
-        "addi %1, %1, 0x10\n"
-        "addi %0, %0, 0x10\n"
-        "bne $0, $7, 1b\n"
-        "vnop\n"
-        "sqc2 $vf7, 0x0(%0)\n"
-        VU0_RE : : "r"(d), "r"(b), "r"(a) : "memory", "$7");
-}
+/* vu0MinVector / vu0MulMatrix3: include/vu0.h (were t204_MinVector / t204_MulMatrix3, batch 167) */
 
 static inline f32 t204_fmin(f32 a, f32 b)
 {
@@ -291,7 +238,8 @@ static void func_00204B00(QVec *a, QVec *b, QVec **q, QVec **p)
 
 /* the light matrix of ambience slots a / b (direction table index c) times m, into the
    packet at d; returns the end */
-/* func_00204C50: asm -- PARKED argument register reuse after the static call, staging/nonmatching/tu_00204B00/func_00204C50.c */
+/* func_00204C50: NON-MATCHING (argument register reuse after the static call), best attempt in nonmatching/tu_00204B00/func_00204C50.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00204B00", func_00204C50);
 
 /* put o into this side's draw list (200 places) */
 //@ func_00204F90 0x204f90
@@ -339,7 +287,8 @@ int func_002050E0(Obj70 *o, f32 f)
     return 0;
 }
 
-/* func_00205150: asm -- not tried (0x7E0, VU0: the second list o2 / f2 drawn as sprites) */
+/* func_00205150 (0x7E0, VU0): not tried yet - the second list o2 / f2 drawn as sprites */
+INCLUDE_ASM("asm/nonmatchings/tu_00204B00", func_00205150);
 
 //@ func_00205930 0x205930
 void func_00205930(void)
@@ -370,7 +319,7 @@ void func_00205970(T204Mdl *p, void *m, f32 f)
     vu0CopyMatrix(SPR(void *, 0x158), m);
     SPR(u8 *, 0x158) += 0x40;
     q = SPR(u8 *, 0x158);
-    t204_MulMatrix3(q, &v, m);
+    vu0MulMatrix3(q, &v, m);
     SPR(u8 *, 0x158) = q + 0x40;
     for (i = 0; i < p->f38; i++, e++) {
         t204_ent(e);
@@ -455,7 +404,7 @@ void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f)
     } else {
         t = func_001971E0();
         q = SPR(u8 *, 0x158);
-        t204_MulMatrix3(q, &t[a], m);
+        vu0MulMatrix3(q, &t[a], m);
         SPR(u8 *, 0x158) = q + 0x40;
     }
     e = p->f3C;
@@ -538,7 +487,7 @@ void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f)
     } else {
         t = func_001971E0();
         q = SPR(u8 *, 0x158);
-        t204_MulMatrix3(q, &t[a], m);
+        vu0MulMatrix3(q, &t[a], m);
         SPR(u8 *, 0x158) = q + 0x40;
     }
     e = p->f3C;
@@ -717,13 +666,138 @@ int func_00206D50(Obj70 *o)
 }
 
 /* draw stage object i when it is near enough (b: fade in from any distance class) */
-/* func_00206E40: asm -- PARKED two nops before div.s at a branch target, staging/nonmatching/tu_00204B00/func_00206E40.c */
+//@ func_00206E40 0x206e40
+void func_00206E40(int i, int b)
+{
+    Obj70 *o = T204_OBJ(i);
+    int r = func_00206D50(o);
+    int k;
+    f32 lim;
+    f32 d;
+    f32 a;
+    if (!r) {
+        return;
+    }
+    k = o->f54;
+    if (func_002081B0(k, 2) == 3) {
+        o->f69 &= ~0x20;
+        func_00204F90(o, 1.0f);
+        return;
+    }
+    k = func_002081B0(k, 3);
+    if (k == 0) {
+        lim = func_001972A0(0);
+        d = vu0Distance2XZ(T204_POS(o), T204_EYE);
+        a = 1.0f;
+    } else {
+        if (k == 0xFF) {
+            if (!(T204_B98 & 0x40)) {
+                return;
+            }
+            lim = func_001972A0(2);
+        } else {
+            lim = func_001972A0(1);
+            lim = lim * (f32)(k * k);
+        }
+        d = vu0Distance2XZ(T204_POS(o), T204_EYE);
+        if (!(d < lim)) {
+            return;
+        }
+        if (k >= 10 && !b) {
+            a = 1.0f;
+        } else {
+            a = d / lim;      /* one local through the whole fade: the original's nop; nop before div.s (batch 167) */
+            a = 1.0f - a;
+            a = t204_fmin(1.0f, 4.0f * a);
+        }
+    }
+    if (r == 2) {
+        o->f69 |= 0x20;
+    } else if (!(4.0f * d <= lim)) {
+        o->f69 |= 0x20;
+    } else {
+        o->f69 &= ~0x20;
+    }
+    D_0036DFA0[o->f68](o, a);
+}
 
 /* the same for the cells of side `side`; 0 when the object is hidden in its cell */
-/* func_002070E0: asm -- PARKED two nops before div.s at a branch target, staging/nonmatching/tu_00204B00/func_002070E0.c */
+//@ func_002070E0 0x2070e0
+int func_002070E0(int i, int side)
+{
+    Obj70 *o = T204_OBJ(i);
+    int r = func_00206D50(o);
+    u16 id;
+    u8 k;
+    QVec *pos;
+    f32 d;
+    f32 lim;
+    f32 a;
+    if (!r) {
+        return 1;
+    }
+    id = o->f54;
+    if (func_002081B0(id, 2) == 3) {
+        o->f69 &= ~0x20;
+        func_00204F90(o, 1.0f);
+        return 1;
+    }
+    k = func_002081B0(id, 3);
+    pos = T204_POS(o);
+    if (k == 0xFF) {
+        if (!(T204_B98 & 0x40)) {
+            return 1;
+        }
+        d = vu0Distance2XZ(pos, T204_EYE);
+        lim = func_001972A0(2);
+    } else {
+        if (!func_001915F0(func_001915C0(side), (int)(0.0019999998f * pos->x), (int)(0.0019999998f * pos->z))) {
+            return 0;
+        }
+        d = vu0Distance2XZ(pos, T204_EYE);
+        lim = func_001972A0(1);
+        if (k != 10) {
+            f32 s = (f32)(19 - k);
+            if (d < s * (lim * s)) {
+                return 0;
+            }
+        }
+        lim = lim * (f32)(k * k);
+    }
+    if (!(d < lim)) {
+        return 1;
+    }
+    a = d / lim;          /* one local through the whole fade: the original's nop; nop before div.s (batch 167) */
+    a = 1.0f - a;
+    a = t204_fmin(1.0f, 4.0f * a);
+    if (r == 2) {
+        o->f69 |= 0x20;
+    } else if (!(4.0f * d <= lim)) {
+        o->f69 |= 0x20;
+    } else {
+        o->f69 &= ~0x20;
+    }
+    D_0036DFA0[o->f68](o, a);
+    return 1;
+}
 
 /* draw the objects of a cell list once (bit array at SPR 0x1E0) */
-/* func_002073E0: asm -- PARKED temp register of the bit set, staging/nonmatching/tu_00204B00/func_002073E0.c */
+//@ func_002073E0 0x2073e0
+void func_002073E0(ObjNode *n, int b)
+{
+    ObjNode *p;
+    for (p = n; p; p = p->next) {
+        u32 id = p->id;
+        u8 *bits = &((u8 *)0x700001E0)[id >> 3];
+        u8 m = 1 << (id & 7);
+        if (!(m & *bits)) {
+            *bits |= m;
+            if (!func_001FCA30(id, SPR(u32, 0x88C))) {   /* u32 as the parameter: SPR(int) put the bit-set value in v1 */
+                func_00206E40(id, b);
+            }
+        }
+    }
+}
 
 //@ func_00207490 0x207490
 void func_00207490(ObjNode *n, int side, int b)
@@ -752,7 +826,9 @@ void func_00207490(ObjNode *n, int side, int b)
     }
 }
 
-/* the far objects of the visible sides: 25 x 25 cell bits per side */
+/* the far objects of the visible sides: 25 x 25 cell bits per side.
+   `opt_strength_reduction off`: the original recomputes the row pointer rows + j per row;
+   only this pragma matched (batch 168's sweep; accepted by the main session, batch 167). */
 //@ func_002075F0 0x2075f0
 #pragma push
 #pragma opt_strength_reduction off
@@ -910,40 +986,38 @@ void func_00207F70(T204Mdl *p, int flag, u16 id)
         fl |= 4;
     }
     p->f2E = 9;
-    switch ((u8)func_002105B0(id, 5)) {
-    case 1:
+    switch ((u8)func_002105B0(id, 5)) {   /* jump table: value 7 -> pass 1, 1..6 -> 2..7, 9 -> 8 */
+    case 7:
         p->f2E = 1;
         fl |= 0x10;
         break;
-    case 2:
+    case 1:
         p->f2E = 2;
         fl |= 0x20;
         break;
-    case 3:
+    case 2:
         p->f2E = 3;
         fl |= 0x20;
         break;
-    case 4:
+    case 3:
         p->f2E = 4;
         fl |= 0x20;
         break;
-    case 5:
+    case 4:
         p->f2E = 5;
         fl |= 0x20;
         break;
-    case 6:
+    case 5:
         p->f2E = 6;
         fl |= 0x20;
         break;
-    case 7:
+    case 6:
         p->f2E = 7;
         fl |= 0x20;
         break;
-    case 8:
+    case 9:
         p->f2E = 8;
         fl |= 0x20;
-        break;
-    case 9:
         break;
     }
     p->f3C = (T204Ent *)((u8 *)p + ((u32)p->f3C << 4));

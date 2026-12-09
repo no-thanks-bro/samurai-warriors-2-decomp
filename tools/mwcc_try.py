@@ -395,22 +395,46 @@ def parse_annotations(src):
     return fns
 
 
-def check_data(obj, implied, img):
+def check_data(obj, implied, img, funcaddr=None):
     """Compare the object's data (.rodata/.data/.sdata items) with the game's bytes.
 
     The code comparison masks relocated fields, so a wrong string literal or table
     would still say MATCH. Each data symbol's address comes from the relocations of
     the compared functions (the address the original code uses for it), from its
     name (D_XXXXXXXX), or from a pointer to it inside data whose address is known
-    (e.g. a table of string pointers). Relocated words inside the data are masked.
+    (e.g. a table of string pointers). Relocated words inside the data are masked,
+    except a word that points into the code of a tagged function (`funcaddr`: name ->
+    original address): a jump-table entry. Its target is checked against the original
+    word (batch 167: a switch whose case bodies sat in another order than the
+    original's matched instruction for instruction, said `data OK`, and broke the sha1).
     Returns the number of items that differ."""
     from elftools.elf.elffile import ELFFile
     from elftools.elf.relocation import RelocationSection
     bad = 0
+    funcaddr = funcaddr or {}
     with open(obj, "rb") as f:
         e = ELFFile(f)
         secs = list(e.iter_sections())
         symlist = list(e.get_section_by_name(".symtab").iter_symbols())
+        # tagged functions per section: (start, end, original address) for jump-table targets
+        code = {}
+        for sym in symlist:
+            if sym["st_info"]["type"] == "STT_FUNC" and isinstance(sym["st_shndx"], int) \
+                    and funcaddr.get(sym.name) is not None:
+                code.setdefault(sym["st_shndx"], []).append(
+                    (sym["st_value"], sym["st_value"] + sym["st_size"], funcaddr[sym.name], sym.name))
+
+        def code_target(tgt, addend):
+            """Original address of a data word relocated against code, or None."""
+            s = symlist[tgt]
+            sh = s["st_shndx"]
+            if not isinstance(sh, int) or sh not in code:
+                return None
+            t = s["st_value"] + addend
+            for lo, hi, ad, fname in code[sh]:
+                if lo <= t < hi:
+                    return (ad + t - lo) & 0xFFFFFFFF, fname, t - lo
+            return None
         relocs = {}  # section index -> [(offset, type, target symbol index)]
         for sec in secs:
             if isinstance(sec, RelocationSection):
@@ -463,12 +487,24 @@ def check_data(obj, implied, img):
                 print("    data  ??    %-22s %-7s size %#x  %#x is outside the file image" % (name, sec.name, size, addr))
                 continue
             orig = bytearray(orig)
+            jbad = []
             for off, typ, tgt in relocs.get(sh, ()):
                 j = off - val
                 if 0 <= j < size:
                     w = 4 if typ == R_MIPS_32 else 0
+                    if w:
+                        ct = code_target(tgt, struct.unpack_from("<I", mine, j)[0])
+                        ow = struct.unpack_from("<I", orig, j)[0]
+                        if ct is not None and ct[0] != ow:
+                            jbad.append("+%#x -> %s+%#x = %#x, original %#x" % (j, ct[1], ct[2], ct[0], ow))
                     mine[j:j + w] = orig[j:j + w] = bytes(w)
-            if mine == orig:
+            if jbad:
+                bad += 1
+                print("    data  DIFF  %-22s %-7s size %#x  @ %#x, %d code pointer(s) aim elsewhere "
+                      "(jump table: case bodies in another order?):" % (name, sec.name, size, addr, len(jbad)))
+                for t in jbad[:4]:
+                    print("          " + t)
+            elif mine == orig:
                 print("    data  OK    %-22s %-7s size %#x  @ %#x" % (name, sec.name, size, addr))
             else:
                 bad += 1
@@ -762,7 +798,7 @@ def main():
                     if not isinstance(item, str):
                         for sname, addrs in item[1]["syms"].items():
                             implied.setdefault(sname, set()).update(addrs)
-                if check_data(obj, implied, img):
+                if check_data(obj, implied, img, dict(fns)):
                     data_bad = True
             if msg.strip() and not a.quiet:
                 print("  [compiler output] " + msg.strip().replace("\n", "\n  "))
