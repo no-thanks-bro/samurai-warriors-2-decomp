@@ -295,8 +295,10 @@ INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027F780);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027FCE0);
 
+/* func_00280520: NON-MATCHING (batch 145: 95.5%, the board-size byte loaded twice), best attempt in nonmatching/tu_0027C110/func_00280520.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280520);
 
+/* func_00280960: NON-MATCHING (batch 145: 95.3%, the board-size byte loaded twice), best attempt in nonmatching/tu_0027C110/func_00280960.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280960);
 
 /* Matched with an optimizer pragma (batch 139, tools/pragma_variants.py): without it the

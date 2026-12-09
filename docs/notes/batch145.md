@@ -16,6 +16,10 @@ Queue item 145.
   batch 141's guard / end loop matched its loop at once; the rest is one clamp's register /
   nop. The unit's `.rodata` 0x37AFA0-0x37AFC0 (jtbl_0037AFA0) is in `config/units.csv` (sha1
   OK); the parked 0x1E7040 stays 84.7% with it (registers only, the jump table lines agree).
+- **Step 3 (tu_0027C110)**: 0x280960 (0x400) **parked at 95.3%** (12 runs) and its twin
+  0x280520 (0x440) **parked at 95.5%** (4 runs); 0x280FB0 not started (budget). Both have
+  the parked 0x285670's two-selection pattern; it is solved here (two inlines, int + u32
+  parameters); what is left is where the board-size byte is loaded.
 - **0x3372D0** stays parked at 98.1% (one more run, 72 forms, nothing moved; its parked file no
   longer carries its own copy of func_00332310).
 
@@ -90,3 +94,81 @@ unchanged.
 |---|---|---|---|
 | 0x1E73A0 (0x6E0) | 96.6% (18 bad) | the second clamp's nop / FPRs (shifts the loop's aligned labels) | `nonmatching/tu_001E2F60/func_001E73A0.c` |
 | 0x3372D0 (0x414) | 98.1% (5 bad) | FPR colouring of the first length test (length f1 / fabs f2 in the original, ours f2 / f1); unchanged by the static callee | `nonmatching/tu_00332E20/func_003372D0.c` |
+| 0x280960 (0x400) | 95.3% (17 bad) | the board-size byte: loaded once in the original, twice here (or once, but then the flag store moves into a delay slot) | `nonmatching/tu_0027C110/func_00280960.c` |
+| 0x280520 (0x440) | 95.5% (17 bad) | the same as 0x280960 (its twin) | `nonmatching/tu_0027C110/func_00280520.c` |
+
+Every newly parked function got its `tools/pragma_variants.py` run; none was helped.
+`tools/check_parked.sh`: 126 parked files OK (MATCH 2, as before), BROKEN 0.
+
+## Step 3: tu_0027C110
+
+0x280960 and 0x280520 are twins: a state machine on D_005BE12C that picks the first marked
+square of the list at D_005BE140 + 0x30EA, clears its mark, points the camera target
+D_005C1550 at it (x / z of the board table D_0038C9F0 * 330.0f) and changes its price
+(* 0.8f / * 1.2f, u32 both ways). What moved them:
+
+- the two square selections (`size == 1` ? big board : small board, for x and then z, k * 14
+  computed again in all four arms - the pattern that parked 0x285670 in batch 139): **two
+  inlines whose parameter types differ but need no mask** - `int` for x, `u32` for z (k is
+  an int from a byte load: a `u8` parameter adds an `andi`; int + int merges the arms, 241
+  instead of 253 instructions). This should also be the answer for 0x285670 (there `sq` is
+  an int too);
+- the flag byte through `SgBits *f = &((T27SqF *)&T27_GAME->sq[k])->f4;` (the address + 0x2F0C
+  in one register, as the original);
+- the test after the loop bound-first: `if (n <= i)` (`sltu at`; `i >= n`, `!(i < n)`, an
+  if / else or `if (i < n) break;` all give `sltu v0`);
+- 0x280520: `if (!(r = func_00288B30(j, sq)))` (a separate statement tests s1 after the move).
+
+Residual (both): the original loads the size byte once, after the flag byte's store, into
+a2 - the same register as the bit-field value, so the store cannot move - and the second
+selection reuses it. Our forms: both selections through the same lvalue (struct member or
+the label D_005C127F) share the load but the bit-field value gets a1 and the store moves into
+the `bne` delay slot (93.7%); the first through `1 == D_005C127A.size` and the second through
+`1 == D_005C127F[0]` keep the store but load twice (95.3%).
+
+## New idioms (also in guide §6, after "tu_00332E20's functions under 0x400")
+
+- An enum local with the negated test first keeps a float compare's 0 / 1 branches (0x3323D0).
+- An int local holding a u8 value gives the caller's `andi` before a u8 parameter (0x332D30).
+- A volatile read of the last argument keeps its load in the `jal` delay slot (0x332DE0).
+- A pointer local set before the loop gives a loop-invariant address its s-register (0x335FE0).
+- A u16 parameter passed on unmasked to a callee that types.h declares `int`: the
+  `#ifndef T_2081B0_U16` guard and a unit-local u16 prototype (0x335FE0).
+- vu0.h's wrap_h as a ternary macro when the compare constant is built before the angle load
+  (0x332500); a product argument split into two locals.
+- `max.s` + `min.s` back to back: one asm statement with both instructions (0x1E73A0).
+  MWCC asm strings: one literal per instruction ending in `
+`; a `
+` inside a literal gives
+  "illegal operand"; the zero register is `zero`.
+- A model pointer kept in the higher s-register: the valid test written out with the local
+  (0x1E73A0).
+- Two board-square selections in one expression chain: two inlines with int + u32
+  parameters (0x280960); the test after a loop bound-first `n <= i` for `sltu at`.
+
+## What remains
+
+- tu_00332E20 (59 of 65 C): 0x335220 94.0%, 0x3355B0 96.9%, 0x335830 80.0%, 0x3372D0 98.1%,
+  0x3376F0 97.9%, 0x3379F0 97.9% (all parked).
+- tu_001E2F60 (59 of 73 C): 0x1E73A0 96.6% (new), 0x1E7040 84.7%, and the older parked ones.
+- tu_0027C110 (80 of 97 C): 0x280960 95.3%, 0x280520 95.5% (new), 0x285670 76.9%; not tried:
+  0x280FB0 (0x470) and the other large asm functions.
+
+## For the next review
+
+- **func_002081B0's two views**: types.h's `int id` declaration is now behind
+  `#ifndef T_2081B0_U16`; tu_00332E20 declares `u8 func_002081B0(u16 id, int k)` itself
+  (0x335FE0 passes a u16 parameter unmasked, StgTexture.c an int). When tu_002081B0 becomes C,
+  its definition settles which view is "real"; the guard is the pattern for other shared
+  prototypes whose callers disagree.
+- **0x1E73A0's next run** (it is at its 12-run cap): the zero inside the one clamp asm,
+  `"mtc1 zero, %1
+" "max.s %0, %2, %1
+" "min.s %0, %0, %3"` with an `"=f"` scratch output -
+  three runs meant to test it failed only on my string syntax (see the parked file).
+- **0x285670** (parked 76.9% in batch 139) should take 0x280960's answer to the two
+  selections: int + u32 inline parameters (not u8 + int).
+- The size-byte residual of 0x280960 / 0x280520 is one problem; a fix there fixes both.
+- My commit script once ran detached (`&` inside a background shell): it still worked, but
+  its harness temp files sat in `src/` while it ran - never run `mwcc_try.py` on a `src/` file
+  while `tools/commit_batch.sh` is running (its `git add` takes all of `src/`).
