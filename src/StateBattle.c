@@ -49,6 +49,7 @@
 #include "StateBattle.h"
 #include "tu_001D5740.h"   /* func_001D83F0 (batch 117; was in types.h) */
 #include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 (batch 167) */
+#include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 (batch 173) */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -112,7 +113,6 @@ extern void *D_0057E58C[];
    56 functions of other C units (defined there, or INCLUDE_ASM in a C unit) to the owners'
    headers included above; the camera functions take MotionManager.h's MmCam (cast). Left
    here: the functions of asm-only units. */
-void func_003434B0(void);
 void func_00204730(void);
 void func_00255030(void);
 /* func_001A4460: types.h (batch 77; int) */
@@ -121,15 +121,13 @@ Chara *func_0024A580(Chara *c);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_001C32E0(void);
-/* func_00343530: types.h (batch 123) */
+/* func_00343410 / 34B0 / 3530 / 35A0: tu_00342260.h (batch 173; func_00343530 was in types.h) */
 int func_0016B260(Chara *c);
-void func_003435A0(int a, int b);
 void func_00221AA0(void);
 void func_00204A20(void);
 void func_0028C210(void);
 void func_001A4F70(void);
 void func_00204350(void);
-void func_00343410(int k);
 void func_00254E80(void);
 void func_0031EAC0(void);
 void func_0028A490(int k);

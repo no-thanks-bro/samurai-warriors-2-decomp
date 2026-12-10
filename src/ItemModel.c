@@ -20,6 +20,7 @@
 #include "tu_00258A10.h"     /* func_0025C710 / 0x25C780 */
 #include "tu_002E9440.h"     /* func_002EB0E0 (batch 155) */
 #include "tu_00250FD0.h"     /* func_002513E0 (batch 167) */
+#include "tu_00343F40.h"     /* func_00346390 (batch 173) */
 
 /* ---- types ---- */
 
@@ -146,7 +147,6 @@ void func_00150010(void *c);                /* tu_0014FF00: ambient colour */
 int func_0016B260(Chara *c);                /* tu_0016B1C0 */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */
-void func_00346390(int a, int b);           /* tu_00343F40 */
 void func_0019D730(int a, int b);           /* tu_0019D310 (sc_ctrl.c declares it (int, int)) */
 int func_001A0580(int p, int n, int f);     /* tu_001A0380 (StatePostBattle.c declares it) */
 void func_001A2C50(int p);                  /* tu_001A1EB0 */

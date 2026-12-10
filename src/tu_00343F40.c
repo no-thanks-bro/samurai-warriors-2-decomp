@@ -1,4 +1,4 @@
-/* tu_00343F40: staging file (batch 174), written from scratch. The file map's row
+/* tu_00343F40: a C unit since batch 173 (written from scratch in staging, batch 174). The file map's row
    0x343F40-0x346AD0 (24 functions); boundary: docs/notes/batch174.md, "Unit boundary".
 
    The battle's mission rules of the special game modes (D_004E2DC8[0] = mode 0..7): the
@@ -22,6 +22,7 @@
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_0017BFE0.h"    /* func_0017C020, func_0017C170 */
 #include "tu_001F2180.h"    /* func_001F5A90 */
+#include "tu_00343F40.h"    /* this unit's functions other units call (batch 173) */
 
 /* ---- types ---- */
 
@@ -131,10 +132,9 @@ void func_00345C90(int a, int b, int c);
 void func_00345D50(void);
 void func_00346020(int a, int b, int c);
 void func_00346140(void);
-void func_00346390(int i, int n);
+/* func_00346390 / func_00346750: include/tu_00343F40.h */
 void func_003464E0(int p);
 void func_00346500(int p, int kind, int c, void *pos);
-void func_00346750(int first);
 
 /* the scratchpad LCG (0x7000015C), as effect.c's RAND_SP */
 #define T343_RAND() \
@@ -375,8 +375,8 @@ void func_003449B0(void) {
     }
 }
 
-/* func_00344C00: asm -- PARKED 85.0% (parameter registers; the player record as a second IV),
-   staging/nonmatching/tu_00343F40/func_00344C00.c */
+/* func_00344C00: NON-MATCHING (85.0% (parameter registers; the player record as a second IV)), best attempt in nonmatching/tu_00343F40/func_00344C00.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00343F40", func_00344C00);
 
 //@ func_00345150 0x345150
 void func_00345150(void) {

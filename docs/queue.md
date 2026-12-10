@@ -161,7 +161,7 @@ Needs: 169 and 172 ticked.
 Commit: `tools/commit_batch.sh build 171 "<what>" staging/tu_002ED2E0.c`
 (add `staging/nonmatching/tu_002ED2E0` if it exists).
 
-### [ ] 173 | real build | promote tu_00343F40 and tu_00342260
+### [x] 173 | real build | promote tu_00343F40 and tu_00342260
 
 Needs: 171 and 174 ticked.
 

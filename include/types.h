@@ -970,8 +970,7 @@ extern u8 D_0038C9F0[];                     /* another unit's .rodata: square ta
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD7E0, asm (ScenePreBattle.c) */
 /* batch 123 (tu_001DDC50.c; moved from the other units' local copies) */
 extern int D_0039C5C0;                      /* .sbss the event side index 0 / 1 of tu_001DEA00 (asm) (ev_config.c) */
-void func_00343530(f32 t);                  /* tu_00342260, asm (StateBattle.c) */
-void func_00343660(void);                   /* tu_00342260, asm (StgAmbient.c) */
+/* func_00343530 / func_00343660: include/tu_00342260.h (batch 173) */
 
 /* batch 125 (tu_0023C8C0.c; moved from StatePreBattle.c, owners asm) */
 /* the camera block D_005F3BB0 (owner asm): as StatePreBattle.c func_002336A0 sets it up; tu_0023C8C0.c sets f00 / f10 / f34 / f38 */

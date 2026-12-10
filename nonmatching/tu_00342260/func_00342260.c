@@ -1,5 +1,5 @@
 /* func_00342260 (0x342260, 0x170, tu_00342260) - PARKED, batch 174. 91.2% (9 bad, 91 / 91).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00342260.c --variants staging/nonmatching/tu_00342260/func_00342260.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00342260.c --variants nonmatching/tu_00342260/func_00342260.c
  * Diff class: register allocation of one address. The eye vector (camera side + 0x1C0) is
  * copied with vu0CopyVector (the original's `lq a2, 0(v0); sq a2, 0(a0)` pair, the
  * address formed with `addiu v0, 0x1C0`), and the original forms &e once in $a0 for both

@@ -20,6 +20,7 @@
 #include "SecretsScene.h"   /* func_001FA700 */
 #include "vu0.h"
 #include "StgAmbient.h"     /* what other units use of this unit (batch 89) */
+#include "tu_00342260.h"    /* func_00343660 (batch 173) */
 
 /* ---- the ambience file (types.h: `extern struct Obj1E8 *D_0039C640;`, tu_001E2F60.c reads
    f10 through its own one-member definition) ---- */
@@ -127,7 +128,7 @@ void func_001CF670(AmbFx *p);               /* effect.c */
 int func_00346AD0(void);                    /* tu_00346AD0, asm */
 void func_00346AE0(int on);                 /* tu_00346AD0, asm */
 void func_00347440(void);                   /* tu_00346AD0, asm */
-/* func_00343660 (tu_00342260, asm): types.h (batch 123) */
+/* func_00343660: tu_00342260.h (batch 173; types.h before) */
 f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
 
 /* ---- this unit ---- */

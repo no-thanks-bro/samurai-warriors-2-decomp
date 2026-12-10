@@ -128,13 +128,22 @@ def main():
         src = (ROOT / "src" / f"{a.unit}.c").read_text()
         staged_c = None
     addr_of = {k: v for k, v in syms.items()}
+    refs = refs_by_function()
+    # every function of the split has its asm in asm/ (C ones under asm/matchings/): a tagged
+    # function missing there means configure.py is rewriting asm/ right now, and every answer
+    # below would be wrong ("no .rodata" for staging/tu_00343F40.c in batch 174, whose three
+    # jump tables are C) - stop instead of answering (batch 173)
+    lost = sorted(n for n, _ in TAG_RE.findall(src) if n not in refs)
+    if lost:
+        sys.exit(f"rodata_range: asm/ has no code for {len(lost)} of the file's tagged functions"
+                 f" ({', '.join(lost[:4])}{' ...' if len(lost) > 4 else ''}) - configure.py is"
+                 " probably rewriting asm/ (another agent's build): run this again in a minute")
     # items the C object now emits have no name in the map: take the address from the name
-    for r in {r for rs in refs_by_function().values() for r in rs}:
+    for r in {r for rs in refs.values() for r in rs}:
         m = re.search(r"_([0-9A-F]{8})$", r)
         if m and r not in addr_of:
             addr_of[r] = int(m.group(1), 16)
     asm_funcs = set(INC_RE.findall(src))
-    refs = refs_by_function()
     # a `static` C function has no symbol in the build map: take its address from its name
     # (batch 89: StgAmbient's static func_0021E410 made its own jump table look shared)
     for f in refs:

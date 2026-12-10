@@ -312,6 +312,8 @@ Shared declarations go to `include/`:
 | `include/HorseModel.h` (batch 163) | now also `int func_002F3990(int)` (an **int** return: the callers pass it on without `andi`; the definition was `u8`), `func_002F39B0(int, ModelInst **)`, `func_002F3AD0` / `func_002F3BC0(ModelInst **)`, `func_002F3B40(void *o, int k)`, `func_002F3B80(Chara *)`; includes `types.h` / `model.h`. MotionManager.c, tu_001E2F60.c and tu_002EC250.c include it instead of local copies. `types.h` Chara got `void *f130` (0x130, the model resource object) |
 | `include/tu_002ED2E0.h` | (batch 171, new; tu_002ED2E0.c, StateShop.c, SceneMugenSel.c include it) the shop / item-list page functions: `func_002ED2E0(int)` (asm), `func_002EED40` / `EE00` / `F4D0` (CpBuf *, ...), `func_002F1470`, `func_002F1920` (asm, StateShop.c's types), `func_002F1E40`, `func_002F2240`, `func_002F26A0` / `28E0` / `32D0` / `3540`, `func_002F2AC0` (asm); the record types are opaque `struct T2EDItem / T2EDEnt / T2EDRec` (StateShop.c casts its arrays at the four calls). Batch 171 also: `font.h` `D_0047C0B8[]` (PartsSugo6.c, tu_002BBF00.c dropped their copies), `types.h` `u16 func_0019D340 / 0019D310(int)` and the six window / text helpers `func_0030B420`, `0030C1B0`, `0030C330`, `0030CD00`, `0030EE30`, `0030F700` (ScenePreBattle.c, SceneMugenSel.c, tu_002BBF00.c, tu_002F9D10.c dropped their copies). Kept local: `func_0031B090` (u8 / int), `func_00317C40 / 7F30` (pointers / ints), `func_001B4EF0` (a Lerp type per unit) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
+| `include/tu_00342260.h` | (batch 173, new; tu_00342260.c, StateBattle.c, StgAmbient.c, tu_001DDC50.c, tu_001DEA00.c include it) the weather / sky layer: `func_00343410(int k)` (stage start), `func_003434B0` (end), `func_00343530(f32)` / `func_00343660` (step, settle; moved from types.h), `func_003435A0(int a, int b)` (draw); StateBattle.c and tu_001DEA00.c dropped their copies |
+| `include/tu_00343F40.h` | (batch 173, new; tu_00343F40.c, ItemModel.c, sc_ctrl.c include it) the mode rules: `func_00346390(int i, int n)` (kill count), `func_00346750(int first)` (per-frame driver); ItemModel.c and sc_ctrl.c dropped their copies |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -5047,6 +5049,37 @@ docs/notes/batch167.md)**
   rereads s[0] after the u64 stores.
 - Parked with these leads: 0x205150 96.2% (three float registers in another order), 0x2FF940
   83.1% (the field read order of its loop's packets).
+
+**tu_00343F40 / tu_00342260 promoted (batch 173; their idioms from batch 174,
+docs/notes/batch174.md and batch173.md)**
+- *Per-function position tables are initialised local arrays*: `f32 tx[9] = {...}; int tk[9]
+  = {...};` give the original's per-element `lwc1 / swc1` (`lw / sw`) copies from a `.data`
+  template; an extern struct copy gives `lq / sq`, explicit element copies schedule otherwise.
+  The C object then emits the templates (MWCC names them `@NNN`, 16-aligned: 0x24-byte
+  templates 0x30 apart, as in the original), so the unit needs the `.data` column - and every
+  user of the row must be C. tu_00343F40's whole row 0x36F610-0x36FA90 comes from C this way;
+  sha1 OK at the first build.
+- *A reload after pointer stores*: `*(volatile u32 *)D_004E2F70 & 2` (the plain read is
+  CSE'd; ScenePreBattle.c does the same).
+- *`addu base, index` instead of `addu index, base`*: `t[i].x` gives index-first; a
+  pointer-returning accessor inline `static inline T343XZ *t343_pt(T343XZ *t, u32 j) { return
+  &t[j]; }` gives the original's base-first (`(t + i)->x` and `i[t]` stay index-first).
+- *A clamp inside the call argument*: `f(i, (u32)n < lim - v ? n : lim - v);` gives `subu;
+  sltu at; beqz` + `b`; the if-form clamp before the call gives `sltu v0; bnez`.
+- *A two-step array index*: `row = (cz - 0x1F) * 3; col = ...; row += col; m->g[p].a[row] =
+  1;` (one expression schedules the add and the 1 differently, 87.7%).
+- *Two global stores at a function's end in reverse*: the original stores `D_004E2F80 = 4`
+  before `D_004E2F70 |= ...`; the source writes the `|=` first.
+- *Callee arguments read off the caller's registers*: a byte loaded into $a0 just before a
+  `jal` to an asm function is its argument; a parameter left in $a0 over a test is passed on
+  too - confirm with the callee's entry (`daddu s2, a0`).
+- *Early-return range guard*: `if (k >= 0xA7 || k < 0) return;` gives `slti; beqz exit; bgez
+  body; b exit` (the `&&` body form gives `bltz`).
+- *A struct global's address kept in a register*: the cast view `(T *)(u8 *)&G` keeps `lui;
+  addiu a0; lw 0(a0); lw 4(a0)` (a plain `&G` pointer local folds both into `%lo`).
+- *`tools/rodata_range.py` stops when `asm/` lacks a tagged function* (batch 173): its "no
+  .rodata" for staging/tu_00343F40.c in batch 174 came from a run while another agent's
+  configure.py was rewriting `asm/`; the tool now says so instead of answering.
 
 ## 7. VU0 functions: `include/vu0.h`
 

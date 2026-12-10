@@ -12,6 +12,7 @@
 #include "tu_001DB650.h" /* the group functions func_001DB920 ... func_001DC640 (batch 113) */
 #include "tu_00197AB0.h" /* func_0019A470 (the script conditions; batch 133) */
 #include "tu_001F2180.h" /* func_001F57C0, func_001F5A90, func_001F5D00 (the battle-map units; batch 152) */
+#include "tu_00343F40.h" /* func_00346750 (the mode rules; batch 173) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -187,7 +188,6 @@ void func_0018ADD0(ScEnts *d, u32 n);
 /* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
 void func_0018AFB0(int i);
 void func_0018BDE0(int a, int *b);
-void func_00346750(int a);
 void func_0018C2C0(void);
 void func_00186000(void);
 void func_0018B1B0(void);

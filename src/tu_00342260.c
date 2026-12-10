@@ -1,4 +1,4 @@
-/* tu_00342260: staging file (batch 174), written from scratch. The file map's row
+/* tu_00342260: a C unit since batch 173 (written from scratch in staging, batch 174). The file map's row
    0x342260-0x343710 (15 functions); boundary: docs/notes/batch174.md, "Unit boundary".
 
    The stage's weather / sky layer: the per-stage switch table D_0036F370 (167 four-byte
@@ -15,7 +15,8 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* QVec, Rec240 D_004C4130, Info64 D_004C7844, stg_cur, D_004E2DC0, D_004E2F70, func_00343530 / 3660 */
+#include "types.h"          /* QVec, Rec240 D_004C4130, Info64 D_004C7844, stg_cur, D_004E2DC0, D_004E2F70 */
+#include "tu_00342260.h"    /* this unit's functions other units call (batch 173) */
 #include "vu0.h"            /* vu0Normalize, vu0ScaleVector, vu0AddVector */
 
 /* ---- data ---- */
@@ -65,9 +66,7 @@ u32 *func_003431D0(u32 *p);
 void func_00343290(u64 prim, u8 a, u32 x0, int y0, u32 x1, int y1, u32 u0, int v0, u32 u1,
                    int v1);
 void func_003433F0(void *p);
-void func_00343410(int k);
-void func_003434B0(void);
-void func_003435A0(int a, int b);
+/* func_00343410 / 34B0 / 3530 / 35A0 / 3660: include/tu_00342260.h */
 
 /* packet steps (as tu_00234E40.c) */
 static inline u64 *t342_ad(u64 *q, u64 d, u64 a) {
@@ -82,10 +81,10 @@ static inline u64 *t342_ad(u64 *q, u64 d, u64 a) {
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
 #define SCE_GS_SET_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
 
-/* func_00342260: asm -- PARKED 91.2% (the address of the copied eye vector in $a1, not $a0),
-   staging/nonmatching/tu_00342260/func_00342260.c */
+/* func_00342260: NON-MATCHING (91.2% (the address of the copied eye vector in $a1, not $a0)), best attempt in nonmatching/tu_00342260/func_00342260.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_00342260);
 
-/* func_003423D0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_003423D0);
 
 //@ func_00342A70 0x342A70
 void func_00342A70(int k) {
@@ -97,7 +96,7 @@ void func_00342A80(void) {
     D_0039C2F0 = 6;
 }
 
-/* func_00342A90: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_00342A90);
 
 /* the layer with the z buffer: alpha / TEX0 / z test set, func_003423D0, then restored */
 //@ func_00342FA0 0x342FA0
@@ -168,8 +167,8 @@ u32 *func_003431D0(u32 *p) {
     return p;
 }
 
-/* func_00343290: asm -- PARKED 65.1% (the setup before the loop scheduled in another order),
-   staging/nonmatching/tu_00342260/func_00343290.c */
+/* func_00343290: NON-MATCHING (65.1% (the setup before the loop scheduled in another order)), best attempt in nonmatching/tu_00342260/func_00343290.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_00343290);
 
 //@ func_003433F0 0x3433F0
 void func_003433F0(void *p) {

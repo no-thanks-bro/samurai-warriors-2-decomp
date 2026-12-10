@@ -1,5 +1,5 @@
 /* func_00344C00 (0x344C00, 0x550, tu_00343F40) - PARKED, batch 174. 85.0% (66 bad, 340 / 338).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00343F40.c --variants staging/nonmatching/tu_00343F40/func_00344C00.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00343F40.c --variants nonmatching/tu_00343F40/func_00344C00.c
  * Mode 3 / 4's timer rule (t = the battle timer, two = both players): at t == 0 the message
  * 0x28 / 0x29 and two map markers per player (t343_mark: the oldest of 12 0x1C-byte marker
  * records of the mini-map block D_0058DBA0 + k * 0x290, MiniMap.c's map objects), then each

@@ -28,7 +28,7 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* QVec, D_0039C5C0, D_0039C4C0, D_0039C650, D_004E2DC0, Info64 D_004C7844, func_00118BC0, func_00191550, func_00343660 */
+#include "types.h"          /* QVec, D_0039C5C0, D_0039C4C0, D_0039C650, D_004E2DC0, Info64 D_004C7844, func_00118BC0, func_00191550 */
 #include "vu0.h"
 #include "effect.h"         /* func_001CEB30, func_001CF060, func_001CF1F0, func_001CF320, func_001CF4E0, func_001CFAC0 */
 #include "MotionManager.h"  /* MmCam, func_00179EC0, func_0017A020, func_0017A1F0, func_001799A0 */
@@ -40,6 +40,7 @@
 #include "font.h"           /* D_0047C0C0 / C4, func_001475B0 */
 #include "tu_00258A10.h"    /* func_0025CB60 */
 #include "tu_001E2F60.h"    /* func_001E9210 */
+#include "tu_00342260.h"    /* func_003435A0 / 0x343660 (batch 173) */
 
 /* ---- types ---- */
 
@@ -195,7 +196,6 @@ void func_00190F10(QVec *out, u32 k);                /* tu_00190F10 (asm) */
 u32 func_00191060(void);                             /* (asm) */
 void func_001BEF60(char *s, int *w, int *h);         /* (asm) */
 void func_001BEED0(char *s, int x, int y, int k);    /* (asm) */
-void func_003435A0(int a, int b);                    /* tu_00342260 (asm) */
 void func_0027B860(TdeScr *s, int k);                /* tu_0027B5C0 (asm) */
 void func_0027BF20(TdeScr *s);                       /* tu_0027B5C0 (asm) */
 void func_0027BFC0(TdeScr *s);                       /* tu_0027B5C0 (asm) */

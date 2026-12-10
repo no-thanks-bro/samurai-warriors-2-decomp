@@ -1,5 +1,5 @@
 /* func_00343290 (0x343290, 0x160, tu_00342260) - PARKED, batch 174. 65.1% (50 bad, 86 / 86).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00342260.c --variants staging/nonmatching/tu_00342260/func_00343290.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00342260.c --variants nonmatching/tu_00342260/func_00343290.c
  * Diff class: prologue scheduling. The loop body is exact here (eight sprites of 0x70
  * bytes: DMA tag, GIF tag PRIM | PRE | NREG 5 with REGS RGBAQ UV XYZ2 UV XYZ2, then the five
  * qwords; the stores through the advancing-pointer inlines as tu_00234E40.c, `prim` a u64
