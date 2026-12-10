@@ -201,6 +201,15 @@ Needs: 173 and 176 ticked.
    `docs/notes/batch176.md`). If batch 176 reports that the unit is the tail of
    tu_00258A10.c, the main session writes its decision here before this item is
    launched; without such a line it is a unit of its own with the file map's rows.
+   Decision (main session): batch 176 found it is a file of its own — the unit row is
+   the file map's text row 0x25CDA0–0x260250, no data ranges for now (its `.rodata`
+   row is three jump tables that are needed only once 0x25E070 or 0x25F040 is C — add
+   the range then, `tools/rodata_range.py`). As a separate small step with the sha1
+   gate as the judge, end the file map's `.bss` row of the unit at 0x5BE0E0
+   (D_005BE0E0 and D_005BE100 belong to tu_00260250 and tu_00352680 — give them rows
+   of their owners as batch 176's "Unit boundary" section says); skip it, and say so,
+   if it does not build byte-identical at the first try. The two new rules of
+   `docs/notes/batch176.md` go into guide §6.
 2. What batch 176 left of the unit under 0x400, smallest first; then its large
    functions as templates, smallest first (0x25E8B0 0x4B0 VU0, 0x25E070 0x510,
    0x25D680 0x6A0 VU0; 0x25F040 0xE70 last and only with budget to spare).
