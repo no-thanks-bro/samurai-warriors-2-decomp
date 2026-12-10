@@ -7,7 +7,9 @@
  * struct (SecHit is 0x30: the frame is 0x90), locals in the order d, n, h, `r` computed
  * through an inline (t25c_rad) and assigned after the declarations. Tried without effect:
  * a / b operand order, a pointer local for &b->f90 (81%), cast spellings of &b->f90, the
- * radius inline in the call, the pragma sweep. */
+ * radius inline in the call, the pragma sweep. Batch 175 (2 runs, no gain): &b->f90 as a pointer
+ * local first / last, &n as a later web (np = &a->f90; ... np = &n;), the subtraction before
+ * the radius (the VU0 asm blocks keep their order: 81%). */
 //@ func_0025D480 0x25d480
 typedef struct {
     void *f0;

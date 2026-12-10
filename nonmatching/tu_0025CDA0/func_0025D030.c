@@ -7,7 +7,9 @@
  * opt_common_subs off` (85.9% without it; the pragma sweep's only gain), the four early loads
  * in the order pz, px, x, z before the wraps (the perm sweep of 24 orders), the products
  * written `dx * co + dz * s` / `dz * co - dx * s` (mula of s * dz first; `co * dx + ...` gives
- * 94.2%). Declaration-order and dx / dz statement-order variants changed nothing or lost. */
+ * 94.2%). Declaration-order and dx / dz statement-order variants changed nothing or lost.
+ * Batch 175 (2 runs, no gain): x as a later web of `a`, dz of `t` / `d`, all 16 operand orders
+ * of the four products. */
 //@ func_0025D030 0x25d030
 //== a_co_3012_sw
 #pragma push

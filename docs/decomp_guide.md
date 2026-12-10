@@ -5121,6 +5121,22 @@ docs/notes/batch174.md and batch173.md)**
 - *Open*: MWCC unrolls a 2-trip loop with 4 float copies in its body but keeps it rolled with
   8 (int / u32 / u8 / s16 counters, for / do, an inline or written out, the pragma sweep); the
   original's 8-copy camera save in func_0025ED70 is unrolled.
+- *A static C callee also changes the code before the call* (batch 175, func_0025E710): the
+  caller's eight float copies right before `jal func_0025CDC0` kept out of `$v0` in the original
+  and used it here (51.6%, 5 spellings and the pragma sweep in batch 176); making the callee
+  `static` (C, defined above) matched the plain form at once. When a caller's temporaries avoid
+  a register for no visible reason and its callee is a C function of the unit, make the callee
+  static first (check it has no caller outside the unit: `tools/users.py`).
+- *A vector copy through the previous call's argument register* (func_0025E8B0): `daddu v0, a3;
+  lq a2, 0(v0); sq a2, 0(v1)` after a call whose 4th argument was `&c->f40` is `vu0CopyVector(&pos,
+  &c->f40)` with that callee static (the address survives in `$a3`); `pos = c->f40` gives `lq
+  0x40(s2)`.
+- *A store pushed into a branch's delay slot behind a load*: `e = D_00378000[ch]; SPR(int, 0xD60)
+  = 0; if (e)` - the flag read as its own statement before the store (a plain local was enough
+  here; a volatile read gave the same).
+- *A struct copy in one arm and member copies in the other* (func_0025E8B0's key pick): `if (k)
+  key = *k; else t25c_kcpy(&key, &D_005BDC00);` - the arm from a pointer groups the loads 4 / 4,
+  the arm from the global interleaves them; a struct copy from the global gives `ld` / `sd`.
 
 ## 7. VU0 functions: `include/vu0.h`
 

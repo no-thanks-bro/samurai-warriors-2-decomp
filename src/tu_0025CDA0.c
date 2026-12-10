@@ -80,6 +80,13 @@ typedef struct {
     u8 pad3C[0x120 - 0x3C];
 } T25CFx;
 
+/* the head of a camera animation's key stream (tu_00147B30.c's T147KeyHdr; MdlObj20.f0) */
+typedef struct {
+    int f0;
+    int f4;
+    int len;            /* 0x08 frames */
+} T25CAnmHdr;
+
 /* the scene block D_00582DE0 (SecretsScene.c's SecretScene + the two effect records) */
 typedef struct {
     int mode;           /* 0x00 0 / 1 / 2 */
@@ -144,12 +151,16 @@ extern QVec D_0036C7A0[4];          /* .data per variant: effect direction */
 extern u64 D_00368C18[];            /* .data a colour (func_0025E580) */
 extern int D_0039C564;              /* .sbss effect.c's mode */
 extern u8 D_00378040[];             /* .rodata per character: 1 = the second message */
+extern int D_00377F90[];            /* .rodata per character: effect id */
+extern u8 D_00378000[];             /* .rodata per character: 1 = effect at the hands */
+extern u8 D_00378020[];             /* .rodata per character: 1 = effect flag 8 */
 
 #define T25C_CAM ((T25CCam *)D_004C4130)
 
 /* ---- other units ---- */
 QVec *func_0014FBE0(void *mdl, u8 k);                   /* tu_00147B30 (asm): bone matrix k */
 void func_00147D70(void *p, MdlObj20 *m);               /* tu_00147B30 */
+void func_00147D80(MdlObj20 *a, T25CKey *k, f32 t);    /* tu_00147B30: key at time t */
 void func_00148320(void *r);                            /* tu_00147B30 */
 void func_00148340(void *r, int k);                     /* tu_00147B30 (asm) */
 void func_00150080(void *cam);                          /* tu_00150080 (asm) */
@@ -227,9 +238,10 @@ static T25CCam *func_0025CDA0(int k) {
     return &D_005BDC60[k];
 }
 
-/* key k of camera cam as seen from the matrix m at pos */
+/* key k of camera cam as seen from the matrix m at pos. static: func_0025E710's save block
+   before the call keeps out of $v0 only with a static C callee (MWCC knows its registers) */
 //@ func_0025CDC0 0x25cdc0
-void func_0025CDC0(T25CKey *k, T25CCam *cam, void *m, QVec *pos) {
+static void func_0025CDC0(T25CKey *k, T25CCam *cam, void *m, QVec *pos) {
     QVec inv[4];
     QVec v;
     vu0InversMatrix(inv, m);
@@ -247,9 +259,10 @@ void func_0025CDC0(T25CKey *k, T25CCam *cam, void *m, QVec *pos) {
     k->roll = cam->roll;
 }
 
-/* camera cam from key k (NULL = the default key) of the matrix m at pos */
+/* camera cam from key k (NULL = the default key) of the matrix m at pos. static: func_0025E8B0
+   reuses $a3 (pos) after the call, which MWCC does only for a static C callee above it */
 //@ func_0025CF00 0x25cf00
-void func_0025CF00(T25CCam *cam, T25CKey *k, void *m, QVec *pos) {
+static void func_0025CF00(T25CCam *cam, T25CKey *k, void *m, QVec *pos) {
     QVec v;
     if (k == NULL) {
         k = &D_005BDC00;
@@ -442,8 +455,18 @@ void func_0025E580(T25CScene *s) {
     func_00168AD0(c, 0);
 }
 
-/* func_0025E710: NON-MATCHING (51.6% (scheduling of the camera save block)), best attempt in nonmatching/tu_0025CDA0/func_0025E710.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E710);
+/* mode 1 start: the model on, camera 0 saved, the default key built */
+//@ func_0025E710 0x25e710
+void func_0025E710(T25CScene *s) {
+    Chara *c = s->p28;
+    func_0025DE90(s);
+    s->tend = 70.0f;
+    func_00147B70(&s->f50);
+    func_00147D70((u8 *)s->buf + s->buf->mdl, &s->f50);
+    t25c_save(&D_005BDC20[0], &T25C_CAM[0]);
+    func_0025CDC0(&D_005BDC00, &T25C_CAM[0], c, &c->f40);
+    D_0039C564 = 3;
+}
 
 //@ func_0025E810 0x25e810
 void func_0025E810(T25CScene *s) {
@@ -451,7 +474,118 @@ void func_0025E810(T25CScene *s) {
     t25c_load(&T25C_CAM[0], &D_005BDC20[0]);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E8B0);
+/* key k copied member by member (the else arm of func_0025E8B0's key pick; the k arm is a
+   struct copy) */
+static inline void t25c_kcpy(T25CKey *d, T25CKey *k) {
+    d->eye[0] = k->eye[0];
+    d->eye[1] = k->eye[1];
+    d->eye[2] = k->eye[2];
+    d->at[0] = k->at[0];
+    d->at[1] = k->at[1];
+    d->at[2] = k->at[2];
+    d->fov = k->fov;
+    d->roll = k->roll;
+}
+
+/* the camera animation a still runs at time t (as an inline: the compare's t is loaded
+   before the conversion and again for the call) */
+static inline int t25c_anm(MdlObj20 *a, f32 t) {
+    return t <= (f32)(u32)(((T25CAnmHdr *)a->f0)->len - 1);
+}
+
+/* mode 1 step: the camera from the picked key (moved by the camera animation), at step 0
+   the character's effect at the hands or at the camera */
+//@ func_0025E8B0 0x25e8b0
+int func_0025E8B0(T25CScene *s) {
+    QVec pos;
+    T25CKey key;
+    T25CKey cam;
+    QVec m[4];
+    QVec v;
+    f32 sp;
+    Chara *c;
+    int ch;
+    int fl;
+    T25CKey *k;
+    u8 e;               /* read before the SPR store: its own statement */
+    sp = s->dt;
+    c = s->p28;
+    ch = ((GameState *)&D_004DEAB0)->pl[c->f14E].chara;
+    if (c->f14E == 0) {
+        fl = 0x40;
+    } else {
+        fl = 0x80;
+    }
+    k = t25c_key(s, ch * 0x140, s->f24, 0xE0);
+    if (k != NULL) {
+        key = *k;
+    } else {
+        t25c_kcpy(&key, &D_005BDC00);
+    }
+    if (t25c_anm(&s->f50, s->t2)) {
+        func_00147D80(&s->f50, &cam, s->t2);
+        v.x = cam.at[0];
+        v.y = cam.at[1];
+        v.z = cam.at[2];
+        v.w = 0.0f;
+        vu0Micro80(m, (void *)0x70000000, key.roll);
+        vu0ApplyMatrix(&v, m, &v);
+        key.at[0] += v.x;
+        key.at[1] += v.y;
+        key.at[2] += v.z;
+    }
+    func_0025CF00(T25C_CAM, &key, c, &c->f40);
+    switch (s->step) {
+    case 0:
+        s->f45 = 1;
+        sp = 0.0f;
+        e = D_00378000[ch];
+        SPR(int, 0xD60) = 0;
+        if (e) {
+            if (c->f11C) {
+                QVec *m7 = func_00169350(c, 7);
+                QVec *m6 = func_00169350(c, 6);
+                vu0SubVector(&pos, &m6[3], &m7[3]);
+                vu0ScaleVector(&pos, &pos, 0.5f);
+                vu0AddVector(&pos, &pos, &m7[3]);
+            } else {
+                vu0CopyVector(&pos, &c->f40);
+            }
+            if (D_00378020[ch]) {
+                fl |= 8;
+            }
+            SPR(int, 0xD60) = 9;
+            func_001CE720(D_00377F90[ch], &pos, NULL, fl | 0x220);
+        } else {
+            SPR(int, 0xD60) = 9;
+            func_001CEB30(D_00377F90[ch], (u8 *)D_0039C4C0 + 0x1C0, NULL, fl | 0x228);
+        }
+        s->step++;
+        s->t0 = 0.0f;
+        s->step++;
+        s->t0 = 0.0f;
+        break;
+    case 1:
+        if (10.0f <= s->t0) {
+            s->step++;
+            s->t0 = 0.0f;
+        }
+        break;
+    case 2:
+        sp = 0.0f;
+        if (50.0f <= s->t0) {
+            s->step++;
+            s->t0 = 0.0f;
+        }
+        break;
+    case 3:
+        break;
+    }
+    func_00150660(c, (QVec *)0x700000C0, 0);
+    func_0015EE50(c, sp, 1.0f);
+    func_001CF1F0();
+    return 1;
+}
 
 //@ func_0025ED60 0x25ed60
 void func_0025ED60(T25CScene *s) {
