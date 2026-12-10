@@ -136,6 +136,7 @@ void func_001A49F0(void);                   /* tu_001A1EB0 (asm; func_002ADEE0) 
 
 /* func_002AABA0, func_002ABF20 and the entry points: SceneCharaSel.h */
 void func_002AB6A0(s16 *r, u8 a);           /* u8: the original passes a unmasked (batch 70) */
+void func_002AC6E0(void);                   /* asm (batch 169: was called without a prototype) */
 void func_002AD970(int k);                  /* the character list (asm, parked) */
 void func_002ADEE0(int k);                  /* the phase switch: `sb a0, phase` */
 

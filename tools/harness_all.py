@@ -8,6 +8,8 @@ header moves, then run tools/verify.sh once at the end).
 
 Prints one line per unit that is not clean (a function not MATCH, MATCH*, a data DIFF, a compile
 error with its first message), then `units N, bad M`. Exit code 1 when M > 0.
+A unit with mwcc_try's WARNING lines (a call without a prototype, an undefined symbol no game
+symbol has; batch 169) gets a `WARN` line with them; it does not count as bad.
 """
 import concurrent.futures as cf
 import glob
@@ -33,7 +35,8 @@ def one(f):
                 err = ls[i - 1].strip() + " | " + (ls[i + 1].strip() if i + 1 < len(ls) else "")
                 break
     nonm = [l.strip() for l in out.splitlines() if re.match(r"\s+func_\w+\s+(diff|MATCH\*|missing)", l)]
-    return f, (m.group(0) if m else "?"), bad, err, nonm[:4]
+    warn = [l.strip()[len("WARNING: "):] for l in out.splitlines() if l.strip().startswith("WARNING:")]
+    return f, (m.group(0) if m else "?"), bad, err, nonm[:4], warn
 
 
 def main():
@@ -41,10 +44,12 @@ def main():
     with cf.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as ex:
         res = list(ex.map(one, files))
     nbad = 0
-    for f, m, bad, err, nonm in res:
+    for f, m, bad, err, nonm, warn in res:
         if bad:
             nbad += 1
             print("BAD  %-28s %s %s %s" % (f, m, err, " ; ".join(nonm)))
+        for w in warn:
+            print("WARN %-28s %s" % (f, w))
     print("units %d, bad %d" % (len(res), nbad))
     return 1 if nbad else 0
 

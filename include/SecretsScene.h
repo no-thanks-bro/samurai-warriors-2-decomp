@@ -13,6 +13,8 @@ void func_001FAA80(SecHit *o);  /* hit test (tu_00151020.c's parked 0x159190 pas
 void func_001FA2B0(void);
 int func_001FA370(float dt);
 int func_001FA550(void);
+int func_001FA580(void);    /* (tu_00151020.c; batch 169: was called without a prototype) */
+void func_001FA5D0(void);
 int func_001FA5E0(int id);
 int func_001FA660(void);
 

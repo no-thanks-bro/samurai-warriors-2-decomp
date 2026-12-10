@@ -95,6 +95,7 @@ Blk *func_00194830(int i, int x, int z);
 Cell *func_00194800(int x, int z);
 void *func_00194940(int x, int z);
 int func_00193770(void);
+int func_001938B0(Vec *v);   /* (batch 169: func_00193620 called it without a prototype) */
 
 void func_00197690(void);
 int func_003525B0(int);

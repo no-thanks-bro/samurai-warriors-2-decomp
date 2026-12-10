@@ -49,6 +49,7 @@
 #include "font.h"     /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 #include "PartsSugo6.h" /* this unit's functions other units call (batch 67) */
 #include "tu_00250FD0.h" /* func_00251250 (batch 167) */
+#include "tu_002F9D10.h" /* func_002FB870 (batch 169) */
 
 /* sprite rectangle: x, y, w, h */
 typedef s16 PsRect[4];
@@ -218,7 +219,6 @@ static inline u32 ps_rand_raw(void) {
 int func_00104B70(void *tim, int vram);
 int func_00104D50(void *tim, int cbp);
 /* func_00104FF0 / func_00107000 / func_00105730 / func_0030F810: types.h (batch 63) */
-void func_002FB870(u64 *p, int i, int a, int b, int c, int d, int e, int f); /* tu_002F9D10 (asm) */
 /* font.c (asm): func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
    D_0047C0B4, D_0047C0C0 / C4: font.h (batch 63) */
 /* func_0017A1F0 / func_00179EC0: MotionManager.h on MmCam * (batch 67; PsSub * is cast) */

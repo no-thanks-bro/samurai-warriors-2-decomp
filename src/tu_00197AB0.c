@@ -21,6 +21,7 @@
 #include "macros.h"         /* MAX */
 #include "tu_00197AB0.h"    /* T197Node (tag), func_0019A470 */
 #include "tu_001F2180.h"    /* func_001F4960 / 0x1F4A20 (Unit88 *: the calls cast T197Unit *) */
+#include "sc_ctrl.h"         /* func_00185E20 (batch 169) */
 
 /* ---- types ---- */
 
@@ -111,7 +112,7 @@ extern int D_004E2F88[];        /* = GameState + 0x44D8 (sc_ctrl.c's GsX.f44D8) 
 /* ---- functions of other units ---- */
 
 u32 func_00185D60(u32 id, int a);                   /* sc_ctrl.c */
-int func_00185E20(int x);                           /* sc_ctrl.c */
+/* func_00185E20: sc_ctrl.h (batch 169) */
 int func_00185E40(u32 id);                          /* sc_ctrl.c */
 int func_00182B70(void);                            /* sc_ctrl.c */
 u8 *func_0018AEE0(int id);                          /* sc_ctrl.c (ScEnt *, 0x170) */

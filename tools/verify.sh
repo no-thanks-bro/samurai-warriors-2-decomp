@@ -37,6 +37,7 @@ if [ $# -gt 0 ]; then
         if grep -q 'DIFF\|MATCH\*' "$tmp"; then fail+=("DIFF or MATCH* in $f"); fi
         echo "$f: $(grep -m1 ' match' "$tmp" | tr -d '\r' | sed 's/.* \([0-9]*\/[0-9]* match\).*/\1/')"
         grep 'DIFF\|MATCH\*' "$tmp" | head -20
+        grep 'WARNING:' "$tmp" | head -5     # batch 169: calls without a prototype (no failure)
     done
     finish "staging files: $*"
 fi
@@ -68,6 +69,7 @@ for f in src/*.c; do
         fail+=("DIFF or MATCH* in $f")
         echo "DATA/STAR $f"
     fi
+    grep 'WARNING:' "$tmp" | sed "s|^ *|WARN $f: |" | head -5   # batch 169 (no failure)
 done
 echo "src units=$units"
 finish "$prog | $units C units"

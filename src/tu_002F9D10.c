@@ -1,5 +1,7 @@
-/* tu_002F9D10: staging file (batch 170), written from scratch. The file map's row
-   0x2F9D10-0x300360 (31 functions); boundary: docs/notes/batch170.md, "Unit boundary".
+/* tu_002F9D10 -- 0x2F9D10-0x300360 (31 functions). Written from scratch in staging (batch 170),
+   promoted in batch 169 (29 of 31 C: + the large 2FB0F0 / 2FBC70 / 2FD460 / 2FDD20 /
+   2FE570; asm: 2F9D10, 2FF940); boundary: docs/notes/batch170.md, "Unit boundary".
+   Functions other C units call: include/tu_002F9D10.h.
 
    The options screen's windows (StateConfig.c's func_001EE000 draws one per mode) and the
    UI sound / window set-up func_002F9D10 (StateConfig.c, StateTreasures.c, PartsSugo6.c).
@@ -25,6 +27,7 @@
 #include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890 / func_001B18F0 */
 #include "font.h"           /* func_00146630, D_0047C0A4 .. D_0047C0C4 */
 #include "ScenePreBattle.h" /* func_002DA280 */
+#include "tu_002F9D10.h"    /* this unit's functions other units call; PadW (StateConfig.h) */
 
 /* ---- types ---- */
 
@@ -98,13 +101,7 @@ typedef struct {
     T2F9Item e[4];
 } T2F9L4;
 
-/* the work copy of one pad set-up (StateConfig.c's PadW) */
-typedef struct {
-    int key[8]; /* 0x00 */
-    u8 f20;     /* 0x20 */
-    u8 f21;     /* 0x21 */
-    u8 pad22[2];
-} T2F9Pad;     /* 0x24 */
+/* the work copy of one pad set-up: StateConfig.h's PadW */
 
 /* the shared icon table (12-byte records {u, v, texture - 0x3F53}; ScenePreBattle.c's PbPos) */
 typedef struct {
@@ -112,6 +109,11 @@ typedef struct {
     int f4;
     int f8;
 } T2F9Ico;
+
+/* a colour record of the shared table D_003986B0 */
+typedef struct {
+    u8 r, g, b, a;
+} T2F9Rgb;
 
 /* a line end for func_00313BB0: position and colour */
 typedef struct {
@@ -147,14 +149,22 @@ extern s16 D_0039C246;
 extern u16 D_0039C248;
 extern u16 D_0039C24C;
 extern int D_0039C260[2];       /* the two pads {0, 4} (func_002FF0C0) */
+extern s16 D_0039C252, D_0039C256, D_0039C258, D_0039C25C; /* func_002FE570 */
 extern s16 D_0039C26A, D_0039C26E, D_0039C270, D_0039C274; /* func_002FF2A0 */
 extern s16 D_0039C27C;          /* func_002FF640 */
 extern s16 D_0039C27E;
+extern int D_0036D9E0[][4][2];  /* .data: the four label positions of each kind (func_002FDD20) */
+extern int D_0036DB68[];        /* .data: the kind label ids (3 words) */
+extern int D_0036DC40[];        /* .data: the option list (T2F9List; func_002FE570) */
 /* .rodata */
 extern char *D_00382020[];      /* strings */
 extern s16 D_0038D800[][2];     /* (SceneCharaSel.c's): [k] = an image's offset */
+extern u8 D_0038F940[];         /* u8[7] tables per level of kind 1, 0, 2 (func_002FDD20) */
+extern u8 D_0038F947[];
+extern u8 D_0038F94E[];
 extern char D_0038FA20[];       /* "%d" (func_002FCFA0, func_002FD1A0) */
 extern T2F9Ico D_003983F0[];    /* icon table (another unit's; ScenePreBattle.c) */
+extern T2F9Rgb D_003986B0[];    /* colours of the three kinds (shared with tu_00315390) */
 
 /* ---- other units ---- */
 int func_001B4EF0(T2F9Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
@@ -167,9 +177,18 @@ int func_00310630(u8 ch, u8 i);
 f32 func_00310F40(int ch, int i);
 void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);
 char *func_0019D370(int ch);
+u8 func_0030C2E0(int id);                        /* tu_0030C0C0 (asm): the glyph of a character */
+void func_0030C740(int x, int y, int w, int h, int z, int a);  /* tu_0030C0C0 (asm): cursor bar (as tu_002BBF00.c) */
+u16 func_0019D220(int ch);                       /* (SceneTitle.c declares u8: the caller passes ch unmasked) */
+u16 func_0019D1E0(int ch);
+void func_001056F0(u64 *p);                      /* (as ScenePreBattle.c) */
+void func_001057D0(void *h, int k);              /* (as PartsSugo6.c, im_manager.c) */
+void func_00318DB0(int x, int y, int z, int a, u8 lv);  /* tu_00315390 (asm; as ScenePreBattle.c) */
+void func_00319220(int x, int y, int z, int a, u8 lv);
+void func_00319710(int x, int y, int z, int a, u8 lv);
 
 /* ---- this unit ---- */
-void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, u32 n, u8 sel, int a, int c);
+void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c);
 void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha);
 void func_002FC410(u64 *p, int x, int y, int z, int w, int h, int alpha);
 void func_002FC800(u64 *p, int x, int y, int z, int w, int h, int alpha);
@@ -177,7 +196,7 @@ void func_002FCAE0(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha
 void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
                    u8 c, u8 sel);
 
-/* func_002F9D10: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002F9D10", func_002F9D10);
 
 //@ func_002FABC0 0x2FABC0
 void func_002FABC0(CpBuf *b) {
@@ -238,7 +257,72 @@ void func_002FADD0(CpBuf *b, int mode, int x, int y, int z, int w, int h, u8 a, 
     }
 }
 
-/* func_002FB0F0: asm */
+/* the entry table of a pack as a cast: b->e (CP_IMG) folds the 0x10 into each load, the
+   original computes b + 0x10 once before the loop (ScenePreBattle.c's PB_ENT) */
+#define T2F9_ENT(b) ((CpEnt *)((u8 *)(b) + 0x10))
+
+/* the list window's entries: the cursor bar at entry sel (c == 1), then the first m entries
+   (one more every second frame), each sliding in from the left two frames after the one before
+   it, entry sel at full brightness (tu_002BBF00.c func_002BCC40's slide with pack images); an
+   entry of image 15 also draws image 11 beside it. Matching forms (batch 169): the loop guarded
+   twice (`i = 0; if (m > 0) for (; i < m; ...)`), x declared before i (s1 / s0), T2F9_ENT for
+   the entry image, and the second sprite's y in a local y0 (the constant folded into the macro
+   schedules the y half first: 91.6%) */
+//@ func_002FB0F0 0x2fb0f0
+void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c) {
+    int x;
+    int i;
+    u32 fr = D_005E7100.frame;
+    u8 m = MIN((fr >> 1) + 1, n);
+    if (fr < n * 2 + 10) {
+        D_005E7100.frame++;
+    }
+    if (c == 1 && sel < n) {
+        func_0030C740(r->x, it[sel].y - 2, r->w, 0x1C, k, 0x80);
+    }
+    i = 0;
+    if (m > 0) {
+        for (; i < m; i++) {
+            f32 s;
+            u8 a;
+            f32 v;
+            T2F9Item *q = &it[i];
+            void *img;
+            TexInfo *ti;
+            u64 *p;
+            s = (i == sel) ? 1.0f : 0.45f;
+            a = 128.0f * s;
+            if (q->id == 0xF) {
+                int y0 = 0xBD;
+                v = -296.0f + (q->x - -296.0f) / 10.0f * (f32)(D_005E7100.frame - i * 2);
+                v = (q->x > v) ? v : q->x;
+                x = v;
+                img = CP_IMG(b, 11);
+                ti = func_001072C0(img);
+                p = func_00105980(func_00107000(func_00104B00(img, 0x1D00, 0), func_00104E20(img, 0x3FFC, 0)), 0);
+                p[4] = SCE_GS_SET_RGBAQ(a, a, a, 0x80, 0x3F800000);
+                p[5] = SCE_GS_SET_UV(8, 8);
+                p[7] = SCE_GS_SET_UV((ti->w - 1) << 4 | 8, (ti->h - 1) << 4 | 8);
+                p[6] = SCE_GS_SET_XYZ(T2F9_PX(x + 0x92), T2F9_PY(T2F9_SY(y0)), 0xFFFE);
+                p[8] = SCE_GS_SET_XYZ(T2F9_PX(ti->w + x + 0x92), T2F9_PY(T2F9_SY(ti->h + y0)), 0xFFFE);
+                func_00105A20(p, 0);
+            } else {
+                v = -168.0f + (q->x - -168.0f) / 10.0f * (f32)(D_005E7100.frame - i * 2);
+                v = (q->x > v) ? v : q->x;
+                x = v;
+            }
+            img = (u8 *)b + b->size * T2F9_ENT(b)[q->id].idx;
+            ti = func_001072C0(img);
+            p = func_00105980(func_00107000(func_00104B00(img, 0x1D00, k), func_00104E20(img, 0x3FFC, k)), 0);
+            p[4] = SCE_GS_SET_RGBAQ(a, a, a, 0x80, 0x3F800000);
+            p[5] = SCE_GS_SET_UV(8, 8);
+            p[7] = SCE_GS_SET_UV((ti->w - 1) << 4 | 8, (ti->h - 1) << 4 | 8);
+            p[6] = SCE_GS_SET_XYZ(T2F9_PX(x), T2F9_PY(T2F9_SY(q->y)), 0xFFFE);
+            p[8] = SCE_GS_SET_XYZ(T2F9_PX(ti->w + x), T2F9_PY(T2F9_SY(ti->h + q->y)), 0xFFFE);
+            func_00105A20(p, k);
+        }
+    }
+}
 
 /* a 3-part bar of one image in three sprite packets (p, p + 10, p + 20; the caller makes and
    sends them): the left part xl wide, the middle w - wsub, the right part; texels u0 = v0 = 8,
@@ -290,7 +374,46 @@ void func_002FBB50(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha
     }
 }
 
-/* func_002FBC70: asm */
+/* sprite k of a packet run p, p + 10, ... (store order 4, 5, 7, 6, 8 as in T2F9_BAR3) */
+#define T2F9_SPR(k, x0, y0, x1, y1, u0, v0, u1, v1)                                 \
+    p[(k) * 10 + 4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);         \
+    p[(k) * 10 + 5] = SCE_GS_SET_UV(u0, v0);                                         \
+    p[(k) * 10 + 7] = SCE_GS_SET_UV(u1, v1);                                         \
+    p[(k) * 10 + 6] = SCE_GS_SET_XYZ(T2F9_PX(x0), T2F9_PY(y0), 0xFFFE - z);          \
+    p[(k) * 10 + 8] = SCE_GS_SET_XYZ(T2F9_PX(x1), T2F9_PY(y1), 0xFFFE - z);
+
+/* a frame of nine sprites (3 x 3: 16 / w - 0x20 / 16 wide, 8 / h - 16 / 8 high; w and the
+   scaled h at least 0x28 / 0x18). The bottom row's sy + h is written out each time: a local
+   for it (or h = sy + h) takes sy's register, the CSE temp h's (97.8%, batch 169) */
+//@ func_002FBC70 0x2fbc70
+void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha) {
+    int sy;
+    int cw;
+    int x2;
+    int x3;
+    int y2;
+    sy = y * 640 / 480 * 448 / 512;
+    h = h * 640 / 480 * 448 / 512;
+    if (w < 0x28) {
+        w = 0x28;
+    }
+    if (h < 0x18) {
+        h = 0x18;
+    }
+    cw = w - 0x20;
+    x2 = cw + (x + 0x10);
+    x3 = x + 0x20 + cw;
+    T2F9_SPR(0, x, sy, x + 0x10, sy + 8, 8, 8, 0x108, 0x88)
+    T2F9_SPR(1, x + 0x10, sy, x2, sy + 8, 0x108, 8, 0x188, 0x88)
+    T2F9_SPR(2, x2, sy, x3, sy + 8, 0x188, 8, 0x288, 0x88)
+    y2 = h - 0x10 + (sy + 8);
+    T2F9_SPR(3, x, sy + 8, x + 0x10, y2, 8, 0x88, 0x108, 0x108)
+    T2F9_SPR(4, x + 0x10, sy + 8, x2, y2, 0x108, 0x88, 0x188, 0x108)
+    T2F9_SPR(5, x2, sy + 8, x3, y2, 0x188, 0x88, 0x288, 0x108)
+    T2F9_SPR(6, x, sy + h - 8, x + 0x10, sy + h, 8, 0x108, 0x108, 0x188)
+    T2F9_SPR(7, x + 0x10, sy + h - 8, x2, sy + h, 0x108, 0x108, 0x188, 0x188)
+    T2F9_SPR(8, x2, sy + h - 8, x3, sy + h, 0x188, 0x108, 0x288, 0x188)
+}
 
 //@ func_002FC300 0x2FC300
 void func_002FC300(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k) {
@@ -455,7 +578,94 @@ void func_002FD1A0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k
     }
 }
 
-/* func_002FD460: asm */
+/* the character list l: 26 ids (int), then the count as a byte at 0x68. The count read as a
+   byte of the int element l[26] keeps the original's reload of l in the loop (a struct
+   member or ((u8 *)l)[0x68] gets the address l + 0x68 hoisted: 91.8%, batch 169) */
+#define T2F9_LN(l) (*(u8 *)&(l)[26])
+
+/* the character list: two page arrows (not for n == 3), the cursor, six glyphs from l[] */
+//@ func_002FD460 0x2fd460
+void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
+                   u8 c, u8 sel) {
+    CpObj *o[6];
+    u8 v;
+    u8 k0, k1, a0, a1;
+    int i, j, id;
+    u64 *p;
+    func_002FC6F0(b, x, y, z, w, h, alpha, a);
+    v = func_0030C1B0(&D_005E7100.cur[1]);
+    switch (n) {
+    case 0:
+        a1 = v;
+        k1 = 0;
+        k0 = 0;
+        a0 = a1;
+        break;
+    case 1:
+        k1 = 1;
+        a0 = v;
+        k0 = 0;
+        a1 = 0x40;
+        break;
+    case 2:
+        a1 = v;
+        k1 = 0;
+        k0 = 1;
+        a0 = 0x40;
+        break;
+    case 3:
+        break;
+    }
+    if (n != 3) {
+        func_001B18F0(b, 0x30, x + 0x10C, y + 8, 0, 0x20, 0x28, 0, k0 * 40, 0x20, 0x28, 0x80, 0, 0);
+        func_001B18F0(b, 0x2F, x + 8, y + 8, 0, 0x20, 0x28, 0, k1 * 40, 0x20, 0x28, 0x80, 0, 0);
+        p = func_001051D0();
+        p[2] = 0x48;
+        p[3] = 0x43;
+        func_00105310(p, 0);
+        func_001B18F0(b, 0x30, x + 0x10C, y + 8, 0, 0x20, 0x28, 0, ((k0 + 1) % 2) * 40, 0x20, 0x28,
+                      a0, 0, 0);
+        func_001B18F0(b, 0x2F, x + 8, y + 8, 0, 0x20, 0x28, 0, ((k1 + 1) % 2) * 40, 0x20, 0x28, a1,
+                      0, 0);
+        p = func_001051D0();
+        p[2] = 0x44 | ((u64)0x80 << 32);
+        p[3] = 0x43;
+        func_00105310(p, 0);
+    }
+    v = func_0030C1B0(&D_005E7100.cur[0]);
+    func_001B1890(b, 0, x + 0x34 + c * 40, y + 0x1F, a, 0x40, 0x48, 0x80, 1, 1);
+    p = func_001051D0();
+    p[2] = 0x48;
+    p[3] = 0x43;
+    func_00105310(p, 1);
+    func_001B1890(b, 0, x + 0x34 + c * 40, y + 0x1F, a, 0x40, 0x48, v, 1, 1);
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, 1);
+    j = (sel + T2F9_LN(l) - c) % T2F9_LN(l);
+    for (i = 0; i < 6; i++) {
+        id = l[j];
+        if (id == 0x1A) {
+            if (i == c) {
+                func_001B1890(b, 0x84, x + 0x34 + i * 40, y + 0x1F, a, 0x34, 0x27, 0x80, 1, 1);
+            } else {
+                func_001B1890(b, 0x84, x + 0x34 + i * 40, y + 0x1F, a, 0x28, 0x1E, 0x80, 0, 1);
+            }
+        } else if (id <= 0x1A) {
+            if (i == c) {
+                o[i] = func_001AEA40(x + 0x1A + i * 40, y + 3, a, 0x34, 0x3A, 0x80, 0, 0);
+                func_001AF1F0(o[i], func_0030C2E0(id), 0);
+                func_001AF930(o[i], 1);
+            } else {
+                o[i] = func_001AEA40(x + 0x20 + i * 40, y + 9, 0, 0x28, 0x2D, 0x80, 0, 0);
+                func_001AF1F0(o[i], func_0030C2E0(id), 0);
+                func_001AF930(o[i], 0);
+            }
+        }
+        j = (j + 1) % T2F9_LN(l);
+    }
+}
 
 //@ func_002FD9E0 0x2FD9E0
 int func_002FD9E0(CpBuf *b, CpBuf *pk, int *l, int n, u8 c, u8 sel) {
@@ -490,7 +700,100 @@ int func_002FDCA0(CpBuf *b, int *l, int n, u8 c, u8 side, u8 sel) {
     return 0;
 }
 
-/* func_002FDD20: asm */
+/* the character's status page (ScenePreBattle.c func_002DAAA0's kind switch): the kind labels,
+   two sprites of texture 0x3F61, a gradient bar in the kind's colour, the name, the list.
+   The second sprite goes through the packet pointer q (p[1] kept in a register; through
+   p[1][k] it is reloaded: 88.3%), and the locals are declared a, r, tt, p (the original's
+   stack layout; batch 169) */
+//@ func_002FDD20 0x2fdd20
+int func_002FDD20(CpBuf *b, int *l, int n, u8 c, u8 sel) {
+    u8 a;
+    s16 r[4];
+    T2F9I3 tt;
+    u64 *p[2];
+    u64 tex;
+    u64 *q;
+    int kind;
+    int ch;
+    u8 col;
+    u8 lv;
+    u8 t;
+    u8 *row;
+    int i;
+    tt = *(T2F9I3 *)D_0036DB68;
+    ch = l[sel];
+    row = D_00378680 + ch * 32;
+    t = row[0x1551];
+    lv = ((GameState *)&D_004DEAB0)->chara[ch].f28 / 3;
+    lv = lv > 6 ? 6 : lv;
+    D_005EC5D8[0] = 0;
+    switch (t) {
+    case 1: {
+        int k = D_0038F940[lv];
+        if (k < 10) {
+            func_0031A050(0, 0x10, k, 0, 0, 0x80);
+            kind = 0;
+        } else {
+            func_0031A050(0, 0x10, k, 0, 1, 0x80);
+            kind = 1;
+        }
+        col = 0;
+        func_00318DB0(0, 0x10, 0, 0x80, lv);
+        break;
+    }
+    case 0:
+        func_0031A050(0, 0x10, D_0038F947[lv], 0, 2, 0x80);
+        func_00319220(0, 0x10, 0, 0x80, lv);
+        kind = 2;
+        col = 1;
+        break;
+    case 2:
+        func_0031A050(0, 0x10, D_0038F94E[lv], 0, 3, 0x80);
+        func_00319710(0, 0x10, 0, 0x80, lv);
+        kind = 3;
+        col = 2;
+        break;
+    }
+    for (i = 0; i < 4; i++) {
+        func_0031DC50(i + 0x1D, D_0036D9E0[kind][i][0], D_0036D9E0[kind][i][1] + 0x10, 0, 0, 0x80);
+    }
+    tex = func_00107040(D_004E3078[0], 0x3F61);
+    for (i = 0; i < 2; i++) {
+        p[i] = func_00105980(tex, 0);
+        p[i][3] = tex;
+    }
+    p[0][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[0][5] = SCE_GS_SET_UV(0x8, 0x1D48);
+    p[0][7] = SCE_GS_SET_UV(0x5F8, 0x1D78);
+    p[0][6] = SCE_GS_SET_XYZ(T2F9_PX(0x110), T2F9_PY(T2F9_SY(53)), 0xFFFE);
+    p[0][8] = SCE_GS_SET_XYZ(T2F9_PX(0xB0), T2F9_PY(T2F9_SY(99)), 0xFFFE);
+    q = p[1];
+    q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    q[5] = SCE_GS_SET_UV(0x608, 0x1D48);
+    q[7] = SCE_GS_SET_UV(0x678, 0x1D78);
+    q[6] = SCE_GS_SET_XYZ(T2F9_PX(0xB0), T2F9_PY(T2F9_SY(53)), 0xFFFE);
+    q[8] = SCE_GS_SET_XYZ(T2F9_PX(0), T2F9_PY(T2F9_SY(99)), 0xFFFE);
+    for (i = 0; i < 2; i++) {
+        func_00105A20(p[i], 0);
+    }
+    q = func_00105730();
+    func_001056F0(q);
+    q[3] = SCE_GS_SET_RGBAQ(D_003986B0[col].r, D_003986B0[col].g, D_003986B0[col].b, 0x33, 0x3F800000);
+    q[5] = SCE_GS_SET_RGBAQ(D_003986B0[col].r, D_003986B0[col].g, D_003986B0[col].b, 0, 0x3F800000);
+    q[7] = SCE_GS_SET_RGBAQ(D_003986B0[col].r, D_003986B0[col].g, D_003986B0[col].b, 0x33, 0x3F800000);
+    q[9] = SCE_GS_SET_RGBAQ(D_003986B0[col].r, D_003986B0[col].g, D_003986B0[col].b, 0, 0x3F800000);
+    q[4] = SCE_GS_SET_XYZ(T2F9_PX(0), T2F9_PY(T2F9_SY(53)), 0xFFFE);
+    q[6] = SCE_GS_SET_XYZ(T2F9_PX(0xC8), T2F9_PY(T2F9_SY(53)), 0xFFFE);
+    q[8] = SCE_GS_SET_XYZ(T2F9_PX(0), T2F9_PY(T2F9_SY(99)), 0xFFFE);
+    q[10] = SCE_GS_SET_XYZ(T2F9_PX(0xC8), T2F9_PY(T2F9_SY(99)), 0xFFFE);
+    func_001057D0(q, 0);
+    func_001B0250(func_0019D220(ch), func_0019D1E0(ch), 0x18, 0x39, 0, 0, 6, 0x80, 16.0f, 16.0f);
+    func_0031DC50(tt.v[t], 0x18, 0x4B, 0, 0, 0x80);
+    func_0031A8D0(0, 0x10, 0x80, 0, ch, kind);
+    func_001B4EF0(&D_005E7100.a[2], r, &a, 0, 1.0f);
+    func_002FD460(b, r[0], r[1], 0, 0x138, 0x44, 0x80, 0, l, n, c, sel);
+    return 0;
+}
 
 //@ func_002FE450 0x2FE450
 int func_002FE450(CpBuf *b, u8 sel) {
@@ -518,7 +821,64 @@ int func_002FE4E0(CpBuf *b, u8 sel) {
     return 0;
 }
 
-/* func_002FE570: asm */
+/* one option button of the option page: image row v (0x24 high) of the current texture at
+   (x, y), 0x60 wide, drawn when c holds. Matching forms (batch 169): the alpha as `(int)a` (the
+   original sign-extends it), y through a block local (with the constant in the macro the
+   XYZ halves are or-ed the other way round: 96.7%), the right edge its own IV
+   `i * 0x4C + 0x17E` (`x + 0x60` 67.2%) */
+#define T2F9_OPT(c, y)                                                                       \
+    if (c) {                                                                                 \
+        int y0 = y;                                                                          \
+        p = func_00105980(tex, 0);                                                           \
+        p[3] = tex;                                                                          \
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, 0x3F800000);                       \
+        p[5] = SCE_GS_SET_UV(8, v << 4 | 8);                                                 \
+        p[7] = SCE_GS_SET_UV(0x60 << 4 | 8, (v + 0x24) << 4 | 8);                            \
+        p[6] = SCE_GS_SET_XYZ(T2F9_PX(x), T2F9_PY(T2F9_SY(y0)), 0xFFFE);                     \
+        p[8] = SCE_GS_SET_XYZ(T2F9_PX(i * 0x4C + 0x17E), T2F9_PY(T2F9_SY(y0 + 0x24)), 0xFFFE); \
+        func_00105A20(p, 0);                                                                 \
+    }
+
+/* the option page: the option list window, then for the three options (o->f10..f12) both
+   choices, image 0x28 for the ones not chosen and image 0x29 for the chosen one, and four
+   rules. The rules' loop has its own counter j (with i the counter and the y IV swap s0 / s1) */
+//@ func_002FE570 0x2fe570
+int func_002FE570(CpBuf *b, CfgOpt *o, u8 sel) {
+    u8 a;
+    T2F9Box r;
+    T2F9List l;
+    u64 tex;
+    u64 *p;
+    int i;
+    int j;
+    r.x = D_0039C258;
+    r.w = D_0039C25C;
+    r.y = D_0039C252 - 2;
+    r.h = D_0039C256 + 4;
+    l = *(T2F9List *)D_0036DC40;
+    func_002FB0F0(b, l.e, &r, 5, sel, 0, 1);
+    func_001B4EF0(&D_005E7100.a[0], NULL, &a, 0, 1.0f);
+    tex = func_00104F90(CP_IMG(b, 0x28), 0x1D00, 0x3FFC, 0);
+    for (i = 0; i < 2; i++) {
+        int v = i * 0x24;
+        int x = i * 0x4C + 0x11E;
+        T2F9_OPT(o->f10 != i, 0x5A)
+        T2F9_OPT(o->f11 != i, 0x7B)
+        T2F9_OPT(o->f12 != i, 0x9B)
+    }
+    tex = func_00104F90(CP_IMG(b, 0x29), 0x1D00, 0x3FFC, 0);
+    for (i = 0; i < 2; i++) {
+        int v = i * 0x24;
+        int x = i * 0x4C + 0x11E;
+        T2F9_OPT(o->f10 == i, 0x5A)
+        T2F9_OPT(o->f11 == i, 0x7B)
+        T2F9_OPT(o->f12 == i, 0x9B)
+    }
+    for (j = 0; j < 4; j++) {
+        func_002FBB50(b, 1, 8, 0x79 + j * 0x20, 0, 0x1F0, 8, a, 0);
+    }
+    return 0;
+}
 
 /* the help page: background, a rule between two ends, a window, five images */
 //@ func_002FEE90 0x2FEE90
@@ -574,7 +934,7 @@ int func_002FF0C0(CpBuf *b) {
 /* the pad page: the pad list window, the lerped title, for both pads the two arrows of the
    vibration and the button set (pd->f20 / f21), a rule, the window and the eight key rows */
 //@ func_002FF2A0 0x2FF2A0
-int func_002FF2A0(CpBuf *b, T2F9Pad *pd, u8 sel) {
+int func_002FF2A0(CpBuf *b, PadW *pd, u8 sel) {
     u8 a;
     s16 r[4];
     T2F9Box q;
@@ -624,7 +984,7 @@ void func_002FF640(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a
 }
 
 //@ func_002FF790 0x2FF790
-int func_002FF790(CpBuf *b, T2F9Pad *pd, u8 sel, u8 cur, int mode) {
+int func_002FF790(CpBuf *b, PadW *pd, u8 sel, u8 cur, int mode) {
     int i;
     func_001B1890(b, 0x33, 0xA8, 0xAB, 0, 0xB0, 0x80, 0x80, 0, 0);
     func_001B1890(b, 0x31, 0x9F, 0x94, 0, 0xC0, 0xA0, 0x80, 0, 0);
@@ -641,4 +1001,4 @@ int func_002FF790(CpBuf *b, T2F9Pad *pd, u8 sel, u8 cur, int mode) {
     return 0;
 }
 
-/* func_002FF940: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002F9D10", func_002FF940);

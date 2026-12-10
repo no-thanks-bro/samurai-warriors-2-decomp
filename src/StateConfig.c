@@ -20,7 +20,8 @@
 #include "SeManager.h"
 #include "tu_0017BFE0.h"
 #include "saveload.h"
-#include "StateConfig.h"
+#include "StateConfig.h"     /* CfgOpt, PadW */
+#include "tu_002F9D10.h"     /* func_002F9D10, the options-screen windows */
 #include "SceneTitle.h"   /* func_002A6F90 */
 
 /* settings bytes after D_004E18F0 (Flags4E18F0, types.h) [V offsets, I meanings] */
@@ -35,18 +36,7 @@ extern volatile s8 D_004E18F5[];  /* volatile: func_001EA370 reads each twice */
 extern volatile s8 D_004E18F6[];
 extern u8 D_004E18DC[];
 
-/* option work copy (func_001EA370 fills it from the settings) */
-typedef struct {
-    int f0;             /* 0x00 = D_004E18F5 */
-    int f4;             /* 0x04 = D_004E18F6 */
-    int f8;             /* 0x08 = D_004E18F5 */
-    int fC;             /* 0x0C = D_004E18F6 */
-    u8 f10;             /* 0x10 !D_004E18F0.b1 */
-    u8 f11;             /* 0x11 D_004E18F0.b2 */
-    u8 f12;             /* 0x12 D_004E18F0.f3 == 0 */
-    u8 f13;             /* 0x13 D_004E18DC */
-    u8 pad14[4];
-} CfgOpt; /* 0x18 */
+/* option work copy CfgOpt (func_001EA370 fills it from the settings): StateConfig.h */
 
 /* pad set-up of player pl in the game state: 0x12-byte records at D_004DEAB0 + 0x2E1C */
 typedef struct {
@@ -63,13 +53,7 @@ typedef struct {
     u8 head[0x2E1C];
     PadRec pad[2];      /* 0x2E1C */
 } GsPad;
-/* work copy of one pad set-up */
-typedef struct {
-    int key[8];         /* 0x00 */
-    u8 f20;             /* 0x20 */
-    u8 f21;             /* 0x21 */
-    u8 pad22[2];
-} PadW; /* 0x24 */
+/* work copy of one pad set-up PadW: StateConfig.h */
 extern int D_003690F0[8];   /* .data: byte offsets into PadRec.key */
 #define GSPAD(pl) (((GsPad *)&D_004DEAB0)->pad[pl])
 
@@ -131,7 +115,7 @@ extern u8 D_00582A35[];
 /* D_005EC5D8 (.bss word before SaveLoad D_005EC5E0): types.h (batch 60) */
 
 void func_00318330(void *p);
-void func_002F9D10(int);
+/* func_002F9D10: tu_002F9D10.h */
 void func_001EADA0(int);
 void func_001EB250(void);
 void func_001EB700(void);
@@ -1350,21 +1334,8 @@ extern char *const D_00389450[];
 extern char *const D_00389454[];
 extern char *const D_00389458[];
 extern char *const D_0038945C[];
-void func_002FABC0(void *);
-void func_002FADD0(void *, int, int, int, int, int, int, int, int);
-int func_002FCF30(void *, u8);
-int func_002FE450(void *, u8);
-int func_002FD9E0(void *, void *, u8 *, int, u8, u8);
-int func_002FDD20(void *, u8 *, int, u8, u8);
-void func_002FDCA0(void *, u8 *, int, u8, u8, u8);
-int func_002FE4E0(void *, u8);
-int func_002FE570(void *, CfgOpt *, u8);
-int func_002FEE90(void *);
-int func_002FF0C0(void *);
-int func_002FF2A0(void *, PadW *, u8);
-int func_002FF790(void *, PadW *, u8, u8, int);
-int func_002FF940(void *, u8 *, u8);
-/* (types.h: func_001AD6D0; SceneTitle.h: func_002A6F90) */
+/* (the windows func_002FABC0 ... func_002FF940: tu_002F9D10.h; types.h: func_001AD6D0;
+   SceneTitle.h: func_002A6F90) */
 
 //@ func_001EE000 0x1ee000
 void func_001EE000(void)
@@ -1387,15 +1358,15 @@ void func_001EE000(void)
         D_00582A38[0] = func_002FE450(D_00582A20[0], D_00582A2A[0]);
         break;
     case 2:
-        D_00582A38[0] = func_002FD9E0(D_00582A20[0], D_00582A24[0], D_00582990, D_00582A1C[0],
+        D_00582A38[0] = func_002FD9E0(D_00582A20[0], D_00582A24[0], (int *)D_00582990, D_00582A1C[0],
                                       D_00582A2E[0], D_00582A2F[0]);
         break;
     case 12:
-        D_00582A38[0] = func_002FDD20(D_00582A20[0], D_00582990, D_00582A1C[0], D_00582A2E[0],
+        D_00582A38[0] = func_002FDD20(D_00582A20[0], (int *)D_00582990, D_00582A1C[0], D_00582A2E[0],
                                       D_00582A2F[0]);
         break;
     case 13:
-        func_002FDCA0(D_00582A20[0], D_00582990, D_00582A1C[0], D_00582A2E[0], D_00582A33[0],
+        func_002FDCA0(D_00582A20[0], (int *)D_00582990, D_00582A1C[0], D_00582A2E[0], D_00582A33[0],
                       D_00582A2F[0]);
         break;
     case 3:

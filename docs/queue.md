@@ -102,7 +102,7 @@ Commit: `tools/commit_batch.sh build 167 "<what>" staging/tu_00250FD0.c staging/
 
 **(This sitting: no checkpoint here — round 1 is 165-170, see the head.)**
 
-### [ ] 169 | real build | promote tu_002F9D10, its remaining functions
+### [x] 169 | real build | promote tu_002F9D10, its remaining functions
 
 Needs: 167 and 170 ticked.
 

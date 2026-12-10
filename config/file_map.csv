@@ -597,7 +597,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0038F580,0x0038F590,.rodata,mwcc,HorseModel.c,low,1 unit-private items in monotone chain
 0x0038F590,0x0038F900,.rodata,mwcc,tu_002F3C20,low,7 unit-private items in monotone chain
 0x0038F900,0x0038F940,.rodata,mwcc,tu_002F5C40,low,1 unit-private items in monotone chain
-0x0038F940,0x00398070,.rodata,mwcc,tu_002F9D10,medium,9 unit-private items in monotone chain
+0x0038F940,0x0038FA30,.rodata,mwcc,tu_002F9D10,medium,9 unit-private items in monotone chain; end moved from 0x398070 to 0x38FA30 in batch 169 (the unit uses only 0x38F940-0x38FA2C: docs/notes/batch170.md)
+0x0038FA30,0x00398070,.rodata,mwcc,unknown_0038FA30,low,"split off in batch 169, owners open (was the tail of tu_002F9D10's row; D_0038FA30 / D_0038FA70 are pointed to from 0x396420, D_00397FE0 is read by tu_002F75C0.c and tu_0020ABD0.c: docs/notes/batch170.md)"
 0x00398070,0x00398410,.rodata,mwcc,tu_00300360,medium,batch 107: tu_00300360's .rodata (rows of the merged units joined)
 0x00398410,0x003985F0,.rodata,mwcc,tu_00310490,low,10 unit-private items in monotone chain
 0x003985F0,0x00398650,.rodata,mwcc,tu_00313FD0,low,4 unit-private items in monotone chain
@@ -653,7 +654,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C1A8,0x0039C207,.sdata,mwcc,ScenePreBattle.c,medium,7 unit-private items in monotone chain
 0x0039C207,0x0039C220,.sdata,mwcc,tu_002ED2E0,medium,7 unit-private items in monotone chain
 0x0039C220,0x0039C228,.sdata,mwcc,tu_002F3C20,low,2 unit-private items in monotone chain
-0x0039C228,0x0039C290,.sdata,mwcc,tu_002F9D10,medium,25 unit-private items in monotone chain
+0x0039C228,0x0039C288,.sdata,mwcc,tu_002F9D10,medium,25 unit-private items in monotone chain; end moved from 0x39C290 to 0x39C288 in batch 169 (its box templates end there: docs/notes/batch170.md)
+0x0039C288,0x0039C290,.sdata,mwcc,tu_00300360,low,"split off tu_002F9D10's row in batch 169: D_0039C288 (read by tu_00300360 func_00308910 and tu_0024EDC0 func_002500A0)"
 0x0039C290,0x0039C294,.sdata,mwcc,tu_0030D340,low,1 unit-private items in monotone chain
 0x0039C294,0x0039C2A0,.sdata,mwcc,tu_003126C0,low,2 unit-private items in monotone chain
 0x0039C2A0,0x0039C2A8,.sdata,mwcc,saveload.c,low,1 unit-private items in monotone chain

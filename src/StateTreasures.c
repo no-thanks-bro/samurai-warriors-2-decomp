@@ -29,6 +29,7 @@
 #include "SeManager.h"      /* func_00244890 */
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "SceneTitle.h"     /* func_002A6F90 */
+#include "tu_002F9D10.h"    /* func_002F9D10 */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad_rep, ready_4E5BCE, D_005EC5D8,
    func_0030C0C0 / 0x30C100 / 0x30C130, func_001BF590, func_0017BD10, func_001AD6D0,
@@ -98,7 +99,7 @@ void func_00352320(void *a, void *b, void *c, u8 cur);
 void func_0034E8B0(void *f, int page);
 int func_0034FA70(int k, u8 cur);
 /* other units (asm) */
-void func_002F9D10(int);            /* StateConfig.c has the same declaration */
+/* func_002F9D10: tu_002F9D10.h */
 void func_00318330(void *p);        /* StateConfig.c has the same declaration */
 
 /* this unit */

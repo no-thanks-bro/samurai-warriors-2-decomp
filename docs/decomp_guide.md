@@ -311,6 +311,7 @@ Shared declarations go to `include/`:
 | `include/tu_002F3C20.h` | (batch 163, new; tu_002F3C20.c includes it, includes `common.h` / `types.h`) the fog / effect-slot functions other units call: `int func_002F4F20(int k, QVec *, QVec *, f32 y)`, `func_002F5020(u32 k, int mode)`, `func_002F50B0(u32 id, int mode, f32 t)`, `func_002F5290`, `int func_002F5310`, `func_002F5340`, `func_002F53D0`, `func_002F5560(int c, void *b)`, `func_002F4DD0` (asm), `func_002F5690(int a, void *b, void *c, void *d)` (C since batch 164). effect.c, tu_0024EDC0.c, tu_00300360.c and tu_00332E20.c dropped their local copies |
 | `include/HorseModel.h` (batch 163) | now also `int func_002F3990(int)` (an **int** return: the callers pass it on without `andi`; the definition was `u8`), `func_002F39B0(int, ModelInst **)`, `func_002F3AD0` / `func_002F3BC0(ModelInst **)`, `func_002F3B40(void *o, int k)`, `func_002F3B80(Chara *)`; includes `types.h` / `model.h`. MotionManager.c, tu_001E2F60.c and tu_002EC250.c include it instead of local copies. `types.h` Chara got `void *f130` (0x130, the model resource object) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
+| `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -4969,6 +4970,44 @@ docs/notes/batch167.md)**
 - *promote.py knows only the `/* func: asm */` and `asm -- PARKED` placeholders*: a staging
   file with `/* func: asm -- not tried (...) */` is refused; write the reason on its own
   comment line first.
+
+**Large functions of tu_002F9D10, prototype warnings (batch 169; docs/notes/batch169.md)**
+- *A twin elsewhere in src/ first*: 0x2FDD20 is ScenePreBattle.c func_002DAAA0's kind switch,
+  0x2FB0F0 is tu_002BBF00.c func_002BCC40's slide (`s = (i == sel) ? 1.0f : 0.45f; a = 128.0f
+  * s; v = X0 + (q->x - X0) / 10.0f * (f32)(frame - i * 2); v = (q->x > v) ? v : q->x;`). Here
+  the original subtracts the negative start (`sub.s` with -296.0f: `q->x - -296.0f`, not
+  `296.0f + q->x`, which gives `add.s`).
+- *A byte of an int element, read through a cast* (0x2FD460: the list length in the low byte
+  of `l[26]`): `*(u8 *)&l[26]` keeps the offset in the `lbu`; a struct member or
+  `((u8 *)l)[0x68]` hoists `l + 0x68` into a register (91.8%).
+- *A constant written as a block local changes the schedule*: `int y0 = 0xBD;` and
+  `T2F9_SY(y0)` / `T2F9_SY(ti->h + y0)` instead of the literal (0x2FB0F0, 91.6% -> MATCH: with
+  the literal the y half of the XYZ word was scheduled first and the registers of the RGBAQ /
+  UV words moved). The same local in a sprite macro (`int y0 = y;`) swapped the operands of
+  the XYZ `or`s back (0x2FE570, 96.7% -> 98.8%).
+- *An expression written inline gets its own register; a named local takes another's*
+  (0x2FBC70: the bottom row's `sy + h - 8` / `sy + h` written out; a local for it took sy's
+  register, 97.8%).
+- *A u8 alpha that the original sign-extends* (`dsll32 / dsra32` before the `<< 24`): pass
+  `(int)a` to SCE_GS_SET_RGBAQ (0x2FE570, 78.9% -> 96.7%).
+- *A second loop counter for a later loop*: 0x2FE570's last loop as `for (j = 0; j < 4; j++)`
+  with its own `int j` (with the shared `i` the counter and the y IV swap s0 / s1).
+- *The loop guarded twice* (batch 62's form) and *the pack's entry table hoisted* (PB_ENT,
+  here `T2F9_ENT(b)`) together in 0x2FB0F0; a body-local `CpEnt *e = b->e` hoisted it before
+  the other invariant (`sel`), the cast form after it, as in the original.
+- *A packet pointer kept in a register*: 0x2FDD20's second sprite through `q = p[1]; q[4] =
+  ...` (the original keeps p[1] in a register; `p[1][k]` reloads it from the stack, 88.3%);
+  the locals declared `a, r, tt, p` give the original's 0x100 frame (another order 0xF0).
+- *Calls without a prototype* (`tools/mwcc_try.py`, batch 169): each compile also runs once
+  with `-requireprotos` (the code does not change on any of the 93 units) and prints
+  `WARNING: call without a prototype (MWCC -requireprotos): line N name, ...`; and
+  `WARNING: undefined symbol(s) no game symbol has ...`
+  for an undefined name that no game symbol in config/symbol_addrs.txt has (a typo). Warnings
+  never change the exit code; `tools/harness_all.py` lists them as `WARN <file> ...`,
+  `tools/verify.sh` shows the first five. `MWCC_TRY_NOPROTO=1` skips the extra compile. The
+  seven implicit calls it found got prototypes (StgTexture.h `func_001FD2A0`, sc_ctrl.h
+  `func_00185E20`, SecretsScene.h `func_001FA580` / `func_001FA5D0`, tu_0020ABD0.c, Stage.c,
+  SceneCharaSel.c, tu_0023C8C0.c through tu_001D5740.h); nothing moved.
 
 ## 7. VU0 functions: `include/vu0.h`
 

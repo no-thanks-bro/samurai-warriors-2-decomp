@@ -359,6 +359,75 @@ def compile_one(ccid, flags, src, outdir, extra):
     return obj, msg, cmd
 
 
+# ------------------------------------------------- calls without a prototype (batch 169)
+# MWCC compiles a call to an undeclared name silently as an implicit `int f()` call - also a
+# macro used above its #define (batch 170: `T2F9_PY(x)` became a `jal T2F9_PY`, and the miss
+# looked like register allocation). Two checks, both only print WARNING lines:
+#  - every object: undefined symbols that are neither splat labels (func_ / D_ / jtbl_ ...)
+#    nor names in config/symbol_addrs.txt - the real link would fail on them;
+#  - default and --data runs (not --variants): one more compile with -requireprotos (the
+#    objects of all 93 units were byte-identical with it, batch 169), which reports each call
+#    of a function that has no prototype in scope (an undeclared func_X also gets its float
+#    arguments promoted to double: guide section 3, `fptodp`). MWCC_TRY_NOPROTO=1 skips it.
+SPLAT_LABEL = re.compile(r"^(func|D|jtbl|L|B|lbl)_[0-9A-Fa-f]{6,8}$")
+_KNOWN = None
+
+
+def known_names():
+    """Names of config/symbol_addrs.txt (the named symbols the link knows)."""
+    global _KNOWN
+    if _KNOWN is None:
+        _KNOWN = set()
+        for line in open(os.path.join(ROOT, "config", "symbol_addrs.txt"), encoding="latin-1"):
+            m = re.match(r"\s*([A-Za-z_.$][\w.$]*)\s*=\s*0x", line)
+            if m:
+                _KNOWN.add(m.group(1))
+    return _KNOWN
+
+
+def unknown_undefined(obj):
+    """Undefined symbols of the object that no game symbol has (sorted names)."""
+    from elftools.elf.elffile import ELFFile
+    out = set()
+    with open(obj, "rb") as f:
+        for s in ELFFile(f).get_section_by_name(".symtab").iter_symbols():
+            if (s["st_shndx"] == "SHN_UNDEF" and s.name and not SPLAT_LABEL.match(s.name)
+                    and s.name not in known_names()):
+                out.add(s.name)
+    return sorted(out)
+
+
+def proto_check(ccid, flags, src, outdir, extra):
+    """Compile with -requireprotos; [(line, name)] of the calls MWCC finds without a prototype
+    (None if the compile failed for another reason - the main compile reports that)."""
+    if os.environ.get("MWCC_TRY_NOPROTO"):
+        return []
+    d = os.path.join(outdir, "requireprotos")
+    os.makedirs(d, exist_ok=True)
+    obj, msg, cmd = compile_one(ccid, flags + " -requireprotos", src, d, extra)
+    ls = msg.splitlines()
+    out = []
+    for i, l in enumerate(ls):
+        if not re.match(r"#\s+Error:", l) or i + 1 >= len(ls) or "no prototype" not in ls[i + 1]:
+            continue
+        m = re.match(r"#\s+(\d+): ", ls[i - 1]) if i else None
+        c = re.search(r"\^+", l)
+        name = ls[i - 1][c.start():c.end()] if m and c else "?"
+        out.append((int(m.group(1)) if m else 0, name.strip()))
+    if obj is None and not out:
+        return None
+    return out
+
+
+def print_warnings(protos, unknown, indent="  "):
+    if protos:
+        print("%sWARNING: call without a prototype (MWCC -requireprotos): %s" % (
+            indent, ", ".join("line %d %s" % p for p in protos[:12]) + (" ..." if len(protos) > 12 else "")))
+    if unknown:
+        print("%sWARNING: undefined symbol(s) no game symbol has - the link would fail (a macro used "
+              "above its #define? a missing declaration?): %s" % (indent, ", ".join(unknown)))
+
+
 # ----------------------------------------------------------------- output
 def disasm(w, va):
     try:
@@ -603,14 +672,17 @@ def run_variants(a):
             print("  %-*s COMPILE ERROR  %s" % (wid, vname, why))
             continue
         funcs = read_obj(obj)
+        unk = unknown_undefined(obj)
         if name not in funcs:
             print("  %-*s missing (no function %s in the object)" % (wid, vname, name))
+            print_warnings(None, unk, "    ")
             continue
         body, rels = funcs[name]
         comp = list(struct.unpack("<%dI" % (len(body) // 4), body))
         r = compare(orig0, comp, rels, addr, a.gp)
         print("  %-*s %-6s %3d bad  comp %3d  %5.1f%%%s" % (wid, vname, r["status"], r["bad"], len(comp), r["score"],
               ("  inconsistent: " + ",".join(r["inconsistent"])) if r["inconsistent"] else ""))
+        print_warnings(None, unk, "    ")
         if (a.diff or a.short) and not (a.short and r["status"] == "MATCH"):
             print_diff("%s [%s]" % (name, vname), addr, orig0, comp, r, only_bad=a.short)
         if best is None or r["score"] > best[1]:
@@ -633,13 +705,17 @@ def compile_check_only(a):
     c = resolve_ccs(a.cc)[0]
     outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_try_")
     os.makedirs(outdir, exist_ok=True)
-    obj, msg, cmd = compile_one(c, fl, src, outdir, extra)
+    with cf.ThreadPoolExecutor(max_workers=2) as ex:
+        fp = ex.submit(proto_check, c, fl, src, outdir, extra)
+        obj, msg, cmd = compile_one(c, fl, src, outdir, extra)
+        protos = fp.result()
     if obj is None:
         print("%-26s %-28s COMPILE ERROR" % (c, fl))
         print("  " + " ".join(cmd))
         print("  " + msg.strip().replace("\n", "\n  "))
         sys.exit(1)
     print("%-26s %-28s 0/0 match (no //@ functions: compile check only)" % (c, fl))
+    print_warnings(protos, unknown_undefined(obj))
     return 0
 
 
@@ -715,9 +791,12 @@ def main():
     combos = [(c, fl) for c in ccs for fl in flagsets]
     results = {}
     with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
+        # the prototype check (batch 169) runs once, for the first combination, beside the compiles
+        fproto = ex.submit(proto_check, combos[0][0], combos[0][1], src, outdir, extra)
         futs = {ex.submit(compile_one, c, fl, src, outdir, extra): (c, fl) for c, fl in combos}
         for fu in cf.as_completed(futs):
             results[futs[fu]] = fu.result()
+        protos = fproto.result()
 
     any_match = {n: False for n, _ in fns}
     data_bad = False
@@ -802,6 +881,8 @@ def main():
                     data_bad = True
             if msg.strip() and not a.quiet:
                 print("  [compiler output] " + msg.strip().replace("\n", "\n  "))
+        if (c, fl) == combos[0]:
+            print_warnings(protos, unknown_undefined(obj))
     if len(combos) > 1:
         best = max(t[0] for t in total)
         print("best: %d/%d by %s" % (best, len(fns), "; ".join("%s %s" % (c, fl) for m, c, fl in total if m == best)))

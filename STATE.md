@@ -102,7 +102,7 @@ complete. Current number (the line between the markers is rewritten by
 `tools/commit_batch.sh` after every real-build batch — do not edit it by hand):
 
 <!-- progress:begin -->
-**Progress: 43.818% of game code in matching C (970,624 / 2,215,120 bytes; 2995 / 4974 functions), 92 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 167 (2026-12-10).
+**Progress: 44.714% of game code in matching C (990,464 / 2,215,120 bytes; 3024 / 4974 functions), 93 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 169 (2026-12-10).
 <!-- progress:end -->
 
 Checked with `tools/verify.sh` by the main session at the checkpoint after batch 164

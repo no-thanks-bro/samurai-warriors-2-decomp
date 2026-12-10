@@ -224,6 +224,7 @@ void func_00353EC0(T20AE *e);
 
 void func_0020AC50(T20AE *e);
 int func_0020B440(T20AE *e);
+int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
 int func_0020B8A0(T20AE *e);
 void func_0020BBB0(T20AE *e);
 void func_0020BF40(T20AE *e);

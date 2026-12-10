@@ -26,6 +26,7 @@
 #include "Field.h"
 #include "vu0.h"
 #include "tu_0024EDC0.h"   /* func_00250F30 / func_00250F60 (batch 147) */
+#include "StgTexture.h"     /* func_001FD2A0 (batch 169) */
 
 /* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
 
