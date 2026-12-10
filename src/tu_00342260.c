@@ -15,9 +15,9 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR */
-#include "types.h"          /* QVec, Rec240 D_004C4130, Info64 D_004C7844, stg_cur, D_004E2DC0, D_004E2F70 */
+#include "types.h"          /* QVec, Rec240 D_004C4130, Info64 D_004C7844, stg_cur, D_004E2DC0, D_004E2F70, func_00106D10 */
 #include "tu_00342260.h"    /* this unit's functions other units call (batch 173) */
-#include "vu0.h"            /* vu0Normalize, vu0ScaleVector, vu0AddVector */
+#include "vu0.h"
 
 /* ---- data ---- */
 
@@ -29,7 +29,19 @@ typedef struct {
     u8 f3;
 } T342Stg;
 
+/* the screen layer's quads per kind (D_0039C2F0): two entries of 0x10 */
+typedef struct {
+    f32 size;           /* 0x0 half size of the quad */
+    u8 rgba[4];         /* 0x4 colour */
+    u8 pad8[8];
+} T342Ent;
+typedef struct {
+    T342Ent e[2];
+} T342Kind;
+
+extern T342Kind D_0036E800[];    /* .data per kind (func_003423D0) */
 extern QVec D_0036E8C0[];       /* .data stage direction vectors (Info64.f2 picks one) */
+extern u32 D_0036F330[4][4];   /* .data the ST words of the four corners */
 extern T342Stg D_0036F370[];    /* .data 0xA7 entries */
 extern u64 D_003689F0[];        /* .data TEX0 per texture id (effect.c) */
 extern int D_0039C3F0;          /* .sbss tu_00100DE0_gs_dma: odd field (tu_00234E40.c) */
@@ -75,16 +87,178 @@ static inline u64 *t342_ad(u64 *q, u64 d, u64 a) {
     return q + 2;
 }
 
+static inline u32 *t342_w2(u32 *p, u32 a, u32 b) {
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+
+/* a clip-space point outside -w..w on any axis (the second test as !(x <= w): c.le.s;
+   `w < x` gives c.lt.s / bc1f) */
+static inline int t342_out(QVec *v) {
+    f32 w = v->w;
+    if (v->x < -w || !(v->x <= w)) {
+        return 1;
+    }
+    if (v->y < -w || !(v->y <= w)) {
+        return 1;
+    }
+    if (v->z < -w || !(v->z <= w)) {
+        return 1;
+    }
+    return 0;
+}
+
 /* DMA packet write pointer at SPR 0x158 (as StgTexture.c / MotionManager.c) */
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
 #define SCE_GS_SET_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
 
-/* func_00342260: NON-MATCHING (91.2% (the address of the copied eye vector in $a1, not $a0)), best attempt in nonmatching/tu_00342260/func_00342260.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_00342260);
+/* the eye point (camera side + 0x1C0) as the ground point under it, moved 30000 along the
+   stage's direction; the source address in two steps (a two-definition local) so that &e is
+   formed after side is used and takes $a0 for the copy and the call (batch 173) */
+//@ func_00342260 0x342260
+void func_00342260(int side, QVec *out) {
+    QVec e;
+    QVec s;
+    QVec n;
+    int st;
+    u8 *p;
+    p = (u8 *)&D_004C4130[side];
+    p += 0x1C0;
+    vu0CopyVector(&e, p);
+    e.y = func_001FA700(&e);
+    st = stg_cur();
+    if (D_004DEAB0.f4310 == 2) {
+        st = 0x54;
+    } else if (D_004DEAB0.f4310 == 3) {
+        st = 0x55;
+    }
+    {
+        Info64 *r = &D_004C7844[0][st];
+        vu0Normalize(&n, &D_0036E8C0[r->f2]);
+    }
+    vu0ScaleVector(&s, &n, 30000.0f);
+    vu0AddVector(out, &e, &s);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_003423D0);
+/* the screen layer: two camera-facing quads (sizes / colours of kind D_0039C2F0) at the
+   ground point 30000 along the stage's direction (func_00342260's computation, here for
+   the current camera), as triangle strips; a vertex whose last three points include one
+   outside the clip volume gets the ADC bit. Locals declared from the highest frame slot
+   down; j, vq, tp, p, k declared in that order give their registers; `p += 12` in both
+   branches of the ADC store (batch 173) */
+//@ func_003423D0 0x3423D0
+void func_003423D0(void) {
+    QVec c;
+    QVec d;
+    QVec m[4];
+    QVec w[4];
+    QVec v[4];
+    QVec quad[2][4];
+    QVec t1;
+    QVec t2;
+    int xyz[4];
+    QVec e;
+    QVec s;
+    QVec n;
+        u8 *cam;
+        u32 bits;
+        int i;
+        int st;
+        int j;
+        QVec *vq;
+        u32 *tp;
+        u32 *p;
+        int k;
+    bits = 0;
+    cam = D_0039C4C0;
+    for (i = 0; i < 2; i++) {
+        f32 r = D_0036E800[D_0039C2F0].e[i].size;
+        f32 nr = -r;
+        quad[i][0].x = nr;
+        quad[i][0].y = nr;
+        quad[i][0].z = 0.0f;
+        quad[i][0].w = 1.0f;
+        quad[i][1].x = nr;
+        quad[i][1].y = r;
+        quad[i][1].z = 0.0f;
+        quad[i][1].w = 1.0f;
+        quad[i][2].x = r;
+        quad[i][2].y = nr;
+        quad[i][2].z = 0.0f;
+        quad[i][2].w = 1.0f;
+        quad[i][3].x = r;
+        quad[i][3].y = r;
+        quad[i][3].z = 0.0f;
+        quad[i][3].w = 1.0f;
+    }
+    vu0CopyVector(&e, cam + 0x1C0);
+    e.y = func_001FA700(&e);
+    st = stg_cur();
+    if (D_004DEAB0.f4310 == 2) {
+        st = 0x54;
+    } else if (D_004DEAB0.f4310 == 3) {
+        st = 0x55;
+    }
+    {
+        Info64 *r = &D_004C7844[0][st];
+        vu0Normalize(&n, &D_0036E8C0[r->f2]);
+    }
+    vu0ScaleVector(&s, &n, 30000.0f);
+    vu0AddVector(&c, &e, &s);
+    vu0UnitMatrix(m);
+    vu0SubVector(&d, (u8 *)D_0039C4C0 + 0x1D0, (u8 *)D_0039C4C0 + 0x1C0);
+    vu0OuterProduct(&m[0], &d, &D_00377170);
+    vu0OuterProduct(&m[1], &m[0], &d);
+    vu0Normalize(&m[0], &m[0]);
+    vu0Normalize(&m[1], &m[1]);
+    vu0Normalize(&m[2], &d);
+    vu0CopyVector(&m[3], &c);
+    vu0MulMatrix(w, cam + 0x100, m);
+    vu0MulMatrix(v, cam + 0xC0, m);
+    p = SPR(u32 *, 0x158);
+    for (j = 0; j < 2; j++) {
+        p = t342_w2(p, 0x1000000D, 0);
+        p = t342_w2(p, 0x13000000, 0x5000000D);
+        p = (u32 *)t342_ad((u64 *)p, 0x302E400000008004, 0x412);
+        vq = quad[j];
+        tp = D_0036F330[0];
+        for (k = 0; k < 4; k++) {
+            f32 q = 1.0f;
+            vu0ApplyMatrix(&t1, w, vq);
+            vu0DivVector(&t1, &t1, t1.w);
+            vu0FTOI4Vector(xyz, &t1);
+            vu0ApplyMatrix(&t2, v, vq);
+            if (t342_out(&t2)) {
+                bits |= 1;
+            }
+            p[0] = tp[0];
+            p[1] = tp[1];
+            p[2] = *(u32 *)&q;
+            p[3] = 0;
+            p[4] = D_0036E800[D_0039C2F0].e[j].rgba[0];
+            p[5] = D_0036E800[D_0039C2F0].e[j].rgba[1];
+            p[6] = D_0036E800[D_0039C2F0].e[j].rgba[2];
+            p[7] = D_0036E800[D_0039C2F0].e[j].rgba[3];
+            p[8] = xyz[0];
+            p[9] = xyz[1];
+            p[10] = xyz[2];
+                        if (bits & 7) {
+                            p[11] = -1;
+                            p += 12;
+                        } else {
+                            p[11] = 0;
+                            p += 12;
+                        }
+            bits <<= 1;
+            vq++;
+            tp += 4;
+        }
+    }
+    SPR(u32 *, 0x158) = p;
+}
 
 //@ func_00342A70 0x342A70
 void func_00342A70(int k) {
@@ -96,7 +270,90 @@ void func_00342A80(void) {
     D_0039C2F0 = 6;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_00342A90);
+/* the layer without the z test: z writes masked, three sprite passes (func_00343290) around
+   func_003423D0 drawn into the work frame (func_00343150 / func_003431D0), z writes back on */
+//@ func_00342A90 0x342A90
+void func_00342A90(void) {
+    u64 *q;
+    PKTDMA(0x10000004, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000004);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008003;
+    q[1] = 0xE;
+    q[2] = SCE_GS_SET_ZBUF(func_00100FB0(), 0x3A, 1);
+    q[3] = 0x4E;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x30003;
+    q[7] = 0x47;
+    SPR(u64 *, 0x158) = q + 8;
+    func_00343290(0x146, 0, 0x700, 0x790, 0x900, 0x870, 0, 0, 0, 0);
+    PKTDMA(0x10000004, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000004);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008003;
+    q[1] = 0xE;
+    q[2] = D_003689F0[0];
+    q[3] = 6;
+    q[4] = 0x48;
+    q[5] = 0x42;
+    q[6] = 0x7000D;
+    q[7] = 0x47;
+    SPR(u64 *, 0x158) = q + 8;
+    func_003423D0();
+    SPR(u32 *, 0x158) = func_00343150(SPR(u32 *, 0x158));
+    PKTDMA(0x10000004, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000004);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008003;
+    q[1] = 0xE;
+    q[2] = (u64)func_00106D10(0x200) << 26 | 0x20800 | (u64)func_00106D10(0xE0) << 30 | 0x400000000;
+    q[3] = 6;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x30003;
+    q[7] = 0x47;
+    SPR(u64 *, 0x158) = q + 8;
+    func_00343290(0x116, 0x80, 0x7C0, 0x7C0, 0x840, 0x840, 0, 0, 0x200, 0xE0);
+    PKTDMA(0x10000003, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000003);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008002;
+    q[1] = 0xE;
+    q[2] = 0x44;
+    q[3] = 0x42;
+    q[4] = 0x3000D;
+    q[5] = 0x47;
+    SPR(u64 *, 0x158) = q + 6;
+    SPR(u32 *, 0x158) = func_003431D0(SPR(u32 *, 0x158));
+    PKTDMA(0x10000002, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000002);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008001;
+    q[1] = 0xE;
+    q[2] = (u64)func_00106D10(0x80) << 26 | 0x9320 | (u64)func_00106D10(0x80) << 30 | 0x400000000;
+    q[3] = 6;
+    SPR(u64 *, 0x158) = q + 4;
+    func_00343290(0x156, 0x80, 0x700, 0x790, 0x900, 0x870, 0, 0, 0x80, 0x80);
+    PKTDMA(0x10000004, 0);
+    PKT32(0x13000000);
+    PKT32(0x50000004);
+    q = SPR(u64 *, 0x158);
+    q[0] = 0x1000000000008003;
+    q[1] = 0xE;
+    q[2] = SCE_GS_SET_ZBUF(func_00100FB0(), 0x3A, 0);
+    q[3] = 0x4E;
+    q[4] = 0x44;
+    q[5] = 0x42;
+    q[6] = 0x5000B;
+    q[7] = 0x47;
+    SPR(u64 *, 0x158) = q + 8;
+}
 
 /* the layer with the z buffer: alpha / TEX0 / z test set, func_003423D0, then restored */
 //@ func_00342FA0 0x342FA0

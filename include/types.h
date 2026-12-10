@@ -965,6 +965,7 @@ void func_00352660(void);                   /* tu_00352660, asm (StateConfig.c) 
 void func_001A6FD0(void);                   /* tu_001A1EB0, asm (StateDemo.c) */
 int func_001A4460(void);                    /* tu_001A1EB0 (C since batch 152); StatePostBattle tests the result (StateBattle.c ignores it) */
 void func_00105670(u64 *p);                 /* GS packet, tu_00105100, asm (RelayCamera.c) */
+int func_00106D10(int n);                   /* log2 of n rounded up (texture sizes), tu_00106C10_gs, asm (tu_00234E40.c, tu_00342260.c; batch 173) */
 /* batch 77 (SceneCharaSel.c 0x2AB6A0; moved from the other units' local copies) */
 extern u8 D_0038C9F0[];                     /* another unit's .rodata: square tables, strides 3 and 14 (ModelSugo6.c, PartsSugo6.c) */
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD7E0, asm (ScenePreBattle.c) */

@@ -23,6 +23,7 @@
 #include "tu_0017BFE0.h"    /* func_0017C020, func_0017C170 */
 #include "tu_001F2180.h"    /* func_001F5A90 */
 #include "tu_00343F40.h"    /* this unit's functions other units call (batch 173) */
+#include "MiniMap.h"        /* func_00219AA0 */
 
 /* ---- types ---- */
 
@@ -375,8 +376,112 @@ void func_003449B0(void) {
     }
 }
 
-/* func_00344C00: NON-MATCHING (85.0% (parameter registers; the player record as a second IV)), best attempt in nonmatching/tu_00343F40/func_00344C00.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00343F40", func_00344C00);
+/* a mini-map marker record (12 per map, 0x1C bytes) and the map object of D_0058DBA0
+   (0x290 per map; MiniMap.c's map objects, here as the marker list and two bytes) */
+typedef struct {
+    int f0;
+    int f4;
+    int f8;
+    int fC;
+    f32 f10;
+    f32 f14;
+    int f18;
+} T343MRec;
+typedef struct {
+    u8 pad0[0x10];
+    T343MRec r[12];
+    u8 pad160[0x280 - 0x160];
+    u8 f280;
+    u8 pad281[2];
+    u8 f283;
+    u8 pad284[0x290 - 0x284];
+} T343Map;
+
+/* map k: put a marker at x (the free record, or the oldest); the record pointers and the
+   oldest counter are set up before the test of `on` (the original computes them before
+   the second map's `D_004E2F70 & 2` test: called with on = that test, batch 173) */
+static inline void t343_mark(int k, f32 x, int on) {
+    T343Map *b = &((T343Map *)D_0058DBA0)[k];
+    T343MRec *r = ((T343Map *)D_0058DBA0)[k].r;
+    T343MRec *best = NULL;
+    int i;
+    int min = 0xF0;
+    if (on) {
+        for (i = 0; i < 12; i++, r++) {
+            if (r->f0 == 0) {
+                best = r;
+                break;
+            }
+            if (r->f0 < min) {
+                min = r->f0;
+                best = r;
+            }
+        }
+        if (best) {
+            best->f0 = 0xF0;
+            best->f10 = x;
+            best->f14 = 63500.0f;
+            best->f4 = 0;
+            best->f8 = 0;
+            best->fC = 0;
+            if (((T343Map *)D_0058DBA0)[k].f283 & 1) {
+                b->f280 = 0xF0;
+                func_00219AA0(k, 0);
+            } else if (b->f280 > 0) {
+                b->f280 = 0xF0;
+            }
+        }
+    }
+}
+
+/* mode 3 / 4: at t == 0 the message (0x28, both players 0x29) and the markers, then each
+   player's count raised to a share of 100 by the height of its unit (51000..63000). i
+   declared before k (their registers), the player record read before the height and
+   indexed through `(int)i` (recomputed each pass, as the original) - batch 173 */
+//@ func_00344C00 0x344C00
+void func_00344C00(int two, int t, int msg) {
+        u32 i;
+        int id;
+        u32 n;
+        u32 v;
+        f32 y;
+        u32 k;
+    if (t == 0) {
+        if (two) {
+            id = 0x29;
+            t343_mark(0, 67500.0f, 1);
+            t343_mark(1, 67500.0f, D_004E2F70[0] & 2);
+        } else {
+            id = 0x28;
+        }
+        func_00344250(id, msg);
+        t343_mark(0, 52500.0f, 1);
+        t343_mark(1, 52500.0f, D_004E2F70[0] & 2);
+        D_004E5BE0.unit[0].f84 |= 1;
+        if (two) {
+            D_004E5BE0.unit[1].f84 |= 1;
+        }
+    }
+    if (t < 1800) {
+        n = two ? 2 : 1;
+        for (i = 0; i < n; i++) {
+                        v = *(u32 *)&D_004DEAB0.pl[(int)i].f04;
+                        y = (*(f32 **)&D_004E5BE0.e[i].data[0x14])[0x12];
+            if (!(y < 63000.0f)) {
+                k = 100;
+            }
+            if (51000.0f <= y && y <= 63000.0f) {
+                k = 100.0f * (y - 51000.0f) / 12000.0f;
+                k = k < v ? v : k;
+            } else if (y < 51000.0f) {
+                k = v;
+            }
+            if (k - v != 0) {
+                func_00346390(i, k - v);
+            }
+        }
+    }
+}
 
 //@ func_00345150 0x345150
 void func_00345150(void) {
