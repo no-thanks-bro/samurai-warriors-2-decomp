@@ -310,6 +310,7 @@ Shared declarations go to `include/`:
 | `include/Weapon.h` | (batch 83, new; Weapon.c includes it) `func_0016BEF0` / `func_0016BF20` (MotionManager.c), `int func_0016BFF0(int k, int wait)` / `int func_0016C0A0(int k, int fmt, int area)` (SceneTitle.c had `void` copies; it ignores the results - same code). Also batch 83, `ModelManager.h` now includes `model.h` and has `MDL_NUM_SLOTS`, `extern Model D_00515060[]`, `func_001C50C0` / `func_001C5200` / `ModelInst *func_001C5A30` / `ModelInst2 *func_001C5A80` (moved from ModelManager.c's own list; Weapon.c) |
 | `include/tu_002F3C20.h` | (batch 163, new; tu_002F3C20.c includes it, includes `common.h` / `types.h`) the fog / effect-slot functions other units call: `int func_002F4F20(int k, QVec *, QVec *, f32 y)`, `func_002F5020(u32 k, int mode)`, `func_002F50B0(u32 id, int mode, f32 t)`, `func_002F5290`, `int func_002F5310`, `func_002F5340`, `func_002F53D0`, `func_002F5560(int c, void *b)`, `func_002F4DD0` (asm), `func_002F5690(int a, void *b, void *c, void *d)` (C since batch 164). effect.c, tu_0024EDC0.c, tu_00300360.c and tu_00332E20.c dropped their local copies |
 | `include/HorseModel.h` (batch 163) | now also `int func_002F3990(int)` (an **int** return: the callers pass it on without `andi`; the definition was `u8`), `func_002F39B0(int, ModelInst **)`, `func_002F3AD0` / `func_002F3BC0(ModelInst **)`, `func_002F3B40(void *o, int k)`, `func_002F3B80(Chara *)`; includes `types.h` / `model.h`. MotionManager.c, tu_001E2F60.c and tu_002EC250.c include it instead of local copies. `types.h` Chara got `void *f130` (0x130, the model resource object) |
+| `include/tu_002ED2E0.h` | (batch 171, new; tu_002ED2E0.c, StateShop.c, SceneMugenSel.c include it) the shop / item-list page functions: `func_002ED2E0(int)` (asm), `func_002EED40` / `EE00` / `F4D0` (CpBuf *, ...), `func_002F1470`, `func_002F1920` (asm, StateShop.c's types), `func_002F1E40`, `func_002F2240`, `func_002F26A0` / `28E0` / `32D0` / `3540`, `func_002F2AC0` (asm); the record types are opaque `struct T2EDItem / T2EDEnt / T2EDRec` (StateShop.c casts its arrays at the four calls). Batch 171 also: `font.h` `D_0047C0B8[]` (PartsSugo6.c, tu_002BBF00.c dropped their copies), `types.h` `u16 func_0019D340 / 0019D310(int)` and the six window / text helpers `func_0030B420`, `0030C1B0`, `0030C330`, `0030CD00`, `0030EE30`, `0030F700` (ScenePreBattle.c, SceneMugenSel.c, tu_002BBF00.c, tu_002F9D10.c dropped their copies). Kept local: `func_0031B090` (u8 / int), `func_00317C40 / 7F30` (pointers / ints), `func_001B4EF0` (a Lerp type per unit) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 
@@ -5008,6 +5009,44 @@ docs/notes/batch167.md)**
   seven implicit calls it found got prototypes (StgTexture.h `func_001FD2A0`, sc_ctrl.h
   `func_00185E20`, SecretsScene.h `func_001FA580` / `func_001FA5D0`, tu_0020ABD0.c, Stage.c,
   SceneCharaSel.c, tu_0023C8C0.c through tu_001D5740.h); nothing moved.
+
+**tu_002ED2E0 promoted, the large functions of tu_00250FD0 (batch 171; docs/notes/batch171.md)**
+- *A u16 table word converted to float*: `(f32)(int)r[0]` gives the plain `mtc1; cvt.s.w`; a
+  bare `(f32)` of the u16 gives the unsigned-conversion branch (0x2515F0 / 0x251A80).
+- *A loaded value times a constant, the two registers swapped* (`lwc1 $f1, h; lui 0.3 ->
+  $f0; mul.s $f12, $f0, $f1`; ours had the load in $f0): read the value into a float local
+  first, `f32 hy = c->f114->f80.y; f32 base = 0.3f * hy;` (0x251A80 MATCH, 0x252FC0 94.8 ->
+  97.0%). `y * 0.3f`, a statement instead of an initialiser or a local declared before the
+  buffer pointer did not do it.
+- *A float constant used twice in another register* (0x252FC0 case 1: the original's 1.0 of
+  `r = 1.0f - k; sc = 1.0f + r;` in $f3, ours $f1): it interferes with the 30.0 of
+  `h = base - 30.0f * r` only when h is computed before `sc = 1.0f + r` (order k, r, h, al,
+  sc: MATCH).
+- *A static callee keeps FPU registers live too*: 0x251A80 keeps x, y and five constants in
+  $f0..$f12 across its two calls of func_00251560; with the callee global they went to
+  $f20..$f24 with spills (29 -> 48% from `static` alone). The rule of batch 80 / 81 holds for
+  float registers.
+- *An address with a constant member offset*: write `&b->item[i].c[j]` in full - a local
+  `it = &b->item[i]` folds the member offset into the base (0x2515F0, 74.8%); in an else
+  branch's clearing loop take `q = &b->item[i].c[j]` too (a direct member store recomputes and
+  spills the base).
+- *The rgbaq inside the loop, not a `col` local before it*: a hoisted invariant is numbered
+  after the loop counter (0x251A80: col in t7, j in t6 only with the expression in the loop).
+- *A `y` volatile read for the first XYZ word* (the original loads y, z, x there; the last word
+  plain z, y, x): `SCE_GS_SET_XYZ(p.x, *(volatile int *)&p.y, p.z)` (0x252FC0, 78 -> 89.8%).
+- *An update after the FTOI4*: `x0 = x0 + 64.0f * sc;` written after `vu0FTOI4Vector`; before
+  it MWCC CSEs the two `64 * sc` (mul.s + add.s where the original has two madd.s).
+- *The camera ApplyMatrix with `tp = &t`* (0x205150): with `&t` MWCC forms the matrix pointer
+  first (a0) and &t in v1; a pointer local assigned just before gives the original's order.
+- *A product in steps*: `col = t.z - cam.y; col = col * cam.x;` keeps the difference as the
+  first operand of the `mul.s`; one expression gives it swapped (either source order).
+- *Packet fields read into locals before the first store* (0x2FF940, the chosen button: four
+  `%hi/%lo` bases, all four loads before the RGBAQ store): `int h = e.h; int v = e.v; int x =
+  e.x; int y = e.y;` then the stores, y scaled at the XYZ words. A u8 index (`s[0]`) read once
+  after the packet call (`k = s[0]` in the macro); with `D_0038F9E0[s[0]].f` each field
+  rereads s[0] after the u64 stores.
+- Parked with these leads: 0x205150 96.2% (three float registers in another order), 0x2FF940
+  83.1% (the field read order of its loop's packets).
 
 ## 7. VU0 functions: `include/vu0.h`
 

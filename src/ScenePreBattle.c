@@ -356,11 +356,8 @@ void func_001056F0(u64 *p);
 /* func_001ADFA0: types.h (batch 77) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 /* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
-int func_0030C1B0(void *o);
 void func_0030C160(void *o);                    /* tu_0030C0C0 (asm): the blink object's reset */
 void func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n);  /* ... its parameters */
-void func_0030CD00(int x, int y, int w, int h, int z, u8 a);
-void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);
 /* func_0030B610: types.h (batch 71) */
 /* func_00310BC0: types.h (batch 83) */
 int func_00311B60(int ch, int i);
@@ -390,15 +387,14 @@ typedef struct {
 static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in this unit (batch 81) */
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_0019D260: types.h (batch 71) */
-void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);
+/* func_0030B420, func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
 char *func_0019D370(int ch);
 void func_001A5660(int ch);
 void func_001A5740(int ch);
 void func_001A5820(int ch);
 void func_001A5900(int ch);
 /* func_003238C0: types.h (batch 71) */
-u16 func_0019D340(int i);       /* tu_0019D310 (asm): lhu of UBaseRec 0x1A4 + i (f0 / f2) */
-u16 func_0019D310(int i);
+/* func_0019D340 / 0x19D310: types.h (batch 171) */
 void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_00315070 (asm) */
 void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);  /* tu_00315390 (asm) */
 void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);  /* tu_001AD7E0 (asm) */

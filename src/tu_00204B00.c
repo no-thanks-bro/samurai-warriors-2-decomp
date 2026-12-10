@@ -12,7 +12,7 @@
    (bit array at SPR 0x1E0).
 
    Status (batch 167): 32 of 34 match; parked in nonmatching/tu_00204B00/:
-   func_00204C50 98.0%; func_00205150 (0x7E0, VU0) not tried.
+   func_00204C50 98.0%; func_00205150 96.2% (batch 171: three float registers).
    func_002075F0 matches only with `#pragma opt_strength_reduction off` (the pragma sweep).
 
    Data: .bss D_00583570 (0xEA0, two T204List, cleared by func_00208180) is this unit's
@@ -287,7 +287,7 @@ int func_002050E0(Obj70 *o, f32 f)
     return 0;
 }
 
-/* func_00205150 (0x7E0, VU0): not tried yet - the second list o2 / f2 drawn as sprites */
+/* func_00205150: NON-MATCHING (96.2%, three float registers numbered in another order), best attempt in nonmatching/tu_00204B00/func_00205150.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00204B00", func_00205150);
 
 //@ func_00205930 0x205930

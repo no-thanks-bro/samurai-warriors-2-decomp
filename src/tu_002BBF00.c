@@ -153,7 +153,7 @@ extern TbLerp D_005C4AD0;
 extern TbLerp D_005C4AF8;
 extern TbLerp D_005C4CD8;       /* .bss interpolator (func_002BFA60) */
 extern char *D_003814F0[];      /* .rodata stage name table (by Info64.f04) */
-extern int D_0047C0B8[];        /* .bss font.c's state: text alignment (font.c reads FontState) */
+/* D_0047C0B8: font.h (batch 171) */
 extern int D_0036CD40[];        /* .data template (func_002BD6C0) */
 extern int D_0036CD70[];        /* .data template (func_002BD6C0) */
 extern int D_0036CBC0[][4][2];  /* .data positions, 4 per kind (func_002C0190) */
@@ -172,9 +172,7 @@ void func_002CA5A0(int a, u8 r0, u8 r1, int p);
 void func_002CAA70(int a, u8 r0, u8 r1, int p);
 void func_002CAFD0(int a, u8 r0, u8 r1, int p);
 /* func_002D6F20, func_002D0970, func_002D0070: ScenePreBattle.h (batch 129) */
-int func_0030C1B0(void *o);                                     /* (asm; ScenePreBattle.c) */
-void func_0030CD00(int x, int y, int w, int h, int z, u8 a);    /* (asm; ScenePreBattle.c) */
-void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);  /* (asm; ScenePreBattle.c) */
+/* func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
 void func_0030C740(int x, int y, int w, int h, int z, int a);   /* tu_0030C0C0 (asm): cursor bar */
 void func_0031B040(int a, int y, int b, int c, int d);          /* (asm; ScenePreBattle.c) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */

@@ -1,8 +1,7 @@
 /* tu_00250FD0: written from scratch in staging (batch 166), promoted in batch 167. The file map's row
    0x250FD0-0x254C10 (30 functions); boundary: docs/notes/batch166.md, "Unit boundary".
-   Status (batch 167): 22 of 30 match; 5 parked (nonmatching/tu_00250FD0/: 0x252270,
-   0x254090, 0x254440, 0x254940, 0x254AB0); the three large ones (0x2515F0, 0x251A80,
-   0x252FC0) not started.
+   Status (batch 171): 25 of 30 match (batch 171: 0x2515F0, 0x251A80, 0x252FC0); 5 parked
+   (nonmatching/tu_00250FD0/: 0x252270, 0x254090, 0x254440, 0x254940, 0x254AB0).
 
    The battle HUD's floating markers, drawn into the per-frame packet buffers
    D_00583100.buf[2] (= D_005833E0[SPR 0x150] for the frame being built; T250Buf):
@@ -192,7 +191,8 @@ int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32
 /* ---- this unit's functions ---- */
 
 int func_00250FD0(int k, QVec *out, Chara *c, f32 h);
-int func_00251560(int a, int b);
+static int func_00251560(int a, int b);    /* static (batch 171): its one caller, func_00251A80,
+                                               keeps x / y and five constants in $f0..$f12 across it */
 void func_002515F0(int i, T250St *s, T250Buf *b);
 int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b);
 void func_002520D0(int k, int i, T250St *s, T250Buf *b);
@@ -374,7 +374,7 @@ void func_002513E0(int ch, int kind, int lv) {
 
 /* the alpha of an item name at frame a of its 120, starting at frame b */
 //@ func_00251560 0x251560
-int func_00251560(int a, int b) {
+static int func_00251560(int a, int b) {
     if (a < b) {
         return 0;
     }
@@ -387,9 +387,192 @@ int func_00251560(int a, int b) {
     return (a - b) * 128 / 18;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_002515F0);
+/* the texture coordinates of item i's name: a[2] / b[5] glyphs of its kind, c[4] of its level */
+#define T250_GLYPH(q, g) \
+    { \
+        u16 *r = D_0036C3B0[g]; \
+        u = (f32)(int)r[0] / 512.0f; \
+        v = (f32)(int)r[1] / 256.0f; \
+        (q)->uv0 = T250_ST(u, v); \
+        u = (f32)(r[0] + r[2]) / 512.0f; \
+        if ((g) < 0xD) { \
+            v = (f32)(r[1] + 0x10) / 256.0f; \
+        } else { \
+            v = (f32)(r[1] + 0x14) / 256.0f; \
+        } \
+        (q)->uv1 = T250_ST(u, v); \
+    }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00251A80);
+//@ func_002515F0 0x2515f0
+void func_002515F0(int i, T250St *s, T250Buf *b) {
+    f32 u;
+    f32 v;
+    int j;
+    int g;
+    T250Quad *q;
+    int kind = s->kind[i];
+    int lv = s->lv[i];
+    for (j = 0; j < 2; j++) {
+        g = D_0036C480[kind][j];
+        q = &b->item[i].a[j];
+        q->hdr[3] = func_00107040(D_004E3070[0], D_0036C460[kind] + 0x3EE3);
+        if (g < 0x1C) {
+            T250_GLYPH(q, g);
+        } else {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+    for (j = 0; j < 5; j++) {
+        g = D_0036C480[kind][j + 2];
+        q = &b->item[i].b[j];
+        q->hdr[3] = func_00107040(D_004E3070[0], D_0036C460[kind] + 0x3EE3);
+        if (g < 0x1C) {
+            T250_GLYPH(q, g);
+        } else {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+    if (lv < 6) {
+        for (j = 0; j < 4; j++) {
+            g = D_0036C550[lv][j];
+            q = &b->item[i].c[j];
+            q->hdr[3] = func_00107040(D_004E3070[0], 0x3EE5);
+            T250_GLYPH(q, g);
+        }
+    } else {
+        for (j = 0; j < 4; j++) {
+            q = &b->item[i].c[j];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+}
+
+/* item i's name in view k over character c: a[2] (the kind's glyphs; glyph 0x19 drawn 1.4
+   times as large) from x = -46 / -50 / -40 by kind, then b[5] from x = 10 (0 for kinds
+   0x17-0x1A; 18 lower for other kinds) and c[4] (the level) after b; it rises 100 in over its
+   first 48 frames and fades in / out with func_00251560 (batch 171) */
+//@ func_00251A80 0x251a80
+int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b) {
+    u8 kind = s->kind[i];
+    int lv = s->lv[i];
+    int tm = s->time[i];
+    f32 y0 = c->f114->f80.y;
+    f32 h = 0.3f * y0;
+    int al;
+    int j;
+    int g;
+    T250Quad *q;
+    f32 x;
+    f32 y;
+    f32 sc;
+    f32 wd;
+    QVec w;
+    QVec v;
+    T250IVec p0;
+    T250IVec p1;
+    T250IVec p2;
+    T250IVec p3;
+    T250IVec p4;
+    T250IVec p5;
+    if (tm < 48) {
+        h = h - 100.0f + 100.0f * (f32)tm / 48.0f;
+    }
+    if (!func_00250FD0(k, &w, c, h)) {
+        return 0;
+    }
+    if (kind >= 0x10 && kind < 0x17) {
+        x = -46.0f;
+    } else if (kind >= 0x17 && kind < 0x1B) {
+        x = -50.0f;
+    } else {
+        x = -40.0f;
+    }
+    y = -30.0f;
+    al = func_00251560(tm, 6);
+    for (j = 0; j < 2; j++) {
+        q = &b->item[i].a[j];
+        g = D_0036C480[kind][j];
+        if (g == 0x19) {
+            sc = 1.4f;
+        } else {
+            sc = 1.0f;
+        }
+        if (g < 0x1C) {
+            u16 *r = D_0036C3B0[g];
+            vu0CopyVector(&v, &w);
+            v.x = v.x + x;
+            v.y = v.y + 1.1666666f * (0.5f * y);
+            vu0FTOI4Vector(&p0, &v);
+            v.y = v.y + 1.1666666f * 10.0f * sc;
+            p0.z >>= 4;
+            q->xyz0 = SCE_GS_SET_XYZ(p0.x, p0.y, p0.z);
+            wd = (f32)(int)r[2] * sc;
+            v.x = v.x + wd;
+            x = x + wd;
+            vu0FTOI4Vector(&p1, &v);
+            p1.z >>= 4;
+            q->xyz1 = SCE_GS_SET_XYZ(p1.x, p1.y, p1.z);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+        }
+    }
+    x = 10.0f;
+    if (kind >= 0x10 && kind < 0x17) {
+        y = -30.0f;
+    } else if (kind >= 0x17 && kind < 0x1B) {
+        x = 0.0f;
+    } else {
+        y = -12.0f;
+    }
+    al = func_00251560(tm, 0x12);
+    for (j = 0; j < 5; j++) {
+        q = &b->item[i].b[j];
+        g = D_0036C480[kind][j + 2];
+        if (g < 0x1C) {
+            u16 *r = D_0036C3B0[g];
+            vu0CopyVector(&v, &w);
+            v.x = v.x + x;
+            v.y = v.y + 1.1666666f * (0.5f * y);
+            vu0FTOI4Vector(&p2, &v);
+            v.y = v.y + 1.1666666f * 10.0f;
+            p2.z >>= 4;
+            q->xyz0 = SCE_GS_SET_XYZ(p2.x, p2.y, p2.z);
+            wd = (f32)(int)r[2];
+            v.x = v.x + wd;
+            x = x + wd;
+            vu0FTOI4Vector(&p3, &v);
+            p3.z >>= 4;
+            q->xyz1 = SCE_GS_SET_XYZ(p3.x, p3.y, p3.z);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+        }
+    }
+    if (lv < 6) {
+        for (j = 0; j < 4; j++) {
+            q = &b->item[i].c[j];
+            g = D_0036C550[lv][j];
+            if (g < 0x1C) {
+                u16 *r = D_0036C3B0[g];
+                vu0CopyVector(&v, &w);
+                v.x = v.x + x;
+                v.y = v.y + 1.1666666f * (0.5f * y);
+                vu0FTOI4Vector(&p4, &v);
+                v.y = v.y + 1.1666666f * 10.0f;
+                p4.z >>= 4;
+                q->xyz0 = SCE_GS_SET_XYZ(p4.x, p4.y, p4.z);
+                wd = (f32)(int)r[2];
+                v.x = v.x + wd;
+                x = x + wd;
+                vu0FTOI4Vector(&p5, &v);
+                p5.z >>= 4;
+                q->xyz1 = SCE_GS_SET_XYZ(p5.x, p5.y, p5.z);
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+            }
+        }
+    }
+    return 1;
+}
 
 /* one item name per frame: set up on its first two frames, then drawn; cleared when the
    player is off screen or after 120 frames */
@@ -673,7 +856,99 @@ void func_00252D60(int i, u8 ch, u8 t) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00252FC0);
+/* requests 3 / 4: the two-part banner over character c (f = 1: q[3] / q[4], 168 wide; f = 0:
+   q[5] / q[6], 144 wide), grown in over its first 20 frames, rising, faded out after 80.
+   Batch 171: the head's float local hy (the original loads the height before the 0.3), the
+   y of three XYZ words read through a volatile pointer, x0's update after the FTOI4 */
+//@ func_00252FC0 0x252fc0
+int func_00252FC0(int i, Chara *c, int t, int f) {
+    T250Buf *b = D_005833E0[SPR(int, 0x150)];
+    f32 hy = c->f114->f80.y;
+    f32 base = 0.3f * hy;
+    f32 sc;
+    f32 h;
+    f32 r;
+    int al;
+    f32 x0;
+    f32 y0;
+    f32 ht;
+    f32 wd;
+    T250Quad *q;
+    QVec w;
+    QVec v;
+    T250IVec p0;
+    T250IVec p1;
+    T250IVec p2;
+    T250IVec p3;
+    if (t < 20) {
+        f32 k = (f32)t / 20.0f;
+        r = 1.0f - k;
+        h = base - 30.0f * r;
+        al = 128.0f * k;
+        sc = 1.0f + r;
+    } else if (t < 80) {
+        r = (f32)(t - 20) / 60.0f;
+        h = base + 6.0f * r;
+        al = 0x80;
+        sc = 1.0f;
+    } else {
+        r = (f32)(t - 80) / 20.0f;
+        h = base + 6.0f + 6.0f * r;
+        sc = 1.0f;
+        al = 128.0f * (sc - r);
+    }
+    if (!func_00250FD0(i, &w, c, h)) {
+        return 0;
+    }
+    if (f) {
+        wd = 168.0f * sc;
+    } else {
+        wd = 144.0f * sc;
+    }
+    ht = 32.0f * sc;
+    x0 = 0.5f * -wd;
+    y0 = 0.5f * -ht;
+    if (f) {
+        q = &b->side[i].q[3];
+    } else {
+        q = &b->side[i].q[5];
+    }
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    vu0CopyVector(&v, &w);
+    v.x = v.x + x0;
+    v.y = v.y + 1.1666666f * (0.5f * y0);
+    vu0FTOI4Vector(&p0, &v);
+    p0.z >>= 4;
+    q->xyz0 = SCE_GS_SET_XYZ(p0.x, *(volatile int *)&p0.y, p0.z);
+    v.x = v.x + 64.0f * sc;
+    v.y = v.y + 1.1666666f * (0.5f * ht);
+    vu0FTOI4Vector(&p1, &v);
+    x0 = x0 + 64.0f * sc;
+    p1.z >>= 4;
+    q->xyz1 = SCE_GS_SET_XYZ(p1.x, *(volatile int *)&p1.y, p1.z);
+    if (f) {
+        q = &b->side[i].q[4];
+    } else {
+        q = &b->side[i].q[6];
+    }
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, al, 0x3F800000);
+    vu0CopyVector(&v, &w);
+    v.x = v.x + x0;
+    v.y = v.y + 1.1666666f * (0.5f * y0);
+    vu0FTOI4Vector(&p2, &v);
+    p2.z >>= 4;
+    q->xyz0 = SCE_GS_SET_XYZ(p2.x, *(volatile int *)&p2.y, p2.z);
+    if (f) {
+        v.x = v.x + 104.0f * sc;
+    } else {
+        v.x = v.x + 80.0f * sc;
+    }
+    v.y = v.y + 1.1666666f * (0.5f * ht);
+    vu0FTOI4Vector(&p3, &v);
+    p3.z >>= 4;
+    q->xyz1 = SCE_GS_SET_XYZ(p3.x, p3.y, p3.z);
+    return 1;
+}
 
 /* request 3 for player i: 100 frames (tu_001FEBA0) */
 //@ func_00253490 0x253490

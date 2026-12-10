@@ -50,6 +50,7 @@
 #include "SceneStageSel.h"  /* func_002B6C40 */
 #include "sc_ctrl.h"       /* func_00183090 (batch 71) */
 #include "SceneCharaSel.h"  /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680 (batch 73) */
+#include "tu_002ED2E0.h"    /* the shop's screens func_002ED2E0 .. func_002F3540 (batch 171) */
 
 /* ---- types ---- */
 
@@ -291,20 +292,9 @@ extern u8 D_004E18C6[];         /* .bss: 1 = mark every new item (func_002E2980;
    func_0031DD50: BriefingCmnParts.h) */
 void func_001A2830(ShopRec19 *r);
 /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680: SceneCharaSel.h (batch 73) */
-void func_002ED2E0(int);
 void func_00311E40(ShopPl *p, int chara);
-/* (batch 65) the shop's screens (tu_002EED40.., asm); widths from the callees' entry code */
-void func_002EED40(void *buf, int a);
-void func_002EEE00(void *buf, int m, int p);
-void func_002F1470(void *buf, u8 *f, int id);
-void func_002F1920(void *buf, void *b, int m, ShopItem *row, u8 *f, int sel, u8 c);
-void func_002F1E40(void *buf, void *b, void *c, ShopRec *r, u8 n, u8 s, u8 k, int p);
-void func_002F2240(void *buf, void *b, void *c, ShopEnt *e, u8 n, u8 cur);
-void func_002F2AC0(void *buf, void *b, void *c, ShopEnt *e, u8 n, u8 x, u8 cur);
-void func_002F26A0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
-void func_002F28E0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
-void func_002F32D0(void *buf, void *b, void *c, u8 s, u8 *l, int p);
-void func_002F3540(void *buf, void *b, void *c, u8 s, u8 *l, int p);
+/* the shop's screens func_002ED2E0 .. func_002F3540: tu_002ED2E0.h (batch 171; its record
+   types are incomplete tags there, the calls cast ShopItem / ShopEnt / ShopRec) */
 /* (batch 71) func_002E3A40's callees (asm): tu_001B5390, tu_0030B0B0 (the list cursor; m is
    u8: with an int parameter the u8 local is masked again at the call) */
 void func_001B69A0(int u);
@@ -2488,16 +2478,16 @@ void func_002E5BD0(void) {
         func_002F1470(D.f78C, &D.f7AC, D.f784);
         break;
     case 2:
-        func_002F1920(D.f78C, D.f790, D.f76C, D.item[D.f780][D.f7AF], D.f7A0[D.f780], D.f7AF, D.f7B4);
+        func_002F1920(D.f78C, D.f790, D.f76C, (struct T2EDItem *)D.item[D.f780][D.f7AF], D.f7A0[D.f780], D.f7AF, D.f7B4);
         break;
     case 1:
-        func_002F1E40(D.f78C, D.f794, D.f790, D.rec[D.f780], D.cnt[D.f780], D.f7B4, D.f7AE, D.f780);
+        func_002F1E40(D.f78C, D.f794, D.f790, (struct T2EDRec *)D.rec[D.f780], D.cnt[D.f780], D.f7B4, D.f7AE, D.f780);
         break;
     case 4:
-        func_002F2240(D.f78C, D.f798, D.f790, D.e280, D.n7AA, D.f7B1);
+        func_002F2240(D.f78C, D.f798, D.f790, (struct T2EDEnt *)D.e280, D.n7AA, D.f7B1);
         break;
     case 3:
-        func_002F2AC0(D.f78C, D.f79C, D.f790, D.e2E0, D.n7AB, D.f7B2, D.f7B3);
+        func_002F2AC0(D.f78C, D.f79C, D.f790, (struct T2EDEnt *)D.e2E0, D.n7AB, D.f7B2, D.f7B3);
         break;
     case 6:
         func_002F32D0(D.f78C, D.f790, D.f79C, D.f7B4, D.a620, D.f780);

@@ -32,6 +32,7 @@
 #include "SceneTitle.h"   /* func_002A6F90, func_002A75A0 */
 #include "SceneCharaSel.h" /* func_002A93F0, func_002AABA0, D_005C1B04 (batch 73) */
 #include "SceneMugenSel.h"
+#include "tu_002ED2E0.h"    /* func_002EF4D0 (batch 171) */
 
 /* ---- types ---- */
 
@@ -110,15 +111,14 @@ extern char D_00398E20[];       /* .rodata "%2d" (func_00324F80) */
 /* (types.h: func_001013D0, func_001AD6D0, func_0030DBC0 / 0x30E9A0, func_00323850;
    SceneTitle.h: func_002A6F90, func_002A75A0) */
 int func_001B4EF0(MsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_0030EE30(int x, int y, int z, int w, int h, int alpha, int k);    /* window (tu_0030D340) */
-void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, int c);
+/* func_0030EE30, func_0030F700: types.h (batch 171) */
 /* func_002AABA0 / func_002A93F0: SceneCharaSel.h (batch 73) */
 /* (types.h, batch 71: func_003238C0, func_0031DC50, func_0030B610, func_0030B500, D_00397810,
    D_00388EC0) */
 /* func_00147060: font.h (batch 95) */
 void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_00315390 (asm); t0 `sb` */
-/* tu_002EED40 region (asm); v int: the u32 money argument is converted, so loaded first */
-void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k);
+/* func_002EF4D0: tu_002ED2E0.h (batch 171; v int: the u32 money argument is converted, so
+   loaded first) */
 
 /* ---- functions of this unit ---- */
 

@@ -224,7 +224,7 @@ int func_00104D50(void *tim, int cbp);
 /* func_0017A1F0 / func_00179EC0: MotionManager.h on MmCam * (batch 67; PsSub * is cast) */
 /* func_001CF320: effect.h (batch 60) */
 void func_002E8E70(void);           /* ModelSugo6.c */
-extern int D_0047C0B8[];            /* font.c .bss draw state (only user) */
+/* D_0047C0B8: font.h (batch 171) */
 /* func_0030B500 (font (asm): text draw variants): types.h (batch 71) */
 void func_0030B2C0(void *buf, int x, int y, int a, int *b);
 void func_001057D0(void *h, int k);

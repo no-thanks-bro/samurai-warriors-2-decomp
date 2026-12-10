@@ -134,7 +134,7 @@ Commit: `tools/commit_batch.sh build 169 "<what>" staging/tu_002F9D10.c`
 **CHECKPOINT after 165-170 are all ticked (round 1 of this sitting).** The items below
 are round 2 (171-176).
 
-### [ ] 171 | real build | promote tu_002ED2E0, large functions of the round-1 units
+### [x] 171 | real build | promote tu_002ED2E0, large functions of the round-1 units
 
 Needs: 169 and 172 ticked.
 

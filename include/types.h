@@ -941,6 +941,18 @@ extern int D_004E2E80[];                    /* D_004DEAB0 + 0x43D0: player 0's i
 extern int D_004E2E88[];                    /* D_004DEAB0 + 0x43D8: player 1's item */
 void func_0019E2E0(int a);                  /* tu_0019E2E0, asm (StateDemo.c) */
 char *func_0019D120(char *buf, int id);     /* name into buf, tu_0019D020, asm (SceneCharaSel.c) */
+/* batch 171 (moved from ScenePreBattle.c and tu_002ED2E0.c): lhu of UBaseRec 0x1A4 + i (f0 / f2) */
+u16 func_0019D340(int i);                   /* tu_0019D310, asm */
+u16 func_0019D310(int i);
+/* batch 171: the window / cursor / text helpers of 0x30B0B0-0x30F810 (asm), same type in every
+   unit that had a local copy (ScenePreBattle.c, SceneMugenSel.c, tu_002BBF00.c, tu_002F9D10.c,
+   tu_002ED2E0.c) */
+void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);  /* tu_0030B0B0 */
+int func_0030C1B0(void *o);                 /* tu_0030C0C0: the blink object's step */
+void func_0030C330(int x, int y, int w, int h, int z, int a, int b, int c, u8 d);  /* tu_0030C0C0 */
+void func_0030CD00(int x, int y, int w, int h, int z, u8 a);   /* tu_0030CAD0 */
+void func_0030EE30(int x, int y, int z, int w, int h, int alpha, int k);    /* tu_0030EAA0: window */
+void func_0030F700(int x, int y, int z, int w, int h, void *col, int a, int b, int c);  /* tu_0030F010 */
 extern u8 D_004E5BCC[];                     /* game-state byte (SceneChapterTitle.c) */
 void func_0034C130(void);                   /* tu_0034B300, asm (tu_0023C8C0.c) */
 /* batch 77 (StatePostBattle.c promoted; each moved from the other units' local copies) */

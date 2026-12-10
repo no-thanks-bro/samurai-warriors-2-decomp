@@ -1,6 +1,6 @@
 /* tu_002F9D10 -- 0x2F9D10-0x300360 (31 functions). Written from scratch in staging (batch 170),
    promoted in batch 169 (29 of 31 C: + the large 2FB0F0 / 2FBC70 / 2FD460 / 2FDD20 /
-   2FE570; asm: 2F9D10, 2FF940); boundary: docs/notes/batch170.md, "Unit boundary".
+   2FE570; asm: 2F9D10, 2FF940 - parked at 83.1% in batch 171, nonmatching/tu_002F9D10/); boundary: docs/notes/batch170.md, "Unit boundary".
    Functions other C units call: include/tu_002F9D10.h.
 
    The options screen's windows (StateConfig.c's func_001EE000 draws one per mode) and the
@@ -169,13 +169,12 @@ extern T2F9Rgb D_003986B0[];    /* colours of the three kinds (shared with tu_00
 /* ---- other units ---- */
 int func_001B4EF0(T2F9Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 void func_001AB080(int x, int y, int z, int a, int pri, u32 w, u32 h);       /* tu_001AABA0 (asm) */
-int func_0030C1B0(void *o);
+/* func_0030C1B0, func_0030B420: types.h (batch 171) */
 void func_00313BB0(T2F9Vtx *a, T2F9Vtx *b, int w); /* tu_00312BE0 (asm): a line */
 int func_00311B60(int ch, int i);                /* tu_00310490 (asm; as ScenePreBattle.c) */
 int func_00310510(u8 ch, u8 i);
 int func_00310630(u8 ch, u8 i);
 f32 func_00310F40(int ch, int i);
-void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);
 char *func_0019D370(int ch);
 u8 func_0030C2E0(int id);                        /* tu_0030C0C0 (asm): the glyph of a character */
 void func_0030C740(int x, int y, int w, int h, int z, int a);  /* tu_0030C0C0 (asm): cursor bar (as tu_002BBF00.c) */
@@ -1001,4 +1000,5 @@ int func_002FF790(CpBuf *b, PadW *pd, u8 sel, u8 cur, int mode) {
     return 0;
 }
 
+/* func_002FF940: NON-MATCHING (83.1%, the field reads of the output button packets), best attempt in nonmatching/tu_002F9D10/func_002FF940.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002F9D10", func_002FF940);

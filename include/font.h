@@ -14,6 +14,8 @@ extern int D_0047C0A8[];        /* (PartsSugo6.c, ScenePreBattle.c) */
 extern int D_0047C0AC[];
 extern int D_0047C0B0[];
 extern int D_0047C0B4[];        /* text draw mode (MovieTelop.c, PartsSugo6.c) */
+extern int D_0047C0B8[];        /* text alignment (batch 171: PartsSugo6.c, tu_002BBF00.c,
+                                   tu_002ED2E0.c dropped their copies) */
 extern f32 D_0047C0C0[];        /* text cell width / height (MovieTelop.c, PartsSugo6.c,
                                    SceneTitle.c, ScenePreBattle.c) */
 extern f32 D_0047C0C4[];
