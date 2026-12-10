@@ -311,7 +311,7 @@ Notes → `docs/notes/batch172.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 172 "<what>" staging/tu_002ED2E0.c`
 (add `staging/nonmatching/tu_002ED2E0` if the group has parked files).
 
-### [ ] 174 | harness-only | the two units around RelayCamera.c from scratch (staging)
+### [x] 174 | harness-only | the two units around RelayCamera.c from scratch (staging)
 
 Needs nothing.
 
