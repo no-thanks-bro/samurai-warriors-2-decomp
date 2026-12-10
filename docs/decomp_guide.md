@@ -5103,6 +5103,25 @@ docs/notes/batch174.md and batch173.md)**
   (per vertex: 20%), as func_002EF1D0's grouped order.
 - *`m = n > 8 ? 8 : n`* (func_002F2AC0): `n < 9 ? n : 8` swaps the arms of `slti; bnez`.
 
+**tu_0025CDA0 promoted (batch 175; its idioms from batch 176, docs/notes/batch176.md)**
+- *rand without the `& 0xFFFF`* (0x25D2A0): `(rand() & 0x1F) + 1` with an LCG inline that
+  returns `SPR >> 16` gives the single `andi 0x1F`; a rand returning `(x >> 16) & 0xFFFF` keeps
+  both `andi`s (the "LCG bit without the 0xFFFF mask" rule above, for a mask other than 1).
+- *A float min with `c.le.s` + `bc1t`*: `m = (h0 > h) ? h : h0;` and `if (m > h) m = h;` give
+  the original's compare and branch sense; `<=` / `!(m <= h)` give `c.lt.s` / `bc1f` with the
+  arms swapped.
+- *Two pointer fields of a stack record stored in reverse*: `ray.b = b; ray.a = a;` (against
+  the field order) put the `sw` of a after the rand's `addiu` - the last 4 bad of 117.
+- *An 8-byte `.data` value read with `lui` / `ld`*: declare it as an array (`extern u64
+  D_00368C18[]`, read `[0]`); a `u64` scalar extern is read through `$gp`.
+- *An index read back from a field just stored* (0x25ED70): `s->f04 = 0; f(&s->e[0],
+  &D_0036C750[s->f04], ...); s->f04 = 1; ...` gives `daddu v1, zero, zero; sll` for 0 and
+  `daddiu a1, zero, 0x10` for 1 - the forwarded constant stays an unfolded register (extends the
+  0x1E37F0 `daddiu` rule above).
+- *Open*: MWCC unrolls a 2-trip loop with 4 float copies in its body but keeps it rolled with
+  8 (int / u32 / u8 / s16 counters, for / do, an inline or written out, the pragma sweep); the
+  original's 8-copy camera save in func_0025ED70 is unrolled.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

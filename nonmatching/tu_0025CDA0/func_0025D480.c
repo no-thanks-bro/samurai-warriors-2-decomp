@@ -1,5 +1,5 @@
 /* func_0025D480 (0x25D480, 0x200, tu_0025CDA0) - PARKED, batch 176. 88.3% (21 bad, 128 / 128).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0025CDA0.c --variants staging/nonmatching/tu_0025CDA0/func_0025D480.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025D480.c
  * Pushes b out of a by their radii (f114->f80.z), tests the move with func_001FAA80, turns
  * both with func_0025D030. Same code, registers only: the original loads a->f114 into $v0 and
  * keeps &b->f90 in $v1 and &n (sp+0x70) in $v0; here the two are swapped ($v1 / $v0), which

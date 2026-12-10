@@ -795,7 +795,8 @@ start,end,section,compiler,name,confidence,evidence
 0x005A2210,0x005A42E0,.bss,mwcc,ItemModel.c,medium,4 unit-private items in monotone chain
 0x005A42E0,0x005A4F60,.bss,mwcc,tu_00257480,medium,4 unit-private items in monotone chain
 0x005A4F60,0x005BDC00,.bss,mwcc,tu_00258A10,low,2 unit-private items in monotone chain
-0x005BDC00,0x005BE120,.bss,mwcc,tu_0025CDA0,medium,18 unit-private items in monotone chain
+0x005BDC00,0x005BE0E0,.bss,mwcc,tu_0025CDA0,medium,batch 175: ends at 0x5BE0E0 (D_005BDC00 / D_005BDC20 / D_005BDC60; docs/notes/batch176.md section Unit boundary)
+0x005BE0E0,0x005BE120,.bss,mwcc,tu_00260250,low,batch 175: D_005BE0E0 / D_005BE100 (were in tu_0025CDA0's row; used by tu_00260250 func_00260760 / func_00261270 and tu_00352680 func_00352740; the next unit in text order)
 0x005BE120,0x005BE144,.bss,mwcc,tu_0027C110,low,9 unit-private items in monotone chain
 0x005BE144,0x005C1294,.bss,mwcc,tu_0028AFD0,low,43 unit-private items in monotone chain
 0x005C1294,0x005C12FC,.bss,mwcc,tu_0028CC60,low,1 unit-private items in monotone chain

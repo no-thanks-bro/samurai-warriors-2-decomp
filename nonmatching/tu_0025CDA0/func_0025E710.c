@@ -1,5 +1,5 @@
 /* func_0025E710 (0x25E710, 0x100, tu_0025CDA0) - PARKED, batch 176. 51.6% (57 bad, 62 / 62).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0025CDA0.c --variants staging/nonmatching/tu_0025CDA0/func_0025E710.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025E710.c
  * Mode 1 start: model on, camera 0 saved to D_005BDC20[0], key D_005BDC00 built. Same
  * instructions; only the save block (the 8 float copies of t25c_save) is scheduled
  * differently: the original never uses $v0 there (temporaries $v1 / $a0..$a3) and computes

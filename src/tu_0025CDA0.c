@@ -1,5 +1,6 @@
-/* tu_0025CDA0: staging file (batch 176), written from scratch. The file map's row
-   0x25CDA0-0x260250 (23 functions); boundary: docs/notes/batch176.md, "Unit boundary".
+/* tu_0025CDA0: written from scratch in staging (batch 176), promoted in batch 175. The file
+   map's row 0x25CDA0-0x260250 (23 functions); boundary: docs/notes/batch176.md, "Unit
+   boundary".
 
    The three "secret" duel scenes of SecretsScene.c: its dispatchers func_001FA210 (start),
    func_001FA2B0 (end), func_001FA370 (step) and func_001FA470 (draw) call one handler per
@@ -279,7 +280,8 @@ f32 func_0025CFE0(Chara *c) {
 }
 
 /* turn c to the direction a, about its partner point f90 */
-/* func_0025D030: asm -- PARKED 95.5% (FPU colouring of the rotation; needs opt_common_subs off), staging/nonmatching/tu_0025CDA0/func_0025D030.c */
+/* func_0025D030: NON-MATCHING (95.5% (FPU colouring of the rotation; needs opt_common_subs off)), best attempt in nonmatching/tu_0025CDA0/func_0025D030.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D030);
 
 /* how free the view from a to b is: 1..32 at random, +100000 when the ray hits, +100000
    when the ground on the way rises more than 50 above a's; returned as -1 - that */
@@ -325,9 +327,10 @@ u32 func_0025D2A0(QVec *a, QVec *b) {
 }
 
 /* push b out of a (their radii f114->f80.z); 0 = blocked */
-/* func_0025D480: asm -- PARKED 88.3% ($v0 / $v1 swapped), staging/nonmatching/tu_0025CDA0/func_0025D480.c */
+/* func_0025D480: NON-MATCHING (88.3% ($v0 / $v1 swapped)), best attempt in nonmatching/tu_0025CDA0/func_0025D480.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D480);
 
-/* func_0025D680: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D680);
 
 /* the camera key k (0..2) of the scene's character c, or NULL */
 static inline T25CKey *t25c_key(T25CScene *s, int base, u32 k, int ofs) {
@@ -404,7 +407,7 @@ void func_0025E020(T25CScene *s) {
     D_0039C564 = 2;
 }
 
-/* func_0025E070: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E070);
 
 //@ func_0025E580 0x25e580
 void func_0025E580(T25CScene *s) {
@@ -439,7 +442,8 @@ void func_0025E580(T25CScene *s) {
     func_00168AD0(c, 0);
 }
 
-/* func_0025E710: asm -- PARKED 51.6% (scheduling of the camera save block), staging/nonmatching/tu_0025CDA0/func_0025E710.c */
+/* func_0025E710: NON-MATCHING (51.6% (scheduling of the camera save block)), best attempt in nonmatching/tu_0025CDA0/func_0025E710.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E710);
 
 //@ func_0025E810 0x25e810
 void func_0025E810(T25CScene *s) {
@@ -447,13 +451,14 @@ void func_0025E810(T25CScene *s) {
     t25c_load(&T25C_CAM[0], &D_005BDC20[0]);
 }
 
-/* func_0025E8B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E8B0);
 
 //@ func_0025ED60 0x25ed60
 void func_0025ED60(T25CScene *s) {
 }
 
-/* func_0025ED70: asm -- PARKED 58.0% (MWCC keeps the 2-trip 8-float save loop rolled), staging/nonmatching/tu_0025CDA0/func_0025ED70.c */
+/* func_0025ED70: NON-MATCHING (58.0% (MWCC keeps the 2-trip 8-float save loop rolled)), best attempt in nonmatching/tu_0025CDA0/func_0025ED70.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025ED70);
 
 //@ func_0025EFB0 0x25efb0
 void func_0025EFB0(T25CScene *s) {
@@ -466,7 +471,7 @@ void func_0025EFB0(T25CScene *s) {
     D_0039C564 = 2;
 }
 
-/* func_0025F040: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025F040);
 
 /* draw one half of the split screen */
 //@ func_0025FEB0 0x25feb0
@@ -486,4 +491,5 @@ void func_0025FEB0(Chara *c, T25CEl *e, T25CImg *img, T25CCam *cam, int fx, int 
     }
 }
 
-/* func_0025FFA0: asm -- PARKED 71.8% (argument registers over the static callee, branch shapes), staging/nonmatching/tu_0025CDA0/func_0025FFA0.c */
+/* func_0025FFA0: NON-MATCHING (71.8% (argument registers over the static callee, branch shapes)), best attempt in nonmatching/tu_0025CDA0/func_0025FFA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025FFA0);

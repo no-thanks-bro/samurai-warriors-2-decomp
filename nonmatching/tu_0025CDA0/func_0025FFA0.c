@@ -1,5 +1,5 @@
 /* func_0025FFA0 (0x25FFA0, 0x2B0, tu_0025CDA0) - PARKED, batch 176. 71.8% (63 bad, 170 / 170).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0025CDA0.c --variants staging/nonmatching/tu_0025CDA0/func_0025FFA0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025FFA0.c
  * Mode 2 draw: the split screen, each half through func_0025FEB0. Instruction count now
  * right. Found: the hidden test `s->f20 == 5 || s->f20 == 6` materialised in $a1 = an inline
  * returning the `||` (a plain `if (...) return;` gives two direct branches); the 0 / 1 side

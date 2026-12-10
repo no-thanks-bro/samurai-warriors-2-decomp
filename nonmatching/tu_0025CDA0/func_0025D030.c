@@ -1,5 +1,5 @@
 /* func_0025D030 (0x25D030, 0x270, tu_0025CDA0) - PARKED, batch 176. 95.5% (7 bad, 156 / 156).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0025CDA0.c --variants staging/nonmatching/tu_0025CDA0/func_0025D030.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025D030.c
  * Turns character c about its partner's position to heading a (rotates c->f40 about c->f90 by
  * the wrapped angle difference). Exact apart from the FPU colouring of the rotation: the
  * original has x = c->f40.x in $f2 (here $f4), the vu0Micro00 sine s in $f4 (here $f2), the

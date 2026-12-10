@@ -1,5 +1,5 @@
 /* func_0025ED70 (0x25ED70, 0x240, tu_0025CDA0) - PARKED, batch 176. 58.0% (93 bad, 143 / 117).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0025CDA0.c --variants staging/nonmatching/tu_0025CDA0/func_0025ED70.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025ED70.c
  * Mode 2 start. Exact: the head (first save, s->tend / s->f20, the two func_00179EC0 calls)
  * and the tail - the two func_00217AE0 calls are written out with the index read back from
  * s->f04 right after storing it (store-to-load forwarding gives the original's `daddu v1,

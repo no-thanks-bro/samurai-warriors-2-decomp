@@ -191,7 +191,7 @@ Commit: `tools/commit_batch.sh build 173 "<what>" staging/tu_00343F40.c staging/
 (add `staging/nonmatching/tu_00343F40` / `staging/nonmatching/tu_00342260` where they
 exist).
 
-### [ ] 175 | real build | promote tu_0025CDA0, its remaining functions
+### [x] 175 | real build | promote tu_0025CDA0, its remaining functions
 
 Needs: 173 and 176 ticked.
 
