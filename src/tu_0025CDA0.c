@@ -27,6 +27,7 @@
 #include "model.h"          /* MdlObj20, func_00147B70 */
 #include "MotionManager.h"  /* func_00179EC0, MmCam */
 #include "SecretsScene.h"   /* func_001FA700, func_001FAA80 */
+#include "tu_00161620.h"    /* func_001645D0, T161Rec (parked func_0025E070) */
 #include "tu_001D5740.h"    /* func_001D7530 */
 #include "tu_00258A10.h"    /* func_0025C020 */
 
@@ -104,8 +105,8 @@ typedef struct {
     T25CFile *buf;      /* 0x30 */
     f32 f34;            /* 0x34 */
     f32 f38;            /* 0x38 */
-    int f3C;            /* 0x3C */
-    int f40;            /* 0x40 */
+    f32 f3C;            /* 0x3C */
+    f32 f40;            /* 0x40 */
     u8 f44;             /* 0x44 */
     u8 f45;             /* 0x45 */
     u8 pad46[0xA];
@@ -343,7 +344,151 @@ u32 func_0025D2A0(QVec *a, QVec *b) {
 /* func_0025D480: NON-MATCHING (88.3% ($v0 / $v1 swapped)), best attempt in nonmatching/tu_0025CDA0/func_0025D480.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D480);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D680);
+/* the motion set's type byte (StateBattle.c's BtlMot f1C); 0x3E without a set. The if/else
+   form with a local (the ternary keeps an extra register copy, 94.6%) */
+typedef struct {
+    u8 pad[0x1C];
+    u8 f1C;             /* 0x1C motion type */
+} T25CMot;
+static inline u8 t25c_mot(Chara *c) {
+    u8 k;
+    if (c->f110) {
+        k = ((T25CMot *)c->f110)->f1C;
+    } else {
+        k = 0x3E;
+    }
+    return k;
+}
+static inline f32 t25c_fabs(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* the best of six camera spots around the pair (0.785 rad steps), scored by func_0025D2A0 and
+   two ray tests; none good enough (best < 0xFFFE795F) = the fixed key D_005BDC20 */
+//@ func_0025D680 0x25d680
+void func_0025D680(T25CScene *s, T25CCam *cam) {
+    QVec d;
+    QVec mid;
+    QVec p;
+    QVec bestp;
+    T25CRay ray;
+    u32 best;
+    u32 v;
+    int i;
+    Chara *a;
+    Chara *b;
+    f32 dist;
+    f32 fov;
+    f32 lim;
+    f32 ang;
+    f32 t;
+    f32 r;
+    f32 co;
+    f32 sn;
+    f32 px;
+    f32 pz;
+    f32 m;
+    f32 fa;
+    f32 fb;
+    a = s->p28;
+    b = s->p2C;
+    best = 0;
+    func_00179EC0((MmCam *)cam);
+    vu0AddVector(&mid, &a->f90, &b->f90);
+    vu0ScaleVector(&mid, &mid, 0.5f);
+    vu0SubVector(&d, &b->f90, &mid);
+    dist = 2.0f * vu0DistanceXZ(&d, (void *)0x700000C0);
+    d.y = 0.0f;
+    if (t25c_mot(a) == 0xB || t25c_mot(b) == 0xB || t25c_mot(a) == 0x14 || t25c_mot(b) == 0x14 ||
+        t25c_mot(b) == 0x22) {
+        lim = 380.0f;
+    } else {
+        lim = 260.0f;
+    }
+    fov = 0.9f * cam->fov;
+    for (i = 0; i < 6; i++) {
+        if (i < 3) {
+            ang = 0.7853982f * (f32)(i + 1);
+        } else {
+            ang = 3.1415927f - 0.7853982f * (f32)(i + 2);
+        }
+        t = t25c_fabs(ang);
+        if (1.5707964f < t) {
+            t = t - fov;
+        } else {
+            t = 3.1415927f - fov - t;
+        }
+        r = 0.5f * (dist * vu0Micro00(t)) / vu0Micro00(fov);
+        r = (r > lim) ? r : lim;
+        vu0Normalize(&p, &d);
+        vu0ScaleVector(&p, &p, r);
+        ang = wrap_h(ang);
+        co = vu0Micro10(ang);
+        sn = vu0Micro00(ang);
+        px = p.x;
+        pz = p.z;
+        p.x = co * px + sn * pz;
+        p.z = co * pz - sn * px;
+        vu0AddVector(&p, &p, &mid);
+        p.y = func_001FA700(&p) - 65.0f;
+        v = func_0025D2A0(&mid, &p);
+        ray.b = &p;
+        ray.a = &a->f90;
+        ray.f08 = 0;
+        ray.f0C = 30.0f;
+        ray.f10 = 0.0f;
+        func_001FB4C0(&ray);
+        if (ray.f18.b) {
+            v -= 0x21;
+            if (b->f14E >= 2) {
+                v -= 100000;
+            }
+        }
+        ray.b = &p;
+        ray.a = &b->f90;
+        ray.f08 = 0;
+        ray.f0C = 30.0f;
+        ray.f10 = 0.0f;
+        func_001FB4C0(&ray);
+        if (ray.f18.b) {
+            v -= 0x21;
+        }
+        if (170.0f < t25c_fabs(mid.y - p.y)) {
+            v -= 100000;
+        }
+        if (best < v) {
+            best = v;
+            vu0CopyVector(&bestp, &p);
+        }
+    }
+    if (best < 0xFFFE795F) {
+        {
+            T25CKey *k = (T25CKey *)(u8 *)&D_005BDC20;
+            cam->eye.x = k->eye[0];
+            cam->eye.y = k->eye[1];
+            cam->eye.z = k->eye[2];
+            cam->eye.w = 1.0f;
+            cam->at.x = k->at[0];
+            cam->at.y = k->at[1];
+            cam->at.z = k->at[2];
+            cam->at.w = 1.0f;
+        }
+        return;
+    }
+    if (a->f11C && b->f11C) {
+        m = (s->f3C > s->f40) ? s->f3C : s->f40;
+        mid.y = mid.y - 2.5f * (m - 40.0f);
+    } else {
+        fb = b->f114->f80.y;
+        fa = a->f114->f80.y;
+        m = (fa > fb) ? fa : fb;
+        mid.y = mid.y - 0.5f * (m - 170.0f);
+    }
+    vu0CopyVector(&cam->at, &mid);
+    vu0CopyVector(&cam->eye, &bestp);
+}
 
 /* the camera key k (0..2) of the scene's character c, or NULL */
 static inline T25CKey *t25c_key(T25CScene *s, int base, u32 k, int ofs) {
@@ -420,6 +565,7 @@ void func_0025E020(T25CScene *s) {
     D_0039C564 = 2;
 }
 
+/* func_0025E070: NON-MATCHING (81.2% (the four s-registers permuted)), best attempt in nonmatching/tu_0025CDA0/func_0025E070.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E070);
 
 //@ func_0025E580 0x25e580

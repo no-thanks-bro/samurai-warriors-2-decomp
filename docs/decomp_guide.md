@@ -5137,6 +5137,15 @@ docs/notes/batch174.md and batch173.md)**
 - *A struct copy in one arm and member copies in the other* (func_0025E8B0's key pick): `if (k)
   key = *k; else t25c_kcpy(&key, &D_005BDC00);` - the arm from a pointer groups the loads 4 / 4,
   the arm from the global interleaves them; a struct copy from the global gives `ld` / `sd`.
+- *`p ? p->f1C : 0x3E` repeated in an `||` chain* (`lw; beqz; b; lbu` then `andi 0xFF` per test,
+  func_0025D680): an inline with an if/else into a `u8` local and `return k;` - the ternary form
+  keeps an extra register copy (94.6%).
+- *Six loads from a `.bss` key through one `addiu` base* (func_0025D680's fallback): a block-local
+  cast view `T25CKey *k = (T25CKey *)(u8 *)&D_005BDC20;` (or `f32 *`); `&D_005BDC20[0]` passed to
+  an inline folds into six `lui` / `%lo` pairs (95.8%). Same rule as the struct-global entry above.
+- *Open: the s-register numbering of func_0025E070* (parked 81.2%): the four s-registers of
+  s / k / fl / c permuted; c = s->p28 is numbered last whatever the declaration order, and c left
+  unassigned (an invalid probe) gives the original's order. See docs/notes/batch175.md.
 
 ## 7. VU0 functions: `include/vu0.h`
 

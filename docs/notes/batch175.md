@@ -5,7 +5,8 @@
 Step 1 done: `staging/tu_0025CDA0.c` (batch 176) promoted as a C unit - 14 of 23 C (0xB80
 bytes), sha1 OK at the first build. Progress 46.517% (3093) -> 46.650% (3107 functions), 97 C
 units. The file map's `.bss` row of the unit now ends at 0x5BE0E0 (sha1 OK at the first try).
-Batch 176's idioms are in guide §6.
+Batch 176's idioms are in guide §6. Step 2: func_0025E710 and func_0025E8B0 match (16 of 23). Step 3:
+func_0025D680 (0x6A0) matches, func_0025E070 parked at 81.2% (17 of 23 C).
 
 ## Step 1: the promotion
 
@@ -41,3 +42,29 @@ tu_00260250, the next unit in text order (tu_00352680's own `.bss` lies at 0x614
 
 func_0025ED70 and func_0025FFA0 were not retried here (FFA0 does not move with func_0025FEB0
 static; ED70's open point is MWCC's unroll limit).
+
+## Step 3: the large ones
+
+| function | size | result | runs | what it took |
+|---|---|---|---|---|
+| func_0025E070 | 0x510 | PARKED 81.2% | 9 | Same 324 instructions; only the four s-registers are permuted (original s = s0, k = s1, fl = s2, c = s3; ours c = s0, s = s1, k = s2, fl = s3). The side byte as its own local `side = c->f14E` (fl test and the first GS index) drops an `andi` (79.3 -> 81.2%). Nothing moved the numbering: all 24 declaration orders, init at the declaration, volatile / pointer / two-definition loads of c, `register`, `u8 k`, a ternary fl, the camera block or the whole body as an inline (57.7%: the vu0 inlines become calls), the scene as a later copy of a `T25CScene *p` parameter (3 placements), the pragma sweep. An invalid probe with c never assigned gives the original's registers (97.2%): the open point is how `c = s->p28` keeps c numbered first. Needs `#include "tu_00161620.h"` (kept in src) and the rodata range of its jump table once it is C |
+| func_0025D680 | 0x6A0 | MATCH | 3 | template. The six camera spots around the pair; scene fields 0x3C / 0x40 are floats (changed in T25CScene; the parked ED70 still checks 58.0%). What it took: the motion-type read as an if/else inline with a local (`t25c_mot`; the ternary: 94.6%); the max of the two radii through two locals read b first (`fb = b->f114->f80.y; fa = ...; m = (fa > fb) ? fa : fb;`); `r = (r > lim) ? r : lim`; abs.s as a volatile asm inline (`t25c_fabs`); the fallback key load through a cast-view pointer `T25CKey *k = (T25CKey *)(u8 *)&D_005BDC20;` (one `addiu` base kept for the six loads - `&D_005BDC20[0]` folded into six `%lo` pairs: 95.8%; a `f32 *` view matches as well) |
+
+func_0025F040 (0xE70) was not started (budget). Unit now 17 of 23 C.
+
+## What remains of tu_0025CDA0
+
+- Parked: func_0025D030 95.5% (FPR swap), func_0025D480 88.3% ($v0 / $v1 swap), func_0025E070
+  81.2% (s-register numbering), func_0025FFA0 71.8%, func_0025ED70 58.0% (unroll limit).
+- Not started: func_0025F040 (0xE70, a jump table at 0x38BC00-0x38BC40).
+- The `.rodata` row 0x38BBE0-0x38BC40 stays out of units.csv until E070 or F040 is C.
+
+## For the next review
+
+- Static C callees (IPA) changed code both before and after the call (E710, E8B0): parked
+  functions in other units whose callee is a global C function of the same unit may move when
+  the callee is made static (only when no other unit calls it).
+- E070's register numbering is the one open question of this unit; the probe result (c never
+  assigned = original registers) may help a later idea.
+- The new `.bss` row 0x5BE0E0-0x5BE120 went to tu_00260250 with low confidence (also used by
+  tu_00352680).
