@@ -175,6 +175,15 @@ Needs: 171 and 174 ticked.
    its own with the file map's rows. After each promotion look at
    `tools/check_parked.sh` for RelayCamera's parked 0x343710 / 0x343800 (a shared
    header or a static callee may move them).
+   Decision (main session): batch 174 found no boundary change — both units are the
+   file map's rows as they stand, neither is one file with RelayCamera.c. Data
+   columns: tu_00343F40 gets `.data` 0x36F610–0x36FA90 and `.rodata`
+   0x399650–0x3996B0 (the range the `--data` check gives; what the row holds before
+   0x399650 stays asm), tu_00342260 its two `.sdata` words — the sha1 gate is the
+   judge; if a range does not build byte-identical, fall back to externs for that
+   section and say so. `tools/rodata_range.py` said "no .rodata" for
+   `staging/tu_00343F40.c` although the object emits three jump tables — find out why
+   and fix the tool (a few minutes; otherwise describe the miss in the notes).
 2. What batch 174 left of the two units under 0x400, smallest first; then their large
    functions as templates (0x342A90 0x510, 0x344C00 0x550, 0x3423D0 0x6A0 VU0).
 3. As budget allows: what item 171 did not reach (`docs/notes/batch171.md` "For the
