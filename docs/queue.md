@@ -351,7 +351,7 @@ Commit: `tools/commit_batch.sh staging 174 "<what>" staging/tu_00343F40.c stagin
 (add `staging/nonmatching/tu_00343F40` / `staging/nonmatching/tu_00342260` where the
 group has parked files).
 
-### [ ] 176 | harness-only | the new unit tu_0025CDA0 from scratch (staging)
+### [x] 176 | harness-only | the new unit tu_0025CDA0 from scratch (staging)
 
 Needs nothing; may start when 172 or 174 has reported.
 
