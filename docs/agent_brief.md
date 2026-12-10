@@ -196,6 +196,21 @@ them into the guide.
   knows only these two (not "asm -- not tried"; say that in the notes instead). An
   edit made by script is keyed on the function's definition line (`… {`), not on its
   name (batch 166: an `awk` insert also hit the prototype and created a silent global).
+- A same-unit C callee that no other unit calls: try it `static` (defined above its
+  callers) when a caller misses on registers or on what is reloaded around the call —
+  MWCC then knows which registers the callee uses, and the caller's code changes on
+  both sides of the call (batch 175: two functions matched that way). Keep it only if
+  the whole unit still matches.
+- A GS packet function (a row of stores into a packet buffer): write it in the form
+  of the nearest matched sibling first and vary only the store grouping — three large
+  ones matched at the first compile that way (batch 173).
+- `tools/commit_batch.sh` commits only the paths you name: a parked file under
+  `staging/nonmatching/<Unit>/` that you deleted because its function matched must be
+  named in the commit command too (batch 171 needed a second commit for one).
+- A tool that reads `asm/` (`tools/rodata_range.py`, `tools/funcasm.py`,
+  `tools/users.py`) can give a wrong or empty answer while the real-build agent's
+  configure rewrites `asm/` — when its answer contradicts what you see, wait a minute
+  and run it again before believing it (batch 174's "no .rodata").
 - A queue item's "as budget allows" list is in priority order; when a large function
   hits its cap, park it and take the next — do not spend the session on one family
   (batch 75: three siblings, 36 runs, no match — the cause was a type question, not

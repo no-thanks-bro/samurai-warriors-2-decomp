@@ -105,14 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 46.792% of game code in matching C (1,036,496 / 2,215,120 bytes; 3110 / 4974 functions), 97 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 175 (2026-12-10).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 170
-(2026-12-10: sha1 OK, 44.714%, 3024 functions, all 93 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 176
+(2026-12-10: sha1 OK, 46.792%, 3110 functions, all 97 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: four staging files of round 2's harness batches —
-`staging/tu_002ED2E0.c` (batch 172, 24 of 30 functions), `staging/tu_00343F40.c` and
-`staging/tu_00342260.c` (batch 174, 23 of 24 and 11 of 15), `staging/tu_0025CDA0.c`
-(batch 176, 14 of 23), with their parked files under `staging/nonmatching/`. Queue
-items 171, 173 and 175 promote them. There is no `staging/fixes/`.
+Waiting outside the build: nothing — every staging file of this sitting is promoted
+(`staging/` holds only `staging/nonmatching/` with empty directories; there is no
+`staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -143,33 +141,45 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**A sitting is in progress (2026-12-09 / 10, third chat of 2026-12-09).** The user's
-words at its start: "continue, but only do 2 checkpoints or rounds. In total it should
-be something like 12 batches. After that I want you to stop and wrap up. I'll continue
-in a new chat later." Read as two rounds of 6 batches again: round 1 = 165–170 (done,
-checked at the checkpoint after batch 170), round 2 = 171–176. The standing checkpoint
-interval stays 4 batches; the 6 is for this sitting only.
+**Stopped (2026-12-10) after batches 165–176 and the checkpoint after batch 176 — the
+main session stopped by itself, as the user had asked for this sitting. No agent is
+running; the tree is clean, committed and pushed. Resume here when the user says
+"continue" (in a new chat, possibly on another account).**
+The user's words at the start of that chat (2026-12-09): "continue, but only do 2
+checkpoints or rounds. In total it should be something like 12 batches. After that I
+want you to stop and wrap up. I'll continue in a new chat later." Read as two rounds
+of 6 batches (165–170 and 171–176), each closed by a checkpoint with a report — the
+same words and the same reading as the sitting before. The usage limit cut the last
+agent (batch 175) off once; the user said "Try again" in the same chat and it was
+resumed. The standing checkpoint interval is 4 batches again (the 6 was for that
+sitting only). How many rounds the next sitting gets is the user's call (run the
+loop as usual until they say stop, or for the number of rounds or batches they name
+— then stop by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–170 and kept it; nothing was said about option B.
+The user tried it over batches 60–176 and kept it; nothing was said about option B.
 
-- **Where round 2 stands:** its three harness batches (172, 174, 176) were launched
-  early and are done; its three real-build batches run one after another —
-  **171** (promote tu_002ED2E0), then **173** (promote tu_00343F40 and tu_00342260),
-  then **175** (promote tu_0025CDA0). After 175: the checkpoint, the full handoff
-  (`CLAUDE.md` §8) and a stop by the main session itself — nothing else is launched in
-  this sitting. **If this chat was cut off:** resume checklist of `docs/playbook.md`
-  §1, then launch the first unticked of 171 / 173 / 175 from `docs/queue.md` (one
-  real-build agent at a time), and stop with the handoff after 175.
-- Decisions of this sitting (do not re-decide): tu_00250FD0, tu_00204B00,
-  tu_002F9D10 (all three in the build since batches 167 / 169), tu_002ED2E0,
-  tu_00343F40, tu_00342260 and tu_0025CDA0 are the file map's text rows as they stand,
-  each a file of its own; tu_002081B0 (after tu_00204B00) and tu_002ECBE0 (before
+- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
+  (clean tree, Docker up), then launch **batch 177** (real build, needs no staging
+  file: static same-unit callees, the register-only parks of the last sitting,
+  untried large functions of older units), **batch 178** (harness: the two units
+  after tu_00343F40.c — tu_00346AD0 and tu_00348540 — from scratch) and **batch 180**
+  (harness: the new unit tu_0033BE60 from scratch) together, each with the four-line
+  launch message of playbook §2. 182 (harness: the small units tu_002081B0 and
+  tu_002ECBE0) needs nothing and may start when 178 or 180 has reported; 179
+  (promote 178's two units) needs 177 and 178; then the **checkpoint** (every 4
+  batches — the user's number: after 177–180); 181 (promote tu_0033BE60, then
+  182's two units) needs 179 and 180. All six items are written out in
+  `docs/queue.md`. Next free batch number: 183.
+- Nothing is half-done.
+- Decisions of the sitting of 2026-12-09 / 10, third chat (do not re-decide):
+  tu_00250FD0, tu_00204B00, tu_002F9D10, tu_002ED2E0, tu_00343F40, tu_00342260 and
+  tu_0025CDA0 (all in the build since batches 167–175) are the file map's text rows
+  as they stand, each a file of its own; tu_0025CDA0's `.bss` row ends at 0x5BE0E0; tu_002081B0 (after tu_00204B00) and tu_002ECBE0 (before
   tu_002ED2E0) stay asm units of their own; the file map's `.rodata` row of
   tu_002F9D10 ends at 0x38FA30 (the rest is the row `unknown_0038FA30`, owners open)
   and its `.sdata` row at 0x39C288; an optimizer pragma found by the sweep
   (func_002075F0, `opt_strength_reduction off`) is accepted as before.
-- Nothing is half-done.
 - Decisions of the sitting of 2026-12-09, second chat (do not re-decide):
   tu_00212E40 is 0x212E40–0x2167F0 (the row tu_002166E0 joined; in the build since
   batch 155) and tu_00211C00 before it is a unit of its own; tu_002E9440,
@@ -1200,6 +1210,23 @@ Reference for writing queue items (details that are not in the queue's short bac
     (round 1 of this sitting, 6 batches: +1.937%, +88 functions, 90 → 93 C units);
     round 2's harness batches 172 / 174 / 176 were already done by then (four staging
     files wait for 171 / 173 / 175).
+  - Batch 172 (harness): tu_002ED2E0 24 of 30 from scratch. Batch 174 (harness):
+    tu_00343F40 23 of 24 and tu_00342260 11 of 15. Batch 176 (harness): tu_0025CDA0
+    14 of 23.
+  - Batch 171 (real build): tu_002ED2E0 promoted (26 of 30), header tu_002ED2E0.h;
+    tu_00250FD0's three large functions MATCH (25 of 30); 0x205150 parked 96.2%,
+    0x2FF940 parked 83.1%. 45.656%, 3053 functions, 94 C units.
+  - Batch 173 (real build): tu_00343F40 (24 of 24, its `.data` row and three jump
+    tables from C) and tu_00342260 (14 of 15) promoted; tu_002ED2E0 28 of 30;
+    `tools/rodata_range.py` stops when `asm/` is being rewritten. 46.517%, 3093
+    functions, 96 C units.
+  - Batch 175 (real build; cut off by the usage limit once, resumed): tu_0025CDA0
+    promoted, 17 of 23 (0x25E710 / 0x25E8B0 through a static callee, 0x25D680); its
+    `.bss` row ends at 0x5BE0E0. 46.792%, 3110 functions, 97 C units.
+  - Checkpoint after batch 176 + stop (2026-12-10): own `tools/verify.sh` PASS at
+    46.792%; queue written for the next sitting (177–182); playbook; full handoff.
+    The sitting: 42.777% → 46.792% (+174 functions, 90 → 97 C units) in 12 batches —
+    the largest gain of a sitting so far.
 
 ## Lessons learned
 
@@ -2434,6 +2461,25 @@ Reference for writing queue items (details that are not in the queue's short bac
   six harness batches were done while the real-build lane was at its third — the
   real-build lane is the bottleneck; with three harness batches written ahead the
   main session only wrote decisions into the promotion items as reports came in.
+
+- Checkpoint after batch 176 (2026-12-10), batches 171–176 (+2.078%, +86 functions):
+  (1) **A same-unit C callee made `static` changes its callers' code on both sides of
+  the call** (batch 175: two functions matched that way) — MWCC then knows which
+  registers the callee uses. Item 177 scans the C units with parked files for global
+  functions nobody else calls. (2) **A GS packet function written in the form of its
+  nearest matched sibling often matches at the first compile** (batch 173: three
+  large ones) — vary only the store grouping. (3) A unit can define a whole `.data`
+  row of initialised-local templates from C (tu_00343F40, 24 templates, sha1 OK at
+  the first build). (4) A tool that reads `asm/` gives a wrong answer while another
+  agent's configure rewrites it (batch 174's "no .rodata") — `rodata_range.py` stops
+  with a message now; for the others, retry. (5) `tools/commit_batch.sh` commits only
+  the listed paths: a staging parked file that matched during the batch must be named
+  too (batch 171's second commit). (6) Sitting shape, confirmed a second time: all
+  six from-scratch items written at the very start, launched as slots came free; the
+  real-build lane ran six items in a row (one of leads, five with promotions) and
+  nothing waited in staging at the stop. Seven units from scratch gave 169 of their
+  187 functions in the same sitting — small ones in the harness batch, most large
+  ones in the promotion batch right after.
 
 
 ## How to build / verify
