@@ -14,7 +14,9 @@ Step 2: four more functions match - func_00342260 (was parked at 91.2%), func_00
 parked at 85.0%, 4 runs): tu_00343F40 is complete (24 of 24), tu_00342260 has 14 of 15 (only
 the parked func_00343290 is asm). Progress 46.383% (3091 functions).
 
-(Step 3: see below - this file is updated as the batch goes on.)
+Step 3 (item 171's leftovers in tu_002ED2E0): func_002F2AC0 (0x520) and func_002EF6A0 (0x670)
+match at the first run; func_002EE2A0 (0x790) parked at 91.7%. tu_002ED2E0 has 28 of 30 C.
+Progress 46.517% (3093 functions).
 
 ## Step 1: the promotions
 
@@ -71,3 +73,29 @@ is now enforced for this tool.
 | func_00344C00 | 0x550 | MATCH (was 85.0%) | 4 | the marker inline gets a third parameter `on`, tested after its initialised locals (`b`, `r`, `best = NULL`, `min = 0xF0`): the original sets them up for the second map before the `D_004E2F70 & 2` test (`t343_mark(1, x, D_004E2F70[0] & 2)`; 85 -> 90.2%); `D_004DEAB0.pl[(int)i]` - the cast stops strength reduction there, so i * 0x48 is recomputed each pass while `D_004E5BE0.e[i]` stays an IV (92.3%; the cast view gave the same); `u32 i` declared before `u32 k` (i shares the register of t, k the lower one) and the player word `v` read before the height `y` (97.0 -> MATCH). The parked file is deleted |
 
 tu_00343F40 is now complete (24 of 24 C). tu_00342260: 14 of 15 (func_00343290 parked).
+
+## Step 3: what item 171 did not reach (tu_002ED2E0)
+
+| function | size | result | runs | what it took |
+|---|---|---|---|---|
+| func_002F2AC0 | 0x520 | MATCH | 1 | the sale list, written as func_002F2240 with an 11-word message table `T2EDI11 t = *(T2EDI11 *)D_0036D920;`, the row limit `m = n > 8 ? 8 : n` (`n < 9 ? n : 8` 99.4%: the arms swap), the scroll bar `func_001A8860(0x106, 0x7E, 0, 0x10, 0xBE, 0x80, n, 8, cur - s, 0)` for more than 8 entries and the rows `e[cur - s + i]`. func_001A8860 (tu_001A7EA0, asm) moved to types.h (ScenePreBattle.c dropped its copy) |
+| func_002EF6A0 | 0x670 | MATCH | 1 | the 3-part gradient bar of func_002EFD10 (alpha a at the top, c at the bottom, colour col): func_002EF1D0's form with the ends 0x10 wide, `cw = w - 0x20`, `x2 = x + 0x10 + cw; x3 = x + 0x20 + cw;`, no clamps; the packet words in groups per part (four RGBAQ, four UV, four XYZ; per vertex 20%) and the bottom `sy + h` (`h + sy` 99.8%) |
+| func_002EE2A0 | 0x790 | PARKED 91.7% | 5 | the 9-part frame of func_002EEA30 (nine 10-word sprite packets; rows y / y + 8, y - 4 + h / y + 8 + h / y + 0x10 + h - the middle h - 12 is func_002EEA30's own call). The first row is exact; from the second row on the temporaries differ (register allocation only, same instruction count). Tried: five store orders per row, x / y locals in two declaration orders, `h - 12` as a local, other operand orders; all 43.6-91.7%. Parked in nonmatching/tu_002ED2E0/func_002EE2A0.c |
+
+Not reached: tu_002ED2E0's func_002ED2E0 (0xF70, FPU, 8 calls); tu_002F9D10's 0x2F9D10 (needs
+the rodata range of jtbl_0038F960) and 0x2FF940 (83.1%); tu_00250FD0's parked 0x252270 /
+0x254090 / 0x254440 / 0x254940 / 0x254AB0; tu_00204B00's 0x204C50 (98.0%) / 0x205150
+(96.2%); tu_00342260's func_00343290 (65.1%, a set-up order question).
+
+## For the next review
+
+- The two units of item 173 are done: tu_00343F40 24 of 24, tu_00342260 14 of 15
+  (func_00343290 parked at 65.1%). The queue item was ticked at the step-1 commit c573935;
+  steps 2 and 3 came in f19ab91 and this commit.
+- tu_002ED2E0 is at 28 of 30 (func_002ED2E0 0xF70 asm, func_002EE2A0 parked at 91.7% - a
+  pragma sweep or a fresh look at its temporaries is the next try).
+- New shared prototypes in types.h: func_00106D10 (log2 rounded up) and func_001A8860 (the
+  scroll bar).
+- Lessons for the brief: the first compile of a GS packet function written in a matched
+  sibling's form matched three times this batch (0x342A90, 0x2EF6A0, 0x2F2AC0) - for packet
+  functions, start from the nearest matched sibling and vary only the store grouping.

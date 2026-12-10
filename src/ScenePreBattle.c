@@ -1890,8 +1890,7 @@ void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, i
    `func_002D2CF0(u, q); pp = q;`, block locals u / v in the original's load order per icon, and
    the last icon's texture written out twice (no tex local: the address of its row byte is then
    computed once and the record offset kept across the calls). */
-void func_001A8860(int x, int y, int z, int w, int h, int alpha, int n, int vis, int pos, int k);
-                                /* tu_001A7EA0 (asm): the scroll bar */
+/* func_001A8860 (the scroll bar, tu_001A7EA0, asm): types.h (batch 173) */
 extern char *D_0037E520[];      /* .rodata string table (another unit's) */
 extern char D_0038EBC8[];       /* .rodata format (this unit's, outside the C range) */
 extern u8 D_004E2FBE[];         /* .bss: the name id of each kind */

@@ -25,8 +25,8 @@ void func_002F1E40(struct CpBuf *buf, void *b, void *c, struct T2EDRec *r, u8 n,
 void func_002F2240(struct CpBuf *buf, void *b, void *c, struct T2EDEnt *e, u8 n, u8 cur);
 void func_002F26A0(struct CpBuf *buf, void *b, void *c, u8 s, u8 *l, int p);
 void func_002F28E0(struct CpBuf *buf, void *b, void *c, u8 s, u8 *l, int p);
-void func_002F2AC0(struct CpBuf *buf, void *b, void *c, struct T2EDEnt *e, u8 n, u8 x,
-                   u8 cur);                                     /* asm (StateShop.c's types) */
+void func_002F2AC0(struct CpBuf *buf, void *b, void *c, struct T2EDEnt *e, u8 n, u8 s,
+                   u8 cur);                                     /* (StateShop.c's types) */
 void func_002F32D0(struct CpBuf *buf, void *b, void *c, u8 s, u8 *l, int p);
 void func_002F3540(struct CpBuf *buf, void *b, void *c, u8 s, u8 *l, int p);
 

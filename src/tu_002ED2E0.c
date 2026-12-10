@@ -15,10 +15,10 @@
      (func_001B4EF0) of every window part and the "still moving" flag busy.
    As tu_002F9D10 (batch 170), the options screen's file, which has the same parts.
 
-   Status (batch 171): 26 of 30 functions match (all 19 small ones and the large 0x2F01B0,
+   Status (batch 173): 28 of 30 functions match (all 19 small ones and the large 0x2F01B0,
    0x2F07D0, 0x2F0FC0 (batch 171: the bar limit as `lim = (lim > 9) ? 9 : lim`), 0x2F1470,
-   0x2F1920 (batch 171), 0x2F1E40, 0x2F2240); 0x2ED2E0, 0x2EE2A0, 0x2EF6A0 and 0x2F2AC0 are
-   still asm.
+   0x2F1920 (batch 171), 0x2F1E40, 0x2F2240, 0x2EF6A0 / 0x2F2AC0 (batch 173)); 0x2ED2E0 and
+   0x2EE2A0 are still asm.
 
    Data: .bss D_005D2E10 (T2EDWork) is the whole .bss row, extern. .data 0x36D870-0x36D950
    (templates of MWCC aggregate initialisers and tables) and the .sdata templates
@@ -114,6 +114,9 @@ typedef struct {
 typedef struct {
     int v[2];
 } T2EDI2;
+typedef struct {
+    int v[11];
+} T2EDI11;
 
 /* the 0x1C-byte records of D_0036D870 (func_00312670) */
 typedef struct {
@@ -164,6 +167,7 @@ extern T2EDR1C D_0036D870[];    /* .data, 2 records (func_002EED40) */
 extern int D_0036D8B0[];        /* .data, 9 image ids (func_002EEE00) */
 extern int D_0036D8E0[];        /* .data, 4 message numbers (func_002F1470) */
 extern int D_0036D900[];        /* .data, 6 message numbers by item kind (func_002F2240) */
+extern int D_0036D920[];        /* .data, 11 message numbers by item kind (func_002F2AC0) */
 extern int D_0039C210[2];       /* .sdata, 2 image ids (func_002F0FC0) */
 extern T2EDDef D_00379F10[];    /* = D_00378680 + 0x1890 under its own label (func_002F0FC0) */
 extern char *D_00381F40[];      /* .rodata kind names (another unit's) */
@@ -186,6 +190,7 @@ extern char *const D_00389204;
 extern int D_0036D8F0[];        /* .data, 4 message numbers (func_002F1920) */
 extern u8 D_0039C21F;           /* .sdata: byte 3 of a colour template (func_002F1920) */
 extern char *const D_00389174;
+extern char *const D_00389208;  /* .rodata (func_002F2AC0: an empty list) */
 
 /* ---- other units ---- */
 int func_001B4EF0(T2EDLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
@@ -231,6 +236,7 @@ void func_002EE250(CpBuf *b, int x, int y, int w, int h, u8 a, int c) {
     func_001B1890(b, 0xD, x, y, 0, w, h, a, c, 0);
 }
 
+/* func_002EE2A0: NON-MATCHING (91.7% (register allocation from the second row on)), best attempt in nonmatching/tu_002ED2E0/func_002EE2A0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002EE2A0);
 
 //@ func_002EEA30 0x2EEA30
@@ -390,7 +396,57 @@ void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k) {
     func_0031DC50(0x1B, x + 0xC0, y + 6, 0, k, 0x80);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002EF6A0);
+/* the 3-part bar of func_002EFD10 in three sprite packets of 16 words: a vertical gradient (the
+   colour col, alpha a at the top and c at the bottom), the ends 0x10 wide and the middle
+   w - 0x20; no clamps. As func_002EF1D0, the packet words written in groups (the four RGBAQ,
+   the four UV, then the four XYZ of a part: written per vertex 20%) and the bottom `sy + h` */
+//@ func_002EF6A0 0x2EF6A0
+void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c) {
+    int sy = y * 640 / 480 * 448 / 512;
+    int cw;
+        int x2;
+        int x3;
+    h = h * 640 / 480 * 448 / 512;
+    cw = w - 0x20;
+        x2 = x + 0x10 + cw;
+        x3 = x + 0x20 + cw;
+    p[4] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], a, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], a, 0x3F800000);
+    p[10] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], c, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], c, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[8] = SCE_GS_SET_UV(0x108, 8);
+    p[11] = SCE_GS_SET_UV(8, 0x2F8);
+    p[14] = SCE_GS_SET_UV(0x108, 0x2F8);
+    p[6] = SCE_GS_SET_XYZ(T2ED_PX(x), T2ED_PY(sy), 0xFFFE - z);
+    p[9] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(sy), 0xFFFE - z);
+    p[12] = SCE_GS_SET_XYZ(T2ED_PX(x), T2ED_PY(sy + h), 0xFFFE - z);
+    p[15] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(sy + h), 0xFFFE - z);
+    p[20] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], a, 0x3F800000);
+    p[23] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], a, 0x3F800000);
+    p[26] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], c, 0x3F800000);
+    p[29] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], c, 0x3F800000);
+    p[21] = SCE_GS_SET_UV(0x108, 8);
+    p[24] = SCE_GS_SET_UV(0x188, 8);
+    p[27] = SCE_GS_SET_UV(0x108, 0x2F8);
+    p[30] = SCE_GS_SET_UV(0x188, 0x2F8);
+    p[22] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(sy), 0xFFFE - z);
+    p[25] = SCE_GS_SET_XYZ(T2ED_PX(x2), T2ED_PY(sy), 0xFFFE - z);
+    p[28] = SCE_GS_SET_XYZ(T2ED_PX(x + 0x10), T2ED_PY(sy + h), 0xFFFE - z);
+    p[31] = SCE_GS_SET_XYZ(T2ED_PX(x2), T2ED_PY(sy + h), 0xFFFE - z);
+    p[36] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], a, 0x3F800000);
+    p[39] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], a, 0x3F800000);
+    p[42] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], c, 0x3F800000);
+    p[45] = SCE_GS_SET_RGBAQ(col[0], col[1], col[2], c, 0x3F800000);
+    p[37] = SCE_GS_SET_UV(0x188, 8);
+    p[40] = SCE_GS_SET_UV(0x288, 8);
+    p[43] = SCE_GS_SET_UV(0x188, 0x2F8);
+    p[46] = SCE_GS_SET_UV(0x288, 0x2F8);
+    p[38] = SCE_GS_SET_XYZ(T2ED_PX(x2), T2ED_PY(sy), 0xFFFE - z);
+    p[41] = SCE_GS_SET_XYZ(T2ED_PX(x3), T2ED_PY(sy), 0xFFFE - z);
+    p[44] = SCE_GS_SET_XYZ(T2ED_PX(x2), T2ED_PY(sy + h), 0xFFFE - z);
+    p[47] = SCE_GS_SET_XYZ(T2ED_PX(x3), T2ED_PY(sy + h), 0xFFFE - z);
+}
 
 //@ func_002EFD10 0x2EFD10
 void func_002EFD10(CpBuf *b, int x, int y, int z, int w, int h, u8 *col, int a, int c, int k) {
@@ -987,7 +1043,64 @@ void func_002F28E0(CpBuf *buf, void *b, void *c, u8 s, u8 *l, int p) {
     func_00317F30(b, c, 0, r[0], r[1], 0, l[s], m);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002F2AC0);
+/* the sale list (n entries; 8 rows from entry cur - s on, the cursor on row s; more than 8
+   entries add the scroll bar func_001A8860) under its message box (the kind message of the
+   cursor's entry, or D_00389208 for an empty list); entry ids 0x36 and up are not items.
+   As func_002F2240; the row limit as `m = n > 8 ? 8 : n` (`n < 9 ? n : 8` swaps the arms) */
+//@ func_002F2AC0 0x2F2AC0
+void func_002F2AC0(CpBuf *buf, void *b, void *c, T2EDEnt *e, u8 n, u8 s, u8 cur) {
+    u8 a;
+    s16 r[4];
+    T2EDI11 t = *(T2EDI11 *)D_0036D920;
+    char msg[256];
+    int i;
+    int d;
+    int sl;
+    u8 id;
+    u8 m;
+        m = n > 8 ? 8 : n;
+    W.busy = 0;
+    func_002EE250(buf, 8, 0x30, 0x60, 0x60, 0x80, 0);
+    if (n > 0) {
+        func_001475B0(D_00388EC0[t.v[D_00379F10[e[cur].id].f0]], msg, 0xA0, 0, 0);
+        func_002EEBE0(buf, msg, 0x58, 0x7A, 0, 0x80, 0);
+    } else {
+        func_001475B0(D_00389208, msg, 0xA0, 0, 0);
+        func_002EEBE0(buf, msg, 0x58, 0x7A, 0, 0x80, 0);
+    }
+    if (n == 0) {
+        i = 0;
+        sl = i == s;
+        d = !func_001B4EF0(&W.row[0], r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+        func_002F0610(buf, r[0], r[1], r[2], r[3], sl, 0);
+        d = !func_001B4EF0(&W.l138, r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+        func_002F0700(buf, r[0], r[1], r[2], r[3], 0);
+        return;
+    }
+    if (n > 8) {
+        func_001A8860(0x106, 0x7E, 0, 0x10, 0xBE, 0x80, n, 8, cur - s, 0);
+    }
+    for (i = 0; i < m; i++) {
+        int b1 = i == s;
+        d = !func_001B4EF0(&W.row[i], r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+                if (e[cur - s + i].id == 0x36) {
+                    func_002F0610(buf, r[0], r[1], r[2], r[3], b1, 0);
+                } else if (e[cur - s + i].id < 0x36) {
+                    func_002F0C10(c, buf, r[0], r[1], r[2], r[3], &e[cur - s + i], b1, 0);
+                }
+    }
+    d = !func_001B4EF0(&W.l138, r, &a, 0, 1.0f);
+    W.busy = d || W.busy;
+    id = e[cur].id;
+    if (id < 0x36) {
+        func_002F0FC0(c, b, r[0], r[1], r[2], r[3], id, 0, 0);
+    } else {
+        func_002F0700(buf, r[0], r[1], r[2], r[3], 0);
+    }
+}
 
 /* a row of the a620 kind: the window (tu_00315390's look), the item's level mark, its icon
    and its name */

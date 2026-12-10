@@ -924,6 +924,7 @@ extern char *D_0037FAE0[];                  /* .rodata string pointer table (Sce
 void func_001A4910(int a);                  /* tu_001A1EB0, asm (StateDemo.c) */
 /* batch 73 (SceneCharaSel.c promoted; moved from the other units' local copies) */
 void func_001A9110(int x, int y, int z, int w, int h, int alpha, int a);  /* frame, tu_001A8A00, asm (PartsSugo6.c, SceneTitle.c) */
+void func_001A8860(int x, int y, int z, int w, int h, int alpha, int n, int vis, int pos, int k);  /* the scroll bar, tu_001A7EA0, asm (ScenePreBattle.c, tu_002ED2E0.c; batch 173) */
 void func_0030B380(void *s, int x, int y, int a, int b, f32 sc);   /* text, tu_0030B0B0, asm (SceneTitle.c, SceneStageSel.c) */
 /* a byte of eight one-bit flags (the name is StateShop.c's, where it came from) and the game-state
    flag byte 0x4E18C8 (bit 0: StateShop's first visit; SceneStageSel.c func_002B5D10 tests it) */

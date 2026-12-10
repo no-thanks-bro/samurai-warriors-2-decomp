@@ -5080,6 +5080,28 @@ docs/notes/batch174.md and batch173.md)**
 - *`tools/rodata_range.py` stops when `asm/` lacks a tagged function* (batch 173): its "no
   .rodata" for staging/tu_00343F40.c in batch 174 came from a run while another agent's
   configure.py was rewriting `asm/`; the tool now says so instead of answering.
+- *Locals take frame slots from the top down* (batch 173, func_003423D0): MWCC gives the first
+  declared local the highest stack address; declare the arrays / vectors in the order of the
+  original's frame offsets, highest first.
+- *A two-definition local pins an address's evaluation* (func_00342260): `p = (u8
+  *)&D_004C4130[side]; p += 0x1C0; vu0CopyVector(&e, p);` let `&e` take $a0 for the copy and
+  the call after it (one expression: 93.4%).
+- *`!(x <= w)` for `c.le.s; bc1t`*: a clip test `x < -w || !(x <= w)` (`w < x` gives `c.lt.s;
+  bc1f`).
+- *A pointer step copied into both arms*: `p += 12` written in both branches of an if / else
+  (after the if MWCC does not duplicate it, the original has it in both).
+- *Pointer locals for strength reduction*: `vq = quad[j]; tp = tbl[0];` stepped at the end of
+  the inner loop where the `&quad[j][k]` index form was not reduced; their declaration order
+  (after the other locals) sets their registers.
+- *An inline's flag parameter tested after its initialised locals* (func_00344C00): the
+  original sets up a call's pointers / counters before testing a flag that came from the
+  caller (`t343_mark(1, x, D_004E2F70[0] & 2)` with `if (on)` inside).
+- *`a[(int)i]` keeps one array out of strength reduction*: with `u32 i` the cast recomputes
+  i * 0x48 each pass while the other array indexed by i stays a pointer IV.
+- *Packet words in groups* (func_002EF6A0, 0x670): a 3-part gradient bar matched with the
+  four RGBAQ, then the four UV, then the four XYZ of each sprite packet written in groups
+  (per vertex: 20%), as func_002EF1D0's grouped order.
+- *`m = n > 8 ? 8 : n`* (func_002F2AC0): `n < 9 ? n : 8` swaps the arms of `slti; bnez`.
 
 ## 7. VU0 functions: `include/vu0.h`
 
