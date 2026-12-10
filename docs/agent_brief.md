@@ -183,6 +183,19 @@ them into the guide.
 - `MATCH*` from `mwcc_try.py` means "same instructions, a relocation / address detail
   differs" — since batch 75 the HI16/LO16 pairing is right, so a remaining `MATCH*` is a
   real difference (guide §2 / §3 says which). The real build's sha1 is always the judge.
+- `mwcc_try.py --data` compares the words of a jump table too (since batch 167: a
+  switch with its cases in another order gave the same instructions and a wrong table —
+  the harness said MATCH, the build's sha1 did not). Write a switch's cases in the
+  order of the original's table, and run `--data` on every file that has a switch.
+- `mwcc_try.py` warns about a call without a prototype and about an undefined symbol
+  no game symbol has (since batch 169). Such a warning is never harmless: it is a
+  macro or an inline used above its definition, or a misspelt name, and the "call"
+  looks like a register-allocation miss. Fix it before spending a run on the function.
+- Harness-only agents: a function left in asm gets exactly `/* func_XXXXXXXX: asm */`
+  or `/* func_XXXXXXXX: asm -- PARKED … */` as its placeholder — `tools/promote.py`
+  knows only these two (not "asm -- not tried"; say that in the notes instead). An
+  edit made by script is keyed on the function's definition line (`… {`), not on its
+  name (batch 166: an `awk` insert also hit the prototype and created a silent global).
 - A queue item's "as budget allows" list is in priority order; when a large function
   hits its cap, park it and take the next — do not spend the session on one family
   (batch 75: three siblings, 36 runs, no match — the cause was a type question, not
