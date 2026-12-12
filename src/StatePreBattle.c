@@ -218,8 +218,8 @@ int func_00230900(int p);
 void func_00230F30(int p);
 void func_00231540(int p);
 void func_00231C50(int p, int k);
-void func_00232060(int p);
-void func_00232580(int p);
+static void func_00232060(int p);
+static void func_00232580(int p);
 void func_00232CF0(int p);
 void func_00233120(int p);
 int func_00234160(void);
@@ -541,7 +541,7 @@ void func_0022FB10(void)
 }
 
 //@ func_00230800 0x230800
-void func_00230800(int p)
+static void func_00230800(int p)
 {
     if (D_004E2F70[0] & 2) {
         if (D_00598C8C[(p + 1) % 2] != 0) {
@@ -776,7 +776,7 @@ void func_00230F30(int p)
 }
 
 //@ func_00231450 0x231450
-void func_00231450(int p)
+static void func_00231450(int p)
 {
     int k;
     int t;
@@ -867,7 +867,7 @@ void func_00231540(int p)
 }
 
 //@ func_002319D0 0x2319d0
-void func_002319D0(int p)
+static void func_002319D0(int p)
 {
     int t;
     int r;
@@ -885,7 +885,7 @@ void func_002319D0(int p)
 }
 
 //@ func_00231AD0 0x231ad0
-void func_00231AD0(int p)
+static void func_00231AD0(int p)
 {
     int t;
     int r;
@@ -903,7 +903,7 @@ void func_00231AD0(int p)
 }
 
 //@ func_00231BD0 0x231bd0
-int func_00231BD0(SpbRec *a, SpbRec *b, int *idx, int i)
+static int func_00231BD0(SpbRec *a, SpbRec *b, int *idx, int i)
 {
     int k = idx[i];
 
@@ -926,7 +926,7 @@ INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00231C50);
    D_00598C74 as the character's item, 0x20 opens slot 0; with a slot open 0x40 stores it
    (func_00231C50) and rebuilds the player's record list */
 //@ func_00232060 0x232060
-void func_00232060(int p)
+static void func_00232060(int p)
 {
     GsPlayer *g = &SPGS->pl[p];
     int c = g->chara;
@@ -1000,7 +1000,7 @@ void func_00232060(int p)
    spb_on() in if-return form with the zero test first, `(u8)(v & ~0x80) > 0` for the count test */
 
 //@ func_00232580 0x232580
-void func_00232580(int p)
+static void func_00232580(int p)
 {
     GsPlayer *g = &SPGS->pl[p];
     int c = g->chara;
@@ -1300,7 +1300,7 @@ void func_00233C50(void)
 }
 
 //@ func_00233F60 0x233f60
-void func_00233F60(void)
+static void func_00233F60(void)
 {
     void *c = D_0039C840;
 
@@ -1461,7 +1461,7 @@ int func_00234480(void)
 }
 
 //@ func_00234540 0x234540
-void func_00234540(void)
+static void func_00234540(void)
 {
     if (D_004E2DC0[0] != 2) {
         func_0034C130();

@@ -209,9 +209,9 @@ void func_0017D360(T1F2U *a, T1F2U *t, int n, int dead, int k); /* tu_0017D360 (
 /* this unit */
 int func_001F46B0(T1F2U *u, int a);
 int func_001F2780(T1F2U *u, T1F2U *t);
-void func_001F2CA0(T1F2U *u, T1F2XZ *p);
+static void func_001F2CA0(T1F2U *u, T1F2XZ *p);
 void func_001F2FE0(T1F2U *u);
-int func_001F4C80(T1F2U *u);
+static int func_001F4C80(T1F2U *u);
 void func_001F4880(T1F2U *u, T1F2U *t, int on);
 T1F2U *func_001F51C0(T1F2U *u);
 T1F2U *func_001F5480(T1F2U *u, int all);
@@ -355,7 +355,7 @@ void func_001F2370(T1F2U *u, int dmg, int full) {
 }
 
 //@ func_001F26F0 0x1f26f0
-void func_001F26F0(T1F2U *u, int k) {
+static void func_001F26F0(T1F2U *u, int k) {
     if (!(D_004E2F70[0] & 0x14000008)) {
         int n = u->f68;
         if (n >= 8) {
@@ -509,7 +509,7 @@ static inline f32 t1f2_len(T1F2XZ *a, T1F2XZ *b) {
 }
 
 //@ func_001F2CA0 0x1f2ca0
-void func_001F2CA0(T1F2U *u, T1F2XZ *t) {
+static void func_001F2CA0(T1F2U *u, T1F2XZ *t) {
     if (!(D_004E2F70[0] & 0x10000008)) {
         int now = D_004E2FAC[0];
                 int dt = now - u->f6C;
@@ -673,7 +673,7 @@ void func_001F3410(T1F2U *u, int go) {
 }
 
 //@ func_001F34F0 0x1f34f0
-int func_001F34F0(T1F2U *u, int force) {
+static int func_001F34F0(T1F2U *u, int force) {
     if (force || (u->flags & 0x20000) || t1f2_rand() % 10 == 7) {
         T1F2U *t = u->f18;
         T1F2U *n = func_001F51C0(u);
@@ -693,7 +693,7 @@ int func_001F34F0(T1F2U *u, int force) {
 }
 
 //@ func_001F35D0 0x1f35d0
-void func_001F35D0(T1F2U *u) {
+static void func_001F35D0(T1F2U *u) {
     if (!(D_004E2F70[0] & 0x14000008)) {
         func_001DBC10((Unit88 *)u);
         func_001F5C10((Unit88 *)u);
@@ -701,7 +701,7 @@ void func_001F35D0(T1F2U *u) {
 }
 
 //@ func_001F3620 0x1f3620
-void func_001F3620(T1F2U *u) {
+static void func_001F3620(T1F2U *u) {
     T1F2U *t = u->f18;
     if (!func_001F7B40(u)) {
         if (t) {
@@ -719,7 +719,7 @@ void func_001F3620(T1F2U *u) {
 }
 
 //@ func_001F36C0 0x1f36c0
-void func_001F36C0(T1F2U *u) {
+static void func_001F36C0(T1F2U *u) {
     T1F2U *t = u->f18;
     u32 fl = t->flags;
     if (fl & 0x8000) {
@@ -767,7 +767,7 @@ void func_001F36C0(T1F2U *u) {
 }
 
 //@ func_001F3890 0x1f3890
-void func_001F3890(T1F2U *u, int go) {
+static void func_001F3890(T1F2U *u, int go) {
     T1F2U *t;
     if ((u->f84 & 1) || !func_001F7B40(u)) {
         u->f7A = 0;
@@ -785,7 +785,7 @@ void func_001F3890(T1F2U *u, int go) {
 }
 
 //@ func_001F3970 0x1f3970
-void func_001F3970(T1F2U *u, int go) {
+static void func_001F3970(T1F2U *u, int go) {
     if (!(u->f84 & 1) && func_001F34F0(u, 1)) {
         u->f7A = 1;
         return;
@@ -850,7 +850,7 @@ void func_001F3BC0(T1F2U *u) {
 }
 
 //@ func_001F3C50 0x1f3c50
-void func_001F3C50(T1F2U *u) {
+static void func_001F3C50(T1F2U *u) {
     if (u->flags & 0x1800) {
         T1F2U *t = u->f1C;
         if (t && t1f2_unit_ok(t)) {
@@ -867,7 +867,7 @@ void func_001F3C50(T1F2U *u) {
 }
 
 //@ func_001F3D30 0x1f3d30
-void func_001F3D30(T1F2U *u) {
+static void func_001F3D30(T1F2U *u) {
     T1F2Bool go = u->f38.x != 0.0f;
     if (!go) {
         func_001F6240((Unit88 *)u, 0);
@@ -875,7 +875,7 @@ void func_001F3D30(T1F2U *u) {
 }
 
 //@ func_001F3D70 0x1f3d70
-void func_001F3D70(T1F2U *u) {
+static void func_001F3D70(T1F2U *u) {
     if (!func_001F7C30(u)) {
         u32 fl = u->flags;
         if (fl & 0x1800) {
@@ -894,7 +894,7 @@ void func_001F3D70(T1F2U *u) {
 }
 
 //@ func_001F3E00 0x1f3e00
-void func_001F3E00(T1F2U *u) {
+static void func_001F3E00(T1F2U *u) {
     if (!func_001F7C30(u)) {
         u32 fl = u->flags;
         if (fl & 0x1800) {
@@ -913,7 +913,7 @@ void func_001F3E00(T1F2U *u) {
 }
 
 //@ func_001F3E90 0x1f3e90
-void func_001F3E90(T1F2U *u) {
+static void func_001F3E90(T1F2U *u) {
     if (!func_001F7C30(u)) {
         if (u->flags & 0x1800) {
             u->f1C = func_001F5880(u);
@@ -1185,7 +1185,7 @@ int func_001F46B0(T1F2U *u, int a) {
 }
 
 //@ func_001F4730 0x1f4730
-T1F2U *func_001F4730(T1F2U *u, T1F2U **l) {
+static T1F2U *func_001F4730(T1F2U *u, T1F2U **l) {
     u32 i;
     T1F2U *r;
     T1F2XZ p;
@@ -1210,7 +1210,7 @@ T1F2U *func_001F4730(T1F2U *u, T1F2U **l) {
 }
 
 //@ func_001F4820 0x1f4820
-T1F2U *func_001F4820(T1F2U *u, T1F2Grp *g, int all) {
+static T1F2U *func_001F4820(T1F2U *u, T1F2Grp *g, int all) {
     if (all) {
         return g == NULL ? func_001F5880(u) : g->u[0];
     }
@@ -1272,7 +1272,7 @@ int func_001F4960(T1F2U *u, T1F2U *v) {
 INCLUDE_ASM("asm/nonmatchings/tu_001F2180", func_001F4A20);
 
 //@ func_001F4C80 0x1f4c80
-int func_001F4C80(T1F2U *u) {
+static int func_001F4C80(T1F2U *u) {
     T1F2U *l = u->f00;
     T1F2Bool has;
     if (!l) {
@@ -1364,7 +1364,7 @@ T1F2U *func_001F4F70(T1F2U *u) {
 }
 
 //@ func_001F5140 0x1f5140
-int func_001F5140(u8 *c, u16 *out, u8 k) {
+static int func_001F5140(u8 *c, u16 *out, u8 k) {
     u16 *p;
     if (k < 3) {
         p = func_0021E010(c, k);

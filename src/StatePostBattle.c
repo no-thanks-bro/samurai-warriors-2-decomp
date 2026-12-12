@@ -435,7 +435,7 @@ void func_0022B490(int p)
 }
 
 //@ func_0022B580 0x22b580
-void func_0022B580(int p)
+static void func_0022B580(int p)
 {
     SpoE *const e = &W.e;
     SpoSnap *const sn = &D_004E235C;
@@ -469,7 +469,7 @@ void func_0022B580(int p)
 }
 
 //@ func_0022B780 0x22b780
-void func_0022B780(void)
+static void func_0022B780(void)
 {
     u64 s = D_004E0BF8[0] + (u64)W.e.f30;
     if (s > 9999999) {
@@ -479,7 +479,7 @@ void func_0022B780(void)
 }
 
 //@ func_0022B7D0 0x22b7d0
-void func_0022B7D0(int p)
+static void func_0022B7D0(int p)
 {
     int id = SPOGS->f43D0[p].f0;
     SpoMine *m = &SPOGS->f43D0[p];
@@ -522,7 +522,7 @@ void func_0022B7D0(int p)
 }
 
 //@ func_0022BB60 0x22bb60
-void func_0022BB60(int p)
+static void func_0022BB60(int p)
 {
     SpoD *d = &W.d[p];
     int n = d->f5C;
@@ -538,7 +538,7 @@ void func_0022BB60(int p)
 }
 
 //@ func_0022BC20 0x22bc20
-void func_0022BC20(int p)
+static void func_0022BC20(int p)
 {
         SpoA *a = &W.a[p];
         int i;
@@ -562,7 +562,7 @@ void func_0022BC20(int p)
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BD20);
 
 //@ func_0022BE00 0x22be00
-void func_0022BE00(int p, SpoB *b)
+static void func_0022BE00(int p, SpoB *b)
 {
     int i;
 
@@ -669,7 +669,7 @@ void func_0022C3E0(int k)
 /* Result page 5 / 6 / 7 step (W.f04 = W.f08): the stage-clear bonus (func_0017C2F0 / func_0017BD10 by the character table D_00378680 + 0x1400), then the mode request by game mode, or the mode step. (batch 74; MATCH since the batch 75 harness pairing fix) */
 
 //@ func_0022C6A0 0x22c6a0
-void func_0022C6A0(void)
+static void func_0022C6A0(void)
 {
     int p = W.p;
     SpoC *c = &W.c[p];
@@ -764,7 +764,7 @@ void func_0022C6A0(void)
 /* Result page handler by W.f04 (jump table jtbl_0037BF30 from C): the page set-ups (func_002C2160 / func_002C5EA0 / ...), the save message (sprintf of D_00388EC0[0x80] / [0x7E] into a 0x100 stack buffer). (batch 74; MATCH since the batch 75 harness pairing fix) */
 
 //@ func_0022CC80 0x22cc80
-void func_0022CC80(void)
+static void func_0022CC80(void)
 {
     SpoB *const b = &W.b[W.p];
     SpoD *const d = &W.d[W.p];

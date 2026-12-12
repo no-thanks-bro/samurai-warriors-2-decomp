@@ -105,16 +105,16 @@ void func_00318330(void *p);        /* StateConfig.c has the same declaration */
 /* this unit */
 void func_001EE660(int k);
 void func_001EE6F0(void);
-int func_001EE980(TrList *l);
+static int func_001EE980(TrList *l);
 void func_001EEB30(void);
 void func_001EED10(void);
-void func_001EF3D0(void);
+static void func_001EF3D0(void);
 void func_001EF4C0(void);
-void func_001EF8F0(void);
-void func_001EF990(void);
-void func_001EFBD0(void);
+static void func_001EF8F0(void);
+static void func_001EF990(void);
+static void func_001EFBD0(void);
 void func_001EFE30(void);
-void func_001F0060(TrList *l);
+static void func_001F0060(TrList *l);
 
 /* ---- helpers ---- */
 
@@ -279,7 +279,7 @@ void func_001EE6F0(void)
 
 /* scroll list l with the pad's up / down repeat (1 = moved) */
 //@ func_001EE980 0x1ee980
-int func_001EE980(TrList *l)
+static int func_001EE980(TrList *l)
 {
     int r = pad_rep();
 
@@ -346,7 +346,7 @@ INCLUDE_ASM("asm/nonmatchings/StateTreasures", func_001EED10);
 
 /* page 2 */
 //@ func_001EF3D0 0x1ef3d0
-void func_001EF3D0(void)
+static void func_001EF3D0(void)
 {
     int t = pad_trig();
 
@@ -435,7 +435,7 @@ void func_001EF4C0(void)
 
 /* page 3 */
 //@ func_001EF8F0 0x1ef8f0
-void func_001EF8F0(void)
+static void func_001EF8F0(void)
 {
     if (pad_trig() & 0x10) {
         func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -447,7 +447,7 @@ void func_001EF8F0(void)
 
 /* page 1 */
 //@ func_001EF990 0x1ef990
-void func_001EF990(void)
+static void func_001EF990(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -488,7 +488,7 @@ void func_001EF990(void)
 
 /* page 5: a grid of 8 columns */
 //@ func_001EFBD0 0x1efbd0
-void func_001EFBD0(void)
+static void func_001EFBD0(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -558,7 +558,7 @@ void func_001EFE30(void)
 
 /* the characters whose flag bit is set (not 6 / 12), then 0x1A */
 //@ func_001F0060 0x1f0060
-void func_001F0060(TrList *l)
+static void func_001F0060(TrList *l)
 {
     int i;
 

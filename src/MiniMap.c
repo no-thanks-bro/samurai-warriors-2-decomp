@@ -204,11 +204,11 @@ static void func_00218C10(int k, int b);   /* static (batch 89): only this unit 
 static void func_00218F10(int k, QVec *c, f32 r);
 void func_002191D0(int k, int on, int b);
 static void func_0021A460(int k, int on);
-void func_0021B180(int k);
-void func_0021B220(int k);
+static void func_0021B180(int k);
+static void func_0021B220(int k);
 void func_0021B470(int k);
-void func_0021BF60(int k);
-void func_0021C3B0(int st);
+static void func_0021BF60(int k);
+static void func_0021C3B0(int st);
 void func_0021C720(int k, int st);
 void func_0021CC70(int k, f32 dt);
 void func_0021DAA0(int k);
@@ -554,7 +554,7 @@ static void func_0021B120(int k, int b) {
 }
 
 //@ func_0021B180 0x21B180
-void func_0021B180(int k) {
+static void func_0021B180(int k) {
     MnMap *m = &MN[k];
     int i, j;
     for (i = 0; i < 12; i++) {
@@ -578,7 +578,7 @@ void func_0021B180(int k) {
 }
 
 //@ func_0021B220 0x21B220
-void func_0021B220(int k) {
+static void func_0021B220(int k) {
     MnMap *m = &MN[k];
     int i, j;
     f32 s = 0.0f, t = 0.0f;
@@ -795,7 +795,7 @@ void func_0021B470(int k) {
 #define MN_CLAMP(wms, wmt, minu, maxu, minv, maxv) ((u64)(wms) | ((u64)(wmt) << 2) | ((u64)(minu) << 4) | ((u64)(maxu) << 14) | ((u64)(minv) << 24) | ((u64)(maxv) << 34))
 
 //@ func_0021BF60 0x21BF60
-void func_0021BF60(int k) {
+static void func_0021BF60(int k) {
     MnMap *m = &MN[k];
     int st = mn_dd();
     int b, i;
@@ -853,7 +853,7 @@ extern u32 D_00369870[21][2];   /* .data: {w, h} per stage (copied to the stack 
 extern u8 D_003697E0[][2];      /* .data: {w, h} per stage of game mode 2 */
 
 //@ func_0021C3B0 0x21C3B0
-void func_0021C3B0(int st) {
+static void func_0021C3B0(int st) {
     MnSizes t = *(MnSizes *)D_00369870;
     void *f;
     u64 tex;

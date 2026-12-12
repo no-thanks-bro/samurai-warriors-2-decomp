@@ -193,7 +193,7 @@ void func_002BEE40(int x, int y, int z, int w, u8 a, int n);
    of the count bytes is a flag). The snapshot through a record pointer, the game state as a cast
    view, the count now read from the status block's base (`[0xC1 + k]` from GameChara + 4) */
 //@ func_002BBF00 0x2BBF00
-int func_002BBF00(int p, int k)
+static int func_002BBF00(int p, int k)
 {
     TbChara *s = &D_004E235C.c[p];
     int ch = TB_GS->pl[p].chara;
@@ -203,7 +203,7 @@ int func_002BBF00(int p, int k)
 
 /* the same for kind 0x28 */
 //@ func_002BBF90 0x2BBF90
-int func_002BBF90(int p)
+static int func_002BBF90(int p)
 {
     TbChara *s = &D_004E235C.c[p];
     int ch = TB_GS->pl[p].chara;
@@ -213,7 +213,7 @@ int func_002BBF90(int p)
 
 /* the battle's pick-ups of player p */
 //@ func_002BC010 0x2BC010
-int func_002BC010(int p)
+static int func_002BC010(int p)
 {
     int n = 0;
     int k;
@@ -759,7 +759,7 @@ void func_002C1A70(int a)
 
 /* the stage window: frame, stage name, the two prices, the stage's text */
 //@ func_002C1AE0 0x2C1AE0
-void func_002C1AE0(int x, int y, int z, int w, int h, int k, u8 alpha, int hide)
+static void func_002C1AE0(int x, int y, int z, int w, int h, int k, u8 alpha, int hide)
 {
     u8 buf[0x200];
     TbSt *r = &((TbTblSt *)D_00378680)->st[D_004E2FC4[0]];
@@ -791,7 +791,7 @@ void func_002C1AE0(int x, int y, int z, int w, int h, int k, u8 alpha, int hide)
 
 /* the message window: frame, the message o->f1B4 */
 //@ func_002C1E50 0x2c1e50
-void func_002C1E50(TbMsg *o, int x, int y, int z, int w, int h, int k, u8 alpha)
+static void func_002C1E50(TbMsg *o, int x, int y, int z, int w, int h, int k, u8 alpha)
 {
     u8 buf[0x400];
     if (D_004C92A5[0] == 0x3F) {

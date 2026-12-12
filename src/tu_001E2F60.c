@@ -272,13 +272,13 @@ void func_001E3580(E2Obj *o);
 void func_001E44D0(u16 k, E2Tbl *t, u16 id, E2Mi *m, u8 j);
 void func_001E4370(E2Tbl *t, u16 id, u8 j);
 void func_001E73A0(u16 k, f32 t);
-void func_001E4920(E2Mi *m, QVec *v, int k);
-void func_001E7D00(u16 k, u8 c);
-void func_001E8020(u16 k, int a);
+static void func_001E4920(E2Mi *m, QVec *v, int k);
+static void func_001E7D00(u16 k, u8 c);
+static void func_001E8020(u16 k, int a);
 static void func_001E6640(u16 k, int a, u16 j);
 E2Mi *func_001E39D0(u16 k, u16 id);
 void func_001E7040(u16 k);
-void func_001E3C20(void);
+static void func_001E3C20(void);
 
 /* ---- helpers ---- */
 
@@ -491,7 +491,7 @@ void func_001E3090(void) {
 }
 
 //@ func_001E3100 0x1E3100
-void func_001E3100(u16 id, u16 type) {
+static void func_001E3100(u16 id, u16 type) {
     E2Slot *p = func_001E3010(id);
     if (p) {
         p->type = type;
@@ -500,18 +500,18 @@ void func_001E3100(u16 id, u16 type) {
 }
 
 //@ func_001E3140 0x1E3140
-void func_001E3140(void) {
+static void func_001E3140(void) {
     func_00118BC0(D_0039C5D0[D_0039C5C0], sizeof(E2Obj30));
 }
 
 //@ func_001E3170 0x1E3170
-void func_001E3170(f32 dt) {
+static void func_001E3170(f32 dt) {
     E2Obj30 *p = D_0039C5D0[D_0039C5C0];
     p->f14 = p->f14 + p->f18 * dt;
 }
 
 //@ func_001E31A0 0x1E31A0
-E2Link *func_001E31A0(void) {
+static E2Link *func_001E31A0(void) {
     E2Link *p = D_00582630;
     int i;
     for (i = 0; i < 3; i++, p++) {
@@ -523,7 +523,7 @@ E2Link *func_001E31A0(void) {
 }
 
 //@ func_001E31E0 0x1E31E0
-E2Link *func_001E31E0(u16 id) {
+static E2Link *func_001E31E0(u16 id) {
     int i;
     E2Link *p;
     for (i = 0, p = D_00582630; i < 3; i++, p++) {
@@ -536,7 +536,7 @@ E2Link *func_001E31E0(u16 id) {
 
 
 //@ func_001E3230 0x1E3230
-void func_001E3230(void) {
+static void func_001E3230(void) {
     int i;
     for (i = 0; i < 3; i++) {
         E2Link *p = &D_00582630[i];
@@ -568,7 +568,7 @@ void func_001E37F0(E2Obj *o) {
 }
 
 //@ func_001E3870 0x1E3870
-void func_001E3870(void) {
+static void func_001E3870(void) {
     int i;
     E2Link *p;
     if (D_0058D678[0] == 0xB0) {
@@ -584,7 +584,7 @@ void func_001E3870(void) {
 }
 
 //@ func_001E3900 0x1E3900
-void func_001E3900(void) {
+static void func_001E3900(void) {
     int i;
     E2Link *p = D_00582630;
     for (i = 0; i < 3; i++, p++) {
@@ -598,7 +598,7 @@ void func_001E3900(void) {
 }
 
 //@ func_001E3970 0x1E3970
-void func_001E3970(void) {
+static void func_001E3970(void) {
     int i;
     E2Link *p = D_00582630;
     for (i = 0; i < 3; i++, p++) {
@@ -613,7 +613,7 @@ void func_001E3970(void) {
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E39D0);
 
 //@ func_001E3B90 0x1E3B90
-void func_001E3B90(E2Tbl *t) {
+static void func_001E3B90(E2Tbl *t) {
     u32 i;
     for (i = 0; i < t->n; i++) {
         t->p[i].f0 = 0;
@@ -629,7 +629,7 @@ void func_001E3B90(E2Tbl *t) {
 /* reset the side's models: every per-model array cleared (f18 = 0x40), then the slots, objects
    and the rest (func_001E3090 / 0x1E3140 / 0x1E3230) */
 //@ func_001E3C20 0x1e3c20
-void func_001E3C20(void) {
+static void func_001E3C20(void) {
     int i;
     for (i = 0; i < E2_SET->n; i++) {
         func_00147B70((MdlObj20 *)(E2_SET->f04 + i * 0x20));
@@ -655,7 +655,7 @@ void func_001E3C20(void) {
 
 
 //@ func_001E3EE0 0x1e3ee0
-void func_001E3EE0(void) {
+static void func_001E3EE0(void) {
     E2Set *r = E2_SET;
     int i;
     if (r->n == 0) {
@@ -693,7 +693,7 @@ void func_001E3EE0(void) {
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4150);
 
 //@ func_001E42A0 0x1E42A0
-int func_001E42A0(u16 id) {
+static int func_001E42A0(u16 id) {
     int r = id;
     if (id == 1000) {
         if (D_0039C5C0 == 0) {
@@ -710,7 +710,7 @@ int func_001E42A0(u16 id) {
 }
 
 //@ func_001E4310 0x1E4310
-u8 func_001E4310(int i) {
+static u8 func_001E4310(int i) {
     u16 k = func_00216B70(i);
     UBaseRec *r;
     if (k == 0x252) {
@@ -737,7 +737,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4730);
    `x > 255.0f ? 255.0f : x` keep the false value in the result register; the time factor in
    t first, then `t * p->f24` as the argument) */
 //@ func_001E4920 0x1E4920
-void func_001E4920(E2Mi *m, QVec *v, int k) {
+static void func_001E4920(E2Mi *m, QVec *v, int k) {
     E2Obj30 *p = D_0039C5D0[D_0039C5C0];
     QVec g;
     QVec e;
@@ -1123,7 +1123,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E73A0);
 /* the packet through the scratchpad pointer (StgTexture.c's macros; the ALPHA_1 values written as
    numbers: 0x800000004A = A 2, B 2, C 0, D 1, FIX 0x80) */
 //@ func_001E7A80 0x1E7A80
-void func_001E7A80(void) {
+static void func_001E7A80(void) {
     PKTDMA(0x10000003, 0);                  /* DMA cnt, 3 qwords */
     PKT32(0x13000000);                      /* VIF FLUSHA */
     PKT32(0x51000003);                      /* VIF DIRECTHL 3 */
@@ -1155,7 +1155,7 @@ void func_001E7A80(void) {
 }
 
 //@ func_001E7D00 0x1e7d00
-void func_001E7D00(u16 k, u8 c) {
+static void func_001E7D00(u16 k, u8 c) {
     u16 i;
     i = 0;
     if (i < e2_tblr(k)->n) {
@@ -1186,7 +1186,7 @@ void func_001E7D00(u16 k, u8 c) {
    func_001E4920(part, NULL, a). The loop's guard and its end test are two spellings (batch
    141): the guard through e2_tblr, the end test through the macro - each copy's operand order */
 //@ func_001E8020 0x1E8020
-void func_001E8020(u16 k, int a) {
+static void func_001E8020(u16 k, int a) {
     u16 i;
     i = 0;
     if (i < e2_tblr(k)->n) {
@@ -1203,7 +1203,7 @@ void func_001E8020(u16 k, int a) {
 }
 
 //@ func_001E8290 0x1e8290
-void func_001E8290(u16 k, QVec *dir, QVec *n, QVec *pt, u8 *col) {
+static void func_001E8290(u16 k, QVec *dir, QVec *n, QVec *pt, u8 *col) {
     u16 i;
     i = 0;
     if (i < e2_tblr(k)->n) {
@@ -1222,7 +1222,7 @@ void func_001E8290(u16 k, QVec *dir, QVec *n, QVec *pt, u8 *col) {
 }
 
 //@ func_001E8540 0x1E8540
-void func_001E8540(u16 k) {
+static void func_001E8540(u16 k) {
     E2Slot *p = func_001E2FB0(k);
     int i;
     if (p) {
@@ -1238,14 +1238,14 @@ void func_001E8540(u16 k) {
 }
 
 //@ func_001E8640 0x1E8640
-void func_001E8640(u16 k, E2Mi *m, void *b, u8 c) {
+static void func_001E8640(u16 k, E2Mi *m, void *b, u8 c) {
     func_00148340(D_0051F8A0[E2_SET->f18[k]].o10, b);
     func_0014F4B0(m, c);
     func_001E7D00(k, c);
 }
 
 //@ func_001E86F0 0x1E86F0
-void func_001E86F0(u16 k) {
+static void func_001E86F0(u16 k) {
     QVec v;
     E2Gnd g;
     E2Mi *m;
@@ -1269,7 +1269,7 @@ void func_001E86F0(u16 k) {
 }
 
 //@ func_001E8840 0x1E8840
-void func_001E8840(u16 k, void *a) {
+static void func_001E8840(u16 k, void *a) {
     int i;
     u8 c = 0x30;
     f32 t = 0.0f;

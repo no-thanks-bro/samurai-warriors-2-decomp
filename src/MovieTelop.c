@@ -73,17 +73,17 @@ extern int D_00582DA4[];
 /* func_001471D0: font.h (batch 73) */
 
 void func_001F0D90(int);
-void func_001F0E10(void);
+static void func_001F0E10(void);
 void func_001F0E30(void);
-void func_001F1540(void);
+static void func_001F1540(void);
 void func_001F11E0(u32 t);
 void func_001F1870(int);
 void func_001F1960(TelopLayout *L);
 void func_001F1D30(u32 t);
-void func_001F2150(void);
+static void func_001F2150(void);
 
 //@ func_001F0AA0 0x1F0AA0
-void func_001F0AA0(TelopText *t, int a1, int a2, u8 a3, int a4)
+static void func_001F0AA0(TelopText *t, int a1, int a2, u8 a3, int a4)
 {
     u8 buf[0x100];
 
@@ -197,7 +197,7 @@ void func_001F0D90(int n)
 }
 
 //@ func_001F0E10 0x1F0E10
-void func_001F0E10(void)
+static void func_001F0E10(void)
 {
     func_00102E90(D_0039C5EC);
     D_0039C5EC = NULL;
@@ -326,7 +326,7 @@ void func_001F11E0(u32 t)
 }
 
 //@ func_001F1540 0x1F1540
-void func_001F1540(void)
+static void func_001F1540(void)
 {
     int nl = 0;
     int i;
@@ -364,7 +364,7 @@ void func_001F1540(void)
 }
 
 //@ func_001F16D0 0x1F16D0
-void func_001F16D0(TelopLayout *L)
+static void func_001F16D0(TelopLayout *L)
 {
     int i;
     int j;
@@ -481,7 +481,7 @@ void func_001F1D30(u32 t)
 }
 
 //@ func_001F2150 0x1F2150
-void func_001F2150(void)
+static void func_001F2150(void)
 {
     func_00102E90(D_0039C5E8);
     D_0039C5E8 = NULL;

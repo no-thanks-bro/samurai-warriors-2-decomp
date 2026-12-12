@@ -119,12 +119,12 @@ extern void func_0030AB40(void);
 int func_002B9890(Obj70 *o, int a1);
 int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
 void func_002BA9E0(Obj70 *o, int a1);
-void func_002BB1C0(int i, int a1);
-int func_002BAFE0(int i, int a1);
+static void func_002BB1C0(int i, int a1);
+static int func_002BAFE0(int i, int a1);
 int func_002BAE20();
 int func_002BACF0();
 void func_002BB7F0(void);
-void func_002BB8D0(void);
+static void func_002BB8D0(void);
 /* func_002BBB60: ObjAction.h (batch 123) */
 
 /* bit n of the bit arrays D_0039C734 / D_0039C738 (bit 0 is never set) */
@@ -182,7 +182,7 @@ static inline int act_on(u8 a1)
     return on;
 }
 
-void func_002BA8C0(Obj70 *o, int a1, int a2);
+static void func_002BA8C0(Obj70 *o, int a1, int a2);
 
 /* 0<->1, 2<->3 for the flipped entries. The redundant `default: kk = a;` (int parameter
    re-narrowed) gives the original's `b join; nop` default + `b next; andi a1,a1,0xFF` join
@@ -269,7 +269,7 @@ int func_002B9DE0(Obj70 *o, u8 *ctx)
 }
 
 //@ func_002B9E20 0x2B9E20
-void func_002B9E20(Obj70 *o)
+static void func_002B9E20(Obj70 *o)
 {
     if (func_002081B0(o->f54, 10) == 0x6E) {
         o->f69 |= 0x40;
@@ -578,7 +578,7 @@ void func_002BA880(Obj70 *o)
 }
 
 //@ func_002BA8C0 0x2BA8C0
-void func_002BA8C0(Obj70 *o, int a1, int a2)
+static void func_002BA8C0(Obj70 *o, int a1, int a2)
 {
     if (a2) {
         func_002BA9E0(o, a1);
@@ -673,7 +673,7 @@ int func_002BABF0(int i)
 }
 
 //@ func_002BAC50 0x2BAC50
-int func_002BAC50(int i, Obj70 *o, u32 flags)
+static int func_002BAC50(int i, Obj70 *o, u32 flags)
 {
     ActEnt *e = &D_0039C71C[i];
 
@@ -793,7 +793,7 @@ int func_002BAF70(int mode, int a1)
 }
 
 //@ func_002BAFE0 0x2BAFE0
-int func_002BAFE0(int i, int a1)
+static int func_002BAFE0(int i, int a1)
 {
     ActCtx ctx;
     ActEnt *e;
@@ -821,7 +821,7 @@ int func_002BAFE0(int i, int a1)
 }
 
 //@ func_002BB110 0x2BB110
-void func_002BB110(int i)
+static void func_002BB110(int i)
 {
     ActEnt *e = &D_0039C71C[i];
     const ActType *t = &D_0038DDC0[e->type];
@@ -836,7 +836,7 @@ void func_002BB110(int i)
 }
 
 //@ func_002BB1C0 0x2BB1C0
-void func_002BB1C0(int i, int a1)
+static void func_002BB1C0(int i, int a1)
 {
     ActCtx ctx;
     ActEnt *e;
@@ -1066,7 +1066,7 @@ void func_002BB8B0(int *p)
 }
 
 //@ func_002BB8D0 0x2BB8D0
-void func_002BB8D0(void)
+static void func_002BB8D0(void)
 {
     u32 n = func_00196F70();
     u32 i;

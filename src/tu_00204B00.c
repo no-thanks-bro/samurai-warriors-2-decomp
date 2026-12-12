@@ -110,19 +110,19 @@ f32 func_00136E30(f32 x);                                       /* gcclib */
 /* ---- this unit's functions ---- */
 
 u8 *func_00204C50(u8 *d, void *m, int a, int b, int c);
-void func_00205970(T204Mdl *p, void *m, f32 f);
-void func_00205C10(void);
-void func_00205C40(void);
-void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f);
-void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
+static void func_00205970(T204Mdl *p, void *m, f32 f);
+static void func_00205C10(void);
+static void func_00205C40(void);
+static void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f);
+static void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
 void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
-int func_00206D50(Obj70 *o);
-void func_00206E40(int i, int b);
-int func_002070E0(int i, int side);
-void func_002073E0(ObjNode *n, int b);
-void func_00207490(ObjNode *n, int side, int b);
-void func_00207700(int b);
-void func_00207AC0(int i, int b);
+static int func_00206D50(Obj70 *o);
+static void func_00206E40(int i, int b);
+static int func_002070E0(int i, int side);
+static void func_002073E0(ObjNode *n, int b);
+static void func_00207490(ObjNode *n, int side, int b);
+static void func_00207700(int b);
+static void func_00207AC0(int i, int b);
 void func_00207F70(T204Mdl *p, int flag, u16 id);
 
 /* ---- helpers ---- */
@@ -303,7 +303,7 @@ void func_00205930(void)
 
 /* draw model p with matrix m (the stage light) */
 //@ func_00205970 0x205970
-void func_00205970(T204Mdl *p, void *m, f32 f)
+static void func_00205970(T204Mdl *p, void *m, f32 f)
 {
     T204Ent *e = p->f3C;
     T204Mat v;
@@ -333,14 +333,14 @@ void func_00205BD0(int k, void *m)
 }
 
 //@ func_00205C10 0x205c10
-void func_00205C10(void)
+static void func_00205C10(void)
 {
     func_00205970((T204Mdl *)func_00194650(), (void *)0x70000000, 1.0f);
 }
 
 /* draw the models of every stage object's record entries */
 //@ func_00205C40 0x205c40
-void func_00205C40(void)
+static void func_00205C40(void)
 {
     u32 j;
     u32 i;
@@ -386,7 +386,7 @@ void func_00205DC0(void)
 }
 
 //@ func_00205DE0 0x205de0
-void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f)
+static void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f)
 {
     T204Mat *t;
     u8 *q;
@@ -414,7 +414,7 @@ void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f)
 }
 
 //@ func_00206030 0x206030
-void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f)
+static void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f)
 {
     T204Ent *e;
     u32 i;
@@ -640,7 +640,7 @@ void func_00206C70(void)
 
 /* how object o is drawn in the current mode (SPR 0x888): 0 not, 1, 2 */
 //@ func_00206D50 0x206d50
-int func_00206D50(Obj70 *o)
+static int func_00206D50(Obj70 *o)
 {
     int mode = SPR(int, 0x888);
     u8 k = func_002081B0(o->f54, 4);
@@ -667,7 +667,7 @@ int func_00206D50(Obj70 *o)
 
 /* draw stage object i when it is near enough (b: fade in from any distance class) */
 //@ func_00206E40 0x206e40
-void func_00206E40(int i, int b)
+static void func_00206E40(int i, int b)
 {
     Obj70 *o = T204_OBJ(i);
     int r = func_00206D50(o);
@@ -723,7 +723,7 @@ void func_00206E40(int i, int b)
 
 /* the same for the cells of side `side`; 0 when the object is hidden in its cell */
 //@ func_002070E0 0x2070e0
-int func_002070E0(int i, int side)
+static int func_002070E0(int i, int side)
 {
     Obj70 *o = T204_OBJ(i);
     int r = func_00206D50(o);
@@ -783,7 +783,7 @@ int func_002070E0(int i, int side)
 
 /* draw the objects of a cell list once (bit array at SPR 0x1E0) */
 //@ func_002073E0 0x2073e0
-void func_002073E0(ObjNode *n, int b)
+static void func_002073E0(ObjNode *n, int b)
 {
     ObjNode *p;
     for (p = n; p; p = p->next) {
@@ -800,7 +800,7 @@ void func_002073E0(ObjNode *n, int b)
 }
 
 //@ func_00207490 0x207490
-void func_00207490(ObjNode *n, int side, int b)
+static void func_00207490(ObjNode *n, int side, int b)
 {
     ObjNode *p;
     for (p = n; p; p = p->next) {
@@ -861,7 +861,7 @@ void func_002075F0(int b)
 #define T204_CELL(x, z)                                                             do {                                                                                if (((1 << ((x) - bd[0])) & T204_ROWS(k)[(z) - bd[1]])                              && func_001915F0(r, (x), (z))) {                                                func_002073E0((ObjNode *)func_00194940((x), (z)), b);                       }                                                                           } while (0)
 
 //@ func_00207700 0x207700
-void func_00207700(int b)
+static void func_00207700(int b)
 {
     u8 *bd = &((u8 *)0x70000B90)[SPR(int, 0x88C) * 4];
     u8 *r = func_001915C0(0);
@@ -908,7 +908,7 @@ void func_00207700(int b)
 #define T204_CELLI(x, z)                                                            do {                                                                                if (((1 << ((x) - bd[0])) & T204_ROWS(k)[(z) - bd[1]])                              && func_001915F0(r, (x), (z))) {                                                func_002073E0((ObjNode *)func_00194960(i, (x), (z)), b);                    }                                                                           } while (0)
 
 //@ func_00207AC0 0x207ac0
-void func_00207AC0(int i, int b)
+static void func_00207AC0(int i, int b)
 {
     u8 *bd = &((u8 *)0x70000B90)[SPR(int, 0x88C) * 4];
     u8 *r = func_001915C0(i);

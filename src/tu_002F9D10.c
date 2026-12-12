@@ -502,7 +502,7 @@ void func_002FCC00(CpBuf *b, int i, int x, int y, int w, int h, int icon, int st
 }
 
 //@ func_002FCE20 0x2FCE20
-void func_002FCE20(CpBuf *b, int x, int y, int a, int n, int c) {
+static void func_002FCE20(CpBuf *b, int x, int y, int a, int n, int c) {
     int w;
     if (n < 16) {
         w = (n - 1) * 14 + 0x12;

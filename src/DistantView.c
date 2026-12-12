@@ -53,7 +53,7 @@ void func_0023AA00(int i, int a1)
 }
 
 //@ func_0023AB60 0x23AB60
-void func_0023AB60(int i)
+static void func_0023AB60(int i)
 {
     D_0059A410[i] = func_001077F0(D_0039C698[i], D_0039C110[i], D_0039C118[i] * 4 + 0x3CE0);
 }

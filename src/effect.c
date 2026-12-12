@@ -163,17 +163,17 @@ typedef struct { u8 pad0[0x40]; u32 f40; } FxObj;
 void func_001C6870(void);
 void func_0034B080(void);
 void func_00223080(void);
-int func_001C75D0(void *o);  /* 0 = finished (func_001C7760 then frees the node) */
+static int func_001C75D0(void *o);  /* 0 = finished (func_001C7760 then frees the node) */
 void func_001C7890(FxN1 *n);
-void func_001C7970(FxN2 *n);
-void func_001C7A60(FxLists *o);
+static void func_001C7970(FxN2 *n);
+static void func_001C7A60(FxLists *o);
 static void func_001CC4A0(FxHdr *h);  /* per-node draw steps of func_001CCD70 */
 void func_001CC550(void *n);
-void func_001CCC00(FxLists *l);
+static void func_001CCC00(FxLists *l);
 void func_001C9ED0(FxLists *l, FxNodeA *n);
-void func_001CAF30(FxLists *l, FxNodeB *n);
-void func_001CB4A0(FxLists *l, Fx524F30 *n);
-int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f);
+static void func_001CAF30(FxLists *l, FxNodeB *n);
+static void func_001CB4A0(FxLists *l, Fx524F30 *n);
+static int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f);
 void func_0034A9B0(void);  /* called in a row by func_001C6AB0 */
 void func_00210E40(void);
 void func_00222F60(void);
@@ -187,41 +187,41 @@ void func_002230E0(void);
 void func_001CF860(void);
 void func_001C7760(void);  /* draws the group selected by SPR 0xD60 */
 void func_001CB250(FxLists *l, Fx524F30 *n);
-void func_001CB6E0(FxLists *l, FxSub *n);
+static void func_001CB6E0(FxLists *l, FxSub *n);
 void func_002ECD50(int idx);  /* releases FxSub.f2A4 unless 0x30 (func_001C9ED0, 1CAF30) */
 void func_001C9DC0(FxNodeA *n, Fx50 *v);
 u32 *func_001D3230(u32 *p);
 u32 *func_001D3470(u32 *p, int a, u32 b);
 u32 *func_002ED0E0(u32 *p, FxView *v, int idx, f32 f);
-void func_001D1D90(Fx55F3A0 *p);  /* pool frees, defined below (FxNodeA / FxNodeB records) */
-void func_001D1E70(Fx526730 *p);
+static void func_001D1D90(Fx55F3A0 *p);  /* pool frees, defined below (FxNodeA / FxNodeB records) */
+static void func_001D1E70(Fx526730 *p);
 void func_00352E70(void);
 void func_001CCD70(void);  /* draws the group selected by SPR 0xD60 (func_001CD4E0) */
 void func_001CCEA0(void);  /* one per D_0039C564 mode (func_001CF320) */
-void func_001CD000(void);
-void func_001CD1C0(void);
-void func_001CD380(void);
-void func_001D0610(int a);  /* one per D_0039C564 mode (func_001CFAC0) */
-void func_001D0790(int a);
-void func_001D0940(int a);
+static void func_001CD000(void);
+static void func_001CD1C0(void);
+static void func_001CD380(void);
+static void func_001D0610(int a);  /* one per D_0039C564 mode (func_001CFAC0) */
+static void func_001D0790(int a);
+static void func_001D0940(int a);
 void func_001D0AE0(int a);
 void func_001D0C00(int a);
 extern int D_0057EA18[];  /* .bss, per-group words tested by func_001CD4E0 (groups 2, 10, 11, 12; */
 extern int D_0057EA38[];  /*  D_0057EA20 = group 4) */
 extern int D_0057EA3C[];
 extern int D_0057EA40[];
-void func_001D1F40(Fx524F30 *p);
+static void func_001D1F40(Fx524F30 *p);
 void func_001CAC20(FxLists *l, FxNodeB *n);
 void func_00249E00(int side, FxLists *o);
-void func_001C9F90(FxLists *l);
-void func_001CAFF0(FxLists *l);
-void func_001CB530(FxLists *l);
-void func_001D1CC0(Fx5743A0 *p);
-u32 *func_001D00C0(u32 *p, FxHdr *h);
-u32 *func_001D31E0(u32 *p, u32 *q);
-u32 *func_001D3210(u32 *p);
-void func_001D1B20(Fx579BA0 *p);
-void func_001D1BF0(Fx5765A0 *p);
+static void func_001C9F90(FxLists *l);
+static void func_001CAFF0(FxLists *l);
+static void func_001CB530(FxLists *l);
+static void func_001D1CC0(Fx5743A0 *p);
+static u32 *func_001D00C0(u32 *p, FxHdr *h);
+static u32 *func_001D31E0(u32 *p, u32 *q);
+static u32 *func_001D3210(u32 *p);
+static void func_001D1B20(Fx579BA0 *p);
+static void func_001D1BF0(Fx5765A0 *p);
 extern FxN1 *D_00524CC0[];  /* .bss, 5 slots; func_001C7890 clears the one holding the node */
 extern void *D_0057E1C0[];  /* .bss, 0x17E effect resources (func_001C6780 fills, 1CDAA0 reads) */
 extern int *D_003683F0[];   /* .data, 0x17E: alias index per resource or NULL (func_001C6780) */
@@ -233,7 +233,7 @@ extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
 /* func_0017A1F0: MotionManager.h on MmCam * (batch 67; D_00524CE0 is cast) */
 u32 *func_001D0F10(u32 *p, void *node, int f);
 u32 *func_001D3420(u32 *p);
-u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
+static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
 u32 *func_002ECEE0(u32 *p, FxView *v, int idx, f32 f);
 extern void *D_0039C584;  /* .sbss, cleared by func_001CDB60 (with D_0039C57C / 588) */
 extern void *D_0039C580;
@@ -242,7 +242,7 @@ extern void *D_0039C574;
 extern int D_0039C520;
 extern char D_00377F80[];  /* .rodata "effect.c" (__FILE__ for func_001026A0; also 1CDD10) */
 extern void *D_0057E0B0[];  /* .bss, 0x3F slots cleared by func_001CDB60 */
-void func_001D2130(void);
+static void func_001D2130(void);
 void func_001D2430(void);
 typedef struct { void *a; void *b; } FxTexPair;
 extern FxTexPair D_00524CA0[4];  /* .bss, texture pairs re-uploaded by func_001CE350 */
@@ -251,7 +251,7 @@ extern const int D_003782B8[];
 extern const int D_003782BC[];
 extern const int D_003782C0[];
 extern u8 D_005BE140[];  /* .bss game block; u8 at 0x2E5D + i * 0x30 (func_001CE350) */
-int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr);  /* 1 = a player is near p (squared distance, y zeroed) */
+static int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr);  /* 1 = a player is near p (squared distance, y zeroed) */
 extern int D_0039C080;  /* .sdata: {int, f32, f32} per mode 0..5 (func_001CF3D0) */
 extern f32 D_0039C084;
 extern f32 D_0039C088;
@@ -291,18 +291,18 @@ extern u32 D_00581C0C[];
 extern u8 D_00581C10[];
 extern u8 D_00581C50[];
 extern u8 D_00581C60[];
-void func_001D0230(void);
-void func_001D0280(void);
-void func_001D0E10(void);
+static void func_001D0230(void);
+static void func_001D0280(void);
+static void func_001D0E10(void);
 void func_00106C80(void *p, int a, int b, int c, int d, int e, int f, int g);
 extern int D_0057EA20[];  /* .bss */
 extern int D_0039C564;  /* .sbss */
 extern int D_0039C568;
-void *func_001D01A0(void *p);
+static void *func_001D01A0(void *p);
 void *func_001D2970(u32 *p, int a);
 u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);
 void *func_001D3350(void *p);
-u32 *func_001D3110(u32 *p);
+static u32 *func_001D3110(u32 *p);
 extern u8 D_00359930[];  /* vu1 microcode block (func_001D2CD0) */
 int func_00102330(int ticks, void *cb, int *flag);  /* timer with callback (src/Field.c) */
 void func_00102310(int t);
@@ -313,8 +313,8 @@ extern int D_0057EA28[];  /* .bss, group 6 / 14 words (func_001CFB80) */
 extern int D_0057EA48[];
 extern const int D_00378290[];  /* .rodata VRAM pages, 0x11 words (D_003782B4.. are [9]..[12]) */
 /* D_0057E1B0 (.bss, 4 slots for ids 13..16): effect.h (batch 60) */
-void func_001D04A0(void);
-void func_001D0540(void);
+static void func_001D04A0(void);
+static void func_001D0540(void);
 extern int D_0039C0C8;  /* .sdata: last value written by func_001D2B00 / func_001D2BA0 */
 extern int D_0039C0CC;  /* (reset by func_001D3420) */
 extern u32 D_0039C0D0;
@@ -400,14 +400,14 @@ void func_001C6AB0(void) {
 }
 
 //@ func_001C6B10 0x1c6b10
-void func_001C6B10(void) {
+static void func_001C6B10(void) {
     func_0034B080();
     func_00223080();
     func_00235C00();
 }
 
 //@ func_001C6B40 0x1c6b40
-void func_001C6B40(void) {
+static void func_001C6B40(void) {
     func_00352E70();
     D_0039C570 = 0;
     SPR(int, 0xD60) = 2;
@@ -435,7 +435,7 @@ void func_001C6B40(void) {
 }
 
 //@ func_001C6C10 0x1c6c10
-void func_001C6C10(void) {
+static void func_001C6C10(void) {
     func_00352E70();
     D_0039C570 = 0;
     SPR(int, 0xD60) = 5;
@@ -460,7 +460,7 @@ void func_001C6C10(void) {
 }
 
 //@ func_001C6CD0 0x1c6cd0
-void func_001C6CD0(void) {
+static void func_001C6CD0(void) {
     func_00352E70();
     D_0039C570 = 1;
     SPR(int, 0xD60) = 2;
@@ -495,7 +495,7 @@ void func_001C6CD0(void) {
 }
 
 //@ func_001C6DE0 0x1c6de0
-void func_001C6DE0(void) {
+static void func_001C6DE0(void) {
     D_0039C570 = 0;
     SPR(int, 0xD60) = 9;
     func_001C7760();
@@ -515,7 +515,7 @@ void func_001C6DE0(void) {
 }
 
 //@ func_001C6E70 0x1c6e70
-void func_001C6E70(void) {
+static void func_001C6E70(void) {
     D_0039C570 = 0;
     SPR(int, 0xD60) = 2;
     func_001C7760();
@@ -569,7 +569,7 @@ static inline void *fx_vp(void *a) { return a; }
 /* start the entries of r whose start time this frame's step passed (FxHdr.f3C bit per entry,
  * f4C = count started); al = the alias list of the node's resource when its length is n */
 //@ func_001C6EF0 0x1c6ef0
-void func_001C6EF0(FxHdr *h, FxBfe *r) {
+static void func_001C6EF0(FxHdr *h, FxBfe *r) {
     u32 done;
     int *al;
     FxBfeEnt *e;
@@ -614,7 +614,7 @@ void func_001C6EF0(FxHdr *h, FxBfe *r) {
 }
 
 //@ func_001C70B0 0x1c70b0
-void func_001C70B0(FxLists *l) {
+static void func_001C70B0(FxLists *l) {
     FxNodeA *n = l->a;
     while (n != NULL) {
         FxSub *s = &n->sub;
@@ -632,7 +632,7 @@ void func_001C70B0(FxLists *l) {
 }
 
 //@ func_001C7180 0x1c7180
-void func_001C7180(FxLists *l) {
+static void func_001C7180(FxLists *l) {
     Fx524F30 *n = l->c;
     while (n != NULL) {
         if (n->f0 > 1.0f) {
@@ -645,7 +645,7 @@ void func_001C7180(FxLists *l) {
 }
 
 //@ func_001C7210 0x1c7210
-void func_001C7210(FxLists *l) {
+static void func_001C7210(FxLists *l) {
     FxNodeB *n = l->b;
     while (n != NULL) {
         FxSub *s = &n->sub;
@@ -663,7 +663,7 @@ void func_001C7210(FxLists *l) {
 }
 
 //@ func_001C72C0 0x1c72c0
-int func_001C72C0(FxHdr *h) {
+static int func_001C72C0(FxHdr *h) {
     int r = 1;  /* one return: v0 = 1 in the first delay slot, temps avoid v0 */
     if (h->f38 & 4) {
         r = 0;
@@ -703,7 +703,7 @@ int func_001C72C0(FxHdr *h) {
 /* set the frame-step state for node h; 0 = skip this frame (half-rate nodes on odd frames,
  * or no slow-motion while waiting: then flag 8) */
 //@ func_001C7400 0x1c7400
-int func_001C7400(FxHdr *h) {
+static int func_001C7400(FxHdr *h) {
     int r = 1;
     if (D_0039C4A8 != 0) {
         if (D_0039C564 == 4) {
@@ -743,7 +743,7 @@ int func_001C7400(FxHdr *h) {
 /* one frame of a node: fade-out (flags 0x800 / 0x400), sub-steps, time step (scaled by the SPR
  * 0xD6C factor when 0xD68 is set); 1 = keep, else func_001C72C0 decides */
 //@ func_001C75D0 0x1c75d0
-int func_001C75D0(void *o) {
+static int func_001C75D0(void *o) {
     FxHdr *h = o;
     FxBfe *r = h->f20;
     if (h->f34 & 0x800) {
@@ -829,7 +829,7 @@ void func_001C7890(FxN1 *n) {
 }
 
 //@ func_001C7970 0x1c7970
-void func_001C7970(FxN2 *n) {
+static void func_001C7970(FxN2 *n) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     if (n->f110 != 0x40) {
         func_00258710(n->f110);
@@ -857,7 +857,7 @@ void func_001C7970(FxN2 *n) {
 }
 
 //@ func_001C7A60 0x1c7a60
-void func_001C7A60(FxLists *o) {
+static void func_001C7A60(FxLists *o) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     if (o->fFC != 0) {
         func_00249E00(o->fF0->f14E, o);
@@ -1025,7 +1025,7 @@ typedef struct {
 static void func_001C9020(FxSub *s, FxFrc *a, u32 f);
 
 //@ func_001C8660 0x1c8660
-void func_001C8660(FxSub *s, FxFrc *a, u32 f) {
+static void func_001C8660(FxSub *s, FxFrc *a, u32 f) {
     Vec d;
     Vec e;
     if (f & 8) {
@@ -1375,7 +1375,7 @@ static int func_001C9260(FxSub *s, FxAnim *a, u32 f, Vec *d) {
 
 /* func_001C8E10 scaled by the frame step SPR 0xD6C (as func_001C9260 is of func_001C87A0) */
 //@ func_001C9780 0x1c9780
-void func_001C9780(FxSub *s, FxFrc *a, u32 f) {
+static void func_001C9780(FxSub *s, FxFrc *a, u32 f) {
     Vec d;  /* sp 0x40 / 0x30 / 0x20 / 0x10 */
     Vec e;
     Vec t;
@@ -1413,7 +1413,7 @@ void func_001C9780(FxSub *s, FxFrc *a, u32 f) {
 INCLUDE_ASM("asm/nonmatchings/effect", func_001C99C0);
 
 //@ func_001C9D30 0x1c9d30
-void func_001C9D30(FxNodeA *n, FxDef *d) {
+static void func_001C9D30(FxNodeA *n, FxDef *d) {
     FxSub *s = &n->sub;
     FxAnim *a = &d->anim;
     func_001C7B10(s, a, n->sub.f270);
@@ -1487,7 +1487,7 @@ void func_001C9ED0(FxLists *l, FxNodeA *n) {
 }
 
 //@ func_001C9F90 0x1c9f90
-void func_001C9F90(FxLists *l) {
+static void func_001C9F90(FxLists *l) {
     FxNodeA *n = l->a;
     while (n != NULL) {
         func_001C9ED0(l, n);
@@ -1498,7 +1498,7 @@ void func_001C9F90(FxLists *l) {
 extern const u8 D_00378060[];
 extern const u8 D_003780D0[];
 extern void *D_0057E17C[];
-Fx526730 *func_001D1DB0(void);
+static Fx526730 *func_001D1DB0(void);
 void func_001CB580(FxHdr *h, FxSub *s);
 void func_001CB770(FxSub *s);
 /* FxLists.f60[SPR 0x150] as a matrix (its row 3 = position) */
@@ -1511,7 +1511,7 @@ static inline f32 fx_rndh2(f32 r) {
     return (f32)h - (f32)((r / 65535.0f) * k);
 }
 //@ func_001C9FE0 0x1c9fe0
-void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al) {
+static void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al) {
     FxTbl *t = (FxTbl *)al;
     FxAnim *a = &o->anim;
     u32 lf = l->f34;
@@ -1628,7 +1628,7 @@ static inline f32 fx_abs(f32 x) {
  * y = c->y * (-0.8 - |t|), through the D_00364B60 matrix, + c (x, z), scaled by the SPR 0xD6C
  * factor, then one chain-3 step (k: frame-scaled) */
 //@ func_001CA580 0x1ca580
-int func_001CA580(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {  /* k last: with k before the floats the t0 copy leaves the bc1f delay slot */
+static int func_001CA580(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {  /* k last: with k before the floats the t0 copy leaves the bc1f delay slot */
     Vec d;
     f32 t = func_00136D30(wrap_h(ang));
     vu0CopyVector(&d, (void *)0x700000C0);
@@ -1648,7 +1648,7 @@ int func_001CA580(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {  
 
 /* 1CA580 at 2.25x the angle, y factor -1.8 - |t|, no frame scaling */
 //@ func_001CA730 0x1ca730
-int func_001CA730(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {
+static int func_001CA730(FxSub *s, FxAnim *a, Vec *c, u32 f, f32 ang, f32 r, int k) {
     Vec d;
     f32 t = func_00136D30(wrap_h(2.25f * ang));
     vu0CopyVector(&d, (void *)0x700000C0);
@@ -1744,7 +1744,7 @@ void func_001CAB10(FxSub *s, int f) {
 INCLUDE_ASM("asm/nonmatchings/effect", func_001CAC20);
 
 //@ func_001CAF30 0x1caf30
-void func_001CAF30(FxLists *l, FxNodeB *n) {
+static void func_001CAF30(FxLists *l, FxNodeB *n) {
     func_001CB6E0(l, &n->sub);
     if (n->sub.f2A4 != 0x30) {
         func_002ECD50(n->sub.f2A4);
@@ -1768,7 +1768,7 @@ void func_001CAF30(FxLists *l, FxNodeB *n) {
 }
 
 //@ func_001CAFF0 0x1caff0
-void func_001CAFF0(FxLists *l) {
+static void func_001CAFF0(FxLists *l) {
     FxNodeB *n = l->b;
     while (n != NULL) {
         func_001CAF30(l, n);
@@ -1776,7 +1776,7 @@ void func_001CAFF0(FxLists *l) {
     }
 }
 
-Fx524F30 *func_001D1E90(void);
+static Fx524F30 *func_001D1E90(void);
 /* a roll below n, 0 when n is 0 (the caller tests n too: two `beqz`); the roll first, so the
  * zero arm is laid out after it (`if (n == 0) return 0;` first inverts the branch) */
 static inline int fx_rndn0(u32 n) {
@@ -1837,7 +1837,7 @@ void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al) {
     }
 }
 
-void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al);  /* (asm) spawns one */
+static void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al);  /* (asm) spawns one */
 
 /* emitter step of a c-list record: while life f8 lasts, the rate f10 decays by o->f24 and the
  * accumulator fC gains by the o->f4 law (1 linear, 2 / 4 with the time f0); its whole part is
@@ -1892,7 +1892,7 @@ void func_001CB250(FxLists *l, Fx524F30 *n) {
 }
 
 //@ func_001CB4A0 0x1cb4a0
-void func_001CB4A0(FxLists *l, Fx524F30 *n) {
+static void func_001CB4A0(FxLists *l, Fx524F30 *n) {
     if (l->c == n) {
         l->c = n->next;
         if (n->next != NULL) {
@@ -1912,7 +1912,7 @@ void func_001CB4A0(FxLists *l, Fx524F30 *n) {
 }
 
 //@ func_001CB530 0x1cb530
-void func_001CB530(FxLists *l) {
+static void func_001CB530(FxLists *l) {
     Fx524F30 *n = l->c;
     while (n != NULL) {
         func_001CB4A0(l, n);
@@ -1980,7 +1980,7 @@ void func_001CB580(FxHdr *h, FxSub *s) {
 }
 
 //@ func_001CB6E0 0x1cb6e0
-void func_001CB6E0(FxLists *l, FxSub *n) {
+static void func_001CB6E0(FxLists *l, FxSub *n) {
     int h = n == l->d;
     int t = n == l->dtail;
     if (!h && !t) {
@@ -2253,7 +2253,7 @@ void func_001CC550(void *a) {
  * turned by pi/2 (micro 0x80) / pi (micro 0x70) with d's translation borrowed from it, then
  * m's restored; 0x200000 / 0x100000 = d times the scratchpad matrix moved to x 200 / 100 */
 //@ func_001CC770 0x1cc770
-void func_001CC770(u32 f, Mat *d, Mat *m) {
+static void func_001CC770(u32 f, Mat *d, Mat *m) {
     Mat t;
     if (f & 0x10000) {
         vu0Micro80(&t, (Mat *)0x70000000, 1.5707964f);
@@ -2325,10 +2325,10 @@ void func_001CCA20(Mat *d, u8 a, u8 b) {
 
 void *func_0014FBE0(int a, int k);
 void func_001CCA20(Mat *d, u8 a, u8 b);
-void func_001CC770(u32 f, Mat *d, Mat *m);
+static void func_001CC770(u32 f, Mat *d, Mat *m);
 
 //@ func_001CCC00 0x1ccc00
-void func_001CCC00(FxLists *l) {
+static void func_001CCC00(FxLists *l) {
     Mat *d;  /* declared first: s2 (f s1) */
     u32 f = l->f34;
     Chara *o = l->fF0;
@@ -2409,7 +2409,7 @@ void func_001CCEA0(void) {
 }
 
 //@ func_001CD000 0x1cd000
-void func_001CD000(void) {
+static void func_001CD000(void) {
     func_0025C1A0();
     FX_DRAW_GRP(D_0057EA24, 5);
     FX_DRAW_GRP(D_0057EA2C, 7);
@@ -2427,7 +2427,7 @@ void func_001CD000(void) {
 }
 
 //@ func_001CD1C0 0x1cd1c0
-void func_001CD1C0(void) {
+static void func_001CD1C0(void) {
     func_0025C1A0();
     FX_DRAW_GRP(D_0057EA2C, 7);
     FX_DRAW_GRP(D_0057EA30, 8);
@@ -2445,7 +2445,7 @@ void func_001CD1C0(void) {
 }
 
 //@ func_001CD380 0x1cd380
-void func_001CD380(void) {
+static void func_001CD380(void) {
     func_0025C1A0();
     FX_DRAW_GRP(D_0057EA34, 9);
     FX_DRAW_GRP(D_0057EA18, 2);
@@ -2484,7 +2484,7 @@ void func_001CD4E0(void) {
 }
 
 static void func_001CDAA0(int id, FxHdr *h, int m);  /* defined below */
-Fx5743A0 *func_001D1C10(void);
+static Fx5743A0 *func_001D1C10(void);
 /* view k's matrix block copied to the other view's (FxHdr.f50[k].m -> f50[k ^ 1].m); SPR read
  * twice (CSE'd): an `int k` local gives k in a0 instead of a1 (20 bad), batch 35 */
 #define FX_VIEW_COPY(h) \
@@ -2511,7 +2511,7 @@ static inline int fx_l_fading(FxLists *e) {
  * the side has room and no live copy of (id, b) is registered there, and the record is then
  * registered on the side */
 //@ func_001CD5A0 0x1cd5a0
-int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f) {
+static int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     FxLists *l = NULL;
     int r = 1;
@@ -2566,7 +2566,7 @@ int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f) {
 }
 
 //@ func_001CD830 0x1cd830
-int func_001CD830(int id, int f, int id2, int o) {
+static int func_001CD830(int id, int f, int id2, int o) {
     int r = 1;
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     FxN1 *n = g->h1;
@@ -2596,7 +2596,7 @@ extern FxBits8 D_00484B18[];  /* .bss: bit 1 = player 2 present (an array: lui, 
  * unless the 0..99 roll is below pct (squared distances with y zeroed); the test is written out
  * twice (a float-returning VU0 helper does not inline inside another inline) */
 //@ func_001CD8E0 0x1cd8e0
-int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr) {
+static int func_001CD8E0(Vec *p, int pct, f32 nr, f32 fr) {
     Vec a;
     Vec b;
     int r = 0;
@@ -2708,7 +2708,7 @@ void func_001CDC70(void) {
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001CDD10);
 
-void func_001D22F0(void);
+static void func_001D22F0(void);
 
 //@ func_001CE200 0x1ce200
 void func_001CE200(void) {
@@ -2807,7 +2807,7 @@ void func_001CE480(void) {
     D_0039C520 = 0;
 }
 
-Fx579BA0 *func_001D1A70(void);
+static Fx579BA0 *func_001D1A70(void);
 /* append n to the group's h1 list */
 #define FX_LINK1(g, n) { (g)->t1->next = (n); (n)->prev = (g)->t1; (g)->t1 = (n); (n)->next = NULL; }
 
@@ -2934,7 +2934,7 @@ void func_001CE920(int id, Vec *pos, Vec *dir, int x, int o) {
     }
 }
 
-Fx5765A0 *func_001D1B40(void);
+static Fx5765A0 *func_001D1B40(void);
 /* FX_VIEW_COPY: defined above func_001CD5A0 */
 /* append n to the group's h2 list */
 #define FX_LINK2(g, n) { (g)->t2->next = (n); (n)->prev = (g)->t2; (g)->t2 = (n); (n)->next = NULL; }
@@ -3455,7 +3455,7 @@ void func_001D0060(int a) {
 }
 
 //@ func_001D00C0 0x1d00c0
-u32 *func_001D00C0(u32 *p, FxHdr *h) {
+static u32 *func_001D00C0(u32 *p, FxHdr *h) {
     FxSub *s;
     if (!(h->f38 & 0xC)) {
         for (s = h->d; s != NULL; s = s->next) {
@@ -3483,7 +3483,7 @@ static inline u64 *pk_ad(u64 *q, u64 d, u64 a) {
 static inline u64 *pk_adv(u64 *q) { return q + 2; }
 
 //@ func_001D01A0 0x1d01a0
-void *func_001D01A0(void *pp) {
+static void *func_001D01A0(void *pp) {
     u32 *p = pp;
     u64 *q;
     u64 z;
@@ -3500,13 +3500,13 @@ void *func_001D01A0(void *pp) {
 }
 
 //@ func_001D0230 0x1d0230
-void func_001D0230(void) {
+static void func_001D0230(void) {
     void *p = func_001D3350(SPR(void *, 0x158));
     SPR(void *, 0x158) = func_001D2CD0(p, D_00364B60, D_00364B40, D_00364B80);
 }
 
 //@ func_001D0280 0x1d0280
-void func_001D0280(void) {
+static void func_001D0280(void) {
     SPR(void *, 0x158) = func_001D01A0(SPR(void *, 0x158));
 }
 
@@ -3534,7 +3534,7 @@ void func_001D02B0(void) {
 }
 
 //@ func_001D03A0 0x1d03a0
-void func_001D03A0(void) {
+static void func_001D03A0(void) {
     FxGrp *const g = &D_0057EA50[13];
     u32 *p = SPR(u32 *, 0x158);
     FxN2 *n;
@@ -3556,7 +3556,7 @@ void func_001D03A0(void) {
 }
 
 //@ func_001D04A0 0x1d04a0
-void func_001D04A0(void) {
+static void func_001D04A0(void) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     void *pk = SPR(void *, 0x158);
     FxN1 *a;
@@ -3571,7 +3571,7 @@ void func_001D04A0(void) {
 }
 
 //@ func_001D0540 0x1d0540
-void func_001D0540(void) {
+static void func_001D0540(void) {
     FxGrp *const g = &D_0057EA50[14];
     u32 *p = SPR(u32 *, 0x158);
     FxN2 *n;
@@ -3608,7 +3608,7 @@ void func_001D0540(void) {
     func_0017A1F0(D_0039C530); }
 
 //@ func_001D0610 0x1d0610
-void func_001D0610(int a) {
+static void func_001D0610(int a) {
     func_001D0230();
     FX_PKT_GRP(D_0057EA18, 2);
     FX_PKT_GRP(D_0057EA10, 0);
@@ -3628,7 +3628,7 @@ void func_001D0610(int a) {
 }
 
 //@ func_001D0790 0x1d0790
-void func_001D0790(int a) {
+static void func_001D0790(int a) {
     func_001D0230();
     FX_PKT_GRP(D_0057EA18, 2);
     FX_PKT_GRP(D_0057EA10, 0);
@@ -3650,7 +3650,7 @@ void func_001D0790(int a) {
 }
 
 //@ func_001D0940 0x1d0940
-void func_001D0940(int a) {
+static void func_001D0940(int a) {
     func_001D0230();
     FX_PKT_GRP(D_0057EA18, 2);
     FX_PKT_GRP(D_0057EA10, 0);
@@ -3731,7 +3731,7 @@ void func_001D0C00(int a) {
 }
 
 //@ func_001D0D10 0x1d0d10
-void func_001D0D10(Mat *m, Vec *v) {
+static void func_001D0D10(Mat *m, Vec *v) {
     Mat r;
     Vec t;
     if (v != NULL) {
@@ -3747,7 +3747,7 @@ void func_001D0D10(Mat *m, Vec *v) {
 }
 
 //@ func_001D0E10 0x1d0e10
-void func_001D0E10(void) {
+static void func_001D0E10(void) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     u32 *p = SPR(u32 *, 0x158);
     FxN1 *a;
@@ -3776,7 +3776,7 @@ INCLUDE_ASM("asm/nonmatchings/effect", func_001D1480);
 INCLUDE_ASM("asm/nonmatchings/effect", func_001D1740);
 
 //@ func_001D1A70 0x1d1a70
-Fx579BA0 *func_001D1A70(void) {
+static Fx579BA0 *func_001D1A70(void) {
     Fx579BA0 *p;
     if (D_0039C560 > 5) {
         p = &D_00579BA0[D_0039C55C];
@@ -3793,13 +3793,13 @@ Fx579BA0 *func_001D1A70(void) {
 }
 
 //@ func_001D1B20 0x1d1b20
-void func_001D1B20(Fx579BA0 *p) {
+static void func_001D1B20(Fx579BA0 *p) {
     p->used = 0;
     D_0039C560++;
 }
 
 //@ func_001D1B40 0x1d1b40
-Fx5765A0 *func_001D1B40(void) {
+static Fx5765A0 *func_001D1B40(void) {
     Fx5765A0 *p;
     if (D_0039C534 > 0) {
         p = &D_005765A0[D_0039C558];
@@ -3816,13 +3816,13 @@ Fx5765A0 *func_001D1B40(void) {
 }
 
 //@ func_001D1BF0 0x1d1bf0
-void func_001D1BF0(Fx5765A0 *p) {
+static void func_001D1BF0(Fx5765A0 *p) {
     p->used = 0;
     D_0039C534++;
 }
 
 //@ func_001D1C10 0x1d1c10
-Fx5743A0 *func_001D1C10(void) {
+static Fx5743A0 *func_001D1C10(void) {
     Fx5743A0 *p;
     if (D_0039C554 > 0) {
         p = &D_005743A0[D_0039C550];
@@ -3839,13 +3839,13 @@ Fx5743A0 *func_001D1C10(void) {
 }
 
 //@ func_001D1CC0 0x1d1cc0
-void func_001D1CC0(Fx5743A0 *p) {
+static void func_001D1CC0(Fx5743A0 *p) {
     p->used = 0;
     D_0039C554++;
 }
 
 //@ func_001D1CE0 0x1d1ce0
-Fx55F3A0 *func_001D1CE0(void) {
+static Fx55F3A0 *func_001D1CE0(void) {
     Fx55F3A0 *p;
     if (D_0039C54C > 5) {
         p = &D_0055F3A0[D_0039C548];
@@ -3862,13 +3862,13 @@ Fx55F3A0 *func_001D1CE0(void) {
 }
 
 //@ func_001D1D90 0x1d1d90
-void func_001D1D90(Fx55F3A0 *p) {
+static void func_001D1D90(Fx55F3A0 *p) {
     p->used = 0;
     D_0039C54C++;
 }
 
 //@ func_001D1DB0 0x1d1db0
-Fx526730 *func_001D1DB0(void) {
+static Fx526730 *func_001D1DB0(void) {
     Fx526730 *p;
     if (D_0039C544 > 20) {
         p = &D_00526730[D_0039C540];
@@ -3885,13 +3885,13 @@ Fx526730 *func_001D1DB0(void) {
 }
 
 //@ func_001D1E70 0x1d1e70
-void func_001D1E70(Fx526730 *p) {
+static void func_001D1E70(Fx526730 *p) {
     p->used = 0;
     D_0039C544++;
 }
 
 //@ func_001D1E90 0x1d1e90
-Fx524F30 *func_001D1E90(void) {
+static Fx524F30 *func_001D1E90(void) {
     Fx524F30 *p;
     if (D_0039C53C > 0) {
         p = &D_00524F30[D_0039C538];
@@ -3908,7 +3908,7 @@ Fx524F30 *func_001D1E90(void) {
 }
 
 //@ func_001D1F40 0x1d1f40
-void func_001D1F40(Fx524F30 *p) {
+static void func_001D1F40(Fx524F30 *p) {
     p->used = 0;
     D_0039C53C++;
 }
@@ -3959,7 +3959,7 @@ static int func_001D1FD0(int k, int a, int b) {  /* static: func_001D2700 keeps 
 }
 
 //@ func_001D20C0 0x1d20c0
-void func_001D20C0(void *tim, int a, int b, int c) {
+static void func_001D20C0(void *tim, int a, int b, int c) {
     TexInfo *t = func_001072C0(tim);
     func_00106C80((u8 *)t + *(u16 *)((u8 *)t + 0xC), a, 1, 0, 0, 0, b, c);
 }
@@ -3990,7 +3990,7 @@ static inline int fx_cbp(int c) {
 /* relocate and upload the 9 textures of the D_0039C57C file (pages of ids 2..8, then 0..1),
  * free it, then put the CBPs into the TEX0 table */
 //@ func_001D2130 0x1d2130
-void func_001D2130(void) {
+static void func_001D2130(void) {
     FxRel *e;  /* e first, and `e = ..., i = 0` / `e++, i++` in the first loop only:
                  * i in a1 / s0, e in a2 / s1 in all three loops */
     u32 i;
@@ -4021,7 +4021,7 @@ void func_001D2130(void) {
 }
 
 //@ func_001D22F0 0x1d22f0
-void func_001D22F0(void) {
+static void func_001D22F0(void) {
     u32 i;
     func_00102FD0(0);
     if (!(D_004E2F70[0] & 2)) {
@@ -4254,7 +4254,7 @@ int func_001D2E10(u32 f, Vec *v) {
 }
 
 //@ func_001D2F10 0x1d2f10
-u32 *func_001D2F10(u32 *p, u32 *q) {
+static u32 *func_001D2F10(u32 *p, u32 *q) {
     q[3] = SCE_VIF1_SET_UNPACK(SPR(u32, 0xD64) * 18 | 0x8000, 0x12, 0x0C, 0);
     p[0] = 0x30000013;
     p[1] = (u32)q;
@@ -4287,7 +4287,7 @@ static inline u32 *pk_mscnt(u32 *p) {
 }
 
 //@ func_001D2F60 0x1d2f60
-u32 *func_001D2F60(u32 *p, u32 a, f32 f) {
+static u32 *func_001D2F60(u32 *p, u32 a, f32 f) {
     return pk_mscnt(pk_unp18(p, a, f));
 }
 
@@ -4295,7 +4295,7 @@ u32 *func_001D2F60(u32 *p, u32 a, f32 f) {
  * computed into a new register before each asm block (t3 = t2 + 0x40 ...); `p += 16` after
  * the block reuses the register */
 //@ func_001D2FD0 0x1d2fd0
-u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c) {
+static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c) {
     Mat *m;
     Vec *v;
     p = pk_w2(p, 0x50000000, (u32)D_0035C9F0);
@@ -4345,7 +4345,7 @@ extern FxVU D_00368D70;     /* .data template {1792, 1936, 0, 1} */
 extern FxVU D_00368D80;     /* .data template {1792, 1936, 0, 1} (func_001D3230) */
 
 //@ func_001D3110 0x1d3110
-u32 *func_001D3110(u32 *p) {
+static u32 *func_001D3110(u32 *p) {
     FxVU v = D_00368D70;
     Vec *q;
     p = pk_w2(p, 0x50000000, (u32)D_0035BFD0);
@@ -4363,7 +4363,7 @@ u32 *func_001D3110(u32 *p) {
 }
 
 //@ func_001D31E0 0x1d31e0
-u32 *func_001D31E0(u32 *p, u32 *q) {
+static u32 *func_001D31E0(u32 *p, u32 *q) {
     q[3] = 0x6C128000;
     p[0] = 0x30000013;
     p[1] = (u32)q;
@@ -4373,7 +4373,7 @@ u32 *func_001D31E0(u32 *p, u32 *q) {
 }
 
 //@ func_001D3210 0x1d3210
-u32 *func_001D3210(u32 *p) {
+static u32 *func_001D3210(u32 *p) {
     p[0] = 0x10000000;
     p[1] = 0;
     p[2] = 0;

@@ -343,7 +343,7 @@ static inline int shop_busy(int f)
 }
 
 //@ func_002DD390 0x2DD390
-void func_002DD390(void) {
+static void func_002DD390(void) {
     D_0039C74C = 0;
     D_0039C74D = 0;
     D_004E2F70[0] = (D_004E2F70[0] & ~3) | 1;
@@ -381,7 +381,7 @@ void func_002DD390(void) {
 }
 
 //@ func_002DD4F0 0x2DD4F0
-void func_002DD4F0(void) {
+static void func_002DD4F0(void) {
     int i;
     ShopSt *st;
     func_00326FC0();
@@ -424,7 +424,7 @@ void func_002DD4F0(void) {
 }
 
 //@ func_002DD710 0x2DD710
-void func_002DD710(void) {
+static void func_002DD710(void) {
     D_0039C74C = 6;
     func_00326250(4);
     func_0017C170(0x18);
@@ -432,7 +432,7 @@ void func_002DD710(void) {
 }
 
 //@ func_002DD750 0x2DD750
-void func_002DD750(void) {
+static void func_002DD750(void) {
     func_0017C150();
 }
 
@@ -732,7 +732,7 @@ int func_002DD770(void) {
 }
 
 //@ func_002DE4B0 0x2DE4B0
-void func_002DE4B0(void) {
+static void func_002DE4B0(void) {
 }
 
 //@ func_002DE4C0 0x2DE4C0
@@ -945,7 +945,7 @@ INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF380);
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF5C0);
 
 //@ func_002DFD20 0x2DFD20
-void func_002DFD20(int p) {
+static void func_002DFD20(int p) {
     int c = GS->pl[p].chara;
     int k;
     int j;
@@ -968,7 +968,7 @@ void func_002DFD20(int p) {
 }
 
 //@ func_002DFEB0 0x2DFEB0
-void func_002DFEB0(int p) {
+static void func_002DFEB0(int p) {
     int i;
     ShopRec *r = D.rec[p];
     for (i = 0; i < D.cnt[p]; i++, r++) {
@@ -1071,7 +1071,7 @@ void func_002DFF40(ShopRec19 *r, u8 k, int id)
 }
 
 //@ func_002E03D0 0x2E03D0
-void func_002E03D0(int p, u8 k) {
+static void func_002E03D0(int p, u8 k) {
     int c = GS->pl[p].chara;
     ShopRec19 *r = &SGS->chara[c].r[k];
     ShopRec19 tmp;
@@ -1342,7 +1342,7 @@ void func_002E0BD0(void)
 }
 
 //@ func_002E1830 0x2E1830
-void func_002E1830(void) {
+static void func_002E1830(void) {
     int i;
     ShopEnt *e = D.e280;
     for (i = 0; i < D.n7AA; i++, e++) {
@@ -1456,7 +1456,7 @@ void func_002E1BE0(int p)
 }
 
 //@ func_002E2110 0x2E2110
-void func_002E2110(int p) {
+static void func_002E2110(int p) {
     int k;
     int trig;
     int rep;
@@ -2079,7 +2079,7 @@ int func_002E3ED0(int p)
 }
 
 //@ func_002E4510 0x2E4510
-void func_002E4510(int p) {
+static void func_002E4510(int p) {
     int k;
     int trig;
     int rep;
@@ -2108,7 +2108,7 @@ void func_002E4510(int p) {
 }
 
 //@ func_002E4700 0x2E4700
-void func_002E4700(int p) {
+static void func_002E4700(int p) {
     int trig;
     int rep;
     if (p == 0) {
@@ -2145,7 +2145,7 @@ void func_002E4700(int p) {
 }
 
 //@ func_002E49C0 0x2E49C0
-void func_002E49C0(int p) {
+static void func_002E49C0(int p) {
     int trig;
     int rep;
     if (p == 0) {
@@ -2332,7 +2332,7 @@ void func_002E5620(void) {
 }
 
 //@ func_002E5690 0x2E5690
-void func_002E5690(void) {
+static void func_002E5690(void) {
     u8 i;
     switch (D.f77C) {
     case 3:
@@ -2463,7 +2463,7 @@ int func_002E57C0(void) {
 }
 
 //@ func_002E5BC0 0x2E5BC0
-void func_002E5BC0(void) {
+static void func_002E5BC0(void) {
 }
 
 //@ func_002E5BD0 0x2e5bd0

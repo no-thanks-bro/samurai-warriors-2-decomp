@@ -340,11 +340,11 @@ int func_001A3FA0(void);
 int func_001A4250(int c);
 int func_001A60E0(int c);
 void func_001A63F0(int c);
-void func_001A6900(void);
-void func_001A6BB0(void);
+static void func_001A6900(void);
+static void func_001A6BB0(void);
 void func_001A6CF0(int p);
-void func_001A6DA0(int p);
-void func_001A6E30(void);
+static void func_001A6DA0(int p);
+static void func_001A6E30(void);
 void func_001A6F70(void);
 
 /* item byte b is set and not switched off */
@@ -1233,7 +1233,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A63F0);
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6730);
 
 //@ func_001A6840 0x1A6840
-void func_001A6840(int i) {
+static void func_001A6840(int i) {
     int k;
     T1ASt *r = &TBL->ost[i];
     T1AOff *o = &GS->off[i];
@@ -1259,7 +1259,7 @@ void func_001A6840(int i) {
     GS->r2150[c].f8 = 2;
 
 //@ func_001A6900 0x1A6900
-void func_001A6900(void) {
+static void func_001A6900(void) {
     int i;
     int c;
     for (i = 0; i < 0x1A; i++) {
@@ -1278,7 +1278,7 @@ void func_001A6900(void) {
 }
 
 //@ func_001A6BB0 0x1A6BB0
-void func_001A6BB0(void) {
+static void func_001A6BB0(void) {
     int i;
     GS->f2E15 = 1;
     for (i = 0; i < 0x18; i++) {
@@ -1322,7 +1322,7 @@ void func_001A6CF0(int p) {
 }
 
 //@ func_001A6DA0 0x1A6DA0
-void func_001A6DA0(int p) {
+static void func_001A6DA0(int p) {
     func_001A6CF0(p);
     GS->pad[p].key[0x10] = 0;
     GS->pad[p].fl.b0 = 0;
@@ -1333,7 +1333,7 @@ void func_001A6DA0(int p) {
 /* the option defaults: every bitfield through the symbol D_004E18F0 (a lui per store; the cast
    view GS->snd keeps one address register) in the store order b0, b1, b2, f3, f5, g0 */
 //@ func_001A6E30 0x1A6E30
-void func_001A6E30(void) {
+static void func_001A6E30(void) {
     int a;
     int b;
     func_001A6DA0(0);

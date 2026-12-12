@@ -1,4 +1,4 @@
-/* Score (batch 165, tools/check_parked.sh): best 64.2% today against src/tu_00147B30.c as it is (func_0014F720 global); the 81.2% below needs func_0014F720 static. */
+/* Score (batch 177, tools/check_parked.sh): 81.2% against src/tu_00147B30.c - func_0014F720 is static there since batch 177 (64.2% while it was global). */
 /* func_0014F880 (0x14F880) -- PARKED, batch 137: best 81.2% (40 bad, 213 insns, same count).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00147B30.c --variants nonmatching/tu_00147B30/func_0014F880.c --short
    NOTE: the 81.2% needs `static void func_0014F720` in src (batch 80 rule: F880 keeps t0 across

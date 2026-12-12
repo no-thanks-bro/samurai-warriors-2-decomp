@@ -98,9 +98,9 @@ void func_002DC210(Rec0F0 *p, int chara);
 void func_002DC670(Rec0F0 *p);
 void func_00165A90(Chara *c);
 void func_00164B50(Chara *o);
-int func_001513A0(Chara *o, Chara *p, u16 k);
-void func_00159060(Chara *o, int k);
-int func_00152760(Chara *o, Act *a, HitPrm *p);
+static int func_001513A0(Chara *o, Chara *p, u16 k);
+static void func_00159060(Chara *o, int k);
+static int func_00152760(Chara *o, Act *a, HitPrm *p);
 void func_00152990(Chara *o);
 void func_002785B0(void);
 extern u16 D_0039BF58[4];
@@ -162,7 +162,7 @@ extern AnmSet D_004C45E8[];
 int func_00278290(Chara *o);
 void func_00156EB0(Chara *o, u16 id);  /* the unit's action setter (0x156EB0) */
 void func_001D37B0(Chara *a, Chara *b, void *c, void *d, void *e, int f, int g, int h, int i, int j);
-void func_00155730(Chara *a, HitPrm *b, Vec *c);
+static void func_00155730(Chara *a, HitPrm *b, Vec *c);
 int func_0016AF20(Chara *o);
 Chara *func_0016B030(Chara *o);
 
@@ -215,7 +215,7 @@ inline void mv_b1(Mov *mv, int v) {
 }
 
 //@ func_00151020 0x151020
-int func_00151020(Chara *o) {
+static int func_00151020(Chara *o) {
     Mov *mv = &o->m;
     u16 id;
     if (o->f118 == 0x3C) {
@@ -262,7 +262,7 @@ int func_00151020(Chara *o) {
 }
 
 //@ func_001511E0 0x1511e0
-int func_001511E0(Chara *o) {
+static int func_001511E0(Chara *o) {
     Mov *mv = &o->m;
     u16 id;
     if (o->f118 == 0x3C) {
@@ -309,7 +309,7 @@ int func_001511E0(Chara *o) {
 }
 
 //@ func_001513A0 0x1513a0
-int func_001513A0(Chara *o, Chara *p, u16 k) {
+static int func_001513A0(Chara *o, Chara *p, u16 k) {
     Vec off;
     Vec d;
     Mat m;
@@ -441,7 +441,7 @@ inline void set_b19C_6(Chara *o, int v) {
 }
 
 //@ func_00151A30 0x151a30
-void func_00151A30(Chara *o) {
+static void func_00151A30(Chara *o) {
     int a;
     int b;
     void *m;
@@ -601,7 +601,7 @@ int func_00152230(Chara *o) {
 }
 
 //@ func_001522C0 0x1522c0
-int func_001522C0(Chara *o) {
+static int func_001522C0(Chara *o) {
     func_00156EB0(o, mot_remap(o));
     return 1;
 }
@@ -677,7 +677,7 @@ int func_00152480(Chara *o, HitPrm *p, u8 k, Vec *v) {
 }
 
 //@ func_00152760 0x152760
-int func_00152760(Chara *o, Act *a, HitPrm *p) {
+static int func_00152760(Chara *o, Act *a, HitPrm *p) {
     Mov *mv = &o->m;
     vu0ScaleVector(&mv->v10, &o->f70, -1.0f);
     mv->f4C = 0.0f;
@@ -695,7 +695,7 @@ int func_00152760(Chara *o, Act *a, HitPrm *p) {
 }
 
 //@ func_00152820 0x152820
-void func_00152820(Chara *o, Act *a, HitPrm *p, int f, u8 k) {
+static void func_00152820(Chara *o, Act *a, HitPrm *p, int f, u8 k) {
     Mov *mv = &o->m;
     u32 fl = a->f18;
     if (fl & 0x20) {
@@ -730,7 +730,7 @@ void func_00152990(Chara *o) {
 }
 
 //@ func_001529E0 0x1529e0
-int func_001529E0(Chara *o, int k) {
+static int func_001529E0(Chara *o, int k) {
     func_00156EB0(o, D_00362E38[k]);
     if (o->f14E < 2) {
         if (k == 2) {
@@ -1065,7 +1065,7 @@ inline u32 rand_raw(void) {
 }
 typedef struct { u8 pad[0x82]; u16 f82; } E82;
 //@ func_00153B50 0x153b50
-int func_00153B50(Chara *o, HitPrm *p, int k, Vec *v, Atk *q, int f, int *out) {
+static int func_00153B50(Chara *o, HitPrm *p, int k, Vec *v, Atk *q, int f, int *out) {
     Mov *mv = &o->m;
     int id = p->f0C;
     Mot20 *e = &o->f110->f08[id];
@@ -1132,7 +1132,7 @@ int func_00153B50(Chara *o, HitPrm *p, int k, Vec *v, Atk *q, int f, int *out) {
 }
 
 //@ func_00153ED0 0x153ed0
-int func_00153ED0(Chara *o, Chara *p, Atk *q) {
+static int func_00153ED0(Chara *o, Chara *p, Atk *q) {
     Act *a = o->m.f30;
     int n;
     if (p == NULL) {
@@ -1156,7 +1156,7 @@ int func_00153ED0(Chara *o, Chara *p, Atk *q) {
 }
 
 //@ func_00153FF0 0x153ff0
-void func_00153FF0(Chara *o, HitPrm *p, Vec *v) {
+static void func_00153FF0(Chara *o, HitPrm *p, Vec *v) {
     Mov *mv = &o->m;
     v->y = 0.0f;
     vu0Normalize(v, v);
@@ -1165,7 +1165,7 @@ void func_00153FF0(Chara *o, HitPrm *p, Vec *v) {
 }
 
 //@ func_00154070 0x154070
-void func_00154070(Chara *o, Chara *p, HitPrm *prm, Vec *v) {
+static void func_00154070(Chara *o, Chara *p, HitPrm *prm, Vec *v) {
     Mov *mv = &o->m;
     v->y = 0.0f;
     vu0Normalize(v, v);
@@ -1190,7 +1190,7 @@ inline u16 remap_id(Chara *o, u16 id) {
     return id;
 }
 //@ func_00154180 0x154180
-void func_00154180(Chara *o, HitPrm *p, Vec *v, u8 k) {
+static void func_00154180(Chara *o, HitPrm *p, Vec *v, u8 k) {
     Mov *mv = &o->m;
     u16 id;
     v->y = 0.0f;
@@ -1206,7 +1206,7 @@ void func_00154180(Chara *o, HitPrm *p, Vec *v, u8 k) {
 }
 
 //@ func_001542D0 0x1542d0
-int func_001542D0(Chara *o, Chara *p, Life *q) {
+static int func_001542D0(Chara *o, Chara *p, Life *q) {
     if (o->f110->f1C != 0x3A) return 0;
     if (p && p->b19C_1) return 1;
     if (o->f1B8 <= 0) return 1;
@@ -1245,7 +1245,7 @@ void func_00155610(Chara *o, Chara *p, HitPrm *prm, Vec *v) {
 }
 
 //@ func_00155730 0x155730
-void func_00155730(Chara *o, HitPrm *p, Vec *v) {
+static void func_00155730(Chara *o, HitPrm *p, Vec *v) {
     Mov *mv = &o->m;
     o->m.b9C_0 = 1;
     vu0CopyVector(&mv->v10, v);
@@ -1259,7 +1259,7 @@ void func_00155730(Chara *o, HitPrm *p, Vec *v) {
 }
 
 //@ func_001557E0 0x1557e0
-int func_001557E0(Chara *o, f32 a, f32 b) {
+static int func_001557E0(Chara *o, f32 a, f32 b) {
     Vec t;
     o->m.f48 = b * a;
     vu0ScaleVector(&t, &o->f70, o->m.f48);
@@ -1395,7 +1395,7 @@ int func_00155830(Chara *o, f32 dt, f32 g) {
 }
 
 //@ func_00155D60 0x155d60
-int func_00155D60(Chara *o, f32 dt) {
+static int func_00155D60(Chara *o, f32 dt) {
     Vec t;
     Vec u;
     Mov *mv = &o->m;   /* kept in a1; &mv->v20 = a1 + 0x20 */
@@ -1416,7 +1416,7 @@ int func_00155D60(Chara *o, f32 dt) {
 }
 
 //@ func_00155E60 0x155e60
-int func_00155E60(Chara *o, f32 dt) {
+static int func_00155E60(Chara *o, f32 dt) {
     Mov *mv = &o->m;
     Vec t;
     if (mv->f4C < 0.0001f) return 1;
@@ -1427,7 +1427,7 @@ int func_00155E60(Chara *o, f32 dt) {
 }
 
 //@ func_00155F00 0x155f00
-int func_00155F00(Chara *o) {
+static int func_00155F00(Chara *o) {
     Mov *mv = &o->m;
     Vec d;
     Chara *q = o->m.fA0;
@@ -1477,7 +1477,7 @@ int func_00155F00(Chara *o) {
 }
 
 //@ func_00156190 0x156190
-int func_00156190(Chara *o, void *a1) {
+static int func_00156190(Chara *o, void *a1) {
     Mov *mv = &o->m;
     Chara *p = o->m.fA0;
     int r;
@@ -1491,7 +1491,7 @@ int func_00156190(Chara *o, void *a1) {
 }
 
 //@ func_00156230 0x156230
-void func_00156230(Chara *o) {
+static void func_00156230(Chara *o) {
     Chara *p = func_0016B030(o);
     func_001D59D0(o, p, o->m.f30->f18 & 0x800);
     if (p->f11C) {
@@ -1514,7 +1514,7 @@ void func_001562D0(Chara *o, f32 f) {
 }
 
 //@ func_00156350 0x156350
-void func_00156350(Chara *o, Vec *out) {
+static void func_00156350(Chara *o, Vec *out) {
     vu0ScaleVector(out, &o->f80, o->f60.x);
     o->f40.x += out->x;
     o->f40.z += out->z;
@@ -1522,7 +1522,7 @@ void func_00156350(Chara *o, Vec *out) {
 }
 
 //@ func_001563B0 0x1563b0
-f32 func_001563B0(Chara *o, Mov *mv) {
+static f32 func_001563B0(Chara *o, Mov *mv) {
     if (o->f118 < 0x3C) {
         if (mv->f34->f00 == 0xB && mv->f30->f00 == 0xC) {
             return mv->f44;
@@ -1694,7 +1694,7 @@ void func_00157F00(Chara *o, int a1, int a2) {
 }
 
 //@ func_00158270 0x158270
-f32 func_00158270(Chara *o, f32 *out) {
+static f32 func_00158270(Chara *o, f32 *out) {
     Mov *mv = &o->m;
     Vec d;
     Atk *t;
@@ -1741,7 +1741,7 @@ f32 func_00158270(Chara *o, f32 *out) {
 }
 
 //@ func_00158460 0x158460
-void func_00158460(Chara *o, s16 id, Atk *q) {
+static void func_00158460(Chara *o, s16 id, Atk *q) {
     Mov *mv = &o->m;
     int n;
     int i;
@@ -1770,7 +1770,7 @@ void func_00158460(Chara *o, s16 id, Atk *q) {
 }
 
 //@ func_00158600 0x158600
-void func_00158600(Chara *o, void *a1, Atk *q) {
+static void func_00158600(Chara *o, void *a1, Atk *q) {
     Vec a;
     Vec b;
     int n;
@@ -1819,7 +1819,7 @@ void func_00158600(Chara *o, void *a1, Atk *q) {
 }
 
 //@ func_001587B0 0x1587b0
-void func_001587B0(void *a0, void *a1, void *a2, Vec *v) {
+static void func_001587B0(void *a0, void *a1, void *a2, Vec *v) {
     Vec t;
     Mat m;
     int i;
@@ -1834,7 +1834,7 @@ void func_001587B0(void *a0, void *a1, void *a2, Vec *v) {
 }
 
 //@ func_001588D0 0x1588d0
-void func_001588D0(void *a0, void *a1, void *a2, Vec *v) {
+static void func_001588D0(void *a0, void *a1, void *a2, Vec *v) {
     Vec t;
     Mat m;
     int i;
@@ -1864,7 +1864,7 @@ static inline u8 cid(Chara *o) {
 static inline int cid_2C(Chara *o) { u8 id = cid(o); return id == 0x2C || id == 0x1F; }
 static inline int cid_2D(Chara *o) { u8 id = cid(o); return id == 0x2D || id == 0x1E; }
 //@ func_001589F0 0x1589f0
-void func_001589F0(Chara *o, int a1) {
+static void func_001589F0(Chara *o, int a1) {
     Mat m;
     Vec p;
     TuVU3 v = D_00362E50;
@@ -1901,7 +1901,7 @@ void func_001589F0(Chara *o, int a1) {
 }
 
 //@ func_00158D40 0x158d40
-void func_00158D40(Chara *o, u8 kind, u8 k) {
+static void func_00158D40(Chara *o, u8 kind, u8 k) {
     Chara *c = CH(o->f14E * 3 + 0x89 + k);
     Vec t;
     Vec n;
@@ -1960,7 +1960,7 @@ void func_00158D40(Chara *o, u8 kind, u8 k) {
 }
 
 //@ func_00159060 0x159060
-void func_00159060(Chara *o, int k) {
+static void func_00159060(Chara *o, int k) {
     int i;
     for (i = 0; i < 3; i++) {
         Chara *c = CH(o->f14E * 3 + 0x89 + i);
@@ -1971,7 +1971,7 @@ void func_00159060(Chara *o, int k) {
 }
 
 //@ func_00159120 0x159120
-int func_00159120(Chara *o) {
+static int func_00159120(Chara *o) {
     int n = 0;
     int i;
     for (i = 0; i < 3; i++) {
@@ -2024,7 +2024,7 @@ inline void fade_tick(Chara *o, f32 dt, f32 lim, int a) {
    mv per case (a function-scope `Mov *mv = &o->m;` is computed at entry); `r->f2E ? 1 : 0`
    keeps the andi 1 of the bit store (`!= 0` drops it) */
 //@ func_00159340 0x159340
-void func_00159340(Chara *o, f32 dt) {
+static void func_00159340(Chara *o, f32 dt) {
     Chara *p = CH(o->f15B);
     Mov *pm = &p->m;
     switch (o->f15A) {
@@ -2088,14 +2088,14 @@ void func_00159340(Chara *o, f32 dt) {
 }
 
 //@ func_00159940 0x159940
-void func_00159940(Chara *o) {
+static void func_00159940(Chara *o) {
     if (!o->b19C_1) {
         func_0016B370(o, 30.0f * (1.0f + (f32)(int)((GChara *)((GameState *)&D_004DEAB0)->chara)[((GameState *)&D_004DEAB0)->pl[o->f14E].chara].f28 / 49.0f));
     }
 }
 
 //@ func_001599E0 0x1599e0
-void func_001599E0(Chara *o, Rng14 *p, f32 f) {
+static void func_001599E0(Chara *o, Rng14 *p, f32 f) {
     if (!o->b19C_5) {
         int lo = p->f05;
         if (lo || p->f06) {
@@ -2177,7 +2177,7 @@ inline void act_queued(Chara *o) {
    o->m.f30->f14 the later o->m.f30 reads are CSEd: 75 %); the queued-action tail needs its
    own inline with a fresh Mov pointer (o->m.f38 reads via o, addiu s0 again). */
 //@ func_0015C240 0x15c240
-void func_0015C240(Chara *o, f32 dt) {
+static void func_0015C240(Chara *o, f32 dt) {
     Mov *mv = &o->m;
     Atk *t = mv->f30->f14;
     if (o->b19C_7 && o->f15A != 1) {

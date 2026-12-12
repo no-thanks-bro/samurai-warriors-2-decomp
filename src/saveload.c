@@ -138,13 +138,13 @@ void func_0031FBB0();
 void func_0031FBE0();
 void func_0031FC10(void);
 void func_0031FC20(void);
-void func_00321110(SaveLoad *s);
-void func_003200C0(SaveLoad *s, int mode);
-void func_00320330(SaveLoad *s);
+static void func_00321110(SaveLoad *s);
+static void func_003200C0(SaveLoad *s, int mode);
+static void func_00320330(SaveLoad *s);
 void func_00320DC0(SaveLoad *s);
 void func_00322580(SaveLoad *s);
 void func_00322B50(SaveLoad *s);
-void func_00321210(SaveLoad *s);
+static void func_00321210(SaveLoad *s);
 char *func_0023A710(int);
 int func_0023A6E0(void);
 void func_0023A6A0(int);
@@ -155,7 +155,7 @@ void func_0023A900(int, int);
 void func_0023A940(int, u8 *);
 void func_0023A990(u8 *);
 void func_003205E0(SaveLoad *s, int a);
-int func_00323150(SaveImage *img, int write);
+static int func_00323150(SaveImage *img, int write);
 void func_00352580(void);
 void func_003525E0(void);
 void func_00352620(void);
@@ -172,7 +172,7 @@ void func_0031FC30(void)
    not unrolled (a plain loop with a constant count is unrolled 8x): an int counter tested
    against an unsigned bound gives that (batch 90; it replaced opt_unroll_loops off). */
 //@ func_0031FC90 0x31fc90
-void func_0031FC90(SaveLoad *s)
+static void func_0031FC90(SaveLoad *s)
 {
     int i;
     u8 *p = s->buf;
@@ -239,7 +239,7 @@ void func_0031FE60(int a)
 
 /* cuts the message buffer at its last '\n' */
 //@ func_0031FE70 0x31fe70
-void func_0031FE70(SaveLoad *s)
+static void func_0031FE70(SaveLoad *s)
 {
     u8 *p;
     int i;
@@ -278,7 +278,7 @@ void func_0031FEE0(SaveLoad *s)
 }
 
 //@ func_0031FF70 0x31ff70
-void func_0031FF70(SaveLoad *s)
+static void func_0031FF70(SaveLoad *s)
 {
     if (s->f90 != 5) {
         func_001B6810(s->f90);
@@ -287,7 +287,7 @@ void func_0031FF70(SaveLoad *s)
     func_001BF220();
 }
 //@ func_0031FFB0 0x31ffb0
-void func_0031FFB0(SaveLoad *s, int a1)
+static void func_0031FFB0(SaveLoad *s, int a1)
 {
     func_0031FF70(s);
     func_001B5750(a1, -1, -1, 0);
@@ -298,7 +298,7 @@ void func_0031FFB0(SaveLoad *s, int a1)
     E3090(a1).f126 = 1;
 }
 //@ func_00320050 0x320050
-int func_00320050(void)
+static int func_00320050(void)
 {
     int r = 1;
 
@@ -314,7 +314,7 @@ int func_00320050(void)
 }
 
 //@ func_003200C0 0x3200c0
-void func_003200C0(SaveLoad *s, int mode)
+static void func_003200C0(SaveLoad *s, int mode)
 {
     u16 trig = pad_trig();
     u16 rep = pad_rep();
@@ -355,7 +355,7 @@ void func_003200C0(SaveLoad *s, int mode)
 }
 
 //@ func_00320330 0x320330
-void func_00320330(SaveLoad *s)
+static void func_00320330(SaveLoad *s)
 {
     if (s->f84 == 3) {
         func_00120820(s->str, D_00398C20, msg(1));
@@ -432,7 +432,7 @@ void func_00320B20(SaveLoad *s, int kind, u8 *out)
 }
 
 //@ func_00320CC0 0x320cc0
-void func_00320CC0(SaveLoad *s)
+static void func_00320CC0(SaveLoad *s)
 {
     int i;
 
@@ -446,7 +446,7 @@ void func_00320CC0(SaveLoad *s)
 }
 
 //@ func_00320D20 0x320d20
-void func_00320D20(SaveLoad *s, int a1)
+static void func_00320D20(SaveLoad *s, int a1)
 {
     func_00120820(s->str, D_00398C20, msg(0x24));
     func_0031FFB0(s, 1);
@@ -509,7 +509,7 @@ void func_00320DC0(SaveLoad *s)
 }
 
 //@ func_003210A0 0x3210a0
-int func_003210A0(SaveLoad *s, int r)
+static int func_003210A0(SaveLoad *s, int r)
 {
     if ((u32)(s->f40 - 1) < 2) {
         s->state = 0x16;
@@ -530,7 +530,7 @@ int func_003210A0(SaveLoad *s, int r)
 }
 
 //@ func_00321110 0x321110
-void func_00321110(SaveLoad *s)
+static void func_00321110(SaveLoad *s)
 {
     int n;
 
@@ -565,7 +565,7 @@ void func_00321110(SaveLoad *s)
 }
 
 //@ func_00321210 0x321210
-void func_00321210(SaveLoad *s)
+static void func_00321210(SaveLoad *s)
 {
     u8 path[0x80];
     u8 name[0x80];
@@ -597,7 +597,7 @@ void func_00321210(SaveLoad *s)
 }
 
 //@ func_00321310 0x321310
-void func_00321310(SaveLoad *s)
+static void func_00321310(SaveLoad *s)
 {
     int st = func_0023A8A0();
 
@@ -615,7 +615,7 @@ void func_00321310(SaveLoad *s)
 }
 
 //@ func_00321390 0x321390
-void func_00321390(SaveLoad *s)
+static void func_00321390(SaveLoad *s)
 {
     func_00120820(s->str, msg(0x1D), msg(0x1E), 0x110, msg(0x1C));
     func_0031FFB0(s, 1);
@@ -709,7 +709,7 @@ void func_00321740(SaveLoad *s)
 }
 
 //@ func_00321800 0x321800
-void func_00321800(SaveLoad *s)
+static void func_00321800(SaveLoad *s)
 {
     func_00120820(s->str, "%s\n%s\n%s", msg(0x14), msg(0x1B), msg(0x1C));
     func_0031FFB0(s, 1);
@@ -733,7 +733,7 @@ void func_003218C0(SaveLoad *s)
 }
 
 //@ func_00321960 0x321960
-void func_00321960(SaveLoad *s)
+static void func_00321960(SaveLoad *s)
 {
     func_00120820(s->str, msg(0x1D), msg(0x1F), 0x110, msg(0x1C));
     func_0031FFB0(s, 1);
@@ -745,7 +745,7 @@ void func_00321960(SaveLoad *s)
 }
 
 //@ func_00321A10 0x321a10
-void func_00321A10(SaveLoad *s)
+static void func_00321A10(SaveLoad *s)
 {
     int r = 0x16;
     int st;
@@ -887,7 +887,7 @@ void func_00321A10(SaveLoad *s)
 }
 
 //@ func_00322110 0x322110
-void func_00322110(SaveLoad *s)
+static void func_00322110(SaveLoad *s)
 {
     u8 path[0x80];
     int k = 0xA;
@@ -1305,7 +1305,7 @@ void func_00323100(void)
     }
 }
 //@ func_00323150 0x323150
-int func_00323150(SaveImage *img, int write)
+static int func_00323150(SaveImage *img, int write)
 {
     int i;
     int s0 = 0;

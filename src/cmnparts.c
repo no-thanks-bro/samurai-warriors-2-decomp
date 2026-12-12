@@ -122,7 +122,7 @@ void func_001AE940(void) {
 }
 
 //@ func_001AEA20 0x1aea20
-void func_001AEA20(void) {
+static void func_001AEA20(void) {
     func_00102E90(D_004E2FE0.tex.buf);
 }
 

@@ -282,12 +282,12 @@ void func_0028CD50(int i, f32 *pos, int a, int b, f32 sx, f32 sy, int c) {
 }
 
 //@ func_0028CD90 0x28CD90
-void func_0028CD90(int i, s16 *r, int a, int b, int c) {
+static void func_0028CD90(int i, s16 *r, int a, int b, int c) {
     func_001B1890(PS_PACK, i, r[0], r[1], 0, r[2], r[3], a, c, b);
 }
 
 //@ func_0028CDE0 0x28CDE0
-void func_0028CDE0(int i, s16 *r, s16 *q, int a, int b, int c) {
+static void func_0028CDE0(int i, s16 *r, s16 *q, int a, int b, int c) {
     func_001B18F0(PS_PACK, i, r[0], r[1], 0, r[2], r[3], q[0], q[1], q[2], q[3], a, c, b);
 }
 
@@ -306,7 +306,7 @@ void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, f32 sx, f32 sy, int c) {
 }
 
 //@ func_0028CFC0 0x28CFC0
-void func_0028CFC0(int i, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
+static void func_0028CFC0(int i, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
     f32 v[4];
     v[0] = r[0];
     v[1] = r[1];
@@ -316,7 +316,7 @@ void func_0028CFC0(int i, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
 }
 
 //@ func_0028D020 0x28D020
-void func_0028D020(int i, int j, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
+static void func_0028D020(int i, int j, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
     f32 v[4];
     v[0] = r[0];
     v[1] = r[1];
@@ -336,13 +336,13 @@ void func_0028D090(int i, s16 *r, u8 *a, int b, int c, f32 sx, f32 sy) {
 }
 
 //@ func_0028D0F0 0x28D0F0
-u64 func_0028D0F0(int i) {
+static u64 func_0028D0F0(int i) {
     CpBuf *p = PS_PACK;
     return func_00104FF0(CP_IMG(p, i), 0x1320, 0x3FFC);
 }
 
 //@ func_0028D130 0x28D130
-u64 func_0028D130(int i, int j) {
+static u64 func_0028D130(int i, int j) {
     CpBuf *p = PS_PACK;
     CpEnt *e = p->e;
     int a = func_00104B70((u8 *)p + p->size * e[i].idx, 0x1320);
@@ -350,7 +350,7 @@ u64 func_0028D130(int i, int j) {
 }
 
 //@ func_0028D1C0 0x28D1C0
-u64 func_0028D1C0(int i, int a) {
+static u64 func_0028D1C0(int i, int a) {
     CpBuf *p = PS_PACK;
     return func_00104F90(CP_IMG(p, i), 0x1320, 0x3FFC, a);
 }
@@ -506,7 +506,7 @@ PS_FRAME(func_0028FE20, 0x73, 0x20, 0x22, 0x1A, 0x18, 0x18, 8, 0x1A8, 0x208, 0x2
 PS_FRAME(func_00290630, 0x74, 0x20, 0x22, 8, 0x18, 0x18, 8, 0x88, 0xE8, 0x288, 0x88, 0x148, 0x248)
 
 //@ func_00290E40 0x290E40
-void func_00290E40(void *msg, int a) {
+static void func_00290E40(void *msg, int a) {
     int w;
     int h;
     u8 buf[0x208];
@@ -527,7 +527,7 @@ void func_00290E40(void *msg, int a) {
 
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00290F20);
 //@ func_00291330 0x291330
-void func_00291330(int x, int y, void *msg, int a) {
+static void func_00291330(int x, int y, void *msg, int a) {
     int w;
     int h;
     u8 buf[0x208];
@@ -556,7 +556,7 @@ void func_00291330(int x, int y, void *msg, int a) {
 }
 
 //@ func_00291490 0x291490
-void func_00291490(int sel, void *msg, int a) {
+static void func_00291490(int sel, void *msg, int a) {
     int w;
     int h;
     u8 buf[0x208];
@@ -596,7 +596,7 @@ void func_00291490(int sel, void *msg, int a) {
 }
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002916A0);
 //@ func_00291B50 0x291B50
-void func_00291B50(int sel, int x, int y, int a, int b) {
+static void func_00291B50(int sel, int x, int y, int a, int b) {
     s16 r[4];
     r[0] = x;
     r[1] = y;
@@ -615,7 +615,7 @@ void func_00291B50(int sel, int x, int y, int a, int b) {
 }
 
 //@ func_00291C20 0x291C20
-void func_00291C20(int x, int y, int w, int h, int c, int a) {
+static void func_00291C20(int x, int y, int w, int h, int c, int a) {
     u64 tex = func_0028D1C0(0xA6, a);
     u64 *p[3];
     int i;
@@ -630,7 +630,7 @@ void func_00291C20(int x, int y, int w, int h, int c, int a) {
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00291D20);
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002922D0);
 //@ func_00292780 0x292780
-void func_00292780(int x, int y) {
+static void func_00292780(int x, int y) {
     s16 r[4];
     s16 q[4];
     u8 vis;
@@ -679,7 +679,7 @@ void func_00292780(int x, int y) {
     }
 }
 //@ func_00292990 0x292990
-void func_00292990(int k, int c, void *pos) {
+static void func_00292990(int k, int c, void *pos) {
     QVec v;
     PsIVec a;
     PsIVec b;
@@ -714,7 +714,7 @@ void func_00292BD0(void) {
 }
 
 //@ func_00292C20 0x292C20
-void func_00292C20(void) {
+static void func_00292C20(void) {
     func_00292BD0();
     func_00102930(1);
     D_005C1290.f75 = 0;
@@ -727,7 +727,7 @@ void func_00292C20(void) {
 }
 
 //@ func_00292C90 0x292C90
-void func_00292C90(void) {
+static void func_00292C90(void) {
     func_00102E90(D_005C1290.pack);
 }
 
@@ -815,7 +815,7 @@ void func_00292FD0(void) {
 }
 
 //@ func_00293030 0x293030
-void func_00293030(void) {
+static void func_00293030(void) {
     PsAnimHdr *t = ((PsAnim *)D_005C1290.f6C)->f8;
     u64 *p;
     func_00143ED0(D_005C1290.f6C, ((u32)func_00102090() >> 1) % t->fC, 0);
@@ -1168,7 +1168,7 @@ void func_00296C30(int i) {
     func_0028CDE0(0xD8, r, q, 0x80, 0, 0);
 }
 //@ func_00296E60 0x296E60
-void func_00296E60(int i) {
+static void func_00296E60(int i) {
     s16 r[4];
     s16 q[4];
     func_0028DA20(0, 0xA8, 0, 0x200, 0x30, 0x80, 0);
@@ -1256,7 +1256,7 @@ void func_002978F0(void) {
 }
 
 //@ func_00297900 0x297900
-void func_00297900(void) {
+static void func_00297900(void) {
     PsWork *w = &D_005C1290;
     s16 r[4];
     f32 t = (f32)(u32)w->f7A / 60.0f;
@@ -1275,7 +1275,7 @@ void func_00297A00(void) {
 }
 
 //@ func_00297A10 0x297A10
-void func_00297A10(int sel) {
+static void func_00297A10(int sel) {
     PsWork *w = &D_005C1290;
     s16 r[4];
     f32 t = (f32)(u32)w->f7A / 60.0f;
@@ -1295,7 +1295,7 @@ void func_00297A10(int sel) {
 }
 
 //@ func_00297B40 0x297B40
-void func_00297B40(int i) {
+static void func_00297B40(int i) {
     PsWork *w = &D_005C1290;
     s16 r[4];
     s16 q[4];
@@ -1320,7 +1320,7 @@ void func_00297B40(int i) {
 }
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00297CC0);
 //@ func_002981D0 0x2981D0
-void func_002981D0(int x, int y, int c, int k) {
+static void func_002981D0(int x, int y, int c, int k) {
     s16 r[4];
     s16 q[4];
     u8 buf[0x40];
@@ -1363,7 +1363,7 @@ void func_002981D0(int x, int y, int c, int k) {
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00298390);
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00298590);
 //@ func_00298C20 0x298C20
-void func_00298C20(void) {
+static void func_00298C20(void) {
     s16 r[4];
     s16 q[4];
     int rank[4];
@@ -1421,7 +1421,7 @@ void func_00298C20(void) {
     }
 }
 //@ func_00298E60 0x298E60
-void func_00298E60(int sel) {
+static void func_00298E60(int sel) {
     s16 r[4];
     u64 tex;
     int i;
@@ -1450,7 +1450,7 @@ INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299220);
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299650);
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299BF0);
 //@ func_0029A060 0x29A060
-void func_0029A060(void) {
+static void func_0029A060(void) {
     PsSub *s = &D_005C1290.s;
     s16 r[4];
     u8 a;
@@ -1531,7 +1531,7 @@ void func_0029A280(QVec *pos, int *d) {
     }
 }
 //@ func_0029A5C0 0x29A5C0
-void func_0029A5C0(int j) {
+static void func_0029A5C0(int j) {
     PsPadW *w = &D_005C1290.s.padw;
     SgBits *f = &SG_GAME->pl[j].f24;
     u8 *k;

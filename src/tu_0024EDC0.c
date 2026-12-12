@@ -172,7 +172,7 @@ void func_00335EE0(void);
 
 /* ---- this file ---- */
 
-void func_0024FAC0(void);
+static void func_0024FAC0(void);
 void func_002500A0(Obj70 *o, Chara *c, QVec *pos);
 
 static inline f32 t24_min(f32 a, f32 b) {
@@ -222,7 +222,7 @@ static inline void t24_rec_free(T24Rec *r) {
 }
 
 //@ func_0024E980 0x24E980
-void func_0024E980(T24Pool *p) {
+static void func_0024E980(T24Pool *p) {
     T24Task *t;
     int n;
     p->a.head = NULL;
@@ -240,7 +240,7 @@ void func_0024E980(T24Pool *p) {
 }
 
 //@ func_0024E9D0 0x24E9D0
-void func_0024E9D0(T24Pool *p) {
+static void func_0024E9D0(T24Pool *p) {
     T24Task *t;
     T24Task *next;
     for (t = p->a.head; t != NULL; t = next) {
@@ -335,7 +335,7 @@ void func_0024EC30(Obj70 *o) {
 }
 
 //@ func_0024EDC0 0x24EDC0
-void func_0024EDC0(Obj70 *o, void *key) {
+static void func_0024EDC0(Obj70 *o, void *key) {
     T24Task *t;
     T24Task *next;
     t = D_0039C6B4->a.head;
@@ -594,7 +594,7 @@ int func_0024FA50(void) {
 }
 
 //@ func_0024FAC0 0x24FAC0
-void func_0024FAC0(void) {
+static void func_0024FAC0(void) {
     u32 i;
     for (i = 0; i < 5; i++) {
         if (D_0039C6A8[i] != 0xFF) {
@@ -608,13 +608,13 @@ void func_0024FAC0(void) {
 }
 
 //@ func_0024FB50 0x24FB50
-void func_0024FB50(Obj70 *o) {
+static void func_0024FB50(Obj70 *o) {
     func_0024EC30(o);
     func_0024EB20(o, &D_00389CB0, NULL);
 }
 
 //@ func_0024FB90 0x24FB90
-void func_0024FB90(void) {
+static void func_0024FB90(void) {
     T24Rec *r = D_005A1E10;
     int n = 0x80;
     D_0039C6B8 = r;
@@ -777,7 +777,7 @@ void func_002500A0(Obj70 *o, Chara *c, QVec *pos) {
 }
 
 //@ func_002502B0 0x2502b0
-void func_002502B0(Obj70 *o, QVec *pos, QVec *unused) {
+static void func_002502B0(Obj70 *o, QVec *pos, QVec *unused) {
     T24Mat m;
     QVec h;
     QVec p;
@@ -854,8 +854,43 @@ void func_00250520(Obj70 *o, Chara *c, QVec *pos) {
     }
 }
 
-/* func_00250690: NON-MATCHING (46.8%, GPR colouring only (same instructions, $v1/$a1 for $v0/$a0)), best attempt in nonmatching/tu_0024EDC0/func_00250690.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0024EDC0", func_00250690);
+/* func_00250690: the per-frame update of all tasks (list a, then list b; a task whose class
+   update returns nonzero is freed and unlinked), then func_0024FAC0. Matched in batch 177 once
+   func_0024FAC0 (and the other same-unit callees no other unit uses) became static: the
+   original keeps $v0 free outside the update call (46.8% with the callees global). */
+//@ func_00250690 0x250690
+void func_00250690(void) {
+    f32 dt = SPR(f32, 0x878);
+    T24Task *t;
+    T24Task *next;
+    t = D_0039C6B4->a.head;
+    while (t != NULL) {
+        if (t->cls->update(t, dt)) {
+            if (t->cls->free != NULL) {
+                t->cls->free(t);
+            }
+            next = t->next;
+            t24_unlink(t);
+            t = next;
+        } else {
+            t = t->next;
+        }
+    }
+    t = D_0039C6B4->b.head;
+    while (t != NULL) {
+        if (t->cls->update(t, dt)) {
+            if (t->cls->free != NULL) {
+                t->cls->free(t);
+            }
+            next = t->next;
+            t24_unlink(t);
+            t = next;
+        } else {
+            t = t->next;
+        }
+    }
+    func_0024FAC0();
+}
 
 //@ func_00250850 0x250850
 void func_00250850(void) {

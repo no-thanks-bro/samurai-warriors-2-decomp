@@ -376,7 +376,7 @@ void func_0029DD30(void)
 }
 
 //@ func_0029DD80 0x29dd80
-void func_0029DD80(void)
+static void func_0029DD80(void)
 {
     u8 a;
     s16 r[4];
@@ -621,7 +621,7 @@ void func_0029FB00(int x, int y, u8 alpha)
 }
 
 //@ func_002A0170 0x2a0170
-void func_002A0170(void)
+static void func_002A0170(void)
 {
     D_005C1860.f5 = 0xF;
 }
@@ -702,7 +702,7 @@ void func_002A0180(f32 *out, int i)
 /* menu entry i's position while the menu turns (f5 counts 15 frames down). `n >= i` gives the
    original's `slt v1` (`i <= n` gives `slt at`) */
 //@ func_002A07B0 0x2a07b0
-void func_002A07B0(f32 *out, int i)
+static void func_002A07B0(f32 *out, int i)
 {
     StWork *const w = &D_005C1860;
     int n;
@@ -742,7 +742,7 @@ void func_002A07B0(f32 *out, int i)
 
 /* the same for the other menu mode: entries slide from the centre entry n */
 //@ func_002A0A40 0x2a0a40
-void func_002A0A40(f32 *out, int i)
+static void func_002A0A40(f32 *out, int i)
 {
     StWork *const w = &D_005C1860;
     int n;
@@ -775,7 +775,7 @@ void func_002A0A40(f32 *out, int i)
    edge) with alpha; the two ALPHA register packets around it. The first sprite's bottom edge is
    ST_SY(h) + ST_SY(y) (the other order swaps the addu operands), the second's y + h */
 //@ func_002A0C60 0x2a0c60
-void func_002A0C60(s16 *r, int alpha)
+static void func_002A0C60(s16 *r, int alpha)
 {
     u64 *p;
     u64 tex;
@@ -1523,7 +1523,7 @@ void func_002A75A0(int i, s16 *r, s16 *uv, int a, int c, int b)
 }
 
 //@ func_002A7610 0x2a7610
-void func_002A7610(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
+static void func_002A7610(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
 {
     f32 pos[4];
 
@@ -1535,7 +1535,7 @@ void func_002A7610(int i, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
 }
 
 //@ func_002A7670 0x2a7670
-void func_002A7670(int i, int j, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
+static void func_002A7670(int i, int j, s16 *pt, int a, int c, int b, f32 sx, f32 sy)
 {
     f32 pos[4];
 
@@ -1814,7 +1814,7 @@ INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A90F0);
 INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A91E0);
 
 //@ func_002A92D0 0x2a92d0
-void func_002A92D0(StLz *h, u8 *dst)
+static void func_002A92D0(StLz *h, u8 *dst)
 {
     switch (h->type) {
     case 0:

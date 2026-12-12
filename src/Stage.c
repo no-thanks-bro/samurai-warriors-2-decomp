@@ -110,12 +110,12 @@ void func_00209B20(void);
 void func_002096E0(void);
 void *func_002210F0(int a, int i);
 f32 func_00208D40(int mode, u8 *a);
-void func_00193370(int mode, u8 *a);
-void func_00195D40(int mode, u8 *a);
+static void func_00193370(int mode, u8 *a);
+static void func_00195D40(int mode, u8 *a);
 void func_001FC720(void *t);
 void func_00353CC0(void);
 void func_00196A90(void);
-void func_00194330(void);
+static void func_00194330(void);
 void func_002BB8B0(int *p);
 void func_00209C60(void);
 void func_0020A0A0(void);
@@ -123,26 +123,26 @@ void func_00196250(void *p);
 void func_00196450(void);
 void func_001979D0(int a);
 void func_002BB4A0(void);
-void func_00194DE0(void);
+static void func_00194DE0(void);
 int func_002090C0(int k, int r);
 int func_002093D0(int k, int r);
-int func_001948E0(void);
+static int func_001948E0(void);
 void func_001FC840(void);
 int func_00196AA0(void *p);
 void func_00196C20(u32 a, u32 b, u32 c);
 void func_00197A10(int a);
-void func_00193E10(void);
-void func_00194080(int n);
-void func_00196140(void);
-void func_001961D0(void);
-void func_00193D20(void);
+static void func_00193E10(void);
+static void func_00194080(int n);
+static void func_00196140(void);
+static void func_001961D0(void);
+static void func_00193D20(void);
 void func_001941E0(void);
-void func_00193CF0(void);
-u8 func_00191880(int k, int m, u8 *pt);
-u8 func_00191B40(int k, int m, u8 *pt);
-u8 func_001920F0(int k, int m, u8 *pt);
-u8 func_001927F0(int k, int m, u8 *pt);
-u8 func_00192CE0(int k, int m, u8 *pt);
+static void func_00193CF0(void);
+static u8 func_00191880(int k, int m, u8 *pt);
+static u8 func_00191B40(int k, int m, u8 *pt);
+static u8 func_001920F0(int k, int m, u8 *pt);
+static u8 func_001927F0(int k, int m, u8 *pt);
+static u8 func_00192CE0(int k, int m, u8 *pt);
 void func_002BA650(void);
 
 INCLUDE_ASM("asm/nonmatchings/Stage", func_00191570);
@@ -222,7 +222,7 @@ static inline void rect4(u8 *p, int x0, int z0, int x1, int z1) {
 
 /* region rectangles {x0, z0, x1, z1} (stage 1); 5 bytes each so they come out 8 apart */
 //@ func_00191880 0x191880
-u8 func_00191880(int k, int m, u8 *pt) {
+static u8 func_00191880(int k, int m, u8 *pt) {
     static const u8 D_003775E8[5] = { 0x50, 0x78, 0x55, 0x82 };
     static const u8 D_003775F0[5] = { 0x5F, 0x78, 0x64, 0x82 };
     static const u8 D_003775F8[5] = { 0x50, 0x78, 0x64, 0x7B };
@@ -279,7 +279,7 @@ u8 func_00191880(int k, int m, u8 *pt) {
 
 /* region rectangles (stage 2) */
 //@ func_00191B40 0x191b40
-u8 func_00191B40(int k, int m, u8 *pt) {
+static u8 func_00191B40(int k, int m, u8 *pt) {
     static const u8 D_00377600[5] = { 0x46, 0x46, 0x50, 0x5A };
     static const u8 D_00377608[5] = { 0x3C, 0x46, 0x50, 0x5A };
     static const u8 D_00377610[5] = { 0x3C, 0x32, 0x50, 0x3C };
@@ -389,7 +389,7 @@ u8 func_00191B40(int k, int m, u8 *pt) {
 
 /* region rectangles (stage 3) */
 //@ func_001920F0 0x1920f0
-u8 func_001920F0(int k, int m, u8 *pt) {
+static u8 func_001920F0(int k, int m, u8 *pt) {
     static const u8 D_00377660[5] = { 0x51, 0x5B, 0x59, 0x63 };
     static const u8 D_00377668[5] = { 0x51, 0x65, 0x59, 0x6D };
     static const u8 D_00377670[5] = { 0x5B, 0x5B, 0x63, 0x63 };
@@ -513,7 +513,7 @@ u8 func_001920F0(int k, int m, u8 *pt) {
 
 /* region rectangles (stage 4) */
 //@ func_001927F0 0x1927f0
-u8 func_001927F0(int k, int m, u8 *pt) {
+static u8 func_001927F0(int k, int m, u8 *pt) {
     static const u8 D_003776F8[5] = { 0x8D, 0x47, 0x9F, 0x59 };
     static const u8 D_00377700[5] = { 0x93, 0x50, 0xA0, 0x5A };
     static const u8 D_00377708[5] = { 0x8D, 0x54, 0x96, 0x59 };
@@ -605,7 +605,7 @@ u8 func_001927F0(int k, int m, u8 *pt) {
 
 /* region rectangles (stage 5) */
 //@ func_00192CE0 0x192ce0
-u8 func_00192CE0(int k, int m, u8 *pt) {
+static u8 func_00192CE0(int k, int m, u8 *pt) {
     static const u8 D_00377758[5] = { 0x29, 0x3D, 0x3B, 0x4F };
     static const u8 D_00377760[5] = { 0x29, 0x3E, 0x30, 0x46 };
     static const u8 D_00377768[5] = { 0x33, 0x3C, 0x3B, 0x46 };
@@ -711,7 +711,7 @@ static inline int stg_ddc(void) {
 /* the arguments are passed through unchanged (a0-a2 stay live: the original's a3 for the
    D_004E2FA8 load) */
 //@ func_00193260 0x193260
-u8 func_00193260(int k, int m, u8 *pt) {
+static u8 func_00193260(int k, int m, u8 *pt) {
     u8 r = 0;
     int t = stg_ddc();
     if (t == 1) {
@@ -737,7 +737,7 @@ static inline int ge1(f32 x) {
 /* the explicit "return;" ending the first two arms keeps the last sb out of the b's delay
    slot (sb; b exit; ld ra / nop), as in the original */
 //@ func_00193370 0x193370
-void func_00193370(int mode, u8 *a) {
+static void func_00193370(int mode, u8 *a) {
     Vec *v = (Vec *)(a + 0x1C0);
     int k = (0x18 >> mode) & 1;
     int n;
@@ -810,7 +810,7 @@ static inline int ge_f(f32 t, f32 x) {
 }
 
 //@ func_001937A0 0x1937a0
-int func_001937A0(f32 x) {
+static int func_001937A0(f32 x) {
     int i;
     for (i = 0; i < SPR(int, 0x87C); i++) {
         if (!ge_f(((f32 *)0x70000B7C)[i + 1] + 50.0f, x)) {
@@ -916,12 +916,12 @@ void func_00193CD0(void) {
 }
 
 //@ func_00193CF0 0x193cf0
-void func_00193CF0(void) {
+static void func_00193CF0(void) {
     func_00197790(func_003525B0(5));
 }
 
 //@ func_00193D20 0x193d20
-void func_00193D20(void) {
+static void func_00193D20(void) {
     if (D_004E2DC0[0] == 2) {
         u32 i;
         for (i = 0; i < 5; i++) {
@@ -950,7 +950,7 @@ void func_00193D20(void) {
 /* "(u32)(w - 5) + 0x43F": the cast keeps the original's separate addiu -5 / addiu 0x43F
    (plain "w - 5 + 0x43F", an inline or a local are folded to + 0x43A) */
 //@ func_00193E10 0x193e10
-void func_00193E10(void) {
+static void func_00193E10(void) {
     if (D_004E2DC0[0] == 2) {
         SPR(void *, 0x880) = func_001026A0(1, (u32)(D_004E2DDC[0] - 5) + 0x43F, 0, 1, 0, 0, "Stage.c", 0x454);
         SPR(void *, 0x884) = func_001026A0(1, 0x546, 0, 1, 0, 0, "Stage.c", 0x455);
@@ -981,7 +981,7 @@ void func_00193E10(void) {
 }
 
 //@ func_00194080 0x194080
-void func_00194080(int n) {
+static void func_00194080(int n) {
     int i;
     SPR(int, 0x87C) = n;
     if (D_004E2DC0[0] == 2) {
@@ -1010,7 +1010,7 @@ void func_001942F0(void) {
 }
 
 //@ func_00194330 0x194330
-void func_00194330(void) {
+static void func_00194330(void) {
     func_00196250((void *)0x70000B54);
     func_00196450();
     func_001979D0(((int *)0x70000B68)[D_004E2FA8[0] % 5]);
@@ -1165,7 +1165,7 @@ Blk *func_00194830(int i, int x, int z) {
 #pragma pop
 
 //@ func_001948E0 0x1948e0
-int func_001948E0(void) {
+static int func_001948E0(void) {
     return ((int (*)[2])0x700007E0)[SPR(int, 0x88C)][SPR(int, 0x150)];
 }
 
@@ -1324,7 +1324,7 @@ u8 func_00194DB0(int x, int z) {
 }
 
 //@ func_00194DE0 0x194de0
-void func_00194DE0(void) {
+static void func_00194DE0(void) {
     int r = func_001948E0();
     Cam *cam = D_0039C4C0;
     int i;
@@ -1359,7 +1359,7 @@ INCLUDE_ASM("asm/nonmatchings/Stage", func_001954B0);
 INCLUDE_ASM("asm/nonmatchings/Stage", func_001957B0);
 
 //@ func_00195AC0 0x195ac0
-void func_00195AC0(Cam *c, u32 *bits) {
+static void func_00195AC0(Cam *c, u32 *bits) {
     Vec q;
     Vec p;
     int wx, wz, z0, x0, x1, z1, x, z;
@@ -1404,7 +1404,7 @@ void func_001954B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
 void func_001957B0(Cam *c, u8 *r, u32 *bits, f32 y, f32 ymax);
 
 //@ func_00195D40 0x195d40
-void func_00195D40(int mode, u8 *a) {
+static void func_00195D40(int mode, u8 *a) {
     Vec v;
     Cam *c = (Cam *)a;
     int k = (0x18 >> mode) & 1;
@@ -1501,7 +1501,7 @@ void func_00196100(void) {
 }
 
 //@ func_00196140 0x196140
-void func_00196140(void) {
+static void func_00196140(void) {
     int i;
     for (i = 0; i < 2; i++) {
         if (((void *(*)[2])0x700007E0)[i][0]) {
@@ -1516,5 +1516,5 @@ void func_00196140(void) {
 }
 
 //@ func_001961D0 0x1961d0
-void func_001961D0(void) {
+static void func_001961D0(void) {
 }

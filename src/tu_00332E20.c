@@ -492,7 +492,7 @@ int func_00332E20(T33Own *w, f32 dt) {
 }
 
 //@ func_00332E70 0x332E70
-void func_00332E70(u16 *id, u8 k, T33Mat *out) {
+static void func_00332E70(u16 *id, u8 k, T33Mat *out) {
     T33Vec t;
     T33Vec d;
     vu0UnitMatrix(out);
@@ -521,7 +521,7 @@ typedef struct { u16 f0; } T33Y;
 typedef struct T33O { u8 pad[0x10]; T33Tm *f10; T33Mat *f14; T33Y *f18; f32 f1C; } T33O;
 
 //@ func_00332F90 0x332f90
-void func_00332F90(T33O *o, T33Mat *out) {
+static void func_00332F90(T33O *o, T33Mat *out) {
     T33Vec t;
     T33Mat m;
     T33Vec d;
@@ -603,7 +603,7 @@ void func_00333310(O33 *o, f32 dt) {
     func_00250D20(o, dt);
 }
 
-extern void func_00332F90(T33O *, T33Mat *);
+static void func_00332F90(T33O *, T33Mat *);
 //@ func_003334C0 0x3334c0
 void func_003334C0(T33O *o) {
     T33Mat m;

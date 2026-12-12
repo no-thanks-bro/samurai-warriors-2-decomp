@@ -115,28 +115,28 @@ extern void *D_00597BF0[];            /* .bss, 5 + 4 handles */
 
 /* func_00102090: types.h (batch 46) */
 u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);
-void func_00228D40(Scr *s);
-void func_00226660(Scr *s);
+static void func_00228D40(Scr *s);
+static void func_00226660(Scr *s);
 void func_00223EB0(Im *m, Rec *r);
-void func_00227E80(Mgr *m, Rec *r);
+static void func_00227E80(Mgr *m, Rec *r);
 void func_00144020(void *p);
 
 void func_00105DD0(u64 *h);
 void *func_00105F20(void);
 void func_00144060(void *a, void *b, int n);
-void func_00228140(Mgr *m);
-void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
+static void func_00228140(Mgr *m);
+static void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 void func_002281B0(Rec *r, void *src);
 void func_001057D0(void *h, int k);
 void func_00106080(void *h);
 void func_00105FC0(void *h, int k);
 u64 *func_00105270(void);
 void func_001053D0(u64 *p, int k);
-void func_00228730(Im *m);
-void func_00223B90(Mgr *m, int n);
+static void func_00228730(Im *m);
+static void func_00223B90(Mgr *m, int n);
 void func_00223540(Rec *r, u8 *src);
-void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b);
-void func_00225BF0(Im *m, Rec *r, void **t, f32 x);
+static void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b);
+static void func_00225BF0(Im *m, Rec *r, void **t, f32 x);
 void func_002241A0(Im *m, Rec *r, u64 *h);
 void func_00118740(int n, ImKey *k);                        /* sort the keys */
 
@@ -281,7 +281,7 @@ static Rec *func_00223B00(Mgr *m) {
 }
 
 //@ func_00223B50 0x223b50
-void func_00223B50(Rec *r) {
+static void func_00223B50(Rec *r) {
     func_00118BC0(r, sizeof(Rec));
     r->f60 = -1.0f;
     r->fAC = -1;
@@ -289,7 +289,7 @@ void func_00223B50(Rec *r) {
 }
 
 //@ func_00223B90 0x223b90
-void func_00223B90(Mgr *m, int n) {
+static void func_00223B90(Mgr *m, int n) {
     int i;
     m->f88 = func_00102D00(n * sizeof(Rec));
     m->f90 = func_00102D00(n * 16);
@@ -300,7 +300,7 @@ void func_00223B90(Mgr *m, int n) {
 }
 
 //@ func_00223C20 0x223c20
-void func_00223C20(Mgr *m) {
+static void func_00223C20(Mgr *m) {
     func_00102E90(m->f88);
     func_00102E90(m->f90);
     m->f88 = 0;
@@ -308,7 +308,7 @@ void func_00223C20(Mgr *m) {
 }
 
 //@ func_00223C60 0x223c60
-u64 **func_00223C60(u64 h) {
+static u64 **func_00223C60(u64 h) {
     int i;
     for (i = 0; i < 9; i++) {
         D_00597BC0[i] = func_00105C70(h, 0);
@@ -317,7 +317,7 @@ u64 **func_00223C60(u64 h) {
 }
 
 //@ func_00223CD0 0x223cd0
-void func_00223CD0(u64 **t, int k) {
+static void func_00223CD0(u64 **t, int k) {
     int i;
     for (i = 0; i < 9; i++) {
         if (k == 9) {
@@ -329,7 +329,7 @@ void func_00223CD0(u64 **t, int k) {
 }
 
 //@ func_00223D50 0x223d50
-void **func_00223D50(void) {
+static void **func_00223D50(void) {
     int i;
     for (i = 0; i < 5; i++) {
         D_00597BF0[i] = func_00105730();
@@ -341,7 +341,7 @@ void **func_00223D50(void) {
 }
 
 //@ func_00223DE0 0x223de0
-void func_00223DE0(void **t, int k) {
+static void func_00223DE0(void **t, int k) {
     int i;
     for (i = 0; i < 5; i++) {
         if (k == 9) {
@@ -516,7 +516,7 @@ static inline u64 im_uv(QVec *v, ImIVec *iv, f32 s, f32 t) {
    the second one through func_00223760). The four du / dv / ua / va statements had to be in
    this order (23 other orders: 95-97 %). */
 //@ func_00224AC0 0x224ac0
-void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b) {
+static void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b) {
     f32 xs[4];
     f32 ys[4];
     int al[4];
@@ -577,7 +577,7 @@ void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b) {
 }
 
 //@ func_00225480 0x225480
-void func_00225480(void *a, f32 *out, Rec *r) {
+static void func_00225480(void *a, f32 *out, Rec *r) {
     func_00223EB0(a, r);
     out[0] = r->f70 + 1.0f;
     out[1] = r->f74 + 1.0f;
@@ -620,7 +620,7 @@ void func_002254F0(u64 *p, int z, int r, int g, int b, f32 cx, f32 cy, f32 x, f3
    (func_00224840 edges): quarter-circle fans (func_002254F0, t[5..8]) in the corners,
    quads (t[0..4]) with per-vertex alpha f40 * func_002246A0 elsewhere */
 //@ func_00225BF0 0x225bf0
-void func_00225BF0(Im *m, Rec *r, void **t, f32 w) {
+static void func_00225BF0(Im *m, Rec *r, void **t, f32 w) {
     f32 b[8];
     f32 xs[4];
     f32 ys[4];
@@ -678,7 +678,7 @@ void func_00225BF0(Im *m, Rec *r, void **t, f32 w) {
 }
 
 //@ func_002263B0 0x2263b0
-void func_002263B0(int k) {
+static void func_002263B0(int k) {
     u64 *p = func_00105270();
     p[2] = (u64)0x80 << 32 | 0x44;
     p[3] = 0x43;
@@ -729,7 +729,7 @@ static inline int rec_mid(Im *m, Rec *r) {
 
 /* draw one record: texture upload, then one of the five draw modes (fA0 bits) */
 //@ func_00226480 0x226480
-void func_00226480(Im *m, Rec *r) {
+static void func_00226480(Im *m, Rec *r) {
     u64 h = func_00104F90(r->fB8, 0x1D00, 0x3FFC, 1);
     if (r->fA0 & 0x800) {
         u64 **t = func_00223C60(h);
@@ -771,7 +771,7 @@ static inline int rec_draw(Im *m, Rec *r) {
 
 /* draw the visible records sorted by -fA4 */
 //@ func_00226660 0x226660
-void func_00226660(Im *m) {
+static void func_00226660(Im *m) {
     int i;
     int n = 0;
     for (i = 0; i < m->f8C; i++) {
@@ -923,7 +923,7 @@ void func_00227CC0(Im *m, f32 dt) {
 /* start a record when its time comes, free it when it has ended (unless fA0 & 0x20); with
    fA0 & 0x200 it holds its "out" phase until record fB0 is in its own */
 //@ func_00227E80 0x227e80
-void func_00227E80(Mgr *m, Rec *r) {
+static void func_00227E80(Mgr *m, Rec *r) {
     if (!(r->fA0 & 0x80) && !rec_wait(m, r)) {
         r->fA0 |= 0x80;
         r->fA8 = 0.0f;
@@ -940,7 +940,7 @@ void func_00227E80(Mgr *m, Rec *r) {
 }
 
 //@ func_00228140 0x228140
-void func_00228140(Mgr *m) {
+static void func_00228140(Mgr *m) {
     int i;
     for (i = 0; i < m->f8C; i++) {
         func_00227E80(m, &m->f88[i]);
@@ -964,7 +964,7 @@ void func_002281B0(Rec *r, void *src) {
 }
 
 //@ func_00228290 0x228290
-void func_00228290(Im *o) {
+static void func_00228290(Im *o) {
     int k = (u32)(func_00102090() * 4) % 314;
     f32 a = 0.01f * k;
     o->f2C = 0.5f + 0.5f * vu0Micro00(a);
@@ -973,7 +973,7 @@ void func_00228290(Im *o) {
 /* full-screen sprite (4 vertices x 0x7000..0x9000, y +-0xE00 / SPR 0x154 around 0x8000)
    at depth 0xFFFE - z with colour (r, g, b, a) */
 //@ func_00228310 0x228310
-void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k) {
+static void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k) {
     u64 *p = func_00105730();
     u64 c = SCE_GS_SET_RGBAQ(r, g, b, a, 0x3F800000);
     p[3] = c;
@@ -994,7 +994,7 @@ void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k) {
 }
 
 //@ func_00228530 0x228530
-void func_00228530(int a, int k) {
+static void func_00228530(int a, int k) {
     u64 *p = func_00105270();
     p[2] = (u64)0x80 << 32 | 0x49;
     p[3] = 0x43;
@@ -1015,7 +1015,7 @@ void func_00228530(int a, int k) {
 }
 
 //@ func_00228630 0x228630
-void func_00228630(int a, int k) {
+static void func_00228630(int a, int k) {
     u64 *p = func_00105270();
     p[2] = (u64)0x80 << 32 | 0x42;
     p[3] = 0x43;
@@ -1039,7 +1039,7 @@ void func_00228630(int a, int k) {
    picture i of 24 (game-state bit k(i)); script entry 0x6C for the current one
    (D_004E2DC4[0]), 0x68 for the others; at most 15 kept (random others freed) */
 //@ func_00228730 0x228730
-void func_00228730(Im *m) {
+static void func_00228730(Im *m) {
     int ids[24];
     int i;
     int k;
@@ -1121,7 +1121,7 @@ void func_00228730(Im *m) {
 /* full-screen animated texture (Im.f94 / f9C, a random frame) as a sprite scaled by the
    record's f20 / f30 (512 x 448 at 1.0, max 0xFA0), placed at (f00, f04), alpha 128 * f40 */
 //@ func_00228A50 0x228a50
-void func_00228A50(ImAnim *a, Rec *r) {
+static void func_00228A50(ImAnim *a, Rec *r) {
     ImAnimHdr *h = a->f08;
     u64 *p;
     f32 sx;
@@ -1154,7 +1154,7 @@ void func_00228A50(ImAnim *a, Rec *r) {
 
 /* with Im.f00 & 0x10: draw records 1000 (Im.f94) and 1001 (Im.f9C) and the fades */
 //@ func_00228D40 0x228d40
-void func_00228D40(Scr *s) {
+static void func_00228D40(Scr *s) {
     Rec *a = func_00223AB0(s, 1000);
     Rec *b = func_00223AB0(s, 1001);
     if (s->f00 & 0x10) {
@@ -1646,7 +1646,7 @@ void func_0022A7E0(Scr *s) {
 }
 
 //@ func_0022A830 0x22a830
-void func_0022A830(Scr *s) {
+static void func_0022A830(Scr *s) {
     int op = s->f08[4];
     if (op < 1 && D_0039C100[op]) {
         D_0039C100[op](s);

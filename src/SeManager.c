@@ -165,26 +165,26 @@ extern void func_0020DA00(void *);
 
 
 void func_002445E0(int id, u8 *buf, int wait);
-void func_00244680(int id, int a1);
+static void func_00244680(int id, int a1);
 void func_00244740(void);
 void func_00244920(void);
-void func_00244BA0(void);
-void func_002449B0(int bank, int wait);
-void func_002446A0(void);
-void func_00245130(void);
+static void func_00244BA0(void);
+static void func_002449B0(int bank, int wait);
+static void func_002446A0(void);
+static void func_00245130(void);
 void func_002453E0(void);
 int func_00245190(void);
 void func_00245560(void);
-void func_00245710(void);
-void func_00245840(void);
-void func_002458E0(void);
-void func_002442F0(void);
+static void func_00245710(void);
+static void func_00245840(void);
+static void func_002458E0(void);
+static void func_002442F0(void);
 void func_002447C0(void);
-void func_002450C0(void);
-void func_00245920(void);
+static void func_002450C0(void);
+static void func_00245920(void);
 
 //@ func_00243FC0 0x243FC0
-void func_00243FC0(int id, int a1, int a2) {
+static void func_00243FC0(int id, int a1, int a2) {
     SeFileTbl *t = D_0059AA90.tbl;
     if (id < t->count) {
         SeFile *e = &t->e[id];
@@ -268,7 +268,7 @@ int func_00244260(int id) {
 }
 
 //@ func_002442F0 0x2442F0
-void func_002442F0(void) {
+static void func_002442F0(void) {
     u8 *a = func_00118150();
     D_0059AA90.buf[0] = a;
     D_0059AA90.buf[1] = a + 0x28000;
@@ -370,12 +370,12 @@ void func_002445E0(int id, u8 *buf, int wait) {
 }
 
 //@ func_00244680 0x244680
-void func_00244680(int id, int a1) {
+static void func_00244680(int id, int a1) {
     func_002445E0(id, NULL, a1);
 }
 
 //@ func_002446A0 0x2446A0
-void func_002446A0(void) {
+static void func_002446A0(void) {
     D_0059AA90.tbl = func_001026A0(1, 0xF6, 0, 1, 0, 0, "SeManager.c", 0x1CC);
 }
 
@@ -419,7 +419,7 @@ void func_00244890(int id, int a1, int a2, int a3, int a4) {
 }
 
 //@ func_002448E0 0x2448E0
-void func_002448E0(int bank) {
+static void func_002448E0(int bank) {
     SeBank *b = &D_0036A9B0[bank];
     func_001179E0(b->lib, b->slot);
 }
@@ -439,7 +439,7 @@ void func_00244920(void) {
 }
 
 //@ func_002449B0 0x2449B0
-void func_002449B0(int bank, int wait) {
+static void func_002449B0(int bank, int wait) {
     SeMgr *const m = &D_0059AA90;
     SeBank *b = &D_0036A9B0[bank];
     int has = b->f10 != 0;
@@ -492,7 +492,7 @@ static inline int se_bank_lib(int i) {
 }
 
 //@ func_00244BA0 0x244BA0
-void func_00244BA0(void) {
+static void func_00244BA0(void) {
     SeMgr *const m = &D_0059AA90;
     int i;
     u32 spu;
@@ -558,7 +558,7 @@ void func_00245070(u8 vol) {
 }
 
 //@ func_002450C0 0x2450C0
-void func_002450C0(void) {
+static void func_002450C0(void) {
     func_00115360(0x28800, 0x55800);
     func_00244BA0();
     func_002446A0();
@@ -577,7 +577,7 @@ void func_00245100(void) {
 }
 
 //@ func_00245130 0x245130
-void func_00245130(void) {
+static void func_00245130(void) {
     SeQueue *const q = &D_0059AAB8;
     if (q->p3C) {
         func_00102E90(q->p3C);
@@ -698,7 +698,7 @@ void func_00245560(void) {
 }
 
 //@ func_00245710 0x245710
-void func_00245710(void) {
+static void func_00245710(void) {
     int a;
     {
         Unit88 *const o = &D_004E5BE0.unit[2];
@@ -723,7 +723,7 @@ void func_00245710(void) {
 }
 
 //@ func_00245840 0x245840
-void func_00245840(void) {
+static void func_00245840(void) {
     int i;
     for (i = 0; i < 2; i++) {
         if (D_004DEAB0.pl[i].active) {
@@ -739,7 +739,7 @@ void func_00245840(void) {
 }
 
 //@ func_002458E0 0x2458E0
-void func_002458E0(void) {
+static void func_002458E0(void) {
     SeQueue *const q = &D_0059AAB8;
     q->f00 = q->f08 = q->f10 = q->f18 = 0;
     q->f20 = 0;
@@ -748,7 +748,7 @@ void func_002458E0(void) {
 }
 
 //@ func_00245920 0x245920
-void func_00245920(void) {
+static void func_00245920(void) {
     func_00244920();
     func_002458E0();
     func_00245840();

@@ -197,16 +197,16 @@ void func_002515F0(int i, T250St *s, T250Buf *b);
 int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b);
 void func_002520D0(int k, int i, T250St *s, T250Buf *b);
 void func_00252440(int i, int k);
-void func_002526C0(int i, u8 ch, u8 t);
-void func_00252AB0(int i, u8 ch, u8 t);
-void func_00252D60(int i, u8 ch, u8 t);
-int func_00252FC0(int i, Chara *c, int t, int f);
-void func_002534C0(int i, u8 ch, u8 t);
-void func_002535F0(int i, u8 ch, u8 t);
-void func_00253D10(u16 a, u16 b, QVec *pos, int col, u8 al);
+static void func_002526C0(int i, u8 ch, u8 t);
+static void func_00252AB0(int i, u8 ch, u8 t);
+static void func_00252D60(int i, u8 ch, u8 t);
+static int func_00252FC0(int i, Chara *c, int t, int f);
+static void func_002534C0(int i, u8 ch, u8 t);
+static void func_002535F0(int i, u8 ch, u8 t);
+static void func_00253D10(u16 a, u16 b, QVec *pos, int col, u8 al);
 void func_00254090(int side, int v, int cap, QVec *pos, u8 al);
 void func_00254440(int k, int e);
-void func_00254790(T250Bar *r);
+static void func_00254790(T250Bar *r);
 void func_00254A10(int k);
 
 /* ---- helpers ---- */
@@ -708,7 +708,7 @@ void func_002526A0(int i, int k) {
 
 /* request 0: a 38 x 24 icon 100 above character ch's position, fading out */
 //@ func_002526C0 0x2526C0
-void func_002526C0(int i, u8 ch, u8 t) {
+static void func_002526C0(int i, u8 ch, u8 t) {
     T250Hud *const hud = &D_00583100;
     T250Buf *b = D_005833E0[SPR(int, 0x150)];
     f32 h = 100.0f;
@@ -777,7 +777,7 @@ void func_00252940(int i, int k, int f) {
 
 /* request 1: the icon over character ch's head (40 above for characters 0x7A..0x88) */
 //@ func_00252AB0 0x252AB0
-void func_00252AB0(int i, u8 ch, u8 t) {
+static void func_00252AB0(int i, u8 ch, u8 t) {
     T250Hud *const hud = &D_00583100;
     T250Buf *b = D_005833E0[SPR(int, 0x150)];
     f32 h = 100.0f;
@@ -824,7 +824,7 @@ void func_00252D40(int i, int k) {
 
 /* request 2: the icon 100 above character ch's head */
 //@ func_00252D60 0x252D60
-void func_00252D60(int i, u8 ch, u8 t) {
+static void func_00252D60(int i, u8 ch, u8 t) {
     T250Hud *const hud = &D_00583100;
     T250Buf *b = D_005833E0[SPR(int, 0x150)];
     f32 h = 100.0f;
@@ -861,7 +861,7 @@ void func_00252D60(int i, u8 ch, u8 t) {
    Batch 171: the head's float local hy (the original loads the height before the 0.3), the
    y of three XYZ words read through a volatile pointer, x0's update after the FTOI4 */
 //@ func_00252FC0 0x252fc0
-int func_00252FC0(int i, Chara *c, int t, int f) {
+static int func_00252FC0(int i, Chara *c, int t, int f) {
     T250Buf *b = D_005833E0[SPR(int, 0x150)];
     f32 hy = c->f114->f80.y;
     f32 base = 0.3f * hy;
@@ -961,7 +961,7 @@ void func_00253490(int i, int k) {
 
 /* request 3: the banner pair q[3] / q[4] */
 //@ func_002534C0 0x2534C0
-void func_002534C0(int i, u8 ch, u8 t) {
+static void func_002534C0(int i, u8 ch, u8 t) {
     T250Hud *const hud = &D_00583100;
     if (t == 1) {
         T250_HIDE2(i, 3, 4)
@@ -983,7 +983,7 @@ void func_002535C0(int i, int k) {
 
 /* request 4: the banner pair q[5] / q[6] */
 //@ func_002535F0 0x2535F0
-void func_002535F0(int i, u8 ch, u8 t) {
+static void func_002535F0(int i, u8 ch, u8 t) {
     T250Hud *const hud = &D_00583100;
     if (t == 1) {
         T250_HIDE2(i, 5, 6)
@@ -1112,7 +1112,7 @@ void func_00253AD0(void) {
 /* the name (a / b, width from func_0019CEC0) 10 above pos in colour col; the unused digit
    packets of the gauge are hidden */
 //@ func_00253D10 0x253d10
-void func_00253D10(u16 a, u16 bb, QVec *pos, int col, u8 al) {
+static void func_00253D10(u16 a, u16 bb, QVec *pos, int col, u8 al) {
     T250St *const s = &D_005833E8;
     T250Buf *b = D_005833E0[SPR(int, 0x150)];
     QVec p;
@@ -1153,7 +1153,7 @@ static inline u64 t250_font_tex(void) {
 }
 
 //@ func_00254790 0x254790
-void func_00254790(T250Bar *r) {
+static void func_00254790(T250Bar *r) {
     T250Strip *g;
     T250Quad *q;
     int j;

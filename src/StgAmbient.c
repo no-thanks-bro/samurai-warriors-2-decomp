@@ -134,7 +134,7 @@ f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
 /* ---- this unit ---- */
 static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);   /* only callers: this unit */
 void func_0021EB30(int s, Chara *c);        /* asm; c = &D_00484350[s] in a1 (func_0021FE00) */
-void func_0021F550(void);
+static void func_0021F550(void);
 void func_00220860(int k);
 
 /* ---- functions ---- */
@@ -284,7 +284,7 @@ static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add) {
 INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021EB30);
 
 //@ func_0021F550 0x21F550
-void func_0021F550(void) {
+static void func_0021F550(void) {
     u32 i;
     int s;
     for (i = 0; i < 30; i++) {
@@ -648,7 +648,7 @@ void func_00220B60(int i) {
     D_0058E1A0[i] = 1;
 }
 
-void func_00221290(int i, int k, int m, int add);
+static void func_00221290(int i, int k, int m, int add);
 
 //@ func_00220C90 0x220c90
 void func_00220C90(int i) {
@@ -766,7 +766,7 @@ u8 *func_002211D0(int a, int b) {
 }
 
 //@ func_00221290 0x221290
-void func_00221290(int i, int k, int m, int add) {
+static void func_00221290(int i, int k, int m, int add) {
     AmbSet *s;
     AmbSub *b;
     if (k < 2) {

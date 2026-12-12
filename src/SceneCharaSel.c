@@ -135,7 +135,7 @@ void func_001A49F0(void);                   /* tu_001A1EB0 (asm; func_002ADEE0) 
 /* ---- functions of this unit ---- */
 
 /* func_002AABA0, func_002ABF20 and the entry points: SceneCharaSel.h */
-void func_002AB6A0(s16 *r, u8 a);           /* u8: the original passes a unmasked (batch 70) */
+static void func_002AB6A0(s16 *r, u8 a);           /* u8: the original passes a unmasked (batch 70) */
 void func_002AC6E0(void);                   /* asm (batch 169: was called without a prototype) */
 void func_002AD970(int k);                  /* the character list (asm, parked) */
 void func_002ADEE0(int k);                  /* the phase switch: `sb a0, phase` */
@@ -218,7 +218,7 @@ static inline char *cs_nmb(int k)
 /* cmnparts wrapper on the unit's parts pack (SceneStageSel.c func_002B03C0 on its own); the
    last two int arguments come in the opposite order of the cmnparts parameters */
 //@ func_002A93A0 0x2a93a0
-void func_002A93A0(int i, s16 *r, int a, int c, int b)
+static void func_002A93A0(int i, s16 *r, int a, int c, int b)
 {
     func_001B1890(W.buf, i, r[0], r[1], 0, r[2], r[3], a, b, c);
 }
@@ -246,7 +246,7 @@ extern s16 D_0038D800[][2]; /* .rodata (also read by tu_002F9D10): [k][0] = a wi
    i * 8 + 8), and SCE_GS_SET_UV(uu, 8) written at each use (a `u64 uv` local schedules the
    0x80000 constant late: 34 bad). */
 //@ func_002A9410 0x2a9410
-void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
+static void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
 {
     CpBuf *b = W.buf;
     CpEnt *e = b->e;
@@ -474,7 +474,7 @@ INCLUDE_ASM("asm/nonmatchings/SceneCharaSel", func_002AABA0);
    the THIRD argument's index byte first, through a volatile pointer (batch 76's scheduling
    rule, guide section 6 "Scheduling order of independent chains") */
 //@ func_002AB6A0 0x2ab6a0
-void func_002AB6A0(s16 *r, u8 a)
+static void func_002AB6A0(s16 *r, u8 a)
 {
     CsRect q;
     s16 uv[4];
@@ -559,7 +559,7 @@ void func_002AB6A0(s16 *r, u8 a)
 /* the two character pictures of the cursor (interpolators 15 / 14), the step's previous
    character first */
 //@ func_002ABD00 0x2abd00
-void func_002ABD00(void)
+static void func_002ABD00(void)
 {
     CsWork *const w = &W;
     u8 a;
@@ -666,7 +666,7 @@ void func_002ABF20(s16 *r, u8 a, int sel, int k)
 /* the name panel: the character picture (interpolator 12), its name in a frame
    (interpolator 22) */
 //@ func_002AC370 0x2ac370
-void func_002AC370(void)
+static void func_002AC370(void)
 {
     u8 a;
     int w;
@@ -708,7 +708,7 @@ void func_002AC370(void)
 
 /* the same frame without the picture (another text) */
 //@ func_002AC540 0x2ac540
-void func_002AC540(void)
+static void func_002AC540(void)
 {
     u8 a;
     int w;

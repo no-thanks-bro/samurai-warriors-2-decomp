@@ -215,8 +215,8 @@ void func_00316DE0(void *c, void *b, int x, int y, int z, GcItem *it, int m);  /
 
 /* ---- this unit (the functions other units call: tu_002ED2E0.h) ---- */
 void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alpha);
-void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c);
-void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
+static void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c);
+static void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
                    int k);
 void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDRec *r, int sel, int k);
 void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k, int m);
@@ -232,7 +232,7 @@ void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k,
 INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002ED2E0);
 
 //@ func_002EE250 0x2EE250
-void func_002EE250(CpBuf *b, int x, int y, int w, int h, u8 a, int c) {
+static void func_002EE250(CpBuf *b, int x, int y, int w, int h, u8 a, int c) {
     func_001B1890(b, 0xD, x, y, 0, w, h, a, c, 0);
 }
 
@@ -401,7 +401,7 @@ void func_002EF4D0(CpBuf *b, int i, int x, int y, int w, int h, int v, int k) {
    w - 0x20; no clamps. As func_002EF1D0, the packet words written in groups (the four RGBAQ,
    the four UV, then the four XYZ of a part: written per vertex 20%) and the bottom `sy + h` */
 //@ func_002EF6A0 0x2EF6A0
-void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c) {
+static void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c) {
     int sy = y * 640 / 480 * 448 / 512;
     int cw;
         int x2;
@@ -449,7 +449,7 @@ void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, in
 }
 
 //@ func_002EFD10 0x2EFD10
-void func_002EFD10(CpBuf *b, int x, int y, int z, int w, int h, u8 *col, int a, int c, int k) {
+static void func_002EFD10(CpBuf *b, int x, int y, int z, int w, int h, u8 *col, int a, int c, int k) {
     u64 tex = func_00104F90(CP_IMG(b, 0x31), 0x1D00, 0x3FFC, k);
     u64 *p[3];
     int j;
@@ -579,7 +579,7 @@ void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDRec *r, 
 }
 
 //@ func_002F0610 0x2F0610
-void func_002F0610(CpBuf *b, int x, int y, int w, int h, int sel, int k) {
+static void func_002F0610(CpBuf *b, int x, int y, int w, int h, int sel, int k) {
     if (sel == 1) {
         func_0030EE30(x, y, 0, w, h, 0x80, k);
     } else {
@@ -589,7 +589,7 @@ void func_002F0610(CpBuf *b, int x, int y, int w, int h, int sel, int k) {
 }
 
 //@ func_002F0700 0x2F0700
-void func_002F0700(CpBuf *b, int x, int y, int w, int h, int k) {
+static void func_002F0700(CpBuf *b, int x, int y, int w, int h, int k) {
     func_0030DBC0(x, y, 0, w, h, 0x80, k);
     func_001B1890(b, 0xF, x + w / 2, y + h / 2, 0, -1, -1, 0x80, k, 1);
 }
@@ -598,7 +598,7 @@ void func_002F0700(CpBuf *b, int x, int y, int w, int h, int k) {
 /* one row of the item list (func_002F2240): the item's picture, name and price; dimmed when
    the money is short, marked when the level (+0x1D06 table) is 4 or more */
 //@ func_002F07D0 0x2F07D0
-void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
+static void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
                    int k) {
     int v = e->price;   /* read before z's clear loop */
     u8 z[4] = {0};      /* not used */
@@ -889,7 +889,7 @@ void func_002F1920(CpBuf *buf, void *b, int m, T2EDItem *row, u8 *f, int sel, u8
 
 /* image 0x14 + k; j is passed by func_002F1E40 and not read */
 //@ func_002F1DF0 0x2F1DF0
-void func_002F1DF0(CpBuf *b, int x, int y, int z, int w, int h, u8 a, int c, int k, int j) {
+static void func_002F1DF0(CpBuf *b, int x, int y, int z, int w, int h, u8 a, int c, int k, int j) {
     func_001B1890(b, k + 0x14, x, y, z, w, h, a, c, 0);
 }
 
@@ -1105,7 +1105,7 @@ void func_002F2AC0(CpBuf *buf, void *b, void *c, T2EDEnt *e, u8 n, u8 s, u8 cur)
 /* a row of the a620 kind: the window (tu_00315390's look), the item's level mark, its icon
    and its name */
 //@ func_002F2FE0 0x2F2FE0
-void func_002F2FE0(void *b, int x, int y, int z, int w, int h, int a, int k, int id, int m,
+static void func_002F2FE0(void *b, int x, int y, int z, int w, int h, int a, int k, int id, int m,
                    int sel) {
     int lv;
     int col;
@@ -1131,7 +1131,7 @@ void func_002F2FE0(void *b, int x, int y, int z, int w, int h, int a, int k, int
 }
 
 //@ func_002F3210 0x2F3210
-void func_002F3210(void *b, CpBuf *c, int x, int y, int z, int w, int h, int a, int k, int id,
+static void func_002F3210(void *b, CpBuf *c, int x, int y, int z, int w, int h, int a, int k, int id,
                    int m, int sel) {
     func_002F2FE0(b, x, y, z, w, h, a, k, id, m, sel);
     func_001B1890(c, id, x + 0x20, y - 1, z, 0x14, 0x16, a, k, 0);

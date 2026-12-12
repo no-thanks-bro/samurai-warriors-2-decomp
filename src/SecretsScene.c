@@ -265,7 +265,7 @@ void func_001FA780(HitObj *p) {
 }
 
 //@ func_001FA7F0 0x1FA7F0
-int func_001FA7F0(Chara *p) {
+static int func_001FA7F0(Chara *p) {
     if (!p) {
         return 0;
     }

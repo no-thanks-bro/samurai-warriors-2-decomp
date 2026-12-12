@@ -139,9 +139,9 @@ void func_001014A0(int a);      /* tu_00100DE0_gs_dma (asm; batch 65) */
 void func_001D8B50(f32 t);
 int func_001D9530(f32 dt);
 void func_001D92C0(void);
-void func_001DA460(void);
-void func_001DA510(void);
-void func_001DA680(int a, int b);
+static void func_001DA460(void);
+static void func_001DA510(void);
+static void func_001DA680(int a, int b);
 /* func_001DA950: StateBattle.h (batch 123) */
 void func_001DAA90(void);
 
@@ -189,7 +189,7 @@ static inline int stg_f2(void) {
 #define F70_22(f) (((f) & 0x400000) && !((f) & 0x800000) && !((f) & 0x2000000))
 
 //@ func_001D8470 0x1D8470
-void func_001D8470(void) {
+static void func_001D8470(void) {
     func_001D83F0();
     func_00245970();
     func_001BF220();
@@ -206,11 +206,11 @@ void func_001D8470(void) {
 }
 
 //@ func_001D8590 0x1D8590
-void func_001D8590(void) {
+static void func_001D8590(void) {
 }
 
 //@ func_001D85A0 0x1D85A0
-void func_001D85A0(void) {
+static void func_001D85A0(void) {
     switch (D_004E2F80[0]) {
     case 9:
         func_00245970();
@@ -234,7 +234,7 @@ void func_001D85A0(void) {
 }
 
 //@ func_001D8740 0x1D8740
-void func_001D8740(void) {
+static void func_001D8740(void) {
     func_00102960();
     func_00102930(1);
     func_001D92C0();
@@ -427,7 +427,7 @@ void func_001D8B50(f32 t)
 }
 
 //@ func_001D8F20 0x1D8F20
-void func_001D8F20(void) {
+static void func_001D8F20(void) {
     Chara *c = D_00484350;
     int i;
     for (i = 0; i < 2; i++, c++) {
@@ -459,7 +459,7 @@ void func_001D8F20(void) {
 }
 
 //@ func_001D9090 0x1D9090
-void func_001D9090(void) {
+static void func_001D9090(void) {
     W.f0 = 0;
     D_004E2F70[0] |= 0x10000;
     D_004E2F70[0] &= ~0x20000;
@@ -644,7 +644,7 @@ int func_001D9880(void) {
 }
 
 //@ func_001D9DE0 0x1D9DE0
-int func_001D9DE0(void) {
+static int func_001D9DE0(void) {
     int t0 = padn_trig(BGS->pl[0].f42);
     u32 f = D_004E2F70[0];
     int t1;
@@ -750,7 +750,7 @@ int func_001DA050(f32 dt) {
 }
 
 //@ func_001DA410 0x1DA410
-void func_001DA410(void) {
+static void func_001DA410(void) {
     func_001D8F20();
     func_001D8A10();
     SPR(int, 0xD60) = 0;
@@ -761,7 +761,7 @@ void func_001DA410(void) {
 }
 
 //@ func_001DA460 0x1DA460
-void func_001DA460(void) {
+static void func_001DA460(void) {
     func_00191550(0);
     D_0039C4C0 = &D_004C4130[0];
     func_0023B120();
@@ -779,7 +779,7 @@ void func_001DA460(void) {
 }
 
 //@ func_001DA510 0x1DA510
-void func_001DA510(void) {
+static void func_001DA510(void) {
     func_0023B820(0);
     func_0023B820(1);
     func_001799A0(0);
@@ -824,7 +824,7 @@ void func_001DA510(void) {
 }
 
 //@ func_001DA680 0x1DA680
-void func_001DA680(int a, int b) {
+static void func_001DA680(int a, int b) {
     if (a) {
         func_0023B820(0);
     }
@@ -883,7 +883,7 @@ void func_001DA680(int a, int b) {
 }
 
 //@ func_001DA830 0x1DA830
-void func_001DA830(void) {
+static void func_001DA830(void) {
     u32 f = D_004E2F70[0];
     if (f & 2) {
         if (f & 0x800000) {
@@ -984,7 +984,7 @@ void func_001DABD0(void) {
 }
 
 //@ func_001DAD20 0x1DAD20
-void func_001DAD20(void) {
+static void func_001DAD20(void) {
     int r;
     if (!func_00102930(0)) {
         *(volatile int *)&D_0039C894.next = 0x19;  /* not forwarded (the original stores and reloads it) */
@@ -1020,11 +1020,11 @@ void func_001DAD20(void) {
 }
 
 //@ func_001DAFC0 0x1DAFC0
-void func_001DAFC0(void) {
+static void func_001DAFC0(void) {
 }
 
 //@ func_001DAFD0 0x1DAFD0
-void func_001DAFD0(void) {
+static void func_001DAFD0(void) {
     if (!func_00102930(0)) {
         *(volatile int *)&D_0039C894.next = 0x19;  /* not forwarded (the original stores and reloads it) */
         D_0039C894.req = D_0039C894.cur;
@@ -1092,7 +1092,7 @@ void func_001DB380(void) {
 }
 
 //@ func_001DB460 0x1DB460
-void func_001DB460(void) {
+static void func_001DB460(void) {
     func_00101440(1);
     D_004E2F70[0] &= ~0xC000000;
     if (D_004E2E38[0] < 0x1A) {

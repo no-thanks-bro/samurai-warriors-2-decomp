@@ -59,21 +59,21 @@ typedef enum { FLD_J0 } FldJ;
 
 extern u8 D_003775E0[];             /* .rodata bit masks (shared with tu_00236970) */
 
-void func_0018CF00(StageHdr *h, void *buf, u32 size);
-void func_0018D1D0(StageHdr *h);
+static void func_0018CF00(StageHdr *h, void *buf, u32 size);
+static void func_0018D1D0(StageHdr *h);
 void func_0018D840(StageHdr *h);
-void func_0018DE30(StageHdr *h, void *rec, int j);
+static void func_0018DE30(StageHdr *h, void *rec, int j);
 void func_0018E5C0(StageHdr *h, int id);
-void func_0018EC20(void);
-int func_0018F010(u8 *p);
-int func_0018F050(u8 *p);
-int func_0018F0F0(u8 *p);
+static void func_0018EC20(void);
+static int func_0018F010(u8 *p);
+static int func_0018F050(u8 *p);
+static int func_0018F0F0(u8 *p);
 int func_0018F590(StageHdr *h, FldQ *q, s8 *to, int a3);
 int func_0018F8A0(StageHdr *h, FldQ *q);
-int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
+static int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
 void func_0018FCA0(u8 *c, int j);
 void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
-void func_001905D0(int a0);
+static void func_001905D0(int a0);
 
 /* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) [I] */
 int func_00102330(int ticks, int (*cb)(int, int, int, int *), int *flag);
@@ -126,7 +126,7 @@ void func_0018CBC0(void)
 }
 
 //@ func_0018CC10 0x18cc10
-u32 func_0018CC10(FldPart **out, FldPack *pk, u32 size)
+static u32 func_0018CC10(FldPart **out, FldPack *pk, u32 size)
 {
     FldPart *e = func_00102D00(pk->n * sizeof(FldPart));
     u32 i;
@@ -211,7 +211,7 @@ static void func_0018CEE0(Dst_18cea0 *d, Src_18cea0 *s) {
 typedef struct { int f0; s8 f4; s8 f5; u8 f6; u8 pad7; f32 f8; f32 fC; } FldEnt;
 typedef struct { u8 pad[0x70]; FldEnt e[3]; u8 padA0[0xF8 - 0xA0]; u8 fF8; } FldHdrE;
 typedef struct { u8 pad[8]; u16 *tbl[2]; } FldHdrT;
-void func_0018D4E0(StageHdr *h);
+static void func_0018D4E0(StageHdr *h);
 void func_0018DD90(StageHdr *h);
 void func_00238470(StageHdr *h);                        /* tu_00236970 (asm) */
 void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 (parked) */
@@ -222,7 +222,7 @@ void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 (parked) 
    declaration order below parts; u16 locals are packed 2 bytes apart), and k / a / b loaded
    before e is taken (e first gives another register choice) */
 //@ func_0018CF00 0x18cf00
-void func_0018CF00(StageHdr *h, void *buf, u32 size)
+static void func_0018CF00(StageHdr *h, void *buf, u32 size)
 {
     FldPart *parts;
     int t;
@@ -292,7 +292,7 @@ void func_0018CF00(StageHdr *h, void *buf, u32 size)
 void func_0018D520(StageHdr *h);
 
 //@ func_0018D1D0 0x18d1d0
-void func_0018D1D0(StageHdr *h)
+static void func_0018D1D0(StageHdr *h)
 {
     func_0018D520(h);
     func_00102E90(h->f8);
@@ -345,7 +345,7 @@ static int func_0018D480(Key18D480 *a, Key18D480 *b)
 }
 
 //@ func_0018D4E0 0x18d4e0
-void func_0018D4E0(StageHdr *h)
+static void func_0018D4E0(StageHdr *h)
 {
     h->f100 = func_00102D00(0x800);
     h->f104 = func_00102D00(0x57);
@@ -475,7 +475,7 @@ extern FldFn D_0037C460[11];        /* .rodata the 11 neighbour tests */
    entry through a pointer set before the cell store, `cnt--` after the popped entry is read,
    and `p = pos[ni]` read before the row store. */
 //@ func_0018DE30 0x18de30
-void func_0018DE30(StageHdr *h, void *rec, int j)
+static void func_0018DE30(StageHdr *h, void *rec, int j)
 {
     u8 idx;
     u8 mask;
@@ -683,7 +683,7 @@ void func_0018E5C0(StageHdr *h, int id)
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018E700);
 
 //@ func_0018EA70 0x18ea70
-void func_0018EA70(int on)
+static void func_0018EA70(int on)
 {
     StageHdr *h = D_0039C4E8;
     u32 n = h->f10A;
@@ -716,7 +716,7 @@ void func_0018EA70(int on)
 }
 
 //@ func_0018EC20 0x18ec20
-void func_0018EC20(void)
+static void func_0018EC20(void)
 {
     StageHdr *h = D_0039C4E8;
     u32 n = h->f10A;
@@ -767,7 +767,7 @@ void func_0018EE10(void)
 }
 
 //@ func_0018F010 0x18f010
-int func_0018F010(u8 *p)
+static int func_0018F010(u8 *p)
 {
     if (p[0xA] & 0x40) {
         return func_0018F050(p);
@@ -777,7 +777,7 @@ int func_0018F010(u8 *p)
 }
 
 //@ func_0018F050 0x18f050
-int func_0018F050(u8 *p)
+static int func_0018F050(u8 *p)
 {
     StageHdr *h = D_0039C4E8;
     u8 c[2];
@@ -798,7 +798,7 @@ int func_0018F050(u8 *p)
 //@ func_0018F0F0 0x18f0f0
 #pragma push
 #pragma opt_rebuildconditionals off
-int func_0018F0F0(u8 *p)
+static int func_0018F0F0(u8 *p)
 {
     StageHdr *h = D_0039C4E8;
     u8 fl = p[0xA];
@@ -940,7 +940,7 @@ u16 func_0018FA80(s8 *from, s8 *to, int flag)
 }
 
 //@ func_0018FAC0 0x18fac0
-int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit)
+static int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit)
 {
     FldCell *e = fld_cell(h, c);
     if (e == NULL) {
@@ -1138,7 +1138,7 @@ static inline int tm_ok(int *f)
 /* a0 != 0: bounded by the 0x75300 timer (func_00102330 sets done); runs the pending f50 record
    passes (f56 bits 0/1, f57 next record), then the fA0 bit scan (f56 bit 7) */
 //@ func_001905D0 0x1905d0
-void func_001905D0(int a0)
+static void func_001905D0(int a0)
 {
     StageHdr *h = D_0039C4E8;
     int i = 0;

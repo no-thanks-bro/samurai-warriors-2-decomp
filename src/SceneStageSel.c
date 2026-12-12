@@ -132,8 +132,8 @@ void func_002B4460(void);
 void func_002B49C0(void);
 u8 func_002B5090(void);
 u8 func_002B5100(void);
-void func_002B5190(int k);
-void func_002B5330(int st);
+static void func_002B5190(int k);
+static void func_002B5330(int st);
 u8 func_002B5960(int k);                    /* parked (asm; u8 as in its parked attempt) */
 void func_002B5D10(int k);
 
@@ -199,13 +199,13 @@ static inline int ss_at0(void)
 /* cmnparts wrappers on the unit's parts pack (SceneTitle.c func_002A7550.. on its own pack);
    the last two int arguments come in the opposite order of the cmnparts parameters */
 //@ func_002B03C0 0x2b03c0
-void func_002B03C0(int i, s16 *r, int a, int c, int b)
+static void func_002B03C0(int i, s16 *r, int a, int c, int b)
 {
     func_001B1890(W.buf, i, r[0], r[1], 0, r[2], r[3], a, b, c);
 }
 
 //@ func_002B0410 0x2b0410
-void func_002B0410(int i, s16 *r, s16 *uv, int a, int c, int b)
+static void func_002B0410(int i, s16 *r, s16 *uv, int a, int c, int b)
 {
     func_001B18F0(W.buf, i, r[0], r[1], 0, r[2], r[3], uv[0], uv[1], uv[2], uv[3], a, b, c);
 }
@@ -213,7 +213,7 @@ void func_002B0410(int i, s16 *r, s16 *uv, int a, int c, int b)
 /* the floats before c / b (batch 73, as func_002B04E0): the same code here, and the caller
    func_002B0B50 evaluates its arguments in this order (t0 = b lands in the jal delay slot) */
 //@ func_002B0480 0x2b0480
-void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
+static void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -227,7 +227,7 @@ void func_002B0480(int i, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 /* the floats before c / b (batch 73): the same code here, and the caller func_002B4460
    evaluates its arguments in this order (t1 = b lands in the jal delay slot) */
 //@ func_002B04E0 0x2b04e0
-void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
+static void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -241,7 +241,7 @@ void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, int b)
 /* the floats before c / b (batch 85): the same code here, and the caller func_002B1360 sets
    f13 early and t0 = b last (its other callers func_002B1D00 / func_002B2F90 are asm) */
 //@ func_002B0550 0x2b0550
-void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
+static void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -253,7 +253,7 @@ void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 }
 
 //@ func_002B05B0 0x2b05b0
-void func_002B05B0(int i, int j, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
+static void func_002B05B0(int i, int j, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
 {
     f32 pos[4];
 
@@ -266,7 +266,7 @@ void func_002B05B0(int i, int j, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
 
 /* another scene's parts pack (SceneMugenSel.c func_00323A30) */
 //@ func_002B0620 0x2b0620
-void func_002B0620(s16 *r, int a, int b)
+static void func_002B0620(s16 *r, int a, int b)
 {
     func_001B1890(D_005C1B04[0], D_004E2DF0[0], r[0], r[1], 0, r[2], r[3], a, b, 0);
 }
@@ -886,7 +886,7 @@ void func_002B49C0(void)
 /* the map panel: interpolator 2 moves to (0x3C, 0x71), shifted so that the current group's
    map position stays inside image 0xF3 */
 //@ func_002B4E30 0x2b4e30
-void func_002B4E30(void)
+static void func_002B4E30(void)
 {
     SsWork *const w = &W;
     int px;
@@ -992,7 +992,7 @@ u8 func_002B5120(void)
 /* the group picture (image 0x96 + k, 0xAB on the first entry) slides in, the background
    cross-fades */
 //@ func_002B5190 0x2b5190
-void func_002B5190(int k)
+static void func_002B5190(int k)
 {
     SsWork *const w = &W;
     int img;
@@ -1019,7 +1019,7 @@ void func_002B5190(int k)
 
 /* the same for stage st (image 0x30 + its info byte 4; none for st >= 0x54) */
 //@ func_002B5330 0x2b5330
-void func_002B5330(int st)
+static void func_002B5330(int st)
 {
     SsWork *const w = &W;
     int img;

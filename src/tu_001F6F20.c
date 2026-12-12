@@ -224,16 +224,16 @@ int func_001F90B0(u8 x);
 /* this unit, defined further down */
 int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb);     /* asm (parked) */
 int func_001F75A0(T1F6U *a, T1F6U *b);
-int func_001F9190(u8 type, int f);
+static int func_001F9190(u8 type, int f);
 void func_001F9580(T1F6E *e, int b, f32 *out);
 int func_001F98B0(T1F6E *e);
 int func_001F9910(T1F6E *e);
 void func_001F9970(u8 *c, UnitCell *out);
-int func_001F9AA0(u8 *c, u8 k, u8 n);
+static int func_001F9AA0(u8 *c, u8 k, u8 n);
 int func_001F9CC0(u8 *c, u8 k);
 void func_001F9D80(u8 *c, u8 k, u8 n);
 void func_001F9E20(u8 *c, u8 k, u8 n);
-int func_001FA0C0(u8 *c);
+static int func_001FA0C0(u8 *c);
 
 /* ---- helpers ---- */
 
@@ -316,7 +316,7 @@ int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb) {
 #pragma pop
 
 //@ func_001F70B0 0x1f70b0
-int func_001F70B0(T1F6U *u, u8 *a, u8 *b, u8 *c) {
+static int func_001F70B0(T1F6U *u, u8 *a, u8 *b, u8 *c) {
     if (!func_00190890(a, 0x20)) {
         return 0;
     }
@@ -947,7 +947,7 @@ int func_001F9120(u8 a) {
 }
 
 //@ func_001F9190 0x1f9190
-int func_001F9190(u8 type, int f) {
+static int func_001F9190(u8 type, int f) {
     switch (type) {
     case 0: return 1;
     case 1: return f ? 4 : 1;
@@ -1184,7 +1184,7 @@ void func_001F9970(u8 *c, UnitCell *out) {
 }
 
 //@ func_001F9AA0 0x1f9aa0
-int func_001F9AA0(u8 *c, u8 k, u8 n) {
+static int func_001F9AA0(u8 *c, u8 k, u8 n) {
     T1F6Cell *p;
     u32 i;
     u32 sum;
@@ -1303,6 +1303,6 @@ void func_001F9FC0(T1F6U *u) {
 }
 
 //@ func_001FA0C0 0x1FA0C0
-int func_001FA0C0(u8 *c) {
+static int func_001FA0C0(u8 *c) {
     return T1F6_CELL(c) == NULL;
 }

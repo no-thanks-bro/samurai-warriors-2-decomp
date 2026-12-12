@@ -225,10 +225,10 @@ void func_00353EC0(T20AE *e);
 void func_0020AC50(T20AE *e);
 int func_0020B440(T20AE *e);
 int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
-int func_0020B8A0(T20AE *e);
-void func_0020BBB0(T20AE *e);
+static int func_0020B8A0(T20AE *e);
+static void func_0020BBB0(T20AE *e);
 void func_0020BF40(T20AE *e);
-void func_0020CFF0(T20AE *e);
+static void func_0020CFF0(T20AE *e);
 void func_0020D930(T20AE *e);
 void func_0020D970(T20AE *e, QVec *d, int k);
 void func_0020D990(T20AE *e, QVec *d);
@@ -238,14 +238,14 @@ void func_0020D9E0(T20AE *e, u32 m);
 void func_0020DA00(T20AE *e);
 void func_0020DA90(T20AE *e, int b);
 void func_0020DB80(T20AE *e);
-int func_0020DC40(T20AE *e);
+static int func_0020DC40(T20AE *e);
 int func_0020DEB0(T20AE *e, int b);
 void func_0020EC00(T20AE *e);
 int func_0020EE40(T20AE *e);
 void func_0020F030(T20AE *e, int b, int dbl);
 int func_0020F2E0(T20AE *e);
 int func_0020F690(T20AE *e);
-int func_0020F8C0(T20AE *e);
+static int func_0020F8C0(T20AE *e);
 int func_0020F9B0(T20AE *e);
 void func_0020FB30(T20AE *e, QVec *p);
 void func_0020FB70(T20AE *e, T20AXZ *p);
@@ -380,7 +380,7 @@ static inline f32 t20a_wrap(f32 x) {
 /* ---- functions ---- */
 
 //@ func_0020ABD0 0x20abd0
-void func_0020ABD0(T20AE *e) {
+static void func_0020ABD0(T20AE *e) {
     switch (e->f68->f1C) {
     case 8:
     case 12:
@@ -478,7 +478,7 @@ void func_0020AC50(T20AE *e) {
 }
 
 //@ func_0020B060 0x20b060
-void func_0020B060(T20AE *e) {
+static void func_0020B060(T20AE *e) {
     T20AE *t = e->f08;
     Chara *c;
     Chara *tc;
@@ -519,7 +519,7 @@ void func_0020B060(T20AE *e) {
 }
 
 //@ func_0020B260 0x20b260
-int func_0020B260(T20AE *e) {
+static int func_0020B260(T20AE *e) {
     T20ABool has;
     T20AE *t;
     Chara *tc;
@@ -635,7 +635,7 @@ int func_0020B440(T20AE *e) {
 INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020B750);
 
 //@ func_0020B8A0 0x20b8a0
-int func_0020B8A0(T20AE *e) {
+static int func_0020B8A0(T20AE *e) {
     Chara *c = e->f14;
     T20AE *t;
     T20ABool has;
@@ -691,7 +691,7 @@ int func_0020B8A0(T20AE *e) {
 }
 
 //@ func_0020BB00 0x20bb00
-int func_0020BB00(T20AE *e) {
+static int func_0020BB00(T20AE *e) {
     if (func_0020B8A0(e)) {
         return 1;
     }
@@ -707,12 +707,12 @@ int func_0020BB00(T20AE *e) {
 }
 
 //@ func_0020BB90 0x20bb90
-int func_0020BB90(T20AE *e) {
+static int func_0020BB90(T20AE *e) {
     return func_0020B8A0(e) != 0;
 }
 
 //@ func_0020BBB0 0x20bbb0
-void func_0020BBB0(T20AE *e) {
+static void func_0020BBB0(T20AE *e) {
     T20AE *t = e->f08;
     Chara *c = e->f14;
     Chara *tc;
@@ -801,7 +801,7 @@ void func_0020BF40(T20AE *e) {
 }
 
 //@ func_0020C1A0 0x20c1a0
-void func_0020C1A0(T20AE *e) {
+static void func_0020C1A0(T20AE *e) {
     if (!(e->f14->m.f30->f18 & 0x200000)) {
         t20a_state(e, 0);
     } else if (e->f78 <= 0) {
@@ -814,7 +814,7 @@ void func_0020C1A0(T20AE *e) {
 }
 
 //@ func_0020C260 0x20c260
-void func_0020C260(T20AE *e) {
+static void func_0020C260(T20AE *e) {
     if (!(e->f14->m.f30->f18 & 0x40)) {
         t20a_state(e, 0);
     } else if (e->f78 <= 0) {
@@ -823,7 +823,7 @@ void func_0020C260(T20AE *e) {
 }
 
 //@ func_0020C2C0 0x20c2c0
-void func_0020C2C0(T20AE *e) {
+static void func_0020C2C0(T20AE *e) {
     switch (e->f7D) {
     case 3:
         func_0020C260(e);
@@ -841,7 +841,7 @@ void func_0020C2C0(T20AE *e) {
 }
 
 //@ func_0020C350 0x20c350
-void func_0020C350(T20AE *e) {
+static void func_0020C350(T20AE *e) {
     T20A98 *p = &e->f98;
     if (p->fC > 0) {
         p->fC--;
@@ -943,7 +943,7 @@ void func_0020C590(T20AE *e) {
 }
 
 //@ func_0020C650 0x20c650
-void func_0020C650(T20AE *e, int b) {
+static void func_0020C650(T20AE *e, int b) {
     T20AXZ p;
     UnitCell c;
     T20ABool has;
@@ -986,7 +986,7 @@ void func_0020C650(T20AE *e, int b) {
 }
 
 //@ func_0020C800 0x20c800
-int func_0020C800(T20AE *e) {
+static int func_0020C800(T20AE *e) {
     T20ABool has;
     if (func_0020F8C0(e)) {
         if (!(e->f08->fB8 & 0xC)) {
@@ -1007,7 +1007,7 @@ int func_0020C800(T20AE *e) {
 }
 
 //@ func_0020C8D0 0x20c8d0
-void func_0020C8D0(T20AE *e) {
+static void func_0020C8D0(T20AE *e) {
     T20AU *u = e->f10;
     UnitCell c;
     T20ABool has;
@@ -1040,7 +1040,7 @@ void func_0020C8D0(T20AE *e) {
 }
 
 //@ func_0020CAA0 0x20caa0
-void func_0020CAA0(T20AE *e) {
+static void func_0020CAA0(T20AE *e) {
     T20AU *u = e->f10;
     u32 f;
     if ((e->fB8 & 0x180) && !func_0020DC40(e)) {
@@ -1068,7 +1068,7 @@ void func_0020CAA0(T20AE *e) {
 }
 
 //@ func_0020CBF0 0x20cbf0
-void func_0020CBF0(T20AE *e) {
+static void func_0020CBF0(T20AE *e) {
     if (D_004E2F70[0] & 0x10) {
         func_0020C8D0(e);
         return;
@@ -1102,7 +1102,7 @@ void func_0020CBF0(T20AE *e) {
 }
 
 //@ func_0020CCF0 0x20ccf0
-void func_0020CCF0(T20AE *e) {
+static void func_0020CCF0(T20AE *e) {
     if (func_0020EE40(e)) {
         if (func_0020F9B0(e)) {
             func_0031FB00(e);
@@ -1121,7 +1121,7 @@ void func_0020CCF0(T20AE *e) {
 }
 
 //@ func_0020CDB0 0x20cdb0
-void func_0020CDB0(T20AE *e) {
+static void func_0020CDB0(T20AE *e) {
     T20ABool has = e->f0C != NULL;
     Chara *c;
     if (has) {
@@ -1157,7 +1157,7 @@ void func_0020CDB0(T20AE *e) {
 }
 
 //@ func_0020CFF0 0x20cff0
-void func_0020CFF0(T20AE *e) {
+static void func_0020CFF0(T20AE *e) {
     T20ABool i;
     T20AE *t;
     f32 r;
@@ -1451,7 +1451,7 @@ void func_0020DB80(T20AE *e) {
 }
 
 //@ func_0020DC40 0x20dc40
-int func_0020DC40(T20AE *e) {
+static int func_0020DC40(T20AE *e) {
     T20AU *u = e->f10;
     T20ARec *m;
     int i;
@@ -1556,7 +1556,7 @@ int func_0020DEB0(T20AE *e, int b) {
 }
 
 //@ func_0020DFD0 0x20dfd0
-int func_0020DFD0(int a, int b, int n, T20AE *d, T20AE *e, int *out) {
+static int func_0020DFD0(int a, int b, int n, T20AE *d, T20AE *e, int *out) {
     T20ALife *l;
     u32 r;
     u32 v;
@@ -1589,7 +1589,7 @@ int func_0020DFD0(int a, int b, int n, T20AE *d, T20AE *e, int *out) {
 }
 
 //@ func_0020E100 0x20e100
-int func_0020E100(T20AE *e) {
+static int func_0020E100(T20AE *e) {
     if ((e->fB8 & 0x80) && (e->f10->f84 & 0x800)) {
         return 1;
     }
@@ -1863,7 +1863,7 @@ int func_0020F2E0(T20AE *e) {
 INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020F690);
 
 //@ func_0020F8C0 0x20f8c0
-int func_0020F8C0(T20AE *e) {
+static int func_0020F8C0(T20AE *e) {
     T20AE *t = e->f08;
     T20AU *u;
     T20ABool has = t != NULL;

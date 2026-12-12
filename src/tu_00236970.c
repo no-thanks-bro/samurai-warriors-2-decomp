@@ -163,9 +163,9 @@ f32 func_00239460(XY8 *a, XY8 *b);
 /* this unit, still asm */
 TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
 void func_00236C40(TuSet *s, XY8 *to);
-void func_00236D20(TuPath *p, TuLink *l);
+static void func_00236D20(TuPath *p, TuLink *l);
 int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
-int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (global: called by func_002391A0) */
+static int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (global: called by func_002391A0) */
 int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
 void func_00238780(StageHdr *h, int idx);
 int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
@@ -244,7 +244,7 @@ static void func_00236B30(TuSet *s, FldCell *c, int kind) {
 }
 
 //@ func_00236C00 0x236C00
-void func_00236C00(TuSet *s, FldCell *c, u8 *e) {
+static void func_00236C00(TuSet *s, FldCell *c, u8 *e) {
     TuNode *n = s->n;
     s->c = c;
     s->ok = 1;
@@ -266,7 +266,7 @@ static void func_00236D10(TuLink *l, TuSet *a, TuSet *b, int c) {
 
 /* the edges of link l: one TuEdge per node pair (na of l->a, nb of l->b) whose h->fF4 block is on; nodes tested and blocked are unlinked, at most 9 per side */
 //@ func_00236D20 0x236D20
-void func_00236D20(TuPath *p, TuLink *l)
+static void func_00236D20(TuPath *p, TuLink *l)
 {
     StageHdr *h;
     FldCell *ca;
@@ -464,7 +464,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002374F0);
    stack slots; `(e + (u8 *)cur)[0x18]` gives `addu e, cur`; r->fA read into an int before the
    start chain, stored after it (loads / registers in the original's order). */
 //@ func_00237A90 0x237a90
-int func_00237A90(TuPath *p, TuRoute *r)
+static int func_00237A90(TuPath *p, TuRoute *r)
 {
     u16 start[2];
     u16 c[2];

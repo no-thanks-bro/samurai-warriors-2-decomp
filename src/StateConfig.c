@@ -117,12 +117,12 @@ extern u8 D_00582A35[];
 void func_00318330(void *p);
 /* func_002F9D10: tu_002F9D10.h */
 void func_001EADA0(int);
-void func_001EB250(void);
+static void func_001EB250(void);
 void func_001EB700(void);
-void func_001EBB70(void);
+static void func_001EBB70(void);
 void func_001EC170(void);
 void func_001EC600(void);
-void func_001ECC80(void);
+static void func_001ECC80(void);
 void func_001ED550(void);
 void func_001A6730(int);
 /* func_001B5390, func_001B6640, func_00120820, Ent128 / E3090(), D_0043FBEC + pad1_ok /
@@ -190,7 +190,7 @@ static void func_001EA430(int pl, PadW *w)
     w->key[7] = *(u8 *)(D_003690F0[7] + (u32)k);
 }
 //@ func_001EA540 0x1ea540
-void func_001EA540(u8 *snd)
+static void func_001EA540(u8 *snd)
 {
     snd[0] = D_004E18F1[0].lang;
     snd[1] = D_004E18F2[0];
@@ -224,7 +224,7 @@ u8 func_001EA580(int ch)
 }
 
 //@ func_001EA670 0x1ea670
-void func_001EA670(CfgOpt *c)
+static void func_001EA670(CfgOpt *c)
 {
     int x;
 
@@ -250,7 +250,7 @@ void func_001EA670(CfgOpt *c)
     func_00100EA0(&c->f0, &c->f4);
 }
 //@ func_001EA7C0 0x1ea7c0
-int func_001EA7C0(CfgOpt *c)
+static int func_001EA7C0(CfgOpt *c)
 {
     if (c->f10 == 0) {
         if (!D_004E18F0.b1) return 1;
@@ -277,7 +277,7 @@ INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EA8C0);
    + loop IV colouring). */
 INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EAAB0);
 //@ func_001EAB70 0x1eab70
-void func_001EAB70(u8 *snd)
+static void func_001EAB70(u8 *snd)
 {
     D_004E18F1[0].lang = snd[0];
     D_004E18F2[0] = snd[1];
@@ -290,7 +290,7 @@ void func_001EAB70(u8 *snd)
 }
 
 //@ func_001EAC00 0x1eac00
-int func_001EAC00(u8 *snd)
+static int func_001EAC00(u8 *snd)
 {
     if (snd[0] != D_004E18F1[0].lang) {
         return 1;
@@ -322,7 +322,7 @@ void func_001EAC80(void)
 }
 
 //@ func_001EACF0 0x1eacf0
-void func_001EACF0(void)
+static void func_001EACF0(void)
 {
     CfgOpt *const p = (CfgOpt *)&D_00582950;
 
@@ -330,7 +330,7 @@ void func_001EACF0(void)
     func_00100EA0(&p->f8, &p->fC);
 }
 //@ func_001EAD20 0x1ead20
-void func_001EAD20(void)
+static void func_001EAD20(void)
 {
     CfgOpt *const p = (CfgOpt *)&D_00582950;
 
@@ -339,7 +339,7 @@ void func_001EAD20(void)
     func_00100EA0(&p->f0, &p->f4);
 }
 //@ func_001EAD50 0x1ead50
-void func_001EAD50(void)
+static void func_001EAD50(void)
 {
     u8 *const p = D_00582988;
 
@@ -437,7 +437,7 @@ void func_001EADA0(int s)
 }
 
 //@ func_001EB050 0x1eb050
-void func_001EB050(void)
+static void func_001EB050(void)
 {
     func_0030C0C0();
     func_0030C100();
@@ -484,7 +484,7 @@ int func_001EB0A0(void)
 }
 
 //@ func_001EB250 0x1eb250
-void func_001EB250(void)
+static void func_001EB250(void)
 {
     u8 buf[0x100];
     int t = pad_trig();
@@ -570,7 +570,7 @@ void func_001EB560(void)
 INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EB700);
 
 //@ func_001EBB70 0x1ebb70
-void func_001EBB70(void)
+static void func_001EBB70(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -618,7 +618,7 @@ void func_001EBB70(void)
 }
 
 //@ func_001EBE20 0x1ebe20
-void func_001EBE20(void)
+static void func_001EBE20(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -651,7 +651,7 @@ void func_001EBE20(void)
 }
 
 //@ func_001EC010 0x1ec010
-void func_001EC010(void)
+static void func_001EC010(void)
 {
     int t0 = pad_trig();
     int t1 = pad1_trig();
@@ -884,7 +884,7 @@ extern u8 D_004E1889[];     /* .bss: BGM unlocked bits */
 /* func_0017C250 (current BGM id [I]): tu_0017BFE0.h */
 
 //@ func_001ECC80 0x1ecc80
-void func_001ECC80(void)
+static void func_001ECC80(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -1016,7 +1016,7 @@ void func_001ECC80(void)
 }
 
 //@ func_001ED320 0x1ed320
-void func_001ED320(void)
+static void func_001ED320(void)
 {
     u8 buf[0x100];
     int t = pad_trig();
@@ -1173,7 +1173,7 @@ void func_001ED550(void)
 }
 
 //@ func_001EDAB0 0x1edab0
-void func_001EDAB0(void)
+static void func_001EDAB0(void)
 {
     u8 buf[0x100];
     int t = pad_trig();
@@ -1240,7 +1240,7 @@ void func_001EDC90(void)
 }
 
 //@ func_001EDD90 0x1edd90
-void func_001EDD90(void)
+static void func_001EDD90(void)
 {
     func_00102E90(D_00582A24[0]);
     func_00102E90(D_00582A20[0]);
@@ -1317,7 +1317,7 @@ int func_001EDDC0(void)
 }
 
 //@ func_001EDFF0 0x1edff0
-void func_001EDFF0(void)
+static void func_001EDFF0(void)
 {
 }
 

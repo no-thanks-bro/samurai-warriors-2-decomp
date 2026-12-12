@@ -285,7 +285,7 @@ static void func_0025CF00(T25CCam *cam, T25CKey *k, void *m, QVec *pos) {
 }
 
 //@ func_0025CFE0 0x25cfe0
-f32 func_0025CFE0(Chara *c) {
+static f32 func_0025CFE0(Chara *c) {
     if (c->f11C) {
         QVec *m = func_0014FBE0((void *)c->f11C, 0xB);
         return c->f90.y - m[3].y;
@@ -368,7 +368,7 @@ static inline f32 t25c_fabs(f32 x) {
 /* the best of six camera spots around the pair (0.785 rad steps), scored by func_0025D2A0 and
    two ray tests; none good enough (best < 0xFFFE795F) = the fixed key D_005BDC20 */
 //@ func_0025D680 0x25d680
-void func_0025D680(T25CScene *s, T25CCam *cam) {
+static void func_0025D680(T25CScene *s, T25CCam *cam) {
     QVec d;
     QVec mid;
     QVec p;
@@ -535,7 +535,7 @@ u32 func_0025DD20(T25CScene *s) {
 }
 
 //@ func_0025DE90 0x25de90
-void func_0025DE90(T25CScene *s) {
+static void func_0025DE90(T25CScene *s) {
     s->f04 = t25c_rand() & 3;
     s->f24 = func_0025DD20(s);
     s->step = 0;
@@ -565,8 +565,113 @@ void func_0025E020(T25CScene *s) {
     D_0039C564 = 2;
 }
 
-/* func_0025E070: NON-MATCHING (81.2% (the four s-registers permuted)), best attempt in nonmatching/tu_0025CDA0/func_0025E070.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025E070);
+/* func_0025E070: mode 0 step - both cameras from the keys while step < 4, the message ids by
+   c->f182, then a six-case switch on s->step (jtbl_0038BBE0, cases in table order). Matched in
+   batch 177: the side byte read through s->p28 and c = s->p28 assigned after the fl test (c
+   assigned first: the four s-registers permuted, 81.2%). */
+extern T25CFx D_0057E7D0[];         /* .bss effect.c's per-side records (tu_00151020.c's Rec120) */
+
+//@ func_0025E070 0x25e070
+int func_0025E070(T25CScene *s) {
+    Chara *c;
+    u32 side;
+    int fl;
+    f32 sp;
+    int k;
+    int a;
+    int b;
+    int d;
+    side = s->p28->f14E;
+    if (side == 0) {
+        fl = 0x40;
+    } else {
+        fl = 0x80;
+    }
+    c = s->p28;
+    if (s->step < 4) {
+        int base = ((GameState *)&D_004DEAB0)->pl[side].chara * 0x140;
+        func_0025CF00(func_0025CDA0(0), (T25CKey *)((u8 *)s->buf + s->buf->keys + base + s->f04 * 0x20), c, &c->f40);
+        func_0025CF00(T25C_CAM, t25c_key(s, base, s->f24, 0x80), c, &c->f40);
+    }
+    sp = s->dt;
+    k = c->f182;
+    if (k == 2) {
+        a = 0x159;
+        b = 0x160;
+        d = 0x15B;
+    } else if (k == 1) {
+        a = 0x154;
+        b = 0x15F;
+        d = 0x156;
+    } else {
+        a = 0x14F;
+        b = 0x15E;
+        d = 0x151;
+    }
+    if (D_00378040[((GameState *)&D_004DEAB0)->pl[c->f14E].chara]) {
+        a++;
+    }
+    if (c->b19D_5) {
+        b = 0x161;
+    }
+    switch (s->step) {
+    case 0:
+        SPR(int, 0xD60) = 5;
+        func_001CEE10((struct FxN2 *)&D_0057E7D0[c->f14E], a, (u8 *)D_0039C4C0 + 0x1C0, 0, fl | 0x324);
+        s->f45 = 1;
+        s->step++;
+        s->t0 = 0.0f;
+        break;
+    case 1:
+        if (25.0f <= s->t0) {
+            s->step++;
+            s->t0 = 0.0f;
+        }
+        break;
+    case 2:
+        SPR(int, 0xD60) = 7;
+        func_001CEE10((struct FxN2 *)&s->fx0, b, (u8 *)D_0039C4C0 + 0x1C0, (int)&D_0036C7A0[s->f04], fl | 0x221);
+        s->step++;
+        s->t0 = 0.0f;
+        break;
+    case 3:
+        sp *= 0.054545455f;
+        func_00217B20(&s->e[0], s->dt);
+        if (55.0f <= s->t0) {
+            s->step++;
+            s->t0 = 0.0f;
+        }
+        break;
+    case 4:
+        t25c_load(&T25C_CAM[0], &D_005BDC20[0]);
+        s->f45 = 0;
+        D_0039BF80 = 8;
+        SPR(int, 0xD60) = 0;
+        func_001CEF70(d, c, 10, fl | 0x208);
+        func_0025C020(4, c);
+        if (k == 2) {
+            int g = fl | 0x325;
+            SPR(int, 0xD60) = 9;
+            D_0057E0A0[c->f14E][0] = func_001CEB30(0x163, (u8 *)D_0039C4C0 + 0x1C0, 0, g);
+            D_0057E0A0[c->f14E][1] = func_001CEB30(0x163, (u8 *)D_0039C4C0 + 0x1C0, 0, g);
+        } else if (k == 1) {
+            SPR(int, 0xD60) = 9;
+            D_0057E0A0[c->f14E][0] = func_001CEB30(0x162, (u8 *)D_0039C4C0 + 0x1C0, 0, fl | 0x325);
+            D_0057E0A0[c->f14E][1] = 0;
+        }
+        s->step++;
+        s->t0 = 0.0f;
+        break;
+    case 5:
+        func_001645D0((T161Rec *)D_004C3F50, s->dt, 60.0f);
+        break;
+    }
+    func_00150660(c, (QVec *)0x700000C0, 0);
+    func_0015EE50(c, sp, 1.0f);
+    func_00217B70(&s->e[0], func_0025CDA0(0), 0, 0);
+    func_001CF1F0();
+    return 1;
+}
 
 //@ func_0025E580 0x25e580
 void func_0025E580(T25CScene *s) {
@@ -755,7 +860,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025F040);
 
 /* draw one half of the split screen */
 //@ func_0025FEB0 0x25feb0
-void func_0025FEB0(Chara *c, T25CEl *e, T25CImg *img, T25CCam *cam, int fx, int k) {
+static void func_0025FEB0(Chara *c, T25CEl *e, T25CImg *img, T25CCam *cam, int fx, int k) {
     func_00217C60();
     func_00217D00(e, img, 0, 0.0f, 0.0f);
     func_00217CC0();

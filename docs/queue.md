@@ -35,7 +35,7 @@ Next free batch number: **185**.
 
 ## Real-build lane
 
-### [ ] 177 | real build | static callees, register-only parks, untried large functions (needs no staging file)
+### [x] 177 | real build | static callees, register-only parks, untried large functions (needs no staging file)
 
 The harness lane writes `staging/tu_00346AD0.c`, `staging/tu_00348540.c` (178) and
 `staging/tu_0033BE60.c` (180) while you work; if you change a prototype in a shared

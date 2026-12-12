@@ -217,15 +217,15 @@ void func_001E6390(TdeScr *s, u16 k, void *p);
 /* this file */
 void func_001DF190(TdeScr *s, f32 dt);
 QVec *func_001DF460(int c);
-void func_001E0FB0(void);
+static void func_001E0FB0(void);
 void func_001E2180(TdeScr *s);
-void func_001E21C0(TdeScr *s);
+static void func_001E21C0(TdeScr *s);
 void func_001E21E0(TdeScr *s, TdeEv *e);
 void func_001E2590(TdeScr *s, u8 *b);
 void func_001E2600(TdeScr *s);
 void func_001E2D50(TdeScr *s);
-void func_001E2F30(TdeScr *s);
-void func_001E2F50(TdeScr *s);
+static void func_001E2F30(TdeScr *s);
+static void func_001E2F50(TdeScr *s);
 
 /* ---- helpers ---- */
 
@@ -440,7 +440,7 @@ TDE_DISPATCH(func_001DF140, D_00368EA0, 6, 5)
 INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001DF190);
 
 //@ func_001DF2F0 0x1DF2F0
-void func_001DF2F0(TdeScr *s) {
+static void func_001DF2F0(TdeScr *s) {
     TdeCam *c = TDE_CAM;
     func_0017A1F0((MmCam *)c);
     D_0039C650 = 2;
@@ -456,7 +456,7 @@ void func_001DF2F0(TdeScr *s) {
 }
 
 //@ func_001DF390 0x1DF390
-void func_001DF390(TdeCam *c) {
+static void func_001DF390(TdeCam *c) {
     if (D_0058D678[0] != EV_NUM) {
         func_0017A020((MmCam *)c, D_0039C5C0);
     } else {
@@ -468,7 +468,7 @@ void func_001DF390(TdeCam *c) {
 }
 
 //@ func_001DF410 0x1DF410
-void func_001DF410(TdeCam *c) {
+static void func_001DF410(TdeCam *c) {
     D_0039C4C0 = D_0039C5B0;
     D_0039C0E4 = 1000.0f;
     func_00221330(D_00581E80[0], D_00581E84[0], D_00581E88[0], D_00581E8C[0]);
@@ -544,7 +544,7 @@ static TdeFx *func_001DF590(u16 id) {
 }
 
 //@ func_001DF5F0 0x1DF5F0
-TdeFx *func_001DF5F0(u16 id) {
+static TdeFx *func_001DF5F0(u16 id) {
     TdeFx *p = func_001DF590(id);
     if (p == NULL) {
         p = func_001DF510();
@@ -558,7 +558,7 @@ TdeFx *func_001DF5F0(u16 id) {
 }
 
 //@ func_001DF640 0x1DF640
-void func_001DF640(void) {
+static void func_001DF640(void) {
     int i;
     for (i = 0; i < 16; i++) {
         TdeFx *p = &D_0039C5B8[D_0039C5C0][i];
@@ -598,7 +598,7 @@ void func_001DF6F0(TdeScr *s, f32 dt) {
 }
 
 //@ func_001DF800 0x1DF800
-void func_001DF800(u16 id, void *m, u8 b, u8 k, int force) {
+static void func_001DF800(u16 id, void *m, u8 b, u8 k, int force) {
     u16 key;
     key = id + (k * 10 + 1000);
     SPR(int, 0xD60) = 11;
@@ -618,7 +618,7 @@ void func_001DF800(u16 id, void *m, u8 b, u8 k, int force) {
 }
 
 //@ func_001DF8F0 0x1DF8F0
-void func_001DF8F0(void) {
+static void func_001DF8F0(void) {
     u16 i;
     for (i = 0; i < func_001E8AC0(); i++) {
         u8 *m = func_001E8A20(i);
@@ -961,7 +961,7 @@ void func_001E0E50(TdeScr *s) {
 }
 
 //@ func_001E0E70 0x1E0E70
-void func_001E0E70(TdeScr *s) {
+static void func_001E0E70(TdeScr *s) {
     func_001DF480();
     if (D_0039C564 != 4) {
         D_0039C5B4 = D_0039C564;
@@ -970,25 +970,25 @@ void func_001E0E70(TdeScr *s) {
 }
 
 //@ func_001E0EB0 0x1E0EB0
-void func_001E0EB0(TdeScr *s) {
+static void func_001E0EB0(TdeScr *s) {
     func_001DF8F0();
     func_001DF640();
     func_001CF320();
 }
 
 //@ func_001E0EE0 0x1E0EE0
-void func_001E0EE0(TdeScr *s, f32 dt) {
+static void func_001E0EE0(TdeScr *s, f32 dt) {
     func_001DF6F0(s, dt);
     func_001CF1F0();
 }
 
 //@ func_001E0F10 0x1E0F10
-void func_001E0F10(TdeScr *s, int k) {
+static void func_001E0F10(TdeScr *s, int k) {
     func_001CFAC0(k);
 }
 
 //@ func_001E0F30 0x1E0F30
-void func_001E0F30(TdeScr *s) {
+static void func_001E0F30(TdeScr *s) {
     func_001CF060(11);
     func_001CF060(12);
     D_0039C564 = D_0039C5B4;
@@ -1000,7 +1000,7 @@ TDE_DISPATCH(func_001E0F60, D_00368FA0, 12, 5)
 /* black the screen's two letterbox bars: an A+D packet (alpha blend with FIX 0x80, TEST,
    ...) then two sprites (y 0x7900..0x7A80 and 0x8480..0x8700, x 0x7000..0x9000) */
 //@ func_001E0FB0 0x1E0FB0
-void func_001E0FB0(void) {
+static void func_001E0FB0(void) {
     u64 *p;
     PKTDMA(0x10000000, 0);
     PKT32(0x13000000);
@@ -1185,7 +1185,7 @@ void func_001E17E0(TdeScr *s) {
 /* one condition: kind 0 = the stage, 1 = the stage info's first byte, 2 = the test value,
    0x3E8 / 0x3E9 = the side's bytes; neg = 0 inverts */
 //@ func_001E18F0 0x1E18F0
-u8 func_001E18F0(TdeScr *s, u16 kind, int v, u16 neg) {
+static u8 func_001E18F0(TdeScr *s, u16 kind, int v, u16 neg) {
     u8 r = 0;
     int st = D_0058D682[0];
     int i = st;
@@ -1380,7 +1380,7 @@ void func_001E2180(TdeScr *s) {
 }
 
 //@ func_001E21C0 0x1E21C0
-void func_001E21C0(TdeScr *s) {
+static void func_001E21C0(TdeScr *s) {
     s->f00 &= ~1;
 }
 
@@ -1613,11 +1613,11 @@ void func_001E2D50(TdeScr *s) {
 }
 
 //@ func_001E2F30 0x1E2F30
-void func_001E2F30(TdeScr *s) {
+static void func_001E2F30(TdeScr *s) {
     D_0039C5C4 = func_00217780(0x100);
 }
 
 //@ func_001E2F50 0x1E2F50
-void func_001E2F50(TdeScr *s) {
+static void func_001E2F50(TdeScr *s) {
     D_0058D68D[0] = 0;
 }

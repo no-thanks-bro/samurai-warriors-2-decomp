@@ -152,14 +152,14 @@ extern char D_00377220[];       /* "sc_ctrl.c", also used by the asm 0x183A20 / 
 
 int func_002481A0(u8 *p);
 void func_0023BE50(void);
-void func_00182270(void);
-void func_00182380(void);
-void func_001833B0(UnitInfo *info);
-void func_00185080(void);
+static void func_00182270(void);
+static void func_00182380(void);
+static void func_001833B0(UnitInfo *info);
+static void func_00185080(void);
 void func_001851C0(void);
 void func_00186C50(u16 *p);
 void func_00186F00(u16 *p);
-void func_0018AF20(u8 *b);
+static void func_0018AF20(u8 *b);
 void func_0031E100(void);
 void func_0018A5A0(u16 *p, u8 a1, int a2);
 int func_00185E40(u32 id);
@@ -169,14 +169,14 @@ void func_0018C3F0(void);
 void func_0030B1C0(void);
 void func_0023C890(void);
 void func_0018C220(void);
-void func_0018BB10(void);
+static void func_0018BB10(void);
 void func_0023C860(void);
 void func_00186420(void);
 void func_0019CCE0(void);
 void func_001C3D80(void);
 void func_0031EB40(void);
-void func_00186E20(u16 *p);
-void func_00186B80(u16 *p);
+static void func_00186E20(u16 *p);
+static void func_00186B80(u16 *p);
 void func_00183D70(void);
 void func_001C3350(int a);
 void func_00183F40(void);
@@ -189,9 +189,9 @@ void func_0018ADD0(ScEnts *d, u32 n);
 void func_0018AFB0(int i);
 void func_0018BDE0(int a, int *b);
 void func_0018C2C0(void);
-void func_00186000(void);
+static void func_00186000(void);
 void func_0018B1B0(void);
-void func_00182500(int a);
+static void func_00182500(int a);
 void func_0019D730(int a, int b);
 int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant; batch 40) */
 void func_00183440(void);
@@ -216,7 +216,7 @@ void func_0023BE00(u8 *buf, int n);
 void func_0023BAE0(u8 *a, int b, int c);
 void func_0018B130(int id, int a1, int a2, u8 *s);
 void func_0018B020(u8 id, int c);
-void func_0018B0F0(u8 id, u8 *arg);
+static void func_0018B0F0(u8 id, u8 *arg);
 typedef struct {
     int v[11];
 } ScIdx11;
@@ -248,14 +248,14 @@ static inline float sc_fmax(float a, float b) {
 /* SPR(T, ofs) (scratchpad word) comes from macros.h */
 
 //@ func_00181EC0 0x181ec0
-void func_00181EC0(void) {
+static void func_00181EC0(void) {
     D_004E2F70[0] |= 0x4000000;
     D_004E2F80[0] = 3;
     func_001F5D00(1);
 }
 
 //@ func_00181F00 0x181f00
-void func_00181F00(void) {
+static void func_00181F00(void) {
     D_004E2F70[0] |= 0x4000000;
     if (D_004E2F70[0] & 4) {
         if (D_004E2FA8[0] % 5 == 4) {
@@ -299,7 +299,7 @@ int func_00182040(u8 *p) {
 }
 
 //@ func_00182090 0x182090
-void func_00182090(u8 *p) {
+static void func_00182090(u8 *p) {
     Sc4C7954 *const s = &D_004C7954;
     u32 k = p[2];
     u8 *e = s->buf + *(u32 *)(s->buf + k * 4 + 0xC);
@@ -345,7 +345,7 @@ void func_00182190(u8 *p) {
 }
 
 //@ func_00182270 0x182270
-void func_00182270(void) {
+static void func_00182270(void) {
     u32 i;
     u8 *c;
     ScReq *q;
@@ -382,7 +382,7 @@ void func_00182270(void) {
 }
 
 //@ func_00182380 0x182380
-void func_00182380(void) {
+static void func_00182380(void) {
     u32 i;
     u8 *const c = D_004C9528;
     ScReq *q;
@@ -435,7 +435,7 @@ void func_00182380(void) {
 }
 
 //@ func_00182500 0x182500
-void func_00182500(int a) {
+static void func_00182500(int a) {
     if (a && (D_004E2F80[0] == 1 || D_004E2F80[0] == 2)) {
         return;
     }
@@ -493,17 +493,17 @@ int func_00182550(int a, u32 b, int c, u8 d, int e) {
 }
 
 //@ func_001826E0 0x1826e0
-void func_001826E0(void) {
+static void func_001826E0(void) {
     D_004C952C[0] = 0;
 }
 
 //@ func_001826F0 0x1826f0
-void func_001826F0(void) {
+static void func_001826F0(void) {
     D_004C9528[0] = 0;
 }
 
 //@ func_00182700 0x182700
-void func_00182700(void) {
+static void func_00182700(void) {
     u32 i;
     for (i = 0; i < 0x40; i++) {
         D_004C9428[i].f0 = 0;
@@ -555,7 +555,7 @@ f32 func_001829C0(void) {
 }
 
 //@ func_00182B50 0x182b50
-int func_00182B50(int x) {
+static int func_00182B50(int x) {
     if (D_004E2F70[0] & 2) {
         x <<= 1;
     }
@@ -585,7 +585,7 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00182BE0);
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00183090);
 
 //@ func_00183130 0x183130
-void func_00183130(int m) {
+static void func_00183130(int m) {
     int v;
     if (m == 2) {
         v = D_004E2FA8[0] / 3;
@@ -600,7 +600,7 @@ void func_00183130(int m) {
 }
 
 //@ func_00183200 0x183200
-void func_00183200(int m, int k) {
+static void func_00183200(int m, int k) {
     int v;
     if (m == 0) {
         v = func_00183090(D_004E2DC4[0], k);
@@ -647,7 +647,7 @@ void func_001832F0(void) {
 }
 
 //@ func_001833B0 0x1833b0
-void func_001833B0(UnitInfo *info) {
+static void func_001833B0(UnitInfo *info) {
     UBaseRec *r = &D_004C7850[0][info->f20];
     func_002A8900(info->f06);
     func_002A8900(r->f06);
@@ -696,7 +696,7 @@ void func_00183550(void) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001836C0);
 
 //@ func_00183890 0x183890
-void func_00183890(void) {
+static void func_00183890(void) {
     u32 i;
     Unit88 *u;
     for (i = 4, u = &D_004E5BE0.unit[4]; i < 0x184; i++, u++) {
@@ -707,7 +707,7 @@ void func_00183890(void) {
 }
 
 //@ func_001838F0 0x1838f0
-void func_001838F0(int m) {
+static void func_001838F0(int m) {
     if (m == 3) {
         func_00183440();
         return;
@@ -747,7 +747,7 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00183D70);
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00183F40);
 
 //@ func_00184750 0x184750
-void func_00184750(void) {
+static void func_00184750(void) {
     int i;
     for (i = 0; i < 2; i++) {
         D_004DEAB0.pl[i].active = 1;
@@ -821,7 +821,7 @@ void func_00185000(void) {
 }
 
 //@ func_00185080 0x185080
-void func_00185080(void) {
+static void func_00185080(void) {
     int st = stg_cur();
     u8 *b = (u8 *)D_004C7854[0];
     func_0019CCF0(b + *(int *)(b + 4));
@@ -883,12 +883,12 @@ void func_00185AC0(void) {
 }
 
 //@ func_00185C50 0x185c50
-void func_00185C50(void) {
+static void func_00185C50(void) {
     func_00102E90(D_004C7840.buf);
 }
 
 //@ func_00185C70 0x185c70
-void func_00185C70(void) {
+static void func_00185C70(void) {
     u32 *h = func_001026A0(1, 0x28, 0, 1, 0, 0, D_00377220, 0x71D);
     D_004C7840.buf = h;
     D_004C7848[0] = h[0];
@@ -971,7 +971,7 @@ int func_00185E40(u32 id) {
 }
 
 //@ func_00185EE0 0x185ee0
-void func_00185EE0(u8 *e, u8 *p, u16 *c, int x) {
+static void func_00185EE0(u8 *e, u8 *p, u16 *c, int x) {
     u32 i;
     e[0] |= 2;
     {
@@ -1002,7 +1002,7 @@ int func_00185F60(u8 *e, u8 *t, int c) {
 }
 
 //@ func_00186000 0x186000
-void func_00186000(void) {
+static void func_00186000(void) {
     Sc4C7954 *const s = &D_004C7954;
     u32 n = s->f4;
     u32 i;
@@ -1026,7 +1026,7 @@ void func_00186000(void) {
 }
 
 //@ func_00186130 0x186130
-void func_00186130(void) {
+static void func_00186130(void) {
     Sc4C7954 *const s = &D_004C7954;
     u32 n = s->f4;
     u32 i;
@@ -1100,7 +1100,7 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00186470);
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_00186880 0x186880
-int func_00186880(u8 x) {
+static int func_00186880(u8 x) {
     if (x & 1) {
         return 0;
     } else {
@@ -1112,7 +1112,7 @@ int func_00186880(u8 x) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001868B0);
 
 //@ func_00186B80 0x186b80
-void func_00186B80(u16 *p) {
+static void func_00186B80(u16 *p) {
     int i = func_00185E40(p[1]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1135,7 +1135,7 @@ void func_00186B80(u16 *p) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00186C50);
 
 //@ func_00186E20 0x186e20
-void func_00186E20(u16 *p) {
+static void func_00186E20(u16 *p) {
     int i = func_00185E40(p[1]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1159,7 +1159,7 @@ void func_00186E20(u16 *p) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00186F00);
 
 //@ func_001870F0 0x1870f0
-void func_001870F0(u16 *p) {
+static void func_001870F0(u16 *p) {
     int i = func_00185E40(p[1]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1183,7 +1183,7 @@ static inline s16 sc_lt16(s16 a, s16 b) {
 }
 
 //@ func_001871C0 0x1871c0
-void func_001871C0(u16 *p) {
+static void func_001871C0(u16 *p) {
     int i = func_00185E40(p[0]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1199,7 +1199,7 @@ void func_001871C0(u16 *p) {
 }
 
 //@ func_00187290 0x187290
-void func_00187290(u16 *p) {
+static void func_00187290(u16 *p) {
     int n = p[0];
     if (p[1]) {
         D_004E186E[n >> 3] |= (u8)(1 << (n % 8));
@@ -1209,7 +1209,7 @@ void func_00187290(u16 *p) {
 }
 
 //@ func_00187330 0x187330
-void func_00187330(u16 *p) {
+static void func_00187330(u16 *p) {
     int i = func_00185E40(p[1]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1246,7 +1246,7 @@ void func_00187330(u16 *p) {
 }
 
 //@ func_00187490 0x187490
-void func_00187490(u16 *p, u8 x) {
+static void func_00187490(u16 *p, u8 x) {
     int buf[6];
     u32 i;
     int k;
@@ -1304,7 +1304,7 @@ void func_00187540(u16 *p) {
 }
 
 //@ func_00187670 0x187670
-void func_00187670(u16 *p) {
+static void func_00187670(u16 *p) {
     switch (p[2]) {
     case 0:
         func_001870F0(p);
@@ -1323,7 +1323,7 @@ void func_00187670(u16 *p) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001876E0);
 
 //@ func_00187A60 0x187a60
-void func_00187A60(u16 *p) {
+static void func_00187A60(u16 *p) {
     int i = func_00185E40(p[1]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1341,7 +1341,7 @@ void func_00187A60(u16 *p) {
 }
 
 //@ func_00187B30 0x187b30
-void func_00187B30(u16 *p, u8 x) {
+static void func_00187B30(u16 *p, u8 x) {
     int i;
     Unit88 *u;
     if (D_004E18F0.b2 && p[2] != 1) {
@@ -1367,7 +1367,7 @@ void func_00187B30(u16 *p, u8 x) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00187C30);
 
 //@ func_00187E20 0x187e20
-void func_00187E20(u16 *p) {
+static void func_00187E20(u16 *p) {
     u8 buf[0x100];
     Sc4C90A0 *const s = &D_004C90A0;
     u8 *q = s->f8;
@@ -1410,7 +1410,7 @@ static inline int sc_live(u32 fl) {
    at the top is set in the prologue), and the 1 of f14C reused for f118 (`one = 1; ... if
    (p[2] == 0) one = 0;` - the original's `bnez; daddu a0, zero, zero`) */
 //@ func_00187F60 0x187f60
-void func_00187F60(u16 *p) {
+static void func_00187F60(u16 *p) {
     ScMsgW *s;
     u32 k = p[0];
     u32 j;
@@ -1449,7 +1449,7 @@ void func_00187F60(u16 *p) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188120);
 
 //@ func_00188340 0x188340
-void func_00188340(u16 *p) {
+static void func_00188340(u16 *p) {
     if (!(D_004E2F70[0] & 0x10)) {
         int v = func_00182B50(((ScBlk *)&D_004C7840)->f1BA8[p[0]]);
         if (D_004E2F70[0] & 4) {
@@ -1469,7 +1469,7 @@ void func_00188340(u16 *p) {
 }
 
 //@ func_00188420 0x188420
-void func_00188420(u16 *p) {
+static void func_00188420(u16 *p) {
     ScPt v;
     u8 out[0x18];
     v.x = 100.0f * (u32)p[0];
@@ -1479,7 +1479,7 @@ void func_00188420(u16 *p) {
 }
 
 //@ func_001884E0 0x1884e0
-void func_001884E0(u16 *p) {
+static void func_001884E0(u16 *p) {
     u32 i = func_00185D60(p[0], 1);
     if (i < 0x184 && p[1] < 4) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1515,7 +1515,7 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188660);
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188A20);
 
 //@ func_00188E60 0x188e60
-void func_00188E60(u16 *p) {
+static void func_00188E60(u16 *p) {
     switch (p[5]) {
     case 0:
         func_00186F00(p);
@@ -1533,7 +1533,7 @@ void func_00188E60(u16 *p) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188EC0);
 
 //@ func_001892F0 0x1892f0
-void func_001892F0(u16 *p) {
+static void func_001892F0(u16 *p) {
     int a = ((ScBlk *)&D_004C7840)->f1BA8[p[0]];
     int b = ((ScBlk *)&D_004C7840)->f1BA8[p[1]];
     int r;
@@ -1558,7 +1558,7 @@ static inline u32 sc_rand(void) {
 }
 
 //@ func_00189370 0x189370
-void func_00189370(u16 *p) {
+static void func_00189370(u16 *p) {
     int a = (s16)p[1];
     int b = (s16)p[2];
     u32 n;
@@ -1599,7 +1599,7 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001894D0);
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00189590);
 
 //@ func_00189740 0x189740
-void func_00189740(u16 *p) {
+static void func_00189740(u16 *p) {
     u32 i = func_00185D60(p[1], 1);
     if (i < 0x184) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1612,7 +1612,7 @@ void func_00189740(u16 *p) {
 }
 
 //@ func_00189810 0x189810
-void func_00189810(u16 *p) {
+static void func_00189810(u16 *p) {
     u32 i = func_00185D60(p[1], 1);
     if (i < 0x184) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1629,7 +1629,7 @@ void func_00189810(u16 *p) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001898D0);
 
 //@ func_001899E0 0x1899e0
-void func_001899E0(u16 *p) {
+static void func_001899E0(u16 *p) {
     int i = func_00185E40(p[0]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1648,7 +1648,7 @@ void func_001899E0(u16 *p) {
 }
 
 //@ func_00189AA0 0x189aa0
-void func_00189AA0(u16 *p) {
+static void func_00189AA0(u16 *p) {
     int i = func_00185E40(p[0]);
     if (!func_00185E20(i)) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1667,14 +1667,14 @@ void func_00189AA0(u16 *p) {
 }
 
 //@ func_00189B60 0x189b60
-void func_00189B60(u16 *p) {
+static void func_00189B60(u16 *p) {
     Sc4C7954 *const s = &D_004C7954;
     u8 *q = s->buf + *(u32 *)(s->buf + (p[0] + s->f8) * 4 + 0xC);
     *q &= ~3;
 }
 
 //@ func_00189BA0 0x189ba0
-void func_00189BA0(u16 *p) {
+static void func_00189BA0(u16 *p) {
     u32 i = func_00185D60(p[2], 1);
     if (i < 0x184) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1696,7 +1696,7 @@ void func_00189BA0(u16 *p) {
 }
 
 //@ func_00189CB0 0x189cb0
-void func_00189CB0(u16 *p) {
+static void func_00189CB0(u16 *p) {
     u8 b[2];
     b[0] = p[0];
     b[1] = p[1];
@@ -1704,7 +1704,7 @@ void func_00189CB0(u16 *p) {
 }
 
 //@ func_00189CE0 0x189ce0
-void func_00189CE0(u16 *p, u8 x) {
+static void func_00189CE0(u16 *p, u8 x) {
     int i = func_00185E40(p[0]);
     if (func_00185E20(i)) {
         i = func_00186880(x);
@@ -1729,7 +1729,7 @@ void func_00189D90(u16 *p) {
 }
 
 //@ func_00189E10 0x189e10
-void func_00189E10(u16 *p, u8 x) {
+static void func_00189E10(u16 *p, u8 x) {
     ScPt8 pt;
     Unit88 *u;
     int i = func_00185E40(p[0]);
@@ -1761,7 +1761,7 @@ void func_00189E10(u16 *p, u8 x) {
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00189F80);
 
 //@ func_0018A120 0x18a120
-void func_0018A120(u16 *p, u8 x) {
+static void func_0018A120(u16 *p, u8 x) {
     u32 i = func_00185D60(p[1], 1);
     if (i < 0x184) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1790,7 +1790,7 @@ void func_0018A120(u16 *p, u8 x) {
 }
 
 //@ func_0018A2A0 0x18a2a0
-void func_0018A2A0(u16 *p) {
+static void func_0018A2A0(u16 *p) {
     u32 i = func_00185D60(p[1], 1);
     if (i < 0x184) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1803,7 +1803,7 @@ void func_0018A2A0(u16 *p) {
 }
 
 //@ func_0018A340 0x18a340
-void func_0018A340(u16 *p) {
+static void func_0018A340(u16 *p) {
     u32 i = func_00185D60(p[0], 1);
     if (i < 0x184) {
         Unit88 *u = &D_004E5BE0.unit[i];
@@ -1814,12 +1814,12 @@ void func_0018A340(u16 *p) {
 }
 
 //@ func_0018A3D0 0x18a3d0
-void func_0018A3D0(u16 *p) {
+static void func_0018A3D0(u16 *p) {
     func_001DB920(p[0], (s16)p[1], 0);
 }
 
 //@ func_0018A400 0x18a400
-void func_0018A400(u16 *p) {
+static void func_0018A400(u16 *p) {
     u8 b[2];
     u16 k = p[3];
     int j = p[2] * 2;
@@ -1840,7 +1840,7 @@ void func_0018A400(u16 *p) {
 }
 
 //@ func_0018A490 0x18a490
-void func_0018A490(u16 *p) {
+static void func_0018A490(u16 *p) {
     u8 c = D_004CA8AC[0][p[0] + 0x2C];
     if (c != 0xFF) {
         func_002BB340(c, (u8)p[1]);
@@ -1848,7 +1848,7 @@ void func_0018A490(u16 *p) {
 }
 
 //@ func_0018A4D0 0x18a4d0
-void func_0018A4D0(u16 *p) {
+static void func_0018A4D0(u16 *p) {
     switch (p[2]) {
     case 0:
         ((ScBlk *)&D_004C7840)->f1BA8[p[0]] = (s16)p[1];
@@ -1921,7 +1921,7 @@ ScEnt *func_0018AEE0(int id) {
 }
 
 //@ func_0018AF20 0x18af20
-void func_0018AF20(u8 *b) {
+static void func_0018AF20(u8 *b) {
     ScEnt *e = func_0018AEA0();
     ScPt *pt = &e->pt[e->n];
     pt->x = 500.0f + 1000.0f * (int)b[0];
@@ -1974,7 +1974,7 @@ void func_0018B020(u8 id, int c) {
 }
 
 //@ func_0018B0F0 0x18b0f0
-void func_0018B0F0(u8 id, u8 *arg) {
+static void func_0018B0F0(u8 id, u8 *arg) {
     ScEnt *e = func_0018AEE0(id);
     if (e) {
         func_00120C98(e->f70, arg);
@@ -1986,23 +1986,23 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018B130);
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018B1B0);
 
 //@ func_0018BA90 0x18ba90
-u8 *func_0018BA90(u8 *p) {
+static u8 *func_0018BA90(u8 *p) {
     func_00118E30(&D_004C7970, p, sizeof(ScEnts));
     return p + sizeof(ScEnts);
 }
 
 //@ func_0018BAD0 0x18bad0
-u8 *func_0018BAD0(u8 *p) {
+static u8 *func_0018BAD0(u8 *p) {
     func_00118E30(p, &D_004C7970, sizeof(ScEnts));
     return p + sizeof(ScEnts);
 }
 
 //@ func_0018BB10 0x18bb10
-void func_0018BB10(void) {
+static void func_0018BB10(void) {
 }
 
 //@ func_0018BB20 0x18bb20
-void func_0018BB20(void) {
+static void func_0018BB20(void) {
     ScEnts *const d = &D_004C7970;
     u32 i;      /* declared before e: i in a2, d / e in a1 (e first swaps them) */
     ScEnt *e;

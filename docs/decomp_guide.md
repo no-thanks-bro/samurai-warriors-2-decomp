@@ -5146,6 +5146,28 @@ docs/notes/batch174.md and batch173.md)**
 - *Open: the s-register numbering of func_0025E070* (parked 81.2%): the four s-registers of
   s / k / fl / c permuted; c = s->p28 is numbered last whatever the declaration order, and c left
   unassigned (an invalid probe) gives the original's order. See docs/notes/batch175.md.
+  **Solved in batch 177**: see the next block.
+
+**Static callees in bulk, a pointer local defined late (batch 177; docs/notes/batch177.md)**
+- *Static same-unit callees, all units at once*: `tools/static_scan.py [UNIT ...]` lists the
+  global C functions no other unit references (asm callers incl. asm/matchings, a `.word` in any
+  data file, a use in another src/ or staging/ file); `tools/make_static.py src/<Unit>.c func_X
+  ...` makes them static (definition + same-file prototypes). 630 of 650 candidates in 51 units
+  became static with every matched function unchanged; tu_0024EDC0 func_00250690 (46.8%, "the
+  original never uses $v0 outside the call") matched from that alone. Check each unit with
+  `mwcc_try.py --data` and `tools/check_parked.py nonmatching/<unit>`; a matched caller or a
+  parked function that gets worse means the callee stays global (16 cases: StateBattle
+  func_001D8950 / func_001DAA90, cmnparts func_001B2600 / 2820, tu_00147B30 func_00147FB0 / 8000 /
+  8080 / 8830 / 88B0, tu_001A1EB0 func_001A1EB0 / 2790 / 27E0 / 4990 / 4A30, tu_001DB650
+  func_001DBBF0, tu_00236970 func_00238340). A function a shared header declares is left global.
+  Definitions are never moved (address order): a static callee only helps callers below it.
+- *A pointer local defined after a test that reads the same field* (func_0025E070, 81.2% ->
+  MATCH): `side = s->p28->f14E; if (side == 0) fl = 0x40; else fl = 0x80; c = s->p28;` (or `c`
+  assigned twice: before and after the test) gives the original's s-registers (s = s0, k = s1,
+  fl = s2, c = s3). With `c = s->p28; side = c->f14E;` first, the four were permuted; declaration
+  order (all 24), volatile, `register`, inlines and the pragma sweep had not moved it. Try this
+  when a parked function's only miss is a permutation of s-registers and it starts with `p =
+  s->field`.
 
 ## 7. VU0 functions: `include/vu0.h`
 

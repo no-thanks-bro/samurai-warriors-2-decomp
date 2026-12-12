@@ -835,7 +835,7 @@ void func_00300B40(Mat *m, Vec *v, Vec *out) {
 
 /* the impulse factor of a push along n at the offset r: 1 / (1 / m + n . ((I^-1 (r x n)) x r)) */
 //@ func_00300B80 0x300B80
-f32 func_00300B80(T305Phys *c, QVec *r, QVec *n)
+static f32 func_00300B80(T305Phys *c, QVec *r, QVec *n)
 {
     f32 im;
     f32 one = 1.0f;
@@ -915,7 +915,7 @@ Mat *func_00300E50(T305Phys *c)
 /* the contact response at the offset r from the centre, ground normal n: a bounce force
    against the normal speed, then static / sliding friction on the tangent speed and the spin */
 //@ func_00300F80 0x300F80
-void func_00300F80(T305Phys *c, QVec *r, QVec *n, f32 dt)
+static void func_00300F80(T305Phys *c, QVec *r, QVec *n, f32 dt)
 {
     QVec v;
     QVec vn;

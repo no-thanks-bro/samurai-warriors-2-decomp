@@ -172,18 +172,18 @@ int func_00284800(void);
 int func_00284BE0(void);
 int func_00284FB0(void);
 int func_00285670(void);
-int func_00285940(void);
+static int func_00285940(void);
 int func_00286110(void);
-int func_00287990(int k);
+static int func_00287990(int k);
 void func_002879C0(int k, int on, int x);
-char *func_00287A10(int k, int j);
-char *func_00287AA0(int k, int j);
-int func_00288030(int k);
+static char *func_00287A10(int k, int j);
+static char *func_00287AA0(int k, int j);
+static int func_00288030(int k);
 void func_00288060(int k, int on);
-int func_002880A0(int k);
-void func_002880D0(int k, int on);
-char *func_00288110(int k, int i);
-int func_00288170(int k);
+static int func_002880A0(int k);
+static void func_002880D0(int k, int on);
+static char *func_00288110(int k, int i);
+static int func_00288170(int k);
 void func_00289350(int sq, int j, int a2);  /* tu_002890D0, asm */
 int func_0028ADB0(void);                    /* tu_00289F90, asm */
 void func_0028AE70(void);                   /* tu_00289F90, asm */
@@ -554,7 +554,7 @@ int func_00280FB0(int sq, int j) {
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00281420);
 
 //@ func_00281E80 0x281e80
-int func_00281E80(int sq, int j) {
+static int func_00281E80(int sq, int j) {
     int t;
     switch (D_005BE130[0]) {
     case 0:
@@ -585,7 +585,7 @@ int func_00281E80(int sq, int j) {
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00281FD0);
 
 //@ func_002836D0 0x2836d0
-int func_002836D0(int sq, int j) {
+static int func_002836D0(int sq, int j) {
     u8 n;
     switch (D_005BE130[0]) {
     case 0:
@@ -614,7 +614,7 @@ int func_002836D0(int sq, int j) {
 }
 
 //@ func_00283810 0x283810
-int func_00283810(int sq, int j, int a2) {
+static int func_00283810(int sq, int j, int a2) {
     return func_00281FD0(sq, j, a2);
 }
 
@@ -788,7 +788,7 @@ int func_00284BE0(void) {
 }
 
 //@ func_00284ED0 0x284ed0
-int func_00284ED0(void) {
+static int func_00284ED0(void) {
     switch (D_005BE12C[0]) {
     case 0:
         func_0017C170(0x1D);
@@ -814,7 +814,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00284FB0);
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00285670);
 
 //@ func_00285940 0x285940
-int func_00285940(void) {
+static int func_00285940(void) {
     int j = T27_CUR;
     int trig = t27_trig(j);
     int rep = t27_rep(j);
@@ -852,7 +852,7 @@ int func_00285940(void) {
 }
 
 //@ func_00285C70 0x285c70
-int func_00285C70(void) {
+static int func_00285C70(void) {
     int trig;
     int j = T27_CUR;
     trig = t27_trig(j);
@@ -877,7 +877,7 @@ int func_00285C70(void) {
 }
 
 //@ func_00285E50 0x285e50
-u8 func_00285E50(void) {
+static u8 func_00285E50(void) {
     if (func_0027EBA0(T27_CUR)) {
         D_005BE12E[0] = func_00280D60(D_005C1570[0], T27_CUR);
         D_005BE130[0] = 0;
@@ -913,7 +913,7 @@ u8 func_00285EF0(void) {
 }
 
 //@ func_00286000 0x286000
-int func_00286000(void) {
+static int func_00286000(void) {
     switch (D_005BE12C[0]) {
     case 0:
         D_005BE124[0] = 0;
@@ -976,7 +976,7 @@ int func_00286890(void) {
 }
 
 //@ func_00286AE0 0x286ae0
-int func_00286AE0(void) {
+static int func_00286AE0(void) {
     int rank[4];
     switch (D_005BE123[0]) {
     case 0:
@@ -1080,12 +1080,12 @@ int func_00286D40(void) {
 }
 
 //@ func_00286FD0 0x286fd0
-void func_00286FD0(void) {
+static void func_00286FD0(void) {
     func_0029C750();
 }
 
 //@ func_00286FF0 0x286ff0
-void func_00286FF0(void) {
+static void func_00286FF0(void) {
     func_0029C7A0();
     if (D_005BE120[0] == 9) {
         func_00323100();
@@ -1095,7 +1095,7 @@ void func_00286FF0(void) {
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00287030);
 
 //@ func_00287610 0x287610
-void func_00287610(void) {
+static void func_00287610(void) {
     if (D_0039C894.cur != 0x1B) {
         func_001BF220();
         if (D_0039C894.cur == 9) {
@@ -1108,7 +1108,7 @@ void func_00287610(void) {
 }
 
 //@ func_00287680 0x287680
-void func_00287680(void) {
+static void func_00287680(void) {
     func_001BF220();
     func_002E8CA0();
     func_001D8860();
@@ -1154,7 +1154,7 @@ T27_GET(func_00287940, fa8)
 T27_SET(func_00287960, fa8)
 
 //@ func_00287990 0x287990
-int func_00287990(int k) {
+static int func_00287990(int k) {
     return D_0036CA30[k]();
 }
 
@@ -1165,14 +1165,14 @@ void func_002879C0(int k, int on, int x) {
 }
 
 //@ func_00287A10 0x287a10
-char *func_00287A10(int k, int j) {
+static char *func_00287A10(int k, int j) {
     T27Msg *r = D_0038C430[T27_GAME->pl[j].f15];
     func_00244530(r[k].f2);
     return D_00396420[r[k].f0];
 }
 
 //@ func_00287AA0 0x287aa0
-char *func_00287AA0(int k, int j) {
+static char *func_00287AA0(int k, int j) {
     T27Msg *r = D_0038C430[T27_GAME->pl[j].f15];
     func_00244580(r[k].f2);
     return D_00396420[r[k].f0];
@@ -1244,7 +1244,7 @@ T27_GET(func_00287FE0, fc7)
 T27_SET(func_00288000, fc7)
 
 //@ func_00288030 0x288030
-int func_00288030(int k) {
+static int func_00288030(int k) {
     return D_0036CA90[k]();
 }
 
@@ -1254,17 +1254,17 @@ void func_00288060(int k, int on) {
 }
 
 //@ func_002880A0 0x2880a0
-int func_002880A0(int k) {
+static int func_002880A0(int k) {
     return D_0036CAD0[k]();
 }
 
 //@ func_002880D0 0x2880d0
-void func_002880D0(int k, int on) {
+static void func_002880D0(int k, int on) {
     D_0036CAF0[k](on);
 }
 
 //@ func_00288110 0x288110
-char *func_00288110(int k, int i) {
+static char *func_00288110(int k, int i) {
     T27Msg *p = &D_0038C980[k];
     if (p->f2 <= i) {
         return D_00396420[p->f0];
@@ -1273,7 +1273,7 @@ char *func_00288110(int k, int i) {
 }
 
 //@ func_00288170 0x288170
-int func_00288170(int k) {
+static int func_00288170(int k) {
     return D_0038C980[k].f2;
 }
 

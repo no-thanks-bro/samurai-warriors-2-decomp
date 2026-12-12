@@ -229,22 +229,22 @@ void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 
 /* this unit, defined below or still asm */
-void func_00147B30(T147Bone *b);
-void func_00147B50(T147MatP *m);
+static void func_00147B30(T147Bone *b);
+static void func_00147B50(T147MatP *m);
 void func_00147B70(T147Anm *a);
 void func_001480D0(T147Res *o);
 void func_00148340(T147Res *o, int k);
 void func_00148500(T147Mdl *m);
-void func_00148520(T147Mdl *m);
+static void func_00148520(T147Mdl *m);
 void func_00148830(T147Mdl *m);
 void func_001488B0(T147Mdl *m);
-void func_00148970(T147Buf *o);
-void func_00148990(T147Buf *o, int n, int heap);
-void func_00148A30(T147Buf *o);
+static void func_00148970(T147Buf *o);
+static void func_00148990(T147Buf *o, int n, int heap);
+static void func_00148A30(T147Buf *o);
 void func_00148A70(T147Inst2 *p);
-void func_00148AD0(T147Inst2 *p);
-void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2);     /* asm */
-void func_00149580(T147Inst2 *p);
+static void func_00148AD0(T147Inst2 *p);
+static void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2);     /* asm */
+static void func_00149580(T147Inst2 *p);
 void func_00149B00(T147Inst2 *p, int flag, int k);             /* asm; flag: a byte it masks (andi 0xFF) and tests */
 void func_0014DA90(T147Inst2 *p);
 void func_0014DBB0(T147Inst2 *p, T147Anm *a, u32 lo, u32 hi, f32 t);
@@ -332,12 +332,12 @@ static inline void t147_head(T147Inst2 *p, u8 alpha) {
 /* ---- functions ---- */
 
 //@ func_00147B30 0x147b30
-void func_00147B30(T147Bone *b) {
+static void func_00147B30(T147Bone *b) {
     func_00118950(b, 0x70, 0);
 }
 
 //@ func_00147B50 0x147b50
-void func_00147B50(T147MatP *m) {
+static void func_00147B50(T147MatP *m) {
     func_00118950(m, 0x10, 0);
 }
 
@@ -575,7 +575,7 @@ void func_00148500(T147Mdl *m) {
 
 /* relocate the model file's primitive table and add the palette address to every image */
 //@ func_00148520 0x148520
-void func_00148520(T147Mdl *m) {
+static void func_00148520(T147Mdl *m) {
     T147File *h;
     T147Prim *r;
     u32 *q;
@@ -707,12 +707,12 @@ void func_001488B0(T147Mdl *m) {
 }
 
 //@ func_00148970 0x148970
-void func_00148970(T147Buf *o) {
+static void func_00148970(T147Buf *o) {
     func_00118950(o, 0x10, 0);
 }
 
 //@ func_00148990 0x148990
-void func_00148990(T147Buf *o, int n, int heap) {
+static void func_00148990(T147Buf *o, int n, int heap) {
     T147Pair *e;
     int i;
     o->fC = n;
@@ -736,7 +736,7 @@ void func_00148990(T147Buf *o, int n, int heap) {
 }
 
 //@ func_00148A30 0x148a30
-void func_00148A30(T147Buf *o) {
+static void func_00148A30(T147Buf *o) {
     func_00102E90(o->f8);
     func_00118950(o, 0x10, 0);
 }
@@ -749,7 +749,7 @@ void func_00148A70(T147Inst2 *p) {
 }
 
 //@ func_00148AD0 0x148ad0
-void func_00148AD0(T147Inst2 *p) {
+static void func_00148AD0(T147Inst2 *p) {
     T147Pk2 *b = p->blk;
     int i;
     for (i = 0; i < 2; i++, b++) {
@@ -774,7 +774,7 @@ void func_00148AD0(T147Inst2 *p) {
 
 /* the bones of a ModelInst2 in the rest pose of m (and of m2 into the second bone set) */
 //@ func_00148B60 0x148b60
-void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2) {
+static void func_00148B60(T147Inst2 *p, T147Mdl *m, T147Mdl *m2) {
     int i;
     T147Bone *e;
     T147Src *s;
@@ -864,7 +864,7 @@ void func_00148E80(T147Inst2 *p, u32 n) {
 INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_00148F30);
 
 //@ func_00149580 0x149580
-void func_00149580(T147Inst2 *p) {
+static void func_00149580(T147Inst2 *p) {
     T147MatP *m = p->f1F8;
     Mat *a = (Mat *)((u8 *)p->f1E0[0] + 0x10);
     Mat *b = (Mat *)((u8 *)p->f1E0[1] + 0x10);
@@ -1244,7 +1244,7 @@ void func_0014F4B0(T147Inst2 *p, u8 alpha) {
 
 /* the projection onto the plane b along a: I * (b . a) - b a^T, scaled by 1 / (b . a) */
 //@ func_0014F720 0x14f720
-void func_0014F720(Mat *d, Vec *a, Vec *b) {
+static void func_0014F720(Mat *d, Vec *a, Vec *b) {
     f32 dot = vu0InnerProduct(b, a);
     f32 inv = 1.0f / dot;
     d->r[0].x = inv * (dot - b->x * a->x);

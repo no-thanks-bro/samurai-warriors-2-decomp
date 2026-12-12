@@ -70,7 +70,7 @@ void func_00348050(int a);
 void func_00342260(int side, QVec *out);
 void func_003423D0(void);
 void func_00342A70(int k);
-void func_00342A80(void);
+static void func_00342A80(void);
 void func_00342A90(void);
 void func_00342FA0(void);
 u32 *func_00343150(u32 *p);
@@ -266,7 +266,7 @@ void func_00342A70(int k) {
 }
 
 //@ func_00342A80 0x342A80
-void func_00342A80(void) {
+static void func_00342A80(void) {
     D_0039C2F0 = 6;
 }
 

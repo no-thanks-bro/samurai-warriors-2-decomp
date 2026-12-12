@@ -143,7 +143,7 @@ static inline int tdb_cap(TdbF04 *f, int num, int den) {
 }
 
 //@ func_001DB650 0x1DB650
-TdbGrp *func_001DB650(TdbGrp *self, TdbUnit *u, u32 *out) {
+static TdbGrp *func_001DB650(TdbGrp *self, TdbUnit *u, u32 *out) {
     TdbCell c;
     TdbCell d;
     u8 x0, x1, z0, z1;
@@ -495,7 +495,7 @@ void func_001DC640(TdbGrp *g, int a) {
 #define TDB_CELL(c, px, pz) ((c).x = (int)(px) / 5000, (c).z = (int)(pz) / 5000)
 
 //@ func_001DC6A0 0x1DC6A0
-int func_001DC6A0(TdbCell *out, TdbCell *p1, TdbCell *p2, TdbUnit *l, int side) {
+static int func_001DC6A0(TdbCell *out, TdbCell *p1, TdbCell *p2, TdbUnit *l, int side) {
     TdbCell c;
     TdbXZ xz;
     u32 n;
@@ -677,7 +677,7 @@ static inline QVec *tdb_epos(TdbE *e) {
 }
 
 //@ func_001DCF10 0x1DCF10
-void func_001DCF10(TdbGrp *g, TdbUnit *u) {
+static void func_001DCF10(TdbGrp *g, TdbUnit *u) {
     u16 m[3];
     QVec *pos = tdb_epos(TDB_E(u->f14));
     if (vu0Distance2(pos, &TDB_ECHARA(0)->f40) <= 1000000.0f) {
@@ -712,7 +712,7 @@ static inline int tdb_power(TdbGrp *g, u32 mode) {
    registers (n s3, sum s2) while the parameters g / l are deferred and get s1 / s0
    (batch 120, docs/notes/batch120.md "The rule"). */
 //@ func_001DD0D0 0x1DD0D0
-void func_001DD0D0(TdbGrp *g, TdbUnit *l) {
+static void func_001DD0D0(TdbGrp *g, TdbUnit *l) {
     u16 m[3];
     u32 i;
     TdbUnit *t;
@@ -802,7 +802,7 @@ int func_001DD380(TdbUnit *u, TdbUnit *t) {
 }
 
 //@ func_001DD460 0x1DD460
-void func_001DD460(TdbGrp *g, int unused) {
+static void func_001DD460(TdbGrp *g, int unused) {
     u16 m[3];
     u32 idx = g - TDB_GRP(0);
     u32 bit = 1 << (idx & 0x1F);

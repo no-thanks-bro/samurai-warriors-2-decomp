@@ -103,24 +103,24 @@ extern int D_005830F8[];
 extern int D_005830FC[];
 extern u8 *D_0039C5F0;
 
-void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
+static void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 int func_001FBB50(void *a, void *b, int c, float f);
 int func_00208260(int a);
-void func_001FD330(Obj70 *o);
+static void func_001FD330(Obj70 *o);
 int func_001FBE10(void *a, void *b);
 void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
-void func_001FD8E0(Obj70 *o, void *sel);
-int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
-u8 func_001FD5F0(Obj70 *o, u16 *e);
+static void func_001FD8E0(Obj70 *o, void *sel);
+static int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
+static u8 func_001FD5F0(Obj70 *o, u16 *e);
 void *func_00210650(int id);
 int func_001071B0(void *tim2);                                  /* "TIM2" header check */
 /* func_00107790: types.h (batch 46) */
 /* func_00107830: types.h (batch 46) */
-void func_001FC530(u64 *dst, u8 *tim2, u32 second);
-void func_001FC6A0(void *buf, int n);
+static void func_001FC530(u64 *dst, u8 *tim2, u32 second);
+static void func_001FC6A0(void *buf, int n);
 void func_001FC720(OfsTbl *t);
-int func_001FCAA0(int a, int b);
-void func_001FCAD0(int a, int b, int c);
+static int func_001FCAA0(int a, int b);
+static void func_001FCAD0(int a, int b, int c);
 u32 func_00210670(int id);
 u8 *func_00210690(int id);
 /* direction tables D_003772E0 / D_00377300: include/Field.h */
@@ -130,7 +130,7 @@ u8 func_00208340(u16 *e, u8 v);
 
 extern void func_002166E0(SecHit *, int);
 //@ func_001FACE0 0x1FACE0
-void func_001FACE0(SecHit *o, void *b, int c) {
+static void func_001FACE0(SecHit *o, void *b, int c) {
     o->f18.w = 0;
     o->f14 = 1.0f;
     vu0SubVector((void *)0x700006E0, o->f4, o->f0);
@@ -194,7 +194,7 @@ INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FBB50);
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FBE10);
 
 //@ func_001FC070 0x1fc070
-void func_001FC070(int a) {
+static void func_001FC070(int a) {
     Chara *c;
     if (!(D_004E2F70[0] & 0x100000) && a != 4) {
         c = func_001FA680();
@@ -256,7 +256,7 @@ void func_001FC4D0(void) {
 }
 
 //@ func_001FC530 0x1fc530
-void func_001FC530(u64 *dst, u8 *tim2, u32 second) {
+static void func_001FC530(u64 *dst, u8 *tim2, u32 second) {
     Tim2Pic *pic = (Tim2Pic *)(tim2 + 0x10);
     int vram;
     int cbp;
@@ -289,7 +289,7 @@ void func_001FC530(u64 *dst, u8 *tim2, u32 second) {
 }
 
 //@ func_001FC6A0 0x1fc6a0
-void func_001FC6A0(void *buf, int n) {
+static void func_001FC6A0(void *buf, int n) {
     D_005830F4[0] = 0x1920;
     D_005830FC[0] = 0x3DD0;
     D_005830F8[0] = 0x3ECC;
@@ -392,12 +392,12 @@ void func_001FCA60(void) {
 }
 
 //@ func_001FCAA0 0x1fcaa0
-int func_001FCAA0(int a, int b) {
+static int func_001FCAA0(int a, int b) {
     return SPR(Row25 *, 0x1DC)[b].v[a];
 }
 
 //@ func_001FCAD0 0x1fcad0
-void func_001FCAD0(int a, int b, int c) {
+static void func_001FCAD0(int a, int b, int c) {
     SPR(Row25 *, 0x1DC)[b].v[a] = c;
 }
 
@@ -520,7 +520,7 @@ void func_001FD2A0(void) {
 }
 
 //@ func_001FD330 0x1FD330
-void func_001FD330(Obj70 *o) {
+static void func_001FD330(Obj70 *o) {
     StMat m;
     f32 a = o->f50;
     if (!(0.05235988f <= fabsf_ee(a))) {
@@ -546,7 +546,7 @@ typedef struct { StVec a, b; } StBox;
 extern void func_00208390(StMat *m, u16 *e);
 extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
 //@ func_001FD490 0x1FD490
-int func_001FD490(Obj70 *o, u16 *e, void *k, int f) {
+static int func_001FD490(Obj70 *o, u16 *e, void *k, int f) {
     StMat m;
     StBox *b;
     int i;
@@ -573,7 +573,7 @@ int func_001FD490(Obj70 *o, u16 *e, void *k, int f) {
 }
 
 //@ func_001FD5F0 0x1fd5f0
-u8 func_001FD5F0(Obj70 *o, u16 *x) {
+static u8 func_001FD5F0(Obj70 *o, u16 *x) {
     int id = o->f54;
     u8 a = func_002082E0(x, func_002081B0(id, 1));
     u8 b = func_00208310(x, func_002081B0(id, 0));
@@ -619,7 +619,7 @@ u8 func_001FD5F0(Obj70 *o, u16 *x) {
 }
 
 //@ func_001FD7C0 0x1fd7c0
-u8 func_001FD7C0(Obj70 *o, u16 *x) {
+static u8 func_001FD7C0(Obj70 *o, u16 *x) {
     int id = o->f54;
     u8 a = func_002082E0(x, func_002081B0(id, 1));
     u8 b = func_00208310(x, func_002081B0(id, 0));
@@ -645,7 +645,7 @@ u8 func_001FD7C0(Obj70 *o, u16 *x) {
 }
 
 //@ func_001FD8E0 0x1fd8e0
-void func_001FD8E0(Obj70 *o, void *sel) {
+static void func_001FD8E0(Obj70 *o, void *sel) {
     int id = o->f54;
     Rec2081F0 *s = func_002081F0(id);
     int r = func_002081B0(id, 10); /* int: stays in a0 for func_002BB320(r) */
@@ -810,7 +810,7 @@ void func_001FDD60(Obj70 *o, int flag, int x, int y, u8 dir) {
 }
 
 //@ func_001FDEB0 0x1fdeb0
-u8 func_001FDEB0(Obj70 *o, int a, int b, int c, int d) {
+static u8 func_001FDEB0(Obj70 *o, int a, int b, int c, int d) {
     ObjNode *e;
     ObjNode *p;
     u8 f = o->f64; /* declared last: s0 */
@@ -846,7 +846,7 @@ u8 func_001FDEB0(Obj70 *o, int a, int b, int c, int d) {
 }
 
 //@ func_001FE070 0x1fe070
-void func_001FE070(Obj70 *o, int a, int b) {
+static void func_001FE070(Obj70 *o, int a, int b) {
     ObjNode *e;
     ObjNode *p;
     if ((u8)func_002081B0(o->f54, 3) >= 10) {
@@ -885,7 +885,7 @@ static inline f32 st_min(f32 a, f32 b) {
 #pragma push
 #pragma opt_dead_assignments off
 //@ func_001FE330 0x1fe330
-void func_001FE330(Obj70 *o, u8 *out, int flag) {
+static void func_001FE330(Obj70 *o, u8 *out, int flag) {
     u8 k0[2];
     u8 k1[2];
     StBox b;
@@ -911,7 +911,7 @@ void func_001FE330(Obj70 *o, u8 *out, int flag) {
 #pragma pop
 
 //@ func_001FE520 0x1fe520
-void func_001FE520(Obj70 *o) {
+static void func_001FE520(Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *s = func_002081F0(id);
     int r = func_002081B0(id, 9);

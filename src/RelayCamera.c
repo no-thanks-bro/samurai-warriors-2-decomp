@@ -87,8 +87,8 @@ extern RelayCam D_005F33E0; /* .bss */
 
 void func_00343710(int x, int y, int w, int h, int z);
 void func_00343800(int x, int y, int w, int h);
-void func_00343A10(RelayCam *r);
-void func_00343B40(Camera *cam);
+static void func_00343A10(RelayCam *r);
+static void func_00343B40(Camera *cam);
 
 void func_00343B00(RelayCam *r);
 
@@ -107,7 +107,7 @@ void func_003439F0(void) {
 }
 
 //@ func_00343A10 0x343A10
-void func_00343A10(RelayCam *r) {
+static void func_00343A10(RelayCam *r) {
     Vec4 v;
     Camera *cam = r->cam;
     RelayKey *k = r->key;
@@ -143,7 +143,7 @@ void func_00343B20(void) {
 }
 
 //@ func_00343B40 0x343B40
-void func_00343B40(Camera *cam) {
+static void func_00343B40(Camera *cam) {
     cam->f200 = 2212.8f;
     cam->f204 = 2066.4f;
     cam->f1F8 = 153.6f;
@@ -181,7 +181,7 @@ int func_00343CA0(float dt) {
 }
 
 //@ func_00343D00 0x343D00
-void func_00343D00(void) {
+static void func_00343D00(void) {
     func_00343A10(&D_005F33E0);
     func_0017A1F0((MmCam *)D_005F33E0.cam);
     D_0039C650 = 2;

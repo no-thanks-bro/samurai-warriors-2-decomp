@@ -298,7 +298,7 @@ static Unit88 *func_00245E10(int pl, Unit88 *u) {
 }
 
 //@ func_00245FB0 0x245fb0
-int func_00245FB0(u8 *p, u16 *a) {
+static int func_00245FB0(u8 *p, u16 *a) {
     Unit88 *u;
     if (D_0039C4A8 && a[1] == D_004FC4E8[0]) {
         return 0;
@@ -318,7 +318,7 @@ int func_00245FB0(u8 *p, u16 *a) {
 }
 
 //@ func_00246080 0x246080
-void func_00246080(u8 *p, u16 *a) {
+static void func_00246080(u8 *p, u16 *a) {
     Unit88 *u = &D_004E5BE0.unit[a[1]];
     if (t245_unit_ok(u) && !(u->flags & 4)) {
         int k = a[0];
@@ -332,7 +332,7 @@ void func_00246080(u8 *p, u16 *a) {
 }
 
 //@ func_00246150 0x246150
-void func_00246150(u8 *p, T245Msg *w, u8 *buf) {
+static void func_00246150(u8 *p, T245Msg *w, u8 *buf) {
     u8 name[0x100];
     u8 fmt[0x100];
     func_0023BC70(w, fmt, t245_msg(D_004C786C[0], 0x13));
@@ -344,7 +344,7 @@ void func_00246150(u8 *p, T245Msg *w, u8 *buf) {
 }
 
 //@ func_002461F0 0x2461f0
-void func_002461F0(u8 *p, T245Msg *w, u8 *buf) {
+static void func_002461F0(u8 *p, T245Msg *w, u8 *buf) {
     func_0023BC70(w, buf, t245_msg(D_004C786C[0], 0x12));
     w->f14C = 0;
     w->f134 = 1;
@@ -352,7 +352,7 @@ void func_002461F0(u8 *p, T245Msg *w, u8 *buf) {
 }
 
 //@ func_00246260 0x246260
-void func_00246260(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00246260(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     Unit88 *u = &D_004E5BE0.unit[a[0]];
     T245Info *r;
     u32 ch;
@@ -369,7 +369,7 @@ void func_00246260(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_002463F0 0x2463f0
-void func_002463F0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_002463F0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     Unit88 *u = &D_004E5BE0.unit[a[1]];
     T245Info *r;
     T245Info *o;
@@ -397,7 +397,7 @@ void func_002463F0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_002465E0 0x2465e0
-void func_002465E0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_002465E0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     Unit88 *u;
     func_0023BC70(w, buf, t245_msg(D_004C7940[0], 0));
     u = &D_004E5BE0.unit[a[0]];
@@ -427,7 +427,7 @@ void func_002466B0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_002467D0 0x2467d0
-void func_002467D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_002467D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245XZ pt;
     u8 name[0x100];
     u8 fmt[0x100];
@@ -445,7 +445,7 @@ void func_002467D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_002468D0 0x2468d0
-void func_002468D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_002468D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     int k;
     Unit88 *u = &D_004E5BE0.unit[a[0]];
     T245Info *r = T245_INFO(u);
@@ -485,7 +485,7 @@ void func_002468D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_00246AE0 0x246ae0
-void func_00246AE0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00246AE0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     u8 name[0x100];
     u8 fmt[0x100];
     Unit88 *u = &D_004E5BE0.unit[a[0]];
@@ -500,7 +500,7 @@ void func_00246AE0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_00246C10 0x246c10
-void func_00246C10(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00246C10(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245XZ pt;
     T245XZ q;
     u8 name[0x100];
@@ -555,7 +555,7 @@ void func_00246C10(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_00246E50 0x246e50
-void func_00246E50(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00246E50(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     Unit88 *u = &D_004E5BE0.unit[a[0]];
     T245Info *r;
     if (t245_unit_ok(u) && !(u->flags & 4) && !u->f79) {
@@ -585,7 +585,7 @@ static int func_00246FF0(u16 id) {
 }
 
 //@ func_00247060 0x247060
-void func_00247060(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00247060(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245XZ pt;
     u8 name[0x100];
     u8 fmt[0x100];
@@ -685,7 +685,7 @@ void func_00247240(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_002474F0 0x2474f0
-void func_002474F0(u8 *p, T245Msg *w, u16 *a) {
+static void func_002474F0(u8 *p, T245Msg *w, u16 *a) {
     w->f128 = a[1] ? 6 : 7;
     w->f140 = D_004E2FBE[a[0]];
     w->f130 = a[0];
@@ -696,7 +696,7 @@ void func_002474F0(u8 *p, T245Msg *w, u16 *a) {
 }
 
 //@ func_00247560 0x247560
-void func_00247560(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00247560(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245XZ pt;
     UnitCell c;
     u8 fmt[0x100];

@@ -121,7 +121,7 @@ extern int D_005C4D34[];        /* tu_002BBF00's .bss: the stage record index (f
 /* ---- functions ---- */
 
 void func_0023C8F0(int k);
-void func_0023F180(void);
+static void func_0023F180(void);
 void func_001BF340(void);       /* tu_001B5390 (asm) */
 int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0 (asm): a list cursor */
 void func_002C9D70(void);       /* tu_002C2160 (asm) */
@@ -177,7 +177,7 @@ static inline int t23_waiting(int p) {
 }
 
 //@ func_0023C8C0 0x23c8c0
-void func_0023C8C0(void) {
+static void func_0023C8C0(void) {
     T23Ptrs *const p = &D_0059AA44[0];
     p->hist = &D_004C9730;
     p->ents = &D_004C7970;
@@ -410,7 +410,7 @@ static inline void t23_leave(void) {
    D_0059AA74[p] over n = 6 / 7 entries; entry 6 (5 in the one-player mode, D_004E2F7C == 1)
    leaves. The leave test is written out: as an inline returning the || it is 85%. */
 //@ func_0023D6A0 0x23d6a0
-int func_0023D6A0(int p) {
+static int func_0023D6A0(int p) {
     int n;
     int k;
     int trig;
@@ -498,7 +498,7 @@ int func_0023D6A0(int p) {
 }
 
 //@ func_0023DCA0 0x23dca0
-void func_0023DCA0(int k) {
+static void func_0023DCA0(int k) {
     if (D_004E2F70[0] & 2) {
         if (D_0059AA84[(k + 1) % 2]) {
             t23_mode_req(7);
@@ -599,7 +599,7 @@ int func_0023DDD0(int p) {
 
 /* a four-item page: the cursor D_0059AA74[p] + 7 is the item (7..10; 10 leaves) */
 //@ func_0023E200 0x23e200
-int func_0023E200(int p) {
+static int func_0023E200(int p) {
     char buf[0x100];
     int k;
     int trig;
@@ -666,7 +666,7 @@ int func_0023E200(int p) {
 }
 
 //@ func_0023E660 0x23e660
-void func_0023E660(int p) {
+static void func_0023E660(int p) {
     int trig;
     int rep;
 
@@ -686,7 +686,7 @@ void func_0023E660(int p) {
 }
 
 //@ func_0023E790 0x23e790
-void func_0023E790(int p) {
+static void func_0023E790(int p) {
     char buf[0x100];
     int k;
     int trig;
@@ -726,7 +726,7 @@ void func_0023E790(int p) {
 }
 
 //@ func_0023EA10 0x23ea10
-void func_0023EA10(int p) {
+static void func_0023EA10(int p) {
     int k;
     int t;
 
@@ -816,7 +816,7 @@ void func_0023EB00(int p) {
 }
 
 //@ func_0023EF90 0x23ef90
-void func_0023EF90(int p) {
+static void func_0023EF90(int p) {
     int trig;
     int rep;
 
@@ -833,7 +833,7 @@ void func_0023EF90(int p) {
 }
 
 //@ func_0023F090 0x23f090
-void func_0023F090(int p) {
+static void func_0023F090(int p) {
     int trig;
 
     if (p == 0) {
@@ -848,7 +848,7 @@ void func_0023F090(int p) {
 }
 
 //@ func_0023F180 0x23f180
-void func_0023F180(void) {
+static void func_0023F180(void) {
     QVec w;
     QVec v;
     u8 *p = func_00194670();
@@ -866,7 +866,7 @@ void func_0023F180(void) {
 }
 
 //@ func_0023F220 0x23f220
-void func_0023F220(void) {
+static void func_0023F220(void) {
     SpbObj *const o = &D_005F3C70;
     SpbCam *const s = &D_005F3BB0;
     QVec v;
@@ -1074,7 +1074,7 @@ void func_0031FD10(void);
 void func_0031FDF0(void);
 void func_0031FE60(int k);
 void func_0023C9A0(void);
-int func_0023D6A0(int p);
+static int func_0023D6A0(int p);
 static inline int t23_k18(u8 x) {
     if (x == 1 || x == 8) {
         return 1;
@@ -1359,7 +1359,7 @@ void func_002406E0(void) {
 }
 
 //@ func_00240B70 0x240b70
-void func_00240B70(void) {
+static void func_00240B70(void) {
     func_001D9150();
     func_001DA950();
 }

@@ -49,11 +49,11 @@ extern Load D_00614730;
 
 int func_003542E0(u64 *p, Layer *l, int pass);
 void func_00354B20(Load *L);
-void func_00354D80(Load *L);
+static void func_00354D80(Load *L);
 void func_00354DE0(Layer *l);
-void func_00354F20(Load *L);
+static void func_00354F20(Load *L);
 void func_00354F90(Load *L);
-void func_00354FD0(Load *L);
+static void func_00354FD0(Load *L);
 
 /* static: its caller 0x3542E0 keeps a2 across the call */
 //@ func_00354200 0x354200
@@ -87,7 +87,7 @@ INCLUDE_ASM("asm/nonmatchings/SceneLoading", func_003542E0);
 INCLUDE_ASM("asm/nonmatchings/SceneLoading", func_00354B20);
 
 //@ func_00354D80 0x354D80
-void func_00354D80(Load *L)
+static void func_00354D80(Load *L)
 {
     int i;
     Layer *l;
@@ -132,7 +132,7 @@ void func_00354DE0(Layer *l)
 }
 
 //@ func_00354F20 0x354F20
-void func_00354F20(Load *L)
+static void func_00354F20(Load *L)
 {
     func_00354DE0(&L->layer[3]);
     func_00354DE0(&L->layer[5]);
@@ -151,7 +151,7 @@ void func_00354F90(Load *L)
 }
 
 //@ func_00354FD0 0x354FD0
-void func_00354FD0(Load *L)
+static void func_00354FD0(Load *L)
 {
     func_00102E90(L->layer);
     func_00118BC0(L, sizeof(Load));

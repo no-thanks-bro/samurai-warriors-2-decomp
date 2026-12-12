@@ -12,6 +12,13 @@
  * colour as `col = t.z - cam.y; col = col * cam.x; col = 255.0f - clamp(col, 0.0f, lim);`
  * (one expression gives the swapped mul.s); `tp = &t;` for the camera ApplyMatrix (with `&t`
  * MWCC forms the matrix pointer in a0 and &t in v1, swapped); max.s + min.s in one asm.
+ * Batch 177 (3 runs, 168 forms, none better than 96.2%): the two-definition local of batch 165
+ * for d (`d = cam.z - cam.w; lim = cam.x * d;`, also through col), a `zero` / `half` local
+ * assigned once, twice or three times in a row (declared first / after lim / last; used in the
+ * loop test, the clamp and InterVector), the declaration orders of lim / d / col / zero. What
+ * the diff says: the original numbers 0.0 first (its loop-test use), then 0.5, then d (d $f27,
+ * 0.5 $f28, 0.0 $f29); this C numbers 0.0 after d (0.0 $f27, d $f28, 0.5 $f29) - the open point
+ * is why the loop-invariant 0.0 is numbered at a late use here.
  * To promote: the block below the `//== best` line up to the function goes to file scope. */
 //@ func_00205150 0x205150
 //== best

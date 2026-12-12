@@ -410,12 +410,12 @@ void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int r0, int r1, int z, 
 void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int r0, int r1, int z, int p, int p5);
 void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
 void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
-void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
+static void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
                    int g);
 void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z);
-void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k);
+static void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k);
 void func_002DAF80(CpBuf *pk, void **a, void **b, int x, int y, int k, int p);
-void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip);
+static void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip);
 
 /* ---- helpers ---- */
 
@@ -459,7 +459,7 @@ static inline void *pb_img(CpBuf *b, CpEnt *e, u32 i)
 /* ======================================================================= functions ==== */
 
 //@ func_002CDB80 0x2cdb80
-u8 func_002CDB80(int p)
+static u8 func_002CDB80(int p)
 {
     u8 i;
     int c = PGS->f43D0[p].f0;
@@ -1097,7 +1097,7 @@ void func_002D1EF0(CpBuf *b, int c)
     func_00105A20(q, k);
 
 //@ func_002D21C0 0x2d21c0
-void func_002D21C0(int x, int y, int w, int h, u8 n, int k)
+static void func_002D21C0(int x, int y, int w, int h, u8 n, int k)
 {
     u64 *p = func_001051D0();
     int i;
@@ -1576,7 +1576,7 @@ void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int x, int y, int k, i
 /* lays out message msg in a 0x100-byte buffer; 3 lines or more (and split): again with 14-pixel
    cells; *h = the extra height (18 per line after the first), out = the text */
 //@ func_002D6B70 0x2d6b70
-void func_002D6B70(void *msg, u8 *out, int w, int *h, int split)
+static void func_002D6B70(void *msg, u8 *out, int w, int *h, int split)
 {
     u8 buf[0x100];
     int j;
@@ -1947,7 +1947,7 @@ static inline int pb_inrect_s(f32 *p)
 #define PB_RGBA(al) SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(al), 0x3F800000)
 
 //@ func_002D7E80 0x2d7e80
-void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
+static void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
                    int g)
 {
     int cnt;
@@ -2147,7 +2147,7 @@ void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z)
 
 /* unit u's panel: window, portrait, name, four values with their numbers */
 //@ func_002D9660 0x2d9660
-void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k)
+static void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k)
 {
     int ch = PGS->pl[p].chara;
     CpObj *o;
@@ -2242,7 +2242,7 @@ void func_002D9B60(CpBuf *pk, PbFiles *f, void *p2, u8 k, int p, u8 *p5)
 }
 
 //@ func_002D9DA0 0x2d9da0
-void func_002D9DA0(int x, int y, int z, int w, int h, int k, u8 a, u8 sel, int skip)
+static void func_002D9DA0(int x, int y, int z, int w, int h, int k, u8 a, u8 sel, int skip)
 {
     int i;
     func_0030DBC0(x, y, z, w, h, a, k);
@@ -2533,7 +2533,7 @@ void func_002DB390(CpBuf *pk, PbFiles *f, u8 k, int p)
 }
 
 //@ func_002DB610 0x2db610
-void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip)
+static void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip)
 {
     u8 buf[0x200];
     func_0030DBC0(x, y, z, w, h, alpha, k);
