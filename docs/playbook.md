@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–176
-(twenty-seven checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–184
+(twenty-nine checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -294,6 +294,20 @@ The scripts do what the main session used to do by hand:
   items stayed in the queue until the handoff because later items pointed at one of
   them ("as item 167 step 1 describes") — write each promotion item complete in
   itself instead.
+- **A sitting of 8 batches as four harness and four real-build batches (177–184)**:
+  the real-build lane opened with an item that needs no staging file (177: the
+  static-callee scan, leads, large functions) beside two from-scratch harness items
+  (178, 180); the other two harness items (182, 183 — 183 was written in the first
+  minutes from `tools/funcasm.py --unit` lists) started as harness slots came free,
+  so all four harness batches had reported before the second real-build batch
+  ended. The real-build lane then ran 179 → 181 → 184 alone, each promoting two to
+  four staging files (a complete sibling-family unit with no data and no parked file
+  costs a promotion a few minutes, so four in one batch is fine when two of them
+  are of that kind). The first checkpoint's own verify ran when 179 had reported —
+  six batches in, because the build directory is the real-build agent's while it
+  runs; the report to the user went out then. While the last two real-build batches
+  ran alone, the main session wrote the next sitting's harness items and the
+  playbook's handoff parts, so the stop itself was short.
 - **When the harness lane finishes its interval early** (both harness items reported
   while the first real-build item still runs): do not wait for the checkpoint — write
   the next from-scratch item at once (a `--only docs/queue.md` commit), launch it,
@@ -426,6 +440,18 @@ when a lane runs dry, and always at a stop.
   may be half-written, what the other lane committed meanwhile, "re-run
   `tools/verify.sh` first"). Both agents carried on from their transcripts and finished
   normally; a file an agent's tool was writing at the crash was intact.
+- **A power loss while three agents ran** (2026-12-12, batches 177 / 182 / 183; the
+  user said "I lost power. Please continue." in the same chat): the same recovery a
+  fourth time. The chat shows one notice with the three agent ids ("didn't finish
+  before the previous session ended"). `git status` showed each agent's uncommitted
+  files, no lock was left; Docker was down — start it (section 1 step 3) and wait
+  for `docker info` in a loop before anything else; the user may start it
+  themselves at the same moment, which is harmless. Then one `SendMessage` per
+  agent: what of its work is committed, which uncommitted files on disk are its own
+  and may be half-written (a real-build agent also: `build/` and `asm/` may hold
+  half-written files, so `tools/verify.sh` first), what the others committed
+  meanwhile, who runs beside it. An agent that had written nothing yet simply
+  started its item again. No file was damaged; all three finished normally.
 - **The limit cut agents off and one of them had already committed** (2026-12-09,
   batch 156): its queue item is ticked, `git log` has its commit and `git status`
   shows none of its paths — it needs no resume; read its notes for the decision it
@@ -574,6 +600,14 @@ When the user says stop, wrap up, or that the usage limit is near:
   it was resumed with `SendMessage`. After 176 the checkpoint and the full handoff
   were done and 177 / 178 / 180 were not started. Light-Fable mode (option A) stays;
   option B was not asked for. Two rounds of 6 per sitting is how the user runs it now.
+- 2026-12-12, a new chat: "Continue, but I want you to do only 2 checkpoint
+  intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue in
+  the new chat later." Batches 177–184 ran (real build 177, 179, 181, 184; harness
+  178, 180, 182, 183) with a checkpoint and a report after batch 179 (six batches
+  had reported by then) and the final one after 184. A power loss cut three agents
+  off; the user said "I lost power. Please continue." and they were resumed. After
+  184 the checkpoint and the full handoff were done and 185 / 186 / 188 were not
+  started. Light-Fable mode (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
