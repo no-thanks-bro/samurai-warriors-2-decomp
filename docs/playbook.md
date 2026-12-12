@@ -271,6 +271,11 @@ The scripts do what the main session used to do by hand:
   about 1.37M and 1.27M agent tokens (107k–355k per batch, 25–60 minutes each; the
   from-scratch batches are the dear ones at 180k–355k, a promotion with five large
   functions cost 242k). The 5-hour limit hit once, during the twelfth batch.
+  Batches 177–184 (two intervals in one chat, 2026-12-12 — "2 checkpoint intervals,
+  just 8 batches"): +0.755% at the checkpoint after batch 179 and +1.586% after it
+  (46.792% → 49.133%, +131 functions, 97 → 106 units, nothing waiting in staging) for
+  about 1.8M agent tokens (107k–275k per batch, 30–75 minutes each; the last
+  promotion batch took four units for 107k). No usage cut-off; one power loss.
 - **A sitting of 12 batches** (153–164) ran as six harness and six real-build batches:
   the harness items finish in half the time, so three of the second round's items
   (159, 160, 162) were written and launched before the first checkpoint; the
