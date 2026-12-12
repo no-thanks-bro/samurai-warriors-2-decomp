@@ -15,6 +15,15 @@
   - vu0.h: `vu0InterVectorXYZ` UNTESTED -> SOLVED.
   - `tools/harness_all.py`: 104 units, bad 0. `tools/check_parked.sh`: 168 OK, no score lower
     than before.
+- **Step 2: tu_001F5F00 promoted (10 of 11; func_001F6A10 parked 77.2%)**: func_001F5F00 /
+  5FA0 are defined on types.h's `Unit88` (new members f78 / f7F) instead of renaming the
+  prototypes away. **49.011% (3224 functions, 105 C units).**
+- **Step 3: tu_00167600 promoted (17 of 30 in C, 3 parked, the 10 VU0 / FPU functions asm)**,
+  nine same-unit callees static; Chara members f120 / f140 / f144 / f168 / f184 / f18B in
+  types.h. **49.133% (3241 functions, 106 C units).**
+- **Step 4: two old parked functions up**: StateShop func_002DEA60 92.8% -> **99.8%** (1 bad),
+  tu_001E2F60 func_001E8BE0 75.9% -> **93.9%** (the unit's extern D_00582340 typed `E2Ev []`).
+- Staging is empty (only empty, untracked folders are left). Each step was committed and pushed on its own.
 
 ## Step 1 in detail
 
@@ -139,3 +148,38 @@ func_001E8BE0 (needs the unit change below):
 
 `tools/harness_all.py`: 106 units, bad 0; `tools/check_parked.sh`: 172 OK, only these two scores
 changed (both up). Guide §6: the three findings as one block.
+
+## Functions of this batch
+
+| unit / function | in C | parked (score) | asm |
+| --- | --- | --- | --- |
+| tu_001AABA0 (new C unit) | 26 of 26 | - | - |
+| tu_0033F050 (new C unit) | 14 of 14 | - | - |
+| tu_001F5F00 (new C unit) | 10 of 11 | func_001F6A10 77.2% | - |
+| tu_00167600 (new C unit) | 17 of 30 | func_001676C0 95.5%, func_00169A70 97.3%, func_0016A420 64.9% | 10 (VU0 / FPU) |
+| StateShop func_002DEA60 | - | 92.8% -> 99.8% | - |
+| tu_001E2F60 func_001E8BE0 | - | 75.9% -> 93.9% | - |
+
+After the last step one extra run on func_001676C0 (the last loop's counter / blade shared
+with the earlier blocks, i / p / j / q in other combinations, q before j): 92.3% - 94.9%, the
+best stays 95.5%; nothing changed in its file.
+
+## What remains
+
+- tu_00167600: the 10 VU0 / FPU functions (INCLUDE_ASM) and the three parked ones; its row
+  (0x167600-0x16B1C0) is taken as it was - the boundary was not checked in this batch.
+- The rows after tu_0033F050 (tu_00341060 ... tu_00341D40) may belong to the same unit (batch
+  183's evidence covered only up to 0x341060); `.rodata` 0x399550 went to tu_00341D40 as decided.
+- func_002DEA60's last bad instruction (`bne v1, a1` operand order) and func_001E8BE0's two
+  register differences: see their headers for the leads.
+
+## For the next review
+
+- `include/tu_001AABA0.h` declares the wrappers' last two parameters `u32 w, u32 h` (not int):
+  with int, font.c's func_001463B0 fell to 46.5% (its callers load the int -> u32 converted
+  arguments first); typing font.c's FontCtx.w / h u32 broke three other font.c functions. The
+  two one-body functions copy them into int locals (`int w = uw;`).
+- src/tu_001E2F60.c now declares `extern E2Ev D_00582340[];` (was `u8 []`); every function but
+  the parked func_001E8BE0 still reads it through the cast macro E2_EV. tu_001DDC50.c and
+  tu_001DEA00.c keep their own views.
+- The `.bss` owner of 0x5F2C50 (tu_00167600's neighbour) is still open.
