@@ -1,0 +1,676 @@
+/* tu_0033BE60: staging file (batch 180), written from scratch. The file map's row
+   0x33BE60-0x33F050 (23 functions); boundary: docs/notes/batch180.md, "Unit boundary".
+
+   The computer player of the board game (sugoroku): path search over the board squares
+   and the choice of the next target. A Dijkstra search (func_0033C1F0 / func_0033C020)
+   fills a node table (previous square, distance, done) from a start square, with extra
+   costs for up to three "penalty" squares; func_0033C2D0 walks a path back to the square
+   at a given distance. func_0033CBE0 picks the square a computer player j moves to with
+   a throw of d (stored in its plan record), func_0033EB00 runs the computer's move step
+   for the event machine of tu_0027C110.c (func_00286D40); the rest are the decisions the
+   event steps ask the computer (buy, upgrade, target players / squares).
+
+   Data: .bss 0x5F2B30-0x5F2C50 is this unit's (D_005F2B30: the four plan records, the
+   node table, the penalty squares, two counters), extern; the board-game block
+   D_005BE140, the turn block D_005C127A, the square tables D_0038C9F0 (.rodata) and the
+   event bytes D_005BE128 .. D_005BE134 belong to other units. .data D_0036E7E0 (five
+   floats, the unit's .data row) is read by func_0033E6E0 only. */
+
+#include "common.h"
+#include "types.h"          /* D_0038C9F0, D_004DEAB0 */
+#include "macros.h"         /* SPR */
+#include "sugoroku.h"       /* SgPl / SgGame, D_005BE140, SG_GAME */
+#include "SeManager.h"      /* func_00244890 */
+
+/* ---- types ---- */
+
+/* the plan of computer player j (D_005F2B30.pl[j]), 6 bytes */
+typedef struct {
+    s16 price;          /* 0x0 price of the target square */
+    u8 sq;              /* 0x2 target square */
+    u8 f3;              /* 0x3 the square on the way at the throw's distance */
+    u8 dist;            /* 0x4 distance to the target */
+    u8 next;            /* 0x5 the square to move to */
+} T33Plan;
+
+/* a node of the path search (D_005F2B30.n[sq]), 3 bytes */
+typedef struct {
+    u8 prev;            /* 0x0 previous square on the path (0x50 = none) */
+    u8 dist;            /* 0x1 distance from the start (0x50 = not reached) */
+    u8 done;            /* 0x2 */
+} T33Node;
+
+/* a penalty square of the search (D_005F2B30.pen[k]), 4 bytes */
+typedef struct {
+    u8 a;               /* 0x0 the square (0x50 = none) */
+    u8 b;               /* 0x1 only when entered from this square (0x50 = any) */
+    u8 c;               /* 0x2 only at this distance (0x50 = any) */
+    u8 d;               /* 0x3 the extra cost */
+} T33Pen;
+
+/* the unit's .bss block 0x5F2B30-0x5F2C50 */
+typedef struct {
+    T33Plan pl[4];      /* 0x000 */
+    T33Node n[0x50];    /* 0x018 */
+    T33Pen pen[3];      /* 0x108 */
+    u8 f114;            /* 0x114 */
+    u8 f115;            /* 0x115 */
+    u8 pad116[0x120 - 0x116];
+} T33Ai; /* 0x120 */
+
+/* the turn block at .bss 0x5C127A (tu_0027C110.c's T27Turn, PartsSugo6.c's SgTurn) */
+typedef struct {
+    u8 ord[4];          /* 0x00 D_005C127A: player of turn slot k */
+    u8 turn;            /* 0x04 D_005C127E: current turn slot */
+    u8 size;            /* 0x05 D_005C127F: 1 = big board (0x50 squares, else 0x39) */
+    u8 pad06[0x10];
+} T33Turn;
+
+/* a player record of the board-game block seen from 0x2E48 (tu_0027C110.c's T27Pl) */
+typedef struct {
+    int money;          /* 0x2E48 + 0x30 * j */
+    u8 pad04[0x15 - 0x04];
+    u8 kind;            /* 0x2E5D: = SgPl.fD, the player kind (row of the home table) */
+    u8 f16;
+    u8 sq;              /* 0x2E5F: = SgPl.fF, board square */
+    u8 last;            /* 0x2E60: the square before */
+    u8 pad19[0x30 - 0x19];
+} T33Pl;
+
+/* a board square, 6 bytes at 0x2F08 (tu_0027C110.c's T27Sq) */
+typedef struct {
+    s16 price;          /* 0x2F08 + 6 * i */
+    u8 owner;           /* 0x2F0A: player, 4 = nobody */
+    u8 f3;              /* 0x2F0B */
+    u8 f4;              /* 0x2F0C */
+    u8 pad5;
+} T33Sq;
+
+typedef struct {
+    u8 pad[0x2E48];
+    T33Pl pl[4];        /* 0x2E48 */
+    T33Sq sq[0x50];     /* 0x2F08 */
+    u8 pad30E8[0x30EA - 0x30E8];
+    u8 f30EA[0x50];     /* 0x30EA */
+} T33Game;
+#define T33_GAME ((T33Game *)D_005BE140)
+
+/* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small
+   board's from 0x460 (tu_0027C110.c's T27Cell) */
+typedef struct {
+    s16 x;              /* 0x0 */
+    s16 z;              /* 0x2 */
+    u8 pad4[2];
+    u8 kind;            /* 0x6 */
+    u8 pad7[5];
+    u8 area;            /* 0xC */
+    u8 padD;
+} T33Cell;
+
+/* the home squares in D_0038C9F0: 3 bytes per player kind at 0x77E (tu_0027C110.c's
+   T27HomeTbl; through the cast view the 0x77E stays in the load's displacement) */
+typedef struct {
+    u8 big;             /* 0x77E + 3 * k: the home square on the big board */
+    u8 small;           /* 0x77F: on the small one */
+    u8 lv;              /* 0x780: the kind's strength 0..5 (the computer's caution) */
+} T33Home;
+typedef struct {
+    u8 pad[0x77E];
+    T33Home h[1];       /* 0x77E */
+} T33HomeTbl;
+#define T33_HT ((T33HomeTbl *)D_0038C9F0)
+
+/* ---- data (all extern) ---- */
+
+extern T33Ai D_005F2B30;
+extern T33Turn D_005C127A;
+
+/* ---- functions of other units ---- */
+
+void func_00288B80(void);                       /* tu_00288B80, asm */
+int func_00288B30(int j, int sq);               /* tu_002889A0, asm: steps from j's square to sq */
+int func_00288C90(int sq);                      /* tu_00288B80, asm */
+int func_00289700(int j);                       /* tu_00289490, asm */
+int func_00289970(int j, int *ord);             /* tu_00289490, asm: j's rank by money (PartsSugo6.c / tu_0027C110.c say void) */
+int func_00289AF0(int j, int *sq, int a2);      /* tu_00289490, asm */
+int func_00289C90(int j, u8 area, int *sq);     /* tu_00289490, asm: j's squares in an area */
+int func_00289D50(int j, u8 area, int *sq);     /* tu_00289490, asm: the other players' squares in an area */
+int func_00289F90(int *sq);                     /* tu_00289F90, asm */
+int func_0028A060(int j, int *sq);              /* tu_00289F90, asm */
+int func_0028A1F0(int j, int *sq);              /* tu_00289F90, asm */
+int func_0028A2D0(int j, int *sq);              /* tu_00289F90, asm */
+int func_0028A3D0(int from, int to);            /* tu_00289F90, asm: 1 = a step leads from -> to */
+u32 func_0028AD50(void);                        /* tu_00289F90, asm: the money goal */
+
+/* ---- prototypes ---- */
+
+void func_0033BEB0(void);
+void func_0033BF40(int j);
+void func_0033BFB0(void);
+int func_0033C020(int s);
+void func_0033C1F0(int s);
+int func_0033C250(int lim);
+int func_0033C2D0(int sq, int d);
+int func_0033C320(int *cnt, int j);
+int func_0033C400(int j, int sq, int d);
+int func_0033C5A0(int j, int from, int sq, int d, int far);
+int func_0033C8C0(int j, int from, int sq, int d);
+int func_0033D680(int j);
+
+/* ---- inlines ---- */
+
+static inline T33Cell *t33_cell(int sq) {
+    if (D_005C127A.size == 1) {
+        return (T33Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T33Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+
+/* ---- code ---- */
+
+//@ func_0033BE60 0x33be60
+void func_0033BE60(void) {
+    int i;
+
+    func_0033BEB0();
+    for (i = 0; i < 4; i++) {
+        func_0033BF40(i);
+    }
+    func_0033BFB0();
+}
+
+//@ func_0033BEB0 0x33beb0
+void func_0033BEB0(void) {
+    int i;
+
+    for (i = 0; i < 0x50; i++) {
+        D_005F2B30.n[i].prev = 0x50;
+        D_005F2B30.n[i].dist = 0x50;
+        D_005F2B30.n[i].done = 0;
+    }
+}
+
+//@ func_0033BF40 0x33bf40
+void func_0033BF40(int j) {
+    D_005F2B30.pl[j].price = 0;
+    D_005F2B30.pl[j].sq = 0x50;
+    D_005F2B30.pl[j].f3 = 0x50;
+    D_005F2B30.pl[j].dist = 0x50;
+    D_005F2B30.pl[j].next = 0x50;
+}
+
+//@ func_0033BFB0 0x33bfb0
+void func_0033BFB0(void) {
+    D_005F2B30.pen[0].a = 0x50;
+    D_005F2B30.pen[0].b = 0x50;
+    D_005F2B30.pen[0].c = 0x50;
+    D_005F2B30.pen[0].d = 0x50;
+    D_005F2B30.pen[1].a = 0x50;
+    D_005F2B30.pen[1].b = 0x50;
+    D_005F2B30.pen[1].c = 0x50;
+    D_005F2B30.pen[1].d = 0x50;
+    D_005F2B30.pen[2].a = 0x50;
+    D_005F2B30.pen[2].b = 0x50;
+    D_005F2B30.pen[2].c = 0x50;
+    D_005F2B30.pen[2].d = 0x50;
+}
+
+//@ func_0033C020 0x33c020
+int func_0033C020(int s) {
+        T33Node *cur = &D_005F2B30.n[s];
+        int i;
+        int best = 0x50;
+        int bd = best;
+    int n;
+
+    if (D_005C127A.size == 1) {
+        n = best;
+    } else {
+        n = 0x39;
+    }
+    cur->done = 1;
+    for (i = 0; i < n; i++) {
+        T33Node *e = &D_005F2B30.n[i];
+        if (e->done == 0) {
+            if (func_0028A3D0(s, i)) {
+                u8 c = 1;
+                int k;
+                for (k = 0; k < 3; k++) {
+                    if (i == D_005F2B30.pen[k].a) {
+                        break;
+                    }
+                }
+                if (k < 3) {
+                    int ok = 1;
+                    if (((T33Ai *)&D_005F2B30)->pen[k].b != 0x50 && s != ((T33Ai *)&D_005F2B30)->pen[k].b) {
+                        ok = 0;
+                    }
+                    if (((T33Ai *)&D_005F2B30)->pen[k].c != 0x50 && cur->dist != ((T33Ai *)&D_005F2B30)->pen[k].c) {
+                        ok = 0;
+                    }
+                    if (ok) {
+                        c += ((T33Ai *)&D_005F2B30)->pen[k].d;
+                    }
+                }
+                if (cur->dist + c < e->dist) {
+                    e->prev = s;
+                    e->dist = cur->dist + c;
+                }
+            }
+            if (e->dist < bd) {
+                bd = e->dist;
+                best = i;
+            }
+        }
+    }
+    return best;
+}
+
+//@ func_0033C1F0 0x33c1f0
+void func_0033C1F0(int s) {
+    func_0033BEB0();
+    ((T33Ai *)&D_005F2B30)->n[s].prev = s;
+    ((T33Ai *)&D_005F2B30)->n[s].dist = 0;
+    while ((s = func_0033C020(s)) < 0x50) {
+    }
+}
+
+//@ func_0033C250 0x33c250
+int func_0033C250(int lim) {
+        int i;
+        int n;
+        int d;
+        int best = 0;
+        int r = 0x50;
+
+    n = (D_005C127A.size == 1) ? r : 0x39;
+    for (i = 0; i < n; i++) {
+        d = D_005F2B30.n[i].dist;
+        if (d < 0x50 && lim >= d && d > best) {
+            best = d;
+            r = i;
+        }
+    }
+    return r;
+}
+
+//@ func_0033C2D0 0x33c2d0
+int func_0033C2D0(int sq, int d) {
+    for (;;) {
+        int p;
+        if (d == D_005F2B30.n[sq].dist) {
+            break;
+        }
+        p = D_005F2B30.n[sq].prev;
+        if (sq == p) {
+            break;
+        }
+        if (p >= 0x50) {
+            sq = 0x50;
+            break;
+        }
+        sq = p;
+    }
+    return sq;
+}
+
+//@ func_0033C320 0x33c320
+int func_0033C320(int *cnt, int j) {
+    int k;
+    int bd = 0x50;
+    int r = bd;
+
+    *cnt = 0;
+    for (k = 0; k < 3; k++) {
+        int f;
+        if (k == 0) {
+            f = SG_GAME->pl[j].f24.b4 != 0;
+        } else if (k == 1) {
+            f = SG_GAME->pl[j].f24.b5 != 0;
+        } else {
+            f = SG_GAME->pl[j].f24.b6 != 0;
+        }
+        if (f) {
+            (*cnt)++;
+        } else {
+            int sq = SG_GAME->pl[j].f11[k];
+            int d = D_005F2B30.n[sq].dist;
+            if (d < bd) {
+                bd = d;
+                r = sq;
+            }
+        }
+    }
+    return r;
+}
+
+//@ func_0033C400 0x33c400
+int func_0033C400(int j, int sq, int d) {
+    int t;
+    int o;
+
+    if (d >= ((T33Ai *)&D_005F2B30)->n[sq].dist) {
+        return sq;
+    }
+    t = func_0033C2D0(sq, d);
+    if (t >= 0x50) {
+        return func_0033C250(d);
+    }
+    D_005F2B30.pl[j].sq = t;
+    D_005F2B30.pl[j].dist = D_005F2B30.n[sq].dist;
+    D_005F2B30.pl[j].price = T33_GAME->sq[t].price;
+    o = T33_GAME->sq[t].owner;
+    if (j == o) {
+        return t;
+    }
+    switch (t33_cell(t)->kind) {
+    case 1:
+    case 2:
+        if (o == 4) {
+            return t;
+        }
+        break;
+    case 3:
+    case 4:
+        return t;
+    }
+    return 0x50;
+}
+
+/* func_0033C5A0: asm -- PARKED 98.5% (owner-address scheduling), staging/nonmatching/tu_0033BE60/func_0033C5A0.c */
+
+/* func_0033C8C0: asm -- PARKED 98.5% (owner-address scheduling), staging/nonmatching/tu_0033BE60/func_0033C8C0.c */
+
+/* player j's home square on the current board (the home table row of its kind) */
+static inline int t33_home(int j) {
+    if (D_005C127A.size == 1) {
+        return T33_HT->h[T33_GAME->pl[j].kind].big;
+    }
+    return T33_HT->h[T33_GAME->pl[j].kind].small;
+}
+
+//@ func_0033CBE0 0x33cbe0
+void func_0033CBE0(int j, int from, int avoid, int d) {
+    int cnt;
+    int sq;
+    int far;
+    int v;
+
+    func_0033BF40(j);
+    func_0033BFB0();
+    if (avoid < 0x50) {
+        D_005F2B30.pen[2].a = avoid;
+        D_005F2B30.pen[2].b = from;
+        D_005F2B30.pen[2].c = 0;
+        D_005F2B30.pen[2].d = 0x50;
+    }
+    func_0033C1F0(from);
+    sq = func_0033C320(&cnt, j);
+    far = 0;
+    if (cnt == 3) {
+        sq = t33_home(j);
+    } else if (cnt < 2) {
+        far = 1;
+    }
+    if (sq < 3) {
+        D_005F2B30.pl[j].next = func_0033C250(d);
+        return;
+    }
+    v = func_0033C400(j, sq, d);
+    if (v != 0x50) {
+        D_005F2B30.pl[j].next = v;
+        return;
+    }
+    v = func_0033C5A0(j, from, sq, d, far);
+    if (v != 0x50) {
+        D_005F2B30.pl[j].next = v;
+        if (v == D_005F2B30.pl[j].sq) {
+            D_005F2B30.pen[0].a = 0x50;
+            D_005F2B30.pen[0].b = 0x50;
+            D_005F2B30.pen[0].c = 0x50;
+            D_005F2B30.pen[0].d = 0x50;
+            func_0033C1F0(T33_GAME->pl[j].sq);
+        }
+        return;
+    }
+    D_005F2B30.pl[j].next = func_0033C8C0(j, from, sq, d);
+    if (D_005F2B30.pl[j].sq == D_005F2B30.pl[j].next) {
+        D_005F2B30.pen[0].a = 0x50;
+        D_005F2B30.pen[0].b = 0x50;
+        D_005F2B30.pen[0].c = 0x50;
+        D_005F2B30.pen[0].d = 0x50;
+        D_005F2B30.pen[1].a = 0x50;
+        D_005F2B30.pen[1].b = 0x50;
+        D_005F2B30.pen[1].c = 0x50;
+        D_005F2B30.pen[1].d = 0x50;
+        func_0033C1F0(T33_GAME->pl[j].sq);
+    } else if (D_005F2B30.pl[j].f3 == D_005F2B30.pl[j].next) {
+        D_005F2B30.pen[1].a = 0x50;
+        D_005F2B30.pen[1].b = 0x50;
+        D_005F2B30.pen[1].c = 0x50;
+        D_005F2B30.pen[1].d = 0x50;
+        func_0033C1F0(T33_GAME->pl[j].sq);
+    }
+}
+
+#pragma push
+#pragma opt_propagation off
+//@ func_0033CF50 0x33cf50
+int func_0033CF50(int j, int sq) {
+    int n;
+    f32 lim;
+
+    n = (func_00289C90(j, t33_cell(sq)->area, NULL) + 1) * 2 + func_00289C90(4, t33_cell(sq)->area, NULL)
+        - func_00289D50(j, t33_cell(sq)->area, NULL);
+    lim = 0.01f * (4.0f * (n + 12));
+    if ((f32)(u32)T33_GAME->sq[sq].price / (f32)T33_GAME->pl[j].money <= lim) {
+        return 1;
+    }
+    return 0;
+}
+#pragma pop
+
+//@ func_0033D100 0x33d100
+int func_0033D100(int j, int sq, int k) {
+    T33Sq *q = &T33_GAME->sq[sq];
+    f32 lv;
+    int n;
+
+    if (T33_GAME->pl[k].money + q->price >= func_0028AD50()) {
+        return 0;
+    }
+    lv = (f32)(u32)T33_HT->h[T33_GAME->pl[j].kind].lv;
+    func_00288B80();
+    n = func_00288B30(j, sq);
+    if (n > 0) {
+        if ((f32)(u32)q->price / (f32)T33_GAME->pl[j].money <= 0.01f * (2.0f * n * (10.0f - lv))) {
+            return 1;
+        }
+    }
+    n = func_00289C90(j, t33_cell(sq)->area, NULL);
+    if (n >= 2) {
+        if ((f32)(u32)q->price / (f32)T33_GAME->pl[j].money <= 0.01f * (3.0f * n * (6.0f - lv))) {
+            return 1;
+        }
+    }
+    n = func_00289C90(k, t33_cell(sq)->area, NULL);
+    if (n >= 3) {
+        if ((f32)(u32)q->price / (f32)T33_GAME->pl[j].money <= 0.01f * ((1.6f - 0.2f * lv) * ((f32)n * (f32)n))) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+//@ func_0033D4B0 0x33d4b0
+int func_0033D4B0(int j) {
+    int sq[0x50];
+    int n;
+    int div;
+    int bsq;
+    int best;
+    int i;
+    int m;
+    int s;
+
+    n = func_00289AF0(j, sq, 0);
+    if (n == 0) {
+        return 0x50;
+    }
+    if (n == 1) {
+        return sq[0];
+    }
+    div = func_00289700(j);
+    best = 0xFFFF;
+    bsq = 0x50;
+    for (i = 0; i < n; i++) {
+        if (sq[i] < 0x50) {
+            func_00288B80();
+            switch (func_00288B30(j, sq[i])) {
+            case 0:
+                m = 1;
+                break;
+            case 1:
+                m = 2;
+                break;
+            case 2:
+                m = 4;
+                break;
+            case 3:
+                m = 8;
+                break;
+            default:
+                m = 0x10;
+                break;
+            }
+            s = m * (int)(15.0f * ((f32)(u32)T33_GAME->sq[sq[i]].price / (f32)div));
+            if (s < best) {
+                best = s;
+                bsq = sq[i];
+            }
+        }
+    }
+    return bsq;
+}
+
+/* Flag k (0..2) of player j's SgBits (b4..b6): goal k of the player already taken. */
+static inline int t33_used(int j, int k) {
+    int f;
+    if (k == 0) {
+        f = SG_GAME->pl[j].f24.b4 != 0;
+    } else if (k == 1) {
+        f = SG_GAME->pl[j].f24.b5 != 0;
+    } else {
+        f = SG_GAME->pl[j].f24.b6 != 0;
+    }
+    return f;
+}
+
+/* func_0033D680: asm -- PARKED 74.5% (route loop strength-reduced), staging/nonmatching/tu_0033BE60/func_0033D680.c */
+
+/* func_0033DA40: asm */
+
+//@ func_0033E150 0x33e150
+int func_0033E150(int j) {
+    int sq[0x50];
+    int k;
+    int best;
+    int bi;
+    int n;
+    int i;
+
+    if (func_00289F90(NULL) > 0) {
+        return func_0033D680(j);
+    }
+    n = func_0028A1F0(j, sq);
+    func_0033BFB0();
+    best = 0x50;
+    for (k = 0; k < 3; k++) {
+        if (!t33_used(j, k)) {
+            func_0033C1F0(SG_GAME->pl[j].f11[k]);
+            for (i = 0; i < n; i++) {
+                if (D_005F2B30.n[sq[i]].dist < best) {
+                    best = D_005F2B30.n[sq[i]].dist;
+                    bi = i;
+                }
+            }
+        }
+    }
+    if (best < 0x50) {
+        return sq[bi];
+    }
+    return t33_home(j);
+}
+
+/* the scratchpad LCG (0x7000015C), as ps_rand in PartsSugo6.c */
+static inline u32 t33_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+//@ func_0033E330 0x33e330
+int func_0033E330(int j) {
+    int ord[4];
+    int p;
+
+    switch (func_00289970(j, ord)) {
+    case 0:
+        p = (T33_HT->h[T33_GAME->pl[j].kind].lv + 1) * 2;
+        break;
+    case 1:
+        p = (T33_HT->h[T33_GAME->pl[j].kind].lv + 4) * 18 / 10;
+        break;
+    case 2:
+        p = (T33_HT->h[T33_GAME->pl[j].kind].lv + 7) * 16 / 10;
+        break;
+    case 3:
+        p = (T33_HT->h[T33_GAME->pl[j].kind].lv + 10) * 14 / 10;
+        break;
+    }
+    return t33_rand() % 100 < p;
+}
+
+//@ func_0033E530 0x33e530
+int func_0033E530(int j) {
+    int sq[0x50];
+    int c;
+    int bs;
+    int i;
+    int best;
+    int n;
+
+    n = func_0028A2D0(j, sq);
+    if (n <= 0) {
+        return 0x50;
+    }
+    best = 0;
+    bs = 0x50;
+    for (i = 0; i < n; i++) {
+        func_00288B80();
+        c = func_00288B30(j, sq[i]);
+        if (c != 0) {
+            if (best < c) {
+                bs = sq[i];
+                best = c;
+            } else if (best == c) {
+                if (bs == 0x50) {
+                    bs = sq[i];
+                    best = c;
+                } else if (t33_rand() % 100 < 50) {
+                    bs = sq[i];
+                    best = c;
+                }
+            }
+        }
+    }
+    if (bs < 0x50) {
+        if ((u32)(T33_GAME->sq[bs].price * 2) / (u32)T33_GAME->pl[j].money <= best * 2 / 10) {
+            return bs;
+        }
+    }
+    return 0x50;
+}
+
+/* func_0033E6E0: asm -- PARKED 98.1% (if-converted early return), staging/nonmatching/tu_0033BE60/func_0033E6E0.c */
+
+/* func_0033EB00: asm */

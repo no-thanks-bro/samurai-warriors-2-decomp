@@ -221,7 +221,7 @@ Commit: `tools/commit_batch.sh staging 178 "<what>" staging/tu_00346AD0.c stagin
 (add `staging/nonmatching/tu_00346AD0` / `staging/nonmatching/tu_00348540` where the
 group has parked files).
 
-### [ ] 180 | harness-only | the new unit tu_0033BE60 from scratch (staging)
+### [x] 180 | harness-only | the new unit tu_0033BE60 from scratch (staging)
 
 Needs nothing; a second harness agent (batch 178) writes other staging files at the
 same time.
