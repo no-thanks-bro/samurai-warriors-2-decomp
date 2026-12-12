@@ -13,9 +13,12 @@
   function, the single-side dispatcher of this unit's table; see "Unit boundary -
   tu_0033F1B0"). The side tests of a moving point against a stage-object box (VU0
   `vu0InterVectorXYZ` + EE `min.s` / `max.s`) and the push-out func_0033F1B0 (0x4D0).
-- Total: **40 functions, 0x4610 bytes, nothing parked.**
-- Check: `tools/dk.sh python3 tools/mwcc_try.py staging/<Unit>.c --data` (26/26 and 14/14, no
-  data items) against a copy of include/ and against the live include/.
+- **tu_00167600** (`staging/tu_00167600.c`, the "if budget is left" unit): **17 of 30 match**
+  (0xA90 bytes), all of them functions without VU0; 3 parked (95.5%, 97.3%, 64.9%), 10 not
+  written (the 7 with VU0 and 3 larger FPU / recursive ones).
+- Total: **57 functions, 0x50A0 bytes; 3 parked.**
+- Check: `tools/dk.sh python3 tools/mwcc_try.py staging/<Unit>.c --data` (26/26, 14/14 and
+  17/17, no data items) against a copy of include/ and against the live include/.
 
 (The session was cut by a power loss right after it started; nothing had been written then.
 It restarted from the queue item; the scratch copies were re-made.)
@@ -194,9 +197,16 @@ diagonal tests the same along a 45-degree normal with k = the speed towards the 
 
 - tu_001AABA0 and tu_0033F1B0: nothing - both families are complete; they can be promoted as
   they are once the boundary rows are decided.
-- The "if budget is left" unit tu_00167600: see its section below (if present).
+- tu_00167600: 13 functions left in asm - the 7 with VU0 (func_00167AD0 0x1000, func_00168AD0,
+  func_001692B0, func_00169C30, func_0016A740, func_0016A910, func_0016AA40) and func_00169580
+  (0x330, FPU), func_0016A1A0 (0x280, FPU), func_0016ABA0 (0x380, recursive); plus the 3
+  parked ones.
 
 ## For the next review
+
+- tu_00167600 (third unit, partial): 17 of 30 in C, 3 parked; idiom 6 (pad arrays instead of
+  cast views for Chara words without a member) is worth a guide line - it may also explain
+  address-register misses in parked functions elsewhere that use `*(T *)((u8 *)o + k)`.
 
 - Two boundary changes: tu_001AABA0 takes the rows tu_001ACA90 and tu_001ACD60 (end
   0x1AD1A0); tu_0033F1B0 takes the row tu_0033F050 (start 0x33F050, name tu_0033F050 by the
@@ -206,3 +216,94 @@ diagonal tests the same along a 45-degree normal with k = the speed towards the 
   new and cheap to try on parked functions with an FPR / GPR swap where the original keeps
   scratchpad pointers (tu_00212E40.c uses the same scratchpad words).
 - vu0.h's `vu0InterVectorXYZ` comment can move from UNTESTED to SOLVED.
+
+## Per-function table - tu_00167600
+
+| function | size | result | runs | what it took |
+|---|---|---|---|---|
+| func_00167600 | 0xC0 | MATCH | 4 | the trail count as a u8 flag `if ((live = t->fA > 0))` (idiom 7); an unused `f32 f` parameter (func_001676C0 passes f12) |
+| func_001676C0 | 0x270 | PARKED 95.5% | 8 | see the parked file |
+| func_00167930 | 0x90 | MATCH | 2 | `if (t != NULL) { ...; return 1; } return 0;` |
+| func_001679C0 | 0x110 | MATCH | 1 | the same u8 flag, `else if (!live)` (the original tests the flag again) |
+| func_00169350 | 0x20 | MATCH | 1 | |
+| func_00169370 | 0x30 | MATCH | 1 | `u8 k` (the andi is kept) |
+| func_001693A0 | 0x50 | MATCH | 1 | |
+| func_001693F0 | 0x100 | MATCH | 8 | `x = x * x / 8000;` as its own statement (idiom 10); `rand % 100 <= n` returns 1 |
+| func_001694F0 | 0x90 | MATCH | 1 | |
+| func_001698B0 | 0x140 | MATCH | 6 | u8 n with `o->f157 -= n`, `f194 -= (s16)(k * 5)` (idiom 8); 0x194 as u16 |
+| func_001699F0 | 0x80 | MATCH | 8 | the timer through the pad array `*(f32 *)o->pad168` (idiom 6) |
+| func_00169A70 | 0x1C0 | PARKED 97.3% | 5 | see the parked file |
+| func_0016A420 | 0x270 | PARKED 64.9% | 3 | see the parked file (budget) |
+| func_0016A690 | 0xB0 | MATCH | 1 | tu_00151020.c 0x159940's GameState cast view, `20.0f + (...)` |
+| func_0016A820 | 0xF0 | MATCH | 2 | `int r = 0;` declared before `int i;` and a blade local p |
+| func_0016AF20 | 0x50 | MATCH | 1 | `Mov *mv = &o->m` and the first read as `o->m.fA0` |
+| func_0016AF70 | 0xC0 | MATCH | 1 | |
+| func_0016B030 | 0x10 | MATCH | 1 | |
+| func_0016B040 | 0xC0 | MATCH | 1 | `a->f14 != NULL ? a->f14->f28 & 0x1000 : 0` as the condition |
+| func_0016B100 | 0xC0 | MATCH | 1 | `D_004E5BE0.e[o->f178].data[0xA0]` |
+
+Not written: the 7 VU0 functions, func_00169580 (0x330), func_0016A1A0 (0x280), func_0016ABA0
+(0x380, calls itself).
+
+## New idioms (tu_00167600)
+
+6. **A Chara word with no member: read it through the pad array, not a cast** (0x1699F0,
+   0x1698B0). `*(f32 *)o->pad168` keeps the offset in each load / store as the original does;
+   a cast view `((View *)o)->f168` or `*(f32 *)((u8 *)o + 0x168)` makes MWCC put `o + 0x168` in
+   a register once (common subexpression) when the word is used more than once (69.0% -> MATCH).
+   The staging file has `CH_F120` .. `CH_F194` macros for this; at the promotion the members
+   can go into types.h' Chara (see the promotion list).
+7. **A compare kept as a value (`slt` then `beqz`) is a u8 flag**: `u8 live; if ((live = t->fA >
+   0))` (0x167600; plain `t->fA > 0`, `!(... <= 0)`, an int flag or an inline all give `blez`).
+   0x1679C0 then tests the flag a second time (`else if (!live)`).
+8. **Compound assignment on narrow lvalues**: `o->f157 -= n` (u8 n) subtracts the unmasked n,
+   `o->f157 = o->f157 - n` masks it first; `u16 -= (s16)expr` gives the original's
+   `andi 0xFFFF` before the subtract. A u8 local loaded with constants is `daddiu` (int is
+   `addiu`).
+9. **Range checks `(u32)(k - a) <= n - 1`** (0x1676C0): with `< n` the first operand of a `||` /
+   `&&` is computed as a value (`sltiu v0` + `bnez v0`); `<= n - 1` gives `sltiu at` + branch as
+   the original. A switch makes a jump table.
+10. **A product in its own statement fixes the pointer registers** (0x1693F0): `x = e->f68->f1A;
+    x = x * x / 8000; n = x + q->fF;` - in one expression the record pointer e and its
+    sub-pointer q swap registers (78.7%; 9 forms of the locals changed nothing).
+
+## Promotion list - tu_00167600
+
+- Not promotable as a whole yet (13 functions in asm); the C functions can go into a new
+  `src/tu_00167600.c` with `INCLUDE_ASM` for the rest - the main session's choice.
+  `config/units.csv` row (in address
+  order): `tu_00167600,c,0x167600-0x16B1C0,,0x363010-0x363040,` - the .data row is used only by
+  func_00168AD0 (asm, `D_00363010`), so with that function still asm the .data stays asm too.
+- Data from C: none (`--data` lists none); externs: D_004E5BE0 / D_004DEAB0 (types.h).
+- Linkage: all global. Called only from inside the unit (static candidates): func_00167600,
+  func_001676C0, func_00167930, func_001679C0, func_001693F0, func_001694F0, func_00169580,
+  func_001698B0, func_001699F0, func_0016A740, func_0016B040, func_0016B100 (the last two
+  from func_00167AD0, asm).
+- Chara members for types.h (each used here through `CH_*`): `u64 f120` (bits, one per model
+  part; pad120[8]), `int f140`, `Chara *f144` (the last attacker; pad140[8]), `f32 f168`
+  (timer; pad168[4]), `u8 f184` (pad183[2] -> u8 f183, f184), `u8 f18B` (pad18A[6]), and
+  **`f194` is u16 here** (types.h: s16; the code loads it `lhu`; check its other users).
+  Mov: none new. Atk: `f28` is used with 0x1C / 0x1000.
+- Local views that other units also have: T167Rec / T167Trail = Weapon.c's WpRec / WpTrail
+  (plus WpTrail `fA` u8, `f10` int), T167Wpn = Weapon.c's weapon (0x70: `f48` kind, `r50[2]`,
+  `r58[2]`, `f68` f32), T167GChara = tu_00151020.c's GChara, T167Obj = a view of
+  `Big4E5BE0.e[]` (Obj4F5940: 0x68 `T167Lv *`, 0x80 troops = tu_001F5F00's T1F5Tr, 0x98 the
+  boost block, 0xB8 / 0xBC flags), t167_rand = sc_ctrl.c's sc_rand.
+- Prototypes: `func_0016AF20` is void here; tu_00151020.c declares it `int` and uses the
+  (undefined) result - keep its local prototype or make it void there (same code for the
+  definition). `func_00167600(Chara *, T167Rec *, int on, f32 f)` has an unused float
+  parameter. `void *func_00169350(Chara *, u8)` and `Chara *func_0016B030(Chara *)` agree
+  with types.h / tu_00151020.c.
+- Parked (3): func_001676C0 95.5%, func_00169A70 97.3%, func_0016A420 64.9%, each in
+  `staging/nonmatching/tu_00167600/` with what was tried.
+
+## Unit boundary - tu_00167600
+
+- Not settled (no time left for a full check); what this batch saw: the start and the end are
+  "low" in the file map. Both neighbours are tied to this unit by calls: tu_001652F0 (before
+  it) calls func_0016AF20 and func_00169350 from func_001652F0 / func_00166280 / func_00167390,
+  and this unit calls tu_0016B1C0's func_0016B230 (after it) from func_001698B0. But
+  func_00169350 is called by 17 units and func_0016B230 by 6 C units, so the calls prove nothing on
+  their own. The .data row 0x363010-0x363040 has one item, used by func_00168AD0.
+- So: the row stays 0x167600-0x16B1C0 for now; a boundary check of tu_001652F0 /
+  tu_00167600 / tu_0016B1C0 (brief section 5) is for a later batch.
