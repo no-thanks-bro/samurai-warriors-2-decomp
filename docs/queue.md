@@ -263,7 +263,7 @@ Commit: `tools/commit_batch.sh staging 180 "<what>" staging/tu_0033BE60.c`
 **CHECKPOINT after 177, 178, 179 and 180 are all ticked (every 4 batches).** Items
 below are written ahead and may be revised at the checkpoint.
 
-### [ ] 182 | harness-only | the small units tu_002081B0 and tu_002ECBE0 from scratch (staging)
+### [x] 182 | harness-only | the small units tu_002081B0 and tu_002ECBE0 from scratch (staging)
 
 Needs nothing; may start when 178 or 180 has reported.
 
