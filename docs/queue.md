@@ -29,8 +29,7 @@ when the next harness agent has reported; 179 when 177 and 178 have reported; 18
 179 and 180 have reported (its step 2 also wants 182); 184 last, when 181 and 183 have
 reported. If a chat is cut off: count the ticked items from 177 on — the sitting ends
 with the eighth.
-Next free batch number: **183** (items 183 / 184 are being written by the main
-session while 177 / 178 / 180 run).
+Next free batch number: **185**.
 
 ---
 
@@ -139,6 +138,41 @@ Commit: `tools/commit_batch.sh build 181 "<what>" staging/tu_0033BE60.c staging/
 (leave out what was not promoted; add the `staging/nonmatching/<Unit>` directories
 that exist).
 
+### [ ] 184 | real build | promote tu_001AABA0 and tu_0033F1B0 (and what else waits in staging)
+
+Needs: 181 and 183 ticked. The last batch of this sitting — after it nothing may wait
+in `staging/` that could have been promoted.
+
+1. Promote `staging/tu_001AABA0.c` and `staging/tu_0033F1B0.c` (batch 183) as new C
+   units with `tools/promote.py` (guide §2), following the promotion lists and the
+   "Unit boundary" sections of `docs/notes/batch183.md`: a boundary finding is
+   handled as in batches 155 / 163 (the row changes alone first — sha1 OK, same
+   progress number — then the C; the sha1 gate is the judge, fall back to the file
+   map's rows); a prototype conflict the notes list gets one shared declaration if
+   `tools/harness_all.py` and `tools/check_parked.sh` show no unit or parked score
+   moving, otherwise local ones; `staging/nonmatching/<Unit>/` moves to
+   `nonmatching/`; idioms into guide §6. If batch 183 reports a boundary change, the
+   main session writes its decision here before this item is launched; without such
+   a line each is a unit of its own with the file map's rows. tu_0033F1B0 has a
+   `.rodata` row (0x3994A0–0x399560, low): give the unit its range only if
+   `tools/rodata_range.py tu_0033F1B0` says every user is C.
+2. Promote every other unit file that waits in `staging/` the same way
+   (`ls staging/*.c`: `staging/tu_00167600.c` if batch 183 wrote it,
+   `staging/tu_001F5F00.c` if batch 182 wrote it and item 181 left it; their notes
+   are `docs/notes/batch183.md` / `batch182.md`). A file with fewer than three
+   matched functions may stay — say so in the notes.
+3. As budget allows: what batch 183 left of its units under 0x400, smallest first;
+   then tu_0033F1B0's func_0033F1B0 (0x4D0, FPU) as a template; then what items 179
+   / 181 did not reach (`docs/notes/batch181.md` "For the next review").
+
+Commit: `tools/commit_batch.sh build 184 "<what>" staging/tu_001AABA0.c staging/tu_0033F1B0.c`
+(add every other staging file you promoted and the `staging/nonmatching/<Unit>`
+directories that exist; a parked file that matches during the batch: `git rm` its
+staging copy and name that path in the commit too).
+
+**CHECKPOINT after 181, 182, 183 and 184 are all ticked — the sitting's last: then
+the full handoff, nothing more is launched.**
+
 ---
 
 ## Harness-only lane
@@ -243,6 +277,58 @@ Notes → `docs/notes/batch182.md` with one promotion list and one "Unit boundar
 section per unit.
 Commit: `tools/commit_batch.sh staging 182 "<what>" staging/tu_002081B0.c staging/tu_002ECBE0.c`
 (add `staging/tu_001F5F00.c` and the `staging/nonmatching/<Unit>` directories that
+exist).
+
+### [ ] 183 | harness-only | the sibling-family units tu_001AABA0 and tu_0033F1B0 from scratch (staging)
+
+Needs nothing; may start when a harness agent has reported (at most two harness
+agents at a time).
+
+Two units, two staging files, one batch — both are families of near-copies, so match
+one member completely first, then write the others from it (one macro or one inline
+per family where the code allows; diff each sibling's asm against the matched one
+before writing it):
+
+1. **tu_001AABA0** (0x1AABA0–0x1ACA90, 22 functions, no VU0, no FPU: eleven pairs of
+   one 0x210 function followed by one 0xC0 function — 0x1AABA0 / 0x1AADB0, 0x1AAE70 /
+   0x1AB080, … , 0x1AC7C0 / 0x1AC9D0; the file map has no data row for it — find its
+   data with `tools/refs.py`; text row: start low, end medium) →
+   `staging/tu_001AABA0.c`. Neighbours are asm rows: tu_001A9210 before (6
+   functions), tu_001ACA90 after (2 functions); the nearest C units are
+   tu_001A1EB0.c (ends 0x1A7980) and cmnparts.c. Find the callers with
+   `tools/refs.py` (probably one table of function pointers per pair) and take
+   prototypes and types from the C units among them.
+2. **tu_0033F1B0** (0x33F1B0–0x341060, 13 functions: 0x33F1B0 0x4D0 FPU, then twelve
+   VU0 functions of 0x200–0x260 that call nothing — 0x33F680 0x250, 0x33F8D0 0x260,
+   0x33FB30 0x260, 0x33FD90 0x250, 0x33FFE0 / 0x340200 / 0x340420 / 0x340640 0x220
+   each, 0x340860 / 0x340A60 / 0x340C60 / 0x340E60 0x200 each; file map, low:
+   `.rodata` 0x3994A0–0x399560; the text row's ends are low confidence) →
+   `staging/tu_0033F1B0.c`. The twelve first; func_0033F1B0 last, as a template, if
+   the budget allows. Before it lie tu_0033F050 (1 function) and tu_0033BE60 (batch
+   180 wrote `staging/tu_0033BE60.c`; read `docs/notes/batch180.md` "Unit boundary" —
+   if it took tu_0033F050 into its file, leave that function alone); after it
+   tu_00341060 (1 function), tu_003412E0 (3), tu_00341980 (2), tu_00341D40 (3), then
+   tu_00342260.c. For the VU0 forms read `include/vu0.h` and the matched VU0
+   functions of tu_00343F40.c and tu_0025CDA0.c first.
+
+Nobody tried either. From-scratch files as `docs/agent_brief.md` describes
+(`docs/notes/batch174.md` and `batch176.md` are the latest examples). Check the four
+ends as the brief's §5 says — in particular whether a short neighbour row is part of
+the file (then its functions go into the staging file) — and report
+(`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit <unit>` for both
+first. Every function you park gets one `tools/pragma_variants.py` run first.
+
+If budget is left (both families done): **tu_00167600** (0x167600–0x16B1C0, 30
+functions, 26 under 0x400, 7 use VU0; file map, low: `.data` 0x363010–0x363040; it
+lies before tu_0016B1C0 and tu_0016E9E0.c) as a third staging file
+`staging/tu_00167600.c`, the functions without VU0 smallest first (sizes from
+`tools/funcasm.py --unit tu_00167600`); its own promotion list and "Unit boundary"
+section in the notes.
+
+Notes → `docs/notes/batch183.md` with one promotion list and one "Unit boundary"
+section per unit.
+Commit: `tools/commit_batch.sh staging 183 "<what>" staging/tu_001AABA0.c staging/tu_0033F1B0.c`
+(add `staging/tu_00167600.c` and the `staging/nonmatching/<Unit>` directories that
 exist).
 
 ---
