@@ -182,4 +182,4 @@ best stays 95.5%; nothing changed in its file.
 - src/tu_001E2F60.c now declares `extern E2Ev D_00582340[];` (was `u8 []`); every function but
   the parked func_001E8BE0 still reads it through the cast macro E2_EV. tu_001DDC50.c and
   tu_001DEA00.c keep their own views.
-- The `.bss` owner of 0x5F2C50 (tu_00167600's neighbour) is still open.
+- The owner of `.bss` 0x5F2C50-0x5F3150 (`unknown_005F2C50`; the cells D_005F2C50 that tu_00212E40, tu_00341980 and tu_00341D40 share) is still open - it goes with the question above whether 0x33F050-0x342260 is one file (docs/notes/batch183.md).
