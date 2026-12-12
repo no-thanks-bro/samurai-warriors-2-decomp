@@ -13,7 +13,13 @@
   runs); the unit gets its `.rodata` range 0x38BBE0-0x38BC00 (E070's jump table; F040's two tables
   after it stay asm data). tu_00204B00 func_00205150 stays parked at 96.2% (3 runs, 168 forms);
   tu_002ED2E0 func_002EE2A0 stays parked at 91.7% (pragma sweep).
-- Progress after steps 1-2: 46.812% -> see the commit line (3112 functions).
+- Step 3 (untried large functions as templates): **tu_001E2F60 func_001E4C10** (0x550) matches
+  (7 runs); 0x1E8BE0 parked 48.9%, tu_00147B30 0x14DDB0 parked 78.3%, 0x1E9A80 parked 85.2%.
+  0x161920, 0x148F30, 0x1E9420 and step 4 (0x25F040, 0x2F9D10, 0x2ED2E0) were not reached.
+- Progress: 46.812% (before) -> 46.871% (steps 1-2, df0b6d3, 3112 functions) -> 46.932% after
+  step 3 (3113 functions; see the commit line).
+- A power loss interrupted step 3 (during 0x14DDB0); `tools/verify.sh` afterwards: PASS, nothing
+  half-written.
 - New tools: `tools/static_scan.py` (the candidate scan) and `tools/make_static.py` (applies it).
 
 ## Step 1: static callees
@@ -98,14 +104,28 @@ jtbl_0038BBE0 `ok`, used only by E070; MWCC's table is 0x18 bytes, 16-aligned, t
   `side = s->p28->f14E; ...; c = s->p28;` - c's web starts after the fl test, and the four
   s-registers come out as in the original (c = s3, the parameter s0). Declaration order, a
   volatile load, `register` and inlines had not moved it (batch 175).
+- *Two values stored through pointer parameters* (func_001E4C10): `e2_evset(e, k, &a, &b)` with
+  `e->fF4[k] = *pa; e->f134[k] = *pb;` gives the original's index-first address and the late
+  second load; an address accessor gives base-first, a direct store loses the u16 re-mask.
+- *`mula` order*: MWCC computes the second product of `x * y + z * w` first (`mula z, w`).
+- *A clamp in one saved register*: an int local for the id and `fr = fr < lim ? fr : lim`
+  (func_001E9A80, +11 points over `if (fr >= lim) fr = lim` with a u16 id).
+- *A stack argument inside another local*: sp+0xB0 within the 0x40 probe at sp+0x80 is the
+  probe's field (E2Gnd.f30), not a third local.
 
 ## What remains
 
+- Step 3 not reached: 0x161920, 0x148F30, 0x1E9420; step 4: 0x25F040, 0x2F9D10, 0x2ED2E0.
+- tu_00147B30 func_0014DDB0 and func_0014DBB0 share residuals (the `sltu t7` upper bound, the
+  w / cnt / type registers) and must enter the build together (jump tables in a row).
 - tu_0025CDA0: parked 0x25D030 (95.5%), 0x25D480 (88.3%), 0x25FFA0 (71.8%), 0x25ED70 (58.0%);
   0x25F040 (0xE70) untried - its two jump tables 0x38BC00-0x38BC40 can join the range when it is C.
 
 ## For the next review
 
+- func_001E9A80's range test (`addiu -61; sltiu at, 3` with -61 held in s1 in the first loop)
+  was not reached by any spelling - maybe a macro or an inline returning the test; worth one
+  pass of forms on its own.
 - The sixteen "kept global" functions are linkage evidence: in tu_001A1EB0 the four helpers
   func_001A2790 / 27E0 / 4990 / 4A30 turn the parked 0x1A4F70 / 0x1A50E0 to ~20% when static, so
   those parked attempts depend on global callees - consistent with the original.

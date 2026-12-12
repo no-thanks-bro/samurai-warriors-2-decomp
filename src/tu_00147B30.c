@@ -1087,6 +1087,7 @@ void func_0014DD70(T147Inst2 *p, T147Anm *a, f32 t) {
     func_0014DBB0(p, a, 0, T147_MDL(p)->f24, t);
 }
 
+/* func_0014DDB0: NON-MATCHING (batch 177: 78.3%, the wrap compare and registers as in func_0014DBB0), best attempt in nonmatching/tu_00147B30/func_0014DDB0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_0014DDB0);
 
 /* bone group k at time t from the blend table k of o: 3-byte entries (value, weight * 127,

@@ -5168,6 +5168,20 @@ docs/notes/batch174.md and batch173.md)**
   order (all 24), volatile, `register`, inlines and the pragma sweep had not moved it. Try this
   when a parked function's only miss is a permutation of s-registers and it starts with `p =
   s->field`.
+- *Two values stored through pointer parameters of an inline* (tu_001E2F60 func_001E4C10, 99.7%
+  -> MATCH): the original forms `&e->fF4[k]` index-first (`addu a0, k*2, e`) and loads the
+  second value after it. An accessor inline returning the address gives base-first; the direct
+  `e->fF4[k] = a` loses the u16 re-mask. `static inline void f(E2Ev *e, u16 k, u16 *pa, u16 *pb)
+  { e->fF4[k] = *pa; e->f134[k] = *pb; }` called as `f(e, k, &a, &b)` (or with `a` by value,
+  `&b`) gives both.
+- *`mula` order of a two-product sum*: MWCC puts the second product into `mula` first - write
+  `v * (1.0f - w) + v1 * w` for the original's `mula v1, w; madd v, 1-w` (func_0014DDB0, parked).
+- *A clamp that reuses one saved register* (func_001E9A80, parked 85.2%): an int `a =
+  E2_SET->f18[k]; ...; fr = fr < lim ? fr : lim` (ternary into the call's result) keeps one s
+  register as the original; `if (fr >= lim) fr = lim` with a u16 `a` takes two (+11 points).
+- *A probe struct's field passed as a separate pointer*: a stack argument at `sp + 0xB0` inside a
+  0x40 local at `sp + 0x80` is a field of that local (E2Gnd.f30, the ground normal), not a third
+  local - the frame size and the extra local's place tell.
 
 ## 7. VU0 functions: `include/vu0.h`
 

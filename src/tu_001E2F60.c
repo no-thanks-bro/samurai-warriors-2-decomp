@@ -124,8 +124,10 @@ typedef struct {
     u8 pad00[0x68];
     u32 f68;            /* 0x68 */
     u32 f6C;            /* 0x6C one bit per model */
-    void *f70[1];       /* 0x70 */
-    u8 pad74[0x174 - 0x74];
+    void *f70[32];      /* 0x70 per model (func_001E6390) */
+    u32 fF0;            /* 0xF0 one bit per model (func_001E4C10) */
+    u16 fF4[32];        /* 0xF4 per model (func_001E4C10) */
+    u16 f134[32];       /* 0x134 per model (func_001E4C10) */
 } E2Ev;
 
 /* D_0039C5D8[side][4]: a horse slot (0x18) */
@@ -193,9 +195,11 @@ typedef struct {
     u8 pad000[4];
     int f4;             /* 0x04 nonzero = set up */
     u8 pad008[8];
-    u8 o10[0xA0];       /* 0x10 */
+    u8 o10[0xA];        /* 0x10 the motion object (func_00148340 / func_002F3B40) */
+    u16 f1A;            /* 0x1A its frame count (func_001E9A80) */
+    u8 pad1C[0x94];
     Model m[2];         /* 0xB0, 0xE0 */
-    u8 pad110[0x40];
+    f32 m110[4][4];     /* 0x110 a matrix (func_001E4C10 points a model's f0C at it) */
 } E2Res;
 
 /* SecretsScene.c's HitObj (the ground probe of func_001FA780, 0x40) */
@@ -205,7 +209,8 @@ typedef struct {
     f32 h;              /* 0x10 the ground height */
     u8 pad14[9];
     u8 f1D;             /* 0x1D */
-    u8 pad1E[0x22];
+    u8 pad1E[0x12];
+    QVec f30;           /* 0x30 the ground normal (func_001E9A80) */
 } E2Gnd;
 
 /* ---- data (all extern) ---- */
@@ -426,6 +431,26 @@ static inline void e2_mload(u16 k, u32 *p) {
     func_00147B70(o);
     func_00147B90(p + 1, o);
     E2_SET->f10[k] = 0;
+}
+
+/* func_001E4C10's accessors: each takes the model index as a u16 parameter, so the index is
+   read (and re-masked) before the side's record - the original's load order */
+static inline E2Mi *e2_mi(u16 k) {
+    return E2_SET->f00[k];
+}
+static inline void e2_res(u16 k) {
+    E2_SET->f0C[k] = (u32)D_0051F8A0[E2_SET->f18[k]].m110;
+}
+static inline u32 e2_lnk(u16 k) {
+    return (1 << k) & E2_EV->f68;
+}
+static inline u16 e2_lk(u16 k, int i) {
+    return E2_SET->f30[k][i];
+}
+/* the two values read through pointers: b is loaded after the store address is formed */
+static inline void e2_evset(E2Ev *e, u16 k, u16 *pa, u16 *pb) {
+    e->fF4[k] = *pa;
+    e->f134[k] = *pb;
 }
 
 /* GS packet writes through the scratchpad pointer SPR 0x158 (as src/StgTexture.c) */
@@ -710,7 +735,7 @@ static int func_001E42A0(u16 id) {
 }
 
 //@ func_001E4310 0x1E4310
-static u8 func_001E4310(int i) {
+static u16 func_001E4310(int i) {
     u16 k = func_00216B70(i);
     UBaseRec *r;
     if (k == 0x252) {
@@ -787,7 +812,56 @@ static void func_001E4920(E2Mi *m, QVec *v, int k) {
     func_001435A8(b->l1, &c1, &f, &h, &q);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4C10);
+/* command: model k's matrix from (x, z, angle) and the event's own turn / offset (s->f2C /
+   s->f30), also for its four linked models; outside the side models (flag 0x10 clear) the
+   two further arguments are only recorded in the event record */
+//@ func_001E4C10 0x1E4C10
+void func_001E4C10(E2Scr *s) {
+    u16 k;
+    u16 a;
+    u16 b;
+    f32 r;
+    QVec v;
+    f32 m[4][4];
+    e2_arg(s, &k);
+    e2_arg(s, &a);
+    e2_arg(s, &b);
+    if (!(s->f00 & 0x10)) {
+        E2Ev *e = E2_EV;
+        u32 bit = 1 << k;
+        if (!(bit & e->fF0)) {
+            e->fF0 |= bit;
+            e2_evset(e, k, &a, &b);
+        }
+        return;
+    }
+    e2_arg(s, &v.x);
+    e2_arg(s, &v.z);
+    v.y = 0.0f;
+    v.w = 1.0f;
+    e2_arg(s, &r);
+    if (e2_valid(k)) {
+        E2Mi *mi = e2_mi(k);
+        int i;
+        vu0UnitMatrix(m);
+        vu0Micro70(m, m, r);
+        vu0TransMatrix(m, m, &v);
+        vu0Micro70(m, m, s->f2C);
+        vu0TransMatrix(m, m, &s->f30);
+        vu0CopyMatrix(mi->m1A0, m);
+        e2_res(k);
+        e2_bit(k, 2, 1);
+        if (e2_lnk(k)) {
+            for (i = 0; i < 4; i++) {
+                u16 j = e2_lk(k, i);
+                if (e2_valid(j)) {
+                    vu0CopyMatrix(e2_mi(j)->m1A0, m);
+                    e2_res(j);
+                }
+            }
+        }
+    }
+}
 
 //@ func_001E5160 0x1E5160
 void func_001E5160(E2Scr *s) {
@@ -1324,6 +1398,7 @@ void func_001E8B70(void) {
     vu0Normalize(&D_00582660, &D_00582660);
 }
 
+/* func_001E8BE0: NON-MATCHING (batch 177: 48.9%, the zero init of n and the side index kept across loops), best attempt in nonmatching/tu_001E2F60/func_001E8BE0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E8BE0);
 
 //@ func_001E91C0 0x1E91C0
@@ -1361,6 +1436,7 @@ void func_001E9210(void *s) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9420);
 
+/* func_001E9A80: NON-MATCHING (batch 177: 85.2%, the id range test, the loop count reused), best attempt in nonmatching/tu_001E2F60/func_001E9A80.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9A80);
 
 /* the side's models off: clear the "used" bit and the f1E8 / f160 word of every model and of
