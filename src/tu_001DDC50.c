@@ -80,7 +80,7 @@ int func_001E13B0(TdcSide *s, f32 *dt);     /* tu_001DEA00 (asm) */
 void func_001E1490(TdcSide *s, int k);      /* tu_001DEA00 (asm) */
 
 /* this unit */
-void func_001DE860(void);
+static void func_001DE860(void);
 
 /* ---- helpers ---- */
 
@@ -159,7 +159,7 @@ void func_001DDC50(int a) {
    `D_00581DA0[k].f4C` folds it into the %lo, a TdcSide pointer local moves the address
    computation */
 //@ func_001DDD50 0x1ddd50
-void func_001DDD50(void) {
+static void func_001DDD50(void) {
     func_002BB9E0();
     func_001CF060(1);
     func_002177A0();
@@ -196,7 +196,7 @@ void func_001DDD50(void) {
 }
 
 //@ func_001DDF60 0x1DDF60
-void func_001DDF60(void) {
+static void func_001DDF60(void) {
     int two = D_0058D678[0] != EV_NUM;
     if (func_00216A80() || func_00216AB0()) {
         func_001020B0();
@@ -228,7 +228,7 @@ void func_001DDF60(void) {
 }
 
 //@ func_001DE0A0 0x1de0a0
-int func_001DE0A0(f32 dt) {
+static int func_001DE0A0(f32 dt) {
     u8 *b1 = &D_0043FBEC.f18;
     int busy;
     TdcSide *r;
@@ -278,7 +278,7 @@ int func_001DE0A0(f32 dt) {
 }
 
 //@ func_001DE500 0x1DE500
-void func_001DE500(void) {
+static void func_001DE500(void) {
     TDC_SIDE(0);
     func_001E1350(&D_00581DA0[0]);
     if (D_0058D678[0] != EV_NUM) {
@@ -290,7 +290,7 @@ void func_001DE500(void) {
 }
 
 //@ func_001DE570 0x1DE570
-void func_001DE570(void) {
+static void func_001DE570(void) {
     if (D_0058D678[0] != EV_NUM) {
         TDC_SIDE(0);
         func_001E1490(&D_00581DA0[0], 1);
@@ -348,7 +348,7 @@ void func_001DE780(void) {
 }
 
 //@ func_001DE860 0x1DE860
-void func_001DE860(void) {
+static void func_001DE860(void) {
     D_0039C5AC = 0.0f;
     D_0039C5A8 = 0.0f;
     D_0039C5A0 = 1;

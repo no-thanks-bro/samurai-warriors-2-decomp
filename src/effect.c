@@ -384,7 +384,7 @@ static void func_001C6780(void) {
 INCLUDE_ASM("asm/nonmatchings/effect", func_001C6870);
 
 //@ func_001C6AB0 0x1c6ab0
-void func_001C6AB0(void) {
+static void func_001C6AB0(void) {
     func_0034A9B0();
     func_00210E40();
     func_00222F60();
@@ -3507,7 +3507,7 @@ static void func_001D0280(void) {
 }
 
 //@ func_001D02B0 0x1d02b0
-void func_001D02B0(void) {
+static void func_001D02B0(void) {
     FxGrp *const g = &D_0057EA50[3];
     u32 *p = SPR(u32 *, 0x158);
     FxN2 *b;

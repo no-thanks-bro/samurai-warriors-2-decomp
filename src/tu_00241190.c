@@ -58,7 +58,7 @@ void func_0033B430(T2411E *e, int k);               /* tu_0033AAC0 (asm); tu_002
 
 /* ---- this unit ---- */
 
-void func_00241190(T2411E *e);
+static void func_00241190(T2411E *e);
 void func_00241300(T2411E *e);
 
 /* ---- helpers (tu_002413E0.c's forms) ---- */
@@ -80,7 +80,7 @@ static inline int t2411_chance(u32 n) {
 /* ---- functions ---- */
 
 //@ func_00241190 0x241190
-void func_00241190(T2411E *e) {
+static void func_00241190(T2411E *e) {
     f32 f;
     u8 *p;
     if (func_00242860(e, &f)) {

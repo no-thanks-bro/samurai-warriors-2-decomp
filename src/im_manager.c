@@ -588,7 +588,7 @@ static void func_00225480(void *a, f32 *out, Rec *r) {
 /* a fan of 5 triangles: centre (cx, cy) with colour (r, g, b, 128 * alpha), rim point
    (x, y) rotated 5 times by a / 5 about the centre, rim alpha 0 (GS words p[3..16]) */
 //@ func_002254F0 0x2254f0
-void func_002254F0(u64 *p, int z, int r, int g, int b, f32 cx, f32 cy, f32 x, f32 y, f32 a, f32 alpha) {
+static void func_002254F0(u64 *p, int z, int r, int g, int b, f32 cx, f32 cy, f32 x, f32 y, f32 a, f32 alpha) {
     f32 px;
     f32 py;
     ImIVec iv;

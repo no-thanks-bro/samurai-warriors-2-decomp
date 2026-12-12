@@ -101,26 +101,26 @@ void func_00278750(T2F5E *e, int k);                /* tu_00277F50 */
 
 /* ---- this unit ---- */
 
-void func_002F5C40(T2F5E *e);
+static void func_002F5C40(T2F5E *e);
 void func_002F5DA0(T2F5E *e);
 void func_002F5E40(T2F5E *e);
-void func_002F5FF0(T2F5E *e);
+static void func_002F5FF0(T2F5E *e);
 void func_002F6170(T2F5E *e, int n);
-int func_002F62F0(T2F5E *e);
+static int func_002F62F0(T2F5E *e);
 void func_002F63A0(T2F5E *e, int b);
-int func_002F6430(T2F5E *e, int a, int b);
-void func_002F6540(T2F5E *e);
-int func_002F6680(T2F5E *e);
-void func_002F6840(T2F5E *e);
-void func_002F6AC0(T2F5E *e);
-int func_002F6AE0(T2F5E *e);
+static int func_002F6430(T2F5E *e, int a, int b);
+static void func_002F6540(T2F5E *e);
+static int func_002F6680(T2F5E *e);
+static void func_002F6840(T2F5E *e);
+static void func_002F6AC0(T2F5E *e);
+static int func_002F6AE0(T2F5E *e);
 void func_002F6B50(T2F5E *e);
-void func_002F6BF0(T2F5E *e, u8 *p);
-void func_002F6C90(T2F5E *e);
+static void func_002F6BF0(T2F5E *e, u8 *p);
+static void func_002F6C90(T2F5E *e);
 void func_002F7010(T2F5E *e);
-void func_002F70B0(T2F5E *e);
+static void func_002F70B0(T2F5E *e);
 void func_002F7210(T2F5E *e, int b);
-void func_002F72A0(T2F5E *e);
+static void func_002F72A0(T2F5E *e);
 void func_002F7520(T2F5E *e);
 
 /* ---- helpers (tu_002413E0.c's forms) ---- */
@@ -174,7 +174,7 @@ static inline int t2f5_act8(Act *a) {
 /* ---- functions ---- */
 
 //@ func_002F5C40 0x2f5c40
-void func_002F5C40(T2F5E *e) {
+static void func_002F5C40(T2F5E *e) {
     f32 f;
     u8 *p;
     if (func_002F6680(e)) {
@@ -242,7 +242,7 @@ void func_002F5E40(T2F5E *e) {
 }
 
 //@ func_002F5FF0 0x2f5ff0
-void func_002F5FF0(T2F5E *e) {
+static void func_002F5FF0(T2F5E *e) {
     u8 *p = func_001F96F0(e);
     /* the chance in a local: read once before the loop (p[4] in the loop is reloaded after
        each seed store) */
@@ -297,7 +297,7 @@ void func_002F6170(T2F5E *e, int n) {
 }
 
 //@ func_002F62F0 0x2f62f0
-int func_002F62F0(T2F5E *e) {
+static int func_002F62F0(T2F5E *e) {
     T2F5Bool has;
     u32 n;
     /* one shared `return 0` (nested ifs), and the halving in its own u32 statement (`srl`
@@ -333,14 +333,14 @@ void func_002F63A0(T2F5E *e, int b) {
 }
 
 //@ func_002F6430 0x2f6430
-int func_002F6430(T2F5E *e, int a, int b) {
+static int func_002F6430(T2F5E *e, int a, int b) {
     u8 *p = func_001F96F0(e);
     f32 f = 1.0f + 0.01f * (50.0f - 100.0f * a / b);
     return t2f5_chance((int)(f * (0.5f * p[9])));
 }
 
 //@ func_002F6540 0x2f6540
-void func_002F6540(T2F5E *e) {
+static void func_002F6540(T2F5E *e) {
     T2F5Bool has;
     const int *t;
     u32 i;
@@ -390,7 +390,7 @@ void func_002F6540(T2F5E *e) {
 }
 
 //@ func_002F6680 0x2f6680
-int func_002F6680(T2F5E *e) {
+static int func_002F6680(T2F5E *e) {
     Chara *c;
     T2F5Life *s;
     T2F5Bool has;
@@ -431,7 +431,7 @@ int func_002F6680(T2F5E *e) {
 }
 
 //@ func_002F6840 0x2f6840
-void func_002F6840(T2F5E *e) {
+static void func_002F6840(T2F5E *e) {
     f32 f;
     u8 *p;
     if (func_002F6680(e)) {
@@ -474,12 +474,12 @@ void func_002F6840(T2F5E *e) {
 }
 
 //@ func_002F6AC0 0x2f6ac0
-void func_002F6AC0(T2F5E *e) {
+static void func_002F6AC0(T2F5E *e) {
     func_00210220(e);
 }
 
 //@ func_002F6AE0 0x2f6ae0
-int func_002F6AE0(T2F5E *e) {
+static int func_002F6AE0(T2F5E *e) {
     T2F5Bool has;
     func_002F6540(e);
     has = e->f08 != NULL;
@@ -513,7 +513,7 @@ void func_002F6B50(T2F5E *e) {
 }
 
 //@ func_002F6BF0 0x2f6bf0
-void func_002F6BF0(T2F5E *e, u8 *p) {
+static void func_002F6BF0(T2F5E *e, u8 *p) {
     u32 r;
     int c;
     t2f5_state(e, 2);
@@ -525,7 +525,7 @@ void func_002F6BF0(T2F5E *e, u8 *p) {
 }
 
 //@ func_002F6C90 0x2f6c90
-void func_002F6C90(T2F5E *e) {
+static void func_002F6C90(T2F5E *e) {
     f32 f;
     u8 *p;
     if (func_002F6680(e)) {
@@ -592,7 +592,7 @@ void func_002F7010(T2F5E *e) {
 }
 
 //@ func_002F70B0 0x2f70b0
-void func_002F70B0(T2F5E *e) {
+static void func_002F70B0(T2F5E *e) {
     u8 *p = func_001F96F0(e);
     u32 c;
     u32 i;
@@ -647,7 +647,7 @@ void func_002F7210(T2F5E *e, int b) {
 }
 
 //@ func_002F72A0 0x2f72a0
-void func_002F72A0(T2F5E *e) {
+static void func_002F72A0(T2F5E *e) {
     f32 f;
     u8 *p;
     if (func_002F6680(e)) {

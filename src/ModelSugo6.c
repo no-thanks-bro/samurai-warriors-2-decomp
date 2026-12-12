@@ -129,25 +129,25 @@ extern u8 D_005C127F[];          /* .bss byte (lui-addressed), 1 = 0x50 objects 
 extern f32 D_0036D730[3][4];     /* .data light tables passed to func_00149960 */
 extern f32 D_0036D760[3][4];
 extern f32 D_0036D790[4];
-int func_002E6190(QVec *pos);
+static int func_002E6190(QVec *pos);
 void func_002EC250(SgObjB *p);
 void func_002EC2D0(SgObjB *p, int a, int b, int c);
 extern f32 D_0036D7A0[4];        /* .data, third argument of func_0014FF00 */
 extern f32 D_0036D7B0[4];
 void func_002E72F0(int i, int *t0, int *t1);
 void func_002E8170(int a, int b);
-void func_002E8570(void);
-void func_002E88B0(void);
+static void func_002E8570(void);
+static void func_002E88B0(void);
 void func_002E6990(int i);
 extern u8 D_005C127A[];          /* .bss u8[4]: player order (?) */
 extern u8 D_005C127E[];          /* .bss byte: current turn index into D_005C127A (?) */
-void func_002E9060(void);
+static void func_002E9060(void);
 void func_002E9350(void);
 #define PKT_SP SPR(u32 *, 0x158)       /* scratchpad GS packet pointer (as Bullet.c) */
 #define PKT32(v) (*PKT_SP++ = (v))
 void func_00104DB0(void *p, int c, int n);
-void func_002E7D30(SgObjB *p, f32 t);
-void func_002E9080(int k, u8 c);
+static void func_002E7D30(SgObjB *p, f32 t);
+static void func_002E9080(int k, u8 c);
 void func_002EC550(SgObjB *p);
 void func_002EC600(SgObjB *p);
 void func_002EC9A0(SgObjB *p);
@@ -186,7 +186,7 @@ static inline int sg_clip_out(QVec *v) {
 }
 
 //@ func_002E6190 0x2E6190
-int func_002E6190(QVec *pos) {
+static int func_002E6190(QVec *pos) {
     QVec v;
     vu0CopyVector(&v, pos);
     vu0ApplyMatrix(&v, (u8 *)D_0039C4C0 + 0xC0, &v);
@@ -203,13 +203,13 @@ int func_002E6190(QVec *pos) {
 }
 
 //@ func_002E6330 0x2E6330
-void func_002E6330(QVec *pos, int id) {
+static void func_002E6330(QVec *pos, int id) {
     SPR(int, 0xD60) = 0;
     func_001CE720(id, pos, 0, 0);
 }
 
 //@ func_002E6370 0x2E6370
-void func_002E6370(int i, int type) {
+static void func_002E6370(int i, int type) {
     SgObjA *p;
     D_005C5C30.a[i] = func_00102D80(0x10, 0x1E0);
     p = D_005C5C30.a[i];
@@ -246,7 +246,7 @@ void func_002E6370(int i, int type) {
 }
 
 //@ func_002E6460 0x2E6460
-void func_002E6460(int i) {
+static void func_002E6460(int i) {
     SgObjA *p = D_005C5C30.a[i];
     func_0014FD20(&p->m);
     func_00102E90(p);
@@ -322,7 +322,7 @@ static f32 func_002E6690(f32 a) {
    func_002E6540's parameter order: `(f32 *p, f32 a)` - the pointer argument is evaluated
    first, so a0 is overwritten before the float load (batch 103). */
 //@ func_002E67E0 0x2E67E0
-void func_002E67E0(SgObjA *p) {
+static void func_002E67E0(SgObjA *p) {
     if (!func_002E6540(&p->f190.x, p->f1C0.x)) {
         p->f190.x = func_002E6690(p->f1C0.x);
     }
@@ -339,7 +339,7 @@ void func_002E67E0(SgObjA *p) {
 INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E6990);
 
 //@ func_002E6EA0 0x2E6EA0
-void func_002E6EA0(int i) {
+static void func_002E6EA0(int i) {
     SgObjA *p = D_005C5C30.a[i];
     if (p->f1D4) {
         func_002E9080(D_0038EFF0[p->m.f167][1], p->m.f166);
@@ -377,7 +377,7 @@ void func_002E7080(int i, int k) {
 }
 
 //@ func_002E70D0 0x2E70D0
-void func_002E70D0(void) {
+static void func_002E70D0(void) {
     QVec d;
     QVec m;
     f32 r;
@@ -508,7 +508,7 @@ void func_002E72F0(int i, int *t0, int *t1) {
 #pragma pop
 
 //@ func_002E7580 0x2E7580
-void func_002E7580(int i, int t0, int t1, int c) {
+static void func_002E7580(int i, int t0, int t1, int c) {
     SgObjC *p;
     D_005C5C30.c[i] = func_00102D80(0x10, 0x300);
     p = D_005C5C30.c[i];
@@ -535,7 +535,7 @@ void func_002E7580(int i, int t0, int t1, int c) {
 }
 
 //@ func_002E7690 0x2E7690
-void func_002E7690(int i) {
+static void func_002E7690(int i) {
     SgObjC *p = D_005C5C30.c[i];
     func_0014FD20(&p->m[1]);
     func_0014FD20(&p->m[0]);
@@ -584,7 +584,7 @@ void func_002E76F0(int i) {
 //@ func_002E78E0 0x2E78E0
 #pragma push
 #pragma opt_rebuildconditionals off
-void func_002E78E0(void) {
+static void func_002E78E0(void) {
     int i;
     SgObjC *p;
     for (i = 0; (D_005C127F[0] == 1 ? 0x50 : 0x39) > i; i++) {
@@ -600,7 +600,7 @@ void func_002E78E0(void) {
 //@ func_002E79A0 0x2E79A0
 #pragma push
 #pragma opt_rebuildconditionals off
-void func_002E79A0(void) {
+static void func_002E79A0(void) {
     int i;
     SgObjC *p;
     for (i = 0; (D_005C127F[0] == 1 ? 0x50 : 0x39) > i; i++) {
@@ -646,7 +646,7 @@ void func_002E7B50(int i, int id, QVec *ofs) {
 }
 
 //@ func_002E7BC0 0x2E7BC0
-void func_002E7BC0(int i) {
+static void func_002E7BC0(int i) {
     SgObjB *p;
     int j;
     D_005C5C30.b[i] = func_00102D80(0x10, 0x2A0);
@@ -674,7 +674,7 @@ void func_002E7BC0(int i) {
 }
 
 //@ func_002E7CE0 0x2E7CE0
-void func_002E7CE0(int i) {
+static void func_002E7CE0(int i) {
     SgObjB *p = D_005C5C30.b[i];
     func_002EC550(p);
     func_00102E90(p);
@@ -706,7 +706,7 @@ f32 func_002ECB40(SgObjB *p);
 void func_002ECBD0(SgObjB *p, SgMot *m, f32 t);
 
 //@ func_002E7D30 0x2E7D30
-void func_002E7D30(SgObjB *p, f32 t) {
+static void func_002E7D30(SgObjB *p, f32 t) {
     SgMot *m;
     f32 r;
     m = func_002ECA60(p, 0);
@@ -737,7 +737,7 @@ void func_002E7D30(SgObjB *p, f32 t) {
 }
 
 //@ func_002E7ED0 0x2E7ED0
-void func_002E7ED0(int i, f32 t) {
+static void func_002E7ED0(int i, f32 t) {
     SgObjB *p = D_005C5C30.b[i];
     func_002E7D30(p, t); /* t (f12) passed through untouched */
     vu0CopyVector(&p->f60, &p->pos);
@@ -745,12 +745,12 @@ void func_002E7ED0(int i, f32 t) {
 }
 
 //@ func_002E7F30 0x2E7F30
-void func_002E7F30(int i) {
+static void func_002E7F30(int i) {
     func_002EC600(D_005C5C30.b[i]);
 }
 
 //@ func_002E7F60 0x2E7F60
-void func_002E7F60(int i) {
+static void func_002E7F60(int i) {
     SgObjB *p = D_005C5C30.b[i];
     if (p->f290) {
         func_002EC9A0(p);
@@ -758,7 +758,7 @@ void func_002E7F60(int i) {
 }
 
 //@ func_002E7FA0 0x2E7FA0
-void func_002E7FA0(int i, int id, QVec *ofs) {
+static void func_002E7FA0(int i, int id, QVec *ofs) {
     QVec v;
     SgObjB *p = D_005C5C30.b[i];
     if (ofs == NULL) {
@@ -775,7 +775,7 @@ void func_002E8010(int j, int id, QVec *ofs) {
 }
 
 //@ func_002E8050 0x2E8050
-void func_002E8050(int a, int b, int type, int c) {
+static void func_002E8050(int a, int b, int type, int c) {
     SgObjD *p;
     D_005C5C30.d[a][b] = func_00102D80(0x10, 0x190);
     p = D_005C5C30.d[a][b];
@@ -794,7 +794,7 @@ void func_002E8050(int a, int b, int type, int c) {
 }
 
 //@ func_002E8110 0x2E8110
-void func_002E8110(int a, int b) {
+static void func_002E8110(int a, int b) {
     SgObjD *p = D_005C5C30.d[a][b];
     func_0014FD20(&p->m);
     func_00102E90(p);
@@ -816,7 +816,7 @@ void func_002E8170(int a, int b) {
     vu0MulMatrix(p->m.m120, SPR_MAT, m);
 }
 //@ func_002E8280 0x2E8280
-void func_002E8280(void) {
+static void func_002E8280(void) {
     int j, b, f;
     SgObjD *p;
     for (b = 0; b < 3; b++) {
@@ -852,7 +852,7 @@ void func_002E83A0(int a, int b, int id, QVec *ofs) {
 }
 
 //@ func_002E8420 0x2E8420
-void func_002E8420(int type, int c) {
+static void func_002E8420(int type, int c) {
     SgObjE *e;
     int j;
     D_005C5C30.e = func_00102D80(0x10, 0x5E0);
@@ -871,7 +871,7 @@ void func_002E8420(int type, int c) {
 }
 
 //@ func_002E8500 0x2E8500
-void func_002E8500(void) {
+static void func_002E8500(void) {
     int j;
     SgObjE *e = D_005C5C30.e;
     for (j = 0; j < 4; j++) {
@@ -885,7 +885,7 @@ void func_002E8500(void) {
 extern f32 D_0038F020[8][3];
 
 //@ func_002E8570 0x2E8570
-void func_002E8570(void) {
+static void func_002E8570(void) {
     QVec m[4];
     QVec r;
     QVec v;
@@ -909,7 +909,7 @@ void func_002E8570(void) {
     }
 }
 //@ func_002E86D0 0x2E86D0
-void func_002E86D0(void) {
+static void func_002E86D0(void) {
     int j;
     SgObjE *e = D_005C5C30.e;
     for (j = 0; j < 4; j++) {
@@ -938,7 +938,7 @@ void func_002E87B0(int c) {
 }
 
 //@ func_002E87D0 0x2E87D0
-void func_002E87D0(int type, int c) {
+static void func_002E87D0(int type, int c) {
     SgObjD *p;
     D_005C5C30.f = func_00102D80(0x10, 0x190);
     p = D_005C5C30.f;
@@ -957,7 +957,7 @@ void func_002E87D0(int type, int c) {
 }
 
 //@ func_002E8870 0x2E8870
-void func_002E8870(void) {
+static void func_002E8870(void) {
     SgObjD *p = D_005C5C30.f;
     func_0014FD20(&p->m);
     func_00102E90(p);
@@ -965,7 +965,7 @@ void func_002E8870(void) {
 }
 
 //@ func_002E88B0 0x2E88B0
-void func_002E88B0(void) {
+static void func_002E88B0(void) {
     QVec m[4];
     QVec v;
     SgObjD *p = D_005C5C30.f;
@@ -979,7 +979,7 @@ void func_002E88B0(void) {
 }
 
 //@ func_002E8A30 0x2E8A30
-void func_002E8A30(void) {
+static void func_002E8A30(void) {
     SgObjD *p = D_005C5C30.f;
     func_002E9080(D_0038EFF0[p->m.f167][1], p->m.f166);
     func_0014FD40(&p->m);
@@ -1120,13 +1120,13 @@ void func_002E8EB0(void) {
 }
 
 //@ func_002E9060 0x2E9060
-void func_002E9060(void) {
+static void func_002E9060(void) {
     D_005C5C30.texk = 0x27;
     D_005C5C30.texc = 0xFF;
 }
 
 //@ func_002E9080 0x2E9080
-void func_002E9080(int k, u8 c) {
+static void func_002E9080(int k, u8 c) {
     SgBlk *const b = &D_005C5C30; /* declared first; the first reads stay folded %lo loads */
     SgTex *t = D_005C5C30.tex;
     SgTexEnt *e = (SgTexEnt *)(t + 1); /* entry table right after the 0x10-byte header */

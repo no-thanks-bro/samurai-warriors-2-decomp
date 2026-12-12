@@ -1312,7 +1312,7 @@ static inline f32 jump_v(Gnd *g, Obj4F5940 *r) {
 }
 /* gravity / landing step: f12 = dt, f13 = gravity; 1 = landed */
 //@ func_00155830 0x155830
-int func_00155830(Chara *o, f32 dt, f32 g) {
+static int func_00155830(Chara *o, f32 dt, f32 g) {
     Vec tmp;
     Vec p;
     Vec w;
@@ -1644,7 +1644,7 @@ inline void set_b9C_2(Chara *c, int v) {
     c->m.b9C_2 = v;
 }
 //@ func_00157F00 0x157f00
-void func_00157F00(Chara *o, int a1, int a2) {
+static void func_00157F00(Chara *o, int a1, int a2) {
     Mov *mv = &o->m;
     func_001529E0(o, a1);
     if (a1 == 3) {

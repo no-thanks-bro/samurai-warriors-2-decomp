@@ -724,6 +724,11 @@ two reads in the original and use this table:
 - *Compare of two loaded bytes with swapped `bne` operands* (loads already in the right order):
   read the second operand into a local first: `u8 a = p->f154; if (o->f154 == a) return 0;`
   (MotionManager 0x171540 / 0x1713B0 / 0x171650; batch 13).
+  Also when the other operand is computed, not loaded: StateShop 0x2DEA60 (batch 185) had
+  `bne a1(count + 1), v1(f8)` for `if (it[k - 1].f8 == SHOP_CNT(i) + 1 && ...)` in every spelling
+  of the compare (swapped, `!=`, casts, if / else if, one `||`); a block local
+  `{ int c = it[k - 1].f8; if (c == SHOP_CNT(i) + 1 && ...) }` gave the original's `bne v1, a1`
+  (the count in a local instead made no change).
 - *`i++` in the delay slot of the loop's last call*: put the call into the for-increment after
   `i++`: `for (i = 0, e = q->e; i < n; i++, e = func_002082B0(e))` (also sets `e` after the
   loop guard, in the `beqz` delay slot); tu_00332E20 0x3337C0.

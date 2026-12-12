@@ -491,7 +491,7 @@ static inline void sh_mode_step(void) {
 }
 
 //@ func_002DD770 0x2dd770
-int func_002DD770(void) {
+static int func_002DD770(void) {
     u8 b240[0x100];
     u8 b140[0x100];
     u8 b40[0x100];
@@ -935,8 +935,164 @@ static void func_002DEA30(ShopItem *a, ShopItem *b) {
     a->fC = b->fC;
 }
 
-/* func_002DEA60: NON-MATCHING (92.8% with func_002DEA30 static (batch 90: ShopId / ShopRow enum counters, no pragma; left: a `b` to the next instruction with the increment in its delay slot, colouring)), best attempt in nonmatching/StateShop/func_002DEA60.c */
-INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DEA60);
+/* func_002DEA60 (batch 90 -> 184 -> 185): player p's buy grid D.item[p][4][5] - all 0x28, the
+   three special items 9 / 0x13 / 0x25 when their flag bit is set and the character's count byte
+   fC5[id] is 3, then each item id whose row T8->r[i].f0 < 4 and count < 3 inserted by (count + 1,
+   id) (a 25% roll for kinds that do not fit the character, a random slot dropped when the row is
+   full); the rows' counts into D.f7A0[p][], the "new" marks. What it took: enum counters for the
+   two loops that keep their constant-init guard (ShopId i, ShopRow r; batch 90), the full-row
+   branch with `k = cnt[row]` in an else (batch 184), and (batch 185) the item's f8 read into a
+   block local for the equality test, `int c = ...f8; if (c == SHOP_CNT(i) + 1 && ...)` - with the
+   member in the compare the `bne` operands came out swapped (99.8%; guide §6 "Compare of two
+   loaded bytes with swapped `bne` operands"). */
+typedef struct { u8 f0; u8 f1; u8 pad2[6]; } ShopDef8;
+typedef struct { u8 pad[0x1B9C]; ShopDef8 r[1]; } ShopTbl8;
+#define T8 ((ShopTbl8 *)D_00378680)
+typedef struct { u8 f0; u8 pad1[0x1F]; } ShopDef32;
+typedef struct { u8 pad[0x1550]; ShopDef32 r[1]; } ShopTbl32;
+#define T32 ((ShopTbl32 *)D_00378680)
+#define SHOP_CNT(k) (u8)(GS->chara[GS->pl[p].chara].fC5[k] & ~0x80)
+typedef enum { SH_ID0, SH_IDS = 0x28 } ShopId;
+typedef enum { SH_ROW0, SH_ROWS = 4 } ShopRow;
+
+//@ func_002DEA60 0x2DEA60
+void func_002DEA60(int p)
+{
+    int cnt[4];
+    ShopId i;
+    int j;
+    int k;
+    int t;
+    int row;
+    ShopRow r;
+
+    for (j = 0; j < 4; j++) {
+        cnt[j] = 0;
+        for (k = 0; k < 5; k++) {
+            D.item[p][j][k].id = 0x28;
+            D.item[p][j][k].f8 = 0;
+        }
+    }
+    if (D_004E18C8[0].b7 && SHOP_CNT(9) == 3) {
+        D.item[p][0][0].id = 9;
+        D.item[p][0][0].f8 = 4;
+        cnt[0]++;
+    }
+    if (D_004E18C9[0].b0 && SHOP_CNT(0x13) == 3) {
+        D.item[p][1][0].id = 0x13;
+        D.item[p][1][0].f8 = 4;
+        cnt[1]++;
+    }
+    if (D_004E18C9[0].b1 && SHOP_CNT(0x25) == 3) {
+        D.item[p][3][0].id = 0x25;
+        D.item[p][3][0].f8 = 4;
+        cnt[3]++;
+    }
+    t = T32->r[GS->pl[p].chara].f0;
+    for (i = 0; i < 0x28; i++) {
+        row = T8->r[i].f0;
+        if (row < 4 && SHOP_CNT(i) < 3 && T8->r[i].f1 != 3) {
+            if ((t == 1 && T8->r[i].f1 == 2) || (t == 2 && T8->r[i].f1 == 1)) {
+                if (shop_rand() % 100 >= 25) {
+                    continue;
+                }
+            }
+            if (cnt[row] >= 5) {
+                k = shop_rand() % 6;
+                if (k >= 5) {
+                    continue;
+                }
+                if (D.item[p][row][k].id == 9 || D.item[p][row][k].id == 0x13 || D.item[p][row][k].id == 0x25) {
+                    continue;
+                }
+                for (; k < 4; k++) {
+                    func_002DEA30(&D.item[p][row][k], &D.item[p][row][k + 1]);
+                }
+                D.item[p][row][k].id = 0x28;
+                k = 4;
+            } else {
+                k = cnt[row];
+            }
+            for (; k > 0; k--) {
+                if (SHOP_CNT(i) + 1 > D.item[p][row][k - 1].f8) {
+                    break;
+                }
+                {
+                    int c = D.item[p][row][k - 1].f8;
+                
+                    if (c == SHOP_CNT(i) + 1 && i > D.item[p][row][k - 1].id) {
+                        break;
+                    }
+                }
+                func_002DEA30(&D.item[p][row][k], &D.item[p][row][k - 1]);
+            }
+            D.item[p][row][k].id = i;
+            D.item[p][row][k].f8 = SHOP_CNT(i) + 1;
+            cnt[row]++;
+        }
+    }
+    D.f7A0[p][0] = 0;
+    D.f7A0[p][1] = 0;
+    D.f7A0[p][2] = 0;
+    D.f7A0[p][3] = 0;
+    for (r = 0; r < 4; r++) {
+        for (k = 0; k < 5; k++) {
+            if (D.item[p][r][k].id >= 0x28) {
+                break;
+            }
+            D.f7A0[p][r]++;
+        }
+    }
+    if (D_004E18C6[0] == 3) {
+        for (j = 0; j < 4; j++) {
+            for (k = 0; k < D.f7A0[p][j]; k++) {
+                ShopItem *it = &D.item[p][j][k];
+
+                if ((it->id == 9 && it->f8 == 4) || (it->id == 0x13 && it->f8 == 4) || (it->id == 0x25 && it->f8 == 4)) {
+                    it->fC = 0;
+                } else {
+                    it->fC = 1;
+                    D.f7C4 = 1;
+                }
+            }
+        }
+        D_004E18C6[0] = 0;
+    } else {
+        u8 sum = 0;
+        u8 sel;
+        
+        for (j = 0; j < 4; j++) {
+            sum += D.f7A0[p][j];
+        }
+        if (shop_rand() % 100 < 50) {
+            sel = shop_roll(sum);
+        } else {
+            sel = 0xFF;
+        }
+        for (j = 0, sum = 0; j < 4; j++) {
+            for (k = 0; k < D.f7A0[p][j]; k++, sum++) {
+                ShopItem *it = &D.item[p][j][k];
+        
+                if ((it->id == 9 && it->f8 == 4) || (it->id == 0x13 && it->f8 == 4) || (it->id == 0x25 && it->f8 == 4)) {
+                    it->fC = 0;
+                } else if (sum == sel) {
+                    it->fC = 1;
+                    D.f7C4 = 1;
+                } else {
+                    it->fC = 0;
+                }
+            }
+        }
+        }
+    for (j = 0; j < 4; j++) {
+        for (k = 0; k < D.f7A0[p][j]; k++) {
+            if (T8->r[D.item[p][j][k].id].f1 == 3) {
+                D.f7C8 = 1;
+                break;
+            }
+        }
+    }
+}
 
 /* func_002DF380: NON-MATCHING (69.9% (loop IV colouring)), best attempt in nonmatching/StateShop/func_002DF380.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002DF380);
@@ -2467,7 +2623,7 @@ static void func_002E5BC0(void) {
 }
 
 //@ func_002E5BD0 0x2e5bd0
-void func_002E5BD0(void) {
+static void func_002E5BD0(void) {
     u64 *pk;
     func_002EED40(D.f78C, 0);
     pk = func_00106170();

@@ -39,8 +39,7 @@ void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 offset,
 /* Size in bytes of entry `idx` of archive `arc`. */
 u32 func_00102650(int arc, int idx);
 
-/* Load a file by path (same file/line convention). */
-void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line);
+/* (func_00102850, the load of a file by path, is file.c's own: static there since batch 185) */
 
 /* Read status. func_00102930 passes its argument unchanged in a0 to func_00100A00, which
  * tests it (a0 != 0 -> func_00116040(0), else func_00116040(1)) [V: asm]; callers pass 1

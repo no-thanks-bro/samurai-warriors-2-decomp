@@ -75,22 +75,22 @@ void func_00223250(T24Obj *o);                  /* tu_00221B50 (asm) */
 void func_002111B0(void *t);                    /* tu_00210B60 (asm; Weapon.c WpTrail *) */
 
 /* ---- this unit ---- */
-int func_00249960(int id, Chara *c, u8 k, T24Rec *r, int slot, u32 f, u32 m, u32 fl, int skip);
-int func_00249A30(int id, Chara *c, T24Rec *r, u32 f, u32 m, u8 k);
-void func_00249AD0(Chara *c, T24Rec *r, int slot);
-void func_00249B90(T24Rec *r);
-void func_00249BD0(T24Rec *r);
-void func_00249C10(T24Rec *r);
+static int func_00249960(int id, Chara *c, u8 k, T24Rec *r, int slot, u32 f, u32 m, u32 fl, int skip);
+static int func_00249A30(int id, Chara *c, T24Rec *r, u32 f, u32 m, u8 k);
+static void func_00249AD0(Chara *c, T24Rec *r, int slot);
+static void func_00249B90(T24Rec *r);
+static void func_00249BD0(T24Rec *r);
+static void func_00249C10(T24Rec *r);
 int func_00249D30(u8 k);
 void func_00249D60(u8 k, T24Fx *l);
-void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1);
-void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k);
-void func_00249090(Chara *c, T24Rec *r, u32 f);
-void func_002493A0(Chara *c, T24Rec *r, u32 f);
-void func_002496C0(Chara *c, T24Rec *r, u32 f);
+static void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1);
+static void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k);
+static void func_00249090(Chara *c, T24Rec *r, u32 f);
+static void func_002493A0(Chara *c, T24Rec *r, u32 f);
+static void func_002496C0(Chara *c, T24Rec *r, u32 f);
 
 //@ func_002488C0 0x2488C0
-void func_002488C0(u8 *p) {
+static void func_002488C0(u8 *p) {
     if (*p == 0x14) {
         *p = 0x12;
     } else if (*p == 0x15) {
@@ -103,7 +103,7 @@ void func_002488C0(u8 *p) {
    the bodies in source order (orig compares 0xF, 0x11, 6, 5). `t = a == 0 && b == 0; if (!t)`
    is the materialised `xor; sltiu 1` test (an `if (!(a == 0 && b == 0))` branches). */
 //@ func_00248900 0x248900
-void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1) {
+static void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1) {
     u32 fl;
     int h;
     int skip;
@@ -160,7 +160,7 @@ void func_00248900(Chara *c, T24Rec *r, u32 f, u8 k0, u8 k1) {
    order of the original's compare chain, bodies in its block order. `if (x) fl[i] = 0x200;
    else fl[i] = 0;` (the ternary gives one store after the join). */
 //@ func_00248C30 0x248c30
-void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k) {
+static void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k) {
     u32 fl[2];
     u32 i;
     int done;
@@ -262,7 +262,7 @@ void func_00248C30(Chara *c, T24Rec *r, u32 f, u8 *k) {
    third come out as copies of s-reg flA and a store), not chained after one ternary.
    Here `ok = 1;` must come first in case 2 (`two` is then stored from ok's register). */
 //@ func_00249090 0x249090
-void func_00249090(Chara *c, T24Rec *r, u32 f) {
+static void func_00249090(Chara *c, T24Rec *r, u32 f) {
     u32 m1;
     u32 m0;
     int two;
@@ -366,7 +366,7 @@ void func_00249090(Chara *c, T24Rec *r, u32 f) {
 /* the 0x33C00 group (shape: see func_00249090); in the 0x400 / 0x1000 arms `id0 = ...` after
    `idB = ...` and in the 0x20000 arm `kA = 0x14;` last place the stack stores as the original */
 //@ func_002493A0 0x2493a0
-void func_002493A0(Chara *c, T24Rec *r, u32 f) {
+static void func_002493A0(Chara *c, T24Rec *r, u32 f) {
     u32 flA;
     u32 flB;
     int sprB;
@@ -459,7 +459,7 @@ void func_002493A0(Chara *c, T24Rec *r, u32 f) {
 
 /* the 0xCC000 group (shape: see func_00249090) */
 //@ func_002496C0 0x2496c0
-void func_002496C0(Chara *c, T24Rec *r, u32 f) {
+static void func_002496C0(Chara *c, T24Rec *r, u32 f) {
     u32 flA;
     u32 flB;
     int sprB;
@@ -534,7 +534,7 @@ void func_002496C0(Chara *c, T24Rec *r, u32 f) {
 /* start (bit m set now, not before) or stop (the reverse) effect slot `slot`; 1 = changed.
    `int ret = 0;` with `ret = 1` in both arms (early `return 1`s put the 0 in the epilogue) */
 //@ func_00249960 0x249960
-int func_00249960(int id, Chara *c, u8 k, T24Rec *r, int slot, u32 f, u32 m, u32 fl, int skip) {
+static int func_00249960(int id, Chara *c, u8 k, T24Rec *r, int slot, u32 f, u32 m, u32 fl, int skip) {
     int ret = 0;
     if ((f & m) && !(r->f08 & m)) {
         if (!skip && k < 0x2E) {
@@ -554,7 +554,7 @@ int func_00249960(int id, Chara *c, u8 k, T24Rec *r, int slot, u32 f, u32 m, u32
 /* start the tu_00221B50 object (id, k) once when bit m is newly set (ret as in func_00249960;
    k is passed on unmasked: func_00223040 takes a u8) */
 //@ func_00249A30 0x249a30
-int func_00249A30(int id, Chara *c, T24Rec *r, u32 f, u32 m, u8 k) {
+static int func_00249A30(int id, Chara *c, T24Rec *r, u32 f, u32 m, u8 k) {
     u32 i;
     int ret = 0;
     int ok = 1;
@@ -577,7 +577,7 @@ int func_00249A30(int id, Chara *c, T24Rec *r, u32 f, u32 m, u8 k) {
    original's `sll; addu v1, v1, a1` operand order (`&r->f1C[slot]` and the other forms tried
    give `addu v1, a1, v1`) */
 //@ func_00249AD0 0x249ad0
-void func_00249AD0(Chara *c, T24Rec *r, int slot) {
+static void func_00249AD0(Chara *c, T24Rec *r, int slot) {
     T24Fx **p = (T24Fx **)((u8 *)r->f1C + slot * 4);
     T24Fx *e;
     if (*p != NULL) {
@@ -597,7 +597,7 @@ void func_00249AD0(Chara *c, T24Rec *r, int slot) {
 }
 
 //@ func_00249B90 0x249B90
-void func_00249B90(T24Rec *r) {
+static void func_00249B90(T24Rec *r) {
     u32 i;
     for (i = 0; i < 13; i++) {
         if (r->f1C[i] != NULL) {
@@ -608,7 +608,7 @@ void func_00249B90(T24Rec *r) {
 }
 
 //@ func_00249BD0 0x249BD0
-void func_00249BD0(T24Rec *r) {
+static void func_00249BD0(T24Rec *r) {
     u32 i;
     for (i = 0; i < 8; i++) {
         if (r->f50[i] != NULL) {
@@ -618,7 +618,7 @@ void func_00249BD0(T24Rec *r) {
 }
 
 //@ func_00249C10 0x249C10
-void func_00249C10(T24Rec *r) {
+static void func_00249C10(T24Rec *r) {
     u32 i;
     for (i = 0; i < 4; i++) {
         if (r->fC[i] != NULL) {

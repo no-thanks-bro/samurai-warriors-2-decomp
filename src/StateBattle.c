@@ -504,7 +504,7 @@ static void func_001D92C0(void) {
 }
 
 //@ func_001D9300 0x1D9300
-void func_001D9300(f32 dt) {
+static void func_001D9300(f32 dt) {
     func_0021DA50(dt);
     func_00193C00(dt);
     SPR(int, 0xD60) = 0;

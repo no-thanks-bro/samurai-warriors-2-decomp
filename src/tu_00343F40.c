@@ -112,27 +112,27 @@ void func_0031E100(void);
 
 /* ---- this unit ---- */
 
-void func_00343F40(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz);
-void func_00344200(int k);
-void func_00344250(int id, int arg);
-void func_003442D0(f32 x, f32 z);
-int func_00344370(u32 k, u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *xz, int *out, f32 *tx, f32 *tz,
+static void func_00343F40(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz);
+static void func_00344200(int k);
+static void func_00344250(int id, int arg);
+static void func_003442D0(f32 x, f32 z);
+static int func_00344370(u32 k, u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *xz, int *out, f32 *tx, f32 *tz,
                   int *tk, int flag);
-void func_00344530(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz, int *tk, int flag, int flag2);
-void func_003447B0(int a);
-void func_00344850(int a, int b, int c);
-void func_003449B0(void);
-void func_00344C00(int a, int b, int c);
-void func_00345150(void);
-void func_00345430(int a, int b, int c);
-void func_00345590(void);
-void func_003457E0(int a, int b, int c);
-void func_00345850(void);
-void func_00345B40(int p);
-void func_00345C90(int a, int b, int c);
-void func_00345D50(void);
-void func_00346020(int a, int b, int c);
-void func_00346140(void);
+static void func_00344530(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz, int *tk, int flag, int flag2);
+static void func_003447B0(int a);
+static void func_00344850(int a, int b, int c);
+static void func_003449B0(void);
+static void func_00344C00(int a, int b, int c);
+static void func_00345150(void);
+static void func_00345430(int a, int b, int c);
+static void func_00345590(void);
+static void func_003457E0(int a, int b, int c);
+static void func_00345850(void);
+static void func_00345B40(int p);
+static void func_00345C90(int a, int b, int c);
+static void func_00345D50(void);
+static void func_00346020(int a, int b, int c);
+static void func_00346140(void);
 /* func_00346390 / func_00346750: include/tu_00343F40.h */
 void func_003464E0(int p);
 void func_00346500(int p, int kind, int c, void *pos);
@@ -173,7 +173,7 @@ static inline u8 t343_used(T343Rec *r) {
 }
 
 //@ func_00343F40 0x343F40
-void func_00343F40(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz) {
+static void func_00343F40(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz) {
     /* the cast view keeps the list's address in a register */
     Sc4C794C *s = (Sc4C794C *)(u8 *)&D_004C794C;
     T343XZ p;
@@ -212,12 +212,12 @@ void func_00343F40(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz) {
 }
 
 //@ func_00344200 0x344200
-void func_00344200(int k) {
+static void func_00344200(int k) {
     func_001F6470(&D_004E5BE0.unit[((T343Rec *)D_004C794C.f4)[k].f14]);
 }
 
 //@ func_00344250 0x344250
-void func_00344250(int id, int arg) {
+static void func_00344250(int id, int arg) {
     u8 buf[0x100];
     T343Msg *const m = &D_004C90A0;
     func_0023BE00(buf, id);
@@ -230,7 +230,7 @@ void func_00344250(int id, int arg) {
 }
 
 //@ func_003442D0 0x3442D0
-void func_003442D0(f32 x, f32 z) {
+static void func_003442D0(f32 x, f32 z) {
     QVec v;
     T343XZ xz;
     int k;
@@ -249,7 +249,7 @@ void func_003442D0(f32 x, f32 z) {
 }
 
 //@ func_00344370 0x344370
-int func_00344370(u32 k, u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *xz, int *out, f32 *tx, f32 *tz,
+static int func_00344370(u32 k, u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *xz, int *out, f32 *tx, f32 *tz,
                   int *tk, int flag) {
     int r = 1;
     if (k == 0x36) {
@@ -293,7 +293,7 @@ int func_00344370(u32 k, u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *xz, int *out, 
 }
 
 //@ func_00344530 0x344530
-void func_00344530(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz, int *tk, int flag,
+static void func_00344530(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz, int *tk, int flag,
                    int flag2) {
     Sc4C794C *s = &D_004C794C;   /* spilled with sq: a pointer local */
     T343XZ xz;
@@ -329,7 +329,7 @@ void func_00344530(u32 lo1, u32 hi1, u32 lo2, u32 hi2, f32 *tx, f32 *tz, int *tk
 }
 
 //@ func_003447B0 0x3447B0
-void func_003447B0(int a) {
+static void func_003447B0(int a) {
     D_004E2F80[0] = a ? 0 : 3;
     func_0031E100();
     func_00102930(1);
@@ -342,7 +342,7 @@ void func_003447B0(int a) {
 }
 
 //@ func_00344850 0x344850
-void func_00344850(int a, int b, int c) {
+static void func_00344850(int a, int b, int c) {
     f32 tx[9] = {125.0f, 105.0f, 145.0f, 125.0f, 105.0f, 145.0f, 105.0f, 145.0f, 125.0f};
     f32 tz[9] = {545.0f, 525.0f, 525.0f, 505.0f, 545.0f, 545.0f, 505.0f, 505.0f, 525.0f};
     if (b == 0) {
@@ -356,7 +356,7 @@ void func_00344850(int a, int b, int c) {
 }
 
 //@ func_003449B0 0x3449B0
-void func_003449B0(void) {
+static void func_003449B0(void) {
     f32 tx[9] = {125.0f, 105.0f, 145.0f, 125.0f, 105.0f, 145.0f, 105.0f, 145.0f, 125.0f};
     f32 tz[9] = {545.0f, 525.0f, 525.0f, 505.0f, 545.0f, 545.0f, 505.0f, 505.0f, 525.0f};
     int tk[9] = {2, 4, 0, 6, 7, 5, 1, 3, 2};
@@ -439,7 +439,7 @@ static inline void t343_mark(int k, f32 x, int on) {
    declared before k (their registers), the player record read before the height and
    indexed through `(int)i` (recomputed each pass, as the original) - batch 173 */
 //@ func_00344C00 0x344C00
-void func_00344C00(int two, int t, int msg) {
+static void func_00344C00(int two, int t, int msg) {
         u32 i;
         int id;
         u32 n;
@@ -484,7 +484,7 @@ void func_00344C00(int two, int t, int msg) {
 }
 
 //@ func_00345150 0x345150
-void func_00345150(void) {
+static void func_00345150(void) {
     f32 tx[9] = {522.5f, 522.5f, 522.5f, 522.5f, 0.0f, 0.0f, 0.0f, 0.0f, 522.5f};
     f32 tz[9] = {517.5f, 577.5f, 537.5f, 597.5f, 0.0f, 0.0f, 0.0f, 0.0f, 510.0f};
     int tk[9] = {6, 6, 6, 6, 6, 6, 6, 6, 2};
@@ -516,7 +516,7 @@ void func_00345150(void) {
 }
 
 //@ func_00345430 0x345430
-void func_00345430(int a, int b, int c) {
+static void func_00345430(int a, int b, int c) {
     f32 tx[9] = {125.0f, 115.0f, 135.0f, 125.0f, 115.0f, 135.0f, 115.0f, 135.0f, 125.0f};
     f32 tz[9] = {335.0f, 325.0f, 325.0f, 315.0f, 335.0f, 335.0f, 315.0f, 315.0f, 325.0f};
     if (b == 0) {
@@ -530,7 +530,7 @@ void func_00345430(int a, int b, int c) {
 }
 
 //@ func_00345590 0x345590
-void func_00345590(void) {
+static void func_00345590(void) {
     f32 tx[9] = {125.0f, 115.0f, 135.0f, 125.0f, 115.0f, 135.0f, 115.0f, 135.0f, 125.0f};
     f32 tz[9] = {335.0f, 325.0f, 325.0f, 315.0f, 335.0f, 335.0f, 315.0f, 315.0f, 325.0f};
     int tk[9] = {2, 4, 0, 6, 7, 5, 1, 3, 2};
@@ -551,7 +551,7 @@ void func_00345590(void) {
 }
 
 //@ func_003457E0 0x3457E0
-void func_003457E0(int a, int b, int c) {
+static void func_003457E0(int a, int b, int c) {
     if (b == 0) {
         func_00344250(a ? 0x15 : 0x14, c);
         D_004E5BE0.unit[0].f84 |= 1;
@@ -562,7 +562,7 @@ void func_003457E0(int a, int b, int c) {
 }
 
 //@ func_00345850 0x345850
-void func_00345850(void) {
+static void func_00345850(void) {
     f32 tx[9] = {525.0f, 525.0f, 525.0f, 525.0f, 525.0f, 525.0f, 525.0f, 525.0f, 525.0f};
     f32 tz[9] = {325.0f, 325.0f, 325.0f, 325.0f, 325.0f, 325.0f, 325.0f, 325.0f, 325.0f};
     int tk[9] = {7, 6, 5, 0, 4, 1, 2, 3, 2};
@@ -601,7 +601,7 @@ static inline T343XZ *t343_pt(T343XZ *t, u32 j) {
 }
 
 //@ func_00345B40 0x345B40
-void func_00345B40(int p) {
+static void func_00345B40(int p) {
     QVec v;
     T343XZ xz;
     int k;
@@ -633,7 +633,7 @@ void func_00345B40(int p) {
 }
 
 //@ func_00345C90 0x345C90
-void func_00345C90(int a, int b, int c) {
+static void func_00345C90(int a, int b, int c) {
     if (b == 0) {
         func_00344250(a ? 0xB : 0xA, c);
         D_004E5BE0.unit[0].f84 |= 1;
@@ -649,7 +649,7 @@ void func_00345C90(int a, int b, int c) {
 }
 
 //@ func_00345D50 0x345D50
-void func_00345D50(void) {
+static void func_00345D50(void) {
     f32 tx[9] = {525.0f, 525.0f, 515.0f, 535.0f, 515.0f, 535.0f, 515.0f, 535.0f, 525.0f};
     f32 tz[9] = {115.0f, 135.0f, 135.0f, 135.0f, 125.0f, 125.0f, 115.0f, 115.0f, 125.0f};
     int tk[9] = {7, 6, 5, 0, 4, 1, 2, 3, 2};
@@ -680,7 +680,7 @@ void func_00345D50(void) {
 }
 
 //@ func_00346020 0x346020
-void func_00346020(int a, int b, int c) {
+static void func_00346020(int a, int b, int c) {
     f32 tx[9] = {115.0f, 125.0f, 135.0f, 115.0f, 135.0f, 115.0f, 125.0f, 135.0f, 125.0f};
     f32 tz[9] = {135.0f, 135.0f, 135.0f, 125.0f, 125.0f, 115.0f, 115.0f, 115.0f, 125.0f};
     if (b == 0) {
@@ -690,7 +690,7 @@ void func_00346020(int a, int b, int c) {
 }
 
 //@ func_00346140 0x346140
-void func_00346140(void) {
+static void func_00346140(void) {
     f32 tx[9] = {115.0f, 125.0f, 135.0f, 115.0f, 135.0f, 115.0f, 125.0f, 135.0f, 125.0f};
     f32 tz[9] = {135.0f, 135.0f, 135.0f, 125.0f, 125.0f, 115.0f, 115.0f, 115.0f, 125.0f};
     int tk[9] = {7, 6, 5, 0, 4, 1, 2, 3, 2};

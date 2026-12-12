@@ -215,7 +215,7 @@ void func_001EA080(TdeScr *s);
 void func_001E6390(TdeScr *s, u16 k, void *p);
 
 /* this file */
-void func_001DF190(TdeScr *s, f32 dt);
+static void func_001DF190(TdeScr *s, f32 dt);
 QVec *func_001DF460(int c);
 static void func_001E0FB0(void);
 static void func_001E2180(TdeScr *s);
@@ -444,7 +444,7 @@ TDE_DISPATCH(func_001DF140, D_00368EA0, 6, 5)
    func_001DEA00 turns and moves it; unless flag 0x20 the eye goes to the side's QVec
    (func_001DF460). */
 //@ func_001DF190 0x1df190
-void func_001DF190(TdeScr *s, f32 dt) {
+static void func_001DF190(TdeScr *s, f32 dt) {
     TdeCam *c;
     c = TDE_CAM;
     s->f44 += dt;

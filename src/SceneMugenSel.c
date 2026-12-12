@@ -122,14 +122,14 @@ void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_0031539
 
 /* ---- functions of this unit ---- */
 
-void func_00323970(int i, s16 *r, int a, int c, int b);
-void func_00323A30(s16 *r, int a, int b);
-void func_00323DE0(void);
-void func_003246D0(void);
-void func_00324F80(int a, int sel, int x, int y, int alpha);
-void func_00325450(int st, int sel, int x, int y, int a);
+static void func_00323970(int i, s16 *r, int a, int c, int b);
+static void func_00323A30(s16 *r, int a, int b);
+static void func_00323DE0(void);
+static void func_003246D0(void);
+static void func_00324F80(int a, int sel, int x, int y, int alpha);
+static void func_00325450(int st, int sel, int x, int y, int a);
 u8 func_00325940(void);
-void func_003255E0(int sel, int x, int y, int a);
+static void func_003255E0(int sel, int x, int y, int a);
 
 /* GS screen coordinates (ScenePreBattle.c PB_SY / PB_X / PB_Y): y scaled 640/480 * 448/512, and
    divided by the SPR 0x154 word */
@@ -206,31 +206,31 @@ static inline void ms_to(MsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
 /* cmnparts wrappers on the unit's parts pack (SceneTitle.c func_002A7550.. on its own pack);
    the last two int arguments come in the opposite order of the cmnparts parameters */
 //@ func_00323930 0x323930
-void func_00323930(int i, f32 *pos, int a, int c, f32 sx, f32 sy)
+static void func_00323930(int i, f32 *pos, int a, int c, f32 sx, f32 sy)
 {
     func_001B1460(W.buf, i, pos, a, 1, c, sx, sy);
 }
 
 //@ func_00323970 0x323970
-void func_00323970(int i, s16 *r, int a, int c, int b)
+static void func_00323970(int i, s16 *r, int a, int c, int b)
 {
     func_001B1890(W.buf, i, r[0], r[1], 0, r[2], r[3], a, b, c);
 }
 
 //@ func_003239C0 0x3239c0
-void func_003239C0(int i, s16 *r, s16 *uv, int a, int c, int b)
+static void func_003239C0(int i, s16 *r, s16 *uv, int a, int c, int b)
 {
     func_001B18F0(W.buf, i, r[0], r[1], 0, r[2], r[3], uv[0], uv[1], uv[2], uv[3], a, b, c);
 }
 
 //@ func_00323A30 0x323a30
-void func_00323A30(s16 *r, int a, int b)
+static void func_00323A30(s16 *r, int a, int b)
 {
     func_001B1890(D_005C1B04[0], D_004E2DF0[0], r[0], r[1], 0, r[2], r[3], a, b, 0);
 }
 
 //@ func_00323A80 0x323a80
-u64 func_00323A80(int i, int a)
+static u64 func_00323A80(int i, int a)
 {
     CpBuf *b = W.buf;
 
@@ -238,7 +238,7 @@ u64 func_00323A80(int i, int a)
 }
 
 //@ func_00323AD0 0x323ad0
-void func_00323AD0(void)
+static void func_00323AD0(void)
 {
     u8 a;
     s16 r[4];
@@ -249,7 +249,7 @@ void func_00323AD0(void)
 }
 
 //@ func_00323B20 0x323b20
-void func_00323B20(void)
+static void func_00323B20(void)
 {
     f32 pos[4];
 
@@ -261,7 +261,7 @@ void func_00323B20(void)
 }
 
 //@ func_00323B70 0x323b70
-void func_00323B70(void)
+static void func_00323B70(void)
 {
     MsWork *const w = &W;
     u8 a;
@@ -320,7 +320,7 @@ static inline void ms_dig(u64 tex, int n, s16 *r, u8 *a, int dx)
    division below the packet call (single-assignment locals are forward-substituted); the
    original computes them before it, into s0 */
 //@ func_00323DE0 0x323de0
-void func_00323DE0(void)
+static void func_00323DE0(void)
 {
     MsWork *const w = &W;
     int fl = W.sel * 10 + 1;
@@ -384,7 +384,7 @@ void func_00323DE0(void)
    icons, the description text and two more images. The first reads through W (folded), the
    ones after the test through w */
 //@ func_003246D0 0x3246d0
-void func_003246D0(void)
+static void func_003246D0(void)
 {
     MsWork *const w = &W;
     int st = func_00325940();
@@ -442,7 +442,7 @@ void func_003246D0(void)
 }
 
 //@ func_00324E20 0x324e20
-void func_00324E20(void)
+static void func_00324E20(void)
 {
     u8 a;
     s16 r[4];
@@ -467,7 +467,7 @@ void func_00324E20(void)
    after a copy `ty` is taken (the original reads a3 itself for the scaling, before its copy into
    an s-register; a separate `int sy = MS_SY(y)` swaps y / alpha's s-registers) */
 //@ func_00324F80 0x324f80
-void func_00324F80(int a, int sel, int x, int y, int alpha)
+static void func_00324F80(int a, int sel, int x, int y, int alpha)
 {
     int ty = y;
     int g;
@@ -515,7 +515,7 @@ void func_00324F80(int a, int sel, int x, int y, int alpha)
 }
 
 //@ func_003253A0 0x3253a0
-void func_003253A0(void)
+static void func_003253A0(void)
 {
     MsWork *const w = &W;
     int i;
@@ -532,7 +532,7 @@ void func_003253A0(void)
 }
 
 //@ func_00325450 0x325450
-void func_00325450(int st, int sel, int x, int y, int a)
+static void func_00325450(int st, int sel, int x, int y, int a)
 {
     int save;
     u8 buf[0x100];
@@ -559,7 +559,7 @@ void func_00325450(int st, int sel, int x, int y, int a)
 }
 
 //@ func_003255E0 0x3255e0
-void func_003255E0(int sel, int x, int y, int a)
+static void func_003255E0(int sel, int x, int y, int a)
 {
     int save;
     u8 buf[0x100];
@@ -587,7 +587,7 @@ void func_003255E0(int sel, int x, int y, int a)
    on the side that just scrolled). A PLAIN pointer w (a `const` one keeps the first two reads
    in s1 too; here they are folded `%lo`, the loops use the hoisted base) */
 //@ func_003256E0 0x3256e0
-void func_003256E0(void)
+static void func_003256E0(void)
 {
     MsWork *w = &W;
     int old = W.top;

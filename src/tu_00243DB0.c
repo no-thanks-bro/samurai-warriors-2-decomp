@@ -55,7 +55,7 @@ void func_002B8DF0(T243DE *e);
 
 /* ---- this unit ---- */
 
-void func_00243DB0(T243DE *e);
+static void func_00243DB0(T243DE *e);
 void func_00243F20(T243DE *e);
 
 /* ---- helpers (tu_002413E0.c's forms) ---- */
@@ -77,7 +77,7 @@ static inline int t243d_chance(u32 n) {
 /* ---- functions ---- */
 
 //@ func_00243DB0 0x243db0
-void func_00243DB0(T243DE *e) {
+static void func_00243DB0(T243DE *e) {
     f32 f;
     u8 *p;
     if (func_00242860(e, &f)) {

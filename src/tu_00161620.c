@@ -171,7 +171,7 @@ void func_002DC680(T161Rec *r, Chara *o);       /* tu_002DC670 */
 
 /* ---- this file: func_00161920 and two static C functions (batch 135;
    func_00161FA0 calls func_00162DC0 above its definition) ---- */
-int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k);
+static int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k);
 static void func_001623E0(T161Rec *r, QVec *out, f32 a, f32 b, f32 c);
 static int func_00162DC0(T161Rec *r, QVec *eye, QVec *at, f32 *h, int k);
 
@@ -247,7 +247,7 @@ void func_001616B0(QVec *v, Chara *c) {
 }
 
 //@ func_00161790 0x161790
-f32 func_00161790(void *p) {
+static f32 func_00161790(void *p) {
     Vec t;
     func_001616B0(&t, p);
     return vu0Micro30(t.x, t.z);
@@ -286,7 +286,7 @@ static void func_001617E0(QVec *a, QVec *b, f32 *lo, f32 *h) {
 //@ func_00161920 0x161920
 #pragma push
 #pragma opt_returnloopdepthinstatementvalue on
-int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k) {
+static int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k) {
     f32 hh;
     f32 lo;
     QVec n;

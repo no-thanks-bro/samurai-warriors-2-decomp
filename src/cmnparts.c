@@ -284,7 +284,7 @@ void func_001B0E20(void *tim, void *clut, int x, int y, int z, int w, int h, int
 }
 
 //@ func_001B1300 0x1b1300
-void func_001B1300(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
+static void func_001B1300(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
                    int uw, int vh, int a, int b, int c) {
     u8 col[4];
     col[0] = 0x80;
@@ -295,7 +295,7 @@ void func_001B1300(void *tim, void *clut, int x, int y, int z, int w, int h, int
 }
 
 //@ func_001B1360 0x1b1360
-void func_001B1360(void *img, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+static void func_001B1360(void *img, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int a, int b, int c) {
     func_001B1300(img, img, x, y, z, w, h, u, v, uw, vh, a, b, c);
 }
@@ -306,7 +306,7 @@ void func_001B13D0(void *img, int x, int y, int z, int w, int h, int a, int b, i
 }
 
 //@ func_001B1410 0x1b1410
-void func_001B1410(void *img, int *w, int *h) {
+static void func_001B1410(void *img, int *w, int *h) {
     TexInfo *t = func_001072C0(img);
     if (w != NULL) {
         *w = t->w;
@@ -371,7 +371,7 @@ void func_001B1AF0(CpBuf *p, int i, int *w, int *h) {
 INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B1B30);
 
 //@ func_001B2600 0x1b2600
-void func_001B2600(CpBuf *p, int i, int *w, int *h) {
+static void func_001B2600(CpBuf *p, int i, int *w, int *h) {
     TexInfo *t = func_001072C0(CP_IMG(p, i));
     *w = t->w - 1;
     *h = t->h - 1;

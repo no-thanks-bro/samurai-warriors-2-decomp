@@ -96,7 +96,7 @@ extern void (*const D_00376CE0[])(FontCtx *);   /* .rodata [8] the draws, index 
 
 /* ---- this unit ---- */
 int func_00146370(FontRec *rec, int c);
-void func_001463B0(FontCtx *c);
+static void func_001463B0(FontCtx *c);
 /* func_00146630, func_001471D0: font.h */
 
 /* a Shift-JIS lead byte (the `<=` forms are the original's: with `< 0xA0` the compares of the
@@ -349,7 +349,7 @@ void func_001462D0(FontCtx *c) {
 
 /* GS set-up before a text draw (not in mode 5) */
 //@ func_00146310 0x146310
-void func_00146310(int a) {
+static void func_00146310(int a) {
     u64 *p;
 
     if (D_0047C0A0.mode != 5) {
@@ -375,7 +375,7 @@ int func_00146370(FontRec *rec, int c) {
 
 /* an icon (0xF0 + code) */
 //@ func_001463B0 0x1463B0
-void func_001463B0(FontCtx *c) {
+static void func_001463B0(FontCtx *c) {
     FontState *fs = &D_0047C0A0;
 
     switch (c->code) {
@@ -779,7 +779,7 @@ int func_001475B0(void *msg, void *buf, int w, int *pw, int *ph) {
 
 /* load font i (0: LINKDATA 1/1, 1: 1/2) */
 //@ func_00147930 0x147930
-void func_00147930(int i) {
+static void func_00147930(int i) {
     FontRec *r = &D_00361E40[i];
     void *p;
 

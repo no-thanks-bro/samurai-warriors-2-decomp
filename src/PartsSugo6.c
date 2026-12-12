@@ -944,7 +944,7 @@ static void func_00294590(int k, int x, int y) {
 /* a bit as 0 / 1 (the original materialises it with branches before the test) */
 #define PS_TF(x) ((x) == 0 ? 0 : 1)
 //@ func_002948C0 0x2948C0
-void func_002948C0(int i, int x, int y) {
+static void func_002948C0(int i, int x, int y) {
     s16 r[4];
     s16 q[4];
     u8 buf[0x80];

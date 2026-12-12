@@ -63,7 +63,7 @@ static void func_0018CF00(StageHdr *h, void *buf, u32 size);
 static void func_0018D1D0(StageHdr *h);
 void func_0018D840(StageHdr *h);
 static void func_0018DE30(StageHdr *h, void *rec, int j);
-void func_0018E5C0(StageHdr *h, int id);
+static void func_0018E5C0(StageHdr *h, int id);
 static void func_0018EC20(void);
 static int func_0018F010(u8 *p);
 static int func_0018F050(u8 *p);
@@ -71,7 +71,7 @@ static int func_0018F0F0(u8 *p);
 int func_0018F590(StageHdr *h, FldQ *q, s8 *to, int a3);
 int func_0018F8A0(StageHdr *h, FldQ *q);
 static int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
-void func_0018FCA0(u8 *c, int j);
+static void func_0018FCA0(u8 *c, int j);
 static void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
 static void func_001905D0(int a0);
 
@@ -146,7 +146,7 @@ static u32 func_0018CC10(FldPart **out, FldPack *pk, u32 size)
 }
 
 //@ func_0018CCD0 0x18ccd0
-void func_0018CCD0(StageHdr *h, FldPart *part)
+static void func_0018CCD0(StageHdr *h, FldPart *part)
 {
     FldInfo *info = (FldInfo *)part->p;   /* loaded right after part->size */
     u32 size;
@@ -289,7 +289,7 @@ static void func_0018CF00(StageHdr *h, void *buf, u32 size)
     func_0021DBE0(h);
 }
 
-void func_0018D520(StageHdr *h);
+static void func_0018D520(StageHdr *h);
 
 //@ func_0018D1D0 0x18d1d0
 static void func_0018D1D0(StageHdr *h)
@@ -353,7 +353,7 @@ static void func_0018D4E0(StageHdr *h)
 }
 
 //@ func_0018D520 0x18d520
-void func_0018D520(StageHdr *h)
+static void func_0018D520(StageHdr *h)
 {
     func_00102E90(h->f100);
     h->f100 = NULL;
@@ -652,7 +652,7 @@ static void func_0018E410(StageHdr *h, u8 b, u8 c, int t)
 }
 
 //@ func_0018E5C0 0x18e5c0
-void func_0018E5C0(StageHdr *h, int id)
+static void func_0018E5C0(StageHdr *h, int id)
 {
     int i;
     if (D_004E2DC0[0] == 2) {
@@ -994,7 +994,7 @@ static inline f32 fld_fabs(f32 x)
 /* (once per D_004E2F70 bit 0x400000) puts the camera at the cell c (j >= 4: the neighbour in
    direction j, looking back) facing the direction func_00190220 returns */
 //@ func_0018FCA0 0x18fca0
-void func_0018FCA0(u8 *c, int j)
+static void func_0018FCA0(u8 *c, int j)
 {
     u8 n[2];
     u8 m[2];

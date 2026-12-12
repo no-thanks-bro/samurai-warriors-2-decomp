@@ -213,7 +213,7 @@ void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) 
    ScenePreBattle.h (batch 75; the defining unit's record types, cast at the calls here) */
 
 /* this unit, defined later or still asm */
-void func_0022FB10(void);
+static void func_0022FB10(void);
 static int func_00230900(int p);
 static void func_00230F30(int p);
 static void func_00231540(int p);
@@ -223,7 +223,7 @@ static void func_00232580(int p);
 static void func_00232CF0(int p);
 void func_00233120(int p);
 static int func_00234160(void);
-void func_002345D0(void);
+static void func_002345D0(void);
 
 /* ---- helpers ---- */
 
@@ -326,7 +326,7 @@ typedef struct {
    template scratch: case 8 walks the chara's count bytes with a u8 pointer in a while loop,
    case 9 compares through a local `c`, case 7 stores C74 before C73) */
 //@ func_0022FB10 0x22fb10
-void func_0022FB10(void)
+static void func_0022FB10(void)
 {
     QVec v;
     QVec d;
@@ -1174,7 +1174,7 @@ static void func_00232CF0(int p)
 INCLUDE_ASM("asm/nonmatchings/StatePreBattle", func_00233120);
 
 //@ func_002336A0 0x2336a0
-void func_002336A0(void)
+static void func_002336A0(void)
 {
     SpbCam *const s = &D_005F3BB0;
 
@@ -1496,7 +1496,7 @@ static void func_00234570(void)
 #define SPB_MSG(i) func_001AD6D0(D_00388EC0[i], 0x80, 1)
 
 //@ func_002345D0 0x2345d0
-void func_002345D0(void)
+static void func_002345D0(void)
 {
     int c = SPGS->pl[D_00598B0C[0]].chara;
     u8 *l5c = D_00598C5C;

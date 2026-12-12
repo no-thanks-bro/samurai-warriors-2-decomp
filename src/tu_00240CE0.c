@@ -64,13 +64,13 @@ int func_002436B0(T240E *e);                        /* tu_002413E0.c (T241E *) *
 
 /* ---- this unit ---- */
 
-void func_00240CE0(T240E *e);
+static void func_00240CE0(T240E *e);
 void func_00240D20(T240E *e);
 void func_00240DC0(T240E *e);
 int func_00240E20(T240E *e);
-void func_00240EB0(T240E *e);
-void func_00240F30(T240E *e);
-void func_002410B0(T240E *e);
+static void func_00240EB0(T240E *e);
+static void func_00240F30(T240E *e);
+static void func_002410B0(T240E *e);
 void func_002410F0(T240E *e);
 
 /* ---- helpers (tu_002413E0.c's forms) ---- */
@@ -109,7 +109,7 @@ static inline u8 t240_id(Chara *c) {
 /* ---- functions ---- */
 
 //@ func_00240CE0 0x240ce0
-void func_00240CE0(T240E *e) {
+static void func_00240CE0(T240E *e) {
     t240_state(e, 2);
     func_0020D9E0(e, 1);
 }
@@ -144,7 +144,7 @@ int func_00240E20(T240E *e) {
 }
 
 //@ func_00240EB0 0x240eb0
-void func_00240EB0(T240E *e) {
+static void func_00240EB0(T240E *e) {
     /* the word read first (before the seed): a volatile read as its own statement pins it
        (guide §6 "Scheduling order of independent chains"); the plain incomplete-array read
        is scheduled after the seed store, a cast view of the game state (GS->f44E4) reads it
@@ -158,7 +158,7 @@ void func_00240EB0(T240E *e) {
 }
 
 //@ func_00240F30 0x240f30
-void func_00240F30(T240E *e) {
+static void func_00240F30(T240E *e) {
     u8 *p = func_001F96F0(e);
     Chara *c = e->f14;
     f32 f;
@@ -200,7 +200,7 @@ void func_00240F30(T240E *e) {
 }
 
 //@ func_002410B0 0x2410b0
-void func_002410B0(T240E *e) {
+static void func_002410B0(T240E *e) {
     if (func_00240E20(e)) {
         func_00240DC0(e);
     }

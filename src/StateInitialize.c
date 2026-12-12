@@ -34,7 +34,7 @@ extern u64 D_0039C488;
 extern int D_0039C490;
 
 //@ func_00161110 0x161110
-void func_00161110(void) {
+static void func_00161110(void) {
     void *p = func_001026A0(1, 3, 0, 1, 0, 0, "StateInitialize.c", 25);
     D_0039C488 = func_001077F0(p, 0x1D00, 0x3FFC);
     func_00102E90(p);
@@ -49,7 +49,7 @@ void func_00161110(void) {
 /* ready_4E5BCE(): include/types.h */
 
 //@ func_001611A0 0x1611A0
-int func_001611A0(void) {
+static int func_001611A0(void) {
     u8 t;
     u8 d = MIN(D_0039C47C, 1);
     t = (D_0039C47C -= d);
@@ -75,7 +75,7 @@ int func_001611A0(void) {
 }
 
 //@ func_001612E0 0x1612E0
-void func_001612E0(void) {
+static void func_001612E0(void) {
     u64 *p = func_00105980(D_0039C488, 0);
     p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
     p[5] = SCE_GS_SET_UV(8, 8);
@@ -86,19 +86,19 @@ void func_001612E0(void) {
 }
 
 //@ func_001613D0 0x1613D0
-void func_001613D0(void) {
+static void func_001613D0(void) {
     func_0031FD10();
     D_0039C490 = 0;
 }
 
 //@ func_001613F0 0x1613F0
-void func_001613F0(void) {
+static void func_001613F0(void) {
     func_0031FDF0();
     func_001EAC80();
 }
 
 //@ func_00161420 0x161420
-int func_00161420(void) {
+static int func_00161420(void) {
     switch (D_0039C490) {
     case 0:
         if (func_00323280()) {
@@ -138,11 +138,11 @@ int func_00161420(void) {
 }
 
 //@ func_001615A0 0x1615A0
-void func_001615A0(void) {
+static void func_001615A0(void) {
 }
 
 //@ func_001615B0 0x1615B0
-void func_001615B0(void) {
+static void func_001615B0(void) {
     switch (D_0039C490) {
     case 0:
         func_00322530();

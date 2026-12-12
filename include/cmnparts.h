@@ -52,12 +52,7 @@ void func_001B0D90(int a, int x, int y, int z, int k, int col, int ocol, int alp
    x, y, depth z, size w x h, texel rectangle u, v, uw, vh (-1 = whole image), RGBA col */
 void func_001B0E20(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
                    int uw, int vh, u8 *col, int b, int c);
-void func_001B1300(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
-                   int uw, int vh, int a, int b, int c);
-void func_001B1360(void *img, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
-                   int a, int b, int c);
 void func_001B13D0(void *img, int x, int y, int z, int w, int h, int a, int b, int c);
-void func_001B1410(void *img, int *w, int *h);
 /* pack image i at pos[0..2] (x, y, depth; floats), scaled by sx / sy, alpha a or colour col */
 void func_001B1460(CpBuf *p, int i, f32 *pos, int a, int b, int c, f32 sx, f32 sy);
 void func_001B15B0(CpBuf *p, int i, f32 *pos, u8 *col, int b, int c, f32 sx, f32 sy);
@@ -68,7 +63,6 @@ void func_001B1890(CpBuf *p, int i, int x, int y, int z, int w, int h, int a, in
 void func_001B18F0(CpBuf *p, int i, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, int a, int b, int c);
 void func_001B1AF0(CpBuf *p, int i, int *w, int *h);
-void func_001B2600(CpBuf *p, int i, int *w, int *h);
 /* glyph b (and glyph func_0019CDF0(a) from the second packet p + 0x50 if a != b) at pos,
    advancing pos->x; *out (may be NULL) = the width drawn; returns 1 or 2 glyphs (batch 52) */
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32 *out, f32 sx,

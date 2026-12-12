@@ -118,46 +118,46 @@ void func_0033A5E0(T241E *e, int k);                /* tu_0033A180 */
 
 /* ---- this unit ---- */
 
-void func_002413E0(T241E *e, u8 *p);
+static void func_002413E0(T241E *e, u8 *p);
 void func_00241480(T241E *e);
 void func_00241670(T241E *e);
-void func_002416F0(T241E *e);
-int func_00241730(T241E *e);
-void func_00241840(T241E *e);
-void func_00241A40(T241E *e);
-void func_00241A80(T241E *e);
+static void func_002416F0(T241E *e);
+static int func_00241730(T241E *e);
+static void func_00241840(T241E *e);
+static void func_00241A40(T241E *e);
+static void func_00241A80(T241E *e);
 void func_00241AA0(T241E *e);
 int func_00241C30(T241E *e);
 void func_00241D10(T241E *e);
-void func_00241DC0(T241E *e);
-void func_00241E00(T241E *e);
-void func_00241E40(T241E *e);
-void func_00241E90(T241E *e);
-void func_00241ED0(T241E *e);
-void func_00241FC0(T241E *e);
-int func_00242130(T241E *e);
+static void func_00241DC0(T241E *e);
+static void func_00241E00(T241E *e);
+static void func_00241E40(T241E *e);
+static void func_00241E90(T241E *e);
+static void func_00241ED0(T241E *e);
+static void func_00241FC0(T241E *e);
+static int func_00242130(T241E *e);
 void func_002424A0(T241E *e);
 void func_00242560(T241E *e, int k);
 static int func_002425A0(T241E *e);
-int func_00242640(T241E *e);
+static int func_00242640(T241E *e);
 int func_00242860(T241E *e, f32 *out);
 void func_00242A10(T241E *e, u16 t);
-int func_00242B60(T241E *e, int b);
+static int func_00242B60(T241E *e, int b);
 int func_00242CB0(T241E *e, int b);
-void func_00242D50(T241E *e, int b);
+static void func_00242D50(T241E *e, int b);
 int func_00242E20(T241E *e);
 int func_00242FC0(T241E *e, int b);
-void func_00243150(T241E *e, int b);
-void func_002433A0(T241E *e);
+static void func_00243150(T241E *e, int b);
+static void func_002433A0(T241E *e);
 void func_00243530(T241E *e, int b);
 void func_00243600(T241E *e, int b);
 int func_002436B0(T241E *e);
 void func_00243720(T241E *e);
-void func_002437C0(T241E *e);
-void func_00243800(T241E *e);
-void func_00243860(T241E *e);
-void func_002438F0(T241E *e);
-void func_00243AA0(T241E *e);
+static void func_002437C0(T241E *e);
+static void func_00243800(T241E *e);
+static void func_00243860(T241E *e);
+static void func_002438F0(T241E *e);
+static void func_00243AA0(T241E *e);
 void func_00243C80(T241E *e);
 
 /* ---- helpers ---- */
@@ -269,7 +269,7 @@ static inline int t241_gval(u32 g, u32 fl) {
 /* ---- functions ---- */
 
 //@ func_002413E0 0x2413e0
-void func_002413E0(T241E *e, u8 *p) {
+static void func_002413E0(T241E *e, u8 *p) {
     if (t241_chance(p[0]) || t241_chance(p[1])) {
         func_002B6EB0(e, 0x1C);
     } else {
@@ -322,13 +322,13 @@ void func_00241670(T241E *e) {
 }
 
 //@ func_002416F0 0x2416f0
-void func_002416F0(T241E *e) {
+static void func_002416F0(T241E *e) {
     t241_state(e, 2);
     func_002F6170(e, 8);
 }
 
 //@ func_00241730 0x241730
-int func_00241730(T241E *e) {
+static int func_00241730(T241E *e) {
     f32 f;
     u8 *p;
     if (!func_00242860(e, &f)) {
@@ -347,7 +347,7 @@ int func_00241730(T241E *e) {
 }
 
 //@ func_00241840 0x241840
-void func_00241840(T241E *e) {
+static void func_00241840(T241E *e) {
     QVec v;
     QVec d;
     f32 a;
@@ -374,14 +374,14 @@ void func_00241840(T241E *e) {
 }
 
 //@ func_00241A40 0x241a40
-void func_00241A40(T241E *e) {
+static void func_00241A40(T241E *e) {
     if (!func_00241730(e)) {
         func_0020D890(e);
     }
 }
 
 //@ func_00241A80 0x241a80
-void func_00241A80(T241E *e) {
+static void func_00241A80(T241E *e) {
     func_00210220(e);
 }
 
@@ -451,32 +451,32 @@ void func_00241D10(T241E *e) {
 }
 
 //@ func_00241DC0 0x241dc0
-void func_00241DC0(T241E *e) {
+static void func_00241DC0(T241E *e) {
     t241_state(e, 2);
     func_0020D840(e, 0x1000001);
 }
 
 //@ func_00241E00 0x241e00
-void func_00241E00(T241E *e) {
+static void func_00241E00(T241E *e) {
     t241_state(e, 2);
     func_00278750(e, 0x1E);
 }
 
 //@ func_00241E40 0x241e40
-void func_00241E40(T241E *e) {
+static void func_00241E40(T241E *e) {
     t241_state(e, 2);
     func_0020D9B0(e, 0x1000000);
     func_00278750(e, 0x1F);
 }
 
 //@ func_00241E90 0x241e90
-void func_00241E90(T241E *e) {
+static void func_00241E90(T241E *e) {
     t241_state(e, 2);
     func_00278750(e, 0x20);
 }
 
 //@ func_00241ED0 0x241ed0
-void func_00241ED0(T241E *e) {
+static void func_00241ED0(T241E *e) {
     u8 *p = func_001F96F0(e);
     if (t241_chance(p[0])) {
         func_00241DC0(e);
@@ -493,7 +493,7 @@ void func_00241ED0(T241E *e) {
 }
 
 //@ func_00241FC0 0x241fc0
-void func_00241FC0(T241E *e) {
+static void func_00241FC0(T241E *e) {
     u8 *p = func_001F96F0(e);
     u32 n = p[0];
     n >>= 1;
@@ -513,7 +513,7 @@ void func_00241FC0(T241E *e) {
 }
 
 //@ func_00242130 0x242130
-int func_00242130(T241E *e) {
+static int func_00242130(T241E *e) {
     QVec d;
     Unit88 *u;
     Unit88 *l;
@@ -636,7 +636,7 @@ static int func_002425A0(T241E *e) {
 }
 
 //@ func_00242640 0x242640
-int func_00242640(T241E *e) {
+static int func_00242640(T241E *e) {
     T241E *t = e->f08;
     T241Bool has = t != NULL;
     Act *a;
@@ -755,7 +755,7 @@ void func_00242A10(T241E *e, u16 t) {
 }
 
 //@ func_00242B60 0x242b60
-int func_00242B60(T241E *e, int b) {
+static int func_00242B60(T241E *e, int b) {
     T241E *t = e->f08;
     int r;
     T241Bool has;
@@ -805,7 +805,7 @@ int func_00242CB0(T241E *e, int b) {
 }
 
 //@ func_00242D50 0x242d50
-void func_00242D50(T241E *e, int b) {
+static void func_00242D50(T241E *e, int b) {
     QVec *p;
     QVec *g;
     if ((e->fB8 & 0x10200) ||
@@ -880,7 +880,7 @@ int func_00242FC0(T241E *e, int b) {
 }
 
 //@ func_00243150 0x243150
-void func_00243150(T241E *e, int b) {
+static void func_00243150(T241E *e, int b) {
     u32 n;
     t241_state(e, 2);
     if (func_00242FC0(e, 0)) {
@@ -909,7 +909,7 @@ void func_00243150(T241E *e, int b) {
 }
 
 //@ func_002433A0 0x2433a0
-void func_002433A0(T241E *e) {
+static void func_002433A0(T241E *e) {
     f32 f;
     u8 *p;
     if (func_00242860(e, &f)) {
@@ -989,20 +989,20 @@ void func_00243720(T241E *e) {
 }
 
 //@ func_002437C0 0x2437c0
-void func_002437C0(T241E *e) {
+static void func_002437C0(T241E *e) {
     t241_state(e, 1);
     func_0020D840(e, 2);
 }
 
 //@ func_00243800 0x243800
-void func_00243800(T241E *e) {
+static void func_00243800(T241E *e) {
     t241_state(e, 2);
     t241_stop(e->f14);
     func_00278750(e, 0x21);
 }
 
 //@ func_00243860 0x243860
-void func_00243860(T241E *e) {
+static void func_00243860(T241E *e) {
     t241_state(e, 1);
     t241_stop(e->f14);
     func_0020D930(e);
@@ -1010,7 +1010,7 @@ void func_00243860(T241E *e) {
 }
 
 //@ func_002438F0 0x2438f0
-void func_002438F0(T241E *e) {
+static void func_002438F0(T241E *e) {
     u8 *p = func_001F96F0(e);
     Chara *c = e->f14;
     int n;
@@ -1044,7 +1044,7 @@ void func_002438F0(T241E *e) {
 }
 
 //@ func_00243AA0 0x243aa0
-void func_00243AA0(T241E *e) {
+static void func_00243AA0(T241E *e) {
     u8 *p = func_001F96F0(e);
     Chara *c = e->f14;
     T241E *t;

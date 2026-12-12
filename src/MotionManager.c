@@ -37,7 +37,7 @@ inline int act_busy(Chara *p) {
 }
 
 //@ func_001713B0 0x1713b0
-int func_001713B0(Chara *o, Chara *p, int k) {
+static int func_001713B0(Chara *o, Chara *p, int k) {
     Vec v;
     s16 t;
     u8 a;
@@ -62,7 +62,7 @@ int func_001713B0(Chara *o, Chara *p, int k) {
 }
 
 //@ func_00171540 0x171540
-int func_00171540(Chara *o, Chara *p, int k) {
+static int func_00171540(Chara *o, Chara *p, int k) {
     Vec v;
     s16 t;
     u8 a;
@@ -93,7 +93,7 @@ int func_00171540(Chara *o, Chara *p, int k) {
 void func_002DCFC0(Chara *p, Chara *q, int k, int m);
 
 //@ func_00171650 0x171650
-int func_00171650(Chara *o, Chara *p, int k) {
+static int func_00171650(Chara *o, Chara *p, int k) {
     Vec v;
     s16 t;
     Chara *q;
@@ -134,7 +134,7 @@ int func_00171650(Chara *o, Chara *p, int k) {
 }
 
 //@ func_00171860 0x171860
-f32 func_00171860(f32 a) {
+static f32 func_00171860(f32 a) {
     f32 s, c;
     vu0Micro20(a, &s, &c);
     s *= 45.0f;
@@ -158,7 +158,7 @@ typedef struct {
 void func_00172790(Chara *c);
 
 //@ func_00172CD0 0x172cd0
-void func_00172CD0(void) {
+static void func_00172CD0(void) {
     int i;
     Chara *c;
     for (i = 0, c = D_00484350; i < 143; i++, c++) {
@@ -333,7 +333,7 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177750);
 
 /* flags D_004C4360 / D_004C45A0 (Flags4C4360): include/MotionManager.h */
 /* func_00177C30: MotionManager.h (batch 60) */
-void func_0017ACE0(void);
+static void func_0017ACE0(void);
 void func_001C48D0(void);
 void func_001B4ED0(void);
 void func_002EBDE0(void);
@@ -525,7 +525,7 @@ extern u8 D_003592F0[];     /* VU1 microprogram */
 extern u8 D_00363120[];     /* .data */
 
 //@ func_00178AA0 0x178aa0
-void func_00178AA0(MmMat *a, MmMat *b) {
+static void func_00178AA0(MmMat *a, MmMat *b) {
     u64 *q;
     MmMat *m;
     PKTDMA(0x10000004, 0);
@@ -930,7 +930,7 @@ typedef struct {
 } MmSet;
 
 //@ func_0017AA40 0x17aa40
-int func_0017AA40(u32 *d, MmSet *s) {
+static int func_0017AA40(u32 *d, MmSet *s) {
     MdlObj20 *m;
     u32 i;
     s->f0 = (u8 *)d;
@@ -963,12 +963,12 @@ extern MmRec D_004C45D0[62];
 extern void *D_004C7830[];
 extern u8 D_004C45B0[];
 int func_001C5E60(int i);
-void func_0017AB00(int i);
+static void func_0017AB00(int i);
 void func_00147D30(void *p);
 void func_0015FD30(void *p);
 
 //@ func_0017AB00 0x17ab00
-void func_0017AB00(int i) {
+static void func_0017AB00(int i) {
     MmRec *r = &D_004C45D0[i];
     MmSet *b;
     func_00102E90(r->s10.f8);
@@ -991,10 +991,10 @@ void func_0017AB00(int i) {
 }
 
 extern const char D_00377180[];  /* "MotionManager.c" (func_0017ABC0, func_0017ADF0) */
-int func_0017B140(int i);
+static int func_0017B140(int i);
 
 //@ func_0017ABC0 0x17abc0
-void func_0017ABC0(void) {
+static void func_0017ABC0(void) {
     int i;
     MmRec *r;
     for (i = 0, r = D_004C45D0; i < 0x3E; i++, r++) {
@@ -1013,7 +1013,7 @@ void func_0017ABC0(void) {
 }
 
 //@ func_0017ACE0 0x17ace0
-void func_0017ACE0(void) {
+static void func_0017ACE0(void) {
     int i;
     func_0017AD60();
     for (i = 0; i < 0x3E; i++) {
@@ -1125,6 +1125,6 @@ void func_0017B090(void) {
 }
 
 //@ func_0017B140 0x17b140
-int func_0017B140(int i) {
+static int func_0017B140(int i) {
     return func_001C5E00(i) != 0xFFFF;
 }

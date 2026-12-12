@@ -73,17 +73,17 @@ int func_002BA640(int i);                               /* ObjAction.c (u8 there
 int func_001C5EE0(u8 k);                                /* tu_001C5DE0 (asm); StateBattle.c has int k */
 
 /* this unit */
-T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);  /* (called before its definition) */
-void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o);
-void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o);
-void func_00214840(T212Hit *h, T212Box *b, Obj70 *o);
-void func_00214970(T212Hit *h, T212Box *b, Obj70 *o);
-void func_00214CA0(T212Hit *h, T212Box *b, Obj70 *o);
-void func_00214DC0(T212Hit *h, Obj70 *o);
-void func_002150D0(T212Hit *h, T212Box *b, Obj70 *o);
-void func_00215310(T212Hit *h, T212Box *b, Obj70 *o);
-void func_002156B0(T212Hit *h, T212Box *b, Obj70 *o);
-void func_00215780(T212Hit *h, T212Box *b, Obj70 *o);
+static T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e);  /* (called before its definition) */
+static void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_00214840(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_00214970(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_00214CA0(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_00214DC0(T212Hit *h, Obj70 *o);
+static void func_002150D0(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_00215310(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_002156B0(T212Hit *h, T212Box *b, Obj70 *o);
+static void func_00215780(T212Hit *h, T212Box *b, Obj70 *o);
 
 /* ---- helpers ---- */
 
@@ -130,7 +130,7 @@ static inline int t212_on(QVec *p, T212Box *g) {
 /* ---- functions ---- */
 
 //@ func_00212E40 0x212e40
-int func_00212E40(Obj70 *o, Chara *c, QVec *v) {
+static int func_00212E40(Obj70 *o, Chara *c, QVec *v) {
     u16 id;
     u8 k;
     if (!c) {
@@ -177,7 +177,7 @@ int func_00212E40(Obj70 *o, Chara *c, QVec *v) {
 }
 
 //@ func_00213000 0x213000
-int func_00213000(QVec *v, Obj70 *o) {
+static int func_00213000(QVec *v, Obj70 *o) {
     u8 k;
     if (!(o->f65 & 0x80)) {
         return 0;
@@ -248,7 +248,7 @@ static int func_002130D0(T212Hit *h, T212Box *b, int side) {
 }
 
 //@ func_00213260 0x213260
-void func_00213260(T212Hit *h, T212Box *b, int side) {
+static void func_00213260(T212Hit *h, T212Box *b, int side) {
     T212Box g;
     if (0.1f <= h->fC && !(h->f18.w & 0x80FF)) {
         vu0GrowBoxXZ(&g, b, h->fC);
@@ -265,7 +265,7 @@ void func_00213260(T212Hit *h, T212Box *b, int side) {
 }
 
 //@ func_002133F0 0x2133f0
-void func_002133F0(T212Hit *h, T212Box *b, int side) {
+static void func_002133F0(T212Hit *h, T212Box *b, int side) {
     T212Box g;
     int k;
     if (D_004E2DC0[0] == 2 && h->f8 && h->f8->f14E < 2) {
@@ -291,7 +291,7 @@ void func_002133F0(T212Hit *h, T212Box *b, int side) {
 }
 
 //@ func_00213630 0x213630
-void func_00213630(T212Hit *h, T212Box *b) {
+static void func_00213630(T212Hit *h, T212Box *b) {
     T212Box g;
     f32 r;
     int i;
@@ -341,7 +341,7 @@ static void func_00213790(T212Hit *h, T212Box *b) {
 }
 
 //@ func_002138E0 0x2138e0
-void func_002138E0(T212Hit *h, T212Box *b) {
+static void func_002138E0(T212Hit *h, T212Box *b) {
     T212Box g;
     f32 r;
     int i;
@@ -362,7 +362,7 @@ void func_002138E0(T212Hit *h, T212Box *b) {
 }
 
 //@ func_00213A00 0x213a00
-void func_00213A00(T212Hit *h, T212Box *b) {
+static void func_00213A00(T212Hit *h, T212Box *b) {
     T212Box g;
     if (h->f0->y < b->a.y && h->f4->y < b->a.y) {
         return;
@@ -380,7 +380,7 @@ void func_00213A00(T212Hit *h, T212Box *b) {
 }
 
 //@ func_00213BA0 0x213ba0
-void func_00213BA0(T212Hit *h, T212Box *b) {
+static void func_00213BA0(T212Hit *h, T212Box *b) {
     T212Box g;
     int i;
     if (h->f0->y < b->a.y && h->f4->y < b->a.y) {
@@ -406,7 +406,7 @@ void func_00213BA0(T212Hit *h, T212Box *b) {
 }
 
 //@ func_00213D00 0x213d00
-void func_00213D00(T212Hit *h, T212Box *b) {
+static void func_00213D00(T212Hit *h, T212Box *b) {
     T212Box g;
     int i;
     vu0GrowBoxXZ(&g, b, h->fC);
@@ -430,7 +430,7 @@ void func_00213D00(T212Hit *h, T212Box *b) {
    matched in batch 155 (92.2% in batch 156): two int locals with two definitions each, k and
    e->f8 loaded into them first, then s += f5B, m += s - the colour rule of guide §6. */
 //@ func_00213E20 0x213e20
-T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
+static T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
     u32 n = func_00210670(e->id);
     u8 *q = func_00210690(e->id);
     u32 i;
@@ -447,7 +447,7 @@ T212Box *func_00213E20(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
 }
 
 //@ func_00213EF0 0x213ef0
-T212Box *func_00213EF0(T212Hit *h, T212Box *b, T212Ent *e) {
+static T212Box *func_00213EF0(T212Hit *h, T212Box *b, T212Ent *e) {
     QVec v;
     u32 n = func_00210670(e->id);
     u32 i;
@@ -483,7 +483,7 @@ T212Box *func_00213EF0(T212Hit *h, T212Box *b, T212Ent *e) {
 }
 
 //@ func_00214090 0x214090
-T212Box *func_00214090(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
+static T212Box *func_00214090(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
     u32 n = func_00210670(e->id);
     u8 *q = func_00210690(e->id);
     u8 k;
@@ -500,7 +500,7 @@ T212Box *func_00214090(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
 }
 
 //@ func_00214180 0x214180
-T212Box *func_00214180(T212Hit *h, T212Box *b, T212Ent *e) {
+static T212Box *func_00214180(T212Hit *h, T212Box *b, T212Ent *e) {
     u32 n = func_00210670(e->id);
     u32 i;
     for (i = 0; i < n; i++, b++) {
@@ -510,7 +510,7 @@ T212Box *func_00214180(T212Hit *h, T212Box *b, T212Ent *e) {
 }
 
 //@ func_002141E0 0x2141e0
-T212Box *func_002141E0(T212Hit *h, T212Box *b, T212Ent *e) {
+static T212Box *func_002141E0(T212Hit *h, T212Box *b, T212Ent *e) {
     u32 n = func_00210670(e->id);
     u32 i;
     for (i = 0; i < n; i++, b++) {
@@ -520,7 +520,7 @@ T212Box *func_002141E0(T212Hit *h, T212Box *b, T212Ent *e) {
 }
 
 //@ func_00214250 0x214250
-T212Box *func_00214250(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
+static T212Box *func_00214250(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
     u32 n = func_00210670(e->id);
     u8 *q = func_00210690(e->id);
     u8 k;
@@ -537,7 +537,7 @@ T212Box *func_00214250(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
 }
 
 //@ func_00214340 0x214340
-T212Box *func_00214340(T212Hit *h, T212Box *b, T212Ent *e) {
+static T212Box *func_00214340(T212Hit *h, T212Box *b, T212Ent *e) {
     u32 n = func_00210670(e->id);
     u32 i;
     for (i = 0; i < n; i++, b++) {
@@ -547,7 +547,7 @@ T212Box *func_00214340(T212Hit *h, T212Box *b, T212Ent *e) {
 }
 
 //@ func_002143B0 0x2143b0
-T212Box *func_002143B0(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
+static T212Box *func_002143B0(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
     u16 id = o->f54;
     u8 k = func_002082E0(e, func_002081B0(id, 1));
     u8 k2;
@@ -586,7 +586,7 @@ T212Box *func_002143B0(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
 }
 
 //@ func_002145F0 0x2145f0
-void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 m = o->f5C;
@@ -603,7 +603,7 @@ void func_002145F0(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_002146D0 0x2146d0
-void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 m = o->f5C;
@@ -633,7 +633,7 @@ void func_002146D0(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00214840 0x214840
-void func_00214840(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_00214840(T212Hit *h, T212Box *b, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 m = o->f5C;
@@ -655,7 +655,7 @@ void func_00214840(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00214970 0x214970
-void func_00214970(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_00214970(T212Hit *h, T212Box *b, Obj70 *o) {
     T212Box g;
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
@@ -695,7 +695,7 @@ void func_00214970(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00214CA0 0x214ca0
-void func_00214CA0(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_00214CA0(T212Hit *h, T212Box *b, Obj70 *o) {
     Rec2081F0 *r = func_002081F0(o->f54);
     u32 m = o->f5C;
     T212Ent *p;
@@ -718,7 +718,7 @@ void func_00214CA0(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00214DC0 0x214dc0
-void func_00214DC0(T212Hit *h, Obj70 *o) {
+static void func_00214DC0(T212Hit *h, Obj70 *o) {
     T212Box g;
     Rec2081F0 *r = func_002081F0(o->f54);
     T212Box *b = T212_BOX(o);
@@ -758,7 +758,7 @@ void func_00214DC0(T212Hit *h, Obj70 *o) {
 }
 
 //@ func_002150D0 0x2150d0
-void func_002150D0(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_002150D0(T212Hit *h, T212Box *b, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 m = o->f5C;
@@ -807,7 +807,7 @@ void func_002150D0(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00215310 0x215310
-void func_00215310(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_00215310(T212Hit *h, T212Box *b, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 m = o->f5C;
@@ -852,7 +852,7 @@ void func_00215310(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00215550 0x215550
-T212Box *func_00215550(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
+static T212Box *func_00215550(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
     int id = o->f54;
     u32 n = func_00210670(e->id);
     u8 k = func_00208310(e, func_002081B0(id, 0));
@@ -872,7 +872,7 @@ T212Box *func_00215550(T212Hit *h, T212Box *b, Obj70 *o, T212Ent *e) {
 }
 
 //@ func_002156B0 0x2156b0
-void func_002156B0(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_002156B0(T212Hit *h, T212Box *b, Obj70 *o) {
     Rec2081F0 *r = func_002081F0(o->f54);
     u32 m = o->f5C;
     T212Ent *p;
@@ -886,7 +886,7 @@ void func_002156B0(T212Hit *h, T212Box *b, Obj70 *o) {
 }
 
 //@ func_00215780 0x215780
-void func_00215780(T212Hit *h, T212Box *b, Obj70 *o) {
+static void func_00215780(T212Hit *h, T212Box *b, Obj70 *o) {
     int id = o->f54;
     Rec2081F0 *r = func_002081F0(id);
     u32 m = o->f5C;

@@ -52,10 +52,11 @@ extern int func_00100A70(void);
 extern int func_00115580(void);
 extern void func_00100D70(void);
 
-void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line);
+/* load a file by path (same file / line convention; static: only this unit calls it) */
+static void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line);
 
 //@ func_001023E0 0x1023E0
-void func_001023E0(void) {
+static void func_001023E0(void) {
     int i;
     for (i = 0; i < 4; i++) {
         LinkHeader *h = &D_0043F460.hdr[i];
@@ -104,7 +105,7 @@ void func_001023E0(void) {
 }
 
 //@ func_001025E0 0x1025E0
-void func_001025E0(void) {
+static void func_001025E0(void) {
     int i;
     for (i = 0; i < 4; i++) {
         LinkHeader *h = &D_0043F460.hdr[i];
@@ -159,12 +160,12 @@ void *func_001026A0(int arc, int idx, void *buf, int wait, u32 size, u32 offset,
 }
 
 //@ func_00102830 0x102830
-u32 func_00102830(char *path) {
+static u32 func_00102830(char *path) {
     return func_00115E80(path);
 }
 
 //@ func_00102850 0x102850
-void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line) {
+static void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line) {
     u32 len = size;
     if (size == 0) {
         size = func_00102830(path);

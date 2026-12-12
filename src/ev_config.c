@@ -62,19 +62,19 @@ extern u8 *D_0039C604;
 extern u8 *D_0039C608;
 extern u8 *D_0039C60C;
 
-void func_00216810(u32 n, int on, u32 *bits);
-u32 func_00216860(u32 n, u32 *bits);
-void func_00216890(u32 *bits);
-void func_002173F0(int i, int wait, int alt);
-void func_00217500(u32 i);
+static void func_00216810(u32 n, int on, u32 *bits);
+static u32 func_00216860(u32 n, u32 *bits);
+static void func_00216890(u32 *bits);
+static void func_002173F0(int i, int wait, int alt);
+static void func_00217500(u32 i);
 void func_00217670(void);
-void func_00217570(void);
+static void func_00217570(void);
 void func_00217640(u32 i);
-void func_00217710(u32 size);
+static void func_00217710(u32 size);
 /* func_00217750: ev_config.h (batch 60) */
 /* func_002177A0: ev_config.h (batch 123) */
-void func_00217860(void);
-EvData *func_002178D0(int idx, int wait);
+static void func_00217860(void);
+static EvData *func_002178D0(int idx, int wait);
 void func_00217980(void);
 int func_00216C50(u8 x);
 
@@ -86,7 +86,7 @@ static int func_002167F0(int i) {
 }
 
 //@ func_00216810 0x216810
-void func_00216810(u32 n, int on, u32 *bits) {
+static void func_00216810(u32 n, int on, u32 *bits) {
     u32 *p = &bits[n >> 5];
     u32 b = n & 0x1F;
     if (on) {
@@ -97,14 +97,14 @@ void func_00216810(u32 n, int on, u32 *bits) {
 }
 
 //@ func_00216860 0x216860
-u32 func_00216860(u32 n, u32 *bits) {
+static u32 func_00216860(u32 n, u32 *bits) {
     u32 *p = &bits[n >> 5];
     u32 b = n & 0x1F;
     return *p & (1 << b);
 }
 
 //@ func_00216890 0x216890
-void func_00216890(u32 *bits) {
+static void func_00216890(u32 *bits) {
     bits[0] = 0;
     bits[1] = 0;
     bits[2] = 0;
@@ -114,12 +114,12 @@ void func_00216890(u32 *bits) {
 }
 
 //@ func_002168B0 0x2168b0
-void func_002168B0(u32 i, int on) {
+static void func_002168B0(u32 i, int on) {
     func_00216810(i, on, D_0058D360.loaded);
 }
 
 //@ func_002168D0 0x2168d0
-u32 func_002168D0(u32 i) {
+static u32 func_002168D0(u32 i) {
     if (D_0058D360.data[i] != NULL) {
         return func_00216860(i, D_0058D360.loaded);
     }
@@ -127,7 +127,7 @@ u32 func_002168D0(u32 i) {
 }
 
 //@ func_00216920 0x216920
-void func_00216920(void) {
+static void func_00216920(void) {
     func_00217670();
     func_00216890(D_0058D360.loaded);
     D_0058D360.cur = EV_NUM;
@@ -137,7 +137,7 @@ void func_00216920(void) {
 }
 
 //@ func_00216970 0x216970
-void func_00216970(void) {
+static void func_00216970(void) {
     int i;
     for (i = 0; i < EV_NUM; i++) {
         if (func_002167F0(i)) {
@@ -147,7 +147,7 @@ void func_00216970(void) {
 }
 
 //@ func_002169C0 0x2169c0
-void func_002169C0(void) {
+static void func_002169C0(void) {
     int i;
     for (i = 0; i < EV_NUM; i++) {
         if (func_002167F0(i)) {
@@ -161,7 +161,7 @@ void func_002169C0(void) {
  * the value as a parameter) MWCC if-converts it into slti/xori. */
 
 //@ func_00216A10 0x216a10
-int func_00216A10(int i, int flag) {
+static int func_00216A10(int i, int flag) {
     if ((i >= 0x28 && i < 0x42) || (i >= 0x42 && i < 0x5C)) {
         return 1;
     }
@@ -248,12 +248,12 @@ int func_00216C50(u8 x) {
 }
 
 //@ func_00216C90 0x216c90
-int func_00216C90(void) {
+static int func_00216C90(void) {
     return func_00216C50(D_004C7850[0][0x24E].f06);
 }
 
 //@ func_00216CC0 0x216cc0
-int func_00216CC0(void) {
+static int func_00216CC0(void) {
     return func_00216C50(D_004C7850[0][0x24F].f06);
 }
 
@@ -444,7 +444,7 @@ void *func_00217320(void) {
 }
 
 //@ func_002173F0 0x2173f0
-void func_002173F0(int i, int wait, int alt) {
+static void func_002173F0(int i, int wait, int alt) {
     EvData **pp = EV_SLOT(i);
     if (*pp == NULL) {
         if (alt) {
@@ -467,7 +467,7 @@ void func_00217490(int wait, int alt) {
 }
 
 //@ func_00217500 0x217500
-void func_00217500(u32 i) {
+static void func_00217500(u32 i) {
     EvData **pp = EV_SLOT(i);
     if (*pp != NULL) {
         if (!func_002168D0(i)) {
@@ -479,7 +479,7 @@ void func_00217500(u32 i) {
 }
 
 //@ func_00217570 0x217570
-void func_00217570(void) {
+static void func_00217570(void) {
     int i;
     for (i = 0; i < EV_NUM; i++) {
         if (!func_002167F0(i)) {
@@ -492,7 +492,7 @@ void func_00217570(void) {
 }
 
 //@ func_002175D0 0x2175d0
-void func_002175D0(int i, int reset) {
+static void func_002175D0(int i, int reset) {
     if (reset) {
         D_0039C614 = MAX(D_0039C614, D_0039C610);
         D_0039C610 = 0;
@@ -527,7 +527,7 @@ void func_002176E0(void) {
 }
 
 //@ func_00217710 0x217710
-void func_00217710(u32 size) {
+static void func_00217710(u32 size) {
     u8 *p = func_00102D00(size);
     D_0039C5F8 = p;
     D_0039C5FC = p + size;
@@ -556,7 +556,7 @@ void func_002177A0(void) {
 }
 
 //@ func_002177D0 0x2177d0
-void func_002177D0(u32 size) {
+static void func_002177D0(u32 size) {
     u8 *p = func_00102D80(0x40, size);
     D_0039C604 = p;
     D_0039C608 = p + size;
@@ -574,7 +574,7 @@ void func_00217810(void) {
 }
 
 //@ func_00217860 0x217860
-void func_00217860(void) {
+static void func_00217860(void) {
     int i;
     for (i = 0; i < EV_NUM; i++) {
         if (func_002168D0(i)) {
@@ -590,7 +590,7 @@ void func_00217860(void) {
 }
 
 //@ func_002178D0 0x2178d0
-EvData *func_002178D0(int idx, int wait) {
+static EvData *func_002178D0(int idx, int wait) {
     u32 size;
     u8 *p = (u8 *)(((u32)D_0039C60C + 0x3F) & ~0x3F);
     D_0039C60C = p;

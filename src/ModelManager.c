@@ -158,20 +158,20 @@ extern void func_001487F0(Model *, MdlParam *);
 extern void func_001487C0(Model *, int, int, int, int, int, int);
 extern void func_00147F80(void *, MdlObj10 *);
 
-u16 func_001C5CC0(int i);
-u16 func_001C5CE0(int i);
-int func_001C5D00(int i);
-int func_001C5D20(int i);
-u8 func_001C5D60(int i);
-int func_001C4BA0(int i);
-int func_001C4FC0(int i);
-void func_001C5550(int i);
-u16 func_001C5D40(int i);
-u16 func_001C5DC0(int i);
-MdlDesc2 *func_001C5DA0(int i);
-MdlTex *func_001C42A0(int id);
-MdlSlot *func_001C41E0(int id);
-void func_001C4220(void);
+static u16 func_001C5CC0(int i);
+static u16 func_001C5CE0(int i);
+static int func_001C5D00(int i);
+static int func_001C5D20(int i);
+static u8 func_001C5D60(int i);
+static int func_001C4BA0(int i);
+static int func_001C4FC0(int i);
+static void func_001C5550(int i);
+static u16 func_001C5D40(int i);
+static u16 func_001C5DC0(int i);
+static MdlDesc2 *func_001C5DA0(int i);
+static MdlTex *func_001C42A0(int id);
+static MdlSlot *func_001C41E0(int id);
+static void func_001C4220(void);
 
 /* "is set up" helpers: the u32 index keeps MWCC from sharing the index scaling with
    the caller's int-indexed &D[i] (the original recomputes it after the calls). */
@@ -201,7 +201,7 @@ void func_001C40D0(void) {
 }
 
 //@ func_001C41E0 0x1C41E0
-MdlSlot *func_001C41E0(int id) {
+static MdlSlot *func_001C41E0(int id) {
     int i;
     MdlSlot *s;
     for (i = 0, s = D_004FC630; i < MDL_NUM_SLOTS; i++, s++) {
@@ -213,7 +213,7 @@ MdlSlot *func_001C41E0(int id) {
 }
 
 //@ func_001C4220 0x1C4220
-void func_001C4220(void) {
+static void func_001C4220(void) {
     int i;
     MdlTex *t;
     func_00118BC0(&D_004FC620, 0x10);
@@ -224,7 +224,7 @@ void func_001C4220(void) {
 }
 
 //@ func_001C42A0 0x1C42A0
-MdlTex *func_001C42A0(int id) {
+static MdlTex *func_001C42A0(int id) {
     int i;
     for (i = 0; i < 18; i++) {
         if (id == D_004FC500[i].id) {
@@ -445,7 +445,7 @@ void func_001C4970(void) {
 }
 
 //@ func_001C4BA0 0x1C4BA0
-int func_001C4BA0(int i) {
+static int func_001C4BA0(int i) {
     return func_001C5CC0(i) == 0xFFFF;
 }
 
@@ -525,7 +525,7 @@ void func_001C4F30(void) {
 }
 
 //@ func_001C4FC0 0x1C4FC0
-int func_001C4FC0(int i) {
+static int func_001C4FC0(int i) {
     MdlRes *r;
     if (D_0051F8A0[i].f4 == 0) {
         return 1;
@@ -670,7 +670,7 @@ void func_001C54A0(void) {
 
 
 //@ func_001C5550 0x1C5550
-void func_001C5550(int i) {
+static void func_001C5550(int i) {
     if (mdl_ready(i)) {
         int id = func_001C5DA0(i)->f0;
         if (id != 0xFFFF) {
@@ -856,32 +856,32 @@ float func_001C5C10(float a, float b) {
 }
 
 //@ func_001C5CC0 0x1C5CC0
-u16 func_001C5CC0(int i) {
+static u16 func_001C5CC0(int i) {
     return D_003636B0[i].f0;
 }
 
 //@ func_001C5CE0 0x1C5CE0
-u16 func_001C5CE0(int i) {
+static u16 func_001C5CE0(int i) {
     return D_003636B0[i].f2;
 }
 
 //@ func_001C5D00 0x1C5D00
-int func_001C5D00(int i) {
+static int func_001C5D00(int i) {
     return D_003636B0[i].f4;
 }
 
 //@ func_001C5D20 0x1C5D20
-int func_001C5D20(int i) {
+static int func_001C5D20(int i) {
     return D_003636B0[i].f8;
 }
 
 //@ func_001C5D40 0x1C5D40
-u16 func_001C5D40(int i) {
+static u16 func_001C5D40(int i) {
     return D_003636B0[i].fC;
 }
 
 //@ func_001C5D60 0x1C5D60
-u8 func_001C5D60(int i) {
+static u8 func_001C5D60(int i) {
     return D_003636B0[i].fE;
 }
 
@@ -891,11 +891,11 @@ u8 func_001C5D80(int i) {
 }
 
 //@ func_001C5DA0 0x1C5DA0
-MdlDesc2 *func_001C5DA0(int i) {
+static MdlDesc2 *func_001C5DA0(int i) {
     return &D_00363AB0[i];
 }
 
 //@ func_001C5DC0 0x1C5DC0
-u16 func_001C5DC0(int i) {
+static u16 func_001C5DC0(int i) {
     return D_00363AB0[i].fE;
 }

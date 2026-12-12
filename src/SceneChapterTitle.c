@@ -43,15 +43,15 @@ extern int D_00614910[];        /* skippable (cleared at frame 0x12A) */
 extern u8 D_0039C850;
 extern int D_0039C854;
 
-void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v, int alpha);
-void func_003554A0(int);
-int func_00355870(void);
-void func_00355CE0(void);
+static void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v, int alpha);
+static void func_003554A0(int);
+static int func_00355870(void);
+static void func_00355CE0(void);
 
 /* draws one title element: texture upload, then a sprite packet (RGBAQ, UV, XYZ2 pairs) with
    y scaled 640/480 * 448/512 and divided by the SPR 0x154 word (as StateInitialize 0x1612E0) */
 //@ func_00355230 0x355230
-void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v, int alpha)
+static void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v, int alpha)
 {
     int a;
     int b;
@@ -74,7 +74,7 @@ void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v,
 /* scene init (id = D_004E2DC4[0], 0..0x17): loads the three title textures and sets the key
    frames; the values are written per value column (key[0..3][j]), as the original stores */
 //@ func_003554A0 0x3554A0
-void func_003554A0(int id)
+static void func_003554A0(int id)
 {
     u32 i;
 
@@ -175,7 +175,7 @@ void func_003554A0(int id)
 }
 
 //@ func_00355810 0x355810
-void func_00355810(void)
+static void func_00355810(void)
 {
     u32 i;
     ChapEnt *e = D_00614740;
@@ -191,7 +191,7 @@ void func_00355810(void)
 /* per-frame update: steps the three elements between their key frames; start (0x800) skips
    to frame 0x12A and fades the elements out over 2 frames. Returns 0 at frame 0x12C. */
 //@ func_00355870 0x355870
-int func_00355870(void)
+static int func_00355870(void)
 {
     u32 i;
     ChapEnt *e;
@@ -247,7 +247,7 @@ int func_00355870(void)
 }
 
 //@ func_00355CE0 0x355CE0
-void func_00355CE0(void)
+static void func_00355CE0(void)
 {
     u32 i;
     ChapEnt *e = D_00614740;
@@ -263,7 +263,7 @@ void func_00355CE0(void)
 }
 
 //@ func_00355DC0 0x355DC0
-void func_00355DC0(void)
+static void func_00355DC0(void)
 {
     func_00101440(1);
     func_00103810(0);
@@ -273,14 +273,14 @@ void func_00355DC0(void)
 }
 
 //@ func_00355E00 0x355E00
-void func_00355E00(void)
+static void func_00355E00(void)
 {
     D_004E5BCE[0] = 0xFF;
     func_003550D0();
 }
 
 //@ func_00355E30 0x355E30
-int func_00355E30(void)
+static int func_00355E30(void)
 {
     func_00355130();
     if (D_0039C850 && !ready_4E5BCE()) {
@@ -304,18 +304,18 @@ int func_00355E30(void)
 }
 
 //@ func_00355F50 0x355F50
-void func_00355F50(void)
+static void func_00355F50(void)
 {
 }
 
 //@ func_00355F60 0x355F60
-void func_00355F60(void)
+static void func_00355F60(void)
 {
     func_00355150();
 }
 
 //@ func_00355F80 0x355F80
-void func_00355F80(void)
+static void func_00355F80(void)
 {
     D_0039C854 = func_00103810(0);
     func_002447C0();
@@ -323,14 +323,14 @@ void func_00355F80(void)
 }
 
 //@ func_00355FB0 0x355FB0
-void func_00355FB0(void)
+static void func_00355FB0(void)
 {
     func_00355810();
     func_00103810(D_0039C854);
 }
 
 //@ func_00355FE0 0x355FE0
-int func_00355FE0(void)
+static int func_00355FE0(void)
 {
     int done = !func_00355870();
 
@@ -352,14 +352,14 @@ int func_00355FE0(void)
 }
 
 //@ func_003560C0 0x3560C0
-void func_003560C0(void)
+static void func_003560C0(void)
 {
 }
 
 /* last function of the main text segment: built from C it ends at 0x3560F0; configure.py pads
    .text to 0x20 (ALIGN before main_TEXT_END) for the 16 zero bytes before main_DATA_START */
 //@ func_003560D0 0x3560d0
-void func_003560D0(void)
+static void func_003560D0(void)
 {
     func_00355CE0();
 }

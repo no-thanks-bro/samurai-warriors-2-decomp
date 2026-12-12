@@ -443,7 +443,7 @@ static void func_002F4410(u8 k) {
 }
 
 //@ func_002F44C0 0x2f44c0
-u32 *func_002F44C0(u32 *p, T2F3Slot *s, T2F3Fog *b, f32 t) {
+static u32 *func_002F44C0(u32 *p, T2F3Slot *s, T2F3Fog *b, f32 t) {
     int k = s->f58;
     T2F3Fx *fx;
     T2F3Fx *n;
@@ -498,7 +498,7 @@ u32 *func_002F44C0(u32 *p, T2F3Slot *s, T2F3Fog *b, f32 t) {
 }
 
 //@ func_002F47D0 0x2F47D0
-void func_002F47D0(T2F3Rec *r) {
+static void func_002F47D0(T2F3Rec *r) {
     T2F3Slot *s;
     QVec v;
     if (r->f0D >= 0x40) {
@@ -516,7 +516,7 @@ void func_002F47D0(T2F3Rec *r) {
 }
 
 //@ func_002F48A0 0x2F48A0
-void func_002F48A0(T2F3Rec *r) {
+static void func_002F48A0(T2F3Rec *r) {
     T2F3Slot *s;
     QVec v;
     if (r->f0D >= 0x40) {
@@ -534,7 +534,7 @@ void func_002F48A0(T2F3Rec *r) {
 }
 
 //@ func_002F4970 0x2f4970
-void func_002F4970(T2F3Rec *r, int f, int on) {
+static void func_002F4970(T2F3Rec *r, int f, int on) {
     int k = r->f18;
     T2F3Slot *s;
     QVec v;
@@ -561,7 +561,7 @@ void func_002F4970(T2F3Rec *r, int f, int on) {
 }
 
 //@ func_002F4AF0 0x2f4af0
-void func_002F4AF0(T2F3Rec *r, int f, int on, f32 t) {
+static void func_002F4AF0(T2F3Rec *r, int f, int on, f32 t) {
     T2F3Fx *fx;
     QVec *pos = &r->f30;
     int k = r->f18;

@@ -213,8 +213,8 @@ int func_0031DE70(u8 *cell, int k);
 /* this unit's functions, as they are called before their definitions (the others are in
    tu_002E9440.h) */
 int func_002EA880(int se);
-int func_002EA910(u32 obj, int se, int flag);
-void func_002E9440(Se3Obj *o, Se3Voice *v, int k);
+static int func_002EA910(u32 obj, int se, int flag);
+static void func_002E9440(Se3Obj *o, Se3Voice *v, int k);
 
 /* ---- helpers ---- */
 
@@ -298,7 +298,7 @@ static inline int se3_flat(int se) {
 /* ---- functions ---- */
 
 //@ func_002E9440 0x2E9440
-void func_002E9440(Se3Obj *o, Se3Voice *v, int k) {
+static void func_002E9440(Se3Obj *o, Se3Voice *v, int k) {
     Se3Work *w;
 
     if (v->se == o->se) {
@@ -325,7 +325,7 @@ void func_002E9440(Se3Obj *o, Se3Voice *v, int k) {
    re-reading v->se through a volatile (the original loads it twice), the cases in the order
    0x125, 0x124, 0x127, 0x126, D_004E2F70[0] read at its two uses, `p += o->f5C` first. */
 //@ func_002E94F0 0x2e94f0
-void func_002E94F0(void) {
+static void func_002E94F0(void) {
     Se3B19C *c1;
     u32 i;
     Se3Voice *v;
@@ -458,7 +458,7 @@ static int func_002E98B0(u32 obj, int se) {
 }
 
 //@ func_002E9B50 0x2E9B50
-void func_002E9B50(void) {
+static void func_002E9B50(void) {
     u32 i;
     Se3Voice *v;
     Se3Obj *o;
@@ -477,7 +477,7 @@ void func_002E9B50(void) {
 }
 
 //@ func_002E9C40 0x2E9C40
-void func_002E9C40(void) {
+static void func_002E9C40(void) {
     u32 i;
     Se3Lis *l0;
     Se3Lis *l1;
@@ -513,7 +513,7 @@ void func_002E9C40(void) {
 }
 
 //@ func_002E9DB0 0x2E9DB0
-int func_002E9DB0(u32 obj, int se) {
+static int func_002E9DB0(u32 obj, int se) {
     Se3Obj *o = &D_005C5E20.obj[obj];
     if (o->src != NULL && func_002E98B0(obj, se)) {
         o->n++;
@@ -556,7 +556,7 @@ void func_002E9ED0(u32 obj) {
 }
 
 //@ func_002E9FA0 0x2E9FA0
-void func_002E9FA0(void) {
+static void func_002E9FA0(void) {
     u32 i;
     for (i = 0xF3; i < 0x107; i++) {
         if (D_005C5E20.obj[i].src != NULL) {
@@ -596,7 +596,7 @@ static u32 func_002EA000(QVec *pos) {
 }
 
 //@ func_002EA0C0 0x2EA0C0
-void func_002EA0C0(void) {
+static void func_002EA0C0(void) {
     u32 i;
     Se3Obj *o;
 
@@ -636,7 +636,7 @@ void func_002EA130(u32 obj, QVec *pos, int se) {
 }
 
 //@ func_002EA290 0x2EA290
-void func_002EA290(void) {
+static void func_002EA290(void) {
     u32 i;
     Se3Voice *v;
     Se3Obj *o;
@@ -654,7 +654,7 @@ void func_002EA290(void) {
 }
 
 //@ func_002EA390 0x2EA390
-void func_002EA390(u32 obj, QVec *pos) {
+static void func_002EA390(u32 obj, QVec *pos) {
     Se3Obj *o;
     if (obj < 0x8F) {
         o = &D_005C5E20.obj[obj];
@@ -665,7 +665,7 @@ void func_002EA390(u32 obj, QVec *pos) {
 }
 
 //@ func_002EA400 0x2EA400
-void func_002EA400(void) {
+static void func_002EA400(void) {
     u32 i;
     Se3Obj *o;
 
@@ -682,7 +682,7 @@ void func_002EA400(void) {
 }
 
 //@ func_002EA480 0x2EA480
-void func_002EA480(void) {
+static void func_002EA480(void) {
     int i;
     Se3Lis *l;
     QVec p;
@@ -724,19 +724,19 @@ void func_002EA480(void) {
 }
 
 //@ func_002EA650 0x2EA650
-void func_002EA650(void) {
+static void func_002EA650(void) {
     D_005C5E20.lis[1].src = NULL;
     D_005C5E20.lis[0].src = NULL;
 }
 
 //@ func_002EA670 0x2EA670
-void func_002EA670(int k, QVec *p) {
+static void func_002EA670(int k, QVec *p) {
     Se3Lis *l = &D_005C5E20.lis[k];
     l->src = p;
 }
 
 //@ func_002EA690 0x2EA690
-void func_002EA690(void) {
+static void func_002EA690(void) {
     int i;
     Se3Lis *l;
 
@@ -755,7 +755,7 @@ void func_002EA690(void) {
 }
 
 //@ func_002EA700 0x2EA700
-void func_002EA700(void) {
+static void func_002EA700(void) {
     int i;
     Se3Tm *t;
 
@@ -797,7 +797,7 @@ static int func_002EA7F0(void) {
 }
 
 //@ func_002EA830 0x2EA830
-void func_002EA830(void) {
+static void func_002EA830(void) {
     int i;
     Se3Tm *t = D_005C5E20.tm;
 
@@ -819,7 +819,7 @@ int func_002EA880(int se) {
    `beqz a0; bnez a0` pair, and case 2 falls into `default:` / `set:` (one shared `ok = 1`,
    which the default's branch copies into its delay slot). */
 //@ func_002EA910 0x2ea910
-int func_002EA910(u32 obj, int se, int flag) {
+static int func_002EA910(u32 obj, int se, int flag) {
     Se3Queue *q;
     int b;
     int k;
@@ -1014,7 +1014,7 @@ void func_002EB0E0(u32 obj, int se) {
 }
 
 //@ func_002EB110 0x2EB110
-void func_002EB110(Se3Queue *q, Se3Lis *l) {
+static void func_002EB110(Se3Queue *q, Se3Lis *l) {
     u32 i;
     u32 k;
     u32 n;
@@ -1064,7 +1064,7 @@ void func_002EB110(Se3Queue *q, Se3Lis *l) {
 }
 
 //@ func_002EB3B0 0x2EB3B0
-void func_002EB3B0(Se3Queue *q, int se) {
+static void func_002EB3B0(Se3Queue *q, int se) {
     int prev;
     int vol;
     int v;
@@ -1119,7 +1119,7 @@ void func_002EB3B0(Se3Queue *q, int se) {
 }
 
 //@ func_002EB560 0x2EB560
-int func_002EB560(Se3Queue *q, Se3Lis *l, int r) {
+static int func_002EB560(Se3Queue *q, Se3Lis *l, int r) {
     Se3Gnd g;
     int on;
     enum Se3Se se;
@@ -1139,7 +1139,7 @@ int func_002EB560(Se3Queue *q, Se3Lis *l, int r) {
 }
 
 //@ func_002EB670 0x2EB670
-int func_002EB670(Se3Queue *q, Se3Lis *l, int r) {
+static int func_002EB670(Se3Queue *q, Se3Lis *l, int r) {
     int se;
 
     switch (D_004E2FB4[0]) {
@@ -1163,7 +1163,7 @@ int func_002EB670(Se3Queue *q, Se3Lis *l, int r) {
 }
 
 //@ func_002EB7B0 0x2EB7B0
-void func_002EB7B0(Se3Queue *q, int se) {
+static void func_002EB7B0(Se3Queue *q, int se) {
     int prev;
     int vol;
     int v;

@@ -75,7 +75,7 @@ extern const u8 D_00397FE0[][7];        /* .rodata per entry kind (tu_0020ABD0.c
 
 /* ---- this unit ---- */
 
-int func_002F8690(T2F7E *e);
+static int func_002F8690(T2F7E *e);
 static void func_002F9C10(T2F7E *e);
 
 /* ---- helpers (staging/tu_002F5C40.c's forms) ---- */
@@ -183,7 +183,7 @@ static int func_002F75C0(T2F7E *e, T2F7E *t) {
 }
 
 //@ func_002F7800 0x2F7800
-void func_002F7800(T2F7E *e, T2F7E *t) {
+static void func_002F7800(T2F7E *e, T2F7E *t) {
     u32 fl = e->fBC;
     if (!(fl & 0x200000)) {
         if (!(e->fB8 & 0x180) && !(t->fBC & 0x200000)) {
@@ -496,7 +496,7 @@ void func_002F8220(T2F7E *e) {
 
 /* the officer's charge test (func_002F8970, distance class 0 / 1) */
 //@ func_002F8690 0x2F8690
-int func_002F8690(T2F7E *e) {
+static int func_002F8690(T2F7E *e) {
     QVec d;
     QVec *r;
     Chara *tc;

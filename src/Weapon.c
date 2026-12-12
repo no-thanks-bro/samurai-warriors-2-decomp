@@ -126,7 +126,7 @@ void func_002111B0(WpTrail *t);
 void func_00211270(WpTrail *t, QVec *m, int b);
 
 /* this unit, defined later */
-void func_0016C190(WpRec *r);
+static void func_0016C190(WpRec *r);
 void func_0016D940(Wp *w);
 
 /* ---- helpers ---- */
@@ -276,7 +276,7 @@ u8 func_0016C170(int k) {
 }
 
 //@ func_0016C190 0x16C190
-void func_0016C190(WpRec *r) {
+static void func_0016C190(WpRec *r) {
     func_00118950(r, sizeof(WpRec), 0);
 }
 
@@ -533,7 +533,7 @@ int func_0016D330(Wp *w, int kind, int f49, int big, int two, int skip) {
 }
 
 //@ func_0016D890 0x16D890
-void func_0016D890(Wp *w) {
+static void func_0016D890(Wp *w) {
     u32 i;
     for (i = 0; i < 2; i++) {
         if (w->r50[i] != NULL && w->r50[i]->f68 != NULL) {
@@ -599,7 +599,7 @@ void func_0016DAE0(WpRec *r, f32 a) {
 }
 
 //@ func_0016DB50 0x16DB50
-void func_0016DB50(WpRec *r, f32 a) {
+static void func_0016DB50(WpRec *r, f32 a) {
     WpTrail *t = r->f68;
     f32 x;
     if (t == NULL) {
@@ -617,14 +617,14 @@ void func_0016DB50(WpRec *r, f32 a) {
 }
 
 //@ func_0016DBC0 0x16DBC0
-void func_0016DBC0(WpTrail *t, QVec *m, int b) {
+static void func_0016DBC0(WpTrail *t, QVec *m, int b) {
     if (t != NULL) {
         func_00211270(t, m, b);
     }
 }
 
 //@ func_0016DBE0 0x16DBE0
-void func_0016DBE0(Wp *w, QVec *m, int b) {
+static void func_0016DBE0(Wp *w, QVec *m, int b) {
     u32 i;
     for (i = 0; i < 2; i++) {
         if (w->r50[i] != NULL) {

@@ -68,7 +68,7 @@ extern u8 D_0039C515;
 extern u8 D_0039C516;
 extern u8 D_0039C517;
 
-void func_001C6010(int);
+static void func_001C6010(int);
 
 //@ func_001C5F00 0x1C5F00
 u8 func_001C5F00(void) {
@@ -81,7 +81,7 @@ void func_001C5F10(void) {
 }
 
 //@ func_001C5F40 0x1C5F40
-void func_001C5F40(void) {
+static void func_001C5F40(void) {
     if (D_0039C510 == 0) {
         D_0039C510 = func_001026A0(1, 10, 0, 1, 0, 0, "StateDemo.c", 68);
     }
@@ -114,7 +114,7 @@ inline int flag_test(int n) {
 }
 
 //@ func_001C6010 0x1C6010
-void func_001C6010(int two) {
+static void func_001C6010(int two) {
     int a;
     int b;
     int st;
@@ -216,12 +216,12 @@ void func_001C6010(int two) {
 }
 
 //@ func_001C64D0 0x1C64D0
-void func_001C64D0(void) {
+static void func_001C64D0(void) {
     D_0039C515 = 0;
 }
 
 //@ func_001C64E0 0x1C64E0
-void func_001C64E0(void) {
+static void func_001C64E0(void) {
     D_0039C514 = (D_0039C514 + 1) % 3; /* written first although stored second */
     D_0039C516 = 1;
 }
@@ -229,7 +229,7 @@ void func_001C64E0(void) {
 /* ready_4E5BCE(): include/types.h */
 
 //@ func_001C6510 0x1C6510
-int func_001C6510(void) {
+static int func_001C6510(void) {
     switch (D_0039C515) {
     case 0:
         if (!ready_4E5BCE()) {
@@ -286,9 +286,9 @@ int func_001C6510(void) {
 }
 
 //@ func_001C6760 0x1C6760
-void func_001C6760(void) {
+static void func_001C6760(void) {
 }
 
 //@ func_001C6770 0x1C6770
-void func_001C6770(void) {
+static void func_001C6770(void) {
 }
