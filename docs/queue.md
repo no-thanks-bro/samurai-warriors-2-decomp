@@ -180,6 +180,18 @@ Commit: `tools/commit_batch.sh build 189 "<what>" staging/tu_002C2160.c`
 
 Needs: 189 and 190 ticked.
 
+Decision (main session, after batch 190's report; evidence in
+`docs/notes/batch190.md`, "Unit boundary"): the text row 0x329680–0x332310 stands
+and tu_00327170 stays an asm unit of its own (no shared calls or private data, its
+own `.sdata` / `.sbss`). The `.rodata` split between the two moves to **0x398EA0**
+(the string "%s" at 0x398EA0 is used only by func_00329C00): file map rows
+tu_00327170 0x398E70–0x398EA0 and tu_00329680 0x398EA0–0x398FD0 — make this row
+change alone first (sha1 OK, the same progress number), then the C with the
+`config/units.csv` row `tu_00329680,c,0x329680-0x332310,0x398EA0-0x398FD0,,`; the
+sha1 gate is the judge, fall back to the old split with the string as an extern.
+Batch 190 matched 16 of the 21 small functions and parked 5 (0x32FC60 / 0x32FFA0 /
+0x3302E0 96.7%, 0x331B60 96.8%, 0x332030 95.7%) — no retry without a new idea.
+
 1. Promote `staging/tu_00329680.c` (batch 190) as a new C unit, as item 189 step 1
    does for its unit — complete in itself here: `tools/promote.py` (guide §2), the
    promotion list and the "Unit boundary" section of `docs/notes/batch190.md` (a
