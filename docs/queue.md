@@ -302,7 +302,7 @@ Commit: `tools/commit_batch.sh staging 182 "<what>" staging/tu_002081B0.c stagin
 (add `staging/tu_001F5F00.c` and the `staging/nonmatching/<Unit>` directories that
 exist).
 
-### [ ] 183 | harness-only | the sibling-family units tu_001AABA0 and tu_0033F1B0 from scratch (staging)
+### [x] 183 | harness-only | the sibling-family units tu_001AABA0 and tu_0033F1B0 from scratch (staging)
 
 Needs nothing; may start when a harness agent has reported (at most two harness
 agents at a time).
