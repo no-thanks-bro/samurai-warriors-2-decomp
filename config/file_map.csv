@@ -824,8 +824,9 @@ start,end,section,compiler,name,confidence,evidence
 0x005EC5DC,0x005EC5E0,.bss,mwcc,BriefingCmnParts.c,low,1 unit-private items in monotone chain
 0x005EC5E0,0x005EC684,.bss,mwcc,saveload.c,low,17 unit-private items in monotone chain
 0x005EC684,0x005EC810,.bss,mwcc,SceneMugenSel.c,low,19 unit-private items in monotone chain
-0x005EC810,0x005F2B32,.bss,mwcc,tu_00332E20,medium,4 unit-private items in monotone chain
-0x005F2B32,0x005F3150,.bss,mwcc,tu_0033BE60,medium,20 unit-private items in monotone chain
+0x005EC810,0x005F2B30,.bss,mwcc,tu_00332E20,medium,4 unit-private items in monotone chain; end moved from 0x5F2B32 to 0x5F2B30 in batch 181 (D_005F2B30 is tu_0033BE60's block: docs/notes/batch180.md section Unit boundary)
+0x005F2B30,0x005F2C50,.bss,mwcc,tu_0033BE60,medium,"20 unit-private items in monotone chain; moved from 0x5F2B32-0x5F3150 to 0x5F2B30-0x5F2C50 in batch 181 (the T33Ai block D_005F2B30, 0x120 bytes, and D_005F2C44; docs/notes/batch180.md section Unit boundary)"
+0x005F2C50,0x005F3150,.bss,mwcc,unknown_005F2C50,low,"split off in batch 181, owner open: D_005F2C50 (0x500 bytes) is used by tu_00212E40 and tu_00341980 / tu_00341D40 (by text order one of the last two), never by tu_0033BE60"
 0x005F3150,0x005F3400,.bss,mwcc,RelayCamera.c,medium,6 unit-private items in monotone chain
 0x005F3400,0x005F3480,.bss,mwcc,tu_00346AD0,medium,4 unit-private items in monotone chain
 0x005F3480,0x005F3BB4,.bss,mwcc,tu_0034A6A0,low,4 unit-private items in monotone chain

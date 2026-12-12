@@ -1,5 +1,5 @@
 /* func_0033E6E0 (0x33E6E0, 0x420, tu_0033BE60) - PARKED, batch 180. 98.1% (5 bad, 263 / 260).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0033BE60.c --variants staging/nonmatching/tu_0033BE60/func_0033E6E0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0033BE60.c --variants nonmatching/tu_0033BE60/func_0033E6E0.c
  * Diff class: the k >= 4 branch. The original keeps `sltu at; beqz` to the function's
  * shared `return 0` and `b; li 1`; MWCC here if-converts `if (rand < p) return 1; return 0;`
  * to `sltu v0` (3 insns fewer). Tried: `>= p) return 0`, a result variable, gotos to shared

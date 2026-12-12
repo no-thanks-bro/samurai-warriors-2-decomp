@@ -1,4 +1,4 @@
-/* tu_0033BE60: staging file (batch 180), written from scratch. The file map's row
+/* tu_0033BE60: written from scratch in staging (batch 180), a C unit since batch 181. The file map's row
    0x33BE60-0x33F050 (23 functions); boundary: docs/notes/batch180.md, "Unit boundary".
 
    The computer player of the board game (sugoroku): path search over the board squares
@@ -131,7 +131,6 @@ void func_00288B80(void);                       /* tu_00288B80, asm */
 int func_00288B30(int j, int sq);               /* tu_002889A0, asm: steps from j's square to sq */
 int func_00288C90(int sq);                      /* tu_00288B80, asm */
 int func_00289700(int j);                       /* tu_00289490, asm */
-int func_00289970(int j, int *ord);             /* tu_00289490, asm: j's rank by money (PartsSugo6.c / tu_0027C110.c say void) */
 int func_00289AF0(int j, int *sq, int a2);      /* tu_00289490, asm */
 int func_00289C90(int j, u8 area, int *sq);     /* tu_00289490, asm: j's squares in an area */
 int func_00289D50(int j, u8 area, int *sq);     /* tu_00289490, asm: the other players' squares in an area */
@@ -140,19 +139,22 @@ int func_0028A060(int j, int *sq);              /* tu_00289F90, asm */
 int func_0028A1F0(int j, int *sq);              /* tu_00289F90, asm */
 int func_0028A2D0(int j, int *sq);              /* tu_00289F90, asm */
 int func_0028A3D0(int from, int to);            /* tu_00289F90, asm: 1 = a step leads from -> to */
-u32 func_0028AD50(void);                        /* tu_00289F90, asm: the money goal */
 
 /* ---- prototypes ---- */
 
+/* Linkage (batch 181, tools/static_scan.py): nine functions have no user outside the unit.
+   Static: BF40, C020, C250, C320, C400, CBE0. Global, because static breaks a caller:
+   func_0033BEB0 (func_0033C1F0 30.4%), func_0033C2D0 (func_0033C400 72.8%), and one of
+   BF40 / BFB0 (both static: func_0033CBE0 98.2%; either alone is fine). */
 void func_0033BEB0(void);
-void func_0033BF40(int j);
+static void func_0033BF40(int j);
 void func_0033BFB0(void);
-int func_0033C020(int s);
+static int func_0033C020(int s);
 void func_0033C1F0(int s);
-int func_0033C250(int lim);
+static int func_0033C250(int lim);
 int func_0033C2D0(int sq, int d);
-int func_0033C320(int *cnt, int j);
-int func_0033C400(int j, int sq, int d);
+static int func_0033C320(int *cnt, int j);
+static int func_0033C400(int j, int sq, int d);
 int func_0033C5A0(int j, int from, int sq, int d, int far);
 int func_0033C8C0(int j, int from, int sq, int d);
 int func_0033D680(int j);
@@ -191,7 +193,7 @@ void func_0033BEB0(void) {
 }
 
 //@ func_0033BF40 0x33bf40
-void func_0033BF40(int j) {
+static void func_0033BF40(int j) {
     D_005F2B30.pl[j].price = 0;
     D_005F2B30.pl[j].sq = 0x50;
     D_005F2B30.pl[j].f3 = 0x50;
@@ -216,7 +218,7 @@ void func_0033BFB0(void) {
 }
 
 //@ func_0033C020 0x33c020
-int func_0033C020(int s) {
+static int func_0033C020(int s) {
         T33Node *cur = &D_005F2B30.n[s];
         int i;
         int best = 0x50;
@@ -276,7 +278,7 @@ void func_0033C1F0(int s) {
 }
 
 //@ func_0033C250 0x33c250
-int func_0033C250(int lim) {
+static int func_0033C250(int lim) {
         int i;
         int n;
         int d;
@@ -315,7 +317,7 @@ int func_0033C2D0(int sq, int d) {
 }
 
 //@ func_0033C320 0x33c320
-int func_0033C320(int *cnt, int j) {
+static int func_0033C320(int *cnt, int j) {
     int k;
     int bd = 0x50;
     int r = bd;
@@ -345,7 +347,7 @@ int func_0033C320(int *cnt, int j) {
 }
 
 //@ func_0033C400 0x33c400
-int func_0033C400(int j, int sq, int d) {
+static int func_0033C400(int j, int sq, int d) {
     int t;
     int o;
 
@@ -377,9 +379,11 @@ int func_0033C400(int j, int sq, int d) {
     return 0x50;
 }
 
-/* func_0033C5A0: asm -- PARKED 98.5% (owner-address scheduling), staging/nonmatching/tu_0033BE60/func_0033C5A0.c */
+/* func_0033C5A0: NON-MATCHING (98.5% (owner-address scheduling)), best attempt in nonmatching/tu_0033BE60/func_0033C5A0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033C5A0);
 
-/* func_0033C8C0: asm -- PARKED 98.5% (owner-address scheduling), staging/nonmatching/tu_0033BE60/func_0033C8C0.c */
+/* func_0033C8C0: NON-MATCHING (98.5% (owner-address scheduling)), best attempt in nonmatching/tu_0033BE60/func_0033C8C0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033C8C0);
 
 /* player j's home square on the current board (the home table row of its kind) */
 static inline int t33_home(int j) {
@@ -390,7 +394,7 @@ static inline int t33_home(int j) {
 }
 
 //@ func_0033CBE0 0x33cbe0
-void func_0033CBE0(int j, int from, int avoid, int d) {
+static void func_0033CBE0(int j, int from, int avoid, int d) {
     int cnt;
     int sq;
     int far;
@@ -566,9 +570,10 @@ static inline int t33_used(int j, int k) {
     return f;
 }
 
-/* func_0033D680: asm -- PARKED 74.5% (route loop strength-reduced), staging/nonmatching/tu_0033BE60/func_0033D680.c */
+/* func_0033D680: NON-MATCHING (74.5% (route loop strength-reduced)), best attempt in nonmatching/tu_0033BE60/func_0033D680.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033D680);
 
-/* func_0033DA40: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033DA40);
 
 //@ func_0033E150 0x33e150
 int func_0033E150(int j) {
@@ -671,6 +676,7 @@ int func_0033E530(int j) {
     return 0x50;
 }
 
-/* func_0033E6E0: asm -- PARKED 98.1% (if-converted early return), staging/nonmatching/tu_0033BE60/func_0033E6E0.c */
+/* func_0033E6E0: NON-MATCHING (98.1% (if-converted early return)), best attempt in nonmatching/tu_0033BE60/func_0033E6E0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033E6E0);
 
-/* func_0033EB00: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033EB00);

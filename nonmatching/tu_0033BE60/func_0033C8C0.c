@@ -1,5 +1,5 @@
 /* func_0033C8C0 (0x33C8C0, 0x320, tu_0033BE60) - PARKED, batch 180. 98.5% (5 bad, 198 / 198).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0033BE60.c --variants staging/nonmatching/tu_0033BE60/func_0033C8C0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0033BE60.c --variants nonmatching/tu_0033BE60/func_0033C8C0.c
  * Diff class: the same owner-byte address scheduling as func_0033C5A0 (v * 3 into v1 and
  * the lui after it in the original). See func_0033C5A0.c for what was tried; the pragma
  * sweep (57 settings) changed nothing here either. */

@@ -1,5 +1,5 @@
 /* func_0033D680 (0x33D680, 0x3C0, tu_0033BE60) - PARKED, batch 180. 74.5% (72 bad, 239 / 239).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0033BE60.c --variants staging/nonmatching/tu_0033BE60/func_0033D680.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0033BE60.c --variants nonmatching/tu_0033BE60/func_0033D680.c
  * Diff class: the loop over the route T33_GAME->f30EA[k] (filled by func_00288B30). The
  * original indexes D_005BE140 + k afresh each pass (lui / addiu inside the loop); here MWCC
  * strength-reduces it to a pointer in s2, which costs an s-register: j is spilled to the

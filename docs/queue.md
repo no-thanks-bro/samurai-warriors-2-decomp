@@ -126,7 +126,7 @@ name that path in the commit too — batch 171 needed a second commit for it).
 **CHECKPOINT after 177, 178, 179 and 180 are all ticked (every 4 batches).** Items
 below are written ahead and may be revised at the checkpoint.
 
-### [ ] 181 | real build | promote tu_0033BE60, then tu_002081B0 and tu_002ECBE0
+### [x] 181 | real build | promote tu_0033BE60, then tu_002081B0 and tu_002ECBE0
 
 Needs: 179 and 180 ticked (step 2 also needs 182 ticked — if 182 has not reported
 when step 1 is done, skip step 2 and say so; the main session then writes item 183

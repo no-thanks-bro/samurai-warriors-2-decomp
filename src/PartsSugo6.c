@@ -262,7 +262,6 @@ typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
 static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 void func_002922D0(int k, int x, int y, int a, int b);
 void func_00298590(int k, int x, int y, int a, int b);
-void func_00289970(int n, int *out);        /* tu_00289490 (asm): players in rank order */
 void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
 /* batch 53 */

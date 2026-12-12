@@ -38,4 +38,11 @@ typedef struct {
 extern u8 D_005BE140[];
 #define SG_GAME ((SgGame *)D_005BE140)
 
+/* (batch 181) tu_00289490 (asm): fills ord[4] with the players in rank order (by money) and
+   returns player j's place in it (4 when j >= 4); PartsSugo6.c / tu_0027C110.c drop the result,
+   tu_0033BE60.c switches on it. */
+int func_00289970(int j, int *ord);
+/* (batch 181) tu_00289F90 (asm): the money goal (tu_0033BE60.c compares it unsigned) */
+u32 func_0028AD50(void);
+
 #endif /* SUGOROKU_H */

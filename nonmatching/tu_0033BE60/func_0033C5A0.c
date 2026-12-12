@@ -1,5 +1,5 @@
 /* func_0033C5A0 (0x33C5A0, 0x320, tu_0033BE60) - PARKED, batch 180. 98.5% (5 bad, 197 / 197).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0033BE60.c --variants staging/nonmatching/tu_0033BE60/func_0033C5A0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0033BE60.c --variants nonmatching/tu_0033BE60/func_0033C5A0.c
  * Diff class: scheduling of the owner-byte address T33_GAME->sq[v].owner (v * 6). The
  * original computes v * 3 into v1 and loads %hi(D_005BE140) after it; here the sll goes
  * to a0 and the lui / addiu come first. Everything else is exact. What made it 98.5%: the

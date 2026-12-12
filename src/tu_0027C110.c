@@ -198,7 +198,6 @@ void func_002E8770(void);                   /* ModelSugo6.c */
 void func_002E9350(void);                   /* ModelSugo6.c */
 int func_00332030(int sq, int j);           /* tu_00329680, asm */
 int func_0033EB00(void);                    /* tu_0033BE60, asm */
-void func_00289970(int n, int *out);        /* tu_00289490, asm (PartsSugo6.c has the same copy) */
 void func_0029C020(void);                   /* PartsSugo6.c, asm */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_0027C110(int a0);
