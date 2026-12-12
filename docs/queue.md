@@ -32,7 +32,7 @@ Next free batch number: **193**.
 
 ## Real-build lane
 
-### [ ] 185 | real build | tu_00167600's remainder, linkage of the unswept units, parked functions with new linkage (needs no staging file)
+### [x] 185 | real build | tu_00167600's remainder, linkage of the unswept units, parked functions with new linkage (needs no staging file)
 
 The harness lane writes `staging/tu_00341060.c`, `staging/tu_003498E0.c`,
 `staging/tu_0033BAB0.c` (186) and `staging/tu_002C2160.c` (188) while you work; if

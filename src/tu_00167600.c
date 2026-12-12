@@ -1,17 +1,20 @@
 /* tu_00167600: written from scratch in staging (batch 183), promoted in batch 184 with the
    functions still in asm as INCLUDE_ASM lines. The file map's row 0x167600-0x16B1C0 (30
-   functions; .data 0x363010-0x363040 stays asm - only func_00168AD0, asm, uses it); boundary
-   not checked yet: docs/notes/batch183.md, "Unit boundary - tu_00167600".
+   functions; .data 0x363010-0x363040 stays asm - only func_00168AD0, asm, uses it); boundary:
+   docs/notes/batch185.md, "Unit boundary".
 
    Character motion helpers of MotionManager.c: the weapon trails (func_00167600), the part
-   matrices of a character's model (func_00169350 / func_00169370), the grab link between two
-   characters (func_0016AF20 / func_0016AF70 / func_0016B030) and the motion speed factor
-   (func_0016B040), the hit and pick-up rolls (func_001693F0, func_0016A420). Only functions
-   without VU0 are in C so far (17 of 30; 3 parked in nonmatching/tu_00167600). */
+   matrices of a character's model (func_00169350 / func_00169370 / func_001692B0), the grab
+   link between two characters (func_0016AF20 / func_0016AF70 / func_0016B030) and the motion
+   speed factor (func_0016B040), the hit tests (func_00169580 block, func_00169A70 hit,
+   func_0016ABA0 immune, func_0016A740 / func_0016A910 / func_0016AA40 the body tests) and the
+   pick-up rolls (func_001693F0, func_0016A1A0, func_0016A420). 27 of 30 in C (batch 185: the
+   three parked ones and the seven smaller VU0 / FPU ones); left in asm: func_00167AD0 (0x1000),
+   func_00168AD0 (0x7E0), func_00169C30 (0x570). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, QVec */
-#include "vu0.h"            /* vu0CopyVector */
+#include "vu0.h"            /* vu0CopyVector, vu0ApplyMatrix, vu0Distance2XZ ... */
 #include "macros.h"         /* SPR */
 #include "effect.h"         /* func_001CE7B0 */
 #include "tu_001D5740.h"    /* func_001D5740 */
@@ -32,7 +35,9 @@ typedef struct {
 
 /* a blade record (Weapon.c WpRec, 0xB0) */
 typedef struct {
-    u8 pad00[0x60];
+    u8 pad00[0x20];
+    QVec cur[2];        /* 0x20 base / tip (WpRec.cur) */
+    QVec old[2];        /* 0x40 the previous frame's (WpRec.old) */
     s8 b60_0 : 1;       /* 0x60 */
     s8 b60_1 : 1;
     s8 b60_2 : 1;
@@ -87,8 +92,6 @@ typedef struct {
    when it is used more than once, func_001699F0). f194 is s16 in types.h; this unit loads it
    lhu, so it keeps its own u16 view. */
 #define CH_F194(o) (*(u16 *)&(o)->f194)             /* types.h: s16; the code loads it lhu */
-/* the cast form, for the parked func_00169A70 (the pad form gives the same there) */
-#define CH_AT(o, T, ofs) (*(T *)((u8 *)(o) + (ofs)))
 
 /* a unit block record D_004E5BE0.e[] (Obj4F5940, 0xC0) as func_001693F0 reads it */
 typedef struct {
@@ -104,7 +107,8 @@ typedef struct {
     u8 fF;              /* 0xA7 */
     u8 pad10;
     u8 f11;             /* 0xA9 */
-    u8 pad12[2];
+    u8 pad12;
+    u8 f13;             /* 0xAB guard level */
 } T167Sub;
 typedef struct {
     s16 f0;             /* 0x80 max */
@@ -116,7 +120,10 @@ typedef struct {
     T167Lv *f68;        /* 0x68 */
     u8 pad6C[0x80 - 0x6C];
     T167Tr f80;         /* 0x80 troops */
-    u8 pad86[0x98 - 0x86];
+    u8 pad86[0x8A - 0x86];
+    s16 f8A;            /* 0x8A attack */
+    s16 f8C;            /* 0x8C defence */
+    u8 pad8E[0x98 - 0x8E];
     T167Sub f98;        /* 0x98 */
     u8 padAC[0xB8 - 0xAC];
     u32 fB8;            /* 0xB8 */
@@ -133,6 +140,24 @@ static inline u32 t167_rand(void) {
 
 typedef struct { u8 pad0[0x28]; u8 f28; u8 pad29[0xEC - 0x29]; } T167GChara;   /* tu_00151020.c GChara */
 
+/* the side of a unit block record (ItemModel.c ImSide: an enum, so `pl = 0` is not folded into
+   the pl[] address) */
+enum T167Side { T167_P0, T167_P1, T167_P2 };
+
+/* an item-count byte of GameChara.fC5[]: set and bit 7 clear (ItemModel.c im_on) */
+static inline int t167_on(u8 x) {
+    return x == 0 ? 0 : (x & 0x80) == 0;
+}
+
+extern u8 D_0037A30F[];     /* .rodata of another unit (ItemModel.c's declaration) */
+
+/* |x| through the EE abs.s (tu_00151020.c / MotionManager.c fabsf_ee) */
+static inline f32 t167_fabs(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
 /* ---- functions of other units ---- */
 
 void func_0016E910(T167Rec *r, Chara *o);       /* Weapon.c */
@@ -143,7 +168,7 @@ void func_00211110(T167Trail *t, QVec *a, QVec *b, u8 k);
 void func_00211270(T167Trail *t, void *p, u8 k);
 void func_0016DAE0(T167Rec *r, f32 f);              /* Weapon.c */
 void func_00352BB0(int side, int k);                /* tu_00352680 */
-int func_0016A740(void *a, T167Rec *r, void *b);
+int func_0016C7B0(QVec *q, QVec *pos, QVec *out, f32 v, f32 h);    /* Weapon.c */
 void func_0016B370(Chara *o, f32 f);
 int func_0029DA60(void);
 int func_00152330(Chara *o);
@@ -153,6 +178,9 @@ void *func_0014FBE0(void *mdl, u8 k);
 void func_00150F80(Chara *o);
 void func_0015FB70(Chara *o, int k);
 void func_00166C40(Chara *o);
+int func_001C5EC0(u8 k);
+int func_0029D4D0(Chara *o);
+int func_0029D760(Chara *o, T167Mot *m);
 
 /* ---- functions ---- */
 
@@ -181,8 +209,59 @@ static void func_00167600(Chara *o, T167Rec *r, int on, f32 f)
     }
 }
 
-/* func_001676C0: NON-MATCHING (95.5% (registers of the last loop)), best attempt in nonmatching/tu_00167600/func_001676C0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_001676C0);
+/* the trails of weapon w's blades. The tests read the blade into p (batch 185): p's first web
+   must come before the first loop's counter i, so that the last loop's reuses of both are
+   numbered p first - the counter i then gets the lowest s-register (guide §6 "Register
+   numbering"); with the w->r50[1] test written without p the last loop's counter and blade
+   swap (94.2%) */
+//@ func_001676C0 0x1676C0
+static int func_001676C0(Chara *o, T167Wpn *w, int on, int on2, f32 f, int follow, u16 mask)
+{
+    int r = 0;
+    u32 i;
+    T167Rec *p;
+
+    if ((u32)(w->f48 - 0x6C) <= 3 || (u32)(w->f48 - 0x3C) <= 3) {
+        p = w->r58[1];
+        if (p != NULL && p->b60_0) {
+            func_00167600(o, p, on, f);
+            r = 1;
+        }
+    } else {
+        p = w->r50[1];
+        if (p != NULL && p->b60_0) {
+            for (i = 0; i < 2; i++) {
+                p = w->r50[i];
+                if (p != NULL && p->b60_0) {
+                    func_00167600(o, p, on && (mask & (1 << i)), f);
+                    r = 1;
+                }
+            }
+        } else {
+            p = w->r50[0];
+            if (p != NULL && p->b60_0) {
+                func_00167600(o, p, on && on2, f);
+                r = 1;
+                if (follow && p->f68 != NULL) {
+                    func_0016DAE0(p, w->f68);
+                }
+            }
+        }
+        if (!((u32)(w->f48 - 0x30) <= 7) && !((u32)(w->f48 - 0x14) <= 7)) {
+            for (i = 0; i < 2; i++) {
+                p = w->r58[i];
+                if (p != NULL && p->b60_0) {
+                    func_00167600(o, p, on && on2, f);
+                    r = 1;
+                    if (follow && p->f68 != NULL) {
+                        func_0016DAE0(p, w->f68);
+                    }
+                }
+            }
+        }
+    }
+    return r;
+}
 
 //@ func_00167930 0x167930
 static int func_00167930(Chara *o, T167Fx *m, int n)
@@ -243,7 +322,21 @@ INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00167AD0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00168AD0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_001692B0);
+/* the origin of part k of o's model in world space (the matrix applied to (0, 0, 0, 1),
+   divided by w). k is an int: the original masks it (andi) for func_0014FBE0's u8 */
+//@ func_001692B0 0x1692B0
+void func_001692B0(Chara *o, QVec *v, int k)
+{
+    void *m;
+
+    v->x = 0.0f;
+    v->y = 0.0f;
+    v->z = 0.0f;
+    v->w = 1.0f;
+    m = func_0014FBE0((void *)o->f11C, k);
+    vu0ApplyMatrix(v, m, v);
+    vu0ScaleVector(v, v, 1.0f / v->w);
+}
 
 /* the matrix of part k of o's model */
 //@ func_00169350 0x169350
@@ -326,7 +419,69 @@ static int func_001694F0(Chara *o, T167Mot *m)
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169580);
+/* does o block p's hit m (1) or take it (0)? The guard level, the action, the troops (a u8
+   flag for the compare: it is a value, slt v0), then defence against attack. `p->f1BA > 4`
+   (`>= 5` is computed as a value, slti v0) */
+//@ func_00169580 0x169580
+static int func_00169580(Chara *o, Chara *p, T167Mot *m)
+{
+    Mov *mv = &o->m;
+    T167Obj *e;
+    Act *a;
+    s16 x;
+    s16 y;
+
+    if (p == NULL) {
+        return 0;
+    }
+    if ((m->f28 & 0x20) && o->m.f30->f14 != NULL) {
+        return 1;
+    }
+    if (p->m.f30->f1C & 0x20) {
+        return 0;
+    }
+    e = T167E(o);
+    if (e->f98.f13 >= 2 && (m->f28 & 0x20000000)) {
+        return 1;
+    }
+    if (e->f98.f13 >= 3 && (o->m.f30->f14 != NULL ? o->m.f30->f14->f28 & 1 : 0) && !(m->f28 & 0x400001D)) {
+        return 1;
+    }
+    if (mv->f30->f18 & 0x200000) {
+        return 0;
+    }
+    if (m->f28 & 0x400001D) {
+        return 0;
+    }
+    if (func_0029D760(o, m)) {
+        return 1;
+    }
+    if (o->b19E_0) {
+        T167Tr *t = &e->f80;
+        u8 lo;
+        
+        if ((lo = t->f2 < MIN(t->f0 / 4, 50))) {
+            return 1;
+        }
+    }
+    a = mv->f30;
+    if (a->f18 & 0x420) {
+        return 0;
+    }
+    if (a->f1C & 0x4000000) {
+        return 1;
+    }
+    x = (f32)e->f8C * e->f98.f4;
+    y = (f32)T167E(p)->f8A * T167E(p)->f98.f0;
+    if (o->f1BA < 5 && p->f1BA > 4) {
+        if ((f32)x / (f32)y < 4.0f) {
+            return 0;
+        }
+    } else if ((f32)x / (f32)y < 2.2f) {
+        return 0;
+    }
+    return 1;
+}
 
 /* the hit stun of o: count 0x157 down by the hit's weight and 0x194 by 5 k; when one runs
    out, end it (an effect at o) */
@@ -379,15 +534,147 @@ static void func_001699F0(Chara *o, s16 k)
     }
 }
 
-/* func_00169A70: NON-MATCHING (97.3% (one address: &p->m)), best attempt in nonmatching/tu_00167600/func_00169A70.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169A70);
+/* o is hit by p: mark the part p hit, link o to its attacker, and start the grab of p when p
+   is in a grab action (0x87..0x8A) and free. mv is reused for &p->m (batch 185: a pointer
+   local of its own or the plain p->m.fA0 keep the offset in the displacement, 97.3%) */
+//@ func_00169A70 0x169A70
+void func_00169A70(Chara *o, Chara *p, T167Mot *m, int on, int v)
+{
+    Mov *mv = &o->m;
+    Act *prev = p->m.f34;
+
+    if (!(m->f28 & 0xC0000000) && p->f11C != 0) {
+        o->f120 |= 1 << ((u8 *)p->f11C)[0x202];
+    }
+    if (((u8 *)p->f110)[0x1C] != 0x3A || (p->m.f30->f18 & 0x800)) {
+        if (on) {
+            mv->b9C_3 = 1;
+            if (o->f14E < 2) {
+                func_001D8900(o->f14E, 1);
+            } else if (o->b19C_7) {
+                func_001D8900(o->f15B, 1);
+            }
+        }
+    }
+    o->f144 = p;
+    if (prev != NULL && (prev->f1C & 0x80000)) {
+        func_00152330(o);
+    }
+    if (p != NULL && (m->f2C & 0x400) && !o->b19C_7) {
+        mv = &p->m;
+        if (p->m.f30->f00 >= 0x87 && p->m.f30->f00 < 0x8B && mv->fA0 == NULL && mv->fA4 == NULL && !p->b19C_7) {
+            func_00155610(o, p, m, v);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169C30);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A1A0);
+/* o picks up a rice ball: life + 50 (times the owner's item factor, ItemModel.c's item 0),
+   clamped to 0..max, the peak raised; the message; then o's 0x14C = v */
+//@ func_0016A1A0 0x16A1A0
+void func_0016A1A0(Chara *o, u8 v)
+{
+    T167Obj *e = T167E(o);
+    T167Tr *t;
+    enum T167Side pl;
+    int ch;
+    int lv;
+    f32 fh;
 
-/* func_0016A420: NON-MATCHING (64.9% (registers)), best attempt in nonmatching/tu_00167600/func_0016A420.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A420);
+    if (e->fB8 & 2) {
+        o->f14C = v;
+        return;
+    }
+    t = &e->f80;
+    pl = T167_P2;
+    ch = 0x1A;
+    if (e->fB8 & 4) {
+        pl = T167_P0;
+        ch = ((GameState *)&D_004DEAB0)->pl[pl].chara;
+    } else if (e->fB8 & 8) {
+        pl = T167_P1;
+        ch = ((GameState *)&D_004DEAB0)->pl[pl].chara;
+    }
+    fh = 1.0f;
+    lv = 6;
+    if (pl != T167_P2) {
+        u8 x = ((GameState *)&D_004DEAB0)->chara[ch].fC5[0x1E];
+
+        if (t167_on(x)) {
+            fh += (f32)(u8)(x & ~0x80) / (f32)D_0037A30F[0];
+            lv = (u8)(x & ~0x80) - 1;
+        }
+    }
+    {
+        s16 n = MIN((s16)(50.0f * fh) + t->f2, t->f0);
+
+        t->f2 = MAX(MIN(t->f0, n), 0);
+        if (t->f4 < t->f2) {
+            t->f4 = t->f2;
+        }
+    }
+    func_002513E0(o->f14E, 1, lv);
+    o->f14C = v;
+}
+
+/* o picks up a random item: 10% troops + 50, 40% attack x2, 40% defence x2, 10% the third
+   boost (600 frames each); then o's 0x14C = v. The record pointers t / q are taken before the
+   roll and the troop maximum read into mx (batch 185: with t / q after the roll 64.9%, with
+   t->f0 read twice the maximum and n swap registers, 92.2%) */
+//@ func_0016A420 0x16A420
+void func_0016A420(Chara *o, u8 v)
+{
+    T167Obj *e = T167E(o);
+    T167Tr *t;
+    T167Sub *q;
+    u32 r;
+    s16 mx;
+    s16 n;
+
+    if (e->fB8 & 2) {
+        o->f14C = v;
+        return;
+    }
+    t = &e->f80;
+    q = &e->f98;
+    r = t167_rand() % 100;
+    if (r < 10) {
+        mx = t->f0;
+        n = t->f2 + 50;
+        n = MIN(n, mx);
+        t->f2 = MAX(MIN(mx, n), 0);
+        if (t->f4 < t->f2) {
+            t->f4 = t->f2;
+        }
+        func_002513E0(o->f14E, 1, 6);
+    } else if (r < 50) {
+        e->fBC |= 0x8000000;
+        q->f0 = 2.0f;
+        q->fC = 600;
+        func_002513E0(o->f14E, 9, 6);
+        if (o->f14E < 2) {
+            func_00352BB0(o->f14E, 0);
+        }
+    } else if (r < 90) {
+        e->fBC |= 0x10000000;
+        q->f4 = 2.0f;
+        q->fC = 600;
+        func_002513E0(o->f14E, 0xB, 6);
+        if (o->f14E < 2) {
+            func_00352BB0(o->f14E, 1);
+        }
+    } else {
+        e->fBC |= 0x20000000;
+        q->f11 = 1;
+        q->fC = 600;
+        func_002513E0(o->f14E, 0xF, 6);
+        if (o->f14E < 2) {
+            func_00352BB0(o->f14E, 2);
+        }
+    }
+    o->f14C = v;
+}
 
 //@ func_0016A690 0x16A690
 void func_0016A690(Chara *o)
@@ -397,7 +684,32 @@ void func_0016A690(Chara *o)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A740);
+/* does blade r's sweep (the quad of its last and current base / tip) hit o's body? out = the
+   tip. pos declared before q (stack order); the last argument read into rad first (batch 185:
+   as a plain argument its load came after the other one's, 98.1%) */
+//@ func_0016A740 0x16A740
+static int func_0016A740(Chara *o, T167Rec *r, QVec *out)
+{
+    QVec pos;
+    QVec q[5];
+    int hit;
+    Chara *c;
+    f32 rad;
+
+    vu0CopyVector(&q[0], &r->old[0]);
+    vu0CopyVector(&q[4], &r->old[0]);
+    vu0CopyVector(&q[1], &r->old[1]);
+    vu0CopyVector(&q[2], &r->cur[1]);
+    vu0CopyVector(&q[3], &r->cur[0]);
+    vu0CopyVector(&pos, &o->f90);
+    c = o->f114;
+    pos.y += c->f80.x;
+    rad = c->f80.z;
+    hit = func_0016C7B0(q, &pos, out, c->f80.y, rad);
+    vu0SubVector(out, &r->cur[1], &r->cur[0]);
+    vu0AddVector(out, out, &r->cur[0]);
+    return hit;
+}
 
 /* the blades of weapon w that are on (bit 1): func_0016A740 on each, the results or-ed */
 //@ func_0016A820 0x16A820
@@ -422,11 +734,156 @@ int func_0016A820(T167Wpn *w, void *a, void *b)
     return r;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A910);
+/* is point p within r (xz) of o's body and within half its height + r (y)? out = the point
+   on o's cylinder towards p, at p's height. s before h, and the height read into a block
+   local (batch 185: `h = 0.5f * c->f80.y` swaps the registers of 0.5 and the height; `h =
+   c->f80.y; h = 0.5f * h` swaps the mul.s operands); t167_fabs volatile (else the h + r sum is
+   scheduled above the abs.s) */
+//@ func_0016A910 0x16A910
+int func_0016A910(Chara *o, QVec *p, QVec *out, f32 r)
+{
+    QVec d;
+    Chara *c = o->f114;
+    f32 h;
+    f32 s;
+    f32 len;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016AA40);
+    s = r + c->f80.z;
+    {
+        f32 y = c->f80.y;
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016ABA0);
+        h = 0.5f * y;
+    }
+    vu0CopyVector(&d, &o->f90);
+    vu0SubVector(&d, p, &d);
+    if (h + r > t167_fabs(d.y)) {
+        len = vu0Distance2XZ(&d, (void *)0x700000C0);
+        if (len < s * s) {
+            len = vu0Sqrt(len);
+            vu0DivVector(&d, &d, len);
+            vu0ScaleVector(out, &d, c->f80.z);
+            vu0AddVector(out, &o->f90, out);
+            out->y = p->y;
+            out->w = 1.0f;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* func_0016A910 with its own height margin hr (when it differs from r by 10 or more) */
+//@ func_0016AA40 0x16AA40
+int func_0016AA40(Chara *o, QVec *p, void *unused, QVec *out, f32 r, f32 hr)
+{
+    QVec d;
+    Chara *c;
+    f32 h;
+    f32 s;
+    f32 len;
+
+    if (10.0f > t167_fabs(r - hr)) {
+        return func_0016A910(o, p, out, r);
+    }
+    c = o->f114;
+    s = r + c->f80.z;
+    {
+        f32 y = c->f80.y;
+
+        h = 0.5f * y;
+    }
+    vu0SubVector(&d, p, &o->f90);
+    if (h + hr > t167_fabs(d.y)) {
+        len = vu0Distance2XZ(&d, (void *)0x700000C0);
+        if (len < s * s) {
+            len = vu0Sqrt(len);
+            vu0DivVector(&d, &d, len);
+            vu0ScaleVector(out, &d, c->f80.z);
+            vu0AddVector(out, &o->f90, out);
+            out->y = p->y;
+            out->w = 1.0f;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* kind 0x3C..0x3F (as branches: the `||` returned as a value gave 93.2%) */
+static inline int t167_boss(Chara *o) {
+    if (o->f118 == 0x3C || T167_IN(o->f118, 0x3D, 3)) {
+        return 1;
+    }
+    return 0;
+}
+
+/* c holds someone (grab link) and its grab slot is set */
+static inline int t167_held(Chara *c) {
+    return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
+}
+
+/* is o immune to p's hit m (k = the hit's group)? Follows o's link 0x28C (recursively) */
+//@ func_0016ABA0 0x16ABA0
+int func_0016ABA0(Chara *o, Chara *p, T167Mot *m, int k)
+{
+    Mov *mv = &o->m;
+    Act *a;
+
+    if (o->b19C_1) {
+        return 1;
+    }
+    if (o->f14E < 2 && (D_004E2F70[0] & 0x4000000)) {
+        return 1;
+    }
+    if (o->b19C_7) {
+        return 1;
+    }
+    if (o->b19D_3 && !(m->f2C & 2)) {
+        return 1;
+    }
+    if (D_0039C4A8 != 0) {
+        if (o->f14E < 2) {
+            return 1;
+        }
+        if (t167_boss(o) && o->m.fAC != NULL && o->m.fAC->f14E < 2) {
+            return 1;
+        }
+    }
+    if (T167_IN(o->f118, 0x3D, 3) && (m->f2C & 0x400)) {
+        return 1;
+    }
+    if (o->f13C & 0x40) {
+        if (!func_001C5EC0(o->f110 != NULL ? ((u8 *)o->f110)[0x1C] : 0x3E)) {
+            if (func_0029D4D0(o) || ((mv->f30->f1C & 0x400) && !(mv->f30->f18 & 0x20))) {
+                return 1;
+            }
+        }
+    }
+    if (m->f28 & 0x80000000) {
+        if (o->f14C == (u8)k) {
+            return 1;
+        }
+    } else if (!(m->f28 & 0x40000000) && p != NULL) {
+        if (p->b19C_7 && (m->f2C & 0x400)) {
+            return 1;
+        }
+        if (o->f11C != 0 && (p->f120 & (1 << ((u8 *)o->f11C)[0x202]))) {
+            return 1;
+        }
+    }
+    if (mv->fA0 != NULL && t167_held(mv->fA0)) {
+        return 1;
+    }
+    if (t167_held(o)) {
+        return 1;
+    }
+    a = mv->f30;
+    if ((a->f18 & 0x2000) && (!(a->f18 & 0x40) || !(m->f2C & 2))) {
+        return 1;
+    }
+    if (o->m.fAC != NULL) {
+        return o->m.fAC == p ? 1 : func_0016ABA0(o->m.fAC, p, m, k);
+    }
+    return o->f118 == 0x3C;
+}
 
 /* release o's holder: hand the positions back and clear the link */
 //@ func_0016AF20 0x16AF20

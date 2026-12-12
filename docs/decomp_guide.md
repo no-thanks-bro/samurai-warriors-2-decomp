@@ -5346,6 +5346,49 @@ docs/notes/batch182.md "New idioms")**
   (func_001E8BE0 75.9% -> 91.0%). A read whose constant offset the original keeps in the
   displacement stays a cast view (the direct form folds it into `%lo`).
 
+**tu_00167600 to 27 of 30 (batch 185; docs/notes/batch185.md)** - the three parked functions
+matched with the register-numbering rules of "Register numbering" above, in 1-2 runs each:
+- *An address the original computes into a fresh register late* (`addiu a1, s3, 0x1E0` in a
+  delay slot, then `0xA0(a1)` / `0xA4(a1)`; ours kept `0x280(s3)`): **reuse a pointer local that
+  is dead by then** - `mv = &p->m;` where `mv` held `&o->m` earlier (func_00169A70 97.3% ->
+  MATCH). A pointer local of its own (an s-register at the top, or 96.4% in the inner block) and
+  an inline taking `Mov *` did not.
+- *A last loop whose counter and blade must be later webs in a given order* (counter s0, blade
+  s1, the compiler's IV s2): reuse both (`i` of the first loop, `p` of the other branch) **and
+  give the blade variable its first web before the counter's first web** in code order - here by
+  reading the test of the first branch into it, `p = w->r50[1]; if (p != NULL && ...) { for (i
+  ...` (func_001676C0 95.5% -> MATCH; with the test written on `w->r50[1]` p's first web came
+  after i's and the pair swapped, 94.2%). Rule (3) of the recipe: later webs follow the order of
+  the variables' FIRST webs.
+- *Pointer locals into a record taken before a call-like inline* (`t = &e->f80; q = &e->f98;`
+  before `r = rand() % 100`, func_0016A420): after it, every register of the function moved
+  (64.9%); before it 92.2%. The rest was a **clamp maximum read into a real local** (`mx =
+  t->f0; n = t->f2 + 50; n = MIN(n, mx); t->f2 = MAX(MIN(mx, n), 0);`): with `t->f0` read in
+  each macro the maximum (a CSE value) and n swapped registers; as a load into a declared local it
+  is numbered before n (MATCH).
+- *Float operand registers of `0.5f * x`* (func_0016A910 / 0x16AA40: the constant in f0, the load
+  in f1, the product in f1): `h = 0.5f * c->f80.y` swapped the constant / load registers, `h =
+  c->f80.y; h = 0.5f * h` swapped the `mul.s` operands; **a block local for the load**, `{ f32 y =
+  c->f80.y; h = 0.5f * y; }`, with `s = r + c->f80.z;` written before it, matched.
+- *A float argument loaded before the one in front of it* (`lwc1 f13` before `lwc1 f12`,
+  func_0016A740): read the last argument into a local before the call (`rad = c->f80.z; f(...,
+  c->f80.y, rad);`); a `volatile` read of it matches too.
+- *`abs.s` before an independent sum* (`abs.s f4, f0; add.s f0, f1, f12; c.le.s f0, f4`): the
+  abs.s helper as `__asm__ __volatile__` (the plain asm let the sum move above it), and the compare
+  written constant / sum first: `if (h + r > fabs(d.y))`, `if (10.0f > fabs(r - hr))`.
+- *A compare used as a value inside a chain of early returns* (`slt v0` + `beqz v0`): the u8 flag
+  of batch 183 again, `u8 lo; if ((lo = t->f2 < MIN(t->f0 / 4, 50))) return 1;` (func_00169580);
+  `p->f1BA > 4` where `>= 5` became a value (`slti v0`) in the second operand of `&&`.
+- *`ch = pl[0].chara` with the 0x48 multiply kept* (`daddu a3, zero, zero; sll a0, a3, 3 ...`):
+  the side is an **enum** variable (ItemModel.c's ImSide; an enum blocks the constant folding),
+  and its default (`pl = P2; ch = 0x1A;`) is assigned before the if chain, not in an else
+  (func_0016A1A0, a copy of ItemModel.c's item 0).
+- *A predicate inline that is a value in one place and branches in another*: `t167_boss()`
+  written with `if (...) return 1; return 0;` (the `||` as a returned value gave 93.2%), and the
+  `c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0` inline as a value (func_0016ABA0).
+- *An int parameter masked at a call* (`andi a1, a2, 0xFF` before `jal`): the parameter is `int`
+  and the callee's is `u8` (func_001692B0).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
