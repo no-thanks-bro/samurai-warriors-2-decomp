@@ -14,16 +14,23 @@ batches it names are ticked.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
 Last checkpoint: after batch 176 (2026-12-10; own verify PASS at 46.792%, 3110
-functions, 97 C units; batches 165–176 are in `git log`). **Stopped there — the
-sitting's two rounds (165–170 and 171–176, rounds of 6 as the user asked for that
-sitting) are done, nothing is running, nothing waits in staging.** The standing interval
-is 4 batches again. First when the user says "continue": launch 177 (real build), 178
-and 180 (harness, different staging files) together; 182 when 178 or 180 has reported;
-179 when 177 and 178 have reported; 181 when 179 and 180 have reported (its step 2
-also wants 182). If the user names a number of rounds or batches for the sitting,
-write it here at the start and write the further items ahead as the harness reports
-come in (`docs/playbook.md` §3, "A sitting of 12 batches").
-Next free batch number: **183**.
+functions, 97 C units; batches 165–176 are in `git log`). The standing interval is 4
+batches.
+
+**This sitting (started 2026-12-12): the user asked for 2 checkpoint intervals = 8
+batches, then a wrap-up with the full handoff ("Continue, but I want you to do only 2
+checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll
+continue in the new chat later."). The 8 batches are 177–184: real build 177, 179,
+181, 184; harness 178, 180, 182, 183. Checkpoint with a report when four of them have
+reported, and again after the eighth; then the main session stops by itself — nothing
+after 184 is launched in this sitting.** Launch order: 177 (real build), 178 and 180
+(harness, different staging files) together; 182 when 178 or 180 has reported; 183
+when the next harness agent has reported; 179 when 177 and 178 have reported; 181 when
+179 and 180 have reported (its step 2 also wants 182); 184 last, when 181 and 183 have
+reported. If a chat is cut off: count the ticked items from 177 on — the sitting ends
+with the eighth.
+Next free batch number: **183** (items 183 / 184 are being written by the main
+session while 177 / 178 / 180 run).
 
 ---
 
