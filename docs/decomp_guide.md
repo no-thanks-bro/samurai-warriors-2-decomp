@@ -318,6 +318,7 @@ Shared declarations go to `include/`:
 | `include/tu_002081B0.h`, `include/tu_002ECBE0.h` | (batch 181, new; the units themselves and their callers include them) tu_002081B0: `int func_00208210(int id)` / `func_00208260(int id)`, `u8 func_002082E0 / 8310 / 8340(u16 *e, u8 v)`, `void func_00208390(void *m, u16 *e)`, `void func_002084D0(Obj70 *o, f32 f)` (StgTexture.c, tu_00196E60.c, tu_00204B00.c, tu_00300360.c, tu_00332E20.c, tu_0024EDC0.c dropped their copies; func_002081B0 / 81D0 / 81F0 / 82B0 stay in types.h with the definitions' types, tu_00332E20.c keeps its guarded u16 view of func_002081B0, tu_0024EDC0.c its renamed `int id` views of 81D0 / 81F0). **Not** included by tu_00211C00.c / tu_00212E40.c: `include/tu_00212E40.h` keeps `int func_00208310 / 8340(T212Ent *, u8)` - with a `u8` return six of their functions break (the callers compare the result unmasked). tu_002ECBE0: the trail pool `func_002ECBE0` / `int func_002ECC40(u8 k, void *m)` / `func_002ECD50(u32 idx)` / `func_002ECDB0(u32 idx, void *m)` / `u32 *func_002ECEE0 / ED0E0(u32 *p, void *v, u32 idx, f32 f)` (effect.c - its `int idx`, `FxView *`, `Fx50 *` copies - and tu_00257480.c dropped their copies; same code) |
 | `include/tu_001AABA0.h` | (batch 184, new; tu_001AABA0.c, font.c and tu_002F9D10.c include it) the fourteen button-icon draws `void func_001AADB0 ... func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h)` (font.c dropped its block of 14, tu_002F9D10.c its func_001AB080). **`u32 w, h`**: font.c's func_001463B0 passes int members and loads them first only with u32 parameters (an `int` header gave 46.5%, a u32 FontCtx breaks three other font.c functions); the two one-body draws copy them into `int` locals for their signed division (same code). The twelve fillers are static in the unit |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
+| `include/tu_002C2160.h` | (batch 189, new; tu_002C2160.c, StatePostBattle.c and tu_0023C8C0.c include it) the post-battle page functions with one shared type: `func_002C2810(struct CpBuf *pk, int page, int c, int k)` (StatePostBattle.c had `u8 c`: the same code), `func_002C9D70(void)`, `func_002CC990(void)`. StatePostBattle.c keeps its own declarations of the page functions that take its work-block records (`SpoC` / `SpoD` / `SpoE` / `SpoGet`, the unit's `T2C2C` ... views). func_0031B090 (asm) stays local per caller (u8 / int `lv` differ: one declaration broke ScenePreBattle.c and tu_002ED2E0.c) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -5453,6 +5454,34 @@ docs/notes/batch186.md)**
   after an earlier `slti a0, 2` on it). An inline with a u8 parameter and unsigned constants
   (`c >= 2u && c < 4u`) gives the `sltiu`s but neither the mask nor the `xori` value; signed
   constants or a u32 parameter reuse the earlier `slti` (CSE).
+
+**tu_002C2160 promoted, the post-battle result pages (batch 189; its idioms from batch 188,
+docs/notes/batch188.md)**
+- *A table index in its own block-local* (func_002C7EC0): `D[id + 0xD4]` folds the constant into
+  `%lo(D + 0x350)`; the original's `addiu; sll; addu` per use is `{ int j = id + 0xD4; ... D[j]
+  ... }` - one block-local per use, declared inside the branch so that it is computed after a
+  call of the same statement (a function-level `j` is computed before the call and lives in a
+  saved register across it: 97.1%).
+- *A `.data` template read as words but copied with `lwc1` / `swc1`* (func_002C4DA0, parked): the
+  local is a union of a struct of floats (the element copy) and an int array (the reads
+  `t.v[i]`), copied through the struct member only (`t.s = D.s`). A cast `((int *)&t)[i]` keeps
+  `&t` in its own saved register (62.4%); copying the whole union: 74.3%.
+- *A static callee changes the caller's temps*: a same-unit callee that is `static` and defined
+  above its caller makes MWCC use v1 instead of v0 for the temps of a void caller (the four
+  0x40-byte page resets, 61.5% -> MATCH).
+- *A row index `u32 j`* keeps the scaled `j * 12` alive across the calls (int j: 73.8%); *a
+  counter that is not folded* (`n = 0; ... n++; ... n++; ... n += f(v)`) for `x + w * n`
+  arguments (one expression: 83.6%); `int d = (u8)(n / 10)` (a u8 local adds an `andi`);
+  `v = X / 30 + 1; f(..., v <= 0 ? 1 : v)` is the `bgtz` form (an `if`: 90%); a switch whose
+  case blocks run 8, 9, 0..7 is written in that order (both jump tables `data OK`).
+- *A static C function whose only caller is asm in the same unit* is kept by MWCC and links
+  (func_002C7EC0, called by the asm func_002C8EA0: static in batch 189, sha1 OK) - asm callers
+  of the same unit do not keep a function global.
+- *One shared prototype for callers that pass different widths*: func_0031B090 (asm) is `u8 lv`
+  for ScenePreBattle.c and tu_002ED2E0.c and `int lv` here (passed on unmasked); one
+  declaration breaks two of the three units, so each keeps its own (a u8 `c` of
+  func_002C2810 in StatePostBattle.c gave the same code as int: that one is shared,
+  `include/tu_002C2160.h`).
 
 ## 7. VU0 functions: `include/vu0.h`
 

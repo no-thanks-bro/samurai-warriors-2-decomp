@@ -138,7 +138,7 @@ matches during the batch: `git rm` its staging copy and name that path too).
 **CHECKPOINT after four batches of the sitting have reported (185, 186, 188 and 187
 or 190 — every 4 batches).** Items below may be revised at the checkpoint.
 
-### [ ] 189 | real build | promote tu_002C2160, then its large functions
+### [x] 189 | real build | promote tu_002C2160, then its large functions
 
 Needs: 187 and 188 ticked.
 

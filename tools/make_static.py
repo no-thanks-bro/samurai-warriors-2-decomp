@@ -21,7 +21,16 @@ if not path.is_absolute():
 funcs = args[1:]
 text = path.read_text()
 lines = text.split("\n")
-hdrs = {p: p.read_text(errors="replace") for p in list((ROOT / "include").glob("*.h")) + list((ROOT / "src").glob("*.h"))}
+
+
+def strip_comments(t):
+    # batch 189: the header check below looks for `name (`; a comment such as
+    # `func_0018D520 (batch 23)` is no declaration, so comments are removed first
+    t = re.sub(r"/\*.*?\*/", " ", t, flags=re.S)
+    return re.sub(r"//[^\n]*", "", t)
+
+
+hdrs = {p: strip_comments(p.read_text(errors="replace")) for p in list((ROOT / "include").glob("*.h")) + list((ROOT / "src").glob("*.h"))}
 
 protos_to_add = []
 for f in funcs:

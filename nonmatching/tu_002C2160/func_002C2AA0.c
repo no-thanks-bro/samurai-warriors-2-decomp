@@ -1,5 +1,5 @@
 /* func_002C2AA0 (0x2C2AA0, 0x3A0) -- PARKED, batch 188: best 96.1% (9 bad, 231 insns, same count).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002C2160.c --variants staging/nonmatching/tu_002C2160/func_002C2AA0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002C2AA0.c --short
    Diff class: registers only (img and ti swap s4 / s5; every instruction in place).
    A list of n pack images at the positions t[i] (T2C2Pos, = ScenePreBattle.c's PbPos), the
    entry sel at full brightness, the others at 0.45; with f == 1 first the cursor bar

@@ -31,6 +31,7 @@
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "saveload.h"       /* func_00323100 */
 #include "StateShop.h"      /* func_002E60D0 */
+#include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 (batch 189) */
 
 /* ---- types ---- */
 
@@ -286,7 +287,6 @@ void func_002C5310(SpoC *c);
 void func_002C72D0(SpoD *d);
 void func_002C6960(SpoD *d);
 void func_002C8960(void);
-void func_002CC990(void);
 void func_001A7570(void);
 void func_00310830(int id, u8 *p);
 void func_00310490(int ch, u8 *p);          /* (func_0022AF30; func_00310BC0: types.h, batch 83) */
@@ -299,7 +299,6 @@ void func_002CD5D0(void *a, void *b, int c, int d, int p, SpoC *e);
 void func_002C9C80(void *a, void *b, SpoGet *e, u8 n);
 void func_002C7350(void *a, void *b, void *c, int p, SpoD *d);
 void func_002C69E0(void *a, void *b, void *c, int p, SpoD *d);
-void func_002C2810(void *a, int page, u8 c, int d);
 void func_001A3880(void);
 void func_00311E40(SpoPl *p, int chara);    /* (StateShop.c ShopPl *, StatePreBattle.c SpbPl *) */
 

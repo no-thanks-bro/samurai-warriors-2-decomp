@@ -1,5 +1,5 @@
 /* func_002C44C0 (0x2C44C0, 0x380) -- PARKED, batch 188: best 94.6% (24 bad, 221 insns, same count).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002C2160.c --variants staging/nonmatching/tu_002C2160/func_002C44C0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002C44C0.c --short
    Diff class: scheduling only (every instruction present; three places are ordered differently).
    The first of the two bar pages of the result screen (its twin func_002C4840 differs only in
    the template D_0036D0A0 and the y 0x9E of the total's bar): copies the nine-word .data template

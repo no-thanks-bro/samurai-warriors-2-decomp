@@ -1,5 +1,5 @@
 /* func_002C4DA0 (0x2C4DA0, 0x330) -- PARKED, batch 188: best 85.1% (41 bad, orig 202 / compiled 200 insns).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_002C2160.c --variants staging/nonmatching/tu_002C2160/func_002C4DA0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002C4DA0.c --short
    Diff class: control flow padding + scheduling (two if/else joins padded here, the template copy
    ordered differently).
    The digits of a result page: a is the old, b the new value record (T2C2Lv's ten words), mode

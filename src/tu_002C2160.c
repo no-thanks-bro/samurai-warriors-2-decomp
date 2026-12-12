@@ -1,12 +1,12 @@
-/* tu_002C2160: staging file (batch 188), written from scratch. The file map's row
-   0x2C2160-0x2CDB80 (59 functions; .data 0x36CE90-0x36D100, .rodata 0x38E520-0x38E990, .bss
-   0x5C4D50-0x5C50F0); boundary: docs/notes/batch188.md, "Unit boundary".
+/* tu_002C2160: written from scratch in staging (batch 188), a C unit since batch 189. The file
+   map's row 0x2C2160-0x2CDB80 (59 functions; .data 0x36CE90-0x36D100, .rodata
+   0x38E520-0x38E990, .bss 0x5C4D50-0x5C50F0; the C object holds .rodata 0x38E8A0-0x38E900,
+   the two jump tables); boundary: docs/notes/batch188.md, "Unit boundary".
 
    The post-battle result pages of StatePostBattle.c (its draw func_0022F5D0 and update
    func_0022DAF0 call them): the page set-ups (interpolator store blasts, the counters of the
    number roll-ups), the page draws (pack images through cmnparts.c's func_001B1890, GS
-   sprites), the experience / level bars. Only the functions under 0x400 bytes are in C so
-   far; the large ones stay asm. */
+   sprites), the experience / level bars. */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
@@ -14,6 +14,7 @@
                                func_00105980 / 0x105A20 / 0x107040, D_004E3078 */
 #include "cmnparts.h"       /* CpBuf, func_001B1890 / 0x1B15B0 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
+#include "tu_002C2160.h"    /* this unit's functions other units call (batch 189) */
 
 /* ---- types ---- */
 
@@ -223,9 +224,8 @@ void func_001AE8F0(int x, int y, int z, int a, int b, int c, int d, int e, int f
 /* ---- this unit, defined later or still asm ---- */
 
 void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
-void func_002C4460(void);
-void func_002C3CA0(void);
-void func_002CC990(void);
+static void func_002C4460(void);
+static void func_002C3CA0(void);
 
 /* ---- helpers ---- */
 
@@ -257,7 +257,7 @@ static inline void t2c_to(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
 
 /* ======================================================================= functions ==== */
 
-/* func_002C2160: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C2160);
 
 /* the page title (pack image page + 0x21), the mode's sub-title and with flag 2 the stage icon
    D_005C5418 of the shared table D_003983F0 (ScenePreBattle.c func_002D13E0's form) */
@@ -293,11 +293,12 @@ void func_002C2810(CpBuf *pk, int page, int c, int k)
     func_00105A20(p, k);
 }
 
-/* func_002C2AA0: asm -- PARKED 96.1% (registers), staging/nonmatching/tu_002C2160/func_002C2AA0.c */
+/* func_002C2AA0: NON-MATCHING (96.1% (registers)), best attempt in nonmatching/tu_002C2160/func_002C2AA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C2AA0);
 
 /* a number v at x with its two end caps (tu_00313FD0's digit draws; w = the digit width) */
 //@ func_002C2E40 0x2c2e40
-void func_002C2E40(int v, int a, int x, int y, int z, int w, int h, int c, int b)
+static void func_002C2E40(int v, int a, int x, int y, int z, int w, int h, int c, int b)
 {
     int n = 0;
     func_003142B0(0, 0, x + w * n, y, z, w, h, c, b);
@@ -311,22 +312,22 @@ void func_002C2E40(int v, int a, int x, int y, int z, int w, int h, int c, int b
 
 /* pack image i + 0x8E at x, y (natural size) */
 //@ func_002C2F70 0x2C2F70
-void func_002C2F70(CpBuf *pk, int i, int x, int y, int z, int b, u8 a)
+static void func_002C2F70(CpBuf *pk, int i, int x, int y, int z, int b, u8 a)
 {
     func_001B1890(pk, i + 0x8E, x, y, z, -1, -1, a, b, 0);
 }
 
-/* func_002C2FA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C2FA0);
 
 //@ func_002C33C0 0x2C33C0
-void func_002C33C0(void *pk, void *tim, int x, int y, int b, int u)
+static void func_002C33C0(void *pk, void *tim, int x, int y, int b, int u)
 {
     func_00313740(tim, pk, x, y, 0, 0x30, 0x10, 0, u * 16, 0x30, 0x10, 0x80, b, 0, 0);
 }
 
 /* a level number n (1..20) as one or two digit images, coloured by its range */
 //@ func_002C3420 0x2c3420
-void func_002C3420(CpBuf *pk, int x, int y, int b, u8 n)
+static void func_002C3420(CpBuf *pk, int x, int y, int b, u8 n)
 {
     int k;
     f32 pos[4];
@@ -354,28 +355,28 @@ void func_002C3420(CpBuf *pk, int x, int y, int b, u8 n)
 }
 
 //@ func_002C35B0 0x2C35B0
-void func_002C35B0(u64 *p, void *pk)
+static void func_002C35B0(u64 *p, void *pk)
 {
     func_003132F0(p, pk, 7, 0);
 }
 
 //@ func_002C35D0 0x2C35D0
-void func_002C35D0(void *pk, void *tim, int x, int y, int w, int h, int b)
+static void func_002C35D0(void *pk, void *tim, int x, int y, int w, int h, int b)
 {
     func_00313350(tim, pk, x, y, 0, w, h, 0x80, b, 0);
 }
 
-/* func_002C3610: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C3610);
 
 /* pack image i at the interpolated rectangle r (SceneTitle.c func_002A7550) */
 //@ func_002C3A90 0x2C3A90
-void func_002C3A90(CpBuf *pk, int i, s16 *r, int a, int c, int z)
+static void func_002C3A90(CpBuf *pk, int i, s16 *r, int a, int c, int z)
 {
     func_001B1890(pk, i, r[0], r[1], z, r[2], r[3], a, z, c);
 }
 
 //@ func_002C3AD0 0x2C3AD0
-void func_002C3AD0(void)
+static void func_002C3AD0(void)
 {
     W.f381 = 0;
     W.f358 = 1;
@@ -390,7 +391,7 @@ void func_002C3AD0(void)
 }
 
 //@ func_002C3CA0 0x2C3CA0
-void func_002C3CA0(void)
+static void func_002C3CA0(void)
 {
     W.f381 = 0xFF;
     W.f358 = 2;
@@ -404,10 +405,10 @@ void func_002C3CA0(void)
     t2c_to(&W.lerp[3], 0xAA, 0x118, 0x48, 0x48, 0, 0x20);
 }
 
-/* func_002C3E80: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C3E80);
 
 //@ func_002C4460 0x2C4460
-void func_002C4460(void)
+static void func_002C4460(void)
 {
     W.b0.f4 = 0x40;
     W.b0.f5 = 0x40;
@@ -424,13 +425,15 @@ static void func_002C4490(void)
     W.b0.f8 = 0;
 }
 
-/* func_002C44C0: asm -- PARKED 94.6% (scheduling), staging/nonmatching/tu_002C2160/func_002C44C0.c */
+/* func_002C44C0: NON-MATCHING (94.6% (scheduling)), best attempt in nonmatching/tu_002C2160/func_002C44C0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C44C0);
 
-/* func_002C4840: asm -- PARKED 94.6% (scheduling), staging/nonmatching/tu_002C2160/func_002C4840.c */
+/* func_002C4840: NON-MATCHING (94.6% (scheduling)), best attempt in nonmatching/tu_002C2160/func_002C4840.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C4840);
 
 /* v reached limit k of character ch's row at D_00378680 + 0x340 (k 8 / 9: fixed limits) */
 //@ func_002C4BC0 0x2C4BC0
-int func_002C4BC0(int ch, int k, u32 v)
+static int func_002C4BC0(int ch, int k, u32 v)
 {
     u32 *t = ((T2C2Tbl340 *)D_00378680)->r[ch].v;
     switch (k) {
@@ -459,7 +462,7 @@ int func_002C4BC0(int ch, int k, u32 v)
 }
 
 //@ func_002C4CB0 0x2C4CB0
-int func_002C4CB0(int ch, int k, u32 v)
+static int func_002C4CB0(int ch, int k, u32 v)
 {
     u32 *t = ((T2C2TblD40 *)D_00378680)->r[ch].v;
     switch (k) {
@@ -487,7 +490,8 @@ int func_002C4CB0(int ch, int k, u32 v)
     return 0;
 }
 
-/* func_002C4DA0: asm -- PARKED 85.1% (join padding + scheduling), staging/nonmatching/tu_002C2160/func_002C4DA0.c */
+/* func_002C4DA0: NON-MATCHING (85.1% (join padding + scheduling)), best attempt in nonmatching/tu_002C2160/func_002C4DA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C4DA0);
 
 //@ func_002C50D0 0x2C50D0
 static void func_002C50D0(void)
@@ -515,7 +519,7 @@ void func_002C5250(T2C2C *c, int p)
 }
 
 //@ func_002C52D0 0x2C52D0
-void func_002C52D0(void)
+static void func_002C52D0(void)
 {
     W.f340 = 0;
     W.f37F = 5;
@@ -533,7 +537,7 @@ void func_002C5310(T2C2C *c)
     W.f38C = 1;
 }
 
-/* func_002C5390: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C5390);
 
 //@ func_002C5E50 0x2C5E50
 void func_002C5E50(void)
@@ -542,7 +546,7 @@ void func_002C5E50(void)
 }
 
 //@ func_002C5E60 0x2C5E60
-void func_002C5E60(void)
+static void func_002C5E60(void)
 {
     W.f348 = 0;
     W.f37F = 5;
@@ -573,7 +577,7 @@ void func_002C5F30(T2C2E *e)
     W.f38C = 1;
 }
 
-/* func_002C5FC0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C5FC0);
 
 //@ func_002C68A0 0x2C68A0
 void func_002C68A0(T2C2D *d, int p)
@@ -588,7 +592,7 @@ void func_002C68A0(T2C2D *d, int p)
 }
 
 //@ func_002C6920 0x2C6920
-void func_002C6920(void)
+static void func_002C6920(void)
 {
     W.f344 = 0;
     W.f37F = 5;
@@ -606,10 +610,10 @@ void func_002C6960(T2C2D *d)
     W.f38C = 1;
 }
 
-/* func_002C69E0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C69E0);
 
 //@ func_002C7290 0x2C7290
-void func_002C7290(void)
+static void func_002C7290(void)
 {
     W.f344 = 0;
     W.f37F = 5;
@@ -627,15 +631,15 @@ void func_002C72D0(T2C2D *d)
     W.f38C = 1;
 }
 
-/* func_002C7350: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7350);
 
-/* func_002C7B50: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7B50);
 
 /* the description box of item id (< 0x28: an item with its name plate; 0x28..0x34: the
    specials, two of them print a number of W.f36C into the text); a and b are not used. The
    message index in a block-local int: in place, id + 0xD4 folds into the address. */
 //@ func_002C7EC0 0x2C7EC0
-void func_002C7EC0(int a, int b, int x, int y, int k, int id, int lv)
+static void func_002C7EC0(int a, int b, int x, int y, int k, int id, int lv)
 {
     int o = W.f36C;
     u8 buf[0x100];
@@ -711,7 +715,7 @@ void func_002C81F0(void)
 }
 
 //@ func_002C8300 0x2C8300
-void func_002C8300(void)
+static void func_002C8300(void)
 {
     W.f35C = 1;
     W.f382 = 0;
@@ -731,11 +735,11 @@ void func_002C8300(void)
     t2c_to(&W.lerp[16], 0x71, 0x104, 0x130, 0x60, 0x80, 5);
 }
 
-/* func_002C8410: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8410);
 
-/* func_002C8960: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8960);
 
-/* func_002C8EA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8EA0);
 
 //@ func_002C9C30 0x2C9C30
 void func_002C9C30(void)
@@ -779,18 +783,18 @@ void func_002C9D70(void)
     W.b1.fC = 0;
 }
 
-/* func_002C9DE0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C9DE0);
 
-/* func_002CA5A0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CA5A0);
 
-/* func_002CAA70: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CAA70);
 
-/* func_002CAFD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CAFD0);
 
-/* func_002CBBD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CBBD0);
 
 //@ func_002CC810 0x2CC810
-void func_002CC810(void)
+static void func_002CC810(void)
 {
     W.f383 = 0;
     W.f360 = 0;
@@ -810,8 +814,8 @@ void func_002CC990(void)
     W.f38C = 1;
 }
 
-/* func_002CC9B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CC9B0);
 
-/* func_002CD120: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CD120);
 
-/* func_002CD5D0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CD5D0);
