@@ -105,12 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 49.818% of game code in matching C (1,103,536 / 2,215,120 bytes; 3268 / 4974 functions), 109 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 187 (2026-12-13).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 184
-(2026-12-12: sha1 OK, 49.133%, 3241 functions, all 106 units pass `mwcc_try.py --data`).
-Docker Desktop must be running for every build step.
-Waiting outside the build: nothing — every staging file of this sitting is promoted
-(`staging/` holds only `staging/nonmatching/` with empty directories; there is no
-`staging/fixes/`).
+Checked with `tools/verify.sh` by the main session at the first checkpoint of the
+sitting of 2026-12-12 / 13, after batch 187 (sha1 OK, 49.818%, 3268 functions, all
+109 units pass `mwcc_try.py --data`). Docker Desktop must be running for every build step.
+Waiting outside the build at that checkpoint: `staging/tu_002C2160.c` (batch 188,
+item 189 promotes it), `staging/tu_00329680.c` (batch 190, item 191 promotes it) and
+what batch 192 writes (`staging/tu_001B5390.c`, `staging/tu_001A9210.c`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,6 +141,15 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**A sitting is in progress (started 2026-12-12 in a new chat; the user asked for 2
+checkpoints / rounds, about 8 batches, then stop and wrap up).** The eight batches
+are 185–192. First checkpoint done after batch 187 (own verify PASS at 49.818%);
+185, 186, 187, 188 and 190 have reported; 189 (real build) and 192 (harness) were
+launched; 191 follows 189; then the final checkpoint and the full handoff. The head
+of `docs/queue.md` has the launch order. If this chat was cut off: resume checklist
+of `docs/playbook.md` §1, then the first open queue items.
+
+The state before this sitting, for reference:
 **Stopped (2026-12-12) after batches 177–184 and the checkpoint after batch 184 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is
 running; the tree is clean, committed and pushed. Resume here when the user says
