@@ -1,0 +1,383 @@
+/* tu_00346AD0: written from scratch in staging (batch 178, harness only). The file map's row
+   0x346AD0-0x348540 (13 functions); boundary: docs/notes/batch178.md, "Unit boundary".
+
+   The second effect system of the stage's weather layer (tu_00342260.c switches it on with
+   byte 1 of its stage table D_0036F370; 2 = off): 100 falling particles per player (snow),
+   kind D_0039C2F8 (0 or 1) picks the size, speed and the area. func_00346ED0 starts it (kind,
+   eight random fall directions D_005F3400, a particle block of 0x12C0 and a packet block of
+   2 x 0x660 per player), func_00347570 ends it, func_00347600 steps it (wrap around the camera,
+   respawn above the ground; D_0039C7F8[side] = the camera is under a roof), func_00348050
+   draws it (the work frame of tu_00342260, the VU1 microprogram D_0035BCA0, one packet per
+   tile of the area). func_00346AD0 / 6AE0 (StgAmbient.c) read / set the "on" flag
+   D_0039C2FC; func_00347440 (StgAmbient.c) restarts every particle's fade counter.
+
+   Data: the unit's .data (0x36FA90-0x36FBE0), .sdata (0x39C2F8-0x39C30C), .sbss
+   (0x39C7F8-0x39C820) and .bss (0x5F3400-0x5F3480) stay extern. */
+
+#include "common.h"
+#include "macros.h"         /* SPR */
+#include "types.h"          /* QVec, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, func_00191510, func_00106D10 */
+#include "linkdata.h"       /* func_00102D80 / func_00102E90 */
+#include "vu0.h"
+
+/* ---- types ---- */
+
+/* one particle (0x30) */
+typedef struct {
+    QVec a;             /* 0x00 the head (respawn point) */
+    QVec b;             /* 0x10 the current position */
+    f32 f20;            /* 0x20 the height it started at */
+    f32 f24;            /* 0x24 speed factor */
+    int f28;            /* 0x28 its fade-in step (i % 10) */
+    int f2C;            /* 0x2C the fade counter (-2 = hidden) */
+} T346Pt;
+
+/* one packet of 100 points (0x660): DMA tag + VIF codes, GIF tag, the points */
+typedef struct {
+    u32 tag[4];         /* 0x00 */
+    u64 gif[2];         /* 0x10 */
+    QVec v[100];        /* 0x20 */
+} T346Pkt;
+
+typedef struct {
+    QVec r[4];
+} T346Mat;
+
+/* a camera (the 0x240 records of D_004C4130; tu_001DEA00.c's TdeCam) */
+typedef struct {
+    u8 pad000[0xC0];
+    T346Mat mC0;        /* 0x0C0 world -> screen */
+    T346Mat m100;       /* 0x100 world -> clip */
+    T346Mat m140;       /* 0x140 */
+    u8 pad180[0x40];
+    QVec eye;           /* 0x1C0 */
+    QVec at;            /* 0x1D0 */
+    u8 pad1E0[0x60];
+} T346Cam;
+
+/* a pair of floats per kind */
+typedef struct {
+    f32 a;
+    f32 b;
+} T346Rng;
+
+/* the ray test of func_001FB4C0 (tu_00161620.c's T161Ray) */
+typedef struct {
+    QVec *a;            /* 0x00 */
+    QVec *b;            /* 0x04 */
+    int f08;            /* 0x08 */
+    f32 f0C;            /* 0x0C */
+    f32 f10;            /* 0x10 */
+    u8 pad14[4];
+    union {
+        u32 w;          /* 0x18 result flags */
+        u8 b;           /* 0x18 its low byte: hit */
+    } f18;
+    f32 f1C;            /* 0x1C */
+    QVec f20;           /* 0x20 hit point */
+    QVec f30;           /* 0x30 hit normal */
+} T346Ray;
+
+/* ---- data ---- */
+
+extern T346Rng D_0036FA90[2];    /* .data per kind: size, scale {45, 6}, {30, 4} */
+extern T346Rng D_0036FAA0[];    /* .data per kind: x range of the fall directions */
+extern T346Rng D_0036FAB0[];    /* .data per kind: z range */
+extern QVec D_0036FAC0[9];      /* .data kind 0: 4 tile offsets */
+extern QVec D_0036FB50[9];      /* .data kind 1: 9 tile offsets */
+extern int D_0039C2F8;          /* .sdata kind */
+extern int D_0039C2FC;          /* .sdata on */
+extern f32 D_0039C300[2];       /* .sdata per kind: speed spread */
+extern u8 D_0039C308[4];        /* .sdata per kind: alpha */
+extern int D_0039C7F8[2];       /* .sbss per side: under a roof */
+extern T346Pt *D_0039C800[2];   /* .sbss per side: the particles */
+extern T346Pkt *D_0039C810[2];  /* .sbss per side: the packets (two per side, by frame) */
+extern QVec *D_0039C818;        /* .sbss the tile offsets in use */
+extern QVec D_005F3400[8];      /* .bss the fall directions */
+extern T346Cam *D_0058D380[];   /* .bss ev_config.c's camera pointer (tu_001DEA00.c) */
+extern u8 D_0035BCA0[];         /* the VU1 microprogram */
+
+/* ---- callees ---- */
+
+void func_001FB4C0(T346Ray *r);                 /* StgTexture (asm) */
+int func_0018C5C0(void *p);                     /* tu_0018C480 (asm; sc_ubase.c) */
+int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
+QVec *func_001DF460(int c);                     /* tu_001DEA00 (asm; StgAmbient.c) */
+f32 func_003433F0(void *p);                     /* tu_00342260.c (declared void there) */
+u32 *func_00343150(u32 *p);
+u32 *func_003431D0(u32 *p);
+void func_00343290(u64 prim, u8 a, u32 x0, int y0, u32 x1, int y1, u32 u0, int v0, u32 u1,
+                   int v1);
+u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
+
+/* ---- this unit ---- */
+
+int func_00346AD0(void);
+void func_00346AE0(int on);
+void func_00346ED0(int k);
+void func_00347440(void);
+void func_00347570(void);
+void func_00347600(f32 t);
+void func_00348050(int a);
+
+/* DMA packet write pointer at SPR 0x158 (as StgTexture.c / MotionManager.c) */
+#define PKT_SP SPR(u32 *, 0x158)
+#define PKT32(v) (*PKT_SP++ = (v))
+#define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
+#define SCE_GS_SET_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
+
+/* the scratchpad LCG (0x7000015C) */
+static inline u32 t346_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+#define T346_CAM ((T346Cam *)D_0039C4C0)
+
+//@ func_00346AD0 0x346AD0
+int func_00346AD0(void) {
+    return D_0039C2FC;
+}
+
+//@ func_00346AE0 0x346AE0
+void func_00346AE0(int on) {
+    D_0039C2FC = on;
+}
+
+/* the particles of one side around the camera, and its two packets (func_00346ED0) */
+/* func_00346AF0: asm -- PARKED 99.6% (the order of two register copies), staging/nonmatching/tu_00346AD0/func_00346AF0.c */
+
+/* func_00346ED0: asm */
+
+/* every particle back to its fade-in step */
+//@ func_00347440 0x347440
+void func_00347440(void) {
+    int s;
+    int i;
+    for (s = 0; s < 2; s++) {
+        T346Pt *p = D_0039C800[s];
+        if (p) {
+            for (i = 0; i < 100; i++) {
+                p->f28 = i % 10;
+                p->f2C = -2;
+                p++;
+            }
+        }
+    }
+}
+
+/* stop: free both blocks of each side */
+//@ func_00347570 0x347570
+void func_00347570(void) {
+    int s;
+    for (s = 0; s < 2; s++) {
+        if (D_0039C800[s]) {
+            func_00102E90(D_0039C800[s]);
+            D_0039C800[s] = 0;
+        }
+        if (D_0039C810[s]) {
+            func_00102E90(D_0039C810[s]);
+            D_0039C810[s] = 0;
+        }
+        D_0039C7F8[s] = 0;
+    }
+}
+
+/* func_00347600: asm */
+
+/* the points of this frame's packet: hidden ones far away (the SPR vector 0xC0, y = 1e6) */
+//@ func_00347B30 0x347B30
+void func_00347B30(int s) {
+    int i;
+    T346Pt *p = D_0039C800[s];
+    T346Pkt *q = D_0039C810[s];
+    for (i = 0; i < 100; i++, p++) {
+        if (p->f2C < 0 || p->f2C < p->f28) {
+            vu0CopyVector(&q[SPR(int, 0x150)].v[i], (void *)0x700000C0);
+            q[SPR(int, 0x150)].v[i].y = 1000000.0f;
+        } else {
+            vu0CopyVector(&q[SPR(int, 0x150)].v[i], &p->b);
+        }
+    }
+}
+
+/* the VU1 microprogram */
+//@ func_00347C30 0x347C30
+void func_00347C30(void) {
+    PKTDMA(0x50000000, (u32)D_0035BCA0);
+    PKT32(0x13000000);
+    PKT32(0);
+}
+
+/* the fall directions, the colour and the size to VU1 */
+//@ func_00347C80 0x347C80
+void func_00347C80(u8 a) {
+    QVec *v;
+    f32 *f;
+    int i;
+    PKTDMA(0x1000000A, 0);
+    PKT32(0x13000000);
+    PKT32(0x6C0A0000);
+    v = SPR(QVec *, 0x158);
+    for (i = 0; i < 8; i++) {
+        vu0CopyVector(v, &D_005F3400[i]);
+        v++;
+    }
+    SPR(QVec *, 0x158) = v;
+    PKT32(0xFF);
+    PKT32(0xFF);
+    PKT32(0xFF);
+    PKT32(a);
+    f = SPR(f32 *, 0x158);
+    f[0] = D_0036FA90[D_0039C2F8].a * D_0036FA90[D_0039C2F8].b;
+    f[1] = 0.0f;
+    f[2] = 0.0f;
+    f[3] = 0.0f;
+    SPR(f32 *, 0x158) = f + 4;
+}
+
+/* two matrices to VU1 */
+//@ func_00347D90 0x347D90
+static void func_00347D90(T346Mat *a, T346Mat *b) {
+    T346Mat *m;
+    PKTDMA(0x10000008, 0);
+    PKT32(0x13000000);
+    PKT32(0x6C080010);
+    m = SPR(T346Mat *, 0x158);
+    vu0CopyMatrix(m, a);        /* the increments as statements (MotionManager.c's m++ in */
+    m++;                        /* the argument forms each end pointer before the copy) */
+    vu0CopyMatrix(m, b);
+    m++;
+    SPR(T346Mat *, 0x158) = m;
+}
+
+/* two words of a DMA tag; as an inline its arguments are computed before the SPR read */
+static inline void t346_dma(u32 w0, u32 w1) {
+    u32 *p = PKT_SP;
+    p[0] = w0;
+    p[1] = w1;
+    PKT_SP = p + 2;
+}
+
+/* one draw per tile of the area: the camera matrices moved by the tile's offset, then this
+   frame's packet of side s (the tile pointer as its own local keeps the register order) */
+//@ func_00347E30 0x347E30
+void func_00347E30(int s) {
+    T346Mat m;
+    T346Mat a;
+    T346Mat b;
+    QVec t;
+    f32 f;
+    int i;
+    int n;
+    if (D_0039C2F8 == 0) {
+        f = 3000.0f;
+        D_0039C818 = D_0036FAC0;
+        n = 4;
+    } else {
+        f = 1000.0f;
+        D_0039C818 = D_0036FB50;
+        n = 9;
+    }
+    for (i = 0; i < n; i++) {
+        QVec *o = &D_0039C818[i];
+        vu0ScaleVector(&t, o, f);
+        vu0UnitMatrix(&m);
+        vu0AddVector(&m.r[3], &m.r[3], &t);
+        vu0MulMatrix(&a, &T346_CAM->mC0, &m);
+        vu0MulMatrix(&b, &T346_CAM->m100, &m);
+        func_00347D90(&b, &a);
+        t346_dma(0x30000066, (u32)&D_0039C810[s][SPR(int, 0x150)]);
+        PKT32(0);
+        PKT32(0);
+        PKTDMA(0x10000000, 0);
+        PKT32(0x11000000);
+        PKT32(0x14000000);
+    }
+}
+
+/* draw side s: the work frame of tu_00342260 (func_00343150 / func_003431D0) with a sprite
+   pass, the particles' points (func_00347B30) and one pass per tile, then (single screen) a
+   second sprite pass with the tile passes again at the kind's alpha; z writes back on */
+//@ func_00348050 0x348050
+void func_00348050(int a) {
+    u64 *q;
+    if (D_0039C2FC) {
+        SPR(u32 *, 0x158) = func_00343150(SPR(u32 *, 0x158));
+        PKTDMA(0x10000005, 0);
+        PKT32(0x13000000);
+        PKT32(0x50000005);
+        q = SPR(u64 *, 0x158);
+        q[0] = 0x1000000000008004;
+        q[1] = 0xE;
+        q[2] = (u64)func_00106D10(0x200) << 26 | 0x20800 | (u64)func_00106D10(0xE0) << 30 | 0x400000000;
+        q[3] = 6;
+        q[4] = SCE_GS_SET_ZBUF(func_00100FB0(), 0x3A, 1);
+        q[5] = 0x4E;
+        q[6] = 0x44;
+        q[7] = 0x42;
+        q[8] = 0x30003;
+        q[9] = 0x47;
+        SPR(u64 *, 0x158) = q + 10;
+        func_00343290(0x116, 0x80, 0x7C0, 0x7C0, 0x840, 0x840, 0, 0, 0x200, 0xE0);
+        SPR(u32 *, 0x158) = func_003431D0(SPR(u32 *, 0x158));
+        PKTDMA(0x10000003, 0);
+        PKT32(0x13000000);
+        PKT32(0x50000003);
+        q = SPR(u64 *, 0x158);
+        q[0] = 0x1000000000008002;
+        q[1] = 0xE;
+        q[2] = 0x40;
+        q[3] = 0x42;
+        q[4] = 0x31001;
+        q[5] = 0x47;
+        SPR(u64 *, 0x158) = q + 6;
+        func_00343290(0x46, 0, 0x700, 0x790, 0x900, 0x870, 0, 0, 0, 0);
+        func_00347B30(a);
+        func_00347C30();
+        func_00347C80(0x80);
+        func_00347E30(a);
+        if (!(D_004E2F70[0] & 2)) {
+            PKTDMA(0x10000004, 0);
+            PKT32(0x13000000);
+            PKT32(0x50000004);
+            q = SPR(u64 *, 0x158);
+            q[0] = 0x1000000000008003;
+            q[1] = 0xE;
+            q[2] = (u64)func_00106D10(0x80) << 26 | 0x9320 | (u64)func_00106D10(0x80) << 30 | 0x400000000;
+            q[3] = 6;
+            q[4] = 0x44;
+            q[5] = 0x42;
+            q[6] = 0x3C003;
+            q[7] = 0x47;
+            SPR(u64 *, 0x158) = q + 8;
+        }
+        func_00343290(0x156, 0x80, 0x700, 0x790, 0x900, 0x870, 0, 0, 0x80, 0x80);
+        PKTDMA(0x10000003, 0);
+        PKT32(0x13000000);
+        PKT32(0x50000003);
+        q = SPR(u64 *, 0x158);
+        q[0] = 0x1000000000008002;
+        q[1] = 0xE;
+        q[2] = 0x44;
+        q[3] = 0x42;
+        q[4] = 0x30003;
+        q[5] = 0x47;
+        SPR(u64 *, 0x158) = q + 6;
+        func_00347C80(D_0039C308[D_0039C2F8]);
+        func_00347E30(a);
+        PKTDMA(0x10000004, 0);
+        PKT32(0x13000000);
+        PKT32(0x50000004);
+        q = SPR(u64 *, 0x158);
+        q[0] = 0x1000000000008003;
+        q[1] = 0xE;
+        q[2] = SCE_GS_SET_ZBUF(func_00100FB0(), 0x3A, 0);
+        q[3] = 0x4E;
+        q[4] = 0x44;
+        q[5] = 0x42;
+        q[6] = 0x5000B;
+        q[7] = 0x47;
+        SPR(u64 *, 0x158) = q + 8;
+    }
+}

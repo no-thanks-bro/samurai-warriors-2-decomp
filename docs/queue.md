@@ -177,7 +177,7 @@ the full handoff, nothing more is launched.**
 
 ## Harness-only lane
 
-### [ ] 178 | harness-only | the two units after tu_00343F40.c from scratch (staging)
+### [x] 178 | harness-only | the two units after tu_00343F40.c from scratch (staging)
 
 Needs nothing.
 
