@@ -1,0 +1,973 @@
+/* tu_00329680: staging file (batch 190), written from scratch. The file map's row
+   0x329680-0x332310 (33 functions); .rodata 0x398EA0-0x398FD0 - the map's row starts at
+   0x398EB0, but the "%s" at 0x398EA0 is func_00329C00's; boundary: docs/notes/batch190.md,
+   "Unit boundary".
+
+   The special squares of the board game (sugoroku): when a player stops on such a square,
+   tu_0027C110.c's func_00285EF0 calls func_00332030 (square kind 7). It throws the two dice
+   (func_0027CBB0), takes the event number from them (D_005BE132 = 0..35) and runs the event
+   through the dispatcher func_00331D60: each event is a small state machine on the step byte
+   D_005BE131 that shows a message (D_00396420[k] into PartsSugo6.c's message box D_005C1610,
+   bit b5 of D_005C1815 = box shown), waits 180 frames (D_005BE128) and then acts: money
+   (clamped to -99999 .. 99999), the player pieces, the dice objects (ModelSugo6.c's
+   D_005C5C30), a move of the camera (D_005C1550 / D_005C1570), a battle (func_00329680).
+   Each returns 1 when done, 0 while running. Only functions under 0x400 bytes are in C so
+   far (16 match); the 12 large ones stay asm, five are parked in
+   staging/nonmatching/tu_00329680/ (the event 24-26 siblings, func_00331B60, func_00332030). */
+
+#include "common.h"
+#include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
+                               func_00120820 / func_00120C98 */
+#include "macros.h"         /* SPR */
+#include "sugoroku.h"       /* SgBits, D_005BE140, func_00289970 */
+#include "SeManager.h"      /* func_00244890 */
+#include "vu0.h"            /* vu0CopyVector, vu0SubVector, vu0Distance2 */
+
+/* ---- types ---- */
+
+/* a player record of the board-game block seen from 0x2E48 (tu_0027C110.c's T27Pl,
+   tu_0033BE60.c's T33Pl; sugoroku.h's SgPl starts at 0x2E50) */
+typedef struct {
+    int money;          /* 0x2E48 + 0x30 * j */
+    u8 pad04[0x15 - 0x04];
+    u8 kind;            /* 0x2E5D: = SgPl.fD, the player kind (T329_GS->chara[kind]) */
+    u8 f16;
+    u8 sq;              /* 0x2E5F: = SgPl.fF, board square */
+    u8 last;            /* 0x2E60: the square before (0x50 = none) */
+    u8 pad19[0x1C - 0x19];
+    u8 f1C;             /* 0x2E64: = SgPl.f14; 1 = out of the money events, 2 = set by event 18 */
+    u8 pad1D[0x2C - 0x1D];
+    SgBits f2C;         /* 0x2E74: = SgPl.f24; b1 = human player, b4..b6 = goals taken */
+    u8 pad2D[3];
+} T329Pl;
+
+typedef struct {
+    u8 pad[0x2E48];
+    T329Pl pl[4];       /* 0x2E48 */
+} T329Game;
+#define T329_GAME ((T329Game *)D_005BE140)
+/* the block seen one player record (0x30 bytes) further: a pointer stepped this way reads
+   player k as g->pl[0], with the 0x2E48 in the loads (func_00331550 / func_00331750) */
+#define T329_NEXT(g) ((T329Game *)((u8 *)(g) + sizeof(T329Pl)))
+
+/* the game state through a cast view: the member offset stays in the load (guide §6) */
+#define T329_GS ((GameState *)&D_004DEAB0)
+
+/* the turn block at .bss 0x5C127A (tu_0027C110.c's T27Turn, tu_0033BE60.c's T33Turn) */
+typedef struct {
+    u8 ord[4];          /* 0x00 D_005C127A: player of turn slot k */
+    u8 turn;            /* 0x04 D_005C127E: current turn slot */
+    u8 size;            /* 0x05 D_005C127F: 1 = big board */
+    u8 pad06[0x10];
+} T329Turn;
+#define T329_CUR (D_005C127A.ord[D_005C127A.turn])
+
+/* ModelSugo6.c's object block D_005C5C30 (SgBlk): the two dice objects, f1D4 nonzero = drawn */
+typedef struct {
+    u8 pad00[0x1D4];
+    int f1D4;           /* 0x1D4 */
+} T329Obj;
+typedef struct {
+    T329Obj *a[2];      /* 0x000 */
+    u8 pad08[0x1F0 - 0x08];
+} T329Blk;
+
+/* a square of the board tables in D_0038C9F0: 14 bytes, the big board's from 0, the small
+   board's from 0x460 (tu_0027C110.c's T27Cell) */
+typedef struct {
+    s16 x;              /* 0x0 */
+    s16 z;              /* 0x2 */
+    u8 pad4[10];
+} T329Cell;
+
+/* ---- data (all extern) ---- */
+
+extern u8 D_005BE122[];             /* the event machine's next state (tu_0027C110.c) */
+extern u8 D_005BE128[];             /* the event timer */
+extern u8 D_005BE130[];             /* event step (func_00332030) */
+extern u8 D_005BE131[];             /* step of the special event */
+extern u8 D_005BE132[];             /* the special event 0..35 (from the dice) */
+extern u8 D_005BE133[];
+extern u8 D_005BE134[];             /* the computer's move step (tu_0033BE60.c) */
+extern char *D_00396420[];          /* .rodata message pointers (another unit's) */
+extern char D_005C1610[];           /* .bss message box text (PartsSugo6.c's work block + 0x380) */
+extern SgBits D_005C1815[];         /* .bss PartsSugo6.c's work block + 0x585: b5 = message shown */
+extern QVec D_005C14E0;             /* .bss the camera's look-at point (PartsSugo6.c PsSub.at) */
+extern QVec D_005C1550;             /* .bss the camera target (PartsSugo6.c PsSub.f240) */
+extern int D_005C1570[];            /* .bss the square the camera follows (PsSub.f260) */
+extern T329Turn D_005C127A;
+extern T329Blk D_005C5C30;
+
+/* ---- functions of other units ---- */
+
+int func_0027CBB0(int sq, int k);               /* tu_0027C110, asm: the dice throw (k = 1: computer) */
+void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */
+void func_00288060(int k, int on);              /* tu_0027C110.c */
+void func_002890D0(int sq, int j, int a);       /* tu_002890D0, asm: puts player j on square sq */
+void func_00289270(int j);                      /* tu_002890D0, asm */
+void func_00289490(int j, int k);               /* tu_00289490, asm */
+u32 func_00289BE0(int *sq);                     /* tu_00289490, asm: a list of squares, returns the count */
+void func_0019F230(int c, int n, int x);        /* asm */
+int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
+void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
+void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
+int func_00337ED0(int j, int k);                /* tu_00337D30, asm */
+int func_00338910(int j, int k);                /* tu_00337D30, asm */
+int func_00339300(int j, int k);                /* tu_00337D30, asm */
+
+/* ---- prototypes ---- */
+
+int func_00329680(int j);
+int func_00329890(int sq, int j);
+int func_00329C00(int j);
+int func_00329EF0(int j);
+int func_0032A1A0(int sq, int j);
+int func_0032A530(int sq, int j);
+int func_0032AD30(int j);
+int func_0032B210(int sq);
+int func_0032B650(int j);
+int func_0032C910(int j);
+int func_0032D360(int j);
+int func_0032DE50(void);
+int func_0032E010(void);
+int func_0032E1D0(int j);
+int func_0032E320(int j, int sq);
+int func_0032E4F0(int j);
+int func_0032E760(int j);
+int func_0032E8C0(int j);
+int func_0032ED80(int sq);
+int func_0032F1C0(int sq, int j);
+int func_0032F7F0(int j);
+int func_0032FC60(int j);
+int func_0032FFA0(int j);
+int func_003302E0(int j);
+int func_00330620(int j);
+int func_00330AD0(int j);
+int func_003313C0(int sq);
+int func_00331550(void);
+int func_00331750(void);
+int func_00331950(void);
+int func_00331B60(void);
+int func_00331D60(int k, int sq, int j);
+int func_00332030(int sq, int j);
+
+/* ---- helpers ---- */
+
+/* the game's MIN / MAX (guide §6: MIN is `a > b ? b : a`) */
+#define T329_MIN(a, b) ((a) > (b) ? (b) : (a))
+#define T329_MAX(a, b) ((a) > (b) ? (a) : (b))
+#define T329_CLAMP(m) T329_MAX(T329_MIN(m, 99999), -99999)
+
+/* step 0 of a message event: message k into the message box, show it for 180 frames */
+#define T329_MSG(buf, k)                                \
+    func_00120C98(buf, D_00396420[k]);                  \
+    func_00120C98(D_005C1610, buf);                     \
+    D_005C1815[0].b5 = 1;                               \
+    D_005BE128[0] = 0xB4;                               \
+    func_00244890(8, 0, 0x2CDC, 0x2CDC, 0x1000)
+
+/* the money message (D_00396420[77], a format with the amount) */
+#define T329_MONEY(fmt, buf, v)                         \
+    func_00120C98(fmt, D_00396420[77]);                 \
+    func_00120820((u8 *)buf, fmt, v);                   \
+    func_00120C98(D_005C1610, buf)
+
+/* goal k (0..2) of player j already taken (tu_0033BE60.c's t33_used) */
+static inline int t329_used(int j, int k) {
+    int f;
+    if (k == 0) {
+        f = T329_GAME->pl[j].f2C.b4 != 0;
+    } else if (k == 1) {
+        f = T329_GAME->pl[j].f2C.b5 != 0;
+    } else {
+        f = T329_GAME->pl[j].f2C.b6 != 0;
+    }
+    return f;
+}
+
+/* set goal k (0..2) of player j */
+static inline void t329_set(int j, int k, int on) {
+    if (k == 0) {
+        T329_GAME->pl[j].f2C.b4 = on;
+    } else if (k == 1) {
+        T329_GAME->pl[j].f2C.b5 = on;
+    } else if (k == 2) {
+        T329_GAME->pl[j].f2C.b6 = on;
+    }
+}
+
+/* square sq of the board tables (tu_0027C110.c's t27_cell; used by the parked event 24-26
+   functions, staging/nonmatching/tu_00329680/) */
+static inline T329Cell *t329_cell(int sq) {
+    if (D_005C127A.size == 1) {
+        return (T329Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T329Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+
+/* request mode m unless one is pending (tu_0027C110.c's t27_mode_req) */
+static inline void t329_mode_req(int m) {
+    if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
+        D_0039C894.next = m;
+    }
+}
+
+/* advance the mode block (tu_0027C110.c's t27_mode_step) */
+static inline void t329_mode_step(void) {
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
+    }
+}
+
+/* scratchpad LCG (0x7000015C), as PartsSugo6.c's */
+static inline u32 t329_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* ---- code ---- */
+
+/* events 0, 7, 14, 21, 28, 35: a battle (D_004E2DC8 = k / 7) */
+//@ func_00329680 0x329680
+int func_00329680(int j) {
+    switch (D_005BE131[0]) {
+    case 0:
+        func_00244890(0x220, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (!T329_GAME->pl[j].f2C.b1) {
+            D_005BE131[0] = 3;
+        } else {
+            D_005BE131[0]++;
+        }
+        break;
+    case 1:
+        if (func_00337ED0(j, 4)) {
+            D_005BE133[0] = 0;
+            t329_mode_req(9);
+            t329_mode_step();
+            D_005BE131[0]++;
+        }
+        break;
+    case 2:
+        if (func_00338910(j, 4)) {
+            D_005BE133[0] = 0;
+            D_005BE131[0] = 10;
+        }
+        break;
+    case 3:
+        if (func_00339300(j, 4)) {
+            D_005BE133[0] = 0;
+            D_005BE131[0] = 10;
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 10) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 1: one die thrown again, money = die * (level + 10) * 5 (at most 1000) */
+//@ func_00329890 0x329890
+int func_00329890(int sq, int j) {
+    char fmt[0x100];
+    char buf[0x100];
+    int add;
+    int m;
+    u8 lv; int d;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(fmt, 41);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005C5C30.a[0]->f1D4 = 1;
+                D_005C5C30.a[1]->f1D4 = 0;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (func_0027CBB0(sq, !T329_GAME->pl[j].f2C.b1)) {
+            lv = T329_GS->chara[T329_GAME->pl[j].kind].f28;
+            d = func_002E6F10(0);
+            add = d * ((lv + 10) * 5);
+            add = add < 1000 ? add : 1000;
+            m = add + T329_GAME->pl[j].money;
+            T329_GAME->pl[j].money = T329_CLAMP(m);
+            T329_MONEY(fmt, buf, add);
+            D_005C1815[0].b5 = 1;
+            D_005BE128[0] = 0xB4;
+            func_00244890(9, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE131[0]++;
+        }
+        break;
+    case 3:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 4) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 3: money by the rank of the player, (5 - place) * (level + 10) * 6 (at most 1000) */
+//@ func_00329C00 0x329c00
+int func_00329C00(int j) {
+    char fmt[0x100];
+    char buf[0x100];
+    int ord[4];
+    int add;
+    int m;
+    u8 lv;
+    int d;
+    switch (D_005BE131[0]) {
+    case 0:
+        func_00120820((u8 *)fmt, "%s", D_00396420[44]);
+        func_00120C98(D_005C1610, fmt);
+        D_005C1815[0].b5 = 1;
+        D_005BE128[0] = 0xB4;
+        func_00244890(8, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                lv = T329_GS->chara[T329_GAME->pl[j].kind].f28;
+                d = 5 - func_00289970(j, ord);
+                add = d * ((lv + 10) * 6);
+                add = add < 1000 ? add : 1000;
+                m = add + T329_GAME->pl[j].money;
+                T329_GAME->pl[j].money = T329_CLAMP(m);
+                T329_MONEY(fmt, buf, add);
+                D_005BE128[0] = 0xB4;
+                func_00244890(9, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 4: money (level + 5) * 20 */
+//@ func_00329EF0 0x329ef0
+int func_00329EF0(int j) {
+    char fmt[0x100];
+    char buf[0x100];
+    int add;
+    int m;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(fmt, 45);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                add = (T329_GS->chara[T329_GAME->pl[j].kind].f28 + 5) * 20;
+                m = add + T329_GAME->pl[j].money;
+                T329_GAME->pl[j].money = T329_CLAMP(m);
+                T329_MONEY(fmt, buf, add);
+                D_005BE128[0] = 0xB4;
+                func_00244890(9, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 2: both dice thrown again, money = (level + 10) * 4 * sum (at most 1500) */
+//@ func_0032A1A0 0x32a1a0
+int func_0032A1A0(int sq, int j) {
+    char fmt[0x100];
+    char buf[0x100];
+    int add;
+    int m;
+    u8 lv; int d;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(fmt, 41);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005C5C30.a[0]->f1D4 = 1;
+                D_005C5C30.a[1]->f1D4 = 1;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (func_0027CBB0(sq, !T329_GAME->pl[j].f2C.b1)) {
+            lv = T329_GS->chara[T329_GAME->pl[j].kind].f28;
+            add = (func_002E6F10(0) + func_002E6F10(1)) * ((lv + 10) * 4);
+            add = add < 1500 ? add : 1500;
+            m = add + T329_GAME->pl[j].money;
+            T329_GAME->pl[j].money = T329_CLAMP(m);
+            T329_MONEY(fmt, buf, add);
+            D_005C1815[0].b5 = 1;
+            D_005BE128[0] = 0xB4;
+            func_00244890(9, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE131[0]++;
+        }
+        break;
+    case 3:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 4) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* func_0032A530: asm */
+
+/* func_0032AD30: asm */
+
+/* func_0032B210: asm */
+
+/* func_0032B650: asm */
+
+/* func_0032C910: asm */
+
+/* func_0032D360: asm */
+
+/* event 12: one die for the next move */
+//@ func_0032DE50 0x32de50
+int func_0032DE50(void) {
+    char buf[0x100];
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 53);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005C5C30.a[0]->f1D4 = 1;
+                D_005C5C30.a[1]->f1D4 = 0;
+                if (!T329_GAME->pl[T329_CUR].f2C.b1) {
+                    D_005BE134[0] = 0;
+                    D_005BE122[0] = 2;
+                } else {
+                    D_005BE122[0] = 5;
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 13: both dice for the next move */
+//@ func_0032E010 0x32e010
+int func_0032E010(void) {
+    char buf[0x100];
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 54);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005C5C30.a[0]->f1D4 = 1;
+                D_005C5C30.a[1]->f1D4 = 1;
+                if (!T329_GAME->pl[T329_CUR].f2C.b1) {
+                    D_005BE134[0] = 0;
+                    D_005BE122[0] = 2;
+                } else {
+                    D_005BE122[0] = 5;
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 15 */
+//@ func_0032E1D0 0x32e1d0
+int func_0032E1D0(int j) {
+    char buf[0x100];
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 55);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                func_00289270(j);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 16: the player's character gains a level (up to 49); sq comes in a1, which the
+   dispatcher leaves as it got it */
+//@ func_0032E320 0x32e320
+int func_0032E320(int j, int sq) {
+    char buf[0x100];
+    int c;
+    int lv;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 56);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                c = T329_GAME->pl[j].kind;
+                lv = (u8)(T329_GS->chara[c].f28 + 1);
+                if (lv < 0x31) {
+                    func_0019F230(c, lv, 0);
+                    func_002E7B50(sq, 0x25, 0);
+                    func_00244890(7, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 17: all three goals of the player taken */
+//@ func_0032E4F0 0x32e4f0
+int func_0032E4F0(int j) {
+    char buf[0x100];
+    int k;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 57);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                for (k = 0; k < 3; k++) {
+                    if (!t329_used(j, k)) {
+                        func_002879C0(3, 1, j);
+                    }
+                    t329_set(j, k, 1);
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 18 */
+//@ func_0032E760 0x32e760
+int func_0032E760(int j) {
+    char buf[0x100];
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 58);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                T329_GAME->pl[j].f1C = 2;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* func_0032E8C0: asm */
+
+/* func_0032ED80: asm */
+
+/* func_0032F1C0: asm */
+
+/* func_0032F7F0: asm */
+
+/* events 24 / 25 / 26 (the player is moved to a square; wait for the camera): parked,
+   the three siblings in staging/nonmatching/tu_00329680/ */
+
+/* func_0032FC60: asm -- PARKED 96.7% (one extra load), staging/nonmatching/tu_00329680/func_0032FC60.c */
+
+/* func_0032FFA0: asm -- PARKED 96.7% (one extra load), staging/nonmatching/tu_00329680/func_0032FFA0.c */
+
+/* func_003302E0: asm -- PARKED 96.7% (one extra load), staging/nonmatching/tu_00329680/func_003302E0.c */
+
+/* func_00330620: asm */
+
+/* func_00330AD0: asm */
+
+/* event 30: every player is moved to square sq */
+//@ func_003313C0 0x3313c0
+int func_003313C0(int sq) {
+    char buf[0x100];
+    int k;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 72);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                for (k = 0; k < 4; k++) {
+                    T329_GAME->pl[k].last = 0x50;
+                    T329_GAME->pl[k].sq = sq;
+                    func_002890D0(sq, k, 1);
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 31: every player's money + 10% */
+//@ func_00331550 0x331550
+int func_00331550(void) {
+    char buf[0x100];
+    int k;
+    T329Game *g;
+    int m;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 73);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                for (k = 0, g = T329_GAME; k < 4; k++, g = T329_NEXT(g)) {
+                    if (g->pl[0].f1C != 1) {
+                        m = g->pl[0].money + g->pl[0].money / 10;
+                        g->pl[0].money = T329_CLAMP(m);
+                    }
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 32: every player's money - 10% */
+//@ func_00331750 0x331750
+int func_00331750(void) {
+    char buf[0x100];
+    int k;
+    T329Game *g;
+    int m;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 74);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                for (k = 0, g = T329_GAME; k < 4; k++, g = T329_NEXT(g)) {
+                    if (g->pl[0].f1C != 1) {
+                        m = g->pl[0].money - g->pl[0].money / 10;
+                        g->pl[0].money = T329_CLAMP(m);
+                    }
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 33: the goals not yet taken are given out again */
+//@ func_00331950 0x331950
+int func_00331950(void) {
+    char buf[0x100];
+    int j;
+    int k;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 75);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                for (j = 0; j < 4; j++) {
+                    if (T329_GAME->pl[j].f1C != 1) {
+                        for (k = 0; k < 3; k++) {
+                            if (!t329_used(j, k)) {
+                                func_00289490(j, k);
+                            }
+                        }
+                    }
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+
+/* event 34: every player is moved to a random square of a list */
+/* func_00331B60: asm -- PARKED 96.8% (schedule of one loop step), staging/nonmatching/tu_00329680/func_00331B60.c */
+
+/* the dispatcher: event k (D_005BE132) on square sq for player j */
+//@ func_00331D60 0x331d60
+int func_00331D60(int k, int sq, int j) {
+    int r = 0;
+    switch (k) {
+    case 0:
+        D_004E2DC8[0] = 0;
+        r = func_00329680(j);
+        break;
+    case 7:
+        D_004E2DC8[0] = 1;
+        r = func_00329680(j);
+        break;
+    case 14:
+        D_004E2DC8[0] = 2;
+        r = func_00329680(j);
+        break;
+    case 21:
+        D_004E2DC8[0] = 3;
+        r = func_00329680(j);
+        break;
+    case 28:
+        D_004E2DC8[0] = 4;
+        r = func_00329680(j);
+        break;
+    case 35:
+        D_004E2DC8[0] = 5;
+        r = func_00329680(j);
+        break;
+    case 1:
+        r = func_00329890(sq, j);
+        break;
+    case 2:
+        r = func_0032A1A0(sq, j);
+        break;
+    case 3:
+        r = func_00329C00(j);
+        break;
+    case 4:
+        r = func_00329EF0(j);
+        break;
+    case 5:
+        r = func_0032A530(sq, j);
+        break;
+    case 6:
+        r = func_0032AD30(j);
+        break;
+    case 8:
+        r = func_0032B210(sq);
+        break;
+    case 9:
+        r = func_0032B650(j);
+        break;
+    case 10:
+        r = func_0032C910(j);
+        break;
+    case 11:
+        r = func_0032D360(j);
+        break;
+    case 12:
+        r = func_0032DE50();
+        break;
+    case 13:
+        r = func_0032E010();
+        break;
+    case 15:
+        r = func_0032E1D0(j);
+        break;
+    case 16:
+        r = func_0032E320(j, sq);
+        break;
+    case 17:
+        r = func_0032E4F0(j);
+        break;
+    case 18:
+        r = func_0032E760(j);
+        break;
+    case 19:
+        r = func_0032E8C0(j);
+        break;
+    case 20:
+        r = func_0032ED80(sq);
+        break;
+    case 22:
+        r = func_0032F1C0(sq, j);
+        break;
+    case 23:
+        r = func_0032F7F0(j);
+        break;
+    case 24:
+        r = func_0032FC60(j);
+        break;
+    case 25:
+        r = func_0032FFA0(j);
+        break;
+    case 26:
+        r = func_003302E0(j);
+        break;
+    case 27:
+        r = func_00330620(j);
+        break;
+    case 29:
+        r = func_00330AD0(j);
+        break;
+    case 30:
+        r = func_003313C0(sq);
+        break;
+    case 31:
+        r = func_00331550();
+        break;
+    case 32:
+        r = func_00331750();
+        break;
+    case 33:
+        r = func_00331950();
+        break;
+    case 34:
+        r = func_00331B60();
+        break;
+    }
+    return r;
+}
+
+/* square kind 7 of tu_0027C110.c's func_00285EF0: throw the dice, run the special event */
+/* func_00332030: asm -- PARKED 95.7% (one load less at the end), staging/nonmatching/tu_00329680/func_00332030.c */

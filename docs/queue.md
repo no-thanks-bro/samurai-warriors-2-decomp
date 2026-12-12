@@ -290,7 +290,7 @@ Commit: `tools/commit_batch.sh staging 188 "<what>" staging/tu_002C2160.c`
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 190 | harness-only | the new unit tu_00329680 from scratch (staging)
+### [x] 190 | harness-only | the new unit tu_00329680 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
