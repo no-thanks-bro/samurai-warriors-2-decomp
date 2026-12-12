@@ -39,6 +39,10 @@
  * a later web, u32 / s8 types, chained assignment, memcpy, whole-struct copies (a counted lb / sb
  * loop). A loop-carried `p++` gives the main loop but reuses p in the remainder (one instruction
  * short). Open class: docs/notes/batch165.md, guide section 6 (batch 165). */
+/* Batch 187 (1 run, 6 versions; the cheap form `[(u32)i]` of batch 181 on loop 1): the 1-byte
+ * struct copy with a u32 index on the destination, the source or both: 59-60% (comp 200); the
+ * plain copy with `b->a[(u32)i]`: 75.3%. The u32 index does not stop the main loop's strength
+ * reduction here - not tried on the siblings 0x1A72A0 / 0x1A7580 (same loop). */
 //@ func_001A6FD0 0x1A6FD0
 extern u32 D_004E18F8[];
 extern u8 D_004E1889[];

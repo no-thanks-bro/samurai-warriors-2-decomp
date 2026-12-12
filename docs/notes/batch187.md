@@ -18,7 +18,29 @@
   - Headers: `include/types.h` declares `int func_00341AD0(SecHit *)` beside func_00342130 /
     func_00341980 (SecretsScene.c and the unit dropped their local copies); `include/vu0.h` took
     the unit's three local VU0 helpers as `vu0MinMaxVector`, `vu0GrowRectXZ`, `vu0FTOI0Vector`.
-  - **49.755% (3267 functions, 109 C units)**, sha1 OK.
+  - **49.755% (3267 functions, 109 C units)**, sha1 OK (commit 1 of the batch).
+- **Step 2: the two parked rope functions**, one declaration-permutation run each (the queue's
+  limit): func_00349C10 97.4% (all 24 orders of cam / t / i / j; the tag inline with the SPR
+  macro in every expression instead of its local q: 91.8%) and func_0034A040 98.3% (all 120
+  orders of t / s / ds / s2 / s3: 98.3% or 96.6%). No change; the parked headers say so.
+- **Step 3 (item 185's leftovers)**:
+  - the cheap forms on parked files: tu_001A1EB0 func_001A6FD0 got the `[(u32)i]` form on batch
+    165's 1-byte struct copy (1 run, 6 versions: 59-75%, worse; the siblings 0x1A72A0 / 0x1A7580
+    not run - same loop). The scratchpad-macro form was tried on func_00349C10 (above). No other
+    parked file fits the three forms (checked: StateBattle func_001D9530, cmnparts
+    func_001AF1F0, tu_00204B00 func_00205150, Stage func_00194F50, MiniMap func_0021CC70 - their
+    misses are not a kept Chara-word address / a scratchpad pointer local / a strength-reduced
+    index of this kind, or the form was tried before).
+  - **tu_00167600 func_00169C30 (0x570) MATCH** in 3 runs (template from the m2c draft, 12 /
+    12 / 24 versions): 88.7% -> 98.9% with the if chain and int bytes, MATCH with the delay-slot
+    order of the two byte loads. Global (MotionManager.c calls it).
+  - **tu_00167600 func_00168AD0 (0x7E0) parked at 84.8%** after 7 runs
+    (`nonmatching/tu_00167600/func_00168AD0.c`, 71.6% at the first compile). Left: the registers
+    of o / i / the slot IV (looks like the open class "loop counter against a compiler-made
+    pointer IV": 24 declaration orders give the same), a byte range test's re-mask, the FPU
+    clamp's compare form, one `andi`, one padding nop.
+  - func_00167AD0 (0x1000) not started (budget).
+- **End: 49.818% (3268 functions, 109 C units)**, sha1 OK.
 
 ## Step 1: the promotion
 
@@ -53,3 +75,55 @@
 
 See `docs/notes/batch186.md` "New idioms"; all of them except the per-function declaration-order
 notes are in the guide now, plus the three new vu0.h helpers.
+
+## Steps 2 and 3: per function
+
+| function | unit | size | runs | result / what made it match |
+| --- | --- | --- | --- | --- |
+| func_00349C10 | tu_003498E0 | 0x430 | 1 (48 versions) | parked 97.4% (unchanged): local declaration order and the SPR-macro tag inline do not move the t0 / a2 swap |
+| func_0034A040 | tu_003498E0 | 0x660 | 1 (120 versions) | parked 98.3% (unchanged): the s / ds swap does not follow declaration order |
+| func_001A6FD0 | tu_001A1EB0 | 0x2D0 | 1 (6 versions) | parked 97.8% (unchanged): `[(u32)i]` on the 1-byte struct copy 59-60%, on the plain copy 75.3% |
+| func_00169C30 | tu_00167600 | 0x570 | 3 (12 + 12 + 24 versions) | **MATCH**: the tests of func_00152DA0's result as an if chain (`t == 1` ... `t == 4`; a switch is a beq tree); the f157 / f194 test an int flag `(il = o->f157 != 0 \|\| CH_F194(o) != 0)`; the bytes for func_001D37B0's stack arguments int locals, read `x = p->f17E; y = p->f17F;` in both arms; func_001694F0 (static, above) keeps a3 / t0 alive across its call |
+| func_00168AD0 | tu_00167600 | 0x7E0 | 7 (48 + 24 + 24 + 12 + 8 + 4 + 96 versions) | parked 84.8% (77 bad), see its header |
+
+Prototypes the unit now declares for func_00169C30 (in its list of other units' functions):
+tu_00151020.c's func_00152DA0 / func_00152080 / func_00153420 / func_001536D0 / func_00152AA0 /
+func_00153650 / func_00153770 with `T167Mot *` for their `Atk *`, tu_001D5740.c's
+func_001D7820, the asm func_00152B30 (5 arguments: the 5th an `int *`), func_001D34B0 (returns
+an int the caller narrows to s16), func_0016BD30, func_001D37B0 (10 arguments, an int result -
+tu_00151020.c declares it `void`), func_00154380 (7 arguments). MotionManager.c keeps its own
+`void func_00169C30(Chara *, Chara *, int, Vec *, s16 *, int)` (the definition returns int).
+
+## New idioms (in guide §6, "tu_00167600 func_00169C30 matched, func_00168AD0 parked")
+
+1. A `bne` chain on a call result is an if chain on a local; a four-case `switch` gives a `beq`
+   tree from the highest case.
+2. `sltu v1, zero, x; bnez; ...; sltu v1, zero, y; beqz v1` = an `||` kept as an **int** flag.
+3. Bytes passed as stack arguments are int locals; the delay-slot fill follows their load order.
+4. An extern the original reaches with `lui / lw %lo` (ours gp-relative): an incomplete array.
+5. An empty `bltz x, next` = a dead float conversion of an unsigned byte local (converted again
+   at its real use).
+6. GIF words with `*g++` across an if / else: `g + k` formed in both arms, as the original.
+7. A Chara-relative array in a loop whose IV is the Chara pointer: a whole-object view with the
+   array as a member, written at each use.
+8. Open: a byte range test re-masked (`andi; sltiu; xori`) after an earlier `slti` on the byte.
+
+## What remains
+
+- tu_00167600: 28 of 30 C; func_00168AD0 parked 84.8% (its header lists five residuals),
+  func_00167AD0 (0x1000) not started - the unit's types and helpers are in place, and
+  func_00168AD0's head (T167Slot / T167ChW, the extern arrays, the GS packet macros) is a
+  start for any packet code in it.
+- tu_003498E0: func_00349C10 (97.4%) and func_0034A040 (98.3%) - no lead from declaration
+  order; the next idea would have to be a different expression shape.
+- tu_00341060 and tu_0033BAB0: complete.
+
+## For the next review
+
+- The hit-system boundary is done as decided: one unit tu_00341060 for 0x341060-0x342260 (row
+  change alone first: sha1 OK, same progress number), `.rodata` 0x399550-0x3995F0 and `.bss`
+  0x5F2C50-0x5F3150 owned by it in the file map (still externs in C).
+- func_00168AD0's main residual is the register numbering of o / counter / slot IV with every
+  declaration order equal - the guide's open class (a loop counter against a compiler-made
+  pointer IV). Worth a study only together with other members of that class.
+- No tool problems. Two commits for this batch (step 1, then steps 2-3).

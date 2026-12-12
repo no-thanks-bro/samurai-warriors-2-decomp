@@ -1,6 +1,9 @@
 /* func_00349C10 (tu_003498E0, 0x349C10, 0x430) - NON-MATCHING: 7 bad of 266 (97.4%),
  * register numbering (batch 186, harness only; 10 runs + one pragma_variants run, no pragma
  * moves it).
+ * Batch 187 (1 run, 48 versions): all 24 orders of the scalar locals cam / t / i / j: 97.4%
+ * each; the tag inline with SPR(u64 *, 0x158) in every expression instead of the local q:
+ * 91.8% (25 bad). No lead left from declaration order.
  * The rope drawn as a GS strip: transpose the camera matrix, a VIF/GIF header, then per point
  * a clip test (a point outside |x|,|y|,|z| <= w fills the rest of the packet with
  * func_00118950 and ends) and two vertices (the corner offsets D_003996B0 / D_003996D0 by

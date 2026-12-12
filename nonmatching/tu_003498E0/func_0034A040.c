@@ -1,6 +1,8 @@
 /* func_0034A040 (tu_003498E0, 0x34A040, 0x660) - NON-MATCHING: 7 bad of 408 (98.3%),
  * FPU register numbering in the second half (batch 186, harness only; 12 runs + one
  * pragma_variants run (core set), no pragma moves it).
+ * Batch 187 (1 run): all 120 declaration orders of t / s / ds / s2 / s3: 98.3% (60) or 96.6%
+ * (60, s2 before s) - the s / ds swap of the second loop does not follow declaration order.
  * Two ropes laid along a Hermite curve: per rope the end point p = m1 * D_003996F0 (rope b)
  * / D_00399700 (rope a), the start m0->r[3], the tangents (0, max(0, 1.8 * (200 - |p - m0.t|)),
  * 0, 0) and normalize((p - m0.t) x D_00377170) * k (k = -120 / 150, its y set to -t / 2),

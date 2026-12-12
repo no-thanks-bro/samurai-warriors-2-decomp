@@ -8,9 +8,10 @@
    link between two characters (func_0016AF20 / func_0016AF70 / func_0016B030) and the motion
    speed factor (func_0016B040), the hit tests (func_00169580 block, func_00169A70 hit,
    func_0016ABA0 immune, func_0016A740 / func_0016A910 / func_0016AA40 the body tests) and the
-   pick-up rolls (func_001693F0, func_0016A1A0, func_0016A420). 27 of 30 in C (batch 185: the
-   three parked ones and the seven smaller VU0 / FPU ones); left in asm: func_00167AD0 (0x1000),
-   func_00168AD0 (0x7E0), func_00169C30 (0x570). */
+   pick-up rolls (func_001693F0, func_0016A1A0, func_0016A420), and a hit's outcome
+   (func_00169C30). 28 of 30 in C (batch 185: the three parked ones and the seven smaller VU0 /
+   FPU ones; batch 187: func_00169C30); left in asm: func_00167AD0 (0x1000) and func_00168AD0
+   (0x7E0, parked 84.8%, nonmatching/tu_00167600/). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, QVec */
@@ -181,6 +182,21 @@ void func_00166C40(Chara *o);
 int func_001C5EC0(u8 k);
 int func_0029D4D0(Chara *o);
 int func_0029D760(Chara *o, T167Mot *m);
+int func_00152DA0(Chara *o, Chara *p, T167Mot *m);                  /* tu_00151020.c (Atk *) */
+void func_00152080(Chara *o, int f);                                /* tu_00151020.c */
+void func_00153420(Chara *o, Chara *p);                             /* tu_00151020.c */
+int func_001D7820(Chara *o, Chara *p, T167Mot *m, QVec *v);         /* tu_001D5740.c (struct Atk *) */
+void func_001536D0(Chara *o);                                       /* tu_00151020.c */
+int func_00152AA0(Chara *o, Chara *p, T167Mot *m);                  /* tu_00151020.c (Atk *) */
+void func_00153650(Chara *o, QVec *v);                              /* tu_00151020.c (Vec *) */
+int func_00152B30(Chara *o, Chara *p, T167Mot *m, QVec *v, int *k); /* tu_00151020 (asm) */
+int func_001D34B0(Chara *o, Chara *p, T167Mot *m, QVec *pos);       /* tu_001D34B0 (asm) */
+int func_00153770(Chara *o, void *b, T167Mot *m, QVec *v, int k, int keep_dir, int no_act); /* tu_00151020.c */
+void func_0016BD30(Chara *o, int pad, int a, int b, int c);         /* tu_0016BB80 (asm) */
+int func_001D37B0(Chara *o, Chara *p, T167Mot *m, QVec *d, QVec *pos, int f, int g, int h, int i, int j); /* (asm) */
+int func_00154380(Chara *o, Chara *p, T167Mot *m, QVec *pos, QVec *d, s16 k, int r); /* tu_00151020 (asm) */
+Chara *func_0016B030(Chara *o);
+
 
 /* ---- functions ---- */
 
@@ -568,7 +584,127 @@ void func_00169A70(Chara *o, Chara *p, T167Mot *m, int on, int v)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169C30);
+/* p's hit on o (MotionManager.c's five hit handlers): the tests of tu_00151020.c in turn
+   (guard, counter, block ...), else the damage (func_001D37B0) or the knock-down, the pad
+   rumble of a player, and o's last attacker / hit sound class. Batch 187: the result's tests
+   are an if chain (a switch compiles to a beq tree), the f157 / f194 test an int flag, the
+   bytes passed on the stack ints read x first (the asm callee func_001694F0 between keeps
+   a3 / t0: it is a static C function above) */
+//@ func_00169C30 0x169c30
+int func_00169C30(Chara *o, Chara *p, T167Mot *m, QVec *pos, s16 *out, int v)
+{
+    QVec d;
+    int k;
+    int r;
+    int a;
+    int b;
+    int e;
+    int t;
+    s16 h;
+    int c;
+    int x;
+    int y;
+    int il;     /* the f157 / f194 test as an int flag (a value: sltu, then beqz) */
+
+    *out = 0;
+    r = 0;
+    if (p != NULL) {
+        vu0SubVector(&d, &p->f90, &o->f90);
+    } else {
+        vu0SubVector(&d, pos, &o->f90);
+    }
+    t = func_00152DA0(o, p, m);
+    if (t == 1) {
+        if (o->b19C_1) {
+            func_00152080(o, 1);
+            o->b19C_1 = 0;
+        }
+        func_00153420(o, p);
+    } else if (t == 2) {
+        func_00152330(p);
+    } else if (t == 3) {
+        func_00152330(o);
+    } else if (t == 4) {
+        func_00152330(p);
+        func_00152330(o);
+    } else {
+        if (p != NULL && func_001D7820(o, p, m, &d)) {
+            func_001536D0(o);
+        } else if (func_00152AA0(o, p, m)) {
+            func_00153650(o, &d);
+        } else if (func_00152B30(o, p, m, &d, &k)) {
+            h = func_001D34B0(o, p, m, pos);
+            if (func_00153770(o, p, m, &d, h, k, 0)) {
+                SPR(int, 0xD60) = 1;
+                func_001CE920(5, &o->f90, NULL, 8, o->f14E);
+            }
+            if (o->f14E < 2) {
+                c = ((GameState *)&D_004DEAB0)->pl[o->f14E].f42;
+                func_0016BD30(o, c, 1, 0x80, 0xA);
+                func_0016BD30(o, c, 0, 1, 0xA);
+            }
+        } else {
+            a = func_001693F0(o, p, m);
+            r = func_00169580(o, p, m);
+            if (p != NULL) {
+                if (m->f1C & 0x200) {
+                    if (p->m.fA8 != NULL && p->m.fA8->f180 == 0xD) {
+                        x = 1;
+                        y = 1;
+                    } else {
+                        x = p->f17E;
+                        y = p->f17F;
+                    }
+                } else {
+                    x = p->f17E;
+                    y = p->f17F;
+                }
+            } else {
+                x = 0;
+                y = 0;
+            }
+            b = func_001694F0(p, m);
+            if ((il = o->f157 != 0 || CH_F194(o) != 0)) {
+                h = func_001D34B0(o, p, m, pos);
+                func_00153770(o, p, m, &d, h, k, 1);
+                o->b19D_1 = 0;
+                o->m.f4C = 0.0f;
+                SPR(int, 0xD60) = 1;
+                func_001CE920(5, &o->f90, NULL, 8, o->f14E);
+                func_001698B0(o, m, &d, h);
+                *out = 0;
+                r = 1;
+            } else {
+                *out = func_001D37B0(o, p, m, &d, pos, b, a, r, x, y);
+            }
+            if (o->f168 > 0.0001f) {
+                func_001699F0(o, *out);
+            }
+            e = func_00154380(o, p, m, pos, &d, *out, r);
+            o->pad17D++;
+            if (e && o->m.fA8 != NULL) {
+                func_001D59D0(o, func_0016B030(o), 1);
+            }
+            if (o->f14E < 2) {
+                c = ((GameState *)&D_004DEAB0)->pl[o->f14E].f42;
+                if (r) {
+                    func_0016BD30(o, c, 1, 0, 0);
+                } else {
+                    func_0016BD30(o, c, 1, 0xA0, 0x14);
+                }
+                func_0016BD30(o, c, 0, 1, 0xF);
+            }
+            r = 1;
+        }
+    }
+    o->f140 = (int)p;
+    if (m->f28 & 0x80000000) {
+        o->f14C = v;
+    } else {
+        o->f14C = 0x40;
+    }
+    return r;
+}
 
 /* o picks up a rice ball: life + 50 (times the owner's item factor, ItemModel.c's item 0),
    clamped to 0..max, the peak raised; the message; then o's 0x14C = v */

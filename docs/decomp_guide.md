@@ -5424,6 +5424,36 @@ docs/notes/batch186.md)**
   `vu0FTOI0Vector`. The transpose (sceVu0TransposeMatrix, `lq` / `pextlw` / `pextuw` / `pcpyld` /
   `pcpyud` / `sq`) is still a local helper in nonmatching/tu_003498E0/func_00349C10.c.
 
+**tu_00167600 func_00169C30 matched, func_00168AD0 parked (batch 187; docs/notes/batch187.md)**
+- *A `bne` chain on a call result is an if chain, not a switch*: `t = f(); if (t == 1) ... else
+  if (t == 2) ...` gives the original's `bne v0, a1` chain in source order (the constant 1 then
+  stays in a1 and becomes the next call's argument); a `switch` with four cases compiles to a
+  `beq` tree from the highest case down (88.7% -> 98.9%, func_00169C30).
+- *`sltu v1, zero, x; bnez v1, L; ...; sltu v1, zero, y; L: beqz v1`* is an `||` kept as a value:
+  an **int** flag, `if ((il = o->f157 != 0 || CH_F194(o) != 0))` (a u8 flag or the plain `||`
+  in the condition: 95-96%).
+- *Bytes passed as stack arguments* (`lbu a3 / lbu t0` then `sd t0, 0(sp); sd a3, 8(sp)`): int
+  locals (u8 ones add an `andi` before each `sd`), and the delay-slot fill follows the source
+  order of the two loads (`x = p->f17E; y = p->f17F;` - written the other way: 98.9%).
+- *An extern the original reaches with `lui / lw %lo`* while ours is gp-relative: declare it
+  as an incomplete array (`extern Chara *D_004C3F70[];`, read `[0]`) - a scalar of 4 bytes goes
+  to the small-data area.
+- *An empty `bltz x, next`*: a float conversion of an unsigned byte whose result is dead (here
+  `f = (f32)nb;` overwritten later); the original then converts the same local again at its
+  real use (`bltz` with both paths) - so the byte is a u8 local read once.
+- *GIF words through `*g++` with an if / else in the middle*: MWCC materialises `g + k` in both
+  arms before the join (`addiu a0, a2, 0x18` twice in the original); indexed `g[k]` stores keep
+  one base (8 instructions off).
+- *A Chara-relative array indexed in a loop with the original's IV = the Chara pointer*
+  (displacements 0x2D8 / 0x2DC, `addiu a0, s0, 0x290` per call): a view of the whole object
+  with the array as a member, `&((T167ChW *)o)->w[i]` written at each use (a macro); a slot
+  pointer local or `(T *)o->pad290` gives an IV at o + 0x290.
+- Open (func_00168AD0, parked 84.8%): a byte range test the original writes as `andi v1, a0,
+  0xFF; sltiu v0, v1, 2; xori v0, v0, 1; beqz; sltiu v0, v1, 4` (a value, the byte masked again
+  after an earlier `slti a0, 2` on it). An inline with a u8 parameter and unsigned constants
+  (`c >= 2u && c < 4u`) gives the `sltiu`s but neither the mask nor the `xori` value; signed
+  constants or a u32 parameter reuse the earlier `slti` (CSE).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
