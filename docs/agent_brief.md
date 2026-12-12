@@ -201,6 +201,17 @@ them into the guide.
   MWCC then knows which registers the callee uses, and the caller's code changes on
   both sides of the call (batch 175: two functions matched that way). Keep it only if
   the whole unit still matches.
+- Linkage by tool (batches 177 / 179): `tools/static_scan.py <unit> …` lists a unit's
+  global C functions that nothing outside the unit uses (no asm caller, no table word,
+  no C use in another unit; a name in a comment is not a use) and
+  `tools/make_static.py` applies the list. A real-build agent runs both for every unit
+  right after its promotion, and for a unit before parking a function that misses only
+  on registers around a call. Keep each `static` only if `tools/harness_all.py` and
+  `tools/check_parked.sh` show no unit and no parked score getting worse (two matched
+  functions broke that way in batch 179 — those callees stay global); a function
+  declared in a shared header stays global until its header line moves. A parked score
+  that rises is a lead for the notes. Over the two batches 929 callees became static,
+  two parked functions matched by linkage alone and four rose by 12–52 points.
 - A GS packet function (a row of stores into a packet buffer): write it in the form
   of the nearest matched sibling first and vary only the store grouping — three large
   ones matched at the first compile that way (batch 173).

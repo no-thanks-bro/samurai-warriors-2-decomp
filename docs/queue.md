@@ -13,9 +13,11 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 176 (2026-12-10; own verify PASS at 46.792%, 3110
-functions, 97 C units; batches 165–176 are in `git log`). The standing interval is 4
-batches.
+Last checkpoint: after batch 179 (2026-12-12; own verify PASS at 47.547%, 3138
+functions, 99 C units; six of this sitting's eight batches have reported: 177, 178,
+179, 180, 182, 183). The standing interval is 4 batches. **Left in this sitting: 181,
+then 184 (real build, one after the other); then the final checkpoint and the
+handoff.**
 
 **This sitting (started 2026-12-12): the user asked for 2 checkpoint intervals = 8
 batches, then a wrap-up with the full handoff ("Continue, but I want you to do only 2
@@ -153,9 +155,16 @@ for it).
    moving (a parked score that gets better is a lead — note it); otherwise the
    callers keep what they have and the unit file sees its own types through the
    guard. The sha1 gate is the judge.
-3. As budget allows: what the two harness batches left of the three units under
-   0x400, smallest first; then tu_0033BE60's large functions as templates (0x33E6E0
-   0x420, 0x33EB00 0x550, 0x33DA40 0x710).
+3. Run `tools/static_scan.py` / `tools/make_static.py` for the three new units
+   (`docs/agent_brief.md`, "Linkage by tool") and look at tu_0033BE60's four parked
+   files again afterwards (`tools/check_parked.sh`).
+4. As budget allows: tu_0033BE60's two unwritten large functions as templates
+   (0x33EB00 0x550, 0x33DA40 0x710; 0x33E6E0 is parked at 98.1% — its early return
+   `if (rand < p) return 1; return 0;` is if-converted here, the original branches
+   to the shared `return 0`: at most 3 runs); then one fresh look, at most 3 runs
+   each, at two parked functions whose callees have the original's linkage since
+   batch 179: StateShop func_002DEA60 (92.8%) and tu_001E2F60 func_001E8BE0
+   (75.9%).
 
 Commit: `tools/commit_batch.sh build 181 "<what>" staging/tu_0033BE60.c staging/tu_002081B0.c staging/tu_002ECBE0.c`
 (leave out what was not promoted; add the `staging/nonmatching/<Unit>` directories
