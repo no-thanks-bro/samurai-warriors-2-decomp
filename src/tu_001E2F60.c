@@ -232,7 +232,7 @@ typedef struct {
     u8 pad18[0xB8];
 } E2Rd0; /* 0xD0 */
 extern E2Rd0 D_004C45F4[];
-extern u8 D_00582340[];             /* .bss E2Ev [2] (tu_001DEA00), read through E2_EV */
+extern E2Ev D_00582340[];           /* .bss E2Ev [2] (tu_001DEA00), read through the cast view E2_EV (typed since batch 184: the parked func_001E8BE0 reads it directly) */
 extern int D_0058D678[];            /* .bss ev_config.c's D_0058D360.f318: the second event */
 extern u8 D_0058D683[];             /* .bss ev_config.c's D_0058D360.f323[side] */
 extern u8 D_0058D685[];             /* .bss ev_config.c's D_0058D360.f325: the side index */

@@ -104,3 +104,38 @@
    func_00169A70 keeps its `CH_AT` cast form (batch 183: the pad form gives the same there).
    `tools/harness_all.py`: 106 units, bad 0; `tools/check_parked.sh`: 172 OK, every score
    unchanged.
+
+## Step 4: what items 179 / 181 did not reach (at most 3 runs each)
+
+Batch 183's two complete units have nothing left (step 1). `docs/notes/batch181.md` "What
+remains" named two parked functions whose callees got the original's linkage in batch 179:
+
+| function | size | before | after | runs | what moved it |
+| --- | --- | --- | --- | --- | --- |
+| StateShop func_002DEA60 | 0x920 | 92.8% | **99.8%** (1 bad) | 3 (22 versions) | if / else for the full row; n as a reuse of `sum` |
+| tu_001E2F60 func_001E8BE0 | 0x5E0 | 75.9% | **93.9%** (27 bad) | 3 (12 versions) | the event record read directly; the last loop's counter reused |
+
+func_002DEA60 (template `gen_variants.py`, parts KB = the full-row branch, EB = the else branch):
+- `if (cnt[row] >= 5) { k = roll % 6; ...; k = 4; } else { k = cnt[row]; }` gives the
+  original's `b .L; addiu t4, zero, 4` (a branch to the next instruction): 92.8% -> 93.0%.
+- The else branch's running index: the original has n in a1, k in a3, j in t0 (n lowest); a
+  fresh `u8 n` came out highest (t4). n as the reused u8 `sum` (dead after `shop_roll(sum)`)
+  with `for (j = 0, sum = 0; ...)`: **99.8%** (`sum = 0;` before the loop 99.5%; block-local
+  counters jj / kk 91.1%; n declared first 93.0%).
+- Left: `bne v1, a1` (f8, then the count + 1) where ours is `bne a1, v1`; operand order and a
+  `!= {} else if` form change nothing. Parked file rewritten with the new best.
+
+func_001E8BE0 (needs the unit change below):
+- The second loop's store `E2_EV->fF0 |= m` went through the cast view, so MWCC reloaded the
+  side index D_0039C5C0 at the loop heads; the original keeps it in t0. **`src/tu_001E2F60.c`:
+  `extern E2Ev D_00582340[];`** (was `u8 []`; the unit is 61/61 and its 12 parked scores are the
+  same with it) and in the parked file `#define E2_EVD (&D_00582340[D_0039C5C0])` for every
+  E2_EV access but the first (`func_001DE9D0(E2_EV->fF0)` keeps 0xF0 in the displacement as a
+  cast view): 91.2%. E2_SET read directly too: worse (73.9% / 84.1%).
+- The last loop's inner counter `j` (a reuse) instead of a fresh `i`: **93.9%**. A fresh u16
+  counter for the last loop: 92.3%.
+- Left: the first loop's record address (registers; the original overwrites the side in t0)
+  and the last loop's u / v registers (v numbered too early). Parked file rewritten.
+
+`tools/harness_all.py`: 106 units, bad 0; `tools/check_parked.sh`: 172 OK, only these two scores
+changed (both up). Guide §6: the three findings as one block.

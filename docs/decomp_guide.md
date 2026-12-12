@@ -5326,6 +5326,26 @@ docs/notes/batch182.md "New idioms")**
   once and kept (func_001F6760). A first clamp whose bound is not a constant wants its input on a
   line of its own (`n = cur + max * a / 100; v = MAX(MIN(max, n), 1);`).
 
+**Two old parked functions moved (batch 184; docs/notes/batch184.md step 4)**
+- *A running index that the original keeps in the lowest register*: a fresh `u8 n` is a real
+  local, numbered before the later webs of the loop counters, so it got the highest register;
+  **reusing a dead u8 local of the same block** (`sum`, dead after the roll that used it),
+  initialised in the loop head `for (j = 0, sum = 0; ...)`, made it a later web and gave the
+  original's registers (StateShop func_002DEA60 93.0% -> 99.8%; `sum = 0;` as a statement before
+  the loop 99.5%; own counters jj / kk 91.1%). The same rule moved a last loop's inner counter:
+  `j` (reused) instead of a fresh `i` (tu_001E2F60 func_001E8BE0, +2.7 points).
+- *`b next; addiu t4, zero, 4` (a branch to the following instruction with an assignment in its
+  slot)* came from an if / else whose else reads what the then-part replaces: `if (cnt[row] >= 5)
+  { k = roll % 6; ...; k = 4; } else { k = cnt[row]; }` (func_002DEA60); `k = cnt[row]; if (k >=
+  5) {...}` leaves a nop, an empty `else {}` or a `goto` change nothing.
+- *A global the original keeps in a register across a store into another global array*: the
+  store went through the unit's cast view (`(&((E2Ev *)D_00582340)[side])->fF0 |= m`), which makes
+  MWCC reload the side index after it. Type the extern (`extern E2Ev D_00582340[];` instead of
+  `u8 []`) and read the array directly in that one function (`&D_00582340[D_0039C5C0]`, a
+  function-local macro) while every other function keeps the cast macro - the unit stayed 61/61
+  (func_001E8BE0 75.9% -> 91.0%). A read whose constant offset the original keeps in the
+  displacement stays a cast view (the direct form folds it into `%lo`).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

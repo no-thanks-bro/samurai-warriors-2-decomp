@@ -1,3 +1,21 @@
+/* Score (batch 184, 3 runs): best 99.8% (1 bad) against src/StateShop.c as it is (func_002DEA30
+   static since batch 179). What moved it from 92.8%:
+   - the full-row branch with the count read in an else: `if (cnt[row] >= 5) { k = roll % 6;
+     ...; k = 4; } else { k = cnt[row]; }` - gives the original's `b .L; addiu t4, zero, 4`
+     (a branch to the next instruction, the `k = 4` in its slot) where `k = cnt[row]; if (k >= 5)
+     {...}` left a nop (93.0%);
+   - the else branch's running index n as a **reuse of the u8 `sum`** (dead after the roll),
+     initialised in the loop head `for (j = 0, sum = 0; ...)` (99.8%; `sum = 0;` as a statement
+     before the loop 99.5%): a fresh `u8 n` is a real local, numbered before the reuse webs of
+     j / k, so it got the highest register (t4) where the original has the lowest (a1) - guide
+     §6 "Register numbering" (batch 96). Own loop counters jj / kk made it worse (91.1%), as did
+     n declared first.
+   Left (1 bad): `bne v1, a1` (the item's f8, then the count + 1) in
+   `if (D.item[p][row][k - 1].f8 == SHOP_CNT(i) + 1 && i > ...)`; ours `bne a1, v1`. Swapping the
+   operands or writing `!= ... {} else if` changes nothing (MWCC canonicalises). Lead: the order
+   in which the two values are numbered (the count + 1 is also the `slt` operand just above), or
+   the count computed once into a local for both compares.
+   Earlier header (batch 90 / 179) below. */
 /* Score (batch 179, tools/check_parked.sh): 92.8% against src/StateShop.c as it is - batch 179 made func_002DEA30 static in src (the static scan); the pragma sweep (57 forms) on it moved nothing. */
 /* func_002DEA60 (0x2DEA60, 0x920) -- PARKED, batch 90: best 92.8% (52 bad, comp 584 vs orig
    584), no pragma, func_002DEA30 made `static` (the original keeps a2 / a3 / t0 .. t6 across
@@ -77,8 +95,7 @@ void func_002DEA60(int p)
                     continue;
                 }
             }
-            k = cnt[row];
-            if (k >= 5) {
+            if (cnt[row] >= 5) {
                 k = shop_rand() % 6;
                 if (k >= 5) {
                     continue;
@@ -91,6 +108,8 @@ void func_002DEA60(int p)
                 }
                 D.item[p][row][k].id = 0x28;
                 k = 4;
+            } else {
+                k = cnt[row];
             }
             for (; k > 0; k--) {
                 if (SHOP_CNT(i) + 1 > D.item[p][row][k - 1].f8) {
@@ -135,8 +154,7 @@ void func_002DEA60(int p)
     } else {
         u8 sum = 0;
         u8 sel;
-        u8 n;
-
+        
         for (j = 0; j < 4; j++) {
             sum += D.f7A0[p][j];
         }
@@ -145,14 +163,13 @@ void func_002DEA60(int p)
         } else {
             sel = 0xFF;
         }
-        n = 0;
-        for (j = 0; j < 4; j++) {
-            for (k = 0; k < D.f7A0[p][j]; k++, n++) {
+        for (j = 0, sum = 0; j < 4; j++) {
+            for (k = 0; k < D.f7A0[p][j]; k++, sum++) {
                 ShopItem *it = &D.item[p][j][k];
-
+        
                 if ((it->id == 9 && it->f8 == 4) || (it->id == 0x13 && it->f8 == 4) || (it->id == 0x25 && it->f8 == 4)) {
                     it->fC = 0;
-                } else if (n == sel) {
+                } else if (sum == sel) {
                     it->fC = 1;
                     D.f7C4 = 1;
                 } else {
@@ -160,7 +177,7 @@ void func_002DEA60(int p)
                 }
             }
         }
-    }
+        }
     for (j = 0; j < 4; j++) {
         for (k = 0; k < D.f7A0[p][j]; k++) {
             if (T8->r[D.item[p][j][k].id].f1 == 3) {
@@ -170,4 +187,3 @@ void func_002DEA60(int p)
         }
     }
 }
-
