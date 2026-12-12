@@ -134,3 +134,21 @@ one slot early), and with the b3C_1 path as `if ... else if` and one `return ret
   anything - func_00346ED0's delay slots and func_00161920's register pair; with
   effect.c 0x1C7E30 (batch 56) it is the third function. Worth one sweep with it on top of
   other parked large functions whose diff is a register pair or a delay slot.
+
+### 3c. tu_00147B30 func_00148F30 (0x650) - MATCH, 1 run
+
+Bones a..b of a ModelInst2 back to their model's rest rotation (`e->v00 = s->f18..f20, w = 1`),
+then, when the instance has a second model with bones, the same loop again - over the *first*
+model and bone set (f1E8 / f1F0 again; the original's own copy-paste, the asm has no f1EC /
+f1F4 load in the second loop). Its size is MWCC's 8x unroll of two `for (i = a; i <= b; i++)`
+loops with the overflow guards. Bone and source pointers as locals in the loop body match
+(both block-local and function-scope); the fields indexed twice (`p->f1F0[i].v00.x =
+p->f1E8->f18[i].f18`) are not unrolled (2.7%).
+
+### 3d. The parked scores the statics moved
+
+- StateShop func_002DEA60 is at its batch 90 score 92.8% now without a scratch copy (batch
+  90 needed func_002DEA30 static; it is now); the pragma sweep on it moves nothing. Header
+  line updated; func_002DF5C0 likewise (76.4%).
+- tu_001E2F60 func_001E8BE0 75.9% (was 48.9%): the rest is register colouring of the side
+  record address and of D_0039C5C0's load in the two count loops (107 bad) - not worked on.

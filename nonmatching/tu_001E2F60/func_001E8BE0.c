@@ -1,4 +1,5 @@
-/* func_001E8BE0 (0x1E8BE0, 0x5E0, tu_001E2F60) - PARKED, batch 177. 48.9% (297 bad, 376 / 378).
+/* func_001E8BE0 (0x1E8BE0, 0x5E0, tu_001E2F60) - PARKED, batch 177. 48.9% (297 bad, 376 / 378);
+ * 75.9% since batch 179 made this unit's static callees static in src (check_parked).
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E8BE0.c
  * The event's side-model set-up (caller tu_001DEA00 func_001E1210): when s->f00 & 1, count the
  * linked models (E2_EV->f68 bits below func_001DE9D0(E2_EV->fF0)), give up at three, set

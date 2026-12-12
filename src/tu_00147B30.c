@@ -861,7 +861,31 @@ void func_00148E80(T147Inst2 *p, u32 n) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00147B30", func_00148F30);
+/* bones a..b of a ModelInst2 back to the rest rotation of its model (w = 1). The second loop,
+   run when there is a second model with bones, copies the same first-model rotations into
+   the same first bone set again (f1E8 / f1F0, not f1EC / f1F4 - so in the original). */
+//@ func_00148F30 0x148f30
+void func_00148F30(T147Inst2 *p, int a, int b) {
+    int i;
+    for (i = a; i <= b; i++) {
+        T147Bone *e = &p->f1F0[i];
+        T147Src *s = &p->f1E8->f18[i];
+        e->v00.x = s->f18;
+        e->v00.y = s->f1C;
+        e->v00.z = s->f20;
+        e->v00.w = 1.0f;
+    }
+    if (p->f1EC && p->f1F4) {
+        for (i = a; i <= b; i++) {
+            T147Bone *e = &p->f1F0[i];
+            T147Src *s = &p->f1E8->f18[i];
+            e->v00.x = s->f18;
+            e->v00.y = s->f1C;
+            e->v00.z = s->f20;
+            e->v00.w = 1.0f;
+        }
+    }
+}
 
 //@ func_00149580 0x149580
 static void func_00149580(T147Inst2 *p) {

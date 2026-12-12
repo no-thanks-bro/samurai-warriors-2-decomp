@@ -1,4 +1,4 @@
-/* Score (batch 165, tools/check_parked.sh): best 64.6% today against src/StateShop.c as it is (func_002DEA30 global); 76.4% with it static. */
+/* Score (batch 179, tools/check_parked.sh): 76.4% against src/StateShop.c as it is - batch 179 made func_002DEA30 static in src (the static scan). */
 /* func_002DF5C0 (0x2DF5C0, 0x760) -- PARKED, batch 79: best 76.4% (126 bad, comp 470 = orig 470)
    with func_002DEA30 made `static` (64.6% against src as it is, where func_002DEA30 is global).
    (batch 75: 75.7% static / 63.2% global.)
