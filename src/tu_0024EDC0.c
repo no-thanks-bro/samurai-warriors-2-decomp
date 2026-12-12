@@ -38,6 +38,7 @@ void *func_002081F0(int id);
 int func_002081D0(int id);
 #include "tu_0024EDC0.h"    /* this file's functions other units call; T24Class (tag only) */
 #include "tu_002F3C20.h"    /* func_002F5310 / 5340 (batch 163) */
+#include "tu_002081B0.h"    /* func_002084D0 (batch 181) */
 
 /* ---- types ---- */
 
@@ -156,7 +157,6 @@ extern void (*D_003993F8[])(Obj70 *o, u16 *e, u32 i);          /* .rodata (tu_00
 
 /* ---- functions of other units ---- */
 
-void func_002084D0(Obj70 *o, f32 f);
 void func_00333310(Obj70 *o, f32 dt);
 QVec *func_002106B0(int id);
 f32 func_00301D80(QVec *h, QVec *p);

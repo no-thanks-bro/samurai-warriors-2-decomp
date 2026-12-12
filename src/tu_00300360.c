@@ -58,6 +58,7 @@
 #include "tu_002E9440.h"    /* func_002E9E20 / 9ED0 (batch 155) */
 #include "tu_002F3C20.h"    /* func_002F5020 / 50B0 / 5340 (batch 163) */
 #include "tu_00204B00.h"    /* func_002050E0, func_002065B0 (batch 167) */
+#include "tu_002081B0.h"    /* func_00208390, func_002084D0 (batch 181) */
 
 /* ---- types ---- */
 
@@ -531,10 +532,8 @@ extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00196E60
 /* ---- functions of other units ---- */
 
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_00151020.c (local there) */
-void func_002084D0(Obj70 *o, f32 f);
 int func_00190F50(u8 *cell, u8 k);
 void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* Stage (asm): for each cell */
-void func_00208390(void *m, u16 *e);                                /* StgTexture.c's declaration */
 QVec *func_002106B0(int id);                                        /* tu_00332E20.c: a vector pair */
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */

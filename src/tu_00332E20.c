@@ -28,6 +28,7 @@
 #include "tu_0024EDC0.h"   /* the task functions func_0024EB20 / EB50, func_0024F210, func_002504F0, func_00250D20 (batch 147) */
 #include "tu_002F3C20.h"   /* func_002F50B0 (batch 163) */
 #include "tu_00204B00.h"   /* func_002065B0 (batch 167) */
+#include "tu_002081B0.h"   /* func_002084D0 (batch 181) */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T33Vec;
 typedef struct { T33Vec r[4]; } T33Mat;
@@ -130,7 +131,6 @@ extern u8 D_00399350[];
 
 /* ---- functions of other units ---- */
 
-void func_002084D0(Obj70 *o, f32 f);
 void func_00301A30(void *pq, T33Mat *out);
 void func_003013E0(T33Phys *c, f32 dt);
 int func_00301530(T33Phys *c, T33Vec *n, f32 dt);

@@ -6,6 +6,11 @@
   `staging/tu_0033BE60.c` (batch 180) promoted as a new C unit, 17 of 23 C (+17 functions,
   0x3000 bytes), sha1 OK at the first build (47.818%, 3155 functions); func_00289970 /
   func_0028AD50 got one shared declaration in sugoroku.h; six same-unit callees static.
+- Step 2: `staging/tu_002081B0.c` and `staging/tu_002ECBE0.c` (batch 182) promoted as two new
+  C units, 11 of 11 and 6 of 6 (+17 functions, 0x10B0 bytes), sha1 OK at the first build
+  (47.964%, 3172 functions); two new headers `include/tu_002081B0.h` / `include/tu_002ECBE0.h`
+  replace eight callers' local copies; tu_00212E40.h keeps its `int` returns (u8 breaks six
+  functions).
 - (in progress)
 
 ## Step 1: tu_0033BE60
@@ -56,3 +61,48 @@ are fine, but together func_0033CBE0 drops to 98.2% - leave-one-out: it is the p
 BFB0 (either alone static is fine). Kept: **BF40, C020, C250, C320, C400, CBE0 static**;
 BEB0, C2D0, BFB0 global (a comment in the unit says why). The four parked scores do not move
 with either choice of the pair.
+
+## Step 2: tu_002081B0 and tu_002ECBE0
+
+### The promotion
+
+- `config/units.csv`: `tu_002081B0,c,0x2081B0-0x208760,,,` after tu_00204B00 and
+  `tu_002ECBE0,c,0x2ECBE0-0x2ED2E0,,,` between tu_002EC250 and tu_002ED2E0 (no `.rodata` -
+  `tools/rodata_range.py --staging` for both; the `.sbss` / `.bss` of tu_002ECBE0 stay extern;
+  no boundary change, batch 182's "Unit boundary").
+- One configure, `tools/promote.py` for each: 11 functions, 11 C; 6 functions, 6 C (the macro
+  `T2EC_DRAW` with a `//@` tag above each of its two invocations went through promote.py
+  unchanged). `mwcc_try.py --data` 11/11 and 6/6; `ninja` sha1 OK at the first build:
+  **47.964%, 3172 functions (+17)**. Both staging files deleted.
+
+### Prototypes and headers
+
+- **func_002081B0 / 81D0 / 81F0 / 82B0**: types.h already has the definitions' types (`u8 (int
+  id, int k)`, `int (u16)`, `void *(u16)`, `u16 *(u16 *)`) - nothing to change. The two caller
+  views stay: tu_00332E20.c's guarded `u8 func_002081B0(u16 id, int k)` (T_2081B0_U16; its
+  callers pass a u16 unmasked) and tu_0024EDC0.c's renamed `int id` views of 81D0 / 81F0.
+- **func_00208310 / func_00208340**: `include/tu_00212E40.h` says `int (T212Ent *e, u8 v)`, the
+  definitions `u8 (u16 *e, u8 v)`. Tried `u8` in the header: tu_00211C00.c func_00211EC0 /
+  func_002124A0 / func_00212950 (98.4 / 94.7 / 89.8%) and tu_00212E40.c func_00214840 /
+  func_00214970 / func_00215780 (88.0 / 95.6 / 81.1%) break - their originals compare the
+  result without the `andi`. Reverted: the header keeps `int` (a caller view; the callee's
+  code cannot tell the two apart).
+- **New `include/tu_002081B0.h`** (the rest, with the definitions' types): func_00208210 /
+  8260 `int (int id)`, func_002082E0 / 8310 / 8340 `u8 (u16 *e, u8 v)`, func_00208390 `void
+  (void *m, u16 *e)`, func_002084D0 `void (Obj70 *o, f32 f)`. Local copies dropped in
+  StgTexture.c (8260, 82E0 / 8310 / 8340, and `extern void func_00208390(StMat *m, ...)`),
+  tu_00196E60.c (8210), tu_00204B00.c (8390), tu_00300360.c (8390, 84D0), tu_00332E20.c
+  (84D0), tu_0024EDC0.c (84D0). A file that includes tu_00212E40.h must not include it (the
+  two `int` / `u8` copies of 8310 / 8340 would clash) - said in both headers' comments.
+- **New `include/tu_002ECBE0.h`**: `void func_002ECBE0(void)`, `int func_002ECC40(u8 k, void
+  *m)`, `void func_002ECD50(u32 idx)`, `void func_002ECDB0(u32 idx, void *m)`, `u32
+  *func_002ECEE0 / ED0E0(u32 *p, void *v, u32 idx, f32 f)`. effect.c dropped its five copies
+  (`int idx`, `FxView *v`, `Fx50 *v`), tu_00257480.c its four (`int idx`): same code.
+- After the moves: `tools/harness_all.py` 102 units clean, `tools/check_parked.sh` all 168
+  parked scores unchanged, `ninja` sha1 OK. Guide headers table: the two new headers and the
+  sugoroku.h line.
+
+### Linkage (step 3 for these units)
+
+`tools/static_scan.py tu_002081B0 tu_002ECBE0`: no candidates - every function has a caller in
+another unit (batch 182's notes said so too).

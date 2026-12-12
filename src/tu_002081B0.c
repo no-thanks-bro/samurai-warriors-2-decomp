@@ -1,4 +1,4 @@
-/* tu_002081B0: written from scratch in staging (batch 182, harness only). The file map's row
+/* tu_002081B0: written from scratch in staging (batch 182), a C unit since batch 181. The file map's row
    0x2081B0-0x208760 (11 functions); boundary: docs/notes/batch182.md, "Unit boundary".
 
    The stage objects' id tables and part records (after tu_00204B00.c, the objects' draw
@@ -18,6 +18,7 @@
 #include "tu_00204B00.h"    /* func_002065B0 */
 #include "tu_002F3C20.h"    /* func_002F50B0 */
 #include "vu0.h"
+#include "tu_002081B0.h"    /* this unit's functions other units call (batch 181) */
 
 /* ---- types ---- */
 
@@ -56,16 +57,6 @@ typedef struct {
 
 int func_002105B0(u16 id, int k);       /* tu_00210220 (asm): a byte of the model's info */
 void *func_002105D0(u16 id);            /* tu_00210220 (asm): the model (tu_00204B00.c: T204Mdl *) */
-
-/* ---- this unit ---- */
-
-int func_00208210(int id);
-int func_00208260(int id);
-u8 func_002082E0(u16 *e, u8 v);
-u8 func_00208310(u16 *e, u8 v);
-u8 func_00208340(u16 *e, u8 v);
-void func_00208390(void *m, u16 *e);
-void func_002084D0(Obj70 *o, f32 f);
 
 /* `int id` with a (u16) index: the andi 0xFFFF is the callee's, and this unit's callers pass
    an int unmasked (types.h's prototype) */

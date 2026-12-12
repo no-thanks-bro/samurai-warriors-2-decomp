@@ -20,6 +20,7 @@
 #include "vu0.h"
 #include "tu_00257480.h"
 #include "tu_00234E40.h"     /* func_00235B70 */
+#include "tu_002ECBE0.h"     /* the trails func_002ECC40 / ECD50 / ECDB0 / ECEE0 (batch 181) */
 
 /* ---- types ---- */
 
@@ -108,10 +109,6 @@ extern const u8 D_0038ACB0[];       /* slot group, 0x10 = none */
 /* ---- other units ---- */
 u32 *func_001D1480(u32 *p, HxFx *n, int r, f32 t);      /* effect.c (asm) */
 u32 *func_001D3470(u32 *p, int a, u32 b);               /* effect.c */
-int func_002ECC40(u8 k, void *m);                       /* tu_002ECBE0 */
-void func_002ECD50(int idx);                            /* tu_002ECBE0 */
-void func_002ECDB0(u32 idx, void *m);                   /* tu_002ECBE0 */
-u32 *func_002ECEE0(u32 *p, void *v, int idx, f32 f);    /* tu_002ECBE0 */
 
 /* ---- functions ---- */
 

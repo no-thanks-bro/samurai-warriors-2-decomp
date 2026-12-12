@@ -10,6 +10,7 @@
 #include "tu_00234E40.h" /* func_002359A0 / 5C00 / 5C60 / 5E60 / 6320 / 6560, batch 101 */
 #include "tu_00258A10.h" /* func_0025C1A0, batch 131 */
 #include "tu_002F3C20.h" /* func_002F4DD0 / 5290 / 53D0 / 5560 / 5690, batch 163 */
+#include "tu_002ECBE0.h" /* the trails func_002ECBE0 / ECD50 / ECDB0 / ECEE0 / ED0E0, batch 181 (FxSub.f2A4 = a trail index, 0x30 = none) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct FxMat { Vec r[4]; } Mat;  /* tag for include/effect.h (func_001CE5A0) */
@@ -177,7 +178,6 @@ static int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f);
 void func_0034A9B0(void);  /* called in a row by func_001C6AB0 */
 void func_00210E40(void);
 void func_00222F60(void);
-void func_002ECBE0(void);
 void func_00249C70(void);
 void func_00352B50(void);
 void func_0034AB30(void);  /* called in a row by func_001CFA50 */
@@ -188,11 +188,9 @@ static void func_001CF860(void);
 static void func_001C7760(void);  /* draws the group selected by SPR 0xD60 */
 static void func_001CB250(FxLists *l, Fx524F30 *n);
 static void func_001CB6E0(FxLists *l, FxSub *n);
-void func_002ECD50(int idx);  /* releases FxSub.f2A4 unless 0x30 (func_001C9ED0, 1CAF30) */
 static void func_001C9DC0(FxNodeA *n, Fx50 *v);
 static u32 *func_001D3230(u32 *p);
 u32 *func_001D3470(u32 *p, int a, u32 b);
-u32 *func_002ED0E0(u32 *p, FxView *v, int idx, f32 f);
 static void func_001D1D90(Fx55F3A0 *p);  /* pool frees, defined below (FxNodeA / FxNodeB records) */
 static void func_001D1E70(Fx526730 *p);
 void func_00352E70(void);
@@ -234,7 +232,6 @@ extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
 u32 *func_001D0F10(u32 *p, void *node, int f);
 static u32 *func_001D3420(u32 *p);
 static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
-u32 *func_002ECEE0(u32 *p, FxView *v, int idx, f32 f);
 extern void *D_0039C584;  /* .sbss, cleared by func_001CDB60 (with D_0039C57C / 588) */
 extern void *D_0039C580;
 extern void *D_0039C578;
@@ -1428,7 +1425,6 @@ static void func_001C9D30(FxNodeA *n, FxDef *d) {
     s->f2A0 = 1.0f;
 }
 
-void func_002ECDB0(int idx, Fx50 *v);
 
 /* steps one FxNodeA effect: keeps n / v / sub / anim in t5-t8 across the five static callees */
 //@ func_001C9DC0 0x1c9dc0

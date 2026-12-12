@@ -1,4 +1,4 @@
-/* tu_002ECBE0: written from scratch in staging (batch 182, harness only). The file map's row
+/* tu_002ECBE0: written from scratch in staging (batch 182), a C unit since batch 181. The file map's row
    0x2ECBE0-0x2ED2E0 (6 functions); boundary: docs/notes/batch182.md, "Unit boundary".
 
    A pool of 48 trails (D_005CFB10, 0x110 each): every trail keeps the last n (1..16)
@@ -15,6 +15,7 @@
 #include "macros.h"         /* MIN / MAX */
 #include "types.h"          /* QVec, func_00118BC0 */
 #include "vu0.h"
+#include "tu_002ECBE0.h"    /* this unit's functions (batch 181) */
 
 /* ---- types ---- */
 
@@ -41,15 +42,6 @@ u32 *func_001D30C0(u32 *p, u32 *q);     /* effect.c */
 u32 *func_001D30F0(u32 *p);             /* effect.c */
 u32 *func_001D3300(u32 *p, u32 *q);     /* effect.c */
 u32 *func_001D3330(u32 *p);             /* effect.c */
-
-/* ---- this unit ---- */
-
-void func_002ECBE0(void);
-int func_002ECC40(u8 k, void *m);
-void func_002ECD50(u32 idx);
-void func_002ECDB0(u32 idx, void *m);
-u32 *func_002ECEE0(u32 *p, void *v, u32 idx, f32 f);
-u32 *func_002ED0E0(u32 *p, void *v, u32 idx, f32 f);
 
 //@ func_002ECBE0 0x2ecbe0
 void func_002ECBE0(void) {

@@ -25,6 +25,7 @@
 #include "vu0.h"
 #include "StgAmbient.h"     /* D_0058E1A0, func_002211D0 */
 #include "tu_00204B00.h"     /* this unit's functions other units call (batch 167) */
+#include "tu_002081B0.h"    /* func_00208390 (batch 181) */
 
 /* ---- types ---- */
 
@@ -95,7 +96,6 @@ void *func_00194940(int x, int z);                              /* Stage.c */
 void *func_00194960(int i, int x, int z);                       /* Stage.c */
 void func_001FC430(u64 *tex);                                   /* StgTexture.c */
 int func_001FCA30(u32 a, u32 b);                                /* StgTexture.c */
-void func_00208390(void *m, u16 *e);                            /* tu_002081B0 (asm) */
 int func_002105B0(u16 id, int k);   /* tu_00210220 (asm): a byte (lbu); its callers here mask it */
 T204Mdl *func_002105D0(u16 id);                                 /* tu_00210220 (asm) */
 T204Mdl *func_002105F0(u16 id);                                 /* tu_00210220 (asm) */

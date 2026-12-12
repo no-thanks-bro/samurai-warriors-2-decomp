@@ -8,6 +8,7 @@
 #include "ObjAction.h"    /* func_002BB610 / 0x2BB640 / 0x2BB7B0 */
 #include "tu_00196E60.h"   /* the unit's own functions other units call */
 #include "tu_0024EDC0.h"   /* func_00250850 / 8E0 / DB0 / E00 / E60 (batch 147) */
+#include "tu_002081B0.h"   /* func_00208210 (batch 181) */
 #include "tu_00204B00.h"   /* func_00204F90, func_00208170 / 8180 (batch 167) */
 
 /* tu_00196E60 (0x196E60-0x197AB0): the stage's object tables. Its .bss is one block,
@@ -47,7 +48,6 @@ extern T196Mats D_004DDFC0;
 extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00300360.c) */
 
 void func_001FE660(int id, QVec *v, f32 f, int k);  /* StgTexture (asm) */
-int func_00208210(int id);                          /* tu_002081B0 (asm) */
 void func_00208970(Obj70 *o, ModelInst2 *m);        /* tu_00208760 (asm) */
 void func_00208B40(void);                           /* tu_00208B40 (asm) */
 void func_00208B50(u32 a, u32 b);                   /* tu_00208B40 (asm) */
