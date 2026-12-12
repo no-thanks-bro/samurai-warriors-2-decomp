@@ -190,7 +190,7 @@ Commit: `tools/commit_batch.sh build 191 "<what>" staging/tu_00329680.c`
 
 ## Harness-only lane
 
-### [ ] 186 | harness-only | the hit-system rows after tu_0033F050, tu_003498E0 and tu_0033BAB0 from scratch (staging)
+### [x] 186 | harness-only | the hit-system rows after tu_0033F050, tu_003498E0 and tu_0033BAB0 from scratch (staging)
 
 Needs nothing.
 
