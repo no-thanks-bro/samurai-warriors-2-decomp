@@ -2,11 +2,16 @@
 
 ## Summary
 
-Step 1 done: `staging/tu_00346AD0.c` and `staging/tu_00348540.c` (batch 178) promoted as two
-new C units - tu_00346AD0 10 of 13 C, tu_00348540 9 of 11 C (+19 functions, 0x1688 bytes);
-sha1 OK at the first build. The file map's `.sbss` row of tu_00348540 corrected first (alone,
-sha1 OK, progress unchanged). func_003433F0 returns `f32`; the callers' local prototypes of the
-two units moved into two new headers; 7 same-unit callees made `static` (static_scan.py).
+- Step 1: `staging/tu_00346AD0.c` and `staging/tu_00348540.c` (batch 178) promoted as two new C
+  units - tu_00346AD0 10 of 13 C, tu_00348540 9 of 11 C (+19 functions, 0x1688 bytes); the
+  file map's `.sbss` row of tu_00348540 corrected first (alone, sha1 OK); func_003433F0 returns
+  `f32`; two new headers; 8 same-unit callees static; static_scan.py ignores comments.
+- Step 2: func_00347600 (0x530) and func_00348A30 (0x540) match; func_00346ED0 (0x570) parked
+  98.8% (delay slots only).
+- Step 3: 299 static callees in 49 units from the fixed scan (func_001DF190 matches by it);
+  func_00161920 (0x600, with a pragma), func_00148F30 (0x650), func_001E9420 (0x660) match.
+- Batch total: +25 C functions (19 promoted, 6 new matches), 1 parked file added and 1 removed; progress
+  46.932% -> 47.547%.
 
 ## Step 1: the promotion
 
@@ -167,3 +172,41 @@ part's clock through a pointer local matched as `t = e->f8 + dt`. E2Set.f14 is r
 here (int in the struct; cast at the use). The names E2Anm / e2_f4 are taken by the parked
 files func_001E73A0 / func_001E8BE0 of the unit (check_parked: BROKEN, redeclared) - the unit
 uses E2Frm / e2_anm4.
+
+### 3f. The pragma on every parked file (one run, a throwaway script)
+
+`#pragma opt_returnloopdepthinstatementvalue on` around the first version of every parked file
+without a pragma of its own (114 files): 2 rise a little (tu_001A1EB0 func_001A4250 68.4% ->
+70.5%, func_001A6730 7.6% -> 9.1%), 63 drop, 49 stay. Not a general fix - it helped where the
+miss was a b's delay slot or one s-register pair (func_00346ED0, func_00161920).
+
+## What remains
+
+- tu_00346AD0: func_00346AF0 (parked 99.6%) and func_00346ED0 (parked 98.8%) asm;
+  tu_00348540: func_00348540 (parked 93.4%) asm. Nothing else of the two units.
+- Batch 177's step 4 not started: tu_0025CDA0 0x25F040 (0xE70, 51 calls), tu_002F9D10 0x2F9D10
+  (0xEB0) and tu_002ED2E0 0x2ED2E0 (0xF70). The last two are the same kind: a switch over the
+  argument (29 / 23 cases, jump tables jtbl_0038F960 / jtbl_0038F510) whose cases are long
+  straight runs of constant stores to separate `.bss` symbols (386 / 380 stores, 239 distinct
+  D_005E7xxx in 0x2F9D10) with a few calls (func_0030C160 / func_0030C190 / func_002CDBF0).
+  Matching them is mostly the store order after scheduling and which symbols are one struct -
+  a batch of its own, maybe with a generator from the asm.
+- 15 static candidates declared in shared headers (Field.h, types.h, sugoroku.h, MiniMap.h,
+  ScenePreBattle.h, SceneCharaSel.h / SceneMugenSel.h, tu_00234E40.h, tu_002ED2E0.h) not made
+  static (the header lines would have to move); RelayCamera func_00343B00 and tu_001F6F20
+  func_001F9580 stay global (static breaks a caller).
+
+## For the next review
+
+- **The static scan was blind for most units** until this batch's tool fix (a function named
+  in any comment counted as used): 299 functions in 49 units became static, and linkage changes
+  code - one parked function matched by it alone (func_001DF190), three rose (StateShop
+  func_002DEA60 40.3% -> 92.8%, the score batch 90 had only in a scratch copy; func_002DF5C0
+  64.6% -> 76.4%; tu_001E2F60 func_001E8BE0 48.9% -> 75.9%), two matched functions broke
+  (kept global). Units without parked files were not swept (the scan's default); a run over all
+  units (`tools/static_scan.py <unit> ...` takes a unit list; nothing parked there, so only linkage and
+  possible breakage of matched callers to check) may move more.
+- func_001E8BE0 at 75.9% and StateShop func_002DEA60 at 92.8% are worth a fresh look now that
+  their callees have the original's linkage.
+- `#pragma opt_returnloopdepthinstatementvalue on` is now in three matched functions (effect
+  0x1C7E30, tu_00161620 0x161920) and the best of one parked one (0x346ED0); see 3b / 3f.
