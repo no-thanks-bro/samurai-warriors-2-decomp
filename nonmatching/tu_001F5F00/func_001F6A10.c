@@ -1,5 +1,5 @@
 /* func_001F6A10 (0x1F6A10, 0x510, tu_001F5F00) - PARKED, batch 182. 77.2% (80 bad, 325 / 324).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001F5F00.c --variants staging/nonmatching/tu_001F5F00/func_001F6A10.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001F5F00.c --variants nonmatching/tu_001F5F00/func_001F6A10.c
  * Diff class: registers in the else branch (the unit's own troops f4C / f4E / f50 / f52). The
  * flag-0x20000 branch (the officer's troops e->f80 and its list) is exact up to the branch
  * offsets: a pointer to the three s16 at 0x80, the clamp input in an int local first

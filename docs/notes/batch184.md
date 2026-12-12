@@ -51,3 +51,30 @@
    (`T1AA_DRAW(func_001AABA0, ...)` - in fact a direct call). They have no other user, so
    `tools/make_static.py` made them static: unit 26/26, harness_all bad 0, check_parked
    unchanged.
+
+## Step 2: tu_001F5F00 (10 of 11, one parked)
+
+1. `config/units.csv`: `tu_001F5F00,c,0x1F5F00-0x1F6F20,,,` between tu_001F2180 and tu_001F6F20
+   (the file map's row as it stands; no data ranges - D_004FC4C0 / D_004FC4CC are shared .bss).
+   configure, `tools/promote.py tu_001F5F00` (10 C, the placeholder of func_001F6A10 became
+   its NON-MATCHING comment + `INCLUDE_ASM`), `git mv` of the parked file to
+   `nonmatching/tu_001F5F00/func_001F6A10.c` (its check line now names the src file;
+   check_parked: 77.2% = its header). `--data` 10/10, ninja **sha1 OK, 49.011% (3224 functions,
+   105 C units)**. The staging file is deleted.
+2. The types.h prototypes of func_001F5F00 / 5FA0 (the queue's "try the definition's types in
+   types.h"). The staging file renamed them away (`#define func_001F5F00 t1f5_types_...`)
+   because the definitions take the view `T1F5U *`. Tried, each one compile:
+   - definitions on `Unit88 *arg` reading the slot through `#define u ((T1F5U *)arg)`:
+     **48.8% / 65.9%** - MWCC makes `&u->f78` a value of its own (an extra s-register), the same
+     effect as the local copy batch 182 saw;
+   - **definitions on `Unit88 *u` with Unit88's own members: MATCH / MATCH.** Unit88 had no
+     member at 0x78 / 0x7F, so types.h got `u8 f78` (pad75[3] before it) and `u8 f7F` (was
+     pad7F); the f04 object is reached as `((T1F5W *)u->f04)->f08` / `->f16` (types.h's f04 is
+     the incomplete `struct Unit88F04 *`), the calls of the T1F5U-typed callees cast
+     `(T1F5U *)u` (same code), func_001F61B0 passes `&D_004E5BE0.unit[i]` without a cast.
+   So the file has no renaming any more and includes types.h plainly. `tools/harness_all.py`:
+   105 units, bad 0; `tools/check_parked.sh`: 169 OK, every score unchanged.
+3. `tools/static_scan.py tu_001F5F00`: no candidate (all ten have callers in sc_ctrl /
+   tu_001DB650 / StateDemo / tu_001BF8E0 / tu_001F2180).
+4. Guide: batch 182's ten idioms (none were in §6 yet) as one block in §6, Unit88's new members
+   in the headers table (types.h row).

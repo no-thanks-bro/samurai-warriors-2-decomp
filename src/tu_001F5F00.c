@@ -1,5 +1,11 @@
-/* tu_001F5F00: written from scratch in staging (batch 182, harness only). The file map's row
-   0x1F5F00-0x1F6F20 (11 functions); boundary: docs/notes/batch182.md, "Unit boundary".
+/* tu_001F5F00: written from scratch in staging (batch 182, harness only), promoted in batch 184.
+   The file map's row 0x1F5F00-0x1F6F20 (11 functions); boundary: docs/notes/batch182.md, "Unit
+   boundary".
+
+   func_001F5F00 / func_001F5FA0 are defined on types.h's Unit88 and its prototypes (batch 184:
+   Unit88 got the members f78 / f7F). A Unit88 * parameter copied into a T1F5U * local, or read
+   through a `((T1F5U *)arg)` macro, swaps the registers of the unit and the value (48.8% /
+   65.9%); the direct members match. The other setters still read the slot through T1F5U.
 
    More setters of the battle-map units (types.h Unit88, D_004E5BE0.unit[0x184]; here the
    view T1F5U, as tu_001F2180.c's T1F2U) that sc_ctrl.c's script and tu_001DB650.c call: the
@@ -14,15 +20,7 @@
 
 #include "common.h"
 #include "macros.h"         /* MIN, MAX */
-/* types.h declares this unit's setters with Unit88 *; func_001F5F00 / 5FA0 are defined on the
-   view T1F5U (a Unit88 * parameter copied into a T1F5U * local swaps the registers of the unit
-   and the value), so their types.h prototypes are renamed away here (tu_0024EDC0.c does the
-   same for func_002081F0 / 81D0) */
-#define func_001F5F00 t1f5_types_func_001F5F00
-#define func_001F5FA0 t1f5_types_func_001F5FA0
 #include "types.h"          /* Unit88, UnitCell, Big4E5BE0 D_004E5BE0, D_004CA8C0, D_004E2FAC, func_001F5F00 / 5FA0 / 6240 / 6470 / 64D0 / 6560 / 6660 / 6760 / 6A10 */
-#undef func_001F5F00
-#undef func_001F5FA0
 #include "tu_001F2180.h"    /* func_001F4880 */
 #include "tu_0021DBE0.h"    /* func_0021E060 */
 
@@ -110,45 +108,43 @@ void func_001F9FC0(T1F5U *u);       /* tu_001F6F20.c */
 
 /* ---- this unit ---- */
 
-void func_001F5F00(T1F5U *u, int a);
-void func_001F5FA0(T1F5U *u, int a);
 void func_001F61B0(u8 side, int a);
 void func_001F63F0(T1F5U *u);
 
 /* the value is masked at each use (no common subexpression): the test as `a & 0xFF`, the
    halfword store as `(u16)a & 0xFF`, the call's argument as `(u8)a` */
 //@ func_001F5F00 0x1f5f00
-void func_001F5F00(T1F5U *u, int a) {
+void func_001F5F00(Unit88 *u, int a) {
     u32 f;
     if ((a & 0xFF) != u->f78) {
         f = u->flags & 0x20000;
         if (f) {
-            func_001C02B0(u);
+            func_001C02B0((T1F5U *)u);
         }
-        func_001F9EC0(u);
+        func_001F9EC0((T1F5U *)u);
         u->f78 = a;
         if (u->f04 != NULL) {
-            u->f04->f08 = (u16)a & 0xFF;
+            ((T1F5W *)u->f04)->f08 = (u16)a & 0xFF;
         }
         u->f7F = func_001F8190((u8)a);
-        func_001F9FC0(u);
+        func_001F9FC0((T1F5U *)u);
         if (f) {
-            func_001C1470(u);
+            func_001C1470((T1F5U *)u);
         }
     }
 }
 
 //@ func_001F5FA0 0x1f5fa0
-void func_001F5FA0(T1F5U *u, int a) {
+void func_001F5FA0(Unit88 *u, int a) {
     u32 f;
     u32 g;
     int n;
     if ((u8)a != u->f79) {
         f = u->flags & 0x20000;
         if (f) {
-            func_001C02B0(u);
+            func_001C02B0((T1F5U *)u);
         }
-        func_001F9EC0(u);
+        func_001F9EC0((T1F5U *)u);
         g = u->flags & 8;
         if (!g && !(u->flags & 0x200000) && D_004FC4CC[u->f79] > 0) {
             D_004FC4CC[u->f79]--;
@@ -158,15 +154,15 @@ void func_001F5FA0(T1F5U *u, int a) {
         }
         u->f79 = a;
         if (u->f04 != NULL) {
-            u->f04->f16 = (s8)a;
+            ((T1F5W *)u->f04)->f16 = (s8)a;
         }
         if (u->flags & 0x400000) {
-            func_001F63F0(u);
+            func_001F63F0((T1F5U *)u);
         }
         {
             T1F5Bool has = u->f18 != NULL;
             if (has) {
-                func_001F4880((Unit88 *)u, (Unit88 *)u->f18, 0);
+                func_001F4880(u, u->f18, 0);
                 u->f18 = NULL;
                 u->f84 |= 0x10;
             }
@@ -193,9 +189,9 @@ void func_001F5FA0(T1F5U *u, int a) {
                 D_004FC4C0[a & 0xFF] = n;
             }
         }
-        func_001F9FC0(u);
+        func_001F9FC0((T1F5U *)u);
         if (f) {
-            func_001C1470(u);
+            func_001C1470((T1F5U *)u);
         }
     }
 }
@@ -205,7 +201,7 @@ void func_001F61B0(u8 side, int a) {
     u32 i;
     for (i = 4; i < 0x184; i++) {
         if ((D_004E5BE0.unit[i].flags & 1) && D_004E5BE0.unit[i].f79 == side) {
-            func_001F5FA0((T1F5U *)&D_004E5BE0.unit[i], a);
+            func_001F5FA0(&D_004E5BE0.unit[i], a);
         }
     }
 }
@@ -340,4 +336,5 @@ void func_001F6760(Unit88 *arg, int a) {
     u->f52 = MAX(MIN(u->f50, (s16)n), 0);
 }
 
-/* func_001F6A10: asm -- PARKED 77.2%, staging/nonmatching/tu_001F5F00/func_001F6A10.c */
+/* func_001F6A10: NON-MATCHING (77.2%), best attempt in nonmatching/tu_001F5F00/func_001F6A10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001F5F00", func_001F6A10);

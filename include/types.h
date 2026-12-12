@@ -290,14 +290,15 @@ typedef struct Unit88 {
     f32 f5C;            /* 0x5C */
     u8 pad60[0x74 - 0x60];
     u8 f74;             /* 0x74 */
-    u8 pad75[0x79 - 0x75];
+    u8 pad75[0x78 - 0x75];
+    u8 f78;             /* 0x78 kind (tu_001F5F00) */
     u8 f79;             /* 0x79 side (tu_001DB650) */
     u8 f7A;             /* 0x7A state, 2 = fighting (tu_001DB650) */
     u8 f7B;             /* 0x7B (tu_001DB650) */
     u8 f7C;             /* 0x7C list mode, < 4 (sc_ctrl.c 0x1884E0) */
     u8 pad7D;
     u8 f7E;             /* 0x7E 3 while in the 0x4FC490 list */
-    u8 pad7F;
+    u8 f7F;             /* 0x7F (tu_001F5F00: func_001F8190 of the kind) */
     u32 flags;          /* 0x80 bit 0: active, bit 10 (0x400): checked by SeManager 0x245560 */
     u32 f84;            /* 0x84 bit 14 (0x4000) tested by sc_ctrl.c 0x18AFB0 */
 } Unit88; /* 0x88 */
@@ -326,7 +327,8 @@ typedef struct {
     u32 n;                          /* 0x168C8 (= 0x4FC4A8) entries in list */
 } Big4E5BE0;
 extern Big4E5BE0 D_004E5BE0;
-/* the unit setters of tu_001F2180 / tu_001F5F00 (asm) that sc_ctrl.c and tu_001DB650.c call
+/* the unit setters of tu_001F2180 / tu_001F5F00 (both C; tu_001F5F00 since batch 184, which
+   defines func_001F5F00 / 5FA0 with these prototypes) that sc_ctrl.c and tu_001DB650.c call
    (batch 113, moved from both units' local lists). func_001F5F00 / 5FA0 / 6240 take a u8 in
    their own code (andi at the entry), but tu_001DB650's callers pass an int without a mask:
    `int` here, sc_ctrl.c casts its u16 script words to (u8) at the call (same code). */
