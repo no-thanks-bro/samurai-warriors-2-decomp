@@ -174,24 +174,57 @@ in `staging/` that could have been promoted.
    map's rows); a prototype conflict the notes list gets one shared declaration if
    `tools/harness_all.py` and `tools/check_parked.sh` show no unit or parked score
    moving, otherwise local ones; `staging/nonmatching/<Unit>/` moves to
-   `nonmatching/`; idioms into guide §6. If batch 183 reports a boundary change, the
-   main session writes its decision here before this item is launched; without such
-   a line each is a unit of its own with the file map's rows. tu_0033F1B0 has a
-   `.rodata` row (0x3994A0–0x399560, low): give the unit its range only if
-   `tools/rodata_range.py tu_0033F1B0` says every user is C.
-2. Promote every other unit file that waits in `staging/` the same way
-   (`ls staging/*.c`: `staging/tu_00167600.c` if batch 183 wrote it,
-   `staging/tu_001F5F00.c` if batch 182 wrote it and item 181 left it; their notes
-   are `docs/notes/batch183.md` / `batch182.md`). A file with fewer than three
-   matched functions may stay — say so in the notes.
-3. As budget allows: what batch 183 left of its units under 0x400, smallest first;
-   then tu_0033F1B0's func_0033F1B0 (0x4D0, FPU) as a template; then what items 179
-   / 181 did not reach (`docs/notes/batch181.md` "For the next review").
+   `nonmatching/`; idioms into guide §6.
+   **Decisions (main session), from batch 183's report — both files are complete
+   (26 of 26 and 14 of 14, nothing parked):**
+   - **tu_001AABA0 is 0x1AABA0–0x1AD1A0** (26 functions): the file map's rows
+     tu_001ACA90 and tu_001ACD60 join it (same button-icon family, all called only
+     by font.c's func_001463B0, no data of their own). Join the rows in
+     `config/file_map.csv` and set the four functions' tu_name in
+     `config/functions.csv`, as batch 156 did for tu_002166E0. The sha1 gate is the
+     judge; fall back to the narrower row 0x1AABA0–0x1ACA90 (the first 22
+     functions) if the build does not match. The header `include/tu_001AABA0.h`
+     (14 wrapper prototypes with `int w, h`, replacing font.c's local block and
+     tu_002F9D10.c's line) and the twelve fillers as `static`
+     (`tools/make_static.py`): each only if `tools/harness_all.py` and
+     `tools/check_parked.sh` show no unit or parked score getting worse.
+   - **tu_0033F1B0 becomes the unit tu_0033F050, 0x33F050–0x341060** (14
+     functions): the row tu_0033F050 joins it and, by the naming rule, gives the
+     unit its name — `git mv staging/tu_0033F1B0.c staging/tu_0033F050.c` first,
+     join the two rows under the name tu_0033F050 and set the tu_name of the
+     fourteen functions. Its end 0x341060 stays (the rows tu_00341060 … tu_00341D40
+     after it are a later from-scratch batch's question). Its `.rodata` stays asm
+     (extern tables read by other units); correct the file map's `.rodata` row to
+     0x3994A0–0x399550 and give 0x399550–0x399560 to tu_00341D40 (D_00399550 is
+     its). The sha1 gate is the judge; fall back to two units with the old rows.
+     The hit record keeps each unit's own view (T33FHit here, T212Hit in
+     tu_00212E40.c). Move vu0.h's `vu0InterVectorXYZ` comment from UNTESTED to
+     SOLVED.
+2. Promote `staging/tu_001F5F00.c` (batch 182: 10 of 11, func_001F6A10 parked
+   77.2%; notes `docs/notes/batch182.md`) as a new C unit with the file map's row
+   0x1F5F00–0x1F6F20 as it stands (no boundary change). func_001F5F00 / 5FA0 are
+   defined on the unit view T1F5U and the file renames their types.h prototypes
+   away: try the definition's types in types.h, keep them only if
+   `tools/harness_all.py` and `tools/check_parked.sh` show no unit or parked score
+   getting worse, otherwise the file keeps its renaming.
+3. As budget allows — if it does not, say so and the file stays in staging for the
+   next sitting: `staging/tu_00167600.c` (batch 183: 17 of 30 without VU0, 3
+   parked, 10 not written; promotion list in `docs/notes/batch183.md`) as a new C
+   unit `src/tu_00167600.c` with the file map's row 0x167600–0x16B1C0 as it stands
+   and one `INCLUDE_ASM` line per function still asm; its `.data` row stays asm.
+   The Chara members the notes list go into types.h only where the harness shows
+   no unit or parked score moving (`f194` is `u16` here and `s16` in types.h —
+   leave types.h as it is and keep this unit's view local); `func_0016AF20` keeps
+   tu_00151020.c's local `int` prototype.
+4. Then, in this order: tu_0033F050's func_0033F1B0 is already C — nothing is left
+   of batch 183's two complete units; what items 179 / 181 did not reach
+   (`docs/notes/batch181.md` "For the next review").
 
-Commit: `tools/commit_batch.sh build 184 "<what>" staging/tu_001AABA0.c staging/tu_0033F1B0.c`
-(add every other staging file you promoted and the `staging/nonmatching/<Unit>`
-directories that exist; a parked file that matches during the batch: `git rm` its
-staging copy and name that path in the commit too).
+Commit: `tools/commit_batch.sh build 184 "<what>" staging/tu_001AABA0.c staging/tu_0033F1B0.c staging/tu_0033F050.c staging/tu_001F5F00.c`
+(add `staging/tu_00167600.c` if you promoted it and the `staging/nonmatching/<Unit>`
+directories that exist — `staging/nonmatching/tu_001F5F00`,
+`staging/nonmatching/tu_00167600`; a parked file that matches during the batch:
+`git rm` its staging copy and name that path in the commit too).
 
 **CHECKPOINT after 181, 182, 183 and 184 are all ticked — the sitting's last: then
 the full handoff, nothing more is launched.**
