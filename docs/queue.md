@@ -97,6 +97,16 @@ Needs: 177 and 178 ticked.
    prototypes tu_00343F40.c took from register use only (batch 174, idiom 7) are
    defined in these two units — settle them from the definitions and look at
    `tools/check_parked.sh` afterwards.
+   **Decision (main session), from batch 178's report:** the text rows of both units
+   stay as the file map has them, each a unit of its own. tu_00348540's `.sbss` row
+   ends at 0x39C840, not 0x39C844 (D_0039C840 belongs to tu_0034B300): correct the
+   row in `config/file_map.csv` — the sha1 gate is the judge, fall back to the old
+   row if the build does not match. func_00347D90, func_00349260 and func_003492C0
+   stay `static` (their callers keep t-registers across the call). tu_00342260.c's
+   func_003433F0 returns `f32` (its definition in batch 178's file shows it): change
+   its declaration and keep the change only if `tools/harness_all.py` and
+   `tools/check_parked.sh` show no unit or parked score getting worse (a score that
+   gets better is a lead — note it).
 2. What batch 178 left of the two units under 0x400, smallest first; then their large
    functions as templates, smallest first (0x348050 0x4F0, 0x347600 0x530 VU0,
    0x348A30 0x540 VU0, 0x346ED0 0x570 VU0) — a twin search in `src/` before each
