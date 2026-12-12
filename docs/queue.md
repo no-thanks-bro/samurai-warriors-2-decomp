@@ -31,7 +31,9 @@ when the next harness agent has reported; 179 when 177 and 178 have reported; 18
 179 and 180 have reported (its step 2 also wants 182); 184 last, when 181 and 183 have
 reported. If a chat is cut off: count the ticked items from 177 on — the sitting ends
 with the eighth.
-Next free batch number: **185**.
+Next free batch number: **185** for the real-build lane (185 / 187 / 189 are not
+written yet); the harness items 186 / 188 / 190 for the next sitting are written;
+after them the next free number is 191.
 
 ---
 
@@ -395,6 +397,121 @@ section per unit.
 Commit: `tools/commit_batch.sh staging 183 "<what>" staging/tu_001AABA0.c staging/tu_0033F1B0.c`
 (add `staging/tu_00167600.c` and the `staging/nonmatching/<Unit>` directories that
 exist).
+
+**Items below are for the next sitting (written ahead on 2026-12-12 while batch 181
+ran; the real-build items 185 / 187 / 189 are written at the final checkpoint of this
+sitting). Nothing below is launched in the sitting of 177–184.**
+
+### [ ] 186 | harness-only | the hit-system rows after tu_0033F050, tu_003498E0 and tu_0033BAB0 from scratch (staging)
+
+Needs nothing.
+
+Three groups of short rows next to units that are C (or in staging), three staging
+files, one batch:
+
+1. **The four rows 0x341060–0x342260** between tu_0033F050 (0x33F050–0x341060, 14 of
+   14 in `staging/tu_0033F1B0.c` or already promoted as `src/tu_0033F050.c` — look)
+   and tu_00342260.c: tu_00341060 (0x341060 0x280 FPU), tu_003412E0 (0x3412E0 0x180
+   VU0, 0x341460 0xC0, 0x341520 0x460 VU0), tu_00341980 (0x341980 0x150, 0x341AD0
+   0x270 VU0), tu_00341D40 (0x341D40 0x200 VU0, 0x341F40 0x1F0 VU0, 0x342130 0x130
+   VU0) — 9 functions, 0x1200 bytes; file map, low: `.rodata` 0x399560–0x3995F0
+   (tu_00341980's row; D_00399550 is tu_00341D40's, D_00399560 tu_00341980's,
+   D_00399570 tu_003412E0's — in **reverse** text order, batch 183), `.bss`
+   D_005F2C50 shared by tu_00341980, tu_00341D40 and tu_00212E40.c →
+   `staging/tu_00341060.c` (all nine in one file, one section comment per file-map
+   row). They belong to the hit system of tu_0033F050 and tu_00212E40.c:
+   func_00341980 / func_00341AD0 run the tables D_00399520 / D_00399540. Read
+   `docs/notes/batch183.md` ("Unit boundary - tu_0033F1B0", idioms 1 and 4) and the
+   unit file of tu_0033F050 first and take its types and VU0 forms. **The question
+   to answer** (brief §5; `NEEDS FABLE: yes — boundary`): is 0x33F050–0x342260 one
+   source file, are the four rows one file of their own, or four files — a static
+   callee, the order of `.rodata` / `.bss` against the text order, shared data.
+2. **tu_003498E0** (0x3498E0–0x34A6A0, 3 functions, all VU0: 0x3498E0 0x330,
+   0x349C10 0x430, 0x34A040 0x660; file map, low: `.rodata` 0x3996B0–0x399714) after
+   tu_00348540.c (C since batch 179; read it and tu_00346AD0.c first — the same
+   weather-layer family, particles drawn through VU1 packets) →
+   `staging/tu_003498E0.c`. Is it a third effect system of that family, or the tail
+   of tu_00348540.c?
+3. **tu_0033BAB0** (0x33BAB0–0x33BE60, 5 functions: 0x33BAB0 0x90, 0x33BB40 0x100,
+   0x33BC40 0x60, 0x33BCA0 0x120 VU0, 0x33BDC0 0xA0) before tu_0033BE60 (the
+   board-game computer player; `staging/tu_0033BE60.c` or `src/tu_0033BE60.c` —
+   look; batch 180 found its start 0x33BE60 right) → `staging/tu_0033BAB0.c`.
+
+Nobody tried any of them. From-scratch files as `docs/agent_brief.md` describes
+(`docs/notes/batch182.md` and `batch183.md` are the latest examples). Run
+`tools/loop_guards.py --unit <unit>` for each row first. Every function you park gets
+one `tools/pragma_variants.py` run first.
+
+Notes → `docs/notes/batch186.md` with one promotion list and one "Unit boundary"
+section per staging file.
+Commit: `tools/commit_batch.sh staging 186 "<what>" staging/tu_00341060.c staging/tu_003498E0.c staging/tu_0033BAB0.c`
+(add the `staging/nonmatching/<Unit>` directories that exist).
+
+### [ ] 188 | harness-only | the new unit tu_002C2160 from scratch (staging)
+
+Needs nothing; a second harness agent may write other staging files at the same time.
+
+The unit **tu_002C2160** (0x2C2160–0x2CDB80, 59 functions, 0xBA20 bytes, no VU0, 15
+use the FPU; file map, medium: `.data` 0x36CE90–0x36D100, `.rodata`
+0x38E520–0x38E990, `.bss` 0x5C4D50–0x5C50F0) lies between tu_002BBF00.c and
+ScenePreBattle.c (starts 0x2CDB80); nobody tried it. **Take every function under
+0x400 — 40 of them**, smallest first (sizes from `tools/funcasm.py --unit
+tu_002C2160`): 0x2C5E50 0x10, 0x2C35B0 / 0x2CC990 0x20, 0x2C2F70 / 0x2C4460 /
+0x2C4490 0x30, 0x2C35D0 / 0x2C3A90 / 0x2C52D0 / 0x2C5E60 / 0x2C6920 / 0x2C7290
+0x40, 0x2C9C30 0x50, 0x2C33C0 0x60, 0x2C9D70 0x70 FPU, 0x2C5250 / 0x2C5310 /
+0x2C68A0 / 0x2C6960 / 0x2C72D0 0x80, 0x2C5EA0 / 0x2C5F30 0x90, 0x2C4BC0 / 0x2C4CB0
+/ 0x2C9C80 0xF0, 0x2C81F0 / 0x2C8300 0x110, 0x2C2E40 0x130, 0x2C50D0 / 0x2CC810
+0x180, 0x2C3420 0x190 FPU, 0x2C3AD0 0x1D0, 0x2C3CA0 0x1E0, 0x2C2810 0x290,
+0x2C4DA0 0x330 FPU, 0x2C7EC0 0x330, 0x2C7B50 0x370 FPU, 0x2C44C0 / 0x2C4840 0x380
+FPU (twins; both are unchecked loop-alignment pragma candidates — check that
+first), 0x2C2AA0 0x3A0 FPU. The 19 large ones (0x420–0xD90) are for the promotion
+batch — do not start them; if the budget is left, the three smallest as templates:
+0x2C2FA0 0x420 FPU, 0x2C3610 0x480 FPU, 0x2CD120 0x4B0. Many functions come in
+pairs or triples of one size (0x80 × 5, 0x40 × 6, 0xF0 × 3, 0x110 × 2, 0x90 × 2):
+match one of a kind completely, then write the others from it.
+
+Find the unit's callers with `tools/refs.py` and take prototypes and types from the C
+units among them (ScenePreBattle.c, tu_002BBF00.c and the scene units are the likely
+ones; `include/ScenePreBattle.h`) before inventing any. Check both ends as the
+brief's §5 says and report (`NEEDS FABLE: yes — boundary`). Run
+`tools/loop_guards.py --unit tu_002C2160` first. Every function you park gets one
+`tools/pragma_variants.py` run first. The unit has its own `.rodata` (0x470 bytes —
+strings or tables): list what the C functions use (`tools/rodata_range.py
+--staging`).
+
+Notes → `docs/notes/batch188.md` with the promotion list and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 188 "<what>" staging/tu_002C2160.c`
+(add `staging/nonmatching/tu_002C2160` if the group has parked files).
+
+### [ ] 190 | harness-only | the new unit tu_00329680 from scratch (staging)
+
+Needs nothing; a second harness agent may write other staging files at the same time.
+
+The unit **tu_00329680** (0x329680–0x332310, 33 functions, 0x8C90 bytes, 7 use VU0;
+file map: `.rodata` 0x398EB0–0x398FD0 medium, the text row's ends low — "data
+interleaves: bss, rodata") lies before tu_00332E20.c (which starts at 0x332310 since
+batch 145); nobody tried it. **Take every function under 0x400 — 21 of them**,
+smallest first: 0x32E1D0 0x150, 0x32E760 0x160, 0x3313C0 0x190, 0x32DE50 / 0x32E010
+0x1C0, 0x32E320 0x1D0, 0x331550 / 0x331750 / 0x331B60 0x200, 0x329680 / 0x331950
+0x210, 0x32E4F0 0x270, 0x329EF0 0x2B0, 0x331D60 0x2D0, 0x332030 0x2E0, 0x329C00
+0x2F0, 0x32FC60 / 0x32FFA0 / 0x3302E0 0x340 VU0 (three siblings), 0x329890 0x370,
+0x32A1A0 0x390. The 12 large ones (0x440–0x12C0) are for the promotion batch; if
+the budget is left, the smallest as templates: 0x32B210 0x440 FPU, 0x32ED80 0x440
+FPU, 0x32F7F0 0x470. The five functions 0x331550–0x331B60 (0x200–0x210 each) and
+the pairs 0x32DE50 / 0x32E010 look like families: match one, then write the others
+from it.
+
+Find the unit's callers with `tools/refs.py` and take prototypes and types from the C
+units among them (tu_00332E20.c after it first) before inventing any. Check both
+ends as the brief's §5 says — the file map calls the start a "gap between two
+bonded units"; the row before it is the asm unit tu_00327170 (0x327170–0x329680, 17
+functions, after SceneMugenSel.c): say whether it is part of this file — and report
+(`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit tu_00329680`
+first. Every function you park gets one `tools/pragma_variants.py` run first.
+
+Notes → `docs/notes/batch190.md` with the promotion list and a "Unit boundary" section.
+Commit: `tools/commit_batch.sh staging 190 "<what>" staging/tu_00329680.c`
+(add `staging/nonmatching/tu_00329680` if the group has parked files).
 
 ---
 
