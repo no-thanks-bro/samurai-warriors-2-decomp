@@ -172,6 +172,15 @@ step 2.
    0x2C8410 0x550, 0x2CAA70 0x560, 0x2CD5D0 0x5B0, 0x2C3E80 0x5E0, 0x2C2160 0x6B0
    — leave out what batch 188 already did; the nine above 0x700 are for a later
    item.
+3. Tool fix, a few minutes, any time in the batch (first checkpoint of the sitting,
+   from `docs/notes/batch185.md` "For the next review"): `tools/make_static.py`'s
+   header check is a `name\s*\(` regex and takes a comment such as
+   `func_0018D520 (batch 23)` for a declaration (a false "HEADER:") — strip
+   comments before the check, then run it once on a unit to see the same result as
+   before for real declarations.
+
+Not for this item: tu_00167600's func_00167AD0 (0x1000, untried) and func_00168AD0
+(parked 84.8%), the two parked rope functions of tu_003498E0 — backlog.
 
 Commit: `tools/commit_batch.sh build 189 "<what>" staging/tu_002C2160.c`
 (add `staging/nonmatching/tu_002C2160` if it exists).
