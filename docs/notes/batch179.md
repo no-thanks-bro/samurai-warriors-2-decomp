@@ -152,3 +152,18 @@ p->f1E8->f18[i].f18`) are not unrolled (2.7%).
   line updated; func_002DF5C0 likewise (76.4%).
 - tu_001E2F60 func_001E8BE0 75.9% (was 48.9%): the rest is register colouring of the side
   record address and of D_0039C5C0's load in the two count loops (107 bad) - not worked on.
+
+### 3e. tu_001E2F60 func_001E9420 (0x660) - MATCH, 5 runs
+
+The side's animation clocks (header comment in the unit). The size is the accessor chains:
+each test is a `cond ? x : 0` value tested again (E2_VALID, then `? f04[k].f0 != NULL : 0`;
+for the parts e2_f2b, then `? p[j].fC : 0`, then `? p[j].f4 : 0`), written as small inlines
+over the batch 133 macros (`e2_has04`, `e2_has08`, `e2_fc`, `e2_anm4`) - 98.0% at the first
+compile. Then: the three clamps as `if ((f32)(n - 1) < t) t -= dt;` (`t > (f32)...` gives
+c.le.s + bc1t), and for the two clocks read through `E2_SET->...[k]` the add as two statements
+`t = E2_SET->f10[k]; t += dt;` (`t = E2_SET->f10[k] + dt` and `dt + ...` both give `add.s f1,
+f21, f0`, the operands swapped; an inline `v += d` or a block-local copy match as well). The
+part's clock through a pointer local matched as `t = e->f8 + dt`. E2Set.f14 is read as f32
+here (int in the struct; cast at the use). The names E2Anm / e2_f4 are taken by the parked
+files func_001E73A0 / func_001E8BE0 of the unit (check_parked: BROKEN, redeclared) - the unit
+uses E2Frm / e2_anm4.

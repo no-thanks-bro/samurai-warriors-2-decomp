@@ -1434,7 +1434,92 @@ void func_001E9210(void *s) {
     func_001E3900();
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9420);
+/* func_001E9420 (batch 179): the side's animation clocks, once per frame. For every model k:
+   its motion time f10[k] += dt and its second clock f14[k] (read as f32) += dt / 2, each
+   stepped back when past the last frame (frame count - 1, unsigned), f14 cleared for f24 bit
+   0x20, the model's b4 set; then every part j of its current table with fF bit 1, fC and an
+   animation f4 steps its own time f8 the same way and sets its model's b4. Then
+   func_001E3170(dt). */
+typedef struct {
+    u8 pad[8];
+    u32 f8;             /* 0x08 number of frames */
+} E2Frm;
+/* E2Set.f04's 0x20 objects (model.h MdlObj20) with the animation pointer typed */
+typedef struct {
+    E2Frm *f0;
+    u8 pad[0x1C];
+} E2M20;
+/* E2TEnt with f4 / f8 as this function reads them */
+typedef struct {
+    E2Mi *f0;           /* 0x00 */
+    E2M20 *f4;          /* 0x04 the part's animation */
+    f32 f8;             /* 0x08 its time */
+    u8 fC;              /* 0x0C */
+    u8 fD;
+    u8 fE;
+    u8 fF;              /* 0x0F */
+} E2TEntF;
+u32 func_00147FA0(E2O10 *o);    /* tu_00147B30: the frame count */
+/* the accessor chains of func_001E9420: each `cond ? x : 0` tested as a value */
+static inline int e2_has04(u16 k) {
+    return E2_VALID(k) ? ((E2M20 *)E2_SET->f04)[k].f0 != NULL : 0;
+}
+static inline int e2_has08(u16 k) {
+    return E2_VALID(k) ? E2_SET->f08[k].f0 != 0 : 0;
+}
+static inline int e2_fc(u16 k, u16 j) {
+    return e2_hasm(k, j) ? E2_TBL(k)->p[j].fC : 0;
+}
+static inline int e2_anm4(u16 k, u16 j) {
+    return e2_fc(k, j) ? E2_TBL(k)->p[j].f4 : 0;
+}
+
+//@ func_001E9420 0x1e9420
+void func_001E9420(f32 dt) {
+    u16 k;
+    u16 j;
+    f32 t;
+    E2TEntF *e;
+    for (k = 0; k < E2_SET->n; k++) {
+        if (E2_VALID(k)) {
+            if (e2_has04(k)) {
+                /* two statements: `t = x + dt` gives add.s with the operands swapped */
+                t = E2_SET->f10[k];
+                t += dt;
+                if ((f32)(((E2M20 *)E2_SET->f04)[k].f0->f8 - 1) < t) {
+                    t -= dt;
+                }
+                E2_SET->f10[k] = t;
+            }
+            if (e2_has08(k)) {
+                t = ((f32 *)E2_SET->f14)[k];
+                t += 0.5f * dt;
+                if ((f32)(func_00147FA0(&E2_SET->f08[k]) - 1) < t) {
+                    t -= 0.5f * dt;
+                }
+                ((f32 *)E2_SET->f14)[k] = t;
+                if (E2_SET->f24[k] & 0x20) {
+                    ((f32 *)E2_SET->f14)[k] = 0.0f;
+                }
+            }
+            E2_SET->f00[k]->b4 = 1;
+        }
+        for (j = 0; j < E2_TBL(k)->n; j++) {
+            if (e2_f2b(k, j)) {
+                if (e2_anm4(k, j)) {
+                    e = (E2TEntF *)&E2_TBL(k)->p[j];
+                    t = e->f8 + dt;
+                    if ((f32)(e->f4->f0->f8 - 1) < t) {
+                        t -= dt;
+                    }
+                    e->f8 = t;
+                    e->f0->b4 = 1;
+                }
+            }
+        }
+    }
+    func_001E3170(dt);
+}
 
 /* func_001E9A80: NON-MATCHING (batch 177: 85.2%, the id range test, the loop count reused), best attempt in nonmatching/tu_001E2F60/func_001E9A80.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E9A80);
