@@ -5237,6 +5237,40 @@ docs/notes/batch174.md and batch173.md)**
   epilogue's f20 restore moved one slot, fixed by one `return` at the end instead of an early
   `return` (the epilogue then a block of its own).
 
+**tu_0033BE60 finished to 19 of 23 (batch 181; docs/notes/batch181.md)**
+- *A route / list loop the original indexes afresh* (`lui; addiu; addu k` inside the loop, no
+  pointer IV): an `int` counter with a cast index, `T33_GAME->f30EA[(u32)k]`, keeps MWCC from
+  strength-reducing it (func_0033D680 74.5% -> 90.4%; a block-local `u32 r` with `[(int)r]`
+  works too but takes its own register). The guide's older `a[(int)i]` with `u32 i` (line ~5101)
+  is the same effect.
+- *An early `if (x < p) return 1; return 0;` becomes `sltu v0`* (if-converted, 3 insns short): the
+  original's branch jumps to the function's last `return 0`, so the source falls through to it -
+  `if (k >= 4) { ...; if (x < p) return 1; } else { ...rest...; if (y >= p) return 1; } return 0;`
+  (func_0033E6E0, MATCH).
+- *A division the original computes again at each use* (the 0x22BD20 class): MWCC merges two
+  spellings of the same tree. `(u32)price / 3`, a `u32` / `s16` parameter inline and a second
+  `int`-parameter inline are all one value; `t33_p3i(int x) { return (u32)x / 3; }` and the cast
+  form are two, `(u32)(int)(u32)price / 3` a third (func_0033DA40, parked 88.5%). `long` is
+  64-bit here (`__udivdi3`).
+- *A local numbered after a hoisted invariant*: a distance kept in the same variable as another
+  part's `best` got the wrong s-register; its own local declared last in the list gave the
+  original's (func_0033D680 93.3% -> 98.7%).
+- *A camera / target vector built on the stack then copied*: `QVec v; v.x = ...;
+  vu0CopyVector(&D_005C1550, &v);` - as member stores MWCC keeps v in registers, and after the
+  copy's inline asm it recomputes the later addresses as the original does (func_0033EB00,
+  59% -> 86.7%).
+- *An extern struct of 8 bytes or less goes gp-relative*: give it its full size (`u8
+  pad08[0x1F0 - 8]`) or the access becomes `lw x, %gp_rel(...)` (func_0033EB00, D_005C5C30).
+- *Two counters as members of the unit's block, not their own labels* (`D_005F2B30.f114` for the
+  label D_005F2C44): a store to them keeps a later load of `D_005F2B30.pl[j].next` below it (the
+  same object); with separate externs MWCC moved the load up (func_0033EB00).
+- *Two inline parameters in a0 / a1 the other way round*: the board size passed as the inline's
+  last parameter after the square (`t33_pos(&v, *q, size)`) gave the original's registers; before
+  the square, or read inside the inline, the two swapped (func_0033EB00, the last 12 lines).
+- *A local array initializer emits `.data`*: `f32 tbl[5] = {6.0f, ...}` is a 0x14-byte `.data`
+  block - give the unit the file map's `.data` row in the `data` column of `config/units.csv`
+  (func_0033E6E0: `0x36E7E0-0x36E800`, padding included; the build refuses the unit without it).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

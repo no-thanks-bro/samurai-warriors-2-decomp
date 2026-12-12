@@ -21,6 +21,7 @@
 #include "macros.h"         /* SPR */
 #include "sugoroku.h"       /* SgPl / SgGame, D_005BE140, SG_GAME */
 #include "SeManager.h"      /* func_00244890 */
+#include "vu0.h"            /* vu0CopyVector */
 
 /* ---- types ---- */
 
@@ -53,8 +54,8 @@ typedef struct {
     T33Plan pl[4];      /* 0x000 */
     T33Node n[0x50];    /* 0x018 */
     T33Pen pen[3];      /* 0x108 */
-    u8 f114;            /* 0x114 */
-    u8 f115;            /* 0x115 */
+    u8 f114;            /* 0x114 D_005F2C44: steps walked on the current leg (func_0033EB00) */
+    u8 f115;            /* 0x115: steps of the throw used by the legs before */
     u8 pad116[0x120 - 0x116];
 } T33Ai; /* 0x120 */
 
@@ -124,6 +125,25 @@ typedef struct {
 
 extern T33Ai D_005F2B30;
 extern T33Turn D_005C127A;
+extern u8 D_005BE128[];             /* the event timer (tu_0027C110.c) */
+extern u8 D_005BE12A[];             /* the throw: steps to walk */
+extern u8 D_005BE12E[];             /* square kind of the current event */
+extern u8 D_005BE130[];             /* event step */
+extern u8 D_005BE134[];             /* the computer's move step (func_0033EB00) */
+extern QVec D_005C1550;             /* the camera target */
+extern int D_005C1570[];            /* the square the camera follows (PartsSugo6.c's PsWork) */
+
+/* ModelSugo6.c's object block D_005C5C30 (its SgBlk; tu_0027C110.c's T27Blk): the two piece
+   objects, f1D4 nonzero = drawn */
+typedef struct {
+    u8 pad00[0x1D4];
+    int f1D4;           /* 0x1D4 */
+} T33Obj;
+typedef struct {
+    T33Obj *a[2];       /* 0x000 */
+    u8 pad08[0x1F0 - 0x08];
+} T33Blk;
+extern T33Blk D_005C5C30;
 
 /* ---- functions of other units ---- */
 
@@ -139,6 +159,10 @@ int func_0028A060(int j, int *sq);              /* tu_00289F90, asm */
 int func_0028A1F0(int j, int *sq);              /* tu_00289F90, asm */
 int func_0028A2D0(int j, int *sq);              /* tu_00289F90, asm */
 int func_0028A3D0(int from, int to);            /* tu_00289F90, asm: 1 = a step leads from -> to */
+int func_0027CBB0(int sq, int k);               /* tu_0027C110, asm: the dice throw (k = 1: computer) */
+u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the square's event kind */
+int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
+void func_002890D0(int sq, int j, int a);       /* tu_002890D0, asm: puts player j on square sq */
 
 /* ---- prototypes ---- */
 
@@ -570,9 +594,10 @@ static inline int t33_used(int j, int k) {
     return f;
 }
 
-/* func_0033D680: NON-MATCHING (74.5% (route loop strength-reduced)), best attempt in nonmatching/tu_0033BE60/func_0033D680.c */
+/* func_0033D680: NON-MATCHING (98.7% (one register pair, own-square loop)), best attempt in nonmatching/tu_0033BE60/func_0033D680.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033D680);
 
+/* func_0033DA40: NON-MATCHING (88.5% (selection-sort swap reload)), best attempt in nonmatching/tu_0033BE60/func_0033DA40.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033DA40);
 
 //@ func_0033E150 0x33e150
@@ -676,7 +701,164 @@ int func_0033E530(int j) {
     return 0x50;
 }
 
-/* func_0033E6E0: NON-MATCHING (98.1% (if-converted early return)), best attempt in nonmatching/tu_0033BE60/func_0033E6E0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033E6E0);
+/* A yes / no roll of player j's computer on its square against player k (k >= 4: no
+   player); 1 = yes. Against no one: the chara's f28 plus 10 per level under 5, in percent;
+   against a player: 50 + 4 per step of the distance difference + the ratio of the two
+   charas' strengths (f28 * tbl[level]) times 8 / 10 / 12 / 14 by the square's price, at most
+   90 - and 1 when the roll is NOT under it. Matched by: the k >= 4 branch falling through to
+   the one `return 0` at the end (with `return 0;` in the branch MWCC if-converts it to sltu),
+   the threshold in p before the roll, the chara level through ((GameChara *)&D_004DEAB0)[kind],
+   kind read before the table, `f32 x;` before `f32 d;`, and the clamp as a ternary. */
+//@ func_0033E6E0 0x33E6E0
+int func_0033E6E0(int j, int k) {
+    int kind = T33_GAME->pl[j].kind;
+    f32 tbl[5] = {6.0f, 5.5f, 5.0f, 4.5f, 4.0f};
+    int a;
+    int b;
+    int kk;
+    f32 x;
+    f32 d;
+    f32 y;
+    f32 r;
+    u32 p;
 
-INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033EB00);
+    if (k >= 4) {
+        p = ((GameChara *)&D_004DEAB0)[kind].f28 + (5 - T33_HT->h[kind].lv) * 10;
+        if (t33_rand() % 100 < p) {
+            return 1;
+        }
+    } else {
+        func_00288B80();
+        a = func_00288B30(j, T33_GAME->pl[j].sq);
+        func_00288B80();
+        b = func_00288B30(k, T33_GAME->pl[j].sq);
+        if (a <= 0) {
+            a = 1;
+        }
+        if (b <= 0) {
+            b = 1;
+        }
+        d = (f32)((b - 1) * 4) - (f32)((a - 1) * 4);
+        kk = T33_GAME->pl[k].kind;
+        x = (f32)(u32)((GameChara *)&D_004DEAB0)[kind].f28 * tbl[T33_HT->h[kind].lv];
+        y = (f32)(u32)((GameChara *)&D_004DEAB0)[kk].f28 * tbl[T33_HT->h[kk].lv];
+        if ((u32)T33_GAME->sq[T33_GAME->pl[j].sq].price < 400) {
+            r = 8.0f * y / x;
+        } else if ((u32)T33_GAME->sq[T33_GAME->pl[j].sq].price < 800) {
+            r = 10.0f * y / x;
+        } else if ((u32)T33_GAME->sq[T33_GAME->pl[j].sq].price < 1200) {
+            r = 12.0f * y / x;
+        } else {
+            r = 14.0f * y / x;
+        }
+        p = 50.0f + d + r;
+        p = (p < 90) ? p : 90;
+        if (t33_rand() % 100 >= p) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* the square selections of the move's camera target: an int and a u32 square number (with two
+   int ones MWCC merges the two selections), the board size passed in after the square (as a
+   parameter before it, the two get each other's registers) */
+static inline T33Cell *t33_cellb(int big, int sq) {
+    if (big == 1) {
+        return (T33Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T33Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+static inline T33Cell *t33_cellbu(int big, u32 sq) {
+    if (big == 1) {
+        return (T33Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T33Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+/* square n's board position (330 x, 0, 330 z, 1) */
+static inline void t33_pos(QVec *p, int n, int big) {
+    p->x = 330.0f * t33_cellb(big, n)->x;
+    p->y = 0.0f;
+    p->z = 330.0f * t33_cellbu(big, n)->z;
+    p->w = 1.0f;
+}
+
+/* The computer's move, a step of tu_0027C110.c's event machine (func_00286D40; the human
+   player's steps are its func_00285C70 / func_00285E50): 0 throw the dice (func_0027CBB0),
+   1 plan the route (func_0033CBE0), 2 walk it one square per 10 frames - when the planned
+   square is reached with steps left, plan the next leg from there; 3 the square's event.
+   Matched by: the counters as members of the unit's block (D_005F2B30.f114 / f115: the load of
+   pl[j].next stays after the store), the camera target copied with vu0CopyVector (the copy's
+   asm makes the later accesses recompute their addresses), the pointer q declared first and
+   the position through t33_pos (the saved registers s2 / s1 / s0 = q / j / s). */
+//@ func_0033EB00 0x33EB00
+int func_0033EB00(void) {
+    u8 *q;
+    int j = D_005C127A.ord[D_005C127A.turn];
+    int s;
+    QVec v;
+
+    switch (D_005BE134[0]) {
+    case 0:
+        if (func_0027CBB0(T33_GAME->pl[j].sq, 1)) {
+            D_005BE12A[0] = func_002E6F10(0);
+            if (D_005C5C30.a[1]->f1D4) {
+                D_005BE12A[0] += (u8)func_002E6F10(1);
+            }
+            D_005F2B30.f114 = 0;
+            D_005F2B30.f115 = 0;
+            D_005BE128[0] = 30;
+            D_005BE134[0]++;
+        }
+        break;
+    case 1:
+        func_0033CBE0(j, T33_GAME->pl[j].sq, T33_GAME->pl[j].last, D_005BE12A[0]);
+        D_005BE128[0] = 60;
+        D_005BE134[0]++;
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C5C30.a[0]->f1D4 = 0;
+                D_005C5C30.a[1]->f1D4 = 0;
+                D_005F2B30.f114++;
+                s = func_0033C2D0(D_005F2B30.pl[j].next, D_005F2B30.f114);
+                if (s >= 0x50) {
+                    s = func_0033C250(D_005F2B30.f114);
+                }
+                func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+                if (s < 0x50) {
+                    D_005C1570[0] = s;
+                }
+                q = &T33_GAME->pl[j].sq;
+                T33_GAME->pl[j].last = *q;
+                *q = s;
+                func_002890D0(s, j, 1);
+                t33_pos(&v, *q, D_005C127A.size);
+                vu0CopyVector(&D_005C1550, &v);
+                D_005BE128[0] = 10;
+                if (T33_GAME->pl[j].sq == ((T33Ai *)&D_005F2B30)->pl[j].next) {
+                    if (T33_GAME->pl[j].sq == t33_home(j) && SG_GAME->pl[j].f24.b4 && SG_GAME->pl[j].f24.b5
+                        && SG_GAME->pl[j].f24.b6) {
+                        D_005BE134[0]++;
+                    } else if ((u8)(D_005F2B30.f114 + D_005F2B30.f115) < D_005BE12A[0]) {
+                        D_005F2B30.f115 += D_005F2B30.f114;
+                        D_005F2B30.f114 = 0;
+                        func_0033CBE0(j, T33_GAME->pl[j].sq, ((T33Ai *)&D_005F2B30)->n[T33_GAME->pl[j].sq].prev,
+                                      D_005BE12A[0] - (D_005F2B30.f114 + D_005F2B30.f115));
+                    } else {
+                        D_005BE134[0]++;
+                    }
+                }
+            }
+        }
+        break;
+    }
+    if (D_005BE134[0] >= 3) {
+        D_005BE12E[0] = func_00280D60(T33_GAME->pl[j].sq, j);
+        D_005BE130[0] = 0;
+        return D_005BE12E[0] == 9 ? 8 : 7;
+    }
+    return 2;
+}
