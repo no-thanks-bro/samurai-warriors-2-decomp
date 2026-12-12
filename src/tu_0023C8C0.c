@@ -120,7 +120,7 @@ extern int D_005C4D34[];        /* tu_002BBF00's .bss: the stage record index (f
 
 /* ---- functions ---- */
 
-void func_0023C8F0(int k);
+static void func_0023C8F0(int k);
 static void func_0023F180(void);
 void func_001BF340(void);       /* tu_001B5390 (asm) */
 int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0 (asm): a list cursor */
@@ -184,7 +184,7 @@ static void func_0023C8C0(void) {
 }
 
 //@ func_0023C8F0 0x23c8f0
-void func_0023C8F0(int k) {
+static void func_0023C8F0(int k) {
     if (k == 0xB) {
         D_0059AA54[0] = k;
         D_0059AA58[0] = 4;
@@ -208,7 +208,7 @@ void func_0023C8F0(int k) {
    func_002BC070, case 6 written before case 5 (the original's body order), cases 9 / 10 empty;
    the only change the compare asked for: D_0059AA78 stored before D_0059AA77 in case 3 */
 //@ func_0023C9A0 0x23c9a0
-void func_0023C9A0(void)
+static void func_0023C9A0(void)
 {
     QVec v;
     QVec d;
@@ -520,7 +520,7 @@ static void func_0023DCA0(int k) {
 
 /* the main page: the cursor D_0059AA74[p] over n = 6 / 7 entries */
 //@ func_0023DDD0 0x23ddd0
-int func_0023DDD0(int p) {
+static int func_0023DDD0(int p) {
     char buf[0x100];
     int n;
     int k;
@@ -746,7 +746,7 @@ static void func_0023EA10(int p) {
 /* a team page: kind D_0059AA77, unit D_0059AA78, list position D_0059AA73 (StatePreBattle.c
    func_00231540 is the same code on that unit's team record); the camera follows the unit */
 //@ func_0023EB00 0x23eb00
-void func_0023EB00(int p) {
+static void func_0023EB00(int p) {
     SpbObj *const o = &D_005F3C70;
     T23Team *const t = &D_0059A5E0;
     SpbCam *const s = &D_005F3BB0;
@@ -912,7 +912,7 @@ static void func_0023F220(void) {
 /* the record page: block D_0059AA7A (0 = history, 1 = sc_ctrl's records) and, once chosen
    (D_0059AA7B = 1), a record of it by the list cursor; the camera follows the record */
 //@ func_0023F3F0 0x23f3f0
-void func_0023F3F0(int p) {
+static void func_0023F3F0(int p) {
     int k;
     int trig;
     int rep;
@@ -991,7 +991,7 @@ void func_0023F3F0(int p) {
 /* a number page: the cursor D_0059AA73 0..39 by ones (left / right) and tens (up / down);
    0xFF = on the tens field, its value kept in D_0059AA76 */
 //@ func_0023F910 0x23f910
-void func_0023F910(int p) {
+static void func_0023F910(int p) {
     int trig;
     int rep;
 
@@ -1073,7 +1073,7 @@ int func_00322ED0(int k);
 void func_0031FD10(void);
 void func_0031FDF0(void);
 void func_0031FE60(int k);
-void func_0023C9A0(void);
+static void func_0023C9A0(void);
 static int func_0023D6A0(int p);
 static inline int t23_k18(u8 x) {
     if (x == 1 || x == 8) {

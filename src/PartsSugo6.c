@@ -259,7 +259,7 @@ typedef struct {
 void func_00143ED0(void *o, int k, int c);
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
 /* this unit, still asm */
-void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
+static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 void func_002922D0(int k, int x, int y, int a, int b);
 void func_00298590(int k, int x, int y, int a, int b);
 void func_00289970(int n, int *out);        /* tu_00289490 (asm): players in rank order */
@@ -277,7 +277,7 @@ void func_00299BF0(u8 a);       /* this unit (asm): board-UI mode switch (0 .. 0
 void func_002E8D30(f32 t);      /* ModelSugo6.c */
 
 //@ func_0028CD50 0x28CD50
-void func_0028CD50(int i, f32 *pos, int a, int b, f32 sx, f32 sy, int c) {
+static void func_0028CD50(int i, f32 *pos, int a, int b, f32 sx, f32 sy, int c) {
     func_001B1460(PS_PACK, i, pos, a, c, b, sx, sy);
 }
 
@@ -292,13 +292,13 @@ static void func_0028CDE0(int i, s16 *r, s16 *q, int a, int b, int c) {
 }
 
 //@ func_0028CE50 0x28CE50
-void func_0028CE50(int i, s16 *r, s16 *q, int a, int b, f32 sx, f32 sy, int c) {
+static void func_0028CE50(int i, s16 *r, s16 *q, int a, int b, f32 sx, f32 sy, int c) {
     func_001B18F0(PS_PACK, i, r[0], r[1], 0, (s16)(r[2] * sx), (s16)(r[3] * sy), q[0], q[1],
                   q[2], q[3], a, c, b);
 }
 
 //@ func_0028CF00 0x28CF00
-void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, f32 sx, f32 sy, int c) {
+static void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, f32 sx, f32 sy, int c) {
     CpBuf *p = PS_PACK;
     void *t = CP_IMG(p, i);
     func_001B0E20(t, t, r[0], r[1], 0, (s16)(r[2] * sx), (s16)(r[3] * sy), q[0], q[1], q[2], q[3],
@@ -326,7 +326,7 @@ static void func_0028D020(int i, int j, s16 *r, int a, int b, int c, f32 sx, f32
 }
 
 //@ func_0028D090 0x28D090
-void func_0028D090(int i, s16 *r, u8 *a, int b, int c, f32 sx, f32 sy) {
+static void func_0028D090(int i, s16 *r, u8 *a, int b, int c, f32 sx, f32 sy) {
     f32 v[4];
     v[0] = r[0];
     v[1] = r[1];
@@ -460,7 +460,7 @@ PS_FRAME(func_0028D210, 0x70, 0x10, 0x10, 8, 0x10, 0x10, 8, 0x88, 0x108, 0x188, 
     p[15] = SCE_GS_SET_XYZ(PF_X(xb), PF_Y(yb), 0xFFFE - z);               \
     func_00105D10(p, a);
 //@ func_0028DA20 0x28DA20
-void func_0028DA20(int x, int y, int z, int w, int h, int alpha, int a) {
+static void func_0028DA20(int x, int y, int z, int w, int h, int alpha, int a) {
     u64 tex = func_0028D1C0(0x98, a);
     int sy = y * 640 / 480 * 448 / 512;
     int cw;
@@ -709,7 +709,7 @@ static void func_00292990(int k, int c, void *pos) {
     }
 }
 //@ func_00292BD0 0x292BD0
-void func_00292BD0(void) {
+static void func_00292BD0(void) {
     D_005C1290.pack = func_001026A0(1, 0xD7, 0, 0, 0, 0, "PartsSugo6.c", 1231);
 }
 
@@ -872,7 +872,7 @@ INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00293B70);
    records at 0x2F08 (+0 s16 value, +2 owner, 4 = none). */
 typedef enum { PS_SQ_0 } PsSq; /* square index read from D_0038C9F0 (values unknown) */
 //@ func_00294590 0x294590
-void func_00294590(int k, int x, int y) {
+static void func_00294590(int k, int x, int y) {
     s16 r[4];
     s16 q[4];
     u8 buf[0x80];
@@ -1101,7 +1101,7 @@ void func_002962C0(void) {
 
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002962F0);
 //@ func_00296C30 0x296C30
-void func_00296C30(int i) {
+static void func_00296C30(int i) {
     s16 r[4];
     s16 q[4];
     int n;
@@ -1192,7 +1192,7 @@ static void func_00296E60(int i) {
     func_0028CDE0(0xB3, r, q, 0x80, 0, 0);
 }
 //@ func_00296F50 0x296F50
-void func_00296F50(int i, int j) {
+static void func_00296F50(int i, int j) {
     s16 r[4];
     s16 q[4];
     u8 t[5] = {0, 2, 3, 4, 1};
@@ -1566,7 +1566,7 @@ INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A830);
 typedef struct { s16 x, y, w, h; } PsBox;
 
 //@ func_0029B0B0 0x29b0b0
-void func_0029B0B0(int x, int y, int z, int w, int h, int alpha, int a, u8 sel) {
+static void func_0029B0B0(int x, int y, int z, int w, int h, int alpha, int a, u8 sel) {
     PsBox r = {x + 0xE, y + 6, 0x88, 0x18};
     PsBox q = {0, 0, 0x88, 0x18};
     PsBox e = {0};

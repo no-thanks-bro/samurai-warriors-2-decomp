@@ -406,15 +406,15 @@ void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);  /* 
 void func_002D4CE0(CpBuf *b, PbPos *t, u8 n, u8 *sel, int k);
 void func_002D5160(CpBuf *b, PbPos *t, u8 n, u8 sel, int k);
 void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c);
-void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int r0, int r1, int z, int ch);
-void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int r0, int r1, int z, int p, int p5);
-void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
-void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
+static void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int r0, int r1, int z, int ch);
+static void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int r0, int r1, int z, int p, int p5);
+static void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
+static void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
 static void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u8 p1, u8 p2, u8 p3,
                    int g);
-void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z);
+static void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z);
 static void func_002D9660(int p, PbUnit *u, int unused, int x, int y, int k);
-void func_002DAF80(CpBuf *pk, void **a, void **b, int x, int y, int k, int p);
+static void func_002DAF80(CpBuf *pk, void **a, void **b, int x, int y, int k, int p);
 static void func_002DB610(int x, int y, int z, int w, int h, int k, u8 alpha, int skip);
 
 /* ---- helpers ---- */
@@ -1463,7 +1463,7 @@ INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D5580);
 /* the character page: window, the three images a / c / b, seven labels, the level and the
    second value (colour 1 when func_00311B60 says so), the name, five value bars */
 //@ func_002D6170 0x2d6170
-void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int x, int y, int k, int ch)
+static void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int x, int y, int k, int ch)
 {
     PbI7 lb = *(PbI7 *)D_0036D490;
     PbI5 vi = *(PbI5 *)D_0036D4B0;
@@ -1511,7 +1511,7 @@ void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int x, int y, int k, in
    name, the player's own item through func_0019D340 / 0x19D310, three labels; the locals'
    declaration order picks the registers of the template copy (24 of 120 orders tried) */
 //@ func_002D6610 0x2d6610
-void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int x, int y, int k, int p, int p5)
+static void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int x, int y, int k, int p, int p5)
 {
     PbSel *s = (PbSel *)p5;
     PbItem it;
@@ -1603,7 +1603,7 @@ static void func_002D6B70(void *msg, u8 *out, int w, int *h, int split)
 }
 
 //@ func_002D6CB0 0x2d6cb0
-void func_002D6CB0(PbSide *s, int x, int y, int z, int w, int h, int k, u8 alpha, int skip)
+static void func_002D6CB0(PbSide *s, int x, int y, int z, int w, int h, int k, u8 alpha, int skip)
 {
     int hA = 0;
     int hB = 0;
@@ -1664,7 +1664,7 @@ void func_002D6F20(int x, int y, int z, int w, u8 alpha, int k, PbList *l, u8 se
 
 /* the colour (*col) and name (out) of unit u; 1 = the name was replaced */
 //@ func_002D7150 0x2d7150
-int func_002D7150(char *out, PbUnit *u, u8 *col)
+static int func_002D7150(char *out, PbUnit *u, u8 *col)
 {
     u8 c[3];
     int is6;
@@ -1768,7 +1768,7 @@ static inline int pb_live(u32 fl)
     }
 
 //@ func_002D7320 0x2d7320
-void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d)
+static void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d)
 {
     char buf[0x80];
     QVec t;
@@ -1824,7 +1824,7 @@ void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, i
 }
 
 //@ func_002D78C0 0x2d78c0
-void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d)
+static void func_002D78C0(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d)
 {
     char buf[0x80];
     QVec t;
@@ -2073,7 +2073,7 @@ static void func_002D7E80(int a, int b, int c, int d, int e, int k, PbTeam *t, u
    reaches the level; the bar of func_002D21C0 (f1D less 0 / 1 / 2 by f10 for records below
    0x26, minus 7, clamped to 1..8) and the value v as 88 * v / 1000 */
 //@ func_002D9010 0x2d9010
-void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z)
+static void func_002D9010(int p, int b, PbUnit *u, int v, int x, int y, int z)
 {
     PbPos t = *(PbPos *)D_0036D580;
     PbI2x3 o = *(PbI2x3 *)D_0036D590;
@@ -2456,7 +2456,7 @@ void func_002DAD00(CpBuf *pk, CpBuf *b, u8 k)
 /* player p's info panel: window, the selected record's icon (a[id % 4]) and name, the player's
    own item (b[...], name through func_0019D260), two labels */
 //@ func_002DAF80 0x2daf80
-void func_002DAF80(CpBuf *pk, void **a, void **b, int x, int y, int k, int p)
+static void func_002DAF80(CpBuf *pk, void **a, void **b, int x, int y, int k, int p)
 {
     PbPos t = *(PbPos *)D_0036D5D8;
     u8 buf[0x80];

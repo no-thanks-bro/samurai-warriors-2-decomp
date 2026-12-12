@@ -115,7 +115,7 @@ static void func_00205C10(void);
 static void func_00205C40(void);
 static void func_00205DE0(T204Mdl *p, void *m, u8 a, f32 f);
 static void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
-void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
+static void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f);
 static int func_00206D50(Obj70 *o);
 static void func_00206E40(int i, int b);
 static int func_002070E0(int i, int side);
@@ -432,7 +432,7 @@ static void func_00206030(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f)
 
 /* the same in the draw pass of the model (the scroll / wave vector instead of the scale) */
 //@ func_002061D0 0x2061d0
-void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f)
+static void func_002061D0(T204Mdl *p, void *m, u8 a, u8 b, int c, f32 f)
 {
     QVec v;
     f32 g;

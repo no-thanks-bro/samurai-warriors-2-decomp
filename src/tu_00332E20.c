@@ -1562,7 +1562,7 @@ static inline f32 t33_sgn(void) {
    family below calls it. pp (the position row) is a local set once: as an expression in the
    loop MWCC recomputes it and fp is not used */
 //@ func_00335FE0 0x335fe0
-void func_00335FE0(T33SpkPrm *b, O33 *o, void *v, u16 id) {
+static void func_00335FE0(T33SpkPrm *b, O33 *o, void *v, u16 id) {
     T33A50 a = {(T33Prm *)b};
     f32 *p[2];
     T33Vec d;

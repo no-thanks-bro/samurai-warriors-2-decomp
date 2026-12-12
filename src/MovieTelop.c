@@ -72,14 +72,14 @@ extern int D_00582DA4[];
 
 /* func_001471D0: font.h (batch 73) */
 
-void func_001F0D90(int);
+static void func_001F0D90(int);
 static void func_001F0E10(void);
-void func_001F0E30(void);
+static void func_001F0E30(void);
 static void func_001F1540(void);
-void func_001F11E0(u32 t);
-void func_001F1870(int);
+static void func_001F11E0(u32 t);
+static void func_001F1870(int);
 void func_001F1960(TelopLayout *L);
-void func_001F1D30(u32 t);
+static void func_001F1D30(u32 t);
 static void func_001F2150(void);
 
 //@ func_001F0AA0 0x1F0AA0
@@ -183,7 +183,7 @@ void func_001F0D00(u32 a0)
 }
 
 //@ func_001F0D90 0x1F0D90
-void func_001F0D90(int n)
+static void func_001F0D90(int n)
 {
     int count;
 
@@ -206,7 +206,7 @@ static void func_001F0E10(void)
 /* func_001F0E30: batch 102 (a named offset local ranks before the unnamed CSE value of the
    base load; `line = 0` before the cnt pair) */
 //@ func_001F0E30 0x1F0E30
-void func_001F0E30(void)
+static void func_001F0E30(void)
 {
     int off = D_00582DD8[0];
     int len = 1;
@@ -278,7 +278,7 @@ void func_001F0E30(void)
 /* per-frame update of mode 1 (called by func_001F0D00 with the movie frame t): draws the two
    lines between f210 and f214, fading over 6 frames at both ends; past f214 loads the next */
 //@ func_001F11E0 0x1F11E0
-void func_001F11E0(u32 t)
+static void func_001F11E0(u32 t)
 {
     u8 alpha;
     int i;
@@ -395,7 +395,7 @@ static void func_001F16D0(TelopLayout *L)
 }
 
 //@ func_001F1870 0x1F1870
-void func_001F1870(int n)
+static void func_001F1870(int n)
 {
     int cnt;
     u32 i;
@@ -421,7 +421,7 @@ INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F1960);
 /* per-frame update/draw of mode 2: every entry of D_0039C5E4 visible at frame t, lines
    0x18 apart from y0, fading like func_001F11E0; D_0047C0B4 = 6 while drawing */
 //@ func_001F1D30 0x1F1D30
-void func_001F1D30(u32 t)
+static void func_001F1D30(u32 t)
 {
     u32 n;
     u8 alpha;

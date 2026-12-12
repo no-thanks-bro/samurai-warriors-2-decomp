@@ -768,7 +768,7 @@ static void func_001DD0D0(TdbGrp *g, TdbUnit *l) {
 }
 
 //@ func_001DD380 0x1DD380
-int func_001DD380(TdbUnit *u, TdbUnit *t) {
+static int func_001DD380(TdbUnit *u, TdbUnit *t) {
     u32 fl = t->flags;
     TdbE *e;
     if (fl & 0x30) {

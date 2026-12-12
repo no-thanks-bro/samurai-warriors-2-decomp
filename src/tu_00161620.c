@@ -5,7 +5,7 @@
    (func_00163BB0), a held character (func_00163D30), an event (func_00164090), a two-point
    view (func_00164400) or the normal follow (func_00163940); func_00162870 moves the
    camera's at / eye towards the wanted points.
-   21 of the 22 are C; func_00161920 is still asm. Batch 135 added func_00162DC0 and
+   All 22 are C (func_00161920 since batch 179). Batch 135 added func_00162DC0 and
    func_001623E0, both static (all their callers are in this file). */
 
 #include "common.h"
@@ -79,7 +79,7 @@ struct T161Rec {
     f32 f30;            /* 0x30 its time */
     u8 pad34[2];
     u16 f36;            /* 0x36 */
-    int f38;            /* 0x38 */
+    f32 f38;            /* 0x38 the pitch offset (func_00161920; batch 179: f32) */
     union {
         int f3C;        /* 0x3C (cleared as a word by func_00161FA0) */
         struct {
@@ -130,14 +130,21 @@ typedef struct {
 /* ---- data ---- */
 extern QVec D_00362EE0;             /* .data the forward vector */
 extern T161Lens D_00362EF0[3];      /* .data */
+extern f32 D_0039C1C8;              /* .sdata the pitch of func_00161920 (k 0) */
+extern f32 D_0039C1CC;              /* .sdata (k 1) */
 extern f32 D_0039C1D0;              /* .sdata */
 extern f32 D_0039C1D4;              /* .sdata */
+extern f32 D_0039C1D8;              /* .sdata (k 0, action flag 0x8000000) */
+extern f32 D_0039C1DC;              /* .sdata (k 1, action flag 0x8000000) */
 extern f32 D_0039C1E0;              /* .sdata */
 extern f32 D_0039C1E4;              /* .sdata */
 extern f32 D_0039C1E8;              /* .sdata */
 extern f32 D_0039C1EC;              /* .sdata */
+extern f32 D_0039C1F0;              /* .sdata */
 extern f32 D_0039C1F4;              /* .sdata */
 extern f32 D_0039C1F8;              /* .sdata */
+extern u8 D_0039C1FC;               /* .sdata the eye-drop mode of func_00161920 (k 0) */
+extern u8 D_0039C200;               /* .sdata (k 1) */
 extern f32 D_0039C744;              /* .sbss */
 
 /* ---- other units ---- */
@@ -158,10 +165,11 @@ f32 func_002DBC80(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_00
 f32 func_002DBCD0(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */
 void func_002DBD20(QVec *v, f32 x, f32 y, f32 z);   /* tu_002DBD20: move each component towards 0 */
 f32 func_002DBDE0(QVec *p, int k);              /* tu_002DBD20: ground height */
+void func_002DBE10(QVec *m, QVec *axis, f32 a);  /* tu_002DBD20: rotation matrix about an axis */
 void func_002DC500(T161Rec *r, f32 dt);         /* tu_002DC210 */
 void func_002DC680(T161Rec *r, Chara *o);       /* tu_002DC670 */
 
-/* ---- this file: the asm func_00161920 and two static C functions (batch 135;
+/* ---- this file: func_00161920 and two static C functions (batch 135;
    func_00161FA0 calls func_00162DC0 above its definition) ---- */
 int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k);
 static void func_001623E0(T161Rec *r, QVec *out, f32 a, f32 b, f32 c);
@@ -183,6 +191,13 @@ static inline void t161_decay(f32 *p, f32 s) {
     } else {
         *p = 0.0f;
     }
+}
+
+/* one-instruction EE FPU max */
+static inline f32 t161_fmax(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
 }
 
 /* abs.s (volatile: it stays first in its block, so it fills the branch's delay slot) */
@@ -262,7 +277,126 @@ static void func_001617E0(QVec *a, QVec *b, f32 *lo, f32 *h) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00161620", func_00161920);
+/* func_00161920 (batch 179): limit the camera's pitch. Rotates the eye about the at point by
+   the pitch r->f38 (moved by at most 0.1 degree per call towards the slope of the ground
+   between them) plus the action's pitch, keeps the eye 50 above the lowest ground, raises the
+   at point by r->f14 and drops both by h for the eye-drop mode. Returns 1 when the eye was
+   pushed up. Matched with #pragma opt_returnloopdepthinstatementvalue on: without it k and ret
+   swap s0 / s5 and the epilogue restores f20 one slot early (97.9%). */
+//@ func_00161920 0x161920
+#pragma push
+#pragma opt_returnloopdepthinstatementvalue on
+int func_00161920(Chara *c, T161Rec *r, QVec *eye, QVec *at, f32 h, int k) {
+    f32 hh;
+    f32 lo;
+    QVec n;
+    QVec d;
+    QVec e;
+    QVec m[4];
+    QVec u;
+    f32 a;
+    f32 t;
+    f32 x;
+    int ret;
+    int m0;
+    int m1;
+    ret = 0;
+    if (h > 0.9f) {
+        h = 0.9f;
+    }
+    eye->y = at->y;
+    func_001617E0(eye, at, &lo, &hh);
+    if (k) {
+        if (c->m.f30->f18 & 0x8000000) {
+            a = D_0039C1DC;
+        } else {
+            a = D_0039C1CC;
+        }
+    } else {
+        if (c->m.f30->f18 & 0x8000000) {
+            a = D_0039C1D8;
+        } else {
+            a = D_0039C1C8;
+        }
+    }
+    if (D_004E2F70[0] & 2) {
+        a = a * 0.5f;
+    }
+    if (c->m.f30->f1C & 1) {
+        a += 0.34906587f;
+    } else if (c->m.f30->f1C & 0x40000) {
+        a -= 0.08726647f;
+    }
+    vu0SubVector(&d, at, eye);
+    d.y = 0.0f;
+    vu0OuterProduct(&n, &d, &D_00377170);
+    vu0Normalize(&n, &n);
+    t = vu0DistanceXZ(&d, (QVec *)0x700000C0);
+    t = vu0Micro30(hh - lo, t);
+    t = D_0039C1F0 * t - r->f38;
+    if (t < 0.0017453293f) {
+        r->f38 = r->f38 - 0.0017453293f;
+    } else if (t > 0.0017453293f) {
+        r->f38 = r->f38 + 0.0017453293f;
+    } else {
+        r->f38 = r->f38 + t;
+    }
+    x = r->f38 + a;
+    x = (0.0f > x) ? 0.0f : x;
+    x = (1.5707964f > x) ? x : 1.5707964f;
+    func_002DBE10(m, &n, -1.0f * x);
+    vu0SubVector(&e, eye, at);
+    vu0ApplyMatrix(&e, m, &e);
+    vu0AddVector(eye, &e, at);
+    if (eye->y > lo - 50.0f) {
+        eye->y = lo - 50.0f;
+        ret = 1;
+    }
+    at->y = at->y + r->f14;
+    if (c->m.f30->f1C & 0x40000) {
+        at->y = at->y - 120.0f;
+    }
+    if (c->m.f30->f18 & 0x8000000) {
+        m0 = 0;
+        m1 = 0;
+    } else {
+        m0 = D_0039C1FC;
+        m1 = D_0039C200;
+    }
+    if (r->b3C_1) {
+        eye->y = r->cam->eye.y;
+        vu0SubVector(&u, eye, at);
+        vu0Normalize(&u, &u);
+        vu0ScaleVector(&u, &u, D_0039C1D0);
+        vu0AddVector(eye, at, &u);
+    } else if (!(t161_fabs(h) <= 0.0001f)) {
+        if (k) {
+            if (m1 == 0) {
+                eye->y = eye->y - D_0039C1D0 * h;
+            } else if (m1 == 1) {
+                eye->y = eye->y - 100.0f * h;
+                at->y = at->y - 100.0f * h;
+                at->y = t161_fmax(at->y, eye->y);
+            } else {
+                eye->y = eye->y - 300.0f * h;
+            }
+        } else {
+            if (m0 == 0) {
+                eye->y = eye->y - D_0039C1D0 * h;
+            } else if (m0 == 1) {
+                eye->y = eye->y - 100.0f * h;
+                at->y = at->y - 100.0f * h;
+                if (!(c->m.f30->f1C & 0x40000)) {
+                    at->y = t161_fmax(at->y, eye->y);
+                }
+            } else {
+                eye->y = eye->y - 300.0f * h;
+            }
+        }
+    }
+    return ret;
+}
+#pragma pop
 
 //@ func_00161F20 0x161f20
 static f32 func_00161F20(Chara *c, int k, f32 x) {

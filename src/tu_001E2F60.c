@@ -506,7 +506,7 @@ static E2Slot *func_001E3010(u16 id) {
 }
 
 //@ func_001E3090 0x1E3090
-void func_001E3090(void) {
+static void func_001E3090(void) {
     int i;
     for (i = 0; i < 4; i++) {
         E2Slot *p = &D_0039C5D8[D_0039C5C0][i];
@@ -579,7 +579,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E3290);
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E3580);
 
 //@ func_001E37F0 0x1E37F0
-void func_001E37F0(E2Obj *o) {
+static void func_001E37F0(E2Obj *o) {
     o->f1C = 0x1C;
     o->f10 = (QVec *)func_00217780(o->f1C << 4);
     o->f14 = (QVec *)func_00217780(o->f1C << 4);
@@ -1393,7 +1393,7 @@ f32 func_001E8B30(u16 k) {
 }
 
 //@ func_001E8B70 0x1E8B70
-void func_001E8B70(void) {
+static void func_001E8B70(void) {
     vu0SubVector(&D_00582660, &D_0039C640->f10, &D_00377170);
     vu0Normalize(&D_00582660, &D_00582660);
 }

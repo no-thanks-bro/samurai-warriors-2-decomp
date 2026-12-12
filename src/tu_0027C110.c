@@ -161,15 +161,15 @@ extern char *D_003964B0[];          /* .rodata message pointer (= D_00396420[36]
 
 int func_0027CBB0(int sq, int k);
 int func_0027EBA0(int j);
-int func_0027F780(int sq, int j, int a2);
+static int func_0027F780(int sq, int j, int a2);
 int func_00280520(int sq, int j, void *p, int a3);
-int func_00280FB0(int sq, int j);
+static int func_00280FB0(int sq, int j);
 int func_00281420(int sq, int j, int a2);
 int func_00281FD0(int sq, int j, int a2);
 int func_00283830(int sq, int j);
-int func_002845C0(int sq, int j);
-int func_00284800(void);
-int func_00284BE0(void);
+static int func_002845C0(int sq, int j);
+static int func_00284800(void);
+static int func_00284BE0(void);
 int func_00284FB0(void);
 int func_00285670(void);
 static int func_00285940(void);
@@ -319,7 +319,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027DF30);
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027EBA0);
 
 //@ func_0027F780 0x27f780
-int func_0027F780(int sq, int j, int a2) {
+static int func_0027F780(int sq, int j, int a2) {
     char fmt[0x100];
     u8 buf[0x100];
     int trig = t27_trig(T27_CUR);
@@ -479,7 +479,7 @@ u8 func_00280D60(int sq, int j) {
 #pragma pop
 
 //@ func_00280FB0 0x280fb0
-int func_00280FB0(int sq, int j) {
+static int func_00280FB0(int sq, int j) {
     switch (D_005BE130[0]) {
     case 0: {
         u8 *p = &T27_GAME->pl[j].f16;
@@ -621,7 +621,7 @@ static int func_00283810(int sq, int j, int a2) {
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00283830);
 
 //@ func_002845C0 0x2845c0
-int func_002845C0(int sq, int j) {
+static int func_002845C0(int sq, int j) {
     u32 add;
     int m;
     switch (D_005BE130[0]) {
@@ -671,7 +671,7 @@ static inline u16 t27_padtrig(int k) {
 }
 
 //@ func_00284800 0x284800
-int func_00284800(void) {
+static int func_00284800(void) {
     int i;
     int c;
     int trig;
@@ -735,7 +735,7 @@ int func_00284800(void) {
 }
 
 //@ func_00284BE0 0x284be0
-int func_00284BE0(void) {
+static int func_00284BE0(void) {
     int trig = 0;
     int k;
     int i;
@@ -887,7 +887,7 @@ static u8 func_00285E50(void) {
 }
 
 //@ func_00285EF0 0x285ef0
-u8 func_00285EF0(void) {
+static u8 func_00285EF0(void) {
     u8 j = T27_CUR;
     int sq = T27_GAME->pl[j].f17;
     switch (D_005BE12E[0]) {
@@ -945,7 +945,7 @@ static int func_00286000(void) {
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00286110);
 
 //@ func_00286890 0x286890
-int func_00286890(void) {
+static int func_00286890(void) {
     int j = T27_CUR;
     switch (D_005BE123[0]) {
     case 0:
@@ -1009,7 +1009,7 @@ static int func_00286AE0(void) {
 }
 
 //@ func_00286D40 0x286d40
-int func_00286D40(void) {
+static int func_00286D40(void) {
     if (func_00284BE0()) {
         func_0029C020();
         return 1;

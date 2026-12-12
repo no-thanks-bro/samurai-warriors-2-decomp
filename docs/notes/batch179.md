@@ -93,3 +93,44 @@ twin (the step of the snow / rain system; no C twin elsewhere in `src/`).
   vector** - write the bounds as locals assigned before the loop; written inline
   (`p->a.x < d.x - h`) MWCC hoists them itself but numbers them after the other invariants
   (all four FPRs shifted, 77%).
+
+## Step 3: what item 177 did not reach
+
+### 3a. The static callees the fixed scan finds (299 functions in 49 units)
+
+`tools/static_scan.py` (comments blanked) lists 336 candidates over the units with parked files;
+316 are new against the old scan. Left out: 15 declared in a shared header (`include/*.h`; making
+them static needs the header line moved - not done). The rest went in unit by unit with a
+throwaway script (make_static, then `mwcc_try --data` of the unit, then check_parked of the
+unit against the scores before; a unit is kept only when every function still matches and no
+parked score drops):
+
+- 47 units kept as they were (292 functions); **RelayCamera** not changed (its one candidate
+  func_00343B00 static turns func_00343BA0 to 96.8%); **tu_001F6F20** kept without func_001F9580
+  (static, it breaks its caller func_001F9680: 35.7%, 24 instructions for 28) - 7 functions.
+- No parked score dropped; four rose:
+  - **tu_001DEA00 func_001DF190 88.6% -> MATCH** (applied to `src/`, parked file removed). The
+    cause, checked with one compile: func_001DEA00 static (defined earlier in the file, called
+    in the middle of func_001DF190). Batch 144's whole diff was "v0 for v1 in the block after
+    the call" - with the callee static MWCC knows which caller-saved registers it leaves alone.
+  - StateShop func_002DEA60 40.3% -> 92.8%, func_002DF5C0 64.6% -> 76.4%; tu_001E2F60
+    func_001E8BE0 48.9% -> 75.9% (parked files not rewritten; their headers still give the old
+    score, check_parked gives the new one).
+
+### 3b. tu_00161620 func_00161920 (0x600 VU0) - MATCH, 8 runs
+
+The camera's pitch limit (header comment in the unit). Everything but the registers at the
+second run: the clamp `if (h > 0.9f) h = 0.9f;` (the ternary gives a `b`), the angle
+`0.0017453293f` (0x3AE4C389; ...92f gives ...88), the eye-drop modes as `int` locals (u8 gives
+`andi`), T161Rec.f38 is `f32` (was int; the unit's other user only clears it). Then 97.9%: k
+(t0) in s5 and the return value in s0, the original the other way round. Without a change:
+the decl order, `int ret = 0` / late init, a local copy of k, the param reused as the result,
+k and h swapped in the signature (callers too). The pragma sweep: **`#pragma
+opt_returnloopdepthinstatementvalue on`** swaps them (99.7%; the epilogue then restored f20
+one slot early), and with the b3C_1 path as `if ... else if` and one `return ret` at the end
+(the epilogue a block of its own) it matches.
+
+- **Lead**: the same pragma is the only knob in batch 179's two pragma sweeps that moves
+  anything - func_00346ED0's delay slots and func_00161920's register pair; with
+  effect.c 0x1C7E30 (batch 56) it is the third function. Worth one sweep with it on top of
+  other parked large functions whose diff is a register pair or a delay slot.

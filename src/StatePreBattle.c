@@ -214,15 +214,15 @@ void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) 
 
 /* this unit, defined later or still asm */
 void func_0022FB10(void);
-int func_00230900(int p);
-void func_00230F30(int p);
-void func_00231540(int p);
+static int func_00230900(int p);
+static void func_00230F30(int p);
+static void func_00231540(int p);
 void func_00231C50(int p, int k);
 static void func_00232060(int p);
 static void func_00232580(int p);
-void func_00232CF0(int p);
+static void func_00232CF0(int p);
 void func_00233120(int p);
-int func_00234160(void);
+static int func_00234160(void);
 void func_002345D0(void);
 
 /* ---- helpers ---- */
@@ -302,7 +302,7 @@ static inline int spb_wait(void) {
 }
 
 //@ func_0022FAA0 0x22faa0
-void func_0022FAA0(int k)
+static void func_0022FAA0(int k)
 {
     D_00598B04[0] = k;
     D_00598B08[0] = 1;
@@ -564,7 +564,7 @@ static void func_00230800(int p)
    (an if / else, not an early return 0), cases written in ascending order for the reverse compare
    chains, the mode re-tests inside the else arm (`if (D_004E2DC0[0] != 2)`) are the original's */
 //@ func_00230900 0x230900
-int func_00230900(int p)
+static int func_00230900(int p)
 {
     char buf[0x100];
     int k;
@@ -685,7 +685,7 @@ int func_00230900(int p)
    move.
    The compare chains test the cases in reverse source order (batch 72 idiom) */
 //@ func_00230F30 0x230f30
-void func_00230F30(int p)
+static void func_00230F30(int p)
 {
     int k;
     int trig;
@@ -795,7 +795,7 @@ static void func_00231450(int p)
 }
 
 //@ func_00231540 0x231540
-void func_00231540(int p)
+static void func_00231540(int p)
 {
     SpbObj *const o = &D_005F3C70;
     SpbCam *const s = &D_005F3BB0;
@@ -1108,7 +1108,7 @@ static void func_00232580(int p)
 /* the item menu input (button 0x40: use / give, 0x80: drop); both item compares read the player word
    first through a volatile pointer (batch 76 scheduling rule; guide section 6) */
 //@ func_00232CF0 0x232cf0
-void func_00232CF0(int p)
+static void func_00232CF0(int p)
 {
     u8 msg[0x100];
     u8 buf[0x80];
@@ -1208,7 +1208,7 @@ void func_002336A0(void)
 }
 
 //@ func_00233A60 0x233a60
-void func_00233A60(void)
+static void func_00233A60(void)
 {
     D_004E5BCE[0] = 0;
     D_004E5BCC[0] = 1;
@@ -1252,7 +1252,7 @@ void func_00233A60(void)
 }
 
 //@ func_00233C50 0x233c50
-void func_00233C50(void)
+static void func_00233C50(void)
 {
     if (func_0017C020() != 0) {
         func_0017C150();
@@ -1337,7 +1337,7 @@ static void func_00233F60(void)
 }
 
 //@ func_002340B0 0x2340b0
-void func_002340B0(void)
+static void func_002340B0(void)
 {
     int m;
 
@@ -1357,7 +1357,7 @@ void func_002340B0(void)
 }
 
 //@ func_00234160 0x234160
-int func_00234160(void)
+static int func_00234160(void)
 {
     int k;
     int v;
@@ -1445,7 +1445,7 @@ int func_00234160(void)
 }
 
 //@ func_00234480 0x234480
-int func_00234480(void)
+static int func_00234480(void)
 {
     if (D_00598C88[0] == 0) {
         return spb_wait();
@@ -1469,7 +1469,7 @@ static void func_00234540(void)
 }
 
 //@ func_00234570 0x234570
-void func_00234570(void)
+static void func_00234570(void)
 {
     switch (D_004E2F7C[0]) {
     case 0:
@@ -1655,7 +1655,7 @@ void func_002345D0(void)
 }
 
 //@ func_00234DB0 0x234db0
-void func_00234DB0(void)
+static void func_00234DB0(void)
 {
     switch (D_004E2F7C[0]) {
     case 0:
@@ -1669,7 +1669,7 @@ void func_00234DB0(void)
 }
 
 //@ func_00234E10 0x234e10
-void func_00234E10(void)
+static void func_00234E10(void)
 {
     D_004E2F80[0] = 7;
     func_001D83F0();

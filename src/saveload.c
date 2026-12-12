@@ -141,9 +141,9 @@ void func_0031FC20(void);
 static void func_00321110(SaveLoad *s);
 static void func_003200C0(SaveLoad *s, int mode);
 static void func_00320330(SaveLoad *s);
-void func_00320DC0(SaveLoad *s);
-void func_00322580(SaveLoad *s);
-void func_00322B50(SaveLoad *s);
+static void func_00320DC0(SaveLoad *s);
+static void func_00322580(SaveLoad *s);
+static void func_00322B50(SaveLoad *s);
 static void func_00321210(SaveLoad *s);
 char *func_0023A710(int);
 int func_0023A6E0(void);
@@ -263,7 +263,7 @@ static void func_0031FE70(SaveLoad *s)
     }
 }
 //@ func_0031FEE0 0x31fee0
-void func_0031FEE0(SaveLoad *s)
+static void func_0031FEE0(SaveLoad *s)
 {
     u8 *buf = s->buf;
 
@@ -396,7 +396,7 @@ static void func_00320330(SaveLoad *s)
 INCLUDE_ASM("asm/nonmatchings/saveload", func_003205E0);
 
 //@ func_00320B20 0x320b20
-void func_00320B20(SaveLoad *s, int kind, u8 *out)
+static void func_00320B20(SaveLoad *s, int kind, u8 *out)
 {
     u8 dir[0x100];
 
@@ -460,7 +460,7 @@ static void func_00320D20(SaveLoad *s, int a1)
 }
 
 //@ func_00320DC0 0x320dc0
-void func_00320DC0(SaveLoad *s)
+static void func_00320DC0(SaveLoad *s)
 {
     if (s->f40 != 4 && s->f40 != 5) {
         if (s->f64 == 0 && func_00320050() == 0 && func_0023A7E0() == 0) {
@@ -627,7 +627,7 @@ static void func_00321390(SaveLoad *s)
 }
 
 //@ func_00321440 0x321440
-int func_00321440(SaveLoad *s)
+static int func_00321440(SaveLoad *s)
 {
     int r;
 
@@ -697,7 +697,7 @@ int func_00321440(SaveLoad *s)
 }
 
 //@ func_00321740 0x321740
-void func_00321740(SaveLoad *s)
+static void func_00321740(SaveLoad *s)
 {
     func_00120820(s->str, "%s\n%s\n%s", msg(0x15), msg(0x1B), msg(0x1C));
     func_0031FFB0(s, 1);
@@ -721,7 +721,7 @@ static void func_00321800(SaveLoad *s)
 }
 
 //@ func_003218C0 0x3218c0
-void func_003218C0(SaveLoad *s)
+static void func_003218C0(SaveLoad *s)
 {
     func_00120820(s->str, "%s\n%s", msg(0x13), msg(0x1C));
     func_0031FFB0(s, 1);
@@ -1007,7 +1007,7 @@ void func_00322530(void)
     }
 }
 //@ func_00322580 0x322580
-void func_00322580(SaveLoad *s)
+static void func_00322580(SaveLoad *s)
 {
     int r;
     int done;
@@ -1158,7 +1158,7 @@ void func_00322580(SaveLoad *s)
 }
 
 //@ func_00322B50 0x322b50
-void func_00322B50(SaveLoad *s)
+static void func_00322B50(SaveLoad *s)
 {
     u8 path[0x80];
     int k = 0xA;

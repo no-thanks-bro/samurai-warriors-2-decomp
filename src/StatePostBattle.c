@@ -344,7 +344,7 @@ static inline int spo_dd(void) {
 }
 
 //@ func_0022AF30 0x22af30
-void func_0022AF30(int p)
+static void func_0022AF30(int p)
 {
     f32 t = 60.0f * (u32)D_004CA8AC[0][0x29];
     f32 u = D_004E2FAC[0] / 60.0f;
@@ -412,7 +412,7 @@ void func_0022AF30(int p)
 }
 
 //@ func_0022B490 0x22b490
-void func_0022B490(int p)
+static void func_0022B490(int p)
 {
     SpoC *c = &W.c[p];
     int n = c->f8C;
@@ -582,7 +582,7 @@ static void func_0022BE00(int p, SpoB *b)
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022BEA0);
 
 //@ func_0022C3E0 0x22c3e0
-void func_0022C3E0(int k)
+static void func_0022C3E0(int k)
 {
     int p = W.p;
     SpoA *a = &W.a[p];
@@ -850,7 +850,7 @@ static void func_0022CC80(void)
 }
 
 //@ func_0022CFA0 0x22cfa0
-int func_0022CFA0(void)
+static int func_0022CFA0(void)
 {
     if (D_004E2DC0[0] == 2) {
         return 0x55;
@@ -880,7 +880,7 @@ int func_0022CFA0(void)
 }
 
 //@ func_0022D460 0x22d460
-void func_0022D460(void)
+static void func_0022D460(void)
 {
     func_00101440(1);
     W.f1C = func_001026A0(1, 0x2D, 0, 1, 0, 0, "StatePostBattle.c", 0x3E1);
@@ -1003,7 +1003,7 @@ void func_0022D460(void)
 }
 
 //@ func_0022DA90 0x22da90
-void func_0022DA90(void)
+static void func_0022DA90(void)
 {
     func_0031DD50();
     func_00102E90(W.f28);
@@ -1017,14 +1017,14 @@ void func_0022DA90(void)
 INCLUDE_ASM("asm/nonmatchings/StatePostBattle", func_0022DAF0);
 
 //@ func_0022F5C0 0x22f5c0
-void func_0022F5C0(void)
+static void func_0022F5C0(void)
 {
 }
 
 /* The draw (state table, draw slot): the background (func_002C2FA0), three GS packets, the page's draw function by W.f04 (jtbl_0037C030), the help line by page (jtbl_0037C010), func_002C2810. (batch 74; MATCH since the batch 75 harness pairing fix) */
 
 //@ func_0022F5D0 0x22f5d0
-void func_0022F5D0(void)
+static void func_0022F5D0(void)
 {
     SpoB *const b = &W.b[W.p];
     u8 *const q = W.f844;

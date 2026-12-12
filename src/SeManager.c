@@ -164,17 +164,17 @@ extern void func_0020DA00(void *);
 
 
 
-void func_002445E0(int id, u8 *buf, int wait);
+static void func_002445E0(int id, u8 *buf, int wait);
 static void func_00244680(int id, int a1);
-void func_00244740(void);
+static void func_00244740(void);
 void func_00244920(void);
 static void func_00244BA0(void);
 static void func_002449B0(int bank, int wait);
 static void func_002446A0(void);
 static void func_00245130(void);
-void func_002453E0(void);
+static void func_002453E0(void);
 int func_00245190(void);
-void func_00245560(void);
+static void func_00245560(void);
 static void func_00245710(void);
 static void func_00245840(void);
 static void func_002458E0(void);
@@ -358,7 +358,7 @@ void func_002445C0(void) {
 }
 
 //@ func_002445E0 0x2445E0
-void func_002445E0(int id, u8 *buf, int wait) {
+static void func_002445E0(int id, u8 *buf, int wait) {
     SeFileTbl *t = D_0059AA90.tbl;
     if (id < t->count) {
         SeFile *e = &t->e[id];
@@ -385,7 +385,7 @@ void func_002446F0(u8 vol) {
 }
 
 //@ func_00244740 0x244740
-void func_00244740(void) {
+static void func_00244740(void) {
     int i;
     for (i = 0; i < 11; i++) {
         func_00117E20(i, 100 - D_00389820[i]);
@@ -601,7 +601,7 @@ static void func_00245130(void) {
 INCLUDE_ASM("asm/nonmatchings/SeManager", func_00245190);
 
 //@ func_002453E0 0x2453E0
-void func_002453E0(void) {
+static void func_002453E0(void) {
     SeQueue *const q = &D_0059AAB8;
     int c;
     u32 n;
@@ -656,7 +656,7 @@ static inline int voice_bank(int c) {
    unit loop is k's later web, batch 96's register numbering rule) and `w = list` in the unit
    loop's for-init after p. */
 //@ func_00245560 0x245560
-void func_00245560(void) {
+static void func_00245560(void) {
     int list[15];
     int c;
     int b;

@@ -50,9 +50,9 @@ extern Load D_00614730;
 int func_003542E0(u64 *p, Layer *l, int pass);
 void func_00354B20(Load *L);
 static void func_00354D80(Load *L);
-void func_00354DE0(Layer *l);
+static void func_00354DE0(Layer *l);
 static void func_00354F20(Load *L);
-void func_00354F90(Load *L);
+static void func_00354F90(Load *L);
 static void func_00354FD0(Load *L);
 
 /* static: its caller 0x3542E0 keeps a2 across the call */
@@ -102,7 +102,7 @@ static void func_00354D80(Load *L)
 }
 
 //@ func_00354DE0 0x354DE0
-void func_00354DE0(Layer *l)
+static void func_00354DE0(Layer *l)
 {
     u64 *p;
     u64 *h;
@@ -143,7 +143,7 @@ static void func_00354F20(Load *L)
 }
 
 //@ func_00354F90 0x354F90
-void func_00354F90(Load *L)
+static void func_00354F90(Load *L)
 {
     L->layer = func_00102D00(sizeof(Layer) * 6);
     func_00118BC0(L->layer, sizeof(Layer) * 6);

@@ -865,7 +865,7 @@ static void func_00193990(int k, u8 *a) {
 
 /* the StgSlot counter keeps the original's unfolded loop guard (slti at, s0(=0), 10) */
 //@ func_00193AB0 0x193ab0
-void func_00193AB0(int a) {
+static void func_00193AB0(int a) {
     StgSlot i;
     for (i = 0; i < 10; i++) {
         vu0CopyVector((u8 *)0x70000A10 + a * 160 + i * 16, func_002210F0(0, i));

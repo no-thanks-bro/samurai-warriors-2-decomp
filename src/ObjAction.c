@@ -116,14 +116,14 @@ extern void func_00308FE0(void);
 extern void func_0030A330(void);
 extern void func_0030AB40(void);
 
-int func_002B9890(Obj70 *o, int a1);
+static int func_002B9890(Obj70 *o, int a1);
 int func_002B9B40(int a0, u8 *p1, u8 *p2, int (*cb)(Obj70 *, u8 *), u8 *ctx);
 void func_002BA9E0(Obj70 *o, int a1);
 static void func_002BB1C0(int i, int a1);
 static int func_002BAFE0(int i, int a1);
 int func_002BAE20();
 int func_002BACF0();
-void func_002BB7F0(void);
+static void func_002BB7F0(void);
 static void func_002BB8D0(void);
 /* func_002BBB60: ObjAction.h (batch 123) */
 
@@ -212,7 +212,7 @@ static inline u8 flip_dir(int a)
 }
 
 //@ func_002B9890 0x2B9890
-int func_002B9890(Obj70 *o, int a1)
+static int func_002B9890(Obj70 *o, int a1)
 {
     u8 n = func_002081B0(o->f54, 10);
     u8 type;
@@ -767,7 +767,7 @@ int func_002BAE20(int idx, ActCtx *c)
 /* int a1 + switch on (u8)a1: with a u8 parameter func_002BB340's call would mask a1 in the
    jal delay slot, the original does not */
 //@ func_002BAF70 0x2BAF70
-int func_002BAF70(int mode, int a1)
+static int func_002BAF70(int mode, int a1)
 {
     u8 k;
 
@@ -1036,7 +1036,7 @@ void func_002BB7B0(void)
 }
 
 //@ func_002BB7F0 0x2BB7F0
-void func_002BB7F0(void)
+static void func_002BB7F0(void)
 {
     u32 i;
     PackHeader *h;

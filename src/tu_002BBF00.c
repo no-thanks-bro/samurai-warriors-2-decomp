@@ -179,8 +179,8 @@ void func_0031B040(int a, int y, int b, int c, int d);          /* (asm; ScenePr
 
 /* ---- this unit, still asm ---- */
 
-void func_002BCC40(TbPos *t, u8 n, int sel, int k);
-void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off);
+static void func_002BCC40(TbPos *t, u8 n, int sel, int k);
+static void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off);
 struct T2CSrc;  /* the message window's sources (layout: nonmatching/tu_002BBF00/func_002C04C0.c) */
 void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, struct T2CSrc *t, u8 p1, u8 p,
                    u8 unused, int skip);
@@ -255,7 +255,7 @@ void func_002BCAC0(void)
    brightness (ScenePreBattle.c's PB_SLIDE with the texture of this unit). The ALPHA packet in
    its own variable g: with p reused, the loop's p took s2 and the i * 2 IV s3 (swapped) */
 //@ func_002BCC40 0x2bcc40
-void func_002BCC40(TbPos *t, u8 n, int sel, int k)
+static void func_002BCC40(TbPos *t, u8 n, int sel, int k)
 {
     int i;
     u64 *g = func_001051D0();
@@ -292,7 +292,7 @@ void func_002BCC40(TbPos *t, u8 n, int sel, int k)
 #pragma push
 #pragma opt_dead_assignments off
 //@ func_002BD0F0 0x2BD0F0
-void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off)
+static void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off)
 {
     int i;
     u8 b;
@@ -337,7 +337,7 @@ void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off)
 
 /* one icon of texture 0x3F53: the texel corner of kind sel[i] */
 //@ func_002BD6C0 0x2bd6c0
-void func_002BD6C0(int x, int y, int z, int w, int h, int k, int i, int alpha)
+static void func_002BD6C0(int x, int y, int z, int w, int h, int k, int i, int alpha)
 {
     TbI10 sel = *(TbI10 *)D_0036CD40;
     TbUV7 uv = *(TbUV7 *)D_0036CD70;
@@ -503,7 +503,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BEE40);
 
 /* a glow sprite of texture 0x3F7C: drawn normally, then once more additively */
 //@ func_002BF6C0 0x2BF6C0
-void func_002BF6C0(int x, int y, int z, int w, int alpha, int k)
+static void func_002BF6C0(int x, int y, int z, int w, int alpha, int k)
 {
     u64 *p = func_00105980(func_00107040(D_004E3078[0], 0x3F7C), 0);
     u64 *q;

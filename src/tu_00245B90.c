@@ -412,7 +412,7 @@ static void func_002465E0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_002466B0 0x2466b0
-void func_002466B0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_002466B0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245Info *r = T245_INFO(T245_UNIT(a[0]));
     int n = func_00245B90(r);
     T245Bool c;
@@ -623,7 +623,7 @@ static void func_00247060(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_00247240 0x247240
-void func_00247240(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00247240(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245XZ pt;
     T245XZ q;
     u8 name[0x100];
@@ -742,7 +742,7 @@ static void func_00247560(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_00247760 0x247760
-void func_00247760(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00247760(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     T245XZ pt;
     u8 n1[0x100];
     u8 n2[0x100];
@@ -861,7 +861,7 @@ void func_00247760(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
 }
 
 //@ func_00247B60 0x247b60
-void func_00247B60(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
+static void func_00247B60(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     int k;
     Unit88 *me;
     Unit88 *f;

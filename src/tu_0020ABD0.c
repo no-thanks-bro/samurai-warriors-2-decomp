@@ -222,12 +222,12 @@ void func_00353EC0(T20AE *e);
 
 /* ---- this unit ---- */
 
-void func_0020AC50(T20AE *e);
-int func_0020B440(T20AE *e);
+static void func_0020AC50(T20AE *e);
+static int func_0020B440(T20AE *e);
 int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
 static int func_0020B8A0(T20AE *e);
 static void func_0020BBB0(T20AE *e);
-void func_0020BF40(T20AE *e);
+static void func_0020BF40(T20AE *e);
 static void func_0020CFF0(T20AE *e);
 void func_0020D930(T20AE *e);
 void func_0020D970(T20AE *e, QVec *d, int k);
@@ -405,7 +405,7 @@ static void func_0020ABD0(T20AE *e) {
 /* turn the entry's character towards its target (the entry it targets, its unit's direction, or
    its formation entry): a step of at most 4 degrees * m.f6C per frame */
 //@ func_0020AC50 0x20ac50
-void func_0020AC50(T20AE *e) {
+static void func_0020AC50(T20AE *e) {
     T20AE *t = e->f08;
     T20ABool has = t != NULL;
     QVec d;
@@ -576,7 +576,7 @@ static int func_0020B260(T20AE *e) {
 }
 
 //@ func_0020B440 0x20b440
-int func_0020B440(T20AE *e) {
+static int func_0020B440(T20AE *e) {
     Chara *c = e->f14;
     T20AE *t;
     Chara *tc;
@@ -757,7 +757,7 @@ static void func_0020BBB0(T20AE *e) {
 }
 
 //@ func_0020BF40 0x20bf40
-void func_0020BF40(T20AE *e) {
+static void func_0020BF40(T20AE *e) {
     Chara *c = e->f14;
     Chara *t;
     int r;
@@ -865,7 +865,7 @@ static void func_0020C350(T20AE *e) {
 }
 
 //@ func_0020C430 0x20c430
-void func_0020C430(T20AE *e) {
+static void func_0020C430(T20AE *e) {
     switch (e->f68->f1C) {
     case 0:
         func_00243720(e);
@@ -925,7 +925,7 @@ void func_0020C430(T20AE *e) {
 }
 
 //@ func_0020C590 0x20c590
-void func_0020C590(T20AE *e) {
+static void func_0020C590(T20AE *e) {
     u32 f = e->f68->f28;
     if (f & 4) {
         func_002F98A0(e);

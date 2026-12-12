@@ -28,12 +28,12 @@ extern int D_0039C120[2];
 /* D_0039C644: StgAmbient.h (batch 89) */
 extern u64 D_0059A410[];
 
-void func_0023AA00(int i, int a1);
+static void func_0023AA00(int i, int a1);
 
 /* loads image i (1: stage variant 5/6 only, else BNS 0x43B in mode 3 or a1 + D_0039C120[i]);
    the variant is read before the i test (lw in the bne delay slot) */
 //@ func_0023AA00 0x23AA00
-void func_0023AA00(int i, int a1)
+static void func_0023AA00(int i, int a1)
 {
     int v = D_0039C644;
 
@@ -62,7 +62,7 @@ typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) DvVec;
 
 /* camera direction angles; mula.s takes the RIGHT product of x*x + z*z */
 //@ func_0023ABD0 0x23ABD0
-void func_0023ABD0(f32 *yaw, f32 *pitch) {
+static void func_0023ABD0(f32 *yaw, f32 *pitch) {
     DvVec d;
     f32 f;
     vu0SubVector(&d, (u8 *)D_0039C4C0 + 0x1D0, (u8 *)D_0039C4C0 + 0x1C0);

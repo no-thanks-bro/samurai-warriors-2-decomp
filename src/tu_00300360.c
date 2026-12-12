@@ -551,7 +551,7 @@ void func_0024F9B0(u16 id, QVec *pos);       /* tu_0024EDC0 (int id there) */
 void func_003013E0(T305Phys *c, f32 dt);    /* this unit (front) */
 void func_00301510(T305Phys *c, f32 dt);    /* this unit (front) */
 int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit (asm, parked) */
-void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) */
+static void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) */
 void func_003006E0(void *a, void *b, QVec *q);     /* this unit (front) */
 int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190F10 (asm): the cell has a bit of mask */
 int func_001910F0(u8 *out, u8 *cell);       /* tu_00190F10 (asm): grid zone and cell of a cell */
@@ -571,8 +571,8 @@ u8 *func_002BB300(int i);
 f32 func_002BB490(void);
 
 /* this unit, defined further down */
-f32 func_00300C80(T305Phys *c);
-Mat *func_00300E50(T305Phys *c);
+static f32 func_00300C80(T305Phys *c);
+static Mat *func_00300E50(T305Phys *c);
 void func_00301810(T305Phys *c, QVec *r, QVec *imp);
 Eff *func_003037D0(T302Rec *r);
 Eff *func_00303D30(T302Fx *a, QVec *pos, QVec *dir, f32 t);
@@ -852,7 +852,7 @@ static f32 func_00300B80(T305Phys *c, QVec *r, QVec *n)
 
 /* the mass (fn[1], at least 1), cached */
 //@ func_00300C80 0x300C80
-f32 func_00300C80(T305Phys *c)
+static f32 func_00300C80(T305Phys *c)
 {
     if (!(c->f12C & 1)) {
         c->f128 = t302_max(1.0f, ((T301Mass)c->fn[1])(c));
@@ -863,7 +863,7 @@ f32 func_00300C80(T305Phys *c)
 
 /* the shape's inertia (fn[2]), cached */
 //@ func_00300CE0 0x300CE0
-QVec *func_00300CE0(T305Phys *c)
+static QVec *func_00300CE0(T305Phys *c)
 {
     if (!(c->f12C & 2)) {
         ((T301Inertia)c->fn[2])(c, &c->f80);
@@ -874,7 +874,7 @@ QVec *func_00300CE0(T305Phys *c)
 
 /* the world inertia R diag(f80) R^T, cached */
 //@ func_00300D30 0x300D30
-Mat *func_00300D30(T305Phys *c)
+static Mat *func_00300D30(T305Phys *c)
 {
     QVec *v;
     Mat m;
@@ -894,7 +894,7 @@ Mat *func_00300D30(T305Phys *c)
 
 /* its inverse R diag(1 / f80) R^T, cached */
 //@ func_00300E50 0x300E50
-Mat *func_00300E50(T305Phys *c)
+static Mat *func_00300E50(T305Phys *c)
 {
     QVec *v;
     Mat m;
@@ -1182,7 +1182,7 @@ void func_00301F00(T305Phys *c, QVec *out)
 
 /* d = the rotation by the rotation vector axis (axis * angle) applied to m */
 //@ func_00301FC0 0x301FC0
-void func_00301FC0(void *d, void *m, QVec *axis)
+static void func_00301FC0(void *d, void *m, QVec *axis)
 {
     f32 r[4][4];
     f32 q[4];
@@ -1576,7 +1576,7 @@ static int func_00302E20(T302Par *p, Obj70 *o, int st)
 }
 
 //@ func_00302F50 0x302F50
-void func_00302F50(T302Grp *g)
+static void func_00302F50(T302Grp *g)
 {
     int i;
 
@@ -1627,7 +1627,7 @@ static inline int t302_stage(void)
 
 /* init: take the rows of the stage table for this stage */
 //@ func_00303080 0x303080
-void func_00303080(T302Grp *g, u8 *data, u32 size)
+static void func_00303080(T302Grp *g, u8 *data, u32 size)
 {
     u32 n;
     u32 k;
@@ -1647,7 +1647,7 @@ void func_00303080(T302Grp *g, u8 *data, u32 size)
 }
 
 //@ func_00303190 0x303190
-int func_00303190(T302Grp *g, u8 *data)
+static int func_00303190(T302Grp *g, u8 *data)
 {
     g->f05 = data[0];
     return 1;
@@ -1656,7 +1656,7 @@ int func_00303190(T302Grp *g, u8 *data)
 
 /* step a spawner event of the slot; 0 = keep it, 1 = done */
 //@ func_003031A0 0x3031A0
-int func_003031A0(T302Grp *g, ActSlot *s)
+static int func_003031A0(T302Grp *g, ActSlot *s)
 {
     T302Ev *ev = &D_005EC490[s->fA];
     f32 t = s->f4;
@@ -1718,7 +1718,7 @@ int func_003031A0(T302Grp *g, ActSlot *s)
 
 /* start a spawner event for the object (the current row of g, state st) */
 //@ func_00303550 0x303550
-int func_00303550(T302Grp *g, Obj70 *o, int st)
+static int func_00303550(T302Grp *g, Obj70 *o, int st)
 {
     T302Rec *r;
     int n;
@@ -1768,7 +1768,7 @@ int func_00303550(T302Grp *g, Obj70 *o, int st)
 INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003037D0);
 
 //@ func_00303CF0 0x303CF0
-void func_00303CF0(T302Grp *g, u8 *k, int v)
+static void func_00303CF0(T302Grp *g, u8 *k, int v)
 {
     T302Rec *r = &g->rec[*k];
     r->f01 = v;
@@ -1777,7 +1777,7 @@ void func_00303CF0(T302Grp *g, u8 *k, int v)
 /* int, not u8: func_00308180 masks the result itself (andi 0xFF after the call); this
    function's lbu matches either way */
 //@ func_00303D10 0x303D10
-int func_00303D10(T302Grp *g, u8 *k)
+static int func_00303D10(T302Grp *g, u8 *k)
 {
     T302Rec *r = &g->rec[*k];
     return r->f01;
@@ -3732,7 +3732,7 @@ int func_003090B0(Obj70 *o, int st)
 
 /* the group's fn: shake the camera of each player who stands on a cell of the row's kind */
 //@ func_00309110 0x309110
-void func_00309110(u8 *row, ActSlot *s)
+static void func_00309110(u8 *row, ActSlot *s)
 {
     T302Rec *r;
     T304Idx i;

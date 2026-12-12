@@ -187,11 +187,11 @@ void func_00319220(int x, int y, int z, int a, u8 lv);
 void func_00319710(int x, int y, int z, int a, u8 lv);
 
 /* ---- this unit ---- */
-void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c);
-void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha);
-void func_002FC410(u64 *p, int x, int y, int z, int w, int h, int alpha);
-void func_002FC800(u64 *p, int x, int y, int z, int w, int h, int alpha);
-void func_002FCAE0(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha, int k, u8 j);
+static void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c);
+static void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha);
+static void func_002FC410(u64 *p, int x, int y, int z, int w, int h, int alpha);
+static void func_002FC800(u64 *p, int x, int y, int z, int w, int h, int alpha);
+static void func_002FCAE0(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha, int k, u8 j);
 void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
                    u8 c, u8 sel);
 
@@ -268,7 +268,7 @@ void func_002FADD0(CpBuf *b, int mode, int x, int y, int z, int w, int h, u8 a, 
    the entry image, and the second sprite's y in a local y0 (the constant folded into the macro
    schedules the y half first: 91.6%) */
 //@ func_002FB0F0 0x2fb0f0
-void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c) {
+static void func_002FB0F0(CpBuf *b, T2F9Item *it, T2F9Box *r, int n, u8 sel, int k, int c) {
     int x;
     int i;
     u32 fr = D_005E7100.frame;
@@ -385,7 +385,7 @@ void func_002FBB50(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha
    scaled h at least 0x28 / 0x18). The bottom row's sy + h is written out each time: a local
    for it (or h = sy + h) takes sy's register, the CSE temp h's (97.8%, batch 169) */
 //@ func_002FBC70 0x2fbc70
-void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha) {
+static void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha) {
     int sy;
     int cw;
     int x2;
@@ -415,7 +415,7 @@ void func_002FBC70(u64 *p, int x, int y, int z, int w, int h, int alpha) {
 }
 
 //@ func_002FC300 0x2FC300
-void func_002FC300(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k) {
+static void func_002FC300(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k) {
     u64 tex = func_00104F90(CP_IMG(b, 0x4D), 0x1D00, 0x3FFC, k);
     u64 *p[9];
     int j;
@@ -430,12 +430,12 @@ void func_002FC300(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k
 }
 
 //@ func_002FC410 0x2FC410
-void func_002FC410(u64 *p, int x, int y, int z, int w, int h, int alpha) {
+static void func_002FC410(u64 *p, int x, int y, int z, int w, int h, int alpha) {
     T2F9_BAR3(0x20, 0x40, 0x208, 0x4E8, 0x6E8, 0x3F8)
 }
 
 //@ func_002FC6F0 0x2FC6F0
-void func_002FC6F0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k) {
+static void func_002FC6F0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k) {
     u64 tex = func_00104F90(CP_IMG(b, 0x4C), 0x1D00, 0x3FFC, k);
     u64 *p[3];
     int j;
@@ -450,12 +450,12 @@ void func_002FC6F0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k
 }
 
 //@ func_002FC800 0x2FC800
-void func_002FC800(u64 *p, int x, int y, int z, int w, int h, int alpha) {
+static void func_002FC800(u64 *p, int x, int y, int z, int w, int h, int alpha) {
     T2F9_BAR3(8, 0x10, 0x88, 0x108, 0x188, 0x1C8)
 }
 
 //@ func_002FCAE0 0x2FCAE0
-void func_002FCAE0(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha, int k, u8 j) {
+static void func_002FCAE0(CpBuf *b, int i, int x, int y, int z, int w, int h, int alpha, int k, u8 j) {
     u64 tex = func_00104F90(CP_IMG(b, i + j), 0x1D00, 0x3FFC, k);
     u64 *p[3];
     int n;
@@ -522,7 +522,7 @@ int func_002FCF30(CpBuf *b, u8 sel) {
 }
 
 //@ func_002FCFA0 0x2FCFA0
-void func_002FCFA0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int ch) {
+static void func_002FCFA0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int ch) {
     T2F9I8 t = *(T2F9I8 *)D_0036DB20;
     u8 buf[0x40];
     u8 i;
@@ -544,7 +544,7 @@ void func_002FCFA0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k
 }
 
 //@ func_002FD1A0 0x2FD1A0
-void func_002FD1A0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int ch) {
+static void func_002FD1A0(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int ch) {
     T2F9I3 ids = *(T2F9I3 *)D_0036DB40;
     T2F9I6 pos = *(T2F9I6 *)D_0036DB50;
     u8 buf[0x40];
@@ -965,7 +965,7 @@ int func_002FF2A0(CpBuf *b, PadW *pd, u8 sel) {
 }
 
 //@ func_002FF640 0x2FF640
-void func_002FF640(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, u8 sel) {
+static void func_002FF640(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, u8 sel) {
     s16 ry = y + 6;
     s16 rw = D_0039C27C;
     s16 rh = D_0039C27E;

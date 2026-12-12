@@ -134,7 +134,7 @@ f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
 static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);   /* only callers: this unit */
 void func_0021EB30(int s, Chara *c);        /* asm; c = &D_00484350[s] in a1 (func_0021FE00) */
 static void func_0021F550(void);
-void func_00220860(int k);
+static void func_00220860(int k);
 
 /* ---- functions ---- */
 
@@ -142,7 +142,7 @@ void func_00220860(int k);
    every iteration: the counter is an AmbSlot (batch 90; it replaced the ObjAction trio of
    pragmas) */
 //@ func_0021E350 0x21E350
-void func_0021E350(void) {
+static void func_0021E350(void) {
     AmbFile *o = D_0039C640;
     AmbSlot i;
     if (D_0039C66C == o->set[0].mode) {
@@ -580,7 +580,7 @@ void func_002207E0(void) {
    i*16), the rest is compiled normally, which gives the set address in the original's order (m
    read through o->set[k] first) - batch 90; before, 97.9% with two pragmas */
 //@ func_00220860 0x220860
-void func_00220860(int k) {
+static void func_00220860(int k) {
     AmbFile *o = D_0039C640;
     AmbSet *s;
     AmbSlot i;

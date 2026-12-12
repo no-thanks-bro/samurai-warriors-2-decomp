@@ -122,14 +122,14 @@ int func_001B4EF0(SsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bull
 
 /* ---- functions of this unit ---- */
 
-void func_002B0730(void);
-void func_002B0B50(void);
-void func_002B1150(int c, int k, int *x, int *y);
-void func_002B1360(int k);
+static void func_002B0730(void);
+static void func_002B0B50(void);
+static void func_002B1150(int c, int k, int *x, int *y);
+static void func_002B1360(int k);
 void func_002B1D00(void);
 void func_002B2F90(void);
-void func_002B4460(void);
-void func_002B49C0(void);
+static void func_002B4460(void);
+static void func_002B49C0(void);
 u8 func_002B5090(void);
 u8 func_002B5100(void);
 static void func_002B5190(int k);
@@ -303,7 +303,7 @@ static int func_002B06D0(int st)
 /* the background panels: interpolator 1 (SceneTitle image 0xC), 10 (the other scene's pack),
    12 (the previous entry's group picture), 11 (the current one's) and 9 (image 0xFC) */
 //@ func_002B0730 0x2b0730
-void func_002B0730(void)
+static void func_002B0730(void)
 {
     SsWork *const w = &W;
     u8 a;
@@ -364,7 +364,7 @@ void func_002B0730(void)
 /* the foreground: frames 0x45 .. 0x48, the mode label, the picture of the entry under the
    cursor (phase 2: the stage, 3 .. 5: the group), the character, the help line */
 //@ func_002B0B50 0x2b0b50
-void func_002B0B50(void)
+static void func_002B0B50(void)
 {
     SsWork *const w = &W;
     int img;
@@ -450,7 +450,7 @@ void func_002B0B50(void)
 
 /* position of group k on the map for character c (D_004E2DC4), special cases per character */
 //@ func_002B1150 0x2b1150
-void func_002B1150(int c, int k, int *x, int *y)
+static void func_002B1150(int c, int k, int *x, int *y)
 {
     s16 *p = D_0038DC50[k];
 
@@ -525,7 +525,7 @@ void func_002B1150(int c, int k, int *x, int *y)
 #define SS_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 
 //@ func_002B1360 0x2b1360
-void func_002B1360(int k)
+static void func_002B1360(int k)
 {
     SsWork *const w = &W;
     u8 a;
@@ -676,7 +676,7 @@ static inline Info64 *ss_inf(int st)
    `int d = W.top; d = W.cur - d;` (and the same in the first loop): two definitions keep the
    top load first and d in its register (batch 76 scheduling rule, guide section 6) */
 //@ func_002B4460 0x2b4460
-void func_002B4460(void)
+static void func_002B4460(void)
 {
     SsWork *const w = &W;
     u8 a;
@@ -802,7 +802,7 @@ static inline void ss_hms(int t, int *ms, int *s, int *m)
 /* the stage record panel of phase 4: best time (min / s / 1/100 s from frames), rank picture
    row, a count; three rows in frames 0x4B with image 0x103 */
 //@ func_002B49C0 0x2b49c0
-void func_002B49C0(void)
+static void func_002B49C0(void)
 {
     u8 a;
     int m;
@@ -1185,7 +1185,7 @@ static int func_002B5B30(int g)
 /* the group list: 0x15 (all) first, then every group with an open stage; cursor on the
    group D_0039C718 */
 //@ func_002B5C50 0x2b5c50
-u8 func_002B5C50(void)
+static u8 func_002B5C50(void)
 {
     SsWork *const w = &W;
     int i;

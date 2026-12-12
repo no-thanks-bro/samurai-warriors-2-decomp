@@ -208,15 +208,15 @@ void func_0017D360(T1F2U *a, T1F2U *t, int n, int dead, int k); /* tu_0017D360 (
 
 /* this unit */
 int func_001F46B0(T1F2U *u, int a);
-int func_001F2780(T1F2U *u, T1F2U *t);
+static int func_001F2780(T1F2U *u, T1F2U *t);
 static void func_001F2CA0(T1F2U *u, T1F2XZ *p);
-void func_001F2FE0(T1F2U *u);
+static void func_001F2FE0(T1F2U *u);
 static int func_001F4C80(T1F2U *u);
 void func_001F4880(T1F2U *u, T1F2U *t, int on);
 T1F2U *func_001F51C0(T1F2U *u);
-T1F2U *func_001F5480(T1F2U *u, int all);
-T1F2U *func_001F5620(T1F2U *u, int all);
-T1F2U *func_001F5880(T1F2U *u);
+static T1F2U *func_001F5480(T1F2U *u, int all);
+static T1F2U *func_001F5620(T1F2U *u, int all);
+static T1F2U *func_001F5880(T1F2U *u);
 
 /* ---- helpers ---- */
 
@@ -273,7 +273,7 @@ static inline void t1f2_drop(T1F2U *u) {
 /* ---- functions ---- */
 
 //@ func_001F2180 0x1f2180
-int func_001F2180(T1F2U *u, int *out) {
+static int func_001F2180(T1F2U *u, int *out) {
     int k;
     int n = u->f74;
     int r = 0;
@@ -307,7 +307,7 @@ int func_001F2180(T1F2U *u, int *out) {
 }
 
 //@ func_001F2370 0x1f2370
-void func_001F2370(T1F2U *u, int dmg, int full) {
+static void func_001F2370(T1F2U *u, int dmg, int full) {
     int lo;
     int lo4;
     if (full) {
@@ -391,7 +391,7 @@ static inline f32 t1f2_gval(T1F2U *u) {
 }
 
 //@ func_001F2780 0x1f2780
-int func_001F2780(T1F2U *u, T1F2U *t) {
+static int func_001F2780(T1F2U *u, T1F2U *t) {
     int cnt;
     int w;
     int lim;
@@ -550,7 +550,7 @@ static void func_001F2CA0(T1F2U *u, T1F2XZ *t) {
 }
 
 //@ func_001F2FE0 0x1f2fe0
-void func_001F2FE0(T1F2U *u) {
+static void func_001F2FE0(T1F2U *u) {
     UnitCell a;
         UnitCell c;
         T1F2XZ p;
@@ -594,7 +594,7 @@ void func_001F2FE0(T1F2U *u) {
 }
 
 //@ func_001F3210 0x1f3210
-void func_001F3210(T1F2U *u) {
+static void func_001F3210(T1F2U *u) {
     UnitCell a;
     UnitCell c;
     UnitCell o;
@@ -611,7 +611,7 @@ void func_001F3210(T1F2U *u) {
 }
 
 //@ func_001F3270 0x1f3270
-void func_001F3270(T1F2U *u) {
+static void func_001F3270(T1F2U *u) {
     UnitCell a;
     UnitCell b;
     UnitCell g;
@@ -626,7 +626,7 @@ void func_001F3270(T1F2U *u) {
 }
 
 //@ func_001F3320 0x1f3320
-void func_001F3320(T1F2U *u) {
+static void func_001F3320(T1F2U *u) {
     UnitCell c;
     T1F2Bool has = u->f18 != NULL;
     if (has && !(u->f84 & 0x80)) {
@@ -651,7 +651,7 @@ void func_001F3320(T1F2U *u) {
 }
 
 //@ func_001F3410 0x1f3410
-void func_001F3410(T1F2U *u, int go) {
+static void func_001F3410(T1F2U *u, int go) {
     if (u->f84 & 0x10) {
         func_001F3320(u);
         u->f84 &= ~0x30;
@@ -814,7 +814,7 @@ static void func_001F3970(T1F2U *u, int go) {
 }
 
 //@ func_001F3B30 0x1f3b30
-void func_001F3B30(T1F2U *u) {
+static void func_001F3B30(T1F2U *u) {
     switch (u->f7A) {
     case 0:
         func_001F3970(u, 0);
@@ -832,7 +832,7 @@ void func_001F3B30(T1F2U *u) {
 }
 
 //@ func_001F3BC0 0x1f3bc0
-void func_001F3BC0(T1F2U *u) {
+static void func_001F3BC0(T1F2U *u) {
     switch (u->f7A) {
     case 0:
         func_001F3970(u, 1);
@@ -925,7 +925,7 @@ static void func_001F3E90(T1F2U *u) {
 }
 
 //@ func_001F3EF0 0x1f3ef0
-void func_001F3EF0(T1F2U *u) {
+static void func_001F3EF0(T1F2U *u) {
     switch (u->f7B) {
     case 0:
         func_001F3E90(u);
@@ -948,7 +948,7 @@ void func_001F3EF0(T1F2U *u) {
 }
 
 //@ func_001F3F80 0x1f3f80
-void func_001F3F80(T1F2U *u) {
+static void func_001F3F80(T1F2U *u) {
     UnitCell c;
     int k;
     func_001F3EF0(u);
@@ -963,7 +963,7 @@ void func_001F3F80(T1F2U *u) {
 }
 
 //@ func_001F3FE0 0x1f3fe0
-void func_001F3FE0(T1F2U *u) {
+static void func_001F3FE0(T1F2U *u) {
     func_001F3EF0(u);
     func_001F3B30(u);
     u->f68 = 0;
@@ -1383,7 +1383,7 @@ static int func_001F5140(u8 *c, u16 *out, u8 k) {
 INCLUDE_ASM("asm/nonmatchings/tu_001F2180", func_001F51C0);
 
 //@ func_001F5480 0x1f5480
-T1F2U *func_001F5480(T1F2U *u, int all) {
+static T1F2U *func_001F5480(T1F2U *u, int all) {
     T1F2Grp *r = NULL;
     u32 i;
     int m = 1;
@@ -1410,7 +1410,7 @@ T1F2U *func_001F5480(T1F2U *u, int all) {
 }
 
 //@ func_001F5620 0x1f5620
-T1F2U *func_001F5620(T1F2U *u, int all) {
+static T1F2U *func_001F5620(T1F2U *u, int all) {
     T1F2Grp *r = NULL;
     u32 i;
     int m = 1000;
@@ -1459,7 +1459,7 @@ T1F2U *func_001F57C0(T1F2U *u) {
 }
 
 //@ func_001F5880 0x1f5880
-T1F2U *func_001F5880(T1F2U *u) {
+static T1F2U *func_001F5880(T1F2U *u) {
     u8 side = u->f79;
     u32 n = D_004FC4A8[0];
     u32 i;

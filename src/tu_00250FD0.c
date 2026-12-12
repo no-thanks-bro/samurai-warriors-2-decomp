@@ -190,13 +190,13 @@ int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32
 
 /* ---- this unit's functions ---- */
 
-int func_00250FD0(int k, QVec *out, Chara *c, f32 h);
+static int func_00250FD0(int k, QVec *out, Chara *c, f32 h);
 static int func_00251560(int a, int b);    /* static (batch 171): its one caller, func_00251A80,
                                                keeps x / y and five constants in $f0..$f12 across it */
-void func_002515F0(int i, T250St *s, T250Buf *b);
-int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b);
-void func_002520D0(int k, int i, T250St *s, T250Buf *b);
-void func_00252440(int i, int k);
+static void func_002515F0(int i, T250St *s, T250Buf *b);
+static int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b);
+static void func_002520D0(int k, int i, T250St *s, T250Buf *b);
+static void func_00252440(int i, int k);
 static void func_002526C0(int i, u8 ch, u8 t);
 static void func_00252AB0(int i, u8 ch, u8 t);
 static void func_00252D60(int i, u8 ch, u8 t);
@@ -207,7 +207,7 @@ static void func_00253D10(u16 a, u16 b, QVec *pos, int col, u8 al);
 void func_00254090(int side, int v, int cap, QVec *pos, u8 al);
 void func_00254440(int k, int e);
 static void func_00254790(T250Bar *r);
-void func_00254A10(int k);
+static void func_00254A10(int k);
 
 /* ---- helpers ---- */
 
@@ -257,7 +257,7 @@ static inline int t250_clip_out(QVec *v) {
 /* the screen point h above character c's bone 10 (its head) in view k (0 / 1 = player 1 /
    2 when the screen is split); 0 = hidden from that view or off screen */
 //@ func_00250FD0 0x250FD0
-int func_00250FD0(int k, QVec *out, Chara *c, f32 h) {
+static int func_00250FD0(int k, QVec *out, Chara *c, f32 h) {
     QVec t;
     void *m;
     if (c->f118 >= 0x3C) {
@@ -404,7 +404,7 @@ static int func_00251560(int a, int b) {
     }
 
 //@ func_002515F0 0x2515f0
-void func_002515F0(int i, T250St *s, T250Buf *b) {
+static void func_002515F0(int i, T250St *s, T250Buf *b) {
     f32 u;
     f32 v;
     int j;
@@ -455,7 +455,7 @@ void func_002515F0(int i, T250St *s, T250Buf *b) {
    0x17-0x1A; 18 lower for other kinds) and c[4] (the level) after b; it rises 100 in over its
    first 48 frames and fades in / out with func_00251560 (batch 171) */
 //@ func_00251A80 0x251a80
-int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b) {
+static int func_00251A80(int k, int i, Chara *c, T250St *s, T250Buf *b) {
     u8 kind = s->kind[i];
     int lv = s->lv[i];
     int tm = s->time[i];
@@ -587,7 +587,7 @@ static inline u64 t250_scissor(int k) {
 }
 
 //@ func_002520D0 0x2520d0
-void func_002520D0(int k, int i, T250St *s, T250Buf *b) {
+static void func_002520D0(int k, int i, T250St *s, T250Buf *b) {
     Chara *c = &D_00484350[s->chara[i]];
     if (s->time[i] < 2) {
         T250Hdr *h = &b->item[i].h;
@@ -612,7 +612,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00252270);
 
 /* item slot i in view k */
 //@ func_00252440 0x252440
-void func_00252440(int i, int k) {
+static void func_00252440(int i, int k) {
     T250St *const s = &D_005833E8;
     T250Buf *b = D_005833E0[SPR(int, 0x150)];
     if (s->chara[i] == 0xFF) {
@@ -1193,7 +1193,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00254940);
 
 /* the gauges of every active officer in view k */
 //@ func_00254A10 0x254a10
-void func_00254A10(int k) {
+static void func_00254A10(int k) {
     int i;
     for (i = 0; i < 143; i++) {
         u32 f = T250_E((u32)i)->fB8;

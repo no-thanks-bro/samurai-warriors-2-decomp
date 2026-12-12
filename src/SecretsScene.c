@@ -293,7 +293,7 @@ extern void func_002158E0(SecHit *);
 extern void func_00215B50(SecHit *);
 
 //@ func_001FA870 0x1FA870
-void func_001FA870(SecHit *o) {
+static void func_001FA870(SecHit *o) {
     SPR_HIT->f0 = o->f0;
     SPR_HIT->f4 = &o->f20;
     SPR_HIT->f8 = o->f8;

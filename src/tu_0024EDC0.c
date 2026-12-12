@@ -173,7 +173,7 @@ void func_00335EE0(void);
 /* ---- this file ---- */
 
 static void func_0024FAC0(void);
-void func_002500A0(Obj70 *o, Chara *c, QVec *pos);
+static void func_002500A0(Obj70 *o, Chara *c, QVec *pos);
 
 static inline f32 t24_min(f32 a, f32 b) {
     f32 r;
@@ -745,7 +745,7 @@ void func_00250080(T24Task *t) {
 }
 
 //@ func_002500A0 0x2500a0
-void func_002500A0(Obj70 *o, Chara *c, QVec *pos) {
+static void func_002500A0(Obj70 *o, Chara *c, QVec *pos) {
     int id = o->f54;
     T24Obj *q = func_002081F0(id);
     int k = func_002081B0(id, 11);
@@ -829,7 +829,7 @@ void func_002504F0(Obj70 *o) {
 }
 
 //@ func_00250520 0x250520
-void func_00250520(Obj70 *o, Chara *c, QVec *pos) {
+static void func_00250520(Obj70 *o, Chara *c, QVec *pos) {
     QVec v;
     u16 id = o->f54;
     u32 k = func_002081B0(id, 9);

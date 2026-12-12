@@ -220,14 +220,14 @@ f32 func_0018C890(T1F6XZ *a, T1F6XZ *b);    /* tu_0018C480.c (V2 *, a local type
                                                squared distance of two points */
 
 /* this unit (C in src/tu_001F6F20.c) */
-int func_001F90B0(u8 x);
+static int func_001F90B0(u8 x);
 /* this unit, defined further down */
-int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb);     /* asm (parked) */
+static int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb);     /* asm (parked) */
 int func_001F75A0(T1F6U *a, T1F6U *b);
 static int func_001F9190(u8 type, int f);
 void func_001F9580(T1F6E *e, int b, f32 *out);
-int func_001F98B0(T1F6E *e);
-int func_001F9910(T1F6E *e);
+static int func_001F98B0(T1F6E *e);
+static int func_001F9910(T1F6E *e);
 void func_001F9970(u8 *c, UnitCell *out);
 static int func_001F9AA0(u8 *c, u8 k, u8 n);
 int func_001F9CC0(u8 *c, u8 k);
@@ -275,7 +275,7 @@ static inline int t1f6_stg_a(void) {
 #pragma push
 #pragma opt_optimizecontrolflow off
 //@ func_001F6F20 0x1f6f20
-int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb) {
+static int func_001F6F20(T1F6U *a, T1F6U *b, u8 *ca, u8 *cb) {
     int fa;
     int fb;
     u16 lim;
@@ -849,7 +849,7 @@ int func_001F8CE0(int id) {
 INCLUDE_RODATA("asm/nonmatchings/tu_001F6F20", D_0037B690);
 
 //@ func_001F8DA0 0x1F8DA0
-int func_001F8DA0(void) {
+static int func_001F8DA0(void) {
     u32 i;
     u32 r = t1f6_rand() % 17;
     for (i = 0; i < 17; i++) {
@@ -864,7 +864,7 @@ int func_001F8DA0(void) {
 INCLUDE_RODATA("asm/nonmatchings/tu_001F6F20", D_0037B6E0);
 
 //@ func_001F8E60 0x1F8E60
-int func_001F8E60(void) {
+static int func_001F8E60(void) {
     u32 i;
     u32 r = t1f6_rand() % 8;
     for (i = 0; i < 8; i++) {
@@ -879,7 +879,7 @@ int func_001F8E60(void) {
 INCLUDE_RODATA("asm/nonmatchings/tu_001F6F20", D_0037B700);
 
 //@ func_001F8F10 0x1F8F10
-int func_001F8F10(void) {
+static int func_001F8F10(void) {
     u32 i;
     u32 r;
     if (func_001F8CE0(0x221)) {
@@ -922,7 +922,7 @@ u8 func_001F9030(T1F6U *u) {
 
 /* ---- s13: 0x1f90b0, switch with jump table */
 //@ func_001F90B0 0x1f90b0
-int func_001F90B0(u8 x) {
+static int func_001F90B0(u8 x) {
     switch (x) {
     case 0: return 4;
     case 1: return 4;
@@ -1138,7 +1138,7 @@ u8 func_001F9850(T1F6E *e) {
 }
 
 //@ func_001F98B0 0x1F98B0
-int func_001F98B0(T1F6E *e) {
+static int func_001F98B0(T1F6E *e) {
     int k;
     if (e->fB8 & 0x20) {
         k = D_004E2E80[0];
@@ -1151,7 +1151,7 @@ int func_001F98B0(T1F6E *e) {
 }
 
 //@ func_001F9910 0x1F9910
-int func_001F9910(T1F6E *e) {
+static int func_001F9910(T1F6E *e) {
     int k;
     if (e->fB8 & 4) {
         k = D_004E2DF0[0];

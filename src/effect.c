@@ -164,13 +164,13 @@ void func_001C6870(void);
 void func_0034B080(void);
 void func_00223080(void);
 static int func_001C75D0(void *o);  /* 0 = finished (func_001C7760 then frees the node) */
-void func_001C7890(FxN1 *n);
+static void func_001C7890(FxN1 *n);
 static void func_001C7970(FxN2 *n);
 static void func_001C7A60(FxLists *o);
 static void func_001CC4A0(FxHdr *h);  /* per-node draw steps of func_001CCD70 */
-void func_001CC550(void *n);
+static void func_001CC550(void *n);
 static void func_001CCC00(FxLists *l);
-void func_001C9ED0(FxLists *l, FxNodeA *n);
+static void func_001C9ED0(FxLists *l, FxNodeA *n);
 static void func_001CAF30(FxLists *l, FxNodeB *n);
 static void func_001CB4A0(FxLists *l, Fx524F30 *n);
 static int func_001CD5A0(int id, Chara *o, int a2, int b, int c, int f);
@@ -184,28 +184,28 @@ void func_0034AB30(void);  /* called in a row by func_001CFA50 */
 void func_002118E0(void);
 void func_002181C0(void);
 void func_002230E0(void);
-void func_001CF860(void);
-void func_001C7760(void);  /* draws the group selected by SPR 0xD60 */
-void func_001CB250(FxLists *l, Fx524F30 *n);
+static void func_001CF860(void);
+static void func_001C7760(void);  /* draws the group selected by SPR 0xD60 */
+static void func_001CB250(FxLists *l, Fx524F30 *n);
 static void func_001CB6E0(FxLists *l, FxSub *n);
 void func_002ECD50(int idx);  /* releases FxSub.f2A4 unless 0x30 (func_001C9ED0, 1CAF30) */
-void func_001C9DC0(FxNodeA *n, Fx50 *v);
-u32 *func_001D3230(u32 *p);
+static void func_001C9DC0(FxNodeA *n, Fx50 *v);
+static u32 *func_001D3230(u32 *p);
 u32 *func_001D3470(u32 *p, int a, u32 b);
 u32 *func_002ED0E0(u32 *p, FxView *v, int idx, f32 f);
 static void func_001D1D90(Fx55F3A0 *p);  /* pool frees, defined below (FxNodeA / FxNodeB records) */
 static void func_001D1E70(Fx526730 *p);
 void func_00352E70(void);
-void func_001CCD70(void);  /* draws the group selected by SPR 0xD60 (func_001CD4E0) */
-void func_001CCEA0(void);  /* one per D_0039C564 mode (func_001CF320) */
+static void func_001CCD70(void);  /* draws the group selected by SPR 0xD60 (func_001CD4E0) */
+static void func_001CCEA0(void);  /* one per D_0039C564 mode (func_001CF320) */
 static void func_001CD000(void);
 static void func_001CD1C0(void);
 static void func_001CD380(void);
 static void func_001D0610(int a);  /* one per D_0039C564 mode (func_001CFAC0) */
 static void func_001D0790(int a);
 static void func_001D0940(int a);
-void func_001D0AE0(int a);
-void func_001D0C00(int a);
+static void func_001D0AE0(int a);
+static void func_001D0C00(int a);
 extern int D_0057EA18[];  /* .bss, per-group words tested by func_001CD4E0 (groups 2, 10, 11, 12; */
 extern int D_0057EA38[];  /*  D_0057EA20 = group 4) */
 extern int D_0057EA3C[];
@@ -232,7 +232,7 @@ extern u8 D_00524CE0[];     /* .bss, 0x240 camera copy (func_001CFCC0) */
 extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
 /* func_0017A1F0: MotionManager.h on MmCam * (batch 67; D_00524CE0 is cast) */
 u32 *func_001D0F10(u32 *p, void *node, int f);
-u32 *func_001D3420(u32 *p);
+static u32 *func_001D3420(u32 *p);
 static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
 u32 *func_002ECEE0(u32 *p, FxView *v, int idx, f32 f);
 extern void *D_0039C584;  /* .sbss, cleared by func_001CDB60 (with D_0039C57C / 588) */
@@ -299,8 +299,8 @@ extern int D_0057EA20[];  /* .bss */
 extern int D_0039C564;  /* .sbss */
 extern int D_0039C568;
 static void *func_001D01A0(void *p);
-void *func_001D2970(u32 *p, int a);
-u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);
+static void *func_001D2970(u32 *p, int a);
+static u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);
 void *func_001D3350(void *p);
 static u32 *func_001D3110(u32 *p);
 extern u8 D_00359930[];  /* vu1 microcode block (func_001D2CD0) */
@@ -328,7 +328,7 @@ extern u8 D_00364B60[];
 extern u8 D_00364B70[];  /* .data (func_001C6870, func_001CF860) */
 extern Vec D_00364B20;   /* .data, axis for the look-at bases of func_001CC550 / func_001CE7B0
                           * (also passed to func_001D2C50 by func_001C6870) */
-void func_001D2C50(void *a, void *b);
+static void func_001D2C50(void *a, void *b);
 void func_001D1740(void);
 void func_001FA1A0(void);  /* (SecretsScene.c) */
 float func_001FA700(void *p);  /* (SecretsScene.c) height under p [I] */
@@ -359,7 +359,7 @@ static inline void *fx_res(int k) { return D_0057E1C0[k]; }
 static inline int *fx_alias(int k) { return D_003683F0[k]; }
 
 //@ func_001C6780 0x1c6780
-void func_001C6780(void) {
+static void func_001C6780(void) {
     u32 i;
     FxRel *e;
     if (D_0039C588 != NULL) {
@@ -557,7 +557,7 @@ typedef struct {
 typedef struct { int type; void *p; } FxBfeEnt;
 typedef struct { int magic; u32 n; int done; u8 padC[4]; f32 f10; FxBfeEnt *tbl; } FxBfe;
 void func_001C99C0(FxHdr *h, FxDef *d, u32 i, int *al);
-void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al);
+static void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al);
 /* entry i not started yet (bit i of the f3C copy) and its start time in (t0, f28]; the bit is
  * tested again after the type test (the original's second `bnez` on the same and). The anim
  * pointer goes through the identity inline fx_vp into a local (`addiu v1, a1, 0x10` in the bnez
@@ -777,7 +777,7 @@ static int func_001C75D0(void *o) {
 }
 
 //@ func_001C7760 0x1c7760
-void func_001C7760(void) {
+static void func_001C7760(void) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     FxN1 *a = g->h1;
     FxN2 *b = g->h2;
@@ -805,7 +805,7 @@ void func_001C7760(void) {
 }
 
 //@ func_001C7890 0x1c7890
-void func_001C7890(FxN1 *n) {
+static void func_001C7890(FxN1 *n) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     if (n->f100 < 0xFF) {
         func_002F5290(n->f100);
@@ -1212,7 +1212,7 @@ static void func_001C8CF0(FxSub *s, FxAnim *a) {
 /* func_001C8660 for the second force set: v30 step and v50 attractor, both taken through the
  * FxSub's matrix m320 when f2AC_1 is set */
 //@ func_001C8E10 0x1c8e10
-void func_001C8E10(FxSub *s, FxFrc *a, u32 f) {
+static void func_001C8E10(FxSub *s, FxFrc *a, u32 f) {
     Vec g;  /* sp 0x60 / 0x50 / 0x40: declared first = highest slot */
     Vec e;
     Vec d;
@@ -1432,7 +1432,7 @@ void func_002ECDB0(int idx, Fx50 *v);
 
 /* steps one FxNodeA effect: keeps n / v / sub / anim in t5-t8 across the five static callees */
 //@ func_001C9DC0 0x1c9dc0
-void func_001C9DC0(FxNodeA *n, Fx50 *v) {
+static void func_001C9DC0(FxNodeA *n, Fx50 *v) {
     FxSub *s = &n->sub;
     FxAnim *a = &n->fC->anim;
     f32 k;
@@ -1463,7 +1463,7 @@ void func_001C9DC0(FxNodeA *n, Fx50 *v) {
 }
 
 //@ func_001C9ED0 0x1c9ed0
-void func_001C9ED0(FxLists *l, FxNodeA *n) {
+static void func_001C9ED0(FxLists *l, FxNodeA *n) {
     func_001CB6E0(l, &n->sub);
     if (n->sub.f2A4 != 0x30) {
         func_002ECD50(n->sub.f2A4);
@@ -1499,7 +1499,7 @@ extern const u8 D_00378060[];
 extern const u8 D_003780D0[];
 extern void *D_0057E17C[];
 static Fx526730 *func_001D1DB0(void);
-void func_001CB580(FxHdr *h, FxSub *s);
+static void func_001CB580(FxHdr *h, FxSub *s);
 void func_001CB770(FxSub *s);
 /* FxLists.f60[SPR 0x150] as a matrix (its row 3 = position) */
 #define FX_VM(l) ((Mat *)&(l)->f60[SPR(int, 0x150)])
@@ -1672,7 +1672,7 @@ extern Vec D_00484390;
  * to 1500 from the target in xz, keeping its height above the ground, and starts fading in),
  * 0x1000000 = fading in, neither = start fading out once 1600 away from the target (xz) */
 //@ func_001CA8D0 0x1ca8d0
-void func_001CA8D0(FxSub *s, u32 f) {
+static void func_001CA8D0(FxSub *s, u32 f) {
     Vec d;
     Vec *p = &s->v2B0;
     if (s->f274 & 0x800000) {
@@ -1719,7 +1719,7 @@ void func_001CA8D0(FxSub *s, u32 f) {
  * the local p is needed: the distance block gets its own `addiu v1, a0, 0x2B0` while p
  * (a2, set in the first delay slot) serves the rest; without p all uses share one register */
 //@ func_001CAB10 0x1cab10
-void func_001CAB10(FxSub *s, int f) {
+static void func_001CAB10(FxSub *s, int f) {
     Vec t;
     Vec *p = &s->v2B0;
     Vec *g;
@@ -1790,7 +1790,7 @@ static inline int fx_rndn0(u32 n) {
  * life o->fC +- o->f10 / 2 (random), scaled by h->f40 / 4 (at most 4) with flag 0x1000, 1 in
  * group 1 while D_0039C56C is set */
 //@ func_001CB040 0x1cb040
-void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al) {
+static void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al) {
     u32 f = o->f4;
     Fx524F30 *n = func_001D1E90();
     if (n != NULL) {
@@ -1843,7 +1843,7 @@ static void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al);  /* (
  * accumulator fC gains by the o->f4 law (1 linear, 2 / 4 with the time f0); its whole part is
  * spawned through func_001C9FE0 (o->f1C at once with flag 0x100000) */
 //@ func_001CB250 0x1cb250
-void func_001CB250(FxLists *l, Fx524F30 *n) {
+static void func_001CB250(FxLists *l, Fx524F30 *n) {
     int i;
     FxBfeObj *o = n->f14;
     f32 dt = o->anim.f10;
@@ -1923,7 +1923,7 @@ static void func_001CB530(FxLists *l) {
 /* insert s into the header's d list: before the first entry with 0x40000 (h->f34 & 0x100), else
  * before the first entry of the same 0x10 flag, f27C id and 0x3FF0000 field; else append */
 //@ func_001CB580 0x1cb580
-void func_001CB580(FxHdr *h, FxSub *s) {
+static void func_001CB580(FxHdr *h, FxSub *s) {
     FxSub *tail;  /* declared before p, p before head: t0 / t2 / t1 as the original */
     FxSub *p;
     FxSub *head;
@@ -2215,7 +2215,7 @@ static void func_001CC4A0(FxHdr *h) {
  * (y from func_001FA700 with flag 0x2000) and its direction: fF4 through micro 0x50, fF8 as the
  * look-at basis of func_001CE7B0; flags 0xC: position only */
 //@ func_001CC550 0x1cc550
-void func_001CC550(void *a) {
+static void func_001CC550(void *a) {
     FxN2 *n = a;
     u32 f = n->f34;
     Vec *p;  /* before m: p s2, m s1 (m first swaps them) */
@@ -2290,7 +2290,7 @@ extern Vec D_00364BC0[][3];  /* .data: offset vectors [set][side class] (func_00
  * position SPR 0x30, offset D_00364BC0[set of kind a][class of b] added to d->r[3]; rows 0..2
  * of d then become the SPR 0x00 matrix's. b outside 0xB..0xD leaves j unset (masked u8) */
 //@ func_001CCA20 0x1cca20
-void func_001CCA20(Mat *d, u8 a, u8 b) {
+static void func_001CCA20(Mat *d, u8 a, u8 b) {
     Mat m;
     Vec t;
     int k;  /* int: addiu for its constants, unmasked index (j is u8: daddiu, andi) */
@@ -2324,7 +2324,7 @@ void func_001CCA20(Mat *d, u8 a, u8 b) {
 }
 
 void *func_0014FBE0(int a, int k);
-void func_001CCA20(Mat *d, u8 a, u8 b);
+static void func_001CCA20(Mat *d, u8 a, u8 b);
 static void func_001CC770(u32 f, Mat *d, Mat *m);
 
 //@ func_001CCC00 0x1ccc00
@@ -2363,7 +2363,7 @@ static void func_001CCC00(FxLists *l) {
 /* static func_001CC4A0 (no v0 write, static callee only) keeps v0 live across the call, so the
  * mask takes v1 (reg_study) */
 //@ func_001CCD70 0x1ccd70
-void func_001CCD70(void) {
+static void func_001CCD70(void) {
     FxGrp *g = &D_0057EA50[SPR(int, 0xD60)];
     FxN1 *a;
     FxN2 *b;
@@ -2394,7 +2394,7 @@ extern int D_0057EA30[];
 #define FX_DRAW_GRP(w, k) if (w[0]) { SPR(int, 0xD60) = (k); func_001CCD70(); }
 
 //@ func_001CCEA0 0x1ccea0
-void func_001CCEA0(void) {
+static void func_001CCEA0(void) {
     func_0025C1A0();
     FX_DRAW_GRP(D_0057EA24, 5);
     FX_DRAW_GRP(D_0057EA18, 2);
@@ -2460,7 +2460,7 @@ static void func_001CD380(void) {
 }
 
 //@ func_001CD4E0 0x1cd4e0
-void func_001CD4E0(void) {
+static void func_001CD4E0(void) {
     if (D_0057EA18[0]) {
         SPR(int, 0xD60) = 2;
         func_001CCD70();
@@ -3276,7 +3276,7 @@ void func_00208F90(void *p);
 /* camera basis from the D_0039C4C0 camera: B80 = |eye 0x1D0 - 0x1C0|, B60 = |B80 x B70|,
  * B30 = |B60 x B80|, B50 = |B70 x B80|, B40 = |B50 x B80| */
 //@ func_001CF860 0x1cf860
-void func_001CF860(void) {
+static void func_001CF860(void) {
     /* locals for the three vectors used first (a3 / a2 / a1 at entry) and the camera */
     u8 *p60 = D_00364B60;
     u8 *p70 = D_00364B70;
@@ -3296,7 +3296,7 @@ void func_001CF860(void) {
 }
 
 //@ func_001CFA50 0x1cfa50
-void func_001CFA50(void) {
+static void func_001CFA50(void) {
     int s = D_0039C564;
     if (s != 4 && ((s != 1) & (s != 3))) {
         func_0034AB30();
@@ -3671,7 +3671,7 @@ static void func_001D0940(int a) {
 }
 
 //@ func_001D0AE0 0x1d0ae0
-void func_001D0AE0(int a) {
+static void func_001D0AE0(int a) {
     func_001D0230();
     if (D_0057EA34[0]) {
         SPR(int, 0xD60) = 9;
@@ -3703,7 +3703,7 @@ void func_001D0AE0(int a) {
 }
 
 //@ func_001D0C00 0x1d0c00
-void func_001D0C00(int a) {
+static void func_001D0C00(int a) {
     func_001D0230();
     if (D_0057EA18[0]) {
         SPR(int, 0xD60) = 2;
@@ -4061,7 +4061,7 @@ static inline u32 *pk_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
  * and its 16x16 CLUT (to 0x1420): per part a cnt tag + DIRECT 6 with the BITBLTBUF / TRXPOS /
  * TRXREG / TRXDIR A+D block and the IMAGE GIF tag, then a ref tag + DIRECT for the data */
 //@ func_001D2700 0x1d2700
-u32 *func_001D2700(u32 *p, void *tim, int dbp, int psm, int x, int y, int w, int h) {
+static u32 *func_001D2700(u32 *p, void *tim, int dbp, int psm, int x, int y, int w, int h) {
     TexInfo *t = func_001072C0(tim);
     u8 *img = (u8 *)t + *(u16 *)((u8 *)t + 0xC);
     u8 *clut = img + *(u32 *)((u8 *)t + 8);
@@ -4095,7 +4095,7 @@ u64 func_001072F0(void *t);  /* texture height (lhu; the caller truncates the re
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_001D2970 0x1d2970
-void *func_001D2970(u32 *p, int a) {  /* the parameter itself: a `u32 *p = pp` copy swaps s0/s1 */
+static void *func_001D2970(u32 *p, int a) {  /* the parameter itself: a `u32 *p = pp` copy swaps s0/s1 */
     if (a != D_0039C0CC) {
         u8 v = D_003780D0[a];
         u64 *q;
@@ -4184,7 +4184,7 @@ static u32 *func_001D2BA0(u32 *p, u32 a) {
 }
 
 //@ func_001D2C50 0x1d2c50
-void func_001D2C50(void *a, void *b) {
+static void func_001D2C50(void *a, void *b) {
     D_00581C00[0] = 0;
     D_00581C04[0] = 0;
     D_00581C08[0] = 0x11000000;
@@ -4203,7 +4203,7 @@ static inline u32 *pk_w2(u32 *p, u32 a, u32 b) {
 }
 
 //@ func_001D2CD0 0x1d2cd0
-u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c) {
+static u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c) {
     Mat *m;
     Vec *v;
     p = pk_w2(p, 0x50000000, (u32)D_00359930);
@@ -4382,7 +4382,7 @@ static u32 *func_001D3210(u32 *p) {
 }
 
 //@ func_001D3230 0x1d3230
-u32 *func_001D3230(u32 *p) {
+static u32 *func_001D3230(u32 *p) {
     FxVU v = D_00368D80;
     Vec *q;
     p = pk_w2(p, 0x50000000, (u32)D_0035CD00);
@@ -4421,7 +4421,7 @@ u32 *func_001D3330(u32 *p) {
 INCLUDE_ASM("asm/nonmatchings/effect", func_001D3350);
 
 //@ func_001D3420 0x1d3420
-u32 *func_001D3420(u32 *p) {
+static u32 *func_001D3420(u32 *p) {
     p[0] = 0x30000003;
     p[1] = (u32)D_00378450;
     p[2] = 0x11000000;

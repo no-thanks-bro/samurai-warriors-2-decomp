@@ -335,7 +335,7 @@ void func_001A4990(int p);
 void func_001A2790(void);
 void func_001A27E0(void);
 void func_001A4800(int p, int it);
-int func_001A3C40(void);
+static int func_001A3C40(void);
 int func_001A3FA0(void);
 int func_001A4250(int c);
 int func_001A60E0(int c);
@@ -345,7 +345,7 @@ static void func_001A6BB0(void);
 void func_001A6CF0(int p);
 static void func_001A6DA0(int p);
 static void func_001A6E30(void);
-void func_001A6F70(void);
+static void func_001A6F70(void);
 
 /* item byte b is set and not switched off */
 static inline int t1a_on(u8 b) {
@@ -741,7 +741,7 @@ int func_001A3BD0(void) {
    the last func_001A60E0 result (r lives in v0 through the loop: the compare chain never uses
    v0, and the guard path sets it to 0) */
 //@ func_001A3C40 0x1a3c40
-int func_001A3C40(void) {
+static int func_001A3C40(void) {
     T1AStg k;
     int r = 0;
     for (k = 0; k < 0x18; k++) {
@@ -1357,7 +1357,7 @@ static void func_001A6E30(void) {
 }
 
 //@ func_001A6F70 0x1A6F70
-void func_001A6F70(void) {
+static void func_001A6F70(void) {
     func_00118BC0(&GS->f2E48, 0xA64);
     func_00118BC0(&D_004DEAB0, 0x2E48);
     GS->f0000 = 0x846;

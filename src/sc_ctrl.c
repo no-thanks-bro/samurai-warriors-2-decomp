@@ -171,7 +171,7 @@ void func_0023C890(void);
 void func_0018C220(void);
 static void func_0018BB10(void);
 void func_0023C860(void);
-void func_00186420(void);
+static void func_00186420(void);
 void func_0019CCE0(void);
 void func_001C3D80(void);
 void func_0031EB40(void);
@@ -186,7 +186,7 @@ void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
 void func_0018ADD0(ScEnts *d, u32 n);
 /* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
-void func_0018AFB0(int i);
+static void func_0018AFB0(int i);
 void func_0018BDE0(int a, int *b);
 void func_0018C2C0(void);
 static void func_00186000(void);
@@ -194,8 +194,8 @@ void func_0018B1B0(void);
 static void func_00182500(int a);
 void func_0019D730(int a, int b);
 int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant; batch 40) */
-void func_00183440(void);
-void func_00183550(void);
+static void func_00183440(void);
+static void func_00183550(void);
 void func_001836C0(void);
 /* func_002A8790 / func_002A8CB0: SceneTitle.h (batch 60) */
 int func_001F80E0(int a);
@@ -215,7 +215,7 @@ void func_0031EB60(int a, int b);
 void func_0023BE00(u8 *buf, int n);
 void func_0023BAE0(u8 *a, int b, int c);
 void func_0018B130(int id, int a1, int a2, u8 *s);
-void func_0018B020(u8 id, int c);
+static void func_0018B020(u8 id, int c);
 static void func_0018B0F0(u8 id, u8 *arg);
 typedef struct {
     int v[11];
@@ -290,7 +290,7 @@ void func_00181F90(void) {
 }
 
 //@ func_00182040 0x182040
-int func_00182040(u8 *p) {
+static int func_00182040(u8 *p) {
     if (!func_002481A0(p)) {
         return 0;
     }
@@ -324,7 +324,7 @@ static void func_00182150(u8 *c, int sel) {
 }
 
 //@ func_00182190 0x182190
-void func_00182190(u8 *p) {
+static void func_00182190(u8 *p) {
     Sc4C7954 *const s = &D_004C7954;
     u32 k = p[2];
     u8 *e = s->buf + *(u32 *)(s->buf + k * 4 + 0xC);
@@ -658,7 +658,7 @@ static void func_001833B0(UnitInfo *info) {
 }
 
 //@ func_00183440 0x183440
-void func_00183440(void) {
+static void func_00183440(void) {
     ScIdx11 t = *(ScIdx11 *)D_00363210;
     u32 i;
     for (i = 0x28; i < 0x1A4; i++) {
@@ -675,7 +675,7 @@ typedef struct {
 extern int D_00363240[];        /* .data: 10 sc_ubase record indices (func_00183550) */
 
 //@ func_00183550 0x183550
-void func_00183550(void) {
+static void func_00183550(void) {
     ScIdx10 t = *(ScIdx10 *)D_00363240;
     int k;
     u32 i;
@@ -984,7 +984,7 @@ static void func_00185EE0(u8 *e, u8 *p, u16 *c, int x) {
 }
 
 //@ func_00185F60 0x185f60
-int func_00185F60(u8 *e, u8 *t, int c) {
+static int func_00185F60(u8 *e, u8 *t, int c) {
     if (e[4] > 0) {
         if (c) {
             func_0019A470((T197Node *)t, 1);
@@ -1047,7 +1047,7 @@ static void func_00186130(void) {
 }
 
 //@ func_00186220 0x186220
-u8 *func_00186220(u8 *src) {
+static u8 *func_00186220(u8 *src) {
     Sc4C7954 *const s = &D_004C7954;
     u32 n = s->f4;
     u32 i;
@@ -1066,7 +1066,7 @@ u8 *func_00186220(u8 *src) {
 }
 
 //@ func_00186320 0x186320
-u8 *func_00186320(u8 *dst) {
+static u8 *func_00186320(u8 *dst) {
     Sc4C7954 *const s = &D_004C7954;
     u32 n = s->f4;
     u32 i;
@@ -1085,7 +1085,7 @@ u8 *func_00186320(u8 *dst) {
 }
 
 //@ func_00186420 0x186420
-void func_00186420(void) {
+static void func_00186420(void) {
     Sc4C7954 *const s = &D_004C7954;
     if (s->f10) {
         func_00102E90(s->f10);
@@ -1264,7 +1264,7 @@ static void func_00187490(u16 *p, u8 x) {
 }
 
 //@ func_00187540 0x187540
-void func_00187540(u16 *p) {
+static void func_00187540(u16 *p) {
     int f = p[1] == 1;
     switch (p[0]) {
     case 0:
@@ -1578,12 +1578,12 @@ static void func_00189370(u16 *p) {
 }
 
 //@ func_00189410 0x189410
-void func_00189410(u16 *p) {
+static void func_00189410(u16 *p) {
     ((ScBlk *)&D_004C7840)->f1BA8[p[0]] = ((GameState *)&D_004DEAB0)->pl[p[1]].f04;
 }
 
 //@ func_00189450 0x189450
-void func_00189450(u16 *p) {
+static void func_00189450(u16 *p) {
     if (D_004E2F70[0] & 0x4000000) {
         return;
     }
@@ -1718,7 +1718,7 @@ static void func_00189CE0(u16 *p, u8 x) {
 }
 
 //@ func_00189D90 0x189d90
-void func_00189D90(u16 *p) {
+static void func_00189D90(u16 *p) {
     ScPt8 pt;
     int a = (u8)p[0];
     int b = (u8)p[1];
@@ -1860,7 +1860,7 @@ static void func_0018A4D0(u16 *p) {
 }
 
 //@ func_0018A540 0x18a540
-void func_0018A540(u16 *p) {
+static void func_0018A540(u16 *p) {
     ScFlag *f = &((ScBlk *)&D_004C7840)->f1AE8[p[0]];
     switch (p[1]) {
     case 0:
@@ -1884,7 +1884,7 @@ INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018AC90);
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018ADD0);
 
 //@ func_0018AE30 0x18ae30
-u32 func_0018AE30(ScEnts *d) {
+static u32 func_0018AE30(ScEnts *d) {
     u32 c = d->f1724;
     u32 n = d->f1700;
     u32 j;
@@ -1932,7 +1932,7 @@ static void func_0018AF20(u8 *b) {
 }
 
 //@ func_0018AFB0 0x18afb0
-void func_0018AFB0(int i) {
+static void func_0018AFB0(int i) {
     if (!(((Big4E5BE0 *)&D_004E5BE0)->unit[i].f84 & 0x4000)) {
         ScEnt *e = func_0018AEA0();
         e->f50[e->m] = i;
@@ -1943,7 +1943,7 @@ void func_0018AFB0(int i) {
 }
 
 //@ func_0018B020 0x18b020
-void func_0018B020(u8 id, int c) {
+static void func_0018B020(u8 id, int c) {
     ScEnt *e = func_0018AEE0(id);
     if (e) {
         if (c) {

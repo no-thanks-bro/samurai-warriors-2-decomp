@@ -116,14 +116,14 @@ extern u8 D_00582A35[];
 
 void func_00318330(void *p);
 /* func_002F9D10: tu_002F9D10.h */
-void func_001EADA0(int);
+static void func_001EADA0(int);
 static void func_001EB250(void);
 void func_001EB700(void);
 static void func_001EBB70(void);
-void func_001EC170(void);
-void func_001EC600(void);
+static void func_001EC170(void);
+static void func_001EC600(void);
 static void func_001ECC80(void);
-void func_001ED550(void);
+static void func_001ED550(void);
 void func_001A6730(int);
 /* func_001B5390, func_001B6640, func_00120820, Ent128 / E3090(), D_0043FBEC + pad1_ok /
    pad1_trig / pad1_rep, func_00106170 / 00106210 / 001062E0: types.h; saveload.c functions:
@@ -200,7 +200,7 @@ static void func_001EA540(u8 *snd)
 }
 
 //@ func_001EA580 0x1ea580
-u8 func_001EA580(int ch)
+static u8 func_001EA580(int ch)
 {
     u8 r = 0;
     u8 lv = GCHARA(ch).f28 / 3;
@@ -351,7 +351,7 @@ static void func_001EAD50(void)
 }
 
 //@ func_001EADA0 0x1eada0
-void func_001EADA0(int s)
+static void func_001EADA0(int s)
 {
     u8 *const p = D_00582990;
 
@@ -446,7 +446,7 @@ static void func_001EB050(void)
     D_00582A3C[0] = 0;
 }
 //@ func_001EB0A0 0x1eb0a0
-int func_001EB0A0(void)
+static int func_001EB0A0(void)
 {
     int r = pad_rep();
     u8 *const p = D_00582990;
@@ -545,7 +545,7 @@ static void func_001EB250(void)
 }
 
 //@ func_001EB560 0x1eb560
-void func_001EB560(void)
+static void func_001EB560(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -671,7 +671,7 @@ static void func_001EC010(void)
 }
 
 //@ func_001EC170 0x1ec170
-void func_001EC170(void)
+static void func_001EC170(void)
 {
     PadW *const w = &D_00582964;
     int t;
@@ -756,7 +756,7 @@ void func_001A6CF0(int);
    symbols: fresh load); the swap reads b2D / b35 as block members after the variable-index
    store w->key[i] (same object: reload). Matched in batch 42 (reread study). */
 //@ func_001EC600 0x1ec600
-void func_001EC600(void)
+static void func_001EC600(void)
 {
     PadW *const w = &D_00582950.w;
     int t;
@@ -1070,7 +1070,7 @@ static void func_001ED320(void)
 }
 
 //@ func_001ED550 0x1ed550
-void func_001ED550(void)
+static void func_001ED550(void)
 {
     u8 buf[0x100];
     int t = pad_trig();
@@ -1219,7 +1219,7 @@ static void func_001EDAB0(void)
 }
 
 //@ func_001EDC90 0x1edc90
-void func_001EDC90(void)
+static void func_001EDC90(void)
 {
     D_00582A20[0] = func_001026A0(1, 0x30, NULL, 1, 0, 0, "StateConfig.c", 0x7F7);
     D_00582A24[0] = func_001026A0(1, 0x3D, NULL, 1, 0, 0, "StateConfig.c", 0x7F8);
@@ -1246,7 +1246,7 @@ static void func_001EDD90(void)
     func_00102E90(D_00582A20[0]);
 }
 //@ func_001EDDC0 0x1eddc0
-int func_001EDDC0(void)
+static int func_001EDDC0(void)
 {
     switch (D_00582A04[0]) {
     case 0:
@@ -1338,7 +1338,7 @@ extern char *const D_0038945C[];
    SceneTitle.h: func_002A6F90) */
 
 //@ func_001EE000 0x1ee000
-void func_001EE000(void)
+static void func_001EE000(void)
 {
     u64 *s;
 

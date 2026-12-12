@@ -332,7 +332,7 @@ static void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
     }
 
 //@ func_002A9CB0 0x2a9cb0
-void func_002A9CB0(void)
+static void func_002A9CB0(void)
 {
     CsWork *const w = &W;
     u8 a;
@@ -427,7 +427,7 @@ void func_002A9CB0(void)
 #define CS_DRAW(i) func_002A76E0(i, r, c, 1.0f, 1.0f, 0, 2)
 
 //@ func_002AA470 0x2aa470
-void func_002AA470(void)
+static void func_002AA470(void)
 {
     CsWork *const w = &W;
     s16 r[4];

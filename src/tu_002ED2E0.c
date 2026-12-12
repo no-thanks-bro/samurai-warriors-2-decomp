@@ -218,7 +218,7 @@ void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alp
 static void func_002EF6A0(u64 *p, int x, int y, int z, int w, int h, u8 *col, int a, int c);
 static void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, int h, T2EDEnt *e, int sel,
                    int k);
-void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDRec *r, int sel, int k);
+static void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDRec *r, int sel, int k);
 void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k, int m);
 
 /* GS sprite coordinates (as tu_002F9D10's T2F9_PX / PY / SY) */
@@ -240,7 +240,7 @@ static void func_002EE250(CpBuf *b, int x, int y, int w, int h, u8 a, int c) {
 INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002EE2A0);
 
 //@ func_002EEA30 0x2EEA30
-void func_002EEA30(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int c) {
+static void func_002EEA30(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k, int c) {
     void *img = CP_IMG(b, 10);
     u64 tex = func_00104F90(img, 0x1D00, 0x3FFC, k);
     u64 *p[9];
@@ -264,7 +264,7 @@ void func_002EEA30(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int k
 /* a message box: the text laid out by the caller (func_001475B0), its box (func_002EEA30)
    above y, the text drawn in it with the font state set to 6 and back to 5 */
 //@ func_002EEBE0 0x2EEBE0
-void func_002EEBE0(CpBuf *b, void *msg, int x, int y, int z, int alpha, int k) {
+static void func_002EEBE0(CpBuf *b, void *msg, int x, int y, int z, int alpha, int k) {
     int w;
     int h;
     int ty;
@@ -338,7 +338,7 @@ void func_002EEE00(CpBuf *b, int m, int pl) {
 /* a 3-part bar of one image in three sprite packets (p, p + 10, p + 20): the ends 0x18 wide,
    the middle w - 0x30; w and the scaled h clamped at 0 (tu_002F9D10's T2F9_BAR3) */
 //@ func_002EF1D0 0x2EF1D0
-void func_002EF1D0(u64 *p, int x, int y, int z, int w, int h, int alpha) {
+static void func_002EF1D0(u64 *p, int x, int y, int z, int w, int h, int alpha) {
     int sy = y * 640 / 480 * 448 / 512;
     int cw;
     int x2;
@@ -465,7 +465,7 @@ static void func_002EFD10(CpBuf *b, int x, int y, int z, int w, int h, u8 *col, 
 
 /* one slot of the item grid (func_002F1920's rows) */
 //@ func_002EFE30 0x2EFE30
-void func_002EFE30(CpBuf *b, int a1, T2EDItem *e, int x, int y, int w, int h, int sel, int k) {
+static void func_002EFE30(CpBuf *b, int a1, T2EDItem *e, int x, int y, int w, int h, int sel, int k) {
     char s[16];
     int lv = T2ED_R8->r[e->id].b[5];
     int d;
@@ -517,7 +517,7 @@ void func_002EFE30(CpBuf *b, int a1, T2EDItem *e, int x, int y, int w, int h, in
 /* one row of a player's record list (func_002F1E40): picture, name, price; dimmed when the
    money is short or the price is 0, marked when the record's rank (id % 4) is 3 */
 //@ func_002F01B0 0x2F01B0
-void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDRec *r, int sel, int k) {
+static void func_002F01B0(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDRec *r, int sel, int k) {
     u8 c[4];
     char s[12];
     int d;
@@ -658,7 +658,7 @@ static void func_002F07D0(CpBuf *b, CpBuf *b2, void *c2, int x, int y, int w, in
 }
 
 //@ func_002F0C10 0x2F0C10
-void func_002F0C10(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDEnt *e, int sel, int k) {
+static void func_002F0C10(CpBuf *b, CpBuf *b2, int x, int y, int w, int h, T2EDEnt *e, int sel, int k) {
     u8 c[4];
     char s[12];
     int d;

@@ -159,16 +159,16 @@ f32 func_0018C890(XY8 *a, XY8 *b);              /* tu_0018C480.c (V2 *): distanc
 int func_0018D8E0(StageHdr *h, TuRay *q);       /* Field.c (asm) */
 int func_0018F8A0(StageHdr *h, FldQ *q);        /* Field.c */
 
-f32 func_00239460(XY8 *a, XY8 *b);
+static f32 func_00239460(XY8 *a, XY8 *b);
 /* this unit, still asm */
 TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
 void func_00236C40(TuSet *s, XY8 *to);
 static void func_00236D20(TuPath *p, TuLink *l);
 int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
 static int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (global: called by func_002391A0) */
-int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
+static int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
 void func_00238780(StageHdr *h, int idx);
-int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
+static int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
 static int func_002394F0(StageHdr *h, u8 *e, TuSel *sel, TuStep *out);
 
@@ -562,7 +562,7 @@ static int func_00237A90(TuPath *p, TuRoute *r)
    a for / while puts `i = 0` into the guard's delay slot (2 insns short); the bounds as
    `n > 4` / `i > 0x80` give the original's `sltiu at` (batch 115) */
 //@ func_00237EE0 0x237ee0
-int func_00237EE0(TuPath *p, TuRoute *r)
+static int func_00237EE0(TuPath *p, TuRoute *r)
 {
     u32 n = 0;
     int found = 0;
@@ -768,7 +768,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238A50);
 /* plan route r from .. to: straight when the goal is visible, else through the entries of one
    cell, of two neighbour cells (test k of func_0018F590) or of the start cell for test k */
 //@ func_00238E80 0x238E80
-int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to)
+static int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to)
 {
     u8 cs[2]; u8 ct[2]; int kk; u16 res[2]; u16 tc;
     FldQ fq;
@@ -826,7 +826,7 @@ int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to)
 INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002391A0);
 
 //@ func_00239460 0x239460
-f32 func_00239460(XY8 *a, XY8 *b) {
+static f32 func_00239460(XY8 *a, XY8 *b) {
     XY8 c = *a;
     Vec vb;
     Vec va;

@@ -62,11 +62,11 @@ u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
 /* ---- this unit ---- */
 
 void func_00342260(int side, QVec *out);
-void func_003423D0(void);
-void func_00342A70(int k);
+static void func_003423D0(void);
+static void func_00342A70(int k);
 static void func_00342A80(void);
-void func_00342A90(void);
-void func_00342FA0(void);
+static void func_00342A90(void);
+static void func_00342FA0(void);
 /* func_00343150 / 31D0 / 3290 / 33F0 (batch 179) and func_00343410 / 34B0 / 3530 / 35A0 /
    3660: include/tu_00342260.h */
 
@@ -140,7 +140,7 @@ void func_00342260(int side, QVec *out) {
    down; j, vq, tp, p, k declared in that order give their registers; `p += 12` in both
    branches of the ADC store (batch 173) */
 //@ func_003423D0 0x3423D0
-void func_003423D0(void) {
+static void func_003423D0(void) {
     QVec c;
     QVec d;
     QVec m[4];
@@ -251,7 +251,7 @@ void func_003423D0(void) {
 }
 
 //@ func_00342A70 0x342A70
-void func_00342A70(int k) {
+static void func_00342A70(int k) {
     D_0039C2F0 = k;
 }
 
@@ -263,7 +263,7 @@ static void func_00342A80(void) {
 /* the layer without the z test: z writes masked, three sprite passes (func_00343290) around
    func_003423D0 drawn into the work frame (func_00343150 / func_003431D0), z writes back on */
 //@ func_00342A90 0x342A90
-void func_00342A90(void) {
+static void func_00342A90(void) {
     u64 *q;
     PKTDMA(0x10000004, 0);
     PKT32(0x13000000);
@@ -347,7 +347,7 @@ void func_00342A90(void) {
 
 /* the layer with the z buffer: alpha / TEX0 / z test set, func_003423D0, then restored */
 //@ func_00342FA0 0x342FA0
-void func_00342FA0(void) {
+static void func_00342FA0(void) {
     u64 *q;
     PKTDMA(0x10000005, 0);
     PKT32(0x13000000);

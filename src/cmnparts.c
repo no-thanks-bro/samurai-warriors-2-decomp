@@ -106,7 +106,7 @@ extern CpOfs D_00363670[8]; /* outline offsets (func_001B0C70) */
    first store is written to the global directly
    (through w it uses the base register), the loop reads w->buf. */
 //@ func_001AE940 0x1ae940
-void func_001AE940(void) {
+static void func_001AE940(void) {
     CpTex *w = &D_004E2FE0.tex;
     CpBuf *p;
     int i;
@@ -429,7 +429,7 @@ void func_001B2840(CpBuf *p, int i) {
 }
 
 //@ func_001B29D0 0x1b29d0
-void func_001B29D0(CpWork *w, CpBuf *p, int i) {
+static void func_001B29D0(CpWork *w, CpBuf *p, int i) {
     int ww;
     int hh;
     if ((int)w->f8D < 0) {

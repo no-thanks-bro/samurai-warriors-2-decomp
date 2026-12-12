@@ -103,17 +103,17 @@ int func_0034FA70(int k, u8 cur);
 void func_00318330(void *p);        /* StateConfig.c has the same declaration */
 
 /* this unit */
-void func_001EE660(int k);
-void func_001EE6F0(void);
+static void func_001EE660(int k);
+static void func_001EE6F0(void);
 static int func_001EE980(TrList *l);
-void func_001EEB30(void);
+static void func_001EEB30(void);
 void func_001EED10(void);
 static void func_001EF3D0(void);
-void func_001EF4C0(void);
+static void func_001EF4C0(void);
 static void func_001EF8F0(void);
 static void func_001EF990(void);
 static void func_001EFBD0(void);
-void func_001EFE30(void);
+static void func_001EFE30(void);
 static void func_001F0060(TrList *l);
 
 /* ---- helpers ---- */
@@ -165,7 +165,7 @@ static inline void mode_step(void) {
 
 /* request page k */
 //@ func_001EE660 0x1ee660
-void func_001EE660(int k)
+static void func_001EE660(int k)
 {
     W.f100 = k;
     W.f104 = 4;
@@ -191,7 +191,7 @@ void func_001EE660(int k)
 
 /* switch to the requested page */
 //@ func_001EE6F0 0x1ee6f0
-void func_001EE6F0(void)
+static void func_001EE6F0(void)
 {
     func_0030C0C0();
     func_0030C100();
@@ -316,7 +316,7 @@ static int func_001EE980(TrList *l)
 
 /* page 0: the menu */
 //@ func_001EEB30 0x1eeb30
-void func_001EEB30(void)
+static void func_001EEB30(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -365,7 +365,7 @@ static void func_001EF3D0(void)
    The redundant `if (W.f127)` in the 0x4000 arm is the original's (`beqz a0` on the byte
    loaded at the top) */
 //@ func_001EF4C0 0x1ef4c0
-void func_001EF4C0(void)
+static void func_001EF4C0(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -524,7 +524,7 @@ static void func_001EFBD0(void)
 
 /* page 6: a grid of 3 columns */
 //@ func_001EFE30 0x1efe30
-void func_001EFE30(void)
+static void func_001EFE30(void)
 {
     int t = pad_trig();
     int r = pad_rep();
@@ -575,7 +575,7 @@ static void func_001F0060(TrList *l)
 
 /* init */
 //@ func_001F0120 0x1f0120
-void func_001F0120(void)
+static void func_001F0120(void)
 {
     int i;
     int j;
@@ -620,7 +620,7 @@ void func_001F0120(void)
 
 /* exit */
 //@ func_001F0410 0x1f0410
-void func_001F0410(void)
+static void func_001F0410(void)
 {
     func_0031DD50();
     func_00102E90(W.f0E8);
@@ -635,7 +635,7 @@ void func_001F0410(void)
 
 /* update */
 //@ func_001F0490 0x1f0490
-int func_001F0490(void)
+static int func_001F0490(void)
 {
     switch (W.f104) {
     case 0:
@@ -688,13 +688,13 @@ int func_001F0490(void)
 }
 
 //@ func_001F06A0 0x1f06a0
-void func_001F06A0(void)
+static void func_001F06A0(void)
 {
 }
 
 /* draw */
 //@ func_001F06B0 0x1f06b0
-void func_001F06B0(void)
+static void func_001F06B0(void)
 {
     func_002A6F90();
     func_0034E760(W.f0DC);

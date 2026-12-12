@@ -72,7 +72,7 @@ int func_0018F590(StageHdr *h, FldQ *q, s8 *to, int a3);
 int func_0018F8A0(StageHdr *h, FldQ *q);
 static int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
 void func_0018FCA0(u8 *c, int j);
-void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
+static void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
 static void func_001905D0(int a0);
 
 /* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) [I] */
@@ -94,7 +94,7 @@ static inline int stg_dd(void)
 }
 
 //@ func_0018C930 0x18c930
-void func_0018C930(void *a, int idx)
+static void func_0018C930(void *a, int idx)
 {
     void *buf = func_001026A0(1, idx, NULL, 1, 0, 0, D_003775C0, 0x133);
     func_0018CF00(a, buf, func_00102650(1, idx));
@@ -212,7 +212,7 @@ typedef struct { int f0; s8 f4; s8 f5; u8 f6; u8 pad7; f32 f8; f32 fC; } FldEnt;
 typedef struct { u8 pad[0x70]; FldEnt e[3]; u8 padA0[0xF8 - 0xA0]; u8 fF8; } FldHdrE;
 typedef struct { u8 pad[8]; u16 *tbl[2]; } FldHdrT;
 static void func_0018D4E0(StageHdr *h);
-void func_0018DD90(StageHdr *h);
+static void func_0018DD90(StageHdr *h);
 void func_00238470(StageHdr *h);                        /* tu_00236970 (asm) */
 void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 (parked) */
 
@@ -362,7 +362,7 @@ void func_0018D520(StageHdr *h)
 }
 
 //@ func_0018D560 0x18d560
-int func_0018D560(StageHdr *h, Key18D480 *k, int *out)
+static int func_0018D560(StageHdr *h, Key18D480 *k, int *out)
 {
     u32 hv = func_0018D3F0(k);
     u8 idx = ((u8 *)h->f104)[hv % 0x57];
@@ -397,7 +397,7 @@ int func_0018D560(StageHdr *h, Key18D480 *k, int *out)
 }
 
 //@ func_0018D6C0 0x18d6c0
-void func_0018D6C0(StageHdr *h, Key18D480 *k, int r)
+static void func_0018D6C0(StageHdr *h, Key18D480 *k, int r)
 {
     u8 idx = h->f108;
     FldNode *base = h->f100;
@@ -439,7 +439,7 @@ INCLUDE_ASM("asm/nonmatchings/Field", func_0018D8E0);
 /* the FldJ counter keeps the inner loop's unfolded guard (slti at, s0(=0), 2); the outer guard
    is folded in the original (blez f54), as MWCC folds it for a plain for (batch 90) */
 //@ func_0018DD90 0x18dd90
-void func_0018DD90(StageHdr *h)
+static void func_0018DD90(StageHdr *h)
 {
     u8 i;
     FldJ j;
@@ -611,7 +611,7 @@ static void func_0018DE30(StageHdr *h, void *rec, int j)
 /* Batch 139 (batch 138's const sweep): matched once D_003775D0 / D_0037C440 are declared const -
    MWCC schedules a load from a const object above the prologue's register saves (95.3% before). */
 //@ func_0018E410 0x18e410
-void func_0018E410(StageHdr *h, u8 b, u8 c, int t)
+static void func_0018E410(StageHdr *h, u8 b, u8 c, int t)
 {
     FldJ j;
     u16 w = D_003775D0[t];
@@ -1042,7 +1042,7 @@ void func_0018FCA0(u8 *c, int j)
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018FF00);
 
 //@ func_00190220 0x190220
-void func_00190220(u8 *c, int dir, QVec *out, f32 *d)
+static void func_00190220(u8 *c, int dir, QVec *out, f32 *d)
 {
     StageHdr *h = D_0039C4E8;
     u8 n[2];

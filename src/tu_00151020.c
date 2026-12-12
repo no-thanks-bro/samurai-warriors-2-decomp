@@ -638,7 +638,7 @@ int func_001523B0(Chara *o, Vec *v) {
 }
 
 //@ func_00152480 0x152480
-int func_00152480(Chara *o, HitPrm *p, u8 k, Vec *v) {
+static int func_00152480(Chara *o, HitPrm *p, u8 k, Vec *v) {
     Mov *mv = &o->m;
     u16 id = p->f0C;
     Mot20 *e = &o->f110->f08[id];
@@ -1566,7 +1566,7 @@ inline void cmp_set(int side, int x, int y, int b, int c) {
 }
 
 //@ func_00157C70 0x157c70
-int func_00157C70(Chara *o, int *a, int *b) {
+static int func_00157C70(Chara *o, int *a, int *b) {
     Mov *mv = &o->m;
     Act *act;
     Atk *t;
@@ -2223,7 +2223,7 @@ int func_0015E9D0(int *out, int id) {
 #pragma push
 #pragma opt_rebuildconditionals off
 //@ func_0015EA30 0x15ea30
-int func_0015EA30(int k) {
+static int func_0015EA30(int k) {
     u32 r;
     switch (k) {
     case 0:

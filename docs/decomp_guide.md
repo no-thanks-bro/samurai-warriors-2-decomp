@@ -5223,6 +5223,18 @@ docs/notes/batch174.md and batch173.md)**
   ours leaves a `nop`. `#pragma opt_returnloopdepthinstatementvalue on` (function-level; the only
   sweep setting that moves it) fills both such slots but drops the `nop` the original keeps
   before another loop's test label - see the parked file.
+- *A static callee changes the caller's registers* (batch 179): MWCC knows which caller-saved
+  registers a static function defined earlier in the file uses, so the code after a call to it
+  may pick another temporary (tu_001DEA00 func_001DF190: v1 instead of v0 after the call to
+  func_001DEA00 - 88.6% -> MATCH by the `static` alone). The other way round too: func_001F9580
+  static breaks its caller func_001F9680 (tu_001F6F20), func_00343B00 static breaks
+  func_00343BA0 (RelayCamera). So: run `tools/static_scan.py` before working a unit, and when a
+  parked diff is a temporary register right after a call, check the callee's linkage first.
+- *Two values whose s-registers are swapped and nothing else* (k in t0 against the result
+  local, tu_00161620 func_00161920): `#pragma push` / `#pragma opt_returnloopdepthinstatementvalue
+  on` / ... / `#pragma pop` around the function swapped them (no spelling did); with it the
+  epilogue's f20 restore moved one slot, fixed by one `return` at the end instead of an early
+  `return` (the epilogue then a block of its own).
 
 ## 7. VU0 functions: `include/vu0.h`
 

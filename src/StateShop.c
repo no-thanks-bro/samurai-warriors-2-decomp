@@ -303,15 +303,15 @@ void func_001B69A0(int u);
 void func_002DEA60(int p);
 void func_002DF380(int p);
 void func_002DF5C0(int p);
-void func_002E04D0(int p);
-void func_002E0BD0(void);
-void func_002E1BE0(int p);
-void func_002E2310(int p);
-void func_002E2980(void);
+static void func_002E04D0(int p);
+static void func_002E0BD0(void);
+static void func_002E1BE0(int p);
+static void func_002E2310(int p);
+static void func_002E2980(void);
 void func_002E18F0(void);       /* parked (nonmatching/StateShop/) */
 void func_002E3720(void);       /* parked (nonmatching/StateShop/) */
-int func_002E3A40(int p);
-int func_002E3ED0(int p);
+static int func_002E3A40(int p);
+static int func_002E3ED0(int p);
 /* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
 /* func_002E60D0: StateShop.h (batch 77) */
 
@@ -736,7 +736,7 @@ static void func_002DE4B0(void) {
 }
 
 //@ func_002DE4C0 0x2DE4C0
-void func_002DE4C0(void) {
+static void func_002DE4C0(void) {
     switch (D_0039C74C) {
     case 0:
     case 1:
@@ -812,7 +812,7 @@ static void func_002DE5C0(int m) {
 }
 
 //@ func_002DE620 0x2DE620
-void func_002DE620(void) {
+static void func_002DE620(void) {
     func_0030C0C0();
     func_0030C100();
     switch (D.f770) {
@@ -928,7 +928,7 @@ void func_002DE620(void) {
 }
 
 //@ func_002DEA30 0x2DEA30
-void func_002DEA30(ShopItem *a, ShopItem *b) {
+static void func_002DEA30(ShopItem *a, ShopItem *b) {
     a->id = b->id;
     a->price = b->price;
     a->f8 = b->f8;
@@ -1019,7 +1019,7 @@ static void func_002DFEB0(int p) {
    categories) into v[k + 8]. Declaration order best, c, t, j first (24 orders tried: the
    s-registers of best / c / t / j) */
 //@ func_002DFF40 0x2DFF40
-void func_002DFF40(ShopRec19 *r, u8 k, int id)
+static void func_002DFF40(ShopRec19 *r, u8 k, int id)
 {
     int best;
     int c;
@@ -1096,7 +1096,7 @@ static inline void shop_cp(ShopRec19 *d, ShopRec19 *s) {
    in the original; `D_004E0BF8[0] =` keeps it in a register, 95.5%). The pads through pad_trig /
    pad_rep and pad1_trig / pad1_rep inside the p arms, declaration order k, trig, rep, u, s */
 //@ func_002E04D0 0x2E04D0
-void func_002E04D0(int p)
+static void func_002E04D0(int p)
 {
     int k;
     int trig;
@@ -1191,7 +1191,7 @@ typedef struct { u8 pad[0x1D06]; ShopDef2 r[1]; } ShopTbl2;
 #define SHOP_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
 #define SH_FOUND(id) for (k = 0, found = 0; k < 3; k++) { if (D.a62C[k] == (id)) { found = 1; } }
 //@ func_002E0BD0 0x2e0bd0
-void func_002E0BD0(void)
+static void func_002E0BD0(void)
 {
     int list[3][2];
     int cnt[3];
@@ -1370,7 +1370,7 @@ INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E18F0);
    under the cursor, 0x20 to state 0xC, rep 0x1000 / 0x4000 move the cursor. The id 0x10 test
    reads through `ShopEnt *const e` (a2, set at entry; declared after u), the rest through D */
 //@ func_002E1BE0 0x2E1BE0
-void func_002E1BE0(int p)
+static void func_002E1BE0(int p)
 {
     int u = 5;
     ShopEnt *const e = D.e280;
@@ -1496,7 +1496,7 @@ static void func_002E2110(int p) {
    then the or - the original's operand order and registers; every single-definition spelling
    gives a62C's register to the result, 98.3%) */
 //@ func_002E2310 0x2E2310
-void func_002E2310(int p)
+static void func_002E2310(int p)
 {
     int u = 5;
     int k;
@@ -1627,7 +1627,7 @@ void func_002E2310(int p)
    searches, `f = 0;` before `for (q = 0; ...)`; `a = 0;` before the switch and `case 0: a = 0;`;
    `list[row][cnt[row]] = id; cnt[row]++;` for the specials. */
 //@ func_002E2980 0x2e2980
-void func_002E2980(void)
+static void func_002E2980(void)
 {
     int cnt[11];
     int list[11][7];
@@ -1837,7 +1837,7 @@ void func_002E2980(void)
 }
 
 //@ func_002E35F0 0x2E35F0
-void func_002E35F0(void) {
+static void func_002E35F0(void) {
     int i;
     ShopEnt *e = D.e2E0;
     for (i = 0; i < D.n7AB; i++, e++) {
@@ -1874,7 +1874,7 @@ INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E3720);
    `return 0;` (the n628 arm falls into it, the `return 1;` goes to the epilogue). m = the
    visible rows, declared last and passed as u8 */
 //@ func_002E3A40 0x2E3A40
-int func_002E3A40(int p)
+static int func_002E3A40(int p)
 {
     int n = D.n7AB;
     int u = 5;
@@ -1965,7 +1965,7 @@ int func_002E3A40(int p)
    first arm into the final return block it takes that block's delay-slot fill, and the later
    `b` stay unfilled, as in the original (with its own return the 0x40 arm took the fill) */
 //@ func_002E3ED0 0x2E3ED0
-int func_002E3ED0(int p)
+static int func_002E3ED0(int p)
 {
     int u = 5;
     int k;
@@ -2200,7 +2200,7 @@ static void func_002E49C0(int p) {
 }
 
 //@ func_002E4DE0 0x2E4DE0
-int func_002E4DE0(int p) {
+static int func_002E4DE0(int p) {
     int trig;
     int rep;
     if (p == 0) {
@@ -2256,7 +2256,7 @@ int func_002E4DE0(int p) {
 }
 
 //@ func_002E5200 0x2e5200
-void func_002E5200(void) {
+static void func_002E5200(void) {
     D.f77C = D_0039C894.prev;
     D.f780 = 0;
     D.f78C = func_001026A0(1, 0x2F, 0, 1, 0, 0, "StateShop.c", 0xB3A);
@@ -2319,7 +2319,7 @@ void func_002E5200(void) {
 }
 
 //@ func_002E5620 0x2E5620
-void func_002E5620(void) {
+static void func_002E5620(void) {
     if (func_00244080()) {
         func_002445C0();
     }
@@ -2362,7 +2362,7 @@ static void func_002E5690(void) {
 }
 
 //@ func_002E57C0 0x2e57c0
-int func_002E57C0(void) {
+static int func_002E57C0(void) {
     int t0 = pad_trig();
     int t1 = pad1_trig();
     if (func_00102930(0) == 0) {

@@ -206,12 +206,12 @@ void func_002191D0(int k, int on, int b);
 static void func_0021A460(int k, int on);
 static void func_0021B180(int k);
 static void func_0021B220(int k);
-void func_0021B470(int k);
+static void func_0021B470(int k);
 static void func_0021BF60(int k);
 static void func_0021C3B0(int st);
-void func_0021C720(int k, int st);
+static void func_0021C720(int k, int st);
 void func_0021CC70(int k, f32 dt);
-void func_0021DAA0(int k);
+static void func_0021DAA0(int k);
 
 /* ---- helpers ---- */
 
@@ -658,7 +658,7 @@ static void func_0021B220(int k) {
    computed before the loop they came out in the wrong place (85.8%). The scissor of fB470[3]
    goes through a local `v` (the pointer taken after the two calls) (batch 95, 7 runs) */
 //@ func_0021B470 0x21b470
-void func_0021B470(int k) {
+static void func_0021B470(int k) {
     MnMap *m = &MN[k];
     int i, j, n;
     int y;
@@ -907,7 +907,7 @@ static inline Info64 *mn_info(int st) {
 }
 
 //@ func_0021C720 0x21C720
-void func_0021C720(int k, int st) {
+static void func_0021C720(int k, int st) {
     MnMap *m = &MN[k];
     MnFlags *f;
     MnFlags *g;
@@ -1023,7 +1023,7 @@ void func_0021DA50(f32 dt) {
 }
 
 //@ func_0021DAA0 0x21DAA0
-void func_0021DAA0(int k) {
+static void func_0021DAA0(int k) {
     MnMap *m = &MN[k];
     MnBuf *p = m->buf[SPR(int, 0x150)];
     int i;

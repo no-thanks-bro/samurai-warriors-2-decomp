@@ -300,7 +300,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025D030);
 /* how free the view from a to b is: 1..32 at random, +100000 when the ray hits, +100000
    when the ground on the way rises more than 50 above a's; returned as -1 - that */
 //@ func_0025D2A0 0x25d2a0
-u32 func_0025D2A0(QVec *a, QVec *b) {
+static u32 func_0025D2A0(QVec *a, QVec *b) {
     u32 r;
     f32 h0, m, h;
     T25CRay ray;
@@ -500,7 +500,7 @@ static inline T25CKey *t25c_key(T25CScene *s, int base, u32 k, int ofs) {
 
 /* the freest of the three camera keys (3 = none is free) */
 //@ func_0025DD20 0x25dd20
-u32 func_0025DD20(T25CScene *s) {
+static u32 func_0025DD20(T25CScene *s) {
     T25CCam cam;
     u32 best;       /* declared before c: c in s2, i in s3 */
     u32 bv;

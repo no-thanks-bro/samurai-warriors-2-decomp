@@ -744,7 +744,7 @@ void *func_001FDAA0(o)
 }
 
 //@ func_001FDC90 0x1fdc90
-int func_001FDC90(Obj70 *o) {
+static int func_001FDC90(Obj70 *o) {
     if (func_00208260(o->f54)) {
         u8 r = func_002081B0(o->f54, 10);
         if (r == 0x1C) {
@@ -768,7 +768,7 @@ int func_001FDC90(Obj70 *o) {
 }
 
 //@ func_001FDD60 0x1fdd60
-void func_001FDD60(Obj70 *o, int flag, int x, int y, u8 dir) {
+static void func_001FDD60(Obj70 *o, int flag, int x, int y, u8 dir) {
     u8 r = func_002081B0(o->f54, 3);
     u8 d;
     if (r == 0xFF) {

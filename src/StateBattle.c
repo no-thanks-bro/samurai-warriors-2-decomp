@@ -136,9 +136,9 @@ void func_0031DFC0(int a);      /* (asm; batch 65) */
 void func_001014A0(int a);      /* tu_00100DE0_gs_dma (asm; batch 65) */
 
 /* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
-void func_001D8B50(f32 t);
+static void func_001D8B50(f32 t);
 int func_001D9530(f32 dt);
-void func_001D92C0(void);
+static void func_001D92C0(void);
 static void func_001DA460(void);
 static void func_001DA510(void);
 static void func_001DA680(int a, int b);
@@ -303,7 +303,7 @@ static void func_001D8970(f32 dt) {
 }
 
 //@ func_001D8A10 0x1D8A10
-void func_001D8A10(void) {
+static void func_001D8A10(void) {
     int id;
     if (func_001FA4E0()) {
         D_0039C4C4 = 0x14;
@@ -390,7 +390,7 @@ static inline int btl_inv(int k)
 }
 
 //@ func_001D8B50 0x1d8b50
-void func_001D8B50(f32 t)
+static void func_001D8B50(f32 t)
 {
     int i;
     for (i = 0; i < 2; i++) {
@@ -496,7 +496,7 @@ void func_001D9150(void) {
 }
 
 //@ func_001D92C0 0x1D92C0
-void func_001D92C0(void) {
+static void func_001D92C0(void) {
     if (W.f4) {
         func_00102E90(W.f4);
         W.f4 = 0;
@@ -556,7 +556,7 @@ void func_001D9300(f32 dt) {
 INCLUDE_ASM("asm/nonmatchings/StateBattle", func_001D9530);
 
 //@ func_001D9880 0x1D9880
-int func_001D9880(void) {
+static int func_001D9880(void) {
     u32 f = D_004E2F70[0];
     if (f & 0x20000000) {
         W.f2 = 300;
@@ -675,7 +675,7 @@ static int func_001D9DE0(void) {
 }
 
 //@ func_001DA050 0x1DA050
-int func_001DA050(f32 dt) {
+static int func_001DA050(f32 dt) {
     switch (W.f0) {
     case 6:
         if (!ready_4E5BCE()) {

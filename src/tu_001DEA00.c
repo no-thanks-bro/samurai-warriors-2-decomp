@@ -218,12 +218,12 @@ void func_001E6390(TdeScr *s, u16 k, void *p);
 void func_001DF190(TdeScr *s, f32 dt);
 QVec *func_001DF460(int c);
 static void func_001E0FB0(void);
-void func_001E2180(TdeScr *s);
+static void func_001E2180(TdeScr *s);
 static void func_001E21C0(TdeScr *s);
-void func_001E21E0(TdeScr *s, TdeEv *e);
-void func_001E2590(TdeScr *s, u8 *b);
-void func_001E2600(TdeScr *s);
-void func_001E2D50(TdeScr *s);
+static void func_001E21E0(TdeScr *s, TdeEv *e);
+static void func_001E2590(TdeScr *s, u8 *b);
+static void func_001E2600(TdeScr *s);
+static void func_001E2D50(TdeScr *s);
 static void func_001E2F30(TdeScr *s);
 static void func_001E2F50(TdeScr *s);
 
@@ -327,7 +327,7 @@ static inline void tde_res_set(int k, void *v) {
 
 /* turn the camera's eye and at by the script angle and move them to the script position */
 //@ func_001DEA00 0x1DEA00
-void func_001DEA00(TdeScr *s) {
+static void func_001DEA00(TdeScr *s) {
     QVec m[4];
     TdeCam *c;
     vu0UnitMatrix(m);
@@ -436,8 +436,46 @@ void func_001DF0C0(TdeScr *s) {
 TDE_DISPATCH(func_001DF140, D_00368EA0, 6, 5)
 
 /* the event camera of the script: key at time f44 */
-/* func_001DF190: NON-MATCHING (88.6%, v0 for v1 in the key block), best attempt in nonmatching/tu_001DEA00/func_001DF190.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001DEA00", func_001DF190);
+/* func_001DF190 (batch 144's form; it matches since batch 179 made func_001DEA00 static: the
+   key block after the func_00147D80 call then uses v1, v0 stays free - MWCC knows the
+   registers a static function defined earlier in the file leaves alone). The script's event
+   camera: s->f44 += dt; while key time f44 is inside the key list of s->f1C + 4, func_00147D80
+   fills key k into the side's camera (fov scaled by 224 / 160 unless flag 4), then
+   func_001DEA00 turns and moves it; unless flag 0x20 the eye goes to the side's QVec
+   (func_001DF460). */
+//@ func_001DF190 0x1df190
+void func_001DF190(TdeScr *s, f32 dt) {
+    TdeCam *c;
+    c = TDE_CAM;
+    s->f44 += dt;
+    if (s->f1C != NULL) {
+        TdeEvCam e;
+        TdeKey k;
+        e.keys = (TdeKeys *)(s->f1C + 4);
+        if (s->f44 < (f32)(e.keys->n - 1)) {
+            func_00147D80(&e, &k, s->f44);
+            c->eye.x = k.eye[0];
+            c->eye.y = k.eye[1];
+            c->eye.z = k.eye[2];
+            c->eye.w = 1.0f;
+            c->at.x = k.at[0];
+            c->at.y = k.at[1];
+            c->at.z = k.at[2];
+            c->at.w = 1.0f;
+            if (!(s->f00 & 4)) {
+                c->f224 = 224.0f * k.fov / 160.0f;
+            } else {
+                c->f224 = k.fov;
+            }
+            c->f220 = k.roll;
+            func_001DEA00(s);
+        }
+    }
+    if (!(s->f00 & 0x20)) {
+        c = TDE_CAM;
+        vu0CopyVector(func_001DF460(D_0039C5C0), &c->eye);
+    }
+}
 
 //@ func_001DF2F0 0x1DF2F0
 static void func_001DF2F0(TdeScr *s) {
@@ -480,7 +518,7 @@ QVec *func_001DF460(int c) {
 }
 
 //@ func_001DF480 0x1DF480
-void func_001DF480(void) {
+static void func_001DF480(void) {
     D_0039C5B8[D_0039C5C0] = (TdeFx *)func_00217780(0x300);
 }
 
@@ -576,7 +614,7 @@ static void func_001DF640(void) {
    second step through a block-local pointer: its addresses come off the hoisted base), kind 2
    follows its model's position */
 //@ func_001DF6F0 0x1DF6F0
-void func_001DF6F0(TdeScr *s, f32 dt) {
+static void func_001DF6F0(TdeScr *s, f32 dt) {
     QVec v;
     int i;
     for (i = 0; i < 16; i++) {
@@ -1350,7 +1388,7 @@ void func_001E2010(TdeScr *s) {
 /* run the current command: its class handler (a class-8 command runs whatever the last
    condition said) */
 //@ func_001E2020 0x1E2020
-void func_001E2020(TdeScr *s) {
+static void func_001E2020(TdeScr *s) {
     if (s->f51 || s->f08[4] == 8) {
         int op = s->f08[4];
         if (op < 9) {
@@ -1372,7 +1410,7 @@ TDE_DISPATCH(func_001E20E0, D_00369018, 3, 5)
 TDE_DISPATCH(func_001E2130, D_00369028, 3, 5)
 
 //@ func_001E2180 0x1E2180
-void func_001E2180(TdeScr *s) {
+static void func_001E2180(TdeScr *s) {
     func_00118BC0(s, 0x60);
     s->f18 = -1;
     s->f51 = 1;
@@ -1410,7 +1448,7 @@ static inline int tde_setup(u8 *c, int k) {
    run the set-up commands once, recording each change of s->f4C, and restart the script
    (func_001E2180, func_001E2590 with the old block) with flag 0x10 */
 //@ func_001E21E0 0x1E21E0
-void func_001E21E0(TdeScr *s, TdeEv *e) {
+static void func_001E21E0(TdeScr *s, TdeEv *e) {
     u8 *b = s->f04;
     int i;
     func_00118BC0(e, 0x174);
@@ -1460,7 +1498,7 @@ void func_001E21E0(TdeScr *s, TdeEv *e) {
 }
 
 //@ func_001E2590 0x1E2590
-void func_001E2590(TdeScr *s, u8 *b) {
+static void func_001E2590(TdeScr *s, u8 *b) {
     if (b != NULL) {
         s->f04 = b;
         s->f08 = b;
@@ -1472,7 +1510,7 @@ void func_001E2590(TdeScr *s, u8 *b) {
 
 /* run the commands whose time has come */
 //@ func_001E2600 0x1E2600
-void func_001E2600(TdeScr *s) {
+static void func_001E2600(TdeScr *s) {
     while (s->f08[4] != 0xFF) {
         if (tde_wait(s->f08) && s->f40 < func_001DE990(s->f08)) {
             return;
@@ -1584,7 +1622,7 @@ TDE_DISPATCH(func_001E2D00, D_00369040, 7, 5)
 
 /* the two text lines f24 / f20 */
 //@ func_001E2D50 0x1E2D50
-void func_001E2D50(TdeScr *s) {
+static void func_001E2D50(TdeScr *s) {
     char buf[0x108];
     int w;
     int h;

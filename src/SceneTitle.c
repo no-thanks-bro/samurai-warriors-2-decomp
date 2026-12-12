@@ -104,13 +104,13 @@ void func_001C54A0(void);
 void func_002EC070(void);
 
 void func_002A6680(u8 k);
-u64 func_002A7740(int i, int a);    /* the texture handle of pack image i (func_00104F90) */
+static u64 func_002A7740(int i, int a);    /* the texture handle of pack image i (func_00104F90) */
 void func_0029DE40(void);
-void func_0029E3C0(void);
+static void func_0029E3C0(void);
 void func_0029E680(void);
 void func_0029ECB0(void);
 void func_0029F470(void);
-void func_0029FB00(int x, int y, u8 alpha);
+static void func_0029FB00(int x, int y, u8 alpha);
 void func_002A1970(void);
 void func_002A7270(int y, int a, int b);    /* VU0 (asm); a1 / a2 = 0x10, 1 from func_0029E3C0 [I] */
 void *func_002A9360(StLz *p);
@@ -365,7 +365,7 @@ static void func_0029DB30(void)
 }
 
 //@ func_0029DD30 0x29dd30
-void func_0029DD30(void)
+static void func_0029DD30(void)
 {
     u8 buf[16];
 
@@ -398,7 +398,7 @@ INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029DE40);
     func_002A7550(i, r, a, 0, 1);
 
 //@ func_0029E3C0 0x29e3c0
-void func_0029E3C0(void)
+static void func_0029E3C0(void)
 {
     StWork *const w = &D_005C1860;
     u8 a;
@@ -469,7 +469,7 @@ static inline void st_time(int t, int *ms, int *sec, int *min)
 }
 
 //@ func_0029FB00 0x29fb00
-void func_0029FB00(int x, int y, u8 alpha)
+static void func_0029FB00(int x, int y, u8 alpha)
 {
     int min;
     int sec;
@@ -646,7 +646,7 @@ static inline f32 st_fmax(f32 a, f32 b)
    counts 15 frames down): from entry k (the neighbour) to i, x the short way round the 4.0
    circle; the entry that wraps (m) dips through y */
 //@ func_002A0180 0x2a0180
-void func_002A0180(f32 *out, int i)
+static void func_002A0180(f32 *out, int i)
 {
     StWork *const w = &D_005C1860;
     int n;
@@ -1559,7 +1559,7 @@ void func_002A76E0(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 }
 
 //@ func_002A7740 0x2a7740
-u64 func_002A7740(int i, int a)
+static u64 func_002A7740(int i, int a)
 {
     CpBuf *b = D_005C1830.buf;
 

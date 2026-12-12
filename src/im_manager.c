@@ -126,7 +126,7 @@ void *func_00105F20(void);
 void func_00144060(void *a, void *b, int n);
 static void func_00228140(Mgr *m);
 static void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
-void func_002281B0(Rec *r, void *src);
+static void func_002281B0(Rec *r, void *src);
 void func_001057D0(void *h, int k);
 void func_00106080(void *h);
 void func_00105FC0(void *h, int k);
@@ -134,10 +134,10 @@ u64 *func_00105270(void);
 void func_001053D0(u64 *p, int k);
 static void func_00228730(Im *m);
 static void func_00223B90(Mgr *m, int n);
-void func_00223540(Rec *r, u8 *src);
+static void func_00223540(Rec *r, u8 *src);
 static void func_00224AC0(Im *m, Rec *r, u64 **t, f32 *b);
 static void func_00225BF0(Im *m, Rec *r, void **t, f32 x);
-void func_002241A0(Im *m, Rec *r, u64 *h);
+static void func_002241A0(Im *m, Rec *r, u64 *h);
 void func_00118740(int n, ImKey *k);                        /* sort the keys */
 
 /* read one argument of the current command into dst (streams f18 / f1C, values f14) */
@@ -183,7 +183,7 @@ static void func_002234B0(int *a, int n) {
 
 /* texture of a record: reciprocal size and the used fraction of the power-of-two size */
 //@ func_00223540 0x223540
-void func_00223540(Rec *r, u8 *src) {
+static void func_00223540(Rec *r, u8 *src) {
     TexInfo *t = func_001072C0(src);
     r->fB8 = src;
     r->f90 = 1.0f / (u32)t->w;
@@ -247,7 +247,7 @@ static inline u64 im_xyz2(QVec *v, ImIVec *iv, f32 *x, f32 *y, int z) {
 
 /* the four XYZ words (p[6], p[9], p[12], p[15]) of a textured quad */
 //@ func_00223760 0x223760
-void func_00223760(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1) {
+static void func_00223760(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1) {
     ImIVec iv;
     QVec v;
     p[6] = im_xyz(&v, &iv, x0, y0, z);
@@ -367,7 +367,7 @@ INCLUDE_ASM("asm/nonmatchings/im_manager", func_00223EB0);
 
 /* draw a record as one textured quad: rectangle (func_00223EB0), XYZ / ST / RGBAQ words */
 //@ func_002241A0 0x2241a0
-void func_002241A0(Im *m, Rec *r, u64 *p) {
+static void func_002241A0(Im *m, Rec *r, u64 *p) {
     f32 s;
     f32 t;
     QVec v;
@@ -432,7 +432,7 @@ static f32 func_002246A0(f32 *b, f32 x, f32 y) {
 /* clip [x0, x1] x [y0, y1] to rectangle b and split it at the fade edges: xs[0..3] /
    ys[0..3] = clipped start, the next two edges inside (or a repeat), clipped end */
 //@ func_00224840 0x224840
-void func_00224840(f32 *b, f32 *xs, f32 *ys, f32 x0, f32 y0, f32 x1, f32 y1) {
+static void func_00224840(f32 *b, f32 *xs, f32 *ys, f32 x0, f32 y0, f32 x1, f32 y1) {
     int i;
     f32 *px;
     f32 *py;
@@ -908,7 +908,7 @@ static void func_00227BD0(Im *m, f32 dt) {
 /* record 1000 drives m->f30 (+3 per time unit in its "out" phase, max 0x7F); when it has
    ended, m->f30 = 0 and flag 1 */
 //@ func_00227CC0 0x227cc0
-void func_00227CC0(Im *m, f32 dt) {
+static void func_00227CC0(Im *m, f32 dt) {
     Rec *r = func_00223AB0(m, 1000);
     if (rec_out(m, r)) {
         m->f30 += (int)(3.0f * dt);
@@ -948,7 +948,7 @@ static void func_00228140(Mgr *m) {
 }
 
 //@ func_002281B0 0x2281b0
-void func_002281B0(Rec *r, void *src) {
+static void func_002281B0(Rec *r, void *src) {
     func_00118E30(r, src, 0x70);
     r->f4C = (r->f4C - r->f48) / r->f6C;
     r->f48 = (r->f48 - r->f44) / (r->f68 - r->f64);
