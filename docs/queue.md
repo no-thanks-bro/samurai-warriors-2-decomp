@@ -185,7 +185,7 @@ Not for this item: tu_00167600's func_00167AD0 (0x1000, untried) and func_00168A
 Commit: `tools/commit_batch.sh build 189 "<what>" staging/tu_002C2160.c`
 (add `staging/nonmatching/tu_002C2160` if it exists).
 
-### [ ] 191 | real build | promote tu_00329680, then its large functions
+### [ ] 191 | real build | promote tu_00329680, tu_001B5390 and tu_001A9210, then large functions
 
 Needs: 189 and 190 ticked.
 
@@ -212,15 +212,37 @@ Batch 190 matched 16 of the 21 small functions and parked 5 (0x32FC60 / 0x32FFA0
    getting worse; `staging/nonmatching/tu_00329680/` moves to `nonmatching/`;
    idioms into guide §6; `tools/static_scan.py` / `tools/make_static.py` for the
    unit.
-2. The unit's large functions as templates, smallest first, a twin search in `src/`
-   before each: 0x32B210 0x440 FPU, 0x32ED80 0x440 FPU, 0x32F7F0 0x470, 0x330620
-   0x4B0 VU0, 0x32E8C0 0x4C0 FPU, 0x32AD30 0x4E0 FPU, 0x32F1C0 0x630, 0x32A530
-   0x800 — leave out what batch 190 already did; 0x330AD0 0x8F0 VU0, 0x32C910
-   0xA50 VU0, 0x32D360 0xAF0 VU0 and 0x32B650 0x12C0 are for a later item.
-3. As budget allows: tu_002C2160's large functions item 189 did not reach.
+2. **Promote `staging/tu_001B5390.c` and `staging/tu_001A9210.c` (batch 192)** as
+   two new C units with `tools/promote.py`, following the promotion lists and the
+   "Unit boundary" sections of `docs/notes/batch192.md`. Decisions (main session,
+   after batch 192's report): both are units of their own with the file map's text
+   rows as they stand (tu_001B5390 0x1B5390–0x1BF8E0 is not Bullet.c's rest;
+   tu_001A9210 0x1A9210–0x1AABA0 is not tu_001AABA0.c's front). File map only (the
+   `.bss` stays extern in C): tu_001B5390's `.bss` row becomes 0x4E3090–0x4E5BE0,
+   cmnparts.c's row ends at 0x4E3090, and 0x4E5BE0–0x4FC4B4 becomes a row
+   `unknown_004E5BE0` (probably tu_001BF8E0's — no owner until someone checks) —
+   make the row changes alone first (sha1 OK, the same progress number). The
+   `.rodata` rows go to the C objects only where `tools/rodata_range.py <unit>`
+   says every user is C. types.h's func_001BF590 `void` → `int` and D_004E3090's
+   type: first the shared declaration, `tools/harness_all.py` +
+   `tools/check_parked.sh`; if any unit or parked score changes, each unit keeps
+   its own local one. `staging/nonmatching/tu_001B5390/` moves to `nonmatching/`
+   (0x1B6660 93.3%, 0x1BF3A0 91.0% — no retry); `tools/static_scan.py` /
+   `tools/make_static.py` for each unit; idioms into guide §6.
+3. One lead, at most 4 runs in all (batch 190, idiom 4): the dispatcher form
+   `int r = 0; … r = f(); break; … return r;` matched a case-0 `b; ld ra` shape the
+   guide lists as an open class — grep the parked headers for that diff (a case's
+   `b` that fills its delay slot from the target) and try the form on at most two.
+4. As budget allows, large functions as templates, smallest first, a twin search in
+   `src/` before each — tu_00329680: 0x32B210 0x440 FPU, 0x32ED80 0x440 FPU,
+   0x32F7F0 0x470, 0x330620 0x4B0 VU0; then tu_001B5390's 0x1B5E40 0x480 (not
+   started by batch 192). The rest (tu_00329680's 0x32E8C0 … 0x32B650,
+   tu_001B5390's ten above 0x500, tu_001A9210's 0x1A9DE0 0x560 / 0x1A9210 0x710,
+   what item 189 left of tu_002C2160) is for the next sitting.
 
-Commit: `tools/commit_batch.sh build 191 "<what>" staging/tu_00329680.c`
-(add `staging/nonmatching/tu_00329680` if it exists).
+Commit: `tools/commit_batch.sh build 191 "<what>" staging/tu_00329680.c staging/tu_001B5390.c staging/tu_001A9210.c`
+(add the `staging/nonmatching/<Unit>` directories that exist; commit after each
+promotion that builds, so nothing is lost if the batch is cut off).
 
 ---
 
