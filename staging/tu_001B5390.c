@@ -1,0 +1,1170 @@
+/* tu_001B5390: written from scratch in staging (batch 192, harness only). The file map's row
+   0x1B5390-0x1BF8E0 (44 functions); boundary: docs/notes/batch192.md, "Unit boundary -
+   tu_001B5390".
+
+   The message windows and the screen fade: five window slots (0 / 1 the two players' message
+   boxes, 2 a centred box, 3 the help line, 4 the side box), each a record W.e[i] (position,
+   size, the laid-out text, margins, a state byte with its timer) and one GS packet buffer per
+   slot and frame (W.a .. W.d, double-buffered on the scratchpad index SPR 0x150); slots 2..4
+   have a sub-record whose byte 1 picks the draw (func_001BEFC0). func_001BF890 is the frame
+   step: pad input / state machine (func_001B6D10), the option list D_004E5BD0
+   (func_001BF3A0), the window draws (func_001BEFC0) and the fade D_004E5BCC (func_001BF630).
+
+   Data: no data of its own in C (the .rodata row 0x377D50-0x377DD0 belongs to asm functions).
+   The .bss is the extern `T1B5Work D_004E3090` (0x4E3090-0x4E5BCC: it starts at 0x4E3090,
+   not at the file map's 0x4E3390 - notes) and D_004E5BCC (the fade), D_004E5BD0 (the option
+   list), D_004E5BD8 (a layout flag). */
+
+#include "common.h"
+#include "macros.h"         /* SPR, SCE_GS_SET_RGBAQ / UV / XYZ */
+#define D_004E3090 t1b5_D_004E3090_u8   /* types.h: u8 []; this file declares the struct */
+#define func_001BF590 t1b5_func_001BF590_void   /* types.h: void; the definition returns int */
+#include "types.h"          /* Pad68 D_0043FA00 + padn_trig / padn_rep, D_004E2F70, D_004E5BCC / 5BCE + ready_4E5BCE, D_0058DBA0, D_0058DE23, func_00120C98, func_00105A20 / 51D0 / 5510 / 55B0 / 5310 / 7040, func_001BF220 */
+#undef D_004E3090
+#undef func_001BF590
+#include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_001475B0, func_00146630, func_001471D0 */
+#include "SeManager.h"      /* func_00244890 */
+
+/* ---- types ---- */
+
+/* a textured sprite: texture header (func_00105910) + RGBAQ / UV / XYZ2 / UV / XYZ2 (MiniMap.c's
+   MnQuad) */
+typedef struct {
+    u64 hdr[4];         /* 0x00 */
+    u64 rgbaq;          /* 0x20 */
+    u64 uv0;            /* 0x28 */
+    u64 xyz0;           /* 0x30 */
+    u64 uv1;            /* 0x38 */
+    u64 xyz1;           /* 0x40 */
+    u64 pad48;
+} T1B5Quad;             /* 0x50 */
+
+/* a GIF tag (func_00105190) + one A+D pair */
+typedef struct {
+    u64 tag[2];         /* 0x00 */
+    u64 f10;            /* 0x10 data */
+    u64 f18;            /* 0x18 register */
+} T1B5Tag;              /* 0x20 */
+
+/* the packet of slots 0 / 1: a nine-part frame (texture 0x3EF4) and two quads (0x3F39) */
+typedef struct {
+    T1B5Quad q[11];
+} T1B5Win;              /* 0x370 */
+
+/* the packet of slot 3 (func_001B5E40, asm) */
+typedef struct {
+    u8 b[0x390];
+} T1B5Pk3;              /* 0x390 */
+
+/* the packet of slot 2: three untextured strips (func_001056F0), two rows of four quads
+   with a GIF tag after each */
+typedef struct {
+    u64 strip[3][12];   /* 0x000 */
+    T1B5Quad q1[4];     /* 0x120 */
+    T1B5Tag t1;         /* 0x260 */
+    T1B5Quad q2[4];     /* 0x280 */
+    T1B5Tag t2;         /* 0x3C0 */
+} T1B5Pk2;              /* 0x3E0 */
+
+/* the packet of slot 4 */
+typedef struct {
+    T1B5Quad a[2];      /* 0x000 frame (0x3EF3) */
+    T1B5Quad b[2];      /* 0x0A0 frame (0x3EF3) */
+    T1B5Quad c[2];      /* 0x140 font quads */
+    T1B5Quad e[2];      /* 0x1E0 font quads */
+    T1B5Quad f[3];      /* 0x280 (0x3F3E) */
+} T1B5Pk4;              /* 0x370 */
+
+/* the head of the sub-records of slots 2..4 */
+typedef struct {
+    u8 f0;              /* 0x0 colour of the window (func_001A9A20's last argument) */
+    u8 f1;              /* 0x1 draw kind (func_001BEFC0) */
+    u8 f2;
+    u8 f3;
+} T1B5Sub;              /* 4 */
+
+/* slot 3's sub-record */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 pad2[0x2E0 - 2];
+    int f2E0;           /* 0x2E0 */
+    int f2E4;           /* 0x2E4 */
+    s16 f2E8;           /* 0x2E8 */
+    s16 f2EA;           /* 0x2EA */
+    u8 f2EC;            /* 0x2EC */
+    u8 f2ED;            /* 0x2ED */
+    u8 f2EE;            /* 0x2EE */
+    u8 f2EF;            /* 0x2EF */
+    u8 f2F0;            /* 0x2F0 */
+    u8 pad2F1[0x300 - 0x2F1];
+} T1B5Sub3;             /* 0x300 */
+
+/* slot 4's sub-record */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 pad2[0x5C0 - 2]; /* 0x000 four cmnparts objects (CpObj, 0x170 each) */
+    s16 f5C0;           /* 0x5C0 */
+    s16 f5C2;
+    s16 f5C4;
+    s16 f5C6;
+    u16 f5C8;           /* 0x5C8 */
+    u16 f5CA;
+    u8 f5CC;            /* 0x5CC side (0 = left) */
+    u8 pad5CD[3];
+} T1B5Sub4;             /* 0x5D0 */
+
+/* a window slot (types.h's Ent128 is a view of it) */
+typedef struct {
+    int x;              /* 0x000 (-1 = centred) */
+    int y;              /* 0x004 (-1 = centred) */
+    int z;              /* 0x008 */
+    int w;              /* 0x00C (-1 = from the text) */
+    int h;              /* 0x010 (-1 = from the text) */
+    int tw;             /* 0x014 text width */
+    int th;             /* 0x018 text height */
+    u8 text[0xFF];      /* 0x01C the laid-out text */
+    u8 mt;              /* 0x11B margin top */
+    u8 mb;              /* 0x11C margin bottom */
+    u8 ml;              /* 0x11D margin left */
+    u8 mr;              /* 0x11E margin right */
+    u8 st;              /* 0x11F state (0 = off, bit 7 = hidden) */
+    u8 res;             /* 0x120 result of the frame */
+    u8 pri;             /* 0x121 */
+    u8 time;            /* 0x122 */
+    u8 lines;           /* 0x123 */
+    u8 col;             /* 0x124 text colour */
+    u8 f125;            /* 0x125 no input */
+    u8 f126;            /* 0x126 */
+    u8 pad;             /* 0x127 pad index */
+} T1B5Ent;              /* 0x128 */
+
+/* the unit's .bss block D_004E3090 */
+typedef struct {
+    T1B5Win a[2];       /* 0x0000 slots 0 / 1, per frame */
+    T1B5Pk3 b[2];       /* 0x06E0 slot 3 */
+    T1B5Pk2 c[2];       /* 0x0E00 slot 2 */
+    T1B5Pk4 d[2];       /* 0x15C0 slot 4 */
+    T1B5Sub3 s3;        /* 0x1CA0 D_004E4D30 */
+    T1B5Sub4 s4;        /* 0x1FA0 D_004E5030 */
+    T1B5Sub s2;         /* 0x2570 D_004E5600 */
+    T1B5Ent e[5];       /* 0x2574 */
+} T1B5Work;             /* 0x2B3C */
+extern T1B5Work D_004E3090;
+#define W D_004E3090
+
+/* the option list D_004E5BD0 */
+typedef struct {
+    int x;              /* 0x00 */
+    int y;              /* 0x04 */
+    u8 pad8[8];
+    u8 *s;              /* 0x10 */
+} T1B5Txt;
+typedef struct {
+    T1B5Quad *pk;       /* 0x0 */
+    u8 n;               /* 0x4 */
+    u8 pri;             /* 0x5 */
+} T1B5Spr;
+typedef struct {
+    void *a;            /* 0x0 normal */
+    void *b;            /* 0x4 selected */
+    u8 kind;            /* 0x8 0 = text (T1B5Txt), 1 = sprites (T1B5Spr) */
+} T1B5Item;             /* 0xC */
+typedef struct {
+    T1B5Item *list;     /* 0x0 */
+    u8 n;               /* 0x4 */
+    u8 sel;             /* 0x5 */
+    u8 c6;              /* 0x6 colour */
+    u8 c7;              /* 0x7 colour of the selected one */
+} T1B5Msg;              /* 0x8 */
+/* reached through a pointer (`lui; addiu` + offsets): a struct view of a byte array, as
+   ScenePreBattle.c's lists (a T1B5Msg [] folds the offsets into %lo) */
+extern u8 D_004E5BD0[];
+#define T1B5_MSG ((T1B5Msg *)D_004E5BD0)
+
+/* the fade D_004E5BCC (types.h: u8 [], D_004E5BCE = alpha; reached through a pointer) */
+typedef struct {
+    u8 mode;            /* 0 / 1 fade in / out (subtractive), 2 / 3 (additive), 4 = keep */
+    u8 b;               /* 1 draw priority */
+    u8 alpha;           /* 2 */
+    u8 step;            /* 3 */
+} T1B5Fade;
+
+extern u8 D_004E5BD8[];             /* .bss layout flag */
+extern u64 D_004E3070[];            /* .bss texture pack handle (cmnparts.c CpTex) */
+extern u64 D_004E3080[];            /* .bss third texture handle (cmnparts.c CpTex.h[2]) */
+extern void *D_0047C0A0[];          /* .bss font.c's FontState.cb */
+extern u64 D_00361E70[];            /* .data font 1 (cmnparts.c CpFont) tex */
+extern u64 D_00361E78[];            /*        second handle (-1 = none) */
+extern u16 D_00361E98[];            /*        cols */
+extern u16 D_00361E9A[];            /*        rows */
+
+/* MiniMap.c's flag byte 0x283 of the first map (bit 3: scrolling map) */
+typedef struct {
+    u8 b0 : 1;
+    u8 b1 : 1;
+    u8 b2 : 1;
+    u8 b3 : 1;
+    u8 rest : 4;
+} T1B5MnFl;
+/* MiniMap.c's MnMap, the part read here */
+typedef struct {
+    u8 pad0[0x24C];
+    f32 f24C;           /* 0x24C map height */
+} T1B5Mn;
+
+/* ---- functions of other units ---- */
+
+void func_00105910(u64 *p, u64 tex, int a);     /* texture header (MiniMap.c) */
+void func_001056F0(u64 *p);                     /* untextured strip header */
+void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
+void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (MiniMap.c) */
+int func_001474C0(u8 *s);                       /* font.c: number of lines */
+int func_00244330(void);                        /* SeManager (asm) */
+void func_001A9A20(T1B5Pk2 *p, int x, int y, int z, int w, int h, int col);   /* tu_001A9210 */
+
+/* ---- this unit ---- */
+
+void func_001B5390(int i, u8 *s, int lay);
+void func_001B5750(int i, int x, int y, int z);
+void func_001B5780(int i, int w, int h);
+void func_001B57B0(int i, int t, int b, int l, int r);
+static void func_001B57F0(int i);
+void func_001AEAF0(void *o, int a, int b, int c, int d, int e, int f, int g, int h); /* cmnparts.h (CpObj *) */
+static void func_001B5C00(int i);
+static void func_001B5D90(T1B5Win *a);
+void func_001B5E40(T1B5Pk3 *b);
+static void func_001B62C0(T1B5Pk2 *c);
+static void func_001B6460(T1B5Pk4 *d);
+void func_001B6640(int i);
+void func_001B6660(int i, int k);
+void func_001B6810(int i);
+void func_001B68B0(int i);
+void func_001B69A0(int i);
+static int func_001B6A40(T1B5Ent *e, int i);
+static void func_001B6D10(void);
+void func_001B70C0(void *c, void *s);           /* font callback */
+void func_001B8CB0(T1B5Ent *e, int i);
+void func_001B97C0(void *c, void *s);           /* font callback */
+static void func_001BABD0(T1B5Ent *e, int i);
+void func_001BAF20(T1B5Ent *e, int i);
+void func_001BB4A0(T1B5Ent *e, int i);
+void func_001BBBA0(T1B5Ent *e, int i);
+void func_001BE520(T1B5Ent *e, int i);
+void func_001BEED0(char *s, int x, int y, int k);
+void func_001BEF60(char *s, int *w, int *h);
+static void func_001BEFC0(void);
+static void func_001BF130(void);
+static void func_001BF1E0(void);
+void func_001BF250(int f);
+void func_001BF340(void);
+static void func_001BF370(void);
+void func_001BF3A0(void);
+static void func_001BF560(void);
+int func_001BF590(int m, int b, int c);
+static void func_001BF630(void);
+void func_001BF830(void);
+void func_001BF860(void);
+void func_001BF890(void);
+
+/* the sub-record of slot i (NULL for 0 / 1) */
+static inline T1B5Sub *t1b5_sub(int i) {
+    T1B5Sub *s = NULL;
+    switch (i) {
+    case 3:
+        s = (T1B5Sub *)&W.s3;
+        break;
+    case 2:
+        s = &W.s2;
+        break;
+    case 4:
+        s = (T1B5Sub *)&W.s4;
+        break;
+    }
+    return s;
+}
+
+/* the font texture (cmnparts.c func_001B0B10 has the same test as if / else if; here an inline
+   returning from each arm: each arm ends `b join; ld; nop`) */
+static inline u64 t1b5_ftex(void) {
+    int n = D_00361E98[0] * D_00361E9A[0];
+    u64 t = D_00361E78[0];
+    if (t == -1) {
+        return D_00361E70[0];
+    }
+    if (n != 0) {
+        return D_00361E70[0];
+    }
+    return t;
+}
+
+//@ func_001B5390 0x1b5390
+void func_001B5390(int i, u8 *s, int lay) {
+    T1B5Ent *e = &W.e[i];
+    int fit = 0;
+    if (e->w == -1) {
+        fit = 1;
+        e->w = 0x1AC;
+    }
+    e->lines = func_001474C0(s);
+    if (lay) {
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_001475B0(s, e->text, e->w - e->ml - e->mr, &e->tw, &e->th);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        if (fit) {
+            e->w = e->tw + e->ml + e->mr;
+        }
+    } else {
+        func_00120C98(e->text, s);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_001471D0(s, &e->tw, &e->th);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        if (fit) {
+            e->w = e->tw + e->ml + e->mr;
+        }
+    }
+    if (e->h == -1) {
+        e->h = e->th + e->mt + e->mb;
+        if (i == 1) {
+            e->h += 0x20;
+        } else if (i == 2) {
+            if (D_004E5BD8[0] == 1) {
+                e->y = 0xCC - e->h;
+            } else {
+                e->y = 0x120 - e->h;
+            }
+        }
+    }
+    if (e->x == -1) {
+        e->x = (0x200 - e->w) >> 1;
+    }
+    if (e->y == -1) {
+        e->y = (0x180 - e->h) >> 1;
+    }
+    if (i == 3) {
+    } else if (i == 2) {
+        if (W.s2.f1 == 0) {
+            e->ml = (e->w - e->tw) >> 1;
+            if (e->h < e->th + e->mt + e->mb) {
+                e->h = e->th + e->mt + e->mb;
+            }
+        } else if (W.s2.f1 == 1 || W.s2.f1 == 2) {
+            e->ml = (e->w - e->tw) >> 1;
+        }
+    } else if (i == 4) {
+        if (W.s4.f5CC == 0) {
+            e->ml = 0x10;
+            e->mr = 0xC;
+            e->w = e->tw + e->ml + e->mr;
+            e->h = e->th + e->mt + e->mb;
+            e->x = 0x3E;
+        } else {
+            e->ml = 0xC;
+            e->mr = 0x10;
+            e->w = e->tw + e->ml + e->mr;
+            e->h = e->th + e->mt + e->mb;
+            e->x = 0x1C2 - e->w;
+        }
+    } else if (i == 1) {
+        e->w = e->w > 0x1AC ? e->w : 0x1AC;
+        e->x = (0x200 - e->w) >> 1;
+    }
+}
+
+//@ func_001B5750 0x1b5750
+void func_001B5750(int i, int x, int y, int z) {
+    T1B5Ent *e = &W.e[i];
+    e->x = x;
+    e->y = y;
+    e->z = z;
+}
+
+//@ func_001B5780 0x1b5780
+void func_001B5780(int i, int w, int h) {
+    T1B5Ent *e = &W.e[i];
+    e->w = w;
+    e->h = h;
+}
+
+//@ func_001B57B0 0x1b57b0
+void func_001B57B0(int i, int t, int b, int l, int r) {
+    T1B5Ent *e = &W.e[i];
+    e->mt = t;
+    e->mb = b;
+    e->ml = l;
+    e->mr = r;
+}
+
+//@ func_001B57F0 0x1b57f0
+static void func_001B57F0(int i) {
+    T1B5Ent *e = &W.e[i];
+    e->mt = 0xC;
+    e->mb = 0xC;
+    e->ml = 0x20;
+    e->mr = 0x20;
+    e->w = -1;
+    e->h = -1;
+    e->tw = -1;
+    e->th = -1;
+    e->x = -1;
+    e->y = -1;
+    e->z = 0;
+    e->text[0] = 0;
+    e->st = 0;
+    e->res = 8;
+    e->pri = 5;
+    e->time = 0;
+    e->lines = 0;
+    e->col = 6;
+    e->f125 = 0;
+    e->f126 = 0;
+    e->pad = 0;
+    switch (i) {
+    case 2:
+        e->col = 6;
+        W.s2.f0 = 3;
+        W.s2.f1 = 0;
+        W.s2.f2 = 0x14;
+        W.s2.f3 = 0;
+        break;
+    case 3:
+        W.s3.f2E0 = 0;
+        W.s3.f2E4 = 0;
+        W.s3.f2E8 = 0x298;
+        W.s3.f2EA = 0x298;
+        W.s3.f2EC = 0x87;
+        if (D_004E5BD8[0] == 1) {
+            func_001AEAF0(&W.s3, 0x224, 0xA5, 0, 0x20, 0x24, 0x80, 0, 1);
+            func_001AEAF0((u8 *)&W.s3 + 0x170, 0x224, 0xA5, 0, 0x20, 0x24, 0x80, 0, 1);
+        } else {
+            func_001AEAF0(&W.s3, 0x224, 0x92, 0, 0x20, 0x24, 0x80, 0, 1);
+            func_001AEAF0((u8 *)&W.s3 + 0x170, 0x224, 0x92, 0, 0x20, 0x24, 0x80, 0, 1);
+        }
+        W.s3.f2ED = 8;
+        W.s3.f2EE = 3;
+        W.s3.f2EF = 0;
+        W.s3.f2F0 = 0x30;
+        break;
+    case 4:
+        e->col = 6;
+        W.s4.f5C0 = 0x298;
+        W.s4.f5C2 = 0x298;
+        W.s4.f5C4 = 0x298;
+        W.s4.f5C6 = 0x298;
+        W.s4.f5C8 = 0x87;
+        W.s4.f5CA = 0x87;
+        W.s4.f5CC = 2;
+        W.s4.f5C8 |= 0x8000;
+        W.s4.f5CA |= 0x8000;
+        if (D_004E5BD8[0] == 1) {
+            func_001AEAF0(&W.s4, 0xC, 0xA4, 0, 0x80, 0x32, 0x39, 0, 1);
+            func_001AEAF0((u8 *)&W.s4 + 0x170, 0xC, 0xA4, 0, 0x80, 0x32, 0x39, 0, 1);
+            func_001AEAF0((u8 *)&W.s4 + 0x2E0, 0x1C2, 0xA4, 0, 0x80, 0x32, 0x39, 1, 1);
+            func_001AEAF0((u8 *)&W.s4 + 0x450, 0x1C2, 0xA4, 0, 0x80, 0x32, 0x39, 1, 1);
+        } else {
+            func_001AEAF0(&W.s4, 0xC, 0xE6, 0, 0x80, 0x32, 0x39, 0, 1);
+            func_001AEAF0((u8 *)&W.s4 + 0x170, 0xC, 0xE6, 0, 0x80, 0x32, 0x39, 0, 1);
+            func_001AEAF0((u8 *)&W.s4 + 0x2E0, 0x1C2, 0xE6, 0, 0x80, 0x32, 0x39, 1, 1);
+            func_001AEAF0((u8 *)&W.s4 + 0x450, 0x1C2, 0xE6, 0, 0x80, 0x32, 0x39, 1, 1);
+        }
+        break;
+    }
+}
+
+//@ func_001B5C00 0x1b5c00
+static void func_001B5C00(int i) {
+    T1B5Ent *e = &W.e[i];
+    T1B5Win *a;
+    e->st = 0;
+    e->res = 0;
+    e->text[0] = 0;
+    e->pri = 5;
+    e->time = 0;
+    e->lines = 0;
+    e->col = 6;
+    e->tw = -1;
+    e->th = -1;
+    e->pad = 0;
+    switch (i) {
+    case 0:
+    case 1:
+        e->mt = 0xC;
+        e->mb = 0xC;
+        e->ml = 0x20;
+        e->mr = 0x20;
+        e->w = -1;
+        e->h = -1;
+        e->x = -1;
+        e->y = -1;
+        e->z = 0;
+        a = &W.a[0];
+        a->q[9].xyz0 = 0;
+        a->q[9].xyz1 = 0;
+        a->q[10].xyz0 = 0;
+        a->q[10].xyz1 = 0;
+        a = &W.a[1];
+        a->q[9].xyz0 = 0;
+        a->q[9].xyz1 = 0;
+        a->q[10].xyz0 = 0;
+        a->q[10].xyz1 = 0;
+        break;
+    case 2:
+        e->col = 6;
+        W.s2.f0 = 0;
+        W.s2.f1 = 0;
+        W.s2.f2 = 0x14;
+        W.s2.f3 = 0;
+        break;
+    case 3:
+        W.s3.f2E0 = 0;
+        W.s3.f2E4 = 0;
+        W.s3.f2E8 = 0x298;
+        W.s3.f2EA = 0x298;
+        W.s3.f2EC = 0;
+        W.s3.f2ED = 8;
+        W.s3.f2EE = 3;
+        W.s3.f2EF = 0;
+        W.s3.f2F0 = 0x30;
+        break;
+    case 4:
+        e->col = 6;
+        break;
+    }
+}
+
+//@ func_001B5D90 0x1b5d90
+static void func_001B5D90(T1B5Win *a) {
+    int k;
+    u64 t = func_00107040(D_004E3070[0], 0x3EF4);
+    for (k = 0; k < 9; k++) {
+        func_00105910(a->q[k].hdr, t, 0);
+    }
+    t = func_00107040(D_004E3070[0], 0x3F39);
+    func_00105910(a->q[9].hdr, t, 0);
+    func_00105910(a->q[10].hdr, t, 0);
+}
+
+/* func_001B5E40: asm */
+
+//@ func_001B62C0 0x1b62c0
+static void func_001B62C0(T1B5Pk2 *c) {
+    u64 t = func_00107040(D_004E3080[0], 0x3F97);
+    int k;
+    T1B5Quad *q;
+    T1B5Tag *g;
+    for (k = 0; k < 3; k++) {
+        func_001056F0(c->strip[k]);
+        func_00105910(c->q1[k].hdr, t, 0);
+        func_00105910(c->q2[k].hdr, t, 0);
+    }
+    t = func_00107040(D_004E3070[0], 0x3EE5);
+    q = &c->q1[3];
+    func_00105910(q->hdr, t, 0);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    q->uv0 = SCE_GS_SET_UV(0x248, 0x608);
+    q->uv1 = SCE_GS_SET_UV(0xC88, 0x748);
+    q->xyz0 = 0;
+    q->xyz1 = 0;
+    q = &c->q2[3];
+    func_00105910(q->hdr, t, 0);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    q->uv0 = SCE_GS_SET_UV(0x248, 0x608);
+    q->uv1 = SCE_GS_SET_UV(0xC88, 0x748);
+    q->xyz0 = 0;
+    q->xyz1 = 0;
+    g = &c->t1;
+    func_00105190(g->tag);
+    g->f10 = 0x48;
+    g->f18 = 0x43;
+    g = &c->t2;
+    func_00105190(g->tag);
+    g->f10 = ((u64)0x80 << 32) | 0x44;
+    g->f18 = 0x43;
+}
+
+//@ func_001B6460 0x1b6460
+static void func_001B6460(T1B5Pk4 *d) {
+    int k;
+    u64 t0 = func_00107040(D_004E3070[0], 0x3EF3);
+    u64 t1 = func_00107040(D_004E3070[0], 0x3F3E);
+    u64 t;
+    for (k = 0; k < 3; k++) {
+        func_00105910(d->f[k].hdr, t1, 0);
+    }
+    for (k = 0; k < 2; k++) {
+        func_00105910(d->a[k].hdr, t0, 0);
+        func_00105910(d->b[k].hdr, t0, 0);
+    }
+    for (k = 0; k < 2; k++) {
+        T1B5Quad *q = &d->c[k];
+        t = t1b5_ftex();
+        func_00105910(q->hdr, t, 1);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        q = &d->e[k];
+        t = t1b5_ftex();
+        func_00105910(q->hdr, t, 1);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+    }
+}
+
+//@ func_001B6640 0x1b6640
+void func_001B6640(int i) {
+    func_001B6660(i, 0);
+}
+
+/* func_001B6660: asm -- PARKED 93.3% (scheduling), staging/nonmatching/tu_001B5390/func_001B6660.c */
+
+
+//@ func_001B6810 0x1b6810
+void func_001B6810(int i) {
+    T1B5Ent *e = &W.e[i];
+    switch (i) {
+    case 0:
+    case 1:
+        e->time = 1;
+        break;
+    case 2:
+        e->time = 10;
+        break;
+    case 3:
+        e->time = 0;
+        break;
+    case 4:
+        e->time = 5;
+        break;
+    }
+    e->st = 8;
+}
+
+//@ func_001B68B0 0x1b68b0
+void func_001B68B0(int i) {
+    T1B5Ent *e = &W.e[i];
+    switch (i) {
+    case 0:
+    case 1:
+        e->time = e->lines;
+        break;
+    case 2:
+        if (t1b5_sub(i)->f1 == 0) {
+            e->time = 10;
+        } else {
+            e->time = 20;
+        }
+        break;
+    case 3:
+        e->time = 10;
+        break;
+    case 4:
+        e->time = e->lines;
+        break;
+    }
+    e->st = 2;
+}
+
+//@ func_001B69A0 0x1b69a0
+void func_001B69A0(int i) {
+    T1B5Ent *e = &W.e[i];
+    switch (i) {
+    case 0:
+    case 1:
+        e->time = 1;
+        break;
+    case 2:
+        e->time = 5;
+        break;
+    case 3:
+        e->time = 5;
+        break;
+    case 4:
+        e->time = 5;
+        break;
+    }
+    e->st = 7;
+}
+
+/* types.h padn_trig with a (u32) index: the second pad index is computed again, not CSE'd
+   with padn_rep's (as t27_padok / t27_padtrig, guide "A loop over the five pads") */
+static inline int t1b5_okw(int k) {
+    Pad68 *pd = &D_0043FA00[(u32)k];
+    if (pd->f64 & 1) {
+        return (pd->f65 & 1) == 1;
+    }
+    return 0;
+}
+static inline u16 t1b5_trigw(int k) {
+    if (t1b5_okw(k)) {
+        return D_0043FA00[(u32)k].trig;
+    }
+    return 0;
+}
+
+//@ func_001B6A40 0x1b6a40
+static int func_001B6A40(T1B5Ent *e, int i) {
+    u16 rep = padn_rep(e->pad);
+    u16 trig = t1b5_trigw(e->pad);
+    int r;
+    if (e->f125) {
+        return 0;
+    }
+    r = 0;
+    if (i == 1) {
+        if (trig & 0x40) {
+            if (e->st == 6) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                r = 5;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                r = 4;
+            }
+            e->st = 7;
+            e->time = 1;
+        } else if (trig & 0x10) {
+            if (e->st == 5) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            e->st = 6;
+            r = 3;
+        } else if (rep & 0x2000) {
+            if (e->st == 5) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            e->st = 6;
+            r = 3;
+        } else if (rep & 0x8000) {
+            if (e->st == 6) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            e->st = 5;
+            r = 3;
+        }
+    } else if (i == 0) {
+        if (trig & 0x40) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            e->st = 7;
+            r = 1;
+            e->time = 1;
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            e->st = 7;
+            r = 2;
+            e->time = 1;
+        }
+    }
+    return r;
+}
+
+//@ func_001B6D10 0x1b6d10
+static void func_001B6D10(void) {
+    int i;
+    for (i = 0; i < 5; i++) {
+        T1B5Ent *e = &W.e[i];
+        int trig = padn_trig(e->pad);
+        e->res = 0;
+        if (e->st == 0 || (e->st & 0x80)) {
+            continue;
+        }
+        e->time -= e->time > 1 ? 1 : e->time;
+        if (e->time > 0) {
+            if (e->f126 == 1 || ((i == 0 || i == 1) && trig != 0)) {
+                e->time = 0;
+            } else {
+                if (e->st == 8 || e->st == 1) {
+                    e->res = 6;
+                } else if (e->st == 7 || e->st == 2) {
+                    e->res = 7;
+                }
+                continue;
+            }
+        }
+        if (e->st == 1) {
+            if ((i == 0 || i == 1)) {
+                e->st = 2;
+                e->time = 1;
+            } else {
+                e->st = 3;
+            }
+        } else if (e->st == 2) {
+            if (i == 1) {
+                e->st = 6;
+            } else {
+                e->st = 4;
+                if (i == 2) {
+                    if (W.s2.f3 > 0) {
+                        e->time = 0xFA;
+                    } else {
+                        e->time = 0x96;
+                    }
+                } else if (i == 3) {
+                    e->time = 0x96;
+                } else if (i == 4) {
+                    e->time = 0x78;
+                }
+            }
+        } else if (e->st == 4) {
+            if (i == 2) {
+                if (W.s2.f1 == 1) {
+                    if (func_00244330() == 0) {
+                        e->st = 7;
+                        e->time = 5;
+                    }
+                } else {
+                    e->st = 7;
+                    e->time = 5;
+                }
+            } else if (i == 3) {
+                e->st = 7;
+                e->time = 5;
+            } else if (i == 4) {
+                if (func_00244330() == 0) {
+                    e->st = 7;
+                    e->time = 5;
+                }
+            }
+        } else if (e->st == 7) {
+            if ((i == 0 || i == 1)) {
+                e->st = 8;
+                e->time = 1;
+            } else if (i == 4) {
+                e->st = 8;
+                e->time = 5;
+            } else {
+                e->st = 3;
+            }
+        } else if (e->st == 8) {
+            func_001B5C00(i);
+            if (i == 2) {
+                e->h = -1;
+            }
+        }
+        if ((i == 0 || i == 1) && (e->st == 4 || e->st == 5 || e->st == 6)) {
+            e->res = func_001B6A40(e, i);
+        }
+    }
+}
+
+/* func_001B70C0: asm */
+
+/* func_001B75D0: asm */
+
+/* func_001B8CB0: asm */
+
+/* func_001B97C0: asm */
+
+/* func_001BA1F0: asm */
+
+//@ func_001BABD0 0x1babd0
+static void func_001BABD0(T1B5Ent *e, int i) {
+    T1B5Sub *s = t1b5_sub(i);
+    T1B5Pk2 *pk = NULL;
+    int h;
+    int w;
+    int k;
+    switch (i) {
+    case 0:
+    case 1:
+        pk = (T1B5Pk2 *)&W.a[SPR(int, 0x150)];
+        break;
+    case 3:
+        pk = (T1B5Pk2 *)&W.b[SPR(int, 0x150)];
+        break;
+    case 2:
+        pk = &W.c[SPR(int, 0x150)];
+        break;
+    case 4:
+        pk = (T1B5Pk2 *)&W.d[SPR(int, 0x150)];
+        break;
+    }
+    if (e->st == 1 || e->st == 2) {
+        h = e->h * (10 - e->time) / 10;
+        w = e->w;
+    } else if (e->st == 8) {
+        h = e->h * e->time / 10;
+        w = e->w;
+    } else {
+        h = e->h;
+        w = e->w;
+    }
+    func_001A9A20(pk, e->x, e->y + (e->h - h), e->z, w, h, s->f0);
+    for (k = 0; k < 4; k++) {
+        pk->q1[k].xyz0 = 0;
+        pk->q1[k].xyz1 = 0;
+        pk->q2[k].xyz0 = 0;
+        pk->q2[k].xyz1 = 0;
+    }
+    func_00105040(pk, 0x3E0, e->pri);
+    if (e->st == 2 || e->st == 7 || e->st == 4) {
+        int mode;
+        int col;
+        D_0047C0A0[0] = (void *)func_001B97C0;
+        mode = D_0047C0B8[0];
+        D_0047C0B8[0] = 5;
+        col = D_0047C0A4[0];
+        D_0047C0A4[0] = e->col;
+        D_0047C0A8[0] = e->col;
+        D_0047C0AC[0] = e->col;
+        D_0047C0B0[0] = e->col;
+        func_00146630(e->text, e->x + e->ml, e->y + e->mt, e->pri, (int *)e);
+        D_0047C0A4[0] = col;
+        D_0047C0A8[0] = col;
+        D_0047C0AC[0] = col;
+        D_0047C0B0[0] = col;
+        D_0047C0B8[0] = mode;
+    }
+}
+
+/* func_001BAF20: asm */
+
+/* func_001BB4A0: asm */
+
+/* func_001BBBA0: asm */
+
+/* func_001BDA90: asm */
+
+/* func_001BE520: asm */
+
+//@ func_001BEED0 0x1beed0
+void func_001BEED0(char *s, int x, int y, int k) {
+    f32 w = D_0047C0C0[0];
+    int mode = D_0047C0B8[0];
+    D_0047C0B8[0] = 5;
+    D_0047C0A0[0] = (void *)func_001B70C0;
+    D_0047C0C0[0] = 512.0f * w / 640.0f;
+    func_00146630(s, x, y, k, NULL);
+    D_0047C0B8[0] = mode;
+    D_0047C0C0[0] = w;
+}
+
+//@ func_001BEF60 0x1bef60
+void func_001BEF60(char *s, int *w, int *h) {
+    f32 sw = D_0047C0C0[0];
+    D_0047C0C0[0] = 512.0f * sw / 640.0f;
+    func_001471D0(s, w, h);
+    D_0047C0C0[0] = sw;
+}
+
+//@ func_001BEFC0 0x1befc0
+static void func_001BEFC0(void) {
+    int i;
+    for (i = 0; i < 5; i++) {
+        T1B5Ent *e = &W.e[i];
+        if (e->st != 0 && !(e->st & 0x80)) {
+            switch (i) {
+            case 0:
+            case 1:
+                func_001B8CB0(e, i);
+                break;
+            case 2: {
+                u8 f = t1b5_sub(i)->f1;
+                if (f == 0) {
+                    func_001BABD0(e, i);
+                } else if (f == 1) {
+                    func_001BAF20(e, i);
+                } else if (f == 2) {
+                    func_001BB4A0(e, i);
+                }
+                break;
+            }
+            case 3:
+                func_001BBBA0(e, i);
+                break;
+            case 4:
+                func_001BE520(e, i);
+                break;
+            }
+        }
+    }
+}
+
+//@ func_001BF130 0x1bf130
+static void func_001BF130(void) {
+    int k;
+    for (k = 0; k < 2; k++) {
+        func_001B5D90(&W.a[k]);
+        func_001B5E40(&W.b[k]);
+        func_001B62C0(&W.c[k]);
+        func_001B6460(&W.d[k]);
+    }
+    for (k = 0; k < 5; k++) {
+        func_001B57F0(k);
+    }
+    func_001BF250(D_004E2F70[0] & 2);
+}
+
+//@ func_001BF1E0 0x1bf1e0
+static void func_001BF1E0(void) {
+    int i;
+    for (i = 0; i < 5; i++) {
+        func_001B5C00(i);
+    }
+}
+
+//@ func_001BF220 0x1bf220
+void func_001BF220(void) {
+    func_001BF1E0();
+    func_001BF130();
+}
+
+//@ func_001BF250 0x1bf250
+void func_001BF250(int f) {
+    D_004E5BD8[0] = f != 0;
+    func_001B57B0(3, 4, 4, 0x28, 0x10);
+    func_001B5780(3, 0x98, 0x18);
+    if (D_004E5BD8[0] == 1) {
+        func_001B5750(3, 0x200, 0xB4, 0);
+    } else {
+        func_001B5750(3, 0x200, 0xA1, 0);
+    }
+    func_001B57B0(4, 6, 6, 0x10, 0xC);
+    if (D_004E5BD8[0] == 1) {
+        func_001B5750(4, 0x3E, 0xC4, 0);
+    } else {
+        func_001B5750(4, 0x3E, 0x106, 0);
+    }
+}
+
+//@ func_001BF340 0x1bf340
+void func_001BF340(void) {
+    T1B5Msg *m = T1B5_MSG;
+    m->c6 = 5;
+    m->list = NULL;
+    m->c7 = 1;
+    m->n = 0;
+    m->sel = 0;
+}
+
+//@ func_001BF370 0x1bf370
+static void func_001BF370(void) {
+    T1B5Msg *m = T1B5_MSG;
+    m->c6 = 5;
+    m->list = NULL;
+    m->c7 = 1;
+    m->n = 0;
+    m->sel = 0;
+}
+
+/* func_001BF3A0: asm -- PARKED 91.0% (scheduling), staging/nonmatching/tu_001B5390/func_001BF3A0.c */
+
+//@ func_001BF560 0x1bf560
+static void func_001BF560(void) {
+    D_004E5BCC[0] = 1;
+    D_004E5BCC[1] = 6;
+    D_004E5BCC[2] = 0;
+    D_004E5BCC[3] = 0;
+}
+
+//@ func_001BF590 0x1bf590
+int func_001BF590(int m, int b, int c) {
+    u8 *f = D_004E5BCC;
+    int busy = 1;
+    if (!ready_4E5BCE()) {
+        busy = 0;
+        if ((u8)m != 4) {
+            f[0] = (s8)m;
+        }
+        f[3] = c;
+        f[1] = b;
+    } else if ((u8)m == 4) {
+        f[3] = c;
+        f[1] = b;
+        f[2] = 0;
+    } else {
+        if ((u8)m != 4) {
+            f[0] = (s8)m;
+        }
+        f[3] = c;
+        f[1] = b;
+    }
+    return !busy;
+}
+
+
+//@ func_001BF630 0x1bf630
+static void func_001BF630(void) {
+    T1B5Fade *f = (T1B5Fade *)D_004E5BCC;
+    u64 al;
+    int v;
+    switch (f->mode) {
+    case 0:
+        v = f->alpha + f->step;
+        if (v < 0xFF) {
+            f->alpha = v;
+        } else {
+            f->alpha = 0xFF;
+        }
+        al = ((u64)f->alpha << 32) | 0x62;
+        break;
+    case 1:
+        v = f->alpha - f->step;
+        if (v < 0) {
+            v = 0;
+        }
+        f->alpha = v;
+        al = ((u64)f->alpha << 32) | 0x62;
+        break;
+    case 2:
+        v = f->alpha + f->step;
+        if (v < 0xFF) {
+            f->alpha = v;
+        } else {
+            f->alpha = 0xFF;
+        }
+        al = ((u64)f->alpha << 32) | 0x68;
+        break;
+    case 3:
+        v = f->alpha - f->step;
+        if (v < 0) {
+            v = 0;
+        }
+        f->alpha = v;
+        al = ((u64)f->alpha << 32) | 0x68;
+        break;
+    }
+    if (f->alpha != 0) {
+        u64 *p = func_00105510();
+        u64 *a = func_001051D0();
+        u64 *b = func_001051D0();
+        a[2] = al;
+        a[3] = 0x43;
+        func_00105310(a, f->b);
+        p[4] = SCE_GS_SET_XYZ(0x7000, 0x7200, 0xFFFF);
+        p[5] = SCE_GS_SET_XYZ(0x9000, 0x8E00, 0xFFFF);
+        p[3] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, f->alpha, 0x3F800000);
+        func_001055B0(p, f->b);
+        b[2] = ((u64)0x80 << 32) | 0x44;
+        b[3] = 0x43;
+        func_00105310(a, f->b);
+    }
+}
+
+//@ func_001BF830 0x1bf830
+void func_001BF830(void) {
+    D_004E5BD8[0] = 0;
+    func_001BF130();
+    func_001BF340();
+    func_001BF560();
+}
+
+//@ func_001BF860 0x1bf860
+void func_001BF860(void) {
+    func_001BF1E0();
+    func_001BF370();
+}
+
+//@ func_001BF890 0x1bf890
+void func_001BF890(void) {
+    if (!(D_004E2F70[0] & 0x200)) {
+        func_001B6D10();
+        func_001BF3A0();
+        func_001BEFC0();
+        func_001BF630();
+    }
+}
