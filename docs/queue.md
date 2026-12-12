@@ -92,6 +92,21 @@ Commit: `tools/commit_batch.sh build 185 "<what>"`.
 
 Needs: 185 and 186 ticked.
 
+Decisions (main session, after batch 186's report; evidence in
+`docs/notes/batch186.md`, "Unit boundary" sections — follow its merge steps):
+the four file-map rows 0x341060–0x342260 (tu_00341060, tu_003412E0, tu_00341980,
+tu_00341D40) are **one source file, the C unit tu_00341060** (their `.rodata` lies in
+the reverse of the users' text order, which one file's declaration order gives) —
+merge the rows alone first (sha1 OK, the same progress number), then the C; fall
+back to the narrowest merge that matches. tu_0033F050.c does **not** join (both
+readings build the same; it stays the unit it is). The `.bss` row
+`unknown_005F2C50` (0x5F2C50–0x5F3150) gets the owner tu_00341060 in the file map.
+tu_003498E0 is a unit of its own (rope code for tu_001E2F60, not tu_00348540.c's
+tail); tu_0033BAB0 is a unit of its own. Batch 186 matched 15 of 17; the two parked
+(0x349C10 97.4%, 0x34A040 98.3%, register numbering only) get no retry without a
+new idea — so step 2 below has nothing left but one declaration-permutation run
+each, and the budget goes to step 3.
+
 1. Promote `staging/tu_00341060.c`, `staging/tu_003498E0.c` and
    `staging/tu_0033BAB0.c` (batch 186) with `tools/promote.py` (guide §2),
    following the promotion lists and the "Unit boundary" sections of
