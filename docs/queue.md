@@ -130,6 +130,19 @@ for it).
 
 1. Promote `staging/tu_0033BE60.c` (batch 180) as a new C unit, as item 179 step 1
    describes (notes: `docs/notes/batch180.md`).
+   **Decision (main session), from batch 180's report:** both text ends stay — the
+   unit is the file map's row 0x33BE60–0x33F050, a unit of its own. Its `.bss` row
+   becomes 0x5F2B30–0x5F2C50 and tu_00332E20's `.bss` row ends at 0x5F2B30 (the
+   evidence is in the notes' "Unit boundary" section): make the row changes alone
+   first (sha1 OK, same progress number), then the C — the sha1 gate is the judge,
+   fall back to the old rows if the build does not match; what lies between
+   0x5F2C50 and the old end 0x5F3150 gets a row of its own with the owner the notes
+   name (or `unknown_005F2C50`). func_0033CF50's `#pragma opt_propagation off` is
+   accepted (noted in the function's comment). func_00289970 (returns `int` here,
+   `void` in other units) and func_0028AD50 (compared unsigned here): try the
+   shared declaration with the type the definition or this unit shows; keep it only
+   if `tools/harness_all.py` and `tools/check_parked.sh` show no unit or parked
+   score getting worse, otherwise this unit keeps local declarations.
 2. Promote `staging/tu_002081B0.c` and `staging/tu_002ECBE0.c` (batch 182; notes:
    `docs/notes/batch182.md`) the same way. tu_002081B0 defines the small helpers
    func_002081B0 / 81D0 / 81F0 / 82B0 / 82E0 / 8310 / 8340 that many C units call
