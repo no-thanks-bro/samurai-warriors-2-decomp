@@ -151,9 +151,7 @@ start,end,section,compiler,name,confidence,evidence
 0x001A7EA0,0x001A8A00,.text,mwcc,tu_001A7EA0,medium,start: gap between two bonded units; end: medium; 2 funcs
 0x001A8A00,0x001A9210,.text,mwcc,tu_001A8A00,low,start: gap between two bonded units; end: low; 2 funcs
 0x001A9210,0x001AABA0,.text,mwcc,tu_001A9210,low,start: next to functions with no bonding evidence; end: low; 6 funcs
-0x001AABA0,0x001ACA90,.text,mwcc,tu_001AABA0,low,start: next to functions with no bonding evidence; end: medium; 22 funcs
-0x001ACA90,0x001ACD60,.text,mwcc,tu_001ACA90,low,start: gap between two bonded units; end: low; 2 funcs
-0x001ACD60,0x001AD1A0,.text,mwcc,tu_001ACD60,low,start: next to functions with no bonding evidence; end: low; 2 funcs
+0x001AABA0,0x001AD1A0,.text,mwcc,tu_001AABA0,low,"joined by hand in batch 184: the rows tu_001ACA90 (2 funcs) and tu_001ACD60 (2 funcs) are members of the same button-icon family, all called only by font.c func_001463B0, no data of their own (docs/notes/batch183.md section Unit boundary - tu_001AABA0); 26 funcs"
 0x001AD1A0,0x001AD7E0,.text,mwcc,tu_001AD1A0,low,start: next to functions with no bonding evidence; end: medium; 3 funcs
 0x001AD7E0,0x001ADFD0,.text,mwcc,tu_001AD7E0,medium,start: gap between two bonded units; end: medium; 4 funcs
 0x001ADFD0,0x001AE940,.text,mwcc,tu_001ADFD0,medium,start: gap between two bonded units; end: medium; 3 funcs
@@ -347,8 +345,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0033B5C0,0x0033BAB0,.text,mwcc,tu_0033B5C0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x0033BAB0,0x0033BE60,.text,mwcc,tu_0033BAB0,low,start: next to functions with no bonding evidence; end: medium; 5 funcs
 0x0033BE60,0x0033F050,.text,mwcc,tu_0033BE60,low,start: gap between two bonded units; end: low; 23 funcs
-0x0033F050,0x0033F1B0,.text,mwcc,tu_0033F050,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x0033F1B0,0x00341060,.text,mwcc,tu_0033F1B0,low,start: next to functions with no bonding evidence; end: low; 13 funcs
+0x0033F050,0x00341060,.text,mwcc,tu_0033F050,low,"joined by hand in batch 184: the row tu_0033F1B0 (13 funcs) and func_0033F050 are one file - func_0033F050 sets up the scratchpad arguments of this unit's side tests and runs its table D_00399520 (docs/notes/batch183.md section Unit boundary - tu_0033F1B0); end low (the rows tu_00341060 .. tu_00341D40 may belong to it); 14 funcs"
 0x00341060,0x003412E0,.text,mwcc,tu_00341060,low,start: next to functions with no bonding evidence; end: low; 1 funcs
 0x003412E0,0x00341980,.text,mwcc,tu_003412E0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
 0x00341980,0x00341D40,.text,mwcc,tu_00341980,low,start: next to functions with no bonding evidence; end: low; 2 funcs
@@ -616,7 +613,8 @@ start,end,section,compiler,name,confidence,evidence
 0x00398FD0,0x00399400,.rodata,mwcc,tu_00332E20,medium,20 unit-private items in monotone chain
 0x00399400,0x00399470,.rodata,mwcc,tu_00337D30,medium,3 unit-private items in monotone chain
 0x00399470,0x003994A0,.rodata,mwcc,tu_0033AAC0,low,1 unit-private items in monotone chain
-0x003994A0,0x00399560,.rodata,mwcc,tu_0033F1B0,low,8 unit-private items in monotone chain
+0x003994A0,0x00399550,.rodata,mwcc,tu_0033F050,low,"8 unit-private items in monotone chain; end corrected by hand in batch 184 (was 0x399560 under the row name tu_0033F1B0): the normals D_003994A0 .. D_00399510 and the side-test tables D_00399520 / D_00399540 (docs/notes/batch183.md)"
+0x00399550,0x00399560,.rodata,mwcc,tu_00341D40,low,"split off in batch 184 from tu_0033F1B0's row: D_00399550 is tu_00341D40's (docs/notes/batch183.md section Unit boundary - tu_0033F1B0)"
 0x00399560,0x003995F0,.rodata,mwcc,tu_00341980,low,1 unit-private items in monotone chain
 0x003995F0,0x00399600,.rodata,mwcc,RelayCamera.c,low,1 unit-private items in monotone chain
 0x00399600,0x003996B0,.rodata,mwcc,tu_00343F40,medium,4 unit-private items in monotone chain

@@ -171,7 +171,7 @@ Commit: `tools/commit_batch.sh build 181 "<what>" staging/tu_0033BE60.c staging/
 (leave out what was not promoted; add the `staging/nonmatching/<Unit>` directories
 that exist).
 
-### [ ] 184 | real build | promote tu_001AABA0 and tu_0033F1B0 (and what else waits in staging)
+### [x] 184 | real build | promote tu_001AABA0 and tu_0033F1B0 (and what else waits in staging)
 
 Needs: 181 and 183 ticked. The last batch of this sitting — after it nothing may wait
 in `staging/` that could have been promoted.

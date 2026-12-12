@@ -28,6 +28,7 @@
 #include "font.h"           /* func_00146630, D_0047C0A4 .. D_0047C0C4 */
 #include "ScenePreBattle.h" /* func_002DA280 */
 #include "tu_002F9D10.h"    /* this unit's functions other units call; PadW (StateConfig.h) */
+#include "tu_001AABA0.h"    /* func_001AB080 */
 
 /* ---- types ---- */
 
@@ -168,7 +169,7 @@ extern T2F9Rgb D_003986B0[];    /* colours of the three kinds (shared with tu_00
 
 /* ---- other units ---- */
 int func_001B4EF0(T2F9Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
-void func_001AB080(int x, int y, int z, int a, int pri, u32 w, u32 h);       /* tu_001AABA0 (asm) */
+/* func_001AB080: tu_001AABA0.h */
 /* func_0030C1B0, func_0030B420: types.h (batch 171) */
 void func_00313BB0(T2F9Vtx *a, T2F9Vtx *b, int w); /* tu_00312BE0 (asm): a line */
 int func_00311B60(int ch, int i);                /* tu_00310490 (asm; as ScenePreBattle.c) */

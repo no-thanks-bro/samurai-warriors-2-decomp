@@ -1,0 +1,53 @@
+# Batch 184 (real build): promote tu_001AABA0 and tu_0033F050 (batch 183), then tu_001F5F00
+
+## Summary
+
+- **Step 1: tu_001AABA0 (26 of 26) and tu_0033F050 (14 of 14, the staging file
+  tu_0033F1B0.c) promoted** as new C units, with the two boundary changes the main session
+  decided from batch 183's report. Row changes alone first: sha1 OK, 48.073% (3174) - the same
+  number; then the C: sha1 OK, **48.883% (3214 functions, 104 C units)**.
+  - New header `include/tu_001AABA0.h` (the 14 wrappers, `u32 w, u32 h` - see below); font.c
+    dropped its block of 14 prototypes, tu_002F9D10.c its func_001AB080 line.
+  - The twelve fillers of tu_001AABA0 are `static` (`tools/make_static.py`; the unit still 26/26).
+  - tu_0033F050: nothing static (the twelve tests are table entries, func_0033F050 /
+    func_0033F1B0 are called by tu_00212E40.c); the hit record keeps each unit's own view
+    (T33FHit here, T212Hit in tu_00212E40.c, whose comments now say C).
+  - vu0.h: `vu0InterVectorXYZ` UNTESTED -> SOLVED.
+  - `tools/harness_all.py`: 104 units, bad 0. `tools/check_parked.sh`: 168 OK, no score lower
+    than before.
+
+## Step 1 in detail
+
+1. Map rows (the queue item's decisions; evidence `docs/notes/batch183.md` "Unit boundary"):
+   - `config/file_map.csv` `.text`: `tu_001AABA0` **0x1AABA0-0x1AD1A0** (26 funcs, "joined by
+     hand in batch 184"), the rows `tu_001ACA90` / `tu_001ACD60` deleted; `tu_0033F050`
+     **0x33F050-0x341060** (14 funcs), the row `tu_0033F1B0` deleted.
+   - `.rodata`: `0x3994A0-0x399550` = tu_0033F050 (was 0x3994A0-0x399560 under tu_0033F1B0), new
+     row `0x399550-0x399560` = tu_00341D40 (D_00399550). configure reads only the `.text` rows.
+   - `config/functions.csv`: tu_name of func_001ACA90 / ACCA0 / ACD60 / ACF80 = tu_001AABA0, of the
+     13 functions 0x33F1B0-0x340E60 = tu_0033F050 (func_0033F050 had it already).
+   - `git mv staging/tu_0033F1B0.c staging/tu_0033F050.c`; configure + ninja: **sha1 OK, 48.073%
+     (3174), the same number.**
+2. `config/units.csv`: `tu_001AABA0,c,0x1AABA0-0x1AD1A0,,,` between tu_001A1EB0 and cmnparts;
+   `tu_0033F050,c,0x33F050-0x341060,,,` between tu_0033BE60 and tu_00342260 (no data ranges:
+   neither unit emits data; the normals and the tables D_00399520 / D_00399540 stay asm
+   `.rodata`, extern). configure (skeletons of 26 and 14 `INCLUDE_ASM` lines),
+   `tools/promote.py` for both (26 C / 14 C, no placeholders), `--data` 26/26 and 14/14, ninja
+   **sha1 OK, 48.883% (3214)**. The staging files are deleted; the file heads now say
+   "promoted in batch 184".
+3. Header `include/tu_001AABA0.h`. The notes of batch 183 proposed `int w, int h` (the type the
+   fillers divide with). With it font.c's func_001463B0 fell to **46.5%**: its calls pass the int
+   members `c->w` / `c->h`, and with an `int` parameter MWCC loads them last (t1 / t2 after
+   a0 / a1 / t0); font.c's old local prototypes had `u32 w, u32 h`, which loads them first as
+   the original. A u32 `FontCtx.w / h` instead (int header) breaks three other font.c functions
+   (func_00145060 81.1%, func_00145C30 83.9%, func_00146630 96.1%). So the header has
+   **`u32 w, u32 h`**; the twelve wrappers are defined with u32 too (they only pass the values
+   to their static fillers, which keep `int w, int h`), and the two one-body draws
+   func_001ACD60 / func_001ACF80 take `u32 uw, u32 uh` and copy them into `int w = uw; int h =
+   uh;` at the top (MATCH; the plain u32 parameters gave 80.7% - unsigned divisions - and an
+   int copy of h alone 99.3%). tu_002F9D10.c (constant arguments) matches either way.
+4. `tools/static_scan.py -v tu_001AABA0 tu_0033F050`: no candidate by the tool - it lists the
+   twelve fillers as TBL because their names appear as macro arguments in the unit itself
+   (`T1AA_DRAW(func_001AABA0, ...)` - in fact a direct call). They have no other user, so
+   `tools/make_static.py` made them static: unit 26/26, harness_all bad 0, check_parked
+   unchanged.

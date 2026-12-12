@@ -316,6 +316,7 @@ Shared declarations go to `include/`:
 | `include/tu_00343F40.h` | (batch 173, new; tu_00343F40.c, ItemModel.c, sc_ctrl.c include it) the mode rules: `func_00346390(int i, int n)` (kill count), `func_00346750(int first)` (per-frame driver); ItemModel.c and sc_ctrl.c dropped their copies |
 | `include/tu_00346AD0.h`, `include/tu_00348540.h` | (batch 179, new; the units themselves, tu_00342260.c and StgAmbient.c include them) the snow / rain systems of the weather layer: `int func_00346AD0(void)` / `func_00346AE0(int on)` / `func_00347440(void)` (StgAmbient.c), `func_00346ED0(int k)` / `func_00347570` / `func_00347600(f32 t)` / `func_00348050(int a)` and `func_003488E0(int k)` / `func_003489A0` / `func_00348A30(f32 t)` / `func_00349590(int s)` (start / stop / step / draw, tu_00342260.c); both callers dropped their local copies |
 | `include/tu_002081B0.h`, `include/tu_002ECBE0.h` | (batch 181, new; the units themselves and their callers include them) tu_002081B0: `int func_00208210(int id)` / `func_00208260(int id)`, `u8 func_002082E0 / 8310 / 8340(u16 *e, u8 v)`, `void func_00208390(void *m, u16 *e)`, `void func_002084D0(Obj70 *o, f32 f)` (StgTexture.c, tu_00196E60.c, tu_00204B00.c, tu_00300360.c, tu_00332E20.c, tu_0024EDC0.c dropped their copies; func_002081B0 / 81D0 / 81F0 / 82B0 stay in types.h with the definitions' types, tu_00332E20.c keeps its guarded u16 view of func_002081B0, tu_0024EDC0.c its renamed `int id` views of 81D0 / 81F0). **Not** included by tu_00211C00.c / tu_00212E40.c: `include/tu_00212E40.h` keeps `int func_00208310 / 8340(T212Ent *, u8)` - with a `u8` return six of their functions break (the callers compare the result unmasked). tu_002ECBE0: the trail pool `func_002ECBE0` / `int func_002ECC40(u8 k, void *m)` / `func_002ECD50(u32 idx)` / `func_002ECDB0(u32 idx, void *m)` / `u32 *func_002ECEE0 / ED0E0(u32 *p, void *v, u32 idx, f32 f)` (effect.c - its `int idx`, `FxView *`, `Fx50 *` copies - and tu_00257480.c dropped their copies; same code) |
+| `include/tu_001AABA0.h` | (batch 184, new; tu_001AABA0.c, font.c and tu_002F9D10.c include it) the fourteen button-icon draws `void func_001AADB0 ... func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h)` (font.c dropped its block of 14, tu_002F9D10.c its func_001AB080). **`u32 w, h`**: font.c's func_001463B0 passes int members and loads them first only with u32 parameters (an `int` header gave 46.5%, a u32 FontCtx breaks three other font.c functions); the two one-body draws copy them into `int` locals for their signed division (same code). The twelve fillers are static in the unit |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -5270,6 +5271,28 @@ docs/notes/batch174.md and batch173.md)**
 - *A local array initializer emits `.data`*: `f32 tbl[5] = {6.0f, ...}` is a 0x14-byte `.data`
   block - give the unit the file map's `.data` row in the `data` column of `config/units.csv`
   (func_0033E6E0: `0x36E7E0-0x36E800`, padding included; the build refuses the unit without it).
+
+**tu_001AABA0 / tu_0033F050 promoted (batch 184; their idioms from batch 183, docs/notes/batch183.md)**
+- *A sibling family as body macros*: twelve filler / wrapper pairs and two one-body functions
+  (tu_001AABA0) are three macros (`T1AA_FILL`, `T1AA_DRAW`, `T1AA_SPRITE`) - all 26 matched at the
+  first compile of the family form. The sprite's second corner is `T1AA_Y(h) + T1AA_Y(y)` (each
+  scaled 640/480 * 448/512 on its own), where cmnparts.c scales `h + y` as a whole.
+- *A pointer read through the scratchpad macro in each expression, not a local* (tu_0033F050, all
+  twelve side tests): `p->x - SPR(T212Box *, 0x71C)->b.x` loads b.x into the higher FPR as the
+  original; with `T212Box *g = SPR(T212Box *, 0x71C);` p->x got it (3 bad). With the macro form
+  the order of the pointer locals no longer matters. Cheap to try on parked FPR / GPR swaps where
+  the original keeps scratchpad pointers.
+- *A constant multiply keeps its operand order only as its own statement* (func_0033F1B0):
+  `m = x / y; m = m * 1.2f;` gives `mul.s f0, f2(m), f0(1.2)`; `x / y * 1.2f` and `1.2f * m` put
+  the constant first. `(f32)1.2` changes nothing, `1.2` (double) calls dpmul.
+- *Clamp with both bounds first*: `lo = min(a, b); hi = max(a, b); v = min(max(v, lo), hi);` -
+  nested calls or an inline evaluate them in another order (8 bad).
+- `vu0InterVectorXYZ` is SOLVED (vu0.h; exact in all twelve tests).
+- *A caller's int argument through a `u32` parameter is loaded first* (font.c func_001463B0 with
+  the new tu_001AABA0.h): the brief's rule "a converted argument is evaluated before the plain
+  ones" holds for int -> u32 too. When a shared header's parameter type is decided by a caller
+  that matched with a local prototype, keep the caller's type and let the definition copy the
+  parameter into a local of the type its own code needs (`int w = uw;` - same code).
 
 ## 7. VU0 functions: `include/vu0.h`
 

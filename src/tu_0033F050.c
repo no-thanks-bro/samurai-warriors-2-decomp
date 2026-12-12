@@ -1,7 +1,8 @@
-/* tu_0033F1B0: staging file (batch 183), written from scratch. The file map's rows
-   tu_0033F050 (0x33F050-0x33F1B0, 1 function) and tu_0033F1B0 (0x33F1B0-0x341060, 13
-   functions) are one file here (0x33F050-0x341060); boundary: docs/notes/batch183.md,
-   "Unit boundary - tu_0033F1B0".
+/* tu_0033F050 (0x33F050-0x341060, 14 functions): written from scratch in batch 183 (staging
+   file tu_0033F1B0.c), promoted in batch 184. The file map's old rows tu_0033F050
+   (0x33F050-0x33F1B0, 1 function) and tu_0033F1B0 (0x33F1B0-0x341060, 13 functions) are
+   one file (joined in batch 184); boundary: docs/notes/batch183.md, "Unit boundary -
+   tu_0033F1B0".
 
    The side tests of a moving point against a stage-object box, the routines of the tables
    D_00399520 / D_00399540 that tu_00212E40.c (func_002133F0 ...), tu_00341980 and

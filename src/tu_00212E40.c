@@ -58,7 +58,7 @@ typedef struct {
 /* ---- variables ---- */
 
 extern T212Cell D_005F2C50[];                           /* .bss (tu_00341980, tu_00341D40, tu_002166E0) */
-extern int (*const D_00399520[])(T212Hit *h);           /* .rodata: box tests (tu_0033F1B0's row) */
+extern int (*const D_00399520[])(T212Hit *h);           /* .rodata: box tests (tu_0033F050's) */
 extern int (*const D_00399540[])(T212Hit *h);           /* .rodata: four more */
 extern void (*D_003693E0[])(T212Hit *h, u32 n);         /* .data: this file's object tests */
 extern u8 D_004CA8CC[];                                 /* (sc_ctrl.c, tu_00197AB0.c) */
@@ -66,8 +66,8 @@ extern u8 D_004CA8CC[];                                 /* (sc_ctrl.c, tu_00197A
 /* ---- functions of other units ---- */
 
 u8 func_002082E0(T212Ent *e, u8 v);                     /* tu_002081B0 (asm); StgTexture.c: u16 *e */
-void func_0033F050(T212Hit *h, T212Box *b, int k);      /* tu_0033F050 (asm): side test */
-void func_0033F1B0(T212Hit *h);                         /* tu_0033F1B0 (asm) */
+void func_0033F050(T212Hit *h, T212Box *b, int k);      /* tu_0033F050: side test (C since batch 184 on its own */
+void func_0033F1B0(T212Hit *h);                         /* view T33FHit, which adds the normal at 0x30: kept local) */
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 (asm) (tu_001D5740.c) */
 int func_002BA640(int i);                               /* ObjAction.c (u8 there; 0x213EF0 stores it unmasked) */
 int func_001C5EE0(u8 k);                                /* tu_001C5DE0 (asm); StateBattle.c has int k */

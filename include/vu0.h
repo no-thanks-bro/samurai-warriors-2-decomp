@@ -238,7 +238,7 @@ static inline void vu0InterVector(void *d, void *a, void *b, f32 t)
 }
 
 /* Same, xyz only, w of a kept (Sony registers vf4..vf9)                13 / 13 */
-/* UNTESTED (13 sites, tu_0033F1B0) */
+/* SOLVED 0x33F680 and the other eleven side tests of tu_0033F050 (batch 183; C since batch 184) */
 static inline void vu0InterVectorXYZ(void *d, void *a, void *b, f32 t)
 {
     __asm__ __volatile__(VU0_NR

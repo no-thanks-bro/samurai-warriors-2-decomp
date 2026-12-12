@@ -20,6 +20,7 @@
 #include "macros.h"         /* MAX */
 #include "linkdata.h"       /* func_001026A0, func_00102E90 */
 #include "font.h"           /* func_001475B0 / 0x146630 / 0x146F10 / 0x147060 / 0x1471D0 */
+#include "tu_001AABA0.h"    /* the button icons func_001AADB0 ... func_001ACF80 */
 
 /* ---- types ---- */
 
@@ -91,20 +92,7 @@ extern const FnRgba D_00376C80[];               /* .rodata [24], shared with cmn
 extern void (*const D_00376CE0[])(FontCtx *);   /* .rodata [8] the draws, index FontState.mode */
 
 /* ---- other units ---- */
-void func_001AB080(int x, int y, int z, int a, int pri, u32 w, u32 h);   /* tu_001AABA0 (asm) */
-void func_001AB350(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AADB0(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AB620(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001ABBC0(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AB8F0(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001ABE90(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AC160(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AC430(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AC700(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001AC9D0(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001ACCA0(int x, int y, int z, int a, int pri, u32 w, u32 h);  /* tu_001ACD60 (asm) */
-void func_001ACD60(int x, int y, int z, int a, int pri, u32 w, u32 h);
-void func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h);
+/* the button icons func_001AADB0 ... func_001ACF80: tu_001AABA0.h */
 
 /* ---- this unit ---- */
 int func_00146370(FontRec *rec, int c);

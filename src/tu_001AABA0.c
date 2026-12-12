@@ -1,7 +1,8 @@
-/* tu_001AABA0: staging file (batch 183), written from scratch. The file map's rows
-   tu_001AABA0 (0x1AABA0-0x1ACA90, 22 functions), tu_001ACA90 (0x1ACA90-0x1ACD60, 2) and
-   tu_001ACD60 (0x1ACD60-0x1AD1A0, 2) are one family and here one file; boundary:
-   docs/notes/batch183.md, "Unit boundary - tu_001AABA0".
+/* tu_001AABA0 (0x1AABA0-0x1AD1A0, 26 functions): written from scratch in batch 183
+   (staging), promoted in batch 184. The file map's old rows tu_001AABA0 (0x1AABA0-0x1ACA90,
+   22 functions), tu_001ACA90 (0x1ACA90-0x1ACD60, 2) and tu_001ACD60 (0x1ACD60-0x1AD1A0, 2)
+   are one family and one file (joined in batch 184); boundary: docs/notes/batch183.md,
+   "Unit boundary - tu_001AABA0".
 
    The button icons of the font's message text (font.c func_001463B0 picks one by the
    control code): each draws one sprite of the common texture pack D_004E3070 (cmnparts.c
@@ -15,6 +16,7 @@
 #include "common.h"
 #include "types.h"          /* func_00105980, func_00105A20, func_00107040 */
 #include "macros.h"         /* SCE_GS_SET_RGBAQ / UV / XYZ */
+#include "tu_001AABA0.h"    /* the fourteen draw functions (wrappers) */
 
 extern u64 D_004E3070[];    /* .bss texture pack handle (cmnparts.c CpTex.h[0]) */
 
@@ -45,161 +47,167 @@ extern u64 D_004E3070[];    /* .bss texture pack handle (cmnparts.c CpTex.h[0]) 
     func_00105A20(p, pri)
 
 //@ func_001AABA0 0x1aaba0
-void func_001AABA0(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AABA0(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F03, 200, 96, 220, 116);
 }
 
 //@ func_001AADB0 0x1aadb0
-void func_001AADB0(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AADB0(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AABA0, 0x3F03);
 }
 
 //@ func_001AAE70 0x1aae70
-void func_001AAE70(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AAE70(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F04, 220, 96, 240, 116);
 }
 
 //@ func_001AB080 0x1ab080
-void func_001AB080(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AB080(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AAE70, 0x3F04);
 }
 
 //@ func_001AB140 0x1ab140
-void func_001AB140(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AB140(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F05, 240, 96, 260, 116);
 }
 
 //@ func_001AB350 0x1ab350
-void func_001AB350(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AB350(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AB140, 0x3F05);
 }
 
 //@ func_001AB410 0x1ab410
-void func_001AB410(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AB410(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F06, 260, 96, 280, 116);
 }
 
 //@ func_001AB620 0x1ab620
-void func_001AB620(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AB620(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AB410, 0x3F06);
 }
 
 //@ func_001AB6E0 0x1ab6e0
-void func_001AB6E0(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AB6E0(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F07, 280, 96, 300, 116);
 }
 
 //@ func_001AB8F0 0x1ab8f0
-void func_001AB8F0(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AB8F0(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AB6E0, 0x3F07);
 }
 
 //@ func_001AB9B0 0x1ab9b0
-void func_001AB9B0(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AB9B0(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F07, 300, 96, 320, 116);
 }
 
 //@ func_001ABBC0 0x1abbc0
-void func_001ABBC0(int x, int y, int z, int a, int pri, int w, int h)
+void func_001ABBC0(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AB9B0, 0x3F07);
 }
 
 //@ func_001ABC80 0x1abc80
-void func_001ABC80(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001ABC80(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F07, 320, 96, 340, 116);
 }
 
 //@ func_001ABE90 0x1abe90
-void func_001ABE90(int x, int y, int z, int a, int pri, int w, int h)
+void func_001ABE90(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001ABC80, 0x3F07);
 }
 
 //@ func_001ABF50 0x1abf50
-void func_001ABF50(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001ABF50(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F08, 340, 96, 360, 116);
 }
 
 //@ func_001AC160 0x1ac160
-void func_001AC160(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AC160(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001ABF50, 0x3F08);
 }
 
 //@ func_001AC220 0x1ac220
-void func_001AC220(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AC220(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3F09, 360, 96, 380, 116);
 }
 
 //@ func_001AC430 0x1ac430
-void func_001AC430(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AC430(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AC220, 0x3F09);
 }
 
 //@ func_001AC4F0 0x1ac4f0
-void func_001AC4F0(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AC4F0(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3EF9, 0, 164, 20, 184);
 }
 
 //@ func_001AC700 0x1ac700
-void func_001AC700(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AC700(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AC4F0, 0x3EF9);
 }
 
 //@ func_001AC7C0 0x1ac7c0
-void func_001AC7C0(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001AC7C0(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3EFA, 20, 164, 40, 184);
 }
 
 //@ func_001AC9D0 0x1ac9d0
-void func_001AC9D0(int x, int y, int z, int a, int pri, int w, int h)
+void func_001AC9D0(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001AC7C0, 0x3EFA);
 }
 
 //@ func_001ACA90 0x1aca90
-void func_001ACA90(u64 *p, int x, int y, int z, int a, int w, int h)
+static void func_001ACA90(u64 *p, int x, int y, int z, int a, int w, int h)
 {
     T1AA_FILL(0x3EFB, 40, 164, 80, 184);
 }
 
 //@ func_001ACCA0 0x1acca0
-void func_001ACCA0(int x, int y, int z, int a, int pri, int w, int h)
+void func_001ACCA0(int x, int y, int z, int a, int pri, u32 w, u32 h)
 {
     T1AA_DRAW(func_001ACA90, 0x3EFB);
 }
 
-/* the last two do the wrapper's and the filler's work in one body (no texture word) */
+/* the last two do the wrapper's and the filler's work in one body (no texture word).
+   The parameters are u32 as the header has them (font.c's caller needs that type, batch 184);
+   the sprite math divides signed, so the body works on int copies (same code). */
 //@ func_001ACD60 0x1acd60
-void func_001ACD60(int x, int y, int z, int a, int pri, int w, int h)
+void func_001ACD60(int x, int y, int z, int a, int pri, u32 uw, u32 uh)
 {
+    int w = uw;
+    int h = uh;
     u64 *p = func_00105980(func_00107040(D_004E3070[0], 0x3EFC), 0);
     T1AA_SPRITE(80, 164, 120, 184);
     func_00105A20(p, pri);
 }
 
 //@ func_001ACF80 0x1acf80
-void func_001ACF80(int x, int y, int z, int a, int pri, int w, int h)
+void func_001ACF80(int x, int y, int z, int a, int pri, u32 uw, u32 uh)
 {
+    int w = uw;
+    int h = uh;
     u64 *p = func_00105980(func_00107040(D_004E3070[0], 0x3F43), 0);
     T1AA_SPRITE(380, 96, 420, 116);
     func_00105A20(p, pri);
