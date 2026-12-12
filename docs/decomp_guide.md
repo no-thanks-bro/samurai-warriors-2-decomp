@@ -5209,6 +5209,20 @@ docs/notes/batch174.md and batch173.md)**
   tu_00342260.c's and StgAmbient.c's local lists into `include/tu_00346AD0.h` /
   `include/tu_00348540.h`; func_003433F0 returns `f32` (`return func_001FA700(p);` - the same
   code as the `void` form, its callers use `$f0`).
+- *Wrap bounds from a loop-invariant vector* (batch 179, func_00347600 / func_00348A30, the
+  snow / rain step): `if (p->a.x < x0) p->a.x += r; else if (!(p->a.x <= x1)) p->a.x -= r;` with
+  `x0 = d.x - h; x1 = d.x + h; z0 = ...; z1 = ...` assigned as locals before the loop gives the
+  original's FPRs (f4 / f3 / f2 / f1 with the hoisted `y - 1200.0f` above them in f6); the
+  bounds written inline are hoisted by MWCC too but numbered after the other invariants (77%).
+- *A clamp stored twice* (`sw` before the test in the delay slot, `sw` again at the join after
+  `li` / `mov.s`): `x = (x > k) ? k : x;` (`sltiu 0x79; bnez` for k = 120, `c.le.s x, k; bc1t`
+  for floats); `MIN(x, k)` gives `sltiu 0x78; beqz`. A float test `c.le.s 50, d; bc1t` is
+  `if (50.0f > d)`. Two int fields compared with the second loaded first: `p->f28 > p->f2C`.
+- *Open: a loop's entry `b` filled from its target* (func_00346ED0, parked 98.8%): the original
+  copies the loop test (`slti t3, s0, 8`) into the delay slot of the `b` to the bottom test;
+  ours leaves a `nop`. `#pragma opt_returnloopdepthinstatementvalue on` (function-level; the only
+  sweep setting that moves it) fills both such slots but drops the `nop` the original keeps
+  before another loop's test label - see the parked file.
 
 ## 7. VU0 functions: `include/vu0.h`
 

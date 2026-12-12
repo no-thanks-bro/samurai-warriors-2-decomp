@@ -60,3 +60,36 @@ only lines starting with `//`, `/*` or `*`, so a function named on a comment's c
 line - in its own file or in any other src / staging file - counted as a use). Candidates over
 the default units (every C unit with parked files): 20 before, **336 after** - most of them
 were held back by a mention in another unit's comment, not by a real reference.
+
+## Step 2: the large functions of the two units
+
+Batch 178 left nothing under 0x400 except its two parked functions (not retried); 0x348050 was
+already matched by batch 178. Twin search: func_00347600 and func_00348A30 are each other's
+twin (the step of the snow / rain system; no C twin elsewhere in `src/`).
+
+| function | size | result | runs | what made it match |
+|---|---|---|---|---|
+| func_00347600 | 0x530 VU0 | MATCH | 5 | the four wrap bounds as locals before the loop (`x0 = d.x - h; x1 = d.x + h; z0 = ...; z1 = ...`) - their FPRs (f4 / f3 / f2 / f1) and the hoisted `y - 1200.0f` in f6; the vectors declared `w, d, v, r` (the frame: r 0x60, v 0xA0, d 0xB0, w 0xC0); `p->f28 > p->f2C` and `p->f2C > -2` (the load order of the two fields and the `slti at`) |
+| func_00348A30 | 0x540 VU0 | MATCH | 2 | written from func_00347600's form; `int s;` declared before `T348Pt *p;` (s in s3, p in s2); the clamps as `x = (x > k) ? k : x;` (the store before the test and again at the join; `MIN()` gives `sltiu 0x78; beqz`), `D_0039C820[s] > 4`, `50.0f > m - p->b.y` (`c.le.s` + `bc1t`); D_0039C820 is `u32` (`sltiu`, the unsigned int -> float conversion) |
+| func_00346ED0 | 0x570 VU0 | PARKED 98.8% | 9 | see below |
+
+- **func_00346ED0** (`nonmatching/tu_00346AD0/func_00346ED0.c`): every instruction right at the
+  first compile apart from the angle (0.6981317f gives 0x3F32B8C2, the original's 0x3F32B8C3 is
+  0.69813174f). What is left is branch delay slots only: without a pragma the entry `b` of the
+  two rand loops has a `nop` in its slot where the original copies the loop test `slti t3, s0,
+  8` (the "b filled from its target" class, guide section 8); with `#pragma
+  opt_returnloopdepthinstatementvalue on` (the only one of the 57 sweep settings that moves it)
+  both are filled, but the ApplyMatrix loop then loses the `nop` the original has between its
+  increment and its test label. The pragma is function-level (placed before each loop, only the
+  last setting counted). A second sweep on top, int / enum counter, while / goto / do-while
+  loops and six forms of the ApplyMatrix loop changed nothing. **Lead for a study**: the
+  original has both effects at once; this pragma is the first knob found that controls the
+  fill-from-target of a loop's entry `b` at all. (StgAmbient 0x2210F0, 96.2%, the same class but
+  no loop: the pragma does not move it - checked, 1 run.)
+- `src/tu_00348540.c` gained the declarations func_00190910 / func_001DF460 (local, as in
+  tu_00346AD0.c) and `extern T348Cam *D_0058D380[]`, and includes tu_00342260.h for
+  func_003433F0.
+- New idiom (both functions): **a wrap test against bounds computed from a loop-invariant
+  vector** - write the bounds as locals assigned before the loop; written inline
+  (`p->a.x < d.x - h`) MWCC hoists them itself but numbers them after the other invariants
+  (all four FPRs shifted, 77%).

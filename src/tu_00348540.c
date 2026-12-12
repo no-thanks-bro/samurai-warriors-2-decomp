@@ -14,6 +14,7 @@
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, D_00377170 */
 #include "linkdata.h"       /* func_00102D80 / func_00102E90 */
+#include "tu_00342260.h"    /* func_003433F0 (batch 179) */
 #include "tu_00348540.h"    /* this unit's functions other units call (batch 179) */
 #include "vu0.h"
 
@@ -63,17 +64,21 @@ typedef struct {
 extern QVec D_0036FBE0[4];      /* .data the quad's corners */
 extern QVec D_0036FC20[4];      /* .data the quad's texture corners */
 extern QVec D_0036FC60[6];      /* .data six quad offsets */
-extern int D_0039C820[2];       /* .sbss per side */
+extern u32 D_0039C820[2];       /* .sbss per side: 0..120, +1 while func_00190910(camera target) holds, else -4 (u32: sltiu) */
 extern T348Pt *D_0039C828[2];   /* .sbss per side: the drops */
 extern T348Pkt *D_0039C830[2];  /* .sbss per side: the packets (two per side, by frame) */
 extern u64 D_00368BA0[];        /* .data (in effect.c's .data row) TEX0 of the drop */
 extern u8 D_0035C3A0[];         /* the VU1 microprogram */
+extern T348Cam *D_0058D380[];   /* .bss ev_config.c's camera pointer (tu_001DEA00.c) */
 extern f32 D_004C42F4[];        /* .bss camera 0's eye.y (D_004C4130[0] + 0x1C4; the asm's label,
                                    used by the parked func_00348540) */
 
 /* ---- callees ---- */
 
 u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
+int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
+QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
+/* func_003433F0: tu_00342260.h (batch 179) */
 
 /* ---- this unit ---- */
 
@@ -141,7 +146,115 @@ void func_003489A0(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00348540", func_00348A30);
+/* step by t (the twin of tu_00346AD0.c's func_00347600): per side with drops, the camera, the
+   counter D_0039C820[side] (up to 120 while func_00190910 holds for the camera's target, else
+   down by 4) sets the alpha limit `a`; the ground height as there; each drop falls along its
+   direction (x / z half again), wraps around the 1000-unit square in front of the camera
+   (x / z of its position: f30 = 0), respawns at its head once b.y passes f38 + 1000 (f30 = 0;
+   else f30 += t), and gets its alpha
+   f34 from its age f30 and its distance to the ground, clamped to [0, a].
+   (batch 179: `int s;` declared before `T348Pt *p;` for their s-registers; the clamps as
+   `x = (x > k) ? k : x` - the store before the test and again at the join) */
+//@ func_00348A30 0x348A30
+void func_00348A30(f32 t) {
+    QVec w;
+    QVec d;
+    T348Cam *c;
+    int s;
+    T348Pt *p;
+    f32 a;
+    f32 y;
+    f32 m;
+    f32 x0, x1, z0, z1;
+    int i;
+    for (s = 0; s < 2; s++) {
+        p = D_0039C828[s];
+        if (p) {
+            if (D_004E2F70[0] & 0x100000) {
+                c = D_0058D380[0] + s;
+            } else {
+                c = (T348Cam *)&D_004C4130[s];
+            }
+            if (func_00190910(&c->at, 0x100)) {
+                D_0039C820[s]++;
+                D_0039C820[s] = (D_0039C820[s] > 120) ? 120 : D_0039C820[s];
+            } else if (D_0039C820[s]) {
+                if (D_0039C820[s] > 4) {
+                    D_0039C820[s] -= 4;
+                } else {
+                    D_0039C820[s] = 0;
+                }
+            }
+            if (D_0039C820[s]) {
+                a = 128.0f * (1.0f - (f32)D_0039C820[s] / 120.0f);
+            } else {
+                a = 128.0f;
+            }
+            vu0SubVector(&d, &c->at, &c->eye);
+            if (D_004E2F70[0] & 0x100000) {
+                y = func_001DF460(s)->y;
+            } else {
+                y = func_003433F0(&c->eye);
+            }
+            d.y = 0.0f;
+            vu0Normalize(&d, &d);
+            vu0ScaleVector(&d, &d, 1000.0f);
+            vu0AddVector(&d, &d, &c->eye);
+            x0 = d.x - 500.0f;
+            x1 = 500.0f + d.x;
+            z0 = d.z - 500.0f;
+            z1 = 500.0f + d.z;
+            for (i = 0; i < 120; i++) {
+                vu0ScaleVector(&w, &p->d, 4.5f * t);
+                w.x += 1.5f * (p->d.x * t);
+                w.z += 1.5f * (p->d.z * t);
+                vu0AddVector(&p->b, &p->b, &w);
+                if (p->a.x < x0) {
+                    p->a.x += 1000.0f;
+                } else if (!(p->a.x <= x1)) {
+                    p->a.x -= 1000.0f;
+                }
+                if (p->a.z < z0) {
+                    p->a.z += 1000.0f;
+                } else if (!(p->a.z <= z1)) {
+                    p->a.z -= 1000.0f;
+                }
+                if (p->b.x < x0) {
+                    p->b.x += 1000.0f;
+                    p->f30 = 0.0f;
+                } else if (!(p->b.x <= x1)) {
+                    p->b.x -= 1000.0f;
+                    p->f30 = 0.0f;
+                }
+                if (p->b.z < z0) {
+                    p->b.z += 1000.0f;
+                    p->f30 = 0.0f;
+                } else if (!(p->b.z <= z1)) {
+                    p->b.z -= 1000.0f;
+                    p->f30 = 0.0f;
+                }
+                p->a.y = y - 1000.0f;
+                m = 1000.0f + p->f38;
+                if (!(p->b.y <= m)) {
+                    vu0CopyVector(&p->b, &p->a);
+                    p->f38 = p->b.y;
+                    p->f30 = 0.0f;
+                } else {
+                    p->f30 += t;
+                }
+                p->f34 = 128.0f * (p->f30 / 16.0f);
+                p->f34 = (p->f34 > 128.0f) ? 128.0f : p->f34;
+                if (50.0f > m - p->b.y) {
+                    p->f34 = 128.0f * ((m - p->b.y) / 50.0f);
+                    p->f34 = (p->f34 > 128.0f) ? 128.0f : p->f34;
+                }
+                p->f34 = (0.0f > p->f34) ? 0.0f : p->f34;
+                p->f34 = (a > p->f34) ? p->f34 : a;
+                p++;
+            }
+        }
+    }
+}
 
 /* the points of this frame's packet, with each drop's alpha as w */
 //@ func_00348F70 0x348f70

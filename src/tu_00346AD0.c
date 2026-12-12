@@ -140,6 +140,7 @@ void func_00346AE0(int on) {
 /* func_00346AF0: NON-MATCHING (99.6% (the order of two register copies)), best attempt in nonmatching/tu_00346AD0/func_00346AF0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00346AD0", func_00346AF0);
 
+/* func_00346ED0: NON-MATCHING (98.8% with a pragma, branch delay slots only), best attempt in nonmatching/tu_00346AD0/func_00346ED0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00346AD0", func_00346ED0);
 
 /* every particle back to its fade-in step */
@@ -176,7 +177,125 @@ void func_00347570(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00346AD0", func_00347600);
+/* step by t: per side with particles, the camera (D_004E2F70 & 0x100000: ev_config's camera
+   D_0058D380), the roof flag D_0039C7F8[side] (a ray from the camera's target along its view,
+   then the two func_00190910 tests), the ground height (with the 0x100000 flag func_001DF460's,
+   else the ground under the eye); each particle falls along its direction D_005F3400[i % 8], wraps
+   around the square of side `range` in front of the camera, and respawns at its head once b.y
+   passes f20 + 1200 (the fade counter: down to -2 under a roof, up to f28 with the 0x100000
+   flag, else = f28).
+   (batch 179: the four bounds as locals before the loop - their registers; the vectors declared
+   w, d, v, r for the frame layout; `p->f28 > p->f2C`, `p->f2C > -2` for the load order) */
+//@ func_00347600 0x347600
+void func_00347600(f32 t) {
+    QVec w;
+    QVec d;
+    QVec v;
+    T346Ray r;
+    f32 xz[2];
+    f32 range;
+    f32 y;
+    f32 h;
+    T346Cam *c;
+    T346Pt *p;
+    f32 x0, x1, z0, z1;
+    int s;
+    int i;
+    if (D_0039C2F8 == 0) {
+        range = 3000.0f;
+    } else {
+        range = 1000.0f;
+    }
+    for (s = 0; s < 2; s++) {
+        if (D_0039C800[s]) {
+            if (D_004E2F70[0] & 0x100000) {
+                c = D_0058D380[0] + s;
+            } else {
+                c = (T346Cam *)&D_004C4130[s];
+            }
+            vu0SubVector(&v, &c->at, &c->eye);
+            vu0AddVector(&v, &c->at, &v);
+            func_00191510(xz, &v);
+            r.a = &c->at;
+            r.b = &v;
+            r.f08 = 0;
+            r.f0C = 30.0f;
+            r.f10 = 100.0f;
+            func_001FB4C0(&r);
+            if (func_0018C5C0(xz) && !r.f18.b) {
+                if (func_00190910(&v, 0x100) && func_00190910(&c->at, 0x100)) {
+                    D_0039C7F8[s] = 1;
+                } else {
+                    D_0039C7F8[s] = 0;
+                }
+            } else {
+                if (func_00190910(&c->at, 0x100)) {
+                    D_0039C7F8[s] = 1;
+                } else {
+                    D_0039C7F8[s] = 0;
+                }
+            }
+            p = D_0039C800[s];
+            vu0SubVector(&d, &c->at, &c->eye);
+            if (D_004E2F70[0] & 0x100000) {
+                y = func_001DF460(s)->y;
+            } else {
+                y = func_003433F0(&c->eye);
+            }
+            d.y = 0.0f;
+            vu0Normalize(&d, &d);
+            vu0ScaleVector(&d, &d, range);
+            vu0AddVector(&d, &d, &c->eye);
+            h = 0.5f * range;
+
+            x0 = d.x - h;
+            x1 = d.x + h;
+            z0 = d.z - h;
+            z1 = d.z + h;
+            for (i = 0; i < 100; i++) {
+                vu0ScaleVector(&w, &D_005F3400[i % 8], t * (p->f24 * D_0036FA90[D_0039C2F8].a));
+                vu0AddVector(&p->b, &p->b, &w);
+                if (p->a.x < x0) {
+                    p->a.x += range;
+                } else if (!(p->a.x <= x1)) {
+                    p->a.x -= range;
+                }
+                if (p->a.z < z0) {
+                    p->a.z += range;
+                } else if (!(p->a.z <= z1)) {
+                    p->a.z -= range;
+                }
+                if (p->b.x < x0) {
+                    p->b.x += range;
+                } else if (!(p->b.x <= x1)) {
+                    p->b.x -= range;
+                }
+                if (p->b.z < z0) {
+                    p->b.z += range;
+                } else if (!(p->b.z <= z1)) {
+                    p->b.z -= range;
+                }
+                p->a.y = y - 1200.0f;
+                if (!(p->b.y <= 1200.0f + p->f20)) {
+                    vu0CopyVector(&p->b, &p->a);
+                    p->f20 = p->b.y;
+                    if (D_0039C7F8[s]) {
+                        if (p->f2C > -2) {
+                            p->f2C--;
+                        }
+                    } else if (D_004E2F70[0] & 0x100000) {
+                        if (p->f28 > p->f2C) {
+                            p->f2C++;
+                        }
+                    } else {
+                        p->f2C = p->f28;
+                    }
+                }
+                p++;
+            }
+        }
+    }
+}
 
 /* the points of this frame's packet: hidden ones far away (the SPR vector 0xC0, y = 1e6) */
 //@ func_00347B30 0x347B30
