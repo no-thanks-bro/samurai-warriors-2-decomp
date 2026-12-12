@@ -125,6 +125,19 @@ or 190 — every 4 batches).** Items below may be revised at the checkpoint.
 
 Needs: 187 and 188 ticked.
 
+Decision (main session, after batch 188's report): the unit is the file map's row
+0x2C2160–0x2CDB80 as it stands — neither neighbour shares data with it. The
+`config/units.csv` row the notes give is
+`tu_002C2160,c,0x2C2160-0x2CDB80,0x38E8A0-0x38E900,,` (the two jump tables; confirm
+with `tools/rodata_range.py tu_002C2160`, the sha1 gate is the judge, fall back to no
+data range). The two prototype conflicts of `docs/notes/batch188.md`
+(func_002C2810's `int c`, func_0031B090's `int lv`): first the shared declaration,
+`tools/harness_all.py` + `tools/check_parked.sh`; if any unit or parked score
+changes, each unit keeps its own local one. Batch 188 matched 35 of the 40 small
+functions, parked 4 (0x2C2AA0 96.1%, 0x2C44C0 / 0x2C4840 94.6%, 0x2C4DA0 85.1% — no
+retry without a new idea) and did not try 0x2C7B50 0x370 FPU: take it first in
+step 2.
+
 1. Promote `staging/tu_002C2160.c` (batch 188) as a new C unit with
    `tools/promote.py` (guide §2), following the promotion list and the "Unit
    boundary" section of `docs/notes/batch188.md` (the main session writes a
