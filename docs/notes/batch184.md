@@ -78,3 +78,29 @@
    tu_001DB650 / StateDemo / tu_001BF8E0 / tu_001F2180).
 4. Guide: batch 182's ten idioms (none were in §6 yet) as one block in §6, Unit88's new members
    in the headers table (types.h row).
+
+## Step 3: tu_00167600 (17 of 30 in C, 3 parked, 10 asm)
+
+1. `config/units.csv`: `tu_00167600,c,0x167600-0x16B1C0,,,` between tu_00161620 and Weapon (the
+   file map's row as it stands; its `.data` row 0x363010-0x363040 stays asm - only the asm
+   func_00168AD0 reads D_00363010). configure, `tools/promote.py tu_00167600`: 30 functions, 17
+   C, 13 `INCLUDE_ASM` (3 of them with the NON-MATCHING comment of a parked file). The three
+   parked files moved to `nonmatching/tu_00167600/` (check lines point at `src/`). `--data`
+   17/17, ninja **sha1 OK, 49.133% (3241 functions, 106 C units)**. The staging file is deleted.
+2. Linkage: `tools/static_scan.py tu_00167600` (after the staging file was gone - while it
+   existed, its own calls counted as uses in another file) found 9 candidates; all 9 static
+   with `tools/make_static.py`: func_00167600, func_00167930, func_001679C0, func_001693F0,
+   func_001694F0, func_001698B0, func_001699F0, func_0016B040, func_0016B100 (the last two are
+   called by the asm func_00167AD0 of the same unit - the `jal` links to the local symbol).
+   The unit stays 17/17, the three parked scores unchanged (95.5 / 97.3 / 64.9%).
+3. Headers: the local prototypes of func_002513E0 and func_001D5740 replaced by
+   `#include "tu_00250FD0.h"` / `"tu_001D5740.h"` (same types). func_0016AF20 keeps
+   tu_00151020.c's local `int` prototype (queue); func_0014FBE0 stays local (model.h says why).
+4. Chara members (the queue: only where nothing moves): types.h got `u64 f120`, `int f140`,
+   `struct Chara *f144`, `f32 f168`, `u8 f183` / `f184`, `u8 f18A` / `f18B` (+ `pad18C[4]`) in
+   place of the pad arrays; the unit's `CH_F120` / `F140` / `F144` / `F168` / `F184` / `F18B`
+   macros are gone (direct members, the same code as the pad-array form). `f194` stays `s16` in
+   types.h (the unit keeps its u16 view `CH_F194`, as the queue says); the parked
+   func_00169A70 keeps its `CH_AT` cast form (batch 183: the pad form gives the same there).
+   `tools/harness_all.py`: 106 units, bad 0; `tools/check_parked.sh`: 172 OK, every score
+   unchanged.

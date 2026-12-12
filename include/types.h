@@ -140,13 +140,14 @@ typedef struct Chara {
         u8 b118;        /* 0x118 its low byte (effect.c 0x1CCC00 passes it as a u8) */
     };
     int f11C;           /* 0x11C (StgTexture 0x1FCEE0: nonzero = ...) */
-    u8 pad120[8];
+    u64 f120;           /* 0x120 bits, one per hit part (tu_00167600) */
     int f128;           /* 0x128 sound handle, -1 = none (func_00156AF0) */
     u8 pad12C[4];
     void *f130;         /* 0x130 model resource object (HorseModel.c func_002F3B80) */
     u8 pad134[8];
     u32 f13C;           /* 0x13C flags */
-    u8 pad140[8];
+    int f140;           /* 0x140 (tu_00167600) */
+    struct Chara *f144; /* 0x144 the last attacker (tu_00167600) */
     u16 f148;           /* 0x148 */
     u16 f14A;           /* 0x14A */
     u8 f14C;
@@ -166,7 +167,7 @@ typedef struct Chara {
     s16 f15E;           /* 0x15E */
     f32 f160;           /* 0x160 */
     f32 f164;           /* 0x164 */
-    u8 pad168[4];
+    f32 f168;           /* 0x168 timer (tu_00167600) */
     struct Chara *f16C; /* 0x16C (func_00155830: effect owner on landing, then cleared) */
     u8 pad170[2];
     u16 f172;           /* 0x172 */
@@ -181,11 +182,14 @@ typedef struct Chara {
     u8 f180;            /* 0x180 (MotionManager.c: row of D_00378680) */
     u8 f181;            /* 0x181 (func_00155830) */
     u8 f182;            /* 0x182 */
-    u8 pad183[2];
+    u8 f183;
+    u8 f184;            /* 0x184 (tu_00167600: passed to the trail functions) */
     u8 f185;            /* 0x185 (SecretsScene.c) */
     u8 pad186[2];
     u16 f188;           /* 0x188 */
-    u8 pad18A[6];
+    u8 f18A;
+    u8 f18B;            /* 0x18B (tu_00167600) */
+    u8 pad18C[4];
     s16 f190;           /* 0x190 */
     u8 pad192[2];
     s16 f194;           /* 0x194 */

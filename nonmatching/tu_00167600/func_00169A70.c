@@ -1,5 +1,5 @@
 /* func_00169A70 (0x169A70, 0x1C0, tu_00167600) - PARKED, batch 183. 97.3% (3 bad, 112 / 112).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00167600.c --variants staging/nonmatching/tu_00167600/func_00169A70.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00167600.c --variants nonmatching/tu_00167600/func_00169A70.c
  * Diff class: one address. In the last condition the original makes `addiu a1, s3, 0x1E0`
  * (&p->m, in the delay slot after the action-id test) and reads the grab links as 0xA0(a1) /
  * 0xA4(a1); here they are 0x280(s3) / 0x284(s3) and the slot is a nop. Everything else is

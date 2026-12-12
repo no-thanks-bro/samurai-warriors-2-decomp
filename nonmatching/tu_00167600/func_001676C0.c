@@ -1,5 +1,5 @@
 /* func_001676C0 (0x1676C0, 0x270, tu_00167600) - PARKED, batch 183. 95.5% (10 bad, 156 / 156).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00167600.c --variants staging/nonmatching/tu_00167600/func_001676C0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00167600.c --variants nonmatching/tu_00167600/func_001676C0.c
  * Diff class: registers of the last loop (the blades at 0x58). The original keeps the counter
  * in s0, the blade in s1 and the loop's own copy of w (the induction pointer) in s2; here the
  * counter is s2 and the copy s0. Everything else is exact. What it took so far: one exit (if /

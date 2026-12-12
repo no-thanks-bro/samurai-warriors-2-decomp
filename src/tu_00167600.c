@@ -1,18 +1,21 @@
-/* tu_00167600: staging file (batch 183), written from scratch. The file map's row
-   0x167600-0x16B1C0 (30 functions; .data 0x363010-0x363040); boundary: docs/notes/batch183.md,
-   "Unit boundary - tu_00167600".
+/* tu_00167600: written from scratch in staging (batch 183), promoted in batch 184 with the
+   functions still in asm as INCLUDE_ASM lines. The file map's row 0x167600-0x16B1C0 (30
+   functions; .data 0x363010-0x363040 stays asm - only func_00168AD0, asm, uses it); boundary
+   not checked yet: docs/notes/batch183.md, "Unit boundary - tu_00167600".
 
    Character motion helpers of MotionManager.c: the weapon trails (func_00167600), the part
    matrices of a character's model (func_00169350 / func_00169370), the grab link between two
    characters (func_0016AF20 / func_0016AF70 / func_0016B030) and the motion speed factor
    (func_0016B040), the hit and pick-up rolls (func_001693F0, func_0016A420). Only functions
-   without VU0 are in C so far (17 of 30; 3 parked in staging/nonmatching/tu_00167600). */
+   without VU0 are in C so far (17 of 30; 3 parked in nonmatching/tu_00167600). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, QVec */
 #include "vu0.h"            /* vu0CopyVector */
 #include "macros.h"         /* SPR */
 #include "effect.h"         /* func_001CE7B0 */
+#include "tu_001D5740.h"    /* func_001D5740 */
+#include "tu_00250FD0.h"    /* func_002513E0 */
 
 /* ---- types ---- */
 
@@ -78,15 +81,11 @@ typedef struct {
     u32 f2C;            /* 0x2C */
 } T167Mot;
 
-/* Chara words that types.h has no member for yet, read through its pad arrays: a cast view
-   of the whole object (`((View *)o)->f168`, or `*(f32 *)((u8 *)o + 0x168)`) makes MWCC keep
-   the word's address in a register when it is used more than once (func_001699F0) */
-#define CH_F120(o) (*(u64 *)(o)->pad120)            /* bits, one per hit part */
-#define CH_F140(o) (*(int *)(o)->pad140)
-#define CH_F144(o) (*(Chara **)&(o)->pad140[4])     /* the last attacker */
-#define CH_F168(o) (*(f32 *)(o)->pad168)            /* timer */
-#define CH_F184(o) ((o)->pad183[1])
-#define CH_F18B(o) ((o)->pad18A[1])
+/* Chara words: f120 / f140 / f144 / f168 / f184 / f18B are types.h members since batch 184
+   (batch 183 read them through the pad arrays - a cast view of the whole object, `((View
+   *)o)->f168` or `*(f32 *)((u8 *)o + 0x168)`, makes MWCC keep the word's address in a register
+   when it is used more than once, func_001699F0). f194 is s16 in types.h; this unit loads it
+   lhu, so it keeps its own u16 view. */
 #define CH_F194(o) (*(u16 *)&(o)->f194)             /* types.h: s16; the code loads it lhu */
 /* the cast form, for the parked func_00169A70 (the pad form gives the same there) */
 #define CH_AT(o, T, ofs) (*(T *)((u8 *)(o) + (ofs)))
@@ -143,7 +142,6 @@ T167Trail *func_00211090(void);
 void func_00211110(T167Trail *t, QVec *a, QVec *b, u8 k);
 void func_00211270(T167Trail *t, void *p, u8 k);
 void func_0016DAE0(T167Rec *r, f32 f);              /* Weapon.c */
-void func_002513E0(int ch, int kind, int lv);       /* tu_00250FD0.h */
 void func_00352BB0(int side, int k);                /* tu_00352680 */
 int func_0016A740(void *a, T167Rec *r, void *b);
 void func_0016B370(Chara *o, f32 f);
@@ -155,13 +153,12 @@ void *func_0014FBE0(void *mdl, u8 k);
 void func_00150F80(Chara *o);
 void func_0015FB70(Chara *o, int k);
 void func_00166C40(Chara *o);
-void func_001D5740(Chara *o, Chara *p);
 
 /* ---- functions ---- */
 
 /* the trail of blade r: start it (on, none yet), or let it run out / free it */
 //@ func_00167600 0x167600
-void func_00167600(Chara *o, T167Rec *r, int on, f32 f)
+static void func_00167600(Chara *o, T167Rec *r, int on, f32 f)
 {
     T167Trail *t = r->f68;
     u8 live;    /* a u8 flag: the compare as a value (slt), not a branch (blez) */
@@ -184,10 +181,11 @@ void func_00167600(Chara *o, T167Rec *r, int on, f32 f)
     }
 }
 
-/* func_001676C0: asm -- PARKED 95.5% (registers of the last loop), staging/nonmatching/tu_00167600/func_001676C0.c */
+/* func_001676C0: NON-MATCHING (95.5% (registers of the last loop)), best attempt in nonmatching/tu_00167600/func_001676C0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_001676C0);
 
 //@ func_00167930 0x167930
-int func_00167930(Chara *o, T167Fx *m, int n)
+static int func_00167930(Chara *o, T167Fx *m, int n)
 {
     QVec a;
     QVec b;
@@ -211,7 +209,7 @@ int func_00167930(Chara *o, T167Fx *m, int n)
 
 /* the trail of effect slot e: start it, let it run out (and follow the blade), or free it */
 //@ func_001679C0 0x1679C0
-void func_001679C0(Chara *o, T167Fx *e, int n, int on, int spr)
+static void func_001679C0(Chara *o, T167Fx *e, int n, int on, int spr)
 {
     T167Trail *t = e->f28;
     u8 live;
@@ -225,7 +223,7 @@ void func_001679C0(Chara *o, T167Fx *e, int n, int on, int spr)
                 t->f10 = 0;
                 func_00211A80(&t->f20, &t->f30, o->f14E, n);
                 if (spr) {
-                    func_00211270(t, (void *)0x70000000, CH_F184(o));
+                    func_00211270(t, (void *)0x70000000, o->f184);
                 }
             } else if (!live) {
                 func_002111B0(t);
@@ -236,16 +234,16 @@ void func_001679C0(Chara *o, T167Fx *e, int n, int on, int spr)
         t->f10 = 1;
         func_00211A80(&t->f20, &t->f30, o->f14E, n);
         if (spr) {
-            func_00211270(t, (void *)0x70000000, CH_F184(o));
+            func_00211270(t, (void *)0x70000000, o->f184);
         }
     }
 }
 
-/* func_00167AD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00167AD0);
 
-/* func_00168AD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00168AD0);
 
-/* func_001692B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_001692B0);
 
 /* the matrix of part k of o's model */
 //@ func_00169350 0x169350
@@ -266,16 +264,16 @@ void func_001693A0(Chara *o)
     o->b19D_1 = 0;
     o->f148 = 0;
     o->f14A = 0;
-    CH_F140(o) = 0;
+    o->f140 = 0;
     o->f14C = 0x40;
-    CH_F120(o) = 0;
+    o->f120 = 0;
     o->b19F_7 = 0;
 }
 
 /* does o's hit on p go through (1), get blocked (2), or miss (0, a random roll against
    p's level squared / 8000 + its defence) */
 //@ func_001693F0 0x1693F0
-int func_001693F0(Chara *o, Chara *p, T167Mot *m)
+static int func_001693F0(Chara *o, Chara *p, T167Mot *m)
 {
     T167Obj *e;
     T167Sub *q;
@@ -305,7 +303,7 @@ int func_001693F0(Chara *o, Chara *p, T167Mot *m)
 }
 
 //@ func_001694F0 0x1694F0
-int func_001694F0(Chara *o, T167Mot *m)
+static int func_001694F0(Chara *o, T167Mot *m)
 {
     Act *a;
 
@@ -328,12 +326,12 @@ int func_001694F0(Chara *o, T167Mot *m)
     return 0;
 }
 
-/* func_00169580: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169580);
 
 /* the hit stun of o: count 0x157 down by the hit's weight and 0x194 by 5 k; when one runs
    out, end it (an effect at o) */
 //@ func_001698B0 0x1698B0
-void func_001698B0(Chara *o, T167Mot *m, QVec *dir, s16 k)
+static void func_001698B0(Chara *o, T167Mot *m, QVec *dir, s16 k)
 {
     Atk *a = o->m.f30->f14;
     u8 n;       /* u8, and `-=` below (`o->f157 = o->f157 - n` masks n first) */
@@ -368,26 +366,28 @@ void func_001698B0(Chara *o, T167Mot *m, QVec *dir, s16 k)
 
 /* count o's timer 0x168 down by 5 k; at the end clear it and 0x18B */
 //@ func_001699F0 0x1699F0
-void func_001699F0(Chara *o, s16 k)
+static void func_001699F0(Chara *o, s16 k)
 {
-    if (CH_F168(o) > (s16)(k * 5)) {
-        CH_F168(o) -= (s16)(k * 5);
+    if (o->f168 > (s16)(k * 5)) {
+        o->f168 -= (s16)(k * 5);
     } else {
-        CH_F168(o) = 0.0f;
+        o->f168 = 0.0f;
     }
-    if (CH_F168(o) <= 0.0001f) {
-        CH_F168(o) = 0.0f;
-        CH_F18B(o) = 0;
+    if (o->f168 <= 0.0001f) {
+        o->f168 = 0.0f;
+        o->f18B = 0;
     }
 }
 
-/* func_00169A70: asm -- PARKED 97.3% (one address: &p->m), staging/nonmatching/tu_00167600/func_00169A70.c */
+/* func_00169A70: NON-MATCHING (97.3% (one address: &p->m)), best attempt in nonmatching/tu_00167600/func_00169A70.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169A70);
 
-/* func_00169C30: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_00169C30);
 
-/* func_0016A1A0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A1A0);
 
-/* func_0016A420: asm -- PARKED 64.9% (registers), staging/nonmatching/tu_00167600/func_0016A420.c */
+/* func_0016A420: NON-MATCHING (64.9% (registers)), best attempt in nonmatching/tu_00167600/func_0016A420.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A420);
 
 //@ func_0016A690 0x16A690
 void func_0016A690(Chara *o)
@@ -397,7 +397,7 @@ void func_0016A690(Chara *o)
     }
 }
 
-/* func_0016A740: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A740);
 
 /* the blades of weapon w that are on (bit 1): func_0016A740 on each, the results or-ed */
 //@ func_0016A820 0x16A820
@@ -422,11 +422,11 @@ int func_0016A820(T167Wpn *w, void *a, void *b)
     return r;
 }
 
-/* func_0016A910: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016A910);
 
-/* func_0016AA40: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016AA40);
 
-/* func_0016ABA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00167600", func_0016ABA0);
 
 /* release o's holder: hand the positions back and clear the link */
 //@ func_0016AF20 0x16AF20
@@ -475,7 +475,7 @@ Chara *func_0016B030(Chara *o)
 
 /* the motion speed factor of o into *f; 1 when it is not 1.0 */
 //@ func_0016B040 0x16B040
-int func_0016B040(Chara *o, f32 *f)
+static int func_0016B040(Chara *o, f32 *f)
 {
     Act *a = o->m.f30;
 
@@ -498,14 +498,14 @@ int func_0016B040(Chara *o, f32 *f)
 }
 
 //@ func_0016B100 0x16B100
-f32 func_0016B100(Chara *o)
+static f32 func_0016B100(Chara *o)
 {
     f32 r = *(f32 *)&D_004E5BE0.e[o->f178].data[0xA0];
 
-    if (CH_F168(o) > 0.0001f) {
-        if (CH_F18B(o) == 0) {
+    if (o->f168 > 0.0001f) {
+        if (o->f18B == 0) {
             r += 30.0f;
-        } else if (CH_F18B(o) > 0) {
+        } else if (o->f18B > 0) {
             r += 50.0f;
         }
         if (func_0029DA60()) {

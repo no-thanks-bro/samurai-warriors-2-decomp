@@ -1,5 +1,5 @@
 /* func_0016A420 (0x16A420, 0x270, tu_00167600) - PARKED, batch 183. 64.9% (59 bad, 154 / 154).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00167600.c --variants staging/nonmatching/tu_00167600/func_0016A420.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00167600.c --variants nonmatching/tu_00167600/func_0016A420.c
  * Diff class: registers (and one early branch). The shape is right: the record of o
  * (D_004E5BE0.e[o->f178], T167Obj: troops at 0x80 = tu_001F5F00's T1F5Tr, the boost block at
  * 0x98, flags 0xB8 / 0xBC), the LCG roll % 100 (u32) and the four outcomes. The original keeps
