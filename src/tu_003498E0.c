@@ -1,4 +1,4 @@
-/* tu_003498E0: written from scratch in staging (batch 186, harness only). The file map's row
+/* tu_003498E0: written from scratch in staging (batch 186, harness only; promoted in batch 187). The file map's row
    tu_003498E0 (0x3498E0-0x34A6A0, 3 functions); boundary: docs/notes/batch186.md,
    "Unit boundary - tu_003498E0".
 
@@ -85,7 +85,9 @@ void func_003498E0(T349Obj *o) {
 }
 
 /* the rope as a GS strip */
-/* func_00349C10: asm -- PARKED 97.4% (register numbering), staging/nonmatching/tu_003498E0/func_00349C10.c */
+/* func_00349C10: NON-MATCHING (97.4% (register numbering)), best attempt in nonmatching/tu_003498E0/func_00349C10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_003498E0", func_00349C10);
 
 /* two ropes along a Hermite curve from m0's translation to a point of m1 */
-/* func_0034A040: asm -- PARKED 98.3% (FPU register numbering), staging/nonmatching/tu_003498E0/func_0034A040.c */
+/* func_0034A040: NON-MATCHING (98.3% (FPU register numbering)), best attempt in nonmatching/tu_003498E0/func_0034A040.c */
+INCLUDE_ASM("asm/nonmatchings/tu_003498E0", func_0034A040);

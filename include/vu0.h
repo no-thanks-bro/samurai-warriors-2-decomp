@@ -158,6 +158,17 @@ static inline void vu0FTOI4Vector(void *d, void *a)
         VU0_RE : : "r"(d), "r"(a) : "memory");
 }
 
+/* lqc2 vf1,(a); vftoi0.xyzw vf2,vf1; sqc2 vf2,(d)       (batch 186 / 187, tu_00341060.c) */
+/* SOLVED 0x342130 */
+static inline void vu0FTOI0Vector(void *d, void *a)
+{
+    __asm__ __volatile__(VU0_NR
+        "lqc2 $vf1, 0x0(%1)\n"
+        "vftoi0.xyzw $vf2, $vf1\n"
+        "sqc2 $vf2, 0x0(%0)\n"
+        VU0_RE : : "r"(d), "r"(a) : "memory");
+}
+
 /* lqc2 vf1,(a); vmul.xyz vf2,vf1,vf1; vaddy.x; vaddz.x; vsqrt; vwaitq; vaddq.x;
  * vnop; vnop; vdiv Q,vf0w,vf2x; vsub.xyzw vf3,vf0,vf0; vwaitq; vmulq.xyz vf3,vf1,Q;
  * sqc2 vf3,(d)                                                      170 / 110 */
@@ -370,6 +381,21 @@ static inline void vu0MinVector(void *d, void *a, void *b)
         VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory");
 }
 
+/* box d = {min(a, b)@0, max(a, b)@0x10}: lqc2 vf4,(a); lqc2 vf5,(b); vmini.xyzw vf6,vf4,vf5;
+ * vmax.xyzw vf7,vf4,vf5; sqc2 vf6,0(d); sqc2 vf7,0x10(d)   (batch 186 / 187, tu_00341060.c) */
+/* SOLVED 0x342130 */
+static inline void vu0MinMaxVector(void *d, void *a, void *b)
+{
+    __asm__ __volatile__(VU0_NR
+        "lqc2 $vf4, 0x0(%1)\n"
+        "lqc2 $vf5, 0x0(%2)\n"
+        "vmini.xyzw $vf6, $vf4, $vf5\n"
+        "vmax.xyzw $vf7, $vf4, $vf5\n"
+        "sqc2 $vf6, 0x0(%0)\n"
+        "sqc2 $vf7, 0x10(%0)\n"
+        VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory");
+}
+
 /* Sony's sceVu0TransMatrix text (vf1/vf2, GPRs a3/t0/t1 fixed):
  * lqc2 vf1,(v); lqc2 vf2,0x30(m); lq a3,0x0(m); lq t0,0x10(m); lq t1,0x20(m);
  * vadd.xyz vf2,vf2,vf1; sq a3,0x0(d); sq t0,0x10(d); sq t1,0x20(d); sqc2 vf2,0x30(d)
@@ -485,6 +511,22 @@ static inline void vu0GrowBoxXZ(void *d, void *s, f32 f)
         "vaddx.xz $vf5, $vf5, $vf6x\n"
         "sqc2 $vf4, 0x0(%0)\n"
         "sqc2 $vf5, 0x10(%0)\n"
+        VU0_RE : : "r"(d), "r"(s), "f"(f) : "memory", "$9");
+}
+
+/* a rectangle (x0, x1, z0, z1) in one vector grown by f: d.xz = s.xz - f, d.yw = s.yw + f
+ * mfc1 t1,f; lqc2 vf4,(s); qmtc2.ni t1,vf5; vsubx.xz vf4,vf4,vf5x; vaddx.yw vf4,vf4,vf5x;
+ * sqc2 vf4,(d)                                            (batch 186 / 187, tu_00341060.c) */
+/* SOLVED 0x342130 */
+static inline void vu0GrowRectXZ(void *d, void *s, f32 f)
+{
+    __asm__ __volatile__(VU0_NR
+        "mfc1 $9, %2\n"
+        "lqc2 $vf4, 0x0(%1)\n"
+        "qmtc2.ni $9, $vf5\n"
+        "vsubx.xz $vf4, $vf4, $vf5x\n"
+        "vaddx.yw $vf4, $vf4, $vf5x\n"
+        "sqc2 $vf4, 0x0(%0)\n"
         VU0_RE : : "r"(d), "r"(s), "f"(f) : "memory", "$9");
 }
 

@@ -14,7 +14,7 @@
  * `n *= 2` first, the pointer as a parameter; worse: the tag through a return-value inline,
  * `*SPR(u64 *, 0x158)++ =` stores, the header as one inline, `<<` instead of `*`, the zero
  * stores of tm before / after the header (no change), q declared first / last.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_003498E0/func_00349C10.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_003498E0/func_00349C10.c --diff
  */
 #include "common.h"
 #include "types.h"

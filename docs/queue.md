@@ -88,7 +88,7 @@ tu_002ED2E0 0x2ED2E0 (a batch of their own with a generator, backlog).
 
 Commit: `tools/commit_batch.sh build 185 "<what>"`.
 
-### [ ] 187 | real build | promote the hit-system rows, tu_003498E0 and tu_0033BAB0
+### [x] 187 | real build | promote the hit-system rows, tu_003498E0 and tu_0033BAB0
 
 Needs: 185 and 186 ticked.
 

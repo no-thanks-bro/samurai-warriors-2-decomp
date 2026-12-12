@@ -1,4 +1,4 @@
-/* tu_00341060: written from scratch in staging (batch 186, harness only). The file map's four
+/* tu_00341060: written from scratch in staging (batch 186, harness only; promoted in batch 187). The file map's four
    rows tu_00341060 (0x341060-0x3412E0, 1 function), tu_003412E0 (0x3412E0-0x341980, 3),
    tu_00341980 (0x341980-0x341D40, 2) and tu_00341D40 (0x341D40-0x342260, 3) in one file;
    boundary: docs/notes/batch186.md, "Unit boundary - tu_00341060".
@@ -21,9 +21,9 @@
    they stay externs here (see the notes' promotion list). */
 
 #include "common.h"
-#include "types.h"          /* QVec, SecHit, D_004E2DC0, func_00342130 / func_00341980 */
+#include "types.h"          /* QVec, SecHit, D_004E2DC0, func_00342130 / func_00341980 / func_00341AD0 */
 #include "macros.h"         /* SPR */
-#include "vu0.h"            /* vu0Normalize, vu0ScaleVector(XYZ), vu0AddVector, vu0CopyVector, vu0GrowBoxXZ */
+#include "vu0.h"            /* vu0Normalize, vu0ScaleVector(XYZ), vu0AddVector, vu0CopyVector, vu0MinMaxVector, vu0GrowRectXZ, vu0FTOI0Vector */
 #include "Stage.h"          /* func_00194690, func_00193780 */
 #include "tu_00212E40.h"    /* T212Box */
 #include "tu_0018C480.h"    /* func_0018C7C0 */
@@ -140,51 +140,12 @@ int func_00190890(u8 *c, int k);                /* tu_00190890 (asm; tu_001F2180
 
 /* ---- this file ---- */
 
-void func_003412E0(T341Pt *h, T341Vtx *c);
-void func_00341460(T341Pt *h, int i);
-int func_00341AD0(SecHit *h);
-u8 func_00341D40(int *r, f32 rad);
-u8 func_00341F40(int *r, int i, f32 rad);
+static void func_003412E0(T341Pt *h, T341Vtx *c);
+static void func_00341460(T341Pt *h, int i);
+static u8 func_00341D40(int *r, f32 rad);
+static u8 func_00341F40(int *r, int i, f32 rad);
 
 /* ---- helpers ---- */
-
-/* box {min, max} of a and b: lqc2 vf4,(a); lqc2 vf5,(b); vmini.xyzw vf6; vmax.xyzw vf7;
-   sqc2 vf6,0(d); sqc2 vf7,0x10(d) (func_00342130) */
-static inline void t341MinMaxVector(void *d, void *a, void *b)
-{
-    __asm__ __volatile__(VU0_NR
-        "lqc2 $vf4, 0x0(%1)\n"
-        "lqc2 $vf5, 0x0(%2)\n"
-        "vmini.xyzw $vf6, $vf4, $vf5\n"
-        "vmax.xyzw $vf7, $vf4, $vf5\n"
-        "sqc2 $vf6, 0x0(%0)\n"
-        "sqc2 $vf7, 0x10(%0)\n"
-        VU0_RE : : "r"(d), "r"(a), "r"(b) : "memory");
-}
-
-/* a rectangle (x0, x1, z0, z1) grown by f: mfc1 t1,f; lqc2 vf4,(s); qmtc2.ni t1,vf5;
-   vsubx.xz vf4,vf4,vf5x; vaddx.yw vf4,vf4,vf5x; sqc2 vf4,(d) (func_00342130) */
-static inline void t341GrowRectXZ(void *d, void *s, f32 f)
-{
-    __asm__ __volatile__(VU0_NR
-        "mfc1 $9, %2\n"
-        "lqc2 $vf4, 0x0(%1)\n"
-        "qmtc2.ni $9, $vf5\n"
-        "vsubx.xz $vf4, $vf4, $vf5x\n"
-        "vaddx.yw $vf4, $vf4, $vf5x\n"
-        "sqc2 $vf4, 0x0(%0)\n"
-        VU0_RE : : "r"(d), "r"(s), "f"(f) : "memory", "$9");
-}
-
-/* lqc2 vf1,(a); vftoi0.xyzw vf2,vf1; sqc2 vf2,(d) (func_00342130) */
-static inline void t341FTOI0Vector(void *d, void *a)
-{
-    __asm__ __volatile__(VU0_NR
-        "lqc2 $vf1, 0x0(%1)\n"
-        "vftoi0.xyzw $vf2, $vf1\n"
-        "sqc2 $vf2, 0x0(%0)\n"
-        VU0_RE : : "r"(d), "r"(a) : "memory");
-}
 
 /* the height at (fx, fz) inside a cell's triangle: the edge along z through p / q plus the
    edge along x through s / r, less their shared corner e (fz's term first, as the original
@@ -249,7 +210,7 @@ f32 func_00341060(QVec *p) {
 
 /* the attributes of grid vertex c */
 //@ func_003412E0 0x3412e0
-void func_003412E0(T341Pt *h, T341Vtx *c) {
+static void func_003412E0(T341Pt *h, T341Vtx *c) {
     int t = c->f06;
     if (t != 0xFFFF) {
         h->f4 = func_001FC400(func_00194910()[t].f0);
@@ -271,7 +232,7 @@ void func_003412E0(T341Pt *h, T341Vtx *c) {
 
 /* the attributes of the block of level i under h */
 //@ func_00341460 0x341460
-void func_00341460(T341Pt *h, int i) {
+static void func_00341460(T341Pt *h, int i) {
     T341Blk *b = func_00194830(i, h->f1E, h->f1F);
     if (b) {
         if (b->f04 != 0xFFFF) {
@@ -461,7 +422,7 @@ int func_00341AD0(SecHit *h) {
 /* the grid cells of rectangle r (x0, x1, z0, z1) that have sides into D_005F2C50 (16 at
    most) */
 //@ func_00341D40 0x341d40
-u8 func_00341D40(int *r, f32 rad) {
+static u8 func_00341D40(int *r, f32 rad) {
     int x;
     int z;
     u8 n = 0;
@@ -503,7 +464,7 @@ u8 func_00341D40(int *r, f32 rad) {
 
 /* the same for the blocks of level i */
 //@ func_00341F40 0x341f40
-u8 func_00341F40(int *r, int i, f32 rad) {
+static u8 func_00341F40(int *r, int i, f32 rad) {
     int x;
     int z;
     u8 n = 0;
@@ -549,13 +510,13 @@ u8 func_00342130(SecHit *h) {
     int r[4];
     int i;
 
-    t341MinMaxVector(&g, h->f0, h->f4);
+    vu0MinMaxVector(&g, h->f0, h->f4);
     g.a.y = g.b.x;
     g.a.w = g.b.z;
-    t341GrowRectXZ(&g.a, &g.a, 3.0f + h->fC);
+    vu0GrowRectXZ(&g.a, &g.a, 3.0f + h->fC);
     vu0ScaleVector(&g.a, &g.a, 0.00199999986f);
     func_00194760(&g.a);
-    t341FTOI0Vector(r, &g.a);
+    vu0FTOI0Vector(r, &g.a);
     if (func_00193770()) {
         i = func_00193810(h->f0);
         if (i) {

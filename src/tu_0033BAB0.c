@@ -1,4 +1,4 @@
-/* tu_0033BAB0: written from scratch in staging (batch 186, harness only). The file map's row
+/* tu_0033BAB0: written from scratch in staging (batch 186, harness only; promoted in batch 187). The file map's row
    0x33BAB0-0x33BE60 (5 functions); boundary: docs/notes/batch186.md, "Unit boundary -
    tu_0033BAB0".
 
@@ -62,10 +62,10 @@ int func_0024A700(Chara *c);                        /* tu_0024A2C0 (asm; tu_0024
 
 /* ---- this unit ---- */
 
-void func_0033BAB0(T33BE *e, int k);
-void func_0033BB40(T33BE *e);
-void func_0033BC40(T33BE *e);
-void func_0033BCA0(T33BE *e);
+static void func_0033BAB0(T33BE *e, int k);
+static void func_0033BB40(T33BE *e);
+static void func_0033BC40(T33BE *e);
+static void func_0033BCA0(T33BE *e);
 void func_0033BDC0(T33BE *e);
 
 /* ---- helpers (tu_0020ABD0.c's / tu_00241190.c's forms) ---- */
@@ -101,7 +101,7 @@ static inline void t33b_state(T33BE *e, u8 k) {
 /* state 2: k set - attack (func_0020D840 mode 2); else stop where the character may, or
    fall back to mode 1 */
 //@ func_0033BAB0 0x33bab0
-void func_0033BAB0(T33BE *e, int k) {
+static void func_0033BAB0(T33BE *e, int k) {
     t33b_state(e, 2);
     if (k) {
         func_0020D840(e, 2);
@@ -116,7 +116,7 @@ void func_0033BAB0(T33BE *e, int k) {
 
 /* distance class 0: by the kind's chances p[0] / p[1] / p[3] */
 //@ func_0033BB40 0x33bb40
-void func_0033BB40(T33BE *e) {
+static void func_0033BB40(T33BE *e) {
     u8 *p = func_001F96F0(e);
     if (t33b_chance(p[0])) {
         func_0033BAB0(e, 0);
@@ -133,7 +133,7 @@ void func_0033BB40(T33BE *e) {
 
 /* distance class 1: stop, face the target */
 //@ func_0033BC40 0x33bc40
-void func_0033BC40(T33BE *e) {
+static void func_0033BC40(T33BE *e) {
     T33BBool has;
     t33b_state(e, 0);
     t33b_stop(e->f14);
@@ -146,7 +146,7 @@ void func_0033BC40(T33BE *e) {
 /* distance class 2: stop; chase the target (flag 0x80000) unless it is in front within
    45 degrees (cos^2 >= 0.5) */
 //@ func_0033BCA0 0x33bca0
-void func_0033BCA0(T33BE *e) {
+static void func_0033BCA0(T33BE *e) {
     T33BBool has;
     QVec d;
     f32 c;

@@ -346,10 +346,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0033BAB0,0x0033BE60,.text,mwcc,tu_0033BAB0,low,start: next to functions with no bonding evidence; end: medium; 5 funcs
 0x0033BE60,0x0033F050,.text,mwcc,tu_0033BE60,low,start: gap between two bonded units; end: low; 23 funcs
 0x0033F050,0x00341060,.text,mwcc,tu_0033F050,low,"joined by hand in batch 184: the row tu_0033F1B0 (13 funcs) and func_0033F050 are one file - func_0033F050 sets up the scratchpad arguments of this unit's side tests and runs its table D_00399520 (docs/notes/batch183.md section Unit boundary - tu_0033F1B0); end low (the rows tu_00341060 .. tu_00341D40 may belong to it); 14 funcs"
-0x00341060,0x003412E0,.text,mwcc,tu_00341060,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x003412E0,0x00341980,.text,mwcc,tu_003412E0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00341980,0x00341D40,.text,mwcc,tu_00341980,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x00341D40,0x00342260,.text,mwcc,tu_00341D40,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: medium; 3 funcs
+0x00341060,0x00342260,.text,mwcc,tu_00341060,low,"joined by hand in batch 187: the rows tu_00341060 (1 func), tu_003412E0 (3), tu_00341980 (2) and tu_00341D40 (3) are one file - their .rodata D_00399550 / D_00399560 / D_00399570 lies in the reverse of the users' text order (file-scope consts of one file in declaration order), static callee pairs, the .bss D_005F2C50 shared by three rows (docs/notes/batch186.md section Unit boundary - tu_00341060); 9 funcs"
 0x00342260,0x00343710,.text,mwcc,tu_00342260,medium,start: gap between two bonded units; end: medium; 15 funcs
 0x00343710,0x00343F40,.text,mwcc,RelayCamera.c,medium,start: gap between two bonded units; end: medium; 13 funcs; __FILE__ RelayCamera.c
 0x00343F40,0x00346AD0,.text,mwcc,tu_00343F40,medium,start: gap between two bonded units [data interleaves: bss]; end: medium; 24 funcs
@@ -614,8 +611,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00399400,0x00399470,.rodata,mwcc,tu_00337D30,medium,3 unit-private items in monotone chain
 0x00399470,0x003994A0,.rodata,mwcc,tu_0033AAC0,low,1 unit-private items in monotone chain
 0x003994A0,0x00399550,.rodata,mwcc,tu_0033F050,low,"8 unit-private items in monotone chain; end corrected by hand in batch 184 (was 0x399560 under the row name tu_0033F1B0): the normals D_003994A0 .. D_00399510 and the side-test tables D_00399520 / D_00399540 (docs/notes/batch183.md)"
-0x00399550,0x00399560,.rodata,mwcc,tu_00341D40,low,"split off in batch 184 from tu_0033F1B0's row: D_00399550 is tu_00341D40's (docs/notes/batch183.md section Unit boundary - tu_0033F1B0)"
-0x00399560,0x003995F0,.rodata,mwcc,tu_00341980,low,1 unit-private items in monotone chain
+0x00399550,0x003995F0,.rodata,mwcc,tu_00341060,low,"joined by hand in batch 187 (were the rows tu_00341D40 0x399550-0x399560 and tu_00341980 0x399560-0x3995F0): D_00399550 (cell size), D_00399560 (diagonal masks), D_00399570 (slope normals) of the one file tu_00341060 (docs/notes/batch186.md)"
 0x003995F0,0x00399600,.rodata,mwcc,RelayCamera.c,low,1 unit-private items in monotone chain
 0x00399600,0x003996B0,.rodata,mwcc,tu_00343F40,medium,4 unit-private items in monotone chain
 0x003996B0,0x00399714,.rodata,mwcc,tu_003498E0,low,4 unit-private items in monotone chain
@@ -824,7 +820,7 @@ start,end,section,compiler,name,confidence,evidence
 0x005EC684,0x005EC810,.bss,mwcc,SceneMugenSel.c,low,19 unit-private items in monotone chain
 0x005EC810,0x005F2B30,.bss,mwcc,tu_00332E20,medium,4 unit-private items in monotone chain; end moved from 0x5F2B32 to 0x5F2B30 in batch 181 (D_005F2B30 is tu_0033BE60's block: docs/notes/batch180.md section Unit boundary)
 0x005F2B30,0x005F2C50,.bss,mwcc,tu_0033BE60,medium,"20 unit-private items in monotone chain; moved from 0x5F2B32-0x5F3150 to 0x5F2B30-0x5F2C50 in batch 181 (the T33Ai block D_005F2B30, 0x120 bytes, and D_005F2C44; docs/notes/batch180.md section Unit boundary)"
-0x005F2C50,0x005F3150,.bss,mwcc,unknown_005F2C50,low,"split off in batch 181, owner open: D_005F2C50 (0x500 bytes) is used by tu_00212E40 and tu_00341980 / tu_00341D40 (by text order one of the last two), never by tu_0033BE60"
+0x005F2C50,0x005F3150,.bss,mwcc,tu_00341060,low,"split off in batch 181; owner set in batch 187: D_005F2C50 (0x500 bytes, 16 cells of 0x50) is filled by func_00341D40 / func_00341F40 and read by func_00341980 (and tu_00212E40), never used by tu_0033BE60 (docs/notes/batch186.md section Unit boundary - tu_00341060)"
 0x005F3150,0x005F3400,.bss,mwcc,RelayCamera.c,medium,6 unit-private items in monotone chain
 0x005F3400,0x005F3480,.bss,mwcc,tu_00346AD0,medium,4 unit-private items in monotone chain
 0x005F3480,0x005F3BB4,.bss,mwcc,tu_0034A6A0,low,4 unit-private items in monotone chain

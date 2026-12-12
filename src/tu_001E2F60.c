@@ -248,8 +248,8 @@ extern E2Cmd D_003690D0[8];         /* .data */
 u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);  /* tu_001DE8B0 (asm): read one argument */
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 u16 func_00216B70(int i);                           /* ev_config.c */
-void func_003498E0(E2Obj *o);                       /* (asm) */
-void func_00349C10(E2Obj *o);                       /* (asm) */
+void func_003498E0(E2Obj *o);                       /* tu_003498E0.c (T349Obj *) */
+void func_00349C10(E2Obj *o);                       /* tu_003498E0.c (asm) */
 E2Wp *func_0016BFA0(int i);                         /* Weapon.c */
 void func_00148340(void *o, void *a);               /* tu_00147B30 (asm) */
 void func_0014F490(E2Mi *m);                        /* (asm) */

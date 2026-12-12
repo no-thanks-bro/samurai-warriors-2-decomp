@@ -720,7 +720,8 @@ extern void *D_0039C4C0;
 
 /* hit-test record (0x30): two point (vector) pointers, the character, flags. SecretsScene.c
  * and StgTexture.c run VU0 tests on it (scratchpad work area 0x6E0..0x73F, a copy at
- * SPR 0x720); the tests are done by func_00342130 (owner still asm). */
+ * SPR 0x720); the tests are done by func_00342130 / func_00341980 / func_00341AD0 (owner
+ * tu_00341060.c since batch 187). */
 typedef struct { f32 v[4]; } __attribute__((aligned(16))) HitVec;
 typedef struct SecHit {
     void *f0;           /* 0x00 point */
@@ -735,6 +736,7 @@ typedef struct SecHit {
 } SecHit;
 u8 func_00342130(SecHit *h);
 void func_00341980(SecHit *h, int a);   /* (SecretsScene.c, StgTexture.c) */
+int func_00341AD0(SecHit *h);           /* (SecretsScene.c) */
 
 /* tu_002081B0: object record by id (u16: tu_00332E20 0x335920 masks the argument). Views:
  * entry count u16 at 0x4 and entry list at 0x30 (StgTexture.c Rec2081F0), two vectors at

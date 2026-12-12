@@ -16,7 +16,7 @@
  * statement-macro helpers 60-65%), new variables u / du for the second loop (73%), the s / ds
  * declarations swapped, `k = 150.0f` before the second vu0ApplyMatrix, the other declaration
  * order of k / mul / lim (all worse).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_003498E0/func_0034A040.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_003498E0/func_0034A040.c --diff
  */
 #include "common.h"
 #include "types.h"

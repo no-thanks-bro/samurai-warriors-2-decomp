@@ -287,8 +287,7 @@ static int func_001FA7F0(Chara *p) {
    scratchpad 0x700006E0..0x7000073F: 0x6E0 difference vector, 0x6F0 its normal, 0x700 its
    length, 0x708/0x709 bytes, 0x720 a SecHit copy (func_001FA870 only). */
 #define SPR_HIT ((SecHit *)0x70000720)      /* a macro: a local pointer is kept in s0 */
-/* SecHit and func_00342130: include/types.h */
-extern int func_00341AD0(SecHit *);
+/* SecHit, func_00342130 / func_00341980 / func_00341AD0: include/types.h */
 extern void func_002158E0(SecHit *);
 extern void func_00215B50(SecHit *);
 
