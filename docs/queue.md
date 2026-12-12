@@ -14,19 +14,19 @@ batches it names are ticked.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
 Last checkpoint: after batch 184 (2026-12-12; own verify PASS at 49.133%, 3241
-functions, 106 C units; batches 177–184 are in `git log`). **Stopped there — the
-sitting's 8 batches (two checkpoint intervals, as the user asked) are done, nothing is
-running, nothing waits in staging.** The standing interval is 4 batches. First when
-the user says "continue": launch 185 (real build), 186 and 188 (harness, different
-staging files) together; 190 when 186 or 188 has reported; 187 when 185 and 186 have
-reported; 189 when 187 and 188 have reported; 191 when 189 and 190 have reported. A
-from-scratch report always ends `NEEDS FABLE: yes — boundary`: write the decision
-under the promotion item (`--only docs/queue.md` commit) before launching it. If the
-user names a number of rounds or batches for the sitting, write it here at the start
-(8 batches = 185–191 plus one more harness item written from the backlog — its
-promotion then waits for the next sitting, or 191 takes it; 12 batches = write two
-more pairs as the harness reports come in, `docs/playbook.md` §3).
-Next free batch number: **192**.
+functions, 106 C units; batches 177–184 are in `git log`).
+**This sitting (started 2026-12-12, a new chat): the user asked for 2 checkpoints /
+rounds, about 8 batches, then stop and wrap up by yourself.** The eight batches are
+185–192: real build 185, 187, 189, 191; harness 186, 188, 190, 192. Launch order: 185
++ 186 + 188 together; 190 when 186 or 188 has reported, 192 when the other has; 187
+when 185 and 186 have reported; first checkpoint (own verify, report) when 187 has
+reported; 189 when 187 and 188 have reported; 191 when 189 and 190 have reported —
+191 also promotes 192's staging files if 192 has reported by then (the main session
+writes that step under item 191), otherwise they wait for the next sitting. After
+191: final checkpoint, full handoff, stop. A from-scratch report always ends
+`NEEDS FABLE: yes — boundary`: write the decision under the promotion item
+(`--only docs/queue.md` commit) before launching it.
+Next free batch number: **193**.
 
 ---
 
@@ -291,6 +291,49 @@ first. Every function you park gets one `tools/pragma_variants.py` run first.
 Notes → `docs/notes/batch190.md` with the promotion list and a "Unit boundary" section.
 Commit: `tools/commit_batch.sh staging 190 "<what>" staging/tu_00329680.c`
 (add `staging/nonmatching/tu_00329680` if the group has parked files).
+
+### [ ] 192 | harness-only | the new units tu_001B5390 and tu_001A9210 from scratch (staging)
+
+Needs nothing; a second harness agent may write other staging files at the same time.
+
+1. The unit **tu_001B5390** (0x1B5390–0x1BF8E0, 44 functions, 0xA550 bytes, 2 use VU0,
+   12 the FPU; file map, low: `.rodata` 0x377D50–0x377DD0, `.bss` 0x4E3390–0x4FC4B4)
+   lies between the asm unit Bullet.c (0x1B4A30–0x1B5390, 8 functions, named by a
+   `__FILE__` string) and the asm unit tu_001BF8E0; nobody tried it. **Take every
+   function under 0x400 — 31 of them**, smallest first (sizes from
+   `tools/funcasm.py --unit tu_001B5390`): 0x1B6640 0x20, 0x1B5750 / 0x1B5780 /
+   0x1BF220 / 0x1BF340 / 0x1BF370 / 0x1BF560 / 0x1BF830 / 0x1BF860 0x30, 0x1B57B0 /
+   0x1BF1E0 0x40, 0x1BF890 0x50, 0x1BEF60 0x60 FPU, 0x1BEED0 0x90 FPU, 0x1B6810 /
+   0x1B69A0 / 0x1BF590 0xA0, 0x1B5D90 / 0x1BF130 0xB0, 0x1B68B0 / 0x1BF250 0xF0,
+   0x1BEFC0 0x170, 0x1B5C00 0x190, 0x1B62C0 0x1A0, 0x1B6660 0x1B0 FPU, 0x1BF3A0
+   0x1C0, 0x1B6460 0x1E0, 0x1BF630 0x200, 0x1B6A40 0x2D0, 0x1BABD0 0x350, 0x1B6D10
+   0x3B0, 0x1B5390 0x3C0. The 13 large ones (0x410–0x1EF0) are for the promotion
+   batch — do not start them; if the budget is left, the two smallest as templates:
+   0x1B57F0 0x410, 0x1B5E40 0x480. → `staging/tu_001B5390.c`.
+2. The unit **tu_001A9210** (0x1A9210–0x1AABA0, 6 functions before tu_001AABA0.c,
+   called from tu_001B5390; file map, low: `.rodata` 0x377D10–0x377D30): its three
+   functions under 0x400 — 0x1A9920 0x100, 0x1A9A20 0x3C0, 0x1AA7E0 0x3C0 — and, if
+   the budget is left, 0x1AA340 0x4A0 as a template (0x1A9DE0 0x560 and 0x1A9210
+   0x710 are for the promotion batch). → `staging/tu_001A9210.c`. Do step 1 first;
+   this step only as far as the budget goes.
+
+Find the units' callers with `tools/refs.py` and take prototypes and types from the C
+units among them before inventing any (`src/tu_001AABA0.c` / `include/tu_001AABA0.h`
+for step 2; cmnparts.c and the scene units are likely callers of step 1). Check both
+ends of each unit as the brief's §5 says and report (`NEEDS FABLE: yes — boundary`):
+is tu_001B5390 the rest of Bullet.c's file (the file map calls its start "next to
+functions with no bonding evidence") — look for a callee that must be static, and at
+the order of the `.rodata` / `.bss` rows against the text order; is tu_001A9210 the
+front of tu_001AABA0.c's file or a file of its own (the row before it is tu_001A8A00,
+2 functions). Run `tools/loop_guards.py --unit <unit>` for each first. Every function
+you park gets one `tools/pragma_variants.py` run first. List what the C functions use
+of the `.rodata` rows (`tools/rodata_range.py --staging`).
+
+Notes → `docs/notes/batch192.md` with one promotion list and one "Unit boundary"
+section per staging file.
+Commit: `tools/commit_batch.sh staging 192 "<what>" staging/tu_001B5390.c staging/tu_001A9210.c`
+(leave out a file you did not write; add the `staging/nonmatching/<Unit>` directories
+that exist).
 
 ---
 
