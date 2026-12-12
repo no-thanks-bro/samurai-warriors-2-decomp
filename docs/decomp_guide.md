@@ -312,8 +312,9 @@ Shared declarations go to `include/`:
 | `include/HorseModel.h` (batch 163) | now also `int func_002F3990(int)` (an **int** return: the callers pass it on without `andi`; the definition was `u8`), `func_002F39B0(int, ModelInst **)`, `func_002F3AD0` / `func_002F3BC0(ModelInst **)`, `func_002F3B40(void *o, int k)`, `func_002F3B80(Chara *)`; includes `types.h` / `model.h`. MotionManager.c, tu_001E2F60.c and tu_002EC250.c include it instead of local copies. `types.h` Chara got `void *f130` (0x130, the model resource object) |
 | `include/tu_002ED2E0.h` | (batch 171, new; tu_002ED2E0.c, StateShop.c, SceneMugenSel.c include it) the shop / item-list page functions: `func_002ED2E0(int)` (asm), `func_002EED40` / `EE00` / `F4D0` (CpBuf *, ...), `func_002F1470`, `func_002F1920` (asm, StateShop.c's types), `func_002F1E40`, `func_002F2240`, `func_002F26A0` / `28E0` / `32D0` / `3540`, `func_002F2AC0` (asm); the record types are opaque `struct T2EDItem / T2EDEnt / T2EDRec` (StateShop.c casts its arrays at the four calls). Batch 171 also: `font.h` `D_0047C0B8[]` (PartsSugo6.c, tu_002BBF00.c dropped their copies), `types.h` `u16 func_0019D340 / 0019D310(int)` and the six window / text helpers `func_0030B420`, `0030C1B0`, `0030C330`, `0030CD00`, `0030EE30`, `0030F700` (ScenePreBattle.c, SceneMugenSel.c, tu_002BBF00.c, tu_002F9D10.c dropped their copies). Kept local: `func_0031B090` (u8 / int), `func_00317C40 / 7F30` (pointers / ints), `func_001B4EF0` (a Lerp type per unit) |
 | `include/<unit>.h` | a unit's public types and prototypes, once another C file needs them (named after the unit that *defines* them, like `sc_ubase.h`) |
-| `include/tu_00342260.h` | (batch 173, new; tu_00342260.c, StateBattle.c, StgAmbient.c, tu_001DDC50.c, tu_001DEA00.c include it) the weather / sky layer: `func_00343410(int k)` (stage start), `func_003434B0` (end), `func_00343530(f32)` / `func_00343660` (step, settle; moved from types.h), `func_003435A0(int a, int b)` (draw); StateBattle.c and tu_001DEA00.c dropped their copies |
+| `include/tu_00342260.h` | (batch 173, new; tu_00342260.c, StateBattle.c, StgAmbient.c, tu_001DDC50.c, tu_001DEA00.c include it) the weather / sky layer: `func_00343410(int k)` (stage start), `func_003434B0` (end), `func_00343530(f32)` / `func_00343660` (step, settle; moved from types.h), `func_003435A0(int a, int b)` (draw); StateBattle.c and tu_001DEA00.c dropped their copies; batch 179 (tu_00346AD0.c includes it too): `u32 *func_00343150(u32 *)` / `u32 *func_003431D0(u32 *)` (work frame on / off), `func_00343290(u64, u8, ...)` (asm), `f32 func_003433F0(void *)` (was `void`; returns func_001FA700's height) |
 | `include/tu_00343F40.h` | (batch 173, new; tu_00343F40.c, ItemModel.c, sc_ctrl.c include it) the mode rules: `func_00346390(int i, int n)` (kill count), `func_00346750(int first)` (per-frame driver); ItemModel.c and sc_ctrl.c dropped their copies |
+| `include/tu_00346AD0.h`, `include/tu_00348540.h` | (batch 179, new; the units themselves, tu_00342260.c and StgAmbient.c include them) the snow / rain systems of the weather layer: `int func_00346AD0(void)` / `func_00346AE0(int on)` / `func_00347440(void)` (StgAmbient.c), `func_00346ED0(int k)` / `func_00347570` / `func_00347600(f32 t)` / `func_00348050(int a)` and `func_003488E0(int k)` / `func_003489A0` / `func_00348A30(f32 t)` / `func_00349590(int s)` (start / stop / step / draw, tu_00342260.c); both callers dropped their local copies |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -5182,6 +5183,32 @@ docs/notes/batch174.md and batch173.md)**
 - *A probe struct's field passed as a separate pointer*: a stack argument at `sp + 0xB0` inside a
   0x40 local at `sp + 0x80` is a field of that local (E2Gnd.f30, the ground normal), not a third
   local - the frame size and the extra local's place tell.
+
+**tu_00346AD0 / tu_00348540 promoted (batch 179; their idioms from batch 178, docs/notes/batch178.md)**
+- *`% 0xFFFF` of a rand in a loop gives `and` with a register and the divide check* (`bnez;
+  divu; break 7` - only 0x346AF0 / 0x348540 in the game): `(seed >> 16) & 0xFFFF` then
+  `% 0xFFFF` inside the loop; MWCC keeps 0xFFFF in one register for both and loses the "divisor
+  is not zero" fact. A single roll in a small function gives `andi` and no check.
+- *A pointer increment in a vu0 copy's argument vs as a statement*: `vu0CopyVector(v++, src)` =
+  "old pointer copied to another register, pointer stepped, then lq / sq" (func_00349060 /
+  func_00349260); an `addiu` of the pointer after the copy = `m++;` as its own statement
+  (func_00347D90; MotionManager.c has the in-argument form).
+- *A block-local pointer for a loop's table entry* (`QVec *o = &D_0039C818[i]; vu0ScaleVector(&t,
+  o, f);`) fixed which of a0 / a1 hold the stack addresses and the loop registers (func_00347E30).
+- *An inline's arguments are computed before its body*: a DMA-tag inline `t346_dma(w0, w1)` puts
+  the address computation (with its SPR 0x150 read) before the SPR 0x158 read; the PKTDMA macro
+  reads 0x158 first (func_00347E30, func_003492C0).
+- *A field of a fixed global record read in a loop*: `((T *)D_004C4130)->eye.y` hoists the whole
+  address (`lui` + `addiu`); the original hoists only the `lui` and loads `%lo(D_004C42F4)` -
+  declare the asm's own label `extern f32 D_004C42F4[]` (parked func_00348540).
+- *A 0x30-stride packet array is not strength-reduced as `q->e[i]`* (sll / addu per store); a
+  record pointer stepped per iteration gives the original's IV (func_00348540).
+- *Float constants of a roll*: `(r / 65535.0f) * (rand() % 0xFFFF) - 0.5f * r` inline and the
+  pre-folded `(1000.0f / 65535.0f) * ... - 500.0f` are the same source shape.
+- *Callee headers of a promoted pair*: the four entry points of each weather system went from
+  tu_00342260.c's and StgAmbient.c's local lists into `include/tu_00346AD0.h` /
+  `include/tu_00348540.h`; func_003433F0 returns `f32` (`return func_001FA700(p);` - the same
+  code as the `void` form, its callers use `$f0`).
 
 ## 7. VU0 functions: `include/vu0.h`
 

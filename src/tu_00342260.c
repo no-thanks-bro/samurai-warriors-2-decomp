@@ -17,6 +17,8 @@
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, Rec240 D_004C4130, Info64 D_004C7844, stg_cur, D_004E2DC0, D_004E2F70, func_00106D10 */
 #include "tu_00342260.h"    /* this unit's functions other units call (batch 173) */
+#include "tu_00346AD0.h"    /* func_00346ED0 / 7570 / 7600 / 8050 (batch 179) */
+#include "tu_00348540.h"    /* func_003488E0 / 89A0 / 8A30 / 9590 (batch 179) */
 #include "vu0.h"
 
 /* ---- data ---- */
@@ -53,17 +55,9 @@ int D_0039C2F4 = 0xA7;          /* .sdata current stage id (0xA7 = none) */
 
 float func_001FA700(void *p);   /* SecretsScene.c: ground height under p */
 u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
-/* tu_00348540 (asm): start (gets the kind byte: 343410 loads it into $a0), end, step, draw
-   (gets the caller's first argument: 3435A0 keeps it in $a0 over the test) */
-void func_003488E0(int k);
-void func_003489A0(void);
-void func_00348A30(f32 t);
-void func_00349590(int a);
-/* tu_00346AD0 (asm): the same four for the second system */
-void func_00346ED0(int k);
-void func_00347570(void);
-void func_00347600(f32 t);
-void func_00348050(int a);
+/* tu_00348540: start (gets the kind byte: 343410 loads it into $a0), end, step, draw (gets
+   the caller's first argument: 3435A0 keeps it in $a0 over the test) - include/tu_00348540.h;
+   tu_00346AD0: the same four for the second system - include/tu_00346AD0.h (batch 179) */
 
 /* ---- this unit ---- */
 
@@ -73,12 +67,8 @@ void func_00342A70(int k);
 static void func_00342A80(void);
 void func_00342A90(void);
 void func_00342FA0(void);
-u32 *func_00343150(u32 *p);
-u32 *func_003431D0(u32 *p);
-void func_00343290(u64 prim, u8 a, u32 x0, int y0, u32 x1, int y1, u32 u0, int v0, u32 u1,
-                   int v1);
-void func_003433F0(void *p);
-/* func_00343410 / 34B0 / 3530 / 35A0 / 3660: include/tu_00342260.h */
+/* func_00343150 / 31D0 / 3290 / 33F0 (batch 179) and func_00343410 / 34B0 / 3530 / 35A0 /
+   3660: include/tu_00342260.h */
 
 /* packet steps (as tu_00234E40.c) */
 static inline u64 *t342_ad(u64 *q, u64 d, u64 a) {
@@ -428,8 +418,8 @@ u32 *func_003431D0(u32 *p) {
 INCLUDE_ASM("asm/nonmatchings/tu_00342260", func_00343290);
 
 //@ func_003433F0 0x3433F0
-void func_003433F0(void *p) {
-    func_001FA700(p);
+f32 func_003433F0(void *p) {
+    return func_001FA700(p);
 }
 
 /* stage start: k's effect systems on */

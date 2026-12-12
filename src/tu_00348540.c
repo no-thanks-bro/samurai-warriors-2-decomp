@@ -7,12 +7,14 @@
    (a drop block of 0x1E00 and a packet block of 2 x 0x1680 per player), func_003489A0 ends
    it, func_00348A30 steps it, func_00349590 draws one side.
 
-   Data: the unit's .data (0x36FBE0-0x36FCC0) and .sbss (0x39C820-0x39C844) stay extern. */
+   Data: the unit's .data (0x36FBE0-0x36FCC0) and .sbss (0x39C820-0x39C840; batch 179: the
+   file map's row ended at 0x39C844, but D_0039C840 is tu_0034B300's) stay extern. */
 
 #include "common.h"
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, D_00377170 */
 #include "linkdata.h"       /* func_00102D80 / func_00102E90 */
+#include "tu_00348540.h"    /* this unit's functions other units call (batch 179) */
 #include "vu0.h"
 
 /* ---- types ---- */
@@ -76,10 +78,7 @@ u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
 /* ---- this unit ---- */
 
 void func_00348540(T348Pt *p, T348Pkt *k);
-void func_003488E0(int k);
-void func_003489A0(void);
-void func_00348A30(f32 t);
-void func_00349590(int s);
+/* func_003488E0 / 89A0 / 8A30 / 9590: include/tu_00348540.h */
 
 /* DMA packet write pointer at SPR 0x158 (as StgTexture.c / MotionManager.c) */
 #define PKT_SP SPR(u32 *, 0x158)
@@ -104,7 +103,8 @@ static inline void t348_dma(u32 w0, u32 w1) {
 #define T348_CAM ((T348Cam *)D_0039C4C0)
 
 /* the drops of one side in front of camera 0, and its two packets (func_003488E0) */
-/* func_00348540: asm -- PARKED 93.4% (register numbering), staging/nonmatching/tu_00348540/func_00348540.c */
+/* func_00348540: NON-MATCHING (93.4% (register numbering)), best attempt in nonmatching/tu_00348540/func_00348540.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00348540", func_00348540);
 
 /* start: a drop block and a packet block per side (two sides in split screen) */
 //@ func_003488E0 0x3488E0
@@ -141,11 +141,11 @@ void func_003489A0(void) {
     }
 }
 
-/* func_00348A30: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00348540", func_00348A30);
 
 /* the points of this frame's packet, with each drop's alpha as w */
 //@ func_00348F70 0x348f70
-void func_00348F70(int s) {
+static void func_00348F70(int s) {
     int i;
     T348Pt *p;
     T348Pkt *q;
@@ -159,7 +159,7 @@ void func_00348F70(int s) {
 
 /* the VU1 microprogram */
 //@ func_00349010 0x349010
-void func_00349010(void) {
+static void func_00349010(void) {
     PKTDMA(0x50000000, (u32)D_0035C3A0);
     PKT32(0x13000000);
     PKT32(0);
@@ -167,7 +167,7 @@ void func_00349010(void) {
 
 /* the quad's corners and texture corners, the colour, the GIF tag to VU1 */
 //@ func_00349060 0x349060
-void func_00349060(void) {
+static void func_00349060(void) {
     QVec *v;
     u64 *q;
     int i;
@@ -195,7 +195,7 @@ void func_00349060(void) {
 
 /* three matrices to VU1 */
 //@ func_00349190 0x349190
-void func_00349190(T348Mat *a, T348Mat *b, T348Mat *c) {
+static void func_00349190(T348Mat *a, T348Mat *b, T348Mat *c) {
     T348Mat *m;
     PKTDMA(0x1000000C, 0);
     PKT32(0x13000000);

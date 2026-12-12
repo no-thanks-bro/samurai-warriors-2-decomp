@@ -716,7 +716,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C7D8,0x0039C7F0,.sbss,mwcc,tu_00332E20,medium,4 unit-private items in monotone chain
 0x0039C7F0,0x0039C7F8,.sbss,mwcc,RelayCamera.c,low,1 unit-private items in monotone chain
 0x0039C7F8,0x0039C820,.sbss,mwcc,tu_00346AD0,medium,4 unit-private items in monotone chain
-0x0039C820,0x0039C844,.sbss,mwcc,tu_00348540,medium,3 unit-private items in monotone chain
+0x0039C820,0x0039C840,.sbss,mwcc,tu_00348540,medium,3 unit-private items in monotone chain; end moved from 0x39C844 to 0x39C840 in batch 179 (D_0039C840 is used by tu_0034B300 and StatePreBattle.c, never by this unit)
+0x0039C840,0x0039C844,.sbss,mwcc,tu_0034B300,low,batch 179: D_0039C840 (tu_0034B300 and StatePreBattle.c use it)
 0x0039C844,0x0039C848,.sbss,mwcc,tu_00352680,low,1 unit-private items in monotone chain
 0x0039C848,0x0039C850,.sbss,mwcc,tu_00352ED0,medium,3 unit-private items in monotone chain
 0x0039C850,0x0039C880,.sbss,mwcc,SceneChapterTitle.c,low,2 unit-private items in monotone chain

@@ -50,8 +50,15 @@ for p in (ROOT / "asm").glob("**/*.s"):
                 idx.setdefault(t, []).append(("asm", cur))
 srcs = {p: p.read_text(errors="replace") for p in list((ROOT / "src").glob("*.c")) + list((ROOT / "staging").glob("*.c"))}
 PROTO = re.compile(r"^\s*(extern\s+|static\s+)?[\w \*]+\bfunc_[0-9A-Fa-f]{8}\s*\([^)]*\)\s*;")
+def _blank_comments(t):
+    # batch 179: a name inside a multi-line comment's continuation line counted as a use
+    # (func_00347B30 came out TBL); blank every comment, keeping the line breaks.
+    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"[^\n]", " ", m.group(0)), t, flags=re.S)
+
+
 for p, t in srcs.items():
     rel = p.relative_to(ROOT).as_posix()
+    t = _blank_comments(t)
     for ln in t.splitlines():
         s = ln.strip()
         if s.startswith("//") or s.startswith("/*") or s.startswith("*"):

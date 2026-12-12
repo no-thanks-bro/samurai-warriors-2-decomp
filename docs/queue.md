@@ -79,7 +79,7 @@ Not for this item (no lead): tu_001A1EB0's remainder class (0x1A6FD0 / 0x1A72A0 
 
 Commit: `tools/commit_batch.sh build 177 "<what>"`.
 
-### [ ] 179 | real build | promote tu_00346AD0 and tu_00348540
+### [x] 179 | real build | promote tu_00346AD0 and tu_00348540
 
 Needs: 177 and 178 ticked.
 

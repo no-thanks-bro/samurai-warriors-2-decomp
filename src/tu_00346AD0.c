@@ -18,6 +18,8 @@
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, func_00191510, func_00106D10 */
 #include "linkdata.h"       /* func_00102D80 / func_00102E90 */
+#include "tu_00342260.h"    /* func_00343150 / 31D0 / 3290 / 33F0 (batch 179) */
+#include "tu_00346AD0.h"    /* this unit's functions other units call (batch 179) */
 #include "vu0.h"
 
 /* ---- types ---- */
@@ -102,23 +104,13 @@ extern u8 D_0035BCA0[];         /* the VU1 microprogram */
 void func_001FB4C0(T346Ray *r);                 /* StgTexture (asm) */
 int func_0018C5C0(void *p);                     /* tu_0018C480 (asm; sc_ubase.c) */
 int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
-QVec *func_001DF460(int c);                     /* tu_001DEA00 (asm; StgAmbient.c) */
-f32 func_003433F0(void *p);                     /* tu_00342260.c (declared void there) */
-u32 *func_00343150(u32 *p);
-u32 *func_003431D0(u32 *p);
-void func_00343290(u64 prim, u8 a, u32 x0, int y0, u32 x1, int y1, u32 u0, int v0, u32 u1,
-                   int v1);
+QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
+/* func_00343150 / 31D0 / 3290 / 33F0: tu_00342260.h (batch 179) */
 u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
 
 /* ---- this unit ---- */
 
-int func_00346AD0(void);
-void func_00346AE0(int on);
-void func_00346ED0(int k);
-void func_00347440(void);
-void func_00347570(void);
-void func_00347600(f32 t);
-void func_00348050(int a);
+/* func_00346AD0 / 6AE0 / 6ED0 / 7440 / 7570 / 7600 / 8050: include/tu_00346AD0.h */
 
 /* DMA packet write pointer at SPR 0x158 (as StgTexture.c / MotionManager.c) */
 #define PKT_SP SPR(u32 *, 0x158)
@@ -145,9 +137,10 @@ void func_00346AE0(int on) {
 }
 
 /* the particles of one side around the camera, and its two packets (func_00346ED0) */
-/* func_00346AF0: asm -- PARKED 99.6% (the order of two register copies), staging/nonmatching/tu_00346AD0/func_00346AF0.c */
+/* func_00346AF0: NON-MATCHING (99.6% (the order of two register copies)), best attempt in nonmatching/tu_00346AD0/func_00346AF0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00346AD0", func_00346AF0);
 
-/* func_00346ED0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00346AD0", func_00346ED0);
 
 /* every particle back to its fade-in step */
 //@ func_00347440 0x347440
@@ -183,11 +176,11 @@ void func_00347570(void) {
     }
 }
 
-/* func_00347600: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00346AD0", func_00347600);
 
 /* the points of this frame's packet: hidden ones far away (the SPR vector 0xC0, y = 1e6) */
 //@ func_00347B30 0x347B30
-void func_00347B30(int s) {
+static void func_00347B30(int s) {
     int i;
     T346Pt *p = D_0039C800[s];
     T346Pkt *q = D_0039C810[s];
@@ -203,7 +196,7 @@ void func_00347B30(int s) {
 
 /* the VU1 microprogram */
 //@ func_00347C30 0x347C30
-void func_00347C30(void) {
+static void func_00347C30(void) {
     PKTDMA(0x50000000, (u32)D_0035BCA0);
     PKT32(0x13000000);
     PKT32(0);
@@ -211,7 +204,7 @@ void func_00347C30(void) {
 
 /* the fall directions, the colour and the size to VU1 */
 //@ func_00347C80 0x347C80
-void func_00347C80(u8 a) {
+static void func_00347C80(u8 a) {
     QVec *v;
     f32 *f;
     int i;
@@ -262,7 +255,7 @@ static inline void t346_dma(u32 w0, u32 w1) {
 /* one draw per tile of the area: the camera matrices moved by the tile's offset, then this
    frame's packet of side s (the tile pointer as its own local keeps the register order) */
 //@ func_00347E30 0x347E30
-void func_00347E30(int s) {
+static void func_00347E30(int s) {
     T346Mat m;
     T346Mat a;
     T346Mat b;

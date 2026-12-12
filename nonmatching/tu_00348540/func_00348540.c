@@ -1,5 +1,5 @@
 /* func_00348540 (0x348540, 0x3A0, tu_00348540) - PARKED, batch 178. 93.4% (17 bad, 229 / 229).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00348540.c --variants staging/nonmatching/tu_00348540/func_00348540.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00348540.c --variants nonmatching/tu_00348540/func_00348540.c
  * Diff class: register numbering of three pairs (no instruction differs otherwise). The
  * original keeps the 0xF4 divisor in t6 and &t in t5 (here swapped), the packet loop's j in
  * t3 and its counter in t6 (here swapped), and copies e = p before i = 0 (here after; the

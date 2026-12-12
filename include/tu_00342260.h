@@ -13,4 +13,11 @@ void func_00343530(f32 t);                  /* per frame: step by t */
 void func_003435A0(int a, int b);           /* draw (b != 0: not the screen layer) */
 void func_00343660(void);                   /* run the effects 128 steps ahead */
 
+/* the work frame and the ground height for the effect systems (batch 179: tu_00346AD0.c) */
+u32 *func_00343150(u32 *p);                 /* FRAME_1 / XYOFFSET_1 for the work frame */
+u32 *func_003431D0(u32 *p);                 /* FRAME_1 / XYOFFSET_1 back to the screen */
+void func_00343290(u64 prim, u8 a, u32 x0, int y0, u32 x1, int y1, u32 u0, int v0, u32 u1,
+                   int v1);                 /* (asm, parked) */
+f32 func_003433F0(void *p);                 /* returns func_001FA700(p), the ground height */
+
 #endif /* TU_00342260_H */

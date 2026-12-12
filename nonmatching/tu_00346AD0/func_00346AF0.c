@@ -1,5 +1,5 @@
 /* func_00346AF0 (0x346AF0, 0x3E0, tu_00346AD0) - PARKED, batch 178. 99.6% (2 bad, 248 / 248).
- * Check: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00346AD0.c --variants staging/nonmatching/tu_00346AD0/func_00346AF0.c
+ * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00346AD0.c --variants nonmatching/tu_00346AD0/func_00346AF0.c
  * Diff class: the order of two register copies before the first loop. The original sets
  * e = p (t6) and then i = 0 (t7); here i = 0 comes first, everything else (registers too)
  * is exact. Written `for (e = p, i = 0; ...)` the copies come in the original's order but
