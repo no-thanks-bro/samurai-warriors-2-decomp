@@ -31,9 +31,8 @@ when the next harness agent has reported; 179 when 177 and 178 have reported; 18
 179 and 180 have reported (its step 2 also wants 182); 184 last, when 181 and 183 have
 reported. If a chat is cut off: count the ticked items from 177 on — the sitting ends
 with the eighth.
-Next free batch number: **185** for the real-build lane (185 / 187 / 189 are not
-written yet); the harness items 186 / 188 / 190 for the next sitting are written;
-after them the next free number is 191.
+Next free batch number: **192** (185–191 are written for the next sitting: real build
+185, 187, 189, 191; harness 186, 188, 190).
 
 ---
 
@@ -239,6 +238,150 @@ directories that exist — `staging/nonmatching/tu_001F5F00`,
 
 **CHECKPOINT after 181, 182, 183 and 184 are all ticked — the sitting's last: then
 the full handoff, nothing more is launched.**
+
+**Items below are for the next sitting (written ahead on 2026-12-12 while batch 184
+ran). Nothing below is launched in the sitting of 177–184.**
+
+### [ ] 185 | real build | what waits in staging, linkage of the unswept units, parked functions with new linkage (needs no new staging file)
+
+The harness lane writes `staging/tu_00341060.c`, `staging/tu_003498E0.c`,
+`staging/tu_0033BAB0.c` (186) and `staging/tu_002C2160.c` (188) while you work; if
+you change a prototype in a shared header, say so in your notes. In this order, as
+far as the budget goes:
+
+1. **Whatever unit file still waits in `staging/`** from the sitting before
+   (`ls staging/*.c`; the main session's line under this item says which — without
+   such a line: none). `staging/tu_00167600.c` (batch 183: 17 of 30 without VU0, 3
+   parked, 10 not written; promotion list in `docs/notes/batch183.md`) enters the
+   build as a new C unit `src/tu_00167600.c` with the file map's row
+   0x167600–0x16B1C0 as it stands and one `INCLUDE_ASM` line per function still
+   asm; its `.data` row stays asm; the Chara members the notes list go into
+   types.h only where `tools/harness_all.py` and `tools/check_parked.sh` show no
+   unit or parked score moving (`f194` is `u16` in this unit and `s16` in types.h —
+   leave types.h, keep the unit's view local); `func_0016AF20` keeps
+   tu_00151020.c's local `int` prototype. Then `tools/static_scan.py` /
+   `tools/make_static.py` for the unit (brief, "Linkage by tool").
+2. **tu_00167600's remainder** (`tools/funcasm.py --unit tu_00167600`): the parked
+   0x169A70 (97.3%) and 0x1676C0 (95.5%) once more after the static pass, at most 3
+   runs each; then the functions batch 183 did not write, smallest first (the three
+   without VU0 first, then the VU0 ones under 0x400: 0x1692B0 0xA0, 0x16A740 0xE0,
+   0x16A910 0x130, 0x16AA40 0x160 — `include/vu0.h` and the matched VU0 functions
+   of tu_0033F050.c / tu_00343F40.c for the forms). 0x169C30 0x570, 0x168AD0 0x7E0
+   and 0x167AD0 0x1000 only if everything else of this item is done.
+3. **Linkage of the units the scan did not sweep** (batches 177 / 179 swept the
+   units that have parked files): run `tools/static_scan.py` over every other C
+   unit, apply with `tools/make_static.py` one unit at a time, keep a unit's change
+   only if `tools/harness_all.py` shows the unit still matching completely and
+   `tools/check_parked.sh` shows no score getting worse. Then the 15 candidates
+   that a shared header declares (`docs/notes/batch179.md` "What remains"): move
+   the header line into the unit and make the function static where the same two
+   checks stay clean. Cap: about 60 tool calls for this step; list what became
+   static and what had to stay global (that is linkage evidence) in the notes.
+4. **Parked functions whose callees got the original's linkage in batches 177 /
+   179** — one fresh look, at most 3 runs each: StateShop func_002DEA60 (92.8%, a
+   `b` with a filled delay slot + colouring), tu_001E2F60 func_001E8BE0 (75.9%),
+   StateShop func_002DF5C0 (76.4%), tu_00147B30 func_0014F880 (81.2%; its callee
+   func_0014F720 is the lead its parked file names).
+5. As budget allows, one run each, the three cheap forms of the last sitting on the
+   parked files that fit (grep the parked headers; at most 6 functions in all): a
+   Chara / object word read through its pad array instead of a cast view where the
+   miss is an address kept in a register (batch 183, idiom 6); a scratchpad pointer
+   read through the SPR macro in every expression instead of a local where the
+   miss is a GPR / FPR swap (batch 183, idiom 1); an index written `[(u32)k]` where
+   ours strength-reduces a loop the original does not (batch 181).
+
+Not for this item (no lead): tu_0033BE60's four parked (98.5 / 98.5 / 98.7 / 88.5%),
+tu_00346AD0's two (99.6 / 98.8%), tu_00348540's 0x348540 (93.4%), tu_001F5F00's
+0x1F6A10 (77.2%), the two switch-of-stores giants tu_002F9D10 0x2F9D10 and
+tu_002ED2E0 0x2ED2E0 (a batch of their own with a generator, backlog).
+
+Commit: `tools/commit_batch.sh build 185 "<what>"` (add `staging/tu_00167600.c` and
+`staging/nonmatching/tu_00167600` if you promoted the unit).
+
+### [ ] 187 | real build | promote the hit-system rows, tu_003498E0 and tu_0033BAB0
+
+Needs: 185 and 186 ticked.
+
+1. Promote `staging/tu_00341060.c`, `staging/tu_003498E0.c` and
+   `staging/tu_0033BAB0.c` (batch 186) with `tools/promote.py` (guide §2),
+   following the promotion lists and the "Unit boundary" sections of
+   `docs/notes/batch186.md`. The main session writes its boundary decisions under
+   this item before it is launched (one file 0x33F050–0x342260 with tu_0033F050.c,
+   one unit for the four rows, or four units; tu_003498E0 on its own or as
+   tu_00348540.c's tail; tu_0033BAB0 on its own or as tu_0033BE60.c's front);
+   without such a line each staging file is a unit of its own with the file map's
+   rows. A boundary change is made alone first (the row changes: sha1 OK, the same
+   progress number), then the C; the sha1 gate is the judge, fall back to the file
+   map's rows. The `.bss` row `unknown_005F2C50` (0x5F2C50–0x5F3150, split off in
+   batch 181) gets its owner from the notes if they name one. A prototype conflict
+   the notes list gets one shared declaration if `tools/harness_all.py` and
+   `tools/check_parked.sh` show no unit or parked score getting worse, otherwise
+   local ones; `staging/nonmatching/<Unit>/` moves to `nonmatching/`; idioms into
+   guide §6; `tools/static_scan.py` / `tools/make_static.py` for each new unit.
+2. What batch 186 left of the three files, smallest first (0x341520 0x460 VU0,
+   0x349C10 0x430 VU0 and 0x34A040 0x660 VU0 as templates, a twin search in `src/`
+   before each).
+3. As budget allows: what item 185 did not reach (`docs/notes/batch185.md` "For the
+   next review").
+
+Commit: `tools/commit_batch.sh build 187 "<what>" staging/tu_00341060.c staging/tu_003498E0.c staging/tu_0033BAB0.c`
+(add the `staging/nonmatching/<Unit>` directories that exist; a parked file that
+matches during the batch: `git rm` its staging copy and name that path too).
+
+**CHECKPOINT after four batches of the sitting have reported (185, 186, 188 and 187
+or 190 — every 4 batches).** Items below may be revised at the checkpoint.
+
+### [ ] 189 | real build | promote tu_002C2160, then its large functions
+
+Needs: 187 and 188 ticked.
+
+1. Promote `staging/tu_002C2160.c` (batch 188) as a new C unit with
+   `tools/promote.py` (guide §2), following the promotion list and the "Unit
+   boundary" section of `docs/notes/batch188.md` (the main session writes a
+   boundary decision under this item if the report asks for one; without it the
+   unit is the file map's row 0x2C2160–0x2CDB80). The unit has its own `.data`
+   (0x36CE90–0x36D100), `.rodata` (0x38E520–0x38E990) and `.bss`
+   (0x5C4D50–0x5C50F0) rows: give the C object a data range only where
+   `tools/rodata_range.py tu_002C2160` says every user is C; otherwise the data
+   stays asm and the functions use externs. A prototype conflict gets one shared
+   declaration if `tools/harness_all.py` and `tools/check_parked.sh` show no unit
+   or parked score getting worse, otherwise local ones;
+   `staging/nonmatching/tu_002C2160/` moves to `nonmatching/`; idioms into guide
+   §6; `tools/static_scan.py` / `tools/make_static.py` for the unit.
+2. The unit's large functions as templates, smallest first, a twin search in `src/`
+   before each (ScenePreBattle.c and tu_002BBF00.c are the likely relatives):
+   0x2C2FA0 0x420, 0x2C3610 0x480, 0x2CD120 0x4B0, 0x2CA5A0 0x4D0, 0x2C8960 0x540,
+   0x2C8410 0x550, 0x2CAA70 0x560, 0x2CD5D0 0x5B0, 0x2C3E80 0x5E0, 0x2C2160 0x6B0
+   — leave out what batch 188 already did; the nine above 0x700 are for a later
+   item.
+
+Commit: `tools/commit_batch.sh build 189 "<what>" staging/tu_002C2160.c`
+(add `staging/nonmatching/tu_002C2160` if it exists).
+
+### [ ] 191 | real build | promote tu_00329680, then its large functions
+
+Needs: 189 and 190 ticked.
+
+1. Promote `staging/tu_00329680.c` (batch 190) as a new C unit, as item 189 step 1
+   does for its unit — complete in itself here: `tools/promote.py` (guide §2), the
+   promotion list and the "Unit boundary" section of `docs/notes/batch190.md` (a
+   boundary decision of the main session stands under this item if the report asked
+   for one; without it the unit is the file map's row 0x329680–0x332310); the
+   `.rodata` row 0x398EB0–0x398FD0 goes to the C object only if
+   `tools/rodata_range.py tu_00329680` says every user is C; shared declarations
+   only where `tools/harness_all.py` and `tools/check_parked.sh` show no score
+   getting worse; `staging/nonmatching/tu_00329680/` moves to `nonmatching/`;
+   idioms into guide §6; `tools/static_scan.py` / `tools/make_static.py` for the
+   unit.
+2. The unit's large functions as templates, smallest first, a twin search in `src/`
+   before each: 0x32B210 0x440 FPU, 0x32ED80 0x440 FPU, 0x32F7F0 0x470, 0x330620
+   0x4B0 VU0, 0x32E8C0 0x4C0 FPU, 0x32AD30 0x4E0 FPU, 0x32F1C0 0x630, 0x32A530
+   0x800 — leave out what batch 190 already did; 0x330AD0 0x8F0 VU0, 0x32C910
+   0xA50 VU0, 0x32D360 0xAF0 VU0 and 0x32B650 0x12C0 are for a later item.
+3. As budget allows: tu_002C2160's large functions item 189 did not reach.
+
+Commit: `tools/commit_batch.sh build 191 "<what>" staging/tu_00329680.c`
+(add `staging/nonmatching/tu_00329680` if it exists).
 
 ---
 
