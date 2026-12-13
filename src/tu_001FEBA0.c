@@ -525,6 +525,7 @@ static void func_00202440(int k, int x, int y) {
     }
 }
 
+/* func_00202CA0: NON-MATCHING (58.1%, scheduling), best attempt in nonmatching/tu_001FEBA0/func_00202CA0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202CA0);
 
 /* func_00203690: NON-MATCHING (96.7%), best attempt in nonmatching/tu_001FEBA0/func_00203690.c */

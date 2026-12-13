@@ -44,6 +44,7 @@
 | func_001FEBA0 | 0x730 | 7 | MATCH (a `gen_variants` template): everything but the registers was right at the first compile (77.8%); `T1FESt *const s = &D_00583498;` (the plain pointer gave a separate `lui` for s->f00); the locals declared b, m, t, r, q, j (97.6% after a 120-order permutation run with b first); the head's 9-loop counting with **j** (the buffer loop's j is then a later web of j and takes s3 below the compiler's IVs, MATCH). Static (its caller func_00204350 and the parked files unchanged). |
 | func_00202440 | 0x860 FPU | 3 | MATCH (template): 95.1% at the first compile; the locals declared h, i, hide, y0, y1, q, q2, n, t (i before hide: hide takes the lower stack slot 0xF0; n after q2: n takes s4) - one 12-order permutation run; the three row colours as a `switch (n)` (if chains: 91-92%); the counts through `T1FE_CNTV` (func_00203690's volatile reload, now a unit macro). Static. New type `T1FESc` (0x310, the score panel at T1FEBuf 0x9CF0, one per player: fr[3], a[3], h0, b[3], h1). |
 | func_00267350 | 0xCE0 FPU | 10 | **PARKED 80.2%** (`nonmatching/tu_00260250/func_00267350.c`; 82.2% once func_00261DB0 is C and static). Blocked by func_00261DB0: see below. 60.8% at the first compile; the life colour through `q2 = &p->f2D0[3]` and `x = w + 0x10` locals for the bar ends 75 -> 79%; `dy = pl == 0 ? 0 : 0xC0`; the w8x order w80, w84, w82 with `f = 250 * r` shared 82.2%. |
+| func_00202CA0 | 0x9F0 FPU | 3 | **PARKED 58.1%** (`nonmatching/tu_001FEBA0/func_00202CA0.c`, under 70% after 3 runs). Scheduling only: the head, sums, widths and f1C branches are right; `0.0f < sb` / `1.0f <= t` fixed the float tests; from the bars on the original loads w[] before the quad's xyz0 store, ours after; int / long locals for the X words: 31-35%. |
 
 func_001FEBA0's form: the HUD's `T1FEBuf.fD4B0` became `T1FEQuad fD4B0[9][2]` (was `T1FEPair
 fD4B0[9]`; func_001FF2D0 still matches with `[j][0]` / `[j][1]`); new `T1FESt` for D_00583498
@@ -63,3 +64,35 @@ shift by one (79.4%); with the parked C body pasted in and made static the same 
 81.5% (C but global: no change). So a function whose caller-saved temporaries live across a
 call into the same unit can only match once that callee is C **and static** - match the callee
 first. func_00267350 is parked until func_00261DB0 matches.
+
+**MWCC float compares.** `a > b` / `a >= b` compile as the inverted `c.le.s a, b` /
+`c.lt.s a, b` with `bc1t` to the else; `b < a` / `b <= a` as `c.lt.s b, a` / `c.le.s b, a` with
+`bc1f`. When the original has `c.lt` / `c.le` with `bc1f`, write the test with `<` / `<=`
+(func_00202CA0: `0.0f < sb`, `1.0f <= t`).
+
+## Parked this batch
+
+- `nonmatching/tu_00260250/func_00267350.c` 80.2% (blocked by func_00261DB0, see above).
+- `nonmatching/tu_001FEBA0/func_00202CA0.c` 58.1% (scheduling of the w[] loads).
+- Moved from staging: func_00202100 89.4%, func_00203690 96.7% (tu_001FEBA0),
+  func_00261DB0 97.8% (tu_00260250) - scores unchanged by the promotions.
+
+## What remains in the two units
+
+- tu_001FEBA0 (11 of 16 C, all MATCH): asm func_001FF360 and func_00201470 (not started;
+  the `.data` 0x369130-0x369150 users), func_00202100 (parked 89.4%), func_00202CA0 (parked
+  58.1%), func_00203690 (parked 96.7%).
+- tu_00260250 (11 of 16 C): func_00261DB0 (parked 97.8%; matching it unblocks
+  func_00267350), func_00262770, func_00264A70, func_00265BD0 (not started), func_00267350
+  (parked 80.2%).
+
+## For the next review
+
+- Order for tu_00260250: func_00261DB0 first (its header lists the one class left; keep it
+  static once it matches), then retry func_00267350 from its parked file (82.2% at once).
+- The units' types stay local (no shared header); func_00267350's battle-entry and
+  game-state views (T260E, T260Life, T260Gs) live in its parked file's prelude, not in src.
+- Process slip: the part 4 commit was started detached (`( ... &)`) by mistake; nothing in
+  `src/` was compiled or edited while it ran (only scratch copies), and it committed and
+  pushed normally (8b367a5). The part 5 commit was moved to the background by the tool
+  runner after 3 minutes; again nothing touched `src/` until it finished.
