@@ -98,3 +98,39 @@ here the callee must NOT be static. func_002C3AD0 has a comment at its definitio
 `tools/static_scan.py` will list it as a candidate - leave it. The C jump table jtbl_0038E900 lies
 inside the unit's range already (it was the asm function's table in the C object). Unit 52 / 52,
 data OK; sha1 OK.
+
+## Part 4 - tu_002C2160 func_002C8EA0 MATCH (0xD90, 3 runs + the caller)
+
+The pick-up slide of row k (func_002C9C80 calls it once or twice): W.f34C[k] 1 steps the
+counter W.f37C[k] through 0..24 (the box on interpolator 4+k, the flash bar 7+k re-aimed at
+steps 11 and 14 with t2c_put / t2c_to, the images f+0x5C / f+0x66 / f+0x1E on 10+k / 13+k with
+the GS ALPHA_2 register additive (0x48) in between and back to normal at the end), step 24 plays
+sound 7 and ends the slide (W.f34C[k] = 2; with f == 0 and W.f35C == 0 func_002C8300); state 2
+draws the end positions. Returns 1 while sliding, else 0. The branch for step 19 has the same
+body as 15..18 (the original tests `== 0x13` on its own). Template `scratch_b215/t8ea0.c`.
+
+| run | versions | best | what moved |
+|---|---|---|---|
+| 1 | 2 | 62.6% | first draft, interpolators as `W.lerp[4 + k]` (two local orders: same) |
+| 2 | 9 | 95.0% | `(&W.lerp[g])[k]` (the folded member symbol + k * 0x14), int v |
+| 3 | 14 | MATCH | the state pointer `(int *)&W.f34C + k` (the cast keeps `%lo(D_005C509C)`; three equal forms matched) |
+| caller | 25 + 3 | MATCH | int v broke func_002C9C80 (93.3%: the lbu of e->v moves; 25 argument casts and an old-style definition did not help); u8 v with **func_002C7EC0's lv u8** and the u8 lv of func_0031B090 / func_0031D170 (as tu_00310490.c already declares them) matches all 53 |
+
+func_002C8EA0 is static now (only func_002C9C80 calls it; 53 / 53 with static); its prototype
+returns int. Unit 53 / 53 with data, sha1 OK, the parked files of the unit unchanged.
+
+## Parked / what remains
+
+- func_001ADFD0 (tu_001AD1A0, 90.4%), func_00268A00 (tu_00268030, 63.5%) - unchanged.
+- tu_002C2160: the twins func_002C44C0 / func_002C4840 at 97.3% (two scheduler ties: see their
+  headers); asm still: func_002C2AA0 (parked), func_002C4DA0, func_002C7B50, func_002CBBD0
+  (parked 94.9%, the `//%%perm` sweep of the lerp store order not run this batch).
+
+## For the next review
+
+- func_002C3AD0 must stay global (static_scan lists it): a new linkage idiom, guide §6.
+- func_001AFF60: tu_001B5390.c and tu_00250FD0.c keep local prototypes (same order) because they
+  do not include cmnparts.h.
+- The u8 chain func_002C8EA0 -> func_002C7EC0 -> func_0031B090 / func_0031D170 now agrees with
+  tu_00310490.c's prototypes; ScenePreBattle.c and tu_002ED2E0.c declare func_0031B090 with u8 lv
+  too (tu_002ED2E0.c with `u8 a` as well - a candidate for a shared header once the owner is C).

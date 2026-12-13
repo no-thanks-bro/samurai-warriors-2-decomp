@@ -350,8 +350,8 @@ void func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n);  /* ... its paramet
 void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);  /* tu_00315390 (asm) */
 /* the item's name plate; lv is passed on unmasked, so int here (ScenePreBattle.c: u8 lv,
    tu_002ED2E0.c: u8 a) */
-void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, int lv);
-void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, int lv);
+void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);  /* u8 lv: as tu_00310490.c (batch 215) */
+void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);  /* u8 lv: as tu_00310490.c */
 int func_0030C090(int o, int n);    /* tu_0030C0C0 (asm): a number of the object W.f36C */
 /* slot = an object of D_004DEAB0 (func_0030BFF0 finds its kind), the call goes through
    D_0036E160 with x, y and the five values after it */
@@ -374,7 +374,7 @@ void func_00310830(int id, u8 *p);
 
 /* ---- this unit, defined later or still asm ---- */
 
-void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
+static int func_002C8EA0(void *a, CpBuf *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
 void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
 void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c);
 void func_002C44C0(T2C2Lv *a, T2C2Lv *b);
@@ -1737,9 +1737,11 @@ INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7B50);
 
 /* the description box of item id (< 0x28: an item with its name plate; 0x28..0x34: the
    specials, two of them print a number of W.f36C into the text); a and b are not used. The
-   message index in a block-local int: in place, id + 0xD4 folds into the address. */
+   message index in a block-local int: in place, id + 0xD4 folds into the address. u8 lv (batch
+   215): passed on as the u8 of func_0031B090 / 0x31D170, so no andi here, and its caller
+   func_002C8EA0 passes its own u8 v without one. */
 //@ func_002C7EC0 0x2C7EC0
-static void func_002C7EC0(int a, int b, int x, int y, int k, int id, int lv)
+static void func_002C7EC0(int a, int b, int x, int y, int k, int id, u8 lv)
 {
     int o = W.f36C;
     u8 buf[0x100];
@@ -1911,7 +1913,112 @@ void func_002C8960(void)
     W.f38C = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8EA0);
+/* the pick-up slide of row k (func_002C9C80 calls it; func_002C8960 / 0x2C8410 set it up, func_002C9C30
+   ends it): W.f34C[k] 1 steps the counter W.f37C[k] - the description box sliding in on
+   interpolator 4+k (func_002C7EC0), from step 10 the flash bar 7+k (image 0x65) with additive
+   alpha, re-aimed at steps 11 and 14, from 12 the image f+0x5C on 10+k, from 20 the image
+   f+0x66 and f+0x1E on 13+k; step 24 plays the sound, sets W.f34C[k] to 2 and (f == 0, W.f35C
+   == 0) starts func_002C8300. W.f34C[k] 2 draws the end positions. Returns 1 while sliding.
+   Batch 215, 3 runs: the interpolators as (&W.lerp[g])[k] (W.lerp[g + k] computes (g + k) * 0x14
+   and keeps &W in a register: 62.6%), the state pointer as (int *)&W.f34C + k (the cast keeps the
+   folded symbol D_005C509C; &(&W.f34C)[k] gives &W + 0x34C: 95.0%), and v u8 with u8 all the way
+   down (func_002C7EC0's lv and its callees' lv u8: with an int lv MWCC puts an andi at every use
+   of v and changes the s-register order; int v instead matches here but moves the caller
+   func_002C9C80's lbu of e->v). */
+#define T2C2_L(g) (&W.lerp[g])[k]
+/* the GS ALPHA_2 register through a packet of func_001051D0 */
+#define T2C2_ALPHA(pk, v) \
+    pk = func_001051D0(); \
+    pk[2] = v; \
+    pk[3] = 0x43; \
+    func_00105310(pk, c)
+#define T2C2_LDRAW(lp, img) \
+    func_001B4EF0(lp, r, &al, 0, 1.0f); \
+    func_001B1890(b, img, r[0], r[1], 0, r[2], r[3], al, c, 0)
+#define T2C2_LDRAW80(lp, img) \
+    func_001B4EF0(lp, r, &al, 0, 1.0f); \
+    func_001B1890(b, img, r[0], r[1], 0, r[2], r[3], 0x80, c, 0)
+#define T2C2_BOX() func_002C7EC0((int)a, (int)b, T2C2_L(4).tgt[0], T2C2_L(4).tgt[1], c, id, v)
+//@ func_002C8EA0 0x2c8ea0
+static int func_002C8EA0(void *a, CpBuf *b, int c, int id, int f, int k, u8 v)
+{
+    s16 r[4];
+    u8 al;
+    u64 *pk;
+    int *st = (int *)&W.f34C + k;
+    if (*st == 0) {
+        return 0;
+    }
+    if (*st == 1) {
+        (&W.f37C)[k]++;
+        if ((&W.f37C)[k] < 10) {
+            func_001B4EF0(&T2C2_L(4), r, &al, 0, 1.0f);
+            func_002C7EC0((int)a, (int)b, r[0], r[1], c, id, v);
+        } else if ((&W.f37C)[k] < 11) {
+            T2C2_BOX();
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(7), 0x65);
+        } else if ((&W.f37C)[k] == 11) {
+            T2C2_BOX();
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(7), 0x65);
+            t2c_put(&T2C2_L(7), r[0], r[1], r[2], r[3], al);
+            t2c_to(&T2C2_L(7), r[0], r[1] - 2, r[2], 0x1C, al, 3);
+        } else if ((&W.f37C)[k] < 14) {
+            T2C2_BOX();
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(7), 0x65);
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(10), f + 0x5C);
+        } else if ((&W.f37C)[k] == 14) {
+            T2C2_BOX();
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(7), 0x65);
+            t2c_put(&T2C2_L(7), r[0], r[1], r[2], r[3], al);
+            t2c_to(&T2C2_L(7), r[0], r[1], 0x200, 0x1C, 0, 5);
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(10), f + 0x5C);
+        } else if ((&W.f37C)[k] < 19) {
+            T2C2_BOX();
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(7), 0x65);
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(10), f + 0x5C);
+        } else if ((&W.f37C)[k] == 19) {
+            T2C2_BOX();
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(7), 0x65);
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(10), f + 0x5C);
+        } else if ((&W.f37C)[k] < 24) {
+            T2C2_BOX();
+            T2C2_LDRAW80(&T2C2_L(10), f + 0x66);
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(10), f + 0x5C);
+            T2C2_LDRAW(&T2C2_L(13), f + 0x1E);
+        } else if ((&W.f37C)[k] == 24) {
+            func_00244890(7, 0, 0x2CDC, 0x2CDC, 0x1000);
+            T2C2_BOX();
+            T2C2_LDRAW80(&T2C2_L(10), f + 0x66);
+            T2C2_ALPHA(pk, 0x48);
+            T2C2_LDRAW(&T2C2_L(10), 0x5C);
+            T2C2_LDRAW(&T2C2_L(13), f + 0x1E);
+            *st = 2;
+            if (f == 0 && W.f35C == 0) {
+                func_002C8300();
+            }
+        }
+        T2C2_ALPHA(pk, 0x44 | ((u64)0x80 << 32));
+        return 1;
+    }
+    if (*st == 2) {
+        T2C2_BOX();
+        func_001B1890(b, f + 0x66, T2C2_L(10).tgt[0], T2C2_L(10).tgt[1], 0, T2C2_L(10).tgt[2], T2C2_L(10).tgt[3], 0x80, c, 0);
+        func_001B1890(b, f + 0x1E, T2C2_L(13).tgt[0], T2C2_L(13).tgt[1], 0, T2C2_L(13).tgt[2], T2C2_L(13).tgt[3], 0x80, c, 0);
+    }
+    T2C2_ALPHA(pk, 0x44 | ((u64)0x80 << 32));
+    return 0;
+}
 
 //@ func_002C9C30 0x2C9C30
 void func_002C9C30(void)

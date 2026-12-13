@@ -6118,6 +6118,29 @@ table - dropped, as §5 says; the end is the next extern item). sha1 OK at the f
   parked staging file of the other lane that calls it blocks the change until it moves
   (batch 211).
 
+Later in batch 215, two large functions of tu_002C2160 from scratch as templates (func_002C5390
+0xAC0 in 6 runs, func_002C8EA0 0xD90 in 3 runs; docs/notes/batch215.md):
+- *A callee that must stay global* (func_002C5390): with its static callee func_002C3AD0 defined
+  above, MWCC knows the callee's registers and keeps `W.f340++` (stored in the jal's delay slot)
+  in a0; global, the original's v1. The opposite of the usual "static callee" rule - the
+  definition carries a comment, and `tools/static_scan.py` lists it as a candidate: leave it.
+- *A clamp inside the call argument* (func_002C5390): `func(T2C2_MAX7(c->f74 + m), ...)` puts
+  the stack argument's `sd zero, 0(sp)` into the clamp branch's delay slot; a separate
+  `if (m > 9999999)` statement does not. `m = c->f78;` before the call loads f78 first and keeps
+  f74 the first operand of the addu.
+- *An `if / else` instead of an early return* when both paths end in the same store: the
+  original's shared tail is one `b` to the join.
+- *Groups of interpolators indexed by a row* (func_002C8EA0): `(&W.lerp[g])[k]` gives the
+  original's `%lo(&W.lerp[g].member) + k * 0x14`; `W.lerp[g + k]` computes `(g + k) * 0x14` and
+  keeps &W in a register (62.6% -> 95.0%).
+- *A pointer into an int array of a struct by index*: `(int *)&W.f34C + k` keeps the folded
+  symbol (`%lo(D_005C509C)`, then `addu k * 4`); `&(&W.f34C)[k]` or `&W.f34C + k` without the cast
+  gives `&W + 0x34C` (95.0% -> MATCH).
+- *A u8 parameter passed through without an andi* (func_002C8EA0 -> func_002C7EC0 ->
+  func_0031B090): every function of the chain takes the value as u8; one int in the chain puts
+  an andi at every use (and changes the s-register order) or, with the outer one int, moves the
+  caller's lbu of the argument.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
