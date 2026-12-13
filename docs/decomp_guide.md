@@ -5483,6 +5483,14 @@ docs/notes/batch186.md)**
 - *An empty `bltz x, next`*: a float conversion of an unsigned byte whose result is dead (here
   `f = (f32)nb;` overwritten later); the original then converts the same local again at its
   real use (`bltz` with both paths) - so the byte is a u8 local read once.
+- *An empty `bne x, 1, next` at a function's entry* (the branch goes to the next instruction;
+  batch 199, tu_00329680 func_0032AD30): an inline whose two returns differ by the test, called
+  for a local that is never read (`c = t329_cell(j);`) - its branch stays, the arms go. A bare
+  `t329_cell(j);`, an empty `if`, a dead store in one arm or `if / else` of two constants into
+  a dead local lose the branch (93.6%) or keep a store (99.7%).
+- *`mult rd, v0(call), v1` - the call's result first* (batch 199, func_0032F1C0): `d =
+  func(0); add = d * ((lv + 10) * 5);`; the call inside the product (either side, any
+  parenthesising) gives `mult v1, v0` (2 bad).
 - *GIF words through `*g++` with an if / else in the middle*: MWCC materialises `g + k` in both
   arms before the join (`addiu a0, a2, 0x18` twice in the original); indexed `g[k]` stores keep
   one base (8 instructions off).

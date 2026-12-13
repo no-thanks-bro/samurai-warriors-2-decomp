@@ -30,8 +30,17 @@ Queue item 199. Scratch: `scratch_b199/` (git-ignored).
 | func_00330620 | tu_00329680 | 0x4B0 | 1 (check) | study 200 fix (Rule 2) |
 | func_001A9210 | tu_001A9210 | 0x710 | 1 | at the first compile: PartsSugo6.c's PS_FRAME layout as a sprite macro `T1A9_SPR` (texture, colour, UVs, two corners); `h = T1A9_Y(h)` + the two clamps, `x2 = m + (x + 0x10)`, `x3 = x + 0x20 + m`, middle row `h - 0x10 + (y0 + 8)`, bottom row `y0 + h - 8` / `y0 + h` |
 | func_001A9DE0 | tu_001A9210 | 0x560 | 15 | func_001AA340's form; the converted y had to stay in y's s-register s3: `y = v >> 9; if (v < 0) y = (v + 0x1FF) >> 9;` (v = y * 640 / 480 * 448) - see "A reassigned parameter keeps its s-register" below |
+| func_0032E8C0 | tu_00329680 | 0x4C0 | 1 | at the first compile: func_0032ED80's form (Rule 1's cell block, the 0.8 price line), `n = func_00289AF0(j, list, 1)` and `list[n != 0 ? t329_rand() % n : 0]` (an if / else spelling matched too) |
+| func_0032AD30 | tu_00329680 | 0x4E0 | 3 | func_0032E8C0's twin; the empty `bne size, 1, next` at the entry = `c = t329_cell(j);` into a dead local (guide §6 "An empty `bne x, 1, next`") |
+| func_0032F1C0 | tu_00329680 | 0x630 | 6 | jump table of 8 cases written in table order (`--data`: the table row OK); `fmt` declared before `buf` (fmt at sp+0x140); `t329_homes(D_005C127A.size, j)` keeps j in a1 (the u32 `t329_homeu` made MWCC save j: 88.8%); the die in a local `d` for `mult v0, v1` (guide §6) |
 
 tu_001A9210 is complete (6 of 6 C).
+
+tu_00329680: 26 of 33 C. `tools/static_scan.py tu_00329680` listed 9 global C functions no
+other unit uses (the six of step 1 and the three above); all 9 made static with
+`tools/make_static.py`: the unit still 26/26 with `--data`, the two parked files unchanged
+(96.8% / 95.7%). New in the unit: T329Pl.obj (0x2E72), T329Blk.b[4] (D_005C5C38) with
+T329ObjB.f290, the extern D_005BE12D and five prototypes of other units' functions.
 
 ## A reassigned parameter keeps its s-register only with two definitions (func_001A9DE0)
 
