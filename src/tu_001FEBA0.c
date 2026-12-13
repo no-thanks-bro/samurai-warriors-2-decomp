@@ -63,13 +63,24 @@ typedef struct {
     T1FEQuad bar[2];    /* 0x0F0 */
 } T1FEGq;               /* 0x190 */
 
+/* a player's score panel (func_00202440): a frame of three parts (image 0x3F22), two rows of
+   three count sprites (0x3EF7) and an ALPHA block after each row */
+typedef struct {
+    T1FEQuad fr[3];     /* 0x000 */
+    T1FEQuad a[3];      /* 0x0F0 */
+    T1FEHdr h0;         /* 0x1E0 */
+    T1FEQuad b[3];      /* 0x200 */
+    T1FEHdr h1;         /* 0x2F0 */
+} T1FESc;               /* 0x310 */
+
 /* one frame's packet buffer */
 typedef struct {
     u8 pad0000[0x8010];         /* 0x0000 tu_00250FD0's T250Buf */
     u8 f8010[0x83D0 - 0x8010];  /* 0x8010 tu_00268030's part (func_00268130) */
     u8 f83D0[2][0xC40];         /* 0x83D0 tu_00260250's part, per player */
     T1FEQuad f9C50[2];          /* 0x9C50 the caption (func_00202100) */
-    u8 pad9CF0[0xD190 - 0x9CF0];
+    T1FESc f9CF0[2];            /* 0x9CF0 a score panel per player (func_00202440) */
+    u8 padA310[0xD190 - 0xA310];
     T1FEGq fD190[2];            /* 0xD190 a gauge per player (func_00203970) */
     T1FEQuad fD4B0[9][2];       /* 0xD4B0 two sprites over each fDA50[j] (func_001FEBA0) */
     T1FEQuad fDA50[9];          /* 0xDA50 */
@@ -161,6 +172,8 @@ typedef struct {
     b->fD4B0[j][1].uv0 = q->uv0; \
     b->fD4B0[j][1].uv1 = q->uv1
 
+/* count k of the game state, 0 when there are not that many; read again each time */
+#define T1FE_CNTV(k) (*(volatile u32 *)D_004E2F84 <= (k) ? 0 : D_004E2F88[k])
 /* count k of the game state, 0 when there are not that many */
 #define T1FE_CNT(k) ((k) < D_004E2F84[0] ? D_004E2F88[k] : 0)
 
@@ -227,7 +240,7 @@ void func_001FF360(void);
 static void func_00201FA0(void);
 void func_00202090(void);
 void func_00202100(void);
-void func_00202440(int k, int x, int y);
+static void func_00202440(int k, int x, int y);
 void func_00202CA0(int k, int x, int y);
 void func_00203690(int reset);
 void func_00203970(int k);
@@ -400,7 +413,117 @@ void func_00202090(void) {
 /* func_00202100: NON-MATCHING (89.4%), best attempt in nonmatching/tu_001FEBA0/func_00202100.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202100);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202440);
+/* func_00202440: player k's score panel at screen (x, y) (x = y = -1: set up but hidden):
+   resets the score counters D_005834C8 (as func_00203690(1)), then in both frame buffers the
+   three frame parts (image 0x3F22) and the two rows of three count sprites (0x3EF7; colours
+   by row position n: blue, red, yellow), each row followed by its ALPHA block. The y of each
+   row is scaled by 7 / 6 (1.1666666f) first. Match (batch 205, 3 runs): the locals declared
+   h, i, hide, y0, y1, q, q2, n, t (i before hide puts hide in the lower stack slot, n after
+   q2 gives n s4); the colour by a switch (an if chain: 92%). */
+//@ func_00202440 0x202440
+static void func_00202440(int k, int x, int y) {
+    T1FEScore *const s = &D_005834C8;
+    T1FEHud *const h = &D_00583100;
+    int i;
+    int hide;
+    int y0;
+    int y1;
+    T1FEQuad *q;
+    T1FEQuad *q2;
+    int n;
+    T1FEHdr *t;
+    hide = 0;
+    if (x == -1 && y == -1) {
+        hide = 1;
+    }
+    s->f00 = 60;
+    s->f1C = 0;
+    s->cur[0] = T1FE_CNTV(0);
+    s->cur[1] = T1FE_CNTV(1);
+    s->cur[2] = T1FE_CNTV(2);
+    s->base[0] = T1FE_CNTV(0);
+    s->base[1] = T1FE_CNTV(1);
+    s->base[2] = T1FE_CNTV(2);
+    y0 = (int)(1.1666666f * (f32)y);
+    y1 = (int)(1.1666666f * (f32)(y + 4));
+    for (i = 0; i < 2; i++) {
+        q = &h->buf[i]->f9CF0[k].fr[0];
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F22), 0);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->uv0 = SCE_GS_SET_UV(0x1308, 0xB08);
+        q->uv1 = SCE_GS_SET_UV(0x13E8, 0xC08);
+        q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(x), T1FE_Y(y0), 0xFFFE);
+        q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(x + 0xE), T1FE_Y(y0 + 0x12), 0xFFFE);
+        if (hide) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+        q = &h->buf[i]->f9CF0[k].fr[1];
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F22), 0);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->uv0 = SCE_GS_SET_UV(0x13E8, 0xB08);
+        q->uv1 = SCE_GS_SET_UV(0x14A8, 0xC08);
+        q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(x + 0xE), T1FE_Y(y0), 0xFFFE);
+        q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(x + 0x7A), T1FE_Y(y0 + 0x12), 0xFFFE);
+        if (hide) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+        q = &h->buf[i]->f9CF0[k].fr[2];
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F22), 0);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->uv0 = SCE_GS_SET_UV(0x14A8, 0xB08);
+        q->uv1 = SCE_GS_SET_UV(0x1588, 0xC08);
+        q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(x + 0x7A), T1FE_Y(y0), 0xFFFE);
+        q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(x + 0x88), T1FE_Y(y0 + 0x12), 0xFFFE);
+        if (hide) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+        for (n = 0; n < 3; n++) {
+            q = &h->buf[i]->f9CF0[k].a[n];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EF7), 0);
+            q2 = &h->buf[i]->f9CF0[k].b[n];
+            func_00105910(q2->hdr, func_00107040(D_004E3070[0], 0x3EF7), 0);
+            switch (n) {
+            case 0:
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x14, 0x1D, 0x51, 0x80, 0x3F800000);
+                q2->rgbaq = SCE_GS_SET_RGBAQ(0x14, 0x1D, 0x51, 0x80, 0x3F800000);
+                break;
+            case 1:
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x32, 0x03, 0x00, 0x80, 0x3F800000);
+                q2->rgbaq = SCE_GS_SET_RGBAQ(0x32, 0x03, 0x00, 0x80, 0x3F800000);
+                break;
+            case 2:
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x3F, 0x32, 0x00, 0x80, 0x3F800000);
+                q2->rgbaq = SCE_GS_SET_RGBAQ(0x3F, 0x32, 0x00, 0x80, 0x3F800000);
+                break;
+            }
+            q->uv0 = SCE_GS_SET_UV(0x788, 0x978);
+            q->uv1 = SCE_GS_SET_UV(0x7F8, 0x9B8);
+            q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(x + 0xE), T1FE_Y(y1), 0xFFFE);
+            q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(x + 0x7A), T1FE_Y(y1 + 3), 0xFFFE);
+            q2->uv0 = SCE_GS_SET_UV(0x788, 0x978);
+            q2->uv1 = SCE_GS_SET_UV(0x7F8, 0x9B8);
+            q2->xyz0 = SCE_GS_SET_XYZ(T1FE_X(x + 0xE), T1FE_Y(y1), 0xFFFE);
+            q2->xyz1 = SCE_GS_SET_XYZ(T1FE_X(x + 0x7A), T1FE_Y(y1 + 3), 0xFFFE);
+            if (hide) {
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+                q2->xyz0 = 0;
+                q2->xyz1 = 0;
+            }
+        }
+        t = &h->buf[i]->f9CF0[k].h0;
+        func_00105190(t->tag);
+        t->val = T1FE_ALPHA(0, 2, 0, 1, 0);
+        t->reg = 0x43;
+        t = &h->buf[i]->f9CF0[k].h1;
+        func_00105190(t->tag);
+        t->val = T1FE_ALPHA(0, 1, 0, 1, 0x80);
+        t->reg = 0x43;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202CA0);
 

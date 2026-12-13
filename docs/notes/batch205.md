@@ -41,7 +41,8 @@
 
 | function | size | runs | result / what made it match |
 | --- | --- | --- | --- |
-| func_001FEBA0 | 0x730 | 7 | MATCH (template `scratch_205/t_1FEBA0.c` style, below): everything but the registers was right at the first compile (77.8%); `T1FESt *const s = &D_00583498;` (the plain pointer gave a separate `lui` for s->f00); the locals declared b, m, t, r, q, j (97.6% after a 120-order permutation run with b first); the head's 9-loop counting with **j** (the buffer loop's j is then a later web of j and takes s3 below the compiler's IVs, MATCH). Static (its caller func_00204350 and the parked files unchanged). |
+| func_001FEBA0 | 0x730 | 7 | MATCH (a `gen_variants` template): everything but the registers was right at the first compile (77.8%); `T1FESt *const s = &D_00583498;` (the plain pointer gave a separate `lui` for s->f00); the locals declared b, m, t, r, q, j (97.6% after a 120-order permutation run with b first); the head's 9-loop counting with **j** (the buffer loop's j is then a later web of j and takes s3 below the compiler's IVs, MATCH). Static (its caller func_00204350 and the parked files unchanged). |
+| func_00202440 | 0x860 FPU | 3 | MATCH (template): 95.1% at the first compile; the locals declared h, i, hide, y0, y1, q, q2, n, t (i before hide: hide takes the lower stack slot 0xF0; n after q2: n takes s4) - one 12-order permutation run; the three row colours as a `switch (n)` (if chains: 91-92%); the counts through `T1FE_CNTV` (func_00203690's volatile reload, now a unit macro). Static. New type `T1FESc` (0x310, the score panel at T1FEBuf 0x9CF0, one per player: fr[3], a[3], h0, b[3], h1). |
 
 func_001FEBA0's form: the HUD's `T1FEBuf.fD4B0` became `T1FEQuad fD4B0[9][2]` (was `T1FEPair
 fD4B0[9]`; func_001FF2D0 still matches with `[j][0]` / `[j][1]`); new `T1FESt` for D_00583498
