@@ -176,6 +176,14 @@ typedef struct {
 #define T1FE_CNTV(k) (*(volatile u32 *)D_004E2F84 <= (k) ? 0 : D_004E2F88[k])
 /* count k of the game state, 0 when there are not that many */
 #define T1FE_CNT(k) ((k) < D_004E2F84[0] ? D_004E2F88[k] : 0)
+/* the scratchpad LCG (0x7000015C; PartsSugo6.c's ps_rand) */
+static inline u32 t1fe_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+/* func_00201470: an XYZ2 word at depth 0xFFFE from x and a 448-line y; a grey RGBAQ */
+#define T1FE_XYZ(x, y) SCE_GS_SET_XYZ(T1FE_X(x), T1FE_Y8(y), 0xFFFE)
+#define T1FE_GREY(c) SCE_GS_SET_RGBAQ(c, c, c, 0, 0x3F800000)
 
 /* ---- data ---- */
 
@@ -183,6 +191,8 @@ extern T1FEEnts D_004C7970;     /* .bss (sc_ctrl.c) */
 extern u8 D_004E5973[];         /* .bss (StateBattle.c) */
 extern u8 D_004E5A9B[];
 extern u8 D_004E5BC3[];
+extern s16 D_0036913E[];        /* .data: the places of the two digits (func_00201470) */
+extern s16 D_00369140[];
 
 extern T1FEHud D_00583100;
 extern T1FEBuf *D_005833E0[];   /* = D_00583100.buf; no size: not gp-relative */
@@ -203,6 +213,7 @@ void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
 void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
 void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
 void func_001BF250(int f);                      /* tu_001B5390.c */
+void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.c: a sound */
 void func_00262770(void *p, int k);             /* tu_00260250 (asm) */
 void func_002645E0(void *p, int k);             /* tu_00260250 (asm) */
 void func_00264A70(void *p, T1FEE *e);          /* tu_00260250 (asm) */
@@ -237,6 +248,7 @@ static inline f32 t1fe_min(f32 a, f32 b) {
 static void func_001FEBA0(void);
 static void func_001FF2D0(void);
 void func_001FF360(void);
+void func_00201470(u8 a, u8 lv, int b2, int c2);
 static void func_00201FA0(void);
 void func_00202090(void);
 void func_00202100(void);
@@ -369,7 +381,122 @@ static void func_001FF2D0(void) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_001FF360);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00201470);
+/* func_00201470 (a, lv, b2, c2): the start of the big number (sound 7; s->f28 = lv + 1, c2 != 0,
+   b2 != 0, a; s->f00 = 200 frames): sprites 0..6 get random places (x in -100..99, a negative
+   one turned into 448 - x; y the same with 384), 7 and 8 (the digits) theirs from .data, at y
+   -92; then in both buffers the strip is cleared, sprites 0..6 (0x22 x 0x34) and the two shadows
+   over each (grey 0x80 - 0x30 * m) placed, the tens (or the only) digit in 7 and the ones in 8
+   (hidden below 10); digit d at u = d % 5 * 40 + 200, v = d / 5 * 48 (0x28 x 0x30 texels), the
+   sprite 0x118 x 0x186. Batch 207, first draft 88.5%: the digit's u / v written in both arms of
+   the tens test (the original has them twice); the head stores in the order f28[0], f28[1],
+   f28[3], f28[2], f00 (perm sweep, 97.9%); b declared before i (the outer counter then takes
+   t8, b t9). */
+//@ func_00201470 0x201470
+void func_00201470(u8 a, u8 lv, int b2, int c2) {
+    T1FESt *const s = &D_00583498;
+    T1FEHud *const h = &D_00583100;
+    T1FEBuf *b;
+    int i;
+    int j;
+    int m;
+    T1FEQuad *q;
+    T1FEStrip *r;
+    int d;
+    int u;
+    int v;
+    func_00244890(7, 0, 0x2CDC, 0x2CDC, 0x1000);
+    s->f28[0] = lv + 1;
+    s->f28[1] = c2 != 0;
+    s->f28[3] = a;
+    s->f28[2] = b2 != 0;
+    s->f00 = 200;
+    for (j = 0; j < 7; j++) {
+        s->f04[j] = t1fe_rand() % 200 - 100;
+        if (s->f04[j] < 0) {
+            s->f04[j] = 0x1C0 - s->f04[j];
+        }
+        s->f16[j] = t1fe_rand() % 200 - 100;
+        if (s->f16[j] < 0) {
+            s->f16[j] = 0x180 - s->f16[j];
+        }
+    }
+    s->f04[7] = D_0036913E[0];
+    s->f16[7] = -0x5C;
+    s->f16[8] = -0x5C;
+    s->f04[8] = D_00369140[0];
+    for (i = 0; i < 2; i++) {
+        b = h->buf[i];
+        r = &b->fDD40;
+        r->v[0].xyz = 0;
+        r->v[1].xyz = 0;
+        r->v[2].xyz = 0;
+        r->v[3].xyz = 0;
+        for (j = 0; j < 7; j++) {
+            q = &b->fDA50[j];
+            q->rgbaq = T1FE_GREY(0x80);
+            q->xyz0 = T1FE_XYZ(s->f04[j], T1FE_SY(s->f16[j]));
+            q->xyz1 = T1FE_XYZ(s->f04[j] + 0x22, T1FE_SY(s->f16[j]) + 0x34);
+            for (m = 0; m < 2; m++) {
+                q = &b->fD4B0[j][m];
+                q->rgbaq = T1FE_GREY(0x80 - m * 0x30);
+                q->xyz0 = T1FE_XYZ(s->f04[j], T1FE_SY(s->f16[j]));
+                q->xyz1 = T1FE_XYZ(s->f04[j] + 0x22, T1FE_SY(s->f16[j]) + 0x34);
+            }
+        }
+        q = &b->fDA50[7];
+        if (s->f28[0] >= 10) {
+            d = s->f28[0] / 10;
+            u = d % 5 * 40 + 200;
+            v = d / 5 * 48;
+        } else {
+            d = s->f28[0] % 10;
+            u = d % 5 * 40 + 200;
+            v = d / 5 * 48;
+        }
+        q->rgbaq = T1FE_GREY(0x80);
+        q->xyz0 = T1FE_XYZ(s->f04[7], T1FE_SY(s->f16[7]));
+        q->xyz1 = T1FE_XYZ(s->f04[7] + 0x118, T1FE_SY(s->f16[7]) + 0x186);
+        q->uv0 = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+        q->uv1 = SCE_GS_SET_UV((u + 40) << 4 | 8, (v + 48) << 4 | 8);
+        for (m = 0; m < 2; m++) {
+            q = &b->fD4B0[7][m];
+            q->rgbaq = T1FE_GREY(0x80 - m * 0x30);
+            q->xyz0 = T1FE_XYZ(s->f04[7], T1FE_SY(s->f16[7]));
+            q->xyz1 = T1FE_XYZ(s->f04[7] + 0x118, T1FE_SY(s->f16[7]) + 0x186);
+            q->uv0 = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+            q->uv1 = SCE_GS_SET_UV((u + 40) << 4 | 8, (v + 48) << 4 | 8);
+        }
+        if (s->f28[0] >= 10) {
+            d = s->f28[0] % 10;
+            u = d % 5 * 40 + 200;
+            v = d / 5 * 48;
+            q = &b->fDA50[8];
+            q->rgbaq = T1FE_GREY(0x80);
+            q->xyz0 = T1FE_XYZ(s->f04[8], T1FE_SY(s->f16[8]));
+            q->xyz1 = T1FE_XYZ(s->f04[8] + 0x118, T1FE_SY(s->f16[8]) + 0x186);
+            q->uv0 = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+            q->uv1 = SCE_GS_SET_UV((u + 40) << 4 | 8, (v + 48) << 4 | 8);
+            for (m = 0; m < 2; m++) {
+                q = &b->fD4B0[8][m];
+                q->rgbaq = T1FE_GREY(0x80 - m * 0x30);
+                q->xyz0 = T1FE_XYZ(s->f04[8], T1FE_SY(s->f16[8]));
+                q->xyz1 = T1FE_XYZ(s->f04[8] + 0x118, T1FE_SY(s->f16[8]) + 0x186);
+                q->uv0 = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+                q->uv1 = SCE_GS_SET_UV((u + 40) << 4 | 8, (v + 48) << 4 | 8);
+            }
+        } else {
+            q = &b->fDA50[8];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            q = &b->fD4B0[8][0];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            q = &b->fD4B0[8][1];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+}
 
 //@ func_00201FA0 0x201fa0
 static void func_00201FA0(void) {

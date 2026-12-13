@@ -14,7 +14,8 @@
   tail).
 - Part 2 (the large functions): func_001BE520 (tu_001B5390, 0x9B0) MATCH; func_002CBBD0
   (tu_002C2160, 0xC40) PARKED 94.9%; func_002C5FC0 and func_00166280 skipped (the third
-  sibling of a pair that fails the same way - see below).
+  sibling of a pair that fails the same way - see below); then from batch 205's "What remains":
+  func_00201470 (tu_001FEBA0, 0xB30) MATCH.
 
 ## Part 1: the fix files (study 208, `docs/notes/batch208.md` §6)
 
@@ -40,6 +41,7 @@ tu_00327170 after the rename: func_00327EA0 98.4%, func_003283A0 93.3%, func_003
 | tu_002C2160 | func_002CBBD0 | 0xC40 | PARKED 94.9% | ~10 | see below |
 | tu_001652F0 | func_00166280 | 0x9C0 VU0 | skipped | 0 | its key-curve loop and motion lookup are the code of the parked func_00166C40 (77.8%) and func_00166FC0 (72.4%), both failing on the same curve registers (prev f2 / u2 f3); it also has a jump table at .rodata 0x376ED0 next to func_00166FC0's |
 | tu_001B5390 | func_001BE520 | 0x9B0 | MATCH, 36/36 | 13 (one of them a 1260-version sweep) | see below |
+| tu_001FEBA0 | func_00201470 | 0xB30 | MATCH, 12/12, data OK | 4 (two of them 120-version perms) | see below; the unit's three parked files re-checked after it: unchanged (89.4 / 58.1 / 96.7%) |
 
 ### func_002CBBD0 (parked 94.9%)
 
@@ -79,3 +81,25 @@ the sub-record and packet switches of func_001BB4A0) 73.9%. What decided it:
   that keep each load before its store, ~2 minutes) found the one.
 - T1B5Sub4.f5C0 .. f5C6 became u16 (lhu); `T1B5_OBJ(s, k)` (the cmnparts object k of the
   sub-record in frame SPR 0x150) added; the callees' prototypes added to the unit's lists.
+
+### func_00201470 (MATCH)
+
+The start of the big number (called from tu_001A0380, asm): sound 7, the state bytes of
+D_00583498, random places for sprites 0..6 (the scratchpad LCG), the two digit sprites 7 / 8 from
+.data (`D_0036913E`, `D_00369140`), then in both buffers the sprites and their two shadows
+placed and the digits' UV words set (the ones digit hidden below 10). Written from the asm with
+func_001FEBA0 as the twin (`const` pointers s / h, the unit's T1FE_X / T1FE_Y8 / T1FE_SY
+macros); first compile 88.5%. What decided it:
+
+- the digit's u / v (`d % 5 * 40 + 200`, `d / 5 * 48`) written in both arms of the tens test -
+  the original has the code twice; computed after the if it is once (88.5% -> about 97%);
+- the head stores in the order f28[0], f28[1], f28[3], f28[2], f00 (a `//%%perm` of the five,
+  120 versions: 97.9%);
+- b declared before i (a perm of the declarations: the outer counter then takes t8, b t9).
+
+New in the unit: `t1fe_rand()` (PartsSugo6.c's ps_rand), `T1FE_XYZ(x, y)`, `T1FE_GREY(c)`, the
+two .data externs, the prototypes of func_00244890 and func_00201470.
+
+The cheap tools of this batch: a `//%%perm` over a handful of statements or declarations costs one
+run (120 versions in ~10 s with `-j 8`); both matches of this part came from one (store order of a
+block of independent stores; the declaration order for a two-register swap).
