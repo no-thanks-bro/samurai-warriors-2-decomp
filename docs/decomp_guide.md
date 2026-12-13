@@ -5630,6 +5630,17 @@ their idioms from batch 192, docs/notes/batch192.md)**
     vu0.h helper (or the inner inline, with the asm written in it) as a `jal`; a macro gives
     the other stack order. `1.1666667f` is 0x3F955556 (`1.1666666f` is 0x3F955555). Residual:
     the once-used `&D_0047C0A0` pointer is numbered first in the original (s3), last in ours.
+  - *An inline's own local is numbered after the caller's locals* (func_001BB4A0): `s =
+    t1b5_sub(i)` (the inline's `T1B5Sub *s = NULL` + switch) gave s a2 / pk a3, the original
+    a3 / a2; the same switch written out in the body with `s` declared before `pk` fixed it
+    (89.7% -> 97.3%). Declaration order alone (s / pk swapped) did nothing.
+  - *A global byte read twice, the original reloads it after stores the compiler can see
+    through* (D_004E5BD8 after the q1[3] stores to the W block): MWCC keeps the first read in a
+    register and every temp moves (76.6%); the second read as `*(volatile u8 *)D_004E5BD8`
+    gives the reload (font.c uses the same volatile-view trick for an early load).
+  - *A screen y used in two XYZ words without a local* (`SY(y) * 8 + 0x7900` and `(SY(h) +
+    SY(y)) * 8 + 0x7900`, PartsSugo6's PS_SPR form without `_sy`): a local `sy` gave the other
+    operand order of the sum and another schedule (97.3% -> 100%).
 
 ## 7. VU0 functions: `include/vu0.h`
 

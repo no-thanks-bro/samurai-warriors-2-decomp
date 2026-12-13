@@ -13,6 +13,9 @@
   f5C / f60 / f68 (offsets unchanged; the parked file uses them).
 - Part 3: tu_001B5390: func_001BAF20 (0x580, the pop-up draw of slot 2) matched (static);
   func_001B70C0 (0x510, the VU0 glyph callback) parked at 92.5% (one s-register rotation).
+- Part 4: tu_001B5390: func_001BB4A0 (0x700, the arrow of the pop-up) matched (static). That is
+  the session's eighth large function (the cap): six matched (func_002C2160, 0x2CC9B0,
+  0x2C9DE0, 0x2CAFD0, 0x1BAF20, 0x1BB4A0), two parked (0x2C7350, 0x1B70C0).
 
 ## Per-function table
 
@@ -25,6 +28,7 @@
 | tu_002C2160 | func_002C7350 | 0x800 | 11 + pragma sweep | PARKED 99.0% (scheduling) - nonmatching/tu_002C2160/func_002C7350.c |
 | tu_001B5390 | func_001B70C0 | 0x510 | 10 + pragma sweep | PARKED 92.5% (registers: one s-register rotation) - nonmatching/tu_001B5390/func_001B70C0.c |
 | tu_001B5390 | func_001BAF20 | 0x580 | 4 (+ a 216-version perm) | func_001BABD0's form (sub-record, packet switch, font block with the callback func_001BA1F0); `s->f2 = 0` last in its arm (86% -> 92%), `w, h, a` in every arm (perm; 100%); static (static_scan) |
+| tu_001B5390 | func_001BB4A0 | 0x700 | 9 | the arrow sprite of slot 2's pop-up (calls func_001BAF20); the sub-record switch written out with s declared before pk (the inline's local is numbered after pk), screen y as SY() in each word without a local, the second read of D_004E5BD8 through `*(volatile u8 *)` (the original reloads it; 76.6% -> 89.7% -> 97.3% -> 100%); static (static_scan) |
 
 ## The rodata range of tu_002C2160
 
@@ -50,3 +54,27 @@
 - `void func_001AA7E0(T1B5Quad *q, int x, int y, int z, int w, int h, int a);` (tu_001A9210,
   asm: draws the pop-up box into the quads) and `void func_001BA1F0(void *c, void *s);` (font
   callback, asm). No shared header changed.
+
+## What remains of item 193
+
+- tu_001A9210: 0x1A9DE0 0x560, 0x1A9210 0x710 (not started).
+- tu_00329680: 0x32E8C0 0x4C0 FPU, 0x32AD30 0x4E0 FPU, 0x32F1C0 0x630, 0x32A530 0x800 (not
+  started).
+- tu_00167600 func_00167AD0 0x1000 (not started).
+- tu_001B5390's other asm functions (not in this item): func_001B6660, 0x1B75D0, 0x1B8CB0,
+  0x1B97C0 (the second glyph callback - the same VU0 form as the parked func_001B70C0, so it
+  will meet the same register question), 0x1BA1F0 (the callback set by func_001BAF20),
+  0x1BBBA0, 0x1BDA90, 0x1BE520, 0x1BF3A0 (parked).
+- tu_002C2160: func_002CBBD0 and the parked ones.
+
+## For the next review
+
+- Eight large functions in this session (the cap): six matched, two parked (99.0% scheduling,
+  92.5% registers). Progress went 51.727% -> about 52.2%.
+- func_001B70C0's residual is a numbering question the guide does not answer yet: a once-used
+  global address `&D_0047C0A0` that the original numbers before the parameter (s3 above c's
+  s2). Ours makes it the hoisted value numbered last. func_001B97C0 (the twin callback, asm)
+  will show whether the same holds there; a study item, not a per-function fight.
+- The volatile view in func_001BB4A0 (the second D_004E5BD8 read) is the only way found to get
+  the original's reload; worth a look if another unit shows a reload after stores to a known
+  global block.

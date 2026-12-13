@@ -252,7 +252,7 @@ void func_001B97C0(void *c, void *s);           /* font callback */
 void func_001BA1F0(void *c, void *s);           /* font callback */
 static void func_001BABD0(T1B5Ent *e, int i);
 static void func_001BAF20(T1B5Ent *e, int i);
-void func_001BB4A0(T1B5Ent *e, int i);
+static void func_001BB4A0(T1B5Ent *e, int i);
 void func_001BBBA0(T1B5Ent *e, int i);
 void func_001BE520(T1B5Ent *e, int i);
 void func_001BEED0(char *s, int x, int y, int k);
@@ -1076,7 +1076,113 @@ static void func_001BAF20(T1B5Ent *e, int i) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BB4A0);
+/* the arrow of slot 2's pop-up (batch 193): func_001BAF20, then one sprite in quad 3 of q1
+   (moved up 0x14 when the text has a line break), and in st 4 a second one in q2[3] over the
+   swelling box. Three forms decided it (first run 76.6%): the sub-record switch written out
+   with s declared before pk (t1b5_sub()'s own local is numbered after pk: a2 / a3 swapped);
+   the screen y as T1B5_SY(...) in each word, no local (`SY(h) + SY(y)` / `SY(y) + SY(0x14)`);
+   and the second read of D_004E5BD8 through a volatile view - the original reloads it after
+   the q1 stores, MWCC otherwise keeps the first read (and every temp register moves). */
+#define T1B5_SY(y) ((y) * 640 / 480 * 448 / 512)
+//@ func_001BB4A0 0x1bb4a0
+static void func_001BB4A0(T1B5Ent *e, int i) {
+    int nl;
+    int k;
+    int y;
+    int w;
+    int h;
+    T1B5Sub *s;
+    T1B5Pk2 *pk;
+    int x;
+    int a;
+    f32 r;
+    u64 *p;
+    nl = 0;
+    for (k = 0; e->text[k] != 0; k++) {
+        if (e->text[k] == '\n') {
+            nl = 1;
+            break;
+        }
+    }
+    func_001BAF20(e, i);
+    s = NULL;
+    switch (i) {
+    case 3:
+        s = (T1B5Sub *)&W.s3;
+        break;
+    case 2:
+        s = &W.s2;
+        break;
+    case 4:
+        s = (T1B5Sub *)&W.s4;
+        break;
+    }
+    pk = NULL;
+    switch (i) {
+    case 0:
+    case 1:
+        pk = (T1B5Pk2 *)&W.a[SPR(int, 0x150)];
+        break;
+    case 3:
+        pk = (T1B5Pk2 *)&W.b[SPR(int, 0x150)];
+        break;
+    case 2:
+        pk = &W.c[SPR(int, 0x150)];
+        break;
+    case 4:
+        pk = (T1B5Pk2 *)&W.d[SPR(int, 0x150)];
+        break;
+    }
+    if (e->st == 1 || e->st == 2) {
+        r = (f32)(u32)e->time / 20.0f;
+        w = (int)(164.0f * r * r) + 0xA4;
+        h = (int)(20.0f * r) + 0x14;
+        a = (int)(128.0f * (1.0f - r));
+    } else if (e->st == 7 || e->st == 8) {
+        r = (f32)(u32)e->time / 10.0f;
+        w = (int)(164.0f * (1.0f - r * r)) + 0xA4;
+        h = (int)(20.0f * r);
+        a = (int)(128.0f * r);
+    } else {
+        w = 0xA4;
+        h = 0x14;
+        a = 0x60;
+    }
+    x = 0x18 - (w - 0xA4) / 2;
+    if (D_004E5BD8[0] == 1) {
+        y = 0xB4 - (h - 0x14) / 2;
+    } else {
+        y = 0xF0 - (h - 0x14) / 2;
+    }
+    if (nl) {
+        y -= 0x14;
+    }
+    p = (u64 *)&pk->q1[3];
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+    p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - e->z);
+    p[8] = SCE_GS_SET_XYZ((w + x) * 16 + 0x7000, (T1B5_SY(h) + T1B5_SY(y)) * 8 + 0x7900, 0xFFFE - e->z);
+    if (e->st == 4 && s->f2 < 0x14) {
+        r = (f32)(u32)s->f2 / 20.0f;
+        w = (int)(82.0f * r) + 0xA4;
+        a = (int)(64.0f * (1.0f - r));
+        x = 0x18 - (w - 0xA4) / 2;
+        if (*(volatile u8 *)D_004E5BD8 == 1) {
+            y = 0xB4;
+        } else {
+            y = 0xF0;
+        }
+        if (nl) {
+            y -= 0x14;
+        }
+        p = (u64 *)&pk->q2[3];
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - e->z);
+        p[8] = SCE_GS_SET_XYZ((w + x) * 16 + 0x7000, (T1B5_SY(y) + T1B5_SY(0x14)) * 8 + 0x7900, 0xFFFE - e->z);
+    } else {
+        pk->q2[3].xyz0 = 0;
+        pk->q2[3].xyz1 = 0;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BBBA0);
 
