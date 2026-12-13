@@ -138,7 +138,7 @@ Commit: `tools/commit_batch.sh build 211 "<what>" staging/tu_001C3350.c staging/
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 213 | real build | the rows 0x310490–0x313FD0 join tu_00313FD0's unit
+### [x] 213 | real build | the rows 0x310490–0x313FD0 join tu_00313FD0's unit
 
 Needs: 211 and 212 ticked.
 

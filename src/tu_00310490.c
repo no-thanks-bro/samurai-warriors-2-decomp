@@ -1,8 +1,10 @@
-/* tu_00313FD0: one source file 0x313FD0-0x31D9C0 (51 functions; batch 203 joined the file map's
-   rows tu_00313FD0, tu_00314CC0, tu_00315070 and tu_00315390 - docs/notes/batch202.md, both
-   "Unit boundary" sections; the rows before it, tu_00310490 .. tu_00312BE0 and maybe from
-   tu_0030BFF0, very likely belong to the same file and join when they are written).
-   .data 0x36DFE0-0x36E280, .rodata 0x3985F0-0x398940 (map).
+/* tu_00310490: one source file 0x310490-0x31D9C0 (78 functions). Batch 213 joined the file map's
+   rows tu_00310490, tu_00312030, tu_003126C0 and tu_00312BE0 (27 functions, the front; batch
+   212's staging file) to the unit tu_00313FD0 (51 functions; batch 203 had joined the rows
+   tu_00313FD0, tu_00314CC0, tu_00315070 and tu_00315390) - docs/notes/batch202.md and
+   batch212.md, "Unit boundary". The file reaches back to 0x30BFF0 (the rows tu_0030BFF0 ..
+   tu_00310000, all asm, join when they are written; batch 212).
+   .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398940, .sdata 0x39C294-0x39C2A0 (map).
 
    The part from 0x315390 on (the old tu_00315390, batch 194, written from scratch; boundary:
    docs/notes/batch194.md, "Unit boundary"):
@@ -252,6 +254,60 @@ void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcIte
                    int hide);
 
 /* ---- functions ---- */
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00310490);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00310510);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00310630);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00310830);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_003108B0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_003109D0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00310BC0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00310F40);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311390);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311710);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311B60);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311CD0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311E40);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311EE0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00311F70);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00312030);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00312670);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_003126C0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00312720);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00312BE0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00312F30);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00313010);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00313070);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_003132F0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00313350);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00313740);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00313BB0);
 
 /* the texel corners of symbol glyph k into GS packet p (p[5] / p[7]; the four values as
    locals, v read first, `w + u` / `h + v`: func_0031D430 reads v first too) */
@@ -570,7 +626,7 @@ static inline int t315_on(u8 v)
 }
 
 /* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_00313FD0/func_00315430.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315430);
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00315430);
 
 /* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the
    `or` of x and y in four of the twelve corner words) */
@@ -1636,7 +1692,7 @@ void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int i
     func_0031B3D0(x + 0xC, y + 1, z, a, b, k + 1, id, lv, 1, w / 112.0f);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_0031B3D0);
+INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_0031B3D0);
 
 /* the special item plate: sprite 0x14 of the pack texture 0x3F67 (u 0x100..0x170, v 0xC0..0xD4)
    at x, y, size w x h, grey a, alpha b; then its text (func_0031D430) scaled to w / 112 */
