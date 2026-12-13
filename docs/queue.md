@@ -210,7 +210,7 @@ section per staging file.
 Commit: `tools/commit_batch.sh staging 202 "<what>" staging/tu_00314CC0.c staging/tu_00313FD0.c`
 (add the `staging/nonmatching/<Unit>` directories and fix files that exist).
 
-### [ ] 204 | harness-only | the new unit tu_001FEBA0 from scratch (staging)
+### [x] 204 | harness-only | the new unit tu_001FEBA0 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
