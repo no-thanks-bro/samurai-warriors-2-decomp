@@ -12,7 +12,7 @@
    name plates, level digits, rank pages, the character list records. 28 of 33 functions in C:
    all under 0x400 bytes plus func_00317F30 / func_00318DB0, then func_00319220 / 0x319710
    (batch 197) and func_00315AF0 / func_00317500 (batch 199); the other large ones stay asm
-   (func_00315430 and func_0031AA60 parked). All data is extern (the .data / .rodata rows stay asm; docs/notes/batch194.md). */
+   (func_00315430 parked; func_0031AA60 matched in batch 203). All data is extern (the .data / .rodata rows stay asm; docs/notes/batch194.md). */
 
 #include "common.h"
 #define func_0031DC50 t315_func_0031DC50_u8  /* types.h says u8 alpha; func_00316210 passes an
@@ -26,6 +26,7 @@
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "sc_ubase.h"       /* D_004C7850 */
+#include "SeManager.h"      /* func_00244890 */
 #undef func_0031DC50
 void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* tu_0031D9C0 (asm) */
 
@@ -123,6 +124,28 @@ typedef struct {
     int dy;     /* 0xC second step */
 } T315Gauge;
 
+/* the number roll-up (tu_002C2160.c's T2C2Cnt, 0x70; only the four words are used here):
+   value f0 -> f4 in steps of fC, f8 counts the steps */
+typedef struct {
+    int f0;         /* 0x00 */
+    int f4;         /* 0x04 */
+    int f8;         /* 0x08 */
+    int fC;         /* 0x0C */
+} T313Cnt;
+
+/* the symbol glyphs at .rodata 0x3985F0 (six of 16 bytes: texel corner u, v and size w, h) */
+typedef struct {
+    int u;          /* 0x0 */
+    int v;          /* 0x4 */
+    int w;          /* 0x8 */
+    int h;          /* 0xC */
+} T313Glyph;
+
+/* the five image ids of func_003150C0, copied word by word (lwc1 / swc1) */
+typedef struct {
+    int v[5];
+} T315I5;
+
 /* ---- data (all extern) ---- */
 
 extern T315Rank D_0036DFE0[4];      /* .data */
@@ -163,12 +186,25 @@ extern u8 D_0039C298[4];            /* .sdata colour bytes; sized: gp-relative h
 extern char *D_0037F7F0[];          /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];             /* .rodata a byte per record id (tu_002C2160.c) */
 extern T315R2 D_0037A386[];         /* = D_00378680 + 0x1D06 under its own label (tu_002ED2E0.c) */
-extern T315Def D_00379F10[];        /* = D_00378680 + 0x1890 under its own label (tu_002ED2E0.c) */
+extern const T315Def D_00379F10[];  /* = D_00378680 + 0x1890 under its own label (tu_002ED2E0.c);
+                                       const: func_00315170 / 0x3151F0 need it (guide §6 "A .rodata
+                                       table declared const"; batch 202) */
 extern char *D_00381F40[];          /* .rodata kind names (another unit's; tu_002ED2E0.c) */
 extern int D_0036E230[];            /* .data 8 image ids of func_00317500's rows */
-extern char D_00398668[];           /* .rodata "%d" in the row before this file's (0x398650-; also
-                                       used by tu_00314CC0's func_00314F00): kept extern while the
-                                       rows stay apart (docs/notes/batch194.md, "Unit boundary") */
+/* the 1-4 byte strings stay externs: the original keeps each 8 bytes apart, MWCC gives such
+   literals 4-aligned sections (batch 202) */
+extern char D_00398650[];           /* .rodata "'" (minutes mark) */
+extern char D_00398658[];           /* .rodata "\"" (seconds mark) */
+extern char D_00398660[];           /* .rodata "0" (leading zero) */
+extern char D_00398668[];           /* .rodata "%d" (func_00314F00, 0x316A80, 0x316E10, 0x317500) */
+extern int D_0036E1A0[];            /* .data 5 image ids (func_003150C0; between the file tables
+                                       and func_00316210's templates) */
+extern const T313Glyph D_003985F0[]; /* .rodata the six symbol glyphs; const: func_00313FD0 loads v
+                                       before u only so (guide §6 "A .rodata table declared const") */
+extern int D_00398318[];            /* .rodata texture ids (+ 0x3EE3) of the glyph sets; the first
+                                       of the file-scope const run 0x398318-0x398390 (in the map's
+                                       tu_00300360 .rodata row; docs/notes/batch202.md "Unit boundary") */
+extern u64 D_004E3070[];            /* .bss texture pack handle (cmnparts.c CpTex.h[0]) */
 
 /* ---- functions of other units ---- */
 
@@ -186,11 +222,8 @@ void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreB
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 double func_00137068(double x, double y);  /* gcclib_00137068: pow */
-/* tu_00315070 (asm; the rows before this file in the file map) */
-void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);
-void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);
-void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
-void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);
+void func_001A7AA0(int d, u64 *p);  /* tu_001A7980 (asm): the texel corners of digit d */
+int func_001A7980(int v);           /* tu_001A7980 (asm): number of digits (tu_002C2160.c) */
 /* tu_00310490 (asm; tu_002ED2E0.c) */
 int func_00311CD0(int id, int j);
 f32 func_00311390(int id, int j);
@@ -217,41 +250,297 @@ void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcIte
 
 /* ---- functions ---- */
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00313FD0);
+/* the texel corners of symbol glyph k into GS packet p (p[5] / p[7]; the four values as
+   locals, v read first, `w + u` / `h + v`: func_0031D430 reads v first too) */
+//@ func_00313FD0 0x313FD0
+static void func_00313FD0(int k, u64 *p)
+{
+    int u;
+    int v;
+    int w;
+    int h;
+    v = D_003985F0[k].v;
+    u = D_003985F0[k].u;
+    w = D_003985F0[k].w;
+    h = D_003985F0[k].h;
+    p[5] = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+    p[7] = SCE_GS_SET_UV((w + u) << 4 | 8, (h + v) << 4 | 8);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314080);
+/* digit d of glyph set j at x, y, size w x h, depth z, alpha a; `h = T315_SY(h)` then
+   `h + sy` gives the far corner's `addu` its operand order (func_00315AF0 converts h so too) */
+//@ func_00314080 0x314080
+static void func_00314080(int d, int j, int x, int y, int z, int w, int h, int a, int b)
+{
+    u64 *p;
+    int sy;
+    p = func_00105980(func_00107040(D_004E3070[0], D_00398318[j] + 0x3EE3), 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+    func_001A7AA0(d, p);
+    sy = T315_SY(y);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(sy), 0xFFFE - z);
+    h = T315_SY(h);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(w + x), T315_PY(h + sy), 0xFFFE - z);
+    func_00105A20(p, b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003142B0);
+/* symbol glyph k of glyph set j at x, y, size w x h, depth z, alpha a (tu_002C2160.c) */
+//@ func_003142B0 0x3142B0
+void func_003142B0(int k, int j, int x, int y, int z, int w, int h, int a, int b)
+{
+    u64 *p;
+    int t;
+    int sy;
+    t = D_00398318[j] + 0x3EE3;
+    p = func_00105980(func_00107040(D_004E3070[0], t), 0);
+    p[3] = func_00107040(D_004E3070[0], t);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+    func_00313FD0(k, p);
+    sy = T315_SY(y);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(sy), 0xFFFE - z);
+    h = T315_SY(h);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(w + x), T315_PY(h + sy), 0xFFFE - z);
+    func_00105A20(p, b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314500);
+void func_00314660(int v, int j, int x, int y, int z, int w, int h, int a, int b);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314660);
+/* the number n with leading zeros to len digits (sprite twin of func_00314F00) */
+//@ func_00314500 0x314500
+static void func_00314500(int x, int y, int j, int b, int n, int len, int w)
+{
+    int d;
+    int v;
+    int i;
+    int z;
+    d = 1;
+    for (v = n / 10; (f32)v >= 1.0f; v /= 10) {
+        d++;
+    }
+    z = len - d;
+    for (i = 0; i < z; i++) {
+        func_00314080(0, j, x + i * w, y, 0, w, w, 0x80, b);
+    }
+    func_00314660(n, j, x + w * i, y, 0, w, w, 0x80, b);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314810);
+/* 10 to the e */
+static inline int t313_pow10(int e)
+{
+    int r = 1;
+    for (; e > 0; e--) {
+        r *= 10;
+    }
+    return r;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003149C0);
+/* the number v from x to the right, digit by digit (tu_002C2160.c) */
+//@ func_00314660 0x314660
+void func_00314660(int v, int j, int x, int y, int z, int w, int h, int a, int b)
+{
+    int n;
+    int i;
+    n = func_001A7980(v);
+    for (i = n; i > 0; i--) {
+        func_00314080(v / func_00137068(10.0, i - 1), j, x + w * (n - i), y, z, w, h, a, b);
+        v %= t313_pow10(i - 1);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003149E0);
+/* the number v ending at x, digit by digit (tu_002C2160.c) */
+//@ func_00314810 0x314810
+void func_00314810(int v, int j, int x, int y, int z, int w, int h, int a, int b)
+{
+    int n;
+    n = func_001A7980(v);
+    for (; n > 0; n--) {
+        func_00314080(v / func_00137068(10.0, n - 1), j, x - w * n, y, z, w, h, a, b);
+        v %= t313_pow10(n - 1);
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314A70);
+/* start a roll-up from a to b in steps of n (tu_002C2160.c) */
+//@ func_003149C0 0x3149C0
+void func_003149C0(T313Cnt *c, int a, int b, int n)
+{
+    c->f0 = a;
+    c->f4 = b;
+    c->f8 = 0;
+    c->fC = n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314A80);
+/* one step of the roll-up: 0 when it has reached f4 (and sets it), else 1, with a tick every
+   second step */
+//@ func_003149E0 0x3149E0
+int func_003149E0(T313Cnt *c)
+{
+    if (c->f0 >= c->f4) {
+        c->f0 = c->f4;
+        return 0;
+    }
+    c->f0 += c->fC;
+    c->f8++;
+    if (c->f8 % 2 == 0) {
+        func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+    }
+    return 1;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314CC0);
+/* end the roll-up at once */
+//@ func_00314A70 0x314A70
+void func_00314A70(T313Cnt *c)
+{
+    c->f0 = c->f4;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314F00);
+/* frames (60 a second) to 1/1000 s, s, min; `p != NULL` keeps the tests of the callers' stack
+   addresses (SceneTitle.c st_time, SceneStageSel.c ss_hms - with a float time here) */
+static inline void t315_time(f32 t, int *ms, int *sec, int *min)
+{
+    if (ms != NULL) {
+        *ms = (int)t % 60 * 1000 / 60;
+    }
+    if (sec != NULL) {
+        *sec = (int)t / 60 % 60;
+    }
+    if (min != NULL) {
+        *min = (int)t / 60 / 60;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315070);
+/* the time t (frames) as mm'ss"cc in sprite digits of glyph set j, digit size w
+   (ScenePreBattle.c, tu_002C2160.c) */
+//@ func_00314A80 0x314A80
+void func_00314A80(int x, int y, int w, int b, int j, f32 t)
+{
+    int min;
+    int sec;
+    int ms;
+    t315_time(t, &ms, &sec, &min);
+    func_00314500(x, y, j, b, min, 2, w);
+    func_003142B0(4, 0, x + w * 2, y, 0, w, w, 0x80, b);
+    func_00314500(x + w * 3, y, j, b, sec, 2, w);
+    func_003142B0(5, 0, x + w * 5, y, 0, w, w, 0x80, b);
+    func_00314500(x + w * 6, y, j, b, ms / 10, 2, w);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003150C0);
+static void func_00314F00(int x, int y, int k, int n, int len, int w, int c);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315170);
+/* the time t (frames) as mm'ss"cc in the font: w = the character width, k / c go to
+   func_0030B420 (tu_002BBF00's func_002C04C0) */
+//@ func_00314CC0 0x314CC0
+void func_00314CC0(int x, int y, int w, int k, int c, f32 t)
+{
+    int min;
+    int sec;
+    int ms;
+    t315_time(t, &ms, &sec, &min);
+    func_00314F00(x, y, k, min, 2, w, c);
+    func_0030B420(D_00398650, x + w * 2, y, k, 0, c, w);
+    func_00314F00(x + w * 3, y, k, sec, 2, w, c);
+    func_0030B420(D_00398658, x + w * 5, y, k, 0, c, w);
+    func_00314F00(x + w * 6, y, k, ms / 10, 2, w, c);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003151F0);
+/* the number n with leading zeros to len digits ("0" per missing digit, then "%d") */
+//@ func_00314F00 0x314F00
+static void func_00314F00(int x, int y, int k, int n, int len, int w, int c)
+{
+    u8 buf[0x80];
+    int d;
+    int v;
+    int i;
+    int z;
+    d = 1;
+    for (v = n / 10; (f32)v >= 1.0f; v /= 10) {
+        d++;
+    }
+    z = len - d;
+    for (i = 0; i < z; i++) {
+        func_0030B420(D_00398660, x + i * w, y, k, 0, c, w);
+    }
+    func_00120820(buf, D_00398668, n);
+    func_0030B420(buf, x + w * i, y, k, 0, c, w);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315240);
+/* pack image id at x, y (alpha 0x80) */
+//@ func_00315070 0x315070
+void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id)
+{
+    func_001B1890(b, id, x, y, 0, w, h, 0x80, k, 0);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315300);
+/* the item-kind picture v (1-5: image D_0036E1A0[v - 1] + 0x3C, texels 0x18 x 0x14) */
+//@ func_003150C0 0x3150C0
+void func_003150C0(void *a, int x, int y, int w, int h, int k, int v)
+{
+    T315I5 t = *(T315I5 *)D_0036E1A0;
+    if (v > 0) {
+        func_001B18F0(a, t.v[v - 1] + 0x3C, x, y, 0, w, h, 0, 0, 0x18, 0x14, 0x80, k, 0);
+    }
+}
+
+/* the picture of record id (image D_00379F10[id].f0 + 0x31, texels 0x18 x 0x14) */
+//@ func_00315170 0x315170
+void func_00315170(void *b, int x, int y, int w, int h, int k, int id)
+{
+    func_001B18F0(b, D_00379F10[id].f0 + 0x31, x, y, 0, w, h, 0, 0, 0x18, 0x14, 0x80, k, 0);
+}
+
+/* the same picture at a float position with colour bytes and scale (tu_002ED2E0.c) */
+//@ func_003151F0 0x3151F0
+void func_003151F0(CpBuf *b, f32 *pos, u8 *col, int k, int id, f32 sx, f32 sy)
+{
+    func_001B15B0(b, D_00379F10[id].f0 + 0x31, pos, col, k, 0, sx, sy);
+}
+
+/* the image of item kind id (0-15; 14 and 15 swapped, 15 otherwise) */
+//@ func_00315240 0x315240
+int func_00315240(int id)
+{
+    switch (id) {
+    case 0:
+        return 0;
+    case 1:
+        return 1;
+    case 2:
+        return 2;
+    case 3:
+        return 3;
+    case 4:
+        return 4;
+    case 5:
+        return 5;
+    case 6:
+        return 6;
+    case 7:
+        return 7;
+    case 8:
+        return 8;
+    case 9:
+        return 9;
+    case 10:
+        return 10;
+    case 11:
+        return 11;
+    case 12:
+        return 12;
+    case 13:
+        return 13;
+    case 14:
+        return 15;
+    case 15:
+        return 14;
+    }
+    return 15;
+}
+
+/* the image of item kind id at x, y (alpha 0x80) */
+//@ func_00315300 0x315300
+void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id)
+{
+    func_001B1890(b, func_00315240(id), x, y, 0, w, h, 0x80, k, 0);
+}
 
 /* pack image k + 0x2B (the level / rank plates) at x, y */
 //@ func_00315390 0x315390
@@ -1164,8 +1453,47 @@ void func_0031A8D0(int x, int y, int a, int k, int i, int t)
     D_0047C0B0[0] = 5;
 }
 
-/* func_0031AA60: NON-MATCHING (97.6%: registers), best attempt in nonmatching/tu_00313FD0/func_0031AA60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_0031AA60);
+/* the number a (clamped to 999) as digit sprites (texture 0x3F78, texel corners D_003986C0[digit],
+   0x16 apart) and a suffix sprite, the digits by double arithmetic (litodp / pow / dpdiv / dptoul /
+   dptoli as the original). Parked at 97.6% in batch 197 (registers only: the digit count in a1,
+   the original a2); it matches as it was written once the unit begins at 0x313FD0 (batch 203: the
+   18 functions of the front rows above it - see docs/notes/batch203.md) */
+//@ func_0031AA60 0x31aa60
+void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k)
+{
+    u8 n;
+    int t;
+    int i;
+    u8 d;
+    u64 *g;
+    int xx;
+    n = 1;
+    a = (a < 999) ? a : 999;
+    for (t = a / 10; t > 0; t /= 10) {
+        n++;
+    }
+    for (i = n; i > 0; i--) {
+        d = a / func_00137068(10.0, i - 1);
+        a = a % (int)func_00137068(10.0, i - 1);
+        g = func_00105980(func_00107040(D_004E3078[0], 0x3F78), 0);
+        g[3] = func_00107040(D_004E3078[0], 0x3F78);
+        g[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)alpha, 0x3F800000);
+        g[5] = SCE_GS_SET_UV(D_003986C0[d][0] << 4 | 8, D_003986C0[d][1] << 4 | 8);
+        g[7] = SCE_GS_SET_UV((D_003986C0[d][0] + 0x17) << 4 | 8, (D_003986C0[d][1] + 0x1F) << 4 | 8);
+        g[6] = SCE_GS_SET_XYZ(T315_PX(x + (n - i) * 0x16), T315_PY(T315_SY(y)), 0xFFFE - z);
+        g[8] = SCE_GS_SET_XYZ(T315_PX(x + (n - i) * 0x16 + 0x18), T315_PY(T315_SY(y + 0x20)), 0xFFFE - z);
+        func_00105A20(g, k);
+    }
+    g = func_00105980(func_00107040(D_004E3078[0], 0x3F78), 0);
+    g[3] = func_00107040(D_004E3078[0], 0x3F78);
+    g[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)alpha, 0x3F800000);
+    g[5] = SCE_GS_SET_UV(0xC08, 0x16C8);
+    g[7] = SCE_GS_SET_UV(0xDF8, 0x18B8);
+    xx = x + 0x40 - (3 - n) * 0x16;
+    g[6] = SCE_GS_SET_XYZ(T315_PX(xx), T315_PY(T315_SY(y + 7)), 0xFFFE - z);
+    g[8] = SCE_GS_SET_XYZ(T315_PX(xx + 0x20), T315_PY(T315_SY(y + 0x27)), 0xFFFE - z);
+    func_00105A20(g, k);
+}
 
 /* the round title panel: func_0031AA60 with the round number */
 //@ func_0031B040 0x31B040

@@ -5872,6 +5872,39 @@ docs/notes/batch198.md)**
   whole function's s-register allocation shifts too (76.1% -> 96.4%). When a diff shows every
   register off and a switch near the end, check the switch first.
 
+**tu_00313FD0 (the rows tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390 as one unit;
+batch 203, its idioms from batch 202, docs/notes/batch202.md / batch203.md)**
+- *A parked function matched by the merge alone* (func_0031AA60, parked at 97.6% in batch 197:
+  registers only, the digit count in a1 where the original has a2): it matched as it was written
+  once the unit began at 0x313FD0. The cause is two functions above it in the same file,
+  func_00314660 / func_00314810, which also call `pow(10.0, ...)` - with those two as
+  `INCLUDE_ASM` lines it is 97.6% again (the other 16 front functions do not matter). MWCC
+  carries file-level state from one function to the next (here very probably the double
+  constant 10.0 already pooled), and that state moves a later function's register numbering. So:
+  a register-only parked function in a unit whose **earlier** functions in the same source file
+  are still asm (or in another row of the file map) may need them as C; re-run the unit's parked
+  files after every promotion or merge (`tools/check_parked.sh nonmatching/<unit>`).
+- *A `const` table extern decides which filler the scheduler takes* (func_00315170 / 0x3151F0):
+  the only miss was the order of the fillers around a table read (the stack stores `sd ra` /
+  `sd zero, 0x28(sp)` first, the argument moves after); 25 C forms and the pragma sweep did
+  nothing, `extern const T315Def D_00379F10[];` matched - the "`.rodata` table declared `const`"
+  rule seen as a filler choice. The unit's other user of the table still matches with it.
+- *A glyph record read as four locals, v first, `w + u` / `h + v`* (func_00313FD0; the table
+  const too): `v = D[k].v; u = D[k].u; w = D[k].w; h = D[k].h;` and the far corner `(w + u)`.
+- *A far corner from a converted height*: `sy = SY(y); ... h = SY(h); PY(h + sy)` gives `addu a0,
+  a0(h), v1(sy)` (func_00314080 / 0x3142B0); `SY(h) + sy` or a separate local swaps the operands.
+- *A time split from a float* (`t315_time`): `(int)t` in each of the three `p != NULL` blocks
+  (SceneTitle.c's st_time with `f32 t`).
+- *An integer power of ten as a plain loop*: `static inline int t313_pow10(int e) { int r = 1;
+  for (; e > 0; e--) r *= 10; return r; }` is MWCC's unrolled `* 100000000` loop behind the
+  0x80000001 range test (func_00314660: `v %= t313_pow10(i - 1)` after the double division).
+- *A digit count through a float compare*: `d = 1; for (v = n / 10; (f32)v >= 1.0f; v /= 10)
+  d++;` (`c.lt.s; bc1t` before the loop, `bc1f loop` with `d++` in the delay slot).
+- *1-4 byte strings stay externs* ("'", "\"", "0", "%d" sit 8 bytes apart; MWCC gives such
+  literals 4-aligned sections): the unit's `.rodata` column is only func_00315240's jump table
+  0x398670-0x3986B0 (`rodata_range.py` proposes 0x3985F4: the splat labels inside the extern
+  glyph table D_003985F0 - drop them, §5).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
