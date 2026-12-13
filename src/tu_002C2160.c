@@ -119,7 +119,7 @@ typedef struct {
     u8 pad2C[0x50 - 0x2C];
     int f50;        /* 0x50 */
     int f54;        /* 0x54 */
-    u8 pad58[4];
+    int f58;        /* 0x58 (func_002C69E0) */
     int f5C;        /* 0x5C */
     int f60;        /* 0x60 */
     u8 pad64[4];
@@ -1017,6 +1017,7 @@ void func_002C6960(T2C2D *d)
     W.f38C = 1;
 }
 
+/* func_002C69E0: NON-MATCHING (98.7% (scheduling, as func_002C7350)), best attempt in nonmatching/tu_002C2160/func_002C69E0.c (batch 201) */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C69E0);
 
 //@ func_002C7290 0x2C7290

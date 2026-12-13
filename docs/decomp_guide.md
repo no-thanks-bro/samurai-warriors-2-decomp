@@ -5866,6 +5866,11 @@ docs/notes/batch198.md)**
 - *A case that falls into `default`* (`case 1: f |= 0x1000; default: x = 0;`): the compare
   chain ends with `b join; sb zero, ...` (the default's first instruction copied into the delay
   slot) and case 1's body runs into the join without a `b`.
+- *A missing jump table moves every register* (tu_002C2160 func_002C69E0, batch 201): the
+  original's 9-entry table (entries 0 and 5..8 = the after-switch block) needs `case 0: break;`
+  besides cases 1..4 (and an empty `case 8:`); without it MWCC builds a compare chain, and the
+  whole function's s-register allocation shifts too (76.1% -> 96.4%). When a diff shows every
+  register off and a switch near the end, check the switch first.
 
 ## 7. VU0 functions: `include/vu0.h`
 

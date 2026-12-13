@@ -21,6 +21,10 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
   camera follows, the piece moves): batch 200's Rule 1 from the start matched func_00330AD0 at
   the first run. (The queue called 0x32C910 / 0x32D360 "VU0 FPU"; they are this family, their
   only VU0 is the distance test of the last step.)
+- **tu_002C2160 func_002C69E0 (0x8B0)**: PARKED at 98.7% after 10 runs
+  (`nonmatching/tu_002C2160/func_002C69E0.c`): every register exact, the same two scheduling
+  residuals as its parked sibling func_002C7350 (99.0%). T2C2D gained `int f58` (0x58).
+  This was the session's 8th large function (the cap), so the rest of the item stays open.
 - Shared header: **types.h `Atk` gained `u16 f12`** (0x12, the parts a hit touches, a bit each -
   the bits of Chara.f148; tu_00151020.c's Rng14 has the same member). Only a pad split;
   `tools/harness_all.py` 118 units clean, `tools/check_parked.sh` 193 OK, no score changed.
@@ -36,6 +40,7 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
 | func_0032C910 | tu_00329680 | 0xA44 | 2 | as func_00330AD0, plus the kind / owner test `(u32)(t329_cell(D_005C1570[0])->kind - 1) < 2 && T329_GAME->sq[D_005C1570[0]].owner == 4`; the second camera move's square **through an enum index** `int k = T329_GAME->pl[(T329E)j].sq;` (the original computes the record address again; an int / u32 index reuses the one kept in s0 for the stores just before) |
 | func_0032D360 | tu_00329680 | 0xAE8 | 4 | as func_0032C910 with `owner != 4 && j != owner && !t329_ishome(D_005C127A.size, D_005C1570[0])` - the home loop `for (i = 0; i < 4; i++) if (sq == t329_homese(s, (T329E)i)) return 1;` (an int index makes a pointer IV `t0 += 0x30`; the enum index keeps the address computed in each arm) and the function under `#pragma opt_rebuildconditionals off` (the `nop` after each arm's `lbu`, as func_00280D60); the size read inside t329_cell, not passed (k / size registers) |
 | func_001C0930 | tu_001BF8E0 | 0xB34 | 8 | the rate at +0x58 through a block pointer (`T1BFMv *p = &e->f38;` in a block, both arms store `p->f20`: the original keeps `addiu v1, s3, 0x38` and stores `0x20(v1)`; an inline taking `&e->f38` folds it to `0x58(s3)`); `case 1: e->fB8 \|= 0x1000;` falling into `default: e->f7A = 0;` (the chain's last `b join; sb` is the default's delay-slot copy); the table row and the GameState level through cast views (`T1BF_SQ->r[i][0]` with T1BFSq = 0x780 pad + 3-byte rows, `((GameState *)&D_004DEAB0)->chara[i].f28`: the offsets stay in the load displacement; the direct forms fold them into `%lo`); `side`, `it`, `t`, `c` int (u8 locals are re-masked at each use); the cell to float through `(int)` (a u8 operand gives the unsigned conversion); the group value as one nested ternary (the if / else form threads the inner join); **q enum-typed** (`T1BFBool q = (e->fB8 & 4) ? T1BF_FALSE : T1BF_TRUE;`: int 0 / 1 is if-converted to `sltu; xori`, guide "A 0 / 1 index with branches"); `u32 n = func_00190F40(); func_00190F10(&pos, n + (q - 2));` (every one-expression form puts the call result second in the addu) |
+| func_002C69E0 | tu_002C2160 | 0x8B0 | 10 | PARKED 98.7% — from func_002C7350's parked file; **`case 0: break;`** in the final switch (the original's jump table; without it a compare chain and every register shifts: 76.1% -> 96.4%); the third icon loop with its own counter j; step 4 `W.f385 = 0;` before `W.f344++;`. Left: `t2 = 0x80` before `addiu a2, x, -2` in the three icon loops and `lui D_0038E630` before the `sd zero, 0(sp)` in the four number calls (both also in func_002C7350) |
 
 ## func_00167AD0: what is exact, what is left
 
@@ -103,6 +108,18 @@ The parked file's header has the full list. In short:
   passes NULL), func_0028A060, func_0033D680, func_0033DA40; the helper t329_ishome; the three
   functions static (`make_static.py`); the head comment.
 
+## Other changes in tu_002C2160
+
+- T2C2D: `u8 pad58[4]` became `int f58` (0x58, the third number of func_002C69E0's page).
+  Unit-local; check_parked on the unit: 7 OK, scores unchanged.
+
+## What remains of item 201
+
+- tu_002C2160 func_002C5FC0 (0x8E0) and func_002CBBD0 (0xC40): not started.
+- tu_001652F0 func_00166280 (0x9C0, VU0); tu_001B5390 func_001BE520 (0x9B0) and func_001BA1F0
+  (0x9E0): not started.
+- tu_00329680 func_0032B650 is still asm (not in this item's list).
+
 ## Other changes in tu_00167600
 
 - `T167Wpn` (Weapon.c's Wp) completed: f44 model instance, f49 bone, the 0x4C bits (b4C_0 set
@@ -123,3 +140,9 @@ The parked file's header has the full list. In short:
 - func_00167AD0 is one question away: how a `Mov *m = &o->m` local gets a register below
   every loop local with one web. A miniature study (od.sh) of "a pointer local equal to
   param + const, live across calls, against five real locals" could answer it.
+- tu_002C2160: func_002C69E0 (98.7%) and func_002C7350 (99.0%) share their two residuals (`t2 =
+  0x80` before the `-2` of the icon loops; `lui` of the number table before `sd zero, 0(sp)`).
+  One study of func_002C2F70's call (its `u8 a` last argument) and of func_00314810's stack
+  argument should fix both - and func_002C5FC0, the next on the list, has the same loops.
+  Start func_002C5FC0 from `nonmatching/tu_002C2160/func_002C69E0.c` and keep `case 0: break;`
+  if it ends with the same switch.
