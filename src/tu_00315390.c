@@ -4,10 +4,10 @@
 
    The item / character panels of the pre-battle and post-battle screens (ScenePreBattle.c,
    tu_002BBF00.c, tu_002C2160.c, tu_002ED2E0.c, tu_002F9D10.c, SceneMugenSel.c call them):
-   name plates, level digits, rank pages, the character list records. 27 of 33 functions in C:
+   name plates, level digits, rank pages, the character list records. 28 of 33 functions in C:
    all under 0x400 bytes plus func_00317F30 / func_00318DB0, then func_00319220 / 0x319710
-   (batch 197) and func_00317500 (batch 199); the other large ones stay asm (func_0031AA60
-   parked). All data is extern (the .data / .rodata rows stay asm; docs/notes/batch194.md). */
+   (batch 197) and func_00315AF0 / func_00317500 (batch 199); the other large ones stay asm
+   (func_00315430 and func_0031AA60 parked). All data is extern (the .data / .rodata rows stay asm; docs/notes/batch194.md). */
 
 #include "common.h"
 #define func_0031DC50 t315_func_0031DC50_u8  /* types.h says u8 alpha; func_00316210 passes an
@@ -82,6 +82,20 @@ typedef struct {
     T315IRec r[0x36];   /* 0x181C */
 } T315GsI;
 #define T315_GSI ((T315GsI *)&D_004DEAB0)
+/* the game state through a cast view: the record offset stays in the loads (guide §6) */
+#define T315_GS ((GameState *)&D_004DEAB0)
+/* rows of 8 bytes in D_00378680 at +0x1B98, one per item kind (byte 5 = 3: rare; tu_002C2160.c's
+   T2C2Tbl1B98) and the character rows of 0x20 at +0x1550 (byte 3: the kind) */
+typedef struct {
+    u8 pad0[0x1B98];
+    struct { u8 b[8]; } r[0x28];    /* 0x1B98 */
+} T315Tbl1B98;
+#define T315_T1B98 ((T315Tbl1B98 *)D_00378680)
+typedef struct {
+    u8 pad0[0x1550];
+    struct { u8 b[0x20]; } r[0x24]; /* 0x1550 */
+} T315Tbl1550;
+#define T315_T1550 ((T315Tbl1550 *)D_00378680)
 
 /* a record of the sc_ubase table D_004C7850 (sc_ubase.h UBaseRec, 0x2C; ScenePreBattle.c
    PbUInfo): the three values func_00317F30 shows as bars */
@@ -158,7 +172,10 @@ void func_001056F0(u64 *p);                 /* (ScenePreBattle.c) */
 void func_001057D0(void *h, int k);         /* (PartsSugo6.c, im_manager.c) */
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
 void func_0030FF00(int x, int y, int z, int w, int h, int a, int k);    /* tu_0030FB80 (asm) */
-void func_0030D170(int x, int y, int z, int w, int h, int a, int k, int n);  /* tu_0030CDE0 (asm) */
+/* tu_0030CDE0 (asm): the cursor frame (x, y, z, w, h, a, k, n). No prototype: func_00315AF0
+   calls it with seven arguments (t3 not set), func_00316210 with eight (guide §6 "A call
+   without its argument") */
+void func_0030D170();
 void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);  /* (tu_002C2160.c) */
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
@@ -175,6 +192,7 @@ f32 func_00311390(int id, int j);
 f32 func_00311710(int id, int j);
 int func_003108B0(int id, int j);
 int func_003109D0(int id, int j);
+int func_0030C090(int o, int n);    /* tu_0030C0C0 (asm): a number of object o (tu_002C2160.c) */
 
 /* ---- this unit, defined later or still asm ---- */
 
@@ -187,6 +205,8 @@ static void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv,
 void func_0031B3D0(int x, int y, int z, int a, int b, int k, int id, u8 lv, int f, f32 s);
 void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);
 static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k);
+void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);
+void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);
 void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcItem *it, int m,
                    int hide);
 
@@ -206,14 +226,6 @@ void func_003153E0(CpBuf *b, int x, int y, int w, int h, u8 a, int k)
     func_001B1890(b, 0x26, x, y, 0, w, h, a, k, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00315430);
-
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00315AF0);
-
-/* a character's item-kind page (ScenePreBattle.c): the window, three bars, four headings, then
-   4 columns x 10 rows of level plates for the kind bytes of chara ch (count in bits 0..6, dimmed
-   with bit 7), an empty plate where the count is 0, and the cursor frame on entry side (< 40);
-   d != 0 draws only the window */
 /* an item-count byte of GameChara.fC5[]: set and bit 7 clear, as a value (StatePreBattle.c
    spb_on, ItemModel.c im_on) */
 static inline int t315_on(u8 v)
@@ -223,6 +235,80 @@ static inline int t315_on(u8 v)
     }
     return (v & 0x80) == 0;
 }
+
+/* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_00315390/func_00315430.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00315430);
+
+/* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the
+   `or` of x and y in four of the twelve corner words) */
+#define T315_PXS(v) (((v) << 4) + 0x7000)
+/* one of the six frame pieces of func_00315AF0 (texture 0x3F5D): grey 0x80 with alpha a, texel
+   corners u0 / v0 - u1 / v1, screen corners xa / ya - xb / yb at depth 0xFFFE - z (func_001A9210's
+   T1A9_SPR) */
+#define T315_FR(q, u0, v0, u1, v1, xa, ya, xb, yb) \
+    p[q][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (u8)a, 0x3F800000); \
+    p[q][5] = SCE_GS_SET_UV(u0, v0); \
+    p[q][7] = SCE_GS_SET_UV(u1, v1); \
+    p[q][6] = SCE_GS_SET_XYZ(T315_PXS(xa), T315_PY(ya), 0xFFFE - z); \
+    p[q][8] = SCE_GS_SET_XYZ(T315_PXS(xb), T315_PY(yb), 0xFFFE - z);
+
+/* a character's special-item record frame (ScenePreBattle.c; matched in batch 199): six frame
+   pieces over w x h (at least 0x20 x 0x10 after the height's conversion), then (d == 0) the
+   heading 0x17, the special plate of the count byte fC5[0x28] (dimmed when bit 7 is set) or an
+   empty one, and the cursor frame for side 0xFF. `int a` (ScenePreBattle.c's prototype says u8):
+   the calls take it unmasked, the colour word masks it */
+//@ func_00315AF0 0x315af0
+void func_00315AF0(int x, int y, int z, int w, int h, int a, int f, u8 side, int ch, int d)
+{
+    u64 *p[6];
+    int i;
+    int y0;
+    int m;
+    u8 v;
+    u8 n;
+    int col;
+    for (i = 0; i < 6; i++) {
+        p[i] = func_00105980(func_00107040(D_004E3078[0], 0x3F5D), 0);
+        p[i][3] = func_00107040(D_004E3078[0], 0x3F5D);
+    }
+    y0 = T315_SY(y);
+    h = T315_SY(h);
+    if (w < 0x20) {
+        w = 0x20;
+    }
+    if (h < 0x10) {
+        h = 0x10;
+    }
+    m = w - 0x20;
+    T315_FR(0, 0xA88, 0x488, 0xB88, 0x508, x, y0, x + 0x10, y0 + 8)
+    T315_FR(1, 0xB88, 0x488, 0xC08, 0x508, x + 0x10, y0, m + (x + 0x10), y0 + 8)
+    T315_FR(2, 0xC08, 0x488, 0xD08, 0x508, m + (x + 0x10), y0, x + 0x20 + m, y0 + 8)
+    T315_FR(3, 0xA88, 0x508, 0xB88, 0x588, x, y0 + 8, x + 0x10, y0 + h)
+    T315_FR(4, 0xB88, 0x508, 0xC08, 0x588, x + 0x10, y0 + 8, m + (x + 0x10), y0 + h)
+    T315_FR(5, 0xC08, 0x508, 0xD08, 0x588, m + (x + 0x10), y0 + 8, x + 0x20 + m, y0 + h)
+    for (i = 0; i < 6; i++) {
+        func_00105A20(p[i], f);
+    }
+    if (d == 0) {
+        func_0031DC50(0x17, x + 0x10, y + 5, 0, f, a);
+        v = T315_GS->chara[ch].fC5[0x28];
+        n = v & ~0x80;
+        if (n > 0) {
+            col = (t315_on(v) == 1) ? 0x80 : 0x4A;
+            func_0031D170(x + 0x10, y + 0x15, 0, 0x70, 0x14, (u8)col, a, f, T315_T1550->r[ch].b[3], n);
+        } else {
+            func_0031D750(x + 0x10, y + 0x15, 0, 0x70, 0x14, 0x80, a, f);
+        }
+        if (side == 0xFF) {
+            func_0030D170(x + 0xC, y + 0x13, 0, 0x78, 0x18, 0x80, f);
+        }
+    }
+}
+
+/* a character's item-kind page (ScenePreBattle.c): the window, three bars, four headings, then
+   4 columns x 10 rows of level plates for the kind bytes of chara ch (count in bits 0..6, dimmed
+   with bit 7), an empty plate where the count is 0, and the cursor frame on entry side (< 40);
+   d != 0 draws only the window */
 //@ func_00316210 0x316210
 void func_00316210(int x, int y, int z, int w, int h, int a, int f, u8 side, int ch, int d)
 {

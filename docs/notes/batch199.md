@@ -17,6 +17,15 @@ Queue item 199. Scratch: `scratch_b199/` (git-ignored).
   store", after "Which locals keep declaration order").
 - The study's scan list (func_00199120, func_001BF3A0, func_002391A0): the study itself already
   tried each with the rules' forms (no change; other diff classes) — not repeated here.
+- **Step 2 — large functions**: 8 of the list's 9 matched (func_001A9210, 0x1A9DE0; func_0032A530,
+  0x32AD30, 0x32E8C0, 0x32F1C0; func_00315AF0, 0x317500), one parked (func_00315430, 80.9%).
+  tu_001A9210 complete (6/6); tu_00329680 27/33; tu_00315390 28/33. func_00167AD0
+  (tu_00167600, 0x1000, "only if all done") not started: the session's large-function budget
+  was used up.
+- **Step 3 — chore**: the two empty untracked directories `staging/nonmatching/tu_001B5390` and
+  `staging/nonmatching/tu_00329680` removed (`staging/nonmatching/` itself kept, empty).
+- Eleven callees made static (tu_00329680: nine + func_0032A530; tu_00315390: func_00317500),
+  each unit checked with `--data` and its parked files after the change (scores unchanged).
 
 ## Per function
 
@@ -35,8 +44,10 @@ Queue item 199. Scratch: `scratch_b199/` (git-ignored).
 | func_0032F1C0 | tu_00329680 | 0x630 | 6 | jump table of 8 cases written in table order (`--data`: the table row OK); `fmt` declared before `buf` (fmt at sp+0x140); `t329_homes(D_005C127A.size, j)` keeps j in a1 (the u32 `t329_homeu` made MWCC save j: 88.8%); the die in a local `d` for `mult v0, v1` (guide §6) |
 | func_0032A530 | tu_00329680 | 0x800 | 2 | the yes / no event: a `t329_trig(int j)` inline (tu_0027C110.c's t27_trig) for the current player's pad; the die's parity test in a local first, `even = func_002E6F10(0) % 2 == 0; if (even)` (`xor v0, v1, zero; sltiu; beqz` - written in the if: `bnez v1`, 96.9%); the offset vector by members after the message |
 | func_00317500 | tu_00315390 | 0x740 | 1 | at the first compile: tu_002ED2E0.c's func_002F0FC0 (the shop's card) as the model; `u8 i; i = id;` once, `(u8)id` again for the kind name; the f switch with two loops per case (`j < 4` with `j + 5`, then `for (; j < 8; j++)` with 9); the 0x2C-byte records at D_004DEAB0 + 0x181C through a cast view (T315_GSI); made static (one caller, func_00317440) |
+| func_00315AF0 | tu_00315390 | 0x720 | 3 | six frame pieces from a loop of six packets (`u64 *p[6]`), func_001A9210's frame form (`h = T315_SY(h)` + clamps, `m + (x + 0x10)`, `x + 0x20 + m`); `int a` with `(u8)a` in the colour word (the calls take a unmasked: as `u8 a` 96.7%); the x corner as `(v << 4) + 0x7000` (T315_PX's `* 16` swaps the `or` operands in four corner words); func_0030D170 without a prototype (this call passes seven arguments, t3 not set; func_00316210 passes eight) |
+| func_00315430 | tu_00315390 | 0x6C0 | 11 | PARKED 80.9% - see below |
 
-tu_001A9210 is complete (6 of 6 C). tu_00315390: 27 of 33 C.
+tu_001A9210 is complete (6 of 6 C). tu_00315390: 28 of 33 C.
 
 tu_00329680: 27 of 33 C. `tools/static_scan.py tu_00329680` listed 9 global C functions no
 other unit uses (the six of step 1 and three above; func_0032A530 later, the same way); all made static with
@@ -60,3 +71,33 @@ gives MWCC's `/ 512` instructions exactly and y two definitions -> MATCH (also w
 shift in each arm: the right registers, a `b` over the else arm (98.8%). The same in x: `x +=
 0x10` / `x += 8` in the arms stays in s4, the single `x += m` after them goes to v1. Guide §6
 has the rule.
+
+## func_00315430 (parked, 80.9%)
+
+`nonmatching/tu_00315390/func_00315430.c` (11 runs). Three problems, in its header: (1) the
+original keeps x / y / w in s5 / s4 / s3 and the slot word in fp, ours rotates them and spills
+the slot word; (2) D_0039C298 is reached with lui / addiu in this function but gp-relative in
+the unit's three later users - one declaration cannot give both (an unsized first declaration
+and a sized second one keep lui / addiu everywhere: 24/27; a block-scope extern is an error);
+(3) the count byte's address is folded differently (the original adds side after the record).
+The unit keeps the changes made for it: t315_on moved above func_00315430, T315_GS /
+T315_T1B98 / T315_T1550, the prototypes of func_0030C090 / func_00319D40 / func_0031D170.
+
+## What remains
+
+- tu_00329680 (27 of 33 C): func_0032B650, 0x32C910, 0x32D360, 0x330AD0 asm (not looked at);
+  func_00331B60 (96.8%) and 0x332030 (95.7%) parked.
+- tu_00315390 (28 of 33 C): func_003183B0 (0x7A0), 0x31A050 (0x880), 0x31B3D0 (0x1DA0) asm;
+  func_00315430 (80.9%) and 0x31AA60 (97.6%) parked.
+- tu_00167600 func_00167AD0 (0x1000): untouched.
+
+## For the next review
+
+- Run counts: func_001A9DE0 needed 15 runs (over the 12-run cap; the last ones were the
+  two-definition idea paying off); func_00315430 was parked at 11.
+- Four new guide section 6 rules from this batch (the two-definition s-register rule, an
+  empty entry branch from a dead inline read, the call result first in a mult, an `== 0`
+  test kept as a value) and three notes from tu_00315390 (`int a` with `(u8)a`, `<< 4` in
+  the x corner, the open .sdata address question).
+- The .sdata question (func_00315430) may be worth one study: does a definition of the bytes
+  in tu_00315390 (the unit's .sdata row) give lui / addiu before it and gp after it?

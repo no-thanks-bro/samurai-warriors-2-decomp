@@ -5495,6 +5495,18 @@ docs/notes/batch186.md)**
   (batch 199, func_0032A530): the comparison into a local first, `even = func(0) % 2 == 0; if
   (even)`; written in the if (`!(x % 2)`, `x % 2 == 0`, `== 0) != 0`, an inline `a == b` or
   `a % 2 == 0`, a zero in a variable) it is `bnez v1` (96.9%).
+- *A byte parameter passed on unmasked but masked in a GS colour word* (batch 199, tu_00315390
+  func_00315AF0): declare it `int a` and write `(u8)a` in SCE_GS_SET_RGBAQ; as `u8 a` MWCC
+  keeps a masked copy for the calls (another s-register, 96.7%). The callers' prototypes may
+  still say u8.
+- *GS x corner `(v << 4) + 0x7000` against `v * 16 + 0x7000`*: the same `sll`, but with `* 16`
+  the `or` of the x and y halves of SCE_GS_SET_XYZ takes its operands the other way round where
+  the x value is a CSE'd sum (func_00315AF0: 4 of 12 corner words; func_001A9210's T1A9_PX).
+- *A sized .sdata extern reached with lui / addiu in one function and gp-relative in later ones
+  of the same file* (tu_00315390: func_00315430 against func_003165C0 / 0x3171F0 / 0x317C40):
+  `extern u8 D_0039C298[];` first and `[4]` later keeps lui / addiu for all of them, and a
+  block-scope unsized extern is a redeclaration error. Open (func_00315430 parked); maybe the
+  original defined the bytes in that file after the first function.
 - *GIF words through `*g++` with an if / else in the middle*: MWCC materialises `g + k` in both
   arms before the join (`addiu a0, a2, 0x18` twice in the original); indexed `g[k]` stores keep
   one base (8 instructions off).
