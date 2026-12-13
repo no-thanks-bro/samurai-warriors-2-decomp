@@ -5702,6 +5702,15 @@ docs/notes/batch196.md)**
   try the store orders - here `f590 = x; f591 = 0; f589 = 0;` (func_00327840). The `slt`
   operands follow the load order: `D_0039C7D1 > D_0039C7D2` where `D_0039C7D2 < D_0039C7D1`
   swapped them.
+- *Two byte-pair copies of one stack table, straight into two stack slots* (`ld / sd` of the
+  .sdata template into the lowest slot, then `lb; lb; sb; sb` x 4 from it into each copy):
+  `T327N n = D_0039C2A8;` (struct-typed extern) and `*(T327N *)a = n;` / `*(T327N *)b = n;`
+  into `u8 a[8], b[8]` declared before n. A struct local, an inline's by-value parameter or a
+  struct-returning inline copies through one temporary that the second copy reuses; a value
+  read before the copies must be kept in a local (the cast store kills it) (func_00328850).
+- *The first pad as `%lo(D_0043FA64)` / `%lo(D_0043FA65)` / `%lo(D_0043FA4E)` loads*: types.h's
+  `pad_rep()` / `pad_trig()`, not `padn_rep(0)` (which keeps `addiu D_0043FA00` + `lbu 0x65`)
+  (func_00328850, func_003271F0).
 
 ## 7. VU0 functions: `include/vu0.h`
 

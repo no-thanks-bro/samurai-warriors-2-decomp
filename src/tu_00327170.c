@@ -43,18 +43,26 @@ typedef struct {
     u8 time;            /* 0x13 */
 } T327Lerp;
 
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} T327Bits;             /* sugoroku.h SgBits */
+
 /* PartsSugo6.c's work block D_005C1290 (PsWork, 0x5A4) with the members this unit uses */
 typedef struct {
     u8 pad000[0x308];
     T327Lerp lerp[6];   /* 0x308 D_005C1598 (PsWork.s.lerp; [2] .. [5] = D_005C15C0 .. 15FC) */
-    u8 pad380[0x587 - 0x380];
+    u8 pad380[0x586 - 0x380];
+    T327Bits f586;      /* 0x586 D_005C1816: b0 = fewer than two pads in use (func_003271F0) */
     u8 f587;            /* 0x587 D_005C1817 (PsWork.s.f507): the board UI mode */
     u8 f588;            /* 0x588 D_005C1818: the mode before */
     u8 f589;            /* 0x589 D_005C1819 */
     u8 pad58A[0x590 - 0x58A];
     u8 f590;            /* 0x590 D_005C1820: the player whose turn it is (func_00327840) */
     u8 f591;            /* 0x591 D_005C1821 */
-    u8 pad592[0x5A4 - 0x592];
+    u8 pad592[0x594 - 0x592];
+    u8 f594;            /* 0x594 D_005C1824: the stage choice (0..7, two columns of 4; func_00328850) */
+    u8 f595;            /* 0x595 D_005C1825: the choice's option (mod the table D_0039C2A8) */
+    u8 pad596[0x5A4 - 0x596];
 } T327Ps;
 extern T327Ps D_005C1290;
 #define PS D_005C1290
@@ -74,11 +82,9 @@ typedef struct {
     u8 f18;             /* 0x2E60: the square before */
     u8 pad19[0x2B - 0x19];
     u8 f2B;             /* 0x2E73 = SgPl.f23: piece colour */
-    u8 pad2C[4];
+    T327Bits f2C;       /* 0x2E74: b1 = the player takes part (func_003271F0) */
+    u8 pad2D[3];
 } T327Pl;
-typedef struct {
-    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
-} T327Bits;             /* sugoroku.h SgBits */
 typedef struct {
     s16 f0;             /* 0x2F08 + 6 * i: the square table's f4 */
     u8 owner;           /* 0x2F0A */
@@ -297,6 +303,7 @@ int func_003271E0(void)
     return D_0039C7D1;
 }
 
+/* func_003271F0: NON-MATCHING (90.2%: one reload), best attempt in nonmatching/tu_00327170/func_003271F0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_003271F0);
 
 /* the first pad whose trigger bits meet m (5 = none) */
@@ -497,7 +504,119 @@ int func_00328670(void)
 }
 #pragma pop
 
-INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00328850);
+/* the option counts of the eight stage choices (.sdata D_0039C2A8: 1 2 1 5 2 2 4 2) */
+typedef struct { u8 v[8]; } T327N;
+extern T327N D_0039C2A8;
+
+/* phase 6, the stage choice (D_0039C7D5 = 0) and its option (1): back from the choice ->
+   board UI mode 0, lerp 2 -> 0; confirm -> mode 0xF, step 1; down / up move within the
+   column of four (0..3 / 4..7), left / right switch columns (sound 0 on a change); in step 1
+   confirm steps the option PS.f595 (sound 3) until the last, then (and on back) mode 0xE,
+   step 0; else 6.
+   What decided it (batch 195; 11 runs): the counts as a struct local copied from the
+   struct-typed extern (`ld / sd`), then into two byte arrays through a cast pointer (`*(T327N
+   *)a = n;`, MWCC's byte-pair loop straight into the array; a struct local or an inline's
+   by-value parameter goes through a temporary that the second copy reuses, 91%), the arrays
+   declared first (their slots above n), PS.f595 read once into a local after the first copy
+   (the cast store into b would reload it); up as `x = old - 1; if (x < 4) x = 4;` with the
+   `old >= 4` arm first (MAX gives other branches) */
+//@ func_00328850 0x328850
+int func_00328850(void)
+{
+    int old = PS.f594;
+    int done = 0;
+    T327Lerp *l;
+
+    switch (D_0039C7D5) {
+    case 0:
+        if (pad_trig() & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            PS.f588 = PS.f587;
+            PS.f587 = 0;
+            l = &PS.lerp[2];
+            T327_LSET(l, 0x80)
+            func_00299BF0(0);
+            done = 1;
+        } else if (pad_trig() & 0x40) {
+            PS.f588 = PS.f587;
+            PS.f587 = 0xF;
+            func_00299BF0(0xF);
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_0039C7D5++;
+        } else if (pad_rep() & 0x4000) {
+            if (old < 4) {
+                PS.f594 = MIN(old + 1, 3);
+            } else {
+                PS.f594 = MIN(old + 1, 7);
+            }
+            if (old != PS.f594) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else if (pad_rep() & 0x1000) {
+            if (old >= 4) {
+                int x = old - 1;
+                if (x < 4) {
+                    x = 4;
+                }
+                PS.f594 = x;
+            } else {
+                int x = old - 1;
+                if (x < 0) {
+                    x = 0;
+                }
+                PS.f594 = x;
+            }
+            if (old != PS.f594) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else if (pad_rep() & 0x2000) {
+            PS.f594 = (old + 4) % 8;
+            if (old != PS.f594) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else if (pad_rep() & 0x8000) {
+            PS.f594 = (old + 4) % 8;
+            if (old != PS.f594) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        }
+        break;
+    case 1:
+        if (pad_trig() & 0x10) {
+            PS.f588 = PS.f587;
+            PS.f587 = 0xE;
+            func_00299BF0(0xE);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            PS.f595 = 0;
+            D_0039C7D5--;
+        } else if (pad_trig() & 0x40) {
+            u8 a[8];
+            u8 b[8];
+            T327N n = D_0039C2A8;
+            int c;
+
+            *(T327N *)a = n;
+            c = PS.f595;
+            if (c < a[old] - 1) {
+                *(T327N *)b = n;
+                PS.f595 = (c + 1) % b[old];
+                func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+            } else {
+                PS.f595 = 0;
+                PS.f588 = PS.f587;
+                PS.f587 = 0xE;
+                func_00299BF0(0xE);
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_0039C7D5--;
+            }
+        }
+        break;
+    }
+    if (done) {
+        return 0;
+    }
+    return 6;
+}
 
 /* phase 9: the loading screen; when the file waits are done -> 10 */
 //@ func_00328ED0 0x328ED0

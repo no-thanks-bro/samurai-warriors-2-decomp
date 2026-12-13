@@ -108,3 +108,29 @@
     - the pad loop, the back path's natural order (stores through the old index, then `--`, then
       the store through the reloaded one) and `GC->pl[D_0039C7D2].f04 = func_003277D0(0x40);
       D_0039C7D2++;` all as written first.
+- **Step 2, part 3:**
+  - **func_00328850 (tu_00327170, 0x680) MATCH** in 11 runs: phase 6, the stage choice and its
+    option (see the comment above it). T327Ps gained `f594` / `f595` (D_005C1824 / 1825), the
+    unit the struct-typed extern `T327N D_0039C2A8` (the eight option counts in .sdata, still asm
+    data). What decided it:
+    - the first pad as types.h's `pad_trig()` / `pad_rep()` (`%lo(D_0043FA65)` loads);
+      `padn_*(0)` computes the record address once (`addiu D_0043FA00; lbu 0x65`);
+    - **the two byte-pair copies of the count table**: `T327N n = D_0039C2A8;` (`ld / sd`, the
+      struct-typed extern), then `*(T327N *)a = n;` and later `*(T327N *)b = n;` into `u8 a[8]`,
+      `u8 b[8]` (declared before n: their slots lie above it). A struct local copied from
+      `*(T327N *)n.v`, an inline with a by-value parameter, a struct-returning inline - all go
+      through one temporary (byte-pair into it, then `ld / sd` into each copy) and the second
+      copy reuses it (91%); an initialised local array copies from an anonymous template
+      (95.9%);
+    - PS.f595 read once into a local after the first copy (`c = PS.f595`): the cast store into
+      b otherwise forces a reload of it (94.5%);
+    - up: `x = old - 1; if (x < 4) x = 4;` in an `old >= 4` arm first (MAX: other branches);
+      down: `MIN(old + 1, 3)` / `MIN(old + 1, 7)`; left / right `(old + 4) % 8`.
+  - **func_003271F0 (tu_00327170, 0x5E0) PARKED 90.2%** after 12 runs + the pragma sweep
+    (`nonmatching/tu_00327170/func_003271F0.c`): phase 0, the player count. One reload: the
+    original reads D_0039C7D1 again (`lbu a3`) for the guard of the unrolled first loop's
+    remainder; MWCC here keeps the stored value (`andi a3, a3, 0xFF`) and every register of the
+    unrolled body moves by one. Tried (see the file's header): eleven spellings of the store and
+    the loop, the loops as an inline, the cast view in either loop, the byte defined in the file.
+    T327Ps gained `f586` (T327Bits, D_005C1816), T327Pl `f2C` (T327Bits at 0x2E74; T327Bits now
+    comes before T327Ps).
