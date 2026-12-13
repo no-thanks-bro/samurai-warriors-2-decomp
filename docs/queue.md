@@ -81,37 +81,59 @@ Notes → `docs/notes/batch201.md`.
 Commit: `tools/commit_batch.sh build 201 "<what>"` — commit after every two or three
 matched functions, so nothing is lost if the batch is cut off.
 
-### [ ] 203 | real build | tu_00314CC0 / tu_00315070 join tu_00315390's unit, promote tu_00313FD0
+### [ ] 203 | real build | one unit 0x313FD0–0x31D9C0: tu_00313FD0 + tu_00314CC0 + tu_00315070 + tu_00315390
 
 Needs: 201 and 202 ticked.
 
-1. Decision (main session, unless a line under this item says otherwise after batch
-   202's report): the rows tu_00314CC0, tu_00315070 and tu_00315390 are one source
-   file. Merge them into one C unit 0x314CC0–0x31D9C0 named after the first row
-   (`src/tu_00315390.c` becomes `src/tu_00314CC0.c`; `nonmatching/tu_00315390/` and
-   the `config/units.csv` / `config/file_map.csv` rows follow), one `INCLUDE_ASM`
-   line per function: two builds — the merge alone first (sha1 OK, the same
-   progress number), then the 8 functions of `staging/tu_00314CC0.c`
-   (`docs/notes/batch202.md`, promotion list) and the static linkage
-   (`tools/static_scan.py` / `tools/make_static.py`). The sha1 gate is the judge;
-   fall back to the old rows with `staging/tu_00314CC0.c` promoted as a unit of
-   its own if the merge does not build. The `.rodata` rows 0x398650–0x3986B4 and
-   tu_00315390's 0x3986B4–0x398940 go to the C object only where
-   `tools/rodata_range.py <unit>` says every user is C.
-2. Promote `staging/tu_00313FD0.c` with `tools/promote.py` (guide §2) as the unit
-   batch 202's "Unit boundary" section and the main session's line under this item
-   give (without a line: a unit of its own, the file map's row
-   0x313FD0–0x314CC0). `staging/nonmatching/<Unit>/` moves to `nonmatching/`;
-   idioms into guide §6. Apply fix files of batch 202 (`staging/fixes/`), if any.
-3. As budget allows, large functions of the merged unit (28 of the old row's 33
-   are C after batch 199) as templates, smallest first — what is still asm
-   (`tools/funcasm.py --unit`): 0x3183B0 0x7A0 (the body of func_00318B50 /
-   func_00318C70), 0x31A050 0x880, then what item 201 left. Not the parked
-   func_0031AA60 (97.6%) and func_00315430 (80.9%), not 0x31B3D0 0x1DA0.
+Decision (main session, after batch 202's report — `docs/notes/batch202.md`, both
+"Unit boundary" sections): the four file-map rows tu_00313FD0, tu_00314CC0,
+tu_00315070 and tu_00315390 are one source file (twin code with one float
+time-split inline, func_003150C0's `.data` template inside tu_00315390's `.data`
+run, the file-scope const run 0x398318–0x398390 headed by tu_00313FD0's table).
+They become **one C unit 0x313FD0–0x31D9C0 named tu_00313FD0**. The rows before it
+(tu_00310490 … tu_00312BE0, maybe from tu_0030BFF0) very probably belong to the
+same file too, but they are all asm and stay as they are — they join when they are
+written (backlog).
 
-Commit: `tools/commit_batch.sh build 203 "<what>" staging/tu_00314CC0.c staging/tu_00313FD0.c`
-(add the `staging/nonmatching/<Unit>` directories and fix files that exist) — commit
-after each promotion that builds.
+1. The merge alone first: `src/tu_00315390.c` becomes `src/tu_00313FD0.c` with one
+   `INCLUDE_ASM` line per function of the three front rows (18 functions) above
+   the existing code; `nonmatching/tu_00315390/`, `include/` names and the
+   `config/units.csv` / `config/file_map.csv` rows follow. Build: sha1 OK and the
+   same progress number as before. Fall back, in this order, if the sha1 gate says
+   no: the narrower merge 0x314CC0–0x31D9C0 with tu_00313FD0 as a unit of its own;
+   then the old rows with the two staging files promoted as two units.
+2. Then the C: the 10 functions of `staging/tu_00313FD0.c` and the 8 of
+   `staging/tu_00314CC0.c` in text order in front of tu_00315390's code (promotion
+   lists in `docs/notes/batch202.md`; one copy of each shared type and inline — the
+   staging files were written with tu_00315390's types; the table externs
+   D_00379F10 and D_003985F0 are `const`, as batch 202 found — tu_00315390's 28
+   functions still match with that), then the static linkage
+   (`tools/static_scan.py` / `tools/make_static.py`). The unit's data ranges go to
+   the C object only where `tools/rodata_range.py tu_00313FD0` says every user is
+   C (`.rodata` rows 0x3985F0–0x398650, 0x398650–0x3986B4, tu_00315390's
+   0x3986B4–0x398940; the const run 0x398318–0x398390 and the glyph strings
+   0x3983B0–0x3983E8 lie inside tu_00300360's row with asm rows between — leave
+   them extern). Idioms into guide §6.
+3. Fix files of batch 202: apply `staging/fixes/tu_00315390__func_003183B0.c`
+   (MATCH in the harness; `tools/apply_variant.py`, guide §2).
+   `staging/fixes/tu_00315390__func_0031A050.c` does not match (81.0%): move it to
+   `nonmatching/tu_00313FD0/func_0031A050.c` as the parked file, with its header
+   (the unit's T315Rank has the wrong shape — 8-byte (y, h) records indexed n + i
+   with n = t * 4; the next try is written in the file). If the budget is left
+   after step 4's first function, one go at that next try (cap 6 runs).
+4. As budget allows, large functions of the merged unit as templates, smallest
+   first — look at `tools/funcasm.py --unit tu_00313FD0` for what is still asm.
+   Not the parked func_0031AA60 (97.6%) and func_00315430 (80.9%), not 0x31B3D0
+   0x1DA0.
+5. Tool chore (batch 202 reported it): `tools/commit_batch.sh staging` treats
+   `staging/fixes/*.c` paths as staging units and fails its check — make the
+   `staging` mode check only `staging/<Unit>.c` files and commit fix files as
+   plain extra paths.
+
+Notes → `docs/notes/batch203.md`.
+Commit: `tools/commit_batch.sh build 203 "<what>" staging/tu_00314CC0.c staging/tu_00313FD0.c staging/fixes/tu_00315390__func_003183B0.c staging/fixes/tu_00315390__func_0031A050.c`
+— commit after the merge that builds, after the promotion, and after every two
+matched functions.
 
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
