@@ -73,3 +73,26 @@
 - Staging files `staging/tu_0016B6D0.c` / `staging/tu_0016B970.c` deleted.
 - Guide §6: one block for batch 210's idioms and this batch's join (the seam casts), the
   headers table's types.h row names Mov.f68.
+- Commit 513dd31: progress 57.450% (3520 functions, 122 C units).
+
+## Part 3: what batch 209 left
+
+### (a) tu_00329680 func_0032B650 - MATCH (3 runs of the cap 5)
+
+The one bad instruction was step 5's first payment: the original `lh v1, price; negu v1;
+sll v1, 1; addu v1, v1(-2 price), v0(money)`, ours `addu v1, v0, v1`.
+
+| run | versions | result |
+| --- | --- | --- |
+| 1 | `money + price * -2`, `price * -2 + money`, `money + (-price << 1)`, `-(price << 1) + money`, `money + -(price * 2)`, `money + -price * 2`, two two-definition locals | all `+ money` forms 1 bad (the same `addu`); `-(price << 1)` 39 bad, `-(price * 2)` 26 bad, the locals 21 bad |
+| 2 | `(-price << 1) + money`, u32 / s32 casts, a neg local, `money - price * 2`, `money - (price << 1)`, **`-price * 2 - -money`** | **`-price * 2 - -money`: MATCH**; the subtractions give `subu` (26 bad), the rest 12-21 bad |
+| 3 | the whole unit with the version applied (`--data`) | 32 / 32 MATCH, data OK (its jump table 0x398EB0 is inside the unit's `.rodata` column already) |
+
+So: every `x + money` spelling puts the money load in `rs`; subtracting the negated money keeps
+the negated product in `rs` (MWCC folds `a - -b` into `addu a, b` without reordering). Applied
+with `tools/apply_variant.py`; the parked file's head declarations moved into the unit's lists
+(`func_0028A2D0`, `func_00289350`, `u8 func_0033E530` - tu_0033BE60.c defines it as `int`; the
+u8 is what this caller matched with, a conflict to settle when a header owns it), the externs
+`D_005BE12C[]` / `D_005C1288[]`. ninja sha1 OK. `tools/static_scan.py`: func_0032B650 had no
+user outside the unit - **static** now (the unit 32 / 32 and the parked func_00331B60 96.8% with
+it). `nonmatching/tu_00329680/func_0032B650.c` deleted.

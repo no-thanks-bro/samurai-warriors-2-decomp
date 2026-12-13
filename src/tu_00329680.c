@@ -15,8 +15,8 @@
    (16 match); batch 199 applied study 200's six fixes and matched func_0032A530,
    func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); batch 201 matched func_0032C910,
    func_0032D360 and func_00330AD0 (30 match); batch 207 applied study 208's fix of
-   func_00332030 (31 match); func_0032B650 (99.9%, batch 209) and func_00331B60 are parked in
-   nonmatching/tu_00329680/. */
+   func_00332030 (31 match); batch 211 matched func_0032B650 (99.9% in batch 209; 32 match);
+   func_00331B60 is parked in nonmatching/tu_00329680/. */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
@@ -132,6 +132,8 @@ extern u8 D_005BE131[];             /* step of the special event */
 extern u8 D_005BE132[];             /* the special event 0..35 (from the dice) */
 extern u8 D_005BE133[];
 extern u8 D_005BE134[];             /* the computer's move step (tu_0033BE60.c) */
+extern u8 D_005BE12C[];             /* state (tu_0027C110.c) */
+extern u8 D_005C1288[];             /* = T329Turn.f0E (func_0032B650 stores it and compares the stored byte) */
 /* tu_0027C110's event bytes 0x5BE120..0x5BE140 as one struct (lui-addressed, 0x20 bytes) -
    func_00332030 reads them as members (batch 208: a member's load is killed by the pointer
    stores, the incomplete arrays above are not); the other functions keep the labels. */
@@ -193,6 +195,10 @@ int func_00289F90(int *sq);                     /* tu_00289F90, asm (tu_0033BE60
 int func_0028A060(int j, int *sq);              /* tu_00289F90, asm (tu_0033BE60.c) */
 int func_0033D680(int j);                       /* tu_0033BE60 (parked): the computer's square */
 int func_0033DA40(int j);                       /* tu_0033BE60 (parked): the computer's square */
+int func_0028A2D0(int j, int *sq);              /* tu_00289F90, asm (tu_0033BE60.c) */
+u8 func_0033E530(int j);                        /* tu_0033BE60.c (defined there as int: the u8
+                                                   here is what func_0032B650 matched with) */
+void func_00289350(int sq, int j, int a2);      /* tu_002890D0, asm (tu_0027C110.c) */
 
 /* ---- prototypes ---- */
 
@@ -204,7 +210,7 @@ static int func_0032A1A0(int sq, int j);
 static int func_0032A530(int sq, int j);
 static int func_0032AD30(int j);
 static int func_0032B210(int sq);
-int func_0032B650(int j);
+static int func_0032B650(int j);
 static int func_0032C910(int j);
 static int func_0032D360(int j);
 static int func_0032DE50(void);
@@ -896,9 +902,267 @@ static int func_0032B210(int sq) {
     return 0;
 }
 
-/* event 9 (the toll): NON-MATCHING (99.9% since batch 209 - one `addu` operand order; see
-   nonmatching/tu_00329680/func_0032B650.c, which needs T329Turn.f0E) */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B650);
+/* event 9 (message 48, the toll of the square under the camera): step 1 asks func_0028A2D0(j)
+   for squares (none: message 84, out); 2 the player (or the computer, func_0033E530) picks one
+   with the cursor; 3 a square of kind 1 / 2 owned by another player (not price-locked, f4.b2)
+   whose doubled price the player can pay: the format message 36 with the amount; 4 yes / no;
+   5 the player pays 2 * price (clamped), the owner (if any) gets it, func_00289350; 6..8 the
+   wait and the moves (func_00280960 / func_00280520); 9 the human player's yes / no again.
+   Matched in batch 211 (99.9% in batch 209; the shape: docs/notes/batch209.md): the pad read
+   (t329_trig) in each of cases 2 / 3 / 4 / 9; the bit stores of D_005C1815 before the step
+   store; D_005C1288 an incomplete u8 array assigned in the test; the money test as a u32
+   compare; the owner block re-reads the square index (volatile), indexes with (T329E) / (u32),
+   stores the owner through T329_GX->turn.f0E and doubles as `q->price << 1`; the player's
+   payment as `-price * 2 - -money` (the original's `negu; sll; addu v1(-2 price), v0(money)`:
+   every `+ money` form puts money in rs) */
+//@ func_0032B650 0x32b650
+static int func_0032B650(int j) {
+    char buf[0x100];
+    char msg[0x100];
+    QVec v;
+    int trig;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 48);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                if (func_0028A2D0(j, NULL) > 0) {
+                    D_005C1815[0].b5 = 0;
+                    func_00120C98(D_005C1610, D_00396420[49]);
+                    D_005C1815[0].b4 = 1;
+                    D_005C1815[0].b3 = 1;
+                    D_005BE131[0]++;
+                    if (!T329_GAME->pl[j].f2C.b1) {
+                        D_005BE128[0] = 0xB4;
+                        D_005C1288[0] = 0x50;
+                    }
+                } else {
+                    func_00120C98(D_005C1610, D_00396420[84]);
+                    D_005C1815[0].b5 = 1;
+                    D_005BE128[0] = 0xB4;
+                    D_005BE131[0] = 10;
+                }
+            }
+        }
+        break;
+    case 2:
+        trig = t329_trig(T329_CUR);
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0x5A) {
+                    if ((D_005C1288[0] = func_0033E530(j)) >= 0x50) {
+                        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        D_005C1815[0].b4 = 0;
+                    }
+                }
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 20;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE128[0] = 0x28;
+                if (!T329_GAME->pl[j].f2C.b1) {
+                    if (D_005C1288[0] < 0x50) {
+                        D_005C1570[0] = D_005C1288[0];
+                    }
+                    {
+                        int k = D_005C1570[0];
+                        v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                        v.y = 0.0f;
+                        v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                    }
+                    v.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &v);
+                }
+                D_005BE131[0]++;
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            if (D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        }
+        break;
+    case 3:
+        trig = t329_trig(T329_CUR);
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x40) {
+            if ((u32)(t329_cell(D_005C1570[0])->kind - 1) < 2) {
+                if ((u32)(T329_GAME->sq[D_005C1570[0]].price * 2) <= (u32)T329_GAME->pl[j].money && j != T329_GAME->sq[D_005C1570[0]].owner && !T329_GAME->sq[D_005C1570[0]].f4.b2) {
+                    func_00120C98(buf, D_00396420[36]);
+                    func_00120820((u8 *)msg, buf, T329_GAME->sq[D_005C1570[0]].price * 2);
+                    func_00120C98(D_005C1610, msg);
+                    D_005C1815[0].b4 = 1;
+                    D_005C1815[0].b3 = 1;
+                    if (!T329_GAME->pl[j].f2C.b1) {
+                        D_005BE128[0] = 0xB4;
+                        D_005C1815[0].b4 = 1;
+                    }
+                    D_005BE131[0]++;
+                }
+            }
+        } else if (trig & 0x10) {
+            func_00120C98(D_005C1610, D_00396420[50]);
+            D_005C1815[0].b4 = 1;
+            D_005C1815[0].b3 = 1;
+            D_005BE131[0] = 9;
+        } else {
+            func_0027C110(0);
+        }
+        break;
+    case 4:
+        trig = t329_trig(T329_CUR);
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 3;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE128[0] = 0xB4;
+                D_005BE131[0]++;
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            if (D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        }
+        break;
+    case 5:
+        {
+            int m = -T329_GAME->sq[D_005C1570[0]].price * 2 - -T329_GAME->pl[j].money;
+            T329_GAME->pl[j].money = T329_CLAMP(m);
+        }
+        if (T329_GAME->sq[(u32)D_005C1570[0]].owner < 4) {
+            T329Sq *q = &T329_GAME->sq[(T329E)((volatile int *)D_005C1570)[0]];
+            int m;
+            T329_GX->turn.f0E = q->owner;
+            m = (q->price << 1) + T329_GAME->pl[q->owner].money;
+            T329_GAME->pl[q->owner].money = T329_CLAMP(m);
+        } else {
+            T329_GX->turn.f0E = 4;
+        }
+        func_00289350(D_005C1570[0], j, 1);
+        D_005BE12C[0] = 0;
+        D_005BE128[0] = 0x28;
+        D_005BE131[0]++;
+        break;
+    case 6:
+        D_005BE128[0] -= T329_MIN(D_005BE128[0], 1);
+        if (D_005BE128[0] == 0) {
+            if (D_005C1288[0] < 4) {
+                D_005BE131[0]++;
+            } else {
+                D_005BE131[0] = 8;
+            }
+        }
+        break;
+    case 7:
+        if (func_00280960(D_005C1570[0], D_005C1288[0], 0)) {
+            D_005BE131[0]++;
+        }
+        break;
+    case 8:
+        if (func_00280520(D_005C1570[0], j, NULL, 0)) {
+            D_005BE131[0] = 20;
+        }
+        break;
+    case 9:
+        trig = t329_trig(T329_CUR);
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (D_005C1815[0].b4) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 20;
+            } else {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 3;
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            if (D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        }
+        break;
+    case 10:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0] = 20;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 20) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* event 10 (message 51): if func_00289F90 finds squares, player j picks one of them (the
    cursor through func_0027C110; a computer player with func_0033D680) - only a square of kind 1
