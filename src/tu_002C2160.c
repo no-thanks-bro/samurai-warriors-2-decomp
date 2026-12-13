@@ -1,7 +1,7 @@
 /* tu_002C2160: written from scratch in staging (batch 188), a C unit since batch 189. The file
    map's row 0x2C2160-0x2CDB80 (59 functions; .data 0x36CE90-0x36D100, .rodata
-   0x38E520-0x38E990, .bss 0x5C4D50-0x5C50F0; the C object holds .rodata 0x38E8A0-0x38E900,
-   the two jump tables); boundary: docs/notes/batch188.md, "Unit boundary".
+   0x38E520-0x38E990, .bss 0x5C4D50-0x5C50F0; the C object holds .rodata 0x38E860-0x38E900,
+   the three jump tables and "%d", since batch 193); boundary: docs/notes/batch188.md, "Unit boundary".
 
    The post-battle result pages of StatePostBattle.c (its draw func_0022F5D0 and update
    func_0022DAF0 call them): the page set-ups (interpolator store blasts, the counters of the
@@ -241,7 +241,6 @@ extern T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -) */
 extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used; tu_002ED2E0.c) */
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_00315390, tu_0034D1E0 too) */
-extern char D_0038E898[];       /* .rodata "%d" (only func_002C3610) */
 extern T2C2Pos D_0036D010[];    /* .data the two list buttons of the item page */
 extern u8 D_0036D030[0x1C];     /* .data the background's two frame parts (func_00312670) */
 extern u8 D_0036D04C[0x1C];
@@ -314,10 +313,16 @@ void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page
 void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
 void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
 void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
-int func_002CC9B0(void *a, int b);
+static int func_002CC9B0(CpBuf *pk, int k);
 void func_002CAFD0(int k, u8 r0, u8 r1, int p);
 static void func_002C4460(void);
 static void func_002C3CA0(void);
+static void func_002C52D0(void);
+static void func_002C5E60(void);
+static void func_002C6920(void);
+static void func_002C7290(void);
+static void func_002C8410(void);
+static void func_002CC810(void);
 
 /* ---- helpers ---- */
 
@@ -342,6 +347,23 @@ static inline void t2c_to(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
     l->len = n;
 }
 
+/* start and target the same (ScenePreBattle.c pb_put; batch 193) */
+static inline void t2c_put(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->len = 0;
+    l->time = 0;
+    l->a0 = a;
+    l->a1 = a;
+}
+
 /* GS screen coordinates (ScenePreBattle.c PB_SY / PB_X / PB_Y) */
 #define T2C2_SY(y) ((y) * 640 / 480 * 448 / 512)
 #define T2C2_X(v) ((v) * 16 + 0x7000)
@@ -349,7 +371,81 @@ static inline void t2c_to(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
 
 /* ======================================================================= functions ==== */
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C2160);
+/* the page set-ups by k (batch 193; StatePostBattle.c calls it): W.f38C cleared, then per page
+   the interpolator commands (lerp 20-28 for page 1, 29 / 30 for pages 2 and 5-8; pages 6 and 7
+   are two equal cases, as in the original) or a set-up function. The unit's inlines in record
+   order matched at the first run; the jump table jtbl_0038E860 comes from C (rodata range
+   0x38E860-0x38E900, "%d" of func_002C3610 a C literal behind it) */
+//@ func_002C2160 0x2c2160
+void func_002C2160(int k)
+{
+    int i;
+    int x, y;
+
+    W.f38C = 0;
+    switch (k) {
+    case 0:
+        func_002C52D0();
+        break;
+    case 1:
+        func_002C5E60();
+        W.f383 = 0;
+        W.f364 = 0;
+        t2c_at(&W.lerp[20], -0x200, 0x124, 0x200, 0x18, 0x20);
+        t2c_to(&W.lerp[20], 0, 0x124, 0x200, 0x18, 0x20, 0xA);
+        t2c_at(&W.lerp[21], -0xA, 0x10A, 0xC8, 0x48, 0);
+        t2c_to(&W.lerp[21], 0x28, 0x11C, 0x64, 0x24, 0x80, 0xA);
+        t2c_at(&W.lerp[22], -0x10, 0x10A, 0xC8, 0x48, 0);
+        t2c_to(&W.lerp[22], 0x28, 0x11C, 0x64, 0x24, 0x80, 0xFE);
+        for (i = 0; i < 3; i++) {
+            t2c_put(&W.lerp[23 + i], i * 0x16, 0x108, 0x38, 0x48, 0);
+            t2c_to(&W.lerp[23 + i], i * 0x16 + 0xE, 0x11C, 0x1C, 0x24, 0x80, 0xA);
+            t2c_put(&W.lerp[26 + i], i * 0x16, 0x108, 0x38, 0x48, 0);
+            t2c_to(&W.lerp[26 + i], i * 0x16 + 0xE, 0x11C, 0x1C, 0x24, 0x80, 0xFE);
+        }
+        break;
+    case 2:
+        t2c_at(&W.lerp[30], -0xEC, 0x4E, 0xEC, 0xD6, 0x80);
+        t2c_to(&W.lerp[30], 0x10, 0x4E, 0xEC, 0xD6, 0x80, 0xA);
+        t2c_at(&W.lerp[29], 0xF6, 0, 0xEC, 0x40, 0x80);
+        t2c_to(&W.lerp[29], 0xF6, 0, 0xEC, 0x40, 0x80, 0xA);
+        break;
+    case 5:
+        t2c_at(&W.lerp[30], -0xEC, 0x4E, 0xEC, 0xD6, 0x80);
+        t2c_to(&W.lerp[30], 0x10, 0x4E, 0xEC, 0xD6, 0x80, 0xA);
+        break;
+    case 6:
+        t2c_at(&W.lerp[30], 0x10, 0x4E, 0xEC, 0xD6, 0x80);
+        t2c_to(&W.lerp[30], 0x86, 0xB9, 0, 0, 0x80, 0xA);
+        t2c_at(&W.lerp[29], 0x200, 0, 0xEC, 0x40, 0x80);
+        t2c_to(&W.lerp[29], 0xF6, 0, 0xEC, 0x40, 0x80, 0xA);
+        break;
+    case 7:
+        t2c_at(&W.lerp[30], 0x10, 0x4E, 0xEC, 0xD6, 0x80);
+        t2c_to(&W.lerp[30], 0x86, 0xB9, 0, 0, 0x80, 0xA);
+        t2c_at(&W.lerp[29], 0x200, 0, 0xEC, 0x40, 0x80);
+        t2c_to(&W.lerp[29], 0xF6, 0, 0xEC, 0x40, 0x80, 0xA);
+        break;
+    case 8:
+        t2c_at(&W.lerp[30], 0x10, 0x4E, 0xEC, 0xD6, 0x80);
+        t2c_to(&W.lerp[30], 0x86, 0xB9, 0, 0, 0x80, 0xA);
+        break;
+    case 10:
+        func_002C8410();
+        break;
+    case 11:
+        func_002C9D70();
+        func_002CC810();
+        W.f368 = 0;
+        break;
+    case 12:
+        func_002C6920();
+        break;
+    case 13:
+        func_002C7290();
+        break;
+    }
+}
 
 /* the page title (pack image page + 0x21), the mode's sub-title and with flag 2 the stage icon
    D_005C5418 of the shared table D_003983F0 (ScenePreBattle.c func_002D13E0's form) */
@@ -548,7 +644,7 @@ static void func_002C3610(void *a, CpBuf *b, CpBuf *c, int x, int y, int k, T2C2
         D_0047C0AC[0] = 5;
         D_0047C0B0[0] = 5;
     }
-    func_00120820(buf, D_0038E898, D_0037A198[it->id]);
+    func_00120820(buf, "%d", D_0037A198[it->id]);
     func_0030B610(buf, x + 0xD8, y + 6, k, 0, 6, 16.0f);
     func_001B1890(b, it->id, x + 0x10, y + 6, 0, 0x20, 0x18, 0x80, 0, 0);
     func_003150C0(a, x + 0x10, y + 0x20, 0x18, 0x14, k, it->f1);
@@ -1349,7 +1445,102 @@ void func_002CC990(void)
     W.f38C = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CC9B0);
+/* the drawing of the W.f360 sequence (batch 193; only func_002CD5D0 calls it), f360 1: W.f383
+   counts the frames; image 0x65 at lerp[17] (a clear before it) until 0x15, at frames 9 and 0xE
+   lerp[17] restarts from where it is (put + to: MWCC drops the six stores the to overwrites;
+   at + to loads r[] in another order, 91.8%), image 0x1F at lerp[18] from 0xF and at lerp[19]
+   from 0x10, at 0x1A W.f360 = 2 and sound 7; returns 1 while f360 is 1. f360 >= 2: image 0x1F
+   at lerp[18]'s target */
+//@ func_002CC9B0 0x2cc9b0
+static int func_002CC9B0(CpBuf *pk, int k)
+{
+    s16 r[4];
+    u8 al;
+    u64 *g;
+    if (W.f360 == 0) {
+        return 0;
+    }
+    if (W.f360 == 1) {
+        W.f383++;
+        if (W.f383 < 9) {
+            func_001B4EF0(&W.lerp[17], r, &al, 0, 1.0f);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, 0x65, r[0], r[1], 0, r[2], r[3], al, k, 0);
+        } else if (W.f383 == 9) {
+            func_001B4EF0(&W.lerp[17], r, &al, 0, 1.0f);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, 0x65, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            t2c_put(&W.lerp[17], r[0], r[1], r[2], r[3], al);
+            t2c_to(&W.lerp[17], r[0], r[1] - 2, r[2], 0x1C, al, 5);
+        } else if (W.f383 < 0xE) {
+            func_001B4EF0(&W.lerp[17], r, &al, 0, 1.0f);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, 0x65, r[0], r[1], 0, r[2], r[3], al, k, 0);
+        } else if (W.f383 == 0xE) {
+            func_001B4EF0(&W.lerp[17], r, &al, 0, 1.0f);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, 0x65, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            t2c_put(&W.lerp[17], r[0], r[1], r[2], r[3], al);
+            t2c_to(&W.lerp[17], r[0], r[1] - 2, r[2], 0x1C, 0, 7);
+        } else if (W.f383 < 0x10) {
+            func_001B4EF0(&W.lerp[17], r, &al, 0, 1.0f);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, 0x65, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            func_001B4EF0(&W.lerp[18], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+        } else if (W.f383 < 0x15) {
+            func_001B4EF0(&W.lerp[17], r, &al, 0, 1.0f);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, 0x65, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            func_001B4EF0(&W.lerp[19], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            func_001B4EF0(&W.lerp[18], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+        } else if (W.f383 < 0x1A) {
+            func_001B4EF0(&W.lerp[19], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            func_001B4EF0(&W.lerp[18], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+        } else if (W.f383 == 0x1A) {
+            func_001B4EF0(&W.lerp[19], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            func_001B4EF0(&W.lerp[18], r, &al, 0, 1.0f);
+            func_001B1890(pk, 0x1F, r[0], r[1], 0, r[2], r[3], al, k, 0);
+            W.f360 = 2;
+            func_00244890(7, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+        g = func_001051D0();
+        g[2] = 0x44 | ((u64)0x80 << 32);
+        g[3] = 0x43;
+        func_00105310(g, k);
+        return 1;
+    } else if (W.f360 >= 2) {
+        func_002C3A90(pk, 0x1F, W.lerp[18].tgt, W.lerp[18].a1, 0, k);
+    }
+    g = func_001051D0();
+    g[2] = 0x44 | ((u64)0x80 << 32);
+    g[3] = 0x43;
+    func_00105310(g, k);
+    return 0;
+}
 
 /* the result line of func_002CD5D0 (batch 189): which of three conditions (f1 / f2 / f3) hold
    for the two values a (new) and b (old) against the limit tables of the mode, then out =

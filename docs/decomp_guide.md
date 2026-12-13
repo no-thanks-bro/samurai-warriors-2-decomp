@@ -5507,6 +5507,22 @@ docs/notes/batch188.md)**
     `%lo`.
   - *Interpolator set-ups* (func_002C8410 / 0x2C8960, 0x550 bytes of stores) matched at once
     with the unit's `t2c_at` / `t2c_to` inlines in record order, the flags first.
+- *Batch 193 (its large functions, part 3)*:
+  - *A page dispatcher whose jump table lies in front of the unit's range* (func_002C2160,
+    jtbl_0038E860): the range grows to 0x38E860-0x38E900 and the `"%d"` that sits between this
+    table and the next one (func_002C3610's, an extern until then) becomes a C literal - MWCC
+    emits each function's data in function order, so table, literal, tables land in place
+    (`--data` OK, sha1 OK at the first build). Two cases with equal bodies (6 and 7) are two
+    copies in the original: write both cases out. The store blasts matched at the first run with
+    the unit's inlines in record order and a new `t2c_put` (start = target, pb_put's form) for
+    the loop of three record pairs (`i * 0x16` in the arguments; `x += 0x16` locals: 89%).
+  - *Twelve stores that are a put + a to, not an at + a to* (func_002CC9B0): copying an
+    interpolated rectangle back into a record (`r[]` from func_001B4EF0) as `t2c_at(...)` +
+    `t2c_to(...)` (12 stores) gave the right stores in the wrong load order (91.8%); `t2c_put`
+    + `t2c_to` (18 stores in C) matched: **MWCC drops a store to a global that a later store of
+    the same statement run overwrites** (no load between), and the dropped stores still decide
+    the load / store schedule. When an at + to block of a set-up misses only on its order, try
+    put + to (and the other way round).
 
 **tu_00329680 promoted, the board game's special squares (batch 191; its idioms from batch 190,
 docs/notes/batch190.md)**

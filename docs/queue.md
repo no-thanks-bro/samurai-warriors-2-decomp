@@ -37,7 +37,7 @@ Next free batch number: **199** (real build; 200 is written below, then **201**)
 
 ## Real-build lane
 
-### [ ] 193 | real build | large functions of the units promoted in batches 189 / 191 (needs no staging file)
+### [x] 193 | real build | large functions of the units promoted in batches 189 / 191 (needs no staging file)
 
 The harness lane writes `staging/tu_00315390.c` (194) and `staging/tu_00327170.c`,
 `staging/tu_0016B1C0.c`, `staging/tu_001652F0.c` (196) while you work, and later a
