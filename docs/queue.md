@@ -28,6 +28,9 @@ report when four batches have reported; 205 when 203, 204 and 206 have reported;
 rounds or batches for the sitting, write it here at the start (8 batches = 201–208;
 12 batches = add item 210, write its promotion as 209 and one more pair from the
 backlog as the harness reports come in, `docs/playbook.md` §3).
+**This sitting (the user, 2026-12-13, a new chat): "only do 2 checkpoints or rounds …
+something like 8 batches", then stop and wrap up — the sitting is batches 201–208;
+after the last one the main session stops by itself with the full handoff.**
 Next free batch number: **209** (real build; 210 is written below, then **211**).
 
 ---
