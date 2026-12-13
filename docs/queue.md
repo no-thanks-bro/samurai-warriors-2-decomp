@@ -327,7 +327,7 @@ Notes → `docs/notes/batch198.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 198 "<what>" staging/tu_001BF8E0.c`
 (add `staging/nonmatching/tu_001BF8E0` if the group has parked files).
 
-### [ ] 200 | harness-only | study: the order of two loads after a loop / a load kept after a store (tu_00329680's six)
+### [x] 200 | harness-only | study: the order of two loads after a loop / a load kept after a store (tu_00329680's six)
 
 Needs nothing (the unit is in the build since batch 191). A study as
 `docs/agent_brief.md` describes: scratch in `scratch_loadorder/`, about 25 harness
