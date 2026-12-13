@@ -123,6 +123,7 @@ extern u8 D_00398340[];             /* .rodata 3 level thresholds (func_00319710
 extern u8 D_00398348[];             /* .rodata 4 level thresholds (func_00319710) */
 extern u8 D_00398350[];             /* .rodata 2 level thresholds (func_00319710) */
 extern int D_00398890[];            /* .rodata texture ids by id / 10 (func_0031B090) */
+extern int D_003986C0[][2];         /* .rodata the digits' texel corners (u, v) (func_0031AA60) */
 extern int D_00398820[13][2];       /* .rodata the texel corners (u, v) of the special plates'
                                        texts (func_0031D430) */
 extern u8 D_0039C298[4];            /* .sdata colour bytes; sized: gp-relative here (tu_002C2160.c,
@@ -146,6 +147,7 @@ void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d,
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+double func_00137068(double x, double y);  /* gcclib_00137068: pow */
 /* tu_00315070 (asm; the rows before this file in the file map) */
 void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);
 void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);
@@ -158,7 +160,7 @@ static void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, in
                    int b1);
 void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f);
 void func_003183B0(int x, int y, int z, int a, int k, int t);
-void func_0031AA60(int a, int x, int y, int z, int alpha, int k);
+void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);
 static void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s);
 void func_0031B3D0(int x, int y, int z, int a, int b, int k, int id, u8 lv, int f, f32 s);
 void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);
@@ -932,11 +934,12 @@ void func_0031A8D0(int x, int y, int a, int k, int i, int t)
     D_0047C0B0[0] = 5;
 }
 
+/* func_0031AA60: NON-MATCHING (97.6%: registers), best attempt in nonmatching/tu_00315390/func_0031AA60.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031AA60);
 
 /* the round title panel: func_0031AA60 with the round number */
 //@ func_0031B040 0x31B040
-void func_0031B040(int x, int y, int z, int a, int k)
+void func_0031B040(int x, int y, int z, u8 a, int k)
 {
     func_0031AA60(D_004E2FA8[0] + 1, x, y, z, a, k);
 }

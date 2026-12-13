@@ -5739,6 +5739,25 @@ docs/notes/batch194.md)**
   return (v & 0x80) == 0; }` with `(t315_on(v) == 1) ? 0x80 : 0x4A` gives the materialised
   `bnez; b; daddu v1, zero; andi 0x80; xor zero; sltiu 1` then `li 1; bne` (StatePreBattle.c's
   spb_on); a plain `&&` folds into branches.
+- (batch 197, the level-gauge pages func_00319220 / func_00319710, twins of tu_002C2160.c's
+  func_002CAA70 / func_002CAFD0) *`addu a3, v1(y + row.y), v0(row.dy)` where in-place C gives
+  `addu a3, v0, v1`*: `y + D[11].y + D[11].dy` in place (and every reordering / parenthesising,
+  `1 *`, casts) puts the dy load first; the same sum through an inline with the row as a
+  parameter, `static inline int t315_gy(int y, int r) { return y + D[r].y + D[r].dy; }`, gives
+  the original's operand order (an inline taking a row pointer does not).
+- *`cx2 = cx + 0x16` in the higher register*: reuse an earlier variable (`cy = cx + 0x16;`, a
+  later web) instead of a dedicated `cx2` - the later web is numbered last and gets the lower
+  register (func_00319220).
+- *Two spilled row y's in swapped stack slots* (`sw 0xD0` / `0xE0`): declare the one in the higher
+  slot first (`int cy2;` above `int i, cx, cy`; func_00319710).
+- *Double arithmetic*: `(u8)(a / pow(10.0, i - 1))` and `a % (int)pow(10.0, i - 1)` compile to
+  `jal litodp` / `pow` / `dpdiv` / `dptoul` / `dptoli` - MWCC's own runtime names, now in
+  `config/symbol_addrs.txt` (0x1256F8 / 0x125448 / 0x1258D8 / 0x1257B0; like `__fixunssfdi`).
+  `pow` itself is the stub func_00137068 (declare `double func_00137068(double, double);`).
+  `tools/od.sh` on a two-line test shows which helper a form calls (func_0031AA60, parked 97.6%).
+- *A u8 byte sign-extended before a GS field shift* (`lbu; daddu; dsll32; dsra32; dsll 24` for
+  the RGBAQ alpha): the original converts to int first - `SCE_GS_SET_RGBAQ(..., (int)alpha, ...)`
+  (plain `alpha` gives `lbu; dsll 24`, `(u32)alpha` is worse) (func_0031AA60).
 
 **tu_001BF8E0 (the battle's unit / entry pool) promoted (batch 197; its idioms from batch 198,
 docs/notes/batch198.md)**

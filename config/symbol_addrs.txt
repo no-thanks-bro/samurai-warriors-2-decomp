@@ -19,6 +19,15 @@ CpuConfig = 0x1282F0; // type:func
 // to 0x124A58 (im_manager.c func_002254F0, batch 18); the C object needs this name to link.
 __fixunssfdi = 0x124A58; // type:func
 
+// MWCC's double runtime (libc_00124B80, GCC code), were func_001256F8 / 0x125448 / 0x1258D8 /
+// 0x1257B0: MWCC emits "jal litodp" (int -> double), "jal dpdiv", "jal dptoul" (double ->
+// unsigned, a u8 result) and "jal dptoli" (double -> int) by itself for double arithmetic
+// (tu_00315390.c func_0031AA60, batch 197); the C object needs these names to link.
+litodp = 0x1256F8; // type:func
+dpdiv = 0x125448; // type:func
+dptoul = 0x1258D8; // type:func
+dptoli = 0x1257B0; // type:func
+
 // libcdvd: separate function that splat folded into func_00119310 (docs/segments.md).
 func_001193E0 = 0x1193E0; // type:func
 
