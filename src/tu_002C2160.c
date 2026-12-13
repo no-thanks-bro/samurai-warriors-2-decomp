@@ -43,7 +43,7 @@ typedef struct {
     u8 pad10[8];
 } T2C2Blink;        /* 0x18 */
 
-/* the number roll-up of func_003149C0 (tu_00313FD0): value f0 -> f4 in fC steps */
+/* the number roll-up of func_003149C0 (tu_00310490): value f0 -> f4 in fC steps */
 typedef struct {
     int f0;         /* 0x00 */
     int f4;         /* 0x04 */
@@ -490,7 +490,7 @@ void func_002C2810(CpBuf *pk, int page, int c, int k)
 /* func_002C2AA0: NON-MATCHING (96.1% (registers)), best attempt in nonmatching/tu_002C2160/func_002C2AA0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C2AA0);
 
-/* a number v at x with its two end caps (tu_00313FD0's digit draws; w = the digit width) */
+/* a number v at x with its two end caps (tu_00310490's digit draws; w = the digit width) */
 //@ func_002C2E40 0x2c2e40
 static void func_002C2E40(int v, int a, int x, int y, int z, int w, int h, int c, int b)
 {

@@ -40,6 +40,7 @@
 #include "vu0.h"            /* func_0022FB10 (batch 89) */
 #include "tu_001D5740.h"    /* func_001D83F0 (batch 117; was in types.h) */
 #include "tu_00204B00.h"     /* func_00205D80 / 0x205DC0 (batch 167; was in types.h) */
+#include "tu_00310490.h"    /* func_00311E40 (T310Pl *; batch 213) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
    stg_cur(): include/types.h */
@@ -205,7 +206,6 @@ void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
 /* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
    SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
-void func_00311E40(SpbPl *p, int chara);
 void func_001A4800(int p, int item);        /* tu_001A1EB0 (asm) */
 /* func_0034C150 (tu_0034B300, asm; func_0022FB10): types.h (batch 157) */
 void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) */
@@ -975,7 +975,7 @@ static void func_00232060(int p)
         } else if (trig & 0x40) {
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             func_00231C50(p, D_00598C73[0]);
-            func_00311E40(&SPBV->pl[p], g->chara);
+            func_00311E40((T310Pl *)&SPBV->pl[p], g->chara);
             func_002CDBF0(0xC);
             D_00598C73[0] = 0xFF;
         } else if (trig & 0x20) {
@@ -1234,10 +1234,10 @@ static void func_00233A60(void)
     D_00598C80[0] = 0;
     D_00598C84[0] = 0;
     D_005F3BB0.fB8 = 0;
-    func_00311E40(&D_00598B1C[0], D_004E2DF0[0]);
+    func_00311E40((T310Pl *)&D_00598B1C[0], D_004E2DF0[0]);
     func_00311F70(D_00598C68);
     if (D_004E2F70[0] & 2) {
-        func_00311E40(&D_00598B1C[1], D_004E2E38[0]);
+        func_00311E40((T310Pl *)&D_00598B1C[1], D_004E2E38[0]);
     }
     func_00102FD0(0);
     D_00598B10[0] = func_001026A0(1, 0x29, 0, 1, 0, 0, "StatePreBattle.c", 0x6A8);

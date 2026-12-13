@@ -202,7 +202,7 @@ int func_0022DAF0(void)
                     SpoAEnt *e = &a->e[W.f846];
                     SPOGS->chara[SPOGS->pl[W.p].chara].r[W.f848] = e->it;
                     spo_seen(e->it.id);
-                    func_00311E40(&W.pl[W.p], SPOGS->pl[W.p].chara);
+                    func_00311E40((T310Pl *)&W.pl[W.p], SPOGS->pl[W.p].chara);
                     func_002C2160(6);
                     W.f00 = 2;
                     D_005C50D0[0] = W.f847;
@@ -230,7 +230,7 @@ int func_0022DAF0(void)
                     SpoAEnt *e = &a->e[W.f846];
                     SPOGS->chara[SPOGS->pl[W.p].chara].r[W.f848] = e->it;
                     spo_seen(e->it.id);
-                    func_00311E40(&W.pl[W.p], SPOGS->pl[W.p].chara);
+                    func_00311E40((T310Pl *)&W.pl[W.p], SPOGS->pl[W.p].chara);
                     func_002C2160(6);
                     W.f00 = 2;
                     D_005C50D0[0] = W.f847;
@@ -302,7 +302,7 @@ int func_0022DAF0(void)
                         SpoAEnt *e = &a->e[W.f846];
                         SPOGS->chara[SPOGS->pl[W.p].chara].r[pl->n] = e->it;
                         spo_seen(e->it.id);
-                        func_00311E40(&W.pl[W.p], SPOGS->pl[W.p].chara);
+                        func_00311E40((T310Pl *)&W.pl[W.p], SPOGS->pl[W.p].chara);
                         W.f848 = pl->n - 1;
                         W.f847 = SPO_MIN(pl->n - 1, 3);
                         D_005C50D0[0] = SPO_MIN(pl->n - 1, 3);

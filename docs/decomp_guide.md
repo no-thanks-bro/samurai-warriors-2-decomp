@@ -320,6 +320,7 @@ Shared declarations go to `include/`:
 | `include/tu_001AABA0.h` | (batch 184, new; tu_001AABA0.c, font.c and tu_002F9D10.c include it) the fourteen button-icon draws `void func_001AADB0 ... func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h)` (font.c dropped its block of 14, tu_002F9D10.c its func_001AB080). **`u32 w, h`**: font.c's func_001463B0 passes int members and loads them first only with u32 parameters (an `int` header gave 46.5%, a u32 FontCtx breaks three other font.c functions); the two one-body draws copy them into `int` locals for their signed division (same code). The twelve fillers are static in the unit |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 | `include/tu_002C2160.h` | (batch 189, new; tu_002C2160.c, StatePostBattle.c and tu_0023C8C0.c include it) the post-battle page functions with one shared type: `func_002C2810(struct CpBuf *pk, int page, int c, int k)` (StatePostBattle.c had `u8 c`: the same code), `func_002C9D70(void)`, `func_002CC990(void)`. StatePostBattle.c keeps its own declarations of the page functions that take its work-block records (`SpoC` / `SpoD` / `SpoE` / `SpoGet`, the unit's `T2C2C` ... views). func_0031B090 (asm) stays local per caller (u8 / int `lv` differ: one declaration broke ScenePreBattle.c and tu_002ED2E0.c) |
+| `include/tu_00310490.h` | (batch 213, new; tu_00310490.c, StatePostBattle.c, StatePreBattle.c, StateShop.c include it) `typedef struct T310Pl T310Pl` (a player's item list, 0x9A; the layout stays in tu_00310490.c) and **`void func_00311E40(T310Pl *p, int ch)`** (the three callers had local copies with their own byte views SpoPl / SpbPl / ShopPl; they cast `(T310Pl *)&...` at the call - same code, every unit and parked score unchanged) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -479,6 +480,7 @@ are the same (both are `lui`/`addiu` of the address).
   For literals inside a range, make every user C and let the C object emit them (saveload:
   "%s\n%s" was shared with two asm functions; decompiling both solved it; SceneTitle, batch 58:
   the two strings of func_0029FB00 blocked func_0029DB30's jump table until 0x29FB00 was C).
+  **Short strings spaced 8 apart (batch 213, tu_00310490):** define each as an 8-byte const array at its place in the source order, `const char D_00398650[8] = "'";` - MWCC gives it an 8-aligned `.rodata` section (not `.sdata`; the global name stays), where a 1-4 byte literal gets a 4-aligned one. A const word table can be defined with its values the same way (`const T313Glyph D_003985F0[6] = {...};`, 16-aligned). MWCC refuses a `const char[8]` for a `char *` parameter ("illegal implicit conversion"): cast `(char *)D_X` at the call (same code). That made tu_00310490's `.rodata` one range across a glyph table and four strings (sha1 OK at the first build).
 - A literal that the original shares between a C function and an asm function of the
   same unit (MWCC pools equal strings per file) would be emitted twice: use the extern.
 
@@ -6048,6 +6050,26 @@ Mov got its f32 `f68` (0x248).
 - *A parked file's header score is its first "best N%"* (`tools/check_parked.sh`): write the
   score against the unit first; a draft's score from another context after it, without "best"
   (func_003283A0's 94.4% was an older draft's and looked like a fall).
+
+**tu_00310490: the rows 0x310490-0x313FD0 join tu_00313FD0's unit (batch 213;
+docs/notes/batch213.md)** - the merge alone first (one `units.csv` row renamed and widened, the
+file map's `.text` / `.rodata` rows joined, `src/tu_00313FD0.c` renamed by `git mv`, 27
+`INCLUDE_ASM` lines; sha1 OK, the same progress), then batch 212's 27 staging functions pasted in
+front of the old ones: 76 of 78 C, sha1 OK at the first build.
+- *One `.rodata` column across tables and strings*: the merged unit's C emits 0x398410-0x3986B0:
+  ten jump tables, the glyph table D_003985F0 and four 1-4 byte strings (defined in C between
+  the front's last function and func_00313FD0, see section 5 "Short strings spaced 8 apart"),
+  func_00315240's jump table. Data sections keep source order, so a definition placed between
+  two functions lands between their tables.
+- *An `.sdata` column of one initialiser template* (func_003126C0's `T310Col col = {{0x80, 0x80,
+  0x80}, a};`, 0x39C294-0x39C298) next to `.sdata` items that stay asm (D_0039C290 before it,
+  D_0039C298 after it): built at the first try.
+- *`tools/static_scan.py` counts a staging file's calls*: delete the promoted staging file
+  before the scan (with it 0 candidates, without it 4; func_003108B0 / 0x311390 / 0x312720 are
+  static now, func_00312030 stays global - batch 212: static gives func_00312670 84.2%).
+- *A shared declaration for callers with their own views of one record*: an incomplete
+  `typedef struct T310Pl T310Pl;` in the owner's header and `(T310Pl *)&W.pl[0]` at the
+  callers' calls (func_00311E40; the tu_00197AB0.h pattern) - no code change in any unit.
 
 ## 7. VU0 functions: `include/vu0.h`
 

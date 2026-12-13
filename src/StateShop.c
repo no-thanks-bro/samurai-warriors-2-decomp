@@ -51,6 +51,7 @@
 #include "sc_ctrl.h"       /* func_00183090 (batch 71) */
 #include "SceneCharaSel.h"  /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680 (batch 73) */
 #include "tu_002ED2E0.h"    /* the shop's screens func_002ED2E0 .. func_002F3540 (batch 171) */
+#include "tu_00310490.h"    /* func_00311E40 (T310Pl *; batch 213) */
 
 /* ---- types ---- */
 
@@ -292,7 +293,6 @@ extern u8 D_004E18C6[];         /* .bss: 1 = mark every new item (func_002E2980;
    func_0031DD50: BriefingCmnParts.h) */
 void func_001A2830(ShopRec19 *r);
 /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680: SceneCharaSel.h (batch 73) */
-void func_00311E40(ShopPl *p, int chara);
 /* the shop's screens func_002ED2E0 .. func_002F3540: tu_002ED2E0.h (batch 171; its record
    types are incomplete tags there, the calls cast ShopItem / ShopEnt / ShopRec) */
 /* (batch 71) func_002E3A40's callees (asm): tu_001B5390, tu_0030B0B0 (the list cursor; m is
@@ -1234,7 +1234,7 @@ static void func_002E03D0(int p, u8 k) {
     tmp = *r;
     func_001A2830(&tmp);
     *r = tmp;
-    func_00311E40(&D.pl[p], c);
+    func_00311E40((T310Pl *)&D.pl[p], c);
     func_002DFD20(p);
 }
 
@@ -2437,9 +2437,9 @@ static void func_002E5200(void) {
     D.f7CC = 0;
     func_00311EE0(D.a620);
     func_00311F70(D.a62C);
-    func_00311E40(&D.pl[0], GS->pl[0].chara);
+    func_00311E40((T310Pl *)&D.pl[0], GS->pl[0].chara);
     if (D_004E2F70[0] & 2) {
-        func_00311E40(&D.pl[1], GS->pl[1].chara);
+        func_00311E40((T310Pl *)&D.pl[1], GS->pl[1].chara);
     }
     func_002DFD20(0);
     func_002DFEB0(0);
@@ -2714,7 +2714,7 @@ void func_002E60D0(int p) {
     D.f7C8 = 0;
     func_00311EE0(D.a620);
     func_00311F70(D.a62C);
-    func_00311E40(&D.pl[p], GS->pl[p].chara);
+    func_00311E40((T310Pl *)&D.pl[p], GS->pl[p].chara);
     func_002DEA60(p);
     func_002DF380(p);
     if (p == 0) {

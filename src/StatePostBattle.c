@@ -32,6 +32,7 @@
 #include "saveload.h"       /* func_00323100 */
 #include "StateShop.h"      /* func_002E60D0 */
 #include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 (batch 189) */
+#include "tu_00310490.h"    /* func_00311E40 (T310Pl *; batch 213) */
 
 /* ---- types ---- */
 
@@ -300,7 +301,6 @@ void func_002C9C80(void *a, void *b, SpoGet *e, u8 n);
 void func_002C7350(void *a, void *b, void *c, int p, SpoD *d);
 void func_002C69E0(void *a, void *b, void *c, int p, SpoD *d);
 void func_001A3880(void);
-void func_00311E40(SpoPl *p, int chara);    /* (StateShop.c ShopPl *, StatePreBattle.c SpbPl *) */
 
 /* this unit, defined later or still asm */
 int func_0022BD20(int p);
@@ -952,7 +952,7 @@ static void func_0022D460(void)
         break;
     }
     func_0022BC20(0);
-    func_00311E40(&W.pl[0], D_004E2DF0[0]);
+    func_00311E40((T310Pl *)&W.pl[0], D_004E2DF0[0]);
     if (D_004E2E80[0] < 0x36) {
         func_0022B7D0(0);
         if (W.d[0].f64 != 0) {
@@ -972,7 +972,7 @@ static void func_0022D460(void)
     }
     if (D_004E2F70[0] & 2) {
         func_0022BC20(1);
-        func_00311E40(&W.pl[1], D_004E2E38[0]);
+        func_00311E40((T310Pl *)&W.pl[1], D_004E2E38[0]);
         if (D_004E2E88[0] < 0x36) {
             func_0022B7D0(1);
             if (W.d[1].f64 != 0) {
