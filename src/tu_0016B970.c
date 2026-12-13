@@ -1,4 +1,4 @@
-/* tu_0016B970: staging file (batch 210), written from scratch. The file map's row
+/* tu_0016B970: written from scratch in batch 210 (staging), promoted in batch 211. The file map's row
    0x16B970-0x16BB80 (3 functions); its own .bss D_0047C0E0 (0x47C0E0-0x47CFE0, the map's
    row); boundary: docs/notes/batch210.md, "Unit boundary: tu_0016B970".
 

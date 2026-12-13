@@ -1,5 +1,5 @@
-/* tu_0016B6D0: staging file (batch 210), written from scratch. The file map's row
-   0x16B6D0-0x16B970 (2 functions, no data of its own); boundary: docs/notes/batch210.md,
+/* tu_0016B6D0: written from scratch in batch 210 (staging), promoted in batch 211. The file
+   map's row 0x16B6D0-0x16B970 (2 functions, no data of its own); boundary: docs/notes/batch210.md,
    "Unit boundary: tu_0016B6D0" (most likely the tail of tu_0016B1C0.c: the same musou
    gauge record in the same unfolded view, the same clamp).
 
@@ -7,7 +7,8 @@
    record D_004E5BE0.e[o->f178]) and the gauge's frame step (func_0016B830, called by
    tu_001652F0's func_00165DC0): a running musou attack spends one point a frame and ends
    when the gauge is empty. The types are tu_0016B1C0.c's, with the same names and the
-   same definitions (a merge drops these copies). */
+   same definitions (a merge drops these copies; batch 211 kept the unit separate - the
+   hint is weak and no function needs the merge). */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, D_004E5BE0, D_0039C4A8 */
@@ -38,8 +39,6 @@ typedef struct {
 /* the unfolded view of tu_00167600.c's T167E */
 #define T16BE(p) ((T16BObj *)&D_004E5BE0.e[(p)->f178])
 
-/* Mov's f32 at 0x68 (Chara + 0x248; types.h has it as pad68 - a name at the promotion) */
-#define T16B_M68(o) (((f32 *)&(o)->m)[0x68 / 4])
 
 /* ---- functions of other units ---- */
 
@@ -61,7 +60,7 @@ static inline u32 t16b_atk28(Chara *o, u32 m) {
 /* n points off o's musou gauge: 0 when the gauge cannot be spent (o's flag 0x19C bit 7, an
    attack with flag 0x200, the global pause D_0039C4A8), else 1 when it ran empty */
 //@ func_0016B6D0 0x16B6D0
-int func_0016B6D0(Chara *o, int n)
+static int func_0016B6D0(Chara *o, int n)
 {
     T16BE80 *s;
     s16 v;
@@ -107,7 +106,7 @@ void func_0016B830(Chara *o)
             func_00152230(o);
         }
     } else {
-        if (func_0016B6D0(o, 1) && func_00278360(o, T16B_M68(o))) {
+        if (func_0016B6D0(o, 1) && func_00278360(o, o->m.f68)) {
             func_00152230(o);
         }
     }

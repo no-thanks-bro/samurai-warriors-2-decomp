@@ -48,3 +48,28 @@
   func_001C0380 93.1%, func_001C2770 99.1%) - the merge matched no parked function.
 - `staging/tu_001C3350.c` deleted; src/tu_00245B90.c's comment on D_004FC4E8 names the new
   owner.
+- Commit f0d9f3c: progress 57.395% (3515 functions, 120 C units).
+
+## Part 2: tu_0016B6D0 and tu_0016B970 promoted
+
+- `config/units.csv`: `tu_0016B6D0,c,0x16B6D0-0x16B970,,,` and `tu_0016B970,c,0x16B970-0x16BB80,,,`
+  right after tu_0016B1C0's row (the file map's rows as they were; no data columns - neither
+  unit emits data, tu_0016B970's `.bss` D_0047C0E0 stays extern).
+- configure's skeletons, then `tools/promote.py tu_0016B6D0` / `tu_0016B970` (2 C + 3 C, nothing
+  parked, the function order equal to the skeleton's). `mwcc_try.py --data`: 2 / 2 and 3 / 3
+  MATCH, no data lines. ninja sha1 OK at the first build.
+- **types.h Mov: `u8 pad68[4]` -> `f32 f68`** (0x248; nobody used pad68): tu_0016B6D0's macro
+  T16B_M68 dropped, func_0016B830 passes `o->m.f68`. Full rebuild sha1 OK,
+  `tools/harness_all.py` 122 units, 0 bad; `tools/check_parked.sh` 196 files, 196 OK, every
+  score equal to its header except the known func_003283A0 (93.3%, header 94.4% - part 3).
+- Linkage: `tools/static_scan.py -v` - tu_0016B970: all three EXT (tu_00151020 / tu_0024DFE0);
+  tu_0016B6D0: func_0016B830 EXT (tu_001652F0), **func_0016B6D0 static** (its only caller is
+  func_0016B830, no table word) - the unit still 2 / 2 MATCH with it (batch 210's worry that
+  MWCC would inline it did not come true: the body is 86 instructions).
+- The units' types stay unit-private: tu_0016B6D0.c's T16BE80 / T16BSub / T16BObj / T16BE are
+  copies of tu_0016B1C0.c's (same names, same layout), tu_0016B970.c's T16B9Pose is
+  tu_00151020.c's Pose40 (a header for the 0x40 pose record would remove the second type;
+  not done here, both units still use their own name).
+- Staging files `staging/tu_0016B6D0.c` / `staging/tu_0016B970.c` deleted.
+- Guide §6: one block for batch 210's idioms and this batch's join (the seam casts), the
+  headers table's types.h row names Mov.f68.
