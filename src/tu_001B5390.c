@@ -106,15 +106,18 @@ typedef struct {
     u8 f0;
     u8 f1;
     u8 pad2[0x5C0 - 2]; /* 0x000 four cmnparts objects (CpObj, 0x170 each) */
-    s16 f5C0;           /* 0x5C0 */
-    s16 f5C2;
-    s16 f5C4;
-    s16 f5C6;
+    u16 f5C0;           /* 0x5C0 (u16: func_001BE520 loads them with lhu) */
+    u16 f5C2;
+    u16 f5C4;
+    u16 f5C6;
     u16 f5C8;           /* 0x5C8 */
     u16 f5CA;
     u8 f5CC;            /* 0x5CC side (0 = left) */
     u8 pad5CD[3];
 } T1B5Sub4;             /* 0x5D0 */
+
+/* cmnparts object k (0 / 2: the two portraits) of slot 4's sub-record, frame buffer SPR 0x150 */
+#define T1B5_OBJ(s, k) ((void *)((u8 *)(s) + SPR(int, 0x150) * 0x170 + (k) * 0x170))
 
 /* a window slot (types.h's Ent128 is a view of it) */
 typedef struct {
@@ -231,6 +234,18 @@ int func_001474C0(u8 *s);                       /* font.c: number of lines */
 int func_00244330(void);                        /* SeManager (asm) */
 void func_001A9A20(T1B5Pk2 *p, int x, int y, int z, int w, int h, int col);   /* tu_001A9210 */
 void func_001AA7E0(T1B5Quad *q, int x, int y, int z, int w, int h, int a);  /* tu_001A9210 */
+void func_001A9DE0(u64 *p, int x, int y, int z, int w, int h, int a, int f);  /* tu_001A9210 */
+void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g); /* tu_001A9210 */
+int func_0019CEC0(int a, int b, f32 sc);        /* the width of a name (SceneTitle.c) */
+/* cmnparts.c (cmnparts.h has them with CpObj *, u16 c, and func_001AFF60's two f32 scales
+   last: the scales sit after alpha here - only their place in the list sets the scheduling
+   of the argument set-up in func_001BE520, the registers are the same) */
+int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
+                  u32 *out);
+void func_001AF1F0(void *o, int c, int sel);
+void func_001AF330(void *o, int x, int y, int z, int w, int h, int a, int f, int g);
+void func_001AF920(void *o);
+void func_001AF930(void *o, int a);
 
 /* ---- this unit ---- */
 
@@ -260,6 +275,7 @@ static void func_001BABD0(T1B5Ent *e, int i);
 static void func_001BAF20(T1B5Ent *e, int i);
 static void func_001BB4A0(T1B5Ent *e, int i);
 void func_001BBBA0(T1B5Ent *e, int i);
+void func_001BDA90(void *c, void *s);           /* font callback */
 void func_001BE520(T1B5Ent *e, int i);
 void func_001BEED0(char *s, int x, int y, int k);
 void func_001BEF60(char *s, int *w, int *h);
@@ -1240,7 +1256,175 @@ INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BBBA0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BDA90);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BE520);
+/* slot 4's side box (func_001BEFC0 case 4): the two names of the sub-record (f5C2 / f5C0 on the
+   left at x 74, f5C6 / f5C4 right-aligned to 438; func_001AFF60 glyph quads c / e, the unused
+   ones hidden) on a bar (func_001AA340, a / b) as wide as the name + 0x36, the swelling frame
+   (func_001A9DE0, f: st 1 grows over 10 frames, st 8 shrinks over 5; from the right edge when
+   f5CC is set), the packet, the two portraits (the cmnparts objects of the sub-record, glyph
+   f5C8 / f5CA, bit 15 = none) and in st 2 / 7 / 4 the text with func_001BDA90 as the font
+   callback. Batch 207, first draft 73.9%; four forms decided it: the hide loops with their own
+   counter from n and a quad pointer (`q = &pk->c[k]`, 88.1% -> 96.3%); the second x through a
+   u32 local (`uw = func_0019CEC0(..); p.x = 438.0f - uw`, the constant loaded before the
+   conversion); func_001AFF60 declared with the two f32 scales after alpha (the prototype above;
+   their place only moves the scheduling of the argument set-up, 98.2%); and the font
+   state saved in the order col, the four colours, mode, B8 = 5 (a 1260-order sweep). */
+//@ func_001BE520 0x1be520
+void func_001BE520(T1B5Ent *e, int i) {
+    T1B5Sub4 *s;
+    T1B5Pk4 *pk;
+    QVec p;
+    u32 w;
+    int n;
+    int t;
+    int k;
+    void *o;
+    T1B5Quad *q;
+    u32 uw;
+    s = NULL;
+    switch (i) {
+    case 3:
+        s = (T1B5Sub4 *)&W.s3;
+        break;
+    case 2:
+        s = (T1B5Sub4 *)&W.s2;
+        break;
+    case 4:
+        s = &W.s4;
+        break;
+    }
+    pk = NULL;
+    switch (i) {
+    case 0:
+    case 1:
+        pk = (T1B5Pk4 *)&W.a[SPR(int, 0x150)];
+        break;
+    case 3:
+        pk = (T1B5Pk4 *)&W.b[SPR(int, 0x150)];
+        break;
+    case 2:
+        pk = (T1B5Pk4 *)&W.c[SPR(int, 0x150)];
+        break;
+    case 4:
+        pk = &W.d[SPR(int, 0x150)];
+        break;
+    }
+    p.z = 0.0f;
+    p.w = 0.0f;
+    if (!(s->f5C8 & 0x8000)) {
+        p.x = 74.0f;
+        if (D_004E5BD8[0] == 1) {
+            p.y = 172.0f;
+        } else {
+            p.y = 238.0f;
+        }
+        n = func_001AFF60(pk->c[0].hdr, s->f5C2, s->f5C0, &p.x, 5, 0x80, 16.0f, 16.0f, 1, &w);
+        for (k = n; k < 2; k++) {
+            q = &pk->c[k];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+        w += 0x36;
+        if (D_004E5BD8[0] == 1) {
+            func_001AA340(pk->a[0].hdr, 0x32, 0xAA, 0, w, 0x18, 0x80, 1, 0);
+        } else {
+            func_001AA340(pk->a[0].hdr, 0x32, 0xEC, 0, w, 0x18, 0x80, 1, 0);
+        }
+    } else {
+        pk->a[0].xyz0 = 0;
+        pk->a[0].xyz1 = 0;
+        pk->a[1].xyz0 = 0;
+        pk->a[1].xyz1 = 0;
+        pk->c[0].xyz0 = 0;
+        pk->c[0].xyz1 = 0;
+        pk->c[1].xyz0 = 0;
+        pk->c[1].xyz1 = 0;
+    }
+    if (!(s->f5CA & 0x8000)) {
+        uw = func_0019CEC0(s->f5C6, s->f5C4, 16.0f);
+        p.x = 438.0f - uw;
+        if (D_004E5BD8[0] == 1) {
+            p.y = 172.0f;
+        } else {
+            p.y = 238.0f;
+        }
+        n = func_001AFF60(pk->e[0].hdr, s->f5C6, s->f5C4, &p.x, 5, 0x80, 16.0f, 16.0f, 1, &w);
+        for (k = n; k < 2; k++) {
+            q = &pk->e[k];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+        w += 0x36;
+        if (D_004E5BD8[0] == 1) {
+            func_001AA340(pk->b[0].hdr, 0x1CE - w, 0xAA, 0, w, 0x18, 0x80, 0, 0);
+        } else {
+            func_001AA340(pk->b[0].hdr, 0x1CE - w, 0xEC, 0, w, 0x18, 0x80, 0, 0);
+        }
+    } else {
+        pk->b[0].xyz0 = 0;
+        pk->b[0].xyz1 = 0;
+        pk->b[1].xyz0 = 0;
+        pk->b[1].xyz1 = 0;
+        pk->e[0].xyz0 = 0;
+        pk->e[0].xyz1 = 0;
+        pk->e[1].xyz0 = 0;
+        pk->e[1].xyz1 = 0;
+    }
+    if (e->st == 1) {
+        t = e->w * (10 - e->time) / 10;
+    } else if (e->st == 8) {
+        t = e->w * e->time / 5;
+    } else {
+        t = e->w;
+    }
+    if (s->f5CC == 0) {
+        func_001A9DE0(pk->f[0].hdr, e->x, e->y, e->z, t, e->h, 0x80, 1);
+    } else {
+        func_001A9DE0(pk->f[0].hdr, e->x + (e->w - t), e->y, e->z, t, e->h, 0x80, 0);
+    }
+    func_00105040(pk, 0x370, e->pri);
+    o = T1B5_OBJ(s, 0);
+    if (!(s->f5C8 & 0x8000)) {
+        func_001AF1F0(o, s->f5C8 & ~0x8000, 1);
+        if (D_004E5BD8[0] == 1) {
+            func_001AF330(o, 0xC, 0xA4, 0, 0x32, 0x39, 0x80, 0, 1);
+        } else {
+            func_001AF330(o, 0xC, 0xE6, 0, 0x32, 0x39, 0x80, 0, 1);
+        }
+        func_001AF930(o, e->pri);
+    } else {
+        func_001AF920(o);
+    }
+    o = T1B5_OBJ(s, 2);
+    if (!(s->f5CA & 0x8000)) {
+        func_001AF1F0(o, s->f5CA & ~0x8000, 1);
+        if (D_004E5BD8[0] == 1) {
+            func_001AF330(o, 0x1C2, 0xA4, 0, 0x32, 0x39, 0x80, 1, 1);
+        } else {
+            func_001AF330(o, 0x1C2, 0xE6, 0, 0x32, 0x39, 0x80, 1, 1);
+        }
+        func_001AF930(o, e->pri);
+    } else {
+        func_001AF920(o);
+    }
+    if (e->st == 2 || e->st == 7 || e->st == 4) {
+        int mode;
+        int col;
+        D_0047C0A0[0] = (void *)func_001BDA90;
+        col = D_0047C0A4[0];
+        D_0047C0A4[0] = e->col;
+        D_0047C0A8[0] = e->col;
+        D_0047C0AC[0] = e->col;
+        D_0047C0B0[0] = e->col;
+        mode = D_0047C0B8[0];
+        D_0047C0B8[0] = 5;
+        func_00146630(e->text, e->x + e->ml, e->y + e->mt, e->pri, (int *)e);
+        D_0047C0B8[0] = mode;
+        D_0047C0A4[0] = col;
+        D_0047C0A8[0] = col;
+        D_0047C0AC[0] = col;
+        D_0047C0B0[0] = col;
+    }
+}
 
 //@ func_001BEED0 0x1beed0
 void func_001BEED0(char *s, int x, int y, int k) {

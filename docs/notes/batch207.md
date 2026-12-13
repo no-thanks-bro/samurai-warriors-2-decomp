@@ -12,6 +12,9 @@
   whole object; pointer stores and member loads keep their order; a `volatile T *p` parameter
   for "every read fresh"; the unit-.bss-as-one-struct rule now covers .sbss bytes and a .bss
   tail).
+- Part 2 (the large functions): func_001BE520 (tu_001B5390, 0x9B0) MATCH; func_002CBBD0
+  (tu_002C2160, 0xC40) PARKED 94.9%; func_002C5FC0 and func_00166280 skipped (the third
+  sibling of a pair that fails the same way - see below).
 
 ## Part 1: the fix files (study 208, `docs/notes/batch208.md` §6)
 
@@ -28,3 +31,51 @@ The rename of tu_00327170 was done with a small script (comments and strings ski
 `\bD_0039C7D[0-5]\b` -> `T327_SB.<member>` on the code after the struct). Parked scores of
 tu_00327170 after the rename: func_00327EA0 98.4%, func_003283A0 93.3%, func_00329370 96.9%
 (all unchanged).
+
+## Part 2: the large functions
+
+| unit | function | size | result | runs | notes |
+|---|---|---|---|---|---|
+| tu_002C2160 | func_002C5FC0 | 0x8E0 | skipped | 0 | its icon loops have the t2 = 0x80 / `addiu a2, x, -2` residual of the parked siblings func_002C7350 (99.0%) and func_002C69E0 (98.7%); the brief's "third sibling" rule; study 216 targets that class. It is also the only caller of func_002CBBD0 |
+| tu_002C2160 | func_002CBBD0 | 0xC40 | PARKED 94.9% | ~10 | see below |
+| tu_001652F0 | func_00166280 | 0x9C0 VU0 | skipped | 0 | its key-curve loop and motion lookup are the code of the parked func_00166C40 (77.8%) and func_00166FC0 (72.4%), both failing on the same curve registers (prev f2 / u2 f3); it also has a jump table at .rodata 0x376ED0 next to func_00166FC0's |
+| tu_001B5390 | func_001BE520 | 0x9B0 | MATCH, 36/36 | 13 (one of them a 1260-version sweep) | see below |
+
+### func_002CBBD0 (parked 94.9%)
+
+The digit counters of the result screen (0xC40). The header of
+`nonmatching/tu_002C2160/func_002CBBD0.c` lists the forms. What helped: `d[3]` at 0x8C written
+`d[n - 1]` (n a u8 from 1); the loops over the lerp records through a cast view whose two record
+groups are their own member arrays (`T2C2Dig`: `d23[3]` and `d26[3]` after a 0x1FC pad, macro
+`T2C2_LP(b, i)`), 84.7% -> 94.9% - guide §6 "Loop IV = the block base" in the cast-view form.
+Residual: the store order of the lerp[17] set-ups (the original stores cur3, cur1, tgt0, cur0,
+tgt1, cur2, tgt2, tgt3, time, len, a0, a1) and one `subu` slot. Tried: at/to and to/at orders,
+the asm order, a chain, SceneTitle's st_lerp_from order, 24 group orders, 120 orders of the cur
+stores (best 95.1%, not kept: it moves another block), a cast view of lerp[17] (94.0 / 94.6%), a
+pointer local (90.9%), the 12-pragma core sweep (nothing). Next: the record as a struct of four
+s16, or study 216's class (store order of set-up blocks).
+
+### func_001BE520 (MATCH)
+
+Slot 4's side box (func_001BEFC0 case 4): two names with their bars, the swelling frame, the
+packet, the two portraits (cmnparts objects of the sub-record) and the text. First draft (m2c +
+the sub-record and packet switches of func_001BB4A0) 73.9%. What decided it:
+
+- the hide loops `for (k = n; k < 2; k++)` with their own counter (`for (; n < 2; n++)` is not
+  unrolled: 73.9% -> 88.1%) and a quad pointer `q = &pk->c[k]; q->xyz0 = 0; q->xyz1 = 0;`
+  (the twin form of tu_00250FD0 func_00253D10; the unrolled loop then keeps the base in a1 and
+  the next base in a0: 96.3%);
+- the right name's x through a u32 local: `uw = func_0019CEC0(..); p.x = 438.0f - uw;` (the
+  constant is loaded before the unsigned conversion; a cast in the expression loads it after);
+- func_001AFF60 declared with its two f32 scales after alpha: `(p, a, b, pos, col, alpha, sx,
+  sy, f, out)`. The registers are the same either way (EABI: f12 / f13), but the place of the
+  f32 parameters sets the order of the argument set-up: with them last, `mov.s $f13, $f12`
+  lands in the jal delay slot; the original has `addiu $t3, $sp, 0x6C` there (97.3% -> 98.2%).
+  cmnparts.h keeps the old order (its other callers match with it - their f / out are zero);
+  the unit declares its own;
+- the font state saved in the order: callback, `col = A4`, the four colour stores, `mode = B8`,
+  `B8 = 5` (the other function of the unit, func_001BBBA0's twin, has mode first). Every other
+  order left 15 bad; a perm sweep of the seven statements (`//%%perm`, 5040 versions, the 1260
+  that keep each load before its store, ~2 minutes) found the one.
+- T1B5Sub4.f5C0 .. f5C6 became u16 (lhu); `T1B5_OBJ(s, k)` (the cmnparts object k of the
+  sub-record in frame SPR 0x150) added; the callees' prototypes added to the unit's lists.

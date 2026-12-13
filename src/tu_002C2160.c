@@ -1647,6 +1647,7 @@ void func_002CAFD0(int k, u8 r0, u8 r1, int p)
     }
 }
 
+/* func_002CBBD0: NON-MATCHING (94.9% (store order of the lerp[17] set-ups)), best attempt in nonmatching/tu_002C2160/func_002CBBD0.c (batch 207) */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CBBD0);
 
 //@ func_002CC810 0x2CC810
