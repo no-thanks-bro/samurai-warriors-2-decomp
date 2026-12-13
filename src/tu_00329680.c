@@ -14,8 +14,9 @@
    Each returns 1 when done, 0 while running. Batch 190 put the functions under 0x400 bytes in C
    (16 match); batch 199 applied study 200's six fixes and matched func_0032A530,
    func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); batch 201 matched func_0032C910,
-   func_0032D360 and func_00330AD0 (30 match); func_0032B650 stays asm, func_00331B60 /
-   func_00332030 are parked in nonmatching/tu_00329680/. */
+   func_0032D360 and func_00330AD0 (30 match); batch 207 applied study 208's fix of
+   func_00332030 (31 match); func_0032B650 stays asm, func_00331B60 is parked in
+   nonmatching/tu_00329680/. */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
@@ -129,6 +130,23 @@ extern u8 D_005BE131[];             /* step of the special event */
 extern u8 D_005BE132[];             /* the special event 0..35 (from the dice) */
 extern u8 D_005BE133[];
 extern u8 D_005BE134[];             /* the computer's move step (tu_0033BE60.c) */
+/* tu_0027C110's event bytes 0x5BE120..0x5BE140 as one struct (lui-addressed, 0x20 bytes) -
+   func_00332030 reads them as members (batch 208: a member's load is killed by the pointer
+   stores, the incomplete arrays above are not); the other functions keep the labels. */
+typedef struct {
+    u8 f0;              /* 0x00 D_005BE120 */
+    u8 f1;              /* 0x01 D_005BE121 */
+    u8 next;            /* 0x02 D_005BE122 the event machine's next state */
+    u8 pad03[5];
+    u8 timer;           /* 0x08 D_005BE128 the event timer */
+    u8 pad09[7];
+    u8 step;            /* 0x10 D_005BE130 the event step */
+    u8 f11;             /* 0x11 D_005BE131 */
+    u8 ev;              /* 0x12 D_005BE132 the special event 0..35 */
+    u8 pad13[0x20 - 0x13];
+} T329Ev;
+extern T329Ev D_005BE120;
+#define T329_EV D_005BE120
 extern char *D_00396420[];          /* .rodata message pointers (another unit's) */
 extern char D_005C1610[];           /* .bss message box text (PartsSugo6.c's work block + 0x380) */
 extern SgBits D_005C1815[];         /* .bss PartsSugo6.c's work block + 0x585: b5 = message shown */
@@ -2349,5 +2367,74 @@ static int func_00331D60(int k, int sq, int j) {
 }
 
 /* square kind 7 of tu_0027C110.c's func_00285EF0: throw the dice, run the special event */
-/* func_00332030: NON-MATCHING (95.7% (one load less at the end)), best attempt in nonmatching/tu_00329680/func_00332030.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00332030);
+/* Batch 207 (study 208's fix): the event bytes as members of T329Ev - the tail's reload of
+   next after the f1D4 pointer stores, and `step = 0` written before the read of next so
+   MWCC lifts the load above it (two members it tells apart). */
+//@ func_00332030 0x332030
+int func_00332030(int sq, int j) {
+    u8 a;
+    u8 b;
+    u8 r;
+    switch (T329_EV.step) {
+    case 0:
+        func_00244890(0xB, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_00288060(6, 1);
+        T329_EV.next = 13;
+        D_005C5C30.a[0]->f1D4 = 1;
+        D_005C5C30.a[1]->f1D4 = 1;
+        T329_EV.step++;
+        break;
+    case 1:
+        if (func_0027CBB0(sq, !T329_GAME->pl[j].f2C.b1)) {
+            T329_EV.timer = 30;
+            T329_EV.step++;
+        }
+        break;
+    case 2:
+        if (T329_EV.timer > 0) {
+            T329_EV.timer--;
+            if (T329_EV.timer == 0) {
+                a = func_002E6F10(1);
+                b = func_002E6F10(0);
+                T329_EV.ev = (b - 1) + (a - 1) * 6;
+                D_005C5C30.a[0]->f1D4 = 0;
+                D_005C5C30.a[1]->f1D4 = 0;
+                if (D_005C127A.size == 0) {
+                    if (T329_EV.ev == 0x18) {
+                        T329_EV.ev = 1;
+                    } else if (T329_EV.ev == 0x19) {
+                        T329_EV.ev = 0xC;
+                    } else if (T329_EV.ev == 0x1A) {
+                        T329_EV.ev = 0xD;
+                    }
+                }
+                T329_EV.step++;
+            }
+        }
+        break;
+    case 3:
+        if (func_00331D60(T329_EV.ev, sq, j)) {
+            T329_EV.step = 10;
+        }
+        break;
+    }
+    if (T329_EV.next < 13) {
+        if (T329_EV.next != 2) {
+            if (T329_EV.next != 5) {
+                D_005C5C30.a[0]->f1D4 = 0;
+                D_005C5C30.a[1]->f1D4 = 0;
+            }
+        }
+        T329_EV.step = 0;
+        r = T329_EV.next;
+        T329_EV.next = 13;
+        return r;
+    }
+    if (T329_EV.step >= 10) {
+        D_005C5C30.a[0]->f1D4 = 0;
+        D_005C5C30.a[1]->f1D4 = 0;
+        T329_EV.step = 0;
+        return 8;
+    }
+    return 7;
+}

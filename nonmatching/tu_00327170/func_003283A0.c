@@ -45,8 +45,8 @@ int func_003283A0(void)
         m |= padn_trig(k);
     }
     if (m & 0x40) {
-        D_0039C7D4 = 0x78;
-        D_0039C7D3 = 5;
+        T327_SB.hold = 0x78;
+        T327_SB.next = 5;
         func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
         G->pl[G->ord[0]].f2B = 0;
         G->pl[G->ord[1]].f2B = 1;

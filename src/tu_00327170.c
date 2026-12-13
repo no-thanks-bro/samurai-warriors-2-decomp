@@ -13,7 +13,8 @@
    Data:
      .rodata 0x398E70-0x398E9C (this unit's): jtbl_00398E70 (func_00328F10, from C); the zero
              word 0x398E9C-0x398EA0 after it stays an asm gap chunk (batch 195)
-     .sdata  0x39C2A8-0x39C2B0, .sbss 0x39C7D0-0x39C7D8 (D_0039C7D0 .. D_0039C7D5): externs
+     .sdata  0x39C2A8-0x39C2B0, .sbss 0x39C7D0-0x39C7D8 (D_0039C7D0 .. D_0039C7D5): externs;
+             the six .sbss bytes are one struct T327Sb at D_0039C7D0 since batch 207
      other units' data: D_005C1290 (PartsSugo6.c's work block: its lerps, the bytes 0x587 ..
              0x590), D_005BE140 (the board game block,
              sugoroku.h; the turn bytes D_005C127A are its 0x313A), D_005C5C30 (ModelSugo6.c's object block), D_0038C9F0 (the square
@@ -163,12 +164,19 @@ extern T327Cs D_005C1B00;
 #define CSW D_005C1B00
 
 /* .sbss: the phase, two counters other units read, the phase after the hold, the hold timer */
-extern u8 D_0039C7D0;
-extern u8 D_0039C7D1;
-extern u8 D_0039C7D2;
-extern u8 D_0039C7D3;
-extern u8 D_0039C7D4;
-extern u8 D_0039C7D5;
+/* the unit's .sbss bytes 0x39C7D0-0x39C7D6 as one struct (batch 207, study 208: a byte stored
+   into a member of a bigger object is never forwarded - func_003271F0's remainder guard reloads
+   the player count) */
+typedef struct {
+    u8 phase;           /* 0x0 D_0039C7D0: the phase (func_00328F10's switch) */
+    u8 n;               /* 0x1 D_0039C7D1: the player count */
+    u8 cur;             /* 0x2 D_0039C7D2: the player who picks */
+    u8 next;            /* 0x3 D_0039C7D3: the phase after the hold */
+    u8 hold;            /* 0x4 D_0039C7D4: the hold timer */
+    u8 step;            /* 0x5 D_0039C7D5: the stage choice step */
+} T327Sb;
+extern T327Sb D_0039C7D0;
+#define T327_SB D_0039C7D0
 
 /* ---- other units' functions (asm) ---- */
 void func_0028AFD0(void);                   /* tu_0028AFD0 */
@@ -294,17 +302,80 @@ int func_00327170(void)
 //@ func_003271D0 0x3271D0
 int func_003271D0(void)
 {
-    return D_0039C7D2;
+    return T327_SB.cur;
 }
 
 //@ func_003271E0 0x3271E0
 int func_003271E0(void)
 {
-    return D_0039C7D1;
+    return T327_SB.n;
 }
 
-/* func_003271F0: NON-MATCHING (90.2%: one reload), best attempt in nonmatching/tu_00327170/func_003271F0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_003271F0);
+/* Phase 0, the player count. Batch 207 (study 208's fix, was parked at 90.2%): the count as
+   the member T327_SB.n - the remainder guard of the unrolled first loop reloads it (a byte
+   stored into a whole one-byte object is forwarded); the back test is pad_rep(). */
+//@ func_003271F0 0x3271f0
+int func_003271F0(void)
+{
+    int n = func_00327170();
+    int i;
+    T327Lerp *l;
+
+    if (t327_busy(&PS.lerp[2])) {
+        return 0;
+    }
+    if (n < 2) {
+        PS.f586.b0 = 1;
+    } else {
+        PS.f586.b0 = 0;
+    }
+    if (pad_rep() & 0x1000) {
+        func_0029BC70();
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+
+    } else if (pad_rep() & 0x4000) {
+        func_0029BCF0();
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+    } else if ((pad_trig() & 0x800) || (pad_trig() & 0x40)) {
+        if (n < 2 && PS.f589 != 0 && PS.f589 != 4) {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            return 0;
+        }
+        if (PS.f589 == 4) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            PS.f588 = PS.f587;
+            PS.f587 = 0xE;
+            func_00299BF0(0xE);
+            return 6;
+        }
+        T327_SB.n = PS.f589 + 1;
+        for (i = 0; i < T327_SB.n; i++) {
+            G->pl[i].f2C.b1 = 1;
+        }
+        for (; i < 4; i++) {
+            G->pl[i].f2C.b1 = 0;
+        }
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        PS.f588 = PS.f587;
+        PS.f587 = 1;
+        l = &PS.lerp[2];
+        T327_LSET(l, 0)
+        l = &PS.lerp[3];
+        T327_LSET(l, 0)
+        l = &PS.lerp[4];
+        T327_LSET(l, 0)
+        func_00299BF0(1);
+        func_002ADEE0(6);
+        G->pl[0].f15 = CSW.list[CSW.cur];
+        return 1;
+    } else if (pad_rep() & 0x10) {
+        t327_mode_req(1);
+        func_001BF590(0, 6, 8);
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 8;
+    }
+    return 0;
+}
 
 /* the first pad whose trigger bits meet m (5 = none) */
 //@ func_003277D0 0x3277D0
@@ -342,7 +413,7 @@ int func_00327840(void)
         rep |= padn_rep(i);
         trig |= padn_trig(i);
     }
-    GC->pl[D_0039C7D2].f15 = CSW.list[CSW.cur];
+    GC->pl[T327_SB.cur].f15 = CSW.list[CSW.cur];
     if (func_002AF320() < 0x10) {
         return 1;
     }
@@ -360,17 +431,17 @@ int func_00327840(void)
         }
     } else if (trig & 0x40) {
         int found = 0;
-        for (i = 0; i < D_0039C7D2; i++) {
+        for (i = 0; i < T327_SB.cur; i++) {
             if (GC->pl[i].f15 == CSW.list[CSW.cur]) {
                 found = 1;
                 break;
             }
         }
         if (!found) {
-            GC->pl[D_0039C7D2].f04 = func_003277D0(0x40);
-            D_0039C7D2++;
+            GC->pl[T327_SB.cur].f04 = func_003277D0(0x40);
+            T327_SB.cur++;
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            if (D_0039C7D2 < 4) {
+            if (T327_SB.cur < 4) {
                 func_002ADEE0(0x12);
                 return 1;
             }
@@ -391,7 +462,7 @@ int func_00327840(void)
         }
     } else if (trig & 0x10) {
         func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-        if (D_0039C7D2 == 0) {
+        if (T327_SB.cur == 0) {
             PS.f588 = PS.f587;
             PS.f587 = 0;
             l = &PS.lerp[2];
@@ -400,15 +471,15 @@ int func_00327840(void)
             func_002ADEE0(0x14);
             return 0;
         }
-        GC->pl[D_0039C7D2].f04 = 5;
-        GC->pl[D_0039C7D2].f15 = 0x1A;
-        D_0039C7D2--;
-        GC->pl[D_0039C7D2].f04 = 5;
+        GC->pl[T327_SB.cur].f04 = 5;
+        GC->pl[T327_SB.cur].f15 = 0x1A;
+        T327_SB.cur--;
+        GC->pl[T327_SB.cur].f04 = 5;
         func_002ADEE0(0x12);
         return 1;
-    } else if ((trig & 0x20) && D_0039C7D1 > D_0039C7D2) {
+    } else if ((trig & 0x20) && T327_SB.n > T327_SB.cur) {
         func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-        GC->pl[D_0039C7D2].f04 = func_003277D0(0x20);
+        GC->pl[T327_SB.cur].f04 = func_003277D0(0x20);
         PS.f588 = PS.f587;
         PS.f587 = 2;
         l = &PS.lerp[3];
@@ -417,7 +488,7 @@ int func_00327840(void)
         T327_LSET(l, 0)
         func_00299BF0(2);
         func_002ADEE0(0x13);
-        PS.f590 = D_0039C7D2;
+        PS.f590 = T327_SB.cur;
         PS.f591 = 0;
         PS.f589 = 0;
         return 2;
@@ -433,7 +504,7 @@ int func_00327DB0(void)
     T327Lerp *l;
 
     if (func_0029A830(PS.f590)) {
-        GC->pl[D_0039C7D2].f04 = 5;  /* first: after the two bytes below 67.2% */
+        GC->pl[T327_SB.cur].f04 = 5;  /* first: after the two bytes below 67.2% */
         PS.f588 = PS.f587;
         PS.f587 = 1;
         l = &PS.lerp[2];
@@ -527,7 +598,7 @@ int func_00328850(void)
     int done = 0;
     T327Lerp *l;
 
-    switch (D_0039C7D5) {
+    switch (T327_SB.step) {
     case 0:
         if (pad_trig() & 0x10) {
             func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -542,7 +613,7 @@ int func_00328850(void)
             PS.f587 = 0xF;
             func_00299BF0(0xF);
             func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            D_0039C7D5++;
+            T327_SB.step++;
         } else if (pad_rep() & 0x4000) {
             if (old < 4) {
                 PS.f594 = MIN(old + 1, 3);
@@ -588,7 +659,7 @@ int func_00328850(void)
             func_00299BF0(0xE);
             func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
             PS.f595 = 0;
-            D_0039C7D5--;
+            T327_SB.step--;
         } else if (pad_trig() & 0x40) {
             u8 a[8];
             u8 b[8];
@@ -607,7 +678,7 @@ int func_00328850(void)
                 PS.f587 = 0xE;
                 func_00299BF0(0xE);
                 func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-                D_0039C7D5--;
+                T327_SB.step--;
             }
         }
         break;
@@ -637,30 +708,30 @@ int func_00328F10(void)
 {
     func_0029C020();
     func_002AF4B0();
-    switch (D_0039C7D0) {
+    switch (T327_SB.phase) {
     case 0:
-        D_0039C7D0 = func_003271F0();
+        T327_SB.phase = func_003271F0();
         break;
     case 1:
-        D_0039C7D0 = func_00327840();
+        T327_SB.phase = func_00327840();
         break;
     case 2:
-        D_0039C7D0 = func_00327DB0();
+        T327_SB.phase = func_00327DB0();
         break;
     case 3:
-        D_0039C7D0 = func_00327EA0();
+        T327_SB.phase = func_00327EA0();
         break;
     case 4:
-        D_0039C7D0 = func_003283A0();
+        T327_SB.phase = func_003283A0();
         break;
     case 5:
-        D_0039C7D0 = func_00328670();
+        T327_SB.phase = func_00328670();
         break;
     case 6:
-        D_0039C7D0 = func_00328850();
+        T327_SB.phase = func_00328850();
         break;
     case 9:
-        D_0039C7D0 = func_00328ED0();
+        T327_SB.phase = func_00328ED0();
         break;
     case 10:
         if (!ready_4E5BCE()) {
@@ -668,24 +739,24 @@ int func_00328F10(void)
         }
         break;
     case 7:
-        if (D_0039C7D4 > 0) {
+        if (T327_SB.hold > 0) {
             int i;          /* before m: m in a0, i in a1 */
             u32 m = 0;
 
-            D_0039C7D4--;
+            T327_SB.hold--;
             for (i = 0; i < 5; i++) {
                 m |= padn_trig(i);
             }
             if (m & 0x40) {
-                D_0039C7D4 = 0;
+                T327_SB.hold = 0;
                 func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
-            if (D_0039C7D4 == 0) {
-                if (D_0039C7D3 == 5) {
+            if (T327_SB.hold == 0) {
+                if (T327_SB.next == 5) {
                     func_001BF590(0, 6, 8);
                 }
-                D_0039C7D0 = D_0039C7D3;
-                D_0039C7D3 = 0xB;
+                T327_SB.phase = T327_SB.next;
+                T327_SB.next = 0xB;
             }
         }
         break;
@@ -709,11 +780,11 @@ void func_00329210(void)
 //@ func_00329230 0x329230
 void func_00329230(void)
 {
-    if (D_0039C7D0 == 9) {
+    if (T327_SB.phase == 9) {
         func_00355150();
     } else {
         func_0029C7A0();
-        if (D_0039C7D0 < 9) {
+        if (T327_SB.phase < 9) {
             func_002AF680();
         }
     }
@@ -741,12 +812,12 @@ void func_00329290(void)
     func_00292F50();
     func_00292CB0();
     func_0017C170(0x1D);
-    D_0039C7D3 = 0xB;
-    D_0039C7D0 = 0;
-    D_0039C7D1 = 0;
-    D_0039C7D2 = 0;
-    D_0039C7D4 = 0;
-    D_0039C7D5 = 0;
+    T327_SB.next = 0xB;
+    T327_SB.phase = 0;
+    T327_SB.n = 0;
+    T327_SB.cur = 0;
+    T327_SB.hold = 0;
+    T327_SB.step = 0;
     func_001BF590(1, 6, 8);
 }
 

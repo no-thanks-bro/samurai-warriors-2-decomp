@@ -1,7 +1,7 @@
 /* tu_001F6F20: 0x1F6F20-0x1FA130 (45 functions). func_001F90B0 is from batch 10;
    func_001F7160 / 75A0 / 8220 from batch 123; the other C functions were written in staging
    by batch 124 and merged by batch 123 (docs/notes/batch124.md, docs/notes/batch123.md).
-   Parked: func_001F6F20, func_001F8580
+   Parked: func_001F6F20 (batch 207 matched func_001F8580 with study 208's fix)
    (nonmatching/tu_001F6F20/).
    .rodata 0x37B480-0x37B7B0: the C jump tables, func_001F8220's tables and the three id
    tables D_0037B690 / 6E0 / 700 through INCLUDE_RODATA lines at their address position.
@@ -763,8 +763,58 @@ int func_001F8220(u8 *c, T1F6C2 *out) {
     return k != 0;
 }
 
-/* func_001F8580: PARKED 95.2% (CSE of the test load), nonmatching/tu_001F6F20/func_001F8580.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001F6F20", func_001F8580);
+/* The value pair a / b for a position p (x, z): when both are positive and the 5000-unit cell
+   is on the map (func_00190890 0x80), by the stage word a fixed pair, cases 1 / 2 shortened by
+   func_00191070 and z; else a = x, b = z. Batch 207 (study 208's fix): p points to VOLATILE -
+   the original loads x and z afresh for every use with nothing stored in between (no plain
+   spelling found, docs/notes/batch208.md section 3). The callers' prototype (plain pointer)
+   stays as it is. */
+//@ func_001F8580 0x1f8580
+void func_001F8580(volatile T1F6XZ *p, f32 *a, f32 *b) {
+    u8 c[2];
+    if (p->x > 0.0f && p->z > 0.0f) {
+        c[0] = (s32)p->x / 5000;
+        c[1] = (s32)p->z / 5000;
+        if (func_00190890(c, 0x80)) {
+            switch (t1f6_stg_a()) {
+            case 1:
+                *a = 45000.0f;
+                *b = 62500.0f;
+                if (D_004E2FC3[0] || (!func_00191070(c) && p->z <= 50000.0f)) {
+                    *b -= 15000.0f;
+                }
+                return;
+            case 2:
+                *a = 35000.0f;
+                *b = 40000.0f;
+                if (!func_00191070(c)) {
+                    if (p->z <= 30000.0f) {
+                        *b -= 12500.0f;
+                    }
+                } else {
+                    if (p->z <= 10000.0f) {
+                        *b -= 12500.0f;
+                    }
+                }
+                return;
+            case 3:
+                *a = 42500.0f;
+                *b = 52500.0f;
+                return;
+            case 5:
+                *a = 77500.0f;
+                *b = 37500.0f;
+                return;
+            case 6:
+                *a = 27500.0f;
+                *b = 32500.0f;
+                return;
+            }
+        }
+    }
+    *a = p->x;
+    *b = p->z;
+}
 
 //@ func_001F8870 0x1F8870
 void func_001F8870(Chara *o) {

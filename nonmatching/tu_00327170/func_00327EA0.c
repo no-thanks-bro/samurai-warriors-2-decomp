@@ -125,9 +125,9 @@ int func_00327EA0(void)
         T327_LSET(l, 0)
         func_00299BF0(1);
         func_002ADEE0(6);
-        D_0039C7D2--;
-        GC->pl[D_0039C7D2].f04 = 5;
-        GC->pl[D_0039C7D2].f15 = D_005C1CDC[D_005C1CD6[0]];
+        T327_SB.cur--;
+        GC->pl[T327_SB.cur].f04 = 5;
+        GC->pl[T327_SB.cur].f15 = D_005C1CDC[D_005C1CD6[0]];
         func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
         return 1;
     }

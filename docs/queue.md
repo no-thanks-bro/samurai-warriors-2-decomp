@@ -184,7 +184,7 @@ Commit: `tools/commit_batch.sh build 205 "<what>" staging/tu_001FEBA0.c staging/
 (add the `staging/nonmatching/<Unit>` directories that exist) — commit after each
 promotion that builds.
 
-### [ ] 207 | real build | fix files of study 208, then the large functions left
+### [x] 207 | real build | fix files of study 208, then the large functions left
 
 Needs: 205 and 208 ticked. The sitting's last batch — no harness agent runs beside
 you.

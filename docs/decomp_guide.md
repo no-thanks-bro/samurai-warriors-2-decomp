@@ -579,6 +579,31 @@ two reads in the original and use this table:
   - a field read twice in a row -> make ONE read volatile and write it first, the other plain
     after it: `t = *(volatile f32 *)&p->f04 + dt; a = 4.0f * p->f04;` (a volatile field, both
     reads volatile, gives the wrong order / FPR; tu_00332E20 0x335220).
+  - *every read of an object fresh, nothing in between* (several fields, each loaded again
+    for every use) -> a `volatile T *p` parameter, the body plain (func_001F8580, batch 208;
+    no plain spelling found).
+- *A stored byte / halfword is forwarded only from a whole object* (study 208, batch 207
+  applied it): `x = v; ..x..` uses the stored value (`andi 0xFF` / `0xFFFF`) when x is a `u8` /
+  `u16` scalar, `x[1]` or a one-member struct; a member of a bigger struct, an element of a
+  longer or incomplete array, or any pointer access is read again (`lbu` / `lhu`). Signed bytes
+  / halves, words and floats are forwarded in every form (`dsll32 / dsra32` for s8 / s16). So an
+  `lbu` of a just-stored .sbss / .bss byte = the byte is a member of its unit's block: declare
+  the unit's bytes as one struct (tu_00327170's six .sbss bytes as `T327Sb`; func_003271F0's
+  unrolled loop's remainder guard). Two symbols (store through one, read through the other)
+  reload too, but the struct is the honest form.
+- *Pointer stores and member loads keep their order* (study 208): the scheduler keeps a store
+  through a pointer above a later load of a member of the symbol the pointer points into
+  (func_001B6660: `e = &W.e[i]; e->time = 0; if (W.flag ..)` - with the flag as the incomplete
+  array `D_004E5BD8[]`, or as a member of a stand-in struct under another symbol, the store
+  moves into the branch's delay slot). And it lifts a load above a store to another member it
+  can tell apart: a load the original issues before such a store is written AFTER it in the
+  source (func_00332030: `T329_EV.step = 0; r = T329_EV.next;`). The reverse of batch 200's
+  Rule 2 (to keep a load below a store, read it through the stored-to block).
+- The unit-.bss-as-one-struct rule (batches 72 / 74) thus also covers a unit's .sbss bytes and a
+  tail of its .bss row (tu_001B5390's T1B5Work completed to 0x2B50 with `flag`, which also
+  replaced func_001BB4A0's volatile view): a parked function that misses a reload or a store /
+  load order around its unit's own bytes declared as separate `u8 X[]` is worth one run with
+  the struct form.
 - *Harness*: several globals reached through one base symbol are fine (`compare()` derives
   each symbol address from the original's %hi/%lo minus the compiled addend and never
   compares names); no tool change is needed. A unit-local stand-in (`extern GsX D_004DEAB0x;`

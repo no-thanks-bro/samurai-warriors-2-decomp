@@ -151,7 +151,13 @@ typedef struct T1B5Work {
     T1B5Sub4 s4;        /* 0x1FA0 D_004E5030 */
     T1B5Sub s2;         /* 0x2570 D_004E5600 */
     T1B5Ent e[5];       /* 0x2574 */
-} T1B5Work;             /* 0x2B3C */
+    u8 fade[4];         /* 0x2B3C D_004E5BCC (T1B5Fade; the unit keeps its own label for it) */
+    u8 msg[8];          /* 0x2B40 D_004E5BD0 (T1B5Msg; the same) */
+    u8 flag;            /* 0x2B48 D_004E5BD8 the layout flag (batch 208: read as W.flag, a
+                           member's load is killed by pointer stores - func_001BB4A0 /
+                           func_001B6660; the other functions keep D_004E5BD8[0]) */
+    u8 pad2B49[7];
+} T1B5Work;             /* 0x2B50 (to the end of the unit's .bss row 0x4E5BE0) */
 extern T1B5Work D_004E3090;
 #define W D_004E3090
 
@@ -683,8 +689,53 @@ void func_001B6640(int i) {
     func_001B6660(i, 0);
 }
 
-/* func_001B6660: NON-MATCHING (93.3% (scheduling)), best attempt in nonmatching/tu_001B5390/func_001B6660.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B6660);
+/* Opens window i. Batch 207 (study 208's fix, was parked at 93.3%): the layout flag as the
+   member W.flag keeps slot 3's `e->time = 0` above the flag's load (a pointer store may
+   alias a member of the symbol it points into; the incomplete array D_004E5BD8 never). */
+static inline f32 t1b5_fmax(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline void t1b5_mapy(int *y) {
+    T1B5Mn *m = (T1B5Mn *)D_0058DBA0;
+    if (y != NULL) {
+        if (((T1B5MnFl *)&D_0058DE23)->b3) {
+            *y = 0x98;
+        } else {
+            *y = 32.0f + t1b5_fmax(100.0f, m->f24C);
+        }
+    }
+}
+//@ func_001B6660 0x1b6660
+void func_001B6660(int i, int k) {
+    T1B5Ent *e = &W.e[i];
+    switch (i) {
+    case 0:
+    case 1:
+        e->time = 1;
+        break;
+    case 2:
+        if (t1b5_sub(i)->f1 == 0) {
+            e->time = 10;
+        } else {
+            e->time = 20;
+        }
+        break;
+    case 3:
+        func_00244890(0xC, 0, 0, 0x3FFF, 0x1000);
+        e->time = 0;
+        if (W.flag != 1) {
+            t1b5_mapy(&e->y);
+        }
+        break;
+    case 4:
+        e->time = 10;
+        break;
+    }
+    e->st = 1;
+    e->pad = k;
+}
 
 
 //@ func_001B6810 0x1b6810
@@ -1081,8 +1132,9 @@ static void func_001BAF20(T1B5Ent *e, int i) {
    swelling box. Three forms decided it (first run 76.6%): the sub-record switch written out
    with s declared before pk (t1b5_sub()'s own local is numbered after pk: a2 / a3 swapped);
    the screen y as T1B5_SY(...) in each word, no local (`SY(h) + SY(y)` / `SY(y) + SY(0x14)`);
-   and the second read of D_004E5BD8 through a volatile view - the original reloads it after
-   the q1 stores, MWCC otherwise keeps the first read (and every temp register moves). */
+   and both reads of the layout flag as the member W.flag (batch 207, study 208's fix; batch
+   193 had a volatile view for the second read) - the original reloads it after the q1
+   stores: a member's load is killed by pointer stores, the incomplete array is not. */
 #define T1B5_SY(y) ((y) * 640 / 480 * 448 / 512)
 //@ func_001BB4A0 0x1bb4a0
 static void func_001BB4A0(T1B5Ent *e, int i) {
@@ -1149,7 +1201,7 @@ static void func_001BB4A0(T1B5Ent *e, int i) {
         a = 0x60;
     }
     x = 0x18 - (w - 0xA4) / 2;
-    if (D_004E5BD8[0] == 1) {
+    if (W.flag == 1) {
         y = 0xB4 - (h - 0x14) / 2;
     } else {
         y = 0xF0 - (h - 0x14) / 2;
@@ -1166,7 +1218,7 @@ static void func_001BB4A0(T1B5Ent *e, int i) {
         w = (int)(82.0f * r) + 0xA4;
         a = (int)(64.0f * (1.0f - r));
         x = 0x18 - (w - 0xA4) / 2;
-        if (*(volatile u8 *)D_004E5BD8 == 1) {
+        if (W.flag == 1) {
             y = 0xB4;
         } else {
             y = 0xF0;
