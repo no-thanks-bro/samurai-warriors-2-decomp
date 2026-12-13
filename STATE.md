@@ -105,12 +105,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 55.120% of game code in matching C (1,220,976 / 2,215,120 bytes; 3458 / 4974 functions), 118 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 201 (2026-12-13).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 200
-(2026-12-13: sha1 OK, 54.550%, 3453 functions, all 118 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the first checkpoint of the
+sitting 201–208 (2026-12-13, after batch 201: sha1 OK, 55.120%, 3458 functions, all
+118 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: nothing — every staging file of this sitting is promoted
-and study 200's six fix files are applied (`staging/` holds nothing that is tracked;
-there is no `staging/fixes/`).
+Waiting outside the build (all pass `tools/verify.sh staging/<Unit>.c`):
+`staging/tu_00313FD0.c` (10 of 10) and `staging/tu_00314CC0.c` (8 of 8) with two fix
+files for tu_00315390 — item 203; `staging/tu_001FEBA0.c` (9 of 16) and
+`staging/tu_00260250.c` (11 of 16) — item 205; five fix files of study 208 — item 207.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -140,6 +142,14 @@ Number: `tools/dk.sh ninja progress`.
   → Until solved, variables stay `extern` with correct sizes.
 
 ### Running / next
+
+**Sitting 201–208 in progress (2026-12-13; the user: "continue, but only do 2
+checkpoints or rounds. In total it should be something like 8 batches. After that I
+want you to stop and wrap up. I'll continue in a new chat later."). Batches 201,
+202, 204, 206, 208 are done; 203 → 205 → 207 (real build, one after the other,
+written out in `docs/queue.md`) are left, then the checkpoint, the full handoff and
+the stop. If a new chat finds this text: launch the first of them that is not
+ticked.** The block below is the state before this sitting.
 
 **Stopped (2026-12-13) after batches 193–200 and the checkpoint after batch 200 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is

@@ -13,21 +13,12 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 200 (2026-12-13; own verify PASS at 54.550%, 3453
-functions, 118 C units; batches 193–200 are in `git log`). **Stopped there — the
-sitting's 8 batches (two rounds, as the user asked) are done, nothing is running,
-nothing waits in staging.** The standing interval is 4 batches. First when the user
-says "continue": launch 201 (real build), 202 and 204 (harness, different staging
-files) together; 206 when 202 or 204 has reported, 208 (a study) when the other has;
-run the first checkpoint's own `tools/verify.sh` as soon as 201 has reported (no
-real-build agent runs then), then launch 203 (needs 201 and 202); the checkpoint's
-report when four batches have reported; 205 when 203, 204 and 206 have reported;
-207 after 205 (needs 208). A from-scratch report always ends
-`NEEDS FABLE: yes — boundary`: write the decision under the promotion item
-(`--only docs/queue.md` commit) before launching it. If the user names a number of
-rounds or batches for the sitting, write it here at the start (8 batches = 201–208;
-12 batches = add item 210, write its promotion as 209 and one more pair from the
-backlog as the harness reports come in, `docs/playbook.md` §3).
+Last checkpoint: when batches 201 / 202 / 204 / 206 / 208 had reported (2026-12-13;
+own verify PASS at 55.120%, 3458 functions, 118 C units; the four staging files
+pass). Left of the sitting: 203 → 205 → 207, one after the other (real build; no
+harness batch is left — the sitting is 8 batches). A new chat that finds this
+state: launch the first of them that is not ticked; when 207 has reported, do the
+checkpoint and the full handoff and stop.
 **This sitting (the user, 2026-12-13, a new chat): "only do 2 checkpoints or rounds …
 something like 8 batches", then stop and wrap up — the sitting is batches 201–208;
 after the last one the main session stops by itself with the full handoff.**
@@ -198,23 +189,28 @@ promotion that builds.
 Needs: 205 and 208 ticked. The sitting's last batch — no harness agent runs beside
 you.
 
-1. If `staging/fixes/` holds fix files of study 208 (`docs/notes/batch208.md`):
-   apply each to its `src/` unit (`tools/apply_variant.py`, guide §2; the notes' "For
-   the next review" says in which order), one build per unit, the parked file of
-   each function that now matches is removed; a fix that does not hold in the real
-   build stays parked with one line in its header. Copy the study's rule into
-   guide §6 if the study agent could not.
-2. Large functions as templates, a twin search in `src/` before each, smallest
-   first, as far as the budget goes: what items 201 / 203 / 205 left of their lists
-   (their notes' "What remains") — look at `tools/funcasm.py --unit <unit>` first.
-   The still-asm camera functions of tu_00329680 / tu_0027C110 with the tail
-   `if (x < 0x50) D_005C1570[0] = x;` + the k-first cell block (0x32AD30,
-   0x32E8C0, 0x330AD0, 0x27DF30) take Rule 1 of `docs/notes/batch200.md` from the
-   start.
+1. Apply the five fix files of study 208 (`staging/fixes/`, `docs/notes/batch208.md`
+   §6 "Fix files and the order to apply them" — follow that order: the two
+   tu_001B5390 fixes need T1B5Work completed first; the tu_00327170 fix renames
+   six `.sbss` bytes into one struct across the unit and its parked files) to
+   their `src/` units (`tools/apply_variant.py`, guide §2), one build per unit:
+   tu_00327170 func_003271F0, tu_001F6F20 func_001F8580, tu_001B5390
+   func_001B6660 and func_001BB4A0 (the plain spelling `W.flag` replaces the
+   volatile view), tu_00329680 func_00332030. The parked file of each function
+   that now matches is removed; a fix that does not hold in the real build stays
+   parked with one line in its header. Copy the study's rules into guide §6
+   "Re-reads" (the proposed text is in the notes' "For the next review").
+2. Large functions as templates, a twin search in `src/` before each, as far as
+   the budget goes, in this order — what item 201 left (plan in
+   `docs/notes/batch201.md`, "What remains"): tu_002C2160 0x2C5FC0 0x8E0 and
+   0x2CBBD0 0xC40, tu_001652F0 0x166280 0x9C0 VU0, tu_001B5390 0x1BE520 0x9B0 and
+   0x1BA1F0 0x9E0; then what items 203 / 205 left (their notes' "What remains") —
+   look at `tools/funcasm.py --unit <unit>` first. Not the functions batch 201
+   parked (func_00167AD0 71.3%, func_001C2770 99.1%, func_002C69E0 98.7%).
 
 Notes → `docs/notes/batch207.md`.
-Commit: `tools/commit_batch.sh build 207 "<what>"` (add the `staging/fixes/…` files
-you applied) — commit after every two or three matched functions.
+Commit: `tools/commit_batch.sh build 207 "<what>" staging/fixes/<the fix files you applied>`
+— commit after the fix files, then after every two or three matched functions.
 
 ---
 
