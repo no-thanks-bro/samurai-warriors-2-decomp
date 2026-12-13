@@ -82,12 +82,13 @@ typedef struct {
     u8 pad18[0x2C - 0x18];
 } T315UInfo;
 
-/* the gauge layout of func_00318DB0 (16 bytes; two groups of four, picked by the level) */
+/* the gauge layout (16 bytes; rows 0-7 func_00318DB0 (two groups of four, picked by the level),
+   rows 8-11 func_00319220, 12-15 func_00319710 - tu_002C2160.c's D_0036CF10 rows) */
 typedef struct {
     int x;      /* 0x0 */
     int y;      /* 0x4 */
     int dx;     /* 0x8 step */
-    int pad;
+    int dy;     /* 0xC second step */
 } T315Gauge;
 
 /* ---- data (all extern) ---- */
@@ -111,9 +112,16 @@ extern int D_0036E1C0[];            /* .data 4 image ids */
 extern int D_0036E1D0[];            /* .data 4 (x, y) */
 extern int D_0036E1F0[];            /* .data 3 (x, y, h) */
 extern int D_0036E250[];            /* .data 3 (x, y) of func_00317F30's headings */
-extern T315Gauge D_0036E060[8];     /* .data the gauge layout (func_00318DB0) */
+extern T315Gauge D_0036E060[16];    /* .data the gauge layout (func_00318DB0, 0x319220, 0x319710) */
 extern u8 D_00398320[];             /* .rodata 11 level thresholds (func_00318DB0) */
 extern u8 D_00398330[];             /* .rodata 7 level thresholds (func_00318DB0) */
+extern int D_00398360[];            /* .rodata 7 level thresholds (func_00319220) */
+extern u8 D_00398380[];             /* .rodata 3 level thresholds (func_00319220) */
+extern int D_00398390[][2];         /* .rodata 4 x 2 level thresholds (func_00319220) */
+extern u8 D_00398338[];             /* .rodata 7 level thresholds (func_00319710) */
+extern u8 D_00398340[];             /* .rodata 3 level thresholds (func_00319710) */
+extern u8 D_00398348[];             /* .rodata 4 level thresholds (func_00319710) */
+extern u8 D_00398350[];             /* .rodata 2 level thresholds (func_00319710) */
 extern int D_00398890[];            /* .rodata texture ids by id / 10 (func_0031B090) */
 extern int D_00398820[13][2];       /* .rodata the texel corners (u, v) of the special plates'
                                        texts (func_0031D430) */
@@ -137,6 +145,7 @@ void func_0030D170(int x, int y, int z, int w, int h, int a, int k, int n);  /* 
 void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);  /* (tu_002C2160.c) */
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 /* tu_00315070 (asm; the rows before this file in the file map) */
 void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);
 void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);
@@ -702,9 +711,162 @@ void func_00318DB0(int x, int y, int k, u8 a, u8 lv)
     func_0030C040(slot, 1, cx2, y + D_0036E060[t + 3].y, 0, a, k, 0x14, 0x14);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00319220);
+/* the y of gauge row r plus its second step (an inline: written in place, MWCC puts the dy load
+   first in the last addu) */
+static inline int t315_gy(int y, int r) { return y + D_0036E060[r].y + D_0036E060[r].dy; }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00319710);
+/* the level gauge of the second page (ScenePreBattle.c, tu_002F9D10.c; tu_002C2160.c's
+   func_002CAA70 with one level): rows 8-11 of D_0036E060, thresholds D_00398360 (7) /
+   D_00398380 (3) / D_00398390 (4 x 2). The last frame x + 0x16 reuses cy (a later web: a
+   dedicated cx2 got the higher register) */
+//@ func_00319220 0x319220
+void func_00319220(int x, int y, int k, u8 a, u8 lv)
+{
+    int slot = D_005EC5D8[0];
+    int i;
+    int j;
+    int cx;
+    int cy;
+    int cy3;
+    for (i = 0; i < 7; i++) {
+        if (lv >= D_00398360[i]) {
+            func_002D2660(x + D_0036E060[8].x + i * D_0036E060[8].dx + 0x10, y + D_0036E060[8].y + 2,
+                          0x18, 0x10, k, a);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (lv >= D_00398380[i]) {
+            func_002D2AC0(x + D_0036E060[8].x + i * D_0036E060[8].dx + 8, y + D_0036E060[8].y + 6,
+                          0x20, 0x20, k, a);
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 2; j++) {
+            if (lv >= D_00398390[i][j]) {
+                func_002D2890(x + D_0036E060[9].x + i * D_0036E060[9].dx + 2,
+                              y + D_0036E060[9].y + j * D_0036E060[9].dy + 8, 0x10, 0x18, k, a);
+            }
+        }
+    }
+    cx = D_0036E060[8].x;
+    cy = y + D_0036E060[8].y;
+    func_0030C040(slot, 0, x + cx, cy, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 7; i++) {
+        if (lv < D_00398360[i]) {
+            break;
+        }
+        cx += D_0036E060[8].dx;
+        func_0030C040(slot, 0, x + cx, cy, 0, a, k, 0x14, 0x14);
+    }
+    cx = D_0036E060[9].x;
+    cy = y + D_0036E060[9].y;
+    func_0030C040(slot, 1, x + cx, cy, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 3; i++) {
+        if (lv < D_00398380[i]) {
+            break;
+        }
+        cx += D_0036E060[9].dx;
+        func_0030C040(slot, 1, x + cx, cy, 0, a, k, 0x14, 0x14);
+    }
+    cy3 = y + (D_0036E060[9].y + D_0036E060[9].dy);
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 2; j++) {
+            if (lv < D_00398390[i][j]) {
+                break;
+            }
+            func_0030C040(slot, 1, x + D_0036E060[9].x + i * D_0036E060[9].dx,
+                          cy3 + j * D_0036E060[9].dy, 0, a, k, 0x14, 0x14);
+        }
+    }
+    cx = x + D_0036E060[9].x;
+    func_0030C040(slot, 3, cx, y + D_0036E060[10].y, 0, a, k, 0x14, 0x14);
+    cy = cx + 0x16;
+    func_0030C040(slot, 0, cy, y + D_0036E060[10].y, 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 3, cx, t315_gy(y, 11), 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 1, cy, t315_gy(y, 11), 0, a, k, 0x14, 0x14);
+}
+
+/* the level gauge of the third page (ScenePreBattle.c, tu_002F9D10.c; tu_002C2160.c's
+   func_002CAFD0 with one level): rows 12-15 of D_0036E060, thresholds D_00398338 (7) /
+   D_00398340 (3) / D_00398348 (4) / D_00398350 (2). cy2 declared first: the two spilled row
+   y's take the original's stack slots that way */
+//@ func_00319710 0x319710
+void func_00319710(int x, int y, int k, u8 a, u8 lv)
+{
+    int slot = D_005EC5D8[0];
+    int cy2;
+    int i;
+    int cx;
+    int cy;
+    int cy3;
+    for (i = 0; i < 7; i++) {
+        if (lv >= D_00398338[i]) {
+            func_002D2660(x + D_0036E060[12].x + i * D_0036E060[12].dx + 0x10, y + D_0036E060[12].y + 2,
+                          0x18, 0x10, k, a);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (lv >= D_00398340[i]) {
+            func_002D2AC0(x + D_0036E060[12].x + i * D_0036E060[12].dx + 8, y + D_0036E060[12].y + 6,
+                          0x20, 0x20, k, a);
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        if (lv >= D_00398348[i]) {
+            func_002D2890(x + D_0036E060[13].x + i * D_0036E060[13].dx + 2, y + D_0036E060[13].y + 8,
+                          0x10, 0x18, k, a);
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (lv >= D_00398350[i]) {
+            func_002D2660(x + D_0036E060[14].x + 0x26 + i * D_0036E060[14].dx, y + D_0036E060[14].y + 2,
+                          0x18, 0x10, k, a);
+            func_002D2660(x + D_0036E060[15].x + 0x26 + i * D_0036E060[14].dx, y + D_0036E060[15].y + 2,
+                          0x18, 0x10, k, a);
+        }
+    }
+    cx = D_0036E060[12].x;
+    cy = y + D_0036E060[12].y;
+    func_0030C040(slot, 0, x + cx, cy, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 7; i++) {
+        if (lv < D_00398338[i]) {
+            break;
+        }
+        cx += D_0036E060[12].dx;
+        func_0030C040(slot, 0, x + cx, cy, 0, a, k, 0x14, 0x14);
+    }
+    cx = D_0036E060[13].x;
+    cy2 = y + D_0036E060[13].y;
+    func_0030C040(slot, 1, x + cx, cy2, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 3; i++) {
+        if (lv < D_00398340[i]) {
+            break;
+        }
+        cx += D_0036E060[13].dx;
+        func_0030C040(slot, 1, x + cx, cy2, 0, a, k, 0x14, 0x14);
+    }
+    cy3 = y + (D_0036E060[13].y + D_0036E060[13].dy);
+    for (i = 0; i < 4; i++) {
+        if (lv < D_00398348[i]) {
+            break;
+        }
+        func_0030C040(slot, 1, x + D_0036E060[13].x + i * D_0036E060[13].dx, cy3, 0, a, k, 0x14, 0x14);
+    }
+    cx = D_0036E060[13].x;
+    func_0030C040(slot, 3, x + cx, y + D_0036E060[14].y, 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 0, x + cx + 0x16, y + D_0036E060[14].y, 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 3, x + cx, y + D_0036E060[15].y, 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 1, x + cx + 0x16, y + D_0036E060[15].y, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 2; i++) {
+        if (lv >= D_00398350[i]) {
+            cx += D_0036E060[14].dx;
+            func_0030C040(slot, 3, x + cx, y + D_0036E060[14].y, 0, a, k, 0x14, 0x14);
+            func_0030C040(slot, 0, x + cx + 0x16, y + D_0036E060[14].y, 0, a, k, 0x14, 0x14);
+            func_0030C040(slot, 3, x + cx, y + D_0036E060[15].y, 0, a, k, 0x14, 0x14);
+            func_0030C040(slot, 1, x + cx + 0x16, y + D_0036E060[15].y, 0, a, k, 0x14, 0x14);
+        }
+    }
+}
 
 /* a four-vertex quad x, y, w x h at depth z: colour c, alpha a on the top row, b on the
    bottom row. The two x words as locals: written in place (CSE'd by MWCC) the `or` of x and

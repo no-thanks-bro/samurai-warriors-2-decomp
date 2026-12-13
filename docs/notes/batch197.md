@@ -45,3 +45,13 @@
   - Guide: §6 "tu_001BF8E0 ... promoted (batch 197)" (batch 198's three candidates and two more
     of its idioms) and the headers table row for `include/tu_001652F0.h`.
   - `staging/tu_001BF8E0.c` deleted (and the empty `staging/nonmatching/tu_001BF8E0/`).
+
+- **Step 2 (tu_00315390's large functions), part 1: func_00319220 (0x4F0) and func_00319710
+  (0x630) MATCH** - the second and third level-gauge pages, the twins of tu_002C2160.c's
+  func_002CAA70 / func_002CAFD0 with one level (no "half" arm) and x / y offsets.
+  - The gauge table is one array `T315Gauge D_0036E060[16]` (was `[8]`; rows 0-7 func_00318DB0,
+    8-11 func_00319220, 12-15 func_00319710, like D_0036CF10's rows in tu_002C2160); its fourth
+    word is `dy` (was `pad`). Thresholds `int D_00398360[]`, `u8 D_00398380[]`, `int
+    D_00398390[][2]` (func_00319220), `u8 D_00398338[]` / `D_00398340[]` / `D_00398348[]` /
+    `D_00398350[]` (func_00319710) declared extern (tu_00300360's `.rodata` row - see batch 194's
+    "Unit boundary"); `func_002D2890` declared as tu_002C2160.c does.
