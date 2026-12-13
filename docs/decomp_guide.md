@@ -5916,6 +5916,28 @@ batch 203, its idioms from batch 202, docs/notes/batch202.md / batch203.md)**
   0x398670-0x3986B0 (`rodata_range.py` proposes 0x3985F4: the splat labels inside the extern
   glyph table D_003985F0 - drop them, §5).
 
+**tu_001FEBA0 (the battle HUD's frame set-up and draw) promoted (batch 205; its idioms from
+batch 204, docs/notes/batch204.md / batch205.md)** - 9 of 16 C at the promotion, sha1 OK at the
+first build; `.rodata` 0x37BB40-0x37BB80 (func_00204350's two jump tables) from the C object,
+`.data` 0x369130-0x369150 and the `.bss` extern. The file map's `.bss` split StgTexture.c /
+tu_001FEBA0 moved from 0x583498 to 0x583100: the HUD block D_00583100 (0x470 bytes, read by 8
+units, never by StgTexture.c) is this unit's by position.
+- *A block reached both as a base and through its buffer words*: `T1FEHud *const h =
+  &D_00583100;` declared first keeps one base register (`lw 0x2E0(h)`); a plain pointer local is
+  propagated back to `lui` pairs, the direct global gives one `lui` per use (five functions).
+- *The order of two pointer locals into one global picks the multiply's registers*
+  (func_00203970): `g = &G.g[k];` declared before `h = &G;` gives the original's `sll v0, k, 2`
+  (the other order: k * 5 in v1, 98.7%).
+- *A clamp whose difference stays in its register*: `x = 12 - d; r = MAX(0, MIN(x, 24));` - the
+  difference in a local first (inside the MIN one register swap, 97.0%).
+- *`opt_rebuildconditionals off` as the fix of three saved registers* (func_00203E20, 93.7% ->
+  MATCH with the sweep; no declaration order, if / else form or inline moved them): run the
+  pragma sweep before trying many declaration orders. Kept with `#pragma push / pop` around
+  the function (the tag line above the push).
+- *A static same-unit callee can lower a parked caller*: func_00202090 static took the parked
+  func_00202100 from 89.4% to 83.2% - it stays global
+  (`tools/static_scan.py`'s list is a candidate list; `tools/check_parked.sh` decides).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

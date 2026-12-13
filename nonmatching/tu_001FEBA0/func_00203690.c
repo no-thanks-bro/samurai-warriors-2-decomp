@@ -1,7 +1,7 @@
 /* func_00203690 (0x203690, 0x2E0) -- PARKED, batch 204: best 96.7% (6 bad of 182, comp 182),
    8 runs (pointer / condition / compare spellings) + the pragma sweep (57 settings, nothing
    better).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001FEBA0.c --variants staging/nonmatching/tu_001FEBA0/func_00203690.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001FEBA0.c --variants nonmatching/tu_001FEBA0/func_00203690.c --short
    The score counters D_005834C8 (T1FEScore): with reset, f00 = 60 and the current and the
    base counts = the game-state counts D_004E2F88[0..2] (0 for k >= the number of counts
    D_004E2F84); else the current counts are refreshed and a count that rose by 5% of its base

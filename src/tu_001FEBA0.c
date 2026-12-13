@@ -1,6 +1,8 @@
-/* tu_001FEBA0: staging file (batch 204), written from scratch. The file map's row
-   0x1FEBA0-0x204B00 (16 functions); .rodata 0x37BB40-0x37BB80 (the two jump tables of
-   func_00204350); boundary: docs/notes/batch204.md, "Unit boundary".
+/* tu_001FEBA0: written from scratch as a staging file (batch 204), promoted in batch 205.
+   The file map's row 0x1FEBA0-0x204B00 (16 functions); .rodata 0x37BB40-0x37BB80 (the two
+   jump tables of func_00204350) comes from this C object; .bss 0x583100-0x583570 (the HUD
+   block D_00583100 and D_00583498 / D_005834C4 / D_005834C8) and .data 0x369130-0x369150
+   stay extern; boundary: docs/notes/batch204.md, "Unit boundary".
 
    The battle HUD's frame set-up and draw. Each of the two frames has a packet buffer of
    0xDDD0 bytes (T1FEBuf, func_00102D80(0x10, 0xDDD0) in func_00204350; D_00583100.buf[k],
@@ -199,27 +201,27 @@ static inline f32 t1fe_min(f32 a, f32 b) {
 /* ---- this unit's functions ---- */
 
 void func_001FEBA0(void);
-void func_001FF2D0(void);
+static void func_001FF2D0(void);
 void func_001FF360(void);
-void func_00201FA0(void);
+static void func_00201FA0(void);
 void func_00202090(void);
 void func_00202100(void);
 void func_00202440(int k, int x, int y);
 void func_00202CA0(int k, int x, int y);
 void func_00203690(int reset);
 void func_00203970(int k);
-void func_00203E20(int k);
+static void func_00203E20(int k);
 void func_00204350(void);
 void func_00204730(void);
-void func_00204790(void);
+static void func_00204790(void);
 void func_00204A20(void);
 
 /* ---- functions ---- */
 
-/* func_001FEBA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_001FEBA0);
 
 //@ func_001FF2D0 0x1ff2d0
-void func_001FF2D0(void) {
+static void func_001FF2D0(void) {
     int i;
     u32 j;
     T1FEQuad *q;
@@ -244,12 +246,12 @@ void func_001FF2D0(void) {
     }
 }
 
-/* func_001FF360: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_001FF360);
 
-/* func_00201470: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00201470);
 
 //@ func_00201FA0 0x201fa0
-void func_00201FA0(void) {
+static void func_00201FA0(void) {
     T1FEHud *const h = &D_00583100;
     int i;
     T1FEQuad *q;
@@ -287,13 +289,15 @@ void func_00202090(void) {
     q->xyz1 = 0;
 }
 
-/* func_00202100: asm -- PARKED 89.4%, staging/nonmatching/tu_001FEBA0/func_00202100.c */
+/* func_00202100: NON-MATCHING (89.4%), best attempt in nonmatching/tu_001FEBA0/func_00202100.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202100);
 
-/* func_00202440: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202440);
 
-/* func_00202CA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202CA0);
 
-/* func_00203690: asm -- PARKED 96.7%, staging/nonmatching/tu_001FEBA0/func_00203690.c */
+/* func_00203690: NON-MATCHING (96.7%), best attempt in nonmatching/tu_001FEBA0/func_00203690.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00203690);
 
 /* func_00203970: resets player k's gauge (state zeroed, f10 = 1) and sets up its five sprites
    in both frame buffers - the frame's left / middle / right part (image 0x3F22) and two fill
@@ -377,7 +381,7 @@ void func_00203970(int k) {
 //@ func_00203E20 0x203E20
 #pragma push
 #pragma opt_rebuildconditionals off
-void func_00203E20(int k) {
+static void func_00203E20(int k) {
     int y;
     T1FEGauge *g = &D_00583100.g[k];
     T1FEBuf *b = D_005833E0[SPR(int, 0x150)];
@@ -566,7 +570,7 @@ void func_00204730(void) {
 }
 
 //@ func_00204790 0x204790
-void func_00204790(void) {
+static void func_00204790(void) {
     int two;
     Chara *c;
     T1FEE *e;

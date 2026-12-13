@@ -2,7 +2,7 @@
    version dp_10) / 88.9% (30 bad, comp 207; version dc_skb), 10 runs (gen_variants templates:
    the load order of the head, the font-size stores against the text address, the buffer
    expression, declaration order) + the pragma sweep (57 settings, nothing better).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001FEBA0.c --variants staging/nonmatching/tu_001FEBA0/func_00202100.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001FEBA0.c --variants nonmatching/tu_001FEBA0/func_00202100.c --short
    The caption of the current map entry (sc_ctrl.c's D_004C7970.f1724 < 16): its text
    D_004C7970.e[k].f70 is laid out with func_001471D0 and drawn right-aligned at x 0x1F0 by
    func_00146630 (font size 14, colour words 6), then the two caption sprites of the frame's

@@ -129,7 +129,7 @@ matched functions.
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 205 | real build | promote tu_001FEBA0 and tu_00260250
+### [x] 205 | real build | promote tu_001FEBA0 and tu_00260250
 
 Needs: 203, 204 and 206 ticked.
 

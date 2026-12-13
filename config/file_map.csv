@@ -763,8 +763,8 @@ start,end,section,compiler,name,confidence,evidence
 0x00582A40,0x00582B70,.bss,mwcc,StateTreasures.c,medium,20 unit-private items in monotone chain
 0x00582B70,0x00582DE0,.bss,mwcc,MovieTelop.c,medium,14 unit-private items in monotone chain
 0x00582DE0,0x005830F0,.bss,mwcc,SecretsScene.c,medium,14 unit-private items in monotone chain
-0x005830F0,0x00583498,.bss,mwcc,StgTexture.c,medium,4 unit-private items in monotone chain
-0x00583498,0x00583570,.bss,mwcc,tu_001FEBA0,medium,3 unit-private items in monotone chain
+0x005830F0,0x00583100,.bss,mwcc,StgTexture.c,medium,batch 205: ends at 0x583100 (D_005830F0..FC; the HUD block D_00583100 is tu_001FEBA0's - no user in StgTexture.c: docs/notes/batch204.md section Unit boundary)
+0x00583100,0x00583570,.bss,mwcc,tu_001FEBA0,medium,batch 205: from 0x583100 (the HUD block D_00583100 0x583100-0x583498 used by 8 units - by position this unit's; plus D_00583498 / D_005834C4 / D_005834C8)
 0x00583570,0x00584410,.bss,mwcc,tu_00204B00,medium,6 unit-private items in monotone chain
 0x00584410,0x0058D384,.bss,mwcc,tu_00210B60,medium,4 unit-private items in monotone chain
 0x0058D384,0x0058D690,.bss,mwcc,ev_config.c,low,14 unit-private items in monotone chain
