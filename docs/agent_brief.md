@@ -138,6 +138,12 @@ them into the guide.
   the same file becoming C can match a parked one with no code change (func_0031AA60).
   A `MATCH*` or "inconsistent:" on a parked function is worth one look at its symbols
   (batch 208: a wrong pad helper was hidden behind it).
+- **A parked file's header carries one score first: "best N%" against the unit as it is
+  now.** Scores of earlier drafts or of another context come after it, without the word
+  "best" (batch 211: two scores in one header read as a fall and cost a queue line).
+- **If a queue item's facts are wrong** (a unit it calls asm is already C, a function it
+  lists does not exist), do not follow it blindly: do the part that is still true, say
+  what was wrong in your notes and in the report (`NEEDS FABLE: yes — item wrong`).
 - A local vector copied from a `.data` template with one `lq/sq` plus element copies is
   the 3-member union idiom of batch 68 (guide §6; details `docs/notes/batch68.md`) — no
   longer "park on sight". The 4 × 4 matrix shape is solved too (batch 108: a union

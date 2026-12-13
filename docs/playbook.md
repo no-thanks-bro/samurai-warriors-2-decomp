@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–208
-(thirty-five checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–216
+(thirty-seven checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -295,6 +295,13 @@ The scripts do what the main session used to do by hand:
   cost 338k and gave five functions, a merge of four rows plus 18 promoted
   functions 236k). Fewer functions than the sittings before, more bytes each:
   what is left in the open units is large. No cut-off.
+  Batches 209–216 (two more rounds in the same chat, 2026-12-13 — "continue for 2
+  more checkpoints"): +0.395% at the first checkpoint (one real-build batch in)
+  and +2.003% after it (56.844% → 59.242%, +59 functions, 120 → 124 units,
+  nothing waiting in staging) for about 1.6M agent tokens (117k–275k per batch,
+  23–55 minutes each; a from-scratch batch that matched 27 of 27 cost 117k, the
+  study 117k for three functions). One PC crash, no usage cut-off. Sixteen
+  batches in one chat worked.
 - **A sitting of 12 batches** (153–164) ran as six harness and six real-build batches:
   the harness items finish in half the time, so three of the second round's items
   (159, 160, 162) were written and launched before the first checkpoint; the
@@ -370,6 +377,22 @@ The scripts do what the main session used to do by hand:
   opener (209) and the backlog bullet went in with the final script, when the
   last batch's "What remains" was known. Docker Desktop is down after a reboot:
   check it before the first launch, not after an agent fails.
+- **And again (209–216)**: launch order 209 + 210 + 212 → 214 (when 212 reported)
+  → 216 (when 210 reported) → the own verify and the report when 209 reported →
+  211 → 213 → 215. Every from-scratch report changed its promotion item (a row
+  that is another unit's tail, three rows that are one file, a merge that needs
+  `.sdata` and one `.rodata` range from C) — rewrite the item at once, with the
+  fallbacks in order. Hand-overs between real-build items ("item 215 can make
+  this change with its promotion") go into the next item as one more step the
+  moment the report arrives.
+- **Before writing a from-scratch item, look the unit up in `config/units.csv`**
+  (item 210 asked for Bullet.c, which had been a C unit for a long time — the
+  line came from an old backlog bullet). And once per sitting, count what is
+  still asm **inside** the C units and has no parked file (`tools/untried.py`
+  after batch 217; before it: `tools/funcasm.py --unit` for every unit of
+  `config/units.csv` against `nonmatching/<unit>/`): at the checkpoint after
+  batch 215 that was 176 functions, 319,840 bytes — as much work as the rows
+  nobody opened (about 434,000 bytes), and easier.
 - **When the harness lane finishes its interval early** (both harness items reported
   while the first real-build item still runs): do not wait for the checkpoint — write
   the next from-scratch item at once (a `--only docs/queue.md` commit), launch it,
@@ -514,6 +537,14 @@ when a lane runs dry, and always at a stop.
   half-written files, so `tools/verify.sh` first), what the others committed
   meanwhile, who runs beside it. An agent that had written nothing yet simply
   started its item again. No file was damaged; all three finished normally.
+- **A PC crash with one real-build and two harness agents running** (2026-12-13,
+  batches 209 / 214 / 216; the user: "My pc crashed. Please continue."): the
+  notice with the three ids, a clean tree (the real-build agent had committed two
+  parts, the harness agents nothing yet), no lock, Docker down. Start Docker,
+  wait for `docker info`, then one `SendMessage` per agent as before (what is
+  committed, that its scratch directory may hold a half-written file, what
+  others committed meanwhile, who runs beside it; the real-build agent:
+  `tools/verify.sh` first). All three finished normally.
 - **A power loss with one real-build agent running whose work was all committed**
   (2026-12-13, batch 195; the user: "I lost power. Please continue. I'm not sure
   if we were finished or not."): the chat shows the notice with the agent id;
@@ -706,6 +737,14 @@ When the user says stop, wrap up, or that the usage limit is near:
   207. No cut-off happened. After 207 the checkpoint and the full handoff were
   done and 209 / 210 / 212 were not started. Light-Fable mode (option A) stays;
   option B was not asked for.
+- 2026-12-13, the same chat, after the final report of batches 201–208: "continue
+  for 2 more checkpoints." — two more rounds of 4 (batches 209–216: real build
+  209, 211, 213, 215; harness 210, 212, 214, 216) with a checkpoint and a report
+  when four batches had reported and the final one after 215. The PC crashed
+  once ("My pc crashed. Please continue." — the three agents were resumed). After
+  215 the checkpoint and the full handoff were done and 217 / 218 / 220 were not
+  started. "N more checkpoints" = N more rounds of 4 batches, then stop by
+  yourself again. Light-Fable mode (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
