@@ -1,7 +1,8 @@
 /* tu_002C2160: written from scratch in staging (batch 188), a C unit since batch 189. The file
    map's row 0x2C2160-0x2CDB80 (59 functions; .data 0x36CE90-0x36D100, .rodata
    0x38E520-0x38E990, .bss 0x5C4D50-0x5C50F0; the C object holds .rodata 0x38E860-0x38E900,
-   the three jump tables and "%d", since batch 193); boundary: docs/notes/batch188.md, "Unit boundary".
+   the three jump tables and "%d", since batch 193, 0x38E860-0x38E978 with the jump tables of
+   func_002C5FC0 / func_002C69E0 since batch 215); boundary: docs/notes/batch188.md, "Unit boundary".
 
    The post-battle result pages of StatePostBattle.c (its draw func_0022F5D0 and update
    func_0022DAF0 call them): the page set-ups (interpolator store blasts, the counters of the
@@ -235,6 +236,19 @@ typedef struct {
     int dy;         /* (row 9: the step down) */
 } T2C2Ctr;
 
+/* a page's record as func_002C5FC0 reads it (T2C2Lv at 0, the counters f28..f38) */
+typedef struct {
+    T2C2Lv lv;      /* 0x00 the bar values (func_002C4DA0 / 0x2C44C0) */
+    int f28;        /* 0x28 */
+    int f2C;        /* 0x2C */
+    int f30;        /* 0x30 */
+    int f34;        /* 0x34 */
+    int f38;        /* 0x38 */
+} T2C2E5;
+typedef struct {
+    u8 f0;
+    u8 pad1[11];
+} T2C2Def;
 /* ---- data ---- */
 
 extern T2C2Work D_005C4D50;
@@ -243,7 +257,7 @@ extern T2C2Pos D_003983F0[];    /* .rodata icon table (6 users) */
 extern u8 D_0036E218[][4];      /* .data colours of the level digits (another unit's) */
 extern T2C2T9 D_0036D070;       /* .data the eight limits of the two bar pages (+ one word) */
 extern T2C2T9 D_0036D0A0;
-extern T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -) */
+extern const T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -); const: study 216 rule 1 (the twins func_002C44C0 / 0x2C4840 94.6% -> 97.3%) */
 extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used; tu_002ED2E0.c) */
 extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_00315390, tu_0034D1E0 too) */
@@ -271,7 +285,25 @@ extern u8 D_0038E52E[];
 /* the two players' characters before the battle (StatePostBattle.c SpoSnap, tu_002BBF00.c TbSnap) */
 extern GameChara D_004E235C[];
 
+/* .rodata tables of the three pages func_002C5FC0 / 0x2C69E0 / 0x2C7350 (batch 216): the
+   number positions const (study 216's rule 1), the icon rows and their image ids */
+extern const int D_0038E6B0[][2];
+extern int D_0038E6D0[][2];
+extern int D_0038E6F0[][2];
+extern int D_0038E7D0[];
+extern T2C2Def D_00379F10[];
+extern char *D_00381F40[];
+extern int D_0038E610[][2];
+extern const int D_0038E630[][2];
+extern int D_0038E690[];
+extern int D_0038E6E0[][2];
+extern int D_0038E650[][2];
+extern const int D_0038E670[][2];
+extern int D_0038E6A0[];
+
 /* ---- other units ---- */
+
+/* func_001AE8F0 (the three-part bar): types.h (batch 215) */
 
 void *func_003132F0(u64 *p, void *pk, u8 k, int d);  /* tu_00312BE0 (asm): the texture */
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
@@ -304,8 +336,6 @@ void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);  /* 
 void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, int lv);
 void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, int lv);
 int func_0030C090(int o, int n);    /* tu_0030C0C0 (asm): a number of the object W.f36C */
-void func_001AE8F0(int x, int y, int z, int a, int b, int c, int d, int e, int f, int g,
-                   f32 v0, f32 v1, f32 v2, f32 v3);    /* tu_001AD7E0 (asm): a bar */
 /* slot = an object of D_004DEAB0 (func_0030BFF0 finds its kind), the call goes through
    D_0036E160 with x, y and the five values after it */
 void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);
@@ -313,11 +343,23 @@ void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreB
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page draws, asm */
+/* callees of func_002C5FC0 / 0x2C69E0 / 0x2C7350 (study 216) */
+char *func_0019D370(int ch);
+void func_00310490(int ch, u8 *p);
+void func_00314810(int v, int a, int x, int y, int z, int w, int h, int alpha, int b);
+int func_003149E0(T2C2Cnt *c);
+void func_00314A70(T2C2Cnt *c);
+void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
+void func_00310830(int id, u8 *p);
 
 /* ---- this unit, defined later or still asm ---- */
 
 void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
 void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
+void func_002C4DA0(u32 *a, u32 *b, int mode, u8 c);
+void func_002C44C0(T2C2Lv *a, T2C2Lv *b);
+void func_002CBBD0(CpBuf *b, int v, int k);
+void func_002C4840(T2C2Lv *a, T2C2Lv *b);
 static void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
 static int func_002CC9B0(CpBuf *pk, int k);
 void func_002CAFD0(int k, u8 r0, u8 r1, int p);
@@ -374,6 +416,13 @@ static inline void t2c_put(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 #define T2C2_SY(y) ((y) * 640 / 480 * 448 / 512)
 #define T2C2_X(v) ((v) * 16 + 0x7000)
 #define T2C2_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+/* the number at row k of a page's .rodata position table (func_00314810, size 16) */
+#define T2C2_NUM5(v, k) func_00314810(v, 0, D_0038E6B0[k][0], D_0038E6B0[k][1], 0, 0x10, 0x10, 0x80, 0)
+#define T2C2_NUM4(v, k) func_00314810(v, 0, D_0038E630[k][0], D_0038E630[k][1], 0, 0x10, 0x10, 0x80, 0)
+#define T2C2_NUM(v, k) func_00314810(v, 0, D_0038E670[k][0], D_0038E670[k][1], 0, 0x10, 0x10, 0x80, 0)
+/* a number clamped to seven digits (func_002C5FC0) */
+#define T2C2_MAX7(v) ((v) > 9999999 ? 9999999 : (v))
 
 /* ======================================================================= functions ==== */
 
@@ -832,10 +881,10 @@ static void func_002C4490(void)
     W.b0.f8 = 0;
 }
 
-/* func_002C44C0: NON-MATCHING (94.6% (scheduling)), best attempt in nonmatching/tu_002C2160/func_002C44C0.c */
+/* func_002C44C0: NON-MATCHING (97.3% (scheduling ties; 94.6% before D_0038E800 was const)), best attempt in nonmatching/tu_002C2160/func_002C44C0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C44C0);
 
-/* func_002C4840: NON-MATCHING (94.6% (scheduling)), best attempt in nonmatching/tu_002C2160/func_002C4840.c */
+/* func_002C4840: NON-MATCHING (97.3% (scheduling ties; 94.6% before D_0038E800 was const)), best attempt in nonmatching/tu_002C2160/func_002C4840.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C4840);
 
 /* v reached limit k of character ch's row at D_00378680 + 0x340 (k 8 / 9: fixed limits) */
@@ -984,7 +1033,149 @@ void func_002C5F30(T2C2E *e)
     W.f38C = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C5FC0);
+/* the overview page of player p (StatePostBattle.c calls it with W.f1C, W.p, &W.e): the
+   character's name and title, image 2, the icon loops on D_0038E6D0 / D_0038E6F0, the bar
+   values (func_00310490, func_002C4DA0 mode 1, func_002C44C0), four labels,
+   func_002CBBD0 with min(D_004E2FA8 + 1, 999), the four numbers of the W.f348 roll-up
+   (D_0038E6B0; the third clamped to 9999999) and the step switch on W.f348 (jump table
+   jtbl_0038E930; cases 4 / 5 share the tail). Written from scratch by study 216
+   (docs/notes/batch216.md) with its two forms: the number position table D_0038E6B0
+   `const` (its `lui` goes before the stack argument store) and the image id read volatile
+   in the icon loops' argument lists (a pin: no plain spelling found). e is a local view
+   T2C2E5. Applied in batch 215. */
+//@ func_002C5FC0 0x2c5fc0
+void func_002C5FC0(CpBuf *b, int p, T2C2E5 *e)
+{
+    T2C2Lv lv;
+    char buf[0x80];
+    int id;
+    int i;
+    int n;
+    int v;
+    id = ((GameState *)&D_004DEAB0)->pl[p].chara;
+    D_0047C0B8[0] = 3;
+    D_0047C0B4[0] = 0x15;
+    func_00310390(0x18, 0xFD, 0, 0xC4, 8, 0x80, 0);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 20.0f;
+    D_0047C0C4[0] = 20.0f;
+    func_00146630(func_0019D120(buf, id), 0xEC, 0x40, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    func_002C2F70(b, 2, 0xEA, 0x90, 0, 0, 0x80);
+    func_00120C98(buf, func_0019D370(id));
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146630(buf, 0x120, 0x92, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    for (i = 0; i < 2; i++) {
+        func_002C2F70(b, *(volatile int *)&D_0038E7D0[i], D_0038E6D0[i][0] - 2, D_0038E6D0[i][1] - 2, 0, 0, 0x80);
+    }
+    for (i = 0; i < 8; i++) {
+        func_002C2F70(b, ((volatile int *)D_0038E7D0)[i + 2], D_0038E6F0[i][0] - 2, D_0038E6F0[i][1] - 2, 0, 0, 0x80);
+    }
+    func_00310490(id, (u8 *)&lv);
+    func_002C4DA0((u32 *)e, (u32 *)&lv, 1, id);
+    func_002C44C0(&e->lv, &lv);
+    func_0031DD70(0x1B, 0x12, 0xCC, 0, -1, -1, 0, 0x80);
+    func_0031DD70(0x1C, 0x12, 0xE6, 0, -1, -1, 0, 0x80);
+    func_0031DD70(0x1D, 0x12, 0x106, 0, -1, -1, 0, 0x80);
+    func_0031DD70(0x1A, 0x12, 0x140, 0, -1, -1, 0, 0x80);
+    n = D_004E2FA8[0] + 1;
+    func_002CBBD0(b, n < 999 ? n : 999, 0);
+    if (W.f348 <= 0) {
+        T2C2_NUM5(e->f34, 2);
+    } else if (W.f348 > 0) {
+        if (W.f348 == 1) {
+            T2C2_NUM5(W.cnt.f0, 0);
+        } else if (W.f348 > 1) {
+            T2C2_NUM5(e->f28, 0);
+        }
+        if (W.f348 == 2) {
+            T2C2_NUM5(W.cnt.f0, 1);
+        } else if (W.f348 > 2) {
+            T2C2_NUM5(e->f2C, 1);
+        }
+        if (W.f348 == 3) {
+            v = e->f34 + W.cnt.f0;
+            if (v > 9999999) {
+                v = 9999999;
+            }
+            T2C2_NUM5(v, 2);
+            if (v >= 9999999) {
+                func_00314A70(&W.cnt);
+            }
+        } else if (W.f348 > 3) {
+            T2C2_NUM5(T2C2_MAX7(e->f34 + e->f30), 2);
+        } else if (W.f348 < 3) {
+            T2C2_NUM5(T2C2_MAX7(e->f34), 2);
+        }
+        if (W.f348 == 4) {
+            T2C2_NUM5(W.cnt.f0, 3);
+        } else if (W.f348 > 4) {
+            T2C2_NUM5(e->f38, 3);
+        }
+    }
+    if (!func_003149E0(&W.cnt)) {
+        switch (W.f348) {
+        case 0:
+            break;
+        case 1:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f348++;
+            n = e->f2C / 30 + 1;
+            func_003149C0(&W.cnt, 0, e->f2C, n <= 0 ? 1 : n);
+            W.f37F = 5;
+            break;
+        case 2:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f348++;
+            n = e->f30 / 30 + 1;
+            func_003149C0(&W.cnt, 0, e->f30, n <= 0 ? 1 : n);
+            W.f37F = 5;
+            break;
+        case 3:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f348++;
+            n = e->f38 / 30 + 1;
+            func_003149C0(&W.cnt, 0, e->f38, n <= 0 ? 1 : n);
+            W.f37F = 5;
+            break;
+        case 4:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f348++;
+            W.f37F = 5;
+        case 5:
+            W.f38C = 0;
+            break;
+        }
+    }
+    D_0047C0B8[0] = 1;
+}
 
 //@ func_002C68A0 0x2C68A0
 void func_002C68A0(T2C2D *d, int p)
@@ -1017,8 +1208,152 @@ void func_002C6960(T2C2D *d)
     W.f38C = 1;
 }
 
-/* func_002C69E0: NON-MATCHING (98.7% (scheduling, as func_002C7350)), best attempt in nonmatching/tu_002C2160/func_002C69E0.c (batch 201) */
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C69E0);
+/* the page of player p's own item (batch 201's parked draft, 98.7%; MATCH with study 216's
+   two forms, docs/notes/batch216.md, applied in batch 215): the number position table
+   D_0038E630 `const` (the `lui` of its rows before the stack argument store
+   `sd zero, 0(sp)` in the four else arms) and the image id of each icon loop read volatile
+   in the argument list (`*(volatile int *)&D_0038E7D0[i]`, the second loop
+   `((volatile int *)D_0038E7D0)[i + 2]`: t2 = 0x80 before `addiu a2, x, -2`; a pin, no
+   plain spelling found) */
+//@ func_002C69E0 0x2c69e0
+void func_002C69E0(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
+{
+    T2C2Lv lv;
+    int id;
+    int i;
+    int j;
+    int n;
+    u32 t;
+
+    id = ((GameState *)&D_004DEAB0)->f43D0[p].f0;
+    D_0047C0B8[0] = 3;
+    D_0047C0B4[0] = 0x15;
+    func_00310390(0x18, 0x139, 0, 0xC4, 8, 0x80, 0);
+    func_001B03C0(func_0019D340(id), func_0019D310(id), 0xEC, 0x40, 0, 0, 6, 0x15, 0x80, 20.0f, 20.0f);
+    func_00315170(a, 0xEC, 0x5E, 0x14, 0x14, 0, id);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146F10(D_00381F40[D_00379F10[id].f0], 0x104, 0x61, 0x98, 0x10, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    func_001B1890(c, id, 0x1A0, 0x64, 0, 0x48, 0x52, 0x80, 0, 0);
+    for (i = 0; i < 2; i++) {
+        func_002C2F70(b, *(volatile int *)&D_0038E7D0[i], D_0038E6E0[i][0] - 2, D_0038E6E0[i][1] - 2, 0, 0, 0x80);
+    }
+    for (i = 0; i < 8; i++) {
+        func_002C2F70(b, ((volatile int *)D_0038E7D0)[i + 2], D_0038E6F0[i][0] - 2, D_0038E6F0[i][1] - 2, 0, 0, 0x80);
+    }
+    if (W.f344 < 6) {
+        func_002C4DA0(&d->f24, &d->f24, 0, id);
+        func_002C4840((T2C2Lv *)&d->f24, (T2C2Lv *)&d->f24);
+    } else {
+        func_00310830(id, (u8 *)&lv);
+        func_002C4DA0(&d->f24, (u32 *)&lv, 0, id);
+        func_002C4840((T2C2Lv *)&d->f24, &lv);
+    }
+    for (j = 0; j < 4; j++) {
+        func_002C2F70(b, *(volatile int *)&D_0038E690[j], D_0038E610[j][0] - 2, D_0038E610[j][1] - 2, 0, 0, 0x80);
+    }
+    if (W.f344 > 0) {
+        if (W.f344 == 1) {
+            T2C2_NUM4(W.cnt.f0, 0);
+        } else {
+            T2C2_NUM4(d->f50, 0);
+        }
+        if (W.f344 == 2) {
+            T2C2_NUM4(W.cnt.f0, 1);
+        } else if (W.f344 > 2) {
+            T2C2_NUM4(d->f54, 1);
+        }
+        if (W.f344 == 3) {
+            T2C2_NUM4(W.cnt.f0, 2);
+        } else if (W.f344 > 3) {
+            T2C2_NUM4(d->f58, 2);
+        }
+        if (W.f344 == 4) {
+            T2C2_NUM4(W.cnt.f0, 3);
+        } else if (W.f344 > 4) {
+            T2C2_NUM4(d->f5C, 3);
+        }
+        if (W.f344 == 5) {
+            n = d->f60;
+            if (n > 0x6F) {
+                n = 0x6F;
+            }
+            t = d->f28 + n;
+            if (t > 99999) {
+                t = 99999;
+            }
+            d->f28 = t;
+            d->f60 -= n;
+            if (d->f60 <= 0 || d->f28 >= 99999) {
+                if (d->f68) {
+                    func_002C50D0();
+                    func_002CC990();
+                    func_002C4460();
+                }
+                W.f344 = 7;
+            }
+            if (W.f385 % 2 == 0) {
+                func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            W.f385++;
+        } else if (W.f344 > 5) {
+            W.f38C = func_002CC9B0(b, 0);
+        }
+    }
+    if (!func_003149E0(&W.cnt)) {
+        switch (W.f344) {
+        case 0:
+            break;
+        case 1:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f37F = 5;
+            W.f344++;
+            n = d->f54 / 30 + 1;
+            func_003149C0(&W.cnt, 0, d->f54, n <= 0 ? 1 : n);
+            break;
+        case 2:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f37F = 5;
+            W.f344++;
+            n = d->f58 / 30 + 1;
+            func_003149C0(&W.cnt, 0, d->f58, n <= 0 ? 1 : n);
+            break;
+        case 3:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f37F = 0xF;
+            W.f344++;
+            n = d->f5C / 30 + 1;
+            func_003149C0(&W.cnt, 0, d->f5C, n <= 0 ? 1 : n);
+            break;
+        case 4:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f385 = 0;
+            W.f344++;
+            break;
+        case 8:
+            break;
+        }
+    }
+    D_0047C0B8[0] = 1;
+}
 
 //@ func_002C7290 0x2C7290
 static void func_002C7290(void)
@@ -1039,8 +1374,152 @@ void func_002C72D0(T2C2D *d)
     W.f38C = 1;
 }
 
-/* func_002C7350: NON-MATCHING (99.0% (scheduling)), best attempt in nonmatching/tu_002C2160/func_002C7350.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7350);
+/* the experience page of player p (batch 193's parked draft, 99.0%; MATCH with study 216's
+   two forms, applied in batch 215): the number position table D_0038E670 `const` and the
+   image id of the two icon loops read volatile in the argument list (a pin, as
+   func_002C69E0); the third loop (D_0038E6A0, no -2) stays plain */
+//@ func_002C7350 0x2c7350
+void func_002C7350(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
+{
+    T2C2Lv lv;
+    u8 buf[0x80];
+    int id;
+    int i;
+    int j;
+    int n;
+    u32 t;
+    int x;
+    id = ((GameState *)&D_004DEAB0)->f43D0[p].f0;
+    D_0047C0B8[0] = 3;
+    D_0047C0B4[0] = 0x15;
+    func_00310390(0x18, 0x139, 0, 0xC4, 8, 0x80, 0);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 20.0f;
+    D_0047C0C4[0] = 20.0f;
+    func_00146630(func_0019D260(buf, id), 0xEC, 0x40, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    func_00315170(a, 0xEC, 0x5E, 0x14, 0x14, 0, id);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146630(D_00381F40[D_00379F10[id].f0], 0x104, 0x61, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    func_001B1890(c, id, 0x19F, 0x65, 0, 0x48, 0x52, 0x80, 0, 0);
+    for (i = 0; i < 2; i++) {
+        func_002C2F70(b, *(volatile int *)&D_0038E7D0[i], D_0038E6E0[i][0] - 2, D_0038E6E0[i][1] - 2, 0, 0, 0x80);
+    }
+    for (i = 0; i < 8; i++) {
+        func_002C2F70(b, ((volatile int *)D_0038E7D0)[i + 2], D_0038E6F0[i][0] - 2, D_0038E6F0[i][1] - 2, 0, 0, 0x80);
+    }
+    if (W.f344 < 6) {
+        func_002C4DA0(&d->f24, &d->f24, 0, id);
+        func_002C4840((T2C2Lv *)&d->f24, (T2C2Lv *)&d->f24);
+    } else {
+        func_00310830(id, (u8 *)&lv);
+        func_002C4DA0(&d->f24, (u32 *)&lv, 0, id);
+        func_002C4840((T2C2Lv *)&d->f24, &lv);
+    }
+    for (j = 0; j < 3; j++) {
+        func_002C2F70(b, D_0038E6A0[j], D_0038E650[j][0], D_0038E650[j][1], 0, 0, 0x80);
+    }
+    if (W.f344 > 0) {
+        if (W.f344 == 1) {
+            T2C2_NUM(W.cnt.f0, 0);
+        } else if (W.f344 > 0) {
+            T2C2_NUM(d->f50, 0);
+        }
+        if (W.f344 == 2) {
+            T2C2_NUM(W.cnt.f0, 1);
+        } else if (W.f344 > 2) {
+            T2C2_NUM(d->f54, 1);
+        }
+        if (W.f344 == 4) {
+            T2C2_NUM(W.cnt.f0, 2);
+        } else if (W.f344 > 4) {
+            T2C2_NUM(d->f5C, 2);
+        }
+        if (W.f344 == 5) {
+            n = d->f60;
+            if (n > 0x6F) {
+                n = 0x6F;
+            }
+            t = d->f28 + n;
+            if (t > 99999) {
+                t = 99999;
+            }
+            d->f28 = t;
+            d->f60 -= n;
+            if (d->f60 <= 0 || d->f28 >= 99999) {
+                if (d->f68) {
+                    func_002C50D0();
+                    func_002CC990();
+                    func_002C4460();
+                }
+                W.f344 = 7;
+            }
+            if (W.f385 % 2 == 0) {
+                func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            W.f385++;
+        } else if (W.f344 > 5) {
+            W.f38C = func_002CC9B0(b, 0);
+        }
+    }
+    if (!func_003149E0(&W.cnt)) {
+        switch (W.f344) {
+        case 0:
+            break;
+        case 1:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f37F = 5;
+            W.f344 = 2;
+            n = d->f54 / 30 + 1;
+            func_003149C0(&W.cnt, 0, d->f54, n <= 0 ? 1 : n);
+            break;
+        case 2:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f37F = 0xF;
+            W.f344 = 4;
+            n = d->f5C / 30 + 1;
+            if (n <= 0) {
+                n = 1;
+            }
+            func_003149C0(&W.cnt, 0, d->f5C, n);
+            break;
+        case 4:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f37F = 0xF;
+            W.f344++;
+            W.f385 = 0;
+            break;
+        case 8:
+            break;
+        }
+    }
+    D_0047C0B8[0] = 1;
+}
 
 /* func_002C7B50: NON-MATCHING (97.3% (two if-join padding nops)), best attempt in nonmatching/tu_002C2160/func_002C7B50.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7B50);

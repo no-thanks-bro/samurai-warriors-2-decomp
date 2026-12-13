@@ -984,6 +984,8 @@ int func_00106D10(int n);                   /* log2 of n rounded up (texture siz
 extern u8 D_0038C9F0[];                     /* another unit's .rodata: square tables, strides 3 and 14 (ModelSugo6.c, PartsSugo6.c) */
 void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD1A0 (C since batch 215; ScenePreBattle.c) */
 void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);   /* bar of v / w, tu_001AD1A0 (C since batch 215; moved from ScenePreBattle.c) */
+void func_001AE8F0(int x, int y, int z, int a, int b, int c, int w, int pri, u8 ab, u8 ac, f32 va,
+                   f32 vb, f32 vc, f32 s);   /* the three-part bar, tu_001AD1A0 (C since batch 215; moved from tu_002C2160.c, where its alphas were int) */
 /* batch 123 (tu_001DDC50.c; moved from the other units' local copies) */
 extern int D_0039C5C0;                      /* .sbss the event side index 0 / 1 of tu_001DEA00 (asm) (ev_config.c) */
 /* func_00343530 / func_00343660: include/tu_00342260.h (batch 173) */

@@ -1,7 +1,8 @@
-/* tu_00268030: written from scratch as a staging file (batch 214). The file map's row
-   0x268030-0x2691D0 (5 functions); no .data / .rodata / .bss of its own in C (its record
-   D_00583488 lies in tu_001FEBA0's HUD block and stays extern). Boundary:
-   docs/notes/batch214.md, "Unit boundary - tu_00268030".
+/* tu_00268030: written from scratch as a staging file (batch 214), a C unit since batch 215.
+   The file map's row 0x268030-0x2691D0 (5 functions); no .data / .rodata / .bss of its own in
+   C (its record D_00583488 lies in tu_001FEBA0's HUD block and stays extern). Boundary:
+   docs/notes/batch214.md, "Unit boundary - tu_00268030". Parked: func_00268A00 (63.5%,
+   nonmatching/tu_00268030/).
 
    The battle HUD's officer box: the part of 0x3C0 bytes at 0x8010 of each of tu_001FEBA0's two
    frame buffers (T268Part, twelve sprites) and the record D_00583488 (T268Rec) that says which
@@ -115,7 +116,7 @@ extern u16 D_00361E9A[];
 void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
 int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, u32 *out, f32 sx, f32 sy);
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g);
-void func_00268030(void);
+static void func_00268030(void);
 
 /* the font's texture (cmnparts.c func_001B0B10 writes it with one `t =` per arm; here the arms
    return: inside func_00268130's loop only this form keeps the original's `b` to the join after
@@ -136,7 +137,7 @@ static inline u64 T268_FontTex(void) {
 
 /* hide the box: the record cleared, both parts' sprites moved off */
 //@ func_00268030 0x268030
-void func_00268030(void) {
+static void func_00268030(void) {
     T268Rec *const r = &D_00583488;
     T268Part *p;
     int i;
@@ -286,7 +287,8 @@ void func_00268130(T268Part *p, CpObj *o) {
 /* draw the box into this frame's buffer (or hide it when its time is up): the frame, the gauge
    (cap r->f8 = 300 pixels; the shown value f6 counts down to f4), the kind's glyph and the
    officer's name, and a bar behind the name as long as both */
-/* func_00268A00: asm -- PARKED 63.5% (register colours of the record / part pointers), staging/nonmatching/tu_00268030/func_00268A00.c */
+/* func_00268A00: NON-MATCHING (63.5% (register colours of the record / part pointers)), best attempt in nonmatching/tu_00268030/func_00268A00.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00268030", func_00268A00);
 
 /* show officer k's box for 180 frames (when he is active and his unit has flag 0x800); r const
    (one base register for all stores, guide section 6), the base record read into b first and

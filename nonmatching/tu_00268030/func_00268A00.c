@@ -91,7 +91,7 @@ void func_00268A00(void) {
     }
     x += out + 0x10;
     v.x = (f32)(x + 0x48);
-    n = func_001AFF60(p->q[3].hdr, r->fA, r->fC, &v.x, 5, 0x80, 1, &out, 16.0f, 16.0f);
+    n = func_001AFF60(p->q[3].hdr, r->fA, r->fC, &v.x, 5, 0x80, 16.0f, 16.0f, 1, &out);
     for (i = n; i < 2; i++) {
         p->q[i + 3].xyz0 = 0;
         p->q[i + 3].xyz1 = 0;

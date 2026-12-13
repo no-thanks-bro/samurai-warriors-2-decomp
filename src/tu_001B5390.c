@@ -279,9 +279,9 @@ void func_001AA7E0(T1B5Quad *q, int x, int y, int z, int w, int h, int a);  /* t
 void func_001A9DE0(u64 *p, int x, int y, int z, int w, int h, int a, int f);  /* tu_001A9210 */
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g); /* tu_001A9210 */
 int func_0019CEC0(int a, int b, f32 sc);        /* the width of a name (SceneTitle.c) */
-/* cmnparts.c (cmnparts.h has them with CpObj *, u16 c, and func_001AFF60's two f32 scales
-   last: the scales sit after alpha here - only their place in the list sets the scheduling
-   of the argument set-up in func_001BE520, the registers are the same) */
+/* cmnparts.c (cmnparts.h has them with CpObj * and u16 c; func_001AFF60's two f32 scales sit
+   after alpha, as in cmnparts.h since batch 215 - only their place in the list sets the
+   scheduling of the argument set-up in func_001BE520, the registers are the same) */
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
                   u32 *out);
 void func_001AF1F0(void *o, int c, int sel);

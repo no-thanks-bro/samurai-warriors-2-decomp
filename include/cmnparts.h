@@ -64,9 +64,12 @@ void func_001B18F0(CpBuf *p, int i, int x, int y, int z, int w, int h, int u, in
                    int vh, int a, int b, int c);
 void func_001B1AF0(CpBuf *p, int i, int *w, int *h);
 /* glyph b (and glyph func_0019CDF0(a) from the second packet p + 0x50 if a != b) at pos,
-   advancing pos->x; *out (may be NULL) = the width drawn; returns 1 or 2 glyphs (batch 52) */
-int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32 *out, f32 sx,
-                  f32 sy); /* pos: a QVec (x, y, z) */
+   advancing pos->x; *out (may be NULL) = the width drawn; returns 1 or 2 glyphs (batch 52).
+   The two f32 scales stand after alpha (batch 207: only their place in the list decides the
+   scheduling of a caller's argument set-up, the registers are the same; this order since
+   batch 215) */
+int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
+                  u32 *out); /* pos: a QVec (x, y, z) */
 /* the window: func_001B2660 resets its four parts, func_001B2840 also sets up image i of p,
    func_001B2AA0 draws parts i0..i3 (and image i4 if img) and steps it (batch 52) */
 void func_001B2660(void);

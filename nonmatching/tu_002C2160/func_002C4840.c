@@ -1,4 +1,14 @@
-/* func_002C4840 (0x2C4840, 0x380) -- PARKED, batch 188: best 94.6% (24 bad, 221 insns, same count).
+/* func_002C4840 (0x2C4840, 0x380) -- PARKED, batch 188: best 97.3% against the unit since batch 215 (12 bad,
+   221 insns, same count), was 94.6%: the unit declares `extern const T2C2Pos D_0038E800[8];` now
+   (study 216 rule 1, docs/notes/batch216.md) - the call argument set-up residual (3) below is gone.
+   Left (batch 215, 2 runs / 38 versions on func_002C44C0, nothing above 97.3%): (1) `daddu t1,
+   zero, zero` (i = 0) one slot before `sq s4` (orig after it); (2) the template copy's word-3
+   `lwc1` one slot before `lui %hi(D_0036D080)` and `addiu v1, sp, 0xA0` before `swc1 f1, 0xEC`
+   (orig: the other way round) - scheduler ties. Tried in batch 215: the copy as `t = D`, `*(T *)&D`
+   (95.0%), `*&D`, through a pointer local (88.2%); three declaration orders; one `f32 l` for the
+   three divisions (18%, another loop); the first loop as do-while; a separate j for the second
+   loop (88.2%); the template as a union with a u32 view. Same forms for func_002C44C0. */
+/* (batch 188 header) func_002C4840 (0x2C4840, 0x380) -- PARKED, batch 188: best 94.6% (24 bad, 221 insns, same count).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002C4840.c --short
    Diff class: scheduling only (every instruction present; three places are ordered differently).
    The second bar page: func_002C44C0 (its twin, the full description and the history there)

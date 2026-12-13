@@ -14,8 +14,8 @@
 //@ func_001AFF60 0x1aff60
 f32 func_001AF990_q(u64 *p, int id, QVec *pos, int col, f32 sx, f32 sy, int alpha, int f);
 //== draft
-int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32 *out, f32 sx,
-                  f32 sy) {
+int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
+                  u32 *out) {
     f32 x0 = pos[0];
     f32 r = func_001AF990(p, b, (QVec *)pos, col, alpha, f, sx, sy);
     if (f != 0) {
@@ -32,8 +32,8 @@ int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32
     return a != b ? 2 : 1;
 }
 //== floatmid
-int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32 *out, f32 sx,
-                  f32 sy) {
+int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
+                  u32 *out) {
     f32 x0 = pos[0];
     f32 r = func_001AF990_q(p, b, (QVec *)pos, col, sx, sy, alpha, f);
     if (f != 0) {

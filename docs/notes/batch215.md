@@ -2,15 +2,74 @@
 
 ## Summary
 
-- Queue item 215 (the sitting's last batch). Work in progress; this file is updated per part.
-- **Part 1 - tu_001AD1A0** (one C unit 0x1AD1A0-0x1AE940, the main session's decision on batch
-  214's boundary): the row change alone first (the file map's rows tu_001AD1A0 / tu_001AD7E0 /
-  tu_001ADFD0 joined into one row, `config/functions.csv`'s tu_name set for the seven functions of
-  the two old rows, `config/units.csv` row `tu_001AD1A0,c,0x1AD1A0-0x1AE940,,,` between tu_001AABA0
-  and cmnparts): configure + ninja, sha1 OK with every function still `INCLUDE_ASM`. Then
-  `tools/promote.py tu_001AD1A0`: 9 of 10 functions C (0x1040 bytes), all MATCH with `--data`;
-  func_001ADFD0 (90.4%) moved to `nonmatching/tu_001AD1A0/` (`tools/check_parked.sh`: 90.4%, as
-  its header). `tools/static_scan.py`: 4 global (func_001AD6D0 / 0x1ADF40 / 0x1ADFA0 / 0x1AE8F0,
-  callers in other units), 5 static (as the staging file had them), 0 more candidates.
-  Header move: ScenePreBattle.c's local prototype of func_001ADF40 now in `include/types.h`
-  next to func_001ADFA0 (ScenePreBattle 46 / 46). `tools/harness_all.py`: 123 units, bad 0.
+- Queue item 215 (the sitting's last batch). This file is updated per part.
+- **Part 1 - tu_001AD1A0** (commit 40b9bdb; one C unit 0x1AD1A0-0x1AE940, the main session's
+  decision on batch 214's boundary): the row change alone first (the file map's rows
+  tu_001AD1A0 / tu_001AD7E0 / tu_001ADFD0 joined into one row, `config/functions.csv`'s tu_name set
+  for the seven functions of the two old rows, `config/units.csv` row
+  `tu_001AD1A0,c,0x1AD1A0-0x1AE940,,,` between tu_001AABA0 and cmnparts): configure + ninja, sha1
+  OK with every function still `INCLUDE_ASM`. Then `tools/promote.py tu_001AD1A0`: 9 of 10
+  functions C (0x1040 bytes), all MATCH with `--data`; func_001ADFD0 (90.4%) moved to
+  `nonmatching/tu_001AD1A0/` (`tools/check_parked.sh`: 90.4%, as its header).
+  `tools/static_scan.py` (also re-run after the staging file was deleted): 4 global
+  (func_001AD6D0 / 0x1ADF40 / 0x1ADFA0 / 0x1AE8F0, callers in other units), 5 static (as the
+  staging file had them), 0 more candidates. Header move: ScenePreBattle.c's local prototype of
+  func_001ADF40 now in `include/types.h` next to func_001ADFA0 (ScenePreBattle 46 / 46).
+  `tools/harness_all.py`: 123 units, bad 0. Progress 58.539% (3557 functions, 123 C units).
+- **Part 2 - tu_00268030, func_001AFF60's prototype, study 216's three fix files, the twins'
+  lead** (one configure / build, one commit):
+  - tu_00268030 as a unit of its own (`tu_00268030,c,0x268030-0x2691D0,,,` after tu_00260250):
+    `tools/promote.py`: 4 of 5 C (0x1A40 bytes: 0x100 + 0x8D0 + 0xF0 + 0x30), all MATCH;
+    func_00268A00 (63.5%) to `nonmatching/tu_00268030/`. `tools/static_scan.py`: one candidate,
+    func_00268030 (its only caller is the unit's asm func_00268A00) - made static, the unit 4 / 4
+    and the parked 63.5% unchanged, sha1 OK (the asm `jal` links to the local symbol, guide §9).
+  - **func_001AFF60's shared prototype** (`include/cmnparts.h`) has the definition's order now
+    (`..., int alpha, f32 sx, f32 sy, int f, u32 *out)`), in one step with the parked definition
+    `nonmatching/cmnparts/func_001AFF60.c` (both versions, 97.5% unchanged) and the parked caller
+    `nonmatching/tu_00268030/func_00268A00.c` (63.5% unchanged). tu_001B5390.c and tu_00250FD0.c
+    keep their local copies (same order now; neither includes cmnparts.h, so batch 211's "drop
+    them" would need a new include - left, only their comments updated).
+  - **tu_002C2160: study 216's three fix files applied** (`tools/apply_variant.py ... fix`, in
+    the order 0x2C69E0, 0x2C7350, 0x2C5FC0) - func_002C69E0 (0x8B0) and func_002C7350 (0x800)
+    were parked at 98.7% / 99.0%, func_002C5FC0 (0x8E0) was asm: **3 functions, 0x1F90 bytes**.
+    The fix files' header comments became short function comments, their heads' declarations
+    (two typedefs T2C2E5 / T2C2Def, 13 table externs, 7 + 4 prototypes, 4 macros) moved to the
+    unit's lists, deduplicated (a script on a scratch copy, then copied over; 51 / 51, data OK).
+    The two parked files and the three fix files deleted. The unit's `.rodata` column
+    0x38E860-0x38E900 -> **0x38E860-0x38E978** (the C jump tables jtbl_0038E930 / jtbl_0038E950;
+    `tools/rodata_range.py` proposed 0x38E634-0x38E978 because D_0038E634 is a splat label inside
+    the extern table D_0038E630 - dropped, guide §5; the range ends at the extern D_0038E978, as
+    the old one ended at the next item). sha1 OK at the first build.
+  - **Step 3, the lead**: `extern const T2C2Pos D_0038E800[8];` in the unit (no other C user):
+    the twins func_002C44C0 / func_002C4840 94.6% -> **97.3%** each (study 216's number), the unit
+    51 / 51. Two template runs on func_002C44C0 (38 versions; `scratch_b215/t44c0.c`,
+    `t44c0b.c`, not committed): nothing above 97.3%. Both parked headers rewritten with the new
+    score and what was tried (residual: two scheduler ties - the `i = 0` before `sq s4`, the
+    template copy's word-3 load one slot early). Run 3 was the prototype below.
+  - `func_001AE8F0`'s prototype moved to `include/types.h` with the definition's `u8 ab, u8 ac`
+    (tu_002C2160.c had a local copy with `int f, int g`): the twins 97.3% either way, both units
+    unchanged.
+  - Checks: `tools/harness_all.py` 124 units, bad 0; `tools/check_parked.sh` 195 files, every
+    score equal to its header (the two known Stage MATCH* files only), 0 broken.
+
+## Per-function table
+
+| unit | function | size | result | what it took |
+|---|---|---|---|---|
+| tu_001AD1A0 | func_001AD1A0 / 0x1AD5E0 / 0x1AD6D0 / 0x1AD7E0 / 0x1ADE10 / 0x1ADF40 / 0x1ADFA0 / 0x1AE730 / 0x1AE8F0 | 0x1040 together | MATCH | promoted as batch 214 wrote them (0 runs) |
+| tu_001AD1A0 | func_001ADFD0 | 0x760 | parked 90.4% | moved |
+| tu_00268030 | func_00268030 / 0x268130 / 0x2690B0 / 0x2691A0 | 0x1A40 together | MATCH | promoted (0 runs); func_00268030 static |
+| tu_00268030 | func_00268A00 | 0x6B0 | parked 63.5% | moved; its func_001AFF60 call reordered |
+| tu_002C2160 | func_002C69E0 | 0x8B0 | MATCH | fix file of study 216 (rules 1 + 2) |
+| tu_002C2160 | func_002C7350 | 0x800 | MATCH | fix file of study 216 (rules 1 + 2) |
+| tu_002C2160 | func_002C5FC0 | 0x8E0 | MATCH | fix file of study 216 (written from scratch) |
+| tu_002C2160 | func_002C44C0 / 0x2C4840 | 0x380 each | parked 97.3% (was 94.6%) | D_0038E800 const; 2 runs |
+
+## Idioms
+
+Copied into guide §6 (block "tu_001AD1A0 (three map rows as one unit) and tu_00268030
+promoted, study 216's fix files applied to tu_002C2160"): study 216's two rules (const `.rodata`
+argument table; the volatile argument read as an accepted pin), batch 214's idioms 1-4 (a
+product assigned twice, `T *const r` in a whole small unit, an inline with early returns inside a
+loop, store order moving loads), and one on changing a shared prototype's parameter order.
+Guide §4 headers table: types.h (func_001ADF40, func_001AE8F0) and cmnparts.h (func_001AFF60).
