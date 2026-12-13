@@ -981,7 +981,7 @@ static void func_001B6D10(void) {
     }
 }
 
-/* func_001B70C0: NON-MATCHING (92.5% (registers)), best attempt in nonmatching/tu_001B5390/func_001B70C0.c */
+/* func_001B70C0: NON-MATCHING (94.1% (registers)), best attempt in nonmatching/tu_001B5390/func_001B70C0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B70C0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B75D0);

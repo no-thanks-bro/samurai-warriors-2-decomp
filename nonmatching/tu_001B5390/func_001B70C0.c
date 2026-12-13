@@ -1,4 +1,7 @@
-/* func_001B70C0 (0x1B70C0, 0x510) -- PARKED, batch 193: best 92.5% (25 bad, 321 insns for 321).
+/* func_001B70C0 (0x1B70C0, 0x510) -- PARKED, batch 193 / 207: best 94.1% (20 bad, 321 insns for
+   321; batch 193 had 92.5%, 25 bad). Batch 207: v declared before u (a perm of the declarations u, v, n, p, r:
+   v then takes its register; a second perm of fs, c, code, rec, u, v as plain declarations, 720
+   versions, nothing better - fs, c and u stay rotated).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001B5390.c --variants nonmatching/tu_001B5390/func_001B70C0.c --short
    Diff class: registers only - one s-register rotation, every instruction and stack slot exact.
    The font callback of the help line (func_001BEED0 sets D_0047C0A0.cb = func_001B70C0): one
@@ -110,8 +113,8 @@ void func_001B70C0(void *cp, void *s)
     T1B5FCtx *c = cp;
     u32 code = c->code;
     T1B5FRec *rec = c->rec;
-    int u;
     int v;
+    int u;
     u32 n;
     u64 *p;
     QVec pos;

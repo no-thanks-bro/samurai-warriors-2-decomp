@@ -15,7 +15,8 @@
 - Part 2 (the large functions): func_001BE520 (tu_001B5390, 0x9B0) MATCH; func_002CBBD0
   (tu_002C2160, 0xC40) PARKED 94.9%; func_002C5FC0 and func_00166280 skipped (the third
   sibling of a pair that fails the same way - see below); then from batch 205's "What remains":
-  func_00201470 (tu_001FEBA0, 0xB30) MATCH.
+  func_00201470 (tu_001FEBA0, 0xB30) MATCH. Two cheap retries of parked files: func_001B70C0
+  92.5% -> 94.1% (declaration perm), func_00203690 unchanged.
 
 ## Part 1: the fix files (study 208, `docs/notes/batch208.md` §6)
 
@@ -103,3 +104,45 @@ two .data externs, the prototypes of func_00244890 and func_00201470.
 The cheap tools of this batch: a `//%%perm` over a handful of statements or declarations costs one
 run (120 versions in ~10 s with `-j 8`); both matches of this part came from one (store order of a
 block of independent stores; the declaration order for a two-register swap).
+
+### Two retries of parked files (one run each)
+
+- func_001B70C0 (tu_001B5390, parked 92.5%, an s-register rotation): a `//%%perm` of the
+  declarations u, v, n, p, r (120 versions) gives 94.1% with v declared before u (v takes its
+  register); a second perm of fs, c, code, rec, u, v as plain declarations with the
+  assignments after them (720 versions) - nothing better: fs, c and u stay rotated (the
+  original numbers fs first). Parked file and src comment updated to 94.1%.
+- func_00203690 (tu_001FEBA0, parked 96.7%): the count read through a struct view
+  `((T1FECnt *)D_004E2F84)->n` (the header's "next idea": a reload without volatile) reloads
+  too but leaves the same 6 bad (the `slt a0` / `slt at` compare). Unchanged.
+
+## Parked in this batch
+
+- func_002CBBD0 (tu_002C2160) 94.9% - store order of the lerp[17] set-ups.
+
+## What remains (for the queue)
+
+- tu_001B5390: func_001BA1F0 (0x9E0, the font callback of slot 2; the twin of func_001B97C0
+  (asm) and of the parked func_001B70C0 - try it after func_001B70C0's register rotation is
+  understood), func_001BBBA0, func_001BDA90 (asm), func_001BF3A0 (parked).
+- tu_001FEBA0: func_001FF360 (0x2110, VU0, the per-frame step of func_00201470's sprites -
+  func_00201470 is now its C twin), func_00202100 (89.4%), func_00202CA0 (58.1%),
+  func_00203690 (96.7%).
+- tu_00260250: func_00261DB0 (97.8%), func_00262770 (0x1E70), func_00264A70 (0x1160 VU0),
+  func_00265BD0 (0x1780), func_00267350 (80.2%) - all large; tu_00313FD0's func_0031B3D0
+  (0x1DA0) and func_00315430 (80.9%).
+- The three skipped functions (func_002C5FC0, func_00166280 and through it nothing else) wait
+  for study 216 / a study of the 0x166280 family's curve registers.
+
+## For the next review
+
+- **`//%%perm` sweeps were the decisive tool of this batch**: three of the four forms that
+  closed func_001BE520 and func_00201470 were orders (the font-state stores, the head stores,
+  the declaration order for a two-register swap). They cost one run (120 versions ~10 s,
+  1260 versions ~2 min with `-j 8`). Suggest for the brief: when the residual is the order of
+  a block of independent stores, or a swap of two registers, run a perm of those statements /
+  declarations before anything else; filter perms that break a load-before-store dependency.
+- **The place of float parameters in a prototype** changes the scheduling of the argument
+  set-up (func_001AFF60: f32 scales after alpha, not last). cmnparts.h still has the old order
+  (its callers match: their trailing int args are zero); worth a note in the guide (§ calls).
+- func_002C5FC0 and func_00166280 skipped by the third-sibling rule - both wait for studies.
