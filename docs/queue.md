@@ -244,7 +244,7 @@ that exist).
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 198 | harness-only | the new unit tu_001BF8E0 from scratch (staging)
+### [x] 198 | harness-only | the new unit tu_001BF8E0 from scratch (staging)
 
 Needs nothing (tu_001B5390, the unit before it, is `src/tu_001B5390.c` if batch 191
 promoted it, otherwise `staging/tu_001B5390.c` — read it and

@@ -1,0 +1,713 @@
+/* tu_001BF8E0: staging file (batch 198), written from scratch. The file map's row
+   0x1BF8E0-0x1C3350 (20 functions); .rodata 0x377DD0-0x377DF0 (map: the jump table of
+   func_001C0930); boundary: docs/notes/batch198.md, "Unit boundary".
+
+   The battle's unit / entry pool: the 0x184 unit slots D_004E5BE0.unit (types.h Unit88, here
+   T1BFU), the 0x70 groups D_004E5BE0.grp (Rec6C) and the battle entries D_004E5BE0.e (types.h
+   Obj4F5940, 0xC0, here T1BFE; the last 15 at D_004FB4C0 are the officers' pool). A unit is
+   given its battle entries (func_001C1470: up to ten soldiers, func_001C0930 sets each up,
+   func_001C0380 its stats), an entry is made from a unit template (func_001BFC90), a unit
+   is created next to another one (func_001C0060, func_001BFAD0) and joined to a group
+   (func_001C1E70). All data is extern. */
+
+#include "common.h"
+#include "types.h"          /* Unit88, Rec6C, Big4E5BE0 D_004E5BE0, Chara, QVec, D_004E2F70,
+                               D_004CA8C0 */
+#include "macros.h"         /* SPR */
+#include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
+
+/* ---- types ---- */
+
+/* the unit's enum, a boolean (tu_001DB650.c's TdbBool) */
+typedef enum { T1BF_FALSE, T1BF_TRUE } T1BFBool;
+
+/* a world x / z pair, copied with ld / sd (tu_001F5F00.c's T1F5XZ) */
+typedef struct {
+    f32 x;
+    f32 z;
+} __attribute__((aligned(8))) T1BFXZ;
+
+/* a unit-base record (sc_ubase.h UBaseRec, 0x2C) as this unit reads it */
+typedef struct {
+    u8 pad00[8];
+    u8 f08;             /* 0x08 kind (the entry records are 0x23C + kind) */
+    u8 pad09[3];
+    s16 f0C;            /* 0x0C life */
+    s16 f0E;            /* 0x0E */
+    s16 f10;            /* 0x10 attack */
+    s16 f12;            /* 0x12 defence */
+    s16 f14;            /* 0x14 (1..300) */
+    s16 f16;            /* 0x16 x 0.1 (1..24) */
+    s16 f18;            /* 0x18 x 0.1 (1..24) */
+    u8 pad1A[0x1E - 0x1A];
+    u8 f1E;             /* 0x1E number of soldiers */
+    u8 pad1F[0x28 - 0x1F];
+    u32 f28;            /* 0x28 flags */
+} T1BFRec; /* 0x2C */
+
+/* the object at a unit's +4 (0x20 bytes; tu_001F5F00.c's T1F5W, tu_001DB650.c's TdbF04) */
+typedef struct {
+    u8 pad00[2];
+    s16 f02;            /* 0x02 */
+    s16 f04;            /* 0x04 */
+    u16 f06;            /* 0x06 group value (1..1000) */
+    u16 f08;            /* 0x08 the unit's kind */
+    u8 pad0A[0x11 - 0xA];
+    u8 f11;             /* 0x11 */
+    u8 pad12[0x16 - 0x12];
+    u8 f16;             /* 0x16 the unit's side */
+    u8 f17;             /* 0x17 */
+    u8 f18;             /* 0x18 */
+    u8 pad19[0x20 - 0x19];
+} T1BFW; /* 0x20 */
+
+/* a unit slot, D_004E5BE0.unit[k] (types.h Unit88, 0x88; tu_001F5F00.c's T1F5U) */
+typedef struct T1BFU {
+    struct T1BFU *f00;  /* 0x00 group leader */
+    T1BFW *f04;         /* 0x04 */
+    T1BFRec *f08;       /* 0x08 unit-base record */
+    T1BFRec *f0C;       /* 0x0C its original record */
+    u32 f10;            /* 0x10 group (index into D_004E5BE0.grp, < 0x70) */
+    u32 f14;            /* 0x14 index into D_004E5BE0.e (flag 0x20000) */
+    struct T1BFU *f18;  /* 0x18 the unit it fights */
+    struct T1BFU *f1C;  /* 0x1C target unit */
+    f32 f20;            /* 0x20 direction */
+    f32 f24;            /* 0x24 speed */
+    T1BFXZ f28;         /* 0x28 x / z point */
+    T1BFXZ f30;         /* 0x30 the same, used when flags & 0x20000 */
+    T1BFXZ f38;         /* 0x38 goal point */
+    UnitCell f40;       /* 0x40 map cell */
+    u8 pad42[0x4C - 0x42];
+    s16 f4C;            /* 0x4C troops (maximum) */
+    s16 f4E;            /* 0x4E troops */
+    s16 f50;            /* 0x50 */
+    s16 f52;            /* 0x52 */
+    s16 f54;            /* 0x54 attack */
+    s16 f56;            /* 0x56 defence */
+    u8 pad58[0x74 - 0x58];
+    u8 f74;             /* 0x74 (0..9) */
+    u8 pad75[0x78 - 0x75];
+    u8 f78;             /* 0x78 kind */
+    u8 f79;             /* 0x79 side */
+    u8 f7A;             /* 0x7A state */
+    u8 f7B;             /* 0x7B */
+    u8 f7C;             /* 0x7C */
+    u8 f7D;             /* 0x7D */
+    u8 f7E;             /* 0x7E */
+    u8 f7F;             /* 0x7F */
+    u32 flags;          /* 0x80 */
+    u32 f84;            /* 0x84 */
+} T1BFU; /* 0x88 */
+
+/* the life block of a battle entry (+0x80; tu_001D5740.c's T57Life) */
+typedef struct {
+    s16 f0;             /* 0x80 maximum */
+    s16 f2;             /* 0x82 current */
+    s16 f4;             /* 0x84 */
+    s16 f6;             /* 0x86 */
+    s16 f8;             /* 0x88 */
+    s16 fA;             /* 0x8A attack (1..1000) */
+    s16 fC;             /* 0x8C defence (1..1000) */
+    s16 fE;             /* 0x8E (1..300) */
+    f32 f10;            /* 0x90 (1..24) */
+    f32 f14;            /* 0x94 (1..24) */
+} T1BFLife;
+
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020ABD0.c's T20AE) */
+typedef struct T1BFE {
+    struct T1BFE *f00;  /* 0x00 previous soldier of the unit */
+    struct T1BFE *f04;  /* 0x04 next */
+    struct T1BFE *f08;  /* 0x08 the entry it targets */
+    struct T1BFE *f0C;  /* 0x0C grab partner */
+    T1BFU *f10;         /* 0x10 its unit */
+    Chara *f14;         /* 0x14 its character */
+    T1BFXZ f18;         /* 0x18 x / z of its position */
+    u8 pad20[0x30 - 0x20];
+    T1BFXZ f30;         /* 0x30 */
+    u8 pad38[0x68 - 0x38];
+    T1BFRec *f68;       /* 0x68 its record */
+    u8 pad6C[0x7D - 0x6C];
+    u8 f7D;             /* 0x7D state */
+    u8 pad7E[2];
+    T1BFLife f80;       /* 0x80 */
+    f32 f98;            /* 0x98 */
+    f32 f9C;            /* 0x9C */
+    int fA0;            /* 0xA0 */
+    s16 fA4;            /* 0xA4 timer */
+    u8 fA6;             /* 0xA6 */
+    u8 fA7;             /* 0xA7 */
+    u8 fA8;             /* 0xA8 */
+    u8 fA9;             /* 0xA9 */
+    u8 fAA;             /* 0xAA */
+    u8 fAB;             /* 0xAB */
+    u8 fAC;             /* 0xAC */
+    u8 fAD;             /* 0xAD */
+    u8 fAE;             /* 0xAE */
+    u8 fAF;             /* 0xAF */
+    u8 fB0;             /* 0xB0 */
+    u8 fB1;             /* 0xB1 */
+    u8 fB2;             /* 0xB2 */
+    u8 fB3;             /* 0xB3 */
+    u8 fB4;             /* 0xB4 */
+    u8 fB5;             /* 0xB5 */
+    u8 padB6[2];
+    u32 fB8;            /* 0xB8 flags (bit 0: used) */
+    u32 fBC;            /* 0xBC flags (bits 6..18 a field) */
+} T1BFE; /* 0xC0 */
+
+#define T1BF_E(k)   ((T1BFE *)&D_004E5BE0.e[k])
+#define T1BF_U(k)   ((T1BFU *)&D_004E5BE0.unit[k])
+#define T1BF_EPOOL  ((T1BFE *)D_004FB4C0)   /* the last 15 entries */
+
+/* ---- data (all extern) ---- */
+
+extern u8 D_004FB4C0[];         /* .bss: D_004E5BE0.e[0x7A] (15 entries; sc_ctrl.c) */
+extern u32 D_004FC480[];        /* .bss: D_004E5BE0 + 0x168A0, the first unit slot to search */
+extern T1BFE D_004F5940[];      /* = D_004E5BE0.e (a second symbol; ItemModel.c, tu_0020ABD0.c) */
+extern Rec6C D_004F2A00[];      /* = D_004E5BE0.grp (a second symbol) */
+extern int D_004FC4C0[];        /* .bss: the most units a side had (tu_001F5F00.c) */
+extern int D_004FC4CC[];        /* .bss: units per side (tu_001F2180.c) */
+extern int D_004FC4D8[];        /* .bss: a timer per player (tu_001D5740.c) */
+extern int D_004FC4E0[];        /* .bss: a unit index per player, 0x184 = none (tu_001D5740.c) */
+extern s16 D_004E2FCC[];        /* = GS->f451C .. f4522 (tu_001A1EB0.c) */
+extern s16 D_004E2FCE[];
+extern s16 D_004E2FD0[];
+extern s16 D_004E2FD2[];
+
+/* ---- functions of other units ---- */
+
+void func_00118E30(void *dst, void *src, u32 size);     /* tu_00118670: memcpy */
+void func_001659B0(Chara *o, u32 f, u8 v);             /* tu_001652F0 */
+void func_001659F0(Chara *o, QVec *p);                 /* tu_001652F0 */
+void func_0016AF70(Chara *o, Chara *p, int k);          /* tu_00167600.c */
+void func_0017FD00(void);
+void func_0017FE10(T1BFU *u);
+void func_0017FF80(T1BFU *u);
+void func_0017FFB0(T1BFU *u, int k);
+void func_001808D0(void);
+void func_001818A0(void);
+T1BFE *func_00181970(void);
+void func_00181A00(T1BFE *e);
+int func_001905A0(void);                                /* Field.c */
+void func_001905B0(void);
+int func_00190910(QVec *pos, int k);
+void func_001914B0(void *out, void *pos);
+void func_00191510(void *xz, void *pos);
+void func_0019E2E0(int a);
+void func_001DD720(void);                               /* tu_001DB650.c */
+void func_001DD930(Rec6C *g);                           /* tu_001DB650.c */
+void func_001F4140(void);                               /* tu_001F2180.c */
+f32 func_001F45D0(T1BFU *u, int k);                    /* tu_001F2180.c (T1F2U *) */
+void func_001F89F0(T1BFE *e, UnitCell *out);            /* tu_001F6F20.c */
+void func_001F9230(u8 k, f32 *out);                    /* tu_001F6F20.c */
+int func_001F8FD0(T1BFE *e);                            /* tu_001F6F20.c */
+void func_001F9FC0(T1BFU *u);                           /* tu_001F6F20.c */
+void func_0020D600(void);                               /* tu_0020ABD0.c */
+void func_0020FB30(T1BFE *e, QVec *p);                  /* tu_0020ABD0.c */
+u8 *func_0021E060(u8 *c);                               /* tu_0021DBE0 */
+
+/* ---- this unit ---- */
+
+void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b);
+T1BFE *func_001BFC90(T1BFU *t, T1BFE *src);
+void func_001C0880(T1BFE *e);
+void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g);
+void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k);
+void func_001C1470(T1BFU *u);
+void func_001C1F90(void);
+void func_001C2770(T1BFW *w, T1BFU *u, int id, u32 f);
+
+/* ---- helpers ---- */
+
+/* the game's LCG on the scratchpad seed (sc_ctrl.c's sc_rand) */
+static inline u32 t1bf_rand(void) {
+    u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
+    SPR(u32, 0x15C) = x;
+    return (x >> 16) & 0xFFFF;
+}
+
+/* sc_ctrl.c's sc_unit_ok: active and none of 0xC40002 */
+static inline int t1bf_unit_ok(T1BFU *u) {
+    int r = 0;
+    if (u->flags & 1) {
+        int z = !((u->flags & 0xC40002) != 0);
+        if (z) {
+            r = 1;
+        }
+    }
+    return r;
+}
+
+#define T1BF_MIN(a, b) ((a) > (b) ? (b) : (a))
+#define T1BF_MAX(a, b) ((a) > (b) ? (a) : (b))
+
+static inline float t1bf_fmin(float a, float b) {
+    float r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline float t1bf_fmax(float a, float b) {
+    float r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* ---- code ---- */
+
+//@ func_001BF8E0 0x1bf8e0
+int func_001BF8E0(void) {
+    u32 i;
+    int n = 0;
+    T1BFE *e = T1BF_EPOOL;
+    for (i = 0; i < 15; i++, e++) {
+        if (!(e->fB8 & 1)) {
+            n++;
+        }
+    }
+    return n;
+}
+
+//@ func_001BF920 0x1BF920
+T1BFE *func_001BF920(void) {
+    T1BFE *e = T1BF_EPOOL;
+    u32 i;
+    for (i = 0; i < 15; i++, e++) {
+        if (!(e->fB8 & 1)) {
+            return e;
+        }
+    }
+    return NULL;
+}
+
+//@ func_001BF960 0x1BF960
+T1BFU *func_001BF960(void) {
+    u32 i = D_004FC480[0];
+    T1BFU *u = T1BF_U(i);
+    for (; i < 0x184; i++, u++) {
+        if (!(u->flags & 1)) {
+            return u;
+        }
+    }
+    return NULL;
+}
+
+//@ func_001BF9C0 0x1bf9c0
+T1BFU *func_001BF9C0(int side) {
+    u32 i;
+    u32 n = D_004E5BE0.n;
+    u32 r;
+    if (n) {
+        r = t1bf_rand() % n;
+    } else {
+        r = 0;
+    }
+    for (i = 0; i < n; i++) {
+        T1BFU *u = (T1BFU *)D_004E5BE0.list[(r + i) % n];
+        if (t1bf_unit_ok(u) && !(u->flags & 4) && side == u->f79) {
+            return u;
+        }
+    }
+    return NULL;
+}
+
+//@ func_001BFAD0 0x1bfad0
+void func_001BFAD0(T1BFU **p, T1BFU *src) {
+        T1BFU *n;
+        T1BFU *u;
+        u8 side;
+        T1BFW *w;
+    u8 *c;
+    Rec6C *g;
+    int v;
+    u = *p;
+    if (u == NULL) {
+        return;
+    }
+    c = func_0021E060((u8 *)&u->f40);
+    if (c == NULL) {
+        return;
+    }
+    c[1] = 0xFF;
+    if (u->f84 & 0x400) {
+        u->f84 |= 0x8000;
+        return;
+    }
+    side = src->f79;
+    u->f79 = side;
+    w = u->f04;
+    if (w == NULL) {
+        return;
+    }
+    w->f16 = side;
+    w->f08 = src->f78;
+    n = func_001BF960();
+    if (n == NULL) {
+        return;
+    }
+    func_001C2770(w, n, 0x1E2, 0x42000);
+    {
+        int k = ++D_004FC4C0[side + 3];
+        if (D_004FC4C0[side] < k) {
+            D_004FC4C0[side] = k;
+        }
+    }
+    g = &D_004E5BE0.grp[u->f10];
+    func_001C1E70(w, n, g);
+    g->f34[0] = NULL;
+    g->f34[1] = NULL;
+    g->f34[2] = NULL;
+    g->f34[3] = NULL;
+    g->f34[4] = NULL;
+    g->flags |= 8;
+    g->f50 = 0x708;
+    v = w->f06;
+    g->f48 = T1BF_MAX(T1BF_MIN(v, 1000), 1);
+    D_004CA8C0[0] = 1;
+}
+
+/* func_001BFC90: asm -- PARKED 95.4%: staging/nonmatching/tu_001BF8E0/func_001BFC90.c */
+
+//@ func_001C0060 0x1c0060
+int func_001C0060(int side, T1BFE *e) {
+    int id;
+    T1BFU *u;
+    UnitCell c;
+    T1BFW w;
+    f32 x;
+    f32 z;
+    s16 v;
+    u = func_001BF960();
+    if (u == NULL) {
+        return 0;
+    }
+    id = func_001F8FD0(e);
+    if ((u32)id >= 0x252) {
+        return 0;
+    }
+    func_001F89F0(e, &c);
+    if (!c.x || !c.z) {
+        return 0;
+    }
+    func_00118E30(&w, e->f10->f04, 0x20);
+    w.f17 = 1;
+    w.f06 = 500;
+    z = (int)c.z * 1000.0f + 500.0f;
+    x = (int)c.x * 1000.0f + 500.0f;
+    v = x / 100.0f;
+    w.f11 = 0;
+    w.f02 = T1BF_MAX(T1BF_MIN(v, 0x63F), 0);
+    v = z / 100.0f;
+    w.f04 = T1BF_MAX(T1BF_MIN(v, 0x63F), 0);
+    func_001C2770(&w, u, id, 0x200000);
+    func_001F9FC0(u);
+        D_004FC4D8[side + 2] = u - T1BF_U(0);
+        D_004FC4D8[side] = 0x708;
+    func_001C1470(u);
+    return 1;
+}
+
+//@ func_001C02B0 0x1c02b0
+void func_001C02B0(T1BFU *u) {
+    T1BFE *e = T1BF_E(u->f14);
+    T1BFXZ xz;
+    func_0017FE10(u);
+    func_00191510(&xz, &e->f14->f90);
+    u->f30 = xz;
+    for (; e != NULL; e = e->f04) {
+        T1BFBool has = e->f0C != NULL;
+        T1BFE *p = has ? e->f0C : NULL;
+        func_00181A00(e);
+        if (p != NULL) {
+            func_00181A00(p);
+        }
+    }
+    func_0017FF80(u);
+}
+
+/* func_001C0380: asm -- PARKED 93.1%: staging/nonmatching/tu_001BF8E0/func_001C0380.c */
+
+//@ func_001C0880 0x1C0880
+void func_001C0880(T1BFE *e) {
+    e->f98 = 1.0f;
+    e->f9C = 1.0f;
+    e->fA9 = 0;
+    e->fB5 = 0;
+    e->fA0 = 0;
+    e->fA7 = 0;
+    e->fA6 = 0;
+    e->fA8 = 0;
+    e->fAA = 0;
+    e->fAB = 0;
+    e->fAC = 0;
+    e->fAD = 0;
+    e->fAE = 0;
+    e->fAF = 0;
+    e->fB0 = 0;
+    e->fB1 = 0;
+    e->fB2 = 0x1A;
+    e->fB3 = 1;
+    e->fB4 = 0;
+    e->fA4 = 0;
+    if (e->fB8 & 4) {
+        func_0019E2E0(0);
+    } else if (e->fB8 & 8) {
+        func_0019E2E0(1);
+    }
+}
+
+/* func_001C0930: asm */
+
+//@ func_001C1470 0x1c1470
+void func_001C1470(T1BFU *u) {
+    T1BFE *list[10];
+    T1BFRec *rec;
+    int n;
+    u32 cnt;
+    u32 i;
+    u32 j;
+    s16 life;
+    int big;
+    T1BFRec *orig;
+    int cur;
+    s16 max;
+    s16 f50;
+    int sol;
+    int k;
+    T1BFE *e;
+    if (u->flags & 0x4000) {
+        list[0] = func_001BFC90(u, NULL);
+        if (list[0] == NULL) {
+            return;
+        }
+    } else {
+        if ((u->flags & 0x80000) && func_001BF920() == NULL) {
+            return;
+        }
+        rec = u->f08;
+        n = u->f74;
+        if ((rec->f28 & 4) && (u32)func_001BF8E0() < n + 1) {
+            return;
+        }
+        cnt = n + 1;
+        life = u->f52;
+        orig = u->f0C;
+        cur = u->f4E;
+        max = u->f4C;
+        f50 = u->f50;
+        sol = u->f08->f1E;
+        k = 0;
+        if (cur == 0) {
+            n = cnt;
+        }
+        if (cnt > 10) {
+            cnt = 10;
+        }
+        for (i = 0; i < cnt; i++) {
+            e = func_00181970();
+            if (e == NULL) {
+                for (j = 0; j < i; j++) {
+                    e = list[j];
+                    e->fBC = 0;
+                    e->fB8 = 0;
+                }
+                return;
+            }
+            list[i] = e;
+        }
+        for (; i < 10; i++) {
+            list[i] = NULL;
+        }
+        big = 0;
+        for (i = 0; i < cnt; i++, k++) {
+            u32 f;
+            T1BFRec *r;
+            s16 a;
+            s16 b;
+            e = list[i];
+            if (e == NULL) {
+                break;
+            }
+            f = 0;
+            if (i == 0) {
+                if ((s32)cur > 0) {
+                    u32 fl;
+                    r = rec;
+                    b = cur;
+                    a = max;
+                    fl = u->flags;
+                    f |= 0x80;
+                    if (fl & 0x400) {
+                        f |= 0x200;
+                    }
+                    if (fl & 0x800) {
+                        f |= 0x100000;
+                    }
+                    if (u->f79 && ((fl & 0x200) || ((fl & 0x400) && (u32)(rec - (T1BFRec *)D_004C7850[0]) < 40))) {
+                        f |= 0x80000;
+                    }
+                    if ((rec->f28 & 0xFC) && cnt >= sol * 4 / 5) {
+                        big = 1;
+                    }
+                } else {
+                    r = orig;
+                    b = life / n;
+                    if (sol > 0) {
+                        a = (f50 - max) / sol;
+                    } else {
+                        a = b;
+                    }
+                    f |= 0x100;
+                }
+            } else {
+                r = orig;
+                b = (life - cur) / n;
+                if (sol > 0) {
+                    a = (f50 - max) / sol;
+                } else {
+                    a = b;
+                }
+            }
+            if (u->flags & 0x8000) {
+                f |= 0x8000;
+            }
+            if (u->flags & 0x200000) {
+                f |= 0x10000;
+            }
+            if (r->f28 & 0xFC) {
+                if (big) {
+                    f |= 0x2000;
+                }
+                if (r->f28 & 4) {
+                    f |= 0x800;
+                }
+            }
+            e->fB8 |= f;
+            func_001C0930(u, e, r, a, b, k);
+            if (i == 0) {
+                e->f04 = list[i + 1];
+            } else if (i == cnt - 1) {
+                e->f00 = list[i - 1];
+            } else {
+                e->f00 = list[i - 1];
+                e->f04 = list[i + 1];
+            }
+        }
+    }
+    func_0017FFB0(u, list[0] - D_004F5940);
+}
+
+//@ func_001C19E0 0x1c19e0
+void func_001C19E0(T1BFU *u, T1BFE *e) {
+    T1BFLife *l;
+    int h;
+    u32 f = 0x280;
+    f |= (u->flags & 0x80) ? 0x20 : 0x40;
+    e->fB8 |= f | 0x100000;
+    func_001C0930(u, e, u->f08, u->f4C, u->f4E, 0);
+    e->fB8 |= 1;
+    func_0017FFB0(u, e - D_004F5940);
+    if ((D_004E2F70[0] & 4) && D_004E2FD0[0] > 0) {
+        l = &e->f80;
+        l->f2 = T1BF_MAX((s16)MIN(l->f0, D_004E2FD0[0]), 0);
+        if (l->f4 < l->f2) {
+            l->f4 = l->f2;
+        }
+        l->f4 = T1BF_MAX((s16)MIN(l->f0, D_004E2FD0[0]), 0);
+        h = D_004E2FD2[0];
+        l->f8 = T1BF_MAX((s16)MIN(l->f6, h), 0);
+        D_004E2FD0[0] = 0;
+        D_004E2FD2[0] = 0;
+    }
+}
+
+//@ func_001C1C00 0x1c1c00
+void func_001C1C00(T1BFU *u, T1BFE *e) {
+    T1BFLife *l;
+    u32 f = 0x280;
+    f |= (u->flags & 0x10) ? 4 : 8;
+    if (u->flags & 0x40) {
+        f |= 0x10;
+    }
+    e->fB8 |= f | 0x100000;
+    func_001C0930(u, e, u->f08, u->f4C, u->f4E, 0);
+    e->fB8 |= 1;
+    func_0017FFB0(u, e - D_004F5940);
+    if ((D_004E2F70[0] & 4) && D_004E2FCC[0] > 0) {
+        s16 a;
+        s16 b;
+        s16 x;
+        l = &e->f80;
+        a = MIN(l->f0, D_004E2FCC[0]);
+        x = l->f6;
+        b = MIN(x, D_004E2FCE[0]);
+        l->f2 = T1BF_MAX((s16)MIN(l->f0, a), 0);
+        if (l->f4 < l->f2) {
+            l->f4 = l->f2;
+        }
+        l->f4 = T1BF_MAX((s16)MIN(l->f0, a), 0);
+        l->f8 = T1BF_MAX((s16)MIN(l->f6, b), 0);
+        D_004E2FCC[0] = 0;
+        D_004E2FCE[0] = 0;
+    }
+}
+
+//@ func_001C1E70 0x1C1E70
+void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g) {
+    u32 i;
+    if (u->flags & 0x1800) {
+        int v;
+        func_001DD930(g);
+        if (w == NULL) {
+            v = 500;
+        } else {
+            v = w->f06;
+        }
+        g->f48 = T1BF_MAX(T1BF_MIN(v, 1000), 1);
+        g->flags |= 1;
+    }
+    for (i = 0; i < 13; i++) {
+        if (g->u[i] == NULL) {
+            g->u[i] = (Unit88 *)u;
+            break;
+        }
+    }
+    u->f10 = g - D_004F2A00;
+}
+
+/* func_001C1F90: asm */
+
+/* func_001C2770: asm */
+
+//@ func_001C3260 0x1c3260
+void func_001C3260(int on, f32 x) {
+    if (on) {
+        f32 c = SPR(f32, 0x16C);
+        if (c > x) {
+            x = t1bf_fmax(x, c - 50.0f);
+        } else if (c < x) {
+            x = t1bf_fmin(x, c + 50.0f);
+        }
+    }
+    SPR(f32, 0x16C) = x;
+    SPR(f32, 0x170) = x * x;
+}
+
+//@ func_001C32D0 0x1C32D0
+int func_001C32D0(int a, int b, int c, int *d) {
+    *d = 1;
+    return 0;
+}
+
+//@ func_001C32E0 0x1C32E0
+void func_001C32E0(void) {
+    func_001808D0();
+    func_0020D600();
+    func_001F4140();
+    func_001818A0();
+    func_0017FD00();
+    func_001DD720();
+    func_001C1F90();
+    if (func_001905A0()) {
+        func_001905B0();
+    }
+}
