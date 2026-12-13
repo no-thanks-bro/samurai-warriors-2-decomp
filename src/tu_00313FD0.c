@@ -39,14 +39,12 @@ typedef struct {
     u8 pad69[3];
 } T315List;
 
-/* the rank-page records at .data 0x36DFE0 (four of 0x20 bytes; func_0031A8D0 reads the
-   words at 0x10 / 0x18 of record t) */
+/* the rank pages' rows at .data 0x36DFE0: (y, h) of 8 bytes, four rows per page t, indexed
+   t * 4 + i (func_0031A050's `sll 2` then `sll 3`: batch 202 / 203; it was one 0x20-byte record
+   per page before) */
 typedef struct {
-    int f00[4];
-    int f10;
-    int f14;
-    int f18;
-    int f1C;
+    int y;      /* 0x0 */
+    int h;      /* 0x4 */
 } T315Rank;
 
 /* GS sprite coordinates (tu_002ED2E0.c's T2ED_PX / PY / SY) */
@@ -146,9 +144,14 @@ typedef struct {
     int v[5];
 } T315I5;
 
+/* a colour record of the table D_003986B0 (.rodata, three kinds; tu_002F9D10.c's T2F9Rgb) */
+typedef struct {
+    u8 r, g, b, a;
+} T315Rgb;
+
 /* ---- data (all extern) ---- */
 
-extern T315Rank D_0036DFE0[4];      /* .data */
+extern T315Rank D_0036DFE0[16];     /* .data */
 extern u8 D_0036E218[];             /* .data three colours (u8 r, g, b, a) */
 /* the window parts' layout of func_00316210, copied word by word (lwc1 / swc1) */
 typedef struct {
@@ -177,6 +180,7 @@ extern u8 D_00398338[];             /* .rodata 7 level thresholds (func_00319710
 extern u8 D_00398340[];             /* .rodata 3 level thresholds (func_00319710) */
 extern u8 D_00398348[];             /* .rodata 4 level thresholds (func_00319710) */
 extern u8 D_00398350[];             /* .rodata 2 level thresholds (func_00319710) */
+extern T315Rgb D_003986B0[];        /* .rodata colours of the three kinds (tu_002F9D10.c too) */
 extern int D_00398890[];            /* .rodata texture ids by id / 10 (func_0031B090) */
 extern int D_003986C0[][2];         /* .rodata the digits' texel corners (u, v) (func_0031AA60) */
 extern int D_00398820[13][2];       /* .rodata the texel corners (u, v) of the special plates'
@@ -237,7 +241,6 @@ int func_0030C090(int o, int n);    /* tu_0030C0C0 (asm): a number of object o (
 static void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int f, int id, int b0,
                    int b1);
 static void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f);
-void func_003183B0(int x, int y, int z, int a, int k, int t);
 void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);
 static void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s);
 void func_0031B3D0(int x, int y, int z, int a, int b, int k, int id, u8 lv, int f, f32 s);
@@ -1105,8 +1108,6 @@ void func_00318330(T315List *l)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003183B0);
-
 /* the rank page t (0 / 1 / 2) and its title image */
 static inline u8 t315_rank(int t)
 {
@@ -1123,6 +1124,65 @@ static inline u8 t315_rank(int t)
         break;
     }
     return k;
+}
+
+//@ func_003183B0 0x3183B0
+/* the rank page t's title bar: two plates of texture 0x3F61 and a colour band of the page's
+   kind (t315_rank) from the plates' right part to the right */
+static void func_003183B0(int x, int y, int z, int a, int k, int t)
+{
+    u64 *p[2];
+    u64 *q;
+    int i;
+    u8 c;
+    c = t315_rank(t);
+    for (i = 0; i < 2; i++) {
+        p[i] = func_00105980(func_00107040(D_004E3078[0], 0x3F61), 0);
+        p[i][3] = func_00107040(D_004E3078[0], 0x3F61);
+    }
+    p[0][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[0][5] = SCE_GS_SET_UV(0x8, 0x1D48);
+    p[0][7] = SCE_GS_SET_UV(0x5F8, 0x1D78);
+    p[0][6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
+    p[0][8] = SCE_GS_SET_XYZ(T315_PX(x + 0x60), T315_PY(T315_SY(y + 0x1C)), 0xFFFE - z);
+    q = p[1];
+    q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    q[5] = SCE_GS_SET_UV(0x608, 0x1D48);
+    q[7] = SCE_GS_SET_UV(0x678, 0x1D78);
+    q[6] = SCE_GS_SET_XYZ(T315_PX(x + 0x60), T315_PY(T315_SY(y)), 0xFFFE - z);
+    q[8] = SCE_GS_SET_XYZ(T315_PX(x + 0x120), T315_PY(T315_SY(y + 0x1C)), 0xFFFE - z);
+    for (i = 0; i < 2; i++) {
+        func_00105A20(p[i], k);
+    }
+    q = func_00105730();
+    func_001056F0(q);
+    q[3] = SCE_GS_SET_RGBAQ(D_003986B0[c].r, D_003986B0[c].g, D_003986B0[c].b, 0, 0x3F800000);
+    q[5] = SCE_GS_SET_RGBAQ(D_003986B0[c].r, D_003986B0[c].g, D_003986B0[c].b, 0x33, 0x3F800000);
+    q[7] = SCE_GS_SET_RGBAQ(D_003986B0[c].r, D_003986B0[c].g, D_003986B0[c].b, 0, 0x3F800000);
+    q[9] = SCE_GS_SET_RGBAQ(D_003986B0[c].r, D_003986B0[c].g, D_003986B0[c].b, 0x33, 0x3F800000);
+    switch (c) {
+    case 0:
+        q[4] = SCE_GS_SET_XYZ(T315_PX(x + 0x66), T315_PY(T315_SY(y)), 0xFFFE);
+        q[6] = SCE_GS_SET_XYZ(T315_PX(x + 0x126), T315_PY(T315_SY(y)), 0xFFFE);
+        q[8] = SCE_GS_SET_XYZ(T315_PX(x + 0x66), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        q[10] = SCE_GS_SET_XYZ(T315_PX(x + 0x126), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        func_001057D0(q, k);
+        break;
+    case 1:
+        q[4] = SCE_GS_SET_XYZ(T315_PX(x + 0x60), T315_PY(T315_SY(y)), 0xFFFE);
+        q[6] = SCE_GS_SET_XYZ(T315_PX(x + 0x128), T315_PY(T315_SY(y)), 0xFFFE);
+        q[8] = SCE_GS_SET_XYZ(T315_PX(x + 0x60), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        q[10] = SCE_GS_SET_XYZ(T315_PX(x + 0x128), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        func_001057D0(q, k);
+        break;
+    case 2:
+        q[4] = SCE_GS_SET_XYZ(T315_PX(x + 0x76), T315_PY(T315_SY(y)), 0xFFFE);
+        q[6] = SCE_GS_SET_XYZ(T315_PX(x + 0x146), T315_PY(T315_SY(y)), 0xFFFE);
+        q[8] = SCE_GS_SET_XYZ(T315_PX(x + 0x76), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        q[10] = SCE_GS_SET_XYZ(T315_PX(x + 0x146), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        func_001057D0(q, k);
+        break;
+    }
 }
 
 //@ func_00318B50 0x318B50
@@ -1415,7 +1475,56 @@ void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b)
     func_001057D0(p, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_0031A050);
+/* row i of rank page t (n = t * 4 in func_0031A050) */
+#define T315_RK(i) (D_0036DFE0[n + (i)])
+/* one sprite of texture 0x3F61: grey 0x80, texel corners uv0 / uv1, screen corners xa / ya -
+   xb / h + ya at depth 0xFFFE */
+static inline void t315_spr(u64 *q, u64 uv0, u64 uv1, int xa, int ya, int xb, int h)
+{
+    q[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    q[5] = uv0;
+    q[7] = uv1;
+    q[6] = SCE_GS_SET_XYZ(T315_PX(xa), T315_PY(T315_SY(ya)), 0xFFFE);
+    q[8] = SCE_GS_SET_XYZ(T315_PX(xb), T315_PY(T315_SY(h + ya)), 0xFFFE);
+}
+
+/* the rank page t's frame (batch 202's attempt, matched in batch 203 once the table was declared
+   as (y, h) rows): eight sprites of texture 0x3F61 - row 0 and rows 1-3 of the page over x ..
+   x + 0x200, two short plates for rows 2 / 3 - with key k, then func_00319D40's colour band(s)
+   at the bottom of the rows (t 0 / 1 row 0, t 2 row 1, t 3 rows 2 and 3) */
+//@ func_0031A050 0x31a050
+void func_0031A050(int x, int y, int c, int k, int t, int a)
+{
+    u64 *p[8];
+    int i;
+    int n = t * 4;
+
+    p[0] = func_00105980(func_00107040(D_004E3078[0], 0x3F61), 0);
+    p[0][3] = func_00107040(D_004E3078[0], 0x3F61);
+    for (i = 1; i < 8; i++) {
+        p[i] = func_00105980(func_00107040(D_004E3078[0], 0x3F61), 0);
+        p[i][3] = func_00107040(D_004E3078[0], 0x3F61);
+    }
+    t315_spr(p[0], SCE_GS_SET_UV(0x1988, 0x8), SCE_GS_SET_UV(0x19F8, 0x5F8), x + 0x200, y + T315_RK(0).y, x, T315_RK(0).h);
+    for (i = 1; i < 4; i++) {
+        t315_spr(p[i], SCE_GS_SET_UV(0x608, 0x1D48), SCE_GS_SET_UV(0x678, 0x1D78), x + 0x200, y + T315_RK(i).y, x, T315_RK(i).h);
+    }
+    for (i = 0; i < 2; i++) {
+        t315_spr(p[i * 2 + 4], SCE_GS_SET_UV(0x8, 0x1D48), SCE_GS_SET_UV(0x5F8, 0x1D78), x + 0x210, y + T315_RK(i + 2).y + 0x1C, x + 0x1B0, 0x14);
+        t315_spr(p[i * 2 + 5], SCE_GS_SET_UV(0x608, 0x1D48), SCE_GS_SET_UV(0x678, 0x1D78), x + 0x1B0, y + T315_RK(i + 2).y + 0x1C, x, 0x14);
+    }
+    for (i = 0; i < 8; i++) {
+        func_00105A20(p[i], k);
+    }
+    if (t == 0 || t == 1) {
+        func_00319D40(x, y + T315_RK(0).y + T315_RK(0).h - 0x28, 0, 0x200, 0x28, &D_003986B0[0].r, 0, 0x33);
+    } else if (t == 2) {
+        func_00319D40(x, y + T315_RK(1).y + T315_RK(1).h - 0x28, 0, 0x200, 0x28, &D_003986B0[1].r, 0, 0x33);
+    } else if (t == 3) {
+        func_00319D40(x, y + T315_RK(2).y + T315_RK(2).h - 0x28, 0, 0x200, 0x28, &D_003986B0[2].r, 0, 0x33);
+        func_00319D40(x, y + T315_RK(3).y + T315_RK(3).h - 0x28, 0, 0x200, 0x28, &D_003986B0[2].r, 0, 0x33);
+    }
+}
 
 /* message j of the game's message table; the u32 index keeps the original's `sll` per use
    (an int index is scaled once and m + 1 folds into the %lo) */
@@ -1437,14 +1546,14 @@ void func_0031A8D0(int x, int y, int a, int k, int i, int t)
     D_0047C0B0[0] = 6;
     D_0047C0C0[0] = 16.0f;
     D_0047C0C4[0] = 16.0f;
-    func_00146F10(t315_msg(m), x + 0x22, y + D_0036DFE0[t].f10 + 0x1E, 0x1B8, 0x10, k, 0);
+    func_00146F10(t315_msg(m), x + 0x22, y + D_0036DFE0[t * 4 + 2].y + 0x1E, 0x1B8, 0x10, k, 0);
     D_0047C0A4[0] = 6;
     D_0047C0A8[0] = 6;
     D_0047C0AC[0] = 6;
     D_0047C0B0[0] = 6;
     D_0047C0C0[0] = 16.0f;
     D_0047C0C4[0] = 16.0f;
-    func_00146F10(t315_msg(m + 1), x + 0x22, y + D_0036DFE0[t].f18 + 0x1E, 0x1B8, 0x10, k, 0);
+    func_00146F10(t315_msg(m + 1), x + 0x22, y + D_0036DFE0[t * 4 + 3].y + 0x1E, 0x1B8, 0x10, k, 0);
     D_0047C0C0[0] = 16.0f;
     D_0047C0C4[0] = 16.0f;
     D_0047C0A4[0] = 5;

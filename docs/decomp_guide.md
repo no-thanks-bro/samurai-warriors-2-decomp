@@ -5884,6 +5884,17 @@ batch 203, its idioms from batch 202, docs/notes/batch202.md / batch203.md)**
   a register-only parked function in a unit whose **earlier** functions in the same source file
   are still asm (or in another row of the file map) may need them as C; re-run the unit's parked
   files after every promotion or merge (`tools/check_parked.sh nonmatching/<unit>`).
+- *A sized table extern keeps a load before the stores* (func_0031A050, batch 202's 81.0% -> MATCH
+  in one run): the page rows `extern T315Rank D_0036DFE0[16];` (`{ int y; int h; }`) - each
+  sprite reads the row's y and h before its GS stores, as the original. The same source with
+  `extern T315Rank D_0036DFE0[];` reads h after the stores (69.9%; batch 202 tried two-definition
+  locals and by-value records against that). When a load of an extern table comes out after
+  stores, try the extern **sized** (the `.sdata` size rule of the tu_00315390 block is another
+  face of it). The table's shape came from the code: `int n = t * 4;` then `D[n + i]` is
+  `sll 2` early and `sll 3` later (8-byte rows, four per page); `D[t * 4 + 2].y` in another
+  function still gives its `sll 5` + `%lo(D_0036DFF0)`.
+- *A second GS packet through a pointer local* (func_003183B0): `q = p[1]; q[4] = ...;` - with
+  `p[1][n]` MWCC reloads p[1] from the stack for each word (81.1%).
 - *A `const` table extern decides which filler the scheduler takes* (func_00315170 / 0x3151F0):
   the only miss was the order of the fillers around a table read (the stack stores `sd ra` /
   `sd zero, 0x28(sp)` first, the argument moves after); 25 C forms and the pragma sweep did
