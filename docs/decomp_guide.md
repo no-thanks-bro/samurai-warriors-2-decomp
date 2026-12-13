@@ -5613,6 +5613,23 @@ their idioms from batch 192, docs/notes/batch192.md)**
   `d->q[k + 2]`, give the packet separate arrays (`d->a[k]`, `d->b[k]`) (func_001B6460).
 - *A static callee keeps the caller's loop counter in a temp across the call*: func_001BF1E0
   matched only once func_001B5C00 was a static C function above it (guide brief, batch 80).
+- *Batch 193 (func_001BAF20 matched, func_001B70C0 parked)*:
+  - *A field reloaded at a join although every arm loaded it*: the store `s->f2 = 0` (through
+    another pointer) kills `e->w` / `e->h` for MWCC; the original has it as the LAST statement of
+    its arm (the scheduler still lifts the `sb` up to just after the arm's last load), so the join
+    reloads `e->w` / `e->h` and the other arm loads `e->h` straight into the FPU (`lwc1`). With
+    the store first in the arm the join reuses the arm's registers (86% -> 92%).
+  - *The order of three independent float statements decides the temp registers* (the 96.0f
+    constant and the two field loads): a `//%%perm` per arm (216 versions) found `w, h, a` in
+    all three arms.
+  - *`bltz; mtc1; cvt.s.w` / `srl; andi; or; cvt.s.w; add.s`* = a u32 converted to float:
+    `(f32)(u32)e->time` of a u8 field.
+  - *A glyph callback with VU0 coordinates* (func_001B70C0, parked 92.5%): the copy and the
+    D_0039C3C8 test in the body, the screen part (copy, + offsets, `65534 - z`, vftoi4, `z >>= 4`)
+    as one static inline with its own locals - a nested inline holding the test leaves the
+    vu0.h helper (or the inner inline, with the asm written in it) as a `jal`; a macro gives
+    the other stack order. `1.1666667f` is 0x3F955556 (`1.1666666f` is 0x3F955555). Residual:
+    the once-used `&D_0047C0A0` pointer is numbered first in the original (s3), last in ours.
 
 ## 7. VU0 functions: `include/vu0.h`
 

@@ -224,6 +224,7 @@ void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (M
 int func_001474C0(u8 *s);                       /* font.c: number of lines */
 int func_00244330(void);                        /* SeManager (asm) */
 void func_001A9A20(T1B5Pk2 *p, int x, int y, int z, int w, int h, int col);   /* tu_001A9210 */
+void func_001AA7E0(T1B5Quad *q, int x, int y, int z, int w, int h, int a);  /* tu_001A9210 */
 
 /* ---- this unit ---- */
 
@@ -248,8 +249,9 @@ static void func_001B6D10(void);
 void func_001B70C0(void *c, void *s);           /* font callback */
 void func_001B8CB0(T1B5Ent *e, int i);
 void func_001B97C0(void *c, void *s);           /* font callback */
+void func_001BA1F0(void *c, void *s);           /* font callback */
 static void func_001BABD0(T1B5Ent *e, int i);
-void func_001BAF20(T1B5Ent *e, int i);
+static void func_001BAF20(T1B5Ent *e, int i);
 void func_001BB4A0(T1B5Ent *e, int i);
 void func_001BBBA0(T1B5Ent *e, int i);
 void func_001BE520(T1B5Ent *e, int i);
@@ -912,6 +914,7 @@ static void func_001B6D10(void) {
     }
 }
 
+/* func_001B70C0: NON-MATCHING (92.5% (registers)), best attempt in nonmatching/tu_001B5390/func_001B70C0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B70C0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B75D0);
@@ -982,7 +985,96 @@ static void func_001BABD0(T1B5Ent *e, int i) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BAF20);
+/* the draw of slot 2 in the pop-up style (func_001BABD0's sibling; batch 193): the box grows
+   in from 96 % alpha while opening (st 1 / 2), shrinks out (st 7 / 8), and in st 4 a second box
+   (q2) swells out from it over 20 frames (s->f2). `s->f2 = 0` is the LAST statement of the
+   opening case (it kills e->w / e->h for the join, which reloads them: first: 86%); in every
+   case w, h, a in that order (the order of the temps' registers; perm of 216). The time is
+   converted as a u32 (the sign-test form of cvt.s.w). */
+//@ func_001BAF20 0x1baf20
+static void func_001BAF20(T1B5Ent *e, int i) {
+    T1B5Sub *s = t1b5_sub(i);
+    T1B5Pk2 *pk = NULL;
+    int w;
+    int h;
+    int a;
+    f32 r;
+    int k;
+    switch (i) {
+    case 0:
+    case 1:
+        pk = (T1B5Pk2 *)&W.a[SPR(int, 0x150)];
+        break;
+    case 3:
+        pk = (T1B5Pk2 *)&W.b[SPR(int, 0x150)];
+        break;
+    case 2:
+        pk = &W.c[SPR(int, 0x150)];
+        break;
+    case 4:
+        pk = (T1B5Pk2 *)&W.d[SPR(int, 0x150)];
+        break;
+    }
+    if (e->st == 1 || e->st == 2) {
+        r = (f32)(u32)e->time / 20.0f;
+        w = e->w + (int)(r * ((f32)e->w * r));
+        h = e->h + (int)((f32)e->h * r);
+        a = (int)(96.0f * (1.0f - r));
+        s->f2 = 0;
+    } else if (e->st == 7 || e->st == 8) {
+        r = (f32)(u32)e->time / 10.0f;
+        w = e->w + (int)((f32)e->w * (1.0f - r * r));
+        h = (int)((f32)e->h * r);
+        a = (int)(96.0f * r);
+    } else {
+        w = e->w;
+        a = 0x60;
+        h = e->h;
+    }
+    func_001AA7E0(pk->q1, e->x - (w - e->w) / 2, e->y - (h - e->h) / 2, e->z, w, h, a);
+    if (e->st == 4 && s->f2 < 0x14) {
+        s->f2++;
+        r = (f32)(u32)s->f2 / 20.0f;
+        w = e->w + (int)(0.5f * (f32)e->w * r);
+        h = e->h;
+        a = (int)(64.0f * (1.0f - r));
+        func_001AA7E0(pk->q2, e->x - (w - e->w) / 2, e->y, e->z, w, h, a);
+    } else {
+        for (k = 0; k < 3; k++) {
+            pk->q2[k].xyz0 = 0;
+            pk->q2[k].xyz1 = 0;
+        }
+    }
+    pk->q1[3].xyz0 = 0;
+    pk->q1[3].xyz1 = 0;
+    pk->q2[3].xyz0 = 0;
+    pk->q2[3].xyz1 = 0;
+    for (k = 0; k < 3; k++) {
+        pk->strip[k][4] = 0;
+        pk->strip[k][6] = 0;
+        pk->strip[k][8] = 0;
+        pk->strip[k][10] = 0;
+    }
+    func_00105040(pk, 0x3E0, e->pri);
+    if (e->st == 2 || e->st == 7 || e->st == 4) {
+        int mode;
+        int col;
+        D_0047C0A0[0] = (void *)func_001BA1F0;
+        mode = D_0047C0B8[0];
+        D_0047C0B8[0] = 5;
+        col = D_0047C0A4[0];
+        D_0047C0A4[0] = e->col;
+        D_0047C0A8[0] = e->col;
+        D_0047C0AC[0] = e->col;
+        D_0047C0B0[0] = e->col;
+        func_00146F10(e->text, e->x + e->ml, e->y + e->mt, 0x1B0, e->h, e->pri, (int)e);
+        D_0047C0A4[0] = col;
+        D_0047C0A8[0] = col;
+        D_0047C0AC[0] = col;
+        D_0047C0B0[0] = col;
+        D_0047C0B8[0] = mode;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BB4A0);
 
