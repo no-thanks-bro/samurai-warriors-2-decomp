@@ -31,7 +31,10 @@ rounds or batches for the sitting, write it here at the start (8 batches = 193�
 rounds … something like 8 batches. After that I want you to stop and wrap up"): the 8
 batches are 193–200; the main session stops by itself after the last one, with the
 full handoff.**
-Next free batch number: **199** (real build; 200 is written below, then **201**).
+First checkpoint done 2026-12-13 when 193 / 194 / 196 / 198 had reported (own verify
+PASS at 52.263%, 3371 functions, 113 C units, with no real-build agent running; 195
+and 200 were running). Item 199 is written below.
+Next free batch number: **201**.
 
 ---
 
@@ -157,8 +160,59 @@ try `int alpha` in types.h and run `tools/harness_all.py` + `tools/check_parked.
 if no unit and no parked score gets worse, that is the declaration and the rename
 around the include goes away; otherwise keep the staging file's local form.
 
+Decision (main session, after batch 198's report): tu_001BF8E0 is the file map's
+row 0x1BF8E0–0x1C3350 as it stands (both ends). The `.bss` row
+`unknown_004E5BE0` (0x4E5BE0–0x4FC4B4) is this unit's — rename the row to
+tu_001BF8E0 in `config/file_map.csv`, the split to tu_001C3350's row stays at
+0x4FC4B4 (D_004FC4AC / D_004FC4B0 undecided); the `.bss` stays extern (not
+defined from C). 15 of 20 are C in the staging file (func_001C1470 is done —
+leave it out of step 2; func_001C0380 is parked at 93.1%, func_001BFC90 at
+95.4% — both move to `nonmatching/` and are not retried; step 2's list for this
+unit is therefore empty, take tu_00315390's four). The prototype questions of
+`docs/notes/batch198.md` (func_001BFC90 in tu_001D5740.c, func_001C1E70 in
+tu_001DB650.c, func_001659B0's third parameter) by the usual rule: one shared
+declaration if `tools/harness_all.py` and `tools/check_parked.sh` show nothing
+getting worse, otherwise local ones. Copy the three guide candidates of
+batch 198's notes into guide §6. Commit after each promotion that builds.
+
 Commit: `tools/commit_batch.sh build 197 "<what>" staging/tu_00315390.c staging/tu_001BF8E0.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
+
+### [ ] 199 | real build | fix files of study 200, then the large functions items 193 / 195 / 197 left
+
+Needs: 197 and 200 ticked. The sitting's last batch — no harness agent runs beside
+you.
+
+1. If `staging/fixes/` holds fix files of study 200 (`tu_00329680__func_XXXXXXXX.c`,
+   `docs/notes/batch200.md`): apply each to `src/tu_00329680.c` (guide §2), one
+   build, the parked file of each function that now matches is removed; a fix that
+   does not hold in the real build stays parked with one line in its header. If the
+   study wrote a rule, try it once on each of its scan-list members that is in the
+   build (one harness run each, no fight).
+2. Large functions as templates (`tools/gen_variants.py`), a twin search in `src/`
+   before each, in this order, as far as the budget goes — leave out what items 195 /
+   197 already did (their notes' "What remains"):
+   - **tu_001A9210** (4 of 6 C): 0x1A9DE0 0x560, 0x1A9210 0x710 (func_001AA7E0's
+     prototype is local in tu_001B5390.c — if another unit needs the unit's
+     prototypes, create `include/tu_001A9210.h`).
+   - **tu_00329680** (17 of 33 C; `.rodata` range 0x398EA0–0x398FD0; some with jump
+     tables): 0x32E8C0 0x4C0 FPU, 0x32AD30 0x4E0 FPU, 0x32F1C0 0x630, 0x32A530 0x800.
+   - **tu_00315390** (after item 197): 0x319220 0x4F0 and 0x319710 0x630 if item 197
+     did not reach them (func_00318DB0 is their template —
+     `docs/notes/batch194.md` "What remains"), then 0x317500 0x740 (func_00317440's
+     body; func_00316E10 / func_00317C40 as models), 0x315430 0x6C0, 0x315AF0 0x720.
+   - Only if everything above is done: tu_00167600 func_00167AD0 0x1000.
+3. Chore, if a few minutes are left: remove the empty directories under
+   `staging/nonmatching/` (untracked).
+
+Not for this item (no lead): the parked functions of these units — func_002C7350
+(99.0%, scheduling), func_001B70C0 (92.5%: a once-used global address numbered
+first — a study candidate with its twin callback func_001B97C0, do not fight it),
+the parked files of batches 196 / 198.
+
+Notes → `docs/notes/batch199.md`.
+Commit: `tools/commit_batch.sh build 199 "<what>"` (add the `staging/fixes/…` files
+you applied) — commit after every two or three matched functions.
 
 ---
 
