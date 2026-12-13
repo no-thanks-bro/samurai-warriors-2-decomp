@@ -178,7 +178,7 @@ batch 198's notes into guide §6. Commit after each promotion that builds.
 Commit: `tools/commit_batch.sh build 197 "<what>" staging/tu_00315390.c staging/tu_001BF8E0.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
 
-### [ ] 199 | real build | fix files of study 200, then the large functions items 193 / 195 / 197 left
+### [x] 199 | real build | fix files of study 200, then the large functions items 193 / 195 / 197 left
 
 Needs: 197 and 200 ticked. The sitting's last batch — no harness agent runs beside
 you.

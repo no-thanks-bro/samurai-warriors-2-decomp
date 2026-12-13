@@ -12,8 +12,8 @@
    (clamped to -99999 .. 99999), the player pieces, the dice objects (ModelSugo6.c's
    D_005C5C30), a move of the camera (D_005C1550 / D_005C1570), a battle (func_00329680).
    Each returns 1 when done, 0 while running. Only functions under 0x400 bytes are in C so
-   far (16 match); the 12 large ones stay asm, five are parked in
-   staging/nonmatching/tu_00329680/ (the event 24-26 siblings, func_00331B60, func_00332030). */
+   far (16 match); batch 199 applied study 200's six fixes (23 match); the large ones
+   left stay asm, func_00331B60 / func_00332030 are parked in nonmatching/tu_00329680/. */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
@@ -227,8 +227,7 @@ static inline void t329_set(int j, int k, int on) {
     }
 }
 
-/* square sq of the board tables (tu_0027C110.c's t27_cell; used by the parked event 24-26
-   functions, staging/nonmatching/tu_00329680/) */
+/* square sq of the board tables (tu_0027C110.c's t27_cell) */
 static inline T329Cell *t329_cell(int sq) {
     if (D_005C127A.size == 1) {
         return (T329Cell *)(D_0038C9F0 + sq * 14);
@@ -260,6 +259,55 @@ static inline void t329_mode_step(void) {
 static inline u32 t329_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* batch 200's helpers (docs/notes/batch200.md, Rules 1 / 2): the board size passed in by
+   the caller, and the board-game block seen up to its turn bytes */
+/* the board-game block D_005BE140 seen up to its turn bytes at 0x313A (sugoroku.h's SgGame
+   has them as ord[4]; T329Turn = D_005C127A, so turn.size is the byte at 0x5C127F) */
+typedef struct {
+    u8 pad[0x2E48];
+    T329Pl pl[4];       /* 0x2E48 */
+    T329Sq sq[0x50];    /* 0x2F08 */
+    u8 pad30E8[0x313A - 0x30E8];
+    T329Turn turn;      /* 0x313A = D_005C127A */
+} T329GameX;
+#define T329_GX ((T329GameX *)D_005BE140)
+/* player j's home square on the current board (the size read inside: the first lookup) */
+static inline int t329_homeu(u32 j) {
+    if (D_005C127A.size == 1) {
+        return T329_HT->h[T329_GAME->pl[j].kind].big;
+    }
+    return T329_HT->h[T329_GAME->pl[j].kind].small;
+}
+/* the same with the size passed in, an int and an enum index (two lookups of one index type
+   share the address) */
+typedef enum { T329_E0 } T329E;
+static inline int t329_homes(int s, int j) {
+    if (s == 1) {
+        return T329_HT->h[T329_GAME->pl[j].kind].big;
+    }
+    return T329_HT->h[T329_GAME->pl[j].kind].small;
+}
+static inline int t329_homese(int s, T329E j) {
+    if (s == 1) {
+        return T329_HT->h[T329_GAME->pl[j].kind].big;
+    }
+    return T329_HT->h[T329_GAME->pl[j].kind].small;
+}
+/* the board table's square sq, the board size passed in by the caller (an int and a u32 square
+   number: with two int ones MWCC shares the address; tu_0033BE60.c's t33_cellb / t33_cellbu) */
+static inline T329Cell *t329_cells(int s, int sq) {
+    if (s == 1) {
+        return (T329Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T329Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+static inline T329Cell *t329_cellsu(int s, u32 sq) {
+    if (s == 1) {
+        return (T329Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T329Cell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
 
 /* ---- code ---- */
@@ -515,8 +563,66 @@ INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032A530);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032AD30);
 
-/* func_0032B210: NON-MATCHING (97.0% (the order of two loads)), best attempt in nonmatching/tu_00329680/func_0032B210.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B210);
+/* func_0032B210: matched in batch 199 (batch 200's Rule 1: the square k in a named local, the board size as the cell inlines' argument, docs/notes/batch200.md) */
+//@ func_0032B210 0x32b210
+int func_0032B210(int sq) {
+    char buf[0x100];
+    QVec v;
+    int i;
+    int n;
+    switch (D_005BE131[0]) {
+    case 0:
+        func_00120C98(buf, D_00396420[47]);
+        func_00120C98(D_005C1610, buf);
+        D_005C1815[0].b5 = 1;
+        func_00288B80();
+        D_005BE128[0] = 0xB4;
+        func_00244890(8, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                
+                for (i = 0; i < 3; i++) {
+                    n = t329_cell(sq)->link[i];
+                    if (n != 0xFF && t329_cell(n)->kind < 3U && !T329_GAME->sq[n].f4.b0) {
+                        T329_GAME->sq[n].f4.b0 = 1;
+                        break;
+                    }
+                }
+                if (i < 3) {
+                    if (n < 0x50) {
+                        D_005C1570[0] = n;
+                    }
+                    {
+                        int k = D_005C1570[0];
+                        v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                        v.y = 0.0f;
+                        v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                    }
+                    v.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &v);
+                    T329_GAME->sq[D_005C1570[0]].price = (u32)(1.2f * (u32)T329_GAME->sq[(u32)D_005C1570[0]].price);
+                    func_002E7B50(D_005C1570[0], 0xAA, NULL);
+                    func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    D_005BE128[0] = 0x3C;
+                } else {
+                    D_005BE131[0]++;
+                }
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        func_00288B80();
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B650);
 
@@ -717,8 +823,66 @@ static int func_0032E760(int j) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032E8C0);
 
-/* func_0032ED80: NON-MATCHING (97.0% (func_0032B210's twin)), best attempt in nonmatching/tu_00329680/func_0032ED80.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032ED80);
+/* func_0032ED80: matched in batch 199 (func_0032B210's twin, the same change, docs/notes/batch200.md) */
+//@ func_0032ED80 0x32ed80
+int func_0032ED80(int sq) {
+    char buf[0x100];
+    QVec v;
+    int i;
+    int n;
+    switch (D_005BE131[0]) {
+    case 0:
+        func_00120C98(buf, D_00396420[60]);
+        func_00120C98(D_005C1610, buf);
+        D_005C1815[0].b5 = 1;
+        func_00288B80();
+        D_005BE128[0] = 0xB4;
+        func_00244890(8, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                
+                for (i = 0; i < 3; i++) {
+                    n = t329_cell(sq)->link[i];
+                    if (n != 0xFF && t329_cell(n)->kind < 3U && !T329_GAME->sq[n].f4.b0) {
+                        T329_GAME->sq[n].f4.b0 = 1;
+                        break;
+                    }
+                }
+                if (i < 3) {
+                    if (n < 0x50) {
+                        D_005C1570[0] = n;
+                    }
+                    {
+                        int k = D_005C1570[0];
+                        v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                        v.y = 0.0f;
+                        v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                    }
+                    v.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &v);
+                    T329_GAME->sq[D_005C1570[0]].price = (u32)(0.8f * (u32)T329_GAME->sq[(u32)D_005C1570[0]].price);
+                    func_002E7B50(D_005C1570[0], 0xB9, NULL);
+                    func_00244890(0x231, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    D_005BE128[0] = 0x3C;
+                } else {
+                    D_005BE131[0]++;
+                }
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        func_00288B80();
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032F1C0);
 
@@ -798,20 +962,229 @@ static int func_0032F7F0(int j) {
     return 0;
 }
 
-/* events 24 / 25 / 26 (the player is moved to a square; wait for the camera): parked,
-   the three siblings in nonmatching/tu_00329680/ */
+/* events 24 / 25 / 26 (the player is moved to a square; wait for the camera) */
 
-/* func_0032FC60: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_0032FC60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032FC60);
+/* func_0032FC60: matched in batch 199 (batch 200's Rule 1: k read once into a local, docs/notes/batch200.md) */
+//@ func_0032FC60 0x32fc60
+int func_0032FC60(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec d;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 64);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = 0xB;
+                D_005C1570[0] = 0xB;
+                {
+                    int k = T329_GAME->pl[j].sq;
+                    v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                    v.y = 0.0f;
+                    v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                }
+                v.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &v);
+                func_002890D0(0xB, j, 1);
+                func_002E8010(j, 0x47, 0);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE131[0]++;
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
-/* func_0032FFA0: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_0032FFA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032FFA0);
+/* func_0032FFA0: matched in batch 199 (func_0032FC60's sibling, the same change, docs/notes/batch200.md) */
+//@ func_0032FFA0 0x32ffa0
+int func_0032FFA0(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec d;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 66);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = 0x42;
+                D_005C1570[0] = 0x42;
+                {
+                    int k = T329_GAME->pl[j].sq;
+                    v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                    v.y = 0.0f;
+                    v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                }
+                v.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &v);
+                func_002890D0(0x42, j, 1);
+                func_002E8010(j, 0x47, 0);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE131[0]++;
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
-/* func_003302E0: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_003302E0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_003302E0);
+/* func_003302E0: matched in batch 199 (func_0032FC60's sibling, the same change, docs/notes/batch200.md) */
+//@ func_003302E0 0x3302e0
+int func_003302E0(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec d;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 68);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = 0x47;
+                D_005C1570[0] = 0x47;
+                {
+                    int k = T329_GAME->pl[j].sq;
+                    v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                    v.y = 0.0f;
+                    v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                }
+                v.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &v);
+                func_002890D0(0x47, j, 1);
+                func_002E8010(j, 0x47, 0);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE131[0]++;
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
-/* func_00330620: NON-MATCHING (96.7%), best attempt in nonmatching/tu_00329680/func_00330620.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330620);
+/* func_00330620: matched in batch 199 (batch 200's Rule 2: the size read through the block the stores go into, docs/notes/batch200.md) */
+//@ func_00330620 0x330620
+int func_00330620(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec d;
+    int h;
+    int s;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 70);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                h = t329_homeu(j);
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = h;
+                s = T329_GX->turn.size;
+                h = t329_homes(s, j);
+                if (h < 0x50) {
+                    D_005C1570[0] = h;
+                }
+                h = t329_homese(s, (T329E)j);
+                v.x = 330.0f * t329_cells(s, h)->x;
+                v.y = 0.0f;
+                v.z = 330.0f * t329_cellsu(s, h)->z;
+                v.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &v);
+                func_002E8010(j, 0x47, 0);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE12E[0] = func_00280D60(D_005C1570[0], j);
+            D_005BE131[0]++;
+            if (D_005BE12E[0] != 9) {
+                            D_005BE122[0] = 7;
+                        } else {
+                            D_005BE122[0] = 0xD;
+                        }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330AD0);
 

@@ -2058,6 +2058,30 @@ applied in batch 103)**
   the float load has to use the copy. When a load reads the other one of two registers holding
   the same value next to a call, try the callee's parameter order first (batch 87's rule).
 
+**Two loads that feed one inline; a load kept below a store (batch 200 study; docs/notes/batch200.md;
+applied in batch 199)**
+- *Rule 1 - a named local loads first, an inline's argument expression second*: two values that
+  meet in one inline call (tu_00329680: the square k and the board size, `lw a0 k; lbu a1 size`,
+  a nop in the size test's delay slot) come out in the original's order only when the value
+  loaded first is a **named local** (a fresh block local or any reused variable) and the other is
+  passed **directly as the inline's argument expression**:
+  `int k = D_005C1570[0]; v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;`. An argument
+  expression bound to an inline parameter is numbered before the caller's locals of the same
+  statement (higher register, issued second). With both named, the size read inside the inline,
+  or passed through an outer inline's parameter, the two swap registers or the size loads first
+  with k in the delay slot (94.7-97.0%). Five functions matched (0x32B210 / 0x32ED80 /
+  0x32FC60 / 0x32FFA0 / 0x3302E0). The other camera events of tu_00329680 / tu_0027C110 with
+  the same tail (`if (x < 0x50) D_005C1570[0] = x;` then the cell block) take this form from
+  the start.
+- *Rule 2 - a load the original keeps below a store into another symbol*: MWCC's scheduler
+  moves a load above a store when it can tell the objects apart (the size byte D_005C127A
+  against stores into D_005BE140). Read the value **through the stored-to block** (a struct
+  view or byte offset of the same symbol: `s = T329_GX->turn.size;` = D_005BE140 + 0x313F) and
+  the load stays below the stores (0x330620, 96.7% -> MATCH). Only an unknown pointer
+  parameter keeps it too; every store form based on the other symbol lets it move.
+- Scan (batch 200): func_00199120, func_001BF3A0, func_002391A0 are other classes (two plain
+  globals with no inline parameter; stores to separate font globals; a v0 / v1 swap) - unchanged.
+
 **tu_00236970 (batch 103; docs/notes/batch103.md)**
 - *A struct pointer field kept as an address in a register* (`addiu t, c, 4` once, then `lw x,
   0(t)` per pass): read the field as an array element, `((u8 **)c)[1]` (the unit's `TU_ENTS(c)`);
