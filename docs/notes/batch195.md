@@ -134,3 +134,68 @@
     the loop, the loops as an inline, the cast view in either loop, the byte defined in the file.
     T327Ps gained `f586` (T327Bits, D_005C1816), T327Pl `f2C` (T327Bits at 0x2E74; T327Bits now
     comes before T327Ps).
+
+## Per-function table (step 2)
+
+| Function | Unit | Size | Runs | Result | What decided it |
+|---|---|---|---|---|---|
+| func_00165DC0 | tu_001652F0 | 0x4C0 FPU | 11 + sweep | MATCH | `(u8)(a < b)` compare kept as a value; `v = (128.0f > v) ? v : 128.0f` |
+| func_00327EA0 | tu_00327170 | 0x500 | 12 + sweep | parked 98.4% | registers: the constant 5 / reloaded index in t3 / t2 |
+| func_00165450 | tu_001652F0 | 0x560 | 3 | MATCH | `(x != 0) ^ 1` + continue; colours as vu0CopyVector |
+| func_00327840 | tu_00327170 | 0x570 | 3 | MATCH | SceneCharaSel's block as a struct global; the end stores' order |
+| func_003271F0 | tu_00327170 | 0x5E0 | 12 + sweep | parked 90.2% | one reload of D_0039C7D1 (remainder guard of the unrolled loop) |
+| func_00328850 | tu_00327170 | 0x680 | 11 | MATCH | the table copied into two byte arrays through a cast pointer |
+
+Six large functions of the cap of eight; four matched, two parked. Progress 52.263% at the
+start -> **52.764% (3398 functions, 116 C units)** after part 4, sha1 OK.
+
+## Parked (this batch)
+
+- `nonmatching/tu_00327170/func_00327EA0.c` - 98.4%, registers only (the back path's constant 5
+  and reloaded D_0039C7D2 index swap t2 / t3).
+- `nonmatching/tu_00327170/func_003271F0.c` - 90.2%, one reload: the original reads D_0039C7D1
+  again for the remainder guard of the unrolled first loop, MWCC here forwards the stored value
+  and the unrolled body's registers move by one.
+- (moved from staging in step 1, not retried, as the queue said) `nonmatching/tu_00327170/
+  func_003283A0.c` 93.3%, `func_00329370.c` 96.9%, `nonmatching/tu_001652F0/func_00166C40.c`
+  77.8%, `func_00166FC0.c` 72.4%.
+
+## What remains
+
+- **The batch was stopped by a power loss after part 4** (5f0bd98); nothing after it was on
+  disk. Not started in the build: the two remaining asm functions of tu_001A9210 (queue item
+  193's remainder, step 3 of item 195):
+  - **func_001A9DE0 (0x560)**: a three-piece bar of texture 0x3F3E - the twin of func_001AA340
+    in the same file (same y conversion, `/ *(int *)0x70000154 + 0x8000`, RGBAQ reused). Read
+    from the asm: arguments `(u64 *p, int x, int y, int z, int w, int h, int a, int f)`; `t =
+    func_00107040(D_004E3070[0], 0x3F3E)` first, then `m = w - 0x18`, `y0 = T1A9_Y(y)`, `y1 =
+    T1A9_Y(h)`; piece 1 at p[3..8]: f ? UV(0x1908, 8) / UV(0x1A08, 0x1C8), width 0x10 : (p[7]
+    before p[5]) UV(0x1A88, 0x1C8) / UV(0x1B08, 8), width 8; piece 2 at p[13..18]: UV(0x1A08,
+    8) / UV(0x1A88, 0x1C8), width m; piece 3 at p[23..28]: f ? UV(0x1A88, 8) / UV(0x1B08,
+    0x1C8), width 8 : (p[27] before p[25]) UV(0x1908, 0x1C8) / UV(0x1A08, 8), width 0x10;
+    `p[3]` / `p[23] = t` in the delay slot of each `beqz f` (inside both arms, as func_001AA340).
+    Not compiled yet.
+  - **func_001A9210 (0x710)**: the nine-sprite frame of texture 0x3EF4 (`(u64 *p, int x, int y,
+    int z, int w, int h, int a)`; w at least 0x20 and the converted h at least 0x10; corners
+    0x10 wide and 8 high, the edges stretched by w - 0x20 / h - 0x10). Not started.
+- tu_00329680's four asm functions (0x32E8C0, 0x32AD30, 0x32F1C0, 0x32A530) and tu_00167600
+  func_00167AD0 (0x1000): not started (item 199 applies study 200's fix files to tu_00329680
+  first).
+- tu_00327170: func_003271F0, func_00327EA0 (parked above), func_003283A0, func_00329370 (parked
+  in batch 196).
+
+## For the next review
+
+- **A reload after a store that MWCC here forwards** (func_003271F0's D_0039C7D1, the remainder
+  guard of an unrolled loop): eleven spellings, the loops as an inline, a cast view, the pragma
+  sweep and a file-scope definition did not give the reload. batch193.md found that only a
+  volatile view gave such a reload (func_001BB4A0, the second D_004E5BD8 read); a volatile view
+  for the remainder guard is the one thing not tried (it may stop the unrolling). A study item
+  rather than a per-function fight.
+- Idioms that may help elsewhere (in guide §6): `(x != 0) ^ 1` for `sltu; xori 1`; two
+  byte-pair copies of one stack table need byte arrays written through a cast pointer (a struct
+  or an inline's parameter goes through one shared temporary); the first pad through types.h's
+  `pad_rep()` / `pad_trig()`; a global read both `%lo`-folded and as base + offset in one
+  function = the owner's struct global.
+- The tool-call budget went mostly to the two parked functions (12 runs each + sweeps); the four
+  matches took 3-11 runs.
