@@ -1,5 +1,5 @@
 /* func_00332030 (0x332030, 0x2E0) -- PARKED, batch 190: best 95.7% (9 bad, 183 insns vs 184).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00329680.c --variants staging/nonmatching/tu_00329680/func_00332030.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00329680.c --variants nonmatching/tu_00329680/func_00332030.c --short
    Diff class: one load less - at the end the original reads D_005BE122 again after the
    two f1D4 stores (for the return value) and keeps the first read in v1; ours reuses the
    first read (in a0).

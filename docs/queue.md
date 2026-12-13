@@ -187,7 +187,7 @@ Not for this item: tu_00167600's func_00167AD0 (0x1000, untried) and func_00168A
 Commit: `tools/commit_batch.sh build 189 "<what>" staging/tu_002C2160.c`
 (add `staging/nonmatching/tu_002C2160` if it exists).
 
-### [ ] 191 | real build | promote tu_00329680, tu_001B5390 and tu_001A9210, then large functions
+### [x] 191 | real build | promote tu_00329680, tu_001B5390 and tu_001A9210, then large functions
 
 Needs: 189 and 190 ticked.
 

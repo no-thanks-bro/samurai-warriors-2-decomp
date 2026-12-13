@@ -1,5 +1,5 @@
 /* func_00331B60 (0x331B60, 0x200) -- PARKED, batch 190: best 96.8% (6 bad, 125 insns, same count).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00329680.c --variants staging/nonmatching/tu_00329680/func_00331B60.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00329680.c --variants nonmatching/tu_00329680/func_00331B60.c --short
    Diff class: schedule / registers of one loop step - the original stores `last = 0x50`
    before it loads list[r] (address in v1, 0x50 and the value in v0); ours loads list[r]
    first (address in v0, 0x50 in v1).

@@ -1,10 +1,10 @@
-/* func_0032FC60 (0x32FC60, 0x340, VU0) -- PARKED, batch 190: best 96.7% (7 bad, 210 insns vs 208).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00329680.c --variants staging/nonmatching/tu_00329680/func_0032FC60.c --short
+/* func_003302E0 (0x3302E0, 0x340, VU0) -- PARKED, batch 190: best 96.7% (7 bad, 210 insns vs 208).
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00329680.c --variants nonmatching/tu_00329680/func_003302E0.c --short
    Diff class: one extra load (the second read of pl[j].sq is done again, through an
    `addiu a2, a1, 0x2E5F` kept from the first) - everything else in place, the branch
    offsets move by the two instructions.
-   Event 24 of the dispatcher: message 64, the player goes to square 0xB
-   (pl[j].last = 0x50, D_005C1570[0] = 0xB), the camera target D_005C1550 is set to the
+   Event 26 of the dispatcher: message 68, the player goes to square 0x47
+   (pl[j].last = 0x50, D_005C1570[0] = 0x47), the camera target D_005C1550 is set to the
    square's position (330 * cell x / z, the board table chosen by D_005C127A.size), then
    step 2 waits until the camera (D_005C14E0) is within 60 units (squared 3600). The three
    siblings 0x32FC60 / 0x32FFA0 / 0x3302E0 differ only in the message and the square
@@ -22,15 +22,15 @@
    the 57 settings of tools/pragma_variants.py (none better; propagation 94.2%).
    Next: the cell read as one inline that returns both coordinates through pointers, or v
    filled through a pointer local. */
-//@ func_0032FC60 0x32fc60
+//@ func_003302E0 0x3302e0
 //== best
-int func_0032FC60(int j) {
+int func_003302E0(int j) {
     char buf[0x100];
     QVec v;
     QVec d;
     switch (D_005BE131[0]) {
     case 0:
-        T329_MSG(buf, 64);
+        T329_MSG(buf, 68);
         D_005BE131[0]++;
         break;
     case 1:
@@ -39,14 +39,14 @@ int func_0032FC60(int j) {
             if (D_005BE128[0] == 0) {
                 D_005C1815[0].b5 = 0;
                 T329_GAME->pl[j].last = 0x50;
-                T329_GAME->pl[j].sq = 0xB;
-                D_005C1570[0] = 0xB;
+                T329_GAME->pl[j].sq = 0x47;
+                D_005C1570[0] = 0x47;
                 v.x = 330.0f * t329_cell(T329_GAME->pl[j].sq)->x;
                 v.y = 0.0f;
                 v.z = 330.0f * t329_cell(T329_GAME->pl[j].sq)->z;
                 v.w = 1.0f;
                 vu0CopyVector(&D_005C1550, &v);
-                func_002890D0(0xB, j, 1);
+                func_002890D0(0x47, j, 1);
                 func_002E8010(j, 0x47, 0);
                 func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
                 D_005BE131[0]++;

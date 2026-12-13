@@ -117,23 +117,23 @@ int func_00339300(int j, int k);                /* tu_00337D30, asm */
 
 /* ---- prototypes ---- */
 
-int func_00329680(int j);
-int func_00329890(int sq, int j);
-int func_00329C00(int j);
-int func_00329EF0(int j);
-int func_0032A1A0(int sq, int j);
+static int func_00329680(int j);
+static int func_00329890(int sq, int j);
+static int func_00329C00(int j);
+static int func_00329EF0(int j);
+static int func_0032A1A0(int sq, int j);
 int func_0032A530(int sq, int j);
 int func_0032AD30(int j);
 int func_0032B210(int sq);
 int func_0032B650(int j);
 int func_0032C910(int j);
 int func_0032D360(int j);
-int func_0032DE50(void);
-int func_0032E010(void);
-int func_0032E1D0(int j);
-int func_0032E320(int j, int sq);
-int func_0032E4F0(int j);
-int func_0032E760(int j);
+static int func_0032DE50(void);
+static int func_0032E010(void);
+static int func_0032E1D0(int j);
+static int func_0032E320(int j, int sq);
+static int func_0032E4F0(int j);
+static int func_0032E760(int j);
 int func_0032E8C0(int j);
 int func_0032ED80(int sq);
 int func_0032F1C0(int sq, int j);
@@ -143,12 +143,12 @@ int func_0032FFA0(int j);
 int func_003302E0(int j);
 int func_00330620(int j);
 int func_00330AD0(int j);
-int func_003313C0(int sq);
-int func_00331550(void);
-int func_00331750(void);
-int func_00331950(void);
+static int func_003313C0(int sq);
+static int func_00331550(void);
+static int func_00331750(void);
+static int func_00331950(void);
 int func_00331B60(void);
-int func_00331D60(int k, int sq, int j);
+static int func_00331D60(int k, int sq, int j);
 int func_00332030(int sq, int j);
 
 /* ---- helpers ---- */
@@ -235,7 +235,7 @@ static inline u32 t329_rand(void) {
 
 /* events 0, 7, 14, 21, 28, 35: a battle (D_004E2DC8 = k / 7) */
 //@ func_00329680 0x329680
-int func_00329680(int j) {
+static int func_00329680(int j) {
     switch (D_005BE131[0]) {
     case 0:
         func_00244890(0x220, 0, 0x2CDC, 0x2CDC, 0x1000);
@@ -275,7 +275,7 @@ int func_00329680(int j) {
 
 /* event 1: one die thrown again, money = die * (level + 10) * 5 (at most 1000) */
 //@ func_00329890 0x329890
-int func_00329890(int sq, int j) {
+static int func_00329890(int sq, int j) {
     char fmt[0x100];
     char buf[0x100];
     int add;
@@ -331,7 +331,7 @@ int func_00329890(int sq, int j) {
 
 /* event 3: money by the rank of the player, (5 - place) * (level + 10) * 6 (at most 1000) */
 //@ func_00329C00 0x329c00
-int func_00329C00(int j) {
+static int func_00329C00(int j) {
     char fmt[0x100];
     char buf[0x100];
     int ord[4];
@@ -384,7 +384,7 @@ int func_00329C00(int j) {
 
 /* event 4: money (level + 5) * 20 */
 //@ func_00329EF0 0x329ef0
-int func_00329EF0(int j) {
+static int func_00329EF0(int j) {
     char fmt[0x100];
     char buf[0x100];
     int add;
@@ -427,7 +427,7 @@ int func_00329EF0(int j) {
 
 /* event 2: both dice thrown again, money = (level + 10) * 4 * sum (at most 1500) */
 //@ func_0032A1A0 0x32a1a0
-int func_0032A1A0(int sq, int j) {
+static int func_0032A1A0(int sq, int j) {
     char fmt[0x100];
     char buf[0x100];
     int add;
@@ -480,21 +480,21 @@ int func_0032A1A0(int sq, int j) {
     return 0;
 }
 
-/* func_0032A530: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032A530);
 
-/* func_0032AD30: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032AD30);
 
-/* func_0032B210: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B210);
 
-/* func_0032B650: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B650);
 
-/* func_0032C910: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032C910);
 
-/* func_0032D360: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032D360);
 
 /* event 12: one die for the next move */
 //@ func_0032DE50 0x32de50
-int func_0032DE50(void) {
+static int func_0032DE50(void) {
     char buf[0x100];
     switch (D_005BE131[0]) {
     case 0:
@@ -528,7 +528,7 @@ int func_0032DE50(void) {
 
 /* event 13: both dice for the next move */
 //@ func_0032E010 0x32e010
-int func_0032E010(void) {
+static int func_0032E010(void) {
     char buf[0x100];
     switch (D_005BE131[0]) {
     case 0:
@@ -562,7 +562,7 @@ int func_0032E010(void) {
 
 /* event 15 */
 //@ func_0032E1D0 0x32e1d0
-int func_0032E1D0(int j) {
+static int func_0032E1D0(int j) {
     char buf[0x100];
     switch (D_005BE131[0]) {
     case 0:
@@ -590,7 +590,7 @@ int func_0032E1D0(int j) {
 /* event 16: the player's character gains a level (up to 49); sq comes in a1, which the
    dispatcher leaves as it got it */
 //@ func_0032E320 0x32e320
-int func_0032E320(int j, int sq) {
+static int func_0032E320(int j, int sq) {
     char buf[0x100];
     int c;
     int lv;
@@ -625,7 +625,7 @@ int func_0032E320(int j, int sq) {
 
 /* event 17: all three goals of the player taken */
 //@ func_0032E4F0 0x32e4f0
-int func_0032E4F0(int j) {
+static int func_0032E4F0(int j) {
     char buf[0x100];
     int k;
     switch (D_005BE131[0]) {
@@ -658,7 +658,7 @@ int func_0032E4F0(int j) {
 
 /* event 18 */
 //@ func_0032E760 0x32e760
-int func_0032E760(int j) {
+static int func_0032E760(int j) {
     char buf[0x100];
     switch (D_005BE131[0]) {
     case 0:
@@ -683,30 +683,33 @@ int func_0032E760(int j) {
     return 0;
 }
 
-/* func_0032E8C0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032E8C0);
 
-/* func_0032ED80: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032ED80);
 
-/* func_0032F1C0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032F1C0);
 
-/* func_0032F7F0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032F7F0);
 
 /* events 24 / 25 / 26 (the player is moved to a square; wait for the camera): parked,
    the three siblings in staging/nonmatching/tu_00329680/ */
 
-/* func_0032FC60: asm -- PARKED 96.7% (one extra load), staging/nonmatching/tu_00329680/func_0032FC60.c */
+/* func_0032FC60: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_0032FC60.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032FC60);
 
-/* func_0032FFA0: asm -- PARKED 96.7% (one extra load), staging/nonmatching/tu_00329680/func_0032FFA0.c */
+/* func_0032FFA0: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_0032FFA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032FFA0);
 
-/* func_003302E0: asm -- PARKED 96.7% (one extra load), staging/nonmatching/tu_00329680/func_003302E0.c */
+/* func_003302E0: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_003302E0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_003302E0);
 
-/* func_00330620: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330620);
 
-/* func_00330AD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330AD0);
 
 /* event 30: every player is moved to square sq */
 //@ func_003313C0 0x3313c0
-int func_003313C0(int sq) {
+static int func_003313C0(int sq) {
     char buf[0x100];
     int k;
     switch (D_005BE131[0]) {
@@ -738,7 +741,7 @@ int func_003313C0(int sq) {
 
 /* event 31: every player's money + 10% */
 //@ func_00331550 0x331550
-int func_00331550(void) {
+static int func_00331550(void) {
     char buf[0x100];
     int k;
     T329Game *g;
@@ -773,7 +776,7 @@ int func_00331550(void) {
 
 /* event 32: every player's money - 10% */
 //@ func_00331750 0x331750
-int func_00331750(void) {
+static int func_00331750(void) {
     char buf[0x100];
     int k;
     T329Game *g;
@@ -808,7 +811,7 @@ int func_00331750(void) {
 
 /* event 33: the goals not yet taken are given out again */
 //@ func_00331950 0x331950
-int func_00331950(void) {
+static int func_00331950(void) {
     char buf[0x100];
     int j;
     int k;
@@ -844,11 +847,12 @@ int func_00331950(void) {
 }
 
 /* event 34: every player is moved to a random square of a list */
-/* func_00331B60: asm -- PARKED 96.8% (schedule of one loop step), staging/nonmatching/tu_00329680/func_00331B60.c */
+/* func_00331B60: NON-MATCHING (96.8% (schedule of one loop step)), best attempt in nonmatching/tu_00329680/func_00331B60.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00331B60);
 
 /* the dispatcher: event k (D_005BE132) on square sq for player j */
 //@ func_00331D60 0x331d60
-int func_00331D60(int k, int sq, int j) {
+static int func_00331D60(int k, int sq, int j) {
     int r = 0;
     switch (k) {
     case 0:
@@ -970,4 +974,5 @@ int func_00331D60(int k, int sq, int j) {
 }
 
 /* square kind 7 of tu_0027C110.c's func_00285EF0: throw the dice, run the special event */
-/* func_00332030: asm -- PARKED 95.7% (one load less at the end), staging/nonmatching/tu_00329680/func_00332030.c */
+/* func_00332030: NON-MATCHING (95.7% (one load less at the end)), best attempt in nonmatching/tu_00329680/func_00332030.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00332030);

@@ -5508,6 +5508,36 @@ docs/notes/batch188.md)**
   - *Interpolator set-ups* (func_002C8410 / 0x2C8960, 0x550 bytes of stores) matched at once
     with the unit's `t2c_at` / `t2c_to` inlines in record order, the flags first.
 
+**tu_00329680 promoted, the board game's special squares (batch 191; its idioms from batch 190,
+docs/notes/batch190.md)**
+- *A `.rodata` row split moved by one item*: the string "%s" at 0x398EA0 (only func_00329C00
+  uses it) went from tu_00327170's row to this unit's (file map rows 0x398E70-0x398EA0 /
+  0x398EA0-0x398FD0); the row change alone built with the same progress number, then the C
+  object took 0x398EA0-0x398FD0 (the C literal, four jump tables of asm functions moved into
+  their INCLUDE_ASM files, the dispatcher's C table) - sha1 OK at the first build.
+- *A loop over a record array inside a big block, the block offset kept in every load*
+  (0x331550 / 0x331750: `lw 0x2E48(v1)` with v1 stepped by 0x30): a pointer to the whole block,
+  stepped one record at a time and read as `g->pl[0]` - `for (k = 0, g = BLK; k < 4; k++, g =
+  (Blk *)((u8 *)g + sizeof(Rec))) { ... g->pl[0].money ... }` (`int k; Blk *g;` in that order).
+  The index form swaps counter and IV (70.3%); a `Rec *` IV folds 0x2E48 into the start address.
+- *A callee's parameter count from the caller's delay slot*: `jal f; addiu a1, zero, 4` means
+  two parameters; a guessed `(int k)` puts the 4 in a0 and moves the caller's registers (91.7%).
+- *A product of a call result*: `d = call(); add = d * (expr);` keeps the original's `mult`
+  operand order (the call inside the product swaps them); for a sum of two calls the calls go
+  inside the product. The cap `add < 1000 ? add : 1000` is `slti; beqz` (MIN's `a > b ? b : a`
+  is not).
+- *A dispatcher whose case 0 `b` fills its delay slot from the target (`b; ld ra`) while the
+  others have `b; nop`*, plus `daddu v0, zero, zero` in the range check's slot: `int r = 0;
+  switch (k) { case 0: r = f(j); break; ... } return r;` (`return f()` per case: 75.0%). This
+  is the open class of §8 ("an unconditional `b` whose delay slot the original fills from the
+  target") for the dispatcher shape.
+- *A bit setter with a constant 1 that reuses the compare's register* (`addiu v1, zero, 1; bne
+  s1, v1; andi v0, v1, 1`): an if / else-if chain on k, not a switch.
+- *`c.lt.s const, x; bc1t skip`* is `if (!(3600.0f < x))` (`!(x > 3600.0f)` gives `c.le.s x,
+  const; bc1f`).
+- Linkage: all 16 C functions are static (every caller is the unit's dispatcher, itself called
+  only by the parked asm entry func_00332030).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
