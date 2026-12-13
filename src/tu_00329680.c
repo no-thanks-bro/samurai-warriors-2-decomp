@@ -41,9 +41,19 @@ typedef struct {
     u8 pad2D[3];
 } T329Pl;
 
+/* a board square, 6 bytes at 0x2F08 (tu_0027C110.c's T27Sq) */
+typedef struct {
+    s16 price;          /* 0x2F08 + 6 * i */
+    u8 owner;           /* 0x2F0A */
+    u8 pad3;
+    SgBits f4;          /* 0x2F0C: b0 = price changed by event 8 / 20 (func_0032B210 / 0x32ED80) */
+    u8 pad5;
+} T329Sq;
+
 typedef struct {
     u8 pad[0x2E48];
     T329Pl pl[4];       /* 0x2E48 */
+    T329Sq sq[1];       /* 0x2F08 */
 } T329Game;
 #define T329_GAME ((T329Game *)D_005BE140)
 /* the block seen one player record (0x30 bytes) further: a pointer stepped this way reads
@@ -77,12 +87,30 @@ typedef struct {
 typedef struct {
     s16 x;              /* 0x0 */
     s16 z;              /* 0x2 */
-    u8 pad4[10];
+    u8 pad4[2];
+    u8 kind;            /* 0x6 square kind (tu_0027C110.c's T27Cell.kind) */
+    u8 link[3];         /* 0x7 the next squares (0xFF = none; func_0032B210 / 0x32ED80) */
+    u8 padA[4];
 } T329Cell;
+
+/* the home squares in D_0038C9F0: 3 bytes per player kind at 0x77E, the square on the big
+   board and on the small one (tu_0027C110.c's T27Home; through this view 0x77E stays in the
+   load's displacement) */
+typedef struct {
+    u8 big;
+    u8 small;
+    u8 f2;
+} T329Home;
+typedef struct {
+    u8 pad[0x77E];
+    T329Home h[1];      /* 0x77E */
+} T329HomeTbl;
+#define T329_HT ((T329HomeTbl *)D_0038C9F0)
 
 /* ---- data (all extern) ---- */
 
 extern u8 D_005BE122[];             /* the event machine's next state (tu_0027C110.c) */
+extern u8 D_005BE12E[];             /* square kind of the current event (tu_0027C110.c) */
 extern u8 D_005BE128[];             /* the event timer */
 extern u8 D_005BE130[];             /* event step (func_00332030) */
 extern u8 D_005BE131[];             /* step of the special event */
@@ -105,9 +133,12 @@ void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */
 void func_00288060(int k, int on);              /* tu_0027C110.c */
 void func_002890D0(int sq, int j, int a);       /* tu_002890D0, asm: puts player j on square sq */
 void func_00289270(int j);                      /* tu_002890D0, asm */
+void func_00288B80(void);                       /* tu_00288B80, asm (tu_0033BE60.c's declaration) */
+u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of square sq for player j */
 void func_00289490(int j, int k);               /* tu_00289490, asm */
 u32 func_00289BE0(int *sq);                     /* tu_00289490, asm: a list of squares, returns the count */
 void func_0019F230(int c, int n, int x);        /* asm */
+char *func_0019D0B0(void *buf, int n);          /* asm: the name of chara n into buf (SceneTitle.c's declaration) */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
@@ -137,7 +168,7 @@ static int func_0032E760(int j);
 int func_0032E8C0(int j);
 int func_0032ED80(int sq);
 int func_0032F1C0(int sq, int j);
-int func_0032F7F0(int j);
+static int func_0032F7F0(int j);
 int func_0032FC60(int j);
 int func_0032FFA0(int j);
 int func_003302E0(int j);
@@ -484,6 +515,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032A530);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032AD30);
 
+/* func_0032B210: NON-MATCHING (97.0% (the order of two loads)), best attempt in nonmatching/tu_00329680/func_0032B210.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B210);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B650);
@@ -685,14 +717,89 @@ static int func_0032E760(int j) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032E8C0);
 
+/* func_0032ED80: NON-MATCHING (97.0% (func_0032B210's twin)), best attempt in nonmatching/tu_00329680/func_0032ED80.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032ED80);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032F1C0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032F7F0);
+/* event 23 (message 62): the ranking (func_00289970) is walked from the last place up; the
+   first player still in the money events (f1C != 1) gets message 63 if it is j, else j pays
+   him a tenth of his money (message 83 with the amount and his name, model 0xED, sound 0xD) */
+//@ func_0032F7F0 0x32f7f0
+static int func_0032F7F0(int j) {
+    char buf[0x100];
+    char out[0x100];
+    char name[0x40];
+    int ord[4];
+    int k;
+    int m;
+    switch (D_005BE131[0]) {
+    case 0:
+        func_00120C98(buf, D_00396420[62]);
+        func_00120C98(D_005C1610, buf);
+        D_005C1815[0].b5 = 1;
+        D_005BE128[0] = 0xB4;
+        func_00244890(8, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                func_00289970(j, ord);
+                for (k = 3; k >= 0; k--) {
+                    if (T329_GAME->pl[ord[k]].f1C != 1) {
+                        if (j == ord[k]) {
+                            func_00120C98(out, D_00396420[63]);
+                        } else {
+                            func_00120C98(buf, D_00396420[83]);
+                            {
+                                /* t assigned twice: the ord[k] load is issued before the
+                                   money load, as in the original (guide §6, batch 76) */
+                                int t;
+                                t = ord[k];
+                                m = T329_GAME->pl[j].money;
+                                t = T329_GAME->pl[t].kind;
+                                func_00120820((u8 *)out, buf, m / 10, func_0019D0B0(name, t));
+                            }
+                            m = T329_GAME->pl[j].money / 10 + T329_GAME->pl[ord[k]].money;
+                            T329_GAME->pl[ord[k]].money = T329_CLAMP(m);
+                            /* `m - m / 10` gives `mult 0x66666667; subu` (93.6%) */
+                            m = T329_GAME->pl[j].money + T329_GAME->pl[j].money / -10;
+                            T329_GAME->pl[j].money = T329_CLAMP(m);
+                            func_002E8010(j, 0xED, NULL);
+                            func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        }
+                        func_00120C98(D_005C1610, out);
+                        D_005C1815[0].b5 = 1;
+                        D_005BE128[0] = 0xB4;
+                        break;
+                    }
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 3) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* events 24 / 25 / 26 (the player is moved to a square; wait for the camera): parked,
-   the three siblings in staging/nonmatching/tu_00329680/ */
+   the three siblings in nonmatching/tu_00329680/ */
 
 /* func_0032FC60: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_0032FC60.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032FC60);
@@ -703,6 +810,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032FFA0);
 /* func_003302E0: NON-MATCHING (96.7% (one extra load)), best attempt in nonmatching/tu_00329680/func_003302E0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_003302E0);
 
+/* func_00330620: NON-MATCHING (96.7%), best attempt in nonmatching/tu_00329680/func_00330620.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330620);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330AD0);

@@ -21,7 +21,14 @@
    temporaries (all reads before the stores: the address is shared again), v.y set first;
    the 57 settings of tools/pragma_variants.py (none better; propagation 94.2%).
    Next: the cell read as one inline that returns both coordinates through pointers, or v
-   filled through a pointer local. */
+   filled through a pointer local.
+   Batch 191 (1 run, the lead of func_0032B210): the two cell reads as an `int` inline (x) and
+   a `u32` inline (z) of one index read once (`int s = D_005C127A.size; int k = pl[j].sq;`
+   then t329_cells(s, k) / t329_cellsu(s, k)) compute the address twice as the original does
+   and give the right registers (94.7%: the residual is only the k load, which goes into the
+   size test's delay slot instead of before the size load - the open class of
+   nonmatching/tu_00329680/func_0032B210.c, "value defined first but loaded second"). With k
+   defined first the two registers swap (91.3%). The best version below is unchanged. */
 //@ func_0032FC60 0x32fc60
 //== best
 int func_0032FC60(int j) {

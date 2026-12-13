@@ -5535,8 +5535,21 @@ docs/notes/batch190.md)**
   s1, v1; andi v0, v1, 1`): an if / else-if chain on k, not a switch.
 - *`c.lt.s const, x; bc1t skip`* is `if (!(3600.0f < x))` (`!(x > 3600.0f)` gives `c.le.s x,
   const; bc1f`).
-- Linkage: all 16 C functions are static (every caller is the unit's dispatcher, itself called
-  only by the parked asm entry func_00332030).
+- *A record address computed again for each read although the index is read once* (two cell
+  reads of one square, x and z): two inlines that differ only in the index type (`int sq` /
+  `u32 sq`); with one inline MWCC shares the address (81-89% -> 97%, func_0032B210). Three
+  lookups need three types - `u32`, `int`, an enum (`typedef enum { E0 } E;`, called as
+  `f((E)j)`): same code, a different expression to the CSE; `long` adds `dsll32 / dsra32`
+  (func_00330620). The same for a load and a store of one member: `sq[(u32)k]` read, `sq[k]`
+  written.
+- *`sltiu` for a byte compare*: `kind < 3U`.
+- *A call argument loaded before another value* (`lw a2, 0(s2)` of `ord[k]` above the money
+  load): assign it to a local first, twice-assigned - `int t; t = ord[k]; m = pl[j].money;
+  t = pl[t].kind; f(..., m / 10, g(name, t));` (inside the argument it loads after: 97.5% ->
+  MATCH, func_0032F7F0). `m + m / -10` is `mult 0x99999999` (`m - m / 10` is `0x66666667;
+  subu`).
+- Linkage: all 17 C functions are static (every caller is the unit's dispatcher, itself called
+  only by the parked asm entry func_00332030; func_0032F7F0 added in step 4).
 
 **tu_001B5390 (the message windows) and tu_001A9210 (their frame pieces) promoted (batch 191;
 their idioms from batch 192, docs/notes/batch192.md)**
