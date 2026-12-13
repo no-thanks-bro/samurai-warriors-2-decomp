@@ -36,3 +36,19 @@
     (no conflict in one file; a header would need an incomplete tag for T260Part first).
 - `tools/harness_all.py`: 120 units, 0 bad; `tools/check_parked.sh` on both new units' parked
   files: scores as in their headers.
+
+## Large functions (step 2)
+
+| function | size | runs | result / what made it match |
+| --- | --- | --- | --- |
+| func_001FEBA0 | 0x730 | 7 | MATCH (template `scratch_205/t_1FEBA0.c` style, below): everything but the registers was right at the first compile (77.8%); `T1FESt *const s = &D_00583498;` (the plain pointer gave a separate `lui` for s->f00); the locals declared b, m, t, r, q, j (97.6% after a 120-order permutation run with b first); the head's 9-loop counting with **j** (the buffer loop's j is then a later web of j and takes s3 below the compiler's IVs, MATCH). Static (its caller func_00204350 and the parked files unchanged). |
+
+func_001FEBA0's form: the HUD's `T1FEBuf.fD4B0` became `T1FEQuad fD4B0[9][2]` (was `T1FEPair
+fD4B0[9]`; func_001FF2D0 still matches with `[j][0]` / `[j][1]`); new `T1FESt` for D_00583498
+(int f00, s16 f04[9], s16 f16[9], u8 f28[4]; 0x2C); macros `T1FE_ALPHA` (the GS ALPHA fields),
+`T1FE_ST` / `T1FE_ST2` (MiniMap.c's float-constant ST words through f32 locals) and `T1FE_UVJ`
+(the tail's seven UV blocks: `q = &b->fDA50[j]` with its two UV words, then the four words of
+fD4B0[j][0..1] copied from q - MWCC spills the shared constants to 128-bit stack slots, which is
+what the batch 204 notes read as "stack temporaries"). The 64-bit constants needed no special
+spelling (`T1FE_ALPHA(0, 1, 0, 1, 0x80)` and the literal `((u64)0x80 << 32) | 0x44` compile the
+same), the texture choice is an if / else with two full calls (a ternary id: 67%).

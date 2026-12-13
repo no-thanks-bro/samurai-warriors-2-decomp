@@ -57,11 +57,6 @@ typedef struct {
     u64 pad68;
 } T1FEStrip;            /* 0x70 */
 
-typedef struct {
-    T1FEQuad a;
-    T1FEQuad b;
-} T1FEPair;             /* 0xA0 */
-
 /* a player's gauge sprites: the frame (left, middle, right) and two fill bars */
 typedef struct {
     T1FEQuad fr[3];     /* 0x000 */
@@ -76,7 +71,7 @@ typedef struct {
     T1FEQuad f9C50[2];          /* 0x9C50 the caption (func_00202100) */
     u8 pad9CF0[0xD190 - 0x9CF0];
     T1FEGq fD190[2];            /* 0xD190 a gauge per player (func_00203970) */
-    T1FEPair fD4B0[9];          /* 0xD4B0 */
+    T1FEQuad fD4B0[9][2];       /* 0xD4B0 two sprites over each fDA50[j] (func_001FEBA0) */
     T1FEQuad fDA50[9];          /* 0xDA50 */
     T1FEHdr fDD20;              /* 0xDD20 */
     T1FEStrip fDD40;            /* 0xDD40 */
@@ -115,6 +110,14 @@ typedef struct {
     u8 f1C;             /* 0x1C which count moved 5% (1..3), 0 = none */
 } T1FEScore;
 
+/* D_00583498 (inside the HUD block at +0x398; cleared by func_001FEBA0) */
+typedef struct {
+    int f00;            /* 0x00 */
+    s16 f04[9];         /* 0x04 */
+    s16 f16[9];         /* 0x16 */
+    u8 f28[4];          /* 0x28 */
+} T1FESt;               /* 0x2C */
+
 /* a D_004E5BE0.e[] record (Obj4F5940, 0xC0) */
 typedef struct {
     u8 pad00[0xB8];
@@ -142,6 +145,21 @@ typedef struct {
 /* a y in 640 x 480 units scaled to the 448-line screen (PartsSugo6.c's PS_SY) */
 #define T1FE_SY(y) ((y) * 640 / 480 * 448 / 512)
 #define T1FE_Y8(v) ((v) * 8 + 0x7900)
+/* the GS ALPHA register: A, B, C, D (2 bits each), FIX at bit 32 */
+#define T1FE_ALPHA(a, b, c, d, fix) ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | \
+    ((u64)(d) << 6) | ((u64)(fix) << 32))
+/* an ST word from two float constants through f32 locals (MiniMap.c's MN_ST / MN_ST2) */
+#define T1FE_ST(s, t) ((u64)*(u32 *)&(s) | ((u64)*(u32 *)&(t) << 32))
+#define T1FE_ST2(a, b) (su = (a), tv = (b), T1FE_ST(su, tv))
+/* func_001FEBA0's tail: the UV words of sprite j and of the two sprites over it */
+#define T1FE_UVJ(j, u0, u1) \
+    q = &b->fDA50[j]; \
+    q->uv0 = SCE_GS_SET_UV(u0, 0xE08); \
+    q->uv1 = SCE_GS_SET_UV(u1, 0xFF8); \
+    b->fD4B0[j][0].uv0 = q->uv0; \
+    b->fD4B0[j][0].uv1 = q->uv1; \
+    b->fD4B0[j][1].uv0 = q->uv0; \
+    b->fD4B0[j][1].uv1 = q->uv1
 
 /* count k of the game state, 0 when there are not that many */
 #define T1FE_CNT(k) ((k) < D_004E2F84[0] ? D_004E2F88[k] : 0)
@@ -155,6 +173,7 @@ extern u8 D_004E5BC3[];
 
 extern T1FEHud D_00583100;
 extern T1FEBuf *D_005833E0[];   /* = D_00583100.buf; no size: not gp-relative */
+extern T1FESt D_00583498;       /* .bss */
 extern int D_005834C4[];        /* .bss */
 extern T1FEScore D_005834C8;    /* .bss */
 extern u8 D_004E5BD8[];         /* .bss */
@@ -167,7 +186,9 @@ extern int D_004E2F88[];        /* game-state words: the counts */
 /* ---- other units' functions ---- */
 
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
+void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
 void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
+void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
 void func_001BF250(int f);                      /* tu_001B5390.c */
 void func_00262770(void *p, int k);             /* tu_00260250 (asm) */
 void func_002645E0(void *p, int k);             /* tu_00260250 (asm) */
@@ -200,7 +221,7 @@ static inline f32 t1fe_min(f32 a, f32 b) {
 
 /* ---- this unit's functions ---- */
 
-void func_001FEBA0(void);
+static void func_001FEBA0(void);
 static void func_001FF2D0(void);
 void func_001FF360(void);
 static void func_00201FA0(void);
@@ -218,7 +239,94 @@ void func_00204A20(void);
 
 /* ---- functions ---- */
 
-INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_001FEBA0);
+/* func_001FEBA0: clears D_00583498 and sets up the frame's own sprites in both buffers: the
+   two ALPHA blocks fDDB0 / fDD20, the strip fDD40 (image 0x3F2B), the nine sprites fDA50[j]
+   (image 0x3F0B for j < 7, else 0x3EEE) with two half-transparent sprites fD4B0[j][m] over each
+   (alpha 0x40 - 0x20 * m), the vertices written and cleared, then the UV words of j = 0..6.
+   Match (batch 205, 7 runs): `const` pointers for both globals, the locals declared b, m, t,
+   r, q, j and the head's 9-loop counting with j (a later web of j: the buffer loop's j then
+   takes s3 below the compiler's IVs); every other spelling was right at the first compile. */
+//@ func_001FEBA0 0x1feba0
+static void func_001FEBA0(void) {
+    T1FESt *const s = &D_00583498;
+    T1FEHud *const h = &D_00583100;
+    int i;
+    T1FEBuf *b;
+    int m;
+    T1FEHdr *t;
+    T1FEStrip *r;
+    T1FEQuad *q;
+    int j;
+    f32 su;
+    f32 tv;
+    s->f00 = 0;
+    for (i = 0; i < 4; i++) {
+        s->f28[i] = 0;
+    }
+    for (j = 0; j < 9; j++) {
+        s->f04[j] = 0;
+        s->f16[j] = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        b = h->buf[i];
+        t = &b->fDDB0;
+        func_00105190(t->tag);
+        t->val = T1FE_ALPHA(0, 1, 0, 1, 0x80);
+        t->reg = 0x43;
+        t = &b->fDD20;
+        func_00105190(t->tag);
+        t->val = T1FE_ALPHA(0, 2, 0, 1, 0);
+        t->reg = 0x43;
+        r = &b->fDD40;
+        func_00105B60(r->hdr, func_00107040(D_004E3070[0], 0x3F2B), 1);
+        r->rgbaq = SCE_GS_SET_RGBAQ(0x40, 0x40, 0x40, 0x40, 0x3F800000);
+        r->v[0].uv = T1FE_ST2(0.328125f, 0.75f);
+        r->v[1].uv = T1FE_ST2(0.390625f, 0.75f);
+        r->v[2].uv = T1FE_ST2(0.328125f, 0.875f);
+        r->v[3].uv = T1FE_ST2(0.390625f, 0.875f);
+        r->v[0].xyz = 0;
+        r->v[1].xyz = 0;
+        r->v[2].xyz = 0;
+        r->v[3].xyz = 0;
+        for (j = 0; j < 9; j++) {
+            q = &b->fDA50[j];
+            if (j < 7) {
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F0B), 0);
+            } else {
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EEE), 0);
+            }
+            q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            q->uv0 = SCE_GS_SET_UV(0x808, 0xE08);
+            q->uv1 = SCE_GS_SET_UV(0x988, 0xFF8);
+            q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(0), T1FE_Y(0), 0xFFFE);
+            q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(0), T1FE_Y(0), 0xFFFE);
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            for (m = 0; m < 2; m++) {
+                q = &b->fD4B0[j][m];
+                if (j < 7) {
+                    func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F0B), 0);
+                } else {
+                    func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EEE), 0);
+                }
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x40 - m * 0x20, 0x3F800000);
+                q->uv0 = SCE_GS_SET_UV(0x808, 0xE08);
+                q->uv1 = SCE_GS_SET_UV(0x988, 0xFF8);
+                q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(0), T1FE_Y(0), 0xFFFE);
+                q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(0), T1FE_Y(0), 0xFFFE);
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+        }
+        T1FE_UVJ(0, 0x808, 0x988);
+        T1FE_UVJ(1, 0x988, 0xB08);
+        T1FE_UVJ(2, 0xB08, 0xC88);
+        T1FE_UVJ(3, 0x988, 0xB08);
+        T1FE_UVJ(4, 0x808, 0x988);
+        T1FE_UVJ(5, 0xC88, 0xE08);
+        T1FE_UVJ(6, 0xE08, 0xF88);
+    }
+}
 
 //@ func_001FF2D0 0x1ff2d0
 static void func_001FF2D0(void) {
@@ -236,10 +344,10 @@ static void func_001FF2D0(void) {
             q = &b->fDA50[j];
             q->xyz0 = 0;
             q->xyz1 = 0;
-            q = &b->fD4B0[j].a;
+            q = &b->fD4B0[j][0];
             q->xyz0 = 0;
             q->xyz1 = 0;
-            q = &b->fD4B0[j].b;
+            q = &b->fD4B0[j][1];
             q->xyz0 = 0;
             q->xyz1 = 0;
         }
