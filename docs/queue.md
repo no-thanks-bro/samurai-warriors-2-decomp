@@ -185,7 +185,11 @@ you.
 
 1. If `staging/fixes/` holds fix files of study 200 (`tu_00329680__func_XXXXXXXX.c`,
    `docs/notes/batch200.md`): apply each to `src/tu_00329680.c` (guide §2), one
-   build, the parked file of each function that now matches is removed; a fix that
+   build — batch 200 reported six fix files (func_0032B210, 0x32ED80, 0x32FC60,
+   0x32FFA0, 0x3302E0, 0x330620), all MATCH in the harness, 23 / 23 with all six
+   on a scratch copy: apply func_00330620's fix in full first, then the other
+   five with `--func-only` (they share helpers); copy the study's two rules into
+   guide §6 —, the parked file of each function that now matches is removed; a fix that
    does not hold in the real build stays parked with one line in its header. If the
    study wrote a rule, try it once on each of its scan-list members that is in the
    build (one harness run each, no fight).
