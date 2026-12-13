@@ -124,7 +124,7 @@ returns int. Unit 53 / 53 with data, sha1 OK, the parked files of the unit uncha
 - func_001ADFD0 (tu_001AD1A0, 90.4%), func_00268A00 (tu_00268030, 63.5%) - unchanged.
 - tu_002C2160: the twins func_002C44C0 / func_002C4840 at 97.3% (two scheduler ties: see their
   headers); asm still: func_002C2AA0 (parked), func_002C4DA0, func_002C7B50, func_002CBBD0
-  (parked 94.9%, the `//%%perm` sweep of the lerp store order not run this batch).
+  (parked, 99.9% since part 5).
 
 ## For the next review
 
@@ -134,3 +134,12 @@ returns int. Unit 53 / 53 with data, sha1 OK, the parked files of the unit uncha
 - The u8 chain func_002C8EA0 -> func_002C7EC0 -> func_0031B090 / func_0031D170 now agrees with
   tu_00310490.c's prototypes; ScenePreBattle.c and tu_002ED2E0.c declare func_0031B090 with u8 lv
   too (tu_002ED2E0.c with `u8 a` as well - a candidate for a shared header once the owner is C).
+
+## Part 5 - func_002CBBD0 (parked) 94.9% -> 99.9%
+
+The batch 207 residual (the 12 stores of the lerp[17] set-up in the frame-9 / frame-14 arms)
+was the wrong helper: the original writes `t2c_put` (cur and tgt, len / time 0, both alphas)
+then `t2c_to` - the same pair as func_002C8EA0's flash bar at its steps 11 and 14. Batch 207 had
+t2c_at + t2c_to and 140 store orders. Left: one `subu` (the index n - i of d[n - i - 1]) one
+slot early in the last loop; 12 forms of that loop tried (all 2 bad or worse), listed in the
+file's header. The file stays parked (not a MATCH), header updated.

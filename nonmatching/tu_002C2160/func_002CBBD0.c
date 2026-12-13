@@ -1,4 +1,16 @@
-/* func_002CBBD0 (0x2CBBD0, 0xC40) -- PARKED, batch 207: best 94.9% (60 bad, 783 insns for 783).
+/* func_002CBBD0 (0x2CBBD0, 0xC40) -- PARKED, batch 215: best 99.9% (2 bad, 783 insns for 783).
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002CBBD0.c --short
+   Diff class: scheduling only - in the last loop (W.f364 2, the digits at their targets) the
+   `subu v0, s0, s3` of d[n - i - 1] lands one slot before the first `lh` of tgt[0] instead of
+   after it. Batch 215: the lerp[17] set-up of the frame-9 / frame-14 arms is t2c_put + t2c_to
+   (cur and tgt with len / time 0 and both alphas, then the new target; the same pair matches
+   func_002C8EA0's flash bar) - 94.9% -> 99.9%. Tried for the last loop (12 forms, all 2 bad or
+   worse): 0x84 + d[...], d[n - 1 - i] (98.2%), (d - 1)[n - i], the call with the tgt members
+   inline (96.0%), the r[] stores in other orders (99.4%), the digit in an int before / between
+   the r[] stores, a u8 pointer to the digit, a `continue`, d[(u8)(n - i) - 1] (98.2%).
+   Next: a `//%%perm` sweep of the loop's declarations, or the loop as a do-while.
+   (batch 207 header follows) */
+/* (batch 207) best 94.9% (60 bad, 783 insns for 783).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002CBBD0.c --short
    Diff class: scheduling only - the 12 stores of the lerp[17] set-up in the frame-9 and
    frame-14 arms come out in another order; everything else is exact (one `subu` of the last
@@ -23,7 +35,7 @@
    original read as a scheduler question (study 216's class: single stores one slot off). */
 //@ func_002CBBD0 0x2CBBD0
 //== best
-#define T2C2_LS(A1, N) do { t2c_at(&W.lerp[17], r[0], r[1], r[2], r[3], al); t2c_to(&W.lerp[17], r[0], r[1] - 2, r[2], 0x1C, A1, N); } while (0)
+#define T2C2_LS(A1, N) do { t2c_put(&W.lerp[17], r[0], r[1], r[2], r[3], al); t2c_to(&W.lerp[17], r[0], r[1] - 2, r[2], 0x1C, A1, N); } while (0)
 typedef struct {
     u8 pad0[0x1FC];
     T2C2Lerp d23[3];    /* 0x1FC = lerp[23] */

@@ -6140,6 +6140,11 @@ Later in batch 215, two large functions of tu_002C2160 from scratch as templates
   func_0031B090): every function of the chain takes the value as u8; one int in the chain puts
   an andi at every use (and changes the s-register order) or, with the outer one int, moves the
   caller's lbu of the argument.
+- *An interpolator re-aimed from where it is drawn* (func_002C8EA0, the parked func_002CBBD0):
+  `t2c_put` (cur and tgt, len / time 0, both alphas) then `t2c_to` - the original's 12 stores
+  interleave cur and tgt with time and len before a0 / a1. `t2c_at + t2c_to` and 140 store
+  orders stayed at 94.9%; the put + to pair gave 99.9% at once. Look at whether the first group
+  of stores already writes tgt.
 
 ## 7. VU0 functions: `include/vu0.h`
 
