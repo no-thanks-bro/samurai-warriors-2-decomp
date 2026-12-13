@@ -185,8 +185,9 @@ void func_001056F0(u64 *p);                 /* untextured strip header */
 void func_00105910(u64 *p, u64 tex, int a); /* texture header */
 void *func_0014FBE0(int m, int k);          /* tu_00147B30: a model's bone matrix k */
 int func_0019CEC0(int a, int b, f32 sc);    /* the width of a name (SceneTitle.c) */
-int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, int f, u32 *out, f32 sx,
-                  f32 sy);                  /* cmnparts.h */
+int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
+                  u32 *out);                  /* cmnparts.h (still the old order there: the
+                                               scales after alpha as in tu_001B5390.c, batch 211) */
 
 /* ---- this unit's functions ---- */
 
@@ -1123,7 +1124,7 @@ static void func_00253D10(u16 a, u16 bb, QVec *pos, int col, u8 al) {
     w = func_0019CEC0(a, bb, 16.0f);
     p.x = p.x - 0.5f * w;
     p.y -= 10.0f;
-    k = func_001AFF60(b->bar[s->n].num[0].hdr, a, bb, &p.x, col, al, 0, NULL, 20.0f, 20.0f);
+    k = func_001AFF60(b->bar[s->n].num[0].hdr, a, bb, &p.x, col, al, 20.0f, 20.0f, 0, NULL);
     for (i = k; i < 2; i++) {
         T250Quad *q = &b->bar[s->n].num[i];
         q->xyz0 = 0;

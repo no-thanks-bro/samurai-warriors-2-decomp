@@ -6038,6 +6038,16 @@ Mov got its f32 `f68` (0x248).
   reduction where the original computes the address in each pass.
 - *Three vectors copied with `vu0CopyVector`* (func_0016B9E0): its fixed a2 explains a
   parameter moved to t2 at the entry and `addiu a0, v1, 0x10` before each `lq / sq`.
+- *A negated operand kept in `rs` of an `addu`* (tu_00329680 func_0032B650, batch 211, the last
+  instruction of a 0x12C0 function): the original `negu v1; sll v1, 1; addu v1, v1, v0(money)`
+  came from `m = -price * 2 - -money;`. Every `-price * 2 + money` / `money + price * -2` /
+  `(-price << 1) + money` spelling (casts, two-definition locals too) puts the money load in
+  `rs`; `money - price * 2` is a `subu`. MWCC folds `a - -b` into `addu a, b` with a first. The
+  sibling rule of batch 209 (`(x << 1) + y` keeps the shift first) did not carry over to the
+  negated product.
+- *A parked file's header score is its first "best N%"* (`tools/check_parked.sh`): write the
+  score against the unit first; a draft's score from another context after it, without "best"
+  (func_003283A0's 94.4% was an older draft's and looked like a fall).
 
 ## 7. VU0 functions: `include/vu0.h`
 

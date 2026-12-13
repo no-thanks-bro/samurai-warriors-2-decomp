@@ -1,7 +1,9 @@
-/* func_003283A0 (0x3283A0, 0x2D0) -- PARKED, batch 196: best 94.4% (10 bad, 178 insns for 178) while
-   the staging file declared D_005BE140 as `u8 []` with a cast view; 93.3% (12 bad) against the
-   file as committed (D_005BE140 a struct-typed global, which func_00328670 / 0x327DB0 need;
-   the swap through G->ord gives the same 93.3%).
+/* func_003283A0 (0x3283A0, 0x2D0) -- PARKED, batch 196: best 93.3% (12 bad, 178 insns for 178)
+   against the unit (D_005BE140 a struct-typed global, which func_00328670 / 0x327DB0 need; the
+   swap through G->ord gives the same 93.3%). An earlier draft of batch 196, with D_005BE140
+   declared `u8 []` and a cast view, reached 94.4% (10 bad) - not possible in this unit. (Batch
+   211 checked that the score did not fall: this file against the unit before batch 207, and
+   batch 196's own copy against its staging file, both give 93.3%; only this line said 94.4%.)
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants nonmatching/tu_00327170/func_003283A0.c --short
    Phase 4 of the board game scene: the turn order shuffled by one random swap, then the pads:
    0x40 = start (sound 1, hold 0x78 frames then phase 5, the piece colours by turn order,
