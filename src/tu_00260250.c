@@ -556,4 +556,6 @@ INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00264A70);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00265BD0);
 
+/* func_00267350: NON-MATCHING (80.2%; 82.2% once func_00261DB0 is C and static - see the
+   file's header), best attempt in nonmatching/tu_00260250/func_00267350.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00267350);

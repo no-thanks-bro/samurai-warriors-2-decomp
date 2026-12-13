@@ -43,6 +43,7 @@
 | --- | --- | --- | --- |
 | func_001FEBA0 | 0x730 | 7 | MATCH (a `gen_variants` template): everything but the registers was right at the first compile (77.8%); `T1FESt *const s = &D_00583498;` (the plain pointer gave a separate `lui` for s->f00); the locals declared b, m, t, r, q, j (97.6% after a 120-order permutation run with b first); the head's 9-loop counting with **j** (the buffer loop's j is then a later web of j and takes s3 below the compiler's IVs, MATCH). Static (its caller func_00204350 and the parked files unchanged). |
 | func_00202440 | 0x860 FPU | 3 | MATCH (template): 95.1% at the first compile; the locals declared h, i, hide, y0, y1, q, q2, n, t (i before hide: hide takes the lower stack slot 0xF0; n after q2: n takes s4) - one 12-order permutation run; the three row colours as a `switch (n)` (if chains: 91-92%); the counts through `T1FE_CNTV` (func_00203690's volatile reload, now a unit macro). Static. New type `T1FESc` (0x310, the score panel at T1FEBuf 0x9CF0, one per player: fr[3], a[3], h0, b[3], h1). |
+| func_00267350 | 0xCE0 FPU | 10 | **PARKED 80.2%** (`nonmatching/tu_00260250/func_00267350.c`; 82.2% once func_00261DB0 is C and static). Blocked by func_00261DB0: see below. 60.8% at the first compile; the life colour through `q2 = &p->f2D0[3]` and `x = w + 0x10` locals for the bar ends 75 -> 79%; `dy = pl == 0 ? 0 : 0xC0`; the w8x order w80, w84, w82 with `f = 250 * r` shared 82.2%. |
 
 func_001FEBA0's form: the HUD's `T1FEBuf.fD4B0` became `T1FEQuad fD4B0[9][2]` (was `T1FEPair
 fD4B0[9]`; func_001FF2D0 still matches with `[j][0]` / `[j][1]`); new `T1FESt` for D_00583498
@@ -53,3 +54,12 @@ fD4B0[j][0..1] copied from q - MWCC spills the shared constants to 128-bit stack
 what the batch 204 notes read as "stack temporaries"). The 64-bit constants needed no special
 spelling (`T1FE_ALPHA(0, 1, 0, 1, 0x80)` and the literal `((u64)0x80 << 32) | 0x44` compile the
 same), the texture choice is an if / else with two full calls (a ternary id: 67%).
+
+**MWCC uses a static C callee's registers (found on func_00267350).** The original keeps
+`y = dy + 0xA7` in **t6** across the calls of func_00262240 and func_00261DB0 (both earlier in
+the unit): MWCC knew those callees leave t6 alone. With func_00261DB0 as `INCLUDE_ASM` (parked,
+97.8%) the compiler must assume a full clobber, so y goes to a saved register and pl / dy / l
+shift by one (79.4%); with the parked C body pasted in and made static the same template gives
+81.5% (C but global: no change). So a function whose caller-saved temporaries live across a
+call into the same unit can only match once that callee is C **and static** - match the callee
+first. func_00267350 is parked until func_00261DB0 matches.
