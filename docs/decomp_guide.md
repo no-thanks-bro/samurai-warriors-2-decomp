@@ -5983,6 +5983,30 @@ ignore it). The `.bss` pair D_005BE0E0 / D_005BE100 is this unit's (the only wri
 - *Two `lui`s for `T[i][0]` and `T[i][1]`* (split labels D_0038BC50 / D_0038BC52) come from the
   plain `T[i][0]` / `T[i][1]` in a loop with calls - no special spelling.
 
+**Batch 209 (docs/notes/batch209.md)** - tu_00260250 func_00261DB0, the tu_001B5390 font
+callbacks func_001BA1F0 / 97C0 / BDA90, tu_00329680 func_0032B650 (parked 99.9%):
+- *A constant and a converted int in swapped FPRs*: the constant gets the lower FPR when the
+  conversion appears first in the source; a local for the int (`m = r->f19 - 1; 14.0f *
+  (f32)m`) or an earlier use of the constant turns it round - write the conversion inline.
+- *`(u8)(x != NULL)` as an if condition* keeps a materialised `sltu v0, zero, v1; beqz v0`
+  (`!= NULL`, `== 1`, `> 0` give a plain `beqz v1`).
+- *`else { return; }` before one shared call*: arms that all end in the same call give the
+  original's `b` to one `jal` with the call written once after the chain.
+- *u32 texture coordinates* zero-extend in the GS UV word (`dsll32; dsrl32`); declared u first.
+- *Clamp as a ternary* `t = t < -w ? -w : t;` where the `if` form changes the delay slot.
+- *Range test of a u8 state*: `(u32)(st - 4) < 3` gives `addiu; sltiu at` in place.
+- *Doubling as `<< 1` decides an `addu` operand order*: `x * 2 + y` puts the load y in `rs` in
+  every source order (also through a two-definition local or an inline); `(x << 1) + y` keeps
+  the shift first.
+- *A store through the block's own cast view kills a load from the block*: after
+  `T329_GX->turn.f0E = q->owner` the owner is read again (an `extern u8 []` label store does not
+  kill it, a volatile re-read is scheduled before the store).
+- *A pad read per case*: when m2c shows the inlined pad read in several cases, write
+  `trig = t329_trig(...)` at the top of each of them (once at the top: 150 instructions short).
+- *Float parameters in a prototype*: their place changes the scheduling of the argument set-up
+  (func_001AFF60: the two f32 scales stand after alpha in the definition; include/cmnparts.h
+  still has the old order, its callers pass zeros in the trailing ints and match either way).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

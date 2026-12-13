@@ -1454,7 +1454,69 @@ static void func_001BB4A0(T1B5Ent *e, int i) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BBBA0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BDA90);
+/* func_001BDA90: the font callback of slot 4's side box text (func_001BE520 sets it as
+   D_0047C0A0[0]): the glyph strip of func_001B97C0, drawn plain in st 2 once
+   lines - time reaches c->n (the character count shown so far; unsigned compare), in st 4..6
+   (one unsigned range test), and in st 7 squeezed toward the bottom (r = time / 5: the top at
+   y + h * (1 - r), the bottom h * r below it); nothing in any other state. func_001B97C0's
+   form matched at the first compile with r computed before c->x is read (12 versions: the
+   range as `(u32)(e->st - 4) < 3`, the count test as `... < (u32)c->n` then return). Batch 209. */
+//@ func_001BDA90 0x1bda90
+void func_001BDA90(void *cp, void *s)
+{
+    T1B5FSt *fs = (T1B5FSt *)D_0047C0A0;
+    T1B5FCtx *c = cp;
+    T1B5Ent *e = c->f00;
+    u32 code = c->code;
+    T1B5FRec *rec = c->rec;
+    u32 u;
+    u32 v;
+    u32 n;
+    u64 *p;
+    int x;
+    int y;
+    f32 r;
+    T1B5_GLYPH_UV(rec, code, u, v)
+    n = rec->cols * rec->rows;
+    p = func_00105C70(t1b5_gtex(rec, code, n), 0);
+    p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[10] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[5] = SCE_GS_SET_UV((u << 4) | 8, (v << 4) | 8);
+    p[8] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, (v << 4) | 8);
+    p[11] = SCE_GS_SET_UV((u << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    p[14] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    if (e->st == 2) {
+        if ((u32)(e->lines - e->time) < (u32)c->n) {
+            return;
+        }
+        x = c->x;
+        y = c->y;
+        p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[9] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[15] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else if (e->st == 7) {
+        r = (f32)(u32)e->time / 5.0f;
+        x = c->x;
+        y = c->y + (int)((f32)(u32)c->h * (1.0f - r));
+        p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[9] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y + (int)((f32)(u32)c->h * r)) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[15] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y + (int)((f32)(u32)c->h * r)) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else if ((u32)(e->st - 4) < 3) {
+        x = c->x;
+        y = c->y;
+        p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[9] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[15] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else {
+        return;
+    }
+    func_00105D10(p, c->pri);
+}
 
 /* slot 4's side box (func_001BEFC0 case 4): the two names of the sub-record (f5C2 / f5C0 on the
    left at x 74, f5C6 / f5C4 right-aligned to 438; func_001AFF60 glyph quads c / e, the unused

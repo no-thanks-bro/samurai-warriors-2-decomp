@@ -15,7 +15,7 @@
    (16 match); batch 199 applied study 200's six fixes and matched func_0032A530,
    func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); batch 201 matched func_0032C910,
    func_0032D360 and func_00330AD0 (30 match); batch 207 applied study 208's fix of
-   func_00332030 (31 match); func_0032B650 stays asm, func_00331B60 is parked in
+   func_00332030 (31 match); func_0032B650 (99.9%, batch 209) and func_00331B60 are parked in
    nonmatching/tu_00329680/. */
 
 #include "common.h"
@@ -74,7 +74,9 @@ typedef struct {
     u8 ord[4];          /* 0x00 D_005C127A: player of turn slot k */
     u8 turn;            /* 0x04 D_005C127E: current turn slot */
     u8 size;            /* 0x05 D_005C127F: 1 = big board */
-    u8 pad06[0x10];
+    u8 pad06[8];
+    u8 f0E;             /* 0x0E D_005C1288 (tu_0027C110.c's T27Turn.f0E) */
+    u8 pad0F[7];
 } T329Turn;
 #define T329_CUR (D_005C127A.ord[D_005C127A.turn])
 
@@ -894,6 +896,8 @@ static int func_0032B210(int sq) {
     return 0;
 }
 
+/* event 9 (the toll): NON-MATCHING (99.9% since batch 209 - one `addu` operand order; see
+   nonmatching/tu_00329680/func_0032B650.c, which needs T329Turn.f0E) */
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B650);
 
 /* event 10 (message 51): if func_00289F90 finds squares, player j picks one of them (the

@@ -4,6 +4,14 @@
 
 - **tu_00260250**: func_00261DB0 **MATCH** (0x390, VU0 FPU; parked 97.8% since batch 206), now
   static C. func_00267350 retried with it: parked 80.2% -> **87.6%** (still parked).
+- Step 2's two cheap checks over all parked files: yield 0 (new `tools/sized_check.py`).
+- **tu_001B5390**: the three font callbacks func_001BA1F0, func_001B97C0 and func_001BDA90
+  **MATCH** (0x9E0 + 0xA30 + 0xA90 bytes, 3 + 3 + 1 runs); the unit is 39 / 39 in C now.
+- **tu_00329680**: func_0032B650 (0x12C0, event 9) parked at **99.9%** (1 bad) after 12 runs.
+- Not done (budget): func_002C5390 / func_002C8EA0 (tu_002C2160) and the chore of step 4
+  (func_001AFF60's prototype in include/cmnparts.h) - the guide line of the chore is written.
+- Commits: part 1 (1bb07dd), part 2 (0d55869), part 3 (this one). The PC crashed after part 2;
+  the resumed session ran `tools/verify.sh` first: PASS, sha1 OK, nothing half-written.
 
 ## Step 1: tu_00260250
 
@@ -58,6 +66,8 @@ callee, their headers say so).
 | --- | --- | --- | --- |
 | func_001BA1F0 (tu_001B5390) | 0x9E0 FPU | 3 | MATCH. The font callback of slot 2's pop-up (twin search: the glyph part is the parked func_001B70C0's, the box maths func_001BAF20 / func_001BB4A0's). 92.9% at the first compile; then u / v as **u32** declared u first (the UV words zero-extend: `dsrl32`); `else { return; }` after the `if (st == 2) / 7 / 4` chain with **one** func_00105A20 call after it (the original's two `b` to a shared `jal`; a call per arm 93.6%); alpha in a local `a` assigned **after h** (inside the RGBAQ macro the colour bytes and the float constants swap registers; before w: 90.6%). The original's y offset subtracts `c->w`, not `c->h` (kept). |
 | func_001B97C0 (tu_001B5390) | 0xA30 FPU | 3 | MATCH. The window font callback of slots 0 / 1 (a 4-vertex strip: func_00105C70 / func_00105D10). func_001BA1F0's form gave 92.0% at the first compile; then case 2 `r = time / 10` before the loads, y before x; case 4 x before y; case 7 the clamp `t = t < -c->w ? -c->w : t` (an `if`: 98.0%) and `h = c->h` in a local read before c->y (the original loads h first) - one 24-version run. |
+| func_001BDA90 (tu_001B5390) | 0xA90 FPU | 1 | MATCH at the first run (12 versions). The font callback of slot 4's side box text (func_001BE520 installs it): func_001B97C0's strip, drawn plain in st 2 once `lines - time` reaches c->n (an unsigned compare: `(u32)(e->lines - e->time) < (u32)c->n` then `return`), in st 4..6 (`(u32)(e->st - 4) < 3` - `st >= 4 && st <= 6` puts the range test elsewhere, 99.0%) and squeezed in st 7 (`r = time / 5` computed before c->x is read). |
+| func_0032B650 (tu_00329680) | 0x12C0 | 12 | PARKED **99.9%** (1 bad), `nonmatching/tu_00329680/func_0032B650.c`; written from func_0032C910 (event 10, its twin). See below. |
 
 The font types of the parked func_001B70C0 (T1B5FRec, T1B5Rgba, T1B5FCtx, T1B5FSt), its inline
 t1b5_gtex and the macro T1B5_GLYPH_UV moved into `src/tu_001B5390.c` (types section / above
@@ -65,6 +75,29 @@ func_001B70C0); `T1B5_SY` moved up there from above func_001BB4A0 (one definitio
 file's head lost those copies (still 94.1%). func_001BA1F0's u32 u / v carried to
 func_001B70C0 (one run, both orders): worse (91.3% / 92.8%) - its int u / v stay; its residual
 (the fs register rotation) is untouched by the two new siblings.
+
+func_0032B650 (event 9, the toll), 12 runs, 70.3% -> 99.9%:
+
+- 70.3% -> 88.0%: the pad read `trig = t329_trig(T329_CUR);` **inside** each of cases 2 / 3 / 4
+  / 9 (once at the top as in func_0032C910: 150 instructions short).
+- 92.5%: a `//%%perm` of the three store blocks - the D_005C1815 bit stores **before** the store
+  of D_005BE131 (`b4 = 1; b3 = 1; D_005BE131[0]++;`, `b5 = 1; timer = 0xB4; step = 10;`).
+- 94.0%: `func_0028A2D0(j, NULL)` (a0 still holds j: m2c showed one argument); `D_005C1288` as an
+  incomplete `u8 []` label (not a T329Turn member: a member store then load reloads) with the
+  call in the test, `if ((D_005C1288[0] = func_0033E530(j)) >= 0x50)` (the original compares
+  the stored value, `andi a0, v0, 0xFF`); the money test as `(u32)(price * 2) <= (u32)money`
+  (`sltu at` + `bnez at`; `>=` materialises `sltu v0`).
+- 95.1%: case 10 with `b5 = 0` before `D_005BE131[0] = 20`.
+- 96.7% -> 99.8%: in step 5 the owner block reads the square index again through
+  `(volatile int *)D_005C1570`, with the index cast `(u32)` in the test and `(T329E)` in the
+  block (no shared address), and stores the owner through **`T329_GX->turn.f0E`** - a store into
+  D_005BE140's block, so the owner is read again after it as in the original (the `u8 []` label
+  store does not kill the load; a volatile re-read is scheduled before the store).
+  `T329Turn` got the member `f0E` (0x0E = D_005C1288; same size, every function unchanged).
+- 99.9%: the owner's doubling as `q->price << 1` puts it into `rs` of the `addu` (`* 2` puts the
+  money first in every source order, also through a two-definition local or an inline helper).
+- Left: the same `addu` in the first payment (`-price * 2 + money`); `(-price << 1) + money`
+  alone was worse in run 12. Next idea in the parked header.
 
 ## New idioms
 
@@ -75,3 +108,38 @@ func_001B70C0 (one run, both orders): worse (91.3% / 92.8%) - its int u / v stay
   constant's first use after the conversion's.
 - **`(u8)(x != NULL)` as an if condition** keeps the original's materialised
   `sltu v0, zero, v1; beqz v0` (func_00267350).
+- **`else { return; }` before one shared call** (func_001BA1F0 / 97C0 / BDA90): an if / else-if
+  chain whose arms all end in the same call gives the original's `b` to one `jal` when the
+  call is written once after the chain and the last `else` returns.
+- **u32 texture coordinates zero-extend** in the GS UV word (`dsll32; dsrl32`): u / v as `u32`,
+  declared u first (func_001BA1F0, func_001B97C0, func_001BDA90; the parked func_001B70C0
+  sign-extends and keeps `int`).
+- **A clamp as a ternary**: `t = t < -c->w ? -c->w : t;` is the original's branch shape where
+  the `if` form moves a load into the delay slot (func_001B97C0).
+- **A range test of a u8 state** `(u32)(e->st - 4) < 3` gives `addiu; sltiu at` in place
+  (func_001BDA90).
+- **Doubling as `<< 1` decides an `addu` operand order** (func_0032B650): `x * 2 + y` puts the
+  load y in `rs` whatever the source order, `(x << 1) + y` keeps the shift first.
+- **A store through the block's own cast view kills a load from the same block**: the owner
+  re-read after `T329_GX->turn.f0E = q->owner` (an `extern u8 []` label store does not).
+- **A pad read per case**: when m2c shows the inlined pad read in several cases, write
+  `trig = t329_trig(...)` at the top of each of those cases.
+
+## What remains
+
+- func_0032B650 (parked 99.9%): the first payment's doubling (header's "Next").
+- func_00267350 (tu_00260250, parked 87.6%), func_001B70C0 (tu_001B5390, parked 94.1%).
+- tu_002C2160's func_002C5390 (0xAC0) and func_002C8EA0 (0xD90): not started (budget).
+- The chore of step 4: func_001AFF60's prototype in include/cmnparts.h - not changed (needs
+  tools/harness_all.py and check_parked over every caller; no time left). The guide line is in
+  (§6 "Float parameters in a prototype").
+
+## For the next review
+
+- `nonmatching/tu_00327170/func_003283A0.c` fell 94.4% -> 93.3% (step 2 b) - not touched here;
+  probably batch 207's T327Sb change; a one-run check of its header against that change.
+- Types changed: `src/tu_00329680.c`'s `T329Turn` got `f0E` (pad06[8] + f0E + pad0F[7], same
+  size); `src/tu_001B5390.c` got the font types (from the parked func_001B70C0). No type in
+  `src/tu_00260250.c` changed (batch 214 reads it). No shared header changed.
+- func_001BDA90's twin search paid at once (1 run): the font-callback family of tu_001B5390 is
+  done except the parked func_001B70C0 (a different register class).
