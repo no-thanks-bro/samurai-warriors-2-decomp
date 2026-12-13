@@ -310,7 +310,7 @@ Commit: `tools/commit_batch.sh staging 206 "<what>" staging/tu_00260250.c`
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 208 | harness-only | study: a reload the original keeps where MWCC forwards the value (second reread study)
+### [x] 208 | harness-only | study: a reload the original keeps where MWCC forwards the value (second reread study)
 
 Needs nothing. A study as `docs/agent_brief.md` describes: scratch in
 `scratch_reload2/`, about 25 harness runs, **copy the member files to the scratch
