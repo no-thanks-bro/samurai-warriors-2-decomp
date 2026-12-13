@@ -140,6 +140,19 @@ Needs: 203, 204 and 206 ticked.
    tu_001FEBA0 0x203970 0x4B0, 0x203E20 0x530 FPU, 0x1FEBA0 0x730; tu_00260250
    0x2645E0 0x490, 0x262240 0x500 VU0 FPU.
 
+Decision (main session, after batch 204's report): tu_001FEBA0 is a unit of its own
+with the file map's text, `.data` and `.rodata` rows as they stand (not the front of
+tu_00204B00.c). Its 9 matching functions and the two parked files
+(`staging/nonmatching/tu_001FEBA0/`: func_00203690 96.7%, func_00202100 89.4%) are
+in `docs/notes/batch204.md`; func_00203E20 keeps its `#pragma
+opt_rebuildconditionals off` (accepted like the earlier sweep pragmas, noted in the
+function's comment). The `.bss` stays extern, so the `.bss` rows are labels only:
+move the split StgTexture.c / tu_001FEBA0 from 0x583498 to 0x583100 in
+`config/file_map.csv` only if batch 204's "Unit boundary" evidence holds against
+`tools/users.py` for the symbols 0x583100–0x583498 (no user in StgTexture.c) — one
+look, the sha1 gate is the judge, otherwise leave the row and say so in the notes.
+func_001FEBA0 0x730 was not started by batch 204 (its structure is in the notes).
+
 Commit: `tools/commit_batch.sh build 205 "<what>" staging/tu_001FEBA0.c staging/tu_00260250.c`
 (add the `staging/nonmatching/<Unit>` directories that exist) — commit after each
 promotion that builds.
