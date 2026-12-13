@@ -15,6 +15,7 @@
                                D_004CA8C0 */
 #include "macros.h"         /* SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
+#include "tu_001652F0.h"     /* func_001659B0 */
 
 /* ---- types ---- */
 
@@ -177,7 +178,6 @@ extern s16 D_004E2FD2[];
 /* ---- functions of other units ---- */
 
 void func_00118E30(void *dst, void *src, u32 size);     /* tu_00118670: memcpy */
-void func_001659B0(Chara *o, u32 f, u8 v);             /* tu_001652F0 */
 void func_001659F0(Chara *o, QVec *p);                 /* tu_001652F0 */
 void func_0016AF70(Chara *o, Chara *p, int k);          /* tu_00167600.c */
 void func_0017FD00(void);
@@ -210,7 +210,7 @@ u8 *func_0021E060(u8 *c);                               /* tu_0021DBE0 */
 
 void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b);
 T1BFE *func_001BFC90(T1BFU *t, T1BFE *src);
-void func_001C0880(T1BFE *e);
+static void func_001C0880(T1BFE *e);
 void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g);
 void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k);
 void func_001C1470(T1BFU *u);
@@ -255,7 +255,7 @@ static inline float t1bf_fmax(float a, float b) {
 /* ---- code ---- */
 
 //@ func_001BF8E0 0x1bf8e0
-int func_001BF8E0(void) {
+static int func_001BF8E0(void) {
     u32 i;
     int n = 0;
     T1BFE *e = T1BF_EPOOL;
@@ -268,7 +268,7 @@ int func_001BF8E0(void) {
 }
 
 //@ func_001BF920 0x1BF920
-T1BFE *func_001BF920(void) {
+static T1BFE *func_001BF920(void) {
     T1BFE *e = T1BF_EPOOL;
     u32 i;
     for (i = 0; i < 15; i++, e++) {
@@ -280,7 +280,7 @@ T1BFE *func_001BF920(void) {
 }
 
 //@ func_001BF960 0x1BF960
-T1BFU *func_001BF960(void) {
+static T1BFU *func_001BF960(void) {
     u32 i = D_004FC480[0];
     T1BFU *u = T1BF_U(i);
     for (; i < 0x184; i++, u++) {
@@ -365,7 +365,8 @@ void func_001BFAD0(T1BFU **p, T1BFU *src) {
     D_004CA8C0[0] = 1;
 }
 
-/* func_001BFC90: asm -- PARKED 95.4%: staging/nonmatching/tu_001BF8E0/func_001BFC90.c */
+/* func_001BFC90: NON-MATCHING (95.4%:), best attempt in nonmatching/tu_001BF8E0/func_001BFC90.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001BFC90);
 
 //@ func_001C0060 0x1c0060
 int func_001C0060(int side, T1BFE *e) {
@@ -424,10 +425,11 @@ void func_001C02B0(T1BFU *u) {
     func_0017FF80(u);
 }
 
-/* func_001C0380: asm -- PARKED 93.1%: staging/nonmatching/tu_001BF8E0/func_001C0380.c */
+/* func_001C0380: NON-MATCHING (93.1%:), best attempt in nonmatching/tu_001BF8E0/func_001C0380.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C0380);
 
 //@ func_001C0880 0x1C0880
-void func_001C0880(T1BFE *e) {
+static void func_001C0880(T1BFE *e) {
     e->f98 = 1.0f;
     e->f9C = 1.0f;
     e->fA9 = 0;
@@ -455,7 +457,7 @@ void func_001C0880(T1BFE *e) {
     }
 }
 
-/* func_001C0930: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C0930);
 
 //@ func_001C1470 0x1c1470
 void func_001C1470(T1BFU *u) {
@@ -674,9 +676,9 @@ void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g) {
     u->f10 = g - D_004F2A00;
 }
 
-/* func_001C1F90: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C1F90);
 
-/* func_001C2770: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C2770);
 
 //@ func_001C3260 0x1c3260
 void func_001C3260(int on, f32 x) {

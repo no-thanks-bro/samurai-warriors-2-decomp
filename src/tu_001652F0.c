@@ -20,6 +20,7 @@
 #include "HorseModel.h"     /* func_002F3AD0 */
 #include "tu_00258A10.h"    /* func_0025C520 */
 #include "tu_002E9440.h"    /* func_002E9ED0 */
+#include "tu_001652F0.h"     /* func_001659B0 (batch 197) */
 #include "macros.h"         /* MIN, MAX */
 
 /* ---- types ---- */
@@ -220,7 +221,6 @@ int func_0016B680(Chara *o, f32 f);             /* tu_0016B1C0.c: musou gauge + 
 /* ---- prototypes ---- */
 
 void func_001652F0(T165Ch *o);
-void func_001659B0(Chara *o, u32 f, u8 v);
 void func_001659F0(T165Ch *o, QVec *p);
 void func_00165A90(T165Ch *o);
 void func_00165DC0(T165Ch *o, f32 f);
@@ -420,7 +420,7 @@ int func_00165450(T165Ch *o, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u3
 
 /* a new character of kind 0x3C, chara 0x36 (u8 v at 0x180) */
 //@ func_001659B0 0x1659B0
-void func_001659B0(Chara *o, u32 f, u8 v)
+void func_001659B0(Chara *o, u32 f, int v)
 {
     o->f180 = v;
     func_00165450((T165Ch *)o, 0x3C, 0x36, 0x85, 0xF, f, 0, 0);

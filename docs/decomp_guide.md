@@ -276,6 +276,7 @@ Shared declarations go to `include/`:
 | `include/tu_001DB650.h` | (batch 113, new; tu_001DB650.c includes it) the group functions sc_ctrl.c calls: `func_001DB920`, `func_001DBA80`, `func_001DBC10(Unit88 *)` (asm, parked), the member wrappers `func_001DC040` ... `func_001DC640` (`Rec6C *` first; sc_ctrl.c dropped its 18 copies) |
 | `include/tu_001D5740.h` | (batch 117, new; tu_001D5740.c includes it, includes `types.h`) the battle helpers other C units call: `func_001D5740` (asm, parked), `func_001D59D0(Chara *, Chara *, int)`, `func_001D7060` / `71F0` / `7530` / `75E0` / `7FF0(Chara *)`, `int func_001D76B0(Chara *, Chara *, struct Atk *, QVec *)` (tu_00151020.c dropped its 8 copies) and `void func_001D83F0(void)` (the battle tear-down; was in types.h - StateBattle.c and StatePreBattle.c include the header). Also batch 117: types.h has the full **`Atk`** (`typedef struct Atk {...} Atk;`, 0xBC, moved from tu_00151020.c; tu_001D5740.c dropped its f28 / f2C completion, four standalone parked files of tu_00151020 their older copies), effect.h has **`extern int D_0057E0A0[][2]`** (the two effect records of each side; tu_00151020.c's `Pair8` view and tu_001D5740.c's `T57Fx *` view are gone - the latter casts at its one deref). Every unit and parked score unchanged. NOT shared: `D_004FC4AC` (ScenePreBattle.c `PbFlag *[]`, tu_001D5740.c the struct `T57Flags` it needs for its reloads; ScenePreBattle matches with the struct form too, but the element types are two views of the opaque battle entry `Obj4F5940` - share it when that entry has one type) |
 | `include/tu_0021DBE0.h` | (batch 95, new; tu_0021DBE0.c includes it) `u8 *func_0021E060(u8 *c)` (sc_ubase.c had `int (s8 *)`; it only tests the result - same code) |
+| `include/tu_001652F0.h` | (batch 197, new; tu_001652F0.c and tu_001BF8E0.c include it, includes `types.h`) **`void func_001659B0(Chara *o, u32 f, int v)`** (the definition had `u8 v` and only stores it with `sb` - same code; tu_001BF8E0's parked func_001BFC90 passes its kind byte unmasked and dropped its renamed local `int` copy; every unit and parked score unchanged). Not in it: `func_001659F0` (the definition takes the unit's own view `T165Ch *`, tu_001BF8E0.c declares `Chara *`) |
 | `include/MiniMap.h` | (batch 87, new; MiniMap.c includes it) `func_00218550(void *)` (asm; tu_00196E60.c), `func_00219AA0(int k, int on)`, `func_0021CB20(int st)`, `func_0021CBC0`, **`func_0021DA50(f32 dt)`** (StateBattle.c had `void (void)`; its func_001D9300 now passes `dt` - same code), `func_0021DB60` (StateBattle.c dropped its copies). The map objects stay types.h's `u8 D_0058DBA0[]`; MiniMap.c's `MnMap` is a cast view |
 | `include/tu_00257480.h` | (batch 99, new; tu_00257480.c includes it) the effect slot functions effect.c calls: `func_00257940` (init), **`func_00258710(u32 k)`** (effect.c had `int k`; the definition needs `sltiu`, effect.c's func_001C7970 still matches), `func_00258760`, `func_002588C0`, `u32 *func_00258940(u32 *p)` (effect.c dropped its copies). Not in it: `func_00257A50` / `func_00258570` (only the asm tu_001B2E80 calls them) |
 | `include/tu_00234E40.h` | (batch 101, new; tu_00234E40.c includes it) the flash / fade functions other units call: `func_002359A0`, **`int func_00235B70(int k)`** (tu_00257480.c had `void`; it ignores the result - same code), `func_00235C00`, `func_00235C60`, `int func_00235E10`, **`u32 *func_00235E60(u32 *p, int a, int tex)`** (effect.c had `void *p`), `func_00236320`, `func_00236560`, `func_00236940(int)`, `func_00236950` (effect.c and tu_00257480.c dropped their copies) |
@@ -5738,6 +5739,28 @@ docs/notes/batch194.md)**
   return (v & 0x80) == 0; }` with `(t315_on(v) == 1) ? 0x80 : 0x4A` gives the materialised
   `bnez; b; daddu v1, zero; andi 0x80; xor zero; sltiu 1` then `li 1; bne` (StatePreBattle.c's
   spb_on); a plain `&&` folds into branches.
+
+**tu_001BF8E0 (the battle's unit / entry pool) promoted (batch 197; its idioms from batch 198,
+docs/notes/batch198.md)**
+- *The disassembler's `lui reg, (0x12000 >> 16)` is 0x10000*: the annotation shows the full
+  constant of a later `ori ... (0x12000 & 0xFFFF)` elsewhere in the function, but this `lui`
+  stands alone and ORs 0x10000 (func_001C1470: `f |= 0x10000`; the 0x2000 / 0x800 `ori`s further
+  down are separate flags). Read the immediate, not the comment.
+- *A later web beats the compiler's pointer IV, also for a loop's element pointer*
+  (func_001C1470): the soldiers loop has `i` (s2), the list pointer IV (s3) and the entry `e`
+  (s1); `e` declared inside the loop got s3. One function-scope `T1BFE *e` assigned in the first
+  loop (`e = func_00181970()`) and again in the second (`e = list[i]`) makes the second a later
+  web ("Register numbering", rule 4) - 66.9% -> 76.8%, then the match with the slot order.
+- *Two per-player arrays 8 bytes apart, stored one after the other with one `sll` and one base*
+  (func_001C0060: D_004FC4E0[side] and D_004FC4D8[side]): write both through the lower array -
+  `D_004FC4D8[side + 2] = ...; D_004FC4D8[side] = ...;` (two arrays compute the index twice: 12
+  bad). The same shape as tu_001F5F00.c's counter `++D_004FC4C0[side + 3]`.
+- *Clearing two words of each list element with one `lw`*: `e = list[j]; e->fBC = 0; e->fB8 =
+  0;` (`list[j]->...` twice loads twice).
+- *An s16 select with a fallback*: `if (sol > 0) a = x / sol; else a = b;` - the `?:` form
+  extends the fallback twice (96.5% -> 100%).
+- *Values read before the first store* (func_001C0380, parked): the original loads three record
+  fields and forms two products before its first store - locals assigned there.
 
 ## 7. VU0 functions: `include/vu0.h`
 

@@ -1,7 +1,7 @@
 /* func_001C0380 (0x1C0380, 0x4F4) -- PARKED, batch 198: best 93.1% (23 bad of 317, comp 315),
    6 runs (a gen_variants template; the chosen parts are written out below) + the pragma sweep
    (57 settings, nothing better).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001BF8E0.c --variants staging/nonmatching/tu_001BF8E0/func_001C0380.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001BF8E0.c --variants nonmatching/tu_001BF8E0/func_001C0380.c --short
    Sets an entry's life block f80 for unit u from record r: max life a (f0), current life b
    clamped into 1..a (f2), f4 raised to f2 then set to MIN(f0, f2) clamped >= 0, f6 / f8 from
    r->f0E, attack / defence (fA / fC: u->f54 / f56 with entry flag 0x8000, else r->f10 / f12 times

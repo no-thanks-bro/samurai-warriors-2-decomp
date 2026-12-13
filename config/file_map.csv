@@ -757,7 +757,7 @@ start,end,section,compiler,name,confidence,evidence
 0x004E02AA,0x004E2FE0,.bss,mwcc,tu_001A1EB0,low,56 unit-private items in monotone chain
 0x004E2FE0,0x004E3090,.bss,mwcc,cmnparts.c,medium,"52 unit-private items in monotone chain; end moved from 0x4E3390 to 0x4E3090 in batch 191 (cmnparts.c's work block ends at 0x4E3090, D_004E3090 is tu_001B5390's: docs/notes/batch192.md section Unit boundary - tu_001B5390)"
 0x004E3090,0x004E5BE0,.bss,mwcc,tu_001B5390,low,"the window block D_004E3090 (0x4E3090-0x4E5BCC), D_004E5BCC, D_004E5BD0, D_004E5BD8; was 0x4E3390-0x4FC4B4 until batch 191 (docs/notes/batch192.md section Unit boundary - tu_001B5390)"
-0x004E5BE0,0x004FC4B4,.bss,mwcc,unknown_004E5BE0,low,"split off tu_001B5390's old row in batch 191, owner open (probably tu_001BF8E0's: D_004E5BE0 / D_004F2A00 / D_004F5940 are used by tu_001BF8E0, docs/notes/batch192.md section Unit boundary - tu_001B5390)"
+0x004E5BE0,0x004FC4B4,.bss,mwcc,tu_001BF8E0,medium,"the unit block D_004E5BE0 (types.h Big4E5BE0): tu_001BF8E0's (docs/notes/batch198.md Unit boundary; renamed from unknown_004E5BE0 in batch 197); D_004FC4AC / D_004FC4B0 undecided, split kept at 0x4FC4B4"
 0x004FC4B4,0x004FC500,.bss,mwcc,tu_001C3350,medium,7 unit-private items in monotone chain
 0x004FC500,0x00524CA0,.bss,mwcc,ModelManager.c,medium,14 unit-private items in monotone chain
 0x00524CA0,0x00581C70,.bss,mwcc,effect.c,medium,56 unit-private items in monotone chain

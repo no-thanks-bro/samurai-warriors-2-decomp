@@ -1,6 +1,6 @@
 /* func_001BFC90 (0x1BFC90, 0x3C4) -- PARKED, batch 198: best 95.4% (11 bad, version g).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001BF8E0.c --variants staging/nonmatching/tu_001BF8E0/func_001BFC90.c --short
-   (the types T1BFU / T1BFE / T1BFRec / T1BFLife and the inlines are in the staging file's head).
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001BF8E0.c --variants nonmatching/tu_001BF8E0/func_001BFC90.c --short
+   (the types T1BFU / T1BFE / T1BFRec / T1BFLife and the inlines are in src/tu_001BF8E0.c).
    Makes a pool entry (func_001BF920) for unit t: at src's character position (src != NULL) or at
    t's cell centre (func_001914B0 of f30 / f28); refuses when the cell is taken (func_00190910) and
    src carries no 0xC flag; sets the entry's record r = D_004C7850[0] + (k + 0x23C) with k the kind
@@ -14,10 +14,9 @@
    pos stays s0), as if it were a later web or an optimiser value; the original numbers it among
    the first real locals. A second variable g for the 0x401 flags (instead of reusing f) took the
    score from 90.0% to 95.4% (k / c then right in s4).
-   func_001659B0 is called through a local int-parameter prototype (func_001659B0_i, #define): the
-   call passes k without `andi 0xFF`, so at this call the third parameter is int, not the u8 of
-   staging/tu_001652F0.c's definition (the u8 form costs one `andi`). Fix the prototype in the
-   promotion batch, then drop the #define.
+   func_001659B0 takes an int third parameter since batch 197 (include/tu_001652F0.h): the
+   call passes k without `andi 0xFF` (the u8 form costs one `andi`); the local renamed
+   prototype of batch 198 is gone.
    Tried (8 runs + the pragma sweep, 57 settings, nothing better): declaration orders (120 + 720),
    s16 v local vs direct loads for the f80 block, a chained / local direction store (c->m.f58,
    c->f50.y), statement order inside both branches (pos / f, f / pos), f and g as one or two
@@ -29,8 +28,6 @@
 */
 //@ func_001BFC90 0x1BFC90
 //== g
-void func_001659B0_i(Chara *o, u32 f, int v);
-#define func_001659B0 func_001659B0_i
 T1BFE *func_001BFC90(T1BFU *t, T1BFE *src) {
     QVec xz;
     T1BFE *e;
@@ -114,4 +111,3 @@ T1BFE *func_001BFC90(T1BFU *t, T1BFE *src) {
     }
     return e;
 }
-#undef func_001659B0
