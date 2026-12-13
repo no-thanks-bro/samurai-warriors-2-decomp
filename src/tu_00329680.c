@@ -13,7 +13,8 @@
    D_005C5C30), a move of the camera (D_005C1550 / D_005C1570), a battle (func_00329680).
    Each returns 1 when done, 0 while running. Batch 190 put the functions under 0x400 bytes in C
    (16 match); batch 199 applied study 200's six fixes and matched func_0032A530,
-   func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); the ones left stay asm, func_00331B60 /
+   func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); batch 201 matched func_0032C910,
+   func_0032D360 and func_00330AD0 (30 match); func_0032B650 stays asm, func_00331B60 /
    func_00332030 are parked in nonmatching/tu_00329680/. */
 
 #include "common.h"
@@ -165,6 +166,13 @@ void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
 int func_00337ED0(int j, int k);                /* tu_00337D30, asm */
 int func_00338910(int j, int k);                /* tu_00337D30, asm */
 int func_00339300(int j, int k);                /* tu_00337D30, asm */
+int func_0033E150(int j);                       /* tu_0033BE60.c: the computer's square */
+void func_002E8770(void);                       /* ModelSugo6.c */
+void func_0027C110(int a0);                     /* tu_0027C110, asm */
+int func_00289F90(int *sq);                     /* tu_00289F90, asm (tu_0033BE60.c) */
+int func_0028A060(int j, int *sq);              /* tu_00289F90, asm (tu_0033BE60.c) */
+int func_0033D680(int j);                       /* tu_0033BE60 (parked): the computer's square */
+int func_0033DA40(int j);                       /* tu_0033BE60 (parked): the computer's square */
 
 /* ---- prototypes ---- */
 
@@ -177,8 +185,8 @@ static int func_0032A530(int sq, int j);
 static int func_0032AD30(int j);
 static int func_0032B210(int sq);
 int func_0032B650(int j);
-int func_0032C910(int j);
-int func_0032D360(int j);
+static int func_0032C910(int j);
+static int func_0032D360(int j);
 static int func_0032DE50(void);
 static int func_0032E010(void);
 static int func_0032E1D0(int j);
@@ -193,7 +201,7 @@ static int func_0032FC60(int j);
 static int func_0032FFA0(int j);
 static int func_003302E0(int j);
 static int func_00330620(int j);
-int func_00330AD0(int j);
+static int func_00330AD0(int j);
 static int func_003313C0(int sq);
 static int func_00331550(void);
 static int func_00331750(void);
@@ -337,6 +345,18 @@ static inline T329Cell *t329_cellsu(int s, u32 sq) {
         return (T329Cell *)(D_0038C9F0 + sq * 14);
     }
     return (T329Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+
+/* square sq is a player's home on the board of size s (an enum index into t329_homese: the
+   player record's address is computed in each arm, no pointer IV; func_0032D360) */
+static inline int t329_ishome(int s, int sq) {
+    int i;
+    for (i = 0; i < 4; i++) {
+        if (sq == t329_homese(s, (T329E)i)) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* ---- code ---- */
@@ -858,9 +878,325 @@ static int func_0032B210(int sq) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032B650);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032C910);
+/* event 10 (message 51): if func_00289F90 finds squares, player j picks one of them (the
+   cursor through func_0027C110; a computer player with func_0033D680) - only a square of kind 1
+   or 2 owned by nobody (4) is taken - and moves there; else message 79. Matched in batch 201
+   (Rule 1; the camera's square read with an enum index `pl[(T329E)j].sq`: the int index reuses
+   the record address kept in s0, the original computes it again). */
+//@ func_0032C910 0x32c910
+static int func_0032C910(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec w;
+    QVec d;
+    int trig = t329_trig(T329_CUR);
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 51);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                if (func_00289F90(NULL) > 0) {
+                    D_005BE131[0] = 3;
+                    D_005BE128[0] = 0x3C;
+                } else {
+                    func_00120C98(buf, D_00396420[79]);
+                    func_00120C98(D_005C1610, buf);
+                    D_005C1815[0].b5 = 1;
+                    D_005BE128[0] = 0xB4;
+                    D_005BE131[0]++;
+                }
+            }
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0] = 10;
+            }
+        }
+        break;
+    case 3:
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    int h;
+                    trig |= 0x40;
+                    h = func_0033D680(j);
+                    if (h < 0x50) {
+                        D_005C1570[0] = h;
+                    }
+                    {
+                        int k = D_005C1570[0];
+                        v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                        v.y = 0.0f;
+                        v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                    }
+                    v.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &v);
+                }
+            }
+        }
+        if (trig & 0x40) {
+            if ((u32)(t329_cell(D_005C1570[0])->kind - 1) < 2 && T329_GAME->sq[D_005C1570[0]].owner == 4) {
+                D_005C1815[0].b4 = 1;
+                D_005C1815[0].b3 = 1;
+                func_00120C98(D_005C1610, D_00396420[26]);
+                if (!T329_GAME->pl[j].f2C.b1) {
+                    D_005BE128[0] = 0xB4;
+                    D_005C1815[0].b4 = 1;
+                }
+                D_005BE131[0]++;
+            }
+        } else {
+            func_0027C110(0);
+        }
+        break;
+    case 4:
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 3;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = D_005C1570[0];
+                if (T329_GAME->pl[j].sq < 0x50) {
+                    D_005C1570[0] = T329_GAME->pl[j].sq;
+                }
+                {
+                    int k = T329_GAME->pl[(T329E)j].sq;
+                    w.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                    w.y = 0.0f;
+                    w.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                }
+                w.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &w);
+                func_002890D0(D_005C1570[0], j, 1);
+                func_002E8770();
+                D_005BE131[0]++;
+                func_002E8010(j, 0x47, NULL);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE131[0] = 3;
+            D_005C1815[0].b3 = 0;
+        }
+        break;
+    case 5:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE12E[0] = func_00280D60(D_005C1570[0], j);
+            D_005BE131[0] = 10;
+            if (D_005BE12E[0] != 9) {
+                D_005BE122[0] = 7;
+            } else {
+                D_005BE122[0] = 0xD;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 10) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032D360);
+/* event 11 (message 52): as event 10 with func_0028A060 / func_0033DA40, and the square must
+   also be owned by another player and be nobody's home (t329_ishome). Matched in batch 201:
+   the function under `opt_rebuildconditionals off` (the `nop` after each arm's `lbu` in the home
+   loop, as tu_0027C110.c's func_00280D60). */
+#pragma push
+#pragma opt_rebuildconditionals off
+//@ func_0032D360 0x32d360
+static int func_0032D360(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec w;
+    QVec d;
+    int trig = t329_trig(T329_CUR);
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 52);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                if (func_0028A060(j, NULL) > 0) {
+                    D_005BE131[0] = 3;
+                    D_005BE128[0] = 0x3C;
+                } else {
+                    func_00120C98(buf, D_00396420[79]);
+                    func_00120C98(D_005C1610, buf);
+                    D_005C1815[0].b5 = 1;
+                    D_005BE128[0] = 0xB4;
+                    D_005BE131[0]++;
+                }
+            }
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0] = 10;
+            }
+        }
+        break;
+    case 3:
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    int h;
+                    trig |= 0x40;
+                    h = func_0033DA40(j);
+                    if (h < 0x50) {
+                        D_005C1570[0] = h;
+                    }
+                    {
+                        int k = D_005C1570[0];
+                        v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                        v.y = 0.0f;
+                        v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                    }
+                    v.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &v);
+                }
+            }
+        }
+        if (trig & 0x40) {
+            if ((u32)(t329_cell(D_005C1570[0])->kind - 1) < 2 && T329_GAME->sq[D_005C1570[0]].owner != 4 && j != T329_GAME->sq[D_005C1570[0]].owner && !t329_ishome(D_005C127A.size, D_005C1570[0])) {
+                D_005C1815[0].b4 = 1;
+                D_005C1815[0].b3 = 1;
+                func_00120C98(D_005C1610, D_00396420[26]);
+                if (!T329_GAME->pl[j].f2C.b1) {
+                    D_005BE128[0] = 0xB4;
+                    D_005C1815[0].b4 = 1;
+                }
+                D_005BE131[0]++;
+            }
+        } else {
+            func_0027C110(0);
+        }
+        break;
+    case 4:
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 3;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = D_005C1570[0];
+                if (T329_GAME->pl[j].sq < 0x50) {
+                    D_005C1570[0] = T329_GAME->pl[j].sq;
+                }
+                {
+                    int k = T329_GAME->pl[(T329E)j].sq;
+                    w.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                    w.y = 0.0f;
+                    w.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                }
+                w.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &w);
+                func_002890D0(D_005C1570[0], j, 1);
+                func_002E8770();
+                D_005BE131[0]++;
+                func_002E8010(j, 0x47, NULL);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE131[0] = 3;
+            D_005C1815[0].b3 = 0;
+        }
+        break;
+    case 5:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE12E[0] = func_00280D60(D_005C1570[0], j);
+            D_005BE131[0] = 10;
+            if (D_005BE12E[0] != 9) {
+                D_005BE122[0] = 7;
+            } else {
+                D_005BE122[0] = 0xD;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 10) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
+#pragma pop
 
 /* event 12: one die for the next move */
 //@ func_0032DE50 0x32de50
@@ -1607,7 +1943,144 @@ static int func_00330620(int j) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00330AD0);
+/* event 29 (message 71): player j moves to a square of his choice - the cursor through
+   func_0027C110 (message 26 asks to confirm: b4 = yes, b3 = shown), a computer player picks with
+   func_0033E150; the camera follows the square, then the piece is put there (func_002890D0).
+   Matched in batch 201, written with batch 200's Rule 1 from the start (one run). */
+//@ func_00330AD0 0x330ad0
+static int func_00330AD0(int j) {
+    char buf[0x100];
+    QVec v;
+    QVec w;
+    QVec d;
+    int trig = t329_trig(T329_CUR);
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 71);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE128[0] = 0x3C;
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    int h;
+                    trig |= 0x40;
+                    h = func_0033E150(j);
+                    if (h < 0x50) {
+                        D_005C1570[0] = h;
+                    }
+                    {
+                        int k = D_005C1570[0];
+                        v.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                        v.y = 0.0f;
+                        v.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                    }
+                    v.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &v);
+                }
+            }
+        }
+        if (trig & 0x40) {
+            D_005C1815[0].b4 = 1;
+            D_005C1815[0].b3 = 1;
+            func_00120C98(D_005C1610, D_00396420[26]);
+            if (!T329_GAME->pl[j].f2C.b1) {
+                D_005BE128[0] = 0xB4;
+                D_005C1815[0].b4 = 1;
+            }
+            D_005BE131[0]++;
+        } else {
+            func_0027C110(0);
+        }
+        break;
+    case 3:
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 2;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                T329_GAME->pl[j].last = 0x50;
+                T329_GAME->pl[j].sq = D_005C1570[0];
+                if (T329_GAME->pl[j].sq < 0x50) {
+                    D_005C1570[0] = T329_GAME->pl[j].sq;
+                }
+                {
+                    int k = D_005C1570[0];
+                    w.x = 330.0f * t329_cells(D_005C127A.size, k)->x;
+                    w.y = 0.0f;
+                    w.z = 330.0f * t329_cellsu(D_005C127A.size, k)->z;
+                }
+                w.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &w);
+                func_002890D0(D_005C1570[0], j, 1);
+                func_002E8770();
+                D_005BE131[0]++;
+                func_002E8010(j, 0x47, NULL);
+                func_00244890(0x239, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE131[0] = 2;
+            D_005C1815[0].b3 = 0;
+        }
+        break;
+    case 4:
+        {
+            QVec *pb = &D_005C14E0;
+            QVec *pa = &D_005C1550;
+            QVec *pd = &d;
+            vu0SubVector(pd, pa, pb);
+        }
+        if (!(3600.0f < vu0Distance2(&d, (void *)0x700000C0))) {
+            D_005BE12E[0] = func_00280D60(D_005C1570[0], j);
+            D_005BE131[0]++;
+            if (D_005BE12E[0] != 9) {
+                D_005BE122[0] = 7;
+            } else {
+                D_005BE122[0] = 0xD;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 5) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* event 30: every player is moved to square sq */
 //@ func_003313C0 0x3313c0

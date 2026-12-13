@@ -5858,6 +5858,11 @@ docs/notes/batch198.md)**
 - *The batch-200 enum rule again* (func_001C0930's flag side): `T1BFBool q = (e->fB8 & 4) ?
   T1BF_FALSE : T1BF_TRUE;` keeps `beqz; b; daddu s0, zero / addiu s0, 1`; the int (also the
   enum with if / else, 12 bad) is if-converted to `sltu; xori`. Try the ternary and the if / else.
+- *An enum index against a kept record address* (tu_00329680 func_0032C910, batch 201): after
+  `T329_GAME->pl[j].last = ...; .sq = ...;` (address in s0) the original computes
+  `D_005BE140 + j * 0x30` again for the next read: `T329_GAME->pl[(T329E)j].sq` (an int or u32
+  index reuses s0). The same enum index in a 4-player loop (`t329_homese(s, (T329E)i)`) stops
+  the pointer IV (`t0 += 0x30`) - the address is computed in each arm (func_0032D360).
 - *A case that falls into `default`* (`case 1: f |= 0x1000; default: x = 0;`): the compare
   chain ends with `b join; sb zero, ...` (the default's first instruction copied into the delay
   slot) and case 1's body runs into the join without a `b`.

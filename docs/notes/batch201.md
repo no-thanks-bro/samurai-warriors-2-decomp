@@ -15,6 +15,12 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
   called only inside the unit). Its jump table
   jtbl_00377DD0 is now C: `config/units.csv` tu_001BF8E0 rodata `0x377DD0-0x377DF0`
   (`rodata_range.py`: the only item, `ok`); unit 17/17 with `--data`.
+- **tu_00329680 func_00330AD0 (0x8EC), func_0032C910 (0xA44), func_0032D360 (0xAE8)**: all three
+  MATCH (1, 2 and 4 runs), made static; the unit is 30/30 C now except func_0032B650 (asm) and
+  the two parked ones. They are one family (pick a square with the cursor or the computer, the
+  camera follows, the piece moves): batch 200's Rule 1 from the start matched func_00330AD0 at
+  the first run. (The queue called 0x32C910 / 0x32D360 "VU0 FPU"; they are this family, their
+  only VU0 is the distance test of the last step.)
 - Shared header: **types.h `Atk` gained `u16 f12`** (0x12, the parts a hit touches, a bit each -
   the bits of Chara.f148; tu_00151020.c's Rng14 has the same member). Only a pad split;
   `tools/harness_all.py` 118 units clean, `tools/check_parked.sh` 193 OK, no score changed.
@@ -26,6 +32,9 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
 | func_00167AD0 | tu_00167600 | 0x1000 | 12 | PARKED 71.3% (m_twice) / 69.7% (m_once) — registers |
 | func_001C1F90 | tu_001BF8E0 | 0x7D4 | 2 | the per-side words as a cast view past Big4E5BE0 (`T1BF_SIDE->t / mx / n`, 0x168D4..) and sc_ctrl's GsX view (`T1BF_GS->f4508 / f44D8`); the timer test as a materialised `T1BFBool due = --t[i] <= 0;`; the timer value as product then sum in two statements (`r = 6.0f * (r * r);` then `t[i] = r + base;`: one expression fuses to adda / madd); the limit computed in each arm of `i == 0` (the original duplicates it, with the 0x168E0 offset spilled in each); spill slots by declaration order (first declared = highest slot: flag 0xF0, kind 0xE0, n 0xD0); g declared before u (s4 / s3) |
 | func_001C2770 | tu_001BF8E0 | 0xAE4 | 12 | PARKED 99.1% — see below |
+| func_00330AD0 | tu_00329680 | 0x8EC | 1 | Rule 1 for both camera moves (`int k = D_005C1570[0];`, the size as the cell inlines' argument); `int trig = t329_trig(T329_CUR);` (as func_0032A530); the computer's pick `trig \|= 0x40;` before the call; three QVec locals (v, w, d) after `buf`; case 4 copied from func_00330620 |
+| func_0032C910 | tu_00329680 | 0xA44 | 2 | as func_00330AD0, plus the kind / owner test `(u32)(t329_cell(D_005C1570[0])->kind - 1) < 2 && T329_GAME->sq[D_005C1570[0]].owner == 4`; the second camera move's square **through an enum index** `int k = T329_GAME->pl[(T329E)j].sq;` (the original computes the record address again; an int / u32 index reuses the one kept in s0 for the stores just before) |
+| func_0032D360 | tu_00329680 | 0xAE8 | 4 | as func_0032C910 with `owner != 4 && j != owner && !t329_ishome(D_005C127A.size, D_005C1570[0])` - the home loop `for (i = 0; i < 4; i++) if (sq == t329_homese(s, (T329E)i)) return 1;` (an int index makes a pointer IV `t0 += 0x30`; the enum index keeps the address computed in each arm) and the function under `#pragma opt_rebuildconditionals off` (the `nop` after each arm's `lbu`, as func_00280D60); the size read inside t329_cell, not passed (k / size registers) |
 | func_001C0930 | tu_001BF8E0 | 0xB34 | 8 | the rate at +0x58 through a block pointer (`T1BFMv *p = &e->f38;` in a block, both arms store `p->f20`: the original keeps `addiu v1, s3, 0x38` and stores `0x20(v1)`; an inline taking `&e->f38` folds it to `0x58(s3)`); `case 1: e->fB8 \|= 0x1000;` falling into `default: e->f7A = 0;` (the chain's last `b join; sb` is the default's delay-slot copy); the table row and the GameState level through cast views (`T1BF_SQ->r[i][0]` with T1BFSq = 0x780 pad + 3-byte rows, `((GameState *)&D_004DEAB0)->chara[i].f28`: the offsets stay in the load displacement; the direct forms fold them into `%lo`); `side`, `it`, `t`, `c` int (u8 locals are re-masked at each use); the cell to float through `(int)` (a u8 operand gives the unsigned conversion); the group value as one nested ternary (the if / else form threads the inner join); **q enum-typed** (`T1BFBool q = (e->fB8 & 4) ? T1BF_FALSE : T1BF_TRUE;`: int 0 / 1 is if-converted to `sltu; xori`, guide "A 0 / 1 index with branches"); `u32 n = func_00190F40(); func_00190F10(&pos, n + (q - 2));` (every one-expression form puts the call result second in the addu) |
 
 ## func_00167AD0: what is exact, what is left
@@ -87,6 +96,12 @@ The parked file's header has the full list. In short:
   `PbFlag *[]`); prototypes func_00190F10 / 0x190F40 / 0x164F30 / 0x165450 / 0x1F80E0 /
   0x1F97F0 / 0x1F9850 / 0x20FE90 / 0x25C870 (the tu_001F6F20 / tu_0020ABD0 ones with this
   unit's T1BFE * for their entry types).
+
+## Other changes in tu_00329680
+
+- Prototypes func_0033E150, func_002E8770, func_0027C110, func_00289F90 (`int *`, the call
+  passes NULL), func_0028A060, func_0033D680, func_0033DA40; the helper t329_ishome; the three
+  functions static (`make_static.py`); the head comment.
 
 ## Other changes in tu_00167600
 
