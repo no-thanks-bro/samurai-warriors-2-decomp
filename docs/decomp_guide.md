@@ -2082,6 +2082,22 @@ applied in batch 199)**
 - Scan (batch 200): func_00199120, func_001BF3A0, func_002391A0 are other classes (two plain
   globals with no inline parameter; stores to separate font globals; a v0 / v1 swap) - unchanged.
 
+**A reassigned parameter keeps its s-register only with two definitions (batch 199;
+docs/notes/batch199.md)**
+- *Symptom*: a parameter saved in an s-register for a call (`daddu s3, a2` in the prologue) is
+  converted after the call and the result lands in the **same s-register** although no call
+  follows; ours (`y = T1A9_Y(y);`, a new local, an inline, two statements) puts it in a temp
+  and every register after it shifts (tu_001A9210 0x1A9DE0: 50.9%).
+- *Rule*: a variable's later value that has **one** definition is renamed to a fresh value and
+  coloured like a temp; a value with **two or more definitions** (a clamp `if (h < 0x10) h =
+  0x10;`, `x += 0x10` / `x += 8` in the two arms of an if) stays in the variable's own register.
+  func_001A9210's `h = T1A9_Y(h); if (h < 0x10) h = 0x10;` keeps h in s0 (without the clamp: t3).
+- *When the original has no second definition to see*: a division by a power of two is MWCC's
+  own `bgez v; sra r, v, 9 (slot); addiu v, v, 0x1FF; sra r, v, 9` - the same instructions come
+  from `y = v >> 9; if (v < 0) y = (v + 0x1FF) >> 9;` (v = the value before `/ 512`), which gives
+  y two definitions: 0x1A9DE0 98.8% (a real clamp, 4 extra instructions) -> MATCH. An if / else
+  with both shifts gives a `b` over the else arm (98.8%).
+
 **tu_00236970 (batch 103; docs/notes/batch103.md)**
 - *A struct pointer field kept as an address in a register* (`addiu t, c, 4` once, then `lw x,
   0(t)` per pass): read the field as an array element, `((u8 **)c)[1]` (the unit's `TU_ENTS(c)`);

@@ -13,6 +13,9 @@
    func_001BE520; func_001AA340 by func_001BE520 and tu_00268030 func_00268A00;
    func_001AA7E0 by func_001BAF20.
 
+   Batch 199 matched func_001A9210 (PartsSugo6.c's PS_FRAME as T1A9_SPR) and func_001A9DE0: the
+   unit is complete.
+
    Data: .rodata 0x377D10-0x377D30 (D_00377D10, four colours of 8 bytes: r, g, b, alpha, then
    4 more bytes; extern here). No .bss of its own. */
 
@@ -27,9 +30,48 @@ extern const u8 D_00377D10[][8];    /* .rodata the body colours (r, g, b, a) */
 /* y in 640 x 480 screen units -> 640 x 448 (tu_001AABA0.c T1AA_Y) */
 #define T1A9_Y(y) ((y) * 640 / 480 * 448 / 512)
 
-void func_001A9210(u64 *p, int a, int b, int c, int d, int e, int f);
+/* one sprite of the packet at p[k + 3 .. k + 8] (texture t, colour 0x80 with alpha a, UVs, the
+   two corners; y in 640 x 448 units, divided by the SPR 0x154 word) - PartsSugo6.c's PF_SPRITE
+   without the packet calls */
+#define T1A9_PX(v) (((v) << 4) + 0x7000)
+#define T1A9_PY(v) (((v) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000)
+#define T1A9_SPR(k, u0, v0, u1, v1, xa, ya, xb, yb)                              \
+    p[k + 3] = t;                                                                 \
+    p[k + 4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);                 \
+    p[k + 5] = SCE_GS_SET_UV(u0, v0);                                             \
+    p[k + 7] = SCE_GS_SET_UV(u1, v1);                                             \
+    p[k + 6] = SCE_GS_SET_XYZ(T1A9_PX(xa), T1A9_PY(ya), 0xFFFE - z);              \
+    p[k + 8] = SCE_GS_SET_XYZ(T1A9_PX(xb), T1A9_PY(yb), 0xFFFE - z);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001A9210", func_001A9210);
+/* the nine-sprite frame of texture 0x3EF4 (batch 199): corners 0x10 x 8, the edges stretched by
+   w - 0x20 / h - 0x10 (w at least 0x20, the converted h at least 0x10); PartsSugo6.c's PS_FRAME
+   layout and expressions, except the bottom row (y0 + h - 8 .. y0 + h) */
+//@ func_001A9210 0x1a9210
+void func_001A9210(u64 *p, int x, int y, int z, int w, int h, int a)
+{
+    u64 t = func_00107040(D_004E3070[0], 0x3EF4);
+    int y0 = T1A9_Y(y);
+    int m;
+
+    h = T1A9_Y(h);
+    if (w < 0x20) {
+        w = 0x20;
+    }
+    if (h < 0x10) {
+        h = 0x10;
+    }
+    m = w - 0x20;
+
+    T1A9_SPR(0, 0x588, 0x748, 0x688, 0x7C8, x, y0, x + 0x10, y0 + 8)
+    T1A9_SPR(10, 0x688, 0x748, 0x708, 0x7C8, x + 0x10, y0, m + (x + 0x10), y0 + 8)
+    T1A9_SPR(20, 0x708, 0x748, 0x808, 0x7C8, m + (x + 0x10), y0, x + 0x20 + m, y0 + 8)
+    T1A9_SPR(30, 0x588, 0x7C8, 0x688, 0x848, x, y0 + 8, x + 0x10, h - 0x10 + (y0 + 8))
+    T1A9_SPR(40, 0x688, 0x7C8, 0x708, 0x848, x + 0x10, y0 + 8, m + (x + 0x10), h - 0x10 + (y0 + 8))
+    T1A9_SPR(50, 0x708, 0x7C8, 0x808, 0x848, m + (x + 0x10), y0 + 8, x + 0x20 + m, h - 0x10 + (y0 + 8))
+    T1A9_SPR(60, 0x588, 0x848, 0x688, 0x8C8, x, y0 + h - 8, x + 0x10, y0 + h)
+    T1A9_SPR(70, 0x688, 0x848, 0x708, 0x8C8, x + 0x10, y0 + h - 8, m + (x + 0x10), y0 + h)
+    T1A9_SPR(80, 0x708, 0x848, 0x808, 0x8C8, m + (x + 0x10), y0 + h - 8, x + 0x20 + m, y0 + h)
+}
 
 //@ func_001A9920 0x1a9920
 void func_001A9920(int a, int b, int c, int d, int e, int f, int pri)
@@ -87,7 +129,67 @@ void func_001A9A20(u64 *p, int x, int y, int z, int w, int h, int col)
     p[33] = SCE_GS_SET_RGBAQ(0x1A, 0x1A, 0x28, 0x40, 0x3F800000);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001A9210", func_001A9DE0);
+/* a three-piece bar of texture 0x3F3E (batch 199; func_001AA340's twin): f = a 0x10-wide cap on
+   the left, the middle stretched to w - 0x18, an 8-wide cap on the right; else the caps
+   mirrored (8 left, 0x10 right) */
+//@ func_001A9DE0 0x1a9de0
+void func_001A9DE0(u64 *p, int x, int y, int z, int w, int h, int a, int f)
+{
+    u64 t = func_00107040(D_004E3070[0], 0x3F3E);
+    int m = w - 0x18;
+    int y1;
+    int v = y * 640 / 480 * 448;
+
+    /* T1A9_Y(y) with the / 512 spelt out: y gets two definitions and keeps its s-register */
+    y = v >> 9;
+    if (v < 0) {
+        y = (v + 0x1FF) >> 9;
+    }
+    y1 = T1A9_Y(h);
+
+    p[3] = t;
+    if (f) {
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[5] = SCE_GS_SET_UV(0x1908, 8);
+        p[7] = SCE_GS_SET_UV(0x1A08, 0x1C8);
+        p[6] = SCE_GS_SET_XYZ((x << 4) + 0x7000, (y * 16 - 0xE00) / *(int *)0x70000154 + 0x8000, 0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(((x + 0x10) << 4) + 0x7000, ((y1 + y) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                              0xFFFE - z);
+        x += 0x10;
+    } else {
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[7] = SCE_GS_SET_UV(0x1A88, 0x1C8);
+        p[5] = SCE_GS_SET_UV(0x1B08, 8);
+        p[6] = SCE_GS_SET_XYZ((x << 4) + 0x7000, (y * 16 - 0xE00) / *(int *)0x70000154 + 0x8000, 0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(((x + 8) << 4) + 0x7000, ((y1 + y) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                              0xFFFE - z);
+        x += 8;
+    }
+    p[13] = t;
+    p[14] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+    p[15] = SCE_GS_SET_UV(0x1A08, 8);
+    p[17] = SCE_GS_SET_UV(0x1A88, 0x1C8);
+    p[16] = SCE_GS_SET_XYZ((x << 4) + 0x7000, (y * 16 - 0xE00) / *(int *)0x70000154 + 0x8000, 0xFFFE - z);
+    p[18] = SCE_GS_SET_XYZ(((m + x) << 4) + 0x7000, ((y1 + y) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                           0xFFFE - z);
+    x += m;
+    p[23] = t;
+    if (f) {
+        p[24] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[25] = SCE_GS_SET_UV(0x1A88, 8);
+        p[27] = SCE_GS_SET_UV(0x1B08, 0x1C8);
+        p[26] = SCE_GS_SET_XYZ((x << 4) + 0x7000, (y * 16 - 0xE00) / *(int *)0x70000154 + 0x8000, 0xFFFE - z);
+        p[28] = SCE_GS_SET_XYZ(((x + 8) << 4) + 0x7000, ((y1 + y) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                               0xFFFE - z);
+    } else {
+        p[24] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[27] = SCE_GS_SET_UV(0x1908, 0x1C8);
+        p[25] = SCE_GS_SET_UV(0x1A08, 8);
+        p[26] = SCE_GS_SET_XYZ((x << 4) + 0x7000, (y * 16 - 0xE00) / *(int *)0x70000154 + 0x8000, 0xFFFE - z);
+        p[28] = SCE_GS_SET_XYZ(((x + 0x10) << 4) + 0x7000, ((y1 + y) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000,
+                               0xFFFE - z);
+    }
+}
 
 /* a two-piece bar of texture 0x3F3F (g) or 0x3EF3: f = the stretched part (w - 0x18) on the
    left and a 0x18-wide cap on the right, else the cap (mirrored) on the left */
