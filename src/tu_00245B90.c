@@ -104,7 +104,7 @@ extern u8 *D_004C7940[];
 extern int D_004C7944[];        /* the id of the last speaker of func_00247B60 */
 extern u8 D_004CA8C8[];         /* sc_ctrl.c flag bytes (func_00187540) */
 extern u8 D_004CA8CA[];
-extern int D_004FC4E8[];        /* .bss (tu_001C3350) */
+extern int D_004FC4E8[];        /* .bss (tu_001BF8E0: the tail of D_004E5BE0) */
 extern u8 D_004E2FBE[];         /* .bss: the name id of each kind (ScenePreBattle.c) */
 extern char *D_0037FE40[];      /* .rodata string table (another unit's) */
 extern int D_00389970[26][4];   /* .rodata ids per character */

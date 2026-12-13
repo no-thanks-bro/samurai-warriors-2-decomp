@@ -19,6 +19,7 @@
 #include "macros.h"         /* SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "tu_001652F0.h"     /* func_001659B0 */
+#include "vu0.h"            /* wrap_h (func_001C3350) */
 
 /* ---- types ---- */
 
@@ -204,9 +205,10 @@ typedef struct T1BFE {
 #define T1BF_POS(u) (((u)->flags & 0x20000) ? &(u)->f30 : &(u)->f28)
 
 /* the per-side words past the end of types.h's Big4E5BE0 (func_001C1F90 reaches them from
-   the block's base register: a cast view) */
+   the block's base register: a cast view; func_001C3350 / func_001C39D0 the flag entries) */
 typedef struct {
-    u8 pad00000[0x168D4];
+    u8 pad00000[0x168CC];
+    T1BFE *flag[2];     /* 0x168CC (= D_004FC4AC) the two players' flag entries */
     int t[3];           /* 0x168D4 (= 0x4FC4B4) frames to the next new unit, per side */
     int mx[3];          /* 0x168E0 (= D_004FC4C0) the most units a side had */
     int n[3];           /* 0x168EC (= D_004FC4CC) units per side */
@@ -234,6 +236,12 @@ typedef struct {
 
 extern u8 D_004FB4C0[];         /* .bss: D_004E5BE0.e[0x7A] (15 entries; sc_ctrl.c) */
 extern u32 D_004FC480[];        /* .bss: D_004E5BE0 + 0x168A0, the first unit slot to search */
+extern u32 D_004FC484[];        /* .bss: the next three words (func_001C3350 / func_001C39D0) */
+extern u32 D_004FC488[];
+extern u32 D_004FC48C[];
+extern int D_004FC4B4[];        /* .bss: = T1BF_SIDE->t, frames to the next new unit, per side */
+extern f32 D_004FC4EC[];        /* .bss: the unit size factor (func_001C3DB0) */
+extern int D_004FC4F0[];        /* .bss */
 extern T1BFE D_004F5940[];      /* = D_004E5BE0.e (a second symbol; ItemModel.c, tu_0020ABD0.c) */
 extern Rec6C D_004F2A00[];      /* = D_004E5BE0.grp (a second symbol) */
 extern int D_004FC4C0[];        /* .bss: the most units a side had (tu_001F5F00.c) */
@@ -308,6 +316,23 @@ void func_001F9FC0(T1BFU *u);                           /* tu_001F6F20.c */
 void func_0020D600(void);                               /* tu_0020ABD0.c */
 void func_0020FB30(T1BFE *e, QVec *p);                  /* tu_0020ABD0.c */
 u8 *func_0021E060(u8 *c);                               /* tu_0021DBE0 */
+u8 *func_003525B0(int k);                               /* the save buffer */
+u8 *func_001DD9B0(u8 *src);                             /* the load chain (tu_001DB650) */
+u8 *func_00180FF0(u8 *src);
+u8 *func_00181A80(u8 *src);
+u8 *func_001DDAD0(u8 *dst);                             /* the save chain (tu_001DB650) */
+u8 *func_001811C0(u8 *dst);
+u8 *func_00181BE0(u8 *dst);
+void func_00181CC0(void);
+void func_001DDC10(void);
+void func_00181410(void);
+void func_00181420(void);
+void func_001DDC20(void);
+void func_00181CD0(void);
+void func_0031F930(T1BFE *e, QVec *pos, f32 dir);       /* tu_0031EF00 (asm) */
+void func_0020FB70(T1BFE *e, T1BFXZ *p);                /* tu_0020ABD0.c (T20AE *, T20AXZ *) */
+void func_00165A90(Chara *c);                           /* tu_001652F0 */
+void func_001DBC10(Unit88 *u);                          /* tu_001DB650.h (asm) */
 
 /* ---- this unit ---- */
 
@@ -1212,10 +1237,345 @@ void func_001C32E0(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C3350);
+/* the load of the pool (the reverse of func_001C39D0): the slot pointers, the list, its
+   count, then per player the flag entry - a = 0 makes it again from a template on the stack
+   (func_001BFC90) at the saved place and turn, with the record D_004C7850[0][0x24E + i] of
+   kind k - 0x23C, grabbed (func_0016AF70) or set as the side's flag entry; the per-side
+   counters; with a = 0 the escort entry is put back at its place, the units 2 and 3 of a
+   finished duel are taken away and every unit is updated (func_001F9FC0).
+   The source pointer is set in four statements (one statement of nested calls keeps a in
+   s1 and src in s0: 83.7%); the kind byte through the u8 local v set before the flag test
+   (98.1% without: the subtraction after the test); y = rot.y after func_001659F0 (the
+   store of 0x54 below the call); (int) i in the indexes (no strength-reduced pointers)
+   (batch 210, staging/tu_001C3350.c) */
+//@ func_001C3350 0x1C3350
+void func_001C3350(int a)
+{
+    u8 *src;
+    u32 i;
+    T1BFE *e;
+    int k;
+    int h;
+    int g;
+    T1BFXZ xz;
+    T1BFU tmp;
+    QVec pos;
+    QVec rot;
 
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C39D0);
+    src = func_003525B0(2);
+    src = func_001DD9B0(src);
+    src = func_00180FF0(src);
+    src = func_00181A80(src);
+    func_00118E30(D_004FC480, src, 4);
+    func_00118E30(D_004FC484, src + 4, 4);
+    func_00118E30(D_004FC488, src + 8, 4);
+    func_00118E30(D_004FC48C, src + 0xC, 4);
+    src += 0x10;
+    for (i = 0; i < D_004E5BE0.n; i++) {
+        func_00118E30(&k, src, 4);
+        D_004E5BE0.list[i] = &D_004E5BE0.unit[k];
+        src += 4;
+    }
+    for (; i < 6; i++) {
+        src += 4;
+    }
+    func_00118E30(&D_004E5BE0.n, src, 4);
+    src += 4;
+    for (i = 0; i < 2; i++) {
+        func_00118E30(&k, src, 4);
+        if (k != -1) {
+            func_00118E30(&g, src + 4, 4);
+            func_00118E30(&h, src + 8, 4);
+            func_00118E30(&pos, src + 0xC, 0x10);
+            func_00118E30(&rot, src + 0x1C, 0x10);
+            src += 0x2C;
+            if (a == 0) {
+                func_00191510(&xz, &pos);
+                tmp.f28.x = xz.x;
+                tmp.f28.z = xz.z;
+                tmp.f30.x = xz.x;
+                tmp.f30.z = xz.z;
+                tmp.f20 = wrap_h(rot.y);
+                tmp.f79 = 0;
+                tmp.f84 = 0;
+                tmp.flags = 0;
+                {
+                    T1BFRec *r = (T1BFRec *)&D_004C7850[0][(int)i + 0x24E];
+                    u8 v;
 
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C3D80);
+                    r->f28 |= 0x80000000;
+                    v = k - 0x23C;
+                    if (r->f28 & 0x80000000) {
+                        r->f08 = v;
+                    }
+                    r->f28 &= ~0x80000000;
+                    tmp.f08 = r;
+                }
+                e = func_001BFC90(&tmp, NULL);
+                e->f30 = *T1BF_POS(&tmp);
+                if (g) {
+                    func_0016AF70(&D_00484350[(int)i], e->f14, 1);
+                } else {
+                    T1BFE **p = &T1BF_SIDE->flag[(int)i];
 
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C3DB0);
+                    if ((T1BFBool)(*p != NULL)) {
+                        (*p)->fB8 &= ~0x60000;
+                        (*p)->fBC &= ~0x1000000;
+                        *p = NULL;
+                    }
+                    e->fB8 |= (i == 0) ? 0x20000 : 0x40000;
+                    *p = e;
+                }
+                if (h) {
+                    T1BFE *q = T1BF_E(i);
+
+                    e->fBC |= 0x1000000;
+                    if (e->f08 != q) {
+                        e->fBC &= ~2;
+                    }
+                    e->f08 = q;
+                }
+            }
+        } else {
+            src += 0x2C;
+        }
+    }
+    func_00118E30(D_004FC4B4, src, 0xC);
+    func_00118E30(D_004FC4C0, src + 0xC, 0xC);
+    func_00118E30(D_004FC4CC, src + 0x18, 0xC);
+    func_00118E30(D_004FC4D8, src + 0x24, 8);
+    func_00118E30(D_004FC4E0, src + 0x2C, 8);
+    if (a != 0) {
+        return;
+    }
+    func_00118E30(&k, src + 0x34, 4);
+    if (k != -1) {
+        T1BFU *u = T1BF_U(k);
+
+        func_001C1470(u);
+        e = T1BF_E(u->f14);
+        func_00118E30(&pos, src + 0x38, 0x10);
+        func_00118E30(&rot, src + 0x48, 0x10);
+        if (u->f84 & 0x40000) {
+            func_0031F930(e, &pos, rot.y);
+            func_0020FB30(e, &pos);
+        } else {
+            Chara *c = e->f14;
+            f32 y;
+
+            func_001659F0(c, &pos);
+            y = rot.y;
+            c->m.f58 = y;
+            c->m.b9C_0 = 0;
+            c->f50.y = y;
+            func_0020FB70(e, &u->f38);
+        }
+        func_00191510(&xz, &pos);
+        e->f30 = xz;
+        u->f28 = xz;
+        u->f30 = xz;
+        e->fBC &= ~0x10000A;
+        e->fBC |= 4;
+    }
+    for (i = 0; i < 2; i++) {
+        Unit88 *v = &D_004E5BE0.unit[(int)i + 2];
+
+        if ((v->flags & 1) && (v->flags & 6)) {
+            e = T1BF_E((int)i + 2);
+            func_00165A90(e->f14);
+            func_001DBC10(v);
+            func_001F5C10(v);
+            e->fBC = 0;
+            e->fB8 = 0;
+        }
+    }
+    {
+        Unit88 *v = D_004E5BE0.unit;
+
+        for (i = 0; i < 0x184; i++, v++) {
+            func_001F9FC0((T1BFU *)v);
+        }
+    }
+}
+
+/* the save of the pool: the slot pointers, the list (6 slots), its count, the two players'
+   flag entries (record, grabbed, flag 0x1000000, position, rotation; -1 for none), the
+   per-side counters, then the first entry of the second pool part that is used, not gone
+   and has flag 0x8000 (its unit, position and rotation; -1 for none); an entry of the
+   save-function table D_0039A270 */
+//@ func_001C39D0 0x1C39D0
+u8 *func_001C39D0(u8 *dst)
+{
+    u32 i;
+    T1BFE *e;
+    int k;
+    int f;
+
+    dst = func_00181BE0(func_001811C0(func_001DDAD0(dst)));
+    func_00118E30(dst, D_004FC480, 4);
+    func_00118E30(dst + 4, D_004FC484, 4);
+    func_00118E30(dst + 8, D_004FC488, 4);
+    func_00118E30(dst + 0xC, D_004FC48C, 4);
+    dst += 0x10;
+    for (i = 0; i < D_004E5BE0.n; i++) {
+        k = D_004E5BE0.list[i] - D_004E5BE0.unit;
+        func_00118E30(dst, &k, 4);
+        dst += 4;
+    }
+    for (; i < 6; i++) {
+        dst += 4;
+    }
+    func_00118E30(dst, &D_004E5BE0.n, 4);
+    dst += 4;
+    /* `(int)i` keeps the index out of strength reduction (the base is computed in each pass);
+       the test through the enum materialises `sltu; beqz` (plain `e != NULL`: one `beqz`) */
+    for (i = 0; i < 2; i++) {
+        e = T1BF_SIDE->flag[(int)i];
+        if ((T1BFBool)(e != NULL)) {
+            k = (UBaseRec *)e->f68 - D_004C7850[0];
+            func_00118E30(dst, &k, 4);
+            f = e->f0C != NULL;
+            func_00118E30(dst + 4, &f, 4);
+            f = e->fBC & 0x1000000;
+            func_00118E30(dst + 8, &f, 4);
+            func_00118E30(dst + 0xC, &e->f14->f90, 0x10);
+            func_00118E30(dst + 0x1C, &e->f14->f50, 0x10);
+            dst += 0x2C;
+        } else {
+            k = -1;
+            func_00118E30(dst, &k, 4);
+            dst += 0x2C;
+        }
+    }
+    func_00118E30(dst, D_004FC4B4, 0xC);
+    func_00118E30(dst + 0xC, D_004FC4C0, 0xC);
+    func_00118E30(dst + 0x18, D_004FC4CC, 0xC);
+    func_00118E30(dst + 0x24, D_004FC4D8, 8);
+    func_00118E30(dst + 0x2C, D_004FC4E0, 8);
+    for (i = 0, e = T1BF_E(4); i < 0x8F; i++, e++) {
+        if ((e->fB8 & 1) && !(e->fB8 & 2) && (e->fB8 & 0x8000)) {
+            break;
+        }
+    }
+    if (i < 0x8F) {
+        k = (Unit88 *)e->f10 - D_004E5BE0.unit;
+        func_00118E30(dst + 0x34, &k, 4);
+        func_00118E30(dst + 0x38, &e->f14->f40, 0x10);
+        func_00118E30(dst + 0x48, &e->f14->f50, 0x10);
+        dst += 0x58;
+    } else {
+        k = -1;
+        func_00118E30(dst + 0x34, &k, 4);
+        dst += 0x58;
+    }
+    return dst;
+}
+
+/* the pool's end */
+//@ func_001C3D80 0x1C3D80
+void func_001C3D80(void)
+{
+    func_00181CC0();
+    func_001DDC10();
+    func_00181410();
+}
+
+/* the stage list of chapter s (D_00378680 + 0x1400, 14-byte rows: up to six stages below
+   0x54, the last stage at 6; SceneStageSel.c reads the same rows): the place of stage k in
+   it, -1 when it is not there. The returns of the inline give the original's `bne; nop;
+   b` (a `goto` out of the loop: one `beq`) */
+static inline int t1bf_find(int k, int s) {
+    u8 *tb = D_00378680 + s * 14 + 0x1400;
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        if (tb[i] >= 0x54) {
+            break;
+        }
+        if (tb[i] == k) {
+            return i;
+        }
+    }
+    if (tb[6] == k) {
+        return i;
+    }
+    return -1;
+}
+
+/* the pool's start: clear it, the view distance 7500, the entry limit SPR 0x164 (0x8F, less
+   by the difficulty D_004E18C5) and the unit size factor D_004FC4EC */
+/* opt_rebuildconditionals off (batch 210's pragma sweep; without it 95.0%: the stage
+   search's k / i in a1 / a2 instead of a3 / a1, whatever the declarations and inline forms) */
+#pragma push
+#pragma opt_rebuildconditionals off
+//@ func_001C3DB0 0x1C3DB0
+void func_001C3DB0(void)
+{
+    f32 f;
+
+    func_00181420();
+    func_001DDC20();
+    func_00181CD0();
+    func_001C3260(0, 7500.0f);
+    D_004E5BE0.n = 0;
+    D_004FC4AC[0] = NULL;
+    D_004FC4D8[0] = 0;
+    D_004FC4E0[0] = 0x184;
+    D_004FC4AC[1] = NULL;
+    D_004FC4D8[1] = 0;
+    D_004FC4E0[1] = 0x184;
+    D_004FC4E0[2] = 0x184;
+    D_004FC4B4[0] = 0;
+    D_004FC4C0[0] = 0;
+    D_004FC4B4[1] = 0;
+    D_004FC4C0[1] = 0;
+    D_004FC4B4[2] = 0;
+    D_004FC4C0[2] = 0;
+    if (D_004E2F70[0] & 4) {
+        SPR(int, 0x164) = 0x8F;
+        f = t1bf_fmin(5.0f, 1.0f + 0.01f * t1bf_fmax(0.0f, (f32)(D_004E2FA8[0] - 60)));
+    } else if (D_004E2F70[0] & 8) {
+        SPR(int, 0x164) = 0x8F;
+        f = 1.0f;
+    } else {
+        switch (D_004E18C5[0]) {
+        case 0:
+            SPR(int, 0x164) = 0x23;
+            f = 0.5f;
+            break;
+        case 1:
+            SPR(int, 0x164) = 0x2F;
+            f = 1.0f;
+            break;
+        case 2:
+            SPR(int, 0x164) = 0x47;
+            f = 1.0f;
+            break;
+        case 3: {
+            f32 x;
+            int k;
+            int s;
+
+            SPR(int, 0x164) = 0x8F;
+            if (D_004E2DC0[0] == 0) {
+                s = D_004E2DC4[0];
+                k = stg_cur();
+                x = 1.0f + (f32)t1bf_find(k, s);
+            } else {
+                x = (f32)D_004E2F94[0];
+            }
+            /* its own statement: no madd */
+            x = x * 0.5f;
+            f = t1bf_fmax(1.0f, 1.0f + x);
+            break;
+        }
+        default:
+            SPR(int, 0x164) = 0x8F;
+            f = 1.0f;
+            break;
+        }
+    }
+    D_004FC4EC[0] = f;
+    D_004FC4F0[0] = 1;
+}
+#pragma pop
