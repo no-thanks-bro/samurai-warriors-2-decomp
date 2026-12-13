@@ -191,7 +191,7 @@ Commit: `tools/commit_batch.sh build 213 "<what>" staging/tu_00310490.c`
 (add `staging/nonmatching/tu_00310490` and fix files that exist) — commit after
 the merge that builds and after the promotion.
 
-### [ ] 215 | real build | promote the units of batch 214, fix files of study 216
+### [x] 215 | real build | promote the units of batch 214, fix files of study 216
 
 Needs: 213, 214 and 216 ticked. The sitting's last batch.
 

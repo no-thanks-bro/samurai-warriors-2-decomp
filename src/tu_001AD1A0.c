@@ -1,7 +1,8 @@
-/* tu_001AD1A0: staging file (batch 214), written from scratch. The file map's rows
-   tu_001AD1A0 (0x1AD1A0-0x1AD7E0, 3 functions), tu_001AD7E0 (0x1AD7E0-0x1ADFD0, 4) and
-   tu_001ADFD0 (0x1ADFD0-0x1AE940, 3), between tu_001AABA0.c and cmnparts.c; taken as one
-   file here (boundary: docs/notes/batch214.md, "Unit boundary - tu_001AD1A0").
+/* tu_001AD1A0: written from scratch in staging (batch 214), a C unit since batch 215. The file
+   map's rows tu_001AD1A0 (0x1AD1A0-0x1AD7E0, 3 functions), tu_001AD7E0 (0x1AD7E0-0x1ADFD0, 4)
+   and tu_001ADFD0 (0x1ADFD0-0x1AE940, 3), between tu_001AABA0.c and cmnparts.c, joined as one
+   unit 0x1AD1A0-0x1AE940 in batch 215 (boundary: docs/notes/batch214.md, "Unit boundary -
+   tu_001AD1A0"). Parked: func_001ADFD0 (90.4%, nonmatching/tu_001AD1A0/).
 
    Three common UI parts drawn as GS sprites from the common texture pack D_004E3070 (cmnparts.c
    CpTex.h[0]), each as a packet filler, a wrapper that allocates the packets and draws them,
@@ -199,7 +200,8 @@ void func_001ADFA0(int x, int y, int z, int c0, int c1, int w, int pri, f32 v, f
    colour at alpha ac from x (the wrapper draws the last one additively); pri is not used */
 void func_001ADFD0(u64 *p, int x, int y, int z, u8 *ca, u8 *cb, u8 *cc, int w, int pri, u8 ab,
                    u8 ac, f32 va, f32 vb, f32 vc, f32 s);
-/* func_001ADFD0: asm -- PARKED 90.4% (register allocation around bar A's length), staging/nonmatching/tu_001AD1A0/func_001ADFD0.c */
+/* func_001ADFD0: NON-MATCHING (90.4% (register allocation around bar A's length)), best attempt in nonmatching/tu_001AD1A0/func_001ADFD0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001AD1A0", func_001ADFD0);
 
 //@ func_001AE730 0x1ae730
 static void func_001AE730(int x, int y, int z, u8 *ca, u8 *cb, u8 *cc, int w, u8 ab, u8 ac,

@@ -913,7 +913,7 @@ u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp);   /
 void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
 /* batch 65 (SceneMugenSel.c promoted; each moved from the other units' local copies) */
 void func_001013D0(int a);                  /* tu_00100DE0_gs_dma, asm (SceneTitle.c, SceneMugenSel.c) */
-void func_001AD6D0(char *s, int a, int b);  /* tu_001AD1A0, asm (PartsSugo6.c, StateConfig.c, SceneMugenSel.c) */
+void func_001AD6D0(char *s, int a, int b);  /* tu_001AD1A0, C since batch 215 (PartsSugo6.c, StateConfig.c, SceneMugenSel.c) */
 void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);  /* window, tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
 void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
 int func_00323850(int a, u8 b);             /* price, tu_00323850, asm (ScenePreBattle.c, SceneMugenSel.c) */
@@ -982,7 +982,8 @@ void func_00105670(u64 *p);                 /* GS packet, tu_00105100, asm (Rela
 int func_00106D10(int n);                   /* log2 of n rounded up (texture sizes), tu_00106C10_gs, asm (tu_00234E40.c, tu_00342260.c; batch 173) */
 /* batch 77 (SceneCharaSel.c 0x2AB6A0; moved from the other units' local copies) */
 extern u8 D_0038C9F0[];                     /* another unit's .rodata: square tables, strides 3 and 14 (ModelSugo6.c, PartsSugo6.c) */
-void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD7E0, asm (ScenePreBattle.c) */
+void func_001ADFA0(int x, int y, int z, int c0, int c1, int a, int k, f32 v, f32 f1, f32 f2);   /* bar, tu_001AD1A0 (C since batch 215; ScenePreBattle.c) */
+void func_001ADF40(int x, int y, int z, int c, int w, int v, int k, f32 s);   /* bar of v / w, tu_001AD1A0 (C since batch 215; moved from ScenePreBattle.c) */
 /* batch 123 (tu_001DDC50.c; moved from the other units' local copies) */
 extern int D_0039C5C0;                      /* .sbss the event side index 0 / 1 of tu_001DEA00 (asm) (ev_config.c) */
 /* func_00343530 / func_00343660: include/tu_00342260.h (batch 173) */
