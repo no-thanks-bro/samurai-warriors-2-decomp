@@ -1,4 +1,4 @@
-/* tu_0016B1C0: staging file (batch 196), written from scratch. The file map's row
+/* tu_0016B1C0: written from scratch in batch 196 (staging), promoted in batch 195. The file map's row
    0x16B1C0-0x16B6D0 (7 functions, no data of its own); boundary: docs/notes/batch196.md,
    "Unit boundary: tu_0016B1C0".
 

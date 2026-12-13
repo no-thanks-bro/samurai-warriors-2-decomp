@@ -1,4 +1,4 @@
-/* tu_001652F0: staging file (batch 196), written from scratch. The file map's row
+/* tu_001652F0: written from scratch in batch 196 (staging), promoted in batch 195. The file map's row
    0x1652F0-0x167600 (10 functions; .data 0x362F10-0x363010 (read by the asm func_00165450)
    and .rodata 0x376ED0-0x376F08 (the jump tables of the asm func_00166280 and the parked
    func_00166FC0) stay asm); boundary:
@@ -20,6 +20,7 @@
 #include "HorseModel.h"     /* func_002F3AD0 */
 #include "tu_00258A10.h"    /* func_0025C520 */
 #include "tu_002E9440.h"    /* func_002E9ED0 */
+#include "macros.h"         /* MIN, MAX */
 
 /* ---- types ---- */
 
@@ -74,13 +75,16 @@ typedef union {
         QVec *fD0;          /* 0x0D0 the ground block: the position it tests (MotionManager.c MmGnd) */
         u8 padD4[0xC];
         f32 fE0;            /* 0x0E0 the ground height */
-        u8 padE4[0x134 - 0xE4];
+        u8 padE4[0x12C - 0xE4];
+        u16 f12C;           /* 0x12C a fade's frame (func_00165DC0) */
+        u16 f12E;           /* 0x12E the fade's length */
+        u8 pad130[4];
         ModelInst *f134;    /* 0x134 */
         int f138;           /* 0x138 */
         u8 pad13C[0x170 - 0x13C];
         s16 f170;           /* 0x170 */
         u8 pad172[0x176 - 0x172];
-        s16 f176;           /* 0x176 */
+        u16 f176;           /* 0x176 counts down by the frame step (func_00165DC0) */
         u8 pad178[0x17D - 0x178];
         u8 f17D;            /* 0x17D */
         u8 pad17E[0x187 - 0x17E];
@@ -109,6 +113,17 @@ typedef union {
 } T165Ch;
 
 #define T165_INST2(o) ((T165Inst2 *)(o)->c.f11C)
+
+/* a unit block record D_004E5BE0.e[] (tu_0016B1C0.c T16BObj): the troops at 0x80 / 0x82 */
+typedef struct {
+    s16 f0;             /* 0x80 troops max */
+    s16 f2;             /* 0x82 troops */
+} T165E80;
+typedef struct {
+    u8 pad00[0x80];
+    T165E80 f80;        /* 0x80 */
+} T165Obj;
+#define T165E(p) ((T165Obj *)&D_004E5BE0.e[(p)->f178])
 
 /* the motion set of a character (o->f110; tu_00151020.c MotSet / Mot20, types.h declares
    the struct tag): a 0x20 record per action, its animation in one of three tables */
@@ -159,6 +174,10 @@ void func_00150F80(Chara *o);                   /* tu_00150DE0 (asm) */
 void func_001B4A30(Eff *p);                     /* Bullet.c */
 void func_001FA780(void *p);                    /* the ground test (MotionManager.c) */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
+void func_0016B830(Chara *o);                   /* tu_0016B6D0 (asm): the musou gauge's frame */
+void func_002DD150(Chara *o, f32 f);            /* tu_002DC670 (asm) */
+void func_001D5310(Chara *o);                   /* tu_001D5280 (asm) */
+int func_0016B680(Chara *o, f32 f);             /* tu_0016B1C0.c: musou gauge + f */
 
 /* ---- prototypes ---- */
 
@@ -166,6 +185,7 @@ void func_001652F0(T165Ch *o);
 void func_001659B0(Chara *o, u32 f, u8 v);
 void func_001659F0(T165Ch *o, QVec *p);
 void func_00165A90(T165Ch *o);
+void func_00165DC0(T165Ch *o, f32 f);
 
 /* ---- functions ---- */
 
@@ -354,7 +374,85 @@ void func_00165A90(T165Ch *o)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00165DC0);
+/* the frame step of character o (f = frames since the last one): the musou gauge (func_0016B830),
+   the troop refill (a unit record whose troops are under min(max / 4, 50) gets 1 every 8th
+   frame), the last attacker forgotten, the countdown at 0x176, the fade 0x12C / 0x12E (b19C_2
+   out, b19C_3 in) and its alpha 0x14D. What decided it (batch 195): the troop test as `(u8)(a <
+   b)` (the compare is a value, `slt v0` + `beqz`; plain `a < b` duplicates the slt into both
+   arms of the MIN: 98.0%; `opt_arithtransformation off` with `!= 0` matches too), the clamp as
+   `(128.0f > v) ? v : 128.0f` (c.le.s 128, v), one float v converted at the join, and `f12E >
+   f12C` (f12E loaded first) */
+//@ func_00165DC0 0x165DC0
+void func_00165DC0(T165Ch *o, f32 f)
+{
+    s16 k = MAX(f, 1.0f);
+    T165E80 *s;
+    int t;
+    f32 v;
+
+    func_0016B830(&o->c);
+    if (!o->c.b19C_1) {
+        s = &T165E(&o->c)->f80;
+        if ((u8)(s->f2 < MIN(s->f0 / 4, 50)) && !(o->x.f138 & 7)) {
+            func_0016B680(&o->c, 1.0f);
+        }
+    }
+    if (o->c.m.f30->f18 & 0x2014) {
+        o->x.f17D = 0;
+    }
+    if (o->c.f144 != NULL && !((T165Ch *)o->c.f144)->x.f17D) {
+        o->c.f144 = NULL;
+    }
+    func_002DD150(&o->c, f);
+    if (k < o->x.f176) {
+        o->x.f176 -= (u16)k;
+    } else {
+        o->x.f176 = 0;
+    }
+    if (o->c.b19C_2) {
+        if (o->x.f12C > 0) {
+            o->x.f12C--;
+        } else if (func_0016B260(&o->c)) {
+            o->c.b19C_3 = 0;
+            o->c.b19C_2 = 0;
+            o->x.f12C = 0;
+            o->x.f12E = 0;
+            func_001D5310(&o->c);
+        } else if (o->c.f11C) {
+            o->c.b19C_3 = 0;
+            o->c.b19C_2 = 0;
+            o->x.f12C = 0;
+            o->x.f12E = 0;
+            func_001652F0(o);
+        }
+    }
+    if (o->x.f12E != 0) {
+        if (o->c.b19C_2 && func_0016B260(&o->c)) {
+            v = 128.0f * o->x.f12C / (o->x.f12E - 16.0f);
+            v = (128.0f > v) ? v : 128.0f;
+        } else {
+            v = 128.0f * o->x.f12C / o->x.f12E;
+        }
+        t = v;
+        o->c.f14D = (t < 0x80) ? t : 0x80;
+    } else if (!o->c.b19C_7) {
+        o->c.f14D = 0x80;
+    }
+    if (o->c.b19C_3 && o->c.f11C) {
+        if (o->x.f12E > o->x.f12C) {
+            o->x.f12C++;
+        }
+        if (o->x.f12E == o->x.f12C) {
+            o->c.b19C_3 = 0;
+            o->c.b19C_2 = 0;
+            o->x.f12C = 0;
+            o->x.f12E = 0;
+        }
+    }
+    o->x.f138++;
+    o->c.b19C_0 = 1;
+    o->c.b19F_5 = 0;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00166280);
 

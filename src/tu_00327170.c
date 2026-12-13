@@ -1,5 +1,5 @@
-/* tu_00327170.c -- 0x327170-0x329680 (17 functions, 0x2510 bytes). Harness-only staging file
-   (batch 196, written from scratch; not in the build yet).
+/* tu_00327170.c -- 0x327170-0x329680 (17 functions, 0x2510 bytes). Written from scratch
+   in batch 196 (staging), promoted in batch 195.
    The board game's ("sugoroku") main scene: func_00328F10 is the per-frame step, a switch on
    the phase byte D_0039C7D0 (its table jtbl_00398E70 is this unit's .rodata) over the phase
    functions func_003271F0 .. func_00328ED0 (each returns the next phase) and three inline
@@ -7,11 +7,12 @@
    func_00329290 sets the scene up, func_00329370 ends it (when the mode is 0x16: the board
    squares, the objects of ModelSugo6.c, the players' records), func_00329210 / 0x329230
    draw. func_003271D0 / 0x3271E0 are getters PartsSugo6.c and SceneCharaSel.c call.
-   Functions in address order; a function still in asm is a placeholder comment.
+   Functions in address order; a function still in asm is an INCLUDE_ASM line.
    Notes: docs/notes/batch196.md.
 
    Data:
-     .rodata 0x398E70-0x398EA0 (this unit's): jtbl_00398E70 (func_00328F10, from C)
+     .rodata 0x398E70-0x398E9C (this unit's): jtbl_00398E70 (func_00328F10, from C); the zero
+             word 0x398E9C-0x398EA0 after it stays an asm gap chunk (batch 195)
      .sdata  0x39C2A8-0x39C2B0, .sbss 0x39C7D0-0x39C7D8 (D_0039C7D0 .. D_0039C7D5): externs
      other units' data: D_005C1290 (PartsSugo6.c's work block: its lerps, the bytes 0x587 ..
              0x590), D_005BE140 (the board game block,
@@ -93,6 +94,7 @@ typedef struct {
                            SgTurn, ModelSugo6.c's D_005C127A[]) */
     u8 turn;            /* 0x313E D_005C127E */
     u8 size;            /* 0x313F D_005C127F: 1 = the big board (0x50 squares) */
+    u8 f3140;           /* 0x3140 D_005C1280: the set-up panel's second option (0..3) */
 } T327Game;
 /* a struct-typed global here (sugoroku.h: `u8 D_005BE140[]` + a cast view, so this file does not
    include it): its members fold into %lo (ord[i] = %lo(D_005C127A), size = %lo(D_005C127F)),
@@ -326,6 +328,7 @@ int func_00327DB0(void)
     return 2;
 }
 
+/* func_00327EA0: NON-MATCHING (98.4%: registers), best attempt in nonmatching/tu_00327170/func_00327EA0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00327EA0);
 
 /* func_003283A0: NON-MATCHING (94.4%:), best attempt in nonmatching/tu_00327170/func_003283A0.c */

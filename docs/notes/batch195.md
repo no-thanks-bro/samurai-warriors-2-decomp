@@ -46,3 +46,34 @@
     idioms and the zero-word rule); the headers table's types.h row.
   - The staging files `staging/tu_00327170.c`, `staging/tu_0016B1C0.c`, `staging/tu_001652F0.c`
     are deleted.
+
+- **Step 2 (the large functions batch 196 left), part 1:**
+  - **func_00165DC0 (tu_001652F0, 0x4C0 FPU) MATCH** in 11 runs (+ one pragma sweep that showed
+    the lead): a character's frame step (the musou gauge's frame func_0016B830, the troop refill
+    of the unit record, the last attacker forgotten, the countdown 0x176, the fade 0x12C / 0x12E
+    and its alpha 0x14D). The unit's T165Ch view gained `u16 f12C, f12E` and `f176` is `u16`
+    (lhu); T165E80 / T165Obj / T165E (the troops of the unit record) and four prototypes added;
+    the unit now includes macros.h. Global (MotionManager.c's asm func_00177CB0 calls it).
+    What decided it:
+    - the troop test `(u8)(s->f2 < MIN(s->f0 / 4, 50)) && !(o->x.f138 & 7)`: the original
+      computes the compare as a value (`slt v0` + `beqz v0` after the MIN's join); plain `a < b`
+      duplicates the `slt at` into both arms of the MIN (98.0%). The pragma sweep found
+      `opt_arithtransformation off` with `(a < b) != 0`; the `(u8)` cast does the same in
+      plain C;
+    - the clamp `v = (128.0f > v) ? v : 128.0f;` (`c.le.s 128, v` + `bc1t` to the 128 arm;
+      MIN gives `c.lt.s v, 128` + `bc1f`) and one float `v` for both arms, converted at the join
+      (`t = v;` - the original's first arm ends `b join+4; trunc.w.s` = the join's first
+      instruction in the delay slot);
+    - `if (o->x.f12E > o->x.f12C) o->x.f12C++;` (f12E loaded first);
+    - u16 fields convert to float through the unsigned path by themselves (no `(u32)` needed).
+  - **func_00327EA0 (tu_00327170, 0x500) PARKED 98.4%** after 12 runs + the pragma sweep
+    (`nonmatching/tu_00327170/func_00327EA0.c`): phase 3, the set-up panel. Registers only: in
+    the back path the constant 5 and the reloaded index D_0039C7D2 are in t3 / t2, the
+    original t2 / t3. T327Game gained `u8 f3140` (D_005C1280, the panel's second option).
+    Lessons (in the parked file's header):
+    - a clamp `(x > K) ? K : x` (not MIN, not an if): the K arm is empty because the result is
+      coalesced with a register that already holds K (here the switch's case constant 1);
+    - **two arms that both end by falling to the function's `return 3`, the first one compiled
+      as `b epilogue; li v0, 3` and the second as `b L_return3; nop`**: neither has an explicit
+      `return` - the delay-slot filler took the first one's target instruction only. An
+      explicit `return 3` in the first arm gave the filled form to the second arm too.
