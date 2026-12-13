@@ -1,5 +1,5 @@
 /* func_001BF3A0 (0x1BF3A0, 0x1C0) -- PARKED, batch 192: best 91.0% (12 bad, 111 insns, same count).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001B5390.c --variants staging/nonmatching/tu_001B5390/func_001BF3A0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001B5390.c --variants nonmatching/tu_001B5390/func_001BF3A0.c --short
    Diff class: scheduling + registers in one block (the text item that is not selected).
    Draws the option list D_004E5BD0 (T1B5Msg): kind 0 = a text (T1B5Txt: x, y, string at 0x10)
    drawn with func_00146630 in colour c7 when selected, c6 when not (the four font colour words

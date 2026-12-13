@@ -29,7 +29,7 @@ extern const u8 D_00377D10[][8];    /* .rodata the body colours (r, g, b, a) */
 
 void func_001A9210(u64 *p, int a, int b, int c, int d, int e, int f);
 
-/* func_001A9210: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A9210", func_001A9210);
 
 //@ func_001A9920 0x1a9920
 void func_001A9920(int a, int b, int c, int d, int e, int f, int pri)
@@ -87,7 +87,7 @@ void func_001A9A20(u64 *p, int x, int y, int z, int w, int h, int col)
     p[33] = SCE_GS_SET_RGBAQ(0x1A, 0x1A, 0x28, 0x40, 0x3F800000);
 }
 
-/* func_001A9DE0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A9210", func_001A9DE0);
 
 /* a two-piece bar of texture 0x3F3F (g) or 0x3EF3: f = the stretched part (w - 0x18) on the
    left and a 0x18-wide cap on the right, else the cap (mirrored) on the left */

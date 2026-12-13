@@ -692,7 +692,7 @@ void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manag
    with a float alpha, im_manager.c func_002254F0), so it is named in config/symbol_addrs.txt.
    No C file calls it directly. */
 u64 __fixunssfdi(f32 x);
-void func_001BF590(int, int, int);                  /* (StateInitialize.c, SceneChapterTitle.c) */
+int func_001BF590(int, int, int);                   /* tu_001B5390: start a fade, returns 1 = was not busy (batch 191: was void) (StateInitialize.c, SceneChapterTitle.c) */
 void func_00101440(int);                            /* (StateDemo.c, SceneChapterTitle.c) */
 int func_00103810(int);                             /* returns the old value; saved and restored (SceneChapterTitle.c, saveload.c) */
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
@@ -777,8 +777,9 @@ typedef struct {
     u8 pad[0x2574];
     Ent128 e[1];
 } Big4E3090;
-extern u8 D_004E3090[];
-#define E3090(i) (((Big4E3090 *)D_004E3090)->e[i])
+struct T1B5Work;                            /* (batch 191) tu_001B5390's window block, complete in src/tu_001B5390.c */
+extern struct T1B5Work D_004E3090;
+#define E3090(i) (((Big4E3090 *)&D_004E3090)->e[i])
 void func_001B5390(int, u8 *, int);         /* (saveload.c, StateConfig.c) */
 void func_001B6640(int);                    /* (saveload.c, StateConfig.c) */
 int func_00120820(u8 *buf, char *fmt, ...); /* sprintf [I] (saveload.c, StateConfig.c) */

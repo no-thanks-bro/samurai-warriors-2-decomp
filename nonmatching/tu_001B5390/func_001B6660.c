@@ -1,5 +1,5 @@
 /* func_001B6660 (0x1B6660, 0x1A4) -- PARKED, batch 192: best 93.3% (7 bad, 104 insns, orig 105).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001B5390.c --variants staging/nonmatching/tu_001B5390/func_001B6660.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001B5390.c --variants nonmatching/tu_001B5390/func_001B6660.c --short
    Diff class: scheduling (delay slot) - the only miss.
    Opens window i (st = 1, the pad k): the open time per slot (1, 10 / 20 by the slot-2 style,
    10); slot 3 also starts sound 0xC (func_00244890) and, unless the layout flag D_004E5BD8 is 1,

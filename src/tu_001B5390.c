@@ -17,11 +17,7 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_RGBAQ / UV / XYZ */
-#define D_004E3090 t1b5_D_004E3090_u8   /* types.h: u8 []; this file declares the struct */
-#define func_001BF590 t1b5_func_001BF590_void   /* types.h: void; the definition returns int */
-#include "types.h"          /* Pad68 D_0043FA00 + padn_trig / padn_rep, D_004E2F70, D_004E5BCC / 5BCE + ready_4E5BCE, D_0058DBA0, D_0058DE23, func_00120C98, func_00105A20 / 51D0 / 5510 / 55B0 / 5310 / 7040, func_001BF220 */
-#undef D_004E3090
-#undef func_001BF590
+#include "types.h"          /* Pad68 D_0043FA00 + padn_trig / padn_rep, D_004E2F70, D_004E5BCC / 5BCE + ready_4E5BCE, D_0058DBA0, D_0058DE23, func_00120C98, func_00105A20 / 51D0 / 5510 / 55B0 / 5310 / 7040, func_001BF220; D_004E3090 (struct T1B5Work, completed below) and func_001BF590 (batch 191) */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_001475B0, func_00146630, func_001471D0 */
 #include "SeManager.h"      /* func_00244890 */
 
@@ -140,8 +136,8 @@ typedef struct {
     u8 pad;             /* 0x127 pad index */
 } T1B5Ent;              /* 0x128 */
 
-/* the unit's .bss block D_004E3090 */
-typedef struct {
+/* the unit's .bss block D_004E3090 (types.h declares it as the incomplete struct T1B5Work) */
+typedef struct T1B5Work {
     T1B5Win a[2];       /* 0x0000 slots 0 / 1, per frame */
     T1B5Pk3 b[2];       /* 0x06E0 slot 3 */
     T1B5Pk2 c[2];       /* 0x0E00 slot 2 */
@@ -549,7 +545,7 @@ static void func_001B5D90(T1B5Win *a) {
     func_00105910(a->q[10].hdr, t, 0);
 }
 
-/* func_001B5E40: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B5E40);
 
 //@ func_001B62C0 0x1b62c0
 static void func_001B62C0(T1B5Pk2 *c) {
@@ -621,7 +617,8 @@ void func_001B6640(int i) {
     func_001B6660(i, 0);
 }
 
-/* func_001B6660: asm -- PARKED 93.3% (scheduling), staging/nonmatching/tu_001B5390/func_001B6660.c */
+/* func_001B6660: NON-MATCHING (93.3% (scheduling)), best attempt in nonmatching/tu_001B5390/func_001B6660.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B6660);
 
 
 //@ func_001B6810 0x1b6810
@@ -851,15 +848,15 @@ static void func_001B6D10(void) {
     }
 }
 
-/* func_001B70C0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B70C0);
 
-/* func_001B75D0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B75D0);
 
-/* func_001B8CB0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B8CB0);
 
-/* func_001B97C0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B97C0);
 
-/* func_001BA1F0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BA1F0);
 
 //@ func_001BABD0 0x1babd0
 static void func_001BABD0(T1B5Ent *e, int i) {
@@ -921,15 +918,15 @@ static void func_001BABD0(T1B5Ent *e, int i) {
     }
 }
 
-/* func_001BAF20: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BAF20);
 
-/* func_001BB4A0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BB4A0);
 
-/* func_001BBBA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BBBA0);
 
-/* func_001BDA90: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BDA90);
 
-/* func_001BE520: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BE520);
 
 //@ func_001BEED0 0x1beed0
 void func_001BEED0(char *s, int x, int y, int k) {
@@ -1051,7 +1048,8 @@ static void func_001BF370(void) {
     m->sel = 0;
 }
 
-/* func_001BF3A0: asm -- PARKED 91.0% (scheduling), staging/nonmatching/tu_001B5390/func_001BF3A0.c */
+/* func_001BF3A0: NON-MATCHING (91.0% (scheduling)), best attempt in nonmatching/tu_001B5390/func_001BF3A0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BF3A0);
 
 //@ func_001BF560 0x1bf560
 static void func_001BF560(void) {
