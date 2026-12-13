@@ -157,10 +157,13 @@ Needs: 203, 204 and 206 ticked.
    `tools/check_parked.sh` show no unit or parked score getting worse, otherwise
    local ones; `staging/nonmatching/<Unit>/` moves to `nonmatching/`; idioms into
    guide §6; `tools/static_scan.py` / `tools/make_static.py` for each new unit.
-2. What batches 204 / 206 left of the two units' large functions, smallest first,
-   as templates with a twin search in `src/` before each (three or four, not more):
-   tu_001FEBA0 0x203970 0x4B0, 0x203E20 0x530 FPU, 0x1FEBA0 0x730; tu_00260250
-   0x2645E0 0x490, 0x262240 0x500 VU0 FPU.
+2. What batches 204 / 206 left of the two units' large functions, as templates
+   with a twin search in `src/` before each (three or four, not more), in this
+   order: tu_001FEBA0 0x1FEBA0 0x730 (not started; its structure is in
+   `docs/notes/batch204.md`), tu_001FEBA0 0x202440 0x860 FPU, tu_00260250
+   0x267350 0xCE0 FPU, tu_001FEBA0 0x202CA0 0x9F0 FPU. (Batch 204 already matched
+   0x203970 and 0x203E20, batch 206 0x260250, 0x2645E0, 0x262240, 0x261270 and
+   0x260760 — they come in with the promotions.)
 
 Decision (main session, after batch 204's report): tu_001FEBA0 is a unit of its own
 with the file map's text, `.data` and `.rodata` rows as they stand (not the front of
@@ -174,6 +177,17 @@ move the split StgTexture.c / tu_001FEBA0 from 0x583498 to 0x583100 in
 `tools/users.py` for the symbols 0x583100–0x583498 (no user in StgTexture.c) — one
 look, the sha1 gate is the judge, otherwise leave the row and say so in the notes.
 func_001FEBA0 0x730 was not started by batch 204 (its structure is in the notes).
+
+Decision (main session, after batch 206's report — `docs/notes/batch206.md`, "Unit
+boundary"): tu_00260250 is a unit of its own with the file map's text row
+0x260250–0x268030 (not tu_0025CDA0's rest; tu_00268030 stays its own row). Its 11
+matching functions and the parked func_00261DB0 (97.8%,
+`staging/nonmatching/tu_00260250/`) are in the notes' promotion list. **Leave its
+`.rodata` column in `config/units.csv` empty** — all three tables stay extern;
+ignore the range 0x38BC42–0x38BC80 that `tools/rodata_range.py` prints for the
+interior labels. The `.bss` row 0x5BE0E0–0x5BE120 is this unit's (it is the only
+writer, tu_00352680 only reads) — the file map's row stands, the symbols stay
+extern.
 
 Commit: `tools/commit_batch.sh build 205 "<what>" staging/tu_001FEBA0.c staging/tu_00260250.c`
 (add the `staging/nonmatching/<Unit>` directories that exist) — commit after each
