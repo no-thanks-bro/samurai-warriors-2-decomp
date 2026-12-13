@@ -226,7 +226,7 @@ Commit: `tools/commit_batch.sh staging 210 "<what>" staging/Bullet.c staging/tu_
 (leave out a file you did not write; add the `staging/nonmatching/<Unit>` directories
 that exist).
 
-### [ ] 212 | harness-only | the front of tu_00313FD0's file: the rows 0x310490–0x313FD0 (staging)
+### [x] 212 | harness-only | the front of tu_00313FD0's file: the rows 0x310490–0x313FD0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
