@@ -213,6 +213,12 @@ Needs: 213, 214 and 216 ticked. The sitting's last batch.
    own**, the file map's row 0x268030–0x2691D0 (4 of 5 match; func_00268A00,
    63.5%, parked). Neither unit has data of its own — no data columns in
    `config/units.csv`.
+   With tu_00268030's promotion: `func_001AFF60`'s shared prototype in
+   `include/cmnparts.h` gets the definition's parameter order (the steps are in
+   `docs/notes/batch211.md` — batch 211 left it because the new order breaks the
+   parked `func_00268A00.c`, which moves with this promotion: update that parked
+   file's calls, then `tools/harness_all.py` and `tools/check_parked.sh` must show
+   every score the same).
 2. Study 216's three fix files for **tu_002C2160** (`docs/notes/batch216.md`, the
    apply order is there: func_002C69E0 first, then func_002C7350, then the asm
    func_002C5FC0 0x8E0 written from scratch): `tools/apply_variant.py` (guide
