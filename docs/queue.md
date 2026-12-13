@@ -28,6 +28,9 @@ after 213 (needs 214 and 216). A from-scratch report always ends
 rounds or batches for the sitting, write it here at the start (8 batches = 209–216;
 12 batches = write two more pairs from the backlog as the harness reports come in,
 `docs/playbook.md` §3).
+**This sitting (the user, 2026-12-13, the same chat after the stop): "continue for 2
+more checkpoints." — batches 209–216 (two rounds of 4); after the last one the main
+session stops by itself with the full handoff.**
 Next free batch number: **217**.
 
 ---
