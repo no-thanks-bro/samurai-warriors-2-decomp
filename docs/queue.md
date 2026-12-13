@@ -317,29 +317,28 @@ Commit: `tools/commit_batch.sh build 205 "<what>" staging/tu_001FEBA0.c staging/
 (add the `staging/nonmatching/<Unit>` directories that exist) — commit after each
 promotion that builds.
 
-### [ ] 207 | real build | promote Bullet.c, tu_001C3350 and tu_0016B6D0, then large functions
+### [ ] 207 | real build | fix files of study 208, then the large functions left
 
-Needs: 205 and 208 ticked. The sitting's last batch.
+Needs: 205 and 208 ticked. The sitting's last batch — no harness agent runs beside
+you.
 
-1. Promote `staging/Bullet.c`, `staging/tu_001C3350.c` and `staging/tu_0016B6D0.c`
-   (batch 208) with `tools/promote.py` (guide §2), following the promotion lists
-   and the "Unit boundary" sections of `docs/notes/batch208.md`. The main session
-   writes its boundary decisions under this item; without such a line each staging
-   file is a unit of its own with the file map's rows (Bullet.c 0x1B4A30–0x1B5390
-   with `.rodata` 0x377D40–0x377D50; tu_001C3350 0x1C3350–0x1C40D0; tu_0016B6D0
-   0x16B6D0–0x16B970). A row that joins a unit already in the build (tu_0016B6D0 →
-   tu_0016B1C0.c, tu_001C3350 → tu_001BF8E0.c) is a row change alone first (sha1
-   OK, the same progress number), then the C. Prototype conflicts
-   (`func_001B4EF0`, `func_001B3A30` / `func_001B4B40`) by the usual rule
-   (`tools/harness_all.py` + `tools/check_parked.sh`); `staging/nonmatching/<Unit>/`
-   moves to `nonmatching/`; idioms into guide §6; `tools/static_scan.py` /
-   `tools/make_static.py` for each new unit.
-2. As budget allows: what items 201 / 203 / 205 left of their large-function lists
-   (their notes' "What remains"), smallest first, three or four.
+1. If `staging/fixes/` holds fix files of study 208 (`docs/notes/batch208.md`):
+   apply each to its `src/` unit (`tools/apply_variant.py`, guide §2; the notes' "For
+   the next review" says in which order), one build per unit, the parked file of
+   each function that now matches is removed; a fix that does not hold in the real
+   build stays parked with one line in its header. Copy the study's rule into
+   guide §6 if the study agent could not.
+2. Large functions as templates, a twin search in `src/` before each, smallest
+   first, as far as the budget goes: what items 201 / 203 / 205 left of their lists
+   (their notes' "What remains") — look at `tools/funcasm.py --unit <unit>` first.
+   The still-asm camera functions of tu_00329680 / tu_0027C110 with the tail
+   `if (x < 0x50) D_005C1570[0] = x;` + the k-first cell block (0x32AD30,
+   0x32E8C0, 0x330AD0, 0x27DF30) take Rule 1 of `docs/notes/batch200.md` from the
+   start.
 
-Commit: `tools/commit_batch.sh build 207 "<what>" staging/Bullet.c staging/tu_001C3350.c staging/tu_0016B6D0.c`
-(add the `staging/nonmatching/<Unit>` directories that exist) — commit after each
-promotion that builds.
+Notes → `docs/notes/batch207.md`.
+Commit: `tools/commit_batch.sh build 207 "<what>"` (add the `staging/fixes/…` files
+you applied) — commit after every two or three matched functions.
 
 ---
 
@@ -588,9 +587,57 @@ Commit: `tools/commit_batch.sh staging 206 "<what>" staging/tu_00260250.c`
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 208 | harness-only | three small units from scratch: Bullet.c, tu_001C3350, tu_0016B6D0 (staging)
+### [ ] 208 | harness-only | study: a reload the original keeps where MWCC forwards the value (second reread study)
+
+Needs nothing. A study as `docs/agent_brief.md` describes: scratch in
+`scratch_reload2/`, about 25 harness runs, **copy the member files to the scratch
+directory first** (the real-build agent may work in the same units), results as fix
+files.
+
+The class came up three times in batches 193–200: the original reads a global
+again after a store (or after a loop) where MWCC here reuses the value it has.
+Read first: guide §6 "Re-reads: when MWCC loads a value again (the reload model)"
+and `docs/notes/reread_study.md` (batch 42: the first study, five matches), then
+the three new levers — `docs/notes/batch200.md` Rule 2 (a load kept below a store:
+read it through the block the store goes into), `docs/notes/batch195.md` ("a
+global read both `%lo`-folded and as base + offset in one function = the owner's
+struct global"; func_00327840) and `docs/notes/batch193.md` (func_001BB4A0 matched
+only with a `*(volatile u8 *)D_004E5BD8` second read — the plain spelling is not
+known). Members (parked files under `nonmatching/`):
+
+- tu_00327170 func_003271F0 (90.2%): D_0039C7D1 is read again for the remainder
+  guard of an unrolled first loop; eleven spellings, the loops as an inline, a cast
+  view, the pragma sweep and a file-scope definition did not give it; untried: a
+  volatile view of the guard read, the struct-global form of func_00327840.
+- tu_001F6F20 func_001F8580 (95.2%): x and z are reloaded after the `> 0` tests.
+- tu_00236970 func_002374F0 (96.9%): k is reloaded from its stack home in the
+  third loop's else arm.
+- tu_001E2F60 func_001E8BE0 (93.9%): here it is the other way round — ours reloads
+  the side index D_0039C5C0 at the second loop's head, the original does not.
+- The matched func_001BB4A0 (`src/tu_001B5390.c`): find the plain spelling that
+  gives its second read without `volatile` (a miniature question; if found, replace
+  the volatile view in a fix file).
+
+Work on miniatures first: a store into a block then a read of a neighbouring
+member — which combinations of (struct global / cast view / pointer local / inline
+parameter) for the store and for the read make MWCC forget the value; the same
+with a loop between them and with an unrolled loop's remainder guard. One variable
+at a time. **Scan step**: grep the parked headers under `nonmatching/` for "reload",
+"re-read", "reads … again", "forwards" and try the rule on up to four further
+members (candidates seen: StatePostBattle func_0022DAF0, MovieTelop func_001F1960,
+tu_00236970 func_00238780).
+
+Notes → `docs/notes/batch208.md` (the rule, or what was ruled out; the members'
+results; the scan list).
+Commit: `tools/commit_batch.sh study 208 "<what>" staging/fixes/<Unit>__func_XXXXXXXX.c …`
+(one fix file per function that reaches MATCH in the harness; none if none does).
+
+### [ ] 210 | harness-only | three small units from scratch: Bullet.c, tu_001C3350, tu_0016B6D0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
+Not part of the sitting 201–208: for the sitting after it, or when a harness slot is
+free and the user asked for more than 8 batches (its promotion item is not written
+yet — next free number 209).
 
 Three small asm units next to units that are C, three staging files, one batch:
 
@@ -621,9 +668,9 @@ Check both ends of each row as the brief's §5 says and report (`NEEDS FABLE: ye
 boundary`). Run `tools/loop_guards.py --unit <unit>` for each first. Every function
 you park gets one `tools/pragma_variants.py` run first.
 
-Notes → `docs/notes/batch208.md` with one promotion list and one "Unit boundary"
+Notes → `docs/notes/batch210.md` with one promotion list and one "Unit boundary"
 section per staging file.
-Commit: `tools/commit_batch.sh staging 208 "<what>" staging/Bullet.c staging/tu_001C3350.c staging/tu_0016B6D0.c`
+Commit: `tools/commit_batch.sh staging 210 "<what>" staging/Bullet.c staging/tu_001C3350.c staging/tu_0016B6D0.c`
 (leave out a file you did not write; add the `staging/nonmatching/<Unit>` directories
 that exist).
 
