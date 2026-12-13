@@ -159,8 +159,7 @@ start,end,section,compiler,name,confidence,evidence
 0x001B2E80,0x001B4A30,.text,mwcc,tu_001B2E80,low,start: gap between two bonded units; end: low; 6 funcs
 0x001B4A30,0x001B5390,.text,mwcc,Bullet.c,low,start: next to functions with no bonding evidence; end: low; 8 funcs; __FILE__ Bullet.c
 0x001B5390,0x001BF8E0,.text,mwcc,tu_001B5390,low,start: next to functions with no bonding evidence; end: medium; 44 funcs
-0x001BF8E0,0x001C3350,.text,mwcc,tu_001BF8E0,medium,start: gap between two bonded units; end: medium; 20 funcs
-0x001C3350,0x001C40D0,.text,mwcc,tu_001C3350,medium,start: gap between two bonded units; end: medium; 4 funcs
+0x001BF8E0,0x001C40D0,.text,mwcc,tu_001BF8E0,medium,"start: gap between two bonded units; end: medium (ModelManager.c); joined by hand in batch 211: the row tu_001C3350 (4 funcs) is its tail - its functions save / load / set up / free this unit's pool, reach D_004FC4AC from the base of D_004E5BE0 and call func_001BFC90 / func_001C1470 / func_001C3260 (docs/notes/batch210.md section Unit boundary - tu_001C3350); 24 funcs"
 0x001C40D0,0x001C5DE0,.text,mwcc,ModelManager.c,low,start: gap between two bonded units; end: low; 37 funcs; __FILE__ ModelManager.c
 0x001C5DE0,0x001C5F00,.text,mwcc,tu_001C5DE0,low,start: next to functions with no bonding evidence; end: low; 9 funcs
 0x001C5F00,0x001C6780,.text,mwcc,StateDemo.c,low,start: next to functions with no bonding evidence; end: high; 11 funcs; __FILE__ StateDemo.c
@@ -751,8 +750,7 @@ start,end,section,compiler,name,confidence,evidence
 0x004E02AA,0x004E2FE0,.bss,mwcc,tu_001A1EB0,low,56 unit-private items in monotone chain
 0x004E2FE0,0x004E3090,.bss,mwcc,cmnparts.c,medium,"52 unit-private items in monotone chain; end moved from 0x4E3390 to 0x4E3090 in batch 191 (cmnparts.c's work block ends at 0x4E3090, D_004E3090 is tu_001B5390's: docs/notes/batch192.md section Unit boundary - tu_001B5390)"
 0x004E3090,0x004E5BE0,.bss,mwcc,tu_001B5390,low,"the window block D_004E3090 (0x4E3090-0x4E5BCC), D_004E5BCC, D_004E5BD0, D_004E5BD8; was 0x4E3390-0x4FC4B4 until batch 191 (docs/notes/batch192.md section Unit boundary - tu_001B5390)"
-0x004E5BE0,0x004FC4B4,.bss,mwcc,tu_001BF8E0,medium,"the unit block D_004E5BE0 (types.h Big4E5BE0): tu_001BF8E0's (docs/notes/batch198.md Unit boundary; renamed from unknown_004E5BE0 in batch 197); D_004FC4AC / D_004FC4B0 undecided, split kept at 0x4FC4B4"
-0x004FC4B4,0x004FC500,.bss,mwcc,tu_001C3350,medium,7 unit-private items in monotone chain
+0x004E5BE0,0x004FC500,.bss,mwcc,tu_001BF8E0,medium,"the unit block D_004E5BE0 (types.h Big4E5BE0) with its tail D_004FC4AC .. D_004FC4F0: tu_001BF8E0's (docs/notes/batch198.md Unit boundary; renamed from unknown_004E5BE0 in batch 197); batch 211: the row tu_001C3350 0x4FC4B4-0x4FC500 joined (the tail is reached from the block's base: docs/notes/batch210.md)"
 0x004FC500,0x00524CA0,.bss,mwcc,ModelManager.c,medium,14 unit-private items in monotone chain
 0x00524CA0,0x00581C70,.bss,mwcc,effect.c,medium,56 unit-private items in monotone chain
 0x00581C70,0x00581C80,.bss,mwcc,StateBattle.c,low,7 unit-private items in monotone chain

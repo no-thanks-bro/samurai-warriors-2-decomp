@@ -1,7 +1,9 @@
 /* tu_001BF8E0: written from scratch (staging file of batch 198). The file map's row
-   0x1BF8E0-0x1C3350 (20 functions); .rodata 0x377DD0-0x377DF0 (the jump table of
-   func_001C0930, C since batch 201: the units.csv rodata column); boundary:
-   docs/notes/batch198.md, "Unit boundary".
+   0x1BF8E0-0x1C40D0 (24 functions; the old row tu_001C3350 0x1C3350-0x1C40D0 joined in
+   batch 211, its four functions written in staging by batch 210); .rodata
+   0x377DD0-0x377DF0 (the jump table of func_001C0930, C since batch 201: the units.csv
+   rodata column); boundary: docs/notes/batch198.md, "Unit boundary", and
+   docs/notes/batch210.md, "Unit boundary: tu_001C3350".
 
    The battle's unit / entry pool: the 0x184 unit slots D_004E5BE0.unit (types.h Unit88, here
    T1BFU), the 0x70 groups D_004E5BE0.grp (Rec6C) and the battle entries D_004E5BE0.e (types.h
@@ -1209,3 +1211,11 @@ void func_001C32E0(void) {
         func_001905B0();
     }
 }
+
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C3350);
+
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C39D0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C3D80);
+
+INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C3DB0);

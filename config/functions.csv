@@ -2533,10 +2533,10 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x001C3260,0x70,mwcc,tu_001BF8E0,func_001C3260,,JA,score g0/m1
 0x001C32D0,0x10,mwcc,tu_001BF8E0,func_001C32D0,,AC,score g0/m0 +zone
 0x001C32E0,0x70,mwcc,tu_001BF8E0,func_001C32E0,,JR,score g0/m0 +zone
-0x001C3350,0x680,mwcc,tu_001C3350,func_001C3350,,JA,score g0/m3
-0x001C39D0,0x3B0,mwcc,tu_001C3350,func_001C39D0,,DR,score g0/m2
-0x001C3D80,0x30,mwcc,tu_001C3350,func_001C3D80,,JA,score g0/m1
-0x001C3DB0,0x320,mwcc,tu_001C3350,func_001C3DB0,,JA,score g0/m0 +zone
+0x001C3350,0x680,mwcc,tu_001BF8E0,func_001C3350,,JA,score g0/m3
+0x001C39D0,0x3B0,mwcc,tu_001BF8E0,func_001C39D0,,DR,score g0/m2
+0x001C3D80,0x30,mwcc,tu_001BF8E0,func_001C3D80,,JA,score g0/m1
+0x001C3DB0,0x320,mwcc,tu_001BF8E0,func_001C3DB0,,JA,score g0/m0 +zone
 0x001C40D0,0x110,mwcc,ModelManager.c,func_001C40D0,,JA,score g0/m0 +zone
 0x001C41E0,0x40,mwcc,ModelManager.c,func_001C41E0,,JA,score g0/m1
 0x001C4220,0x80,mwcc,ModelManager.c,func_001C4220,,JA,score g0/m0 +zone

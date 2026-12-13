@@ -86,7 +86,7 @@ Notes → `docs/notes/batch209.md`.
 Commit: `tools/commit_batch.sh build 209 "<what>"` — commit after every two or three
 matched functions, so nothing is lost if the batch is cut off.
 
-### [ ] 211 | real build | tu_001C3350 joins tu_001BF8E0; promote tu_0016B6D0 and tu_0016B970
+### [x] 211 | real build | tu_001C3350 joins tu_001BF8E0; promote tu_0016B6D0 and tu_0016B970
 
 Needs: 209 and 210 ticked.
 
