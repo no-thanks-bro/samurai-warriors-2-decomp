@@ -13,21 +13,13 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 207 (2026-12-13; own verify PASS at 56.844%, 3507
-functions, 120 C units; batches 201–208 are in `git log`). **Stopped there — the
-sitting's 8 batches (two rounds, as the user asked) are done, nothing is running,
-nothing waits in staging.** The standing interval is 4 batches. First when the user
-says "continue": launch 209 (real build), 210 and 212 (harness, different staging
-files) together; 214 when 210 or 212 has reported, 216 (a study) when the other has;
-run the first checkpoint's own `tools/verify.sh` as soon as 209 has reported (no
-real-build agent runs then), then launch 211 (needs 209 and 210); the checkpoint's
-report when four batches have reported; 213 when 211 and 212 have reported; 215
-after 213 (needs 214 and 216). A from-scratch report always ends
-`NEEDS FABLE: yes — boundary`: write the decision under the promotion item
-(`--only docs/queue.md` commit) before launching it. If the user names a number of
-rounds or batches for the sitting, write it here at the start (8 batches = 209–216;
-12 batches = write two more pairs from the backlog as the harness reports come in,
-`docs/playbook.md` §3).
+Last checkpoint: when batches 209 / 210 / 212 / 216 had reported (2026-12-13; own
+verify PASS at 57.239%, 3511 functions, 120 C units; the four waiting staging files
+pass). A PC crash cut 209 / 214 / 216 off once; all three were resumed. Left of the
+sitting: 214 (harness, running), then 211 → 213 → 215 one after the other (real
+build). A new chat that finds this state: `git status` first (playbook §1 step 2),
+then launch the first of them that is not ticked; when 215 has reported, do the
+checkpoint and the full handoff and stop.
 **This sitting (the user, 2026-12-13, the same chat after the stop): "continue for 2
 more checkpoints." — batches 209–216 (two rounds of 4); after the last one the main
 session stops by itself with the full handoff.**
@@ -126,9 +118,18 @@ units) stay as they are.
    0x16B6D0–0x16B970 and 0x16B970–0x16BB80 (tu_0016B6D0 does not join
    tu_0016B1C0: the hint is weak and no function needs it). Idioms into guide §6;
    static linkage for each new unit.
-3. Large functions as templates, a twin search in `src/` before each, `//%%perm`
-   parts from the first draft (three or four, not more): what item 209 left of
-   its step 3 list (`docs/notes/batch209.md`, "What remains").
+3. What batch 209 left (`docs/notes/batch209.md`), in this order: (a)
+   **tu_00329680 func_0032B650** (parked 99.9%, 1 bad instruction; its header
+   names the next try) — cap 5 runs; (b) the chore of item 209 step 4:
+   `func_001AFF60`'s shared prototype in `include/cmnparts.h` gets the
+   definition's parameter order (the two f32 scales after alpha) if
+   `tools/harness_all.py` and `tools/check_parked.sh` show nothing worse,
+   otherwise it stays and the notes say so; (c)
+   `nonmatching/tu_00327170/func_003283A0.c` fell from 94.4% to 93.3% (probably
+   batch 207's T327Sb struct for the unit's `.sbss` bytes): bring its prelude in
+   line with the unit's types so the score is back — no new attempt. **Not
+   tu_002C2160** in this item (study 216's fix files change that unit in item
+   215), not tu_00313FD0 (item 213).
 
 Notes → `docs/notes/batch211.md`.
 Commit: `tools/commit_batch.sh build 211 "<what>" staging/tu_001C3350.c staging/tu_0016B6D0.c staging/tu_0016B970.c`
@@ -202,15 +203,31 @@ Needs: 213, 214 and 216 ticked. The sitting's last batch.
    is the judge. Data ranges only where `tools/rodata_range.py <unit>` says every
    user is C; `.bss` stays extern; `staging/nonmatching/<Unit>/` moves to
    `nonmatching/`; idioms into guide §6; static linkage for each new unit.
-2. If `staging/fixes/` holds fix files of study 216 (`docs/notes/batch216.md`):
-   apply each to its `src/` unit (`tools/apply_variant.py`, guide §2; the order is
-   in the notes), one build per unit; the parked file of each function that now
-   matches is removed; a fix that does not hold in the real build stays parked
-   with one line in its header. Copy the study's rule into guide §6.
-3. As budget allows: what items 209 / 211 / 213 left of their lists.
+2. Study 216's three fix files for **tu_002C2160** (`docs/notes/batch216.md`, the
+   apply order is there: func_002C69E0 first, then func_002C7350, then the asm
+   func_002C5FC0 0x8E0 written from scratch): `tools/apply_variant.py` (guide
+   §2), one build after each. The unit's `.rodata` range in `config/units.csv`
+   must grow past its end for the jump tables jtbl_0038E930 / jtbl_0038E950
+   (`tools/rodata_range.py tu_002C2160`; the sha1 gate is the judge). Decision
+   (main session): the study's two forms are accepted — the number-position
+   `.rodata` tables as `extern const` (Rule 1), and the volatile read of the image
+   id inside the argument list (Rule 2: no plain spelling found; accepted like
+   func_001F8580's volatile parameter, noted in each function's comment). The
+   parked files of the functions that now match are removed; a fix that does not
+   hold in the real build stays parked with one line in its header. Copy the two
+   rules into guide §6.
+3. The study's lead: `extern const` on D_0038E800 lifts the parked twins
+   func_002C44C0 / func_002C4840 from 94.6% to 97.3% — make the declaration
+   `const` in the unit (if no matched function gets worse), update the two parked
+   files, one template run each on what is left (cap 4 runs each).
+4. As budget allows, large functions of tu_002C2160 as templates, with the
+   unit's `.rodata` tables `const` from the start and `//%%perm` parts:
+   func_002C5390 0xAC0, func_002C8EA0 0xD90; then the parked func_002CBBD0
+   (94.9%, the store order of the lerp set-ups — one `//%%perm` sweep, the study
+   did not reach it).
 
 Notes → `docs/notes/batch215.md`.
-Commit: `tools/commit_batch.sh build 215 "<what>" staging/tu_001AD1A0.c staging/tu_00268030.c`
+Commit: `tools/commit_batch.sh build 215 "<what>" staging/tu_001AD1A0.c staging/tu_00268030.c staging/fixes/tu_002C2160__func_002C69E0.c staging/fixes/tu_002C2160__func_002C7350.c staging/fixes/tu_002C2160__func_002C5FC0.c`
 (the staging files and fix files that exist) — commit after each promotion that
 builds.
 
