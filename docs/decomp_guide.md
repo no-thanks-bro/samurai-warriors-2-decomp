@@ -5482,6 +5482,31 @@ docs/notes/batch188.md)**
   declaration breaks two of the three units, so each keeps its own (a u8 `c` of
   func_002C2810 in StatePostBattle.c gave the same code as int: that one is shared,
   `include/tu_002C2160.h`).
+- *Its large functions (batch 189, step 2: nine matched, one parked)*:
+  - *A u64 local passed on is loaded with `ld`* only when the callee's parameter is `u64`
+    (func_002C3610: with `void *` / `int` parameters the original's `ld` becomes `lw`).
+  - *The value form of `||` / `&&` needs a first operand that is a variable*: `done = f() ? 0 :
+    1; W.f38C = done || W.f38C;` (in one expression the `||` is branchy); `x ? 0 : 1` is
+    `sltu; xori`. `sel = (i == row) && (g == 3)` came out only as `sel = i == row; if (sel) sel =
+    g == 3;`, and MWCC pads that statement's join label (two nops: func_002C7B50 parked 97.3%;
+    labels inside an expression are not padded).
+  - *A loop-exit block reads the table again by index*: `for (...) if (b < T[i]) { if (a >= T[i])
+    f = 1; break; }` - the block after the inner test leaves the loop, so it is not strength-
+    reduced (func_002CD120); a test that continues the loop uses the induction pointer.
+  - *A value loaded before a `?:` argument* is a local assigned in front of the call (`m = M[k];
+    f(out, c ? A : B, buf, m)`: the original's `lw` comes before the test).
+  - *Declaration order sets registers and spill slots*: a later declaration gets the lower saved
+    register and the lower stack slot (func_002CA5A0: 95.7% -> MATCH by the order alone).
+  - *A sum hoisted out of a loop is a statement*: the original's `(y + dy) + j * dy` with y + dy
+    in a saved register is `y = R.y + R.dy;` in front of the loop; written in the call MWCC
+    factors it to `(j + 1) * dy` (func_002CAA70).
+  - *Pointer re-reads after packet stores*: `g[0][k] = ...` re-reads g[0] from the stack after
+    each 64-bit store; a local `pk = g[1]` does not (func_002CD5D0 does both).
+  - *A cast view keeps a member offset in the load*: `((GameChara *)&D_004E235C)[p].f28` is
+    `lbu 0x28(base + p * 0xEC)`; `D_004E235C[p].f28` on an array declaration folds 0x28 into
+    `%lo`.
+  - *Interpolator set-ups* (func_002C8410 / 0x2C8960, 0x550 bytes of stores) matched at once
+    with the unit's `t2c_at` / `t2c_to` inlines in record order, the flags first.
 
 ## 7. VU0 functions: `include/vu0.h`
 

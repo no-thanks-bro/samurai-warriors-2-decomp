@@ -47,6 +47,12 @@ signature of func_002D2660 / func_002D2AC0, tu_002ED2E0.c the one of func_003126
 | func_002C2FA0 | 0x420 | 2 | MATCH |
 | func_002CD120 | 0x4B0 | 2 | MATCH |
 | func_002CA5A0 | 0x4D0 | 2 | MATCH |
+| func_002C8960 | 0x540 | 1 | MATCH |
+| func_002C8410 | 0x550 | 1 | MATCH (static) |
+| func_002CAA70 | 0x560 | 2 | MATCH |
+| func_002CD5D0 | 0x5B0 | 2 | MATCH |
+| func_002C3E80 | 0x5E0 | 1 | MATCH (static) |
+| func_002C2160 | 0x6B0 | - | not tried (see below) |
 
 - **func_002C7B50** (the item page): taken first as the queue said; parked at 97.3% in
   `nonmatching/tu_002C2160/func_002C7B50.c` (its header lists every spelling tried). The only
@@ -71,7 +77,42 @@ signature of func_002D2660 / func_002D2AC0, tu_002ED2E0.c the one of func_003126
   then the declaration order alone: `u8 v` first, yo1 before xo1, yo2 before xo2 (registers fp /
   s6 and the stack slots of the spilled v / xo2 / yo2). func_0030C040 takes nine ints (t3 and the
   stack word both 0x14).
+- (part 1 committed as 4587e2c at 50.343%.)
+- **func_002C8960 / func_002C8410** (two set-ups of the interpolators 4-15 + flags, 0x540 /
+  0x550 bytes of constant stores): the unit's `t2c_at` / `t2c_to` inlines in record order with
+  the flags first matched at the first run (flags after the records: 85.1% / 97.6%).
+- **func_002CAA70**: func_002CA5A0's twin for the rows 8-11 of D_0036CF10 (its fourth word is a
+  dy, so the type's `pad` became `dy`). 82.6% at first: MWCC made `R.y + R.dy + j * R.dy` into
+  `(j + 1) * dy` and needed one register less (r1 not spilled); `y = R.y + R.dy;` in front of
+  the last loop matched.
+- **func_002CD5D0** (the rank page): twin of tu_002BBF00.c's func_002C0190. The snapshot level
+  as a cast view `((GameChara *)&D_004E235C)[p].f28` (keeps lbu 0x28), na declared before ch,
+  and the second sprite filled through a local `pk = g[1]` (the original re-reads g[0] after
+  each store but not g[1]).
+- **func_002C3E80** (the W.f358 / W.f381 frame sequence, 0x5E0): matched at the first run;
+  `h = W.f381 / 4` (`>> 2` leaves one instruction different). Includes `SeManager.h` and
+  `BriefingCmnParts.h` now.
+- New declarations in the unit: T2C2Ctr (D_0036CF10's 16-byte rows), T2C2Tbl1550, the .rodata
+  limit tables D_0038E520-0x38E5A0 and the strings D_0038E978 / D_0038E980 as externs (other
+  ranges: the unit's C .rodata stays 0x38E8A0-0x38E900), D_004E235C as `GameChara[]`,
+  D_004E3070, D_0036CE90, D_0036D030 / D_0036D04C, prototypes of func_0030C040 (nine ints),
+  func_002D2660 / 0x2D2890 / 0x2D2AC0, func_00318C70, func_002C9DE0 / 0x2CAFD0 / 0x2CC9B0.
+- `tools/static_scan.py` after each step: func_002C3610, 0x2CD120, 0x2C8410, 0x2C3E80 made
+  static (each only called by asm of the unit). Unit 44/44 + data OK, parked files 5 OK, sha1 OK.
+- **func_002C2160 (0x6B0) not tried**: its jump table jtbl_0038E860 lies in front of the unit's
+  C .rodata range (0x38E860-0x38E8A0, with D_0038E898 "%d" of func_002C3610 at the end). Making
+  it C means starting the range at 0x38E860 and getting the "%d" literal or extern placed after
+  the table - a range decision, left for a later item.
 
 ## For the next review
 
-- (filled at the end)
+- tu_002C2160 is now 44 of 59 functions in C (35 at promotion + 9 large ones); 5 parked
+  (func_002C2AA0 96.1%, 0x2C44C0 / 0x2C4840 94.6%, 0x2C4DA0 85.1%, 0x2C7B50 97.3%).
+- Left in the unit: func_002C2160 (0x6B0, jump table before the range, see above) and the nine
+  above 0x700 (queue: "for later"). Twins help here: func_002CAFD0 (still asm) is the third of
+  the func_002CA5A0 / 0x2CAA70 family; func_002CC9B0 is called by func_002CD5D0.
+- Lesson for the agents: the big set-up functions that look like scheduling traps
+  (straight-line constant stores) matched at once when written with the unit's existing
+  inlines in record order - try that before reading the store order.
+- func_002C2FA0's `e` is `int` here; StatePostBattle.c declares it `u32` (its caller still
+  matches, so both stay).

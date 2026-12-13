@@ -14,6 +14,8 @@
                                func_00105980 / 0x105A20 / 0x107040, D_004E3078 */
 #include "cmnparts.h"       /* CpBuf, func_001B1890 / 0x1B15B0 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
+#include "BriefingCmnParts.h" /* func_0031DD70 */
+#include "SeManager.h"      /* func_00244890 */
 #include "tu_002C2160.h"    /* this unit's functions other units call (batch 189) */
 
 /* ---- types ---- */
@@ -186,6 +188,13 @@ typedef struct {
     u8 pad0[0x1B98];
     struct { u8 b[8]; } r[1];   /* 0x1B98 */
 } T2C2Tbl1B98;
+/* the character rows of D_00378680 at +0x1550 (32 bytes; byte 1 = the rank page's kind) */
+typedef struct {
+    u8 pad0[0x1550];
+    struct {
+        u8 b[0x20];
+    } r[1];         /* 0x1550 */
+} T2C2Tbl1550;
 
 /* an item record (0x13 bytes; StatePostBattle.c SpoItem, ScenePreBattle.c PbItem): eight
    (kind, value) slots, kind < 10 = used */
@@ -217,7 +226,7 @@ typedef struct {
     int x;
     int y;
     int dx;
-    int pad;
+    int dy;         /* (row 9: the step down) */
 } T2C2Ctr;
 
 /* ---- data ---- */
@@ -248,8 +257,14 @@ extern u8 D_0038E560[];         /* 4 */
 extern u8 D_0038E568[];         /* 2 */
 extern char D_0038E978[];       /* .rodata "%s%s\n" (after the unit's C range 0x38E900) */
 extern char D_0038E980[];       /* .rodata "%s%s" */
-extern T2C2Ctr D_0036CF10[];    /* .data the counter rows of func_002CA5A0 (two sets of four) */
+extern T2C2Ctr D_0036CF10[];    /* .data the counter rows (0-7 func_002CA5A0, 8-11 func_002CAA70) */
 extern u64 D_004E3070[];        /* .bss texture pack handle (MiniMap.c) */
+extern int D_0036CE90[][4][2];  /* .data positions, 4 per page kind (func_002CD5D0; tu_002BBF00.c D_0036CBC0) */
+extern u8 D_0038E520[];         /* .rodata u8[7] tables by level / 3 (func_002CD5D0) */
+extern u8 D_0038E527[];
+extern u8 D_0038E52E[];
+/* the two players' characters before the battle (StatePostBattle.c SpoSnap, tu_002BBF00.c TbSnap) */
+extern GameChara D_004E235C[];
 
 /* ---- other units ---- */
 
@@ -291,12 +306,16 @@ void func_001AE8F0(int x, int y, int z, int a, int b, int c, int d, int e, int f
 void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page draws, asm */
 
 /* ---- this unit, defined later or still asm ---- */
 
 void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
 void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
 void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
+int func_002CC9B0(void *a, int b);
+void func_002CAFD0(int k, u8 r0, u8 r1, int p);
 static void func_002C4460(void);
 static void func_002C3CA0(void);
 
@@ -588,7 +607,110 @@ static void func_002C3CA0(void)
     t2c_to(&W.lerp[3], 0xAA, 0x118, 0x48, 0x48, 0, 0x20);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C3E80);
+/* the drawing of the W.f358 sequence (batch 189; only the asm func_002C5390 calls it), f358 1:
+   W.f381 counts the frames; a clear and image h + 0x5E (h = the count / 4, before the step)
+   until 0xC, the interpolators 2 / 3 (image c + 2) and 0 / 1 (image 0x5A) from 8 on, at 0x2C
+   W.f358 = 2 and image c + 2 at lerp[2]'s target (also every frame afterwards); the sounds
+   0x237 (first frame) and 0x220 (frame 7) */
+//@ func_002C3E80 0x2c3e80
+static void func_002C3E80(CpBuf *pk, int k, u8 c)
+{
+    s16 r[4];
+    u8 al;
+    u64 *g;
+    int h;
+    int i;
+    h = W.f381 / 4;
+    if (W.f358 == 0) {
+        return;
+    }
+    if (W.f358 == 1) {
+        W.f381++;
+        if (W.f381 < 8) {
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, h + 0x5E, 0x40, 0xC4, 0, 0x110, 0xA0, 0x80, k, 0);
+        } else if (W.f381 < 0xC) {
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, h + 0x5E, 0x40, 0xC4, 0, 0x110, 0xA0, 0x80, k, 0);
+            func_001B4EF0(&W.lerp[2], r, &al, 0, 1.0f);
+            func_002C3A90(pk, c + 2, r, al, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_002C3A90(pk, 0x5A, W.lerp[0].cur, W.lerp[0].a0, 0, k);
+        } else if (W.f381 < 0x18) {
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B1890(pk, h + 0x5E, 0x40, 0xC4, 0, 0x110, 0xA0, 0x80, k, 0);
+            i = c + 2;
+            func_002C3A90(pk, i, W.lerp[2].cur, W.lerp[2].a1, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B4EF0(&W.lerp[3], r, &al, 0, 1.0f);
+            func_002C3A90(pk, i, r, al, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B4EF0(&W.lerp[0], r, &al, 0, 1.0f);
+            func_002C3A90(pk, 0x5A, r, al, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B4EF0(&W.lerp[1], r, &al, 0, 1.0f);
+            func_002C3A90(pk, 0x5A, r, al, 0, k);
+        } else if (W.f381 < 0x2C) {
+            i = c + 2;
+            func_002C3A90(pk, i, W.lerp[2].cur, W.lerp[2].a0, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B4EF0(&W.lerp[3], r, &al, 0, 1.0f);
+            func_002C3A90(pk, i, r, al, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B4EF0(&W.lerp[0], r, &al, 0, 1.0f);
+            func_002C3A90(pk, 0x5A, r, al, 0, k);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_001B4EF0(&W.lerp[1], r, &al, 0, 1.0f);
+            func_002C3A90(pk, 0x5A, r, al, 0, k);
+        }
+        if (W.f381 == 0x2C) {
+            W.f358 = 2;
+            func_002C3A90(pk, c + 2, W.lerp[2].tgt, W.lerp[2].a1, 0, k);
+        }
+    } else if (W.f358 >= 2) {
+        func_002C3A90(pk, c + 2, W.lerp[2].tgt, W.lerp[2].a1, 0, k);
+    }
+    if (W.f381 < 2) {
+        func_00244890(0x237, 0, 0x2CDC, 0x2CDC, 0x1000);
+    }
+    if (W.f381 == 7) {
+        func_00244890(0x220, 0, 0x2CDC, 0x2CDC, 0x1000);
+    }
+    g = func_001051D0();
+    g[2] = 0x44 | ((u64)0x80 << 32);
+    g[3] = 0x43;
+    func_00105310(g, k);
+}
 
 //@ func_002C4460 0x2C4460
 static void func_002C4460(void)
@@ -919,9 +1041,81 @@ static void func_002C8300(void)
     t2c_to(&W.lerp[16], 0x71, 0x104, 0x130, 0x60, 0x80, 5);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8410);
+/* the other result page's slide-in (batch 189; only the asm func_002C2160 calls it): as
+   func_002C8960 with other positions, f34C / f350 / f354 cleared and W.f38C left alone */
+//@ func_002C8410 0x2c8410
+static void func_002C8410(void)
+{
+    W.f37C = 0;
+    W.f37D = 0;
+    W.f37E = 0;
+    W.f34C = 0;
+    W.f350 = 0;
+    W.f354 = 0;
+    t2c_at(&W.lerp[4], -0x160, 0x5C, 0x160, 0x3A, 0x80);
+    t2c_to(&W.lerp[4], 0x50, 0x5C, 0x160, 0x3A, 0, 0xA);
+    t2c_at(&W.lerp[5], -0x160, 0xDC, 0x160, 0x3A, 0);
+    t2c_to(&W.lerp[5], 0x50, 0xDC, 0x160, 0x3A, 0x80, 0xA);
+    t2c_at(&W.lerp[6], -0x160, 0x9C, 0x160, 0x3A, 0x80);
+    t2c_to(&W.lerp[6], 0x50, 0x9C, 0x160, 0x3A, 0, 0xA);
+    t2c_at(&W.lerp[7], -0x200, 0x85, 0x200, 0x18, 0x20);
+    t2c_to(&W.lerp[7], 0, 0x85, 0x200, 0x18, 0x20, 2);
+    t2c_at(&W.lerp[8], -0x200, 0xED, 0x200, 0x18, 0x20);
+    t2c_to(&W.lerp[8], 0, 0xED, 0x200, 0x18, 0x20, 2);
+    t2c_at(&W.lerp[9], -0x200, 0xB9, 0x200, 0x18, 0x20);
+    t2c_to(&W.lerp[9], 0, 0xB9, 0x200, 0x18, 0x20, 2);
+    t2c_at(&W.lerp[10], 0xCA, 0x72, 0x100, 0x40, 0);
+    t2c_to(&W.lerp[10], 0xCA, 0x72, 0x100, 0x40, 0x80, 0xA);
+    t2c_at(&W.lerp[11], 0xCA, 0xDA, 0x100, 0x40, 0);
+    t2c_to(&W.lerp[11], 0xCA, 0xDA, 0x100, 0x40, 0x80, 0xA);
+    t2c_at(&W.lerp[12], 0xCA, 0xA6, 0x100, 0x40, 0);
+    t2c_to(&W.lerp[12], 0xCA, 0xA6, 0x100, 0x40, 0x80, 0xA);
+    t2c_at(&W.lerp[13], 0xDF, 0x65, 0x130, 0x58, 0);
+    t2c_to(&W.lerp[13], 0x12B, 0x7B, 0x98, 0x2C, 0x80, 5);
+    t2c_at(&W.lerp[14], 0xDF, 0xCD, 0x130, 0x58, 0);
+    t2c_to(&W.lerp[14], 0x12B, 0xE3, 0x98, 0x2C, 0x80, 5);
+    t2c_at(&W.lerp[15], 0xDF, 0x99, 0x130, 0x58, 0);
+    t2c_to(&W.lerp[15], 0x12B, 0xAF, 0x98, 0x2C, 0x80, 5);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8960);
+/* a result page's slide-in (batch 189; StatePostBattle.c calls it): flags f37C-f37E cleared, f34C / f350 / f354 set,
+   the interpolators 4-15 (4-6 slide in from x -0x160, 7-9 from -0x200, 10-12 fade in in place,
+   13-15 move and fade in) */
+//@ func_002C8960 0x2c8960
+void func_002C8960(void)
+{
+    W.f37C = 0;
+    W.f37D = 0;
+    W.f37E = 0;
+    W.f34C = 1;
+    W.f350 = 1;
+    W.f354 = 1;
+    t2c_at(&W.lerp[4], -0x160, 0x5C, 0x160, 0x3A, 0x80);
+    t2c_to(&W.lerp[4], 0x50, 0x5C, 0x160, 0x3A, 0, 0xA);
+    t2c_at(&W.lerp[5], -0x160, 0xDC, 0x160, 0x3A, 0);
+    t2c_to(&W.lerp[5], 0x50, 0xDC, 0x160, 0x3A, 0x80, 0xA);
+    t2c_at(&W.lerp[6], -0x160, 0x9C, 0x160, 0x3A, 0x80);
+    t2c_to(&W.lerp[6], 0x50, 0x9C, 0x160, 0x3A, 0, 0xA);
+    t2c_at(&W.lerp[7], -0x200, 0x98, 0x200, 0x18, 0x20);
+    t2c_to(&W.lerp[7], 0, 0x98, 0x200, 0x18, 0x20, 2);
+    t2c_at(&W.lerp[8], -0x200, 0x118, 0x200, 0x18, 0x20);
+    t2c_to(&W.lerp[8], 0, 0x118, 0x200, 0x18, 0x20, 2);
+    t2c_at(&W.lerp[9], -0x200, 0xD8, 0x200, 0x18, 0x20);
+    t2c_to(&W.lerp[9], 0, 0xD8, 0x200, 0x18, 0x20, 2);
+    t2c_at(&W.lerp[10], 0xD7, 0x88, 0xE6, 0x39, 0);
+    t2c_to(&W.lerp[10], 0xD7, 0x88, 0xE6, 0x39, 0x80, 0xA);
+    t2c_at(&W.lerp[11], 0xD7, 0x108, 0xE6, 0x39, 0);
+    t2c_to(&W.lerp[11], 0xD7, 0x108, 0xE6, 0x39, 0x80, 0xA);
+    t2c_at(&W.lerp[12], 0xD7, 0xC8, 0xE6, 0x39, 0);
+    t2c_to(&W.lerp[12], 0xD7, 0xC8, 0xE6, 0x39, 0x80, 0xA);
+    t2c_at(&W.lerp[13], 0xEB, 0x75, 0x110, 0x4E, 0);
+    t2c_to(&W.lerp[13], 0x12F, 0x88, 0x88, 0x27, 0x80, 5);
+    t2c_at(&W.lerp[14], 0xEB, 0xF5, 0x110, 0x4E, 0);
+    t2c_to(&W.lerp[14], 0x12F, 0x108, 0x88, 0x27, 0x80, 5);
+    t2c_at(&W.lerp[15], 0xEB, 0xB5, 0x110, 0x4E, 0);
+    t2c_to(&W.lerp[15], 0x12F, 0xC8, 0x88, 0x27, 0x80, 5);
+    W.f38C = 1;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C8EA0);
 
@@ -1050,7 +1244,85 @@ void func_002CA5A0(int k, u8 r0, u8 r1, int p)
     func_0030C040(p, 1, x + 0x16, D_0036CF10[idx + 3].y, 0, 0x80, k, 0x14, 0x14);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CAA70);
+/* func_002CA5A0's twin for the other page (batch 189; tu_002BBF00.c and the asm func_002CD5D0
+   call it): the rows 8-11 of D_0036CF10, the limit tables D_0038E570 (7, int) / D_0038E590 (3)
+   / D_0038E5A0 (4 x 2, with the rows' dy). The last loop's y = row.y + row.dy as a statement in
+   front of it (written inside, MWCC makes it (j + 1) * dy and r1 is not spilled) */
+//@ func_002CAA70 0x2caa70
+void func_002CAA70(int k, u8 r0, u8 r1, int p)
+{
+    u8 v;
+    int i;
+    int j;
+    int x;
+    int y;
+    v = func_0030C1B0(&W.b1);
+    for (i = 0; i < 7; i++) {
+        if (r0 >= D_0038E570[i]) {
+            func_002D2660(D_0036CF10[8].x + i * D_0036CF10[8].dx + 0x10, D_0036CF10[8].y + 2, 0x18, 0x10, k, 0x80);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (r0 >= D_0038E590[i]) {
+            func_002D2AC0(D_0036CF10[8].x + i * D_0036CF10[8].dx + 8, D_0036CF10[8].y + 6, 0x20, 0x20, k, 0x80);
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 2; j++) {
+            if (r0 >= D_0038E5A0[i][j]) {
+                func_002D2890(D_0036CF10[9].x + i * D_0036CF10[9].dx + 2,
+                              D_0036CF10[9].y + j * D_0036CF10[9].dy + 8, 0x10, 0x18, k, 0x80);
+            }
+        }
+    }
+    x = D_0036CF10[8].x;
+    y = D_0036CF10[8].y;
+    func_0030C040(p, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 7; i++) {
+        if (r1 >= D_0038E570[i]) {
+            x += D_0036CF10[8].dx;
+            func_0030C040(p, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E570[i]) {
+            x += D_0036CF10[8].dx;
+            func_002C9DE0(p, 7, x, y, k, v);
+        } else {
+            break;
+        }
+    }
+    x = D_0036CF10[9].x;
+    y = D_0036CF10[9].y;
+    func_0030C040(p, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 3; i++) {
+        if (r1 >= D_0038E590[i]) {
+            x += D_0036CF10[9].dx;
+            func_0030C040(p, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E590[i]) {
+            x += D_0036CF10[9].dx;
+            func_002C9DE0(p, 4, x, y, k, v);
+        } else {
+            break;
+        }
+    }
+    y = D_0036CF10[9].y + D_0036CF10[9].dy;
+    for (i = 0; i < 4; i++) {
+        for (j = 0; j < 2; j++) {
+            if (r1 >= D_0038E5A0[i][j]) {
+                func_0030C040(p, 1, D_0036CF10[9].x + i * D_0036CF10[9].dx,
+                              y + j * D_0036CF10[9].dy, 0, 0x80, k, 0x14, 0x14);
+            } else if (r0 >= D_0038E5A0[i][j]) {
+                func_002C9DE0(p, 4, D_0036CF10[9].x + i * D_0036CF10[9].dx,
+                              y + j * D_0036CF10[9].dy, k, v);
+            } else {
+                break;
+            }
+        }
+    }
+    x = D_0036CF10[10].x;
+    func_0030C040(p, 3, x, D_0036CF10[10].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 0, x + 0x16, D_0036CF10[10].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 3, x, D_0036CF10[11].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 1, x + 0x16, D_0036CF10[11].y, 0, 0x80, k, 0x14, 0x14);
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CAFD0);
 
@@ -1203,4 +1475,96 @@ static u8 *func_002CD120(u8 a, u8 b, int mode, u8 *out)
     return out;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CD5D0);
+/* the rank page of player p (batch 189; tu_002BBF00.c func_002C0190's twin): the level / 3
+   (at most 6) before the battle (snapshot D_004E235C) and now, two sprites of texture 0x3F61
+   built in a loop and filled outside it (the second through the local pk: the original re-reads
+   g[0] after each store, not g[1]), the page of the character's kind (func_002CA5A0 / 0x2CAA70 /
+   0x2CAFD0), the four labels, func_00318C70 / 0x31A8D0, then func_002CC9B0(b, 0) and, once
+   (W.f368) while W.f360 == 2, the result line of func_002CD120 passed to func_001B5390 /
+   0x1B6660 (0 or 4 by p). The snapshot level is read through a cast
+   view (D_004E235C[p].f28 folds the 0x28 into the symbol's lo) */
+//@ func_002CD5D0 0x2cd5d0
+void func_002CD5D0(void *a, void *b, int c, int k, int p, void *e)
+{
+    u8 buf[0x100];
+    u64 *g[2];
+    int m;
+    u8 na;
+    int ch;
+    u8 ob;
+    u8 kind;
+    int t;
+    int i;
+    int q;
+    int (*pos)[2];
+    u64 *pk;
+    ch = ((GameState *)&D_004DEAB0)->pl[p].chara;
+    q = ((GameChara *)&D_004E235C)[p].f28 / 3;
+    ob = q > 6 ? 6 : q;
+    q = ((GameState *)&D_004DEAB0)->chara[ch].f28 / 3;
+    na = q > 6 ? 6 : q;
+    for (i = 0; i < 2; i++) {
+        g[i] = func_00105980(func_00107040(D_004E3078[0], 0x3F61), 0);
+        g[i][3] = func_00107040(D_004E3078[0], 0x3F61);
+    }
+    g[0][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    g[0][5] = SCE_GS_SET_UV(0 << 4 | 8, 0x1D4 << 4 | 8);
+    g[0][7] = SCE_GS_SET_UV(0x5F << 4 | 8, 0x1D7 << 4 | 8);
+    g[0][6] = SCE_GS_SET_XYZ(T2C2_X(0xE0), T2C2_Y(T2C2_SY(0x38)), 0xFFFE);
+    g[0][8] = SCE_GS_SET_XYZ(T2C2_X(0xE0 + 0x60), T2C2_Y(T2C2_SY(0x38 + 0x1C)), 0xFFFE);
+    pk = g[1];
+    pk[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    pk[5] = SCE_GS_SET_UV(0x60 << 4 | 8, 0x1D4 << 4 | 8);
+    pk[7] = SCE_GS_SET_UV(0x67 << 4 | 8, 0x1D7 << 4 | 8);
+    pk[6] = SCE_GS_SET_XYZ(T2C2_X(0x140), T2C2_Y(T2C2_SY(0x38)), 0xFFFE);
+    pk[8] = SCE_GS_SET_XYZ(T2C2_X(0x140 + 0xC0), T2C2_Y(T2C2_SY(0x38 + 0x1C)), 0xFFFE);
+    for (i = 0; i < 2; i++) {
+        func_00105A20(g[i], k);
+    }
+    kind = ((T2C2Tbl1550 *)D_00378680)->r[ch].b[1];
+    switch (kind) {
+    case 1:
+        if (D_0038E520[na] < 10) {
+            func_0031A050(0, 0, D_0038E520[na], 0, 0, 0x80);
+            t = 0;
+        } else {
+            func_0031A050(0, 0, D_0038E520[na], 0, 1, 0x80);
+            t = 1;
+        }
+        func_002CA5A0(0, na, ob, p);
+        break;
+    case 0:
+        func_0031A050(0, 0, D_0038E527[na], 0, 2, 0x80);
+        func_002CAA70(0, na, ob, p);
+        t = 2;
+        break;
+    case 2:
+        func_0031A050(0, 0, D_0038E52E[na], 0, 3, 0x80);
+        func_002CAFD0(0, na, ob, p);
+        t = 3;
+        break;
+    }
+    pos = D_0036CE90[t];
+    for (i = 0; i < 4; i++, pos++) {
+        func_0031DD70(i + 6, (*pos)[0], (*pos)[1], 0, -1, -1, k, 0x80);
+    }
+    func_00318C70(0xE0, 0x38, 0, 0x80, 0, kind);
+    func_0031A8D0(0, 0, 0x80, 0, ch, t);
+    if (W.f360 == 2) {
+        func_002CC9B0(b, 0);
+        W.f38C = 0;
+    } else {
+        func_002CC9B0(b, 0);
+    }
+    if (W.f360 == 2 && !W.f368) {
+        func_002CD120(na, ob, kind, buf);
+        if (p == 0) {
+            m = 0;
+        } else if (p == 1) {
+            m = 4;
+        }
+        func_001B5390(0, buf, 1);
+        func_001B6660(0, m);
+        W.f368 = 1;
+    }
+}
