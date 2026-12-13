@@ -105,12 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 51.727% of game code in matching C (1,145,808 / 2,215,120 bytes; 3365 / 4974 functions), 113 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 191 (2026-12-13).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the first checkpoint of the
-sitting of 2026-12-12 / 13, after batch 187 (sha1 OK, 49.818%, 3268 functions, all
-109 units pass `mwcc_try.py --data`). Docker Desktop must be running for every build step.
-Waiting outside the build at that checkpoint: `staging/tu_002C2160.c` (batch 188,
-item 189 promotes it), `staging/tu_00329680.c` (batch 190, item 191 promotes it) and
-what batch 192 writes (`staging/tu_001B5390.c`, `staging/tu_001A9210.c`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 192
+(2026-12-13: sha1 OK, 51.727%, 3365 functions, all 113 units pass `mwcc_try.py --data`).
+Docker Desktop must be running for every build step.
+Waiting outside the build: nothing — every staging file of this sitting is promoted
+(`staging/` holds only `staging/nonmatching/` with empty directories; there is no
+`staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,46 +141,53 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**A sitting is in progress (started 2026-12-12 in a new chat; the user asked for 2
-checkpoints / rounds, about 8 batches, then stop and wrap up).** The eight batches
-are 185–192. First checkpoint done after batch 187 (own verify PASS at 49.818%);
-185, 186, 187, 188 and 190 have reported; 189 (real build) and 192 (harness) were
-launched; 191 follows 189; then the final checkpoint and the full handoff. The head
-of `docs/queue.md` has the launch order. If this chat was cut off: resume checklist
-of `docs/playbook.md` §1, then the first open queue items.
-
-The state before this sitting, for reference:
-**Stopped (2026-12-12) after batches 177–184 and the checkpoint after batch 184 — the
+**Stopped (2026-12-13) after batches 185–192 and the checkpoint after batch 192 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is
 running; the tree is clean, committed and pushed. Resume here when the user says
 "continue" (in a new chat, possibly on another account).**
-The user's words at the start of that chat (2026-12-12): "Continue, but I want you to
-do only 2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And
-I'll continue in the new chat later." Eight batches ran (real build 177, 179, 181,
-184; harness 178, 180, 182, 183) with a checkpoint and a report after batch 179 and
-the final one after 184. A power loss cut three agents off once; the user said "I
-lost power. Please continue." in the same chat and they were resumed (playbook §5).
+The user's words at the start of that chat (2026-12-12): "continue, but only do 2
+checkpoints or rounds. In total it should be something like 8 batches. After that I
+want you to stop and wrap up. I'll continue in a new chat later." Eight batches ran
+(real build 185, 187, 189, 191; harness 186, 188, 190, 192) with a checkpoint and a
+report after batch 187 and the final one after 191 / 192. No cut-off happened.
 The standing checkpoint interval is 4 batches. How many rounds the next sitting gets
 is the user's call (run the loop as usual until they say stop, or for the number of
 rounds or batches they name — then stop by yourself after the last one, with the
 full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–184 and kept it; nothing was said about option B.
+The user tried it over batches 60–192 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 185** (real build, needs no staging
-  file: tu_00167600's remainder and boundary, the static pass over the units not
-  yet swept, parked functions with new linkage), **batch 186** (harness: the four
-  hit-system rows 0x341060–0x342260, tu_003498E0 and tu_0033BAB0 from scratch) and
-  **batch 188** (harness: the new unit tu_002C2160, 59 functions, from scratch)
-  together, each with the four-line launch message of playbook §2. 190 (harness:
-  tu_00329680) needs nothing and may start when 186 or 188 has reported; 187
-  (promote 186's three files) needs 185 and 186; then the **checkpoint** (every 4
-  batches — the user's number); 189 (promote tu_002C2160) needs 187 and 188; 191
-  (promote tu_00329680) needs 189 and 190. All seven items are written out in
-  `docs/queue.md`. Next free batch number: 192.
+  (clean tree, Docker up), then launch **batch 193** (real build, needs no staging
+  file: the large functions of tu_002C2160, tu_001B5390, tu_001A9210 and
+  tu_00329680), **batch 194** (harness: the new unit tu_00315390, 33 functions,
+  from scratch) and **batch 196** (harness: tu_00327170, tu_0016B1C0 and
+  tu_001652F0 from scratch) together, each with the four-line launch message of
+  playbook §2. 198 (harness: tu_001BF8E0) and 200 (harness: a study of the
+  load-order class of six parked tu_00329680 functions) need nothing and start as
+  harness slots come free; 195 (promote 196's three files) needs 193 and 196; then
+  the **checkpoint** (every 4 batches — the user's number); 197 (promote
+  tu_00315390 and tu_001BF8E0) needs 195, 194 and 198; 199 is written at the first
+  checkpoint. Items 193–198 and 200 are written out in `docs/queue.md`. Next free
+  batch number: 199 (then 201).
 - Nothing is half-done.
+- Decisions of the sitting of 2026-12-12 / 13, second chat (do not re-decide): the
+  four file-map rows 0x341060–0x342260 are one source file, the unit tu_00341060
+  (their `.rodata` lies in the reverse of the users' text order; in the build
+  since batch 187, sha1 OK with the row change alone) — tu_0033F050.c does not
+  join it (both readings build the same); the `.bss` row 0x5F2C50–0x5F3150 is
+  tu_00341060's; tu_003498E0 and tu_0033BAB0 are units of their own; tu_002C2160
+  is the file map's row 0x2C2160–0x2CDB80 with `.rodata` 0x38E8A0–0x38E900 (its
+  func_002C2160's jump table at 0x38E860 lies before that range — item 193
+  decides by `tools/rodata_range.py` and the sha1 gate); tu_00329680 is the row
+  0x329680–0x332310, tu_00327170 before it is a unit of its own, and the `.rodata`
+  split between the two is 0x398EA0; tu_001B5390 (0x1B5390–0x1BF8E0) is not
+  Bullet.c's rest and tu_001A9210 (0x1A9210–0x1AABA0) is not tu_001AABA0.c's
+  front; tu_001B5390's `.bss` row is 0x4E3090–0x4E5BE0, cmnparts.c's ends at
+  0x4E3090, and 0x4E5BE0–0x4FC4B4 is `unknown_004E5BE0` until item 198 names its
+  owner; tu_00167600's ends stay the file map's (batch 185 found no hard
+  evidence either way); `func_0031B090` keeps a local declaration per unit.
 - Decisions of the sitting of 2026-12-12 (do not re-decide): tu_00346AD0 and
   tu_00348540 (in the build since batch 179) are the file map's text rows as they
   stand, tu_00348540's `.sbss` row ends at 0x39C840; tu_0033BE60 is the row
@@ -1281,6 +1288,36 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Checkpoint after batch 184 + stop (2026-12-12): own `tools/verify.sh` PASS at
     49.133%; queue written for the next sitting (185–191); playbook; full handoff.
     The sitting: 46.792% → 49.133% (+131 functions, 97 → 106 C units) in 8 batches.
+
+  - Batch 185 (real build): tu_00167600 17 → 27 of 30 (its three parked and seven
+    smaller VU0 / FPU / recursive functions); boundary of tu_00167600 looked at (rows
+    unchanged); linkage sweep of the 26 unswept units — 293 functions static;
+    StateShop 0x2DEA60 matched. 49.468%, 3252 functions, 106 C units.
+  - Batch 186 (harness): from scratch — the four hit-system rows 0x341060–0x342260
+    as one file (9 of 9), tu_0033BAB0 (5 of 5), tu_003498E0 (1 of 3, two parked at
+    97.4% / 98.3%); boundary answers.
+  - Batch 187 (real build): tu_00341060 (rows joined), tu_0033BAB0 and tu_003498E0
+    promoted; tu_00167600 0x169C30 matched, 0x168AD0 parked 84.8%. 49.818%, 3268
+    functions, 109 C units.
+  - Checkpoint after batch 187 (2026-12-13): own `tools/verify.sh` PASS at 49.818%.
+  - Batch 188 (harness): tu_002C2160 from scratch — 35 of the 40 functions under
+    0x400, 4 parked.
+  - Batch 189 (real build): tu_002C2160 promoted (35 C, 19 callees static,
+    `include/tu_002C2160.h`), nine of its large functions matched (44 of 59 C),
+    0x2C7B50 parked 97.3%; `tools/make_static.py` ignores header comments. 50.661%,
+    3312 functions, 110 C units.
+  - Batch 190 (harness): tu_00329680 (the board game's special-square events) from
+    scratch — 16 of the 21 functions under 0x400, 5 parked at 95.7–96.8%; `.rodata`
+    split at 0x398EA0.
+  - Batch 192 (harness): tu_001B5390 (31 functions) and tu_001A9210 (4 of 6) from
+    scratch; tu_001B5390's `.bss` is 0x4E3090–0x4E5BE0.
+  - Batch 191 (real build): tu_00329680 (16 C), tu_001B5390 (31 C) and tu_001A9210
+    (4 C) promoted with their file-map row changes; func_0032F7F0 and func_001B5E40
+    matched; 0x32B210 / 0x32ED80 (97.0%) and 0x330620 (96.7%) parked. 51.727%, 3365
+    functions, 113 C units.
+  - Checkpoint after batch 192 + stop (2026-12-13): own `tools/verify.sh` PASS at
+    51.727%; queue written for the next sitting (193–198, 200); playbook; full handoff.
+    The sitting: 49.133% → 51.727% (+124 functions, 106 → 113 C units) in 8 batches.
 
 ## Lessons learned
 
@@ -2568,6 +2605,28 @@ Reference for writing queue items (details that are not in the queue's short bac
   shape: four from-scratch harness batches first, the real-build lane promoting
   behind them; the main session wrote the next sitting's queue and the playbook
   while the last two real-build batches ran alone, so the stop was short.
+
+- Checkpoints after batches 187 and 192 (2026-12-13), batches 185–192 (+0.685% and
+  +1.909%, +124 functions, 106 → 113 C units): (1) A file-map boundary can be read
+  from the data order alone: `.rodata` that lies in the reverse of its users' text
+  order across several rows is one source file with file-scope consts (a scratch
+  compile showed MWCC emits them in declaration order) — four rows became
+  tu_00341060 and built sha1 OK with the row change alone. (2) Large set-up
+  functions that look like store-scheduling traps matched at once when written
+  with the unit's existing inlines in record order (nine large functions of
+  tu_002C2160 in one batch) — write them that way before reading the store order.
+  (3) A static function whose only caller is asm is not dropped by MWCC; the tree
+  is now swept for linkage completely, and what stays global is evidence. (4) A
+  shared prototype is still decided by the harness over all units:
+  `func_0031B090` broke two units either way and stays local per unit. (5) Six
+  parked functions of one unit miss the same thing (the order of two loads after
+  a loop / a load kept after a store) — a class with that many members is a study,
+  not six retries (item 200). (6) Python run on Windows outside `tools/dk.sh`
+  writes cp1252 with CRLF unless told otherwise; one `§` written that way broke
+  configure (the commit script refused, nothing was lost). The agent brief has
+  the rule now. (7) Sitting shape: all four harness items needed nothing, so they
+  had all reported before the second real-build batch ended; the last real-build
+  item took three promotions and still matched two large functions.
 
 ## How to build / verify
 

@@ -36,6 +36,10 @@ must be complete and honest.
   exists only in the container). Files containing `\n` / `\\` escapes or `\` line
   continuations (multi-line macros) are written with the file-writing tool, not a bash
   heredoc — the heredoc drops the backslashes even when quoted (batch 88).
+- A Python script run on Windows outside `tools/dk.sh` writes text as cp1252 with CRLF
+  unless told otherwise, and one non-ASCII character written that way into a source
+  file breaks configure (batch 191). Run scripts that write repo files through
+  `tools/dk.sh python3`, or open the file with `encoding='utf-8', newline='\n'`.
 - Stay inside your own paths (section 3). The other agent is working at the same time.
 - Do the item in `docs/queue.md` as written. If it turns out to be wrong or impossible,
   do the part that is possible, say so in your notes and in your report (`NEEDS FABLE: yes`).
