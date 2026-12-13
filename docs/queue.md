@@ -72,7 +72,7 @@ Notes → `docs/notes/batch201.md`.
 Commit: `tools/commit_batch.sh build 201 "<what>"` — commit after every two or three
 matched functions, so nothing is lost if the batch is cut off.
 
-### [ ] 203 | real build | one unit 0x313FD0–0x31D9C0: tu_00313FD0 + tu_00314CC0 + tu_00315070 + tu_00315390
+### [x] 203 | real build | one unit 0x313FD0–0x31D9C0: tu_00313FD0 + tu_00314CC0 + tu_00315070 + tu_00315390
 
 Needs: 201 and 202 ticked.
 

@@ -1,5 +1,5 @@
 /* func_00315430 (0x315430, 0x6C0) -- PARKED, batch 199: best 80.9% (118 bad, 423 of 429 insns).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00315390.c --variants nonmatching/tu_00315390/func_00315430.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00313FD0.c --variants nonmatching/tu_00313FD0/func_00315430.c --short
    (the unit has t315_on above func_00315430 since batch 199, T315_GS / T315_T1B98 /
    T315_T1550 and the prototypes of func_0030C090 / func_00319D40 / func_0031D170).
    A character's special-item record (ScenePreBattle.c calls it with side 0xFF or an item kind

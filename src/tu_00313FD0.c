@@ -1,6 +1,11 @@
-/* tu_00315390: staging file (batch 194), written from scratch. The file map's row
-   0x315390-0x31D9C0 (33 functions); .data 0x36DFE0-0x36E280, .rodata 0x3986B4-0x398940 (map);
-   boundary: docs/notes/batch194.md, "Unit boundary".
+/* tu_00313FD0: one source file 0x313FD0-0x31D9C0 (51 functions; batch 203 joined the file map's
+   rows tu_00313FD0, tu_00314CC0, tu_00315070 and tu_00315390 - docs/notes/batch202.md, both
+   "Unit boundary" sections; the rows before it, tu_00310490 .. tu_00312BE0 and maybe from
+   tu_0030BFF0, very likely belong to the same file and join when they are written).
+   .data 0x36DFE0-0x36E280, .rodata 0x3985F0-0x398940 (map).
+
+   The part from 0x315390 on (the old tu_00315390, batch 194, written from scratch; boundary:
+   docs/notes/batch194.md, "Unit boundary"):
 
    The item / character panels of the pre-battle and post-battle screens (ScenePreBattle.c,
    tu_002BBF00.c, tu_002C2160.c, tu_002ED2E0.c, tu_002F9D10.c, SceneMugenSel.c call them):
@@ -212,6 +217,42 @@ void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcIte
 
 /* ---- functions ---- */
 
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00313FD0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314080);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003142B0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314500);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314660);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314810);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003149C0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003149E0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314A70);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314A80);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314CC0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00314F00);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315070);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003150C0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315170);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003151F0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315240);
+
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315300);
+
 /* pack image k + 0x2B (the level / rank plates) at x, y */
 //@ func_00315390 0x315390
 static void func_00315390(CpBuf *b, int x, int y, int w, int h, int c, u8 k)
@@ -236,8 +277,8 @@ static inline int t315_on(u8 v)
     return (v & 0x80) == 0;
 }
 
-/* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_00315390/func_00315430.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00315430);
+/* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_00313FD0/func_00315430.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_00315430);
 
 /* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the
    `or` of x and y in four of the twelve corner words) */
@@ -775,7 +816,7 @@ void func_00318330(T315List *l)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_003183B0);
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_003183B0);
 
 /* the rank page t (0 / 1 / 2) and its title image */
 static inline u8 t315_rank(int t)
@@ -1085,7 +1126,7 @@ void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b)
     func_001057D0(p, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031A050);
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_0031A050);
 
 /* message j of the game's message table; the u32 index keeps the original's `sll` per use
    (an int index is scaled once and m + 1 folds into the %lo) */
@@ -1123,8 +1164,8 @@ void func_0031A8D0(int x, int y, int a, int k, int i, int t)
     D_0047C0B0[0] = 5;
 }
 
-/* func_0031AA60: NON-MATCHING (97.6%: registers), best attempt in nonmatching/tu_00315390/func_0031AA60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031AA60);
+/* func_0031AA60: NON-MATCHING (97.6%: registers), best attempt in nonmatching/tu_00313FD0/func_0031AA60.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_0031AA60);
 
 /* the round title panel: func_0031AA60 with the round number */
 //@ func_0031B040 0x31B040
@@ -1158,7 +1199,7 @@ void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int i
     func_0031B3D0(x + 0xC, y + 1, z, a, b, k + 1, id, lv, 1, w / 112.0f);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031B3D0);
+INCLUDE_ASM("asm/nonmatchings/tu_00313FD0", func_0031B3D0);
 
 /* the special item plate: sprite 0x14 of the pack texture 0x3F67 (u 0x100..0x170, v 0xC0..0xD4)
    at x, y, size w x h, grey a, alpha b; then its text (func_0031D430) scaled to w / 112 */

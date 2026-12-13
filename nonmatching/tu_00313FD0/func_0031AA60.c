@@ -1,5 +1,5 @@
 /* func_0031AA60 (0x31AA60, 0x5E0) -- PARKED, batch 197: best 97.6% (11 bad).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00315390.c --variants nonmatching/tu_00315390/func_0031AA60.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00313FD0.c --variants nonmatching/tu_00313FD0/func_0031AA60.c --short
    (the unit has the externs D_003986C0 / D_004E3078, the pow stub func_00137068 and the T315_PX /
    PY / SY macros; config/symbol_addrs.txt names MWCC's double helpers litodp / dpdiv / dptoul /
    dptoli since batch 197).

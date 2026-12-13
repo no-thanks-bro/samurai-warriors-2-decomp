@@ -319,10 +319,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00312030,0x003126C0,.text,mwcc,tu_00312030,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
 0x003126C0,0x00312BE0,.text,mwcc,tu_003126C0,low,start: gap between two bonded units; end: low; 2 funcs
 0x00312BE0,0x00313FD0,.text,mwcc,tu_00312BE0,low,start: next to functions with no bonding evidence; end: low; 8 funcs
-0x00313FD0,0x00314CC0,.text,mwcc,tu_00313FD0,low,start: next to functions with no bonding evidence; end: medium; 10 funcs
-0x00314CC0,0x00315070,.text,mwcc,tu_00314CC0,low,start: gap between two bonded units; end: low; 2 funcs
-0x00315070,0x00315390,.text,mwcc,tu_00315070,low,start: next to functions with no bonding evidence; end: low; 6 funcs
-0x00315390,0x0031D9C0,.text,mwcc,tu_00315390,low,"start: next to functions with no bonding evidence [data interleaves: data,rodata]; end: medium; 33 funcs"
+0x00313FD0,0x0031D9C0,.text,mwcc,tu_00313FD0,medium,"batch 203: one source file - the rows tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390 joined (docs/notes/batch202.md, Unit boundary); 51 funcs"
 0x0031D9C0,0x0031DD00,.text,mwcc,tu_0031D9C0,medium,start: gap between two bonded units; end: medium; 2 funcs
 0x0031DD00,0x0031DDD0,.text,mwcc,BriefingCmnParts.c,low,start: gap between two bonded units; end: low; 3 funcs; __FILE__ BriefingCmnParts.c
 0x0031DDD0,0x0031DFC0,.text,mwcc,tu_0031DDD0,low,start: next to functions with no bonding evidence; end: low; 5 funcs
@@ -457,7 +454,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0036D950,0x0036D9E0,.data,mwcc,HorseModel.c,medium,3 unit-private items in monotone chain
 0x0036D9E0,0x0036DDE0,.data,mwcc,tu_002F9D10,medium,54 unit-private items in monotone chain
 0x0036DDE0,0x0036DFE0,.data,mwcc,tu_00300360,medium,batch 107: tu_00300360's .data (rows of the merged units joined)
-0x0036DFE0,0x0036E280,.data,mwcc,tu_00315390,low,70 unit-private items in monotone chain
+0x0036DFE0,0x0036E280,.data,mwcc,tu_00313FD0,low,70 unit-private items in monotone chain
 0x0036E280,0x0036E650,.data,mwcc,saveload.c,low,1 unit-private items in monotone chain
 0x0036E650,0x0036E7C0,.data,mwcc,tu_00332E20,low,1 unit-private items in monotone chain
 0x0036E7C0,0x0036E7E0,.data,mwcc,tu_00337D30,medium,5 unit-private items in monotone chain
@@ -595,10 +592,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0038FA30,0x00398070,.rodata,mwcc,unknown_0038FA30,low,"split off in batch 169, owners open (was the tail of tu_002F9D10's row; D_0038FA30 / D_0038FA70 are pointed to from 0x396420, D_00397FE0 is read by tu_002F75C0.c and tu_0020ABD0.c: docs/notes/batch170.md)"
 0x00398070,0x00398410,.rodata,mwcc,tu_00300360,medium,batch 107: tu_00300360's .rodata (rows of the merged units joined)
 0x00398410,0x003985F0,.rodata,mwcc,tu_00310490,low,10 unit-private items in monotone chain
-0x003985F0,0x00398650,.rodata,mwcc,tu_00313FD0,low,4 unit-private items in monotone chain
-0x00398650,0x00398670,.rodata,mwcc,tu_00314CC0,medium,3 unit-private items in monotone chain
-0x00398670,0x003986B4,.rodata,mwcc,tu_00315070,low,1 unit-private items in monotone chain
-0x003986B4,0x00398940,.rodata,mwcc,tu_00315390,low,12 unit-private items in monotone chain
+0x003985F0,0x00398940,.rodata,mwcc,tu_00313FD0,medium,batch 203: the rows of tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390 joined
 0x00398940,0x00398B80,.rodata,mwcc,tu_0031D9C0,medium,4 unit-private items in monotone chain
 0x00398B80,0x00398BA0,.rodata,mwcc,BriefingCmnParts.c,low,1 unit-private items in monotone chain
 0x00398BA0,0x00398BC0,.rodata,mwcc,tu_0031E7F0,low,1 unit-private items in monotone chain

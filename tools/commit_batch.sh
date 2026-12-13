@@ -11,7 +11,8 @@
 #       (e.g. staging files a promotion deleted or moved).
 #
 #   tools/commit_batch.sh staging <N> "<what was done>" staging/Unit.c [extra paths...]
-#       Harness-only agent. Checks each staging/*.c given with tools/verify.sh (no build),
+#       Harness-only agent. Checks each staging/<Unit>.c given with tools/verify.sh (no build;
+#       staging/fixes/*.c and other paths below staging/<dir>/ are only committed),
 #       ticks item N in docs/queue.md, and commits only: docs/queue.md
 #       docs/notes/batchN.md, the given paths, and staging/nonmatching/<Unit>/.
 #
@@ -57,9 +58,14 @@ build)
            docs/decomp_guide.md docs/build.md "$notes" "$@")
     ;;
 staging)
+    # Only staging/<Unit>.c files are units to check; a fix file (staging/fixes/*.c) or a
+    # parked file (staging/nonmatching/...) is committed as a plain extra path (batch 203).
     cfiles=()
     for p in "$@"; do
-        case "$p" in staging/*.c) [ -f "$p" ] && cfiles+=("$p") ;; esac
+        case "$p" in
+            staging/*/*) ;;
+            staging/*.c) [ -f "$p" ] && cfiles+=("$p") ;;
+        esac
     done
     [ ${#cfiles[@]} -gt 0 ] || no "staging mode needs at least one existing staging/<Unit>.c"
     out="$(tools/verify.sh "${cfiles[@]}")"; rc=$?
