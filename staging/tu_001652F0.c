@@ -1,0 +1,403 @@
+/* tu_001652F0: staging file (batch 196), written from scratch. The file map's row
+   0x1652F0-0x167600 (10 functions; .data 0x362F10-0x363010 (read by the asm func_00165450)
+   and .rodata 0x376ED0-0x376F08 (the jump tables of the asm func_00166280 and the parked
+   func_00166FC0) stay asm); boundary:
+   docs/notes/batch196.md, "Unit boundary: tu_001652F0".
+
+   Character set-up and motion code next to tu_00167600.c: a character's release
+   (func_001652F0: its model instances, weapons and links) and reset (func_00165A90), its
+   creation (func_00165450, func_001659B0) and placement on the ground (func_001659F0), the
+   per-frame motion: the root motion of the current animation's key curves (func_00166C40),
+   the pose of the bones at the current frame (func_00166FC0) and the matrix of the character
+   (func_00167390: from its position / rotation through the VU0 micro program 0x50, then
+   scaled). */
+
+#include "common.h"
+#include "types.h"          /* Chara, Mov, Act, QVec, func_00169350 */
+#include "vu0.h"            /* vu0CopyVector, vu0AddVector ... */
+#include "model.h"          /* ModelInst, ModelInst2, func_00150070 */
+#include "MotionManager.h"  /* Eff, D_004BD2F0 */
+#include "HorseModel.h"     /* func_002F3AD0 */
+#include "tu_00258A10.h"    /* func_0025C520 */
+#include "tu_002E9440.h"    /* func_002E9ED0 */
+
+/* ---- types ---- */
+
+/* a bone of a model instance (0x70; tu_00147B30.c T147Bone) */
+typedef struct {
+    QVec v00;           /* 0x00 */
+    QVec v10;           /* 0x10 */
+    f32 m20[4][4];      /* 0x20 the matrix made from v10 / v00 (VU0 micro 0x50) */
+    u8 pad60[8];
+    u8 f68;             /* 0x68 1 = m20 must be rebuilt */
+    u8 pad69[7];
+} T165Bone;
+
+/* the second model instance a character holds at 0x11C (model.h ModelInst2, tu_00147B30.c
+   T147Inst2) with the words this unit uses */
+typedef struct {
+    u8 pad000[0x1E8];
+    int f1E8;           /* 0x1E8 */
+    u8 pad1EC[4];
+    T165Bone *f1F0;     /* 0x1F0 the bones */
+    T165Bone *f1F4;     /* 0x1F4 the second model's bones */
+    u8 pad1F8[4];
+    int f1FC;           /* 0x1FC */
+    u8 pad200;
+    u8 f201;            /* 0x201 */
+    u8 pad202[0x208 - 0x202];
+    T165Bone *f208;     /* 0x208 the bones in use */
+    s8 used : 1;        /* 0x20C bit 0 (ModelInst2.used) */
+    s8 b1 : 1;          /*       bit 1: the second model is in use */
+} T165Inst2;
+
+/* a weapon of a character (Weapon.c, 0x70; tu_00167600.c T167Wpn): bit 0 of 0x4C = in use */
+typedef struct {
+    u8 pad00[0x4C];
+    s8 b4C_0 : 1;       /* 0x4C */
+    s8 b4C_1 : 1;
+    u8 pad4D[0x70 - 0x4D];
+} T165Wpn;
+
+/* the 0x30 records at the end of a character (0x450, 10 of them) */
+typedef struct {
+    u8 pad00[0x24];
+    s8 b24_0 : 1;       /* 0x24 */
+    u8 pad25[0x30 - 0x25];
+} T165Rec;
+
+/* a character with the members types.h has in pads (Chara: 0x630) */
+typedef union {
+    Chara c;
+    struct {
+        u8 pad000[0xD0];
+        QVec *fD0;          /* 0x0D0 the ground block: the position it tests (MotionManager.c MmGnd) */
+        u8 padD4[0xC];
+        f32 fE0;            /* 0x0E0 the ground height */
+        u8 padE4[0x134 - 0xE4];
+        ModelInst *f134;    /* 0x134 */
+        int f138;           /* 0x138 */
+        u8 pad13C[0x170 - 0x13C];
+        s16 f170;           /* 0x170 */
+        u8 pad172[0x176 - 0x172];
+        s16 f176;           /* 0x176 */
+        u8 pad178[0x17D - 0x178];
+        u8 f17D;            /* 0x17D */
+        u8 pad17E[0x187 - 0x17E];
+        u8 f187;            /* 0x187 */
+        u8 pad188[0x192 - 0x188];
+        s16 f192;           /* 0x192 */
+        u8 pad194[0x198 - 0x194];
+        s8 b198_0 : 1;      /* 0x198 (types.h names b198_0 .. b198_3) */
+        s8 b198_1 : 1;
+        s8 b198_2 : 1;
+        s8 b198_3 : 1;
+        s8 b198_4 : 1;
+        s8 b198_5 : 1;
+        u8 pad199[0x19C - 0x199];
+        int f19C;           /* 0x19C the four flag bytes as one word */
+        ModelInst *f1A0[5]; /* 0x1A0 (HorseModel.c func_002F3AD0 frees them) */
+        u8 pad1B4[0x1BC - 0x1B4];
+        u8 f1BC;            /* 0x1BC */
+        u8 pad1BD[0x1CC - 0x1BD];
+        s16 f1CC;           /* 0x1CC */
+        s16 f1CE;           /* 0x1CE */
+        u8 pad1D0[0x290 - 0x1D0];
+        T165Wpn w[4];       /* 0x290 */
+        T165Rec r[10];      /* 0x450 */
+    } x;
+} T165Ch;
+
+#define T165_INST2(o) ((T165Inst2 *)(o)->c.f11C)
+
+/* the motion set of a character (o->f110; tu_00151020.c MotSet / Mot20, types.h declares
+   the struct tag): a 0x20 record per action, its animation in one of three tables */
+typedef struct {
+    u8 pad0[2];
+    u16 f02;            /* 0x02 animation index */
+    u8 pad4[0x18];
+    u32 f1C;            /* 0x1C 0x40000000: the common table, 0x80000000: the set's second */
+} T165Mot20;
+struct MotSet {
+    u8 pad0[8];
+    T165Mot20 *f08;     /* 0x08 */
+    u8 pad0C[0x10];
+    u8 f1C;             /* 0x1C character id */
+};
+/* a key stream (tu_00147B30.c T147KeyHdr): f4 channels from `keys` on */
+typedef struct {
+    u32 f0;             /* 0x00 */
+    u32 f4;             /* 0x04 number of channels */
+    int f8;             /* 0x08 length */
+    u32 keys[1];        /* 0x0C */
+} T165Keys;
+/* an animation (0x20; tu_00151020.c Anm20) and a set's tables (0xD0; AnmSet) */
+typedef struct { T165Keys *f00; u8 pad[0x1C]; } T165Anm;
+typedef struct { T165Anm *f00; u8 pad04[0x4C]; T165Anm *f50; u8 pad54[0xD0 - 0x54]; } T165AnmSet;
+extern T165Anm *D_004C7838[];       /* .bss the common animations */
+extern T165AnmSet D_004C45E8[];     /* .bss one per character */
+
+/* a 4 x 4 matrix (MotionManager.c MmMat) */
+typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) T165Mat;
+
+/* c holds someone (grab link) and its grab slot is set (tu_00167600.c's t167_held) */
+static inline int t165_held(Chara *c) {
+    return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
+}
+
+/* ---- functions of other units ---- */
+
+void func_00150DE0(Chara *o);                   /* tu_00150DE0 (asm) */
+void func_0016AF20(Chara *o);                   /* tu_00167600.c (returns int there) */
+void func_0016D940(T165Wpn *w);                 /* Weapon.c (asm): release a weapon */
+void func_00164B50(Chara *o);                   /* tu_00164810 (asm) */
+void func_00249FE0(int side);                   /* tu_00249FE0 (asm) */
+int func_0016B260(Chara *o);                    /* tu_0016B1C0 */
+void func_001FCEE0(Chara *o);                   /* StgTexture.c */
+void func_001FCE50(Chara *o);                   /* StgTexture.c */
+void func_00152080(Chara *o, int f);            /* tu_00151020.c */
+void func_00150F80(Chara *o);                   /* tu_00150DE0 (asm) */
+void func_001B4A30(Eff *p);                     /* Bullet.c */
+void func_001FA780(void *p);                    /* the ground test (MotionManager.c) */
+void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
+
+/* ---- prototypes ---- */
+
+void func_001652F0(T165Ch *o);
+void func_001659B0(Chara *o, u32 f, u8 v);
+void func_001659F0(T165Ch *o, QVec *p);
+void func_00165A90(T165Ch *o);
+
+/* ---- functions ---- */
+
+/* the first two stores of the instance's release (a local pointer works the same; the two
+   stores through o->f11C read it again in between: 95.5%) */
+/* the bones a ModelInst2 shows (tu_00147B30.c t147_bones) */
+static inline T165Bone *t165_bones(T165Inst2 *p)
+{
+    T165Bone *e;
+    if (p->b1 && p->f1F4 != NULL) {
+        e = p->f1F4;
+    } else {
+        e = p->f1F0;
+    }
+    return e;
+}
+
+static inline void t165_clr(T165Inst2 *q)
+{
+    q->f1FC = 0;
+    q->f201 = 0;
+}
+
+/* release character o: its model instances, the lock-on and grab links, its weapons */
+//@ func_001652F0 0x1652F0
+void func_001652F0(T165Ch *o)
+{
+    Mov *m;
+    Chara *p;
+    int i;
+
+    t165_clr(T165_INST2(o));
+    T165_INST2(o)->used = 0;
+    T165_INST2(o)->f1E8 = 0;
+    o->c.f11C = 0;
+    m = &o->c.m;
+    if (o->c.m.f90 != NULL) {
+        p = o->c.m.f90;
+        m->f90 = NULL;
+        p->m.f90 = NULL;
+    }
+    p = m->fA0;
+    if (p != NULL) {
+        func_0016AF20(&o->c);
+        func_00150DE0(p);
+        func_00150DE0(&o->c);
+    }
+    o->c.b19D_0 = 0;
+    for (i = 0; i < 4; i++) {
+        if (o->x.w[i].b4C_0) {
+            func_0016D940(&o->x.w[i]);
+        }
+    }
+    o->c.f130 = NULL;
+    if (o->x.f134 != NULL) {
+        func_00150070(o->x.f134, NULL);
+        o->x.f134->used = 0;
+        o->x.f134 = NULL;
+    }
+    func_00164B50(&o->c);
+    func_002F3AD0(o->x.f1A0);
+    o->c.f16C = NULL;
+    o->c.b19E_5 = 0;
+    o->c.f1B4 = NULL;
+    func_00249FE0(o->c.f14E);
+}
+
+/* func_00165450: asm */
+
+/* a new character of kind 0x3C, chara 0x36 (u8 v at 0x180) */
+//@ func_001659B0 0x1659B0
+void func_001659B0(Chara *o, u32 f, u8 v)
+{
+    o->f180 = v;
+    func_00165450(o, 0x3C, 0x36, 0x85, 0xF, f, 0, 0);
+}
+
+/* put o at p on the ground (tu_00151020.c's pos_sync is the tail) */
+//@ func_001659F0 0x1659F0
+void func_001659F0(T165Ch *o, QVec *p)
+{
+    vu0CopyVector(&o->c.f40, p);
+    o->x.fD0 = &o->c.f40;
+    func_001FA780(&o->x.fD0);
+    if (!o->c.b19E_6) {
+        o->c.f40.y = o->x.fE0;
+    }
+    o->c.f80.x = 0.0f;
+    o->c.f80.y = 0.0f;
+    o->c.f80.z = 0.0f;
+    o->c.f80.w = 0.0f;
+    vu0AddVector(&o->c.f90, &o->c.f40, &o->c.f80);
+    vu0CopyVector(&o->c.fB0, &o->c.f90);
+    vu0CopyVector(&o->c.fA0, &o->c.f40);
+}
+
+/* reset character o: the stage object (kinds 0x3D..0x3F), the grab, its bullets; then, if
+   it was in use, everything. What decided it: i declared before e (the pointer then gets s0,
+   the counter s1), `&o->c == e->f88`, the record loop with its own pointer and the
+   original's counter 2..12 (`r` set first; `i = 0 .. 10` gives another counter, `i = 2`
+   first moves its `li`) */
+//@ func_00165A90 0x165A90
+void func_00165A90(T165Ch *o)
+{
+    int i;
+    Eff *e;
+    T165Rec *r;
+
+    if ((u32)(o->c.f118 - 0x3D) < 3) {
+        if (func_0016B260(&o->c) && o->c.f11C) {
+            func_001FCEE0(&o->c);
+        } else {
+            func_001FCE50(&o->c);
+        }
+    }
+    if (o->c.b19C_1) {
+        func_00152080(&o->c, 1);
+    }
+    o->c.f13C = 0;
+    vu0CopyVector(&o->c.f1D0, (void *)0x700000C0);
+    func_00150F80(&o->c);
+    for (i = 0, e = D_004BD2F0; i < 0x40; i++, e++) {
+        if (e->b8C_0 && &o->c == (Chara *)e->f88) {
+            func_001B4A30(e);
+        }
+    }
+    if (!o->c.b198_1) {
+        return;
+    }
+    if (o->c.f11C) {
+        func_001652F0(o);
+    }
+    func_0025C520(&o->c);
+    if (o->c.b19C_1) {
+        func_00152080(&o->c, 1);
+        o->c.b19C_1 = 0;
+    }
+    o->c.f114 = NULL;
+    o->c.f110 = NULL;
+    o->c.f118 = 0x40;
+    o->c.f156 = 0xF;
+    o->c.f154 = 3;
+    o->c.f14F = 0xFF;
+    o->c.b198_1 = 0;
+    o->c.b19E_5 = 0;
+    o->c.f155 = 4;
+    o->c.f158 = 0x85;
+    o->x.f138 = 0;
+    o->x.f17D = 0;
+    o->c.f15C = 0;
+    o->c.f172 = 0;
+    o->c.f174 = 0;
+    o->x.f170 = 0;
+    o->x.f176 = 0;
+    o->c.f17F = 0;
+    o->c.f17E = 0;
+    o->c.f16C = NULL;
+    o->c.f180 = 0x10;
+    o->c.f15E = 0;
+    o->x.f187 = 0;
+    o->c.f18A = 0;
+    o->c.f18B = 0;
+    o->c.f157 = 0;
+    o->c.f194 = 0;
+    o->c.f120 = 0;
+    o->c.f188 = 0;
+    o->c.f190 = 0;
+    o->x.f192 = 0;
+    o->x.f1BC = 0;
+    o->c.f1BA = 7;
+    o->c.f1B4 = NULL;
+    o->c.f1B8 = 0;
+    o->x.b198_5 = 0;
+    o->x.f1CC = -1;
+    o->x.f1CE = -1;
+    o->x.f19C = 0;
+    if (o->c.f128 != -1) {
+        func_002E9ED0(o->c.f128);
+        o->c.f128 = -1;
+    }
+    for (i = 0; i < 4; i++) {
+        o->x.w[i].b4C_1 = 0;
+    }
+    for (r = o->x.r, i = 2; i < 12; i++, r++) {
+        r->b24_0 = 0;
+    }
+}
+
+/* func_00165DC0: asm */
+
+/* func_00166280: asm */
+
+/* func_00166C40: asm -- PARKED 77.8% (pragma), 75.1% plain: staging/nonmatching/tu_001652F0/func_00166C40.c */
+
+/* func_00166FC0: asm -- PARKED 72.4%: staging/nonmatching/tu_001652F0/func_00166FC0.c */
+
+/* o's matrix (at 0) from its rotation and position: a character carried by its holder
+   (action flag 0x8000000) takes the holder's position, one held by a grab takes the matrix
+   of the holder's part (its position divided by w); the micro program 0x50, then for a
+   big character (f1BA >= 4, kind < 0x3C) or one with b19C_7 the scale f60. The size test
+   is `(u32)f1BA <= 3` (sltiu into at; `< 4`, `< 4u` give slti) */
+//@ func_00167390 0x167390
+void func_00167390(Chara *o)
+{
+    Mov *m = &o->m;
+    T165Mat s;
+
+    if (o->m.f30->f18 & 0x8000000) {
+        vu0CopyVector(&o->f40, &m->fA8->f40);
+        vu0CopyVector(&o->f50, &m->fA8->f50);
+    } else if (t165_held(o)) {
+        if (m->fA4->f11C) {
+            void *t = func_00169350(m->fA4, m->f95);
+
+            vu0ApplyMatrix(&o->f40, t, (void *)0x70000030);
+            vu0DivVector(&o->f40, &o->f40, o->f40.w);
+            vu0CopyVector(&o->f50, &m->fA4->f50);
+        } else {
+            vu0CopyVector(&o->f40, &m->fA4->f40);
+            vu0CopyVector(&o->f50, &m->fA4->f50);
+        }
+    }
+    if (!o->b19C_7 && ((u32)o->f1BA <= 3 || o->f118 >= 0x3C)) {
+        vu0Micro50(o, &o->f50, &o->f40);
+    } else {
+        vu0Micro50(o, &o->f50, &o->f40);
+        vu0UnitMatrix(&s);
+        s.m[0][0] = o->f60.x;
+        s.m[1][1] = o->f60.y;
+        s.m[2][2] = o->f60.z;
+        vu0MulMatrix(o, o, &s);
+    }
+    o->b19C_0 = 0;
+}

@@ -187,7 +187,7 @@ Notes → `docs/notes/batch194.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 194 "<what>" staging/tu_00315390.c`
 (add `staging/nonmatching/tu_00315390` if the group has parked files).
 
-### [ ] 196 | harness-only | tu_00327170, tu_001652F0 and tu_0016B1C0 from scratch (staging)
+### [x] 196 | harness-only | tu_00327170, tu_001652F0 and tu_0016B1C0 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 

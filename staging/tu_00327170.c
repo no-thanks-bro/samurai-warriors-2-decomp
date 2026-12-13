@@ -1,0 +1,516 @@
+/* tu_00327170.c -- 0x327170-0x329680 (17 functions, 0x2510 bytes). Harness-only staging file
+   (batch 196, written from scratch; not in the build yet).
+   The board game's ("sugoroku") main scene: func_00328F10 is the per-frame step, a switch on
+   the phase byte D_0039C7D0 (its table jtbl_00398E70 is this unit's .rodata) over the phase
+   functions func_003271F0 .. func_00328ED0 (each returns the next phase) and three inline
+   phases (the mode switch when the loading screen is done, the hold timer D_0039C7D4);
+   func_00329290 sets the scene up, func_00329370 ends it (when the mode is 0x16: the board
+   squares, the objects of ModelSugo6.c, the players' records), func_00329210 / 0x329230
+   draw. func_003271D0 / 0x3271E0 are getters PartsSugo6.c and SceneCharaSel.c call.
+   Functions in address order; a function still in asm is a placeholder comment.
+   Notes: docs/notes/batch196.md.
+
+   Data:
+     .rodata 0x398E70-0x398EA0 (this unit's): jtbl_00398E70 (func_00328F10, from C)
+     .sdata  0x39C2A8-0x39C2B0, .sbss 0x39C7D0-0x39C7D8 (D_0039C7D0 .. D_0039C7D5): externs
+     other units' data: D_005C1290 (PartsSugo6.c's work block: its lerps, the bytes 0x587 ..
+             0x590), D_005BE140 (the board game block,
+             sugoroku.h; the turn bytes D_005C127A are its 0x313A), D_005C5C30 (ModelSugo6.c's object block), D_0038C9F0 (the square
+             tables), D_0043FA00 (the pads), D_0039C894 (the mode block) */
+
+#include "common.h"
+#include "macros.h"         /* SPR */
+#include "types.h"          /* pads, mode block, ready_4E5BCE, D_0038C9F0, D_004E2DC8 / DDC */
+#include "linkdata.h"       /* func_00102930 */
+#include "SceneLoading.h"   /* func_00355010 / 0x3550D0 / 0x355130 / 0x355150 */
+#include "SceneTitle.h"     /* func_002A6910 / 6A80 / 6CD0 / 6D50 / 6DE0 / 6E60 / 6F30 */
+#include "SceneCharaSel.h"  /* func_002ADEE0, func_002AF330 / F3A0 / F460 / F4B0 / F680 */
+#include "PartsSugo6.h"     /* func_00292EA0, func_0029C000 */
+#include "tu_0017BFE0.h"    /* func_0017C150, func_0017C170 */
+#include "SeManager.h"      /* func_00244890 */
+#include "vu0.h"            /* vu0CopyVector (func_00329370, parked) */
+
+/* ---- types ---- */
+
+/* an interpolator of PartsSugo6.c's work block (PsLerp, Bullet.c's BulletLerp; 0x14) */
+typedef struct {
+    s16 cur[4];
+    s16 tgt[4];         /* 0x08 */
+    u8 f10;
+    u8 f11;             /* 0x11 alpha target */
+    u8 len;             /* 0x12 */
+    u8 time;            /* 0x13 */
+} T327Lerp;
+
+/* PartsSugo6.c's work block D_005C1290 (PsWork, 0x5A4) with the members this unit uses */
+typedef struct {
+    u8 pad000[0x308];
+    T327Lerp lerp[6];   /* 0x308 D_005C1598 (PsWork.s.lerp; [2] .. [5] = D_005C15C0 .. 15FC) */
+    u8 pad380[0x587 - 0x380];
+    u8 f587;            /* 0x587 D_005C1817 (PsWork.s.f507): the board UI mode */
+    u8 f588;            /* 0x588 D_005C1818: the mode before */
+    u8 f589;            /* 0x589 D_005C1819 */
+    u8 pad58A[0x590 - 0x58A];
+    u8 f590;            /* 0x590 D_005C1820 */
+    u8 pad591[0x5A4 - 0x591];
+} T327Ps;
+extern T327Ps D_005C1290;
+#define PS D_005C1290
+
+/* the board game block D_005BE140 (sugoroku.h SgGame): the players' 0x30 records seen from
+   0x2E48 (this unit writes 0x2E48 / 0x2E4C, before sugoroku.h's SgPl start 0x2E50), the
+   squares (6 bytes) at 0x2F08 and the turn bytes at 0x313A (= D_005C127A, PartsSugo6.c's
+   SgTurn: as members of this block the colour stores of func_003283A0 keep each ord load
+   after the store before it) */
+typedef struct {
+    int f00;            /* 0x2E48 + 0x30 * j: 0x7D0 at the start */
+    u8 f04;             /* 0x2E4C */
+    u8 pad05[0x15 - 5];
+    u8 f15;             /* 0x2E5D = SgPl.fD: the player's character */
+    u8 pad16;
+    u8 f17;             /* 0x2E5F = SgPl.fF: the square */
+    u8 f18;             /* 0x2E60: the square before */
+    u8 pad19[0x2B - 0x19];
+    u8 f2B;             /* 0x2E73 = SgPl.f23: piece colour */
+    u8 pad2C[4];
+} T327Pl;
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} T327Bits;             /* sugoroku.h SgBits */
+typedef struct {
+    s16 f0;             /* 0x2F08 + 6 * i: the square table's f4 */
+    u8 owner;           /* 0x2F0A */
+    u8 f3;
+    T327Bits f4;        /* 0x2F0C */
+    u8 f5;
+} T327Sq;
+typedef struct {
+    u8 pad[0x2E48];
+    T327Pl pl[4];       /* 0x2E48 */
+    T327Sq sq[0x50];    /* 0x2F08 */
+    u8 pad30E8[0x313A - 0x30E8];
+    u8 ord[4];          /* 0x313A D_005C127A: the players in turn order (SgGame.ord; PartsSugo6.c
+                           SgTurn, ModelSugo6.c's D_005C127A[]) */
+    u8 turn;            /* 0x313E D_005C127E */
+    u8 size;            /* 0x313F D_005C127F: 1 = the big board (0x50 squares) */
+} T327Game;
+/* a struct-typed global here (sugoroku.h: `u8 D_005BE140[]` + a cast view, so this file does not
+   include it): its members fold into %lo (ord[i] = %lo(D_005C127A), size = %lo(D_005C127F)),
+   are reloaded after the stores through it, and a store with a variable index kills the
+   other members' loads */
+extern T327Game D_005BE140;
+#define G (&D_005BE140)
+/* the cast view keeps a member offset in the access (func_00327DB0's 0x2E4C(v1)) */
+#define GC ((T327Game *)&D_005BE140)
+
+/* D_0038C9F0: the squares of the big board (0x50 records of 14 bytes), the small board's at
+   0x460 (0x39), the home squares (3 bytes per character) at 0x77E (tu_0027C110.c T27Home) */
+typedef struct {
+    s16 x;
+    s16 z;
+    s16 f4;
+    u8 f6;
+    u8 pad7[7];
+} T327SqT;
+typedef struct {
+    u8 big;
+    u8 small;
+    u8 f2;
+} T327Home;
+typedef struct {
+    u8 pad[0x77E];
+    T327Home h[1];      /* 0x77E */
+} T327HomeTbl;
+#define T327_HT ((T327HomeTbl *)D_0038C9F0)
+
+/* ModelSugo6.c's object block D_005C5C30 (SgBlk): the objects this unit touches */
+typedef struct {
+    u8 pad[0x1D4];
+    int f1D4;           /* 0x1D4 nonzero = drawn */
+} T327ObjA;
+typedef struct {
+    u8 pad[0x290];
+    int f290;           /* 0x290 */
+} T327ObjB;
+typedef struct {
+    u8 pad[0x2E0];
+    QVec pos;           /* 0x2E0 */
+} T327ObjC;
+typedef struct {
+    T327ObjA *a[2];     /* 0x000 D_005C5C30 */
+    T327ObjB *b[4];     /* 0x008 D_005C5C38 */
+    T327ObjC *c[0x50];  /* 0x018 D_005C5C48 */
+} T327Blk;
+extern T327Blk D_005C5C30;
+
+/* .sbss: the phase, two counters other units read, the phase after the hold, the hold timer */
+extern u8 D_0039C7D0;
+extern u8 D_0039C7D1;
+extern u8 D_0039C7D2;
+extern u8 D_0039C7D3;
+extern u8 D_0039C7D4;
+extern u8 D_0039C7D5;
+
+/* ---- other units' functions (asm) ---- */
+void func_0028AFD0(void);                   /* tu_0028AFD0 */
+void func_0028C210(void);                   /* tu_0028AFD0 (StateBattle.c) */
+void func_00289490(int j, int k);           /* tu_00289490 (tu_0027C110.c) */
+void func_00292CB0(void);                   /* PartsSugo6.c */
+void func_00292D80(void);
+void func_00292F50(void);
+void func_00292FD0(void);
+void func_00293AB0(void);
+void func_0029BD70(void);
+void func_0029C020(void);                   /* PartsSugo6.c, asm */
+void func_0029C750(void);
+void func_0029C7A0(void);                   /* PartsSugo6.c, asm */
+void func_00299BF0(u8 a);                   /* PartsSugo6.c, asm: the board UI mode */
+int func_0029A830(int k);                   /* PartsSugo6.c, asm */
+void func_001DB2E0(void);                   /* StateBattle.c */
+void func_001DB380(void);                   /* tu_001DB380? asm */
+void func_002E8B20(void);                   /* ModelSugo6.c, asm */
+
+/* ---- this unit ---- */
+int func_00327170(void);
+int func_003271D0(void);
+int func_003271E0(void);
+int func_003271F0(void);
+u8 func_003277D0(int m);
+int func_00327840(void);
+int func_00327DB0(void);
+int func_00327EA0(void);
+int func_003283A0(void);
+int func_00328670(void);
+int func_00328850(void);
+int func_00328ED0(void);
+int func_00328F10(void);
+void func_00329210(void);
+void func_00329230(void);
+void func_00329290(void);
+void func_00329370(void);
+
+/* ---- helpers ---- */
+
+/* the scratchpad LCG (0x7000015C; PartsSugo6.c ps_rand_raw) */
+static inline u32 t327_rand(void)
+{
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return SPR(u32, 0x15C) >> 16;
+}
+
+/* the lerp of a board panel: to (0, 0, -1, -1) with alpha a in 60 frames */
+#define T327_LSET(l, a)                                                                   \
+    (l)->tgt[0] = 0;                                                                      \
+    (l)->tgt[1] = 0;                                                                      \
+    (l)->tgt[2] = -1;                                                                     \
+    (l)->tgt[3] = -1;                                                                     \
+    (l)->f11 = (a);                                                                       \
+    (l)->len = 0x3C;
+
+/* a lerp still running (func_003283A0, parked) */
+static inline int t327_busy(T327Lerp *l)
+{
+    if (l->len == 0) {
+        return 0;
+    }
+    if (l->time == l->len) {
+        return 0;
+    }
+    return 1;
+}
+
+/* request mode m unless one is pending (StateBattle.c's mode_req) */
+static inline void t327_mode_req(int m)
+{
+    if (D_0039C894.next >= MODE_NONE && D_0039C894.req >= MODE_NONE) {
+        D_0039C894.next = m;
+    }
+}
+
+/* go to the requested mode, else the next one (SceneChapterTitle.c) */
+static inline void t327_mode_go(void)
+{
+    if (D_0039C894.req < MODE_NONE && D_0039C894.cur != D_0039C894.req) {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.req;
+        D_0039C894.next = MODE_NONE;
+    } else {
+        D_0039C894.prev = D_0039C894.cur;
+        D_0039C894.cur = D_0039C894.next;
+        D_0039C894.next = D_0039C894.req;
+    }
+}
+
+/* the board's square count (ModelSugo6.c sg_sq_count: the enum keeps the select as branches;
+   func_00329370, parked) */
+typedef enum { T327_SQ_SMALL = 0x39, T327_SQ_BIG = 0x50 } T327SqCount;
+static inline int t327_sq_count(void)
+{
+    T327SqCount n;
+    if (G->size == 1) {
+        n = T327_SQ_BIG;
+    } else {
+        n = T327_SQ_SMALL;
+    }
+    return n;
+}
+
+/* ---- functions ---- */
+
+/* the number of pads in use */
+//@ func_00327170 0x327170
+int func_00327170(void)
+{
+    int n = 0;
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        if (padn_ok(i)) {
+            n++;
+        }
+    }
+    return n;
+}
+
+//@ func_003271D0 0x3271D0
+int func_003271D0(void)
+{
+    return D_0039C7D2;
+}
+
+//@ func_003271E0 0x3271E0
+int func_003271E0(void)
+{
+    return D_0039C7D1;
+}
+
+/* func_003271F0: asm */
+
+/* the first pad whose trigger bits meet m (5 = none) */
+//@ func_003277D0 0x3277D0
+u8 func_003277D0(int m)
+{
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        if (m & padn_trig(i)) {
+            break;
+        }
+    }
+    return i;
+}
+
+/* func_00327840: asm */
+
+/* phase 2: when func_0029A830 says so, board UI mode 1, player D_0039C7D2's f04 = 5, the
+   panels 2-4 faded in; next phase 1, else 2 */
+//@ func_00327DB0 0x327DB0
+int func_00327DB0(void)
+{
+    T327Lerp *l;
+
+    if (func_0029A830(PS.f590)) {
+        GC->pl[D_0039C7D2].f04 = 5;  /* first: after the two bytes below 67.2% */
+        PS.f588 = PS.f587;
+        PS.f587 = 1;
+        l = &PS.lerp[2];
+        T327_LSET(l, 0)
+        l = &PS.lerp[3];
+        T327_LSET(l, 0)
+        l = &PS.lerp[4];
+        T327_LSET(l, 0)
+        func_00299BF0(1);
+        func_002ADEE0(6);
+        return 1;
+    }
+    return 2;
+}
+
+/* func_00327EA0: asm */
+
+/* func_003283A0: asm -- PARKED 94.4%: staging/nonmatching/tu_00327170/func_003283A0.c */
+
+/* phase 5: unless the loading screen still runs (-> 5), mode 0x16 requested, the players on
+   their home squares, the board parts set up, the loading screen started for a random
+   player's character -> 9 */
+/* matched with a pragma (the sweep; plain C 91.5%: the table base and the square in t6 /
+   t5 instead of t5 / t6; ModelSugo6.c's func_002E72F0 reads the same home table under the
+   same pragma) */
+//@ func_00328670 0x328670
+#pragma push
+#pragma opt_rebuildconditionals off
+int func_00328670(void)
+{
+    int i;
+
+    if (ready_4E5BCE()) {
+        return 5;
+    }
+    t327_mode_req(0x16);
+    for (i = 0; i < 4; i++) {
+        int sq;
+        int k = G->pl[i].f15;
+
+        if (G->size == 1) {
+            sq = T327_HT->h[k].big;
+        } else {
+            sq = T327_HT->h[k].small;
+        }
+        G->pl[i].f00 = 0x7D0;
+        G->pl[i].f18 = G->pl[i].f17;
+        G->pl[i].f17 = sq;
+        G->sq[sq].owner = i;
+        G->sq[sq].f4.b2 = 1;
+    }
+    func_00292FD0();
+    func_002AF460();
+    func_002A6A80();
+    func_002A6F30();
+    func_002A6D50();
+    func_0029C000();
+    func_00103810(0);
+    func_00355010(GC->pl[t327_rand() & 3].f15, 0x17);
+    func_0029BD70();
+    func_00293AB0();
+    func_00292D80();
+    func_001DB2E0();
+    func_001BF590(1, 6, 8);
+    return 9;
+}
+#pragma pop
+
+/* func_00328850: asm */
+
+/* phase 9: the loading screen; when the file waits are done -> 10 */
+//@ func_00328ED0 0x328ED0
+int func_00328ED0(void)
+{
+    if (!func_00102930(0)) {
+        func_00355130();
+        return 9;
+    }
+    func_00103810(1);
+    return 10;
+}
+
+/* the scene's step: the phase functions, 7 = the hold (0x40 cuts it short), 8 / 10 = the
+   mode switch once the loading screen is done */
+//@ func_00328F10 0x328F10
+int func_00328F10(void)
+{
+    func_0029C020();
+    func_002AF4B0();
+    switch (D_0039C7D0) {
+    case 0:
+        D_0039C7D0 = func_003271F0();
+        break;
+    case 1:
+        D_0039C7D0 = func_00327840();
+        break;
+    case 2:
+        D_0039C7D0 = func_00327DB0();
+        break;
+    case 3:
+        D_0039C7D0 = func_00327EA0();
+        break;
+    case 4:
+        D_0039C7D0 = func_003283A0();
+        break;
+    case 5:
+        D_0039C7D0 = func_00328670();
+        break;
+    case 6:
+        D_0039C7D0 = func_00328850();
+        break;
+    case 9:
+        D_0039C7D0 = func_00328ED0();
+        break;
+    case 10:
+        if (!ready_4E5BCE()) {
+            t327_mode_go();
+        }
+        break;
+    case 7:
+        if (D_0039C7D4 > 0) {
+            int i;          /* before m: m in a0, i in a1 */
+            u32 m = 0;
+
+            D_0039C7D4--;
+            for (i = 0; i < 5; i++) {
+                m |= padn_trig(i);
+            }
+            if (m & 0x40) {
+                D_0039C7D4 = 0;
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            if (D_0039C7D4 == 0) {
+                if (D_0039C7D3 == 5) {
+                    func_001BF590(0, 6, 8);
+                }
+                D_0039C7D0 = D_0039C7D3;
+                D_0039C7D3 = 0xB;
+            }
+        }
+        break;
+    case 8:
+        if (!ready_4E5BCE()) {
+            t327_mode_go();
+        }
+        break;
+    }
+    return 1;
+}
+
+//@ func_00329210 0x329210
+void func_00329210(void)
+{
+    func_0029C750();
+}
+
+/* the draw: the loading screen in phase 9, else the board parts (and the character-select
+   parts before phase 9) */
+//@ func_00329230 0x329230
+void func_00329230(void)
+{
+    if (D_0039C7D0 == 9) {
+        func_00355150();
+    } else {
+        func_0029C7A0();
+        if (D_0039C7D0 < 9) {
+            func_002AF680();
+        }
+    }
+}
+
+/* the scene's set-up */
+//@ func_00329290 0x329290
+void func_00329290(void)
+{
+    func_00101440(1);
+    D_004E2DDC[0] = 0x15;
+    D_004E2DC8[0] = 8;
+    func_00102930(1);
+    func_0028AFD0();
+    if (D_0039C894.prev == 0x16) {
+        func_0029C000();
+        func_002A6CD0();
+        func_002A6DE0();
+        func_002A6E60();
+        func_002A6910();
+        func_002AF330();
+    }
+    func_002AF3A0();
+    func_0029BD70();
+    func_00292F50();
+    func_00292CB0();
+    func_0017C170(0x1D);
+    D_0039C7D3 = 0xB;
+    D_0039C7D0 = 0;
+    D_0039C7D1 = 0;
+    D_0039C7D2 = 0;
+    D_0039C7D4 = 0;
+    D_0039C7D5 = 0;
+    func_001BF590(1, 6, 8);
+}
+
+/* func_00329370: asm -- PARKED 96.9%: staging/nonmatching/tu_00327170/func_00329370.c */
