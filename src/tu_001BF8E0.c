@@ -1,6 +1,7 @@
-/* tu_001BF8E0: staging file (batch 198), written from scratch. The file map's row
-   0x1BF8E0-0x1C3350 (20 functions); .rodata 0x377DD0-0x377DF0 (map: the jump table of
-   func_001C0930); boundary: docs/notes/batch198.md, "Unit boundary".
+/* tu_001BF8E0: written from scratch (staging file of batch 198). The file map's row
+   0x1BF8E0-0x1C3350 (20 functions); .rodata 0x377DD0-0x377DF0 (the jump table of
+   func_001C0930, C since batch 201: the units.csv rodata column); boundary:
+   docs/notes/batch198.md, "Unit boundary".
 
    The battle's unit / entry pool: the 0x184 unit slots D_004E5BE0.unit (types.h Unit88, here
    T1BFU), the 0x70 groups D_004E5BE0.grp (Rec6C) and the battle entries D_004E5BE0.e (types.h
@@ -30,7 +31,9 @@ typedef struct {
 
 /* a unit-base record (sc_ubase.h UBaseRec, 0x2C) as this unit reads it */
 typedef struct {
-    u8 pad00[8];
+    u8 pad00[6];
+    u8 f06;             /* 0x06 (func_001C0930: func_00165450's kind) */
+    u8 f07;             /* 0x07 (func_001C0930: func_00165450's character) */
     u8 f08;             /* 0x08 kind (the entry records are 0x23C + kind) */
     u8 f09;             /* 0x09 (0x7D / 0x7E: func_001C2770's u->f7D 2 / 3) */
     u8 pad0A[2];
@@ -41,7 +44,9 @@ typedef struct {
     s16 f14;            /* 0x14 (1..300) */
     s16 f16;            /* 0x16 x 0.1 (1..24) */
     s16 f18;            /* 0x18 x 0.1 (1..24) */
-    u8 pad1A[0x1E - 0x1A];
+    u8 pad1A[2];
+    u8 f1C;             /* 0x1C kind of soldier (func_001C0930's switches) */
+    u8 f1D;             /* 0x1D level (func_001C0930) */
     u8 f1E;             /* 0x1E number of soldiers */
     u8 pad1F;
     u16 f20;            /* 0x20 the original record's index (sc_ubase.h D_004C7850) */
@@ -134,6 +139,15 @@ typedef struct {
 } T1BFLife;
 
 /* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020ABD0.c's T20AE) */
+/* the block at an entry's +0x38 (func_001C0930 sets f20 through a pointer to it) */
+typedef struct {
+    u8 pad00[0xA];
+    u8 f0A;             /* 0x42 */
+    u8 pad0B[0x20 - 0xB];
+    f32 f20;            /* 0x58 rate: 1 / the value, 0 for 0 */
+    u8 pad24[0x30 - 0x24];
+} T1BFMv;
+
 typedef struct T1BFE {
     struct T1BFE *f00;  /* 0x00 previous soldier of the unit */
     struct T1BFE *f04;  /* 0x04 next */
@@ -144,11 +158,18 @@ typedef struct T1BFE {
     T1BFXZ f18;         /* 0x18 x / z of its position */
     u8 pad20[0x30 - 0x20];
     T1BFXZ f30;         /* 0x30 */
-    u8 pad38[0x68 - 0x38];
+    T1BFMv f38;         /* 0x38 */
     T1BFRec *f68;       /* 0x68 its record */
-    u8 pad6C[0x7D - 0x6C];
+    int f6C;            /* 0x6C */
+    u8 pad70[4];
+    int f74;            /* 0x74 */
+    u16 f78;            /* 0x78 */
+    u8 f7A;             /* 0x7A kind (func_001C0930: 0..10 by the record's f1C) */
+    u8 f7B;             /* 0x7B level (0..19) */
+    u8 f7C;             /* 0x7C */
     u8 f7D;             /* 0x7D state */
-    u8 pad7E[2];
+    u8 f7E;             /* 0x7E */
+    u8 f7F;             /* 0x7F */
     T1BFLife f80;       /* 0x80 */
     f32 f98;            /* 0x98 */
     f32 f9C;            /* 0x9C */
@@ -199,6 +220,14 @@ typedef struct {
 } T1BFGs;
 #define T1BF_GS     ((T1BFGs *)&D_004DEAB0)
 
+/* D_0038C9F0 (another unit's .rodata, ModelSugo6.c) seen from 0x780: 3-byte rows; through the
+   cast view the 0x780 stays in the load's displacement */
+typedef struct {
+    u8 pad[0x780];
+    u8 r[1][3];
+} T1BFSq;
+#define T1BF_SQ     ((T1BFSq *)D_0038C9F0)
+
 /* ---- data (all extern) ---- */
 
 extern u8 D_004FB4C0[];         /* .bss: D_004E5BE0.e[0x7A] (15 entries; sc_ctrl.c) */
@@ -219,6 +248,10 @@ extern u8 *D_004C7950[];        /* .bss: base of the 32-byte W records (ScenePre
 extern u8 D_004E5C68[];         /* = D_004E5BE0.unit[1] (a second symbol; StateDemo.c) */
 extern f32 D_003772B0[];        /* angle table (another unit's .rodata; sc_ubase.c) */
 extern u8 D_004E2FBB[];         /* game-state bytes, one per side */
+extern u8 D_004E2FBE[];         /* the name id of each side's kind (ScenePreBattle.c) */
+extern s16 D_004E2FD6[];        /* = GS->f4526 */
+extern T1BFE *D_004FC4AC[];     /* .bss: the flag entries of the two sides (ScenePreBattle.c's
+                                   PbFlag *[]) */
 
 /* ---- functions of other units ---- */
 
@@ -238,6 +271,15 @@ void func_001905B0(void);
 int func_00190910(QVec *pos, int k);
 void func_001914B0(void *out, void *pos);
 void func_00191510(void *xz, void *pos);
+void func_00190F10(QVec *out, u32 k);                   /* tu_00190F10 (asm) */
+u32 func_00190F40(void);                                /* tu_00190F10 (asm) */
+void func_00164F30(Chara *c, int k);                    /* tu_00164C10 */
+void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h); /* tu_001652F0 */
+int func_001F80E0(int a);                               /* tu_001F6F20.c */
+u8 func_001F97F0(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */
+u8 func_001F9850(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */
+void func_0020FE90(T1BFE *e, QVec *p, int k, f32 dir);  /* tu_0020ABD0.c (T20AE *) */
+void func_0025C870(Chara *c, u8 k);
 void func_0019E2E0(int a);
 int func_00182B70(void);                                /* sc_ctrl.c */
 int func_0019A780(T1BFW *w, int dir, int x, int z);     /* sc_ubase.c (UbObj *) */
@@ -271,7 +313,7 @@ void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b);
 T1BFE *func_001BFC90(T1BFU *t, T1BFE *src);
 static void func_001C0880(T1BFE *e);
 void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g);
-void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k);
+static void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k);
 void func_001C1470(T1BFU *u);
 static void func_001C1F90(void);
 void func_001C2770(T1BFW *w, T1BFU *u, int id, u32 f);
@@ -516,7 +558,227 @@ static void func_001C0880(T1BFE *e) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C0930);
+/* func_001C0930: matched in batch 201. Sets entry e up as a soldier of unit u from record r:
+   its kind (f7A, a jump table for the 0x60 kinds), its level (f7B, 0..19), its character
+   (func_00165450) and its place; a flag entry (0x80) is made too. The rate at +0x58 is set
+   through a block pointer (`p = &e->f38`: the original stores through `0x20(p)` in both arms);
+   q is enum-typed (an int 0 / 1 is if-converted to sltu / xori); the call result of
+   func_00190F40 is held in a named local (else the add's operands swap). */
+//@ func_001C0930 0x1c0930
+static void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k) {
+    T1BFXZ xz;
+    QVec pos;
+    int side = u->f79;
+    u32 idx = r - (T1BFRec *)D_004C7850[0];
+    int v;
+    u8 lv;
+    int t;
+    int c;
+    Chara *o;
+    int nm;
+    int it;
+    int on;
+    f32 dir;
+    e->f04 = NULL;
+    e->f00 = NULL;
+    e->f10 = u;
+    e->f68 = r;
+    if (e->f08 != NULL) {
+        e->fBC &= ~2;
+    }
+    e->f08 = NULL;
+    e->f7C = 3;
+    v = (D_004E2F70[0] & 8) ? 0 : (e->fB8 & 0x8000) ? 0 : (e->fB8 & 0x260) ? 2 : t1bf_rand() & 1;
+    {
+        T1BFMv *p = &e->f38;
+        f32 f = v;
+        e->f38.f0A = 0;
+        if (0.0f == f) {
+            p->f20 = 0.0f;
+        } else {
+            p->f20 = 1.0f / f;
+        }
+    }
+    e->f6C = 0;
+    e->f74 = -1;
+    e->fBC &= 0xFFF8003F;
+    e->f7D = 0;
+    e->f78 = 0;
+    e->f7E = 0;
+    e->f7F = k;
+    func_001C0880(e);
+    func_001C0380(e, u, r, a, b);
+    if (e->fB8 & 0x60) {
+        switch (e->f68->f1C) {
+        case 0xC:
+            e->f7A = 5;
+            break;
+        case 0xD:
+            e->f7A = 6;
+            break;
+        case 0xE:
+            e->f7A = 7;
+            e->fB8 |= 0x1000;
+            break;
+        case 0xF:
+            e->f7A = 8;
+            break;
+        case 0x10:
+            e->f7A = 9;
+            break;
+        case 0x11:
+            e->f7A = 0xA;
+            break;
+        default:
+            e->f7A = 5;
+            break;
+        }
+    } else {
+        switch (e->f68->f1C) {
+        case 9:
+            e->f7A = 1;
+            break;
+        case 0xA:
+            e->f7A = 2;
+            break;
+        case 0xB:
+            e->f7A = 3;
+            break;
+        case 1:
+            e->fB8 |= 0x1000;
+        default:
+            e->f7A = 0;
+            break;
+        }
+    }
+    if (e->fB8 & 0xC) {
+        if ((e->fB8 & 0x10) && (D_004E2F70[0] & 8) && D_004E2DC8[0] < 6) {
+            if (e->fB8 & 4) {
+                t = T1BF_SQ->r[D_004E2DF0[0]][0];
+                c = ((GameState *)&D_004DEAB0)->chara[D_004E2E38[0]].f28;
+            } else {
+                t = T1BF_SQ->r[D_004E2E38[0]][0];
+                c = ((GameState *)&D_004DEAB0)->chara[D_004E2DF0[0]].f28;
+            }
+            lv = 16 - t + c / 13;
+            e->f7B = T1BF_MAX(T1BF_MIN(lv, 19), 0);
+        } else {
+            e->f7B = 19;
+        }
+    } else if (e->fB8 & 0x60) {
+        lv = (u8)func_001F97F0(e) + 14;
+        e->f7B = T1BF_MAX(T1BF_MIN(lv, 19), 0);
+    } else if (D_004E2F70[0] & 8) {
+        int n = r->f1D;
+        u32 w;
+        if (u->f04 != NULL) {
+            w = ((u8 *)u->f04 - D_004C7950[0]) / 32;
+        } else {
+            w = -1;
+        }
+        if ((D_004E2F70[0] & 2) && w < 27) {
+            n += T1BF_MIN(D_004E2FD6[0] / 400, 3);
+        }
+        lv = n;
+        e->f7B = T1BF_MAX(T1BF_MIN(lv, 19), 0);
+    } else {
+        int n = r->f1D;
+        int m;
+        int d;
+        int x;
+        if (u->f10 < 0x70) {
+            Rec6C *g = &D_004E5BE0.grp[u->f10];
+            m = (D_004E2F70[0] & 0xC) ? (((T1BFU *)g->u[0])->f79 == 0 ? 0x15E : 0x28A) : g->f4C;
+        } else {
+            m = 1;
+        }
+        x = T1BF_MAX(m - 1, 0);
+        if (D_004E18C5[0] == 3) {
+            d = x / 250;
+        } else {
+            d = x / 200 - 2;
+        }
+        d += D_004E2F98[0] / 3 - 2;
+        d = T1BF_MAX(T1BF_MIN(d, 4), -4);
+        x = n + d;
+        e->f7B = T1BF_MAX(T1BF_MIN((u8)T1BF_MAX(x, 0), 19), 0);
+    }
+    o = e->f14;
+    nm = (r->f28 & 1) ? func_001F80E0(D_004E2FBE[side]) : 0xF;
+    if (e->fB8 & 0x60) {
+        it = func_001F9850(e);
+    } else if ((idx >= 0x28 && idx < 0x1A4) || (idx >= 0x1E1 && idx < 0x239)) {
+        it = u->f7F;
+    } else {
+        it = 0;
+    }
+    if ((r->f28 & 0x10) || (r->f28 & 0x20)) {
+        on = 0;
+    } else {
+        on = 1;
+    }
+    func_00165450(o, r->f06, r->f07, r->f09, nm, side, it, on);
+    if (e->fB8 & 0xC) {
+        func_00164F30(o, 1);
+    }
+    dir = u->f20;
+    o->m.f58 = dir;
+    o->m.b9C_0 = 0;
+    o->f50.y = dir;
+    if (D_004E2F70[0] & 8) {
+        xz = *T1BF_POS(u);
+    } else if (e->fB8 & 0x60) {
+        xz = *T1BF_POS(u);
+    } else {
+        xz.x = 1000.0f * (int)u->f46.x + 500.0f;
+        xz.z = 1000.0f * (int)u->f46.z + 500.0f;
+    }
+    func_001914B0(&pos, &xz);
+    func_0020FE90(e, &pos, 0, dir);
+    func_001659F0(o, &pos);
+    func_0020FB30(e, &pos);
+    e->f30 = e->f18;
+    if (e->fB8 & 0x80) {
+        func_0025C870(o, u->f7E);
+    }
+    if (e->fB8 & 0x800) {
+        if (func_001BFC90(u, e) == NULL) {
+            e->fB8 &= ~0x2800;
+        }
+    } else if ((e->fB8 & 0x80) && (u->flags & 0x80000) && !(D_004E2F70[0] & 0x10)) {
+        if (e->fB8 & 0xC) {
+            if (D_004E2F7C[0] != 1) {
+                T1BFE *p = func_001BFC90(u, e);
+                if (p != NULL) {
+                    T1BFBool q;
+                    T1BFE **slot;
+                    q = (e->fB8 & 4) ? T1BF_FALSE : T1BF_TRUE;
+                    {
+                        T1BFBool has = e->f0C != NULL;
+                        if (!has) {
+                            u32 n = func_00190F40();
+                            func_00190F10(&pos, n + (q - 2));
+                            func_001659F0(p->f14, &pos);
+                        }
+                    }
+                    slot = &D_004FC4AC[q];
+                    {
+                        T1BFBool has = *slot != NULL;
+                        if (has) {
+                            (*slot)->fB8 &= 0xFFF9FFFF;
+                            (*slot)->fBC &= 0xFEFFFFFF;
+                            *slot = NULL;
+                        }
+                    }
+                    p->fB8 |= q == 0 ? 0x20000 : 0x40000;
+                    *slot = p;
+                }
+            }
+        } else {
+            func_001BFC90(u, e);
+        }
+    }
+}
 
 //@ func_001C1470 0x1c1470
 void func_001C1470(T1BFU *u) {

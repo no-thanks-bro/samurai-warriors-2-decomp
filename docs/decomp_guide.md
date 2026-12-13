@@ -5844,6 +5844,23 @@ docs/notes/batch198.md)**
   extends the fallback twice (96.5% -> 100%).
 - *Values read before the first store* (func_001C0380, parked): the original loads three record
   fields and forms two products before its first store - locals assigned there.
+- *A store through `0x20(v1)` in both arms, `v1 = s3 + 0x38` in the branch's delay slot*
+  (func_001C0930, batch 201): a block-local pointer to the sub-block, `{ T1BFMv *p = &e->f38;
+  ... if (0.0f == f) p->f20 = 0.0f; else p->f20 = 1.0f / f; }`. An inline taking `&e->f38` as
+  its parameter folds the address into `0x58(s3)`.
+- *A struct member's offset kept in the load displacement* (`addu base, idx; lbu 0x780(base)`,
+  `lbu 0x28(v0)`): read through a cast view (`((GameState *)&D_004DEAB0)->chara[i].f28`; for a
+  table, a struct with the leading pad and the row array, `((T1BFSq *)D_0038C9F0)->r[i][0]`). The
+  direct `D_004DEAB0.chara[i].f28` / `D_0038C9F0[i * 3 + 0x780]` fold the offset into `%lo`.
+- *A call result as the first operand of an add* (`jal; ...; addu a1, v0, v1`): name it,
+  `u32 n = func_00190F40(); func_00190F10(&pos, n + (q - 2));` - every one-expression spelling
+  (`f() + (q - 2)`, `(q - 2) + f()`, casts, an inline) gives `addu a1, v1, v0`.
+- *The batch-200 enum rule again* (func_001C0930's flag side): `T1BFBool q = (e->fB8 & 4) ?
+  T1BF_FALSE : T1BF_TRUE;` keeps `beqz; b; daddu s0, zero / addiu s0, 1`; the int (also the
+  enum with if / else, 12 bad) is if-converted to `sltu; xori`. Try the ternary and the if / else.
+- *A case that falls into `default`* (`case 1: f |= 0x1000; default: x = 0;`): the compare
+  chain ends with `b join; sb zero, ...` (the default's first instruction copied into the delay
+  slot) and case 1's body runs into the join without a `b`.
 
 ## 7. VU0 functions: `include/vu0.h`
 

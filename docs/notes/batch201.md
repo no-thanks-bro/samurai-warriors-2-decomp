@@ -11,6 +11,10 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
 - **tu_001BF8E0 func_001C1F90 (0x7D4)**: MATCH in 2 runs (template), made static (one caller,
   func_001C32E0). **func_001C2770 (0xAE4)**: PARKED at 99.1% after 12 runs
   (`nonmatching/tu_001BF8E0/func_001C2770.c`: two registers and one branch left).
+  **func_001C0930 (0xB34, the jump table)**: MATCH in 8 runs, made static (`make_static.py`;
+  called only inside the unit). Its jump table
+  jtbl_00377DD0 is now C: `config/units.csv` tu_001BF8E0 rodata `0x377DD0-0x377DF0`
+  (`rodata_range.py`: the only item, `ok`); unit 17/17 with `--data`.
 - Shared header: **types.h `Atk` gained `u16 f12`** (0x12, the parts a hit touches, a bit each -
   the bits of Chara.f148; tu_00151020.c's Rng14 has the same member). Only a pad split;
   `tools/harness_all.py` 118 units clean, `tools/check_parked.sh` 193 OK, no score changed.
@@ -22,6 +26,7 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
 | func_00167AD0 | tu_00167600 | 0x1000 | 12 | PARKED 71.3% (m_twice) / 69.7% (m_once) — registers |
 | func_001C1F90 | tu_001BF8E0 | 0x7D4 | 2 | the per-side words as a cast view past Big4E5BE0 (`T1BF_SIDE->t / mx / n`, 0x168D4..) and sc_ctrl's GsX view (`T1BF_GS->f4508 / f44D8`); the timer test as a materialised `T1BFBool due = --t[i] <= 0;`; the timer value as product then sum in two statements (`r = 6.0f * (r * r);` then `t[i] = r + base;`: one expression fuses to adda / madd); the limit computed in each arm of `i == 0` (the original duplicates it, with the 0x168E0 offset spilled in each); spill slots by declaration order (first declared = highest slot: flag 0xF0, kind 0xE0, n 0xD0); g declared before u (s4 / s3) |
 | func_001C2770 | tu_001BF8E0 | 0xAE4 | 12 | PARKED 99.1% — see below |
+| func_001C0930 | tu_001BF8E0 | 0xB34 | 8 | the rate at +0x58 through a block pointer (`T1BFMv *p = &e->f38;` in a block, both arms store `p->f20`: the original keeps `addiu v1, s3, 0x38` and stores `0x20(v1)`; an inline taking `&e->f38` folds it to `0x58(s3)`); `case 1: e->fB8 \|= 0x1000;` falling into `default: e->f7A = 0;` (the chain's last `b join; sb` is the default's delay-slot copy); the table row and the GameState level through cast views (`T1BF_SQ->r[i][0]` with T1BFSq = 0x780 pad + 3-byte rows, `((GameState *)&D_004DEAB0)->chara[i].f28`: the offsets stay in the load displacement; the direct forms fold them into `%lo`); `side`, `it`, `t`, `c` int (u8 locals are re-masked at each use); the cell to float through `(int)` (a u8 operand gives the unsigned conversion); the group value as one nested ternary (the if / else form threads the inner join); **q enum-typed** (`T1BFBool q = (e->fB8 & 4) ? T1BF_FALSE : T1BF_TRUE;`: int 0 / 1 is if-converted to `sltu; xori`, guide "A 0 / 1 index with branches"); `u32 n = func_00190F40(); func_00190F10(&pos, n + (q - 2));` (every one-expression form puts the call result second in the addu) |
 
 ## func_00167AD0: what is exact, what is left
 
@@ -75,6 +80,13 @@ The parked file's header has the full list. In short:
   T1F2U); the views T1BF_SIDE (0x168D4 per-side words) and T1BF_GS (sc_ctrl.c's GsX), the macro
   T1BF_POS; externs D_004E2F84, D_004CA8AC, D_004C7950, D_004E5C68, D_003772B0, D_004E2FBB;
   prototypes of the callees of func_001C1F90 / func_001C2770.
+
+- For func_001C0930: T1BFRec f06 / f07 / f1C / f1D, T1BFE f38 (new T1BFMv block: f0A, f20) and
+  f6C / f74 / f78 / f7A / f7B / f7C / f7E / f7F (the pads are gone), the view T1BF_SQ of
+  D_0038C9F0; externs D_004E2FBE, D_004E2FD6, D_004FC4AC (`T1BFE *[]`, ScenePreBattle.c says
+  `PbFlag *[]`); prototypes func_00190F10 / 0x190F40 / 0x164F30 / 0x165450 / 0x1F80E0 /
+  0x1F97F0 / 0x1F9850 / 0x20FE90 / 0x25C870 (the tu_001F6F20 / tu_0020ABD0 ones with this
+  unit's T1BFE * for their entry types).
 
 ## Other changes in tu_00167600
 
