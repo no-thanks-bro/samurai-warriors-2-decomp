@@ -5679,6 +5679,29 @@ docs/notes/batch196.md)**
 - types.h gained `int func_0016B260(Chara *)` and `int func_0016B370(Chara *, f32)` (the local
   copies in seven units and four parked files are gone; three of them said `void`); every unit
   and parked score unchanged.
+- *A compare kept as a value before its branch* (`slt v0, a, b` + `beqz v0` after a MIN's
+  join; plain `a < b` duplicates `slt at` into both arms of the MIN): `(u8)(a < b) && ...`
+  (func_00165DC0; the pragma sweep's `opt_arithtransformation off` + `(a < b) != 0` does the same).
+- *Float clamp `c.le.s K, v` + `bc1t` to the K arm*: `v = (K > v) ? v : K;` (MIN gives `c.lt.s
+  v, K` + `bc1f`); one float `v` for both arms, converted at the join (func_00165DC0).
+- *Integer clamp whose K arm is empty* (the result coalesced with a register that already holds
+  K, e.g. a switch's case constant): `(x + 1 > K) ? K : x + 1`, not MIN or an if (func_00327EA0).
+- *Two arms falling to the same `return k`, the first compiled `b epilogue; li v0, k`, the
+  second `b L_return; nop`*: no explicit `return` in either - the delay-slot filler copies only
+  the first one's target; an explicit return gives the filled form to both (func_00327EA0).
+- *`sltu v0, zero, v0; xori v0, 1; bnez`* in a loop test: `if ((x != 0) ^ 1) continue;` - `!x`,
+  `!(u8)(x != 0)`, `(u8)!(...)` and a bool inline give `xor; sltiu 1` (func_00165450).
+- *`lq a2 / sq a2` with the destination's `addiu` before it* = vu0CopyVector again (a 16-byte
+  colour picked from one of four `.data` tables by kind, each table its own `QVec [4]` extern:
+  one `[4][4]` array was `inconsistent`) (func_00165450).
+- *One global read two ways in a function* (`lui; lbu %lo(D_005C1CD6)` / `addiu %lo(D_005C1CDC)`
+  outside a loop, `addiu D_005C1B00; addu cur; lbu 0x1DC(v0)` for the loop-hoisted copy): the
+  owner's work block as a struct global (`CSW.list[CSW.cur]`); extern byte arrays give only the
+  first form (func_00327840).
+- *Three stores at the end of a path in the original's slot order* (one `sb` between the `lui`s):
+  try the store orders - here `f590 = x; f591 = 0; f589 = 0;` (func_00327840). The `slt`
+  operands follow the load order: `D_0039C7D1 > D_0039C7D2` where `D_0039C7D2 < D_0039C7D1`
+  swapped them.
 
 ## 7. VU0 functions: `include/vu0.h`
 

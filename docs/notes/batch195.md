@@ -77,3 +77,34 @@
       as `b epilogue; li v0, 3` and the second as `b L_return3; nop`**: neither has an explicit
       `return` - the delay-slot filler took the first one's target instruction only. An
       explicit `return 3` in the first arm gave the filled form to the second arm too.
+- **Step 2, part 2:**
+  - **func_00165450 (tu_001652F0, 0x560) MATCH** in 3 runs: a character's set-up (kind,
+    motion set, the side / level bytes, the state reset, the size class, the colour f60). The
+    unit gained views of MotionManager.c's records (T165Set, the motion set at 0x40 with its
+    loaded bit `b10_0`), ModelManager.c's resources and parameter records (T165Res / T165Prm),
+    the colour tables D_00362F10 / F50 / F90 / FD0 (`QVec [4]` each: the lui of each is its own
+    symbol, one `[4][4]` array gave `inconsistent`), `f1BB` in the x-view and T165Obj's officer
+    pointer f10 / flags fB8. Its prototype is now `int func_00165450(T165Ch *o, ...)` in the
+    unit (tu_00151020's local `void (Chara *, ...)` copies are untouched: other units).
+    What decided it:
+    - the resource search test `if ((D_0051F8A0[i].f4 != 0) ^ 1) continue;` - the original's
+      `sltu v0, zero, v0; xori v0, 1; bnez`. `!x`, `!(u8)(x != 0)`, `(u8)!(...)` and a bool
+      inline all give `xor v0, v0, zero; sltiu v0, 1` (98.8%): **`sltu; xori 1` = `(x != 0) ^ 1`**;
+    - the colour copies as `vu0CopyVector(&o->c.f60, &D_00362F50[o->c.f14E % 4])` (`lq a2` /
+      `sq a2` through the address; a struct assignment gives `lq v0` and no `addiu` of the
+      destination: 89.5%);
+    - the default colour arm first: `if (f1BA <= 3 || f118 >= 0x3C || !h) default; else by kind`
+      (the other sense: 94-96%), the size clamp `(f1BA < 3) ? f1BA : 3` after a plain store.
+  - **func_00327840 (tu_00327170, 0x570) MATCH** in 3 runs: phase 1, the character picks (see
+    the comment above it). T327Ps gained `f591` (D_005C1821), the unit a view of SceneCharaSel.c's
+    work block (T327Cs, `CSW.list[CSW.cur]`). What decided it:
+    - the cursor's character as a member of a struct global: outside the loop the address folds
+      into `%lo(D_005C1CDC)` (the same code as extern arrays), in the found-loop the hoisted
+      load is `D_005C1B00 + cur` with `0x1DC` in the `lbu`, which only the struct gives;
+    - the set-up end `PS.f590 = D_0039C7D2; PS.f591 = 0; PS.f589 = 0;` (the store order moves
+      the first `sb` between the three `lui`s; four other orders: 98.6-99.7%);
+    - the start condition `(trig & 0x20) && D_0039C7D1 > D_0039C7D2` (the `slt` operands follow
+      the load order: `D_0039C7D2 < D_0039C7D1` swapped them);
+    - the pad loop, the back path's natural order (stores through the old index, then `--`, then
+      the store through the reloaded one) and `GC->pl[D_0039C7D2].f04 = func_003277D0(0x40);
+      D_0039C7D2++;` all as written first.

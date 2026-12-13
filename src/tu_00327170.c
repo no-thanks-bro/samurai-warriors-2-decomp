@@ -52,8 +52,9 @@ typedef struct {
     u8 f588;            /* 0x588 D_005C1818: the mode before */
     u8 f589;            /* 0x589 D_005C1819 */
     u8 pad58A[0x590 - 0x58A];
-    u8 f590;            /* 0x590 D_005C1820 */
-    u8 pad591[0x5A4 - 0x591];
+    u8 f590;            /* 0x590 D_005C1820: the player whose turn it is (func_00327840) */
+    u8 f591;            /* 0x591 D_005C1821 */
+    u8 pad592[0x5A4 - 0x592];
 } T327Ps;
 extern T327Ps D_005C1290;
 #define PS D_005C1290
@@ -144,6 +145,16 @@ typedef struct {
     T327ObjC *c[0x50];  /* 0x018 D_005C5C48 */
 } T327Blk;
 extern T327Blk D_005C5C30;
+
+/* SceneCharaSel.c's work block D_005C1B00 (CsWork, 0x1F8): the cursor and the character list */
+typedef struct {
+    u8 pad[0x1D6];
+    u8 cur;             /* 0x1D6 D_005C1CD6 cursor in list */
+    u8 pad1D7[5];
+    u8 list[0x1A];      /* 0x1DC D_005C1CDC character ids */
+} T327Cs;
+extern T327Cs D_005C1B00;
+#define CSW D_005C1B00
 
 /* .sbss: the phase, two counters other units read, the phase after the hold, the hold timer */
 extern u8 D_0039C7D0;
@@ -302,7 +313,110 @@ u8 func_003277D0(int m)
     return i;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00327840);
+/* phase 1, the character picks: left / right move the cursor (sound 0 when the character
+   changes), confirm takes the cursor's character for player D_0039C7D2 unless an earlier
+   player has it (else sound 4): the pad that confirmed is the player's f04, the fourth pick ->
+   board UI mode 3, lerps 3-5, D_005C1819 = 0 -> 3; start with fewer (D_0039C7D2 < D_0039C7D1)
+   -> mode 2, lerps 3 / 4, -> 2; back drops the last pick (none left: mode 0, lerp 2 -> 0).
+   What decided it (batch 195): the set-up end stores f590, f591, f589 in that order and the
+   compare written `D_0039C7D1 > D_0039C7D2` (each the other way: one byte out); the cursor's
+   character through SceneCharaSel.c's block as a struct global (CSW: %lo-folded outside
+   the loop, base + 0x1DC in the hoisted loop load); the pads as func_00327EA0's */
+
+//@ func_00327840 0x327840
+int func_00327840(void)
+{
+    u32 rep = 0;
+    u32 trig = 0;
+    int i;
+    T327Lerp *l;
+
+    for (i = 0; i < 5; i++) {
+        rep |= padn_rep(i);
+        trig |= padn_trig(i);
+    }
+    GC->pl[D_0039C7D2].f15 = CSW.list[CSW.cur];
+    if (func_002AF320() < 0x10) {
+        return 1;
+    }
+    if (rep & 0x8000) {
+        u8 old = CSW.list[CSW.cur];
+        func_002AD730();
+        if (old != CSW.list[CSW.cur]) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+    } else if (rep & 0x2000) {
+        u8 old = CSW.list[CSW.cur];
+        func_002AD520();
+        if (old != CSW.list[CSW.cur]) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+    } else if (trig & 0x40) {
+        int found = 0;
+        for (i = 0; i < D_0039C7D2; i++) {
+            if (GC->pl[i].f15 == CSW.list[CSW.cur]) {
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            GC->pl[D_0039C7D2].f04 = func_003277D0(0x40);
+            D_0039C7D2++;
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            if (D_0039C7D2 < 4) {
+                func_002ADEE0(0x12);
+                return 1;
+            }
+            PS.f588 = PS.f587;
+            PS.f587 = 3;
+            l = &PS.lerp[3];
+            T327_LSET(l, 0)
+            l = &PS.lerp[4];
+            T327_LSET(l, 0x80)
+            l = &PS.lerp[5];
+            T327_LSET(l, 0)
+            func_00299BF0(3);
+            func_002ADEE0(0x13);
+            PS.f589 = 0;
+            return 3;
+        } else {
+            func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+        }
+    } else if (trig & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (D_0039C7D2 == 0) {
+            PS.f588 = PS.f587;
+            PS.f587 = 0;
+            l = &PS.lerp[2];
+            T327_LSET(l, 0x80)
+            func_00299BF0(0);
+            func_002ADEE0(0x14);
+            return 0;
+        }
+        GC->pl[D_0039C7D2].f04 = 5;
+        GC->pl[D_0039C7D2].f15 = 0x1A;
+        D_0039C7D2--;
+        GC->pl[D_0039C7D2].f04 = 5;
+        func_002ADEE0(0x12);
+        return 1;
+    } else if ((trig & 0x20) && D_0039C7D1 > D_0039C7D2) {
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        GC->pl[D_0039C7D2].f04 = func_003277D0(0x20);
+        PS.f588 = PS.f587;
+        PS.f587 = 2;
+        l = &PS.lerp[3];
+        T327_LSET(l, 0x80)
+        l = &PS.lerp[4];
+        T327_LSET(l, 0)
+        func_00299BF0(2);
+        func_002ADEE0(0x13);
+        PS.f590 = D_0039C7D2;
+        PS.f591 = 0;
+        PS.f589 = 0;
+        return 2;
+    }
+    return 1;
+}
 
 /* phase 2: when func_0029A830 says so, board UI mode 1, player D_0039C7D2's f04 = 5, the
    panels 2-4 faded in; next phase 1, else 2 */

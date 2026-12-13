@@ -101,7 +101,8 @@ typedef union {
         u8 pad199[0x19C - 0x199];
         int f19C;           /* 0x19C the four flag bytes as one word */
         ModelInst *f1A0[5]; /* 0x1A0 (HorseModel.c func_002F3AD0 frees them) */
-        u8 pad1B4[0x1BC - 0x1B4];
+        u8 pad1B4[0x1BB - 0x1B4];
+        u8 f1BB;            /* 0x1BB */
         u8 f1BC;            /* 0x1BC */
         u8 pad1BD[0x1CC - 0x1BD];
         s16 f1CC;           /* 0x1CC */
@@ -119,9 +120,18 @@ typedef struct {
     s16 f0;             /* 0x80 troops max */
     s16 f2;             /* 0x82 troops */
 } T165E80;
+/* the officer data a record points to at 0x10: its size class at 0x7C */
 typedef struct {
-    u8 pad00[0x80];
+    u8 pad00[0x7C];
+    u8 f7C;             /* 0x7C */
+} T165Ofc;
+typedef struct {
+    u8 pad00[0x10];
+    T165Ofc *f10;       /* 0x10 */
+    u8 pad14[0x80 - 0x14];
     T165E80 f80;        /* 0x80 */
+    u8 pad84[0xB8 - 0x84];
+    u32 fB8;            /* 0xB8 flags: 0x200 a player's */
 } T165Obj;
 #define T165E(p) ((T165Obj *)&D_004E5BE0.e[(p)->f178])
 
@@ -136,9 +146,35 @@ typedef struct {
 struct MotSet {
     u8 pad0[8];
     T165Mot20 *f08;     /* 0x08 */
-    u8 pad0C[0x10];
+    u8 pad0C[4];
+    s8 b10_0 : 1;       /* 0x10 the set is loaded (MotionManager.c MmRec.b50_0) */
+    u8 pad11[0xB];
     u8 f1C;             /* 0x1C character id */
 };
+/* MotionManager.c's motion records (MmRec, 0xD0; 62 of them): the motion set at 0x40 */
+typedef struct {
+    u8 pad00[0x40];
+    struct MotSet f40;  /* 0x40 */
+    u8 pad60[0xD0 - 0x60];
+} T165Set;
+extern T165Set D_004C45D0[62];
+/* ModelManager.c's resources (MdlRes, 0x150: f4 nonzero = set up) and parameter records
+   (MdlParam, 0xA0) */
+typedef struct {
+    void *buf;          /* 0x00 */
+    int f4;             /* 0x04 */
+    u8 pad08[0x150 - 8];
+} T165Res;
+extern T165Res D_0051F8A0[64];
+typedef struct {
+    u8 pad[0xA0];
+} T165Prm;
+extern T165Prm *D_0039C4F4;
+/* the colours a character's kind picks (.data 0x362F10: 4 tables of 4, by f14E % 4) */
+extern QVec D_00362F10[4];
+extern QVec D_00362F50[4];
+extern QVec D_00362F90[4];
+extern QVec D_00362FD0[4];
 /* a key stream (tu_00147B30.c T147KeyHdr): f4 channels from `keys` on */
 typedef struct {
     u32 f0;             /* 0x00 */
@@ -173,10 +209,12 @@ void func_00152080(Chara *o, int f);            /* tu_00151020.c */
 void func_00150F80(Chara *o);                   /* tu_00150DE0 (asm) */
 void func_001B4A30(Eff *p);                     /* Bullet.c */
 void func_001FA780(void *p);                    /* the ground test (MotionManager.c) */
-void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
+int func_00165450(T165Ch *o, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);
 void func_0016B830(Chara *o);                   /* tu_0016B6D0 (asm): the musou gauge's frame */
 void func_002DD150(Chara *o, f32 f);            /* tu_002DC670 (asm) */
 void func_001D5310(Chara *o);                   /* tu_001D5280 (asm) */
+void func_00150EF0(Chara *o);                   /* tu_00150DE0 (asm) */
+int func_001FCDA0(Chara *c);                    /* StgTexture.c */
 int func_0016B680(Chara *o, f32 f);             /* tu_0016B1C0.c: musou gauge + f */
 
 /* ---- prototypes ---- */
@@ -253,14 +291,139 @@ void func_001652F0(T165Ch *o)
     func_00249FE0(o->c.f14E);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00165450);
+/* set up character o as kind / chara (the motion set; 0x24 / 0x26 when chara's is not loaded,
+   then d = 0x6F): a kind whose model resource is not set up takes the first set-up one of
+   0x22..0x37, else of 0..0x20 (not for the stage objects 0x3D..0x3F); the parameter record,
+   the side / level bytes, the state reset, the size class from the unit record's officer data
+   (players' records; else 7), the colour f60 by kind and f14E % 4 for a big character with h
+   set. What decided it (batch 195): the resource test as `(D_0051F8A0[i].f4 != 0) ^ 1` + continue
+   (`sltu; xori; bnez`: `!x`, `!(u8)(x != 0)`, a bool inline give `xor; sltiu`: 98.8%), the colour
+   copies as vu0CopyVector (`lq a2 / sq a2` through the address), the default colour arm first
+   (`if (!big || ...)`), the size clamp `(f1BA < 3) ? f1BA : 3` */
+
+//@ func_00165450 0x165450
+int func_00165450(T165Ch *o, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h)
+{
+    int i;
+    T165Obj *r;
+
+    o->c.f118 = kind;
+    if (!D_0051F8A0[kind].f4) {
+        if (kind != 0x3D && kind != 0x3E && kind != 0x3F) {
+            for (i = 0x22; i < 0x38; i++) {
+                if ((D_0051F8A0[i].f4 != 0) ^ 1) {
+                    continue;
+                }
+                kind = i;
+                break;
+            }
+            if (!D_0051F8A0[kind].f4) {
+                for (i = 0; i < 0x21; i++) {
+                    if ((D_0051F8A0[i].f4 != 0) ^ 1) {
+                        continue;
+                    }
+                    kind = i;
+                    break;
+                }
+            }
+        }
+        o->c.f118 = kind;
+    }
+    if (!D_004C45D0[chara].f40.b10_0) {
+        chara = D_004C45D0[0x26].f40.b10_0 ? 0x26 : 0x24;
+        d = 0x6F;
+    }
+    o->c.f114 = (void *)&D_0039C4F4[kind];
+    o->c.f110 = &D_004C45D0[chara].f40;
+    func_00150EF0(&o->c);
+    o->c.f156 = e;
+    o->c.f154 = f;
+    o->c.f14F = g;
+    o->c.b198_1 = 1;
+    o->c.b19C_4 = 1;
+    if (kind == 0x3C) {
+        o->c.f155 = 1;
+    } else if (kind - 0x3D < 3) {
+        o->c.f155 = 2;
+    } else {
+        o->c.f155 = 0;
+    }
+    o->c.f158 = d;
+    o->x.f138 = 0;
+    o->x.f17D = 0;
+    o->c.f15C = 0;
+    o->c.f172 = 0;
+    o->c.f174 = 0;
+    o->x.f170 = 0;
+    o->x.f176 = 0;
+    o->c.f17F = 0;
+    o->c.f17E = 0;
+    o->c.f16C = NULL;
+    o->x.f12C = 0;
+    o->x.f12E = 0;
+    o->c.f128 = -1;
+    o->c.f15E = 0;
+    o->x.f187 = 0;
+    o->c.f18A = 0;
+    o->c.f18B = 0;
+    o->c.f157 = 0;
+    o->c.f194 = 0;
+    o->c.f185 = 0x17;
+    o->c.f14D = 0x80;
+    o->c.f120 = 0;
+    o->c.f14C = 0x40;
+    o->c.f188 = 0;
+    o->c.f190 = 0;
+    o->x.f192 = 0;
+    o->x.f1BC = 0;
+    o->x.f1BB = 0;
+    o->c.f1B4 = NULL;
+    o->x.b198_5 = 0;
+    o->x.f1CC = -1;
+    o->x.f1CE = -1;
+    r = T165E(&o->c);
+    if (r != NULL && (r->fB8 & 0x200)) {
+        if (r->f10 != NULL) {
+            o->c.f1BA = r->f10->f7C;
+            o->c.f1BA = (o->c.f1BA < 3) ? o->c.f1BA : 3;
+        } else {
+            o->c.f1BA = 7;
+        }
+    } else {
+        o->c.f1BA = 7;
+    }
+    if (o->c.f110->f1C == 0x3A) {
+        o->c.f1B8 = r->f80.f2;
+    } else {
+        o->c.f1B8 = 0;
+    }
+    o->x.f19C = 0;
+    if ((u32)o->c.f1BA <= 3 || o->c.f118 >= 0x3C || !h) {
+        vu0CopyVector(&o->c.f60, &D_00362F10[0]);
+    } else if (kind == 0x2E) {
+        vu0CopyVector(&o->c.f60, &D_00362F50[o->c.f14E % 4]);
+    } else if (kind == 0x31) {
+        vu0CopyVector(&o->c.f60, &D_00362F90[o->c.f14E % 4]);
+    } else if (kind == 0x32) {
+        vu0CopyVector(&o->c.f60, &D_00362FD0[o->c.f14E % 4]);
+    } else {
+        vu0CopyVector(&o->c.f60, &D_00362F10[o->c.f14E % 4]);
+    }
+    if (o->c.f118 != 0x3C) {
+        o->c.f180 = 0x10;
+    }
+    if ((u32)(o->c.f118 - 0x3D) < 3) {
+        func_001FCDA0(&o->c);
+    }
+    return 1;
+}
 
 /* a new character of kind 0x3C, chara 0x36 (u8 v at 0x180) */
 //@ func_001659B0 0x1659B0
 void func_001659B0(Chara *o, u32 f, u8 v)
 {
     o->f180 = v;
-    func_00165450(o, 0x3C, 0x36, 0x85, 0xF, f, 0, 0);
+    func_00165450((T165Ch *)o, 0x3C, 0x36, 0x85, 0xF, f, 0, 0);
 }
 
 /* put o at p on the ground (tu_00151020.c's pos_sync is the tail) */
