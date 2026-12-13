@@ -32,7 +32,8 @@ typedef struct {
 typedef struct {
     u8 pad00[8];
     u8 f08;             /* 0x08 kind (the entry records are 0x23C + kind) */
-    u8 pad09[3];
+    u8 f09;             /* 0x09 (0x7D / 0x7E: func_001C2770's u->f7D 2 / 3) */
+    u8 pad0A[2];
     s16 f0C;            /* 0x0C life */
     s16 f0E;            /* 0x0E */
     s16 f10;            /* 0x10 attack */
@@ -42,7 +43,9 @@ typedef struct {
     s16 f18;            /* 0x18 x 0.1 (1..24) */
     u8 pad1A[0x1E - 0x1A];
     u8 f1E;             /* 0x1E number of soldiers */
-    u8 pad1F[0x28 - 0x1F];
+    u8 pad1F;
+    u16 f20;            /* 0x20 the original record's index (sc_ubase.h D_004C7850) */
+    u8 pad22[0x28 - 0x22];
     u32 f28;            /* 0x28 flags */
 } T1BFRec; /* 0x2C */
 
@@ -53,9 +56,15 @@ typedef struct {
     s16 f04;            /* 0x04 */
     u16 f06;            /* 0x06 group value (1..1000) */
     u16 f08;            /* 0x08 the unit's kind */
-    u8 pad0A[0x11 - 0xA];
-    u8 f11;             /* 0x11 */
-    u8 pad12[0x16 - 0x12];
+    u8 pad0A[2];
+    u8 f0C;             /* 0x0C (0..4, else: func_001C2770's flag bits) */
+    u8 pad0D;
+    u8 f0E;             /* 0x0E direction (0..3; sc_ubase.c's UbObj.f0E) */
+    u8 pad0F;
+    u8 f10;             /* 0x10 (func_001C1F90: a byte of the D_004CA8AC table) */
+    u8 f11;             /* 0x11 move kind (u->f7B) */
+    u8 pad12[2];
+    u16 f14;            /* 0x14 the unit's slot (index into D_004E5BE0.unit) */
     u8 f16;             /* 0x16 the unit's side */
     u8 f17;             /* 0x17 */
     u8 f18;             /* 0x18 */
@@ -78,14 +87,24 @@ typedef struct T1BFU {
     T1BFXZ f30;         /* 0x30 the same, used when flags & 0x20000 */
     T1BFXZ f38;         /* 0x38 goal point */
     UnitCell f40;       /* 0x40 map cell */
-    u8 pad42[0x4C - 0x42];
+    UnitCell f42;       /* 0x42 next cell */
+    UnitCell f44;       /* 0x44 goal cell */
+    UnitCell f46;       /* 0x46 the map cell in 1000s */
+    UnitCell f48;       /* 0x48 the goal cell in 1000s */
+    u16 f4A;            /* 0x4A */
     s16 f4C;            /* 0x4C troops (maximum) */
     s16 f4E;            /* 0x4E troops */
     s16 f50;            /* 0x50 */
     s16 f52;            /* 0x52 */
     s16 f54;            /* 0x54 attack */
     s16 f56;            /* 0x56 defence */
-    u8 pad58[0x74 - 0x58];
+    f32 f58;            /* 0x58 attack factor */
+    f32 f5C;            /* 0x5C damage factor */
+    int f60;            /* 0x60 */
+    int f64;            /* 0x64 attack timer */
+    int f68;            /* 0x68 */
+    int f6C;            /* 0x6C frame of the last update (D_004E2FAC) */
+    int f70;            /* 0x70 */
     u8 f74;             /* 0x74 (0..9) */
     u8 pad75[0x78 - 0x75];
     u8 f78;             /* 0x78 kind */
@@ -159,6 +178,26 @@ typedef struct T1BFE {
 #define T1BF_E(k)   ((T1BFE *)&D_004E5BE0.e[k])
 #define T1BF_U(k)   ((T1BFU *)&D_004E5BE0.unit[k])
 #define T1BF_EPOOL  ((T1BFE *)D_004FB4C0)   /* the last 15 entries */
+#define T1BF_POS(u) (((u)->flags & 0x20000) ? &(u)->f30 : &(u)->f28)
+
+/* the per-side words past the end of types.h's Big4E5BE0 (func_001C1F90 reaches them from
+   the block's base register: a cast view) */
+typedef struct {
+    u8 pad00000[0x168D4];
+    int t[3];           /* 0x168D4 (= 0x4FC4B4) frames to the next new unit, per side */
+    int mx[3];          /* 0x168E0 (= D_004FC4C0) the most units a side had */
+    int n[3];           /* 0x168EC (= D_004FC4CC) units per side */
+} T1BFSide;
+#define T1BF_SIDE   ((T1BFSide *)&D_004E5BE0)
+
+/* the game-state words of the three sides (sc_ctrl.c's GsX view of D_004DEAB0) */
+typedef struct {
+    u8 pad0000[0x44D8];
+    int f44D8[3];       /* 0x44D8 a value per side, D_004E2F84 of them set */
+    u8 pad44E4[0x4508 - 0x44E4];
+    u8 f4508[3];        /* 0x4508 set = the side is left out */
+} T1BFGs;
+#define T1BF_GS     ((T1BFGs *)&D_004DEAB0)
 
 /* ---- data (all extern) ---- */
 
@@ -174,6 +213,12 @@ extern s16 D_004E2FCC[];        /* = GS->f451C .. f4522 (tu_001A1EB0.c) */
 extern s16 D_004E2FCE[];
 extern s16 D_004E2FD0[];
 extern s16 D_004E2FD2[];
+extern u32 D_004E2F84[];        /* the number of set T1BF_GS->f44D8 values (sc_ctrl.c) */
+extern u8 *D_004CA8AC[];        /* sc_ctrl.c: pointer to a byte table */
+extern u8 *D_004C7950[];        /* .bss: base of the 32-byte W records (ScenePreBattle.c) */
+extern u8 D_004E5C68[];         /* = D_004E5BE0.unit[1] (a second symbol; StateDemo.c) */
+extern f32 D_003772B0[];        /* angle table (another unit's .rodata; sc_ubase.c) */
+extern u8 D_004E2FBB[];         /* game-state bytes, one per side */
 
 /* ---- functions of other units ---- */
 
@@ -194,6 +239,20 @@ int func_00190910(QVec *pos, int k);
 void func_001914B0(void *out, void *pos);
 void func_00191510(void *xz, void *pos);
 void func_0019E2E0(int a);
+int func_00182B70(void);                                /* sc_ctrl.c */
+int func_0019A780(T1BFW *w, int dir, int x, int z);     /* sc_ubase.c (UbObj *) */
+void func_0019B6D0(T1BFW *w, int *id, int a, int b);
+Rec6C *func_001DC960(UnitCell *out, int side);          /* tu_001DB650.c (TdbGrp *) */
+Rec6C *func_001DCBA0(int first);                        /* tu_001DB650.c */
+Rec6C *func_001DCC30(UnitCell *io, int side);           /* tu_001DB650.c */
+void func_001DBA80(Rec6C *g, int d, int notify);        /* tu_001DB650.c */
+int func_001F8CE0(int id);                              /* tu_001F6F20.c */
+void func_001F9970(u8 *c, UnitCell *out);               /* tu_001F6F20.c */
+int func_001F9CC0(u8 *c, u8 k);                         /* tu_001F6F20.c */
+void func_001F4010(T1BFU *u);                           /* tu_001F2180.c */
+int func_001F46B0(T1BFU *u, int a);                     /* tu_001F2180.c */
+void func_001F63F0(T1BFU *u);                           /* tu_001F5F00.c */
+int func_001F8190(int kind);
 void func_001DD720(void);                               /* tu_001DB650.c */
 void func_001DD930(Rec6C *g);                           /* tu_001DB650.c */
 void func_001F4140(void);                               /* tu_001F2180.c */
@@ -214,7 +273,7 @@ static void func_001C0880(T1BFE *e);
 void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g);
 void func_001C0930(T1BFU *u, T1BFE *e, T1BFRec *r, s16 a, s16 b, int k);
 void func_001C1470(T1BFU *u);
-void func_001C1F90(void);
+static void func_001C1F90(void);
 void func_001C2770(T1BFW *w, T1BFU *u, int id, u32 f);
 
 /* ---- helpers ---- */
@@ -676,8 +735,183 @@ void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g) {
     u->f10 = g - D_004F2A00;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C1F90);
+/* func_001C1F90 (0x7D4, batch 201; template, 2 runs): each frame of the battle start, a new
+   unit for each side whose timer T1BF_SIDE->t ran out, while the side has fewer units than
+   its limit (its share of the sides' values T1BF_GS->f44D8 times the most units it had): it
+   joins a group found near the side's cell (func_001DCC30) or a new one (func_001DCBA0), is
+   made from the group leader's W record (or a fresh one) at a free cell, and the side's
+   count and most-units grow. Matching forms: the timer test as a materialised T1BFBool, the
+   timer value as product and sum in two statements (`r = 6.0f * (r * r);` then `+ base`: one
+   expression fuses to adda / madd), the limit computed in each arm of `i == 0`, and the
+   spill slots by declaration order (flag 0xF0, kind 0xE0, n 0xD0: the first declared highest;
+   g declared before u for s4 / s3). */
+//@ func_001C1F90 0x1c1f90
+static void func_001C1F90(void) {
+    int id;
+    UnitCell c;
+    UnitCell d;
+    UnitCell b;
+    T1BFXZ xz;
+    T1BFW tmp;
+    int flag;
+    u8 kind;
+    int n;
+    u32 i;
+    int total;
+    f32 base;
+    int cnt;
+    int v;
+    f32 r;
+    int lim;
+    Rec6C *g;
+    T1BFU *u;
+    Rec6C *h;
+    T1BFU *lead;
+    int join;
+    T1BFW *w;
+    u8 *p;
+    f32 x;
+    f32 z;
+    s16 s;
+    if (D_004E2F70[0] & 0x14000008) {
+        return;
+    }
+    n = D_004E2F84[0];
+    total = func_00182B70();
+    base = 60.0f * (0.167f * (20 - D_004E2F98[0]));
+    for (i = 0; i < n; i++) {
+        if (T1BF_GS->f4508[i] != 0) {
+            continue;
+        }
+        {
+            T1BFBool due = --T1BF_SIDE->t[i] <= 0;
+            if (!due) {
+                continue;
+            }
+        }
+        cnt = T1BF_SIDE->n[i];
+        v = i >= D_004E2F84[0] ? 0 : T1BF_GS->f44D8[i];
+        if (D_004E2F70[0] & 4) {
+            T1BF_SIDE->t[i] = 1;
+            lim = T1BF_SIDE->mx[i];
+        } else {
+            v *= n;
+            r = 10.0f - (f32)(v * 5) / total;
+            r = 6.0f * (r * r);
+            T1BF_SIDE->t[i] = r + base;
+            r = (f32)v / total;
+            if (i == 0) {
+                r = t1bf_fmax(t1bf_fmin(r, 1.4f), 0.4f) / 1.4f;
+                lim = r * T1BF_SIDE->mx[i];
+            } else {
+                r = t1bf_fmax(t1bf_fmin(r, 1.0f), 0.4f);
+                lim = r * T1BF_SIDE->mx[i];
+            }
+        }
+        if (cnt >= lim) {
+            continue;
+        }
+        u = func_001BF960();
+        if (u == NULL) {
+            continue;
+        }
+        g = func_001DCC30(&c, i);
+        if (g == NULL) {
+            if (D_004E2F70[0] & 4) {
+                continue;
+            }
+            if (cnt > lim * 4 / 5) {
+                continue;
+            }
+            g = func_001DCBA0(0);
+            if (g == NULL) {
+                continue;
+            }
+            h = func_001DC960(&c, i);
+            if (h == NULL) {
+                continue;
+            }
+            func_001DD930(g);
+            lead = (T1BFU *)h->u[0];
+            flag = 0x1000;
+            join = 0;
+            w = NULL;
+        } else {
+            lead = (T1BFU *)g->u[0];
+            flag = 0;
+            join = 1;
+            w = lead->f04;
+        }
+        if (!func_001F9CC0((u8 *)&c, i)) {
+            continue;
+        }
+        if (!(D_004E2F70[0] & 4)) {
+            p = func_0021E060((u8 *)&c);
+            if (p != NULL) {
+                z = (int)p[3] * 1000.0f + 500.0f;
+                x = (int)p[2] * 1000.0f + 500.0f;
+                d.x = (int)x / 5000;
+                d.z = (int)z / 5000;
+                if (!func_001F9CC0((u8 *)&d, i)) {
+                    continue;
+                }
+            }
+        }
+        if (w == NULL) {
+            w = &tmp;
+            tmp.f08 = lead->f78;
+            tmp.f16 = i;
+            tmp.f0E = t1bf_rand() & 3;
+            tmp.f10 = D_004CA8AC[0][i + 0x5F];
+            tmp.f17 = 1;
+        } else {
+            func_00118E30(&tmp, w, 0x20);
+            w->f17 = 0;
+            join = 0;
+            kind = lead->f7B;
+        }
+        func_001F9970((u8 *)&c, &b);
+        z = (int)b.z * 1000.0f + 500.0f;
+        x = (int)b.x * 1000.0f + 500.0f;
+        s = x / 100.0f;
+        w->f02 = T1BF_MAX(T1BF_MIN(s, 0x63F), 0);
+        s = z / 100.0f;
+        w->f04 = T1BF_MAX(T1BF_MIN(s, 0x63F), 0);
+        w->f11 = 0;
+        w->f06 = 500;
+        func_0019B6D0(w, &id, 1, 1);
+        if (!func_001F8CE0(id)) {
+            continue;
+        }
+        func_001C2770(w, u, id, flag);
+        if (w != &tmp) {
+            func_00118E30(w, &tmp, 0x20);
+            if (kind == 3 || kind == 4) {
+                xz = lead->f38;
+                func_0019A780(&tmp, t1bf_rand() % 12, (s16)(xz.x / 100.0f), (s16)(xz.z / 100.0f));
+                xz.x = 100.0f * tmp.f02;
+                xz.z = 100.0f * tmp.f04;
+                u->f38 = xz;
+                u->f84 |= 0x10;
+            }
+        }
+        if (join) {
+            u->f00 = lead;
+        }
+        {
+            int k = ++T1BF_SIDE->n[i];
+            if (T1BF_SIDE->mx[i] < k) {
+                T1BF_SIDE->mx[i] = k;
+            }
+        }
+        func_001C1E70(w, u, g);
+        func_001DBA80(g, 4, 0);
+        func_001F9FC0(u);
+    }
+}
 
+/* func_001C2770: NON-MATCHING (99.1%: two registers and one branch), best attempt in
+   nonmatching/tu_001BF8E0/func_001C2770.c (batch 201) */
 INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C2770);
 
 //@ func_001C3260 0x1c3260

@@ -8,6 +8,9 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
   template; `nonmatching/tu_00167600/func_00167AD0.c`, two versions). The whole structure is
   right; what is left is one s-register question (below). The unit's head now has the types and
   prototypes the function needs, so the next attempt starts from the parked file directly.
+- **tu_001BF8E0 func_001C1F90 (0x7D4)**: MATCH in 2 runs (template), made static (one caller,
+  func_001C32E0). **func_001C2770 (0xAE4)**: PARKED at 99.1% after 12 runs
+  (`nonmatching/tu_001BF8E0/func_001C2770.c`: two registers and one branch left).
 - Shared header: **types.h `Atk` gained `u16 f12`** (0x12, the parts a hit touches, a bit each -
   the bits of Chara.f148; tu_00151020.c's Rng14 has the same member). Only a pad split;
   `tools/harness_all.py` 118 units clean, `tools/check_parked.sh` 193 OK, no score changed.
@@ -17,6 +20,8 @@ Queue item 201. Scratch: `scratch_201/` (git-ignored).
 | function | unit | size | runs | result |
 |---|---|---|---|---|
 | func_00167AD0 | tu_00167600 | 0x1000 | 12 | PARKED 71.3% (m_twice) / 69.7% (m_once) — registers |
+| func_001C1F90 | tu_001BF8E0 | 0x7D4 | 2 | the per-side words as a cast view past Big4E5BE0 (`T1BF_SIDE->t / mx / n`, 0x168D4..) and sc_ctrl's GsX view (`T1BF_GS->f4508 / f44D8`); the timer test as a materialised `T1BFBool due = --t[i] <= 0;`; the timer value as product then sum in two statements (`r = 6.0f * (r * r);` then `t[i] = r + base;`: one expression fuses to adda / madd); the limit computed in each arm of `i == 0` (the original duplicates it, with the 0x168E0 offset spilled in each); spill slots by declaration order (first declared = highest slot: flag 0xF0, kind 0xE0, n 0xD0); g declared before u (s4 / s3) |
+| func_001C2770 | tu_001BF8E0 | 0xAE4 | 12 | PARKED 99.1% — see below |
 
 ## func_00167AD0: what is exact, what is left
 
@@ -44,6 +49,32 @@ The parked file's header has the full list. In short:
   o->f155)`: the original loads a1 first and a0 in the jal delay slot (try an `int` first
   parameter - the batch 87 rule; not tried). (3) temps of the three blade-bit loops and a few
   padding nops.
+
+## func_001C2770: what is exact, what is left
+
+- Exact: the w->f0C switch written `case 0: f |= 0x200; case 1: case 2: case 3: f |= 0x400;
+  case 4: f |= 0x800; break; default: f |= 0x1000;` (MWCC tests 4, 3, 2, 1, 0); both
+  `w->f17 != 0` tests as a materialised T1BFBool; **D_004E2F70 and D_004C7850 through sized
+  views** `(*(u32 (*)[1])D_004E2F70)[0]` / `(*(UBaseRec *(*)[1])D_004C7850)[0]` - the original
+  reloads both after the stores through u, the incomplete arrays are CSE'd across them (guide
+  "What forces a reload": 152 -> 13 bad at once); `int kind` (passed to func_001F8190 without
+  the u16 mask); the angle wrap as an inline with returns, `return 6.2831855f + a;` (the add's
+  operand order: `a += 2pi` and `a = 2pi + a` written in place both give `add.s a, a, c`);
+  `s16 t = func_001F46B0(u, 0); v = hp + t * n;` (the mult's operand order); the cells through
+  `.w` (lhu; the union copy gives lh); switches for `== 3 || == 4` and for the record index
+  0xD / 0x1A / 0x1B (written in reverse: MWCC tests the last case first).
+- Left: side and n swap s-registers in the version with the original's n block (an
+  `int e = 0x184;` in both arms of the `& 8` test, stored after the if - this is what gives the
+  original's unthreaded inner join `b L; addiu v0, 0x184`); the version with the one-if n block
+  has the registers right. And the `b .+1` before the `2pi + a` add. The header lists the forms
+  tried.
+
+## Other changes in tu_001BF8E0
+
+- T1BFRec f09 / f20, T1BFW f0C / f14 / f0E / f10, T1BFU f42..f4A and f58..f70 (as tu_001F2180's
+  T1F2U); the views T1BF_SIDE (0x168D4 per-side words) and T1BF_GS (sc_ctrl.c's GsX), the macro
+  T1BF_POS; externs D_004E2F84, D_004CA8AC, D_004C7950, D_004E5C68, D_003772B0, D_004E2FBB;
+  prototypes of the callees of func_001C1F90 / func_001C2770.
 
 ## Other changes in tu_00167600
 
