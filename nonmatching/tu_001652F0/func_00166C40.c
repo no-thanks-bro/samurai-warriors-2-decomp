@@ -1,8 +1,8 @@
 /* func_00166C40 (0x166C40, 0x380) -- PARKED, batch 196: best 77.8% (version brk_ocf, with
    `#pragma opt_optimizecontrolflow off`); plain C best 75.1% (loop_cond), the natural form 65.6% (brk).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001652F0.c --variants staging/nonmatching/tu_001652F0/func_00166C40.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001652F0.c --variants nonmatching/tu_001652F0/func_00166C40.c --short
    (the types T165Mot20 / struct MotSet / T165Keys / T165Anm / T165AnmSet / T165Mat and the externs
-   D_004C7838 / D_004C45E8 are in the staging file's head).
+   D_004C7838 / D_004C45E8 are in the unit file src/tu_001652F0.c).
    The root motion of o's animation at frame o->m.f3C: the channels 3 / 4 / 5 of the key stream
    (the curve of tu_00147B30.c func_00147D80) into o->f80, turned by o's rotation (vu0Micro40 of
    f50) times the matrix at scratchpad 0x80; without a motion (no flag 0x40020 and no f14) the

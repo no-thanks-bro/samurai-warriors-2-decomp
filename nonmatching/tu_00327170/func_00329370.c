@@ -1,5 +1,5 @@
 /* func_00329370 (0x329370, 0x310) -- PARKED, batch 196: best 96.9% (6 bad, 192 insns for 194).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00327170.c --variants staging/nonmatching/tu_00327170/func_00329370.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants nonmatching/tu_00327170/func_00329370.c --short
    The scene's end: in mode 0x16 the loading screen ends (func_003550D0), func_001DB380, the
    squares' values from the board's square table (D_0038C9F0, 14-byte records, the small
    board's at +0x460), func_002E8B20, ModelSugo6.c's objects a[0..1] hidden / b[0..3] f290 = 1,

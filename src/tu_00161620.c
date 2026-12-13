@@ -153,7 +153,6 @@ void func_00147D80(T161Ev *e, T161Key *k, f32 t);  /* tu_00147B30 */
 void func_00164F30(Chara *c, int k);            /* tu_00164C10 */
 void func_00166280(Chara *c);                   /* tu_001652F0 */
 void func_00167AD0(Chara *c);                   /* tu_00167600 */
-int func_0016B260(Chara *c);                    /* tu_0016B1C0 */
 void func_00178240(Chara *c);                   /* MotionManager.c */
 void func_0017A7F0(T161Shake *p);               /* MotionManager.c */
 void func_0017A950(T161Shake *p);               /* MotionManager.c */

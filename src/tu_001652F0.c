@@ -152,7 +152,6 @@ void func_0016AF20(Chara *o);                   /* tu_00167600.c (returns int th
 void func_0016D940(T165Wpn *w);                 /* Weapon.c (asm): release a weapon */
 void func_00164B50(Chara *o);                   /* tu_00164810 (asm) */
 void func_00249FE0(int side);                   /* tu_00249FE0 (asm) */
-int func_0016B260(Chara *o);                    /* tu_0016B1C0 */
 void func_001FCEE0(Chara *o);                   /* StgTexture.c */
 void func_001FCE50(Chara *o);                   /* StgTexture.c */
 void func_00152080(Chara *o, int f);            /* tu_00151020.c */
@@ -234,7 +233,7 @@ void func_001652F0(T165Ch *o)
     func_00249FE0(o->c.f14E);
 }
 
-/* func_00165450: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00165450);
 
 /* a new character of kind 0x3C, chara 0x36 (u8 v at 0x180) */
 //@ func_001659B0 0x1659B0
@@ -355,13 +354,15 @@ void func_00165A90(T165Ch *o)
     }
 }
 
-/* func_00165DC0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00165DC0);
 
-/* func_00166280: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00166280);
 
-/* func_00166C40: asm -- PARKED 77.8% (pragma), 75.1% plain: staging/nonmatching/tu_001652F0/func_00166C40.c */
+/* func_00166C40: NON-MATCHING (77.8% (pragma), 75.1% plain:), best attempt in nonmatching/tu_001652F0/func_00166C40.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00166C40);
 
-/* func_00166FC0: asm -- PARKED 72.4%: staging/nonmatching/tu_001652F0/func_00166FC0.c */
+/* func_00166FC0: NON-MATCHING (72.4%:), best attempt in nonmatching/tu_001652F0/func_00166FC0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001652F0", func_00166FC0);
 
 /* o's matrix (at 0) from its rotation and position: a character carried by its holder
    (action flag 0x8000000) takes the holder's position, one held by a grab takes the matrix

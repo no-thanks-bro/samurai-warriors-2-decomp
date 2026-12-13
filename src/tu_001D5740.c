@@ -174,7 +174,6 @@ extern int D_0039C564;          /* .sbss (tu_00151020.c) */
 /* ---- functions of other units ---- */
 
 int func_00190910(QVec *pos, int k);
-void func_0016B370(Chara *o, f32 f);
 int func_00277F50(Chara *o);
 void func_0016BD30(Chara *o, int pad, int a, int b, int c);
 void func_00220DC0(int a, int b);       /* StgAmbient.c */

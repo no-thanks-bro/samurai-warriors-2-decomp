@@ -122,7 +122,6 @@ int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_001C32E0(void);
 /* func_00343410 / 34B0 / 3530 / 35A0: tu_00342260.h (batch 173; func_00343530 was in types.h) */
-int func_0016B260(Chara *c);
 void func_00221AA0(void);
 void func_00204A20(void);
 void func_0028C210(void);

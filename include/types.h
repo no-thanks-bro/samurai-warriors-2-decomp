@@ -241,7 +241,9 @@ typedef struct Chara {
     void *f1B4;         /* 0x1B4 */
     s16 f1B8;           /* 0x1B8 */
     u8 f1BA;            /* 0x1BA (MotionManager.c) */
-    u8 pad1BB[0x1D0 - 0x1BB];
+    u8 pad1BB;
+    u8 f1BC;            /* 0x1BC musou gauge fraction in sixteenths (tu_0016B1C0.c func_0016B370) */
+    u8 pad1BD[0x1D0 - 0x1BD];
     QVec f1D0;          /* 0x1D0 */
     Mov m;              /* 0x1E0 */
     u8 pad290[0x630 - 0x290];
@@ -1026,8 +1028,13 @@ extern SpbObj D_005F3C70;
 void func_0034CC10(int k);                  /* tu_0034CB00, asm (StatePreBattle.c, tu_0023C8C0.c) */
 
 /* batch 127, each moved from the C units' local copies (same type everywhere) */
-int func_0016B230(Chara *o);                /* tu_0016B1C0, asm: o is a player (effect.c, tu_00151020.c,
+int func_0016B230(Chara *o);                /* tu_0016B1C0: o is a player (effect.c, tu_00151020.c,
                                                tu_001D5740.c, tu_002488C0.c, tu_00257480.c, tu_00258A10.c) */
+/* batch 195, moved from the C units' local copies (ItemModel.c, StateBattle.c, tu_00161620.c,
+   tu_001652F0.c / tu_00151020.c, tu_00167600.c, tu_001D5740.c: those said void; the definition
+   returns 1 when the gauge is full) */
+int func_0016B260(Chara *o);                /* tu_0016B1C0: o's unit record has flag 2 */
+int func_0016B370(Chara *o, f32 f);         /* tu_0016B1C0: musou gauge + f, 1 = full */
 void func_00222FF0(int k, QVec *pos);       /* tu_00221B50, asm (tu_00257480.c, tu_00258A10.c) */
 /* batch 131, moved from the C units' local copies (same type everywhere) */
 int func_00277F70(Chara *o);                /* tu_00277F50, asm (ItemModel.c, tu_00151020.c, tu_00258A10.c) */

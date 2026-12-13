@@ -79,7 +79,7 @@ tu_001B5390's 0x1B6660 / 0x1BF3A0, tu_00329680's eight, tu_003498E0's two).
 Commit: `tools/commit_batch.sh build 193 "<what>"` — commit after every two or three
 matched functions, so nothing is lost if the batch is cut off.
 
-### [ ] 195 | real build | promote tu_00327170, tu_0016B1C0 and tu_001652F0
+### [x] 195 | real build | promote tu_00327170, tu_0016B1C0 and tu_001652F0
 
 Needs: 193 and 196 ticked.
 

@@ -2,7 +2,7 @@
    the staging file declared D_005BE140 as `u8 []` with a cast view; 93.3% (12 bad) against the
    file as committed (D_005BE140 a struct-typed global, which func_00328670 / 0x327DB0 need;
    the swap through G->ord gives the same 93.3%).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00327170.c --variants staging/nonmatching/tu_00327170/func_003283A0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants nonmatching/tu_00327170/func_003283A0.c --short
    Phase 4 of the board game scene: the turn order shuffled by one random swap, then the pads:
    0x40 = start (sound 1, hold 0x78 frames then phase 5, the piece colours by turn order,
    func_0017C150) -> 7; 0x10 = back (sound 2, board UI mode 3, panels 3-5) -> 3; 4 while

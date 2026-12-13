@@ -1,7 +1,7 @@
 /* func_00166FC0 (0x166FC0, 0x3D0) -- PARKED, batch 196: best 72.4% (71 bad, 243 insns for 243).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001652F0.c --variants staging/nonmatching/tu_001652F0/func_00166FC0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001652F0.c --variants nonmatching/tu_001652F0/func_00166FC0.c --short
    (types T165Bone / T165Inst2 / T165Mot20 / struct MotSet / T165Keys / T165Anm / T165AnmSet,
-   the inline t165_bones and the externs D_004C7838 / D_004C45E8 are in the staging file's head).
+   the inline t165_bones and the externs D_004C7838 / D_004C45E8 are in the unit file src/tu_001652F0.c).
    The pose of o's animation at frame o->m.f3C: each key channel of a bone index <= 6 (kind 0x3E)
    or 8 sets that bone's v10 (types 0-2) or v00 (3-5) and marks it (f68); the first bone's v00.y
    scaled by the holder's f80.x / 117.468 (common animations) and kept >= -f80.x unless flag

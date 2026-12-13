@@ -170,7 +170,6 @@ void func_00211270(T167Trail *t, void *p, u8 k);
 void func_0016DAE0(T167Rec *r, f32 f);              /* Weapon.c */
 void func_00352BB0(int side, int k);                /* tu_00352680 */
 int func_0016C7B0(QVec *q, QVec *pos, QVec *out, f32 v, f32 h);    /* Weapon.c */
-void func_0016B370(Chara *o, f32 f);
 int func_0029DA60(void);
 int func_00152330(Chara *o);
 void func_001D8900(int i, int n);

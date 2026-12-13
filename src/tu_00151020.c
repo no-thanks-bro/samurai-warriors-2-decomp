@@ -93,7 +93,6 @@ extern u16 D_00362E28[];
 /* view of include/types.h GameChara with the byte at 0x28 */
 typedef struct { u8 pad0[0x28]; u8 f28; u8 pad29[0xEC - 0x29]; } GChara;
 
-void func_0016B370(Chara *o, f32 f);
 void func_002DC210(Rec0F0 *p, int chara);
 void func_002DC670(Rec0F0 *p);
 void func_00165A90(Chara *c);

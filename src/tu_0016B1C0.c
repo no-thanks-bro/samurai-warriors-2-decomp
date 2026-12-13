@@ -58,19 +58,6 @@ typedef struct {
 /* the folded view: the 0xB8 word of the record */
 #define T16B_B8(p) (*(u32 *)&D_004E5BE0.e[(p)->f178].data[0xB8])
 
-/* a character with its byte at 0x1BC (types.h has it in a pad): the musou fraction in
-   sixteenths. It must be a direct member of the object the parameter points to: a cast view
-   (`((u8 *)o)[0x1BC]`, `((View *)o)->f1BC`, a local view pointer) keeps the byte's address in
-   a register (87-89%). At the promotion this can become a Chara member (types.h: `u8 pad1BB;
-   u8 f1BC;`) and the parameter `Chara *` - same code (checked with a header copy). */
-typedef union {
-    Chara c;
-    struct {
-        u8 pad000[0x1BC];
-        u8 f1BC;        /* 0x1BC */
-    } x;
-} T16BCh;
-
 /* ---- functions of other units ---- */
 
 s16 func_0019D650(int c, int k);        /* tu_0019D310 (asm): a character's stat bonus */
@@ -79,9 +66,7 @@ s16 func_0019D650(int c, int k);        /* tu_0019D310 (asm): a character's stat
 
 void func_0016B1C0(Chara *o, T16BBul *b);
 int func_0016B210(Chara *o);
-int func_0016B260(Chara *o);
 void func_0016B2A0(Chara *o);
-int func_0016B370(T16BCh *o, f32 f);
 int func_0016B680(Chara *o, f32 f);
 
 /* ---- functions ---- */
@@ -167,9 +152,10 @@ static inline void t16b_snd(s16 n, s16 old, s16 mx, Chara *o)
    What decided it (batch 196): `old` an int read before mx, the integer part i its own s16
    and the sum before the fraction, the fraction product as its own statement `r = r * 16.0f`
    (one expression puts the constant first), in the if `n++` before the mask, the byte a
-   direct member (see T16BCh), the game state through the cast view. */
+   direct member (types.h Chara.f1BC; a cast view such as `((u8 *)o)[0x1BC]` or a local view
+   pointer keeps its address in a register: 87-89%), the game state through the cast view. */
 //@ func_0016B370 0x16B370
-int func_0016B370(T16BCh *o, f32 f)
+int func_0016B370(Chara *o, f32 f)
 {
     T16BObj *e;
     T16BE80 *s;
@@ -181,10 +167,10 @@ int func_0016B370(T16BCh *o, f32 f)
     f32 k;
     f32 v;
 
-    if (o->c.b19C_7) {
+    if (o->b19C_7) {
         return 0;
     }
-    e = T16BE(&o->c);
+    e = T16BE(o);
     s = &e->f80;
     q = &e->f98;
     if (e->fB8 & 2) {
@@ -193,8 +179,8 @@ int func_0016B370(T16BCh *o, f32 f)
     old = s->f8;
     mx = s->f6;
     k = 1.0f + 0.1f * (f32)(u32)q->f10;
-    if (o->c.f14E < 2) {
-        k *= 1.0f + 0.01f * (f32)func_0019D650(((GameState *)&D_004DEAB0)->pl[o->c.f14E].chara, 8);
+    if (o->f14E < 2) {
+        k *= 1.0f + 0.01f * (f32)func_0019D650(((GameState *)&D_004DEAB0)->pl[o->f14E].chara, 8);
     }
     v = f * k;
     i = (s16)v;
@@ -203,16 +189,16 @@ int func_0016B370(T16BCh *o, f32 f)
         f32 r = v - (f32)i;
 
         r = r * 16.0f;
-        o->x.f1BC += (u8)(int)r;
+        o->f1BC += (u8)(int)r;
     }
-    if (o->x.f1BC >= 16) {
+    if (o->f1BC >= 16) {
         n++;
-        o->x.f1BC &= 0xF;
+        o->f1BC &= 0xF;
     }
     n = MIN(mx, n);
     s->f8 = MAX(MIN(s->f6, n), 0);
-    if (o->c.f14E < 2) {
-        t16b_snd(n, old, mx, &o->c);
+    if (o->f14E < 2) {
+        t16b_snd(n, old, mx, o);
     }
     return n == mx;
 }
@@ -220,7 +206,7 @@ int func_0016B370(T16BCh *o, f32 f)
 //@ func_0016B680 0x16B680
 int func_0016B680(Chara *o, f32 f)
 {
-    int r = func_0016B370((T16BCh *)o, f);
+    int r = func_0016B370(o, f);
 
     if (r) {
         func_0025C780(o);

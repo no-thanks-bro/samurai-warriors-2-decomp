@@ -284,7 +284,7 @@ int func_003271E0(void)
     return D_0039C7D1;
 }
 
-/* func_003271F0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_003271F0);
 
 /* the first pad whose trigger bits meet m (5 = none) */
 //@ func_003277D0 0x3277D0
@@ -300,7 +300,7 @@ u8 func_003277D0(int m)
     return i;
 }
 
-/* func_00327840: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00327840);
 
 /* phase 2: when func_0029A830 says so, board UI mode 1, player D_0039C7D2's f04 = 5, the
    panels 2-4 faded in; next phase 1, else 2 */
@@ -326,9 +326,10 @@ int func_00327DB0(void)
     return 2;
 }
 
-/* func_00327EA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00327EA0);
 
-/* func_003283A0: asm -- PARKED 94.4%: staging/nonmatching/tu_00327170/func_003283A0.c */
+/* func_003283A0: NON-MATCHING (94.4%:), best attempt in nonmatching/tu_00327170/func_003283A0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_003283A0);
 
 /* phase 5: unless the loading screen still runs (-> 5), mode 0x16 requested, the players on
    their home squares, the board parts set up, the loading screen started for a random
@@ -379,7 +380,7 @@ int func_00328670(void)
 }
 #pragma pop
 
-/* func_00328850: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00328850);
 
 /* phase 9: the loading screen; when the file waits are done -> 10 */
 //@ func_00328ED0 0x328ED0
@@ -513,4 +514,5 @@ void func_00329290(void)
     func_001BF590(1, 6, 8);
 }
 
-/* func_00329370: asm -- PARKED 96.9%: staging/nonmatching/tu_00327170/func_00329370.c */
+/* func_00329370: NON-MATCHING (96.9%:), best attempt in nonmatching/tu_00327170/func_00329370.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00327170", func_00329370);

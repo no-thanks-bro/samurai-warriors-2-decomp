@@ -144,7 +144,6 @@ extern ImFx *D_005A42A0[16];    /* .bss glow effect per item slot */
 void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground probe */
 u8 *func_003525B0(int k);                   /* tu_00352680: the saved block k */
 void func_00150010(void *c);                /* tu_0014FF00: ambient colour */
-int func_0016B260(Chara *c);                /* tu_0016B1C0 */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */
 void func_0019D730(int a, int b);           /* tu_0019D310 (sc_ctrl.c declares it (int, int)) */
