@@ -5523,6 +5523,20 @@ docs/notes/batch188.md)**
     the same statement run overwrites** (no load between), and the dropped stores still decide
     the load / store schedule. When an at + to block of a set-up misses only on its order, try
     put + to (and the other way round).
+  - *A hand-written sprite next to an inline of the same sprite* (func_002C9DE0's glow, two
+    0x3F7C sprites): the unit has no inline for it, and the matched form writes the packet out
+    (an inline gave 94.1%). In func_002CAFD0 the 0x3F7D frame sprite is drawn by hand with a
+    global y: **`(y - 2) + 0x18` not folded** - the original keeps `t = row.y - 2` in a register
+    and adds 0x18 to it; C `int t; ... g[3] = ...; t = row.y - 2;` (assigned after g[3], so the
+    load lands there) with `SY(t)` / `SY(t + 0x18)` matched; `SY(y - 2)` / `SY(y + 0x16)` 94.2%,
+    t assigned before the packet call 85-90%, an inline 60% (it pulls the whole function's
+    registers). The same counter-page form as func_002CA5A0 / 0x2CAA70 otherwise (a third
+    member, rows 12-15, u8 limit tables): first run 72% only from the declaration order of
+    `v, i, x, y, g` - a `//%%perm` over the locals found `i, x, y, g, v` (94.2%).
+  - *Parked at 99.0% (func_002C7350, the experience page)*: the compares as the original's
+    branch form (`> 2`, `n > 0x6F`, `t > 99999`: `slti / sltu at`; `>= 3` gives `slti v0`), and
+    a third loop with its own counter (`i` reused: three registers rotated) took it from 92% to
+    99%; two scheduling residuals remain (nonmatching/tu_002C2160/func_002C7350.c).
 
 **tu_00329680 promoted, the board game's special squares (batch 191; its idioms from batch 190,
 docs/notes/batch190.md)**

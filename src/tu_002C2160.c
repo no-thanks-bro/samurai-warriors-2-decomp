@@ -112,11 +112,17 @@ typedef struct {
     int f9C;        /* 0x9C */
 } T2C2C;
 typedef struct {
-    u8 pad0[0x28];
-    int f28;        /* 0x28 */
+    u8 pad0[0x24];
+    u32 f24;        /* 0x24 the start of a T2C2Lv (func_002C4DA0 / 0x2C4840; batch 193) */
+    u32 f28;        /* 0x28 (= that record's f4, the total; u32: func_002C7350 compares it
+                       unsigned) */
     u8 pad2C[0x50 - 0x2C];
     int f50;        /* 0x50 */
-    u8 pad54[0x68 - 0x54];
+    int f54;        /* 0x54 */
+    u8 pad58[4];
+    int f5C;        /* 0x5C */
+    int f60;        /* 0x60 */
+    u8 pad64[4];
     int f68;        /* 0x68 */
 } T2C2D;
 typedef struct {
@@ -312,7 +318,7 @@ void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page
 
 void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
 void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
-void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
+static void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
 static int func_002CC9B0(CpBuf *pk, int k);
 void func_002CAFD0(int k, u8 r0, u8 r1, int p);
 static void func_002C4460(void);
@@ -1032,6 +1038,7 @@ void func_002C72D0(T2C2D *d)
     W.f38C = 1;
 }
 
+/* func_002C7350: NON-MATCHING (99.0% (scheduling)), best attempt in nonmatching/tu_002C2160/func_002C7350.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7350);
 
 /* func_002C7B50: NON-MATCHING (97.3% (two if-join padding nops)), best attempt in nonmatching/tu_002C2160/func_002C7B50.c */
@@ -1257,7 +1264,91 @@ void func_002C9D70(void)
     W.b1.fC = 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C9DE0);
+/* the blinking new step of a counter row (batch 193; func_002CA5A0 / 0x2CAA70 call it): a frame
+   sprite of texture 0x3F7D, the step of kind 4 / 7 / 3 (func_0030C040 kind 1 / 0 / 3) drawn
+   normally and once more with alpha v, then tu_002BBF00.c func_002BF6C0's glow sprite (texture
+   0x3F7C) at x - 8, y + 0xB written out in the function (as an inline: 94.1%) */
+//@ func_002C9DE0 0x2c9de0
+static void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v)
+{
+    u64 *p;
+    u64 *q;
+    u64 c;
+    p = func_00105980(func_00107040(D_004E3078[0], 0x3F7D), 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F7D);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(0xC88, 0x308);
+    p[7] = SCE_GS_SET_UV(0xDF8, 0x478);
+    p[6] = SCE_GS_SET_XYZ(T2C2_X(x - 2), T2C2_Y(T2C2_SY(y - 4)), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(T2C2_X(x + 0x16), T2C2_Y(T2C2_SY(y + 0x14)), 0xFFFE);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    func_00105A20(p, k);
+    switch (kind) {
+    case 4:
+        func_0030C040(slot, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+        q = func_001051D0();
+        q[2] = 0x48;
+        q[3] = 0x43;
+        func_00105310(q, k);
+        func_0030C040(slot, 1, x, y, 0, v, k, 0x14, 0x14);
+        q = func_001051D0();
+        q[2] = 0x44 | ((u64)0x80 << 32);
+        q[3] = 0x43;
+        func_00105310(q, k);
+        break;
+    case 7:
+        func_0030C040(slot, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+        q = func_001051D0();
+        q[2] = 0x48;
+        q[3] = 0x43;
+        func_00105310(q, k);
+        func_0030C040(slot, 0, x, y, 0, v, k, 0x14, 0x14);
+        q = func_001051D0();
+        q[2] = 0x44 | ((u64)0x80 << 32);
+        q[3] = 0x43;
+        func_00105310(q, k);
+        break;
+    case 3:
+        func_0030C040(slot, 3, x, y, 0, 0x80, k, 0x14, 0x14);
+        q = func_001051D0();
+        q[2] = 0x48;
+        q[3] = 0x43;
+        func_00105310(q, k);
+        func_0030C040(slot, 3, x, y, 0, v, k, 0x14, 0x14);
+        q = func_001051D0();
+        q[2] = 0x44 | ((u64)0x80 << 32);
+        q[3] = 0x43;
+        func_00105310(q, k);
+        break;
+    }
+    p = func_00105980(func_00107040(D_004E3078[0], 0x3F7C), 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F7C);
+    c = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, v & 0xFF, 0x3F800000);
+    p[4] = c;
+    p[5] = SCE_GS_SET_UV(0xE08, 0x308);
+    p[7] = SCE_GS_SET_UV(0xFF8, 0x3F8);
+    p[6] = SCE_GS_SET_XYZ(T2C2_X(x - 8), T2C2_Y(T2C2_SY(y + 0xB)), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(T2C2_X(x + 0x18), T2C2_Y(T2C2_SY(y + 0x1B)), 0xFFFE);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    func_00105A20(p, k + 1);
+    q = func_001051D0();
+    q[2] = 0x48;
+    q[3] = 0x43;
+    func_00105310(q, k + 1);
+    p = func_00105980(func_00107040(D_004E3078[0], 0x3F7C), 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F7C);
+    p[4] = c;
+    p[5] = SCE_GS_SET_UV(0xE08, 0x308);
+    p[7] = SCE_GS_SET_UV(0xFF8, 0x3F8);
+    p[6] = SCE_GS_SET_XYZ(T2C2_X(x - 8), T2C2_Y(T2C2_SY(y + 0xB)), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(T2C2_X(x + 0x18), T2C2_Y(T2C2_SY(y + 0x1B)), 0xFFFE);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (u8)v, 0x3F800000);
+    func_00105A20(p, k + 1);
+    q = func_001051D0();
+    q[2] = 0x44 | ((u64)0x80 << 32);
+    q[3] = 0x43;
+    func_00105310(q, k + 1);
+}
 
 /* the counters of a result page (batch 189; tu_002BBF00.c calls it with k = 0): r0 = the new
    value, r1 = the old one against the limit tables D_0038E538 (11) / D_0038E548 (7); the row
@@ -1420,7 +1511,140 @@ void func_002CAA70(int k, u8 r0, u8 r1, int p)
     func_0030C040(p, 1, x + 0x16, D_0036CF10[11].y, 0, 0x80, k, 0x14, 0x14);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CAFD0);
+/* func_002CAFD0: the third of the counter pages (batch 193; one compile run after
+   func_002CAA70's form): rows 12-15 of D_0036CF10, limit tables D_0038E550 (7) / D_0038E558 (3)
+   / D_0038E560 (4) / D_0038E568 (2, u8). The last loop's "half" arm draws the frame sprite by
+   hand: its y must be a variable t = row.y - 2 assigned after g[3] (SY(t) and SY(t + 0x18) - the
+   original does not fold (y - 2) + 0x18); written as SY(y - 2) / SY(y + 0x16) it is 94.2%,
+   with t assigned before the g call 85-90%, as an inline 60%. */
+//@ func_002CAFD0 0x2cafd0
+void func_002CAFD0(int k, u8 r0, u8 r1, int p)
+{
+    int i;
+    int x;
+    int y;
+    u64 *g;
+    u8 v;
+    int t;
+    for (i = 0; i < 7; i++) {
+        if (r0 >= D_0038E550[i]) {
+            func_002D2660(D_0036CF10[12].x + i * D_0036CF10[12].dx + 0x10, D_0036CF10[12].y + 2, 0x18, 0x10, k, 0x80);
+        }
+    }
+    for (i = 0; i < 3; i++) {
+        if (r0 >= D_0038E558[i]) {
+            func_002D2AC0(D_0036CF10[12].x + i * D_0036CF10[12].dx + 8, D_0036CF10[12].y + 6, 0x20, 0x20, k, 0x80);
+        }
+    }
+    for (i = 0; i < 4; i++) {
+        if (r0 >= D_0038E560[i]) {
+            func_002D2890(D_0036CF10[13].x + i * D_0036CF10[13].dx + 2, D_0036CF10[13].y + 8, 0x10, 0x18, k, 0x80);
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (r0 >= D_0038E568[i]) {
+            func_002D2660(D_0036CF10[14].x + 0x26 + i * D_0036CF10[14].dx, D_0036CF10[14].y + 2, 0x18, 0x10, k, 0x80);
+            func_002D2660(D_0036CF10[15].x + 0x26 + i * D_0036CF10[15].dx, D_0036CF10[15].y + 2, 0x18, 0x10, k, 0x80);
+        }
+    }
+    v = func_0030C1B0(&W.b1);
+    x = D_0036CF10[12].x;
+    y = D_0036CF10[12].y;
+    func_0030C040(p, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 7; i++) {
+        if (r1 >= D_0038E550[i]) {
+            x += D_0036CF10[12].dx;
+            func_0030C040(p, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E550[i]) {
+            x += D_0036CF10[12].dx;
+            func_002C9DE0(p, 7, x, y, k, v);
+        } else {
+            break;
+        }
+    }
+    x = D_0036CF10[13].x;
+    y = D_0036CF10[13].y;
+    func_0030C040(p, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 3; i++) {
+        if (r1 >= D_0038E558[i]) {
+            x += D_0036CF10[13].dx;
+            func_0030C040(p, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E558[i]) {
+            x += D_0036CF10[13].dx;
+            func_002C9DE0(p, 4, x, y, k, v);
+        } else {
+            break;
+        }
+    }
+    y = D_0036CF10[13].y + D_0036CF10[13].dy;
+    for (i = 0; i < 4; i++) {
+        if (r1 >= D_0038E560[i]) {
+            func_0030C040(p, 1, D_0036CF10[13].x + i * D_0036CF10[13].dx, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E560[i]) {
+            func_002C9DE0(p, 4, D_0036CF10[13].x + i * D_0036CF10[13].dx, y, k, v);
+        } else {
+            break;
+        }
+    }
+    x = D_0036CF10[13].x;
+    func_0030C040(p, 3, x, D_0036CF10[14].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 0, x + 0x16, D_0036CF10[14].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 3, x, D_0036CF10[15].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 1, x + 0x16, D_0036CF10[15].y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 2; i++) {
+        if (r1 >= D_0038E568[i]) {
+            x += D_0036CF10[14].dx;
+            func_0030C040(p, 3, x, D_0036CF10[14].y, 0, 0x80, k, 0x14, 0x14);
+            func_0030C040(p, 0, x + 0x16, D_0036CF10[14].y, 0, 0x80, k, 0x14, 0x14);
+            func_0030C040(p, 3, x, D_0036CF10[15].y, 0, 0x80, k, 0x14, 0x14);
+            func_0030C040(p, 1, x + 0x16, D_0036CF10[15].y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E568[i]) {
+            x += D_0036CF10[14].dx;
+            g = func_00105980(func_00107040(D_004E3078[0], 0x3F7D), 0);
+            g[3] = func_00107040(D_004E3078[0], 0x3F7D);
+            t = D_0036CF10[14].y - 2;
+            g[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            g[5] = SCE_GS_SET_UV(0xC88, 0x308);
+            g[7] = SCE_GS_SET_UV(0xDF8, 0x478);
+            g[6] = SCE_GS_SET_XYZ(T2C2_X(x - 2), T2C2_Y(T2C2_SY(t)), 0xFFFE);
+            g[8] = SCE_GS_SET_XYZ(T2C2_X(x + 0x16), T2C2_Y(T2C2_SY(t + 0x18)), 0xFFFE);
+            g[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            func_00105A20(g, k);
+            func_0030C040(p, 3, x, D_0036CF10[14].y, 0, 0x80, k, 0x14, 0x14);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_0030C040(p, 3, x, D_0036CF10[14].y, 0, v, k, 0x14, 0x14);
+            g = func_001051D0();
+            g[2] = 0x44 | ((u64)0x80 << 32);
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_002C9DE0(p, 7, x + 0x16, D_0036CF10[14].y, k, v);
+            g = func_00105980(func_00107040(D_004E3078[0], 0x3F7D), 0);
+            g[3] = func_00107040(D_004E3078[0], 0x3F7D);
+            t = D_0036CF10[15].y - 1;
+            g[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            g[5] = SCE_GS_SET_UV(0xC88, 0x308);
+            g[7] = SCE_GS_SET_UV(0xDF8, 0x478);
+            g[6] = SCE_GS_SET_XYZ(T2C2_X(x - 2), T2C2_Y(T2C2_SY(t)), 0xFFFE);
+            g[8] = SCE_GS_SET_XYZ(T2C2_X(x + 0x16), T2C2_Y(T2C2_SY(t + 0x18)), 0xFFFE);
+            g[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            func_00105A20(g, k);
+            func_0030C040(p, 3, x, D_0036CF10[15].y, 0, 0x80, k, 0x14, 0x14);
+            g = func_001051D0();
+            g[2] = 0x48;
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_0030C040(p, 3, x, D_0036CF10[15].y, 0, v, k, 0x14, 0x14);
+            g = func_001051D0();
+            g[2] = 0x44 | ((u64)0x80 << 32);
+            g[3] = 0x43;
+            func_00105310(g, k);
+            func_002C9DE0(p, 4, x + 0x16, D_0036CF10[15].y, k, v);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CBBD0);
 
