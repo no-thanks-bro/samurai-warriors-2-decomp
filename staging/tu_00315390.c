@@ -1,0 +1,870 @@
+/* tu_00315390: staging file (batch 194), written from scratch. The file map's row
+   0x315390-0x31D9C0 (33 functions); .data 0x36DFE0-0x36E280, .rodata 0x3986B4-0x398940 (map);
+   boundary: docs/notes/batch194.md, "Unit boundary".
+
+   The item / character panels of the pre-battle and post-battle screens (ScenePreBattle.c,
+   tu_002BBF00.c, tu_002C2160.c, tu_002ED2E0.c, tu_002F9D10.c, SceneMugenSel.c call them):
+   name plates, level digits, rank pages, the character list records. 24 of 33 functions in C:
+   all under 0x400 bytes plus func_00317F30 / func_00318DB0; the other nine large ones stay
+   asm. All data is extern (the .data / .rodata rows stay asm; docs/notes/batch194.md). */
+
+#include "common.h"
+#define func_0031DC50 t315_func_0031DC50_u8  /* types.h says u8 alpha; func_00316210 passes an
+                                                  int alpha unmasked (docs/notes/batch194.md) */
+#include "types.h"          /* D_004DEAB0, D_004E2FA8, D_00378680, D_00388EC0, D_0037FAE0,
+                               D_004E3078, func_001051D0 / 0x105310 / 0x105980 / 0x105A20,
+                               func_00107040, func_0031DC50, func_0019D310 / 0x19D340,
+                               func_0030E9A0 / 0x30EE30 / 0x30F700 */
+#include "macros.h"
+#include "cmnparts.h"       /* CpBuf, func_001B1890, func_001B15B0, func_001B0250 / 0x1B03C0 */
+#include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
+#include "BriefingCmnParts.h" /* func_0031DD70 */
+#include "sc_ubase.h"       /* D_004C7850 */
+#undef func_0031DC50
+void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* tu_0031D9C0 (asm) */
+
+/* ---- types ---- */
+
+/* a list of character ids (StateTreasures.c's TrList; func_00318330 fills it) */
+typedef struct {
+    int id[0x1A];   /* 0x00 */
+    u8 n;           /* 0x68 */
+    u8 pad69[3];
+} T315List;
+
+/* the rank-page records at .data 0x36DFE0 (four of 0x20 bytes; func_0031A8D0 reads the
+   words at 0x10 / 0x18 of record t) */
+typedef struct {
+    int f00[4];
+    int f10;
+    int f14;
+    int f18;
+    int f1C;
+} T315Rank;
+
+/* GS sprite coordinates (tu_002ED2E0.c's T2ED_PX / PY / SY) */
+#define T315_PX(v) ((v) * 16 + 0x7000)
+#define T315_PY(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+#define T315_SY(y) ((y) * 640 / 480 * 448 / 512)
+
+/* the item records at D_00378680 + 0x1890 (12 bytes; StateShop.c's ShopDef, tu_001F6F20.c's
+   T1F6Def) through a cast view: the record offset stays in the load's displacement */
+typedef struct {
+    u8 f0;              /* 0x0 */
+    u8 f1;              /* 0x1 level */
+    u8 pad2[10];
+} T315Def;
+typedef struct {
+    u8 pad[0x1890];
+    T315Def def[0x36];  /* 0x1890 */
+} T315Tbl;
+#define T315_TBL ((T315Tbl *)D_00378680)
+/* the 2-byte records at D_00378680 + 0x1D06 (byte 1 = level; tu_002ED2E0.c's T2EDR2) */
+typedef struct {
+    u8 f0;
+    u8 f1;
+} T315R2;
+typedef struct {
+    u8 pad[0x1D06];
+    T315R2 r[1];
+} T315TblR2;
+#define T315_R2 ((T315TblR2 *)D_00378680)
+
+/* a record of the sc_ubase table D_004C7850 (sc_ubase.h UBaseRec, 0x2C; ScenePreBattle.c
+   PbUInfo): the three values func_00317F30 shows as bars */
+typedef struct {
+    u8 pad00[0xC];
+    s16 fC;             /* 0x0C */
+    u8 pad0E[2];
+    s16 f10;            /* 0x10 */
+    u8 pad12[4];
+    s16 f16;            /* 0x16 */
+    u8 pad18[0x2C - 0x18];
+} T315UInfo;
+
+/* the gauge layout of func_00318DB0 (16 bytes; two groups of four, picked by the level) */
+typedef struct {
+    int x;      /* 0x0 */
+    int y;      /* 0x4 */
+    int dx;     /* 0x8 step */
+    int pad;
+} T315Gauge;
+
+/* ---- data (all extern) ---- */
+
+extern T315Rank D_0036DFE0[4];      /* .data */
+extern u8 D_0036E218[];             /* .data three colours (u8 r, g, b, a) */
+/* the window parts' layout of func_00316210, copied word by word (lwc1 / swc1) */
+typedef struct {
+    int v[4];
+} T315I4;
+typedef struct {
+    int v[8];
+} T315I8;
+typedef struct {
+    int v[9];
+} T315I9;
+typedef struct {
+    int v[6];
+} T315I6;
+extern int D_0036E1C0[];            /* .data 4 image ids */
+extern int D_0036E1D0[];            /* .data 4 (x, y) */
+extern int D_0036E1F0[];            /* .data 3 (x, y, h) */
+extern int D_0036E250[];            /* .data 3 (x, y) of func_00317F30's headings */
+extern T315Gauge D_0036E060[8];     /* .data the gauge layout (func_00318DB0) */
+extern u8 D_00398320[];             /* .rodata 11 level thresholds (func_00318DB0) */
+extern u8 D_00398330[];             /* .rodata 7 level thresholds (func_00318DB0) */
+extern int D_00398890[];            /* .rodata texture ids by id / 10 (func_0031B090) */
+extern int D_00398820[13][2];       /* .rodata the texel corners (u, v) of the special plates'
+                                       texts (func_0031D430) */
+extern u8 D_0039C298[4];            /* .sdata colour bytes; sized: gp-relative here (tu_002C2160.c,
+                                       tu_002ED2E0.c declare it []) */
+extern char *D_0037F7F0[];          /* .rodata record names (another unit's; ScenePreBattle.c) */
+extern u8 D_0037A198[];             /* .rodata a byte per record id (tu_002C2160.c) */
+extern T315R2 D_0037A386[];         /* = D_00378680 + 0x1D06 under its own label (tu_002ED2E0.c) */
+extern char D_00398668[];           /* .rodata "%d" in the row before this file's (0x398650-; also
+                                       used by tu_00314CC0's func_00314F00): kept extern while the
+                                       rows stay apart (docs/notes/batch194.md, "Unit boundary") */
+
+/* ---- functions of other units ---- */
+
+void func_00313070(void *tim, int x, int y, int z, int w, int h, int k, u8 a);  /* tu_00312BE0 (asm) */
+void func_001056F0(u64 *p);                 /* (ScenePreBattle.c) */
+void func_001057D0(void *h, int k);         /* (PartsSugo6.c, im_manager.c) */
+void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
+void func_0030FF00(int x, int y, int z, int w, int h, int a, int k);    /* tu_0030FB80 (asm) */
+void func_0030D170(int x, int y, int z, int w, int h, int a, int k, int n);  /* tu_0030CDE0 (asm) */
+void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);  /* (tu_002C2160.c) */
+void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+/* tu_00315070 (asm; the rows before this file in the file map) */
+void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);
+void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);
+void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
+void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);
+
+/* ---- this unit, defined later or still asm ---- */
+
+void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int f, int id, int b0,
+                   int b1);
+void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f);
+void func_003183B0(int x, int y, int z, int a, int k, int t);
+void func_0031AA60(int a, int x, int y, int z, int alpha, int k);
+void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s);
+void func_0031B3D0(int x, int y, int z, int a, int b, int k, int id, u8 lv, int f, f32 s);
+void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);
+void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k);
+void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcItem *it, int m,
+                   int hide);
+
+/* ---- functions ---- */
+
+/* pack image k + 0x2B (the level / rank plates) at x, y */
+//@ func_00315390 0x315390
+void func_00315390(CpBuf *b, int x, int y, int w, int h, int c, u8 k)
+{
+    func_001B1890(b, k + 0x2B, x, y, 0, w, h, 0x80, c, 0);
+}
+
+/* pack image 0x26 at x, y with alpha a */
+//@ func_003153E0 0x3153E0
+void func_003153E0(CpBuf *b, int x, int y, int w, int h, u8 a, int k)
+{
+    func_001B1890(b, 0x26, x, y, 0, w, h, a, k, 0);
+}
+
+/* func_00315430: asm */
+
+/* func_00315AF0: asm */
+
+/* a character's item-kind page (ScenePreBattle.c): the window, three bars, four headings, then
+   4 columns x 10 rows of level plates for the kind bytes of chara ch (count in bits 0..6, dimmed
+   with bit 7), an empty plate where the count is 0, and the cursor frame on entry side (< 40);
+   d != 0 draws only the window */
+/* an item-count byte of GameChara.fC5[]: set and bit 7 clear, as a value (StatePreBattle.c
+   spb_on, ItemModel.c im_on) */
+static inline int t315_on(u8 v)
+{
+    if (v == 0) {
+        return 0;
+    }
+    return (v & 0x80) == 0;
+}
+//@ func_00316210 0x316210
+void func_00316210(int x, int y, int z, int w, int h, int a, int f, u8 side, int ch, int d)
+{
+    T315I4 ids = *(T315I4 *)D_0036E1C0;
+    T315I8 pos = *(T315I8 *)D_0036E1D0;
+    T315I9 bar = *(T315I9 *)D_0036E1F0;
+    int i;
+    int j;
+    u8 v;
+    u8 n;
+    int col;
+    func_0030DBC0(x, y, z, w, h, (u8)a, f);
+    if (d == 0) {
+        for (i = 0; i < 3; i++) {
+            func_0030FF00(x + bar.v[i * 3], y + bar.v[i * 3 + 1], 0, 8, bar.v[i * 3 + 2], (u8)a, f);
+        }
+        for (i = 0; i < 4; i++) {
+            func_0031DC50(ids.v[i], x + pos.v[i * 2], y + pos.v[i * 2 + 1], 0, f, a);
+        }
+        /* the record read in place each time (a GameChara * local moved the base's registers) */
+        for (i = 0; i < 4; i++) {
+            for (j = 0; j < 10; j++) {
+                v = D_004DEAB0.chara[ch].fC5[i * 10 + j];
+                n = v & ~0x80;
+                if (n > 0) {
+                    col = (t315_on(v) == 1) ? 0x80 : 0x4A;
+                    func_0031B090(x + 0x10 + i * 0x78, y + 0x14 + j * 0x14, 0, 0x70, 0x14,
+                                  (u8)col, a, f, i * 10 + j, n);
+                } else {
+                    func_0031D750(x + 0x10 + i * 0x78, y + 0x14 + j * 0x14, 0, 0x70, 0x14, 0x80, a,
+                                  f);
+                }
+            }
+        }
+        if (side <= 0x27) {
+            func_0030D170(x + 0xC + side / 10 * 0x78, y + 0x12 + side % 10 * 0x14, 0, 0x78, 0x18,
+                          0x80, f, 10);
+        }
+    }
+}
+
+/* an item record of the character's list (ScenePreBattle.c's func_002D9EA0): the window
+   (b1: the cursor's, b0: highlighted), the name (every fourth id in the plain font), the item
+   image tb[id % 4] and the kind plate */
+//@ func_003165C0 0x3165C0
+void func_003165C0(CpBuf *pk, void **tb, int x, int y, int w, int h, int k, GcItem *it, int b0,
+                   int b1)
+{
+    int id;
+    func_0030E9A0(x, y, 0, w, h, 0x80, k);
+    if (b1 == 1) {
+        func_0030EE30(x, y, 0, w, h, 0x80, k);
+    } else if ((u8)(it->id % 4) >= 3) {
+        func_0030F700(x, y, 0, w, h, D_0039C298, 0, 0x32, k);
+    }
+    if (b0 == 1) {
+        func_003153E0(pk, x + 8, y - 1, 0x18, 0x18, 0x80, 0);
+    }
+    id = it->id;
+    if ((u8)(id % 4) >= 3) {
+        func_0030B750(D_0037F7F0[id], x + 0x44, y + 3, 0x80, 0, 0, 16.0f);
+    } else {
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_00146F10(D_0037F7F0[it->id], x + 0x44, y + 3, 0x80, 0x10, 0, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+    }
+    func_00313070(tb[(u8)(it->id % 4)], x + 0x20, y, 0, 0x20, 0x16, k, 0x80);
+    func_003150C0(pk, x + 0xCC, y + 1, 0x14, 0x14, 0, it->f1);
+}
+
+/* pack image k + 0x11 at x, y; for k < 10 also the level lv as two digits (images 0x1C..),
+   coloured by its range */
+//@ func_00316880 0x316880
+void func_00316880(CpBuf *b, int x, int y, int z, int w, int h, u8 a, int c, int k, u8 lv)
+{
+    f32 pos[4];
+    int i;
+    int d;
+    func_001B1890(b, k + 0x11, x, y, z, w, h, a, c, 0);
+    if (k < 10) {
+        if (lv > 0 && lv < 10) {
+            i = 0;
+        } else if (lv < 0x10) {
+            i = 1;
+        } else if (lv < 0x15) {
+            i = 2;
+        }
+        d = (u8)(lv / 10);
+        if (d) {
+            pos[0] = x + 0x2D;
+            pos[1] = y + 1;
+            pos[2] = z;
+            pos[3] = 1.0f;
+            func_001B15B0(b, d + 0x1C, pos, &D_0036E218[i * 4], c, 0, 1.0f, 1.0f);
+        }
+        pos[0] = x + 0x39;
+        pos[1] = y + 1;
+        pos[2] = z;
+        pos[3] = 1.0f;
+        func_001B15B0(b, (u8)(lv % 10) + 0x1C, pos, &D_0036E218[i * 4], c, 0, 1.0f, 1.0f);
+    }
+}
+
+/* the item card with the picture from the image table tb (ScenePreBattle.c; func_00316E10's
+   twin without the hide flag): window 0xEC x 0xD6, the cursor mark (m == 1), the name, the
+   picture tb[id % 4], the headings, the kind plate, the number and the (kind, value) pairs */
+//@ func_00316A80 0x316A80
+void func_00316A80(CpBuf *pk, void **tb, int x, int y, int k, GcItem *it, int m)
+{
+    u8 buf[0x40];
+    int id;
+    int i;
+    func_0030DBC0(x, y, 0, 0xEC, 0xD6, 0x80, k);
+    if (m == 1) {
+        func_001B1890(pk, 0x28, x + 0xAA, y - 0xF, 0, -1, -1, 0x80, k, 0);
+    }
+    id = it->id;
+    if ((u8)(id % 4) >= 3) {
+        func_0030B750(D_0037F7F0[id], x + 0x10, y + 0x16, 0xCC, k, 0, 20.0f);
+    } else {
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 20.0f;
+        D_0047C0C4[0] = 20.0f;
+        func_00146630(D_0037F7F0[it->id], x + 0x10, y + 0x16, k, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+    }
+    func_00313070(tb[(u8)(it->id % 4)], x + 0x18, y + 0x2E, 0, 0x68, 0x4E, k, 0x80);
+    func_0031DD70(0, x + 0x84, y + 0x2E, 0, -1, -1, k, 0x80);
+    func_003150C0(pk, x + 0xC4, y + 0x2A, 0x18, 0x14, k, it->f1);
+    func_0031DD70(1, x + 0x84, y + 0x40, 0, -1, -1, k, 0x80);
+    func_00120820(buf, D_00398668, D_0037A198[it->id]);
+    func_0030B610(buf, x + 0xD4, y + 0x52, k, 0, 6, 16.0f);
+    for (i = 0; i < it->n; i++) {
+        func_00316880(pk, x + 0x18 + (i % 2) * 0x50, y + 0x80 + (i / 2) * 0x14, 0, -1, -1, 0x80,
+                      0, it->v[i], it->v[i + 8]);
+    }
+}
+
+//@ func_00316DE0 0x316DE0
+void func_00316DE0(CpBuf *c, CpBuf *b, int x, int y, int z, GcItem *it, int m)
+{
+    func_00316E10(c, b, x, y, 0xEC, 0xD6, z, it, m, 0);
+}
+
+/* the item card (tu_002C2160.c's func_002C7B50, func_00316DE0): the window, the cursor mark
+   (m == 1), the name (every fourth id in the plain font, 20.0 high), the picture (func_00315070
+   of pack b), the two headings, the kind plate, the number D_0037A198[id] and the item's
+   (kind, value) pairs in two columns; hide != 0 draws only the window */
+//@ func_00316E10 0x316E10
+void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcItem *it, int m,
+                   int hide)
+{
+    u8 buf[0x40];
+    int id;
+    int i;
+    func_0030DBC0(x, y, 0, w, h, 0x80, k);
+    if (hide == 0) {
+        if (m == 1) {
+            func_001B1890(pk, 0x28, x + 0xAA, y - 0xF, 0, -1, -1, 0x80, k, 0);
+        }
+        id = it->id;
+        if ((u8)(id % 4) >= 3) {
+            func_0030B750(D_0037F7F0[id], x + 0x10, y + 0x16, 0xCC, k, 0, 20.0f);
+        } else {
+            D_0047C0A4[0] = 6;
+            D_0047C0A8[0] = 6;
+            D_0047C0AC[0] = 6;
+            D_0047C0B0[0] = 6;
+            D_0047C0C0[0] = 20.0f;
+            D_0047C0C4[0] = 20.0f;
+            func_00146F10(D_0037F7F0[it->id], x + 0x10, y + 0x16, 0xCC, 0x14, k, 0);
+            D_0047C0C0[0] = 16.0f;
+            D_0047C0C4[0] = 16.0f;
+            D_0047C0A4[0] = 5;
+            D_0047C0A8[0] = 5;
+            D_0047C0AC[0] = 5;
+            D_0047C0B0[0] = 5;
+        }
+        func_00315070(b, x + 0x18, y + 0x2E, 0x68, 0x4E, 0, it->id);
+        func_0031DD70(0, x + 0x84, y + 0x2E, 0, -1, -1, k, 0x80);
+        func_003150C0(pk, x + 0xC4, y + 0x2A, 0x18, 0x14, k, it->f1);
+        func_0031DD70(1, x + 0x84, y + 0x40, 0, -1, -1, k, 0x80);
+        func_00120820(buf, D_00398668, D_0037A198[it->id]);
+        func_0030B610(buf, x + 0xD4, y + 0x52, k, 0, 6, 16.0f);
+        for (i = 0; i < it->n; i++) {
+            func_00316880(pk, x + 0x18 + (i % 2) * 0x50, y + 0x80 + (i / 2) * 0x14, 0, -1, -1, 0x80,
+                          0, it->v[i], it->v[i + 8]);
+        }
+    }
+}
+
+/* a record of the character list: the record (func_003171F0), then the image tim */
+//@ func_00317150 0x317150
+void func_00317150(CpBuf *b, void *tim, int x, int y, int k, int w, int h, int a, int f,
+                   int id, int b0, int b1)
+{
+    func_003171F0(b, x, y, k, w, h, a, f, id, b0, b1);
+    func_00313070(tim, x + 0x20, y - 1, k, 0x14, 0x16, f, 0x80);
+}
+
+/* a record of the character list: the window (b1: the cursor's; a level 5+ record gets the
+   coloured inlay), the mark of the player's own record (b0), the name in two glyph rows and the
+   kind plate */
+//@ func_003171F0 0x3171F0
+void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int k, int id, int b0,
+                   int b1)
+{
+    u8 lv;
+    int c;
+    func_0030E9A0(x, y, z, w, h, a, k);
+    if (b1 == 1) {
+        func_0030EE30(x, y, z, w, h, a, k);
+    } else if (T315_TBL->def[id].f1 >= 5) {
+        func_0030F700(x, y, 0, w, h, D_0039C298, 0, 0x32, k);
+    }
+    lv = T315_TBL->def[id].f1;
+    if (lv >= 5) {
+        c = 0x17;
+    } else {
+        c = 6;
+    }
+    if (b0 == 1) {
+        func_003153E0(b, x + 8, y - 1, 0x18, 0x18, a, k);
+    }
+    if (lv >= 5) {
+        func_001B03C0(func_0019D340(id), func_0019D310(id), x + 0x38, y + 3, z, k, c, 0x16, 0x80,
+                      16.0f, 16.0f);
+    } else {
+        func_001B0250(func_0019D340(id), func_0019D310(id), x + 0x38, y + 3, z, k, c, 0x80, 16.0f,
+                      16.0f);
+    }
+    func_00315170(b, x + 0xB8, y + 1, -1, -1, k, id);
+}
+
+/* the cursor's record of the character list */
+//@ func_00317440 0x317440
+void func_00317440(CpBuf *b, void *tim, int x, int y, int k, int id, int mine)
+{
+    u64 *p;
+    func_00317500(b, x, y, k, id, mine, 1);
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, k);
+    func_00313070(tim, x + 0x96, y + 0x20, 0, 0x3C, 0x44, k, 0x80);
+}
+
+/* func_00317500: asm */
+
+/* a record of the item list (ScenePreBattle.c's func_002DA3F0, tu_002ED2E0.c): the window
+   (b1: the cursor's; a level 4+ record gets the coloured inlay and the text mode 3 / 0x16),
+   the player's mark (b0), the picture (mode 0: func_00315300 of pack t, mode 1: image t + id),
+   the name and the level plate */
+//@ func_00317C40 0x317C40
+void func_00317C40(CpBuf *b, u8 *t, int mode, int x, int y, int z, int w, int h, u8 a, int k,
+                   int id, int b0, int b1)
+{
+    u8 lv;
+    int c;
+    func_0030E9A0(x, y, z, w, h, a, k);
+    if (b1 == 1) {
+        func_0030EE30(x, y, z, w, h, a, k);
+    } else if (T315_R2->r[id].f1 >= 4) {
+        func_0030F700(x, y, 0, w, h, D_0039C298, 0, 0x32, k);
+        D_0047C0B8[0] = 3;
+        D_0047C0B4[0] = 0x16;
+    }
+    lv = T315_R2->r[id].f1;
+    if (lv >= 4) {
+        c = 0x17;
+    } else {
+        c = 6;
+    }
+    if (b0 == 1) {
+        func_003153E0(b, x + 8, y + 1, 0x18, 0x18, a, 0);
+    }
+    if (mode == 0) {
+        func_00315300(t, x + 0x20, y, 0x20, 0x16, 0, id);
+    } else if (mode == 1) {
+        func_00313070(t + id, x + 0x20, y + 1, 0, 0x20, 0x16, k, 0x80);
+    }
+    D_0047C0A4[0] = c;
+    D_0047C0A8[0] = c;
+    D_0047C0AC[0] = c;
+    D_0047C0B0[0] = c;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146F10(D_0037FAE0[id], x + 0x44, y + 3, 0x54, 0x10, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    func_00315390(b, x + 0xA0, y + 1, -1, -1, 0, D_0037A386[id].f0);
+    if (lv >= 4) {
+        D_0047C0B8[0] = 1;
+    }
+}
+
+/* the record card of the list (ScenePreBattle.c func_002DA3F0, tu_002ED2E0.c): the window, the
+   picture (mode 0: func_00315300 of pack t, mode 1: image t + id), the level plate, the name
+   (in the plain font from level 4), three bars from the record's sc_ubase entry 0x23C + id
+   with their headings, and the cursor mark (b) */
+//@ func_00317F30 0x317F30
+void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b)
+{
+    f32 sc[3];
+    T315I6 pos = *(T315I6 *)D_0036E250;
+    int n = id;     /* the int copy: the original masks id once at entry for these uses, the
+                       u8 parameter itself goes to func_00315300, t + id, D_0037A386[id] */
+    T315UInfo *u = (T315UInfo *)D_004C7850[0] + (n + 0x23C);
+    u8 i;
+    func_0030DBC0(x, y, 0, 0xD8, 0xBC, 0x80, k);
+    if (mode == 0) {
+        func_00315300(t, x + 0x20, y + 0x2E, 0x68, 0x50, k, id);
+    } else if (mode == 1) {
+        func_00313070(t + id, x + 0x20, y + 0x2E, 0, 0x68, 0x50, k, 0x80);
+    }
+    func_00315390(pk, x + 0x80, y + 0x14, -1, -1, 0, D_0037A386[id].f0);
+    if (T315_R2->r[n].f1 >= 4) {
+        func_0030B750(D_0037FAE0[n], x + 0x10, y + 0x16, 0x6C, k, 0, 20.0f);
+    } else {
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 20.0f;
+        D_0047C0C4[0] = 20.0f;
+        func_00146F10(D_0037FAE0[n], x + 0x10, y + 0x16, 0x6C, 0x14, k, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+    }
+    sc[0] = u->fC / 100.0f;
+    sc[1] = (u->f10 + 1) / 6.0f;
+    sc[2] = (u->f16 - 0x78) / 120.0f;
+    for (i = 0; i < 3; i++) {
+        func_001ADFA0(x + 0x54, y + 0x84 + i * 0x12, 0, 9, 9, 0x60, k, sc[i], 0.0f, 1.0f);
+    }
+    for (i = 0; i < 3; i++) {
+        func_0031DD70(i + 2, x + pos.v[i * 2], y + pos.v[i * 2 + 1], 0, -1, -1, k, 0x80);
+    }
+    if (b) {
+        func_001B1890(pk, 0x2A, x + 0x90, y - 8, 0, -1, -1, 0x80, k, 0);
+    }
+}
+
+/* the characters whose flag bit is set (StateTreasures.c's func_001F0060 without the
+   exclusions) */
+//@ func_00318330 0x318330
+void func_00318330(T315List *l)
+{
+    int i;
+
+    l->n = 0;
+    for (i = 0; i < 0x1A; i++) {
+        if (D_004DEAB0.flags[i >> 3] & (u8)(1 << (i % 8))) {
+            l->id[l->n] = i;
+            l->n++;
+        }
+    }
+}
+
+/* func_003183B0: asm */
+
+/* the rank page t (0 / 1 / 2) and its title image */
+static inline u8 t315_rank(int t)
+{
+    u8 k;
+    switch (t) {
+    case 0:
+        k = 1;
+        break;
+    case 1:
+        k = 0;
+        break;
+    case 2:
+        k = 2;
+        break;
+    }
+    return k;
+}
+
+//@ func_00318B50 0x318B50
+void func_00318B50(int x, int y, int z, int a, int k, int t)
+{
+    u8 r;
+    func_003183B0(x, y, z, a, k, t);
+    r = t315_rank(t);
+    switch (r) {
+    case 0:
+        func_0031DC50(0x21, x + 0x98, y + 5, 0, k, 0x80);
+        break;
+    case 1:
+        func_0031DC50(0x22, x + 0x78, y + 5, 0, k, 0x80);
+        break;
+    case 2:
+        func_0031DC50(0x23, x + 0xA8, y + 5, 0, k, 0x80);
+        break;
+    }
+}
+
+//@ func_00318C70 0x318C70
+void func_00318C70(int x, int y, int z, int a, int k, int t)
+{
+    u8 r;
+    func_003183B0(x, y, z, a, k, t);
+    r = t315_rank(t);
+    switch (r) {
+    case 0:
+        func_0031DD70(0x21, x + 0x96, y + 3, 0, -1, -1, k, 0x80);
+        break;
+    case 1:
+        func_0031DD70(0x22, x + 0x76, y + 3, 0, -1, -1, k, 0x80);
+        break;
+    case 2:
+        func_0031DD70(0x23, x + 0xA6, y + 3, 0, -1, -1, k, 0x80);
+        break;
+    }
+}
+
+/* the level gauge (ScenePreBattle.c): the cells of the two rows lit up to level lv (thresholds
+   D_00398320 / D_00398330), then the frame pieces through func_0030C040 */
+//@ func_00318DB0 0x318DB0
+void func_00318DB0(int x, int y, int k, u8 a, u8 lv)
+{
+    int slot = D_005EC5D8[0];
+    int dy1;        /* the declaration order sets the spill slots (dy1 highest) */
+    int dx1;
+    int dy2;
+    int dx2;
+    int t;
+    int i;
+    int cx;
+    int cy2;
+    int cy;
+    int cx2;
+    if (lv < 4) {
+        t = 0;
+        dx1 = 0x10;
+        dy1 = 2;
+        dx2 = 8;
+        dy2 = 6;
+    } else {
+        t = 4;
+        dx1 = 8;
+        dy2 = 4;
+        dy1 = 2;
+        dx2 = 3;
+    }
+    for (i = 0; i < 11; i++) {
+        if (lv >= D_00398320[i]) {
+            func_002D2660(dx1 + (x + D_0036E060[t].x + i * D_0036E060[t].dx),
+                          dy1 + (y + D_0036E060[t].y), 0x18, 0x10, k, a);
+        }
+    }
+    for (i = 0; i < 7; i++) {
+        if (lv >= D_00398330[i]) {
+            func_002D2AC0(dx2 + (x + D_0036E060[t].x + i * D_0036E060[t].dx),
+                          dy2 + (y + D_0036E060[t].y), 0x20, 0x20, k, a);
+        }
+    }
+    cx = D_0036E060[t].x;
+    cy = y + D_0036E060[t].y;
+    func_0030C040(slot, 0, x + cx, cy, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 11; i++) {
+        if (lv < D_00398320[i]) {
+            break;
+        }
+        cx += D_0036E060[t].dx;
+        func_0030C040(slot, 0, x + cx, cy, 0, a, k, 0x14, 0x14);
+    }
+    cx = D_0036E060[t + 1].x;
+    cy2 = y + D_0036E060[t + 1].y;
+    func_0030C040(slot, 1, x + cx, cy2, 0, a, k, 0x14, 0x14);
+    for (i = 0; i < 7; i++) {
+        if (lv < D_00398330[i]) {
+            break;
+        }
+        cx += D_0036E060[t + 1].dx;
+        func_0030C040(slot, 1, x + cx, cy2, 0, a, k, 0x14, 0x14);
+    }
+    cx = x + D_0036E060[t + 1].x;
+    func_0030C040(slot, 3, cx, y + D_0036E060[t + 2].y, 0, a, k, 0x14, 0x14);
+    cx2 = cx + 0x16;
+    func_0030C040(slot, 0, cx2, y + D_0036E060[t + 2].y, 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 3, cx, y + D_0036E060[t + 3].y, 0, a, k, 0x14, 0x14);
+    func_0030C040(slot, 1, cx2, y + D_0036E060[t + 3].y, 0, a, k, 0x14, 0x14);
+}
+
+/* func_00319220: asm */
+
+/* func_00319710: asm */
+
+/* a four-vertex quad x, y, w x h at depth z: colour c, alpha a on the top row, b on the
+   bottom row. The two x words as locals: written in place (CSE'd by MWCC) the `or` of x and
+   y came out with its operands swapped in p[6] / p[10] */
+//@ func_00319D40 0x319D40
+void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b)
+{
+    u64 *p = func_00105730();
+    int sy;
+    long x0;
+    long x1;
+    func_001056F0(p);
+    sy = T315_SY(y);
+    x0 = T315_PX(x);
+    x1 = T315_PX(x + w);
+    p[4] = SCE_GS_SET_XYZ(x0, T315_PY(sy), 0xFFFE - z);
+    p[6] = SCE_GS_SET_XYZ(x1, T315_PY(sy), 0xFFFE - z);
+    sy = T315_SY(y + h);
+    p[8] = SCE_GS_SET_XYZ(x0, T315_PY(sy), 0xFFFE - z);
+    p[10] = SCE_GS_SET_XYZ(x1, T315_PY(sy), 0xFFFE - z);
+    p[3] = SCE_GS_SET_RGBAQ(c[0], c[1], c[2], (u8)a, 0x3F800000);
+    p[5] = SCE_GS_SET_RGBAQ(c[0], c[1], c[2], (u8)a, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(c[0], c[1], c[2], (u8)b, 0x3F800000);
+    p[9] = SCE_GS_SET_RGBAQ(c[0], c[1], c[2], (u8)b, 0x3F800000);
+    func_001057D0(p, 0);
+}
+
+/* func_0031A050: asm */
+
+/* message j of the game's message table; the u32 index keeps the original's `sll` per use
+   (an int index is scaled once and m + 1 folds into the %lo) */
+static inline void *t315_msg(u32 j)
+{
+    return (void *)D_00388EC0[j];
+}
+
+/* the two message lines of rank page t, entry i. The C0 / C4 pairs are written C0 first: the
+   harness also says MATCH for C4 first (both get 16.0f, so a consistent swap of the two
+   symbols is invisible to it), but only C0 first puts the original's relocations in place */
+//@ func_0031A8D0 0x31A8D0
+void func_0031A8D0(int x, int y, int a, int k, int i, int t)
+{
+    int m = i * 2 + 0x1A8;
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146F10(t315_msg(m), x + 0x22, y + D_0036DFE0[t].f10 + 0x1E, 0x1B8, 0x10, k, 0);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146F10(t315_msg(m + 1), x + 0x22, y + D_0036DFE0[t].f18 + 0x1E, 0x1B8, 0x10, k, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+}
+
+/* func_0031AA60: asm */
+
+/* the round title panel: func_0031AA60 with the round number */
+//@ func_0031B040 0x31B040
+void func_0031B040(int x, int y, int z, int a, int k)
+{
+    func_0031AA60(D_004E2FA8[0] + 1, x, y, z, a, k);
+}
+
+/* a level plate (ScenePreBattle.c, tu_002C2160.c, tu_002ED2E0.c): the plate texture
+   D_00398890[id / 10] + 0x3F53 stretched over w x h, then its text (func_0031B3D0) scaled to
+   w / 112 */
+//@ func_0031B090 0x31B090
+void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv)
+{
+    u64 *p;
+    int t;
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, k);
+    t = D_00398890[id / 10] + 0x3F53;
+    p = func_00105980(func_00107040(D_004E3078[0], t), 0);
+    p[3] = func_00107040(D_004E3078[0], t);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, b & 0xFF, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(0x1008, 0xC08);
+    p[7] = SCE_GS_SET_UV(0x16F8, 0xD38);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(w + x), T315_PY(T315_SY(h + y)), 0xFFFE - z);
+    p[4] = SCE_GS_SET_RGBAQ((u8)a, (u8)a, (u8)a, (u8)b, 0x3F800000);
+    func_00105A20(p, k);
+    func_0031B3D0(x + 0xC, y + 1, z, a, b, k + 1, id, lv, 1, w / 112.0f);
+}
+
+/* func_0031B3D0: asm */
+
+/* the special item plate: sprite 0x14 of the pack texture 0x3F67 (u 0x100..0x170, v 0xC0..0xD4)
+   at x, y, size w x h, grey a, alpha b; then its text (func_0031D430) scaled to w / 112 */
+//@ func_0031D170 0x31D170
+void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv)
+{
+    u64 *p;
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, k);
+    p = func_00105980(0x14, 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F67);
+    p[4] = SCE_GS_SET_RGBAQ((u8)a, (u8)a, (u8)a, (u8)b, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(0x1008, 0xC08);
+    p[7] = SCE_GS_SET_UV(0x1708, 0xD48);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(x + w), T315_PY(T315_SY(y + h)), 0xFFFE - z);
+    func_00105A20(p, k);
+    func_0031D430(x + 0x14, y + 1, z, a, b, k + 1, n, lv, w / 112.0f);
+}
+
+/* the text of special plate n: sprite of the pack texture 0x3F64, texel corner D_00398820[n],
+   0x47 x 0xF texels, drawn 72 x 16 scaled by s; grey a, alpha b */
+//@ func_0031D430 0x31D430
+void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s)
+{
+    u64 *p;
+    int u;
+    int v;
+    p = func_00105980(func_00107040(D_004E3078[0], 0x3F64), 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F64);
+    v = D_00398820[n][1];
+    u = D_00398820[n][0];
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, b & 0xFF, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(u << 4 | 8, v << 4 | 8);
+    p[7] = SCE_GS_SET_UV((u + 0x47) << 4 | 8, (v + 0xF) << 4 | 8);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T315_PX((int)(72.0f * s) + x), T315_PY(T315_SY((int)(16.0f * s) + y)),
+                          0xFFFE - z);
+    p[4] = SCE_GS_SET_RGBAQ((u8)a, (u8)a, (u8)a, (u8)b, 0x3F800000);
+    func_00105A20(p, k);
+}
+
+/* sprite 0x17 of the pack texture 0x3F6A (u 0x70..0xE0, v 0xD8..0xEC) at x, y, size w x h,
+   grey c, alpha a */
+//@ func_0031D750 0x31D750
+void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k)
+{
+    u64 *p;
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, k);
+    p = func_00105980(0x17, 0);
+    p[3] = func_00107040(D_004E3078[0], 0x3F6A);
+    p[4] = SCE_GS_SET_RGBAQ((u8)c, (u8)c, (u8)c, (u8)a, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(0x708, 0xD88);
+    p[7] = SCE_GS_SET_UV(0xE08, 0xEC8);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(x + w), T315_PY(T315_SY(y + h)), 0xFFFE - z);
+    func_00105A20(p, k);
+}

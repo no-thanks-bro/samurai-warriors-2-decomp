@@ -137,7 +137,7 @@ Commit: `tools/commit_batch.sh build 197 "<what>" staging/tu_00315390.c staging/
 
 ## Harness-only lane
 
-### [ ] 194 | harness-only | the new unit tu_00315390 from scratch (staging)
+### [x] 194 | harness-only | the new unit tu_00315390 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
