@@ -73,3 +73,28 @@ argument table; the volatile argument read as an accepted pin), batch 214's idio
 product assigned twice, `T *const r` in a whole small unit, an inline with early returns inside a
 loop, store order moving loads), and one on changing a shared prototype's parameter order.
 Guide §4 headers table: types.h (func_001ADF40, func_001AE8F0) and cmnparts.h (func_001AFF60).
+
+## Part 3 - tu_002C2160 func_002C5390 MATCH (0xAC0, 6 runs + 1 linkage check)
+
+The result page of the normal case (StatePostBattle.c calls func_002C5FC0 when D_004E2DC0 is 2,
+else this one): written from scratch as a `tools/gen_variants.py` template in the form of
+func_002C5FC0 (the twin search: same icon loops, number arms and step switch), against the
+unit's extended record view (T2C2C now has the SpoC members 0x24..0x9C: T2C2Lv f24, u32 f4C /
+f50, u32 f74 / f78, f7C..f90, u8 f94, f98, f9C; f50 became u32 - func_002C5250 still matches;
+T2C2Lv's typedef moved above it). Runs (templates in `scratch_b215/t5390.c`, not committed):
+
+| run | versions | best | what moved |
+|---|---|---|---|
+| 1 | 4 | 91.2% | first draft (int / u32 money local, if / ternary clamps) |
+| 2 | 7 | 92.9% | if / else instead of an early return for `c->f98 == 0` (the shared tail `b join+4`), a separate counter j for the third icon loop (s-register order) |
+| 3 | 8 | 98.1% | the step tests as `W.f340 > n` (the original's `slti $at`; `>= n + 1` gives `slti $v0`), clamps as `> 9999999` / `> 99999`, the dash string through `extern char *const D_003896E4[]` (hoisted into s1; a plain local s was numbered before the row IV and swapped s1 / s2) |
+| 4 | 6 | 99.1% | the money in the call argument as T2C2_MAX7(...) (puts `sd zero, 0(sp)` into the clamp's delay slot) |
+| 5 | 16 | 99.1% | addu operand / load orders of the two sums (`a + b`, `b + a`, `a - -b`): no gain |
+| 6 | 4 | 99.6% | `m = c->f78;` before each call and `T2C2_MAX7(c->f74 + m)`: f78 loaded first, f74 the first operand (the original's v1 / v0) |
+| check | 1 | MATCH | **func_002C3AD0 global instead of static**: with the static callee defined above, MWCC put case 4's `W.f340++` (stored in the jal's delay slot) into a0; as a global callee v1, as the original |
+
+The opposite of the usual "a static callee above its caller" rule (guide §6, batches 80 / 175):
+here the callee must NOT be static. func_002C3AD0 has a comment at its definition saying so;
+`tools/static_scan.py` will list it as a candidate - leave it. The C jump table jtbl_0038E900 lies
+inside the unit's range already (it was the asm function's table in the C object). Unit 52 / 52,
+data OK; sha1 OK.

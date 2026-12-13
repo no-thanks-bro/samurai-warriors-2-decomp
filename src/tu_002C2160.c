@@ -102,14 +102,34 @@ typedef struct {
     u8 pad394[0xC];
 } T2C2Work;                 /* 0x3A0 */
 
+/* the value record of the bar pages (func_002C44C0 / func_002C4840): f4 = the total, f8 = the
+   eight values */
+typedef struct {
+    u32 f0;
+    u32 f4;         /* 0x4 */
+    u32 f8[8];      /* 0x8 */
+} T2C2Lv;
 /* StatePostBattle.c's work block records as this unit reads them (SpoC 0xA0, SpoD 0x6C, SpoE
    0x44) */
 typedef struct {
-    u8 pad0[0x50];
-    int f50;        /* 0x50 */
-    u8 pad54[0x80 - 0x54];
+    u8 pad0[0x24];
+    T2C2Lv f24;     /* 0x24 the bar values (func_002C4DA0 / 0x2C44C0) */
+    u32 f4C;        /* 0x4C func_00310490's record (a T2C2Lv) from here */
+    u32 f50;        /* 0x50 its total */
+    u8 pad54[0x74 - 0x54];
+    u32 f74;        /* 0x74 money */
+    u32 f78;        /* 0x78 money won */
+    int f7C;        /* 0x7C */
     int f80;        /* 0x80 */
-    u8 pad84[0x9C - 0x84];
+    int f84;        /* 0x84 */
+    int f88;        /* 0x88 */
+    int f8C;        /* 0x8C */
+    int f90;        /* 0x90 */
+    u8 f94;         /* 0x94 rank 0..4 */
+    u8 f95;
+    u8 f96;
+    u8 pad97;
+    int f98;        /* 0x98 */
     int f9C;        /* 0x9C */
 } T2C2C;
 typedef struct {
@@ -176,13 +196,6 @@ typedef struct {
     int f8;
 } T2C2Pos;
 
-/* the value record of the bar pages (func_002C44C0 / func_002C4840): f4 = the total, f8 = the
-   eight values */
-typedef struct {
-    u32 f0;
-    u32 f4;         /* 0x4 */
-    u32 f8[8];      /* 0x8 */
-} T2C2Lv;
 /* a .data template of nine words (u32 limits), copied to the stack as a whole: as a struct of
    floats it gives the original's lwc1 / swc1 element copy (as u32 members: lw / sw; as an array:
    lq / sq) */
@@ -287,6 +300,10 @@ extern GameChara D_004E235C[];
 
 /* .rodata tables of the three pages func_002C5FC0 / 0x2C69E0 / 0x2C7350 (batch 216): the
    number positions const (study 216's rule 1), the icon rows and their image ids */
+extern const int D_0038E5C0[][2];  /* func_002C5390's third icon loop: positions / image ids */
+extern int D_0038E600[];
+extern const int D_0038E5E0[][2];  /* func_002C5390's number positions */
+extern char *const D_003896E4[];   /* .rodata the dash string of an empty number (another unit's row) */
 extern const int D_0038E6B0[][2];
 extern int D_0038E6D0[][2];
 extern int D_0038E6F0[][2];
@@ -343,7 +360,10 @@ void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreB
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page draws, asm */
-/* callees of func_002C5FC0 / 0x2C69E0 / 0x2C7350 (study 216) */
+/* callees of func_002C5FC0 / 0x2C69E0 / 0x2C7350 (study 216) and func_002C5390 */
+u16 func_0019D220(int ch);              /* (SceneTitle.c: u8; the caller passes ch unmasked) */
+u16 func_0019D1E0(int ch);
+void func_00314A80(int x, int y, int w, int b, int j, f32 t);   /* tu_00310490 */
 char *func_0019D370(int ch);
 void func_00310490(int ch, u8 *p);
 void func_00314810(int v, int a, int x, int y, int z, int w, int h, int alpha, int b);
@@ -421,7 +441,8 @@ static inline void t2c_put(T2C2Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
 #define T2C2_NUM5(v, k) func_00314810(v, 0, D_0038E6B0[k][0], D_0038E6B0[k][1], 0, 0x10, 0x10, 0x80, 0)
 #define T2C2_NUM4(v, k) func_00314810(v, 0, D_0038E630[k][0], D_0038E630[k][1], 0, 0x10, 0x10, 0x80, 0)
 #define T2C2_NUM(v, k) func_00314810(v, 0, D_0038E670[k][0], D_0038E670[k][1], 0, 0x10, 0x10, 0x80, 0)
-/* a number clamped to seven digits (func_002C5FC0) */
+#define T2C2_NUMR(v, k) func_00314660(v, 0, D_0038E5E0[k][0], D_0038E5E0[k][1], 0, 0x10, 0x10, 0x80, 0)
+/* a number clamped to seven digits (func_002C5FC0, func_002C5390) */
 #define T2C2_MAX7(v) ((v) > 9999999 ? 9999999 : (v))
 
 /* ======================================================================= functions ==== */
@@ -728,8 +749,9 @@ static void func_002C3A90(CpBuf *pk, int i, s16 *r, int a, int c, int z)
     func_001B1890(pk, i, r[0], r[1], z, r[2], r[3], a, z, c);
 }
 
+/* global, not static: its caller func_002C5390 matches only so (batch 215) */
 //@ func_002C3AD0 0x2C3AD0
-static void func_002C3AD0(void)
+void func_002C3AD0(void)
 {
     W.f381 = 0;
     W.f358 = 1;
@@ -758,7 +780,7 @@ static void func_002C3CA0(void)
     t2c_to(&W.lerp[3], 0xAA, 0x118, 0x48, 0x48, 0, 0x20);
 }
 
-/* the drawing of the W.f358 sequence (batch 189; only the asm func_002C5390 calls it), f358 1:
+/* the drawing of the W.f358 sequence (batch 189; only func_002C5390 calls it), f358 1:
    W.f381 counts the frames; a clear and image h + 0x5E (h = the count / 4, before the step)
    until 0xC, the interpolators 2 / 3 (image c + 2) and 0 / 1 (image 0x5A) from 8 on, at 0x2C
    W.f358 = 2 and image c + 2 at lerp[2]'s target (also every frame afterwards); the sounds
@@ -993,7 +1015,196 @@ void func_002C5310(T2C2C *c)
     W.f38C = 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C5390);
+/* the result page of player p (StatePostBattle.c calls it with W.f1C, W.p, &W.c[W.p] when
+   D_004E2DC0 is not 2; func_002C5FC0 is the other case): the character's name and title, the
+   icon loops (two as func_002C5FC0's, a third on D_0038E5C0 / D_0038E600), the bar values (from
+   c->f4C before step 7, else func_00310490's), the money and the money won clamped to 9999999,
+   then (c->f98 == 0) a dash in the four number places or the W.f340 roll-up (positions
+   D_0038E5E0, the second as a float), the rank sequence func_002C3E80 from step 5, the money
+   counted into c->f50 at step 6, and the step switch (jump table jtbl_0038E900). Batch 215, 6
+   runs: the money as T2C2_MAX7(c->f74 + m) with `m = c->f78;` before each call (f78 loaded first,
+   f74 the first operand of the addu), the dash string through `char *const D_003896E4[]` (kept
+   in s1 across the loop), a separate counter j for the third icon loop, the step tests as
+   `> n` (slti $at), and func_002C3AD0 GLOBAL - with it static (MWCC then knows its registers)
+   case 4's `W.f340++` lands in a0 instead of v1 (99.6%). */
+//@ func_002C5390 0x2c5390
+void func_002C5390(CpBuf *b, int p, T2C2C *c)
+{
+    T2C2Lv lv;
+    char buf[0x80];
+    int id;
+    int i;
+    int v;
+    u32 m;
+    int j;
+    id = ((GameState *)&D_004DEAB0)->pl[p].chara;
+    D_0047C0B8[0] = 3;
+    D_0047C0B4[0] = 0x15;
+    func_00310390(0xF, 0x139, 0, 0xC4, 8, 0x80, 0);
+    func_001B03C0(func_0019D220(id), func_0019D1E0(id), 0xEC, 0x40, 0, 0, 6, 0x15, 0x80, 20.0f, 20.0f);
+    func_002C2F70(b, 2, 0xEA, 0x90, 0, 0, 0x80);
+    func_00120C98(buf, func_0019D370(id));
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_00146630(buf, 0x124, 0x93, 0, 0);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    for (i = 0; i < 2; i++) {
+        func_002C2F70(b, *(volatile int *)&D_0038E7D0[i], D_0038E6D0[i][0] - 2, D_0038E6D0[i][1] - 2, 0, 0, 0x80);
+    }
+    for (i = 0; i < 8; i++) {
+        func_002C2F70(b, ((volatile int *)D_0038E7D0)[i + 2], D_0038E6F0[i][0] - 2, D_0038E6F0[i][1] - 2, 0, 0, 0x80);
+    }
+    if (W.f340 < 7) {
+        func_002C4DA0((u32 *)&c->f24, &c->f4C, 1, id);
+        func_002C44C0(&c->f24, (T2C2Lv *)&c->f4C);
+    } else {
+        func_00310490(id, (u8 *)&lv);
+        func_002C4DA0((u32 *)&c->f24, (u32 *)&lv, 1, id);
+        func_002C44C0(&c->f24, &lv);
+    }
+    func_002C2F70(b, 0xB, 0x14, 0xCA, 0, 0, 0x80);
+    if (W.f340 < 5) {
+        func_00314660(c->f74, 0, 0x5C, 0xCC, 0, 0x10, 0x10, 0x80, 0);
+        func_002C2E40(c->f7C, 0, 0x6E, 0xDE, 0, 0x10, 0x10, 0x80, 0);
+    } else {
+                m = c->f78;
+                func_00314660(T2C2_MAX7(c->f74 + m), 0, 0x5C, 0xCC, 0, 0x10, 0x10, 0x80, 0);
+                m = c->f78;
+                func_002C2E40(T2C2_MAX7(c->f7C + m), 0, 0x6E, 0xDE, 0, 0x10, 0x10, 0x80, 0);
+    }
+    for (j = 0; j < 4; j++) {
+        func_002C2F70(b, *(volatile int *)&D_0038E600[j], D_0038E5C0[j][0] - 2, D_0038E5C0[j][1] - 2, 0, 0, 0x80);
+    }
+    if (c->f98 == 0) {
+                for (i = 0; i < 4; i++) {
+                    D_0047C0A4[0] = 6;
+                    D_0047C0A8[0] = 6;
+                    D_0047C0AC[0] = 6;
+                    D_0047C0B0[0] = 6;
+                    D_0047C0C0[0] = 16.0f;
+                    D_0047C0C4[0] = 16.0f;
+                    func_00146630(D_003896E4[0], D_0038E5E0[i][0], D_0038E5E0[i][1], 0, 0);
+                    D_0047C0C0[0] = 16.0f;
+                    D_0047C0C4[0] = 16.0f;
+                    D_0047C0A4[0] = 5;
+                    D_0047C0A8[0] = 5;
+                    D_0047C0AC[0] = 5;
+                    D_0047C0B0[0] = 5;
+                }
+        } else {
+    if (W.f340 > 0) {
+        if (W.f340 == 1) {
+            T2C2_NUMR(W.cnt.f0, 0);
+        } else if (W.f340 > 1) {
+            T2C2_NUMR(c->f80, 0);
+        }
+        if (W.f340 == 2) {
+            func_00314A80(D_0038E5E0[1][0], D_0038E5E0[1][1], 0x10, 0, 0, W.cnt.f0);
+        } else if (W.f340 > 2) {
+            func_00314A80(D_0038E5E0[1][0], D_0038E5E0[1][1], 0x10, 0, 0, c->f84);
+        }
+        if (W.f340 == 3) {
+            T2C2_NUMR(W.cnt.f0, 2);
+        } else if (W.f340 > 3) {
+            T2C2_NUMR(c->f88, 2);
+        }
+        if (W.f340 == 4) {
+            T2C2_NUMR(W.cnt.f0, 3);
+        } else if (W.f340 > 4) {
+            T2C2_NUMR(c->f8C, 3);
+        }
+        if (W.f340 == 5) {
+            func_002C3E80(b, 0, c->f94);
+            if (W.f358 >= 2) {
+                if (--W.f37F <= 0) {
+                    W.f340 = 6;
+                }
+            }
+        } else if (W.f340 > 5) {
+            func_002C3E80(b, 0, c->f94);
+        }
+        if (W.f340 == 6) {
+                        i = c->f90;
+                        if (i > 0x6F) {
+                            i = 0x6F;
+                        }
+                        m = c->f50 + i;
+                        if (m > 99999) {
+                            m = 99999;
+                        }
+                        c->f50 = m;
+                        c->f90 -= i;
+                        if (c->f90 <= 0 || c->f50 >= 99999) {
+                            if (c->f9C) {
+                                func_002CC990();
+                                func_002C4460();
+                            }
+                            W.f340 = 8;
+                        }
+            if (W.f385 % 2 == 0) {
+                func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            W.f385++;
+        } else if (W.f340 > 6) {
+            W.f38C = func_002CC9B0(b, 0);
+        }
+    }
+    if (!func_003149E0(&W.cnt)) {
+        switch (W.f340) {
+        case 0:
+            break;
+        case 1:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f340++;
+            v = c->f84 / 30 + 1;
+            func_003149C0(&W.cnt, 0, c->f84, v <= 0 ? 1 : v);
+            W.f37F = 5;
+            break;
+        case 2:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f340++;
+            v = c->f88 / 30 + 1;
+            func_003149C0(&W.cnt, 0, c->f88, v <= 0 ? 1 : v);
+            W.f37F = 5;
+            break;
+        case 3:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f340++;
+            v = c->f8C / 30 + 1;
+            func_003149C0(&W.cnt, 0, c->f8C, v <= 0 ? 1 : v);
+            W.f37F = 5;
+            break;
+        case 4:
+            if (--W.f37F > 0) {
+                break;
+            }
+            W.f340++;
+            func_002C3AD0();
+            W.f385 = 0;
+            W.f37F = 0xF;
+            break;
+        case 8:
+            break;
+        }
+    }
+        }
+    D_0047C0B8[0] = 1;
+}
 
 //@ func_002C5E50 0x2C5E50
 void func_002C5E50(void)
