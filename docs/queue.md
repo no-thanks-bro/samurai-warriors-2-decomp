@@ -334,7 +334,7 @@ exist).
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 216 | harness-only | study: single instructions one slot off (scheduling with every register exact)
+### [x] 216 | harness-only | study: single instructions one slot off (scheduling with every register exact)
 
 Needs nothing. A study as `docs/agent_brief.md` describes: scratch in
 `scratch_sched2/`, about 25 harness runs, **copy the member files to the scratch
