@@ -1,23 +1,32 @@
-/* func_00267350 (0x267350, 0xCE0, FPU) -- PARKED, batch 205: best 80.2% (diff class:
-   registers and scheduling), 10 runs; the same code gives 82.2% once func_00261DB0 is C and
-   static (a scratch copy of the unit). Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00260250.c --variants nonmatching/tu_00260250/func_00267350.c --short
+/* func_00267350 (0x267350, 0xCE0, FPU) -- PARKED, batch 209: best 87.6% (151 bad of 822, comp
+   822; diff class: registers and scheduling), batch 205: 10 runs (80.2%), batch 209: 6 runs
+   with func_00261DB0 now C and static (82.2% at once, then 87.6%).
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00260250.c --variants nonmatching/tu_00260250/func_00267350.c --short
    A fighter's gauge panel (life bar, musou bar and the musou stock icons) for battle entry e
    (Obj4F5940, 0xC0; the types below are views for this function only): player pl from the
    entry's flags fB8 (4 / 8), rows 0xC0 apart; an optional mount bar (e->fC) above it; the bar
    widths are 250 * v / 430 px; the life colour by cur < min(max / 4, 50) / < min(max / 2, 100);
    then func_00261270 (the frame), func_00262240 / func_00261DB0 (the stock icons' pop-ins) and
    the stock icons (n = mmax / seg, lit while i < mcur / seg).
-   BLOCKER (the main lesson): the original keeps y = dy + 0xA7 in t6 across the calls of
-   func_00262240 and func_00261DB0 - MWCC knows the registers of a static C callee compiled
-   earlier in the unit. With func_00261DB0 as INCLUDE_ASM (it is parked, 97.8%) y must go to
-   a saved register and pl / dy / l shift (s0 / s1 / s2 swap): 79.4% -> 81.5% only by making
-   func_00261DB0 C and static. Match func_00261DB0 first, keep it static, then retry this.
-   What helped: dy = pl == 0 ? 0 : 0xC0 (the 0 first); the life colour written through a
-   pointer q2 = &p->f2D0[3] (75.2 -> 79.4%); x = w + 0x10 locals for the bar ends; the w8x
-   order w80, w84, w82 with f = 250 * r shared (81.5 -> 82.2%).
-   Left: the e->fC test (original `sltu v0, zero, v1; beqz v0` - none of !=, !!, ?:, an inline
-   or (x != 0) != 0 gave the sltu), pl / l in s1 / s0 (original s0 / s1; declaration order and
-   l as e->l. both made no change), and scheduling in the f2D0[1] / f410[1] block.
+   What helped (batch 205): dy = pl == 0 ? 0 : 0xC0; the life colour through q2 = &p->f2D0[3];
+   x = w + 0x10 locals for the bar ends; the w8x order w80, w84, w82 with f = 250 * r shared.
+   What helped (batch 209, four gen_variants runs, templates in the batch's notes):
+   - the float block with seg computed AFTER w80 / w84 / w82 (before the mmax part): the whole
+     FPU block exact (82.5 -> 84.7%);
+   - `if (n <= m)` for the clear arm of the m loop (the original's `slt at`, and the padding
+     nop after the clear arm's `b`; `m >= n` gives a GPR, `!(m < n)` / swapped arms worse);
+   - `if ((u8)(e->fC != NULL))` gives the original's `sltu v0, zero, v1; beqz v0` (!=, == 1,
+     (u32) > 0 and a pointer > 0 do not) - 85.4%;
+   - the icon loop's x as its own local xx (not the bar-end temp x) and i declared last -
+     87.6%. The call results in fresh locals (r1 / r2) instead of hm / hc: no change.
+   No effect: the declaration order of pl / dy / l (all 6), l assigned at the top or twice,
+   the life-colour test as `>` / `!(>=)`, a = 0 / b = 0 order.
+   Left: (1) pl in s1 / l in s0 (original pl s0, l = e + 0x80 s1) - nothing tried moved it;
+   (2) the life-colour compares: the original `slt v1, cur, lim; beqz v1` (a GPR, the lim's
+   own register), ours `slt at`; (3) xx = 12 in s2 (original s3, hm's register); (4)
+   scheduling of the f410[2] block (the original computes w88 + 0x10 before dy + 0xA6) and of
+   the f5A0[8] / f2D0[1] / f410[1] block (v0 / v1 swapped, the T260_SY(dy + 0x9B) division
+   earlier).
 */
 //@ func_00267350 0x267350
 /* a fighter's gauges in a battle entry (D_004E5BE0.e[], tu_001FEBA0's T1FEE) */
@@ -75,20 +84,20 @@ void func_00267350(T260Part *p, T260E *e) {
     int m6;
     int x;
     int y;
-    int r1;
-    int r2;
+    int xx;
     int i;
     f32 r;
     f32 f;
     T260Quad *q;
     T260Quad *q2;
+    
     if (e->fB8 & 4) {
         pl = 0;
     } else if (e->fB8 & 8) {
         pl = 1;
     }
     dy = pl == 0 ? 0 : 0xC0;
-    if (e->fC != NULL) {
+    if ((u8)(e->fC != NULL)) {
         r = (f32)e->fC->l.max / 430.0f;
         hm = (int)(250.0f * r);
         hc = (int)(250.0f * (r * ((f32)e->fC->l.cur / (f32)e->fC->l.max)));
@@ -99,12 +108,12 @@ void func_00267350(T260Part *p, T260E *e) {
     l = &e->l;
     g = &((T260Gs *)&D_004DEAB0)->pl[pl].f3C;
     n = l->mmax / *g;
-    seg = (int)(250.0f * ((f32)*g / 430.0f));
     r = (f32)l->max / 430.0f;
     f = 250.0f * r;
     w80 = (int)f;
     w84 = (int)(f * (f32)l->f84 / (f32)l->max);
     w82 = (int)(250.0f * (r * ((f32)l->cur / (f32)l->max)));
+    seg = (int)(250.0f * ((f32)*g / 430.0f));
     r = (f32)l->mmax / 430.0f;
     w86 = (int)(250.0f * r);
     w88 = (int)(250.0f * (r * ((f32)l->mcur / (f32)l->mmax)));
@@ -137,7 +146,7 @@ void func_00267350(T260Part *p, T260E *e) {
     }
     for (m = 0; m < 2; m++) {
         q = &p->f500[m];
-        if (m >= n) {
+        if (n <= m) {
             q->xyz0 = 0;
             q->xyz1 = 0;
         } else {
@@ -191,9 +200,9 @@ void func_00267350(T260Part *p, T260E *e) {
     }
     m6 = l->mcur / *g;
     y = dy + 0xA7;
-    x = 12;
-    hm = func_00262240(p, n, pl, x, y);
-    hc = func_00261DB0(p, m6, pl, x, y);
+    xx = 12;
+    hm = func_00262240(p, n, pl, xx, y);
+    hc = func_00261DB0(p, m6, pl, xx, y);
     for (i = 0; i < n; i++) {
         q = &p->f8C0[i];
         if (hm != 0 || i != n - 1) {
@@ -204,9 +213,9 @@ void func_00267350(T260Part *p, T260E *e) {
                 q->hdr[3] = func_00107040(D_004E3070[0], 0x3F41);
                 q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
             }
-            q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(y), 0xFFFD);
-            q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x10), T260_Y8D(y, 0x12), 0xFFFD);
-            x += 14;
+            q->xyz0 = SCE_GS_SET_XYZ(T260_X(xx), T260_Y8(y), 0xFFFD);
+            q->xyz1 = SCE_GS_SET_XYZ(T260_X(xx + 0x10), T260_Y8D(y, 0x12), 0xFFFD);
+            xx += 14;
         }
     }
 }

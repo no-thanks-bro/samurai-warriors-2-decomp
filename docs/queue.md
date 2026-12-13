@@ -37,7 +37,7 @@ Next free batch number: **217**.
 
 ## Real-build lane
 
-### [ ] 209 | real build | parked functions one step away, two cheap checks, large functions (needs no staging file)
+### [x] 209 | real build | parked functions one step away, two cheap checks, large functions (needs no staging file)
 
 The harness lane writes `staging/Bullet.c`, `staging/tu_001C3350.c`,
 `staging/tu_0016B6D0.c` (210) and `staging/tu_00310490.c` (212) while you work, later

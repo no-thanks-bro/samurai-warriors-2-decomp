@@ -151,7 +151,7 @@ static void func_00260760(int k, T260Row *q, int x, int y);
 static void func_00261270(int k, T260Row *q, int x, int y);
 static void func_00261870(T260Quad *q, int a, int b, int c);
 static void func_00261B50(T260Quad *q, int n);
-int func_00261DB0(T260Part *p, int n, int k, int x, int y);
+static int func_00261DB0(T260Part *p, int n, int k, int x, int y);
 static void func_00262140(T260Quad *q);
 void func_00262740(int k);
 static int func_00262240(T260Part *p, int n, int k, int x, int y);
@@ -398,8 +398,59 @@ static void func_00261B50(T260Quad *q, int n) {
     }
 }
 
-/* func_00261DB0: NON-MATCHING (97.8%), best attempt in nonmatching/tu_00260250/func_00261DB0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00261DB0);
+/* func_00261DB0: player k's pop-in icon (the part's quad fBD0). When the timer f1A is 0 and
+   the count n grew past f19, f19 = n and the timer starts at 180; frames 180..121 shrink it
+   (alpha 128 * (1 - t), size 16 * (1 + 4t)), frames 120..0 pulse it by vu0Micro00 (sine) of
+   pi * f1A / 120 (returns 1). `n <= r->f19` (the original's `slt at`), the timer through the
+   int local c (a signed cvt.s.w), v.x / v.y before v.z / v.w as in func_00262240, and the
+   column as `14.0f * (f32)(r->f19 - 1)` with no local (a local m swaps the two FPRs of the
+   madd.s and drops a nop; batch 209). */
+//@ func_00261DB0 0x261db0
+static int func_00261DB0(T260Part *p, int n, int k, int x, int y) {
+    T260Pl *r = &D_00583100.pl[k];
+    T260Quad *q;
+    int ret = 0;
+    int c;
+    f32 t;
+    f32 a;
+    f32 s;
+    QVec v;
+    if (r->f1A == 0) {
+        if (n <= r->f19) {
+            r->f19 = n;
+            return 0;
+        }
+        r->f19 = n;
+        r->f1A = 180;
+    }
+    c = r->f1A;
+    if (c > 120) {
+        t = (f32)(c - 120) / 60.0f;
+        a = 128.0f * (1.0f - t);
+        s = 16.0f * (1.0f + 4.0f * t);
+    } else {
+        t = vu0Micro00(3.1415927f * ((f32)c / 120.0f));
+        a = t260_min(128.0f, 192.0f * t);
+        s = 16.0f * (1.0f + 0.5f * t);
+        ret = 1;
+    }
+    q = &p->fBD0;
+    v.x = 8.0f + ((f32)x + 14.0f * (f32)(r->f19 - 1));
+    v.y = 8.0f + (f32)y;
+    v.z = 1.0f;
+    v.w = 0.0f;
+    v.x = v.x - 0.5f * s;
+    v.y = v.y - 0.5f * s;
+    q->xyz0 = t260_xyz(&v);
+    v.x = v.x + s;
+    v.y = v.y + s;
+    q->xyz1 = t260_xyz(&v);
+    q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)a, 0x3F800000);
+    if (r->f1A > 0) {
+        r->f1A--;
+    }
+    return ret;
+}
 
 //@ func_00262140 0x262140
 static void func_00262140(T260Quad *q) {
@@ -556,6 +607,6 @@ INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00264A70);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00265BD0);
 
-/* func_00267350: NON-MATCHING (80.2%; 82.2% once func_00261DB0 is C and static - see the
+/* func_00267350: NON-MATCHING (87.6% since batch 209 - see the
    file's header), best attempt in nonmatching/tu_00260250/func_00267350.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00267350);
