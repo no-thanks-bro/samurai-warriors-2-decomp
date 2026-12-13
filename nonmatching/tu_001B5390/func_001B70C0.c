@@ -30,71 +30,9 @@
 //== best
 #include "vu0.h"
 extern int D_0039C3C8;
-/* font.c's FontRec / FontCtx / FontState, the parts read here */
-typedef struct {
-    u64 tex;            /* 0x00 texture handle */
-    u64 clut;           /* 0x08 second handle (-1 = none) */
-    void *f10;          /* 0x10 non-NULL: 2-byte codes (glyph = code | 0x80000000) */
-    u32 n;              /* 0x14 */
-    u8 *wtab;           /* 0x18 */
-    u16 tw;             /* 0x1C */
-    u16 th;             /* 0x1E */
-    u16 gw;             /* 0x20 */
-    u16 f22;            /* 0x22 */
-    u16 cw;             /* 0x24 */
-    u16 ch;             /* 0x26 */
-    u16 cols;           /* 0x28 */
-    u16 rows;           /* 0x2A */
-    int f2C;
-} T1B5FRec;             /* 0x30 */
-typedef struct {
-    u8 r, g, b, a;
-} T1B5Rgba;
-typedef struct T1B5FCtx {
-    int *f00;           /* 0x00 */
-    T1B5FRec *rec;      /* 0x04 */
-    int code;           /* 0x08 */
-    int x;              /* 0x0C */
-    int y;              /* 0x10 */
-    int w;              /* 0x14 */
-    int h;              /* 0x18 */
-    int pri;            /* 0x1C */
-    T1B5Rgba col[4];    /* 0x20 */
-    int n;              /* 0x30 */
-} T1B5FCtx;             /* 0x34 */
-typedef struct {
-    void *cb;           /* 0x00 */
-    int col[4];         /* 0x04 */
-    int col2;           /* 0x14 */
-    int mode;           /* 0x18 */
-    int f1C;            /* 0x1C depth */
-} T1B5FSt;
+/* T1B5FRec / T1B5Rgba / T1B5FCtx / T1B5FSt, t1b5_gtex and T1B5_GLYPH_UV are in the unit
+   since batch 209 (func_001BA1F0 uses them) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T1B5IVec;
-static inline u64 t1b5_gtex(T1B5FRec *rec, u32 code, u32 n) {
-    if (code & 0x80000000) {
-        if ((code & 0x7FFFFFFF) < 0x191) {
-            return rec->tex;
-        }
-    } else if (rec->clut == -1) {
-        return rec->tex;
-    } else if (code < n) {
-        return rec->tex;
-    }
-    return rec->clut;
-}
-#define T1B5_GLYPH_UV(rec, code, u, v)                                  \
-    if ((code) & 0x80000000) {                                          \
-        u16 *g = (u16 *)((u8 *)(rec)->f10 + ((code) & 0x7FFFFFFF) * 4); \
-        u = g[0];                                                       \
-        v = g[1];                                                       \
-    } else if ((rec)->clut == -1) {                                     \
-        u = (rec)->gw * ((code) % (rec)->cols);                         \
-        v = (rec)->f22 * ((code) / (rec)->cols);                        \
-    } else {                                                            \
-        u32 k = (code) % ((rec)->cols * (rec)->rows);                   \
-        u = (rec)->gw * (k % (rec)->cols);                              \
-        v = (rec)->f22 * (k / (rec)->cols);                             \
-    }
 static inline u64 t1b5_scr(QVec *s, f32 yo) {
     T1B5IVec i;
     QVec b;

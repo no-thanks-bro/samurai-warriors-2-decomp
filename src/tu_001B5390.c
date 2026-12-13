@@ -224,6 +224,48 @@ typedef struct {
     f32 f24C;           /* 0x24C map height */
 } T1B5Mn;
 
+/* font.c's FontRec / FontCtx / FontState, the parts the font callbacks read (func_001B70C0,
+   func_001B97C0, func_001BA1F0, func_001BDA90; batch 193, the types of the parked
+   func_001B70C0 moved here in batch 209) */
+typedef struct {
+    u64 tex;            /* 0x00 texture handle */
+    u64 clut;           /* 0x08 second handle (-1 = none) */
+    void *f10;          /* 0x10 non-NULL: 2-byte codes (glyph = code | 0x80000000) */
+    u32 n;              /* 0x14 */
+    u8 *wtab;           /* 0x18 */
+    u16 tw;             /* 0x1C */
+    u16 th;             /* 0x1E */
+    u16 gw;             /* 0x20 */
+    u16 f22;            /* 0x22 */
+    u16 cw;             /* 0x24 */
+    u16 ch;             /* 0x26 */
+    u16 cols;           /* 0x28 */
+    u16 rows;           /* 0x2A */
+    int f2C;
+} T1B5FRec;             /* 0x30 */
+typedef struct {
+    u8 r, g, b, a;
+} T1B5Rgba;
+typedef struct T1B5FCtx {
+    void *f00;          /* 0x00 the caller's argument (slot 2: the window entry T1B5Ent) */
+    T1B5FRec *rec;      /* 0x04 */
+    int code;           /* 0x08 */
+    int x;              /* 0x0C */
+    int y;              /* 0x10 */
+    int w;              /* 0x14 */
+    int h;              /* 0x18 */
+    int pri;            /* 0x1C */
+    T1B5Rgba col[4];    /* 0x20 */
+    int n;              /* 0x30 */
+} T1B5FCtx;             /* 0x34 */
+typedef struct {
+    void *cb;           /* 0x00 */
+    int col[4];         /* 0x04 */
+    int col2;           /* 0x14 */
+    int mode;           /* 0x18 */
+    int f1C;            /* 0x1C depth */
+} T1B5FSt;
+
 /* ---- functions of other units ---- */
 
 void func_00105910(u64 *p, u64 tex, int a);     /* texture header (MiniMap.c) */
@@ -981,6 +1023,36 @@ static void func_001B6D10(void) {
     }
 }
 
+/* the font callbacks' glyph: texture handle and u / v of code in rec (font.c's mode 0,
+   func_00144830) */
+static inline u64 t1b5_gtex(T1B5FRec *rec, u32 code, u32 n) {
+    if (code & 0x80000000) {
+        if ((code & 0x7FFFFFFF) < 0x191) {
+            return rec->tex;
+        }
+    } else if (rec->clut == -1) {
+        return rec->tex;
+    } else if (code < n) {
+        return rec->tex;
+    }
+    return rec->clut;
+}
+#define T1B5_GLYPH_UV(rec, code, u, v)                                  \
+    if ((code) & 0x80000000) {                                          \
+        u16 *g = (u16 *)((u8 *)(rec)->f10 + ((code) & 0x7FFFFFFF) * 4); \
+        u = g[0];                                                       \
+        v = g[1];                                                       \
+    } else if ((rec)->clut == -1) {                                     \
+        u = (rec)->gw * ((code) % (rec)->cols);                         \
+        v = (rec)->f22 * ((code) / (rec)->cols);                        \
+    } else {                                                            \
+        u32 k = (code) % ((rec)->cols * (rec)->rows);                   \
+        u = (rec)->gw * (k % (rec)->cols);                              \
+        v = (rec)->f22 * (k / (rec)->cols);                             \
+    }
+/* a screen y in GS units: 640 / 480 * 448 / 512 */
+#define T1B5_SY(y) ((y) * 640 / 480 * 448 / 512)
+
 /* func_001B70C0: NON-MATCHING (94.1% (registers)), best attempt in nonmatching/tu_001B5390/func_001B70C0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B70C0);
 
@@ -988,9 +1060,137 @@ INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B75D0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B8CB0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B97C0);
+/* func_001B97C0: the font callback of the windows of slots 0 / 1 (func_001BABD0 sets it): the
+   glyph as a four-vertex strip (func_00105C70 / func_00105D10, colour col[0] at every vertex,
+   the four UV corners), by e->st the top edge sliding in from the right (2: x + 640 * time /
+   10), out to the left and down (7: r = 1 - time / 5, x - 640 * r clamped at -w, the top y +
+   h * r) or plain (4) - the bottom edge stays at x, y + h; nothing drawn in any other state.
+   func_001BA1F0's form (u32 u / v, `else return;`) at the first compile (92.0%); then three
+   orders: case 2 time / 10 first, y before x; case 4 x before y; case 7 the clamp as a
+   ternary and c->h in a local read before c->y (the original loads h, then y). Batch 209. */
+//@ func_001B97C0 0x1b97c0
+void func_001B97C0(void *cp, void *s)
+{
+    T1B5FSt *fs = (T1B5FSt *)D_0047C0A0;
+    T1B5FCtx *c = cp;
+    T1B5Ent *e = c->f00;
+    u32 code = c->code;
+    T1B5FRec *rec = c->rec;
+    u32 u;
+    u32 v;
+    u32 n;
+    u64 *p;
+    int x;
+    int y;
+    int t;
+    int b;
+    int h;
+    f32 r;
+    T1B5_GLYPH_UV(rec, code, u, v)
+    n = rec->cols * rec->rows;
+    p = func_00105C70(t1b5_gtex(rec, code, n), 0);
+    p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[10] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[5] = SCE_GS_SET_UV((u << 4) | 8, (v << 4) | 8);
+    p[8] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, (v << 4) | 8);
+    p[11] = SCE_GS_SET_UV((u << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    p[14] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    if (e->st == 2) {
+        r = (f32)(u32)e->time / 10.0f;
+        y = c->y;
+        x = c->x;
+        t = x + (int)(640.0f * r);
+        p[6] = SCE_GS_SET_XYZ(t * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[9] = SCE_GS_SET_XYZ((t + c->w) * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[15] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else if (e->st == 7) {
+        r = 1.0f - (f32)(u32)e->time / 5.0f;
+        x = c->x;
+        t = x - (int)(640.0f * r);
+        t = t < -c->w ? -c->w : t;
+        h = c->h;
+        y = c->y;
+        b = y + h;
+        y = y + (int)((f32)(u32)h * r);
+        p[6] = SCE_GS_SET_XYZ(t * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[9] = SCE_GS_SET_XYZ((t + c->w) * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(b) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[15] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(b) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else if (e->st == 4) {
+        x = c->x;
+        y = c->y;
+        p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[9] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[15] = SCE_GS_SET_XYZ((x + c->w) * 16 + 0x7000, T1B5_SY(y + c->h) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else {
+        return;
+    }
+    func_00105D10(p, c->pri);
+}
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BA1F0);
+/* func_001BA1F0: the font callback of slot 2's pop-up (func_001BAF20 sets it for st 2 / 7 /
+   4; c->f00 is the window entry): the glyph as func_001B70C0, then by e->st the opening (2:
+   r = time / 20, growing, alpha 128 * (1 - r)), the closing (7: r = time / 10) or the plain
+   sprite (4); nothing drawn in any other state. The y offset subtracts c->w, not c->h, in
+   the original. Three forms decided it (92.9% at the first compile, 3 template runs): u / v
+   as u32 declared u first (the UV words zero-extend: dsrl32); the default arm `else return;`
+   with one call after the chain (the original's two `b` to a shared jal); alpha in a local
+   assigned after h (inside the RGBAQ macro the colour bytes and the float constants swap
+   registers). Batch 209. */
+//@ func_001BA1F0 0x1ba1f0
+void func_001BA1F0(void *cp, void *s)
+{
+    T1B5FSt *fs = (T1B5FSt *)D_0047C0A0;
+    T1B5FCtx *c = cp;
+    T1B5Ent *e = c->f00;
+    u32 code = c->code;
+    T1B5FRec *rec = c->rec;
+    u32 u;
+    u32 v;
+    u32 n;
+    u64 *p;
+    int x;
+    int y;
+    int w;
+    int h;
+    int a;
+    f32 r;
+    T1B5_GLYPH_UV(rec, code, u, v)
+    n = rec->cols * rec->rows;
+    p = func_00105980(t1b5_gtex(rec, code, n), 0);
+    p[5] = SCE_GS_SET_UV((u << 4) | 8, (v << 4) | 8);
+    p[7] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    x = c->x;
+    y = c->y;
+    if (e->st == 2) {
+        r = (f32)(u32)e->time / 20.0f;
+        w = c->w + (int)(r * ((f32)(u32)c->w * r));
+        h = c->h + (int)((f32)(u32)c->h * r);
+        a = (int)(128.0f * (1.0f - r));
+        p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, a, 0x3F800000);
+        p[6] = SCE_GS_SET_XYZ((x - (w - c->w) / 2) * 16 + 0x7000, T1B5_SY(y - (h - c->w) / 2) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[8] = SCE_GS_SET_XYZ((w + (x - (w - c->w) / 2)) * 16 + 0x7000, (T1B5_SY(h) + T1B5_SY(y - (h - c->w) / 2)) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else if (e->st == 7) {
+        r = (f32)(u32)e->time / 10.0f;
+        w = c->w + (int)((f32)(u32)c->w * (1.0f - r * r));
+        h = (int)((f32)(u32)c->h * r);
+        a = (int)(128.0f * r);
+        p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, a, 0x3F800000);
+        p[6] = SCE_GS_SET_XYZ((x - (w - c->w) / 2) * 16 + 0x7000, T1B5_SY(y - (h - c->w) / 2) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[8] = SCE_GS_SET_XYZ((w + (x - (w - c->w) / 2)) * 16 + 0x7000, (T1B5_SY(h) + T1B5_SY(y - (h - c->w) / 2)) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else if (e->st == 4) {
+        p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, 0x80, 0x3F800000);
+        p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, T1B5_SY(y) * 8 + 0x7900, 0xFFFE - fs->f1C);
+        p[8] = SCE_GS_SET_XYZ((c->w + x) * 16 + 0x7000, (T1B5_SY(c->h) + T1B5_SY(y)) * 8 + 0x7900, 0xFFFE - fs->f1C);
+    } else {
+        return;
+    }
+    func_00105A20(p, c->pri);
+}
 
 //@ func_001BABD0 0x1babd0
 static void func_001BABD0(T1B5Ent *e, int i) {
@@ -1150,8 +1350,8 @@ static void func_001BAF20(T1B5Ent *e, int i) {
    the screen y as T1B5_SY(...) in each word, no local (`SY(h) + SY(y)` / `SY(y) + SY(0x14)`);
    and both reads of the layout flag as the member W.flag (batch 207, study 208's fix; batch
    193 had a volatile view for the second read) - the original reloads it after the q1
-   stores: a member's load is killed by pointer stores, the incomplete array is not. */
-#define T1B5_SY(y) ((y) * 640 / 480 * 448 / 512)
+   stores: a member's load is killed by pointer stores, the incomplete array is not.
+   (T1B5_SY is defined above func_001B70C0 since batch 209.) */
 //@ func_001BB4A0 0x1bb4a0
 static void func_001BB4A0(T1B5Ent *e, int i) {
     int nl;

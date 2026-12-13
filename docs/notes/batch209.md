@@ -52,6 +52,20 @@ callee, their headers say so).
 
 **Yield of both checks: 0.** A study of (a) is not worth queueing.
 
+## Step 3: large functions as templates
+
+| function | size | runs | result / what made it match |
+| --- | --- | --- | --- |
+| func_001BA1F0 (tu_001B5390) | 0x9E0 FPU | 3 | MATCH. The font callback of slot 2's pop-up (twin search: the glyph part is the parked func_001B70C0's, the box maths func_001BAF20 / func_001BB4A0's). 92.9% at the first compile; then u / v as **u32** declared u first (the UV words zero-extend: `dsrl32`); `else { return; }` after the `if (st == 2) / 7 / 4` chain with **one** func_00105A20 call after it (the original's two `b` to a shared `jal`; a call per arm 93.6%); alpha in a local `a` assigned **after h** (inside the RGBAQ macro the colour bytes and the float constants swap registers; before w: 90.6%). The original's y offset subtracts `c->w`, not `c->h` (kept). |
+| func_001B97C0 (tu_001B5390) | 0xA30 FPU | 3 | MATCH. The window font callback of slots 0 / 1 (a 4-vertex strip: func_00105C70 / func_00105D10). func_001BA1F0's form gave 92.0% at the first compile; then case 2 `r = time / 10` before the loads, y before x; case 4 x before y; case 7 the clamp `t = t < -c->w ? -c->w : t` (an `if`: 98.0%) and `h = c->h` in a local read before c->y (the original loads h first) - one 24-version run. |
+
+The font types of the parked func_001B70C0 (T1B5FRec, T1B5Rgba, T1B5FCtx, T1B5FSt), its inline
+t1b5_gtex and the macro T1B5_GLYPH_UV moved into `src/tu_001B5390.c` (types section / above
+func_001B70C0); `T1B5_SY` moved up there from above func_001BB4A0 (one definition). The parked
+file's head lost those copies (still 94.1%). func_001BA1F0's u32 u / v carried to
+func_001B70C0 (one run, both orders): worse (91.3% / 92.8%) - its int u / v stay; its residual
+(the fs register rotation) is untouched by the two new siblings.
+
 ## New idioms
 
 - **A constant and a converted int in swapped FPRs** (func_00261DB0, func_00267350): the
