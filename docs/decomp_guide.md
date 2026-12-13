@@ -5570,6 +5570,12 @@ their idioms from batch 192, docs/notes/batch192.md)**
   if / else form gives the short branch: 98.7%, func_001AA7E0).
 - *A value loaded once per arm*: assign the local in each arm (`h = ...; w = e->w;`) - one
   `e->w` after the if / else is CSE'd into one load (func_001BABD0).
+- *A packet init through its parameter* (func_001B5E40: `sd ..., 0x220(s3)` for a single quad,
+  the parameter itself stepped as the last loop's IV): single records as members through the
+  parameter (`b->e.uv0 = ...`; `q = &b->e; q->uv0` keeps b + 0x200 in a register: 80.8%), a
+  quad pointer only in the loops; `T1B5Quad *q;` declared before `int k;` puts b / k / IV in
+  s3 / s1 / s0 (the other order: 97.2%). The screen's top-left corner as an xyz is
+  `SCE_GS_SET_XYZ(0x7000, -0xE00 / *(int *)0x70000154 + 0x8000, 0xFFFE)` (SceneLoading.c).
 - *Locals with an initialiser are computed at the declaration* when used more than once (a
   division, a table address): assign them right before the first use for the original's order
   (func_001A9A20: 22% -> MATCH).

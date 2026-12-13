@@ -76,6 +76,7 @@
 | func_0032ED80 | 0x440 | - (twin) | parked 97.0%, the same source with four constants |
 | func_0032F7F0 | 0x470 | 3 | **MATCH** (static) |
 | func_00330620 | 0x4B0 | 11 (incl. the pragma sweep) | parked 96.7% (one load above two stores) |
+| func_001B5E40 (tu_001B5390) | 0x480 | 2 | **MATCH** (static) |
 
 - **func_0032B210** (event 8: the next square's price +20%, the camera moves there) and its
   twin **func_0032ED80** (event 20: -20%): no twin in `src/`. New in the unit's types:
@@ -116,3 +117,44 @@
   SG_GAME / a byte pointer / a pointer local / a `T329Game *g` local, the size through a
   `T329Turn *` local or a volatile read, the pragma sweep. New in the unit: T329Home /
   T329_HT, `extern u8 D_005BE12E[]`, `u8 func_00280D60(int sq, int j)` (tu_0027C110.c's).
+- **func_001B5E40** (tu_001B5390: the packet of message window slot 3) - MATCH in 2 runs
+  (80.8% -> 100%). T1B5Pk3 is typed now (was `u8 b[0x390]`): `u64 strip[2][12]` (two
+  untextured strips, colours 0x80B0BAC1 / 0x806D7A81 in rgbaq slots 3 / 5 / 7 / 9),
+  `T1B5Quad a[2]` (0x3F21), `c[2]` (font quads, the unit's t1b5_ftex()), `e` (0x3F0F),
+  `d[4]` (0x3EED). Each strip's colour stores before its zero stores; the empty xyz is
+  SceneLoading.c's `SCE_GS_SET_XYZ(0x7000, -0xE00 / *(int *)0x70000154 + 0x8000, 0xFFFE)`
+  (`T1B5_XYZ_TOP`). What it took: a[] / e written as members through the parameter (a
+  `T1B5Quad *q` for them keeps the address in a register: 80.8%), and `T1B5Quad *q;` declared
+  before `int k;` (the other order: 97.2%, b / k / IV in s0 / s3 / s1 instead of s3 / s1 / s0).
+
+## What remains
+
+- tu_00329680: 17 of 33 functions in C; parked 8 (func_0032B210 / 0x32ED80 97.0%, 0x32FC60 /
+  0x32FFA0 / 0x3302E0 96.7%, func_00330620 96.7%, 0x331B60 96.8%, the entry 0x332030 95.7%);
+  still asm without an attempt: 0x32A530, 0x32AD30, 0x32B650, 0x32C910, 0x32D360, 0x32E8C0,
+  0x32F1C0, 0x330AD0 (among them the four with jump tables).
+- tu_001B5390: 32 of 44 in C (func_001B5E40 added); parked 2 (0x1B6660 93.3%, 0x1BF3A0
+  91.0%); the large window drawers 0x1B70C0 ... 0x1BE520 still asm.
+- tu_001A9210: 4 of 6 in C (unchanged).
+- `include/tu_001A9210.h` was not created (no other unit calls its functions yet).
+
+## For the next review
+
+- **Study candidate: "which load stays after a store / which load comes first".** Five
+  parked tu_00329680 functions (0x32B210, its twin 0x32ED80, 0x32FC60 / 0x32FFA0 / 0x3302E0)
+  miss only the order of two loads after a loop (k before the board size), and func_00330620
+  only a size load that the original keeps after two stores into the game state. All
+  spellings, volatile reads, pointer locals and the pragma sweep fail. One answer would
+  likely match 6 functions.
+- The dispatcher lead (step 3) was negative on two other parked functions: the
+  `int r = 0; ... r = f(); break; ... return r;` form looks specific to switches whose cases
+  all end in a call result.
+- New §6 idioms: the int / u32 / enum index trick for addresses the original computes again;
+  a call argument assigned to a twice-assigned local to load it first; `m + m / -10`;
+  members through the parameter vs a quad pointer and the declaration order of q / k
+  (func_001B5E40).
+- Process note: Python run directly on Windows (not through `tools/dk.sh`) writes text files
+  as cp1252 with CRLF. A `§` written that way into `src/tu_00329680.c` broke configure.py
+  (UnicodeDecodeError -> no asm -> the commit script refused: NOT COMMITTED, nothing lost).
+  Fixed by rewriting the files as UTF-8 with LF; write files with
+  `open(p, 'w', encoding='utf-8', newline='\n')` or through `tools/dk.sh python3`.

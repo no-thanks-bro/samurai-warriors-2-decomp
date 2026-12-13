@@ -47,9 +47,14 @@ typedef struct {
     T1B5Quad q[11];
 } T1B5Win;              /* 0x370 */
 
-/* the packet of slot 3 (func_001B5E40, asm) */
+/* the packet of slot 3 (func_001B5E40): two untextured strips (two colours each), two quads
+   (0x3F21), two font quads, a quad (0x3F0F) and four quads (0x3EED) */
 typedef struct {
-    u8 b[0x390];
+    u64 strip[2][12];   /* 0x000 */
+    T1B5Quad a[2];      /* 0x0C0 */
+    T1B5Quad c[2];      /* 0x160 font quads */
+    T1B5Quad e;         /* 0x200 */
+    T1B5Quad d[4];      /* 0x250 */
 } T1B5Pk3;              /* 0x390 */
 
 /* the packet of slot 2: three untextured strips (func_001056F0), two rows of four quads
@@ -230,7 +235,7 @@ static void func_001B57F0(int i);
 void func_001AEAF0(void *o, int a, int b, int c, int d, int e, int f, int g, int h); /* cmnparts.h (CpObj *) */
 static void func_001B5C00(int i);
 static void func_001B5D90(T1B5Win *a);
-void func_001B5E40(T1B5Pk3 *b);
+static void func_001B5E40(T1B5Pk3 *b);
 static void func_001B62C0(T1B5Pk2 *c);
 static void func_001B6460(T1B5Pk4 *d);
 void func_001B6640(int i);
@@ -545,7 +550,66 @@ static void func_001B5D90(T1B5Win *a) {
     func_00105910(a->q[10].hdr, t, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B5E40);
+/* the screen's top-left corner in GS coordinates (SceneLoading.c func_00355150 writes the
+   same xyz); the quads start empty with both corners there */
+#define T1B5_XYZ_TOP SCE_GS_SET_XYZ(0x7000, -0xE00 / *(int *)0x70000154 + 0x8000, 0xFFFE)
+
+//@ func_001B5E40 0x1b5e40
+static void func_001B5E40(T1B5Pk3 *b) {
+    T1B5Quad *q;        /* declared before k: b / k / the IV get s3 / s1 / s0 (97.2% the other way) */
+    int k;
+    func_001056F0(b->strip[0]);
+    b->strip[0][3] = SCE_GS_SET_RGBAQ(0xC1, 0xBA, 0xB0, 0x80, 0x3F800000);
+    b->strip[0][5] = SCE_GS_SET_RGBAQ(0xC1, 0xBA, 0xB0, 0x80, 0x3F800000);
+    b->strip[0][7] = SCE_GS_SET_RGBAQ(0x81, 0x7A, 0x6D, 0x80, 0x3F800000);
+    b->strip[0][9] = SCE_GS_SET_RGBAQ(0x81, 0x7A, 0x6D, 0x80, 0x3F800000);
+    b->strip[0][4] = 0;
+    b->strip[0][6] = 0;
+    b->strip[0][8] = 0;
+    b->strip[0][10] = 0;
+    func_001056F0(b->strip[1]);
+    b->strip[1][3] = SCE_GS_SET_RGBAQ(0xC1, 0xBA, 0xB0, 0x80, 0x3F800000);
+    b->strip[1][5] = SCE_GS_SET_RGBAQ(0xC1, 0xBA, 0xB0, 0x80, 0x3F800000);
+    b->strip[1][7] = SCE_GS_SET_RGBAQ(0x81, 0x7A, 0x6D, 0x80, 0x3F800000);
+    b->strip[1][9] = SCE_GS_SET_RGBAQ(0x81, 0x7A, 0x6D, 0x80, 0x3F800000);
+    b->strip[1][4] = 0;
+    b->strip[1][6] = 0;
+    b->strip[1][8] = 0;
+    b->strip[1][10] = 0;
+    /* members through b (a quad pointer for a[] / e keeps its address in a register) */
+    func_00105910(b->a[0].hdr, func_00107040(D_004E3070[0], 0x3F21), 0);
+    b->a[0].rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    b->a[0].uv0 = SCE_GS_SET_UV(0x808, 0x988);
+    b->a[0].uv1 = SCE_GS_SET_UV(0xE88, 0xB08);
+    b->a[0].xyz0 = T1B5_XYZ_TOP;
+    b->a[0].xyz1 = T1B5_XYZ_TOP;
+    func_00105910(b->a[1].hdr, func_00107040(D_004E3070[0], 0x3F21), 0);
+    b->a[1].rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    b->a[1].uv0 = SCE_GS_SET_UV(0xE88, 0x988);
+    b->a[1].uv1 = SCE_GS_SET_UV(0xEF8, 0xB08);
+    b->a[1].xyz0 = T1B5_XYZ_TOP;
+    b->a[1].xyz1 = T1B5_XYZ_TOP;
+    for (k = 0; k < 2; k++) {
+        q = &b->c[k];
+        func_00105910(q->hdr, t1b5_ftex(), 1);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+    }
+    func_00105910(b->e.hdr, func_00107040(D_004E3070[0], 0x3F0F), 0);
+    b->e.rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    b->e.uv0 = SCE_GS_SET_UV(0x808, 0x748);
+    b->e.uv1 = SCE_GS_SET_UV(0x988, 0x988);
+    b->e.xyz0 = T1B5_XYZ_TOP;
+    b->e.xyz1 = T1B5_XYZ_TOP;
+    for (k = 0; k < 4; k++) {
+        q = &b->d[k];
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EED), 0);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+    }
+}
 
 //@ func_001B62C0 0x1b62c0
 static void func_001B62C0(T1B5Pk2 *c) {
