@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–192
-(thirty-one checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–200
+(thirty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -282,6 +282,12 @@ The scripts do what the main session used to do by hand:
   waiting in staging) for about 1.84M agent tokens (104k–315k per batch, 33–63
   minutes each; a promotion of three small units plus two large functions cost
   104k, a promotion plus nine large functions 315k). No cut-off.
+  Batches 193–200 (two rounds in one chat, 2026-12-13 — the same words): +0.536%
+  at the first checkpoint (one real-build batch in) and +2.287% after it (51.727%
+  → 54.550%, +88 functions, 113 → 118 units, nothing waiting in staging) for about
+  2.1M agent tokens (120k–364k per batch, 28–61 minutes each; the study cost 120k
+  and gave six functions, the four real-build batches 305k–364k each for the
+  promotions plus 6–8 large functions). No usage cut-off; one power loss.
 - **A sitting of 12 batches** (153–164) ran as six harness and six real-build batches:
   the harness items finish in half the time, so three of the second round's items
   (159, 160, 162) were written and launched before the first checkpoint; the
@@ -332,6 +338,19 @@ The scripts do what the main session used to do by hand:
   The next sitting's items were written while 189 ran alone. The main session's
   own edit scripts (queue, `STATE.md`) run with the Windows Python: open files
   with `encoding='utf-8'` and keep the file's line endings (`newline=''`).
+- **And again (193–200), with a study as the fourth harness item**: launch order
+  193 + 194 + 196 → 198 (when 194 reported) → 200 (when 196 reported) → the own
+  verify at once when 193 reported (no real-build agent running, four minutes) →
+  195 → the checkpoint's report when the fourth batch (198) reported → 197 → 199.
+  Item 199 (the study's fix files, what the earlier items left) was written at
+  the first checkpoint; the next sitting's eight items went into the queue while
+  195 ran and were corrected with one small commit after each later report, so
+  the stop needed only the queue's head, the backlog bullet, `STATE.md` and this
+  file (one Python script, written while the last batch ran). An "as budget
+  allows" entry that three items in a row did not reach (func_00167AD0) went to
+  the top of the next item. Running `tools/funcasm.py` while the own verify runs
+  fails for some units (`asm/` is being rewritten) — take the lists before or
+  after.
 - **When the harness lane finishes its interval early** (both harness items reported
   while the first real-build item still runs): do not wait for the checkpoint — write
   the next from-scratch item at once (a `--only docs/queue.md` commit), launch it,
@@ -476,6 +495,16 @@ when a lane runs dry, and always at a stop.
   half-written files, so `tools/verify.sh` first), what the others committed
   meanwhile, who runs beside it. An agent that had written nothing yet simply
   started its item again. No file was damaged; all three finished normally.
+- **A power loss with one real-build agent running whose work was all committed**
+  (2026-12-13, batch 195; the user: "I lost power. Please continue. I'm not sure
+  if we were finished or not."): the chat shows the notice with the agent id;
+  `git log` had four commits of the batch, `git status` was clean and the queue
+  item ticked, but the notes held only the summary and no report had come. Tell
+  the user in one line where the sitting stands (6 of 8 batches done), start
+  Docker and wait for `docker info`, then one `SendMessage`: what is committed,
+  that nothing after it is on disk, what others committed meanwhile, "run
+  `tools/verify.sh` first, start no new function, complete the notes, commit,
+  hand back with the two closing lines" — 12 minutes, then the lane went on.
 - **The limit cut agents off and one of them had already committed** (2026-12-09,
   batch 156): its queue item is ticked, `git log` has its commit and `git status`
   shows none of its paths — it needs no resume; read its notes for the decision it
@@ -639,6 +668,16 @@ When the user says stop, wrap up, or that the usage limit is near:
   checkpoint and a report after batch 187 (five batches had reported by then) and
   the final one after 191. No cut-off happened. After 192 the checkpoint and the
   full handoff were done and 193 / 194 / 196 were not started. Light-Fable mode
+  (option A) stays; option B was not asked for.
+- 2026-12-13, a new chat: the same words ("continue, but only do 2 checkpoints or
+  rounds. In total it should be something like 8 batches. After that I want you to
+  stop and wrap up. I'll continue in a new chat later."). Batches 193–200 ran (real
+  build 193, 195, 197, 199; harness 194, 196, 198, 200) with a checkpoint and a
+  report when four batches had reported and the final one after 199. A power loss
+  cut batch 195 off; the user said "I lost power. Please continue. I'm not sure if
+  we were finished or not. If we were finished just tell me if not just continue
+  until you finish." and the agent was resumed. After 199 the checkpoint and the
+  full handoff were done and 201 / 202 / 204 were not started. Light-Fable mode
   (option A) stays; option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and

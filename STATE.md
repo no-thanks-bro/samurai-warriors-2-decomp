@@ -105,12 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 54.550% of game code in matching C (1,208,352 / 2,215,120 bytes; 3453 / 4974 functions), 118 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 199 (2026-12-13).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 192
-(2026-12-13: sha1 OK, 51.727%, 3365 functions, all 113 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 200
+(2026-12-13: sha1 OK, 54.550%, 3453 functions, all 118 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Waiting outside the build: nothing — every staging file of this sitting is promoted
-(`staging/` holds only `staging/nonmatching/` with empty directories; there is no
-`staging/fixes/`).
+and study 200's six fix files are applied (`staging/` holds nothing that is tracked;
+there is no `staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,47 +141,63 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**In progress (2026-12-13, a new chat): the user's words — "continue, but only do 2
-checkpoints or rounds. In total it should be something like 8 batches. After that I
-want you to stop and wrap up." The sitting is batches 193–200; the main session stops
-by itself after the last one with the full handoff. First checkpoint done when 193 /
-194 / 196 / 198 had reported (own verify PASS at 52.263%, 3371 functions, 113 C
-units, sha1 OK); 195 and 200 were running then, 197 and 199 follow (`docs/queue.md`).
-If this chat is cut off: resume as `docs/playbook.md` §5 says, finish 193–200, stop.
-The block below is the state at the last stop and is rewritten at this sitting's
-end.**
-
-**Stopped (2026-12-13) after batches 185–192 and the checkpoint after batch 192 — the
+**Stopped (2026-12-13) after batches 193–200 and the checkpoint after batch 200 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is
 running; the tree is clean, committed and pushed. Resume here when the user says
 "continue" (in a new chat, possibly on another account).**
-The user's words at the start of that chat (2026-12-12): "continue, but only do 2
+The user's words at the start of that chat (2026-12-13): "continue, but only do 2
 checkpoints or rounds. In total it should be something like 8 batches. After that I
 want you to stop and wrap up. I'll continue in a new chat later." Eight batches ran
-(real build 185, 187, 189, 191; harness 186, 188, 190, 192) with a checkpoint and a
-report after batch 187 and the final one after 191 / 192. No cut-off happened.
+(real build 193, 195, 197, 199; harness 194, 196, 198, 200) with a checkpoint and a
+report when 193 / 194 / 196 / 198 had reported and the final one after 199. A power
+loss cut batch 195 off after its fourth commit; the user said "I lost power. Please
+continue. I'm not sure if we were finished or not. If we were finished just tell me
+if not just continue until you finish." — the agent was resumed to close its notes,
+then 197 and 199 ran. No usage cut-off happened.
 The standing checkpoint interval is 4 batches. How many rounds the next sitting gets
 is the user's call (run the loop as usual until they say stop, or for the number of
 rounds or batches they name — then stop by yourself after the last one, with the
 full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–192 and kept it; nothing was said about option B.
+The user tried it over batches 60–200 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 193** (real build, needs no staging
-  file: the large functions of tu_002C2160, tu_001B5390, tu_001A9210 and
-  tu_00329680), **batch 194** (harness: the new unit tu_00315390, 33 functions,
-  from scratch) and **batch 196** (harness: tu_00327170, tu_0016B1C0 and
-  tu_001652F0 from scratch) together, each with the four-line launch message of
-  playbook §2. 198 (harness: tu_001BF8E0) and 200 (harness: a study of the
-  load-order class of six parked tu_00329680 functions) need nothing and start as
-  harness slots come free; 195 (promote 196's three files) needs 193 and 196; then
-  the **checkpoint** (every 4 batches — the user's number); 197 (promote
-  tu_00315390 and tu_001BF8E0) needs 195, 194 and 198; 199 is written at the first
-  checkpoint. Items 193–198 and 200 are written out in `docs/queue.md`. Next free
-  batch number: 199 (then 201).
+  (clean tree, Docker up), then launch **batch 201** (real build, needs no staging
+  file: func_00167AD0 and the large functions of tu_001BF8E0, tu_00329680,
+  tu_002C2160, tu_001652F0 and tu_001B5390), **batch 202** (harness: the 8
+  functions of the rows tu_00314CC0 / tu_00315070 as tu_00315390's front, and the
+  row tu_00313FD0, from scratch) and **batch 204** (harness: the new unit
+  tu_001FEBA0, 16 functions, from scratch) together, each with the four-line launch
+  message of playbook §2. 206 (harness: tu_00260250 from scratch) and 208 (harness:
+  a second reread study — a reload the original keeps where MWCC forwards the
+  value) need nothing and start as harness slots come free; the first checkpoint's
+  own verify runs as soon as 201 has reported; 203 (the rows tu_00314CC0 /
+  tu_00315070 join tu_00315390's unit, promote tu_00313FD0) needs 201 and 202; then
+  the **checkpoint** report (every 4 batches — the user's number); 205 (promote
+  tu_001FEBA0 and tu_00260250) needs 203, 204 and 206; 207 (fix files of study 208,
+  large functions) needs 205 and 208. Items 201–208 are written out in
+  `docs/queue.md`, and a spare harness item 210 (Bullet.c, tu_001C3350,
+  tu_0016B6D0 from scratch). Next free batch number: 209 (then 211).
 - Nothing is half-done.
+- Decisions of the sitting of 2026-12-13, batches 193–200 (do not re-decide):
+  tu_002C2160's `.rodata` range is 0x38E860–0x38E900 (batch 193, sha1 OK);
+  tu_00327170, tu_0016B1C0, tu_001652F0 (in the build since batch 195),
+  tu_00315390 and tu_001BF8E0 (since batch 197) are the file map's rows as they
+  stand, each a unit of its own; tu_00327170 is not SceneMugenSel.c's tail and
+  its `.rodata` from C ends at 0x398E9C (the zero word up to 0x398EA0 stays an
+  asm chunk); tu_0016B6D0 does not join tu_0016B1C0 unless item 210 finds
+  evidence; the `.bss` row 0x4E5BE0–0x4FC4B4 is tu_001BF8E0's (the split to
+  tu_001C3350's row stays at 0x4FC4B4); the rows tu_00314CC0 / tu_00315070 are
+  very probably tu_00315390's front (one pooled "%d") — item 203 merges them, the
+  sha1 gate is the judge; func_00328670's `#pragma opt_rebuildconditionals off` is
+  accepted like the earlier sweep pragmas, and a `volatile` second read
+  (func_001BB4A0) is accepted as a way to a match, noted in the function's
+  comment (study 208 looks for the plain spelling); func_0016B260 / func_0016B370
+  have shared declarations in types.h and func_001659B0 in
+  `include/tu_001652F0.h`; func_0031DC50 keeps `u8 alpha` in types.h;
+  func_0031B090, func_00317C40 / func_00317F30, func_001BFC90 and func_001C1E70
+  keep local declarations per unit.
 - Decisions of the sitting of 2026-12-12 / 13, second chat (do not re-decide): the
   four file-map rows 0x341060–0x342260 are one source file, the unit tu_00341060
   (their `.rodata` lies in the reverse of the users' text order; in the build
@@ -1328,6 +1344,38 @@ Reference for writing queue items (details that are not in the queue's short bac
   - Checkpoint after batch 192 + stop (2026-12-13): own `tools/verify.sh` PASS at
     51.727%; queue written for the next sitting (193–198, 200); playbook; full handoff.
     The sitting: 49.133% → 51.727% (+124 functions, 106 → 113 C units) in 8 batches.
+
+  - Batch 193 (real build): six large functions matched — tu_002C2160 0x2C2160 (its
+    `.rodata` range grew to 0x38E860), 0x2CC9B0, 0x2C9DE0, 0x2CAFD0 and tu_001B5390
+    0x1BAF20, 0x1BB4A0; 0x2C7350 (99.0%) and 0x1B70C0 (92.5%) parked. 52.263%, 3371
+    functions, 113 C units.
+  - Batch 194 (harness): tu_00315390 from scratch — 24 of 33 (all 22 under 0x400
+    plus two large), nothing parked.
+  - Batch 196 (harness): tu_00327170 (11 of 17), tu_0016B1C0 (7 of 7) and
+    tu_001652F0 (5 of 10) from scratch; four parked.
+  - Batch 198 (harness): tu_001BF8E0 from scratch — 15 of 20, two parked (95.4% /
+    93.1%); the `.bss` row 0x4E5BE0–0x4FC4B4 is this unit's.
+  - Checkpoint when 193 / 194 / 196 / 198 had reported (2026-12-13): own
+    `tools/verify.sh` PASS at 52.263%.
+  - Batch 200 (harness, study): the load-order class of tu_00329680 solved — six
+    fix files, two rules (k in a named local with the board size as the cell
+    inline's argument; a load kept below a store is read through the stored-to
+    block).
+  - Batch 195 (real build): tu_00327170, tu_0016B1C0 and tu_001652F0 promoted (+23);
+    0x165DC0, 0x165450, 0x327840, 0x328850 matched; 0x327EA0 (98.4%) and 0x3271F0
+    (90.2%) parked; cut off by a power loss after its fourth commit and closed after
+    the resume. 52.764%, 3398 functions, 116 C units.
+  - Batch 197 (real build): tu_00315390 (24 C) and tu_001BF8E0 (15 C) promoted;
+    0x319220 and 0x319710 matched; 0x31AA60 parked 97.6%. 53.700%, 3439 functions,
+    118 C units.
+  - Batch 199 (real build): study 200's six fix files applied; tu_001A9210 complete
+    (0x1A9210, 0x1A9DE0); tu_00329680 0x32A530, 0x32AD30, 0x32E8C0, 0x32F1C0 and
+    tu_00315390 0x315AF0, 0x317500 matched; 0x315430 parked 80.9%. 54.550%, 3453
+    functions, 118 C units.
+  - Checkpoint after batch 200 + stop (2026-12-13): own `tools/verify.sh` PASS at
+    54.550%; queue written for the next sitting (201–208, spare 210); playbook; full
+    handoff. The sitting: 51.727% → 54.550% (+88 functions, 113 → 118 C units) in 8
+    batches.
 
 ## Lessons learned
 
@@ -2637,6 +2685,33 @@ Reference for writing queue items (details that are not in the queue's short bac
   the rule now. (7) Sitting shape: all four harness items needed nothing, so they
   had all reported before the second real-build batch ended; the last real-build
   item took three promotions and still matched two large functions.
+
+- Checkpoints of the sitting of batches 193–200 (2026-12-13; +0.536% and +2.287%,
+  +88 functions, 113 → 118 C units): (1) A study of one class with six members in
+  one unit (batch 200) solved all six for 120k tokens — the cheapest functions of
+  the sitting; its scan of three members elsewhere moved nothing: a class is a
+  diff with the same cause, not the same words in a parked header. (2) The
+  real-build lane took 6–8 large functions per batch four times (22 matched, 6
+  parked): once a unit's small functions and types are C, its large ones go in
+  3–11 runs each, and the parked ones eat most of a batch (12 runs + sweeps) — the
+  cap stands. (3) A C object's data range ends where its last item ends: a zero
+  word after a jump table, which splat puts under the table's label, made a first
+  build 16 bytes short (tu_00327170, 0x398E9C; the check is in guide §6). (4) A
+  reload the original keeps where MWCC forwards the value came up three times
+  (func_003271F0 parked; func_001BB4A0 matched only with a volatile read) — item
+  208 is a second reread study with study 200's Rule 2 as its new lever. (5) New
+  unexplained diffs with one member each, no study yet: a once-used global
+  address numbered first (func_001B70C0), a register avoided with no user
+  (func_0031AA60), one `.sdata` symbol reached by `lui / addiu` and by gp in one
+  file (func_00315430). (6) Shared prototypes decided by the harness over all
+  units again: three adopted, five kept local. (7) Double arithmetic in game code
+  links against MWCC's helpers — `config/symbol_addrs.txt` names them now. (8) A
+  power loss with one real-build agent whose work was all committed: the resume
+  message was "verify first, start nothing new, complete the notes, commit" — 12
+  minutes. (9) The first checkpoint's own verify ran as soon as the first
+  real-build batch had reported, before the next one was launched (the build
+  directory is free only then); an "as budget allows" entry that three items in
+  a row did not reach goes to the top of the next item.
 
 ## How to build / verify
 
