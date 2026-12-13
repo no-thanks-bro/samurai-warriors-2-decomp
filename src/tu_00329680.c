@@ -12,8 +12,8 @@
    (clamped to -99999 .. 99999), the player pieces, the dice objects (ModelSugo6.c's
    D_005C5C30), a move of the camera (D_005C1550 / D_005C1570), a battle (func_00329680).
    Each returns 1 when done, 0 while running. Batch 190 put the functions under 0x400 bytes in C
-   (16 match); batch 199 applied study 200's six fixes and matched func_0032AD30,
-   func_0032E8C0 and func_0032F1C0 (26 match); the ones left stay asm, func_00331B60 /
+   (16 match); batch 199 applied study 200's six fixes and matched func_0032A530,
+   func_0032AD30, func_0032E8C0 and func_0032F1C0 (27 match); the ones left stay asm, func_00331B60 /
    func_00332030 are parked in nonmatching/tu_00329680/. */
 
 #include "common.h"
@@ -30,7 +30,8 @@
    tu_0033BE60.c's T33Pl; sugoroku.h's SgPl starts at 0x2E50) */
 typedef struct {
     int money;          /* 0x2E48 + 0x30 * j */
-    u8 pad04[0x15 - 0x04];
+    u8 f04;             /* 0x2E4C: pad index (tu_0027C110.c's T27Pl.f04) */
+    u8 pad05[0x15 - 0x05];
     u8 kind;            /* 0x2E5D: = SgPl.fD, the player kind (T329_GS->chara[kind]) */
     u8 f16;
     u8 sq;              /* 0x2E5F: = SgPl.fF, board square */
@@ -153,6 +154,7 @@ int func_00280960(int sq, int j, int a2);       /* tu_0027C110, asm (parked) */
 int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm (tu_0027C110.c) */
 int func_0027FCE0(int j, int *sq, int k);       /* tu_0027C110, asm: a square picked by player j */
 int func_002897C0(int j);                       /* tu_00289490, asm */
+int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
 void func_002E72F0(int i, int *t0, int *t1);    /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);      /* ModelSugo6.c */
 void func_0019F230(int c, int n, int x);        /* asm */
@@ -171,7 +173,7 @@ static int func_00329890(int sq, int j);
 static int func_00329C00(int j);
 static int func_00329EF0(int j);
 static int func_0032A1A0(int sq, int j);
-int func_0032A530(int sq, int j);
+static int func_0032A530(int sq, int j);
 static int func_0032AD30(int j);
 static int func_0032B210(int sq);
 int func_0032B650(int j);
@@ -277,6 +279,15 @@ static inline void t329_mode_step(void) {
 static inline u32 t329_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* the pad buttons of player j, 0 for a computer player (tu_0027C110.c's t27_trig; an int
+   parameter: the record address computed once) */
+static inline int t329_trig(int j) {
+    if (!T329_GAME->pl[j].f2C.b1) {
+        return 0;
+    }
+    return padn_trig(T329_GAME->pl[j].f04);
 }
 
 /* batch 200's helpers (docs/notes/batch200.md, Rules 1 / 2): the board size passed in by
@@ -577,7 +588,130 @@ static int func_0032A1A0(int sq, int j) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_0032A530);
+/* the yes / no event (matched in batch 199): message 42, then 43 with the cursor (b4 = yes,
+   b3 = shown); the pad of the current player or, for a computer, func_0033E330 at 90 frames
+   and the confirm at 0; yes throws the die: even doubles the money, odd halves it (both
+   clamped), the amount in message 77 / 82 */
+//@ func_0032A530 0x32a530
+static int func_0032A530(int sq, int j) {
+    char fmt[0x100];
+    char buf[0x100];
+    QVec o;
+    int trig;
+    int v;
+    int m;
+    int even;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(fmt, 42);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                func_00120C98(D_005C1610, D_00396420[43]);
+                D_005C1815[0].b4 = 1;
+                D_005C1815[0].b3 = 1;
+                D_005BE131[0]++;
+                if (!T329_GAME->pl[j].f2C.b1) {
+                    D_005BE128[0] = 0xB4;
+                }
+            }
+        }
+        break;
+    case 2:
+        trig = t329_trig(T329_CUR);
+        if (!T329_GAME->pl[j].f2C.b1) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0x5A) {
+                    if (!func_0033E330(j)) {
+                        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        D_005C1815[0].b4 = 0;
+                    }
+                }
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE131[0] = 10;
+            } else {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005C5C30.a[0]->f1D4 = 1;
+                D_005C5C30.a[1]->f1D4 = 0;
+                D_005BE128[0] = 0xB4;
+                D_005BE131[0]++;
+            }
+            D_005C1815[0].b3 = 0;
+        } else if (trig & 0x10) {
+            if (D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        }
+        break;
+    case 3:
+        if (func_0027CBB0(sq, !T329_GAME->pl[j].f2C.b1)) {
+            /* the test in a local first (`xor; sltiu; beqz` - as the if's condition: bnez) */
+            even = func_002E6F10(0) % 2 == 0;
+            if (even) {
+                v = T329_GAME->pl[j].money;
+                m = v * 2;
+                T329_GAME->pl[j].money = T329_CLAMP(m);
+                func_00120C98(fmt, D_00396420[77]);
+                func_00120820((u8 *)buf, fmt, v);
+            } else {
+                v = T329_GAME->pl[j].money / 2;
+                m = T329_GAME->pl[j].money - v;
+                T329_GAME->pl[j].money = T329_CLAMP(m);
+                func_00120C98(fmt, D_00396420[82]);
+                func_00120820((u8 *)buf, fmt, v);
+            }
+            func_00120C98(D_005C1610, buf);
+            D_005C1815[0].b5 = 1;
+            D_005BE128[0] = 0xB4;
+            o.x = 0.0f;
+            o.y = -150.0f;
+            o.z = 0.0f;
+            o.w = 0.0f;
+            func_002E8010(j, 0xED, &o);
+            func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE131[0]++;
+        }
+        break;
+    case 4:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE131[0] = 10;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 10) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* func_0032E8C0's twin (matched in batch 199; message 46 / 78, the price up to 1.2, step 4 waits
    for func_00280520) */

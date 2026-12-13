@@ -33,14 +33,17 @@ Queue item 199. Scratch: `scratch_b199/` (git-ignored).
 | func_0032E8C0 | tu_00329680 | 0x4C0 | 1 | at the first compile: func_0032ED80's form (Rule 1's cell block, the 0.8 price line), `n = func_00289AF0(j, list, 1)` and `list[n != 0 ? t329_rand() % n : 0]` (an if / else spelling matched too) |
 | func_0032AD30 | tu_00329680 | 0x4E0 | 3 | func_0032E8C0's twin; the empty `bne size, 1, next` at the entry = `c = t329_cell(j);` into a dead local (guide §6 "An empty `bne x, 1, next`") |
 | func_0032F1C0 | tu_00329680 | 0x630 | 6 | jump table of 8 cases written in table order (`--data`: the table row OK); `fmt` declared before `buf` (fmt at sp+0x140); `t329_homes(D_005C127A.size, j)` keeps j in a1 (the u32 `t329_homeu` made MWCC save j: 88.8%); the die in a local `d` for `mult v0, v1` (guide §6) |
+| func_0032A530 | tu_00329680 | 0x800 | 2 | the yes / no event: a `t329_trig(int j)` inline (tu_0027C110.c's t27_trig) for the current player's pad; the die's parity test in a local first, `even = func_002E6F10(0) % 2 == 0; if (even)` (`xor v0, v1, zero; sltiu; beqz` - written in the if: `bnez v1`, 96.9%); the offset vector by members after the message |
+| func_00317500 | tu_00315390 | 0x740 | 1 | at the first compile: tu_002ED2E0.c's func_002F0FC0 (the shop's card) as the model; `u8 i; i = id;` once, `(u8)id` again for the kind name; the f switch with two loops per case (`j < 4` with `j + 5`, then `for (; j < 8; j++)` with 9); the 0x2C-byte records at D_004DEAB0 + 0x181C through a cast view (T315_GSI); made static (one caller, func_00317440) |
 
-tu_001A9210 is complete (6 of 6 C).
+tu_001A9210 is complete (6 of 6 C). tu_00315390: 27 of 33 C.
 
-tu_00329680: 26 of 33 C. `tools/static_scan.py tu_00329680` listed 9 global C functions no
-other unit uses (the six of step 1 and the three above); all 9 made static with
+tu_00329680: 27 of 33 C. `tools/static_scan.py tu_00329680` listed 9 global C functions no
+other unit uses (the six of step 1 and three above; func_0032A530 later, the same way); all made static with
 `tools/make_static.py`: the unit still 26/26 with `--data`, the two parked files unchanged
 (96.8% / 95.7%). New in the unit: T329Pl.obj (0x2E72), T329Blk.b[4] (D_005C5C38) with
-T329ObjB.f290, the extern D_005BE12D and five prototypes of other units' functions.
+T329ObjB.f290, T329Pl.f04 (pad index, 0x2E4C), the inline t329_trig, the extern D_005BE12D
+and eight prototypes of other units' functions.
 
 ## A reassigned parameter keeps its s-register only with two definitions (func_001A9DE0)
 

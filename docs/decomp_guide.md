@@ -5491,6 +5491,10 @@ docs/notes/batch186.md)**
 - *`mult rd, v0(call), v1` - the call's result first* (batch 199, func_0032F1C0): `d =
   func(0); add = d * ((lv + 10) * 5);`; the call inside the product (either side, any
   parenthesising) gives `mult v1, v0` (2 bad).
+- *`xor v0, v1, zero; sltiu v0, v0, 1; beqz v0` - an `== 0` made a value, then tested*
+  (batch 199, func_0032A530): the comparison into a local first, `even = func(0) % 2 == 0; if
+  (even)`; written in the if (`!(x % 2)`, `x % 2 == 0`, `== 0) != 0`, an inline `a == b` or
+  `a % 2 == 0`, a zero in a variable) it is `bnez v1` (96.9%).
 - *GIF words through `*g++` with an if / else in the middle*: MWCC materialises `g + k` in both
   arms before the join (`addiu a0, a2, 0x18` twice in the original); indexed `g[k]` stores keep
   one base (8 instructions off).
