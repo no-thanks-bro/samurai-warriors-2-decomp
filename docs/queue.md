@@ -94,35 +94,45 @@ Notes → `docs/notes/batch209.md`.
 Commit: `tools/commit_batch.sh build 209 "<what>"` — commit after every two or three
 matched functions, so nothing is lost if the batch is cut off.
 
-### [ ] 211 | real build | promote Bullet.c, tu_001C3350 and tu_0016B6D0
+### [ ] 211 | real build | tu_001C3350 joins tu_001BF8E0; promote tu_0016B6D0 and tu_0016B970
 
 Needs: 209 and 210 ticked.
 
-1. Promote the staging files batch 210 wrote (`staging/Bullet.c`,
-   `staging/tu_001C3350.c`, `staging/tu_0016B6D0.c` — those that exist) with
-   `tools/promote.py` (guide §2), following the promotion lists and the "Unit
-   boundary" sections of `docs/notes/batch210.md`. The main session writes its
-   boundary decisions under this item; without them the units are the file map's
-   rows (Bullet.c 0x1B4A30–0x1B5390, tu_001C3350 0x1C3350–0x1C40D0, tu_0016B6D0
-   0x16B6D0–0x16B970), each a unit of its own. A join with a neighbour unit
-   (tu_001BF8E0's tail, tu_0016B1C0's tail) is made alone first (the row change:
-   sha1 OK, the same progress number), then the C; the sha1 gate is the judge,
-   fall back to the file map's rows. Data ranges go to a C object only where
-   `tools/rodata_range.py <unit>` says every user is C (Bullet.c `.rodata`
-   0x377D40–0x377D50); `.bss` stays extern. The prototype conflicts the notes list
-   (`func_001B4EF0`, `func_001B3A30` / `func_001B4B40`) get one shared declaration
-   if `tools/harness_all.py` and `tools/check_parked.sh` show no unit or parked
-   score getting worse, otherwise local ones; `staging/nonmatching/<Unit>/` moves
-   to `nonmatching/`; idioms into guide §6; `tools/static_scan.py` /
-   `tools/make_static.py` for each new unit.
-2. Large functions as templates, a twin search in `src/` before each (three or
-   four, not more): what batch 210 left (0x1B4EF0 0x4A0 FPU, 0x1C3350 0x680 FPU),
-   then what item 209 left (its notes' "What remains").
+Decisions (main session, after batch 210's report — `docs/notes/batch210.md`, the
+three "Unit boundary" sections and the promotion list): batch 210 wrote three
+staging files, 9 of 9 functions match, nothing parked. **Bullet.c is already a C
+unit** (7 of 8; the queue's part 1 was wrong) — nothing to promote there; its
+prototype conflicts (`func_001B4EF0`'s first parameter differs in 11 units,
+`func_001B3A30` / `func_001B4B40` are `Bullet *` in Bullet.c and `Eff *` in two
+units) stay as they are.
+
+1. **tu_001C3350 is tu_001BF8E0's tail** (its four functions reach the `.bss`
+   block D_004E5BE0 from the block's base and call the unit's functions; the map's
+   `.bss` row 0x4FC4B4–0x4FC500 is that object's tail): one C unit
+   0x1BF8E0–0x1C40D0 named tu_001BF8E0. Two builds — the merge alone first (the
+   `config/units.csv` / `config/file_map.csv` rows, one `INCLUDE_ASM` line per
+   function of the old row, the two `.bss` rows joined as a label: sha1 OK, the
+   same progress number), then the 4 functions of `staging/tu_001C3350.c` behind
+   the unit's code (one copy of each shared type; func_001C3DB0 keeps its `#pragma
+   opt_rebuildconditionals off`, accepted like the earlier sweep pragmas) and the
+   static linkage (`tools/static_scan.py` / `tools/make_static.py`). Then run
+   `tools/check_parked.sh` and look at the unit's parked scores (func_001C2770
+   99.1%, 0x1BFC90 95.4%, 0x1C0380 93.1% — a merge can match a parked function
+   with no code change, batch 203). Fall back to tu_001C3350 as a unit of its own
+   if the merge does not build.
+2. Promote `staging/tu_0016B6D0.c` (2 functions) and `staging/tu_0016B970.c` (3
+   functions, its own `.bss` row 0x47C0E0–0x47CFE0, extern) with
+   `tools/promote.py` (guide §2) as two units of their own, the file map's rows
+   0x16B6D0–0x16B970 and 0x16B970–0x16BB80 (tu_0016B6D0 does not join
+   tu_0016B1C0: the hint is weak and no function needs it). Idioms into guide §6;
+   static linkage for each new unit.
+3. Large functions as templates, a twin search in `src/` before each, `//%%perm`
+   parts from the first draft (three or four, not more): what item 209 left of
+   its step 3 list (`docs/notes/batch209.md`, "What remains").
 
 Notes → `docs/notes/batch211.md`.
-Commit: `tools/commit_batch.sh build 211 "<what>" staging/Bullet.c staging/tu_001C3350.c staging/tu_0016B6D0.c`
-(leave out a file that does not exist; add the `staging/nonmatching/<Unit>`
-directories that exist) — commit after each promotion that builds.
+Commit: `tools/commit_batch.sh build 211 "<what>" staging/tu_001C3350.c staging/tu_0016B6D0.c staging/tu_0016B970.c`
+— commit after the merge that builds and after each promotion.
 
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
