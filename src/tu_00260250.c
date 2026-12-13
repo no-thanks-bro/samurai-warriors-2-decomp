@@ -1,6 +1,7 @@
-/* tu_00260250: staging file (batch 206), written from scratch. The file map's row
-   0x260250-0x268030 (16 functions); .rodata 0x38BC40-0x38BC80 (the s16 position tables
-   D_0038BC40 / D_0038BC50 / D_0038BC60); boundary: docs/notes/batch206.md, "Unit boundary".
+/* tu_00260250: written from scratch as a staging file (batch 206), promoted in batch 205.
+   The file map's row 0x260250-0x268030 (16 functions); its .rodata 0x38BC40-0x38BC80 (the
+   s16 position tables D_0038BC40 / D_0038BC50 / D_0038BC60) and .bss 0x5BE0E0-0x5BE120 stay
+   extern (no rodata column); boundary: docs/notes/batch206.md, "Unit boundary".
 
    A player's part of the battle HUD frame: each of the two frame buffers of tu_001FEBA0
    (T1FEBuf, 0xDDD0) holds one part of 0xC40 bytes per player at 0x83D0 / 0x9010 (T260Part).
@@ -143,23 +144,23 @@ static inline u64 t260_xyz(QVec *p) {
 
 /* ---- this unit's functions ---- */
 
-void func_00260250(int k, T260Row *q, int x, int y);
-void func_00260650(int k, T260Row *q);
-void func_00260E80(T260Row *q, int k, int x, int y);
-void func_00260760(int k, T260Row *q, int x, int y);
-void func_00261270(int k, T260Row *q, int x, int y);
-void func_00261870(T260Quad *q, int a, int b, int c);
-void func_00261B50(T260Quad *q, int n);
+static void func_00260250(int k, T260Row *q, int x, int y);
+static void func_00260650(int k, T260Row *q);
+static void func_00260E80(T260Row *q, int k, int x, int y);
+static void func_00260760(int k, T260Row *q, int x, int y);
+static void func_00261270(int k, T260Row *q, int x, int y);
+static void func_00261870(T260Quad *q, int a, int b, int c);
+static void func_00261B50(T260Quad *q, int n);
 int func_00261DB0(T260Part *p, int n, int k, int x, int y);
-void func_00262140(T260Quad *q);
+static void func_00262140(T260Quad *q);
 void func_00262740(int k);
-int func_00262240(T260Part *p, int n, int k, int x, int y);
+static int func_00262240(T260Part *p, int n, int k, int x, int y);
 void func_002645E0(T260Part *p, int k);
 
 /* ---- functions ---- */
 
 //@ func_00260250 0x260250
-void func_00260250(int k, T260Row *q, int x, int y) {
+static void func_00260250(int k, T260Row *q, int x, int y) {
     T260Quad *s;
     T260Pl *r = &D_00583100.pl[k];
     int i;
@@ -195,7 +196,7 @@ void func_00260250(int k, T260Row *q, int x, int y) {
 }
 
 //@ func_00260650 0x260650
-void func_00260650(int k, T260Row *q) {
+static void func_00260650(int k, T260Row *q) {
     T260Quad *s;
     T260Pl *r = &D_00583100.pl[k];
     int i;
@@ -219,7 +220,7 @@ void func_00260650(int k, T260Row *q) {
 /* func_00260760: func_00261270 for func_00260250's row (its frame first). Stamped from
    func_00261270's template. */
 //@ func_00260760 0x260760
-void func_00260760(int k, T260Row *q, int x, int y) {
+static void func_00260760(int k, T260Row *q, int x, int y) {
     T260Quad *s;
     T260Pl *r = &D_00583100.pl[k];
     int i;
@@ -267,7 +268,7 @@ void func_00260760(int k, T260Row *q, int x, int y) {
 }
 
 //@ func_00260E80 0x260e80
-void func_00260E80(T260Row *q, int k, int x, int y) {
+static void func_00260E80(T260Row *q, int k, int x, int y) {
     T260Quad *s;
     T260Pl *r = &D_00583100.pl[k];
     int i;
@@ -310,7 +311,7 @@ void func_00260E80(T260Row *q, int k, int x, int y) {
    byte f14[i], pulsing in 30 frames (byte 2) or 60 frames (otherwise); the bytes are cleared
    after. First compile. */
 //@ func_00261270 0x261270
-void func_00261270(int k, T260Row *q, int x, int y) {
+static void func_00261270(int k, T260Row *q, int x, int y) {
     T260Quad *s;
     T260Pl *r = &D_00583100.pl[k];
     int i;
@@ -356,7 +357,7 @@ void func_00261270(int k, T260Row *q, int x, int y) {
 }
 
 //@ func_00261870 0x261870
-void func_00261870(T260Quad *q, int a, int b, int c) {
+static void func_00261870(T260Quad *q, int a, int b, int c) {
     f32 t;
     if (a) {
         t = (f32)((u32)func_00102090() % 30) / 30.0f;
@@ -382,7 +383,7 @@ void func_00261870(T260Quad *q, int a, int b, int c) {
 }
 
 //@ func_00261B50 0x261b50
-void func_00261B50(T260Quad *q, int n) {
+static void func_00261B50(T260Quad *q, int n) {
     f32 t = (f32)((u32)func_00102090() % 30) / 30.0f;
     if (D_004E2F70[0] & 0x1000000) {
         q->rgbaq = SCE_GS_SET_RGBAQ(0x5C, 0x26, 0x3E, 0x80, 0x3F800000);
@@ -397,10 +398,11 @@ void func_00261B50(T260Quad *q, int n) {
     }
 }
 
-/* func_00261DB0: asm -- PARKED 97.8%, staging/nonmatching/tu_00260250/func_00261DB0.c */
+/* func_00261DB0: NON-MATCHING (97.8%), best attempt in nonmatching/tu_00260250/func_00261DB0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00261DB0);
 
 //@ func_00262140 0x262140
-void func_00262140(T260Quad *q) {
+static void func_00262140(T260Quad *q) {
     int c;
     f32 t = (f32)((u32)func_00102090() % 120) / 60.0f;
     if (1.0f <= t) {
@@ -415,7 +417,7 @@ void func_00262140(T260Quad *q) {
    fading out; returns 1 when idle or in the second half. q is set after the position; the
    size as a sum, then `16.0f * (f32)s` (a plain product swaps the mul.s operands). */
 //@ func_00262240 0x262240
-int func_00262240(T260Part *p, int n, int k, int x, int y) {
+static int func_00262240(T260Part *p, int n, int k, int x, int y) {
     T260Pl *r = &D_00583100.pl[k];
     T260Quad *q;
     int ret = 0;
@@ -477,7 +479,7 @@ void func_00262740(int k) {
     ((T260Hud *)&D_00583100)->pl[k].f18 = 0x3C;
 }
 
-/* func_00262770: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00262770);
 
 /* func_002645E0: player k's part at the start of a battle - every sprite gets its texture
    header and cleared vertices (the draws fill them in), the record's f18..f1A cleared, then
@@ -550,8 +552,8 @@ void func_002645E0(T260Part *p, int k) {
     func_00260650(k, &p->f000);
 }
 
-/* func_00264A70: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00264A70);
 
-/* func_00265BD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00265BD0);
 
-/* func_00267350: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00267350);

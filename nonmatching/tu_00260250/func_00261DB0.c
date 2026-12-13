@@ -1,6 +1,6 @@
 /* func_00261DB0 (0x261DB0, 0x390, VU0 FPU) -- PARKED, batch 206: best 97.8% (5 bad of 225,
    comp 224), 8 runs (the cap) + the pragma sweep twice (57 settings, nothing better).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00260250.c --variants staging/nonmatching/tu_00260250/func_00261DB0.c --short
+   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00260250.c --variants nonmatching/tu_00260250/func_00261DB0.c --short
    Player k's pop-in icon (the part's quad fBD0): when the timer f1A is 0 and the count n
    grew past f19, f19 = n and the timer starts at 180; frames 180..121 shrink it (alpha
    128 * (1 - t), size 16 * (1 + 4t), t = (f1A - 120) / 60), frames 120..0 pulse it by

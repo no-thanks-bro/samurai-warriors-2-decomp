@@ -5938,6 +5938,26 @@ units, never by StgTexture.c) is this unit's by position.
   func_00202100 from 89.4% to 83.2% - it stays global
   (`tools/static_scan.py`'s list is a candidate list; `tools/check_parked.sh` decides).
 
+**tu_00260250 (a player's part of the battle HUD frame) promoted (batch 205; its idioms from
+batch 206, docs/notes/batch206.md / batch205.md)** - 11 of 16 C at the promotion, sha1 OK at the
+first build, 9 of them static. No `.rodata` column: the three s16 tables 0x38BC40-0x38BC80 stay
+`extern const` (`rodata_range.py` prints 0x38BC42-0x38BC80 for the splat labels inside them -
+ignore it). The `.bss` pair D_005BE0E0 / D_005BE100 is this unit's (the only writer), extern.
+- *Table values read into locals at the top of the inner loop body* (`tx = x + T[i][0];` with `T`
+  an `extern const s16 [4][2]`) are hoisted to the outer loop as in the original; locals set
+  before the inner loop schedule the j-init and the loads differently (95.6%), and a non-const
+  table is not hoisted past the calls (37%).
+- *A struct with a nested array* (`T260Quad f050[4][2]`) gives the original's pointer IVs for
+  `&q->f050[i][j]`; a flat array indexed `i * 2 + j` does not.
+- *A constant times a sum with the operands in the original's order*: write the sum first, then
+  `s = 16.0f * (f32)s;` - `16.0f * s`, `s * 16.0f` and `s *= 16.0f` swap the `mul.s` operands
+  (func_00262240, both branches).
+- *Position before the pointer*: the quad pointer assigned after the vector's x / y (and v.z /
+  v.w after x / y) fixed the head's registers of func_00262240 (61% -> 92%) and lifted
+  func_00261DB0 from 94.7% to 97.8%.
+- *Two `lui`s for `T[i][0]` and `T[i][1]`* (split labels D_0038BC50 / D_0038BC52) come from the
+  plain `T[i][0]` / `T[i][1]` in a loop with calls - no special spelling.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
