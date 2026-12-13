@@ -196,7 +196,9 @@ you.
 2. Large functions as templates (`tools/gen_variants.py`), a twin search in `src/`
    before each, in this order, as far as the budget goes — leave out what items 195 /
    197 already did (their notes' "What remains"):
-   - **tu_001A9210** (4 of 6 C): 0x1A9DE0 0x560, 0x1A9210 0x710 (func_001AA7E0's
+   - **tu_001A9210** (4 of 6 C): 0x1A9DE0 0x560 (batch 195 worked its layout out
+     from the asm without compiling it — `docs/notes/batch195.md` "What remains":
+     start from that), 0x1A9210 0x710 (func_001AA7E0's
      prototype is local in tu_001B5390.c — if another unit needs the unit's
      prototypes, create `include/tu_001A9210.h`).
    - **tu_00329680** (17 of 33 C; `.rodata` range 0x398EA0–0x398FD0; some with jump
@@ -233,16 +235,16 @@ still asm (the lists below were written before batch 199 ended; its notes'
    (tu_001A9210 0x1A9DE0 0x560 / 0x1A9210 0x710; tu_00329680 0x32E8C0 0x4C0 FPU /
    0x32AD30 0x4E0 FPU / 0x32F1C0 0x630 / 0x32A530 0x800; tu_00315390 0x319220
    0x4F0 / 0x319710 0x630 / 0x317500 0x740 / 0x315430 0x6C0 / 0x315AF0 0x720).
-2. **tu_00327170** (since batch 195): its large 0x327EA0 0x500, 0x327840 0x570,
-   0x3271F0 0x5E0, 0x328850 0x680 — what batch 195 left.
-3. **tu_001652F0** (since batch 195): 0x165DC0 0x4C0 FPU, 0x165450 0x560 — what
-   batch 195 left (0x166280 0x9C0 VU0 last).
-4. **tu_001BF8E0** (since batch 197): 0x1C1F90 0x7E0 (the battle-start set-up
+2. **tu_001652F0** (since batch 195; 7 of 10 C — batch 195 matched 0x165DC0 and
+   0x165450): 0x166280 0x9C0 VU0, the unit's last untried function
+   (`docs/notes/batch195.md`). tu_00327170 has nothing untried left (15 of 17 C;
+   0x327EA0 parked 98.4%, 0x3271F0 parked 90.2%).
+3. **tu_001BF8E0** (since batch 197): 0x1C1F90 0x7E0 (the battle-start set-up
    called by func_001C32E0), 0x1C2770 0xAF0, 0x1C0930 0xB40 (a jump table — the
    unit's `.rodata` row is 0x377DD0–0x377DF0: grow the unit's range in
    `config/units.csv` together with the C if `tools/rodata_range.py tu_001BF8E0`
    says every user is this unit's C; the sha1 gate is the judge).
-5. **tu_002C2160**: 0x2CBBD0 0xC40, 0x2C69E0 0x8B0, 0x2C5FC0 0x8E0 ("the big
+4. **tu_002C2160**: 0x2CBBD0 0xC40, 0x2C69E0 0x8B0, 0x2C5FC0 0x8E0 ("the big
    set-up functions matched at once when written with the unit's existing inlines
    in record order" — `docs/notes/batch189.md`, `batch193.md`).
 
