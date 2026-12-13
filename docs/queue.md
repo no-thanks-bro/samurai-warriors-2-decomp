@@ -27,6 +27,10 @@ files) together; 198 when 194 or 196 has reported, 200 (a study) when the other 
 rounds or batches for the sitting, write it here at the start (8 batches = 193–200;
 12 batches = write two more pairs from the backlog as the harness reports come in,
 `docs/playbook.md` §3).
+**This sitting (started 2026-12-13, a new chat; the user: "only do 2 checkpoints or
+rounds … something like 8 batches. After that I want you to stop and wrap up"): the 8
+batches are 193–200; the main session stops by itself after the last one, with the
+full handoff.**
 Next free batch number: **199** (real build; 200 is written below, then **201**).
 
 ---
