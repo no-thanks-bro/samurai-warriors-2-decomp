@@ -203,6 +203,16 @@ Needs: 213, 214 and 216 ticked. The sitting's last batch.
    is the judge. Data ranges only where `tools/rodata_range.py <unit>` says every
    user is C; `.bss` stays extern; `staging/nonmatching/<Unit>/` moves to
    `nonmatching/`; idioms into guide §6; static linkage for each new unit.
+   Decision (main session, after batch 214's report — `docs/notes/batch214.md`,
+   both "Unit boundary" sections): the three file-map rows tu_001AD1A0 /
+   tu_001AD7E0 / tu_001ADFD0 are **one C unit 0x1AD1A0–0x1AE940 named
+   tu_001AD1A0** (the row change alone first: sha1 OK, the same progress number;
+   then the 9 matching functions of `staging/tu_001AD1A0.c`; func_001ADFD0, 90.4%,
+   goes to `nonmatching/tu_001AD1A0/`); if the sha1 gate says no, the three rows
+   stay and the staging file is split per row. **tu_00268030 is a unit of its
+   own**, the file map's row 0x268030–0x2691D0 (4 of 5 match; func_00268A00,
+   63.5%, parked). Neither unit has data of its own — no data columns in
+   `config/units.csv`.
 2. Study 216's three fix files for **tu_002C2160** (`docs/notes/batch216.md`, the
    apply order is there: func_002C69E0 first, then func_002C7350, then the asm
    func_002C5FC0 0x8E0 written from scratch): `tools/apply_variant.py` (guide
