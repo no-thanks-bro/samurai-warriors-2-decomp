@@ -188,7 +188,7 @@ builds.
 
 ## Harness-only lane
 
-### [ ] 210 | harness-only | three small units from scratch: Bullet.c, tu_001C3350, tu_0016B6D0 (staging)
+### [x] 210 | harness-only | three small units from scratch: Bullet.c, tu_001C3350, tu_0016B6D0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 Three small asm units next to units that are C, three staging files, one batch:
