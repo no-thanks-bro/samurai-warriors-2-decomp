@@ -155,6 +155,26 @@ Needs: 211 and 212 ticked.
 4. As budget allows (three or four): the large functions batch 212 left, smallest
    first.
 
+Decision (main session, after batch 212's report — `docs/notes/batch212.md`): the
+merge is 0x310490–0x31D9C0 as step 1 says (the file reaches back to 0x30BFF0, but
+those eleven rows are asm and join when they are written — a later item).
+`staging/tu_00310490.c` has **27 of 27** functions matching, the large ones too
+(0x312030 included), nothing parked. Data: func_003126C0 matches only with its
+3-byte-struct colour initialiser, so the unit's C must emit the `.sdata` template
+0x39C294 (the `.sdata` column of `config/units.csv`; D_0039C290 before it stays
+asm unless `tools/rodata_range.py` says otherwise). `.rodata`: the ten jump tables
+0x398410–0x3985EC and the unit's present range 0x398670–0x3986B0 are separated by
+D_003985F0 (0x3985F0–0x398650, batch 202: a function-local `static const` table
+of func_00313FD0) and four strings (0x398650–0x398670), all used only by C
+functions of this unit — make the column one range 0x398410–0x3986B0 by defining
+that table and the strings in C in their original places (or two ranges, if
+`docs/build.md` says the column takes them); the sha1 gate is the judge; if the
+contiguous range does not build, keep 0x398670–0x3986B0 and leave the functions
+with jump tables as `INCLUDE_ASM` for now (say which in the notes).
+`func_00311E40` is declared with three struct types of the same layout in
+StatePostBattle.c, StatePreBattle.c and StateShop.c — step 3 as written (one
+shared declaration only if nothing gets worse).
+
 Notes → `docs/notes/batch213.md`.
 Commit: `tools/commit_batch.sh build 213 "<what>" staging/tu_00310490.c`
 (add `staging/nonmatching/tu_00310490` and fix files that exist) — commit after
