@@ -101,6 +101,19 @@ Needs: 193 and 196 ticked.
 3. As budget allows: what item 193 did not reach (`docs/notes/batch193.md` "What
    remains").
 
+Decision (main session, after batch 196's report): the three units are the file
+map's rows as they stand, each a file of its own, with the `config/units.csv` rows
+`docs/notes/batch196.md` gives (tu_00327170 is not SceneMugenSel.c's tail;
+tu_0016B6D0 does not join tu_0016B1C0 — a weak hint only; tu_001652F0 joins
+nothing). func_00328670's `#pragma opt_rebuildconditionals off` is accepted as
+the earlier sweep pragmas were — note it in the function's comment. func_0016B370
+returns `int` in its definition while three files declare it `void`: the same
+rule as func_0016B230 / func_0016B260 (one shared declaration if
+`tools/harness_all.py` and `tools/check_parked.sh` show nothing getting worse,
+otherwise local ones). The four parked files (func_003283A0 93.3%, func_00329370
+96.9%, func_00166C40 77.8%, func_00166FC0 72.4%) move to `nonmatching/` and are
+not retried in this item.
+
 Commit: `tools/commit_batch.sh build 195 "<what>" staging/tu_00327170.c staging/tu_0016B1C0.c staging/tu_001652F0.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
 
