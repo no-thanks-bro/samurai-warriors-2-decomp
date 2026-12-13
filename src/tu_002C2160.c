@@ -187,6 +187,39 @@ typedef struct {
     struct { u8 b[8]; } r[1];   /* 0x1B98 */
 } T2C2Tbl1B98;
 
+/* an item record (0x13 bytes; StatePostBattle.c SpoItem, ScenePreBattle.c PbItem): eight
+   (kind, value) slots, kind < 10 = used */
+typedef struct {
+    u8 id;          /* 0x00 */
+    u8 f1;          /* 0x01 */
+    u8 k[8];        /* 0x02 */
+    u8 v[8];        /* 0x0A */
+    u8 f12;         /* 0x12 the number of slots */
+} T2C2Item;
+/* the items a player got in the battle (StatePostBattle.c SpoA / SpoAEnt) */
+typedef struct {
+    T2C2Item it;    /* 0x00 */
+    u8 pad13[5];
+} T2C2AEnt;         /* 0x18 */
+typedef struct {
+    T2C2AEnt e[8];  /* 0x00 */
+    u8 n;           /* 0xC0 */
+    u8 padC1[3];
+} T2C2A;            /* 0xC4 */
+/* a player's record list (StatePostBattle.c SpoPl) */
+typedef struct {
+    T2C2Item it[8]; /* 0x00 */
+    u8 n;           /* 0x98 */
+    u8 f99;
+} T2C2List;         /* 0x9A */
+/* the counter rows of D_0036CF10 (.data, 16 bytes: position, the step of a counter) */
+typedef struct {
+    int x;
+    int y;
+    int dx;
+    int pad;
+} T2C2Ctr;
+
 /* ---- data ---- */
 
 extern T2C2Work D_005C4D50;
@@ -197,12 +230,45 @@ extern T2C2T9 D_0036D070;       /* .data the eight limits of the two bar pages (
 extern T2C2T9 D_0036D0A0;
 extern T2C2Pos D_0038E800[8];   /* .rodata the bar positions (x, y, -) */
 extern u8 D_0039C298[];         /* .sdata colour bytes (only the address is used; tu_002ED2E0.c) */
+extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
+extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_00315390, tu_0034D1E0 too) */
+extern char D_0038E898[];       /* .rodata "%d" (only func_002C3610) */
+extern T2C2Pos D_0036D010[];    /* .data the two list buttons of the item page */
+extern u8 D_0036D030[0x1C];     /* .data the background's two frame parts (func_00312670) */
+extern u8 D_0036D04C[0x1C];
+/* .rodata the limits of the result-line test func_002CD120 (another range: 0x38E538-0x38E5C0) */
+extern int D_0038E570[];        /* 7 */
+extern u8 D_0038E590[];         /* 3 */
+extern int D_0038E5A0[][2];     /* 4 pairs */
+extern u8 D_0038E538[];         /* 11 */
+extern u8 D_0038E548[];         /* 7 */
+extern u8 D_0038E550[];         /* 7 */
+extern u8 D_0038E558[];         /* 3 */
+extern u8 D_0038E560[];         /* 4 */
+extern u8 D_0038E568[];         /* 2 */
+extern char D_0038E978[];       /* .rodata "%s%s\n" (after the unit's C range 0x38E900) */
+extern char D_0038E980[];       /* .rodata "%s%s" */
+extern T2C2Ctr D_0036CF10[];    /* .data the counter rows of func_002CA5A0 (two sets of four) */
+extern u64 D_004E3070[];        /* .bss texture pack handle (MiniMap.c) */
 
 /* ---- other units ---- */
 
-void func_003132F0(u64 *p, void *pk, u8 k, int d);  /* tu_00312BE0 (asm) */
-void func_00313350(void *tim, void *pk, int x, int y, int z, int w, int h, int a, int b, int c);
-void func_00313740(void *tim, void *pk, int x, int y, int z, int w, int h, int u, int v, int uw,
+void *func_003132F0(u64 *p, void *pk, u8 k, int d);  /* tu_00312BE0 (asm): the texture */
+void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
+void func_0030E3D0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_0030D340 (tu_002ED2E0.c) */
+void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);    /* tu_00315070 (asm) */
+void func_00316E10(void *pk, void *b, int x, int y, int w, int h, int z, void *e, int m,
+                   int hide);                                              /* tu_00315390 (asm) */
+int func_001B4EF0(T2C2Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
+void func_003126C0(CpBuf *b, int a, int c, int d, int e, int f, int g, int h, int i, int j,
+                   int k, u8 l, int m);     /* tu_003126C0 (asm; tu_002ED2E0.c) */
+void func_00312670(void *p);                /* tu_00312030 (asm): a 0x1C-byte frame part */
+void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1);  /* tu_00312BE0 (asm): colours */
+void func_00312F30(u64 *p, f32 u0, f32 v0, f32 u1, f32 v1);  /* ... texture rectangle */
+void func_00312BE0(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1);  /* ... screen rectangle */
+void func_00105DD0(u64 *p);                 /* (im_manager.c) */
+void func_00313350(void *tim, u64 pk, int x, int y, int z, int w, int h, int a, int b, int c);
+void func_00313740(void *tim, u64 pk, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, int a, int b, int c, int d);
 void func_003142B0(int k, int j, int x, int y, int z, int w, int h, int a, int b);
 void func_00314660(int v, int a, int x, int y, int z, int w, int h, int c, int b);
@@ -220,10 +286,17 @@ void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n,
 int func_0030C090(int o, int n);    /* tu_0030C0C0 (asm): a number of the object W.f36C */
 void func_001AE8F0(int x, int y, int z, int a, int b, int c, int d, int e, int f, int g,
                    f32 v0, f32 v1, f32 v2, f32 v3);    /* tu_001AD7E0 (asm): a bar */
+/* slot = an object of D_004DEAB0 (func_0030BFF0 finds its kind), the call goes through
+   D_0036E160 with x, y and the five values after it */
+void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);
+void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
+void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 
 /* ---- this unit, defined later or still asm ---- */
 
 void func_002C8EA0(void *a, void *b, int c, int id, int f, int k, u8 v);  /* u8 v: the caller loads e->v last */
+void func_002C2AA0(CpBuf *b, T2C2Pos *t, u8 n, u8 sel, int k, int f);    /* (parked) */
+void func_002C9DE0(int slot, int kind, int x, int y, int k, u8 v);
 static void func_002C4460(void);
 static void func_002C3CA0(void);
 
@@ -317,10 +390,55 @@ static void func_002C2F70(CpBuf *pk, int i, int x, int y, int z, int b, u8 a)
     func_001B1890(pk, i + 0x8E, x, y, z, -1, -1, a, b, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C2FA0);
+/* the result pages' background (batch 189): a full-screen frame (func_003126C0), a 512 x 240
+   band that scrolls with the counter e (0.1 pixel a frame, wrapping at 512: two halves per row,
+   three rows, alpha fading at the top and the bottom), the character's name plate ch + 0x69 and
+   the two frame parts D_0036D030 / D_0036D04C. e is converted signed (StatePostBattle.c's
+   prototype says u32 for its argument order); h declared after t / i gets the lower register */
+//@ func_002C2FA0 0x2c2fa0
+void func_002C2FA0(CpBuf *pk, void *tim, int ch, int d, int e)
+{
+    f32 x;
+    f32 v;
+    u64 *t[6];
+    int i;
+    u64 h;
+    func_003126C0(pk, 0, 0, 0, 0, 0x200, 0x180, 0, 0, -1, -1, 0x80, 0);
+    x = 0.1f * e;
+    x = 512.0f - (x - 512.0f * (int)(x / 512.0f));
+    v = 384.0f - 384.0f * x / 512.0f;
+    h = func_00104FF0(tim, 0x1D00, 0x3FFC);
+    for (i = 0; i < 6; i++) {
+        t[i] = func_00105C70(h, 0);
+    }
+    func_00313010(t[0], 0x80, 0x80, 0x80, 0, 0x80);
+    func_00312F30(t[0], v, 0.0f, 383.0f, 60.0f);
+    func_00312BE0(t[0], 0, 0.0f, 50.0f, x, 130.0f);
+    func_00313010(t[1], 0x80, 0x80, 0x80, 0x80, 0x80);
+    func_00312F30(t[1], v, 60.0f, 383.0f, 120.0f);
+    func_00312BE0(t[1], 0, 0.0f, 130.0f, x, 210.0f);
+    func_00313010(t[2], 0x80, 0x80, 0x80, 0x80, 0);
+    func_00312F30(t[2], v, 120.0f, 383.0f, 180.0f);
+    func_00312BE0(t[2], 0, 0.0f, 210.0f, x, 290.0f);
+    func_00313010(t[3], 0x80, 0x80, 0x80, 0, 0x80);
+    func_00312F30(t[3], 1.0f, 0.0f, v, 60.0f);
+    func_00312BE0(t[3], 0, x, 50.0f, 512.0f, 130.0f);
+    func_00313010(t[4], 0x80, 0x80, 0x80, 0x80, 0x80);
+    func_00312F30(t[4], 1.0f, 60.0f, v, 120.0f);
+    func_00312BE0(t[4], 0, x, 130.0f, 512.0f, 210.0f);
+    func_00313010(t[5], 0x80, 0x80, 0x80, 0x80, 0);
+    func_00312F30(t[5], 1.0f, 120.0f, v, 180.0f);
+    func_00312BE0(t[5], 0, x, 210.0f, 512.0f, 290.0f);
+    for (i = 0; i < 6; i++) {
+        func_00105DD0(t[i]);
+    }
+    func_003126C0(pk, ch + 0x69, 0, 0x18, 0, 0x100, 0x138, 0, 0, -1, -1, 0x80, 0);
+    func_00312670(&D_0036D030);
+    func_00312670(&D_0036D04C);
+}
 
 //@ func_002C33C0 0x2C33C0
-static void func_002C33C0(void *pk, void *tim, int x, int y, int b, int u)
+static void func_002C33C0(u64 pk, void *tim, int x, int y, int b, int u)
 {
     func_00313740(tim, pk, x, y, 0, 0x30, 0x10, 0, u * 16, 0x30, 0x10, 0x80, b, 0, 0);
 }
@@ -355,18 +473,83 @@ static void func_002C3420(CpBuf *pk, int x, int y, int b, u8 n)
 }
 
 //@ func_002C35B0 0x2C35B0
-static void func_002C35B0(u64 *p, void *pk)
+static void *func_002C35B0(u64 *p, void *pk)
 {
-    func_003132F0(p, pk, 7, 0);
+    return func_003132F0(p, pk, 7, 0);
 }
 
 //@ func_002C35D0 0x2C35D0
-static void func_002C35D0(void *pk, void *tim, int x, int y, int w, int h, int b)
+static void func_002C35D0(u64 pk, void *tim, int x, int y, int w, int h, int b)
 {
     func_00313350(tim, pk, x, y, 0, w, h, 0x80, b, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C3610);
+/* item record it at x, y (batch 189): the window (sel: highlighted), its name (every fourth id
+   in the plain font), the number "%d" of D_0037A198, the icon, the kind plate, then the used
+   (kind, value) slots in a 4 x 2 grid and empty ones up to it->f12. The name's id is an int
+   local in the first arm only (the second reloads it->id after the font stores); the empty
+   slots run on their own u8 j = n, the values' loop counts with j again */
+//@ func_002C3610 0x2c3610
+static void func_002C3610(void *a, CpBuf *b, CpBuf *c, int x, int y, int k, T2C2Item *it, int sel)
+{
+    u8 buf[0x80];
+    u64 q;
+    u64 p;
+    void *tim;
+    u8 i;
+    u8 j;
+    u8 n;
+    int id;
+    int m;
+    if (!sel) {
+        func_0030DBC0(x, y, 0, 0xEC, 0x40, 0x80, k);
+    } else {
+        func_0030E3D0(x, y, 0, 0xEC, 0x40, 0x80, k);
+    }
+    if (it->id >= 0x7F) {
+        func_002C35D0(p, func_002C35B0(&p, c), x + 0x5D, y + 9, 0x30, 0x30, 0);
+        return;
+    }
+    id = it->id;
+    m = id % 4;
+    if ((u8)m >= 3) {
+        func_0030B750(D_0037F7F0[id], x + 0x34, y + 6, 0x8C, k, 0, 16.0f);
+    } else {
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_00146F10(D_0037F7F0[it->id], x + 0x34, y + 6, 0x8C, 0x10, k, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+    }
+    func_00120820(buf, D_0038E898, D_0037A198[it->id]);
+    func_0030B610(buf, x + 0xD8, y + 6, k, 0, 6, 16.0f);
+    func_001B1890(b, it->id, x + 0x10, y + 6, 0, 0x20, 0x18, 0x80, 0, 0);
+    func_003150C0(a, x + 0x10, y + 0x20, 0x18, 0x14, k, it->f1);
+    tim = func_003132F0(&q, c, 0xF, 0);
+    for (i = 0, n = 0; i < 8; i++) {
+        if (it->k[i] < 10) {
+            func_002C33C0(q, tim, x + 0x26 + (n % 4) * 45, y + 0x20 + (n / 4) * 15, k, it->k[i]);
+            n++;
+        }
+    }
+    for (j = n; j < it->f12; j++) {
+        func_002C33C0(q, tim, x + 0x26 + (j % 4) * 45, y + 0x20 + (j / 4) * 15, k, 10);
+    }
+    for (i = 0, j = 0; i < 8; i++) {
+        if (it->k[i] < 10) {
+            func_002C3420(c, x + 0x26 + (j % 4) * 45, y + 0x20 + (j / 4) * 15, k, it->v[i]);
+            j++;
+        }
+    }
+}
 
 /* pack image i at the interpolated rectangle r (SceneTitle.c func_002A7550) */
 //@ func_002C3A90 0x2C3A90
@@ -633,6 +816,7 @@ void func_002C72D0(T2C2D *d)
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7350);
 
+/* func_002C7B50: NON-MATCHING (97.3% (two if-join padding nops)), best attempt in nonmatching/tu_002C2160/func_002C7B50.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C7B50);
 
 /* the description box of item id (< 0x28: an item with its name plate; 0x28..0x34: the
@@ -785,7 +969,86 @@ void func_002C9D70(void)
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002C9DE0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CA5A0);
+/* the counters of a result page (batch 189; tu_002BBF00.c calls it with k = 0): r0 = the new
+   value, r1 = the old one against the limit tables D_0038E538 (11) / D_0038E548 (7); the row
+   set idx 0 or 4 of D_0036CF10 by r0 < 4. Filled marks (func_002D2660 / 0x2D2AC0) for each
+   limit r0 reached, then two counter rows: a counter step (func_0030C040) for each limit r1
+   reached, the blinking new step (func_002C9DE0 with W.b1's value) for each one only r0 reached,
+   and the row ends. Declaration order (v first, yo1 before xo1, yo2 before xo2) gives the
+   original's registers and the stack slots of the spilled v / xo2 / yo2 */
+//@ func_002CA5A0 0x2ca5a0
+void func_002CA5A0(int k, u8 r0, u8 r1, int p)
+{
+    u8 v;
+    int idx;
+    int yo1;
+    int xo1;
+    int yo2;
+    int xo2;
+    int i;
+    int x;
+    int y;
+    func_00105980(func_00107040(D_004E3070[0], 0x3F06), 0);
+    func_00105980(func_00107040(D_004E3070[0], 0x3F05), 0);
+    func_00105980(func_00107040(D_004E3070[0], 0x3EF9), 0);
+    if (r0 < 4) {
+        xo2 = 8;
+        idx = 0;
+        xo1 = 0x10;
+        yo2 = 6;
+        yo1 = 2;
+    } else {
+        idx = 4;
+        xo1 = 8;
+        yo1 = 2;
+        xo2 = 3;
+        yo2 = 4;
+    }
+    for (i = 0; i < 11; i++) {
+        if (r0 >= D_0038E538[i]) {
+            func_002D2660(xo1 + (D_0036CF10[idx].x + i * D_0036CF10[idx].dx), yo1 + D_0036CF10[idx].y, 0x18, 0x10, k, 0x80);
+        }
+    }
+    for (i = 0; i < 7; i++) {
+        if (r0 >= D_0038E548[i]) {
+            func_002D2AC0(xo2 + (D_0036CF10[idx].x + i * D_0036CF10[idx].dx), yo2 + D_0036CF10[idx].y, 0x20, 0x20, k, 0x80);
+        }
+    }
+    v = func_0030C1B0(&W.b1);
+    x = D_0036CF10[idx].x;
+    y = D_0036CF10[idx].y;
+    func_0030C040(p, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 11; i++) {
+        if (r1 >= D_0038E538[i]) {
+            x += D_0036CF10[idx].dx;
+            func_0030C040(p, 0, x, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E538[i]) {
+            x += D_0036CF10[idx].dx;
+            func_002C9DE0(p, 7, x, y, k, v);
+        } else {
+            break;
+        }
+    }
+    x = D_0036CF10[idx + 1].x;
+    y = D_0036CF10[idx + 1].y;
+    func_0030C040(p, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+    for (i = 0; i < 7; i++) {
+        if (r1 >= D_0038E548[i]) {
+            x += D_0036CF10[idx + 1].dx;
+            func_0030C040(p, 1, x, y, 0, 0x80, k, 0x14, 0x14);
+        } else if (r0 >= D_0038E548[i]) {
+            x += D_0036CF10[idx + 1].dx;
+            func_002C9DE0(p, 4, x, y, k, v);
+        } else {
+            break;
+        }
+    }
+    x = D_0036CF10[idx + 1].x;
+    func_0030C040(p, 3, x, D_0036CF10[idx + 2].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 0, x + 0x16, D_0036CF10[idx + 2].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 3, x, D_0036CF10[idx + 3].y, 0, 0x80, k, 0x14, 0x14);
+    func_0030C040(p, 1, x + 0x16, D_0036CF10[idx + 3].y, 0, 0x80, k, 0x14, 0x14);
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CAA70);
 
@@ -816,6 +1079,128 @@ void func_002CC990(void)
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CC9B0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CD120);
+/* the result line of func_002CD5D0 (batch 189): which of three conditions (f1 / f2 / f3) hold
+   for the two values a (new) and b (old) against the limit tables of the mode, then out =
+   message 0x20A followed by messages 0x20B / 0x20C / 0x20D of the held ones, one a line.
+   Mode 2 tests a against D_0038E570, not D_0038E550 (as the original does). The message
+   loaded into m before the format's ?: is what puts its lw ahead of the test */
+//@ func_002CD120 0x2cd120
+static u8 *func_002CD120(u8 a, u8 b, int mode, u8 *out)
+{
+    u8 buf[0x100];
+    int f1;
+    char *m;
+    int f2;
+    int f3;
+    int i;
+    int k;
+    f1 = 0;
+    f2 = 0;
+    f3 = 0;
+    switch (mode) {
+    case 0:
+        for (i = 0; i < 7; i++) {
+            if (b < D_0038E570[i]) {
+                if (a >= D_0038E570[i]) {
+                    f1 = 1;
+                }
+                break;
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (b < D_0038E590[i]) {
+                if (a >= D_0038E590[i]) {
+                    f2 = 1;
+                }
+                break;
+            }
+        }
+        if (!f2) {
+            for (i = 0; i < 4; i++) {
+                for (k = 0; k < 2; k++) {
+                    if (b < D_0038E5A0[i][k]) {
+                        if (a < D_0038E5A0[i][k]) {
+                            break;
+                        }
+                        f2 = 1;
+                    }
+                }
+                if (f2 == 1) {
+                    break;
+                }
+            }
+        }
+    break;
+    case 1:
+        for (i = 0; i < 11; i++) {
+            if (b < D_0038E538[i]) {
+                if (a >= D_0038E538[i]) {
+                    f1 = 1;
+                }
+                break;
+            }
+        }
+        for (i = 0; i < 7; i++) {
+            if (b < D_0038E548[i]) {
+                if (a >= D_0038E548[i]) {
+                    f2 = 1;
+                }
+                break;
+            }
+        }
+    break;
+    case 2:
+        for (i = 0; i < 7; i++) {
+            if (b < D_0038E550[i]) {
+                if (a >= D_0038E570[i]) {
+                    f1 = 1;
+                }
+                break;
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            if (b < D_0038E558[i]) {
+                if (a >= D_0038E558[i]) {
+                    f2 = 1;
+                }
+                break;
+            }
+        }
+        for (i = 0; i < 4; i++) {
+            if (b < D_0038E560[i]) {
+                if (a >= D_0038E560[i]) {
+                    f2 = 1;
+                }
+                break;
+            }
+        }
+        for (i = 0; i < 2; i++) {
+            if (b < D_0038E568[i] && a >= D_0038E568[i]) {
+                f3 = 1;
+                break;
+            }
+        }
+    break;
+    }
+    for (i = 0; i < 0x100; i++) {
+        buf[i] = 0;
+    }
+    if (f1) {
+        m = D_00388EC0[0x20B];
+        func_00120820(out, (f2 || f3) ? D_0038E978 : D_0038E980, buf, m);
+        func_00120C98(buf, out);
+    }
+    if (f2) {
+        m = D_00388EC0[0x20C];
+        func_00120820(out, f3 ? D_0038E978 : D_0038E980, buf, m);
+        func_00120C98(buf, out);
+    }
+    if (f3) {
+        func_00120820(out, D_0038E980, buf, D_00388EC0[0x20D]);
+        func_00120C98(buf, out);
+    }
+    func_00120820(out, D_0038E980, D_00388EC0[0x20A], buf);
+    return out;
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002C2160", func_002CD5D0);

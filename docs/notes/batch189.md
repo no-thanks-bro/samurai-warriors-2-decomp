@@ -36,7 +36,41 @@
 
 ## Step 2: the large functions
 
-(in progress)
+Each one as a `tools/gen_variants.py` template (in a git-ignored scratch folder), after a twin
+search in `src/` (none of these four had a twin; ScenePreBattle.c's PB_SPRITE gave the
+signature of func_002D2660 / func_002D2AC0, tu_002ED2E0.c the one of func_003126C0).
+
+| function | size | runs | result |
+|---|---|---|---|
+| func_002C7B50 | 0x370 | 8 + pragma sweep | parked 97.3% (two if-join padding nops) |
+| func_002C3610 | 0x480 | 5 | MATCH |
+| func_002C2FA0 | 0x420 | 2 | MATCH |
+| func_002CD120 | 0x4B0 | 2 | MATCH |
+| func_002CA5A0 | 0x4D0 | 2 | MATCH |
+
+- **func_002C7B50** (the item page): taken first as the queue said; parked at 97.3% in
+  `nonmatching/tu_002C2160/func_002C7B50.c` (its header lists every spelling tried). The only
+  difference is `sel = (i == row) && (g == 3)`: the original's value form (xor / sltiu / beqz /
+  xori / sltiu) comes out only as `sel = i == row; if (sel) sel = g == 3;`, and MWCC pads that
+  if's join label (+ the next label). The pragma sweep (232 versions) moves nothing.
+- **func_002C3610** (one item record: frame, name, count, icon, the eight slots): the u64 local
+  that is passed on is loaded with `ld` only when the callee's parameter is `u64` (func_00313350 /
+  func_00313740 / the unit's func_002C33C0 / 0x2C35D0 changed to `u64 pk`); `id` as an int local
+  used in one arm only (the other arm reads `it->id` again: no re-mask); the second slot loop
+  counts with its own `u8 j`. Now static (only the asm func_002C7B50 calls it).
+- **func_002C2FA0** (the result pages' background, FPU): `x = 0.1f * e; x = 512.0f - (x -
+  512.0f * (int)(x / 512.0f));` gives the original's div / trunc / adda / msub; `u64 h` declared
+  after `t[6]` and `i` gets s3 (two of six orders match). e converted signed (`int e`), while
+  StatePostBattle.c's prototype says `u32 e` - left as it is (its caller matches).
+- **func_002CD120** (the result line: three conditions from limit tables, then sprintf of
+  messages 0x20A-0x20D with "%s%s\n" / "%s%s"): a switch of three cases; `if (a >= T[i]) f = 1;
+  break;` (the exit block outside the loop re-reads T[i] by index, as the original does); the
+  message loaded into a local before the `?:` of the format puts its lw first. Mode 2 compares a
+  with D_0038E570, not D_0038E550 - the original does. Now static (only the asm func_002CD5D0).
+- **func_002CA5A0** (the counters of a result page, tu_002BBF00.c's caller): first try 95.7%,
+  then the declaration order alone: `u8 v` first, yo1 before xo1, yo2 before xo2 (registers fp /
+  s6 and the stack slots of the spilled v / xo2 / yo2). func_0030C040 takes nine ints (t3 and the
+  stack word both 0x14).
 
 ## For the next review
 
