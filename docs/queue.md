@@ -276,7 +276,7 @@ Notes → `docs/notes/batch204.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 204 "<what>" staging/tu_001FEBA0.c`
 (add `staging/nonmatching/tu_001FEBA0` if the group has parked files).
 
-### [ ] 206 | harness-only | the new unit tu_00260250 from scratch (staging)
+### [x] 206 | harness-only | the new unit tu_00260250 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
