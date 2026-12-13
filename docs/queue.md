@@ -37,7 +37,7 @@ Next free batch number: **209** (real build; 210 is written below, then **211**)
 
 ## Real-build lane
 
-### [ ] 201 | real build | large functions left in the units of batches 185–199 (needs no staging file)
+### [x] 201 | real build | large functions left in the units of batches 185–199 (needs no staging file)
 
 The harness lane writes `staging/tu_00314CC0.c`, `staging/tu_00313FD0.c` (202) and
 `staging/tu_001FEBA0.c` (204) while you work, later `staging/tu_00260250.c` (206),

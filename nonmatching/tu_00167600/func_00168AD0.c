@@ -26,15 +26,9 @@
  */
 //@ func_00168AD0 0x168AD0
 //== fnu_s8_plain_u8_minmax_ix_plain_mask_nvar_nvar_u8_0123_u8
-/* a weapon slot of a character (Chara + 0x290, four of 0x70 = T167Wpn) with its used bit */
-typedef struct {
-    u8 pad00[0x48];
-    u8 f48;             /* 0x48 weapon kind */
-    u8 pad49[3];
-    s8 b4C_0 : 1;       /* 0x4C used */
-    u8 pad4D[0x70 - 0x4D];
-} T167Slot;
-typedef struct { u8 pad000[0x290]; T167Slot w[4]; } T167ChW;   /* Chara's weapon slots */
+/* a weapon slot of a character (Chara + 0x290, four of 0x70): the unit's T167Wpn, and the
+   unit's T167ChW view of the slots (both in src/tu_00167600.c since batch 201) */
+typedef T167Wpn T167Slot;
 typedef struct { u8 pad00[0x2F]; u8 f2F; } T167M1E8;
 typedef struct { u8 pad000[0x1E8]; T167M1E8 *f1E8; } T167Mi;
 

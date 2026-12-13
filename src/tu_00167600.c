@@ -10,8 +10,9 @@
    func_0016ABA0 immune, func_0016A740 / func_0016A910 / func_0016AA40 the body tests) and the
    pick-up rolls (func_001693F0, func_0016A1A0, func_0016A420), and a hit's outcome
    (func_00169C30). 28 of 30 in C (batch 185: the three parked ones and the seven smaller VU0 /
-   FPU ones; batch 187: func_00169C30); left in asm: func_00167AD0 (0x1000) and func_00168AD0
-   (0x7E0, parked 84.8%, nonmatching/tu_00167600/). */
+   FPU ones; batch 187: func_00169C30); left in asm: func_00167AD0 (0x1000, parked 71.3% in
+   batch 201 - its types and prototypes are in the head) and func_00168AD0 (0x7E0, parked
+   84.8%), both in nonmatching/tu_00167600/. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, Atk, QVec */
@@ -58,22 +59,69 @@ typedef struct {
     T167Part *f208;     /* 0x208 */
 } T167Mdl;
 
-/* the effect slot of func_00167930 / func_001679C0 (its trail at 0x28) */
+/* the effect slot of func_00167930 / func_001679C0 (its trail at 0x28; Chara + 0x450, ten of
+   0x30 - func_00167AD0) */
 typedef struct {
-    u8 pad00[0x28];
+    QVec f00;           /* 0x00 the point (part D_00363010[k] of the model) */
+    QVec f10;           /* 0x10 the previous frame's */
+    u8 pad20[4];
+    s8 b24_0 : 1;       /* 0x24 on */
+    u8 pad25[3];
     T167Trail *f28;     /* 0x28 */
+    u8 pad2C[4];
 } T167Fx;
 
-/* a weapon (Weapon.c, 0x70): the blade records at 0x50 and 0x58 */
+/* a weapon (Weapon.c Wp, 0x70): the blade records at 0x50 and 0x58; Chara + 0x290, four */
 typedef struct {
-    u8 pad00[0x48];
+    u8 pad00[0x44];
+    void *f44;          /* 0x44 model instance (Wp.mdl) */
     u8 f48;             /* 0x48 weapon kind */
-    u8 pad49[7];
+    u8 f49;             /* 0x49 the bone of the holder it hangs on */
+    u8 pad4A[2];
+    s8 b4C_0 : 1;       /* 0x4C set up */
+    s8 b4C_1 : 1;       /*      lit (the blades' b60_1) */
+    s8 b4C_2 : 1;       /*      f44 is a ModelInst2 */
+    s8 b4C_3 : 1;       /*      two blades (r50[1]) */
+    s8 b4C_4 : 1;       /*      no blades */
+    s8 b4C_5 : 1;
+    s8 b4C_6 : 1;
+    s8 b4C_7 : 1;
+    s8 b4D_0 : 1;       /* 0x4D trail */
+    u8 pad4E[2];
     T167Rec *r50[2];    /* 0x50 */
     T167Rec *r58[2];    /* 0x58 */
-    u8 pad60[8];
+    void *f60;          /* 0x60 animation of f44 */
+    f32 f64;            /* 0x64 its time */
     f32 f68;            /* 0x68 */
+    u8 pad6C[4];
 } T167Wpn;
+
+/* Chara's weapon slots and effect slots (func_00167AD0, a view: Chara has a pad there) */
+typedef struct {
+    u8 pad000[0x290];
+    T167Wpn w[4];       /* 0x290 */
+    T167Fx fx[10];      /* 0x450 */
+} T167ChW;
+#define T167W(o) (((T167ChW *)(o))->w)
+#define T167FX(o) (((T167ChW *)(o))->fx)
+
+/* the model instance of a character (model.h ModelInst2, 0x220) as func_00167AD0 sets it */
+typedef struct {
+    u8 pad000[0x1A0];
+    QVec m1A0[4];       /* 0x1A0 */
+    u8 pad1E0[0x1C];
+    int f1FC;           /* 0x1FC the holder's model instance */
+    u8 pad200;
+    u8 f201;            /* 0x201 its bone */
+    u8 pad202[0xA];
+    s8 b20C_0 : 1;      /* 0x20C */
+    s8 b20C_1 : 1;
+    s8 b20C_2 : 1;
+    s8 b20C_3 : 1;
+    s8 b20C_4 : 1;
+    u8 pad20D[7];
+    f32 f214;           /* 0x214 */
+} T167Inst;
 
 /* k in a .. a + n - 1 */
 #define T167_IN(k, a, n) ((u32)((k) - (a)) < (n))
@@ -152,6 +200,11 @@ static inline int t167_on(u8 x) {
 
 extern u8 D_0037A30F[];     /* .rodata of another unit (ItemModel.c's declaration) */
 
+/* c holds someone (grab link) and its grab slot is set */
+static inline int t167_held(Chara *c) {
+    return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
+}
+
 /* |x| through the EE abs.s (tu_00151020.c / MotionManager.c fabsf_ee) */
 static inline f32 t167_fabs(f32 x) {
     f32 r;
@@ -161,7 +214,7 @@ static inline f32 t167_fabs(f32 x) {
 
 /* ---- functions of other units ---- */
 
-void func_0016E910(T167Rec *r, Chara *o);       /* Weapon.c */
+void func_0016E910(T167Rec *r, int side);       /* tu_0016E910 (asm): side = Chara.f14E, for func_00211110 */
 void func_002111B0(T167Trail *t);               /* tu_00210B60 */
 void func_00211A80(QVec *a, QVec *b, u8 k, int n);  /* tu_00211A80 */
 T167Trail *func_00211090(void);
@@ -195,19 +248,35 @@ void func_0016BD30(Chara *o, int pad, int a, int b, int c);         /* tu_0016BB
 int func_001D37B0(Chara *o, Chara *p, T167Mot *m, QVec *d, QVec *pos, int f, int g, int h, int i, int j); /* (asm) */
 int func_00154380(Chara *o, Chara *p, T167Mot *m, QVec *pos, QVec *d, s16 k, int r); /* tu_00151020 (asm) */
 Chara *func_0016B030(Chara *o);
+/* func_00167AD0's callees */
+void func_0014D760(void *p, int flag);                              /* tu_00147B30.c (T147Inst2 *) */
+void func_0014D780(void *p);                                        /* tu_00147B30.c */
+void func_0014DA90(void *p);                                        /* tu_00147B30.c */
+void func_0014DD70(void *p, void *a, f32 t);                        /* tu_00147B30.c (T147Anm *) */
+void func_0014E750(void *p);                                        /* tu_00147B30.c */
+void func_0016DCC0(T167Wpn *w, void *m, int b, int upd, int upd2, f32 p, f32 q);   /* Weapon.c (Wp *) */
+void func_0016F120(T167Wpn *w, int on, void *a, void *b, int c);    /* tu_0016E9E0 (asm) */
+void func_0016F540(T167Wpn *w, int on, void *a, void *b);           /* tu_0016E9E0 (asm) */
+int func_00211A50(void);                                            /* tu_00210B60 (asm) */
+extern int D_00363010[12];  /* .data of this unit (asm): the model part of each effect slot */
+
+/* this unit, defined below */
+void *func_00169350(Chara *o, u8 k);
+static int func_0016B040(Chara *o, f32 *f);
+static f32 func_0016B100(Chara *o);
 
 
 /* ---- functions ---- */
 
 /* the trail of blade r: start it (on, none yet), or let it run out / free it */
 //@ func_00167600 0x167600
-static void func_00167600(Chara *o, T167Rec *r, int on, f32 f)
+static void func_00167600(int side, T167Rec *r, int on, f32 f)
 {
     T167Trail *t = r->f68;
     u8 live;    /* a u8 flag: the compare as a value (slt), not a branch (blez) */
 
     if (on && t == NULL) {
-        func_0016E910(r, o);
+        func_0016E910(r, side);
         r->b60_2 = 0;
     } else if (!on) {
         if (t != NULL) {
@@ -230,7 +299,7 @@ static void func_00167600(Chara *o, T167Rec *r, int on, f32 f)
    numbering"); with the w->r50[1] test written without p the last loop's counter and blade
    swap (94.2%) */
 //@ func_001676C0 0x1676C0
-static int func_001676C0(Chara *o, T167Wpn *w, int on, int on2, f32 f, int follow, u16 mask)
+static int func_001676C0(int side, T167Wpn *w, int on, int on2, f32 f, int follow, u16 mask)
 {
     int r = 0;
     u32 i;
@@ -239,7 +308,7 @@ static int func_001676C0(Chara *o, T167Wpn *w, int on, int on2, f32 f, int follo
     if ((u32)(w->f48 - 0x6C) <= 3 || (u32)(w->f48 - 0x3C) <= 3) {
         p = w->r58[1];
         if (p != NULL && p->b60_0) {
-            func_00167600(o, p, on, f);
+            func_00167600(side, p, on, f);
             r = 1;
         }
     } else {
@@ -248,14 +317,14 @@ static int func_001676C0(Chara *o, T167Wpn *w, int on, int on2, f32 f, int follo
             for (i = 0; i < 2; i++) {
                 p = w->r50[i];
                 if (p != NULL && p->b60_0) {
-                    func_00167600(o, p, on && (mask & (1 << i)), f);
+                    func_00167600(side, p, on && (mask & (1 << i)), f);
                     r = 1;
                 }
             }
         } else {
             p = w->r50[0];
             if (p != NULL && p->b60_0) {
-                func_00167600(o, p, on && on2, f);
+                func_00167600(side, p, on && on2, f);
                 r = 1;
                 if (follow && p->f68 != NULL) {
                     func_0016DAE0(p, w->f68);
@@ -266,7 +335,7 @@ static int func_001676C0(Chara *o, T167Wpn *w, int on, int on2, f32 f, int follo
             for (i = 0; i < 2; i++) {
                 p = w->r58[i];
                 if (p != NULL && p->b60_0) {
-                    func_00167600(o, p, on && on2, f);
+                    func_00167600(side, p, on && on2, f);
                     r = 1;
                     if (follow && p->f68 != NULL) {
                         func_0016DAE0(p, w->f68);
@@ -948,11 +1017,6 @@ static inline int t167_boss(Chara *o) {
         return 1;
     }
     return 0;
-}
-
-/* c holds someone (grab link) and its grab slot is set */
-static inline int t167_held(Chara *c) {
-    return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
 }
 
 /* is o immune to p's hit m (k = the hit's group)? Follows o's link 0x28C (recursively) */
