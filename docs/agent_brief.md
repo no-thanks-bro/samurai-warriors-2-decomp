@@ -125,6 +125,19 @@ them into the guide.
   67 matched three large functions in 9 runs this way. Small functions: use it as soon as
   the first compile misses in more than one place. Harness agents may run the tool (not
   edit it).
+- **An order residual gets a `//%%perm` sweep before anything else** (batch 207: three
+  of the four forms that closed func_001BE520 and func_00201470 were orders). When what
+  is left is the order of a block of independent stores, or two registers swapped, put
+  those statements / declarations into a `//%%perm` part and run it once (120 versions
+  ~10 s, 1260 versions ~2 min with `-j 8`); leave out orders that break a
+  load-before-store dependency.
+- **Two cheap checks before parking a register / load-order miss** (batch 203): (1) the
+  function reads an unsized extern table (`extern T X[];`) after stores — declare it
+  sized (func_0031A050: 69.9% → MATCH); (2) after a merge or a promotion, run
+  `tools/check_parked.sh` and look at the unit's parked scores — earlier functions of
+  the same file becoming C can match a parked one with no code change (func_0031AA60).
+  A `MATCH*` or "inconsistent:" on a parked function is worth one look at its symbols
+  (batch 208: a wrong pad helper was hidden behind it).
 - A local vector copied from a `.data` template with one `lq/sq` plus element copies is
   the 3-member union idiom of batch 68 (guide §6; details `docs/notes/batch68.md`) — no
   longer "park on sight". The 4 × 4 matrix shape is solved too (batch 108: a union

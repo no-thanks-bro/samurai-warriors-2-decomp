@@ -105,14 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 56.844% of game code in matching C (1,259,168 / 2,215,120 bytes; 3507 / 4974 functions), 120 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 207 (2026-12-13).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the first checkpoint of the
-sitting 201–208 (2026-12-13, after batch 201: sha1 OK, 55.120%, 3458 functions, all
-118 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint after batch 207
+(2026-12-13: sha1 OK, 56.844%, 3507 functions, all 120 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build (all pass `tools/verify.sh staging/<Unit>.c`):
-`staging/tu_00313FD0.c` (10 of 10) and `staging/tu_00314CC0.c` (8 of 8) with two fix
-files for tu_00315390 — item 203; `staging/tu_001FEBA0.c` (9 of 16) and
-`staging/tu_00260250.c` (11 of 16) — item 205; five fix files of study 208 — item 207.
+Waiting outside the build: nothing — every staging file of this sitting is promoted
+and study 208's five fix files are applied (`staging/` holds nothing that is tracked;
+there is no `staging/fixes/`).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -143,53 +141,59 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Sitting 201–208 in progress (2026-12-13; the user: "continue, but only do 2
-checkpoints or rounds. In total it should be something like 8 batches. After that I
-want you to stop and wrap up. I'll continue in a new chat later."). Batches 201,
-202, 204, 206, 208 are done; 203 → 205 → 207 (real build, one after the other,
-written out in `docs/queue.md`) are left, then the checkpoint, the full handoff and
-the stop. If a new chat finds this text: launch the first of them that is not
-ticked.** The block below is the state before this sitting.
-
-**Stopped (2026-12-13) after batches 193–200 and the checkpoint after batch 200 — the
+**Stopped (2026-12-13) after batches 201–208 and the checkpoint after batch 207 — the
 main session stopped by itself, as the user had asked for this sitting. No agent is
 running; the tree is clean, committed and pushed. Resume here when the user says
 "continue" (in a new chat, possibly on another account).**
 The user's words at the start of that chat (2026-12-13): "continue, but only do 2
 checkpoints or rounds. In total it should be something like 8 batches. After that I
 want you to stop and wrap up. I'll continue in a new chat later." Eight batches ran
-(real build 193, 195, 197, 199; harness 194, 196, 198, 200) with a checkpoint and a
-report when 193 / 194 / 196 / 198 had reported and the final one after 199. A power
-loss cut batch 195 off after its fourth commit; the user said "I lost power. Please
-continue. I'm not sure if we were finished or not. If we were finished just tell me
-if not just continue until you finish." — the agent was resumed to close its notes,
-then 197 and 199 ran. No usage cut-off happened.
+(real build 201, 203, 205, 207; harness 202, 204, 206, 208) with a checkpoint and a
+report when 202 / 204 / 206 / 208 had reported (own verify right after 201) and the
+final one after 207. No usage cut-off and no crash happened; Docker Desktop was down
+at the start and was started by the main session (playbook §1 step 3).
 The standing checkpoint interval is 4 batches. How many rounds the next sitting gets
 is the user's call (run the loop as usual until they say stop, or for the number of
 rounds or batches they name — then stop by yourself after the last one, with the
 full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–200 and kept it; nothing was said about option B.
+The user tried it over batches 60–208 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 201** (real build, needs no staging
-  file: func_00167AD0 and the large functions of tu_001BF8E0, tu_00329680,
-  tu_002C2160, tu_001652F0 and tu_001B5390), **batch 202** (harness: the 8
-  functions of the rows tu_00314CC0 / tu_00315070 as tu_00315390's front, and the
-  row tu_00313FD0, from scratch) and **batch 204** (harness: the new unit
-  tu_001FEBA0, 16 functions, from scratch) together, each with the four-line launch
-  message of playbook §2. 206 (harness: tu_00260250 from scratch) and 208 (harness:
-  a second reread study — a reload the original keeps where MWCC forwards the
-  value) need nothing and start as harness slots come free; the first checkpoint's
-  own verify runs as soon as 201 has reported; 203 (the rows tu_00314CC0 /
-  tu_00315070 join tu_00315390's unit, promote tu_00313FD0) needs 201 and 202; then
-  the **checkpoint** report (every 4 batches — the user's number); 205 (promote
-  tu_001FEBA0 and tu_00260250) needs 203, 204 and 206; 207 (fix files of study 208,
-  large functions) needs 205 and 208. Items 201–208 are written out in
-  `docs/queue.md`, and a spare harness item 210 (Bullet.c, tu_001C3350,
-  tu_0016B6D0 from scratch). Next free batch number: 209 (then 211).
+  (clean tree, Docker up), then launch **batch 209** (real build, needs no staging
+  file: tu_00260250's func_00261DB0 / func_00267350, two cheap checks over parked
+  files, large functions of tu_001B5390 / tu_00329680 / tu_002C2160), **batch 210**
+  (harness: Bullet.c, tu_001C3350, tu_0016B6D0 from scratch) and **batch 212**
+  (harness: the rows 0x310490–0x313FD0, 27 functions, as the front of tu_00313FD0's
+  file) together, each with the four-line launch message of playbook §2. 214
+  (harness: tu_001AD1A0 / tu_001AD7E0 / tu_001ADFD0 and tu_00268030 from scratch)
+  and 216 (harness: a study of single instructions one slot off) need nothing and
+  start as harness slots come free; the first checkpoint's own verify runs as soon
+  as 209 has reported; 211 (promote batch 210's units) needs 209 and 210; then the
+  **checkpoint** report (every 4 batches — the user's number); 213 (the rows
+  0x310490–0x313FD0 join tu_00313FD0's unit) needs 211 and 212; 215 (promote batch
+  214's units, study 216's fix files) needs 213, 214 and 216. Items 209–216 are
+  written out in `docs/queue.md`. Next free batch number: 217.
 - Nothing is half-done.
+- Decisions of the sitting of 2026-12-13, batches 201–208 (do not re-decide): the
+  four file-map rows tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390 are one
+  source file, the unit **tu_00313FD0** (0x313FD0–0x31D9C0; in the build since
+  batch 203, sha1 OK with the merge alone; `src/tu_00315390.c` no longer exists),
+  and the rows 0x310490–0x313FD0 before it are very probably the same file — item
+  213 merges them once item 212 has written them, the sha1 gate is the judge;
+  tu_001FEBA0 and tu_00260250 (in the build since batch 205) are the file map's
+  text rows as they stand, each a unit of its own (tu_001FEBA0 is not
+  tu_00204B00.c's front, tu_00260250 is not tu_0025CDA0's rest, tu_00268030 stays
+  its own row); tu_00260250 gives no `.rodata` from C; the `.bss` split
+  StgTexture.c / tu_001FEBA0 is 0x583100 and the `.bss` row 0x5BE0E0–0x5BE120 is
+  tu_00260250's; tu_001BF8E0's `.rodata` from C is 0x377DD0–0x377DF0 (batch 201);
+  func_00203E20's `#pragma opt_rebuildconditionals off` is accepted like the
+  earlier sweep pragmas; func_001BB4A0 has its plain spelling now (`W.flag`, no
+  volatile view), while func_001F8580 matches with a `volatile T *p` parameter
+  (accepted, noted in its comment; no plain spelling found); `struct Atk` in
+  types.h has `u16 f12`; the table externs D_00379F10 / D_003985F0 are `const` in
+  tu_00313FD0.c.
 - Decisions of the sitting of 2026-12-13, batches 193–200 (do not re-decide):
   tu_002C2160's `.rodata` range is 0x38E860–0x38E900 (batch 193, sha1 OK);
   tu_00327170, tu_0016B1C0, tu_001652F0 (in the build since batch 195),
@@ -1386,6 +1390,30 @@ Reference for writing queue items (details that are not in the queue's short bac
     54.550%; queue written for the next sitting (201–208, spare 210); playbook; full
     handoff. The sitting: 51.727% → 54.550% (+88 functions, 113 → 118 C units) in 8
     batches.
+
+  - Batch 201 (real build, 2026-12-13): tu_001BF8E0 0x1C1F90, 0x1C0930 (its jump
+    table from C), tu_00329680 0x330AD0, 0x32C910, 0x32D360 matched; 0x167AD0 parked
+    71.3%, 0x1C2770 99.1%, 0x2C69E0 98.7%. 55.120%, 3458 functions.
+  - Batch 202 (harness): staging/tu_00314CC0.c 8 of 8 and staging/tu_00313FD0.c 10 of
+    10; boundary — the four rows 0x313FD0–0x31D9C0 are one file, probably from
+    tu_0030BFF0; fix file func_003183B0, func_0031A050 at 81.0%.
+  - Batch 204 (harness): staging/tu_001FEBA0.c 9 of 16 (two parked).
+  - Batch 206 (harness): staging/tu_00260250.c 11 of 16 (one parked).
+  - Batch 208 (study, reloads): four parked functions MATCH as fix files
+    (0x3271F0, 0x1F8580, 0x1B6660, 0x332030) and func_001BB4A0's plain spelling;
+    two rules for guide §6.
+  - Batch 203 (real build): the four rows merged into the unit tu_00313FD0 (51
+    functions), 18 staging functions promoted, 0x3183B0, 0x31A050, 0x31AA60
+    matched. 55.603%, 3479 functions.
+  - Batch 205 (real build): tu_001FEBA0 and tu_00260250 promoted; 0x1FEBA0,
+    0x202440 matched; 0x267350 parked 80.2%, 0x202CA0 58.1%. 56.448%, 3501
+    functions, 120 C units.
+  - Batch 207 (real build): study 208's five fix files applied; 0x1BE520, 0x201470
+    matched; 0x2CBBD0 parked 94.9%, 0x1B70C0 92.5% → 94.1%. 56.844%, 3507 functions.
+  - Checkpoint after batch 207 + stop (2026-12-13): own `tools/verify.sh` PASS at
+    56.844%; queue written for the next sitting (209–216); playbook; agent brief
+    (perm sweeps first, two cheap checks); full handoff. The sitting: 54.550% →
+    56.844% (+54 functions, 118 → 120 C units) in 8 batches.
 
 ## Lessons learned
 
@@ -2722,6 +2750,30 @@ Reference for writing queue items (details that are not in the queue's short bac
   real-build batch had reported, before the next one was launched (the build
   directory is free only then); an "as budget allows" entry that three items in
   a row did not reach goes to the top of the next item.
+
+- Batches 201–208 (2026-12-13): (1) A merge of file-map rows into one unit can
+  match a parked function with no code change (func_0031AA60: MWCC's file-level
+  state — an earlier function of the same file with the same double constant) —
+  look at the unit's parked scores after every merge or promotion. (2) An unsized
+  extern table read after stores loads in another order than a sized one
+  (func_0031A050: `T315Rank [16]` gave MATCH, `[]` 69.9%). (3) Study 208: a u8 /
+  u16 stored into a member of a bigger object is never forwarded to a later read
+  (a fresh `lbu` / `lhu` = the byte is a member of its unit's block); a store
+  through a pointer stays above a later load of a member of the same symbol, and
+  a load is lifted above a store to another member. (4) `//%%perm` sweeps of a
+  block of independent stores or of the declarations closed two large functions
+  in batch 207 — the agent brief now says to run one before hand-written forms.
+  (5) The place of float parameters in a prototype changes the scheduling of the
+  argument set-up (func_001AFF60). (6) A caller can depend on a callee being
+  static C in the same file: the original keeps a value in t6 across calls to
+  func_00261DB0, so func_00267350 cannot match while that callee is asm. (7)
+  `const` on a table extern changes the code around it (batch 202, a new face of
+  the batch 138 rule). (8) A `MATCH*` on a parked function hid a wrong callee
+  (func_003271F0's pad helper). (9) How the sitting ran: three agents at the
+  start, the harness lane finished its four batches while the first real-build
+  batch still ran (86 minutes — it took all eight large functions of its cap);
+  the next sitting's promotion and harness items were written while the
+  real-build lane ran alone, so the stop needed one script.
 
 ## How to build / verify
 

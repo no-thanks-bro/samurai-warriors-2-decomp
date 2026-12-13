@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–200
-(thirty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–208
+(thirty-five checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -288,6 +288,13 @@ The scripts do what the main session used to do by hand:
   2.1M agent tokens (120k–364k per batch, 28–61 minutes each; the study cost 120k
   and gave six functions, the four real-build batches 305k–364k each for the
   promotions plus 6–8 large functions). No usage cut-off; one power loss.
+  Batches 201–208 (two rounds in one chat, 2026-12-13 — the same words again):
+  +0.570% at the first checkpoint (one real-build batch in) and +1.724% after it
+  (54.550% → 56.844%, +54 functions, 118 → 120 units, nothing waiting in staging)
+  for about 1.8M agent tokens (104k–338k per batch, 25–86 minutes each; the study
+  cost 338k and gave five functions, a merge of four rows plus 18 promoted
+  functions 236k). Fewer functions than the sittings before, more bytes each:
+  what is left in the open units is large. No cut-off.
 - **A sitting of 12 batches** (153–164) ran as six harness and six real-build batches:
   the harness items finish in half the time, so three of the second round's items
   (159, 160, 162) were written and launched before the first checkpoint; the
@@ -351,6 +358,18 @@ The scripts do what the main session used to do by hand:
   the top of the next item. Running `tools/funcasm.py` while the own verify runs
   fails for some units (`asm/` is being rewritten) — take the lists before or
   after.
+- **And again (201–208)**: launch order 201 + 202 + 204 → 206 (when 204 reported)
+  → 208 (when 202 reported) → the first checkpoint's report when four batches
+  (all harness) had reported → the own verify when 201 reported (86 minutes in)
+  → 203 → 205 → 207. A harness report that widens a merge (202: four rows, not
+  three) means rewriting the promotion item at once — step by step, with the
+  fallbacks in order (the wide merge, the narrow one, the old rows) — and it
+  built at the first try. The next sitting's six promotion / harness items were
+  written while 203 ran alone (function lists from `tools/funcasm.py --unit`,
+  which worked while the real-build agent was not configuring); the real-build
+  opener (209) and the backlog bullet went in with the final script, when the
+  last batch's "What remains" was known. Docker Desktop is down after a reboot:
+  check it before the first launch, not after an agent fails.
 - **When the harness lane finishes its interval early** (both harness items reported
   while the first real-build item still runs): do not wait for the checkpoint — write
   the next from-scratch item at once (a `--only docs/queue.md` commit), launch it,
@@ -679,6 +698,14 @@ When the user says stop, wrap up, or that the usage limit is near:
   until you finish." and the agent was resumed. After 199 the checkpoint and the
   full handoff were done and 201 / 202 / 204 were not started. Light-Fable mode
   (option A) stays; option B was not asked for.
+- 2026-12-13, a second new chat: the same words ("continue, but only do 2
+  checkpoints or rounds. In total it should be something like 8 batches. After that
+  I want you to stop and wrap up. I'll continue in a new chat later."). Batches
+  201–208 ran (real build 201, 203, 205, 207; harness 202, 204, 206, 208) with a
+  checkpoint and a report when four batches had reported and the final one after
+  207. No cut-off happened. After 207 the checkpoint and the full handoff were
+  done and 209 / 210 / 212 were not started. Light-Fable mode (option A) stays;
+  option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
