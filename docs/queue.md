@@ -171,7 +171,7 @@ you applied) — commit after every two or three matched functions.
 
 ## Harness-only lane
 
-### [ ] 202 | harness-only | the rows before tu_00315390: tu_00314CC0 + tu_00315070 (its front) and tu_00313FD0 (staging)
+### [x] 202 | harness-only | the rows before tu_00315390: tu_00314CC0 + tu_00315070 (its front) and tu_00313FD0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
