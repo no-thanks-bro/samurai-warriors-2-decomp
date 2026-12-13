@@ -130,6 +130,20 @@ Needs: 195, 194 and 198 ticked.
    0x1C0380 0x500 FPU, 0x1C1470 0x570; tu_00315390 0x31AA60 0x5E0, 0x319710 0x630.
    The rest (0x6C0 and up) is for a later item.
 
+Decision (main session, after batch 194's report): tu_00315390 is promoted as the
+file map's row 0x315390–0x31D9C0 as it stands — the C object owns no data, so no
+data row changes now (leave the `.data` / `.rodata` rows alone, also the two
+tu_0030BFF0 tables and D_00398320 / D_00398330 in tu_00300360's `.rodata` row: map
+notes for the backlog, not for this item). 24 of 33 are C in the staging file
+(func_00317F30 and func_00318DB0 are done — leave them out of step 2). The rows
+tu_00314CC0 / tu_00315070 before it are very likely the same source file (one
+pooled "%d" at 0x398668): do **not** merge them in this item; a later from-scratch
+item takes their 8 functions and makes the merge with the sha1 gate.
+`func_0031DC50` (types.h `u8 alpha`, this unit passes an unmasked `int`): first
+try `int alpha` in types.h and run `tools/harness_all.py` + `tools/check_parked.sh`;
+if no unit and no parked score gets worse, that is the declaration and the rename
+around the include goes away; otherwise keep the staging file's local form.
+
 Commit: `tools/commit_batch.sh build 197 "<what>" staging/tu_00315390.c staging/tu_001BF8E0.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
 
