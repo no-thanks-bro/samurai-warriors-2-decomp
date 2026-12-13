@@ -145,15 +145,15 @@ void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);
 
 /* ---- this unit, defined later or still asm ---- */
 
-void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int f, int id, int b0,
+static void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int f, int id, int b0,
                    int b1);
 void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f);
 void func_003183B0(int x, int y, int z, int a, int k, int t);
 void func_0031AA60(int a, int x, int y, int z, int alpha, int k);
-void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s);
+static void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s);
 void func_0031B3D0(int x, int y, int z, int a, int b, int k, int id, u8 lv, int f, f32 s);
 void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);
-void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k);
+static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k);
 void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcItem *it, int m,
                    int hide);
 
@@ -161,7 +161,7 @@ void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcIte
 
 /* pack image k + 0x2B (the level / rank plates) at x, y */
 //@ func_00315390 0x315390
-void func_00315390(CpBuf *b, int x, int y, int w, int h, int c, u8 k)
+static void func_00315390(CpBuf *b, int x, int y, int w, int h, int c, u8 k)
 {
     func_001B1890(b, k + 0x2B, x, y, 0, w, h, 0x80, c, 0);
 }
@@ -173,9 +173,9 @@ void func_003153E0(CpBuf *b, int x, int y, int w, int h, u8 a, int k)
     func_001B1890(b, 0x26, x, y, 0, w, h, a, k, 0);
 }
 
-/* func_00315430: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00315430);
 
-/* func_00315AF0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00315AF0);
 
 /* a character's item-kind page (ScenePreBattle.c): the window, three bars, four headings, then
    4 columns x 10 rows of level plates for the kind bytes of chara ch (count in bits 0..6, dimmed
@@ -273,7 +273,7 @@ void func_003165C0(CpBuf *pk, void **tb, int x, int y, int w, int h, int k, GcIt
 /* pack image k + 0x11 at x, y; for k < 10 also the level lv as two digits (images 0x1C..),
    coloured by its range */
 //@ func_00316880 0x316880
-void func_00316880(CpBuf *b, int x, int y, int z, int w, int h, u8 a, int c, int k, u8 lv)
+static void func_00316880(CpBuf *b, int x, int y, int z, int w, int h, u8 a, int c, int k, u8 lv)
 {
     f32 pos[4];
     int i;
@@ -412,7 +412,7 @@ void func_00317150(CpBuf *b, void *tim, int x, int y, int k, int w, int h, int a
    coloured inlay), the mark of the player's own record (b0), the name in two glyph rows and the
    kind plate */
 //@ func_003171F0 0x3171F0
-void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int k, int id, int b0,
+static void func_003171F0(CpBuf *b, int x, int y, int z, int w, int h, int a, int k, int id, int b0,
                    int b1)
 {
     u8 lv;
@@ -455,7 +455,7 @@ void func_00317440(CpBuf *b, void *tim, int x, int y, int k, int id, int mine)
     func_00313070(tim, x + 0x96, y + 0x20, 0, 0x3C, 0x44, k, 0x80);
 }
 
-/* func_00317500: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00317500);
 
 /* a record of the item list (ScenePreBattle.c's func_002DA3F0, tu_002ED2E0.c): the window
    (b1: the cursor's; a level 4+ record gets the coloured inlay and the text mode 3 / 0x16),
@@ -575,7 +575,7 @@ void func_00318330(T315List *l)
     }
 }
 
-/* func_003183B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_003183B0);
 
 /* the rank page t (0 / 1 / 2) and its title image */
 static inline u8 t315_rank(int t)
@@ -702,9 +702,9 @@ void func_00318DB0(int x, int y, int k, u8 a, u8 lv)
     func_0030C040(slot, 1, cx2, y + D_0036E060[t + 3].y, 0, a, k, 0x14, 0x14);
 }
 
-/* func_00319220: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00319220);
 
-/* func_00319710: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_00319710);
 
 /* a four-vertex quad x, y, w x h at depth z: colour c, alpha a on the top row, b on the
    bottom row. The two x words as locals: written in place (CSE'd by MWCC) the `or` of x and
@@ -732,7 +732,7 @@ void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b)
     func_001057D0(p, 0);
 }
 
-/* func_0031A050: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031A050);
 
 /* message j of the game's message table; the u32 index keeps the original's `sll` per use
    (an int index is scaled once and m + 1 folds into the %lo) */
@@ -770,7 +770,7 @@ void func_0031A8D0(int x, int y, int a, int k, int i, int t)
     D_0047C0B0[0] = 5;
 }
 
-/* func_0031AA60: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031AA60);
 
 /* the round title panel: func_0031AA60 with the round number */
 //@ func_0031B040 0x31B040
@@ -804,7 +804,7 @@ void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int i
     func_0031B3D0(x + 0xC, y + 1, z, a, b, k + 1, id, lv, 1, w / 112.0f);
 }
 
-/* func_0031B3D0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00315390", func_0031B3D0);
 
 /* the special item plate: sprite 0x14 of the pack texture 0x3F67 (u 0x100..0x170, v 0xC0..0xD4)
    at x, y, size w x h, grey a, alpha b; then its text (func_0031D430) scaled to w / 112 */
@@ -830,7 +830,7 @@ void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n,
 /* the text of special plate n: sprite of the pack texture 0x3F64, texel corner D_00398820[n],
    0x47 x 0xF texels, drawn 72 x 16 scaled by s; grey a, alpha b */
 //@ func_0031D430 0x31D430
-void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s)
+static void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s)
 {
     u64 *p;
     int u;
@@ -852,7 +852,7 @@ void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s)
 /* sprite 0x17 of the pack texture 0x3F6A (u 0x70..0xE0, v 0xD8..0xEC) at x, y, size w x h,
    grey c, alpha a */
 //@ func_0031D750 0x31D750
-void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k)
+static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k)
 {
     u64 *p;
     p = func_001051D0();

@@ -5712,6 +5712,33 @@ docs/notes/batch196.md)**
   `pad_rep()` / `pad_trig()`, not `padn_rep(0)` (which keeps `addiu D_0043FA00` + `lbu 0x65`)
   (func_00328850, func_003271F0).
 
+**tu_00315390 (the item / character panels) promoted (batch 197; its idioms from batch 194,
+docs/notes/batch194.md)**
+- *Two stores of one value to two symbols that share a `%hi` swap invisibly*: in func_0031A8D0
+  `D_0047C0C0[0] = 16.0f; D_0047C0C4[0] = 16.0f;` and the reverse order both say MATCH (equal
+  words, only the two `%lo` relocations trade places). Check such pairs with `--diff` (the
+  relocation column); the sha1 gate catches it too.
+- *A sized `.sdata` extern changes the whole function*: `extern u8 D_0039C298[];` gives `lui /
+  addiu` for its address and another register allocation (func_003171F0 77.9%); `[4]` gives the
+  `addiu t1, gp, %gp_rel(...)` of the original. Per unit, as the original compiled it
+  (tu_002C2160.c and tu_002ED2E0.c match with `[]`).
+- *A caller that passes an int alpha unmasked to a callee types.h declares `u8`*
+  (func_0031DC50): the unit renames the types.h prototype around the include (`#define
+  func_0031DC50 t315_func_0031DC50_u8` before `types.h`, `#undef` + its own `int alpha`
+  prototype after the includes). `int alpha` in types.h itself breaks SceneCharaSel's
+  func_002AB6A0 (97.5%) and tu_002BBF00's func_002C1E50 (72.0%) - checked in batch 197.
+- *A u8 parameter with an `int` copy*: func_00317F30 masks `id` once at entry for the record
+  address, the level test and the name table, but passes the raw register to a `u8` callee and
+  re-masks after a join: `int n = id;` (declared after the template copy) for the int uses, `id`
+  itself for the u8 callee and for `t + id`.
+- *Spill slots follow declaration order* (func_00318DB0): four ints set in an if / else, all
+  spilled, had to be declared in the original's slot order (first declared = highest slot); a
+  reused local for two row y's left one in the wrong slot - two locals (`int cy2; int cy;`).
+- *The item-count flag inline*: `static inline int t315_on(u8 v) { if (v == 0) return 0;
+  return (v & 0x80) == 0; }` with `(t315_on(v) == 1) ? 0x80 : 0x4A` gives the materialised
+  `bnez; b; daddu v1, zero; andi 0x80; xor zero; sltiu 1` then `li 1; bne` (StatePreBattle.c's
+  spb_on); a plain `&&` folds into branches.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

@@ -123,7 +123,7 @@ Commit: `tools/commit_batch.sh build 195 "<what>" staging/tu_00327170.c staging/
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 197 | real build | promote tu_00315390 and tu_001BF8E0, then their large functions
+### [x] 197 | real build | promote tu_00315390 and tu_001BF8E0, then their large functions
 
 Needs: 195, 194 and 198 ticked.
 
