@@ -18,6 +18,11 @@ the four rows' asm, a const-table copy of `src/tu_00315390.c`, the variant files
   one pragma sweep) plus the checks. Final check against the live `include/` (no `-I`):
   10/10 and 8/8.
 - `tools/loop_guards.py --unit` for tu_00314CC0, tu_00315070, tu_00313FD0: 0 guarded loops each.
+- **Part 2 (fix files for tu_00315390, the queue's "if the budget is left")**: of the two
+  smallest asm functions, **func_003183B0 (0x7A0) MATCH** in 2 runs
+  (`staging/fixes/tu_00315390__func_003183B0.c`); **func_0031A050 (0x880) NOT A MATCH**, best
+  81.0% after 12 runs incl. the pragma sweep (`staging/fixes/tu_00315390__func_0031A050.c`, the
+  best attempt and what is left). See "Fix files" below.
 - What the code is: tu_00314CC0 draws a time (frames) as mm'ss"cc in the font (func_0030B420)
   with leading zeros; tu_00315070 holds the picture wrappers of the item panels (pack image by
   record id / item kind); tu_00313FD0 is the sprite version of the same: digit and symbol
@@ -57,7 +62,8 @@ the four rows' asm, a const-table copy of `src/tu_00315390.c`, the variant files
 
 ## Parked
 
-- None.
+- None in the staging files. tu_00315390's func_0031A050 stays asm in the unit; its best attempt
+  (81.0%, pragma sweep run) is the NOT A MATCH fix file `staging/fixes/tu_00315390__func_0031A050.c`.
 
 ## New idioms
 
@@ -93,6 +99,41 @@ the four rows' asm, a const-table copy of `src/tu_00315390.c`, the variant files
    (splat pads each with `.asciz ""`); MWCC gives such literals 4-aligned sections (guide §6,
    batch 164), so the C keeps `extern char D_00398650[]` etc.; "%d" is extern in
    tu_00315390.c already.
+
+## Fix files - tu_00315390 (part 2)
+
+| function | size | runs | result |
+|---|---|---|---|
+| func_003183B0 | 0x7A0 | 2 | **MATCH**: the rank page's title bar (two plates of texture 0x3F61 + a colour band of the page's kind, tu_002F9D10.c's func_002FDD20 has the same code inline). The one form that mattered: the second plate through `q = p[1];` (as tu_002F9D10.c writes it; `p[1][n]` reloads p[1] per word: 81.1%) |
+| func_0031A050 | 0x880 | 12 (incl. the sweep) | **NOT A MATCH**, best 81.0% (521 of 541 instructions); `#pragma opt_dead_assignments off` 86.7% |
+
+- func_003183B0: `tools/dk.sh python3 tools/mwcc_try.py src/tu_00315390.c --variants
+  staging/fixes/tu_00315390__func_003183B0.c` -> `fix MATCH 0 bad comp 486 100.0%`. Applied the
+  clean way to a scratch copy of the unit (t315_rank moved above it, T315Rgb / D_003986B0 with
+  the unit's types and data): `mwcc_try.py <copy> --data` -> 29/29 match. The fix file says how
+  to apply it (move t315_rank up; the harness copy is named t315_rankb).
+- func_0031A050 (the rank page's frame: eight sprites over the page's (y, h) records, then
+  func_00319D40's colour bands): what moved it, in order - the table indexed `n + i` with
+  `int n = t * 4;` (two shifts, `sll 2` then `sll 3`: 8-byte (y, h) records, four per page -
+  **the unit's T315Rank (one 32-byte record per page) is the wrong shape**), an inline sprite
+  helper taking (xa, ya, xb, h) with `h + ya` (30% -> 79.5%), p[0] made before a creation loop
+  from 1, the short plates as a loop from 0 (`slti 2`), the bands as an if-chain with `t == 0 ||
+  t == 1` (the original's `sltiu 2`; a switch gives a beq chain) -> 81.0%. Left: the original
+  takes each table word by its own symbol (D_0036DFE4 + n * 8, spilled with sq / lq), which
+  needs the table *declared* as (y, h) rows; with such a declaration (harness test under a
+  renamed extern) the length is exactly 541 instructions but the record's h is read late (69.9%):
+  MWCC substitutes the inline's single-use parameter at its use, the original reads it right
+  after the record's y. The next try is written in the fix file (h used twice / a
+  two-definition local, with the declared rows), and what a real fix changes in the unit
+  (T315Rank -> rows; func_0031A8D0's `.f10` / `.f18` -> rows t * 4 + 2 / + 3).
+- `tools/dk.sh python3 tools/mwcc_try.py src/tu_00315390.c --variants
+  staging/fixes/tu_00315390__func_0031A050.c` -> `best diff 138 bad comp 521 81.0%`.
+- Idiom (func_0031A050): *an index scaled twice is a named local* - `sll s0, t, 2` early and
+  `sll s0, s0, 3` later is `int n = t * 4;` indexing an 8-byte record array (`D[n + i]`); the
+  index written in place (`D[t * 4 + i]`) or a 2-D array view gives one `sll 5`.
+- Idiom (func_0031A050): *`sltiu at, t, 2` before `bne t, 2` / `bne t, 3`* is an if-chain
+  `if (t == 0 || t == 1) ... else if (t == 2) ... else if (t == 3)`; a switch with `case 0:
+  case 1:` gives MWCC's beq chain.
 
 ## Promotion list - staging/tu_00314CC0.c
 
@@ -227,7 +268,8 @@ Either way, for this file's part:
 ## What remains
 
 - In these rows: nothing (18 of 18 C).
-- tu_00315390: see the fix-file section below (if any) and its notes (batch 197 / 199).
+- tu_00315390: asm left func_00315430 (parked 80.9%), func_0031A050 (fix file, 81.0%),
+  func_0031AA60 (parked), func_0031B3D0 (0x1DA0); func_003183B0 has a MATCH fix file to apply.
 - Next candidates in the same file: tu_00312BE0 (8 functions, 0x350-0x470 the large ones, 2
   VU0) and tu_003126C0 / tu_00312030 (2 + 2 functions) - all GS packet code like these rows.
 
@@ -241,3 +283,6 @@ Either way, for this file's part:
   same table non-const (`T2EDDef`) - separate unit, no conflict.
 - The `const` filler effect (idiom 1) is a new face of the batch 138 rule; worth one line in
   guide §6 at the promotion.
+- Apply `staging/fixes/tu_00315390__func_003183B0.c` (MATCH) with the promotion of item 203 or
+  on its own; func_0031A050's fix file is a best attempt only (81.0%), with the next try and the
+  T315Rank change it will need written in it.
