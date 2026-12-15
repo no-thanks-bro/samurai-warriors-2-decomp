@@ -185,7 +185,21 @@ Needs: 221, 222 and 224 ticked. The sitting's last batch.
    apply each to its `src/` unit (`tools/apply_variant.py`, guide §2), one build
    per unit; the parked file of each function that now matches is removed; a fix
    that does not hold in the real build stays parked with one line in its header.
-3. As budget allows: the large functions batch 222 left, then what items 217 /
+   **Decision (main session, after batch 224's report):** four fix files wait in
+   `staging/fixes/` (tu_001B5390 func_001B70C0, tu_001F2180 func_001F51C0,
+   tu_003498E0 func_0034A040, tu_00250FD0 func_00252270 — each header says how
+   to apply it; `docs/notes/batch224.md` "For the next review": tu_003498E0's
+   fix brings T349Mat, the externs D_003996F0 / D_00399700 and T34A_MAX0 into
+   the unit). Copy the study's three idioms into guide §6 "Register numbering"
+   and drop the brief's §5 line "a loop counter against a compiler-made pointer
+   IV — those are open". Write func_00348540's parked header to 94.3% with the
+   form the notes give (`for (e = p, i = 0; …)`).
+3. Leads from study 224, one or two runs each, before the large functions: the
+   reused-counter form (one counter for two loops, idiom 2) on the parked
+   "loop counter against its pointer IV" functions tu_00167600 func_00168AD0
+   (84.8%) and tu_001E2F60 func_001E44D0 (88.0%); the first-definition order
+   (idiom 1) on tu_003498E0 func_00349C10 (97.4%).
+4. As budget allows: the large functions batch 222 left, then what items 217 /
    219 / 221 left.
 
 Notes → `docs/notes/batch223.md`.
