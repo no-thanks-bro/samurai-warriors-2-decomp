@@ -324,7 +324,7 @@ Shared declarations go to `include/`:
 | `include/tu_001AABA0.h` | (batch 184, new; tu_001AABA0.c, font.c and tu_002F9D10.c include it) the fourteen button-icon draws `void func_001AADB0 ... func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h)` (font.c dropped its block of 14, tu_002F9D10.c its func_001AB080). **`u32 w, h`**: font.c's func_001463B0 passes int members and loads them first only with u32 parameters (an `int` header gave 46.5%, a u32 FontCtx breaks three other font.c functions); the two one-body draws copy them into `int` locals for their signed division (same code). The twelve fillers are static in the unit |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 | `include/tu_002C2160.h` | (batch 189, new; tu_002C2160.c, StatePostBattle.c and tu_0023C8C0.c include it) the post-battle page functions with one shared type: `func_002C2810(struct CpBuf *pk, int page, int c, int k)` (StatePostBattle.c had `u8 c`: the same code), `func_002C9D70(void)`, `func_002CC990(void)`. StatePostBattle.c keeps its own declarations of the page functions that take its work-block records (`SpoC` / `SpoD` / `SpoE` / `SpoGet`, the unit's `T2C2C` ... views). func_0031B090 (asm) stays local per caller (u8 / int `lv` differ: one declaration broke ScenePreBattle.c and tu_002ED2E0.c) |
-| `include/tu_00310490.h` | (batch 213, new; tu_00310490.c, StatePostBattle.c, StatePreBattle.c, StateShop.c include it) `typedef struct T310Pl T310Pl` (a player's item list, 0x9A; the layout stays in tu_00310490.c) and **`void func_00311E40(T310Pl *p, int ch)`** (the three callers had local copies with their own byte views SpoPl / SpbPl / ShopPl; they cast `(T310Pl *)&...` at the call - same code, every unit and parked score unchanged) |
+| `include/tu_0030BFF0.h` | (batch 213 as `tu_00310490.h`, renamed with its unit in batch 219; tu_0030BFF0.c, StatePostBattle.c, StatePreBattle.c, StateShop.c include it) `typedef struct T310Pl T310Pl` (a player's item list, 0x9A; the layout stays in tu_00310490.c) and **`void func_00311E40(T310Pl *p, int ch)`** (the three callers had local copies with their own byte views SpoPl / SpbPl / ShopPl; they cast `(T310Pl *)&...` at the call - same code, every unit and parked score unchanged) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6074,6 +6074,31 @@ front of the old ones: 76 of 78 C, sha1 OK at the first build.
 - *A shared declaration for callers with their own views of one record*: an incomplete
   `typedef struct T310Pl T310Pl;` in the owner's header and `(T310Pl *)&W.pl[0]` at the
   callers' calls (func_00311E40; the tu_00197AB0.h pattern) - no code change in any unit.
+
+**tu_0030BFF0: the rows 0x30BFF0-0x310490 join tu_00310490's unit (batch 219; idioms from batch
+218, docs/notes/batch218.md, batch219.md)** - the same two steps as batch 213 (the merge alone:
+`units.csv` row renamed and widened, the file map's ten `.text` rows joined, `git mv` of the C
+file, the header `include/tu_00310490.h` -> `tu_0030BFF0.h` and the parked directory; sha1 OK, the
+same progress), then batch 218's 31 staging functions over their `INCLUDE_ASM` lines: 107 of 109
+C, sha1 OK at the first build.
+- *A run of GS sprites through a `static inline` helper* (tbf_sl / tbf_slc / tbf_g4, one copy in
+  the unit): written out, the last slice's position word had its `or` operands swapped (99.6%, no
+  spelling of the expression fixed it); the stores of one slice in an inline with `PX(w + x)` /
+  `PY(h + y)` in its body matched all six frame functions and the nine-slice ones at once. Give the
+  helper what the stores compute (a quad's edges x0, y0, x1, y1, not x, y, w, h: 99.3% -> MATCH),
+  and read a colour through a pointer in the helper's body when the original reloads it per slice.
+- *Scale a parameter in place*: `h = SY(h);` keeps the value in the parameter's s-register; a new
+  local rotates the parameters' registers (80.9% -> 99.6%).
+- *A sweep pragma accepted*: func_0030C330 matches only with `#pragma opt_dead_assignments off`
+  (push / pop around it, said in its comment; plain C 99.2%, only two `or`s reversed).
+- *A K&R definition keeps calls without a prototype legal*: func_0030D170 is defined
+  `void func_0030D170(x, y, z, w, h, a, k) int x, ...;` above two callers that pass seven and
+  eight arguments - the old `void func_0030D170();` declaration could go.
+- *`.data` and `.sdata` from C beside asm data of the same rows*: the units.csv columns
+  0x36E160-0x36E1A0 (a table of eight function pointers and one of eight `char *` to labels of
+  another unit's `.rodata`, defined in address order) and 0x39C290-0x39C298 (`u8 D_0039C290[4] =
+  {...}` at the head, then func_003126C0's initialiser template): the rest of the `.data` row
+  stays asm (func_0031B3D0 / 0x315430 are asm). sha1 OK at the first build.
 
 **tu_001AD1A0 (three map rows as one unit) and tu_00268030 promoted, study 216's fix files
 applied to tu_002C2160 (batch 215; idioms from batches 214 / 216, docs/notes/batch214.md,
