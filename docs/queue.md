@@ -307,7 +307,7 @@ Notes → `docs/notes/batch222.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 222 "<what>" staging/tu_0034D1E0.c`
 (add `staging/nonmatching/tu_0034D1E0` if the group has parked files).
 
-### [ ] 224 | harness-only | study: `//%%perm` sweeps over parked functions whose only miss is the s-register numbering
+### [x] 224 | harness-only | study: `//%%perm` sweeps over parked functions whose only miss is the s-register numbering
 
 Needs nothing. A study as `docs/agent_brief.md` describes: scratch in
 `scratch_perm/`, about 30 harness runs, **copy the member files to the scratch
