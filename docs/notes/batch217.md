@@ -15,6 +15,11 @@
   func_0018C890). 8 MATCH at the first compile, two fixes in one more run.
 - **tu_002179F0: complete, 5 / 5** (4 functions, 0x270 bytes; the unit had only
   func_00217B20). 3 MATCH at the first compile, func_00217AE0's copy is `vu0CopyVector` (run 2).
+- **tu_0017BFE0: complete, 14 / 14** (13 functions, 0x300 bytes: the BGM front end; the unit
+  had only func_0017C2E0). 12 MATCH at the first compile, 2 more in 2 runs. **Header change**:
+  `include/tu_0017BFE0.h` `int func_0017C0E0(int fade)` (was `void`; the definition returns the
+  id that played, its callers SceneChapterTitle.c / StatePreBattle.c ignore it - same code).
+  `tools/harness_all.py` 124 units bad 0, `tools/check_parked.sh` 195 OK, 0 broken.
 
 ## Per-function table
 
@@ -31,6 +36,12 @@
 | tu_002179F0 | func_00217AE0 | 0x40 | 2 | `vu0CopyVector(&o->a, v)` (a struct copy has no `nop` and uses v1) |
 | tu_002179F0 | func_00217B70 | 0xF0 | 1 | the camera's screen offset: `o->a.y + (2048.0f - 0.25f * func_00100FA0())` (`adda.s zero, 2048; msub.s`) |
 | tu_002179F0 | func_00217C60 | 0x60 | 1 | `SPR(u32 *, 0x158) = func_002179F0(SPR(u32 *, 0x158));` between the two halves of a func_001051D0 packet |
+| tu_0017BFE0 | 0x17BFE0 / 0x17C000 / 0x17C0C0 / 0x17C0D0 / 0x17C150 / 0x17C250 / 0x17C260 / 0x17C2C0 | 0x10-0x20 | 1 | one-liners (`return f() != 0;`, byte getters / setters) |
+| tu_0017BFE0 | func_0017C020 | 0x40 | 1 | the materialised `\|\|`: `int r = func_0017C000() != 0; if (!r) r = func_0017BFE0() != 0; return r;` |
+| tu_0017BFE0 | func_0017C060 | 0x60 | 1 | nested if / else-if |
+| tu_0017BFE0 | func_0017C0E0 | 0x70 | 2 | `int r = D_0039C4D4;` (a `u8` local adds three `andi`), `if (!a \|\| b) { if (r != 0x28) r = 0x28; } else stop(fade);` |
+| tu_0017BFE0 | func_0017C170 | 0xE0 | 2 | the call's plain arguments as locals assigned before the ternary argument: `lsn = D_0043F460.lsn[0]; loop = -(D_00377190[id] == 1); func_001156E0(lsn, buf ? table[id].sector : 0, loop);` (written inline, MWCC evaluates the ternary first) |
+| tu_0017BFE0 | func_0017C270 | 0x50 | 1 | `func_00115810(vol * 0x1F72 / 15, a1)` (u8 vol) |
 
 ## Skipped (with reasons)
 
@@ -40,6 +51,11 @@
 
 - **`== 0` against `!`** (func_0018C640): `return (x & m) == 0;` is `xor v0, v0, zero; sltiu
   v0, v0, 1`; `return !(x & m);` is `sltu v0, zero, v0; xori v0, v0, 1`.
+- **A ternary argument is evaluated before the plain ones** (func_0017C170): in `f(a, c ? x :
+  0, b)` MWCC issues the branch first and loads `a` / `b` after the join. The original loaded
+  `a` and `b` first: plain locals assigned in statements before the call (`lsn = ...; loop =
+  ...; f(lsn, c ? x : 0, loop);`) keep them there - they are not folded into the call. (A
+  volatile read, an inline for the ternary, an if / else local all stayed at 67.9%.)
 
 ## What remains per unit
 

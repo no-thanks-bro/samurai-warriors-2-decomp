@@ -7,7 +7,7 @@
 int func_0017C020(void);       /* (SceneChapterTitle.c) */
 void func_0017C060(void);
 void func_0017C0C0(void);
-void func_0017C0E0(int);       /* (SceneChapterTitle.c) */
+int func_0017C0E0(int fade);  /* (SceneChapterTitle.c) returns the BGM id that played (batch 217: was void) */
 void func_0017C150(void);
 void func_0017C170(int);
 int func_0017C250(void);             /* current BGM id [I] (StateConfig.c) */
