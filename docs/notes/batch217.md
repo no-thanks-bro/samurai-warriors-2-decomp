@@ -24,9 +24,11 @@
   the weapon blade trail points (func_0016F120, func_0016F330, func_0016F540) and the blade
   glow quads (func_0016E9E0, func_0016F0D0). func_0016ED30 (0x3A0, the textured twin of
   func_0016E9E0) parked at best 88.9% after 8 runs (loop-body stores, register allocation).
-- **StgTexture: 7 of the 10 untried functions MATCH** (0x1270 bytes: func_001FB080 0x210,
-  func_001FB290 0x230, func_001FB880 0x2D0, func_001FBB50 0x2C0, func_001FBE10 0x260,
-  func_001FC170 0x290, func_001FE170 0x1C0). The unit's header said 0x1FB080 / 0x1FE170 had "a
+- **StgTexture: all 10 untried functions MATCH** (0x1A90 bytes; the unit is complete but for
+  the parked func_001FCB90). Part 5: func_001FB080 0x210, func_001FB290 0x230, func_001FB880
+  0x2D0, func_001FBB50 0x2C0, func_001FBE10 0x260, func_001FC170 0x290, func_001FE170 0x1C0
+  (0x1270 bytes); part 6: func_001FB4C0 0x3C0, func_001FCFA0 0x300, func_001FE660 0x350
+  (0x820 bytes). The unit's header said 0x1FB080 / 0x1FE170 had "a
   VU0 block with C inside" (class D, batch 10) - wrong: both are vu0.h helpers back to back
   (vu0TransMatrix + vu0MulMatrix; vu0MinMaxVector + a box-grow block, new local helper
   `st_BoxAddPoint`). **Header change**: `include/types.h` Rec2081F0 gets `u16 f2` at 0x2 (was
@@ -63,6 +65,9 @@
 | StgTexture | func_001FB080 | 0x210 | 2 | the quad's bounding box (`vu0MinMaxVector` + two `st_BoxAddPoint`) as the SecHit segment at SPR 0x720, then its four edges; loop bound `i <= 3` (`slti at`; `i < 4` gives `slti v0`) |
 | StgTexture | func_001FB290 | 0x230 | 2 | the 5000-unit map cell of p or one of its 4 neighbours (func_00190890), the cell rectangle grown by r (`vu0GrowBoxXZ`), `return b[1].x > p->x && b[1].z > p->z && p->x > b[0].x && p->z > b[0].z;` (`>` is `c.le.s; bc1t`, `<` would be `c.lt.s; bc1f`), `(int)c[0]` before the float multiply (the bare u8 goes through the unsigned conversion) |
 | StgTexture | func_001FBE10 | 0x260 | 7 | the segment walked in steps of 1250 (`n = (int)(0.0008f * len) + 1`, `vu0InterVector`); `vu0CopyVector` for the lq/sq copies; the loop's subtraction as `{ void *d = (void *)0x700006E0; void *t4 = h->f4; void *t0 = h->f0; vu0SubVector(d, t4, t0); }` (with the call written directly d / f4 / f0 got a0 / v1 / a1, the original a1 / a0 / v1) |
+| StgTexture | func_001FCFA0 | 0x300 | 2 | an object's two shape boxes into the SPR 0x1D4 box array (turned by `vu0Micro70` + `vu0MulMatrix(&m, &m, &r)` for the flagged case); locals declared `StVec *v; u16 *e; u32 i;` (perm 201 of 6: the others swap s0 / s1 / s2); `extern const u8 D_0037BB08[];` next to its INCLUDE_RODATA, read as `((const f32 *)D_0037BB08)[i]`; StBox / func_00196DB0 moved up above it |
+| StgTexture | func_001FE660 | 0x350 | 3 | a new stage object: matrix (`vu0Micro70` + `vu0TransMatrix`), `vu0CopyMatrix` into the slot (or a cleared stack Obj70), fields, then the cell loops (`x <= o->f6E`, the `/ 10` grid); `int k` with `if ((u8)k != 0) p.y += func_00193780((u8)k);` (a `u8 k` tests s4 directly, a bare `(u8)k` test masks twice); declarations `r1, z, x, r2` (perm 0231) |
+| StgTexture | func_001FB4C0 | 0x3C0 | 3 | the ray test (T161Ray, here `StRay` 0x40): the short-ray case as the if arm and the walk as the else arm (an early `return` gives a second epilogue); `{ void *a4 = o->f4; void *a0 = o->f0; vu0InterVector(&q, a4, a0, t); }` for the original's load order |
 | StgTexture | func_001FC170 / func_001FBB50 / func_001FB880 | 0x290 / 0x2C0 / 0x2D0 | 1 / 2 / 1 | the same walk with an early `return 1` for a short segment and `return i == n;`; func_001FBB50's step factor is 0x3A83126E (`0.00099999993f`; `0.001f` rounds to ...6F) |
 
 ## Skipped (with reasons)
@@ -97,11 +102,19 @@
   v1; the call written directly (or with only the two loads in locals) gave other registers.
 - **A float `>` compare is `c.le.s a, b; bc1t`** (and `<` is `c.lt.s; bc1f`): to get the
   original's `c.le.s` with the branch on true, write `>` (func_001FB290), not `!(a <= b)`.
+- **The harness does not see an INCLUDE_RODATA type clash** (func_001FCFA0): `extern const f32
+  D_0037BB08[2];` matched 50/50 in `mwcc_try.py` but the real build stopped (mwccgap turns the
+  INCLUDE_RODATA line into `const unsigned char D_0037BB08[8]`, "identifier redeclared"); the
+  guide's rule (§ INCLUDE_RODATA for a table the C reads: `extern const u8 X[]` + a cast) holds -
+  run `tools/dk.sh ninja` once before the commit when a C function starts reading such a label.
 
 ## What remains per unit
 
 - tu_0018C480, tu_002179F0, tu_0017BFE0: complete.
 - tu_0016E9E0: func_0016ED30 parked (above), nothing untried.
-- StgTexture: func_001FB4C0 (0x3C0), func_001FCFA0 (0x300), func_001FE660 (0x350) - see below.
+- StgTexture: complete except the parked func_001FCB90 (batch 6).
+- Not reached (budget): Field (0x18F590 0x310, 0x18FF00 0x320, 0x18E700 0x370; no note gives a
+  reason to skip them), effect (6), sc_ctrl (16), SceneTitle (4), MotionManager (1), and the
+  step-3 templates.
 
 ## For the next review

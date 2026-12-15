@@ -1,11 +1,11 @@
 /* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
    Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. Status: 39/51 MATCH with the harness defaults. VU0 functions use
+   tools/mwcc_try.py. Status: 50/51 MATCH with the harness defaults (batch 217). VU0 functions use
    include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 matched
    in batch 139 with an optimizer pragma;
-   batch 217: 0x1FB080, 0x1FB290, 0x1FB880, 0x1FBB50, 0x1FBE10, 0x1FC170, 0x1FE170 matched
-   (the "class D" note of batch 10 was wrong: two vu0.h blocks back to back);
-   0x1FB4C0, 0x1FCFA0, 0x1FE660 see docs/notes/batch217.md). Parked attempts in
+   batch 217: the other ten matched, 0x1FB080, 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50,
+   0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE170, 0x1FE660 - the "class D" note of batch 10 was
+   wrong: two vu0.h blocks back to back; docs/notes/batch217.md). Parked attempts in
    nonmatching/StgTexture/: func_001FCB90 (register colouring); func_001FDAA0 matched in
    batch 103.
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
@@ -272,7 +272,93 @@ int func_001FB290(StVec *p, f32 r) {
     return b[1].x > p->x && b[1].z > p->z && p->x > b[0].x && p->z > b[0].z;
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB4C0);
+/* the ray record (SecHit plus the hit point and normal; tu_00161xxx T161Ray), also at SPR 0x720 */
+typedef struct {
+    void *f0;           /* 0x00 from */
+    void *f4;           /* 0x04 to */
+    Chara *f8;          /* 0x08 */
+    f32 fC;             /* 0x0C */
+    f32 f10;            /* 0x10 */
+    f32 f14;            /* 0x14 */
+    union { int w; u8 b; } f18; /* 0x18 flags */
+    f32 f1C;            /* 0x1C */
+    StVec f20;          /* 0x20 hit point */
+    StVec f30;          /* 0x30 hit normal */
+} StRay;
+#define ST_RAY ((StRay *)0x70000720)
+
+//@ func_001FB4C0 0x1fb4c0
+void func_001FB4C0(StRay *o) {
+    StVec p;
+    StVec q;
+    int n;
+    int i;
+    f32 hit;
+    vu0SubVector((void *)0x700006E0, o->f4, o->f0);
+    SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+    vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+    SPR(u8, 0x708) = 0;
+    o->f18.w = 0;
+    o->f14 = 1.0f;
+    if (!(0.1f <= SPR(f32, 0x700))) {
+        SPR(u8, 0x709) = func_00342130((SecHit *)o);
+        if (SPR(u8, 0x709)) {
+            func_002166E0((SecHit *)o, 6);
+        }
+        if (!o->f18.b) {
+            o->f18.w |= 0x8000;
+        }
+    } else {
+        vu0CopyVector(&q, o->f0);
+        ST_RAY->f0 = &p;
+        ST_RAY->f4 = &q;
+        hit = 0.0f;
+        ST_RAY->f8 = o->f8;
+        ST_RAY->fC = o->fC;
+        ST_RAY->f10 = o->f10;
+        n = (int)(0.0008f * SPR(f32, 0x700)) + 1;
+        for (i = 0; i < n; i++) {
+            vu0CopyVector(&p, &q);
+            {
+                void *a4 = o->f4;
+                void *a0 = o->f0;
+                vu0InterVector(&q, a4, a0, (f32)(i + 1) / (f32)n);
+            }
+            ST_RAY->f18.w = 0;
+            ST_RAY->f14 = 1.0f;
+            {
+                void *d = (void *)0x700006E0;
+                void *t4 = ST_RAY->f4;
+                void *t0 = ST_RAY->f0;
+                vu0SubVector(d, t4, t0);
+            }
+            SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+            vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+            SPR(u8, 0x709) = func_00342130((SecHit *)ST_RAY);
+            if (SPR(u8, 0x709)) {
+                func_00341980((SecHit *)ST_RAY, 1);
+                func_002166E0((SecHit *)ST_RAY, 6);
+                if (ST_RAY->f18.w & 0x100) {
+                    hit = ST_RAY->f1C;
+                    ST_RAY->f18.w = 0;
+                    ST_RAY->f14 = 1.0f;
+                }
+                func_002166E0((SecHit *)ST_RAY, 1);
+                if (ST_RAY->f18.b) {
+                    break;
+                }
+            }
+        }
+        o->f18.w = ST_RAY->f18.w;
+        o->f14 = ST_RAY->f14;
+        vu0CopyVector(&o->f20, &ST_RAY->f20);
+        vu0CopyVector(&o->f30, &ST_RAY->f30);
+        if (hit != 0.0f) {
+            o->f18.w |= 0x100;
+            o->f1C = hit;
+        }
+    }
+}
 
 //@ func_001FB880 0x1fb880
 int func_001FB880(void *a, void *b) {
@@ -754,7 +840,54 @@ int func_001FCEE0(Chara *c) {
 
 /* .rodata 0x37BB08 float[2] {-1, 1} of the asm func_001FCFA0 (splat keeps it in its own file) */
 INCLUDE_RODATA("asm/nonmatchings/StgTexture", D_0037BB08);
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FCFA0);
+extern const u8 D_0037BB08[];  /* float[2] {-1, 1}; mwccgap makes it const unsigned char[8] (guide: INCLUDE_RODATA for a table the C reads) */
+
+typedef struct { StVec a, b; } StBox;
+extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
+//@ func_001FCFA0 0x1fcfa0
+void func_001FCFA0(Obj70 *o, int a) {
+    StMat m;
+    StMat r;
+    int id = o->f54;
+    Rec2081F0 *rec = func_002081F0(id);
+    StBox *b = (StBox *)(SPR(u8 *, 0x1D4) + o->f56 * 0x20);
+    u32 bits = o->f5C;
+    StVec *v;
+    u16 *e;
+    u32 i;
+    if (a) {
+        o->f65 |= 0x10;
+    } else if (func_002081B0(id, 2) == 2) {
+        o->f65 |= 0x10;
+    } else {
+        o->f65 &= ~0x10;
+    }
+    for (e = rec->e, i = 0; i < 2; i++, e = func_002082B0(e)) {
+        if (!(bits & (1 << i))) {
+            continue;
+        }
+        v = func_00210650(*e);
+        if (a) {
+            func_00208390(&m, e);
+            vu0Micro70(&r, (void *)0x70000000, 1.5707964f * ((const f32 *)D_0037BB08)[i]);
+            vu0MulMatrix(&m, &m, &r);
+            m.m[3][2] -= v[1].z - v[0].z;
+            vu0CopyVector(&b->a, &v[0]);
+            vu0CopyVector(&b->b, &v[1]);
+            b->b.x -= 25.0f;
+            b->a.x += 25.0f;
+            vu0ApplyMatrix(&b->a, &m, &b->a);
+            vu0ApplyMatrix(&b->b, &m, &b->b);
+            func_00196DB0(b, o, b);
+        } else {
+            func_00208390(&m, e);
+            vu0ApplyMatrix(&b->a, &m, &v[0]);
+            vu0ApplyMatrix(&b->b, &m, &v[1]);
+            func_00196DB0(b, o, b);
+        }
+        b++;
+    }
+}
 
 //@ func_001FD2A0 0x1fd2a0
 void func_001FD2A0(void) {
@@ -792,8 +925,6 @@ static void func_001FD330(Obj70 *o) {
     }
 }
 
-typedef struct { StVec a, b; } StBox;
-extern void func_00196DB0(StBox *d, Obj70 *o, void *s);
 //@ func_001FD490 0x1FD490
 static int func_001FD490(Obj70 *o, u16 *e, void *k, int f) {
     StMat m;
@@ -1224,7 +1355,70 @@ static void func_001FE520(Obj70 *o) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE660);
+u16 func_0024EF60(Obj70 *o);            /* tu_0024EDC0.c */
+int func_00196F80(void);                /* tu_00196E60.c */
+//@ func_001FE660 0x1fe660
+int func_001FE660(int id, QVec *v, f32 f, int k) {
+    u8 out[2];
+    Obj70 tmp;
+    StMat m;
+    StVec p;
+    Obj70 *o;
+    int r1;
+    int x;
+    int z;
+    int r2;
+    vu0CopyVector(&p, v);
+    if ((u8)k != 0) {
+        p.y += func_00193780((u8)k);
+    }
+    vu0Micro70(&m, (void *)0x70000000, f);
+    vu0TransMatrix(&m, &m, &p);
+    if (func_00197060()) {
+        o = &tmp;
+        func_00118BC0(o, 0x70);
+    } else {
+        o = &SPR(Obj70 *, 0x1D0)[func_00196F70()];
+    }
+    vu0CopyMatrix(o, &m);
+    o->f50 = f;
+    o->f54 = id;
+    o->f56 = 0xFFFF;
+    o->f5A = 0xFF;
+    o->f5B = 4;
+    o->f60 = k;
+    o->f62 = 8;
+    o->f6A = 0xFF;
+    o->f6B = 0x8F;
+    if (func_00197060()) {
+        o->f58 = 0xFFFF;
+    } else {
+        o->f58 = func_0024EF60(o);
+    }
+    r1 = func_001FDC90(o);
+    r2 = func_001FE170(o);
+    func_001FE330(o, out, r2);
+    if (r1) {
+        for (z = o->f6D; z <= o->f6F; z++) {
+            for (x = o->f6C; x <= o->f6E; x++) {
+                u8 d = func_001FDEB0(o, (u8)k, x, z, r2);
+                if (out[0] == x && out[1] == z) {
+                    func_001FDD60(o, (u8)k, x, z, d);
+                }
+            }
+        }
+        for (z = o->f6D / 10; z <= o->f6F / 10; z++) {
+            for (x = o->f6C / 10; x <= o->f6E / 10; x++) {
+                func_001FE070(o, x, z);
+            }
+        }
+    }
+    if (func_00197060()) {
+        return 0;
+    }
+    func_001FE520(o);
+    return func_00196F80();
+}
 
 //@ func_001FE9B0 0x1fe9b0
 void func_001FE9B0(void) {
