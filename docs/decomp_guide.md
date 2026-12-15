@@ -137,6 +137,10 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      each value got; without `-g` it groups identical functions and diffs the groups);
      `tools/dk.sh python3 tools/scan_regonly.py SCAN [0.8]` reads `tools/scan_parked.py` output and
      lists the parked functions whose diff is (nearly) all register names.
+   - (batch 217) `tools/dk.sh python3 tools/untried.py`: per C unit the `mwcc` functions still
+     `INCLUDE_ASM` with no `nonmatching/<unit>/<func>.c` (untried count, bytes, how many under
+     0x400 / 0x900) and the parked count / bytes; `--list [--max 0x400] [--unit U ...]` lists the
+     untried ones by size with the VU0 / FPU flags (`--parked`: the parked ones).
 
 ## 3. The loop for one function
 

@@ -36,7 +36,7 @@ Next free batch number: **225**.
 
 ## Real-build lane
 
-### [ ] 217 | real build | the untried small functions of the old open units (needs no staging file)
+### [x] 217 | real build | the untried small functions of the old open units (needs no staging file)
 
 The harness lane writes `staging/tu_0030BFF0.c` (218), `staging/tu_0027B5C0.c` /
 `staging/tu_00278E50.c` (220), later `staging/tu_0034D1E0.c` (222), and a study
