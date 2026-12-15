@@ -28,6 +28,8 @@ after 221 (needs 222 and 224). A from-scratch report always ends
 rounds or batches for the sitting, write it here at the start (8 batches = 217–224;
 12 batches = write two more pairs from the backlog as the harness reports come in,
 `docs/playbook.md` §3).
+**Sitting of 2026-12-15:** the user asked for 2 rounds, 8 batches in total
+(217–224), then stop and wrap up with the full handoff — launch nothing after 224.
 Next free batch number: **225**.
 
 ---
