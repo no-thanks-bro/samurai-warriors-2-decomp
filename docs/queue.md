@@ -105,8 +105,27 @@ Needs: 217 and 218 ticked.
    range can be C); `.bss` stays extern.
 3. After the merge run `tools/check_parked.sh` and look at the unit's parked
    scores (a merge can match a parked function with no code change, batch 203).
-4. As budget allows (three or four): the large functions batch 218 left, smallest
-   first, as templates with `//%%perm` parts.
+4. **Decision (main session, after batch 218's report):** the merge stands as
+   step 1 says (tu_0030B0B0 stays a row of its own). All 31 functions of the rows
+   match in `staging/tu_0030BFF0.c` (func_0030D340 too), so nothing is left to
+   write there. `src/tu_00310490.c`'s own declarations of func_0030C040
+   (`u32 w, h`) and func_0030C090 (returns `char *`) contradict the definitions
+   and go at the merge — the definitions decide; if a matched caller then
+   changes, find the spelling at the call site (a cast), do not bend the
+   definition. func_0030C330's `#pragma opt_dead_assignments off` is accepted
+   like the earlier sweep pragmas (note it in the function's comment). The
+   helpers tbf_sl / tbf_slc / tbf_g4 get one copy in the unit; one line for the
+   idiom in guide §6.
+5. As budget allows, in this order: (a) one shared declaration for the unit's
+   front functions other units declare locally (StatePostBattle.c func_00310490
+   / func_00310830, tu_002C2160.c func_003132F0 / 0x313350 / 0x313740,
+   tu_002F9D10.c func_00313BB0, ScenePreBattle.c / tu_002ED2E0.c func_0031B090)
+   — the playbook's rule: change the shared declaration, run
+   `tools/harness_all.py` + `tools/check_parked.sh`, keep it only if every unit
+   and parked score stays the same, else each unit keeps its local one; (b) the
+   unit's untried giant 0x31B3D0 0x1DA0 as a template with `//%%perm` parts (a
+   twin search in `src/` first, cap 5 runs); (c) what `docs/notes/batch217.md`
+   lists as left (`tools/untried.py --list`), three or four.
 
 Notes → `docs/notes/batch219.md`.
 Commit: `tools/commit_batch.sh build 219 "<what>" staging/tu_0030BFF0.c`
