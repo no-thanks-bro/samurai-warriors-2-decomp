@@ -13,6 +13,8 @@
   counted non-mwcc functions too).
 - **tu_0018C480: complete, 10 / 10** (9 functions, 0x4A0 bytes; the unit had only
   func_0018C890). 8 MATCH at the first compile, two fixes in one more run.
+- **tu_002179F0: complete, 5 / 5** (4 functions, 0x270 bytes; the unit had only
+  func_00217B20). 3 MATCH at the first compile, func_00217AE0's copy is `vu0CopyVector` (run 2).
 
 ## Per-function table
 
@@ -25,6 +27,10 @@
 | tu_0018C480 | func_0018C640 | 0x100 | 2 | Field.h's `fld_cell()` on a local `StageHdr *h = D_0039C4E8;` (the direct global gave the register colouring of the magic constant / h / mfhi in another order), and `(... & bit) == 0` (`xor; sltiu`; `!(...)` gives `sltu; xori`) |
 | tu_0018C480 | func_0018C7C0 | 0xD0 | 1 | the direction code as nested if / else-if returns |
 | tu_0018C480 | func_0018C8C0 | 0x70 | 1 | `if (dz < dx) return dx; dx = dz; return dx;` |
+| tu_002179F0 | func_002179F0 | 0xF0 | 1 | GS packet (DMA / DIRECT tags, TEST_1, a sprite) through `u32 *p` / `u64 *q` that hop over each other (`q = (u64 *)(p + 4); p = (u32 *)(q + 4); ...; return p + 12;` gives the original's chain of `addiu v0` for the return value) |
+| tu_002179F0 | func_00217AE0 | 0x40 | 2 | `vu0CopyVector(&o->a, v)` (a struct copy has no `nop` and uses v1) |
+| tu_002179F0 | func_00217B70 | 0xF0 | 1 | the camera's screen offset: `o->a.y + (2048.0f - 0.25f * func_00100FA0())` (`adda.s zero, 2048; msub.s`) |
+| tu_002179F0 | func_00217C60 | 0x60 | 1 | `SPR(u32 *, 0x158) = func_002179F0(SPR(u32 *, 0x158));` between the two halves of a func_001051D0 packet |
 
 ## Skipped (with reasons)
 
