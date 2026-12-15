@@ -178,7 +178,7 @@ Commit: `tools/commit_batch.sh build 223 "<what>" staging/tu_0034D1E0.c`
 
 ## Harness-only lane
 
-### [ ] 218 | harness-only | the front of tu_00310490's file: the rows 0x30BFF0–0x310490 (staging)
+### [x] 218 | harness-only | the front of tu_00310490's file: the rows 0x30BFF0–0x310490 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
