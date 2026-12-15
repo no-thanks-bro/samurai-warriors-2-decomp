@@ -134,6 +134,17 @@ Needs: 219 and 220 ticked.
    `nonmatching/`; idioms into guide §6; `tools/static_scan.py` /
    `tools/make_static.py` for each new unit; after a join `tools/check_parked.sh`
    for tu_0027C110's parked files.
+   **Decision (main session, after batch 220's report):** two units, no join with
+   tu_0027C110.c. (a) **tu_0027B5C0 = 0x27B5C0–0x27C110**: the one-function row
+   tu_0027C0C0 joins it (its function is the only user of D_0036C990, the table
+   of tu_0027B5C0's eight command handlers) — the row change alone first (sha1
+   OK, the same progress number), then the C; fall back to the file map's two
+   rows if the sha1 gate says no. `staging/nonmatching/tu_0027B5C0/func_0027BC30.c`
+   (92.0%, the record pointer in a3 instead of a2) moves to
+   `nonmatching/tu_0027B5C0/`. (b) **tu_00278E50 = 0x278E50–0x27B5C0** as the
+   file map has it, a unit of its own; its two jump tables come from C where
+   `tools/rodata_range.py` agrees; the giants 0x278FD0 / 0x27A620 stay asm.
+   tu_00278980 stays a row of its own (one call is not evidence enough).
 2. As budget allows (three or four): what items 217 / 219 left of their lists.
 
 Notes → `docs/notes/batch221.md`.
