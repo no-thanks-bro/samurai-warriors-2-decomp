@@ -3,10 +3,11 @@
    tools/mwcc_try.py. Status: 39/51 MATCH with the harness defaults. VU0 functions use
    include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 matched
    in batch 139 with an optimizer pragma;
-   0x1FB080 / 0x1FE170 have a VU0 block with C instructions inside = class D, parked on
-   sight; 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50, 0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE660 not
-   attempted yet). Parked attempts in nonmatching/StgTexture/: func_001FCB90 (register
-   colouring); func_001FDAA0 matched in batch 103.
+   batch 217: 0x1FB080, 0x1FB290, 0x1FB880, 0x1FBB50, 0x1FBE10, 0x1FC170, 0x1FE170 matched
+   (the "class D" note of batch 10 was wrong: two vu0.h blocks back to back);
+   0x1FB4C0, 0x1FCFA0, 0x1FE660 see docs/notes/batch217.md). Parked attempts in
+   nonmatching/StgTexture/: func_001FCB90 (register colouring); func_001FDAA0 matched in
+   batch 103.
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
    to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
    object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
@@ -107,7 +108,7 @@ extern u8 *D_0039C5F0;
 static void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
 int func_001FBB50(void *a, void *b, int c, float f);
 static void func_001FD330(Obj70 *o);
-int func_001FBE10(void *a, void *b);
+void func_001FBE10(void *a, void *b);
 void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
 static void func_001FD8E0(Obj70 *o, void *sel);
 static int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
@@ -177,18 +178,229 @@ int func_001FAEF0(SecHit *o, int a) {
     return SPR(int, 0x738) & 0x200;
 }
 
-/* class D (VU0 block with C inside), parked on sight - batch 10 */
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB080);
+/* box d (min @0, max @0x10) grown to take in point p */
+static inline void st_BoxAddPoint(void *d, void *p)
+{
+    __asm__ __volatile__(VU0_NR
+        "lqc2 $vf4, 0x0(%0)\n"
+        "lqc2 $vf5, 0x10(%0)\n"
+        "lqc2 $vf6, 0x0(%1)\n"
+        "vmini.xyzw $vf7, $vf4, $vf6\n"
+        "vmax.xyzw $vf8, $vf5, $vf6\n"
+        "sqc2 $vf7, 0x0(%0)\n"
+        "sqc2 $vf8, 0x10(%0)\n"
+        VU0_RE : : "r"(d), "r"(p) : "memory");
+}
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB290);
+/* an object's quad: two edges' end points */
+typedef struct {
+    u8 pad00[0x20];
+    StVec a[2];         /* 0x20 */
+    StVec b[2];         /* 0x40 */
+} StQuad;
+#define ST_HIT ((SecHit *)0x70000720)
+
+//@ func_001FB080 0x1fb080
+int func_001FB080(StQuad *o, Chara *c, int a) {
+    StVec b[2];
+    int i;
+    ST_HIT->f8 = c;
+    ST_HIT->fC = 0.0f;
+    ST_HIT->f10 = 0.0f;
+    ST_HIT->f18.w = 0;
+    ST_HIT->f14 = 1.0f;
+    vu0MinMaxVector(b, &o->b[0], &o->b[1]);
+    st_BoxAddPoint(b, &o->a[0]);
+    st_BoxAddPoint(b, &o->a[1]);
+    ST_HIT->f0 = &b[0];
+    ST_HIT->f4 = &b[1];
+    SPR(u8, 0x708) = 0;
+    SPR(u8, 0x709) = func_00342130(ST_HIT);
+    SPR(int, 0x70C) = a;
+    if (SPR(u8, 0x709)) {
+        for (i = 0; i <= 3; i++) {
+            ST_HIT->f0 = &o->b[i >> 1];
+            ST_HIT->f4 = &o->a[i & 1];
+            vu0SubVector((void *)0x700006E0, ST_HIT->f4, ST_HIT->f0);
+            SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+            if (0.1f <= SPR(f32, 0x700)) {
+                vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+                func_002166E0(ST_HIT, 3);
+                if (SPR(int, 0x738) & 0x200) {
+                    break;
+                }
+            }
+        }
+    }
+    return SPR(int, 0x738) & 0x200;
+}
+
+int func_00190890(u8 *c, int k);                            /* tu_00190890 (asm) */
+//@ func_001FB290 0x1fb290
+int func_001FB290(StVec *p, f32 r) {
+    u8 c[2];
+    f32 xz[2];
+    StVec b[2];
+    
+    xz[0] = p->x;
+    xz[1] = p->z;
+    c[0] = (int)xz[0] / 5000;
+    c[1] = (int)xz[1] / 5000;
+    if (!func_00190890(c, 2)) {
+        c[0]++;
+        if (!func_00190890(c, 2)) {
+            c[0]--;
+            c[1]++;
+            if (!func_00190890(c, 2)) {
+                c[0]--;
+                c[1]--;
+                if (!func_00190890(c, 2)) {
+                    c[0]++;
+                    c[1]--;
+                    if (!func_00190890(c, 2)) {
+                        return 0;
+                    }
+                }
+            }
+        }
+    }
+    b[0].x = 5000.0f * (int)c[0];
+    b[0].z = 5000.0f * (int)c[1];
+    b[1].x = 5000.0f + b[0].x;
+    b[1].z = 5000.0f + b[0].z;
+    vu0GrowBoxXZ(b, b, r);
+    return b[1].x > p->x && b[1].z > p->z && p->x > b[0].x && p->z > b[0].z;
+}
 
 INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB4C0);
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FB880);
+//@ func_001FB880 0x1fb880
+int func_001FB880(void *a, void *b) {
+    StVec p;
+    StVec q;
+    int n;
+    int i;
+    SPR(f32, 0x700) = vu0Distance(a, b);
+    if (!(0.1f <= SPR(f32, 0x700))) {
+        return 1;
+    }
+    vu0CopyVector(&q, a);
+    ST_HIT->f0 = &p;
+    ST_HIT->f4 = &q;
+    ST_HIT->f8 = NULL;
+    ST_HIT->fC = 45.0f;
+    ST_HIT->f10 = 0.0f;
+    SPR(u8, 0x708) = 0;
+    n = (int)(0.0008f * SPR(f32, 0x700)) + 1;
+    for (i = 0; i < n; i++) {
+        vu0CopyVector(&p, &q);
+        vu0InterVector(&q, b, a, (f32)(i + 1) / (f32)n);
+        ST_HIT->f18.w = 0;
+        ST_HIT->f14 = 1.0f;
+        {
+            void *d = (void *)0x700006E0;
+            void *t4 = ST_HIT->f4;
+            void *t0 = ST_HIT->f0;
+            vu0SubVector(d, t4, t0);
+        }
+        SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+        vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+        SPR(u8, 0x709) = func_00342130(ST_HIT);
+        if (SPR(u8, 0x709)) {
+            p.y += -50.0f;
+            q.y += -50.0f;
+            func_00341980(ST_HIT, 0);
+            func_002166E0(ST_HIT, 5);
+            if (ST_HIT->f18.b) {
+                break;
+            }
+            q.y -= -50.0f;
+        }
+    }
+    return i == n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FBB50);
+//@ func_001FBB50 0x1fbb50
+int func_001FBB50(void *a, void *b, int c, float f) {
+    StVec p;
+    StVec q;
+    int n;
+    int i;
+    SPR(f32, 0x700) = vu0Distance(a, b);
+    if (!(0.1f <= SPR(f32, 0x700))) {
+        return 1;
+    }
+    vu0CopyVector(&q, a);
+    ST_HIT->f0 = &p;
+    ST_HIT->f4 = &q;
+    ST_HIT->f8 = NULL;
+    ST_HIT->fC = f;
+    ST_HIT->f10 = 0.0f;
+    SPR(u8, 0x708) = 0;
+    n = (int)(0.00099999993f * SPR(f32, 0x700)) + 1;
+    for (i = 0; i < n; i++) {
+        vu0CopyVector(&p, &q);
+        vu0InterVector(&q, b, a, (f32)(i + 1) / (f32)n);
+        ST_HIT->f18.w = 0;
+        ST_HIT->f14 = 1.0f;
+        {
+            void *d = (void *)0x700006E0;
+            void *t4 = ST_HIT->f4;
+            void *t0 = ST_HIT->f0;
+            vu0SubVector(d, t4, t0);
+        }
+        SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+        vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+        SPR(u8, 0x709) = func_00342130(ST_HIT);
+        if (SPR(u8, 0x709)) {
+            func_00341980(ST_HIT, c);
+            func_002166E0(ST_HIT, 4);
+            if (c == 3) {
+                func_00341980(ST_HIT, 0);
+            }
+            if (ST_HIT->f18.b) {
+                break;
+            }
+        }
+    }
+    return i == n;
+}
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FBE10);
+//@ func_001FBE10 0x1fbe10
+void func_001FBE10(void *a, void *b) {
+    StVec p;
+    StVec q;
+    int n;
+    int i;
+    vu0SubVector((void *)0x700006E0, b, a);
+    SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+    vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+    SPR(u8, 0x708) = 0;
+    vu0CopyVector(&q, a);
+    ST_HIT->f0 = &p;
+    ST_HIT->f4 = &q;
+    ST_HIT->f8 = NULL;
+    ST_HIT->fC = 40.0f;
+    ST_HIT->f10 = 40.0f;
+    n = (int)(0.0008f * SPR(f32, 0x700)) + 1;
+    for (i = 0; i < n; i++) {
+        vu0CopyVector(&p, &q);
+        vu0InterVector(&q, b, a, (f32)(i + 1) / (f32)n);
+        ST_HIT->f18.w = 0;
+        ST_HIT->f14 = 1.0f;
+        {
+            void *d = (void *)0x700006E0;
+            void *t4 = ST_HIT->f4;
+            void *t0 = ST_HIT->f0;
+            vu0SubVector(d, t4, t0);
+        }
+        SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+        SPR(u8, 0x709) = func_00342130(ST_HIT);
+        if (SPR(u8, 0x709)) {
+            func_002166E0(ST_HIT, 2);
+        }
+    }
+}
 
 //@ func_001FC070 0x1fc070
 static void func_001FC070(int a) {
@@ -217,7 +429,48 @@ void func_001FC140(void *a, void *b) {
     func_001FBB50(a, b, 3, 145.0f);
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FC170);
+//@ func_001FC170 0x1fc170
+int func_001FC170(void *a, void *b) {
+    StVec p;
+    StVec q;
+    int n;
+    int i;
+    SPR(f32, 0x700) = vu0Distance(a, b);
+    if (!(0.1f <= SPR(f32, 0x700))) {
+        return 1;
+    }
+    vu0CopyVector(&q, a);
+    ST_HIT->f0 = &p;
+    ST_HIT->f4 = &q;
+    ST_HIT->f8 = NULL;
+    ST_HIT->fC = 10.0f;
+    ST_HIT->f10 = 0.0f;
+    SPR(u8, 0x708) = 0;
+    n = (int)(0.0008f * SPR(f32, 0x700)) + 1;
+    for (i = 0; i < n; i++) {
+        vu0CopyVector(&p, &q);
+        vu0InterVector(&q, b, a, (f32)(i + 1) / (f32)n);
+        ST_HIT->f18.w = 0;
+        ST_HIT->f14 = 1.0f;
+        {
+            void *d = (void *)0x700006E0;
+            void *t4 = ST_HIT->f4;
+            void *t0 = ST_HIT->f0;
+            vu0SubVector(d, t4, t0);
+        }
+        SPR(f32, 0x700) = vu0Distance((void *)0x700006E0, (void *)0x700000C0);
+        vu0Normalize((void *)0x700006F0, (void *)0x700006E0);
+        SPR(u8, 0x709) = func_00342130(ST_HIT);
+        if (SPR(u8, 0x709)) {
+            func_00341980(ST_HIT, 2);
+            func_002166E0(ST_HIT, 0);
+            if (ST_HIT->f18.b) {
+                break;
+            }
+        }
+    }
+    return i == n;
+}
 
 //@ func_001FC400 0x1fc400
 int func_001FC400(int i) {
@@ -865,8 +1118,40 @@ static void func_001FE070(Obj70 *o, int a, int b) {
     }
 }
 
-/* class D (VU0 block with C inside), parked on sight - batch 10 */
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FE170);
+int func_002F4F20(int k, QVec *pos, QVec *dir, f32 y);  /* tu_002F3C20.h */
+//@ func_001FE170 0x1fe170
+int func_001FE170(Obj70 *o) {
+    int k;
+    StMat m;
+    Rec2081F0 *r = func_002081F0(o->f54);
+    int key = func_002081B0(o->f54, 7);
+    u16 *e = r->e;
+    QVec *v;
+    
+    u32 i;
+    if (r->f2 == 0) {
+        return 0;
+    }
+    if (key == 0) {
+        return 0;
+    }
+    k = key - 1;
+    if (func_00197060()) {
+        return k == 0x17;
+    }
+    for (i = 0; i < r->f4; i++, e = func_002082B0(e));
+    v = (QVec *)e;
+    for (i = 0; i < r->f2; i++) {
+        vu0TransMatrix(&m, (void *)0x70000000, v++);
+        vu0MulMatrix(&m, o, &m);
+        if (i == 0) {
+            o->f5A = func_002F4F20(k, (QVec *)m.m[3], v++, o->f50);
+        } else {
+            func_002F4F20(k, (QVec *)m.m[3], v++, o->f50);
+        }
+    }
+    return k == 0x17;
+}
 
 /* min.s through asm (func_001FE330) */
 static inline f32 st_min(f32 a, f32 b) {

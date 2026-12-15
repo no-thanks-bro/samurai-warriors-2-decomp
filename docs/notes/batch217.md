@@ -24,6 +24,14 @@
   the weapon blade trail points (func_0016F120, func_0016F330, func_0016F540) and the blade
   glow quads (func_0016E9E0, func_0016F0D0). func_0016ED30 (0x3A0, the textured twin of
   func_0016E9E0) parked at best 88.9% after 8 runs (loop-body stores, register allocation).
+- **StgTexture: 7 of the 10 untried functions MATCH** (0x1270 bytes: func_001FB080 0x210,
+  func_001FB290 0x230, func_001FB880 0x2D0, func_001FBB50 0x2C0, func_001FBE10 0x260,
+  func_001FC170 0x290, func_001FE170 0x1C0). The unit's header said 0x1FB080 / 0x1FE170 had "a
+  VU0 block with C inside" (class D, batch 10) - wrong: both are vu0.h helpers back to back
+  (vu0TransMatrix + vu0MulMatrix; vu0MinMaxVector + a box-grow block, new local helper
+  `st_BoxAddPoint`). **Header change**: `include/types.h` Rec2081F0 gets `u16 f2` at 0x2 (was
+  padding; the layout is unchanged). func_001FBE10 is `void` in StgTexture.c now (its prototype
+  said `int`; it returns nothing, its two callers ignore the value).
 
 ## Per-function table
 
@@ -51,6 +59,11 @@
 | tu_0016E9E0 | func_0016F120 | 0x210 | 2 | the second `vu0ApplyMatrix + vu0DivVector` written in both arms of `if (c)` (the original has the block twice, 131 insns); `Vec t;` declared before `Vec a;` |
 | tu_0016E9E0 | func_0016F330 | 0x210 | 2 | three blade points as a GS line strip; locals declared `a, b, c` (stack 0x30 / 0x20 / 0x10) |
 | tu_0016E9E0 | func_0016F540 | 0x190 | 1 | the trail pairs old -> cur |
+| StgTexture | func_001FE170 | 0x1C0 | 4 | the object's effect points: `vu0TransMatrix(&m, SPR 0, v++); vu0MulMatrix(&m, o, &m);` then func_002F4F20 per (position, direction) pair; the entry walk as `for (i = 0; i < r->f4; i++, e = func_002082B0(e));` (the `i++` in the call's delay slot), a separate `QVec *v = (QVec *)e` for the pairs, `int k` declared first (s3, not s2) |
+| StgTexture | func_001FB080 | 0x210 | 2 | the quad's bounding box (`vu0MinMaxVector` + two `st_BoxAddPoint`) as the SecHit segment at SPR 0x720, then its four edges; loop bound `i <= 3` (`slti at`; `i < 4` gives `slti v0`) |
+| StgTexture | func_001FB290 | 0x230 | 2 | the 5000-unit map cell of p or one of its 4 neighbours (func_00190890), the cell rectangle grown by r (`vu0GrowBoxXZ`), `return b[1].x > p->x && b[1].z > p->z && p->x > b[0].x && p->z > b[0].z;` (`>` is `c.le.s; bc1t`, `<` would be `c.lt.s; bc1f`), `(int)c[0]` before the float multiply (the bare u8 goes through the unsigned conversion) |
+| StgTexture | func_001FBE10 | 0x260 | 7 | the segment walked in steps of 1250 (`n = (int)(0.0008f * len) + 1`, `vu0InterVector`); `vu0CopyVector` for the lq/sq copies; the loop's subtraction as `{ void *d = (void *)0x700006E0; void *t4 = h->f4; void *t0 = h->f0; vu0SubVector(d, t4, t0); }` (with the call written directly d / f4 / f0 got a0 / v1 / a1, the original a1 / a0 / v1) |
+| StgTexture | func_001FC170 / func_001FBB50 / func_001FB880 | 0x290 / 0x2C0 / 0x2D0 | 1 / 2 / 1 | the same walk with an early `return 1` for a short segment and `return i == n;`; func_001FBB50's step factor is 0x3A83126E (`0.00099999993f`; `0.001f` rounds to ...6F) |
 
 ## Skipped (with reasons)
 
@@ -78,10 +91,17 @@
   `static inline u32 *w2(u32 *p, u32 a, u32 b) { p[0] = a; p[1] = b; return p + 2; }` (and a
   u64 pair / four-word twin) called as `p = w2(p, ...);`. Same family as func_002179F0's
   `u32 *p` / `u64 *q` hops.
+- **A local address variable fixes an asm operand's register** (func_001FBE10, and the same
+  block in its three twins): `{ void *d = (void *)0x700006E0; void *t4 = h->f4; void *t0 =
+  h->f0; vu0SubVector(d, t4, t0); }` - d declared first gave d / a / b the original's a1 / a0 /
+  v1; the call written directly (or with only the two loads in locals) gave other registers.
+- **A float `>` compare is `c.le.s a, b; bc1t`** (and `<` is `c.lt.s; bc1f`): to get the
+  original's `c.le.s` with the branch on true, write `>` (func_001FB290), not `!(a <= b)`.
 
 ## What remains per unit
 
 - tu_0018C480, tu_002179F0, tu_0017BFE0: complete.
 - tu_0016E9E0: func_0016ED30 parked (above), nothing untried.
+- StgTexture: func_001FB4C0 (0x3C0), func_001FCFA0 (0x300), func_001FE660 (0x350) - see below.
 
 ## For the next review

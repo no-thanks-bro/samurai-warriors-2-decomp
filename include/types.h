@@ -751,7 +751,9 @@ void *func_002081F0(u16 id);
 int func_002081D0(u16 id);
 /* the record's entry list view (StgTexture.c, tu_00332E20.c): func_002082B0 = next entry */
 typedef struct {
-    u8 pad0[4];
+    u8 pad0[2];
+    u16 f2;             /* 0x2 number of (position, direction) vector pairs after the entries
+                           (StgTexture.c func_001FE170; batch 217) */
     u16 f4;             /* 0x4 number of entries */
     u8 pad6[0x30 - 6];
     u16 e[1];           /* 0x30 first entry (u16 id first) */
