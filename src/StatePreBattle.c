@@ -40,7 +40,7 @@
 #include "vu0.h"            /* func_0022FB10 (batch 89) */
 #include "tu_001D5740.h"    /* func_001D83F0 (batch 117; was in types.h) */
 #include "tu_00204B00.h"     /* func_00205D80 / 0x205DC0 (batch 167; was in types.h) */
-#include "tu_00310490.h"    /* func_00311E40 (T310Pl *; batch 213) */
+#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad1_trig, padn_trig, ready_4E5BCE, E3090(),
    stg_cur(): include/types.h */

@@ -51,7 +51,7 @@
 #include "sc_ctrl.h"       /* func_00183090 (batch 71) */
 #include "SceneCharaSel.h"  /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680 (batch 73) */
 #include "tu_002ED2E0.h"    /* the shop's screens func_002ED2E0 .. func_002F3540 (batch 171) */
-#include "tu_00310490.h"    /* func_00311E40 (T310Pl *; batch 213) */
+#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213) */
 
 /* ---- types ---- */
 

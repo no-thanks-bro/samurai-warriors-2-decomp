@@ -1,11 +1,14 @@
-/* tu_00310490: one source file 0x310490-0x31D9C0 (78 functions). Batch 213 joined the file map's
+/* tu_0030BFF0: one source file 0x30BFF0-0x31D9C0 (109 functions). Batch 219 joined the file map's
+   rows tu_0030BFF0 .. tu_00310000 (0x30BFF0-0x310490, 31 functions; batch 218's staging file) to
+   the unit tu_00310490 (0x310490-0x31D9C0), which was this file's name until then.
+   Before that, batch 213 joined the file map's
    rows tu_00310490, tu_00312030, tu_003126C0 and tu_00312BE0 (27 functions, the front; batch
    212's staging file) to the unit tu_00313FD0 (51 functions; batch 203 had joined the rows
    tu_00313FD0, tu_00314CC0, tu_00315070 and tu_00315390) - docs/notes/batch202.md and
-   batch212.md, "Unit boundary". The file reaches back to 0x30BFF0 (the rows tu_0030BFF0 ..
-   tu_00310000, all asm, join when they are written; batch 212).
-   .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398940, .sdata 0x39C294-0x39C2A0 (map).
-   76 of 78 functions are C (func_00315430 parked, func_0031B3D0 asm).
+   batch212.md, "Unit boundary".
+   .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398940, .sdata 0x39C290-0x39C2A0, .bss
+   0x5EC590-0x5EC5DC (map).
+   76 of 109 functions are C (the 31 of the front asm, func_00315430 parked, func_0031B3D0 asm).
 
    Data from C (batch 213): the .rodata 0x398410-0x3986B0 - the ten jump tables of func_00310510
    .. 0x311CD0, the glyph table D_003985F0 and the four short strings (defined above
@@ -44,7 +47,7 @@
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "SeManager.h"      /* func_00244890 */
-#include "tu_00310490.h"    /* T310Pl, func_00311E40 (checked against its header) */
+#include "tu_0030BFF0.h"    /* T310Pl, func_00311E40 (checked against its header) */
 #undef func_0031DC50
 void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* tu_0031D9C0 (asm) */
 
@@ -381,6 +384,68 @@ void func_00316E10(CpBuf *pk, CpBuf *b, int x, int y, int w, int h, int k, GcIte
                    int hide);
 
 /* ---- functions ---- */
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030BFF0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C040);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C090);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C0C0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C100);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C130);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C160);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C190);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C1B0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C2E0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C330);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030C740);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030CAD0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030CD00);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030CDE0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030D170);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030D340);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030DBC0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030DCC0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030E3D0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030E5A0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030E9A0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030EAA0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030EE30);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030F010);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030F700);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030F810);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030FB80);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0030FF00);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_00310000);
+
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_00310390);
 
 /* the ten values of character ch into p (level, experience, the eight stats) */
 //@ func_00310490 0x310490
@@ -1424,7 +1489,7 @@ static inline int t315_on(u8 v)
 }
 
 /* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_00313FD0/func_00315430.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_00315430);
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_00315430);
 
 /* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the
    `or` of x and y in four of the twelve corner words) */
@@ -2490,7 +2555,7 @@ void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int i
     func_0031B3D0(x + 0xC, y + 1, z, a, b, k + 1, id, lv, 1, w / 112.0f);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00310490", func_0031B3D0);
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0031B3D0);
 
 /* the special item plate: sprite 0x14 of the pack texture 0x3F67 (u 0x100..0x170, v 0xC0..0xD4)
    at x, y, size w x h, grey a, alpha b; then its text (func_0031D430) scaled to w / 112 */

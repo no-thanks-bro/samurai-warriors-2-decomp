@@ -32,7 +32,7 @@
 #include "saveload.h"       /* func_00323100 */
 #include "StateShop.h"      /* func_002E60D0 */
 #include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 (batch 189) */
-#include "tu_00310490.h"    /* func_00311E40 (T310Pl *; batch 213) */
+#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213) */
 
 /* ---- types ---- */
 

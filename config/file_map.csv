@@ -302,17 +302,7 @@ start,end,section,compiler,name,confidence,evidence
 0x002F9D10,0x00300360,.text,mwcc,tu_002F9D10,low,start: gap between two bonded units; end: low; 31 funcs
 0x00300360,0x0030B0B0,.text,mwcc,tu_00300360,medium,merged by hand in batch 107 (were the 24 rows tu_00300360 ... tu_0030AAD0): func_00300360 / func_00302500 are static callees of tu_00305AE0 / tu_00307DD0 / tu_0030AAD0 and the .bss / .sbss of 0x302200-0x30B0B0 lie in reverse text order (docs/notes/batch106.md section Unit boundary); 201 funcs
 0x0030B0B0,0x0030BFF0,.text,mwcc,tu_0030B0B0,low,start: next to functions with no bonding evidence; end: low; 14 funcs
-0x0030BFF0,0x0030C0C0,.text,mwcc,tu_0030BFF0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x0030C0C0,0x0030CAD0,.text,mwcc,tu_0030C0C0,low,start: next to functions with no bonding evidence; end: low; 9 funcs
-0x0030CAD0,0x0030CDE0,.text,mwcc,tu_0030CAD0,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
-0x0030CDE0,0x0030D340,.text,mwcc,tu_0030CDE0,medium,start: gap between two bonded units; end: medium; 2 funcs
-0x0030D340,0x0030EAA0,.text,mwcc,tu_0030D340,medium,start: gap between two bonded units; end: medium; 6 funcs
-0x0030EAA0,0x0030F010,.text,mwcc,tu_0030EAA0,medium,start: gap between two bonded units; end: medium; 2 funcs
-0x0030F010,0x0030F810,.text,mwcc,tu_0030F010,low,start: gap between two bonded units; end: low; 2 funcs
-0x0030F810,0x0030FB80,.text,mwcc,tu_0030F810,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x0030FB80,0x00310000,.text,mwcc,tu_0030FB80,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
-0x00310000,0x00310490,.text,mwcc,tu_00310000,low,start: gap between two bonded units; end: low; 2 funcs
-0x00310490,0x0031D9C0,.text,mwcc,tu_00310490,medium,"batch 213: one source file - the rows tu_00310490 / tu_00312030 / tu_003126C0 / tu_00312BE0 joined tu_00313FD0 (batch 203: the rows tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390; docs/notes/batch202.md / batch212.md, Unit boundary); 78 funcs"
+0x0030BFF0,0x0031D9C0,.text,mwcc,tu_0030BFF0,medium,"batch 219: one source file - the rows tu_0030BFF0 / tu_0030C0C0 / tu_0030CAD0 / tu_0030CDE0 / tu_0030D340 / tu_0030EAA0 / tu_0030F010 / tu_0030F810 / tu_0030FB80 / tu_00310000 (31 funcs; docs/notes/batch218.md / batch219.md) joined tu_00310490 (batch 213: the rows tu_00310490 / tu_00312030 / tu_003126C0 / tu_00312BE0 / tu_00313FD0; docs/notes/batch202.md / batch212.md / batch213.md, Unit boundary); 109 funcs"
 0x0031D9C0,0x0031DD00,.text,mwcc,tu_0031D9C0,medium,start: gap between two bonded units; end: medium; 2 funcs
 0x0031DD00,0x0031DDD0,.text,mwcc,BriefingCmnParts.c,low,start: gap between two bonded units; end: low; 3 funcs; __FILE__ BriefingCmnParts.c
 0x0031DDD0,0x0031DFC0,.text,mwcc,tu_0031DDD0,low,start: next to functions with no bonding evidence; end: low; 5 funcs
@@ -447,7 +437,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0036D950,0x0036D9E0,.data,mwcc,HorseModel.c,medium,3 unit-private items in monotone chain
 0x0036D9E0,0x0036DDE0,.data,mwcc,tu_002F9D10,medium,54 unit-private items in monotone chain
 0x0036DDE0,0x0036DFE0,.data,mwcc,tu_00300360,medium,batch 107: tu_00300360's .data (rows of the merged units joined)
-0x0036DFE0,0x0036E280,.data,mwcc,tu_00310490,low,70 unit-private items in monotone chain
+0x0036DFE0,0x0036E280,.data,mwcc,tu_0030BFF0,low,70 unit-private items in monotone chain
 0x0036E280,0x0036E650,.data,mwcc,saveload.c,low,1 unit-private items in monotone chain
 0x0036E650,0x0036E7C0,.data,mwcc,tu_00332E20,low,1 unit-private items in monotone chain
 0x0036E7C0,0x0036E7E0,.data,mwcc,tu_00337D30,medium,5 unit-private items in monotone chain
@@ -584,7 +574,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0038F940,0x0038FA30,.rodata,mwcc,tu_002F9D10,medium,9 unit-private items in monotone chain; end moved from 0x398070 to 0x38FA30 in batch 169 (the unit uses only 0x38F940-0x38FA2C: docs/notes/batch170.md)
 0x0038FA30,0x00398070,.rodata,mwcc,unknown_0038FA30,low,"split off in batch 169, owners open (was the tail of tu_002F9D10's row; D_0038FA30 / D_0038FA70 are pointed to from 0x396420, D_00397FE0 is read by tu_002F75C0.c and tu_0020ABD0.c: docs/notes/batch170.md)"
 0x00398070,0x00398410,.rodata,mwcc,tu_00300360,medium,batch 107: tu_00300360's .rodata (rows of the merged units joined)
-0x00398410,0x00398940,.rodata,mwcc,tu_00310490,medium,"batch 213: the rows of tu_00310490 (0x398410-0x3985F0) and tu_00313FD0 joined (batch 203: tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390)"
+0x00398410,0x00398940,.rodata,mwcc,tu_0030BFF0,medium,"batch 213: the rows of tu_00310490 (0x398410-0x3985F0) and tu_00313FD0 joined (batch 203: tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390)"
 0x00398940,0x00398B80,.rodata,mwcc,tu_0031D9C0,medium,4 unit-private items in monotone chain
 0x00398B80,0x00398BA0,.rodata,mwcc,BriefingCmnParts.c,low,1 unit-private items in monotone chain
 0x00398BA0,0x00398BC0,.rodata,mwcc,tu_0031E7F0,low,1 unit-private items in monotone chain
@@ -636,8 +626,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C220,0x0039C228,.sdata,mwcc,tu_002F3C20,low,2 unit-private items in monotone chain
 0x0039C228,0x0039C288,.sdata,mwcc,tu_002F9D10,medium,25 unit-private items in monotone chain; end moved from 0x39C290 to 0x39C288 in batch 169 (its box templates end there: docs/notes/batch170.md)
 0x0039C288,0x0039C290,.sdata,mwcc,tu_00300360,low,"split off tu_002F9D10's row in batch 169: D_0039C288 (read by tu_00300360 func_00308910 and tu_0024EDC0 func_002500A0)"
-0x0039C290,0x0039C294,.sdata,mwcc,tu_0030D340,low,1 unit-private items in monotone chain
-0x0039C294,0x0039C2A0,.sdata,mwcc,tu_00310490,low,2 unit-private items in monotone chain
+0x0039C290,0x0039C294,.sdata,mwcc,tu_0030BFF0,low,1 unit-private items in monotone chain
+0x0039C294,0x0039C2A0,.sdata,mwcc,tu_0030BFF0,low,2 unit-private items in monotone chain
 0x0039C2A0,0x0039C2A8,.sdata,mwcc,saveload.c,low,1 unit-private items in monotone chain
 0x0039C2A8,0x0039C2B0,.sdata,mwcc,tu_00327170,low,1 unit-private items in monotone chain
 0x0039C2B0,0x0039C2F0,.sdata,mwcc,tu_00332E20,medium,15 unit-private items in monotone chain
@@ -800,7 +790,7 @@ start,end,section,compiler,name,confidence,evidence
 0x005E0B80,0x005E7100,.bss,mwcc,tu_002F3C20,low,4 unit-private items in monotone chain; start moved from 0x5E4B40 to 0x5E0B80 in batch 163 (its effect records D_005E0B80; docs/notes/batch160.md)
 0x005E7100,0x005E7BD0,.bss,mwcc,tu_002F9D10,medium,240 unit-private items in monotone chain; end moved from 0x5EBF10 to 0x5E7BD0 in batch 107 (the tail is tu_00300360's)
 0x005E7BD0,0x005EC590,.bss,mwcc,tu_00300360,medium,batch 107: tu_00300360's .bss (rows of the merged units joined)
-0x005EC590,0x005EC5DC,.bss,mwcc,tu_0030C0C0,low,4 unit-private items in monotone chain
+0x005EC590,0x005EC5DC,.bss,mwcc,tu_0030BFF0,low,4 unit-private items in monotone chain
 0x005EC5DC,0x005EC5E0,.bss,mwcc,BriefingCmnParts.c,low,1 unit-private items in monotone chain
 0x005EC5E0,0x005EC684,.bss,mwcc,saveload.c,low,17 unit-private items in monotone chain
 0x005EC684,0x005EC810,.bss,mwcc,SceneMugenSel.c,low,19 unit-private items in monotone chain

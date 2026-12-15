@@ -82,7 +82,7 @@ Notes → `docs/notes/batch217.md` (the skip list with reasons; what is left per
 unit).
 Commit: `tools/commit_batch.sh build 217 "<what>"` — commit after each unit.
 
-### [ ] 219 | real build | the rows 0x30BFF0–0x310490 join tu_00310490's unit
+### [x] 219 | real build | the rows 0x30BFF0–0x310490 join tu_00310490's unit
 
 Needs: 217 and 218 ticked.
 
