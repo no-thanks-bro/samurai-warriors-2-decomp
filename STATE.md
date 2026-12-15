@@ -105,12 +105,14 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 59.772% of game code in matching C (1,324,016 / 2,215,120 bytes; 3607 / 4974 functions), 124 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 217 (2026-12-15).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint after batch 215
-(2026-12-13: sha1 OK, 59.242%, 3566 functions, all 124 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the first checkpoint of the
+sitting of 2026-12-15 (after batch 217: sha1 OK, 59.772%, 3607 functions, all 124 units
+pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: nothing — every staging file of this sitting is promoted
-and study 216's three fix files are applied (`staging/` holds nothing that is tracked;
-there is no `staging/fixes/`).
+Waiting outside the build (each passes `tools/verify.sh staging/<Unit>.c`):
+`staging/tu_0030BFF0.c` (31 of 31, item 219), `staging/tu_0027B5C0.c` (20 of 21) and
+`staging/tu_00278E50.c` (12 of 14, item 221), `staging/tu_0034D1E0.c` (21 of 25, item
+223), and four fix files of study 224 in `staging/fixes/` (item 223).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,10 +143,18 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**A sitting is running (2026-12-15): the user said "continue, but only do 2
+checkpoints or rounds. In total it should be 8 batches. After that I want you to stop
+and wrap up. I'll continue in a new chat later." — batches 217–224, then the full
+handoff; launch nothing after 224.** State at the first checkpoint: 217, 218, 220,
+222 and 224 have reported and are committed; the real-build lane runs 219 → 221 → 223
+alone, one after the other (each item carries its "Decision (main session)" lines in
+`docs/queue.md`). If this chat was cut off: resume checklist of `docs/playbook.md` §1,
+then the first unticked item of 219 / 221 / 223, then the stop procedure (playbook §7).
+The paragraphs below describe the stop before this sitting.
+
 **Stopped (2026-12-13) after batches 209–216 and the checkpoint after batch 215 — the
-main session stopped by itself, as the user had asked for this sitting. No agent is
-running; the tree is clean, committed and pushed. Resume here when the user says
-"continue" (in a new chat, possibly on another account).**
+main session stopped by itself, as the user had asked for this sitting.**
 The user's words (2026-12-13, in the same chat, after the stop that followed batches
 201–208): "continue for 2 more checkpoints." — read as two more rounds of 4 batches.
 Eight batches ran (real build 209, 211, 213, 215; harness 210, 212, 214, 216) with a
@@ -1463,6 +1473,21 @@ Reference for writing queue items (details that are not in the queue's short bac
     59.242%; queue written for the next sitting (217–224); playbook; agent brief;
     full handoff. The sitting: 56.844% → 59.242% (+59 functions, 120 → 124 C
     units) in 8 batches.
+  - Batch 217 (real build): `tools/untried.py`; the untried small functions of
+    tu_0018C480 (9), tu_002179F0 (4), tu_0017BFE0 (13), tu_0016E9E0 (5 of 6),
+    StgTexture (10) — 41 functions. 59.772%, 3607 functions.
+  - Batch 218 (harness): `staging/tu_0030BFF0.c`, the rows 0x30BFF0–0x310490 as
+    the front of tu_00310490's file, 31 of 31 (func_0030C330 with a pragma).
+  - Batch 220 (harness): `staging/tu_0027B5C0.c` (with the row tu_0027C0C0, 20 of
+    21) and `staging/tu_00278E50.c` (12 of 14).
+  - Batch 222 (harness): `staging/tu_0034D1E0.c` from scratch, 21 of 25, none
+    parked; its `.rodata` row ends at 0x39A270.
+  - Batch 224 (study): `//%%perm` sweeps over register-only parked functions — four
+    match as fix files (func_001B70C0, func_001F51C0, func_0034A040,
+    func_00252270), eleven did not move.
+  - Checkpoint 1 of the sitting of 2026-12-15: own `tools/verify.sh` PASS at
+    59.772%; the four staging files pass their harness check; decisions written
+    into items 219 / 221 / 223.
 
 ## Lessons learned
 
@@ -2844,6 +2869,24 @@ Reference for writing queue items (details that are not in the queue's short bac
   about 70 small ones) showed that old open units still hold easy work — item
   217 makes the count a tool. (9) A PC crash with three agents running: clean
   tree, no lock, Docker down; one `SendMessage` each brought all three back.
+
+- Checkpoint 1 of the sitting of 2026-12-15 (batches 217, 218, 220, 222, 224).
+  (1) The untried small functions inside old C units pay like a from-scratch
+  unit: 41 functions in one real-build batch (five of ten units reached — a
+  list of ten units is two batches' work). (2) In a register-only miss the
+  order of the FIRST DEFINITIONS (statements, for-inits, an earlier loop)
+  moves more than the order of declarations: three of study 224's four matches;
+  declaration order of plain uninitialised locals never moved a score. Sweep
+  two parts jointly when one alone changes the score without matching. (3) One
+  counter reused for two loops settles "loop counter against a compiler-made
+  pointer IV" (func_00252270) — that class is no longer open. (4) Unrolled GS
+  store runs with swapped `or` operands: one element's stores in a `static
+  inline` helper whose parameters are what the stores compute (batch 218). (5)
+  The harness does not see an `INCLUDE_RODATA` type clash (`extern const f32
+  X[2]` matched in `mwcc_try.py`, the build refused it): a table that still has
+  an `INCLUDE_RODATA` line is `extern const u8 X[]` plus a cast. (6) A
+  from-scratch unit whose neighbours are all asm still gave 21 of 25 with none
+  parked when its one C caller (StateTreasures.c) supplied the types.
 
 ## How to build / verify
 

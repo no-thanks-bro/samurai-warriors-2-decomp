@@ -30,6 +30,9 @@ rounds or batches for the sitting, write it here at the start (8 batches = 217�
 `docs/playbook.md` §3).
 **Sitting of 2026-12-15:** the user asked for 2 rounds, 8 batches in total
 (217–224), then stop and wrap up with the full handoff — launch nothing after 224.
+First checkpoint done (own verify PASS at 59.772% after batch 217; 217, 218, 220,
+222, 224 have reported). Left: 219 → 221 → 223, the real-build lane alone, one
+after the other; then the final checkpoint and the handoff.
 Next free batch number: **225**.
 
 ---
@@ -194,6 +197,28 @@ Needs: 221, 222 and 224 ticked. The sitting's last batch.
    only where `tools/rodata_range.py tu_0034D1E0` says every user is C; `.bss`
    stays extern; parked files move to `nonmatching/tu_0034D1E0/`; idioms into
    guide §6; static linkage.
+   **Decision (main session, after batch 222's report):** the unit is the file
+   map's text row 0x34D1E0–0x3524F0, a unit of its own (no neighbour joins; 21
+   of 25 functions are in the staging file, none parked). File map: its
+   `.rodata` row ends at **0x39A270**; 0x39A270–0x39A2D0 becomes tu_003524F0's
+   `.rodata` row and the rest up to the old end a row `unknown_0039A2D0`
+   (owners open) — the row change alone first (sha1 OK, the same number).
+   `.rodata` from C: only the ranges `tools/rodata_range.py tu_0034D1E0` gives
+   once the unit is in the build — expected 0x399FF0–0x39A000 ("%d") and, if
+   the tool agrees, 0x39A190–0x39A270 (the two strings and the two jump
+   tables); the tables D_0039A000 … D_0039A14C between them stay asm chunks
+   (`extern`, StateTreasures.c reads D_0039A000 and the asm func_0034FF80 the
+   rest) until func_0034FF80 is C; if two ranges do not build, everything
+   extern except the jump tables. `.data` 0x36FD00–0x36FD40 and `.sdata`
+   0x39C318–0x39C320 from C where the tool says every user is C. `.bss` stays
+   extern (`T34DWork D_005F3EB0`). The twelve static candidates of
+   `docs/notes/batch222.md` through `tools/static_scan.py` /
+   `tools/make_static.py`. A header `include/tu_0034D1E0.h` for the 13
+   functions StateTreasures.c calls: the playbook's rule (put the definitions'
+   prototypes in, run `tools/harness_all.py` + `tools/check_parked.sh`; where
+   StateTreasures.c's `TrList *` / `void *` views change a score, it keeps a
+   local declaration for that function). func_0030C740 is C in the unit
+   tu_0030BFF0 since item 219 — use its header's declaration, no local one.
 2. If `staging/fixes/` holds fix files of batch 224 (`docs/notes/batch224.md`):
    apply each to its `src/` unit (`tools/apply_variant.py`, guide §2), one build
    per unit; the parked file of each function that now matches is removed; a fix

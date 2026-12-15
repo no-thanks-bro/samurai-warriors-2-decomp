@@ -305,6 +305,14 @@ them into the guide.
 - A unit whose original writes `GS->arr[i].x` everywhere has no local record pointer:
   when a small function misses on an extra address register, drop the pointer first
   (batch 148: seven functions).
+- A register-only miss: sweep the order of the **first definitions** (the first
+  assignments at the head, a statement moved into or out of a for-init, the
+  definitions inside an earlier loop) before the order of declarations — three of
+  study 224's four matches; when one `//%%perm` part changes the score without
+  matching, sweep it jointly with the next part (`docs/notes/batch224.md`).
+- A `.rodata` table that still has an `INCLUDE_RODATA` line in its unit is declared
+  `extern const u8 X[]` and read through a cast: a typed `extern const f32 X[2]`
+  matches in the harness and stops the real build (batch 217).
 
 ## 6. Finishing: notes, then the commit script
 
