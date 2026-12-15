@@ -240,7 +240,7 @@ extern int D_0039C520;
 extern char D_00377F80[];  /* .rodata "effect.c" (__FILE__ for func_001026A0; also 1CDD10) */
 extern void *D_0057E0B0[];  /* .bss, 0x3F slots cleared by func_001CDB60 */
 static void func_001D2130(void);
-void func_001D2430(void);
+static void func_001D2430(void);
 typedef struct { void *a; void *b; } FxTexPair;
 extern FxTexPair D_00524CA0[4];  /* .bss, texture pairs re-uploaded by func_001CE350 */
 extern const int D_003782B4[];  /* .rodata words (VRAM pages; const: loaded once before the loop) */
@@ -298,7 +298,7 @@ extern int D_0039C568;
 static void *func_001D01A0(void *p);
 static void *func_001D2970(u32 *p, int a);
 static u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);
-void *func_001D3350(void *p);
+static void *func_001D3350(void *p);
 static u32 *func_001D3110(u32 *p);
 extern u8 D_00359930[];  /* vu1 microcode block (func_001D2CD0) */
 int func_00102330(int ticks, void *cb, int *flag);  /* timer with callback (src/Field.c) */
@@ -4041,7 +4041,53 @@ static void func_001D22F0(void) {
     func_00102FD0(1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D2430);
+/* bounds-checked store into a D_0057E0B0 slot (as fx_slot_clr) */
+static inline void fx_slot_set(int k, void *p) {
+    if (k < 0x3F) {
+        D_0057E0B0[k] = p;
+    }
+}
+
+/* relocate the two texture files D_0039C578 (0x18 textures, slots 0..0x17) and D_0039C574
+ * (0x27, slots 0x18..0x3E), keep them in D_0057E0B0, upload each with the CBP of its slot,
+ * free both (the scratchpad packet pointer is kept across) */
+//@ func_001D2430 0x1d2430
+static void func_001D2430(void) {
+    void *pk = SPR(void *, 0x158);
+    FxRel *e;
+    u32 i;
+    func_00102FD0(0);
+    if (D_0039C578 != NULL) {
+        for (e = (FxRel *)((u32 *)D_0039C578 + 1), i = 0; i < 0x18; e++, i++) {
+            *(u32 *)&e->p = (u32)e->p + (u32)D_0039C578;
+        }
+        e = (FxRel *)((u32 *)D_0039C578 + 1);
+        for (i = 0; i < 0x18; i++, e++) {
+            fx_slot_set(i, e->p);
+            func_001D20C0(e->p, fx_cbp(i), 8, 2);
+        }
+    }
+    if (D_0039C574 != NULL) {
+        for (e = (FxRel *)((u32 *)D_0039C574 + 1), i = 0; i < 0x27; e++, i++) {
+            *(u32 *)&e->p = (u32)e->p + (u32)D_0039C574;
+        }
+        e = (FxRel *)((u32 *)D_0039C574 + 1);
+        for (i = 0x18; i < 0x3F; i++, e++) {
+            fx_slot_set(i, e->p);
+            func_001D20C0(e->p, fx_cbp(i), 0x10, 0x10);
+        }
+    }
+    SPR(void *, 0x158) = pk;
+    if (D_0039C578 != NULL) {
+        func_00102E90(D_0039C578);
+        D_0039C578 = NULL;
+    }
+    if (D_0039C574 != NULL) {
+        func_00102E90(D_0039C574);
+        D_0039C574 = NULL;
+    }
+    func_00102FD0(1);
+}
 
 int func_00106D50(int psm, int w);  /* buffer width for a w-wide psm image [I] */
 /* four packet words through an inline return (as pk_ad) */
@@ -4414,7 +4460,40 @@ u32 *func_001D3330(u32 *p) {
     return p + 4;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D3350);
+/* the D_003783E0 packet head (4 words), the ZBUF_1 set-up of func_001D01A0 with ZMSK, then the
+   D_0039C0C8.. state words func_001D3420 sets */
+extern u8 D_003783E0[];  /* .rodata */
+/* four packet words; the returned p + 4 is not folded into the next add (`addiu v1, a0,
+   0x10; addiu s0, v1, 0x10`), as pk_ad */
+static inline u32 *fx_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
+    p[0] = a;
+    p[1] = b;
+    p[2] = c;
+    p[3] = d;
+    return p + 4;
+}
+//@ func_001D3350 0x1d3350
+static void *func_001D3350(void *pp) {
+    u32 *p = pp;
+    u64 *q;
+    u64 z;
+    p = fx_w4(p, 0x30000007, (u32)D_003783E0, 0x11000000, 0x50000007);
+    p[0] = 0x10000002;
+    p[1] = 0;
+    p[2] = 0x11000000;
+    p[3] = 0x50000002;
+    q = (u64 *)(p + 4);
+    q[0] = 0x1000000000008001;  /* GIF tag: nloop 1, eop, nreg 1, A+D */
+    q[1] = 0xE;
+    z = (u64)func_00100FB0() | 0x13A000000;  /* ZBUF_1, ZMSK */
+    q = pk_adv(q);
+    q = pk_ad(q, z, 0x4E);
+    D_0039C0CC = 0x6F;
+    D_0039C0C8 = 0;
+    D_0039C0D0 = 1;
+    D_0039C0D4 = 0x1E;
+    return q;
+}
 
 //@ func_001D3420 0x1d3420
 static u32 *func_001D3420(u32 *p) {

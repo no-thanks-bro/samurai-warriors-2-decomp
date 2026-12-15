@@ -2,7 +2,26 @@
 
 ## Summary
 
-Queue item 219. (in progress - steps 1, 2 and 5(a) committed)
+Queue item 219, all steps done except 5(c) (budget). Five commits.
+
+- **Functions added: 35, 0x4A60 bytes.** The promotion of `staging/tu_0030BFF0.c`: 31 functions
+  0x30BFF0-0x310490 (0x44A0 bytes, 107 of 109 C in the unit); Field: func_0018F590 (0x310) and
+  func_0018FF00 (0x320); effect: func_001D2430 (0x2D0) and func_001D3350 (0xD0).
+- **Parked: 1** - Field's func_0018E700 (0x370) at 91.7% (`nonmatching/Field/func_0018E700.c`,
+  two precise ideas left in its header).
+- Progress 59.772% -> 60.636% before part 5 (3607 -> 3640 functions; part 5 adds two).
+- The merge: one C unit tu_0030BFF0 0x30BFF0-0x31D9C0 (109 functions); its `.data`
+  0x36E160-0x36E1A0 and `.sdata` 0x39C290 now from C; func_0030FF00 static.
+- `include/tu_0030BFF0.h` declares the unit's functions other units declared locally (part 3).
+
+| function | size | result | runs | what it needed |
+|---|---|---|---|---|
+| 31 of 0x30BFF0-0x310490 | 0x44A0 | MATCH | 1 | staging promotion, unchanged |
+| Field func_0018F590 | 0x310 | MATCH | 5 | cell side byte via block-local `u8 v` |
+| Field func_0018FF00 | 0x320 | MATCH | 8 | lookups written out, locals `a, b, h, ia, ib` |
+| Field func_0018E700 | 0x370 | parked 91.7% | 8 | union t (hoisted loads); see its header |
+| effect func_001D2430 | 0x2D0 | MATCH | 1 | as func_001D2130 + `fx_slot_set` inline |
+| effect func_001D3350 | 0x0D0 | MATCH | 3 | four-word inline `fx_w4` (unfolded p + 4) |
 
 ## Step 1: the merge alone
 
@@ -100,3 +119,83 @@ the unit's functions that other C units declared locally (the queue's list and t
   tu_002ED2E0.c / tu_002F9D10.c (func_003126C0, func_00312670, func_00313010, func_003150C0,
   func_00316E10, ...: other view types, not in the queue's list); types.h's func_0030C0C0 ..
   func_00310390 / func_00310BC0 / func_00311EE0 / 0x311F70 (same types as the definitions).
+
+## Step 5(b): the untried small functions
+
+Notes grepped first: no reason to skip any of the nine (batch 217 found none for Field's three;
+effect's were only "not reached" lists of batches 38 / 44, and batch 32 parked 0x1D3350 "by
+family" with 0x1D3110 without compiling it - it is not that family, see below).
+
+**Field** (one draft of the three, one compile: 84.4% / 94.9% / 70.0%):
+
+- **func_0018F590** (0x310, MATCH; global, tu_00236970 calls it): one step of a route over the
+  FLD_TBL tables. Field.c's prototype said `s8 *to, int a3`; the definition has tu_00236970's
+  view `u16 *to, int *k` (Field.c's caller func_0018FA10 casts `(u16 *)out`). `int d;` before
+  `int ok = 1;` (s0 / s1). The last bad instruction, `and v0, a0, v0` (ours `v0, v0, a0` in any
+  operand order of the plain `&`), went with the side byte in a block-local `u8 v =
+  ((u8 *)a)[dir + 0x18];` (10 spellings in one run, only that one matched).
+- **func_0018FF00** (0x320, MATCH; global, Field.h / sc_ctrl): open / close the side between two
+  cells. Every register was rotated (h s5, a s3, b s2, ia s4 instead of a s5, b s4, h s3, ia
+  s2) and **no declaration order changed it with fld_cell** (120 orders: 80-81.5%). With the two
+  lookups written out as `if (c == NULL || ..) a = NULL; else a = ((FldCell **)h->f4)[..];` the
+  locals are numbered in declaration order and `FldCell *a; FldCell *b; StageHdr *h = ..; u8 ia;
+  u8 ib;` matched (the 120 orders again, one run). The value an inline returns is numbered when
+  the inline is expanded, after the declared locals - so the declaration order cannot move it.
+  Also: `x = x | y` (not `|=` nor `y | x`) for the side bits after the close; the door call
+  func_002BA030 needs a `u8` first parameter in Field.c's prototype (ObjAction.c defines it
+  with `int a0`; there is no shared declaration) for the `andi` at the call; `u8 pa[2]` /
+  `u8 pb[2]` with `*(u16 *)pa = ..` for the two stack cell words.
+- **func_0018E700** (0x370, parked 91.7%): the side's stage objects re-tested as
+  func_0018EE10 does. The original hoists the two byte loads of the side's cell word out of
+  the loop (`lbu s5, 0x8C(sp)` / `lbu s6, 0x8D(sp)` in the preheader); a `u8 t[2]` or a `u16`
+  read through a cast is re-read in the loop, a **`union { u16 w; u8 b[2]; } t`** is hoisted
+  (84.4% -> 91.7%). Left, written in the parked file's header: the m / t stack slots (declare
+  t first), and the NULL tests as one `if (a == NULL || b == NULL) return;` (the original's
+  `beqz a, epilogue; bnez b, +3; b epilogue; ld ra` is that form: the || form's return block is
+  a bare jump, so the a test is threaded to the epilogue). It is static once it matches (only
+  func_0018FF00 calls it; Field.c has a global prototype for the asm meanwhile).
+
+**effect** (`tools/untried.py --list --max 0x400 --unit effect`: 0x1D3350, 0x1D1480 FPU,
+0x1D2430, 0x1CAC20 FPU, 0x1D1740, 0x1C99C0 VU0):
+
+- **func_001D2430** (0x2D0, MATCH at the first compile, static): written as func_001D2130 (the
+  FxRel relocation loop with `e = .., i = 0` / `e++, i++`, the unrolled loops are MWCC's) plus
+  a bounds-checked store inline `fx_slot_set(int k, void *p)` beside fx_slot_clr and fx_cbp;
+  the scratchpad packet pointer saved in a local and stored back before the frees.
+- **func_001D3350** (0xD0, MATCH in 3 runs, static): not the 0x1D3110 family (no template
+  vector): a 4-word packet head, then func_001D01A0's ZBUF_1 set-up with ZMSK (`| 0x13A000000`)
+  and func_001D3420's four state words. The original's `addiu v1, a0, 0x10; addiu s0, v1, 0x10`
+  needs the first four words through an inline that returns `p + 4` (`fx_w4`); `p += 4` folds
+  the two adds into one (80.8%), pk_w2 pairs give other code (68-77%).
+- Not reached: 0x1D1740 (0x330, the pool init: 7 loops over the Fx579BA0 .. Fx524F30 pools and
+  FxSub.view words, types all in effect.c), 0x1D1480 (FPU), 0x1CAC20 (FPU), 0x1C99C0 (VU0).
+
+## Step 5(c): not done
+
+The giant func_0031B3D0 (0x1DA0) was not tried (tool budget).
+
+## New idioms (also guide section 6)
+
+- A value returned by an inline (fld_cell) is numbered at the expansion, after the declared
+  locals: when the s-registers of such results are rotated and no declaration order helps,
+  write the inline's body out with an if / else assignment (func_0018FF00).
+- A local cell word read byte by byte inside a loop with calls is hoisted to the preheader only
+  as a union member (`union { u16 w; u8 b[2]; }`), not as `u8[2]` or a cast view of a `u16`
+  (func_0018E700).
+- One bad `and` operand order: put one operand in a block-local `u8` (func_0018F590).
+- Packet words through an inline returning `p + 4` keep the unfolded `addiu; addiu` chain
+  (func_001D3350; as pk_ad's comment says for u64 packets).
+
+## What remains
+
+- func_0018E700: the two ideas of its header (one run).
+- effect under 0x400: 0x1D1740 (no FPU), then 0x1D1480 / 0x1CAC20 (FPU), 0x1C99C0 (VU0).
+- tu_0030BFF0: func_00315430 (80.9%) and the giant func_0031B3D0 (0x1DA0, untried).
+
+## For the next review
+
+- Batch 218's note that tu_002C2160.c's calls of func_0030C040 are asm was wrong (about 30 C
+  calls; the shared `u32 w, h` declaration changed none of them).
+- tu_002ED2E0.c keeps a `u8 a` view of func_0031B090 (the shared `int a` costs func_002EFE30
+  three instructions); the header notes it.
+- Field.c's prototype of func_0018F590 now has tu_00236970's types (`u16 *to, int *k`).

@@ -6100,6 +6100,21 @@ C, sha1 OK at the first build.
   {...}` at the head, then func_003126C0's initialiser template): the rest of the `.data` row
   stays asm (func_0031B3D0 / 0x315430 are asm). sha1 OK at the first build.
 
+**Field / effect untried functions (batch 219, docs/notes/batch219.md)**
+- *An inline's return value is numbered at its expansion, after the declared locals*: Field's
+  func_0018FF00 had every s-register rotated with two `fld_cell` lookups and no declaration
+  order (120 tried) moved them; the lookups written out (`if (c == NULL || ..) a = NULL; else
+  a = ((FldCell **)h->f4)[..];`) let the declaration order act: `a, b, h, ia, ib` matched.
+- *A stack word read byte by byte inside a loop with calls is hoisted only as a union member*:
+  `union { u16 w; u8 b[2]; } t; t.w = *(u16 *)c; .. e->f8 == t.b[0]` gives the original's
+  `lbu s5 / s6` in the preheader; `u8 t[2]` or `((u8 *)&t)[0]` of a `u16` re-reads it in every
+  iteration (func_0018E700, 84.4% -> 91.7%).
+- *One `and` with its operands swapped in every operand order*: one operand through a
+  block-local `u8 v = ..;` (func_0018F590).
+- *Packet words through an inline that returns `p + 4`* keep the original's unfolded `addiu
+  v1, a0, 0x10; addiu s0, v1, 0x10`; `p += 4` folds the two adds (effect func_001D3350, the
+  pk_ad rule for 32-bit words).
+
 **tu_001AD1A0 (three map rows as one unit) and tu_00268030 promoted, study 216's fix files
 applied to tu_002C2160 (batch 215; idioms from batches 214 / 216, docs/notes/batch214.md,
 batch216.md, batch215.md)** - the file map's rows tu_001AD1A0 / tu_001AD7E0 / tu_001ADFD0 joined
