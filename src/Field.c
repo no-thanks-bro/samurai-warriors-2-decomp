@@ -64,11 +64,13 @@ static void func_0018D1D0(StageHdr *h);
 void func_0018D840(StageHdr *h);
 static void func_0018DE30(StageHdr *h, void *rec, int j);
 static void func_0018E5C0(StageHdr *h, int id);
+static void func_0018EA70(int on);
+void func_0018E700(u8 *c, int k);                      /* asm (parked, batch 219): func_0018FF00 */
 static void func_0018EC20(void);
 static int func_0018F010(u8 *p);
 static int func_0018F050(u8 *p);
 static int func_0018F0F0(u8 *p);
-int func_0018F590(StageHdr *h, FldQ *q, s8 *to, int a3);
+int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);
 int func_0018F8A0(StageHdr *h, FldQ *q);
 static int func_0018FAC0(StageHdr *h, u8 *c, int i, int bit);
 static void func_0018FCA0(u8 *c, int j);
@@ -83,6 +85,8 @@ int func_00191540(int a, int b, int c, int *d);        /* tu_00191540.c: the tim
 void func_00238780(StageHdr *h, u32 bit);
 int func_002383B0(u8 *bits, u32 *cur);
 u8 *func_003525B0(int k);                               /* (ObjAction.c: u8 *; Stage.c: int) */
+int func_002BA030(u8 k, u8 *a, u8 *b, u8 kind);        /* ObjAction.c: a door's object (func_0018FF00) */
+void func_002384D0(StageHdr *h, u8 *a, u8 *b);          /* tu_00236970 (asm, parked): func_0018FF00 */
 
 /* like stg_cur() (types.h) but on the D_004E2DDC words, and the != 2 arm first */
 static inline int stg_dd(void)
@@ -891,7 +895,73 @@ void func_0018F570(void)
     func_0018D840(D_0039C4E8);
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018F590);
+/* one step of the route q->a -> q->b over table q->f0: *to = the next cell, *k = the neighbour
+   test taken (1-10 of D_0037C410 / D_0037C460, 0 = none); 0 when there is no route (then *to =
+   q->a) or the side it crosses is closed for the table's mask. Batch 219: the cell's side byte
+   through a block-local `u8 v` gives the original's `and v0, a0, v0` (any order of the plain
+   `&` gives the operands swapped) */
+//@ func_0018F590 0x18f590
+int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k)
+{
+    int d;
+    int ok = 1;
+    FldCell *a, *b;
+    if (h->f56 & (1 << q->f0)) {
+        *to = q->a;
+        if (k != NULL) {
+            *k = 0;
+        }
+        return 0;
+    }
+    a = fld_cell(h, (u8 *)&q->a);
+    b = fld_cell(h, (u8 *)&q->b);
+    if (a == NULL || b == NULL) {
+        *to = q->a;
+        if (k != NULL) {
+            *k = 0;
+        }
+        return 0;
+    }
+    if (a == b) {
+        *to = q->a;
+        d = 0;
+    } else {
+        u8 ia = a - (FldCell *)h->f50;
+        u8 ib = b - (FldCell *)h->f50;
+        FldDist *e = (FldDist *)&(FLD_TBL(h, q->f0) + ia * h->f54)[ib];
+        u8 c[2];
+        FldFn *f;
+        FldCell *nb;
+        int dir;
+        if (e->d == 0xFFF) {
+            *to = q->a;
+            if (k != NULL) {
+                *k = 0;
+            }
+            return 0;
+        }
+        d = e->k;
+        dir = D_0037C410[d];
+        if (dir >= 0 && dir < 8) {
+            u8 v = ((u8 *)a)[dir + 0x18];
+            if (!(v & D_003775E0[q->f0])) {
+                ok = 0;
+            }
+        }
+        f = &D_0037C460[d];
+        *(u16 *)c = a->f0->f4;
+        if (!f->fn(h, c, c, f->arg)) {
+            nb = NULL;
+        } else {
+            nb = fld_cell(h, c);
+        }
+        *to = nb->f0->f4;
+    }
+    if (k != NULL) {
+        *k = d;
+    }
+    return ok;
+}
 
 //@ func_0018F8A0 0x18f8a0
 int func_0018F8A0(StageHdr *h, FldQ *q)
@@ -924,7 +994,7 @@ void func_0018FA10(s8 *out, s8 *from, s8 *to, int flag)
     q.a = *(u16 *)from;
     q.b = *(u16 *)to;
     q.f0 = flag;
-    if (func_0018F590(D_0039C4E8, &q, out, 0) == 0) {
+    if (func_0018F590(D_0039C4E8, &q, (u16 *)out, 0) == 0) {
         *(u16 *)out = *(u16 *)from;
     }
 }
@@ -1039,7 +1109,83 @@ static void func_0018FCA0(u8 *c, int j)
     func_00343BA0((Vec4s *)&v, b->k, a);
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018FF00);
+/* open (kind 0 / 2) or close (1 / 3) the side between cell c and its neighbour in direction j:
+   0 when it is already so; the door object (func_002BA030), the side bits 0x18 of both cells,
+   the route tables (func_0018E410 both ways, or a pending pass), the side's objects. Batch 219:
+   the two lookups written out (not fld_cell) with the locals declared `a, b, h, ia, ib` give the
+   original's s-registers (with fld_cell no declaration order did: 85.5%); `x = x | y` for the
+   side bits after the close */
+//@ func_0018FF00 0x18ff00
+int func_0018FF00(u8 *c, int j, u8 kind)
+{
+    FldCell *a;
+    FldCell *b;
+    StageHdr *h = D_0039C4E8;
+    u8 ia;
+    u8 ib;
+    u8 n[2];
+    u8 pa[2];
+    u8 pb[2];
+    int open;
+    int f9;
+    n[0] = c[0] + D_003772E0[j];
+    n[1] = c[1] + D_00377300[j];
+    if (c == NULL || (int)c[0] < 0 || (int)c[0] >= 0x20 || (int)c[1] < 0 || (int)c[1] >= 0x20) {
+        a = NULL;
+    } else {
+        a = ((FldCell **)h->f4)[c[1] * 32 + c[0]];
+    }
+    if (n == NULL || (int)n[0] < 0 || (int)n[0] >= 0x20 || (int)n[1] < 0 || (int)n[1] >= 0x20) {
+        b = NULL;
+    } else {
+        b = ((FldCell **)h->f4)[n[1] * 32 + n[0]];
+    }
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    switch (kind) {
+    case 0:
+    case 2:
+        open = 1;
+        break;
+    case 1:
+    case 3:
+        open = 0;
+        break;
+    default:
+        open = 0;
+        break;
+    }
+    ia = a - (FldCell *)h->f50;
+    ib = b - (FldCell *)h->f50;
+    *(u16 *)pa = a->f0->f6;
+    f9 = b->f0->f9;
+    *(u16 *)pb = b->f0->f6;
+    if (!(((u8 *)a)[j + 0x18] & 0x18)) {
+        if (!open) {
+            return 0;
+        }
+        func_002BA030(f9, pa, pb, kind);
+        a->f18[j] |= 0x18;
+        b->f18[(j + 4) & 7] |= 0x18;
+        func_0018E410(h, ia, ib, j);
+        func_0018E410(h, ib, ia, (j + 4) & 7);
+    } else {
+        if (open) {
+            return 0;
+        }
+        func_002BA030(f9, pa, pb, kind);
+        a->f18[j] &= ~0x18;
+        a->f18[j] = a->f18[j] | a->f0->f10[j];
+        b->f18[(j + 4) & 7] &= ~0x18;
+        b->f18[(j + 4) & 7] = b->f18[(j + 4) & 7] | b->f0->f10[(j + 4) & 7];
+        h->f56 |= 3;
+        h->f57 = 0;
+    }
+    func_0018E700(c, j);
+    func_002384D0(h, c, n);
+    return 1;
+}
 
 //@ func_00190220 0x190220
 static void func_00190220(u8 *c, int dir, QVec *out, f32 *d)
