@@ -197,10 +197,12 @@ int func_001B4EF0(T2EDLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* B
 void func_003126C0(CpBuf *b, int a, int c, int d, int e, int f, int g, int h, int i, int j,
                    int k, u8 l, int m);     /* tu_003126C0 (asm) */
 void func_00312670(void *p);                /* tu_00312030 (asm) */
-void func_0030E3D0(int x, int y, int z, int w, int h, int alpha, int k);    /* tu_0030D340 */
 /* func_0030EE30, func_0030F700, func_0030C1B0, func_0030C330, func_0030CD00, func_0030B420:
    types.h; func_001B15B0: cmnparts.h (batch 171) */
-void func_0031B090(int x, int y, int z, int w, int h, u8 a, int b, int k, int id, u8 lv); /* tu_00315390 (ScenePreBattle.c: int a) */
+void func_0030E3D0(int x, int y, int z, int w, int h, int alpha, int k);    /* tu_0030BFF0 */
+/* u8 a (tu_0030BFF0.h says int, as the definition): with int func_002EFE30 98.6% (batch 219) - a
+   local copy, and the unit does not include tu_0030BFF0.h */
+void func_0031B090(int x, int y, int z, int w, int h, u8 a, int b, int k, int id, u8 lv);
 void func_00317C40(void *x, void *y, int z, int r0, int r1, int f, int w, int h, u8 a, int g,
                    int id, int b0, int b1);  /* tu_00315390 (ScenePreBattle.c: int x, int y) */
 void func_00317F30(void *x, void *y, int z, int r0, int r1, int f, u8 id, int b);

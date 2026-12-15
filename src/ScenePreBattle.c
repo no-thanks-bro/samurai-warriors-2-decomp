@@ -39,6 +39,7 @@
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "ScenePreBattle.h"
 #include "tu_00204B00.h"   /* func_00205BD0 / 0x205D80 / 0x205DC0 (batch 167) */
+#include "tu_0030BFF0.h"   /* func_0030C160 / 0x30C190, func_0031B090 (batch 219) */
 
 /* ---- types ---- */
 
@@ -356,8 +357,7 @@ void func_001056F0(u64 *p);
 /* func_001ADFA0: types.h (batch 77) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 /* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
-void func_0030C160(void *o);                    /* tu_0030C0C0 (asm): the blink object's reset */
-void func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n);  /* ... its parameters */
+/* func_0030C160 / func_0030C190 (TbfBlink *), func_0031B090: tu_0030BFF0.h (batch 219) */
 /* func_0030B610: types.h (batch 71) */
 /* func_00310BC0: types.h (batch 83) */
 int func_00311B60(int ch, int i);
@@ -396,7 +396,6 @@ void func_001A5900(int ch);
 /* func_003238C0: types.h (batch 71) */
 /* func_0019D340 / 0x19D310: types.h (batch 171) */
 void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_00315070 (asm) */
-void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);  /* tu_00315390 (asm) */
 /* func_001ADF40: types.h (batch 215) */
 
 /* ---- this unit, defined later or still asm ---- */
@@ -554,7 +553,7 @@ void func_002CDBF0(int k)
         pb_at(&W.lerp2[2], 0x200, 0x53, 0x100, 0xA4, 0x80);
         pb_to(&W.lerp2[2], 0xF8, 0x53, 0x100, 0xA4, 0x80, 0xA);
         func_001B2660();
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         W.cnt = 0;
         break;
     case 4:
@@ -572,7 +571,7 @@ void func_002CDBF0(int k)
         pb_to(&W.lerp2[3], 0xF8, 0x8C, 0x100, 0xA4, 0x80, 0xA);
         pb_at(&W.lerp2[2], 0x200, 0x53, 0x100, 0xA4, 0x80);
         pb_to(&W.lerp2[2], 0xF8, 0x53, 0x100, 0xA4, 0x80, 0xA);
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         W.cnt = 0;
         break;
     case 6:
@@ -582,7 +581,7 @@ void func_002CDBF0(int k)
         pb_to(&W.lerp[12], 0xE2, 0xCE, 0x116, 0x8A, 0x80, 0xA);
         pb_at(&W.lerp2[3], 0x200, 0x53, -1, -1, 0x80);
         pb_to(&W.lerp2[3], 0x110, 0x53, -1, -1, 0x80, 0xA);
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         W.cnt = 0;
         break;
     case 0xA:
@@ -598,7 +597,7 @@ void func_002CDBF0(int k)
         pb_to(&W.lerp2[9], 4, 0x4E, 0x90, 0x2E, 0x80, 0xA);
         pb_at(&W.lerp2[7], -0x1FC, 0x4E, 0x1F8, 0x10C, 0x80);
         pb_to(&W.lerp2[7], 4, 0x4E, 0x1F8, 0x10C, 0x80, 0xA);
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         break;
     case 0xC:
         for (i = 0; i < 8; i++) {
@@ -607,7 +606,7 @@ void func_002CDBF0(int k)
         }
         pb_at(&W.list[10], 0x2F4, 0x4E, 0xEC, 0xD6, 0x80);
         pb_to(&W.list[10], 0x10C, 0x4E, 0xEC, 0xD6, 0x80, 0xA);
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         W.cnt = 0;
         break;
     case 2:
@@ -621,7 +620,7 @@ void func_002CDBF0(int k)
         }
         pb_at(&W.lerp2[0], 0x2FC, 0x4E, 0xE2, 0x10C, 0x80);
         pb_to(&W.lerp2[0], 0x116, 0x4E, 0xE2, 0x10C, 0x80, 0xA);
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         W.cnt = 0;
         break;
     case 0x10:
@@ -631,7 +630,7 @@ void func_002CDBF0(int k)
         }
         pb_at(&W.lerp2[1], 0x2E0, 0x4E, 0xD8, 0xBC, 0x80);
         pb_to(&W.lerp2[1], 0x10C, 0x4E, 0xD8, 0xBC, 0x80, 0xA);
-        func_0030C190(W.f30C, 1.0f, 0x40, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0x40, 0x40, 0, 1);
         W.cnt = 0;
         break;
     case 0x12:
@@ -643,8 +642,8 @@ void func_002CDBF0(int k)
         pb_to(&W.lerp2[6], 0x14A, 0x3F, 0xA0, 0, 0x80, 0xA);
         break;
     case 0x14:
-        func_0030C160(W.f30C);
-        func_0030C190(W.f30C, 1.0f, 0, 0x20, 0, 1);
+        func_0030C160((TbfBlink *)W.f30C);
+        func_0030C190((TbfBlink *)W.f30C, 1.0f, 0, 0x20, 0, 1);
         break;
     case 0x16:
         break;

@@ -29,6 +29,7 @@
 #include "ScenePreBattle.h" /* func_002DA280 */
 #include "tu_002F9D10.h"    /* this unit's functions other units call; PadW (StateConfig.h) */
 #include "tu_001AABA0.h"    /* func_001AB080 */
+#include "tu_0030BFF0.h"    /* func_00313BB0, func_0030C2E0, func_0030C740 (batch 219) */
 
 /* ---- types ---- */
 
@@ -171,14 +172,12 @@ extern T2F9Rgb D_003986B0[];    /* colours of the three kinds (shared with tu_00
 int func_001B4EF0(T2F9Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 /* func_001AB080: tu_001AABA0.h */
 /* func_0030C1B0, func_0030B420: types.h (batch 171) */
-void func_00313BB0(T2F9Vtx *a, T2F9Vtx *b, int w); /* tu_00312BE0 (asm): a line */
+/* func_00313BB0 (T310Vtx *), func_0030C2E0, func_0030C740: tu_0030BFF0.h (batch 219) */
 int func_00311B60(int ch, int i);                /* tu_00310490 (asm; as ScenePreBattle.c) */
 int func_00310510(u8 ch, u8 i);
 int func_00310630(u8 ch, u8 i);
 f32 func_00310F40(int ch, int i);
 char *func_0019D370(int ch);
-u8 func_0030C2E0(int id);                        /* tu_0030C0C0 (asm): the glyph of a character */
-void func_0030C740(int x, int y, int w, int h, int z, int a);  /* tu_0030C0C0 (asm): cursor bar (as tu_002BBF00.c) */
 u16 func_0019D220(int ch);                       /* (SceneTitle.c declares u8: the caller passes ch unmasked) */
 u16 func_0019D1E0(int ch);
 void func_001056F0(u64 *p);                      /* (as ScenePreBattle.c) */
@@ -900,7 +899,7 @@ int func_002FEE90(CpBuf *b) {
     e1.c[2] = D_0036DCBE[0];
     e1.c[3] = D_0036DCBF[0];
     func_001B1890(b, 0x32, 0x58, 0x48, 0, 0x150, 0x90, 0x80, 0, 0);
-    func_00313BB0(&e0, &e1, 2);
+    func_00313BB0((T310Vtx *)&e0, (T310Vtx *)&e1, 2);
     func_0030DBC0(0x58, 0xF2, 0, 0x150, 0x5C, 0x80, 0);
     func_001B1890(b, 0x27, 0x60, 0xF4, 0, 0x140, 0x54, 0x80, 0, 0);
     func_001B1890(b, 0x34, 0xB, 0xB, 0, 0x40, 0x40, 0x80, 0, 0);

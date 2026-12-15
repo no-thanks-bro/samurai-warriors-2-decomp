@@ -18,6 +18,7 @@
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "SeManager.h"      /* func_00244890 */
 #include "tu_002C2160.h"    /* this unit's functions other units call (batch 189) */
+#include "tu_0030BFF0.h"    /* tu_0030BFF0's functions (batch 219) */
 
 /* ---- types ---- */
 
@@ -320,11 +321,12 @@ extern int D_0038E6A0[];
 
 /* ---- other units ---- */
 
+/* tu_0030BFF0.h (batch 219): func_0030C040 / 0x30C090 / 0x30C160 / 0x30C190 / 0x30E3D0, func_00310490 /
+   0x310830 (T310Val *), func_003132F0 / 0x313350 / 0x313740 (TexInfo *), func_0031B090 */
+
 /* func_001AE8F0 (the three-part bar): types.h (batch 215) */
 
-void *func_003132F0(u64 *p, void *pk, u8 k, int d);  /* tu_00312BE0 (asm): the texture */
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
-void func_0030E3D0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_0030D340 (tu_002ED2E0.c) */
 void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);    /* tu_00315070 (asm) */
 void func_00316E10(void *pk, void *b, int x, int y, int w, int h, int z, void *e, int m,
                    int hide);                                              /* tu_00315390 (asm) */
@@ -336,26 +338,14 @@ void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1);  /* tu_00312BE0 (asm
 void func_00312F30(u64 *p, f32 u0, f32 v0, f32 u1, f32 v1);  /* ... texture rectangle */
 void func_00312BE0(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1);  /* ... screen rectangle */
 void func_00105DD0(u64 *p);                 /* (im_manager.c) */
-void func_00313350(void *tim, u64 pk, int x, int y, int z, int w, int h, int a, int b, int c);
-void func_00313740(void *tim, u64 pk, int x, int y, int z, int w, int h, int u, int v, int uw,
-                   int vh, int a, int b, int c, int d);
 void func_003142B0(int k, int j, int x, int y, int z, int w, int h, int a, int b);
 void func_00314660(int v, int a, int x, int y, int z, int w, int h, int c, int b);
 void func_003149C0(T2C2Cnt *c, int a, int b, int n);
 int func_001A7980(int v);           /* tu_001A7980: number of digits */
 int func_00310630(u8 ch, u8 i);      /* tu_00310490 (asm; tu_002F9D10.c) */
 int func_003109D0(int id, int j);    /* tu_00310490 (asm; tu_002ED2E0.c) */
-void func_0030C160(void *o);                    /* tu_0030C0C0 (asm): the blink object's reset */
-void func_0030C190(void *o, f32 t, u8 a, u8 b, u8 c, int n);  /* ... its parameters */
 void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);  /* tu_00315390 (asm) */
-/* the item's name plate; lv is passed on unmasked, so int here (ScenePreBattle.c: u8 lv,
-   tu_002ED2E0.c: u8 a) */
-void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);  /* u8 lv: as tu_00310490.c (batch 215) */
 void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);  /* u8 lv: as tu_00310490.c */
-int func_0030C090(int o, int n);    /* tu_0030C0C0 (asm): a number of the object W.f36C */
-/* slot = an object of D_004DEAB0 (func_0030BFF0 finds its kind), the call goes through
-   D_0036E160 with x, y and the five values after it */
-void func_0030C040(int slot, int kind, int x, int y, int a, int b, int c, int d, int e);
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
@@ -365,12 +355,10 @@ u16 func_0019D220(int ch);              /* (SceneTitle.c: u8; the caller passes 
 u16 func_0019D1E0(int ch);
 void func_00314A80(int x, int y, int w, int b, int j, f32 t);   /* tu_00310490 */
 char *func_0019D370(int ch);
-void func_00310490(int ch, u8 *p);
 void func_00314810(int v, int a, int x, int y, int z, int w, int h, int alpha, int b);
 int func_003149E0(T2C2Cnt *c);
 void func_00314A70(T2C2Cnt *c);
 void func_00315170(void *b, int x, int y, int w, int h, int k, int id);
-void func_00310830(int id, u8 *p);
 
 /* ---- this unit, defined later or still asm ---- */
 
@@ -1067,7 +1055,7 @@ void func_002C5390(CpBuf *b, int p, T2C2C *c)
         func_002C4DA0((u32 *)&c->f24, &c->f4C, 1, id);
         func_002C44C0(&c->f24, (T2C2Lv *)&c->f4C);
     } else {
-        func_00310490(id, (u8 *)&lv);
+        func_00310490(id, (T310Val *)&lv);
         func_002C4DA0((u32 *)&c->f24, (u32 *)&lv, 1, id);
         func_002C44C0(&c->f24, &lv);
     }
@@ -1301,7 +1289,7 @@ void func_002C5FC0(CpBuf *b, int p, T2C2E5 *e)
     for (i = 0; i < 8; i++) {
         func_002C2F70(b, ((volatile int *)D_0038E7D0)[i + 2], D_0038E6F0[i][0] - 2, D_0038E6F0[i][1] - 2, 0, 0, 0x80);
     }
-    func_00310490(id, (u8 *)&lv);
+    func_00310490(id, (T310Val *)&lv);
     func_002C4DA0((u32 *)e, (u32 *)&lv, 1, id);
     func_002C44C0(&e->lv, &lv);
     func_0031DD70(0x1B, 0x12, 0xCC, 0, -1, -1, 0, 0x80);
@@ -1466,7 +1454,7 @@ void func_002C69E0(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
         func_002C4DA0(&d->f24, &d->f24, 0, id);
         func_002C4840((T2C2Lv *)&d->f24, (T2C2Lv *)&d->f24);
     } else {
-        func_00310830(id, (u8 *)&lv);
+        func_00310830(id, (T310Val *)&lv);
         func_002C4DA0(&d->f24, (u32 *)&lv, 0, id);
         func_002C4840((T2C2Lv *)&d->f24, &lv);
     }
@@ -1642,7 +1630,7 @@ void func_002C7350(void *a, CpBuf *b, CpBuf *c, int p, T2C2D *d)
         func_002C4DA0(&d->f24, &d->f24, 0, id);
         func_002C4840((T2C2Lv *)&d->f24, (T2C2Lv *)&d->f24);
     } else {
-        func_00310830(id, (u8 *)&lv);
+        func_00310830(id, (T310Val *)&lv);
         func_002C4DA0(&d->f24, (u32 *)&lv, 0, id);
         func_002C4840((T2C2Lv *)&d->f24, &lv);
     }
@@ -2055,8 +2043,8 @@ void func_002C9C80(void *a, void *b, T2C2Get *e, u8 n)
 //@ func_002C9D70 0x2c9d70
 void func_002C9D70(void)
 {
-    func_0030C160(&W.b1);
-    func_0030C190(&W.b1, 1.0f, 0x40, 0x40, 0, 0);
+    func_0030C160((TbfBlink *)&W.b1);
+    func_0030C190((TbfBlink *)&W.b1, 1.0f, 0x40, 0x40, 0, 0);
     W.b1.f4 = W.b1.f6;
     W.b1.f8 = 1;
     W.b1.fC = 0;

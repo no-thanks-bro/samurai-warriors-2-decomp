@@ -57,7 +57,8 @@
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "SeManager.h"      /* func_00244890 */
-#include "tu_0030BFF0.h"    /* T310Pl, func_00311E40 (checked against its header) */
+#include "tu_0030BFF0.h"    /* T310Pl / T310Val / TbfBlink / T310Vtx, what other units call (checked
+                               against its header) */
 #include "tu_001AABA0.h"    /* the button icons' draw functions of D_0036E160 */
 #undef func_0031DC50
 void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* tu_0031D9C0 (asm) */
@@ -80,8 +81,9 @@ typedef struct {
    recomputed access (guide §6 "Loop pragmas as plain C" (A)) */
 typedef enum { TBF_I0 } TbfIdx;
 
-/* a blink: the alpha a moves by (hi - lo) / 30 per step between lo and hi (func_0030C1B0) */
-typedef struct {
+/* a blink: the alpha a moves by (hi - lo) / 30 per step between lo and hi (func_0030C1B0; the
+   typedef is in tu_0030BFF0.h) */
+struct TbfBlink {
     f32 t;              /* 0x00 */
     u8 a;               /* 0x04 the alpha */
     u8 hi;              /* 0x05 */
@@ -90,7 +92,7 @@ typedef struct {
     int dir;            /* 0x08 1 = up */
     int hold;           /* 0x0C nonzero = stopped */
     u8 pad10[8];
-} TbfBlink; /* 0x18 */
+}; /* 0x18 */
 
 /* the file's .bss 0x5EC590-0x5EC5D8 (the map's row tu_0030C0C0; D_005EC5D8 after it is a global
    of its own): the three blinks */
@@ -158,15 +160,16 @@ typedef struct {
     T310Row r[1];   /* 0xD40 */
 } T310TblD40;
 
-/* the ten values of a character / an officer: level, experience, the eight stats */
-typedef struct {
+/* the ten values of a character / an officer: level, experience, the eight stats (the typedef is
+   in tu_0030BFF0.h) */
+struct T310Val {
     int lv;         /* 0x00 level */
     int exp;        /* 0x04 */
     u32 st[8];      /* 0x08 */
-} T310Val; /* 0x28 */
+}; /* 0x28 */
 
 /* a player's item list (StatePreBattle.c SpbPl, StatePostBattle.c SpoPl, StateShop.c ShopPl;
-   the typedef is in tu_00310490.h) */
+   the typedef is in tu_0030BFF0.h) */
 struct T310Pl {
     GcItem r[8];    /* 0x00 */
     u8 n;           /* 0x98 items in use */
@@ -195,11 +198,12 @@ typedef struct {
     u8 pad19[3];
 } T310Part; /* 0x1C */
 
-/* a line end for func_00313BB0: position and colour (tu_002F9D10.c's T2F9Vtx) */
-typedef struct {
+/* a line end for func_00313BB0: position and colour (tu_002F9D10.c's T2F9Vtx; the typedef is in
+   tu_0030BFF0.h) */
+struct T310Vtx {
     int x, y, z;
     u8 c[4];
-} T310Vtx;
+};
 
 /* GS 12.4 coordinates (im_manager.c's ImIVec) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T310IVec;
@@ -446,7 +450,6 @@ static void func_00317500(CpBuf *b, int x, int y, int k, int id, int mine, int f
 void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);
 static void func_0031D430(int x, int y, int z, int a, int b, int k, u8 n, u8 lv, f32 s);
 void func_0031B3D0(int x, int y, int z, int a, int b, int k, int id, u8 lv, int f, f32 s);
-void func_0031B090(int x, int y, int z, int w, int h, int a, int b, int k, int id, u8 lv);
 static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k);
 void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);
 void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);

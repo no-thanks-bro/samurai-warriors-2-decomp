@@ -5,6 +5,7 @@
 #include "font.h"             /* func_001475B0 / 0x146630, D_0047C0A4 .. D_0047C0CC */
 #include "ScenePreBattle.h"   /* D_005C5420 (batch 75) */
 #include "tu_002BBF00.h"      /* D_005C4D40, func_002BC070 (batch 141) */
+#include "tu_0030BFF0.h"      /* func_0030C740 (batch 219) */
 
 /* ---- types (batch 121) ---- */
 
@@ -173,7 +174,7 @@ void func_002CAA70(int a, u8 r0, u8 r1, int p);
 void func_002CAFD0(int a, u8 r0, u8 r1, int p);
 /* func_002D6F20, func_002D0970, func_002D0070: ScenePreBattle.h (batch 129) */
 /* func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
-void func_0030C740(int x, int y, int w, int h, int z, int a);   /* tu_0030C0C0 (asm): cursor bar */
+/* func_0030C740: tu_0030BFF0.h (batch 219) */
 void func_0031B040(int a, int y, int b, int c, int d);          /* (asm; ScenePreBattle.c) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 

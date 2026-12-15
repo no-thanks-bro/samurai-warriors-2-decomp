@@ -32,7 +32,8 @@
 #include "saveload.h"       /* func_00323100 */
 #include "StateShop.h"      /* func_002E60D0 */
 #include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 (batch 189) */
-#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213) */
+#include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213), func_00310490 / 0x310830 (T310Val *;
+                               batch 219) */
 
 /* ---- types ---- */
 
@@ -289,8 +290,7 @@ void func_002C72D0(SpoD *d);
 void func_002C6960(SpoD *d);
 void func_002C8960(void);
 void func_001A7570(void);
-void func_00310830(int id, u8 *p);
-void func_00310490(int ch, u8 *p);          /* (func_0022AF30; func_00310BC0: types.h, batch 83) */
+/* func_00310830 / func_00310490: tu_0030BFF0.h (batch 219; func_00310BC0: types.h, batch 83) */
 void func_0017C2F0(int a, int b, int c);
 void func_002C2FA0(void *a, void *b, int ch, int d, u32 e);    /* u32 e: W.f30 loaded first */
 void func_002C5FC0(void *a, int p, SpoE *e);
@@ -371,7 +371,7 @@ static void func_0022AF30(int p)
     c->f2C[5] = st->f04[4];
     c->f2C[6] = st->f04[5];
     c->f2C[7] = st->f04[6];
-    func_00310490(SPOGS->pl[p].chara, c->f4C);
+    func_00310490(SPOGS->pl[p].chara, (T310Val *)c->f4C);
     c->f74 = D_004E0BF8[0];
     c->f7C = c->f74 - sn->money;
     r = st->lv / 3;
@@ -495,7 +495,7 @@ static void func_0022B7D0(int p)
             break;
         }
     d->f68 = 0;
-    func_00310830(m->f0, d->f24);
+    func_00310830(m->f0, (T310Val *)d->f24);
     d->f4C = id;
     if (u->flags & 2) {
         k = 0.4f;
