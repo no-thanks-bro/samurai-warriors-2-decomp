@@ -123,9 +123,13 @@ Needs: 217 and 218 ticked.
    — the playbook's rule: change the shared declaration, run
    `tools/harness_all.py` + `tools/check_parked.sh`, keep it only if every unit
    and parked score stays the same, else each unit keeps its local one; (b) the
-   unit's untried giant 0x31B3D0 0x1DA0 as a template with `//%%perm` parts (a
-   twin search in `src/` first, cap 5 runs); (c) what `docs/notes/batch217.md`
-   lists as left (`tools/untried.py --list`), three or four.
+   untried small functions batch 217 did not reach, as item 217 step 2 describes
+   (grep the notes first, draft a unit's functions and compile once, a parked
+   file for each one that stays asm): Field's 3 (0x18F590 0x310, 0x18FF00 0x320,
+   0x18E700 0x370), then effect's 6 under 0x400 (`tools/untried.py --list`) —
+   batch 217 got 41 functions this way; (c) the unit's untried giant 0x31B3D0
+   0x1DA0 as a template with `//%%perm` parts (a twin search in `src/` first,
+   cap 5 runs).
 
 Notes → `docs/notes/batch219.md`.
 Commit: `tools/commit_batch.sh build 219 "<what>" staging/tu_0030BFF0.c`
@@ -164,7 +168,16 @@ Needs: 219 and 220 ticked.
    file map has it, a unit of its own; its two jump tables come from C where
    `tools/rodata_range.py` agrees; the giants 0x278FD0 / 0x27A620 stay asm.
    tu_00278980 stays a row of its own (one call is not evidence enough).
-2. As budget allows (three or four): what items 217 / 219 left of their lists.
+2. The untried small functions batch 217 did not reach (as item 217 step 2
+   describes; `tools/untried.py --list` gives them; skip what item 219 took):
+   sc_ctrl's 16 under 0x400 — draft all, compile once —, SceneTitle's 4 (its LZ
+   family 0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0 was parked in batches 54–58
+   without a file: header-only parked files, no retry), MotionManager's 1.
+3. Tool chore (batch 220's report): `tools/pragma_variants.py --set all` — a
+   version that does not finish compiling (mwcc_try's 120 s timeout) aborts the
+   whole run without a table; make it a per-version timeout reported as one
+   line.
+4. As budget allows (three or four): what item 219 left of its list.
 
 Notes → `docs/notes/batch221.md`.
 Commit: `tools/commit_batch.sh build 221 "<what>" staging/tu_0027B5C0.c staging/tu_00278E50.c`
@@ -292,7 +305,7 @@ exist).
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 222 | harness-only | the new unit tu_0034D1E0 from scratch (staging)
+### [x] 222 | harness-only | the new unit tu_0034D1E0 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 

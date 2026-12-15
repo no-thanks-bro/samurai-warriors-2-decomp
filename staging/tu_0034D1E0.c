@@ -1,0 +1,727 @@
+/* tu_0034D1E0: written from scratch as a staging file (batch 222). The file map's row
+   0x34D1E0-0x3524F0 (25 functions); data rows: .rodata 0x399F50-0x39A270 (the file map's
+   row runs to 0x39B568, but from 0x39A270 on the items are tu_003524F0's), .data
+   0x36FD00-0x36FD40 (func_00351E80's ids[] template), .sdata 0x39C318-0x39C320 (the
+   initialiser template of func_0034E8B0's local table), .bss 0x5F3EB0-0x5F4204 (one work
+   block, T34DWork below). Boundary: docs/notes/batch222.md, "Unit boundary".
+
+   The page drawing of the treasures state (StateTreasures.c, which calls this unit through
+   func_0034D1E0 .. func_00352320 with its LINKDATA parts files W.f0D8 .. W.f0F4): the page
+   change set-up func_0034D1E0 (it sets the interpolators of the work block and the busy flag
+   W.busy that StateTreasures.c waits on as D_005F41F8), the frames, cards and lists of the
+   eight pages, each part placed by a Bullet.c interpolator (func_001B4EF0), and the treasure
+   counts of the .rodata table D_0039A000 (StateTreasures.c reads it too). */
+
+#include "common.h"
+#include "macros.h"         /* SPR, SCE_GS_SET_* */
+#include "types.h"          /* D_004DEAB0, func_00105980 / 0x105A20, func_001077D0, the windows
+                               func_0030DBC0 / 0x30E9A0 / 0x30EE30, func_0030B420, func_00120820 */
+#include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890 */
+#include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
+#include "BriefingCmnParts.h" /* func_0031DD70 */
+#include "tu_002F9D10.h"    /* func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 */
+
+/* ---- types ---- */
+
+/* interpolator of Bullet.c's func_001B4EF0 (= SceneTitle.h StLerp) */
+typedef struct {
+    s16 cur[4];     /* 0x00 x, y, w, h */
+    s16 tgt[4];     /* 0x08 */
+    u8 a0;          /* 0x10 */
+    u8 a1;          /* 0x11 */
+    u8 len;         /* 0x12 */
+    u8 time;        /* 0x13 */
+} T34DLerp;         /* 0x14 */
+
+/* the unit's .bss 0x5F3EB0-0x5F4204 */
+typedef struct {
+    u64 tex[0x36];          /* 0x000 D_005F3EB0 texture handles (func_00350B30) */
+    u8 pad1B0[0x14];        /* 0x1B0 (no label) */
+    T34DLerp lerp[18];      /* 0x1C4 D_005F4074 .. D_005F41C8 */
+    u8 blink[0x18];         /* 0x32C D_005F41DC blink object (func_0030C190) */
+    u32 f344;               /* 0x344 D_005F41F4 frame counter of page 0 (func_0034E960) */
+    int busy;               /* 0x348 D_005F41F8 nonzero while a page change runs
+                               (StateTreasures.c reads it) */
+    u8 pad34C[8];
+} T34DWork;
+
+/* a cast view of the game state D_004DEAB0 (types.h GameState): its offsets stay in the
+   load's displacement, where the direct members fold them into %lo */
+typedef struct {
+    u8 pad0[0x2548];
+    u8 rec[0x40][4];        /* 0x2548 = GameState.f2548 */
+    u8 pad2648[0x2DDE - 0x2648];
+    u8 bits[0x10];          /* 0x2DDE (= D_004E188E) */
+    u8 pad2DEE[7];          /* 0x2DEE (= D_004E189E) */
+    u8 bits2[0x10];         /* 0x2DF5 (= D_004E18A5) */
+} T34DGs;
+#define T34D_GS ((T34DGs *)&D_004DEAB0)
+
+/* sprite coordinates: y (and h) scaled 640/480 * 448/512 */
+#define T34D_SY(v) ((v) * 640 / 480 * 448 / 512)
+#define T34D_X(v) ((v) * 16 + 0x7000)
+#define T34D_Y(v) ((T34D_SY(v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+/* ---- data (all extern) ---- */
+
+extern T34DWork D_005F3EB0;
+#define W D_005F3EB0
+
+extern u8 D_0039A000[][7];      /* .rodata treasure table: [k][0] = count, [k][1..] = ids
+                                   (StateTreasures.c) */
+extern u8 D_0039A0B0[][6];      /* .rodata */
+extern char *D_0037F7F0[];      /* .rodata record names (another unit's; ScenePreBattle.c) */
+extern u8 D_0037A198[];         /* .rodata a byte per record id (tu_002C2160.c) */
+extern u8 D_004E188E[];         /* bit arrays of the game state */
+extern u8 D_004E189E[];         /* (StateShop.c) */
+extern u8 D_004E18A5[];         /* (StateShop.c) */
+extern u8 D_004E187F[];
+extern char *D_003826E0[];      /* .rodata record names (another unit's row) */
+
+/* ---- functions of other units ---- */
+
+int func_001B4EF0(T34DLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
+void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
+void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);  /* tu_00310490.c */
+void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);   /* tu_00310490.c */
+void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b); /* tu_00310490.c */
+void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k, int m); /* tu_002ED2E0.c */
+void func_002FAD10(int k, CpBuf *b, int x, int y, int z, int c, u8 a);  /* tu_002F9D10.c */
+void func_0030C740(int x, int y, int w, int h, int z, int a);  /* tu_0030C0C0 (asm): cursor bar (as tu_002BBF00.c) */
+void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
+                   u8 c, u8 sel);                                        /* tu_002F9D10.c */
+
+/* ---- this unit ---- */
+
+void func_0034D1E0(int k);
+void func_0034DEF0(u64 *p, int x, int y, int z, int w, int h, int alpha, int k);
+void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k);
+void func_0034E760(CpBuf *b);
+void func_0034E8B0(CpBuf *b, int page);
+void func_0034E960(CpBuf *b, u8 cur);
+void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
+                   int have, int sel);
+void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k);
+void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k);
+void func_0034F3C0(CpBuf *pk, CpBuf *pb, void *unused, CpBuf *pc, int dir, int *l, u8 e, u8 cur,
+                   u8 pos);
+int func_0034F7B0(u8 k, int j);
+u8 func_0034F9B0(int k);
+int func_0034FA70(int k, u8 cur);
+void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy);
+void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur);
+void func_00350730(CpBuf *pa, CpBuf *pb, void *pc, int *l, int dir, u8 e, u8 cur, u8 pos);
+void func_00350B30(CpBuf *b);
+void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+                   int alpha, int a, int centre);
+void func_00351000(void *a, void *c, int x, int y, int z, int f, u8 alpha, u8 cur);
+void func_00351C30(CpBuf *pa, void *pb, CpBuf *pc, u8 cur);
+void func_00351DF0(CpBuf *b, int *l, int n, u8 c, u8 sel);
+void func_00351E20(CpBuf *b, int *l, int n, u8 c, u8 side, u8 sel);
+void func_00351E50(CpBuf *b, CpBuf *pk, int *l, int n, u8 c, u8 sel);
+void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur);
+void func_00352320(void *pa, CpBuf *pb, CpBuf *pc, u8 cur);
+
+typedef enum { T34D_0 } T34DIdx;    /* loop counter (guide section 6, rule (A)) */
+
+/* ---- functions ---- */
+
+/* func_0034D1E0: asm */
+
+/* func_0034DEF0: asm */
+
+/* a 3 x 3 frame of nine sprite packets of one texture (func_0034DEF0 fills them) */
+//@ func_0034E670 0x34E670
+void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k) {
+    u64 *p[9];
+    int i;
+    for (i = 0; i < 9; i++) {
+        p[i] = func_00105980(tex, 0);
+        p[i][3] = tex;
+    }
+    func_0034DEF0(p[0], x, y, z, w, h, alpha, k);
+    for (i = 0; i < 9; i++) {
+        func_00105A20(p[i], a);
+    }
+}
+
+/* the four corner parts of every page (images 0x31, 0x33, 0x30, 0x32) */
+//@ func_0034E760 0x34E760
+void func_0034E760(CpBuf *b) {
+    s16 r[4];
+    u8 a;
+    func_001B4EF0(&W.lerp[5], r, &a, 0, 1.0f);
+    func_001B1890(b, 0x31, r[0], r[1], 0, r[2], r[3], a, 0, 0);
+    func_001B4EF0(&W.lerp[6], r, &a, 0, 1.0f);
+    func_001B1890(b, 0x33, r[0], r[1], 0, r[2], r[3], a, 0, 0);
+    func_001B4EF0(&W.lerp[7], r, &a, 0, 1.0f);
+    func_001B1890(b, 0x30, r[0], r[1], 0, r[2], r[3], a, 0, 0);
+    func_001B4EF0(&W.lerp[8], r, &a, 0, 1.0f);
+    func_001B1890(b, 0x32, r[0], r[1], 0, r[2], r[3], a, 0, 0);
+}
+
+/* the page title (image 0x25 + the page's entry of the .sdata template) */
+//@ func_0034E8B0 0x34E8B0
+void func_0034E8B0(CpBuf *b, int page) {
+    s16 r[4];
+    u8 t[8] = {0, 1, 2, 4, 5, 6, 7, 3};
+    u8 a;
+    func_001B4EF0(&W.lerp[4], r, &a, 0, 1.0f);
+    func_001B1890(b, t[page] + 0x25, r[0], r[1], 0, r[2], r[3], a, 0, 0);
+}
+
+/* image i of the pack b through its entry table e (ScenePreBattle.c pb_img: the u32 index keeps
+   `i + C` as an add before the scaling) */
+static inline void *t34d_img(CpBuf *b, CpEnt *e, u32 i) {
+    return (u8 *)b + b->size * e[i].idx;
+}
+
+/* page 0: the cursor bar on entry cur and the six entries (images 0x1B ..) sliding in from the
+   left, one more every second frame of the counter W.f344 (22 frames, then W.busy = 0); the
+   entry cur full bright, the others at 0.45 */
+//@ func_0034E960 0x34E960
+void func_0034E960(CpBuf *b, u8 cur) {
+    u8 a;
+    u8 cnt;
+    int i;
+    CpEnt *e;
+    void *img;
+    TexInfo *ti;
+    f32 sc;
+    u8 al;
+    f32 fx;
+    int x;
+    u64 *p;
+    func_0030C740(-0x3C, cur * 0x1C + 0x5B, 0x100, 0x1C, 0, 0x80);
+    W.busy = func_001B4EF0(&W.lerp[0], NULL, &a, 0, 1.0f);
+    cnt = W.f344 / 2 + 1 < 6 ? W.f344 / 2 + 1 : 6;
+    if (W.f344 < 0x16) {
+        W.f344++;
+    } else {
+        W.busy = 0;
+    }
+    i = 0;
+    if (cnt > 0) {      /* the loop guarded twice (guide: `int i = 0; if (n > 0) { for (; ...` */
+        for (; i < cnt; i++) {
+            e = (CpEnt *)((u8 *)b + 0x10);
+            img = t34d_img(b, e, i + 0x1B);
+            ti = func_001072C0(img);
+            if (i == cur) {
+                sc = 1.0f;
+            } else {
+                sc = 0.45f;
+            }
+            al = 128.0f * sc;
+            fx = -ti->w + (18.0f + ti->w) / 10.0f * (W.f344 - i * 2);
+            fx = 18.0f > fx ? fx : 18.0f;  /* MIN(fx, 18.0f) compares the other way round */
+            x = fx;
+            p = func_00105980(
+                func_00107000(func_00104B00(img, 0x1D00, 0), func_00104E20(img, 0x3FFC, 0)), 0);
+            p[4] = SCE_GS_SET_RGBAQ(al, al, al, a, 0x3F800000);
+            p[5] = SCE_GS_SET_UV(8, 8);
+            p[7] = SCE_GS_SET_UV((ti->w - 1) * 16 | 8, (ti->h - 1) * 16 | 8);
+            p[6] = SCE_GS_SET_XYZ(T34D_X(x), T34D_Y(i * 0x1C + 0x5D), 0xFFFE);
+            p[8] = SCE_GS_SET_XYZ(T34D_X(ti->w + x), T34D_Y(ti->h + 0x5D + i * 0x1C), 0xFFFE);
+            func_00105A20(p, 0);
+        }
+    }
+}
+
+/* one record line of page 1: window, the record's name and image (or image 0x3E if not
+   had) */
+//@ func_0034EE60 0x34EE60
+void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
+                   int have, int sel) {
+    func_0030E9A0(x, y, 0, w, h, alpha, k);
+    if (sel == 1) {
+        func_0030EE30(x, y, 0, w, h, alpha, k);
+    }
+    if (have == 0) {
+        func_001B1890(pb, 0x3E, x + w / 2, y + h / 2, 0, -1, -1, alpha, k, 1);
+        return;
+    }
+    if ((u8)(id % 4) >= 3) {
+        func_0030B750(D_0037F7F0[id], x + 0x44, y + 3, 0x80, 0, 0, 16.0f);
+    } else {
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_00146F10(D_0037F7F0[id], x + 0x44, y + 3, 0x80, 0x10, 0, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+    }
+    func_00315070(pk, x + 0x20, y, 0x20, 0x16, k, id);
+}
+
+/* the record card: window, name, image, two labels and the number "%d" of D_0037A198 */
+//@ func_0034F0C0 0x34F0C0
+void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k) {
+    u8 buf[0x40];
+    func_0030DBC0(x, y, 0, 0xE8, 0x84, 0x80, k);
+    if ((u8)(id % 4) >= 3) {
+        func_0030B750(D_0037F7F0[id], x + 0x10, y + 0x16, 0xCC, k, 0, 20.0f);
+    } else {
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 20.0f;
+        D_0047C0C4[0] = 20.0f;
+        func_00146F10(D_0037F7F0[id], x + 0x10, y + 0x16, 0xCC, 0x14, k, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+    }
+    func_00315070(pk, x + 0x18, y + 0x2E, 0x68, 0x4E, 0, id);
+    func_0031DD70(0, x + 0x84, y + 0x2E, 0, -1, -1, k, a);
+    func_0031DD70(1, x + 0x84, y + 0x40, 0, -1, -1, k, a);
+    func_00120820(buf, "%d", D_0037A198[id]);
+    func_0030B420(buf, x + 0xBC, y + 0x52, k, 0, 6, 16.0f);
+}
+
+/* an empty card: window and image 0x3D in its middle */
+//@ func_0034F2F0 0x34F2F0
+void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k) {
+    func_0030DBC0(x, y, 0, w, h, 0x80, k);
+    func_001B1890(pk, 0x3D, x + w / 2, y + h / 2, 0, -1, -1, alpha, k, 1);
+}
+
+/* page 1: the four records of the character l[pos], the card of the cursor's record, the
+   character's image, name and list */
+//@ func_0034F3C0 0x34f3c0
+void func_0034F3C0(CpBuf *pk, CpBuf *pb, void *unused, CpBuf *pc, int dir, int *l, u8 e, u8 cur,
+                   u8 pos) {
+    s16 r[4];
+    u8 a;
+    u8 i;
+    int id = l[pos];
+    int n;
+    int d;
+    int h;
+    W.busy = !func_001B4EF0(&W.lerp[9], r, &a, 0, 1.0f);
+    for (i = 0; i < 4; i++) {
+        n = i + id * 4;
+        /* h assigned twice: the bit is computed before a is loaded (guide 6, "Scheduling
+           order of independent chains") */
+        h = 0;
+        h = (T34D_GS->bits[n >> 3] & (u8)(1 << (n % 8))) != 0;
+        func_0034EE60(n, pk, pb, r[0], r[1] + i * 24, r[2], r[3], 0, a, h, i == cur && dir == 3);
+    }
+    n = cur + id * 4;
+    if (D_004E188E[n >> 3] & (u8)(1 << (n % 8))) {
+        d = !func_001B4EF0(&W.lerp[10], r, &a, 0, 1.0f);
+        W.busy = W.busy || d;
+        func_0034F0C0(n, pk, r[0] - 0xC, r[1], 0x80, 0);
+    } else {
+        d = !func_001B4EF0(&W.lerp[10], r, &a, 0, 1.0f);
+        W.busy = W.busy || d;
+        func_0034F2F0(pb, r[0], r[1], 0xE8, 0x84, 0x80, 0);
+    }
+    d = !func_001B4EF0(&W.lerp[1], r, &a, 0, 1.0f);
+    W.busy = W.busy || d;
+    func_001B1890(pb, id, r[0], r[1], 0, -1, -1, a, 0, 0);
+    d = !func_001B4EF0(&W.lerp[2], r, &a, 0, 1.0f);
+    W.busy = W.busy || d;
+    func_002FAD10(id, pc, r[0], r[1], 0, 0, a);
+    d = !func_001B4EF0(&W.lerp[3], r, &a, 0, 1.0f);
+    W.busy = W.busy || d;
+    func_002FD460(pc, r[0], r[1], 0, 0x138, 0x44, a, 0, l, dir, e, pos);
+}
+
+/* the list index of treasure j of character k (0x47 / 0x4B / 0x4C / 0x4D: special entries) */
+//@ func_0034F7B0 0x34f7b0
+int func_0034F7B0(u8 k, int j) {
+    int i;
+    int n;
+    u8 id = D_0039A000[k][(u8)j + 1];
+    if (id < 0x47) {
+        for (i = 0, n = 0; i < k; i++) {
+            n += D_0039A000[(u8)i][0];
+        }
+        return n + j;
+    }
+    if (id == 0x47) {
+        return 0x6A;
+    }
+    if (id == 0x4B) {
+        return 0x6B;
+    }
+    if (id == 0x4C) {
+        return 0x6C;
+    }
+    if (id == 0x4D) {
+        return 0x68;
+    }
+    return -1;
+}
+
+/* how many of character k's treasures are open (by the game state's record k) */
+//@ func_0034F9B0 0x34f9b0
+u8 func_0034F9B0(int k) {
+    int lv = T34D_GS->rec[k][2];
+    u8 i;
+    if (T34D_GS->rec[k][3] >= 2) {
+        return D_0039A000[(u8)k][0];
+    }
+    for (i = 0; i < D_0039A000[(u8)k][0]; i++) {
+        if (D_0039A0B0[k][i] >= lv) {
+            break;
+        }
+    }
+    return i;
+}
+
+//@ func_0034FA70 0x34FA70
+int func_0034FA70(int k, u8 cur) {
+    return cur < func_0034F9B0(k);
+}
+
+/* the font settings of func_00146630 (font.h) for one text and back (the C0 store first:
+   with C4 first the stores come out in another order) */
+#define T34D_FONT_SET()                                                                   \
+    D_0047C0A4[0] = 6;                                                                      \
+    D_0047C0A8[0] = 6;                                                                      \
+    D_0047C0AC[0] = 6;                                                                      \
+    D_0047C0B0[0] = 6;                                                                      \
+    D_0047C0C0[0] = 16.0f;                                                                  \
+    D_0047C0C4[0] = 16.0f
+#define T34D_FONT_RESET()                                                                   \
+    D_0047C0C0[0] = 16.0f;                                                                  \
+    D_0047C0C4[0] = 16.0f;                                                                  \
+    D_0047C0A4[0] = 5;                                                                      \
+    D_0047C0A8[0] = 5;                                                                      \
+    D_0047C0AC[0] = 5;                                                                      \
+    D_0047C0B0[0] = 5
+
+/* row n of D_0039A000 (0 .. 0x17) -> character id (the inverse of t34d_chr below; the same
+   int m = 0 / empty case 0 form) */
+static inline int t34d_row_chr(int n) {
+    int m = 0;
+    switch (n) {
+    case 0: m = 0; break;
+    case 1: m = 1; break;
+    case 2: m = 2; break;
+    case 3: m = 3; break;
+    case 4: m = 4; break;
+    case 5: m = 5; break;
+    case 6: m = 7; break;
+    case 7: m = 8; break;
+    case 8: m = 9; break;
+    case 9: m = 10; break;
+    case 10: m = 11; break;
+    case 11: m = 13; break;
+    case 12: m = 14; break;
+    case 13: m = 15; break;
+    case 14: m = 16; break;
+    case 15: m = 17; break;
+    case 16: m = 18; break;
+    case 17: m = 19; break;
+    case 18: m = 20; break;
+    case 19: m = 21; break;
+    case 20: m = 22; break;
+    case 21: m = 23; break;
+    case 22: m = 24; break;
+    case 23: m = 25; break;
+    }
+    return m;
+}
+
+/* page 4's entry card: window, then (unless busy) for a row n < 0x18 the character's name and
+   the record name of entry cur ("?????" while func_0034FA70 says it is not reached), for the
+   other rows the record name of entry cur ("?????" while its bit of D_004E187F is clear) */
+//@ func_0034FAA0 0x34FAA0
+void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy) {
+    u8 buf[0x108];
+    int tw;
+    int th;
+    int id;
+    func_0030DBC0(x, y, z, w, h, alpha, k);
+    if (busy) {
+        return;
+    }
+    if (n < 0x18) {
+        func_0019D120((char *)buf, t34d_row_chr(n));
+        func_001471D0(buf, &tw, &th);
+        T34D_FONT_SET();
+        func_00146630(buf, x + (w - tw) / 2, y + 8, k, 0);
+        T34D_FONT_RESET();
+        if (!func_0034FA70(n, cur)) {
+            func_00120820(buf, "?????");
+        } else {
+            func_00120820(buf, "%s", D_003826E0[D_0039A000[n][cur + 1]]);
+        }
+        func_001471D0(buf, &tw, &th);
+        T34D_FONT_SET();
+        func_00146630(buf, x + (w - tw) / 2, y + 0x20, k, 0);
+        T34D_FONT_RESET();
+    } else {
+        id = D_0039A000[n][cur + 1];
+        if (!(D_004E187F[id >> 3] & (u8)(1 << (id % 8)))) {
+            func_00120820(buf, "%s", "?????");
+        } else {
+            func_00120820(buf, "%s", D_003826E0[id]);
+        }
+        func_001471D0(buf, &tw, &th);
+        T34D_FONT_SET();
+        func_00146630(buf, x + (w - tw) / 2, y + (h - th) / 2, k, 0);
+        T34D_FONT_RESET();
+    }
+}
+
+/* func_0034FF80: asm */
+
+/* character id k (0 .. 0x19) -> row of D_0039A000 (0 .. 0x17; 6 and 12 have none: 0x18).
+   The int m with the default 0 set before the switch is what gives the original's a0 = 0 in
+   the delay slot of the range test and the empty case 0 (a switch with returns: 77.7%). The
+   caller tests 0x1A first, outside the inline (jtbl_0039A200 has 26 entries). */
+static inline u8 t34d_chr(int k) {
+    int m = 0;
+    switch (k) {
+    case 0: m = 0; break;
+    case 1: m = 1; break;
+    case 2: m = 2; break;
+    case 3: m = 3; break;
+    case 4: m = 4; break;
+    case 5: m = 5; break;
+    case 6: m = 0x18; break;
+    case 7: m = 6; break;
+    case 8: m = 7; break;
+    case 9: m = 8; break;
+    case 10: m = 9; break;
+    case 11: m = 10; break;
+    case 12: m = 0x18; break;
+    case 13: m = 11; break;
+    case 14: m = 12; break;
+    case 15: m = 13; break;
+    case 16: m = 14; break;
+    case 17: m = 15; break;
+    case 18: m = 16; break;
+    case 19: m = 17; break;
+    case 20: m = 18; break;
+    case 21: m = 19; break;
+    case 22: m = 20; break;
+    case 23: m = 21; break;
+    case 24: m = 22; break;
+    case 25: m = 23; break;
+    }
+    return m;
+}
+
+/* page 4: the character list l (selected entry pos), the character's portrait and name when it
+   has a row, the row's card (func_0034FF80) and, for a cur inside the row, its entry
+   (func_0034FAA0) */
+//@ func_00350730 0x350730
+void func_00350730(CpBuf *pa, CpBuf *pb, void *pc, int *l, int dir, u8 e, u8 cur, u8 pos) {
+    s16 r[4];
+    u8 a;
+    int k;
+    u8 n;
+    int d;
+    k = l[pos];
+    if (k == 0x1A) {
+        n = 0x18;
+    } else {
+        n = t34d_chr(k);
+    }
+    W.busy = !func_001B4EF0(&W.lerp[3], r, &a, 0, 1.0f);
+    func_002FD460(pb, r[0], r[1], 0, 0x138, 0x44, a, 0, l, dir, e, pos);
+    if (n < 0x18) {
+        d = !func_001B4EF0(&W.lerp[1], r, &a, 0, 1.0f);
+        W.busy = W.busy || d;
+        func_001B1890(pa, k, r[0], r[1], 0, -1, -1, a, 0, 0);
+        d = !func_001B4EF0(&W.lerp[2], r, &a, 0, 1.0f);
+        W.busy = W.busy || d;
+        func_002FAD10(k, pb, r[0], r[1], 0, 0, a);
+    }
+    d = !func_001B4EF0(&W.lerp[13], r, &a, 0, 1.0f);
+    W.busy = W.busy || d;
+    func_0034FF80(pa, pc, n, r[0], r[1], 0, 0, 0x80, cur);
+    if (cur < D_0039A000[n][0]) {
+        d = !func_001B4EF0(&W.lerp[12], r, &a, 0, 1.0f);
+        W.busy = W.busy || d;
+        func_0034FAA0(n, cur, r[0], r[1], 0, r[2], r[3], 0, a, d);
+    }
+}
+
+/* upload the 0x36 images of the pack b (16 per row of 64 x 72 texels) into W.tex, CLUTs from
+   0x2540 on. The loop guarded twice (`if (i < 0x36) { for (; ...`, with the enum counter of
+   rule (A) both guards stay) and the entry table through t34d_img's u32 index */
+//@ func_00350B30 0x350B30
+void func_00350B30(CpBuf *b) {
+    T34DIdx i;
+    int cbp;
+    i = 0;
+    cbp = 0x2540;
+    if (i < 0x36) {
+        for (; i < 0x36; i++) {
+            W.tex[i] = func_001077D0(t34d_img(b, (CpEnt *)((u8 *)b + 0x10), i), (i % 16) * 64,
+                                     (i / 16) * 72, 0x400, 0x200, 0x20C0, cbp);
+            cbp += 4;
+        }
+    }
+}
+
+/* one sprite of texture tex at x / y (y and h scaled 640/480 * 448/512), size w x h, texels
+   u, v, uw x vh; centre != 0: x / y is the middle */
+//@ func_00350C10 0x350C10
+void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+                   int alpha, int a, int centre) {
+    u64 *p = func_00105980(tex, 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(u * 16 | 8, v * 16 | 8);
+    p[7] = SCE_GS_SET_UV((uw - 1 + u) * 16 | 8, (vh - 1 + v) * 16 | 8);
+    if (centre) {
+        p[6] = SCE_GS_SET_XYZ(T34D_X(x - w / 2), T34D_Y(y - h / 2), 0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(T34D_X(w + x - w / 2), T34D_Y(h + y - h / 2), 0xFFFE - z);
+    } else {
+        p[6] = SCE_GS_SET_XYZ(T34D_X(x), T34D_Y(y), 0xFFFE - z);
+        p[8] = SCE_GS_SET_XYZ(T34D_X(w + x), T34D_Y(h + y), 0xFFFE - z);
+    }
+    func_00105A20(p, a);
+}
+
+/* func_00351000: asm */
+
+/* page 5 */
+//@ func_00351C30 0x351C30
+void func_00351C30(CpBuf *pa, void *pb, CpBuf *pc, u8 cur) {
+    s16 r[4];
+    u8 a;
+    int d;
+    int n;
+    W.busy = !func_001B4EF0(&W.lerp[14], r, &a, 0, 1.0f);
+    func_00351000(pa, pc, r[0], r[1], 0, 0, a, cur);
+    n = cur;
+    if (D_004E189E[n >> 3] & (u8)(1 << (n % 8))) {
+        d = !func_001B4EF0(&W.lerp[15], r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+        func_002F0FC0(pb, pc, r[0], r[1], r[2], r[3], (u8)n, 0, 0);
+    } else {
+        d = !func_001B4EF0(&W.lerp[15], r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+        func_0034F2F0(pa, r[0], r[1], r[2], r[3], 0x80, 0);
+    }
+}
+
+/* pages 3, 7, 2: the list windows of tu_002F9D10 */
+//@ func_00351DF0 0x351DF0
+void func_00351DF0(CpBuf *b, int *l, int n, u8 c, u8 sel) {
+    W.busy = func_002FDD20(b, l, n, c, sel);
+}
+
+//@ func_00351E20 0x351E20
+void func_00351E20(CpBuf *b, int *l, int n, u8 c, u8 side, u8 sel) {
+    W.busy = func_002FDCA0(b, l, n, c, side, sel);
+}
+
+//@ func_00351E50 0x351E50
+void func_00351E50(CpBuf *b, CpBuf *pk, int *l, int n, u8 c, u8 sel) {
+    W.busy = func_002FD9E0(b, pk, l, n, c, sel);
+}
+
+/* page 6's grid: 5 rows of 3 cards (72 x 54 apart) with the frame texture of image 0x37, the
+   cursor card cur larger, its frame drawn twice (the second time with the blink alpha and
+   additive blending), then the record images of the 15 ids (shown when the bit of
+   D_004E18A5 is set, else the empty image 0x35) */
+//@ func_00351E80 0x351E80
+void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur) {
+    int ids[15] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15};
+    int al;     /* first, and set after tex: alpha s7, tex fp */
+    void *img;
+    u64 tex;
+    int i;
+    int j;
+    int base;
+    int px;
+    int py;
+    int sx;
+    int sy;
+    u8 k;
+    int n;
+    u64 *p;
+    img = CP_IMG(b, 0x37);
+    func_001072C0(img);
+    tex = func_00107000(func_00104B00(img, 0x1D00, 0), func_00104E20(img, 0x3FFC, 0));
+    al = alpha;
+    py = y;
+    for (i = 0, base = 0; i < 5; i++) {
+        px = x;
+        for (j = 0; j < 3; j++) {
+            if (cur == j + base) {
+                func_0034E670(tex, px - 0x13, py - 0xF, z, 0x66, 0x4E, al, f + 1, 0);
+            } else {
+                func_0034E670(tex, px - 2, py - 2, z, 0x44, 0x34, al, f, 0);
+            }
+            px += 0x48;
+        }
+        base += 3;
+        py += 0x36;
+    }
+    sx = x + cur % 3 * 0x48;
+    sy = y + cur / 3 * 0x36;
+    func_001B1890(b, 0x1A, sx - 0x13, sy - 0xF, 0, 0x66, 0x4E, 0x80, f + 1, 0);
+    k = func_0030C1B0(W.blink);
+    p = func_001051D0();
+    p[2] = 0x48;                        /* ALPHA (0, 2, 0, 1): additive */
+    p[3] = 0x43;                        /* ALPHA_2 */
+    func_00105310(p, f + 1);
+    func_001B1890(b, 0x1A, sx - 0x13, sy - 0xF, 0, 0x66, 0x4E, k, f + 1, 0);
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);    /* ALPHA (0, 1, 0, 1, 0x80) */
+    p[3] = 0x43;
+    func_00105310(p, f + 1);
+    for (i = 0, base = 0; i < 5; i++) {
+        px = x;
+        for (j = 0; j < 3; j++) {
+            n = ids[base + j];
+            if (cur == j + base) {
+                if (T34D_GS->bits2[n >> 3] & (u8)(1 << (n % 8))) {
+                    func_00315300(a, px - 0x10, y - 0xC, 0x60, 0x48, f + 1, n);
+                } else {
+                    func_001B18F0(b, 0x35, px - 0x10, y - 0xC, 0, 0x60, 0x48, 0, 0, 0x68, 0x4E,
+                                  0x80, f + 1, 0);
+                }
+            } else {
+                if (T34D_GS->bits2[n >> 3] & (u8)(1 << (n % 8))) {
+                    func_00315300(a, px, y, 0x40, 0x30, f, n);
+                } else {
+                    func_001B18F0(b, 0x35, px, y, 0, 0x40, 0x30, 0, 0, 0x68, 0x4E, 0x80, f, 0);
+                }
+            }
+            px += 0x48;
+        }
+        y += 0x36;
+        base += 3;
+    }
+}
+
+/* page 6 */
+//@ func_00352320 0x352320
+void func_00352320(void *pa, CpBuf *pb, CpBuf *pc, u8 cur) {
+    s16 r[4];
+    u8 a;
+    int d;
+    int n = cur < 0xE ? cur : cur + 1;
+    d = !func_001B4EF0(&W.lerp[16], r, &a, 0, 1.0f);
+    W.busy = d;
+    func_00351E80(pa, pb, r[0], r[1], 0, 0, a, cur);
+    if (D_004E18A5[n >> 3] & (u8)(1 << (n % 8))) {
+        func_001B4EF0(&W.lerp[17], r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+        func_00317F30(pc, pa, 0, r[0], r[1], 0, n, 0);
+    } else {
+        func_001B4EF0(&W.lerp[17], r, &a, 0, 1.0f);
+        W.busy = d || W.busy;
+        func_0034F2F0(pb, r[0], r[1], r[2], r[3], 0x80, 0);
+    }
+}
