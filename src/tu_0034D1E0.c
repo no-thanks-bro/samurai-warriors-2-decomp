@@ -124,6 +124,8 @@ typedef enum { T34D_0 } T34DIdx;    /* loop counter (guide section 6, rule (A)) 
 
 INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034D1E0);
 
+/* a nine-slice frame (layout table D_00399FC0[k]) */
+/* func_0034DEF0: NON-MATCHING (21.5% (scheduling and colouring)), best attempt in nonmatching/tu_0034D1E0/func_0034DEF0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034DEF0);
 
 /* a 3 x 3 frame of nine sprite packets of one texture (func_0034DEF0 fills them) */
@@ -475,6 +477,8 @@ static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k
     }
 }
 
+/* the card strip of treasure row n with its cursor card */
+/* func_0034FF80: NON-MATCHING (98.0% (scheduling in the tail)), best attempt in nonmatching/tu_0034D1E0/func_0034FF80.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034FF80);
 
 /* character id k (0 .. 0x19) -> row of D_0039A000 (0 .. 0x17; 6 and 12 have none: 0x18).

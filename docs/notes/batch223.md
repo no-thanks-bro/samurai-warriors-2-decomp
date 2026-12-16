@@ -6,6 +6,14 @@
   21 of 25 functions C (0x2AA0 bytes), the four large ones asm as batch 222 left them; nothing
   parked. sha1 OK at the first build. New header `include/tu_0034D1E0.h` for StateTreasures.c.
   (part 1)
+- Step 2: study 224's four fix files applied - func_001B70C0 (tu_001B5390), func_001F51C0
+  (tu_001F2180), func_0034A040 (tu_003498E0), func_00252270 (tu_00250FD0) MATCH in the build
+  (0x1000 bytes); the study's three idioms in guide section 6; func_00348540 94.3%. (part 2)
+- Step 3: func_00349C10 (0x430) MATCH - tu_003498E0 complete; the counter idiom gave nothing on
+  func_00168AD0 / func_001E44D0. (part 3)
+- Step 4: tu_0034D1E0's func_0034FF80 (0x7B0) 62.0% -> parked 98.0% in 12 runs;
+  func_0034DEF0 (0x780) parked 21.5% after 4 runs. (part 4)
+- Progress 61.198% -> 61.924% (26 more functions C: 21 + 4 + 1; 3715 functions, 127 C units).
 
 ## Step 1: tu_0034D1E0 promoted
 
@@ -117,3 +125,62 @@ func_001F51C0 (made static), the other two none. `tools/harness_all.py` 127 unit
   func_001E4370 (an earlier web) 81.6%, the double guard 85.5%, a block-local `i` 88.0%. Recorded
   in both parked headers. What numbers our counter after the IV is the open question (a miniature
   of one of them would tell).
+
+## Step 4: tu_0034D1E0's large functions (part 4)
+
+| function | size | result | runs |
+|---|---|---|---|
+| func_0034FF80 | 0x7B0 | parked **98.0%** (17 bad, 490 / 490 instructions) | 12 |
+| func_0034DEF0 | 0x780 | parked 21.5% | 4 |
+| func_00351000, func_0034D1E0 | 0xC30, 0xD10 | not started | - |
+
+- **func_0034FF80** (the card strip of a treasure row): the m2c draft written with the unit's
+  own idioms (func_00351E80's blink pattern, CP_IMG, T34D_X / T34D_Y) gave 62.0% at the first
+  run. What moved it, each a whole step: the row index `r = cnt - 2` as a local set at once
+  (67.8%); the layout table D_0039A140 **const** - the loads of the first loop leave it as in
+  the original (77.3%); the separator's x as `x + sx + i * step` with no counter of our own, the
+  compiler strength-reduces it as the original (84.3%; a `d += step` counter of our own: 77.3%);
+  in the tail the cursor x written back into the parameter x and `px2 = x - 0x12` as a local
+  (the original's s4 / s1, and the blink value then spills as in the original: 96.5%); the
+  tail's two image choices as ternaries inside the if / else (97.6%); the blink value a u8
+  local (98.0%, the original's 490 instructions). Residual: in the tail's first func_0034E670
+  call the original loads alpha and copies it to s6 before it computes the cursor x; five
+  spellings of that x did not move it. The bits of D_004E187F are read in the loop through a
+  member at 0x2DCF of a cast view of D_004DEAB0 (`lbu 0x2DCF(base + id / 8)`) and in the tail
+  through D_004E187F itself - both as the original. Parked file:
+  `nonmatching/tu_0034D1E0/func_0034FF80.c`.
+- **func_0034DEF0** (a nine-slice frame: nine GS sprites from the 6-int layout row
+  D_00399FC0[k]): semantics checked against the m2c draft and the store order
+  (`tools/store_decode.py`), but 4 runs stayed at 15-22% - the whole function is one block of
+  45 stores and the residual is scheduling and colouring (the original keeps sy in s0 and the
+  scaled h in h's own register t1). The const-table lesson of func_0034FF80 came after; the
+  const form here was 15-17.5% (no loop to leave). Parked with the tries in its header.
+- **Lesson** (for the guide's register-numbering section, if the main session agrees): a
+  **const** `.rodata` table lets MWCC hoist its loads out of a loop with calls (a non-const
+  extern keeps them in the loop); and a loop value written as `i * step` lets MWCC build the
+  original's own induction variable where a counter of our own (`d += step`) does not.
+
+## What remains
+
+- tu_0034D1E0: func_00351000 (0xC30) and func_0034D1E0 (0xD10) untouched; func_0034FF80 98.0%
+  and func_0034DEF0 21.5% parked.
+- The leftovers of items 217 / 219 / 221 were not reached: SceneTitle 0x2A7270; Field 0x18E700
+  91.7%; effect 0x1D1740 96.6%, 0x1D1480, 0x1CAC20, 0x1C99C0; tu_0030BFF0 0x315430 80.9%; the
+  giant 0x31B3D0.
+- func_00168AD0 84.8% / func_001E44D0 88.0%: the open question is what numbers our counter after
+  the IV (a miniature would tell).
+
+## For the next review
+
+- **The brief's section 5 line** "a loop counter against a compiler-made pointer IV - those are
+  open" was **not dropped**: item 223 asks for it, but the brief's hard rule forbids agents to
+  edit `docs/agent_brief.md` (and the commit script does not take it). The guide's section 8
+  marks the class as not open. The main session should drop the line.
+- Part 2's commit message says "0xCF0 bytes"; the right total is 0x1000.
+- `D_0039C3C8` is declared in tu_001B5390.c and cmnparts.c - a header candidate.
+- `tools/static_scan.py` lists tu_001B5390's func_001BE520 as a static candidate (not touched).
+- func_00315300 / func_00317F30 have different views in ScenePreBattle.c (via tu_0030BFF0.h)
+  and tu_002ED2E0.c; tu_0034D1E0.c keeps local prototypes of them.
+- tu_003498E0 is complete; its four `.rodata` items (0x3996B0-0x399710) now have only C users
+  and could come from C (not tried).
+- func_0034F9B0 stays global: as a static its caller func_0034FA70 fell to 33.3%.
