@@ -1,5 +1,5 @@
 /* tu_001F2180: written from scratch in batch 151 (staging), promoted in batch 152. The file
-   map's row 0x1F2180-0x1F5F00 (49 functions: 47 C, 2 parked in nonmatching/tu_001F2180/);
+   map's row 0x1F2180-0x1F5F00 (49 functions: 48 C, func_001F4A20 parked in nonmatching/tu_001F2180/);
    boundary: docs/notes/batch151.md, "Unit boundary".
 
    The battle-map units (types.h Unit88, D_004E5BE0.unit[0x184]; here the view T1F2U): their
@@ -213,7 +213,7 @@ static void func_001F2CA0(T1F2U *u, T1F2XZ *p);
 static void func_001F2FE0(T1F2U *u);
 static int func_001F4C80(T1F2U *u);
 void func_001F4880(T1F2U *u, T1F2U *t, int on);
-T1F2U *func_001F51C0(T1F2U *u);
+static T1F2U *func_001F51C0(T1F2U *u);
 static T1F2U *func_001F5480(T1F2U *u, int all);
 static T1F2U *func_001F5620(T1F2U *u, int all);
 static T1F2U *func_001F5880(T1F2U *u);
@@ -1379,8 +1379,54 @@ static int func_001F5140(u8 *c, u16 *out, u8 k) {
     return 0;
 }
 
-/* func_001F51C0: NON-MATCHING (97.1% (r / i colouring)), best attempt in nonmatching/tu_001F2180/func_001F51C0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001F2180", func_001F51C0);
+/* The nearest enemy unit of u that it can attack: over all 0x184 units, a live free enemy that
+   func_001F75A0(u, v) accepts; an officer (flags & 0x8000) or a unit with an officer entry
+   (flags & 0x30) is returned at once; else of u's own kind the nearest by func_0018C890. Parked
+   at 97.1% in batch 151 (r / i in swapped s-registers); matched by study 224 (docs/notes/
+   batch224.md, member 3): the declarations side, i, v, r (i before v before r), v = T1F2_UNIT
+   as its own statement after the position copy, r = NULL after a.z, the loop's init only
+   `i = 0`. Applied in batch 223. */
+//@ func_001F51C0 0x1f51c0
+static T1F2U *func_001F51C0(T1F2U *u) {
+    UnitCell a;
+    UnitCell b;
+    T1F2XZ p;
+    T1F2XZ q;
+    u8 side = u->f79;
+    u32 i;
+    T1F2U *v;
+    T1F2U *r;
+    f32 m;
+    p = *T1F2_POS(u);
+    v = T1F2_UNIT;
+    a.x = (s32)p.x / 5000;
+    a.z = (s32)p.z / 5000;
+    r = NULL;
+    m = 1.5625e10f;
+    for (i = 0; i < 0x184; i++, v++) {
+        if (t1f2_unit_ok(v) && side != v->f79 && !(v->flags & 0x100000) && t1f2_free(v) && func_001F75A0(u, v)) {
+            if (v->flags & 0x8000) {
+                return v;
+            }
+            if (v->flags & 0x30) {
+                return v;
+            }
+            q = *T1F2_POS(v);
+            b.x = (s32)q.x / 5000;
+            b.z = (s32)q.z / 5000;
+            if (a.w == b.w || func_001F9BB0((u8 *)&b, u)) {
+                if ((u->flags & 0x20000) == (v->flags & 0x20000)) {
+                    f32 d = func_0018C890(&p, &q);
+                    if (d < m) {
+                        m = d;
+                        r = v;
+                    }
+                }
+            }
+        }
+    }
+    return r;
+}
 
 //@ func_001F5480 0x1f5480
 static T1F2U *func_001F5480(T1F2U *u, int all) {

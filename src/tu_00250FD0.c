@@ -1,7 +1,7 @@
 /* tu_00250FD0: written from scratch in staging (batch 166), promoted in batch 167. The file map's row
    0x250FD0-0x254C10 (30 functions); boundary: docs/notes/batch166.md, "Unit boundary".
-   Status (batch 171): 25 of 30 match (batch 171: 0x2515F0, 0x251A80, 0x252FC0); 5 parked
-   (nonmatching/tu_00250FD0/: 0x252270, 0x254090, 0x254440, 0x254940, 0x254AB0).
+   Status (batch 223): 26 of 30 match (batch 171: 0x2515F0, 0x251A80, 0x252FC0; batch 223:
+   0x252270); 4 parked (nonmatching/tu_00250FD0/: 0x254090, 0x254440, 0x254940, 0x254AB0).
 
    The battle HUD's floating markers, drawn into the per-frame packet buffers
    D_00583100.buf[2] (= D_005833E0[SPR 0x150] for the frame being built; T250Buf):
@@ -608,8 +608,51 @@ static void func_002520D0(int k, int i, T250St *s, T250Buf *b) {
 }
 
 /* clear the item list and set up its packets in both buffers */
-/* func_00252270: NON-MATCHING (loop counter registers), best attempt in nonmatching/tu_00250FD0/func_00252270.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00250FD0", func_00252270);
+/* Parked at 94.0% in batches 166 / 167 (the b[] loop's counter against its compiler-made
+   pointer IV); matched by study 224 (docs/notes/batch224.md, scan): ONE counter k for the a[] and
+   b[] loops (and c[]) - the b[] loop's counter is then a later web, numbered after the IV, and
+   takes the lower register as in the original. Applied in batch 223. */
+//@ func_00252270 0x252270
+void func_00252270(void) {
+    T250St *const s = &D_005833E8;
+    int k;
+    int j;
+    int i;
+    s->f52 = 0;
+    s->f53 = 0;
+    for (i = 0; i < 10; i++) {
+        s->chara[i] = 0xFF;
+        s->kind[i] = 0x1D;
+        s->time[i] = -1;
+        s->lv[i] = 6;
+        for (j = 0; j < 2; j++) {
+            T250Buf *b = D_00583100.buf[j];
+            T250Hdr *h = &b->item[i].h;
+            T250Quad *q;
+            func_00105190(h->tag);
+            h->sc = T250_SC_ALL;
+            h->reg = 0x41;
+            for (k = 0; k < 2; k++) {
+                q = &b->item[i].a[k];
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EE4), 1);
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+            for (k = 0; k < 5; k++) {
+                q = &b->item[i].b[k];
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EE5), 1);
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+            for (k = 0; k < 4; k++) {
+                q = &b->item[i].c[k];
+                func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EE6), 1);
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+        }
+    }
+}
 
 /* item slot i in view k */
 //@ func_00252440 0x252440

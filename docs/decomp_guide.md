@@ -2047,6 +2047,24 @@ in batch 97)**
   for (k = 0; k < 15; k++) list[k] = 0x2B;                          /* SeManager 0x245560: one k */
   for (p = &D_004E5BE0.unit[4], w = list, k = 4; k < 0x184; k++, p++) /* for all three loops    */
   ```
+- *Study 224's idioms (docs/notes/batch224.md; `//%%perm` sweeps over parked register-only
+  functions, four matched, applied in batch 223)*:
+  1. *Later webs in a later loop* (tu_003498E0 0x34A040): two variables reused in a second loop
+     (s, ds) take their colours from the order of their FIRST definitions in the first loop - to
+     swap them in loop 2, swap their definitions in loop 1 (`s = 0.0f; ds = ...; for (i = 0;
+     ...)`; the second loop's own head form did not matter).
+  2. *A counter against a compiler-made pointer IV* (tu_00250FD0 0x252270): reuse an earlier
+     loop's counter for the loop whose counter must take the lower register - its later web is
+     numbered after the IV (one `k` for the a[] and b[] loops; a counter per loop: 94.0%, 468
+     versions). The class "loop counter against a compiler-made pointer IV" is not open any more.
+  3. *Joint sweeps* (tu_001B5390 0x1B70C0): when a `//%%perm` part changes the score but does not
+     match, sweep it together with the next part in one product run - an initialised `T *fs =
+     &GLOBAL;` declared after the other initialised declarations (96.6% alone) together with `u`
+     before `v` (MATCH; each alone gave nothing or a partial gain).
+  Also from the study: the order of the first definitions at the head (a statement taken out of a
+  for-init, `v = T1F2_UNIT;` placed after a struct copy) moved the last slot of tu_001F2180
+  0x1F51C0 after its declaration order had fixed the colours; plain (uninitialised) declaration
+  orders never moved five other members.
 - *Open*: a parameter live through the whole function is sometimes coloured first against the rule
   (batch 96's miniatures f2 / f8 / k3); compiler-made temps of one loop preheader (StateShop
   0x2E3720, 88.4%) are not reached by declaration order or reuse.
@@ -6426,9 +6444,10 @@ wrong for many variants):
 
 **Open mismatch classes** (no fix known: park without spending more runs; a new idea goes into a
 study first). The details are in the §6 blocks named:
-- the value the colour rule wants first feeds the block's own branch; a loop counter against a
-  compiler-made pointer IV; a preset 0 / 1 flag; a constant assignment in a switch block ("Register
-  colour of two live values (batch 84)", Open (a)-(d));
+- the value the colour rule wants first feeds the block's own branch; a preset 0 / 1 flag; a
+  constant assignment in a switch block ("Register colour of two live values (batch 84)", Open (a),
+  (c), (d)). (A loop counter against a compiler-made pointer IV is not open: a later web of the
+  counter beats the IV - "Register numbering", the study 224 idioms; tu_00250FD0 0x252270.)
 - a pinned load the original keeps after a `beq; nop` while ours fills the delay slot ("Scheduling
   order of independent chains", SceneCharaSel 0x2AD970);
 - a duplicated division the original does not CSE (StatePostBattle 0x22BD20); a 0 / 1 value with

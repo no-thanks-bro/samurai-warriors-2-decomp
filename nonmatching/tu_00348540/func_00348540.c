@@ -1,14 +1,18 @@
-/* func_00348540 (0x348540, 0x3A0, tu_00348540) - PARKED, batch 178. 93.4% (17 bad, 229 / 229).
+/* func_00348540 (0x348540, 0x3A0, tu_00348540) - PARKED, batch 178: best 94.3% (13 bad, 229 /
+ * 229; batch 178 had 93.4%, 17 bad).
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00348540.c --variants nonmatching/tu_00348540/func_00348540.c
- * Diff class: register numbering of three pairs (no instruction differs otherwise). The
- * original keeps the 0xF4 divisor in t6 and &t in t5 (here swapped), the packet loop's j in
- * t3 and its counter in t6 (here swapped), and copies e = p before i = 0 (here after; the
- * same order as tu_00346AD0's parked func_00346AF0). What made it 93.4%: camera 0's eye.y read
+ * Diff class: register numbering of two pairs (no instruction differs otherwise). The
+ * original keeps the 0xF4 divisor in t6 and &t in t5 (here swapped) and the packet loop's j in
+ * t3 and its counter in t6 (here swapped). Study 224 (docs/notes/batch224.md, member 7; written
+ * in here in batch 223): the first loop as `for (e = p, i = 0; ...)` fixes the third pair (the
+ * original copies e = p before i = 0) for 12 declaration orders: 93.4% -> 94.3%; the second
+ * loop's counter as a reuse of i (a later web) gave 90.0%. What made it 93.4%: camera 0's eye.y read
  * through the label D_004C42F4 (`extern f32 D_004C42F4[]`; the cast of D_004C4130 hoists the
  * whole address, 57%), the packet loop over a T348Ent pointer (q->e[i] with a 0x30 stride is
  * not strength-reduced, 83.6%), and a second drop pointer and counter for that loop (e reused
  * gave 92.1%). Tried as well: 120 declaration orders, an inline packet writer, the 0xF4 roll
- * in its own statement (f32 / u32 local), `e = p, i = 0` in either loop; the pragma sweep (57
+ * in its own statement (f32 / u32 local), `e = p, i = 0` in either loop (batch 178, with other
+ * declaration orders); the pragma sweep (57
  * settings) moved nothing upward. */
 //@ func_00348540 0x348540
 //== best
@@ -18,7 +22,7 @@ void func_00348540(T348Pt *p, T348Pkt *k) {
     T348Pt *e;
     int j;
     QVec t;
-    for (i = 0, e = p; i < 120; i++, e++) {
+    for (e = p, i = 0; i < 120; i++, e++) {
         e->a.x = (1000.0f / 65535.0f) * (t348_rand() % 0xFFFF) - 500.0f;
         e->a.z = (1000.0f / 65535.0f) * (t348_rand() % 0xFFFF) - 500.0f;
         e->a.y = D_004C42F4[0] - 500.0f;

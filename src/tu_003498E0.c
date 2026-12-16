@@ -10,11 +10,11 @@
      and which side of the camera the rope hangs (f2C).
    - func_00349C10: draws the rope as a GS strip (parked, 97.4%).
    - func_0034A040: lays two ropes' points out along a Hermite curve between two matrices
-     (parked, 98.3%).
+     (C since batch 223).
 
-   Data: .rodata D_003996B0 / D_003996D0 (the strip's two corner offsets) and D_003996F0 /
-   D_00399700 (the two ropes' ends in m1) are used by the two parked functions only; their
-   parked files declare them (and the matrix type T349Mat). */
+   Data: .rodata D_003996B0 / D_003996D0 (the strip's two corner offsets) are used by the
+   parked func_00349C10 only (its file declares them); D_003996F0 / D_00399700 (the two ropes'
+   ends in m1) are read by func_0034A040 through externs (asm data, no range). */
 
 #include "common.h"
 #include "types.h"          /* QVec, D_0039C4C0 */
@@ -35,6 +35,16 @@ typedef struct T349Obj {
     u8 f2C;             /* 0x2C 1 = the rope's end lies left of the camera's view */
     u8 pad2D[3];
 } T349Obj;
+
+/* a 4x4 matrix */
+typedef struct {
+    QVec r[4];
+} T349Mat;
+
+/* ---- data (extern) ---- */
+
+extern const QVec D_003996F0;       /* .rodata: the second rope's end in m1 (func_0034A040) */
+extern const QVec D_00399700;       /* .rodata: the first rope's end in m1 (func_0034A040) */
 
 /* ---- this file ---- */
 
@@ -89,5 +99,92 @@ void func_003498E0(T349Obj *o) {
 INCLUDE_ASM("asm/nonmatchings/tu_003498E0", func_00349C10);
 
 /* two ropes along a Hermite curve from m0's translation to a point of m1 */
-/* func_0034A040: NON-MATCHING (98.3% (FPU register numbering)), best attempt in nonmatching/tu_003498E0/func_0034A040.c */
-INCLUDE_ASM("asm/nonmatchings/tu_003498E0", func_0034A040);
+/* Parked at 98.3% in batches 186 / 187 (s / ds of the second loop in swapped FPRs); matched by
+   study 224 (docs/notes/batch224.md, member 9): in the FIRST loop `s = 0.0f;` before `ds = ...;`
+   and the loop's init only `i = 0` - both are later webs in the second loop, numbered in the
+   order of their first webs. Applied in batch 223. */
+#define T34A_MAX0(x) (0.0f > (x) ? 0.0f : (x))
+
+//@ func_0034A040 0x34a040
+void func_0034A040(T349Obj *a, T349Obj *b, T349Mat *m0, T349Mat *m1) {
+    QVec p;
+    QVec h;
+    QVec v;
+    QVec p1;
+    QVec t1;
+    QVec t0;
+    QVec p0;
+    f32 k;
+    f32 mul;
+    f32 lim;
+    f32 t;
+    f32 s;
+    f32 ds;
+    f32 s2;
+    f32 s3;
+    int i;
+
+    vu0ApplyMatrix(&p, m1, (void *)&D_003996F0);
+    k = -120.0f;
+    mul = 1.8f;
+    lim = 200.0f;
+    vu0CopyVector(&p0, &p);
+    vu0CopyVector(&p1, &m0->r[3]);
+    t = T34A_MAX0(mul * (lim - vu0Distance(&p, &m0->r[3])));
+    t0.x = 0.0f;
+    t0.y = t;
+    t0.z = 0.0f;
+    t0.w = 0.0f;
+    vu0SubVector(&t1, &p, &m0->r[3]);
+    vu0OuterProduct(&t1, &t1, &D_00377170);
+    vu0Normalize(&t1, &t1);
+    vu0ScaleVector(&t1, &t1, k);
+    t1.y = 0.5f * -t;
+    s = 0.0f;
+    ds = 1.0f / (b->f1C - 1);
+    for (i = 0; i < b->f1C; i++, s += ds) {
+        s2 = s * s;
+        s3 = s * s2;
+        h.x = 2.0f * s3 - 3.0f * s2 + 1.0f;
+        h.y = s3 - 2.0f * s2 + s;
+        h.z = s3 - s2;
+        h.w = -2.0f * s3 + 3.0f * s2;
+        vu0ScaleVector(&b->f10[i], &p0, h.x);
+        vu0ScaleVector(&v, &t0, h.y);
+        vu0AddVector(&b->f10[i], &b->f10[i], &v);
+        vu0ScaleVector(&v, &t1, h.z);
+        vu0AddVector(&b->f10[i], &b->f10[i], &v);
+        vu0ScaleVector(&v, &p1, h.w);
+        vu0AddVector(&b->f10[i], &b->f10[i], &v);
+    }
+    vu0ApplyMatrix(&p, m1, (void *)&D_00399700);
+    k = 150.0f;
+    vu0CopyVector(&p0, &p);
+    vu0CopyVector(&p1, &m0->r[3]);
+    t = T34A_MAX0(mul * (lim - vu0Distance(&p, &m0->r[3])));
+    t0.x = 0.0f;
+    t0.y = t;
+    t0.z = 0.0f;
+    t0.w = 0.0f;
+    vu0SubVector(&t1, &p, &m0->r[3]);
+    vu0OuterProduct(&t1, &t1, &D_00377170);
+    vu0Normalize(&t1, &t1);
+    vu0ScaleVector(&t1, &t1, k);
+    t1.y = 0.5f * -t;
+    ds = 1.0f / (a->f1C - 1);
+    for (i = 0, s = 0.0f; i < a->f1C; i++, s += ds) {
+        s2 = s * s;
+        s3 = s * s2;
+        h.x = 2.0f * s3 - 3.0f * s2 + 1.0f;
+        h.y = s3 - 2.0f * s2 + s;
+        h.z = s3 - s2;
+        h.w = -2.0f * s3 + 3.0f * s2;
+        vu0ScaleVector(&a->f10[i], &p0, h.x);
+        vu0ScaleVector(&v, &t0, h.y);
+        vu0AddVector(&a->f10[i], &a->f10[i], &v);
+        vu0ScaleVector(&v, &t1, h.z);
+        vu0AddVector(&a->f10[i], &a->f10[i], &v);
+        vu0ScaleVector(&v, &p1, h.w);
+        vu0AddVector(&a->f10[i], &a->f10[i], &v);
+    }
+}

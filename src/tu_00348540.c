@@ -108,7 +108,7 @@ static inline void t348_dma(u32 w0, u32 w1) {
 #define T348_CAM ((T348Cam *)D_0039C4C0)
 
 /* the drops of one side in front of camera 0, and its two packets (func_003488E0) */
-/* func_00348540: NON-MATCHING (93.4% (register numbering)), best attempt in nonmatching/tu_00348540/func_00348540.c */
+/* func_00348540: NON-MATCHING (94.3% (register numbering)), best attempt in nonmatching/tu_00348540/func_00348540.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00348540", func_00348540);
 
 /* start: a drop block and a packet block per side (two sides in split screen) */

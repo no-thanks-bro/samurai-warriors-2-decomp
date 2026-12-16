@@ -51,3 +51,34 @@
 - Guide: header table row for `tu_0034D1E0.h`, §6 block "tu_0034D1E0 promoted" with batch 222's
   idioms.
 - Chore: the four empty (untracked) directories under `staging/nonmatching/` removed.
+
+## Step 2: the fix files of study 224 (part 2)
+
+Each applied with `tools/apply_variant.py src/<Unit>.c staging/fixes/<Unit>__<func>.c fix`, the
+fix file's long header replaced by a short comment at the definition, its head declarations
+moved where the unit keeps them; `mwcc_try.py --data`, `ninja` (sha1 OK) and
+`tools/check_parked.sh nonmatching/<Unit>` after each unit; the parked file and the fix file
+removed.
+
+| unit | function | size | was | now | unit check | notes |
+|---|---|---|---|---|---|---|
+| tu_001B5390 | func_001B70C0 | 0x510 | 94.1% | MATCH | 40 / 40 | `#include "vu0.h"` moved to the unit's include list; `extern int D_0039C3C8` (cmnparts.c declares the same - a header candidate), T1B5IVec and t1b5_scr above the function |
+| tu_001F2180 | func_001F51C0 | 0x2C0 | 97.1% | MATCH | 48 / 48 | made static (`tools/static_scan.py` listed it; unit 48 / 48, parked func_001F4A20 67.1% unchanged); the unit's header now says 48 C, 1 parked |
+| tu_003498E0 | func_0034A040 | 0x660 | 98.3% | MATCH | 2 / 2 | T349Mat into the unit's types, D_003996F0 / D_00399700 into a data section (externs, asm data), T34A_MAX0 above the function; the unit's "Data:" comment rewritten. The parked func_00349C10 stays a standalone file with its own T349Mat (97.4%) |
+| tu_00250FD0 | func_00252270 | 0x1D0 | 94.0% | MATCH | 26 / 26 | the unit's status line now 26 of 30, 4 parked (their scores unchanged) |
+
+All four held in the real build (sha1 OK after each). `tools/static_scan.py` on the four units:
+tu_001B5390 lists func_001BE520 (not touched - an older candidate, not this batch's), tu_001F2180
+func_001F51C0 (made static), the other two none. `tools/harness_all.py` 127 units 0 bad,
+`tools/check_parked.sh` 200 OK, 0 BROKEN.
+
+- Guide §6 "Register numbering": the study's three idioms (later webs in a later loop; a counter
+  against a compiler IV = reuse the earlier loop's counter; joint sweeps). Guide §8: "a loop
+  counter against a compiler-made pointer IV" taken out of the open classes (pointing at the
+  idiom).
+- **Not done: the brief's §5 line** "a loop counter against a compiler-made pointer IV - those are
+  open". The queue item asks to drop it, but the brief's hard rules (§2) forbid an agent to edit
+  `docs/agent_brief.md`, and the commit script does not commit it. Left for the main session.
+- func_00348540 (tu_00348540): its parked file now has the study's form `for (e = p, i = 0; ...)`
+  in the first loop: **94.3%** (13 bad; was 93.4%), header rewritten (one "best" score first),
+  the unit's NON-MATCHING comment says 94.3%.
