@@ -11,32 +11,25 @@
    or 0x12 (D_0039C894.prev) and free them at the end unless the next mode is 1; the step
    byte (D_0039C6F4 / D_0039C6F8) chooses which scene the draw handler draws (the character
    choice, or the stage choice). The table words are plain data (no relocation), so the
-   handlers could be static as in StateShop.c; they are global here because the table is
-   another unit's. */
+   handlers are static as in StateShop.c (batch 221: tools/static_scan.py, sha1 OK). */
 
 #include "common.h"
 #include "types.h"          /* D_0039C894, func_001BF590 */
 #include "tu_0017BFE0.h"    /* func_0017C170 */
 #include "SceneTitle.h"     /* func_002A6910 / 6A80 / 6CD0 / 6D50 / 6DE0 / 6E60 / 6F30 */
 #include "SceneCharaSel.h"  /* func_002AF330 / F3A0 / F460 / F680 */
-#include "SceneStageSel.h"  /* func_002B6C40 */
+#include "SceneStageSel.h"  /* func_002B6AE0 / 6B50 / 6C40 / 6D50 */
 
 /* ---- data (all extern) ---- */
 
 extern u8 D_0039C6F4;               /* .sbss state 3's step */
 extern u8 D_0039C6F8;               /* .sbss state 4's step */
 
-/* ---- functions of other units ---- */
-
-void func_002B6AE0(void);           /* SceneStageSel.c */
-void func_002B6B50(void);           /* SceneStageSel.c */
-void func_002B6D50(void);           /* SceneStageSel.c: draw */
-
 /* ---- functions ---- */
 
 /* state 3: start */
 //@ func_00278E50 0x278E50
-void func_00278E50(void) {
+static void func_00278E50(void) {
     func_0017C170(0x18);
     if (D_0039C894.prev == 0x11) {
         func_002A6CD0();
@@ -66,7 +59,7 @@ void func_00278E50(void) {
 
 /* state 3: end */
 //@ func_00278F30 0x278F30
-void func_00278F30(void) {
+static void func_00278F30(void) {
     if (D_0039C894.cur != 1) {
         func_002B6C40();
         func_002AF460();
@@ -78,25 +71,25 @@ void func_00278F30(void) {
 
 /* state 3: restart */
 //@ func_00278F80 0x278F80
-void func_00278F80(void) {
+static void func_00278F80(void) {
     func_0017C170(0x18);
     D_0039C6F4 = 0xB;
     func_001BF590(1, 6, 8);
 }
 
 //@ func_00278FC0 0x278FC0
-void func_00278FC0(void) {
+static void func_00278FC0(void) {
 }
 
-/* func_00278FD0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00278E50", func_00278FD0);
 
 //@ func_0027A440 0x27A440
-void func_0027A440(void) {
+static void func_0027A440(void) {
 }
 
 /* state 3: draw */
 //@ func_0027A450 0x27A450
-void func_0027A450(void) {
+static void func_0027A450(void) {
     switch (D_0039C6F4) {
     case 0:
     case 1:
@@ -121,7 +114,7 @@ void func_0027A450(void) {
 
 /* state 4: start */
 //@ func_0027A4B0 0x27A4B0
-void func_0027A4B0(void) {
+static void func_0027A4B0(void) {
     func_0017C170(0x18);
     if (D_0039C894.prev == 0x11) {
         func_002A6CD0();
@@ -151,7 +144,7 @@ void func_0027A4B0(void) {
 
 /* state 4: end */
 //@ func_0027A590 0x27A590
-void func_0027A590(void) {
+static void func_0027A590(void) {
     if (D_0039C894.cur != 1) {
         func_002B6C40();
         func_002AF460();
@@ -163,25 +156,25 @@ void func_0027A590(void) {
 
 /* state 4: restart */
 //@ func_0027A5E0 0x27A5E0
-void func_0027A5E0(void) {
+static void func_0027A5E0(void) {
     func_0017C170(0x18);
     D_0039C6F8 = 8;
     func_001BF590(1, 6, 8);
 }
 
 //@ func_0027A610 0x27A610
-void func_0027A610(void) {
+static void func_0027A610(void) {
 }
 
-/* func_0027A620: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00278E50", func_0027A620);
 
 //@ func_0027B550 0x27B550
-void func_0027B550(void) {
+static void func_0027B550(void) {
 }
 
 /* state 4: draw */
 //@ func_0027B560 0x27B560
-void func_0027B560(void) {
+static void func_0027B560(void) {
     switch (D_0039C6F8) {
     case 0:
     case 1:

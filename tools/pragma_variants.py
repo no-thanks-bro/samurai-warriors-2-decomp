@@ -4,7 +4,11 @@ batch 138 as a tool for one function - the last try before parking, guide §6 "T
 sweep and `const` tables").
 
     tools/dk.sh python3 tools/pragma_variants.py V.c [NAME ...] -o OUT.c [--set core|all]
-    tools/dk.sh python3 tools/mwcc_try.py src/<Unit>.c --variants OUT.c
+    tools/dk.sh python3 tools/mwcc_try.py src/<Unit>.c --variants OUT.c [--timeout 60]
+
+(batch 221) A version that does not finish compiling within mwcc_try's --timeout (default
+120 s) is killed and printed as one `TIMEOUT` line; the other versions still get their lines.
+With --set all, a shorter --timeout (30-60 s) keeps one slow pragma from holding the run.
 
 Reads the variants file V.c (shared head, `//@` tag, `//== NAME` versions), takes the named
 versions (default: all of them) and writes OUT.c with each version once plain and once per

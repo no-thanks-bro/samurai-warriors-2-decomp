@@ -47,6 +47,12 @@ masking; MATCH* = that, but a symbol resolves to two different addresses.
 Exit code 0 if every checked function matched for at least one combination.
 --data on a file with no //@ functions (a staging file whose functions are all parked or
 asm, batch 97) only compiles it: `0/0 match` and exit 0, or COMPILE ERROR and exit 1.
+
+--timeout SEC (default 120; batch 221): the limit of ONE compile. A compile that does not
+finish in time is killed and reported as one line (`TIMEOUT` for a --variants version, a
+COMPILE ERROR line otherwise) - the other versions of a --variants run still get their lines
+(before, one slow version, e.g. a pragma_variants.py `--set all` version, aborted the whole
+run without a table).
 """
 import argparse
 import concurrent.futures as cf
@@ -348,11 +354,20 @@ def cc_exe(ccid):
     raise FileNotFoundError("no mwcc*.exe in " + src)
 
 
+COMPILE_TIMEOUT = 120   # seconds per compile; --timeout (batch 221)
+TIMEOUT_MSG = "TIMEOUT"
+
+
 def compile_one(ccid, flags, src, outdir, extra):
     exe = cc_exe(ccid)
     obj = os.path.join(outdir, "%s__%s.o" % (ccid, re.sub(r"[^A-Za-z0-9]+", "_", flags).strip("_") or "none"))
     cmd = ["wibo", exe] + BASE_FLAGS + extra + shlex.split(flags) + [src, "-o", obj]
-    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=COMPILE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        # subprocess.run has killed the compiler; report it instead of aborting the caller's
+        # ThreadPoolExecutor.map (which re-raised the exception and printed no table)
+        return None, "%s: the compile did not finish in %d s" % (TIMEOUT_MSG, COMPILE_TIMEOUT), cmd
     msg = p.stdout.decode("latin-1", "replace")
     if p.returncode != 0 or not os.path.exists(obj):
         return None, msg, cmd
@@ -664,6 +679,9 @@ def run_variants(a):
     print("%s %#x: %d variants, orig %d insns   (%s %s)" % (name, addr, len(jobs), len(orig0), ccid, flags))
     best = None
     for (vname, path, d), (obj, msg, cmd) in zip(jobs, res):
+        if obj is None and msg.startswith(TIMEOUT_MSG):
+            print("  %-*s TIMEOUT  (%s)" % (wid, vname, msg.partition(": ")[2]))
+            continue
         if obj is None:
             ls = [l.lstrip("#").strip() for l in msg.splitlines()]
             k = next((i for i, l in enumerate(ls) if l.startswith("Error")), None)
@@ -720,6 +738,7 @@ def compile_check_only(a):
 
 
 def main():
+    global COMPILE_TIMEOUT
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
     ap.add_argument("-f", "--func", action="append", default=[], help="NAME@0xADDR (repeatable)")
@@ -736,6 +755,9 @@ def main():
     ap.add_argument("--gp", type=lambda x: int(x, 0), default=GP_DEFAULT)
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     ap.add_argument("--keep", help="keep objects in this directory")
+    ap.add_argument("--timeout", type=int, default=COMPILE_TIMEOUT,
+                    help="seconds one compile may take (default %(default)s); a slower one is "
+                         "killed and reported as one line")
     ap.add_argument("-q", "--quiet", action="store_true", help="summary lines only")
     ap.add_argument("-g", "--grid", action="store_true",
                     help="one line per combination: M = match, m = match with symbol "
@@ -744,6 +766,7 @@ def main():
                     help="try each variant in FILE (blocks after `//== NAME` lines) in place of one "
                          "function of SRC; one result line per variant")
     a = ap.parse_args()
+    COMPILE_TIMEOUT = a.timeout
     if a.variants:
         return run_variants(a)
     if a.grid:

@@ -304,7 +304,7 @@ Shared declarations go to `include/`:
 | `include/tu_0023C8C0.h` | (batch 75, new; tu_0023C8C0.c includes it) `func_0023FD00` / `func_002401F0` / `int func_00240230` / `func_002406E0` (asm) and `func_002406C0` (StatePreBattle.c's mode-1 arm) |
 | `include/tu_002BBF00.h` | (batch 141, new; tu_002BBF00.c and tu_0023C8C0.c include it) `extern int D_005C4D40[4]` (moved from tu_002BBF00.c), `void func_002BC070(int a)` (asm; its entry compares a0 as an int) |
 | `include/StateShop.h` | (batch 77, new; StateShop.c includes it) `void func_002E60D0(int p)` (StatePostBattle.c) |
-| `include/SceneStageSel.h` | (batch 69) `void func_002B6C40(void)` (free the parts pack; StateShop.c dropped its local copy; SceneStageSel.c includes it) |
+| `include/SceneStageSel.h` | (batch 69) `void func_002B6C40(void)` (free the parts pack; StateShop.c dropped its local copy; SceneStageSel.c includes it); batch 221: `func_002B6AE0` / `func_002B6B50` / `func_002B6D50` (`void (void)`; tu_00278E50.c, which dropped its local copies) |
 | `include/SceneCharaSel.h` | (batch 73; SceneCharaSel.c includes it) the entry points `func_002AF330` / `2AF3A0` / `2AF460` / `2AF680` (asm) (StateShop.c), the wrapper `func_002A93F0(int i, s16 *r, int a, int c, int b)` and `func_002AABA0(s16 *r, int a, int c)` (asm) (SceneMugenSel.c), **`func_002ABF20(s16 *r, u8 a, int sel, int k)`** (the defining unit's type; SceneStageSel.c's caller had `int a` and still matches); batch 83: **`func_002AABA0(s16 *r, u8 a, int c)`** (was `int a`; the parked definition needs u8, the three callers match either way), and `extern struct CpBuf *D_005C1B04[]` (the work block's pack pointer D_005C1B00 + 4, moved from SceneTitle.h; SceneMugenSel.c, SceneStageSel.c; SceneCharaSel.c reads it as `W.buf`). Self-contained (incomplete `struct CpBuf`). `D_005C1CD6` / `D_005C1CDC` stay SceneMugenSel.c's local labels; batch 101 (StateShop.c 0x2DD770): `func_002AD520` / `func_002AD730`, `func_002AD940(int)`, `func_002ADEE0(int)`, `u8 func_002AF320(void)`, `func_002AF4B0` |
 | `include/sc_ctrl.h`, `StateDemo.h`, `DistantView.h`, `PartsSugo6.h`, `ModelSugo6.h` | (batch 67, new; each included by its owner too, so the definitions are checked against it) StateBattle.c's local prototypes of those units: sc_ctrl `func_00181F90` / `1832F0` / `184EA0` / `184F10` / `185000` / `185A80` / `185AC0`; StateDemo `func_001C5F10` / `1C5F90` / `1C5FC0`; DistantView `func_0023AC90` / `0023BA50`, `func_0023ADC0` / `0023B120` / `func_0023B820(int)` (asm); PartsSugo6 `func_00292EA0` / `00293B20` / `0029C000`; ModelSugo6 `func_002E8A90` / `002E8CA0` / `func_002E9140(int load)` (ModelSugo6.c's forward declaration dropped). All `void`. The same batch added StateBattle.c's other prototypes to the existing owner headers: `Field.h` `func_0018C9A0` (asm) / `0018CB40` / `0018CBC0`; `Stage.h` `func_00193BC0`, `func_00193C00(f32)`, `func_001942F0`, `func_001943A0`, `func_00194420` (asm), `func_00196080`; `ModelManager.h` `func_001C55F0`; `effect.h` `func_001CDD10(int)` (asm), `func_001CE200`, `func_001CE460`, `func_001CFAC0(int)`; `StgTexture.h` `func_001FCC90`; `ev_config.h` `func_002176E0`; `SeManager.h` `func_00245970` / `002459C0` / `00245AD0`; `SceneTitle.h` `func_002A8DC0` / `002A8ED0`; `RelayCamera.h` `func_00343B20`, `int func_00343CA0(f32)`, `func_00343D60`, `func_00343F20`; `tu_00161620.h` `func_00161FA0(void *, void *, void *cam)` (asm); MotionManager.h see its row. StateBattle.c keeps only the prototypes of asm-only units; batch 71: `int func_00183090(int c, int id)` (StateShop.c; sc_ctrl.c had a one-parameter prototype - its func_00183200 passes `k` on in a1 and now writes it) |
 | `include/SceneMugenSel.h` | (batch 65) `func_00326250(int)` (asm), `func_00326E30` / `func_00326EE0` / `func_00326FC0` / `func_003270C0` (StateShop.c dropped its local copies; it keeps its own label `extern u8 D_005EC7C8[]` for the work block's `mode` byte); batch 101 (StateShop.c 0x2DD770): `u8 func_00325920(void)`, `u8 func_00325940(void)`, `func_00325980`, `func_00325A70`, `u8 func_00326E20(void)`, `func_00327010` |
@@ -4173,7 +4173,10 @@ the first build.
   under each of 57 pragmas for one `--variants` run (batch 138's sweep for one function). It
   matched 0x280D60 (8 runs of C forms stuck at one missing `nop` after an arm's `lbu`):
   `int h` assigned in an if / else under `opt_rebuildconditionals off` - ModelSugo6.c's sibling
-  func_002E72F0 has the same pragma.
+  func_002E72F0 has the same pragma. Since batch 221 a version that does not finish compiling
+  in `mwcc_try.py --timeout SEC` (default 120) is printed as one `TIMEOUT` line and the run
+  goes on (batch 220's `--set all` run had stopped without a table); `--timeout 60` with
+  `--set all`.
 - *A `u8` result variable*: its constants are `daddiu`, and a constant already in a compare
   register is copied as `andi v0, a2, 0xFF` (`r = 2;` after `case 2`'s compare loaded 2); with a
   `u8` return type there is no `andi` at the return (an `int` return adds one).
@@ -6114,6 +6117,26 @@ C, sha1 OK at the first build.
 - *Packet words through an inline that returns `p + 4`* keep the original's unfolded `addiu
   v1, a0, 0x10; addiu s0, v1, 0x10`; `p += 4` folds the two adds (effect func_001D3350, the
   pk_ad rule for 32-bit words).
+
+**tu_0027B5C0 (+ the row tu_0027C0C0) and tu_00278E50 promoted (batch 221; idioms from batch 220,
+docs/notes/batch220.md)** - the one-function row tu_0027C0C0 joined tu_0027B5C0 (its handler
+table D_0036C990 holds 0x27B910-0x27BE90): the row change alone first (sha1 OK, the same
+progress), then `tools/promote.py`; tu_00278E50 a unit of its own with `.rodata`
+0x38C260-0x38C320 (two C jump tables and one of the asm func_0027A620 between them). Both sha1
+OK at the first build. The twelve state handlers of tu_00278E50 are words of another unit's
+state table without relocations (plain data): static, as StateShop.c's.
+- *Two member loads as call arguments in the wrong order (a1 first in the original)*: check
+  the members' types before pinning a chain. `func_00244840(p->se, p->h)` (both parameters
+  `int`) loaded a0 first while `se` was `int` and `h` `u32`; with `u32 se` the original's
+  order came out (func_0027BE90; every other user of the field still matched).
+- *A call argument equal to a constant just stored* (`addiu a1, 0x107; sw a1, 0x14(s0)` and
+  a1 still set at the `jal`): pass the constant, not the member - the member is reloaded after
+  the other stores (func_0027BDE0).
+- *A `u16` parameter used in two branches*: MWCC puts the `andi 0xFFFF` at each use, not at
+  the entry (func_0027B860); a single use at the top gives the entry `andi` (func_0027B6A0).
+- Known forms that applied at once: the search loop (`r = p; if (found) break; r = NULL;`,
+  batch 143), `lq / sq a2` = vu0CopyVector, the event-script argument inline (`tde_arg`),
+  tu_001E2F60's class handler (`op < 8`, table word, NULL test, call).
 
 **tu_001AD1A0 (three map rows as one unit) and tu_00268030 promoted, study 216's fix files
 applied to tu_002C2160 (batch 215; idioms from batches 214 / 216, docs/notes/batch214.md,
