@@ -2,14 +2,15 @@
 
 ## Summary
 
-Queue item 219, all steps done except 5(c) (budget). Five commits.
+Queue item 219, all steps done except 5(c) (budget). Six commits.
 
-- **Functions added: 35, 0x4A60 bytes.** The promotion of `staging/tu_0030BFF0.c`: 31 functions
+- **Functions added: 35, 0x4E70 bytes.** The promotion of `staging/tu_0030BFF0.c`: 31 functions
   0x30BFF0-0x310490 (0x44A0 bytes, 107 of 109 C in the unit); Field: func_0018F590 (0x310) and
   func_0018FF00 (0x320); effect: func_001D2430 (0x2D0) and func_001D3350 (0xD0).
-- **Parked: 1** - Field's func_0018E700 (0x370) at 91.7% (`nonmatching/Field/func_0018E700.c`,
-  two precise ideas left in its header).
-- Progress 59.772% -> 60.636% before part 5 (3607 -> 3640 functions; part 5 adds two).
+- **Parked: 2** - Field's func_0018E700 (0x370) at 91.7% (`nonmatching/Field/func_0018E700.c`,
+  two precise ideas left in its header) and effect's func_001D1740 (0x330) at 96.6% (one loop's
+  induction variable; `nonmatching/effect/func_001D1740.c`).
+- Progress 59.772% -> 60.678% (3607 -> 3642 functions).
 - The merge: one C unit tu_0030BFF0 0x30BFF0-0x31D9C0 (109 functions); its `.data`
   0x36E160-0x36E1A0 and `.sdata` 0x39C290 now from C; func_0030FF00 static.
 - `include/tu_0030BFF0.h` declares the unit's functions other units declared locally (part 3).
@@ -22,6 +23,7 @@ Queue item 219, all steps done except 5(c) (budget). Five commits.
 | Field func_0018E700 | 0x370 | parked 91.7% | 8 | union t (hoisted loads); see its header |
 | effect func_001D2430 | 0x2D0 | MATCH | 1 | as func_001D2130 + `fx_slot_set` inline |
 | effect func_001D3350 | 0x0D0 | MATCH | 3 | four-word inline `fx_w4` (unfolded p + 4) |
+| effect func_001D1740 | 0x330 | parked 96.6% | 8 | last loop strength-reduced in ours |
 
 ## Step 1: the merge alone
 
@@ -167,8 +169,14 @@ family" with 0x1D3110 without compiling it - it is not that family, see below).
   and func_001D3420's four state words. The original's `addiu v1, a0, 0x10; addiu s0, v1, 0x10`
   needs the first four words through an inline that returns `p + 4` (`fx_w4`); `p += 4` folds
   the two adds into one (80.8%), pk_w2 pairs give other code (68-77%).
-- Not reached: 0x1D1740 (0x330, the pool init: 7 loops over the Fx579BA0 .. Fx524F30 pools and
-  FxSub.view words, types all in effect.c), 0x1D1480 (FPU), 0x1CAC20 (FPU), 0x1C99C0 (VU0).
+- **func_001D1740** (0x330, parked 96.6%): the pool init (counts, start indices, each pool's
+  records cleared with index and packet words; FX_TAGS for the header pools, an inline
+  fx_view_init for the two FxSub view blocks of the node pools - the store order written as the
+  asm has it). 95.5% at the first compile; only the last loop differs: the original computes
+  `&D_0057E7D0[i]` in every iteration, ours strength-reduces it with every counter type and
+  address form tried (21 spellings, see the parked file); a `u64` counter is not reduced but
+  adds its conversions (96.6%, kept as best). Committed after part 5 with the notes.
+- Not reached: 0x1D1480 (FPU), 0x1CAC20 (FPU), 0x1C99C0 (VU0).
 
 ## Step 5(c): not done
 
@@ -189,7 +197,9 @@ The giant func_0031B3D0 (0x1DA0) was not tried (tool budget).
 ## What remains
 
 - func_0018E700: the two ideas of its header (one run).
-- effect under 0x400: 0x1D1740 (no FPU), then 0x1D1480 / 0x1CAC20 (FPU), 0x1C99C0 (VU0).
+- func_001D1740: the last loop's induction variable (ideas in its header: `#pragma
+  opt_strength_reduction off` around it, or a twin loop elsewhere that keeps its index multiply).
+- effect under 0x400: 0x1D1480 / 0x1CAC20 (FPU), 0x1C99C0 (VU0).
 - tu_0030BFF0: func_00315430 (80.9%) and the giant func_0031B3D0 (0x1DA0, untried).
 
 ## For the next review
