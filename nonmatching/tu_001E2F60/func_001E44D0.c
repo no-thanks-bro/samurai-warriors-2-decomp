@@ -12,7 +12,10 @@
    reduced offset i * 0x10 in s1, the entry pointer e in s0 (k's old register) and the model
    pointer in s2; ours i in s1 / offset in s3 and e in s2 / model in s0. Declaration order and
    scope of i / e / md, int / u32 i and `t->p + i` did not move them - the loop counter against
-   a compiler-made IV (the brief's open case). */
+   a compiler-made IV (the brief's open case). Batch 223 (1 run): study 224's idiom 2 (a later
+   web of the counter) points the other way here - the original has i ABOVE the IV; i given an
+   earlier web (`i = j;` before func_001E4370: 81.6%), the double guard (85.5%), i block-local
+   (88.0%) - nothing above 88.0%. */
 //@ func_001E44D0 0x1E44D0
 static inline u8 e2_mdl_ok(Model *m) {
     return m->f8 != 0;

@@ -82,3 +82,38 @@ func_001F51C0 (made static), the other two none. `tools/harness_all.py` 127 unit
 - func_00348540 (tu_00348540): its parked file now has the study's form `for (e = p, i = 0; ...)`
   in the first loop: **94.3%** (13 bad; was 93.4%), header rewritten (one "best" score first),
   the unit's NON-MATCHING comment says 94.3%.
+- Correction: part 2's commit message says "0xCF0 bytes"; the four functions are **0x1000** bytes
+  (0x510 + 0x2C0 + 0x660 + 0x1D0).
+
+## Step 3: study 224's leads (part 3)
+
+| unit / function | was | now | runs | what |
+|---|---|---|---|---|
+| tu_003498E0 func_00349C10 (0x430) | 97.4% | **MATCH** | 2 (18 + 6 versions) | the GIF tag as a u64 local with two definitions, `u64 v = o->f1C * 2; v \|= 0x2026400000008000; q = SPR(u64 *, 0x158); q[0] = v; q[1] = 0x41;` in the body |
+| tu_00167600 func_00168AD0 (0x7E0) | 84.8% | 84.8% | 1 (5) | nothing - see below |
+| tu_001E2F60 func_001E44D0 (0x260) | 88.0% | 88.0% | 1 (5) | nothing - see below |
+
+- **func_00349C10**: run 1 (template `scratch_223/t_9c10.c`, 18 versions: the order of the head's
+  first definitions - the corner table `t` before / after the transpose, a ternary - times six
+  spellings of the GIF tag: the inline, an inline with a copied `k = n`, one taking `o`, `i` or `j`
+  assigned o->f1C first, the tag in the body as one expression): the head orders change nothing
+  (the transpose first breaks the function, 65%), the tag in one expression 92.5%, the rest 97.4%.
+  Run 2 (six two-definition forms): only a **u64** local defined twice matches; an `int k = o->f1C;
+  k = k * 2;` (four placements, also with `i` / `j` reused) stays at 97.4%. So the first-definition
+  idiom of the study was not what decided it; the brief's two-definition rule (§5, "Two values live
+  at the same time with their registers swapped") was - with the 64-bit type of the value the
+  store takes. Written into `src/tu_003498E0.c` with the parked file's helpers (the PKT macros,
+  t349TransposeMatrix, t349Outside, t349Dma; the inline t349Gif dropped), `#include "macros.h"`,
+  the externs D_003996B0 / D_003996D0 in the data section: 3 / 3 MATCH, sha1 OK; the parked file
+  removed (`nonmatching/tu_003498E0/` is empty). **tu_003498E0 is complete** (3 of 3). Its four
+  `.rodata` items (0x3996B0-0x399710) now have only C users; they stay externs (defining them in
+  C was not tried).
+- **func_00168AD0 / func_001E44D0**: the study's idiom 2 (a counter reused from an earlier loop =
+  a later web, numbered after the IV, lower register) points the wrong way for both: there the
+  ORIGINAL has the counter in the higher register and the IV lower (func_00168AD0: i s2 / IV s0;
+  func_001E44D0: i s3 / offset s1), ours the reverse - ours already numbers the counter after the
+  IV. One run each: func_00168AD0 - the counter as a reuse of `n` 76.9%, `i` declared first 81.4%,
+  `i` doing n's job before the loop 82.2%, a do-while 84.8%; func_001E44D0 - `i = j;` before
+  func_001E4370 (an earlier web) 81.6%, the double guard 85.5%, a block-local `i` 88.0%. Recorded
+  in both parked headers. What numbers our counter after the IV is the open question (a miniature
+  of one of them would tell).

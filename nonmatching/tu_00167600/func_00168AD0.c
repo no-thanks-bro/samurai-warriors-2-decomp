@@ -23,6 +23,9 @@
  * MIN/MAX, `1.0f <= f ? 1.0f : f`, `f >= 1.0f ? ...` and if-forms all give c.lt.s / other
  * registers; (4) `else if (a > 0x20)`: the original compares s1 without an `andi`;
  * (5) a padding nop after the first func_0016F330 branch (0x1690D4).
+ * Batch 223 (1 run, study 224's idiom 2 does not fit: here the ORIGINAL has the counter above
+ * the IV): the counter as a reuse of n (76.9%), i declared first (81.4%), i taking n's job
+ * before the loop (82.2%), a do-while (84.8%) - nothing above 84.8%.
  */
 //@ func_00168AD0 0x168AD0
 //== fnu_s8_plain_u8_minmax_ix_plain_mask_nvar_nvar_u8_0123_u8
