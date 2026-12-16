@@ -281,15 +281,17 @@ typedef struct Unit88 {
     u32 f14;            /* 0x14 index into Big4E5BE0.e (tu_001DB650) */
     struct Unit88 *f18; /* 0x18 the unit it fights (tu_001DB650) */
     void *f1C;          /* 0x1C target unit (Unit88 *; sc_ctrl.c 0x18A120, func_001DC370) */
-    u8 pad20[0x24 - 0x20];
+    f32 f20;            /* 0x20 direction, wrapped to -pi..pi (sc_ctrl.c 0x1868B0) */
     f32 f24;            /* 0x24 clamped to 1..20 (sc_ctrl.c 0x189740) */
     f32 f28[2];         /* 0x28 x / z point, copied with ld (sc_ctrl.c 0x189E10) */
     f32 f30[2];         /* 0x30 the same, used when flags & 0x20000 */
     u64 f38;            /* 0x38 copied with ld / sd (tu_001DB650) */
-    UnitCell f40;       /* 0x40 map cell (tu_001DB650) */
-    u8 pad42[2];
+    UnitCell f40;       /* 0x40 map cell (tu_001DB650); of 5000 units (sc_ctrl.c 0x1868B0) */
+    u8 f42;             /* 0x42 cleared with f43 when the unit is placed (sc_ctrl.c 0x1868B0) */
+    u8 f43;
     u16 f44;            /* 0x44 (tu_001DB650) */
-    u8 pad46[0x4E - 0x46];
+    UnitCell f46;       /* 0x46 the cell of 1000 units (sc_ctrl.c 0x1868B0) */
+    u8 pad48[0x4E - 0x48];
     s16 f4E;            /* 0x4E (sc_ctrl.c 0x1871C0) */
     s16 f50;            /* 0x50 */
     s16 f52;            /* 0x52 = max(min(f4E, f50), 0) in sc_ctrl.c 0x1871C0 */

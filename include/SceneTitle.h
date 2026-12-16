@@ -14,6 +14,7 @@ void func_002A6DE0(void);           /* StateDemo.c */
 void func_002A7550(int i, s16 *r, int a, int c, int b);
 /* (batch 60) sc_ctrl.c, StateBattle.c */
 void func_002A8790(void);
+void func_002A8B20(int m);          /* (batch 221; sc_ctrl.c 0x183D70) */
 void func_002A8CB0(int m);
 /* (batch 60) StateShop.c */
 void func_002A6910(void);
