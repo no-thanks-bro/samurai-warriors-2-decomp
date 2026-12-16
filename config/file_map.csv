@@ -251,8 +251,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00277F50,0x00278980,.text,mwcc,tu_00277F50,low,start: next to functions with no bonding evidence; end: low; 13 funcs
 0x00278980,0x00278E50,.text,mwcc,tu_00278980,low,start: next to functions with no bonding evidence; end: medium; 3 funcs
 0x00278E50,0x0027B5C0,.text,mwcc,tu_00278E50,medium,start: gap between two bonded units; end: medium; 14 funcs
-0x0027B5C0,0x0027C0C0,.text,mwcc,tu_0027B5C0,low,start: gap between two bonded units; end: low; 20 funcs
-0x0027C0C0,0x0027C110,.text,mwcc,tu_0027C0C0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x0027B5C0,0x0027C110,.text,mwcc,tu_0027B5C0,medium,"joined by hand in batch 221: the row tu_0027C0C0 (1 func) is the class handler whose opcode table D_0036C990 holds 0x27B910-0x27BE90, its only user is 0x27C0C0 (docs/notes/batch220.md section Unit boundary - tu_0027B5C0); 21 funcs"
 0x0027C110,0x002889A0,.text,mwcc,tu_0027C110,low,start: next to functions with no bonding evidence; end: medium; 97 funcs
 0x002889A0,0x00288B80,.text,mwcc,tu_002889A0,low,start: gap between two bonded units; end: low; 3 funcs
 0x00288B80,0x00288D20,.text,mwcc,tu_00288B80,low,start: next to functions with no bonding evidence; end: low; 2 funcs
@@ -421,8 +420,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0036C6D0,0x0036C750,.data,mwcc,tu_00258A10,medium,batch 127: tu_00258A10's .data (rows tu_00258A10 / tu_00258DC0 / tu_002595C0 joined, plus 0x36C6D0-0x36C708 from tu_00257480's row)
 0x0036C750,0x0036C7E0,.data,mwcc,tu_0025CDA0,medium,3 unit-private items in monotone chain
 0x0036C7E0,0x0036C820,.data,mwcc,tu_00277F50,low,7 unit-private items in monotone chain
-0x0036C820,0x0036C990,.data,mwcc,tu_0027B5C0,low,1 unit-private items in monotone chain
-0x0036C990,0x0036C9B0,.data,mwcc,tu_0027C0C0,low,1 unit-private items in monotone chain
+0x0036C820,0x0036C9B0,.data,mwcc,tu_0027B5C0,low,"batch 221: the rows tu_0027B5C0 (D_0036C820) and tu_0027C0C0 (D_0036C990) joined"
 0x0036C9B0,0x0036CB10,.data,mwcc,tu_0027C110,low,8 unit-private items in monotone chain
 0x0036CB10,0x0036CB50,.data,mwcc,PartsSugo6.c,medium,13 unit-private items in monotone chain
 0x0036CB50,0x0036CB60,.data,mwcc,SceneCharaSel.c,low,1 unit-private items in monotone chain

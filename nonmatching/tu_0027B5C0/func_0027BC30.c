@@ -1,6 +1,6 @@
 /* func_0027BC30 (tu_0027B5C0, 0x70): PARKED by batch 220 after 8 runs (+ one
    pragma_variants run, core set: nothing above 92.0%). A --variants file against
-   staging/tu_0027B5C0.c (later src/tu_0027B5C0.c); every other function of the unit
+   src/tu_0027B5C0.c (promoted in batch 221); every other function of the unit
    matches (docs/notes/batch220.md).
 
    Best: "best" 92.0% - one register: the original loads the listener record q into a2 and

@@ -270,7 +270,8 @@ void func_0027BAC0(T27BScr *s) {
 }
 
 /* command 2: the listener mode */
-/* func_0027BC30: asm -- PARKED 92.0% (one register: the listener record in a3, not a2), staging/nonmatching/tu_0027B5C0/func_0027BC30.c */
+/* func_0027BC30: NON-MATCHING (92.0% (one register: the listener record in a3, not a2)), best attempt in nonmatching/tu_0027B5C0/func_0027BC30.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0027B5C0", func_0027BC30);
 
 /* command 3: SeManager's func_00244F10(0) (func_0027BFC0 calls it with 1) */
 //@ func_0027BCA0 0x27BCA0

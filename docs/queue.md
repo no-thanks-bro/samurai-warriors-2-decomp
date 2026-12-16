@@ -142,7 +142,7 @@ the merge that builds and after the promotion.
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 221 | real build | promote the units of batch 220 (tu_0027B5C0, tu_00278E50)
+### [x] 221 | real build | promote the units of batch 220 (tu_0027B5C0, tu_00278E50)
 
 Needs: 219 and 220 ticked.
 
