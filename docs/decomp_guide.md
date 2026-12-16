@@ -6446,8 +6446,10 @@ wrong for many variants):
 study first). The details are in the §6 blocks named:
 - the value the colour rule wants first feeds the block's own branch; a preset 0 / 1 flag; a
   constant assignment in a switch block ("Register colour of two live values (batch 84)", Open (a),
-  (c), (d)). (A loop counter against a compiler-made pointer IV is not open: a later web of the
-  counter beats the IV - "Register numbering", the study 224 idioms; tu_00250FD0 0x252270.)
+  (c), (d)). (A loop counter against a compiler-made pointer IV is half open: where the original has the
+  counter in the lower register, a later web of the counter beats the IV - "Register numbering",
+  the study 224 idioms; tu_00250FD0 0x252270. Where the original has the counter in the HIGHER
+  register - tu_00167600 0x168AD0, tu_001E2F60 0x1E44D0 - no form is known, batch 223.)
 - a pinned load the original keeps after a `beq; nop` while ours fills the delay slot ("Scheduling
   order of independent chains", SceneCharaSel 0x2AD970);
 - a duplicated division the original does not CSE (StatePostBattle 0x22BD20); a 0 / 1 value with

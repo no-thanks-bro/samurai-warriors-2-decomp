@@ -168,8 +168,11 @@ them into the guide.
   with a volatile head read when needed (batch 84; guide §6 "Register colour of two live
   values", details `docs/notes/batch84.md`). Declaration
   order, scope and type of the locals do not matter. Park without more runs when the
-  value that should come first feeds the block's own branch, or the pair is a loop
-  counter against a compiler-made pointer IV — those are open.
+  value that should come first feeds the block's own branch — that is open. A loop
+  counter against a compiler-made pointer IV: where the original has the counter in
+  the **lower** register, reuse one counter for two loops (a later web; guide §6
+  "Register numbering", study 224); where it has the counter in the **higher**
+  register (func_00168AD0, func_001E44D0) no form is known — park (batch 223).
 - The `.bss` of a State unit is **one struct** in the original (batches 72, 74): declare
   the unit's whole `.bss` range as one struct extern and make every access a member.
 - The game state `D_004DEAB0`: a **direct member** (`D_004DEAB0.chara[c].r[k]`) and a
@@ -313,6 +316,13 @@ them into the guide.
 - A `.rodata` table that still has an `INCLUDE_RODATA` line in its unit is declared
   `extern const u8 X[]` and read through a cast: a typed `extern const f32 X[2]`
   matches in the harness and stops the real build (batch 217).
+- A table load that ours keeps inside a loop with calls (the original loads it once
+  before the loop): declare the extern `.rodata` table `const`. A stepped value the
+  original builds as its own induction variable: write `x + i * step` in the body
+  instead of a `d += step` variable of our own (batch 223, func_0034FF80).
+- A value returned by an inline is numbered where the inline expands, after the
+  declared locals: when only that value's s-register is wrong, write the inline's
+  body out in the function (batch 219, func_0018FF00).
 
 ## 6. Finishing: notes, then the commit script
 
