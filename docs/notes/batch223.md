@@ -1,0 +1,53 @@
+# Batch 223 (real build): promote tu_0034D1E0, apply the fix files of batch 224
+
+## Summary
+
+- Step 1: tu_0034D1E0 (0x34D1E0-0x3524F0) promoted from `staging/tu_0034D1E0.c` (batch 222):
+  21 of 25 functions C (0x2AA0 bytes), the four large ones asm as batch 222 left them; nothing
+  parked. sha1 OK at the first build. New header `include/tu_0034D1E0.h` for StateTreasures.c.
+  (part 1)
+
+## Step 1: tu_0034D1E0 promoted
+
+- **Row change alone first** (`config/file_map.csv`): the `.rodata` row tu_0034D1E0
+  0x399F50-0x39B568 cut into tu_0034D1E0 0x399F50-0x39A270, tu_003524F0 0x39A270-0x39A2D0 and
+  `unknown_0039A2D0` 0x39A2D0-0x39B568 (owners open), as the main session decided. configure +
+  ninja: sha1 OK, progress unchanged (61.198%, 3689 functions).
+- `config/units.csv`: `tu_0034D1E0,c,0x34D1E0-0x3524F0,0x39A190-0x39A270,0x36FD00-0x36FD40,0x39C318-0x39C320`
+  (after tu_003498E0); configure; `tools/promote.py tu_0034D1E0` (25 functions, 21 C, 4
+  INCLUDE_ASM, no parked); `staging/tu_0034D1E0.c` deleted. Harness `--data`: 21 / 21 MATCH, all
+  data OK. sha1 OK at the first build: 61.691% (3710 functions, 127 C units).
+- **`.rodata`**: units.csv takes one range per section, so the two stretches the decision expected
+  (0x399FF0-0x39A000 "%d" and 0x39A190-0x39A270) cannot both come from C. With "%d" a C literal
+  `tools/rodata_range.py tu_0034D1E0` gave 0x399FF0-0x39A000 (it stops at D_0039A001, a folded
+  label StateTreasures.c uses), and then the two C jump tables would have nowhere to go. So
+  func_0034F0C0 passes `extern char D_00399FF0[]` ("%d", kept in asm data; same code, MATCH) and
+  the tool then gives **0x39A190-0x39A270** (D_0039A190 "?????", D_0039A198 "%s",
+  jtbl_0039A1A0 of func_0034FAA0, jtbl_0039A200 of func_00350730 - all `ok`, only C users). The
+  tables D_0039A000 .. D_0039A14C stay asm chunks (`extern`): D_0039A000 / D_0039A001 /
+  D_0039A0A8 / D_0039A0A9 / D_0039A0B0 are byte items at odd addresses (folded labels),
+  D_0039A140 / D_0039A14C words of the asm func_0034FF80. Putting them in one range with
+  `INCLUDE_RODATA` lines was not tried (mwccgap's `const u8 X[n]` replacement would 16-align the
+  0xA7-byte D_0039A001).
+- **`.data` 0x36FD00-0x36FD40 / `.sdata` 0x39C318-0x39C320**: `tools/users.py D_0036FD00
+  D_0039C318` - only func_00351E80 / func_0034E8B0 (their initialiser templates); from C, data OK.
+- `.bss` stays extern (`T34DWork D_005F3EB0`).
+- **Linkage**: `tools/static_scan.py tu_0034D1E0` listed 9 (batch 222's twelve minus the three
+  asm ones); `tools/make_static.py` made them static, then func_0034FA70 fell to 33.3%: with its
+  callee func_0034F9B0 static it keeps `cur` in a1 across the call (the original saves it). So
+  **func_0034F9B0 stays global** (a comment at the definition says why); the other eight are
+  static (0x34E670, 0x34EE60, 0x34F0C0, 0x34F2F0, 0x34F7B0, 0x34FAA0, 0x350C10, 0x351E80).
+- **Header `include/tu_0034D1E0.h`** (new): the 13 functions StateTreasures.c calls with the
+  definitions' types (`struct CpBuf *`, `int *l`). StateTreasures.c includes it, dropped its 13
+  local copies (`void *` / `TrList *`) and casts `(int *)&W.list[k]` at its five list calls (MWCC
+  refuses the implicit `TrList *` -> `int *`). StateTreasures.c 16 / 16 MATCH, its parked
+  func_001EED10 99.5% as its header - no function needed a local declaration. The unit includes
+  the header and dropped its own copies of the 13.
+- **func_0030C740**: the unit includes `include/tu_0030BFF0.h` and dropped its local copy (same
+  type). func_00315070 / func_00315300 / func_00317F30 (tu_0030BFF0.c) stay local: ScenePreBattle.c
+  (which includes tu_0030BFF0.h) and tu_002ED2E0.c declare func_00315300 / func_00317F30 with
+  their own parameter types.
+- `tools/harness_all.py`: 127 units, 0 bad; `tools/check_parked.sh`: 204 OK, 0 BROKEN.
+- Guide: header table row for `tu_0034D1E0.h`, §6 block "tu_0034D1E0 promoted" with batch 222's
+  idioms.
+- Chore: the four empty (untracked) directories under `staging/nonmatching/` removed.

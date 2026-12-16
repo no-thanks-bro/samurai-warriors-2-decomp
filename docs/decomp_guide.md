@@ -324,7 +324,8 @@ Shared declarations go to `include/`:
 | `include/tu_001AABA0.h` | (batch 184, new; tu_001AABA0.c, font.c and tu_002F9D10.c include it) the fourteen button-icon draws `void func_001AADB0 ... func_001ACF80(int x, int y, int z, int a, int pri, u32 w, u32 h)` (font.c dropped its block of 14, tu_002F9D10.c its func_001AB080). **`u32 w, h`**: font.c's func_001463B0 passes int members and loads them first only with u32 parameters (an `int` header gave 46.5%, a u32 FontCtx breaks three other font.c functions); the two one-body draws copy them into `int` locals for their signed division (same code). The twelve fillers are static in the unit |
 | `include/tu_002F9D10.h` | (batch 169) the option / pad / status pages of tu_002F9D10 that StateConfig.c, StateTreasures.c (func_002F9D10) and PartsSugo6.c (func_002FB870) call; includes StateConfig.h, which now holds the option work copy `CfgOpt` (0x18) and the pad work copy `PadW` (0x24) (moved from StateConfig.c). func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 take `int *l` (StateConfig.c casts its u8 list `(int *)D_00582990`). Batch 169 also: StgTexture.h `void func_001FD2A0(void)` (ObjAction.c), sc_ctrl.h `int func_00185E20(int)` (tu_00197AB0.c dropped its copy), SecretsScene.h `int func_001FA580(void)` / `void func_001FA5D0(void)` |
 | `include/tu_002C2160.h` | (batch 189, new; tu_002C2160.c, StatePostBattle.c and tu_0023C8C0.c include it) the post-battle page functions with one shared type: `func_002C2810(struct CpBuf *pk, int page, int c, int k)` (StatePostBattle.c had `u8 c`: the same code), `func_002C9D70(void)`, `func_002CC990(void)`. StatePostBattle.c keeps its own declarations of the page functions that take its work-block records (`SpoC` / `SpoD` / `SpoE` / `SpoGet`, the unit's `T2C2C` ... views). func_0031B090 (asm) stays local per caller (u8 / int `lv` differ: one declaration broke ScenePreBattle.c and tu_002ED2E0.c) |
-| `include/tu_0030BFF0.h` | (batch 213 as `tu_00310490.h`, renamed with its unit in batch 219; tu_0030BFF0.c, StatePostBattle.c, StatePreBattle.c, StateShop.c include it) `typedef struct T310Pl T310Pl` (a player's item list, 0x9A; the layout stays in tu_00310490.c) and **`void func_00311E40(T310Pl *p, int ch)`** (the three callers had local copies with their own byte views SpoPl / SpbPl / ShopPl; they cast `(T310Pl *)&...` at the call - same code, every unit and parked score unchanged); batch 219 (the unit's other functions that C units declared locally, the definitions' types; every unit and parked score unchanged): the incomplete `T310Val` (the ten values), `TbfBlink` (a blink object) and `T310Vtx` (a line end) - the unit defines `struct T310Val {...}` etc. -, `func_0030C040(.., int pri, u32 w, u32 h)` and **`char *func_0030C090(int pl, int k)`** (tu_002C2160.c had `int ... int e` / an `int` return), `func_0030C160` / `func_0030C190(TbfBlink *, ..)` (ScenePreBattle.c casts `(TbfBlink *)W.f30C`, tu_002C2160.c `(TbfBlink *)&W.b1`), `u8 func_0030C2E0(int)`, `func_0030C740` (tu_002F9D10.c, tu_002BBF00.c), `func_0030E3D0`, `func_00310490` / `func_00310830(int, T310Val *)` (StatePostBattle.c / tu_002C2160.c cast their byte arrays / T2C2Lv), `TexInfo *func_003132F0(u64 *, struct CpBuf *, u8, int)` and `func_00313350` / `func_00313740(TexInfo *, ..)` (tu_002C2160.c had `void *`), `func_00313BB0(T310Vtx *, T310Vtx *, int)` (tu_002F9D10.c casts its T2F9Vtx), `func_0031B090(.., int a, .., u8 lv)`; the header includes `types.h`. tu_002C2160.c, ScenePreBattle.c, tu_002F9D10.c and tu_002BBF00.c include it now. **Not** tu_002ED2E0.c: its `u8 a` copy of func_0031B090 is what its func_002EFE30 needs (int: 98.6%), so it keeps local copies of func_0031B090 and func_0030E3D0 |
+| `include/tu_0030BFF0.h` | (batch 213 as `tu_00310490.h`, renamed with its unit in batch 219; tu_0030BFF0.c, StatePostBattle.c, StatePreBattle.c, StateShop.c include it) `typedef struct T310Pl T310Pl` (a player's item list, 0x9A; the layout stays in tu_00310490.c) and **`void func_00311E40(T310Pl *p, int ch)`** (the three callers had local copies with their own byte views SpoPl / SpbPl / ShopPl; they cast `(T310Pl *)&...` at the call - same code, every unit and parked score unchanged); batch 219 (the unit's other functions that C units declared locally, the definitions' types; every unit and parked score unchanged): the incomplete `T310Val` (the ten values), `TbfBlink` (a blink object) and `T310Vtx` (a line end) - the unit defines `struct T310Val {...}` etc. -, `func_0030C040(.., int pri, u32 w, u32 h)` and **`char *func_0030C090(int pl, int k)`** (tu_002C2160.c had `int ... int e` / an `int` return), `func_0030C160` / `func_0030C190(TbfBlink *, ..)` (ScenePreBattle.c casts `(TbfBlink *)W.f30C`, tu_002C2160.c `(TbfBlink *)&W.b1`), `u8 func_0030C2E0(int)`, `func_0030C740` (tu_002F9D10.c, tu_002BBF00.c), `func_0030E3D0`, `func_00310490` / `func_00310830(int, T310Val *)` (StatePostBattle.c / tu_002C2160.c cast their byte arrays / T2C2Lv), `TexInfo *func_003132F0(u64 *, struct CpBuf *, u8, int)` and `func_00313350` / `func_00313740(TexInfo *, ..)` (tu_002C2160.c had `void *`), `func_00313BB0(T310Vtx *, T310Vtx *, int)` (tu_002F9D10.c casts its T2F9Vtx), `func_0031B090(.., int a, .., u8 lv)`; the header includes `types.h`. tu_002C2160.c, ScenePreBattle.c, tu_002F9D10.c and tu_002BBF00.c include it now. **Not** tu_002ED2E0.c: its `u8 a` copy of func_0031B090 is what its func_002EFE30 needs (int: 98.6%), so it keeps local copies of func_0031B090 and func_0030E3D0 |; batch 223: tu_0034D1E0.c includes it for `func_0030C740` (its local copy dropped)
+| `include/tu_0034D1E0.h` | (batch 223, new; tu_0034D1E0.c and StateTreasures.c include it) the 13 page-drawing functions StateTreasures.c calls, with the definitions' types: `func_0034D1E0(int k)`, `func_0034E760` / `func_00350B30(struct CpBuf *)`, `func_0034E8B0(.., int page)`, `func_0034E960(.., u8 cur)`, `func_0034F3C0` / `func_00350730` / `func_00351DF0` / `func_00351E20` / `func_00351E50` (a list is `int *l`; StateTreasures.c casts `(int *)&W.list[k]` at its five calls - same code), `int func_0034FA70(int k, u8 cur)`, `func_00351C30`, `func_00352320` (StateTreasures.c dropped its `void *` / `TrList *` copies; every unit and parked score unchanged). Self-contained (`struct CpBuf` incomplete). Not in it: the busy flag (StateTreasures.c reads `D_005F41F8[]`, the unit `T34DWork D_005F3EB0`) and the table `D_0039A000` (asm data, both declare it) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6254,6 +6255,41 @@ Later in batch 215, two large functions of tu_002C2160 from scratch as templates
   interleave cur and tgt with time and len before a0 / a1. `t2c_at + t2c_to` and 140 store
   orders stayed at 94.9%; the put + to pair gave 99.9% at once. Look at whether the first group
   of stores already writes tgt.
+
+**tu_0034D1E0 promoted (batch 223; idioms from batch 222, docs/notes/batch222.md)** - the
+treasures state's page drawing, 21 of 25 C, a unit of its own (the file map's text row). The
+`.rodata` row was cut first (the row change alone: sha1 OK, the same progress): tu_0034D1E0
+0x399F50-0x39A270, tu_003524F0 0x39A270-0x39A2D0, `unknown_0039A2D0` up to 0x39B568. units.csv
+holds one range per section, so of the two C stretches only 0x39A190-0x39A270 (two strings and
+the two C jump tables) comes from C; the "%d" at 0x399FF0 is an extern (`extern char
+D_00399FF0[]` passed to sprintf - same code): the byte / word tables D_0039A000 .. D_0039A14C
+between them are asm chunks with folded labels at odd addresses (D_0039A001, D_0039A0A9);
+placing them by `INCLUDE_RODATA` lines (mwccgap's `const u8 X[n]`, 16-aligned from 16 bytes on)
+was not tried. `.data` / `.sdata`: the two initialiser templates. sha1 OK
+at the first build. `tools/static_scan.py` listed nine: eight are static, func_0034F9B0 stays
+global (static, its only caller func_0034FA70 keeps `cur` in a1 across the call: 33.3%).
+- *A switch that maps a value with an empty case 0 and `a0 = 0` in the range test's delay slot*:
+  an inline with an int result set to the default first, `int m = 0; switch (k) { case 0: m =
+  0; break; ... } return m;` (returns in the cases: 77.7%; func_00350730, func_0034FAA0).
+- *One value tested before the jump table* (`bne s0, 0x1A` ahead of `sltiu`): test it in the
+  caller outside the inline, `if (k == 0x1A) n = 0x18; else n = t34d_chr(k);` (a ternary
+  97.6%).
+- *A constant-bound loop guarded twice* (`slti at, i, 0x36; beqz` before and after the second
+  IV's init): the enum counter of rule (A) with `i = 0; cbp = 0x2540; if (i < 0x36) { for (; i <
+  0x36; i++) ...` (func_00350B30; the plain for 76.4%, an int counter 40-44%). The same double
+  guard with a variable bound: `i = 0; if (cnt > 0) { for (; i < cnt; i++)` (func_0034E960).
+- *A u8 parameter masked again at a call* (`andi t2, s0, 0xFF` after the argument moves): an
+  int copy after the first call, `n = cur;`, the bit test on n, `(u8)n` as the argument
+  (func_00351C30, 97.3% -> MATCH).
+- *A u8 parameter and a later value in swapped s7 / fp*: an int copy declared FIRST and assigned
+  right after the later value, `int al; ... tex = func_00107000(..); al = alpha;` (func_00351E80).
+- *A grid of IVs*: `py = y; for (i = 0, base = 0; i < 5; i++) { px = x; for (j = 0; j < 3; j++)
+  { .. px += 0x48; } base += 3; py += 0x36; }` with `ids[base + j]` (85.1% with `i * 3 + j`).
+- *A float clamp with the trunc in both arms* (`c.le.s; bc1t; b; trunc` / `mov.s; trunc`): `fx =
+  18.0f > fx ? fx : 18.0f; x = fx;` (`MIN(fx, 18.0f)` 99.4%, `if` forms 97.2%).
+- *`srl` / `sltiu` on a counter and the unsigned int-to-float path*: the `.bss` field is `u32`.
+- *The text buffer of sprintf / func_001471D0*: `u8 buf[0x108]`; `int tw; int th;` in that order
+  gives the original's stack slots.
 
 ## 7. VU0 functions: `include/vu0.h`
 

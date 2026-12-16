@@ -30,6 +30,7 @@
 #include "BriefingCmnParts.h" /* func_0031DD00 / 0x31DD50 */
 #include "SceneTitle.h"     /* func_002A6F90 */
 #include "tu_002F9D10.h"    /* func_002F9D10 */
+#include "tu_0034D1E0.h"    /* the page drawing (its lists are `int *`: the calls cast &W.list[k]) */
 
 /* MODE_NONE, Mode39C894 D_0039C894, pad_trig / pad_rep, ready_4E5BCE, D_005EC5D8,
    func_0030C0C0 / 0x30C100 / 0x30C130, func_001BF590, func_0017BD10, func_001AD6D0,
@@ -84,20 +85,6 @@ extern u8 D_004E187F[];         /* bit array (one bit per treasure id) */
 
 /* ---- functions ---- */
 
-/* tu_0034D1E0 (asm): the page objects */
-void func_0034D1E0(int k);
-void func_00350B30(void *f);
-void func_0034E760(void *f);
-void func_0034E960(void *f, u8 cur);
-void func_0034F3C0(void *a, void *b, void *c, void *d, int dir, TrList *l, u8 e, u8 cur, u8 pos);
-void func_00351E50(void *a, void *b, TrList *l, int dir, u8 e, u8 pos);
-void func_00351E20(void *a, TrList *l, int dir, u8 e, u8 cur, u8 pos);
-void func_00351DF0(void *a, TrList *l, int dir, u8 e, u8 pos);
-void func_00350730(void *a, void *b, void *c, TrList *l, int dir, u8 e, u8 cur, u8 pos);
-void func_00351C30(void *a, void *b, void *c, u8 cur);
-void func_00352320(void *a, void *b, void *c, u8 cur);
-void func_0034E8B0(void *f, int page);
-int func_0034FA70(int k, u8 cur);
 /* other units (asm) */
 /* func_002F9D10: tu_002F9D10.h */
 void func_00318330(void *p);        /* StateConfig.c has the same declaration */
@@ -703,19 +690,19 @@ static void func_001F06B0(void)
         func_0034E960(W.f0DC, W.f122);
         break;
     case 1:
-        func_0034F3C0(W.f0E4, W.f0DC, W.f0D8, W.f0EC, W.f0F8, &W.list[1], W.f123, W.f122, W.f124);
+        func_0034F3C0(W.f0E4, W.f0DC, W.f0D8, W.f0EC, W.f0F8, (int *)&W.list[1], W.f123, W.f122, W.f124);
         break;
     case 2:
-        func_00351E50(W.f0EC, W.f0E8, &W.list[1], W.f0F8, W.f123, W.f124);
+        func_00351E50(W.f0EC, W.f0E8, (int *)&W.list[1], W.f0F8, W.f123, W.f124);
         break;
     case 7:
-        func_00351E20(W.f0EC, &W.list[1], W.f0F8, W.f123, W.f122, W.f124);
+        func_00351E20(W.f0EC, (int *)&W.list[1], W.f0F8, W.f123, W.f122, W.f124);
         break;
     case 3:
-        func_00351DF0(W.f0EC, &W.list[1], W.f0F8, W.f123, W.f124);
+        func_00351DF0(W.f0EC, (int *)&W.list[1], W.f0F8, W.f123, W.f124);
         break;
     case 4:
-        func_00350730(W.f0DC, W.f0EC, W.f0F0, &W.list[0], W.f0F8, W.f123, W.f122, W.f124);
+        func_00350730(W.f0DC, W.f0EC, W.f0F0, (int *)&W.list[0], W.f0F8, W.f123, W.f122, W.f124);
         break;
     case 5:
         func_00351C30(W.f0DC, W.f0D8, W.f0F4, W.f122);

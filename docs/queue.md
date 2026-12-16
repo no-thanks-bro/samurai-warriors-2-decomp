@@ -187,7 +187,7 @@ Commit: `tools/commit_batch.sh build 221 "<what>" staging/tu_0027B5C0.c staging/
 (the staging files and `staging/nonmatching/<Unit>` directories that exist) —
 commit after each promotion that builds.
 
-### [ ] 223 | real build | promote tu_0034D1E0, fix files of batch 224
+### [x] 223 | real build | promote tu_0034D1E0, fix files of batch 224
 
 Needs: 221, 222 and 224 ticked. The sitting's last batch.
 

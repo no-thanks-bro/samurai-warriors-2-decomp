@@ -1,9 +1,12 @@
-/* tu_0034D1E0: written from scratch as a staging file (batch 222). The file map's row
-   0x34D1E0-0x3524F0 (25 functions); data rows: .rodata 0x399F50-0x39A270 (the file map's
-   row runs to 0x39B568, but from 0x39A270 on the items are tu_003524F0's), .data
-   0x36FD00-0x36FD40 (func_00351E80's ids[] template), .sdata 0x39C318-0x39C320 (the
-   initialiser template of func_0034E8B0's local table), .bss 0x5F3EB0-0x5F4204 (one work
-   block, T34DWork below). Boundary: docs/notes/batch222.md, "Unit boundary".
+/* tu_0034D1E0: written from scratch as a staging file (batch 222), promoted in batch 223. The
+   file map's row 0x34D1E0-0x3524F0 (25 functions); data rows: .rodata 0x399F50-0x39A270 (cut
+   there in batch 223: from 0x39A270 on the items are tu_003524F0's), .data 0x36FD00-0x36FD40
+   (func_00351E80's ids[] template), .sdata 0x39C318-0x39C320 (the initialiser template of
+   func_0034E8B0's local table), .bss 0x5F3EB0-0x5F4204 (one work block, T34DWork below).
+   Boundary: docs/notes/batch222.md, "Unit boundary".
+   From this C object (config/units.csv): .rodata 0x39A190-0x39A270 (func_0034FAA0's two
+   strings, the jump tables of func_0034FAA0 / func_00350730), the .data and .sdata templates.
+   "%d" (0x399FF0) is an extern: the tables between it and 0x39A190 are asm data.
 
    The page drawing of the treasures state (StateTreasures.c, which calls this unit through
    func_0034D1E0 .. func_00352320 with its LINKDATA parts files W.f0D8 .. W.f0F4): the page
@@ -20,6 +23,8 @@
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
 #include "tu_002F9D10.h"    /* func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 */
+#include "tu_0030BFF0.h"    /* func_0030C740 */
+#include "tu_0034D1E0.h"    /* this unit's functions StateTreasures.c calls */
 
 /* ---- types ---- */
 
@@ -77,62 +82,53 @@ extern u8 D_004E189E[];         /* (StateShop.c) */
 extern u8 D_004E18A5[];         /* (StateShop.c) */
 extern u8 D_004E187F[];
 extern char *D_003826E0[];      /* .rodata record names (another unit's row) */
+extern char D_00399FF0[];       /* .rodata "%d" (func_0034F0C0). Kept in asm data: the tables
+                                   D_0039A000 .. D_0039A14C (StateTreasures.c, the asm func_0034FF80)
+                                   lie between it and the unit's .rodata range 0x39A190-0x39A270
+                                   (batch 223) */
 
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(T34DLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
-void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);  /* tu_00310490.c */
-void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);   /* tu_00310490.c */
-void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b); /* tu_00310490.c */
+/* tu_0030BFF0.c, not in its header: ScenePreBattle.c (which includes it) and tu_002ED2E0.c
+   declare their own views of func_00315300 / func_00317F30 */
+void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);
+void func_00315300(void *b, int x, int y, int w, int h, int k, u8 id);
+void func_00317F30(CpBuf *pk, u8 *t, int mode, int x, int y, int k, u8 id, int b);
 void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k, int m); /* tu_002ED2E0.c */
 void func_002FAD10(int k, CpBuf *b, int x, int y, int z, int c, u8 a);  /* tu_002F9D10.c */
-void func_0030C740(int x, int y, int w, int h, int z, int a);  /* tu_0030C0C0 (asm): cursor bar (as tu_002BBF00.c) */
 void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
                    u8 c, u8 sel);                                        /* tu_002F9D10.c */
 
-/* ---- this unit ---- */
+/* ---- this unit (the functions StateTreasures.c calls are in tu_0034D1E0.h) ---- */
 
-void func_0034D1E0(int k);
 void func_0034DEF0(u64 *p, int x, int y, int z, int w, int h, int alpha, int k);
-void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k);
-void func_0034E760(CpBuf *b);
-void func_0034E8B0(CpBuf *b, int page);
-void func_0034E960(CpBuf *b, u8 cur);
-void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
+static void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k);
+static void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
                    int have, int sel);
-void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k);
-void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k);
-void func_0034F3C0(CpBuf *pk, CpBuf *pb, void *unused, CpBuf *pc, int dir, int *l, u8 e, u8 cur,
-                   u8 pos);
-int func_0034F7B0(u8 k, int j);
+static void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k);
+static void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k);
+static int func_0034F7B0(u8 k, int j);
 u8 func_0034F9B0(int k);
-int func_0034FA70(int k, u8 cur);
-void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy);
+static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy);
 void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur);
-void func_00350730(CpBuf *pa, CpBuf *pb, void *pc, int *l, int dir, u8 e, u8 cur, u8 pos);
-void func_00350B30(CpBuf *b);
-void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int alpha, int a, int centre);
 void func_00351000(void *a, void *c, int x, int y, int z, int f, u8 alpha, u8 cur);
-void func_00351C30(CpBuf *pa, void *pb, CpBuf *pc, u8 cur);
-void func_00351DF0(CpBuf *b, int *l, int n, u8 c, u8 sel);
-void func_00351E20(CpBuf *b, int *l, int n, u8 c, u8 side, u8 sel);
-void func_00351E50(CpBuf *b, CpBuf *pk, int *l, int n, u8 c, u8 sel);
-void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur);
-void func_00352320(void *pa, CpBuf *pb, CpBuf *pc, u8 cur);
+static void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur);
 
 typedef enum { T34D_0 } T34DIdx;    /* loop counter (guide section 6, rule (A)) */
 
 /* ---- functions ---- */
 
-/* func_0034D1E0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034D1E0);
 
-/* func_0034DEF0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034DEF0);
 
 /* a 3 x 3 frame of nine sprite packets of one texture (func_0034DEF0 fills them) */
 //@ func_0034E670 0x34E670
-void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k) {
+static void func_0034E670(u64 tex, int x, int y, int z, int w, int h, int alpha, int a, int k) {
     u64 *p[9];
     int i;
     for (i = 0; i < 9; i++) {
@@ -230,7 +226,7 @@ void func_0034E960(CpBuf *b, u8 cur) {
 /* one record line of page 1: window, the record's name and image (or image 0x3E if not
    had) */
 //@ func_0034EE60 0x34EE60
-void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
+static void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int k, u8 alpha,
                    int have, int sel) {
     func_0030E9A0(x, y, 0, w, h, alpha, k);
     if (sel == 1) {
@@ -262,7 +258,7 @@ void func_0034EE60(int id, CpBuf *pk, CpBuf *pb, int x, int y, int w, int h, int
 
 /* the record card: window, name, image, two labels and the number "%d" of D_0037A198 */
 //@ func_0034F0C0 0x34F0C0
-void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k) {
+static void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k) {
     u8 buf[0x40];
     func_0030DBC0(x, y, 0, 0xE8, 0x84, 0x80, k);
     if ((u8)(id % 4) >= 3) {
@@ -285,13 +281,13 @@ void func_0034F0C0(int id, CpBuf *pk, int x, int y, u8 a, int k) {
     func_00315070(pk, x + 0x18, y + 0x2E, 0x68, 0x4E, 0, id);
     func_0031DD70(0, x + 0x84, y + 0x2E, 0, -1, -1, k, a);
     func_0031DD70(1, x + 0x84, y + 0x40, 0, -1, -1, k, a);
-    func_00120820(buf, "%d", D_0037A198[id]);
+    func_00120820(buf, D_00399FF0, D_0037A198[id]);
     func_0030B420(buf, x + 0xBC, y + 0x52, k, 0, 6, 16.0f);
 }
 
 /* an empty card: window and image 0x3D in its middle */
 //@ func_0034F2F0 0x34F2F0
-void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k) {
+static void func_0034F2F0(CpBuf *pk, int x, int y, int w, int h, u8 alpha, int k) {
     func_0030DBC0(x, y, 0, w, h, 0x80, k);
     func_001B1890(pk, 0x3D, x + w / 2, y + h / 2, 0, -1, -1, alpha, k, 1);
 }
@@ -340,7 +336,7 @@ void func_0034F3C0(CpBuf *pk, CpBuf *pb, void *unused, CpBuf *pc, int dir, int *
 
 /* the list index of treasure j of character k (0x47 / 0x4B / 0x4C / 0x4D: special entries) */
 //@ func_0034F7B0 0x34f7b0
-int func_0034F7B0(u8 k, int j) {
+static int func_0034F7B0(u8 k, int j) {
     int i;
     int n;
     u8 id = D_0039A000[k][(u8)j + 1];
@@ -365,7 +361,8 @@ int func_0034F7B0(u8 k, int j) {
     return -1;
 }
 
-/* how many of character k's treasures are open (by the game state's record k) */
+/* how many of character k's treasures are open (by the game state's record k). Global although
+   only func_0034FA70 calls it: static, its caller keeps cur in a1 across the call (33.3%) */
 //@ func_0034F9B0 0x34f9b0
 u8 func_0034F9B0(int k) {
     int lv = T34D_GS->rec[k][2];
@@ -440,7 +437,7 @@ static inline int t34d_row_chr(int n) {
    the record name of entry cur ("?????" while func_0034FA70 says it is not reached), for the
    other rows the record name of entry cur ("?????" while its bit of D_004E187F is clear) */
 //@ func_0034FAA0 0x34FAA0
-void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy) {
+static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 alpha, int busy) {
     u8 buf[0x108];
     int tw;
     int th;
@@ -478,7 +475,7 @@ void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k, u8 al
     }
 }
 
-/* func_0034FF80: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034FF80);
 
 /* character id k (0 .. 0x19) -> row of D_0039A000 (0 .. 0x17; 6 and 12 have none: 0x18).
    The int m with the default 0 set before the switch is what gives the original's a0 = 0 in
@@ -574,7 +571,7 @@ void func_00350B30(CpBuf *b) {
 /* one sprite of texture tex at x / y (y and h scaled 640/480 * 448/512), size w x h, texels
    u, v, uw x vh; centre != 0: x / y is the middle */
 //@ func_00350C10 0x350C10
-void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
+static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int alpha, int a, int centre) {
     u64 *p = func_00105980(tex, 0);
     p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
@@ -590,7 +587,7 @@ void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int
     func_00105A20(p, a);
 }
 
-/* func_00351000: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_00351000);
 
 /* page 5 */
 //@ func_00351C30 0x351C30
@@ -634,7 +631,7 @@ void func_00351E50(CpBuf *b, CpBuf *pk, int *l, int n, u8 c, u8 sel) {
    additive blending), then the record images of the 15 ids (shown when the bit of
    D_004E18A5 is set, else the empty image 0x35) */
 //@ func_00351E80 0x351E80
-void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur) {
+static void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur) {
     int ids[15] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15};
     int al;     /* first, and set after tex: alpha s7, tex fp */
     void *img;

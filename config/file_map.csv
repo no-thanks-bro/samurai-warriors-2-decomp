@@ -590,7 +590,9 @@ start,end,section,compiler,name,confidence,evidence
 0x00399600,0x003996B0,.rodata,mwcc,tu_00343F40,medium,4 unit-private items in monotone chain
 0x003996B0,0x00399714,.rodata,mwcc,tu_003498E0,low,4 unit-private items in monotone chain
 0x00399714,0x00399F50,.rodata,mwcc,tu_0034CB00,low,2 unit-private items in monotone chain
-0x00399F50,0x0039B568,.rodata,mwcc,tu_0034D1E0,low,13 unit-private items in monotone chain
+0x00399F50,0x0039A270,.rodata,mwcc,tu_0034D1E0,low,"13 unit-private items in monotone chain; ends at jtbl_0039A200's padding (batch 223, docs/notes/batch222.md Unit boundary)"
+0x0039A270,0x0039A2D0,.rodata,mwcc,tu_003524F0,low,"split off tu_0034D1E0's row in batch 223: D_0039A270 / D_0039A2A0 are read by func_003525E0 / func_00352620 (docs/notes/batch222.md)"
+0x0039A2D0,0x0039B568,.rodata,mwcc,unknown_0039A2D0,low,"split off tu_0034D1E0's row in batch 223, owners open (D_0039A2D0 .. D_0039B330 no users found; D_0039B550 read by Field.c / MiniMap.c: docs/notes/batch222.md)"
 0x0039B568,0x0039B5C0,.rodata,mwcc,tu_00352ED0,medium,4 unit-private items in monotone chain
 0x0039B5C0,0x0039B5E0,.rodata,mwcc,tu_00353EC0,low,1 unit-private items in monotone chain
 0x0039B5E0,0x0039B610,.rodata,mwcc,SceneLoading.c,low,2 unit-private items in monotone chain
