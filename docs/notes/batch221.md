@@ -8,6 +8,7 @@
   (91.0%) and 0x188660 (93.7%) parked with files. SceneTitle's LZ family 0x2A9000 / 0x2A90F0 /
   0x2A91E0 got their parked files (func_002A8F10's best text with their constants, 56.7% each;
   not retried) - part 3.
+- MotionManager 0x177750 (0x240) MATCH - part 4.
 - Step 3: `tools/mwcc_try.py --timeout` (a compile that does not finish is one TIMEOUT line).
 
 ## Step 1(a): tu_0027B5C0 = 0x27B5C0-0x27C110
@@ -111,8 +112,19 @@ files.
   the file header.
 - SceneTitle: the LZ family's three files (0x2A9000 / 0x2A90F0 / 0x2A91E0) are func_002A8F10's
   best text with the window constants of B = 11 / 12 / 13 (one compile each to put the score in
-  the header: 56.7%, the same picture). 0x2A7270 (VU0 / FPU) and MotionManager 0x177750 not
-  reached.
+  the header: 56.7%, the same picture). 0x2A7270 (VU0 / FPU) not reached.
+
+## Step 2 (cont.): MotionManager 0x177750 (0x240) - MATCH (part 4)
+
+- Never attempted before (batches 21 / 22 list it); the start-up twin of func_00177A20 (the
+  same effect-pool loop), plus the two cameras (func_00179EC0, then `c->b230_0 = 0`), the 143
+  characters (func_00164810 / func_00164850 with two 0x10-byte records each, D_004BCA00 /
+  D_004BC110 - type `Mm10`) and the globals. `struct MmCam` moved up above it (its b230_0).
+- Draft 95%; a `//%%perm` of the four declarations 97.2%; the camera loop's pointer before
+  the counter (`c = ..., i = 0`) 97.9%; the character loop with explicit pointers `a` / `b`
+  for the two records, initialised `h, a, i, b` and stepped `i, h, b, a` (the original's
+  register and increment order): MATCH. 4 runs. MotionManager.c 40 / 40, `static_scan`: 0
+  candidates (it is called from other units).
 
 ## Parked in this batch
 
@@ -121,7 +133,7 @@ files.
 
 ## What remains of item 221
 
-- SceneTitle 0x2A7270 (0x2E0, VU0 / FPU) and MotionManager 0x177750 (0x240) are untried.
+- SceneTitle 0x2A7270 (0x2E0, VU0 / FPU) is untried.
 - Step 4 not started: Field 0x18E700 (91.7%, two ideas in its header), effect 0x1D1740
   (96.6%), effect 0x1D1480 / 0x1CAC20 (FPU) / 0x1C99C0 (VU0), tu_0030BFF0 0x315430 (80.9%),
   the giant 0x31B3D0.

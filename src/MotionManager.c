@@ -329,7 +329,132 @@ Eff *func_001776A0(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177750);
+struct MmCam {   /* typedef in MotionManager.h (batch 67) */
+    MmMat m00;          /* 0x000 view */
+    MmMat m40;          /* 0x040 */
+    MmMat m80;          /* 0x080 */
+    MmMat mC0;          /* 0x0C0 = m40 * m00 */
+    MmMat m100;         /* 0x100 = m80 * mC0 */
+    MmMat m140;         /* 0x140 */
+    MmMat m180;         /* 0x180 */
+    Vec eye;            /* 0x1C0 */
+    Vec at;             /* 0x1D0 */
+    Vec dir;            /* 0x1E0 */
+    f32 f1F0;           /* 0x1F0 */
+    f32 f1F4;
+    f32 f1F8;
+    f32 f1FC;
+    f32 f200;           /* 0x200 */
+    f32 f204;
+    f32 f208;
+    f32 f20C;
+    f32 f210;
+    f32 f214;
+    f32 f218;
+    f32 f21C;
+    f32 f220;           /* 0x220 roll angle */
+    f32 f224;           /* 0x224 field of view */
+    f32 f228;           /* 0x228 */
+    f32 f22C;           /* 0x22C */
+    s8 b230_0 : 1;      /* 0x230 */
+    s8 b230_1 : 1;
+    s8 b230_2 : 1;      /* far clip: 4500 / 10000 */
+    u8 pad231[7];
+    f32 f238;           /* 0x238 */
+    f32 f23C;           /* 0x23C */
+};
+
+/* batch 221: the start-up reset (func_00177A20 is the per-battle one; struct MmCam moved up
+   here for its c->b230_0). Matched with the declarations h, c, e, i, a, b, the camera loop's
+   pointer initialised before the counter and the character loop walking D_004BCA00 /
+   D_004BC110 with pointers (init h, a, i, b; steps i, h, b, a) */
+void func_00254C10(void);       /* ItemModel.c */
+void func_001C4330(void);       /* ModelManager.c */
+static void func_0017ABC0(void);
+void func_0016BDA0(void);       /* tu_0016B6D0 (asm) */
+void func_002EBD50(void);       /* FlagModel.c */
+void func_001B4E90(void);       /* Bullet.c */
+void func_00164810(Chara *c);   /* tu_00164810 (asm) */
+void func_00164850(Chara *c, u8 i);
+void func_0017CEA0(void *grid);
+typedef struct {
+    int f0;
+    int f4;
+    u8 pad8[8];
+} Mm10;                         /* two 0x10-byte records per character (0x8F each) */
+extern Mm10 D_004BCA00[];       /* .bss */
+extern Mm10 D_004BC110[];       /* .bss */
+extern u32 D_0039C4AC;          /* .sbss */
+extern u32 D_0039C4B0;
+extern u32 D_0039C4B4;
+extern int D_0039C4C4;          /* .sbss (StateBattle.c) */
+extern int D_0039BF84;          /* .sdata */
+extern int D_0039C4A4;          /* .sbss */
+extern Chara *D_00484310[];     /* .bss: 16 pointers right before D_00484350 */
+extern u32 D_0039C4B8;          /* .sbss: count of D_00484310 */
+
+//@ func_00177750 0x177750
+void func_00177750(void) {
+    Chara *h;
+    MmCam *c;
+    Eff *e;
+    int i;
+    Mm10 *a;
+    Mm10 *b;
+    func_00254C10();
+    func_001C4330();
+    func_0017ABC0();
+    func_0016BDA0();
+    func_002EBD50();
+    func_001B4E90();
+    for (i = 0, e = D_004BD2F0; i < 0x40; i++, e++) {
+        e->f70 = 0;
+        e->f88 = 0;
+        e->b8C_0 = 0;
+        e->b8C_1 = 0;
+        e->b8C_2 = 0;
+        e->b8C_3 = 0;
+        e->f90 = 0;
+        e->fA4 = 0;
+        e->f96 = 3;
+        e->fB0 = 0;
+        e->fAC = 0;
+        e->fA0 = 0;
+        e->f98 = 0;
+        e->f9C = 0;
+        e->fB8 = 0;
+        e->f94 = i;
+    }
+    D_0039C4BC = 0;
+    for (c = (MmCam *)D_004C4130, i = 0; i < 2; i++, c++) {
+        func_00179EC0(c);
+        c->b230_0 = 0;
+    }
+    for (h = D_00484350, a = D_004BCA00, i = 0, b = D_004BC110; i < 143; i++, h++, b++, a++) {
+        func_00164810(h);
+        a->f0 = 0;
+        a->f4 = 0;
+        func_00164850(h, i);
+        b->f0 = 0;
+        b->f4 = 0;
+    }
+    D_0039C4AC = 0;
+    D_0039C4B0 = 0;
+    D_0039C4B4 = 0;
+    func_0017CEA0(D_004C2120);
+    func_0017CEA0(D_004C02F0);
+    D_0039BF7C = 1.0f;
+    D_0039C4A4 = 0;
+    D_0039C4C8 = 0;
+    D_0039C4C4 = 0x33;
+    SPR(int, 0x168) = 0x33;
+    D_0039BF84 = 15;
+    D_0039C4A8 = 0;
+    D_0039C4B8 = 0;
+    for (i = 0; i < 15; i++) {
+        D_00484310[i] = 0;
+    }
+}
 
 /* flags D_004C4360 / D_004C45A0 (Flags4C4360): include/MotionManager.h */
 /* func_00177C30: MotionManager.h (batch 60) */
@@ -683,40 +808,6 @@ static void func_00179D50(MmMat *m, Vec *pos, Vec *dir, Vec *up) {
 }
 
 /* camera object (the D_0039C4C0 kind): view / projection matrices, eye, target */
-struct MmCam {   /* typedef in MotionManager.h (batch 67) */
-    MmMat m00;          /* 0x000 view */
-    MmMat m40;          /* 0x040 */
-    MmMat m80;          /* 0x080 */
-    MmMat mC0;          /* 0x0C0 = m40 * m00 */
-    MmMat m100;         /* 0x100 = m80 * mC0 */
-    MmMat m140;         /* 0x140 */
-    MmMat m180;         /* 0x180 */
-    Vec eye;            /* 0x1C0 */
-    Vec at;             /* 0x1D0 */
-    Vec dir;            /* 0x1E0 */
-    f32 f1F0;           /* 0x1F0 */
-    f32 f1F4;
-    f32 f1F8;
-    f32 f1FC;
-    f32 f200;           /* 0x200 */
-    f32 f204;
-    f32 f208;
-    f32 f20C;
-    f32 f210;
-    f32 f214;
-    f32 f218;
-    f32 f21C;
-    f32 f220;           /* 0x220 roll angle */
-    f32 f224;           /* 0x224 field of view */
-    f32 f228;           /* 0x228 */
-    f32 f22C;           /* 0x22C */
-    s8 b230_0 : 1;      /* 0x230 */
-    s8 b230_1 : 1;
-    s8 b230_2 : 1;      /* far clip: 4500 / 10000 */
-    u8 pad231[7];
-    f32 f238;           /* 0x238 */
-    f32 f23C;           /* 0x23C */
-};
 /* D_00377170 (.rodata vector): include/types.h */
 f32 func_00136FF0(f32 a);
 f32 func_00100FA0(void);

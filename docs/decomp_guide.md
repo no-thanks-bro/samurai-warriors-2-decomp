@@ -6175,6 +6175,10 @@ match (0x1C10 bytes), 0x183A20 (91.0%) and 0x188660 (93.7%) parked:
 - *`int m` against `u32 i` in a loop test*: `i < m - 4` (a conversion) is hoisted into s7 by
   MWCC's loop-invariant motion; `u32 m` keeps it in the loop like the original (0x183A20).
   `#pragma opt_loop_invariants off` does the same but un-hoists every other invariant.
+- *Two record arrays indexed beside a pointer loop* (MotionManager 0x177750): when the
+  original's increments come in an order the indexed form does not give, walk them with
+  explicit pointers and copy the original's init / step order into the `for`
+  (`for (h = .., a = .., i = 0, b = ..; ..; i++, h++, b++, a++)`).
 
 **tu_001AD1A0 (three map rows as one unit) and tu_00268030 promoted, study 216's fix files
 applied to tu_002C2160 (batch 215; idioms from batches 214 / 216, docs/notes/batch214.md,
