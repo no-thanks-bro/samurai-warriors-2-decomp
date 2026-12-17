@@ -432,6 +432,18 @@ static u64 func_0028D1C0(int i, int a) {
         _p[7] = SCE_GS_SET_UV(PS_UV((u) + (uw)), PS_UV((v) + (vh)));                      \
         func_00105A20(_p, 0);                                                             \
     }
+/* PS_SPR with PS_SY(y) written out in both vertices (no _sy local): the scaled y is then
+   computed once into the register that held y + h (func_00290F20, batch 237) */
+#define PS_SPR_I(tex, x, y, w, h, u, v, uw, vh, z)                                        \
+    {                                                                                     \
+        u64 *_p = func_00105980(tex, 0);                                                  \
+        _p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);                     \
+        _p[5] = SCE_GS_SET_UV(PS_UV(u), PS_UV(v));                                        \
+        _p[7] = SCE_GS_SET_UV(PS_UV((u) + (uw)), PS_UV((v) + (vh)));                      \
+        _p[6] = SCE_GS_SET_XYZ((x) * 16 + 0x7000, PS_SY(y) * 8 + 0x7900, z);              \
+        _p[8] = SCE_GS_SET_XYZ(((x) + (w)) * 16 + 0x7000, (PS_SY(y) + PS_SY(h)) * 8 + 0x7900, z); \
+        func_00105A20(_p, 0);                                                             \
+    }
 
 //@ func_0028D210 0x28D210
 PS_FRAME(func_0028D210, 0x70, 0x10, 0x10, 8, 0x10, 0x10, 8, 0x88, 0x108, 0x188, 0x88, 0x108, 0x188)
@@ -523,7 +535,31 @@ static void func_00290E40(void *msg, int a) {
     func_00146630(buf, x + 0x10, y + 0x12, 0, 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00290F20);
+//@ func_00290F20 0x290F20
+static void func_00290F20(int x, int y, void *msg, int a, int f) {
+    int w;
+    int h;
+    u8 buf[0x208];
+    f32 v[4];
+    u64 tex;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    func_001475B0(msg, buf, 0x140, &w, &h);
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    w = MAX(w + 0x10, 0x98);
+    h += 0x28;
+    func_0028D210(x + 0x4A, y + 0x1E, 0, w, h, a, 0);
+    func_00146630(buf, x + 0x52, y + 0x26, 0, 0);
+    v[0] = x;
+    v[1] = y;
+    v[2] = 0;
+    v[3] = 0;
+    func_0028CD50(0x6F, v, 0x80, 0, 1.0f, 1.0f, 0);
+    tex = func_0028D1C0(0x27, 0);
+    PS_SPR_I(tex, x - 0x46 + w, y + h, 0x40, 0x18, 0, f ? 0 : 0x18, 0x40, 0x18, 0xFFFE);
+    PS_SPR_I(tex, x + 2 + w, y + h, 0x40, 0x18, 0, !f ? 0x30 : 0x48, 0x40, 0x18, 0xFFFE);
+}
 //@ func_00291330 0x291330
 static void func_00291330(int x, int y, void *msg, int a) {
     int w;
