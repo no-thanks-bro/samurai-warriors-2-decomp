@@ -327,3 +327,13 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   cut-off happened. After 223 the checkpoint and the full handoff were done and
   225 / 226 / 228 were not started. Light-Fable mode (option A) stays; option B
   was not asked for.
+- 2026-12-17, a new chat: "Continue, but I want you to do only 2 checkpoint intervals.
+  Meaning just 8 batches. After that, just wrap up. And I'll continue in the new chat
+  later." Batches 225–232 ran; the 5-hour limit cut batch 231 off once after its third
+  commit, the user said "continue", the agent was resumed and closed the batch. Then the
+  checkpoint and the full handoff; 233 / 234 / 236 were not started. Light-Fable mode
+  (option A) stays; option B was not asked for.
+- 2026-12-17, the next chat, the same request again: batches 233–240 (real build 233, 235,
+  237, 239; harness 234, 236, 238, 240). 63.796% → 66.316% (+2.520%,
+  3816 → 3978 functions, 138 → 156 units); agent tokens: about 2.0M
+  (111k–336k per batch, 35–95 minutes each). No cut-off happened.

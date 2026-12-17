@@ -106,7 +106,7 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh` by the main session at the stop of 2026-12-17 (after
-batch 231: sha1 OK, 63.796%, 3816 functions, all 138 units pass `mwcc_try.py --data`).
+batch 239: sha1 OK, 66.316%, 3978 functions, all 156 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Nothing waits outside the build (`staging/` and `staging/fixes/` hold no result).
 Number: `tools/dk.sh ninja progress`.
@@ -139,57 +139,50 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-12-17, the sitting after the one described below): batches 233–240, then
-stop with the full handoff (the user again asked for "only 2 checkpoint intervals … just 8
-batches").** First checkpoint done when 233, 234, 236 and 240 had reported: own
-`tools/verify.sh` PASS at 64.048% (3818 functions, 138 C units). Waiting in `staging/`:
-234 (51 of 51 match) and 236 (30 of 31) for item 235, 240 (36 of 36) for item 239. 235 and
-238 run; then 237, 239. Decisions are in the queue items.
-
-**Stopped (2026-12-17) after batches 225–232 and the checkpoint after batch 231 — the
+**Stopped (2026-12-17) after batches 233–240 and the checkpoint after batch 239 — the
 main session stopped by itself, as the user had asked for this sitting.**
 The user's words (2026-12-17, a new chat): "Continue, but I want you to do only 2
 checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
-in the new chat later." Eight batches ran (real build 225, 227, 229, 231; harness 226,
-228, 230, 232) with a checkpoint and a report when 225 / 226 / 228 / 232 had reported and
-the final one after 231. The 5-hour usage limit cut batch 231 off once after its third
-commit; it was resumed and closed.
+in the new chat later." Eight batches ran (real build 233, 235, 237, 239; harness 234,
+236, 238, 240) with a checkpoint and a report when 233 / 234 / 236 / 240 had reported and
+the final one after 239. No cut-off happened.
 The standing checkpoint interval is 4 batches. How many rounds the next sitting gets is
 the user's call (run the loop as usual until they say stop, or for the number of rounds or
 batches they name — then stop by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–232 and kept it; nothing was said about option B.
+The user tried it over batches 60–240 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 233** (real build, needs no staging file:
-  tu_0034D1E0's two large functions, two leads, middle-sized functions of open units),
-  **batch 234** (harness: the engine's front, 0x100240–0x1023E0, 51 small functions) and
-  **batch 236** (harness: the six rows 0x208760–0x20ABD0, 31 functions) together, each with
-  the four-line launch message of playbook §2. 238 (harness: 0x19AD10–0x19E2E0, 38
-  functions) and 240 (harness: 0x2B6E30–0x2B9890, 36 functions) need nothing and start as
-  harness slots come free; the own verify as soon as 233 has reported; 235 (promote 234 /
-  236) needs 233, 234 and 236; then the **checkpoint** report (every 4 batches — the user's
-  number); 237 (promote 238) needs 235 and 238; 239 (promote 240) needs 237 and 240. All
-  items are written out in `docs/queue.md`. Next free batch number: 241.
+  (clean tree, Docker up), then launch **batch 241** (real build, needs no staging file:
+  a header step, then untried functions without VU0 in tu_0027C110, cmnparts, PartsSugo6),
+  **batch 242** (harness: the nine rows 0x24A2C0–0x24E980, 32 functions) and **batch 244**
+  (harness: pad / multitap, 0x102A50–0x104290, 33 functions) together, each with the
+  four-line launch message of playbook §2. 246 (harness: 0x31D9C0–0x31FC30, 32 functions)
+  and 248 (harness: 0x210220–0x211C00 and 0x190780–0x191540, 51 functions) need nothing and
+  start as harness slots come free; the own verify as soon as 241 has reported; 243
+  (promote 242 / 244) needs 241, 242 and 244; then the **checkpoint** report (every 4
+  batches — the user's number); 245 (promote 246) needs 243 and 246; 247 (promote 248)
+  needs 245 and 248. All items are written out in `docs/queue.md`. Next free batch
+  number: 249.
 - Nothing is half-done, nothing waits in `staging/`.
 - Where the rest of the game code is: the first backlog bullet of `docs/queue.md` (groups
   of small rows nobody opened; they match best) and `tools/untried.py`.
-- Decisions of the sitting of 2026-12-17, batches 225–232 (do not re-decide): the rows
-  tu_002691D0 and tu_0026A1B0 are one unit, **tu_002691D0** (0x2691D0–0x277F50, sha1 OK
-  with the join alone); the six board-game rows 0x2889A0–0x28AFD0 are six units of their
-  own (tu_00289F90's `.rodata` from C is 0x38C9A0–0x38C9F0; D_0038C9F0 stays outside);
-  tu_0028AFD0 stays a row of its own; tu_00278980 joined **tu_00277F50**
-  (0x277F50–0x278E50) and tu_00352660 joined **tu_003524F0** (0x3524F0–0x352680, the save
-  block); tu_00352680 and tu_00352ED0 are units of their own; tu_0034D1E0's `.bss` row ends
-  at 0x5F4200 and tu_00352680's `.data` row at 0x36FF30; the definitions' types decide
-  func_002890D0 (`int`), func_00270420 (`int k`), func_003525B0 (`u8 *(int)`) and
-  func_00193CD0 (`u8 *(u8 *)`); `include/tu_003524F0.h` is new; func_00288D20 stays global
-  (static costs its parked caller 38 points); volatile reads and optimizer pragmas that
-  give a match are accepted as before (func_0033D680, func_00188EC0). tu_0034D1E0's
-  `.rodata` range may start at 0x399F50 (item 233 step 1 tries it, the sha1 gate is the
-  judge).
-- All earlier decisions (batches up to 224) are in "Decisions by sitting" further down,
+- Decisions of the sitting of 2026-12-17, batches 233–240 (do not re-decide): the file
+  map's row tu_00100240 is two files, **tu_00100240** (0x100240–0x100840) and
+  **tu_00100840** (0x100840–0x100DE0); tu_00100DE0 drops its `_gs_dma` suffix; the row
+  tu_0020A1F0 joined tu_0020ABD0.c, the unit is **tu_0020A1F0** (0x20A1F0–0x210220); the
+  five rows 0x208760–0x20A1F0 are five units; the rows tu_0019D020 and tu_0019D310 are one
+  unit, **tu_0019D020** (0x19D020–0x19E2E0, one string pool), tu_0019E2E0 stays a row of its
+  own; the twelve rows 0x2B6E30–0x2B9890 are six units, one per character kind 12–17
+  (tu_002B6E30, tu_002B75C0, tu_002B79A0,
+  tu_002B8110, tu_002B8AF0, tu_002B9230); tu_0034D1E0's `.rodata` from C starts at 0x399F50
+  (labels inside its tables go through `config/reloc_addrs.txt`); the definitions' types
+  decide the new headers `include/tu_00100DE0.h`, `include/tu_00100840.h` and
+  `include/tu_0019D020.h` (func_0019D1E0 / func_0019D220 are `u16 (int)`); func_00102040
+  stays global; three prototypes of batch 236's rows differ between units and stay local
+  (`docs/notes/batch235.md`).
+- All earlier decisions (batches up to 232) are in "Decisions by sitting" further down,
   before "Lessons learned" — search them by unit name before deciding a boundary or a
   prototype.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
@@ -1319,12 +1312,45 @@ The user tried it over batches 60–232 and kept it; nothing was said about opti
     queue written for the next sitting (233–240); the old backlog, the cost history and
     the old decisions moved into reference files / sections; full handoff. The sitting:
     61.924% → 63.796% (3715 → 3816 functions, 127 → 138 C units) in 8 batches.
+  - Batch 233 (real build): tu_0034D1E0's `.rodata` from 0x399F50, func_0034D1E0 (0xD10)
+    and sc_ctrl func_001851C0 (0x8C0) matched, func_00351000 parked 97.0%. 64.048%.
+  - Batch 234 (harness): the engine's front from scratch, 51 of 51.
+  - Batch 235 (real build): the `LABELS:` check in `mwcc_try.py`; batches 234 and 236
+    promoted (nine units, 139 functions with the old tu_0020ABD0's), two PartsSugo6
+    functions matched. 64.970%, 3902 functions, 146 C units.
+  - Batch 236 (harness): the six rows 0x208760–0x20ABD0, 30 of 31.
+  - Batch 237 (real build): batch 238's four units promoted, tu_0019D020 func_0019DA50
+    (0x890) and PartsSugo6 func_00290F20 matched, three functions parked. 65.542%, 3938
+    functions, 150 C units.
+  - Batch 238 (harness): the five rows 0x19AD10–0x19E2E0, 34 of 38.
+  - Batch 239 (real build): batch 240's six units promoted (36 functions), four PartsSugo6
+    functions matched (0x295CA0, 0x291D20, 0x29A830, 0x299BF0). 66.316%, 3978 functions,
+    156 C units.
+  - Batch 240 (harness): the twelve rows 0x2B6E30–0x2B9890 (officer fight routines), 36
+    of 36.
+  - Checkpoint after batch 239 + stop (2026-12-17): own `tools/verify.sh` PASS at 66.316%;
+    queue written for the next sitting (241–248); full handoff. The sitting: 63.796% →
+    66.316% (3816 → 3978 functions, 138 → 156 C units) in 8 batches.
 
 ## Decisions by sitting (reference — search, do not re-decide)
 
-The decisions up to batch 224, moved here from "Running / next" at the handoff after batch
-231. They hold unless a newer one in "Running / next" says otherwise.
+The decisions up to batch 232, moved here from "Running / next" at the handoffs after
+batches 231 and 239. They hold unless a newer one in "Running / next" says otherwise.
 
+- Decisions of the sitting of 2026-12-17, batches 225–232 (do not re-decide): the rows
+  tu_002691D0 and tu_0026A1B0 are one unit, **tu_002691D0** (0x2691D0–0x277F50, sha1 OK
+  with the join alone); the six board-game rows 0x2889A0–0x28AFD0 are six units of their
+  own (tu_00289F90's `.rodata` from C is 0x38C9A0–0x38C9F0; D_0038C9F0 stays outside);
+  tu_0028AFD0 stays a row of its own; tu_00278980 joined **tu_00277F50**
+  (0x277F50–0x278E50) and tu_00352660 joined **tu_003524F0** (0x3524F0–0x352680, the save
+  block); tu_00352680 and tu_00352ED0 are units of their own; tu_0034D1E0's `.bss` row ends
+  at 0x5F4200 and tu_00352680's `.data` row at 0x36FF30; the definitions' types decide
+  func_002890D0 (`int`), func_00270420 (`int k`), func_003525B0 (`u8 *(int)`) and
+  func_00193CD0 (`u8 *(u8 *)`); `include/tu_003524F0.h` is new; func_00288D20 stays global
+  (static costs its parked caller 38 points); volatile reads and optimizer pragmas that
+  give a match are accepted as before (func_0033D680, func_00188EC0). tu_0034D1E0's
+  `.rodata` range may start at 0x399F50 (item 233 step 1 tries it, the sha1 gate is the
+  judge).
 - Decisions of the sitting of 2026-12-15 / 16, batches 217–224 (do not re-decide):
   the ten rows 0x30BFF0–0x310490 joined tu_00310490's unit, which is
   **tu_0030BFF0** now (0x30BFF0–0x31D9C0; in the build since batch 219, sha1 OK
@@ -2994,6 +3020,19 @@ The decisions up to batch 224, moved here from "Running / next" at the handoff a
   is read through two spellings (229). (8) Study yield is falling (2 matches of 19
   members, 355k tokens): run a study only for a class with a new idea, and put a
   from-scratch group in the harness slot instead.
+- **Sitting 233–240 (2026-12-17).** (1) From-scratch groups of small rows stay the best
+  source: 151 of 156 functions in four harness batches, every unit sha1 OK at the first
+  build. (2) An idiom one lane finds should reach the other lane at once: batch 240's enum
+  local in an if / else matched batch 236's only small parked function in one run; the
+  single-branch shape needs "set TRUE, then clear in an if" (235). (3) A no-op `(s32)i`
+  stops MWCC reusing index math (233: 76.6% → 90.1%). (4) A `const` table whose inner
+  labels asm code reads can still come from C: `config/reloc_addrs.txt` addends (233).
+  (5) The harness now names wrong labels (`LABELS:`), the class that cost two batches a
+  failed build. (6) FPU / VU0 functions with many register webs (0x26EBA0 46.4%, 0x177CB0
+  69.6%) ate the runs for nothing: take functions without VU0 / FPU first.
+  (7) A callee's float parameters may stand before its trailing int parameters: the order
+  does not change the registers, only where the caller's `mov.s` lands (239: two matches;
+  item 241 sweeps the parked files for it).
 
 ## How to build / verify
 

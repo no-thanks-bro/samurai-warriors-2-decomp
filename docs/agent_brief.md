@@ -178,6 +178,11 @@ them into the guide.
   park. Where the original recomputes `i * stride` and ours makes a pointer IV, convert
   the index's signedness at that one access (`u32 i`, `&T[(int)i]`; guide §6 rule (B),
   batches 225 / 228).
+- **A 0 / 1 value the original builds with branches** (ours `sltu` / `xori`): an
+  **enum-typed** local set in an if / else (batch 240; five functions, later 0x20A1F0 and
+  0x19DA50); for the single-branch shape set it to TRUE and clear it in an `if` (batch 235).
+  No pragma needed. **Index math the original recomputes** after a bit test: a no-op
+  `(s32)i` in the second use (batch 233).
 - The `.bss` of a State unit is **one struct** in the original (batches 72, 74): declare
   the unit's whole `.bss` range as one struct extern and make every access a member.
 - The game state `D_004DEAB0`: a **direct member** (`D_004DEAB0.chara[c].r[k]`) and a
@@ -329,10 +334,11 @@ them into the guide.
   declared locals: when only that value's s-register is wrong, write the inline's
   body out in the function (batch 219, func_0018FF00).
 
-- **A harness MATCH does not check label names.** `mwcc_try.py` masks the labels, so two
-  stores of one value to two separate labels "match" in both orders (they come out in
-  reverse source order); only the build's sha1 shows it (batch 231, sc_ctrl 0x182BE0).
-  Harness-only agents: read the labels of such stores against the asm yourself. A function
+- **A harness MATCH with a `LABELS:` line under it is not a match.** The score masks the
+  label names, so stores to separate labels "match" in any order (two stores of one value
+  come out in reverse source order; batches 231, 233). Since batch 235 `mwcc_try.py`
+  prints `LABELS: …` with the first wrong reference: fix the order before you commit or
+  promote (guide §3). A function
   that never reads `a0` but keeps it free has a parameter it only passes on.
 
 ## 6. Finishing: notes, then the commit script

@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–232
-(forty-one checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–240
+(forty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -220,12 +220,12 @@ The scripts do what the main session used to do by hand:
   keeps coming back (each study so far unlocked several parked functions).
 - Do **not** queue a blanket "retry everything parked" pass (yield was 1 of 10). Parked
   functions are revisited only through a study that explains their mismatch class.
-- **Size and cost** (batches 137–232; the figures of every sitting are in
-  `docs/playbook_history.md`): a batch takes an Opus agent 25–60 minutes and 100k–355k
+- **Size and cost** (batches 137–240; the figures of every sitting are in
+  `docs/playbook_history.md`): a batch takes an Opus agent 25–95 minutes and 100k–355k
   tokens — a promotion is the cheap end, a from-scratch group of 40 functions or a study
   the dear end. A sitting of 8 batches costs 1.6M–2.1M agent tokens and brings +1.9–2.7%
   of progress. The 5-hour usage limit is hit once in some sittings (section 5).
-- **The shape of a sitting of 8 batches** (used seven times, 177–232): four real-build and
+- **The shape of a sitting of 8 batches** (used eight times, 177–240): four real-build and
   four harness batches. Launch the real-build opener (it needs no staging file) and two
   harness items together; start the other two harness items as slots come free, so all
   four harness batches have reported early; own `tools/verify.sh` when the opener has
@@ -237,7 +237,8 @@ The scripts do what the main session used to do by hand:
     that stays apart, data ranges, prototypes): rewrite the item at once — the decisions,
     then the fallbacks in order — in a `--only docs/queue.md` commit.
   - A rule one lane finds that fits the other lane's running item is sent to that agent
-    with `SendMessage` (2026-12-17: batch 225's index rule to study 232).
+    with `SendMessage` (2026-12-17: batch 225's index rule to study 232; batch 240's enum local
+    to batch 235, which matched a parked function with it in one run).
   - Write the next sitting's items while the last real-build batches run alone, in the
     scratch directory (the agent's commits sweep `docs/queue.md` and `STATE.md`), and
     apply them with one Python script after the last report (`encoding='utf-8'`, keep the
@@ -507,12 +508,11 @@ When the user says stop, wrap up, or that the usage limit is near:
   rounds") = plan for the larger number.
 - After a cut-off (usage limit, PC crash, power loss) the user says "continue" in the same
   chat: section 5.
-- 2026-12-17, a new chat: "Continue, but I want you to do only 2 checkpoint intervals.
-  Meaning just 8 batches. After that, just wrap up. And I'll continue in the new chat
-  later." Batches 225–232 ran; the 5-hour limit cut batch 231 off once after its third
-  commit, the user said "continue", the agent was resumed and closed the batch. Then the
-  checkpoint and the full handoff; 233 / 234 / 236 were not started. Light-Fable mode
-  (option A) stays; option B was not asked for.
+- 2026-12-17, two new chats, the same words in each: "Continue, but I want you to do only 2
+  checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
+  in the new chat later." Batches 225–232, then 233–240 ran. No cut-off happened. Then the checkpoint
+  and the full handoff; 241 / 242 / 244 were not started. Light-Fable mode (option A) stays;
+  option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
