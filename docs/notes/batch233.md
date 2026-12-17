@@ -99,3 +99,35 @@ tables 0x399F50-0x39A190 become const objects of the C file, external linkage, a
 - Guide §6: the folded-label technique (`config/reloc_addrs.txt`), the interpolator store order,
   the no-op cast against CSE; the "tu_0034D1E0 promoted" block says the range is 0x399F50 now;
   the headers table rows of types.h and tu_0034D1E0.h.
+
+## Step 2 leads (one run each, no gain)
+
+- tu_001A1EB0 func_001A36D0 (88.7%): the no-op `(s32)p` in the player index of the store, the load,
+  the chara read and their mixes (6 versions): 73.6-76.4%, worse; the parked best unchanged.
+- tu_00278E50 func_00278FD0 (99.4%): case 3's store `G278->r2150[T278_TBL->st[k].last].f8 = 2`
+  with `(s32)k`, `(s32)` / `(u32)` on the loaded id, `(s32)2`: all 99.4% (the a1 / a2 swap stays);
+  the store after the character switch 98.1%. Parked file unchanged.
+
+## Part 4: sc_ctrl func_001851C0 (0x8C0) MATCH in 9 runs
+
+| function | size | runs | what made it match |
+|---|---|---|---|
+| func_001851C0 | 0x8C0 (560 insns) | 9 | head from the twin func_00185080; one `u32 i` for both loops with the bit clear as an inline on `int n`; the direct GameState member for the bits; `b` reused for the stage record; `(b + i)[8]`; one store of D_004E2FB0 after the if-chain; func_00184840 returns `int` |
+
+- The scenario set-up (the battle path of func_00185A80): the stage record of
+  D_004C7854[k] (func_0019CCF0 / func_00186470 / func_0023C870 as in func_00185080), the stage
+  info record D_004C7844[0][id] (0x54 / 0x55 for modes 2 / 3) into D_004CA8AC, its count byte 7
+  and up to 3 entry bytes copied to GameState + 0x4508 / 0x450E (the view `Sc1851Gs`), the zero
+  stores, the bit array D_004E186E cleared (0x81 bits) on the first map, the unlock bits
+  D_004E187D from func_001A3A70 .. func_001A3BD0 in mode 2, the time limit D_004E2FB0, then the
+  set-up calls. New declarations in sc_ctrl.c (asm callees, the globals D_004CA8B4 / D_004CA8CD /
+  D_004E2F9C / FA0 / FA4 / D_004E187D / D_004E0BF5), the inlines `sc_nob` and `sc_bclr`.
+- Runs: first draft 67.3% (527 instructions: `u32` bit loop with the count 0x79 - the count is
+  0x81, the `sltiu` constant + 8); `int` counter 67.4% (573); the inline with an int parameter on
+  the same u32 counter 91.0% (565); the direct member + `b` reused for the record (head
+  registers right) 91.4%; one D_004E2FB0 store + `int` func_00184840 + `(b + i)[8]` MATCH.
+- **The build caught two orders the harness masks** (stores to different labels): the chained
+  float store (`D_004E2FA4[0] = D_004E2FA0[0] = f()` gives FA0 first) and the zero stores (MWCC
+  swaps each lui pair after the first: the source is address order B4, B0, C8, C9 .. FC3). Read
+  them from `mwcc_try -f func --diff` (`<lo D_..>`) before building. sha1 OK.
+- static_scan: func_001851C0 static now (its one caller func_00185A80; 118 / 118 still match).

@@ -161,7 +161,7 @@ static void func_00182270(void);
 static void func_00182380(void);
 static void func_001833B0(UnitInfo *info);
 static void func_00185080(void);
-void func_001851C0(void);
+static void func_001851C0(void);
 static void func_00186C50(u16 *p);
 static void func_00186F00(u16 *p);
 static void func_0018AF20(u8 *b);
@@ -1050,7 +1050,8 @@ static void func_00184750(void) {
 }
 
 //@ func_00184840 0x184840
-static u8 func_00184840(u8 *p, int k, int id) {
+/* int, not u8: func_001851C0 stores the result unmasked (the same code here) */
+static int func_00184840(u8 *p, int k, int id) {
         if (k != 2) {
             return p[1];
         } else {
@@ -1221,7 +1222,155 @@ static void func_00185080(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001851C0);
+/* func_001851C0's view of the game state (batch 233): the three entry bytes at 0x4508 / 0x450E
+   (past GameState's known end; the digits ScGsDigits sit between) */
+typedef struct {
+    u8 pad0[0x4508];
+    u8 f4508[3];                /* 0x4508 */
+    u8 f450B[3];
+    u8 f450E[3];                /* 0x450E */
+} Sc1851Gs;
+#define SC1851 ((Sc1851Gs *)&D_004DEAB0)
+int func_001A3A70(void);        /* tu_001A1EB0: the unlock tests */
+int func_001A3A90(void);
+int func_001A3AB0(void);
+int func_001A3AD0(void);
+int func_001A3AF0(void);
+int func_001A3B60(void);
+int func_001A3BD0(void);
+void func_0018C400(void);
+void func_0018C570(void);       /* tu_0018C480 */
+void func_00248670(void);
+void func_0030B1D0(void);
+void func_0018C280(void);
+void func_0019CB90(int m);
+static void func_00186130(void);
+static void func_0018BB20(void);
+extern int D_004CA8B4[];        /* .bss */
+extern u8 D_004CA8CD[];         /* .bss byte counter (ItemModel.c) */
+extern f32 D_004E2F9C[];        /* game-state words read as floats (tu_001F2180.c) */
+extern f32 D_004E2FA0[];
+extern f32 D_004E2FA4[];
+extern u8 D_004E187D[];         /* GameState + 0x2DCD: the unlock bits */
+extern u8 D_004E0BF5[];         /* GameState flags[1] (0x2145) */
+static inline int sc_nob(u8 f) {
+    return !(f & 0x10);
+}
+/* clear bit n of D_004E186E through the direct GameState member (the unrolled loop's remainder
+   then folds 0x2DBE into the address: D_004E186E; a cast view keeps it in the offset) */
+static inline void sc_bclr(int n) {
+    D_004DEAB0.pad2648[0x2DBE - 0x2648 + (n >> 3)] &= (u8)~(u8)(1 << (n % 8));
+}
+
+//@ func_001851C0 0x1851c0
+static void func_001851C0(void) {
+    int st;
+    int m;
+    u8 *b;
+    int k;
+    int id;
+    u32 i;
+    u32 n;
+    st = stg_cur();
+    id = st;
+    m = D_004E2DC0[0];
+    k = m == 2 ? D_004E2FA8[0] % 5 : 0;
+    b = (u8 *)D_004C7854[k];
+    func_0019CCF0(b + *(int *)(b + 4));
+    func_00186470(m, k, D_004C7854);
+    func_0023C870(b + *(int *)(b + 0xC), b + *(int *)(b + 0x10));
+    {
+        int s = D_004E2DC0[0];
+        if (s == 2) {
+            id = 0x54;
+        } else if (s == 3) {
+            id = 0x55;
+        }
+    }
+    b = (u8 *)&D_004C7844[0][id];
+    D_004CA8AC[0] = b;
+    n = b[7];
+    D_004E2F84[0] = n;
+    for (i = 0; i < n; i++) {
+        SC1851->f4508[i] = 0;
+        SC1851->f450E[i] = (b + i)[8];
+    }
+    for (; i < 3; i++) {
+        SC1851->f4508[i] = 1;
+    }
+    D_004CA8BC[0] = 0x168;
+    func_00183200(m, st);
+    func_00183130(m);
+    {
+        f32 t = D_004E2F98[0] + 0x1A;
+        D_004E2F9C[0] = t * t / 1000.0f;
+    }
+    D_004E2FA4[0] = D_004E2FA0[0] = func_001829C0();
+    D_004CA8B4[0] = 0;
+    D_004CA8B0[0].x = 0;
+    D_004CA8C8[0] = 0;
+    D_004CA8C9[0] = 0;
+    D_004CA8CA[0] = 0;
+    D_004CA8CB[0] = 0;
+    D_004CA8CC[0] = 0;
+    D_004CA8CD[0] = 0;
+    D_004E2FC1[0] = 0;
+    D_004E2FC2[0] = 0;
+    D_004E2FC3[0] = 0;
+    D_0058DE23.b2 = 0;
+    D_0058E0B3.b2 = 0;
+    if (k == 0) {
+        for (i = 0; i < 0x81; i++) {
+            sc_bclr(i);
+        }
+    }
+    if (m == 2 && k % 5 == 0) {
+        if (sc_nob(D_004E0BF5[0])) D_004E187D[0] |= 1; else D_004E187D[0] &= 0xFE;
+        if (func_001A3A70()) D_004E187D[0] |= 2; else D_004E187D[0] &= 0xFD;
+        if (func_001A3A90()) D_004E187D[0] |= 4; else D_004E187D[0] &= 0xFB;
+        if (func_001A3AB0()) D_004E187D[0] |= 8; else D_004E187D[0] &= 0xF7;
+        if (func_001A3AD0()) D_004E187D[0] |= 0x10; else D_004E187D[0] &= 0xEF;
+        if (func_001A3AF0()) D_004E187D[0] |= 0x20; else D_004E187D[0] &= 0xDF;
+        if (func_001A3B60()) D_004E187D[0] |= 0x40; else D_004E187D[0] &= 0xBF;
+        if (func_001A3BD0()) D_004E187D[0] |= 0x80; else D_004E187D[0] &= 0x7F;
+    }
+    func_0018C400();
+    func_0018C570();
+    func_0018BB20();
+    func_0023C8A0();
+    func_00248670();
+    func_0030B1D0();
+    func_0018C280();
+    D_004E2FAC[0] = 0;
+    {
+        int tm;
+        if (m == 3) {
+            tm = 0x708;
+        } else if (D_004E2F70[0] & 0x10) {
+            tm = 0xE10;
+        } else {
+            tm = b[0x28] * 0xE10;
+        }
+        D_004E2FB0[0] = tm;
+    }
+    D_004CA8C4[0] = func_00184840(b, m, st);
+    func_001C3DB0();
+    func_00184750();
+    func_0019CB90(m);
+    func_00186130();
+    if (D_004E2F70[0] & 8) {
+        func_00346750(1);
+    }
+    D_004CA8C0[0] = 1;
+    func_00182BE0(1);
+    if (k == 0) {
+        if (m != 3) {
+            func_001838F0(m);
+        }
+        func_0031EB60(m, st);
+    }
+}
+
 
 //@ func_00185A80 0x185a80
 void func_00185A80(void) {

@@ -6475,6 +6475,25 @@ docs/notes/batch230.md "New idioms")**
 - *`lq a2, 0(v0); sq a2, 0(a1)` with a1 = &local set first* is vu0CopyVector(&pos, f(i)), as in
   §6 "A 16-byte copy" (a struct assignment copies through v0 with the address after the call).
 
+**sc_ctrl's 0x1851C0 (batch 233, docs/notes/batch233.md; MATCH in 9 runs)**
+- *An 8x-unrolled loop with an unsigned test (`sltiu .., 0x79` after `+ 8`) but signed `% 8` /
+  `>> 3` in the body*: ONE `u32 i` counter (the same one an earlier `sltu` loop uses) and the body
+  as an inline with an `int` parameter, `for (i = 0; i < 0x81; i++) sc_bclr(i);` (an `int` counter
+  gives `slti` and 13 instructions more, a `u32` one in the body `srl` / `andi`). The count is
+  the `sltiu` constant + 8: the remainder after the loop does the last one.
+- *The remainder of an unrolled loop addresses `D_004E186E` (offset folded) while the body uses
+  `0x2DBE(&D_004DEAB0 + ..)`*: the direct GameState member, `D_004DEAB0.pad2648[0x2DBE - 0x2648 +
+  (n >> 3)]`; a cast view keeps 0x2DBE in the remainder's offset too.
+- *A record read as `addu a1, s1, i; lbu 8(a1)` in an unrolled copy*: `(b + i)[8]` (`b[8 + i]`
+  97.5%; `(&r->f08)[i]` through a second pointer variable moved the head's registers).
+- *Stores of 0 to many separate labels*: the masked harness says MATCH for any order; the build
+  showed MWCC emits them in lui PAIRS with each pair after the first swapped against the source
+  (source B4, B0, C8, C9, CA, .. gave B4, C8, B0, CA, C9, ..). Read the compiled order from
+  `mwcc_try -f F --diff` (`<lo D_..>` names) and compare with the asm before building; a chained
+  float store `A = B = f()` stores B first (`D_004E2FA4[0] = D_004E2FA0[0] = f()` for FA0, FA4).
+- *A static callee's u8 result stored unmasked by its caller*: declare the definition `int`
+  (`static int func_00184840`, `return p[1];` / constants - its own code unchanged).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
