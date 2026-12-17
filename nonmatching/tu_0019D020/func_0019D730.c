@@ -1,7 +1,8 @@
 /* func_0019D730 (tu_0019D020 - the file map's row tu_0019D310, 0x320): PARKED by batch 238 -
-   best 96.0% (8 bad of 200, one instruction short). A --variants file against
-   staging/tu_0019D020.c (later the unit's C file):
+   best 96.0% (8 bad of 200, one instruction short). A --variants file against the unit:
    tools/dk.sh python3 tools/mwcc_try.py src/tu_0019D020.c --variants nonmatching/tu_0019D020/func_0019D730.c
+   Batch 237 (one run): batch 233's no-op cast on the base rate, `(f32)(s32)rate + ...`, the
+   sum's other order, `(f32)(u32)rate`, `(s32)rate + ...`: all 96.0%, the fold into 100.0f stays.
 
    Best: "best" 96.0% - two misses: (1) the original converts the bonus base rate from its
    register (`mtc1 s0; cvt.s.w` - s0 = 100 set at entry), ours folds the constant into 100.0f

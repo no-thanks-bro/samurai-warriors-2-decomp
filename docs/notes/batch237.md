@@ -50,3 +50,43 @@
   nonmatching/tu_00245B90/func_00247FA0.c 1).
 - func_0019D730 is declared `int` (the asm returns the stored total in v0; its callers ignore it).
 - `harness_all`: units 150, bad 0; `check_parked`: 215 files, every score as before.
+
+## Part 3: the item's leftovers of batch 238
+
+| function | size | runs | result |
+|---|---|---|---|
+| tu_0019D020 func_0019DA50 | 0x890 | 6 (93 versions) | **MATCH** (global: StateDemo.c, StatePreBattle.c, sc_ctrl.c, tu_0027C110.c call it) |
+| tu_0019D020 func_0019D730 | 0x320 | 1 (4 versions) | still parked at 96.0% |
+
+func_0019DA50 (a player's character into its battle record: the eight stats of the sc_ubase
+record 0x24E + a, clamped to 1..n while bit 31 of its f28 is set, the selected item's id, the
+GsPlayer word at 0x3C from the base stat 1 and the item bonuses, and with `b` the battle
+entry's stats at `D_004E5BE0.e[k] + 0x80`). Written as a `gen_variants.py` template from the
+first draft (87.5%); what made it:
+- *The clamp* `MAX(MIN(n, v), 1)` (macros.h): `MIN(n, v)` gives the original's `slti v, n + 1`,
+  the outer MAX `slti 2` and the store duplicated into both arms.
+- *The side index* `a == 0 ? 0 : 1` gives `sltu`; the original's branches come from an
+  enum-typed local set in an if / else (`T19DBool k; if (a == 0) k = FALSE; else k = TRUE;`),
+  batch 240's form again (87.5% -> 92.1%).
+- *Registers s3 / s4 swapped* (ch / base): declare `u32 base;` before `int ch;` (92.1% -> 99.4%,
+  the numbering rule of the brief).
+- *`addiu a1, s6, 4` in a delay slot, then `lbu 0xC2(a1)`*: a second view of the character,
+  tu_001A1EB0.c's T1AChr (= GameChara + 4), as a local pointer **set after the division** and
+  read only for item byte 1 (`p = (T19DChr *)&c->f04; ... p->bon[1]`); the other reads stay on
+  the GameChara pointer (`c->f08[0]`, `c->fC5[9]` folded into s6's offsets). Set before the
+  division it is scheduled first (99.5%); a cast expression without a local is folded.
+- *`addu v1, s6, v1` (base first) for the item record*: `*(GcItem *)((u8 *)c + c->fC4 * 19 +
+  0x2C)`; `c->r[c->fC4]`, `*(c->r + c->fC4)`, `c->fC4[c->r]` and `(u8 *)c->r + ...` give
+  `addu v1, v1, s6`.
+- The divisions: `u32 d` (divu for the item terms), `func_0019D650(ch, 1) / (int)d` (div);
+  `v - (300 - v) / 7`, `v / 3 + 80` from the magic multiplies; the floats through min.s / max.s
+  inlines (`t19d_fmax(t19d_fmin(0.1f * v, 24.0f), 1.0f)`); the flag as `u32` mask operations
+  (`&= ~0x80000000` gives the `dsll32 1; dsrl32 1`).
+- New types in the unit: T19DTbl (D_00378680: cst[0x34][8], kind[0x28][8]), T19DChr, T19DSt,
+  T19DGsPl; T19DRec got f09 / st[8] / f28 from its pads. Local prototypes of tu_001A1EB0's
+  func_001A5660 .. func_001A5C80 as `int (int ch)` (ScenePreBattle.c declares four of them
+  `void`; no shared header).
+
+func_0019D730: the queue's one run with batch 233's no-op cast on the base rate (`(f32)(s32)rate`,
+also `(f32)(u32)rate`, the sum's other order, `(s32)rate + ...`): all 96.0%, the fold into
+100.0f stays. Its header says so.
