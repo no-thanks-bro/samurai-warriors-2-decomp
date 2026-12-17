@@ -84,6 +84,18 @@ Needs: 241, 242 and 244 ticked.
    keeps its local view.
 3. As budget allows: what item 241 left (`docs/notes/batch241.md`).
 
+Decision (main session, after batch 244 — `docs/notes/batch244.md`): the two units are
+the file map's rows, **tu_00102A50** (0x102A50–0x103060) and **tu_00103060**
+(0x103060–0x104290, the unit drops `_pad_multitap`); main (row tu_001029F0) stays its own
+asm row. Pad record type: first make `Pad68` in `include/types.h` a name for the pad
+unit's full record (T103Pad / T103Flags moved into a header) and run
+`tools/harness_all.py` + `tools/check_parked.sh`; if every unit and parked score stays the
+same, that is the declaration; if anything changes, tu_00103060.c stays free of
+`types.h` with its local type. The file map's `.bss` row of the pad unit ends at
+0x43FC10 (the rest, 0x43FC10–0x46FC20, becomes a row of its own without an owner):
+correct it only if the build stays sha1 OK, else leave the row and say so in the notes.
+The three parked functions (0x102BA0, 0x102FF0, 0x1038F0) are not retried here.
+
 Notes → `docs/notes/batch243.md`.
 Commit: `tools/commit_batch.sh build 243 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
