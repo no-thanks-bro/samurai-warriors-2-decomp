@@ -304,7 +304,7 @@ exist).
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 230 | harness-only | tu_00277F50 + tu_00278980, and tu_00352ED0 with the rows before it (staging)
+### [x] 230 | harness-only | tu_00277F50 + tu_00278980, and tu_00352ED0 with the rows before it (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
