@@ -102,6 +102,49 @@ read from the stack in each block). What it took (template `scratch_b231/t8ec0.c
 - The map-block form here does NOT carry over to func_00182810 as a fix: that function has no
   outer loop, its residual (x's load vs `best = NULL`) is untouched by the pragma.
 
+### func_00183F40 (sc_ctrl, 0x810): parked at 70.2% (4 runs)
+
+The players' unit setup: for each player (1 or 2), f[i] = "has an own item" (the f43D0 test as in
+func_00183D70, with the mode-4 / mode-8 cases), the unit's stats f4C..f56 from its UBaseRec
+record (clamps to 1000 / 10000, the `sc_lt16` min, MAX with 0 / 1), for f[i] the partner unit
+(i + 2, func_0019C590(i), the same stats, f7D from the record's f09: 0x7D -> 2, 0x7E -> 3, else
+4), and with no mode bits the l2E12 mark (bit 6 for player 1, bit 7 else) into the record's f08
+through the 0x80000000 bit of f28 and the unit flag 0x80000; then func_00183D70's two loops.
+The parked file (nonmatching/sc_ctrl/func_00183F40.c) has the right shape, 512 of 516 instructions; left: the
+register numbering of the stat block (the original computes the record address first, keeps the
+stat in a1 and the clamps in v1; ours a2 / a0, with the unit address scheduled first - no order
+of r / u / the stat, no inline form moved it) and the spill choice (the original spills
+`two = D_004E2F70 & 2` to 0xB0 and keeps `show` in fp; ours the other way round). Parked with
+its own record / unit views (`ScUb`, `ScU88`: UBaseRec and Unit88 lack these fields and
+Unit88's `pad48` is used by a parked file) and a local copy of sc_lt16 (defined below it in the
+unit; the C function would need sc_lt16 moved up, as sc_unit_ok was for func_00182BE0).
+
+## Where the batch stopped and what is left
+
+- The usage limit cut the batch during func_00183F40's fourth run; after the reset the
+  coordinator asked to finish without starting a new function, so this last commit only parks
+  func_00183F40 and completes these notes (verify run first: PASS).
+- sc_ctrl: untried now 0x1851C0 (0x8C0, FPU) and 0x18B1B0 (0x8E0, FPU); parked 11 (the ten
+  before plus func_00183F40). The unit's .rodata range is 0x377230-0x377280 (both jump tables;
+  done in part 3, nothing open).
+- tu_001A1EB0: func_001A36D0 parked at 88.7% (the store address, the bonus block).
+- Not reached from item 231's list: PartsSugo6 0x299BF0 / 0x2922D0 / 0x297CC0 / 0x298590 (twin
+  search first: batch 51 notes, 0x292780 / 0x298C20 share the per-player row with 0x2922D0 /
+  0x298590), the tu_0030BFF0 giant 0x31B3D0 (0x1DA0) and the largest pools.
+
 ## For the next review
 
-- (filled in at the end of the batch)
+- Batch 231 matched 4 functions in the build (0x260 + 0x3C0 + 0x4B0 + 0x430 = 0xF50 bytes):
+  two from study 232's fix files, two untried sc_ctrl functions. Progress 63.796% after part 3.
+- **The harness cannot see the order of stores to separate labels** (it masks relocations):
+  func_00182BE0 said MATCH with the two 450 stores in either order; only the sha1 told. Worth a
+  line in the brief: after any change to stores through extern labels, build before trusting
+  MATCH (guide section 6, sc_ctrl block of batch 231).
+- `#pragma opt_loop_invariants off` with the one hoisted address written as a local inside the
+  loop's guard is a new recipe (func_00188EC0); other parked functions whose original keeps
+  invariant addresses inside a loop but has one value in an s-register from the guard on may
+  fit it.
+- A parameter passed on to a callee keeps a0 busy even when the function never reads it -
+  check the callers' a0 before dropping a parameter (func_00182BE0: 48.7% -> 89.7%).
+- The study 232 idioms (block-local pointers at the head, rule (B)) moved none of the four
+  parked leads tried in part 2; they look specific to the shapes the study found.

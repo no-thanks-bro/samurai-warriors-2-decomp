@@ -1027,6 +1027,7 @@ static void func_00183D70(void) {
     }
 }
 
+/* NON-MATCHING (batch 231, 70.2%): nonmatching/sc_ctrl/func_00183F40.c */
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00183F40);
 
 //@ func_00184750 0x184750
