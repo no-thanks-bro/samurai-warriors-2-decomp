@@ -86,7 +86,7 @@ void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alp
         x = x + D_0039A140[r].x + cur * D_0039A140[r].step;
         px2 = x - 0x12;
         func_0034E670(tex, px2, y + 0xC8, z, 0x64, 0x4C, alpha, f, 0);
-        bk = func_0030C1B0(W.blink);
+        bk = func_0030C1B0(&W.blink);
         p = func_001051D0();
         p[2] = 0x48;                        /* ALPHA (0, 2, 0, 1): additive */
         p[3] = 0x43;

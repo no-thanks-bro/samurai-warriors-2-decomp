@@ -905,6 +905,11 @@ void func_00191510(void *xz, void *pos);    /* tu_00191160, asm: the world x / z
                                                tu_001DB650.c TdbXZ, tu_00300360.c T302XZ; batch 119) */
 u64 *func_00105730(void);                   /* full-screen GS packet (im_manager.c, PartsSugo6.c, ScenePreBattle.c;
                                                was void * in the first two) */
+void func_001056F0(u64 *p);                 /* tu_00105100, asm: untextured strip header (batch 233: moved
+                                               from the local copies of ScenePreBattle.c, tu_001B5390.c,
+                                               tu_00250FD0.c, tu_002F9D10.c, tu_0030BFF0.c) */
+void func_001057D0(void *h, int k);         /* tu_00105100, asm: strip submit (batch 233: PartsSugo6.c,
+                                               im_manager.c, tu_002F9D10.c) */
 void func_00105890(void *h);                /* (im_manager.c; ScenePreBattle.c passes a u64 *) */
 void func_00105AE0(u64 *p);                 /* tu_00104F90, asm: packet submit (PartsSugo6.c, SceneTitle.c, ScenePreBattle.c) */
 u64 func_00104FF0(void *tim, int vram, int cbp);    /* (PartsSugo6.c, ScenePreBattle.c) */

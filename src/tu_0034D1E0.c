@@ -25,6 +25,7 @@
 #include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
+#include "ScenePreBattle.h"  /* func_002CDBF0 */
 #include "tu_002F9D10.h"    /* func_002FD9E0 / 0x2FDCA0 / 0x2FDD20 */
 #include "tu_0030BFF0.h"    /* func_0030C740 */
 #include "tu_0034D1E0.h"    /* this unit's functions StateTreasures.c calls */
@@ -41,12 +42,24 @@ typedef struct {
     u8 time;        /* 0x13 */
 } T34DLerp;         /* 0x14 */
 
+/* the blink object (tu_0030BFF0.c's TbfBlink: func_0030C190 starts it, func_0030C1B0 steps it) */
+typedef struct {
+    f32 t;          /* 0x00 */
+    u8 a;           /* 0x04 the alpha */
+    u8 hi;          /* 0x05 */
+    u8 lo;          /* 0x06 */
+    u8 pad7;
+    int dir;        /* 0x08 1 = up */
+    int hold;       /* 0x0C nonzero = stopped */
+    u8 pad10[8];
+} T34DBlink;        /* 0x18 */
+
 /* the unit's .bss 0x5F3EB0-0x5F4204 */
 typedef struct {
     u64 tex[0x36];          /* 0x000 D_005F3EB0 texture handles (func_00350B30) */
     u8 pad1B0[0x14];        /* 0x1B0 (no label) */
     T34DLerp lerp[18];      /* 0x1C4 D_005F4074 .. D_005F41C8 */
-    u8 blink[0x18];         /* 0x32C D_005F41DC blink object (func_0030C190) */
+    T34DBlink blink;        /* 0x32C D_005F41DC blink object (func_0030C190) */
     u32 f344;               /* 0x344 D_005F41F4 frame counter of page 0 (func_0034E960) */
     int busy;               /* 0x348 D_005F41F8 nonzero while a page change runs
                                (StateTreasures.c reads it) */
@@ -60,7 +73,7 @@ typedef struct {
     u8 rec[0x40][4];        /* 0x2548 = GameState.f2548 */
     u8 pad2648[0x2DDE - 0x2648];
     u8 bits[0x10];          /* 0x2DDE (= D_004E188E) */
-    u8 pad2DEE[7];          /* 0x2DEE (= D_004E189E) */
+    u8 own[7];              /* 0x2DEE (= D_004E189E) the treasures owned */
     u8 bits2[0x10];         /* 0x2DF5 (= D_004E18A5) */
 } T34DGs;
 #define T34D_GS ((T34DGs *)&D_004DEAB0)
@@ -136,14 +149,179 @@ static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k
 void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur);
 static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int alpha, int a, int centre);
-void func_00351000(void *a, void *c, int x, int y, int z, int f, u8 alpha, u8 cur);
+void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur);
 static void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur);
 
 typedef enum { T34D_0 } T34DIdx;    /* loop counter (guide section 6, rule (A)) */
 
 /* ---- functions ---- */
 
-INCLUDE_ASM("asm/nonmatchings/tu_0034D1E0", func_0034D1E0);
+/* interpolator commands (SceneTitle.c st_lerp_at / st_lerp_to): at = the current rect and alpha,
+   time 0; to = the target rect, alpha and length */
+static inline void t34d_at(T34DLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void t34d_to(T34DLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
+
+/* both rects and alphas at once (func_0034D1E0's lerp[0]: this body order; at + to: 98.4%) */
+static inline void t34d_from(T34DLerp *l, s16 x0, s16 y0, s16 w0, s16 h0, s16 x1, s16 y1, s16 w1,
+                             s16 h1, u8 a0, u8 a1, u8 n)
+{
+    l->cur[0] = x0;
+    l->cur[1] = y0;
+    l->cur[2] = w0;
+    l->cur[3] = h0;
+    l->tgt[0] = x1;
+    l->tgt[1] = y1;
+    l->tgt[2] = w1;
+    l->tgt[3] = h1;
+    l->time = 0;
+    l->a0 = a0;
+    l->a1 = a1;
+    l->len = n;
+}
+
+/* the page change set-up of step k (StateTreasures.c): the busy flag, the interpolators of the
+   parts that move in, the sounds (func_002F9D10) and the cursor blink */
+//@ func_0034D1E0 0x34D1E0
+void func_0034D1E0(int k) {
+    W.f344 = 0;
+    W.busy = 1;
+    t34d_from(&W.lerp[0], 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 10);
+    switch (k) {
+    case 18:
+        func_002F9D10(0x16);
+        break;
+    case 19:
+        func_002F9D10(0x19);
+        break;
+    case 20:
+        func_002F9D10(0x18);
+        break;
+    case 21:
+        func_0030C190((TbfBlink *)&W.blink, 1.0f, 0, 0x40, 0, 1);
+        func_0030C190((TbfBlink *)&W.blink, 1.0f, 0, 0x40, 0, 1);
+        break;
+    case 24:
+        W.blink.a = W.blink.lo;
+        W.blink.dir = 0;
+        W.blink.hold = 1;
+        break;
+    case 23:
+        W.blink.a = W.blink.lo;
+        W.blink.dir = 1;
+        W.blink.hold = 0;
+        break;
+    case 25:
+        func_002F9D10(0x1A);
+        break;
+    case 26:
+        func_002F9D10(0x1B);
+        break;
+    case 27:
+        func_002F9D10(0x1C);
+        break;
+    case 0:
+        t34d_at(&W.lerp[5], 0, -0x28, 0x130, 0x38, 0);
+        t34d_to(&W.lerp[5], 0, 0, 0x130, 0x38, 0x80, 0xF);
+        t34d_at(&W.lerp[6], 0, -0x10, 0x168, 0x28, 0);
+        t34d_to(&W.lerp[6], 0, 0, 0x168, 0x28, 0x80, 0xF);
+        t34d_at(&W.lerp[7], 0xD0, 0x170, 0x130, 0x38, 0);
+        t34d_to(&W.lerp[7], 0xD0, 0x148, 0x130, 0x38, 0x80, 0xF);
+        t34d_at(&W.lerp[8], 0x98, 0x168, 0x168, 0x28, 0);
+        t34d_to(&W.lerp[8], 0x98, 0x158, 0x168, 0x28, 0x80, 0xF);
+        t34d_at(&W.lerp[4], 0xC, -0x24, 0xD8, 0x24, 0x80);
+        t34d_to(&W.lerp[4], 0xC, 0xC, 0xD8, 0x24, 0x80, 0xF);
+        break;
+    case 3:
+        t34d_at(&W.lerp[4], 0xC, -0x24, 0xD8, 0x24, 0x80);
+        t34d_to(&W.lerp[4], 0xC, 0xC, 0xD8, 0x24, 0x80, 0xF);
+        break;
+    case 2:
+        t34d_from(&W.lerp[0], 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0, 10);
+        break;
+    case 10:
+        func_002F9D10(9);
+        break;
+    case 17:
+        func_002F9D10(0xB);
+        break;
+    case 11:
+        func_002F9D10(10);
+        break;
+    case 5:
+        t34d_at(&W.lerp[3], 0x338, 0x12, 0x138, 0x44, 0x80);
+        t34d_to(&W.lerp[3], 0xCC, 0x12, 0x138, 0x44, 0x80, 10);
+        t34d_at(&W.lerp[1], -0x120, 0x52, 0x120, 0x74, 0x80);
+        t34d_to(&W.lerp[1], 0, 0x52, 0x120, 0x74, 0x80, 10);
+        t34d_at(&W.lerp[2], -0xAB, 0x2C, 0xAB, 0x48, 0x80);
+        t34d_to(&W.lerp[2], 0x10, 0x2C, 0xAB, 0x48, 0x80, 10);
+        t34d_at(&W.lerp[9], -0xE8, 0xC0, 0xE8, 0x18, 0x80);
+        t34d_to(&W.lerp[9], 8, 0xC0, 0xE8, 0x18, 0x80, 10);
+        t34d_at(&W.lerp[10], 0x2E8, 0x9C, 0xE8, 0x84, 0x80);
+        t34d_to(&W.lerp[10], 0x11C, 0x9C, 0xE8, 0x84, 0x80, 10);
+        break;
+    case 7:
+        t34d_at(&W.lerp[3], 0x338, 0x12, 0x138, 0x44, 0x80);
+        t34d_to(&W.lerp[3], 0xCC, 0x12, 0x138, 0x44, 0x80, 10);
+        t34d_at(&W.lerp[1], -0x120, 0x52, 0x120, 0x74, 0x80);
+        t34d_to(&W.lerp[1], 0, 0x52, 0x120, 0x74, 0x80, 10);
+        t34d_at(&W.lerp[2], -0xAB, 0x2C, 0xAB, 0x48, 0x80);
+        t34d_to(&W.lerp[2], 0x10, 0x2C, 0xAB, 0x48, 0x80, 10);
+        t34d_at(&W.lerp[12], 0, 0, 0, 0, 0);
+        t34d_to(&W.lerp[12], 0, 0, 0, 0, 0x80, 10);
+        t34d_at(&W.lerp[13], 0x200, 0, 0, 0, 0x80);
+        t34d_to(&W.lerp[13], 0, 0, 0, 0, 0x80, 10);
+        break;
+    case 8:
+        t34d_at(&W.lerp[12], 0x103, 0x13E, 0, 0, 0x80);
+        t34d_to(&W.lerp[12], 0x61, 0x122, 0x145, 0x38, 0x80, 10);
+        break;
+    case 9:
+        t34d_at(&W.lerp[12], 0x61, 0x122, 0x145, 0x38, 0x80);
+        t34d_to(&W.lerp[12], 0x103, 0x13E, 0, 0, 0x80, 10);
+        break;
+    case 12:
+        t34d_at(&W.lerp[3], 0x338, 0x12, 0x138, 0x44, 0x80);
+        t34d_to(&W.lerp[3], 0xCC, 0x12, 0x138, 0x44, 0x80, 10);
+        func_002CDBF0(8);
+        break;
+    case 13:
+        func_002CDBF0(10);
+        break;
+    case 14:
+        t34d_at(&W.lerp[3], 0x338, 0x12, 0x138, 0x44, 0x80);
+        t34d_to(&W.lerp[3], 0xCC, 0x12, 0x138, 0x44, 0x80, 10);
+        break;
+    case 15:
+        t34d_at(&W.lerp[14], -0xF0, 0x50, 0x1C, 0x20, 0x80);
+        t34d_to(&W.lerp[14], 0x11, 0x50, 0x1C, 0x20, 0x80, 10);
+        t34d_at(&W.lerp[15], 0x2F4, 0x4E, 0xE2, 0x10C, 0x80);
+        t34d_to(&W.lerp[15], 0x104, 0x4E, 0xE2, 0x10C, 0x80, 10);
+        break;
+    case 16:
+        t34d_at(&W.lerp[16], -0xF0, 0x4D, 0x40, 0x30, 0x80);
+        t34d_to(&W.lerp[16], 0x20, 0x4D, 0x40, 0x30, 0x80, 10);
+        t34d_at(&W.lerp[17], 0x200, 0x4C, 0xD8, 0xBC, 0x80);
+        t34d_to(&W.lerp[17], 0x116, 0x4C, 0xD8, 0xBC, 0x80, 10);
+        break;
+    }
+}
 
 const T34DFrame D_00399FC0[2] = {
     {8, 8, 8, 8, 8, 8},
@@ -760,7 +938,7 @@ static void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alph
     sx = x + cur % 3 * 0x48;
     sy = y + cur / 3 * 0x36;
     func_001B1890(b, 0x1A, sx - 0x13, sy - 0xF, 0, 0x66, 0x4E, 0x80, f + 1, 0);
-    k = func_0030C1B0(W.blink);
+    k = func_0030C1B0(&W.blink);
     p = func_001051D0();
     p[2] = 0x48;                        /* ALPHA (0, 2, 0, 1): additive */
     p[3] = 0x43;                        /* ALPHA_2 */

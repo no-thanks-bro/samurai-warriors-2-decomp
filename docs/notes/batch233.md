@@ -43,3 +43,28 @@ tables 0x399F50-0x39A190 become const objects of the C file, external linkage, a
   *)D_00399FC0)` in its head gives 16.3%, the const object itself 15.4%). It was parked at 21.5%
   as "a wrong structure" (scheduling and colouring of 45 stores), so the loss is accepted; header
   updated. StateTreasures' func_001EED10 99.5% unchanged.
+
+## Part 2: func_0034D1E0 (0xD10) MATCH in 2 runs
+
+| function | size | runs | what made it match |
+|---|---|---|---|
+| func_0034D1E0 | 0xD10 (836 insns) | 2 | `tools/case_stores.py` draft (at / to commands per case in last-store order), cases in the code's block order; lerp[0] (entry and case 2) written cur, tgt, time, a0, a1, len (`t34d_from`) |
+
+- The page-change set-up: W.f344 = 0, W.busy = 1, lerp[0] set, then a 28-entry switch
+  (jtbl_00399F50; cases 1, 4, 6, 22 empty) of interpolator set-ups (lerp 1 .. 17), sounds
+  (func_002F9D10), func_002CDBF0 (ScenePreBattle.h - the unit includes it now), and the blink
+  object (case 21: func_0030C190 twice; 23 / 24: alpha = lo, dir / hold).
+- Drafted with `tools/case_stores.py 0x34D1E0 --reg zz=W:0x5F3EB0 --rec W.lerp=0x1C4,0x14,18
+  --member W.f344=0x344 ... --draft` (a dummy --reg names the base; every store is a folded
+  `%lo`). The cases written in the order of their code blocks (18, 19, 20, 21, 24, 23, 25, 26,
+  27, 0, 3, 2, 10, 17, 11, 5, 7, 8, 9, 12, 13, 14, 15, 16), `t34d_at` / `t34d_to` (SceneTitle's
+  st_lerp_at / st_lerp_to bodies) in the draft's order: the first compile was 98.4%, 836 / 836,
+  every case exact but the two lerp[0] blocks. One gen_variants run (25 versions: at + to, to
+  + at, and three written-out store orders for the entry and case 2): the body order **cur,
+  tgt, time, a0, a1, len** for both (an inline `t34d_from` now) - MATCH; `--data` OK (the jump
+  table now from C), sha1 OK.
+- The work block's `blink` is a struct view `T34DBlink` now (tu_0030BFF0.c's TbfBlink layout:
+  t, a, hi, lo, dir, hold); func_0030C1B0 gets `&W.blink`, func_0030C190 `(TbfBlink *)&W.blink`
+  (the header's incomplete type). Same code in func_00351E80; the parked func_0034FF80's head
+  changed the same way (98.0% unchanged).
+- Linkage: global (StateTreasures.c calls it through `include/tu_0034D1E0.h`).
