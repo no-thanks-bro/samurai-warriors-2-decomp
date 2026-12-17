@@ -17,17 +17,9 @@
                                 queue D_0039C8F0 - extern */
 
 #include "common.h"
+#include "tu_00100840.h"   /* sceCdlFILE, this unit's functions other units call */
 
 /* ---- types ---- */
-
-/* sceCdlFILE (libcdvd, SDK 2.x+): 0x24 bytes (the same view as src/file.c) */
-typedef struct {
-    u32 lsn;
-    u32 size;
-    char name[16];
-    u8 date[8];
-    u32 flag;
-} sceCdlFILE;
 
 /* a read request */
 typedef struct {
@@ -50,16 +42,8 @@ void func_00115F80(T1008Req *list);                     /* tu_00114ED0_gs_cdvd: 
 int func_00116040(int mode);                            /* tu_00114ED0_gs_cdvd: sync; 1 = busy */
 int func_00116100(void);                                /* tu_00114ED0_gs_cdvd */
 
-void func_00100840(sceCdlFILE *fp, char *name, int x);
 static void func_00100890(void);
 static void func_00100950(void);
-int func_00100A00(int wait);
-int func_00100A70(void);
-void *func_00100A90(u32 lsn, u32 sector, u32 n, void *buf);
-void *func_00100B60(char *path, u32 sector, u32 n, void *buf);
-void *func_00100C30(u32 lsn, u32 sector, u32 n, void *buf);
-void *func_00100CD0(char *path, u32 sector, u32 n, void *buf);
-void func_00100D70(void);
 
 //@ func_00100840 0x100840
 void func_00100840(sceCdlFILE *fp, char *name, int x) {

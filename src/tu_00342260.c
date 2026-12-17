@@ -54,7 +54,6 @@ int D_0039C2F4 = 0xA7;          /* .sdata current stage id (0xA7 = none) */
 /* ---- callees ---- */
 
 float func_001FA700(void *p);   /* SecretsScene.c: ground height under p */
-u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
 /* tu_00348540: start (gets the kind byte: 343410 loads it into $a0), end, step, draw (gets
    the caller's first argument: 3435A0 keeps it in $a0 over the test) - include/tu_00348540.h;
    tu_00346AD0: the same four for the second system - include/tu_00346AD0.h (batch 179) */

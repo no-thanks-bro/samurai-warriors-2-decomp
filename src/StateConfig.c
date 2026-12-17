@@ -131,7 +131,6 @@ void func_001A6730(int);
    saveload.h (batch 23) */
 extern char *const D_003890C4[];            /* .rodata string pointer (3 users, all here) */
 
-void func_00100EA0(int *a, int *b);
 /* func_0030C0C0 / func_0030C100: types.h (batch 60) */
 void func_001EA8C0(int pl, PadW *w);
 int func_001EAAB0(int pl, PadW *w);

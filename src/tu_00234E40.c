@@ -100,8 +100,6 @@ extern SfRec D_00598E20[];          /* .bss [2] */
 extern u64 D_003689F0[];            /* .data TEX0 per texture id (effect.c) */
 extern int D_0039C3F0;              /* .sbss tu_00100DE0_gs_dma: odd field */
 extern int D_0039C568;              /* .sbss (effect.c) */
-int func_00100F80(void);            /* screen width (MotionManager.c, MiniMap.c) */
-int func_00100F90(void);            /* screen height */
 /* func_00106D10 (log2 of n rounded up): types.h (batch 173) */
 
 /* ---- packet steps (each return advances the pointer by its own add) ---- */

@@ -186,6 +186,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    Per function: `orig` = the original's length in instructions (exact, from
    `functions.csv`), `comp` = yours, `bad` = differing + unpaired instructions, score =
    equal instructions / the longer length.
+   **Labels (batch 235):** the comparison masks relocated fields, so stores / loads / calls to
+   two separate labels in swapped order still say MATCH; under such a function mwcc_try prints
+   `LABELS: +off SYM (its address) where the original has ADDR` (report only: score, status and
+   exit code unchanged; `harness_all.py` shows it as a `LABEL` line). Every function in the build
+   is silent; fix the order before building (sc_ctrl 0x1851C0's chained float store).
    **The code comparison never looks at data**: a wrong string literal still says MATCH.
    `--data` compares every data item of the object (literals, jump tables, defined
    variables) with the game's bytes at the address the original code uses for it
@@ -327,6 +332,7 @@ Shared declarations go to `include/`:
 | `include/tu_0030BFF0.h` | (batch 213 as `tu_00310490.h`, renamed with its unit in batch 219; tu_0030BFF0.c, StatePostBattle.c, StatePreBattle.c, StateShop.c include it) `typedef struct T310Pl T310Pl` (a player's item list, 0x9A; the layout stays in tu_00310490.c) and **`void func_00311E40(T310Pl *p, int ch)`** (the three callers had local copies with their own byte views SpoPl / SpbPl / ShopPl; they cast `(T310Pl *)&...` at the call - same code, every unit and parked score unchanged); batch 219 (the unit's other functions that C units declared locally, the definitions' types; every unit and parked score unchanged): the incomplete `T310Val` (the ten values), `TbfBlink` (a blink object) and `T310Vtx` (a line end) - the unit defines `struct T310Val {...}` etc. -, `func_0030C040(.., int pri, u32 w, u32 h)` and **`char *func_0030C090(int pl, int k)`** (tu_002C2160.c had `int ... int e` / an `int` return), `func_0030C160` / `func_0030C190(TbfBlink *, ..)` (ScenePreBattle.c casts `(TbfBlink *)W.f30C`, tu_002C2160.c `(TbfBlink *)&W.b1`), `u8 func_0030C2E0(int)`, `func_0030C740` (tu_002F9D10.c, tu_002BBF00.c), `func_0030E3D0`, `func_00310490` / `func_00310830(int, T310Val *)` (StatePostBattle.c / tu_002C2160.c cast their byte arrays / T2C2Lv), `TexInfo *func_003132F0(u64 *, struct CpBuf *, u8, int)` and `func_00313350` / `func_00313740(TexInfo *, ..)` (tu_002C2160.c had `void *`), `func_00313BB0(T310Vtx *, T310Vtx *, int)` (tu_002F9D10.c casts its T2F9Vtx), `func_0031B090(.., int a, .., u8 lv)`; the header includes `types.h`. tu_002C2160.c, ScenePreBattle.c, tu_002F9D10.c and tu_002BBF00.c include it now. **Not** tu_002ED2E0.c: its `u8 a` copy of func_0031B090 is what its func_002EFE30 needs (int: 98.6%), so it keeps local copies of func_0031B090 and func_0030E3D0 |; batch 223: tu_0034D1E0.c includes it for `func_0030C740` (its local copy dropped)
 | `include/tu_0034D1E0.h` | (batch 223, new; tu_0034D1E0.c and StateTreasures.c include it) the 13 page-drawing functions StateTreasures.c calls, with the definitions' types: `func_0034D1E0(int k)`, `func_0034E760` / `func_00350B30(struct CpBuf *)`, `func_0034E8B0(.., int page)`, `func_0034E960(.., u8 cur)`, `func_0034F3C0` / `func_00350730` / `func_00351DF0` / `func_00351E20` / `func_00351E50` (a list is `int *l`; StateTreasures.c casts `(int *)&W.list[k]` at its five calls - same code), `int func_0034FA70(int k, u8 cur)`, `func_00351C30`, `func_00352320` (StateTreasures.c dropped its `void *` / `TrList *` copies; every unit and parked score unchanged). Self-contained (`struct CpBuf` incomplete). Not in it: the busy flag (StateTreasures.c reads `D_005F41F8[]`, the unit `T34DWork D_005F3EB0`) and the table `D_0039A000` (since batch 233 a const object of tu_0034D1E0.c; StateTreasures.c keeps its own extern, its asm reads go through `config/reloc_addrs.txt`) |
 | `include/tu_003524F0.h` | (batch 229, new; tu_003524F0.c, Field.c, ItemModel.c, ObjAction.c, SceneTitle.c, Stage.c, sc_ctrl.c, tu_001BF8E0.c, tu_0024EDC0.c, saveload.c, StateConfig.c, StatePostBattle.c include it) the save block's functions with the definitions' types: `void func_00352580(void)`, **`u8 *func_003525B0(int k)`** (the start of sub-block k; Stage.c had `int` - same code), `void func_003525E0(void)` / `func_00352620(void)` (lay out), `void func_00352660(void)` (moved from types.h). Every user dropped its local copy; every unit and parked score unchanged. The block's layout `T3524Save` stays in the unit; SceneTitle.c / StateConfig.c (`int []`) and saveload.c (`u8 []`) keep their own views of `D_005F4200` |
+| `include/tu_00100DE0.h`, `include/tu_00100840.h` | (batch 235, new) the engine's front with the definitions' types. **tu_00100DE0.h** (display / vsync / DMA; tu_00100DE0.c includes it, and **types.h includes it at the top**, so every unit that includes types.h sees it): `func_00100EA0` / `00100F60(int *x, int *y)`, `int func_00100F80` / `00100F90` (screen width / height), `f32 func_00100FA0`, `u32 func_00100FB0` (z buffer base), `func_001013D0` / `00101440(int mode)`, `func_001014A0(int on)`, `u8 *func_001014B0(int k)`, **`int func_00102090(void)` = the vsync counter** (types.h called it a random number), `func_001020A0` / `20B0` / `2350` / `23B0(void)`, `func_00102310(int id)`, **`int func_00102330(int ticks, void *cb, int *flag)`** (Field.c / tu_0020ABD0.c had a typed callback; they pass the function now unchanged - same code), `func_00102380(void (*)(void))`, `func_00102390` / `23A0(void (*cb)(u32), u32 n)`; the four types.h lines and 26 local copies in 18 units dropped. **tu_00100840.h** (CD read queue; tu_00100840.c, file.c, tu_00343F40.c include it): `sceCdlFILE` (moved from file.c / the unit), `func_00100840`, `int func_00100A00(int wait)`, **`int func_00100A70`** (tu_00343F40.c had `void`), **`void *func_00100A90` / `0B60` / `0C30` / `0CD0(.., void *buf)`** (file.c had `void`; they return buf or 0), `func_00100D70`. Every unit and parked score unchanged |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6467,7 +6473,7 @@ docs/notes/batch230.md "New idioms")**
 - *Two stores of one value to separate labels come out in REVERSE source order* (`D_004E2F8C[0]
   = 450; D_004E2F90[0] = 450;` gives the 0x2F90 store first). **mwcc_try masks the labels and
   says MATCH for both orders**: only the build's sha1 shows it (`word at 0x182DFC: built ...2f8c
-  original ...2f90`). After stores to labels, always build before believing the harness.
+  original ...2f90`). Since batch 235 mwcc_try prints a `LABELS:` line under such a function (§3).
 - *A callee's u8 return used without `andi`*: declare it `int` locally (the definition keeps its
   u8 on its own unit's view) - with u8 the caller masks v0 (0x182BE0's func_001F9030).
 - *A loop whose invariant addresses stay inside the body, but one address sits in an s-register
@@ -6490,11 +6496,35 @@ docs/notes/batch230.md "New idioms")**
   97.5%; `(&r->f08)[i]` through a second pointer variable moved the head's registers).
 - *Stores of 0 to many separate labels*: the masked harness says MATCH for any order; the build
   showed MWCC emits them in lui PAIRS with each pair after the first swapped against the source
-  (source B4, B0, C8, C9, CA, .. gave B4, C8, B0, CA, C9, ..). Read the compiled order from
-  `mwcc_try -f F --diff` (`<lo D_..>` names) and compare with the asm before building; a chained
+  (source B4, B0, C8, C9, CA, .. gave B4, C8, B0, CA, C9, ..). mwcc_try's `LABELS:` line (batch
+  235) names the first wrong one; `mwcc_try -f F --diff` (`<lo D_..>` names) shows the order; a chained
   float store `A = B = f()` stores B first (`D_004E2FA4[0] = D_004E2FA0[0] = f()` for FA0, FA4).
 - *A static callee's u8 result stored unmasked by its caller*: declare the definition `int`
   (`static int func_00184840`, `return p[1];` / constants - its own code unchanged).
+
+**The engine's front: mode loop, CD read queue, display / DMA (batch 234, harness; copied in
+batch 235, docs/notes/batch234.md)**
+- *Words shared with an interrupt handler are `volatile`* (tu_00100DE0's D_0039C3A8 / 3AC / 3B0 /
+  3F0 / D_0039C384): the original keeps every store in place and reloads a word right after
+  storing it. Other units may keep a plain `int` view.
+- *An A+D packet on the stack, the pointer advanced before the stores*: `static inline u64
+  *t100_ad(u64 *p, u64 v, u64 r) { p += 2; p[-2] = v; p[-1] = r; return p; }` over a `T100Ad
+  buf[N]` (a struct of two u64) gives the original's `addiu v0, v0, 0x10` chain; `p[0] = v;
+  p[1] = r; return p + 2;` is one qword ahead (69.9%), plain stores fold into sp offsets (20%).
+- *libgraph's register structs (sceGsDBuffDc: PMODE, DISPFB, DISPLAY, FRAME, ZBUF) are u32
+  bitfields* (lbu / sb, lhu / sh, lw / sw); u64 fields give ld / sd and a sign extension.
+- *A 2-iteration loop over `disp[i]` is unrolled* with one base register for disp[1] and a
+  whole-byte field stored directly; straight-line `disp[1].x` uses `%lo(sym)+0x28` at every access.
+- *0x3991A2B5 is `(1.0f / 60.0f) * (1.0f / 60.0f)`* (`1.0f / 3600.0f` is ...B4).
+- *The operand order of a compare decides the load order*: `D_0039C384 > D_0039C390` (the
+  volatile word loaded last) where `D_0039C390 < D_0039C384` did not match.
+- *A local pointer set just before a group of uses* (`b = &D_0039EC20;`) keeps the address in an
+  s-register across the next call; the same pointer set at its declaration gave 76%.
+- *CD queue*: an `||` early return gives `bnez; nop; b epilogue+4`; a global count incremented
+  after the member stores (not `k = n++`); a pointer bubble sort compares `a > b`.
+- *A pragma sweep before parking a large function at 95%+*: func_00100FC0's last 4 instructions
+  (a giftag stored sp-relative instead of through the packet pointer) went with
+  `opt_dead_assignments off` around it, found by one `tools/pragma_variants.py --set all` run.
 
 ## 7. VU0 functions: `include/vu0.h`
 

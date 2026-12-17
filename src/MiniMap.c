@@ -196,8 +196,6 @@ extern const u8 D_0037BD6C[];               /* .rodata colour r, g, b (func_0021
 extern const u8 D_0037BD6D[];
 extern const u8 D_0037BD6E[];
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
-int func_00100F80(void);                    /* screen width (MotionManager.c) */
-int func_00100F90(void);                    /* screen height */
 
 /* ---- this unit ---- */
 static void func_00218C10(int k, int b);   /* static (batch 89): only this unit calls it; its callers then keep v0 free */

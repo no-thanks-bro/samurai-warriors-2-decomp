@@ -103,7 +103,6 @@ T204Mdl *func_00210610(u16 id);                                 /* tu_00210220 (
 T204Mdl *func_00210630(int k);                                  /* tu_00210220 (asm) */
 void func_00208D60(QVec *v);                                    /* tu_00208D40 (asm) */
 void func_00208F90(void *p);                                    /* tu_00208EC0 (asm) */
-u32 func_00100FB0(void);                                        /* z buffer base pointer */
 f32 func_00137098(f32 x, f32 y);                                /* gcclib */
 f32 func_00136E30(f32 x);                                       /* gcclib */
 

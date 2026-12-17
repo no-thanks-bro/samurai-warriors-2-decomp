@@ -151,8 +151,6 @@ int func_0018C740(T20AXZ *p);               /* tu_0018C480 (sc_ubase.c: f32 *) *
 f32 func_0018C890(T20AXZ *a, T20AXZ *b);    /* tu_0018C480 (tu_00236970.c: XY8 *) */
 int func_00190890(u8 *c, int k);            /* tu_00190890 */
 int func_00190910(QVec *pos, int k);        /* (tu_001D5740.c) */
-int func_00102330(int ticks, int (*cb)(int, int, int, int *), int *flag);  /* (Field.c) */
-void func_00102310(int t);                  /* (Field.c) */
 int func_001C32D0(int a, int b, int c, int *d);
 u8 *func_001F96F0(T20AE *e);                /* tu_001F6F20.c (T1F6E *) */
 int func_001F75A0(T20AU *a, T20AU *b);      /* tu_001F6F20.c */

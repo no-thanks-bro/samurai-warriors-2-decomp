@@ -75,7 +75,7 @@ runs per function; every function that stays asm gets its file in `nonmatching/<
 Notes → `docs/notes/batch233.md` (what is left per unit).
 Commit: `tools/commit_batch.sh build 233 "<what>"` — commit after each unit.
 
-### [ ] 235 | real build | promote the units of batches 234 and 236 (the engine's front; the rows before tu_0020ABD0.c)
+### [x] 235 | real build | promote the units of batches 234 and 236 (the engine's front; the rows before tu_0020ABD0.c)
 
 Needs: 233, 234 and 236 ticked.
 

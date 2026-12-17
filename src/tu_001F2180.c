@@ -174,8 +174,6 @@ extern int D_004E2F88[];            /* = GameState + 0x44D8 */
 
 /* ---- functions of other units ---- */
 
-void func_00102310(int t);                                  /* (Field.c) */
-int func_00102330(int ticks, void *cb, int *flag);          /* timer with callback (Field.c) */
 int func_001C32D0(int a, int b, int c, int *d);             /* tu_001BF8E0 (asm) */
 void func_001C02B0(T1F2U *u);                               /* tu_001BF8E0 (asm) */
 void func_001C1E70(T1F2W *a, T1F2U *u, T1F2Grp *g);         /* tu_001BF8E0 (asm): join a group */

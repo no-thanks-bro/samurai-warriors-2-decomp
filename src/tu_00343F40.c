@@ -20,6 +20,7 @@
 #include "macros.h"         /* SPR */
 #include "types.h"          /* Big4E5BE0 D_004E5BE0, Unit88, UnitCell, Sc4C794C D_004C794C, GameState D_004DEAB0, D_004E2F70 / 2F80 / 2FAC / 2DC8, func_001F6470, func_00120820, func_00255E90, func_001914B0, func_00191510 */
 #include "linkdata.h"       /* func_00102930 */
+#include "tu_00100840.h"    /* func_00100A70 */
 #include "tu_0017BFE0.h"    /* func_0017C020, func_0017C170 */
 #include "tu_001F2180.h"    /* func_001F5A90 */
 #include "tu_00343F40.h"    /* this unit's functions other units call (batch 173) */
@@ -96,8 +97,6 @@ extern f32 D_00399600[10][2];   /* the drop points of func_00345B40 (this unit's
 
 /* ---- other units' functions ---- */
 
-void func_00100A70(void);
-void func_001014A0(int a);
 void func_00106C10(void);
 void func_00114ED0(void);
 void func_001A36D0(int i, u32 n);          /* tu_001A1EB0 (asm) */

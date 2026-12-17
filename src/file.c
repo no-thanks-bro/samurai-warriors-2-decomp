@@ -14,16 +14,8 @@
 
 #include "common.h"
 #include "linkdata.h"
+#include "tu_00100840.h"   /* sceCdlFILE and the CD read queue (batch 235) */
 #include "types.h"
-
-/* sceCdlFILE (libcdvd, SDK 2.x+): 0x24 bytes */
-typedef struct {
-    u32 lsn;
-    u32 size;
-    char name[16];
-    u8 date[8];
-    u32 flag;
-} sceCdlFILE;
 
 /* The table pointer is read through an explicit cast of the work struct: without the cast
    MWCC folds the member offset into %lo(sym+0x18); the original keeps it in the load,
@@ -40,17 +32,9 @@ char *D_0035D6A0[4] = {
 };
 char *D_0039BF04 = "/LINKDATA.BNS";
 
-extern void func_00100840(sceCdlFILE *, char *, int);
 extern int func_00116030(void);
-extern void func_00100CD0(char *, u32, u32, void *);
-extern void func_00100B60(char *, u32, u32, void *);
-extern void func_00100C30(u32, u32, u32, void *);
-extern void func_00100A90(u32, u32, u32, void *);
 extern u32 func_00115E80(char *);
-extern int func_00100A00(int wait);
-extern int func_00100A70(void);
 extern int func_00115580(void);
-extern void func_00100D70(void);
 
 /* load a file by path (same file / line convention; static: only this unit calls it) */
 static void *func_00102850(char *path, void *buf, int read, u32 size, u32 offset, char *file, int line);

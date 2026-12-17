@@ -128,7 +128,6 @@ extern u64 D_00368C00[];            /* .data GS word (TEX0_1 of func_002F5690; l
 
 u32 *func_001D1480(u32 *p, T2F3Fx *n, int r, f32 t);    /* effect.c (asm) */
 void func_001CF670(T2F3Fx *o);                          /* effect.c */
-u32 func_00100FB0(void);
 
 /* ---- helpers ---- */
 

@@ -132,7 +132,6 @@ void func_00254E80(void);
 void func_0031EAC0(void);
 void func_001DE8B0(void);       /* tu_001DE8B0 */
 void func_0031DFC0(int a);      /* (asm; batch 65) */
-void func_001014A0(int a);      /* tu_00100DE0_gs_dma (asm; batch 65) */
 
 /* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
 static void func_001D8B50(f32 t);

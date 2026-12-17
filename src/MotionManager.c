@@ -642,10 +642,7 @@ INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178440);
 #define PKT_SP SPR(u32 *, 0x158)
 #define PKT32(v) (*PKT_SP++ = (v))
 #define PKTDMA(w0, w1) do { u32 *_p = PKT_SP; _p[0] = (w0); _p[1] = (w1); PKT_SP = _p + 2; } while (0)
-int func_00100F80(void);    /* screen width */
-int func_00100F90(void);    /* screen height */
 #define SCE_GS_SET_ZBUF(zbp, psm, zmsk)     ((u64)(zbp) | ((u64)(psm) << 24) | ((u64)(zmsk) << 32))
-u32 func_00100FB0(void);    /* z buffer base pointer */
 extern u8 D_003592F0[];     /* VU1 microprogram */
 extern u8 D_00363120[];     /* .data */
 
@@ -810,7 +807,6 @@ static void func_00179D50(MmMat *m, Vec *pos, Vec *dir, Vec *up) {
 /* camera object (the D_0039C4C0 kind): view / projection matrices, eye, target */
 /* D_00377170 (.rodata vector): include/types.h */
 f32 func_00136FF0(f32 a);
-f32 func_00100FA0(void);
 
 //@ func_00179EC0 0x179ec0
 void func_00179EC0(MmCam *c) {

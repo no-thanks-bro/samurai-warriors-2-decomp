@@ -279,7 +279,6 @@ extern u8 D_0035C9F0[];
 extern void *D_0039C57C;  /* .sbss buffers released by func_001CDC70 */
 extern void *D_0039C588;
 extern void *D_0057E7C0[4];  /* .bss */
-u32 func_00100FB0(void);
 extern int D_0039C570;  /* .sbss */
 extern u32 D_00581C00[];  /* .bss, lui-addressed words + packet buffer (func_001D2C50) */
 extern u32 D_00581C04[];
@@ -301,8 +300,6 @@ static u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);
 static void *func_001D3350(void *p);
 static u32 *func_001D3110(u32 *p);
 extern u8 D_00359930[];  /* vu1 microcode block (func_001D2CD0) */
-int func_00102330(int ticks, void *cb, int *flag);  /* timer with callback (src/Field.c) */
-void func_00102310(int t);
 int func_001CF850(void *a, void *b, void *c, int *done);
 extern f32 D_0039C524;  /* .sbss, fade step of func_001CF1F0 */
 extern int D_0039C56C;

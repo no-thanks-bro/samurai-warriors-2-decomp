@@ -17,7 +17,6 @@ typedef struct {
     f32 f204;           /* 0x204 y offset */
 } T217Cam;
 
-f32 func_00100FA0(void);    /* the screen height (MotionManager.c) */
 
 //@ func_002179F0 0x2179f0
 u32 *func_002179F0(u32 *p) {

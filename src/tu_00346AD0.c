@@ -106,7 +106,6 @@ int func_0018C5C0(void *p);                     /* tu_0018C480 (asm; sc_ubase.c)
 int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
 QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
 /* func_00343150 / 31D0 / 3290 / 33F0: tu_00342260.h (batch 179) */
-u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
 
 /* ---- this unit ---- */
 

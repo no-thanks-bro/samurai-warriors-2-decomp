@@ -1,7 +1,8 @@
 start,end,section,compiler,name,confidence,evidence
 0x00100000,0x00100240,.text,asm,crt0,high,start: text start; end: high; 4 funcs
-0x00100240,0x00100DE0,.text,mwcc,tu_00100240,medium,start: compiler switch asm->mwcc; end: medium; 16 funcs
-0x00100DE0,0x001023E0,.text,mwcc,tu_00100DE0_gs_dma,medium,start: gap between two bonded units; end: medium; 35 funcs
+0x00100240,0x00100840,.text,mwcc,tu_00100240,medium,start: compiler switch asm->mwcc; end: batch 235 split (docs/notes/batch234.md); 6 funcs
+0x00100840,0x00100DE0,.text,mwcc,tu_00100840,medium,start: batch 235 split (no call / data between the halves; docs/notes/batch234.md); end: medium; 10 funcs
+0x00100DE0,0x001023E0,.text,mwcc,tu_00100DE0,medium,start: gap between two bonded units; end: medium; 35 funcs
 0x001023E0,0x001029F0,.text,mwcc,file.c,low,start: gap between two bonded units; end: low; 10 funcs; __FILE__ file.c
 0x001029F0,0x00102A50,.text,mwcc,tu_001029F0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
 0x00102A50,0x00103060,.text,mwcc,tu_00102A50,low,start: next to functions with no bonding evidence; end: medium; 13 funcs
@@ -342,7 +343,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00355230,0x00356100,.text,mwcc,SceneChapterTitle.c,high,start: adjacent bonded units with different __FILE__ names; end: high; 15 funcs; __FILE__ SceneChapterTitle.c
 0x00356100,0x0035D600,.vudata,vu-asm,vu1_microcode,high,15 DMA-ret/VIF-MPG packets; used by MotionManager.c effect.c tu_00204B00 tu_00208EC0 tu_00210B60 tu_00217F50
 0x00370100,0x00374210,.vudata,vu-asm,vu_microcode_2,medium,DMA/VIF MPG block between .data and .rodata; used by tu_0014FF00
-0x0035D600,0x0035D6A0,.data,mwcc,tu_00100DE0_gs_dma,low,1 unit-private items in monotone chain
+0x0035D600,0x0035D6A0,.data,mwcc,tu_00100DE0,low,1 unit-private items in monotone chain
 0x0035D6A0,0x0035D6B0,.data,mwcc,file.c,low,1 unit-private items in monotone chain
 0x0035D6B0,0x0035D6FC,.data,mwcc,tu_00106300_cdvd_dma,low,1 unit-private items in monotone chain
 0x0035D6FC,0x0035E050,.data,mwcc,tu_00114ED0_gs_cdvd,low,26 unit-private items in monotone chain
@@ -447,7 +448,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0036FF30,0x0036FF90,.data,mwcc,unknown_0036FF30,low,"split off tu_00352680's row in batch 229: D_0036FF30 is used only by Field.c func_0018E5C0 and MiniMap.c func_0021BF60, owner open (docs/notes/batch230.md section Unit boundary - tu_003524F0)"
 0x0036FF90,0x00370000,.data,mwcc,tu_00352ED0,medium,9 unit-private items in monotone chain
 0x00370000,0x00370080,.data,mwcc,tu_00353EC0,low,11 unit-private items in monotone chain
-0x00374300,0x00374778,.rodata,mwcc,tu_00100240,low,1 unit-private items in monotone chain
+0x00374300,0x003746F0,.rodata,mwcc,tu_00100240,low,the mode table (28 x 0x24; batch 235 split)
+0x003746F0,0x00374778,.rodata,mwcc,file.c,low,file.c's literals (its units.csv range; batch 235 split)
 0x00374778,0x003747B0,.rodata,mwcc,file.c,medium,4 unit-private items in monotone chain
 0x003747B0,0x003747F0,.rodata,mwcc,tu_00106300_cdvd_dma,low,1 unit-private items in monotone chain
 0x003747F0,0x00374818,.rodata,gcc,sd_call_0010D5D0,low,1 unit-private items in monotone chain
@@ -595,7 +597,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039B5C0,0x0039B5E0,.rodata,mwcc,tu_00353EC0,low,1 unit-private items in monotone chain
 0x0039B5E0,0x0039B610,.rodata,mwcc,SceneLoading.c,low,2 unit-private items in monotone chain
 0x0039B610,0x0039BF00,.rodata,mwcc,SceneChapterTitle.c,low,1 unit-private items in monotone chain
-0x0039BF00,0x0039BF04,.sdata,mwcc,tu_00100DE0_gs_dma,low,1 unit-private items in monotone chain
+0x0039BF00,0x0039BF04,.sdata,mwcc,tu_00100DE0,low,1 unit-private items in monotone chain
 0x0039BF04,0x0039BF0C,.sdata,mwcc,file.c,low,1 unit-private items in monotone chain
 0x0039BF0C,0x0039BF24,.sdata,gcc,gcclib_00107928,medium,6 unit-private items in monotone chain
 0x0039BF24,0x0039BF30,.sdata,gcc,gcclib_0010B698,medium,3 unit-private items in monotone chain
@@ -634,7 +636,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C30C,0x0039C318,.sdata,mwcc,tu_0034A6A0,low,9 unit-private items in monotone chain
 0x0039C318,0x0039C320,.sdata,mwcc,tu_0034D1E0,low,1 unit-private items in monotone chain
 0x0039C320,0x0039C380,.sdata,mwcc,tu_00352680,low,2 unit-private items in monotone chain
-0x0039C380,0x0039C400,.sbss,mwcc,tu_00100DE0_gs_dma,medium,26 unit-private items in monotone chain
+0x0039C380,0x0039C384,.sbss,mwcc,tu_00100840,medium,the CD queue's count D_0039C380 (batch 235 split)
+0x0039C384,0x0039C400,.sbss,mwcc,tu_00100DE0,medium,25 unit-private items in monotone chain
 0x0039C400,0x0039C404,.sbss,mwcc,tu_00102A50,low,1 unit-private items in monotone chain
 0x0039C404,0x0039C418,.sbss,mwcc,tu_00103060_pad_multitap,medium,3 unit-private items in monotone chain
 0x0039C418,0x0039C474,.sbss,mwcc,tu_00114ED0_gs_cdvd,low,25 unit-private items in monotone chain
@@ -689,8 +692,9 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C844,0x0039C848,.sbss,mwcc,tu_00352680,low,1 unit-private items in monotone chain
 0x0039C848,0x0039C850,.sbss,mwcc,tu_00352ED0,medium,3 unit-private items in monotone chain
 0x0039C850,0x0039C880,.sbss,mwcc,SceneChapterTitle.c,low,2 unit-private items in monotone chain
-0x0039C880,0x0039D900,.bss,mwcc,tu_00100240,medium,25 unit-private items in monotone chain
-0x0039D900,0x0043F460,.bss,mwcc,tu_00100DE0_gs_dma,medium,21 unit-private items in monotone chain
+0x0039C880,0x0039C8D0,.bss,mwcc,tu_00100240,medium,the mode loop's objects (batch 235 split)
+0x0039C8D0,0x0039D900,.bss,mwcc,tu_00100840,medium,the CD queue's objects (batch 235 split)
+0x0039D900,0x0043F460,.bss,mwcc,tu_00100DE0,medium,21 unit-private items in monotone chain
 0x0043F460,0x0043F4A0,.bss,mwcc,file.c,low,1 unit-private items in monotone chain
 0x0043F4A0,0x0043F500,.bss,mwcc,tu_00102A50,low,9 unit-private items in monotone chain
 0x0043F500,0x0046FC20,.bss,mwcc,tu_00103060_pad_multitap,low,1 unit-private items in monotone chain

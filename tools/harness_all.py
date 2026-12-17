@@ -36,6 +36,11 @@ def one(f):
                 break
     nonm = [l.strip() for l in out.splitlines() if re.match(r"\s+func_\w+\s+(diff|MATCH\*|missing)", l)]
     warn = [l.strip()[len("WARNING: "):] for l in out.splitlines() if l.strip().startswith("WARNING:")]
+    ls = out.splitlines()
+    for i, l in enumerate(ls):
+        if l.strip().startswith("LABELS:"):
+            fn = ls[i - 1].split()[0] if i else "?"
+            warn.append("LABEL " + fn + " " + l.strip()[len("LABELS: "):])
     return f, (m.group(0) if m else "?"), bad, err, nonm[:4], warn
 
 
@@ -49,7 +54,10 @@ def main():
             nbad += 1
             print("BAD  %-28s %s %s %s" % (f, m, err, " ; ".join(nonm)))
         for w in warn:
-            print("WARN %-28s %s" % (f, w))
+            if w.startswith("LABEL "):
+                print("LABEL %-27s %s" % (f, w[len("LABEL "):]))
+            else:
+                print("WARN %-28s %s" % (f, w))
     print("units %d, bad %d" % (len(res), nbad))
     return 1 if nbad else 0
 

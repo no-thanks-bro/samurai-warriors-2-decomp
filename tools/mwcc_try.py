@@ -43,6 +43,11 @@ object (jal target, %hi/%lo, %gp_rel ...), which are masked. Addresses implied
 by those relocations are checked for consistency (one symbol = one address) and
 listed with --syms. Status MATCH = same length and every word equal after
 masking; MATCH* = that, but a symbol resolves to two different addresses.
+LABELS: (batch 235, report only) under a MATCH / MATCH* function whose references aim at
+other labels than the original's - a symbol with a known address (func_ / D_ / jtbl_XXXXXXXX,
+a config/symbol_addrs.txt name, a tagged function) used where the original uses another
+address: two stores / loads / calls to separate labels in swapped order, which the masking
+hides and only the build's sha1 shows. Aliases (`sym + off`) compare by address.
 
 Exit code 0 if every checked function matched for at least one combination.
 --data on a file with no //@ functions (a staging file whose functions are all parked or
@@ -280,6 +285,7 @@ def compare(orig, comp, rels, base, gp):
     bad = sum(1 for r in rows if not r[2])
     # symbol addresses implied by the original
     syms = {}
+    refs = []  # (offset in the compiled function, symbol, address the original implies for it)
     jmap = {j: i for i, j in pairs}
     pend_hi = {}
     for off, t, name in rels:  # table order (HI16 then its LO16s), not offset order
@@ -292,15 +298,18 @@ def compare(orig, comp, rels, base, gp):
         if t == R_MIPS_26:
             addr = (((o & 0x3FFFFFF) << 2) | (pc & 0xF0000000)) - ((c & 0x3FFFFFF) << 2)
             syms.setdefault(name, set()).add(addr)
+            refs.append((off, name, addr & 0xFFFFFFFF))
         elif t == R_MIPS_GPREL16:
             addr = gp + sext16(o & 0xFFFF) - sext16(c & 0xFFFF)
             syms.setdefault(name, set()).add(addr)
+            refs.append((off, name, addr & 0xFFFFFFFF))
         elif t == R_MIPS_HI16:
             pend_hi[name] = (o & 0xFFFF, c & 0xFFFF)
         elif t == R_MIPS_LO16 and name in pend_hi:
             ho, hc = pend_hi[name]
             addr = ((ho << 16) + sext16(o & 0xFFFF)) - ((hc << 16) + sext16(c & 0xFFFF))
             syms.setdefault(name, set()).add(addr & 0xFFFFFFFF)
+            refs.append((off, name, addr & 0xFFFFFFFF))
     inconsistent = [n for n, a in syms.items() if len(a) > 1]
     if bad == 0 and len(orig) == len(comp):
         status = "MATCH*" if inconsistent else "MATCH"
@@ -310,7 +319,50 @@ def compare(orig, comp, rels, base, gp):
     good = sum(1 for r in rows if r[2])
     score = 100.0 * good / n if n else 100.0   # equal instructions / longer side: 0..100
     return dict(status=status, bad=bad, n_orig=len(orig), n_comp=len(comp), score=score,
-                rows=rows, syms=syms, inconsistent=inconsistent, rinfo=rinfo)
+                rows=rows, syms=syms, inconsistent=inconsistent, rinfo=rinfo, refs=refs)
+
+
+# ------------------------------------------------- label order (batch 235)
+# The comparison masks relocated fields, so two stores of one value to two labels (or two
+# calls, two loads) in swapped order still say MATCH; only the build's sha1 caught them
+# (batches 231, 233). Each reference of the compiled function implies the address the
+# original used there (above: original target - our addend); a symbol whose own address is
+# known (a splat label func_ / D_ / jtbl_XXXXXXXX, a name of config/symbol_addrs.txt, a tagged
+# function of the file) must sit exactly there. An alias (a label inside an object reached
+# as `sym + off`) compares by address, so it is silent. Report only: one `LABELS:` line.
+LABEL_ADDR = re.compile(r"^(?:func|D|jtbl)_([0-9A-Fa-f]{8})$")
+_ADDRS = None
+
+
+def named_addrs():
+    """name -> address of config/symbol_addrs.txt."""
+    global _ADDRS
+    if _ADDRS is None:
+        _ADDRS = {}
+        for line in open(os.path.join(ROOT, "config", "symbol_addrs.txt"), encoding="latin-1"):
+            m = re.match(r"\s*([A-Za-z_.$][\w.$]*)\s*=\s*(0x[0-9A-Fa-f]+)", line)
+            if m:
+                _ADDRS[m.group(1)] = int(m.group(2), 16)
+    return _ADDRS
+
+
+def label_line(res, funcaddr=None):
+    """None, or the LABELS line of a function whose references aim at other labels than the
+    original's (first differing pair, in the compiled function's order)."""
+    bad = []
+    for off, name, addr in sorted(res.get("refs", ())):
+        own = named_addrs().get(name)
+        if own is None:
+            m = LABEL_ADDR.match(name)
+            own = int(m.group(1), 16) if m else (funcaddr or {}).get(name)
+        if own is not None and own != addr:
+            bad.append((off, name, own, addr))
+    if not bad:
+        return None
+    off, name, own, addr = bad[0]
+    return ("LABELS: +%#x %s (%#x) where the original has %#x%s - the harness masks labels, the sha1 "
+            "will differ (store / load order to separate labels?)" % (
+                off, name, own, addr, (", and %d more" % (len(bad) - 1)) if len(bad) > 1 else ""))
 
 
 # ----------------------------------------------------------------- compile
@@ -673,6 +725,8 @@ def run_variants(a):
     sizes = function_sizes()
     img = Image(a.elf)
     orig0 = img.extent(addr, sizes.get(addr))
+    tagged = dict(parse_annotations(a.src))
+    tagged[name] = addr
     with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
         res = list(ex.map(lambda j: compile_one(ccid, flags, j[1], j[2], extra), jobs))
     wid = max(len(v) for v, _, _ in jobs)
@@ -700,6 +754,9 @@ def run_variants(a):
         r = compare(orig0, comp, rels, addr, a.gp)
         print("  %-*s %-6s %3d bad  comp %3d  %5.1f%%%s" % (wid, vname, r["status"], r["bad"], len(comp), r["score"],
               ("  inconsistent: " + ",".join(r["inconsistent"])) if r["inconsistent"] else ""))
+        lab = label_line(r, tagged) if r["status"].startswith("MATCH") else None
+        if lab:
+            print("    " + lab)
         print_warnings(None, unk, "    ")
         if (a.diff or a.short) and not (a.short and r["status"] == "MATCH"):
             print_diff("%s [%s]" % (name, vname), addr, orig0, comp, r, only_bad=a.short)
@@ -881,6 +938,9 @@ def main():
                 print("    %-*s %-6s %3d bad  orig %3d  comp %3d  %5.1f%%%s" % (
                     wid, n, res["status"], res["bad"], res["n_orig"], res["n_comp"], res["score"],
                     ("  inconsistent: " + ",".join(res["inconsistent"])) if res["inconsistent"] else ""))
+                lab = label_line(res, ann) if res["status"].startswith("MATCH") else None
+                if lab:
+                    print("      " + lab)
             if a.diff or a.short:
                 for item in line:
                     if not isinstance(item, str):

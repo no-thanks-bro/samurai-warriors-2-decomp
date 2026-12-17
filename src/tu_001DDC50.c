@@ -70,7 +70,6 @@ extern int D_0039C5A0;    /* gp-0x7950 */
    func_00244140 / 0x244E70; ObjAction.h: func_002BB9E0 / BB60; MotionManager.h: func_00179BE0;
    StgAmbient.h: func_002213B0 / 1860; StateBattle.h: func_001D9150 / 0x1DA950; types.h:
    D_0039C5C0 (batch 123); tu_00342260.h: func_00343530 / 3660 (batch 173) */
-void func_001020B0(void);                   /* tu_00100DE0_gs_dma (asm) */
 void func_001E11C0(TdcSide *s, TdcEv *e);   /* tu_001DEA00 (asm) */
 void func_001E1210(TdcSide *s);             /* tu_001DEA00 (asm) */
 void func_001E1290(TdcSide *s);             /* tu_001DEA00 (asm) */

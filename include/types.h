@@ -5,6 +5,7 @@
 #define TYPES_H
 
 #include "common.h"
+#include "tu_00100DE0.h"   /* the display / vsync / DMA functions (batch 235) */
 
 /* ---- types ---- */
 
@@ -699,7 +700,7 @@ void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manag
    No C file calls it directly. */
 u64 __fixunssfdi(f32 x);
 int func_001BF590(int, int, int);                   /* tu_001B5390: start a fade, returns 1 = was not busy (batch 191: was void) (StateInitialize.c, SceneChapterTitle.c) */
-void func_00101440(int);                            /* (StateDemo.c, SceneChapterTitle.c) */
+/* func_00101440: include/tu_00100DE0.h (included at the top) since batch 235 */
 int func_00103810(int);                             /* returns the old value; saved and restored (SceneChapterTitle.c, saveload.c) */
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
 ObjNode *func_00194990(int zone, int x, int y);     /* Stage.c: objects of a grid cell */
@@ -817,7 +818,7 @@ void func_00105490(u64 *p);                 /* GS packet (RelayCamera.c, ModelSu
 extern QVec D_00484300;                     /* .bss colour vector put into GS packets with vu0FTOI4Vector (Bullet.c, ModelSugo6.c) */
 void func_00107790(void *tim2, int vram, int cbp, int *pvram, int *pcbp); /* tu_00106E30: TIM2 upload (StgTexture.c, ModelSugo6.c) */
 u64 func_00107830(void *tim2, int vram, int cbp);                         /* tu_00106E30: texture handle (StgTexture.c, ModelSugo6.c) */
-int func_00102090(void);                    /* random number [I] (im_manager.c, ModelSugo6.c) */
+/* func_00102090 (the vsync counter, not a random number): include/tu_00100DE0.h since batch 235 */
 /* func_002A8900 / 8980 / 8A20 (SceneTitle): include/SceneTitle.h since batch 54 (int returns) */
 /* batch 60 (StateShop.c promoted; each moved from the other units' local copies) */
 void func_0030C0C0(void);                   /* owner asm (StateConfig.c, PartsSugo6.c, StateShop.c) */
@@ -872,7 +873,7 @@ extern int D_0039C890[];                    /* .bss word just before the mode bl
 struct Obj1E8;                              /* tu_001E2F60.c defines the record */
 extern struct Obj1E8 *D_0039C640;           /* .sbss (tu_001E2F60.c; StateBattle.c tests it for NULL) */
 void func_0015FFF0(int);                    /* tu_0015FFD0, asm (StateDemo.c, StateBattle.c) */
-void func_00102380(void (*cb)(void));       /* tu_00100DE0_gs_dma, asm (SecretsScene.c, effect.c, StateBattle.c) */
+/* func_00102380: include/tu_00100DE0.h since batch 235 */
 void func_001BF220(void);                   /* tu_001B5390, asm (saveload.c, StateBattle.c) */
 /* the two per-player cameras at 0x4C4130, 0x240 each (D_0039C4C0 points at one of them;
    MotionManager.h's D_004C4360 / D_004C45A0 are their flag bytes at +0x230) */
@@ -921,7 +922,7 @@ extern u64 D_004E3078[];    /* cmnparts.c's work block (CpTex.h[1]): a texture h
 u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp);   /* TIM2 upload (tu_00106E30, asm; cmnparts.c, ModelManager.c, MiniMap.c; batch 87) */
 void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
 /* batch 65 (SceneMugenSel.c promoted; each moved from the other units' local copies) */
-void func_001013D0(int a);                  /* tu_00100DE0_gs_dma, asm (SceneTitle.c, SceneMugenSel.c) */
+/* func_001013D0: include/tu_00100DE0.h since batch 235 */
 void func_001AD6D0(char *s, int a, int b);  /* tu_001AD1A0, C since batch 215 (PartsSugo6.c, StateConfig.c, SceneMugenSel.c) */
 void func_0030DBC0(int x, int y, int z, int w, int h, int alpha, int k);  /* window, tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */
 void func_0030E9A0(int x, int y, int z, int w, int h, int alpha, int k);  /* tu_0030D340, asm (ScenePreBattle.c, SceneMugenSel.c) */

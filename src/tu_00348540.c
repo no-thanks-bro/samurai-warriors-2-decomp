@@ -75,7 +75,6 @@ extern f32 D_004C42F4[];        /* .bss camera 0's eye.y (D_004C4130[0] + 0x1C4;
 
 /* ---- callees ---- */
 
-u32 func_00100FB0(void);        /* z buffer base pointer (MotionManager.c) */
 int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
 QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
 /* func_003433F0: tu_00342260.h (batch 179) */

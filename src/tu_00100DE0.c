@@ -20,6 +20,7 @@
                                 (0x50000 each), the double buffer D_0043F130 (0x330) - extern */
 
 #include "common.h"
+#include "tu_00100DE0.h"   /* this unit's functions other units call (batch 235) */
 
 /* ---- types: libgraph (Sony SDK names) ---- */
 
@@ -258,17 +259,7 @@ int func_00106D50(int psm, int w);                                        /* tu_
 void func_00118BC0(void *p, int n);                                       /* clear n bytes */
 
 void func_00100DE0(sceGsDBuffDc *db);
-void func_00100EA0(int *x, int *y);
-void func_00100F60(int *x, int *y);
-int func_00100F80(void);
-int func_00100F90(void);
-f32 func_00100FA0(void);
-u32 func_00100FB0(void);
 static void func_00100FC0(int mode);
-void func_001013D0(int mode);
-void func_00101440(int mode);
-void func_001014A0(int a);
-u8 *func_001014B0(int k);
 static void func_001014D0(u64 *p, int u, int h, u64 tex0, u64 alpha, u64 test, u64 tex1, u64 rgbaq, int y);
 static u64 func_00101670(int w, int h, int fbp);
 static void func_00101710(u64 *p, sceGsDrawEnv1 *env, int w, int h, int fbp);
@@ -279,19 +270,9 @@ static int func_00101BF0(int ch);
 static void func_00101C60(int flip, int intr);
 static void func_00101FF0(void);
 void func_00102040(u8 *buf, int size);
-int func_00102090(void);
-void func_001020A0(void);
-void func_001020B0(void);
 static int func_00102120(int cause);
 static void func_001021D0(void);
 static void func_00102260(void);
-void func_00102310(int id);
-int func_00102330(int ticks, void *cb, int *flag);
-void func_00102350(void);
-void func_00102380(void (*cb)(void));
-void func_00102390(void (*cb)(u32 t), u32 n);
-void func_001023A0(void (*cb)(u32 t), u32 n);
-void func_001023B0(void);
 
 #define T100_SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define T100_REG(T, a) (*(volatile T *)(a))

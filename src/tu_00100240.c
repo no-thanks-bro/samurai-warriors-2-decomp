@@ -89,10 +89,6 @@ void func_00106C10(void);
 void func_00106C40(f32 dt);
 void func_001A4AD0(void);
 
-void func_001014A0(int a);                      /* tu_00100DE0 */
-void func_001020B0(void);                       /* tu_00100DE0: wait for the vsync */
-void func_00102390(void (*cb)(u32 t), u32 n);   /* tu_00100DE0: called before the frame wait */
-void func_001023A0(void (*cb)(u32 t), u32 n);   /* tu_00100DE0: called at the DMA end */
 
 static void func_00100240(u32 t);
 static void func_00100260(void);

@@ -79,8 +79,6 @@ static void func_00190220(u8 *c, int dir, QVec *out, f32 *d);
 static void func_001905D0(int a0);
 
 /* tu_00100DE0_gs_dma: start / stop a timer that sets *flag (func_001905D0) [I] */
-int func_00102330(int ticks, int (*cb)(int, int, int, int *), int *flag);
-void func_00102310(int t);
 int func_00191540(int a, int b, int c, int *d);        /* tu_00191540.c: the timer callback */
 /* tu_00236970: the StageHdr fA0 bit array / fF0 bit index */
 void func_00238780(StageHdr *h, u32 bit);
