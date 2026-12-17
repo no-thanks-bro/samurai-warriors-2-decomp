@@ -129,7 +129,19 @@ Needs: 225, 226 and 228 ticked.
    stays the same (`tools/harness_all.py`, `tools/check_parked.sh`), else they stay
    local. Moving the prototypes into sugoroku.h: the same rule, only where all users
    already agree on the types.
-2. tu_0026A1B0's large functions that batch 226 left as "pairs": where its notes
+   **Decision (main session), batch 226:** the row tu_002691D0 (0x2691D0-0x26A1B0, 2
+   functions) is the head of this file (same per-player record and buffer part, same
+   callers): one C unit **tu_002691D0**, 0x2691D0-0x277F50, 25 functions, named after the
+   first row. Two builds: the join alone first (all asm placeholders, sha1 OK, same
+   progress number), then the staging functions and the static linkage of its "Promotion
+   list". Fall back to the row 0x26A1B0-0x277F50 as a unit of its own (tu_0026A1B0) if it
+   does not build. The end at 0x277F50 holds. No `.rodata` from C. Correct the two wrong
+   prototypes with the definitions' types: func_00270420 `(int k)` in tu_001A1EB0.c,
+   func_0026B6D0's parameter (the player k) in tu_001FEBA0.c - every unit must stay MATCH.
+   Copy batch 226's idioms 4-7 into guide section 6 (one line each). Promote this unit
+   first, then the six small ones.
+2. tu_002691D0's (old name tu_0026A1B0) large functions that batch 226 left as "pairs"
+   (its notes, "The pairs" and "What remains"; first func_00277330 0x6D0): where its notes
    say a pair differs in few lines, write the smaller one as a template
    (`tools/gen_variants.py`, `//%%perm` parts) and stamp the other — smallest pair
    first, cap 6 runs per function.
