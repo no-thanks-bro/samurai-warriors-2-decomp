@@ -102,6 +102,14 @@ tu_00208B40, tu_00208D40, tu_00208EC0, tu_00209B20) stay units of their own: no 
 evidence for a join. Tables stay extern. The new idioms of `docs/notes/batch236.md` go
 into guide §6.
 
+**Decision (main session), batch 234's rows:** the split is confirmed: three units,
+**tu_00100240** (0x100240–0x100840, mode loop), **tu_00100840** (0x100840–0x100DE0, CD read
+queue) and **tu_00100DE0** (0x100DE0–0x1023E0, the file map's `_gs_dma` row under its short
+name), with the corrected `config/file_map.csv` rows of `docs/notes/batch234.md` "Unit
+boundary". Fallback: the first two as one unit. Prototypes by step 2 and the notes' list;
+func_00102040 stays global; correct func_00102090's comment in `include/types.h` (vsync
+counter, not a random number). The notes' idioms go into guide §6.
+
 Notes → `docs/notes/batch235.md`.
 Commit: `tools/commit_batch.sh build 235 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
