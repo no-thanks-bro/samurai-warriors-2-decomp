@@ -251,7 +251,7 @@ per staging file.
 Commit: `tools/commit_batch.sh staging 246 "<what>" staging/<each file you wrote>.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
 
-### [ ] 248 | harness-only | two groups of small rows: 0x210220–0x211C00 and 0x190780–0x191540 (staging)
+### [x] 248 | harness-only | two groups of small rows: 0x210220–0x211C00 and 0x190780–0x191540 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
