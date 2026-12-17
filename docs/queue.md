@@ -222,7 +222,11 @@ Needs: 229 and 232 ticked. The last batch of a sitting of 8.
    if-arms have their own block-local pointers live across calls (study 232's idiom 1), and
    over those whose original recomputes `i * stride` where ours makes a pointer IV (rule
    (B) of guide section 6, batches 225 / 228): at most six functions in total, one run each.
-3. As budget allows: what items 225 / 227 / 229 left, then the untried giant of
+3. As budget allows, in this order: tu_001A1EB0 func_001A36D0 (80.0% since item 227's
+   prototype fix, one or two runs); the untried functions of sc_ctrl 0x182BE0 0x4B0,
+   0x188EC0 0x430 FPU, 0x183F40 0x810 and PartsSugo6 0x299BF0 0x470, 0x2922D0 0x4B0,
+   0x297CC0 0x510, 0x298590 0x690 (a twin search in `src/` first - it gave item 229 a
+   0xF30 function in 3 runs); then the untried giant of
    tu_0030BFF0 (0x31B3D0 0x1DA0, as a template, cap 5 runs) and the largest
    pools (`tools/untried.py`).
 
