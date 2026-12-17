@@ -31,7 +31,7 @@
 /* an enum boolean: a test stored in it is materialised before the branch */
 typedef enum { T277_FALSE, T277_TRUE } T277Bool;
 
-/* the life / musou block of a battle entry (+0x80; tu_0020ABD0.c's T20ALife,
+/* the life / musou block of a battle entry (+0x80; tu_0020A1F0.c's T20ALife,
    tu_0016B1C0.c's T16BE80) */
 typedef struct {
     s16 f0;             /* 0x80 troops max */
@@ -41,7 +41,7 @@ typedef struct {
     s16 f8;             /* 0x88 musou gauge */
 } T277Life;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020ABD0.c's T20AE) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020A1F0.c's T20AE) */
 typedef struct T277E {
     struct T277E *f00;  /* 0x00 */
     struct T277E *f04;  /* 0x04 */
@@ -158,11 +158,11 @@ extern const u32 D_0038C0A0[];
 
 void func_00152990(Chara *o);               /* tu_00151020.c */
 void func_001D36F0(Chara *c);               /* tu_001D34B0 (asm) */
-void func_0020D840(T277E *e, int k);        /* tu_0020ABD0 (asm, parked) */
-void func_0020D890(T277E *e);               /* tu_0020ABD0.c */
-void func_0020D930(T277E *e);               /* tu_0020ABD0.c */
-void func_0020D9B0(T277E *e, u32 m);        /* tu_0020ABD0.c */
-void func_0020D9E0(T277E *e, u32 m);        /* tu_0020ABD0.c */
+void func_0020D840(T277E *e, int k);        /* tu_0020A1F0 (asm, parked) */
+void func_0020D890(T277E *e);               /* tu_0020A1F0.c */
+void func_0020D930(T277E *e);               /* tu_0020A1F0.c */
+void func_0020D9B0(T277E *e, u32 m);        /* tu_0020A1F0.c */
+void func_0020D9E0(T277E *e, u32 m);        /* tu_0020A1F0.c */
 
 /* ---- prototypes ---- */
 

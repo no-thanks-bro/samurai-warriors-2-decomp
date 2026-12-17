@@ -49,7 +49,7 @@ int func_00278360(Chara *o, f32 x);     /* tu_00277F50 (asm) */
 
 /* ---- helpers ---- */
 
-/* the flags of o's attack record, 0 without one (tu_0020ABD0.c's t20a_atk28) */
+/* the flags of o's attack record, 0 without one (tu_0020A1F0.c's t20a_atk28) */
 static inline u32 t16b_atk28(Chara *o, u32 m) {
     Atk *a = o->m.f30->f14;
     return a ? a->f28 & m : 0;

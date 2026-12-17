@@ -3,10 +3,10 @@
    (the next row tu_00241190 stays a row of its own).
 
    The officers' fight routine of character kind 1 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T240E = tu_002413E0.c's T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 calls func_002410F0 for kind 1, which switches on the
+   types.h Obj4F5940; here the view T240E = tu_002413E0.c's T241E, tu_0020A1F0.c's T20AE):
+   tu_0020A1F0's func_0020C430 calls func_002410F0 for kind 1, which switches on the
    distance class e->f7C (0..3) as the kinds of tu_002413E0 do. Its helpers are shared with
-   other files: func_00240D20 (tu_002B75C0), func_00240DC0 (tu_0020ABD0's func_0020EC00,
+   other files: func_00240D20 (tu_002B75C0), func_00240DC0 (tu_0020A1F0's func_0020EC00,
    tu_002B75C0), func_00240E20 (the reach test; tu_002B75C0, tu_002F75C0).
 
    No data of its own; everything is game state owned elsewhere. */
@@ -55,7 +55,7 @@ typedef struct {
 
 u8 *func_001F96F0(T240E *e);                        /* tu_001F6F20.c (T1F6E *) */
 int func_001FC170(QVec *a, QVec *b);                /* StgTexture.c (asm) */
-void func_0020D930(T240E *e);                       /* tu_0020ABD0.c (T20AE *) */
+void func_0020D930(T240E *e);                       /* tu_0020A1F0.c (T20AE *) */
 void func_0020D9B0(T240E *e, u32 m);
 void func_0020D9E0(T240E *e, u32 m);
 void func_0020EC00(T240E *e);

@@ -6526,6 +6526,23 @@ batch 235, docs/notes/batch234.md)**
   (a giftag stored sp-relative instead of through the packet pointer) went with
   `opt_dead_assignments off` around it, found by one `tools/pragma_variants.py --set all` run.
 
+**The stage draw rows and the timed reactions (batch 236, harness; copied in batch 235,
+docs/notes/batch236.md)**
+- *An unaligned u64 store (`sdr` / `sdl` at +4)*: a struct with a u64 at offset 4 under
+  `#pragma pack(4)` (tu_00208EC0's 0x2090C0 / 0x2093D0; a load from an aligned u64 table stays `ld`).
+- *An LCG draw whose stored seed stays in a register for the next draw* (no reload of SPR 0x15C,
+  the store in a branch delay slot): the draw as one comma expression, `(SPR = SPR * K + C, (SPR
+  >> 16) & 0xFFFF)` (tu_0020A1F0.c's `T20A_RAND`), not an inline that stores and returns
+  (func_0020A5E0).
+- *A branchy 0 / 1 that must stay branches* (`beqz; b; li 0 / li 1`, not `sltu` / `xori`): an
+  **enum-typed local set in an if / else**, `T20ABool p; if (e->fB8 & 0x20) { p = T20A_FALSE; }
+  else { p = T20A_TRUE; } t = T20A_E(p);` - no pragma (batch 240's lead, func_0020CFF0's form;
+  it matched func_0020A1F0, parked at 93.2% under `#pragma opt_rebuildconditionals off`, in
+  batch 235's first run). An `int` local, `?:` or an inline's return give `sltu` / `xori`.
+- *`(u32)u8 >> 1` gives `srl`* where the u8 alone (promoted to int) gives `sra`.
+- *An SPR read that must stay before a gp load of a global pointer*: read it through a volatile
+  pointer, `*(volatile int *)0x70000888` (func_00208F90).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

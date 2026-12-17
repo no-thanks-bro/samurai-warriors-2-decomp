@@ -64,3 +64,56 @@ line. On the staging files (the nine of 234 / 236): no LABEL line.
   had `void`), func_00100A90 / B60 / C30 / CD0 `void *` (file.c had `void`). Not in a header:
   func_00100DE0 (only the asm func_00117340 calls it) and func_00102040 (no other caller).
 - Idioms of batch 234 copied into guide §6 ("The engine's front ...").
+
+## Part 2: batch 236's units (tu_00208760, tu_00208B40, tu_00208D40, tu_00208EC0, tu_00209B20, tu_0020A1F0)
+
+- The main session's decision: tu_0020A1F0 is the head of tu_0020ABD0.c - one unit
+  **tu_0020A1F0** (0x20A1F0-0x210220, `.rodata` 0x37BC30-0x37BCF0 as before); the other five
+  rows are units of their own. All direct, **sha1 OK at the first build**.
+- `config/units.csv`: five rows after tu_002081B0 (`tu_00208760,c,0x208760-0x208B40,,,` ..
+  `tu_00209B20,c,0x209B20-0x20A1F0,,,`, no data ranges: D_0037BBE0 / D_0037BC00 / D_0037BC18 /
+  the `.data` template D_00369150 stay extern), and `tu_0020ABD0,...` became
+  `tu_0020A1F0,c,0x20A1F0-0x210220,0x37BC30-0x37BCF0,,`. `config/file_map.csv`: the two `.text`
+  rows joined into one tu_0020A1F0 row, the `.data` / `.rodata` rows of tu_0020ABD0 renamed;
+  `config/functions.csv`: tu_name of the 57 functions = tu_0020A1F0.
+- The five: `tools/promote.py` (6 / 2 / 2 / 7 / 5 tagged, nothing parked).
+- The join (a script, as in batch 107): the old src/tu_0020ABD0.c with its INCLUDE_ASM and
+  nonmatching paths renamed; T20AE got the staging file's `f6C` / `f74` (ints at 0x6C / 0x74,
+  from pads), T20ALife `f6` / `f8` (s16 at 0x86 / 0x88); the staging names mapped onto the
+  unit's (T20A1E -> T20AE, T20A1Life -> T20ALife, T20A1Bool -> T20ABool, t20a1_stop / state /
+  rand16 -> t20a_*; the identical helpers kept once; the macros as T20A_RAND / T20A_RAND16);
+  `#include "tu_00258A10.h"` for func_0025C3B0 (the staging file's local copy dropped); local
+  prototypes func_00241AA0 / func_002561A0 / func_00278BB0 and the nine new functions; the 9
+  functions inserted before func_0020ABD0. Function order = configure's fresh skeleton (66).
+  One fix: func_0020D890 had no prototype in the old file (it is defined below its new
+  caller func_0020A880) - added.
+- `nonmatching/tu_0020ABD0/` -> `nonmatching/tu_0020A1F0/` (four parked files, their re-run lines
+  renamed; scores unchanged: 78.3 / 88.2 / 97.1 / 85.9%). Comments in 12 other C files and
+  types.h that named tu_0020ABD0(.c) now name tu_0020A1F0.
+- **func_0020A1F0 MATCH** (batch 236 parked it at 93.2%): batch 240's lead, the player index as an
+  enum-typed local set in an if / else, `T20ABool p; if (e->fB8 & 0x20) { p = T20A_FALSE; } else
+  { p = T20A_TRUE; } t = T20A_E(p);`, **without** `#pragma opt_rebuildconditionals off`. One
+  `--variants` run of 48 (pragma on / off x declarations x index form x the LCG as the inline or
+  the comma expression): only the enum local without the pragma matched (both LCG forms); with
+  the pragma every form stays 93.2%, an `int` local or the `?:` 90.7%. Its parked file deleted.
+- static_scan / make_static: func_002087E0 (only the three wrappers call it), func_00208EC0
+  (only func_00209910), and in tu_0020A1F0 the eight functions only func_0020AA80 calls
+  (func_0020A1F0 .. func_0020A980) are static now; every unit and the four parked scores
+  unchanged. func_0020AA80 stays global (tu_00339C10 / tu_0033A180 / tu_0033A640 call it).
+- `harness_all` 146/146 clean, no LABEL line; `check_parked` 211 files, every score as before
+  (the joined unit's four under their new path).
+- Idioms of batch 236 copied into guide §6 ("The stage draw rows and the timed reactions ..."),
+  with the enum-local form in place of "only the pragma keeps the branches".
+- Not done (step 2 for these rows, optional in the notes): tu_00196E60.c's `void
+  func_00208B50(u32 a, u32 b)` against the definition's `(u8 *ids, T208BFile *f)`, effect.c /
+  tu_00204B00.c's `func_00208F90(void *p)` against `(QVec *v)`, Stage.c's `int` views of
+  func_002090C0 - no shared header yet (no compile conflict; the same code).
+
+| unit | functions | C | parked |
+|---|---|---|---|
+| tu_00208760 | 6 | 6 | 0 |
+| tu_00208B40 | 2 | 2 | 0 |
+| tu_00208D40 | 2 | 2 | 0 |
+| tu_00208EC0 | 7 | 7 | 0 |
+| tu_00209B20 | 5 | 5 | 0 |
+| tu_0020A1F0 (joined) | 66 | 62 | 4 (the old tu_0020ABD0 ones) |

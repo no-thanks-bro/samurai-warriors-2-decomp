@@ -1669,7 +1669,7 @@ static int func_00186880(u8 x) {
 }
 #pragma pop
 
-/* a battle entry D_004E5BE0.e[k] seen from sc_ctrl.c (tu_0020ABD0.c's T20AE; batch 221) */
+/* a battle entry D_004E5BE0.e[k] seen from sc_ctrl.c (tu_0020A1F0.c's T20AE; batch 221) */
 typedef struct ScBe {
     u8 pad00[4];
     struct ScBe *f04;          /* 0x04 next */
@@ -1686,7 +1686,7 @@ typedef struct ScBe {
 void func_00181A00(ScBe *e);    /* tu_00181A00 (asm) */
 void func_001F9EC0(Unit88 *u);                          /* tu_001F6F20.c */
 void func_001F9FC0(Unit88 *u);
-void func_0020FB70(ScBe *e, ScPt8 *p);                 /* tu_0020ABD0.c */
+void func_0020FB70(ScBe *e, ScPt8 *p);                 /* tu_0020A1F0.c */
 void func_0020FE90(ScBe *e, QVec *p, int k, f32 dir);
 void func_001659F0(Chara *o, QVec *p);                  /* tu_001652F0.c */
 

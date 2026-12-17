@@ -122,7 +122,7 @@ void func_001FC430(u64 *tex);       /* StgTexture.c */
 
 /* ---- this unit's functions ---- */
 
-void func_00208EC0(QVec *v, int flag);
+static void func_00208EC0(QVec *v, int flag);
 void func_00208F90(QVec *v);
 void func_00209000(void);
 int func_002090C0(int k, int r);
@@ -148,7 +148,7 @@ static inline void t208e_dmb(u32 w0, u32 w1)
 
 /* the far pass's fog vector: fixed for flag, else from ambience slot 7's alpha */
 //@ func_00208EC0 0x208ec0
-void func_00208EC0(QVec *v, int flag)
+static void func_00208EC0(QVec *v, int flag)
 {
     u8 *col;
     f32 t;

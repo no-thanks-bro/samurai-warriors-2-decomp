@@ -1,6 +1,10 @@
-/* tu_0020ABD0: 0x20ABD0-0x210220 (57 functions). func_0020D890 / func_0020D930 since batch 10;
+/* tu_0020A1F0: 0x20A1F0-0x210220 (66 functions) - the file map's rows tu_0020A1F0 (0x20A1F0-0x20ABD0,
+   9 functions, written in staging by batch 236; the timed reactions picked by func_0020AA80) and
+   tu_0020ABD0 (0x20ABD0-0x210220) joined in batch 235: they call each other both ways and share
+   the entry type and helpers (docs/notes/batch236.md "Unit boundary"). Of the old tu_0020ABD0.c:
+   func_0020D890 / func_0020D930 since batch 10;
    group A (the 44 functions under 0x260) written in staging by batch 126 and merged in batch
-   125: 40 as C, 4 parked in nonmatching/tu_0020ABD0/; of group B (0x260 and up) batch 125
+   125: 40 as C, 4 parked in nonmatching/tu_0020A1F0/; of group B (0x260 and up) batch 125
    wrote 0x20B440 / 0x20B8A0 / 0x20BF40 / 0x20CFF0 / 0x20D2C0 / 0x20FBB0 / 0x20FE90, batch 135
    0x20AC50 / 0x20BBB0 / 0x20F2E0; 0x20E140 is still asm (docs/notes/batch126.md, batch125.md,
    batch135.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
@@ -20,6 +24,7 @@
 #include "tu_0018C480.h"    /* func_0018C8C0 */
 #include "vu0.h"            /* vu0SubVector / vu0CopyVector / vu0Distance2 / vu0Distance2XZ / vu0InnerProduct / vu0Normalize / vu0OuterProduct */
 #include "tu_002E9440.h"    /* func_002EAB30 / B0E0 (batch 155) */
+#include "tu_00258A10.h"    /* func_0025C3B0 */
 
 /* ---- types ---- */
 
@@ -74,6 +79,8 @@ typedef struct {
     s16 f0;             /* 0x80 maximum */
     s16 f2;             /* 0x82 current */
     s16 f4;             /* 0x84 (func_0020D2C0 counts it down to f2) */
+    s16 f6;             /* 0x86 */
+    s16 f8;             /* 0x88 */
 } T20ALife;
 
 /* the block at +0x98 (func_0020C350: timed flags) */
@@ -100,7 +107,9 @@ typedef struct T20AE {
     T20AXZ f38;         /* 0x38 */
     u8 pad40[0x68 - 0x40];
     T20ARec *f68;       /* 0x68 */
-    u8 pad6C[0x78 - 0x6C];
+    int f6C;            /* 0x6C */
+    u8 pad70[4];
+    int f74;            /* 0x74 */
     u16 f78;            /* 0x78 timer */
     u8 pad7A;
     u8 f7B;             /* 0x7B kind */
@@ -109,7 +118,7 @@ typedef struct T20AE {
     u8 pad7E;
     u8 f7F;             /* 0x7F */
     T20ALife f80;       /* 0x80 */
-    u8 pad86[0x98 - 0x86];
+    u8 pad8A[0x98 - 0x8A];
     T20A98 f98;         /* 0x98 */
     u8 padAC[0xB8 - 0xAC];
     u32 fB8;            /* 0xB8 mode flags */
@@ -164,8 +173,10 @@ int func_001F9CC0(u8 *c, u8 k);             /* tu_001F6F20.c */
 void func_001F9970(u8 *c, UnitCell *out);   /* tu_001F6F20.c */
 T20AXZ *func_001F97C0(int a, int b);        /* tu_001F6F20.c (T1F6XZ *) */
 int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns func_001FBB50's result) */
-void func_0020AA80(T20AE *e);               /* tu_0020A1F0 */
 void func_00210220(T20AE *e);               /* tu_00210220 */
+void func_00241AA0(T20AE *e);               /* tu_002413E0.c (T241E *) */
+void func_002561A0(int k, Chara *c);        /* ItemModel.c */
+int func_00278BB0(T20AE *e);                /* tu_00277F50 (asm) */
 void func_00240DC0(T20AE *e);
 void func_00242560(T20AE *e, int k);
 void func_002410F0(T20AE *e);
@@ -220,6 +231,15 @@ void func_00353EC0(T20AE *e);
 
 /* ---- this unit ---- */
 
+static void func_0020A1F0(T20AE *e);
+static void func_0020A3D0(T20AE *e);
+static void func_0020A500(T20AE *e);
+static void func_0020A560(T20AE *e);
+static void func_0020A5E0(T20AE *e);
+static void func_0020A880(T20AE *e);
+static void func_0020A8F0(T20AE *e);
+static void func_0020A980(T20AE *e);
+void func_0020AA80(T20AE *e);
 static void func_0020AC50(T20AE *e);
 static int func_0020B440(T20AE *e);
 int func_0020B750(T20AE *e);   /* asm (batch 169: was called without a prototype) */
@@ -227,6 +247,7 @@ static int func_0020B8A0(T20AE *e);
 static void func_0020BBB0(T20AE *e);
 static void func_0020BF40(T20AE *e);
 static void func_0020CFF0(T20AE *e);
+void func_0020D890(T20AE *e);
 void func_0020D930(T20AE *e);
 void func_0020D970(T20AE *e, QVec *d, int k);
 void func_0020D990(T20AE *e, QVec *d);
@@ -266,6 +287,11 @@ static inline u32 t20a_rand16(void) {
     SPR(u32, 0x15C) = x;
     return x >> 16;
 }
+
+/* the same LCG as one expression: the seed stored, then read back (the stored value stays in a
+   register for the next draw and the store moves into the branch's delay slot; func_0020A5E0) */
+#define T20A_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
+#define T20A_RAND16() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039, SPR(u32, 0x15C) >> 16)
 
 /* stop the character: clear its move flags, copy the zero vector of the scratchpad */
 static inline void t20a_stop(Chara *c) {
@@ -376,6 +402,249 @@ static inline f32 t20a_wrap(f32 x) {
 }
 
 /* ---- functions ---- */
+
+/* 0x40000: use an item on the player's character (8 / 9 / 10 / 12 at random, 0 when its life
+   is under a quarter of the maximum, at most 50) */
+/* the life test (the unit's materialised boolean, MIN as a ?:); the player index is an
+   enum-typed local set in an if / else (batch 235: the branches stay without
+   `#pragma opt_rebuildconditionals off`, the form of func_0020CFF0) */
+static inline T20ABool t20a_lowe(T20AE *t) {
+    T20ALife *l = &t->f80;
+    return l->f2 < MIN(l->f0 / 4, 50);
+}
+
+//@ func_0020A1F0 0x20a1f0
+static void func_0020A1F0(T20AE *e)
+{
+    T20AE *t;
+    T20ABool p;
+    int k;
+    if (e->f78 > 0) {
+        return;
+    }
+    if (e->fB8 & 0x20) {
+        p = T20A_FALSE;
+    } else {
+        p = T20A_TRUE;
+    }
+    t = T20A_E(p);
+    if (t->fB8 & 2) {
+        e->fBC &= ~0x40000;
+        t20a_stop(e->f14);
+        t20a_state(e, 0);
+        return;
+    }
+    if (t20a_lowe(t)) {
+        k = 0;
+    } else {
+        switch (t20a_rand16() & 3) {
+        case 0:
+            k = 8;
+            break;
+        case 1:
+            k = 9;
+            break;
+        case 2:
+            k = 10;
+            break;
+        case 3:
+            k = 12;
+            break;
+        default:
+            return;
+        }
+    }
+    func_002561A0(k, t->f14);
+    e->fBC &= ~0x40000;
+    t20a_stop(e->f14);
+    t20a_state(e, 0);
+}
+
+/* 0x20000 */
+//@ func_0020A3D0 0x20a3d0
+static void func_0020A3D0(T20AE *e)
+{
+    Chara *c = e->f14;
+    T20ALife *l;
+    int k;
+    if (c->m.f30->f18 & 0x800) {
+        e->fBC &= ~0x20000;
+        func_0025C3B0(0xB, c);
+        t20a_stop(c);
+        t20a_state(e, 0);
+        return;
+    }
+    l = &e->f80;
+    if (e->f78 > 0 && (T20ABool)(l->f6 > l->f8)) {
+        return;
+    }
+    e->fBC &= ~0x20000;
+    func_0025C3B0(0xB, c);
+    t20a_stop(c);
+    func_002561A0((t20a_rand16() & 1) == 0 ? 8 : 9, c);
+}
+
+/* 0x10000: wait */
+//@ func_0020A500 0x20a500
+static void func_0020A500(T20AE *e)
+{
+    if (e->f78 > 0) {
+        func_0020D930(e);
+        return;
+    }
+    e->fBC &= ~0x10000;
+    t20a_stop(e->f14);
+}
+
+/* 0x4000 */
+//@ func_0020A560 0x20a560
+static void func_0020A560(T20AE *e)
+{
+    Chara *c = e->f14;
+    if (e->f78 != 0 && func_00278BB0(e)) {
+        return;
+    }
+    e->fBC &= ~0x4000;
+    e->f6C = 0;
+    e->f74 = -1;
+    t20a_stop(c);
+}
+
+/* 0x200: step aside from the target (back, to the side or the other side at random by the
+   distance class) */
+
+//@ func_0020A5E0 0x20a5e0
+static void func_0020A5E0(T20AE *e)
+{
+    QVec d;
+    f32 r;
+    int q;
+    int p;
+    if (e->f78 > 0) {
+        r = vu0DistanceXZ(&e->f08->f14->f40, &e->f14->f40);
+        vu0SubVector(&d, &e->f08->f14->f40, &e->f14->f40);
+        d.y = 0.0f;
+        if (!(e->fBC & 0x3C00)) {
+            if (e->f7C == 0) {
+                p = 1;
+                q = 90;
+            } else if (e->f7C == 1) {
+                p = 25;
+                q = 20;
+            } else if (e->f7C == 2) {
+                p = 20;
+                q = 10;
+            } else {
+                p = 10;
+                q = 1;
+            }
+            if (T20A_RAND() % 100 < p) {
+                e->fBC |= 0x400;
+            } else if (T20A_RAND() % 100 < q) {
+                e->fBC |= 0x800;
+            } else {
+                e->fBC |= (T20A_RAND16() & 1) ? 0x1000 : 0x2000;
+            }
+        }
+        if (e->fBC & 0x800) {
+            vu0ScaleVector(&d, &d, -1.0f);
+        } else if (e->fBC & 0x1000) {
+            vu0OuterProduct(&d, &d, &SPR(QVec, 0x10));
+        } else if (e->fBC & 0x2000) {
+            vu0OuterProduct(&d, &d, &SPR(QVec, 0x10));
+            vu0ScaleVector(&d, &d, -1.0f);
+        }
+        func_0020D990(e, &d);
+        return;
+    }
+    e->fBC &= ~0x3E00;
+    t20a_stop(e->f14);
+}
+
+/* 0x100 */
+//@ func_0020A880 0x20a880
+static void func_0020A880(T20AE *e)
+{
+    func_0020D890(e);
+    if (!e->f14->b19C_1) {
+        e->fBC &= ~0x100;
+        t20a_stop(e->f14);
+    }
+}
+
+/* 0x80 */
+//@ func_0020A8F0 0x20a8f0
+static void func_0020A8F0(T20AE *e)
+{
+    if (e->f78 > 0) {
+        return;
+    }
+    if (e->f14->m.f30->f18 & 0x400000) {
+        e->fBC &= ~0x80;
+        e->f80.f8 = e->f80.f6;
+        func_0020D840(e, 0x20004);
+        e->fBC |= 0x100;
+    } else {
+        e->fBC &= ~0x80;
+    }
+}
+
+/* 0x40 */
+//@ func_0020A980 0x20a980
+static void func_0020A980(T20AE *e)
+{
+    Chara *c = e->f14;
+    T20ALife *l;
+    if (c->m.f30->f18 & 0x800) {
+        e->fBC &= ~0x40;
+        func_0025C3B0(0xB, c);
+        t20a_stop(c);
+        t20a_state(e, 0);
+        return;
+    }
+    l = &e->f80;
+    if (e->f78 > 0 && (T20ABool)(l->f6 > l->f8)) {
+        return;
+    }
+    e->fBC &= ~0x40;
+    func_0025C3B0(0xB, c);
+    t20a_stop(c);
+    e->fBC |= 0x80;
+    e->f78 = 1;
+}
+
+/* the entry's reaction: one by its reaction bits, else func_0020EC00 when its character runs no
+   attack */
+//@ func_0020AA80 0x20aa80
+void func_0020AA80(T20AE *e)
+{
+    u32 m = e->fBC;
+    if (m & 0x7FFC0) {
+        if (m & 0x200) {
+            func_0020A5E0(e);
+        } else if (m & 0x4000) {
+            func_0020A560(e);
+        } else if (m & 0x10000) {
+            func_0020A500(e);
+        } else if (m & 0x40) {
+            func_0020A980(e);
+        } else if (m & 0x80) {
+            func_0020A8F0(e);
+        } else if (m & 0x100) {
+            func_0020A880(e);
+        } else if (m & 0x8000) {
+            func_00241AA0(e);
+        } else if (m & 0x20000) {
+            func_0020A3D0(e);
+        } else if (m & 0x40000) {
+            func_0020A1F0(e);
+        }
+        return;
+    }
+    if (e->f14->m.f30->f14 == NULL) {
+        func_0020EC00(e);
+    }
+}
 
 //@ func_0020ABD0 0x20abd0
 static void func_0020ABD0(T20AE *e) {
@@ -629,8 +898,8 @@ static int func_0020B440(T20AE *e) {
     return 1;
 }
 
-/* func_0020B750: NON-MATCHING (78.3% (rand block scheduling: D_004E18C5 load order)), best attempt in nonmatching/tu_0020ABD0/func_0020B750.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020B750);
+/* func_0020B750: NON-MATCHING (78.3% (rand block scheduling: D_004E18C5 load order)), best attempt in nonmatching/tu_0020A1F0/func_0020B750.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020B750);
 
 //@ func_0020B8A0 0x20b8a0
 static int func_0020B8A0(T20AE *e) {
@@ -1356,8 +1625,8 @@ void func_0020D600(void) {
     func_00102310(h);
 }
 
-/* func_0020D840: NON-MATCHING (88.2% (one instruction scheduled early: &d)), best attempt in nonmatching/tu_0020ABD0/func_0020D840.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020D840);
+/* func_0020D840: NON-MATCHING (88.2% (one instruction scheduled early: &d)), best attempt in nonmatching/tu_0020A1F0/func_0020D840.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020D840);
 
 //@ func_0020D890 0x20d890
 void func_0020D890(T20AE *e) {
@@ -1594,7 +1863,7 @@ static int func_0020E100(T20AE *e) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020E140);
+INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020E140);
 
 //@ func_0020EC00 0x20ec00
 void func_0020EC00(T20AE *e) {
@@ -1857,8 +2126,8 @@ int func_0020F2E0(T20AE *e) {
     return 0;
 }
 
-/* func_0020F690: NON-MATCHING (94.2% (scheduling: f14 / pos and the best pointer split)), best attempt in nonmatching/tu_0020ABD0/func_0020F690.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_0020F690);
+/* func_0020F690: NON-MATCHING (94.2% (scheduling: f14 / pos and the best pointer split)), best attempt in nonmatching/tu_0020A1F0/func_0020F690.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020F690);
 
 //@ func_0020F8C0 0x20f8c0
 static int func_0020F8C0(T20AE *e) {
@@ -2080,5 +2349,5 @@ void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir) {
     }
 }
 
-/* func_00210120: NON-MATCHING (85.9% (rot vs c kept across the call)), best attempt in nonmatching/tu_0020ABD0/func_00210120.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0020ABD0", func_00210120);
+/* func_00210120: NON-MATCHING (85.9% (rot vs c kept across the call)), best attempt in nonmatching/tu_0020A1F0/func_00210120.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_00210120);

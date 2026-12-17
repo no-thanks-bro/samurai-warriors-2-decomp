@@ -4,7 +4,7 @@
 
    The officers' fight routine of character kind 7 (the battle entries of D_004E5BE0.e[],
    types.h Obj4F5940; here the view T2411E = tu_002413E0.c's T241E, tu_00240CE0.c's T240E):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_00241300, which switches on the
+   tu_0020A1F0's func_0020C430 calls the dispatcher func_00241300, which switches on the
    distance class e->f7C (0..3) as the other kind files do. A thin routine over the helpers
    of the rows 0x2B6E30-0x2B9xxx (func_002B82D0 / 8410 / 8450 / 8730) and tu_002413E0's.
 
@@ -45,16 +45,16 @@ typedef struct T2411E {
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T2411E *e);                       /* tu_001F6F20.c (T1F6E *) */
-void func_0020EC00(T2411E *e);                      /* tu_0020ABD0.c (T20AE *) */
+void func_0020EC00(T2411E *e);                      /* tu_0020A1F0.c (T20AE *) */
 int func_00242860(T2411E *e, f32 *out);             /* tu_002413E0.c (T241E *) */
 int func_00242E20(T2411E *e);
 void func_00243600(T2411E *e, int b);
 int func_002436B0(T2411E *e);
 void func_002B82D0(T2411E *e);                      /* tu_002B8110 (asm) */
 void func_002B8410(T2411E *e);
-void func_002B8450(T2411E *e, int k);               /* tu_0020ABD0.c has (T20AE *, int) */
+void func_002B8450(T2411E *e, int k);               /* tu_0020A1F0.c has (T20AE *, int) */
 void func_002B8730(T2411E *e);                      /* tu_002B85C0 (asm) */
-void func_0033B430(T2411E *e, int k);               /* tu_0033AAC0 (asm); tu_0020ABD0.c has (T20AE *, int) */
+void func_0033B430(T2411E *e, int k);               /* tu_0033AAC0 (asm); tu_0020A1F0.c has (T20AE *, int) */
 
 /* ---- this unit ---- */
 

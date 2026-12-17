@@ -2,7 +2,7 @@
    since batch 157 (the C was drafted in batch 158, docs/notes/batch158.md "What remains").
 
    The officers' fight routine of character kind 4 (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T243DE = tu_002413E0.c's T241E): tu_0020ABD0's
+   types.h Obj4F5940; here the view T243DE = tu_002413E0.c's T241E): tu_0020A1F0's
    func_0020C430 calls the dispatcher func_00243F20, which switches on the distance class
    e->f7C (0..3) as the other kind files do. The twin of tu_00241190 (kind 7) with the
    helpers of the row tu_002B8AF0 (func_002B8BA0 / 8C40 / 8DF0) and no stage test.
@@ -44,13 +44,13 @@ typedef struct T243DE {
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T243DE *e);                       /* tu_001F6F20.c (T1F6E *) */
-void func_0020EC00(T243DE *e);                      /* tu_0020ABD0.c (T20AE *) */
+void func_0020EC00(T243DE *e);                      /* tu_0020A1F0.c (T20AE *) */
 int func_00242860(T243DE *e, f32 *out);             /* tu_002413E0.c (T241E *) */
 int func_00242E20(T243DE *e);
 void func_00243600(T243DE *e, int b);
 int func_002436B0(T243DE *e);
 void func_002B8BA0(T243DE *e);                      /* tu_002B8AF0 (asm) */
-void func_002B8C40(T243DE *e, int k);               /* tu_0020ABD0.c has (T20AE *, int) */
+void func_002B8C40(T243DE *e, int k);               /* tu_0020A1F0.c has (T20AE *, int) */
 void func_002B8DF0(T243DE *e);
 
 /* ---- this unit ---- */

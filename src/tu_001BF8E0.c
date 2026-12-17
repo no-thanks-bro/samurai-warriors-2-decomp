@@ -142,7 +142,7 @@ typedef struct {
     f32 f14;            /* 0x94 (1..24) */
 } T1BFLife;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020ABD0.c's T20AE) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020A1F0.c's T20AE) */
 /* the block at an entry's +0x38 (func_001C0930 sets f20 through a pointer to it) */
 typedef struct {
     u8 pad00[0xA];
@@ -243,7 +243,7 @@ extern u32 D_004FC48C[];
 extern int D_004FC4B4[];        /* .bss: = T1BF_SIDE->t, frames to the next new unit, per side */
 extern f32 D_004FC4EC[];        /* .bss: the unit size factor (func_001C3DB0) */
 extern int D_004FC4F0[];        /* .bss */
-extern T1BFE D_004F5940[];      /* = D_004E5BE0.e (a second symbol; ItemModel.c, tu_0020ABD0.c) */
+extern T1BFE D_004F5940[];      /* = D_004E5BE0.e (a second symbol; ItemModel.c, tu_0020A1F0.c) */
 extern Rec6C D_004F2A00[];      /* = D_004E5BE0.grp (a second symbol) */
 extern int D_004FC4C0[];        /* .bss: the most units a side had (tu_001F5F00.c) */
 extern int D_004FC4CC[];        /* .bss: units per side (tu_001F2180.c) */
@@ -289,7 +289,7 @@ void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u3
 int func_001F80E0(int a);                               /* tu_001F6F20.c */
 u8 func_001F97F0(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */
 u8 func_001F9850(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */
-void func_0020FE90(T1BFE *e, QVec *p, int k, f32 dir);  /* tu_0020ABD0.c (T20AE *) */
+void func_0020FE90(T1BFE *e, QVec *p, int k, f32 dir);  /* tu_0020A1F0.c (T20AE *) */
 void func_0025C870(Chara *c, u8 k);
 void func_0019E2E0(int a);
 int func_00182B70(void);                                /* sc_ctrl.c */
@@ -314,8 +314,8 @@ void func_001F89F0(T1BFE *e, UnitCell *out);            /* tu_001F6F20.c */
 void func_001F9230(u8 k, f32 *out);                    /* tu_001F6F20.c */
 int func_001F8FD0(T1BFE *e);                            /* tu_001F6F20.c */
 void func_001F9FC0(T1BFU *u);                           /* tu_001F6F20.c */
-void func_0020D600(void);                               /* tu_0020ABD0.c */
-void func_0020FB30(T1BFE *e, QVec *p);                  /* tu_0020ABD0.c */
+void func_0020D600(void);                               /* tu_0020A1F0.c */
+void func_0020FB30(T1BFE *e, QVec *p);                  /* tu_0020A1F0.c */
 u8 *func_0021E060(u8 *c);                               /* tu_0021DBE0 */
 u8 *func_001DD9B0(u8 *src);                             /* the load chain (tu_001DB650) */
 u8 *func_00180FF0(u8 *src);
@@ -330,7 +330,7 @@ void func_00181420(void);
 void func_001DDC20(void);
 void func_00181CD0(void);
 void func_0031F930(T1BFE *e, QVec *pos, f32 dir);       /* tu_0031EF00 (asm) */
-void func_0020FB70(T1BFE *e, T1BFXZ *p);                /* tu_0020ABD0.c (T20AE *, T20AXZ *) */
+void func_0020FB70(T1BFE *e, T1BFXZ *p);                /* tu_0020A1F0.c (T20AE *, T20AXZ *) */
 void func_00165A90(Chara *c);                           /* tu_001652F0 */
 void func_001DBC10(Unit88 *u);                          /* tu_001DB650.h (asm) */
 

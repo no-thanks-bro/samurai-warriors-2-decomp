@@ -3,7 +3,7 @@
 
    The officers' fight routines of the character kinds 8 to 11 (the battle entries of
    D_004E5BE0.e[], types.h Obj4F5940; here the view T2F5E = tu_002413E0.c's T241E,
-   tu_0020ABD0.c's T20AE): tu_0020ABD0's func_0020C430 picks a routine by the kind
+   tu_0020A1F0.c's T20AE): tu_0020A1F0's func_0020C430 picks a routine by the kind
    e->f68->f1C - kind 8 func_002F6B50, kind 9 func_002F7520, kind 10 func_002F5DA0, kind 11
    func_002F7010 - and each routine switches on the distance class e->f7C (0..3), as the kinds
    of tu_002413E0 do. The four kinds share this file's helpers: the musou-or-heal test
@@ -12,7 +12,7 @@
    func_002F5FF0 / func_002F6170 / func_002F70B0), the far-class routines func_002F6AC0 /
    func_002F6AE0 (with the item use func_002F6540). They call tu_002413E0's shared helpers
    (func_00242860, func_00242E20, func_00242FC0, func_00242A10, func_00242CB0, func_00243530)
-   and tu_0020ABD0's entry actions.
+   and tu_0020A1F0's entry actions.
 
    Data: only the .rodata table D_0038F900 (int [4][4], read by func_002F6540; the file map's
    row 0x38F900-0x38F940), kept extern; everything else is game state owned elsewhere. */
@@ -84,7 +84,7 @@ extern const int D_0038F900[][4];   /* .rodata: per D_004E18C5 the item threshol
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T2F5E *e);                        /* tu_001F6F20.c (T1F6E *) */
-void func_0020D840(T2F5E *e, int k);                /* tu_0020ABD0.c (T20AE *) */
+void func_0020D840(T2F5E *e, int k);                /* tu_0020A1F0.c (T20AE *) */
 void func_0020D970(T2F5E *e, QVec *d, int k);
 void func_0020D9B0(T2F5E *e, u32 m);
 void func_0020EC00(T2F5E *e);

@@ -3,8 +3,8 @@
    tu_0033BAB0".
 
    The officers' fight routine of one character kind (the battle entries of D_004E5BE0.e[],
-   types.h Obj4F5940; here the view T33BE = tu_0020ABD0.c's T20AE, tu_00241190.c's T2411E):
-   tu_0020ABD0's func_0020C430 calls the dispatcher func_0033BDC0, which switches on the
+   types.h Obj4F5940; here the view T33BE = tu_0020A1F0.c's T20AE, tu_00241190.c's T2411E):
+   tu_0020A1F0's func_0020C430 calls the dispatcher func_0033BDC0, which switches on the
    distance class e->f7C (0..3) as the other kind files do (tu_00241190.c's func_00241300 is
    its twin). The kind's own steps: func_0033BAB0 (state 2: attack, or a fallback),
    func_0033BB40 (class 0: chances from the kind's table), func_0033BC40 (class 1: stop and
@@ -20,13 +20,13 @@
 
 /* ---- types ---- */
 
-/* an x / z pair (copied with ld / sd; tu_0020ABD0.c's T20AXZ) */
+/* an x / z pair (copied with ld / sd; tu_0020A1F0.c's T20AXZ) */
 typedef struct {
     f32 x;
     f32 z;
 } __attribute__((aligned(8))) T33BXZ;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020ABD0.c's T20AE) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020A1F0.c's T20AE) */
 typedef struct T33BE {
     struct T33BE *f00;  /* 0x00 */
     struct T33BE *f04;  /* 0x04 */
@@ -46,16 +46,16 @@ typedef struct T33BE {
     u32 fBC;            /* 0xBC flags (bits 6..18 a field, cleared with the state) */
 } T33BE; /* 0xC0 */
 
-/* tu_0020ABD0.c's boolean enum: a test stored in it is materialised before the branch */
+/* tu_0020A1F0.c's boolean enum: a test stored in it is materialised before the branch */
 typedef enum { T33B_FALSE, T33B_TRUE } T33BBool;
 
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T33BE *e);                        /* tu_001F6F20.c (T1F6E *) */
-void func_0020D840(T33BE *e, int k);                /* tu_0020ABD0.c (T20AE *), parked */
-void func_0020D890(T33BE *e);                       /* tu_0020ABD0.c (T20AE *) */
-void func_0020D9B0(T33BE *e, u32 m);                /* tu_0020ABD0.c (T20AE *) */
-void func_0020EC00(T33BE *e);                       /* tu_0020ABD0.c (T20AE *) */
+void func_0020D840(T33BE *e, int k);                /* tu_0020A1F0.c (T20AE *), parked */
+void func_0020D890(T33BE *e);                       /* tu_0020A1F0.c (T20AE *) */
+void func_0020D9B0(T33BE *e, u32 m);                /* tu_0020A1F0.c (T20AE *) */
+void func_0020EC00(T33BE *e);                       /* tu_0020A1F0.c (T20AE *) */
 void func_00242A10(T33BE *e, u16 t);                /* tu_002413E0.c (T241E *) */
 int func_002436B0(T33BE *e);                        /* tu_002413E0.c (T241E *) */
 int func_0024A700(Chara *c);                        /* tu_0024A2C0 (asm; tu_002413E0.c) */
@@ -68,7 +68,7 @@ static void func_0033BC40(T33BE *e);
 static void func_0033BCA0(T33BE *e);
 void func_0033BDC0(T33BE *e);
 
-/* ---- helpers (tu_0020ABD0.c's / tu_00241190.c's forms) ---- */
+/* ---- helpers (tu_0020A1F0.c's / tu_00241190.c's forms) ---- */
 
 /* the game's LCG on the scratchpad seed */
 static inline u32 t33b_rand(void) {

@@ -2,8 +2,8 @@
    0x2413E0-0x243DB0 (41 functions); boundary: docs/notes/batch150.md, "Unit boundary".
 
    The officers' fight routines of some character kinds (the battle entries of
-   D_004E5BE0.e[], types.h Obj4F5940; here the view T241E, tu_0020ABD0.c's T20AE):
-   tu_0020ABD0's func_0020C430 picks a routine by the kind e->f68->f1C - kind 3
+   D_004E5BE0.e[], types.h Obj4F5940; here the view T241E, tu_0020A1F0.c's T20AE):
+   tu_0020A1F0's func_0020C430 picks a routine by the kind e->f68->f1C - kind 3
    func_00241480, kind 6 func_002424A0, kind 0 func_00243720, kind 5 func_00243C80 (kinds 1,
    7 and 4 are the neighbouring rows tu_00240CE0, tu_00241190 and tu_00243DB0) - and each
    routine switches on the distance class e->f7C (0..3). In between the shared helpers that
@@ -23,7 +23,7 @@
 
 /* ---- types ---- */
 
-/* the unit's boolean (tu_0020ABD0.c's T20ABool): a test stored in it is materialised before
+/* the unit's boolean (tu_0020A1F0.c's T20ABool): a test stored in it is materialised before
    the branch (`sltu; beqz`) */
 typedef enum { T241_FALSE, T241_TRUE } T241Bool;
 
@@ -33,7 +33,7 @@ typedef struct {
     f32 z;
 } __attribute__((aligned(8))) T241XZ;
 
-/* the record a battle entry points to (e->f68; tu_0020ABD0.c's T20ARec) */
+/* the record a battle entry points to (e->f68; tu_0020A1F0.c's T20ARec) */
 typedef struct {
     u8 pad00[0x16];
     s16 f16;            /* 0x16 */
@@ -50,7 +50,7 @@ typedef struct {
     s16 f8;             /* 0x88 musou */
 } T241Life;
 
-/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020ABD0.c's T20AE) */
+/* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_0020A1F0.c's T20AE) */
 typedef struct T241E {
     struct T241E *f00;  /* 0x00 */
     struct T241E *f04;  /* 0x04 */
@@ -82,7 +82,7 @@ typedef struct T241E {
 
 #define T241_E(k) ((T241E *)&D_004E5BE0.e[k])
 
-/* the ground block at Chara + 0xD0 (types.h pad0D0; tu_0020ABD0.c's T20AGnd) */
+/* the ground block at Chara + 0xD0 (types.h pad0D0; tu_0020A1F0.c's T20AGnd) */
 typedef struct {
     u8 pad00[0x18];
     u8 f18;             /* 0xE8 bit 0 */
@@ -96,9 +96,9 @@ extern T241E D_004F5C40[];          /* = D_004E5BE0.e[4] (a splat label) */
 /* ---- functions of other units ---- */
 
 int func_00173EB0(QVec *a, QVec *b, f32 w);         /* MotionManager.c (Vec *) */
-int func_00190890(u8 *c, int k);                    /* tu_00190890 (tu_0020ABD0.c) */
+int func_00190890(u8 *c, int k);                    /* tu_00190890 (tu_0020A1F0.c) */
 u8 *func_001F96F0(T241E *e);                        /* tu_001F6F20.c (T1F6E *) */
-void func_0020D840(T241E *e, int k);                /* tu_0020ABD0.c (T20AE *) */
+void func_0020D840(T241E *e, int k);                /* tu_0020A1F0.c (T20AE *) */
 void func_0020D890(T241E *e);
 void func_0020D8D0(T241E *e);
 void func_0020D930(T241E *e);
@@ -170,7 +170,7 @@ static inline u32 t241_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-/* a chance of n percent (tu_0020ABD0.c's t20a_chance): n is evaluated before the seed is
+/* a chance of n percent (tu_0020A1F0.c's t20a_chance): n is evaluated before the seed is
    read and stored, as in the original */
 static inline int t241_chance(u32 n) {
     if (t241_rand() % 100 < n) {
@@ -224,7 +224,7 @@ static inline int t241_act8(Act *a) {
     return r;
 }
 
-/* an angle difference into -pi .. pi (tu_0020ABD0.c's t20a_wrap) */
+/* an angle difference into -pi .. pi (tu_0020A1F0.c's t20a_wrap) */
 static inline f32 t241_wrap(f32 x) {
     if (x > 3.1415927f) {
         x -= 6.2831855f;
@@ -234,7 +234,7 @@ static inline f32 t241_wrap(f32 x) {
     return x;
 }
 
-/* abs.s right after its sub.s (tu_0020ABD0.c's t20a_fabs) */
+/* abs.s right after its sub.s (tu_0020A1F0.c's t20a_fabs) */
 static inline f32 t241_fabs(f32 x) {
     f32 r;
     __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));

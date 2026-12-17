@@ -59,7 +59,7 @@ void *func_00169370(Chara *c, u8 k);        /* tu_00167600 (asm): the matrix of 
 /* ---- this unit's functions ---- */
 
 static void func_00208760(int n, T2087Ent **p);
-void func_002087E0(Obj70 *o, f32 f);
+static void func_002087E0(Obj70 *o, f32 f);
 void func_00208970(Obj70 *o, ModelInst2 *m);
 
 /* insertion sort of n part pointers by model id */
@@ -83,7 +83,7 @@ static void func_00208760(int n, T2087Ent **p)
 
 /* the parts of object o drawn with the matrices of its character's parts */
 //@ func_002087E0 0x2087e0
-void func_002087E0(Obj70 *o, f32 f)
+static void func_002087E0(Obj70 *o, f32 f)
 {
     Chara *c;
     T2087Rec *r;
