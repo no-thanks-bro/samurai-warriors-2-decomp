@@ -341,7 +341,7 @@ Commit: `tools/commit_batch.sh staging 230 "<what>" staging/tu_00277F50.c stagin
 (the staging files you wrote; add the `staging/nonmatching/<Unit>` directories that
 exist).
 
-### [ ] 232 | harness-only | study: sweeps of the first definitions over the register-only parked functions
+### [x] 232 | harness-only | study: sweeps of the first definitions over the register-only parked functions
 
 Needs nothing. A study as `docs/agent_brief.md` describes: scratch in
 `scratch_defs/`, about 30 harness runs, **copy the member files to the scratch
