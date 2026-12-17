@@ -661,6 +661,7 @@ static void func_00291C20(int x, int y, int w, int h, int c, int a) {
         func_00105A20(p[i], a);
     }
 }
+/* func_00291D20: NON-MATCHING (99.4% (one mov.s in two calls)), best attempt in nonmatching/PartsSugo6/func_00291D20.c */
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00291D20);
 /* the picture offsets per character (.rodata, 8 bytes each): u = the texel column, dy = rows
    cut at the top (< 0: the picture starts lower) */

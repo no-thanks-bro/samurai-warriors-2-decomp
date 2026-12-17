@@ -6582,6 +6582,27 @@ docs/notes/batch238.md)**
 - *One string pool per object*: two file-map rows whose functions share the literals of one
   `.rodata` row are one source file (tu_0019D020 + tu_0019D310, joined in batch 237).
 
+**func_0019DA50, PartsSugo6 func_00290F20 / func_00291D20 (batch 237, docs/notes/batch237.md)**
+- *A clamp to 1 .. n* is `MAX(MIN(n, v), 1)` (macros.h): `MIN(n, v)` gives `slti v, n + 1`,
+  the outer MAX `slti 2` with the store in both arms (func_0019DA50's eight stats).
+- *A 0 / 1 index from a parameter with branches* (no `sltu`): an enum-typed local set in an
+  if / else (`T19DBool k; if (a == 0) k = FALSE; else k = TRUE;`), as batch 240's form.
+- *One load off a second register of the same record* (`addiu a1, s6, 4` in a delay slot, then
+  `lbu 0xC2(a1)`): a second view pointer of the record (`p = (T19DChr *)&c->f04;`) **set after
+  the division** that precedes that read; set earlier it is scheduled first.
+- *`addu base, idx` operand order for a record in an array*: byte arithmetic
+  `*(GcItem *)((u8 *)c + c->fC4 * 19 + 0x2C)`; the indexed forms give `addu idx, base`.
+- *`MAX(w + 0x10, 0x98)` for an address-taken w*: the sum stays in a register up to one store;
+  `w += 0x10; if (w < 0x99) w = 0x98;` stores twice and branches the other way (0x290F20).
+- *The scaled y in the register of its sum*: `PS_SY(y)` written out in both vertices
+  (PartsSugo6.c's `PS_SPR_I`) instead of a `_sy` local, which takes its own register and swaps
+  the xyz block's registers (0x290F20: 76.5% -> MATCH).
+- *A ternary on `!f` used twice* materialises `sltu / xori` once and branches on it; `f == 0 ?`
+  and the swapped `f ? b : a` branch on f itself (0x290F20).
+- *A "lerp running" test* as a 0 / 1 value then `bnez`: an inline with two `return 0` ifs and
+  `return 1` (`ps_busy`, tu_00327170's t327_busy) (0x291D20, parked at 99.4%: only the place of
+  `mov.s f13, f12` in two func_0028CF00 calls is left).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

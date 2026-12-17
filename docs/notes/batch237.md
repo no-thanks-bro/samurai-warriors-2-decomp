@@ -7,6 +7,11 @@
   tu_0019BA20 (8 / 10 C, `.rodata` 0x377B80-0x377BA0), tu_0019CBE0 (6 / 6 C) and **tu_0019D020**
   (0x19D020-0x19E2E0 = the file-map rows tu_0019D020 + tu_0019D310 joined, 13 / 15 C, `.rodata`
   0x377BA0-0x377BC0). **sha1 OK at the first build.**
+- **Part 2**: `include/tu_0019D020.h`, one declaration of the unit's 15 functions (17 local
+  copies in 11 units dropped). **Part 3**: func_0019DA50 (0x890) **MATCH** in 6 runs;
+  func_0019D730 still 96.0%. **Part 4**: func_0026EBA0 parked at 46.4%, func_00277A00 one
+  run (48.5%). **Parts 5 / 6**: PartsSugo6 func_00290F20 **MATCH**, func_00291D20 parked
+  at 99.4%.
 
 ## Part 1: the promotion
 
@@ -90,3 +95,72 @@ first draft (87.5%); what made it:
 func_0019D730: the queue's one run with batch 233's no-op cast on the base rate (`(f32)(s32)rate`,
 also `(f32)(u32)rate`, the sum's other order, `(s32)rate + ...`): all 96.0%, the fold into
 100.0f stays. Its header says so.
+
+## Part 4: tu_002691D0's pair (item step 2)
+
+| function | size | runs | result |
+|---|---|---|---|
+| func_00277A00 (parked) | 0x550 | 1 (720 versions) | 48.5% for every order of the declarations of h, r, two, off, n, j: the header's permutation does not move it |
+| func_0026EBA0 | 0xBB0 | 3 (254 versions) | parked at **46.4%** (`nonmatching/tu_002691D0/func_0026EBA0.c`) |
+| func_0026F750 | 0xCD0 | 0 | not tried (see below) |
+
+func_0026EBA0 is the KO counter's rolling digits (r = `&D_00583100.r[k]`, the buffer
+`D_005833E0[SPR 0x150]`, parts f3C0 / f410[5] / f640[5][2] / fAA0[5]). The C has the same
+branches and 740 of 746 instructions; what is left is register colouring and the frame (0x1B0
+in the original: four more quad spill slots, it spills g = (int)(16 f f) at once with
+`sq / lq 0xA0`). Base 44.8%; 120 declaration orders x a pointer for f3C0: 46.0%; the order of
+d, x, u, w, e and `e == d`: 46.4%. Below 70% after 3 runs, so parked (its header has the next
+ideas: the six 64-bit GS constants as u64 locals before the loop, the fade block's xyz values
+as locals).
+
+func_0026F750 is its two-player twin (func_0026D1D0 instead of func_0026B840, the y offset 0xC0
+for k != 0 with two players, the y coordinates of every strip computed before the loop into
+quad stack slots, x from 0x1D4). Its core is EBA0's loop, so it waits for EBA0's colouring;
+not tried.
+
+## Part 5: PartsSugo6 func_00290F20 (item step 3)
+
+**MATCH in 3 runs** (0x410, FPU): a message box (func_001475B0 into a 0x208 buffer, the frame
+func_0028D210, the text, the marker 0x6F) and two tab sprites of image 0x27 under it, the first
+at v = `f ? 0 : 0x18`, the second at `!f ? 0x30 : 0x48`. What made it (72.7% -> 76.5% -> MATCH):
+- `w = MAX(w + 0x10, 0x98);`: w kept in a3 up to one store (an `if (w < 0x99) w = 0x98;` after
+  `w += 0x10` stores twice and branches the other way).
+- The second ternary on `!f`: the original computes `sltu / xori` once for both uses (`f == 0`
+  and the swapped `f ? 0x48 : 0x30` give `beqz`).
+- **`PS_SPR_I`**: PS_SPR with `PS_SY(y)` written out in both vertices instead of the `_sy`
+  local - the scaled y is then computed into the register that held y + h (v0) and w is loaded
+  into a2 (with `_sy`: 76.5%, a2 / v0 swapped through the whole xyz block). The x argument as
+  `x - 0x46 + w` (`x + w - 0x46` / `w + x - 0x46`: 87.3%).
+- static (its one caller func_0029C7A0 is asm in the unit); static_scan: 0 candidates.
+
+## Part 6: PartsSugo6 func_00291D20 (item step 3)
+
+Parked at **99.4%** after 6 runs (`nonmatching/PartsSugo6/func_00291D20.c`). A three-tab
+panel: lerp[4] (`D_005C15E8`) gives the rectangle and alpha; while the lerp is not running
+(an inline `ps_busy`, tu_00327170's t327_busy: the 0/1 value and `bnez`) func_0030C740's cursor
+bar by sel; per tab a func_00291C20 bar, the tab sprite 0xA5 (colour 0x80 for the selected tab,
+else 0x40; `col[3]` = alpha) and the on / off buttons 0xA3 / 0xA4 for b and c. The rects as q
+first, then r (r first: 71%). The 4 bad lines: in the 2nd and 3rd func_0028CF00 calls the
+original schedules `mov.s f13, f12` before `daddu t0` and the `sb` of col[3]; ours after (the
+1st call, whose colour is stored before a func_00291C20 call, matches). No effect: the 24
+declaration orders, the colour block as a chained store / an if-assign / `u8 v` / col[3] first
+/ col[2..0] / v before the rects / an inline wrapper of colour + call, and the 57 pragmas.
+
+## Where stopped / what remains
+
+- Item 237 done: step 1 (promotion, header, func_0019DA50 MATCH, func_0019D730 one run),
+  step 2 (func_00277A00 look, func_0026EBA0 parked 46.4%; func_0026F750 not tried), step 3:
+  PartsSugo6 func_00290F20 MATCH, func_00291D20 parked 99.4%.
+- Step 3 still open: PartsSugo6 0x299BF0 (0x470), 0x29A830 (0x880), 0x295CA0 / 0x2970C0 /
+  0x29B250 / 0x29C7A0 (FPU), the VU0 ones; sc_ctrl 0x18B1B0; MotionManager 0x177CB0, 0x172DD0,
+  0x178440, 0x172790, 0x173380; ModelSugo6 0x2E6990; effect 0x1D0F10; MiniMap 0x21ABF0.
+
+## For the next review
+
+- ScenePreBattle.c declares func_001A5660 .. func_001A5900 `void`, while tu_001A1EB0's
+  definitions return int (tu_0019D020.c has local `int (int ch)` prototypes) - a shared
+  declaration for tu_001A1EB0 would settle it.
+- tu_0019E2E0 stays its own file-map row (as decided); not touched.
+- The two FPU-heavy GS-packet functions of tu_002691D0 (0x26EBA0 / 0x26F750) are register-
+  colouring work; a later batch with a fresh idea (u64 constant locals) rather than more
+  declaration orders.
