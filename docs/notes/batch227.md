@@ -2,12 +2,21 @@
 
 ## Summary
 
-(in progress - updated as the batch goes)
+48 functions C (12 in tu_002691D0, 36 in the six board-game units; 0x39E0 bytes in all), 9
+parked files came with them (4 + 5), 3 parked by this batch's own work (func_00276CA0 rewritten
+64.8% -> 87.1%, func_00277330 85.0%, sc_ctrl func_00188A20 87.0%). Progress 62.306% -> 62.975%
+(3724 -> 3772 functions, 127 -> 134 C units), sha1 OK at each commit.
 
 - **Part 1: tu_002691D0** = the file map's rows tu_002691D0 (0x2691D0-0x26A1B0, 2 functions)
   and tu_0026A1B0 (0x26A1B0-0x277F50, 23 functions) joined (main-session decision under
   item 227), then batch 226's staging file promoted: 12 of 25 functions C, 4 parked, 9 asm.
   Progress 62.306% -> 62.608% (3724 -> 3736 functions).
+- **Part 2: the six board-game rule units** of batch 228 promoted (36 C, 5 parked); 23
+  prototypes into sugoroku.h. Progress 62.975% (3772 functions, 134 C units).
+- **Part 3: tu_002691D0's pairs** (item step 2, cap 6 runs each): func_00276CA0 64.8% ->
+  87.1% (parked file rewritten), its twin func_00277330 written from it, 85.0% (parked). The
+  other pairs not reached. **Step 3** (item 225's leftovers): sc_ctrl func_00188A20 87.0%
+  (parked, 6 runs).
 
 ## Part 1: tu_002691D0
 
@@ -108,3 +117,59 @@ static in the staging file already.
 ### Guide
 
 - §6: batch 228's idioms 1-6 (one block), the headers table's sugoroku.h row.
+
+## Part 3: tu_002691D0's pairs and one leftover of item 225
+
+### func_00276CA0 (0x690, the KO-count zoom-in, one player): 64.8% -> 87.1%, 6 runs
+
+The parked file is rewritten; its header lists what was tried. What moved the score:
+
+1. `#pragma opt_rotateloops off` (push / pop around the function) is needed for the register
+   colouring (k in s2, the HUD block h in s1, as in the original); without it the loop is
+   rotated as in the original but every register differs (64.8%).
+2. The clear of the two buffers' strips is written out by hand: `i = 0; do { s =
+   &h->buf[i]->part[k].f14F0[0]; s->v[0].xyz = 0; ... } while (++i < 2);` (a two-level `for`
+   is unrolled differently).
+3. In each branch of the time lerp, the scales (sx, sy) are written before the alpha a (the
+   constants are loaded in source order).
+
+Left: the main loop under the pragma is a `b` to the test (the original: a guard and the
+rotated body) - the pragma that fixes the colouring breaks the loop shape. A form that has
+both is the open question (the header lists untried ideas: a hand-rotated `if (n > 0) { j = 0;
+do { ... } while (++j < n); }`, the pragma only around the clear, a block-local pointer).
+
+### func_00277330 (0x6D0, its two-player twin): 85.0%, 1 run
+
+Written from func_00276CA0's 87.1% form: half the scales (6.4 -> 1.6, 1.6 -> 2.0, 2.0 ->
+5.0 / 0.0; the folded differences in the literal pool are `(b - a)` as written), and the digits
+moved down by `fo` (0 / 0xC0 for player 1 when D_004E2F70 bit 2 is set, the unit's own idiom)
+after func_00276980: `pos.y += fo;` before the x line. The offset forms (ternary, if / else into
+an int, fo set before or at the test) all give the same code. Its remaining diff is
+func_00276CA0's open loop shape plus two registers in the head. **Solve func_00276CA0 first and
+copy the loop.** The other pairs (0x26EBA0 / 0x26F750, ...) were not reached.
+
+### sc_ctrl func_00188A20 (0x440, item 225's list): 87.0%, 6 runs
+
+The cell-match twin of the parked func_00188660 (93.7%), written from it. Its residual: the
+loop counter n and the halfword t.w (the cell compared everywhere, CSE'd from a stack
+UnitCell) swap s0 / s2; plus func_00188660's two second-loop residuals (the materialised
+`sltu` of the grab-partner test, the index w in a0). What helped and what did not is in the
+parked header. If someone solves func_00188660's second loop, try it here too.
+
+## What is left
+
+- tu_002691D0: 9 asm (func_002691D0, func_002696A0, the giants func_00270C00 / func_00273AA0,
+  the pairs 0x26EBA0 / 0x26F750 and others in batch 226's notes) + 6 parked.
+- Item 225's leftovers (docs/notes/batch225.md "Skipped / not reached"): sc_ctrl 0x188EC0,
+  0x182BE0, 0x183F40, 0x1851C0, 0x18B1B0; PartsSugo6's 15; effect 0x1D0F10; MotionManager;
+  ModelSugo6 0x2E6990; MiniMap 0x21ABF0.
+
+## For the next review
+
+- Boundary work of item 227 done: tu_002691D0 joined; tu_00289F90's `.rodata` row ends at
+  0x38C9F0 and D_0038C9F0 sits in PartsSugo6's row (likely owner tu_0028AFD0, still open).
+- func_00288D20 (tu_00288D20) stays global: static drops its parked caller 99.0% -> 60.6%.
+- func_001A36D0 (tu_001A1EB0, parked) rose 60.0% -> 80.0% with func_00270420's `(int k)`: a
+  cheap lead.
+- func_00276CA0 / func_00277330: the rotateloops pragma fixes the colouring but opens the
+  loop - a general question worth a guide line once someone finds the form that gives both.

@@ -2165,6 +2165,7 @@ static void func_001884E0(u16 *p) {
 /* NON-MATCHING (batch 221, 93.7%): nonmatching/sc_ctrl/func_00188660.c */
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188660);
 
+/* NON-MATCHING (batch 227, 87.0%): nonmatching/sc_ctrl/func_00188A20.c */
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188A20);
 
 //@ func_00188E60 0x188e60
