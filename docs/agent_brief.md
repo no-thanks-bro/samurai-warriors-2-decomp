@@ -172,7 +172,12 @@ them into the guide.
   counter against a compiler-made pointer IV: where the original has the counter in
   the **lower** register, reuse one counter for two loops (a later web; guide §6
   "Register numbering", study 224); where it has the counter in the **higher**
-  register (func_00168AD0, func_001E44D0) no form is known — park (batch 223).
+  register, look for block-local pointers in the loop body's if-arms that live across
+  calls: declare them at the function head **before the counter**, one typed variable per
+  arm (func_001E44D0, study 232); without such locals (func_00168AD0) no form is known —
+  park. Where the original recomputes `i * stride` and ours makes a pointer IV, convert
+  the index's signedness at that one access (`u32 i`, `&T[(int)i]`; guide §6 rule (B),
+  batches 225 / 228).
 - The `.bss` of a State unit is **one struct** in the original (batches 72, 74): declare
   the unit's whole `.bss` range as one struct extern and make every access a member.
 - The game state `D_004DEAB0`: a **direct member** (`D_004DEAB0.chara[c].r[k]`) and a

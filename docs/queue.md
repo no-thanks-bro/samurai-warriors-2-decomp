@@ -31,6 +31,8 @@ rounds or batches for the sitting, write it here at the start (8 batches = 225�
 **This sitting (2026-12-17, a new chat): the user asked for 2 checkpoint intervals = 8
 batches (225–232), then a full wrap-up ("after that, just wrap up, I'll continue in the
 new chat later"). Launch nothing after 232; stop by yourself with the full handoff.**
+First checkpoint of this sitting: done 2026-12-17 after 225 / 226 / 228 / 232 (own verify
+PASS at 62.306% after 225); 227 and 230 were running then.
 Next free batch number: **233**.
 
 ---
@@ -199,7 +201,13 @@ Needs: 229 and 232 ticked. The last batch of a sitting of 8.
    per unit; the parked file of each function that now matches is removed; a fix
    that does not hold in the real build stays parked with one line in its header.
    Copy the study's idioms into guide §6.
-2. Leads the study names for functions it did not finish, one or two runs each.
+   The study left two: `tu_001E2F60__func_001E44D0.c` and `tu_0033BE60__func_0033D680.c`
+   (its volatile read is accepted, noted in the function's comment).
+2. Leads, one or two runs each: tu_00348540 func_00348540's 97.8% form into its parked
+   header (`docs/notes/batch232.md`); then, over the parked files with a loop whose
+   if-arms have their own block-local pointers live across calls (study 232's idiom 1), and
+   over those whose original recomputes `i * stride` where ours makes a pointer IV (rule
+   (B) of guide section 6, batches 225 / 228): at most six functions in total, one run each.
 3. As budget allows: what items 225 / 227 / 229 left, then the untried giant of
    tu_0030BFF0 (0x31B3D0 0x1DA0, as a template, cap 5 runs) and the largest
    pools (`tools/untried.py`).
