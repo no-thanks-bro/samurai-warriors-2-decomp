@@ -105,8 +105,8 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 63.796% of game code in matching C (1,413,152 / 2,215,120 bytes; 3816 / 4974 functions), 138 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 231 (2026-12-17).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the stop of 2026-12-16 (after
-batch 223: sha1 OK, 61.924%, 3715 functions, all 127 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the stop of 2026-12-17 (after
+batch 231: sha1 OK, 63.796%, 3816 functions, all 138 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
 Nothing waits outside the build (`staging/` and `staging/fixes/` hold no result).
 Number: `tools/dk.sh ninja progress`.
@@ -139,225 +139,52 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-16) after batches 217–224 and the checkpoint after batch 223 — the
+**Stopped (2026-12-17) after batches 225–232 and the checkpoint after batch 231 — the
 main session stopped by itself, as the user had asked for this sitting.**
-The user's words (2026-12-15, a new chat): "continue, but only do 2 checkpoints or
-rounds. In total it should be 8 batches. After that I want you to stop and wrap up.
-I'll continue in a new chat later." Eight batches ran (real build 217, 219, 221, 223;
-harness 218, 220, 222, 224) with a checkpoint and a report when 217 / 218 / 220 /
-222 / 224 had reported and the final one after 223. No cut-off happened.
-The standing checkpoint interval is 4 batches. How many rounds the next sitting gets
-is the user's call (run the loop as usual until they say stop, or for the number of
-rounds or batches they name — then stop by yourself after the last one, with the
-full handoff).
+The user's words (2026-12-17, a new chat): "Continue, but I want you to do only 2
+checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
+in the new chat later." Eight batches ran (real build 225, 227, 229, 231; harness 226,
+228, 230, 232) with a checkpoint and a report when 225 / 226 / 228 / 232 had reported and
+the final one after 231. The 5-hour usage limit cut batch 231 off once after its third
+commit; it was resumed and closed.
+The standing checkpoint interval is 4 batches. How many rounds the next sitting gets is
+the user's call (run the loop as usual until they say stop, or for the number of rounds or
+batches they name — then stop by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–224 and kept it; nothing was said about option B.
+The user tried it over batches 60–232 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 225** (real build, needs no staging
-  file: leads with a written idea, then the untried functions under 0x900 of
-  sc_ctrl, PartsSugo6, effect, MotionManager), **batch 226** (harness: the row
-  tu_0026A1B0 from scratch, 23 functions, the largest row nobody opened) and
-  **batch 228** (harness: the rows tu_00289490 / tu_00289F90 after
-  tu_0027C110.c) together, each with the four-line launch message of playbook §2.
-  230 (harness: tu_00277F50 and tu_00352ED0 with their small neighbour rows) and
-  232 (harness: a study — sweeps of the first definitions over register-only
-  parked functions, with a miniature for the loop counter against the compiler's
-  induction variable) need nothing and start as harness slots come free; the
-  first checkpoint's own verify runs as soon as 225 has reported; 227 (promote
-  the units of 226 and 228) needs 225, 226 and 228; then the **checkpoint**
-  report (every 4 batches — the user's number); 229 (promote batch 230's units,
-  the giants of tu_00278E50 / tu_0034D1E0) needs 227 and 230; 231 (study 232's
-  fix files) needs 229 and 232. Items 225–232 are written out in
-  `docs/queue.md`. Next free batch number: 233.
-- Nothing is half-done.
-- Where the rest of the game code is (`tools/untried.py` and the progress line
-  after batch 223): 843,424 bytes are not C — about 355,216 in file-map rows
-  nobody opened, 293,712 in 99 untried functions inside C units (50 of them under
-  0x900), 194,496 in 201 parked functions. The queue's backlog (first bullet) has
-  the pools.
-- Decisions of the sitting of 2026-12-15 / 16, batches 217–224 (do not re-decide):
-  the ten rows 0x30BFF0–0x310490 joined tu_00310490's unit, which is
-  **tu_0030BFF0** now (0x30BFF0–0x31D9C0; in the build since batch 219, sha1 OK
-  with the merge alone; `.data` 0x36E160–0x36E1A0 and `.sdata` 0x39C290 from C;
-  `src/tu_00310490.c` / `include/tu_00310490.h` no longer exist under those
-  names); tu_0030B0B0 stays a row of its own; the definitions' types decide the
-  shared declarations in `include/tu_0030BFF0.h` (tu_002ED2E0.c keeps its `u8`
-  view of func_0031B090); func_0030C330's `#pragma opt_dead_assignments off` is
-  accepted like the earlier sweep pragmas; **tu_0027B5C0** is 0x27B5C0–0x27C110
-  (the one-function row tu_0027C0C0 joined: its function is the only user of the
-  handler table D_0036C990) and **tu_00278E50** is the file map's row, each a
-  unit of its own — neither is tu_0027C110.c's front, tu_00278980 stays its own
-  row (both in the build since batch 221); **tu_0034D1E0** is the file map's text
-  row, a unit of its own (in the build since batch 223); its `.rodata` row ends
-  at 0x39A270, 0x39A270–0x39A2D0 is tu_003524F0's row and 0x39A2D0–0x39B568 the
-  row `unknown_0039A2D0`; its `.rodata` from C is the one range
-  0x39A190–0x39A270 ("%d" at 0x399FF0 stays an asm item: one range per section),
-  `.data` 0x36FD00–0x36FD40 and `.sdata` 0x39C318–0x39C320 are from C;
-  func_0034F9B0 stays global; `include/tu_0034D1E0.h` has the 13 functions
-  StateTreasures.c calls with the definitions' types; study 224's four fix files
-  are applied (func_001B70C0, func_001F51C0, func_0034A040, func_00252270) and
-  tu_003498E0 is complete; `#pragma opt_rebuildconditionals off` around sc_ctrl's
-  func_001876E0 (batch 221) is accepted like the earlier sweep pragmas; the class "loop counter against a compiler-made
-  pointer IV" is solved only where the original has the counter in the lower
-  register (one counter reused for two loops) — where it has the counter in the
-  higher register (func_00168AD0, func_001E44D0) it is open (the brief's §5 line
-  and the guide's list of open classes say so; study 232 has a miniature).
-- Decisions of the sitting of 2026-12-13, batches 209–216 (do not re-decide): the
-  rows tu_00310490 / tu_00312030 / tu_003126C0 / tu_00312BE0 joined the unit
-  tu_00313FD0, which is **tu_00310490** now (0x310490–0x31D9C0; in the build since
-  batch 213, sha1 OK with the merge alone; its `.rodata` from C is the one range
-  0x398410–0x3986B0, its `.sdata` template 0x39C294 is from C), and the ten rows
-  0x30BFF0–0x310490 before it are the same file — item 219 merges them once item
-  218 has written them; tu_0030B0B0 stays a row of its own (no evidence);
-  tu_001C3350 is tu_001BF8E0's tail (one unit 0x1BF8E0–0x1C40D0 since batch 211;
-  the `.bss` rows 0x4E5BE0–0x4FC4B4 and 0x4FC4B4–0x4FC500 are one object);
-  tu_0016B6D0 and tu_0016B970 are units of their own (tu_0016B6D0 does not join
-  tu_0016B1C0); the three rows tu_001AD1A0 / tu_001AD7E0 / tu_001ADFD0 are one
-  unit tu_001AD1A0 (0x1AD1A0–0x1AE940) and tu_00268030 is a unit of its own (both
-  since batch 215); Bullet.c was already a C unit and its prototype conflicts
-  stay; study 216's two forms are accepted — `.rodata` position tables as `extern
-  const`, and a volatile read of the image id inside an argument list (noted in
-  each function's comment, like func_001F8580's volatile parameter);
-  func_001C3DB0's `#pragma opt_rebuildconditionals off` is accepted like the
-  earlier sweep pragmas; `include/cmnparts.h` has func_001AFF60 in the
-  definition's order; func_00311E40 has one shared declaration in
-  `include/tu_00310490.h`; func_002C3AD0 stays global although the static scan
-  lists it.
-- Decisions of the sitting of 2026-12-13, batches 201–208 (do not re-decide): the
-  four file-map rows tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390 are one
-  source file, the unit **tu_00313FD0** (0x313FD0–0x31D9C0; in the build since
-  batch 203, sha1 OK with the merge alone; `src/tu_00315390.c` no longer exists),
-  and the rows 0x310490–0x313FD0 before it are very probably the same file — item
-  213 merges them once item 212 has written them, the sha1 gate is the judge;
-  tu_001FEBA0 and tu_00260250 (in the build since batch 205) are the file map's
-  text rows as they stand, each a unit of its own (tu_001FEBA0 is not
-  tu_00204B00.c's front, tu_00260250 is not tu_0025CDA0's rest, tu_00268030 stays
-  its own row); tu_00260250 gives no `.rodata` from C; the `.bss` split
-  StgTexture.c / tu_001FEBA0 is 0x583100 and the `.bss` row 0x5BE0E0–0x5BE120 is
-  tu_00260250's; tu_001BF8E0's `.rodata` from C is 0x377DD0–0x377DF0 (batch 201);
-  func_00203E20's `#pragma opt_rebuildconditionals off` is accepted like the
-  earlier sweep pragmas; func_001BB4A0 has its plain spelling now (`W.flag`, no
-  volatile view), while func_001F8580 matches with a `volatile T *p` parameter
-  (accepted, noted in its comment; no plain spelling found); `struct Atk` in
-  types.h has `u16 f12`; the table externs D_00379F10 / D_003985F0 are `const` in
-  tu_00313FD0.c.
-- Decisions of the sitting of 2026-12-13, batches 193–200 (do not re-decide):
-  tu_002C2160's `.rodata` range is 0x38E860–0x38E900 (batch 193, sha1 OK);
-  tu_00327170, tu_0016B1C0, tu_001652F0 (in the build since batch 195),
-  tu_00315390 and tu_001BF8E0 (since batch 197) are the file map's rows as they
-  stand, each a unit of its own; tu_00327170 is not SceneMugenSel.c's tail and
-  its `.rodata` from C ends at 0x398E9C (the zero word up to 0x398EA0 stays an
-  asm chunk); tu_0016B6D0 does not join tu_0016B1C0 unless item 210 finds
-  evidence; the `.bss` row 0x4E5BE0–0x4FC4B4 is tu_001BF8E0's (the split to
-  tu_001C3350's row stays at 0x4FC4B4); the rows tu_00314CC0 / tu_00315070 are
-  very probably tu_00315390's front (one pooled "%d") — item 203 merges them, the
-  sha1 gate is the judge; func_00328670's `#pragma opt_rebuildconditionals off` is
-  accepted like the earlier sweep pragmas, and a `volatile` second read
-  (func_001BB4A0) is accepted as a way to a match, noted in the function's
-  comment (study 208 looks for the plain spelling); func_0016B260 / func_0016B370
-  have shared declarations in types.h and func_001659B0 in
-  `include/tu_001652F0.h`; func_0031DC50 keeps `u8 alpha` in types.h;
-  func_0031B090, func_00317C40 / func_00317F30, func_001BFC90 and func_001C1E70
-  keep local declarations per unit.
-- Decisions of the sitting of 2026-12-12 / 13, second chat (do not re-decide): the
-  four file-map rows 0x341060–0x342260 are one source file, the unit tu_00341060
-  (their `.rodata` lies in the reverse of the users' text order; in the build
-  since batch 187, sha1 OK with the row change alone) — tu_0033F050.c does not
-  join it (both readings build the same); the `.bss` row 0x5F2C50–0x5F3150 is
-  tu_00341060's; tu_003498E0 and tu_0033BAB0 are units of their own; tu_002C2160
-  is the file map's row 0x2C2160–0x2CDB80 with `.rodata` 0x38E8A0–0x38E900 (its
-  func_002C2160's jump table at 0x38E860 lies before that range — item 193
-  decides by `tools/rodata_range.py` and the sha1 gate); tu_00329680 is the row
-  0x329680–0x332310, tu_00327170 before it is a unit of its own, and the `.rodata`
-  split between the two is 0x398EA0; tu_001B5390 (0x1B5390–0x1BF8E0) is not
-  Bullet.c's rest and tu_001A9210 (0x1A9210–0x1AABA0) is not tu_001AABA0.c's
-  front; tu_001B5390's `.bss` row is 0x4E3090–0x4E5BE0, cmnparts.c's ends at
-  0x4E3090, and 0x4E5BE0–0x4FC4B4 is `unknown_004E5BE0` until item 198 names its
-  owner; tu_00167600's ends stay the file map's (batch 185 found no hard
-  evidence either way); `func_0031B090` keeps a local declaration per unit.
-- Decisions of the sitting of 2026-12-12 (do not re-decide): tu_00346AD0 and
-  tu_00348540 (in the build since batch 179) are the file map's text rows as they
-  stand, tu_00348540's `.sbss` row ends at 0x39C840; tu_0033BE60 is the row
-  0x33BE60–0x33F050 as it stands, its `.bss` row is 0x5F2B30–0x5F2C50 and
-  tu_00332E20's `.bss` row ends at 0x5F2B30 (in the build since batch 181);
-  tu_002081B0, tu_002ECBE0 and tu_001F5F00 are the file map's rows as they stand;
-  tu_001AABA0 is 0x1AABA0–0x1AD1A0 (the rows tu_001ACA90 and tu_001ACD60 join it);
-  tu_0033F1B0 took the row tu_0033F050 and is the unit tu_0033F050,
-  0x33F050–0x341060 (both in the build since batch 184, sha1 OK at the first
-  build); tu_00167600's ends are not settled (it is in the build with the file
-  map's row; item 185 step 2 looks at them). The `.bss` row 0x5F2C50–0x5F3150 is
-  `unknown_005F2C50` until item 186 names its owner. Same-unit callees
-  that nothing outside the unit uses are `static` wherever no unit and no parked
-  score gets worse (batches 177 / 179: 929 functions) — a promotion runs
-  `tools/static_scan.py` / `tools/make_static.py` for its new unit
-  (`docs/agent_brief.md`). An optimizer pragma that a sweep finds is accepted as
-  before (func_0033CF50, func_00161920).
-- Decisions of the sitting of 2026-12-09 / 10, third chat (do not re-decide):
-  tu_00250FD0, tu_00204B00, tu_002F9D10, tu_002ED2E0, tu_00343F40, tu_00342260 and
-  tu_0025CDA0 (all in the build since batches 167–175) are the file map's text rows
-  as they stand, each a file of its own; tu_0025CDA0's `.bss` row ends at 0x5BE0E0; tu_002081B0 (after tu_00204B00) and tu_002ECBE0 (before
-  tu_002ED2E0) stay asm units of their own; the file map's `.rodata` row of
-  tu_002F9D10 ends at 0x38FA30 (the rest is the row `unknown_0038FA30`, owners open)
-  and its `.sdata` row at 0x39C288; an optimizer pragma found by the sweep
-  (func_002075F0, `opt_strength_reduction off`) is accepted as before.
-- Decisions of the sitting of 2026-12-09, second chat (do not re-decide):
-  tu_00212E40 is 0x212E40–0x2167F0 (the row tu_002166E0 joined; in the build since
-  batch 155) and tu_00211C00 before it is a unit of its own; tu_002E9440,
-  tu_002F5C40, tu_00240CE0, tu_002EC250, tu_002F3C20, tu_002F75C0 and tu_00245B90
-  are the file map's rows as they stand; tu_00241190 and tu_00243DB0 are small units
-  of their own; HorseModel.c runs to 0x2F3C20 (the row tu_002F3AD0 is its tail) and
-  the `.bss` boundary HorseModel / tu_002F3C20 is 0x5E0B80 (batch 163, sha1 OK).
-- Decisions of the sitting of 2026-12-09 (do not re-decide): tu_001F2180 is the
-  row 0x1F2180–0x1F5F00 as it stands (tu_001F5F00 does not join; in the build since
-  batch 152); tu_0024EDC0 is 0x24E980–0x250FD0
-  (the task pool of tu_0024E5C0's row and the row tu_00250F30 joined; in the build
-  since batch 147); tu_002413E0 is one unit 0x2413E0–0x243DB0, no neighbour row
-  joins; tu_001A1EB0 keeps its start 0x1A1EB0 unless a function needs tu_001A1CA0
-  above it; func_002081F0 / func_002081D0 stay `u16` in types.h.
-- Decision taken in this sitting (do not re-decide): **tu_00332E20.c starts at
-  0x332310** (the four file-map rows before it are its front; batch 143 found it,
-  item 145 applies it with the sha1 gate as the judge). tu_001DEA00 is a unit of its
-  own (0x1DEA00–0x1E2F60, in the build since batch 143); tu_001DE8B0's four helpers
-  before it are not part of it (batch 144).
-- The small functions of the units already in the build are used up; the harness lane
-  opens new units from scratch again, each promoted by the next real-build item.
-- Found at the checkpoint after batch 120 (and mostly worked through by batch 135 —
-  the current counts are in the queue's backlog): eleven units that are in the build since
-  batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
-  480 untried functions, most of them small. They are the queue's main source now
-  (list and order: backlog of `docs/queue.md`, first bullet).
-- Decisions taken in this sitting (do not re-decide): tu_00258A10 is one source file
-  0x258A10–0x25CDA0 (13 file-map rows, batch 128 → 127); tu_001E2F60 runs to 0x1EA370
-  (the old row tu_001EA080 is its end, batch 130 → 129; D_003690F0 has a `.data` row
-  of its own, owner open); tu_00197AB0, tu_002488C0 and tu_00196E60 are files of their
-  own. An optimizer pragma around one function is an accepted way to a match (batch
-  131) — it may stand for a source spelling nobody found, so the pragma is noted in
-  the function's comment.
-- Decisions taken at the checkpoints of the sitting before (do not re-decide): the 24 file-map
-  units 0x300360–0x30B0B0 are one source file, the C unit **tu_00300360** (201
-  functions; batch 106 found it, batch 107 merged it, sha1 OK at the first build; 173
-  of its functions are C after batch 115, the 23 of its front are item 118, 5 are
-  parked); tu_0030B0B0 after it is not part of the file (batch 114). tu_001DB650 (in
-  the build since batch 113) and tu_001D5740 are units of their own — nothing joins
-  them to StateBattle's file.
-- Nothing is half-done. Every queue item up to 104 is ticked and its agent has reported.
-- Decisions of the sitting of 2026-12-06 (do not re-decide): the study of compiler-value
-  numbering ran as batch 102 in place of the argument-load study, which is in the
-  queue's backlog as the next study after the matrix one (item 108).
-- The local git hooks were reinstalled in this checkout by batch 91 (the post-commit hook
-  no longer takes another agent's staged files into a commit). On another PC or a fresh
-  clone run `bash tools/check_personal.sh --install-hooks` (playbook §1 and §5).
-- Decisions already taken by the main session (do not re-decide): `func_0014FBE0` and
-  `func_00311E40` stay local declarations per C unit (a shared `u8` prototype broke
-  effect.c's caller, batch 83; `func_00311E40`'s owner is asm); a unit's cast view of the
-  game state is replaced by direct members only per function, while it still matches;
-  MiniMap's unit is 0x218550–0x21DBE0 (confirmed by the build, batch 87);
-  `D_004C7844[4]` / `D_004E2FA8[4]` are sized in types.h (no unit changed).
-  font.c is 0x144340–0x147B20 (the file map's tu_00144340 is its six glyph draws) and
-  tu_0021DBE0 is 0x21DBE0–0x21E350 (tu_0021DFD0 merged in) — batch 94 found both, the
-  build confirmed them in batch 95.
+  (clean tree, Docker up), then launch **batch 233** (real build, needs no staging file:
+  tu_0034D1E0's two large functions, two leads, middle-sized functions of open units),
+  **batch 234** (harness: the engine's front, 0x100240–0x1023E0, 51 small functions) and
+  **batch 236** (harness: the six rows 0x208760–0x20ABD0, 31 functions) together, each with
+  the four-line launch message of playbook §2. 238 (harness: 0x19AD10–0x19E2E0, 38
+  functions) and 240 (harness: 0x2B6E30–0x2B9890, 36 functions) need nothing and start as
+  harness slots come free; the own verify as soon as 233 has reported; 235 (promote 234 /
+  236) needs 233, 234 and 236; then the **checkpoint** report (every 4 batches — the user's
+  number); 237 (promote 238) needs 235 and 238; 239 (promote 240) needs 237 and 240. All
+  items are written out in `docs/queue.md`. Next free batch number: 241.
+- Nothing is half-done, nothing waits in `staging/`.
+- Where the rest of the game code is: the first backlog bullet of `docs/queue.md` (groups
+  of small rows nobody opened; they match best) and `tools/untried.py`.
+- Decisions of the sitting of 2026-12-17, batches 225–232 (do not re-decide): the rows
+  tu_002691D0 and tu_0026A1B0 are one unit, **tu_002691D0** (0x2691D0–0x277F50, sha1 OK
+  with the join alone); the six board-game rows 0x2889A0–0x28AFD0 are six units of their
+  own (tu_00289F90's `.rodata` from C is 0x38C9A0–0x38C9F0; D_0038C9F0 stays outside);
+  tu_0028AFD0 stays a row of its own; tu_00278980 joined **tu_00277F50**
+  (0x277F50–0x278E50) and tu_00352660 joined **tu_003524F0** (0x3524F0–0x352680, the save
+  block); tu_00352680 and tu_00352ED0 are units of their own; tu_0034D1E0's `.bss` row ends
+  at 0x5F4200 and tu_00352680's `.data` row at 0x36FF30; the definitions' types decide
+  func_002890D0 (`int`), func_00270420 (`int k`), func_003525B0 (`u8 *(int)`) and
+  func_00193CD0 (`u8 *(u8 *)`); `include/tu_003524F0.h` is new; func_00288D20 stays global
+  (static costs its parked caller 38 points); volatile reads and optimizer pragmas that
+  give a match are accepted as before (func_0033D680, func_00188EC0). tu_0034D1E0's
+  `.rodata` range may start at 0x399F50 (item 233 step 1 tries it, the sha1 gate is the
+  judge).
+- All earlier decisions (batches up to 224) are in "Decisions by sitting" further down,
+  before "Lessons learned" — search them by unit name before deciding a boundary or a
+  prototype.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
   it themselves with `tools/commit_batch.sh` (`build` / `staging` / `study` modes; refuses
   to commit when the check fails; writes the progress line above; ticks the queue item).
@@ -370,64 +197,8 @@ The user tried it over batches 60–224 and kept it; nothing was said about opti
   this file, the report to the user — happens at checkpoints (playbook §4).
 - The "Done" list below gets one line per batch only at checkpoints; between them the
   record is `git log` and `docs/notes/batchN.md`.
-- Cost seen in batches 60–76 (Opus agents): 250k–625k tokens and 23–60 minutes per batch
-  (promotions are the cheap ones, 8 large functions the dear ones); 1.5M–2.1M tokens per
-  checkpoint interval (4 batches), about +0.7–1.0% progress per interval. Four intervals
-  (16 batches) took this chat from 14.569% to 18.794%.
 - If the user later asks for "option B": the main session runs on Opus and does the same
   dispatching; Fable is used only for the checkpoint review. Not active.
-
-Reference for writing queue items (details that are not in the queue's short backlog):
-
-- **SceneTitle** (59 of 71 are C after batch 63; 12 remain; 0x2A0180 is done): next the
-  VU0 functions starting with
-  0x2A7270 (0x29DE40, 0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970). Still PARKED: the
-  LZ family (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360. List and header
-  candidates in `docs/notes/batch58.md`.
-- StateBattle: once the parked 0x1D9530 (address CSE / folding, 96.2%) is C, the rodata
-  range grows to 0x37AEE8–0x37AF20.
-- The loop-alignment pragma candidates in open units (sc_ctrl 0x1851C0; tu_002BBF00
-  0x2BCC40, 0x2BD0F0, 0x2C1570) were checked in batch 56: **none needs the pragma** —
-  they are ordinary large targets. The candidates in unopened units (0x2F1470 in
-  tu_002ED2E0, 0x2C4840 / 0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are still
-  unchecked; check them when those units are opened.
-- Backlog detail (the short list is at the end of `docs/queue.md`): PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
-  `nonmatching/PartsSugo6/`, 18 never attempted, all large — list in
-  `docs/notes/batch55.md`; when 0x29B0B0 matches, the unit's `.sdata` range in
-  `config/units.csv` (now ending 0x39C175) must grow to include its templates at 0x39C178
-  and 0x39C180; tu_0028CC60 is very probably the start of this file — merge when one of
-  its two functions is decompiled); cmnparts' remainder (30 of 40 are C: six large incl.
-  0x1B04F0, probably a sibling of the parked 0x1AF990, which blocks 0x1AFF60 and
-  0x1B0150); ModelSugo6's last 5; effect's remainder; sc_ctrl's last 32; ObjAction
-  0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8; tu_00332E20; MotionManager's
-  11 large VU0 functions; more named units (StateBattle 0x1D8470–0x1DB650, 33 functions;
-  ScenePreBattle 0x2CDB80–0x2DB8E0, 51 functions; …) and unnamed `tu_*` units — open each
-  with its 30 smallest functions (draft-all), one struct per work block, linkage decided
-  early, sibling families first (one macro per family); open API units early.
-- Studies done since batch 60 (each unlocked several parked functions): the `.data`
-  template double copy for vectors (batch 68 — a 3-member union; the 4 × 4 matrix shape
-  is still open) and the issue order of independent load chains (batch 76 — a volatile
-  head read or a twice-assigned local). Next candidates are in the queue's backlog:
-  VU0 pilot (queue item 80), register colouring, the matrix triple copy, the SceneTitle
-  LZ family (untried: n / w / len types, the flag word through an index —
-  `docs/notes/batch54.md`).
-- Header candidates: `docs/notes/batch55.md` lists ~20 local declarations duplicated
-  across C files (one with different types: MovieTelop's `func_001475B0`).
-- Still-unexplained residual classes: GPR colouring with no call involved (the largest
-  class, ~25 parked incl. cmnparts 0x1AF990 which blocks two more), scheduling that is
-  not the batch 76 class (load after a branch, register pressure across a block), FPU
-  colouring (5), the matrix triple copy (3), cast views of the game state (StateShop,
-  batch 75 — queue item 79), commutative operand order (3),
-  stack frame / spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding,
-  opposite-pragma selects (1), unrolled-init-loop index form (1).
-- Declarations duplicated with DIFFERENT types (unify before a header move):
-  `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
-  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
-- Open tool work: `configure.py` warns about a static K&R function (`func_0017A530`,
-  harmless); `mwcc_try.py` shows a missing float prototype only as a bad score and reads
-  a `//@` tag inside `#if 0`; `rodata_range.py` (item sizes; extern tables; folded
-  labels); `--data` spacing check. `tools/split_stats.py` / `tools/shift_test.py` not
-  re-run since per-unit asm.
 
 ## Done
 
@@ -1520,6 +1291,266 @@ Reference for writing queue items (details that are not in the queue's short bac
     61.924%; queue written for the next sitting (225–232); playbook; agent brief;
     full handoff. The sitting: 59.242% → 61.924% (+149 functions, 124 → 127 C
     units) in 8 batches.
+  - Batch 225 (real build): nine functions of Field / effect / SceneTitle / sc_ctrl
+    matched, tu_003498E0's last `.rodata` from C. 62.306%, 3724 functions, 127 C units.
+  - Batch 226 (harness): tu_0026A1B0 from scratch, 12 of 23, 4 parked; found that
+    tu_002691D0 is its head.
+  - Batch 227 (real build): tu_002691D0 joined and promoted (12 of 25) with the six
+    board-game units (36 of 41). 62.975%, 3772 functions, 134 C units.
+  - Batch 228 (harness): the six rows 0x2889A0–0x28AFD0 from scratch, 36 of 41.
+  - Batch 229 (real build): tu_00277F50, tu_003524F0, tu_00352680, tu_00352ED0 promoted
+    (39 of 39), `include/tu_003524F0.h`; func_0027A620 (0xF30) matched from its
+    StateShop.c twin, func_00278FD0 (0x1470) parked 99.4%. 63.622%, 3812 functions, 138 C
+    units.
+  - Batch 230 (harness): those four units from scratch, 39 of 39.
+  - Batch 231 (real build): study 232's two fix files applied; sc_ctrl func_00182BE0 and
+    func_00188EC0 matched, func_00183F40 (0x810) parked 70.2%. 63.796%, 3816
+    functions, 138 C units.
+  - Batch 232 (study): first definitions and loop forms over 19 parked functions — 2
+    matches, one lead (func_00348540 97.8%).
+  - Checkpoint after batch 231 + stop (2026-12-17): own `tools/verify.sh` PASS at 63.796%;
+    queue written for the next sitting (233–240); the old backlog, the cost history and
+    the old decisions moved into reference files / sections; full handoff. The sitting:
+    61.924% → 63.796% (3715 → 3816 functions, 127 → 138 C units) in 8 batches.
+
+## Decisions by sitting (reference — search, do not re-decide)
+
+The decisions up to batch 224, moved here from "Running / next" at the handoff after batch
+231. They hold unless a newer one in "Running / next" says otherwise.
+
+- Decisions of the sitting of 2026-12-15 / 16, batches 217–224 (do not re-decide):
+  the ten rows 0x30BFF0–0x310490 joined tu_00310490's unit, which is
+  **tu_0030BFF0** now (0x30BFF0–0x31D9C0; in the build since batch 219, sha1 OK
+  with the merge alone; `.data` 0x36E160–0x36E1A0 and `.sdata` 0x39C290 from C;
+  `src/tu_00310490.c` / `include/tu_00310490.h` no longer exist under those
+  names); tu_0030B0B0 stays a row of its own; the definitions' types decide the
+  shared declarations in `include/tu_0030BFF0.h` (tu_002ED2E0.c keeps its `u8`
+  view of func_0031B090); func_0030C330's `#pragma opt_dead_assignments off` is
+  accepted like the earlier sweep pragmas; **tu_0027B5C0** is 0x27B5C0–0x27C110
+  (the one-function row tu_0027C0C0 joined: its function is the only user of the
+  handler table D_0036C990) and **tu_00278E50** is the file map's row, each a
+  unit of its own — neither is tu_0027C110.c's front, tu_00278980 stays its own
+  row (both in the build since batch 221); **tu_0034D1E0** is the file map's text
+  row, a unit of its own (in the build since batch 223); its `.rodata` row ends
+  at 0x39A270, 0x39A270–0x39A2D0 is tu_003524F0's row and 0x39A2D0–0x39B568 the
+  row `unknown_0039A2D0`; its `.rodata` from C is the one range
+  0x39A190–0x39A270 ("%d" at 0x399FF0 stays an asm item: one range per section),
+  `.data` 0x36FD00–0x36FD40 and `.sdata` 0x39C318–0x39C320 are from C;
+  func_0034F9B0 stays global; `include/tu_0034D1E0.h` has the 13 functions
+  StateTreasures.c calls with the definitions' types; study 224's four fix files
+  are applied (func_001B70C0, func_001F51C0, func_0034A040, func_00252270) and
+  tu_003498E0 is complete; `#pragma opt_rebuildconditionals off` around sc_ctrl's
+  func_001876E0 (batch 221) is accepted like the earlier sweep pragmas; the class "loop counter against a compiler-made
+  pointer IV" is solved only where the original has the counter in the lower
+  register (one counter reused for two loops) — where it has the counter in the
+  higher register (func_00168AD0, func_001E44D0) it is open (the brief's §5 line
+  and the guide's list of open classes say so; study 232 has a miniature).
+- Decisions of the sitting of 2026-12-13, batches 209–216 (do not re-decide): the
+  rows tu_00310490 / tu_00312030 / tu_003126C0 / tu_00312BE0 joined the unit
+  tu_00313FD0, which is **tu_00310490** now (0x310490–0x31D9C0; in the build since
+  batch 213, sha1 OK with the merge alone; its `.rodata` from C is the one range
+  0x398410–0x3986B0, its `.sdata` template 0x39C294 is from C), and the ten rows
+  0x30BFF0–0x310490 before it are the same file — item 219 merges them once item
+  218 has written them; tu_0030B0B0 stays a row of its own (no evidence);
+  tu_001C3350 is tu_001BF8E0's tail (one unit 0x1BF8E0–0x1C40D0 since batch 211;
+  the `.bss` rows 0x4E5BE0–0x4FC4B4 and 0x4FC4B4–0x4FC500 are one object);
+  tu_0016B6D0 and tu_0016B970 are units of their own (tu_0016B6D0 does not join
+  tu_0016B1C0); the three rows tu_001AD1A0 / tu_001AD7E0 / tu_001ADFD0 are one
+  unit tu_001AD1A0 (0x1AD1A0–0x1AE940) and tu_00268030 is a unit of its own (both
+  since batch 215); Bullet.c was already a C unit and its prototype conflicts
+  stay; study 216's two forms are accepted — `.rodata` position tables as `extern
+  const`, and a volatile read of the image id inside an argument list (noted in
+  each function's comment, like func_001F8580's volatile parameter);
+  func_001C3DB0's `#pragma opt_rebuildconditionals off` is accepted like the
+  earlier sweep pragmas; `include/cmnparts.h` has func_001AFF60 in the
+  definition's order; func_00311E40 has one shared declaration in
+  `include/tu_00310490.h`; func_002C3AD0 stays global although the static scan
+  lists it.
+- Decisions of the sitting of 2026-12-13, batches 201–208 (do not re-decide): the
+  four file-map rows tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390 are one
+  source file, the unit **tu_00313FD0** (0x313FD0–0x31D9C0; in the build since
+  batch 203, sha1 OK with the merge alone; `src/tu_00315390.c` no longer exists),
+  and the rows 0x310490–0x313FD0 before it are very probably the same file — item
+  213 merges them once item 212 has written them, the sha1 gate is the judge;
+  tu_001FEBA0 and tu_00260250 (in the build since batch 205) are the file map's
+  text rows as they stand, each a unit of its own (tu_001FEBA0 is not
+  tu_00204B00.c's front, tu_00260250 is not tu_0025CDA0's rest, tu_00268030 stays
+  its own row); tu_00260250 gives no `.rodata` from C; the `.bss` split
+  StgTexture.c / tu_001FEBA0 is 0x583100 and the `.bss` row 0x5BE0E0–0x5BE120 is
+  tu_00260250's; tu_001BF8E0's `.rodata` from C is 0x377DD0–0x377DF0 (batch 201);
+  func_00203E20's `#pragma opt_rebuildconditionals off` is accepted like the
+  earlier sweep pragmas; func_001BB4A0 has its plain spelling now (`W.flag`, no
+  volatile view), while func_001F8580 matches with a `volatile T *p` parameter
+  (accepted, noted in its comment; no plain spelling found); `struct Atk` in
+  types.h has `u16 f12`; the table externs D_00379F10 / D_003985F0 are `const` in
+  tu_00313FD0.c.
+- Decisions of the sitting of 2026-12-13, batches 193–200 (do not re-decide):
+  tu_002C2160's `.rodata` range is 0x38E860–0x38E900 (batch 193, sha1 OK);
+  tu_00327170, tu_0016B1C0, tu_001652F0 (in the build since batch 195),
+  tu_00315390 and tu_001BF8E0 (since batch 197) are the file map's rows as they
+  stand, each a unit of its own; tu_00327170 is not SceneMugenSel.c's tail and
+  its `.rodata` from C ends at 0x398E9C (the zero word up to 0x398EA0 stays an
+  asm chunk); tu_0016B6D0 does not join tu_0016B1C0 unless item 210 finds
+  evidence; the `.bss` row 0x4E5BE0–0x4FC4B4 is tu_001BF8E0's (the split to
+  tu_001C3350's row stays at 0x4FC4B4); the rows tu_00314CC0 / tu_00315070 are
+  very probably tu_00315390's front (one pooled "%d") — item 203 merges them, the
+  sha1 gate is the judge; func_00328670's `#pragma opt_rebuildconditionals off` is
+  accepted like the earlier sweep pragmas, and a `volatile` second read
+  (func_001BB4A0) is accepted as a way to a match, noted in the function's
+  comment (study 208 looks for the plain spelling); func_0016B260 / func_0016B370
+  have shared declarations in types.h and func_001659B0 in
+  `include/tu_001652F0.h`; func_0031DC50 keeps `u8 alpha` in types.h;
+  func_0031B090, func_00317C40 / func_00317F30, func_001BFC90 and func_001C1E70
+  keep local declarations per unit.
+- Decisions of the sitting of 2026-12-12 / 13, second chat (do not re-decide): the
+  four file-map rows 0x341060–0x342260 are one source file, the unit tu_00341060
+  (their `.rodata` lies in the reverse of the users' text order; in the build
+  since batch 187, sha1 OK with the row change alone) — tu_0033F050.c does not
+  join it (both readings build the same); the `.bss` row 0x5F2C50–0x5F3150 is
+  tu_00341060's; tu_003498E0 and tu_0033BAB0 are units of their own; tu_002C2160
+  is the file map's row 0x2C2160–0x2CDB80 with `.rodata` 0x38E8A0–0x38E900 (its
+  func_002C2160's jump table at 0x38E860 lies before that range — item 193
+  decides by `tools/rodata_range.py` and the sha1 gate); tu_00329680 is the row
+  0x329680–0x332310, tu_00327170 before it is a unit of its own, and the `.rodata`
+  split between the two is 0x398EA0; tu_001B5390 (0x1B5390–0x1BF8E0) is not
+  Bullet.c's rest and tu_001A9210 (0x1A9210–0x1AABA0) is not tu_001AABA0.c's
+  front; tu_001B5390's `.bss` row is 0x4E3090–0x4E5BE0, cmnparts.c's ends at
+  0x4E3090, and 0x4E5BE0–0x4FC4B4 is `unknown_004E5BE0` until item 198 names its
+  owner; tu_00167600's ends stay the file map's (batch 185 found no hard
+  evidence either way); `func_0031B090` keeps a local declaration per unit.
+- Decisions of the sitting of 2026-12-12 (do not re-decide): tu_00346AD0 and
+  tu_00348540 (in the build since batch 179) are the file map's text rows as they
+  stand, tu_00348540's `.sbss` row ends at 0x39C840; tu_0033BE60 is the row
+  0x33BE60–0x33F050 as it stands, its `.bss` row is 0x5F2B30–0x5F2C50 and
+  tu_00332E20's `.bss` row ends at 0x5F2B30 (in the build since batch 181);
+  tu_002081B0, tu_002ECBE0 and tu_001F5F00 are the file map's rows as they stand;
+  tu_001AABA0 is 0x1AABA0–0x1AD1A0 (the rows tu_001ACA90 and tu_001ACD60 join it);
+  tu_0033F1B0 took the row tu_0033F050 and is the unit tu_0033F050,
+  0x33F050–0x341060 (both in the build since batch 184, sha1 OK at the first
+  build); tu_00167600's ends are not settled (it is in the build with the file
+  map's row; item 185 step 2 looks at them). The `.bss` row 0x5F2C50–0x5F3150 is
+  `unknown_005F2C50` until item 186 names its owner. Same-unit callees
+  that nothing outside the unit uses are `static` wherever no unit and no parked
+  score gets worse (batches 177 / 179: 929 functions) — a promotion runs
+  `tools/static_scan.py` / `tools/make_static.py` for its new unit
+  (`docs/agent_brief.md`). An optimizer pragma that a sweep finds is accepted as
+  before (func_0033CF50, func_00161920).
+- Decisions of the sitting of 2026-12-09 / 10, third chat (do not re-decide):
+  tu_00250FD0, tu_00204B00, tu_002F9D10, tu_002ED2E0, tu_00343F40, tu_00342260 and
+  tu_0025CDA0 (all in the build since batches 167–175) are the file map's text rows
+  as they stand, each a file of its own; tu_0025CDA0's `.bss` row ends at 0x5BE0E0; tu_002081B0 (after tu_00204B00) and tu_002ECBE0 (before
+  tu_002ED2E0) stay asm units of their own; the file map's `.rodata` row of
+  tu_002F9D10 ends at 0x38FA30 (the rest is the row `unknown_0038FA30`, owners open)
+  and its `.sdata` row at 0x39C288; an optimizer pragma found by the sweep
+  (func_002075F0, `opt_strength_reduction off`) is accepted as before.
+- Decisions of the sitting of 2026-12-09, second chat (do not re-decide):
+  tu_00212E40 is 0x212E40–0x2167F0 (the row tu_002166E0 joined; in the build since
+  batch 155) and tu_00211C00 before it is a unit of its own; tu_002E9440,
+  tu_002F5C40, tu_00240CE0, tu_002EC250, tu_002F3C20, tu_002F75C0 and tu_00245B90
+  are the file map's rows as they stand; tu_00241190 and tu_00243DB0 are small units
+  of their own; HorseModel.c runs to 0x2F3C20 (the row tu_002F3AD0 is its tail) and
+  the `.bss` boundary HorseModel / tu_002F3C20 is 0x5E0B80 (batch 163, sha1 OK).
+- Decisions of the sitting of 2026-12-09 (do not re-decide): tu_001F2180 is the
+  row 0x1F2180–0x1F5F00 as it stands (tu_001F5F00 does not join; in the build since
+  batch 152); tu_0024EDC0 is 0x24E980–0x250FD0
+  (the task pool of tu_0024E5C0's row and the row tu_00250F30 joined; in the build
+  since batch 147); tu_002413E0 is one unit 0x2413E0–0x243DB0, no neighbour row
+  joins; tu_001A1EB0 keeps its start 0x1A1EB0 unless a function needs tu_001A1CA0
+  above it; func_002081F0 / func_002081D0 stay `u16` in types.h.
+- Decision taken in this sitting (do not re-decide): **tu_00332E20.c starts at
+  0x332310** (the four file-map rows before it are its front; batch 143 found it,
+  item 145 applies it with the sha1 gate as the judge). tu_001DEA00 is a unit of its
+  own (0x1DEA00–0x1E2F60, in the build since batch 143); tu_001DE8B0's four helpers
+  before it are not part of it (batch 144).
+- The small functions of the units already in the build are used up; the harness lane
+  opens new units from scratch again, each promoted by the next real-build item.
+- Found at the checkpoint after batch 120 (and mostly worked through by batch 135 —
+  the current counts are in the queue's backlog): eleven units that are in the build since
+  batch 10 are still almost all asm (opened then for one or two VU0 functions) — about
+  480 untried functions, most of them small. They are the queue's main source now
+  (list and order: backlog of `docs/queue.md`, first bullet).
+- Decisions taken in this sitting (do not re-decide): tu_00258A10 is one source file
+  0x258A10–0x25CDA0 (13 file-map rows, batch 128 → 127); tu_001E2F60 runs to 0x1EA370
+  (the old row tu_001EA080 is its end, batch 130 → 129; D_003690F0 has a `.data` row
+  of its own, owner open); tu_00197AB0, tu_002488C0 and tu_00196E60 are files of their
+  own. An optimizer pragma around one function is an accepted way to a match (batch
+  131) — it may stand for a source spelling nobody found, so the pragma is noted in
+  the function's comment.
+- Decisions taken at the checkpoints of the sitting before (do not re-decide): the 24 file-map
+  units 0x300360–0x30B0B0 are one source file, the C unit **tu_00300360** (201
+  functions; batch 106 found it, batch 107 merged it, sha1 OK at the first build; 173
+  of its functions are C after batch 115, the 23 of its front are item 118, 5 are
+  parked); tu_0030B0B0 after it is not part of the file (batch 114). tu_001DB650 (in
+  the build since batch 113) and tu_001D5740 are units of their own — nothing joins
+  them to StateBattle's file.
+- Nothing is half-done. Every queue item up to 104 is ticked and its agent has reported.
+- Decisions of the sitting of 2026-12-06 (do not re-decide): the study of compiler-value
+  numbering ran as batch 102 in place of the argument-load study, which is in the
+  queue's backlog as the next study after the matrix one (item 108).
+- The local git hooks were reinstalled in this checkout by batch 91 (the post-commit hook
+  no longer takes another agent's staged files into a commit). On another PC or a fresh
+  clone run `bash tools/check_personal.sh --install-hooks` (playbook §1 and §5).
+- Decisions already taken by the main session (do not re-decide): `func_0014FBE0` and
+  `func_00311E40` stay local declarations per C unit (a shared `u8` prototype broke
+  effect.c's caller, batch 83; `func_00311E40`'s owner is asm); a unit's cast view of the
+  game state is replaced by direct members only per function, while it still matches;
+  MiniMap's unit is 0x218550–0x21DBE0 (confirmed by the build, batch 87);
+  `D_004C7844[4]` / `D_004E2FA8[4]` are sized in types.h (no unit changed).
+  font.c is 0x144340–0x147B20 (the file map's tu_00144340 is its six glyph draws) and
+  tu_0021DBE0 is 0x21DBE0–0x21E350 (tu_0021DFD0 merged in) — batch 94 found both, the
+  build confirmed them in batch 95.
+
+### Reference for writing queue items (old, details)
+
+- **SceneTitle** (59 of 71 are C after batch 63; 12 remain; 0x2A0180 is done): next the
+  VU0 functions starting with
+  0x2A7270 (0x29DE40, 0x29E680, 0x29ECB0, 0x29F470, 0x2A11B0, 0x2A1970). Still PARKED: the
+  LZ family (0x2A8F10 / 0x2A9000 / 0x2A90F0 / 0x2A91E0) and 0x2A9360. List and header
+  candidates in `docs/notes/batch58.md`.
+- StateBattle: once the parked 0x1D9530 (address CSE / folding, 96.2%) is C, the rodata
+  range grows to 0x37AEE8–0x37AF20.
+- The loop-alignment pragma candidates in open units (sc_ctrl 0x1851C0; tu_002BBF00
+  0x2BCC40, 0x2BD0F0, 0x2C1570) were checked in batch 56: **none needs the pragma** —
+  they are ordinary large targets. The candidates in unopened units (0x2F1470 in
+  tu_002ED2E0, 0x2C4840 / 0x2C44C0 in tu_002C2160, 0x1F6A10 in tu_001F5F00) are still
+  unchecked; check them when those units are opened.
+- Backlog detail (the short list is at the end of `docs/queue.md`): PartsSugo6's remaining 22 (65 of 87 are C; 4 parked with files in
+  `nonmatching/PartsSugo6/`, 18 never attempted, all large — list in
+  `docs/notes/batch55.md`; when 0x29B0B0 matches, the unit's `.sdata` range in
+  `config/units.csv` (now ending 0x39C175) must grow to include its templates at 0x39C178
+  and 0x39C180; tu_0028CC60 is very probably the start of this file — merge when one of
+  its two functions is decompiled); cmnparts' remainder (30 of 40 are C: six large incl.
+  0x1B04F0, probably a sibling of the parked 0x1AF990, which blocks 0x1AFF60 and
+  0x1B0150); ModelSugo6's last 5; effect's remainder; sc_ctrl's last 32; ObjAction
+  0x2BB4A0; the other `wrap_h` sites; Field; StgTexture 8; tu_00332E20; MotionManager's
+  11 large VU0 functions; more named units (StateBattle 0x1D8470–0x1DB650, 33 functions;
+  ScenePreBattle 0x2CDB80–0x2DB8E0, 51 functions; …) and unnamed `tu_*` units — open each
+  with its 30 smallest functions (draft-all), one struct per work block, linkage decided
+  early, sibling families first (one macro per family); open API units early.
+- Studies done since batch 60 (each unlocked several parked functions): the `.data`
+  template double copy for vectors (batch 68 — a 3-member union; the 4 × 4 matrix shape
+  is still open) and the issue order of independent load chains (batch 76 — a volatile
+  head read or a twice-assigned local). Next candidates are in the queue's backlog:
+  VU0 pilot (queue item 80), register colouring, the matrix triple copy, the SceneTitle
+  LZ family (untried: n / w / len types, the flag word through an index —
+  `docs/notes/batch54.md`).
+- Header candidates: `docs/notes/batch55.md` lists ~20 local declarations duplicated
+  across C files (one with different types: MovieTelop's `func_001475B0`).
+- Still-unexplained residual classes: GPR colouring with no call involved (the largest
+  class, ~25 parked incl. cmnparts 0x1AF990 which blocks two more), scheduling that is
+  not the batch 76 class (load after a branch, register pressure across a block), FPU
+  colouring (5), the matrix triple copy (3), cast views of the game state (StateShop,
+  batch 75 — queue item 79), commutative operand order (3),
+  stack frame / spill slot (3), `min.s`/`max.s` sharing (2), loop-label padding,
+  opposite-pragma selects (1), unrolled-init-loop index form (1).
+- Declarations duplicated with DIFFERENT types (unify before a header move):
+  `D_00363120`, `D_00378680`, `D_004C3F50`, `D_0051F8A0`, `D_005F4200`,
+  `func_001B3A30` / `func_001B4B40`, `func_001FC720`, `func_003525B0`, `GND`.
+- Open tool work: `configure.py` warns about a static K&R function (`func_0017A530`,
+  harmless); `mwcc_try.py` shows a missing float prototype only as a bad score and reads
+  a `//@` tag inside `#if 0`; `rodata_range.py` (item sizes; extern tables; folded
+  labels); `--data` spacing check. `tools/split_stats.py` / `tools/shift_test.py` not
+  re-run since per-unit asm.
 
 ## Lessons learned
 
@@ -2941,6 +2972,21 @@ Reference for writing queue items (details that are not in the queue's short bac
   have it higher and got worse — check the direction in the asm before applying
   an idiom. (8) An agent cannot edit `docs/agent_brief.md`: a queue step that
   asks for it is the main session's own job.
+
+- **Sitting of 2026-12-17 (batches 225–232):** (1) The small file-map rows nobody opened
+  match best: 75 of 80 functions in two harness batches; contiguous small rows are often
+  one source file. (2) A twin search in `src/` first: func_0027A620 (0xF30) took 3 runs
+  from StateShop.c's twin. (3) An index with a signedness conversion (`u32 i`, `&T[(int)i]`)
+  stops strength reduction for that one access — four functions matched with it (225, 228);
+  it does not reach an unrolled loop. (4) Arm-local pointers live across calls push a loop
+  counter below the compiler's induction variable: declare them at the head before the
+  counter (232). (5) Two stores of one value to separate labels come out in reverse source
+  order and the harness masks the labels: only the build's sha1 sees it (231). (6) A
+  function that keeps `a0` free without reading it has a parameter it passes on (231:
+  48.7% → 89.7%). (7) A range test `x == 1 || x == 2` stays two compares only when the byte
+  is read through two spellings (229). (8) Study yield is falling (2 matches of 19
+  members, 355k tokens): run a study only for a class with a new idea, and put a
+  from-scratch group in the harness slot instead.
 
 ## How to build / verify
 

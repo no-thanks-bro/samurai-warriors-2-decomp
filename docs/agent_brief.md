@@ -329,6 +329,12 @@ them into the guide.
   declared locals: when only that value's s-register is wrong, write the inline's
   body out in the function (batch 219, func_0018FF00).
 
+- **A harness MATCH does not check label names.** `mwcc_try.py` masks the labels, so two
+  stores of one value to two separate labels "match" in both orders (they come out in
+  reverse source order); only the build's sha1 shows it (batch 231, sc_ctrl 0x182BE0).
+  Harness-only agents: read the labels of such stores against the asm yourself. A function
+  that never reads `a0` but keeps it free has a parameter it only passes on.
+
 ## 6. Finishing: notes, then the commit script
 
 1. Write `docs/notes/batchN.md` (required — the commit script refuses without it):
