@@ -265,7 +265,7 @@ per staging file.
 Commit: `tools/commit_batch.sh staging 238 "<what>" staging/<each file you wrote>.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
 
-### [ ] 240 | harness-only | the thirteen small rows before ObjAction.c, 0x2B6E30–0x2B9890 (staging)
+### [x] 240 | harness-only | the thirteen small rows before ObjAction.c, 0x2B6E30–0x2B9890 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
