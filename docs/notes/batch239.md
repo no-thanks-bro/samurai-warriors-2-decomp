@@ -98,3 +98,16 @@ New in src/PartsSugo6.c: PsWork.f591 (0x591, was in pad58A), the types PsPl48 / 
 PS_G48 and PsSubX, the inlines ps_ptrig / ps_prep, prototypes of func_00244890 (as
 SeManager.h), func_0028AF20, func_0029A6F0. tu_00327170.c's prototype comment updated.
 static_scan: 0 candidates; check_parked: the four PartsSugo6 files at their scores.
+
+## Part 5: PartsSugo6 func_00299BF0 (0x470) - MATCH in 3 runs
+
+The board panels slide in / out (global: tu_00327170 calls it nine times, tu_0027C110 / tu_00337D30
+too): a u8 mode k, a switch (compare chain 0xE, 4, 3, 2, 1, 0): 0 / 0xE move SceneCharaSel's six
+bars (CsWork D_005C1B00 lerp[2..7], a local view PsCsW) and both PsSub boxes; 1 = box lerp[1]
+out, 2 = box lerp[0] in, 3 / 4 = both (two identical blocks). Drafted with
+`tools/case_stores.py 0x299BF0 --reg a0=C:0x5C1B00 --reg v1=P:0x5C1310 --rec C.lerp=8,0x14,23
+--rec P.lerp=0x288,0x14,6 --draft` (the `ps_at` / `ps_to` inlines are SceneStageSel.c's ss_at /
+ss_to on PsLerp): cases 0-4 matched at the first compile (71.5% overall). What was missing in
+case 0xE was a test the tool does not draft: `if (PS_SUBT(p)->f508 != 0xF)` around the two
+boxes (`lbu a0, 0x508(v1); beq a0, t2`) - through p (the PsWork.f588 member gives a `%lo` load,
+98.6%). PsSubT gained `f508` (its pad shortened by one).

@@ -96,7 +96,8 @@ typedef struct {
    pointer (PsWork.f588 / f589 are PsSub + 0x508 / 0x509). [promotion: PsSub probably extends
    over PsWork 0x588 .. 0x596; then f588 / f589 become PsSub members] */
 typedef struct {
-    u8 pad[0x509];
+    u8 pad[0x508];
+    u8 f508;          /* 0x508 = PsWork.f588 */
     u8 f509;          /* 0x509 = PsWork.f589 */
     u8 pad50A[2];
     u8 f50C;
@@ -274,7 +275,7 @@ extern char *const D_003982A4;
 /* tu_0028CC60 (asm, probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
 extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */
-void func_00299BF0(u8 a);       /* this unit (asm): board-UI mode switch (0 .. 0xE) */
+void func_00299BF0(u8 a);       /* this unit (C below): the board panels slide in / out (0 .. 0xE) */
 void func_002E8D30(f32 t);      /* ModelSugo6.c */
 
 //@ func_0028CD50 0x28CD50
@@ -1843,7 +1844,86 @@ static void func_00298E60(int sel) {
 }
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299220);
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299650);
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299BF0);
+/* func_00299BF0 (batch 239): the board panels slide in / out - k = 0 / 0xE also move
+   SceneCharaSel's bars (its work block D_005C1B00, CsWork: lerp[2..7]); 1 / 2 / 3 / 4: the two
+   PsSub boxes lerp[1] out, lerp[0] in, or both (0xE only when PsWork.f588 != 0xF, read through
+   p as `lbu 0x508(v1)`). The commands in each case's last-store order (case_stores.py). */
+/* SceneCharaSel.c's work block D_005C1B00 (CsWork) seen as its 23 interpolators */
+typedef struct {
+    int f0;
+    void *buf;
+    PsLerp lerp[23];
+} PsCsW;
+extern PsCsW D_005C1B00;
+static inline void ps_at(PsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a) {
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->f10 = a;
+}
+static inline void ps_to(PsLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n) {
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->f11 = a;
+    l->len = n;
+}
+//@ func_00299BF0 0x299BF0
+void func_00299BF0(u8 k) {
+    PsCsW *c = &D_005C1B00;
+    PsSub *p = &D_005C1290.s;
+    switch (k) {
+    case 0:
+        ps_to(&c->lerp[2], 0x0, 0x0, 0x200, 0x18, 0x80, 0xf);
+        ps_to(&c->lerp[3], 0x0, 0x170, 0x200, 0x10, 0x80, 0xf);
+        ps_to(&c->lerp[4], 0x0, -0x10, 0x168, 0x28, 0x0, 0xf);
+        ps_to(&c->lerp[6], 0x0, -0x28, 0x130, 0x38, 0x0, 0xf);
+        ps_to(&c->lerp[5], 0x98, 0x168, 0x168, 0x28, 0x0, 0xf);
+        ps_to(&c->lerp[7], 0xd0, 0x170, 0x130, 0x38, 0x0, 0xf);
+        ps_at(&p->lerp[0], 0xc, -0x27, -0x1, -0x1, 0x0);
+        ps_to(&p->lerp[0], 0xc, 0xc, -0x1, -0x1, 0x80, 0xf);
+        ps_at(&p->lerp[1], 0xc, 0xc, -0x1, -0x1, 0x80);
+        ps_to(&p->lerp[1], 0xc, -0x24, -0x1, -0x1, 0x0, 0xf);
+        break;
+    case 1:
+        ps_at(&p->lerp[1], 0xc, 0xc, -0x1, -0x1, 0x80);
+        ps_to(&p->lerp[1], 0xc, -0x24, -0x1, -0x1, 0x0, 0xf);
+        break;
+    case 2:
+        ps_at(&p->lerp[0], 0xc, -0x27, -0x1, -0x1, 0x0);
+        ps_to(&p->lerp[0], 0xc, 0xc, -0x1, -0x1, 0x80, 0xf);
+        break;
+    case 3:
+        ps_at(&p->lerp[0], 0xc, -0x27, -0x1, -0x1, 0x0);
+        ps_to(&p->lerp[0], 0xc, 0xc, -0x1, -0x1, 0x80, 0xf);
+        ps_at(&p->lerp[1], 0xc, 0xc, -0x1, -0x1, 0x80);
+        ps_to(&p->lerp[1], 0xc, -0x24, -0x1, -0x1, 0x0, 0xf);
+        break;
+    case 4:
+        ps_at(&p->lerp[0], 0xc, -0x27, -0x1, -0x1, 0x0);
+        ps_to(&p->lerp[0], 0xc, 0xc, -0x1, -0x1, 0x80, 0xf);
+        ps_at(&p->lerp[1], 0xc, 0xc, -0x1, -0x1, 0x80);
+        ps_to(&p->lerp[1], 0xc, -0x24, -0x1, -0x1, 0x0, 0xf);
+        break;
+    case 0xE:
+        ps_to(&c->lerp[2], 0x0, -0x18, 0x200, 0x18, 0x80, 0xf);
+        ps_to(&c->lerp[3], 0x0, 0x180, 0x200, 0x10, 0x80, 0xf);
+        ps_to(&c->lerp[4], 0x0, 0x0, 0x168, 0x28, 0x80, 0xf);
+        ps_to(&c->lerp[6], 0x0, 0x0, 0x130, 0x38, 0x80, 0xf);
+        ps_to(&c->lerp[5], 0x98, 0x158, 0x168, 0x28, 0x80, 0xf);
+        ps_to(&c->lerp[7], 0xd0, 0x148, 0x130, 0x38, 0x80, 0xf);
+        if (PS_SUBT(p)->f508 != 0xF) {
+            ps_at(&p->lerp[0], 0xc, -0x27, -0x1, -0x1, 0x0);
+            ps_to(&p->lerp[0], 0xc, 0xc, -0x1, -0x1, 0x80, 0xf);
+            ps_at(&p->lerp[1], 0xc, 0xc, -0x1, -0x1, 0x80);
+            ps_to(&p->lerp[1], 0xc, -0x24, -0x1, -0x1, 0x0, 0xf);
+        }
+        break;
+    }
+}
 //@ func_0029A060 0x29A060
 static void func_0029A060(void) {
     PsSub *s = &D_005C1290.s;
