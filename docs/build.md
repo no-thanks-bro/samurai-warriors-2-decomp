@@ -86,7 +86,7 @@ invisible on the host; not the default.
 | `config/compiler.txt` | compiler id + flags: the one place both the build and `mwcc_try.py` read | yes |
 | `config/symbol_addrs.txt` | symbol names (hand-written part + imported block) | yes |
 | `config/reloc_addrs.txt` | relocation overrides (`MIPS_NONE` = keep raw number) | yes |
-| `configure.py` | units -> `build/splat.yaml`, splat, post-split fixups, `build.ninja` | yes |
+| `configure.py` | units -> `build/splat.yaml`, splat, post-split fixups (since batch 241 also: absolute entries for `D_` names of `config/symbol_addrs.txt` that only a C unit's unlinked data file defines), `build.ninja` | yes |
 | `src/<unit>.c` | our C: decompiled functions + `INCLUDE_ASM` lines for the rest | yes |
 | `include/common.h`, `include/*.h` | our headers (rules: `docs/decomp_guide.md` section 4) | yes |
 | `include/include_asm.inc` | prelude mwccgap puts before each INCLUDE_ASM .s file | yes |

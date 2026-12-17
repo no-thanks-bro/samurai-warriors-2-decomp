@@ -4,7 +4,7 @@
    into the build in batch 55. Notes: docs/notes/batch45.md, batch47.md, batch51.md, batch53.md,
    select_study.md, batch55.md.
 
-   66 of 87 functions are C (func_0029B0B0 batch 83). Parked (best attempts as --variants files
+   66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
    in nonmatching/PartsSugo6/): func_00298390, func_0029A6F0, func_0029C020.
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
@@ -19,8 +19,10 @@
    Data the C emits (config/units.csv): .rodata 0x38D290-0x38D2C8: "PartsSugo6.c" 0x38D290
    (0xD; func_00292BD0 / 292CB0 / 292F50 / 293AB0), "%5d" 0x38D2A0 (4, func_00294590), "%02d"
    0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18, func_00296C30); .sdata
-   0x39C148-0x39C175: templates 0x39C148 / 150 / 158 / 160 / 168 (8 each, func_002948C0) and
-   0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50); .data 0x36CB10-0x36CB20: template
+   0x39C140-0x39C188 (0x39C140 since batch 241): template 0x39C140 (5 bytes {0, 2, 3, 4, 1},
+   the inline ps_badge: func_002962F0, and the asm func_002916A0 by the name D_0039C140 -
+   config/symbol_addrs.txt), templates 0x39C148 / 150 / 158 / 160 / 168 (8 each,
+   func_002948C0) and 0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50); .data 0x36CB10-0x36CB20: template
    0x36CB10 (0x10, s16[8], func_002948C0).
    Data used through externs:
      .bss 0x5C1290-0x5C1834  D_005C1290, the unit's work block (PsWork, 0x5A4); its img[]
@@ -632,6 +634,24 @@ static void func_00291490(int sel, void *msg, int a) {
     D_0047C0AC[0] = 5;
     D_0047C0B0[0] = 5;
 }
+/* the pad badge of a human player: row t[i] of image 0x94 (i = the pad index, 5 = none). An
+   inline: both of func_002962F0's calls copy from one .sdata template (0x39C140) into their
+   own stack slot; written out twice, MWCC emits the template twice. The asm func_002916A0
+   reads the same template (D_0039C140, config/symbol_addrs.txt): defined here, before
+   func_002948C0, so its template comes before that function's five (batch 241) */
+static inline void ps_badge(s16 *r, s16 *q, int i, int x, int y) {
+    u8 t[5] = {0, 2, 3, 4, 1};
+    q[0] = 0;
+    q[1] = t[i] * 20;
+    q[2] = 0x20;
+    q[3] = 0x14;
+    r[0] = x;
+    r[1] = y;
+    r[2] = 0x20;
+    r[3] = 0x14;
+    func_0028CDE0(0x94, r, q, 0x80, 0, 0);
+}
+
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002916A0);
 //@ func_00291B50 0x291B50
 static void func_00291B50(int sel, int x, int y, int a, int b) {
@@ -1410,7 +1430,107 @@ void func_002962C0(void) {
     D_005C1290.f77 = ps_rand_raw() % 2;
 }
 
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002962F0);
+typedef enum { PS_FALSE, PS_TRUE } PsBool;
+/* vertex colours of the fading strips: alpha 0 / 0x80 (func_002962F0, func_00297CC0) */
+#define PS_C0 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000)
+#define PS_C1 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
+/* func_002962F0's pad indices (batch 241) */
+extern u8 D_004E2E32[];             /* pad index of player record 0 (tu_0027C110.c) */
+extern u8 D_004E2E7A[];             /* the same, record 1 */
+u64 func_0028CCA0(int k, int a, int b, int c);  /* tu_0028CC60 (asm) */
+/* a 4-vertex strip (func_00105C70) of the colour bar: vertex colours c0..c3, texels u0 / v0 ..
+   u1 / v1, screen x0 / y0 .. x1 / y1 (y scaled like PS_SPR) */
+#define PS_STRIP4(c0, c1, c2, c3, u0, v0, u1, v1, x0, y0, x1, y1)                         \
+    p = func_00105C70(tex, 0);                                                            \
+    p[4] = c0;                                                                            \
+    p[7] = c1;                                                                            \
+    p[10] = c2;                                                                           \
+    p[13] = c3;                                                                           \
+    p[5] = SCE_GS_SET_UV(PS_UV(u0), PS_UV(v0));                                           \
+    p[8] = SCE_GS_SET_UV(PS_UV(u1), PS_UV(v0));                                           \
+    p[11] = SCE_GS_SET_UV(PS_UV(u0), PS_UV(v1));                                          \
+    p[14] = SCE_GS_SET_UV(PS_UV(u1), PS_UV(v1));                                          \
+    p[6] = SCE_GS_SET_XYZ((x0) * 16 + 0x7000, PS_SY(y0) * 8 + 0x7900, 0xFFFE);            \
+    p[9] = SCE_GS_SET_XYZ((x1) * 16 + 0x7000, PS_SY(y0) * 8 + 0x7900, 0xFFFE);            \
+    p[12] = SCE_GS_SET_XYZ((x0) * 16 + 0x7000, PS_SY(y1) * 8 + 0x7900, 0xFFFE);           \
+    p[15] = SCE_GS_SET_XYZ((x1) * 16 + 0x7000, PS_SY(y1) * 8 + 0x7900, 0xFFFE);           \
+    func_00105D10(p, 0);
+
+/* the versus screen of the board game (caller func_0029C7A0): the background animation, the
+   two players' pictures (func_0028CCA0; one full-screen picture when k1 >= 4, else two
+   0x200 x 0xB4 pictures with a fading strip), each player's colour bar with a 144-pixel
+   strip, number, name and pad badge. Batch 241: MATCH in 5 runs - the work block through a
+   pointer (it lives in s1), PS_SPR_X for the background, the badge as an inline */
+//@ func_002962F0 0x2962f0
+void func_002962F0(int k0, int a0, int k1, int a1) {
+    PsWork *w = &D_005C1290;
+    PsBool on;
+    u64 tex;
+    u64 *p;
+    s16 r[4];
+        s16 q[4];
+    
+    on = PS_TRUE;
+    if (k1 >= 4) {
+        on = PS_FALSE;
+    }
+    {
+        PsAnimHdr *t = ((PsAnim *)w->f6C)->f8;
+        func_00143ED0(w->f6C, ((u32)func_00102090() >> 1) % t->fC, 0);
+        PS_SPR_X(func_00107080((void *)0x1320, 0, 0, 0, t->f8, 0xA0), 0, 0, 0x200, 0x180, 0, 0,
+                 t->f8, 0x98, 0xFFFE);
+    }
+    tex = func_0028CCA0(k0, 1, a0, 0);
+    if (!on) {
+        PS_SPR(tex, 0, 0, 0x200, 0x180, 0, 0, 0x200, 0x180, 0xFFFE)
+    } else {
+        PS_SPR(tex, -168, 0, 0x200, 0xB4, 0, 0, 0x200, 0xB4, 0xFFFE)
+        PS_STRIP4(PS_C1, PS_C1, PS_C0, PS_C0, 0, 0xB4, 0x200, 0xD8, -168, 0xB4, 344, 0xD8)
+        PS_SPR(func_0028CCA0(k1, 1, a1, 0), 168, 168, 0x200, 0xB4, 0, 0, 0x200, 0xB4, 0xFFFE)
+    }
+    tex = func_0028D1C0((k0 >= 4 ? 4 : SG_GAME->pl[k0].f23) + 0xE5, 0);
+    PS_SPR(tex, 0, 12, 256, 28, 0, 0, 8, 28, 0xFFFE)
+    PS_STRIP4(PS_C1, PS_C0, PS_C1, PS_C0, 0, 0, 8, 28, 256, 12, 400, 40)
+    q[0] = 0;
+    q[1] = k0 * 16;
+    q[2] = 0x20;
+    q[3] = 0x10;
+    r[0] = 0x10;
+    r[1] = 0xF;
+    r[2] = 0x28;
+    r[3] = 0x14;
+    func_0028CDE0(0x95, r, q, 0x80, 0, 0);
+    r[0] = 0x40;
+    r[1] = 0xF;
+    r[2] = 0x58;
+    r[3] = 0x14;
+    func_0028CD90(SG_GAME->pl[k0].fD + 0xB4, r, 0x80, 0, 0);
+    if (SG_GAME->pl[k0].f24.b1 && D_004E2E32[0] != 5) {
+        ps_badge(r, q, D_004E2E32[0], 0xAC, 0xF);
+    }
+    if (on) {
+        tex = func_0028D1C0((k1 >= 4 ? 4 : SG_GAME->pl[k1].f23) + 0xE5, 0);
+        PS_SPR(tex, 256, 346, 256, 28, 0, 0, 8, 28, 0xFFFE)
+        PS_STRIP4(PS_C0, PS_C1, PS_C0, PS_C1, 0, 0, 8, 28, 112, 346, 256, 374)
+        if (SG_GAME->pl[k1].f24.b1 && D_004E2E7A[0] != 5) {
+            ps_badge(r, q, D_004E2E7A[0], 0x134, 0x15D);
+        }
+        q[0] = 0;
+        q[1] = k1 * 16;
+        q[2] = 0x20;
+        q[3] = 0x10;
+        r[0] = 0x15C;
+        r[1] = 0x15D;
+        r[2] = 0x28;
+        r[3] = 0x14;
+        func_0028CDE0(0x95, r, q, 0x80, 0, 0);
+        r[0] = 0x18C;
+        r[1] = 0x15D;
+        r[2] = 0x58;
+        r[3] = 0x14;
+        func_0028CD90(SG_GAME->pl[k1].fD + 0xB4, r, 0x80, 0, 0);
+    }
+}
 //@ func_00296C30 0x296C30
 static void func_00296C30(int i) {
     s16 r[4];
@@ -1632,14 +1752,11 @@ static void func_00297B40(int i) {
 /* the two battle counts (tu_00289F90.c compares them; asm owner) */
 extern u32 D_004E2DF4[];
 extern u32 D_004E2E3C[];
-typedef enum { PS_FALSE, PS_TRUE } PsBool;
 /* func_00297CC0 (batch 235): the two players' count bars - a 168 x 16 sprite of the player's
    colour (image 0xE5 + SgPl.f23, 4 = none) with an 80-pixel strip fading out towards the
    middle, a caption and the count ("%4d"); the second bar only for a player k1 < 4. The flag
    is an enum local set to TRUE and cleared in an if (the original's slti / bnez over the clear;
    an if / else or an int gives slti $at / beqz / b), the index ternary written `k >= 4 ? 4 :`. */
-#define PS_C0 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000)
-#define PS_C1 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
 #define PS_HSTRIP(c0, c1, x, y)                                               \
     p = func_00105C70(tex, 0);                                                \
     p[4] = c0;                                                                \

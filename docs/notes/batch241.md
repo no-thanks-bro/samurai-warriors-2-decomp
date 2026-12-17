@@ -12,6 +12,9 @@
   func_00283830 (0xD90) parked at 99.3%.
 - cmnparts: func_001AF330 (0x5F0, the parts sprite) MATCH in 2 runs, func_001AEAF0 (0x700, the
   parts object set-up with the same sprite) MATCH in 1 run (one shared macro CP_SPR).
+- PartsSugo6: func_002962F0 (0x940, the versus screen) MATCH in 5 runs; it needed the unit's
+  .sdata range grown to 0x39C140 (an inline's initializer template, shared with the asm
+  func_002916A0) and a configure.py addition (see "Build changes").
 
 ## Per function
 
@@ -21,6 +24,7 @@
 | tu_0027C110 0x288190 | 0x810 | 6 + pragma sweep | parked 99.6% | int / u32 cell inlines (no CSE across the two selections), `n = 0` after the size test, block-local double store |
 | tu_0027C110 0x283830 | 0xD90 | 6 + pragma sweep | parked 99.3% | own labels D_005C1287 / D_005C1289; flag bit, index, flag bit order; b5 before the timer at the event ends; a block with its own o / t in event 2 |
 | cmnparts 0x1AF330 | 0x5F0 | 2 | MATCH | func_001B0E20's y scaling (`* 640 / 480 * 448 / 512`) and divisor form as twins; the two constant UV words stored before both XYZ words (83.6% with packet order) |
+| PartsSugo6 0x2962F0 | 0x940 | 5 | MATCH | func_00293030 / func_00297CC0 as twins (PS_SPR_X background, PS_SPR pictures and bars); a new 4-vertex strip macro PS_STRIP4; `PsWork *w` for the two f6C loads (s1); the pad badge as an inline `ps_badge` with `u8 t[5] = {0, 2, 3, 4, 1}` (one template for both calls, int index: no `andi 0xFF`) |
 | cmnparts 0x1AEAF0 | 0x700 | 1 | MATCH | 0x1AF330's sprite macro after two func_00104560 calls and func_00105910 with the 64-bit GIF tag constant chosen by g |
 
 ## Parked
@@ -62,8 +66,28 @@ local to free a callee-saved register.
   T27_CLAMP, t27_rand / t27_roll (copies of tu_00289490.c's t289_rand / t289_roll);
   `#include "macros.h"` (SPR). func_00286110 is static now (only caller func_00286D40).
 
+## Build changes
+
+- config/units.csv: PartsSugo6's .sdata range 0x39C148-0x39C188 -> 0x39C140-0x39C188 (the
+  ps_badge template). The template is emitted where the inline is defined: ps_badge stands
+  before func_002916A0's INCLUDE_ASM (before func_002948C0, whose templates follow at
+  0x39C148); placed after func_002948C0 it landed at 0x39C168 (sha1 FAIL).
+- The asm func_002916A0 reads the same template as D_0039C140, which no linked file defines
+  any more: config/symbol_addrs.txt lists `D_0039C140 = 0x39C140;` and configure.py's new
+  add_unlinked_data_refs appends an absolute entry for such names (opt-in: only `D_` names
+  listed in symbol_addrs.txt that only an unlinked C-unit data file defines). Checked:
+  build/undefined_syms_auto.txt differs from before only by that one line. A first version
+  that scanned every asm reference also caught tu_0034D1E0's C-defined tables (dropped).
+- PartsSugo6.c: PsBool, PS_C0 / PS_C1 moved up above func_002962F0 (were above
+  func_00297CC0); new PS_STRIP4, ps_badge, externs D_004E2E32 / D_004E2E7A, prototype
+  `u64 func_0028CCA0(int, int, int, int)` (tu_0028CC60, asm).
+
 ## What remains per unit
 
+- PartsSugo6 (74 of 87 C): untried 0x2970C0 (FPU, queue step 4), 0x29B250 (FPU), 0x29C7A0
+  (the panel driver, jump tables outside the range), 0x2952B0, VU0 ones 0x299220 / 0x2916A0 /
+  0x299650 / 0x2933F0 / 0x293B70 (0x2916A0 inlines ps_badge too); parked 0x298390, 0x298590,
+  0x29C020, 0x29A6F0.
 - cmnparts (34 of 40 C): asm func_001AF1F0 (glyph set-up), func_001B04F0, func_001B1B30;
   parked func_001AF990 (83.2%), func_001AFF60 (97.5%), func_001B0150 (90.8%). static_scan
   proposed func_001B2820, but static it gets inlined into func_001B2840 (frame 0x50 -> 0x30):

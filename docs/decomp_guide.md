@@ -434,6 +434,19 @@ D_X[size] = {0, ...};` before MWCC runs, so the C's extern must have a compatibl
 conflict with the replacement. Same code as the int extern (harness 40/40, sha1 OK at the first
 build). splat writes `asm/nonmatchings/<unit>/D_X.s` for such an item by itself.
 
+**A local array initializer inside a `static inline` (batch 241, PartsSugo6 func_002962F0).**
+`u8 t[5] = {0, 2, 3, 4, 1};` in an inline makes ONE anonymous .sdata template, shared by every
+call of the inline (each call copies it into its own stack slot with the `lb / sb / bgtz` loop);
+the same lines written out twice make two templates. MWCC emits the template where the inline
+is *defined*, in file order with the other functions' templates: PartsSugo6's ps_badge had to
+stand before func_002948C0 (whose five templates follow it at 0x39C148), else the build put it
+after them (sha1 FAIL at the first `%gp_rel` user). When an asm function still reads such a
+template by its splat name (func_002916A0 reads D_0039C140 - it inlines the same helper), the
+label is gone once the unit's range covers it (`undefined reference`): list it in
+`config/symbol_addrs.txt` (`D_0039C140 = 0x39C140;`) and configure.py's
+add_unlinked_data_refs gives it an absolute entry in `build/undefined_syms_auto.txt` (opt-in,
+only names listed there).
+
 **`--data` checks contents, not spacing.** It compares each item with the bytes at the address
 the original code uses, but not where the linker will put it. ObjAction's two function-local
 `static const u8 t[4] = {0,1,2,3}` tables were `data OK`, yet the build packed them 4 bytes
@@ -6678,6 +6691,11 @@ batch 239, docs/notes/batch240.md)**
   XYZ (`o->f120[4], [5], f158, f150, f160`); in packet order p[4..8] the second UV is stored
   after the first XYZ (83.6% -> MATCH). A `u64 *p = o->f120` pointer or a `y0` local for the
   scaled y breaks it (20% / 65%).
+- *A copy loop `lb / sb / bgtz` from a `%gp_rel` table in two places of one function, one
+  table address*: an inline helper with the initialized local array (`ps_badge`, section 5);
+  its `int i` parameter also drops the `andi 0xFF` a `t[u8_global]` index gets (0x2962F0).
+- *The work block's address in an s-register* (`lui s1; addiu s1` in the prologue, `lw
+  0x6C(s1)` twice): `PsWork *w = &D_005C1290;` and `w->f6C` (0x2962F0).
 
 ## 7. VU0 functions: `include/vu0.h`
 

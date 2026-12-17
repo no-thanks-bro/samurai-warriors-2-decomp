@@ -384,6 +384,13 @@ def fixup_undefined_auto(asm_dir: Path) -> int:
     symbols created while splitting strings). A linker-script assignment
     overrides the object's definition, so those symbols became ABSOLUTE and
     would not move with the code. Removing them keeps them section-relative.
+
+    The other way round (batch 241, add_unlinked_data_refs): a label that only a C unit's own
+    data file defines (asm/data/<Unit>.<kind>.s - not linked, the C object provides that
+    range, often as anonymous data) but that an asm function still reads by name needs an
+    absolute entry: list it in config/symbol_addrs.txt (`D_X = 0xX;`). PartsSugo6.c emits
+    the initializer template of its inline ps_badge at 0x39C140; the asm func_002916A0 reads
+    it as D_0039C140.
     """
     defined = set()
     for path in asm_dir.rglob("*.s"):
@@ -400,7 +407,31 @@ def fixup_undefined_auto(asm_dir: Path) -> int:
                 continue
             keep.append(line)
         auto.write_text("".join(l + "\n" for l in keep))
+    add_unlinked_data_refs(asm_dir)
     return removed
+
+
+def add_unlinked_data_refs(asm_dir: Path) -> None:
+    """Absolute entries for the data names config/symbol_addrs.txt lists that only a C unit's
+    own (not linked) data file defines - opt-in, one line per name (batch 241)."""
+    if not LD_SCRIPT.exists() or not UNDEF_SYMS.exists():
+        return
+    named = dict(re.findall(r"^\s*(D_[0-9A-F]{8})\s*=\s*(0x[0-9A-Fa-f]+)\s*;",
+                            Path("config/symbol_addrs.txt").read_text(), re.M))
+    if not named:
+        return
+    linked = {str(o) for o in objects_from_ld_script()}
+    unlinked = set()
+    for path in (asm_dir / "data").glob("*.s"):
+        if str(BUILD / path) + ".o" not in linked:
+            unlinked.update(_DEF_RE.findall(path.read_text()))
+    have = set(re.findall(r"^\s*([\w.$]+)\s*=", UNDEF_SYMS.read_text(), re.M))
+    need = sorted(n for n in named if n in unlinked and n not in have)
+    if need:
+        with UNDEF_SYMS.open("a") as f:
+            for name in need:
+                f.write(f"{name} = {named[name]};\n")
+        print(f"configure.py: absolute entries for C-provided data asm reads: {', '.join(need)}")
 
 
 # --------------------------------------------------------------------------

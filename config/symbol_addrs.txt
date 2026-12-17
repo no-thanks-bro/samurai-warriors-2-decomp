@@ -36,6 +36,11 @@ func_001193E0 = 0x1193E0; // type:func
 // in the asm and moves with .sdata.
 _gp = 0x3A3EF0; // defined:True
 
+// PartsSugo6.c's .sdata template of the inline ps_badge ({0, 2, 3, 4, 1}): the C object emits
+// it (anonymous, at 0x39C140 since batch 241), the asm func_002916A0 still reads it by this
+// name (an inlined ps_badge of its own).
+D_0039C140 = 0x39C140;
+
 // BEGIN names imported from config/functions.csv by tools/import_names.py (do not edit)
 sceCdInit = 0x11A038; // type:func  (medium, gcc)
 sceCdStRead = 0x11AE88; // type:func  (high, gcc)
