@@ -6558,6 +6558,29 @@ docs/notes/batch236.md)**
 - *A one-byte bitfield global read as `lbu`, lui-addressed*: declare it an incomplete array
   (`extern PsFontB D_0047C0CF[];`, `D_0047C0CF[0].b1`); a scalar struct of 1 byte goes `$gp`.
 
+**The unit-name / placement rows 0x19AD10-0x19E2E0 (batch 238, harness; copied in batch 237,
+docs/notes/batch238.md)**
+- *A field offset that must stay in the load's immediate* (`lbu 0x28(v1)`, `lhu 2(a0)` after
+  `addiu a0, 0x1A4`, `lbu 0x1B18(v1)`): compute base + index first and take the member
+  afterwards - a pointer local (`GameChara *c = &D_004DEAB0.chara[ch]; c->f28`, `T19DRec *r =
+  T19D_REC(i + 0x1A4); return r->f02;`) or a struct view with a pad (`((T19DBon
+  *)D_00378680)->b[id]`). The direct expression folds the constant into `%lo` or the index product
+  (five functions of tu_0019CBE0 / tu_0019D020).
+- *A parameter overwritten by a mode-dependent constant stays unmasked in its register*: `char
+  *f(char *buf, int i) { if (mode == 2) i = 0x54; ... }` (func_0019D410 / 0x19D4B0); a `u8`
+  parameter or a separate `int k = i;` masks and moves it.
+- *Initialised local int arrays* give the `lwc1` / `swc1` template copies from anonymous `.data` /
+  `.sdata` (tu_0019AD10's fillers; the unit's `.data` / `.sdata` ranges come from C, `--data`
+  checks them); an extern struct copy gives `ld` / `sd`.
+- *`if (c <= n)` gives `sltu at`, `if (n >= c)` `sltu v0`* (func_0019BC50).
+- *A ternary or if / else whose first arm is the `i == 0` case* keeps the original's `bnez`
+  layout (`rec[n + (i == 0 ? -4 : -3)]`, `if (!i) f |= 0x10; else f |= 0x20;`, func_0019C8B0).
+- *The mode word read again after `stg_cur()`* needs the block member `D_004DEAB0.f4310`; the alias
+  `D_004E2DC0[0]` is not reloaded (func_0019CDF0).
+- *`(f32)(u32)u8value`* gives the unsigned conversion path (`bltz` / `srl` / `or`, func_0019CEC0).
+- *One string pool per object*: two file-map rows whose functions share the literals of one
+  `.rodata` row are one source file (tu_0019D020 + tu_0019D310, joined in batch 237).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

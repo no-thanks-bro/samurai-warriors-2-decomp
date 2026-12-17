@@ -139,8 +139,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0019AD10,0x0019BA20,.text,mwcc,tu_0019AD10,low,start: next to functions with no bonding evidence; end: medium; 7 funcs
 0x0019BA20,0x0019CBE0,.text,mwcc,tu_0019BA20,low,start: gap between two bonded units; end: low; 10 funcs
 0x0019CBE0,0x0019D020,.text,mwcc,tu_0019CBE0,low,start: next to functions with no bonding evidence; end: low; 6 funcs
-0x0019D020,0x0019D310,.text,mwcc,tu_0019D020,low,start: next to functions with no bonding evidence; end: low; 6 funcs
-0x0019D310,0x0019E2E0,.text,mwcc,tu_0019D310,low,start: next to functions with no bonding evidence; end: low; 9 funcs
+0x0019D020,0x0019E2E0,.text,mwcc,tu_0019D020,medium,start: next to functions with no bonding evidence; end: low; batch 237 join of the rows tu_0019D020 + tu_0019D310 (one string pool, docs/notes/batch238.md); 15 funcs
 0x0019E2E0,0x0019F230,.text,mwcc,tu_0019E2E0,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 3 funcs
 0x0019F230,0x001A0380,.text,mwcc,tu_0019F230,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 1 funcs
 0x001A0380,0x001A0B20,.text,mwcc,tu_001A0380,low,start: next to functions with no bonding evidence; end: medium; 2 funcs

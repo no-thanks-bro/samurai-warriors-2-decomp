@@ -1,6 +1,6 @@
 /* func_0019C050 (tu_0019BA20, 0x3A0): PARKED by batch 238 - best 82.8% (54 bad of 232, same
    length and frame). A --variants file against staging/tu_0019BA20.c (later the unit's C file):
-   tools/dk.sh python3 tools/mwcc_try.py staging/tu_0019BA20.c --variants staging/nonmatching/tu_0019BA20/func_0019C050.c
+   tools/dk.sh python3 tools/mwcc_try.py src/tu_0019BA20.c --variants nonmatching/tu_0019BA20/func_0019C050.c
 
    Best: "best" 82.8% - the shape, the calls, the hoisted side-counter bases and the 0x150 frame
    are exact; the misses are allocation only: the soldier counter k and the unit slot pointer u

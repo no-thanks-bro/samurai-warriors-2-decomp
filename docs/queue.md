@@ -127,7 +127,7 @@ Commit: `tools/commit_batch.sh build 235 "<what>" staging/<each promoted file>.c
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 237 | real build | promote the units of batch 238, then large functions
+### [x] 237 | real build | promote the units of batch 238, then large functions
 
 Needs: 235 and 238 ticked.
 

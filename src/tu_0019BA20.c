@@ -342,9 +342,11 @@ static u32 func_0019BF30(T19BW *w, int id, int m)
     return f;
 }
 
-/* func_0019C050: asm -- PARKED best 82.8% (registers / stack slots: k and the unit slot pointer swap s3 / s5, stop / i / m in other slots), staging/nonmatching/tu_0019BA20/func_0019C050.c */
+/* func_0019C050: NON-MATCHING (best 82.8% (registers / stack slots: k and the unit slot pointer swap s3 / s5, stop / i / m in other slots)), best attempt in nonmatching/tu_0019BA20/func_0019C050.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019BA20", func_0019C050);
 
-/* func_0019C3F0: asm -- PARKED best 99.0% (order only: the group IV is stepped before the unit-slot IV), staging/nonmatching/tu_0019BA20/func_0019C3F0.c */
+/* func_0019C3F0: NON-MATCHING (best 99.0% (order only: the group IV is stepped before the unit-slot IV)), best attempt in nonmatching/tu_0019BA20/func_0019C3F0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019BA20", func_0019C3F0);
 
 //@ func_0019C590 0x19c590
 void func_0019C590(int i)

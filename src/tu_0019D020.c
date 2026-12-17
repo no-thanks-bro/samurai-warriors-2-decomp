@@ -226,6 +226,7 @@ s16 func_0019D650(int c, int k)
     return v;
 }
 
-/* func_0019D730: asm -- PARKED best 96.0% (the base rate converted from its register, ours folds 100.0f; the mask copies of b), staging/nonmatching/tu_0019D020/func_0019D730.c */
+/* func_0019D730: NON-MATCHING (best 96.0% (the base rate converted from its register, ours folds 100.0f; the mask copies of b)), best attempt in nonmatching/tu_0019D020/func_0019D730.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019D020", func_0019D730);
 
-/* func_0019DA50: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0019D020", func_0019DA50);
