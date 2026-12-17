@@ -139,6 +139,13 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Running (2026-12-17, the sitting after the one described below): batches 233–240, then
+stop with the full handoff (the user again asked for "only 2 checkpoint intervals … just 8
+batches").** First checkpoint done when 233, 234, 236 and 240 had reported: own
+`tools/verify.sh` PASS at 64.048% (3818 functions, 138 C units). Waiting in `staging/`:
+234 (51 of 51 match) and 236 (30 of 31) for item 235, 240 (36 of 36) for item 239. 235 and
+238 run; then 237, 239. Decisions are in the queue items.
+
 **Stopped (2026-12-17) after batches 225–232 and the checkpoint after batch 231 — the
 main session stopped by itself, as the user had asked for this sitting.**
 The user's words (2026-12-17, a new chat): "Continue, but I want you to do only 2

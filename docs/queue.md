@@ -153,6 +153,12 @@ Needs: 237 and 240 ticked. The last batch of a sitting of 8.
 2. As budget allows: what items 233 / 235 / 237 left, then the largest pools
    (`tools/untried.py`).
 
+**Decision (main session), batch 240's rows:** six units, one per character kind, as the
+staging files have them: tu_002B6E30 (0x2B6E30–0x2B75C0), tu_002B75C0 (0x2B75C0–0x2B79A0),
+tu_002B79A0 (0x2B79A0–0x2B8110), tu_002B8110 (0x2B8110–0x2B8AF0), tu_002B8AF0
+(0x2B8AF0–0x2B9230), tu_002B9230 (0x2B9230–0x2B9890). No data ranges. Fallback: the file
+map's rows. The notes' idioms go into guide §6.
+
 Notes → `docs/notes/batch239.md`.
 Commit: `tools/commit_batch.sh build 239 "<what>" staging/<each promoted file>.c` — commit
 after each promotion.
