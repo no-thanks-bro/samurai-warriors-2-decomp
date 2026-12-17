@@ -66,3 +66,35 @@ func_0029B0B0 (its other C caller, the call reordered) still matches. The parked
 the function is in src/ with a short header. Lesson: **when a parked function's only miss is
 the place of `mov.s f13, f12` before a call, move the callee's floats before the int arguments
 whose loads come after it in the original** - two functions of this unit in one batch.
+
+## Part 4: PartsSugo6 func_0029A830 (0x880) - MATCH in 13 runs (one over the cap)
+
+The pad set-up panel of player j (global: tu_00327170's func_00327DB0 calls it): the player's
+pad buttons (trig / rep, 0 for a computer player), `busy` = lerp[3] still running, then a
+switch on `D_005C1290.f591` (new member of PsWork): 0 loads the player's set-up
+(func_0029A5C0) and falls into 1; 1 = the option rows f509 (0 / 1 toggle w->f20 / f21 with
+left / right, 2 = the key list, 3 = OK: func_0029A6F0 and return 1; cancel: reload, return 1);
+2 = the key rows f512 (two option rows and six key rows, up / down wrap, left / right
+between the columns; 0x800 resets to the defaults through func_0028AF20); 3 = the key f513 for
+row f512 (OK swaps it with the row that had it). Sound func_00244890(k, 0, 0x2CDC, 0x2CDC,
+0x1000) on every move. Draft 59.5%, then (runs in order):
+
+| run | change | score |
+|---|---|---|
+| 2 | the player record seen from 0x2E48 (PsPl48 / PS_G48: one record address for the b1 test and the pad byte) | 63.5% |
+| 3 | `int trig, rep` (u16 locals add an `andi` before every test) | 70.2% |
+| 4-6 | inline forms: an int-returning inline taking `PsPl48 *` with `b1 == 0` (no `andi 0xFF` on the bit, `t3 = 0` in the delay slot); s / w after trig / rep | 77.7% |
+| 7-8 | s / w as compiler-made addresses (worse: 68-72%) | - |
+| 9 | **s typed as the full view** `PsSubX *s = (PsSubX *)&D_005C1290.s;` instead of `PS_SUBT(s)->` casts: s0 / s1 right, `0x509(s0)` stores | 90.6% |
+| 10-11 | **no `default: return 0;`** in the state switch | 98.0% |
+| 12 | the busy test written out (`D_005C1290.s.lerp[3].len == 0` first, then `s->lerp[3].time == s->lerp[3].len`), `f512 > 1` (`slti at`) | 99.3% |
+| 13 | `s = ...;` before `w = ...;` (the scheduling of their `lui` / `addiu`) | **MATCH** |
+
+The 13th run is one over the cap of 12: the 12th run's whole residual was the order of the two
+assignments (6 instructions of one block), so the fix was known; recorded here so the review
+can see it.
+
+New in src/PartsSugo6.c: PsWork.f591 (0x591, was in pad58A), the types PsPl48 / PsGame48 /
+PS_G48 and PsSubX, the inlines ps_ptrig / ps_prep, prototypes of func_00244890 (as
+SeManager.h), func_0028AF20, func_0029A6F0. tu_00327170.c's prototype comment updated.
+static_scan: 0 candidates; check_parked: the four PartsSugo6 files at their scores.

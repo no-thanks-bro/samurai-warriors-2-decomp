@@ -6628,6 +6628,29 @@ batch 239, docs/notes/batch240.md)**
   `addiu; lq; sq` form (0x2B7310); `n = (n > 50) ? 50 : n;` (the game's MIN) where an if gives
   one branch less (0x2B8AF0).
 
+**PartsSugo6 func_00295CA0 / func_00291D20 / func_0029A830 (batch 239, docs/notes/batch239.md)**
+- *`mov.s f13, f12` placed before an int argument's load in the original, after it in ours*: the
+  callee takes its floats **before** those ints (batch 73's rule again): func_0028CF00 is `(i, r,
+  q, a, f32 sx, f32 sy, int b, int c)`, func_0028D020 `(i, j, r, a, b, f32 sx, f32 sy, int c)`.
+  It finished the parked func_00291D20 (99.4%) with no other change; a static callee's own code
+  is the same either way. Check this first on any "only a mov.s is misplaced" residual.
+- *A read-modify of a rect member issued first* (`lh r[0]` before the row's other loads): write
+  `r[0] += dx;` before the row's other stores (0x295CA0: 82.5% -> 95.5%).
+- *Two packet stores through `addiu a2, v0, 0x10`*: a pointer of their own, `a = p + 2; a[0] = ..;
+  a[1] = ..;` (`p[2] =` writes `sd 0x10(v0)`).
+- *A per-player pad (b1 test and pad byte off one record address, no `andi 0xFF`)*: an
+  int-returning inline taking the record pointer, `if (p->f2C.b1 == 0) return 0; return
+  padn_trig(p->f04);`, the record seen from 0x2E48 (PartsSugo6.c's PsPl48 = tu_00327170.c's
+  T327Pl); a u16 return puts the `andi 0xFFFF` after the join (0x29A830).
+- *A cast view `PS_SUBT(s)->f` of a base held in a register* keeps member addresses in registers
+  (`addiu a0, s1, 0x509; sb 0(a0)`) and changes the s-register numbering; a pointer **typed**
+  as the full view (`PsSubX *s = (PsSubX *)&D_005C1290.s;`) gives `sb 0x509(s0)` (77.7% -> 90.6%).
+- *A first test on the global, the next ones through the pointer* (`lbu %lo(D_005C15E6)`, then
+  `lbu 0x2D7(s0)` / `0x2D6(s0)` with the len reloaded): the test written out, `if
+  (D_005C1290.s.lerp[3].len == 0) busy = 0; else if (s->lerp[3].time == s->lerp[3].len) ...`.
+- *A `default: return 0;` before a final `return 0`* adds a return block of its own; leave the
+  default out (90.6% -> 98.0%). `x > 1` gave `slti at` where `x >= 2` / `2 <= x` gave `slti v0`.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

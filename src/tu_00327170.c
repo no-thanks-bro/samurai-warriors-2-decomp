@@ -192,7 +192,7 @@ void func_0029C020(void);                   /* PartsSugo6.c, asm */
 void func_0029C750(void);
 void func_0029C7A0(void);                   /* PartsSugo6.c, asm */
 void func_00299BF0(u8 a);                   /* PartsSugo6.c, asm: the board UI mode */
-int func_0029A830(int k);                   /* PartsSugo6.c, asm */
+int func_0029A830(int k);                   /* PartsSugo6.c (C since batch 239) */
 void func_001DB2E0(void);                   /* StateBattle.c */
 void func_001DB380(void);                   /* tu_001DB380? asm */
 void func_002E8B20(void);                   /* ModelSugo6.c, asm */

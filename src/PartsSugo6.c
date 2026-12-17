@@ -129,7 +129,9 @@ typedef struct {
     PsSub s;          /* 0x080 D_005C1310 */
     u8 f588;          /* 0x588 D_005C1818 */
     u8 f589;          /* 0x589 D_005C1819 */
-    u8 pad58A[0x5A4 - 0x58A];
+    u8 pad58A[0x591 - 0x58A];
+    u8 f591;          /* 0x591 D_005C1821: the pad set-up panel's state (func_0029A830) */
+    u8 pad592[0x5A4 - 0x592];
 } PsWork;
 extern PsWork D_005C1290;
 #define PS_PACK (D_005C1290.pack)
@@ -1951,7 +1953,221 @@ static void func_0029A5C0(int j) {
 
 /* func_0029A6F0: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_0029A6F0.c */
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A6F0);
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A830);
+/* func_0029A830 (batch 239): the pad set-up panel of player j (tu_00327170's func_00327DB0
+   calls it), state D_005C1290.f591: 0 = load the player's pad set-up (func_0029A5C0), 1 = the
+   option rows f509 (vibration / the key list / OK / back), 2 = the key rows f512, 3 = the key
+   f513 for that row (swapped with the row that had it). Returns 1 when the panel closes.
+   What made it: the player's pad index read through a record view from 0x2E48 (PsPl48: one
+   record address for the b1 test and the pad byte, an int-returning inline taking the record
+   pointer, `b1 == 0`), int trig / rep, s / w assigned after them (s first), the busy test of
+   lerp[3] written out with its first read on the global and the others through s, the board-UI
+   block as a typed view (PsSubX, members f509 / f512 / f513: the PS_SUBT cast made MWCC keep
+   their addresses in registers and swapped s0 / s1), `f512 > 1` (gives `slti at`), and no
+   default in the state switch. */
+void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.h */
+void func_0028AF20(int j);  /* tu_00289F90.c */
+void func_0029A6F0(int j);  /* asm, below */
+/* the players' 0x30-byte records seen from 0x2E48 (as tu_00327170.c's T327Pl) */
+typedef struct {
+    int f00;
+    u8 f04;           /* 0x2E4C + 0x30 * j: the player's pad */
+    u8 pad05[0x2C - 5];
+    SgBits f2C;       /* 0x2E74 = SgPl.f24: b1 = a human player */
+    u8 pad2D[3];
+} PsPl48;
+typedef struct {
+    u8 pad[0x2E48];
+    PsPl48 pl[4];
+} PsGame48;
+#define PS_G48 ((PsGame48 *)D_005BE140)
+/* the pad buttons of player j (0 for a computer player), as tu_0027C110.c's t27_trig */
+static inline int ps_ptrig(PsPl48 *p) {
+    if (p->f2C.b1 == 0) {
+        return 0;
+    }
+    return padn_trig(p->f04);
+}
+static inline int ps_prep(PsPl48 *p) {
+    if (p->f2C.b1 == 0) {
+        return 0;
+    }
+    return padn_rep(p->f04);
+}
+/* PsSub with the board-UI bytes past its end (PsSubT's view as members) */
+typedef struct {
+    u8 pad0[0x264];
+    PsPadW padw;      /* 0x264 */
+    PsLerp lerp[6];   /* 0x288 */
+    u8 pad300[0x509 - 0x300];
+    u8 f509;          /* 0x509 */
+    u8 pad50A[0x512 - 0x50A];
+    u8 f512;          /* 0x512 */
+    u8 f513;          /* 0x513 */
+} PsSubX;
+
+//@ func_0029A830 0x29A830
+int func_0029A830(int j) {
+    PsSubX *s;
+    PsPadW *w;
+    int trig;
+    int rep;
+    int busy;
+    int i;
+    trig = ps_ptrig(&PS_G48->pl[j]);
+    rep = ps_prep(&PS_G48->pl[j]);
+    s = (PsSubX *)&D_005C1290.s;
+    w = &D_005C1290.s.padw;
+    if (D_005C1290.s.lerp[3].len == 0) {
+        busy = 0;
+    } else if (s->lerp[3].time == s->lerp[3].len) {
+        busy = 0;
+    } else {
+        busy = 1;
+    }
+    switch (D_005C1290.f591) {
+    case 0:
+        func_0029A5C0(j);
+        D_005C1290.f591 = 1;
+    case 1:
+        if (busy) {
+            return 0;
+        }
+        if (trig & 0x40) {
+            switch (s->f509) {
+            case 0:
+                break;
+            case 1:
+                break;
+            case 2:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005C1290.f591 = 2;
+                func_002F9D10(0x17);
+                func_002F9D10(0x19);
+                s->f513 = 0;
+                s->f512 = 0;
+                break;
+            case 3:
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_0029A6F0(j);
+                return 1;
+            }
+        } else if (trig & 0x30) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_0029A5C0(j);
+            return 1;
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            s->f509 = (s->f509 + 3) % 4;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            s->f509 = (s->f509 + 1) % 4;
+        } else if (rep & 0x8000) {
+            if (s->f509 == 0) {
+                if (w->f20 == 1) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    w->f20 = 0;
+                }
+            } else if (s->f509 == 1) {
+                if (w->f21 == 1) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    w->f21 = 0;
+                }
+            }
+        } else if (rep & 0x2000) {
+            if (s->f509 == 0) {
+                if (w->f20 == 0) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    w->f20 = 1;
+                }
+            } else if (s->f509 == 1) {
+                if (w->f21 == 0) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    w->f21 = 1;
+                }
+            }
+        }
+        break;
+    case 2:
+        if (busy) {
+            return 0;
+        }
+        if (trig & 0x40) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005C1290.f591 = 3;
+            func_0030C130();
+            func_002F9D10(0x18);
+            s->f513 = w->key[s->f512];
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005C1290.f591 = 1;
+        } else if (trig & 0x800) {
+            func_0028AF20(j);
+            func_0029A5C0(j);
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        } else if (rep & 0x1000) {
+            if (s->f512 < 2) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                s->f512 = (s->f512 + 1) % 2;
+            } else {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                s->f512 = (s->f512 + 3) % 6 + 2;
+            }
+        } else if (rep & 0x4000) {
+            if (s->f512 < 2) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                s->f512 = (s->f512 + 1) % 2;
+            } else {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                s->f512 = (s->f512 - 1) % 6 + 2;
+            }
+        } else if (rep & 0x8000) {
+            if (s->f512 > 1) {
+                if (s->f512 < 4) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    s->f512 = 0;
+                } else {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    s->f512 = 1;
+                }
+            }
+        } else if (rep & 0x2000) {
+            if (s->f512 < 2) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                s->f512 += 3;
+            }
+        }
+        break;
+    case 3:
+        if (busy) {
+            return 0;
+        }
+        if (trig & 0x40) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005C1290.f591 = 2;
+            func_002F9D10(0x19);
+            for (i = 0; i < 8; i++) {
+                if (s->f513 == w->key[i]) {
+                    break;
+                }
+            }
+            w->key[i] = w->key[s->f512];
+            w->key[s->f512] = s->f513;
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005C1290.f591 = 2;
+            func_002F9D10(0x19);
+        } else if (rep & 0x1000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            s->f513 = (s->f513 + 7) % 8;
+        } else if (rep & 0x4000) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            s->f513 = (s->f513 + 1) % 8;
+        }
+        break;
+    
+    }
+    return 0;
+}
 /* func_0029B0B0 (batch 83): the 8-row list frame. r / q are copied from MWCC's own .sdata
    templates (0x39C178 / 0x39C180, in this unit's sdata range), the unused rect e is the
    NULL-tested byte clear of `= {0}` (batch 80), and func_0028CF00 takes its floats before the
