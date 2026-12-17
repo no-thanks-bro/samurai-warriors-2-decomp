@@ -510,8 +510,9 @@ When the user says stop, wrap up, or that the usage limit is near:
   chat: section 5.
 - 2026-12-17, two new chats, the same words in each: "Continue, but I want you to do only 2
   checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
-  in the new chat later." Batches 225–232, then 233–240 ran. No cut-off happened. Then the checkpoint
-  and the full handoff; 241 / 242 / 244 were not started. Light-Fable mode (option A) stays;
+  in the new chat later." Batches 225–232 ran (one usage cut-off, section 5),
+  then 233–240 (no cut-off). After 239 the checkpoint and the full handoff were done;
+  241 / 242 / 244 were not started. Light-Fable mode (option A) stays;
   option B was not asked for.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
