@@ -15,6 +15,8 @@
 - PartsSugo6: func_002962F0 (0x940, the versus screen) MATCH in 5 runs; it needed the unit's
   .sdata range grown to 0x39C140 (an inline's initializer template, shared with the asm
   func_002916A0) and a configure.py addition (see "Build changes").
+- Queue step 4 (FPU): PartsSugo6 func_002970C0 (0x750, the dice) parked at 99.1% after 6 runs
+  + the pragma sweep. The rest of step 4 not tried (budget).
 
 ## Per function
 
@@ -25,6 +27,7 @@
 | tu_0027C110 0x283830 | 0xD90 | 6 + pragma sweep | parked 99.3% | own labels D_005C1287 / D_005C1289; flag bit, index, flag bit order; b5 before the timer at the event ends; a block with its own o / t in event 2 |
 | cmnparts 0x1AF330 | 0x5F0 | 2 | MATCH | func_001B0E20's y scaling (`* 640 / 480 * 448 / 512`) and divisor form as twins; the two constant UV words stored before both XYZ words (83.6% with packet order) |
 | PartsSugo6 0x2962F0 | 0x940 | 5 | MATCH | func_00293030 / func_00297CC0 as twins (PS_SPR_X background, PS_SPR pictures and bars); a new 4-vertex strip macro PS_STRIP4; `PsWork *w` for the two f6C loads (s1); the pad badge as an inline `ps_badge` with `u8 t[5] = {0, 2, 3, 4, 1}` (one template for both calls, int index: no `andi 0xFF`) |
+| PartsSugo6 0x2970C0 | 0x750 | 6 + pragma sweep | parked 99.1% | PS_SPR for the plain frames; the y words of both XYZ as int locals before the float x (88.8% -> 99.1%); residual the `or` operand order (x, y) |
 | cmnparts 0x1AEAF0 | 0x700 | 1 | MATCH | 0x1AF330's sprite macro after two func_00104560 calls and func_00105910 with the 64-bit GIF tag constant chosen by g |
 
 ## Parked
@@ -34,6 +37,9 @@
 - nonmatching/tu_0027C110/func_00283830.c: 99.3% (10 bad) - step 3's head: the b1 store of
   D_005C1287 after the money load (orig before) and the `D_005BE140 + j * 0x30` addu two slots
   earlier; one addu of step 0x18 likewise. Scheduling class.
+- nonmatching/PartsSugo6/func_002970C0.c: 99.1% (4 bad) - the two `or` per wobble sprite
+  have their operands swapped (orig `or v0, x, y`, ours `or v0, y, x`). The y words must be
+  computed before the float x (int locals); every way of writing x tried keeps the swap.
 
 ## The `mov.s f13, f12` sweep (queue step 2)
 
@@ -84,10 +90,12 @@ local to free a callee-saved register.
 
 ## What remains per unit
 
-- PartsSugo6 (74 of 87 C): untried 0x2970C0 (FPU, queue step 4), 0x29B250 (FPU), 0x29C7A0
+- PartsSugo6 (74 of 87 C): untried 0x29B250 (FPU; reads .data 0x36CB20-0x36CB4C, twelve
+  floats - likely a local float array initializer - and .sdata 0x39C188-0x39C18E, four s16:
+  both just past the unit's ranges, so they would grow too), 0x29C7A0
   (the panel driver, jump tables outside the range), 0x2952B0, VU0 ones 0x299220 / 0x2916A0 /
   0x299650 / 0x2933F0 / 0x293B70 (0x2916A0 inlines ps_badge too); parked 0x298390, 0x298590,
-  0x29C020, 0x29A6F0.
+  0x29C020, 0x29A6F0, 0x2970C0 (99.1%).
 - cmnparts (34 of 40 C): asm func_001AF1F0 (glyph set-up), func_001B04F0, func_001B1B30;
   parked func_001AF990 (83.2%), func_001AFF60 (97.5%), func_001B0150 (90.8%). static_scan
   proposed func_001B2820, but static it gets inlined into func_001B2840 (frame 0x50 -> 0x30):
@@ -99,9 +107,19 @@ local to free a callee-saved register.
 
 ## Where stopped
 
-(filled in at the end of the batch)
+After func_002970C0 (parked) - the budget of ~250 tool calls was used. Not tried from queue
+step 4: PartsSugo6 0x29B250 (see its data note above); MotionManager 0x172DD0, 0x178440;
+tu_002BBF00 0x2BEE40; tu_0027C110 0x27FCE0. Suggested next group: those five, and the other
+untried non-VU0 rows listed above.
 
 ## For the next review
 
 - func_00288190: the pragma sweep ran after the 6-run cap (one extra run, the brief's last try).
-  Same for func_00283830.
+  Same for func_00283830 and func_002970C0.
+- configure.py got add_unlinked_data_refs (part 3): a `D_` name in config/symbol_addrs.txt that
+  only an unlinked C-unit data file defines gets an absolute entry in
+  build/undefined_syms_auto.txt. Opt-in (one name today, D_0039C140); a version that scanned
+  every asm reference would also have caught tu_0034D1E0's tables, which C defines itself.
+  Worth a look whether this is the way the project wants such shared templates handled.
+- src/PartsSugo6.c includes include/tu_001AABA0.h now (func_001AB080, the pad icon), for the
+  parked func_002970C0.

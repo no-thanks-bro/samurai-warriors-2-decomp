@@ -5,7 +5,7 @@
    select_study.md, batch55.md.
 
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
-   in nonmatching/PartsSugo6/): func_00298390, func_0029A6F0, func_0029C020.
+   in nonmatching/PartsSugo6/): func_00298390, func_0029A6F0, func_0029C020, func_002970C0 (batch 241).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -49,6 +49,7 @@
 #include "sugoroku.h" /* SgPl / SgGame, D_005BE140 */
 #include "cmnparts.h" /* CpBuf / CpEnt / CP_IMG and the func_001B0E20 .. func_001B1970 draws */
 #include "MotionManager.h" /* func_00179EC0 / func_0017A1F0 (MmCam), batch 67 */
+#include "tu_001AABA0.h"  /* func_001AB080 (button icon), batch 241 */
 #include "font.h"     /* func_001475B0 / 0x146630 / 0x146F10, D_0047C0A4 .. D_0047C0C4 */
 #include "PartsSugo6.h" /* this unit's functions other units call (batch 67) */
 #include "tu_00250FD0.h" /* func_00251250 (batch 167) */
@@ -1656,6 +1657,7 @@ static void func_00296F50(int i, int j) {
     r[3] = 0x10;
     func_0028CDE0(0xB0, r, q, 0x80, 0, 0);
 }
+/* func_002970C0: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_002970C0.c */
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002970C0);
 //@ func_00297810 0x297810
 void func_00297810(void) {
