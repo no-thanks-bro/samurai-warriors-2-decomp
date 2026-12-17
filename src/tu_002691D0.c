@@ -520,6 +520,7 @@ INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026B840);
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026D1D0);
 
+/* func_0026EBA0: NON-MATCHING (46.4% (register colouring, frame)), best attempt in nonmatching/tu_002691D0/func_0026EBA0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026EBA0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026F750);

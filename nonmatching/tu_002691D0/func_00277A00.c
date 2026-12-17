@@ -17,7 +17,9 @@
    - n = r->f28 read back once after the store (lbu into t6), the UV fields as `<< 4 | 8`.
    Still wrong: k in s2 / r in s1 (original k s1, r s2), the order of the k * 44 head,
    and the register colouring of the loop body.
-   Next: a declaration-order permutation (//%%perm on the locals), then the head order
+   Batch 237 (one run): all 720 orders of the declarations of h, r, two, off, n, j: 48.5%
+   each - the declaration order does not move it.
+   Next: the head order
    (r = &h->r[k] before / after off = 0 / two = 0). */
 #define T26A_TU(t) ((t) * 16 + 8)
 #define T26A_TO(t) ((t) << 4 | 8)
