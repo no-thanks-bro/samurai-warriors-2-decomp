@@ -6433,6 +6433,26 @@ docs/notes/batch230.md "New idioms")**
 - *Several jump tables in one function*: MWCC emits them in .rodata in reverse source order
   (the last switch at the lowest address).
 
+**sc_ctrl's 0x182BE0 and 0x188EC0 (batch 231, docs/notes/batch231.md)**
+- *A parameter the function never reads itself still keeps a0 busy*: the original's first a0 use
+  is the argument of a call (`func_00203690(a)` at the end); without the parameter MWCC uses a0
+  as a temporary everywhere (0x182BE0: 48.7% -> 89.7% from that alone).
+- *A `daddu rN, zero, zero` for a counter set before a loop scheduled too early*: put the `n = 0`
+  into the loop's for-init, between the pointer and the index, `for (g = grp, n = 0, i = 0; ...)`
+  (0x182BE0; no order of the five statements before the loop moved it; `g, i, n` 99.7%).
+- *Two stores of one value to separate labels come out in REVERSE source order* (`D_004E2F8C[0]
+  = 450; D_004E2F90[0] = 450;` gives the 0x2F90 store first). **mwcc_try masks the labels and
+  says MATCH for both orders**: only the build's sha1 shows it (`word at 0x182DFC: built ...2f8c
+  original ...2f90`). After stores to labels, always build before believing the harness.
+- *A callee's u8 return used without `andi`*: declare it `int` locally (the definition keeps its
+  u8 on its own unit's view) - with u8 the caller masks v0 (0x182BE0's func_001F9030).
+- *A loop whose invariant addresses stay inside the body, but one address sits in an s-register
+  from the guard on*: `#pragma opt_loop_invariants off` around the function and that address a
+  local set inside the guard, `i = 0; if (n != 0) { fl = &D_0058E0B3; do {...} while (i < n);
+  }` (0x188EC0; with LICM on, MWCC hoists the map bases into s1 / s3 instead: 72% -> MATCH).
+- *`lq a2, 0(v0); sq a2, 0(a1)` with a1 = &local set first* is vu0CopyVector(&pos, f(i)), as in
+  §6 "A 16-byte copy" (a struct assignment copies through v0 with the address after the call).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

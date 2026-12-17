@@ -2288,7 +2288,182 @@ static void func_00188E60(u16 *p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00188EC0);
+void func_001F61B0(u8 side, int a);     /* tu_001F5F00 */
+void func_00220AA0(int k);              /* StgAmbient */
+void func_002BA400(int a0, int a1);     /* ObjAction */
+void func_002BB430(int i, int a1);      /* ObjAction */
+void func_0018F430(void);               /* Field */
+u32 func_00190F40(void);                /* tu_00190F10 (asm) */
+void *func_001975B0(int i);             /* tu_00196E60: point i's position (a QVec) */
+void func_00219AA0(int k, int on);      /* map k on / off (MiniMap.h) */
+extern u8 D_004E2FBE[];                 /* .bss: the name id of each kind (ScenePreBattle.c) */
+typedef struct { f32 x, z; } ScXZ;      /* func_00191510's world x / z pair */
+
+/* command 0x1B's handler (p = the command + 1): p[0] picks the action. Case 6 drops a map point at
+   each of the func_00190F40() - 2 positions func_001975B0(i), the same two map blocks as
+   func_00182810. Batch 231: the original does not hoist the loop's invariant map addresses -
+   opt_loop_invariants off - but keeps &D_0058E0B3 in s0 from the loop's guard on, so that address
+   is a local set inside the guard (`i = 0; if (n != 0) { fl = ..; do {...} while (i < n); }`);
+   the clamp `k > 2 ? k - 2 : 0` (branch form; `>= 3` gives the value form); the position copy
+   is vu0CopyVector (lq / sq through a1 = &pos); case 0's second byte `(u8)p[2]` (lbu);
+   `default: return;` (case 0's `b; ld ra`). */
+#pragma push
+#pragma opt_loop_invariants off
+//@ func_00188EC0 0x188ec0
+void func_00188EC0(u16 *p) {
+    switch (p[0]) {
+    case 0:
+        func_001F61B0(p[1], (u8)p[2]);
+        break;
+    case 1:
+        D_004E2FBE[(s16)p[1]] = (s16)p[2];
+        break;
+    case 2:
+        func_00220AA0(1);
+        break;
+    case 3: {
+        int m;
+        if (D_004E2DC0[0] != 2) {
+            m = D_004E2DDC[0];
+        } else {
+            m = D_004E2DDC[D_004E2FA8[0] % 5];
+        }
+        switch (m) {
+        case 0x14:
+        case 3:
+        case 6:
+        case 0x10:
+            func_002BA400(1, (s16)p[1]);
+            break;
+        case 0xE:
+            func_002BA400(0, (s16)p[1]);
+            break;
+        }
+        break;
+    }
+    case 4: {
+        int m;
+        if (D_004E2DC0[0] != 2) {
+            m = D_004E2DDC[0];
+        } else {
+            m = D_004E2DDC[D_004E2FA8[0] % 5];
+        }
+        switch (m) {
+        case 0x14: {
+            int k = (s16)p[1];
+            if (k > 0 && k < 3) {
+                func_002BB430(D_004CA8AC[0][k + 0x2C], (s16)p[2]);
+            }
+            break;
+        }
+        case 0xC: {
+            int k = (s16)p[1];
+            if (k > 0 && k < 5) {
+                func_002BB430(D_004CA8AC[0][k + 0x2C], (s16)p[2]);
+            }
+            break;
+        }
+        }
+        break;
+    }
+    case 5:
+        func_0018F430();
+        break;
+    case 6: {
+        u32 k = func_00190F40();
+        u32 n = k > 2 ? k - 2 : 0;
+        u32 i;
+        Flags16 *fl;
+        i = 0;
+        if (n != 0) {
+            fl = &D_0058E0B3;
+            do {
+                QVec pos;
+                ScXZ xz;
+                vu0CopyVector(&pos, func_001975B0(i));
+                func_00191510(&xz, &pos);
+                {
+                    ScMap *map = SC_MAP0;
+                    ScMapEnt *e = SC_MAP0->pt;
+                    f32 fx;
+                    f32 fy;
+                    ScMapEnt *best = NULL;
+                    int j;
+                    int m = 0xF0;
+                    fy = xz.z;
+                    fx = xz.x;
+                    for (j = 0; j < 12; j++, e++) {
+                        if (e->f0 == 0) {
+                            best = e;
+                            break;
+                        }
+                        if ((int)e->f0 < m) {
+                            m = e->f0;
+                            best = e;
+                        }
+                    }
+                    if (best != NULL) {
+                        best->f0 = 0xF0;
+                        best->f10 = fx;
+                        best->f14 = fy;
+                        best->f4 = 0;
+                        best->f8 = 0;
+                        best->fC = 0;
+                        if (D_0058DE23.b0) {
+                            map->f280 = 0xF0;
+                            func_00219AA0(0, 0);
+                        } else if (map->f280 > 0) {
+                            map->f280 = 0xF0;
+                        }
+                    }
+                }
+                {
+                    ScMap *const map = &D_0058DE30;
+                    ScMapEnt *e = map->pt;
+                    f32 fx;
+                    f32 fy;
+                    ScMapEnt *best = NULL;
+                    int j;
+                    int m = 0xF0;
+                    fy = xz.z;
+                    fx = xz.x;
+                    if (D_004E2F70[0] & 2) {
+                        for (j = 0; j < 12; j++, e++) {
+                            if (e->f0 == 0) {
+                                best = e;
+                                break;
+                            }
+                            if ((int)e->f0 < m) {
+                                m = e->f0;
+                                best = e;
+                            }
+                        }
+                        if (best != NULL) {
+                            best->f0 = 0xF0;
+                            best->f10 = fx;
+                            best->f14 = fy;
+                            best->f4 = 0;
+                            best->f8 = 0;
+                            best->fC = 0;
+                            if (fl->b0) {
+                                map->f280 = 0xF0;
+                                func_00219AA0(1, 0);
+                            } else if (map->f280 > 0) {
+                                map->f280 = 0xF0;
+                            }
+                        }
+                    }
+                }
+                i++;
+            } while (i < n);
+        }
+        break;
+    }
+    default:
+        return;
+    }
+}
+#pragma pop
 
 //@ func_001892F0 0x1892f0
 static void func_001892F0(u16 *p) {
@@ -2683,7 +2858,6 @@ static void func_0018A540(u16 *p) {
 /* the command handlers still in asm */
 void func_00188660(u16 *p);
 void func_00188A20(u16 *p);
-void func_00188EC0(u16 *p);
 void func_001894D0(u16 *p);
 void func_001898D0(u16 *p);
 

@@ -19,7 +19,9 @@
   Four more parked functions got one run each with study 232's idioms / rule (B) - none moved
   (table below; one line in each header).
 - **Part 3**: tu_001A1EB0 func_001A36D0 80.0% -> 88.7% (2 runs, parked); **sc_ctrl func_00182BE0
-  (0x4B0) MATCH** in 12 runs (untried before; sha1 OK).
+  (0x4B0) MATCH** in 12 runs (untried before; sha1 OK); **sc_ctrl func_00188EC0 (0x430) MATCH** in
+  8 runs (untried before; its jump table 0x377260 joined the unit's rodata range: units.csv
+  0x377230-0x377260 -> 0x377230-0x377280, `tools/rodata_range.py --staging src/sc_ctrl.c`).
 
 ## Per function
 
@@ -29,6 +31,7 @@
 | tu_0033BE60 | func_0033D680 | 0x3C0 | 1 (harness --data) | study 232's fix file as it was |
 | tu_00348540 | func_00348540 | 0x3A0 | 1 | parked: 94.3% -> 97.8% (study 232's form written in) |
 | sc_ctrl | func_00182BE0 | 0x4B0 | 12 | template; see "func_00182BE0" below |
+| sc_ctrl | func_00188EC0 | 0x430 | 8 | template; see "func_00188EC0" below |
 
 ### Part 2: the leads (one run each, nothing moved)
 
@@ -78,6 +81,26 @@ group's f4C. What it took (template `scratch_b231/t2be0.c`, 12 runs, ~700 versio
   them by offset). **The two stores of one value come out in reverse source order, and the
   harness said MATCH for both orders** (it masks the labels): the first build failed (`word at
   0x182DFC: built ...2f8c original ...2f90`), the swapped source built sha1 OK.
+
+### func_00188EC0 (sc_ctrl, 0x430): MATCH
+
+Command 0x1B's handler: a 7-case switch on p[0] (jump table) - case 6 drops a map point at each
+of `func_00190F40() - 2` positions (`func_001975B0(i)` through func_00191510 to x / z), with the
+two map blocks of the parked func_00182810 written in place (their parked form as it is, x / z
+read from the stack in each block). What it took (template `scratch_b231/t8ec0.c`, ~90 versions):
+- the inner switches' case labels in reverse order of the compare chains (guide section 6),
+  `if (D_004E2DC0[0] != 2)` for the mode (as 0x1836C0), `(u8)p[2]` for case 0's lbu,
+  `default: return;` for case 0's `b; ld ra`;
+- the clamp `k > 2 ? k - 2 : 0` (`sltiu at` + branches; `>= 3` gives `sltiu v1`, the value form);
+- `vu0CopyVector(&pos, func_001975B0(i))` (a struct assignment: 2 more bad);
+- **the hoisting**: the original keeps the map bases inside the loop body (`lui` each pass) but
+  has &D_0058E0B3 (block 2's flag) in s0 from the guard on. With LICM on, MWCC hoists the map
+  bases into s1 / s3 (and with a flag pointer, the pointer is hoisted instead): 67-73%. With
+  `#pragma opt_loop_invariants off` around the function and the flag pointer a local set inside
+  the guard of a written-out loop, `i = 0; if (n != 0) { fl = &D_0058E0B3; do { ... i++; } while
+  (i < n); }`, it matches (set before the guard: 98.9%; set in the body: 98.9%).
+- The map-block form here does NOT carry over to func_00182810 as a fix: that function has no
+  outer loop, its residual (x's load vs `best = NULL`) is untouched by the pragma.
 
 ## For the next review
 

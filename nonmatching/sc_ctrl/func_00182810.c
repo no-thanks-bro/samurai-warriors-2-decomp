@@ -10,6 +10,8 @@
  * y-first after `m` (the load order). Tried: plain / const map per block, the six best / m / i
  * orders, x / y declaration and assignment orders, `best = NULL` after the loads (5 bad), an
  * inline helper per block (76 bad: per-access lui).
+ * Batch 231: func_00188EC0 (C now) has the same two blocks inside a loop and matches with them
+ * as written here; `#pragma opt_loop_invariants off` (its fix) leaves this one at 4 bad.
  * Uses the types of src/sc_ctrl.c (ScMap.pt / f280 added in batch 40, ScPt8, SC_MAP0): run
  *   tools/dk.sh python3 tools/mwcc_try.py src/sc_ctrl.c --variants scratch_x/v.c
  * with this file's text after a `//== try` line. */
