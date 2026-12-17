@@ -7,6 +7,42 @@
   tu_002B75C0 (kind 14, 4 / 4), tu_002B79A0 (kind 15, 4 / 4), tu_002B8110 (kind 17, 10 / 10),
   tu_002B8AF0 (kind 16, 7 / 7), tu_002B9230 (kind 12, 4 / 4). No data ranges.
   **sha1 OK at the first build.**
+- **Parts 2-5: four PartsSugo6 functions to C, all MATCH** (0x1A90 bytes): func_00295CA0 (0x5F0,
+  a rolling-strip panel, 4 runs), func_00291D20 (0x5B0, parked at 99.4% by batch 237 - matched
+  once its callee func_0028CF00 took its floats before both trailing ints), func_0029A830 (0x880,
+  the pad set-up panel, 13 runs - one over the cap of 12, the 12th run's residual being only the
+  order of two pointer assignments), func_00299BF0 (0x470, the board panels slide in / out,
+  3 runs). Nothing new parked; PartsSugo6 now 73 functions C, 4 parked files still OK.
+- Totals: 40 functions to C (36 promoted + 4), progress 65.542% -> 66.316%.
+
+## Where stopped / what remains
+
+- PartsSugo6 untried: 0x299220 / 0x2916A0 / 0x299650 / 0x2933F0 / 0x293B70 (VU0), 0x2970C0
+  (0x750, GS sprite math with float trunc / `* 5 * 0x80 / 0x1E0`-style scaling, looked at, not
+  started), 0x29B250 (0x7C0, rodata D_003893xx of another unit), 0x29C7A0 (0x8E0, the panel
+  driver: 70 calls, two jump tables jtbl_0038D310 / jtbl_0038D350 outside the unit's rodata
+  range - the range would have to grow first), 0x2962F0 (0x940, its only caller is 0x29C7A0),
+  0x2952B0 (0x9F0, rodata D_0038C9F0).
+- PartsSugo6 parked: func_00298390 (95.2%, lui / constant scheduling of six stores),
+  func_00298590 (96.6%, &D_005C1290 materialised in the prologue, `sltu a0` at the end),
+  func_0029C020 (72.2%), func_0029A6F0 (39.7%) - all unchanged this batch.
+- Other leftovers of items 233 / 235 / 237 not taken: sc_ctrl 0x18B1B0; MotionManager 0x172DD0,
+  0x178440, 0x172790, 0x173380 (and parked 0x177CB0); ModelSugo6 0x2E6990; effect 0x1D0F10;
+  MiniMap 0x21ABF0 (same unsolved distance block as parked 0x21A820).
+
+## For the next review
+
+- Cap: func_0029A830 took 13 runs against the cap of 12 (recorded in part 4).
+- The float-before-ints lead (batch 73's rule, used twice here on PartsSugo6's static helpers
+  func_0028D020 / func_0028CF00): a parked function whose residual is one `mov.s f13, f12`
+  placed after the loads of a callee's int arguments may only need that callee's prototype
+  reordered (floats before the trailing ints) - worth a sweep of the parked files.
+- The per-player pad record viewed from 0x2E48 of D_005BE140 (PsPl48 / PsGame48, func_0029A830)
+  duplicates views in tu_00327170.c / tu_0027C110.c; it could move into sugoroku.h later.
+- PartsSugo6 now has two views of its sub block: PS_SUBT(p) casts and the typed PsSubX pointer
+  (func_0029A830 matched only typed); and PsCsW, a view of SceneCharaSel's CsWork interpolators
+  (func_00299BF0) - candidates for a shared header once SceneCharaSel's CsLerp and PsLerp are
+  known to be the same record.
 
 ## Part 1: the promotion
 
