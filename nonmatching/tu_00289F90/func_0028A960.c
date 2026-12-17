@@ -1,5 +1,5 @@
 /* func_0028A960 (tu_00289F90, 0x150): PARKED by batch 228 - best 94.0% (the ord[1] load scheduled after the base). A --variants
-   file against staging/tu_00289F90.c (later src/tu_00289F90.c).
+   file against src/tu_00289F90.c (batch 228 wrote it against staging/tu_00289F90.c).
 
    Best: "best" 94.0% (6 bad of 83) - the original loads ord[1] (`lw a0, 0x34(sp)`) right after
    j * 3, before the base's addiu, and reuses a0 for the player's money; ours loads it later

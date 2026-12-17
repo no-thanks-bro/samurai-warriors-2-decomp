@@ -53,3 +53,58 @@
 
 - §6: batch 226's idioms 4-7 (one line each) and this batch's "a caller that passes an
   argument already in a0".
+
+## Part 2: the six board-game rule units (batch 228)
+
+As the main session decided under item 227: six units, the file map's rows as they stand, no
+join build, all six in one build.
+
+- `config/units.csv`, after tu_0027C110 (before PartsSugo6):
+  ```
+  tu_002889A0,c,0x2889A0-0x288B80,,,
+  tu_00288B80,c,0x288B80-0x288D20,,,
+  tu_00288D20,c,0x288D20-0x2890D0,,,
+  tu_002890D0,c,0x2890D0-0x289490,,,
+  tu_00289490,c,0x289490-0x289F90,,,
+  tu_00289F90,c,0x289F90-0x28AFD0,0x38C9A0-0x38C9F0,,
+  ```
+  `tools/rodata_range.py --staging staging/tu_00289F90.c` = 0x38C9A0-0x38C9F0 (the two jump
+  tables, `ok`; D_0038C9F0 "used by other units too - keep it an extern").
+- `config/file_map.csv`: the `.rodata` row of tu_00289F90 ends at 0x38C9F0 (was 0x38C9FE); the
+  next row (PartsSugo6.c) starts at 0x38C9F0, so D_0038C9F0 is in it (the main session's
+  decision; its likely owner is still tu_0028AFD0, batch 228's notes).
+- configure, `tools/promote.py` for each of the six (3 + 2 + 1 + 4 + 13 + 13 = 36 C, 5 parked),
+  the parked files moved `staging/nonmatching/<Unit>/` -> `nonmatching/<Unit>/` (headers: "against
+  src/<Unit>.c"), the six staging files and their parked directories deleted.
+- `mwcc_try.py --data` on each: 3/3, 2/2, 1/1, 4/4, 13/13, 13/13 MATCH; tu_00289F90's two jump
+  tables `data OK`. ninja: **sha1 OK at the first build**, 62.975% (3772 functions).
+- `tools/check_parked.sh`: the five parked files as in their headers (99.0 / 99.0 / 93.6 / 94.0 /
+  93.8%).
+
+### Linkage
+
+`tools/static_scan.py` on the six: candidates func_002889A0, func_00288A70 (tu_002889A0) and
+func_00288D20 (tu_00288D20). The first two are static now (unit still 3/3). **func_00288D20
+stays global**: static, its parked caller func_00288F40 (asm) fell 99.0% -> 60.6% (the static
+callee changes the caller's code around the call); back to global, 99.0% again. That is a hint
+the original has it global (or defined below its caller). func_00289E20 (tu_00289490) was
+static in the staging file already.
+
+### Prototypes
+
+- func_002890D0 returns `int` (the definition): tu_00329680.c and tu_0033BE60.c had `void`;
+  changed, both units clean and their five parked files unchanged.
+- **sugoroku.h** got the 23 prototypes of these units' functions that another C unit declared
+  (all users agreed with the definitions; listed in the header and in the guide's headers
+  table). Local copies dropped in tu_0027C110.c (7), tu_00329680.c (11), tu_0033BE60.c (13),
+  StateBattle.c (func_0028A490; it includes sugoroku.h now) and in the six units themselves.
+  tu_00327170.c keeps its `void func_00289490(int j, int k);`: it declares `D_005BE140` as its
+  own struct `T327Game` and cannot include the header. Not moved (no second C user):
+  func_002892D0, func_00289630, func_002898A0, func_0028A5F0, func_0028A7F0, func_0028AAB0,
+  func_0028AC00, func_0028AF20, func_00288DB0 / func_00288F40 / func_0028A820 / func_0028A960
+  (parked). `tools/harness_all.py`: 134 units, bad 0; `tools/check_parked.sh`: all 208 files
+  as before (diffed the whole output).
+
+### Guide
+
+- §6: batch 228's idioms 1-6 (one block), the headers table's sugoroku.h row.

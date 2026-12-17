@@ -50,6 +50,7 @@
 #include "tu_001D5740.h"   /* func_001D83F0 (batch 117; was in types.h) */
 #include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 (batch 167) */
 #include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 (batch 173) */
+#include "sugoroku.h"      /* func_0028A490 (batch 227) */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -129,7 +130,6 @@ void func_001A4F70(void);
 void func_00204350(void);
 void func_00254E80(void);
 void func_0031EAC0(void);
-void func_0028A490(int k);
 void func_001DE8B0(void);       /* tu_001DE8B0 */
 void func_0031DFC0(int a);      /* (asm; batch 65) */
 void func_001014A0(int a);      /* tu_00100DE0_gs_dma (asm; batch 65) */

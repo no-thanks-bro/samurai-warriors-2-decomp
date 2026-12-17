@@ -548,8 +548,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0038BCF8,0x0038C150,.rodata,mwcc,tu_00277F50,low,40 unit-private items in monotone chain
 0x0038C150,0x0038C320,.rodata,mwcc,tu_00278E50,medium,6 unit-private items in monotone chain
 0x0038C320,0x0038C9A0,.rodata,mwcc,tu_0027C110,low,8 unit-private items in monotone chain
-0x0038C9A0,0x0038C9FE,.rodata,mwcc,tu_00289F90,low,2 unit-private items in monotone chain
-0x0038C9FE,0x0038D390,.rodata,mwcc,PartsSugo6.c,medium,11 unit-private items in monotone chain
+0x0038C9A0,0x0038C9F0,.rodata,mwcc,tu_00289F90,low,"2 unit-private items in monotone chain (the two jump tables; the row ended at 0x38C9FE, D_0038C9F0 moved to the next row in batch 227)"
+0x0038C9F0,0x0038D390,.rodata,mwcc,PartsSugo6.c,medium,"11 unit-private items in monotone chain (starts at 0x38C9F0 since batch 227: D_0038C9F0, the board squares, is shared by tu_002889A0 .. tu_00289F90, PartsSugo6.c, ModelSugo6.c and others; likely owner tu_0028AFD0, docs/notes/batch228.md)"
 0x0038D390,0x0038D7C0,.rodata,mwcc,SceneTitle.c,low,94 unit-private items in monotone chain
 0x0038D7C0,0x0038DB90,.rodata,mwcc,SceneCharaSel.c,medium,18 unit-private items in monotone chain
 0x0038DB90,0x0038DC10,.rodata,mwcc,tu_002AF810,low,1 unit-private items in monotone chain

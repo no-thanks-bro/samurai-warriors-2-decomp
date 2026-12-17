@@ -147,22 +147,9 @@ extern T33Blk D_005C5C30;
 
 /* ---- functions of other units ---- */
 
-void func_00288B80(void);                       /* tu_00288B80, asm */
-int func_00288B30(int j, int sq);               /* tu_002889A0, asm: steps from j's square to sq */
-int func_00288C90(int sq);                      /* tu_00288B80, asm */
-int func_00289700(int j);                       /* tu_00289490, asm */
-int func_00289AF0(int j, int *sq, int a2);      /* tu_00289490, asm */
-int func_00289C90(int j, u8 area, int *sq);     /* tu_00289490, asm: j's squares in an area */
-int func_00289D50(int j, u8 area, int *sq);     /* tu_00289490, asm: the other players' squares in an area */
-int func_00289F90(int *sq);                     /* tu_00289F90, asm */
-int func_0028A060(int j, int *sq);              /* tu_00289F90, asm */
-int func_0028A1F0(int j, int *sq);              /* tu_00289F90, asm */
-int func_0028A2D0(int j, int *sq);              /* tu_00289F90, asm */
-int func_0028A3D0(int from, int to);            /* tu_00289F90, asm: 1 = a step leads from -> to */
 int func_0027CBB0(int sq, int k);               /* tu_0027C110, asm: the dice throw (k = 1: computer) */
 u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the square's event kind */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
-void func_002890D0(int sq, int j, int a);       /* tu_002890D0, asm: puts player j on square sq */
 
 /* ---- prototypes ---- */
 

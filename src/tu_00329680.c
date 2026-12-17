@@ -165,18 +165,10 @@ extern T329Blk D_005C5C30;
 int func_0027CBB0(int sq, int k);               /* tu_0027C110, asm: the dice throw (k = 1: computer) */
 void func_002879C0(int k, int on, int x);       /* tu_0027C110.c */
 void func_00288060(int k, int on);              /* tu_0027C110.c */
-void func_002890D0(int sq, int j, int a);       /* tu_002890D0, asm: puts player j on square sq */
-void func_00289270(int j);                      /* tu_002890D0, asm */
-void func_00288B80(void);                       /* tu_00288B80, asm (tu_0033BE60.c's declaration) */
 u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of square sq for player j */
-void func_00289490(int j, int k);               /* tu_00289490, asm */
-u32 func_00289BE0(int *sq);                     /* tu_00289490, asm: a list of squares, returns the count */
-int func_00289AF0(int j, int *sq, int a2);      /* tu_00289490, asm: the squares player j may go to,
-                                                   returns the count (tu_0033BE60.c) */
 int func_00280960(int sq, int j, int a2);       /* tu_0027C110, asm (parked) */
 int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm (tu_0027C110.c) */
 int func_0027FCE0(int j, int *sq, int k);       /* tu_0027C110, asm: a square picked by player j */
-int func_002897C0(int j);                       /* tu_00289490, asm */
 int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
 void func_002E72F0(int i, int *t0, int *t1);    /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);      /* ModelSugo6.c */
@@ -191,14 +183,10 @@ int func_00339300(int j, int k);                /* tu_00337D30, asm */
 int func_0033E150(int j);                       /* tu_0033BE60.c: the computer's square */
 void func_002E8770(void);                       /* ModelSugo6.c */
 void func_0027C110(int a0);                     /* tu_0027C110, asm */
-int func_00289F90(int *sq);                     /* tu_00289F90, asm (tu_0033BE60.c) */
-int func_0028A060(int j, int *sq);              /* tu_00289F90, asm (tu_0033BE60.c) */
 int func_0033D680(int j);                       /* tu_0033BE60 (parked): the computer's square */
 int func_0033DA40(int j);                       /* tu_0033BE60 (parked): the computer's square */
-int func_0028A2D0(int j, int *sq);              /* tu_00289F90, asm (tu_0033BE60.c) */
 u8 func_0033E530(int j);                        /* tu_0033BE60.c (defined there as int: the u8
                                                    here is what func_0032B650 matched with) */
-void func_00289350(int sq, int j, int a2);      /* tu_002890D0, asm (tu_0027C110.c) */
 
 /* ---- prototypes ---- */
 

@@ -137,25 +137,15 @@ extern u8 D_004E2FD9[];             /* the battle's result: 0, 1, 2 */
 
 /* ---- functions of other units ---- */
 
-void func_00288B80(void);           /* tu_00288B80, asm */
-int func_00288B30(int j, int sq);   /* tu_002889A0, asm: steps from j's square to sq */
 
 /* ---- this unit ---- */
 
-int func_00289F90(int *sq);
-int func_0028A060(int j, int *sq);
-int func_0028A1F0(int j, int *sq);
-int func_0028A2D0(int j, int *sq);
-int func_0028A3D0(int from, int to);
-void func_0028A490(int k);
 void func_0028A5F0(int a, int k);
 int func_0028A7F0(void);
 int func_0028A820(int j, int sq);
 int func_0028A960(int j);
 int func_0028AAB0(int j);
 int func_0028AC00(int j);
-int func_0028ADB0(void);
-void func_0028AE70(void);
 void func_0028AF20(int j);
 
 /* the board's square count (an enum target: the select stays branches with padded labels,
@@ -455,9 +445,11 @@ int func_0028A7F0(void) {
     return (D_004E2FD8[0] + 1) * 50;
 }
 
-/* func_0028A820: asm -- PARKED 93.6% (my money vs the second money: a0 / a1 swapped), staging/nonmatching/tu_00289F90/func_0028A820.c */
+/* func_0028A820: NON-MATCHING (93.6% (my money vs the second money: a0 / a1 swapped)), best attempt in nonmatching/tu_00289F90/func_0028A820.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00289F90", func_0028A820);
 
-/* func_0028A960: asm -- PARKED 94.0% (the ord[1] load scheduled after the base), staging/nonmatching/tu_00289F90/func_0028A960.c */
+/* func_0028A960: NON-MATCHING (94.0% (the ord[1] load scheduled after the base)), best attempt in nonmatching/tu_00289F90/func_0028A960.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00289F90", func_0028A960);
 
 //@ func_0028AAB0 0x28AAB0
 int func_0028AAB0(int j) {
@@ -529,7 +521,8 @@ u32 func_0028AD50(void) {
     return r;
 }
 
-/* func_0028ADB0: asm -- PARKED 93.8% (the base of the second loop not reloaded), staging/nonmatching/tu_00289F90/func_0028ADB0.c */
+/* func_0028ADB0: NON-MATCHING (93.8% (the base of the second loop not reloaded)), best attempt in nonmatching/tu_00289F90/func_0028ADB0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00289F90", func_0028ADB0);
 
 //@ func_0028AE70 0x28ae70
 void func_0028AE70(void) {

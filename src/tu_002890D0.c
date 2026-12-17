@@ -55,10 +55,7 @@ void func_002E7AF0(int i, int c);                   /* ModelSugo6.c */
 void func_002E7B50(int i, int id, QVec *ofs);       /* ModelSugo6.c */
 void func_002E83A0(int a, int b, int id, QVec *ofs);    /* ModelSugo6.c */
 
-int func_002890D0(int sq, int j, int snd);
-void func_00289270(int j);
 int func_002892D0(int j);
-void func_00289350(int sq, int j, int a2);
 
 /* goal k (0..2) of player j already taken (tu_00329680.c's t329_used) */
 static inline int t289d_used(int j, int k) {

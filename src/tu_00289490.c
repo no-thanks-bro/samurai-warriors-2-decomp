@@ -112,17 +112,8 @@ void func_0033C1F0(int s);          /* tu_0033BE60.c: the path search from squar
 
 /* ---- this unit ---- */
 
-void func_00289490(int j, int k);
 int func_00289630(int j);
-int func_002896A0(int j);
-int func_00289700(int j);
-int func_00289780(int j);
-int func_002897C0(int j);
 int func_002898A0(int j);
-int func_00289AF0(int j, int *sq, int a2);
-u32 func_00289BE0(int *sq);
-int func_00289C90(int j, u8 area, int *sq);
-int func_00289D50(int j, u8 area, int *sq);
 static int func_00289E20(int j, int *sq);
 
 /* the board's square count (the enum target keeps the select as branches with padded

@@ -1,5 +1,5 @@
 /* func_0028A820 (tu_00289F90, 0x140): PARKED by batch 228 - best 93.6% (my money vs the second money: a0 / a1 swapped). A --variants
-   file against staging/tu_00289F90.c (later src/tu_00289F90.c).
+   file against src/tu_00289F90.c (batch 228 wrote it against staging/tu_00289F90.c).
 
    Best: "best" 93.6% (5 bad of 78) - registers only: in `pl[j].money < pl[ord[1]].money * 3 /
    2` the original holds ord[1] in a1 and the player's money in a0 (ours the other way round).

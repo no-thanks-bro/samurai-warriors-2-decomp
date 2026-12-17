@@ -1,6 +1,6 @@
 /* func_00288DB0 (tu_00288D20, 0x190): PARKED by batch 228 - best 99.0% (the lui of the board
-   size scheduled before the price's sh). A --variants file against staging/tu_00288D20.c
-   (later src/tu_00288D20.c); raises the level: + 0.4 of the price.
+   size scheduled before the price's sh). A --variants file against src/tu_00288D20.c (batch 228: staging/tu_00288D20.c);
+   raises the level: + 0.4 of the price.
 
    Best: "best" 99.0% (2 bad of 99) - ours puts `lui v0, %hi(D_005C127F)` (the first
    instruction of the home-square select) between the subu / addu and the `sh` of the new

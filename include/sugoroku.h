@@ -38,11 +38,40 @@ typedef struct {
 extern u8 D_005BE140[];
 #define SG_GAME ((SgGame *)D_005BE140)
 
-/* (batch 181) tu_00289490 (asm): fills ord[4] with the players in rank order (by money) and
+/* (batch 181) tu_00289490 (C since batch 227): fills ord[4] with the players in rank order (by money) and
    returns player j's place in it (4 when j >= 4); PartsSugo6.c / tu_0027C110.c drop the result,
    tu_0033BE60.c switches on it. */
 int func_00289970(int j, int *ord);
-/* (batch 181) tu_00289F90 (asm): the money goal (tu_0033BE60.c compares it unsigned) */
+/* (batch 181) tu_00289F90 (C since batch 227): the money goal (tu_0033BE60.c compares it unsigned) */
 u32 func_0028AD50(void);
+
+/* (batch 227) the board-game rule rows 0x2889A0-0x28AFD0 (C units since batch 227: tu_002889A0,
+   tu_00288B80, tu_002890D0, tu_00289490, tu_00289F90), moved from the local copies of
+   tu_0027C110.c, tu_00329680.c, tu_0033BE60.c and StateBattle.c - the definitions' types, which
+   every user already had. tu_00327170.c keeps its own func_00289490 (it declares D_005BE140 as
+   its own struct and cannot include this header). */
+int func_00288B30(int j, int sq);           /* tu_002889A0: steps from j's square to sq */
+void func_00288B80(void);                   /* tu_00288B80: clears the path search's marks and path */
+int func_00288C90(int sq);                  /* tu_00288B80: the price square sq fetches (0.4 of its price) */
+int func_002890D0(int sq, int j, int snd);  /* tu_002890D0: takes player j's side piece on sq, 1 = taken */
+void func_00289270(int j);                  /* tu_002890D0 */
+void func_00289350(int sq, int j, int a2);  /* tu_002890D0 */
+void func_00289490(int j, int k);           /* tu_00289490 */
+int func_002896A0(int j);                   /* tu_00289490 */
+int func_00289700(int j);                   /* tu_00289490 */
+int func_00289780(int j);                   /* tu_00289490 */
+int func_002897C0(int j);                   /* tu_00289490 */
+int func_00289AF0(int j, int *sq, int a2);  /* tu_00289490: the squares player j may go to, returns the count */
+u32 func_00289BE0(int *sq);                 /* tu_00289490: a list of squares, returns the count */
+int func_00289C90(int j, u8 area, int *sq); /* tu_00289490: j's squares in an area */
+int func_00289D50(int j, u8 area, int *sq); /* tu_00289490: the other players' squares in an area */
+int func_00289F90(int *sq);                 /* tu_00289F90 */
+int func_0028A060(int j, int *sq);          /* tu_00289F90 */
+int func_0028A1F0(int j, int *sq);          /* tu_00289F90 */
+int func_0028A2D0(int j, int *sq);          /* tu_00289F90 */
+int func_0028A3D0(int from, int to);        /* tu_00289F90: 1 = a step leads from -> to */
+void func_0028A490(int k);                  /* tu_00289F90 */
+int func_0028ADB0(void);                    /* tu_00289F90 (asm, parked) */
+void func_0028AE70(void);                   /* tu_00289F90 */
 
 #endif /* SUGOROKU_H */

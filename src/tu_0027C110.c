@@ -184,9 +184,6 @@ static int func_002880A0(int k);
 static void func_002880D0(int k, int on);
 static char *func_00288110(int k, int i);
 static int func_00288170(int k);
-void func_00289350(int sq, int j, int a2);  /* tu_002890D0, asm */
-int func_0028ADB0(void);                    /* tu_00289F90, asm */
-void func_0028AE70(void);                   /* tu_00289F90, asm */
 void func_0028C210(void);                   /* tu_0028AFD0, asm (StateBattle.c) */
 void func_0029C750(void);                   /* PartsSugo6.c */
 void func_0029C7A0(void);                   /* PartsSugo6.c, asm */
@@ -201,10 +198,6 @@ int func_0033EB00(void);                    /* tu_0033BE60, asm */
 void func_0029C020(void);                   /* PartsSugo6.c, asm */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_0027C110(int a0);
-int func_002896A0(int j);                   /* tu_00289490, asm */
-int func_00289780(int j);                   /* tu_00289490, asm */
-void func_00289270(int j);                  /* tu_002890D0, asm */
-void func_00289490(int j, int k);           /* tu_00289490, asm */
 void func_0019F230(int c, int n, int x);    /* asm */
 int func_0033CF50(int j, int sq);           /* tu_0033BE60, asm */
 

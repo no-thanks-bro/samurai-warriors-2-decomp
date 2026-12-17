@@ -1,5 +1,5 @@
 /* func_0028ADB0 (tu_00289F90, 0xC0): PARKED by batch 228 - best 93.8% (the base of the second loop not reloaded). A --variants
-   file against staging/tu_00289F90.c (later src/tu_00289F90.c).
+   file against src/tu_00289F90.c (batch 228 wrote it against staging/tu_00289F90.c).
 
    Best: "best" 93.8% (4 bad of 48) - the version below walks a T28APl pointer in the second
    loop, which gives the original's registers but folds 0x2E48 into the pointer (the original

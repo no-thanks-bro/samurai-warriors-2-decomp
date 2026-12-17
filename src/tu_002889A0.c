@@ -52,9 +52,8 @@ typedef struct {
 } T288Turn;
 extern T288Turn D_005C127A;
 
-int func_002889A0(int j, int sq, int *out);
-int func_00288A70(int j, int sq, int depth);
-int func_00288B30(int j, int sq);
+static int func_002889A0(int j, int sq, int *out);
+static int func_00288A70(int j, int sq, int depth);
 
 /* the cell of square sq on the current board */
 static inline T288Cell *t288_cell(int sq) {
@@ -65,7 +64,7 @@ static inline T288Cell *t288_cell(int sq) {
 }
 
 //@ func_002889A0 0x2889A0
-int func_002889A0(int j, int sq, int *out) {
+static int func_002889A0(int j, int sq, int *out) {
     int n = 0;
     int k;
     int v;
@@ -82,7 +81,7 @@ int func_002889A0(int j, int sq, int *out) {
 }
 
 //@ func_00288A70 0x288a70
-int func_00288A70(int j, int sq, int depth) {
+static int func_00288A70(int j, int sq, int depth) {
     int next[3];
     int n;
     int r;

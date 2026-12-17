@@ -63,7 +63,6 @@ typedef struct {
 } T28DTurn;
 extern T28DTurn D_005C127A;
 
-int func_00288C90(int sq);                          /* tu_00288B80 */
 void func_002E72F0(int i, int *t0, int *t1);        /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);          /* ModelSugo6.c */
 void func_002E7B50(int i, int id, QVec *ofs);       /* ModelSugo6.c */
@@ -93,6 +92,8 @@ int func_00288D20(int sq) {
     return 0.2f * (u32)T28D_GAME->sq[sq].price;
 }
 
-/* func_00288DB0: asm -- PARKED 99.0% (the lui of the board size before the sh), staging/nonmatching/tu_00288D20/func_00288DB0.c */
+/* func_00288DB0: NON-MATCHING (99.0% (the lui of the board size before the sh)), best attempt in nonmatching/tu_00288D20/func_00288DB0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00288D20", func_00288DB0);
 
-/* func_00288F40: asm -- PARKED 99.0% (the lui of the board size before the sh), staging/nonmatching/tu_00288D20/func_00288F40.c */
+/* func_00288F40: NON-MATCHING (99.0% (the lui of the board size before the sh)), best attempt in nonmatching/tu_00288D20/func_00288F40.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00288D20", func_00288F40);

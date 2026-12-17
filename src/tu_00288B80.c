@@ -31,8 +31,6 @@ typedef struct {
 } T28BGame;
 #define T28B_GAME ((T28BGame *)D_005BE140)
 
-void func_00288B80(void);
-int func_00288C90(int sq);
 
 //@ func_00288B80 0x288b80
 void func_00288B80(void) {
