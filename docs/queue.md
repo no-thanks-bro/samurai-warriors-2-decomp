@@ -116,6 +116,19 @@ Needs: 225, 226 and 228 ticked.
    `tools/make_static.py` for each new unit; after a join `tools/check_parked.sh`
    for the joined unit's parked files. More than two promotions in one batch is
    allowed here only because 228's files are small (accessors); commit after each.
+   **Decision (main session), batch 228:** it wrote six files, one per file-map row —
+   `staging/tu_002889A0.c`, `tu_00288B80.c`, `tu_00288D20.c`, `tu_002890D0.c`,
+   `tu_00289490.c`, `tu_00289F90.c`. No evidence joins them (the home-square inline even
+   needs `int` in one and `u32` in the other): promote them as six units, the file map's
+   rows as they stand, no join build; the units.csv rows are in its "Promotion list"
+   (`.rodata` 0x38C9A0-0x38C9F0 for tu_00289F90 only, if the tool confirms it; the file
+   map's row for it then ends at 0x38C9F0 and D_0038C9F0 goes to the row after it).
+   All six may go in one build and one commit. tu_0028AFD0 stays a unit of its own.
+   func_002890D0 returns `int` (the definition): change the `void` declarations in
+   tu_00329680.c and tu_0033BE60.c to it, keep that only if every unit and parked score
+   stays the same (`tools/harness_all.py`, `tools/check_parked.sh`), else they stay
+   local. Moving the prototypes into sugoroku.h: the same rule, only where all users
+   already agree on the types.
 2. tu_0026A1B0's large functions that batch 226 left as "pairs": where its notes
    say a pair differs in few lines, write the smaller one as a template
    (`tools/gen_variants.py`, `//%%perm` parts) and stamp the other — smallest pair
@@ -126,7 +139,8 @@ Needs: 225, 226 and 228 ticked.
 
 Notes → `docs/notes/batch227.md`.
 Commit: `tools/commit_batch.sh build 227 "<what>" staging/tu_0026A1B0.c staging/tu_00289490.c staging/tu_00289F90.c`
-(the staging files and `staging/nonmatching/<Unit>` directories that exist) —
+(plus `staging/tu_002889A0.c staging/tu_00288B80.c staging/tu_00288D20.c
+staging/tu_002890D0.c`; the staging files and `staging/nonmatching/<Unit>` directories that exist) —
 commit after each promotion that builds.
 
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
