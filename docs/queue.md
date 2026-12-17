@@ -218,7 +218,7 @@ Commit: `tools/commit_batch.sh staging 244 "<what>" staging/<each file you wrote
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 246 | harness-only | the eight rows before saveload.c, 0x31D9C0–0x31FC30 (staging)
+### [x] 246 | harness-only | the eight rows before saveload.c, 0x31D9C0–0x31FC30 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 

@@ -1,0 +1,258 @@
+/* tu_0031EF00: written from scratch as a staging file (batch 246). The file map's row
+   tu_0031EF00 (0x31EF00-0x31FBB0, 9 functions), one source file of its own (the evidence is
+   in docs/notes/batch246.md, "Unit boundary: tu_0031EF00").
+
+   The special battle objects: the battle entries (D_004E5BE0.e, tu_0020A1F0.c's T20AE)
+   whose sc_ubase record is 0x239, 0x23A or 0x23B (gates / a battering ram - [I]; the record
+   index is `e->f68 - D_004C7850[0]`). tu_0020A1F0.c calls func_0031FB00 (the per-frame step,
+   flag 0x400000) and func_0031F7A0; tu_001BF8E0.c calls func_0031F930 (placing one).
+   func_0031EF00 turns the object's character toward an angle by at most 0.75 degrees a
+   frame; func_0031F5B0 picks the object-action id (0x21 / 0x22) by the stage word
+   D_004E2DDC and the unit's cell row.
+
+   Data used: .rodata D_00398BC0 (10 x / z float pairs, func_0031F0A0 only, 0x398BC0-
+   0x398C10; the row's only data, the jump table before it is tu_0031E7F0's), SPR 0xC0 (a
+   zero vector), SPR 0x15C (the random seed), sc_ctrl.c's direction floats D_003772D0 /
+   D_003772D8 (func_0031F300). Three functions are still asm (VU0 normalise / atan): their
+   types are in the prototypes. */
+
+#include "common.h"
+#include "types.h"          /* Chara, Unit88, D_004E2DC0 / 2DDC / 2FA8, D_004E5BE0 */
+#include "macros.h"         /* SPR() */
+#include "sc_ubase.h"       /* D_004C7850 */
+#include "vu0.h"            /* vu0CopyVector, wrap_h */
+#include "ObjAction.h"      /* func_002BB340 */
+
+/* ---- types ---- */
+
+/* an x / z pair of a unit, compared as one doubleword (tu_0020A1F0.c's T20AXZ) */
+typedef union {
+    u64 w;
+    struct {
+        f32 x;
+        f32 z;
+    } p;
+} TefXZ;
+
+/* a unit slot (types.h Unit88, 0x88) as these functions use it */
+typedef struct {
+    u8 pad00[0x28];
+    TefXZ f28;          /* 0x28 x / z point */
+    TefXZ f30;          /* 0x30 the same, used when flags & 0x20000 */
+    TefXZ f38;          /* 0x38 goal point */
+    UnitCell f40;       /* 0x40 map cell */
+    u8 pad42[0x80 - 0x42];
+    u32 flags;          /* 0x80 */
+    u32 f84;            /* 0x84 */
+} TefU; /* 0x88 */
+
+/* a battle entry (types.h Obj4F5940, 0xC0) as these functions use it: tu_0020A1F0.c's T20AE */
+typedef struct {
+    u8 pad00[0x10];
+    TefU *f10;          /* 0x10 its unit */
+    Chara *f14;         /* 0x14 its character */
+    u8 pad18[0x20 - 0x18];
+    QVec f20;           /* 0x20 goal position */
+    u8 pad30[0x68 - 0x30];
+    UBaseRec *f68;      /* 0x68 its sc_ubase record */
+    u8 pad6C[0x78 - 0x6C];
+    u16 f78;            /* 0x78 timer */
+    u8 pad7A[0xBC - 0x7A];
+    u32 fBC;            /* 0xBC flags */
+} TefE; /* 0xC0 */
+
+/* Chara's flag byte 0x198 with its bit 5 (types.h names bits 0..3 only) */
+typedef struct {
+    s8 b0 : 1;
+    s8 b1 : 1;
+    s8 b2 : 1;
+    s8 b3 : 1;
+    s8 b4 : 1;
+    s8 b5 : 1;
+    s8 b6 : 1;
+    s8 b7 : 1;
+} TefBits;
+#define TEF_B198(c) ((TefBits *)((u8 *)(c) + 0x198))
+
+/* the sc_ubase record index of entry e (0x239..0x23B: the objects of this file) */
+#define TEF_REC(e) ((e)->f68 - D_004C7850[0])
+
+/* ---- functions of other units ---- */
+
+void func_0020D9B0(TefE *e, u32 m);         /* tu_0020A1F0.c (T20AE *) */
+void func_0020D9E0(TefE *e, u32 m);         /* tu_0020A1F0.c */
+void func_0020DA00(TefE *e);                /* tu_0020A1F0.c */
+void func_0020DA90(TefE *e, int b);         /* tu_0020A1F0.c */
+void func_001659F0(Chara *o, QVec *p);      /* tu_00151020.c */
+void func_0015FB70(Chara *o, int k);        /* tu_0015FB70 (asm) */
+
+/* this file's asm functions */
+void func_0031F0A0(TefE *e);                /* asm: the 0x23B object's step (random point of D_00398BC0) */
+int func_0031F300(TefE *e);                 /* asm (parked): moves toward the unit's goal, 1 = arrived */
+
+/* abs.s (volatile: the next constant's lui stays after it) */
+static inline f32 tef_fabs(f32 x)
+{
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* like stg_cur() (types.h) but on the D_004E2DDC words, the != 2 arm first (Field.c stg_dd) */
+static inline int tef_dd(void)
+{
+    if (D_004E2DC0[0] != 2) {
+        return D_004E2DDC[0];
+    }
+    return D_004E2DDC[D_004E2FA8[0] % 5];
+}
+
+/* turn c toward angle a by at most 0.75 degrees (flag 0x100000 while turning) */
+//@ func_0031EF00 0x31EF00
+void func_0031EF00(TefE *e, Chara *c, f32 a) {
+    f32 d = a - c->f50.y;
+    if (d > 3.1415927f) {
+        d -= 6.2831855f;
+    } else if (d < -3.1415927f) {
+        d += 6.2831855f;
+    }
+    if (tef_fabs(d) > 0.01308997f) {
+        if (d >= 0.0f) {
+            d = 0.01308997f;
+        } else {
+            d = -0.01308997f;
+        }
+        func_0020D9B0(e, 0x30000000);
+        e->fBC |= 0x100000;
+    } else {
+        e->fBC &= ~0x100000;
+    }
+    d = wrap_h(c->f50.y + d);
+    c->m.f58 = d;
+    c->m.b9C_0 = 0;
+    c->f50.y = d;
+}
+
+/* func_0031F0A0: asm */
+
+/* the 0x23A object's step */
+//@ func_0031F290 0x31F290
+void func_0031F290(TefE *e) {
+    Chara *c;
+    if (e->fBC & 0x100000) {
+        return;
+    }
+    if (e->f78 > 0) {
+        return;
+    }
+    c = e->f14;
+    c->f13C = 0;
+    vu0CopyVector(&c->f1D0, (void *)0x700000C0);
+    func_0020D9E0(e, 1);
+    e->f78 = 0xB4;
+    func_0020DA00(e);
+}
+
+/* func_0031F300: asm -- PARKED (staging/nonmatching/tu_0031EF00/func_0031F300.c, best 77.7%) */
+
+/* the object-action id of entry e */
+//@ func_0031F5B0 0x31F5B0
+int func_0031F5B0(TefE *e) {
+    if (tef_dd() == 5) {
+        if (e->f10->f40.z < 8) {
+            return 0x21;
+        }
+        return 0x22;
+    }
+    return 0x21;
+}
+
+/* the 0x239 object's step */
+//@ func_0031F640 0x31F640
+void func_0031F640(TefE *e) {
+    Chara *c;
+    if (e->fBC & 0x100000) {
+        return;
+    }
+    if (e->f78 > 0) {
+        func_0020DA90(e, 1);
+        return;
+    }
+    c = e->f14;
+    c->f13C = 0;
+    vu0CopyVector(&c->f1D0, (void *)0x700000C0);
+    if (!(e->fBC & 0x10000)) {
+        func_0020D9E0(e, 1);
+        e->fBC |= 0x210000;
+        e->f78 = 0xB4;
+        func_0020DA00(e);
+        func_0020DA90(e, 1);
+    } else if (e->fBC & 0x200000) {
+        e->fBC &= ~0x200000;
+        c->b19E_7 = 1;
+        TEF_B198(c)->b5 = 1;
+        c->b19E_6 = 1;
+        func_002BB340(func_0031F5B0(e), 0);
+        e->fBC |= 0x4000000;
+        e->f10->f84 |= 0x40002;
+        func_0020DA00(e);
+    }
+}
+
+/* func_0031F7A0: asm */
+
+/* place object e at p facing a */
+//@ func_0031F930 0x31F930
+void func_0031F930(TefE *e, QVec *p, f32 a) {
+    int id;
+    Chara *c = e->f14;
+    switch (TEF_REC(e)) {
+    case 0x239:
+        id = func_0031F5B0(e);
+        func_002BB340(id, 3);
+        e->fBC |= 0x4010000;
+        c->b19E_7 = 1;
+        TEF_B198(c)->b5 = 1;
+        c->b19E_6 = 1;
+        func_001659F0(c, p);
+        c->m.f58 = a;
+        c->m.b9C_0 = 0;
+        c->f50.y = a;
+        func_0015FB70(c, 0xA);
+        func_002BB340(id, 2);
+        break;
+    case 0x23B:
+        e->fBC |= 0x10000;
+        func_001659F0(c, p);
+        c->m.f58 = a;
+        c->m.b9C_0 = 0;
+        c->f50.y = a;
+        func_0015FB70(c, 0x97);
+        break;
+    default:
+        func_001659F0(c, p);
+        c->m.f58 = a;
+        c->m.b9C_0 = 0;
+        c->f50.y = a;
+        break;
+    }
+}
+
+/* the step of the objects (flag 0x400000) */
+//@ func_0031FB00 0x31FB00
+void func_0031FB00(TefE *e) {
+    if (!(e->fBC & 0x400000)) {
+        return;
+    }
+    switch (TEF_REC(e)) {
+    case 0x239:
+        func_0031F640(e);
+        break;
+    case 0x23A:
+        func_0031F290(e);
+        break;
+    case 0x23B:
+        func_0031F0A0(e);
+        break;
+    }
+}
