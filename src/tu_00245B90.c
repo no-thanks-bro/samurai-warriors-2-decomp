@@ -115,7 +115,6 @@ extern T245Ids D_0036C328;      /* .data */
 
 void func_0023BAE0(u8 *p, int b, int c);                 /* tu_0023BAE0_gs: show the message */
 void func_0023BC70(T245Msg *w, u8 *out, u8 *src);        /* tu_0023BAE0_gs: read a line */
-void func_0019D020(u8 *out, int a, int b);               /* tu_0019D020: a name */
 void func_00182810(T245XZ *p);                           /* sc_ctrl.c (ScPt8 * there) */
 void func_0030B0B0(T245XZ *p, u8 *s);                    /* tu_0030B0B0 */
 void func_001F8580(T245XZ *p, f32 *x, f32 *z);           /* tu_001F6F20 (T1F6XZ * there; asm) */
@@ -336,7 +335,7 @@ static void func_00246150(u8 *p, T245Msg *w, u8 *buf) {
     u8 name[0x100];
     u8 fmt[0x100];
     func_0023BC70(w, fmt, t245_msg(D_004C786C[0], 0x13));
-    func_0019D020(name, T245_INFO(&D_004E5BE0.unit[0])->f0, T245_INFO(&D_004E5BE0.unit[0])->f2);
+    func_0019D020((char *)name, T245_INFO(&D_004E5BE0.unit[0])->f0, T245_INFO(&D_004E5BE0.unit[0])->f2);
     func_00120820(buf, (char *)fmt, name);
     w->f14C = 0;
     w->f134 = 1;
@@ -434,7 +433,7 @@ static void func_002467D0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     Unit88 *u;
     func_0023BC70(w, fmt, t245_msg(D_004C786C[0], 5));
     u = &D_004E5BE0.unit[a[0]];
-    func_0019D020(name, T245_INFO(u)->f0, T245_INFO(u)->f2);
+    func_0019D020((char *)name, T245_INFO(u)->f0, T245_INFO(u)->f2);
     func_00120820(buf, (char *)fmt, name);
     pt = *T245_POS(u);
     func_00182810(&pt);
@@ -491,7 +490,7 @@ static void func_00246AE0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     Unit88 *u = &D_004E5BE0.unit[a[0]];
     T245Info *r = T245_INFO(u);
     func_0023BC70(w, fmt, t245_msg(D_004C786C[0], 6));
-    func_0019D020(name, r->f0, r->f2);
+    func_0019D020((char *)name, r->f0, r->f2);
     func_00120820(buf, (char *)fmt, name, (int)a[1] / 100 * 100);
     func_00182810(T245_POS(u));
     w->f14C = 0;
@@ -529,7 +528,7 @@ static void func_00246C10(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
         func_0023BC70(w, fmt, t245_msg(D_004C7870[0], k));
         n0 = T245_INFO(u)->f0;
         n1 = T245_INFO(u)->f2;
-        func_0019D020(name, n0, n1);
+        func_0019D020((char *)name, n0, n1);
         v = (int)a[1] / 50 * 50;
         func_00120820(buf, (char *)fmt, name, v);
         if (u->f84 & 0x8000) {
@@ -605,7 +604,7 @@ static void func_00247060(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
         } else {
             func_0023BC70(w, fmt, t245_msg(D_004C786C[0], 4));
             n0 = r->f0;
-            func_0019D020(name, n0, r->f2);
+            func_0019D020((char *)name, n0, r->f2);
             func_00120820(buf, (char *)fmt, name);
             if (func_00246FF0(n0)) {
                 func_00120820(fmt, "A %s", buf);
@@ -656,7 +655,7 @@ static void func_00247240(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
     func_0023BC70(w, fmt, t245_msg(D_004C7870[0], k));
     n0 = r->f0;
     n1 = r->f2;
-    func_0019D020(name, n0, n1);
+    func_0019D020((char *)name, n0, n1);
     func_00120820(buf, (char *)fmt, name);
     pt = *T245_POS(u);
     w->f11C = r->f6;
@@ -805,8 +804,8 @@ static void func_00247760(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
         o = &D_004E5BE0.unit[i];
     }
     oi = T245_INFO(o);
-    func_0019D020(n1, r->f0, r->f2);
-    func_0019D020(n2, oi->f0, oi->f2);
+    func_0019D020((char *)n1, r->f0, r->f2);
+    func_0019D020((char *)n2, oi->f0, oi->f2);
     switch (k) {
     case 7:
     case 8:

@@ -197,7 +197,6 @@ void func_0018C2C0(void);
 static void func_00186000(void);
 void func_0018B1B0(void);
 static void func_00182500(int a);
-void func_0019D730(int a, int b);
 int func_00182550(int a, u32 b, int c, u8 d, int e);  /* d: u8 (masked at each use, `daddiu` constant; batch 40) */
 static void func_00183440(void);
 static void func_00183550(void);
@@ -2149,7 +2148,6 @@ static void func_00187B30(u16 *p, u8 x) {
 typedef struct {
     u16 a, b;
 } ScNameId;
-void func_0019D020(u8 *out, int a, int b);   /* tu_0019D020: a name */
 
 /* batch 221: message p[2] formatted with the name of unit p[3] and the word f1BA8[p[4]] in the
    order p[5] says, then shown like func_00187E20's */
@@ -2175,7 +2173,7 @@ static void func_00187C30(u16 *p) {
         Unit88 *u = &D_004E5BE0.unit[i];
         n = (ScNameId *)u->info;
     }
-    func_0019D020(name, n->a, n->b);
+    func_0019D020((char *)name, n->a, n->b);
     switch (p[5]) {
     case 0:
         func_00120C98(q, fmt);
@@ -2323,7 +2321,7 @@ static void func_00188120(u16 *p, u8 m) {
     }
     if (nm) {
         int v;
-        func_0019D020(name, nm->a, nm->b);
+        func_0019D020((char *)name, nm->a, nm->b);
         v = ((ScBlk *)&D_004C7840)->f1BA8[p[2]];
         switch (p[3]) {
         case 0:

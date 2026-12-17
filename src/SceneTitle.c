@@ -445,13 +445,8 @@ typedef struct {
 extern char *D_00382890[];
 extern char *D_00398228[];
 /* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
-char *func_0019D0B0(void *buf, int n);
-char *func_0019D410(void *buf, u8 i);
-char *func_0019D4B0(void *buf, u8 i);
 /* func_0030B380: types.h (batch 73) */
 void func_0030B220(void *s, int x, int y, int a, int b, f32 sc);
-u16 func_0019D220(u8 i);
-u16 func_0019D1E0(u8 i);
 int func_0019CEC0(int a, int b, f32 sc);
 
 /* frames (60 per second) to minutes, seconds, milliseconds: `p != NULL` keeps the original's
@@ -588,11 +583,11 @@ static void func_0029FB00(int x, int y, u8 alpha)
                 n = 0x19;
                 break;
             }
-            func_00120820(buf, D_00398228[0], func_0019D0B0(buf, n));
+            func_00120820(buf, D_00398228[0], func_0019D0B0((char *)buf, n));
             func_00146630(buf, x + 0x20, y + 0x24, 3, NULL);
         }
-        func_00146F10(func_0019D410(buf, s.f8), x + 0x28, y + 0x38, 0xE0, 0x10, 3, 0);
-        func_0030B220(func_0019D4B0(buf, s.f8), x + 0x108, y + 0x4C, 3, 0, 16.0f);
+        func_00146F10(func_0019D410((char *)buf, s.f8), x + 0x28, y + 0x38, 0xE0, 0x10, 3, 0);
+        func_0030B220(func_0019D4B0((char *)buf, s.f8), x + 0x108, y + 0x4C, 3, 0, 16.0f);
         func_002A7550(0x5A, r, alpha, 0, 3);
         st_time(s.time, &ms, &sec, &min);
         func_00120820(buf, "%02d'%02d\"%02d", min, sec, ms / 10);

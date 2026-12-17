@@ -32,3 +32,21 @@
   the two Stage standalone ones, as before), the three moved files at their staging scores.
 - Idioms of batch 238 copied into guide §6 ("The unit-name / placement rows 0x19AD10-0x19E2E0").
 - tu_0019E2E0 stays a row of its own (decision).
+
+## Part 2: one declaration of the unit's functions (`include/tu_0019D020.h`)
+
+- New header `include/tu_0019D020.h` (15 prototypes, the definitions' types; types.h includes
+  it at the top, as it does tu_00100DE0.h, so the unit's own definitions are checked against
+  it). types.h's five lines (func_0019D120 / D260 / D310 / D340 / DA50) are comments now.
+- **func_0019D1E0 / func_0019D220 are `u16 (int i)`** (the item's point): SceneTitle.c's `u8 i`
+  copies are gone; its calls pass the u8 members `s.fA` / `s.fB` (lbu) - same code.
+- Dropped local copies (17 in 11 units): sc_ctrl.c (D020 `void (u8 *, ..)`, D730 `void`),
+  ItemModel.c (D730 `void`), PartsSugo6.c (D0B0 `void (void *, int)`), ScenePreBattle.c (D370),
+  SceneTitle.c (D0B0 / D410 / D4B0 with `void *` / `u8`, D220 / D1E0 `u8`), tu_0016B1C0.c (D650),
+  tu_001A1EB0.c (D550 / D650), tu_00245B90.c (D020 `void (u8 *, ..)`), tu_002C2160.c (D220 /
+  D1E0 / D370), tu_002F9D10.c (D370 / D220 / D1E0), tu_00329680.c (D0B0 `void *buf`).
+- MWCC refuses `u8[N]` for a `char *` parameter ("illegal implicit conversion"): 15 calls cast
+  `(char *)` (sc_ctrl.c 2, tu_00245B90.c 8, SceneTitle.c 3, PartsSugo6.c 1, and the parked
+  nonmatching/tu_00245B90/func_00247FA0.c 1).
+- func_0019D730 is declared `int` (the asm returns the stored total in v0; its callers ignore it).
+- `harness_all`: units 150, bad 0; `check_parked`: 215 files, every score as before.

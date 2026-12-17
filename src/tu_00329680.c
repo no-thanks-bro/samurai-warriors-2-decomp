@@ -173,7 +173,6 @@ int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's
 void func_002E72F0(int i, int *t0, int *t1);    /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);      /* ModelSugo6.c */
 void func_0019F230(int c, int n, int x);        /* asm */
-char *func_0019D0B0(void *buf, int n);          /* asm: the name of chara n into buf (SceneTitle.c's declaration) */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */

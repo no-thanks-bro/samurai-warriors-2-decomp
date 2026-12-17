@@ -177,9 +177,6 @@ int func_00311B60(int ch, int i);                /* tu_00310490 (asm; as ScenePr
 int func_00310510(u8 ch, u8 i);
 int func_00310630(u8 ch, u8 i);
 f32 func_00310F40(int ch, int i);
-char *func_0019D370(int ch);
-u16 func_0019D220(int ch);                       /* (SceneTitle.c declares u8: the caller passes ch unmasked) */
-u16 func_0019D1E0(int ch);
 void func_00318DB0(int x, int y, int z, int a, u8 lv);  /* tu_00315390 (asm; as ScenePreBattle.c) */
 void func_00319220(int x, int y, int z, int a, u8 lv);
 void func_00319710(int x, int y, int z, int a, u8 lv);

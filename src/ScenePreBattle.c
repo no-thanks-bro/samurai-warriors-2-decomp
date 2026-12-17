@@ -387,7 +387,6 @@ static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in th
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_0019D260: types.h (batch 71) */
 /* func_0030B420, func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
-char *func_0019D370(int ch);
 void func_001A5660(int ch);
 void func_001A5740(int ch);
 void func_001A5820(int ch);

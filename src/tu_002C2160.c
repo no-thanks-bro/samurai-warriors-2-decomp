@@ -351,10 +351,7 @@ void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreB
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_00318C70(int x, int y, int z, int a, int b, int t);   /* the rank-page draws, asm */
 /* callees of func_002C5FC0 / 0x2C69E0 / 0x2C7350 (study 216) and func_002C5390 */
-u16 func_0019D220(int ch);              /* (SceneTitle.c: u8; the caller passes ch unmasked) */
-u16 func_0019D1E0(int ch);
 void func_00314A80(int x, int y, int w, int b, int j, f32 t);   /* tu_00310490 */
-char *func_0019D370(int ch);
 void func_00314810(int v, int a, int x, int y, int z, int w, int h, int alpha, int b);
 int func_003149E0(T2C2Cnt *c);
 void func_00314A70(T2C2Cnt *c);

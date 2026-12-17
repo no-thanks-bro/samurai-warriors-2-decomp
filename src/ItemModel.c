@@ -146,7 +146,6 @@ void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground
 void func_00150010(void *c);                /* tu_0014FF00: ambient colour */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */
-void func_0019D730(int a, int b);           /* tu_0019D310 (sc_ctrl.c declares it (int, int)) */
 int func_001A0580(int p, int n, int f);     /* tu_001A0380 (StatePostBattle.c declares it) */
 void func_001A2C50(int p);                  /* tu_001A1EB0 */
 void func_001A32C0(int p);                  /* tu_001A1EB0 */

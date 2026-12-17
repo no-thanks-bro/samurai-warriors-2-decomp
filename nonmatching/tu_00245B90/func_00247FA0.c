@@ -42,7 +42,7 @@ void func_00247FA0(u8 *p, T245Msg *w, u8 *buf, u16 *a) {
                 k = T245_TRUE;
             }
             func_0023BC70(&m, fmt, t245_msg(D_004C7870[0], k));
-            func_0019D020(name, T245_INFO(u)->f0, T245_INFO(u)->f2);
+            func_0019D020((char *)name, T245_INFO(u)->f0, T245_INFO(u)->f2);
             func_00120820(text, (char *)fmt, name);
             func_0030B0B0(&pt, text);
             t245_speaker(w, r, 1, 0);

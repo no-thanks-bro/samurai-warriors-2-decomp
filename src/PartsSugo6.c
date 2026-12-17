@@ -268,7 +268,6 @@ void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
 /* D_0038C9F0 (square tables): types.h (batch 77) */
 extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's map range) */
 extern char *const D_003982A4;
-void func_0019D0B0(void *buf, int n);                                   /* (asm) name of n */
 /* tu_0028CC60 (asm, probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
 extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */
@@ -989,7 +988,7 @@ static void func_00294590(int k, int x, int y) {
         r[2] = 0x10;
         r[3] = 0x10;
         func_0028CDE0(0xB, r, q, 0x80, 0, 0);
-        func_0019D0B0(buf, SG_GAME->pl[o].fD);
+        func_0019D0B0((char *)buf, SG_GAME->pl[o].fD);
         func_00146F10(buf, x + 0x51, y + 0x27, 0x50, 0x10, 0, 0);
     } else {
         func_00146F10(D_003982A0, x + 0x5B, y + 0x27, 0x50, 0x10, 0, 0);

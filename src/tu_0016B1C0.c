@@ -60,7 +60,6 @@ typedef struct {
 
 /* ---- functions of other units ---- */
 
-s16 func_0019D650(int c, int k);        /* tu_0019D310 (asm): a character's stat bonus */
 
 /* ---- prototypes ---- */
 

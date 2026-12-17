@@ -6,6 +6,7 @@
 
 #include "common.h"
 #include "tu_00100DE0.h"   /* the display / vsync / DMA functions (batch 235) */
+#include "tu_0019D020.h"   /* the unit names / titles / stat bonuses (batch 237) */
 
 /* ---- types ---- */
 
@@ -797,7 +798,7 @@ u64 *func_00106170(void);
 void func_00106210(u64 *, int);
 void func_001062E0(u64 *);
 /* batch 37 */
-void func_0019DA50(int a, int b);           /* (StateDemo.c, sc_ctrl.c) */
+/* func_0019DA50: include/tu_0019D020.h (included at the top) since batch 237 */
 void func_00255E90(int a, QVec *pos);       /* ItemModel (asm): copies *pos with lq (Bullet.c, sc_ctrl.c) */
 void func_00120C98(void *dst, const void *src);   /* string copy [I] (saveload.c, sc_ctrl.c) */
 extern int D_004E2E38[];                    /* .bss, second index of the D_0039C580 resource (effect.c 0x1CE200, StateDemo.c, sc_ctrl.c) */
@@ -941,7 +942,7 @@ extern char *D_00397810[];                  /* .rodata string pointer table (tu_
    have a second copy 0x2E entries later. const: saveload.c func_003205E0 hoists its loads */
 extern char *const D_00388EC0[];
 /* batch 71 (StateShop.c 0x2E3A40; moved from the other unit's local copy) */
-char *func_0019D260(u8 *buf, int id);       /* item name into buf, asm (ScenePreBattle.c) */
+/* func_0019D260: include/tu_0019D020.h since batch 237 */
 extern u8 D_004E5723[];                     /* .bss flag byte (SceneStageSel.c) */
 extern char *D_0037FAE0[];                  /* .rodata string pointer table (ScenePreBattle.c; StateShop asm too) */
 void func_001A4910(int a);                  /* tu_001A1EB0, asm (StateDemo.c) */
@@ -964,10 +965,9 @@ void func_001B6660(int a, int k);           /* tu_001B5390, asm (StateShop.c) */
 extern int D_004E2E80[];                    /* D_004DEAB0 + 0x43D0: player 0's item, < 0x36 = set (StateShop.c) */
 extern int D_004E2E88[];                    /* D_004DEAB0 + 0x43D8: player 1's item */
 void func_0019E2E0(int a);                  /* tu_0019E2E0, asm (StateDemo.c) */
-char *func_0019D120(char *buf, int id);     /* name into buf, tu_0019D020, asm (SceneCharaSel.c) */
+/* func_0019D120: include/tu_0019D020.h since batch 237 */
 /* batch 171 (moved from ScenePreBattle.c and tu_002ED2E0.c): lhu of UBaseRec 0x1A4 + i (f0 / f2) */
-u16 func_0019D340(int i);                   /* tu_0019D310, asm */
-u16 func_0019D310(int i);
+/* func_0019D340 / func_0019D310: include/tu_0019D020.h since batch 237 */
 /* batch 171: the window / cursor / text helpers of 0x30B0B0-0x30F810 (asm), same type in every
    unit that had a local copy (ScenePreBattle.c, SceneMugenSel.c, tu_002BBF00.c, tu_002F9D10.c,
    tu_002ED2E0.c) */
