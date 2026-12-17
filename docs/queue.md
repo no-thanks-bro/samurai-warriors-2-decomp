@@ -96,6 +96,20 @@ same, that is the declaration; if anything changes, tu_00103060.c stays free of
 correct it only if the build stays sha1 OK, else leave the row and say so in the notes.
 The three parked functions (0x102BA0, 0x102FF0, 0x1038F0) are not retried here.
 
+Decision (main session, after batch 242 — `docs/notes/batch242.md`, promotion list): four
+units, as the staging files are: **tu_0024A2C0** (0x24A2C0–0x24A750), **tu_0024D360**
+(0x24D360–0x24DAA0, the rows tu_0024D360 + tu_0024D480), **tu_0024DAA0**
+(0x24DAA0–0x24DFE0, func_0024DB00 stays `INCLUDE_ASM`) and **tu_0024DFE0**
+(0x24DFE0–0x24E980, the rows tu_0024DFE0 + tu_0024E5C0; func_0024DFE0 / func_0024E100
+static, the parked func_0024E240 stays asm and calls them). The two joins go in directly;
+the sha1 gate is the judge, fall back to the file map's rows. The rows tu_0024A750,
+tu_0024BF70 and tu_0024C7F0 stay asm rows. Data columns empty (D_0039C6A4 and D_0036C370
+stay extern; the asm data stays in the build as in batch 240 — the sha1 line confirms it).
+func_001CEF70: give `effect.h` the type of effect.c's definition if it returns the effect
+and `tools/harness_all.py` + `tools/check_parked.sh` stay the same; else tu_0024A2C0.c
+keeps its local prototype. Order: batch 244's two units first, then these four; none of
+the parked functions of 242 / 244 is retried in this item.
+
 Notes → `docs/notes/batch243.md`.
 Commit: `tools/commit_batch.sh build 243 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
