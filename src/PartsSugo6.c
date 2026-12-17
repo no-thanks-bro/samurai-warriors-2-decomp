@@ -259,7 +259,7 @@ void func_00143ED0(void *o, int k, int c);
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
 /* this unit, still asm */
 static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
-void func_002922D0(int k, int x, int y, int a, int b);
+static void func_002922D0(int k, int x, int y, int alpha, int a);
 void func_00298590(int k, int x, int y, int a, int b);
 void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
@@ -626,7 +626,64 @@ static void func_00291C20(int x, int y, int w, int h, int c, int a) {
     }
 }
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00291D20);
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002922D0);
+/* the picture offsets per character (.rodata, 8 bytes each): u = the texel column, dy = rows
+   cut at the top (< 0: the picture starts lower) */
+typedef struct {
+    s16 u;
+    s16 dy;
+    s16 pad[2];
+} PsOfs;
+extern const PsOfs D_0038D1C0[];
+
+/* One player's picture in a row (batch 235): image 4 of the pack img[k] (img[character] when
+   f74 == 1) as a 0x60-pixel sprite with an 8-pixel strip under it that fades to alpha 0. The
+   work block through a pointer set first (its address before the f74 branch; the img[] offset
+   in the load), the offset table read in each MIN / MAX (a `dy` local: 91.7%), the y sum as
+   `PS_SY(h + 1) + PS_SY(y)` (operand order of the addu). */
+//@ func_002922D0 0x2922d0
+static void func_002922D0(int k, int x, int y, int alpha, int a) {
+    PsWork *w0 = &D_005C1290;
+    int c = SG_GAME->pl[k].fD;
+    u64 tex;
+    int w;
+    int h;
+    int u;
+    int v;
+    int sy;
+    u64 *p;
+    if (D_005C1290.f74 == 1) {
+        k = c;
+    }
+    func_001B1AF0(w0->img[k], 4, &w, &h);
+    tex = func_00104F90(CP_IMG((CpBuf *)w0->img[k], 4), 0x1320, 0x3FFC, a);
+    u = D_0038D1C0[c].u;
+    v = MAX(0, D_0038D1C0[c].dy);
+    y -= MIN(0, D_0038D1C0[c].dy);
+    h = MIN(0, D_0038D1C0[c].dy) + 0x54;
+    p = func_00105980(tex, 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(PS_UV(u), PS_UV(v));
+    p[7] = SCE_GS_SET_UV(PS_UV(u + MIN(0x60, w - u)), PS_UV(h + 1 + v));
+    sy = PS_SY(y);
+    p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ((x + 0x60) * 16 + 0x7000, (PS_SY(h + 1) + PS_SY(y)) * 8 + 0x7900, 0xFFFE);
+    func_00105A20(p, a);
+    p = func_00105C70(tex, 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    p[10] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(PS_UV(u), PS_UV(v + h - 1));
+    p[8] = SCE_GS_SET_UV(PS_UV(u + MIN(0x60, w - u)), PS_UV(v + h - 1));
+    p[11] = SCE_GS_SET_UV(PS_UV(u), PS_UV(v + h + 7));
+    p[14] = SCE_GS_SET_UV(PS_UV(u + MIN(0x60, w - u)), PS_UV(v + h + 7));
+    sy = PS_SY(y + h - 1);
+    p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[9] = SCE_GS_SET_XYZ((x + 0x60) * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, (sy + 8) * 8 + 0x7900, 0xFFFE);
+    p[15] = SCE_GS_SET_XYZ((x + 0x60) * 16 + 0x7000, (sy + 8) * 8 + 0x7900, 0xFFFE);
+    func_00105D10(p, a);
+}
 //@ func_00292780 0x292780
 static void func_00292780(int x, int y) {
     s16 r[4];

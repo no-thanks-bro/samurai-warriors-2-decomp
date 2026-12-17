@@ -117,3 +117,26 @@ line. On the staging files (the nine of 234 / 236): no LABEL line.
 | tu_00208EC0 | 7 | 7 | 0 |
 | tu_00209B20 | 5 | 5 | 0 |
 | tu_0020A1F0 (joined) | 66 | 62 | 4 (the old tu_0020ABD0 ones) |
+
+## Part 3: what item 233 left (step 3)
+
+| function | size | runs | result |
+|---|---|---|---|
+| PartsSugo6 func_002922D0 | 0x4B0 | 9 (5 `--variants` runs, 104 versions) | **MATCH**, static (its two callers 0x292780 / 0x298C20 are in the unit) |
+
+func_002922D0 (one player's picture in the per-player row: a 0x60-pixel sprite and an 8-pixel
+strip under it fading to alpha 0; written as a template from the first draft, 87.5% -> MATCH):
+- *The work block through a pointer set at its declaration, before the other locals*,
+  `PsWork *w0 = &D_005C1290; int c = SG_GAME->pl[k].fD;` and `w0->img[k]`: the original
+  computes `&D_005C1290` before the f74 branch (`addiu a3` in the bne's delay slot) and keeps the
+  img[] offset in the load (`lw a0, 4(v0)`); the direct member folds +4 into `%lo` (87.5%), a cast
+  view at the use gives the offset but computes the base after the branch (91.7%), the pointer
+  declared after `c` 94.7%. f74 stays the direct member (`%lo(D_005C1304)`).
+- *A table value used in three MIN / MAX read from the table in each* (`MAX(0, T[c].dy)`,
+  `MIN(0, T[c].dy)` twice): the original recomputes the ternary three times on one load; a `dy`
+  local shares the first result (91.7% -> 95.7%). `MIN(0, x)` / `MAX(0, x)` give the original's
+  `blez` / `bgez` (the operands' order decides the branch).
+- *The operand order of `addu` in a sum of two PS_SY()*: `PS_SY(h + 1) + PS_SY(y)` with the y
+  term written out again (CSE'd with the earlier one) gave `addu v1, v1(PS_SY(h+1)), v0`; with
+  an `sy` local either order of the sum gives the swapped operands.
+- `MIN(0x60, w - u)`: the `slti 0x61` form (`MIN(w - u, 0x60)` gives `slti 0x60; beqz`).
