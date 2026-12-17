@@ -132,7 +132,7 @@ after each promotion.
 
 ## Harness-only lane
 
-### [ ] 242 | harness-only | the nine rows after tu_002488C0.c, 0x24A2C0–0x24E980 (staging)
+### [x] 242 | harness-only | the nine rows after tu_002488C0.c, 0x24A2C0–0x24E980 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
