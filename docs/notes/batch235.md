@@ -123,6 +123,7 @@ line. On the staging files (the nine of 234 / 236): no LABEL line.
 | function | size | runs | result |
 |---|---|---|---|
 | PartsSugo6 func_002922D0 | 0x4B0 | 9 (5 `--variants` runs, 104 versions) | **MATCH**, static (its two callers 0x292780 / 0x298C20 are in the unit) |
+| PartsSugo6 func_00297CC0 | 0x510 | 4 (3 `--variants` runs, 18 versions) | **MATCH**, static (caller func_0029C7A0, asm, in the unit) |
 
 func_002922D0 (one player's picture in the per-player row: a 0x60-pixel sprite and an 8-pixel
 strip under it fading to alpha 0; written as a template from the first draft, 87.5% -> MATCH):
@@ -140,3 +141,14 @@ strip under it fading to alpha 0; written as a template from the first draft, 87
   term written out again (CSE'd with the earlier one) gave `addu v1, v1(PS_SY(h+1)), v0`; with
   an `sy` local either order of the sum gives the swapped operands.
 - `MIN(0x60, w - u)`: the `slti 0x61` form (`MIN(w - u, 0x60)` gives `slti 0x60; beqz`).
+
+func_00297CC0 (the two players' count bars: sprite, an 80-pixel strip fading towards the middle,
+caption D_003982A8 and the count "%4d" of D_004E2DF4 / D_004E2E3C; the second bar only when
+k1 < 4; all coordinates constant, written with the unit's PS_SPR / PS_SY / PS_UV):
+- *A flag set to TRUE and cleared in an if* (`PsBool on; on = PS_TRUE; if (k1 >= 4) on = PS_FALSE;`,
+  enum-typed): the original's `slti v0; bnez v0, +2; li s2, 1 (delay); move s2, 0`. The if / else
+  with an enum local gives `slti $at; beqz; ...; b` (99.1%), an int local or the ternary 92-93%
+  (`slti` straight into the register). The same family as batch 240's enum-local if / else - the
+  single-branch shape needs the set-then-clear form.
+- *The index ternary* `k >= 4 ? 4 : SG_GAME->pl[k].f23` (bnez to the load; `k < 4 ? load : 4`
+  inverts the branch: 91-92%).

@@ -31,8 +31,8 @@
                              D_005C5DB8 through its own label)
      .data 0x3690F0          D_003690F0[8] key offsets (StateConfig.c)
      .bss 0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
-     .rodata                 "%4d" 0x38D2C8 (also func_00297CC0, asm) and string-pointer words
-                             D_00396490/94, D_003982A0/A4/AC/B0, D_00398300..14, D_003893C4;
+     .rodata                 "%4d" 0x38D2C8 (also func_00297CC0) and string-pointer words
+                             D_00396490/94, D_003982A0/A4/A8/AC/B0, D_00398300..14, D_003893C4;
                              D_0038C9F0 (square tables, another unit), D_0038D300 (vector)
      .sbss 0x39C4C0          D_0039C4C0, the current camera pointer (MotionManager.c etc.) */
 
@@ -232,6 +232,7 @@ int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bul
 /* .rodata pointer words (tu_00308A80's range in the file map; only users here) */
 extern char *const D_00396490;
 extern char *const D_00396494;
+extern char *const D_003982A8;
 extern char *const D_003982AC;
 extern char *const D_003982B0;
 extern char *const D_00398300;
@@ -240,7 +241,7 @@ extern char *const D_00398308;
 extern char *const D_0039830C;
 extern char *const D_00398310;
 extern char *const D_00398314;
-extern char D_0038D2C8[];   /* .rodata "%4d" (this unit; also func_00297CC0, asm) */
+extern char D_0038D2C8[];   /* .rodata "%4d" (this unit) */
 extern char *const D_003893C4;  /* .rodata string pointer (0x37C528 block) */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);   /* (im_manager.c) */
 /* the 0x24-byte object at PsWork.f6C (func_00144060 / func_00143ED0, tu_00143B80) */
@@ -1373,7 +1374,92 @@ static void func_00297B40(int i) {
         w->f7A--;
     }
 }
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00297CC0);
+/* the two battle counts (tu_00289F90.c compares them; asm owner) */
+extern u32 D_004E2DF4[];
+extern u32 D_004E2E3C[];
+typedef enum { PS_FALSE, PS_TRUE } PsBool;
+/* func_00297CC0 (batch 235): the two players' count bars - a 168 x 16 sprite of the player's
+   colour (image 0xE5 + SgPl.f23, 4 = none) with an 80-pixel strip fading out towards the
+   middle, a caption and the count ("%4d"); the second bar only for a player k1 < 4. The flag
+   is an enum local set to TRUE and cleared in an if (the original's slti / bnez over the clear;
+   an if / else or an int gives slti $at / beqz / b), the index ternary written `k >= 4 ? 4 :`. */
+#define PS_C0 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000)
+#define PS_C1 SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
+#define PS_HSTRIP(c0, c1, x, y)                                               \
+    p = func_00105C70(tex, 0);                                                \
+    p[4] = c0;                                                                \
+    p[7] = c1;                                                                \
+    p[10] = c0;                                                               \
+    p[13] = c1;                                                               \
+    p[5] = SCE_GS_SET_UV(PS_UV(0), PS_UV(0));                                 \
+    p[8] = SCE_GS_SET_UV(PS_UV(8), PS_UV(0));                                 \
+    p[11] = SCE_GS_SET_UV(PS_UV(0), PS_UV(28));                               \
+    p[14] = SCE_GS_SET_UV(PS_UV(8), PS_UV(28));                               \
+    p[6] = SCE_GS_SET_XYZ((x) * 16 + 0x7000, PS_SY(y) * 8 + 0x7900, 0xFFFE);  \
+    p[9] = SCE_GS_SET_XYZ(((x) + 80) * 16 + 0x7000, PS_SY(y) * 8 + 0x7900, 0xFFFE); \
+    p[12] = SCE_GS_SET_XYZ((x) * 16 + 0x7000, (PS_SY(y) + PS_SY(16)) * 8 + 0x7900, 0xFFFE); \
+    p[15] = SCE_GS_SET_XYZ(((x) + 80) * 16 + 0x7000, (PS_SY(y) + PS_SY(16)) * 8 + 0x7900, 0xFFFE); \
+    func_00105D10(p, 0);
+
+//@ func_00297CC0 0x297cc0
+static void func_00297CC0(int k0, int k1) {
+    PsBool on;
+    u64 tex;
+    u64 *p;
+    u8 buf[0x40];
+    on = PS_TRUE;
+    if (k1 >= 4) {
+        on = PS_FALSE;
+    }
+    tex = func_0028D1C0((k0 >= 4 ? 4 : SG_GAME->pl[k0].f23) + 0xE5, 0);
+    PS_SPR(tex, 0, 44, 168, 16, 0, 0, 8, 28, 0xFFFE)
+    PS_HSTRIP(PS_C1, PS_C0, 168, 44)
+    D_0047C0B8[0] = 3;
+    D_0047C0A4[0] = 0x15;
+    D_0047C0A8[0] = 0x15;
+    D_0047C0AC[0] = 0x15;
+    D_0047C0B0[0] = 0x15;
+    D_0047C0B4[0] = 6;
+    func_00146630(D_003982A8, 0x10, 0x29, 0, 0);
+    D_0047C0A4[0] = 0xE;
+    D_0047C0A8[0] = 0xE;
+    D_0047C0AC[0] = 0xE;
+    D_0047C0B0[0] = 0xE;
+    D_0047C0B4[0] = 6;
+    func_00120820(buf, D_0038D2C8, D_004E2DF4[0]);
+    func_0030B500(buf, 0xA0, 0x29, 0, 0);
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    D_0047C0B4[0] = 5;
+    D_0047C0B8[0] = 1;
+    if (on) {
+        tex = func_0028D1C0((k1 >= 4 ? 4 : SG_GAME->pl[k1].f23) + 0xE5, 0);
+        PS_SPR(tex, 344, 326, 168, 16, 0, 0, 8, 28, 0xFFFE)
+        PS_HSTRIP(PS_C0, PS_C1, 264, 326)
+        D_0047C0B8[0] = 3;
+        D_0047C0A4[0] = 0x15;
+        D_0047C0A8[0] = 0x15;
+        D_0047C0AC[0] = 0x15;
+        D_0047C0B0[0] = 0x15;
+        D_0047C0B4[0] = 6;
+        func_00146630(D_003982A8, 0x154, 0x143, 0, 0);
+        D_0047C0A4[0] = 0xE;
+        D_0047C0A8[0] = 0xE;
+        D_0047C0AC[0] = 0xE;
+        D_0047C0B0[0] = 0xE;
+        D_0047C0B4[0] = 6;
+        func_00120820(buf, D_0038D2C8, D_004E2E3C[0]);
+        func_0030B500(buf, 0x1E4, 0x143, 0, 0);
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+        D_0047C0B4[0] = 5;
+        D_0047C0B8[0] = 1;
+    }
+}
 //@ func_002981D0 0x2981D0
 static void func_002981D0(int x, int y, int c, int k) {
     s16 r[4];
