@@ -321,7 +321,7 @@ extern s16 D_004E2FD2[];
 
 u8 func_0019D550(int i, int k);     /* tu_0019D310 (asm): an officer's stat bonus */
 s16 func_0019D650(int c, int k);    /* tu_0019D310 (asm): a character's stat bonus */
-void func_00270420(void);           /* (asm) */
+void func_00270420(int k);          /* tu_002691D0 (C): the player k */
 void func_00100F60(int *a, int *b); /* (asm) */
 
 /* ---- this unit ---- */

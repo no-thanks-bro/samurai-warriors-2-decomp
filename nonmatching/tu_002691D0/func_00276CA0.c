@@ -1,6 +1,6 @@
-/* func_00276CA0 (tu_0026A1B0, 0x690, VU0 FPU): best 64.8%. PARKED by batch 226 after 3 runs (+ one
-   pragma_variants run, --set all). A --variants file against staging/tu_0026A1B0.c (later
-   src/tu_0026A1B0.c). The one-player KO counter's zoom-in: the timer r->f29 (0..105) picks
+/* func_00276CA0 (tu_002691D0, 0x690, VU0 FPU): best 64.8%. PARKED by batch 226 after 3 runs (+ one
+   pragma_variants run, --set all). A --variants file against src/tu_002691D0.c (batch 226
+   wrote it against staging/tu_0026A1B0.c). The one-player KO counter's zoom-in: the timer r->f29 (0..105) picks
    the scale (cubic 12.8 -> 3.2 in 30 frames, linear 3.2 -> 3.5 in 60, cubic out in 15) and
    the alpha; the digit strips f14F0[4 - j] of the frame being built get their XYZ words
    through VU0 (t26a_xyz = MiniMap.c's mn_xyz / mn_scr: y * 7/6 / 2, + (1792, 1936),

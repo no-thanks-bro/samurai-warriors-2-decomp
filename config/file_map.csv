@@ -246,8 +246,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0025CDA0,0x00260250,.text,mwcc,tu_0025CDA0,medium,"start: gap between two bonded units [data interleaves: bss,data,rodata]; end: medium; 23 funcs"
 0x00260250,0x00268030,.text,mwcc,tu_00260250,medium,start: gap between two bonded units; end: medium; 16 funcs
 0x00268030,0x002691D0,.text,mwcc,tu_00268030,low,start: gap between two bonded units; end: low; 5 funcs
-0x002691D0,0x0026A1B0,.text,mwcc,tu_002691D0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x0026A1B0,0x00277F50,.text,mwcc,tu_0026A1B0,low,start: next to functions with no bonding evidence; end: low; 23 funcs
+0x002691D0,0x00277F50,.text,mwcc,tu_002691D0,low,"start: next to functions with no bonding evidence; end: low; joined by hand in batch 227: the row tu_0026A1B0 (23 funcs) is the body of this file - the same per-player record D_00583100 + 0x3E8 + k * 0x2C, the same per-player buffer part (0xA310-0xA6D0 here, 0xA6D0 on there), the same two callers in tu_001FEBA0 (docs/notes/batch226.md section Unit boundary); 25 funcs"
 0x00277F50,0x00278980,.text,mwcc,tu_00277F50,low,start: next to functions with no bonding evidence; end: low; 13 funcs
 0x00278980,0x00278E50,.text,mwcc,tu_00278980,low,start: next to functions with no bonding evidence; end: medium; 3 funcs
 0x00278E50,0x0027B5C0,.text,mwcc,tu_00278E50,medium,start: gap between two bonded units; end: medium; 14 funcs
@@ -545,7 +544,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0038AD40,0x0038BBE0,.rodata,mwcc,tu_00258A10,medium,5 unit-private items in monotone chain
 0x0038BBE0,0x0038BC40,.rodata,mwcc,tu_0025CDA0,medium,3 unit-private items in monotone chain
 0x0038BC40,0x0038BC80,.rodata,mwcc,tu_00260250,medium,7 unit-private items in monotone chain
-0x0038BC80,0x0038BCF8,.rodata,mwcc,tu_0026A1B0,low,4 unit-private items in monotone chain
+0x0038BC80,0x0038BCF8,.rodata,mwcc,tu_002691D0,low,4 unit-private items in monotone chain
 0x0038BCF8,0x0038C150,.rodata,mwcc,tu_00277F50,low,40 unit-private items in monotone chain
 0x0038C150,0x0038C320,.rodata,mwcc,tu_00278E50,medium,6 unit-private items in monotone chain
 0x0038C320,0x0038C9A0,.rodata,mwcc,tu_0027C110,low,8 unit-private items in monotone chain

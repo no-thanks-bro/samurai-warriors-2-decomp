@@ -99,7 +99,7 @@ Notes → `docs/notes/batch225.md` (the skip list with reasons; what is left per
 unit).
 Commit: `tools/commit_batch.sh build 225 "<what>"` — commit after each unit.
 
-### [ ] 227 | real build | promote the units of batches 226 and 228 (tu_0026A1B0; tu_00289490, tu_00289F90)
+### [x] 227 | real build | promote the units of batches 226 and 228 (tu_0026A1B0; tu_00289490, tu_00289F90)
 
 Needs: 225, 226 and 228 ticked.
 

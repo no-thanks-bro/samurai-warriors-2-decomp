@@ -225,7 +225,7 @@ void func_002691D0(int k);                      /* tu_002691D0 (asm) */
 void func_002696A0(int k);                      /* tu_002691D0 (asm) */
 void func_0026AA90(int k, int a);               /* tu_0026A1B0 (asm) */
 void func_0026B060(int k, int a);
-void func_0026B6D0(int a);
+void func_0026B6D0(int k);
 void func_0026EBA0(int k);
 void func_0026F750(int k);
 void func_002706D0(int k);

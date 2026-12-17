@@ -1,6 +1,6 @@
-/* func_00270910 (tu_0026A1B0, 0x2F0): best 98.4% (3 bad of 186). PARKED by batch 226 after 8 runs (+ one
+/* func_00270910 (tu_002691D0, 0x2F0): best 98.4% (3 bad of 186). PARKED by batch 226 after 8 runs (+ one
    pragma_variants run, --set all: no gain). A --variants file against
-   staging/tu_0026A1B0.c (later src/tu_0026A1B0.c); the two-player twin of func_002706D0
+   src/tu_002691D0.c (the staging file of batch 226 was staging/tu_0026A1B0.c); the two-player twin of func_002706D0
    (MATCH), with y = T26A_SY(off + 0x8F) computed per player.
 
    The residue: only the temps of k * 0x2C (the record pointer

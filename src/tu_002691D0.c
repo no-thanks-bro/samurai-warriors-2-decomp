@@ -1,15 +1,18 @@
-/* tu_0026A1B0: written from scratch as a staging file (batch 226). The file map's row
-   0x26A1B0-0x277F50 (23 functions); .rodata 0x38BC80-0x38BCF8 holds only the four jump tables
-   of the two giants (func_00270C00 / func_00273AA0, asm); no .data / .bss of its own in C (its
-   records lie in tu_001FEBA0's HUD block D_00583100 and stay extern). Boundary:
-   docs/notes/batch226.md, "Unit boundary".
+/* tu_002691D0: the file map's rows tu_002691D0 (0x2691D0-0x26A1B0, 2 functions) and
+   tu_0026A1B0 (0x26A1B0-0x277F50, 23 functions) joined in batch 227 (one file: the same
+   per-player record and buffer part, the same callers - docs/notes/batch226.md, "Unit
+   boundary"). 25 functions; written from scratch as the staging file tu_0026A1B0.c (batch
+   226), promoted in batch 227. .rodata 0x38BC80-0x38BCF8 holds only the four jump tables of
+   the two giants (func_00270C00 / func_00273AA0, asm); no .data / .bss of its own in C (its
+   records lie in tu_001FEBA0's HUD block D_00583100 and stay extern).
 
    The battle HUD's per-player panels: each player k has a state record of 0x2C bytes at
    D_00583100 + 0x3E8 (T26ARec) and a part of 0x1740 bytes at 0xA310 of each of tu_001FEBA0's two
-   frame buffers (T26APart; the first 0x3C0 bytes are tu_002691D0's). tu_001FEBA0's
-   func_00204350 sets the sprites up at the start of a battle (func_0026AA90 / func_0026B060,
-   func_002706D0 / func_00270910, func_00276A30: one player / two players) and its func_00204790
-   draws them each frame (func_0026EBA0 / func_0026F750, func_00270C00 / func_00273AA0,
+   frame buffers (T26APart; the first 0x3C0 bytes are the head's, func_002691D0 /
+   func_002696A0). tu_001FEBA0's func_00204350 sets the sprites up at the start of a battle
+   (func_002691D0, func_0026AA90 / func_0026B060, func_002706D0 / func_00270910,
+   func_00276A30: one player / two players) and its func_00204790 draws them each frame
+   (func_002696A0, func_0026EBA0 / func_0026F750, func_00270C00 / func_00273AA0,
    func_00276CA0 / func_00277330); tu_001A1EB0's func_001A36D0 reports a new KO count
    (func_00270420), tu_001D5740's func_001D7530 / func_001D75E0 start and stop a panel
    (func_002704E0 / func_00270570). */
@@ -155,6 +158,10 @@ void func_00277A00(int k, int v);
 
 /* ---- functions ---- */
 
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002691D0);
+
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002696A0);
+
 //@ func_0026A1B0 0x26a1b0
 static void func_0026A1B0(int k) {
     T26ARec *r = &D_00583100.r[k];
@@ -212,7 +219,8 @@ static void func_0026A1B0(int k) {
     }
 }
 
-/* func_0026A520: asm -- PARKED 99.0% (the temps of k * 0x2C), staging/nonmatching/tu_0026A1B0/func_0026A520.c */
+/* func_0026A520: NON-MATCHING (99.0% (the temps of k * 0x2C)), best attempt in nonmatching/tu_002691D0/func_0026A520.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026A520);
 
 //@ func_0026A9A0 0x26a9a0
 static void func_0026A9A0(int k) {
@@ -508,13 +516,13 @@ void func_0026B6D0(int k) {
     func_0026A9A0(k);
 }
 
-/* func_0026B840: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026B840);
 
-/* func_0026D1D0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026D1D0);
 
-/* func_0026EBA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026EBA0);
 
-/* func_0026F750: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026F750);
 
 //@ func_00270420 0x270420
 void func_00270420(int k) {
@@ -639,11 +647,12 @@ void func_002706D0(int k) {
     }
 }
 
-/* func_00270910: asm -- PARKED 98.4% (the temps of k * 0x2C), staging/nonmatching/tu_0026A1B0/func_00270910.c */
+/* func_00270910: NON-MATCHING (98.4% (the temps of k * 0x2C)), best attempt in nonmatching/tu_002691D0/func_00270910.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00270910);
 
-/* func_00270C00: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00270C00);
 
-/* func_00273AA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00273AA0);
 
 //@ func_00276980 0x276980
 static void func_00276980(f32 *px, f32 *py, f32 w, f32 h, f32 sx, f32 sy) {
@@ -710,8 +719,10 @@ void func_00276A30(int k) {
     }
 }
 
-/* func_00276CA0: asm -- PARKED 64.8% (loop shape; with #pragma opt_rotateloops off), staging/nonmatching/tu_0026A1B0/func_00276CA0.c */
+/* func_00276CA0: NON-MATCHING (64.8% (loop shape; with #pragma opt_rotateloops off)), best attempt in nonmatching/tu_002691D0/func_00276CA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00276CA0);
 
-/* func_00277330: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277330);
 
-/* func_00277A00: asm -- PARKED 48.5% (register colouring), staging/nonmatching/tu_0026A1B0/func_00277A00.c */
+/* func_00277A00: NON-MATCHING (48.5% (register colouring)), best attempt in nonmatching/tu_002691D0/func_00277A00.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277A00);

@@ -1,6 +1,6 @@
-/* func_00277A00 (tu_0026A1B0, 0x550, FPU): best 48.5%. PARKED by batch 226 after 3 runs (+ one
+/* func_00277A00 (tu_002691D0, 0x550, FPU): best 48.5%. PARKED by batch 226 after 3 runs (+ one
    pragma_variants run, --set all: no gain). A --variants file against
-   staging/tu_0026A1B0.c (later src/tu_0026A1B0.c). The KO-count digits: v rounded down to
+   src/tu_002691D0.c (the staging file of batch 226 was staging/tu_0026A1B0.c). The KO-count digits: v rounded down to
    a multiple of 50, its digit count (func_001A7980) into r->f28, the start position from
    func_00276980 (half size 6.4 for two players, else 12.8), then per digit and per buffer
    one strip f14F0[4 - j] with the digit's cell of the font (u = d % 5 * 40 + 200,

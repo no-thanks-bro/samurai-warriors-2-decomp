@@ -6342,6 +6342,24 @@ Field, effect, SceneTitle and sc_ctrl, most in one or two runs.
   the C file declares `extern` as "keep it an extern" - that only means the file does not
   define them yet; when the unit has no other user, define them.
 
+**The KO panels of tu_002691D0 (batch 226, harness; copied in batch 227, docs/notes/batch226.md)**
+- *A variable assigned twice in a loop body is not hoisted*: `y = off + 0x99` assigned again
+  before the inner loop keeps its scaling inside the player loop as the original does (one
+  assignment: MWCC hoists the whole `T26A_SY(..)` out, 66% -> 96.5%; func_0026A520).
+- *A division in both arms of an if inside a loop*: an int local `y = (int)py;` assigned in
+  each arm keeps the `/ 480` per arm; the same expression written in both arms is hoisted out
+  of both loops (func_00277A00).
+- *A static callee keeps FPU temps too*: with func_00276980 static and above its caller, MWCC
+  keeps a count in t6 and `36 * (n - 1)` in f3 across the call (global: s7 / f20, a bigger frame).
+- *Lerp constants are folded differences*: 0x3E999998 is `(3.5f - 3.2f)`, not `0.3f`
+  (0x3E99999A); 0x40C33334 = `(9.6f - 3.5f)`, 0xC119999A = `(3.2f - 12.8f)` (func_00276CA0).
+
+**Promotions (batch 227, docs/notes/batch227.md)**
+- *A caller that passes an argument already in a0*: an asm caller with no `move a0` before the
+  `jal` may still pass its own parameter, which a0 holds untouched since the entry. Read the
+  callee's entry before giving it a `(void)` prototype: tu_001A1EB0's parked func_001A36D0 rose
+  60.0% -> 80.0% once `func_00270420(p)` replaced `func_00270420()`.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
