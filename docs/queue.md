@@ -225,7 +225,7 @@ Notes → `docs/notes/batch226.md` with the promotion list and a "Unit boundary"
 Commit: `tools/commit_batch.sh staging 226 "<what>" staging/tu_0026A1B0.c`
 (add `staging/nonmatching/tu_0026A1B0` if the group has parked files).
 
-### [ ] 228 | harness-only | the rows after tu_0027C110.c: tu_00289490 and tu_00289F90 (staging)
+### [x] 228 | harness-only | the rows after tu_0027C110.c: tu_00289490 and tu_00289F90 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
