@@ -27,6 +27,8 @@ the promotion item (`--only docs/queue.md` commit) before launching it. If the u
 a number of rounds or batches for the sitting, write it here at the start (8 batches =
 233–240; 12 batches = write two more pairs from the backlog's list of row groups as the
 harness reports come in, `docs/playbook.md` §3).
+**This sitting (2026-12-17, the user: "only 2 checkpoint intervals … just 8 batches …
+just wrap up"): 8 batches = 233–240, then stop with the full handoff.**
 Next free batch number: **241**.
 
 ---
