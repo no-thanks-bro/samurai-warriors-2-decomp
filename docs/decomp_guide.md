@@ -6337,7 +6337,9 @@ global (static, its only caller func_0034FA70 keeps `cur` in a1 across the call:
   MWCC reuse them (76.6%, 36 instructions short). Writing the arms' positions as `x + (s32)i % 8
   * 0x1E`, `y + (s32)i / 8 * 0x24` (the test unchanged) gave the original's recomputation and
   length (90.1%, 779 of 779); loop 4's positions and u / v as locals then 97.0% (func_00351000,
-  parked; only loop 2's register numbers left). Worth one run on §6's open 0x22DAF0 item.
+  parked; only loop 2's register numbers left). On the open 0x22DAF0 item (StatePostBattle) the
+  store `D_004E188E[(s32)id >> 3] |= (u8)(1 << ((s32)id % 8));` after a plain test brought back
+  39 of its 51 missing instructions (74.4% -> 74.6%).
 - *A grid of IVs*: `py = y; for (i = 0, base = 0; i < 5; i++) { px = x; for (j = 0; j < 3; j++)
   { .. px += 0x48; } base += 3; py += 0x36; }` with `ids[base + j]` (85.1% with `i * 3 + j`).
 - *A float clamp with the trunc in both arms* (`c.le.s; bc1t; b; trunc` / `mov.s; trunc`): `fx =

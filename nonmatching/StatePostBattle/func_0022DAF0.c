@@ -1,4 +1,7 @@
-/* func_0022DAF0 - NON-MATCHING (batch 113): 516 bad, compiled 1663 of 1714 insns (74.4%), structure + scheduling.
+/* func_0022DAF0 - NON-MATCHING: best 74.6% since batch 233 (543 bad, compiled 1702 of 1714 insns): spo_seen's
+ * store with a no-op `(s32)id` (guide §6 "A no-op cast stops the reuse") recomputes the address and
+ * mask as the original does - 39 of the 51 missing instructions back; the rest below is batch 113's.
+ * Batch 113: 516 bad, compiled 1663 of 1714 insns (74.4%), structure + scheduling.
  * The update (state table 0x374588): W.f0C steps the page transitions (jump table 0x37BFA0,
  * cases laid out 7 5 0 3 4 2 6, `default:` holds the page switch), W.f00 the page (0x37BFC0,
  * cases 0 3 2 4 5 6 1 7 8, 9 empty), W.f10 the save / pay dialog of page 8 (0x37BFF0).
@@ -50,8 +53,8 @@ static inline void spo_mark(int id)
 /* mark item id as seen (the bit array D_004E188E) */
 static inline void spo_seen(int id)
 {
-    if (((1U << (id % 8)) & D_004E188E[id >> 3]) == 0) {
-        D_004E188E[id >> 3] |= (u8)(1 << (id % 8));
+    if (!(D_004E188E[id >> 3] & (u8)(1 << (id % 8)))) {
+        D_004E188E[(s32)id >> 3] |= (u8)(1 << ((s32)id % 8));   /* batch 233: the no-op cast */
     }
 }
 

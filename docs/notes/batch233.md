@@ -2,6 +2,8 @@
 
 ## Summary
 
+- 2 functions MATCH (tu_0034D1E0 func_0034D1E0 0xD10, sc_ctrl func_001851C0 0x8C0), 1 parked
+  (func_00351000 0xC30 at 97.0%), the two step-2 leads unchanged; progress 63.796% -> 64.048%.
 - Part 1: tu_0034D1E0's `.rodata` range starts at 0x399F50 now (was 0x39A190): the tables
   D_00399FC0 / D_0039A000 / D_0039A0B0 / D_0039A140 are const objects of `src/tu_0034D1E0.c`,
   "%d" is func_0034F0C0's own literal, the jump table of the asm func_0034D1E0 is migrated into
@@ -131,3 +133,31 @@ tables 0x399F50-0x39A190 become const objects of the C file, external linkage, a
   swaps each lui pair after the first: the source is address order B4, B0, C8, C9 .. FC3). Read
   them from `mwcc_try -f func --diff` (`<lo D_..>`) before building. sha1 OK.
 - static_scan: func_001851C0 static now (its one caller func_00185A80; 118 / 118 still match).
+
+## Where the batch stopped; what is left per unit
+
+- Stopped at about 225 tool calls after part 4. Not started from step 3: sc_ctrl 0x18B1B0 (read
+  only: 0x8E0 with `msub.s`, the GS packet words and two copies of one block - a long template,
+  not a cheap one), PartsSugo6, MotionManager, ModelSugo6 0x2E6990, effect 0x1D0F10, MiniMap
+  0x21ABF0 (all untouched).
+- tu_0034D1E0: 22 of 25 C. Left: func_0034DEF0 (16.3%, wrong structure), func_0034FF80 (98.0%,
+  the tail's alpha / x order), func_00351000 (97.0%, loop 2's register numbers).
+- sc_ctrl: func_001851C0 done; 0x18B1B0 next in the list.
+- tu_001A1EB0 func_001A36D0 88.7% and tu_00278E50 func_00278FD0 99.4%: the no-op cast did not
+  help either; both stay parked as they were.
+
+## For the next review
+
+- **The no-op cast `(s32)i` stops MWCC's CSE of index math** (func_00351000: 76.6% -> 90.1%).
+  §6's open item 0x22DAF0 got one run at the end: spo_seen's store with `(s32)id` recomputes the
+  address and mask (1702 of 1714 instructions, was 1663): 74.4% -> 74.6%, parked file updated
+  (`nonmatching/StatePostBattle/func_0022DAF0.c`). Its remaining 12 instructions are the slot
+  copy's reload (the header's second point).
+- **The harness masks the order of stores to different labels**; part 4 needed two fixes only the
+  build showed. `mwcc_try -f F --diff` prints `<lo D_..>` names for our side: comparing that
+  order with the asm before the build saves a commit-script run. A small tool that lists the
+  compiled label order next to the original's could catch it in the harness.
+- The folded-label technique (`config/reloc_addrs.txt` addends) lets any unit's `.rodata` start
+  earlier when asm elsewhere reads labels inside a table; it is in §6 now.
+- `include/types.h` got func_001056F0 / func_001057D0 (seven local copies dropped; every unit and
+  parked score unchanged). sc_ctrl.c's func_00184840 returns `int` now (same code).
