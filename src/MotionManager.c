@@ -557,6 +557,7 @@ void func_00177C30(void) {
     D_004C45A0.b0 = 0;
 }
 
+/* func_00177CB0: NON-MATCHING (69.6% (constant hoisting, loop registers)), best attempt in nonmatching/MotionManager/func_00177CB0.c */
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00177CB0);
 
 /* Chara + 0xD0 (types.h pad0D0): ground block (as tu_00151020.c Gnd, plus f00); GND / MV98 /

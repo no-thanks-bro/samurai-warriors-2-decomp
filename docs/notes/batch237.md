@@ -10,8 +10,8 @@
 - **Part 2**: `include/tu_0019D020.h`, one declaration of the unit's 15 functions (17 local
   copies in 11 units dropped). **Part 3**: func_0019DA50 (0x890) **MATCH** in 6 runs;
   func_0019D730 still 96.0%. **Part 4**: func_0026EBA0 parked at 46.4%, func_00277A00 one
-  run (48.5%). **Parts 5 / 6**: PartsSugo6 func_00290F20 **MATCH**, func_00291D20 parked
-  at 99.4%.
+  run (48.5%). **Parts 5 - 7**: PartsSugo6 func_00290F20 **MATCH**, func_00291D20 parked
+  at 99.4%, MotionManager func_00177CB0 parked at 69.6%.
 
 ## Part 1: the promotion
 
@@ -146,13 +146,29 @@ original schedules `mov.s f13, f12` before `daddu t0` and the `sb` of col[3]; ou
 declaration orders, the colour block as a chained store / an if-assign / `u8 v` / col[3] first
 / col[2..0] / v before the rects / an inline wrapper of colour + call, and the 57 pragmas.
 
+## Part 7: MotionManager func_00177CB0 (item step 3)
+
+Parked at **69.6%** after 4 runs (`nonmatching/MotionManager/func_00177CB0.c`; its header has
+the whole picture). The per-frame character update: counters, the "any" flag, the two grids,
+the effects, then per character the update with scale 1 (three arms) or 6 (every sixth frame by
+index) and bit 4 of 0x198 = updated. Flow and calls right (347 of 355). What moved it: the
+float parameter of func_0017CFA0 before the int flag (59.7% -> 61%), the flag as the global
+D_0039C4A4 itself (no local; MWCC keeps it in v0, the `dsll32 / dsra32` at the test), the kind
+tests as `int r = k == X; if (!r) r = k == Y; return r;` inlines (the xori / sltiu value form;
+`||` gives the beq form, which is the action test 0x4E / 0x4F), declaration order (69.6%).
+Left: the original hoists 1.0f / 6.0f / 0x40020 / 0x3FFF8000 into f21 / f20 / s1 / s0 before
+the last loop; ours hoists 6.0f * dt and keeps c + 0x198 in s0 for the bit-4 stores after the
+calls (a cast view, a direct-bitfield view and a named `b198_4` in types.h - tried and reverted
+- all do that). Below 70% after 3 runs: parked.
+
 ## Where stopped / what remains
 
 - Item 237 done: step 1 (promotion, header, func_0019DA50 MATCH, func_0019D730 one run),
   step 2 (func_00277A00 look, func_0026EBA0 parked 46.4%; func_0026F750 not tried), step 3:
-  PartsSugo6 func_00290F20 MATCH, func_00291D20 parked 99.4%.
+  PartsSugo6 func_00290F20 MATCH, func_00291D20 parked 99.4%, MotionManager func_00177CB0
+  parked 69.6%.
 - Step 3 still open: PartsSugo6 0x299BF0 (0x470), 0x29A830 (0x880), 0x295CA0 / 0x2970C0 /
-  0x29B250 / 0x29C7A0 (FPU), the VU0 ones; sc_ctrl 0x18B1B0; MotionManager 0x177CB0, 0x172DD0,
+  0x29B250 / 0x29C7A0 (FPU), the VU0 ones; sc_ctrl 0x18B1B0; MotionManager 0x172DD0,
   0x178440, 0x172790, 0x173380; ModelSugo6 0x2E6990; effect 0x1D0F10; MiniMap 0x21ABF0.
 
 ## For the next review
