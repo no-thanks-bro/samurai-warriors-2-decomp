@@ -17,14 +17,7 @@
    computes x first. Not moved by: x += / ROW.x first / step * cur / the assignment inside
    px2's (all 97.3-98.0%), a separate u64 for the second texture (83.9% before the tail fix). */
 //@ func_0034FF80 0x34FF80
-/* a row layout of the card strip (.rodata D_0039A140, 0x10 per row, indexed by count - 2) */
-typedef struct {
-    int x;      /* 0x0 the first card's x */
-    int f4;
-    int sx;     /* 0x8 the first separator's x */
-    int step;   /* 0xC card to card */
-} T34DRow;
-extern const T34DRow D_0039A140[];
+/* the row layout T34DRow / D_0039A140 is defined in src/tu_0034D1E0.c (batch 233) */
 /* the game state's "seen" bits D_004E187F as a member (lbu 0x2DCF(base + id / 8)) */
 typedef struct {
     u8 pad0[0x2DCF];

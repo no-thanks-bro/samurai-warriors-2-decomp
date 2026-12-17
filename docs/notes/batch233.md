@@ -1,0 +1,45 @@
+# Batch 233 (real build): the open units' middle-sized functions and cheap leads
+
+## Summary
+
+- Part 1: tu_0034D1E0's `.rodata` range starts at 0x399F50 now (was 0x39A190): the tables
+  D_00399FC0 / D_0039A000 / D_0039A0B0 / D_0039A140 are const objects of `src/tu_0034D1E0.c`,
+  "%d" is func_0034F0C0's own literal, the jump table of the asm func_0034D1E0 is migrated into
+  its INCLUDE_ASM file. The asm users of labels inside the tables are written as base + offset
+  through `config/reloc_addrs.txt`. sha1 OK at the first build, progress unchanged (63.796%).
+
+## Part 1: tu_0034D1E0's `.rodata` 0x399F50-0x39A270 from C (the data step alone)
+
+The main session's decision (queue item 233 step 1): the range may start at 0x399F50, the asm
+tables 0x399F50-0x39A190 become const objects of the C file, external linkage, address order.
+
+- `config/units.csv`: `tu_0034D1E0,c,0x34D1E0-0x3524F0,0x399F50-0x39A270,0x36FD00-0x36FD40,0x39C318-0x39C320`.
+- After configure, splat wrote one `asm/nonmatchings/tu_0034D1E0/D_*.s` chunk per label of the
+  range (D_00399FC0, FC4, FC8, FCC, FD0, FD4, D_0039A000 (+ D_0039A001), D_0039A0A8 (+ 0A9),
+  D_0039A0B0, D_0039A140, D_0039A14C); jtbl_00399F50 went into func_0034D1E0.s (one asm owner).
+  `INCLUDE_RODATA` lines would not do: mwccgap's `const u8 X[n]` replacement is 16-aligned from
+  16 bytes on, and D_00399FD4 (0x1C bytes at ...FD4) / D_0039A14C (0x44 bytes at ...14C) are not.
+- **The folded labels** (labels inside one table, made by the original's `%lo(T + off)`) are
+  what an object defined in C cannot provide: MWCC defines only the object's own name. Their
+  users are asm: func_0034DEF0 (D_00399FC4 .. D_00399FD4), func_0034FF80 (D_0039A001,
+  D_0039A14C) and StateTreasures' func_001EED10 (D_0039A001, D_0039A0A8, D_0039A0A9). **New
+  tool use:** `config/reloc_addrs.txt` entries `rom:0x... reloc:MIPS_HI16 symbol:D_00399FC0
+  addend:0x8` (and the LO16 one; rom = vram - 0xFF800) make splat write `%hi(D_00399FC0 + 0x8)`
+  in the asm - 20 lines (10 hi / lo pairs). After that the chunk files are not referenced by
+  anything (they stay on disk, nothing includes them).
+- `src/tu_0034D1E0.c`: `const T34DFrame D_00399FC0[2]` right after func_0034D1E0's
+  INCLUDE_ASM line (before func_0034DEF0); `const u8 D_0039A000[25][7]` (0xAF bytes; the pad
+  byte 0x39A0AF is the next object's 16-alignment), `const u8 D_0039A0B0[24][6]`,
+  `const T34DRow D_0039A140[5]` above func_0034F7B0 (after func_0034F0C0, whose "%d" literal is
+  0x399FF0; before func_0034FAA0's "?????"). The types T34DFrame (lw mw rw th mh bh) and T34DRow
+  (x f4 sx step) moved from the two parked files into the unit; `extern const` declarations at
+  the top. The C users of D_0039A000 / D_0039A0B0 (func_0034F7B0, func_0034F9B0, func_0034FAA0,
+  func_00350730) did not change with the const type: harness `--data` 21 / 21 MATCH, every item
+  `data OK` (0x399FC0 0x30, 0x399FF0 "%d", 0x39A000 0xAF, 0x39A0B0 0x90, 0x39A140 0x50 and the
+  old ones), `ninja` sha1 OK at the first build.
+- Parked files: func_0034FF80 98.0% unchanged (its head dropped the T34DRow copy, it was const
+  already); func_0034DEF0 falls 21.5% -> **16.3%** with the table const (its header predicted
+  it: "a const table (15-17.5%)"; a non-const cast view `#define D_00399FC0 ((T34DFrame
+  *)D_00399FC0)` in its head gives 16.3%, the const object itself 15.4%). It was parked at 21.5%
+  as "a wrong structure" (scheduling and colouring of 45 stores), so the loss is accepted; header
+  updated. StateTreasures' func_001EED10 99.5% unchanged.

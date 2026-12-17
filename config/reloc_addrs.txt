@@ -5,3 +5,31 @@
 // counter increment `addiu $s3, $s3, 1` at 0x13550C, giving a fake symbol D_00200001.
 rom:0x35C28 reloc:MIPS_NONE symbol:none
 rom:0x35D0C reloc:MIPS_NONE symbol:none
+
+// Batch 233: tu_0034D1E0's .rodata 0x399F50-0x39A270 comes from its C file, which defines
+// the tables D_00399FC0 / D_0039A000 / D_0039A0B0 / D_0039A140 (MWCC cannot define a label
+// inside an object). The asm users of the folded labels inside them (D_00399FC4 .. D_00399FD4,
+// D_0039A001, D_0039A0A8, D_0039A0A9, D_0039A14C) are written as base + offset instead.
+// func_0034DEF0 (tu_0034D1E0): D_00399FC0[k] fields
+rom:0x24E7E0 reloc:MIPS_HI16 symbol:D_00399FC0 addend:0x8
+rom:0x24E7E4 reloc:MIPS_LO16 symbol:D_00399FC0 addend:0x8
+rom:0x24E800 reloc:MIPS_HI16 symbol:D_00399FC0 addend:0x14
+rom:0x24E804 reloc:MIPS_LO16 symbol:D_00399FC0 addend:0x14
+rom:0x24E80C reloc:MIPS_HI16 symbol:D_00399FC0 addend:0xC
+rom:0x24E814 reloc:MIPS_LO16 symbol:D_00399FC0 addend:0xC
+rom:0x24E924 reloc:MIPS_HI16 symbol:D_00399FC0 addend:0x4
+rom:0x24E92C reloc:MIPS_LO16 symbol:D_00399FC0 addend:0x4
+rom:0x24EA98 reloc:MIPS_HI16 symbol:D_00399FC0 addend:0x10
+rom:0x24EAA0 reloc:MIPS_LO16 symbol:D_00399FC0 addend:0x10
+// func_0034FF80 (tu_0034D1E0): D_0039A140[r].step, D_0039A000[n] + 1
+rom:0x250D54 reloc:MIPS_HI16 symbol:D_0039A140 addend:0xC
+rom:0x250D5C reloc:MIPS_LO16 symbol:D_0039A140 addend:0xC
+rom:0x250E5C reloc:MIPS_HI16 symbol:D_0039A000 addend:0x1
+rom:0x250E60 reloc:MIPS_LO16 symbol:D_0039A000 addend:0x1
+// func_001EED10 (StateTreasures): D_0039A000[0x18][0], D_0039A000[0x18] + 1, D_0039A000[k] + 1
+rom:0xEF6EC reloc:MIPS_HI16 symbol:D_0039A000 addend:0xA8
+rom:0xEF6F0 reloc:MIPS_LO16 symbol:D_0039A000 addend:0xA8
+rom:0xEF710 reloc:MIPS_HI16 symbol:D_0039A000 addend:0xA9
+rom:0xEF718 reloc:MIPS_LO16 symbol:D_0039A000 addend:0xA9
+rom:0xEF9C4 reloc:MIPS_HI16 symbol:D_0039A000 addend:0x1
+rom:0xEF9C8 reloc:MIPS_LO16 symbol:D_0039A000 addend:0x1

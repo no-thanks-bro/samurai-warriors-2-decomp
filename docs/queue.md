@@ -35,7 +35,7 @@ Next free batch number: **241**.
 
 ## Real-build lane
 
-### [ ] 233 | real build | the open units' middle-sized functions and cheap leads (needs no staging file)
+### [x] 233 | real build | the open units' middle-sized functions and cheap leads (needs no staging file)
 
 The harness lane writes `staging/tu_00100240.c` / `staging/tu_00100DE0.c` (234), the rows
 0x208760–0x20ABD0 (236), later 0x19AD10–0x19E2E0 (238) and 0x2B6E30–0x2B9890 (240); it

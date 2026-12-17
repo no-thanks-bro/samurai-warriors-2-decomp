@@ -1,4 +1,6 @@
-/* func_0034DEF0 (0x34DEF0, 0x780) -- PARKED, batch 223: best 21.5% (653 bad, comp 476 vs orig 480).
+/* func_0034DEF0 (0x34DEF0, 0x780) -- PARKED, batch 223: best 16.3% against the unit as it is now
+   (the layout table D_00399FC0 is a const object of src/tu_0034D1E0.c since batch 233; with the
+   old non-const extern the same body gave 21.5%, 653 bad, comp 476 vs orig 480).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0034D1E0.c --variants nonmatching/tu_0034D1E0/func_0034DEF0.c --short
    A nine-slice frame: nine GS sprites into the packet p (0x50 bytes each, from p + 0x20: RGBAQ,
    UV0, XYZ0, UV1, XYZ1 - stored in the order RGBAQ, UV0, UV1, XYZ0, XYZ1) for a box at x / y of
@@ -17,17 +19,9 @@
    the original's count, against 476 here). Next idea: write the per-sprite values in the
    original's computation order (m2c's order) instead of the macro. */
 //@ func_0034DEF0 0x34DEF0
-/* a frame's texture layout (.rodata D_00399FC0, 0x18 per frame kind k): the widths of the left /
-   middle / right columns and the heights of the top / middle / bottom rows (texels) */
-typedef struct {
-    int lw;     /* 0x00 */
-    int mw;     /* 0x04 */
-    int rw;     /* 0x08 */
-    int th;     /* 0x0C */
-    int mh;     /* 0x10 */
-    int bh;     /* 0x14 */
-} T34DFrame;
-extern T34DFrame D_00399FC0[];
+/* the layout T34DFrame / D_00399FC0 is defined (const) in src/tu_0034D1E0.c (batch 233); read
+   through a non-const view as the 21.5% form had it (the const table itself: 15.4%) */
+#define D_00399FC0 ((T34DFrame *)D_00399FC0)
 
 /* a y already scaled by T34D_SY */
 #define T34D_YS(s) (((s) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
