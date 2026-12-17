@@ -79,6 +79,16 @@ Commit: `tools/commit_batch.sh build 233 "<what>"` — commit after each unit.
 
 Needs: 233, 234 and 236 ticked.
 
+0. Tool first (small, about 10 calls): the harness masks labels, so stores or loads to
+   separate labels in the wrong order pass as MATCH and only the sha1 catches them
+   (batches 231, 233). Let `tools/mwcc_try.py` compare the symbol + addend sequence of each
+   function's relocated references with the original asm's and print one extra line
+   (`LABELS: …`, first differing pair) when they differ in a function whose code matches.
+   Report-only: the score, the MATCH lines and the exit code stay as they are (two harness
+   agents use the tool while you work). Aliases (a label inside an object, `sym + off`)
+   compare by address. Run it over all units: every function in the build must be silent;
+   one line in guide §2. If it cannot be made silent within the budget, keep it behind an
+   option. Then use it on the staging files before promoting them.
 1. Promote the staging files batches 234 and 236 wrote with `tools/promote.py` (guide §2),
    following their notes (`docs/notes/batch234.md`, `docs/notes/batch236.md`: promotion
    lists, "Unit boundary") and the main session's decisions under this item; without them
