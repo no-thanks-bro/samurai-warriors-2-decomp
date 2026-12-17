@@ -143,7 +143,7 @@ after each promotion.
 
 ## Harness-only lane
 
-### [ ] 234 | harness-only | the engine's front: tu_00100240 and tu_00100DE0_gs_dma (staging)
+### [x] 234 | harness-only | the engine's front: tu_00100240 and tu_00100DE0_gs_dma (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
