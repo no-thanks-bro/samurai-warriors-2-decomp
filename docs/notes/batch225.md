@@ -26,6 +26,7 @@
 | SceneTitle func_002A7270 | 0x2E0 | 2 | the pack and its entry table in a local struct `StPk { CpBuf *b; CpEnt *e; }` (SceneStageSel's SsPk idiom: the original stores both to the stack and never reads them), `pos` declared before `iv` (stack slots), the UV words through a NULL-testing inline taking a pointer to the two ints (`st_uvp(&p[5], &iv[0])`: the original's `addiu v0, s3, 0x28; beqz v0`; the same inline with two int values is 93.6%) |
 | sc_ctrl func_00186470 | 0x410 | 2 | first draft 93.8% (s1 / s2 swapped); `//%%perm` of the three declarations: `sz` before `n` (n = s1, sz = s2) |
 | sc_ctrl func_0018A5A0 | 0x550 | 1 | the command switch (47 cases 0 .. 0x2E, each `handler(p + 1, ...)`): chain tested from 0xFF down to 0, so the cases in source order 0 .. 0x2E and then an empty `case 0xFF: break;` last (batch 221's rule). Without the 0xFF case: a jump table (57.4%); with it first: 85.0% |
+| effect func_001CDD10 | 0x4F0 | 2 | the stage's effect-file loader; draft 86.6%, then `int s; u32 i;` in that order (s = s2, i = s1), the pair record through `u8 *b = D_005BE140 + (int)i * 0x30 + 0x2E5D` (rule (B): no pointer IV; the offset in the pointer gives `s2 = v0 + 0x2E5D`), the stage record through a block pointer `Info64 *r = &D_004C7844[0][k]` (DistantView's form; a direct `D_004C7844[0][k].f2` loads the table first), the buffer passed as the local `buf` (the global D_0039C588 sign-extends it: `dsll32; dsra32`); the sizes through an inline `fx_sz` (`(int)size + 0x7FF) / 0x800 * 0x800`) |
 
 ### func_001D1480 (the D-list draw of an effect header)
 
@@ -47,6 +48,16 @@ the definition is `u32 *func_001D1480(u32 *p, FxHdr *h, u32 a, f32 f)`). Three t
 3. Registers: the loop-block declarations in the order `n, fl, t, ok` (ok = s0, t = s1, fl = s2
    as in the original — the later-declared gets the lower register); `int nf = n->f270;` as a
    local of the else-arm (the original loads it before the first compare).
+
+## Step 4: tu_003498E0's .rodata from C
+
+`tools/rodata_range.py tu_003498E0` lists the four items (D_003996B0 [2], D_003996D0 [2],
+D_003996F0, D_00399700; 0x3996B0-0x399710) as "declared extern in the C file - keep it an
+extern" and suggests no range: that only reflects the file's own externs (no other unit uses
+them). Defined in C as `const QVec` tables in address order (the values from the splat data
+file: 0 / 1 / 1.5 corner offsets, the rope ends (45, -15, +-5, 1)); units.csv row
+`tu_003498E0,c,0x3498E0-0x34A6A0,0x3996B0-0x399710,,`; `mwcc_try.py --data`: all four OK at
+their addresses; the full build's sha1 at the commit.
 
 ## The const-table lever (item step 1, third part)
 

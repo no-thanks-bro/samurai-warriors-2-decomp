@@ -2846,7 +2846,114 @@ void func_001CDC70(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CDD10);
+/* the size of LINKDATA file idx rounded up to 0x800 (a signed division: `bgez; sra`) */
+static inline int fx_sz(int idx) {
+    return ((int)func_00102650(1, idx) + 0x7FF) / 0x800 * 0x800;
+}
+
+/* loads the effect files of the stage (once, D_0039C520): the per-player pair (0x3E9 / 0x3EA +
+   chara * 2), the four pairs of mode 3, file 0x398 (modes 2 / 3) or the stage's three files in
+   one 0x800-rounded buffer. Matching forms: `int s; u32 i;` in that order, the pair record
+   through `D_005BE140 + (int)i * 0x30 + 0x2E5D` (rule (B)), the stage record through a block
+   pointer (DistantView's form), the buffer passed as `buf` (D_0039C588 sign-extends it) */
+//@ func_001CDD10 0x1cdd10
+void func_001CDD10(int a) {
+    int s;
+    u32 i;
+    s = 0;
+    if (D_0039C520 == 0) {
+        D_0057E7C0[0] = NULL;
+        D_0039C518 = 0;
+        D_0057E7C0[1] = NULL;
+        D_0057E7C0[2] = NULL;
+        D_0057E7C0[3] = NULL;
+        func_00102FD0(0);
+        if (D_004E2DC0[0] != 3) {
+            for (i = 9; i < 0xD; i++) {
+                if (i == 0xB) {
+                    s = 1;
+                }
+                if (s == 0 || (D_004E2F70[0] & 2)) {
+                    D_0057E7C0[i - 9] = func_001026A0(1, ((i - 9) & 1) + 0x3E9 + D_004DEAB0.pl[s].chara * 2, NULL, a, 0, 0, D_00377F80, 4688);
+                }
+            }
+        }
+        D_00524CA0[0].a = NULL;
+        D_00524CA0[0].b = NULL;
+        D_00524CA0[1].a = NULL;
+        D_00524CA0[1].b = NULL;
+        D_00524CA0[2].a = NULL;
+        D_00524CA0[2].b = NULL;
+        D_00524CA0[3].a = NULL;
+        D_00524CA0[3].b = NULL;
+        func_00102FD0(1);
+        if (D_004E2DC0[0] == 3) {
+            FxTexPair *p;
+            D_0039C588 = func_001026A0(1, 0x398, NULL, a, 0, 0, D_00377F80, 4705);
+            D_0039C584 = NULL;
+            D_0039C580 = NULL;
+            for (i = 0, p = D_00524CA0; i < 4; i++, p++) {
+                u8 *b = D_005BE140 + (int)i * 0x30 + 0x2E5D;
+                p->a = func_001026A0(1, b[0] * 2 + 0x3E9, NULL, a, 0, 0, D_00377F80, 4711);
+                p->b = func_001026A0(1, b[0] * 2 + 0x3EA, NULL, a, 0, 0, D_00377F80, 4712);
+            }
+        } else if (D_004E2DC0[0] == 2) {
+            D_0039C588 = func_001026A0(1, 0x398, NULL, a, 0, 0, D_00377F80, 4718);
+            D_0039C584 = NULL;
+            D_0039C580 = NULL;
+        } else {
+            int k;
+            int n1;
+            int n2;
+            int n3;
+            int s1;
+            int s2;
+            int s3;
+            u8 *buf;
+            k = stg_cur();
+            if (D_004E2DC0[0] == 2) {
+                k = 0x54;
+            } else if (D_004E2DC0[0] == 3) {
+                k = 0x55;
+            }
+            {
+                Info64 *r = &D_004C7844[0][k];
+                k = r->f2;
+            }
+            if (D_004E2F70[0] & 2) {
+                n1 = k + 0x3B5;
+                s1 = fx_sz(n1);
+                D_0039C518 = 1;
+            } else {
+                n1 = k + 0x399;
+                s1 = fx_sz(n1);
+            }
+            n2 = D_004E2DF0[0] + 0x3CF;
+            s2 = fx_sz(n2);
+            if (D_004E2F70[0] & 2) {
+                n3 = D_004E2E38[0] + 0x3CF;
+                s3 = fx_sz(n3);
+            } else {
+                n3 = 0xA65;
+                s3 = 0;
+            }
+            buf = func_00102D80(0x40, s3 + (s1 + s2));
+            D_0039C588 = buf;
+            D_0039C584 = buf + s1;
+            if (s3 != 0) {
+                D_0039C580 = (u8 *)D_0039C584 + s2;
+            }
+            func_001026A0(1, n1, buf, a, 0, 0, D_00377F80, 4780);
+            func_001026A0(1, n2, D_0039C584, a, 0, 0, D_00377F80, 4781);
+            if (s3 != 0) {
+                func_001026A0(1, n3, D_0039C580, a, 0, 0, D_00377F80, 4785);
+            } else {
+                D_0039C580 = NULL;
+            }
+        }
+    }
+    func_001C6AB0();
+}
 
 static void func_001D22F0(void);
 

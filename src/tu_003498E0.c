@@ -42,12 +42,16 @@ typedef struct {
     QVec r[4];
 } T349Mat;
 
-/* ---- data (extern) ---- */
+/* ---- data (.rodata 0x3996B0-0x399710, from C since batch 225) ---- */
 
-extern const QVec D_003996F0;       /* .rodata: the second rope's end in m1 (func_0034A040) */
-extern const QVec D_00399700;       /* .rodata: the first rope's end in m1 (func_0034A040) */
-extern const QVec D_003996B0[2];    /* .rodata: the strip's corner offsets (f2C set; func_00349C10) */
-extern const QVec D_003996D0[2];    /* .rodata: the same (f2C clear) */
+/* the strip's corner offsets (f2C set; func_00349C10) */
+const QVec D_003996B0[2] = { { 0.0f, 0.0f, 0.0f, 1.0f }, { 1.5f, 1.5f, 0.0f, 1.0f } };
+/* the same (f2C clear) */
+const QVec D_003996D0[2] = { { 1.5f, 0.0f, 0.0f, 1.0f }, { 0.0f, 1.5f, 0.0f, 1.0f } };
+/* the second rope's end in m1 (func_0034A040) */
+const QVec D_003996F0 = { 45.0f, -15.0f, 5.0f, 1.0f };
+/* the first rope's end in m1 (func_0034A040) */
+const QVec D_00399700 = { 45.0f, -15.0f, -5.0f, 1.0f };
 
 /* ---- this file ---- */
 

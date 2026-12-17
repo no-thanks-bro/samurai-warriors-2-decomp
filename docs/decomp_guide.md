@@ -6309,6 +6309,39 @@ global (static, its only caller func_0034FA70 keeps `cur` in a1 across the call:
 - *The text buffer of sprintf / func_001471D0*: `u8 buf[0x108]`; `int tw; int th;` in that order
   gives the original's stack slots.
 
+**The open units' leftovers (batch 225, docs/notes/batch225.md)** - nine functions MATCH in
+Field, effect, SceneTitle and sc_ctrl, most in one or two runs.
+- *An `||` chain of compares that keeps every `sltu`* (`xor; sltu; sltu` per term, the result
+  normalised before the next test): a boolean inline that returns **u32** (s16, u64 and long
+  do the same), `static inline u32 fx_neu(int a, int b) { return a != b; }`, then `ok =
+  fx_neu(..) || fx_neu(..); ok = ok || fx_neu(..);`. An int return folds the extra `sltu`
+  (effect func_001D1480).
+- *An int view of a function whose file-scope prototype returns u64*: a block-scope
+  prototype inside the one function, `int func_001072F0(void *);` (a second file-scope
+  prototype is "redeclared"; func_001D1480).
+- *Rule (B) of "Loop pragmas as plain C" on a call argument*: `&D_0057E7D0[(int)i]` with
+  `u32 i` keeps the index multiply in the loop instead of a pointer IV (func_001D1740, 96.6% ->
+  MATCH).
+- *A UV / XYZ word written through a NULL-tested pointer* (`addiu v0, s3, 0x28; beqz v0`
+  before the `sd`): an inline taking the destination and a POINTER to the two ints,
+  `st_uvp(&p[5], &iv[0])` with `if (d != NULL) *d = SCE_GS_SET_UV(v[0], v[1]);` (two int
+  values instead of the pointer: 93.6%). With it, the pack and its entry table as a local
+  struct that is stored and never read (`StPk { CpBuf *b; CpEnt *e; }`, SceneStageSel's
+  SsPk) gives the original's extra frame slots (SceneTitle func_002A7270).
+- *A compare-chain switch that starts at 0xFF*: the cases in source order 0 .. 0x2E, then
+  an empty `case 0xFF: break;` last (batch 221's reverse-order rule; without the 0xFF case
+  the compiler makes a jump table; sc_ctrl func_0018A5A0).
+- *A pointer argument sign-extended (`dsll32; dsra32`) where the original only moves it*: pass
+  the local the pointer came from, not the global it was just stored to (`buf`, not
+  `D_0039C588`; effect func_001CDD10). The same function: a table record through a block
+  pointer `Info64 *r = &D_004C7844[0][k]; k = r->f2;` loads the table after the index.
+- *Field func_0018E700*: the union local declared before the byte array (stack slots) and
+  the copy `t.w = *(u16 *)m` in the else arm.
+- *A complete unit's `.rodata` from C*: four `const QVec` tables in address order with a
+  units.csv range (tu_003498E0 0x3996B0-0x399710); `tools/rodata_range.py` lists items that
+  the C file declares `extern` as "keep it an extern" - that only means the file does not
+  define them yet; when the unit has no other user, define them.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
