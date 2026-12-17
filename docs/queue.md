@@ -240,7 +240,7 @@ Commit: `tools/commit_batch.sh staging 236 "<what>" staging/<each file you wrote
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 238 | harness-only | the five rows after tu_00197AB0.c, 0x19AD10–0x19E2E0 (staging)
+### [x] 238 | harness-only | the five rows after tu_00197AB0.c, 0x19AD10–0x19E2E0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
