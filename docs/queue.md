@@ -93,6 +93,15 @@ Needs: 233, 234 and 236 ticked.
    stay the same; a unit that changes keeps its local view.
 3. As budget allows: what item 233 left (`docs/notes/batch233.md`).
 
+**Decision (main session), batch 236's rows:** the row tu_0020A1F0 is the head of
+tu_0020ABD0.c (calls both ways, the same entry type and helpers): join them into one unit
+named after the first row, **tu_0020A1F0** (0x20A1F0–0x210220, its `.rodata` range as now;
+rename `src/`, `nonmatching/` and the CSV rows with it). The sha1 gate is the judge; fall
+back to two units if the join does not build. The other five rows (tu_00208760,
+tu_00208B40, tu_00208D40, tu_00208EC0, tu_00209B20) stay units of their own: no hard
+evidence for a join. Tables stay extern. The new idioms of `docs/notes/batch236.md` go
+into guide §6.
+
 Notes → `docs/notes/batch235.md`.
 Commit: `tools/commit_batch.sh build 235 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
