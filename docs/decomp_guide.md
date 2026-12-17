@@ -6673,6 +6673,11 @@ batch 239, docs/notes/batch240.md)**
   D_005C1281 / D_005C1282 (0x283830).
 - *Two callee-saved registers for a short-lived value*: one `s` for three cases cannot share s1
   with `j` when one case keeps j live across a call; a block with its own `int t` can (0x283830).
+- *A GS sprite's packet words in the original's store order* (cmnparts 0x1AF330 / 0x1AEAF0: the
+  two constant UV words `sd` before the computed XYZ words): write RGBAQ, UV, UV, then XYZ,
+  XYZ (`o->f120[4], [5], f158, f150, f160`); in packet order p[4..8] the second UV is stored
+  after the first XYZ (83.6% -> MATCH). A `u64 *p = o->f120` pointer or a `y0` local for the
+  scaled y breaks it (20% / 65%).
 
 ## 7. VU0 functions: `include/vu0.h`
 

@@ -1,5 +1,5 @@
 /* cmnparts.c -- 0x1AE940-0x1B2E80 (40 functions, 0x4540 bytes): the common UI-parts drawing API
-   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30.
+   (sprites of pack images, glyphs with outlines, texture handles). Batch 50: 26 of 40 in C; batch 52: 30; batch 241: 34.
    Functions tagged "//@ name 0xADDR" for tools/mwcc_try.py; docs/notes/batch50.md, batch52.md.
 
    Data of this unit (all still owned by the asm side / splat):
@@ -44,6 +44,8 @@ extern char D_00377D30[]; /* "cmnparts.c" */
 
 void *func_00104290(u32 size);
 void func_00104720(void *p, int a);
+void func_00104560(void *p);                       /* packet set-up (func_001AEAF0) */
+void func_00105910(u64 *p, u64 tex, int a);        /* texture header (MiniMap.c) */
 void func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, int f, f32 sx, f32 sy);
 f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, f32 sy);
 int func_0019CDF0(int a);
@@ -133,11 +135,65 @@ CpObj *func_001AEA40(int a, int b, int c, int d, int e, int f, int g, int h) {
     return o;
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001AEAF0);
+/* the parts object's sprite (o->f120 packet words 4-8: RGBAQ, UV, XYZ2, UV, XYZ2) at x, y,
+   depth z, size w x h, alpha a; U0 / V0 .. U1 / V1 the texel corners (f != 0: mirrored).
+   y is scaled 640 / 480 * 448 / 512 like func_001B0E20's; YF the screen form: CP_YN (g != 0)
+   or CP_YD (through the divisor at scratchpad 0x154, like func_001B0E20). The constant UV
+   words go before both XYZ words (batch 241: the order of the original's stores) */
+#define CP_YS(v) ((v) * 640 / 480 * 448 / 512)
+#define CP_YN(v) (((v) << 3) + 0x7900)
+#define CP_YD(v) (((v) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000)
+#define CP_SPR(U0, V0, U1, V1, YF)                                                           \
+    o->f120[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);                          \
+    o->f120[5] = SCE_GS_SET_UV(U0, V0);                                                      \
+    o->f158 = SCE_GS_SET_UV(U1, V1);                                                         \
+    o->f150 = SCE_GS_SET_XYZ((x << 4) + 0x7000, YF(CP_YS(y)), 0xFFFE - z);                   \
+    o->f160 = SCE_GS_SET_XYZ(((w + x) << 4) + 0x7000, YF(CP_YS(h) + CP_YS(y)), 0xFFFE - z)
+
+/* parts object set-up (func_001AEA40): both packets, the texture header (GIF tag by g) and
+   the sprite (batch 241: MATCH in 1 run) */
+//@ func_001AEAF0 0x1aeaf0
+void func_001AEAF0(CpObj *o, int x, int y, int z, int w, int h, int a, int f, int g) {
+    func_00104560(o);
+    func_00104560(o->f90);
+    if (f == 0) {
+        if (g != 0) {
+            func_00105910(o->f120, 0x20026405D9309324, 0);
+            CP_SPR(8, 8, 0x408, 0x478, CP_YN);
+        } else {
+            func_00105910(o->f120, 0x2003A005D9309D04, 0);
+            CP_SPR(8, 8, 0x408, 0x478, CP_YD);
+        }
+    } else {
+        if (g != 0) {
+            func_00105910(o->f120, 0x20026405D9309324, 0);
+            CP_SPR(0x3F8, 8, 8, 0x478, CP_YN);
+        } else {
+            func_00105910(o->f120, 0x2003A005D9309D04, 0);
+            CP_SPR(0x3F8, 8, 8, 0x478, CP_YD);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001AF1F0);
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001AF330);
+/* the sprite of func_001AEAF0 again, without the packet set-up (batch 241: MATCH in 2 runs) */
+//@ func_001AF330 0x1af330
+void func_001AF330(CpObj *o, int x, int y, int z, int w, int h, int a, int f, int g) {
+    if (f == 0) {
+        if (g != 0) {
+            CP_SPR(8, 8, 0x408, 0x478, CP_YN);
+        } else {
+            CP_SPR(8, 8, 0x408, 0x478, CP_YD);
+        }
+    } else {
+        if (g != 0) {
+            CP_SPR(0x3F8, 8, 8, 0x478, CP_YN);
+        } else {
+            CP_SPR(0x3F8, 8, 8, 0x478, CP_YD);
+        }
+    }
+}
 
 //@ func_001AF920 0x1af920
 void func_001AF920(CpObj *o) {

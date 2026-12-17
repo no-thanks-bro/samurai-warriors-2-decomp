@@ -10,6 +10,8 @@
   loads) in parked files at 95%+: no file of that class (see below). Nothing changed.
 - tu_0027C110: func_00286110 (0x780) MATCH in 4 runs; func_00288190 (0x810) parked at 99.6%,
   func_00283830 (0xD90) parked at 99.3%.
+- cmnparts: func_001AF330 (0x5F0, the parts sprite) MATCH in 2 runs, func_001AEAF0 (0x700, the
+  parts object set-up with the same sprite) MATCH in 1 run (one shared macro CP_SPR).
 
 ## Per function
 
@@ -18,6 +20,8 @@
 | tu_0027C110 0x286110 | 0x780 | 4 | MATCH | `.b1 != 0` in the rank loop; /12 for game length 1; the pad loop with its own counter k, trig declared last; `u64` money clamp to 9999999 (StatePostBattle.c's twin) |
 | tu_0027C110 0x288190 | 0x810 | 6 + pragma sweep | parked 99.6% | int / u32 cell inlines (no CSE across the two selections), `n = 0` after the size test, block-local double store |
 | tu_0027C110 0x283830 | 0xD90 | 6 + pragma sweep | parked 99.3% | own labels D_005C1287 / D_005C1289; flag bit, index, flag bit order; b5 before the timer at the event ends; a block with its own o / t in event 2 |
+| cmnparts 0x1AF330 | 0x5F0 | 2 | MATCH | func_001B0E20's y scaling (`* 640 / 480 * 448 / 512`) and divisor form as twins; the two constant UV words stored before both XYZ words (83.6% with packet order) |
+| cmnparts 0x1AEAF0 | 0x700 | 1 | MATCH | 0x1AF330's sprite macro after two func_00104560 calls and func_00105910 with the 64-bit GIF tag constant chosen by g |
 
 ## Parked
 
@@ -59,6 +63,11 @@ local to free a callee-saved register.
   `#include "macros.h"` (SPR). func_00286110 is static now (only caller func_00286D40).
 
 ## What remains per unit
+
+- cmnparts (34 of 40 C): asm func_001AF1F0 (glyph set-up), func_001B04F0, func_001B1B30;
+  parked func_001AF990 (83.2%), func_001AFF60 (97.5%), func_001B0150 (90.8%). static_scan
+  proposed func_001B2820, but static it gets inlined into func_001B2840 (frame 0x50 -> 0x30):
+  left global (it is in cmnparts.h too).
 
 - tu_0027C110 (83 of 97 C): asm func_0027C110, 0x27CBB0, 0x27DF30, 0x27EBA0, 0x27FCE0 (FPU,
   queue step 4), 0x281420, 0x281FD0, 0x287030; parked 0x280520, 0x280960, 0x283830, 0x284FB0,
