@@ -16,6 +16,12 @@
   `include/tu_00100DE0.h` (types.h includes it) and `include/tu_00100840.h` (with `sceCdlFILE`);
   26 local copies in 18 units and four types.h lines dropped; `harness_all` 141/141 and
   `check_parked` 211/211 with every score the same as before.
+- **Part 2: batch 236's six units promoted** (88 functions; tu_0020A1F0 = the row tu_0020A1F0
+  joined with tu_0020ABD0.c, unit renamed): sha1 OK at the first build; func_0020A1F0 MATCH with
+  batch 240's enum-local if / else (no pragma) in one run.
+- **Parts 3 / 4 (step 3, item 233's leftovers)**: PartsSugo6 func_002922D0 (0x4B0) and
+  func_00297CC0 (0x510) MATCH, both static; func_00298590 (0x690) parked at 96.6%. New idioms in
+  guide §6 ("PartsSugo6's 0x2922D0, 0x297CC0, 0x298590").
 
 ## Step 0: how the label check works
 
@@ -124,6 +130,7 @@ line. On the staging files (the nine of 234 / 236): no LABEL line.
 |---|---|---|---|
 | PartsSugo6 func_002922D0 | 0x4B0 | 9 (5 `--variants` runs, 104 versions) | **MATCH**, static (its two callers 0x292780 / 0x298C20 are in the unit) |
 | PartsSugo6 func_00297CC0 | 0x510 | 4 (3 `--variants` runs, 18 versions) | **MATCH**, static (caller func_0029C7A0, asm, in the unit) |
+| PartsSugo6 func_00298590 | 0x690 | 10 (34 versions) | parked, best 96.6% (`nonmatching/PartsSugo6/func_00298590.c`) |
 
 func_002922D0 (one player's picture in the per-player row: a 0x60-pixel sprite and an 8-pixel
 strip under it fading to alpha 0; written as a template from the first draft, 87.5% -> MATCH):
@@ -152,3 +159,31 @@ k1 < 4; all coordinates constant, written with the unit's PS_SPR / PS_SY / PS_UV
   single-branch shape needs the set-then-clear form.
 - *The index ternary* `k >= 4 ? 4 : SG_GAME->pl[k].f23` (bnez to the load; `k < 4 ? load : 4`
   inverts the branch: 91-92%).
+
+func_00298590 (parked, 96.6%): one player's panel (sprite 0xAA with an alpha strip on each side,
+three numbers with a func_0028CDE0 bar each). The whole GS part matches; q[] before r[] in each
+bar took it from 86.6% to 96.6%. Two residuals, written in the parked file's header: the
+original materialises `&D_005C1290` (lui / addiu, `lw 0(v1)`) where every form tried folds the
+%lo into the load, and the end converts the saved font bit into a0 (`sltu a0`) with the four 5s
+from a2. The player's int at `0x2E48 + 0x30 k` is written `((int *)&SG_GAME->pl[k])[-2]`
+(SgPl starts 8 bytes later than that record; not changed in sugoroku.h).
+
+## Where stopped / what remains
+
+- Item 235 done: step 0 (label check), step 1 (both promotions), step 2 for batch 234's
+  engine functions (two headers). Step 2 for batch 236's rows not done (see part 2, "Not done").
+- Step 3 still open from item 233's list: PartsSugo6 0x299BF0 (0x470: a switch of long
+  constant-store blocks into D_005C1B00 / D_005C1310 - store order / scheduling heavy, not
+  tried), 0x29A830 (0x880), the FPU / VU0 ones; sc_ctrl 0x18B1B0; MotionManager 0x177CB0,
+  0x172DD0, 0x178440, 0x172790, 0x173380; ModelSugo6 0x2E6990; effect 0x1D0F10; MiniMap
+  0x21ABF0. func_00298590 parked at 96.6% (a lead for the prologue would finish it).
+
+## For the next review
+
+- The LABELS line is report-only; nothing in the build or staging fired it. If a future batch
+  sees one, the guide §3 paragraph says what to try (store / load order to separate labels).
+- PartsSugo6.c now has `PsBool` (enum) and the `PS_C0` / `PS_C1` / `PS_HSTRIP` macros near
+  func_00297CC0. The parked func_00298590 declares `D_0047C0CF` (FontState byte 0x2F) as a
+  1-byte bitfield struct array in its own head - font.c's FontState has the same bits (b0, b1).
+- The SgPl record of sugoroku.h probably starts at 0x2E48 (an int at +0 read by
+  func_00298590); left as it is (changing the struct touches ModelSugo6 / effect matches).

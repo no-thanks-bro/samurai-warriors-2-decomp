@@ -6543,6 +6543,21 @@ docs/notes/batch236.md)**
 - *An SPR read that must stay before a gp load of a global pointer*: read it through a volatile
   pointer, `*(volatile int *)0x70000888` (func_00208F90).
 
+**PartsSugo6's 0x2922D0, 0x297CC0, 0x298590 (batch 235, docs/notes/batch235.md)**
+- *The single-branch 0 / 1* (`slti v0; bnez v0, +2; li s, 1 (delay); move s, 0`): an enum local
+  **set TRUE, then cleared in an if** - `on = PS_TRUE; if (k1 >= 4) on = PS_FALSE;`
+  (func_00297CC0). The if / else form of batch 240 gives `slti $at; beqz; ...; b` here; an int
+  local or `?:` gives the `slti` straight into the register.
+- *A work block's base kept in a register before a branch* (`addiu a3, &D` in a delay slot, the
+  member offset in the load): a pointer local initialised first, `PsWork *w0 = &D_005C1290;`, and
+  `w0->img[k]` (func_002922D0). With one use and no index the pointer still folds into `%lo`.
+- *A table value used in several MIN / MAX*: write the table read in each (`MAX(0, T[c].dy)`,
+  `MIN(0, T[c].dy)`) when the original reloads / recomputes per use; a local shares it.
+- *Two arrays filled for one call* (`s16 r[4], q[4]` of func_0028CDE0): the store order decides
+  the schedule - try q[] before r[] (func_00298590: 86.6% -> 96.6%).
+- *A one-byte bitfield global read as `lbu`, lui-addressed*: declare it an incomplete array
+  (`extern PsFontB D_0047C0CF[];`, `D_0047C0CF[0].b1`); a scalar struct of 1 byte goes `$gp`.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any
