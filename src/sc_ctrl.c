@@ -632,7 +632,123 @@ int func_00182B70(void) {
     return s;
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00182BE0);
+/* unit usable: active and none of 0xC40002 (func_00182BE0, func_00185D60, func_00189CE0; moved up in batch 231) */
+static inline int sc_unit_ok(Unit88 *u) {
+    int r = 0;
+    if (u->flags & 1) {
+        int z = !((u->flags & 0xC40002) != 0);
+        if (z) {
+            r = 1;
+        }
+    }
+    return r;
+}
+
+/* func_001F9030 (tu_001F6F20, C): the leader's weight 0..10. The definition returns u8 on the
+   unit's own view; an int return here (the caller uses v0 without an andi) */
+int func_001F9030(Unit88 *u);
+void func_00203690(int reset);  /* tu_001FEBA0 (asm): the score counters; gets this function's a */
+#define SCX ((GsX *)&D_004DEAB0)
+/* GsX.f44D8[0..2] by their own labels: the original stores 0x44E0 before 0x44DC in the
+   mode-4 arm (through one base MWCC sorts the two stores by offset). The two stores of one
+   value come out in reverse source order; mwcc_try masks the labels and says MATCH either
+   way - only the build's sha1 told (batch 231) */
+extern int D_004E2F88[];
+extern int D_004E2F8C[];
+extern int D_004E2F90[];
+/* the countdown D_004CA8BC: 1 when it runs out this frame */
+static inline int sc_tick(void) {
+    if (D_004CA8BC[0] != 0 && --D_004CA8BC[0] == 0) {
+        return 1;
+    }
+    return 0;
+}
+
+/* every 0x168 frames each used group whose leader is usable, not 0x1180 and not side 0 gains
+   1 on its value f48 (1..1000); while D_004CA8C0 is set: the groups' sums per side s[] and in
+   all, the side shares into GsX.f44D8[] (fixed 100 / 450 / 450 in mode 4, 200 / 800 in mode 8,
+   else s * 1000 / sum), func_00203690(a), then each group's f4C = its weighted mix of f48 and its
+   side's share (func_001F9030 = the weight of f48 in tenths).
+   Batch 231 (12 runs): the loop-2 for-init `g = .., n = 0, i = 0` places n's daddu (n = 0 out of
+   the block before it); loop 1 written `for (g = .., i = 0; ...)` and loop 2 reusing i / g (later
+   webs: i in the lower register, below the list IV); `sum +=` before `s[side] +=`; the mix as
+   `v = k * f48; v = (v + (10 - k) * s) / 10;` (a two-definition local: the mult on k * f48). */
+//@ func_00182BE0 0x182be0
+void func_00182BE0(int a) {
+    Rec6C *list[0x70];
+    int s[3];
+    u32 i;
+    Rec6C *g;
+    u32 n;
+    int sum;
+    if (sc_tick()) {
+        for (g = D_004E5BE0.grp, i = 0; i < 0x70; i++, g++) {
+            if (g->flags & 1) {
+                Unit88 *u = g->u[0];
+                if (sc_unit_ok(u) && !(u->flags & 0x1180) && u->f79 != 0) {
+                    int v = g->f48 + 1;
+                    g->f48 = MAX(SC_LIM1000(v), 1);
+                }
+            }
+        }
+        D_004CA8C0[0] = 1;
+        D_004CA8BC[0] = 0x168;
+    }
+    if (D_004CA8C0[0] != 0) {
+        s[0] = 0;
+        s[1] = 0;
+        s[2] = 0;
+        sum = 0;
+        for (g = D_004E5BE0.grp, n = 0, i = 0; i < 0x70; i++, g++) {
+            if (g->flags & 1) {
+                Unit88 *u = g->u[0];
+                u32 fl = u->flags;
+                if (!(fl & 0x40002)) {
+                    list[n++] = g;
+                    if (!(fl & 0xC01180)) {
+                        sum += g->f48;
+                        s[u->f79] += g->f48;
+                    }
+                }
+            }
+        }
+        if (D_004E2F70[0] & 4) {
+            D_004E2F88[0] = 100;
+            D_004E2F8C[0] = 450;   /* MWCC emits these two stores in the other order */
+            D_004E2F90[0] = 450;
+            for (i = 0; i < D_004E2F84[0]; i++) {
+                s[i] = i >= D_004E2F84[0] ? 0 : SCX->f44D8[i];
+            }
+        } else if (D_004E2F70[0] & 8) {
+            SCX->f44D8[0] = 200;
+            SCX->f44D8[1] = 800;
+            for (i = 0; i < D_004E2F84[0]; i++) {
+                s[i] = i >= D_004E2F84[0] ? 0 : SCX->f44D8[i];
+            }
+        } else {
+            for (i = 0; i < 3; i++) {
+                if (!SCX->f4508[i]) {
+                    int v = s[i] * 1000 / sum;
+                    v = MAX(SC_LIM1000(v), 1);
+                    if (v > 0 || v < 1001) {   /* always true: the original's test */
+                        SCX->f44D8[i] = v;
+                    }
+                    s[i] = v;
+                }
+            }
+        }
+        func_00203690(a);
+        for (i = 0; i < n; i++) {
+            Rec6C *g2 = list[i];
+            Unit88 *l = g2->u[0];
+            int k = func_001F9030(l);
+            int v = k * g2->f48;
+            v = (v + (10 - k) * s[l->f79]) / 10;
+            g2->f4C = MAX(SC_LIM1000(v), 1);
+        }
+        D_004CA8C0[0] = 0;
+    }
+}
 
 //@ func_00183090 0x183090
 int func_00183090(int c, int id) {
@@ -1168,18 +1284,6 @@ void func_00185D00(void) {
     D_004C785C[0] = 0;
     D_004C7860[0] = 0;
     D_004C7864[0] = 0;
-}
-
-/* unit usable: active and none of 0xC40002 (func_00185D60, func_00189CE0) */
-static inline int sc_unit_ok(Unit88 *u) {
-    int r = 0;
-    if (u->flags & 1) {
-        int z = !((u->flags & 0xC40002) != 0);
-        if (z) {
-            r = 1;
-        }
-    }
-    return r;
 }
 
 //@ func_00185D60 0x185d60

@@ -20,7 +20,10 @@
    first 43.5%). No declaration order of n0 / n1 / i / k / idx / v changes anything.
    Ideas left: an inline `pb_add(PbUnit **list, u8 *cnt, PbUnit *u)` for loops 2-4 only; the kind
    loop running 0..2 with the list chosen by kind; `u8` counters.
-   4 runs (parked early: outside the batch's 28-function scope). */
+   4 runs (parked early: outside the batch's 28-function scope).
+   Batch 231 (study 232's idioms, one run): the four loops' u declared at the function head
+   (one shared / four typed, before k or after v): 78.0% each, no change.
+ */
 #define PB_ADD(list, cnt, u)                                                            \
     {                                                                                   \
         u8 n = cnt;                                                                     \

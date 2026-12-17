@@ -13,7 +13,11 @@
    volatile c6 read, every item access through m->list[i] (no `it`); the 57 settings of
    tools/pragma_variants.py (none better).
    Next: the not-selected arm as an inline taking (T1B5Txt *, int colour), or the colour
-   save / restore as an inline around both calls. */
+   save / restore as an inline around both calls.
+   Batch 231 (study 232's idiom 1, one run): the arms' text pointers declared at the head
+   before i (two typed, reversed, one shared, after i, with `it` at the head): 91.0% each, no
+   change.
+ */
 //@ func_001BF3A0 0x1bf3a0
 //== best
 void func_001BF3A0(void) {

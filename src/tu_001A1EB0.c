@@ -641,7 +641,7 @@ void func_001A32C0(int p) {
     }
 }
 
-/* func_001A36D0: NON-MATCHING (60.0%, a pointer for the f04 store shifts the registers), best attempt in nonmatching/tu_001A1EB0/func_001A36D0.c */
+/* func_001A36D0: NON-MATCHING (batch 231: 88.7%, the store address and the bonus block), best attempt in nonmatching/tu_001A1EB0/func_001A36D0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A36D0);
 
 //@ func_001A3880 0x1A3880

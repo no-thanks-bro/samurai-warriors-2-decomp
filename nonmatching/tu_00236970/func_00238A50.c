@@ -34,7 +34,11 @@
  *   - No effect: `d = d + 1` with d for nd (`d++` is worse, 60%), the order of nd / ne, the
  *     declaration order of head / tail. Worse: D_0037C410 through a named `int *dt` (50-55%).
  *   Next: nd as the later web of a variable used before (batch 96 rule (4)); the guard with
- *   head known 0 but the IV start below it is still open. */
+ *   head known 0 but the IV start below it is still open.
+ * Batch 231 (study 232's idiom 2, one run): the loop block's ne / cb / nd / j / n / t declared
+ * at the function head (before tail, before head, after d; j / nd first): 91.4% each, no
+ * change.
+ */
 //@ func_00238A50 0x238a50
 //== best
 void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8])

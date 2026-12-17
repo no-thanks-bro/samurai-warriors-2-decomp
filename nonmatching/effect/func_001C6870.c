@@ -12,7 +12,13 @@
  *   - + opt_strength_reduction off (alone, with opt_propagation off, with the trio): one mult
  *     per iteration, the copies still folded into base + k * 0x350 (130-134 insns).
  * FxGrpV is the real layout of FxGrp: FxN1 (0x110) + FxN2 (0x120) + FxLists (0x110) + the
- * three tails = 0x350 (confirmed by the tails pointing at +0 / +0x110 / +0x230). */
+ * three tails = 0x350 (confirmed by the tails pointing at +0 / +0x110 / +0x230).
+ * Batch 231 (guide section 6 rule (B), two runs): `&GV[(int)i]` / `D_0057EA10[(int)i]` with
+ * u32 i (or int i with (u32)i), as indexed members or through inlines with the other parameter
+ * signedness: unrolled 5x with ONE mult per pass and the copies folded to +0x350 (130 insns,
+ * 31.0%); the indexed-member form 38.0%. The original's per-copy `i + k` index is not reached
+ * by a conversion.
+ */
 //@ func_001C6870 0x1c6870
 typedef struct { FxN1 n1; FxN2 n2; FxLists n3; FxN1 *t1; FxN2 *t2; FxLists *t3; u8 pad34C[4]; } FxGrpV;
 #define GV ((FxGrpV *)D_0057EA50)
