@@ -140,6 +140,18 @@ Needs: 235 and 238 ticked.
    "The pairs", `docs/notes/batch227.md`).
 3. As budget allows: what items 233 / 235 left.
 
+**Decision (main session), batch 238's rows:** four units: tu_0019AD10
+(0x19AD10–0x19BA20, its `.rodata` / `.data` / `.sdata` ranges from C), tu_0019BA20
+(0x19BA20–0x19CBE0, `.rodata` 0x377B80–0x377BA0), tu_0019CBE0 (0x19CBE0–0x19D020) and
+**tu_0019D020** (0x19D020–0x19E2E0: the rows tu_0019D020 and tu_0019D310 joined, one string
+pool, `.rodata` 0x377BA0–0x377BC0; change the file-map rows first, then
+`tools/rodata_range.py` sees the whole range). tu_0019E2E0 stays a row of its own.
+func_0019D1E0 and func_0019D220 are `u16 (int)`: one shared declaration by the rule of
+item 235 step 2 (SceneTitle.c's `u8` parameters go). The notes' idioms go into guide §6.
+After the promotion, before step 2: func_0019DA50 (0x890, untried, its types are fresh; cap
+6 runs), and one run on the parked func_0019D730 (96.0%) with batch 233's no-op cast on
+the base rate (`(f32)(s32)rate`), which may stop the fold into 100.0f.
+
 Notes → `docs/notes/batch237.md`.
 Commit: `tools/commit_batch.sh build 237 "<what>" staging/<each promoted file>.c` — commit
 after each promotion.
