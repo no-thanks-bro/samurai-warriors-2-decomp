@@ -139,6 +139,18 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
+**Wrapping up (2026-12-18) — written while the last agents still ran, replaced by the
+full handoff when they have reported.** The sitting began 2026-12-17 with "continue" (no
+number of rounds named). After 242 and 244 had reported the user said: "I want you to
+finish this round and wrap up. Don't start the next round. I'll let you know when to
+continue." Read as: the running batches finish, nothing new is launched, then the
+checkpoint and the full handoff. At that moment: 242 and 244 committed (staging, their
+decisions are under item 243 of `docs/queue.md`), 241 (real build), 246 and 248 (harness)
+running, 243 not launched. If this paragraph is still here in a new chat, the chat was
+cut off: do the resume checklist (`docs/playbook.md` §1 — a dirty tree is those agents'
+work), then the checkpoint; 243 is the first batch to launch. What follows below is the
+state of the stop before this sitting.
+
 **Stopped (2026-12-17) after batches 233–240 and the checkpoint after batch 239 — the
 main session stopped by itself, as the user had asked for this sitting.**
 The user's words (2026-12-17, a new chat): "Continue, but I want you to do only 2
