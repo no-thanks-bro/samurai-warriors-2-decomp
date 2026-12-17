@@ -2,10 +2,11 @@
 
 ## Summary
 
-(in progress — the parts committed so far)
+Nine functions MATCH (0x2110 bytes), none parked; one data step; progress 62.108% (part 1)
+-> 62.306% (part 3), 3724 functions, 127 C units, sha1 OK at every commit.
 
 - **Field** func_0018E700 (0x370) MATCH — the two ideas of its parked header plus one
-  statement order (3 runs); now `static`.
+  statement order (3 runs); now `static`. Field has no untried function left.
 - **effect** func_001D1740 (0x330) MATCH — guide §6 "Loop pragmas as plain C" (B) on its last
   loop (1 run); now `static`.
 - **effect** func_001D1480 (0x2C0, untried) MATCH in 6 runs; func_001CAC20 (0x310) and
@@ -13,6 +14,15 @@
   func_001C9DC0 / func_001C9FE0); both now `static`.
 - **SceneTitle** func_002A7270 (0x2E0, VU0, untried) MATCH in 2 runs; now `static`; SceneTitle.c
   includes `vu0.h` now.
+- **sc_ctrl** func_00186470 (0x410) and the command switch func_0018A5A0 (0x550) MATCH (2 + 1
+  runs); both now `static`. Prototypes of the five handlers still in asm (func_00188660 /
+  func_00188A20 / func_00188EC0 / func_001894D0 / func_001898D0, `void (u16 *)`) above the switch.
+- **effect** func_001CDD10 (0x4F0) MATCH in 2 runs (a `fx_sz` inline for the 0x800-rounded
+  file sizes).
+- **Step 4**: tu_003498E0's four `.rodata` vectors (0x3996B0-0x399710) are defined in C; units.csv
+  row changed; sha1 OK.
+- Step 1's const-table lever: no gain (see below).
+- New idioms in guide §6 ("The open units' leftovers (batch 225)").
 
 ## Per function
 
@@ -68,3 +78,31 @@ tried with the table `const` in a scratch copy of `include/` (`mwcc_try.py -I`):
 func_001A63F0 unchanged (71.5%); PartsSugo6.c does not compile with a const D_0038C9F0
 (another function assigns it to a non-const pointer) — not pursued, both are ~72% with
 structure residuals the const view cannot reach. No other header names such a load.
+
+## Skipped / not reached (step 3)
+
+Stopped after effect func_001CDD10 for budget. Not started, in queue order: sc_ctrl 0x188EC0
+(0x430 FPU; its two map-slot blocks are parked func_00182810's code — that file's 98.1%
+scheduling residual will likely come back), 0x188A20 (0x440 FPU), 0x182BE0 (0x4B0; many
+GameState words), 0x183F40 (0x810), 0x1851C0 (0x8C0 FPU), 0x18B1B0 (0x8E0 FPU); PartsSugo6's
+15 (docs/notes/batch55.md); effect 0x1D0F10 (0x570 VU0: m2c read only — a frustum test, two
+packet forms and a 4-way corner switch with a 0x40-byte matrix copy; several runs);
+MotionManager 0x177CB0 / 0x172DD0 / 0x178440 / 0x172790 / 0x173380; ModelSugo6 0x2E6990;
+MiniMap 0x21ABF0 (its distance block is the one parked func_0021A820 stops at, 97.5%: park
+at once if it stops there).
+
+## What is left per unit (untried, `tools/untried.py --list --unit`)
+
+- Field: none. effect: 0x1D0F10 only (+ the two parked files, 42.3% / 61.8%).
+- sc_ctrl: the six above (0x26D0 bytes). SceneTitle: six VU0 / FPU functions 0x580-0x1E30
+  (0x29DE40, 0x29E680, 0x29F470, 0x29ECB0, 0x2A11B0, 0x2A1970).
+
+## For the next review
+
+- Header candidate: func_001D1480 is now C with `(u32 *, FxHdr *, u32, f32)`; its callers
+  tu_00257480.c and tu_002F3C20.c keep local prototypes with their own types (same code).
+- effect.c's `FxDef` typedef is now `{ int f0; u32 f4; u8 pad8[8]; FxAnim anim; }` (was pad);
+  no shared header changed in this batch.
+- `tools/rodata_range.py` says "keep it an extern" for items the C file itself declares
+  extern, even when no other unit uses them; it could say "defined nowhere else: define in C"
+  for that case (tu_003498E0's four were defined by hand, sha1 OK).
