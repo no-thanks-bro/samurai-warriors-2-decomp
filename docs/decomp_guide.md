@@ -304,7 +304,7 @@ Shared declarations go to `include/`:
 | `include/tu_0023C8C0.h` | (batch 75, new; tu_0023C8C0.c includes it) `func_0023FD00` / `func_002401F0` / `int func_00240230` / `func_002406E0` (asm) and `func_002406C0` (StatePreBattle.c's mode-1 arm) |
 | `include/tu_002BBF00.h` | (batch 141, new; tu_002BBF00.c and tu_0023C8C0.c include it) `extern int D_005C4D40[4]` (moved from tu_002BBF00.c), `void func_002BC070(int a)` (asm; its entry compares a0 as an int) |
 | `include/StateShop.h` | (batch 77, new; StateShop.c includes it) `void func_002E60D0(int p)` (StatePostBattle.c) |
-| `include/SceneStageSel.h` | (batch 69) `void func_002B6C40(void)` (free the parts pack; StateShop.c dropped its local copy; SceneStageSel.c includes it); batch 221: `func_002B6AE0` / `func_002B6B50` / `func_002B6D50` (`void (void)`; tu_00278E50.c, which dropped its local copies) |
+| `include/SceneStageSel.h` | (batch 69) `void func_002B6C40(void)` (free the parts pack; StateShop.c dropped its local copy; SceneStageSel.c includes it); batch 221: `func_002B6AE0` / `func_002B6B50` / `func_002B6D50` (`void (void)`; tu_00278E50.c, which dropped its local copies); batch 229 (tu_00278E50.c's func_0027A620): `func_002B4FB0(int)`, `int func_002B4FD0(void)`, `u8 func_002B5090(void)`, `u8 func_002B5100(void)`, `func_002B5500` / `func_002B5730` / `func_002B6C90` (`void (void)`), `func_002B5D10(int)`, `u8 func_002B6AD0(void)` |
 | `include/SceneCharaSel.h` | (batch 73; SceneCharaSel.c includes it) the entry points `func_002AF330` / `2AF3A0` / `2AF460` / `2AF680` (asm) (StateShop.c), the wrapper `func_002A93F0(int i, s16 *r, int a, int c, int b)` and `func_002AABA0(s16 *r, int a, int c)` (asm) (SceneMugenSel.c), **`func_002ABF20(s16 *r, u8 a, int sel, int k)`** (the defining unit's type; SceneStageSel.c's caller had `int a` and still matches); batch 83: **`func_002AABA0(s16 *r, u8 a, int c)`** (was `int a`; the parked definition needs u8, the three callers match either way), and `extern struct CpBuf *D_005C1B04[]` (the work block's pack pointer D_005C1B00 + 4, moved from SceneTitle.h; SceneMugenSel.c, SceneStageSel.c; SceneCharaSel.c reads it as `W.buf`). Self-contained (incomplete `struct CpBuf`). `D_005C1CD6` / `D_005C1CDC` stay SceneMugenSel.c's local labels; batch 101 (StateShop.c 0x2DD770): `func_002AD520` / `func_002AD730`, `func_002AD940(int)`, `func_002ADEE0(int)`, `u8 func_002AF320(void)`, `func_002AF4B0` |
 | `include/sc_ctrl.h`, `StateDemo.h`, `DistantView.h`, `PartsSugo6.h`, `ModelSugo6.h` | (batch 67, new; each included by its owner too, so the definitions are checked against it) StateBattle.c's local prototypes of those units: sc_ctrl `func_00181F90` / `1832F0` / `184EA0` / `184F10` / `185000` / `185A80` / `185AC0`; StateDemo `func_001C5F10` / `1C5F90` / `1C5FC0`; DistantView `func_0023AC90` / `0023BA50`, `func_0023ADC0` / `0023B120` / `func_0023B820(int)` (asm); PartsSugo6 `func_00292EA0` / `00293B20` / `0029C000`; ModelSugo6 `func_002E8A90` / `002E8CA0` / `func_002E9140(int load)` (ModelSugo6.c's forward declaration dropped). All `void`. The same batch added StateBattle.c's other prototypes to the existing owner headers: `Field.h` `func_0018C9A0` (asm) / `0018CB40` / `0018CBC0`; `Stage.h` `func_00193BC0`, `func_00193C00(f32)`, `func_001942F0`, `func_001943A0`, `func_00194420` (asm), `func_00196080`; `ModelManager.h` `func_001C55F0`; `effect.h` `func_001CDD10(int)` (asm), `func_001CE200`, `func_001CE460`, `func_001CFAC0(int)`; `StgTexture.h` `func_001FCC90`; `ev_config.h` `func_002176E0`; `SeManager.h` `func_00245970` / `002459C0` / `00245AD0`; `SceneTitle.h` `func_002A8DC0` / `002A8ED0`; `RelayCamera.h` `func_00343B20`, `int func_00343CA0(f32)`, `func_00343D60`, `func_00343F20`; `tu_00161620.h` `func_00161FA0(void *, void *, void *cam)` (asm); MotionManager.h see its row. StateBattle.c keeps only the prototypes of asm-only units; batch 71: `int func_00183090(int c, int id)` (StateShop.c; sc_ctrl.c had a one-parameter prototype - its func_00183200 passes `k` on in a1 and now writes it) |
 | `include/SceneMugenSel.h` | (batch 65) `func_00326250(int)` (asm), `func_00326E30` / `func_00326EE0` / `func_00326FC0` / `func_003270C0` (StateShop.c dropped its local copies; it keeps its own label `extern u8 D_005EC7C8[]` for the work block's `mode` byte); batch 101 (StateShop.c 0x2DD770): `u8 func_00325920(void)`, `u8 func_00325940(void)`, `func_00325980`, `func_00325A70`, `u8 func_00326E20(void)`, `func_00327010` |
@@ -6396,6 +6396,28 @@ docs/notes/batch230.md "New idioms")**
   s2..s5 reuse; block-scope locals gave the reverse order).
 - *Stack layout*: locals declared later get the lower stack addresses (func_00352740: v, w, m,
   m2 -> m2 at sp+0xB0, m 0xF0, w 0x130, v 0x140).
+
+**tu_00278E50's state steps (batch 229, docs/notes/batch229.md)**
+- *`x == 1 || x == 2` that the original keeps as two compares* (`beq 1; bne 2` on one load):
+  MWCC fuses the plain spelling into a range test `addiu -1; sltiu 2`; reading the byte through
+  two spellings of one symbol, `D_005C1CDA[0] == 1 || *(u8 *)D_005C1CDA == 2`, keeps the two
+  compares and one load (func_0027A620).
+- *A stage id read after a store to a GameState record* (`sb` first, then `lw` of the mode word):
+  stg_cur() through the member `D_004DEAB0.f4310` (the record store may alias it, so the load
+  stays after it); the mode test right after through `D_004E2DC0[0]` (a second symbol: loaded
+  again, as in the original). types.h's stg_cur() lets the scheduler lift the load above the
+  store (func_00278FD0 case 11).
+- *A switch's default `t = 0` before the load of the switch value* (a macro without its own
+  `t = 0`): changes the colouring of the load's index / base temporaries (func_00278FD0 case 6).
+- *The stage-row search (t1bf_find form) that calls stg_cur() itself with the row as its
+  argument*, `t278_pos(D_004E2DC4[0])`: the row id is loaded once (delay slot of the mode test)
+  and kept in v1 across the loop, the row pointer recomputed after it; the row pointer then
+  assigned before the id read (func_00278FD0 case 13).
+- *Three induction registers of a loop over two tables*: the value read first in the loop body
+  takes the first one (t3): `int id = T278_TBL->st[k].last;` before the record test gave the
+  original's t3 = row / t2 = records / t1 = searched row (func_00278FD0 case 3).
+- *Several jump tables in one function*: MWCC emits them in .rodata in reverse source order
+  (the last switch at the lowest address).
 
 ## 7. VU0 functions: `include/vu0.h`
 
