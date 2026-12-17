@@ -24,6 +24,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"
+#include "vu0.h"
 #include "cmnparts.h"
 #include "SeManager.h"
 #include "SceneTitle.h"
@@ -112,7 +113,7 @@ void func_0029ECB0(void);
 void func_0029F470(void);
 static void func_0029FB00(int x, int y, u8 alpha);
 void func_002A1970(void);
-void func_002A7270(int y, int a, int b);    /* VU0 (asm); a1 / a2 = 0x10, 1 from func_0029E3C0 [I] */
+static void func_002A7270(int y, int alpha, int a);    /* VU0 (C since batch 225); 0x10, 1 from func_0029E3C0 */
 void *func_002A9360(StLz *p);
 /* LZ unpackers (asm; parked: nonmatching/SceneTitle/func_002A8F10.c) */
 void func_002A8F10(StLz *h, u8 *dst);
@@ -1506,7 +1507,49 @@ void func_002A6F90(void)
     func_00105AE0(p);
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_002A7270);
+/* draws pack image 0x41 as a full-width strip at line y (0x66 lines high) with alpha, its
+   u range starting at a random point (whole texel + fifteenths). The pack and its entry table
+   in a local struct (stored, never read back: SceneStageSel's SsPk), the UV words through a
+   NULL-testing inline (the original's `addiu v0, s3, 0x28; beqz v0`) */
+typedef struct { CpBuf *b; CpEnt *e; } StPk;
+static inline void st_uvp(u64 *d, int *v) { if (d != NULL) { *d = SCE_GS_SET_UV(v[0], v[1]); } }
+
+//@ func_002A7270 0x2a7270
+static void func_002A7270(int y, int alpha, int a)
+{
+    StPk pk;
+    void *img;
+    TexInfo *t;
+    u64 *p;
+    int w;
+    int h;
+    f32 x;
+    f32 pos[4] __attribute__((aligned(16)));
+    int iv[4] __attribute__((aligned(16)));
+    int sy;
+
+    pk.b = D_005C1830.buf;
+    pk.e = pk.b->e;
+    img = (u8 *)pk.b + pk.b->size * pk.e[0x41].idx;
+    t = func_001072C0(img);
+    p = func_00105980(func_00104F90(img, 0x1D00, 0x3FFC, a), 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000);
+    w = t->w - 1;
+    h = t->h - 1;
+    x = func_00102090() / 15 % w;
+    x += (f32)((u32)func_00102090() % 15) / 15.0f;
+    pos[0] = x;
+    pos[1] = 0.0f;
+    pos[2] = x + w;
+    pos[3] = h;
+    vu0FTOI4Vector(iv, pos);
+    st_uvp(&p[5], &iv[0]);
+    st_uvp(&p[7], &iv[2]);
+    sy = ST_SY(y);
+    p[6] = SCE_GS_SET_XYZ(ST_X(0), ST_Y(sy), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(ST_X(0x200), ST_Y(sy + 0x66), 0xFFFE);
+    func_00105A20(p, a);
+}
 
 /* cmnparts wrappers on the title's parts pack; the last two int arguments come in the
    opposite order of the cmnparts parameters */

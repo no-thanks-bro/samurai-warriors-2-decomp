@@ -165,7 +165,7 @@ static void func_00186C50(u16 *p);
 static void func_00186F00(u16 *p);
 static void func_0018AF20(u8 *b);
 void func_0031E100(void);
-void func_0018A5A0(u16 *p, u8 a1, int a2);
+static void func_0018A5A0(u16 *p, u8 a1, int a2);
 int func_00185E40(u32 id);
 void func_0018AC90(ScEnts *d, ScEnt *e);
 void func_0018C560(void);
@@ -210,7 +210,7 @@ extern u8 D_004CA8CC[];
 extern u8 D_004E2FB9[];
 extern u8 D_004E2FBA[];
 void func_0019CCF0(u8 *a);
-void func_00186470(int a, int b, int *c);
+static void func_00186470(int a, int b, int *c);
 void func_0023C870(u8 *a, u8 *b);
 void func_0023C8A0(void);
 void func_001C3DB0(void);
@@ -1351,7 +1351,57 @@ static void func_00186420(void) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00186470);
+/* sets D_004C7954 up from table b of c (a == 2: pointer tables sized for the largest of the
+   five, a == 3: none); sz declared before n (n = s1, sz = s2) */
+//@ func_00186470 0x186470
+static void func_00186470(int a, int b, int *c) {
+    Sc4C7954 *const s = &D_004C7954;
+    u8 *t = (u8 *)c[b];
+    u32 sz;
+    u32 n;
+    u32 i;
+    t = t + *(u32 *)(t + 8);
+    s->buf = t;
+    s->f4 = n = *(u32 *)t;
+    s->f8 = *(u32 *)(t + 4);
+    s->fC = *(u32 *)(t + 8);
+    if (a == 2) {
+        if (b == 0) {
+            u32 m = 0;
+            for (i = 0; i < 5; i++) {
+                u8 *q = (u8 *)c[i];
+                u32 v = *(u32 *)(q + *(u32 *)(q + 8));
+                if (m < v) {
+                    m = v;
+                }
+            }
+            sz = m * 4;
+        } else {
+            sz = 0;
+        }
+        n = s->f4;
+    } else if (a == 3) {
+        n = 0;
+    } else {
+        sz = n * 4;
+    }
+    if (n == 0) {
+        s->f14 = NULL;
+        s->f10 = NULL;
+        return;
+    }
+    if (sz != 0) {
+        s->f10 = func_00102D80(0x10, sz);
+        s->f14 = func_00102D80(0x10, sz);
+    }
+    for (i = 0; i < n; i++) {
+        u8 *e = s->buf + *(u32 *)(s->buf + i * 4 + 0xC);
+        u8 *d;
+        e[0] &= 0xFC;
+        s->f10[i] = d = e + 6;
+        s->f14[i] = d + e[4] * 0x12;
+    }
+}
 
 #pragma push
 #pragma opt_rebuildconditionals off
@@ -2525,7 +2575,165 @@ static void func_0018A540(u16 *p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018A5A0);
+/* the command handlers still in asm */
+void func_00188660(u16 *p);
+void func_00188A20(u16 *p);
+void func_00188EC0(u16 *p);
+void func_001894D0(u16 *p);
+void func_001898D0(u16 *p);
+
+/* runs one 0x10-byte u16 command: p[0] = the kind, the handler gets p + 1. The original
+   tests the labels as a chain from the last one up (0xFF first): the cases in source order
+   0 .. 0x2E, then the empty 0xFF (without it the compiler makes a jump table) */
+//@ func_0018A5A0 0x18a5a0
+static void func_0018A5A0(u16 *p, u8 a1, int a2) {
+    switch (p[0]) {
+    
+    case 0x0:
+        func_0018A540(p + 1);
+        break;
+    case 0x1:
+        func_0018A4D0(p + 1);
+        break;
+    case 0x2:
+        func_0018A490(p + 1);
+        break;
+    case 0x3:
+        func_0018A400(p + 1);
+        break;
+    case 0x4:
+        func_0018A3D0(p + 1);
+        break;
+    case 0x5:
+        func_0018A340(p + 1);
+        break;
+    case 0x6:
+        func_0018A2A0(p + 1);
+        break;
+    case 0x7:
+        func_0018A120(p + 1, a1);
+        break;
+    case 0x8:
+        func_00189F80(p + 1, 0);
+        break;
+    case 0x9:
+        func_00189F80(p + 1, 1);
+        break;
+    case 0xA:
+        func_00189E10(p + 1, a1);
+        break;
+    case 0xB:
+        func_00189D90(p + 1);
+        break;
+    case 0xC:
+        func_00189CE0(p + 1, a1);
+        break;
+    case 0xD:
+        func_00189CB0(p + 1);
+        break;
+    case 0xE:
+        func_00189BA0(p + 1);
+        break;
+    case 0xF:
+        func_00189B60(p + 1);
+        break;
+    case 0x10:
+        func_00189AA0(p + 1);
+        break;
+    case 0x11:
+        func_001899E0(p + 1);
+        break;
+    case 0x12:
+        func_001898D0(p + 1);
+        break;
+    case 0x13:
+        func_00189810(p + 1);
+        break;
+    case 0x14:
+        func_00189740(p + 1);
+        break;
+    case 0x15:
+        func_00189590(p + 1);
+        break;
+    case 0x16:
+        func_001894D0(p + 1);
+        break;
+    case 0x17:
+        func_00189450(p + 1);
+        break;
+    case 0x18:
+        func_00189410(p + 1);
+        break;
+    case 0x19:
+        func_00189370(p + 1);
+        break;
+    case 0x1A:
+        func_001892F0(p + 1);
+        break;
+    case 0x1B:
+        func_00188EC0(p + 1);
+        break;
+    case 0x1C:
+        func_00188E60(p + 1);
+        break;
+    case 0x1D:
+        func_00188A20(p + 1);
+        break;
+    case 0x1E:
+        func_00188660(p + 1);
+        break;
+    case 0x1F:
+        func_001884E0(p + 1);
+        break;
+    case 0x20:
+        func_00188420(p + 1);
+        break;
+    case 0x21:
+        func_00188340(p + 1);
+        break;
+    case 0x22:
+        func_00188120(p + 1, a1);
+        break;
+    case 0x23:
+        func_00187F60(p + 1);
+        break;
+    case 0x24:
+        func_00187E20(p + 1);
+        break;
+    case 0x25:
+        func_00187C30(p + 1);
+        break;
+    case 0x26:
+        func_00187B30(p + 1, a1);
+        break;
+    case 0x27:
+        func_00187A60(p + 1);
+        break;
+    case 0x28:
+        func_001876E0(p + 1, a2);
+        break;
+    case 0x29:
+        func_00187670(p + 1);
+        break;
+    case 0x2A:
+        func_00187540(p + 1);
+        break;
+    case 0x2B:
+        func_00187490(p + 1, a1);
+        break;
+    case 0x2C:
+        func_00187330(p + 1);
+        break;
+    case 0x2D:
+        func_00187290(p + 1);
+        break;
+    case 0x2E:
+        func_001871C0(p + 1);
+        break;
+    case 0xFF:
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018AAF0);
 

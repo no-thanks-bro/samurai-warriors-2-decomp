@@ -11,6 +11,8 @@
 - **effect** func_001D1480 (0x2C0, untried) MATCH in 6 runs; func_001CAC20 (0x310) and
   func_001C99C0 (0x370, VU0) MATCH at the first compile (written from their C twins
   func_001C9DC0 / func_001C9FE0); both now `static`.
+- **SceneTitle** func_002A7270 (0x2E0, VU0, untried) MATCH in 2 runs; now `static`; SceneTitle.c
+  includes `vu0.h` now.
 
 ## Per function
 
@@ -21,6 +23,9 @@
 | effect func_001D1480 | 0x2C0 | 6 | see below |
 | effect func_001CAC20 | 0x310 | 1 | the FxNodeB step, written after func_001C9DC0 (the FxNodeA step): `r` left unset when neither 0x800000 nor 0x400000 is set (the original has no store either) |
 | effect func_001C99C0 | 0x370 | 1 | the FxNodeA spawn, written after func_001C9FE0; the view matrix as `(Mat *)h->f50[SPR(int, 0x150)].m` (FX_VM is defined further down); `FxDef` got `int f0; u32 f4;` (were pad) |
+| SceneTitle func_002A7270 | 0x2E0 | 2 | the pack and its entry table in a local struct `StPk { CpBuf *b; CpEnt *e; }` (SceneStageSel's SsPk idiom: the original stores both to the stack and never reads them), `pos` declared before `iv` (stack slots), the UV words through a NULL-testing inline taking a pointer to the two ints (`st_uvp(&p[5], &iv[0])`: the original's `addiu v0, s3, 0x28; beqz v0`; the same inline with two int values is 93.6%) |
+| sc_ctrl func_00186470 | 0x410 | 2 | first draft 93.8% (s1 / s2 swapped); `//%%perm` of the three declarations: `sz` before `n` (n = s1, sz = s2) |
+| sc_ctrl func_0018A5A0 | 0x550 | 1 | the command switch (47 cases 0 .. 0x2E, each `handler(p + 1, ...)`): chain tested from 0xFF down to 0, so the cases in source order 0 .. 0x2E and then an empty `case 0xFF: break;` last (batch 221's rule). Without the 0xFF case: a jump table (57.4%); with it first: 85.0% |
 
 ### func_001D1480 (the D-list draw of an effect header)
 
