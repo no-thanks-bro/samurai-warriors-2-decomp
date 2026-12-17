@@ -173,7 +173,7 @@ per staging file.
 Commit: `tools/commit_batch.sh staging 234 "<what>" staging/tu_00100240.c staging/tu_00100DE0.c`
 (the files you wrote; add the `staging/nonmatching/<Unit>` directories that exist).
 
-### [ ] 236 | harness-only | the six rows between tu_002081B0.c and tu_0020ABD0.c (staging)
+### [x] 236 | harness-only | the six rows between tu_002081B0.c and tu_0020ABD0.c (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
