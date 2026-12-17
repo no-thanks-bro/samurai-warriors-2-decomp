@@ -10,7 +10,8 @@
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
    func_0028CE50's, func_0028CD50's and (batch 83) func_0028CF00's int `c` follow their float
-   parameters (func_0028CF00's only C caller func_0029B0B0 needs it; the other is asm); func_0028CF00's
+   parameters; func_0028CF00's int `b` too and func_0028D020's `c` (batch 239: its callers
+   func_00291D20 / func_00295CA0 matched only then, func_0029B0B0 matches either way); func_0028CF00's
    and func_0028D090's colour arguments are `u8 *` (as cmnparts.h); func_00105AE0 takes one
    argument. The unit before this one, tu_0028CC60 (0x28CC60-0x28CD50, 2 asm functions on the
    same work block), is probably the start of this file; not merged (batch 55).
@@ -296,7 +297,7 @@ static void func_0028CE50(int i, s16 *r, s16 *q, int a, int b, f32 sx, f32 sy, i
 }
 
 //@ func_0028CF00 0x28CF00
-static void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, int b, f32 sx, f32 sy, int c) {
+static void func_0028CF00(int i, s16 *r, s16 *q, u8 *a, f32 sx, f32 sy, int b, int c) {
     CpBuf *p = PS_PACK;
     void *t = CP_IMG(p, i);
     func_001B0E20(t, t, r[0], r[1], 0, (s16)(r[2] * sx), (s16)(r[3] * sy), q[0], q[1], q[2], q[3],
@@ -314,7 +315,7 @@ static void func_0028CFC0(int i, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
 }
 
 //@ func_0028D020 0x28D020
-static void func_0028D020(int i, int j, s16 *r, int a, int b, int c, f32 sx, f32 sy) {
+static void func_0028D020(int i, int j, s16 *r, int a, int b, f32 sx, f32 sy, int c) {
     f32 v[4];
     v[0] = r[0];
     v[1] = r[1];
@@ -661,8 +662,110 @@ static void func_00291C20(int x, int y, int w, int h, int c, int a) {
         func_00105A20(p[i], a);
     }
 }
-/* func_00291D20: NON-MATCHING (99.4% (one mov.s in two calls)), best attempt in nonmatching/PartsSugo6/func_00291D20.c */
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00291D20);
+/* func_00291D20 (batch 237 / 239): a three-tab panel - lerp[4] gives the rectangle / alpha a
+   (none: return); when that lerp is not running (ps_busy, as tu_00327170's t327_busy),
+   func_0030C740's cursor bar at y 0x5B / 0x7B / 0x139 by sel; then per tab a func_00291C20 bar,
+   a tab sprite (image 0xA5, col 0x80 grey for the selected tab, else 0x40) and the on / off
+   buttons (0xA3 / 0xA4) for b (2) and c (4). Matched in batch 239 once func_0028CF00 took its
+   floats before both trailing ints (the `mov.s f13, f12` before `daddu t0`). */
+void func_0030C740(int x, int y, int w, int h, int k, int a);
+static inline int ps_busy(PsLerp *l) {
+    if (l->len == 0) {
+        return 0;
+    }
+    if (l->time == l->len) {
+        return 0;
+    }
+    return 1;
+}
+#define PS_RQ(R, Q, rx, ry, rw, rh, qx, qy, qw, qh) \
+    Q[0] = qx; Q[1] = qy; Q[2] = qw; Q[3] = qh; \
+    R[0] = rx; R[1] = ry; R[2] = rw; R[3] = rh;
+
+//@ func_00291D20 0x291D20
+static void func_00291D20(int sel, int b, int c) {
+    s16 r[4];
+    s16 q[4];
+    u8 col[4];
+    u8 a;
+    int v;
+    func_001B4EF0(&D_005C1290.s.lerp[4], r, &a, 0, 1.0f);
+    if (a == 0) {
+        return;
+    }
+    if (!ps_busy(&D_005C1290.s.lerp[4])) {
+        switch (sel) {
+        case 0:
+            func_0030C740(-0x3C, 0x5B, 0xC8, 0x20, 0, a);
+            break;
+        case 1:
+            func_0030C740(-0x3C, 0x7B, 0xC8, 0x20, 0, a);
+            break;
+        case 2:
+            func_0030C740(-0x3C, 0x139, 0xC8, 0x20, 0, a);
+            break;
+        }
+    }
+    v = sel == 0 ? 0x80 : 0x40;
+    col[0] = v;
+    col[1] = v;
+    col[2] = v;
+    col[3] = a;
+    func_00291C20(8, 0x79, 0x1F0, 8, a, 0);
+    PS_RQ(r, q, 0x12, 0x60, 0x60, 0x20, 0, 0, 0x60, 0x20)
+    func_0028CF00(0xA5, r, q, col, 1.0f, 1.0f, 0, 0);
+    PS_RQ(r, q, 0xF8, 0x56, 0x60, 0x28, 0, 0, 0x60, 0x28)
+    if (b == 0) {
+        func_0028CDE0(0xA3, r, q, a, 0, 0);
+    } else {
+        func_0028CDE0(0xA4, r, q, a, 0, 0);
+    }
+    PS_RQ(r, q, 0x168, 0x56, 0x60, 0x28, 0, 0x28, 0x60, 0x28)
+    if (b == 1) {
+        func_0028CDE0(0xA3, r, q, a, 0, 0);
+    } else {
+        func_0028CDE0(0xA4, r, q, a, 0, 0);
+    }
+    func_00291C20(8, 0x99, 0x1F0, 8, a, 0);
+    PS_RQ(r, q, 0x12, 0x80, 0x60, 0x20, 0, 0x20, 0x60, 0x20)
+    v = sel == 1 ? 0x80 : 0x40;
+    col[0] = v;
+    col[1] = v;
+    col[2] = v;
+    col[3] = a;
+    func_0028CF00(0xA5, r, q, col, 1.0f, 1.0f, 0, 0);
+    PS_RQ(r, q, 0x7C, 0x7A, 0x60, 0x28, 0, 0x50, 0x60, 0x28)
+    if (c == 0) {
+        func_0028CDE0(0xA3, r, q, a, 0, 0);
+    } else {
+        func_0028CDE0(0xA4, r, q, a, 0, 0);
+    }
+    PS_RQ(r, q, 0xD8, 0x7A, 0x60, 0x28, 0, 0x78, 0x60, 0x28)
+    if (c == 1) {
+        func_0028CDE0(0xA3, r, q, a, 0, 0);
+    } else {
+        func_0028CDE0(0xA4, r, q, a, 0, 0);
+    }
+    PS_RQ(r, q, 0x134, 0x7A, 0x60, 0x28, 0, 0xA0, 0x60, 0x28)
+    if (c == 2) {
+        func_0028CDE0(0xA3, r, q, a, 0, 0);
+    } else {
+        func_0028CDE0(0xA4, r, q, a, 0, 0);
+    }
+    PS_RQ(r, q, 0x190, 0x7A, 0x60, 0x27, 0, 0xC8, 0x60, 0x27)
+    if (c == 3) {
+        func_0028CDE0(0xA3, r, q, a, 0, 0);
+    } else {
+        func_0028CDE0(0xA4, r, q, a, 0, 0);
+    }
+    PS_RQ(r, q, 0x12, 0x13D, 0x60, 0x20, 0, 0x40, 0x60, 0x1F)
+    v = sel == 2 ? 0x80 : 0x40;
+    col[0] = v;
+    col[1] = v;
+    col[2] = v;
+    col[3] = a;
+    func_0028CF00(0xA5, r, q, col, 1.0f, 1.0f, 0, 0);
+}
 /* the picture offsets per character (.rodata, 8 bytes each): u = the texel column, dy = rows
    cut at the top (< 0: the picture starts lower) */
 typedef struct {
@@ -1176,7 +1279,120 @@ void func_00295100(int a, int b, int x, int y) {
     func_0030B500(buf, x + 0xB0, y + 0x5A, 0, 0);
 }
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002952B0);
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00295CA0);
+/* A board-game panel (func_0029C7A0): four rows of a rolling strip clipped by a scissor
+   (y + 0x10 .. y + 0x68), shifted up by f76 * 8 while it rolls; f75 is the strip's phase (mod
+   6). Then the piece colour of player k (4 = none), its two markers, and the roll timer. The
+   rect's x is updated (`r[0] +=`) before the other stores of each row (its `lh` is issued first);
+   the first scissor goes through its own pointer `a = p + 2` (the original's `addiu a2, v0,
+   0x10`), the second through p; func_0028D020's int `c` follows its floats (batch 73 rule). */
+//@ func_00295CA0 0x295CA0
+static void func_00295CA0(int x, int y, int k) {
+    PsWork *w = &D_005C1290;
+    u64 *p;
+    u64 *a;
+    s16 r[4];
+    s16 q[4];
+    int d;
+    int n;
+    p = func_001051D0();
+    a = p + 2;
+    a[0] = SCE_GS_SET_SCISSOR(x, x + 0x108, PS_SY((y + 0x10) / 2), PS_SY((y + 0x68) / 2));
+    a[1] = 0x41;
+    func_00105310(p, 0);
+    d = D_005C1290.f76 * 0x30 / 6;
+    r[0] = x + 0x1A;
+    r[1] = y - 0xC - d;
+    r[2] = 0xDC;
+    r[3] = 0x30;
+    func_0028CD90(0x2D, r, 0x80, 0, 0);
+    r[0] += 0x28;
+    r[2] = 0x88;
+    r[3] = 0x30;
+    q[0] = 0;
+    q[1] = (D_005C1290.f75 + 5) % 6 * 0x30;
+    q[2] = 0x88;
+    q[3] = 0x30;
+    func_0028CDE0(0xC, r, q, 0x80, 0, 0);
+    r[0] = x + 0x1A;
+    r[1] = y + 0x24 - d;
+    r[2] = 0xDC;
+    r[3] = 0x30;
+    func_0028CD90(0x2D, r, 0x80, 0, 0);
+    r[0] += 0x28;
+    r[2] = 0x88;
+    r[3] = 0x30;
+    q[0] = 0;
+    q[1] = D_005C1290.f75 * 0x30;
+    q[2] = 0x88;
+    q[3] = 0x30;
+    func_0028CDE0(0xC, r, q, 0x80, 0, 0);
+    r[0] = x + 0x1A;
+    r[1] = y + 0x54 - d;
+    r[2] = 0xDC;
+    r[3] = 0x30;
+    func_0028CD90(0x2D, r, 0x80, 0, 0);
+    r[0] += 0x28;
+    r[2] = 0x88;
+    r[3] = 0x30;
+    q[0] = 0;
+    q[1] = (D_005C1290.f75 + 1) % 6 * 0x30;
+    q[2] = 0x88;
+    q[3] = 0x30;
+    func_0028CDE0(0xC, r, q, 0x80, 0, 0);
+    r[0] = x + 0x1A;
+    r[1] = y + 0x84 - d;
+    r[2] = 0xDC;
+    r[3] = 0x30;
+    func_0028CD90(0x2D, r, 0x80, 0, 0);
+    r[0] += 0x3C;
+    r[2] = 0x60;
+    r[3] = 0x30;
+    q[0] = 0;
+    q[1] = (D_005C1290.f75 + 2) % 6 * 0x30;
+    q[2] = 0x60;
+    q[3] = 0x30;
+    func_0028CDE0(0xC, r, q, 0x80, 0, 0);
+    p = func_001051D0();
+    p[2] = SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1);
+    p[3] = 0x41;
+    func_00105310(p, 0);
+    if (k >= 4) {
+        n = 4;
+    } else {
+        n = SG_GAME->pl[k].f23;
+    }
+    r[0] = x;
+    r[1] = y;
+    r[2] = -1;
+    r[3] = -1;
+    func_0028D020(0x29, n + 0x29, r, 0x80, 0, 1.0f, 1.0f, 0);
+    q[0] = 0;
+    q[1] = k * 16;
+    q[2] = 0x18;
+    q[3] = 0x10;
+    r[0] = x + 0x1C;
+    r[1] = y + 0x32;
+    r[2] = 0x18;
+    r[3] = 0x14;
+    func_0028CDE0(0x28, r, q, 0x80, 0, 0);
+    r[0] = x + 0xD4;
+    r[1] = y + 0x32;
+    r[2] = 0x18;
+    r[3] = 0x14;
+    func_0028CDE0(0x28, r, q, 0x80, 0, 0);
+    if (w->f76 > 0) {
+        w->f76--;
+        if (w->f76 == 0) {
+            if (w->f77 == 0xFF) {
+                w->f76 = 6;
+            } else if (w->f77 > 0) {
+                w->f77--;
+                w->f76 = 6;
+            }
+            w->f75 = (w->f75 + 5) % 6;
+        }
+    }
+}
 //@ func_00296290 0x296290
 void func_00296290(void) {
     PsWork *w = &D_005C1290;
@@ -1739,7 +1955,7 @@ INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A830);
 /* func_0029B0B0 (batch 83): the 8-row list frame. r / q are copied from MWCC's own .sdata
    templates (0x39C178 / 0x39C180, in this unit's sdata range), the unused rect e is the
    NULL-tested byte clear of `= {0}` (batch 80), and func_0028CF00 takes its floats before the
-   trailing int (the jal delay slot then holds `a`, the batch 73 rule) */
+   trailing ints (the jal delay slot then holds `a`, the batch 73 rule) */
 typedef struct { s16 x, y, w, h; } PsBox;
 
 //@ func_0029B0B0 0x29b0b0
@@ -1760,7 +1976,7 @@ static void func_0029B0B0(int x, int y, int z, int w, int h, int alpha, int a, u
         col[1] = 0x80;
         col[2] = 0x80;
         col[3] = 0x80;
-        func_0028CF00(0xF5, &r.x, &q.x, col, 0, 1.0f, 1.0f, a);
+        func_0028CF00(0xF5, &r.x, &q.x, col, 1.0f, 1.0f, 0, a);
         r.y += 0x18;
         q.y += 0x18;
     }
