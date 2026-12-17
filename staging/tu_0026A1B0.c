@@ -1,0 +1,717 @@
+/* tu_0026A1B0: written from scratch as a staging file (batch 226). The file map's row
+   0x26A1B0-0x277F50 (23 functions); .rodata 0x38BC80-0x38BCF8 holds only the four jump tables
+   of the two giants (func_00270C00 / func_00273AA0, asm); no .data / .bss of its own in C (its
+   records lie in tu_001FEBA0's HUD block D_00583100 and stay extern). Boundary:
+   docs/notes/batch226.md, "Unit boundary".
+
+   The battle HUD's per-player panels: each player k has a state record of 0x2C bytes at
+   D_00583100 + 0x3E8 (T26ARec) and a part of 0x1740 bytes at 0xA310 of each of tu_001FEBA0's two
+   frame buffers (T26APart; the first 0x3C0 bytes are tu_002691D0's). tu_001FEBA0's
+   func_00204350 sets the sprites up at the start of a battle (func_0026AA90 / func_0026B060,
+   func_002706D0 / func_00270910, func_00276A30: one player / two players) and its func_00204790
+   draws them each frame (func_0026EBA0 / func_0026F750, func_00270C00 / func_00273AA0,
+   func_00276CA0 / func_00277330); tu_001A1EB0's func_001A36D0 reports a new KO count
+   (func_00270420), tu_001D5740's func_001D7530 / func_001D75E0 start and stop a panel
+   (func_002704E0 / func_00270570). */
+
+#include "common.h"
+#include "types.h"          /* D_004DEAB0 (GameState), D_004E2F70, func_00107040 */
+#include "macros.h"         /* SCE_GS_SET_* */
+
+/* ---- types ---- */
+
+/* GIF tag (func_00105190) and one A+D pair (tu_001FEBA0.c's T1FEHdr) */
+typedef struct {
+    u64 tag[2];         /* 0x00 */
+    u64 val;            /* 0x10 */
+    u64 reg;            /* 0x18 */
+} T26AHdr;              /* 0x20 */
+
+/* textured sprite (tu_001FEBA0.c's T1FEQuad): texture header (func_00105910), RGBAQ,
+   UV / XYZ2 twice */
+typedef struct {
+    u64 hdr[4];         /* 0x00 */
+    u64 rgbaq;          /* 0x20 */
+    u64 uv0;            /* 0x28 */
+    u64 xyz0;           /* 0x30 */
+    u64 uv1;            /* 0x38 */
+    u64 xyz1;           /* 0x40 */
+    u64 pad48;
+} T26AQuad;             /* 0x50 */
+
+/* textured strip of four vertices (func_00105B60; tu_001FEBA0.c's T1FEStrip) */
+typedef struct {
+    u64 hdr[4];         /* 0x00 */
+    u64 rgbaq;          /* 0x20 */
+    struct {
+        u64 uv;
+        u64 xyz;
+    } v[4];             /* 0x28 */
+    u64 pad68;
+} T26AStrip;            /* 0x70 */
+
+/* a player's part of a frame buffer (tu_001FEBA0's T1FEBuf + 0xA310 + k * 0x1740) */
+typedef struct {
+    u8 pad000[0x3C0];       /* 0x000 tu_002691D0's sprites */
+    T26AQuad f3C0;          /* 0x3C0 */
+    T26AStrip f410[5];      /* 0x410 */
+    T26AStrip f640[5][2];   /* 0x640 */
+    T26AQuad fAA0[5];       /* 0xAA0 */
+    T26AQuad fC30;          /* 0xC30 image 0x3F02 */
+    T26AQuad fC80[5];       /* 0xC80 image 0x3EEF */
+    T26AHdr fE10;           /* 0xE10 ALPHA */
+    T26AQuad fE30[5];       /* 0xE30 image 0x3EEF */
+    T26AHdr fFC0;           /* 0xFC0 ALPHA */
+    T26AQuad fFE0;          /* 0xFE0 image 0x3EFE */
+    T26AStrip f1030[5];     /* 0x1030 image 0x3EF1 */
+    T26AHdr f1260;          /* 0x1260 ALPHA */
+    T26AStrip f1280[5];     /* 0x1280 image 0x3EF1 */
+    T26AHdr f14B0;          /* 0x14B0 ALPHA */
+    T26AHdr f14D0;          /* 0x14D0 SCISSOR (the player's half of the screen) */
+    T26AStrip f14F0[5];     /* 0x14F0 image 0x3EED */
+    T26AHdr f1720;          /* 0x1720 SCISSOR (the whole screen) */
+} T26APart;                 /* 0x1740 */
+
+/* a frame buffer of tu_001FEBA0 (T1FEBuf, 0xDDD0) as this unit uses it */
+typedef struct {
+    u8 pad0000[0xA310];
+    T26APart part[2];       /* 0xA310 a part per player (up to 0xD190) */
+} T26ABuf;
+
+/* a player's state record (D_00583100 + 0x3E8 + k * 0x2C) */
+typedef struct {
+    int f00;            /* 0x00 (tu_002691D0) */
+    int f04;            /* 0x04 */
+    int f08;            /* 0x08 */
+    int f0C;            /* 0x0C */
+    int f10;            /* 0x10 the KO count shown */
+    int f14;            /* 0x14 */
+    int f18;            /* 0x18 the KO count shown before */
+    int f1C;            /* 0x1C */
+    int f20;            /* 0x20 the KO count when the panel started */
+    u8 f24;             /* 0x24 frames left */
+    u8 f25;             /* 0x25 frames left */
+    u8 f26;             /* 0x26 mode (1: counting) */
+    u8 f27;             /* 0x27 */
+    u8 f28;             /* 0x28 */
+    u8 f29;             /* 0x29 */
+    u8 f2A;             /* 0x2A */
+    u8 f2B;             /* 0x2B (tu_002691D0) */
+} T26ARec;              /* 0x2C */
+
+/* the HUD block at 0x583100 (tu_001FEBA0's T1FEHud) as this unit uses it */
+typedef struct {
+    u8 pad000[0x2E0];   /* 0x000 the parts objects (CpObj cp[2]) */
+    T26ABuf *buf[2];    /* 0x2E0 the two frame buffers (= D_005833E0) */
+    u8 pad2E8[0x3E8 - 0x2E8];
+    T26ARec r[2];       /* 0x3E8 a record per player */
+} T26AHud;
+
+/* a player's KO count (GameState pl[k] + 4; sc_ctrl.c reads the low half as GsPlayer.f04) */
+#define T26A_KO(k) (*(u32 *)&D_004DEAB0.pl[k].f04)
+/* screen positions (tu_001FEBA0.c's T1FE_X / T1FE_Y8 / T1FE_SY) */
+#define T26A_X(v) ((v) * 16 + 0x7000)
+#define T26A_Y8(v) ((v) * 8 + 0x7900)
+#define T26A_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define T26A_XYZ(x, y) SCE_GS_SET_XYZ(x, y, 0xFFFE)
+/* the GS ALPHA register: A, B, C, D (2 bits each), FIX at bit 32 */
+#define T26A_ALPHA(a, b, c, d, fix) ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | \
+    ((u64)(d) << 6) | ((u64)(fix) << 32))
+#define T26A_GREY SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
+
+/* ---- data ---- */
+
+extern T26AHud D_00583100;      /* .bss (tu_001FEBA0) */
+extern T26ABuf *D_005833E0[];   /* .bss = D_00583100.buf (a second symbol) */
+extern u64 D_004E3070[];        /* .bss texture pack handles (cmnparts.c CpTex) */
+
+/* ---- other units' functions ---- */
+
+void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
+void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
+void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
+
+/* ---- this unit's functions ---- */
+
+void func_0026A520(int k);
+void func_0026AA90(int k, int a);
+void func_0026B060(int k, int a);
+void func_0026B6D0(int k);
+void func_0026B840(int k);
+void func_0026D1D0(int k);
+void func_0026EBA0(int k);
+void func_0026F750(int k);
+void func_00270420(int k);
+void func_002704E0(int k);
+void func_00270570(int k);
+void func_002706D0(int k);
+void func_00270910(int k);
+void func_00270C00(int k);
+void func_00273AA0(int k);
+void func_00276A30(int k);
+void func_00276CA0(int k);
+void func_00277330(int k);
+void func_00277A00(int k, int v);
+
+/* ---- functions ---- */
+
+//@ func_0026A1B0 0x26a1b0
+static void func_0026A1B0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    int i;
+    int j;
+    int x;
+    T26AQuad *q;
+    T26AHdr *t;
+    r->f14 = 0;
+    r->f1C = 0;
+    r->f20 = 0;
+    r->f25 = 0;
+    r->f26 = 4;
+    for (i = 0; i < 2; i++) {
+        q = &D_00583100.buf[i]->part[k].fC30;
+        x = 0x1BF;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F02), 0);
+        q->rgbaq = T26A_GREY;
+        q->uv0 = SCE_GS_SET_UV(0x8, 0x748);
+        q->uv1 = SCE_GS_SET_UV(0x388, 0xA48);
+        q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(0x16C));
+        q->xyz1 = T26A_XYZ(T26A_X(x + 0x3C), T26A_Y8(0x16C + 0x3B));
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        x -= 0x9B;
+        for (j = 0; j < 5; j++) {
+            q = &D_00583100.buf[i]->part[k].fC80[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EEF), 0);
+            q->rgbaq = T26A_GREY;
+            q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+            q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+            q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(0x16C));
+            q->xyz1 = T26A_XYZ(T26A_X(x + 0x2B), T26A_Y8(0x16C + 0x3B));
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            q = &D_00583100.buf[i]->part[k].fE30[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EEF), 0);
+            q->rgbaq = T26A_GREY;
+            q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+            q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+            q->xyz0 = T26A_XYZ(T26A_X(x + 0x20), T26A_Y8(0x16C));
+            q->xyz1 = T26A_XYZ(T26A_X(x + 0x4B), T26A_Y8(0x16C + 0x3B));
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            x += 0x3B;
+            t = &D_00583100.buf[i]->part[k].fFC0;
+            func_00105190(t->tag);
+            t->val = T26A_ALPHA(0, 1, 0, 1, 0x80);
+            t->reg = 0x43;
+            t = &D_00583100.buf[i]->part[k].fE10;
+            func_00105190(t->tag);
+            t->val = T26A_ALPHA(0, 1, 0, 1, 0x80);
+            t->reg = 0x43;
+        }
+    }
+}
+
+/* func_0026A520: asm -- PARKED 99.0% (the temps of k * 0x2C), staging/nonmatching/tu_0026A1B0/func_0026A520.c */
+
+//@ func_0026A9A0 0x26a9a0
+static void func_0026A9A0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    int i;
+    int j;
+    T26AQuad *q;
+    r->f14 = 0;
+    r->f1C = 0;
+    r->f20 = 0;
+    r->f25 = 0;
+    r->f26 = 4;
+    for (i = 0; i < 2; i++) {
+        q = &D_00583100.buf[i]->part[k].fC30;
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        for (j = 0; j < 5; j++) {
+            q = &D_00583100.buf[i]->part[k].fC80[j];
+            q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+            q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            q = &D_00583100.buf[i]->part[k].fE30[j];
+            q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+            q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+}
+
+//@ func_0026AA90 0x26aa90
+void func_0026AA90(int k, int a) {
+    T26AHud *const h = &D_00583100;
+    T26ARec *r;
+    u32 n;
+    int i;
+    u64 tex;
+    int j;
+    int x;
+    T26AQuad *q;
+    T26AStrip *s;
+    r = &h->r[k];
+    n = T26A_KO(k);
+    r->f24 = 0;
+    r->f10 = n;
+    r->f18 = n;
+    r->f27 = a;
+    for (i = 0; i < 2; i++) {
+        q = &h->buf[i]->part[k].f3C0;
+        x = 0x1C7;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EF2), 0);
+        q->rgbaq = T26A_GREY;
+        q->uv0 = SCE_GS_SET_UV(0x8, 0x748);
+        q->uv1 = SCE_GS_SET_UV(0x388, 0xA48);
+        q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(0x173));
+        q->xyz1 = T26A_XYZ(T26A_X(x + 0x32), T26A_Y8(0x1A4));
+        if (r->f27 == 1) {
+            q->hdr[3] = func_00107040(D_004E3070[0], 0x3F01);
+            q->uv0 = SCE_GS_SET_UV(0x808, 0xB88);
+            q->uv1 = SCE_GS_SET_UV(0xA88, 0xE08);
+        } else if (r->f27 == 2) {
+            q->hdr[3] = func_00107040(D_004E3070[0], 0x3EFF);
+            q->uv0 = SCE_GS_SET_UV(0x308, 0xB88);
+            q->uv1 = SCE_GS_SET_UV(0x588, 0xE08);
+        }
+        x -= 0x83;
+        if (r->f27 == 1) {
+            tex = func_00107040(D_004E3070[0], 0x3EF0);
+        } else if (r->f27 == 2) {
+            tex = func_00107040(D_004E3070[0], 0x3EF0);
+        } else {
+            tex = func_00107040(D_004E3070[0], 0x3EED);
+        }
+        for (j = 0; j < 5; j++) {
+            s = &h->buf[i]->part[k].f410[j];
+            func_00105B60(s->hdr, tex, 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0x174));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x24), T26A_Y8(0x174));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0x1A5));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x24), T26A_Y8(0x1A5));
+            if (j < 4) {
+                s->v[0].xyz = 0;
+                s->v[1].xyz = 0;
+                s->v[2].xyz = 0;
+                s->v[3].xyz = 0;
+            }
+            s = &h->buf[i]->part[k].f640[j][0];
+            func_00105B60(s->hdr, tex, 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0x174));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x24), T26A_Y8(0x174));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0x1A5));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x24), T26A_Y8(0x1A5));
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &h->buf[i]->part[k].f640[j][1];
+            func_00105B60(s->hdr, tex, 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0x174));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x24), T26A_Y8(0x174));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0x1A5));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x24), T26A_Y8(0x1A5));
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            q = &h->buf[i]->part[k].fAA0[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F3B), 0);
+            q->rgbaq = T26A_GREY;
+            q->uv0 = SCE_GS_SET_UV(0x1E88, 0x388);
+            q->uv1 = SCE_GS_SET_UV(0x1FF8, 0x548);
+            q->xyz0 = T26A_XYZ(T26A_X(x - 0x24), T26A_Y8(0x150));
+            q->xyz1 = T26A_XYZ(T26A_X(x + 0x3C), T26A_Y8(0x1D2));
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            x += 0x1B;
+        }
+    }
+    func_0026A1B0(k);
+}
+
+//@ func_0026B060 0x26b060
+void func_0026B060(int k, int a) {
+    T26AHud *const h = &D_00583100;
+    T26ARec *r;
+    u32 n;
+    int i;
+    u64 tex;
+    int j;
+    int x;
+    int off;
+    int y;
+    T26AQuad *q;
+    T26AStrip *s;
+    r = &h->r[k];
+    off = 0;
+    if (D_004E2F70[0] & 2) {
+        off = (k == 0) ? 0 : 0xC0;
+    }
+    r->f24 = 0;
+    n = T26A_KO(k);
+    r->f10 = n;
+    r->f18 = n;
+    r->f27 = a;
+    for (i = 0; i < 2; i++) {
+        q = &h->buf[i]->part[k].f3C0;
+        x = 0x1E0;
+        y = off + 0x9D;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EF2), 0);
+        q->rgbaq = T26A_GREY;
+        q->uv0 = SCE_GS_SET_UV(0x8, 0x748);
+        q->uv1 = SCE_GS_SET_UV(0x388, 0xA48);
+        q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+        q->xyz1 = T26A_XYZ(T26A_X(x + 0x19), T26A_Y8(T26A_SY(y) + 0x18));
+        if (r->f27 == 1) {
+            q->hdr[3] = func_00107040(D_004E3070[0], 0x3F01);
+            q->uv0 = SCE_GS_SET_UV(0x808, 0xB88);
+            q->uv1 = SCE_GS_SET_UV(0xA88, 0xE08);
+        } else if (r->f27 == 2) {
+            q->hdr[3] = func_00107040(D_004E3070[0], 0x3EFF);
+            q->uv0 = SCE_GS_SET_UV(0x308, 0xB88);
+            q->uv1 = SCE_GS_SET_UV(0x588, 0xE08);
+        }
+        x -= 0x40;
+        if (r->f27 == 1) {
+            tex = func_00107040(D_004E3070[0], 0x3EF0);
+        } else if (r->f27 == 2) {
+            tex = func_00107040(D_004E3070[0], 0x3EF0);
+        } else {
+            tex = func_00107040(D_004E3070[0], 0x3EED);
+        }
+        for (j = 0; j < 5; j++) {
+            s = &h->buf[i]->part[k].f410[j];
+            func_00105B60(s->hdr, tex, 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0xB6));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(0xB6));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0xCE));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(0xCE));
+            if (j < 4) {
+                s->v[0].xyz = 0;
+                s->v[1].xyz = 0;
+                s->v[2].xyz = 0;
+                s->v[3].xyz = 0;
+            }
+            s = &h->buf[i]->part[k].f640[j][0];
+            func_00105B60(s->hdr, tex, 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0xB6));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(0xB6));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0xCE));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(0xCE));
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &h->buf[i]->part[k].f640[j][1];
+            func_00105B60(s->hdr, tex, 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0xB6));
+            s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(0xB6));
+            s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(0xCE));
+            s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x12), T26A_Y8(0xCE));
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            q = &h->buf[i]->part[k].fAA0[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F3B), 0);
+            q->rgbaq = T26A_GREY;
+            q->uv0 = SCE_GS_SET_UV(0x1E88, 0x388);
+            q->uv1 = SCE_GS_SET_UV(0x1FF8, 0x548);
+            q->xyz0 = T26A_XYZ(T26A_X(x - 0x12), T26A_Y8(0xA4));
+            q->xyz1 = T26A_XYZ(T26A_X(x + 0x1E), T26A_Y8(0xE4));
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            x += 0xD;
+        }
+    }
+    func_0026A520(k);
+}
+
+//@ func_0026B6D0 0x26b6d0
+void func_0026B6D0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    int i;
+    int j;
+    T26AQuad *q;
+    T26AStrip *s;
+    r->f24 = 0;
+    r->f10 = 0;
+    r->f18 = 0;
+    r->f27 = 0;
+    for (i = 0; i < 2; i++) {
+        q = &D_00583100.buf[i]->part[k].f3C0;
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        for (j = 0; j < 5; j++) {
+            s = &D_00583100.buf[i]->part[k].f410[j];
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &D_00583100.buf[i]->part[k].f640[j][0];
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &D_00583100.buf[i]->part[k].f640[j][1];
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            q = &D_00583100.buf[i]->part[k].fAA0[j];
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        }
+    }
+    func_0026A9A0(k);
+}
+
+/* func_0026B840: asm */
+
+/* func_0026D1D0: asm */
+
+/* func_0026EBA0: asm */
+
+/* func_0026F750: asm */
+
+//@ func_00270420 0x270420
+void func_00270420(int k) {
+    u32 n = T26A_KO(k);
+    T26ARec *r = &D_00583100.r[k];
+    if (r->f26 == 1) {
+            if (r->f25 > 0) {
+                r->f14 = n - r->f20;
+            } else {
+                r->f1C = r->f14;
+                r->f14 = n - r->f20;
+                r->f25 = 0x14;
+            }
+            return;
+        }
+        if (r->f24 > 0) {
+            r->f10 = n;
+        } else {
+            r->f18 = r->f10;
+            r->f10 = n;
+            r->f24 = 0xB;
+        }
+}
+
+//@ func_002704E0 0x2704e0
+void func_002704E0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    if (!(D_004E2F70[0] & 8)) {
+        func_0026A9A0(k);
+        r->f26 = 0;
+        r->f1C = 0;
+        r->f20 = T26A_KO(k);
+        r->f14 = 0;
+        r->f25 = 0x14;
+    }
+}
+
+//@ func_00270570 0x270570
+void func_00270570(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    if (!(D_004E2F70[0] & 8)) {
+        r->f26 = 2;
+        r->f14 = T26A_KO(k) - r->f20;
+        r->f1C = r->f14;
+        r->f25 = 0x1E;
+    }
+}
+
+//@ func_002705F0 0x2705f0
+static void func_002705F0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    int i;
+    int j;
+    T26AQuad *q;
+    T26AStrip *s;
+    r->f04 = 0;
+    r->f2A = 5;
+    r->f08 = 1;
+    for (i = 0; i < 2; i++) {
+        q = &D_00583100.buf[i]->part[k].fFE0;
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        for (j = 0; j < 5; j++) {
+            s = &D_00583100.buf[i]->part[k].f1030[j];
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &D_00583100.buf[i]->part[k].f1280[j];
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        }
+    }
+}
+
+//@ func_002706D0 0x2706d0
+void func_002706D0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    int i;
+    int j;
+    T26AQuad *q;
+    T26AStrip *s;
+    T26AHdr *t;
+    r->f04 = 0;
+    r->f0C = 1;
+    r->f08 = 1;
+    r->f2A = 5;
+    for (i = 0; i < 2; i++) {
+        q = &D_00583100.buf[i]->part[k].fFE0;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EFE), 0);
+        q->rgbaq = T26A_GREY;
+        q->uv0 = SCE_GS_SET_UV(0x8, 0xB88);
+        q->uv1 = SCE_GS_SET_UV(0x308, 0xE08);
+        q->xyz0 = T26A_XYZ(T26A_X(0x1D1), T26A_Y8(0xE5));
+        q->xyz1 = T26A_XYZ(T26A_X(0x1FA), T26A_Y8(0x10C));
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        for (j = 0; j < 5; j++) {
+            s = &D_00583100.buf[i]->part[k].f1030[j];
+            func_00105B60(s->hdr, func_00107040(D_004E3070[0], 0x3EF1), 0);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &D_00583100.buf[i]->part[k].f1280[j];
+            func_00105B60(s->hdr, func_00107040(D_004E3070[0], 0x3EF1), 0);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        }
+        t = &D_00583100.buf[i]->part[k].f14B0;
+        func_00105190(t->tag);
+        t->val = T26A_ALPHA(0, 1, 0, 1, 0x80);
+        t->reg = 0x43;
+        t = &D_00583100.buf[i]->part[k].f1260;
+        func_00105190(t->tag);
+        t->val = T26A_ALPHA(0, 2, 0, 1, 0);
+        t->reg = 0x43;
+    }
+}
+
+/* func_00270910: asm -- PARKED 98.4% (the temps of k * 0x2C), staging/nonmatching/tu_0026A1B0/func_00270910.c */
+
+/* func_00270C00: asm */
+
+/* func_00273AA0: asm */
+
+//@ func_00276980 0x276980
+static void func_00276980(f32 *px, f32 *py, f32 w, f32 h, f32 sx, f32 sy) {
+    if (px != NULL) {
+        *px = (512.0f - w * sx) * 0.5f;
+    }
+    if (py != NULL) {
+        if (D_004E2F70[0] & 2) {
+            *py = (192.0f - h * sy) * 0.5f;
+        } else {
+            *py = (384.0f - h * sy) * 0.5f;
+        }
+    }
+}
+
+//@ func_00276A30 0x276a30
+void func_00276A30(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    int i;
+    int j;
+    T26AStrip *s;
+    T26AHdr *t;
+    u64 v;
+    r->f28 = 0;
+    r->f29 = 0;
+    for (i = 0; i < 2; i++) {
+        t = &D_00583100.buf[i]->part[k].f14D0;
+        func_00105190(t->tag);
+        if (D_004E2F70[0] & 2) {
+                    if (k == 0) {
+                        v = SCE_GS_SET_SCISSOR(0, 0x1FF, 0, 0x6F);
+                    } else if (k == 1) {
+                        v = SCE_GS_SET_SCISSOR(0, 0x1FF, 0x70, 0xDF);
+                    } else {
+                        v = SCE_GS_SET_SCISSOR(0, 0x1FF, 0, 0xDF);
+                    }
+                    t->val = v;
+                    t->reg = 0x41;
+                } else {
+                    t->val = SCE_GS_SET_SCISSOR(0, 0x1FF, 0, 0xDF);
+                    t->reg = 0x41;
+                }
+        t = &D_00583100.buf[i]->part[k].f1720;
+        func_00105190(t->tag);
+        t->val = SCE_GS_SET_SCISSOR(0, 0x1FF, 0, 0xDF);
+        t->reg = 0x41;
+        for (j = 0; j < 5; j++) {
+            s = &D_00583100.buf[i]->part[k].f14F0[j];
+            func_00105B60(s->hdr, func_00107040(D_004E3070[0], 0x3EED), 0);
+            s->rgbaq = T26A_GREY;
+            s->v[0].uv = SCE_GS_SET_UV(0xC88, 0x8);
+            s->v[1].uv = SCE_GS_SET_UV(0xF08, 0x8);
+            s->v[2].uv = SCE_GS_SET_UV(0xC88, 0x308);
+            s->v[3].uv = SCE_GS_SET_UV(0xF08, 0x308);
+            s->v[0].xyz = T26A_XYZ(T26A_X(0), T26A_Y8(0));
+            s->v[1].xyz = T26A_XYZ(T26A_X(0x28), T26A_Y8(0));
+            s->v[2].xyz = T26A_XYZ(T26A_X(0), T26A_Y8(0x38));
+            s->v[3].xyz = T26A_XYZ(T26A_X(0x28), T26A_Y8(0x38));
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        }
+    }
+}
+
+/* func_00276CA0: asm -- PARKED 64.8% (loop shape; with #pragma opt_rotateloops off), staging/nonmatching/tu_0026A1B0/func_00276CA0.c */
+
+/* func_00277330: asm */
+
+/* func_00277A00: asm -- PARKED 48.5% (register colouring), staging/nonmatching/tu_0026A1B0/func_00277A00.c */

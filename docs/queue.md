@@ -199,7 +199,7 @@ Commit: `tools/commit_batch.sh build 231 "<what>"` (add the fix files that exist
 
 ## Harness-only lane
 
-### [ ] 226 | harness-only | the new unit tu_0026A1B0 from scratch (staging)
+### [x] 226 | harness-only | the new unit tu_0026A1B0 from scratch (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
