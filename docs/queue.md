@@ -28,6 +28,9 @@ reported; 231 after 229 (needs 232). A from-scratch report always ends
 rounds or batches for the sitting, write it here at the start (8 batches = 225–232;
 12 batches = write two more pairs from the backlog as the harness reports come in,
 `docs/playbook.md` §3).
+**This sitting (2026-12-17, a new chat): the user asked for 2 checkpoint intervals = 8
+batches (225–232), then a full wrap-up ("after that, just wrap up, I'll continue in the
+new chat later"). Launch nothing after 232; stop by yourself with the full handoff.**
 Next free batch number: **233**.
 
 ---
