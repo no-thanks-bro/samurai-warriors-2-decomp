@@ -134,7 +134,7 @@ typedef struct {
     Vec vD0; Vec vE0; Vec vF0; Vec v100; Vec v110; Vec v120; Vec v130;
 } FxAnim;
 /* the record func_001C9D30 starts an effect from (FxAnim at +0x10) */
-typedef struct FxDef { u8 pad0[0x10]; FxAnim anim; } FxDef;
+typedef struct FxDef { int f0; u32 f4; u8 pad8[8]; FxAnim anim; } FxDef;  /* f0 / f4: FxSub.f270 / f278 (func_001C99C0) */
 /* optional emitter parameters of func_001C7E30 (a2) */
 typedef struct {
     u8 pad0[0x1C]; int f1C; f32 f20; u8 pad24[4]; f32 f28; f32 f2C; Vec v30; Vec v40;
@@ -209,7 +209,7 @@ extern int D_0057EA38[];  /*  D_0057EA20 = group 4) */
 extern int D_0057EA3C[];
 extern int D_0057EA40[];
 static void func_001D1F40(Fx524F30 *p);
-void func_001CAC20(FxLists *l, FxNodeB *n);
+static void func_001CAC20(FxLists *l, FxNodeB *n);
 void func_00249E00(int side, FxLists *o);
 static void func_001C9F90(FxLists *l);
 static void func_001CAFF0(FxLists *l);
@@ -326,7 +326,7 @@ extern u8 D_00364B70[];  /* .data (func_001C6870, func_001CF860) */
 extern Vec D_00364B20;   /* .data, axis for the look-at bases of func_001CC550 / func_001CE7B0
                           * (also passed to func_001D2C50 by func_001C6870) */
 static void func_001D2C50(void *a, void *b);
-void func_001D1740(void);
+static void func_001D1740(void);
 void func_001FA1A0(void);  /* (SecretsScene.c) */
 float func_001FA700(void *p);  /* (SecretsScene.c) height under p [I] */
 void func_00217F50(void);
@@ -553,7 +553,7 @@ typedef struct {
               * f24 = rate decay factor */
 typedef struct { int type; void *p; } FxBfeEnt;
 typedef struct { int magic; u32 n; int done; u8 padC[4]; f32 f10; FxBfeEnt *tbl; } FxBfe;
-void func_001C99C0(FxHdr *h, FxDef *d, u32 i, int *al);
+static void func_001C99C0(FxHdr *h, FxDef *d, u32 i, int *al);
 static void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al);
 /* entry i not started yet (bit i of the f3C copy) and its start time in (t0, f28]; the bit is
  * tested again after the type test (the original's second `bnez` on the same and). The anim
@@ -1407,7 +1407,89 @@ static void func_001C9780(FxSub *s, FxFrc *a, u32 f) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001C99C0);
+extern const u8 D_00378060[];
+extern const u8 D_003780D0[];
+extern void *D_0057E17C[];
+static void func_001CB580(FxHdr *h, FxSub *s);
+void func_001CB770(FxSub *s);
+static void func_001C9D30(FxNodeA *n, FxDef *d);
+static Fx55F3A0 *func_001D1CE0(void);
+
+/* starts entry i (an FxDef) of h's resource as a new FxNodeA at the a-list's tail: id / flags
+ * from the alias table t (al) or the record, the texture-slot check, the frame (flag 0x10:
+ * into the view matrix) and a trail for the groups 14 / 13 (the FxNodeB twin: func_001C9FE0) */
+//@ func_001C99C0 0x1c99c0
+static void func_001C99C0(FxHdr *h, FxDef *d, u32 i, int *al) {
+    FxTbl *t = (FxTbl *)al;
+    FxNodeA *n = (FxNodeA *)func_001D1CE0();
+    if (n != NULL) {
+        FxSub *s;
+        n->prev = NULL;
+        n->next = NULL;
+        if (h->atail != NULL) {
+            h->atail->next = n;
+            n->prev = h->atail;
+        } else {
+            h->a = n;
+        }
+        h->atail = n;
+        s = &n->sub;
+        if (t != NULL && t->f14 != NULL) {
+            s->f27C = t->f14[i];
+        } else {
+            s->f27C = d->anim.f0;
+        }
+        if (h->f34 & 0x80) {
+            s->f27C = D_00378060[s->f27C];
+        }
+        {
+            u8 c = D_003780D0[s->f27C];
+            if (c != 0x11) {
+                void *p = NULL;
+                if (c >= 0xD && c <= 0x10) {
+                    p = D_0057E17C[c];
+                }
+                if (p == NULL) {
+                    s->f27C = 0;
+                }
+            }
+        }
+        if (t != NULL && t->f18 != NULL) {
+            s->f270 = t->f18[i];
+        } else {
+            s->f270 = d->f0;
+        }
+        if (t != NULL && t->f1C != NULL) {
+            s->f278 = t->f1C[i];
+        } else {
+            s->f278 = d->f4;
+        }
+        s->f274 = 0;
+        s->f2AC_0 = 0;
+        n->fC = d;
+        s->f26C = i;
+        s->f268 = t;
+        func_001C9D30(n, d);
+        func_001CB580(h, &n->sub);
+        if (h->f34 & 0x10) {
+            vu0ApplyMatrix(&s->v2B0, (Mat *)h->f50[SPR(int, 0x150)].m, &s->v2B0);
+            vu0CopyMatrix(&s->m320, (Mat *)h->f50[SPR(int, 0x150)].m);
+            vu0CopyVector(&s->m320.r[3], (void *)0x70000030);
+            vu0ApplyMatrix(&s->v2C0, &s->m320, &s->v2C0);
+            s->f2AC_1 = 1;
+        } else {
+            s->f2AC_1 = 0;
+        }
+        func_001CB770(s);
+        if (SPR(int, 0xD60) == 0xE) {
+            s->f2A4 = func_002ECC40(4, h->f50[SPR(int, 0x150)].m);
+        } else if (SPR(int, 0xD60) == 0xD) {
+            s->f2A4 = func_002ECC40(0x10, h->f50[SPR(int, 0x150)].m);
+        } else {
+            s->f2A4 = 0x30;
+        }
+    }
+}
 
 //@ func_001C9D30 0x1c9d30
 static void func_001C9D30(FxNodeA *n, FxDef *d) {
@@ -1491,12 +1573,7 @@ static void func_001C9F90(FxLists *l) {
     }
 }
 
-extern const u8 D_00378060[];
-extern const u8 D_003780D0[];
-extern void *D_0057E17C[];
 static Fx526730 *func_001D1DB0(void);
-static void func_001CB580(FxHdr *h, FxSub *s);
-void func_001CB770(FxSub *s);
 /* FxLists.f60[SPR 0x150] as a matrix (its row 3 = position) */
 #define FX_VM(l) ((Mat *)&(l)->f60[SPR(int, 0x150)])
 typedef struct { Mat m; u8 pad40[0x10]; } Fx50m;   /* FxLists.f60[] element viewed as a matrix + 0x10 */
@@ -1737,7 +1814,74 @@ static void func_001CAB10(FxSub *s, int f) {
     p->y = y;
 }
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001CAC20);
+/* steps one FxNodeB effect (func_001C7210): the swing / chain step, the force step, the
+ * fade or tether by l->f34, the anim, then the time (frame-scaled under SPR 0xD68) */
+//@ func_001CAC20 0x1cac20
+static void func_001CAC20(FxLists *l, FxNodeB *n) {
+    FxSub *s = &n->sub;
+    FxAnim *a = &((FxBfeObj *)n->f10)->anim;
+    FxFrc *fr = (FxFrc *)((u8 *)n->f10 + 0x190);
+    int fl = s->f270;
+    u32 f1 = s->f274;
+    u32 f2 = s->f278;
+    int r;
+    if (SPR(int, 0xD68) != 0) {
+        if (l->f34 & 0xC00000) {
+            if (l->f34 & 0x800000) {
+                r = func_001CA580(s, a, &s->v2C0, f2, n->f0, n->f24, 1);
+            } else if (l->f34 & 0x400000) {
+                r = func_001CA730(s, a, &s->v2C0, f2, n->f0, n->f24, 1);
+            }
+        } else {
+            if (f2) {
+                func_001C9260(s, a, f2, NULL);
+            }
+            r = 1;
+        }
+        if ((f2 & 0x1000) && r) {
+            func_001C9780(s, fr, f1);
+        }
+    } else {
+        if (l->f34 & 0xC00000) {
+            if (l->f34 & 0x800000) {
+                r = func_001CA580(s, a, &s->v2C0, f2, n->f0, n->f24, 0);
+            } else if (l->f34 & 0x400000) {
+                r = func_001CA730(s, a, &s->v2C0, f2, n->f0, n->f24, 0);
+            }
+        } else {
+            if (f2) {
+                func_001C87A0(s, a, f2, NULL);
+            }
+            r = 1;
+        }
+        if ((f2 & 0x1000) && r) {
+            func_001C8E10(s, fr, f1);
+        }
+    }
+    if (l->f34 & 0x10000000) {
+        if (l->f34 & 0x2000) {
+            func_001CA8D0(s, l->f34);
+        } else {
+            func_001CAB10(s, l->f34);
+        }
+    }
+    if (fl & 0x80) {
+        func_001C8A70(s, a, NULL, NULL, fl, n->f0);
+    } else {
+        func_001C8A70(s, a, &n->f4, &n->f8, fl, n->f0);
+    }
+    if (fl & 1) {
+        func_001C8C70(s, a);
+    }
+    if (fl & 2) {
+        func_001C8CF0(s, a);
+    }
+    if (SPR(int, 0xD68) != 0) {
+        n->f0 += n->fC * SPR(f32, 0xD6C);
+    } else {
+        n->f0 += n->fC;
+    }
+}
 
 //@ func_001CAF30 0x1caf30
 static void func_001CAF30(FxLists *l, FxNodeB *n) {
@@ -1833,7 +1977,7 @@ static void func_001CB040(FxHdr *h, FxBfeObj *o, u32 i, int *al) {
     }
 }
 
-static void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al);  /* (asm) spawns one */
+static void func_001C9FE0(FxLists *l, FxBfeObj *o, int i, u32 e, int *al);  /* spawns one */
 
 /* emitter step of a c-list record: while life f8 lasts, the rate f10 decays by o->f24 and the
  * accumulator fC gains by the o->f4 law (1 linear, 2 / 4 with the time f0); its whole part is
@@ -3767,9 +3911,173 @@ static void func_001D0E10(void) {
 
 INCLUDE_ASM("asm/nonmatchings/effect", func_001D0F10);
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D1480);
+static u32 *func_001D2700(u32 *p, void *tim, int dbp, int psm, int x, int y, int w, int h);
+static u32 *func_001D2F10(u32 *p, u32 *q);
+static u32 *func_001D2F60(u32 *p, u32 a, f32 f);
+int func_001072D0(void *t);  /* texture width (lhu) */
 
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D1740);
+/* the D list of h drawn: per record a texture upload (+ TEXFLUSH) when its id has a slot,
+ * then its packet; ok = "the next record differs" (id, bits 16-25 or bit 4 of f270) */
+/* "differ" as a u32: the || chain normalises each operand once more (`xor; sltu; sltu`);
+ * an int return folds that (s16 / u64 / long returns match too, batch 225) */
+static inline u32 fx_neu(int a, int b) { return a != b; }
+
+//@ func_001D1480 0x1d1480
+u32 *func_001D1480(u32 *p, FxHdr *h, u32 a, f32 f) {
+    FxSub *s;
+    int func_001072F0(void *);  /* a block-scope int view: the height goes to t3 as is
+                                 * (the file's u64 prototype below gives dsll32 / dsra32) */
+    for (s = h->d; s != NULL; s = s->next) {
+        FxSub *n = s->next;
+        int fl = s->f270;
+        void *t;
+        int ok;
+        if (SPR(u32, 0xD64) >= 0x17) {
+            ok = 1;
+        } else if (n != NULL) {
+            int nf = n->f270;
+            ok = fx_neu(s->f27C, n->f27C) || fx_neu(fl & 0x3FF0000, nf & 0x3FF0000);
+            ok = ok || fx_neu(fl & 0x10, nf & 0x10);
+        } else {
+            ok = 1;
+        }
+        {
+            int c = D_003780D0[s->f27C];
+            if (c != 0x11) {
+                int pg;
+                int w;
+                u64 *q;
+                t = NULL;
+                if (c >= 13 && c <= 16) {
+                    t = D_0057E1B0[c - 13];
+                }
+                pg = 0x169;
+                if (c < 0x11) {
+                    pg = D_00378290[c];
+                }
+                w = func_001072D0(t);
+                p = func_001D2700(p, t, pg << 5, 0x13, 0, 0, w, func_001072F0(t));
+                p[0] = 0x10000002;
+                p[1] = 0;
+                p[2] = 0x13000000;
+                p[3] = 0x51000002;
+                q = (u64 *)(p + 4);
+                q[0] = 0x1000000000008001;
+                q[1] = 0xE;
+                q = pk_adv(q);
+                p = (u32 *)pk_ad(q, 0, 0x3F);
+            }
+        }
+        if (!s->f2AC_0) {
+            p = func_001D3470(p, s->f27C, fl);
+            p = func_001D2F10(p, (u32 *)&s->view[SPR(int, 0x150)]);
+            if (ok) {
+                p = func_001D2F60(p, a, f);
+            }
+        } else if (ok && SPR(u32, 0xD64) != 0) {
+            p = func_001D2F60(p, a, f);
+        }
+    }
+    return p;
+}
+
+/* func_001D1740: the pool init (batch 225). The last loop's `&D_0057E7D0[(int)i]` (a u32
+   counter indexed through an int conversion, guide §6 "Loop pragmas as plain C" (B)) keeps
+   the address recomputed in every iteration, as the original does. */
+extern Fx5765A0 D_0057E7D0[2];  /* .bss (func_001D1F60 inits both) */
+/* the two DMA tag words of a pool record's header (FxHdr.f50[k].tag), as func_001D1F60 */
+#define FX_TAGS(p)                                         \
+    do {                                                   \
+        ((FxHdr *)(p))->f50[0].tag[0] = 0;                 \
+        ((FxHdr *)(p))->f50[0].tag[1] = 0;                 \
+        ((FxHdr *)(p))->f50[0].tag[2] = 0x11000000;        \
+        ((FxHdr *)(p))->f50[0].tag[3] = 0x6C040013;        \
+        ((FxHdr *)(p))->f50[1].tag[0] = 0;                 \
+        ((FxHdr *)(p))->f50[1].tag[1] = 0;                 \
+        ((FxHdr *)(p))->f50[1].tag[2] = 0x11000000;        \
+        ((FxHdr *)(p))->f50[1].tag[3] = 0x6C040013;        \
+    } while (0)
+/* one FxSub view block of a new node: DMA tag words, a GIF tag (A+D, 4 regs) and the 1.0f
+   words of its four 0x30 blocks from 0x70 */
+static inline void fx_view_init(u8 *v) {
+    *(u32 *)(v + 0x0) = 0;
+    *(u32 *)(v + 0x4) = 0;
+    *(u32 *)(v + 0x8) = 0x11000000;
+    *(u64 *)(v + 0x60) = 0x303E400000008004;
+    *(u64 *)(v + 0x68) = 0x412;
+    *(f32 *)(v + 0x9C) = 1.0f;
+    *(f32 *)(v + 0x78) = 1.0f;
+    *(int *)(v + 0x7C) = 0;
+    *(f32 *)(v + 0xCC) = 1.0f;
+    *(f32 *)(v + 0xA8) = 1.0f;
+    *(int *)(v + 0xAC) = 0;
+    *(f32 *)(v + 0xFC) = 1.0f;
+    *(f32 *)(v + 0xD8) = 1.0f;
+    *(int *)(v + 0xDC) = 0;
+    *(f32 *)(v + 0x12C) = 1.0f;
+    *(f32 *)(v + 0x108) = 1.0f;
+    *(int *)(v + 0x10C) = 0;
+}
+
+//@ func_001D1740 0x1d1740
+static void func_001D1740(void) {
+    u32 i;
+    u32 k;
+    D_0039C560 = 0x40;
+    D_0039C55C = 0;
+    D_0039C534 = 0x30;
+    D_0039C558 = 0;
+    D_0039C554 = 0x20;
+    D_0039C550 = 0;
+    D_0039C54C = 0x60;
+    D_0039C548 = 0;
+    D_0039C544 = 0xFF;
+    D_0039C540 = 0;
+    D_0039C53C = 0x80;
+    D_0039C538 = 0;
+    for (i = 0; i < 0x40; i++) {
+        Fx579BA0 *p = &D_00579BA0[i];
+        func_00118BC0(p, sizeof(Fx579BA0));
+        p->idx = i;
+        FX_TAGS(p);
+    }
+    for (i = 0; i < 0x30; i++) {
+        Fx5765A0 *p = &D_005765A0[i];
+        func_00118BC0(p, sizeof(Fx5765A0));
+        p->idx = i;
+        FX_TAGS(p);
+    }
+    for (i = 0; i < 0x20; i++) {
+        Fx5743A0 *p = &D_005743A0[i];
+        func_00118BC0(p, sizeof(Fx5743A0));
+        p->idx = i;
+        FX_TAGS(p);
+    }
+    for (i = 0; i < 0x60; i++) {
+        Fx55F3A0 *p = &D_0055F3A0[i];
+        func_00118BC0(p, sizeof(Fx55F3A0));
+        p->idx = i;
+        for (k = 0; k < 2; k++) {
+            fx_view_init(((FxNodeA *)p)->sub.view[k].b);
+        }
+    }
+    for (i = 0; i < 0xFF; i++) {
+        Fx526730 *p = &D_00526730[i];
+        func_00118BC0(p, sizeof(Fx526730));
+        p->idx = i;
+        for (k = 0; k < 2; k++) {
+            fx_view_init(((FxNodeB *)p)->sub.view[k].b);
+        }
+    }
+    for (i = 0; i < 0x80; i++) {
+        Fx524F30 *p = &D_00524F30[i];
+        func_00118BC0(p, sizeof(Fx524F30));
+        p->idx = i;
+    }
+    for (i = 0; i < 2; i++) {
+        func_001D1F60(&D_0057E7D0[(int)i], 0x30);
+    }
+}
 
 //@ func_001D1A70 0x1d1a70
 static Fx579BA0 *func_001D1A70(void) {

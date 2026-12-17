@@ -65,7 +65,7 @@ void func_0018D840(StageHdr *h);
 static void func_0018DE30(StageHdr *h, void *rec, int j);
 static void func_0018E5C0(StageHdr *h, int id);
 static void func_0018EA70(int on);
-void func_0018E700(u8 *c, int k);                      /* asm (parked, batch 219): func_0018FF00 */
+static void func_0018E700(u8 *c, int k);                      /* C since batch 225; called by func_0018FF00 */
 static void func_0018EC20(void);
 static int func_0018F010(u8 *p);
 static int func_0018F050(u8 *p);
@@ -684,7 +684,57 @@ static void func_0018E5C0(StageHdr *h, int id)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018E700);
+//@ func_0018E700 0x18e700
+static void func_0018E700(u8 *c, int k)
+{
+    StageHdr *h = D_0039C4E8;
+    u32 n = h->f10A;
+    union { u16 w; u8 b[2]; } t;
+    u8 m[2];
+    FldCell *a, *b;
+    u8 d;
+    int i;
+    a = fld_cell(h, c);
+    m[0] = c[0] + D_003772E0[k];
+    m[1] = c[1] + D_00377300[k];
+    b = fld_cell(h, m);
+    if (a == NULL || b == NULL) {
+        return;
+    }
+    if (k < 4) {
+        t.w = *(u16 *)c;
+    } else {
+        t.w = *(u16 *)m;
+        k = (k + 4) & 7;
+    }
+    switch (k) {
+    case 0:
+        d = 0;
+        break;
+    case 2:
+        d = 1;
+        break;
+    default:
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        StageHdrEnt *e = &h->f10C[i];
+        if (e->fB == 0xFF && !(e->fA & 0x40) && (e->fA & 1) == d && e->f8 == t.b[0] && e->f9 == t.b[1]) {
+            int r = func_0018F0F0((u8 *)e);
+            if (D_0039C4E8->f10C[(u32)i].fA & 0x20) {
+                if ((D_0058DBA0[0x278 + (i >> 3)] & (u8)(1 << (i % 8))) ? !(r != 0) : r) {
+                    func_0018EA70(r);
+                }
+            } else if (r) {
+                D_0058DBA0[0x278 + (i >> 3)] |= (u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] |= (u8)(1 << (i % 8));
+            } else {
+                D_0058DBA0[0x278 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+                D_0058DBA0[0x508 + (i >> 3)] &= (u8)~(u8)(1 << (i % 8));
+            }
+        }
+    }
+}
 
 //@ func_0018EA70 0x18ea70
 static void func_0018EA70(int on)

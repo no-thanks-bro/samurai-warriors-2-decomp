@@ -37,7 +37,7 @@ Next free batch number: **233**.
 
 ## Real-build lane
 
-### [ ] 225 | real build | the open units' leftovers: leads with a written idea, the untried functions under 0x900 (needs no staging file)
+### [x] 225 | real build | the open units' leftovers: leads with a written idea, the untried functions under 0x900 (needs no staging file)
 
 The harness lane writes `staging/tu_0026A1B0.c` (226), `staging/tu_00289490.c` /
 `staging/tu_00289F90.c` (228), later `staging/tu_00277F50.c` /
