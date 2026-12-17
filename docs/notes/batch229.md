@@ -83,3 +83,27 @@
 - `.bss` 0x5BE0E0-0x5BE120 (tu_00260250, low): batch 230 confirms only that tu_00352680's
   func_00352740 reads D_005BE0E0 / D_005BE100 as another unit's objects (its own `.bss` is
   0x614230) - the row's evidence text says that already; left as it is.
+
+## Part 3: the giants
+
+### tu_00278E50 func_0027A620 (0xF30, state 4's step) - MATCH in 3 runs
+
+- Twin search first: StateShop.c's func_002DD770 (state 5's step) has the same head (the four
+  pad reads, the ready / D_004E5723 tests) and the same character-choice phases (its cases 0-3
+  are this function's 0-4 with other phase numbers). The draft = m2c's control flow written in
+  StateShop's forms (`GS->chara[i + 1].pad0[2]`, `u8 s = ...` around the cursor moves, the
+  mode-block inlines, the sound macro) -> **89.9% at the first run**.
+- Run 2 (48 versions): the mode word read back through the member `D_004DEAB0.f4310` after
+  `stg_cur()` (types.h's note: a second symbol, so MWCC loads it again - the original's reload)
+  and case 11's ready test with the byte read twice (StateShop.c's sh_ready form; types.h's
+  ready_4E5BCE() adds an `andi`) -> 96.5%.
+- Run 3 (18 versions): **`if (D_005C1CDA[0] == 1 || *(u8 *)D_005C1CDA == 2)`** - one spelling for
+  both sides is fused into the range test `addiu -1; sltiu 2`; two spellings of the same byte
+  keep the original's `beq 1; bne 2` with one load (a switch gave `beq 2; beq 1; b`); and
+  `D_004E2F70[0] = (D_004E2F70[0] | 2) & ~1;` written **before** the stores of D_005C1CDA /
+  D_005C1CDB (its `lw` comes first; a local read first did not move it) -> **MATCH**, `--data`
+  OK (its jump table 0x38C2A0 now from C; the unit's range 0x38C260-0x38C320 already covered it).
+- Prototypes: SceneStageSel.h got the nine SceneStageSel functions it calls (func_002B4FB0 ..
+  func_002B6C90, the definitions' types), SceneCharaSel.h `func_002AD950(int k)`.
+  `tools/harness_all.py` clean; the parked files of SceneStageSel / SceneCharaSel / StateShop
+  unchanged.

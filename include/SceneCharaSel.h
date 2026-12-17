@@ -17,6 +17,7 @@ void func_002AF680(void);
 void func_002AD520(void);
 void func_002AD730(void);
 void func_002AD940(int k);
+void func_002AD950(int k);          /* the second player's choice (tu_00278E50.c, batch 229) */
 void func_002ADEE0(int k);
 u8 func_002AF320(void);
 void func_002AF4B0(void);
