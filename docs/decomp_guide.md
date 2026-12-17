@@ -6603,6 +6603,31 @@ docs/notes/batch238.md)**
   `return 1` (`ps_busy`, tu_00327170's t327_busy) (0x291D20, parked at 99.4%: only the place of
   `mov.s f13, f12` in two func_0028CF00 calls is left).
 
+**The officers' fight routines of kinds 12-17, 0x2B6E30-0x2B9890 (batch 240, harness; copied in
+batch 239, docs/notes/batch240.md)**
+- *A branchy 0 / 1 side index* (`beqz; b; daddu rX, zero` / `li rX, 1`): an enum-typed local
+  set in an if / else (`T k; if (e->fB8 & 0x20) k = T_FALSE; else k = T_TRUE;`), five times
+  here; no `opt_rebuildconditionals` pragma needed (an `int` gives `sltu / xori`).
+- *A stored compare* (`slt v1, a, b; beqz v1`, not `slt at`): assign the test to an enum local
+  first (`low = a < MIN(...); if (low)`); where the original takes the address again for a
+  second test (`addiu a1, s0, 0x80` twice), write `l = &o->f80;` again (0x2B79A0).
+- *`if (u32_array[i])` in a loop with an early return* gives `sltu; xori; bnez`; `!= 0` written
+  out gives the original's `beqz` (0x2B79A0).
+- *A half chance in its own registers* (`lbu a3; srl v1, a3, 1`): `u32 n = p[9]; chance(n >> 1)`;
+  `(u32)p[9] >> 1` as the argument keeps one register.
+- *The LCG roll before the chance's n* (`mult` before the float formula): write the compare
+  without the chance inline, `if (!(rand() % 100 < (int)(f * n)))` (0x2B8110).
+- *An else-target chosen by the last test* (the tests branch to the first call, the last one
+  `bnez` to the second): `if (!a || !b || !c || !d) X; else Y;` (0x2B7E10).
+- *Which of two loaded pointers gets v0 / v1* before a VU0 helper: pointer locals in
+  declaration order (`Chara *c = e->f14; Chara *t = e->f08->f14;`, 0x2B82D0).
+- *Choose the entry, then load its member* when the original loads `lw 0x14` in both branches
+  and does not fold the entry address with 0x14 (`if (has) o = e->f08; else o = E(s);` then
+  `&o->f14->f40`, 0x2B8450).
+- *A position copy as `vu0CopyVector`* where a struct copy loses the frame slot and the
+  `addiu; lq; sq` form (0x2B7310); `n = (n > 50) ? 50 : n;` (the game's MIN) where an if gives
+  one branch less (0x2B8AF0).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

@@ -156,7 +156,7 @@ Notes → `docs/notes/batch237.md`.
 Commit: `tools/commit_batch.sh build 237 "<what>" staging/<each promoted file>.c` — commit
 after each promotion.
 
-### [ ] 239 | real build | promote the units of batch 240, then large functions
+### [x] 239 | real build | promote the units of batch 240, then large functions
 
 Needs: 237 and 240 ticked. The last batch of a sitting of 8.
 

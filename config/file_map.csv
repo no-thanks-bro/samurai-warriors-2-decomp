@@ -264,18 +264,12 @@ start,end,section,compiler,name,confidence,evidence
 0x002A93A0,0x002AF810,.text,mwcc,SceneCharaSel.c,medium,start: adjacent bonded units with different __FILE__ names [data interleaves: rodata]; end: medium; 25 funcs; __FILE__ SceneCharaSel.c
 0x002AF810,0x002B03C0,.text,mwcc,tu_002AF810,medium,start: gap between two bonded units [data interleaves: rodata]; end: medium; 7 funcs
 0x002B03C0,0x002B6E30,.text,mwcc,SceneStageSel.c,medium,start: gap between two bonded units [data interleaves: rodata]; end: medium; 38 funcs; __FILE__ SceneStageSel.c
-0x002B6E30,0x002B7310,.text,mwcc,tu_002B6E30,low,start: gap between two bonded units; end: low; 6 funcs
-0x002B7310,0x002B75C0,.text,mwcc,tu_002B7310,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x002B6E30,0x002B75C0,.text,mwcc,tu_002B6E30,low,rows tu_002B6E30 + tu_002B7310 joined (batch 240 / 239: one character kind's fight routines; cross-row calls or the kind's target search); 7 funcs
 0x002B75C0,0x002B79A0,.text,mwcc,tu_002B75C0,low,start: next to functions with no bonding evidence; end: medium; 4 funcs
-0x002B79A0,0x002B7E10,.text,mwcc,tu_002B79A0,low,start: gap between two bonded units; end: low; 3 funcs
-0x002B7E10,0x002B8110,.text,mwcc,tu_002B7E10,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x002B8110,0x002B85C0,.text,mwcc,tu_002B8110,low,start: next to functions with no bonding evidence; end: medium; 4 funcs
-0x002B85C0,0x002B8870,.text,mwcc,tu_002B85C0,low,start: gap between two bonded units; end: low; 5 funcs
-0x002B8870,0x002B8AF0,.text,mwcc,tu_002B8870,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x002B8AF0,0x002B8F50,.text,mwcc,tu_002B8AF0,low,start: next to functions with no bonding evidence; end: low; 6 funcs
-0x002B8F50,0x002B9230,.text,mwcc,tu_002B8F50,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x002B9230,0x002B9520,.text,mwcc,tu_002B9230,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x002B9520,0x002B9890,.text,mwcc,tu_002B9520,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x002B79A0,0x002B8110,.text,mwcc,tu_002B79A0,low,rows tu_002B79A0 + tu_002B7E10 joined (batch 240 / 239: one character kind's fight routines; cross-row calls or the kind's target search); 4 funcs
+0x002B8110,0x002B8AF0,.text,mwcc,tu_002B8110,low,rows tu_002B8110 + tu_002B85C0 + tu_002B8870 joined (batch 240 / 239: one character kind's fight routines; cross-row calls or the kind's target search); 10 funcs
+0x002B8AF0,0x002B9230,.text,mwcc,tu_002B8AF0,low,rows tu_002B8AF0 + tu_002B8F50 joined (batch 240 / 239: one character kind's fight routines; cross-row calls or the kind's target search); 7 funcs
+0x002B9230,0x002B9890,.text,mwcc,tu_002B9230,low,rows tu_002B9230 + tu_002B9520 joined (batch 240 / 239: one character kind's fight routines; cross-row calls or the kind's target search); 4 funcs
 0x002B9890,0x002BBF00,.text,mwcc,ObjAction.c,low,start: next to functions with no bonding evidence; end: medium; 46 funcs; __FILE__ ObjAction.c
 0x002BBF00,0x002C2160,.text,mwcc,tu_002BBF00,medium,"start: gap between two bonded units [data interleaves: bss,rodata]; end: medium; 24 funcs"
 0x002C2160,0x002CDB80,.text,mwcc,tu_002C2160,medium,start: gap between two bonded units [data interleaves: rodata]; end: medium; 59 funcs
