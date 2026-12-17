@@ -19,6 +19,7 @@
 #include "sc_ubase.h"       /* D_004C7850, func_0019A520 */
 #include "tu_00250FD0.h"    /* func_002513E0 */
 #include "macros.h"         /* MIN, MAX (func_0019DA50) */
+#include "tu_001A1EB0.h"     /* func_001A5660 .. 0x1A5C80 */
 
 /* ---- types ---- */
 
@@ -123,15 +124,7 @@ extern u8 D_0037A347[];         /* .rodata: = D_00378680 + 0x1CC7, the money bon
 /* ---- other units' functions ---- */
 
 int func_0019CDF0(int a);       /* tu_0019CBE0 */
-/* tu_001A1EB0: a character's stat k with its items' bonuses (ScenePreBattle.c declares them void) */
-int func_001A5660(int ch);
-int func_001A5740(int ch);
-int func_001A5820(int ch);
-int func_001A5900(int ch);
-int func_001A59E0(int ch);
-int func_001A5AC0(int ch);
-int func_001A5BA0(int ch);
-int func_001A5C80(int ch);
+/* func_001A5660 .. 0x1A5C80 (a character's stat k with its items' bonuses): tu_001A1EB0.h (batch 241) */
 
 /* ---- helpers ---- */
 

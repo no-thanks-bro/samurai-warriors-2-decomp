@@ -334,6 +334,7 @@ Shared declarations go to `include/`:
 | `include/tu_003524F0.h` | (batch 229, new; tu_003524F0.c, Field.c, ItemModel.c, ObjAction.c, SceneTitle.c, Stage.c, sc_ctrl.c, tu_001BF8E0.c, tu_0024EDC0.c, saveload.c, StateConfig.c, StatePostBattle.c include it) the save block's functions with the definitions' types: `void func_00352580(void)`, **`u8 *func_003525B0(int k)`** (the start of sub-block k; Stage.c had `int` - same code), `void func_003525E0(void)` / `func_00352620(void)` (lay out), `void func_00352660(void)` (moved from types.h). Every user dropped its local copy; every unit and parked score unchanged. The block's layout `T3524Save` stays in the unit; SceneTitle.c / StateConfig.c (`int []`) and saveload.c (`u8 []`) keep their own views of `D_005F4200` |
 | `include/tu_00100DE0.h`, `include/tu_00100840.h` | (batch 235, new) the engine's front with the definitions' types. **tu_00100DE0.h** (display / vsync / DMA; tu_00100DE0.c includes it, and **types.h includes it at the top**, so every unit that includes types.h sees it): `func_00100EA0` / `00100F60(int *x, int *y)`, `int func_00100F80` / `00100F90` (screen width / height), `f32 func_00100FA0`, `u32 func_00100FB0` (z buffer base), `func_001013D0` / `00101440(int mode)`, `func_001014A0(int on)`, `u8 *func_001014B0(int k)`, **`int func_00102090(void)` = the vsync counter** (types.h called it a random number), `func_001020A0` / `20B0` / `2350` / `23B0(void)`, `func_00102310(int id)`, **`int func_00102330(int ticks, void *cb, int *flag)`** (Field.c / tu_0020ABD0.c had a typed callback; they pass the function now unchanged - same code), `func_00102380(void (*)(void))`, `func_00102390` / `23A0(void (*cb)(u32), u32 n)`; the four types.h lines and 26 local copies in 18 units dropped. **tu_00100840.h** (CD read queue; tu_00100840.c, file.c, tu_00343F40.c include it): `sceCdlFILE` (moved from file.c / the unit), `func_00100840`, `int func_00100A00(int wait)`, **`int func_00100A70`** (tu_00343F40.c had `void`), **`void *func_00100A90` / `0B60` / `0C30` / `0CD0(.., void *buf)`** (file.c had `void`; they return buf or 0), `func_00100D70`. Every unit and parked score unchanged |
 | `include/tu_0019D020.h` | (batch 237, new; **types.h includes it at the top**, so tu_0019D020.c's definitions are checked against it) the unit-name / title / stat-bonus functions with the definitions' types: `char *func_0019D020(char *out, int a, int b)` (sc_ctrl.c / tu_00245B90.c had `void (u8 *, ..)`: they cast `(char *)name` at the calls), `char *func_0019D0B0(char *buf, int n)` (PartsSugo6.c had `void (void *, ..)`, SceneTitle.c / tu_00329680.c `void *buf`), `func_0019D120`, **`u16 func_0019D1E0` / `func_0019D220(int i)`** (SceneTitle.c had `u8 i`), `char *func_0019D260(u8 *buf, int id)`, `u16 func_0019D310` / `D340(int i)`, `char *func_0019D370(int ch)`, `char *func_0019D410` / `D4B0(char *buf, int i)` (SceneTitle.c had `(void *, u8)`), `u8 func_0019D550(int, int)`, `s16 func_0019D650(int, int)`, **`int func_0019D730(int pl, int amt)`** (parked; returns the new total - sc_ctrl.c / ItemModel.c had `void`), `void func_0019DA50(int, int)` (asm); the five types.h lines and 17 local copies in 11 units dropped, `(char *)` casts at 15 calls - every unit and parked score unchanged |
+| `include/tu_001A1EB0.h` | (batch 241, new; tu_001A1EB0.c, ScenePreBattle.c, tu_0019D020.c and tu_0027C110.c include it) the eight stat functions `int func_001A5660 .. func_001A5C80(int ch)` with the definitions' `int` type (ScenePreBattle.c had `void` copies of the first four, tu_0019D020.c local `int` copies of all eight - both dropped) and `int func_001A60E0(int c)` (unlock character c; 0 = it was unlocked already); tu_0030BFF0.c still has its own `int func_001A5660(int ch)` line (same type) - every unit and parked score unchanged |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6650,6 +6651,28 @@ batch 239, docs/notes/batch240.md)**
   (D_005C1290.s.lerp[3].len == 0) busy = 0; else if (s->lerp[3].time == s->lerp[3].len) ...`.
 - *A `default: return 0;` before a final `return 0`* adds a return block of its own; leave the
   default out (90.6% -> 98.0%). `x > 1` gave `slti at` where `x >= 2` / `2 <= x` gave `slti v0`.
+
+**The board game's end, neighbours and events, tu_0027C110 (batch 241, docs/notes/batch241.md)**
+- *Two selections of the same table entry with different squares* (`D + e * 14` CSE-d across
+  both into s0, a frame the original does not have): two inlines, one taking an `int` square,
+  the other a `u32` one (`t27_cell` / `t27_cellu`) - MWCC does not merge the two address
+  expressions (0x288190: 14.2% -> 94.4%).
+- *A counter cleared after a test* (`n = 0` not in the branch's delay slot): write `n = 0;` after
+  the `if`, not at the declaration (0x288190).
+- *Two stores of one array value* (`out[a] = list[k]; out[b] = list[k];` reloads list[k] after
+  the first store): a block local `{ int e_ = list[k]; out[a] = e_; c++; out[b] = e_; }`; one
+  function-scope `e` for every loop renumbers the loop registers (47.6%) (0x288190).
+- *A bitfield test in a search loop with `break`* gives `sltu / xori / bnez`; `.b1 != 0` written
+  out gives the original's `beqz` (0x286110; batch 240 found the same for a u32 array).
+- *Register order of a pad loop* (`trig |= pad(k)` over 5 pads): its own counter `k` declared
+  before `trig`, `trig` declared last, gives the original's numbering (0x286110: 98.5% -> MATCH).
+- *Flag bits set with a player index between them* (`lbu` of the flag byte before the index
+  store, the second bit in the call's delay slot): first bit, then the index, then the second
+  bit (`D_005C1287[0].b4 = 1; D_005C1289[0] = j; D_005C1287[0].b1 = 1;`) - other orders 90-95%;
+  the labels D_005C1287 / D_005C1289 inside the turn block D_005C127A as their own externs, like
+  D_005C1281 / D_005C1282 (0x283830).
+- *Two callee-saved registers for a short-lived value*: one `s` for three cases cannot share s1
+  with `j` when one case keeps j live across a call; a block with its own `int t` can (0x283830).
 
 ## 7. VU0 functions: `include/vu0.h`
 

@@ -40,6 +40,7 @@
 #include "ScenePreBattle.h"
 #include "tu_00204B00.h"   /* func_00205BD0 / 0x205D80 / 0x205DC0 (batch 167) */
 #include "tu_0030BFF0.h"   /* func_0030C160 / 0x30C190, func_0031B090 (batch 219) */
+#include "tu_001A1EB0.h"   /* func_001A5660 .. 0x1A5900 (batch 241) */
 
 /* ---- types ---- */
 
@@ -387,10 +388,7 @@ static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in th
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_0019D260: types.h (batch 71) */
 /* func_0030B420, func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
-void func_001A5660(int ch);
-void func_001A5740(int ch);
-void func_001A5820(int ch);
-void func_001A5900(int ch);
+/* func_001A5660 / 0x1A5740 / 0x1A5820 / 0x1A5900: tu_001A1EB0.h (batch 241) */
 /* func_003238C0: types.h (batch 71) */
 /* func_0019D340 / 0x19D310: types.h (batch 171) */
 void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_00315070 (asm) */

@@ -3,6 +3,8 @@
    staging/tu_0027C110.c (batch 140, docs/notes/batch140.md) and merged here in batch 139
    (with func_00287BF0, C since an early batch, on the flag struct T27Turn); eight event steps
    followed in batch 139 (80 of 97 C; func_00285670 parked in nonmatching/tu_0027C110/).
+   Batch 241: func_00286110 (the end of the game) C (83 of 97); func_00288190 (99.6%) and
+   func_00283830 (99.3%) parked.
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -19,11 +21,12 @@
      .bss    0x5C127A            the turn block (PartsSugo6.c's SgTurn, ModelSugo6.c's u8[]
                                  labels), here T27Turn with the flag bits at 0x5C1284..0x5C1287
      .data   0x36CA30..0x36CB10  the getter / setter tables (function addresses of this unit)
-     .rodata 0x38C3A0 / 0x38C3F0 jtbls of func_00285EF0 / func_00286D40 (from C; 0x38C3D0 of
-                                 the asm func_00286110 is in its INCLUDE_ASM file)
+     .rodata 0x38C3A0 / 0x38C3D0 / 0x38C3F0 jtbls of func_00285EF0 / func_00286110 /
+                                 func_00286D40 (all from C since batch 241)
      .rodata 0x38C430 / 0x38C980 the message index tables (u16 pairs) */
 
 #include "common.h"
+#include "macros.h"         /* SPR */
 #include "types.h"          /* D_0039C894, D_004E5BCE + ready_4E5BCE, D_0043FA00 + padn_trig, func_001BF220, func_001BF590 */
 #include "sugoroku.h"       /* D_005BE140, SgBits */
 #include "saveload.h"       /* func_00323100 */
@@ -32,6 +35,7 @@
 #include "ModelSugo6.h"     /* func_002E8CA0 */
 #include "PartsSugo6.h"     /* func_0029C000, func_0029BC70, func_0029BCF0 */
 #include "linkdata.h"       /* func_00102930 */
+#include "tu_001A1EB0.h"    /* func_001A60E0 */
 
 /* ---- types ---- */
 
@@ -42,7 +46,7 @@ typedef struct {
     u8 ord[4];          /* 0x00 D_005C127A: player of turn slot k */
     u8 turn;            /* 0x04 D_005C127E: current turn slot */
     u8 size;            /* 0x05 D_005C127F: 1 = big board */
-    u8 pad06;
+    u8 f06;             /* 0x06 D_005C1280: the game length (0 .. 3; func_00286110's prize divisor) */
     u8 f07;             /* 0x07 D_005C1281: message step of the special event (func_00284BE0) */
     u8 f08;             /* 0x08 D_005C1282: its kind, 8 = none */
     u8 f09;             /* 0x09 D_005C1283 (func_002879C0) */
@@ -57,6 +61,8 @@ typedef struct {
 extern T27Turn D_005C127A;
 extern u8 D_005C1281[];             /* = D_005C127A.f07 as its own label (func_00284BE0) */
 extern u8 D_005C1282[];             /* = D_005C127A.f08 */
+extern SgBits D_005C1287[];         /* = the flag byte 0x0D (b1..b6 = fd1..fd6; func_00283830) */
+extern u8 D_005C1289[];             /* = D_005C127A.f0F (func_00283830) */
 #define T27_CUR (D_005C127A.ord[D_005C127A.turn])
 
 /* a player record of the board-game block seen from 0x2E48 (sugoroku.h's SgPl starts at
@@ -156,6 +162,22 @@ extern SgBits D_005C1816[];         /* .bss, the work block + 0x586 */
 extern u8 D_005C1819[];             /* .bss PartsSugo6.c's PsWork.f589 */
 extern u8 *D_00396498[];            /* .rodata message pointer (= D_00396420[30]) */
 extern char *D_003964B0[];          /* .rodata message pointer (= D_00396420[36]; func_0027F780) */
+extern char *D_0039649C[];          /* .rodata message pointers (= D_00396420[31] .. [33]; func_00286110) */
+extern char *D_003964A0[];
+extern char *D_00396554[];          /* .rodata message pointers of func_00283830 */
+extern char *D_00396568[];
+extern char *D_00396574[];
+extern char *D_00396578[];
+extern char *D_0039657C[];
+extern char *D_00396594[];
+extern char *D_00396598[];
+extern char *D_0039659C[];
+extern char *D_003965C0[];
+extern char *D_003965C4[];
+extern char *D_003965C8[];
+extern u8 *D_003964A4[];
+extern u8 D_004E0BF4[];             /* GameState flags[0] (StateShop.c, saveload.c) */
+extern u8 D_004E5724[];             /* .bss, next to D_004E5723 (SceneStageSel.c's flag byte) */
 
 /* ---- functions ---- */
 
@@ -173,7 +195,7 @@ static int func_00284BE0(void);
 int func_00284FB0(void);
 int func_00285670(void);
 static int func_00285940(void);
-int func_00286110(void);
+static int func_00286110(void);
 static int func_00287990(int k);
 void func_002879C0(int k, int on, int x);
 static char *func_00287A10(int k, int j);
@@ -197,6 +219,10 @@ int func_00332030(int sq, int j);           /* tu_00329680, asm */
 int func_0033EB00(void);                    /* tu_0033BE60, asm */
 void func_0029C020(void);                   /* PartsSugo6.c, asm */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
+void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
+int func_0028A960(int j);                   /* tu_00289F90: the special events' chance tests */
+int func_0028AAB0(int j);
+int func_0028AC00(int j);
 void func_0027C110(int a0);
 void func_0019F230(int c, int n, int x);    /* asm */
 int func_0033CF50(int j, int sq);           /* tu_0033BE60, asm */
@@ -248,7 +274,9 @@ typedef struct {
     s16 z;              /* 0x2 */
     u8 pad4[2];
     u8 kind;            /* 0x6 */
-    u8 pad7[7];
+    u8 link[3];         /* 0x7 the next squares (0xFF = none; func_00288190) */
+    u8 fA;              /* 0xA one more link (0xFF = none) */
+    u8 padB[3];
 } T27Cell;
 
 static inline T27Cell *t27_cell(int sq) {
@@ -261,6 +289,19 @@ static inline T27Cell *t27_cell(int sq) {
 /* the game's MIN / MAX (guide §6: MIN is `a > b ? b : a`) */
 #define T27_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define T27_MAX(a, b) ((a) > (b) ? (a) : (b))
+#define T27_CLAMP(v) T27_MAX(T27_MIN((v), 99999), -99999)
+
+/* scratchpad LCG (0x7000015C) and a roll below n (tu_00289490.c's t289_rand / t289_roll) */
+static inline u32 t27_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+static inline u32 t27_roll(u32 n) {
+    if (n != 0) {
+        return t27_rand() % n;
+    }
+    return 0;
+}
 
 /* the home squares in D_0038C9F0 (another unit's square tables): 3 bytes per player kind at
    0x77E, the square on the big board and on the small one. Through this cast view the 0x77E
@@ -610,6 +651,7 @@ static int func_00283810(int sq, int j, int a2) {
     return func_00281FD0(sq, j, a2);
 }
 
+/* func_00283830: NON-MATCHING (batch 241: 99.3%, step 3's flag store scheduled after the money load), best attempt in nonmatching/tu_0027C110/func_00283830.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00283830);
 
 //@ func_002845C0 0x2845c0
@@ -934,7 +976,171 @@ static int func_00286000(void) {
     return 8;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00286110);
+/* the end of the game (state D_005BE12C): 0 the first human player in rank order gets
+   message 9 + place; 1 after the timer, button 0x40: unless flag 0x40 of D_004E0BF4, a single
+   human player who won unlocks character 6 (message D_003964A4); 3 the prize: the human
+   players' money by place (100 / 75 / 50 / 25 %) divided by the game length, at least 1, added
+   to the money (at most 9999999); 5 the next message; 6 / 7 the save. Batch 241 (4 runs):
+   `!= 0` on the b1 test of the rank loop (a plain test gives `sltu / xori / bnez`), the pad
+   loop with its own counter k declared before trig (trig takes the lower register) */
+//@ func_00286110 0x286110
+static int func_00286110(void) {
+    int rank[4];
+    u8 buf[0x200];
+    int i;
+    int s;
+    int k;
+    int trig;
+    int j;
+    int ok;
+    switch (D_005BE12C[0]) {
+    case 0:
+        D_005BE128[0] -= (u8)T27_MIN(1, D_005BE128[0]);
+        if (func_00102930(0)) {
+            func_00289970(4, rank);
+            for (i = 0; i < 4; i++) {
+                if (T27_GAME->pl[rank[i]].f2C.b1 != 0) {
+                    func_00287AA0(i + 9, rank[i]);
+                    D_005BE12C[0]++;
+                    break;
+                }
+            }
+        }
+        break;
+    case 1:
+        D_005BE128[0] -= (u8)T27_MIN(1, D_005BE128[0]);
+        if (D_005BE128[0] == 0) {
+            trig = 0;
+            for (k = 0; k < 5; k++) {
+                trig |= t27_padtrig(k);
+            }            if (trig & 0x40) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                func_00103810(0);
+                func_0028C210();
+                if (D_004E0BF4[0] & 0x40) {
+                    D_005BE12C[0] = 3;
+                    break;
+                }
+                j = 4;
+                ok = 1;
+                for (i = 0; i < 4; i++) {
+                    if (T27_GAME->pl[i].f2C.b1) {
+                        if (j != 4) {
+                            ok = 0;
+                            break;
+                        }
+                        j = i;
+                    }
+                }
+                if (!ok || j == 4) {
+                    D_005BE12C[0] = 3;
+                    break;
+                }
+                if (func_00289970(j, rank)) {
+                    D_005BE12C[0] = 3;
+                    break;
+                }
+                func_001A60E0(6);
+                func_001B5390(0, D_003964A4[0], 1);
+                func_001B6640(0);
+                D_005BE12C[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (D_004E5724[0] == 1 || D_004E5724[0] == 2) {
+            D_005BE12C[0]++;
+        }
+        break;
+    case 3:
+        if (D_004E5723[0] == 0) {
+            s = 0;
+            func_00289970(4, rank);
+            if (T27_GAME->pl[rank[0]].f2C.b1) {
+                s += T27_MAX(0, (int)T27_GAME->pl[rank[0]].f00);
+            }
+            if (T27_GAME->pl[rank[1]].f2C.b1) {
+                s += T27_MAX(0, (int)T27_GAME->pl[rank[1]].f00) * 75 / 100;
+            }
+            if (T27_GAME->pl[rank[2]].f2C.b1) {
+                s += T27_MAX(0, (int)T27_GAME->pl[rank[2]].f00) * 50 / 100;
+            }
+            if (T27_GAME->pl[rank[3]].f2C.b1) {
+                s += T27_MAX(0, (int)T27_GAME->pl[rank[3]].f00) * 25 / 100;
+            }
+            switch (D_005C127A.f06) {
+            case 0:
+                s /= 8;
+                break;
+            case 1:
+                s /= 12;
+                break;
+            case 2:
+                s /= 16;
+                break;
+            case 3:
+                s /= 20;
+                break;
+            }
+            if (s <= 0) {
+                s = 1;
+            }
+            {
+                u64 m = D_004E0BF8[0] + (u64)(u32)s;
+                if (m > 9999999) {
+                    m = 9999999;
+                }
+                D_004E0BF8[0] = m;
+            }
+            func_00120820(buf, D_0039649C[0], s);
+            func_001B5390(0, buf, 1);
+            func_001B6640(0);
+            D_005BE12C[0]++;
+        }
+        break;
+    case 4:
+        if (D_004E5724[0] == 1 || D_004E5724[0] == 2) {
+            D_005BE12C[0]++;
+        }
+        break;
+    case 5:
+        if (D_004E5723[0] == 0) {
+            func_00120820(buf, D_003964A0[0]);
+            func_001B5390(1, buf, 1);
+            func_001B6640(1);
+            D_005BE12C[0]++;
+        }
+        break;
+    case 6:
+        if (D_004E584C[0] == 4) {
+            func_0031FD10();
+            D_005BE12C[0]++;
+        } else if (D_004E584C[0] == 5) {
+            D_005BE12C[0] = 10;
+        }
+        break;
+    case 7:
+        switch (func_00322ED0()) {
+        case 0:
+            break;
+        case 1:
+            func_0031FDF0();
+            D_005BE12C[0] = 10;
+            break;
+        case 2:
+            func_0031FDF0();
+            D_005BE12C[0] = 5;
+            break;
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 10) {
+        func_001BF590(0, 6, 8);
+        D_005BE12C[0] = 0;
+        return 12;
+    }
+    return 9;
+}
 
 //@ func_00286890 0x286890
 static int func_00286890(void) {
@@ -1269,4 +1475,5 @@ static int func_00288170(int k) {
     return D_0038C980[k].f2;
 }
 
+/* func_00288190: NON-MATCHING (batch 241: 99.6%, one delay slot of the first direction loop), best attempt in nonmatching/tu_0027C110/func_00288190.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00288190);

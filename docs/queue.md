@@ -33,7 +33,7 @@ Next free batch number: **249**.
 
 ## Real-build lane
 
-### [ ] 241 | real build | the open units' untried functions without VU0 (needs no staging file)
+### [x] 241 | real build | the open units' untried functions without VU0 (needs no staging file)
 
 The harness lane writes the rows 0x24A2C0–0x24E980 (242) and 0x102A50–0x104290 (244),
 later 0x31D9C0–0x31FC30 (246), 0x210220–0x211C00 and 0x190780–0x191540 (248); it reads

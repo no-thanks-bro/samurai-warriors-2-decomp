@@ -23,6 +23,7 @@
 #include "types.h"          /* GcItem, GameState D_004DEAB0, D_004E2F70 .., D_004E5BE0, D_00378680, stg_cur, func_00118BC0, func_00118E30 */
 #include "SeManager.h"      /* func_002446F0, func_00245070, func_00245A50 */
 #include "tu_0017BFE0.h"    /* func_0017C270 */
+#include "tu_001A1EB0.h"     /* the stat functions other units call (batch 241) */
 
 /* ---- types ---- */
 
