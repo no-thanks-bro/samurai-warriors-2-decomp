@@ -160,21 +160,35 @@ commit after each promotion that builds.
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 229 | real build | promote the units of batch 230 (tu_00277F50, tu_00352ED0)
+### [ ] 229 | real build | promote the units of batch 230 (tu_00277F50, tu_003524F0, tu_00352680, tu_00352ED0), then the giants of tu_00278E50 / tu_0034D1E0
 
 Needs: 227 and 230 ticked.
 
-1. Promote the staging files batch 230 wrote (`staging/tu_00277F50.c`,
-   `staging/tu_00352ED0.c` and, if it exists, `staging/tu_003524F0.c` — or the
-   files its notes name) with `tools/promote.py`, following
-   `docs/notes/batch230.md` and the main session's decisions under this item;
-   without them each unit is its file-map row. Joins (tu_00278980 with
-   tu_00277F50; the rows 0x3524F0–0x352ED0) alone first, as item 227 step 1
-   says. tu_003524F0's functions are called from many C units: their prototypes
-   go into one header only by the playbook's rule (change the shared
-   declaration, `tools/harness_all.py` + `tools/check_parked.sh`, keep it only
-   if every unit and parked score stays the same; Stage.c's func_003525B0 view
-   stays local if it must).
+1. Promote batch 230's four staging files (39 of 39 functions MATCH, nothing parked) with
+   `tools/promote.py`, following `docs/notes/batch230.md` ("Promotion lists", the units.csv
+   rows are there). **Decisions (main session):**
+   - `staging/tu_00277F50.c` = one unit tu_00277F50, 0x277F50-0x278E50 (the row
+     tu_00278980 joins it: calls in both directions, no data of its own); `.rodata` from C
+     0x38C0B0-0x38C150.
+   - `staging/tu_003524F0.c` = one unit tu_003524F0, 0x3524F0-0x352680 (the row
+     tu_00352660 joins it, the save block); `.rodata` from C 0x39A270-0x39A2D0.
+   - `staging/tu_00352680.c` (0x352680-0x352ED0) and `staging/tu_00352ED0.c`
+     (0x352ED0-0x353EC0, `.rodata` from C 0x39B5A0-0x39B5C0) are units of their own.
+   - Each join alone first (file map and units.csv row, all asm, sha1 OK, same number) only
+     if the direct promotion does not build; the sha1 gate is the judge, fall back to the
+     file map's rows.
+   - File-map rows to correct, with the sha1 gate: tu_0034D1E0's `.bss` row ends at
+     0x5F4200 (the save block 0x5F4200-0x614230 is tu_003524F0's); tu_00352680's `.data`
+     row ends at 0x36FF30 (0x36FF30-0x36FF90 becomes a row `unknown_0036FF30`, used only
+     by Field.c and MiniMap.c).
+   - Prototypes: the definitions decide. `u8 *func_003525B0(int k)` and `u8 *
+     func_00193CD0(u8 *)` (defined in Stage.c as `void (void)`): first change Stage.c to
+     them; keep each only if Stage.c's matched functions and every parked score stay the
+     same (`tools/harness_all.py`, `tools/check_parked.sh`), else Stage.c keeps its local
+     view. The shared prototypes go into one `include/tu_003524F0.h` by the same rule.
+   Idioms 1, 2, 4, 5, 6 of `docs/notes/batch230.md` into guide section 6, one line each.
+   `tools/static_scan.py` / `tools/make_static.py` for the new units. Commit after each
+   promotion (two small ones in one commit is fine).
 2. The file map chores that wait for a unit that defines data nearby, each alone
    with the sha1 gate, only where the notes of 226 / 228 / 230 give the evidence:
    the `.rodata` row `unknown_0039A2D0` (owners), the `.bss` row
@@ -188,7 +202,7 @@ Needs: 227 and 230 ticked.
    227 left.
 
 Notes → `docs/notes/batch229.md`.
-Commit: `tools/commit_batch.sh build 229 "<what>" staging/tu_00277F50.c staging/tu_00352ED0.c`
+Commit: `tools/commit_batch.sh build 229 "<what>" staging/tu_00277F50.c staging/tu_003524F0.c staging/tu_00352680.c staging/tu_00352ED0.c`
 (the staging files and `staging/nonmatching/<Unit>` directories that exist) —
 commit after each promotion that builds.
 
