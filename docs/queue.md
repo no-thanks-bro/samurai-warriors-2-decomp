@@ -155,7 +155,7 @@ per staging file.
 Commit: `tools/commit_batch.sh staging 242 "<what>" staging/<each file you wrote>.c`
 (add the `staging/nonmatching/<Unit>` directories that exist).
 
-### [ ] 244 | harness-only | the pad / multitap rows after file.c, 0x102A50–0x104290 (staging)
+### [x] 244 | harness-only | the pad / multitap rows after file.c, 0x102A50–0x104290 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
