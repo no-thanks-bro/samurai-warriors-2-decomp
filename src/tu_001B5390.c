@@ -270,7 +270,6 @@ typedef struct {
 /* ---- functions of other units ---- */
 
 void func_00105910(u64 *p, u64 tex, int a);     /* texture header (MiniMap.c) */
-void func_001056F0(u64 *p);                     /* untextured strip header */
 void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (MiniMap.c) */
 int func_001474C0(u8 *s);                       /* font.c: number of lines */

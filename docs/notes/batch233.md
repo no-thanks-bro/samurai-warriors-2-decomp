@@ -68,3 +68,34 @@ tables 0x399F50-0x39A190 become const objects of the C file, external linkage, a
   (the header's incomplete type). Same code in func_00351E80; the parked func_0034FF80's head
   changed the same way (98.0% unchanged).
 - Linkage: global (StateTreasures.c calls it through `include/tu_0034D1E0.h`).
+
+## Part 3: func_00351000 (0xC30) parked at 97.0% after 12 runs; two prototypes into types.h
+
+| function | size | runs | best | left |
+|---|---|---|---|---|
+| func_00351000 | 0xC30 (779 insns) | 12 | 97.0% (23 bad, 779 / 779) | loop 2's register numbers |
+
+- The treasure grid of the collection page (`nonmatching/tu_0034D1E0/func_00351000.c` has the
+  description). Prototype now `(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8
+  cur)` (f unused); the game state's owned bits are `T34DGs.own[7]` (0x2DEE = D_004E189E, was
+  `pad2DEE`). Both went in with part 2's commit.
+- First form from the asm (loops 1-4 and the tail, the cursor frame drawn twice with the blink
+  alpha as in func_00351E80): 76.6%, 743 of 779 instructions. MWCC reused the bit test's `i % 8`
+  and `i >> 3` in the arms; the original recomputes them (and the `i >> 3` inside `i / 8`).
+  Not stopped by: `n = i` copies (proper ones; a broken script first put the copy outside the
+  loop and looked better), inline helpers for the test or the positions, `continue` / else forms,
+  `1U <<`, the 12 core pragmas.
+- **`(s32)i` in the arms' positions** (the test unchanged) stopped it: 90.1%, 779 instructions.
+  `(int)(u32)i` did the same. Then loop 4's positions and u / v as locals (`u = i % 16 * 0x40;
+  v = i / 16 * 0x48;` before the test, `cx` / `cy`, `px` / `py` in the arms): 97.0%.
+- Left: loop 2 only - the original has the image in s1, the texture in s3, the cursor x / y in
+  s7 / fp and the state-1 texture's first half in s6; ours s3 / s1, s6 / s7, fp. Not moved by a
+  second image variable, three declaration orders, px / py or block-local x / y in the cursor
+  arm, the texture call as an argument, the 57 pragmas of `pragma_variants.py --set all`.
+- `include/types.h`: `void func_001056F0(u64 *p)` / `void func_001057D0(void *h, int k)`
+  (tu_00105100, asm), moved from the local copies of ScenePreBattle.c, tu_001B5390.c,
+  tu_00250FD0.c, tu_002F9D10.c, tu_0030BFF0.c, PartsSugo6.c and im_manager.c (dropped). Same
+  types everywhere; harness_all 138 units bad 0, check_parked 211 OK (same scores).
+- Guide §6: the folded-label technique (`config/reloc_addrs.txt`), the interpolator store order,
+  the no-op cast against CSE; the "tu_0034D1E0 promoted" block says the range is 0x399F50 now;
+  the headers table rows of types.h and tu_0034D1E0.h.

@@ -428,8 +428,6 @@ int func_001A5F20(int i);
 int func_001A5F90(int i);
 int func_001A6000(int i);
 int func_001A6070(int i);
-void func_001056F0(u64 *p);                 /* (ScenePreBattle.c) */
-void func_001057D0(void *h, int k);         /* (PartsSugo6.c, im_manager.c) */
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */

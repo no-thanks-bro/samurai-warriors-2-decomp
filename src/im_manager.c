@@ -127,7 +127,6 @@ void func_00144060(void *a, void *b, int n);
 static void func_00228140(Mgr *m);
 static void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 static void func_002281B0(Rec *r, void *src);
-void func_001057D0(void *h, int k);
 void func_00106080(void *h);
 void func_00105FC0(void *h, int k);
 u64 *func_00105270(void);
