@@ -2066,6 +2066,20 @@ in batch 97)**
   for-init, `v = T1F2_UNIT;` placed after a struct copy) moved the last slot of tu_001F2180
   0x1F51C0 after its declaration order had fixed the colours; plain (uninitialised) declaration
   orders never moved five other members.
+- *Study 232's idioms (docs/notes/batch232.md; applied in batch 231)*:
+  1. *Block-local pointers in a loop's if-arms push the counter below the IV* (tu_001E2F60
+     0x1E44D0, 88.0% -> MATCH): a loop body with two arms, each with its own block-local pointer
+     live across calls, gives the counter the LOWER register and the compiler's IV the higher.
+     Declare the arm pointers at the function head **before the counter** (one typed variable per
+     arm - one shared variable did not match) and the other body values after it.
+  2. *An inner loop's locals at the head* (tu_00348540 0x348540, 94.3% -> 97.8%): the inner loop's
+     pointer / counter locals declared at the function head before the outer counter (`n, q, f, j`)
+     fixed a j / n colour pair that block-locals and every for-init order left swapped.
+  3. *The brief's pin on a compare* (tu_0033BE60 0x33D680, 98.7% -> MATCH): `int v = sq[i]; if (v ==
+     *(volatile u8 *)&P->f11[k])` - the value the original keeps higher defined first, the other
+     operand's load pinned; plain operand orders and loop-init forms did not move it.
+  Never moved in that study: plain declaration orders in loops without calls, loop-init spellings
+  (`for (i = 0; ...)` against `i = 0; for (; ...)`), hoisted compiler temps (a divisor, `&t`).
 - *Open*: a parameter live through the whole function is sometimes coloured first against the rule
   (batch 96's miniatures f2 / f8 / k3); compiler-made temps of one loop preheader (StateShop
   0x2E3720, 88.4%) are not reached by declaration order or reuse.
@@ -6559,7 +6573,9 @@ study first). The details are in the §6 blocks named:
   (c), (d)). (A loop counter against a compiler-made pointer IV is half open: where the original has the
   counter in the lower register, a later web of the counter beats the IV - "Register numbering",
   the study 224 idioms; tu_00250FD0 0x252270. Where the original has the counter in the HIGHER
-  register - tu_00167600 0x168AD0, tu_001E2F60 0x1E44D0 - no form is known, batch 223.)
+  register: block-local arm pointers live across calls declared at the head before the counter
+  (study 232 idiom 1, tu_001E2F60 0x1E44D0); without such locals - tu_00167600 0x168AD0 - no
+  form is known.)
 - a pinned load the original keeps after a `beq; nop` while ours fills the delay slot ("Scheduling
   order of independent chains", SceneCharaSel 0x2AD970);
 - a duplicated division the original does not CSE (StatePostBattle 0x22BD20); a 0 / 1 value with

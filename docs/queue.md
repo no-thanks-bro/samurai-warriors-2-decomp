@@ -206,7 +206,7 @@ Commit: `tools/commit_batch.sh build 229 "<what>" staging/tu_00277F50.c staging/
 (the staging files and `staging/nonmatching/<Unit>` directories that exist) —
 commit after each promotion that builds.
 
-### [ ] 231 | real build | fix files of study 232, then large functions
+### [x] 231 | real build | fix files of study 232, then large functions
 
 Needs: 229 and 232 ticked. The last batch of a sitting of 8.
 

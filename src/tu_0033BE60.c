@@ -581,8 +581,82 @@ static inline int t33_used(int j, int k) {
     return f;
 }
 
-/* func_0033D680: NON-MATCHING (98.7% (one register pair, own-square loop)), best attempt in nonmatching/tu_0033BE60/func_0033D680.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033D680);
+/* the board AI's choice of a square: the best route score of the squares sq[] (func_00289F90),
+   else a square of the player's own three, else the nearest one to an unused own square or
+   to home. MATCH since batch 231 (study 232): in the own-square test sq[i] is a local defined
+   first and the f11[k] byte is read through a volatile pointer - the original keeps sq[i] in
+   the higher register (brief section 5, the pin of the other chain). */
+//@ func_0033D680 0x33d680
+int func_0033D680(int j) {
+    int sq[0x50];
+    int bi;
+    int best;
+    int k;
+    int s;
+    int bj;
+    int c;
+    int i;
+    int n;
+    int bd;
+
+    n = func_00289F90(sq);
+    best = 0;
+    for (i = 0; i < n; i++) {
+        func_00288B80();
+        c = func_00288B30(j, sq[i]);
+        if (c != 0) {
+            s = 0;
+            for (k = 0; k < c; k++) {
+                if (T33_GAME->f30EA[(u32)k] == 0x50) {
+                    break;
+                }
+                s += func_00288C90(T33_GAME->f30EA[(u32)k]);
+            }
+            if (best < s) {
+                best = s;
+                bi = i;
+            }
+        }
+    }
+    if (best > 0) {
+        return sq[bi];
+    }
+    for (i = 0; i < n; i++) {
+        for (k = 0; k < 3; k++) {
+            if (!t33_used(j, k)) {
+                int v = sq[i];
+                if (v == *(volatile u8 *)&SG_GAME->pl[j].f11[k]) {
+                    return sq[i];
+                }
+            }
+        }
+    }
+    func_0033BFB0();
+    bd = 0x50;
+    for (k = 0; k < 3; k++) {
+        if (!t33_used(j, k)) {
+            func_0033C1F0(SG_GAME->pl[j].f11[k]);
+            for (i = 0; i < n; i++) {
+                if (D_005F2B30.n[sq[i]].dist < bd) {
+                    bd = D_005F2B30.n[sq[i]].dist;
+                    bj = i;
+                }
+            }
+        }
+    }
+    if (bd < 0x50) {
+        return sq[bj];
+    }
+    func_0033C1F0(t33_home(j));
+    bd = 0x50;
+    for (i = 0; i < n; i++) {
+        if (D_005F2B30.n[sq[i]].dist < bd) {
+            bd = D_005F2B30.n[sq[i]].dist;
+            bj = i;
+        }
+    }
+    return sq[bj];
+}
 
 /* func_0033DA40: NON-MATCHING (88.5% (selection-sort swap reload)), best attempt in nonmatching/tu_0033BE60/func_0033DA40.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0033BE60", func_0033DA40);

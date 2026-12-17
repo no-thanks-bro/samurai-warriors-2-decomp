@@ -748,8 +748,70 @@ static u16 func_001E4310(int i) {
 /* func_001E4370: NON-MATCHING (batch 130 (70.8%, address order)), best attempt in nonmatching/tu_001E2F60/func_001E4370.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4370);
 
-/* func_001E44D0: NON-MATCHING (batch 133 (88.0%, registers: loop counter against its IV)), best attempt in nonmatching/tu_001E2F60/func_001E44D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E44D0);
+/* builds part table t of model k: func_001E4370, then for every entry with a model id an
+   instance of D_00515060[fE] (a ModelInst2 or a ModelInst from the event / normal pools) and
+   bit 1 of fF. MATCH since batch 231 (study 232): the two arms' instance pointers are declared
+   at the function head BEFORE the counter, the model pointer after it - as block-locals of the
+   arms they put the counter below the compiler's IV (guide section 6 "Register numbering"). */
+static inline u8 e2_mdl_ok(Model *m) {
+    return m->f8 != 0;
+}
+static inline E2TEnt *e2_ent2(u16 k, u16 j) {
+    E2Set *r = E2_SET;
+    return &(k + r->f28[r->f1C[k]])->p[j];
+}
+
+//@ func_001E44D0 0x1e44d0
+void func_001E44D0(u16 k, E2Tbl *t, u16 id, E2Mi *m, u8 j) {
+    E2Mi *mi;           /* the ModelInst2 arm */
+    ModelInst *mi1;     /* the ModelInst arm */
+    u32 i;
+    E2TEnt *e;
+    Model *md;
+    if (id == 0x252) {
+        return;
+    }
+    func_001E4370(t, id, j);
+    for (i = 0; i < t->n; i++) {
+        e = &t->p[i];
+        if (e->fE == 0xFF) {
+            continue;
+        }
+        md = &D_00515060[e->fE];
+        if (!e2_mdl_ok(md)) {
+            return;
+        }
+        if (e->fC) {
+            if (func_00216A80() || func_00216AB0()) {
+                mi = (E2Mi *)func_001C5B20();
+            } else {
+                mi = (E2Mi *)func_001C5A80();
+            }
+            if (mi == NULL) {
+                return;
+            }
+            func_001499F0((ModelInst2 *)mi, md, 0);
+            e->f0 = mi;
+            mi->used = 1;
+            mi->f1FC = m;
+            mi->f201 = e->fD;
+        } else {
+            if (func_00216A80() || func_00216AB0()) {
+                mi1 = func_001C5AD0();
+            } else {
+                mi1 = func_001C5A30();
+            }
+            if (mi1 == NULL) {
+                return;
+            }
+            func_00150070(mi1, md);
+            e->f0 = (E2Mi *)mi1;
+            mi1->used = 1;
+            mi1->f165 = e->fD;
+        }
+        e2_ent2(k, i)->fF |= 2;
+    }
+}
 
 /* func_001E4730: NON-MATCHING (batch 130 (95.1%, scheduling)), best attempt in nonmatching/tu_001E2F60/func_001E4730.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4730);
