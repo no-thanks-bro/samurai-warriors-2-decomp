@@ -27,6 +27,7 @@
 #include "vu0.h"
 #include "tu_0024EDC0.h"   /* func_00250F30 / func_00250F60 (batch 147) */
 #include "StgTexture.h"     /* func_001FD2A0 (batch 169) */
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 /* Obj70 (stage object, array at SPR 0x1D0), ObjNode, StageHdr *D_0039C4E8: include/types.h */
 
@@ -103,7 +104,6 @@ extern ActSlot D_005C4820[];
 
 /* func_00190350: Field.h */
 extern void func_0030AB90(void);
-extern u8 *func_003525B0(int);
 extern u8 *func_0030AAB0(void);
 extern u8 *func_0030AAC0(void);
 extern int func_00309B10(int);

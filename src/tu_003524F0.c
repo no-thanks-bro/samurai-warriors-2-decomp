@@ -16,7 +16,9 @@
      .rodata 0x39A270-0x39A2D0  the two writer tables D_0039A270 / D_0039A2A0 (from C) */
 
 #include "common.h"
-#include "types.h"          /* func_00118BC0, func_00352660 */
+#include "types.h"          /* func_00118BC0 */
+#include "Stage.h"          /* func_00193CD0 (a writer: u8 *(u8 *) since batch 229) */
+#include "tu_003524F0.h"    /* this file's functions other units call */
 
 /* ---- types ---- */
 
@@ -42,7 +44,6 @@ u8 *func_00184CF0(u8 *p);           /* sc_ctrl.c */
 u8 *func_001C39D0(u8 *p);           /* tu_001BF8E0 */
 u8 *func_00257370(u8 *p);           /* ItemModel.c */
 u8 *func_0018D230(u8 *p);           /* Field.c (asm) */
-u8 *func_00193CD0(u8 *p);           /* Stage.c (there: void (void), a pass-through) */
 u8 *func_002BBE40(u8 *p);           /* ObjAction.c */
 u8 *func_00250F90(u8 *p);           /* tu_0024EDC0.c */
 u8 *func_001A5260(u8 *p);           /* tu_001A1EB0.c */
@@ -58,18 +59,14 @@ T3524Fn const D_0039A2A0[9] = {
 
 /* ---- prototypes ---- */
 
-void func_003524F0(T3524Save *s, T3524Fn const *fn);
-void func_00352580(void);
-u8 *func_003525B0(int k);
-void func_003525E0(void);
-void func_00352620(void);
+static void func_003524F0(T3524Save *s, T3524Fn const *fn);
 
 /* ---- functions ---- */
 
 /* lay out block s: the nine sub-blocks written by fn[] one after the other, 16-aligned (the
    writer read before the offset is stored: its `lw` ahead of the `beqz`) */
 //@ func_003524F0 0x3524F0
-void func_003524F0(T3524Save *s, T3524Fn const *fn)
+static void func_003524F0(T3524Save *s, T3524Fn const *fn)
 {
     u8 *p = s->data;
     int i;

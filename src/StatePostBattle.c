@@ -32,6 +32,7 @@
 #include "saveload.h"       /* func_00323100 */
 #include "StateShop.h"      /* func_002E60D0 */
 #include "tu_002C2160.h"    /* func_002C2810 / 0x2CC990 (batch 189) */
+#include "tu_003524F0.h"    /* func_00352660 (batch 229; was in types.h) */
 #include "tu_0030BFF0.h"    /* func_00311E40 (T310Pl *; batch 213), func_00310490 / 0x310830 (T310Val *;
                                batch 219) */
 
@@ -278,7 +279,8 @@ extern u32 D_004CA8B8[];        /* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 po
 /* ---- functions ---- */
 
 /* other units (the func_002C.... page / draw functions are tu_002C2160 (asm), func_00310490 ..
-   0x311F70 tu_00310490 (asm); func_00352660, func_001A6FD0, func_00105670, func_001A4460: types.h,
+   0x311F70 tu_00310490 (asm); func_001A6FD0, func_00105670, func_001A4460: types.h, func_00352660:
+   tu_003524F0.h,
    func_002E60D0: StateShop.h (batch 77)) */
 int func_001A0580(int p, int n, int f);
 int func_001A1B40(int p, int n, int f);

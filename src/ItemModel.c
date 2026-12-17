@@ -21,6 +21,7 @@
 #include "tu_002E9440.h"     /* func_002EB0E0 (batch 155) */
 #include "tu_00250FD0.h"     /* func_002513E0 (batch 167) */
 #include "tu_00343F40.h"     /* func_00346390 (batch 173) */
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 /* ---- types ---- */
 
@@ -142,7 +143,6 @@ extern ImFx *D_005A42A0[16];    /* .bss glow effect per item slot */
 
 /* ---- other units ---- */
 void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground probe */
-u8 *func_003525B0(int k);                   /* tu_00352680: the saved block k */
 void func_00150010(void *c);                /* tu_0014FF00: ambient colour */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */

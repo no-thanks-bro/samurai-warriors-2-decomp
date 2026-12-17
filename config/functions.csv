@@ -4363,9 +4363,9 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x00278360,0x250,mwcc,tu_00277F50,func_00278360,,JA,score g0/m1
 0x002785B0,0x1A0,mwcc,tu_00277F50,func_002785B0,,JA,score g0/m3
 0x00278750,0x230,mwcc,tu_00277F50,func_00278750,,JA,score g0/m0 +zone
-0x00278980,0xB0,mwcc,tu_00278980,func_00278980,,JA,score g0/m0 +zone
-0x00278A30,0x180,mwcc,tu_00278980,func_00278A30,,JA,score g0/m1
-0x00278BB0,0x2A0,mwcc,tu_00278980,func_00278BB0,,JA,score g0/m3
+0x00278980,0xB0,mwcc,tu_00277F50,func_00278980,,JA,score g0/m0 +zone
+0x00278A30,0x180,mwcc,tu_00277F50,func_00278A30,,JA,score g0/m1
+0x00278BB0,0x2A0,mwcc,tu_00277F50,func_00278BB0,,JA,score g0/m3
 0x00278E50,0xE0,mwcc,tu_00278E50,func_00278E50,,DA,score g0/m1
 0x00278F30,0x50,mwcc,tu_00278E50,func_00278F30,,DR,score g0/m0 +zone
 0x00278F80,0x40,mwcc,tu_00278E50,func_00278F80,,DR,score g0/m0 +zone
@@ -6061,7 +6061,7 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x003525B0,0x30,mwcc,tu_003524F0,func_003525B0,,JA,score g0/m1
 0x003525E0,0x40,mwcc,tu_003524F0,func_003525E0,,JA,score g0/m1
 0x00352620,0x40,mwcc,tu_003524F0,func_00352620,,JA,score g0/m0 +zone
-0x00352660,0x20,mwcc,tu_00352660,func_00352660,,JR,score g0/m0 +zone
+0x00352660,0x20,mwcc,tu_003524F0,func_00352660,,JR,score g0/m0 +zone
 0x00352680,0x80,mwcc,tu_00352680,func_00352680,,JA,score g0/m1
 0x00352700,0x40,mwcc,tu_00352680,func_00352700,,JA,score g0/m1
 0x00352740,0x410,mwcc,tu_00352680,func_00352740,,JA,score g0/m3

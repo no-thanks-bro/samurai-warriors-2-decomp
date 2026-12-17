@@ -33,6 +33,7 @@
 #include "FlagModel.h"
 #include "font.h"
 #include "Weapon.h"      /* func_0016BFF0 / func_0016C0A0 (batch 83) */
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 /* the interpolator StLerp (0x14, the same layout as Bullet.c's BulletLerp / cmnparts.c's
    CpLerp) and the title object StObj D_005C1830 (0x30): SceneTitle.h (batch 71) */
@@ -93,7 +94,6 @@ extern s16 D_0039C198[4];       /* .sdata: three s16 arguments of func_0016C0A0 
 extern int D_005F4200[];        /* .bss (StateConfig.c: int[], saveload.c: u8[]) */
 
 void func_001A5640(u8 *out, u8 *src);
-u8 *func_003525B0(int k);
 int func_001B4EF0(StLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
 void func_00144020(void *p);                    /* (im_manager.c, local) */
 void func_00144060(void *a, void *b, int n);    /* (im_manager.c, local) */

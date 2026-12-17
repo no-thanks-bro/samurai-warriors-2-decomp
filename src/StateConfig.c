@@ -23,6 +23,7 @@
 #include "StateConfig.h"     /* CfgOpt, PadW */
 #include "tu_002F9D10.h"     /* func_002F9D10, the options-screen windows */
 #include "SceneTitle.h"   /* func_002A6F90 */
+#include "tu_003524F0.h"    /* func_00352660 (batch 229; was in types.h) */
 
 /* settings bytes after D_004E18F0 (Flags4E18F0, types.h) [V offsets, I meanings] */
 typedef struct {
@@ -135,7 +136,7 @@ void func_00100EA0(int *a, int *b);
 void func_001EA8C0(int pl, PadW *w);
 int func_001EAAB0(int pl, PadW *w);
 /* func_001EAC80: StateConfig.h */
-/* func_00352660: types.h (batch 77) */
+/* func_00352660: tu_003524F0.h (batch 229) */
 extern int D_005F4200[];    /* .bss (saveload.c: u8[]) */
 
 //@ func_001EA370 0x1ea370

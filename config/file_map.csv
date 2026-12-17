@@ -247,8 +247,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00260250,0x00268030,.text,mwcc,tu_00260250,medium,start: gap between two bonded units; end: medium; 16 funcs
 0x00268030,0x002691D0,.text,mwcc,tu_00268030,low,start: gap between two bonded units; end: low; 5 funcs
 0x002691D0,0x00277F50,.text,mwcc,tu_002691D0,low,"start: next to functions with no bonding evidence; end: low; joined by hand in batch 227: the row tu_0026A1B0 (23 funcs) is the body of this file - the same per-player record D_00583100 + 0x3E8 + k * 0x2C, the same per-player buffer part (0xA310-0xA6D0 here, 0xA6D0 on there), the same two callers in tu_001FEBA0 (docs/notes/batch226.md section Unit boundary); 25 funcs"
-0x00277F50,0x00278980,.text,mwcc,tu_00277F50,low,start: next to functions with no bonding evidence; end: low; 13 funcs
-0x00278980,0x00278E50,.text,mwcc,tu_00278980,low,start: next to functions with no bonding evidence; end: medium; 3 funcs
+0x00277F50,0x00278E50,.text,mwcc,tu_00277F50,low,"start: next to functions with no bonding evidence; end: medium; joined by hand in batch 229: the row tu_00278980 (3 funcs) is its tail - func_00278750 sets a battle entry's command script from this file's .rodata scripts and runs it at once through func_00278BB0, which calls func_00278A30 / func_00278980 (callers only inside the two rows); the second row has no data of its own (docs/notes/batch230.md section Unit boundary - tu_00277F50); 16 funcs"
 0x00278E50,0x0027B5C0,.text,mwcc,tu_00278E50,medium,start: gap between two bonded units; end: medium; 14 funcs
 0x0027B5C0,0x0027C110,.text,mwcc,tu_0027B5C0,medium,"joined by hand in batch 221: the row tu_0027C0C0 (1 func) is the class handler whose opcode table D_0036C990 holds 0x27B910-0x27BE90, its only user is 0x27C0C0 (docs/notes/batch220.md section Unit boundary - tu_0027B5C0); 21 funcs"
 0x0027C110,0x002889A0,.text,mwcc,tu_0027C110,low,start: next to functions with no bonding evidence; end: medium; 97 funcs
@@ -335,8 +334,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0034B300,0x0034CB00,.text,mwcc,tu_0034B300,low,start: gap between two bonded units; end: low; 8 funcs
 0x0034CB00,0x0034D1E0,.text,mwcc,tu_0034CB00,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: low; 2 funcs
 0x0034D1E0,0x003524F0,.text,mwcc,tu_0034D1E0,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: medium; 25 funcs
-0x003524F0,0x00352660,.text,mwcc,tu_003524F0,low,start: gap between two bonded units; end: low; 5 funcs
-0x00352660,0x00352680,.text,mwcc,tu_00352660,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x003524F0,0x00352680,.text,mwcc,tu_003524F0,low,"start: gap between two bonded units; end: low; joined by hand in batch 229: the row tu_00352660 (1 func) clears the state word and flag byte that func_003525E0 / func_00352620 set (D_005F4200.f0, D_005C19D0[0]); all six work on the save block (docs/notes/batch230.md section Unit boundary - tu_003524F0); 6 funcs"
 0x00352680,0x00352ED0,.text,mwcc,tu_00352680,low,start: next to functions with no bonding evidence; end: medium; 6 funcs
 0x00352ED0,0x00353EC0,.text,mwcc,tu_00352ED0,low,start: gap between two bonded units; end: low; 11 funcs
 0x00353EC0,0x00354200,.text,mwcc,tu_00353EC0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
@@ -445,7 +443,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0036FBE0,0x0036FCC0,.data,mwcc,tu_00348540,medium,3 unit-private items in monotone chain
 0x0036FCC0,0x0036FD00,.data,mwcc,tu_0034B300,medium,16 unit-private items in monotone chain
 0x0036FD00,0x0036FD40,.data,mwcc,tu_0034D1E0,low,1 unit-private items in monotone chain
-0x0036FD40,0x0036FF90,.data,mwcc,tu_00352680,low,8 unit-private items in monotone chain
+0x0036FD40,0x0036FF30,.data,mwcc,tu_00352680,low,8 unit-private items in monotone chain
+0x0036FF30,0x0036FF90,.data,mwcc,unknown_0036FF30,low,"split off tu_00352680's row in batch 229: D_0036FF30 is used only by Field.c func_0018E5C0 and MiniMap.c func_0021BF60, owner open (docs/notes/batch230.md section Unit boundary - tu_003524F0)"
 0x0036FF90,0x00370000,.data,mwcc,tu_00352ED0,medium,9 unit-private items in monotone chain
 0x00370000,0x00370080,.data,mwcc,tu_00353EC0,low,11 unit-private items in monotone chain
 0x00374300,0x00374778,.rodata,mwcc,tu_00100240,low,1 unit-private items in monotone chain
@@ -801,8 +800,8 @@ start,end,section,compiler,name,confidence,evidence
 0x005F3480,0x005F3BB4,.bss,mwcc,tu_0034A6A0,low,4 unit-private items in monotone chain
 0x005F3BB4,0x005F3C58,.bss,mwcc,tu_0034B300,medium,15 unit-private items in monotone chain
 0x005F3C58,0x005F3EB0,.bss,mwcc,tu_0034CB00,low,3 unit-private items in monotone chain
-0x005F3EB0,0x005F4204,.bss,mwcc,tu_0034D1E0,low,211 unit-private items in monotone chain
-0x005F4204,0x00614230,.bss,mwcc,tu_003524F0,low,1 unit-private items in monotone chain
+0x005F3EB0,0x005F4200,.bss,mwcc,tu_0034D1E0,low,211 unit-private items in monotone chain
+0x005F4200,0x00614230,.bss,mwcc,tu_003524F0,low,"batch 229: the save block D_005F4200 (0x5F4200-0x614228, padded to 0x614230; its first word was in tu_0034D1E0's row, split at the D_005F4204 label that off[k] produces - docs/notes/batch230.md section Unit boundary - tu_003524F0)"
 0x00614230,0x006145B0,.bss,mwcc,tu_00352680,low,1 unit-private items in monotone chain
 0x006145B0,0x00614730,.bss,mwcc,tu_00352ED0,low,1 unit-private items in monotone chain
 0x00614730,0x00614740,.bss,mwcc,SceneLoading.c,low,3 unit-private items in monotone chain

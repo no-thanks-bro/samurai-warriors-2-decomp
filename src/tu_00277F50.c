@@ -179,7 +179,7 @@ int func_00278310(Chara *o);
 int func_00278360(Chara *o, f32 x);
 void func_002785B0(void);
 void func_00278750(T277E *e, int k);
-int func_00278A30(T277E *e, u32 cmd);
+static int func_00278A30(T277E *e, u32 cmd);
 int func_00278BB0(T277E *e);
 
 /* ---- functions ---- */
@@ -487,7 +487,7 @@ static int func_00278980(T277E *e, int far, f32 r)
 /* a condition command of a script: 1 = met. 0x80005: the call's result returned as is
    when nonzero (`bnez v0` to the end), the dot test returned directly */
 //@ func_00278A30 0x278A30
-int func_00278A30(T277E *e, u32 cmd)
+static int func_00278A30(T277E *e, u32 cmd)
 {
     Chara *c = e->f14;
     int r;

@@ -22,6 +22,7 @@
 #include "types.h"
 #include "SeManager.h"
 #include "saveload.h"
+#include "tu_003524F0.h"    /* func_00352580 / 25E0 / 2620 (batch 229) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
@@ -156,9 +157,6 @@ void func_0023A940(int, u8 *);
 void func_0023A990(u8 *);
 void func_003205E0(SaveLoad *s, int a);
 static int func_00323150(SaveImage *img, int write);
-void func_00352580(void);
-void func_003525E0(void);
-void func_00352620(void);
 
 //@ func_0031FC30 0x31fc30
 void func_0031FC30(void)

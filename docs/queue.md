@@ -160,7 +160,7 @@ commit after each promotion that builds.
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 229 | real build | promote the units of batch 230 (tu_00277F50, tu_003524F0, tu_00352680, tu_00352ED0), then the giants of tu_00278E50 / tu_0034D1E0
+### [x] 229 | real build | promote the units of batch 230 (tu_00277F50, tu_003524F0, tu_00352680, tu_00352ED0), then the giants of tu_00278E50 / tu_0034D1E0
 
 Needs: 227 and 230 ticked.
 

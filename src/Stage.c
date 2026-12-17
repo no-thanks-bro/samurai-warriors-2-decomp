@@ -14,6 +14,7 @@
 #include "tu_00196E60.h"   /* func_00196EE0, func_00197070 / 7210 / 7620 / 7980 (batch 131) */
 #include "tu_0024EDC0.h"   /* func_0024F1C0, func_00250690 (batch 147) */
 #include "tu_00204B00.h"   /* func_00205930 (batch 167) */
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -97,9 +98,6 @@ void *func_00194940(int x, int z);
 int func_00193770(void);
 int func_001938B0(Vec *v);   /* (batch 169: func_00193620 called it without a prototype) */
 
-void func_00197690(void);
-int func_003525B0(int);
-void func_00197790(int);
 void func_001FCA60(void);
 void func_001FC4D0(void);
 void func_00209DE0(void);
@@ -911,8 +909,8 @@ void func_00193C00(f32 t) {
 }
 
 //@ func_00193CD0 0x193cd0
-void func_00193CD0(void) {
-    func_00197690();
+u8 *func_00193CD0(u8 *p) {
+    return func_00197690(p);
 }
 
 //@ func_00193CF0 0x193cf0

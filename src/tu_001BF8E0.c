@@ -20,6 +20,7 @@
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "tu_001652F0.h"     /* func_001659B0 */
 #include "vu0.h"            /* wrap_h (func_001C3350) */
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 /* ---- types ---- */
 
@@ -316,7 +317,6 @@ void func_001F9FC0(T1BFU *u);                           /* tu_001F6F20.c */
 void func_0020D600(void);                               /* tu_0020ABD0.c */
 void func_0020FB30(T1BFE *e, QVec *p);                  /* tu_0020ABD0.c */
 u8 *func_0021E060(u8 *c);                               /* tu_0021DBE0 */
-u8 *func_003525B0(int k);                               /* the save buffer */
 u8 *func_001DD9B0(u8 *src);                             /* the load chain (tu_001DB650) */
 u8 *func_00180FF0(u8 *src);
 u8 *func_00181A80(u8 *src);

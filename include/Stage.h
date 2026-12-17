@@ -25,5 +25,8 @@ void func_00194420(void);                                   /* asm, parked in no
 void func_00196080(void);
 void func_00196040(void);                                   /* StatePreBattle.c (batch 87) */
 u8 *func_00194670(void);                                    /* StatePreBattle.c (batch 89) */
+/* a save-block writer (tu_003524F0.c's table D_0039A270; batch 229): passes p on to
+   func_00197690 and returns its end (was `void (void)` in Stage.c) */
+u8 *func_00193CD0(u8 *p);
 
 #endif /* STAGE_H */

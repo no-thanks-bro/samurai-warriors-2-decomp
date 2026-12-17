@@ -15,6 +15,7 @@
 #include "tu_00343F40.h" /* func_00346750 (the mode rules; batch 173) */
 #include "tu_00258A10.h" /* func_0025C870 (batch 221) */
 #include "vu0.h"         /* wrap_h (batch 221) */
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -239,7 +240,6 @@ void func_0031E9A0(UnitInfo *info, u8 *a, int b);
 
 /* the save / load chain (func_00184CF0 / func_00184B30, batch 221): each copies its block
    to / from p and returns the end */
-u8 *func_003525B0(int k);       /* tu_00352680: the saved block k */
 u8 *func_0019CBE0(u8 *p);       /* tu_0019CBE0 */
 u8 *func_0019CC60(u8 *p);
 u8 *func_0019A630(u8 *p);       /* sc_ubase.c (asm) */

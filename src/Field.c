@@ -12,6 +12,7 @@
 #include "Field.h"
 #include "ObjAction.h"
 #include "RelayCamera.h"
+#include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 
 /* Field object = StageHdr (types.h), 0x110 bytes, 5 of them; D_0039C4E8 points at the
    current one (func_0018CBC0) */
@@ -84,7 +85,6 @@ int func_00191540(int a, int b, int c, int *d);        /* tu_00191540.c: the tim
 /* tu_00236970: the StageHdr fA0 bit array / fF0 bit index */
 void func_00238780(StageHdr *h, u32 bit);
 int func_002383B0(u8 *bits, u32 *cur);
-u8 *func_003525B0(int k);                               /* (ObjAction.c: u8 *; Stage.c: int) */
 int func_002BA030(u8 k, u8 *a, u8 *b, u8 kind);        /* ObjAction.c: a door's object (func_0018FF00) */
 void func_002384D0(StageHdr *h, u8 *a, u8 *b);          /* tu_00236970 (asm, parked): func_0018FF00 */
 
