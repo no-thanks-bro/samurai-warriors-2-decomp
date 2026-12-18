@@ -28,6 +28,7 @@
 #include "macros.h"         /* SPR */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 #include "tu_0021DBE0.h"    /* func_0021E060 */
+#include "tu_0031DDD0.h"    /* func_0031E600 / func_0031E7F0 (batch 245) */
 
 /* ---- types ---- */
 
@@ -119,8 +120,6 @@ void func_00182810(T245XZ *p);                           /* sc_ctrl.c (ScPt8 * t
 void func_0030B0B0(T245XZ *p, u8 *s);                    /* tu_0030B0B0 */
 void func_001F8580(T245XZ *p, f32 *x, f32 *z);           /* tu_001F6F20 (T1F6XZ * there; asm) */
 Unit88 *func_001BF9C0(int a);                            /* tu_001BF8E0: a random unit */
-int func_0031E600(int a, int b);                         /* tu_0031E250 */
-int func_0031E7F0(int a, T245Info *r, T245XZ *pos, u8 side, int fl); /* tu_0031E7F0 */
 void func_0021E100(u8 *e, u16 *out);                     /* tu_0021DBE0.c */
 
 /* ---- helpers ---- */
@@ -324,7 +323,7 @@ static void func_00246080(u8 *p, u16 *a) {
         int s = u->f79;
         T245Info *r = T245_INFO(u);
         int fl = u->flags & 0x200;
-        if (func_0031E7F0(k, r, T245_POS(u), s, fl)) {
+        if (func_0031E7F0(k, (TddRec *)r, T245_POS(u), s, fl)) {
             p[0] |= 0x10;
         }
     }

@@ -5658,15 +5658,15 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x0031DEE0,0x10,mwcc,tu_0031DDD0,func_0031DEE0,,JA,score g0/m0 +zone
 0x0031DEF0,0x90,mwcc,tu_0031DDD0,func_0031DEF0,,JA,score g0/m0 +zone
 0x0031DF80,0x40,mwcc,tu_0031DDD0,func_0031DF80,,JR,score g0/m0 +zone
-0x0031DFC0,0x140,mwcc,tu_0031DFC0,func_0031DFC0,,JA,score g0/m3
-0x0031E100,0x150,mwcc,tu_0031DFC0,func_0031E100,,JR,score g0/m2
-0x0031E250,0x3B0,mwcc,tu_0031E250,func_0031E250,,JA,score g0/m0 +zone
-0x0031E600,0x1F0,mwcc,tu_0031E250,func_0031E600,,JA,score g0/m3
-0x0031E7F0,0x1B0,mwcc,tu_0031E7F0,func_0031E7F0,,JA,score g0/m3
-0x0031E9A0,0x120,mwcc,tu_0031E7F0,func_0031E9A0,,JA,score g0/m3
-0x0031EAC0,0x80,mwcc,tu_0031E7F0,func_0031EAC0,,JR,score g0/m0 +zone
-0x0031EB40,0x20,mwcc,tu_0031E7F0,func_0031EB40,,JR,score g0/m0 +zone
-0x0031EB60,0x3A0,mwcc,tu_0031E7F0,func_0031EB60,,JA,score g0/m2
+0x0031DFC0,0x140,mwcc,tu_0031DDD0,func_0031DFC0,,JA,score g0/m3
+0x0031E100,0x150,mwcc,tu_0031DDD0,func_0031E100,,JR,score g0/m2
+0x0031E250,0x3B0,mwcc,tu_0031DDD0,func_0031E250,,JA,score g0/m0 +zone
+0x0031E600,0x1F0,mwcc,tu_0031DDD0,func_0031E600,,JA,score g0/m3
+0x0031E7F0,0x1B0,mwcc,tu_0031DDD0,func_0031E7F0,,JA,score g0/m3
+0x0031E9A0,0x120,mwcc,tu_0031DDD0,func_0031E9A0,,JA,score g0/m3
+0x0031EAC0,0x80,mwcc,tu_0031DDD0,func_0031EAC0,,JR,score g0/m0 +zone
+0x0031EB40,0x20,mwcc,tu_0031DDD0,func_0031EB40,,JR,score g0/m0 +zone
+0x0031EB60,0x3A0,mwcc,tu_0031DDD0,func_0031EB60,,JA,score g0/m2
 0x0031EF00,0x1A0,mwcc,tu_0031EF00,func_0031EF00,,JR,score g0/m2
 0x0031F0A0,0x1F0,mwcc,tu_0031EF00,func_0031F0A0,,JA,score g0/m3
 0x0031F290,0x70,mwcc,tu_0031EF00,func_0031F290,,JR,score g0/m2

@@ -25,6 +25,7 @@
 #include "tu_001F2180.h"    /* func_001F5A90 */
 #include "tu_00343F40.h"    /* this unit's functions other units call (batch 173) */
 #include "MiniMap.h"        /* func_00219AA0 */
+#include "tu_0031DDD0.h"    /* func_0031E100 (batch 245) */
 
 /* ---- types ---- */
 
@@ -107,7 +108,6 @@ void func_0023BE00(u8 *buf, int n);        /* tu_0023BAE0_gs (asm; sc_ctrl.c) */
 void func_0023C070(int);
 int func_00244490(int id);                  /* SeManager.c */
 void func_00255030(void);                   /* ItemModel.c */
-void func_0031E100(void);
 
 /* ---- this unit ---- */
 

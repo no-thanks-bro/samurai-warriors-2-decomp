@@ -39,3 +39,34 @@ Queue item 245, in the item's order (a commit after each promotion).
   the staging file's local line); D_004E18C5 is types.h's.
 - `mwcc_try.py --data`: 41/41, no `LABELS:`; `ninja` sha1 OK; `tools/static_scan.py
   saveload`: no candidate (the four have their address taken).
+
+## Promotion 2: tu_0031DDD0 (one unit of four rows)
+
+- `config/units.csv`: `tu_0031DDD0,c,0x31DDD0-0x31EF00,0x398BA0-0x398BC0,,` after
+  BriefingCmnParts. `config/file_map.csv`: the four `.text` rows tu_0031DDD0 / tu_0031DFC0 /
+  tu_0031E250 / tu_0031E7F0 are one row, the `.rodata` row 0x398BA0-0x398BC0 (the jump table)
+  is named tu_0031DDD0; `config/functions.csv`: tu_name of the nine functions of the three
+  later rows is tu_0031DDD0.
+- configure + `tools/promote.py tu_0031DDD0`: 14/14 C, `--data` 14/14 with
+  `.rodata size 0x20 @ 0x398ba0 OK`, no `LABELS:`; **sha1 OK at the first build** (the join and
+  the jump table from C directly). The row markers of the staging file stay in the source.
+- `tools/static_scan.py tu_0031DDD0` (staging file deleted first): no candidate besides the
+  already static func_0031E250 (all others have callers in other units).
+- **Header** `include/tu_0031DDD0.h` (new) with the 13 globals and the incomplete
+  `typedef struct TddRec TddRec` (the unit's view of the sc_ubase record is `struct TddRec {..}`
+  now). First try with the definitions' types as they were: two units changed -
+  tu_00245B90's func_00246080 79.6% (its `u8 side` copy of func_0031E7F0 gives the caller's
+  `andi`; the definition said `int a`) and tu_002E9440's func_002EB920 94.0% (two extra `andi`
+  after the calls of func_0031DE70, whose definition said `u16`). Both definitions take the
+  callers' widths with the same code: `int func_0031DE70` (the `lhu` zero-extends anyway) and
+  `u8 a` in func_0031E7F0 (only stored with `sb`; no `andi` at the entry). Then
+  `tools/harness_all.py` 163 units bad 0 and `tools/check_parked.sh` identical to the run
+  before (226 files): kept. The seven users dropped their local copies (tu_002E9440.c,
+  SeManager.c, StateBattle.c, sc_ctrl.c, tu_00245B90.c, tu_00343F40.c); sc_ctrl.c casts
+  `(TddRec *)inf`, tu_00245B90.c `(TddRec *)r` (same code). SeManager's standalone parked
+  func_00245190.c keeps its own `u32` copies.
+- `ev_config.h` got the 13 ev_config prototypes the staging file had copied from the
+  definitions (only tu_0031DDD0.c calls them; ev_config.c includes the header and dropped its
+  local copies of func_00217670 / func_00217980 / func_00216C50), `sc_ctrl.h` got
+  `void func_00182770(int a)`. `TddEv` stays the unit's local view of ev_config.c's state (the
+  decision). harness_all / check_parked unchanged again; `ninja` sha1 OK.

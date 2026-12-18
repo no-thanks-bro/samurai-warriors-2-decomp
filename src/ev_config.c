@@ -67,7 +67,7 @@ static u32 func_00216860(u32 n, u32 *bits);
 static void func_00216890(u32 *bits);
 static void func_002173F0(int i, int wait, int alt);
 static void func_00217500(u32 i);
-void func_00217670(void);
+/* func_00217670: ev_config.h (batch 245) */
 static void func_00217570(void);
 void func_00217640(u32 i);
 static void func_00217710(u32 size);
@@ -75,8 +75,7 @@ static void func_00217710(u32 size);
 /* func_002177A0: ev_config.h (batch 123) */
 static void func_00217860(void);
 static EvData *func_002178D0(int idx, int wait);
-void func_00217980(void);
-int func_00216C50(u8 x);
+/* func_00217980, func_00216C50: ev_config.h (batch 245) */
 
 /* static: callers here rely on it keeping $a0 (MWCC knows the register use of
  * static functions defined earlier in the file and does not reload $a0) */

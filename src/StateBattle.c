@@ -52,6 +52,7 @@
 #include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 (batch 173) */
 #include "sugoroku.h"      /* func_0028A490 (batch 227) */
 #include "tu_0024A2C0.h"   /* func_0024A580 (batch 243) */
+#include "tu_0031DDD0.h"   /* func_0031DFC0 / func_0031EAC0 (batch 245) */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -129,9 +130,7 @@ void func_0028C210(void);
 void func_001A4F70(void);
 void func_00204350(void);
 void func_00254E80(void);
-void func_0031EAC0(void);
 void func_001DE8B0(void);       /* tu_001DE8B0 */
-void func_0031DFC0(int a);      /* (asm; batch 65) */
 
 /* this unit, defined later or still asm (func_001DABD0: StateBattle.h) */
 static void func_001D8B50(f32 t);

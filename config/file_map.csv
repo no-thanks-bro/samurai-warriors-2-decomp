@@ -293,10 +293,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0030BFF0,0x0031D9C0,.text,mwcc,tu_0030BFF0,medium,"batch 219: one source file - the rows tu_0030BFF0 / tu_0030C0C0 / tu_0030CAD0 / tu_0030CDE0 / tu_0030D340 / tu_0030EAA0 / tu_0030F010 / tu_0030F810 / tu_0030FB80 / tu_00310000 (31 funcs; docs/notes/batch218.md / batch219.md) joined tu_00310490 (batch 213: the rows tu_00310490 / tu_00312030 / tu_003126C0 / tu_00312BE0 / tu_00313FD0; docs/notes/batch202.md / batch212.md / batch213.md, Unit boundary); 109 funcs"
 0x0031D9C0,0x0031DD00,.text,mwcc,tu_0031D9C0,medium,start: gap between two bonded units; end: medium; 2 funcs
 0x0031DD00,0x0031DDD0,.text,mwcc,BriefingCmnParts.c,low,start: gap between two bonded units; end: low; 3 funcs; __FILE__ BriefingCmnParts.c
-0x0031DDD0,0x0031DFC0,.text,mwcc,tu_0031DDD0,low,start: next to functions with no bonding evidence; end: low; 5 funcs
-0x0031DFC0,0x0031E250,.text,mwcc,tu_0031DFC0,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
-0x0031E250,0x0031E7F0,.text,mwcc,tu_0031E250,low,start: gap between two bonded units; end: low; 2 funcs
-0x0031E7F0,0x0031EF00,.text,mwcc,tu_0031E7F0,low,start: next to functions with no bonding evidence; end: low; 5 funcs
+0x0031DDD0,0x0031EF00,.text,mwcc,tu_0031DDD0,low,"batch 245: one source file - the rows tu_0031DDD0 / tu_0031DFC0 / tu_0031E250 / tu_0031E7F0 (docs/notes/batch246.md, Unit boundary: the ev_config side-slot requests and the BGM volume in three rows); 14 funcs"
 0x0031EF00,0x0031FBB0,.text,mwcc,tu_0031EF00,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 9 funcs
 0x0031FBB0,0x00323850,.text,mwcc,saveload.c,medium,"batch 245: the row tu_0031FBB0 (4 funcs, saveload.c's SaveLoad.f94 callbacks; docs/notes/batch246.md, Unit boundary) joined; start: next to functions with no bonding evidence; end: low; 42 funcs; __FILE__ saveload.c"
 0x00323850,0x00323930,.text,mwcc,tu_00323850,low,start: next to functions with no bonding evidence; end: low; 2 funcs
@@ -564,7 +561,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00398410,0x00398940,.rodata,mwcc,tu_0030BFF0,medium,"batch 213: the rows of tu_00310490 (0x398410-0x3985F0) and tu_00313FD0 joined (batch 203: tu_00313FD0 / tu_00314CC0 / tu_00315070 / tu_00315390)"
 0x00398940,0x00398B80,.rodata,mwcc,tu_0031D9C0,medium,4 unit-private items in monotone chain
 0x00398B80,0x00398BA0,.rodata,mwcc,BriefingCmnParts.c,low,1 unit-private items in monotone chain
-0x00398BA0,0x00398BC0,.rodata,mwcc,tu_0031E7F0,low,1 unit-private items in monotone chain
+0x00398BA0,0x00398BC0,.rodata,mwcc,tu_0031DDD0,low,1 unit-private items in monotone chain (batch 245: the jump table of func_0031EB60, row tu_0031E7F0 joined)
 0x00398BC0,0x00398C10,.rodata,mwcc,tu_0031EF00,low,1 unit-private items in monotone chain
 0x00398C10,0x00398E28,.rodata,mwcc,saveload.c,low,10 unit-private items in monotone chain
 0x00398E28,0x00398E70,.rodata,mwcc,SceneMugenSel.c,low,3 unit-private items in monotone chain

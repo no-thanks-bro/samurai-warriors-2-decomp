@@ -16,6 +16,7 @@
 #include "tu_00258A10.h" /* func_0025C870 (batch 221) */
 #include "vu0.h"         /* wrap_h (batch 221) */
 #include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "tu_0031DDD0.h"    /* func_0031E100 / E9A0 / EB40 / EB60 (batch 245) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -165,7 +166,6 @@ static void func_001851C0(void);
 static void func_00186C50(u16 *p);
 static void func_00186F00(u16 *p);
 static void func_0018AF20(u8 *b);
-void func_0031E100(void);
 static void func_0018A5A0(u16 *p, u8 a1, int a2);
 int func_00185E40(u32 id);
 void func_0018AC90(ScEnts *d, ScEnt *e);
@@ -179,7 +179,6 @@ void func_0023C860(void);
 static void func_00186420(void);
 void func_0019CCE0(void);
 void func_001C3D80(void);
-void func_0031EB40(void);
 static void func_00186E20(u16 *p);
 static void func_00186B80(u16 *p);
 static void func_00183D70(void);
@@ -215,7 +214,6 @@ void func_0023C870(u8 *a, u8 *b);
 void func_0023C8A0(void);
 void func_001C3DB0(void);
 static void func_00184B30(void);
-void func_0031EB60(int a, int b);
 void func_0023BE00(u8 *buf, int n);
 void func_0023BAE0(u8 *a, int b, int c);
 void func_0018B130(int id, int a1, int a2, u8 *s);
@@ -235,7 +233,6 @@ extern Sc4C90A0 D_004C90A0;
 /* D_004E2F98, D_004E2FC8: types.h (batch 77) */
 /* D_004E18C5, D_004E0BF8 (money): types.h (batch 60) */
 /* func_00183090: sc_ctrl.h (batch 71; two parameters - func_00183200 passes its k on in a1) */
-void func_0031E9A0(UnitInfo *info, u8 *a, int b);
 
 /* the save / load chain (func_00184CF0 / func_00184B30, batch 221): each copies its block
    to / from p and returns the end */
@@ -2139,7 +2136,7 @@ static void func_00187B30(u16 *p, u8 x) {
     }
     {
         UnitInfo *inf = u->info;
-        func_0031E9A0(inf, (u->flags & 0x20000) ? (u8 *)u + 0x30 : (u8 *)u + 0x28, p[0] + 1);
+        func_0031E9A0((TddRec *)inf, (u->flags & 0x20000) ? (u8 *)u + 0x30 : (u8 *)u + 0x28, p[0] + 1);
     }
     D_004C9528[0] |= 0x10;
 }

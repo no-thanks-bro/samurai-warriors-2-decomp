@@ -26,6 +26,7 @@
 #include "SeManager.h"      /* func_00244840, func_00244890 */
 #include "StgAmbient.h"     /* D_0058E1A0 */
 #include "tu_002E9440.h"    /* this unit's functions other units call */
+#include "tu_0031DDD0.h"    /* func_0031DDD0 / func_0031DE70 (batch 245) */
 
 /* ---- types ---- */
 
@@ -207,8 +208,6 @@ void func_002447F0(int id, int a1, int a2, int a3, int a4);    /* SeManager.c: s
 void func_00245100(void);                   /* SeManager.c */
 void func_001FA780(void *g);                /* SecretsScene.c: ground probe */
 int func_00190910(void *pos, int mask);     /* tu_00190780 (StgAmbient.c) */
-int func_0031DDD0(u8 *cell);
-int func_0031DE70(u8 *cell, int k);
 
 /* this unit's functions, as they are called before their definitions (the others are in
    tu_002E9440.h) */

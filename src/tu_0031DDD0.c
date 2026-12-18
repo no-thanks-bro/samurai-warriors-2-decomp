@@ -1,9 +1,9 @@
-/* tu_0031DDD0: written from scratch as a staging file (batch 246). The file map's rows
-   tu_0031DDD0 (0x31DDD0-0x31DFC0, 5 functions), tu_0031DFC0 (0x31DFC0-0x31E250, 2),
-   tu_0031E250 (0x31E250-0x31E600, 2) and tu_0031E7F0 (0x31E7F0-0x31EF00, 5) as one source
-   file (0x31DDD0-0x31EF00, 14 functions) - the evidence is in docs/notes/batch246.md
-   ("Unit boundary: tu_0031DDD0"); each row is marked below, so the file splits at a row
-   border if the main session decides so.
+/* tu_0031DDD0.c -- 0x31DDD0-0x31EF00 (14 functions), the file map's rows tu_0031DDD0
+   (0x31DDD0-0x31DFC0, 5 functions), tu_0031DFC0 (0x31DFC0-0x31E250, 2), tu_0031E250
+   (0x31E250-0x31E600, 2) and tu_0031E7F0 (0x31E7F0-0x31EF00, 5) as one source file. Written
+   from scratch as a staging file in batch 246 (the evidence: docs/notes/batch246.md, "Unit
+   boundary: tu_0031DDD0"), promoted in batch 245 (one unit, the main session's decision);
+   the old row borders are still marked below. Status: 14/14 MATCH.
 
    The battle's sound / event glue between the battle code and ev_config.c:
    - the stage's sound sources (row tu_0031DDD0): per map cell (Field.h's FldCell) the
@@ -18,9 +18,9 @@
      specific message set for a unit (stg_cur(): the stage id), func_0031EB60 marks the event
      sets of the battle (func_00217690) from the stage record D_004C7844 and the units.
 
-   Data used (all extern; the rows own no data): .rodata 0x398BA0-0x398BC0 (the jump table
-   of func_0031EB60 - jtbl from C, the unit's only .rodata), ev_config.c's .bss block
-   (D_0058D360 ...), sc_ctrl.c's .bss words D_004CA838 (two event ids, only used here),
+   Data of this unit: .rodata 0x398BA0-0x398BC0 from this C object (units.csv; the jump
+   table of func_0031EB60, the unit's only .rodata). Used, all extern: ev_config.c's .bss
+   block (D_0058D360 ...), sc_ctrl.c's .bss words D_004CA838 (two event ids, only used here),
    D_004CA8AC, D_004CA8C9, D_004C9528, the game state words (types.h). */
 
 #include "common.h"
@@ -32,6 +32,9 @@
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_0017BFE0.h"    /* func_0017C150, func_0017C2C0 (the BGM volume) */
 #include "vu0.h"            /* vu0CopyVector */
+#include "tu_0031DDD0.h"    /* this unit's globals; TddRec */
+#include "ev_config.h"      /* func_00216C50 .. func_00217980 (batch 245) */
+#include "sc_ctrl.h"        /* func_00182770 */
 
 /* ---- types ---- */
 
@@ -64,14 +67,15 @@ typedef struct {
     f32 z;
 } __attribute__((aligned(8))) TddXZ;
 
-/* a sc_ubase record (sc_ubase.h UBaseRec, 0x2C) with its first two halfwords */
-typedef struct {
+/* a sc_ubase record (sc_ubase.h UBaseRec, 0x2C) with its first two halfwords
+   (tu_0031DDD0.h: `typedef struct TddRec TddRec;`) */
+struct TddRec {
     u16 f00;            /* 0x00 */
     u16 f02;            /* 0x02 */
     u8 pad04[2];
     u8 f06;             /* 0x06 the person */
     u8 pad07[0x2C - 7];
-} TddRec; /* 0x2C */
+}; /* 0x2C */
 
 /* a battle entry (types.h Obj4F5940, 0xC0; tu_0020A1F0.c's T20AE) */
 typedef struct {
@@ -119,22 +123,7 @@ extern TddEv D_0058D360;         /* .bss ev_config.c's EvConfig (0x330) */
 #define TDD_RECS ((TddRec *)D_004C7850[0])     /* the sc_ubase records (sc_ubase.h) */
 extern TddE D_004F5940[];       /* .bss = D_004E5BE0.e (types.h Obj4F5940; tu_0020A1F0.c T20AE) */
 
-/* ---- prototypes (ev_config.c, the definitions' types) ---- */
-
-int func_00216C50(u8 x);
-void func_00216CF0(int which);
-void func_00216DB0(void);
-void func_00216E10(int x);
-void func_00216E30(int on, int ev, u32 sub);
-void func_00216FB0(int on, int ev, u32 sub, int ev2, u32 sub2);
-void func_00217020(void);
-void func_00217230(void);
-void func_00217490(int wait, int alt);
-void func_00217670(void);
-void func_00217690(int i, int reset, int mark);
-void func_00217810(void);
-void func_00217980(void);
-void func_00182770(int a);      /* sc_ctrl.c */
+/* ---- prototypes: ev_config.h (the event requests), sc_ctrl.h (func_00182770) ---- */
 
 /* side k's person and position for the next event (pos on the stack: no NULL test) */
 static inline void tdd_set(int k, int v, QVec *pos)
@@ -174,7 +163,7 @@ u32 func_0031DDD0(u8 *c) {
 
 /* source k of cell c */
 //@ func_0031DE70 0x31DE70
-u16 func_0031DE70(u8 *c, int k) {
+int func_0031DE70(u8 *c, int k) {
     FldCell *r = fld_cell(D_0039C4E8, c);
     TddFI *f = (TddFI *)r->f0;
     return f->ids[k];
@@ -435,7 +424,7 @@ int func_0031E600(int which, int k) {
 
 /* an event of person record r at the x / z pair xz (a3 / t0: ev_config's words) */
 //@ func_0031E7F0 0x31E7F0
-int func_0031E7F0(int which, TddRec *r, void *xz, int a, int b) {
+int func_0031E7F0(int which, TddRec *r, void *xz, u8 a, int b) {
     int k;
     int v;
     QVec pos;

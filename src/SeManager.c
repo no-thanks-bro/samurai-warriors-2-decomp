@@ -23,6 +23,7 @@
 #include "SeManager.h"
 #include "tu_0017BFE0.h"
 #include "tu_002E9440.h"    /* func_002EB920 / BB80 / BBD0 / BC00 / BC40 / BD00 (batch 155) */
+#include "tu_0031DDD0.h"    /* func_0031DEE0 / func_0031DEF0 (batch 245) */
 
 /* One SE bank (0x24 bytes), table of 181 (0xB5) banks at 0x36A9B0 (.data) */
 typedef struct {
@@ -115,8 +116,6 @@ extern void func_001177A0(int, int, int, int, int, int, int);
 extern void func_001179B0(int);
 extern void func_001179E0(int, int);
 extern void func_00117C30(void);
-extern u32 func_0031DEE0(void);
-extern void func_0031DEF0(u32, SeEnt16 *, int *);
 extern void func_002EA130(long, SeEnt16 *, int);
 extern void func_00118000(int);
 extern int func_00118020(int);
