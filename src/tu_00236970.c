@@ -109,7 +109,7 @@ typedef struct {
     u8 pad19[0x20 - 0x19];
 } TuRoute;
 
-/* the walker of tu_00210220 (func_00239890 / func_00239920 / func_00239DD0) */
+/* the walker of tu_0020A1F0.c's func_00210220 (func_00239890 / func_00239920 / func_00239DD0) */
 typedef struct {
     TuRoute r;              /* 0x00 */
     f32 f20;                /* 0x20 */

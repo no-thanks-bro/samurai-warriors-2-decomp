@@ -93,6 +93,12 @@ typedef struct {
     u8 f11;             /* 0xA9 */
 } T20A98;
 
+/* the walker at e + 0x38 (tu_00236970.c's TuNav, 0x30; func_00210220 passes it to
+   func_00239890 / 9920 / 9DD0) */
+typedef struct {
+    u8 pad00[0x30];
+} T20ANav;
+
 /* a battle entry, D_004E5BE0.e[k] (types.h Obj4F5940, 0xC0; tu_001D5740.c's T57E) */
 typedef struct T20AE {
     struct T20AE *f00;  /* 0x00 */
@@ -103,9 +109,11 @@ typedef struct T20AE {
     Chara *f14;         /* 0x14 its character */
     T20AXZ f18;         /* 0x18 x / z of f20 */
     QVec f20;           /* 0x20 goal position */
-    T20AXZ f30;         /* 0x30 */
-    T20AXZ f38;         /* 0x38 */
-    u8 pad40[0x68 - 0x40];
+    T20AXZ f30;         /* 0x30 the point the entry walks to */
+    union {
+        T20AXZ f38;     /* 0x38 */
+        T20ANav nav;    /* 0x38 the walker (func_00210220) */
+    };
     T20ARec *f68;       /* 0x68 */
     int f6C;            /* 0x6C */
     u8 pad70[4];
@@ -118,7 +126,11 @@ typedef struct T20AE {
     u8 pad7E;
     u8 f7F;             /* 0x7F */
     T20ALife f80;       /* 0x80 */
-    u8 pad8A[0x98 - 0x8A];
+    u8 pad8A[2];
+    u16 f8C;            /* 0x8C (func_00210220 sets 1) */
+    u8 pad8E[2];
+    f32 f90;            /* 0x90 (func_00210220 scales it: 0.6 .. 0.9 times, clamped 1 .. 24) */
+    u8 pad94[0x98 - 0x94];
     T20A98 f98;         /* 0x98 */
     u8 padAC[0xB8 - 0xAC];
     u32 fB8;            /* 0xB8 mode flags */
@@ -173,7 +185,9 @@ int func_001F9CC0(u8 *c, u8 k);             /* tu_001F6F20.c */
 void func_001F9970(u8 *c, UnitCell *out);   /* tu_001F6F20.c */
 T20AXZ *func_001F97C0(int a, int b);        /* tu_001F6F20.c (T1F6XZ *) */
 int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns func_001FBB50's result) */
-void func_00210220(T20AE *e);               /* tu_00210220 */
+int func_00239890(T20ANav *n, T20AXZ *from, T20AXZ *to);   /* tu_00236970.c (TuNav *, XY8 *) */
+int func_00239920(T20ANav *n, T20AXZ *out);                /* tu_00236970.c */
+int func_00239DD0(T20ANav *n, T20AXZ *p);                  /* tu_00236970.c */
 void func_00241AA0(T20AE *e);               /* tu_002413E0.c (T241E *) */
 void func_002561A0(int k, Chara *c);        /* ItemModel.c */
 int func_00278BB0(T20AE *e);                /* tu_00277F50 (asm) */
@@ -270,6 +284,7 @@ void func_0020FB30(T20AE *e, QVec *p);
 void func_0020FB70(T20AE *e, T20AXZ *p);
 void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir);
 int func_00210120(T20AE *e);
+void func_00210220(T20AE *e);
 
 /* ---- helpers ---- */
 
@@ -297,6 +312,19 @@ static inline u32 t20a_rand16(void) {
 static inline void t20a_stop(Chara *c) {
     c->f13C = 0;
     vu0CopyVector(&c->f1D0, &SPR(QVec, 0xC0));
+}
+
+/* min.s / max.s (effect.c's fx_min / fx_max; MIN / MAX give c.lt.s branches; func_00210220) */
+static inline f32 t20a_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+static inline f32 t20a_max(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
 }
 
 /* clear the state field (fBC bits 6..18) and set the state byte */
@@ -2351,3 +2379,87 @@ void func_0020FE90(T20AE *e, QVec *p, int k, f32 dir) {
 
 /* func_00210120: NON-MATCHING (85.9% (rot vs c kept across the call)), best attempt in nonmatching/tu_0020A1F0/func_00210120.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_00210120);
+
+/* (batch 247: the row tu_00210220's first function, written in staging by batch 248)
+   the walk step of a battle entry on its route (the walker at e->nav): the three entry
+   pointers are locals set where the original first computes them (s1 / s0 / s3; declared t,
+   d, n for the register numbers); the goal copy takes its source through a block pointer
+   (src address first) and the walk point is stored through e, not t */
+//@ func_00210220 0x210220
+void func_00210220(T20AE *e) {
+    T20AXZ p;
+    QVec g;
+    int ok;
+    T20AXZ *t;
+    T20AXZ *d;
+    T20ANav *n;
+    t20a_stop(e->f14);
+    n = &e->nav;
+    func_00191510(&p, &e->f14->f90);
+    d = &e->f18;
+    if (e->fBC & 4) {
+        if (!(e->fBC & 2)) {
+            if (!func_00239890(n, &p, d)) {
+                e->fBC &= 0xFFF8003F;
+                e->f7D = 0;
+                return;
+            }
+            e->fBC |= 2;
+            e->fBC &= ~8;
+        } else if (!func_00239DD0(n, d)) {
+            e->fBC &= ~2;
+            return;
+        }
+        e->fBC &= ~4;
+    }
+    { QVec *s = &e->f20; vu0CopyVector(&g, s); }
+    t = &e->f30;
+    if (func_0020F9B0(e)) {
+        e->fBC &= ~2;
+        ok = 0;
+    } else if (*(u64 *)d == *(u64 *)t) {
+        e->fBC &= ~8;
+        ok = 1;
+    } else {
+        func_0020FB70(e, t);
+        ok = 1;
+        if (!(e->fBC & 8) || func_0020F9B0(e)) {
+            if (func_00239920(n, &p)) {
+                e->fBC |= 8;
+                if (p.x != 0.0f && p.z != 0.0f) {
+                    func_0020FB70(e, &p);
+                    e->f30 = p;
+                }
+            } else {
+                e->fBC |= 4;
+                e->fBC &= ~2;
+            }
+            if (func_0020F9B0(e)) {
+                ok = 0;
+            }
+        }
+    }
+    if (ok) {
+        e->fBC &= 0xFFF8003F;
+        e->f7D = 1;
+        func_0020D890(e);
+        if (!(e->fB8 & 0x8400) && e->f10->f7A == 3) {
+            func_0020D9B0(e, 0x1000000);
+            if (!(e->fBC & 0x800000)) {
+                u32 r;
+                e->fBC |= 0x800000;
+                r = (t20a_rand() & 3) + 6;
+                e->f90 = t20a_max(t20a_min(0.1f * ((f32)(int)r * e->f90), 24.0f), 1.0f);
+                e->f8C = 1;
+                e->f7B = 0x13;
+                if (t20a_rand() % 100 < 10) {
+                    func_002EADC0(e->f14->f14E, 0x17);
+                }
+            }
+        }
+    } else {
+        e->fBC &= 0xFFF8003F;
+        e->f7D = 0;
+    }
+    func_0020FB30(e, &g);
+}

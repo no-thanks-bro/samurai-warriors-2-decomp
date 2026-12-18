@@ -108,7 +108,7 @@ void func_0020D9E0(T241E *e, u32 m);
 void func_0020EC00(T241E *e);
 int func_0020F2E0(T241E *e);
 void func_0020FB30(T241E *e, QVec *p);
-void func_00210220(T241E *e);                       /* tu_00210220 */
+void func_00210220(T241E *e);                       /* tu_0020A1F0.c (its last function) */
 int func_0024A700(Chara *c);                        /* tu_0024A2C0 */
 void func_002561A0(int k, Chara *c);                /* ItemModel.c */
 void func_00278750(T241E *e, int k);                /* tu_00277F50 */

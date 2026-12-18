@@ -35,3 +35,25 @@ Queue item 247, in the item's order (a commit after each promotion).
   `tools/check_parked.sh` identical to the run before (228 files, two parked files' copies -
   nonmatching/StgTexture/func_001FCB90.c, nonmatching/tu_00204B00/func_00205150.c - took the
   `u16 id` too, scores unchanged); `ninja` sha1 OK.
+
+## Promotion 2: func_00210220 joins tu_0020A1F0.c
+
+- `config/units.csv`: `tu_0020A1F0,c,0x20A1F0-0x2105B0,0x37BC30-0x37BCF0,,` (was -0x210220).
+  `config/file_map.csv`: the `.text` row tu_00210220 (0x210220-0x2105B0 after promotion 1)
+  joined tu_0020A1F0's row (67 funcs, the evidence column says why); `config/functions.csv`:
+  func_00210220's tu_name is tu_0020A1F0.
+- **T20AE got the staging file's fields directly** (decision 2's first form): `u16 f8C` /
+  `f32 f90` in the old `pad8A` (now `pad8A[2]`, `pad8E[2]`, `pad94[4]`), and the walker as
+  an anonymous union at 0x38, `union { T20AXZ f38; T20ANav nav; }` (`T20ANav` = 0x30 bytes,
+  tu_00236970.c's TuNav; the old `pad40` is inside it). `--data` with the new struct alone:
+  61/61, the same as before; with func_00210220 appended (as the file's last function, its
+  `n = &e->f38` written `n = &e->nav`): **62/62**, no `LABELS:`.
+- The staging file's helpers: t20a_rand / t20a_stop are the file's own (same text); its
+  `inline` t21_min / t21_max became `static inline` t20a_min / t20a_max (effect.c's fx_min
+  form) - same code. Prototypes of func_00239890 / 9920 / 9DD0 (tu_00236970.c, on
+  `T20ANav *` / `T20AXZ *`; the definitions take TuNav / XY8) in the "other units" list;
+  func_00210220 moved to the unit's own list.
+- configure: no warning; `ninja` sha1 OK at the first build. `tools/static_scan.py
+  tu_0020A1F0` (staging file deleted first): no candidate (func_00210220 has callers in
+  tu_00240CE0 / tu_002413E0 / tu_002F5C40, each with its own entry view - their comments now
+  name tu_0020A1F0.c). harness_all 165 bad 0, check_parked identical.

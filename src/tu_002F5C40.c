@@ -88,7 +88,7 @@ void func_0020D840(T2F5E *e, int k);                /* tu_0020A1F0.c (T20AE *) *
 void func_0020D970(T2F5E *e, QVec *d, int k);
 void func_0020D9B0(T2F5E *e, u32 m);
 void func_0020EC00(T2F5E *e);
-void func_00210220(T2F5E *e);                       /* tu_00210220 */
+void func_00210220(T2F5E *e);                       /* tu_0020A1F0.c (its last function) */
 int func_00242860(T2F5E *e, f32 *out);              /* tu_002413E0.c (T241E *) */
 void func_00242A10(T2F5E *e, u16 t);
 int func_00242CB0(T2F5E *e, int b);

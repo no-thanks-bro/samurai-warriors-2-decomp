@@ -59,7 +59,7 @@ void func_0020D930(T240E *e);                       /* tu_0020A1F0.c (T20AE *) *
 void func_0020D9B0(T240E *e, u32 m);
 void func_0020D9E0(T240E *e, u32 m);
 void func_0020EC00(T240E *e);
-void func_00210220(T240E *e);                       /* tu_00210220 */
+void func_00210220(T240E *e);                       /* tu_0020A1F0.c (its last function) */
 int func_002436B0(T240E *e);                        /* tu_002413E0.c (T241E *) */
 
 /* ---- this unit ---- */
