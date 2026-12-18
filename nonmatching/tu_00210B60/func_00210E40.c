@@ -1,8 +1,8 @@
-/* func_00210E40 - NON-MATCHING (batch 248): best 34.7% (125 bad of 147) against
- * staging/tu_00210B60.c with func_00210CD0 static (36.7% with `#pragma
- * opt_rebuildconditionals off`). The staging file keeps func_00210CD0 global while this caller
- * is asm (a static function without a C caller is not emitted); against it as it is the
- * score is 10.2% (the original keeps a0 / a2 across the call: proof the callee is static).
+/* func_00210E40 - NON-MATCHING (batch 248): best 10.2% against src/tu_00210B60.c as it is
+ * (func_00210CD0 global there while this caller is asm: a static function without a C caller
+ * is not emitted). With func_00210CD0 static (written against staging/tu_00210B60.c): 34.7%
+ * (125 bad of 147), 36.7% with `#pragma opt_rebuildconditionals off` - the original keeps
+ * a0 / a2 across the call: proof the callee is static.
  * The trail set-up (effect.c calls it): clears the six slots, writes the fixed words of
  * their 62 vertices (t = 0 / 1 by the vertex's parity, q = 1, w = 1) and the VIF header of
  * both packet halves, the packet words of .data 0x3691C0.. from 0x368BE8.., zeroes the 143
@@ -14,7 +14,7 @@
  * u32 / int field written with `(j & 1) ? 0x3F800000 : 0`); the count clear is unrolled by 8
  * in the original as in ours; D_00584451 is a symbol of its own in the original's reloc.
  * Tried (1 run + the core pragma sweep).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00210B60.c --variants staging/nonmatching/tu_00210B60/func_00210E40.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00210B60.c --variants nonmatching/tu_00210B60/func_00210E40.c --short
  */
 //@ func_00210E40 0x210e40
 //== best

@@ -57,3 +57,30 @@ Queue item 247, in the item's order (a commit after each promotion).
   tu_0020A1F0` (staging file deleted first): no candidate (func_00210220 has callers in
   tu_00240CE0 / tu_002413E0 / tu_002F5C40, each with its own entry view - their comments now
   name tu_0020A1F0.c). harness_all 165 bad 0, check_parked identical.
+
+## Promotion 3: tu_00210B60 (+ func_002118E0, item 6)
+
+- `config/units.csv`: `tu_00210B60,c,0x210B60-0x211A80,,,` after tu_002105B0 (data columns
+  empty as decided: its .data / .sdata / .sbss / .bss stay extern). The file map's row and
+  `config/functions.csv` already said tu_00210B60.
+- configure + `tools/promote.py tu_00210B60`: 7 of 11 C, func_00210B60 / func_00210E40 parked
+  (the diff class added to their NON-MATCHING comments by hand), func_00211270 / func_002118E0
+  `INCLUDE_ASM`. `--data` 7/7, no `LABELS:`; sha1 OK at the first build.
+- The parked files moved to `nonmatching/tu_00210B60/` (`git mv`; header and re-run line now
+  against `src/tu_00210B60.c`). func_00210E40's header now puts "best 10.2%" first (the score
+  against the unit as it is, func_00210CD0 global) and the 34.7% with a static callee after it.
+- **func_002118E0 (0x170) MATCH, 2 runs** (the draw, effect.c calls it): while a slot is in use
+  (`(u32)D_0039C0D8 < 6`: sltiu), the VU1 header words (D_00369190) and func_00210D60's matrix
+  packet, then for each used slot whose character is not hidden in the current pass
+  func_00210B60. Run 1 (4 forms): the 0 / 1 "skip" flag the original builds with branches is
+  the **enum local set in an if / else-if / else chain** (87.6%; an int local the same, the `||`
+  expression 47.2%, the condition inline 70.8%) - the batch 240 idiom; left: i / t swapped
+  (s0 / s1). Run 2 (5 forms): **`u32 i; T211Trail *t;` declared in that order and the for-init
+  `t = D_005844E0, i = 0`** - MATCH (either change alone 87.6% / 98.9%).
+- `include/types.h`: Chara `b198_6` / `b198_7` (named out of the unnamed `s8 : 4`); the pass
+  flag `D_0039C568` (.sbss, effect.c's) is a local extern as in effect.c / tu_00234E40.c.
+- `tools/static_scan.py tu_00210B60`: func_00210CD0 (stays global: decision 3), func_00210D60,
+  func_00210E20 - **the last two made static** (their callers are this file's func_002118E0 / the
+  asm func_00210B60): the unit 8/8, its two parked scores unchanged.
+- harness_all 166 units bad 0; check_parked identical (230 files with the two moved ones); `ninja`
+  sha1 OK.

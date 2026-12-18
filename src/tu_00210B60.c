@@ -9,14 +9,18 @@
      packets, the per-character counts and the weights;
    - func_00211090 / func_00211110 / func_002111B0 / func_00211A50 (tu_00167600, Weapon.c):
      take a slot, start it on a character, free it, the "both players have trails" test;
-   - func_002118E0 (effect.c, asm): draws them with func_00210D60 (the matrix packet),
+   - func_002118E0 (effect.c; C since batch 247): draws them with func_00210D60 (the matrix packet),
      func_00210B60 (one trail) and func_00210E20 (the end tag). */
 
 #include "common.h"
 #include "types.h"          /* Chara, D_00484350, QVec, func_00118BC0, D_0039C4C0, D_004E2F70 */
 #include "vu0.h"            /* vu0CopyVector, vu0CopyMatrix */
+#include "macros.h"         /* SPR */
 
 /* ---- types ---- */
+
+/* the unit's enum, a boolean (func_002118E0: a 0 / 1 built with branches) */
+typedef enum { T211_FALSE, T211_TRUE } T211Bool;
 
 /* a vertex of a trail packet: ST, RGBAQ, XYZ (the GIF tag's registers 0x412) */
 typedef struct {
@@ -76,6 +80,8 @@ extern u64 D_003692C0;
 extern u64 D_00369300;
 extern u64 D_00369340;
 extern u8 D_0035D2F0[];             /* the trail microcode's DMA block */
+extern u32 D_00369190[];            /* .data: the VU1 header block of the draw */
+extern int D_0039C568;              /* .sbss (effect.c): the pass (0 / 1) whose hidden trails are skipped */
 
 /* ---- helpers ---- */
 
@@ -95,9 +101,11 @@ static inline u32 *t211_w2b(u32 *p, u32 a, u32 b) {
 
 /* ---- functions ---- */
 
-u32 *func_00210E20(u32 *p);
+static u32 *func_00210E20(u32 *p);
+u32 *func_00210B60(u32 *p, T211Trail *t);  /* asm, parked */
 
-/* func_00210B60: asm -- PARKED (staging/nonmatching/tu_00210B60/func_00210B60.c, best 21.5%) */
+/* func_00210B60: NON-MATCHING (21.5%, scheduling and registers all through - the shape is right), best attempt in nonmatching/tu_00210B60/func_00210B60.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00210B60);
 
 /* static in the original (func_00210E40 keeps a0 / a2 across the call); global here while
    func_00210E40 is asm, or MWCC drops it */
@@ -113,7 +121,7 @@ void func_00210CD0(QVec *out, f32 t) {
 
 
 //@ func_00210D60 0x210d60
-u32 *func_00210D60(u32 *p) {
+static u32 *func_00210D60(u32 *p) {
     u32 *n;
     p = t211_w2b(p, 0x50000000, (u32)D_0035D2F0);
     p = t211_w2b(p, 0x11000000, 0);
@@ -131,7 +139,7 @@ u32 *func_00210D60(u32 *p) {
 }
 
 //@ func_00210E20 0x210e20
-u32 *func_00210E20(u32 *p) {
+static u32 *func_00210E20(u32 *p) {
     p[0] = 0x10000000;
     p[1] = 0;
     p[2] = 0;
@@ -139,7 +147,8 @@ u32 *func_00210E20(u32 *p) {
     return p + 4;
 }
 
-/* func_00210E40: asm -- PARKED (staging/nonmatching/tu_00210B60/func_00210E40.c, best 34.7%) */
+/* func_00210E40: NON-MATCHING (34.7% with func_00210CD0 static, the vertex loop), best attempt in nonmatching/tu_00210B60/func_00210E40.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00210E40);
 
 //@ func_00211090 0x211090
 T211Trail *func_00211090(void) {
@@ -191,9 +200,42 @@ void func_002111B0(T211Trail *t) {
     }
 }
 
-/* func_00211270: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00211270);
 
-/* func_002118E0: asm */
+/* the draw (effect.c calls it, asm): while a slot is in use, the VU1 header (D_00369190) and
+   the matrix packet, then one packet per used slot whose character is not hidden in the
+   current pass (D_0039C568 0 / 1: Chara 0x198 bit 6 / 7). The flag is an enum set in an
+   if / else chain (the original builds the 0 / 1 with branches); the slot pointer is
+   declared after the counter and set first in the for-init (t in s0, i in s1) */
+//@ func_002118E0 0x2118e0
+void func_002118E0(void) {
+    u32 *p = SPR(u32 *, 0x158);
+    if ((u32)D_0039C0D8 < 6) {
+        u32 i;
+        T211Trail *t;
+        p[0] = 0x30000002;
+        p[1] = (u32)D_00369190;
+        p[2] = 0x13000000;
+        p[3] = 0x51000002;
+        p = func_00210D60(p + 4);
+        for (t = D_005844E0, i = 0; i < 6; i++, t++) {
+            if (t->fC != 0) {
+                T211Bool skip;
+                if (D_0039C568 == 0 && D_00484350[t->f1C].b198_6) {
+                    skip = T211_TRUE;
+                } else if (D_0039C568 == 1 && D_00484350[t->f1C].b198_7) {
+                    skip = T211_TRUE;
+                } else {
+                    skip = T211_FALSE;
+                }
+                if (!skip) {
+                    p = func_00210B60(p, t);
+                }
+            }
+        }
+    }
+    SPR(u32 *, 0x158) = p;
+}
 
 //@ func_00211A50 0x211a50
 int func_00211A50(void) {

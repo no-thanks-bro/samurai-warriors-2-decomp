@@ -1,5 +1,5 @@
 /* func_00210B60 - NON-MATCHING (batch 248): best 21.5% (107 bad of 90) against
- * staging/tu_00210B60.c as it is now. Builds the packet of one trail (a DMA tag, the alpha
+ * src/tu_00210B60.c as it is now (batch 247; written against staging/tu_00210B60.c). Builds the packet of one trail (a DMA tag, the alpha
  * of the character D_00484350[t->f1C].f14D / 128 as a float word, the texture's tag, the
  * GIF tag / UNPACK count of the packet half t->fB, a ref tag to it) and ends it with
  * func_00210E20.
@@ -12,7 +12,7 @@
  * Untried: the pair-writer inline that matched func_00210D60 (`t211_w2b(p, a, b)`: the
  * arguments are evaluated before the stores) for every word pair, the u64 GIF tag words
  * built in locals before the stores.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00210B60.c --variants staging/nonmatching/tu_00210B60/func_00210B60.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00210B60.c --variants nonmatching/tu_00210B60/func_00210B60.c --short
  */
 //@ func_00210B60 0x210b60
 //== best
