@@ -1,8 +1,8 @@
 /* tu_0031EF00.c -- 0x31EF00-0x31FBB0 (9 functions), the file map's row tu_0031EF00, one
    source file of its own (the evidence is in docs/notes/batch246.md, "Unit boundary:
    tu_0031EF00"). Written from scratch as a staging file in batch 246, promoted in batch 245.
-   Status: 6/9 MATCH; func_0031F300 parked (nonmatching/tu_0031EF00/), func_0031F0A0 and
-   func_0031F7A0 (VU0 atan) still asm. All functions global for now (the main session's
+   Status: 7/9 MATCH (func_0031F0A0 in batch 245); func_0031F300 parked
+   (nonmatching/tu_0031EF00/), func_0031F7A0 (VU0 atan) still asm. All functions global for now (the main session's
    decision; func_0031F290 / func_0031F640 have only func_0031FB00 as caller).
 
    The special battle objects: the battle entries (D_004E5BE0.e, tu_0020A1F0.c's T20AE)
@@ -14,10 +14,12 @@
    D_004E2DDC and the unit's cell row.
 
    Data used: .rodata D_00398BC0 (10 x / z float pairs, func_0031F0A0 only, 0x398BC0-
-   0x398C10; the row's only data, the jump table before it is tu_0031E7F0's), SPR 0xC0 (a
-   zero vector), SPR 0x15C (the random seed), sc_ctrl.c's direction floats D_003772D0 /
-   D_003772D8 (func_0031F300). Three functions are still asm (VU0 normalise / atan): their
-   types are in the prototypes. */
+   0x398C10; the row's only data, the jump table before it is tu_0031DDD0's) - extern, still
+   in the asm data (the rodata column is empty; with func_0031F0A0 C the C object could
+   provide it only by defining the table), SPR 0xC0 (a zero vector), SPR 0x15C (the random
+   seed), sc_ctrl.c's direction floats D_003772D0 / D_003772D8 (func_0031F300). Two
+   functions are still asm (func_0031F300 parked, func_0031F7A0 VU0 atan): their types are
+   in the prototypes. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Unit88, D_004E2DC0 / 2DDC / 2FA8, D_004E5BE0 */
@@ -25,6 +27,7 @@
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "vu0.h"            /* vu0CopyVector, wrap_h */
 #include "ObjAction.h"      /* func_002BB340 */
+#include "tu_002E9440.h"    /* func_002EB0E0 */
 
 /* ---- types ---- */
 
@@ -44,7 +47,9 @@ typedef struct {
     TefXZ f30;          /* 0x30 the same, used when flags & 0x20000 */
     TefXZ f38;          /* 0x38 goal point */
     UnitCell f40;       /* 0x40 map cell */
-    u8 pad42[0x80 - 0x42];
+    u8 pad42[0x79 - 0x42];
+    u8 f79;             /* 0x79 */
+    u8 pad7A[0x80 - 0x7A];
     u32 flags;          /* 0x80 */
     u32 f84;            /* 0x84 */
 } TefU; /* 0x88 */
@@ -63,6 +68,18 @@ typedef struct {
     u8 pad7A[0xBC - 0x7A];
     u32 fBC;            /* 0xBC flags */
 } TefE; /* 0xC0 */
+
+/* a point of the table D_00398BC0 */
+typedef struct {
+    f32 x;
+    f32 z;
+} TefPt;
+
+/* an effect of func_00303D30 (MotionManager.h Eff, 0xC0) as func_0031F0A0 uses it */
+typedef struct {
+    u8 pad00[0x96];
+    s16 f96;            /* 0x96 */
+} TefFx;
 
 /* Chara's flag byte 0x198 with its bit 5 (types.h names bits 0..3 only) */
 typedef struct {
@@ -88,9 +105,13 @@ void func_0020DA00(TefE *e);                /* tu_0020A1F0.c */
 void func_0020DA90(TefE *e, int b);         /* tu_0020A1F0.c */
 void func_001659F0(Chara *o, QVec *p);      /* tu_00151020.c */
 void func_0015FB70(Chara *o, int k);        /* tu_0015FB70 (asm) */
+TefFx *func_00303D30(void *a, QVec *pos, QVec *dir, f32 t);   /* tu_00300360.c (Eff *, T302Fx *) */
+
+extern TefE D_004F5940[];       /* .bss = D_004E5BE0.e (types.h Obj4F5940) */
+extern const TefPt D_00398BC0[10];  /* .rodata 0x398BC0-0x398C10, asm data */
 
 /* this file's asm functions */
-void func_0031F0A0(TefE *e);                /* asm: the 0x23B object's step (random point of D_00398BC0) */
+void func_0031F0A0(TefE *e);                /* the 0x23B object's step (C since batch 245, below func_0031FB00's callees) */
 int func_0031F300(TefE *e);                 /* asm (parked): moves toward the unit's goal, 1 = arrived */
 
 /* abs.s (volatile: the next constant's lui stays after it) */
@@ -136,7 +157,64 @@ void func_0031EF00(TefE *e, Chara *c, f32 a) {
     c->f50.y = d;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0031EF00", func_0031F0A0);
+/* a point of the table: through a cast view, so the .z offset stays in the lwc1 (a direct
+   member folds it into a second %lo) */
+#define TEF_PT(n) (((const TefPt *)(const u8 *)D_00398BC0)[n])
+/* the game's LCG on the scratchpad word 0x15C, upper 16 bits (sc_ctrl.c sc_rand) */
+static inline u32 tef_rand(void)
+{
+    u32 x = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039;
+    SPR(u32, 0x15C) = x;
+    return (x >> 16) & 0xFFFF;
+}
+
+/* the 0x23B object's step: while its character stands still, once flag 0x10000 (asks the
+   unit, f84 bit 1); then on the unit's flag 0x40000 sound 0x219 and the effect of
+   func_00303D30 (D_0039C4F0 + 0xB50) from a random point of D_00398BC0 (x and z of two random
+   records) toward the character, the unit's f79 into the effect, 0xB4 frames of rest.
+   The first random value is held in a local over the second one (the original computes both
+   seeds before the stack store); batch 245, 4 runs */
+//@ func_0031F0A0 0x31F0A0
+void func_0031F0A0(TefE *e) {
+    Chara *c;
+    if (e->fBC & 0x100000) {
+        return;
+    }
+    if (e->f78 > 0) {
+        return;
+    }
+    c = e->f14;
+    c->f13C = 0;
+    vu0CopyVector(&c->f1D0, (void *)0x700000C0);
+    if (!(e->fBC & 0x10000)) {
+        e->fBC |= 0x10000;
+        e->f10->f84 |= 2;
+        func_0020DA00(e);
+        return;
+    }
+    if (e->f10->f84 & 0x40000) {
+        TefXZ xz;
+        QVec pos;
+        QVec d;
+        TefFx *o;
+        func_0020D9E0(e, 1);
+        func_002EB0E0(e - D_004F5940, 0x219);
+        {
+            f32 x = TEF_PT(tef_rand() % 10).x;
+            xz.p.z = TEF_PT(tef_rand() % 10).z;
+            xz.p.x = x;
+        }
+        func_001914B0(&pos, &xz);
+        vu0SubVector(&d, &pos, &e->f14->f40);
+        d.y = 0.0f;
+        vu0Normalize(&d, &d);
+        o = func_00303D30((u8 *)D_0039C4F0 + 0xB50, &pos, &d, 3.0f);
+        if (o != NULL) {
+            o->f96 = e->f10->f79;
+        }
+        e->f78 = 0xB4;
+    }
+}
 
 /* the 0x23A object's step */
 //@ func_0031F290 0x31F290

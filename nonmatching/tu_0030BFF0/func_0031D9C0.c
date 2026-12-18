@@ -1,5 +1,6 @@
 /* func_0031D9C0 - NON-MATCHING (batch 246): best 84.7% (39 bad) against
- * staging/tu_0031D9C0.c as it is now; diff class: instruction order / registers of the
+ * src/tu_0030BFF0.c as it is now (the row tu_0031D9C0 joined tu_0030BFF0.c as its tail in batch
+ * 245; written against the staging file tu_0031D9C0.c, the same score); diff class: instruction order / registers of the
  * first three packet words. The original computes the RGBAQ word (in a3, from t1 / t0),
  * stores p[4] first and p[5] (UV, in t0) after it, but loads the icon's v (+4) before the
  * p[4] store and u (+0) after it, and the w / h loads come after the p[5] store. Written
@@ -17,8 +18,16 @@
  * Untried: the RGBAQ word passed in from func_0031DC50 (a different parameter list - its
  * callers pass alpha in t1, so not likely); the record through a cast view
  * (`((int *)D_00398940)[i * 4 + k]`).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0031D9C0.c --variants staging/nonmatching/tu_0031D9C0/func_0031D9C0.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0030BFF0.c --variants nonmatching/tu_0030BFF0/func_0031D9C0.c --diff
  */
+/* an icon of the image: texel rectangle (u, v) - (u + w, v + h) */
+typedef struct {
+    int u;              /* 0x0 */
+    int v;              /* 0x4 */
+    int w;              /* 0x8 */
+    int h;              /* 0xC */
+} T31DIcon; /* 0x10 */
+extern const T31DIcon D_00398940[];  /* .rodata 0x398940-0x398B80, 36 icons */
 //@ func_0031D9C0 0x31D9C0
 //== best
 void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a) {
@@ -29,8 +38,8 @@ void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a) {
     p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a & 0xFF, 0x3F800000);
     p[7] = SCE_GS_SET_UV(((D_00398940[i].w + D_00398940[i].u) << 4) | 8,
                          ((D_00398940[i].h + D_00398940[i].v) << 4) | 8);
-    sy = T31D_SY(y);
-    h = T31D_SY(D_00398940[i].h);
-    p[6] = SCE_GS_SET_XYZ(T31D_PX(x), T31D_PY(sy), 0xFFFE - z);
-    p[8] = SCE_GS_SET_XYZ(T31D_PX(D_00398940[i].w + x), T31D_PY(h + sy), 0xFFFE - z);
+    sy = T315_SY(y);
+    h = T315_SY(D_00398940[i].h);
+    p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(sy), 0xFFFE - z);
+    p[8] = SCE_GS_SET_XYZ(T315_PX(D_00398940[i].w + x), T315_PY(h + sy), 0xFFFE - z);
 }

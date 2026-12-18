@@ -6818,6 +6818,12 @@ harness; promoted in batch 245, docs/notes/batch246.md)**
   declared `int` (same code; a `u16` return makes the callers mask it), and a parameter it only
   stores with `sb` can be `u8` (same code; the callers that pass an `int` local then mask it) - pick
   the width the C callers need (tu_0031DDD0.h).
+- *Two random records of one table* (batch 245, func_0031F0A0): the original keeps one table base
+  and reads `.z` with `lwc1 4(v0)` - a direct `D_00398BC0[n].z` folds the +4 into a second `%lo`,
+  the cast view `((const TefPt *)(const u8 *)D_00398BC0)[n].z` keeps it in the displacement; and
+  it computes the second LCG seed from the first one's register before the stack store of the
+  first value - `f32 x = T(rand() % 10).x; xz.z = T(rand() % 10).z; xz.x = x;` (storing x first
+  makes MWCC reload the seed: the store may alias the SPR word).
 
 ## 7. VU0 functions: `include/vu0.h`
 

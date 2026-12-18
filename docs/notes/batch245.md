@@ -86,3 +86,51 @@ Queue item 245, in the item's order (a commit after each promotion).
   unit, which would link to a static too - a later batch can try it when 0x31F300 is retried).
 - Guide §6: the block "The battle event glue and special objects before saveload.c" (batch
   246's idioms, plus the header-width rule of promotion 2).
+
+## Promotion 4: tu_0031D9C0 becomes the tail of tu_0030BFF0.c
+
+- `config/units.csv`: `tu_0030BFF0,c,0x30BFF0-0x31DD00,...` (data columns as they were).
+  `config/file_map.csv`: the `.text` row tu_0031D9C0 joined tu_0030BFF0's row (111 funcs), the
+  `.rodata` row 0x398940-0x398B80 (the icon table D_00398940) is named tu_0030BFF0 now (asm data
+  while func_0031D9C0 is asm); `config/functions.csv`: tu_name of func_0031D9C0 / func_0031DC50
+  is tu_0030BFF0.
+- configure warned that the two functions lie in tu_0030BFF0 without lines in the file; they
+  went to the end of `src/tu_0030BFF0.c` by hand (promote.py works on a fresh skeleton only): a
+  prototype and the NON-MATCHING comment + `INCLUDE_ASM` of func_0031D9C0, then func_0031DC50
+  (the staging file's text, `T31D_*` macros not needed there - they are only in the parked
+  body, which now uses the file's `T315_*`). `--data` 108/108; sha1 OK at the first build.
+- The parked `func_0031D9C0.c` moved to `nonmatching/tu_0030BFF0/` (a variants file: its head
+  got the icon record `T31DIcon` and `extern const T31DIcon D_00398940[]`, the body the file's
+  `T315_*` macros; header and re-run line against `src/tu_0030BFF0.c`): 84.7% as before.
+- **types.h's `u8 alpha` (the decision's test)**: with `int alpha` in types.h and without
+  tu_0030BFF0.c's `#define` rename, two units change - SceneCharaSel func_002AB6A0 97.5% (the
+  batch 77 reason) and tu_002BBF00 func_002C1E50 72.0%. So types.h keeps `u8 alpha` and
+  tu_0030BFF0.c keeps its `#define func_0031DC50 t315_func_0031DC50_u8` trick (the definition's
+  own `int` prototype after the `#undef`). Reverted; harness_all 164 units bad 0.
+- `tools/static_scan.py tu_0030BFF0`: only func_00312030, which stays global (batch 213: static
+  gives func_00312670 84.2%). func_0031DC50 has callers in nine units; func_0031D9C0 is asm.
+
+## Item 7: func_0031F0A0 (tu_0031EF00) MATCH
+
+- 0x1F0, the 0x23B object's step: while its character stands still, once flag 0x10000 (the
+  unit's f84 bit 1, func_0020DA00); then on the unit's flag 0x40000 func_0020D9E0, sound 0x219
+  (func_002EB0E0 with the entry index `e - D_004F5940`), a random point of the table
+  D_00398BC0 (x of one random record, z of another; the LCG on SPR 0x15C), func_001914B0 to a
+  world point, the direction to the character's position with y = 0, vu0Normalize, the effect
+  func_00303D30(D_0039C4F0 + 0xB50, &pos, &dir, 3.0f) gets the unit's f79 in its f96, 0xB4
+  frames of rest.
+- 4 compile runs (`gen_variants.py`, 6 + 12 versions): the declaration order of the locals
+  (stack slots: d 0x20, pos 0x30, xz 0x48 = `TefXZ xz; QVec pos; QVec d;`), and two misses:
+  - the table's `.z`: a direct `D_00398BC0[n].z` folds the +4 into a second `%lo`; the original
+    keeps one base and `lwc1 4(v0)` - a **cast view** `((const TefPt *)(const u8 *)D_00398BC0)[n]`
+    (the "cast view keeps the offset in the displacement" rule of the game state);
+  - the second seed: the original computes it from the first seed's register before the stack
+    store of x; `xz.p.x = ..; xz.p.z = ..;` stores x first and reloads the seed (the store may
+    alias the SPR word). Holding x in a local over the second random value matched:
+    `f32 x = T(rand() % 10).x; xz.p.z = T(rand() % 10).z; xz.p.x = x;`.
+- New in src/tu_0031EF00.c: `TefU.f79`, the view `TefFx` (Eff's s16 f96) and the local
+  prototype of func_00303D30 (tu_00300360.c defines it on `Eff *` / `T302Fx *`), `TefPt` +
+  `extern const TefPt D_00398BC0[10]` (asm data: the rodata column stays empty), `extern TefE
+  D_004F5940[]`, `tu_002E9440.h` for func_002EB0E0, the inline `tef_rand` (sc_ctrl.c's
+  sc_rand). tu_0031EF00 7 of 9 C. `tools/static_scan.py tu_0031EF00`: five candidates now -
+  left global, as decided.

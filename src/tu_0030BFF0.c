@@ -1,12 +1,17 @@
-/* tu_0030BFF0: one source file 0x30BFF0-0x31D9C0 (109 functions). Batch 219 joined the file map's
+/* tu_0030BFF0: one source file 0x30BFF0-0x31DD00 (111 functions). Batch 219 joined the file map's
    rows tu_0030BFF0 .. tu_00310000 (0x30BFF0-0x310490, 31 functions; batch 218's staging file,
    docs/notes/batch218.md) to the unit tu_00310490 (0x310490-0x31D9C0), which was this file's
    name until then. Before that, batch 213 joined the file map's rows tu_00310490, tu_00312030,
    tu_003126C0 and tu_00312BE0 (27 functions; batch 212's staging file) to the unit tu_00313FD0
    (51 functions; batch 203 had joined the rows tu_00313FD0, tu_00314CC0, tu_00315070 and
-   tu_00315390) - docs/notes/batch202.md and batch212.md, "Unit boundary".
-   .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398940, .sdata 0x39C290-0x39C2A0, .bss
-   0x5EC590-0x5EC5DC (map). 107 of 109 functions are C (func_00315430 parked, func_0031B3D0 asm).
+   tu_00315390) - docs/notes/batch202.md and batch212.md, "Unit boundary". Batch 245 joined the
+   file map's row tu_0031D9C0 (0x31D9C0-0x31DD00, 2 functions; batch 246's staging file) as the
+   tail: func_0031DC50 draws icon 0x3F6D of the same pack the windows use, with the same sprite
+   form (T315_PX / PY / SY).
+   .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398B80 (0x398940-0x398B80: the icon table
+   D_00398940 of func_0031D9C0, asm data while it is asm), .sdata 0x39C290-0x39C2A0, .bss
+   0x5EC590-0x5EC5DC (map). 108 of 111 functions are C (func_00315430 and func_0031D9C0 parked,
+   func_0031B3D0 asm).
 
    Data from C (batch 213): the .rodata 0x398410-0x3986B0 - the ten jump tables of func_00310510
    .. 0x311CD0, the glyph table D_003985F0 and the four short strings (defined above
@@ -61,7 +66,7 @@
                                against its header) */
 #include "tu_001AABA0.h"    /* the button icons' draw functions of D_0036E160 */
 #undef func_0031DC50
-void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* tu_0031D9C0 (asm) */
+void func_0031DC50(int i, int x, int y, int z, int k, int alpha);   /* defined at the end (batch 245) */
 
 /* ---- types ---- */
 
@@ -3291,5 +3296,22 @@ static void func_0031D750(int x, int y, int z, int w, int h, int c, int a, int k
     p[7] = SCE_GS_SET_UV(0xE08, 0xEC8);
     p[6] = SCE_GS_SET_XYZ(T315_PX(x), T315_PY(T315_SY(y)), 0xFFFE - z);
     p[8] = SCE_GS_SET_XYZ(T315_PX(x + w), T315_PY(T315_SY(y + h)), 0xFFFE - z);
+    func_00105A20(p, k);
+}
+
+/* ---- the tail: the row tu_0031D9C0 (batch 246's staging file, joined in batch 245) ---- */
+
+/* the sprite words of icon i of the table D_00398940 (36 records of 16 bytes: u, v, w, h in
+   texels) at x, y, z with alpha a (asm; its only caller is func_0031DC50) */
+void func_0031D9C0(u64 *p, int i, int x, int y, int z, int a);
+/* func_0031D9C0: NON-MATCHING (84.7%, the order of the p[4] / p[5] stores against the icon loads), best attempt in nonmatching/tu_0030BFF0/func_0031D9C0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_0031D9C0);
+
+/* icon i of the pack image 0x3F6D (pack handle D_004E3078, as the windows above) as a sprite at
+   x, y, z, alpha a, packet list k (called by nine units) */
+//@ func_0031DC50 0x31DC50
+void func_0031DC50(int i, int x, int y, int z, int k, int a) {
+    u64 *p = func_00105980(func_00107040(D_004E3078[0], 0x3F6D), 0);
+    func_0031D9C0(p, i, x, y, z, a);
     func_00105A20(p, k);
 }
