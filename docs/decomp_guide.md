@@ -453,7 +453,11 @@ template by its splat name (func_002916A0 reads D_0039C140 - it inlines the same
 label is gone once the unit's range covers it (`undefined reference`): list it in
 `config/symbol_addrs.txt` (`D_0039C140 = 0x39C140;`) and configure.py's
 add_unlinked_data_refs gives it an absolute entry in `build/undefined_syms_auto.txt` (opt-in,
-only names listed there).
+only names listed there). The same for a C table that an asm function of the unit still
+reads (batch 251, the join of tu_00211A80 into tu_00210B60): the table is a **global** `const u8
+D_0037BCF0[10][2]` at file scope (a `static const` is emitted too, but its local name does not
+resolve the asm's reference), the asm links to it by name, and its folded label `D_0037BCF1` (= `[0][1]`) is a `config/symbol_addrs.txt`
+line; MWCC put the file-scope object before func_00211270's jump table, as the original has it.
 
 **`--data` checks contents, not spacing.** It compares each item with the bytes at the address
 the original code uses, but not where the linker will put it. ObjAction's two function-local

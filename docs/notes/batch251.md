@@ -24,6 +24,9 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   rows for the four new headers and the batch 251 notes on types.h (`Atk.f19`) and model.h.
 - tu_00151020.c's prototype of func_0024D1D0 got the comment the decision asked for (the
   definition returns `u16`).
+- **Join test (step 3): tu_00211A80 is the tail of tu_00210B60.c** - unit 0x210B60-0x211C00,
+  `.rodata` 0x37BCF0-0x37BD30 with the blade-part table D_0037BCF0 from C: sha1 OK, the join
+  stays. func_00211A80 stays `INCLUDE_ASM` (84.4% after the two allowed runs, parked).
 
 ## Promotion 1: tu_002DB8E0
 
@@ -151,3 +154,33 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   func_00150330 (`T14FCam *`): MotionManager.c, tu_0025CDA0.c and the parked
   `nonmatching/tu_001E2F60/func_001E9A80.c` keep their `void *cam` copies (that parked file also
   keeps identical copies of func_00150280 / 0x150590 / 0x1504B0 - compatible, it compiles).
+
+## Step 3: the join test tu_00211A80 -> tu_00210B60 (sha1 OK, kept)
+
+- `config/units.csv`: `tu_00210B60,c,0x210B60-0x211C00,0x37BCF0-0x37BD30,,` (was
+  0x210B60-0x211A80 with `.rodata` 0x37BD10-0x37BD30). `src/tu_00210B60.c`: the table at file
+  scope before the functions, `const u8 D_0037BCF0[10][2]` (the 10 base / tip part pairs of the
+  weapon kinds, 20 bytes; the row's other 12 bytes are the padding to the 16-aligned jump table),
+  and func_00211A80's `INCLUDE_ASM` line at the end.
+- **Global, not `static const`** as the decision said: with func_00211A80 in asm the asm reads
+  the table by its name (`D_0037BCF0`) and by the folded label `D_0037BCF1` (= `[0][1]`). A
+  `static const` object is emitted too (checked with `--data` on a scratch copy: `data OK
+  D_0037BCF0`), but its local name does not resolve the asm's reference. `D_0037BCF1` got a line
+  in `config/symbol_addrs.txt` (configure's add_unlinked_data_refs makes it an absolute entry,
+  as D_0039C140); `D_0037BCF0` links to the C object. When func_00211A80 is C the table can be
+  `static` and the symbol line goes.
+- `--data`: `D_0037BCF0 .rodata size 0x14 @ 0x37bcf0` OK, the jump table `size 0x1c @ 0x37bd10`
+  OK; `ninja` **sha1 OK** - MWCC put the file-scope object before func_00211270's jump table,
+  the original's order. So the row tu_00211A80 is tu_00210B60.c's tail (batch 247's reasoning
+  confirmed). `config/file_map.csv`: the `.text` rows joined into tu_00210B60 0x210B60-0x211C00
+  (12 funcs), the `.rodata` rows 0x37BCF0-0x37BD10 / 0x37BD10-0x37BD30 into one row tu_00210B60;
+  `config/functions.csv`: func_00211A80's tu_name is tu_00210B60.
+- func_00211A80 in C (the decision: only if it matches within two tries): run 1, four forms
+  (a Chara local with an if / a switch / int parameters with `(u8)` casts / the vector at the
+  top): 84.4% / 73.7% / 84.4% / 84.4%; run 2, four forms (the pointer written into each call -
+  not CSE'd, 43.3%; a two-definition local 84.4%; a matrix local 43.3%). The residue: the
+  original builds the Chara pointer in a0 and copies it to s0 in a delay slot, so each branch's
+  first call takes a0 as it is; ours `daddu a0, s0` (+1). Parked:
+  `nonmatching/tu_00210B60/func_00211A80.c` (84.4%, the untried leads in its header).
+- `tools/harness_all.py` 178 units bad 0; `tools/check_parked.sh` identical apart from the new
+  parked file (236 files, OK 236 / MATCH 2).

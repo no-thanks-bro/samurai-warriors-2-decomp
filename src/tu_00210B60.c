@@ -135,6 +135,19 @@ static inline void t211_blend(void *d, void *a, void *b, void *c, void *e, void 
         VU0_RE : : "r"(d), "r"(a), "r"(b), "r"(c), "r"(e), "r"(w) : "memory");
 }
 
+/* ---- data ---- */
+
+/* .rodata 0x37BCF0 (batch 251, the join of the row tu_00211A80): the two parts (base, tip) of
+   each weapon kind's blade, func_00211A80's table. A file-scope object: MWCC puts it before the
+   functions' jump tables (jtbl_0037BD10 of func_00211270), as in the original. Global while
+   func_00211A80 is asm (it reads D_0037BCF0 and the folded label D_0037BCF1 = [0][1], an absolute
+   entry through config/symbol_addrs.txt; a static object is emitted too, but its local name
+   would not resolve the asm reference); static once that function is C. */
+const u8 D_0037BCF0[10][2] = {
+    { 0x10, 0x12 }, { 0x11, 0x13 }, { 0x0E, 0x12 }, { 0x0F, 0x13 }, { 0x04, 0x06 },
+    { 0x05, 0x07 }, { 0x02, 0x06 }, { 0x03, 0x07 }, { 0x0B, 0x01 }, { 0x0A, 0x0B },
+};
+
 /* ---- functions ---- */
 
 static u32 *func_00210E20(u32 *p);
@@ -392,3 +405,8 @@ void func_002118E0(void) {
 int func_00211A50(void) {
     return D_00584450[0] > 0 && D_00584450[1] > 0;
 }
+
+/* func_00211A80 (the row tu_00211A80, joined in batch 251): NON-MATCHING (84.4%, registers: the
+   original keeps the Chara pointer in a0 for the first call), best attempt in
+   nonmatching/tu_00210B60/func_00211A80.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00210B60", func_00211A80);
