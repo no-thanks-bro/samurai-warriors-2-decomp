@@ -262,7 +262,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 270 | harness-only | fifteen small rows from 0x1029F0 to 0x353EC0 (staging)
+### [x] 270 | harness-only | fifteen small rows from 0x1029F0 to 0x353EC0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 The standing lines at the top of this lane (borders, checks, notes, commit) are part of
