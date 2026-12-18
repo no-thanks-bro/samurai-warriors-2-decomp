@@ -7,6 +7,7 @@
 
 #include "common.h"
 #include "types.h"          /* QVec */
+#include "tu_002105B0.h"    /* func_00210670 / 0690: number and kinds of the shape boxes */
 
 /* a box: min a, max b (0x20; the object boxes at SPR 0x1D4, the record's shape boxes) */
 typedef struct {
@@ -22,8 +23,6 @@ typedef struct {
     u8 f8;              /* 0x08 */
 } T212Ent;
 
-u32 func_00210670(int id);                              /* tu_00210220 (asm): number of shape boxes */
-u8 *func_00210690(int id);                              /* tu_00210220 (asm): their kinds */
 int func_00208310(T212Ent *e, u8 v);                    /* tu_002081B0 (asm) */
 int func_00208340(T212Ent *e, u8 v);                    /* tu_002081B0 (asm) */
 

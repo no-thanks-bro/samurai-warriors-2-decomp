@@ -164,7 +164,7 @@ static inline u32 t33_rand(void) {
     return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
 }
 
-extern T33Vec *func_002106B0(int id);
+extern T33Vec *func_002106B0(u16 id);   /* tu_002105B0.h has QVec *: this unit's own vector view */
 u8 func_002081B0(u16 id, int k);   /* tu_002081B0 (asm); u16 here, int in types.h */
 void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 (int k there; 0x332D30 needs u8 here - batch 147, local) */
 

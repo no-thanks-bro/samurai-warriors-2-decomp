@@ -138,7 +138,7 @@ Notes → `docs/notes/batch245.md`.
 Commit: `tools/commit_batch.sh build 245 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
-### [ ] 247 | real build | promote the four staging files of batch 248
+### [x] 247 | real build | promote the four staging files of batch 248
 
 Needs: 245 ticked (248 is committed).
 

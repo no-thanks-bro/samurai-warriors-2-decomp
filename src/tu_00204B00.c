@@ -96,11 +96,11 @@ void *func_00194940(int x, int z);                              /* Stage.c */
 void *func_00194960(int i, int x, int z);                       /* Stage.c */
 void func_001FC430(u64 *tex);                                   /* StgTexture.c */
 int func_001FCA30(u32 a, u32 b);                                /* StgTexture.c */
-int func_002105B0(u16 id, int k);   /* tu_00210220 (asm): a byte (lbu); its callers here mask it */
-T204Mdl *func_002105D0(u16 id);                                 /* tu_00210220 (asm) */
-T204Mdl *func_002105F0(u16 id);                                 /* tu_00210220 (asm) */
-T204Mdl *func_00210610(u16 id);                                 /* tu_00210220 (asm) */
-T204Mdl *func_00210630(int k);                                  /* tu_00210220 (asm) */
+int func_002105B0(u16 id, int k);   /* tu_002105B0 (C; not its header: int / T204Mdl views): a byte (lbu); its callers here mask it */
+T204Mdl *func_002105D0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
+T204Mdl *func_002105F0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
+T204Mdl *func_00210610(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
+T204Mdl *func_00210630(int k);                                  /* tu_002105B0 (C; not its header: int / T204Mdl views) */
 void func_00208D60(QVec *v);                                    /* tu_00208D40 (asm) */
 void func_00208F90(void *p);                                    /* tu_00208EC0 (asm) */
 f32 func_00137098(f32 x, f32 y);                                /* gcclib */

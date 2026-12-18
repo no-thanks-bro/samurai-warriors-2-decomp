@@ -59,6 +59,7 @@
 #include "tu_002F3C20.h"    /* func_002F5020 / 50B0 / 5340 (batch 163) */
 #include "tu_00204B00.h"    /* func_002050E0, func_002065B0 (batch 167) */
 #include "tu_002081B0.h"    /* func_00208390, func_002084D0 (batch 181) */
+#include "tu_002105B0.h"    /* func_00210650 / 0670, func_002106B0 (batch 247) */
 
 /* ---- types ---- */
 
@@ -534,10 +535,8 @@ extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00196E60
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_00151020.c (local there) */
 int func_00190F50(u8 *cell, u8 k);
 void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* Stage (asm): for each cell */
-QVec *func_002106B0(int id);                                        /* tu_00332E20.c: a vector pair */
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */
-u32 func_00210670(int id);                  /* tu_00210220 (asm); StgTexture.c's declaration */
 void func_001B3A30(Eff *e);                 /* Bullet.c (Bullet *) */
 void func_001B4A30(Eff *e);                 /* Bullet.c (Bullet *) */
 void func_001B4B40(Eff *e);                 /* Bullet.c (Bullet *) */
@@ -554,7 +553,6 @@ static void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) *
 void func_003006E0(void *a, void *b, QVec *q);     /* this unit (front) */
 int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190F10 (asm): the cell has a bit of mask */
 int func_001910F0(u8 *out, u8 *cell);       /* tu_00190F10 (asm): grid zone and cell of a cell */
-void *func_00210650(int id);                /* tu_00210220 (asm); StgTexture.c's declaration */
 void func_002DCC20(Rec0F0 *r, u32 t);       /* tu_002DC670 (asm): camera shake */
 /* ObjAction.c */
 int func_002BB2A0(int n);

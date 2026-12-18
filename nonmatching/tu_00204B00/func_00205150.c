@@ -30,7 +30,7 @@ typedef struct {
     QVec nrm;           /* 0x30 the ground normal */
 } T204Gnd;              /* 0x40 */
 void func_001FA780(T204Gnd *g);                 /* SecretsScene.c: ground probe */
-QVec *func_002106B0(int id);                    /* tu_00210220 (asm): a vector pair */
+QVec *func_002106B0(u16 id);                    /* tu_00210220 (asm): a vector pair */
 static inline int t204_clip_out(QVec *v)
 {
     if (v->x < -v->w || v->x > v->w) {

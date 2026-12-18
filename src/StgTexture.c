@@ -36,6 +36,7 @@
 #include "tu_0024EDC0.h"   /* func_00250BF0, func_00250970 (batch 147) */
 #include "tu_00204B00.h"   /* the stage object draws func_00205000 .. func_00207EB0 (batch 167) */
 #include "tu_002081B0.h"   /* func_00208260, func_002082E0 / 8310 / 8340, func_00208390 (batch 181) */
+#include "tu_002105B0.h"   /* func_00210650 / 0670 / 0690 (batch 247) */
 
 /* a word of the scratchpad work area (0x70000000 + ofs) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -113,7 +114,6 @@ void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
 static void func_001FD8E0(Obj70 *o, void *sel);
 static int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
 static u8 func_001FD5F0(Obj70 *o, u16 *e);
-void *func_00210650(int id);
 int func_001071B0(void *tim2);                                  /* "TIM2" header check */
 /* func_00107790: types.h (batch 46) */
 /* func_00107830: types.h (batch 46) */
@@ -122,8 +122,6 @@ static void func_001FC6A0(void *buf, int n);
 void func_001FC720(OfsTbl *t);
 static int func_001FCAA0(int a, int b);
 static void func_001FCAD0(int a, int b, int c);
-u32 func_00210670(int id);
-u8 *func_00210690(int id);
 /* direction tables D_003772E0 / D_00377300: include/Field.h */
 
 extern void func_002166E0(SecHit *, int);

@@ -10,6 +10,7 @@
 #include "tu_0024EDC0.h"   /* func_00250850 / 8E0 / DB0 / E00 / E60 (batch 147) */
 #include "tu_002081B0.h"   /* func_00208210 (batch 181) */
 #include "tu_00204B00.h"   /* func_00204F90, func_00208170 / 8180 (batch 167) */
+#include "tu_002105B0.h"   /* func_002109D0, func_00210A30 (batch 247) */
 
 /* tu_00196E60 (0x196E60-0x197AB0): the stage's object tables. Its .bss is one block,
    D_004DDFC0 (0xAF0 bytes, cleared by func_00197860; GameState D_004DEAB0 follows):
@@ -51,8 +52,6 @@ void func_001FE660(int id, QVec *v, f32 f, int k);  /* StgTexture (asm) */
 void func_00208970(Obj70 *o, ModelInst2 *m);        /* tu_00208760 (asm) */
 void func_00208B40(void);                           /* tu_00208B40 (asm) */
 void func_00208B50(u32 a, u32 b);                   /* tu_00208B40 (asm) */
-void func_002109D0(void);                           /* tu_002106E0 (asm) */
-void func_00210A30(u32 a, u32 b);                   /* tu_002106E0 (asm) */
 
 //@ func_00196E60 0x196e60
 static u16 func_00196E60(int i) {
@@ -392,7 +391,7 @@ void func_00197A10(T196Pack *h) {
         h->p[i] += (u32)h;
     }
     func_00208B50(h->p[0], h->p[2]);
-    func_00210A30(h->p[1], h->p[3]);
+    func_00210A30((u8 *)h->p[1], (u32 *)h->p[3]);
     if (D_004E2DC0[0] != 2) {
         func_00197860((T196Pack *)h->p[4]);
     }

@@ -2,7 +2,7 @@
    (without its first function, 0x210220) and tu_002106E0: 0x2105B0-0x210B60, 15 functions
    that own the scratchpad block SPR 0x180-0x19F (no other function of the game reads it);
    boundary: docs/notes/batch248.md, "Unit boundary". The function before, func_00210220, is a
-   battle-entry update (staging/tu_00210220.c); the next one, 0x210B60, is tu_00210B60's.
+   battle-entry update (src/tu_0020A1F0.c's last function); the next one, 0x210B60, is tu_00210B60's.
 
    The stage's model set (tu_00196E60's func_00197A10 loads it, func_00197980 frees it):
    - func_00210A30 relocates the file b (b[0] offsets to b[1..]: three model lists and the
@@ -17,12 +17,13 @@
 #include "types.h"          /* func_00118BC0, D_004E2DC0 */
 #include "macros.h"         /* SPR */
 #include "linkdata.h"       /* func_00102D00, func_00102E90 */
+#include "tu_002105B0.h"    /* this unit's functions other units call (batch 247) */
 
 /* ---- types ---- */
 
 /* a model record of the lists (tu_00204B00.c's T204Mdl): the box min / max at 0x50 / 0x60
-   (func_002106B0 returns &f50), its position at 0x90 */
-typedef struct {
+   (func_002106B0 returns &f50), its position at 0x90; the header has the typedef */
+struct T210Mdl {
     u8 pad00[0x50];
     f32 f50;            /* 0x50 box min x */
     f32 f54;            /* 0x54 */
@@ -35,7 +36,7 @@ typedef struct {
     f32 f90;            /* 0x90 position x */
     f32 f94;            /* 0x94 */
     f32 f98;            /* 0x98 */
-} T210Mdl;
+};
 
 /* ---- functions of other units ---- */
 

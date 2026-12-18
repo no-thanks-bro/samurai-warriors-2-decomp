@@ -19,6 +19,7 @@
 #include "tu_002F3C20.h"    /* func_002F50B0 */
 #include "vu0.h"
 #include "tu_002081B0.h"    /* this unit's functions other units call (batch 181) */
+#include "tu_002105B0.h"    /* func_002105B0, func_002105D0 (batch 247) */
 
 /* ---- types ---- */
 
@@ -55,8 +56,6 @@ typedef struct {
 
 /* ---- callees ---- */
 
-int func_002105B0(u16 id, int k);       /* tu_00210220 (asm): a byte of the model's info */
-void *func_002105D0(u16 id);            /* tu_00210220 (asm): the model (tu_00204B00.c: T204Mdl *) */
 
 /* `int id` with a (u16) index: the andi 0xFFFF is the callee's, and this unit's callers pass
    an int unmasked (types.h's prototype) */

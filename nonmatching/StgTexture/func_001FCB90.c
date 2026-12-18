@@ -92,7 +92,7 @@ void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
 void func_001FD8E0(Obj70 *o, void *sel);
 int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
 u8 func_001FD5F0(Obj70 *o, u16 *e);
-void *func_00210650(int id);
+void *func_00210650(u16 id);
 u8 func_00194C60(int a, int b, int c, ObjNode *e, u8 f);
 u8 func_00194BE0(int b, int c, ObjNode *e, u8 f, int d);
 void func_002075F0(int);
@@ -112,8 +112,8 @@ int func_001FCAA0(int a, int b);
 void func_001FCAD0(int a, int b, int c);
 /* record returned by func_002081F0: Rec2081F0 / func_002082B0 in include/types.h */
 u16 *func_002082B0(u16 *e);
-u32 func_00210670(int id);
-u8 *func_00210690(int id);
+u32 func_00210670(u16 id);
+u8 *func_00210690(u16 id);
 void func_00197570(Obj70 *o);
 void func_001975E0(Obj70 *o);
 u8 func_00194D70(int x, int y);
