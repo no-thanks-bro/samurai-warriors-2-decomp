@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–248
-(forty-four checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–256
+(forty-six checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -473,6 +473,14 @@ when a lane runs dry, and always at a stop.
 - The agents' commits end with the co-author line their own session is told to use
   (passed as `COAUTHOR=`); the main session's own commits use its own line.
 
+- **A power cut or an app restart while an agent runs** (2026-12-18, batch 249): after
+  the restart the app sends a "stopped — didn't finish before the previous session
+  ended" notice with the agent's id. Check `git log` / `git status -sb`, that
+  `.git/batch_commit.lock` and `.git/index.lock` are gone and that Docker is up again,
+  then resume the agent with `SendMessage` to that id: list what is committed and what
+  lies uncommitted, tell it that `build/` may hold half-written files (a clean
+  `configure.py --clean` and rebuild before trusting any result) and whether it may
+  start anything new. It closed the batch in 14 minutes.
 ## 6. Reports to the user
 
 Short and plain, **at each checkpoint** (and at a stop), never pausing the work: where we
@@ -532,6 +540,13 @@ When the user says stop, wrap up, or that the usage limit is near:
   wrap up. Don't start the next round. I'll let you know when to continue." The three
   running agents finished, 243 was not launched, the checkpoint and the full handoff
   followed. The user says when the next sitting starts. Option A stays.
+- 2026-12-18, the same chat, after that stop: "Continue, but I want you to do only 2
+  checkpoint intervals. Meaning just 8 batches. After that, just wrap up. And I'll continue
+  in the new chat later." Batches 243, 245, 247, 249 and 250, 252, 254, 256 ran (all four
+  harness batches in the first round, so the second round was three promotions one after
+  the other). A power cut hit during 249's last step; the user asked whether the work
+  was finished, the agent was resumed (section 5). Then the checkpoint and the full
+  handoff; 251 / 258 / 260 were not started. Option A stays.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

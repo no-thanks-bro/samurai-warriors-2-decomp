@@ -13,360 +13,240 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 248 (2026-12-18; own verify PASS at 66.659%, 3982 functions, 156 C units; batches
-241, 242, 244, 246 and 248 are in `git log`). **Stopped there — the user asked to finish
-the round and wrap up; nothing is running.** Fourteen staging files wait for their
-promotion (batches 242, 244, 246, 248: 122 matched functions that do not count yet), so
-the next sitting opens with promotions: launch 243 (real build), 250 and 252 (harness,
-different staging files) together; 254 when 250 or 252 has reported, 256 when the other
-has; run the first checkpoint's own `tools/verify.sh` as soon as 243 has reported (no
-real-build agent runs then), then launch 245; the checkpoint's report when four batches
-have reported; 247 after 245; 249 after 247 (needs 250 and 252). A from-scratch report
-always ends `NEEDS FABLE: yes — boundary`: write the decision under the promotion item
-(`--only docs/queue.md` commit) before launching it. If the user names a number of rounds
-or batches for the sitting, write it here at the start (8 batches = 243, 245, 247, 249 and
-250, 252, 254, 256; the promotion of 254 / 256 is then the first real-build item of the
-sitting after, written at the last checkpoint).
-**This sitting (the user, 2026-12-18): 2 checkpoint intervals = 8 batches — 243, 245, 247,
-249 and 250, 252, 254, 256 — then the wrap-up with the full handoff.**
-Next free batch numbers: **251** (real-build lane, odd numbers), **258** (harness lane).
+Last checkpoint: after batch 249 (2026-12-18; own verify PASS at 68.848%, 4214 functions, 171 C units; batches
+243, 245, 247, 249 and 250, 252, 254, 256 are in `git log`). **Stopped there — the sitting
+of 8 batches the user asked for is done; nothing is running.** Seven staging files wait
+for their promotion (batches 254, 256: 61 matched functions that do not count yet), so
+the next sitting opens with: launch 251 (real build), 258 and 260 (harness, different
+staging files) together; 262 when 258 or 260 has reported, 264 when the other has; run
+the first checkpoint's own `tools/verify.sh` as soon as 251 has reported (no real-build
+agent runs then); write the decisions for 258 / 260 under item 253 and launch it; the
+checkpoint's report when four batches have reported; 255 after 253 (needs 262, 264 and
+their decisions); 257 after 255. A from-scratch report always ends `NEEDS FABLE: yes —
+boundary`: write the decision under the promotion item (`--only docs/queue.md` commit)
+before launching it. If the user names a number of rounds or batches for the sitting,
+write it here at the start (8 batches = 251, 253, 255, 257 and 258, 260, 262, 264; the
+queue holds exactly these).
+Next free batch numbers: **259** (real-build lane, odd numbers), **266** (harness lane).
 
 ---
 
 ## Real-build lane
 
-### [x] 243 | real build | promote the units of batches 242 and 244
+### [ ] 251 | real build | promote the seven staging files of batches 254 and 256
 
-Needs nothing more (241, 242 and 244 are committed). The harness lane writes other staging
-files meanwhile (items 250–256 name their rows) and reads `staging/tu_00103060.c` — or
-`src/tu_00103060.c` once you have promoted it.
+Needs nothing more (254 and 256 are committed). The harness lane writes other staging
+files meanwhile (items 258–264 name their rows).
 
-1. Promote the staging files batches 242 and 244 wrote with `tools/promote.py` (guide §2),
-   following their notes (`docs/notes/batch242.md`, `docs/notes/batch244.md`: promotion
+1. Promote the staging files batches 254 and 256 wrote with `tools/promote.py` (guide §2),
+   following their notes (`docs/notes/batch254.md`, `docs/notes/batch256.md`: promotion
    lists, "Unit boundary") and the main session's decisions under this item; without them
-   each unit is its file-map row. Joined rows go in directly; the join alone first only if
-   the direct promotion does not build. The sha1 gate is the judge, fall back to the file
-   map's rows. A `LABELS:` line of `tools/mwcc_try.py` on a staging file is settled before
-   the promotion. Data ranges only where `tools/rodata_range.py <unit>` says every user is
-   C; `.bss` / `.sbss` stay extern; `staging/nonmatching/<Unit>/` moves to `nonmatching/`;
-   idioms into guide §6; `tools/static_scan.py` / `tools/make_static.py` for each new unit.
+   each unit is its file-map row. The sha1 gate is the judge, fall back to the file map's
+   rows. A `LABELS:` line of `tools/mwcc_try.py` on a staging file is settled before the
+   promotion. Data ranges only where `tools/rodata_range.py <unit>` says every user is C;
+   `.bss` / `.sbss` stay extern; `staging/nonmatching/<Unit>/` moves to `nonmatching/`;
+   idioms into guide §6 (both notes list theirs); `tools/static_scan.py` /
+   `tools/make_static.py` for each new unit.
 2. Prototypes: the definition's type goes into a shared header only where
    `tools/harness_all.py` and `tools/check_parked.sh` stay the same; a unit that changes
    keeps its local view.
-3. As budget allows: what item 241 left (`docs/notes/batch241.md`).
+3. The join test batch 247 proposed (`docs/notes/batch247.md`, "For the next review"): the
+   row tu_00211A80 (one function, 0x211A80/180, VU0) as the tail of `src/tu_00210B60.c` —
+   unit 0x210B60–0x211C00, `.rodata` 0x37BCF0–0x37BD30 with D_0037BCF0 / D_0037BCF1 as
+   file-scope `static const` data before the functions, func_00211A80 as `INCLUDE_ASM` (C
+   only if it matches within two tries). sha1 OK = the join stays; else the rows stay as
+   they are and the notes say what the linker put where.
+4. As budget allows: what items 245–249 left (`docs/notes/batch249.md`, "What remains"),
+   then the largest pools (`tools/untried.py`).
 
-Decision (main session, after batch 244 — `docs/notes/batch244.md`): the two units are
-the file map's rows, **tu_00102A50** (0x102A50–0x103060) and **tu_00103060**
-(0x103060–0x104290, the unit drops `_pad_multitap`); main (row tu_001029F0) stays its own
-asm row. Pad record type: first make `Pad68` in `include/types.h` a name for the pad
-unit's full record (T103Pad / T103Flags moved into a header) and run
-`tools/harness_all.py` + `tools/check_parked.sh`; if every unit and parked score stays the
-same, that is the declaration; if anything changes, tu_00103060.c stays free of
-`types.h` with its local type. The file map's `.bss` row of the pad unit ends at
-0x43FC10 (the rest, 0x43FC10–0x46FC20, becomes a row of its own without an owner):
-correct it only if the build stays sha1 OK, else leave the row and say so in the notes.
-The three parked functions (0x102BA0, 0x102FF0, 0x1038F0) are not retried here.
+Decisions (main session, after batches 254 and 256 — their notes' promotion lists; do not
+re-open them, the sha1 gate is the judge, the fallback is named). Order: the seven files
+below, a commit after each.
 
-Decision (main session, after batch 242 — `docs/notes/batch242.md`, promotion list): four
-units, as the staging files are: **tu_0024A2C0** (0x24A2C0–0x24A750), **tu_0024D360**
-(0x24D360–0x24DAA0, the rows tu_0024D360 + tu_0024D480), **tu_0024DAA0**
-(0x24DAA0–0x24DFE0, func_0024DB00 stays `INCLUDE_ASM`) and **tu_0024DFE0**
-(0x24DFE0–0x24E980, the rows tu_0024DFE0 + tu_0024E5C0; func_0024DFE0 / func_0024E100
-static, the parked func_0024E240 stays asm and calls them). The two joins go in directly;
-the sha1 gate is the judge, fall back to the file map's rows. The rows tu_0024A750,
-tu_0024BF70 and tu_0024C7F0 stay asm rows. Data columns empty (D_0039C6A4 and D_0036C370
-stay extern; the asm data stays in the build as in batch 240 — the sha1 line confirms it).
-func_001CEF70: give `effect.h` the type of effect.c's definition if it returns the effect
-and `tools/harness_all.py` + `tools/check_parked.sh` stay the same; else tu_0024A2C0.c
-keeps its local prototype. Order: batch 244's two units first, then these four; none of
-the parked functions of 242 / 244 is retried in this item.
+- `staging/tu_002DB8E0.c` → unit **tu_002DB8E0** (0x2DB8E0–0x2DBD20), no data; the three
+  springs func_002DB8E0 / func_002DBA40 / func_002DBAB0 static, the three wrappers global.
+- `staging/tu_002DBD20.c` → unit **tu_002DBD20** (0x2DBD20–0x2DC210), no data (D_00377170
+  stays extern). StateBattle.c's prototype of func_002DBF60 against the definition: one
+  shared type only through the test of step 2.
+- `staging/tu_002DC210.c` → unit **tu_002DC210** (0x2DC210–0x2DC670). First with the data
+  column empty; then define D_0036D620 (`u16 [27][5]`) in C with `.data` 0x36D620–0x36D730
+  if `tools/rodata_range.py` says only this unit uses it and the sha1 stays OK — else it
+  stays extern.
+- `staging/tu_002DC670.c` → unit **tu_002DC670** (0x2DC670–0x2DD390), `.rodata`
+  0x38EC30–0x38EC50 (func_002DCFC0's jump table); D_0038EC20 stays extern (the whole row
+  0x38EC20–0x38EC50 with `const QVec D_0038EC20` in C only as a second step, sha1 gate).
+  func_002DCC40 (99.1%) and func_002DD150 (94.5%) stay `INCLUDE_ASM`, not retried.
+  MotionManager.c's prototype of func_002DCFC0 and tu_00151020.c's of func_001B3410:
+  through the test of step 2. None of the four files is StateShop.c's head.
+- `staging/tu_00143B80.c` → unit **tu_00143B80** (0x143B80–0x144340), no data; the row
+  tu_00143B50 stays its own row; `.bss` 0x47C080–0x47C0A0 stays extern; the seven static
+  candidates of its promotion list through `tools/static_scan.py`; a new
+  `include/tu_00143B80.h` (player type, the seven global prototypes, `u32 frame` for
+  func_00143F80) replaces the local copies in PartsSugo6.c, SceneTitle.c, im_manager.c
+  and tu_00106300.c only where the test of step 2 holds.
+- `staging/tu_0029D080.c` → unit **tu_0029D080** (0x29D080–0x29DAD0), no data, all global.
+  It is battle code (character special-move tests), not the board game.
+- `staging/tu_0014FF00.c` → unit **tu_0014FF00** (0x14FF00–0x151020), **one row** (the
+  split model tail / character head at 0x150660 is not proven — not tried); data columns
+  empty (`.data` 0x362D80–0x362DC0 and `.bss` 0x47C0D0 belong to the parked func_00150080,
+  which stays `INCLUDE_ASM`); prototypes into `include/model.h` (func_001504B0 keeps `int`)
+  only where the test of step 2 holds.
+- tu_00151020.c's prototype of func_0024D1D0 (returns `u16`, `docs/notes/batch254.md`): a
+  comment at the prototype, nothing else — the rows tu_0024BF70 / tu_0024C7F0 have no
+  staging file.
 
-Notes → `docs/notes/batch243.md`.
-Commit: `tools/commit_batch.sh build 243 "<what>" staging/<each promoted file>.c` (and the
+Notes → `docs/notes/batch251.md`.
+Commit: `tools/commit_batch.sh build 251 "<what>" staging/<each promoted file>.c` (and the
+`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
+
+### [ ] 253 | real build | promote the units of batches 258 and 260
+
+Needs: 251, 258 and 260 ticked, and the main session's decisions under this item (written
+when 258 and 260 have reported).
+
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch258.md`, `docs/notes/batch260.md`).
+3. As budget allows: what item 251 left, then the largest pools (`tools/untried.py`).
+
+Notes → `docs/notes/batch253.md`.
+Commit: `tools/commit_batch.sh build 253 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [x] 245 | real build | promote the four staging files of batch 246
+### [ ] 255 | real build | promote the units of batches 262 and 264
 
-Needs: 243 ticked (246 is committed). The harness lane writes other staging files
-meanwhile (items 250–256 name their rows); it reads `src/file.c`, `src/StateShop.c`,
-`src/tu_0030BFF0.c` and `src/tu_002488C0.c` — if you change a prototype in a shared
-header, say so in your notes.
+Needs: 253, 262 and 264 ticked, and the main session's decisions under this item.
 
-Promote with `tools/promote.py` (guide §2), following `docs/notes/batch246.md` (promotion
-lists, "Unit boundary") and these decisions (main session, after batch 246 — do not
-re-open them; the sha1 gate is the judge of each, the fallback is named):
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch262.md`, `docs/notes/batch264.md`).
+3. As budget allows: what items 251 / 253 left, then the largest pools.
 
-1. `staging/tu_0031FBB0.c` **joins saveload.c**: the four functions go to the top of
-   `src/saveload.c`, the unit's text range becomes 0x31FBB0–0x323850 (data columns as they
-   are), the four prototypes there become `(SaveLoad *s)` with saveload.c's own type (the
-   staging file's `T31FBSl` is a view of it). Fallback: a unit of its own, **tu_0031FBB0**
-   (0x31FBB0–0x31FC30).
-2. `staging/tu_0031DDD0.c` is **one unit, tu_0031DDD0** (0x31DDD0–0x31EF00, the rows
-   tu_0031DDD0, tu_0031DFC0, tu_0031E250, tu_0031E7F0), `.rodata` 0x398BA0–0x398BC0 from C
-   (the jump table of func_0031EB60), func_0031E250 static. Fallback: the file map's rows
-   (the file is marked at the row borders), the jump table in tu_0031E7F0's row. The
-   prototypes SeManager.c and sc_ctrl.c declare differently: the definition's type goes
-   into a header only if `tools/harness_all.py` and `tools/check_parked.sh` stay the same;
-   else the local views stay. `TddEv` stays a local view of ev_config.c's state.
-3. `staging/tu_0031EF00.c` is the unit **tu_0031EF00** (0x31EF00–0x31FBB0), data columns
-   empty (D_00398BC0 is func_0031F0A0's and stays asm data), func_0031F0A0 / func_0031F300
-   / func_0031F7A0 stay `INCLUDE_ASM`, all functions global for now.
-4. `staging/tu_0031D9C0.c` is **the tail of tu_0030BFF0.c**: func_0031DC50 moves into
-   `src/tu_0030BFF0.c` (its `T31D_*` macros are that file's `T315_*`), func_0031D9C0 is one
-   more `INCLUDE_ASM` line, the unit's text range becomes 0x30BFF0–0x31DD00 (data columns
-   as they are; D_00398940 stays asm data). Fallback: a unit of its own, **tu_0031D9C0**
-   (0x31D9C0–0x31DD00). func_0031DC50's last parameter is `int` (the definition): change
-   the line in `include/types.h` and drop tu_0030BFF0.c's `#define` only if
-   `tools/harness_all.py` and `tools/check_parked.sh` stay the same.
-5. The idioms of batch 246's notes ("New idioms") into guide §6;
-   `tools/static_scan.py` / `tools/make_static.py` for each new unit;
-   `staging/nonmatching/<Unit>/` moves to `nonmatching/`.
-6. Tool steps (small, from batch 243's notes): `tools/promote.py` writes its
-   NON-MATCHING comments in the short form (no doubled parentheses, no staging path);
-   `tools/static_scan.py` leaves `staging/*.c` out unless asked. And:
-   `tools/rodata_range.py --staging` says "no .rodata" for a file whose
-   only `.rodata` is a switch's jump table (tu_0031DDD0); let it print the range
-   `tools/mwcc_try.py --data` reports for the file.
-7. As budget allows, in this order: func_0031F0A0 (0x1F0, tu_0031EF00; no VU0), then what
-   items 241 / 243 left (`docs/notes/batch241.md`, `docs/notes/batch243.md`). None of
-   batch 246's parked functions (0x31D9C0, 0x31F300) is retried here.
-
-Notes → `docs/notes/batch245.md`.
-Commit: `tools/commit_batch.sh build 245 "<what>" staging/<each promoted file>.c` (and the
+Notes → `docs/notes/batch255.md`.
+Commit: `tools/commit_batch.sh build 255 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
-### [x] 247 | real build | promote the four staging files of batch 248
+### [ ] 257 | real build | header steps and the smallest untried functions
 
-Needs: 245 ticked (248 is committed).
+Needs: 255 ticked (one real-build agent at a time).
 
-Promote with `tools/promote.py` (guide §2), following `docs/notes/batch248.md` (promotion
-lists, "Unit boundary") and these decisions (main session, after batch 248 — do not
-re-open them; the sha1 gate is the judge of each, the fallback is named):
+1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
+   staying the same and the sha1 line (a unit that changes keeps its local view; say so in
+   the notes): the local copies of tu_00104290's GIF-tag / packet functions (MiniMap.c,
+   tu_001B5390.c, tu_001FEBA0.c, tu_00250FD0.c, tu_002691D0.c, im_manager.c, ...) into
+   `include/tu_00104290.h`; a new `include/tu_0030B0B0.h` for the prototypes nine callers
+   keep locally (`docs/notes/batch249.md`, header step 5 — the definitions' types; a caller
+   whose pointer type differs keeps its view); `D_0039C568` (three local `extern int`
+   copies) into the header of its owner; func_0027FCE0's prototype (tu_00329680.c's copy)
+   into a new `include/tu_0027C110.h`.
+2. The smallest untried functions inside C units (`tools/untried.py --list --max 0x900`),
+   smallest first, a template (`tools/gen_variants.py`) from the second run on, at most
+   five runs each, then park: MiniMap 0x21ABF0 (0x410), PartsSugo6 0x299220 (0x430) and
+   0x2916A0 (0x4B0 — it inlines ps_badge; when it is C, take the `D_0039C140` line out of
+   `config/symbol_addrs.txt` and check the sha1), tu_002691D0 0x2691D0 (0x4D0), ModelSugo6
+   0x2E6990 (0x510, the unit's last asm function), effect 0x1D0F10 (0x570).
+3. As budget allows: what items 251–255 left.
 
-1. `staging/tu_002105B0.c` is the unit **tu_002105B0** (0x2105B0–0x210B60); the file map's
-   row tu_00210220 is split at 0x2105B0. func_002106E0 / func_00210780 / func_00210890 /
-   func_00210960 static. The prototypes other units declare differently (func_00210650 /
-   func_00210670 / func_00210690 `int id` against `u16`, func_002105B0 `int` against `u8`):
-   the definition's type goes into a header only if `tools/harness_all.py` and
-   `tools/check_parked.sh` stay the same; else the local views stay.
-2. `staging/tu_00210220.c` **joins tu_0020A1F0.c** as its last function (the unit's text
-   range becomes 0x20A1F0–0x2105B0): T20AE gets the fields f8C (u16) / f90 (f32) and the
-   walker view at 0x38 only if every C function of the unit still matches
-   (`tools/mwcc_try.py --data` on the file); else func_00210220 goes in with casts to the
-   staging file's view. Fallback: a unit of its own, **tu_00210220** (0x210220–0x2105B0).
-3. `staging/tu_00210B60.c` is the unit **tu_00210B60** (0x210B60–0x211A80), data columns
-   empty (its `.data` / `.sdata` / `.sbss` / `.bss` stay extern: four of its functions are
-   still asm), func_00210CD0 global while func_00210E40 is asm, func_00210B60 /
-   func_00210E40 / func_00211270 / func_002118E0 stay `INCLUDE_ASM`. The row tu_00211A80
-   stays a row of its own.
-4. `staging/tu_00190780.c` is the unit **tu_00190780** (0x190780–0x191540, the rows
-   tu_00190780, tu_00190C90, tu_00190F10, tu_00191160), statics as its promotion list
-   says. The merge into Field.c is **not** done here (it is a backlog bullet: it pays only
-   when a function needs Field.c's statics).
-5. The idioms of batch 248's notes ("New idioms") into guide §6;
-   `tools/static_scan.py` / `tools/make_static.py` for each new unit;
-   `staging/nonmatching/<Unit>/` moves to `nonmatching/`.
-6. As budget allows, in this order: func_002118E0 (0x170, tu_00210B60), func_00211270
-   (0x670, as a template — twin search in `src/` first), then what items 241 / 243 / 245
-   left. None of batch 248's parked functions (0x1909B0, 0x190B60, 0x210B60, 0x210E40) is
-   retried here.
-
-Notes → `docs/notes/batch247.md`.
-Commit: `tools/commit_batch.sh build 247 "<what>" staging/<each promoted file>.c` (and the
-`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
-
-### [x] 249 | real build | promote the units of batches 250 and 252
-
-Needs: 247, 250 and 252 ticked.
-
-1. Promote the staging files batches 250 and 252 wrote with `tools/promote.py` (guide §2),
-   following their notes (`docs/notes/batch250.md`, `docs/notes/batch252.md`: promotion
-   lists, "Unit boundary") and the main session's decisions under this item; without them
-   each unit is its file-map row. Joined rows go in directly; the join alone first only if
-   the direct promotion does not build. The sha1 gate is the judge, fall back to the file
-   map's rows. A `LABELS:` line of `tools/mwcc_try.py` on a staging file is settled before
-   the promotion. Data ranges only where `tools/rodata_range.py <unit>` says every user is
-   C; `.bss` / `.sbss` stay extern; `staging/nonmatching/<Unit>/` moves to `nonmatching/`;
-   idioms into guide §6; `tools/static_scan.py` / `tools/make_static.py` for each new unit.
-2. Prototypes: the definition's type goes into a shared header only where
-   `tools/harness_all.py` and `tools/check_parked.sh` stay the same; a unit that changes
-   keeps its local view.
-3. As budget allows: what items 241–247 left, then the largest pools (`tools/untried.py`).
-
-Decisions (main session, after batches 250 and 252 — their notes' promotion lists; do not
-re-open them, the sha1 gate is the judge, the fallback is named). Order: the four files
-below, a commit after each.
-
-- `staging/tu_00104290.c` is **one unit, tu_00104290** (0x104290–0x106300): the four file-map
-  rows tu_00104290, tu_00104560, tu_00104F90, tu_00105100 become one row; data columns
-  empty; the `.bss` 0x43FC10–0x46FC20 stays extern (`.bss` from C is not solved — name the
-  file-map row after this unit as its likely owner, nothing else); the eight statics of its
-  promotion list. Fallback: the join alone first, then the functions.
-- `staging/tu_00106300.c` is the unit **tu_00106300** (0x106300–0x106C80; the border
-  0x106300 stands, the row tu_00106C10_gs is split at 0x106C80; the unit drops
-  `_cdvd_dma`), `.rodata` 0x3747B0–0x3747F0 and `.data` 0x35D6B0–0x35D6F8 from C. Fallback:
-  the data columns empty with the data extern.
-- `staging/tu_00106C80.c` is the unit **tu_00106C80** (0x106C80–0x107928), no data.
-- `staging/tu_0030B0B0.c` is the unit **tu_0030B0B0** (0x30B0B0–0x30BFF0), no data.
-- Prototypes: the lines of `include/types.h` that disagree with the definitions
-  (func_00104B00 / func_00104E20 return `u64`; func_00107000 takes two `u64`;
-  func_001072C0, func_00107790 .. func_00107830; func_0030B0B0 .. func_0030BC00) and the
-  local ones in PartsSugo6.c / ModelSugo6.c / effect.c get the definitions' types only if
-  `tools/harness_all.py` and `tools/check_parked.sh` stay the same — then the new units may
-  include `types.h`; else they stay without it, as written. One header for the packet
-  records both files define (T104Ot / T106Ot, T104Fill / T106Fill, the alloc inline) only
-  if both files still match with it.
-
-Notes → `docs/notes/batch249.md`.
-Commit: `tools/commit_batch.sh build 249 "<what>" staging/<each promoted file>.c` (and the
-`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
+Notes → `docs/notes/batch257.md`.
+Commit: `tools/commit_batch.sh build 257 "<what>"` — commit after each step that holds.
 
 ---
 
 ## Harness-only lane
 
-### [x] 250 | harness-only | the four rows after the pad unit, 0x104290–0x106300 (staging)
+Every item of this lane: report the borders (`NEEDS FABLE: yes — boundary`). Check first
+which rows are one source file (calls both ways, shared private data, one string pool,
+`.rodata` / `.sbss` order) and write one staging file per source file, named after its
+first row; do not edit a neighbour's `src/` file. Run `tools/loop_guards.py --unit <unit>`
+first; every function you park gets one `tools/pragma_variants.py` run first; list the
+data the C functions use (`tools/rodata_range.py --staging`); a `LABELS:` line of
+`tools/mwcc_try.py` is a wrong store / load order: fix it. Take the prototypes from the C
+units' declarations (`include/`, then a grep over `src/`) and list every function whose
+callers disagree. Notes → `docs/notes/batch<N>.md`, one promotion list and one "Unit
+boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "<what>"
+staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
+exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
+
+### [ ] 258 | harness-only | the memory-card row and the row after DistantView.c (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
 
-Four contiguous asm rows after the pad / multitap rows (`staging/tu_00103060.c`, or
-`src/tu_00103060.c` once item 243 has promoted it — read it and `docs/notes/batch244.md` for the family's idioms:
-`volatile` words shared with an interrupt, register structs as u32 bitfields), 57
-functions, all under 0x400, none in `config/units.csv`. Their borders are the file map's
-guesses: check first which rows are one source file (calls both ways, shared private data,
-one string pool, `.rodata` / `.sbss` order) and write one staging file per source file,
-named after its first row. Batch 244 found that `.bss` 0x43FC10–0x46FC20 (D_0043FC10, a
-0x30000-byte buffer, D_0046FC10 / D_0046FC14) is used by these rows and the next ones, not
-by the pad unit. Sizes (address/size, hex):
+Two asm rows around `src/DistantView.c` (0x23AA00–0x23BAE0), 38 functions, one of 0x400
+and more, none in `config/units.csv`.
 
-- tu_00104290: 104290/90 104320/60 104380/D0 104450/60 1044B0/B0
-- tu_00104560: 104560/40 1045A0/A0 104640/E0 104720/180 1048A0/B0 104950/150 104AA0/60
-  104B00/70 104B70/60 104BD0/110 104CE0/70 104D50/60 104DB0/70 104E20/170
-- tu_00104F90: 104F90/60 104FF0/50 105040/C0
-- tu_00105100 (35 functions; by their sizes several families of one shape — write one of
-  each family first, then stamp the rest): 105100/90 105190/20 1051B0/20 1051D0/A0
-  105270/A0 105310/C0 1053D0/C0 105490/50 1054E0/30 105510/A0 1055B0/C0 105670/80
-  1056F0/40 105730/A0 1057D0/C0 105890/80 105910/70 105980/A0 105A20/C0 105AE0/80
-  105B60/80 105BE0/90 105C70/A0 105D10/C0 105DD0/80 105E50/40 105E90/50 105EE0/40
-  105F20/A0 105FC0/C0 106080/80 106100/70 106170/A0 106210/D0 1062E0/20
+- tu_0023A040_memcard (after `src/tu_00236970.c`; Sony's libmc is called from here — the
+  SDK's usual types; `src/saveload.c` is the main caller): 23A040/40 23A080/40 23A0C0/30
+  23A0F0/80 23A170/50 23A1C0/10 23A1D0/30 23A200/30 23A230/30 23A260/50 23A2B0/150
+  23A400/B0 23A4B0/1F0 23A6A0/40 23A6E0/30 23A710/70 23A780/30 23A7B0/30 23A7E0/30
+  23A810/80 23A890/10 23A8A0/10 23A8B0/10 23A8C0/40 23A900/40 23A940/50 23A990/30
+  23A9C0/40
+- tu_0023BAE0_gs (before `src/tu_0023C8C0.c`; say whether it is DistantView.c's tail):
+  23BAE0/190 23BC70/140 23BDB0/50 23BE00/50 23BE50/220 23C070/7F0 23C860/10 23C870/20
+  23C890/10 23C8A0/20. The large 0x23C070 last, as a template (`tools/gen_variants.py`)
+  with budget to spare.
 
-They are called from many units and call Sony's libraries: take the prototypes from the C
-units' declarations (`include/`, then a grep over `src/`), the SDK's usual types for the
-library, and list every function whose callers disagree.
+### [ ] 260 | harness-only | the small rows before sc_ctrl.c, 0x17C2F0–0x17DAE0 and 0x180FF0–0x181EC0 (staging)
 
-Report the borders (`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit
-<unit>` first; every function you park gets one `tools/pragma_variants.py` run first;
-list the data the C functions use (`tools/rodata_range.py --staging`); a `LABELS:` line of
-`tools/mwcc_try.py` is a wrong store / load order: fix it.
+Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
 
-Notes → `docs/notes/batch250.md`, one promotion list and one "Unit boundary" section
-per staging file.
-Commit: `tools/commit_batch.sh staging 250 "<what>" staging/<each file you wrote>.c`
-(add the `staging/nonmatching/<Unit>` directories that exist).
+Seven asm rows between `src/tu_0017BFE0.c` and `src/sc_ctrl.c` (types from both and from
+`include/sc_ctrl.h`), 19 functions, 3 of 0x400 and more, none in `config/units.csv`. The
+row between them, tu_0017DAE0 (12 functions, 0x3510, the giant 0x17DAE0), is **not** part
+of this item — only say whether your rows are its head or tail.
 
-### [x] 252 | harness-only | the rows 0x106300–0x107928 and tu_0030B0B0 (staging)
+- tu_0017C2F0: 17C2F0/BB0 17CEA0/60; tu_0017CF00: 17CF00/A0 17CFA0/120; tu_0017D0C0:
+  17D0C0/200 17D2C0/A0; tu_0017D360: 17D360/780
+- tu_00180FF0: 180FF0/1D0 1811C0/250 181410/10 181420/50; tu_00181470: 181470/430
+  1818A0/D0; tu_00181970: 181970/90 181A00/80 181A80/160 181BE0/E0 181CC0/10 181CD0/1F0
 
-Needs nothing; a second harness agent may write other staging files at the same time
-(batch 250 writes the rows directly before the first group: 0x104290–0x106300).
-
-Two groups, 46 functions, all under 0x400, none in `config/units.csv`. Check first which
-rows are one source file (as item 250 says) and write one staging file per source file,
-named after its first row (the units drop the suffixes `_cdvd_dma` and `_gs`). Sizes
-(address/size, hex):
-
-- Before the first library island (the engine's CD / DMA / GS front; `src/tu_00100DE0.c`,
-  `src/tu_00100840.c` and `docs/notes/batch234.md` have the family's idioms; main at
-  0x1029F0 calls func_00106AE0 / func_00106B60 / func_00106BA0) —
-  tu_00106300_cdvd_dma: 106300/230 106530/140 106670/140 1067B0/70 106820/1A0 1069C0/D0
-  106A90/50 106AE0/80 106B60/40 106BA0/30 106BD0/40; tu_00106C10_gs: 106C10/30 106C40/40
-  106C80/90 106D10/40 106D50/E0; tu_00106E30: 106E30/1D0 107000/40 107040/40 107080/130
-  1071B0/90 107240/80 1072C0/10 1072D0/20 1072F0/20 107310/1E0 1074F0/160 107650/140
-  107790/40 1077D0/20 1077F0/40; tu_00107830: 107830/F8 (the last function before the
-  library island — check its compiler class first, leave it if it is not MWCC code)
-- Before `src/tu_0030BFF0.c` (font / text wrappers; types from `include/tu_0030BFF0.h` and
-  `src/font.c`) — tu_0030B0B0: 30B0B0/90 30B140/40 30B180/40 30B1C0/10 30B1D0/50 30B220/A0
-  30B2C0/C0 30B380/A0 30B420/E0 30B500/110 30B610/140 30B750/C0 30B810/3F0 30BC00/3F0
-  (the last two may be twins — check before stamping). Decided earlier: the row is a
-  file of its own (not part of tu_00300360.c before it; nothing ties it to
-  tu_0030BFF0.c) — one staging file, `staging/tu_0030B0B0.c`.
-
-Report the borders (`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit
-<unit>` first; every function you park gets one `tools/pragma_variants.py` run first;
-list the data the C functions use (`tools/rodata_range.py --staging`); a `LABELS:` line of
-`tools/mwcc_try.py` is a wrong store / load order: fix it.
-
-Notes → `docs/notes/batch252.md`, one promotion list and one "Unit boundary" section
-per staging file.
-Commit: `tools/commit_batch.sh staging 252 "<what>" staging/<each file you wrote>.c`
-(add the `staging/nonmatching/<Unit>` directories that exist).
+The sixteen under 0x400 first; 0x181470, 0x17D360 and 0x17C2F0 as templates
+(`tools/gen_variants.py`) with budget to spare, in that order.
 
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [x] 254 | harness-only | the rows before StateShop.c, 0x2DB8E0–0x2DD390, and what batch 242 left (staging)
+### [ ] 262 | harness-only | two single rows: tu_0015FFD0 and tu_00221B50 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
 
-Two groups, 25 functions (3 of 0x400 and more), none in `config/units.csv`. Check first
-which rows are one source file (as item 250 says) and write one staging file per source
-file, named after its first row. Sizes (address/size, hex):
+Two asm rows, 23 functions, 4 of 0x400 and more, none in `config/units.csv`.
 
-- Four rows before `src/StateShop.c` (types from it and from its headers) — tu_002DB8E0:
-  2DB8E0/160 2DBA40/70 2DBAB0/180 2DBC30/50 2DBC80/50 2DBCD0/50; tu_002DBD20: 2DBD20/C0
-  2DBDE0/30 2DBE10/150 2DBF60/2B0; tu_002DC210: 2DC210/2F0 2DC500/170; tu_002DC670:
-  2DC670/10 2DC680/20 2DC6A0/580 2DCC20/20 2DCC40/380 2DCFC0/190 2DD150/200 2DD350/40.
-  Say in the boundary section whether they are the head of StateShop.c.
-- Two rows batch 242 did not reach (`docs/notes/batch242.md`: "Unit boundary" and "What
-  remains"; one file per row, the static helper above its pickers; the parked
-  `staging/nonmatching/tu_0024A750/func_0024A750.c` holds the motion-set views all three
-  helpers use — or `nonmatching/tu_0024A750/` if item 243 moved it) — tu_0024BF70:
-  24BF70/2D0 (static: func_0024C240 keeps t9 across its calls) 24C240/5B0; tu_0024C7F0:
-  24C7F0/280 24CA70/760 (uses `.rodata` D_00389CA0) 24D1D0/190. The three small ones
-  first; the two large ones as templates (`tools/gen_variants.py`) with budget to spare.
-  func_0024A750 (44.3%) is not retried.
+- tu_0015FFD0 (between `src/tu_00151020.c` and `src/StateInitialize.c` — types from both;
+  say whether it is the tail of the one or the head of the other): 15FFD0/10 15FFE0/10
+  15FFF0/10 160000/390 160390/280 160610/110 160720/C0 1607E0/20 160800/8E0 1610E0/10
+  1610F0/20
+- tu_00221B50 (between `src/StgAmbient.c` and `src/im_main.c`): 221B50/80 221BD0/70
+  221C40/670 2222B0/4A0 222750/C0 222810/750 222F60/90 222FF0/50 223040/40 223080/60
+  2230E0/170 223250/20
 
-Report the borders (`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit
-<unit>` first; every function you park gets one `tools/pragma_variants.py` run first;
-list the data the C functions use (`tools/rodata_range.py --staging`); a `LABELS:` line of
-`tools/mwcc_try.py` is a wrong store / load order: fix it.
+The nineteen under 0x400 first; the four large ones (0x2222B0, 0x221C40, 0x222810,
+0x160800) as templates with budget to spare, smallest first.
 
-Notes → `docs/notes/batch254.md`, one promotion list and one "Unit boundary" section
-per staging file.
-Commit: `tools/commit_batch.sh staging 254 "<what>" staging/<each file you wrote>.c`
-(add the `staging/nonmatching/<Unit>` directories that exist).
-
-### [x] 256 | harness-only | three single rows: tu_0014FF00, tu_00143B80, tu_0029D080 (staging)
+### [ ] 264 | harness-only | the rows 0x339C10–0x33BAB0 and the small functions of tu_001D34B0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
 
-Three asm rows, 44 functions, all under 0x400, none in `config/units.csv`. One staging
-file per row unless the evidence says a row is the head or the tail of its neighbour (say
-so in the boundary section; do not edit the neighbour's `src/` file). Sizes (address/size,
-hex):
+Six asm rows, 22 functions, 2 of 0x400 and more, none in `config/units.csv`.
 
-- tu_0014FF00 (between the rows of `src/tu_00147B30.c` and `src/tu_00151020.c` — types
-  from both): 14FF00/110 150010/60 150070/10 150080/150 1501D0/B0 150280/B0 150330/180
-  1504B0/E0 150590/D0 150660/320 150980/340 150CC0/20 150CE0/20 150D00/E0 150DE0/110
-  150EF0/90 150F80/A0
-- tu_00143B80 (before `src/font.c`): 143B80/70 143BF0/60 143C50/70 143CC0/A0 143D60/90
-  143DF0/B0 143EA0/30 143ED0/B0 143F80/A0 144020/40 144060/1B0 144210/60 144270/40
-  1442B0/90
-- tu_0029D080 (between `src/PartsSugo6.c` and `src/SceneTitle.c`; the board game's types
-  are in `include/sugoroku.h`): 29D080/B0 29D130/70 29D1A0/100 29D2A0/A0 29D340/C0
-  29D400/D0 29D4D0/F0 29D5C0/110 29D6D0/90 29D760/100 29D860/160 29D9C0/A0 29DA60/70
+- Five rows before `src/tu_0033BAB0.c` (after `src/tu_00332E20.c` comes the row
+  tu_00337D30 with three functions of 0x900 and more — **not** part of this item, only
+  say whether your rows belong to it) — tu_00339C10: 339C10/E0 339CF0/490; tu_0033A180:
+  33A180/60 33A1E0/190 33A370/270 33A5E0/60; tu_0033A640: 33A640/480; tu_0033AAC0:
+  33AAC0/30 33AAF0/A0 33AB90/2C0 33AE50/340 33B190/2A0 33B430/190; tu_0033B5C0:
+  33B5C0/110 33B6D0/3E0
+- tu_001D34B0 (between `src/effect.c` and `src/tu_001D5740.c`; types from
+  `include/effect.h`; say whether it is effect.c's tail): 1D34B0/240 1D36F0/C0 1D5000/150
+  1D5150/80 1D51D0/20 1D51F0/20 1D5210/70 — the giant 1D37B0/1850 stays a placeholder
+  (`INCLUDE_ASM` in the staging file's place), not attempted.
 
-Report the borders (`NEEDS FABLE: yes — boundary`). Run `tools/loop_guards.py --unit
-<unit>` first; every function you park gets one `tools/pragma_variants.py` run first;
-list the data the C functions use (`tools/rodata_range.py --staging`); a `LABELS:` line of
-`tools/mwcc_try.py` is a wrong store / load order: fix it.
-
-Notes → `docs/notes/batch256.md`, one promotion list and one "Unit boundary" section
-per staging file.
-Commit: `tools/commit_batch.sh staging 256 "<what>" staging/<each file you wrote>.c`
-(add the `staging/nonmatching/<Unit>` directories that exist).
+The twenty under 0x400 first; 0x33A640 and 0x339CF0 as templates with budget to spare.
 
 ---
 
@@ -376,6 +256,43 @@ Older bullets (batches 60–216: parked functions with their leads, study candid
 candidates, chores) are in `docs/backlog_archive.md` — search it for a unit or function
 name when an item is written; do not read it through.
 
+- From batches 243–256 (the newest state; where an older bullet disagrees, this one
+  holds): **in the build now** — all fourteen staging files of batches 242–248 and the four
+  of 250 / 252: the new units tu_00102A50 (11 of 13), tu_00103060 (19 of 20), tu_0024A2C0
+  (7 of 7), tu_0024D360 (7 of 7), tu_0024DAA0 (2 of 3), tu_0024DFE0 (7 of 8), tu_0031DDD0
+  (14 of 14), tu_0031EF00 (8 of 9), tu_002105B0 (15 of 15), tu_00210B60 (9 of 11),
+  tu_00190780 (21 of 23), tu_00104290 (57 of 57), tu_00106300 (13 of 13), tu_00106C80 (19
+  of 19), tu_0030B0B0 (14 of 14); saveload.c got the row tu_0031FBB0, tu_0030BFF0.c the
+  row tu_0031D9C0, tu_0020A1F0.c func_00210220. **Waiting in staging** (item 251):
+  tu_002DB8E0 (6 of 6), tu_002DBD20 (4 of 4), tu_002DC210 (2 of 2), tu_002DC670 (6 of 8),
+  tu_00143B80 (14 of 14), tu_0029D080 (13 of 13), tu_0014FF00 (16 of 17). Matched large
+  functions of the sitting: MotionManager 0x178440, tu_002BBF00 0x2BEE40, tu_0027C110
+  0x27FCE0, tu_0031EF00 0x31F0A0 / 0x31F7A0, tu_00210B60 0x2118E0 / 0x211270 (VU0, four
+  template runs). Parked in this sitting (no retry without a new idea): MotionManager
+  0x172DD0 (74.4%), tu_0030BFF0 0x31D9C0 (84.7%), tu_0031EF00 0x31F300 (77.7%),
+  tu_00210B60 0x210B60 (21.5%) and 0x210E40 (10.2%; 34.7% with func_00210CD0 static),
+  tu_00190780 0x1909B0 (90.5%) / 0x190B60 (82.9%, one missing `andi` each), PartsSugo6
+  0x2970C0 (99.1% after four more runs — the `or` operand order; closed); in staging:
+  0x2DCC40 (99.1%), 0x2DD150 (94.5%), 0x150080 (91.5%). The rows tu_0024BF70 /
+  tu_0024C7F0 have no staging file: 0x24BF70 (90.4%) and 0x24C7F0 (61.6%) are parked as
+  standalone files, 0x24D1D0 matches only with 0x24C7F0 static above it, 0x24C240 /
+  0x24CA70 were not attempted. Untried: PartsSugo6 0x29B250 (its data lies past the
+  unit's ranges); the smallest untried functions in C units are item 257's list. Join
+  candidate: tu_00211A80 into tu_00210B60 (item 251 step 3). Header candidates: item 257
+  step 1; effect.c keeps its `u64` view of func_001072F0; tu_00204B00.c keeps its `int
+  func_002105B0` view, tu_00332E20.c its `T33Vec *func_002106B0`; tu_00190780's
+  prototypes stay local until the Field.c merge. Build: `configure.py` gives a `.data`
+  chunk at an address that is not 16-aligned its own section `.data.chunk` and drops the
+  empty `.data` of asm text units from the linker script (`docs/build.md`, fixups item 4;
+  accepted at the checkpoint — any C `.data` range that ends off 16 relies on it). File
+  map: `.data` 0x35D6F8–0x35D6FC is the row gcclib_00107928; the `.bss` row
+  0x43FC10–0x46FC20 is named tu_00104290 (likely owner, still extern). Groups of rows
+  still unopened after items 258–264 (`tools/rows.py <start>-<end>` prints a group):
+  0x1145F0–0x119208 (109 / 0x4C18, check the compiler class first), tu_0017DAE0 (12 /
+  0x3510, the giant 0x17DAE0), tu_00337D30 (4 / 0x1EE0, three of 0x900 and more), the
+  giant 0x1D37B0 of tu_001D34B0, tu_0024BF70 / tu_0024C7F0 (above), tu_001B2E80 (6, VU0),
+  0x34A6A0–0x34D1E0 (16, mostly VU0), tu_0028AFD0 (2 large), tu_00164C10 (4), tu_00245B50,
+  tu_00248460, and the rest of the list three bullets down.
 - From batches 241–248 (the newest state; where an older bullet disagrees, this one
   holds): **waiting in staging** (items 243 / 245 / 247 promote them): tu_00102A50 (11 of
   13), tu_00103060 (19 of 20), tu_0024A2C0 (7 of 7), tu_0024D360 (7 of 7), tu_0024DAA0 (2

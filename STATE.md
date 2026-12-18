@@ -106,11 +106,10 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh` by the main session at the checkpoint of 2026-12-18 (after
-batch 243: sha1 OK, 67.149%, 4036 functions, all 162 units pass `mwcc_try.py --data`).
+batch 249: sha1 OK, 68.848%, 4214 functions, all 171 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-Waiting outside the build: the staging files of batches 246, 248 (items 245, 247), 250,
-252 (item 249), 254 and 256 (the next sitting's first promotion); `staging/fixes/` holds
-no result.
+Waiting outside the build: the seven staging files of batches 254 and 256 (item 251, the
+next sitting's first promotion); `staging/fixes/` holds no result.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -141,75 +140,60 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (2026-12-18, the second sitting of this chat): a sitting of 8 batches the user
-asked for** ("Continue, but I want you to do only 2 checkpoint intervals. Meaning just 8
-batches. After that, just wrap up. And I'll continue in the new chat later."). Reported:
-243 (real build), 250, 252, 254, 256 (harness — all four harness batches are done). First
-checkpoint done after 243 (own verify PASS at 67.149%). Running or next, one at a time:
-**245**, then **247**, then **249** (all written out in `docs/queue.md`, 249 with its
-decisions); then the final checkpoint and the full handoff — no further batch. If this
-paragraph is still here in a new chat, the chat was cut off: resume checklist
-(`docs/playbook.md` §1), then the first unticked item of 245 / 247 / 249. The next
-sitting's first real-build item promotes the staging files of batches 254 and 256 (their
-notes carry the promotion lists; decisions: every unit is its file-map row, tu_0014FF00
-stays one row, tu_0029D080 is battle code and a row of its own, tu_0024BF70 / tu_0024C7F0
-have no staging file yet). What follows below is the state of the stop before this
-sitting, where it does not disagree.
-
-**Stopped (2026-12-18) after batches 241, 242, 244, 246 and 248 and the checkpoint — the
-user asked for it.** The sitting began 2026-12-17 in a new chat with "continue" (no number
-of rounds named). When 242 and 244 had reported and 241, 246 and 248 were running, the
-user said: "I want you to finish this round and wrap up. Don't start the next round. I'll
-let you know when to continue." The main session read "this round" as the batches already
-launched: the three running agents finished, nothing new was launched (243, the promotion
-of 242 / 244, was not started), then the checkpoint and this handoff. No cut-off happened.
-The standing checkpoint interval is 4 batches. How many rounds the next sitting gets is
-the user's call (run the loop as usual until they say stop, or for the number of rounds or
-batches they name — then stop by yourself after the last one, with the full handoff).
+**Stopped (2026-12-18) after batches 243, 245, 247, 249 and 250, 252, 254, 256 and the
+checkpoint — the sitting the user asked for is complete; nothing is running, nothing is
+half-done.** The user's words (same chat as the sitting before): "Continue, but I want
+you to do only 2 checkpoint intervals. Meaning just 8 batches. After that, just wrap up.
+And I'll continue in the new chat later." A power cut on the PC hit during batch 249's
+last step; the user asked in the same chat whether the work was finished, the agent was
+resumed, rebuilt cleanly and closed the batch (`docs/playbook.md` §5). The standing
+checkpoint interval is 4 batches. How many rounds the next sitting gets is the user's
+call (run the loop as usual until they say stop, or for the number of rounds or batches
+they name — then stop by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–248 and kept it; nothing was said about option B.
+The user tried it over batches 60–256 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 243** (real build: promotes the six staging
-  files of batches 242 and 244, its decisions are under the item), **batch 250** (harness:
-  the four rows 0x104290–0x106300, 57 functions) and **batch 252** (harness:
-  0x106300–0x107928 and tu_0030B0B0, 46 functions) together, each with the four-line
-  launch message of playbook §2. 254 (harness: 0x2DB8E0–0x2DD390 and the two rows batch 242
-  left, 25 functions) and 256 (harness: tu_0014FF00, tu_00143B80, tu_0029D080, 44
-  functions) need nothing and start as harness slots come free; the own verify as soon as
-  243 has reported; then 245 (promotes batch 246's four files); the **checkpoint** report
-  when four batches have reported (every 4 batches — the user's number); 247 (promotes
-  batch 248's four files) after 245; 249 (promotes 250 / 252) needs 247, 250 and 252. All
-  items are written out in `docs/queue.md`. Next free batch numbers: 251 (real build), 258
-  (harness).
-- **Waiting outside the build: fourteen staging files** (122 matched functions) —
-  `staging/tu_00102A50.c`, `tu_00103060.c` (batch 244); `tu_0024A2C0.c`, `tu_0024D360.c`,
-  `tu_0024DAA0.c`, `tu_0024DFE0.c` (242); `tu_0031D9C0.c`, `tu_0031DDD0.c`,
-  `tu_0031EF00.c`, `tu_0031FBB0.c` (246); `tu_00190780.c`, `tu_00210220.c`,
-  `tu_002105B0.c`, `tu_00210B60.c` (248), with their parked attempts in
+  (clean tree, Docker up), then launch **batch 251** (real build: promotes the seven
+  staging files of batches 254 and 256, its decisions are under the item; then the join
+  test of tu_00211A80), **batch 258** (harness: the memory-card row and the row after
+  DistantView.c, 38 functions) and **batch 260** (harness: the small rows before
+  sc_ctrl.c, 19 functions) together, each with the four-line launch message of playbook
+  §2. 262 (harness: tu_0015FFD0 and tu_00221B50, 23 functions) and 264 (harness:
+  0x339C10–0x33BAB0 and the small functions of tu_001D34B0, 22 functions) need nothing and
+  start as harness slots come free; the own verify as soon as 251 has reported; then 253
+  (promotes 258 / 260 — write their boundary decisions under the item first); the
+  **checkpoint** report when four batches have reported (every 4 batches — the user's
+  number); 255 (promotes 262 / 264) after 253; 257 (header steps, the smallest untried
+  functions) after 255. All items are written out in `docs/queue.md`. Next free batch
+  numbers: 259 (real build), 266 (harness).
+- **Waiting outside the build: seven staging files** (61 matched functions) —
+  `staging/tu_002DB8E0.c`, `tu_002DBD20.c`, `tu_002DC210.c`, `tu_002DC670.c` (batch 254);
+  `tu_00143B80.c`, `tu_0029D080.c`, `tu_0014FF00.c` (256), with their parked attempts in
   `staging/nonmatching/`. Nothing is half-done.
 - Where the rest of the game code is: the first backlog bullet of `docs/queue.md` (groups
   of small rows nobody opened; they match best), `tools/rows.py` (prints a row group for a
   queue item and marks rows that are C units already) and `tools/untried.py`.
-- Decisions of the sitting of 2026-12-17 / 18, batches 241–248 (do not re-decide; the
-  promotion items 243 / 245 / 247 carry them with their fallbacks): the pad rows are two
-  units, **tu_00102A50** and **tu_00103060**, main stays its own row, the pad unit's `.bss`
-  row ends at 0x43FC10; the rows 0x24A2C0–0x24E980 become **tu_0024A2C0**, **tu_0024D360**
-  (with the row tu_0024D480), **tu_0024DAA0** and **tu_0024DFE0** (with tu_0024E5C0), the
-  rows tu_0024A750 / tu_0024BF70 / tu_0024C7F0 stay rows (one file per row when written);
-  tu_0031FBB0 joins **saveload** (0x31FBB0–0x323850), the four rows 0x31DDD0–0x31EF00 are
-  one unit **tu_0031DDD0**, tu_0031EF00 is its row, tu_0031D9C0 is the tail of
-  **tu_0030BFF0** (0x30BFF0–0x31DD00); BriefingCmnParts (0x31DD00–0x31DDD0) is a C unit
-  since batch 2; the row tu_00210220 is split at 0x2105B0: func_00210220 joins
-  **tu_0020A1F0** (0x20A1F0–0x2105B0), **tu_002105B0** is 0x2105B0–0x210B60, **tu_00210B60**
-  is 0x210B60–0x211A80 with empty data columns, tu_00211A80 stays a row; the four rows
-  0x190780–0x191540 are one unit **tu_00190780** (the merge into Field.c is a backlog
-  candidate, not done); `include/tu_001A1EB0.h` holds the stat functions' one declaration
-  (`int (int ch)`); `configure.py`'s add_unlinked_data_refs with the `D_0039C140` line of
-  `config/symbol_addrs.txt` is accepted (opt-in; the line goes when func_002916A0 is C); a
-  `#pragma` around one function is an acceptable final form when it is what matches.
-- All earlier decisions (batches up to 240) are in "Decisions by sitting" further down,
+- Decisions of the sitting of 2026-12-18, batches 243–256 (do not re-decide; item 251
+  carries those that are still to be carried out, with their fallbacks): the four rows
+  0x104290–0x106300 are one unit **tu_00104290** (`.bss` 0x43FC10–0x46FC20 stays extern,
+  the file-map row carries the unit's name as its likely owner); **tu_00106300** is
+  0x106300–0x106C80 with its `.rodata` / `.data` from C, **tu_00106C80** is
+  0x106C80–0x107928 (three rows), **tu_0030B0B0** is its row; the packet records live in
+  `include/tu_00104290.h`, `TexInfo` in `types.h` is the full TIM2 picture header, the
+  packet functions func_00104B00 / func_00104E20 / func_00107000 are `u64` (callers keep
+  `u64` locals); effect.c keeps its own `u64` view of func_001072F0; the units of batch
+  254 are the file map's four rows (**tu_002DB8E0**, **tu_002DBD20**, **tu_002DC210**,
+  **tu_002DC670**), none is StateShop.c's head; **tu_00143B80** and **tu_0029D080** are
+  their rows (tu_0029D080 is battle code, not the board game); **tu_0014FF00** stays one
+  row (the split at 0x150660 is not proven); the rows tu_0024BF70 / tu_0024C7F0 stay asm
+  rows without a staging file; tu_00211A80 is a join candidate for tu_00210B60 (tested in
+  item 251, the sha1 gate decides); `configure.py`'s `.data.chunk` section and the
+  dropped empty `.data` entries of asm text units are accepted (`docs/build.md`, fixups
+  item 4); the earlier decisions of this chat (batches 241–248) are in "Decisions by
+  sitting".
+- All earlier decisions (batches up to 248) are in "Decisions by sitting" further down,
   before "Lessons learned" — search them by unit name before deciding a boundary or a
   prototype.
 - Agents follow `docs/agent_brief.md`, check their work with `tools/verify.sh` and commit
@@ -1378,12 +1362,45 @@ The user tried it over batches 60–248 and kept it; nothing was said about opti
     242 left stay parked.
   - Batch 256 (harness): tu_00143B80, tu_0029D080, tu_0014FF00, 43 of 44.
   - Checkpoint after batch 243 (2026-12-18): own `tools/verify.sh` PASS at 67.149%.
+  - Batch 245 (real build): batch 246's four staging files promoted (tu_0031FBB0 into
+    saveload.c, tu_0031DDD0, tu_0031EF00, tu_0031D9C0 as the tail of tu_0030BFF0.c);
+    func_0031F0A0, tu_002BBF00 func_002BEE40 and tu_0027C110 func_0027FCE0 matched; tool
+    fixes (promote.py, static_scan.py, rodata_range.py). 67.653%, 4064 functions, 164 C
+    units.
+  - Batch 247 (real build): batch 248's four staging files promoted (tu_002105B0,
+    func_00210220 into tu_0020A1F0.c, tu_00210B60, tu_00190780); func_002118E0,
+    func_00211270 and func_0031F7A0 matched. 68.041%, 4111 functions, 167 C units.
+  - Batch 249 (real build): the four staging files of batches 250 / 252 promoted
+    (tu_00104290, tu_00106300, tu_00106C80, tu_0030B0B0: 103 of 103); `configure.py`'s
+    `.data.chunk` fix; `include/tu_00104290.h`; a power cut during the header step, the
+    agent was resumed and closed it. 68.848%, 4214 functions, 171 C units.
+  - Checkpoint after batch 249 + stop (2026-12-18): own `tools/verify.sh` PASS at 68.848%;
+    the seven staging files of batches 254 / 256 (61 matched functions) wait for item 251;
+    queue written for the next sitting (251–264); full handoff. The sitting: 66.659% →
+    68.848% (3982 → 4214 functions, 156 → 171 C units) in 8 batches.
 
 ## Decisions by sitting (reference — search, do not re-decide)
 
-The decisions up to batch 240, moved here from "Running / next" at the handoffs after
-batches 231, 239 and 248. They hold unless a newer one in "Running / next" says otherwise.
+The decisions up to batch 248, moved here from "Running / next" at the handoffs after
+batches 231, 239, 248 and 249. They hold unless a newer one in "Running / next" says otherwise.
 
+- Decisions of the sitting of 2026-12-17 / 18, batches 241–248 (do not re-decide; all
+  carried out in batches 243 / 245 / 247): the pad rows are two
+  units, **tu_00102A50** and **tu_00103060**, main stays its own row, the pad unit's `.bss`
+  row ends at 0x43FC10; the rows 0x24A2C0–0x24E980 become **tu_0024A2C0**, **tu_0024D360**
+  (with the row tu_0024D480), **tu_0024DAA0** and **tu_0024DFE0** (with tu_0024E5C0), the
+  rows tu_0024A750 / tu_0024BF70 / tu_0024C7F0 stay rows (one file per row when written);
+  tu_0031FBB0 joins **saveload** (0x31FBB0–0x323850), the four rows 0x31DDD0–0x31EF00 are
+  one unit **tu_0031DDD0**, tu_0031EF00 is its row, tu_0031D9C0 is the tail of
+  **tu_0030BFF0** (0x30BFF0–0x31DD00); BriefingCmnParts (0x31DD00–0x31DDD0) is a C unit
+  since batch 2; the row tu_00210220 is split at 0x2105B0: func_00210220 joins
+  **tu_0020A1F0** (0x20A1F0–0x2105B0), **tu_002105B0** is 0x2105B0–0x210B60, **tu_00210B60**
+  is 0x210B60–0x211A80 with empty data columns, tu_00211A80 stays a row; the four rows
+  0x190780–0x191540 are one unit **tu_00190780** (the merge into Field.c is a backlog
+  candidate, not done); `include/tu_001A1EB0.h` holds the stat functions' one declaration
+  (`int (int ch)`); `configure.py`'s add_unlinked_data_refs with the `D_0039C140` line of
+  `config/symbol_addrs.txt` is accepted (opt-in; the line goes when func_002916A0 is C); a
+  `#pragma` around one function is an acceptable final form when it is what matches.
 - Decisions of the sitting of 2026-12-17, batches 233–240 (do not re-decide): the file
   map's row tu_00100240 is two files, **tu_00100240** (0x100240–0x100840) and
   **tu_00100840** (0x100840–0x100DE0); tu_00100DE0 drops its `_gs_dma` suffix; the row
@@ -3108,6 +3125,24 @@ batches 231, 239 and 248. They hold unless a newer one in "Running / next" says 
   (6) An inline's `.sdata` initializer template is emitted where the inline is defined, and
   an asm function that inlined the same thing reads it by name: the name gets an absolute
   entry through `config/symbol_addrs.txt` (241).
+- **Sitting 243–256 (2026-12-18, eight batches).** (1) Eighteen from-scratch staging files
+  went into the build with the sha1 OK at the first build but one (below); the four
+  harness batches gave 164 of 167 functions; the sitting added 2.189% and 232 functions.
+  (2) A `.data` range from C that ends off a 16-byte boundary made the build 16 bytes
+  long: GNU as aligns every object's `.data` to 16, so the next asm chunk moved.
+  `configure.py` now gives such a chunk its own section and drops the empty `.data`
+  entries of asm text units (249). (3) The "as budget allows" step after a promotion
+  pays: seven large functions matched next to freshly promoted siblings in 1–4 template
+  runs (0x211270 is VU0, 0x670). (4) When a shared prototype gets the definition's wider
+  type and callers drop, look at the callers' locals first: four callers matched again
+  with `u64` locals (249) — the local's type was the wrong part, not the prototype.
+  (5) `.rodata` order is evidence for a join: a row's constants lying before its
+  neighbour's jump table while its text lies after says one file (247, tu_00211A80).
+  (6) A queue item guessed a row's subject from its neighbours and was wrong (tu_0029D080
+  is battle code): name the neighbours' files, do not name the subject. (7) A power cut
+  in the middle of a commit step lost nothing: the agent was resumed with `SendMessage`
+  from the "stopped" notice, ran `configure.py --clean` and a full rebuild first, and
+  committed.
 
 ## How to build / verify
 

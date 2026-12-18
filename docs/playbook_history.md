@@ -342,3 +342,8 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   248 (harness). 66.316% → 66.659% (+0.343%, 3978 → 3982 functions, 156 units; 122
   functions more wait in fourteen staging files); agent tokens: about 1.1M (135k–309k per
   batch, 35–98 minutes each). No cut-off happened.
+- 2026-12-18, the same chat, the 8-batch request: batches 243, 245, 247, 249 (real build)
+  and 250, 252, 254, 256 (harness). 66.659% → 68.848% (+2.189%, 3982 → 4214 functions,
+  156 → 171 units; 61 functions more wait in seven staging files); agent tokens: about
+  1.95M (166k–368k per batch, the real-build batches about 90 minutes each). One power
+  cut during batch 249, resumed in the same chat.
