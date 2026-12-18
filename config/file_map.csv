@@ -7,10 +7,7 @@ start,end,section,compiler,name,confidence,evidence
 0x001029F0,0x00102A50,.text,mwcc,tu_001029F0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
 0x00102A50,0x00103060,.text,mwcc,tu_00102A50,low,start: next to functions with no bonding evidence; end: medium; 13 funcs
 0x00103060,0x00104290,.text,mwcc,tu_00103060_pad_multitap,low,start: gap between two bonded units; end: low; 20 funcs
-0x00104290,0x00104560,.text,mwcc,tu_00104290,low,start: next to functions with no bonding evidence; end: low; 5 funcs
-0x00104560,0x00104F90,.text,mwcc,tu_00104560,low,start: next to functions with no bonding evidence; end: low; 14 funcs
-0x00104F90,0x00105100,.text,mwcc,tu_00104F90,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00105100,0x00106300,.text,mwcc,tu_00105100,low,start: next to functions with no bonding evidence; end: medium; 35 funcs
+0x00104290,0x00106300,.text,mwcc,tu_00104290,medium,"batch 249: the rows tu_00104290 / tu_00104560 / tu_00104F90 / tu_00105100 joined - one source file (the callers in the last row keep $a3 / $t1 across their calls of the static func_001044B0 of the first row; docs/notes/batch250.md, Unit boundary); 57 funcs"
 0x00106300,0x00106C10,.text,mwcc,tu_00106300_cdvd_dma,low,start: gap between two bonded units [data interleaves: bss]; end: low; 11 funcs
 0x00106C10,0x00106E30,.text,mwcc,tu_00106C10_gs,low,start: next to functions with no bonding evidence; end: low; 5 funcs
 0x00106E30,0x00107830,.text,mwcc,tu_00106E30,low,start: next to functions with no bonding evidence; end: low; 15 funcs
@@ -680,7 +677,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0043F460,0x0043F4A0,.bss,mwcc,file.c,low,1 unit-private items in monotone chain
 0x0043F4A0,0x0043F500,.bss,mwcc,tu_00102A50,low,9 unit-private items in monotone chain
 0x0043F500,0x0043FC10,.bss,mwcc,tu_00103060_pad_multitap,low,"1 unit-private items in monotone chain; end moved to 0x43FC10 in batch 243 (the pad data ends at 0x43FC08: docs/notes/batch244.md Unit boundary)"
-0x0043FC10,0x0046FC20,.bss,mwcc,unknown_0043FC10,low,"split off tu_00103060_pad_multitap's row in batch 243: D_0043FC10 (0x30000 bytes), D_0046FC10 / D_0046FC14 are used by tu_00104290, tu_00104560, tu_00104F90, tu_00105100, tu_00106300_cdvd_dma, tu_0017B170_gs_dma, never by the pads; owner open (docs/notes/batch244.md)"
+0x0043FC10,0x0046FC20,.bss,mwcc,tu_00104290,low,"likely owner tu_00104290 (batch 249; docs/notes/batch250.md promotion list: the packet buffer D_0043FC10 (0x30000 bytes) + D_0046FC10 / D_0046FC14, used by tu_00104290, tu_00106300 and tu_0017B170_gs_dma, never by the pads; it falls between the pad unit's and tu_00106300's .bss in link order); still extern (.bss from C is not solved); split off tu_00103060_pad_multitap's row in batch 243"
 0x0046FC20,0x0046FC30,.bss,mwcc,tu_00106300_cdvd_dma,medium,4 unit-private items in monotone chain
 0x0046FC30,0x0046FCC0,.bss,gcc,gcclib_0010B4A0,low,2 unit-private items in monotone chain
 0x0046FCC0,0x00470180,.bss,gcc,gcclib_0010B698,medium,5 unit-private items in monotone chain
