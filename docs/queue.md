@@ -124,7 +124,10 @@ re-open them; the sha1 gate is the judge of each, the fallback is named):
 5. The idioms of batch 246's notes ("New idioms") into guide §6;
    `tools/static_scan.py` / `tools/make_static.py` for each new unit;
    `staging/nonmatching/<Unit>/` moves to `nonmatching/`.
-6. Tool step (small): `tools/rodata_range.py --staging` says "no .rodata" for a file whose
+6. Tool steps (small, from batch 243's notes): `tools/promote.py` writes its
+   NON-MATCHING comments in the short form (no doubled parentheses, no staging path);
+   `tools/static_scan.py` leaves `staging/*.c` out unless asked. And:
+   `tools/rodata_range.py --staging` says "no .rodata" for a file whose
    only `.rodata` is a switch's jump table (tu_0031DDD0); let it print the range
    `tools/mwcc_try.py --data` reports for the file.
 7. As budget allows, in this order: func_0031F0A0 (0x1F0, tu_0031EF00; no VU0), then what

@@ -358,10 +358,14 @@ them into the guide.
    co-author line your session is told to use for commits (leave it out if you have none).
 
    Real-build agent (runs the full check — configure, ninja, sha1, every unit; a few
-   minutes):
+   minutes alone, 10–12 minutes while harness agents run: start it without a `timeout`
+   and as a background command — a timeout that kills it commits nothing, batch 243):
    ```
    COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh build N "<short description>" [extra paths]
    ```
+   After `tools/promote.py`, delete the promoted staging file (and its
+   `staging/nonmatching/<Unit>` once moved) **before** `tools/static_scan.py`: the scan
+   reads `staging/*.c` too (batch 243).
    Extra paths = files outside the default set that your batch changed, e.g. the staging
    file and `staging/nonmatching/<Unit>` that a promotion moved or deleted.
 
