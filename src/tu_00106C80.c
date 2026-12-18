@@ -73,7 +73,7 @@ void FlushCache(int op);
 void func_00106C80(void *src, int dbp, int dbw, int dpsm, int x, int y, int w, int h);
 int func_00106D10(int n);
 int func_00106D50(int psm, int w);
-int func_00106E30(int psm, int *w, int *h);
+static int func_00106E30(int psm, int *w, int *h);
 u64 func_00107000(u64 tex, u64 clut);
 u64 func_00107040(u64 tex, int cbp);
 u64 func_00107080(int tbp, int psm, int cbp, int cpsm, int w, int h);
@@ -82,9 +82,9 @@ int func_00107240(T106Pic *ph);
 T106Pic *func_001072C0(u8 *tim);
 int func_001072D0(u8 *tim);
 int func_001072F0(u8 *tim);
-u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext);
-u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int tbp, int *pnext);
-u64 func_00107650(u8 *tim, int x, int y, int w, int h, int tbp, int cbp, int *ptbp, int *pcbp);
+static u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext);
+static u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int tbp, int *pnext);
+static u64 func_00107650(u8 *tim, int x, int y, int w, int h, int tbp, int cbp, int *ptbp, int *pcbp);
 void func_00107790(u8 *tim, int tbp, int cbp, int *ptbp, int *pcbp);
 u64 func_001077D0(u8 *tim, int x, int y, int w, int h, int tbp, int cbp);
 u64 func_001077F0(u8 *tim, int tbp, int cbp);
@@ -147,7 +147,7 @@ int func_00106D50(int psm, int w) {
 }
 
 //@ func_00106E30 0x106E30
-int func_00106E30(int psm, int *w, int *h) {
+static int func_00106E30(int psm, int *w, int *h) {
     int k = 0;
     int bw, bh, pw, ph;
     int cw, ch, rw, rh;
@@ -268,7 +268,7 @@ int func_001072F0(u8 *tim) {
 }
 
 //@ func_00107310 0x107310
-u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext) {
+static u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext) {
     int psm, step, n, qwc;
     int i;
     int cpsm;
@@ -319,7 +319,7 @@ u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext) {
 }
 
 //@ func_001074F0 0x1074F0
-u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int tbp, int *pnext) {
+static u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int tbp, int *pnext) {
     int tw = func_00106D10(w);
     int th = func_00106D10(h);
     int psm = func_00107240(ph);
@@ -333,7 +333,7 @@ u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int tbp, int
 }
 
 //@ func_00107650 0x107650
-u64 func_00107650(u8 *tim, int x, int y, int w, int h, int tbp, int cbp, int *ptbp, int *pcbp) {
+static u64 func_00107650(u8 *tim, int x, int y, int w, int h, int tbp, int cbp, int *ptbp, int *pcbp) {
     T106Pic *ph;
     u64 tex, clut;
     if (!func_001071B0(tim)) {

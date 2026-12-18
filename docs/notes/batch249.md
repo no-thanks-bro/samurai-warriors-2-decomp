@@ -47,3 +47,16 @@ Queue item 249, in the item's order (a commit after each promotion).
 - Linkage: `tools/static_scan.py tu_00106300` (staging file deleted first) listed the six of the
   promotion list - func_00106300, func_00106670, func_001067B0, func_00106820, func_001069C0,
   func_00106A90 - `tools/make_static.py` made them static; 13/13 and sha1 OK.
+
+## Promotion 3: tu_00106C80
+
+- `config/units.csv`: `tu_00106C80,c,0x106C80-0x107928,,,` after tu_00106300 (no data).
+  `config/file_map.csv`: the rows tu_00106C80 (0x106C80-0x106E30, the rest of tu_00106C10_gs),
+  tu_00106E30 and tu_00107830 joined into one row tu_00106C80 0x106C80-0x107928 (19 funcs; ends
+  at the compiler switch to gcclib_00107928); `config/functions.csv`: tu_name tu_00106C80 for
+  the 19.
+- configure + `tools/promote.py tu_00106C80`: 19/19, `--data` clean; `ninja` sha1 OK at the
+  first build. `tools/static_scan.py tu_00106C80` (staging file deleted first): func_00106E30,
+  func_00107310, func_001074F0, func_00107650 (batch 252's list) - made static, 19/19 and
+  sha1 OK.
+- The file includes only `common.h` as written (header questions: "Prototypes" below).

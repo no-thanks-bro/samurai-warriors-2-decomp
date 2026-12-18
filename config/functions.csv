@@ -171,22 +171,22 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x00106C80,0x90,mwcc,tu_00106C80,func_00106C80,,JA,score g0/m3
 0x00106D10,0x40,mwcc,tu_00106C80,func_00106D10,,JA,score g0/m0 +zone
 0x00106D50,0xE0,mwcc,tu_00106C80,func_00106D50,,JA,score g0/m1
-0x00106E30,0x1D0,mwcc,tu_00106E30,func_00106E30,,JR,score g0/m0 +zone
-0x00107000,0x40,mwcc,tu_00106E30,func_00107000,,JA,score g0/m1
-0x00107040,0x40,mwcc,tu_00106E30,func_00107040,,JA,score g0/m1
-0x00107080,0x130,mwcc,tu_00106E30,func_00107080,,JA,score g0/m3
-0x001071B0,0x90,mwcc,tu_00106E30,func_001071B0,,JA,score g0/m1
-0x00107240,0x80,mwcc,tu_00106E30,func_00107240,,JA,score g0/m1
-0x001072C0,0x10,mwcc,tu_00106E30,func_001072C0,,JA,score g0/m1
-0x001072D0,0x20,mwcc,tu_00106E30,func_001072D0,,JA,score g0/m1
-0x001072F0,0x20,mwcc,tu_00106E30,func_001072F0,,JR,score g0/m0 +zone
-0x00107310,0x1E0,mwcc,tu_00106E30,func_00107310,,JR,score g0/m2
-0x001074F0,0x160,mwcc,tu_00106E30,func_001074F0,,JA,score g0/m2
-0x00107650,0x140,mwcc,tu_00106E30,func_00107650,,JA,score g0/m3
-0x00107790,0x40,mwcc,tu_00106E30,func_00107790,,JA,score g0/m1
-0x001077D0,0x20,mwcc,tu_00106E30,func_001077D0,,JA,score g0/m1
-0x001077F0,0x40,mwcc,tu_00106E30,func_001077F0,,JR,score g0/m0 +zone
-0x00107830,0xF8,mwcc,tu_00107830,func_00107830,,JA,score g0/m3
+0x00106E30,0x1D0,mwcc,tu_00106C80,func_00106E30,,JR,score g0/m0 +zone
+0x00107000,0x40,mwcc,tu_00106C80,func_00107000,,JA,score g0/m1
+0x00107040,0x40,mwcc,tu_00106C80,func_00107040,,JA,score g0/m1
+0x00107080,0x130,mwcc,tu_00106C80,func_00107080,,JA,score g0/m3
+0x001071B0,0x90,mwcc,tu_00106C80,func_001071B0,,JA,score g0/m1
+0x00107240,0x80,mwcc,tu_00106C80,func_00107240,,JA,score g0/m1
+0x001072C0,0x10,mwcc,tu_00106C80,func_001072C0,,JA,score g0/m1
+0x001072D0,0x20,mwcc,tu_00106C80,func_001072D0,,JA,score g0/m1
+0x001072F0,0x20,mwcc,tu_00106C80,func_001072F0,,JR,score g0/m0 +zone
+0x00107310,0x1E0,mwcc,tu_00106C80,func_00107310,,JR,score g0/m2
+0x001074F0,0x160,mwcc,tu_00106C80,func_001074F0,,JA,score g0/m2
+0x00107650,0x140,mwcc,tu_00106C80,func_00107650,,JA,score g0/m3
+0x00107790,0x40,mwcc,tu_00106C80,func_00107790,,JA,score g0/m1
+0x001077D0,0x20,mwcc,tu_00106C80,func_001077D0,,JA,score g0/m1
+0x001077F0,0x40,mwcc,tu_00106C80,func_001077F0,,JR,score g0/m0 +zone
+0x00107830,0xF8,mwcc,tu_00106C80,func_00107830,,JA,score g0/m3
 0x00107928,0xB0,gcc,gcclib_00107928,func_00107928,,JR,score g5/m0
 0x001079D8,0x48,gcc,gcclib_00107928,func_001079D8,,JA,score g3/m0
 0x00107A20,0x38,gcc,gcclib_00107928,func_00107A20,,JA,score g0/m0 +zone

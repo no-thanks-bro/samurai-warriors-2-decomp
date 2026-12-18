@@ -9,9 +9,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00103060,0x00104290,.text,mwcc,tu_00103060_pad_multitap,low,start: gap between two bonded units; end: low; 20 funcs
 0x00104290,0x00106300,.text,mwcc,tu_00104290,medium,"batch 249: the rows tu_00104290 / tu_00104560 / tu_00104F90 / tu_00105100 joined - one source file (the callers in the last row keep $a3 / $t1 across their calls of the static func_001044B0 of the first row; docs/notes/batch250.md, Unit boundary); 57 funcs"
 0x00106300,0x00106C80,.text,mwcc,tu_00106300,medium,"batch 249: the row tu_00106300_cdvd_dma + the first two functions of tu_00106C10_gs (the frame hooks func_00106C10 / func_00106C40, called by tu_00100240 with func_00106BD0; docs/notes/batch252.md, Unit boundary); 13 funcs"
-0x00106C80,0x00106E30,.text,mwcc,tu_00106C80,low,"batch 249: the rest of tu_00106C10_gs after the split at 0x106C80 (the TIM2 image helpers; docs/notes/batch252.md, Unit boundary: tu_00106C80); 3 funcs"
-0x00106E30,0x00107830,.text,mwcc,tu_00106E30,low,start: next to functions with no bonding evidence; end: low; 15 funcs
-0x00107830,0x00107928,.text,mwcc,tu_00107830,low,start: next to functions with no bonding evidence; end: high; 1 funcs
+0x00106C80,0x00107928,.text,mwcc,tu_00106C80,medium,"batch 249: the rest of tu_00106C10_gs (after the split at 0x106C80) + the rows tu_00106E30 / tu_00107830 joined - the TIM2 texture code (a variant of Sony's tim2.c sample; func_00107080 / 0x107310 / 0x1074F0 call 0x106C80 / 0x106D10 / 0x106D50, func_00107830 calls only this file; docs/notes/batch252.md, Unit boundary: tu_00106C80); end: compiler switch mwcc->gcc; 19 funcs"
 0x00107928,0x0010B320,.text,gcc,gcclib_00107928,low,start: compiler switch mwcc->gcc; end: low; 81 funcs
 0x0010B320,0x0010B4A0,.text,gcc,gcclib_0010B320,low,start: next to functions with no bonding evidence; end: low; 3 funcs
 0x0010B4A0,0x0010B698,.text,gcc,gcclib_0010B4A0,low,start: next to functions with no bonding evidence; end: medium; 4 funcs
