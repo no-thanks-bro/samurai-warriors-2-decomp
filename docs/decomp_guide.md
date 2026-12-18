@@ -343,6 +343,7 @@ Shared declarations go to `include/`:
 | `include/tu_002DB8E0.h`, `include/tu_002DBD20.h` | (batch 251, new; the units and tu_00161620.c include them, StateBattle.c the second) the battle camera's helpers with the definitions' types: the springs' wrappers `func_002DBC30(QVec *out, QVec *a, QVec *b, QVec *c, f32 x, f32 y)` / `f32 func_002DBC80` / `func_002DBCD0(f32 a, f32 b, f32 c, f32 x, f32 y)` (the springs themselves are static); `func_002DBD20(QVec *, f32, f32, f32)`, `f32 func_002DBDE0(QVec *p, int k)` (ground height; tu_002DC210.c and tu_002DC670.c include it for this), `func_002DBE10(QVec *m, QVec *v, f32 a)`, **`func_002DBF60(T2DBCam *cam, QVec *v)`** with the camera as an incomplete `typedef struct T2DBCam T2DBCam;` (layout in the unit; StateBattle.c had `(int a, QVec *)` and casts `(T2DBCam *)D_004C3F50[i].f0` at its call - same code). tu_00161620.c dropped six copies. Every unit and parked score unchanged |
 | `include/tu_002DC670.h` | (batch 251, new; tu_002DC670.c and MotionManager.c include it, includes `types.h`) `void func_002DCFC0(Chara *c, Chara *o, Atk *k, int m)` (the hit reaction; MotionManager.c had `int k` and casts `(Atk *)k`, its parked func_00172DD0 `(Atk *)a` - same code). The unit's other functions keep per-caller copies (each caller has its own view of the camera record: tu_00151020.c `Rec0F0 *`, tu_00161620.c `T161Rec *`, tu_00300360.c, tu_001652F0.c) |
 | `include/tu_00143B80.h` | (batch 251, new; tu_00143B80.c, PartsSugo6.c, SceneTitle.c, im_manager.c and tu_00106300.c include it; self-contained) the IPU picture player: `T143Ent` / `T143Hdr` (a picture file: w, h, n, the frame table at 0x10) / `T143Anim` (the 0x24 player object; im_manager.c's ImAnim, PartsSugo6.c's PsAnim are views of it) and `func_00143EA0`, `func_00143ED0(T143Anim *, int k, int c)`, **`func_00143F80(T143Anim *o, u32 frame)`** (the definition said `int k`: same code), `func_00144020`, `func_00144060(T143Anim *, T143Hdr *file, int vram)`, `func_00144210` / `func_00144270` (init / exit). The callers dropped twelve copies (`void *` arguments need no cast; im_manager.c casts its `ImAnim *` at the func_00143F80 call). Every unit and parked score unchanged |
+| `include/tu_0023A040.h` | (batch 253, new; tu_0023A040.c, saveload.c and tu_00106300.c include it; common.h only) the memory-card layer's 17 global functions with the definitions' types: `func_0023A040` / `func_0023A080(int port)`, `func_0023A6A0(int k)`, `int func_0023A6E0`, `char *func_0023A710(int i)`, `u32 func_0023A780`, `int func_0023A7B0` / `7E0` / `810` / `8A0`, `func_0023A890`, `func_0023A8B0(int cmd)`, `func_0023A8C0(void *buf, int size)`, `func_0023A900(int whence, int offset)`, `func_0023A940(int mode, u8 *name)`, `func_0023A990(u8 *name)`, `func_0023A9C0` (init). The ten command handlers and the two state steps are static (the handler table D_0037C4C0 is the unit's own `.rodata`). saveload.c dropped 16 copies, tu_00106300.c one. Every unit and parked score unchanged |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6993,6 +6994,68 @@ docs/notes/batch256.md, docs/notes/batch251.md)**
 - *A const vector next to a jump table from C* (batch 251, tu_002DC670): `const QVec D_0038EC20 =
   {0, 0, 1, 0};` at file scope and func_002DCFC0's switch give the original's `.rodata` order
   (the object first, then the table) - the unit's column is the whole row 0x38EC20-0x38EC50.
+
+**The memory-card layer, the message window, the stage-clear tune, the search grid, the unit
+pool and the battle entries, 0x23A040-0x23C8C0 / 0x17C2F0-0x17DAE0 / 0x180FF0-0x181EC0
+(batches 258 / 260, staging; promoted in batch 253, docs/notes/batch258.md,
+docs/notes/batch260.md, docs/notes/batch253.md)**
+
+- *Offset kept in the displacement of an indexed global* (five functions of tu_0023A040:
+  `addiu %lo(D); addu; lw 0x10(v0)`): a pointer local, `McInfo *c = &D_00599220[port]; return
+  c->sel;` - the direct `D_00599220[port].sel` folds 0x10 into `%lo`.
+- *A table count, then the offsets after the header* (`addiu a2, t, 4` once; func_0023BDB0 /
+  0x23BE00): `u32 *o = t->off;` then `o[k]` - `t->off[k]` folds the 4 into the load.
+- *`int r = -1;` declared before the other locals* gave r a1 and the case constants a0 in a
+  nested switch (func_0023A4B0).
+- *A "busy" flag materialised as `daddu a1, zero, zero` in a delay slot after four compares*
+  (func_0023BE50): `if (st == 0 || st == 1 || st == 8 || st == 3) busy = F; else busy = T;`
+  with an enum flag - the initialised `busy = T; if (..) busy = F;` and a switch were 80-90%.
+- *Store then reload of a sub-record byte through a base register* (`addiu v0, %lo(D); sb a0,
+  1(v0); lbu v0, 1(v0)`): inside the inline, `T *const s = D_x; s->f1 = v; if (s->f1 == 0)` -
+  a pointer passed as the inline's argument is folded (`%lo(D+1)` both times). An inline called
+  from an inline is not expanded.
+- *A constant set after a call in the source lands in the branch's delay slot* (func_0023C070,
+  parked): `int h; func(..); h = 0x1C; if (..)`; `int h = 0x1C;` above the call puts the load
+  before the call.
+- *A scan loop that re-reads the byte at the top of the body* (`lbu v0, 0(a0)` twice per
+  iteration): an index loop `for (i = 0; buf[i] != 0; i++) if (buf[i] == '\n')`; the pointer
+  loop and the while loop load once.
+- *A nested child loop keeps the outer loop rolled* (func_0017CEA0): `for (j = 0; j < 4; j++)
+  n->c[j] = NULL;` inside the 0xA0 node loop; the four stores written out unroll the outer loop
+  (19.3%).
+- *A load hoisted above a count test = an inline's argument* (func_0017D0C0): `t17_add(l,
+  n->item)` with `static inline void t17_add(T17List *l, void *it)` reads the item before `l->n
+  < 160`; written in the body it is read after (98.4%).
+- *A pointer local to a cast view keeps the bare symbol in s0* (func_00180FF0 / 0x1811C0): `T180Sc
+  *sc = (T180Sc *)&D_004C794C;` then `sc->w` gives `lw 4(s0)`; the cast view written each time
+  hoists `&D + 4` (99.1%), a direct member is not hoisted at all (69.9%).
+- *Two-value store as a ternary* (func_00181420): `SPR(int, 0x160) = c ? 0x48 : 0x76;` - the if /
+  else with two stores gives two `sw` (77.3%).
+- *A materialised `sltu; xori; beqz` + `li 1` = an `&&` value* (func_00181A80): `int ok = (f & 1)
+  && !(f & 0xC40002); if (ok)` (nested ifs 93.2%, a ternary 89.8%).
+- *Unrolled-remainder store order* (func_00181CD0): the store of the pointer to the other array
+  first, then the member store through the pointer local.
+- *Officer arm of an else-if chain* (func_0017D360): `if (pl && rank < 4) {...} else if (t->flags
+  & 0x30) {...} else if (rank < 5)` - both `beqz fp` and `slti; beqz` branch to the second test;
+  `else if (!pl && ...)` arms made pl a coloured-first web (84.9%), a nested `if (pl) { if (rank
+  < 4) } else if` the wrong branch target (90.0%).
+- *A 64-bit sum with a clamp* (func_0017D360): `u64 s = (u64)(u32)n + *c; if (s > 9999) s =
+  9999; *c = s;` (`lwu`, `dsll32 / dsrl32`, `daddu`, `sltiu at` + `bnez`).
+- *A call argument's address formed before a ternary argument* (func_0017D360): `T *tg =
+  GRP(t->f10); func(tg, dead ? .. : .., 1);` (inline in the call, the ternary is evaluated
+  first); *a load in the delay slot of the test that guards it*: the load written before the
+  `if`.
+- *A big switch with if-chains written from the asm by a script* (func_0017C2F0, 0xBA8): regular
+  code (per case `li; bne a2`, then `bnez a0` / `li; bne a0`, the result in the `b`'s delay slot)
+  - a 60-line parser wrote the C, MATCH at the first compile with `data OK` for the jump table.
+- *Tail-merged join block = an early `return` after the first if's body* (func_00181470, parked):
+  `if (A) { mark(e); return; } if (B) { ... }` (an else-if chain without the return threads the
+  jump straight to the epilogue).
+- *A `""` after a jump table, again* (batch 253, tu_0023A040 func_0023A710): the original's `""`
+  D_0037C510 sits 8-aligned after jtbl_0037C4F0 (ends 0x37C50C); a plain `""` came out at
+  0x37C50C and the sha1 failed although `--data` said OK - `static const char s[8] = "";` in
+  the function (`return (char *)s;`) gives the original layout (batch 164's rule). A staging
+  file's `--data` OK does not prove the spacing of a short literal: check the next item's address.
 
 ## 7. VU0 functions: `include/vu0.h`
 

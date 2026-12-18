@@ -26,6 +26,7 @@
 #include "saveload.h"
 #include "tu_003524F0.h"    /* func_00352580 / 25E0 / 2620 (batch 229) */
 #include "tu_001A1EB0.h"    /* func_001A60E0 (batch 245: the joined callbacks) */
+#include "tu_0023A040.h"    /* the memory-card layer (batch 253) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
@@ -130,13 +131,7 @@ void func_001B5750(int, int, int, int);
 void func_001B5780(int, int, int);
 void func_001B6810(int);
 /* func_001BF220: types.h (batch 60) */
-void func_0023A040(int);
-void func_0023A080(int);
-int func_0023A7B0(void);
-int func_0023A810(void);
-void func_0023A890(void);
-int func_0023A8A0(void);
-void func_0023A8B0(int);
+/* func_0023A040 .. func_0023A990 (the memory-card layer): include/tu_0023A040.h (batch 253) */
 static void func_00321110(SaveLoad *s);
 static void func_003200C0(SaveLoad *s, int mode);
 static void func_00320330(SaveLoad *s);
@@ -144,15 +139,6 @@ static void func_00320DC0(SaveLoad *s);
 static void func_00322580(SaveLoad *s);
 static void func_00322B50(SaveLoad *s);
 static void func_00321210(SaveLoad *s);
-char *func_0023A710(int);
-int func_0023A6E0(void);
-void func_0023A6A0(int);
-u32 func_0023A780(void);
-int func_0023A7E0(void);
-void func_0023A8C0(void *, int);
-void func_0023A900(int, int);
-void func_0023A940(int, u8 *);
-void func_0023A990(u8 *);
 void func_003205E0(SaveLoad *s, int a);
 static int func_00323150(SaveImage *img, int write);
 

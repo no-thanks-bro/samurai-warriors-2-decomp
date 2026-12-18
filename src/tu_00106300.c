@@ -29,6 +29,7 @@
 #include "linkdata.h"      /* func_00102D80 (alloc), func_00102E90 (free) */
 #include "tu_00104290.h"   /* the packet buffer and the ordering table */
 #include "tu_00143B80.h"   /* func_00143EA0 / func_00144210 / func_00144270 (batch 251) */
+#include "tu_0023A040.h"   /* func_0023A9C0 (batch 253) */
 
 /* ---- types ---- */
 
@@ -116,7 +117,7 @@ void func_00103030(void);               /* tu_00102A50 */
 void func_00102980(void);               /* tu_001029F0 */
 void func_001029D0(void);               /* tu_001029F0 */
 void func_00102B50(void);               /* tu_00102A50 */
-void func_0023A9C0(void);
+/* func_0023A9C0 (the memory-card init): tu_0023A040.h (batch 253) */
 void func_00118550(void);
 /* func_00143EA0 / func_00144210 / func_00144270: tu_00143B80.h (batch 251) */
 

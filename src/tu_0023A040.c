@@ -19,6 +19,7 @@
 
 #include "common.h"
 #include "types.h"          /* func_00120C98 (string copy) */
+#include "tu_0023A040.h"
 
 /* ---- types ---- */
 
@@ -90,34 +91,18 @@ int func_00142838(int fd);                                      /* sceMcFlush */
 
 /* ---- prototypes ---- */
 
-void func_0023A040(int port);
-void func_0023A080(int port);
+/* the global ones (saveload.c, tu_00106300.c): include/tu_0023A040.h (batch 253) */
 static void func_0023A0C0(int port);
-int func_0023A0F0(McState *s, int r);
-int func_0023A170(McState *s, int r);
-int func_0023A1C0(McState *s, int r);
-int func_0023A1D0(McState *s, int r);
-int func_0023A200(McState *s, int r);
-int func_0023A230(McState *s, int r);
-int func_0023A260(McState *s, int r);
-int func_0023A2B0(McState *s, int r);
-void func_0023A400(McState *s);
-void func_0023A4B0(McState *s);
-void func_0023A6A0(int k);
-int func_0023A6E0(void);
-char *func_0023A710(int i);
-u32 func_0023A780(void);
-int func_0023A7B0(void);
-int func_0023A7E0(void);
-int func_0023A810(void);
-void func_0023A890(void);
-int func_0023A8A0(void);
-void func_0023A8B0(int cmd);
-void func_0023A8C0(void *buf, int size);
-void func_0023A900(int whence, int offset);
-void func_0023A940(int mode, u8 *name);
-void func_0023A990(u8 *name);
-void func_0023A9C0(void);
+static int func_0023A0F0(McState *s, int r);
+static int func_0023A170(McState *s, int r);
+static int func_0023A1C0(McState *s, int r);
+static int func_0023A1D0(McState *s, int r);
+static int func_0023A200(McState *s, int r);
+static int func_0023A230(McState *s, int r);
+static int func_0023A260(McState *s, int r);
+static int func_0023A2B0(McState *s, int r);
+static void func_0023A400(McState *s);
+static void func_0023A4B0(McState *s);
 
 /* ---- functions ---- */
 
@@ -158,7 +143,7 @@ static void func_0023A0C0(int port)
 
 /* MC_FORMAT */
 //@ func_0023A0F0 0x23A0F0
-int func_0023A0F0(McState *s, int r)
+static int func_0023A0F0(McState *s, int r)
 {
     McInfo *c = &D_00599220[s->port];
 
@@ -174,7 +159,7 @@ int func_0023A0F0(McState *s, int r)
 
 /* MC_GETDIR */
 //@ func_0023A170 0x23A170
-int func_0023A170(McState *s, int r)
+static int func_0023A170(McState *s, int r)
 {
     McInfo *c = &D_00599220[s->port];
 
@@ -191,14 +176,14 @@ int func_0023A170(McState *s, int r)
 
 /* MC_MKDIR */
 //@ func_0023A1C0 0x23A1C0
-int func_0023A1C0(McState *s, int r)
+static int func_0023A1C0(McState *s, int r)
 {
     return r == 0;
 }
 
 /* MC_READ, MC_WRITE */
 //@ func_0023A1D0 0x23A1D0
-int func_0023A1D0(McState *s, int r)
+static int func_0023A1D0(McState *s, int r)
 {
     if (r < 0) {
         func_0023A080(s->port);
@@ -209,7 +194,7 @@ int func_0023A1D0(McState *s, int r)
 
 /* MC_SEEK, MC_FLUSH */
 //@ func_0023A200 0x23A200
-int func_0023A200(McState *s, int r)
+static int func_0023A200(McState *s, int r)
 {
     if (r != 0) {
         func_0023A080(s->port);
@@ -220,7 +205,7 @@ int func_0023A200(McState *s, int r)
 
 /* MC_CLOSE */
 //@ func_0023A230 0x23A230
-int func_0023A230(McState *s, int r)
+static int func_0023A230(McState *s, int r)
 {
     func_0023A080(s->port);
     return r == 0;
@@ -228,7 +213,7 @@ int func_0023A230(McState *s, int r)
 
 /* MC_OPEN */
 //@ func_0023A260 0x23A260
-int func_0023A260(McState *s, int r)
+static int func_0023A260(McState *s, int r)
 {
     if (r < 0) {
         return 0;
@@ -243,7 +228,7 @@ int func_0023A260(McState *s, int r)
 
 /* MC_GETINFO */
 //@ func_0023A2B0 0x23A2B0
-int func_0023A2B0(McState *s, int r)
+static int func_0023A2B0(McState *s, int r)
 {
     McInfo *c = &D_00599220[s->port];
 
@@ -282,7 +267,7 @@ int (*const D_0037C4C0[10])(McState *s, int r) = {
 
 /* state 1: wait for the command's end */
 //@ func_0023A400 0x23A400
-void func_0023A400(McState *s)
+static void func_0023A400(McState *s)
 {
     int cmd;
     int r;
@@ -303,7 +288,7 @@ void func_0023A400(McState *s)
 
 /* state 0: issue the command */
 //@ func_0023A4B0 0x23A4B0
-void func_0023A4B0(McState *s)
+static void func_0023A4B0(McState *s)
 {
     int r = -1;             /* declared first: r gets a1, the case constants a0 */
     int port = s->port;
@@ -378,8 +363,13 @@ int func_0023A6E0(void)
 //@ func_0023A710 0x23A710
 char *func_0023A710(int i)
 {
+    /* the original's "" is 8-aligned after the jump table (D_0037C510, 8 bytes): a plain ""
+       gets a 4-aligned section and the build came out 4 bytes off (batch 253; guide §6,
+       batch 164's short literal) */
+    static const char s[8] = "";
+
     if (i >= func_0023A7B0()) {
-        return "";
+        return (char *)s;
     }
     return D_00599240[D_005990E0.port][i].name;
 }
