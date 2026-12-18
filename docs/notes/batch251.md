@@ -29,6 +29,11 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   stays. func_00211A80 stays `INCLUDE_ASM` (84.4% after the two allowed runs, parked).
 - **Step 4: MotionManager func_00172790 (0x540, VU0 / FPU) MATCH** in 6 runs - the next
   smallest untried function outside item 257's list (`tools/untried.py --list`).
+- **Step 4: SceneTitle func_0029DE40 (0x580, VU0 / FPU) MATCH** in 6 runs (the title logo,
+  its flash and the "press start" line).
+- **Totals: 63 functions added (16,848 bytes): 61 by the seven promotions, 2 from scratch;
+  parked: 3 carried over (not retried) + 1 new (func_00211A80, 84.4%).** Progress 68.85% ->
+  about 69.61% (4,214 -> 4,277 functions; the commit line has the exact figure).
 
 ## Promotion 1: tu_002DB8E0
 
@@ -220,3 +225,59 @@ What mattered (each a run):
 `--data` 42/42 MATCH (the whole unit), sha1 OK, harness_all 178 / bad 0, check_parked
 unchanged (236, OK 236). func_001523B0 has no header: a local prototype (as the parked
 tu_00151020 files have it).
+
+## Step 4: SceneTitle func_0029DE40 (MATCH, 6 runs)
+
+The next untried function off item 257's list (0x580; SceneTitle has five untried). What it
+does: lerp 0 drawn as image 1; while the menu phase is 0: if f18C is 1, image 1 again centred
+on the logo through func_001B1B30 (cmnparts, asm: a flash of 20 - f18D steps); image 0 (the
+"press start" line, lerp 1) as a GS sprite whose alpha is 0x60 + 32 sin(2 pi t / 60 - pi)
+(func_00102090 % 60, vu0Micro00); its own flash (30 - f18D, 0x1D) while f18D < 31; f18D counts
+down, at 0 a 180-frame pause, then a 1-in-100 chance per frame (st_rand) starts the next flash
+(f18D 60); lerp 2 drawn as image 2.
+
+What mattered:
+- `StWork *const w = &D_005C1860; StObj *const o = &D_005C1830;` (s1 / s0 as in the unit's
+  other functions); `(u32)func_00102090() % 60` cast to float (divu + the unsigned convert).
+- The ST_SY / ST_X / ST_Y macros were defined further down: moved (with their comment) above
+  the function, unchanged; the packet words in func_002A6F90's order (p[4], p[5], p[7], p[6],
+  p[8]).
+- The centre offset: `r[0] -= (s16)(r[2] >> 1); r[1] -= (s16)(r[3] >> 1);` in this order. A
+  block-local pair, an inline with s16 parameters or the reverse order all load r[2] / r[3] /
+  r[0] / r[1] in another order (96-98%).
+- The random start: `static inline int st_one_in(u32 n) { if (st_rand() % n == 0) { return 1; }
+  return 0; }` keeps the original's materialised 0 / 1 (`b; li 1` / `li 0`, then `beqz`);
+  `return st_rand() % n == 0;` folds it into the branches.
+- func_001B1B30 (cmnparts.c, asm) has no prototype anywhere: a local one in SceneTitle.c
+  `(s16 *r, s16 *uv, int, int, u64 tex, int k, int n)` from the two call sites.
+
+`--data` 61/61 MATCH (whole unit), sha1 OK, harness_all 178 / bad 0, check_parked unchanged.
+
+## What remains
+
+- tu_00210B60: func_00211A80 (84.4%, `nonmatching/tu_00210B60/func_00211A80.c`, two leads in
+  its header); when it is C, make D_0037BCF0 `static` and drop the `D_0037BCF1` line from
+  `config/symbol_addrs.txt`.
+- Carried over, not retried: func_002DCC40 (99.1%), func_002DD150 (94.5%), func_00150080
+  (91.5%).
+- Untried, the next ones off item 257's list (`tools/untried.py --list --max 0x700`):
+  PartsSugo6 0x299650 (0x5A0), tu_0027C110 0x287030 (0x5E0), cmnparts 0x1B04F0 (0x620),
+  SceneTitle 0x29E680 (0x630) / 0x29F470 (0x690) - both look like func_0029DE40's relatives
+  (the same packet / lerp helpers), tu_00151020 0x156450 (0x6A0), PartsSugo6 0x2933F0 (0x6C0).
+- Item 257's own list (MiniMap 0x21ABF0 ... effect 0x1D0F10) was left to item 257.
+
+## For the next review
+
+- **Join test result**: the row tu_00211A80 was tu_00210B60.c's tail (sha1 OK with the table
+  from C before the jump table). The decision said `static const`; with the function still in
+  asm the table has to be global (the asm reads it by name) plus a symbol line for the folded
+  label D_0037BCF1. The guide (§5, next to D_0039C140) says so.
+- func_00143D60 was made static though `tools/static_scan.py` did not list it (its only caller
+  is in the unit; sha1 OK) - promotion 5.
+- tu_00167600.c keeps its local `func_00150F80` prototype: including model.h there breaks the
+  parked func_00168AD0.c (`func_0014FD40(void *)` redeclared) - promotion 7.
+- Prototype disagreements left local (the callers' views kept, the definitions' types in the
+  new headers): the other functions of tu_002DC210 / tu_002DC670, and tu_0014FF00's two camera
+  functions (`T14FCam *`, only in its own list) - promotions 3, 4, 7.
+- func_001523B0 (tu_00151020.c) and func_001B1B30 (cmnparts.c) have local prototypes in
+  MotionManager.c / SceneTitle.c - candidates for a tu_00151020 / cmnparts header step.

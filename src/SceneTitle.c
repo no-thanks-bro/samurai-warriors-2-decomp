@@ -390,7 +390,84 @@ static void func_0029DD80(void)
     func_002A7550(0x31, r, a, 0, 1);
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneTitle", func_0029DE40);
+/* GS screen coordinates (as PartsSugo6.c PS_SY / PF_X / PF_Y): y scaled 640/480 * 448/512,
+   then divided by the SPR 0x154 word */
+#define ST_SY(y) ((y) * 640 / 480 * 448 / 512)
+#define ST_X(v) ((v) * 16 + 0x7000)
+#define ST_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+
+void func_001B1B30(s16 *r, s16 *uv, int a, int b, u64 tex, int k, int n);   /* cmnparts.c (asm) */
+/* 1 in n (st_rand): the if / return form keeps the original's materialised 0 / 1 */
+static inline int st_one_in(u32 n) { if (st_rand() % n == 0) { return 1; } return 0; }
+
+/* the title logo (lerp 0, image 1), its flash (image 1 again, centred on the logo, while f18C
+   is 1: f18D counts 20 frames down, then a 180-frame pause, then a 1-in-100 chance per frame)
+   and the "press start" line (lerp 1, image 0, alpha 0x60 + 32 sin(t), t = 6 s period), the
+   line's own flash, and image 2 (lerp 2). The centre offset as two plain statements in order
+   (r[0] first): a temporary or an inline reorders the loads (batch 251) */
+//@ func_0029DE40 0x29de40
+void func_0029DE40(void)
+{
+    u8 a;
+    int x;
+    int y;
+    s16 r[4];
+    s16 r2[4];
+    s16 uv[4];
+    u64 tex;
+    f32 s;
+    u64 *p;
+    StWork *const w = &D_005C1860;
+    StObj *const o = &D_005C1830;
+
+    func_001B4EF0(&w->lerp[0], r, &a, 1, 1.0f);
+    func_002A7550(1, r, a, 1, 1);
+    if (w->phase != 0) {
+        return;
+    }
+    if (w->f18C == 1) {
+        tex = func_002A7740(1, 1);
+        r[0] -= (s16)(r[2] >> 1);
+        r[1] -= (s16)(r[3] >> 1);
+        func_001B1AF0(o->buf, 1, &x, &y);
+        uv[2] = x;
+        uv[3] = y;
+        uv[0] = 0;
+        uv[1] = 0;
+        func_001B1B30(r, uv, 0, 1, tex, 0x14 - w->f18D, 0x14);
+    }
+    tex = func_002A7740(0, 1);
+    func_001B4EF0(&w->lerp[1], r2, &a, 0, 1.0f);
+    func_001B1AF0(o->buf, 0, &x, &y);
+    uv[0] = 0;
+    uv[2] = x;
+    uv[3] = y;
+    uv[1] = 0;
+    s = vu0Micro00(6.2831855f * (f32)((u32)func_00102090() % 60) / 60.0f - 3.1415927f);
+    p = func_00105980(tex, 0);
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(32.0f * s) + 0x60, 0x3F800000);
+    p[5] = SCE_GS_SET_UV(8, 8);
+    p[7] = SCE_GS_SET_UV(uv[2] << 4 | 8, uv[3] << 4 | 8);
+    p[6] = SCE_GS_SET_XYZ(ST_X(r2[0]), ST_Y(ST_SY(r2[1])), 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(ST_X(r2[2] + r2[0]), ST_Y(ST_SY(r2[3]) + ST_SY(r2[1])), 0xFFFE);
+    func_00105A20(p, 1);
+    if (w->f18C == 1 && w->f18D < 0x1F) {
+        func_001B1B30(r2, uv, 0, 1, tex, 0x1E - w->f18D, 0x1D);
+    }
+    if (w->f18D > 0) {
+        w->f18D--;
+        if (w->f18D == 0 && w->f18C == 1) {
+            w->f18C = 0;
+            w->f18D = 0xB4;
+        }
+    }
+    if (w->f18C == 0 && w->f18D == 0 && st_one_in(100)) {
+        w->f18D = 0x3C;
+        w->f18C = 1;
+    }
+    func_001B4EF0(&w->lerp[2], r2, &a, 0, 1.0f);
+    func_002A7550(2, r2, a, 1, 1);
+}
 
 /* draws the menu parts: each interpolator's current rect / alpha (func_001B4EF0, not
    linear) as pack image i; lerp 7..10 through the global, the rest through w */
@@ -761,11 +838,6 @@ static void func_002A0A40(f32 *out, int i)
     out[2] = ST_V3(i)->z;
 }
 
-/* GS screen coordinates (as PartsSugo6.c PS_SY / PF_X / PF_Y): y scaled 640/480 * 448/512,
-   then divided by the SPR 0x154 word */
-#define ST_SY(y) ((y) * 640 / 480 * 448 / 512)
-#define ST_X(v) ((v) * 16 + 0x7000)
-#define ST_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 
 /* draws pack image 0x32 twice (at rect r centred on r[0] / r[1], and 12 lines above the bottom
    edge) with alpha; the two ALPHA register packets around it. The first sprite's bottom edge is
