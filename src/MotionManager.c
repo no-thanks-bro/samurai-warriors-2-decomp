@@ -145,7 +145,148 @@ static f32 func_00171860(f32 a) {
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_001718D0);
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172790);
+/* func_00172790 (batch 251): the wall / floor test of a moving character. Two hit tests
+   (func_001FAA80) of the move from fB0 to f90 lowered by 50: on a floor hit (0x100) the
+   heights follow the floor; 0x8000 = blocked (back to fB0, unless the action or a grab says
+   no); a wall hit is slid along the wall normal (the second test from the hit point to the
+   slid point). The 0x40-byte block: tu_00151020.c Hit40, SecHit (types.h) + the normal. */
+typedef struct {
+    Vec *f0;            /* 0x00 from (SecHit.f0) */
+    Vec *f4;            /* 0x04 to */
+    Chara *f8;          /* 0x08 */
+    f32 fC;             /* 0x0C */
+    f32 f10;            /* 0x10 */
+    f32 f14;
+    u32 f18;            /* 0x18 result flags */
+    f32 f1C;            /* 0x1C floor height */
+    Vec f20;            /* 0x20 hit point */
+    Vec f30;            /* 0x30 wall normal */
+} MmHit;
+int func_001523B0(Chara *o, Vec *v);     /* tu_00151020.c: the wall normal test */
+static inline int mm_held(Chara *c) {
+    return c->m.fA4 != NULL ? c->m.f95 < 0xFF : 0;
+}
+/* volatile: abs.s right after its lwc1 (the non-volatile form lets the constant move up) */
+static inline float mm_abs(float a) {
+    float r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(a));
+    return r;
+}
+static inline void mm_mark(Chara *t, int wall, int x) {
+    t->b19D_2 = wall;
+    t->b19F_6 = x;
+}
+/* a wall bit: u32 return and `? 1 : 0` at the use give the original's
+   lw (reload) / sltu / sltu / andi 1 before the bitfield insert */
+static inline u32 mm_hw(MmHit *h) {
+    return (h->f18 & 2) != 0;
+}
+//@ func_00172790 0x172790
+void func_00172790(Chara *c) {
+    MmHit w;
+    MmHit w2;
+    Vec f;
+    Vec e;
+    Vec d;
+    Vec from;
+    Vec to;
+    f32 top = c->f90.y;
+    f32 base = c->f40.y;
+    f32 r = c->f114->f80.y;
+    f32 k;
+    vu0CopyVector(&from, &c->fB0);
+    vu0CopyVector(&to, &c->f90);
+    to.y = from.y = c->f40.y - 50.0f;
+    w.f0 = &from;
+    w.f4 = &to;
+    w.f8 = c;
+    w.fC = c->f114->f80.z;
+    w.f10 = r;
+    func_001FAA80((SecHit *)&w);
+    if (w.f18 & 0x100) {
+        f32 dy = top - base;
+        base = 50.0f + w.f1C;
+        top = base + dy;
+    }
+    if (c->f14E < 2) {
+        c->b19D_2 = mm_hw(&w) ? 1 : 0;
+    } else if (c->f118 == 0x3C) {
+        Chara *t = c->m.fAC;
+        if (t != NULL) {
+            if (t->f14E < 2) {
+                t->b19D_2 = mm_hw(&w) ? 1 : 0;
+                t->b19F_6 = (w.f18 & 4) ? 1 : 0;
+            } else {
+                mm_mark(t, 0, 0);
+            }
+        }
+    }
+    if (w.f18 & 0x8000) {
+        if (!(c->m.f30->f18 & 0x8000000) && !mm_held(c)) {
+            vu0SubVector(&d, &c->f90, &c->fB0);
+            vu0CopyVector(&c->f90, &c->fB0);
+            vu0SubVector(&c->f40, &c->f40, &d);
+            c->f90.y = top;
+            c->f40.y = base;
+        }
+        return;
+    }
+    if (!(w.f18 & 0xFF)) {
+        c->f188 = 0;
+        c->f90.y = top;
+        c->f40.y = base;
+        return;
+    }
+    if (mm_abs(w.f30.y) < 0.0001f && func_001523B0(c, &w.f30)) {
+        vu0SubVector(&d, &c->f90, &w.f20);
+        vu0CopyVector(&c->f90, &w.f20);
+        vu0SubVector(&c->f40, &c->f40, &d);
+        c->f90.y = top;
+        c->f40.y = base;
+        c->f188 = 0;
+        return;
+    }
+    vu0CopyVector(&f, &w.f20);
+    {
+        f32 pd = -1.0f * vu0InnerProduct(&w.f30, &f);
+        f32 inv = 1.0f / vu0InnerProduct(&w.f30, &w.f30);
+        k = 1.05f * (inv * (-pd - vu0InnerProduct(&w.f30, w.f4)));
+    }
+    vu0ScaleVector(&e, &w.f30, k);
+    vu0AddVector(&e, &e, w.f4);
+    w2.f0 = &f;
+    w2.f4 = &e;
+    *(u64 *)&w2.f8 = *(u64 *)&w.f8;
+    w2.f10 = r;
+    func_001FAA80((SecHit *)&w2);
+    if (w2.f18 & 0x100) {
+        f32 dy = top - base;
+        base = 50.0f + w2.f1C;
+        top = base + dy;
+    }
+    if (w2.f18 & 0x8000) {
+        if (!(c->m.f30->f18 & 0x8000000) && !mm_held(c)) {
+            vu0SubVector(&d, &c->f90, w2.f0);
+            vu0CopyVector(&c->f90, w2.f0);
+            vu0SubVector(&c->f40, &c->f40, &d);
+            c->f90.y = top;
+            c->f40.y = base;
+        }
+    } else if (!(w2.f18 & 0xFF)) {
+        vu0SubVector(&d, &c->f90, &e);
+        vu0CopyVector(&c->f90, &e);
+        vu0SubVector(&c->f40, &c->f40, &d);
+        c->f90.y = top;
+        c->f40.y = base;
+    } else {
+        vu0SubVector(&d, &c->f90, &w2.f20);
+        vu0CopyVector(&c->f90, &w2.f20);
+        vu0SubVector(&c->f40, &c->f40, &d);
+        c->f90.y = top;
+        c->f40.y = base;
+    }
+    c->f188++;
+}
 
 /* more 1-bit flags of Chara byte 0x198 (types.h has b198_0 / b198_1 only) */
 typedef struct {
@@ -156,7 +297,6 @@ typedef struct {
     s8 b4 : 1;
 } MmBits;
 #define B198(c) ((MmBits *)((u8 *)(c) + 0x198))
-void func_00172790(Chara *c);
 
 //@ func_00172CD0 0x172cd0
 static void func_00172CD0(void) {

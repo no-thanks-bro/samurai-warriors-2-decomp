@@ -27,6 +27,8 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
 - **Join test (step 3): tu_00211A80 is the tail of tu_00210B60.c** - unit 0x210B60-0x211C00,
   `.rodata` 0x37BCF0-0x37BD30 with the blade-part table D_0037BCF0 from C: sha1 OK, the join
   stays. func_00211A80 stays `INCLUDE_ASM` (84.4% after the two allowed runs, parked).
+- **Step 4: MotionManager func_00172790 (0x540, VU0 / FPU) MATCH** in 6 runs - the next
+  smallest untried function outside item 257's list (`tools/untried.py --list`).
 
 ## Promotion 1: tu_002DB8E0
 
@@ -184,3 +186,37 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   `nonmatching/tu_00210B60/func_00211A80.c` (84.4%, the untried leads in its header).
 - `tools/harness_all.py` 178 units bad 0; `tools/check_parked.sh` identical apart from the new
   parked file (236 files, OK 236 / MATCH 2).
+
+## Step 4: MotionManager func_00172790 (MATCH, 6 runs)
+
+Item 257 takes the smallest untried functions (MiniMap 0x21ABF0 ... effect 0x1D0F10), so this
+batch took the next one in `tools/untried.py --list --max 0x700` that is not on that list:
+MotionManager 0x172790 (0x540; called by func_00172CD0 for the characters with B198 bit 4).
+What it does: two hit tests (func_001FAA80, SecretsScene.c) of the move fB0 -> f90 with both
+points 50 lower; a floor hit (0x100) moves the heights; 0x8000 = blocked (back to fB0 unless
+the action has 0x8000000 or the character holds someone); a wall hit (low byte) whose normal
+is flat and func_001523B0 (tu_00151020.c) agrees puts it on the hit point; otherwise the end
+point is slid along the normal by 1.05 x its distance and tested again. b19D_2 / b19F_6 (the
+wall flags StateBattle.c reads) are set for a player, or for the partner (m.fAC) of a 0x3C kind.
+
+What mattered (each a run):
+- Locals in reverse address order: the block declared first gets the highest slot
+  (`MmHit w; MmHit w2; Vec f, e, d, from, to;` = 0xD0, 0x90, 0x80, 0x70, 0x60, 0x50, 0x40).
+- `to.y = from.y = c->f40.y - 50.0f;` before the three pointer stores (`from.y` stored first).
+- The 8-byte `ld / sd` of the block's f8 / fC into the second block: `*(u64 *)&w2.f8 =
+  *(u64 *)&w.f8;` (same value pair, the character and its height).
+- The flag reads: the original reloads the word (`lw 0xE8`) for every bit and sets the
+  bitfield with `sltu; sltu; andi 1`. A plain `w.f18 & 2` is CSE'd into one register, a u32:1
+  bitfield gives `dsll32 / dsrl32`; what matched: `static inline u32 mm_hw(MmHit *h) { return
+  (h->f18 & 2) != 0; }` used as `mm_hw(&w) ? 1 : 0` (an `int` return folds the ternary away, a
+  `u8` / `s8` / `u16` one keeps one sltu too few). b19F_6 `= (w.f18 & 4) ? 1 : 0` (sltu + andi).
+  The else branch's `andi a0, zero, 1` shared by both fields = an inline with value parameters
+  called as `mm_mark(t, 0, 0)`.
+- `fabsf`: a `__volatile__` `abs.s` inline (abs.s right after its lwc1; the guide's 0x18FCA0
+  rule). Its own name (`mm_abs`), not the unit's non-volatile fabsf_ee (defined further down).
+- The other inlines: `mm_held` (= tu_001652F0's t165_held), vu0SubVector / vu0CopyVector /
+  vu0InnerProduct / vu0ScaleVector / vu0AddVector; 1.05 as `1.05f * (inv * (-pd - dot))`.
+
+`--data` 42/42 MATCH (the whole unit), sha1 OK, harness_all 178 / bad 0, check_parked
+unchanged (236, OK 236). func_001523B0 has no header: a local prototype (as the parked
+tu_00151020 files have it).
