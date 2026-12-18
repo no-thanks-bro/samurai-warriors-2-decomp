@@ -201,7 +201,7 @@ Commit: `tools/commit_batch.sh build 249 "<what>" staging/<each promoted file>.c
 
 ## Harness-only lane
 
-### [ ] 250 | harness-only | the four rows after the pad unit, 0x104290–0x106300 (staging)
+### [x] 250 | harness-only | the four rows after the pad unit, 0x104290–0x106300 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
