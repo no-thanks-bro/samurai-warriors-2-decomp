@@ -33,7 +33,7 @@ Next free batch numbers: **259** (real-build lane, odd numbers), **266** (harnes
 
 ## Real-build lane
 
-### [ ] 251 | real build | promote the seven staging files of batches 254 and 256
+### [x] 251 | real build | promote the seven staging files of batches 254 and 256
 
 Needs nothing more (254 and 256 are committed). The harness lane writes other staging
 files meanwhile (items 258–264 name their rows).
