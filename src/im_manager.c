@@ -16,6 +16,7 @@
 #include "vu0.h"
 #include "macros.h"
 #include "im_manager.h"
+#include "tu_00143B80.h"   /* func_00143F80 / 0x144020 / 0x144060 (batch 251) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 #define PKT_SP SPR(u32 *, 0x158)
@@ -102,7 +103,7 @@ typedef struct {
     void *f10;          /* 0x10 texture data (func_00107080) */
 } ImAnim;
 
-void func_00143F80(ImAnim *a, u32 frame);
+/* func_00143F80: tu_00143B80.h (batch 251; this file casts its ImAnim view at the call) */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
 
 
@@ -119,11 +120,9 @@ static void func_00228D40(Scr *s);
 static void func_00226660(Scr *s);
 void func_00223EB0(Im *m, Rec *r);
 static void func_00227E80(Mgr *m, Rec *r);
-void func_00144020(void *p);
 
 void func_00105DD0(u64 *h);
 void *func_00105F20(void);
-void func_00144060(void *a, void *b, int n);
 static void func_00228140(Mgr *m);
 static void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 static void func_002281B0(Rec *r, void *src);
@@ -1130,7 +1129,7 @@ static void func_00228A50(ImAnim *a, Rec *r) {
     int x;
     int y;
     int al;
-    func_00143F80(a, ((u32)func_00102090() >> 1) % h->f0C);
+    func_00143F80((T143Anim *)a, ((u32)func_00102090() >> 1) % h->f0C);
     p = func_00105980(func_00107080(a->f10, 0, 0, 0, h->f08, h->f0A), 0);
     sx = (0.0f > r->f20) ? 0.0f : r->f20;
     w = (int)(512.0f * sx);

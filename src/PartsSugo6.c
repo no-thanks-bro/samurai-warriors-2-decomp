@@ -54,6 +54,7 @@
 #include "PartsSugo6.h" /* this unit's functions other units call (batch 67) */
 #include "tu_00250FD0.h" /* func_00251250 (batch 167) */
 #include "tu_002F9D10.h" /* func_002FB870 (batch 169) */
+#include "tu_00143B80.h" /* func_00143ED0 / 0x144020 / 0x144060 (batch 251) */
 
 /* sprite rectangle: x, y, w, h */
 typedef s16 PsRect[4];
@@ -208,8 +209,7 @@ typedef struct {
 #define SG_KEY(j) (((SgGameK *)D_005BE140)->k[j])
 extern int D_003690F0[8];   /* .data {0, 2, 1, 3, 4, 5, 6, 7}: key byte offsets (StateConfig.c) */
 
-void func_00144020(void *p);
-void func_00144060(void *p, void *file, int vram);
+/* func_00144020 / func_00144060: tu_00143B80.h (batch 251) */
 /* func_0030C0C0: types.h (batch 60) */
 
 /* scratchpad LCG (0x7000015C), as rand_sp / rand_raw elsewhere */
@@ -263,7 +263,7 @@ typedef struct {
     void *f4;
     PsAnimHdr *f8;
 } PsAnim;
-void func_00143ED0(void *o, int k, int c);
+/* func_00143ED0: tu_00143B80.h (batch 251) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
 /* this unit, still asm */
 static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);

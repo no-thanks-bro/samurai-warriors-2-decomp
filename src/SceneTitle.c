@@ -34,6 +34,7 @@
 #include "font.h"
 #include "Weapon.h"      /* func_0016BFF0 / func_0016C0A0 (batch 83) */
 #include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "tu_00143B80.h"    /* func_00143F80 / 0x144020 / 0x144060 (batch 251) */
 
 /* the interpolator StLerp (0x14, the same layout as Bullet.c's BulletLerp / cmnparts.c's
    CpLerp) and the title object StObj D_005C1830 (0x30): SceneTitle.h (batch 71) */
@@ -95,8 +96,7 @@ extern int D_005F4200[];        /* .bss (StateConfig.c: int[], saveload.c: u8[])
 
 void func_001A5640(u8 *out, u8 *src);
 int func_001B4EF0(StLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_00144020(void *p);                    /* (im_manager.c, local) */
-void func_00144060(void *a, void *b, int n);    /* (im_manager.c, local) */
+/* func_00144020 / func_00144060: tu_00143B80.h (batch 251) */
 void func_00244AD0(int bank, int wait);         /* SeManager.c */
 void func_00244920(void);                       /* SeManager.c */
 void func_001C4F30(void);
@@ -1474,7 +1474,7 @@ typedef struct {
     u8 pad00[8];
     StAnimHdr *f08;     /* 0x08 */
 } StAnim;
-void func_00143F80(void *a, u32 frame);
+/* func_00143F80: tu_00143B80.h (batch 251) */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);
 
 /* draws the title: a random step of the animated texture (f24[2] == 0 stops it), then the

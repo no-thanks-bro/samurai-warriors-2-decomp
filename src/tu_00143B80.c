@@ -24,34 +24,11 @@
 
 #include "common.h"
 #include "linkdata.h"      /* func_00102D80 (alloc), func_00102E90 (free) */
+#include "tu_00143B80.h"   /* the player types, the global functions */
 
 /* ---- types ---- */
 
-/* one frame of a picture file */
-typedef struct {
-    u32 off;                /* 0x0 from the start of the file */
-    u32 size;               /* 0x4 bytes of IPU data */
-} T143Ent;
-
-/* a picture file (the callers' ImAnimHdr / PsAnimHdr) */
-typedef struct {
-    u8 pad0[8];
-    u16 w;                  /* 0x08 width in pixels */
-    u16 h;                  /* 0x0A height */
-    u32 n;                  /* 0x0C number of frames */
-    T143Ent tbl[1];         /* 0x10 */
-} T143Hdr;
-
-/* the player object (0x24; the callers' ImAnim / PsAnim) */
-typedef struct {
-    u8 *data;               /* 0x00 the queued frame's IPU data */
-    u32 size;               /* 0x04 its size */
-    T143Hdr *hdr;           /* 0x08 the picture file */
-    int n;                  /* 0x0C macroblocks per frame (w / 16 * h / 16) */
-    int vram;               /* 0x10 GS buffer base of the upload */
-    u8 *pk[2];              /* 0x14 upload packets (0x90 per macroblock), per buffer */
-    u8 *buf[2];             /* 0x1C decoded RGBA32 macroblocks (0x400 each), per buffer */
-} T143Anim;
+/* the picture file T143Hdr / T143Ent and the player T143Anim: include/tu_00143B80.h */
 
 #define T143_REG(a) (*(volatile u32 *)(a))
 #define T143_SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
@@ -91,22 +68,16 @@ void func_001048A0(void *p);
 
 /* this unit */
 /* func_00143B80: defined first */
-void func_00143BF0(void *addr, u32 n);
-void func_00143C50(void *addr, u32 size);
-void func_00143CC0(T143Anim *o);
-int func_00143D60(int ch);
-void func_00143DF0(T143Anim *o);
-void func_00143EA0(void);
-void func_00143ED0(T143Anim *o, int k, int c);
-void func_00143F80(T143Anim *o, int k);
-void func_00144020(T143Anim *o);
-void func_00144060(T143Anim *o, T143Hdr *file, int vram);
-void func_00144210(void);
-void func_00144270(void);
-void func_001442B0(void);
+static void func_00143BF0(void *addr, u32 n);
+static void func_00143C50(void *addr, u32 size);
+static void func_00143CC0(T143Anim *o);
+static int func_00143D60(int ch);
+static void func_00143DF0(T143Anim *o);
+/* func_00143EA0 .. func_00144270 (global): include/tu_00143B80.h */
+static void func_001442B0(void);
 
 //@ func_00143B80 0x143B80
-u32 func_00143B80(void) {
+static u32 func_00143B80(void) {
     u32 v;
     T143_REG(0x10002000) = D_0047C080.bp | 0x40000000;
     func_00127918(0, 0);
@@ -117,7 +88,7 @@ u32 func_00143B80(void) {
 }
 
 //@ func_00143BF0 0x143BF0
-void func_00143BF0(void *addr, u32 n) {
+static void func_00143BF0(void *addr, u32 n) {
     T143_REG(0x1000B010) = (u32)addr;
     T143_REG(0x1000B020) = (n << 10) >> 4;
     func_00132120();
@@ -128,7 +99,7 @@ void func_00143BF0(void *addr, u32 n) {
 }
 
 //@ func_00143C50 0x143C50
-void func_00143C50(void *addr, u32 size) {
+static void func_00143C50(void *addr, u32 size) {
     T143_REG(0x1000B410) = (u32)addr & 0x0FFFFFFF;
     T143_REG(0x1000B420) = (size + 15) >> 4;
     func_00132120();
@@ -139,7 +110,7 @@ void func_00143C50(void *addr, u32 size) {
 }
 
 //@ func_00143CC0 0x143CC0
-void func_00143CC0(T143Anim *o) {
+static void func_00143CC0(T143Anim *o) {
     u32 v;
     func_001442B0();
     func_00143C50(o->data, o->size);
@@ -151,7 +122,7 @@ void func_00143CC0(T143Anim *o) {
 }
 
 //@ func_00143D60 0x143D60
-int func_00143D60(int ch) {
+static int func_00143D60(int ch) {
     if (D_0047C080.cnt == 0) {
         D_0047C080.cur = -1;
     } else {
@@ -165,7 +136,7 @@ int func_00143D60(int ch) {
 }
 
 //@ func_00143DF0 0x143DF0
-void func_00143DF0(T143Anim *o) {
+static void func_00143DF0(T143Anim *o) {
     int di = func_00132120();
     if (D_0047C080.cur == -1) {
         D_0047C080.cur = 0;
@@ -203,7 +174,7 @@ void func_00143ED0(T143Anim *o, int k, int c) {
 }
 
 //@ func_00143F80 0x143F80
-void func_00143F80(T143Anim *o, int k) {
+void func_00143F80(T143Anim *o, u32 k) {
     int i;
     u8 *pk;
     T143Hdr *h = o->hdr;
@@ -270,7 +241,7 @@ void func_00144270(void) {
 }
 
 //@ func_001442B0 0x1442B0
-void func_001442B0(void) {
+static void func_001442B0(void) {
     func_00132120();
     T143_REG(0x1000F590) = T143_REG(0x1000F520) | 0x10000;
     T143_REG(0x1000B000) = 0;

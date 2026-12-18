@@ -14,6 +14,9 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   parked, not retried); `.rodata` 0x38EC20-0x38EC50 from C (the jump table, then the whole row
   with `const QVec D_0038EC20` - sha1 OK at both steps); new `include/tu_002DC670.h`
   (func_002DCFC0 on types.h's `Atk *`, which got `u8 f19`).
+- **tu_00143B80** (0x143B80-0x144340): 14/14 C, no data, sha1 OK; seven functions static; new
+  `include/tu_00143B80.h` (the player types, seven prototypes) replaces the local copies in
+  PartsSugo6.c, SceneTitle.c, im_manager.c and tu_00106300.c.
 
 ## Promotion 1: tu_002DB8E0
 
@@ -86,3 +89,24 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   - Not moved (not in the decision): func_002DC670 / 0x2DC680 / 0x2DCC20 / 0x2DD150 - their
     callers (tu_00151020.c `Rec0F0 *`, tu_00161620.c `T161Rec *`, tu_00300360.c `Rec0F0 *` /
     `u32 t`, tu_001652F0.c `Chara *`) each pass their own view of the camera record.
+
+## Promotion 5: tu_00143B80
+
+- `config/units.csv`: `tu_00143B80,c,0x143B80-0x144340,,,` after tu_00106C80, before font (no
+  data; the `.bss` 0x47C080-0x47C0A0, D_0047C080 `T143Dec`, stays extern). The row tu_00143B50
+  stays its own row. configure + `tools/promote.py tu_00143B80`: 14/14, `--data` clean, no
+  `LABELS:`; `ninja` sha1 OK.
+- Linkage: `tools/static_scan.py tu_00143B80` (staging file deleted first) listed six -
+  func_00143B80, func_00143BF0, func_00143C50, func_00143CC0, func_00143DF0, func_001442B0 - not
+  func_00143D60, whose address func_00144210 takes (`%hi / %lo`, the DMA end handler). The
+  promotion list counted it too; made static with the six by `tools/make_static.py` (a static
+  function's address is a local relocation): 14/14 and sha1 OK, so all seven are static.
+- Header (decision: a new `include/tu_00143B80.h`): T143Ent / T143Hdr / T143Anim (moved from the
+  unit) and the seven global prototypes `func_00143EA0`, `func_00143ED0(T143Anim *, int k, int
+  c)`, **`func_00143F80(T143Anim *o, u32 frame)`** (the definition's `int k` became `u32 k`,
+  batch 256 checked it: same code), `func_00144020(T143Anim *)`, `func_00144060(T143Anim *,
+  T143Hdr *, int vram)`, `func_00144210`, `func_00144270`. The unit includes it. Callers:
+  tu_00106300.c (three `void (void)` copies), PartsSugo6.c (three `void *` copies),
+  SceneTitle.c (three) and im_manager.c (three; its `ImAnim *` copy of func_00143F80 - it casts
+  `(T143Anim *)a` at the call) include it and dropped their copies; the `void *` arguments need
+  no cast. `tools/harness_all.py` 176 units bad 0, `tools/check_parked.sh` identical.
