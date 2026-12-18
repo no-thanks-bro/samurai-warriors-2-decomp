@@ -27,6 +27,8 @@ always ends `NEEDS FABLE: yes — boundary`: write the decision under the promot
 or batches for the sitting, write it here at the start (8 batches = 243, 245, 247, 249 and
 250, 252, 254, 256; the promotion of 254 / 256 is then the first real-build item of the
 sitting after, written at the last checkpoint).
+**This sitting (the user, 2026-12-18): 2 checkpoint intervals = 8 batches — 243, 245, 247,
+249 and 250, 252, 254, 256 — then the wrap-up with the full handoff.**
 Next free batch numbers: **251** (real-build lane, odd numbers), **258** (harness lane).
 
 ---
