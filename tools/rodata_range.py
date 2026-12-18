@@ -11,7 +11,9 @@ config/units.csv yet. The C functions are the file's `//@ name 0xADDR` tags (pla
 comments and everything else of the unit count as asm), the externs are read from the
 staging file, and the unit's .text range comes from the `.text` row of config/file_map.csv
 named `<Unit>.c` (the unit name is the file's name, or the positional argument; without a
-row, the range is taken from the tagged functions' addresses).
+row, the range is taken from the tagged functions' addresses). A staging file that joins
+several rows (tags past its own row) gets the range of all the rows its tags cover (batch
+245: tu_0031DDD0's four rows - before, its one jump table was reported as "no .rodata").
 
 Folded offsets into another unit's table (batch 81): a `%lo(D_00388EC0 + 0x444)` gets its own
 splat label (D_00389304), which looks like an item owned by the C function. When
@@ -73,6 +75,16 @@ def file_map_rows(unit, section):
     return out
 
 
+def file_map_rows_text_all():
+    """[(start, end)] of every .text row of config/file_map.csv."""
+    out = []
+    for line in (ROOT / "config" / "file_map.csv").read_text().splitlines()[1:]:
+        r = line.split(",")
+        if len(r) > 4 and r[2] == ".text":
+            out.append((int(r[0], 16), int(r[1], 16)))
+    return out
+
+
 def file_map_text(unit):
     """(start, end) of the .text row named <unit>.c in config/file_map.csv, or None."""
     rows = file_map_rows(unit, ".text")
@@ -111,10 +123,18 @@ def main():
         if not tags:
             sys.exit(f"rodata_range: {a.staging} has no //@ tags")
         rng = file_map_text(a.unit)
+        ads = [int(x, 16) for _, x in tags]
         if rng is None:
-            ads = [int(x, 16) for _, x in tags]
             rng = (min(ads), max(ads) + 1)
             print(f"  (no .text row {a.unit}.c in config/file_map.csv: range from the tags)")
+        elif min(ads) < rng[0] or max(ads) >= rng[1]:
+            # batch 245: a staging file that joins several file-map rows (tu_0031DDD0, four rows)
+            # has tags past its own row; with the first row only, func_0031EB60 counted as
+            # another unit's function and its jump table 0x398BA0 went unreported ("no .rodata")
+            ext = [f for f in file_map_rows_text_all() if f[0] <= max(ads) and f[1] > min(ads)]
+            rng = (min([rng[0]] + [s for s, _ in ext]), max([rng[1]] + [e for _, e in ext]))
+            print(f"  (the tags reach past the .text row {a.unit}: range 0x{rng[0]:X}-0x{rng[1]:X},"
+                  " the rows the tags cover)")
         t0, t1 = rng
         staged_c = {n for n, _ in tags}
     else:

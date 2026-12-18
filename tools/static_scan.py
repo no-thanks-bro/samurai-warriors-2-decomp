@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""static_scan.py [-v] [UNIT ...]: global C functions of a C unit that no other unit references
-- candidates for `static` (batch 177). A reference is a jal / j / %hi / %lo / .word in any asm of
-another unit (asm/matchings holds the original asm of the C functions, so C callers count too), a
-.word in any data file (a table: never a candidate), or a call / non-call use in another src/*.c
-or staging/*.c (prototypes do not count). Default units: every C unit with parked files in
-nonmatching/<unit>/. -v also lists the EXT (used outside) and TBL (address in a table) ones.
+"""static_scan.py [-v] [--staging] [UNIT ...]: global C functions of a C unit that no other unit
+references - candidates for `static` (batch 177). A reference is a jal / j / %hi / %lo / .word in
+any asm of another unit (asm/matchings holds the original asm of the C functions, so C callers
+count too), a .word in any data file (a table: never a candidate), or a call / non-call use in
+another src/*.c (prototypes do not count); with --staging also in staging/*.c (batch 245: off by
+default - a promoted staging file still on disk made its own unit's callers look external, batch
+243). Default units: every C unit with parked files in nonmatching/<unit>/. -v also lists the EXT
+(used outside) and TBL (address in a table) ones.
 
     tools/dk.sh python3 tools/static_scan.py tu_001E2F60 StateShop      # ~7 s
     tools/dk.sh python3 tools/make_static.py src/<Unit>.c func_X ...      # then apply them
@@ -26,7 +28,8 @@ TOK = re.compile(r"\bfunc_[0-9A-Fa-f]{8}\b")
 
 args = sys.argv[1:]
 verbose = "-v" in args
-args = [a for a in args if a != "-v"]
+with_staging = "--staging" in args
+args = [a for a in args if a not in ("-v", "--staging")]
 units = args or sorted(p.name for p in (ROOT / "nonmatching").iterdir() if p.is_dir() and (ROOT / "src" / (p.name + ".c")).exists())
 
 # index: name -> list of (kind, where)
@@ -48,7 +51,11 @@ for p in (ROOT / "asm").glob("**/*.s"):
                 idx.setdefault(t, []).append(("word", f"{cur}@{rel}"))
             else:
                 idx.setdefault(t, []).append(("asm", cur))
-srcs = {p: p.read_text(errors="replace") for p in list((ROOT / "src").glob("*.c")) + list((ROOT / "staging").glob("*.c"))}
+# batch 245: staging/*.c only with --staging - a promoted staging file still on disk made its own
+# unit's callers look external (batch 243). Nothing is lost without them: a staging unit's
+# functions are still asm in the build, so their calls are in the asm index above already
+srcs = {p: p.read_text(errors="replace") for p in list((ROOT / "src").glob("*.c"))
+        + (list((ROOT / "staging").glob("*.c")) if with_staging else [])}
 PROTO = re.compile(r"^\s*(extern\s+|static\s+)?[\w \*]+\bfunc_[0-9A-Fa-f]{8}\s*\([^)]*\)\s*;")
 def _blank_comments(t):
     # batch 179: a name inside a multi-line comment's continuation line counted as a use

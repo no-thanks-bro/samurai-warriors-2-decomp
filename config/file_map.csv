@@ -298,8 +298,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0031E250,0x0031E7F0,.text,mwcc,tu_0031E250,low,start: gap between two bonded units; end: low; 2 funcs
 0x0031E7F0,0x0031EF00,.text,mwcc,tu_0031E7F0,low,start: next to functions with no bonding evidence; end: low; 5 funcs
 0x0031EF00,0x0031FBB0,.text,mwcc,tu_0031EF00,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 9 funcs
-0x0031FBB0,0x0031FC30,.text,mwcc,tu_0031FBB0,low,start: next to functions with no bonding evidence; end: low; 4 funcs
-0x0031FC30,0x00323850,.text,mwcc,saveload.c,low,start: next to functions with no bonding evidence; end: low; 38 funcs; __FILE__ saveload.c
+0x0031FBB0,0x00323850,.text,mwcc,saveload.c,medium,"batch 245: the row tu_0031FBB0 (4 funcs, saveload.c's SaveLoad.f94 callbacks; docs/notes/batch246.md, Unit boundary) joined; start: next to functions with no bonding evidence; end: low; 42 funcs; __FILE__ saveload.c"
 0x00323850,0x00323930,.text,mwcc,tu_00323850,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00323930,0x00327170,.text,mwcc,SceneMugenSel.c,low,start: next to functions with no bonding evidence; end: medium; 31 funcs; __FILE__ SceneMugenSel.c
 0x00327170,0x00329680,.text,mwcc,tu_00327170,medium,start: gap between two bonded units [data interleaves: bss]; end: medium; 17 funcs

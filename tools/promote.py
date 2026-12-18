@@ -11,6 +11,8 @@ function's INCLUDE_ASM line:
                                                          -> a one-line NON-MATCHING comment
                                                             pointing at nonmatching/<Unit>/
                                                             + INCLUDE_ASM(...)
+(the comment's short form, batch 245: `/* func_X: NON-MATCHING (84.7%[, <why>]), best attempt in
+nonmatching/<Unit>/func_X.c */` - score first, no staging path; add the diff class by hand)
 (the comment may run over several lines). The old `asm. PARKED` + `#if 0` form (batch 55) is
 refused: move such a block to nonmatching/ first. The function order (tags + placeholders)
 must equal the skeleton's INCLUDE_ASM order, else nothing is written. --check only compares.
@@ -18,6 +20,24 @@ Moving staging/nonmatching/<Unit>/*.c to nonmatching/<Unit>/ is left to the call
 """
 import re
 import sys
+
+
+def short_why(text):
+    """The text after PARKED in the short form of the src files: `84.7%` or `84.7%, <rest>`.
+    Batch 245: the staging forms `(staging/nonmatching/U/f.c, best 84.7%)` and `best 99.1%
+    (staging/nonmatching/U/f.c)` gave doubled parentheses and the staging path."""
+    why = re.sub(r'\s*\*/\s*$', '', text).strip()
+    why = re.sub(r',?\s*staging/nonmatching/\S+?\.c\s*,?', ' ', why).strip()
+    while why.startswith('(') and why.endswith(')'):
+        why = why[1:-1].strip()
+    why = re.sub(r'\(\s*\)', '', why)
+    why = re.sub(r'\bbest\s+(?=\d+(\.\d+)?%)', '', why)
+    why = re.sub(r'\s+', ' ', why).strip(' ,;')
+    m = re.search(r'\d+(\.\d+)?%', why)
+    if m and m.start() > 0:  # the score first
+        rest = (why[:m.start()] + why[m.end():]).strip(' ,;')
+        why = m.group(0) + (', ' + rest if rest else '')
+    return why
 
 
 def main():
@@ -54,10 +74,8 @@ def main():
             while not stg[i].rstrip().endswith('*/'):
                 i += 1
                 text += ' ' + stg[i].strip()
-            why = re.sub(r',?\s*staging/nonmatching/\S+\s*\*/\s*$', '', text).strip()
-            why = re.sub(r'\s*\*/\s*$', '', why).strip()
             out.append('/* %s: NON-MATCHING (%s), best attempt in nonmatching/%s/%s.c */'
-                       % (name, why, unit, name))
+                       % (name, short_why(text), unit, name))
             out.append(inc % name)
             seq.append(name)
             parked.append(name)

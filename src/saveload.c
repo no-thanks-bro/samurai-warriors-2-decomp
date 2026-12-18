@@ -1,7 +1,9 @@
-/* saveload.c -- 0x31FC30-0x323850 (38 functions, 0x3C20 bytes).
+/* saveload.c -- 0x31FBB0-0x323850 (42 functions, 0x3CA0 bytes).
    Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. No VU0 functions.
-   Status: 37/38 MATCH (--data clean); func_003205E0 parked (nonmatching/saveload/).
+   tools/mwcc_try.py. No VU0 functions. Batch 245: the file map's row tu_0031FBB0
+   (0x31FBB0-0x31FC30, the four SaveLoad.f94 callbacks, staging file of batch 246) joined
+   at the top.
+   Status: 41/42 MATCH (--data clean); func_003205E0 parked (nonmatching/saveload/).
    Memory-card save/load: state block D_005EC5E0 (SaveLoad, 0x98, .bss), a 0x23000-byte
    save image (SaveLoad.buf, SaveImage) and a 0x100-byte message buffer (SaveLoad.str);
    messages from the shared table D_00388EC0 (msg()).
@@ -23,6 +25,7 @@
 #include "SeManager.h"
 #include "saveload.h"
 #include "tu_003524F0.h"    /* func_00352580 / 25E0 / 2620 (batch 229) */
+#include "tu_001A1EB0.h"    /* func_001A60E0 (batch 245: the joined callbacks) */
 
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
 
@@ -134,10 +137,6 @@ int func_0023A810(void);
 void func_0023A890(void);
 int func_0023A8A0(void);
 void func_0023A8B0(int);
-void func_0031FBB0();
-void func_0031FBE0();
-void func_0031FC10(void);
-void func_0031FC20(void);
 static void func_00321110(SaveLoad *s);
 static void func_003200C0(SaveLoad *s, int mode);
 static void func_00320330(SaveLoad *s);
@@ -156,6 +155,32 @@ void func_0023A940(int, u8 *);
 void func_0023A990(u8 *);
 void func_003205E0(SaveLoad *s, int a);
 static int func_00323150(SaveImage *img, int write);
+
+/* The four SaveLoad.f94 callbacks (batch 246's staging file tu_0031FBB0, joined in batch
+   245): func_00323280 sets func_0031FBB0 / func_0031FBE0, func_00320D20 func_0031FC10,
+   func_00321440 func_0031FC20. */
+//@ func_0031FBB0 0x31FBB0
+void func_0031FBB0(SaveLoad *s) {
+    s->f88 = 2;
+    func_001A60E0(4);
+    func_001A60E0(0xB);
+}
+
+//@ func_0031FBE0 0x31FBE0
+void func_0031FBE0(SaveLoad *s) {
+    s->f88 = 3;
+    func_001A60E0(0xE);
+}
+
+//@ func_0031FC10 0x31FC10
+void func_0031FC10(SaveLoad *s) {
+    D_004E18C5[0] = 0;
+}
+
+//@ func_0031FC20 0x31FC20
+void func_0031FC20(SaveLoad *s) {
+    s->f70 = 1;
+}
 
 //@ func_0031FC30 0x31fc30
 void func_0031FC30(void)

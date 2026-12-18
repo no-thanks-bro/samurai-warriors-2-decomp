@@ -88,7 +88,7 @@ Commit: `tools/commit_batch.sh build 243 "<what>" staging/<each promoted file>.c
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 245 | real build | promote the four staging files of batch 246
+### [x] 245 | real build | promote the four staging files of batch 246
 
 Needs: 243 ticked (246 is committed). The harness lane writes other staging files
 meanwhile (items 250–256 name their rows); it reads `src/file.c`, `src/StateShop.c`,

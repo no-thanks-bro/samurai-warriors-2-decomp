@@ -5676,10 +5676,10 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x0031F7A0,0x190,mwcc,tu_0031EF00,func_0031F7A0,,JR,score g0/m2
 0x0031F930,0x1D0,mwcc,tu_0031EF00,func_0031F930,,JR,score g0/m2
 0x0031FB00,0xB0,mwcc,tu_0031EF00,func_0031FB00,,JA,score g0/m1
-0x0031FBB0,0x30,mwcc,tu_0031FBB0,func_0031FBB0,,AC,score g0/m0 +zone
-0x0031FBE0,0x30,mwcc,tu_0031FBB0,func_0031FBE0,,AC,score g0/m0 +zone
-0x0031FC10,0x10,mwcc,tu_0031FBB0,func_0031FC10,,AC,score g0/m1
-0x0031FC20,0x10,mwcc,tu_0031FBB0,func_0031FC20,,AC,score g0/m0 +zone
+0x0031FBB0,0x30,mwcc,saveload.c,func_0031FBB0,,AC,score g0/m0 +zone
+0x0031FBE0,0x30,mwcc,saveload.c,func_0031FBE0,,AC,score g0/m0 +zone
+0x0031FC10,0x10,mwcc,saveload.c,func_0031FC10,,AC,score g0/m1
+0x0031FC20,0x10,mwcc,saveload.c,func_0031FC20,,AC,score g0/m0 +zone
 0x0031FC30,0x60,mwcc,saveload.c,func_0031FC30,,JA,score g0/m0 +zone
 0x0031FC90,0x60,mwcc,saveload.c,func_0031FC90,,JA,score g0/m1
 0x0031FCF0,0x20,mwcc,saveload.c,func_0031FCF0,,JA,score g0/m1
