@@ -186,7 +186,7 @@ and more, none in `config/units.csv`.
   23C890/10 23C8A0/20. The large 0x23C070 last, as a template (`tools/gen_variants.py`)
   with budget to spare.
 
-### [ ] 260 | harness-only | the small rows before sc_ctrl.c, 0x17C2F0–0x17DAE0 and 0x180FF0–0x181EC0 (staging)
+### [x] 260 | harness-only | the small rows before sc_ctrl.c, 0x17C2F0–0x17DAE0 and 0x180FF0–0x181EC0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 The standing lines at the top of this lane (borders, checks, notes, commit) are part of
