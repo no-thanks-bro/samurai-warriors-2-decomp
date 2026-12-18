@@ -36,6 +36,7 @@
 #include "PartsSugo6.h"     /* func_0029C000, func_0029BC70, func_0029BCF0 */
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_001A1EB0.h"    /* func_001A60E0 */
+#include "vu0.h"            /* vu0CopyVector (func_0027FCE0) */
 
 /* ---- types ---- */
 
@@ -176,6 +177,8 @@ extern char *D_003965C0[];
 extern char *D_003965C4[];
 extern char *D_003965C8[];
 extern u8 *D_003964A4[];
+extern QVec D_005C1550;             /* .bss the camera target (tu_00329680.c; func_0027FCE0) */
+extern char *D_0039648C[];          /* .rodata message pointer (= D_00396420[27]; func_0027FCE0) */
 extern u8 D_004E0BF4[];             /* GameState flags[0] (StateShop.c, saveload.c) */
 extern u8 D_004E5724[];             /* .bss, next to D_004E5723 (SceneStageSel.c's flag byte) */
 
@@ -226,6 +229,7 @@ int func_0028AC00(int j);
 void func_0027C110(int a0);
 void func_0019F230(int c, int n, int x);    /* asm */
 int func_0033CF50(int j, int sq);           /* tu_0033BE60, asm */
+int func_0033D4B0(int j);                   /* tu_0033BE60, asm */
 
 /* the flag accessors (0x2876C0-0x288000): a getter (0x20) and a setter (0x30) per bit */
 #define T27_GET(fn, f) int fn(void) { return D_005C127A.f != 0; }
@@ -285,6 +289,30 @@ static inline T27Cell *t27_cell(int sq) {
     }
     return (T27Cell *)(D_0038C9F0 + sq * 14 + 0x460);
 }
+
+/* the same with the board size as a parameter, int and u32 square (tu_00329680.c's t329_cells /
+   t329_cellsu; func_0027FCE0) */
+static inline T27Cell *t27_cells(int s, int sq) {
+    if (s == 1) {
+        return (T27Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T27Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+static inline T27Cell *t27_cellsu(int s, u32 sq) {
+    if (s == 1) {
+        return (T27Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T27Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+
+/* a board square seen from the game block's base: s * 6 stays in the register, 0x2F08 in the
+   displacement (func_0027FCE0) */
+typedef struct {
+    u8 pad[0x2F08];
+    s16 f0;             /* 0x2F08 price */
+    u8 f2;              /* 0x2F0A owner */
+    u8 f3;              /* 0x2F0B level */
+} T27SqAt;
 
 /* the game's MIN / MAX (guide §6: MIN is `a > b ? b : a`) */
 #define T27_MIN(a, b) ((a) > (b) ? (b) : (a))
@@ -427,7 +455,124 @@ static int func_0027F780(int sq, int j, int a2) {
 }
 
 
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027FCE0);
+/* buying a square: step 0 moves the camera to the square func_0033D4B0(j) picks and offers it
+   if j owns it and it is not j's home (kinds 1 and 2), else plays the "no" sound; step 1 is the
+   yes / no box (b4); yes adds the price to j's money (clamped), lowers the price by 0.8 per level
+   (f3) and leaves the square in *out. Batch 245 (11 runs): t27_cells / t27_cellsu as in
+   tu_00329680.c, the square through the cast view T27SqAt (s * 6 in the register, 0x2F08 in the
+   displacement, kept over the store to the player record), the int counter against a u32 bound
+   (the loop stays rolled, guide: signedness conversion) and the price written through a pointer
+   local */
+//@ func_0027FCE0 0x27fce0
+int func_0027FCE0(int j, int *out, int a2)
+{
+    int trig = t27_trig(T27_CUR);
+    switch (D_005BE12C[0]) {
+    case 0:
+        if (a2) {
+            QVec v;
+            int k;
+            trig = 0;
+            k = func_0033D4B0(j);
+            if (k < 0x50) {
+                D_005C1570[0] = k;
+            }
+            k = D_005C1570[0];
+            v.x = 330.0f * t27_cells(D_005C127A.size, k)->x;
+            v.y = 0.0f;
+            v.z = 330.0f * t27_cellsu(D_005C127A.size, k)->z;
+            v.w = 1.0f;
+            vu0CopyVector(&D_005C1550, &v);
+            trig |= 0x40;
+            D_005BE128[0] = 0xB4;
+        }
+        if (trig & 0x40) {
+            if (j == T27_GAME->sq[D_005C1570[0]].f2) {
+                if (D_005C1570[0] != (D_005C127A.size == 1 ? (int)T27_HT->h[T27_GAME->pl[j].f15].big
+                                                          : (int)T27_HT->h[T27_GAME->pl[j].f15].small)
+                    && (t27_cells(D_005C127A.size, D_005C1570[0])->kind == 1 || t27_cellsu(D_005C127A.size, D_005C1570[0])->kind == 2)) {
+                    func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    D_005C1815[0].b4 = 1;
+                    D_005C1815[0].b3 = 1;
+                    func_00120C98(D_005C1610, D_0039648C[0]);
+                    func_002E8770();
+                    D_005BE12C[0]++;
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else {
+                func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else {
+            func_0027C110(0);
+        }
+        break;
+    case 1:
+        if (a2) {
+            trig = 0;
+            if (D_005BE128[0] > 0) {
+                D_005BE128[0]--;
+                if (D_005BE128[0] == 0) {
+                    trig |= 0x40;
+                }
+            }
+        }
+        if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        } else if (trig & 0x40) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE12C[0]--;
+                D_005C1815[0].b3 = 0;
+            } else {
+                int s;
+                int m;
+                f32 f;
+                int i;
+                T27Pl *pl;
+                T27SqAt *q2;
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                s = D_005C1570[0];
+                q2 = (T27SqAt *)((T27Sq *)D_005BE140 + s);
+                pl = &T27_GAME->pl[j];
+                m = q2->f0 + pl->f00;
+                pl->f00 = T27_MAX(T27_MIN(m, 99999), -99999);
+                f = 1.0f;
+                for (i = 0; i < (u32)q2->f3; i++) {
+                    f *= 0.8f;
+                }
+                {
+                    s16 *pv = &q2->f0;      /* (through a pointer: the store's address in a register) */
+                    *pv = (u32)(f * (u32)*pv);
+                }
+                func_00289350(s, 4, 0);
+                D_005C1815[0].b3 = 0;
+                if (out != NULL) {
+                    *out = s;
+                }
+                D_005BE12C[0]++;
+            }
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE12C[0]--;
+            D_005C1815[0].b3 = 0;
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 2) {
+        D_005BE12C[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* func_00280520: NON-MATCHING (batch 145: 95.5%, the board-size byte loaded twice), best attempt in nonmatching/tu_0027C110/func_00280520.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00280520);

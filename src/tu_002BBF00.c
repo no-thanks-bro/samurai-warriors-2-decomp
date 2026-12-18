@@ -95,6 +95,14 @@ typedef struct {
     int h;
 } TbRect;
 
+/* an icon of texture 0x3EE5 in texels (0x10 high): records 0..9 by item kind, 10 and 11 the
+   window's fixed ones (func_002BEE40) */
+typedef struct {
+    int u;              /* 0x0 */
+    int v;              /* 0x4 */
+    int w;              /* 0x8 */
+} TbIcon; /* 0xC */
+
 /* ScenePreBattle.c's PbList (ScenePreBattle.h has only the tag) as this unit reads it */
 typedef struct {
     u8 id[8];       /* 0x0 */
@@ -108,6 +116,9 @@ typedef struct {
 #define TB_SY(y) ((y) * 640 / 480 * 448 / 512)
 #define TB_X(v) ((v) * 16 + 0x7000)
 #define TB_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
+/* the UV words of an icon's corners (func_002BEE40) */
+#define TB_IUV0(r) SCE_GS_SET_UV((r)->u * 16 | 8, (r)->v * 16 | 8)
+#define TB_IUV1(r) SCE_GS_SET_UV(((r)->w + (r)->u) * 16 | 8, ((r)->v + 0x10) * 16 | 8)
 
 /* a count byte (bit 7 = flag) is new: not 0 and the flag clear (func_002BFA60) */
 static inline int tb_new(u8 c) { if (c == 0) return 0; return (c & 0x80) == 0; }
@@ -141,6 +152,7 @@ extern TbPos D_0036CD20[];
 extern const TbRect D_0038E3A0[];     /* .rodata texel rectangles (func_002BCC40, func_002BD0F0) */
 extern u8 D_005C4D14[];         /* .bss the cursor's blink object (func_0030C1B0) */
 extern const TbRect D_0038E440[2];    /* .rodata the two rectangles of texture 0x3F6E (func_002C1570) */
+extern const TbIcon D_0038E470[12];   /* .rodata the icons of texture 0x3EE5 (func_002BEE40) */
 extern TbLerp D_005C4C9C;       /* .bss interpolator (func_002C1570) */
 extern TbLerp D_005C4A80;       /* .bss interpolators (func_002BDA50) */
 extern TbLerp D_005C4A94;
@@ -186,7 +198,7 @@ struct T2CSrc;  /* the message window's sources (layout: nonmatching/tu_002BBF00
 void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, struct T2CSrc *t, u8 p1, u8 p,
                    u8 unused, int skip);
 void func_002BE460(int x, int y, int w, int h, int z, int k, int f);
-void func_002BEE40(int x, int y, int z, int w, u8 a, int n);
+static void func_002BEE40(int x, int y, int z, int w, u8 a, int n);
 
 /* ======================================================================= functions ==== */
 
@@ -500,7 +512,79 @@ void func_002BEDC0(int k)
     D_005C4D40[0] = !done;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BEE40);
+/* the item window's three icons of texture 0x3EE5 (records of D_0038E470: 11 at x, 10 at
+   x + 0x4D, kind n's at x + 0x5E; 0x10 texels high, drawn 1.2 times as wide), then for n != 0
+   the same three once more additively with alpha a. Batch 245 (3 runs): the right edge of each
+   sprite in an int local assigned just before its XYZ word (as a plain expression, or assigned
+   earlier, the `or` of the word takes its operands in the other order and two saved registers
+   swap) */
+//@ func_002BEE40 0x2BEE40
+static void func_002BEE40(int x, int y, int z, int w, u8 a, int n)
+{
+    u64 *p[3];
+    u64 *q;
+    int i;
+    int x0;
+    int x1;
+    int x2;
+    for (i = 0; i < 3; i++) {
+        p[i] = func_00105980(func_00107040(D_004E3070[0], 0x3EE5), 0);
+        p[i][3] = func_00107040(D_004E3070[0], 0x3EE5);
+    }
+    p[0][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[0][5] = TB_IUV0(&D_0038E470[11]);
+    p[0][7] = TB_IUV1(&D_0038E470[11]);
+    p[0][6] = SCE_GS_SET_XYZ(TB_X(x), TB_Y(y), 0xFFFE - z);
+    x0 = (int)(1.2f * D_0038E470[11].w) + x;
+    p[0][8] = SCE_GS_SET_XYZ(TB_X(x0), TB_Y(y + 0x13), 0xFFFE - z);
+    p[1][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[1][5] = TB_IUV0(&D_0038E470[10]);
+    p[1][7] = TB_IUV1(&D_0038E470[10]);
+    p[1][6] = SCE_GS_SET_XYZ(TB_X(x + 0x4D), TB_Y(y), 0xFFFE - z);
+    x1 = (int)(1.2f * D_0038E470[10].w) + (x + 0x4D);
+    p[1][8] = SCE_GS_SET_XYZ(TB_X(x1), TB_Y(y + 0x13), 0xFFFE - z);
+    p[2][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+    p[2][5] = TB_IUV0(&D_0038E470[n]);
+    p[2][7] = TB_IUV1(&D_0038E470[n]);
+    p[2][6] = SCE_GS_SET_XYZ(TB_X(x + 0x5E), TB_Y(y + 2), 0xFFFE - z);
+    x2 = x + 0x5E + (int)(1.2f * D_0038E470[n].w);
+    p[2][8] = SCE_GS_SET_XYZ(TB_X(x2), TB_Y(y + 0x15), 0xFFFE - z);
+    for (i = 0; i < 3; i++) {
+        func_00105A20(p[i], w);
+    }
+    if (n != 0) {
+        q = func_001051D0();
+        q[2] = 0x48;                    /* ALPHA (0, 2, 0, 1): additive */
+        q[3] = 0x43;
+        func_00105310(q, w);
+        for (i = 0; i < 3; i++) {
+            p[i] = func_00105980(func_00107040(D_004E3070[0], 0x3EE5), 0);
+            p[i][3] = func_00107040(D_004E3070[0], 0x3EE5);
+        }
+        p[0][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[0][5] = TB_IUV0(&D_0038E470[11]);
+        p[0][7] = TB_IUV1(&D_0038E470[11]);
+        p[0][6] = SCE_GS_SET_XYZ(TB_X(x), TB_Y(y), 0xFFFE - z);
+        p[0][8] = SCE_GS_SET_XYZ(TB_X(x0), TB_Y(y + 0x13), 0xFFFE - z);
+        p[1][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[1][5] = TB_IUV0(&D_0038E470[10]);
+        p[1][7] = TB_IUV1(&D_0038E470[10]);
+        p[1][6] = SCE_GS_SET_XYZ(TB_X(x + 0x4D), TB_Y(y), 0xFFFE - z);
+        p[1][8] = SCE_GS_SET_XYZ(TB_X(x1), TB_Y(y + 0x13), 0xFFFE - z);
+        p[2][4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[2][5] = TB_IUV0(&D_0038E470[n]);
+        p[2][7] = TB_IUV1(&D_0038E470[n]);
+        p[2][6] = SCE_GS_SET_XYZ(TB_X(x + 0x5E), TB_Y(y + 2), 0xFFFE - z);
+        p[2][8] = SCE_GS_SET_XYZ(TB_X(x2), TB_Y(y + 0x15), 0xFFFE - z);
+        for (i = 0; i < 3; i++) {
+            func_00105A20(p[i], w);
+        }
+        q = func_001051D0();
+        q[2] = 0x44 | ((u64)0x80 << 32);
+        q[3] = 0x43;
+        func_00105310(q, w);
+    }
+}
 
 /* a glow sprite of texture 0x3F7C: drawn normally, then once more additively */
 //@ func_002BF6C0 0x2BF6C0

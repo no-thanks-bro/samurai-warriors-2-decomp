@@ -190,7 +190,7 @@ void func_00105E50(u64 *p);
 void func_00105910(u64 *p, u64 tex, int a); /* texture header */
 void func_001051B0(u64 *p);                 /* GIF tag (A+D) */
 void func_00105B60(u64 *p, u64 tex, int a); /* strip header */
-extern u64 D_004E3070[];                    /* .bss texture pack handle (cmnparts.c CpTex) */
+/* D_004E3070: types.h (batch 245) */
 extern const u8 D_0037BD6C[];               /* .rodata colour r, g, b (func_0021B470; splat labels
                                                each byte, lui-addressed: arrays) */
 extern const u8 D_0037BD6D[];

@@ -8,6 +8,16 @@ Queue item 245, in the item's order (a commit after each promotion).
   (func_0031FBB0 / FBE0 / FC10 / FC20) at the top of `src/saveload.c`, the unit's text range
   0x31FBB0-0x323850 (data columns as they were). 41 of 42 C (func_003205E0 still parked).
   sha1 OK at the first build.
+- **tu_0031DDD0** (one unit of the four rows 0x31DDD0-0x31EF00): 14/14 C, its jump table
+  0x398BA0 from C, `include/tu_0031DDD0.h` new (callers dropped their copies).
+- **tu_0031EF00** (0x31EF00-0x31FBB0): 7 of 9 C (func_0031F0A0 matched here in item 7,
+  func_0031F300 parked at 77.7%, func_0031F7A0 asm).
+- **tu_0030BFF0.c** gets the row tu_0031D9C0 as its tail: func_0031DC50 C, func_0031D9C0
+  parked (84.7%); types.h keeps `u8 alpha`.
+- Item 7: func_0031F0A0 (tu_0031EF00), func_002BEE40 (tu_002BBF00, 0x880, made static) and
+  func_0027FCE0 (tu_0027C110, 0x840) MATCH. PartsSugo6 0x29B250 not tried (budget).
+- Five commits (parts 1-5); every one with `ninja` sha1 OK, `harness_all` bad 0 and
+  `tools/check_parked.sh` unchanged.
 
 ## Tool steps (item 6, from batch 243's notes)
 
@@ -134,3 +144,68 @@ Queue item 245, in the item's order (a commit after each promotion).
   D_004F5940[]`, `tu_002E9440.h` for func_002EB0E0, the inline `tef_rand` (sc_ctrl.c's
   sc_rand). tu_0031EF00 7 of 9 C. `tools/static_scan.py tu_0031EF00`: five candidates now -
   left global, as decided.
+
+## Item 7 (cont.): what items 241 / 243 left
+
+### tu_002BBF00 func_002BEE40 (0x880) MATCH, 3 runs
+
+- The item window's three icons of texture 0x3EE5 (cmnparts' handle D_004E3070): the records
+  11 (at x) and 10 (at x + 0x4D) and kind n's (at x + 0x5E) of the `.rodata` table
+  D_0038E470 (12 records `{u, v, w}`, 0x10 texels high, drawn 1.2 times as wide), then for
+  n != 0 the same three once more additively with alpha a - the twin of the unit's
+  func_002BF6C0 (one sprite) with three packets in a local array.
+- Run 1 (m2c read, written as func_002BF6C0's form; template `scratch`-only): 94.7% - two
+  saved registers swapped (s7 / fp: the y base of sprite 2 and its right-edge x word), the
+  `or` of the right-edge XYZ words with the operands the other way round (`y | x` against the
+  original's `x | y`) and a scheduling miss around the 1.2f constant.
+- Run 2: the right edges in locals assigned all at the top (u64 or int): 52-67%, worse.
+- Run 3 (128 versions): **an `int` local per right edge assigned just before its XYZ word**
+  (`x0 = (int)(1.2f * T[11].w) + x; p[0][8] = XYZ(TB_X(x0), ...)`) - MATCH for every placement
+  that assigns it right before the word (with `x + (int)(..)` order instead: 98.3%). The second
+  pass reuses x0 / x1 / x2.
+- `include/types.h`: `extern u64 D_004E3070[]` next to D_004E3078 (MiniMap.c dropped its local
+  copy, same type). harness_all 164 bad 0, check_parked identical. `tools/static_scan.py
+  tu_002BBF00`: func_002BEE40 (only func_002BFA60 calls it) **static** - the unit 21/21 and its
+  parked func_002C04C0 98.9% unchanged.
+
+### tu_0027C110 func_0027FCE0 (0x840) MATCH, 11 runs
+
+- Buying a square (called by tu_00329680.c's func_0032F1C0, so global): step 0 moves the camera
+  target D_005C1550 to the square func_0033D4B0(j) picks and, when j owns it and it is not j's
+  home (T27_HT) and of kind 1 or 2, opens the yes / no box (D_0039648C's text), else sound 4;
+  step 1 is the box, as in func_0027F780 (b4 = the cursor): yes adds the price to j's money
+  (T27_CLAMP form), lowers the price by 0.8 per level (byte 0x2F0B), calls func_00289350(s, 4,
+  0) and gives the square back in *out.
+- Run 1 (m2c read + func_0027F780's step 1): 79.9%. Run 3: **t27_cells(size, k) for x and
+  t27_cellsu(size, k) for z, as tu_00329680.c's t329_cells / t329_cellsu** (the cell address
+  computed in each branch, the size and square loaded once), and the kind tests the same way
+  (cells for kind 1, cellsu for kind 2): 92.7%. **The loop `int i; i < (u32)n`** stays rolled
+  (with `u32 i` it is unrolled 8x - guide: a signedness conversion in the test).
+- Runs 5-8: the square through **the cast view `T27SqAt` from the game base**
+  (`(T27SqAt *)((T27Sq *)D_005BE140 + s)`: s * 6 in the register, 0x2F08 / 0x2F0B in the
+  displacement, kept over the store to the player record through `T27Pl *pl`): 99.2%
+  (a `T27Sq *` local folds 0x2F08 into the pointer, the plain member is recomputed after the
+  store).
+- Run 11: **the price written through a pointer local** (`s16 *pv = &q2->f0; *pv = (u32)(f *
+  (u32)*pv);`): MATCH - the original's store address `addiu a0, a1, 0x2F08` in the bltz delay
+  slot; written directly (or through an inline with an `s16 *` parameter) the stores use the
+  displacement.
+- New in src/tu_0027C110.c: `#include "vu0.h"`, t27_cells / t27_cellsu, T27SqAt, prototypes /
+  externs func_0033D4B0, D_005C1550, D_0039648C. `--data` 84/84, check_parked unchanged.
+
+## What remains
+
+- PartsSugo6 0x29B250 (its data lies past the unit's ranges, batch241.md) - not tried.
+- Parked here: func_0031D9C0 (84.7%, nonmatching/tu_0030BFF0), func_0031F300 (77.7%,
+  nonmatching/tu_0031EF00) - not retried, as decided. MotionManager func_00172DD0 (74.4%) /
+  func_00177CB0 (69.6%) stay parked.
+- tu_0031EF00: func_0031F7A0 still asm (untried).
+
+## For the next review
+
+- tu_0031EF00: static_scan proposed four candidates (func_0031EF00, func_0031F290, ...); left
+  global as decided for this unit. tu_0030BFF0: func_00312030 stays global (batch 213).
+- The parked func_0031D9C0 was moved with `git mv -k` (a staged rename) before the commit
+  script ran; the script took it as it was.
+- tu_00329680.c keeps its own prototype of func_0027FCE0 (`int func_0027FCE0(int j, int *sq,
+  int k)`, same types) - a candidate for a tu_0027C110.h later.

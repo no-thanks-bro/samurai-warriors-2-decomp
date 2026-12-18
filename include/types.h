@@ -912,6 +912,7 @@ int func_00104B00(void *file, int vram, int a);     /* (SceneChapterTitle.c, cmn
 int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
 u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
 u64 func_00107040(u64 h, int id);                   /* texture of a pack by id (tu_00106E30, asm; ScenePreBattle.c, SceneCharaSel.c; batch 85) */
+extern u64 D_004E3070[];    /* cmnparts.c's work block (CpTex.h[0]): a texture handle (MiniMap.c, tu_002BBF00.c; batch 245) */
 extern u64 D_004E3078[];    /* cmnparts.c's work block (CpTex.h[1]): a texture handle (ScenePreBattle.c, SceneCharaSel.c; batch 85) */
 u64 func_001077D0(void *tim, int a, int b, int c, int d, int vram, int cbp);   /* TIM2 upload (tu_00106E30, asm; cmnparts.c, ModelManager.c, MiniMap.c; batch 87) */
 void func_0030F810(int x, int y, int z, int w, int h, int alpha, int a);  /* bar, owner asm (PartsSugo6.c, ScenePreBattle.c) */
