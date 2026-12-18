@@ -27,7 +27,7 @@ Next free batch numbers: **265** (real-build lane, odd numbers), **276** (harnes
 
 ## Real-build lane
 
-### [ ] 253 | real build | promote the units of batches 258 and 260
+### [x] 253 | real build | promote the units of batches 258 and 260
 
 Needs: 251, 258 and 260 ticked, and the main session's decisions under this item (written
 when 258 and 260 have reported).

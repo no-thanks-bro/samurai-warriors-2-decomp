@@ -70,6 +70,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CC_DIR = os.path.join(ROOT, "tools", "compilers")
@@ -391,7 +392,9 @@ def cc_exe(ccid):
     dst = os.path.join(CACHE, ccid)
     if os.path.isdir("/tmp") and os.access("/tmp", os.W_OK):
         if not os.path.exists(os.path.join(dst, ".ok")):
-            tmp = dst + ".%d" % os.getpid()
+            # pid + thread id: two threads of one process (compile_check_only's proto_check
+            # next to compile_one) copied into the same directory on a cold cache (batch 253)
+            tmp = dst + ".%d.%d" % (os.getpid(), threading.get_ident())
             shutil.rmtree(tmp, ignore_errors=True)
             shutil.copytree(src, tmp)
             try:
@@ -780,6 +783,7 @@ def compile_check_only(a):
     c = resolve_ccs(a.cc)[0]
     outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_try_")
     os.makedirs(outdir, exist_ok=True)
+    cc_exe(c)   # warm the compiler cache before the two threads below use it (batch 253)
     with cf.ThreadPoolExecutor(max_workers=2) as ex:
         fp = ex.submit(proto_check, c, fl, src, outdir, extra)
         obj, msg, cmd = compile_one(c, fl, src, outdir, extra)
