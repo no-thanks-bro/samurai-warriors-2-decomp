@@ -342,7 +342,7 @@ Six asm rows, 22 functions, 2 of 0x400 and more, none in `config/units.csv`.
 
 The twenty under 0x400 first; 0x33A640 and 0x339CF0 as templates with budget to spare.
 
-### [ ] 266 | harness-only | eleven small rows: 0x15FB70–0x16E9E0 and 0x18BC80–0x18C480 (staging)
+### [x] 266 | harness-only | eleven small rows: 0x15FB70–0x16E9E0 and 0x18BC80–0x18C480 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 The standing lines at the top of this lane (borders, checks, notes, commit) are part of
