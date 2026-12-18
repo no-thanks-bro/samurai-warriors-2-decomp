@@ -14,15 +14,16 @@
 #include "types.h"          /* QVec, D_00377170 */
 #include "vu0.h"
 #include "SecretsScene.h"   /* func_001FA700 */
+#include "tu_002DBD20.h"    /* this unit's functions other units call; T2DBCam's typedef */
 
 /* ---- types ---- */
 
 /* the camera (D_004C4130[side], 0x240; tu_00161620.c's T161Cam) as this file reads it */
-typedef struct {
+struct T2DBCam {
     u8 pad000[0x1C0];
     QVec eye;           /* 0x1C0 */
     QVec at;            /* 0x1D0 */
-} T2DBCam;
+};
 
 /* the ray test of func_001FB4C0 (StgTexture; tu_00161620.c's T161Ray) */
 typedef struct {

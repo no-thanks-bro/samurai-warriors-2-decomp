@@ -13,6 +13,7 @@
 #include "common.h"
 #include "types.h"          /* QVec */
 #include "vu0.h"
+#include "tu_002DB8E0.h"    /* this unit's wrappers other units call */
 
 /* ---- functions ---- */
 

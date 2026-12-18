@@ -14,6 +14,8 @@
 #include "model.h"          /* func_0014D930 */
 #include "tu_00161620.h"
 #include "tu_00258A10.h"    /* func_0025CD50 */
+#include "tu_002DB8E0.h"    /* func_002DBC30 / 0x2DBC80 / 0x2DBCD0 (batch 251) */
+#include "tu_002DBD20.h"    /* func_002DBD20 / 0x2DBDE0 / 0x2DBE10 (batch 251) */
 
 typedef QVec Vec;  /* include/types.h */
 
@@ -159,12 +161,6 @@ void func_0017A950(T161Shake *p);               /* MotionManager.c */
 void func_001FA780(T161Gnd *g);                 /* SecretsScene.c */
 void func_001FB4C0(T161Ray *r);                 /* StgTexture (asm) */
 void func_00203970(int side);                   /* tu_001FEBA0 */
-void func_002DBC30(QVec *out, QVec *a, QVec *b, QVec *c, f32 x, f32 y);  /* tu_002DB8E0 */
-f32 func_002DBC80(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */
-f32 func_002DBCD0(f32 a, f32 b, f32 c, f32 d, f32 e);                   /* tu_002DB8E0 */
-void func_002DBD20(QVec *v, f32 x, f32 y, f32 z);   /* tu_002DBD20: move each component towards 0 */
-f32 func_002DBDE0(QVec *p, int k);              /* tu_002DBD20: ground height */
-void func_002DBE10(QVec *m, QVec *axis, f32 a);  /* tu_002DBD20: rotation matrix about an axis */
 void func_002DC500(T161Rec *r, f32 dt);         /* tu_002DC210 */
 void func_002DC680(T161Rec *r, Chara *o);       /* tu_002DC670 */
 

@@ -49,6 +49,7 @@
 #include "StateBattle.h"
 #include "tu_001D5740.h"   /* func_001D83F0 (batch 117; was in types.h) */
 #include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 (batch 167) */
+#include "tu_002DBD20.h"   /* func_002DBF60 (batch 251) */
 #include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 (batch 173) */
 #include "sugoroku.h"      /* func_0028A490 (batch 227) */
 #include "tu_0024A2C0.h"   /* func_0024A580 (batch 243) */
@@ -359,7 +360,7 @@ typedef struct {
     u8 pad66[2];
 } BtlPad;
 int func_0011BAB0(int x);                       /* abs (owner asm; im_manager.c has the same) */
-void func_002DBF60(int a, QVec *v);             /* tu_002DBD20, asm */
+/* func_002DBF60: tu_002DBD20.h (batch 251; was `(int a, QVec *v)`) */
 /* func_001645D0: tu_00161620.h (batch 127) */
 /* stick bytes of pad k, 0x80 = centre when the pad is not ready */
 static inline u8 btl_lx(int k)
@@ -415,7 +416,7 @@ static void func_001D8B50(f32 t)
                     if ((CH((u32)i)->m.f30->f18 & 0x20100) && v.z < 0.0f) {
                         v.z *= 0.25f;
                     }
-                    func_002DBF60(D_004C3F50[i].f0, &v);
+                    func_002DBF60((T2DBCam *)D_004C3F50[i].f0, &v);
                 }
             }
             func_001645D0((T161Rec *)&D_004C3F50[i], t, 60.0f);
