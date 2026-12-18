@@ -18,10 +18,10 @@ Last checkpoint: after batch 251 (2026-12-19; own verify PASS at 69.609%, 4277 f
 the loop runs until they say stop. The harness lane ran ahead of the promotions (about
 thirty staging files wait), so until fewer than about ten wait: **one** harness agent at a
 time beside the real-build agent, and the real-build lane runs its four promotion items
-first (253 → 255 → 259 → 261), then 257. A from-scratch report always ends `NEEDS FABLE:
+first (253 → 255 → 259 → 261 → 263), then 257. A from-scratch report always ends `NEEDS FABLE:
 yes — boundary`: write the decision under the promotion item (`--only docs/queue.md`
-commit) before launching it — 253, 255 and 259 have theirs, 261 needs batch 270's.
-Next free batch numbers: **263** (real-build lane, odd numbers), **276** (harness lane).
+commit) before launching it — 253, 255, 259, 261 and 263 have theirs.
+Next free batch numbers: **265** (real-build lane, odd numbers), **276** (harness lane).
 
 ---
 
@@ -192,11 +192,11 @@ Notes → `docs/notes/batch259.md`.
 Commit: `tools/commit_batch.sh build 259 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
-### [ ] 261 | real build | promote the other six files of batch 268 and the files of batch 270
+### [ ] 261 | real build | promote the other six files of batch 268
 
-Needs: 259 and 270 ticked, and the main session's decisions for batch 270 under this item.
+Needs: 259 ticked (one real-build agent at a time).
 
-Steps 1 and 2 as in item 251 (notes `docs/notes/batch268.md`, `docs/notes/batch270.md`).
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch268.md`).
 3. As budget allows: the three large functions batch 268 did not reach, as templates
    (`tools/gen_variants.py`; a twin search in `src/` first), smallest first: func_001D5310
    (0x430), func_00196450 (0x640), func_001A7EA0 (0x9C0).
@@ -221,9 +221,55 @@ Notes → `docs/notes/batch261.md`.
 Commit: `tools/commit_batch.sh build 261 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
-### [ ] 257 | real build | header steps and the smallest untried functions
+### [ ] 263 | real build | promote the thirteen files of batch 270
 
 Needs: 261 ticked (one real-build agent at a time).
+
+0. First commit the four paths batch 270 left untracked because of the compile-check bug
+   item 253 fixed (`staging/tu_00217F50.c`, `staging/nonmatching/tu_00217F50`,
+   `staging/tu_00353EC0.c`, `staging/nonmatching/tu_00353EC0`) — check each file with
+   `tools/verify.sh staging/<file>.c` first — and deal with them as the last decision
+   below says, as part 0 of this batch.
+
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch270.md`).
+3. As budget allows: func_002AF950 (0xA70, tu_002AF810 — a template, `tools/gen_variants.py`,
+   a twin search in `src/` first), then what item 261 step 3 left.
+
+Decisions (main session, after batch 270 — its notes' promotion lists and "Unit boundary"
+sections; the rules of item 259's decisions hold here too: every file its own unit with
+its file-map row, no join now, `.bss` / `.sbss` extern, `.rodata` / `.data` from C only
+where `tools/rodata_range.py` says every user is C and the sha1 stays OK, parked functions
+`INCLUDE_ASM` and not retried, differing struct views stay local, the sha1 gate is the
+judge). Order: the thirteen files below, a commit after each (the one-function files may
+share a commit, two or three at a time).
+
+- `staging/tu_001029F0.c` → **tu_001029F0** (main); `staging/tu_00143B50.c` →
+  **tu_00143B50**; `staging/tu_00147B20.c` → **tu_00147B20**; `staging/tu_00245B50.c` →
+  **tu_00245B50**; `staging/tu_00223410.c` → **tu_00223410** (im_main.c's tail is a
+  backlog candidate); `staging/tu_00217CC0.c` → **tu_00217CC0** (tu_002179F0.c's tail is a
+  backlog candidate); `staging/tu_0028CC60.c` → **tu_0028CC60** (PartsSugo6.c's head is a
+  backlog candidate; PartsSugo6.c keeps its `PsWork.img` view).
+- `staging/tu_0022AB40.c` → **tu_0022AB40**; `staging/tu_00240BA0.c` → **tu_00240BA0**;
+  `staging/tu_00240C90.c` → **tu_00240C90** (not joined with tu_00240BA0);
+  `staging/tu_00248460.c` → **tu_00248460**; `staging/tu_00323850.c` → **tu_00323850**;
+  `staging/tu_002AF810.c` → **tu_002AF810** (6 of 7; func_002AF950 `INCLUDE_ASM` until
+  step 3).
+- func_00182550's fourth parameter (`u8 d` in sc_ctrl.c, `int` in the staging file) and
+  func_002AF8A0's pointer type (`void *` in tu_00151020.c, `QVec *` at the definition): the
+  definition's type through the test of step 2, else local views.
+- The rows **tu_00217F50** (func_00217F50 parked at 15.0%, func_002181C0 hand-written VU0,
+  not attempted) and **tu_00353EC0** (its one function parked at 91.3%) stay asm rows: no
+  unit. Move their staging files and `staging/nonmatching/` directories to where batch 254
+  put the standalone attempts of tu_0024BF70 / tu_0024C7F0, so nothing of them is left in
+  `staging/`.
+
+Notes → `docs/notes/batch263.md`.
+Commit: `tools/commit_batch.sh build 263 "<what>" staging/<each promoted file>.c` (and the
+`staging/nonmatching/<Unit>` directories that exist).
+
+### [ ] 257 | real build | header steps and the smallest untried functions
+
+Needs: 263 ticked (one real-build agent at a time).
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
@@ -299,7 +345,7 @@ twin search in `src/` first) with budget to spare.
 
 ### [ ] 272 | harness-only | the CD / GS service row tu_00114ED0, 0x114ED0–0x118010 (staging)
 
-Needs: 270 ticked (one harness agent at a time for now). The standing lines at the top of
+Needs nothing (one harness agent at a time for now). The standing lines at the top of
 this lane (borders, checks, notes, commit) are part of this item.
 
 One asm row between Sony library islands, 82 functions, none of 0x400 and more, not in
