@@ -25,6 +25,7 @@
 #include "tu_00234E40.h"    /* func_00235B70, func_00235E10, func_00236940, func_00236950 */
 #include "SecretsScene.h"   /* func_001FA700 */
 #include "tu_00258A10.h"    /* the unit's own functions other units call */
+#include "tu_0024A2C0.h"    /* func_0024A690 (batch 243) */
 
 /* ---- types ---- */
 
@@ -87,7 +88,6 @@ extern T258Fx *D_0039C6F0;          /* .sbss the camera effect of 0x25CCE0 / 0x2
 
 /* ---- other units ---- */
 int func_00277FD0(Chara *c);                        /* tu_00277F50 (asm): level */
-int func_0024A690(Chara *c);                        /* tu_0024A2C0 (asm) */
 
 /* clear type bit k of character c. The u32 parameter numbers k before the constant 1
    (with an int k, or the expression written out, the two swap registers) */

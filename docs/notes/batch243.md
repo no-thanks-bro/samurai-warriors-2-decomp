@@ -8,6 +8,14 @@ Queue item 243. Order as decided: batch 244's two units first, then batch 242's 
   (func_00102BA0 94.3%, func_00102FF0 86.7%). sha1 OK at the first build.
 - **tu_00103060** (0x103060-0x104290, the pads / multitap): 19 of 20 C, 1 parked
   (func_001038F0 87.8%). sha1 OK at the first build.
+- **tu_0024A2C0** (0x24A2C0-0x24A750): 7 of 7 C. **tu_0024D360** (0x24D360-0x24DAA0, the rows
+  tu_0024D360 + tu_0024D480 joined): 7 of 7 C. **tu_0024DAA0** (0x24DAA0-0x24DFE0): 2 of 3 C,
+  func_0024DB00 parked (83.0%). **tu_0024DFE0** (0x24DFE0-0x24E980, the rows tu_0024DFE0 +
+  tu_0024E5C0 joined): 7 of 8 C, func_0024E240 parked (99.1%). All four sha1 OK at the first
+  build, the joins directly.
+- Headers: `include/tu_00103060.h` (types.h's `Pad68` is the pad unit's `T103Pad` now),
+  `include/tu_0024A2C0.h`, `effect.h`'s `int func_001CEF70` (was `void`) - every unit and
+  parked score unchanged each time.
 
 ## Part 1: tu_00102A50 and tu_00103060 (batch 244's staging files)
 
@@ -45,3 +53,39 @@ Queue item 243. Order as decided: batch 244's two units first, then batch 242's 
   tu_00105100, tu_00106300_cdvd_dma, tu_0017B170_gs_dma). `ninja` sha1 OK after it.
 - Guide: §6 block "The allocator and the pads" (batch 244's idioms + the shared-record header);
   §4 headers table row `include/tu_00103060.h`.
+
+## Part 2: tu_0024A2C0, tu_0024D360, tu_0024DAA0, tu_0024DFE0 (batch 242's staging files)
+
+- `config/units.csv`, between `tu_002488C0` and `tu_0024EDC0`: `tu_0024A2C0,c,0x24A2C0-0x24A750,,,`,
+  `tu_0024D360,c,0x24D360-0x24DAA0,,,`, `tu_0024DAA0,c,0x24DAA0-0x24DFE0,,,`,
+  `tu_0024DFE0,c,0x24DFE0-0x24E980,,,` - data columns empty. The rows tu_0024A750, tu_0024BF70
+  and tu_0024C7F0 stay asm rows between them. configure + `tools/promote.py` x4, the two parked
+  files to `nonmatching/tu_0024DAA0/` and `nonmatching/tu_0024DFE0/` (headers: standalone,
+  re-run paths fixed). `--data`: 7/7, 7/7, 2/2, 7/7, no `LABELS:`; **`ninja` sha1 OK at the
+  first build with both joins** - so the empty data columns keep the rows' asm data
+  (D_0039C6A4 .sbss, D_0036C370 .data) in place, as batch 240 found.
+- The joins in the map: the `.text` rows tu_0024D360 + tu_0024D480 and tu_0024DFE0 +
+  tu_0024E5C0 are one row each in `config/file_map.csv` (evidence column says "a hint"), and
+  `config/functions.csv`'s tu_name of the eleven functions moved to tu_0024D360 / tu_0024DFE0
+  (users.py / static_scan.py read it; the batch 107 procedure).
+- `tools/static_scan.py` (after the staging files were deleted - the tool also scans
+  `staging/*.c`, so a promoted staging file still on disk makes its own unit's callers look
+  external): **func_0024D480 / func_0024D7D0 static** (`tools/make_static.py`), 7/7 still.
+  tu_0024DFE0's func_0024DFE0 / func_0024E100 were static already (their only other caller is
+  the asm func_0024E240: links). Nothing else is a candidate.
+- **func_001CEF70 (decision)**: effect.c's definition can return the effect -
+  `int func_001CEF70(..) { if (o != NULL) { return func_001CD5A0(..); } }` (falling off the
+  end otherwise) is the same 11 instructions as the `void` form (an `int r` local form too).
+  effect.h now says `int`; tu_0024A2C0.c includes effect.h, dropped its local `void *` copy and
+  casts `(void *)` at its one use. `tools/harness_all.py` 162 units bad 0 and
+  `tools/check_parked.sh` 225 files identical to the run before: kept.
+- Prototypes: StateBattle.c (func_0024A580) and tu_00258A10.c (func_0024A690) declared the new
+  unit's functions locally with the definitions' types - moved into the new
+  `include/tu_0024A2C0.h` (all seven globals), both include it; every unit and parked score
+  unchanged. The other new units' globals have only asm callers (tu_00151020's dispatch
+  table etc.): no header.
+- Guide: §6 block "The character helpers and item effects after tu_002488C0" (batch 242's
+  idioms + the `void` definition whose v0 a caller uses); §4 headers row `include/tu_0024A2C0.h`
+  (with effect.h's change).
+- Not retried (the decision): func_0024DB00, func_0024E240, func_0024A750 (stays in
+  `staging/nonmatching/tu_0024A750/`: the row is not promoted; item 254 reads it there).

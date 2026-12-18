@@ -77,4 +77,5 @@ void func_0024DAD0(Chara *c, T24DBItem *t) {
     T24DB_F1BF(c) = t->f19;
 }
 
-/* func_0024DB00: asm -- PARKED (staging/nonmatching/tu_0024DAA0/func_0024DB00.c, best 83.0%) */
+/* func_0024DB00: NON-MATCHING (83.0%, case 3: the saved registers and the reloaded 60.0f; cases 0-2 need opt_propagation off), best attempt in nonmatching/tu_0024DAA0/func_0024DB00.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0024DAA0", func_0024DB00);

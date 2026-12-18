@@ -232,11 +232,9 @@ start,end,section,compiler,name,confidence,evidence
 0x0024A750,0x0024BF70,.text,mwcc,tu_0024A750,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
 0x0024BF70,0x0024C7F0,.text,mwcc,tu_0024BF70,medium,start: gap between two bonded units; end: medium; 2 funcs
 0x0024C7F0,0x0024D360,.text,mwcc,tu_0024C7F0,low,start: gap between two bonded units; end: low; 3 funcs
-0x0024D360,0x0024D480,.text,mwcc,tu_0024D360,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x0024D480,0x0024DAA0,.text,mwcc,tu_0024D480,low,start: next to functions with no bonding evidence; end: low; 6 funcs
+0x0024D360,0x0024DAA0,.text,mwcc,tu_0024D360,low,"joined in batch 243: the rows tu_0024D360 (1 func) and tu_0024D480 (6 funcs) - a hint, not evidence: func_0024D360 sets the status that func_0024D9A0 tests to start the effects of 0x24D480 / 0x24D7D0 (docs/notes/batch242.md Unit boundary); 7 funcs"
 0x0024DAA0,0x0024DFE0,.text,mwcc,tu_0024DAA0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x0024DFE0,0x0024E5C0,.text,mwcc,tu_0024DFE0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x0024E5C0,0x0024E980,.text,mwcc,tu_0024E5C0,low,start: next to functions with no bonding evidence; end: batch 147 (the task pool 0x24E980- went to tu_0024EDC0); 5 funcs
+0x0024DFE0,0x0024E980,.text,mwcc,tu_0024DFE0,low,"joined in batch 243: the rows tu_0024DFE0 (3 funcs) and tu_0024E5C0 (5 funcs) - a hint: the transform pair func_0024E240 / func_0024E5C0 with the same save / restore and escort loop (docs/notes/batch242.md Unit boundary); end: batch 147 (the task pool 0x24E980- went to tu_0024EDC0); 8 funcs"
 0x0024E980,0x00250FD0,.text,mwcc,tu_0024EDC0,low,"joined by hand in batch 147: the task pool 0x24E980-0x24EDC0 (from the row tu_0024E5C0) and the row tu_00250F30 belong to it (docs/notes/batch146.md section Unit boundary: D_0039C6B4 and the pool .bss); 56 funcs"
 0x00250FD0,0x00254C10,.text,mwcc,tu_00250FD0,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 30 funcs
 0x00254C10,0x00257480,.text,mwcc,ItemModel.c,medium,start: gap between two bonded units; end: medium; 19 funcs; __FILE__ ItemModel.c

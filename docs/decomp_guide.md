@@ -336,6 +336,7 @@ Shared declarations go to `include/`:
 | `include/tu_0019D020.h` | (batch 237, new; **types.h includes it at the top**, so tu_0019D020.c's definitions are checked against it) the unit-name / title / stat-bonus functions with the definitions' types: `char *func_0019D020(char *out, int a, int b)` (sc_ctrl.c / tu_00245B90.c had `void (u8 *, ..)`: they cast `(char *)name` at the calls), `char *func_0019D0B0(char *buf, int n)` (PartsSugo6.c had `void (void *, ..)`, SceneTitle.c / tu_00329680.c `void *buf`), `func_0019D120`, **`u16 func_0019D1E0` / `func_0019D220(int i)`** (SceneTitle.c had `u8 i`), `char *func_0019D260(u8 *buf, int id)`, `u16 func_0019D310` / `D340(int i)`, `char *func_0019D370(int ch)`, `char *func_0019D410` / `D4B0(char *buf, int i)` (SceneTitle.c had `(void *, u8)`), `u8 func_0019D550(int, int)`, `s16 func_0019D650(int, int)`, **`int func_0019D730(int pl, int amt)`** (parked; returns the new total - sc_ctrl.c / ItemModel.c had `void`), `void func_0019DA50(int, int)` (asm); the five types.h lines and 17 local copies in 11 units dropped, `(char *)` casts at 15 calls - every unit and parked score unchanged |
 | `include/tu_001A1EB0.h` | (batch 241, new; tu_001A1EB0.c, ScenePreBattle.c, tu_0019D020.c and tu_0027C110.c include it) the eight stat functions `int func_001A5660 .. func_001A5C80(int ch)` with the definitions' `int` type (ScenePreBattle.c had `void` copies of the first four, tu_0019D020.c local `int` copies of all eight - both dropped) and `int func_001A60E0(int c)` (unlock character c; 0 = it was unlocked already); tu_0030BFF0.c still has its own `int func_001A5660(int ch)` line (same type) - every unit and parked score unchanged |
 | `include/tu_00103060.h` | (batch 243, new; tu_00103060.c includes it, and **types.h includes it at the top**) the pad unit's record `T103Pad` (0x68) with its flag byte `T103Flags` and `extern T103Pad D_0043FA00[]`; types.h's `Pad68` is `typedef T103Pad Pad68;` now (the readers' byte names `f64` / `f65` are anonymous unions over the bitfields, so padn_ok / padn_trig / padn_rep are unchanged), and the functions other units call with the definitions' types: `func_00103630(int k, int i, int t, int v)`, `func_001036C0(int k, int off)`, `int func_00103810(int on)` (moved from types.h), `func_001038F0` (asm, parked), `func_00103FE0` / `func_00104050` (tu_00100240.c dropped its copies), `int func_001040E0(void)` (saveload.c dropped its copy), `func_00104110` / `func_001041F0`. Every unit and parked score unchanged. `include/linkdata.h`'s allocator lines (func_00102D00 / 2D80 / 2E90 / 2FD0) are tu_00102A50.c's definitions since the same batch |
+| `include/tu_0024A2C0.h` | (batch 243, new; tu_0024A2C0.c, StateBattle.c and tu_00258A10.c include it, includes `types.h`) the seven character helpers with the definitions' types: `func_0024A2C0(Chara *)`, `func_0024A370(Chara *, u32 f)`, `func_0024A440(Chara *)`, `int func_0024A500(Chara *)`, `Chara *func_0024A580(Chara *)` (StateBattle.c dropped its copy), `int func_0024A690(Chara *)` (tu_00258A10.c dropped its copy), `int func_0024A700(Chara *)`. Same batch: `effect.h` **`int func_001CEF70(int id, Chara *o, int b, int c)`** (was `void`; effect.c's definition returns func_001CD5A0's effect when o != NULL - same code; tu_0024A2C0.c uses it and dropped its local `void *` copy). Every unit and parked score unchanged |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6728,6 +6729,29 @@ batch 239, docs/notes/batch240.md)**
   byte names the readers use (`f64` / `f65`) stay as anonymous unions over the bitfields
   (`union { T103Flags fl; u8 f64; };`, an anonymous struct of bitfields inside the second) -
   MWCC accepts both, and every unit and parked score stayed the same.
+
+**The character helpers and item effects after tu_002488C0, 0x24A2C0-0x24E980 (batch 242,
+harness; promoted in batch 243, docs/notes/batch242.md)**
+- *Byte fields passed to `u32` parameters, loaded before the call*: `u8` locals give an `andi
+  0xFF` per argument, `u32` locals declared first the wrong registers; `u32` locals declared
+  **after** all the other locals (assigned at the top in the original's order) matched
+  (func_0024E5C0, s1 / s6 / s7).
+- *A u8 kind tested against a list and a range*: `id == 0x1C || ... || (u32)(id - 0x36) < 4`; a
+  `switch` and the `>= && <=` form give other compare trees (func_0024DFE0).
+- *Booleans materialised in two steps* (`int on1 = 1; ... if (!a && !b) on1 = 0;`): enum-typed
+  locals, the enum-boolean rule again (func_0024E820).
+- *The saved u8 / f32 values of a save / restore pair* are loaded in the order they are assigned
+  (s15A before s15B fixed func_0024E240's f160 load).
+- *Stack slots in reverse declaration order*, a record pointer through an inline `&t[k]`, and a
+  vector built as x, z, then `y = 0; w = 0; y -= 400.0f;` (func_0024D480 / func_0024D7D0).
+- *A table value the original loads before the player word* (func_0024DB00 cases 0-2, parked):
+  no statement order or inline moved it (forward substitution); `#pragma opt_propagation off`
+  around the function with the value read into a local first matched those cases.
+- *A `void` definition whose v0 a caller uses* (batch 243, effect.c func_001CEF70: the asm
+  `jal func_001CD5A0` leaves the effect in v0, tu_0024A2C0's func_0024A440 tests it):
+  `int f(..) { if (o != NULL) { return g(..); } }` - falling off the end on the other path -
+  compiles to the same 11 instructions as the `void` form, so the header can carry the `int`
+  return (every unit and parked score unchanged).
 
 ## 7. VU0 functions: `include/vu0.h`
 

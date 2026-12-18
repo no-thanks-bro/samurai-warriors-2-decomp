@@ -136,7 +136,8 @@ static Chara *func_0024E100(Chara *self, int a, int b, int c, int d) {
     return &D_00484350[l[j].f4];
 }
 
-/* func_0024E240: asm -- PARKED (staging/nonmatching/tu_0024DFE0/func_0024E240.c, best 99.1%) */
+/* func_0024E240: NON-MATCHING (99.1%, the order of two loads; needs a u8 view of func_00165450), best attempt in nonmatching/tu_0024DFE0/func_0024E240.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0024DFE0", func_0024E240);
 
 //@ func_0024E5C0 0x24e5c0
 int func_0024E5C0(Chara *c) {

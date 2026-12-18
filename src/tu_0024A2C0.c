@@ -15,6 +15,8 @@
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, SecHit, func_0016B230 */
 #include "macros.h"         /* SPR */
+#include "effect.h"         /* int func_001CEF70 (the new effect; batch 243) */
+#include "tu_0024A2C0.h"     /* the unit's own functions (batch 243) */
 
 /* ---- types ---- */
 
@@ -48,9 +50,6 @@ extern f32 D_0039C6A4;              /* .sbss, the timer of func_0024A2C0 */
 
 /* ---- functions of other units ---- */
 
-/* effect.c defines it `void`; it leaves func_001CD5A0's result in v0, which
-   func_0024A440 uses (effect.h is not included for that reason) */
-void *func_001CEF70(int id, Chara *o, int b, int c);
 void func_001CF670(void *o);                        /* effect.c */
 int func_00277F50(Chara *o);                        /* tu_00277F50.c */
 Chara *func_00173C10(Chara *o, int side, f32 r, f32 h);    /* MotionManager.c */
@@ -106,7 +105,7 @@ void func_0024A440(Chara *c) {
             f = 0;
         }
         if (c->f118 == 2) {
-            fx = func_001CEF70(0x1D, c, 0x14, f | 0x10001);
+            fx = (void *)func_001CEF70(0x1D, c, 0x14, f | 0x10001);
         }
         if (fx) {
             func_001CF670(fx);

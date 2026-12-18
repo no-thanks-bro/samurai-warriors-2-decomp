@@ -20,7 +20,7 @@ int func_001CEB30(int id, void *a, void *b, int c);
 int func_001CECA0(int id, void *a, void *b, int c);
 /* the same on a caller-owned record (tu_00151020.c passes its Rec120 table entries) */
 void func_001CEE10(struct FxN2 *n, int id, void *a, int b, int c);
-void func_001CEF70(int id, Chara *o, int b, int c);   /* (tu_00151020.c + 9 asm units) */
+int func_001CEF70(int id, Chara *o, int b, int c);    /* the new effect (o != NULL); tu_0024A2C0.c uses it (batch 243; was void) - tu_00151020.c + 9 asm units ignore it */
 void func_001CF060(int k);  /* (tu_001DDC50, tu_001DEA00) */
 void func_001CF140(int k);  /* (tu_00151020.c) */
 void func_001CF1F0(void);   /* fade step (tu_0025CDA0, StateBattle, tu_001DEA00, PartsSugo6) */

@@ -1,5 +1,5 @@
-/* func_0024DB00 - NON-MATCHING (batch 242): best 83.0% (64 bad, orig 312 / compiled 311 insns)
- * against staging/tu_0024DAA0.c as it is now; diff class: case 3 (all three buffs) only - the
+/* func_0024DB00 - NON-MATCHING (batch 242): best 83.0% (64 bad, orig 312 / compiled 311 insns), standalone file (the same
+ * after the promotion, batch 243); diff class: case 3 (all three buffs) only - the
  * original keeps p = &pl[side] in s0 and &p->f1C in s1, indexes the three tables by labels
  * D_0036C372 / D_0036C374 + lv * 8 (s2) and reloads 60.0f (lui 0x4270) in each block; ours keeps
  * 60.0f in $f20 over the calls (an extra swc1 / frame 0x60). Cases 0 / 1 / 2 match exactly with
@@ -11,7 +11,7 @@
  * separate labels (labels + volatile pin: 61.4%), case 3 through p / p + f1C pointer.
  * Untried: case 3 with the 60.0f in a local f32 written per block; opt_propagation off plus
  * opt_common_subs off around case 3 only (not possible inside one function - an inline for case 3).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0024DAA0/func_0024DB00.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_0024DAA0/func_0024DB00.c --diff
  */
 #include "common.h"
 #include "types.h"          /* Chara, D_004DEAB0 */

@@ -1,5 +1,5 @@
-/* func_0024E240 - NON-MATCHING (batch 242): best 99.1% (4 bad of 222) against staging/tu_0024DFE0.c
- * as it is now; diff class: scheduling only - the original loads o->f118 ($a1) after the
+/* func_0024E240 - NON-MATCHING (batch 242): best 99.1% (4 bad of 222), standalone file (the same
+ * after the promotion, batch 243); diff class: scheduling only - the original loads o->f118 ($a1) after the
  * masked character id ($a2, andi 0xFF) of t24e_id(o); MWCC here loads $a1 first.
  * This score needs func_00165450 declared (Chara *, int, u8, u8, u8, u8, u8, int); with the
  * real u32 prototype (tu_001652F0.c's definition, the one staging/tu_0024DFE0.c keeps for
@@ -10,7 +10,7 @@
  * locals, a cast on o->f118, a volatile read of o->f118.
  * Untried: e, f, g as u32 locals declared at the top after the other locals (func_0024E5C0
  * matched only so, with the u32 prototype).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0024DFE0/func_0024E240.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_0024DFE0/func_0024E240.c --diff
  */
 #include "common.h"
 #include "types.h"          /* Chara, D_00484350, D_004E5BE0 */

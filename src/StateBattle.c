@@ -51,6 +51,7 @@
 #include "tu_00250FD0.h"   /* func_002526A0 / 0x252940 / 0x252D40 (batch 167) */
 #include "tu_00342260.h"   /* func_00343410 / 0x3434B0 / 0x343530 / 0x3435A0 (batch 173) */
 #include "sugoroku.h"      /* func_0028A490 (batch 227) */
+#include "tu_0024A2C0.h"   /* func_0024A580 (batch 243) */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -118,7 +119,6 @@ void func_00204730(void);
 void func_00255030(void);
 /* func_001A4460: types.h (batch 77; int) */
 void func_002AF830(void);
-Chara *func_0024A580(Chara *c);
 int func_0016BBD0(Chara *c);
 int func_001C5EE0(int k);
 void func_001C32E0(void);

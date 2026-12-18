@@ -93,7 +93,7 @@ void func_0024D360(Chara *c, T24DItem *t) {
 }
 
 //@ func_0024D480 0x24D480
-void func_0024D480(Chara *c, int k) {
+static void func_0024D480(Chara *c, int k) {
     int id;
     QVec p;
     QVec q;
@@ -124,7 +124,7 @@ void func_0024D480(Chara *c, int k) {
 }
 
 //@ func_0024D7D0 0x24D7D0
-void func_0024D7D0(Chara *c, int k) {
+static void func_0024D7D0(Chara *c, int k) {
     int id;
     QVec q;
     QVec d;

@@ -3264,9 +3264,11 @@ void func_001CEE10(FxN2 *n, int id, void *a, int b, int c) {
 }
 
 //@ func_001CEF70 0x1cef70
-void func_001CEF70(int id, Chara *o, int b, int c) {
+/* returns the new effect when there is a character (tu_0024A2C0's func_0024A440 uses it);
+   with o == NULL nothing is returned - v0 is left as it was, as in the original (batch 243) */
+int func_001CEF70(int id, Chara *o, int b, int c) {
     if (o != NULL) {
-        func_001CD5A0(id, o, 0, b, c, 1);
+        return func_001CD5A0(id, o, 0, b, c, 1);
     }
 }
 
