@@ -1,5 +1,5 @@
 /* func_0031F300 - NON-MATCHING (batch 246): best 77.7% (40 bad of 172) against
- * staging/tu_0031EF00.c as it is now; diff class: register allocation of the character
+ * src/tu_0031EF00.c as it is now (promoted in batch 245); diff class: register allocation of the character
  * pointer. The original loads c = e->f14 once into a1 (the second argument of the final
  * func_0031EF00 call) and copies it to a0 at the top (the first argument of func_001659F0);
  * the stage-word temporaries take a2 / a3. With a `Chara *c` local (version local_c, 49.7%)
@@ -16,7 +16,7 @@
  * a ternary (both reads) or a switch; the unit's point picked by an inline.
  * Untried: c as a `Chara *const`; the stage test in an inline that takes c (so it lives in an
  * argument register); func_0031F300 with a second (unused) parameter.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0031EF00.c --variants staging/nonmatching/tu_0031EF00/func_0031F300.c --diff
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0031EF00.c --variants nonmatching/tu_0031EF00/func_0031F300.c --diff
  */
 extern f32 D_003772D0[];
 static inline int tef_dd2(void)

@@ -6775,6 +6775,50 @@ harness; promoted in batch 243, docs/notes/batch242.md)**
   out of the outer list loop and spills it; `opt_loop_invariants off` removes the hoist but
   not the register differences. See the parked file's header for what was tried.
 
+**The battle event glue and special objects before saveload.c, 0x31D9C0-0x31FC30 (batch 246,
+harness; promoted in batch 245, docs/notes/batch246.md)**
+- *ev_config.c's state as one struct, not its splat labels*: after `D_0058D360.f323[D_0058D360.f325]
+  = v;` the original reads f325 again (the store may alias it); with separate `extern u8
+  D_0058D683[], D_0058D685[];` MWCC keeps f325 in a register. A local view of EvConfig (`TddEv`)
+  fixed func_0031DFC0 / 0x31E600 / 0x31E7F0 / 0x31E9A0; the harness accepts `%lo(D_0058D360 +
+  0x325)` against the original's label D_0058D685.
+- *Two forms of one inline in a file*: the side setter with `if (pos != NULL)` for a Chara position
+  (the original tests it) and without for a position on the stack (no test: MWCC does not fold a
+  local's address to non-null).
+- *An entry address kept as a `lui / addiu` base with small offsets* (`addiu v0, 0x5940; lw
+  0x68(v0); lw 0x14(v0)`): `T *const e = &D_004F5940[k];` inside an inline taking the index k (a
+  non-const pointer folds entry 0 into `%lo(sym + 0x68)`). `int *const ev = D_004CA838;` gave the
+  original's s0 base in func_0031DFC0; in func_0031E100 it had to be declared **in a block** that
+  starts where the original's `lui s0` sits (after the a / b loads), else it came first and took s2.
+- *The game-mode word read twice in one function*: stg_cur() reads `D_004E2DC0[0]`, the cases of
+  func_0031E250 read it again as `D_004DEAB0.f4310` (a second symbol, so it is loaded again); with
+  `D_004E2DC0[0]` in the cases MWCC reused stg_cur's load (84.2% -> MATCH).
+- **Switch layout**: MWCC's compare chain tests the cases in **reverse source order** and lays the
+  bodies out in source order. Read the chain backwards for the source order of the case labels
+  (func_0031E250: 25.6% -> 84.2%; the same rule gave func_0031E600, func_0031F930 and
+  func_0031FB00 at once).
+- *A table lookup whose pointer load comes before an unrelated byte store*: an inline `tdd_kind(u32
+  p) { u8 *t = D_004CA8AC[0]; u32 n = p; if (p >= 0x1D) n = 0x1C; return t[n + 0x42]; }`
+  (func_0031E600); the same lines in the function stayed at 94.3% (the two loads' registers swapped).
+- *Two halfwords copied through locals* (`x = r->f00; y = r->f02; D.f31C = x; D.f31E = y;`) give the
+  original's two loads before the two stores (func_0031E7F0); member-to-member copies load the
+  second after the first store; a 4-byte struct copy is worse.
+- *A u16 array in a sub-struct reached through a pointer member*: `TddFI *f = (TddFI *)r->f0; return
+  f->ids[k];` is the original's `sll k, 1; addu k2, f; lhu 0x20` (without the local the addu
+  operands swap). In a loop a view struct (not a cast of a pad member) gave the `lhu 0x20(a1)` with
+  the pointer stepping by 2 (func_0031DDD0).
+- *Early returns*: `if (a) { if (b) return 0x21; return 0x22; } return 0x21;` is the original's `b
+  join; li` (func_0031F5B0); one result variable merged the arms.
+- *A Chara flag bit types.h does not name* (byte 0x198 bit 5): a bitfield view through `(u8 *)c +
+  0x198` matched (func_0031F640, func_0031F930).
+- *Angle wraps*: `if (d > pi) d -= 2pi; else if (d < -pi) d += 2pi;` is `c.le.s d, pi; bc1t`; the
+  second wrap of func_0031EF00 is vu0.h's wrap_h; `abs.s` through a volatile asm inline keeps the
+  following `lui` after it.
+- *Header widths from the callers* (batch 245): a definition whose return comes from `lhu` can be
+  declared `int` (same code; a `u16` return makes the callers mask it), and a parameter it only
+  stores with `sb` can be `u8` (same code; the callers that pass an `int` local then mask it) - pick
+  the width the C callers need (tu_0031DDD0.h).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

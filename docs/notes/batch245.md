@@ -70,3 +70,19 @@ Queue item 245, in the item's order (a commit after each promotion).
   local copies of func_00217670 / func_00217980 / func_00216C50), `sc_ctrl.h` got
   `void func_00182770(int a)`. `TddEv` stays the unit's local view of ev_config.c's state (the
   decision). harness_all / check_parked unchanged again; `ninja` sha1 OK.
+
+## Promotion 3: tu_0031EF00
+
+- `config/units.csv`: `tu_0031EF00,c,0x31EF00-0x31FBB0,,,` (data columns empty: D_00398BC0 is
+  func_0031F0A0's and stays asm data). configure + `tools/promote.py tu_0031EF00` (the new short
+  NON-MATCHING comment, the diff class added by hand): 6 of 9 C, func_0031F300 parked,
+  func_0031F0A0 / func_0031F7A0 `INCLUDE_ASM`. `--data` 6/6, no `LABELS:`; sha1 OK at the first
+  build.
+- `staging/nonmatching/tu_0031EF00/func_0031F300.c` -> `nonmatching/tu_0031EF00/` (a variants
+  file; header and re-run line now against `src/tu_0031EF00.c`): check_parked 77.7% as before.
+- `tools/static_scan.py tu_0031EF00`: four candidates (func_0031EF00, func_0031F290,
+  func_0031F5B0, func_0031F640) - **not applied**: the decision says all functions global for
+  now (func_0031EF00 is called by the two asm functions func_0031F300 / func_0031F7A0 of the
+  unit, which would link to a static too - a later batch can try it when 0x31F300 is retried).
+- Guide §6: the block "The battle event glue and special objects before saveload.c" (batch
+  246's idioms, plus the header-width rule of promotion 2).

@@ -1,6 +1,9 @@
-/* tu_0031EF00: written from scratch as a staging file (batch 246). The file map's row
-   tu_0031EF00 (0x31EF00-0x31FBB0, 9 functions), one source file of its own (the evidence is
-   in docs/notes/batch246.md, "Unit boundary: tu_0031EF00").
+/* tu_0031EF00.c -- 0x31EF00-0x31FBB0 (9 functions), the file map's row tu_0031EF00, one
+   source file of its own (the evidence is in docs/notes/batch246.md, "Unit boundary:
+   tu_0031EF00"). Written from scratch as a staging file in batch 246, promoted in batch 245.
+   Status: 6/9 MATCH; func_0031F300 parked (nonmatching/tu_0031EF00/), func_0031F0A0 and
+   func_0031F7A0 (VU0 atan) still asm. All functions global for now (the main session's
+   decision; func_0031F290 / func_0031F640 have only func_0031FB00 as caller).
 
    The special battle objects: the battle entries (D_004E5BE0.e, tu_0020A1F0.c's T20AE)
    whose sc_ubase record is 0x239, 0x23A or 0x23B (gates / a battering ram - [I]; the record
@@ -133,7 +136,7 @@ void func_0031EF00(TefE *e, Chara *c, f32 a) {
     c->f50.y = d;
 }
 
-/* func_0031F0A0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0031EF00", func_0031F0A0);
 
 /* the 0x23A object's step */
 //@ func_0031F290 0x31F290
@@ -153,7 +156,8 @@ void func_0031F290(TefE *e) {
     func_0020DA00(e);
 }
 
-/* func_0031F300: asm -- PARKED (staging/nonmatching/tu_0031EF00/func_0031F300.c, best 77.7%) */
+/* func_0031F300: NON-MATCHING (77.7%, registers: the character pointer in a1 with a copy in a0), best attempt in nonmatching/tu_0031EF00/func_0031F300.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0031EF00", func_0031F300);
 
 /* the object-action id of entry e */
 //@ func_0031F5B0 0x31F5B0
@@ -199,7 +203,7 @@ void func_0031F640(TefE *e) {
     }
 }
 
-/* func_0031F7A0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0031EF00", func_0031F7A0);
 
 /* place object e at p facing a */
 //@ func_0031F930 0x31F930
