@@ -6826,6 +6826,44 @@ harness; promoted in batch 245, docs/notes/batch246.md)**
   first value - `f32 x = T(rand() % 10).x; xz.z = T(rand() % 10).z; xz.x = x;` (storing x first
   makes MWCC reload the seed: the store may alias the SPR word).
 
+**The weapon trails, the walker's last step and the Field cell grid, 0x190780-0x191540 /
+0x210220 / 0x210B60-0x211A80 (batch 248, staging; promoted in batch 247, docs/notes/batch248.md
+and docs/notes/batch247.md)**
+
+- *Entry pointers as locals set late, at the original's first use* (func_00210220): `t, d, n`
+  declared in that order (for s3 / s0 / s1) and assigned where the original computes them (`n =
+  &e->f38;` before the call, `d = &e->f18;` after it, `t = &e->f30;` before the test); the walk
+  point stored as `e->f30 = p`, not `*t = p` (99.6% -> MATCH).
+- *A QVec copy with the source address first*: `{ QVec *s = &e->f20; vu0CopyVector(&g, s); }`
+  ("a pointer local gave src first", used on purpose).
+- *Packet word pairs through an inline* `t211_w2b(p, a, b) { p[0] = a; p[1] = b; return p + 2; }`
+  keeps the original's `addiu 8` chain and constants first (func_00210D60: 41.7% -> MATCH); the
+  `p += 2; p[-2] = a` form (batch 100's t100_ad) was worse here (65.3%).
+- *A bitfield set through an inline called with 0* leaves `andi v1, zero, 1; sll` (the original's
+  unfolded constant; func_002111B0 80.0% -> MATCH); called with 1 it folds to `daddiu a0, zero,
+  0x20` (func_00211110).
+- *Catmull-Rom weights*: each component as a cubic-first polynomial `c3 * t3 + c2 * t2 + c1 * t +
+  c0` gives the original's `mula / madda / madd` order and constant registers.
+- *A same-file callee made global* fixed its wrapper's temp register (func_001912E0 /
+  func_001914E0); the caller-keeps-registers rule for statics still held for the others.
+- *A 0 / 1 flag built with branches from two `&&` tests* (func_002118E0, batch 247): `T211Bool
+  skip; if (A && B) skip = T211_TRUE; else if (C && D) skip = T211_TRUE; else skip = T211_FALSE;
+  if (!skip) call;` (batch 240's enum flag; an `int` flag and the `||` form 87.6% / 47.2%), and the
+  loop's counter declared before the record pointer with the pointer first in the for-init
+  (`u32 i; T211Trail *t; for (t = D_x, i = 0; ...)`) for the original's register pair.
+- *A 0x670 VU0 function in four runs* (func_00211270, batch 247: 63.9% -> 85.9% -> 97.1% ->
+  MATCH). (1) Every `lq / sq $a2` is `vu0CopyVector` - the C struct copies were the bulk of the
+  first 64 bad lines. (2) Loops that the original keeps rolled with the index recomputed
+  (`sll; addu; sll 4; addu base; addiu 0x40` each pass) take a **u32 counter with an `(int)`
+  test** (`for (i = 2; (int)i < 10; i++)`, rule (C) of "Loop pragmas as plain C"); the loops the
+  original unrolls (the 10 bit sets) or walks with a pointer step (`addiu 0x40` per pass) take a
+  plain `int` counter. (3) `j = (int)i % 2;` as its own statement before the copy call (the
+  `andi / beqz / addiu -2` parity before the address arithmetic; inline in the argument it came
+  after). (4) The two early-out tests `beqz t, end; beqz m, end` with `f20` restored after `lq
+  s1` in the epilogue are ONE if-block around the body (`if (t != NULL && m != NULL) { ... }`,
+  or two nested ifs - same code); two `if (...) return;` give the same branches but restore
+  `f20` before `lq s1` (2 bad lines).
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

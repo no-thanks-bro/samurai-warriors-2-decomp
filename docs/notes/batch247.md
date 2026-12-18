@@ -7,6 +7,19 @@ Queue item 247, in the item's order (a commit after each promotion).
 - **tu_002105B0** (0x2105B0-0x210B60; the file map's row tu_00210220 split at 0x2105B0 and
   joined with tu_002106E0): 15/15 C, sha1 OK at the first build. `include/tu_002105B0.h` new
   (the definitions' types; tu_00204B00.c keeps its local view).
+- **func_00210220 joins tu_0020A1F0.c** as its last function (T20AE gets f8C / f90 and the
+  walker view at 0x38; 62/62).
+- **tu_00210B60** (0x210B60-0x211A80): 7/11 at promotion, then **func_002118E0 MATCH** and
+  **func_00211270 MATCH** (0x670, VU0, 4 template runs: 63.9 -> 85.9 -> 97.1 -> 100%) - 9/11;
+  rodata range 0x37BD10-0x37BD30 (its jump table from C; the file map's rodata row of
+  tu_00211A80 split). Parked: func_00210B60 (21.5%), func_00210E40 (10.2%).
+- **tu_00190780** (0x190780-0x191540, the four rows as one): 21/23, parked func_001909B0 /
+  func_00190B60.
+- Batch 248's "New idioms" + this batch's two into guide §6 (the block "The weapon trails, the
+  walker's last step and the Field cell grid").
+
+Functions added to the build as C: 15 + 1 + 9 + 21 = 46 (the staging promotions plus the two
+new matches); every parked file of the four units OK in `tools/check_parked.sh`.
 
 ## Promotion 1: tu_002105B0
 
@@ -101,3 +114,54 @@ Queue item 247, in the item's order (a commit after each promotion).
 - No header: the other units' copies of these prototypes (tu_0018C480, tu_00300360, sc_ctrl,
   tu_001F2180, tu_001DEA00, ...) stay as they are - a `Field.h` / own-header pass belongs to the
   backlog's Field.c merge. harness_all 167 units bad 0.
+
+## Item 6: func_00211270 (tu_00210B60) MATCH
+
+The trail update (0x670, VU0; `(T211Trail *t, void *m, u32 k)`), written from the asm as a
+template (`tools/gen_variants.py`) against a scratch copy of the unit. Twin search first: no
+function in `src/` does the same (tu_002ECBE0's trail pool is another structure).
+
+| run | form | score |
+| --- | --- | --- |
+| 1 | C struct copies of the points, int counters, `||` early return | 63.9% (comp 466 / orig 412) |
+| 2 | u32 counters with `(int)` tests / indices (loop rule (C)), two early returns, h / o before `f0 <<= 10` | 85.9% |
+| 3 | every point copy `vu0CopyVector` (the `lq / sq $a2` pairs), int counters for the unrolled bit loop and the first fill | 97.1% (412 / 412) |
+| 4 | `j = (int)i % 2;` as a statement before the copy; the body one if-block (`t != NULL && m != NULL`) | MATCH |
+
+- Shape (in the source comment): the kind's texture block / first colour (switch, jump table
+  0x37BD10; case code order 0, 1, 2, 4, 3, 5, 6), the halves swapped (`fB`), age bits `f0 <<=
+  10`; a new trail fills 62 points with the two blade ends, a running one shifts the old half by
+  10, fills 2..9 and blends 12..19 with the Catmull-Rom weights (inline `t211_blend`: four
+  `lqc2` points, `vmulax / vmadday / vmaddaz / vmaddw .xyz`); then the age-bit count, the colour
+  (func_00118E30) and the s coordinates (`f9 >> 1` as an unsigned shift).
+- T211Trail's `pad18[4]` is now `void *f18` (the first colour); the 14 `.data` blocks
+  D_003691B0..D_003693D0 are externs of the unit.
+- Build: `rodata_range.py tu_00210B60` = 0x37BD10-0x37BD30 (the jump table, `ok`); units.csv
+  has it; the file map's `.rodata` row 0x37BCF0-0x37BD30 (tu_00211A80) is split at 0x37BD10
+  (0x37BCF0-0x37BD10 stays tu_00211A80's: D_0037BCF0 / D_0037BCF1 of func_00211A80). sha1 OK at
+  the first build; `--data` 9/9 plus the table; parked files unchanged; harness_all 167 bad 0.
+  `static_scan` proposes func_00210CD0 - it stays global (decision 3: while func_00210E40 is asm).
+
+## What remains
+
+- tu_00210B60: func_00210B60 (21.5%) / func_00210E40 (10.2%; 34.7% with func_00210CD0 static)
+  parked - batch 248's, not retried here.
+- tu_00190780: func_001909B0 (90.5%) / func_00190B60 (82.9%), one missing `andi` each.
+- Items 241 / 243 / 245 leftovers (PartsSugo6 0x29B250, tu_0031EF00 func_0031F7A0): not
+  reached in this batch.
+
+## For the next review
+
+- **tu_00211A80 is most likely the same source file as tu_00210B60**: its `.rodata` (D_0037BCF0
+  / D_0037BCF1, 0x37BCF0) lies BEFORE func_00211270's jump table (0x37BD10), while its `.text`
+  (0x211A80) comes after; two files linked in text order would put the table first. In one file
+  this is the order MWCC gives when D_0037BCF0 is a file-scope `static const` (data objects
+  before the functions' literals / tables). A join (unit 0x210B60-0x211C00, rodata
+  0x37BCF0-0x37BD30, func_00211A80 C or asm) would settle it; decision 3 kept the row apart, so
+  only the rodata row was split here.
+- D_0039C568 now has three local `extern int` copies (tu_00210B60.c and two others) - a
+  candidate for a header (effect.h / types.h).
+- tu_00204B00.c keeps its `int func_002105B0` / T204Mdl view (the header's `u8` return gave
+  func_00207F70 98.4%); tu_00332E20.c keeps `T33Vec *func_002106B0`.
+- tu_00190780's prototypes stay local in their users (tu_0018C480, tu_00300360, sc_ctrl, ...):
+  a header belongs to the backlog's Field.c merge.

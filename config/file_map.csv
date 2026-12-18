@@ -506,7 +506,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0037BBE0,0x0037BC00,.rodata,mwcc,tu_00208D40,low,1 unit-private items in monotone chain
 0x0037BC00,0x0037BC30,.rodata,mwcc,tu_00208EC0,low,2 unit-private items in monotone chain
 0x0037BC30,0x0037BCF0,.rodata,mwcc,tu_0020A1F0,medium,4 unit-private items in monotone chain
-0x0037BCF0,0x0037BD30,.rodata,mwcc,tu_00211A80,low,2 unit-private items in monotone chain
+0x0037BCF0,0x0037BD10,.rodata,mwcc,tu_00211A80,low,"1 unit-private item (D_0037BCF0 / D_0037BCF1, func_00211A80); batch 247: the row split at 0x37BD10"
+0x0037BD10,0x0037BD30,.rodata,mwcc,tu_00210B60,medium,"batch 247: jtbl_0037BD10 of func_00211270 (C since batch 247) - the table lies AFTER func_00211A80's data: one file with tu_00211A80?"
 0x0037BD30,0x0037BD6C,.rodata,mwcc,ev_config.c,low,1 unit-private items in monotone chain
 0x0037BD6C,0x0037BD90,.rodata,mwcc,MiniMap.c,low,4 unit-private items in monotone chain
 0x0037BD90,0x0037BE18,.rodata,mwcc,StgAmbient.c,low,2 unit-private items in monotone chain
