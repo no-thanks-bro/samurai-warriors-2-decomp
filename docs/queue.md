@@ -27,7 +27,7 @@ boundary`: write the decision under the promotion item (`--only docs/queue.md` c
 before launching it. If the user names a number of rounds or batches for the sitting,
 write it here at the start (8 batches = 251, 253, 255, 257 and 258, 260, 262, 264; the
 queue holds exactly these).
-Next free batch numbers: **259** (real-build lane, odd numbers), **266** (harness lane).
+Next free batch numbers: **259** (real-build lane, odd numbers), **272** (harness lane).
 
 ---
 
@@ -341,6 +341,102 @@ Six asm rows, 22 functions, 2 of 0x400 and more, none in `config/units.csv`.
   (`INCLUDE_ASM` in the staging file's place), not attempted.
 
 The twenty under 0x400 first; 0x33A640 and 0x339CF0 as templates with budget to spare.
+
+### [ ] 266 | harness-only | eleven small rows: 0x15FB70–0x16E9E0 and 0x18BC80–0x18C480 (staging)
+
+Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
+
+Eleven asm rows, 36 functions, none of 0x400 and more, none in `config/units.csv`. Most
+are a few functions between two C units: for each row say whether it is the tail of the
+unit before it, the head of the unit after it, or a file of its own (calls, shared private
+data, `.rodata` / `.sbss` order) — the staging file is named after the row either way, a
+neighbour's `src/` file is not edited (take its types from it).
+
+- Between `src/tu_00151020.c` and the staged tu_0015FFD0 (`staging/tu_0015FFD0.c`, the
+  title-screen state; `docs/notes/batch262.md` says tu_0015FE20 is another small state) —
+  tu_0015FB70: 15FB70/20 15FB90/1A0 15FD30/20 15FD50/D0; tu_0015FE20: 15FE20/10 15FE30/10
+  15FE40/F0 15FF30/80 15FFB0/20
+- Between `src/tu_00161620.c` and `src/tu_001652F0.c` — tu_00164810: 164810/40 164850/2D0
+  164B20/30 164B50/C0; tu_00164C10: 164C10/60 164C70/60 164CD0/260 164F30/3C0
+- Between `src/tu_0016B970.c` and `src/Weapon.c` — tu_0016BB80: 16BB80/50 16BBD0/10
+  16BBE0/110 16BCF0/40 16BD30/70
+- Between `src/Weapon.c` and `src/tu_0016E9E0.c` — tu_0016E910: 16E910/D0
+- Between `src/sc_ctrl.c` and `src/tu_0018C480.c` (types from `include/sc_ctrl.h`) —
+  tu_0018BC80: 18BC80/120; tu_0018BDA0: 18BDA0/40 18BDE0/3C0; tu_0018C1A0: 18C1A0/40
+  18C1E0/40 18C220/10; tu_0018C230: 18C230/50 18C280/40; tu_0018C2C0: 18C2C0/50 18C310/70
+  18C380/70 18C3F0/10 18C400/80
+
+### [ ] 268 | harness-only | thirteen small rows: 0x1961E0–0x196E60, 0x1A0380–0x1A9210, 0x1C5DE0, 0x1D5280, 0x1DD9B0, 0x1DE8B0 (staging)
+
+Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
+
+Thirteen asm rows, 41 functions, 5 of 0x400 and more, none in `config/units.csv`. For each
+row say whether it is the tail of the unit before it, the head of the unit after it, or a
+file of its own — the staging file is named after the row either way, a neighbour's `src/`
+file is not edited (take its types from it).
+
+- Between `src/Stage.c` and `src/tu_00196E60.c` — tu_001961E0: 1961E0/70 196250/140
+  196390/C0 196450/640 196A90/10 196AA0/180; tu_00196C20: 196C20/120; tu_00196D40:
+  196D40/70 196DB0/B0
+- Before `src/tu_001A1EB0.c` (the rows tu_0019E2E0, tu_0019F230 and tu_001A0B20 around
+  them have only large functions and are **not** part of this item) — tu_001A0380:
+  1A0380/200 1A0580/5A0; tu_001A1CA0: 1A1CA0/160 1A1E00/B0
+- Between `src/tu_001A1EB0.c` and `src/tu_001A9210.c` — tu_001A7980: 1A7980/50 1A79D0/D0
+  1A7AA0/B0; tu_001A7B50: 1A7B50/210 1A7D60/140; tu_001A7EA0: 1A7EA0/9C0 1A8860/1A0;
+  tu_001A8A00: 1A8A00/710 1A9110/100
+- Between `src/ModelManager.c` and `src/StateDemo.c` — tu_001C5DE0: 1C5DE0/20 1C5E00/20
+  1C5E20/20 1C5E40/20 1C5E60/20 1C5E80/20 1C5EA0/20 1C5EC0/20 1C5EE0/20
+- Between the staged tu_001D34B0 (`staging/tu_001D34B0.c`, not to be edited;
+  `docs/notes/batch264.md`, "Unit boundary: tu_001D34B0") and `src/tu_001D5740.c` —
+  tu_001D5280: 1D5280/90 1D5310/430
+- Between `src/tu_001DB650.c` and `src/tu_001DDC50.c` (the group pool's load / save / end
+  / start quartet, the same shape as the staged `staging/tu_00180FF0.c`) — tu_001DD9B0:
+  1DD9B0/120 1DDAD0/140 1DDC10/10 1DDC20/30
+- Between `src/tu_001DDC50.c` and `src/tu_001DEA00.c` — tu_001DE8B0: 1DE8B0/40 1DE8F0/A0
+  1DE990/40 1DE9D0/30
+
+The thirty-six under 0x400 first; the five large ones (0x1D5310, 0x1A0580, 0x196450,
+0x1A8A00, 0x1A7EA0) as templates (`tools/gen_variants.py`; a twin search in `src/` first)
+with budget to spare, smallest first.
+
+### [ ] 270 | harness-only | fifteen small rows from 0x1029F0 to 0x353EC0 (staging)
+
+Needs nothing; a second harness agent may write other staging files at the same time.
+The standing lines at the top of this lane (borders, checks, notes, commit) are part of
+this item.
+
+Fifteen asm rows, 44 functions, 1 of 0x400 and more, none in `config/units.csv`. For each
+row say whether it is the tail of the unit before it, the head of the unit after it, or a
+file of its own — the staging file is named after the row either way, a neighbour's `src/`
+file is not edited (take its types from it).
+
+- tu_001029F0 (between `src/file.c` and `src/tu_00102A50.c`; the game's main): 1029F0/60
+- tu_00143B50 (before `src/tu_00143B80.c`): 143B50/30
+- tu_00147B20 (between `src/font.c` and `src/tu_00147B30.c`): 147B20/10
+- Between `src/tu_002179F0.c` and `src/MiniMap.c` — tu_00217CC0: 217CC0/40 217D00/250;
+  tu_00217F50: 217F50/270 2181C0/390
+- tu_00223410 (between `src/im_main.c` and `src/im_manager.c`): 223410/20 223430/40
+- tu_0022AB40 (between `src/im_manager.c` and `src/StatePostBattle.c`): 22AB40/B0 22ABF0/90
+  22AC80/250 22AED0/20 22AEF0/30 22AF20/10
+- Between `src/tu_0023C8C0.c` and `src/tu_00240CE0.c` — tu_00240BA0: 240BA0/B0 240C50/10
+  240C60/10 240C70/10 240C80/10; tu_00240C90: 240C90/10 240CA0/10 240CB0/10 240CC0/10
+  240CD0/10
+- tu_00245B50 (between `src/SeManager.c` and `src/tu_00245B90.c`): 245B50/10 245B60/30
+- tu_00248460 (between `src/tu_00245B90.c` and `src/sc_sysmsg.c`): 248460/40 2484A0/F0
+  248590/70 248600/70 248670/50
+- tu_0028CC60 (before `src/PartsSugo6.c`; the row tu_0028AFD0 before it has two large
+  functions and is **not** part of this item): 28CC60/40 28CCA0/B0
+- tu_002AF810 (between `src/SceneCharaSel.c` and `src/SceneStageSel.c`): 2AF810/20
+  2AF830/30 2AF860/40 2AF8A0/40 2AF8E0/40 2AF920/30 2AF950/A70
+- tu_00323850 (between `src/saveload.c` and `src/SceneMugenSel.c`): 323850/70 3238C0/70
+- tu_00353EC0 (between `src/tu_00352ED0.c` and `src/SceneLoading.c`): 353EC0/340
+
+The forty-three under 0x400 first; 0x2AF950 as a template (`tools/gen_variants.py`; a
+twin search in `src/` first) with budget to spare.
 
 ---
 
