@@ -27,29 +27,12 @@
 #include "tu_00100DE0.h"   /* func_001014A0, func_001020A0, func_001020B0, func_00102350, func_001023B0 */
 #include "tu_00100840.h"   /* sceCdlFILE */
 #include "linkdata.h"      /* func_00102D80 (alloc), func_00102E90 (free) */
+#include "tu_00104290.h"   /* the packet buffer and the ordering table */
 
 /* ---- types ---- */
 
-/* a layer head of the ordering table (ten in a row, 8 bytes each) */
-typedef struct T106Ot {
-    struct T106Ot *next;    /* 0x0 the first packet of the layer */
-    struct T106Ot *prev;    /* 0x4 */
-} T106Ot;
-
-/* a packet linked into a layer */
-typedef struct T106Pk {
-    struct T106Pk *next;    /* 0x0 */
-    u32 addr;               /* 0x4 the data (16-aligned; low bits set = no PATH3 unmask) */
-    u32 qwc;                /* 0x8 its size in qwords */
-} T106Pk;
-
-/* the packet buffer's state at 0x46FC10 (a struct: the original reloads the head pointer
-   after every store through it) */
-typedef struct {
-    u32 fill;               /* 0x46FC10 the bytes used in the current half */
-    T106Ot *ot;             /* 0x46FC14 the ten layer heads */
-    u8 pad[8];
-} T106Fill;
+/* the ordering table's records T104Ot / T104Node and the buffer state T104Fill:
+   include/tu_00104290.h */
 
 /* the module table */
 typedef struct {
@@ -94,8 +77,7 @@ typedef struct {
 
 extern T106DmaChan *D_0039C3E0;         /* .sbss the GIF channel (tu_00100DE0) */
 extern T106DmaChan *D_0039C3E4;         /* .sbss the VIF1 channel (tu_00100DE0) */
-extern u8 D_0043FC10[];                 /* .bss the packet buffer, 2 x 0x18000 */
-extern T106Fill D_0046FC10;             /* .bss the buffer's fill and the layer heads */
+/* D_0043FC10 (the packet buffer) / D_0046FC10 (its fill and the layer heads): include/tu_00104290.h */
 extern T106SifDma D_0046FC20;           /* .bss */
 
 /* ---- prototypes ---- */
@@ -125,8 +107,7 @@ int ChangeThreadPriority(int id, int prio);
 void func_001151E0(void);
 
 /* the packet rows before (0x104290-0x106300, asm) */
-u32 *func_00104320(u32 *p);             /* the end of the frame's DMA chain */
-u32 *func_00104380(u32 *p);             /* the start of the frame's DMA chain */
+/* func_00104320 / func_00104380 (the end / start of the frame's DMA chain): include/tu_00104290.h */
 void func_00104110(void);               /* libmtap / libpad start (tu_00103060) */
 void func_001041F0(void);               /* close all, libpad / libmtap end (tu_00103060) */
 void func_001038F0(void);               /* the pads' frame update (tu_00103060) */
@@ -158,30 +139,18 @@ void func_00106C40(f32 dt);
 
 /* ---- helpers ---- */
 
-/* n bytes of the packet buffer's current half (the rows before: func_00104290). The base
-   is computed before the fill is stored, and the offset is added as an integer (o first) */
-static inline u8 *t106_alloc(u32 n) {
-    u32 o = D_0046FC10.fill;
-    u32 e = o + ((((n + 15) & ~15) + 15) & ~15);
-    u8 *b;
-    if (e >= 0x18000) {
-        return D_0043FC10 + T106_SPR(int, 0x150) * 0x18000;
-    }
-    b = D_0043FC10 + T106_SPR(int, 0x150) * 0x18000;
-    D_0046FC10.fill = e;
-    return (u8 *)(o + (u32)b);
-}
+/* the packet buffer's alloc inline t104_get: include/tu_00104290.h */
 
 /* empty the buffer and link the ten layer heads (the head pointer is read again after
    every store through it: a member of the D_0046FC10 block) */
 static inline void t106_ot_init(void) {
     int i;
-    D_0046FC10.fill = 0;
-    D_0046FC10.ot = (T106Ot *)t106_alloc(0x50);
+    D_0046FC10.used = 0;
+    D_0046FC10.ot = (T104Ot *)t104_get(0x50);
     D_0046FC10.ot->prev = 0;
     for (i = 0; i < 9; i++) {
-        D_0046FC10.ot[i].next = &D_0046FC10.ot[i + 1];
-        D_0046FC10.ot[i + 1].prev = &D_0046FC10.ot[i];
+        D_0046FC10.ot[i].next = (T104Node *)&D_0046FC10.ot[i + 1];
+        D_0046FC10.ot[i + 1].prev = (T104Node *)&D_0046FC10.ot[i];
     }
     D_0046FC10.ot[i].next = 0;
 }
@@ -189,11 +158,11 @@ static inline void t106_ot_init(void) {
 //@ func_00106300 0x106300
 static void func_00106300(void) {
     u32 *pk = func_00104380(T106_SPR(u32 *, 0x158));
-    T106Pk *n = (T106Pk *)D_0046FC10.ot->next;
+    T104Node *n = (T104Node *)D_0046FC10.ot->next;
     int head;
     u32 a;
     while (n) {
-        head = (T106Ot *)n >= D_0046FC10.ot && (T106Ot *)n <= &D_0046FC10.ot[9];
+        head = (T104Ot *)n >= D_0046FC10.ot && (T104Ot *)n <= &D_0046FC10.ot[9];
         if (!head) {
             a = n->addr;
             if ((a & 0xF) == 0) {

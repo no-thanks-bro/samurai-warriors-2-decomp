@@ -223,8 +223,8 @@ static inline u32 ps_rand_raw(void) {
 }
 
 /* texture helpers (tu_00104560 / tu_00104F90, asm) */
-int func_00104B70(void *tim, int vram);
-int func_00104D50(void *tim, int cbp);
+u64 func_00104B70(void *tim, int vram);
+u64 func_00104D50(void *tim, int cbp);
 /* func_00104FF0 / func_00107000 / func_00105730 / func_0030F810: types.h (batch 63) */
 /* font.c (asm): func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
    D_0047C0B4, D_0047C0C0 / C4: font.h (batch 63) */
@@ -350,7 +350,7 @@ static u64 func_0028D0F0(int i) {
 static u64 func_0028D130(int i, int j) {
     CpBuf *p = PS_PACK;
     CpEnt *e = p->e;
-    int a = func_00104B70((u8 *)p + p->size * e[i].idx, 0x1320);
+    u64 a = func_00104B70((u8 *)p + p->size * e[i].idx, 0x1320);
     return func_00107000(a, func_00104D50((u8 *)p + p->size * e[j].idx, 0x3FFC));
 }
 

@@ -252,8 +252,8 @@ static void func_002A9410(int i, s16 *r, int k, int a1, int a0, int mode, f32 s)
     CpEnt *e = b->e;
     void *img = (u8 *)b + b->size * e[i].idx;
     TexInfo *t = func_001072C0(img);
-    int h0 = func_00104B00(img, 0x1D00, 1);
-    int h1;
+    u64 h0 = func_00104B00(img, 0x1D00, 1);
+    u64 h1;
     u64 tex;
     int u;
     u64 *p;

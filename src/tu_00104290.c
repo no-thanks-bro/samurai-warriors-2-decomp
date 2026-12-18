@@ -25,23 +25,13 @@
 
 #include "common.h"
 #include "macros.h"     /* SPR, SCE_GS_SET_XYZ / RGBAQ */
+#include "tu_00104290.h" /* the packet records, D_0043FC10 / D_0046FC10 */
+#include "types.h"      /* TexInfo, func_001072C0, func_00107000, and this file's functions other units call */
 
 /* ---- types ---- */
 
-/* a TIM2 picture header (func_001072C0) */
-typedef struct {
-    u32 total;              /* 0x00 */
-    u32 clutsize;           /* 0x04 */
-    u32 isize;              /* 0x08 the image's size in bytes (the CLUT follows the image) */
-    u16 hdr;                /* 0x0C the header's size (the image follows it) */
-    u16 ncol;               /* 0x0E the CLUT's colours */
-    u8 fmt;                 /* 0x10 */
-    u8 mip;                 /* 0x11 */
-    u8 ctype;               /* 0x12 */
-    u8 type;                /* 0x13 the image type: 4 = 4 bit, 5 = 8 bit indexed */
-    u16 w;                  /* 0x14 */
-    u16 h;                  /* 0x16 */
-} T104Tim;
+/* a TIM2 picture header (func_001072C0): types.h's TexInfo (batch 249) */
+typedef TexInfo T104Tim;
 
 /* an upload packet (0x88 of the 0x90 bytes func_001045A0 takes) */
 typedef struct {
@@ -57,25 +47,7 @@ typedef struct {
     u32 qwc;                /* 0x84 its size in qwords */
 } T104Up;
 
-/* a packet linked into a layer of the ordering table */
-typedef struct T104Node {
-    struct T104Node *next;  /* 0x0 */
-    u32 addr;               /* 0x4 the data (bit 0 set: no FLUSHA before it) */
-    u32 qwc;                /* 0x8 its size in qwords */
-} T104Node;
-
-/* a layer head of the ordering table (ten in a row, 8 bytes each) */
-typedef struct T104Ot {
-    T104Node *next;         /* 0x0 */
-    T104Node *prev;         /* 0x4 the last packet (or the previous head) */
-} T104Ot;
-
-/* the packet buffer's state at 0x46FC10 */
-typedef struct {
-    u32 used;               /* 0x46FC10 the bytes used in the current half */
-    T104Ot *ot;             /* 0x46FC14 the ten layer heads */
-    u8 pad[8];
-} T104Fill;
+/* T104Node / T104Ot / T104Fill: include/tu_00104290.h */
 
 /* the EOP bit of a GIF tag (byte 1, bit 7) */
 typedef struct {
@@ -86,13 +58,12 @@ typedef struct {
 
 /* ---- data (all extern) ---- */
 
-extern u8 D_0043FC10[2][0x18000];   /* .bss the packet buffer */
-extern T104Fill D_0046FC10;         /* .bss used / the ordering table */
+/* D_0043FC10 (the packet buffer) / D_0046FC10 (used / the ordering table): include/tu_00104290.h */
 
 /* ---- prototypes ---- */
 
-void *func_001072C0(void *tim);                                 /* tu_00106E30: the TIM2 picture header */
-int func_00107240(T104Tim *t);                                  /* tu_00106E30: its GS psm */
+/* func_001072C0 (tu_00106C80): types.h */
+int func_00107240(T104Tim *t);                                  /* tu_00106C80: its GS psm */
 int func_00106D50(int psm, int w);                              /* tu_00106C10_gs: buffer width */
 u64 func_00107080(int dbp, int psm, int a, int b, int w, int h); /* tu_00106E30: the TEX0 word */
 u64 func_00107000(u64 a, u64 b);                                /* tu_00106E30: a's TBP / TBW / PSM / TW / TH, b's CLUT part */
@@ -107,21 +78,7 @@ void func_00105490(u64 *p);
 #define T104_SP SPR(u32 *, 0x158)
 #define T104_PKT32(v) (*T104_SP++ = (v))
 
-/* size bytes (rounded up to 16) from the packet buffer; the start of the half when it is full */
-static inline void *t104_get(u32 size) {
-    u32 used;
-    u32 end;
-    u8 *p;
-    size = (size + 15) & ~15;       /* a statement: func_00104290 aligns twice in place */
-    used = D_0046FC10.used;
-    end = used + size;
-    if (end >= 0x18000) {
-        return D_0043FC10[SPR(int, 0x150)];
-    }
-    p = &D_0043FC10[SPR(int, 0x150)][used];   /* before the store: the original reads SPR 0x150 first */
-    D_0046FC10.used = end;
-    return p;
-}
+/* t104_get (size bytes of the packet buffer): include/tu_00104290.h */
 
 /* a REF of qwc qwords at addr, at the end of layer k + 1 (9 at most) */
 static inline void t104_link(void *addr, int k, u32 qwc) {

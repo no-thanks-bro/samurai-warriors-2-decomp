@@ -145,7 +145,7 @@ static void func_002E9060(void);
 void func_002E9350(void);
 #define PKT_SP SPR(u32 *, 0x158)       /* scratchpad GS packet pointer (as Bullet.c) */
 #define PKT32(v) (*PKT_SP++ = (v))
-void func_00104DB0(void *p, int c, int n);
+u64 func_00104DB0(void *p, int c, int n);
 static void func_002E7D30(SgObjB *p, f32 t);
 static void func_002E9080(int k, u8 c);
 void func_002EC550(SgObjB *p);

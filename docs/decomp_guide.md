@@ -338,6 +338,7 @@ Shared declarations go to `include/`:
 | `include/tu_00103060.h` | (batch 243, new; tu_00103060.c includes it, and **types.h includes it at the top**) the pad unit's record `T103Pad` (0x68) with its flag byte `T103Flags` and `extern T103Pad D_0043FA00[]`; types.h's `Pad68` is `typedef T103Pad Pad68;` now (the readers' byte names `f64` / `f65` are anonymous unions over the bitfields, so padn_ok / padn_trig / padn_rep are unchanged), and the functions other units call with the definitions' types: `func_00103630(int k, int i, int t, int v)`, `func_001036C0(int k, int off)`, `int func_00103810(int on)` (moved from types.h), `func_001038F0` (asm, parked), `func_00103FE0` / `func_00104050` (tu_00100240.c dropped its copies), `int func_001040E0(void)` (saveload.c dropped its copy), `func_00104110` / `func_001041F0`. Every unit and parked score unchanged. `include/linkdata.h`'s allocator lines (func_00102D00 / 2D80 / 2E90 / 2FD0) are tu_00102A50.c's definitions since the same batch |
 | `include/tu_0024A2C0.h` | (batch 243, new; tu_0024A2C0.c, StateBattle.c and tu_00258A10.c include it, includes `types.h`) the seven character helpers with the definitions' types: `func_0024A2C0(Chara *)`, `func_0024A370(Chara *, u32 f)`, `func_0024A440(Chara *)`, `int func_0024A500(Chara *)`, `Chara *func_0024A580(Chara *)` (StateBattle.c dropped its copy), `int func_0024A690(Chara *)` (tu_00258A10.c dropped its copy), `int func_0024A700(Chara *)`. Same batch: `effect.h` **`int func_001CEF70(int id, Chara *o, int b, int c)`** (was `void`; effect.c's definition returns func_001CD5A0's effect when o != NULL - same code; tu_0024A2C0.c uses it and dropped its local `void *` copy). Every unit and parked score unchanged |
 | `include/tu_0031DDD0.h` | (batch 245, new; tu_0031DDD0.c, tu_002E9440.c, SeManager.c, StateBattle.c, sc_ctrl.c, tu_00245B90.c and tu_00343F40.c include it) the battle's sound sources and event requests with the definitions' types: `u32 func_0031DDD0(u8 *c)`, **`int func_0031DE70(u8 *c, int k)`** (the definition said `u16`: its `lhu` gives the same code with `int`, and a `u16` return gives tu_002E9440's func_002EB920 two `andi`), `int func_0031DEE0(void)` (SeManager.c had `u32`), `func_0031DEF0(int k, void *out, int *id)`, `func_0031DF80`, `func_0031DFC0(int on)`, `func_0031E100`, `int func_0031E600(int which, int k)`, **`int func_0031E7F0(int which, TddRec *r, void *xz, u8 a, int b)`** (the definition said `int a`: it only stores a with `sb`, same code; tu_00245B90's func_00246080 needs the caller's `andi` - 79.6% with `int`), `func_0031E9A0(TddRec *r, void *xz, u32 sub)`, `func_0031EAC0`, `func_0031EB40`, `func_0031EB60(u32 mode, int st)`; the person record is the incomplete `typedef struct TddRec TddRec` (sc_ctrl.c casts its `UnitInfo *`, tu_00245B90.c its `T245Info *` at the call - same code). Same batch: `ev_config.h` got the 13 event-request prototypes tu_0031DDD0.c called (`int func_00216C50(u8 x)` .. `func_00217980`, ev_config.c dropped three local copies) and `sc_ctrl.h` `void func_00182770(int a)`. Every unit and parked score unchanged |
+| `include/tu_00104290.h` | (batch 249, new; tu_00104290.c and tu_00106300.c include it; self-contained: common.h, macros.h) the DMA packet library's ordering table and buffer: `T104Node` (a linked packet: next, addr, qwc), `T104Ot` (a layer head), `T104Fill` (the state at 0x46FC10: used, the head pointer, pad), `extern u8 D_0043FC10[2][0x18000]` / `extern T104Fill D_0046FC10` (.bss, still extern), `void *func_00104290(u32 size)`, `u32 *func_00104320` / `func_00104380(u32 *p)` (the frame chain's end / start, tu_00106300's func_00106300 calls them) and the alloc inline `t104_get(size)`. tu_00106300.c dropped its `T106Ot` / `T106Pk` / `T106Fill` copies and its own alloc inline (13/13 with the header's). Same batch, types.h: **`TexInfo` is the full TIM2 picture header** (0x30: total, clutsize, isize, hdr, ncol, fmt, mip, ctype, type, w, h, tex0, tex1, regs, texclut; tu_00104290.c's `T104Tim` and tu_00106C80.c's `T106Pic` are typedefs of it, both units include types.h now), **`u64 func_00104B00` / `func_00104E20`** (were `int`) and **`u64 func_00107000(u64 a, u64 b)`** (was `int, int`); PartsSugo6.c's func_00104B70 / 0x104D50 and ModelSugo6.c's func_00104DB0 return `u64` too; tu_00106C80.c's func_001072C0 / 0x107790 / 0x1077D0 / 0x1077F0 / 0x107830 take `void *tim` (types.h's type; same code). Every unit and parked score unchanged |
 | `include/tu_002105B0.h` | (batch 247, new; tu_002105B0.c, StgTexture.c, tu_00300360.c, tu_002081B0.c, tu_0024EDC0.c, tu_00196E60.c include it, and `tu_00212E40.h` includes it for tu_00211C00.c / tu_00212E40.c) the stage model set's functions with the definitions' types: `u8 func_002105B0(u16 id, int k)`, `T210Mdl *func_002105D0` / `05F0` / `0610(u16 id)`, `T210Mdl *func_00210630(int k)` (the model record incomplete, `struct T210Mdl {..}` in the unit), **`void *func_00210650` / `u32 func_00210670` / `u8 *func_00210690(u16 id)`** (StgTexture.c, tu_00300360.c and tu_00212E40.h had `int id` - same code), `QVec *func_002106B0(u16 id)` (tu_0024EDC0.c / tu_00300360.c had `int id`), `func_002109D0`, **`func_00210A30(u8 *a, u32 *b)`** (tu_00196E60.c had `(u32, u32)`: it casts at the call). Not included by tu_00204B00.c: a `u8` return of func_002105B0 drops the `andi` of its `(u8)` casts (func_00207F70 98.4%), so it keeps its `int` / `T204Mdl *` copies; tu_00332E20.c keeps its `T33Vec *` copy of func_002106B0 (now `u16 id`). Every unit and parked score unchanged |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
@@ -6863,6 +6864,64 @@ and docs/notes/batch247.md)**
   s1` in the epilogue are ONE if-block around the body (`if (t != NULL && m != NULL) { ... }`,
   or two nested ifs - same code); two `if (...) return;` give the same branches but restore
   `f20` before `lq s1` (2 bad lines).
+
+**The DMA packet library, the engine start-up, the TIM2 textures and the message log,
+0x104290-0x107928 / 0x30B0B0-0x30BFF0 (batches 250 / 252, staging; promoted in batch 249,
+docs/notes/batch250.md, docs/notes/batch252.md, docs/notes/batch249.md)**
+
+- *An alloc inline that reads the half before the store* (`t104_get`, include/tu_00104290.h):
+  `p = &D_0043FC10[SPR(int, 0x150)][used]; D_0046FC10.used = end; return p;` - storing first
+  moves the registers; the rounding as a statement on the parameter (`size = (size + 15) &
+  ~15;`) keeps func_00104290's second `and` in place. The same inline matches tu_00106300's
+  ordering-table set-up (batch 252 had a second form, `(u8 *)(o + (u32)b)`, now dropped).
+- *Layer clamp*: `j = (k + 1 > 9) ? 9 : k + 1;` gives `slti $at, 10` + `addiu v1, 9`
+  (`k++; if (k >= 10) k = 9;` puts the slti into v1, 82.6%). Where the original computes k + 1
+  once for two links (func_00104720), write the first link out with `k1 = k + 1;` after the node
+  stores and pass k1 to an inline for the second.
+- *A DMA tag as an inline*, `t104_dma(w0, w1) { u32 *p = SP; p[0] = w0; p[1] = w1; SP = p + 2;
+  }`: the arguments are read before the stores (a macro reads them in between, 76%).
+- *Two-call wrappers: declare the result first* - `u64 r; T *p; p = f(); r = g(p, ..);` gives
+  the original's s1 / s0 (the initialised declarations swap them, 76%); `u64 prim, regs;` (not
+  `regs, prim`) in the textured headers; declaration order picks the s-registers (func_00104E20:
+  a 120-way `//%%perm` of five declarations got 93.5%, `i` first and the pointer after the ints
+  did the rest).
+- *`switch` with case 4 before case 5* (the TIM2 image type): the blocks come out 4, 5, default
+  although the tests run 5 then 4 (the compare chain tests in reverse source order).
+- *A local for an inner pointer* (`t = p->tag2; f(t); t[2] = 0;`) keeps the original's `addiu`;
+  `p += 12; f(p); p[2] = 0;` folds 0x60 into the stores.
+- *Static vs global from the callers' registers*: a caller keeps $a3 / $t1 across the call only
+  when the callee is static and above it (func_00104450 / func_001044B0 static); callers that
+  save across a same-file callee in $s0 need it global (func_00105BE0 / func_00105EE0: static
+  gives 12.8% / 73.7%). The same register test said nothing about the border 0x106300 (no value
+  is live across func_00106300's calls).
+- *64-bit constants with bit 63 set* (`0x8400000000008001`) as plain u64 literals: MWCC builds
+  them with `pcpyld` as the original does. *Inserting a field into a u64* without the `pcpyld`:
+  a u64 bitfield store (`((T106Tex0 *)&tex)->CBP = cbp;`); every `&` / `|` form added one.
+- *A .bss word re-read after pointer stores, lui-addressed*: the words as members of one struct
+  (`T104Fill D_0046FC10 {used; ot; pad[8]}`) - incomplete arrays are never reloaded (29.9%),
+  4-byte scalars become gp-relative (7.8%).
+- *A local array initializer* (`T106Mod mods[9] = {...}`) is the original's anonymous `.data`
+  template copied with `lw / lw / sw / sw`; the template is the unit's `.data` (units.csv data
+  column; a struct copy of an extern gave `lq / sq`, 78.8%). If that range ends at an address
+  that is not 16-aligned, configure.py's batch 249 fixups are what make it link (docs/build.md).
+- *Sign extensions of arguments right before a call* (`dsll32 / dsra32 16` of a1..t3) belong to
+  the callee's prototype (`short` params of sceGsSetDefLoadImage); the function's own params
+  stay `int` (60.0% -> MATCH).
+- *A flag bit saved / restored with `sltu x, zero, bit` on both sides*: `int old = F[0].b1 ? 1 :
+  0; F[0].b1 = 1; ... F[0].b1 = old ? 1 : 0;` (`!= 0` and plain assignment left one `sltu` out).
+- *A global struct kept in s0 across a call*: `T30BLog *log = (T30BLog *)D_004C9730.msg;` -
+  with `&D_004C9730` MWCC folds the loads into `%lo(D_004C9730 + 0x1104)` (80.6%).
+- *`if (n <= m)` vs `if (m >= n)`*: only `n <= m` gave the original's `slt at, m, n; bnez at`.
+  An if / else-if chain over trig / rep masks with one shared `return 0` (92.5% -> 98.4%); pad
+  words into **int** locals (u16 locals were masked again).
+- *Two saved floats*: `f32 h, w;` (w second) and w assigned first gave `lwc1 f20, f21` in the
+  original's order.
+- *Prototype widths that only the callers see* (batch 249's header step): types.h's
+  `func_00104B00` / `func_00104E20` return `u64` and `func_00107000` takes two `u64` (TEX0 words);
+  the callers that kept the results in `int` locals needed `u64` locals to stay the same
+  (SceneChapterTitle.c, SceneCharaSel.c, cmnparts.c, PartsSugo6.c). effect.c keeps its own `u64`
+  view of func_001072F0 (the definition returns `int`; with `int` its func_001D2970 falls to
+  93.9%).
 
 ## 7. VU0 functions: `include/vu0.h`
 

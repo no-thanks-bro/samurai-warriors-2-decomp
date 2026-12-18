@@ -53,8 +53,8 @@ static void func_00355CE0(void);
 //@ func_00355230 0x355230
 static void func_00355230(void *file, int a1, int x, int y, int w, int h, int u, int v, int alpha)
 {
-    int a;
-    int b;
+    u64 a;
+    u64 b;
     u64 *p;
 
     func_001072C0(file);

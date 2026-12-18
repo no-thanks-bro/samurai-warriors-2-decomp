@@ -15,27 +15,13 @@
    Data: none (D_0039C3AC is tu_00100DE0's .sbss word, extern). */
 
 #include "common.h"
+#include "types.h"    /* TexInfo; func_00106D10, func_00107000, func_00107040, func_001072C0, func_00107790 .. func_00107830 */
 
 /* ---- types ---- */
 
-/* TIM2_PICTUREHEADER (Sony's tim2.h; the picture header at file + 0x10) */
-typedef struct {
-    u32 TotalSize;          /* 0x00 */
-    u32 ClutSize;           /* 0x04 */
-    u32 ImageSize;          /* 0x08 */
-    u16 HeaderSize;         /* 0x0C */
-    u16 ClutColors;         /* 0x0E */
-    u8 PictFormat;          /* 0x10 */
-    u8 MipMapTextures;      /* 0x11 */
-    u8 ClutType;            /* 0x12 */
-    u8 ImageType;           /* 0x13 */
-    u16 ImageWidth;         /* 0x14 */
-    u16 ImageHeight;        /* 0x16 */
-    u64 GsTex0;             /* 0x18 */
-    u64 GsTex1;             /* 0x20 */
-    u32 GsRegs;             /* 0x28 */
-    u32 GsTexClut;          /* 0x2C */
-} T106Pic; /* 0x30 */
+/* the TIM2 picture header (Sony's TIM2_PICTUREHEADER at the file + 0x10): types.h's TexInfo
+   (batch 249: completed there from this file's view) */
+typedef TexInfo T106Pic;
 
 /* libgraph's sceGsTex0 (u64 bitfields) */
 typedef struct {
@@ -79,16 +65,16 @@ u64 func_00107040(u64 tex, int cbp);
 u64 func_00107080(int tbp, int psm, int cbp, int cpsm, int w, int h);
 int func_001071B0(u8 *tim);
 int func_00107240(T106Pic *ph);
-T106Pic *func_001072C0(u8 *tim);
+T106Pic *func_001072C0(void *tim);
 int func_001072D0(u8 *tim);
 int func_001072F0(u8 *tim);
 static u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext);
 static u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int tbp, int *pnext);
 static u64 func_00107650(u8 *tim, int x, int y, int w, int h, int tbp, int cbp, int *ptbp, int *pcbp);
-void func_00107790(u8 *tim, int tbp, int cbp, int *ptbp, int *pcbp);
-u64 func_001077D0(u8 *tim, int x, int y, int w, int h, int tbp, int cbp);
-u64 func_001077F0(u8 *tim, int tbp, int cbp);
-u64 func_00107830(u8 *tim, int tbp, int cbp);
+void func_00107790(void *tim, int tbp, int cbp, int *ptbp, int *pcbp);
+u64 func_001077D0(void *tim, int x, int y, int w, int h, int tbp, int cbp);
+u64 func_001077F0(void *tim, int tbp, int cbp);
+u64 func_00107830(void *tim, int tbp, int cbp);
 
 /* libgraph's SCE_GS_SET_TEX0 */
 #define T106_TEX0(tbp, tbw, psm, tw, th, tcc, tfx, cbp, cpsm, csm, csa, cld) \
@@ -237,7 +223,7 @@ int func_001071B0(u8 *tim) {
 
 //@ func_00107240 0x107240
 int func_00107240(T106Pic *ph) {
-    switch (ph->ImageType) {
+    switch (ph->type) {
     case 3:
         return 0;
     case 2:
@@ -253,18 +239,18 @@ int func_00107240(T106Pic *ph) {
 }
 
 //@ func_001072C0 0x1072C0
-T106Pic *func_001072C0(u8 *tim) {
-    return (T106Pic *)(tim + 0x10);
+T106Pic *func_001072C0(void *tim) {
+    return (T106Pic *)((u8 *)tim + 0x10);
 }
 
 //@ func_001072D0 0x1072D0
 int func_001072D0(u8 *tim) {
-    return func_001072C0(tim)->ImageWidth;
+    return func_001072C0(tim)->w;
 }
 
 //@ func_001072F0 0x1072F0
 int func_001072F0(u8 *tim) {
-    return func_001072C0(tim)->ImageHeight;
+    return func_001072C0(tim)->h;
 }
 
 //@ func_00107310 0x107310
@@ -276,7 +262,7 @@ static u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext) {
     int h;
     int c;
     u8 *p;
-    switch (ph->ImageType) {
+    switch (ph->type) {
     case 4:
         psm = 0x14;
         step = 1;
@@ -292,8 +278,8 @@ static u64 func_00107310(u8 *src, T106Pic *ph, int cbp, int *pnext) {
     default:
         return 0;
     }
-    n = ph->ClutColors / (w * h);
-    switch (ph->ClutType & 0x3F) {
+    n = ph->ncol / (w * h);
+    switch (ph->ctype & 0x3F) {
     case 1:
         cpsm = 2;
         qwc = w * h / 8;
@@ -325,7 +311,7 @@ static u64 func_001074F0(u8 *src, T106Pic *ph, int x, int y, int w, int h, int t
     int psm = func_00107240(ph);
     int size = func_00106E30(psm, &w, &h);
     int tbw = func_00106D50(psm, w);
-    func_00106C80(src, tbp, tbw, psm, x, y, ph->ImageWidth, ph->ImageHeight);
+    func_00106C80(src, tbp, tbw, psm, x, y, ph->w, ph->h);
     if (pnext) {
         *pnext = tbp + size;
     }
@@ -342,48 +328,48 @@ static u64 func_00107650(u8 *tim, int x, int y, int w, int h, int tbp, int cbp, 
     ph = (T106Pic *)(tim + 0x10);
     tex = 0;
     if (tbp < 0x4000) {
-        u8 *img = (u8 *)ph + ph->HeaderSize;
-        if (ph->MipMapTextures == 1) {
+        u8 *img = (u8 *)ph + ph->hdr;
+        if (ph->mip == 1) {
             if (w == 0 || h == 0) {
-                w = ph->ImageWidth;
-                h = ph->ImageHeight;
+                w = ph->w;
+                h = ph->h;
             }
             tex = func_001074F0(img, ph, x, y, w, h, tbp, ptbp);
         }
     }
     clut = 0;
-    if (cbp < 0x4000 && (ph->ClutType & 0x3F)) {
-        clut = func_00107310((u8 *)ph + ph->HeaderSize + ph->ImageSize, ph, cbp, pcbp);
+    if (cbp < 0x4000 && (ph->ctype & 0x3F)) {
+        clut = func_00107310((u8 *)ph + ph->hdr + ph->isize, ph, cbp, pcbp);
     }
     return func_00107000(tex, clut);
 }
 
 //@ func_00107790 0x107790
-void func_00107790(u8 *tim, int tbp, int cbp, int *ptbp, int *pcbp) {
+void func_00107790(void *tim, int tbp, int cbp, int *ptbp, int *pcbp) {
     func_00107650(tim, 0, 0, 0, 0, tbp, cbp, ptbp, pcbp);
 }
 
 //@ func_001077D0 0x1077D0
-u64 func_001077D0(u8 *tim, int x, int y, int w, int h, int tbp, int cbp) {
+u64 func_001077D0(void *tim, int x, int y, int w, int h, int tbp, int cbp) {
     return func_00107650(tim, x, y, w, h, tbp, cbp, 0, 0);
 }
 
 //@ func_001077F0 0x1077F0
-u64 func_001077F0(u8 *tim, int tbp, int cbp) {
+u64 func_001077F0(void *tim, int tbp, int cbp) {
     return func_00107650(tim, 0, 0, 0, 0, tbp, cbp, 0, 0);
 }
 
 //@ func_00107830 0x107830
-u64 func_00107830(u8 *tim, int tbp, int cbp) {
+u64 func_00107830(void *tim, int tbp, int cbp) {
     T106Pic *ph;
     int psm, cpsm, ct;
     if (!func_001071B0(tim)) {
         return 0;
     }
-    ph = (T106Pic *)(tim + 0x10);
-    if (ph->MipMapTextures == 1 && tbp < 0x4000) {
+    ph = (T106Pic *)((u8 *)tim + 0x10);
+    if (ph->mip == 1 && tbp < 0x4000) {
         psm = func_00107240(ph);
-        ct = ph->ClutType & 0x3F;
+        ct = ph->ctype & 0x3F;
         if (ct && cbp < 0x4000) {
             switch (ct) {
             case 1:
@@ -401,7 +387,7 @@ u64 func_00107830(u8 *tim, int tbp, int cbp) {
             cpsm = -1;
             cbp = cpsm;
         }
-        return func_00107080(tbp, psm, cbp, cpsm, ph->ImageWidth, ph->ImageHeight);
+        return func_00107080(tbp, psm, cbp, cpsm, ph->w, ph->h);
     }
     return 0;
 }

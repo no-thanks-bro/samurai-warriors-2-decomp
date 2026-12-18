@@ -682,11 +682,25 @@ void func_00118950(void *p, u32 n, int c);         /* tu_00118670: fill n bytes 
 void func_00118BC0(void *p, u32 size);              /* tu_00118670: clear memory */
 void func_00118920(void *p, u32 qw);                /* tu_00118670: clear (StgTexture.c, ObjAction.c) */
 void func_00118E30(void *dst, void *src, u32 size); /* tu_00118670: memcpy (sc_ubase.c, ObjAction.c) */
-/* texture header returned by func_001072C0 (tu_00106E30?): u16 width at 0x14 [I] */
+/* the TIM2 picture header (Sony's TIM2_PICTUREHEADER, at the file + 0x10) returned by
+   func_001072C0 (tu_00106C80; batch 249: the full layout, tu_00104290.c's T104Tim and
+   tu_00106C80.c's T106Pic are this type) */
 typedef struct {
-    u8 pad0[0x14];
-    u16 w;              /* 0x14 */
-    u16 h;              /* 0x16 (SceneLoading.c) */
+    u32 total;          /* 0x00 TotalSize */
+    u32 clutsize;       /* 0x04 ClutSize */
+    u32 isize;          /* 0x08 ImageSize (the CLUT follows the image) */
+    u16 hdr;            /* 0x0C HeaderSize (the image follows the header) */
+    u16 ncol;           /* 0x0E ClutColors */
+    u8 fmt;             /* 0x10 PictFormat */
+    u8 mip;             /* 0x11 MipMapTextures */
+    u8 ctype;           /* 0x12 ClutType */
+    u8 type;            /* 0x13 ImageType: 4 = 4 bit, 5 = 8 bit indexed */
+    u16 w;              /* 0x14 ImageWidth */
+    u16 h;              /* 0x16 ImageHeight (SceneLoading.c) */
+    u64 tex0;           /* 0x18 GsTex0 */
+    u64 tex1;           /* 0x20 GsTex1 */
+    u32 regs;           /* 0x28 GsRegs */
+    u32 texclut;        /* 0x2C GsTexClut */
 } TexInfo;
 TexInfo *func_001072C0(void *tim);                  /* (SceneChapterTitle.c, SceneLoading.c) */
 u64 *func_00105980(u64 tex, int a);                 /* GS packet for a texture handle (StateInitialize.c, SceneChapterTitle.c) */
@@ -910,9 +924,9 @@ void func_001057D0(void *h, int k);         /* tu_00105100, asm: strip submit (b
 void func_00105890(void *h);                /* (im_manager.c; ScenePreBattle.c passes a u64 *) */
 void func_00105AE0(u64 *p);                 /* tu_00104F90, asm: packet submit (PartsSugo6.c, SceneTitle.c, ScenePreBattle.c) */
 u64 func_00104FF0(void *tim, int vram, int cbp);    /* (PartsSugo6.c, ScenePreBattle.c) */
-int func_00104B00(void *file, int vram, int a);     /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
-int func_00104E20(void *file, int cbp, int a);      /* (SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
-u64 func_00107000(int a, int b);                    /* (SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
+u64 func_00104B00(void *file, int vram, int a);     /* tu_00104290: TEX0 of a TIM2 image (batch 249: u64, was int; SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
+u64 func_00104E20(void *file, int cbp, int a);      /* tu_00104290: TEX0 CLUT part (batch 249: u64, was int; SceneChapterTitle.c, cmnparts.c, ScenePreBattle.c) */
+u64 func_00107000(u64 a, u64 b);                    /* tu_00106C80: merge (batch 249: u64 a / b, were int; SceneChapterTitle.c, cmnparts.c, PartsSugo6.c, ScenePreBattle.c) */
 u64 func_00107040(u64 h, int id);                   /* texture of a pack by id (tu_00106E30, asm; ScenePreBattle.c, SceneCharaSel.c; batch 85) */
 extern u64 D_004E3070[];    /* cmnparts.c's work block (CpTex.h[0]): a texture handle (MiniMap.c, tu_002BBF00.c; batch 245) */
 extern u64 D_004E3078[];    /* cmnparts.c's work block (CpTex.h[1]): a texture handle (ScenePreBattle.c, SceneCharaSel.c; batch 85) */

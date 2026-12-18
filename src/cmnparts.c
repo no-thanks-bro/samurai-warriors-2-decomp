@@ -293,8 +293,8 @@ void func_001B0D90(int a, int x, int y, int z, int k, int col, int ocol, int alp
 void func_001B0E20(void *tim, void *clut, int x, int y, int z, int w, int h, int u, int v,
                    int uw, int vh, u8 *col, int b, int c) {
     TexInfo *t = func_001072C0(tim);
-    int a;
-    int k;
+    u64 a;
+    u64 k;
     u64 *p;
 
     if (D_0039C3C8 == 1) {
