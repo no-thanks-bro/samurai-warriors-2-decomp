@@ -155,22 +155,22 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x00106170,0xA0,mwcc,tu_00104290,func_00106170,,JA,score g0/m2
 0x00106210,0xD0,mwcc,tu_00104290,func_00106210,,JA,score g0/m1
 0x001062E0,0x20,mwcc,tu_00104290,func_001062E0,,JR,score g0/m0 +zone
-0x00106300,0x230,mwcc,tu_00106300_cdvd_dma,func_00106300,,JA,score g0/m0 +zone
-0x00106530,0x140,mwcc,tu_00106300_cdvd_dma,func_00106530,,JA,score g0/m0 +zone
-0x00106670,0x140,mwcc,tu_00106300_cdvd_dma,func_00106670,,JA,score g0/m1
-0x001067B0,0x70,mwcc,tu_00106300_cdvd_dma,func_001067B0,,JA,score g0/m1
-0x00106820,0x1A0,mwcc,tu_00106300_cdvd_dma,func_00106820,,JR,score g0/m2
-0x001069C0,0xD0,mwcc,tu_00106300_cdvd_dma,func_001069C0,,JA,score g0/m2
-0x00106A90,0x50,mwcc,tu_00106300_cdvd_dma,func_00106A90,,JR,score g0/m0 +zone
-0x00106AE0,0x80,mwcc,tu_00106300_cdvd_dma,func_00106AE0,,JA,score g0/m1
-0x00106B60,0x40,mwcc,tu_00106300_cdvd_dma,func_00106B60,,JR,score g0/m0 +zone
-0x00106BA0,0x30,mwcc,tu_00106300_cdvd_dma,func_00106BA0,,JA,score g0/m0 +zone
-0x00106BD0,0x40,mwcc,tu_00106300_cdvd_dma,func_00106BD0,,JA,score g0/m1
-0x00106C10,0x30,mwcc,tu_00106C10_gs,func_00106C10,,JA,score g0/m1
-0x00106C40,0x40,mwcc,tu_00106C10_gs,func_00106C40,,JA,score g0/m1
-0x00106C80,0x90,mwcc,tu_00106C10_gs,func_00106C80,,JA,score g0/m3
-0x00106D10,0x40,mwcc,tu_00106C10_gs,func_00106D10,,JA,score g0/m0 +zone
-0x00106D50,0xE0,mwcc,tu_00106C10_gs,func_00106D50,,JA,score g0/m1
+0x00106300,0x230,mwcc,tu_00106300,func_00106300,,JA,score g0/m0 +zone
+0x00106530,0x140,mwcc,tu_00106300,func_00106530,,JA,score g0/m0 +zone
+0x00106670,0x140,mwcc,tu_00106300,func_00106670,,JA,score g0/m1
+0x001067B0,0x70,mwcc,tu_00106300,func_001067B0,,JA,score g0/m1
+0x00106820,0x1A0,mwcc,tu_00106300,func_00106820,,JR,score g0/m2
+0x001069C0,0xD0,mwcc,tu_00106300,func_001069C0,,JA,score g0/m2
+0x00106A90,0x50,mwcc,tu_00106300,func_00106A90,,JR,score g0/m0 +zone
+0x00106AE0,0x80,mwcc,tu_00106300,func_00106AE0,,JA,score g0/m1
+0x00106B60,0x40,mwcc,tu_00106300,func_00106B60,,JR,score g0/m0 +zone
+0x00106BA0,0x30,mwcc,tu_00106300,func_00106BA0,,JA,score g0/m0 +zone
+0x00106BD0,0x40,mwcc,tu_00106300,func_00106BD0,,JA,score g0/m1
+0x00106C10,0x30,mwcc,tu_00106300,func_00106C10,,JA,score g0/m1
+0x00106C40,0x40,mwcc,tu_00106300,func_00106C40,,JA,score g0/m1
+0x00106C80,0x90,mwcc,tu_00106C80,func_00106C80,,JA,score g0/m3
+0x00106D10,0x40,mwcc,tu_00106C80,func_00106D10,,JA,score g0/m0 +zone
+0x00106D50,0xE0,mwcc,tu_00106C80,func_00106D50,,JA,score g0/m1
 0x00106E30,0x1D0,mwcc,tu_00106E30,func_00106E30,,JR,score g0/m0 +zone
 0x00107000,0x40,mwcc,tu_00106E30,func_00107000,,JA,score g0/m1
 0x00107040,0x40,mwcc,tu_00106E30,func_00107040,,JA,score g0/m1

@@ -346,6 +346,7 @@ def fixup_nonmatchings(asm_dir: Path) -> int:
 
 
 _CHUNK_RE = re.compile(r"^(?:data|rodata|sdata)_([0-9A-F]{8})\.\w+\.s$")
+CHUNK_DATA_SECTION = ".data.chunk"   # the section of a .data chunk that is not 16-aligned
 
 
 def fixup_data_chunks(data_dir: Path) -> int:
@@ -367,9 +368,47 @@ def fixup_data_chunks(data_dir: Path) -> int:
         k = (min(16, addr & -addr)).bit_length() - 1
         lines = path.read_text().split("\n")
         i = next(i for i, l in enumerate(lines) if l.startswith(".section"))
+        if k < 4 and lines[i].startswith(".section .data,"):
+            # GNU as (mips-linux) aligns .data to 16 and .align cannot lower it: a .data
+            # chunk at an address that is not 16-aligned gets a section of its own, which
+            # fixup_ld_empty_data lists in the linker script (batch 249, data_0035D6F8)
+            lines[i] = lines[i].replace(".section .data,", f".section {CHUNK_DATA_SECTION},", 1)
         lines.insert(i + 1, f".align {k}  /* configure.py: start address 0x{addr:X} */")
         path.write_text("\n".join(lines))
         n += 1
+    return n
+
+
+_LD_ASM_DATA_RE = re.compile(r"^\s*build/asm/([^/\s]+)\.s\.o\(\.data\);\s*$")
+_LD_CHUNK_DATA_RE = re.compile(r"^(\s*build/asm/data/(data_[0-9A-F]{8}\.data)\.s\.o)\(\.data\);\s*$")
+
+
+def fixup_ld_empty_data(asm_dir: Path) -> int:
+    """Drop the `.data` entries of asm text units that have no .data from the linker script.
+
+    GNU as (mips-linux) gives every object an empty `.data` section aligned to 16. splat
+    lists `build/asm/<unit>.s.o(.data)` for every asm text unit, so such an empty section
+    behind a C object whose `.data` range ends at an address that is not 16-aligned moves
+    everything after it (batch 249: tu_00106300's module table ends at 0x35D6F8, the next
+    chunk D_0035D6F8 landed at 0x35D700 - the build 16 bytes long). The entries carry no
+    bytes, so dropping them only removes that padding; the chunks keep the alignment of
+    their start address (fixup_data_chunks). /DISCARD/ takes the unlisted empty sections.
+    """
+    ld = LD_SCRIPT.read_text().split("\n")
+    out, n = [], 0
+    for line in ld:
+        m = _LD_ASM_DATA_RE.match(line)
+        if m:
+            src = asm_dir / f"{m.group(1)}.s"
+            if src.exists() and not re.search(r"^\s*\.(section\s+\.data\b|data\b)", src.read_text(), re.M):
+                n += 1
+                continue
+        m = _LD_CHUNK_DATA_RE.match(line)
+        if m and f".section {CHUNK_DATA_SECTION}," in (asm_dir / "data" / f"{m.group(2)}.s").read_text():
+            # a .data chunk that is not 16-aligned (fixup_data_chunks): only its own section
+            line = f"{m.group(1)}({CHUNK_DATA_SECTION});"
+        out.append(line)
+    LD_SCRIPT.write_text("\n".join(out))
     return n
 
 
@@ -439,7 +478,7 @@ def add_unlinked_data_refs(asm_dir: Path) -> None:
 def objects_from_ld_script() -> list:
     """Object files in link order, as listed in splat's linker script."""
     objs = []
-    for m in re.finditer(r"^\s*(\S+\.o)\(\.\w+\);", LD_SCRIPT.read_text(), re.M):
+    for m in re.finditer(r"^\s*(\S+\.o)\(\.[\w.]+\);", LD_SCRIPT.read_text(), re.M):
         o = Path(m.group(1))
         if o not in objs:
             objs.append(o)
@@ -626,6 +665,8 @@ def main() -> int:
         print(f"configure.py: aligned {n} shared data chunks to their start address")
         n = fixup_undefined_auto(Path("asm"))
         print(f"configure.py: removed {n} self-defined symbols from undefined_*_auto.txt")
+        n = fixup_ld_empty_data(Path("asm"))
+        print(f"configure.py: linker script: dropped {n} empty .data entries of asm text units")
     elif not LD_SCRIPT.exists():
         sys.exit("configure.py: --skip-split needs an existing split (run without it first)")
 

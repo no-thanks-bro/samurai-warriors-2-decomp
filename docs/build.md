@@ -181,6 +181,13 @@ script's `/DISCARD/ : { *(*) }` (the ELF trailer is a databin).
    per-function files have neither; gas must not reorder).
 4. **Shared data chunks** start with `.align` = their start address's alignment (max 16),
    so ld puts back exactly the padding a preceding C object does not carry.
+   Batch 249 (a C unit's `.data` range ending at 0x35D6F8, not 16-aligned): GNU as gives
+   every object's `.data` an alignment of 16 that `.align` cannot lower, so (a) a `.data`
+   chunk at an address that is not 16-aligned is assembled into the section `.data.chunk`
+   and its linker-script entry names only that section (`fixup_data_chunks`), and (b) the
+   linker script no longer lists the empty `.data` of the asm text units
+   (`fixup_ld_empty_data`; /DISCARD/ takes them) - each of them padded to 16 too. Both
+   were needed for tu_00106300 (data_0035D6F8 is the only such chunk so far); sha1 OK.
 5. **`tools/cc.py` after mwccgap** (mwccgap 147598b was written for PSP):
    - migrated `.rodata` sections get the alignment of their original address (mwccgap
      forces 4; this game's MWCC aligns jump tables to 16) - verified necessary:

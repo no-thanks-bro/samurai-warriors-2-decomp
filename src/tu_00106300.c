@@ -140,13 +140,13 @@ void func_00143EA0(void);
 void func_00144210(void);
 void func_00144270(void);
 
-void func_00106300(void);
+static void func_00106300(void);
 void func_00106530(void);
-void func_00106670(void);
-void func_001067B0(void);
-void func_00106820(void);
-void func_001069C0(void);
-void func_00106A90(void);
+static void func_00106670(void);
+static void func_001067B0(void);
+static void func_00106820(void);
+static void func_001069C0(void);
+static void func_00106A90(void);
 void func_00106AE0(void);
 void func_00106B60(void);
 void func_00106BA0(void);
@@ -187,7 +187,7 @@ static inline void t106_ot_init(void) {
 }
 
 //@ func_00106300 0x106300
-void func_00106300(void) {
+static void func_00106300(void) {
     u32 *pk = func_00104380(T106_SPR(u32 *, 0x158));
     T106Pk *n = (T106Pk *)D_0046FC10.ot->next;
     int head;
@@ -224,12 +224,12 @@ void func_00106530(void) {
 }
 
 //@ func_00106670 0x106670
-void func_00106670(void) {
+static void func_00106670(void) {
     t106_ot_init();
 }
 
 //@ func_001067B0 0x1067B0
-void func_001067B0(void) {
+static void func_001067B0(void) {
     func_00125B18();
     func_0011B3E8(1);
     D_0039C3E4 = func_0011B3C0(1);
@@ -239,7 +239,7 @@ void func_001067B0(void) {
 }
 
 //@ func_00106820 0x106820
-void func_00106820(void) {
+static void func_00106820(void) {
     T106Mod mods[9] = {
         {0x0000, 0x01A0}, {0x01A0, 0x02A7}, {0x0447, 0x0B37}, {0x0F7E, 0x177C}, {0x26FA, 0x01CE},
         {0x28C8, 0x0759}, {0x3021, 0x0396}, {0x33B7, 0x0830}, {0x3BE7, 0x194A},
@@ -281,7 +281,7 @@ void func_00106820(void) {
 }
 
 //@ func_001069C0 0x1069C0
-void func_001069C0(void) {
+static void func_001069C0(void) {
     func_0012B620(0);
     while (!sceCdInit(0)) {
     }
@@ -299,7 +299,7 @@ void func_001069C0(void) {
 }
 
 //@ func_00106A90 0x106A90
-void func_00106A90(void) {
+static void func_00106A90(void) {
     func_001069C0();
     func_00106820();
     func_001067B0();
