@@ -60,3 +60,12 @@ Queue item 249, in the item's order (a commit after each promotion).
   func_00107310, func_001074F0, func_00107650 (batch 252's list) - made static, 19/19 and
   sha1 OK.
 - The file includes only `common.h` as written (header questions: "Prototypes" below).
+
+## Promotion 4: tu_0030B0B0
+
+- `config/units.csv`: `tu_0030B0B0,c,0x30B0B0-0x30BFF0,,,` between tu_00300360 and tu_0030BFF0
+  (no data). `config/file_map.csv`: the row keeps its range, the evidence column now names
+  batch 252's boundary section; `config/functions.csv` already had the tu_name.
+- configure + `tools/promote.py tu_0030B0B0`: 14/14, `--data` clean; `ninja` sha1 OK at the
+  first build. `tools/static_scan.py tu_0030B0B0` (staging file deleted first): no candidate
+  (every function has callers in other units).
