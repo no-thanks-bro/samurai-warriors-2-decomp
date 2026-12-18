@@ -105,12 +105,12 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 67.149% of game code in matching C (1,487,440 / 2,215,120 bytes; 4036 / 4974 functions), 162 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 243 (2026-12-18).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the stop of 2026-12-18 (after
-batch 241: sha1 OK, 66.659%, 3982 functions, all 156 units pass `mwcc_try.py --data`).
+Checked with `tools/verify.sh` by the main session at the checkpoint of 2026-12-18 (after
+batch 243: sha1 OK, 67.149%, 4036 functions, all 162 units pass `mwcc_try.py --data`).
 Docker Desktop must be running for every build step.
-**Fourteen staging files wait outside the build** (batches 242, 244, 246 and 248: 122
-matched functions that do not count yet; each file passes `tools/verify.sh
-staging/<Unit>.c`); `staging/fixes/` holds no result.
+Waiting outside the build: the staging files of batches 246, 248 (items 245, 247), 250,
+252 (item 249), 254 and 256 (the next sitting's first promotion); `staging/fixes/` holds
+no result.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -140,6 +140,21 @@ Number: `tools/dk.sh ninja progress`.
   → Until solved, variables stay `extern` with correct sizes.
 
 ### Running / next
+
+**Running (2026-12-18, the second sitting of this chat): a sitting of 8 batches the user
+asked for** ("Continue, but I want you to do only 2 checkpoint intervals. Meaning just 8
+batches. After that, just wrap up. And I'll continue in the new chat later."). Reported:
+243 (real build), 250, 252, 254, 256 (harness — all four harness batches are done). First
+checkpoint done after 243 (own verify PASS at 67.149%). Running or next, one at a time:
+**245**, then **247**, then **249** (all written out in `docs/queue.md`, 249 with its
+decisions); then the final checkpoint and the full handoff — no further batch. If this
+paragraph is still here in a new chat, the chat was cut off: resume checklist
+(`docs/playbook.md` §1), then the first unticked item of 245 / 247 / 249. The next
+sitting's first real-build item promotes the staging files of batches 254 and 256 (their
+notes carry the promotion lists; decisions: every unit is its file-map row, tu_0014FF00
+stays one row, tu_0029D080 is battle code and a row of its own, tu_0024BF70 / tu_0024C7F0
+have no staging file yet). What follows below is the state of the stop before this
+sitting, where it does not disagree.
 
 **Stopped (2026-12-18) after batches 241, 242, 244, 246 and 248 and the checkpoint — the
 user asked for it.** The sitting began 2026-12-17 in a new chat with "continue" (no number
@@ -1355,6 +1370,14 @@ The user tried it over batches 60–248 and kept it; nothing was said about opti
     staging files (122 matched functions) wait for the promotions 243 / 245 / 247; queue
     written for the next sitting (243–256); full handoff. The sitting: 66.316% → 66.659%
     (3978 → 3982 functions, 156 C units) in 5 batches.
+  - Batch 243 (real build): the six staging files of batches 242 and 244 promoted (53
+    functions), MotionManager func_00178440 matched. 67.149%, 4036 functions, 162 C units.
+  - Batch 250 (harness): the four rows 0x104290–0x106300 (one file), 57 of 57.
+  - Batch 252 (harness): 0x106300–0x107928 and tu_0030B0B0, 46 of 46.
+  - Batch 254 (harness): the four rows before StateShop.c, 18 of 20; the two rows batch
+    242 left stay parked.
+  - Batch 256 (harness): tu_00143B80, tu_0029D080, tu_0014FF00, 43 of 44.
+  - Checkpoint after batch 243 (2026-12-18): own `tools/verify.sh` PASS at 67.149%.
 
 ## Decisions by sitting (reference — search, do not re-decide)
 
