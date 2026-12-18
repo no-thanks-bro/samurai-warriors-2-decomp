@@ -9,6 +9,7 @@
 #include "macros.h"
 #include "Weapon.h"      /* func_0016BEF0 / func_0016BF20 (batch 83) */
 #include "HorseModel.h"  /* func_002F3B80 (batch 163) */
+#include "tu_002DC670.h" /* func_002DCFC0 (batch 251) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -90,7 +91,7 @@ static int func_00171540(Chara *o, Chara *p, int k) {
 }
 
 /* D_00378680 (.rodata table): types.h (batch 60) */
-void func_002DCFC0(Chara *p, Chara *q, int k, int m);
+/* func_002DCFC0: tu_002DC670.h (batch 251; was `int k`, the attack record) */
 
 //@ func_00171650 0x171650
 static int func_00171650(Chara *o, Chara *p, int k) {
@@ -127,7 +128,7 @@ static int func_00171650(Chara *o, Chara *p, int k) {
     }
     vu0CopyVector(&v, &o->f90);
     func_00169C30(p, q, k, &v, &t, o->f14E + 0x40);
-    func_002DCFC0(p, q, k, o->f14E + 0x40);
+    func_002DCFC0(p, q, (Atk *)k, o->f14E + 0x40);
     p->b19F_3 = 1;
     vu0SubVector(&p->f80, &p->f90, &p->f40);
     return 0;

@@ -147,7 +147,7 @@ void func_00172DD0(void) {
                     }
                     if (p) {
                         func_00169A70(c, p, a, func_00169C30(p, c, a, &v, &t, -1), &v);
-                        func_002DCFC0(p, c, a, -1);
+                        func_002DCFC0(p, c, (Atk *)a, -1);
                         if (c->f14E < 2) {
                             func_0015FB90(c, p);
                         }
@@ -170,7 +170,7 @@ void func_00172DD0(void) {
                     }
                     if (o) {
                         func_00169A70(p, o, a, func_00169C30(o, p, a, &v, &t, -1), &v);
-                        func_002DCFC0(o, p, a, -1);
+                        func_002DCFC0(o, p, (Atk *)a, -1);
                         if (p->f14E < 2) {
                             func_0015FB90(p, o);
                         }

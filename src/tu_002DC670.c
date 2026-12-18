@@ -9,8 +9,8 @@
    the stun 0x15C and 0x172 down (tu_001652F0); func_002DD350 (tu_00151020.c)).
 
    Data: .rodata 0x38EC20-0x38EC50: D_0038EC20 (the unit z vector, func_002DC6A0) and
-   jtbl_0038EC30 (func_002DCFC0's switch). D_0038EC20 is extern here (the unit's data column
-   can take it at promotion; the jump table is the compiler's). */
+   jtbl_0038EC30 (func_002DCFC0's switch). Both from C since batch 251 (D_0038EC20 defined
+   below, the jump table is the compiler's): the unit's .rodata column is the whole row. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Act, QVec, D_004E5BE0, D_004E2F70, D_0039C4A8, D_0039C4F0 */
@@ -19,6 +19,8 @@
 #include "MotionManager.h"  /* Eff, func_001776A0 */
 #include "tu_00258A10.h"    /* func_0025CD50 */
 #include "tu_002E9440.h"    /* func_002EB0E0 */
+#include "tu_002DBD20.h"    /* func_002DBDE0 */
+#include "tu_002DC670.h"    /* this unit's functions other units call */
 
 /* ---- types ---- */
 
@@ -68,15 +70,9 @@ typedef struct {
     QVec f30;           /* 0x30 */
 } T2DERay; /* 0x40 */
 
-/* the attack record (types.h's Atk) as this file reads it */
-typedef struct {
-    u8 pad00[0x19];
-    u8 f19;             /* 0x19 the reaction kind it causes (1..5; 6 = held) */
-    u8 pad1A[2];
-    u16 f1C;            /* 0x1C flags (0x200: the attacker's own reaction) */
-    u8 pad1E[0xA];
-    u32 f28;            /* 0x28 flags (0x4000 / 0x8000: the level from f14 / f15 below) */
-} T2DEAtk;
+/* the attack record: types.h's Atk (f19 the reaction kind it causes, 1..5, 6 = held; f1C flags,
+   0x200 = the attacker's own reaction; f28 flags, 0x4000 / 0x8000 = the level from f14 / f15) */
+typedef Atk T2DEAtk;
 
 /* the levels block of a character's entry (at 0x98 of T2DEEnt) */
 typedef struct {
@@ -117,15 +113,14 @@ inline T2DE48 *t2de_fx(T2DE48 *t, int i) {
 }
 
 /* ---- data ---- */
-extern const QVec D_0038EC20;           /* .rodata (0, 0, 1, 0) */
+const QVec D_0038EC20 = { 0.0f, 0.0f, 1.0f, 0.0f };    /* .rodata 0x38EC20 (batch 251: from C) */
 
 /* ---- other units ---- */
 void func_0017A840(T2DEShake *p, int a);            /* MotionManager.c */
-void func_001B3410(Eff *e, T2DE48 *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 */
+void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);   /* tu_001B2E80 (asm; as tu_00151020.c, tu_001D5740.c, tu_00212E40.c, tu_0024D360.c) */
 void func_001536F0(Chara *o);                       /* tu_00151020.c */
 void func_001FB4C0(T2DERay *r);                     /* StgTexture (asm) */
 int func_00277F50(Chara *o);                        /* tu_00277F50 */
-f32 func_002DBDE0(QVec *p, int k);                  /* tu_002DBD20: ground height */
 
 /* LCG on the scratchpad word 0x7000015C (tu_00151020.c's rand_sp) */
 inline u32 rand_sp(void) {
@@ -248,7 +243,8 @@ void func_002DCC20(T2DERec *r, int a) {
     func_0017A840(&r->shake, a);
 }
 
-/* func_002DCC40: asm -- PARKED best 99.1% (staging/nonmatching/tu_002DC670/func_002DCC40.c) */
+/* func_002DCC40: NON-MATCHING (99.1%), best attempt in nonmatching/tu_002DC670/func_002DCC40.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002DC670", func_002DCC40);
 
 /* c is hit by o with the attack k: the reaction of o's kind / level (or the attacker's own,
    k->f1C & 0x200) */
@@ -306,7 +302,8 @@ void func_002DCFC0(Chara *c, Chara *o, T2DEAtk *k, int m) {
     }
 }
 
-/* func_002DD150: asm -- PARKED best 94.5% (staging/nonmatching/tu_002DC670/func_002DD150.c) */
+/* func_002DD150: NON-MATCHING (94.5%), best attempt in nonmatching/tu_002DC670/func_002DD150.c */
+INCLUDE_ASM("asm/nonmatchings/tu_002DC670", func_002DD150);
 
 /* 1 while c's timer 0x172 is within 10 of its start 0x174 */
 //@ func_002DD350 0x2DD350

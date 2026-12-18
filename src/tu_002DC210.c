@@ -16,6 +16,7 @@
 #include "types.h"          /* Chara, Act, QVec, D_0039C4A8 / D_0039C4C8 */
 #include "vu0.h"
 #include "tu_00258A10.h"    /* func_0025CD50 */
+#include "tu_002DBD20.h"    /* func_002DBDE0 (ground height) */
 
 /* ---- types ---- */
 
@@ -111,7 +112,6 @@ u16 D_0036D620[27][5] = {
 /* ---- other units ---- */
 void func_00147D80(T2DCEv *e, T2DCKey *k, f32 t);   /* tu_00147B30 */
 void func_001FB4C0(T2DCRay *r);                     /* StgTexture (asm) */
-f32 func_002DBDE0(QVec *p, int k);                  /* tu_002DBD20: ground height */
 
 /* ---- functions ---- */
 
