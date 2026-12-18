@@ -689,7 +689,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0039D900,0x0043F460,.bss,mwcc,tu_00100DE0,medium,21 unit-private items in monotone chain
 0x0043F460,0x0043F4A0,.bss,mwcc,file.c,low,1 unit-private items in monotone chain
 0x0043F4A0,0x0043F500,.bss,mwcc,tu_00102A50,low,9 unit-private items in monotone chain
-0x0043F500,0x0046FC20,.bss,mwcc,tu_00103060_pad_multitap,low,1 unit-private items in monotone chain
+0x0043F500,0x0043FC10,.bss,mwcc,tu_00103060_pad_multitap,low,"1 unit-private items in monotone chain; end moved to 0x43FC10 in batch 243 (the pad data ends at 0x43FC08: docs/notes/batch244.md Unit boundary)"
+0x0043FC10,0x0046FC20,.bss,mwcc,unknown_0043FC10,low,"split off tu_00103060_pad_multitap's row in batch 243: D_0043FC10 (0x30000 bytes), D_0046FC10 / D_0046FC14 are used by tu_00104290, tu_00104560, tu_00104F90, tu_00105100, tu_00106300_cdvd_dma, tu_0017B170_gs_dma, never by the pads; owner open (docs/notes/batch244.md)"
 0x0046FC20,0x0046FC30,.bss,mwcc,tu_00106300_cdvd_dma,medium,4 unit-private items in monotone chain
 0x0046FC30,0x0046FCC0,.bss,gcc,gcclib_0010B4A0,low,2 unit-private items in monotone chain
 0x0046FCC0,0x00470180,.bss,gcc,gcclib_0010B698,medium,5 unit-private items in monotone chain

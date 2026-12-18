@@ -1,20 +1,3 @@
-/* func_001038F0 - NON-MATCHING (batch 244): best 87.8% (39 bad of 312) against staging/tu_00103060.c
- * as it is now; diff class: registers only - two saved registers swapped: the original
- * keeps port (k / 4) in s0 and the strength-reduced &D_0043FA00[k] (the flag and mode
- * reads) in s3; MWCC here gives that pointer s0 and port s3. Every instruction, branch and
- * the other saved registers (slot s1, p s2, req s4, k s5) are exact.
- * Tried (12 runs + the full pragma sweep, 58 settings, none better): all 720 orders of the
- * six locals' declarations (best k, req, port, p, slot, r), the loop head (p set before /
- * in the for, p++ / k++ order, &D_0043FA00[0]), port and / or slot written as k / 4 and
- * k % 4 at each call (both inline: port s0 / slot s1 right, but p and the pointer swap -
- * 85.3..85.9% over 96 orders), port / slot declared inside the loop, no p at all
- * (D_0043FA00 + k for every access: MWCC merges the two pointers, 308 insns), four forms
- * of the analog test (the early "return 0" form is the one in the file).
- * Untried: the flag reads through a differently typed view of the records (so that MWCC
- * keeps two pointers created in the other order), port / slot as inline expressions with
- * p declared in an inner block.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_00103060/func_001038F0.c -f func_001038F0 --diff
- */
 /* tu_00103060: written from scratch as a staging file (batch 244). The file map's row
    tu_00103060_pad_multitap (0x103060-0x104290, 20 functions); the unit drops the suffix.
 
@@ -35,49 +18,18 @@
                                 frame count), D_0039C40C (soft reset requested), D_0039C410,
                                 D_0039C414 (soft reset enabled; func_00103810) - extern
      .bss    0x43F500-0x43FC08  the DMA buffers D_0043F500[5][0x100], the pads D_0043FA00[5]
-                                - extern */
+                                - extern (the file map's row runs on to 0x46FC20, but
+                                0x43FC10-0x46FC18 is tu_00104290's and the next units')
+
+   The loop counters of func_00103FE0 / func_00104050 / func_00104110 are T103Idx (an
+   enum): with an int counter MWCC drops the constant-init guard the original keeps
+   (tools/loop_guards.py, rule A); the enum needs its -1 member for the "k >= 0" test. */
 
 #include "common.h"
 #include "vu0.h"
+#include "tu_00103060.h"   /* T103Flags / T103Pad (types.h's Pad68), D_0043FA00, the prototypes (batch 243) */
 
 /* ---- types ---- */
-
-/* a pad's flags (0x64) */
-typedef struct {
-    u8 open : 1;            /* bit 0: the port is open */
-    u8 lock : 1;            /* bit 1: the analog mode is set (and locked) */
-    u8 vib : 1;             /* bit 2: vibration on */
-    u8 b3 : 1;              /* bit 3 */
-    u8 a2d : 1;             /* bit 4: the left stick sets the d-pad bits */
-    u8 press : 1;           /* bit 5: pressure mode on */
-    u8 pchk : 1;            /* bit 6: the pressure mode is set up */
-    u8 achk : 1;            /* bit 7: the actuators are aligned */
-} T103Flags;
-
-/* a pad */
-typedef struct {
-    u8 *dma;                /* 0x00 libpad's DMA buffer, D_0043F500[k] */
-    u8 rd[0x20];            /* 0x04 scePadRead's data: [1] mode id, [2] / [3] buttons (0 =
-                               pressed), [4] .. [7] the sticks (rx, ry, lx, ly), [8] .. [19]
-                               the pressures */
-    int state;              /* 0x24 scePadGetState */
-    u8 cnt[16];             /* 0x28 per button: frames held, up to 16 */
-    u8 rpt[16];             /* 0x38 per button: frames since the last repeat */
-    u16 btn;                /* 0x48 the buttons held (1 = pressed) */
-    u16 old;                /* 0x4A btn of the last frame */
-    u16 trig;               /* 0x4C pressed this frame */
-    u16 rep;                /* 0x4E pressed this frame, or repeated */
-    s16 vtime[2];           /* 0x50 vibration time per motor */
-    u16 vlast;              /* 0x54 the actuator word last sent */
-    u8 act[6];              /* 0x56 scePadSetActDirect's data */
-    u8 align[6];            /* 0x5C scePadSetActAlign's data */
-    u8 phase;               /* 0x62 the set-up step (4 = idle) */
-    u8 pad63;
-    T103Flags fl;           /* 0x64 */
-    u8 ok : 1;              /* 0x65 bit 0: read this frame */
-    u8 pad65 : 7;
-    u8 pad66[2];
-} T103Pad; /* 0x68 */
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) T103Vec;
 
@@ -89,7 +41,6 @@ extern int D_0039C40C;              /* .sbss 1 = soft reset */
 extern int D_0039C410;              /* .sbss */
 extern int D_0039C414;              /* .sbss 1 = the soft reset is enabled */
 extern u8 D_0043F500[][0x100];      /* .bss the DMA buffers */
-extern T103Pad D_0043FA00[];        /* .bss the pads */
 
 /* ---- prototypes ---- */
 
@@ -112,8 +63,6 @@ int func_001710A8(int port);                                /* sceMtapPortOpen *
 int func_00171118(int port);                                /* sceMtapPortClose */
 int func_00171268(int port);                                /* sceMtapGetConnection */
 void func_00118BC0(void *p, u32 size);                      /* tu_00118670: clear memory */
-
-void func_00103EE0(int k);
 
 /* pad k is open and was read this frame */
 static inline int t103_ok(int k) {
@@ -181,7 +130,6 @@ static void func_00103180(T103Pad *p) {
     int i;
     u16 m;
     u16 held;
-
     p->trig = p->btn & (p->old ^ 0xFFFF);
     p->rep = p->trig;
     held = p->btn & p->old;
@@ -201,7 +149,6 @@ static void func_00103180(T103Pad *p) {
             p->cnt[i] = 0;
             p->rpt[i] = 0;
         }
-
     }
 }
 
@@ -385,114 +332,115 @@ static void func_00103820(void) {
     }
 }
 
-//@ func_001038F0 0x1038F0
-void func_001038F0(void) {
-    int k;
-    int req;
-    int port;
+/* func_001038F0: NON-MATCHING (87.8%, two saved registers swapped: port and the pad pointer), best attempt in nonmatching/tu_00103060/func_001038F0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00103060", func_001038F0);
+
+//@ func_00103DD0 0x103DD0
+static void func_00103DD0(int k) {
+    int slot, port;
     T103Pad *p;
-    int slot;
-    int r;
-    p = D_0043FA00;
-    for (k = 0; k < 5; k++, p++) {
-        if (!D_0043FA00[k].fl.open) {
-            continue;
-        }
-        D_0043FA00[k].ok = 0;
+    T103Flags *f;
+    p = &D_0043FA00[k];
+    f = &p->fl;
+    if (!f->open) {
+        func_00118BC0(p, 0x68);
+        p->dma = D_0043F500[k];
         slot = k % 4;
         port = k / 4;
-        r = func_001700F0(port, slot);
-        p->state = r;
-        if (r == 1 || r == 5) {
-            continue;
+        while (scePadPortOpen(port, slot, p->dma) != 1) {
         }
-        if (r == 0 || r == 7) {
-            func_00103510(p);
-            continue;
-        }
-        if (p->phase != 4) {
-            req = func_00170258(port, slot);
-            if (req == 2) {
-                continue;
-            }
-        }
-        if (D_0043FA00[k].fl.lock != 1) {
-            if (p->phase == 4) {
-                if (func_00170650(port, slot, 1, 3) == 1) {
-                    p->phase = 0;
-                }
-                continue;
-            }
-            if (p->phase == 0) {
-                if (req == 1) {
-                    if (func_00170650(port, slot, 1, 3) == 1) {
-                        p->phase = 0;
-                    }
-                    continue;
-                }
-                D_0043FA00[k].fl.lock = 1;
-                p->phase = 4;
-            }
-        }
-        if (D_0043FA00[k].fl.pchk != 1) {
-            if (func_00170A08(port, slot) == 1) {
-                if (p->phase == 4) {
-                    if (func_00170A88(port, slot) == 1) {
-                        p->phase = 2;
-                    }
-                    continue;
-                }
-                if (p->phase == 2) {
-                    if (req == 1) {
-                        if (func_00170A88(port, slot) == 1) {
-                            p->phase = 2;
-                        }
-                        continue;
-                    }
-                    if (t103_ok(k)) {
-                        D_0043FA00[k].fl.press = 1;
-                    }
-                    p->phase = 4;
-                }
-            } else {
-                if (t103_ok(k)) {
-                    D_0043FA00[k].fl.press = 0;
-                }
-            }
-            D_0043FA00[k].fl.pchk = 1;
-        }
-        if (D_0043FA00[k].fl.vib == 1 && D_0043FA00[k].fl.achk != 1) {
-            if (p->phase == 4) {
-                if (func_001707D0(port, slot, p->align) == 1) {
-                    p->phase = 1;
-                }
-                continue;
-            }
-            if (p->phase == 1) {
-                if (req == 1) {
-                    if (func_001707D0(port, slot, p->align) == 1) {
-                        p->phase = 1;
-                    }
-                    continue;
-                }
-                D_0043FA00[k].fl.achk = 1;
-                p->phase = 4;
-            }
-        }
-        if (func_00170078(port, slot, p->rd) != 0x20) {
-            func_00103510(p);
-            continue;
-        }
-        if (!t103_analog(k)) {
-            func_00103510(p);
-            continue;
-        }
-        func_00103430(p);
-        if (func_00103060(k) == 0) {
-            func_00103510(p);
-            continue;
-        }
-        D_0043FA00[k].ok = 1;
+        func_00103510(p);
+        p->vlast = 0;
+        func_001036C0(k, 0);
+        func_00103780(k, 0);
+        f->open = 1;
     }
-    func_00103820();
+}
+
+//@ func_00103EE0 0x103EE0
+static void func_00103EE0(int k) {
+    int slot, port;
+    T103Pad *p;
+    T103Flags *f;
+    int r;
+    p = &D_0043FA00[k];
+    f = &p->fl;
+    if (f->open) {
+        f->open = 0;
+        slot = k % 4;
+        port = k / 4;
+        for (;;) {
+            r = func_001700F0(port, slot);
+            if (r == 1 || r == 5) {
+                continue;
+            }
+            if (func_00170258(port, slot) == 2) {
+                continue;
+            }
+            if (func_0016FE10(port, slot) == 1) {
+                break;
+            }
+        }
+        func_00118BC0(p, 0x68);
+    }
+}
+
+typedef enum { T103_NONE = -1, T103_K0 } T103Idx;
+
+//@ func_00103FE0 0x103FE0
+void func_00103FE0(void) {
+    T103Idx k;
+    for (k = 4; k >= 0; k--) {
+        if (D_0043FA00[k].fl.open) {
+            func_00103EE0(k);
+        }
+    }
+}
+
+//@ func_00104050 0x104050
+void func_00104050(void) {
+    T103Idx k;
+    for (k = 0; k < 5; k++) {
+        if ((D_0039C404 & (1 << k)) && !D_0043FA00[k].fl.open) {
+            func_00103DD0(k);
+        }
+    }
+}
+
+//@ func_001040E0 0x1040E0
+int func_001040E0(void) {
+    return func_00171268(0) == 1;
+}
+
+//@ func_00104110 0x104110
+void func_00104110(void) {
+    T103Idx k;
+    while (sceMtapInit() != 1) {
+    }
+    while (func_001710A8(0) != 1) {
+    }
+    while (scePadInit(0) != 1) {
+    }
+    func_00170D40(0);
+    D_0039C414 = 0;
+    D_0039C410 = 0;
+    D_0039C40C = 0;
+    for (k = 0; k < 5; k++) {
+        func_00118BC0(&D_0043FA00[k], 0x68);
+    }
+    D_0039C404 = 0x1F;
+}
+
+//@ func_001041F0 0x1041F0
+void func_001041F0(void) {
+    int k;
+    for (k = 0; k < 5; k++) {
+        func_00103EE0(k);
+    }
+    while (func_0016FA60() != 1) {
+    }
+    while (func_00171118(0) != 1) {
+    }
+    while (func_00171088() != 1) {
+    }
 }

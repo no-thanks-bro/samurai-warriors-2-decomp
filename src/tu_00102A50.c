@@ -1,14 +1,3 @@
-/* func_00102FF0 - NON-MATCHING (batch 244): best 86.7% (2 bad of 15) against staging/tu_00102A50.c
- * as it is now; diff class: one register move - the original computes the arena size into
- * v0 (subu v0, v0, a0) and copies it to a1 in the jal's delay slot (daddu a1, v0, zero);
- * MWCC here writes a1 at once (subu a1, v0, a0), one instruction shorter.
- * Tried (8 runs + the full pragma sweep, none better): the size as an int / u32 local, as
- * one expression in the call, the base as a local pointer / (u32)D_615000 + 0x1000 /
- * D_615000 + 0x1000, func_00102AB0 and func_00102F90 global instead of static.
- * Untried: a wrapper inline that takes (base, size) and calls func_00102AB0; the size
- * kept in a local that is used once more after the call.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_00102A50/func_00102FF0.c -f func_00102FF0 --diff
- */
 /* tu_00102A50: written from scratch as a staging file (batch 244). The file map's row
    tu_00102A50 (0x102A50-0x103060, 13 functions).
 
@@ -67,6 +56,8 @@ extern u8 D_615000[];           /* the end of .bss */
 
 void *func_0011E320(u32 size);  /* libc: malloc */
 void func_0011E378(void *p);    /* libc: free */
+T102Blk *func_00102BA0(u32 *size);     /* asm (parked): take a free block of *size bytes */
+void func_00102FF0(void);              /* asm (parked): make the arena */
 
 //@ func_00102A50 0x102A50
 static T102Heap *func_00102A50(void) {
@@ -113,59 +104,8 @@ void func_00102B50(void) {
     D_0043F4A0.mfree = D_0043F4A0.free;
 }
 
-//@ func_00102BA0 0x102BA0
-static T102Blk *func_00102BA0(u32 *size) {
-    T102Heap *h = func_00102A50();
-    T102Blk *b = h->first;
-    T102Blk *n;
-    T102Blk *l;
-    do {
-        if (b->data == 0) {
-            if (*size < b->size) {
-                if (D_0043F4A0.mode == 0) {
-                    n = (T102Blk *)((u8 *)b + *size);
-                } else {
-                    n = (T102Blk *)((u8 *)b - *size);
-                }
-                n->size = b->size - *size;
-                n->prev = b;
-                n->next = b->next;
-                n->data = 0;
-                if (n->next) {
-                    n->next->prev = n;
-                }
-                b->size = *size;
-                b->next = n;
-                b->data = D_0043F4A0.mode == 0 ? b + 1 : n + 1;
-                if (h->first == b) {
-                    h->first = n;
-                }
-                goto found;
-            }
-            if (*size == b->size) {
-                b->size = *size;
-                n = b->next;
-                b->data = D_0043F4A0.mode == 0 ? b + 1 : n + 1;
-                for (;;) {
-                    if (n->data == 0) {
-                        break;
-                    }
-                    n = n->next;
-                }
-                h->first = n;
-                goto found;
-            }
-        }
-        b = b->next;
-    } while (b);
-    return 0;
-found:
-    l = h->last;
-    if (D_0043F4A0.mode == 0 ? l < n : n < l) {
-        h->last = n;
-    }
-    return b;
-}
+/* func_00102BA0: NON-MATCHING (94.3%, a label-padding nop), best attempt in nonmatching/tu_00102A50/func_00102BA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00102A50", func_00102BA0);
 
 //@ func_00102D00 0x102D00
 void *func_00102D00(u32 size) {
@@ -285,11 +225,13 @@ int func_00102FD0(int mode) {
     return old;
 }
 
-//@ func_00102FF0 0x102FF0
-static void func_00102FF0(void) {
-    int n;
-    func_00102FD0(1);
-    n = func_00102F90();
-    n -= (u32)D_615000 + 0x1000;
-    func_00102AB0((T102Blk *)((u32)D_615000 + 0x1000), n);
+/* func_00102FF0: NON-MATCHING (86.7%, one register move), best attempt in nonmatching/tu_00102A50/func_00102FF0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00102A50", func_00102FF0);
+
+//@ func_00103030 0x103030
+void func_00103030(void) {
+    if (D_0039C400 == 0) {
+        D_0039C400 = 1;
+        func_00102FF0();
+    }
 }

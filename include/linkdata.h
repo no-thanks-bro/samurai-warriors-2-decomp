@@ -48,7 +48,7 @@ u32 func_00102650(int arc, int idx);
 int func_00102930(int wait);
 int func_00102960(void);
 
-/* Allocator (tu_00102A50, 0x102A50-0x103060, still asm). */
+/* Allocator (tu_00102A50, 0x102A50-0x103060; C since batch 243 - src/tu_00102A50.c defines these four). */
 void *func_00102D00(u32 size);
 void *func_00102D80(u32 align, u32 size);   /* align is divided with divu [V] */
 void func_00102E90(void *p);                /* free a buffer from the loaders / allocator */

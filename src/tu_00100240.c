@@ -18,7 +18,7 @@
      .sbss   0x39C40C / 0x39C410 two flags of tu_00103060_pad_multitap (reset request) */
 
 #include "common.h"
-#include "types.h"          /* Mode39C894 D_0039C894, D_0039C890, func_00103810 */
+#include "types.h"          /* Mode39C894 D_0039C894, D_0039C890; func_00103810 / func_00103FE0 / func_00104050 (tu_00103060.h, batch 243) */
 
 /* ---- types ---- */
 
@@ -53,7 +53,6 @@ extern void _root(void);            /* crt0; _root + 0x10 is an empty function (
 
 /* ---- prototypes ---- */
 
-void func_00104050(void);
 void func_00147A30(void);
 void func_001B2D40(void);
 void func_001BF830(void);
@@ -81,7 +80,6 @@ void func_001BF860(void);
 void func_00147B20(void);
 void func_001B2E60(void);
 void func_00245B50(void);
-void func_00103FE0(void);
 void func_001BF890(void);
 void func_00106BD0(f32 dt);
 void func_00245B00(void);

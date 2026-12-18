@@ -35,7 +35,7 @@ Next free batch numbers: **251** (real-build lane, odd numbers), **258** (harnes
 
 ## Real-build lane
 
-### [ ] 243 | real build | promote the units of batches 242 and 244
+### [x] 243 | real build | promote the units of batches 242 and 244
 
 Needs nothing more (241, 242 and 244 are committed). The harness lane writes other staging
 files meanwhile (items 250–256 name their rows) and reads `staging/tu_00103060.c` — or

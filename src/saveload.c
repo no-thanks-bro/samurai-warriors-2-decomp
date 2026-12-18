@@ -120,7 +120,6 @@ static inline char *msg(int i)
     return D_00388EC0[i];
 }
 
-int func_001040E0(void);
 void func_0015FFD0(int);
 void func_001A50E0(void);
 void func_0011EEF0(void *dst, void *src, u32 size);

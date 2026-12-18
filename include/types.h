@@ -7,6 +7,7 @@
 #include "common.h"
 #include "tu_00100DE0.h"   /* the display / vsync / DMA functions (batch 235) */
 #include "tu_0019D020.h"   /* the unit names / titles / stat bonuses (batch 237) */
+#include "tu_00103060.h"   /* the pads: T103Pad (= Pad68 below), D_0043FA00, func_00103810 ... (batch 243) */
 
 /* ---- types ---- */
 
@@ -702,7 +703,6 @@ void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manag
 u64 __fixunssfdi(f32 x);
 int func_001BF590(int, int, int);                   /* tu_001B5390: start a fade, returns 1 = was not busy (batch 191: was void) (StateInitialize.c, SceneChapterTitle.c) */
 /* func_00101440: include/tu_00100DE0.h (included at the top) since batch 235 */
-int func_00103810(int);                             /* returns the old value; saved and restored (SceneChapterTitle.c, saveload.c) */
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
 ObjNode *func_00194990(int zone, int x, int y);     /* Stage.c: objects of a grid cell */
 u32 func_00196F70(void);                            /* tu_00196E60: number of stage objects */
@@ -834,17 +834,10 @@ extern u8 D_00378680[];                     /* .rodata big constant table: chara
                                                StateShop.c; StateDemo.c casts it to its StageTbl) */
 /* the pads at 0x43FA00, 0x68 bytes each ([0] / [4] are D_0043FA4C / D_0043FBEC seen from
    0x43FA00) and the helpers by pad index: the test bytes through one pointer (`lbu 0x64(a2)` /
-   `lbu 0x65(a2)`), trig / rep folded into %lo (StateShop.c, StateBattle.c; batch 60) */
-typedef struct {
-    u8 pad0[0x4C];
-    u16 trig;       /* 0x4C */
-    u16 rep;        /* 0x4E */
-    u8 pad50[0x14];
-    u8 f64;         /* 0x64 */
-    u8 f65;         /* 0x65 */
-    u8 pad66[2];
-} Pad68;
-extern Pad68 D_0043FA00[];
+   `lbu 0x65(a2)`), trig / rep folded into %lo (StateShop.c, StateBattle.c; batch 60). Since
+   batch 243 the record is the pad unit's own (include/tu_00103060.h, included at the top:
+   T103Pad, `extern T103Pad D_0043FA00[]`); f64 / f65 are its flag bytes seen whole. */
+typedef T103Pad Pad68;
 static inline int padn_ok(int k) {
     Pad68 *pd = &D_0043FA00[k];
     if (pd->f64 & 1) {

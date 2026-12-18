@@ -1,3 +1,19 @@
+/* func_00102BA0 - NON-MATCHING (batch 244): best 94.3% (5 bad of 87), standalone file (the same after the promotion, batch 243);
+ * diff class: one padding nop - the original 8-aligns the label after the
+ * loop (0x102CC0, the "found" tail: h->last moved past the new block) with a nop at
+ * 0x102CBC; MWCC here puts no nop there, so the branch offsets after it are one short.
+ * Everything else (the split / exact-size cases, the reloads of the mode word, registers)
+ * is exact.
+ * Tried (8 runs + the full pragma sweep, 58 settings, none better): do / for / while loops
+ * over the blocks, the return inside the loop, break-based exits, the found tail inside the
+ * loop, a "goto none" tail, the mode tests as ?: or as if / else.
+ * Another form, for (b = h->first; b; b = b->next), scores 95.5% but adds an entry test
+ * the original lacks.
+ * Untried: the label-alignment study's levers (docs/notes/align_followup.md) on this shape:
+ * a loop-exit label after a return arm; opt_returnloopdepthinstatementvalue removes pads,
+ * it does not add one.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_00102A50/func_00102BA0.c -f func_00102BA0 --diff
+ */
 /* tu_00102A50: written from scratch as a staging file (batch 244). The file map's row
    tu_00102A50 (0x102A50-0x103060, 13 functions).
 
@@ -56,8 +72,6 @@ extern u8 D_615000[];           /* the end of .bss */
 
 void *func_0011E320(u32 size);  /* libc: malloc */
 void func_0011E378(void *p);    /* libc: free */
-T102Blk *func_00102BA0(u32 *size);     /* asm (parked): take a free block of *size bytes */
-void func_00102FF0(void);              /* asm (parked): make the arena */
 
 //@ func_00102A50 0x102A50
 static T102Heap *func_00102A50(void) {
@@ -104,132 +118,56 @@ void func_00102B50(void) {
     D_0043F4A0.mfree = D_0043F4A0.free;
 }
 
-/* func_00102BA0: asm -- PARKED (staging/nonmatching/tu_00102A50/func_00102BA0.c, best 94.3%) */
-
-//@ func_00102D00 0x102D00
-void *func_00102D00(u32 size) {
-    T102Blk *b;
-    if (size == 0) {
-        return 0;
-    }
-    size = (size + 0x2F) & ~0xF;
-    if (D_0043F4A0.free < size) {
-        return 0;
-    }
-    b = func_00102BA0(&size);
-    if (b == 0) {
-        return 0;
-    }
-    D_0043F4A0.free -= size;
-    return b->data;
-}
-
-//@ func_00102D80 0x102D80
-void *func_00102D80(u32 align, u32 size) {
-    T102Blk *b;
-    u32 p, r;
-    if (size == 0) {
-        return 0;
-    }
-    size += align - 1;
-    size = (size + 0x2F) & ~0xF;
-    if (D_0043F4A0.free < size) {
-        return 0;
-    }
-    b = func_00102BA0(&size);
-    if (b == 0) {
-        return 0;
-    }
-    D_0043F4A0.free -= size;
-    p = (u32)b->data;
-    r = p % align;
-    if (r) {
-        r = align - r;
-    }
-    p += r;
-    b->data = (void *)p;
-    return (void *)p;
-}
-
-//@ func_00102E40 0x102E40
-static void func_00102E40(T102Heap *h, T102Blk *b) {
-    T102Blk *n = b->next;
-    T102Blk *t;
-    if (n && n->data == 0) {
-        b->size += n->size;
-        n->size = 0;
-        n->prev = 0;
-        t = n->next;
-        b->next = t;
-        if (t) {
-            t->prev = b;
-        } else {
-            h->last = b;
+//@ func_00102BA0 0x102BA0
+static T102Blk *func_00102BA0(u32 *size) {
+    T102Heap *h = func_00102A50();
+    T102Blk *b = h->first;
+    T102Blk *n;
+    T102Blk *l;
+    do {
+        if (b->data == 0) {
+            if (*size < b->size) {
+                if (D_0043F4A0.mode == 0) {
+                    n = (T102Blk *)((u8 *)b + *size);
+                } else {
+                    n = (T102Blk *)((u8 *)b - *size);
+                }
+                n->size = b->size - *size;
+                n->prev = b;
+                n->next = b->next;
+                n->data = 0;
+                if (n->next) {
+                    n->next->prev = n;
+                }
+                b->size = *size;
+                b->next = n;
+                b->data = D_0043F4A0.mode == 0 ? b + 1 : n + 1;
+                if (h->first == b) {
+                    h->first = n;
+                }
+                goto found;
+            }
+            if (*size == b->size) {
+                b->size = *size;
+                n = b->next;
+                b->data = D_0043F4A0.mode == 0 ? b + 1 : n + 1;
+                for (;;) {
+                    if (n->data == 0) {
+                        break;
+                    }
+                    n = n->next;
+                }
+                h->first = n;
+                goto found;
+            }
         }
+        b = b->next;
+    } while (b);
+    return 0;
+found:
+    l = h->last;
+    if (D_0043F4A0.mode == 0 ? l < n : n < l) {
+        h->last = n;
     }
-}
-
-//@ func_00102E90 0x102E90
-void func_00102E90(void *p) {
-    T102Heap *h;
-    T102Blk *b, *pr, *t;
-    u32 s;
-    if (p == 0) {
-        return;
-    }
-    h = func_00102A50();
-    for (b = h->last->prev; ; b = b->prev) {
-        if (p == b->data) {
-            b->data = 0;
-            break;
-        }
-    }
-    if (h->last->prev == b) {
-        h->last = b;
-    }
-    s = b->size;
-    D_0043F4A0.free += s;
-    pr = b->prev;
-    if (pr && pr->data == 0) {
-        pr->size += s;
-        t = b->next;
-        pr->next = t;
-        if (t) {
-            t->prev = pr;
-        } else {
-            h->last = pr;
-        }
-        b = pr;
-    }
-    func_00102E40(h, b);
-    t = h->first;
-    if (D_0043F4A0.mode == 0 ? b < t : t < b) {
-        h->first = b;
-    }
-}
-
-//@ func_00102F90 0x102F90
-static u32 func_00102F90(void) {
-    u32 n = 0x2000000 - ((u32)D_615000 + 0x1000);
-    func_0011E378(func_0011E320(n - 0x10));
-    return 0x1FFF000;
-}
-
-//@ func_00102FD0 0x102FD0
-int func_00102FD0(int mode) {
-    int old = D_0043F4A0.mode;
-    if ((u32)mode < 2) {
-        D_0043F4A0.mode = mode;
-    }
-    return old;
-}
-
-/* func_00102FF0: asm -- PARKED (staging/nonmatching/tu_00102A50/func_00102FF0.c, best 86.7%) */
-
-//@ func_00103030 0x103030
-void func_00103030(void) {
-    if (D_0039C400 == 0) {
-        D_0039C400 = 1;
-        func_00102FF0();
-    }
+    return b;
 }

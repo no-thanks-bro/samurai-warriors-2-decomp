@@ -335,6 +335,7 @@ Shared declarations go to `include/`:
 | `include/tu_00100DE0.h`, `include/tu_00100840.h` | (batch 235, new) the engine's front with the definitions' types. **tu_00100DE0.h** (display / vsync / DMA; tu_00100DE0.c includes it, and **types.h includes it at the top**, so every unit that includes types.h sees it): `func_00100EA0` / `00100F60(int *x, int *y)`, `int func_00100F80` / `00100F90` (screen width / height), `f32 func_00100FA0`, `u32 func_00100FB0` (z buffer base), `func_001013D0` / `00101440(int mode)`, `func_001014A0(int on)`, `u8 *func_001014B0(int k)`, **`int func_00102090(void)` = the vsync counter** (types.h called it a random number), `func_001020A0` / `20B0` / `2350` / `23B0(void)`, `func_00102310(int id)`, **`int func_00102330(int ticks, void *cb, int *flag)`** (Field.c / tu_0020ABD0.c had a typed callback; they pass the function now unchanged - same code), `func_00102380(void (*)(void))`, `func_00102390` / `23A0(void (*cb)(u32), u32 n)`; the four types.h lines and 26 local copies in 18 units dropped. **tu_00100840.h** (CD read queue; tu_00100840.c, file.c, tu_00343F40.c include it): `sceCdlFILE` (moved from file.c / the unit), `func_00100840`, `int func_00100A00(int wait)`, **`int func_00100A70`** (tu_00343F40.c had `void`), **`void *func_00100A90` / `0B60` / `0C30` / `0CD0(.., void *buf)`** (file.c had `void`; they return buf or 0), `func_00100D70`. Every unit and parked score unchanged |
 | `include/tu_0019D020.h` | (batch 237, new; **types.h includes it at the top**, so tu_0019D020.c's definitions are checked against it) the unit-name / title / stat-bonus functions with the definitions' types: `char *func_0019D020(char *out, int a, int b)` (sc_ctrl.c / tu_00245B90.c had `void (u8 *, ..)`: they cast `(char *)name` at the calls), `char *func_0019D0B0(char *buf, int n)` (PartsSugo6.c had `void (void *, ..)`, SceneTitle.c / tu_00329680.c `void *buf`), `func_0019D120`, **`u16 func_0019D1E0` / `func_0019D220(int i)`** (SceneTitle.c had `u8 i`), `char *func_0019D260(u8 *buf, int id)`, `u16 func_0019D310` / `D340(int i)`, `char *func_0019D370(int ch)`, `char *func_0019D410` / `D4B0(char *buf, int i)` (SceneTitle.c had `(void *, u8)`), `u8 func_0019D550(int, int)`, `s16 func_0019D650(int, int)`, **`int func_0019D730(int pl, int amt)`** (parked; returns the new total - sc_ctrl.c / ItemModel.c had `void`), `void func_0019DA50(int, int)` (asm); the five types.h lines and 17 local copies in 11 units dropped, `(char *)` casts at 15 calls - every unit and parked score unchanged |
 | `include/tu_001A1EB0.h` | (batch 241, new; tu_001A1EB0.c, ScenePreBattle.c, tu_0019D020.c and tu_0027C110.c include it) the eight stat functions `int func_001A5660 .. func_001A5C80(int ch)` with the definitions' `int` type (ScenePreBattle.c had `void` copies of the first four, tu_0019D020.c local `int` copies of all eight - both dropped) and `int func_001A60E0(int c)` (unlock character c; 0 = it was unlocked already); tu_0030BFF0.c still has its own `int func_001A5660(int ch)` line (same type) - every unit and parked score unchanged |
+| `include/tu_00103060.h` | (batch 243, new; tu_00103060.c includes it, and **types.h includes it at the top**) the pad unit's record `T103Pad` (0x68) with its flag byte `T103Flags` and `extern T103Pad D_0043FA00[]`; types.h's `Pad68` is `typedef T103Pad Pad68;` now (the readers' byte names `f64` / `f65` are anonymous unions over the bitfields, so padn_ok / padn_trig / padn_rep are unchanged), and the functions other units call with the definitions' types: `func_00103630(int k, int i, int t, int v)`, `func_001036C0(int k, int off)`, `int func_00103810(int on)` (moved from types.h), `func_001038F0` (asm, parked), `func_00103FE0` / `func_00104050` (tu_00100240.c dropped its copies), `int func_001040E0(void)` (saveload.c dropped its copy), `func_00104110` / `func_001041F0`. Every unit and parked score unchanged. `include/linkdata.h`'s allocator lines (func_00102D00 / 2D80 / 2E90 / 2FD0) are tu_00102A50.c's definitions since the same batch |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -6696,6 +6697,37 @@ batch 239, docs/notes/batch240.md)**
   its `int i` parameter also drops the `andi 0xFF` a `t[u8_global]` index gets (0x2962F0).
 - *The work block's address in an s-register* (`lui s1; addiu s1` in the prologue, `lw
   0x6C(s1)` twice): `PsWork *w = &D_005C1290;` and `w->f6C` (0x2962F0).
+
+**The allocator and the pads, tu_00102A50 / tu_00103060 (batch 244, harness; promoted in batch
+243, docs/notes/batch244.md)**
+- *A unit's `.bss` words as one struct*, not one incomplete array per word: MWCC reloads a struct
+  member after a store through a pointer, but kept the mode word of an `extern int D[]` in a
+  register across such stores (func_00102BA0 / func_00102E90: the allocator's 0x3C bytes are
+  one `T102Arena D_0043F4A0`, every word a member).
+- *One address kept in a register for three stores* (`addiu` once, then `sw 0/4/8(rX)`):
+  `T102Heap *const hb = &D_0043F4A0.h[1];` - without the const pointer each store gets its own
+  `%lo(sym+0x18)` (func_00102AB0).
+- *Constant reassociation*: `size += align - 1;` as its own statement keeps the `+0x2F` apart
+  (func_00102D80); `u32 n = 0x2000000 - ((u32)D_615000 + 0x1000);` (integer arithmetic on the
+  symbol into a local) keeps `+0x1000` out of the `%lo` (func_00102F90).
+- *Flag bits through a pointer to the flag byte* (`addiu sX, p, 0x64` then `lbu / sb 0(sX)`):
+  `T103Flags *f = &p->fl;` - `p->fl.x` each time folds 0x64 into every access (func_001036C0,
+  func_00103DD0, func_00103EE0). There, `int slot, port;` declared before the pointers gave the
+  original's saved-register order (pointer s0 / s1, slot s2).
+- *A downward loop that keeps its guard* (`li s0, 4; bltz s0`): an enum counter with a -1
+  member, `typedef enum { T103_NONE = -1, T103_K0 } T103Idx;` (the -1 makes it signed, so
+  `for (k = 4; k >= 0; k--)` keeps the test); an int counter dropped both (21.4%).
+- *`if (i == 1) .. else if (i == 0) ..` compiled with the arms swapped*: a `switch (i)` with case 0
+  before case 1 matched (func_00103630).
+- *An inline that answers 0 first* (`if (!open) return 0; ... return 1; return 0;`) gives the
+  original's `bnez; nop; b end; li v1, 0`; `if (open) { ... } return 0;` gives a `beqz` and one
+  more branch (the analog test of func_001038F0).
+- *`xori 0xFFFF` for "not held last frame"*: `p->btn & (p->old ^ 0xFFFF)`; `~p->old` gives `not`.
+- *A record that two views share* (batch 243): the pad unit's full record went into its own
+  header (`include/tu_00103060.h`) and types.h's `Pad68` became `typedef T103Pad Pad68;`; the
+  byte names the readers use (`f64` / `f65`) stay as anonymous unions over the bitfields
+  (`union { T103Flags fl; u8 f64; };`, an anonymous struct of bitfields inside the second) -
+  MWCC accepts both, and every unit and parked score stayed the same.
 
 ## 7. VU0 functions: `include/vu0.h`
 
