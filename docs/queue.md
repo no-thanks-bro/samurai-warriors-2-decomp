@@ -368,7 +368,7 @@ neighbour's `src/` file is not edited (take its types from it).
   18C1E0/40 18C220/10; tu_0018C230: 18C230/50 18C280/40; tu_0018C2C0: 18C2C0/50 18C310/70
   18C380/70 18C3F0/10 18C400/80
 
-### [ ] 268 | harness-only | thirteen small rows: 0x1961E0–0x196E60, 0x1A0380–0x1A9210, 0x1C5DE0, 0x1D5280, 0x1DD9B0, 0x1DE8B0 (staging)
+### [x] 268 | harness-only | thirteen small rows: 0x1961E0–0x196E60, 0x1A0380–0x1A9210, 0x1C5DE0, 0x1D5280, 0x1DD9B0, 0x1DE8B0 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 The standing lines at the top of this lane (borders, checks, notes, commit) are part of
