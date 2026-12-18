@@ -116,7 +116,7 @@ void func_0020D2C0(T181E *e);           /* tu_0020A1F0.c (T20AE *): an entry's s
 
 void func_00181470(T181E *e);
 
-/* func_00181470: asm -- PARKED best 88.1% (staging/nonmatching/tu_00181470/func_00181470.c) */
+/* func_00181470: asm -- PARKED best 89.6% (staging/nonmatching/tu_00181470/func_00181470.c) */
 
 /* the entries' per-frame pass. The life block through l (kept in a1 for the store, the
    tu_0020A1F0.c form) */

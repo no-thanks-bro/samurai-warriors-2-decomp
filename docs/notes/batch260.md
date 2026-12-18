@@ -14,7 +14,7 @@ the live include/ before the commit; no LABELS lines, no warnings), two parked:
 | staging/tu_0017CEA0.c | tail of tu_0017C2F0 + tu_0017CF00 + tu_0017D0C0 (0x17CEA0-0x17D360) | 5 | 4 | 1 (func_0017CFA0, 66.7%) | none |
 | staging/tu_0017D360.c | tu_0017D360 (0x17D360-0x17DAE0) | 1 | 1 | 0 | none |
 | staging/tu_00180FF0.c | tu_00180FF0 (0x180FF0-0x181470) | 4 | 4 | 0 | none |
-| staging/tu_00181470.c | tu_00181470 (0x181470-0x181970) | 2 | 1 | 1 (func_00181470, 88.1%) | none (.sbss D_0039C4E0 extern) |
+| staging/tu_00181470.c | tu_00181470 (0x181470-0x181970) | 2 | 1 | 1 (func_00181470, 89.6%) | none (.sbss D_0039C4E0 extern) |
 | staging/tu_00181970.c | tu_00181970 (0x181970-0x181EC0) | 6 | 6 | 0 | none |
 
 `tools/rodata_range.py --staging` on all six: tu_0017C2F0 `0x3771C0-0x377220` (jtbl_003771C0,
@@ -67,7 +67,7 @@ count once). The early small ones are from the run log, roughly.
 
 | function | size | runs | note |
 |---|---|---|---|
-| func_00181470 | 0x430 | 7 + sweep | **parked**, 88.1% (scheduling, below) |
+| func_00181470 | 0x430 | 8 + sweep | **parked**, 89.6% (scheduling, below) |
 | func_001818A0 | 0xD0 | 1 | the life block through `T181Life *l = &e->f80;` (tu_0020A1F0.c's form) |
 
 ### staging/tu_00181970.c (the battle entries: alloc, free, load, save, end, start)
@@ -89,10 +89,11 @@ count once). The early small ones are from the run log, roughly.
   declaration orders x 5 forms of taking the node, the node path as an inline (also the big
   loop as a second inline), `if (!big)` first, two-definition locals, one if / else with
   common stores, a result variable, the pragma sweep. Lead in the header.
-- **func_00181470** (staging/nonmatching/tu_00181470/func_00181470.c), 88.1%, scheduling only:
+- **func_00181470** (staging/nonmatching/tu_00181470/func_00181470.c), 89.6%, scheduling only:
   the marker quad's float constants (the original builds 1.1666666f late with `lui a0; ori
-  a1, a0`, two nops more per side) and side 0's end jumps to side 1's closing `b` (a join
-  block). Every load, store, register and branch condition is the original's. Lead: the same
+  a1, a0`, one nop more per side). Every load, store, register, branch condition and block is
+  the original's (the join block of the two sides came with `t181_mark(e); return;` and the
+  escort part as its own `if`, 88.1 -> 89.6%, committed as part 2). Lead: the same
   0xFFFB / 1.1666666f pattern is in sc_ctrl.c's func_0018B1B0 (asm) and in tu_0017DAE0
   (0x17DF80, z 0xFFFA) - probably one shared macro or inline; matched there, it would fix
   this one too.
@@ -130,6 +131,10 @@ count once). The early small ones are from the run log, roughly.
   before `if (old % 50 + n >= 50)`.
 - *Message words* (u16 m[4] for func_002484A0): each message's stores in the original's order
   (found with a perm part: `m[1] = IDX; m[0] = 0xC;` for one, `m[0..3]` in order for another).
+- *Tail-merged join block = an early `return` after the first if's body* (func_00181470,
+  parked): side 0's end branching to side 1's final `b` with the shared last store moved into
+  its delay slot came with `if (A) { mark(e); return; } if (B) { ... }` (an else-if chain
+  without the return threads the jump straight to the epilogue).
 - *x / z locals of a stack pair read twice* (func_00181470, parked): `x = xz.x; z = xz.z;` after
   func_00191510 and again, z first, inside each side gives the original's load order
   (86.6 -> 88.1%; not a full match).
@@ -259,7 +264,7 @@ count once). The early small ones are from the run log, roughly.
 
 ## What remains
 
-- func_0017CFA0 (66.7%) and func_00181470 (88.1%), leads in their headers.
+- func_0017CFA0 (66.7%) and func_00181470 (89.6%), leads in their headers.
 - Nothing else in the item: 17 of 19 MATCH.
 
 ## For the next review

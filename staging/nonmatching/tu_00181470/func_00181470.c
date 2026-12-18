@@ -1,20 +1,20 @@
-/* func_00181470 - NON-MATCHING (batch 260): best 88.1% (43 bad, orig 268 / compiled 265 insns)
+/* func_00181470 - NON-MATCHING (batch 260): best 89.6% (38 bad, orig 268 / compiled 266 insns)
  * against staging/tu_00181470.c (a --variants file: the version below replaces the
  * function's placeholder there). The player's mini-map marker (two map sides) and the
  * escort's map switch. Diff class: scheduling only - (1) the float constants of the marker
  * quad: the original loads 6.0f, then builds 1.1666666f late with `lui a0; ori a1, a0`
- * (ours: both early, `ori a0, a0`), two nops more per side; (2) the end of side 0 jumps to
- * side 1's closing `b` (a join block with `ld ra` in its delay slot), ours jumps straight to
- * the epilogue and side 1's `b` takes the last `sd` into its delay slot. Every load, store,
- * register and branch condition is the original's.
- * Tried (7 runs + the full pragma sweep, 88.1% or less): the whole body in the function
+ * (ours: both early, `ori a0, a0`), one nop more per side (the branch offsets follow). Every
+ * load, store, register, branch condition and block is the original's. The join block (side
+ * 0's end jumps to side 1's closing `b`, the shared last `sd` moved into the delay slot)
+ * comes with `t181_mark(e); return;` and the escort part as a separate `if` (88.1 -> 89.6%).
+ * Tried (8 runs + the full pragma sweep on the 88.1% form): the whole body in the function
  * (77-87%), the sides / the escort part as inlines (no change), the x / z load orders (the
  * original's needs x, z assigned after func_00191510 and again, z first, in each side:
  * 86.6 -> 88.1%), dx / dz order and the sum order, the quad as locals x0..y1, `* 16` / `* 8`,
  * `(sy - 6.0f) * 1.1666666f`, a constant local k, `(f32)` casts, the z word as a u64 local.
  * Leads: the 0xFFFB / 1.1666666f pattern is also in sc_ctrl.c's func_0018B1B0 (asm) and
  * tu_0017DAE0 (0x17DF80, z 0xFFFA) - one shared macro or inline, matched there it would fix
- * this; the join block suggests the two sides end in one common statement (or a goto).
+ * this.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00181470.c --variants staging/nonmatching/tu_00181470/func_00181470.c --short
  */
 //@ func_00181470 0x181470
@@ -122,7 +122,9 @@ void func_00181470(T181E *e)
 {
     if ((e->fB8 & 0x60000) && !(T181Bool)(e->f0C != NULL)) {
         t181_mark(e);
-    } else if (e->fB8 & 0xC) {
-                t181_esc(e);
+        return;
+    }
+    if (e->fB8 & 0xC) {
+        t181_esc(e);
     }
 }
