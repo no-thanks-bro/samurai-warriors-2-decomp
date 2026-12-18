@@ -142,13 +142,25 @@ function in `src/` does the same (tu_002ECBE0's trail pool is another structure)
   the first build; `--data` 9/9 plus the table; parked files unchanged; harness_all 167 bad 0.
   `static_scan` proposes func_00210CD0 - it stays global (decision 3: while func_00210E40 is asm).
 
+## Item 6 (leftovers of item 245): func_0031F7A0 (tu_0031EF00) MATCH
+
+The objects' step while their battle entry walks (0x190; was "VU0 atan, untried"). Run 1:
+98.0% (4 bad: the walk-point argument `(u8 *)e + 0x30` went into the jal's delay slot, the
+original computes a1 before the jal and a0 in the slot); run 2: the point as a pointer local
+before the call (`TefXZ *w = &e->f30; func_001914E0(&p, w);`) MATCH (`&e->f30` in the call
+stayed at 98.0%). Other details: `int r = 1;` before the switch (the original's `addiu s0, 1`
+in the first compare's delay slot; a `default: r = 1` form 57%), the 0x23A / 0x23B constants
+are `D_003772D0[3]` / `[1]` (sc_ctrl.c's direction floats, extern), the else arm `if (d.x !=
+0.0f || d.z != 0.0f) turn(vu0Micro30(d.x, d.z)); else clear;` (the inverted test 87%). TefE
+gets `TefXZ f30` (the walk point). tu_0031EF00 8/9; sha1 OK; parked func_0031F300 unchanged.
+
 ## What remains
 
 - tu_00210B60: func_00210B60 (21.5%) / func_00210E40 (10.2%; 34.7% with func_00210CD0 static)
   parked - batch 248's, not retried here.
 - tu_00190780: func_001909B0 (90.5%) / func_00190B60 (82.9%), one missing `andi` each.
-- Items 241 / 243 / 245 leftovers (PartsSugo6 0x29B250, tu_0031EF00 func_0031F7A0): not
-  reached in this batch.
+- Items 241 / 243 / 245 leftovers: PartsSugo6 0x29B250 (its data past the unit's ranges) not
+  reached; tu_0031EF00 func_0031F7A0 done (above).
 
 ## For the next review
 

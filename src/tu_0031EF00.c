@@ -1,8 +1,8 @@
 /* tu_0031EF00.c -- 0x31EF00-0x31FBB0 (9 functions), the file map's row tu_0031EF00, one
    source file of its own (the evidence is in docs/notes/batch246.md, "Unit boundary:
    tu_0031EF00"). Written from scratch as a staging file in batch 246, promoted in batch 245.
-   Status: 7/9 MATCH (func_0031F0A0 in batch 245); func_0031F300 parked
-   (nonmatching/tu_0031EF00/), func_0031F7A0 (VU0 atan) still asm. All functions global for now (the main session's
+   Status: 8/9 MATCH (func_0031F0A0 in batch 245, func_0031F7A0 in batch 247); func_0031F300
+   parked (nonmatching/tu_0031EF00/). All functions global for now (the main session's
    decision; func_0031F290 / func_0031F640 have only func_0031FB00 as caller).
 
    The special battle objects: the battle entries (D_004E5BE0.e, tu_0020A1F0.c's T20AE)
@@ -17,9 +17,8 @@
    0x398C10; the row's only data, the jump table before it is tu_0031DDD0's) - extern, still
    in the asm data (the rodata column is empty; with func_0031F0A0 C the C object could
    provide it only by defining the table), SPR 0xC0 (a zero vector), SPR 0x15C (the random
-   seed), sc_ctrl.c's direction floats D_003772D0 / D_003772D8 (func_0031F300). Two
-   functions are still asm (func_0031F300 parked, func_0031F7A0 VU0 atan): their types are
-   in the prototypes. */
+   seed), sc_ctrl.c's direction floats D_003772D0[0..3] (func_0031F300 / func_0031F7A0).
+   func_0031F300 is still asm (parked): its type is in the prototypes. */
 
 #include "common.h"
 #include "types.h"          /* Chara, Unit88, D_004E2DC0 / 2DDC / 2FA8, D_004E5BE0 */
@@ -61,7 +60,8 @@ typedef struct {
     Chara *f14;         /* 0x14 its character */
     u8 pad18[0x20 - 0x18];
     QVec f20;           /* 0x20 goal position */
-    u8 pad30[0x68 - 0x30];
+    TefXZ f30;          /* 0x30 the point it walks to (T20AE f30) */
+    u8 pad38[0x68 - 0x38];
     UBaseRec *f68;      /* 0x68 its sc_ubase record */
     u8 pad6C[0x78 - 0x6C];
     u16 f78;            /* 0x78 timer */
@@ -106,8 +106,11 @@ void func_0020DA90(TefE *e, int b);         /* tu_0020A1F0.c */
 void func_001659F0(Chara *o, QVec *p);      /* tu_00151020.c */
 void func_0015FB70(Chara *o, int k);        /* tu_0015FB70 (asm) */
 TefFx *func_00303D30(void *a, QVec *pos, QVec *dir, f32 t);   /* tu_00300360.c (Eff *, T302Fx *) */
+int func_0020F9B0(TefE *e);                 /* tu_0020A1F0.c (T20AE *) */
+void func_001914E0(void *out, void *pos);   /* tu_00190780.c: an area-local x / z to the world */
 
 extern TefE D_004F5940[];       /* .bss = D_004E5BE0.e (types.h Obj4F5940) */
+extern f32 D_003772D0[];        /* .rodata: sc_ctrl.c's direction floats */
 extern const TefPt D_00398BC0[10];  /* .rodata 0x398BC0-0x398C10, asm data */
 
 /* this file's asm functions */
@@ -281,7 +284,44 @@ void func_0031F640(TefE *e) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0031EF00", func_0031F7A0);
+/* the objects' step while their entry walks (tu_0020A1F0.c): arrived (func_0020F9B0) - the
+   0x239 object moves on (func_0031F300), the 0x23A / 0x23B ones turn to a fixed direction, and
+   the step flag 0x400000 is set when done; else the character turns toward the walk point
+   (atan2 of the x / z difference; flag 0x100000 off when it stands on it). The point as a
+   pointer local before the call (a1 before the jal, as the original; `&e->f30` in the call
+   put it in the delay slot) */
+//@ func_0031F7A0 0x31F7A0
+void func_0031F7A0(TefE *e) {
+    Chara *c = e->f14;
+    if (func_0020F9B0(e)) {
+        int r = 1;
+        switch (TEF_REC(e)) {
+        case 0x239:
+            r = func_0031F300(e);
+            break;
+        case 0x23A:
+            func_0031EF00(e, c, D_003772D0[3]);
+            break;
+        case 0x23B:
+            func_0031EF00(e, c, D_003772D0[1]);
+            break;
+        }
+        if (r) {
+            e->fBC |= 0x400000;
+        }
+    } else {
+        QVec p;
+        QVec d;
+        TefXZ *w = &e->f30;
+        func_001914E0(&p, w);
+        vu0SubVector(&d, &p, &c->f40);
+        if (d.x != 0.0f || d.z != 0.0f) {
+            func_0031EF00(e, c, vu0Micro30(d.x, d.z));
+        } else {
+            e->fBC &= ~0x100000;
+        }
+    }
+}
 
 /* place object e at p facing a */
 //@ func_0031F930 0x31F930
