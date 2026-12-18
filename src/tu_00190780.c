@@ -101,7 +101,8 @@ int func_00190910(QVec *pos, int k) {
     return func_00190890(c, k);
 }
 
-/* func_001909B0: asm -- PARKED (staging/nonmatching/tu_00190780/func_001909B0.c, best 90.5%) */
+/* func_001909B0: NON-MATCHING (90.5%, one missing andi: the inner x zero-extended again before fld_cell), best attempt in nonmatching/tu_00190780/func_001909B0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00190780", func_001909B0);
 
 //@ func_00190AE0 0x190ae0
 int func_00190AE0(u8 *c, u8 k) {
@@ -112,7 +113,8 @@ int func_00190AE0(u8 *c, u8 k) {
     return ((u8 *)e + k)[0x14];
 }
 
-/* func_00190B60: asm -- PARKED (staging/nonmatching/tu_00190780/func_00190B60.c, best 82.9%) */
+/* func_00190B60: NON-MATCHING (82.9%, the same missing andi as func_001909B0), best attempt in nonmatching/tu_00190780/func_00190B60.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00190780", func_00190B60);
 
 /* the unit's enum (a loop counter of this type keeps its constant-init guard) */
 typedef enum { T190_K0 } T190K;

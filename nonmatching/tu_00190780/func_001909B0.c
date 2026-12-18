@@ -1,5 +1,5 @@
 /* func_001909B0 - NON-MATCHING (batch 248): best 90.5% (8 bad of 74) against
- * staging/tu_00190780.c as it is now. Sets (on) or clears the flag bits `mask` in f10 of
+ * src/tu_00190780.c as it is now (batch 247; written against staging/tu_00190780.c). Sets (on) or clears the flag bits `mask` in f10 of
  * every cell of the rectangle a..b (clearing ors the record's default flags f0->f0 back).
  * Diff class: one missing instruction - the original zero-extends the inner loop's x again
  * (`andi t4, t5, 0xFF` before fld_cell's `bltz`) where ours tests the lbu value t5 directly;
@@ -12,7 +12,7 @@
  * The sibling func_00190B60 has the same andi (parked too).
  * Untried: the cell passed to the lookup as two u8 arguments plus the pointer; an inline
  * that reads c[0] through a second pointer local.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00190780.c --variants staging/nonmatching/tu_00190780/func_001909B0.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00190780.c --variants nonmatching/tu_00190780/func_001909B0.c --short
  */
 //@ func_001909B0 0x1909b0
 //== best

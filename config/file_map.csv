@@ -124,10 +124,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0018C2C0,0x0018C480,.text,mwcc,tu_0018C2C0,low,start: gap between two bonded units; end: low; 5 funcs
 0x0018C480,0x0018C930,.text,mwcc,tu_0018C480,low,start: next to functions with no bonding evidence; end: low; 10 funcs
 0x0018C930,0x00190780,.text,mwcc,Field.c,low,start: next to functions with no bonding evidence; end: low; 50 funcs; __FILE__ Field.c
-0x00190780,0x00190C90,.text,mwcc,tu_00190780,low,start: next to functions with no bonding evidence; end: low; 7 funcs
-0x00190C90,0x00190F10,.text,mwcc,tu_00190C90,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x00190F10,0x00191160,.text,mwcc,tu_00190F10,low,start: next to functions with no bonding evidence; end: low; 7 funcs
-0x00191160,0x00191540,.text,mwcc,tu_00191160,low,start: next to functions with no bonding evidence; end: low; 6 funcs
+0x00190780,0x00191540,.text,mwcc,tu_00190780,low,"batch 247: one source file - the rows tu_00190780 / tu_00190C90 / tu_00190F10 / tu_00191160 (the Field object's cell tests and area transforms through D_0039C4E8; same-file helpers across the old borders; most likely Field.c's tail - docs/notes/batch248.md, Unit boundary); 23 funcs"
 0x00191540,0x00191570,.text,mwcc,tu_00191540,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00191570,0x001961E0,.text,mwcc,Stage.c,low,start: next to functions with no bonding evidence; end: medium; 72 funcs; __FILE__ Stage.c
 0x001961E0,0x00196C20,.text,mwcc,tu_001961E0,low,start: gap between two bonded units; end: low; 6 funcs

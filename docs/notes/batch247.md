@@ -84,3 +84,20 @@ Queue item 247, in the item's order (a commit after each promotion).
   asm func_00210B60): the unit 8/8, its two parked scores unchanged.
 - harness_all 166 units bad 0; check_parked identical (230 files with the two moved ones); `ninja`
   sha1 OK.
+
+## Promotion 4: tu_00190780 (one unit of four rows)
+
+- `config/units.csv`: `tu_00190780,c,0x190780-0x191540,,,` after Field. `config/file_map.csv`:
+  the four `.text` rows tu_00190780 / tu_00190C90 / tu_00190F10 / tu_00191160 are one row
+  (23 funcs, the evidence column says why); `config/functions.csv`: tu_name of the 16 functions
+  of the three later rows is tu_00190780. The merge into Field.c is not done (decision 4).
+- configure + `tools/promote.py tu_00190780`: 21 of 23 C, func_001909B0 / func_00190B60 parked
+  (diff class added to their comments); `--data` 21/21, no `LABELS:`; sha1 OK at the first build.
+  Statics as the promotion list said (func_00190C90 / 0x190E10 / 0x191160 / 0x191420);
+  `tools/static_scan.py tu_00190780` (staging file deleted first) proposes func_001912E0 - it
+  stays global (batch 248: its wrapper func_001914E0 matched only so).
+- The parked files moved to `nonmatching/tu_00190780/` (header and re-run line against
+  `src/tu_00190780.c`): 90.5% / 82.9% as before.
+- No header: the other units' copies of these prototypes (tu_0018C480, tu_00300360, sc_ctrl,
+  tu_001F2180, tu_001DEA00, ...) stay as they are - a `Field.h` / own-header pass belongs to the
+  backlog's Field.c merge. harness_all 167 units bad 0.
