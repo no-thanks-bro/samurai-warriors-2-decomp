@@ -13,7 +13,12 @@
    Residual: the operand order of the two `or` per wobble sprite (orig `or v0, x, y`, ours
    `or v0, y, x`) - (u64)y << 16 first, a u64 shifted local, or x | (y | z) do not change it
    (x | (y | z): 94.0%). Next: a GS-word helper whose XYZ macro puts y in a separate
-   statement, or an inline for the wobble sprite. */
+   statement, or an inline for the wobble sprite.
+   Batch 247 (4 runs, nothing better): the x word as an int local (before or after the y
+   locals), an inline `ps_xyz(x, y)` (one expression or a `v = x; v |= y << 16; v |= z` chain)
+   and the `|=` chain written out all compute x before y: 88.8%; `(u64)(s64)x | y << 16 | z`,
+   z before y in the `|` chain, and the y locals as u64 / s64 (unshifted) keep the 4 swapped
+   `or` operands (99.1%). The operand order does not follow the source order here. */
 //@ func_002970C0 0x2970C0
 //== best
 /* the swaying copy of a die picture: alpha 128 * (1 - f), shifted by 64 * f */

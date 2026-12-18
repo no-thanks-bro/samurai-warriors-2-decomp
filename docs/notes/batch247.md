@@ -15,11 +15,14 @@ Queue item 247, in the item's order (a commit after each promotion).
   tu_00211A80 split). Parked: func_00210B60 (21.5%), func_00210E40 (10.2%).
 - **tu_00190780** (0x190780-0x191540, the four rows as one): 21/23, parked func_001909B0 /
   func_00190B60.
+- Leftovers: **tu_0031EF00 func_0031F7A0 MATCH** (8/9); PartsSugo6 func_002970C0 retried, still
+  99.1% (parked).
 - Batch 248's "New idioms" + this batch's two into guide §6 (the block "The weapon trails, the
   walker's last step and the Field cell grid").
 
-Functions added to the build as C: 15 + 1 + 9 + 21 = 46 (the staging promotions plus the two
-new matches); every parked file of the four units OK in `tools/check_parked.sh`.
+Functions added to the build as C: 15 + 1 + 9 + 21 + 1 = 47 (the staging promotions, the two
+new matches of tu_00210B60 and func_0031F7A0 of tu_0031EF00); every parked file of the units
+OK in `tools/check_parked.sh`.
 
 ## Promotion 1: tu_002105B0
 
@@ -154,13 +157,25 @@ are `D_003772D0[3]` / `[1]` (sc_ctrl.c's direction floats, extern), the else arm
 0.0f || d.z != 0.0f) turn(vu0Micro30(d.x, d.z)); else clear;` (the inverted test 87%). TefE
 gets `TefXZ f30` (the walk point). tu_0031EF00 8/9; sha1 OK; parked func_0031F300 unchanged.
 
+## Item 6 (leftovers of item 241): PartsSugo6 func_002970C0 retried, still 99.1%
+
+The parked die screen (4 bad: the two `or` of each wobble sprite's XYZ words take x and y in
+the other order). 4 runs: every form that computes the x word before the y locals (an int
+local, an inline `ps_xyz`, a `v = x; v |= y << 16` chain) gives 88.8%; the forms that keep x
+in the expression (an `(s64)` cast, z before y, u64 / s64 unshifted y locals, either
+declaration order) keep the same 4 bad lines. MWCC's operand order of this `or` does not follow
+the source order. The parked file's header lists them; it stays parked.
+Not reached: PartsSugo6 0x29B250 (its data past the unit's ranges, batch241.md), the larger
+asm functions of tu_0027C110 / cmnparts; cmnparts func_001AF1F0 is a batch-50 park (81.2%).
+
 ## What remains
 
 - tu_00210B60: func_00210B60 (21.5%) / func_00210E40 (10.2%; 34.7% with func_00210CD0 static)
   parked - batch 248's, not retried here.
 - tu_00190780: func_001909B0 (90.5%) / func_00190B60 (82.9%), one missing `andi` each.
-- Items 241 / 243 / 245 leftovers: PartsSugo6 0x29B250 (its data past the unit's ranges) not
-  reached; tu_0031EF00 func_0031F7A0 done (above).
+- Items 241 / 243 / 245 leftovers: tu_0031EF00 func_0031F7A0 done, PartsSugo6 func_002970C0
+  retried without gain (both above); PartsSugo6 0x29B250 (its data past the unit's ranges) and
+  the large asm functions of tu_0027C110 / cmnparts not reached.
 
 ## For the next review
 
