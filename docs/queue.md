@@ -252,7 +252,7 @@ The sixteen under 0x400 first; 0x181470, 0x17D360 and 0x17C2F0 as templates
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 262 | harness-only | two single rows: tu_0015FFD0 and tu_00221B50 (staging)
+### [x] 262 | harness-only | two single rows: tu_0015FFD0 and tu_00221B50 (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 The standing lines at the top of this lane (borders, checks, notes, commit) are part of
