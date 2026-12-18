@@ -337,3 +337,8 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   237, 239; harness 234, 236, 238, 240). 63.796% → 66.316% (+2.520%,
   3816 → 3978 functions, 138 → 156 units); agent tokens: about 2.0M
   (111k–336k per batch, 35–95 minutes each). No cut-off happened.
+- 2026-12-17 / 18, a new chat, "continue" with no number; after two harness reports the
+  user asked to finish the round and wrap up: batches 241 (real build) and 242, 244, 246,
+  248 (harness). 66.316% → 66.659% (+0.343%, 3978 → 3982 functions, 156 units; 122
+  functions more wait in fourteen staging files); agent tokens: about 1.1M (135k–309k per
+  batch, 35–98 minutes each). No cut-off happened.

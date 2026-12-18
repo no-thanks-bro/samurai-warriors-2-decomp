@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–240
-(forty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–248
+(forty-four checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -220,7 +220,7 @@ The scripts do what the main session used to do by hand:
   keeps coming back (each study so far unlocked several parked functions).
 - Do **not** queue a blanket "retry everything parked" pass (yield was 1 of 10). Parked
   functions are revisited only through a study that explains their mismatch class.
-- **Size and cost** (batches 137–240; the figures of every sitting are in
+- **Size and cost** (batches 137–248; the figures of every sitting are in
   `docs/playbook_history.md`): a batch takes an Opus agent 25–95 minutes and 100k–355k
   tokens — a promotion is the cheap end, a from-scratch group of 40 functions or a study
   the dear end. A sitting of 8 batches costs 1.6M–2.1M agent tokens and brings +1.9–2.7%
@@ -247,6 +247,16 @@ The scripts do what the main session used to do by hand:
     agent (the brief's hard rule): the main session makes that edit itself.
   - `tools/funcasm.py`, `tools/users.py` and `tools/rodata_range.py` can fail while a
     configure or the own verify rewrites `asm/` — retry after a minute.
+- **A sitting the user stops after its first round** (241–248, 2026-12-18: "finish this
+  round and wrap up, don't start the next round"): the running agents finish, nothing new
+  is launched — not the promotion item either. Because the shape above starts all harness
+  batches first, their staging files then wait (fourteen files, 122 functions that time).
+  The next sitting's queue opens with one promotion item per harness batch (or pair), each
+  with its decisions written out, and two fresh harness items beside the first.
+- **`tools/rows.py <start>-<end> …`** prints the file-map rows of an address range with
+  every function as address/size, the totals, and `(C UNIT)` behind a row that
+  `config/units.csv` already has — paste its lines into a from-scratch item (item 246
+  named BriefingCmnParts, a C unit since batch 2, as an unopened row).
 - **A sitting of 12 batches** (153–176) ran as two rounds of 6 with the same shape: three
   harness items of the second round are written in the first minutes, two promotions per
   real-build batch.
@@ -342,7 +352,10 @@ when a lane runs dry, and always at a stop.
    `## Lessons learned` and the lessons before `## How to build / verify`).
 1. Run `tools/verify.sh` yourself (a few minutes; it uses the build directory, so do
    not launch a real-build agent until it has finished — a harness-only agent can
-   start at once). Pass = last line `VERIFY PASS` with the
+   start at once). Start it once, as a background command of the Bash tool, with its
+   output in a log file: a run started with `&` inside another command stays alive, and a
+   second run beside it collides in `build/` (2026-12-18: both stopped with `kill` and
+   `docker kill` of their own containers, then one clean run). Pass = last line `VERIFY PASS` with the
    same progress line as the last build commit; the sha1 line is
    `OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches
    disc/SLUS_214.62 (2739504 bytes)`. Check each staging file waiting for promotion with
@@ -514,6 +527,11 @@ When the user says stop, wrap up, or that the usage limit is near:
   then 233–240 (no cut-off). After 239 the checkpoint and the full handoff were done;
   241 / 242 / 244 were not started. Light-Fable mode (option A) stays;
   option B was not asked for.
+- 2026-12-17 / 18, a new chat, only "continue": 241, 242 and 244 were launched, then 246
+  and 248 as 244 and 242 reported. Then the user: "I want you to finish this round and
+  wrap up. Don't start the next round. I'll let you know when to continue." The three
+  running agents finished, 243 was not launched, the checkpoint and the full handoff
+  followed. The user says when the next sitting starts. Option A stays.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
