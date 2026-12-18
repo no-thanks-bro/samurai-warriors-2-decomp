@@ -27,7 +27,7 @@ boundary`: write the decision under the promotion item (`--only docs/queue.md` c
 before launching it. If the user names a number of rounds or batches for the sitting,
 write it here at the start (8 batches = 251, 253, 255, 257 and 258, 260, 262, 264; the
 queue holds exactly these).
-Next free batch numbers: **259** (real-build lane, odd numbers), **272** (harness lane).
+Next free batch numbers: **263** (real-build lane, odd numbers), **272** (harness lane).
 
 ---
 
@@ -110,8 +110,9 @@ when 258 and 260 have reported).
    `/tmp/mwcc_cc/<cc>` directory in a fresh container. Call `cc_exe(c)` once before the
    thread pool in `compile_check_only` (or an equivalent fix), check it with
    `tools/verify.sh staging/tu_0033A640.c` in a fresh container, and commit the fix
-   together with the two paths batch 264 left untracked (`staging/tu_0033A640.c`,
-   `staging/nonmatching/tu_0033A640`) as part 0 of this batch.
+   together with the four paths batches 264 and 268 left untracked for this reason
+   (`staging/tu_0033A640.c`, `staging/nonmatching/tu_0033A640`, `staging/tu_001A0380.c`,
+   `staging/nonmatching/tu_001A0380`) as part 0 of this batch.
 
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch258.md`, `docs/notes/batch260.md`).
 3. As budget allows: what item 251 left, then the largest pools (`tools/untried.py`).
@@ -219,9 +220,82 @@ Notes → `docs/notes/batch255.md`.
 Commit: `tools/commit_batch.sh build 255 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
+### [ ] 259 | real build | promote the six files of batch 266 and six of batch 268
+
+Needs: 255, 266 and 268 ticked (one real-build agent at a time).
+
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch266.md`, `docs/notes/batch268.md`).
+3. As budget allows: what items 251–255 left, then the largest pools.
+
+Decisions (main session, after batches 266 and 268 — their notes' promotion lists and
+"Unit boundary" sections; do not re-open them, the sha1 gate is the judge, the fallback is
+named). Order: the twelve files below, a commit after each. Every file becomes **its own
+unit** with the range its notes give; a row that is "probably the tail / head" of a
+neighbouring C unit is **not** joined now (a join pays only when a function needs the
+neighbour's statics — the candidates go to the backlog). `.bss` / `.sbss` stay extern;
+`.rodata` from C where `tools/rodata_range.py` says every user is C (fallback: the data
+column empty); a parked function stays `INCLUDE_ASM` and is not retried; a caller's
+differing struct view of a parameter stays local; static candidates through
+`tools/static_scan.py`; the two sweep pragmas of batch 266 (func_0016BBE0, func_0018C280)
+stay as they are.
+
+- Batch 266: `staging/tu_0015FB70.c` → **tu_0015FB70** (0x15FB70–0x15FE20);
+  `staging/tu_0015FE20.c` → **tu_0015FE20** (0x15FE20–0x15FFD0);
+  `staging/tu_00164810.c` → **tu_00164810** (0x164810–0x1652F0, the rows tu_00164810 and
+  tu_00164C10 as one unit; fallback: the two rows); `staging/tu_0016BB80.c` →
+  **tu_0016BB80** (0x16BB80–0x16BDA0); `staging/tu_0016E910.c` → **tu_0016E910**
+  (0x16E910–0x16E9E0); `staging/tu_0018BC80.c` → **tu_0018BC80** (0x18BC80–0x18C480, the
+  five rows as one unit; fallback: the file map's rows with every function global).
+- func_0016E910 takes a third, float parameter that tu_00167600.c's prototype leaves out:
+  add it there only where the test of step 2 holds; else a comment at that prototype. The
+  other prototype disagreements of batch 266's notes (func_0015FB70, 0x15FD50, 0x164F30,
+  0x18BC80): the definition's type through the test of step 2, else local views.
+- Batch 268, first half: `staging/tu_001961E0.c` → **tu_001961E0** (0x1961E0–0x196C20;
+  func_00196450 stays `INCLUDE_ASM`, not attempted); `staging/tu_00196C20.c` →
+  **tu_00196C20** (0x196C20–0x196D40); `staging/tu_00196D40.c` → **tu_00196D40**
+  (0x196D40–0x196E60); `staging/tu_001C5DE0.c` → **tu_001C5DE0** (0x1C5DE0–0x1C5F00; its
+  `.data` row stays extern); `staging/tu_001DD9B0.c` → **tu_001DD9B0** (0x1DD9B0–0x1DDC50);
+  `staging/tu_001DE8B0.c` → **tu_001DE8B0** (0x1DE8B0–0x1DEA00, one row of four, not
+  split; `.rodata` 0x37AF20–0x37AF50 from C).
+- func_001DE8F0's last two parameters are `u8` (four C units declare `int`): change the
+  four prototypes only where the test of step 2 holds; a unit that changes keeps its view.
+
+Notes → `docs/notes/batch259.md`.
+Commit: `tools/commit_batch.sh build 259 "<what>" staging/<each promoted file>.c` (and the
+`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
+
+### [ ] 261 | real build | promote the other six files of batch 268 and the files of batch 270
+
+Needs: 259 and 270 ticked, and the main session's decisions for batch 270 under this item.
+
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch268.md`, `docs/notes/batch270.md`).
+3. As budget allows: the three large functions batch 268 did not reach, as templates
+   (`tools/gen_variants.py`; a twin search in `src/` first), smallest first: func_001D5310
+   (0x430), func_00196450 (0x640), func_001A7EA0 (0x9C0).
+
+Decisions (main session, after batch 268; the rules of item 259's decisions hold here
+too: every file its own unit, no join now, the sha1 gate is the judge).
+
+- `staging/tu_001A1CA0.c` → **tu_001A1CA0** (0x1A1CA0–0x1A1EB0; func_001A1CA0 92.0%
+  `INCLUDE_ASM`); `staging/tu_001A7980.c` → **tu_001A7980** (0x1A7980–0x1A7B50);
+  `staging/tu_001A7B50.c` → **tu_001A7B50** (0x1A7B50–0x1A7EA0); `staging/tu_001A7EA0.c` →
+  **tu_001A7EA0** (0x1A7EA0–0x1A8A00; func_001A7EA0 `INCLUDE_ASM` until step 3);
+  `staging/tu_001A8A00.c` → **tu_001A8A00** (0x1A8A00–0x1A9210; the twins of
+  tu_001A9210.c's func_001A9210 / func_001A9920 — its own unit, the join into
+  tu_001A9210.c is a backlog candidate); `staging/tu_001D5280.c` → **tu_001D5280**
+  (0x1D5280–0x1D5740; func_001D5310 `INCLUDE_ASM` until step 3).
+- The row **tu_001A0380** (both functions parked, 62.2% / 71.1%) stays an asm row: no
+  unit. Move `staging/tu_001A0380.c` and `staging/nonmatching/tu_001A0380` to where batch
+  254 put the standalone attempts of tu_0024BF70 / tu_0024C7F0 (`docs/notes/batch254.md`),
+  so nothing of it is left in `staging/`.
+
+Notes → `docs/notes/batch261.md`.
+Commit: `tools/commit_batch.sh build 261 "<what>" staging/<each promoted file>.c` (and the
+`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
+
 ### [ ] 257 | real build | header steps and the smallest untried functions
 
-Needs: 255 ticked (one real-build agent at a time).
+Needs: 261 ticked (one real-build agent at a time).
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
