@@ -1,0 +1,315 @@
+/* tu_002DC670: written from scratch as a staging file (batch 254). The file map's row
+   tu_002DC670 (0x2DC670-0x2DD390, 8 functions), the last row before StateShop.c. Boundary:
+   docs/notes/batch254.md, "Unit boundary: tu_002DC670".
+
+   Two subjects: the battle camera's record (func_002DC670 / DC680 / DC6A0 / DCC20, called by
+   tu_00151020.c, tu_00161620.c, tu_001D34B0 and tu_00300360) and the hit reaction of a
+   character (func_002DCC40 picks the reaction kind / level 0x17E / 0x17F from the action;
+   func_002DCFC0 applies the attacker's to the one hit (MotionManager.c); func_002DD150 counts
+   the stun 0x15C and 0x172 down (tu_001652F0); func_002DD350 (tu_00151020.c)).
+
+   Data: .rodata 0x38EC20-0x38EC50: D_0038EC20 (the unit z vector, func_002DC6A0) and
+   jtbl_0038EC30 (func_002DCFC0's switch). D_0038EC20 is extern here (the unit's data column
+   can take it at promotion; the jump table is the compiler's). */
+
+#include "common.h"
+#include "types.h"          /* Chara, Act, QVec, D_004E5BE0, D_004E2F70, D_0039C4A8, D_0039C4F0 */
+#include "macros.h"         /* SPR */
+#include "vu0.h"
+#include "MotionManager.h"  /* Eff, func_001776A0 */
+#include "tu_00258A10.h"    /* func_0025CD50 */
+#include "tu_002E9440.h"    /* func_002EB0E0 */
+
+/* ---- types ---- */
+
+/* the camera (tu_00161620.c's T161Cam) as this file reads it */
+typedef struct {
+    u8 pad000[0x1C0];
+    QVec eye;           /* 0x1C0 */
+} T2DECam;
+
+/* the camera's shake block (0x50; MotionManager.c's MmObj50, tu_00161620.c's T161Shake) */
+typedef struct {
+    u8 pad[0x50];
+} T2DEShake;
+
+/* the camera record D_004C3F50[side] (0xF0; tu_00161620.c's T161Rec) */
+typedef struct {
+    T2DECam *cam;       /* 0x00 */
+    u8 pad04[0x1C];
+    Chara *f20;         /* 0x20 two-point view: first */
+    Chara *f24;         /* 0x24 two-point view: second */
+    void *f28;          /* 0x28 the running event camera */
+    Chara *f2C;         /* 0x2C held character */
+    u8 pad30[0xC];
+    s8 b3C_0 : 1;       /* 0x3C far view */
+    s8 b3C_1 : 1;
+    s8 b3C_2 : 1;
+    u8 pad3D[3];
+    T2DEShake shake;    /* 0x40 */
+    u8 pad90[0x50];
+    QVec fE0;           /* 0xE0 the eye of the two-point view */
+} T2DERec; /* 0xF0 */
+
+/* the ray test of func_001FB4C0 (StgTexture; tu_00161620.c's T161Ray) */
+typedef struct {
+    QVec *a;            /* 0x00 */
+    QVec *b;            /* 0x04 */
+    int f08;            /* 0x08 */
+    f32 f0C;            /* 0x0C */
+    f32 f10;            /* 0x10 */
+    u8 pad14[4];
+    union {
+        u32 w;          /* 0x18 result flags */
+        u8 b;           /* 0x18 its low byte: hit */
+    } f18;
+    f32 f1C;            /* 0x1C */
+    QVec f20;           /* 0x20 */
+    QVec f30;           /* 0x30 */
+} T2DERay; /* 0x40 */
+
+/* the attack record (types.h's Atk) as this file reads it */
+typedef struct {
+    u8 pad00[0x19];
+    u8 f19;             /* 0x19 the reaction kind it causes (1..5; 6 = held) */
+    u8 pad1A[2];
+    u16 f1C;            /* 0x1C flags (0x200: the attacker's own reaction) */
+    u8 pad1E[0xA];
+    u32 f28;            /* 0x28 flags (0x4000 / 0x8000: the level from f14 / f15 below) */
+} T2DEAtk;
+
+/* the levels block of a character's entry (at 0x98 of T2DEEnt) */
+typedef struct {
+    u8 pad00[0x14];
+    u8 f14;             /* 0x14 */
+    u8 f15;             /* 0x15 */
+    u8 f16;             /* 0x16 */
+    u8 pad17;
+    u8 f18;             /* 0x18 */
+    u8 pad19[3];
+} T2DELv;
+
+/* a character's entry D_004E5BE0.e[Chara.f178] (0xC0; types.h's Obj4F5940) */
+typedef struct {
+    u8 pad00[0x7B];
+    u8 f7B;             /* 0x7B */
+    u8 pad7C[4];
+    s16 f80;            /* 0x80 */
+    s16 f82;            /* 0x82 */
+    s16 f84;            /* 0x84 */
+    u8 pad86[0x12];
+    T2DELv f98;         /* 0x98 */
+    u8 fB4;             /* 0xB4 the default reaction kind */
+    u8 padB5[3];
+    u32 fB8;            /* 0xB8 flags */
+    u8 padBC[4];
+} T2DEEnt; /* 0xC0 */
+
+/* an effect parameter record (0x48; tu_00151020.c's Rec48) */
+typedef struct {
+    u8 d[0x48];
+} T2DE48;
+
+/* the effect parameter records (0x48) at D_0039C4F0 + 0x10 (tu_00151020.c's Rec48 / FXT / fx) */
+#define T2DE_FXT ((T2DE48 *)((u8 *)D_0039C4F0 + 0x10))
+inline T2DE48 *t2de_fx(T2DE48 *t, int i) {
+    return &t[i];
+}
+
+/* ---- data ---- */
+extern const QVec D_0038EC20;           /* .rodata (0, 0, 1, 0) */
+
+/* ---- other units ---- */
+void func_0017A840(T2DEShake *p, int a);            /* MotionManager.c */
+void func_001B3410(Eff *e, T2DE48 *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 */
+void func_001536F0(Chara *o);                       /* tu_00151020.c */
+void func_001FB4C0(T2DERay *r);                     /* StgTexture (asm) */
+int func_00277F50(Chara *o);                        /* tu_00277F50 */
+f32 func_002DBDE0(QVec *p, int k);                  /* tu_002DBD20: ground height */
+
+/* LCG on the scratchpad word 0x7000015C (tu_00151020.c's rand_sp) */
+inline u32 rand_sp(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+
+/* Chara bytes types.h does not name yet */
+#define T2DE_1BF(c) (((u8 *)(c))[0x1BF])            /* 0x1BF a forced reaction kind */
+#define T2DE_170(c) (*(s16 *)((u8 *)(c) + 0x170))   /* 0x170 the stun step */
+
+/* EE FPU abs (abs.s) */
+static inline f32 t2de_fabs(f32 x) {
+    f32 r;
+    __asm__ __volatile__("abs.s %0, %1" : "=f"(r) : "f"(x));
+    return r;
+}
+
+/* ---- functions ---- */
+
+//@ func_002DC670 0x2DC670
+void func_002DC670(T2DERec *r) {
+    r->f28 = NULL;
+}
+
+//@ func_002DC680 0x2DC680
+void func_002DC680(T2DERec *r, Chara *o) {
+    r->f2C = o;
+    D_0039C4A8 = 0;
+    func_0025CD50();
+}
+
+/* the two-point view of a and b: near (closer than 500) an eye 500 off their middle, tried in
+   four directions; far an eye 100 to either side of the camera's */
+//@ func_002DC6A0 0x2DC6A0
+void func_002DC6A0(T2DERec *r, Chara *a, Chara *b) {
+    QVec d;
+    QVec p;
+    T2DERay ray;
+    QVec m[4];
+    f32 ang = 0.0f;
+    f32 h;
+    u32 n;
+    int i;
+
+    func_002DC670(r);
+    r->f20 = a;
+    r->f24 = b;
+    vu0SubVector(&d, &a->f90, &b->f90);
+    if (250000.0f > vu0Distance2XZ(&d, (QVec *)0x700000C0)) {
+        r->b3C_0 = 0;
+        vu0ScaleVector(&d, &d, 0.5f);
+        vu0AddVector(&d, &d, &b->f90);
+        vu0CopyVector(&r->fE0, &r->cam->eye);
+        for (i = 0; i < 4; i++, ang += 0.7853982f) {
+            vu0UnitMatrix(m);
+            vu0Micro70(m, m, ang);
+            vu0ApplyMatrix(&p, m, (QVec *)&D_0038EC20);
+            vu0ScaleVector(&p, &p, 500.0f);
+            vu0AddVector(&p, &d, &p);
+            h = func_002DBDE0(&p, 0);
+            n = rand_sp() % 0xFFFF;
+            p.y = (50.0f + d.y) - (100.0f / 65535.0f) * n;
+            if (h - 50.0f < p.y) {
+                p.y = h - 50.0f;
+            }
+            ray.a = &d;
+            ray.b = &p;
+            ray.f08 = 0;
+            ray.f0C = 30.0f;
+            ray.f10 = 0.0f;
+            func_001FB4C0(&ray);
+            if (!ray.f18.b && t2de_fabs(p.y - d.y) < 300.0f) {
+                vu0CopyVector(&r->fE0, &p);
+                return;
+            }
+        }
+        return;
+    }
+    r->b3C_0 = 1;
+    vu0CopyVector(&d, &b->f90);
+    vu0CopyVector(&p, &r->cam->eye);
+    h = func_002DBDE0(&p, 0);
+    n = rand_sp() % 0xFFFF;
+    p.y = d.y + (100.0f / 65535.0f) * n;
+    p.x += 100.0f;
+    if (h - 50.0f < p.y) {
+        p.y = h - 50.0f;
+    }
+    ray.a = &d;
+    ray.b = &p;
+    ray.f08 = 0;
+    ray.f0C = 30.0f;
+    ray.f10 = 0.0f;
+    func_001FB4C0(&ray);
+    if (!ray.f18.b) {
+        vu0CopyVector(&r->fE0, &p);
+        return;
+    }
+    vu0CopyVector(&p, &r->cam->eye);
+    h = func_002DBDE0(&p, 0);
+    n = rand_sp() % 0xFFFF;
+    p.y = d.y + (100.0f / 65535.0f) * n;
+    p.x -= 100.0f;
+    if (h - 50.0f < p.y) {
+        p.y = h - 50.0f;
+    }
+    ray.a = &d;
+    ray.b = &p;
+    ray.f08 = 0;
+    ray.f0C = 30.0f;
+    ray.f10 = 0.0f;
+    func_001FB4C0(&ray);
+    if (!ray.f18.b) {
+        vu0CopyVector(&r->fE0, &p);
+    }
+}
+//@ func_002DCC20 0x2DCC20
+void func_002DCC20(T2DERec *r, int a) {
+    func_0017A840(&r->shake, a);
+}
+
+/* func_002DCC40: asm -- PARKED best 99.1% (staging/nonmatching/tu_002DC670/func_002DCC40.c) */
+
+/* c is hit by o with the attack k: the reaction of o's kind / level (or the attacker's own,
+   k->f1C & 0x200) */
+//@ func_002DCFC0 0x2DCFC0
+void func_002DCFC0(Chara *c, Chara *o, T2DEAtk *k, int m) {
+    QVec v;
+    int kind;
+    int lv;
+
+    if (k->f1C & 0x200) {
+        if (o->m.fA8 != NULL && o->m.fA8->f180 == 0xD) {
+            lv = kind = 1;
+        } else {
+            kind = o->f17E;
+            lv = o->f17F;
+        }
+    } else {
+        kind = o->f17E;
+        lv = o->f17F;
+    }
+    switch (kind) {
+    case 1:
+        if (c->f172 > 0) {
+            break;
+        }
+        if (lv > 0) {
+            c->f15C = 0xB4;
+            T2DE_170(c) = 16 / lv;
+        } else {
+            c->f15C = 0;
+            T2DE_170(c) = 0;
+        }
+        break;
+    case 3:
+        if (lv > 0 && m != 0x75) {
+            T2DE48 *rec = t2de_fx(T2DE_FXT, lv + 0x74);
+            if (c->f11C) {
+                vu0CopyVector(&v, &c->f90);
+            } else {
+                vu0CopyVector(&v, &c->f40);
+            }
+            func_001B3410(func_001776A0(), rec, &v, &c->f70, o);
+        }
+        break;
+    case 0:
+    case 2:
+    case 4:
+    case 5:
+        break;
+    }
+    if (k->f19 == 6) {
+        c->f16C = o;
+    } else {
+        c->f16C = NULL;
+    }
+}
+
+/* func_002DD150: asm -- PARKED best 94.5% (staging/nonmatching/tu_002DC670/func_002DD150.c) */
+
+/* 1 while c's timer 0x172 is within 10 of its start 0x174 */
+//@ func_002DD350 0x2DD350
+f32 func_002DD350(Chara *c) {
+    return (c->f174 - c->f172 < 10) ? 1.0f : 0.0f;
+}

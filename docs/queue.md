@@ -306,7 +306,7 @@ Commit: `tools/commit_batch.sh staging 252 "<what>" staging/<each file you wrote
 **CHECKPOINT after four batches of the sitting have reported (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 254 | harness-only | the rows before StateShop.c, 0x2DB8E0–0x2DD390, and what batch 242 left (staging)
+### [x] 254 | harness-only | the rows before StateShop.c, 0x2DB8E0–0x2DD390, and what batch 242 left (staging)
 
 Needs nothing; a second harness agent may write other staging files at the same time.
 
