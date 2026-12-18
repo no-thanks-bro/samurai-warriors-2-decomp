@@ -104,6 +104,15 @@ Commit: `tools/commit_batch.sh build 251 "<what>" staging/<each promoted file>.c
 Needs: 251, 258 and 260 ticked, and the main session's decisions under this item (written
 when 258 and 260 have reported).
 
+0. First, a tool fix batch 264 asks for (`docs/notes/batch264.md`, "For the next review"):
+   `tools/mwcc_try.py`'s compile-check-only path (a file whose functions are all parked)
+   races on a cold compiler cache — two threads copy the compiler into the same
+   `/tmp/mwcc_cc/<cc>` directory in a fresh container. Call `cc_exe(c)` once before the
+   thread pool in `compile_check_only` (or an equivalent fix), check it with
+   `tools/verify.sh staging/tu_0033A640.c` in a fresh container, and commit the fix
+   together with the two paths batch 264 left untracked (`staging/tu_0033A640.c`,
+   `staging/nonmatching/tu_0033A640`) as part 0 of this batch.
+
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch258.md`, `docs/notes/batch260.md`).
 3. As budget allows: what item 251 left, then the largest pools (`tools/untried.py`).
 
@@ -164,6 +173,47 @@ Needs: 253, 262 and 264 ticked, and the main session's decisions under this item
 
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch262.md`, `docs/notes/batch264.md`).
 3. As budget allows: what items 251 / 253 left, then the largest pools.
+
+Decisions (main session, after batches 262 and 264 — their notes' promotion lists and
+"Unit boundary" sections; do not re-open them, the sha1 gate is the judge, the fallback is
+named). Order: the seven files below, then the join test, a commit after each. `.bss` /
+`.sbss` stay extern everywhere; a parked function stays `INCLUDE_ASM` and is not retried;
+a caller's differing struct view of a parameter stays local; static candidates go through
+`tools/static_scan.py`.
+
+- `staging/tu_00221B50.c` → unit **tu_00221B50** (0x221B50–0x223270, its own row). First
+  with the data columns empty; then, as a second build, `.data` 0x369BA0–0x369F60 and
+  `.sdata` 0x39C0EC from C if `tools/rodata_range.py` says every user is this unit and the
+  sha1 stays OK — else they stay extern. func_00222750 static (required). types.h's
+  func_00222FF0 becomes `int` and the `#define` rename around the include goes — only
+  where the test of step 2 holds (else the rename stays). func_00249EB0 / func_00249F50 /
+  func_00223250: the T24Obj / T221Fx views stay local, no shared tag now.
+- `staging/tu_0015FFD0.c` → unit **tu_0015FFD0** (0x15FFD0–0x161110, its own row — not
+  tu_00151020.c's tail, not StateInitialize.c's head), `.rodata` 0x376E40–0x376E60 from C
+  (fallback: empty); `.sdata` 0x39BF70–0x39BF78 from C only as a second build (sha1 gate),
+  else extern. The address-taken entries are static only if `src/StateInitialize.c`'s way
+  carries over (look how its entries reach their table); else global. func_001C5F00: try
+  an `int` return at its definition in StateDemo.c through the test of step 2; if anything
+  changes, this unit keeps its local `int` view.
+- `staging/tu_00339C10.c` → unit **tu_00339C10** (0x339C10–0x33A180), no data.
+- `staging/tu_0033A180.c` → unit **tu_0033A180** (0x33A180–0x33A640), no data.
+- `staging/tu_0033AAC0.c` → unit **tu_0033AAC0** (0x33AAC0–0x33B5C0), `.rodata`
+  0x399470–0x3994A0 from C (fallback: empty).
+- `staging/tu_0033B5C0.c` → unit **tu_0033B5C0** (0x33B5C0–0x33BAB0), no data;
+  func_0033B6D0 (57.3%) `INCLUDE_ASM`.
+- `staging/tu_001D34B0.c` → unit **tu_001D34B0** (0x1D34B0–0x1D5280, its own row — not
+  effect.c's tail, not joined with tu_001D5280), data columns empty; func_001D34B0 (95.1%)
+  and the giant func_001D37B0 `INCLUDE_ASM`; every caller keeps its prototype view
+  (func_001D37B0's `void` / `int` views are settled when it is C).
+- The row **tu_0033A640** (one function, parked at 69.0%) stays an asm row: no unit. Move
+  `staging/tu_0033A640.c` and `staging/nonmatching/tu_0033A640` to where batch 254 put the
+  standalone attempts of tu_0024BF70 / tu_0024C7F0 (`docs/notes/batch254.md`), so nothing
+  of it is left in `staging/`. One definition of the D_004CA840 square view (T339Map /
+  T33A6Map) is made when that function is C, not now.
+- Join test (as item 251 step 3): the one-function row tu_00221AA0 (0x221AA0–0x221B50)
+  as the tail of `src/StgAmbient.c` — unit 0x21E350–0x221B50, func_00221AA0 as
+  `INCLUDE_ASM` (C only if it matches within two tries). sha1 OK = the join stays; else
+  the rows stay as they are and the notes say why.
 
 Notes → `docs/notes/batch255.md`.
 Commit: `tools/commit_batch.sh build 255 "<what>" staging/<each promoted file>.c` (and the
