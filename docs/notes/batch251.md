@@ -17,6 +17,7 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
 - **tu_00143B80** (0x143B80-0x144340): 14/14 C, no data, sha1 OK; seven functions static; new
   `include/tu_00143B80.h` (the player types, seven prototypes) replaces the local copies in
   PartsSugo6.c, SceneTitle.c, im_manager.c and tu_00106300.c.
+- **tu_0029D080** (0x29D080-0x29DAD0): 13/13 C, no data, all global, sha1 OK at the first build.
 
 ## Promotion 1: tu_002DB8E0
 
@@ -110,3 +111,11 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   SceneTitle.c (three) and im_manager.c (three; its `ImAnim *` copy of func_00143F80 - it casts
   `(T143Anim *)a` at the call) include it and dropped their copies; the `void *` arguments need
   no cast. `tools/harness_all.py` 176 units bad 0, `tools/check_parked.sh` identical.
+
+## Promotion 6: tu_0029D080
+
+- `config/units.csv`: `tu_0029D080,c,0x29D080-0x29DAD0,,,` between PartsSugo6 and SceneTitle (no
+  data). configure + `tools/promote.py tu_0029D080`: 13/13, `--data` clean, no `LABELS:`;
+  `ninja` sha1 OK. `tools/static_scan.py tu_0029D080`: no candidate (all 13 are called from other
+  units, all asm callers - no prototype to move). Battle code (the characters' special-move
+  tests), as batch 256 found - not the board game.
