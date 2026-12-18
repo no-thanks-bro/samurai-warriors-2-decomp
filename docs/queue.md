@@ -107,6 +107,50 @@ when 258 and 260 have reported).
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch258.md`, `docs/notes/batch260.md`).
 3. As budget allows: what item 251 left, then the largest pools (`tools/untried.py`).
 
+Decisions (main session, after batches 258 and 260 — their notes' promotion lists and
+"Unit boundary" sections; do not re-open them, the sha1 gate is the judge, the fallback is
+named). Order: the eight files below, a commit after each. `.bss` / `.sbss` stay extern
+everywhere; a parked function stays `INCLUDE_ASM` and is not retried unless a line below
+says so; a caller's differing struct view of a parameter stays local.
+
+- `staging/tu_0023A040.c` → unit **tu_0023A040** (0x23A040–0x23AA00, the file-map row; its
+  own file, not DistantView.c's head), `.rodata` 0x37C4C0–0x37C518 from C (fallback: the
+  data column empty). func_0023A0C0 static (required); the ten static candidates of the
+  promotion list through `tools/static_scan.py`. A new `include/tu_0023A040.h` (the 17
+  global prototypes) replaces the local copies in saveload.c and tu_00106300.c only where
+  the test of step 2 holds.
+- `staging/tu_0023BAE0.c` → unit **tu_0023BAE0** (0x23BAE0–0x23C8C0, its own row — not
+  DistantView.c's tail, not tu_0023C8C0.c's head), no data, all ten global. func_0023C070
+  (89.4%) is `INCLUDE_ASM`; its one lead (a spelling that makes the compiler hoist
+  `&D_004C90A0` instead of a declared pointer) gets at most three runs, then it stays
+  parked. A new `include/tu_0023BAE0.h` (the 10 prototypes) replaces the local copies in
+  sc_ctrl.c, tu_00245B90.c and tu_00343F40.c only where the test of step 2 holds. One
+  shared type for the message block D_004C90A0 is not part of this item.
+- `staging/tu_0017C2F0.c` → unit **tu_0017C2F0** (0x17C2F0–0x17CEA0 — the file-map row
+  without its last function), `.rodata` 0x3771C0–0x377220 from C (fallback: empty).
+- `staging/tu_0017CEA0.c` → unit **tu_0017CEA0** (0x17CEA0–0x17D360: func_0017CEA0 and
+  the rows tu_0017CF00 and tu_0017D0C0 as one unit — confirmed; fallback: the file map's
+  rows with every function global), no data. func_0017CF00 / func_0017D0C0 static through
+  `tools/static_scan.py` (func_0017CF00's only caller func_0017CFA0 is parked and stays
+  `INCLUDE_ASM` — it is static only if the build takes that). func_0017D2C0 returns `u32`:
+  a new `include/tu_0017CEA0.h` (T17Grid / T17Node, the three global prototypes) replaces
+  MotionManager.c's local ones only where the test of step 2 holds; else MotionManager.c
+  keeps its `void` view.
+- `staging/tu_0017D360.c` → unit **tu_0017D360** (0x17D360–0x17DAE0, its own row, not
+  tu_0017DAE0's head), no data, global. types.h's `GsPlayer.f04` stays `s16`; the unit
+  keeps its local view T17DGs and its local callee prototypes.
+- `staging/tu_00180FF0.c` → unit **tu_00180FF0** (0x180FF0–0x181470, its own row; whether
+  it is tu_0017DAE0's tail is decided when that row is opened), no data, all four global.
+- `staging/tu_00181470.c` → unit **tu_00181470** (0x181470–0x181970, its own row — not
+  joined with tu_00181970: no calls between them, no shared static), data columns empty;
+  func_00181470 (89.6%) `INCLUDE_ASM`, so it stays global. The `.sbss` row
+  0x39C4E0–0x39C4EC of `config/file_map.csv`: split it at 0x39C4E8 (the second part is
+  Field.c's D_0039C4E8) only as a label fix, if the sha1 stays OK; else leave it and say
+  so in the notes.
+- `staging/tu_00181970.c` → unit **tu_00181970** (0x181970–0x181EC0, its own row, not
+  sc_ctrl.c's head), no data, all six global. func_00181A00's four parameter type names
+  (T1BFE / ScBe / T20AE / T181E) stay local views.
+
 Notes → `docs/notes/batch253.md`.
 Commit: `tools/commit_batch.sh build 253 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
