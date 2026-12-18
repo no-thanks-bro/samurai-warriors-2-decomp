@@ -16,6 +16,9 @@ Queue item 243. Order as decided: batch 244's two units first, then batch 242's 
 - Headers: `include/tu_00103060.h` (types.h's `Pad68` is the pad unit's `T103Pad` now),
   `include/tu_0024A2C0.h`, `effect.h`'s `int func_001CEF70` (was `void`) - every unit and
   parked score unchanged each time.
+- Part 3 (what item 241 left): MotionManager **func_00178440 MATCH** (the per-frame driver,
+  0x660, 3 runs); **func_00172DD0 parked** at 74.4% (5 runs + the pragma sweep). MotionManager
+  40 -> 41 of 43 C.
 
 ## Part 1: tu_00102A50 and tu_00103060 (batch 244's staging files)
 
@@ -89,3 +92,56 @@ Queue item 243. Order as decided: batch 244's two units first, then batch 242's 
   (with effect.h's change).
 - Not retried (the decision): func_0024DB00, func_0024E240, func_0024A750 (stays in
   `staging/nonmatching/tu_0024A750/`: the row is not promoted; item 254 reads it there).
+
+## Part 3: what item 241 left (MotionManager)
+
+- **func_00178440 (0x660) MATCH in 3 runs** - the per-frame driver: the two cameras
+  (func_0017A1F0, then func_00193B30 by the two camera flags and D_004E2F70 0x800000 /
+  func_001FA550), func_00174ED0(0x8F or 2) and the D_0039BF80 count-down, the motion passes
+  over the 143 characters (func_00166FC0 / func_00166280 / func_00166C40 backwards,
+  func_001718D0, func_00172CD0), the ground pass (func_00178240's body for every character
+  when a player record is busy, else every second frame for the far ones - `mm_due`), the
+  second motion pass (func_00167AD0 / func_00167390) and the copy of f90 / f40 into fB0 / fA0.
+  - Run 1: the ground pass as a call to func_00178240 - not inlined (268 of 407, 53.6%).
+  - Run 2: a `static inline` copy of func_00178240 - inlined, but its own inline `mm_land`
+    stayed a `jal` (73.5%).
+  - Run 3: the copy as a macro `MM_GROUND(o)` (mm_land one inline level down) and
+    `vu0CopyVector` for the two qword copies: MATCH (the struct assignment form 96.3%).
+  - The pairs of dead `lw` from `lui 0x1000` between the phases are reads of the EE timer 0
+    count: `MM_T0()` = `((void)*(volatile u32 *)0x10000000)`, two per phase boundary, one at
+    the end.
+  - The reverse loops: `for (i = 142, c = &D_00484350[142]; i >= 0; i--, c--)` in both (the
+    index form `c = &D_00484350[i]` 67-72%).
+  - New in src/MotionManager.c above it: local prototypes of func_00193B30 (Stage.h has the
+    same line; not included), func_001718D0, func_00174ED0, func_00166FC0 / 166280 / 166C40 /
+    167390 / 167AD0 (asm in other units; tu_00161620.c has two of them locally too), the
+    `MmR0F0` view of Rec0F0 (camera pointer, word 0x28), `mm_due`. MotionManager.h's line
+    for func_00178440 no longer says asm.
+- **func_00172DD0 (0x5B0) parked at 74.4%** in `nonmatching/MotionManager/func_00172DD0.c`
+  (the hit pass; header: what it does, what is exact, the diff class, what was tried, what is
+  untried). For its stack slots two things moved in src/MotionManager.c (unit 40/40 after
+  each): the ChList typedef / `D_004C2120` / func_0017D2C0's prototype now sit above
+  func_00172DD0's INCLUDE_ASM, and the local prototype of func_00169C30 returns `int` (its
+  result is tested). Diff class: LICM of the inner loop's start (c + 0x450) out of the list
+  loop + spill, and three registers (a / o / k). Pragma sweep (58): `opt_loop_invariants off`
+  removes the hoist but not the registers (72.3%).
+- Checks: MotionManager `--data` 41/41, `tools/check_parked.sh nonmatching/MotionManager` 2 OK
+  at their headers (74.4 / 69.6%), `ninja` sha1 OK.
+
+## What remains (item 241's list)
+
+- tu_002BBF00 0x2BEE40 (0x880), tu_0027C110 0x27FCE0 (0x840), PartsSugo6 0x29B250 (its data
+  lies past the unit's ranges, see batch241.md) - untried, no budget left in this batch.
+- MotionManager: func_00172DD0 (parked 74.4%), func_00177CB0 (parked 69.6%).
+
+## For the next review
+
+- `tools/commit_batch.sh` / `verify.sh` take about 10-12 minutes now while other agents run;
+  a `timeout 590` around the commit script killed verify once (nothing was committed - run it
+  without a timeout).
+- `tools/static_scan.py` also scans `staging/*.c`: delete a promoted staging file (and update
+  functions.csv's tu_name for joined rows) before the static scan.
+- `tools/promote.py` writes NON-MATCHING comments with doubled parentheses and the staging
+  path; they were rewritten by hand in the short form each time.
+- A matched function's body inside a later function: a macro copy, not a `static inline`
+  (one inline level only) - guide §6, "MotionManager's per-frame driver and hit pass".

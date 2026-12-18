@@ -6753,6 +6753,27 @@ harness; promoted in batch 243, docs/notes/batch242.md)**
   compiles to the same 11 instructions as the `void` form, so the header can carry the `int`
   return (every unit and parked score unchanged).
 
+**MotionManager's per-frame driver and hit pass (batch 243; notes in `docs/notes/batch243.md`)**
+- *A matched function's body inlined into a later one* (func_00178440 calls nothing at 0x178440
+  where func_00178240's code sits in its loop): a plain call to the global function is not
+  inlined (268 of 407 instructions); a `static inline` copy of it was inlined, but its own
+  inline `mm_land` stayed a `jal` (a second inline level is not expanded, 73.5%); the copy as
+  a macro (`#define MM_GROUND(o) do { .. } while (0)`, mm_land one level down) matched. The
+  float / mask constants of the inlined code (400.0f, 50.0f, 0x40000020, 0x400A0, 0xFFFF) are
+  then hoisted out of the character loop into saved registers, as in the original.
+- *Pairs of dead `lw $x, 0($lui 0x1000)` loads between the phases* = reads of the EE timer 0
+  count (a profiler): `((void)*(volatile u32 *)0x10000000)` per load, two per phase boundary,
+  one at the end.
+- *Qword copies through computed addresses* (`addiu a0, a1, 0xB0; addiu v1, a1, 0x90; lq; sq`)
+  = `vu0CopyVector(&c->fB0, &c->f90)`; a struct assignment `c->fB0 = c->f90` folds the offsets
+  into the `lq` / `sq` (96.3%).
+- *A reverse loop from the array's last element* (`for (i = 142, c = &D_00484350[142]; i >= 0;
+  i--, c--)`) gives the original's `lui %hi(D_004BB1F0)` in the first loop and the
+  CSE'd `D_00484350 + 0x36EA0` in the second; the index form `c = &D_00484350[i]` was worse.
+- *Parked func_00172DD0 (74.4%)*: LICM hoists the start of an inner pointer loop (c + 0x450)
+  out of the outer list loop and spills it; `opt_loop_invariants off` removes the hoist but
+  not the register differences. See the parked file's header for what was tried.
+
 ## 7. VU0 functions: `include/vu0.h`
 
 A function whose asm uses COP2 (`lqc2`, `sqc2`, `qmtc2`, `qmfc2`, `cfc2`, `vcallms`, any

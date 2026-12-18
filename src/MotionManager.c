@@ -14,7 +14,7 @@ typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
 
 int func_0016ABA0(Chara *p, Chara *o, int k, int m);
-void func_00169C30(Chara *p, Chara *o, int k, Vec *pos, s16 *out, int m);
+int func_00169C30(Chara *p, Chara *o, int k, Vec *pos, s16 *out, int m);   /* tu_00167600.c (its result: func_00172DD0) */
 
 inline int act_busy(Chara *p) {
     u32 f = p->m.f30->f18;
@@ -183,6 +183,15 @@ static void func_00172CD0(void) {
     }
 }
 
+/* characters near a box: list filled by func_0017D2C0 (count after the array) */
+typedef struct {
+    Chara *e[160];
+    u32 n;
+} ChList;
+extern u8 D_004C2120[];
+void func_0017D2C0(void *grid, ChList *l, f32 *box);
+
+/* func_00172DD0: NON-MATCHING (74.4%, the hoisted body-point loop start and the registers), best attempt in nonmatching/MotionManager/func_00172DD0.c */
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172DD0);
 
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00173380);
@@ -193,14 +202,6 @@ inline float fabsf_ee(float a) {
     __asm__("abs.s %0, %1" : "=f"(r) : "f"(a));
     return r;
 }
-
-/* characters near a box: list filled by func_0017D2C0 (count after the array) */
-typedef struct {
-    Chara *e[160];
-    u32 n;
-} ChList;
-extern u8 D_004C2120[];
-void func_0017D2C0(void *grid, ChList *l, f32 *box);
 
 //@ func_00173C10 0x173c10
 Chara *func_00173C10(Chara *o, int side, f32 r, f32 h) {
@@ -636,7 +637,149 @@ void func_00178240(Chara *o) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178440);
+void func_00193B30(int mode, void *cam);   /* RelayCamera.c */
+void func_001718D0(void);
+void func_00174ED0(int n);
+void func_00166FC0(Chara *c);
+void func_00166280(Chara *c);
+void func_00166C40(Chara *c);
+void func_00167390(Chara *c);
+void func_00167AD0(Chara *c);
+/* the EE timer 0 count: read between the phases (a profiler) */
+#define MM_T0() ((void)*(volatile u32 *)0x10000000)
+/* Rec0F0's camera pointer and its word at 0x28 */
+typedef struct {
+    MmCam *cam;         /* 0x00 */
+    u8 pad04[0x24];
+    int f28;            /* 0x28 */
+    u8 pad2C[0xF0 - 0x2C];
+} MmR0F0;
+/* a far character is moved every second frame: the half of the side its index says */
+static inline int mm_due(Chara *c) {
+    int k;
+    if (!B198(c)->b4) {
+        return 0;
+    }
+    k = c->f14E;
+    if (k < 2 || c->f118 >= 0x3C || c->m.b9C_2 || (c->m.f30->f18 & 0x400A0)) {
+        return 1;
+    }
+    return k % 2 == (D_0039C4C8 & 1);
+}
+/* func_00178240's body (the ground under the character) as a macro: as an inline function
+   its own inline mm_land stays a call (a second inline level is not expanded) */
+#define MM_GROUND(o) do { \
+    Vec v;                                                                                \
+    f32 y0 = GND(o)->f10;                                                                 \
+    f32 y;                                                                                \
+    vu0CopyVector(&v, &o->f90);                                                           \
+    v.y = o->f40.y - o->f114->f80.x;                                                      \
+    GND(o)->f00 = &v;                                                                     \
+    func_001FA780(GND(o));                                                                \
+    y = GND(o)->f10;                                                                      \
+    if (o->f14E < 2 && 400.0f < y - y0) {                                                 \
+        D_004C3F50[o->f14E].b3C_1 = 1;                                                    \
+    }                                                                                     \
+    if (!o->b19E_6) {                                                                     \
+        if (o->m.b9C_1) {                                                                 \
+            if (y < o->f40.y) {                                                           \
+                o->f40.y = y;                                                             \
+            }                                                                             \
+        } else {                                                                          \
+            Mov *mv = &o->m;                                                              \
+            Act *a = o->m.f30;                                                            \
+            MV98(&o->m) = 0xFFFF;                                                         \
+            if (!mm_land(o, a, mv)) {                                                     \
+                o->f40.y = y;                                                             \
+            }                                                                             \
+        }                                                                                 \
+    }                                                                                     \
+} while (0)
+
+//@ func_00178440 0x178440
+void func_00178440(void) {
+    int i;
+    MmCam *cam;
+    Chara *c;
+    int busy;
+    MmR0F0 *r;
+    if (!(D_004E2F70[0] & 0x100000)) {
+        for (cam = (MmCam *)D_004C4130, i = 0; i < 2; i++, cam++) {
+            if (cam->b230_0) {
+                func_0017A1F0(cam);
+            }
+        }
+        if (((MmCam *)&D_004C4130[1])->b230_0 && (!(D_004E2F70[0] & 0x800000) || !func_001FA550())) {
+            if (((MmCam *)&D_004C4130[0])->b230_0) {
+                D_0039C650 = 0;
+                func_00193B30(2, &D_004C4130[0]);
+            }
+            D_0039C650 = 1;
+            func_00193B30(3, &D_004C4130[1]);
+        } else if (((MmCam *)&D_004C4130[0])->b230_0) {
+            D_0039C650 = 0;
+            func_00193B30(0, &D_004C4130[0]);
+        }
+        MM_T0();
+        MM_T0();
+        func_00174ED0(D_0039BF80 ? 0x8F : 2);
+        if (D_0039BF80) {
+            D_0039BF80--;
+        }
+        MM_T0();
+        MM_T0();
+                for (i = 142, c = &D_00484350[142]; i >= 0; i--, c--) {
+            if (c->b198_1) {
+                if (c->f11C) {
+                    if ((u32)(c->f118 - 0x3D) < 3) {
+                        func_00166FC0(c);
+                    } else {
+                        func_00166280(c);
+                    }
+                } else if (B198(c)->b4) {
+                    func_00166C40(c);
+                }
+            }
+        }
+        MM_T0();
+        MM_T0();
+        func_001718D0();
+        MM_T0();
+        MM_T0();
+        func_00172CD0();
+        MM_T0();
+        MM_T0();
+        busy = 0;
+        for (i = 0, r = (MmR0F0 *)D_004C3F50; i < 2; i++, r++) {
+            if (r->cam && r->cam->b230_0 && r->f28) {
+                busy = 1;
+            }
+        }
+        for (i = 0, c = D_00484350; i < 143; i++, c++) {
+            if (c->b198_1 && (busy || mm_due(c))) {
+                                MM_GROUND(c);
+            }
+        }
+        MM_T0();
+        MM_T0();
+                for (i = 142, c = &D_00484350[142]; i >= 0; i--, c--) {
+            if (c->b198_1) {
+                if (c->f11C) {
+                    func_00167AD0(c);
+                } else if (B198(c)->b4) {
+                    func_00167390(c);
+                }
+            }
+        }
+        for (i = 0, c = D_00484350; i < 143; i++, c++) {
+            if (c->b198_1 && B198(c)->b4) {
+                                vu0CopyVector(&c->fB0, &c->f90);
+                                vu0CopyVector(&c->fA0, &c->f40);
+            }
+        }
+        MM_T0();
+    }
+}
 
 /* DMA packet write pointer at SPR 0x158 (as src/StgTexture.c PKT32 / PKTDMA) */
 #define SPR(T, ofs) (*(T *)(0x70000000 + (ofs)))
