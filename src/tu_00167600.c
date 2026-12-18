@@ -228,7 +228,8 @@ int func_00152330(Chara *o);
 void func_001D8900(int i, int n);
 void func_00155610(Chara *o, Chara *p, T167Mot *m, int v);
 void *func_0014FBE0(void *mdl, u8 k);
-void func_00150F80(Chara *o);
+void func_00150F80(Chara *o);                   /* tu_0014FF00 (model.h has the same; this file does not include it:
+                                                   its parked func_00168AD0 declares func_0014FD40(void *)) */
 void func_0015FB70(Chara *o, int k);
 void func_00166C40(Chara *o);
 int func_001C5EC0(u8 k);

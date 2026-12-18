@@ -25,6 +25,7 @@
 #include "vu0.h"            /* vu0SubVector / vu0CopyVector / vu0Distance2 / vu0Distance2XZ / vu0InnerProduct / vu0Normalize / vu0OuterProduct */
 #include "tu_002E9440.h"    /* func_002EAB30 / B0E0 (batch 155) */
 #include "tu_00258A10.h"    /* func_0025C3B0 */
+#include "model.h"          /* func_00150660 / 0x150980 / 0x150CC0 / 0x150CE0 (tu_0014FF00, batch 251) */
 
 /* ---- types ---- */
 
@@ -159,10 +160,7 @@ extern f32 D_00369160[];
 
 /* ---- functions of other units (asm) ---- */
 
-void func_00150660(Chara *c, QVec *d, int k);
-void func_00150980(Chara *c, QVec *d);
-void func_00150CC0(Chara *c, u32 m);
-void func_00150CE0(Chara *c, u32 m);
+/* func_00150660 / func_00150980 / func_00150CC0 / func_00150CE0: model.h (tu_0014FF00, batch 251) */
 int func_00173DA0(QVec *a, f32 r);          /* MotionManager.c (Vec *) */
 void func_00181A00(T20AE *e);
 int func_0016BCF0(Chara *c);

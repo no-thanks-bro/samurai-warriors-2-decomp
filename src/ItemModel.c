@@ -143,7 +143,7 @@ extern ImFx *D_005A42A0[16];    /* .bss glow effect per item slot */
 
 /* ---- other units ---- */
 void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground probe */
-void func_00150010(void *c);                /* tu_0014FF00: ambient colour */
+/* func_00150010: model.h (batch 251) */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */
 int func_001A0580(int p, int n, int f);     /* tu_001A0380 (StatePostBattle.c declares it) */

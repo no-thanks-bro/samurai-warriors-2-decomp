@@ -6,6 +6,7 @@
 #define MODEL_H
 
 #include "common.h"
+#include "types.h"          /* Chara, QVec (the tu_0014FF00 prototypes below; batch 251) */
 
 /* Model (0x30 bytes): set up from a loaded model file. */
 typedef struct {
@@ -81,5 +82,23 @@ typedef struct {
 } MdlObj20;
 void func_00147B70(MdlObj20 *m);                    /* reset */
 void func_00147B90(void *file, MdlObj20 *m);        /* set up from a loaded file entry */
+
+/* batch 251 (tu_0014FF00.c promoted; the definitions' types, the callers' local copies dropped):
+ * the module's GS / VU1 packet functions and the character helpers of the row's second half.
+ * Not here: func_00150080 (asm, parked) / func_00150330 take the unit's camera view T14FCam *,
+ * the callers keep their `void *cam` copies. */
+void func_00150010(void *c);                        /* ambient colour (ItemModel.c) */
+void func_001501D0(void);                           /* (MotionManager.c, tu_0025CDA0.c) */
+void func_00150280(void);
+void func_001504B0(int aref);                       /* GS TEST / ALPHA / ZBUF; aref used as a byte */
+void func_00150590(void);
+void func_00150660(Chara *c, QVec *d, int k);       /* direction bits (tu_0020A1F0.c, tu_0025CDA0.c) */
+void func_00150980(Chara *c, QVec *d);
+void func_00150CC0(Chara *c, u32 m);
+void func_00150CE0(Chara *c, u32 m);
+void func_00150D00(Chara *c);
+void func_00150DE0(Chara *o);                       /* (tu_001652F0.c) */
+void func_00150EF0(Chara *o);
+void func_00150F80(Chara *o);                       /* (tu_001652F0.c, tu_00167600.c) */
 
 #endif /* MODEL_H */

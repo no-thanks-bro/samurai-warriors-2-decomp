@@ -18,6 +18,12 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   `include/tu_00143B80.h` (the player types, seven prototypes) replaces the local copies in
   PartsSugo6.c, SceneTitle.c, im_manager.c and tu_00106300.c.
 - **tu_0029D080** (0x29D080-0x29DAD0): 13/13 C, no data, all global, sha1 OK at the first build.
+- **tu_0014FF00** (0x14FF00-0x151020, one row): 16/17 C (func_00150080 91.5% stays parked, not
+  retried), no data; thirteen prototypes into `include/model.h` (which now includes types.h).
+- Guide: the idioms of batches 254 / 256 in §6 (a new block before §7), the header table has
+  rows for the four new headers and the batch 251 notes on types.h (`Atk.f19`) and model.h.
+- tu_00151020.c's prototype of func_0024D1D0 got the comment the decision asked for (the
+  definition returns `u16`).
 
 ## Promotion 1: tu_002DB8E0
 
@@ -119,3 +125,29 @@ Queue item 251, in the order of the main session's decisions (a commit after eac
   `ninja` sha1 OK. `tools/static_scan.py tu_0029D080`: no candidate (all 13 are called from other
   units, all asm callers - no prototype to move). Battle code (the characters' special-move
   tests), as batch 256 found - not the board game.
+
+## Promotion 7: tu_0014FF00
+
+- `config/units.csv`: `tu_0014FF00,c,0x14FF00-0x151020,,,` between tu_00147B30 and tu_00151020,
+  one row (the split at 0x150660 was not tried, as decided); data columns empty (`.data`
+  0x362D80-0x362DC0 and `.bss` 0x47C0D0 belong to the parked func_00150080). configure +
+  `tools/promote.py tu_0014FF00`: 16/16 C + 1 `INCLUDE_ASM`, `--data` clean, no `LABELS:`;
+  `staging/nonmatching/tu_0014FF00/func_00150080.c` moved to `nonmatching/tu_0014FF00/` (91.5%,
+  as its header says); `ninja` sha1 OK. `tools/static_scan.py tu_0014FF00`: no candidate.
+- Prototypes into `include/model.h` (step 2): model.h **includes types.h** now (Chara / QVec;
+  every unit that includes model.h already included types.h, except through ModelManager.h,
+  whose users do too) and declares, with the definitions' types: func_00150010 (`void *c`),
+  func_001501D0 / 0x150280 / 0x150590 (`void`), **func_001504B0(int aref)** (the definition is
+  `int aref` with `(u64)(u8)aref << 4` now - batch 256 checked it, 16/16), func_00150660 /
+  0x150980 / 0x150CC0 / 0x150CE0 / 0x150D00 / 0x150DE0 / 0x150EF0 / 0x150F80 (`Chara *`). The
+  unit's own list keeps only func_00150080 / func_00150330 (`T14FCam *`). Callers that dropped
+  their copies: ItemModel.c (1), MotionManager.c (2), tu_0025CDA0.c (3), tu_001652F0.c (3),
+  tu_0020A1F0.c (4; it includes model.h now). `tools/harness_all.py` 178 units bad 0.
+- **tu_00167600.c keeps its local `void func_00150F80(Chara *o)`**: with model.h included its
+  parked `nonmatching/tu_00167600/func_00168AD0.c` breaks (it declares `func_0014FD40(void *m)`,
+  model.h `ModelInst *`). Without the include, `tools/check_parked.sh` is identical to the
+  baseline (235 files, the new func_00150080 included, OK 235 / MATCH 2).
+- Not in the header: func_00150080 (asm, parked; its parked definition takes `T14FCam *`) and
+  func_00150330 (`T14FCam *`): MotionManager.c, tu_0025CDA0.c and the parked
+  `nonmatching/tu_001E2F60/func_001E9A80.c` keep their `void *cam` copies (that parked file also
+  keeps identical copies of func_00150280 / 0x150590 / 0x1504B0 - compatible, it compiles).

@@ -139,21 +139,9 @@ void func_001B4A30(Eff *p);
 int func_0016AF20(Chara *o);
 Chara *func_0016B030(Chara *o);
 
-void func_00150010(void *c);
+/* the other global functions: include/model.h (batch 251) */
 void func_00150080(T14FCam *cam);
-void func_001501D0(void);
-void func_00150280(void);
 void func_00150330(T14FCam *cam);
-void func_001504B0(u8 aref);
-void func_00150590(void);
-void func_00150660(Chara *c, QVec *d, int k);
-void func_00150980(Chara *c, QVec *d);
-void func_00150CC0(Chara *c, u32 m);
-void func_00150CE0(Chara *c, u32 m);
-void func_00150D00(Chara *c);
-void func_00150DE0(Chara *o);
-void func_00150EF0(Chara *o);
-void func_00150F80(Chara *o);
 
 static inline f32 t14f_fabs(f32 x) {
     f32 r;
@@ -194,7 +182,8 @@ void func_00150070(ModelInst *inst, Model *m) {
 
 /* the camera block: the .data chain, then the depth scale (VU1 0x00), the camera vector and
    matrix (VU1 0x02) */
-/* func_00150080: asm -- PARKED (staging/nonmatching/tu_0014FF00/func_00150080.c, best 91.5%) */
+/* func_00150080: NON-MATCHING (91.5%), best attempt in nonmatching/tu_0014FF00/func_00150080.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0014FF00", func_00150080);
 
 /* the VU1 microprogram uploads */
 //@ func_001501D0 0x1501d0
@@ -239,7 +228,7 @@ void func_00150330(T14FCam *cam) {
 
 /* GS state through PATH2: TEST_1 (alpha test GEQUAL aref, z test GEQUAL), ALPHA_1, ZBUF_1 */
 //@ func_001504B0 0x1504b0
-void func_001504B0(u8 aref) {
+void func_001504B0(int aref) {
     u64 *q;
     T14F_PKTDMA(0x10000004, 0);
     T14F_PKT32(0);
@@ -247,7 +236,7 @@ void func_001504B0(u8 aref) {
     q = SPR(u64 *, 0x158);
     q[0] = 0x1000000000008003;  /* GIF tag: nloop 3, eop, A+D */
     q[1] = 0xE;
-    q[2] = ((u64)aref << 4) | 0x5000B;
+    q[2] = ((u64)(u8)aref << 4) | 0x5000B;
     q[3] = 0x47;                /* TEST_1 */
     q[4] = 0x44;
     q[5] = 0x42;                /* ALPHA_1 */

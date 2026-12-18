@@ -165,9 +165,7 @@ void func_00147D80(MdlObj20 *a, T25CKey *k, f32 t);    /* tu_00147B30: key at ti
 void func_00148320(void *r);                            /* tu_00147B30 */
 void func_00148340(void *r, int k);                     /* tu_00147B30 (asm) */
 void func_00150080(void *cam);                          /* tu_00150080 (asm) */
-void func_001501D0(void);
-void func_001504B0(int n);
-void func_00150660(Chara *c, QVec *d, int k);
+/* func_001501D0 / func_001504B0 / func_00150660: model.h (batch 251) */
 void func_0015EE50(Chara *c, f32 a, f32 b);             /* tu_00151020 (asm) */
 void func_00168AD0(Chara *c, int k);
 void func_001CFDB0(int a, int k);                       /* effect.c */

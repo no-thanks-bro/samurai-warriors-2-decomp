@@ -833,8 +833,7 @@ void func_00178CA0(void) {
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00178CC0);
 
 void func_00150080(void *cam);
-void func_001501D0(void);
-void func_001504B0(int n);
+/* func_001501D0 / func_001504B0: model.h (batch 251) */
 void func_00168AD0(Chara *c, int k);
 
 //@ func_001798F0 0x1798f0
