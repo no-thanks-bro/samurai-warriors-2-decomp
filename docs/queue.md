@@ -193,6 +193,30 @@ Needs: 247, 250 and 252 ticked.
    keeps its local view.
 3. As budget allows: what items 241–247 left, then the largest pools (`tools/untried.py`).
 
+Decisions (main session, after batches 250 and 252 — their notes' promotion lists; do not
+re-open them, the sha1 gate is the judge, the fallback is named). Order: the four files
+below, a commit after each.
+
+- `staging/tu_00104290.c` is **one unit, tu_00104290** (0x104290–0x106300): the four file-map
+  rows tu_00104290, tu_00104560, tu_00104F90, tu_00105100 become one row; data columns
+  empty; the `.bss` 0x43FC10–0x46FC20 stays extern (`.bss` from C is not solved — name the
+  file-map row after this unit as its likely owner, nothing else); the eight statics of its
+  promotion list. Fallback: the join alone first, then the functions.
+- `staging/tu_00106300.c` is the unit **tu_00106300** (0x106300–0x106C80; the border
+  0x106300 stands, the row tu_00106C10_gs is split at 0x106C80; the unit drops
+  `_cdvd_dma`), `.rodata` 0x3747B0–0x3747F0 and `.data` 0x35D6B0–0x35D6F8 from C. Fallback:
+  the data columns empty with the data extern.
+- `staging/tu_00106C80.c` is the unit **tu_00106C80** (0x106C80–0x107928), no data.
+- `staging/tu_0030B0B0.c` is the unit **tu_0030B0B0** (0x30B0B0–0x30BFF0), no data.
+- Prototypes: the lines of `include/types.h` that disagree with the definitions
+  (func_00104B00 / func_00104E20 return `u64`; func_00107000 takes two `u64`;
+  func_001072C0, func_00107790 .. func_00107830; func_0030B0B0 .. func_0030BC00) and the
+  local ones in PartsSugo6.c / ModelSugo6.c / effect.c get the definitions' types only if
+  `tools/harness_all.py` and `tools/check_parked.sh` stay the same — then the new units may
+  include `types.h`; else they stay without it, as written. One header for the packet
+  records both files define (T104Ot / T106Ot, T104Fill / T106Fill, the alloc inline) only
+  if both files still match with it.
+
 Notes → `docs/notes/batch249.md`.
 Commit: `tools/commit_batch.sh build 249 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
