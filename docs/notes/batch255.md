@@ -108,3 +108,15 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   `ninja` sha1 OK at the first build. Linkage: func_0033AAC0 / AAF0 / AB90 / AE50 / B190 static
   (were already); func_0033B430 global (tu_0020A1F0.c `(T20AE *, int)`, tu_00241190.c `(T2411E *,
   int)` - local views stay); `tools/static_scan.py`: no candidate.
+
+## Promotion 6: tu_0033B5C0 (event modes 0 and 1, 1 / 2)
+
+- `config/units.csv`: `tu_0033B5C0,c,0x33B5C0-0x33BAB0,,,` after tu_0033AAC0, right before
+  tu_0033BAB0, no data (D_005A2450 is ItemModel.c's `.bss`, D_0038C9F0 ModelSugo6.c's `.rodata`,
+  both extern). File-map row and tu_names were already `tu_0033B5C0`.
+- configure + `tools/promote.py tu_0033B5C0`: func_0033B5C0 C, func_0033B6D0 `INCLUDE_ASM`;
+  `--data` clean, no `LABELS:`. `staging/nonmatching/tu_0033B5C0/` moved to
+  `nonmatching/tu_0033B5C0/` (check_parked 57.3% against the src unit, as before; its header and
+  re-run line now name `src/tu_0033B5C0.c`). Not retried (decision).
+  `ninja` sha1 OK at the first build. Linkage: both global (tu_0020A1F0.c); `tools/static_scan.py`:
+  no candidate.

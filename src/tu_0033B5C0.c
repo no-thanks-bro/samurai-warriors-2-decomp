@@ -147,4 +147,5 @@ void func_0033B5C0(T33B5E *e) {
 }
 
 /* mode 1: walk to the best of the nearest items (see the head comment) */
-/* func_0033B6D0: asm -- PARKED best 57.3% (staging/nonmatching/tu_0033B5C0/func_0033B6D0.c) */
+/* func_0033B6D0: NON-MATCHING (57.3%), best attempt in nonmatching/tu_0033B5C0/func_0033B6D0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0033B5C0", func_0033B6D0);

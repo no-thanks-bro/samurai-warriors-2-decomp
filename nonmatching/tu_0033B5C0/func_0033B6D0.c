@@ -1,4 +1,4 @@
-/* func_0033B6D0 - NON-MATCHING (batch 264): best 57.3% against staging/tu_0033B5C0.c as it
+/* func_0033B6D0 - NON-MATCHING (batch 264): best 57.3% against src/tu_0033B5C0.c (promoted in batch 255) as it
  * is now. Event mode 1: the entry walks to the best of the nearest items on the field
  * (ItemModel.c's D_005A2450[16]): an insertion sort of the 5 nearest (XZ distance, start
  * 125000), then of the first 5 - level (D_0038C9F0 + 0x780, by the player's f00) the one of
@@ -18,7 +18,7 @@
  * arithtransformation 56.6%).
  * Untried: idx / dist as one struct array {u32 id; f32 d;}; the second loop as a pointer walk;
  * the level read after pos.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0033B5C0.c --variants staging/nonmatching/tu_0033B5C0/func_0033B6D0.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0033B5C0.c --variants nonmatching/tu_0033B5C0/func_0033B6D0.c --short
  */
 //@ func_0033B6D0 0x33b6d0
 //== best
