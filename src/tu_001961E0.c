@@ -45,7 +45,7 @@ typedef struct {
 /* fill n records of 0x70 at p with the header's first 0x70 bytes (SPR 0x770). `p++` in the
    argument puts the increment into the jal's delay slot (p += 0x70 after the call: 76.9%) */
 //@ func_001961E0 0x1961e0
-void func_001961E0(T196R70 *p, u32 n)
+static void func_001961E0(T196R70 *p, u32 n)
 {
     u32 i;
 
@@ -115,7 +115,7 @@ int func_00196390(int k, int b)
     return r;
 }
 
-/* func_00196450: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001961E0", func_00196450);
 
 //@ func_00196A90 0x196A90
 void func_00196A90(void)

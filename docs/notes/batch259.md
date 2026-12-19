@@ -113,3 +113,15 @@ Work in progress - the totals follow at the end.
   nonmatching/ScenePreBattle (15 files, among them func_002CF4C0, the only user): unchanged. No
   shared header: the group type differs (T18Grp here, PbGrp in ScenePreBattle.c) and
   sc_ctrl.c's other eight declarations agree already.
+
+## Promotion 7: tu_001961E0 (Stage.c's scratchpad stage blocks, 5 / 6)
+
+- `config/units.csv`: `tu_001961E0,c,0x1961E0-0x196C20,,,` between Stage and tu_00196E60 (its own
+  row - not Stage.c's tail now, as decided). File-map row and tu_names were already
+  `tu_001961E0`. No data.
+- configure + `tools/promote.py tu_001961E0`: 5 C, func_00196450 (0x640, not attempted)
+  `INCLUDE_ASM`; `--data` clean, no `LABELS:`.
+- Linkage: `tools/static_scan.py` listed func_001961E0 and func_00196390. **func_001961E0
+  static** (only func_00196AA0 calls it; still 5 / 5). **func_00196390 stays global**: the asm
+  func_00196450 of this unit calls it three times (`jal func_00196390`) - an asm caller needs the
+  global name (the rule item 269 states for tu_0034B300). Stage.c's prototypes agree.
