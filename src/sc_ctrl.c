@@ -189,7 +189,7 @@ void func_00182810(ScPt8 *p);
 void func_0018ADD0(ScEnts *d, u32 n);
 /* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
 static void func_0018AFB0(int i);
-void func_0018BDE0(int a, int *b);
+void func_0018BDE0(u32 a, int *b);     /* tu_0018BC80.c (the range tests are sltiu: u32 at the definition) */
 void func_0018C2C0(void);
 static void func_00186000(void);
 void func_0018B1B0(void);

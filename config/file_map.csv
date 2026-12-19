@@ -110,11 +110,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00181470,0x00181970,.text,mwcc,tu_00181470,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00181970,0x00181EC0,.text,mwcc,tu_00181970,low,start: next to functions with no bonding evidence; end: low; 6 funcs
 0x00181EC0,0x0018BC80,.text,mwcc,sc_ctrl.c,low,start: next to functions with no bonding evidence; end: low; 130 funcs; __FILE__ sc_ctrl.c
-0x0018BC80,0x0018BDA0,.text,mwcc,tu_0018BC80,low,start: next to functions with no bonding evidence; end: low; 1 funcs
-0x0018BDA0,0x0018C1A0,.text,mwcc,tu_0018BDA0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x0018C1A0,0x0018C230,.text,mwcc,tu_0018C1A0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
-0x0018C230,0x0018C2C0,.text,mwcc,tu_0018C230,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
-0x0018C2C0,0x0018C480,.text,mwcc,tu_0018C2C0,low,start: gap between two bonded units; end: low; 5 funcs
+0x0018BC80,0x0018C480,.text,mwcc,tu_0018BC80,low,"start: next to functions with no bonding evidence; end: low; joined by hand in batch 259: the rows tu_0018BDA0, tu_0018C1A0, tu_0018C230 and tu_0018C2C0 are one file with this row - every function works on sc_ctrl.c's work area (the groups D_004C91F0, the flag pairs D_004C9328), func_0018BDE0 calls func_0018BDA0, func_0018C280 calls func_0018C230 (docs/notes/batch266.md section Unit boundary: tu_0018BC80); 13 funcs"
 0x0018C480,0x0018C930,.text,mwcc,tu_0018C480,low,start: next to functions with no bonding evidence; end: low; 10 funcs
 0x0018C930,0x00190780,.text,mwcc,Field.c,low,start: next to functions with no bonding evidence; end: low; 50 funcs; __FILE__ Field.c
 0x00190780,0x00191540,.text,mwcc,tu_00190780,low,"batch 247: one source file - the rows tu_00190780 / tu_00190C90 / tu_00190F10 / tu_00191160 (the Field object's cell tests and area transforms through D_0039C4E8; same-file helpers across the old borders; most likely Field.c's tail - docs/notes/batch248.md, Unit boundary); 23 funcs"
@@ -463,8 +459,8 @@ start,end,section,compiler,name,confidence,evidence
 0x00377190,0x003771C0,.rodata,mwcc,tu_0017BFE0,low,1 unit-private items in monotone chain
 0x003771C0,0x00377220,.rodata,mwcc,tu_0017C2F0,low,1 unit-private items in monotone chain
 0x00377220,0x00377280,.rodata,mwcc,sc_ctrl.c,low,3 unit-private items in monotone chain
-0x00377280,0x003772A0,.rodata,mwcc,tu_0018BDA0,low,3 unit-private items in monotone chain
-0x003772A0,0x00377320,.rodata,mwcc,tu_0018C230,low,1 unit-private items in monotone chain
+0x00377280,0x003772A0,.rodata,mwcc,tu_0018BC80,low,3 unit-private items in monotone chain
+0x003772A0,0x00377320,.rodata,mwcc,tu_0018BC80,low,1 unit-private items in monotone chain
 0x00377320,0x003775E8,.rodata,mwcc,Field.c,low,4 unit-private items in monotone chain
 0x003775E8,0x003777D0,.rodata,mwcc,Stage.c,low,45 unit-private items in monotone chain
 0x003777D0,0x003779E0,.rodata,mwcc,tu_00197AB0,medium,8 unit-private items in monotone chain
@@ -579,7 +575,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039BF58,0x0039BF70,.sdata,mwcc,tu_00151020,low,3 unit-private items in monotone chain
 0x0039BF70,0x0039BF78,.sdata,mwcc,tu_0015FFD0,medium,4 unit-private items in monotone chain
 0x0039BF78,0x0039BF88,.sdata,mwcc,MotionManager.c,low,2 unit-private items in monotone chain
-0x0039BF88,0x0039BF90,.sdata,mwcc,tu_0018BDA0,low,3 unit-private items in monotone chain
+0x0039BF88,0x0039BF90,.sdata,mwcc,tu_0018BC80,low,3 unit-private items in monotone chain
 0x0039BF90,0x0039BFA8,.sdata,mwcc,tu_0019AD10,low,6 unit-private items in monotone chain
 0x0039BFA8,0x0039BFE8,.sdata,mwcc,tu_0019F230,low,8 unit-private items in monotone chain
 0x0039BFE8,0x0039C080,.sdata,mwcc,tu_001A1EB0,low,6 unit-private items in monotone chain

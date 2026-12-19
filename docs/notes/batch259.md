@@ -84,3 +84,32 @@ Work in progress - the totals follow at the end.
   the unit 28 / 28, its two parked files unchanged (71.3% / 84.8%). The definition's `u8 side`
   does not carry over: with `u8 side` at the caller func_00167600 falls to 73.9% (an `andi` for
   the int it passes), so the caller keeps `int side` (and its T167Rec view).
+
+## Promotion 6: tu_0018BC80 (sc_ctrl.c's unit groups and flag pairs, five rows as one unit, 13 / 13)
+
+- Five rows as one unit, as decided (not sc_ctrl.c's tail now). `config/file_map.csv`: the five
+  `.text` rows (tu_0018BC80, tu_0018BDA0, tu_0018C1A0, tu_0018C230, tu_0018C2C0) are one row
+  `tu_0018BC80` 0x18BC80-0x18C480 ("joined by hand in batch 259", evidence in the row); the
+  `.rodata` rows 0x377280-0x3772A0 / 0x3772A0-0x377320 and the `.sdata` row 0x39BF88-0x39BF90
+  are named `tu_0018BC80`; `config/functions.csv`: the twelve tu_names of the other four rows
+  are `tu_0018BC80`. configure: 412 objects (four asm text units fewer).
+- Data: `.sdata` **0x39BF88-0x39BF90 from C** - MWCC's own template of func_0018BDE0's local
+  `u8 c[3] = {3, 1, 4}` (`data OK .sdata size 0x3 @ 0x39bf88`); the five pad bytes up to
+  tu_0019AD10's `.sdata` come out right (sha1 OK - checked with a `ninja` before the commit,
+  since a 3-byte section before another unit's could have moved it). `.rodata` empty: the
+  formats D_00377280 / 88 / 90 and D_003772A0 stay externs (`tools/rodata_range.py`: declared
+  extern - asm chunks before / after); the direction table D_003772B0 has users in four units.
+  `config/units.csv`: `tu_0018BC80,c,0x18BC80-0x18C480,,,0x39BF88-0x39BF90` between sc_ctrl and
+  tu_0018C480.
+- configure + `tools/promote.py tu_0018BC80`: 13 / 13, no `LABELS:`; func_0018C280 keeps its
+  sweep pragma (`opt_propagation off`), as decided.
+- Linkage: `tools/static_scan.py` listed func_0018BDA0 and func_0018C230. **func_0018C230
+  static** (func_0018C280 still matches). **func_0018BDA0 stays global**: static, its caller
+  func_0018BDE0 falls to 66.7% (84 bad) - said at its prototype in the file.
+- Prototypes (step 2, the test held for both): sc_ctrl.c's view is `void func_0018BDE0(u32 a,
+  int *b)` (the definition's type; same code, sc_ctrl.c 118 / 118); ScenePreBattle.c's view
+  `void func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos)` (the definition returns nothing;
+  its PbGrp view stays local; 46 / 46). `tools/check_parked.sh` on nonmatching/sc_ctrl and
+  nonmatching/ScenePreBattle (15 files, among them func_002CF4C0, the only user): unchanged. No
+  shared header: the group type differs (T18Grp here, PbGrp in ScenePreBattle.c) and
+  sc_ctrl.c's other eight declarations agree already.

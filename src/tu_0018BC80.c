@@ -67,8 +67,8 @@ extern char D_003772A0[];           /* .rodata func_0018C230's default message *
 
 /* ---- prototypes ---- */
 
-int func_0018BDA0(u16 id);
-void func_0018C230(T18Grp *g);
+int func_0018BDA0(u16 id);   /* global: static, func_0018BDE0 falls to 66.7% (batch 259) */
+static void func_0018C230(T18Grp *g);
 
 /* ---- functions ---- */
 
@@ -210,7 +210,7 @@ void func_0018C220(void)
 
 /* clear group g: no units, no message id, the default message */
 //@ func_0018C230 0x18C230
-void func_0018C230(T18Grp *g)
+static void func_0018C230(T18Grp *g)
 {
     g->id[0] = 0x184;
     g->id[1] = 0x184;

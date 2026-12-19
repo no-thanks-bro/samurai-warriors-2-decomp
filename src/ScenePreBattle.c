@@ -353,7 +353,7 @@ extern u8 *D_004C7950[4];       /* .bss, tu_001BF8E0 (asm): base of the 32-byte 
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(PbLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-int func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80: unit i of group g */
+void func_0018BC80(PbGrp *g, u32 i, int *idx, void *pos);  /* tu_0018BC80.c (its T18Grp view): unit i of group g */
 /* func_001ADFA0: types.h (batch 77) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 /* func_0031DC50: types.h (batch 71; u8 alpha since batch 77) */
