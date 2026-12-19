@@ -388,7 +388,9 @@ local reused or split, the coalescing forms of study 286).
 - [x] Part A: the first nine of the 26 renumber leads (the order of batch 277's list),
   func_002C2AA0 among them (swap r74 / r76 — batch 277's check 1).
 - [x] Part B: the next nine.
-- [ ] Part C: the last eight, then the seven "order only" ones.
+- [ ] Part C: the last eight, then the seven "order only" ones; first one run each for
+  the two leads Part B's notes name (the fabs statement form on func_003372D0, the reused
+  `top` form on func_0028A960).
 
 For each function: copy its parked file to `scratch_b288/`, `tools/regwhatif.py` on it,
 then at most **three** source forms aimed at the named virtuals (`tools/mwcc_try.py
