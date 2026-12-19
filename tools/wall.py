@@ -312,7 +312,7 @@ def classify(orig, comp, res, base, label=None):
             if f is not None else ""
         if not nreg:
             return "regs", "same instructions and registers, other stack slots at %d place(s)%s" % (nimm, where)
-        return "regs", "same instructions, other registers at %d place(s)%s%s" % (
+        return "regs", "same instructions, other registers (tools/regwhatif.py) at %d place(s)%s%s" % (
             nreg, (", %d other immediate(s)" % nimm) if nimm else "", where)
     co, cc2 = collections.Counter(shapes_o), collections.Counter(shapes_c)
     if co == cc2:

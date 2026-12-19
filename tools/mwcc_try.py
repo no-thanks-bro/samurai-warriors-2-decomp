@@ -65,6 +65,16 @@ Exit code 0 if every checked function matched for at least one combination.
 --data on a file with no //@ functions (a staging file whose functions are all parked or
 asm, batch 97) only compiles it: `0/0 match` and exit 0, or COMPILE ERROR and exit 1.
 
+Many copies per compile (batch 277): a --variants run of 8 versions or more compiles them as
+renamed copies (NAME__vK), up to 64 per translation unit, the chunks in parallel - the fixed part
+of a compile (~0.6 s) is paid per chunk, not per version. Each copy is scored exactly as a
+single compile would be (study 286: identical code); the best version and the MATCH versions are
+compiled again alone and that compile is the line printed (a differing copy gets a note).
+Versions whose text around the function differs go into separate chunks; a chunk that fails
+falls back to one compile per version. A `multi:` line says what ran. --single (or the
+environment variable MWCC_TRY_SINGLE=1, e.g. for tools/check_parked.sh) forces one compile per
+version, --multi the copies below 8 versions.
+
 --timeout SEC (default 120; batch 221): the limit of ONE compile. A compile that does not
 finish in time is killed and reported as one line (`TIMEOUT` for a --variants version, a
 COMPILE ERROR line otherwise) - the other versions of a --variants run still get their lines
@@ -826,6 +836,117 @@ def substitute(src_text, name, addr, body):
     return None
 
 
+# ------------------------------------------------- many copies per compile (batch 277)
+# A --variants run of MULTI_MIN versions or more puts the versions, renamed NAME__vK, as copies
+# into one translation unit each (up to MULTI_CHUNK copies; the chunks compile in parallel) and
+# cuts each copy out of the object: the fixed part of a compile (headers, the rest of the unit,
+# ~0.6 s) is paid once per chunk instead of once per version (study 286: 120 versions 15.7 s ->
+# 1.1 s; every copy byte-identical to its own compile). Versions whose text outside the function
+# differs (a gen_variants head, a typedef) go into separate chunks; a pragma wrapper with push /
+# pop stays with its copy. A chunk that does not compile, times out or lacks a copy falls back to
+# one compile per version (so every error is reported per version). The best version and the
+# MATCH versions (up to MULTI_RECHECK) are compiled again alone: the single compile is the judge.
+MULTI_MIN = 8
+MULTI_CHUNK = 64
+MULTI_RECHECK = 8
+
+
+def _skip_lit(text, k):
+    """Index after a comment / string / char literal starting at k, or k if none starts there."""
+    if text.startswith("//", k):
+        e = text.find("\n", k)
+        return len(text) if e < 0 else e
+    if text.startswith("/*", k):
+        e = text.find("*/", k + 2)
+        return len(text) if e < 0 else e + 2
+    if text[k] in "\"'":
+        q, j = text[k], k + 1
+        while j < len(text) and text[j] != q:
+            j += 2 if text[j] == "\\" else 1
+        return j + 1
+    return k
+
+
+def func_span(text, name):
+    """(start, end) of the definition of `name` in text: from the start of its line (or of the
+    line before, when the return type stands alone there) to after its closing brace; None if
+    the text has no definition of it."""
+    for m in re.finditer(r"\b%s\s*\(" % re.escape(name), text):
+        k, depth = m.end() - 1, 0
+        while k < len(text):                    # the parameter list
+            j = _skip_lit(text, k)
+            if j != k:
+                k = j
+                continue
+            depth += {"(": 1, ")": -1}.get(text[k], 0)
+            k += 1
+            if depth == 0:
+                break
+        while k < len(text):
+            j = _skip_lit(text, k)
+            if j != k:
+                k = j
+            elif text[k].isspace():
+                k += 1
+            else:
+                break
+        if k >= len(text) or text[k] != "{":
+            continue                            # a prototype or a call
+        depth = 0
+        while k < len(text):                    # the body
+            j = _skip_lit(text, k)
+            if j != k:
+                k = j
+                continue
+            depth += {"{": 1, "}": -1}.get(text[k], 0)
+            k += 1
+            if depth == 0:
+                break
+        start = text.rfind("\n", 0, m.start()) + 1
+        if not text[start:m.start()].strip():   # `static void\nname(...)`
+            start = text.rfind("\n", 0, max(0, start - 1)) + 1
+        return start, k
+    return None
+
+
+def _pragma_only(s):
+    lines = [l.strip() for l in re.sub(r"/\*.*?\*/", "", s, flags=re.S).splitlines()]
+    return all(not l or l.startswith("//") or l.startswith("#pragma") for l in lines)
+
+
+def multi_groups(name, vs):
+    """[(key, [(version index, head, func text, tail)])] - versions that can share a translation
+    unit: same text around the function, or only a push / pop pragma wrapper (kept per copy).
+    Versions without a definition of `name` are left out (compiled alone)."""
+    groups = {}
+    for k, (vname, body) in enumerate(vs):
+        sp = func_span(body, name)
+        if sp is None:
+            continue
+        head, fn, tail = body[:sp[0]], body[sp[0]:sp[1]], body[sp[1]:]
+        wrap = _pragma_only(head) and _pragma_only(tail) and (
+            (not head.strip() and not tail.strip()) or ("#pragma push" in head and "#pragma pop" in tail))
+        key = "" if wrap else (head, tail)
+        groups.setdefault(key, []).append((k, head, fn, tail, wrap))
+    return list(groups.items())
+
+
+def multi_text(src_text, name, addr, prefix, members):
+    """The unit with the copies of `members` in place of the function; the first keeps `name`
+    (callers in the unit see a definition), the others are renamed NAME__vK.
+    Returns (text, {version index: symbol})."""
+    syms, parts = {}, []
+    shared = members[0]
+    for n, (k, head, fn, tail, wrap) in enumerate(members):
+        sym = name if n == 0 else "%s__v%d" % (name, k)
+        syms[k] = sym
+        fn = re.sub(r"\b%s\b" % re.escape(name), sym, fn)
+        parts.append((head + fn + tail) if wrap else fn)
+    body = "\n".join(parts) if shared[4] else shared[1] + "\n".join(parts) + shared[3]
+    txt = substitute(src_text, name, addr, (prefix.strip() + "\n\n" if prefix.strip() else "") + body)
+    return txt, syms
+
+
 def run_variants(a):
     """--variants: put each variant of one function into the C file in place of the function
     and compare only that function; one line per variant."""
@@ -852,52 +973,134 @@ def run_variants(a):
     ccid = resolve_ccs(a.cc)[0]
     cc_exe(ccid)
     outdir = a.keep or tempfile.mkdtemp(prefix="mwcc_var_")
-    jobs = []
-    for k, (vname, body) in enumerate(vs):
+    os.makedirs(outdir, exist_ok=True)
+    if substitute(src_text, name, addr, "") is None:
+        sys.exit("--variants: %s has no INCLUDE_ASM line, placeholder comment or //@-tagged definition in %s" % (name, a.src))
+
+    def single_job(k):
         # the shared text (externs, helpers) goes in front of each variant
+        vname, body = vs[k]
         txt = substitute(src_text, name, addr, (prefix.strip() + "\n\n" if prefix.strip() else "") + body)
-        if txt is None:
-            sys.exit("--variants: %s has no INCLUDE_ASM line, placeholder comment or //@-tagged definition in %s" % (name, a.src))
         d = os.path.join(outdir, "v%02d" % k)
         os.makedirs(d, exist_ok=True)
         path = os.path.join(d, os.path.basename(src))
         open(path, "w", encoding="latin-1").write(txt)
-        jobs.append((vname, path, d))
+        return path, d
+
     sizes = function_sizes()
     img = Image(a.elf)
     orig0 = img.extent(addr, sizes.get(addr))
     tagged = dict(parse_annotations(a.src))
     tagged[name] = addr
-    with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
-        res = list(ex.map(lambda j: compile_one(ccid, flags, j[1], j[2], extra), jobs))
-    wid = max(len(v) for v, _, _ in jobs)
-    print("%s %#x: %d variants, orig %d insns%s" % (name, addr, len(jobs), len(orig0), "" if a.brief else "   (%s %s)" % (ccid, flags)))
-    best = None
-    for (vname, path, d), (obj, msg, cmd) in zip(jobs, res):
+    import time
+    t0 = time.time()
+    # out[k] = (obj, msg, symbol of version k in obj, multi?)
+    out = {}
+    pool = cf.ThreadPoolExecutor(max_workers=max(1, a.jobs))
+    use_multi = (a.multi or len(vs) >= MULTI_MIN) and not a.single and not os.environ.get("MWCC_TRY_SINGLE")
+    n_multi = 0
+    if use_multi:
+        chunks = []
+        for key, members in multi_groups(name, vs):
+            if len(members) < 2:
+                continue
+            per = max(2, min(MULTI_CHUNK, -(-len(members) // max(1, a.jobs)), len(members)))
+            per = max(per, min(16, len(members)))
+            chunks += [members[i:i + per] for i in range(0, len(members), per)]
+        cjobs = []
+        for n, members in enumerate(chunks):
+            txt, syms = multi_text(src_text, name, addr, prefix, members)
+            d = os.path.join(outdir, "m%02d" % n)
+            os.makedirs(d, exist_ok=True)
+            path = os.path.join(d, os.path.basename(src))
+            open(path, "w", encoding="latin-1").write(txt)
+            cjobs.append((path, d, syms))
+        for (path, d, syms), (obj, msg, cmd) in zip(cjobs, pool.map(
+                lambda j: compile_one(ccid, flags, j[0], j[1], extra), cjobs)):
+            if obj is None:
+                continue                    # an error or a timeout: every version alone, below
+            funcs = read_obj(obj)
+            for k, sym in syms.items():
+                if sym in funcs:
+                    out[k] = (obj, msg, sym, True)
+        n_multi = len(cjobs)
+    rest = [k for k in range(len(vs)) if k not in out]
+    paths = {k: single_job(k) for k in rest}
+    for k, (obj, msg, cmd) in zip(rest, pool.map(lambda k: compile_one(ccid, flags, paths[k][0], paths[k][1], extra), rest)):
+        out[k] = (obj, msg, name, False)
+
+    parsed = {}     # object -> (read_obj, unknown_undefined): a many-copies object is read once
+
+    def score(k):
+        """(kind, data) of version k: ("timeout", why) / ("error", why) / ("missing", unk) /
+        ("ok", (r, comp, unk))."""
+        obj, msg, sym, multi = out[k]
         if obj is None and msg.startswith(TIMEOUT_MSG):
-            print("  %-*s TIMEOUT  (%s)" % (wid, vname, msg.partition(": ")[2]))
-            continue
+            return "timeout", msg.partition(": ")[2]
         if obj is None:
             ls = [l.lstrip("#").strip() for l in msg.splitlines()]
-            k = next((i for i, l in enumerate(ls) if l.startswith("Error")), None)
-            why = ("%s  (at: %s)" % (ls[k + 1] if k + 1 < len(ls) else "", ls[k - 1] if k else "")
-                   if k is not None else (ls[-1] if ls else ""))
-            print("  %-*s COMPILE ERROR  %s" % (wid, vname, why))
-            continue
-        funcs = read_obj(obj)
-        unk = unknown_undefined(obj)
-        if name not in funcs:
-            print("  %-*s missing (no function %s in the object)" % (wid, vname, name))
-            print_warnings(None, unk, "    ")
-            continue
-        body, rels = funcs[name]
+            e = next((i for i, l in enumerate(ls) if l.startswith("Error")), None)
+            return "error", ("%s  (at: %s)" % (ls[e + 1] if e + 1 < len(ls) else "", ls[e - 1] if e else "")
+                             if e is not None else (ls[-1] if ls else ""))
+        if obj not in parsed:
+            parsed[obj] = (read_obj(obj), unknown_undefined(obj))
+        funcs, unk = parsed[obj]
+        if sym not in funcs:
+            return "missing", unk
+        body, rels = funcs[sym]
+        if multi:   # a copy: its own references only; a call of itself is a call of NAME
+            unk = sorted(set(unk) & set(r[2] for r in rels))
+            rels = [(o, t, name if n == sym else n) for o, t, n in rels]
         comp = list(struct.unpack("<%dI" % (len(body) // 4), body))
-        r = compare(orig0, comp, rels, addr, a.gp)
+        return "ok", (compare(orig0, comp, rels, addr, a.gp), comp, unk)
+
+    t_compiled = time.time()
+    scored = {k: score(k) for k in range(len(vs))}
+    t_scored = time.time()
+    # the single compile is the judge: the best version and the matches again, alone
+    rechecked = {}
+    if n_multi:
+        okk = [k for k in range(len(vs)) if scored[k][0] == "ok" and out[k][3]]
+        top = max(okk, key=lambda k: scored[k][1][0]["score"], default=None)
+        again = ([top] if top is not None else []) + [
+            k for k in okk if k != top and scored[k][1][0]["status"].startswith("MATCH")][:MULTI_RECHECK - 1]
+        apaths = {k: single_job(k) for k in again}
+        for k, (obj, msg, cmd) in zip(again, pool.map(
+                lambda k: compile_one(ccid, flags, apaths[k][0], apaths[k][1], extra), again)):
+            copy = scored[k]
+            out[k] = (obj, msg, name, False)
+            scored[k] = score(k)
+            s1 = copy[1][0] if copy[0] == "ok" else None
+            s2 = scored[k][1][0] if scored[k][0] == "ok" else None
+            same = s1 and s2 and (s1["status"], s1["bad"], s1["n_comp"], round(s1["score"], 3)) == \
+                (s2["status"], s2["bad"], s2["n_comp"], round(s2["score"], 3))
+            rechecked[k] = None if same else ("%s %.1f%%" % (s1["status"], s1["score"]) if s1 else copy[0])
+    pool.shutdown()
+    elapsed = time.time() - t0
+
+    wid = max(len(v) for v, _ in vs)
+    print("%s %#x: %d variants, orig %d insns%s" % (name, addr, len(vs), len(orig0), "" if a.brief else "   (%s %s)" % (ccid, flags)))
+    best = None
+    for k, (vname, _) in enumerate(vs):
+        kind, data = scored[k]
+        if kind == "timeout":
+            print("  %-*s TIMEOUT  (%s)" % (wid, vname, data))
+            continue
+        if kind == "error":
+            print("  %-*s COMPILE ERROR  %s" % (wid, vname, data))
+            continue
+        if kind == "missing":
+            print("  %-*s missing (no function %s in the object)" % (wid, vname, name))
+            print_warnings(None, data, "    ")
+            continue
+        r, comp, unk = data
         lab = label_line(r, tagged) if r["status"].startswith("MATCH") else None
         cls = brief_class(orig0, comp, r, addr, lab) if a.brief else None
         print("  %-*s %-6s %3d bad  comp %3d  %5.1f%%%s%s" % (wid, vname, r["status"], r["bad"], len(comp), r["score"],
               ("  inconsistent: " + ",".join(r["inconsistent"])) if r["inconsistent"] else "",
               ("  " + brief_tag(*cls, width=110)) if cls and cls[0] != "match" else ""))
+        if rechecked.get(k):
+            print("    (the copy in the many-copies compile said %s; this line is its own compile)" % rechecked[k])
         if lab:
             print("    " + lab)
         print_warnings(None, unk, "    ")
@@ -905,6 +1108,11 @@ def run_variants(a):
             print_diff("%s [%s]" % (name, vname), addr, orig0, comp, r, only_bad=a.short)
         if best is None or r["score"] > best[1]:
             best = (vname, r["score"], r["status"], comp, r, cls)
+    if n_multi:
+        print("multi: %d of %d versions as copies in %d compile(s), %d alone, %d re-checked alone; %.1f s "
+              "(compiles %.1f, scores %.1f, re-check %.1f)" % (
+                  sum(1 for k in out if k not in rechecked and out[k][3]) + len(rechecked), len(vs), n_multi,
+                  len(rest), len(rechecked), elapsed, t_compiled - t0, t_scored - t_compiled, elapsed - (t_scored - t0)))
     if best:
         print("best: %s (%s, %.1f%%)%s" % (best[0], best[2], best[1],
                                             ("  " + brief_tag(*best[5])) if best[5] and best[5][0] != "match" else ""))
@@ -972,6 +1180,10 @@ def main():
     ap.add_argument("--variants", metavar="FILE",
                     help="try each variant in FILE (blocks after `//== NAME` lines) in place of one "
                          "function of SRC; one result line per variant")
+    ap.add_argument("--multi", action="store_true",
+                    help="--variants: many renamed copies per compile even below %d versions" % MULTI_MIN)
+    ap.add_argument("--single", action="store_true",
+                    help="--variants: one compile per version (the path before batch 277)")
     a = ap.parse_args()
     COMPILE_TIMEOUT = a.timeout
     if a.variants:

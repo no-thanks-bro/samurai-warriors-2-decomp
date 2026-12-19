@@ -188,6 +188,18 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `nonmatching/` and `staging/nonmatching/` with its score and mechanical class (1 referent,
      2 calls, 3 flow, 4 regs / order / code; the first test that differs) and the totals per class.
      `tools/wall.py [paths]` prints the same as one line per file.
+   - (batch 277) **A `[regs]` miss: ask the colouring model before any order sweep.**
+     `tools/dk.sh --study python3 tools/regwhatif.py src/<Unit>.c func_X [--variants v.c
+     --version NAME]` (or a parked file: `... tools/regwhatif.py nonmatching/<Unit>/func_X.c`;
+     1-5 s a function) captures the compiler's virtual registers and interference graph for the
+     function (`tools/regcapture.py`, GDB + the pinned mwccps2-debugger), maps each register of
+     ours to its virtual and the original's register there, and prints `=> renumber: number rA after rB / swap
+     rA and rB` (each virtual with the place it is first set - find it in the C, then apply the
+     "Register numbering" block of section 6), `=> no renumbering: the interference graph differs
+     - <why, where>` (no declaration-order sweep can work: change what is live, not the order),
+     `=> not a colouring question` (commutative operands in the other order) or `no single move or
+     swap`. It also names instructions that sit in the other order. Study image once per machine:
+     `tools/dk.sh --build-study` (docker/Dockerfile.study; the toolchain image is unchanged).
 
 ## 3. The loop for one function
 
@@ -264,6 +276,13 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    ```
    prints one line per version (`NAME  status  n bad  comp N  score`, or `COMPILE ERROR`
    with the message) and `best: NAME`; `--short` adds the differing lines of each version.
+   **Many copies per compile (batch 277):** from 8 versions on, the versions go as renamed copies
+   (`NAME__vK`, up to 64 per compile, the compiles in parallel) into one unit text each, so a sweep
+   of 120 versions costs about one compile's time; the best version and the MATCH ones are compiled
+   again alone (that is the line printed; the `multi:` line says what ran). `--single` (or
+   `MWCC_TRY_SINGLE=1`) = one compile per version as before; `--multi` = copies below 8 versions.
+   Measured: 120 / 174 / 116 versions in 3.5 / 3.2 / 4.6 s instead of 11.9 / 14.9 / 10.4 s, every
+   line the same. So a pragma sweep (`tools/pragma_variants.py --set all`) is cheap: run it early.
    In a staging file the insertion point may also be the function's promote.py placeholder
    comment (`/* func_X: asm */`, `/* func_X: asm -- PARKED ... */`, batch 73).
    Keep the `//@` tag directly above the function's own definition: a `static inline` helper
@@ -2100,6 +2119,8 @@ two reads in the original and use this table:
 
 **Register numbering: declaration order and later webs (batch 96; docs/notes/batch96.md; applied
 in batch 97)**
+- *First* (batch 277): `tools/regwhatif.py` (section 2, item 4) says which virtual must be numbered
+  where, or that no numbering can give the original - before any declaration-order sweep.
 - *Symptom*: two values live at the same time in swapped registers (s-registers across calls, or
   a- / t-registers of one loop), loads and order right. Four parked functions matched with this
   block alone (StateShop 0x2E0BD0, Stage 0x194420, ScenePreBattle 0x2DAAA0, SeManager 0x245560).

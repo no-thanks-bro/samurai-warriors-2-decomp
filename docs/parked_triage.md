@@ -9,10 +9,10 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
 | 3 flow | 52 | 69568 |
-| 4 regs | 51 | 48480 |
+| 4 regs | 50 | 44208 |
 | 4 order | 84 | 74304 |
 | 4 code | 71 | 68960 |
-| match | 3 | 2064 |
+| match | 4 | 6336 |
 | total | 262 | 265712 |
 
 | unit | function | size | score | class | detail |
@@ -70,57 +70,56 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | ScenePreBattle | func_002D1A40 | 0x4b0 | 33.9% | flow | blocks 27 / ours 26 |
 | tu_001A1EB0 | func_001A1F20 | 0x870 | 30.3% | flow | blocks 98 / ours 99 |
 | tu_00210B60 | func_00210E40 | 0x250 | 10.2% | flow | blocks 15 / ours 14 |
-| tu_00151020 | func_00156AF0 | 0x3c0 | 99.6% | regs | same instructions, other registers at 2 place(s), first +0x2e8: addiu       $v1, $v1, 0x4350 / ours addiu       $a1, $v0, 0x89 |
-| tu_00346AD0 | func_00346AF0 | 0x3e0 | 99.6% | regs | same instructions, other registers at 2 place(s), first +0x44: daddu       $t6, $a0, $zero / ours daddu       $t7, $zero, $zero |
+| tu_00151020 | func_00156AF0 | 0x3c0 | 99.6% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x2e8: addiu       $v1, $v1, 0x4350 / ours addiu       $a1,... |
+| tu_00346AD0 | func_00346AF0 | 0x3e0 | 99.6% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x44: daddu       $t6, $a0, $zero / ours daddu       $t7, $... |
 | tu_00257480 | func_00257A50 | 0xb20 | 99.4% | regs | same instructions and registers, other stack slots at 4 place(s), first +0x44: sw   $a2, 0xE0($sp) / ours sw   $a2, 0xEC($sp) |
-| tu_00278E50 | func_00278FD0 | 0x1470 | 99.4% | regs | same instructions, other registers at 8 place(s), first +0x378: sll  $a2, $v1, 1 / ours sll  $a1, $v1, 1 |
-| PartsSugo6 | func_002970C0 | 0x750 | 99.1% | regs | same instructions, other registers at 4 place(s), first +0x268: or   $v0, $v0, $a3 / ours or   $v0, $a3, $v0 |
-| tu_0019BA20 | func_0019C3F0 | 0x1a0 | 99.0% | regs | same instructions, other registers at 2 place(s), first +0x148: addiu       $s1, $s1, 0x6C / ours addiu       $s2, $s2, 0x88 |
-| tu_002691D0 | func_0026A520 | 0x480 | 99.0% | regs | same instructions, other registers at 3 place(s), first +0xc: addu $v0, $v0, $a0 / ours addu $v1, $v0, $a0 |
-| tu_00300360 | func_00309C20 | 0x190 | 99.0% | regs | same instructions, other registers at 1 place(s), first +0xb0: bne  $v0, $v1, . + 4 + (0x25 << 2) / ours bne  $v1, $v0, . + 4 + (0x25 << 2) |
-| tu_002BBF00 | func_002C04C0 | 0x10b0 | 98.9% | regs | same instructions, other registers at 12 place(s), first +0x774: daddu       $s0, $zero, $zero / ours daddu       $s5, $zero, $zero |
-| StateConfig | func_001EB700 | 0x470 | 98.6% | regs | same instructions, other registers at 4 place(s), first +0x1ec: lui  $v0, 0x4E / ours lui  $v1, 0x0 |
-| tu_00300360 | func_0030A990 | 0x120 | 98.6% | regs | same instructions, other registers at 1 place(s), first +0xac: and  $v0, $v0, $a0 / ours and  $v0, $a0, $v0 |
-| tu_001A1EB0 | func_001A7580 | 0x400 | 98.4% | regs | same instructions, other registers at 4 place(s), first +0x8c: addu $a0, $t0, $t5 / ours addu $v1, $t0, $t5 |
-| tu_002691D0 | func_00270910 | 0x2f0 | 98.4% | regs | same instructions, other registers at 3 place(s), first +0xc: addu $v0, $v0, $a0 / ours addu $v1, $v0, $a0 |
-| tu_00327170 | func_00327EA0 | 0x500 | 98.4% | regs | same instructions, other registers at 5 place(s), first +0x49c: addiu       $t2, $zero, 0x5 / ours addiu       $t3, $zero, 0x5 |
-| tu_00332E20 | func_003372D0 | 0x420 | 98.1% | regs | same instructions, other registers at 5 place(s), first +0x200: mtc1 $t1, $f1 / ours mtc1 $t1, $f2 |
-| tu_0034A6A0 | func_0034AB30 (staging) | 0x550 | 97.9% | regs | same instructions, other registers at 7 place(s), first +0x230: addiu       $a2, $sp, 0x110 / ours addiu       $a1, $sp, 0x110 |
-| tu_001A1EB0 | func_001A6FD0 | 0x2d0 | 97.8% | regs | same instructions, other registers at 4 place(s), first +0x84: addu $a1, $t1, $v1 / ours addu $a0, $t1, $v1 |
-| tu_00348540 | func_00348540 | 0x3a0 | 97.8% | regs | same instructions, other registers at 5 place(s), first +0x70: addiu       $t6, $zero, 0xF4 / ours addiu       $t6, $sp, 0x0 |
-| tu_00236970 | func_002391A0 | 0x2c0 | 97.1% | regs | same instructions, other registers at 5 place(s), first +0x258: lw   $v0, 0xC($s2) / ours lw   $v1, 0xC($s2) |
-| tu_0034D1E0 | func_00351000 | 0xc30 | 97.0% | regs | same instructions, other registers at 23 place(s), first +0x1d4: addu $s1, $v0, $v1 / ours addu $s3, $v0, $v1 |
-| tu_00332E20 | func_003355B0 | 0x280 | 96.9% | regs | same instructions, other registers at 5 place(s), first +0x1a4: mtc1 $t1, $f0 / ours mtc1 $t1, $f1 |
-| tu_00151020 | func_00152B30 | 0x270 | 96.7% | regs | same instructions, other registers at 5 place(s), first +0x164: mtc1 $v1, $f3 / ours mtc1 $v1, $f4 |
-| tu_001FEBA0 | func_00203690 | 0x2e0 | 96.7% | regs | same instructions, other registers at 6 place(s), first +0x1a0: slt  $at, $a2, $a0 / ours slt  $a0, $a2, $a0 |
-| RelayCamera | func_00343710 | 0xf0 | 96.6% | regs | same instructions, other registers at 2 place(s), first +0x94: or   $a0, $a0, $a1 / ours or   $a0, $a1, $a0 |
-| StatePreBattle | func_00231C50 | 0x410 | 96.5% | regs | same instructions, other registers at 10 place(s), first +0x188: lbu  $t3, 0xA($t0) / ours lbu  $t4, 0xA($t0) |
-| tu_00204B00 | func_00205150 | 0x7e0 | 96.2% | regs | same instructions, other registers at 19 place(s), first +0xb0: mtc1 $v1, $f28 / ours mtc1 $v1, $f29 |
-| tu_002C2160 | func_002C2AA0 | 0x3a0 | 96.1% | regs | same instructions, other registers at 9 place(s), first +0xd4: addu $s5, $s3, $v0 / ours addu $s4, $s3, $v0 |
-| tu_0025CDA0 | func_0025D030 | 0x270 | 95.5% | regs | same instructions, other registers at 7 place(s), first +0x104: lwc1 $f2, 0x40($s0) / ours lwc1 $f4, 0x40($s0) |
-| tu_001BF8E0 | func_001BFC90 | 0x3d0 | 95.4% | regs | same instructions, other registers at 11 place(s), first +0x38: addiu       $s5, $v1, 0x40 / ours addiu       $s0, $v1, 0x40 |
-| tu_001A1EB0 | func_001A3FA0 | 0x2b0 | 95.3% | regs | same instructions, other registers at 8 place(s), first +0x28: lui  $t1, 0x38 / ours lui  $t2, 0x0 |
-| tu_001D34B0 | func_001D34B0 | 0x240 | 95.1% | regs | same instructions, other registers at 7 place(s), first +0x17c: dsll32      $v0, $v0, 16 / ours dsll32      $a1, $v0, 16 |
-| tu_001E2F60 | func_001E3290 | 0x2f0 | 94.7% | regs | same instructions, other registers at 10 place(s), first +0x140: addiu       $a3, $sp, 0x50 / ours addiu       $a2, $sp, 0x50 |
-| StatePreBattle | func_00233120 | 0x580 | 94.6% | regs | same instructions, other registers at 19 place(s), first +0x208: addu $a1, $v1, $a0 / ours addu $a2, $v1, $a0 |
-| tu_002DC670 | func_002DD150 | 0x200 | 94.5% | regs | same instructions, other registers at 7 place(s), first +0xe0: dsll32      $a0, $a0, 16 / ours dsll32      $t0, $a0, 16 |
-| tu_00332E20 | func_00335220 | 0x150 | 94.0% | regs | same instructions, other registers at 5 place(s), first +0xa0: andi $s0, $v0, 0xFFFF / ours andi $s2, $v0, 0xFFFF |
-| tu_00289F90 | func_0028A820 | 0x140 | 93.6% | regs | same instructions, other registers at 5 place(s), first +0xb0: lw   $a1, 0x54($sp) / ours lw   $a0, 0x54($sp) |
-| sc_ctrl | func_0018B130 | 0x80 | 93.5% | regs | same instructions, other registers at 2 place(s), first +0x60: addiu       $v1, $a1, 0x1 / ours addiu       $v0, $a1, 0x1 |
-| tu_00327170 | func_003283A0 | 0x2d0 | 93.3% | regs | same instructions, other registers at 10 place(s), 2 other immediate(s), first +0x178: addiu       $a3, $zero, 0x1 / ours addiu       $t0... |
-| tu_0024EDC0 | func_0024F6B0 | 0x110 | 92.6% | regs | same instructions, other registers at 5 place(s), first +0x5c: div.s       $f2, $f3, $f2 / ours div.s       $f3, $f3, $f2 |
-| tu_00236970 | func_00236C40 | 0xd0 | 92.3% | regs | same instructions, other registers at 4 place(s), first +0x58: daddu       $s1, $zero, $zero / ours daddu       $s1, $s5, $zero |
-| StgTexture | func_001FCB90 | 0x100 | 92.2% | regs | same instructions, other registers at 5 place(s), first +0x34: lw   $a1, 0x88C($v0) / ours lw   $a0, 0x88C($v0) |
-| RelayCamera | func_00343800 | 0x1a0 | 92.1% | regs | same instructions, other registers at 8 place(s), first +0x68: addu $s6, $s4, $s2 / ours addu $s7, $s4, $s2 |
-| tu_001A1CA0 | func_001A1CA0 (staging) | 0x160 | 92.0% | regs | same instructions, other registers at 7 place(s), first +0xec: addu $t4, $a1, $t2 / ours addu $t2, $a1, $t2 |
-| tu_00300360 | func_00301530 | 0x230 | 92.0% | regs | same instructions, other registers at 11 place(s), first +0x2c: mov.s       $f21, $f12 / ours mov.s       $f20, $f12 |
-| tu_00151020 | func_00159190 | 0x1b0 | 89.6% | regs | same instructions, other registers at 11 place(s), first +0x4: lui  $v1, 0x48 / ours lui  $a1, 0x0 |
-| tu_0020A1F0 | func_0020D840 | 0x50 | 88.2% | regs | same instructions, other registers at 2 place(s), first +0xc: addiu       $v0, $a0, 0x20 / ours addiu       $a1, $sp, 0x10 |
-| Stage | func_00194F50 | 0x1e0 | 87.3% | regs | same instructions, other registers at 15 place(s), first +0x3c: mfc1 $t2, $f1 / ours mfc1 $t0, $f1 |
-| Bullet | func_001B4B70 | 0x60 | 85.7% | regs | same instructions, other registers at 3 place(s), first +0x14: lbu  $a1, 0x1A($a1) / ours lbu  $a0, 0x1A($a1) |
-| tu_00147B30 | func_0014DBB0 | 0x1c0 | 81.2% | regs | same instructions, other registers at 19 place(s), first +0x60: lw   $t7, 0x0($a0) / ours lw   $t6, 0x0($a0) |
-| tu_00332E20 | func_00335830 | 0x80 | 80.0% | regs | same instructions, other registers at 6 place(s), first +0x34: mul.s       $f1, $f12, $f2 / ours mul.s       $f0, $f12, $f2 |
-| MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | same instructions, other registers at 82 place(s), first +0x164: addu $a1, $a2, $a1 / ours addu $a2, $a2, $a1 |
+| tu_00278E50 | func_00278FD0 | 0x1470 | 99.4% | regs | same instructions, other registers (tools/regwhatif.py) at 8 place(s), first +0x378: sll  $a2, $v1, 1 / ours sll  $a1, $v1, 1 |
+| PartsSugo6 | func_002970C0 | 0x750 | 99.1% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x268: or   $v0, $v0, $a3 / ours or   $v0, $a3, $v0 |
+| tu_0019BA20 | func_0019C3F0 | 0x1a0 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x148: addiu       $s1, $s1, 0x6C / ours addiu       $s2, $... |
+| tu_002691D0 | func_0026A520 | 0x480 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0xc: addu $v0, $v0, $a0 / ours addu $v1, $v0, $a0 |
+| tu_00300360 | func_00309C20 | 0x190 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xb0: bne  $v0, $v1, . + 4 + (0x25 << 2) / ours bne  $v1, $... |
+| StateConfig | func_001EB700 | 0x470 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x1ec: lui  $v0, 0x4E / ours lui  $v1, 0x0 |
+| tu_00300360 | func_0030A990 | 0x120 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xac: and  $v0, $v0, $a0 / ours and  $v0, $a0, $v0 |
+| tu_001A1EB0 | func_001A7580 | 0x400 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x8c: addu $a0, $t0, $t5 / ours addu $v1, $t0, $t5 |
+| tu_002691D0 | func_00270910 | 0x2f0 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0xc: addu $v0, $v0, $a0 / ours addu $v1, $v0, $a0 |
+| tu_00327170 | func_00327EA0 | 0x500 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x49c: addiu       $t2, $zero, 0x5 / ours addiu       $t3, ... |
+| tu_00332E20 | func_003372D0 | 0x420 | 98.1% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x200: mtc1 $t1, $f1 / ours mtc1 $t1, $f2 |
+| tu_0034A6A0 | func_0034AB30 (staging) | 0x550 | 97.9% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0x230: addiu       $a2, $sp, 0x110 / ours addiu       $a1, ... |
+| tu_001A1EB0 | func_001A6FD0 | 0x2d0 | 97.8% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x84: addu $a1, $t1, $v1 / ours addu $a0, $t1, $v1 |
+| tu_00348540 | func_00348540 | 0x3a0 | 97.8% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x70: addiu       $t6, $zero, 0xF4 / ours addiu       $t6, ... |
+| tu_00236970 | func_002391A0 | 0x2c0 | 97.1% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x258: lw   $v0, 0xC($s2) / ours lw   $v1, 0xC($s2) |
+| tu_0034D1E0 | func_00351000 | 0xc30 | 97.0% | regs | same instructions, other registers (tools/regwhatif.py) at 23 place(s), first +0x1d4: addu $s1, $v0, $v1 / ours addu $s3, $v0, $v1 |
+| tu_00332E20 | func_003355B0 | 0x280 | 96.9% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x1a4: mtc1 $t1, $f0 / ours mtc1 $t1, $f1 |
+| tu_00151020 | func_00152B30 | 0x270 | 96.7% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x164: mtc1 $v1, $f3 / ours mtc1 $v1, $f4 |
+| tu_001FEBA0 | func_00203690 | 0x2e0 | 96.7% | regs | same instructions, other registers (tools/regwhatif.py) at 6 place(s), first +0x1a0: slt  $at, $a2, $a0 / ours slt  $a0, $a2, $a0 |
+| RelayCamera | func_00343710 | 0xf0 | 96.6% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x94: or   $a0, $a0, $a1 / ours or   $a0, $a1, $a0 |
+| StatePreBattle | func_00231C50 | 0x410 | 96.5% | regs | same instructions, other registers (tools/regwhatif.py) at 10 place(s), first +0x188: lbu  $t3, 0xA($t0) / ours lbu  $t4, 0xA($t0) |
+| tu_00204B00 | func_00205150 | 0x7e0 | 96.2% | regs | same instructions, other registers (tools/regwhatif.py) at 19 place(s), first +0xb0: mtc1 $v1, $f28 / ours mtc1 $v1, $f29 |
+| tu_002C2160 | func_002C2AA0 | 0x3a0 | 96.1% | regs | same instructions, other registers (tools/regwhatif.py) at 9 place(s), first +0xd4: addu $s5, $s3, $v0 / ours addu $s4, $s3, $v0 |
+| tu_0025CDA0 | func_0025D030 | 0x270 | 95.5% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0x104: lwc1 $f2, 0x40($s0) / ours lwc1 $f4, 0x40($s0) |
+| tu_001BF8E0 | func_001BFC90 | 0x3d0 | 95.4% | regs | same instructions, other registers (tools/regwhatif.py) at 11 place(s), first +0x38: addiu       $s5, $v1, 0x40 / ours addiu       $s0, $... |
+| tu_001A1EB0 | func_001A3FA0 | 0x2b0 | 95.3% | regs | same instructions, other registers (tools/regwhatif.py) at 8 place(s), first +0x28: lui  $t1, 0x38 / ours lui  $t2, 0x0 |
+| tu_001D34B0 | func_001D34B0 | 0x240 | 95.1% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0x17c: dsll32      $v0, $v0, 16 / ours dsll32      $a1, $v0... |
+| tu_001E2F60 | func_001E3290 | 0x2f0 | 94.7% | regs | same instructions, other registers (tools/regwhatif.py) at 10 place(s), first +0x140: addiu       $a3, $sp, 0x50 / ours addiu       $a2, ... |
+| StatePreBattle | func_00233120 | 0x580 | 94.6% | regs | same instructions, other registers (tools/regwhatif.py) at 19 place(s), first +0x208: addu $a1, $v1, $a0 / ours addu $a2, $v1, $a0 |
+| tu_002DC670 | func_002DD150 | 0x200 | 94.5% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0xe0: dsll32      $a0, $a0, 16 / ours dsll32      $t0, $a0, 16 |
+| tu_00332E20 | func_00335220 | 0x150 | 94.0% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0xa0: andi $s0, $v0, 0xFFFF / ours andi $s2, $v0, 0xFFFF |
+| tu_00289F90 | func_0028A820 | 0x140 | 93.6% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0xb0: lw   $a1, 0x54($sp) / ours lw   $a0, 0x54($sp) |
+| sc_ctrl | func_0018B130 | 0x80 | 93.5% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x60: addiu       $v1, $a1, 0x1 / ours addiu       $v0, $a1... |
+| tu_00327170 | func_003283A0 | 0x2d0 | 93.3% | regs | same instructions, other registers (tools/regwhatif.py) at 10 place(s), 2 other immediate(s), first +0x178: addiu       $a3, $zero, 0x1 /... |
+| tu_0024EDC0 | func_0024F6B0 | 0x110 | 92.6% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x5c: div.s       $f2, $f3, $f2 / ours div.s       $f3, $f3... |
+| tu_00236970 | func_00236C40 | 0xd0 | 92.3% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x58: daddu       $s1, $zero, $zero / ours daddu       $s1,... |
+| StgTexture | func_001FCB90 | 0x100 | 92.2% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x34: lw   $a1, 0x88C($v0) / ours lw   $a0, 0x88C($v0) |
+| RelayCamera | func_00343800 | 0x1a0 | 92.1% | regs | same instructions, other registers (tools/regwhatif.py) at 8 place(s), first +0x68: addu $s6, $s4, $s2 / ours addu $s7, $s4, $s2 |
+| tu_001A1CA0 | func_001A1CA0 (staging) | 0x160 | 92.0% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0xec: addu $t4, $a1, $t2 / ours addu $t2, $a1, $t2 |
+| tu_00300360 | func_00301530 | 0x230 | 92.0% | regs | same instructions, other registers (tools/regwhatif.py) at 11 place(s), first +0x2c: mov.s       $f21, $f12 / ours mov.s       $f20, $f12 |
+| tu_00151020 | func_00159190 | 0x1b0 | 89.6% | regs | same instructions, other registers (tools/regwhatif.py) at 11 place(s), first +0x4: lui  $v1, 0x48 / ours lui  $a1, 0x0 |
+| tu_0020A1F0 | func_0020D840 | 0x50 | 88.2% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0xc: addiu       $v0, $a0, 0x20 / ours addiu       $a1, $sp... |
+| Stage | func_00194F50 | 0x1e0 | 87.3% | regs | same instructions, other registers (tools/regwhatif.py) at 15 place(s), first +0x3c: mfc1 $t2, $f1 / ours mfc1 $t0, $f1 |
+| Bullet | func_001B4B70 | 0x60 | 85.7% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0x14: lbu  $a1, 0x1A($a1) / ours lbu  $a0, 0x1A($a1) |
+| tu_00147B30 | func_0014DBB0 | 0x1c0 | 81.2% | regs | same instructions, other registers (tools/regwhatif.py) at 19 place(s), first +0x60: lw   $t7, 0x0($a0) / ours lw   $t6, 0x0($a0) |
+| tu_00332E20 | func_00335830 | 0x80 | 80.0% | regs | same instructions, other registers (tools/regwhatif.py) at 6 place(s), first +0x34: mul.s       $f1, $f12, $f2 / ours mul.s       $f0, $f... |
+| MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | same instructions, other registers (tools/regwhatif.py) at 82 place(s), first +0x164: addu $a1, $a2, $a1 / ours addu $a2, $a2, $a1 |
 | tu_002C2160 | func_002CBBD0 | 0xc40 | 99.9% | order | same instructions, other order: first at +0xb7c (lh / ours subu) |
 | StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
 | tu_0027C110 | func_00288190 | 0x810 | 99.6% | order | same instructions, other order: first at +0x120 (sw / ours daddu) |
@@ -279,3 +278,4 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | Stage | func_00195130 | 0x380 | 100.0% | match |  |
 | Stage | func_001954B0 | 0x300 | 100.0% | match |  |
 | tu_0024C7F0 | func_0024D1D0 (staging) | 0x190 | 100.0% | match |  |
+| tu_002BBF00 | func_002C04C0 | 0x10b0 | 100.0% | match |  |

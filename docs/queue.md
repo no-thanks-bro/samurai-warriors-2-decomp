@@ -163,7 +163,7 @@ Notes → `docs/notes/batch273.md` (usage of each tool in three lines, the triag
 Commit: `tools/commit_batch.sh build 273 "<what>" docs/parked_triage.md` — a commit after
 each tool.
 
-### [ ] 277 | real build | process tooling 3: the register-colouring check and many copies per compile
+### [x] 277 | real build | process tooling 3: the register-colouring check and many copies per compile
 
 Needs: 273 ticked (one real-build agent at a time). No decomp in this item. Why: study
 286 (`docs/notes/batch286.md`, "Adopt this" items 1 and 2, and its steps 3 / 4 for the

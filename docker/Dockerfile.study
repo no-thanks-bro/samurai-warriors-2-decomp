@@ -1,0 +1,51 @@
+# syntax=docker/dockerfile:1
+#
+# Study image: the toolchain image plus what tools/regcapture.py / tools/regwhatif.py need to
+# look inside the compiler while it runs (batch 286 study, batch 277 tools):
+#
+#   - GDB (Debian's package),
+#   - the mwccps2-debugger (MIT; its GDB snapshot command for MWCCPS2 3.0.1 b210 and its
+#     register-allocation capture parser), pinned like m2c in docker/Dockerfile,
+#   - the Persona 4 project's colouring what-if model `tools/regalloc_whatif.py` (CC0), one
+#     file, pinned by commit and SHA-256.
+#
+# Nothing else of either repository is used, and nothing of the "matching techniques"
+# repository (no licence) goes into this image. The toolchain image is unchanged: the build,
+# tools/verify.sh and every other tool keep running in sw2-decomp-toolchain.
+#
+# Build:  tools/dk.sh --build-study       (needs the toolchain image: tools/dk.sh --build)
+# Run:    tools/dk.sh --study <cmd> ...   (adds the ptrace permissions GDB needs)
+
+FROM sw2-decomp-toolchain:latest
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG MWCCDBG_REPO=https://github.com/Raikaru/mwccps2-debugger.git
+ARG MWCCDBG_COMMIT=d1a2fec345176f893eaf7bdfdb34b23db5f48b49
+ARG P4_RAW=https://raw.githubusercontent.com/Raikaru/Persona4-Decompilation
+ARG P4_COMMIT=124a0ce167084e106588bdfce8c41844fd7b8916
+ARG WHATIF_SHA256=15762f3a0b0a758c96b7bf37547231555e622e94c464574b464ede28f443996d
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gdb \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN git clone --quiet --filter=blob:none "$MWCCDBG_REPO" /opt/mwccps2-debugger \
+ && git -C /opt/mwccps2-debugger checkout --quiet "$MWCCDBG_COMMIT" \
+ && rm -rf /opt/mwccps2-debugger/.git \
+ && test -f /opt/mwccps2-debugger/gdb/mwccps2_b210_snapshot.py \
+ && test -f /opt/mwccps2-debugger/decomp/register_allocation.py \
+ && mkdir -p /opt/p4 \
+ && curl -fsSL -o /opt/p4/regalloc_whatif.py "${P4_RAW}/${P4_COMMIT}/tools/regalloc_whatif.py" \
+ && echo "${WHATIF_SHA256}  /opt/p4/regalloc_whatif.py" | sha256sum -c -
+
+RUN { \
+      cat /opt/toolchain-versions.txt; \
+      echo "--- study image"; \
+      echo "gdb: $(gdb --version | head -1)"; \
+      echo "mwccps2-debugger: commit ${MWCCDBG_COMMIT}"; \
+      echo "regalloc_whatif.py: Persona4-Decompilation commit ${P4_COMMIT} sha256 ${WHATIF_SHA256}"; \
+    } > /opt/study-versions.txt \
+ && tail -4 /opt/study-versions.txt
+
+ENV MWCCPS2_DEBUGGER=/opt/mwccps2-debugger \
+    SW2_STUDY=1

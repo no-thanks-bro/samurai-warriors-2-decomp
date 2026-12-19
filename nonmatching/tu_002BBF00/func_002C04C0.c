@@ -1,3 +1,7 @@
+/* Score (batch 277, a pragma sweep run to test mwcc_try's many-copies mode): best 100.0% (MATCH) - version
+ * direct_ocf (below) = `direct` inside `#pragma opt_optimizecontrolflow off`; its own single compile
+ * says MATCH, no LABELS line. Not applied (batch 277 was tooling only): a real-build item applies it
+ * (tools/apply_variant.py, --data, the build) and deletes this file. The notes below are older. */
 /* func_002C04C0 - NON-MATCHING (batch 117, harness): 12 bad of 1066 (98.9%), registers of loop 1.
  * Draws the pre-battle message window: the frame, then for sel 1 the last two entries of the
  * entry list D_004C7970 (sc_ctrl.c ScEnts), for sel 0 the last two lines of the log ring t->f4,
@@ -483,3 +487,167 @@ void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, T2CSrc *t,
         break;
     }
 }
+
+//== direct_ocf
+#pragma push
+#pragma opt_optimizecontrolflow off
+void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, T2CSrc *t, u8 p1, u8 p,
+                   u8 unused, int skip)
+{
+    int ok;
+    T2CEnt *r;
+    f32 *pt;
+    u8 n;
+    T2CIdx i;
+    int k;
+    u64 *pk;
+    char str[0x80];
+    char buf[0x80];
+    T2CMB m = D_0036CE50;
+    T2CMat dm;
+    QVec pos;
+
+    ok = 1;
+    pk = func_001051D0();
+    pk[2] = 0x44 | ((u64)0x80 << 32);
+    pk[3] = 0x43;
+    func_00105310(pk, e);
+    func_0030DBC0(x, y, c, d, f, 0x80, e);
+    if (skip) {
+        return;
+    }
+    switch (sel) {
+    case 1:
+        n = MIN(t->f0->f1700, 2);
+        if (p1 == 1) {
+            r = &D_004C7970.e[t->f0->f1700 - p - 1];
+            if (r->n > 0) {
+                func_002CEE80(&pos, r->pt[r->n - 1]);
+            } else if (r->m > 0) {
+                pt = t2c_upt(r);
+                func_002CEE80(&pos, pt);
+            }
+            if (!t2c_hide(&((T2CStg *)D_0058DBA0)[D_005C4D34[0]].f283)) {
+                if (r->n > 0) {
+                    pt = r->pt[r->n - 1];
+                } else if (r->m > 0) {
+                    pt = t2c_upt(r);
+                } else {
+                    ok = 0;
+                }
+                if (ok && (pt[0] > 0.0f || pt[1] > 0.0f)) {
+                    func_001914B0(&pos, pt);
+                    m.e.w.x = pos.x;
+                    m.e.w.y = pos.y;
+                    m.e.w.z = pos.z;
+                    m.e.w.w = pos.w;
+                    t2c_rot(&dm, &m, D_005C4D2C[0]);
+                    func_00205BD0(7, &dm);
+                    D_005C4D2C[0] += 0.05f;
+                }
+            }
+            func_0030F810(x + 8, y + 4 + (n == 1 ? 0x1D : 0), 0, 0x1AA, 0x32, 0x80, e);
+        }
+        if (n == 1) {
+            r = &D_004C7970.e[0];
+            func_00314CC0(x + 0x16, y + 0x23, 0xC, e, 6, r->f4);
+            func_00120820((u8 *)str, D_0038E510, r->f70, D_00381FA0[r->f3]);
+            T2C_TEXT(str, x + 0x16, y + 0x31)
+        } else {
+            i = 0;
+            goto t1;
+        b1:
+            k = p - 1 + i;
+            if (k >= 0 && (u32)k < t->f0->f1700) {
+                r = &D_004C7970.e[t->f0->f1700 - k - 1];
+                func_00314CC0(x + 0x16, y + 6 + (1 - i) * 0x3A, 0xC, e, 6, r->f4);
+                func_00120820((u8 *)str, D_0038E510, r->f70, D_00381FA0[r->f3]);
+                T2C_TEXT(str, x + 0x16, y + 0x14 + (1 - i) * 0x3A)
+            }
+            i++;
+        t1:
+            if (i < 2) {
+                goto b1;
+            }
+        }
+        {
+            u32 nn = t->f0->f1700;
+            if (nn == 0) {
+                nn = 1;
+            }
+            func_001A8860(x + 0x1BC, y + 8, 0, 0x10, 0x60, 0x80, nn, 1, nn - 1 - p, e);
+        }
+        break;
+    case 0:
+        n = MIN(t->f4->f1100, 2);
+        if (p1 == 1) {
+            u8 j = (t->f4->f1104 - p + 0xF) & 0xF;
+            f32 *q = t->f4->r[j].pt;
+            if (q[0] > 0.0f || q[1] > 0.0f) {
+                func_002CEE80(&pos, q);
+                if (!t2c_hide(&((T2CStg *)D_0058DBA0)[D_005C4D34[0]].f283)) {
+                    func_001914B0(&pos, t->f4->r[j].pt);
+                    m.e.w.x = pos.x;
+                    m.e.w.y = pos.y;
+                    m.e.w.z = pos.z;
+                    m.e.w.w = pos.w;
+                    t2c_rot(&dm, &m, D_005C4D2C[0]);
+                    func_00205BD0(7, &dm);
+                    D_005C4D2C[0] += 0.05f;
+                }
+            }
+            func_0030F810(x + 8, y + 2 + (n == 1 ? 0x1D : 0), 0, 0x1AA, 0x32, 0x80, e);
+        }
+        if (n == 1) {
+            func_00314CC0(x + 0x16, y + 0x23, 0xC, e, 6, t->f4->r[0].f0);
+            T2C_TEXT(t->f4->r[0].msg, x + 0x16, y + 0x31)
+        } else if (t->f4->f1100 < 0x10) {
+            i = 0;
+            goto t2;
+                    b2:
+            {
+                T2CLog *l = t->f4;
+                k = l->f1100 - (p - 1 + i) - 1;
+                if (k >= 0 && (u32)k < l->f1100) {
+                    func_00314CC0(x + 0x16, y + 6 + (1 - i) * 0x3A, 0xC, e, 6, l->r[k].f0);
+                    T2C_TEXT(t->f4->r[k].msg, x + 0x16, y + 0x14 + (1 - i) * 0x3A)
+                }
+            }
+            i++;
+                    t2:
+            if (i < 2) {
+                goto b2;
+            }
+        } else {
+            i = 0;
+            goto t3;
+        b3:
+            {
+                int j = p - 1 + i;
+                if (j >= 0) {
+                    T2CLog *l = t->f4;
+                    if ((u32)j < l->f1100) {
+                        k = (l->f1104 - j + 0xF) & 0xF;
+                        func_00314CC0(x + 0x16, y + 6 + (1 - i) * 0x3A, 0xC, e, 6, l->r[k].f0);
+                        T2C_TEXT(t->f4->r[k].msg, x + 0x16, y + 0x14 + (1 - i) * 0x3A)
+                    }
+                }
+            }
+            i++;
+        t3:
+            if (i < 2) {
+                goto b3;
+            }
+        }
+    j0:
+        {
+            u32 nn = t->f4->f1100;
+            if (nn == 0) {
+                nn = 1;
+            }
+            func_001A8860(x + 0x1BC, y + 8, 0, 0x10, 0x60, 0x80, nn, 1, nn - 1 - p, e);
+        }
+        break;
+    }
+}
+#pragma pop
