@@ -77,3 +77,13 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   `reset` around the four definitions** keeps them in `.sdata`: four `data OK`, `layout .sdata OK
   4 items from 0x39bf70: +0 +0x4 +0x5 +0x6`, sha1 OK (the pad byte 0x39BF77 comes from the
   section's size / the next chunk's alignment). New idiom, guide §5 "Defining variables in C".
+
+## Promotion 3: tu_00339C10 (event mode 2: the side's square field, 2 / 2)
+
+- `config/units.csv`: `tu_00339C10,c,0x339C10-0x33A180,,,` after tu_00332E20 (the row tu_00337D30
+  between them stays asm), no data (D_004CA840 is `.bss` of the sc_ctrl.c row, extern). File-map
+  row and tu_names were already `tu_00339C10`.
+- configure + `tools/promote.py tu_00339C10`: 2 / 2, `--data` clean, no `LABELS:`.
+  `ninja` sha1 OK at the first build. Linkage: func_00339C10 static (was already); func_00339CF0
+  global (tu_0020A1F0.c's `void func_00339CF0(T20AE *e)` - its own view of the entry, stays
+  local); `tools/static_scan.py`: no candidate.
