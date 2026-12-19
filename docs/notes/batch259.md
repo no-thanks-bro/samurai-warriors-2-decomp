@@ -3,7 +3,24 @@
 ## Summary
 
 Queue item 259, in the order of the main session's decisions (a commit after each promotion).
-Work in progress - the totals follow at the end.
+
+- **All twelve staging files promoted, each its own unit** (61 functions, every one that was C
+  in staging): batch 266's tu_0015FB70 (4), tu_0015FE20 (5), tu_00164810 (8, two rows), tu_0016BB80
+  (5), tu_0016E910 (1), tu_0018BC80 (13, five rows); batch 268's tu_001961E0 (5 of 6), tu_00196C20
+  (1), tu_00196D40 (2), tu_001C5DE0 (9), tu_001DD9B0 (4), tu_001DE8B0 (4). Every promotion built
+  with sha1 OK at the first try; no fallback was needed.
+- Data from C: tu_00164810's and tu_001DE8B0's jump tables (`.rodata`), tu_0018BC80's `.sdata`
+  template of `u8 c[3]`. All other data stays extern.
+- Prototypes (step 2): a new `include/tu_0015FB70.h`; func_0016E910's float parameter in
+  tu_00167600.c; func_001DE8F0's `u8` kind / size in four units - **which matched the parked
+  func_0027BC30 (tu_0027B5C0, 92.0%) with no change of its own**; return types of
+  func_0015FD50 / func_00164F30 / func_0018BC80 and func_0018BDE0's `u32` in the callers' local
+  views.
+- Step 3: **func_00221AA0 matched** (StgAmbient, 81.0%: the lead in its header - inlines that
+  return the advanced packet pointer); func_002DD150's last two ideas tried (stays 94.5%, closed).
+- **63 functions, 9,888 bytes; progress 70.978% -> 71.424%, C units 193 -> 205.** 13 commits, all
+  `VERIFY PASS` and `PUSH: OK` at the first try. Timing of every commit: the table at the end
+  (`tools/verify.sh` prints a `timing:` line per phase now).
 
 ## Promotion 1: tu_0015FB70 (character helpers on tu_00151020.c's types, 4 / 4)
 
@@ -201,3 +218,95 @@ Work in progress - the totals follow at the end.
   decrement in place (`h[1]--` 86.2%, `e->f82 = e->f82 - 1` 86.8%) and the first MIN through a
   local (s16 / int / two definitions: 78.9%, the second MIN folds away); x with two definitions
   stays 94.5%. No lead left - written into its header.
+
+## Totals
+
+- **63 functions** to matching C (4374 -> 4437; 1,572,248 -> 1,582,136 bytes), progress
+  **70.978% -> 71.424%**, C units 193 -> 205 (twelve promotions). 13 commits (+ this notes
+  commit), every one `VERIFY PASS` and `PUSH: OK` at the first try; sha1 OK throughout.
+- Parked: none new. func_00196450 (0x640, tu_001961E0) stays asm, not attempted (item 261 step
+  3). Parked files removed because they match: nonmatching/tu_0027B5C0/func_0027BC30.c,
+  nonmatching/StgAmbient/func_00221AA0.c. tu_0027B5C0 is complete (21 / 21).
+- Linkage: static func_0015FE20 / 0x15FE30 / 0x15FE40 / 0x15FF30 / 0x15FFB0 (state entries),
+  func_00164C10 / 0x164C70, func_0018C230, func_001961E0; kept global with the reason at the
+  definition: func_0018BDA0 (static: func_0018BDE0 66.7%), func_00196D40 (static: func_00196DB0
+  57.1%), func_00196390 (called by the asm func_00196450 of its unit).
+
+## Timing (what the user asked about)
+
+Every promotion timed from my first edit of `config/units.csv` to the commit script's `RESULT:`
+line ("promotion"), and the commit script alone ("commit"; its full `tools/verify.sh` - configure,
+ninja, sha1, progress, every unit - then commit and push). The `timing:` line of `tools/verify.sh`
+(new in part 2) splits the verify. No other agent ran during this batch.
+
+| part | unit | promotion s | commit s | verify: configure / ninja / units s |
+|---|---|---|---|---|
+| 1 | tu_0015FB70 (+ new header) | - | 335 | (no timing line yet) |
+| 2 | tu_0015FE20 | 378 | 239 | 76 / 113 / 42 |
+| 3 | tu_00164810 (rows joined, prototypes) | 523 | 249 | 83 / 113 / 43 |
+| 4 | tu_0016BB80 | 348 | 235 | 74 / 113 / 40 |
+| 5 | tu_0016E910 (caller prototype) | 337 | 232 | 73 / 114 / 36 |
+| 6 | tu_0018BC80 (own `ninja` first, 108 s) | 427 | 152 | 67 / 41 / 36 |
+| 7 | tu_001961E0 | 362 | 249 | 77 / 122 / 39 |
+| 8 | tu_00196C20 | 430 | 334 | 151 / 134 / 37 |
+| 9 | tu_00196D40 | 448 | 261 | 86 / 123 / 39 |
+| 10 | tu_001C5DE0 | 404 | 258 | 86 / 124 / 36 |
+| 11 | tu_001DD9B0 | 391 | 252 | 83 / 124 / 37 |
+| 12 | tu_001DE8B0 (four callers, a parked match) | 431 | 212 | 67 / 105 / 33 |
+| 13 | func_00221AA0 (no new unit) | 141 | 141 | 62 / 38 / 33 |
+
+What the numbers say:
+- **A promotion costs about 6-7 minutes of wall time** (337-523 s, mean about 410 s), of which
+  the commit is about 4 minutes (212-261 s; 334 s once when configure took 151 s). The batch ran
+  from the first commit (17:39 UTC) to part 12 (18:57) - about 78 minutes for twelve units.
+- **The commit's 2.6 minutes in batch 255 did not include the build.** Batch 255's agent ran
+  its own `ninja` (2-3 minutes) before each commit, so the commit's ninja had almost nothing to
+  do. This batch left the build to the commit (one build instead of two), so its commits read
+  about 4 minutes but its promotions are not slower - part 6, done batch 255's way, took 108 s of
+  own ninja + 152 s of commit.
+- **Where the time goes**: every `config/units.csv` change makes configure re-split the binary
+  and ninja rebuild nearly every object (313 of 315 steps): about 105-125 s of ninja, paid once
+  per promotion. configure itself takes 62-151 s and runs twice per promotion (once for
+  `tools/promote.py`'s skeleton, once in the verify). The unit check (`tools/harness_all.py`)
+  is 33-43 s; commit + push about 8 s. A commit that adds no unit (part 13) takes 133-141 s.
+- configure got slower in the second half (my own runs: about 80 s for parts 1-7, 112-125 s for
+  parts 9-12; the verify's 151 s in part 8) - nothing else ran, so probably the machine / Docker
+  disk; worth watching.
+- No failure, no retry, no push trouble, no result that differed from my own checks.
+
+## What remains
+
+- From this item: func_00196450 (tu_001961E0, 0x640, untried - item 261 step 3).
+- Items 251-255 leftovers: func_001D37B0 (the giant, asm), func_0033B6D0 57.3%, func_001D34B0
+  95.1%, func_0033A640 69.0% (standalone), func_0017CFA0 66.7%, func_00211A80 84.4% (VU0),
+  func_00150080 91.5% (scheduling only; its "one local u32 *" idea does not fit - the original
+  reloads the scratchpad pointer for every word); untried relatives SceneTitle 0x29E680 /
+  0x29F470, PartsSugo6 0x299650, tu_0027C110 0x287030, cmnparts 0x1B04F0. func_002DD150 94.5%
+  has no lead left.
+- Join candidates (not done, as decided): the batch 266 / 268 rows' notes list them (tu_0015FB70
+  -> tu_00151020.c, tu_00164810 -> tu_001652F0.c, tu_0016E910 -> tu_0016E9E0.c, tu_0018BC80 ->
+  sc_ctrl.c, tu_001961E0 / tu_00196C20 -> Stage.c, tu_001C5DE0 -> ModelManager.c, tu_001DD9B0 ->
+  tu_001DB650.c, tu_001DE8B0 split).
+
+## For the next review
+
+- **Grouped promotion (the user's question): the measured cost per promotion is about 410 s,
+  and about 330 s of it is fixed cost that does not depend on the unit** (two configures about
+  80 s each, the full rebuild about 115 s, the unit check about 38 s, the push). Promoting the
+  files of one item in one go (one units.csv edit, one configure, promote.py per file, one
+  verify, one commit) would pay that once: roughly 90 s configure + 30-60 s per file + about
+  250 s verify. For twelve files that is about 15 minutes instead of the 78 measured here.
+  What it costs: one commit per group instead of per unit (a failed verify then has to be
+  traced to a unit - the sha1 FAIL line names the first differing symbol, and the per-unit
+  `mwcc_try --data` checks run before the commit as now). The result is the same build either
+  way (the sha1 gate is the same).
+- **A cheap sweep worth a study**: func_001DE8F0's `u8` parameters matched a parked caller
+  (func_0027BC30, 92.0%) with no change of its own. Parked functions whose miss is "a value in
+  the wrong argument / temp register around a call" may have the same cause - a callee
+  prototype wider than its definition. A tool pass: for every C definition with `u8` / `u16` /
+  `s16` parameters, list the units whose local prototype says `int`, change them, and run
+  `tools/check_parked.sh` (the score changes show which parked functions it touches).
+- Two promotions found callees that `tools/static_scan.py` lists but that must stay global
+  (MWCC inlines them when static and the caller stops matching): the scan is right about the
+  linkage but cannot see this - the brief's "keep only if the unit still matches" rule caught
+  both.
