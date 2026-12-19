@@ -32,6 +32,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A float constant one ulp off → a compile-time expression; check literals by their bits 4129-4130 "A float constant one ulp off", 4110-4111 "One-ulp constants", 3020-3021 "Check float literals by their bits", 6035-6035 "0x3991A2B5 is"
 - 64-bit constants with bit 63 set; `(u64)` of a float calls `__fixunssfdi` 6394-6396 "64-bit constants with bit 63 set", 338-338 "of a float"
 - A case value / table of a switch wrong although the code matches → `--data` on the jump table; cases in table order 4584-4590 "A switch's case bodies are laid out in source order", 6448-6450 "A jump table needs every case listed"
+- Two stack locals in each other's slots (only the `sp` offsets differ) → swap their declarations 6926-6928 "Two stack locals in swapped slots"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -56,6 +57,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop the original unrolls (8x, constant count) or keeps rolled 400-401 "A variable-bound loop the original unrolls 8x", 250-253 "A constant-count loop the original did not unroll", 2013-2015 "A nested constant loop keeps an outer", 6641-6641 "keeps a short loop rolled", 3006-3011 "A straight-line quaternion"
 - A `bne` chain on a call result → an if chain, not a switch 5061-5064 "A bne chain on a call result"
 - A loop's close inverted (ours `beqz join; nop; b body` with the body's first load in the slot, the original `bnez body; nop; b join; nop`) → `#pragma opt_optimizecontrolflow off` around the function 6895-6898 "A loop's close inverted around"
+- A call-until-true loop: the original tests at the top, ours at the bottom → `for (;;) { if (f()) break; g(); }`, not `while (!f()) g();` 6923-6925 "A call-until-true loop tested at the top"
 
 ## [regs] same instructions, other registers
 

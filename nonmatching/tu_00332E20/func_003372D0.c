@@ -1,4 +1,8 @@
 /* func_003372D0 (0x3372D0, 0x414, tu_00332E20) - PARKED, batches 143 / 145. 98.1% (5 bad, 261 / 261)
+ * Batch 288 (regwhatif: renumber - the first length's FPR web r34 = t33_small's x after the fabs
+ * result r46; 2 forms, 14 versions, nothing moved): a local for the fabs inside the inline, a
+ * copy of x, the fabs as the inline's argument, a ternary / no inline, a fabs local with two
+ * definitions (both tests).
  * with func_00332310 as the static C function above it in src/tu_00332E20.c (since batch 145,
  * when the unit was widened to start at 0x332310); with it extern it was 49.6%.
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003372D0.c

@@ -6920,3 +6920,9 @@ docs/notes/batch259.md)**
   counters are copied locals (call arguments), so swap their **declarations** (`int x; int z;`)
   - each loop's pair is its own web, the declaration order numbers them all (batch 261,
   func_00196450 0x196450, 97.5% -> MATCH; `tools/regwhatif.py` named the two webs).
+- *A call-until-true loop tested at the top* (`jal f; nop; bnez v0, out; nop; jal g; nop; b top`):
+  `for (;;) { if (f()) break; g(); }`; `while (!f()) g();` is rotated (test at the bottom,
+  71.4%) (batch 270, main 0x1029F0).
+- *Two stack locals in swapped slots, every instruction else the same* (only the `sp` offsets
+  differ): the declaration order decides the slots - in func_00217D00 the input vector `QVec v`
+  is declared before the vftoi4 result (83.7% the other way; batch 270, 0x217D00). One run.

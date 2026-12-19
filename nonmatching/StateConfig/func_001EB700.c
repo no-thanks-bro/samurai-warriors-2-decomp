@@ -1,4 +1,8 @@
 /* func_001EB700 - NON-MATCHING (StateConfig.c, batch 19).
+ * Batch 288 (regwhatif: renumber - F6's lui r194 after F5's r195; 3 forms, 64 versions, none
+ * better): macro expansion numbers the two luis in the order of the stores, and no form put F6's
+ * store first with F5's first in the source (stores volatile or not, values pinned by volatile
+ * reads or held in locals, store inlines).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/StateConfig/func_001EB700.c --diff
  * Result: 6 bad, orig 281 / comp 281, 98.6% (harness, batch 23 headers)
  * Residual: register colouring only - the two luis of the volatile stores after

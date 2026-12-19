@@ -275,7 +275,7 @@ void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
 /* D_0038C9F0 (square tables): types.h (batch 77) */
 extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's map range) */
 extern char *const D_003982A4;
-/* tu_0028CC60 (asm, probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
+/* tu_0028CC60 (C since batch 263; probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
 extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */
 void func_00299BF0(u8 a);       /* this unit (C below): the board panels slide in / out (0 .. 0xE) */
@@ -1438,7 +1438,7 @@ typedef enum { PS_FALSE, PS_TRUE } PsBool;
 /* func_002962F0's pad indices (batch 241) */
 extern u8 D_004E2E32[];             /* pad index of player record 0 (tu_0027C110.c) */
 extern u8 D_004E2E7A[];             /* the same, record 1 */
-u64 func_0028CCA0(int k, int a, int b, int c);  /* tu_0028CC60 (asm) */
+u64 func_0028CCA0(int k, int a, int b, int c);  /* tu_0028CC60 */
 /* a 4-vertex strip (func_00105C70) of the colour bar: vertex colours c0..c3, texels u0 / v0 ..
    u1 / v1, screen x0 / y0 .. x1 / y1 (y scaled like PS_SPR) */
 #define PS_STRIP4(c0, c1, c2, c3, u0, v0, u1, v1, x0, y0, x1, y1)                         \

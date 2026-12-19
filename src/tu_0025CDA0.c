@@ -175,8 +175,8 @@ void func_00217AE0(T25CEl *e, QVec *src, f32 t);        /* tu_002179F0 (asm) */
 void func_00217B20(T25CEl *e, f32 dt);                  /* tu_002179F0 */
 void func_00217B70(T25CEl *e, T25CCam *cam, int a, int b);  /* tu_002179F0 (asm) */
 void func_00217C60(void);                               /* tu_002179F0 (asm) */
-void func_00217CC0(void);                               /* tu_00217CC0 (asm) */
-void func_00217D00(T25CEl *e, T25CImg *img, u64 col, f32 x, f32 y);  /* tu_00217CC0 (asm) */
+void func_00217CC0(void);                               /* tu_00217CC0 */
+void func_00217D00(T25CEl *e, T25CImg *img, u64 col, f32 x, f32 y);  /* tu_00217CC0 */
 void func_0034B2C0(void);                               /* tu_0034B2C0 (asm) */
 
 /* ---- this unit (asm here) ---- */

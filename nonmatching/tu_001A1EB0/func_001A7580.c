@@ -1,4 +1,6 @@
 /* func_001A7580 (0x1A7580, 0x400, tu_001A1EB0) - PARKED at 98.4% (4 bad, 255 / 255) since
+ * Batch 288: regwhatif says renumber - the dest address (r73) before the byte load (r71 / r72),
+ * the class of func_001A6FD0; not tried (its sibling's three forms failed alike).
  * batch 161; batch 153 (template, ~14 runs): 96.1% (14 bad, 255 / 255).
  * Batch 161 (1 run, the form found on func_001A6FD0): loop 1 reads through a pointer local
  * `p = (u8 *)GS + i; s->bd.buf.a[i] = p[0x25AA];` (in the cast_view version, no g block; an

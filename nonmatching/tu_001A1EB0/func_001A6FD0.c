@@ -1,4 +1,8 @@
 /* func_001A6FD0 (0x1A6FD0, 0x2D0, tu_001A1EB0) - PARKED at 97.8% (4 bad, 180 / 180) since
+ * Batch 288 (regwhatif: renumber - the dest address b + i (r74) before the byte load (r73); 3
+ * forms, 24 versions, none better): codegen numbers an assignment's right side first; tried
+ * copy / store inlines with the dest argument last, a dest pointer local before / after p, the
+ * dest pointer reused in loops 2 / 3 (45-64%), the dest through the reused d (75%) or p (93%).
  * batch 161; 92.9% in batch 153 (2 runs with the lessons of func_001A7580); batch 149 had it at
  * 28 percent plain, 65 percent with `optimizecontrolflow off` (template, 6 runs).
  * Batch 161 (the loop-remainder class, 9 runs here): loop 1 reads through a pointer local

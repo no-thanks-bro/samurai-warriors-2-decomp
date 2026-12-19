@@ -131,7 +131,7 @@ Commit: `tools/commit_batch.sh build 261 "<what>" staging/<each promoted file>.c
 
 Needs: 261 ticked (one real-build agent at a time).
 
-- [ ] Part A: step 0, then steps 1 and 2 for the seven files of the first bullet below
+- [x] Part A: step 0, then steps 1 and 2 for the seven files of the first bullet below
   (one group).
 - [ ] Part B: steps 1 and 2 for the six files of the second bullet (one group), and the
   two prototype questions of the third bullet.
