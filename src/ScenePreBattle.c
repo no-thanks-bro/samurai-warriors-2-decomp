@@ -372,14 +372,14 @@ void func_00317440(int x, int y, int r0, int r1, int z, int id, int b);
 void func_00317C40(int x, int y, int z, int r0, int r1, int f, int w, int h, u8 a, int g,
                    int id, int b0, int b1);
 void func_00317F30(int x, int y, int z, int r0, int r1, int f, u8 id, int b);
-void func_00318DB0(int x, int y, int z, int a, u8 lv);
-void func_00319220(int x, int y, int z, int a, u8 lv);
-void func_00319710(int x, int y, int z, int a, u8 lv);
+void func_00318DB0(int x, int y, int z, u8 a, u8 lv);
+void func_00319220(int x, int y, int z, u8 a, u8 lv);
+void func_00319710(int x, int y, int z, u8 a, u8 lv);
 void func_003165C0(CpBuf *pk, void **tb, int x, int y, int w, int h, int k, PbItem *it,
                    int b0, int b1);
 void func_00316A80(CpBuf *pk, void **tb, int x, int y, int k, PbItem *it, int b);
 void func_00313070(void *tim, int x, int y, int z, int w, int h, int k, u8 a);
-void func_0031B040(int a, int y, int b, int c, int d);
+void func_0031B040(int a, int y, int b, u8 c, int d);
 /* a point of the stage map (x, z; copied with ld / sd) */
 typedef struct {
     f32 x, y;

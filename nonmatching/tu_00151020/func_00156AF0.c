@@ -166,7 +166,7 @@ extern u8 D_004E2FC1[];
 extern u8 D_004E2FC2[];
 extern Vec D_00377170;  /* .rodata vector (outside the unit's range) */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* u32: the load order of the args needs unsigned params */
-void func_0025C9D0(Chara *c, int k);
+void func_0025C9D0(Chara *c, u8 k);
 int func_001D76B0(Chara *o, Chara *p, Atk *q, Vec *v);
 int func_0029D130(Chara *o);
 /* view of a D_004E5BE0.e[] record (Obj4F5940, 0xC0) */

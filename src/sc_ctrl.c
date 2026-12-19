@@ -636,7 +636,7 @@ static inline int sc_unit_ok(Unit88 *u) {
 
 /* func_001F9030 (tu_001F6F20, C): the leader's weight 0..10. The definition returns u8 on the
    unit's own view; an int return here (the caller uses v0 without an andi) */
-int func_001F9030(Unit88 *u);
+int func_001F9030(Unit88 *u); /* keeps its view: the definition (tu_001F6F20) returns u8; with it func_00182BE0 falls to 97.7% (batch 261) */
 void func_00203690(int reset);  /* tu_001FEBA0 (asm): the score counters; gets this function's a */
 #define SCX ((GsX *)&D_004DEAB0)
 /* GsX.f44D8[0..2] by their own labels: the original stores 0x44E0 before 0x44DC in the

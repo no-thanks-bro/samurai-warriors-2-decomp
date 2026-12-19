@@ -94,8 +94,8 @@ extern ModelInst2 D_0051DF20[12];
 
 extern void func_001498C0(ModelInst2 *);
 extern void func_00148E80(ModelInst2 *, int);
-extern void func_00149670(ModelInst2 *, int, int, int);
-extern void func_00149780(ModelInst2 *, int, int, int, int, int);
+extern void func_00149670(ModelInst2 *, int, u8, int);
+extern void func_00149780(ModelInst2 *, int, int, u8, int, int);
 /* func_00149960 (lights): model.h (batch 46) */
 
 #ifdef DEFINE_DATA /* -DDEFINE_DATA: .rodata tables defined here (checked against the ELF) */

@@ -196,7 +196,7 @@ void func_00190F10(QVec *out, u32 k);                /* tu_00190F10 (asm) */
 u32 func_00191060(void);                             /* (asm) */
 void func_001BEF60(char *s, int *w, int *h);         /* (asm) */
 void func_001BEED0(char *s, int x, int y, int k);    /* (asm) */
-void func_0027B860(TdeScr *s, int k);                /* tu_0027B5C0 (asm) */
+void func_0027B860(TdeScr *s, u16 k);                /* tu_0027B5C0 (asm) */
 void func_0027BF20(TdeScr *s);                       /* tu_0027B5C0 (asm) */
 void func_0027BFC0(TdeScr *s);                       /* tu_0027B5C0 (asm) */
 void func_0027C020(TdeScr *s, f32 dt);               /* tu_0027B5C0 (asm) */

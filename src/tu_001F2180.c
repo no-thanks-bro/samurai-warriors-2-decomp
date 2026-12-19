@@ -178,7 +178,7 @@ int func_001C32D0(int a, int b, int c, int *d);             /* tu_001BF8E0 (asm)
 void func_001C02B0(T1F2U *u);                               /* tu_001BF8E0 (asm) */
 void func_001C1E70(T1F2W *a, T1F2U *u, T1F2Grp *g);         /* tu_001BF8E0 (asm): join a group */
 void func_001D36F0(T1F2Chr *c);                             /* tu_001D34B0 (asm) */
-void func_0015FB70(T1F2Chr *c, int k);                      /* tu_0015FB70 (asm) */
+void func_0015FB70(T1F2Chr *c, u16 k);                      /* tu_0015FB70 (asm) */
 T1F2Grp *func_001DCBA0(int first);                          /* tu_001DB650.c */
 f32 func_0018C890(T1F2XZ *a, T1F2XZ *b);                    /* tu_0018C480.c: squared distance */
 void func_0018FA10(s8 *out, s8 *from, s8 *to, int flag);    /* Field.c */

@@ -23,7 +23,7 @@ typedef struct {
     u8 f8;              /* 0x08 */
 } T212Ent;
 
-int func_00208310(T212Ent *e, u8 v);                    /* tu_002081B0 (asm) */
-int func_00208340(T212Ent *e, u8 v);                    /* tu_002081B0 (asm) */
+int func_00208310(T212Ent *e, u8 v);                    /* tu_002081B0 (C, returns u8 there; int kept: with u8 here func_00211EC0 98.4%, func_00215780 95.5%; batch 261) */
+int func_00208340(T212Ent *e, u8 v);                    /* tu_002081B0 (C, returns u8 there; int kept: with u8 here func_00212950 97.6%, func_00214840 88.0%; batch 261) */
 
 #endif

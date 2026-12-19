@@ -215,7 +215,7 @@ static inline f32 t167_fabs(f32 x) {
 
 /* ---- functions of other units ---- */
 
-int func_0016E910(T167Rec *r, int side, f32 f);  /* tu_0016E910 (its T16ERec view; f widens the trail): side = Chara.f14E, for func_00211110 */
+int func_0016E910(T167Rec *r, int side, f32 f);  /* tu_0016E910 (its T16ERec view; f widens the trail): side = Chara.f14E, for func_00211110; keeps its view: the definition (tu_0016E910) has (T16ERec *r, u8 side, f32 f); with it func_00167600 falls to 73.9% (batch 261) */
 void func_002111B0(T167Trail *t);               /* tu_00210B60 */
 void func_00211A80(QVec *a, QVec *b, u8 k, int n);  /* tu_00211A80 */
 T167Trail *func_00211090(void);

@@ -182,7 +182,7 @@ extern u16 D_00361E9A[];
 
 void func_00105190(u64 *p);                 /* tu_00105100: GIF tag */
 void func_00105910(u64 *p, u64 tex, int a); /* texture header */
-void *func_0014FBE0(int m, int k);          /* tu_00147B30: a model's bone matrix k */
+void *func_0014FBE0(int m, u8 k);          /* tu_00147B30: a model's bone matrix k */
 int func_0019CEC0(int a, int b, f32 sc);    /* the width of a name (SceneTitle.c) */
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,
                   u32 *out);                  /* cmnparts.h (the same order there since

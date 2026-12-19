@@ -187,7 +187,7 @@ void func_002CAFD0(int a, u8 r0, u8 r1, int p);
 /* func_002D6F20, func_002D0970, func_002D0070: ScenePreBattle.h (batch 129) */
 /* func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
 /* func_0030C740: tu_0030BFF0.h (batch 219) */
-void func_0031B040(int a, int y, int b, int c, int d);          /* (asm; ScenePreBattle.c) */
+void func_0031B040(int a, int y, int b, u8 c, int d);          /* (asm; ScenePreBattle.c) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 
 /* ---- this unit, still asm ---- */

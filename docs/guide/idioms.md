@@ -6896,3 +6896,13 @@ docs/notes/batch259.md)**
   lw a2`, the original `slti v0; bnez body; nop; b join; nop`, the 8-align pads shifted after it):
   `#pragma opt_optimizecontrolflow off` (push / pop) around the whole function - func_002C04C0
   (0x10B0 bytes) matched with no other change after 12 runs of spellings; the pragma sweep found it.
+
+**Batch 261 Part B (the prototype sweep, `tools/proto_sweep.py`)**
+
+- *Which caller prototypes take the definition's narrow width*: a `u8` / `u16` parameter mostly
+  carries over to the callers' prototypes (25 of 29 caller copies kept it, their units MATCH; the four
+  that fell keep `int`: effect.c's func_0014FBE0, tu_00167600.c's func_0016E910, tu_0024EDC0.c's
+  func_002081D0 / func_002081F0), a `u8` **return** never did (0 of 8 copies: the callers of
+  func_001F9030, func_00208310, func_00208340, func_002105B0, func_002BA640, func_00309B10 fell to
+  88-99% - they use v0 without an `andi` or mask it themselves): a caller's prototype of a function
+  that returns `u8` says `int`. No parked score moved with any of the 25 callees.

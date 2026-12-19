@@ -78,7 +78,7 @@ Needs: 259 ticked (one real-build agent at a time).
   `staging/fixes/tu_00332E20__func_00335220.c` (study 286) and the version `direct_ocf`
   in func_002C04C0's parked file (batch 277: a MATCH with `#pragma
   opt_optimizecontrolflow off` around the function; `tools/apply_variant.py`).
-- [ ] Part B: step 3 (a), the prototype sweep.
+- [x] Part B: step 3 (a), the prototype sweep.
 - [ ] Part C: step 3 (b), the three large functions (`tools/card.py` first; a miss that
   `tools/wall.py` calls `[regs]` goes to `tools/regwhatif.py` before any sweep; at most
   three runs each without improvement, then park).

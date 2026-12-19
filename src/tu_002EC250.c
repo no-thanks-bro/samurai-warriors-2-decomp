@@ -153,7 +153,7 @@ T2ecWm *func_0016BFA0(int i);                           /* Weapon.c */
 void func_0016D310(T2ecWp *w);                          /* Weapon.c */
 int func_0016D330(T2ecWp *w, int kind, int f49, int big, int two, int skip);   /* Weapon.c */
 void func_0016D940(T2ecWp *w);                          /* Weapon.c */
-void func_0016F0D0(T2ecWp *w, int a);                   /* tu_0016E9E0 (asm) */
+void func_0016F0D0(T2ecWp *w, u8 a);                   /* tu_0016E9E0 (asm) */
 void func_00148320(void *r);                            /* tu_00147B30.c */
 void func_0014D760(T2ecMi *p, int flag);                /* tu_00147B30.c */
 void func_0014DA90(T2ecMi *p);                          /* tu_00147B30.c */

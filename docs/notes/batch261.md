@@ -71,3 +71,76 @@ minutes then; this group took about 6 minutes of work plus one commit check.
   same unit (func_001D5280); the brief keeps those global, the tool could say so itself.
 - `tools/apply_variant.py` without `--func-only` copies the parked file's long header comment into
   the unit; it has to be cut by hand (here: func_002C04C0).
+
+## Part B
+
+### Summary
+
+- **The prototype sweep (step 3 (a))**: new `tools/proto_sweep.py`. Scan: every non-static C
+  definition in `src/` with a `u8` / `s8` / `u16` / `s16` parameter or return type, against every
+  other declaration of it (`include/`, `src/`, `staging/*.c`, `nonmatching/`,
+  `staging/nonmatching/`): **27 callees, 39 declarations** disagreed. `--apply` then did the
+  whole step by itself, callee by callee: give the declarations the definition's type at the
+  narrow positions, compile the units that see them (`mwcc_try.py --data`, the same check as
+  `tools/harness_all.py`) and their parked files (`check_parked.py`) before and after, put back
+  what got worse with a comment at the prototype. One run, 25 callees, **2.5 minutes**
+  (22:10:37-22:13:05 UTC), one tool call.
+- Result: **15 callees kept** (every caller copy has the definition's type now), **1 partly**,
+  **9 keep the callers' view** (comment `keeps its view: ... (batch 261)` at the prototype, or
+  `int kept` in `include/tu_00212E40.h`), **2 not touched** (only a staging file disagrees).
+- **No parked score moved** (not one of the parked files of the affected units: no MATCH, no
+  rise, no fall, nothing broken), so nothing went into a unit with `apply_variant.py`. The batch
+  259 case (func_0027BC30) did not repeat: the remaining wide prototypes were in matched units.
+- No function added; the progress number does not change.
+
+### The callees (log of `tools/proto_sweep.py --apply`)
+
+| callee (definition) | type at the definition | result |
+| --- | --- | --- |
+| func_00149670 / func_00149780 (tu_00147B30) | `u8 n` | KEPT: ModelManager.c |
+| func_0014FBE0 (tu_00147B30) | `u8 k` | PARTLY: tu_001E2F60.c (+ its parked func_001E5D60), tu_00250FD0.c kept; effect.c keeps `int` (func_001CCC00 falls to 97.8%) |
+| func_0015FB70 (tu_0015FB70) | `u16 id` | KEPT: tu_001F2180.c |
+| func_0016E910 (tu_0016E910) | `u8 side` | REVERTED: tu_00167600.c keeps `int` (func_00167600 73.9%, as batch 259 found) |
+| func_0016F0D0 (tu_0016E9E0) | `u8 alpha` | KEPT: tu_002EC250.c |
+| func_001F9030 (tu_001F6F20) | returns `u8` | REVERTED: sc_ctrl.c (func_00182BE0 97.7%), tu_0017D360.c (func_0017D360 99.0%) keep `int` |
+| func_002065B0 (tu_00204B00) | `u16 id` | KEPT: nonmatching/tu_00300360/func_00306150.c (94.3% before and after) |
+| func_002081D0 / func_002081F0 (tu_002081B0) | `u16 id` | REVERTED: tu_0024EDC0.c keeps `int` (func_002500A0 99.2% / func_0024F8B0 98.4%) |
+| func_00208310 / func_00208340 (tu_002081B0) | returns `u8` | REVERTED: include/tu_00212E40.h keeps `int` (tu_00211C00 func_00211EC0 98.4% / func_00212950 97.6%, tu_00212E40 func_00215780 95.5% / func_00214840 88.0%) |
+| func_002105B0 (tu_002105B0) | returns `u8` | REVERTED: tu_00204B00.c keeps `int` (func_00207F70 98.4%) |
+| func_00249D30 / func_00249D60 / func_00249E00 / func_00249FE0 (tu_002488C0) | `u8 k` | KEPT: effect.c, tu_001652F0.c |
+| func_0025C9D0 (tu_00258A10) | `u8 k` | KEPT: the four parked files of tu_00151020 (96.7 / 99.6 / 89.6 / 97.8%, unchanged) |
+| func_0027B860 (tu_0027B5C0) | `u16 k` | KEPT: tu_001DEA00.c |
+| func_002BA640 (ObjAction) | returns `u8` | REVERTED: tu_00212E40.c keeps `int` (func_00213EF0 99.0%) |
+| func_00309B10 (tu_00300360) | returns `u8` | REVERTED: ObjAction.c keeps `int` (func_002BA400 98.6%; its parked func_002B9B40 copy too) |
+| func_00318DB0 / func_00319220 / func_00319710 / func_0031B040 (tu_0030BFF0) | `u8 a` | KEPT: ScenePreBattle.c, tu_002F9D10.c, tu_002BBF00.c |
+| func_00182550 (sc_ctrl) | `u8 d` | not touched: only `staging/tu_00248460.c` says `int` - item 263's third bullet decides it |
+| func_00201470 (tu_001FEBA0) | `u8 a, u8 lv` | not touched: only `staging/tu_001A0380.c` says `int, int` - for item 269 (tu_0019E2E0's promotion supersedes that file) |
+
+The comments of the five return-type views were written by the tool as "has (params)" and
+corrected by hand to "returns u8"; the tool now writes "returns u8" itself and takes `--batch N`.
+
+### New idioms
+
+- *A caller's prototype of a callee with a narrow definition*: a `u8` / `u16` parameter carried
+  over in 25 of 29 caller copies, a `u8` return in 0 of 8 (the callers say `int`) - appended to
+  `docs/guide/idioms.md`, referenced in `docs/guide/index.md`'s `andi` line
+  (`tools/guide_index.py --check`: INDEX OK 365).
+
+### For the next review
+
+- **The sweep found no parked function this time.** The remaining wide prototypes sat in matched
+  units; the parked files of those units did not move. The tool is cheap (scan 4 s, `--apply` 2.5
+  minutes for 25 callees), so it can run after every promotion round as a check (new C
+  definitions bring new narrow types): `tools/dk.sh python3 tools/proto_sweep.py` lists, `--apply
+  --batch N --log build/x.log` does the step.
+- `--reverse` lists the opposite case (the definition says `int` / `u32`, a caller says `u8` /
+  `u16` / `s16`): 17 callees, 25 declarations (e.g. func_002EB0E0 in the four tu_00151020 parked
+  files, func_0024F8B0 / func_0024F9B0 in tu_00300360.c and tu_00332E20.c, func_0031DC50 in
+  types.h). Not in this item and mostly deliberate (a caller that masks); a candidate for a later
+  sweep with the same test if the main session wants it.
+- Several of the changed lines still say "(asm)" for a callee that is C now (e.g. tu_001652F0.c's
+  func_00249FE0, tu_001DEA00.c's func_0027B860); left as they were.
+
+### What remains
+
+- Part C: step 3 (b), the three large functions (unchanged from Part A's list).

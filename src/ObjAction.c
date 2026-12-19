@@ -106,7 +106,7 @@ extern ActSlot D_005C4820[];
 extern void func_0030AB90(void);
 extern u8 *func_0030AAB0(void);
 extern u8 *func_0030AAC0(void);
-extern int func_00309B10(int);
+extern int func_00309B10(int); /* keeps its view: the definition (tu_00300360) returns u8; with it func_002BA400 falls to 98.6% (batch 261) */
 extern void func_00302410(void);
 extern void func_00303010(void);
 extern void func_00307DB0(void);

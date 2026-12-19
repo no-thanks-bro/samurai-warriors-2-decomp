@@ -34,8 +34,8 @@
 #include "tu_00234E40.h"    /* func_00235B70 */
 #undef func_002081F0
 #undef func_002081D0
-void *func_002081F0(int id);
-int func_002081D0(int id);
+void *func_002081F0(int id); /* keeps its view: the definition (tu_002081B0) has (u16 id); with it func_0024F8B0 falls to 98.4% (batch 261) */
+int func_002081D0(int id); /* keeps its view: the definition (tu_002081B0) has (u16 id); with it func_002500A0 falls to 99.2% (batch 261) */
 #include "tu_0024EDC0.h"    /* this file's functions other units call; T24Class (tag only) */
 #include "tu_002F3C20.h"    /* func_002F5310 / 5340 (batch 163) */
 #include "tu_002081B0.h"    /* func_002084D0 (batch 181) */

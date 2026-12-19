@@ -22,7 +22,7 @@
    record (ours a0 / v0, index before). Next: the two bone-matrix arguments through an inline
    (`e2_bone(k, b)`), or the test A as an inline with the u16 parameter (the `andi` of f18[id]). */
 //@ func_001E5D60 0x1E5D60
-void *func_0014FBE0(E2Mi *m, int k);
+void *func_0014FBE0(E2Mi *m, u8 k);
 void func_0034A040(E2Obj *a, E2Obj *b, void *m0, void *m1);
 static inline void e2_cp(QVec *d, QVec *s) {
     vu0CopyVector(d, s);

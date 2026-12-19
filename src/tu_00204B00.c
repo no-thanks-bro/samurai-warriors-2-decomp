@@ -96,7 +96,7 @@ void *func_00194940(int x, int z);                              /* Stage.c */
 void *func_00194960(int i, int x, int z);                       /* Stage.c */
 void func_001FC430(u64 *tex);                                   /* StgTexture.c */
 int func_001FCA30(u32 a, u32 b);                                /* StgTexture.c */
-int func_002105B0(u16 id, int k);   /* tu_002105B0 (C; not its header: int / T204Mdl views): a byte (lbu); its callers here mask it */
+int func_002105B0(u16 id, int k);   /* tu_002105B0 (C; not its header: int / T204Mdl views): a byte (lbu); its callers here mask it; keeps its view: the definition (tu_002105B0) returns u8; with it func_00207F70 falls to 98.4% (batch 261) */
 T204Mdl *func_002105D0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
 T204Mdl *func_002105F0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
 T204Mdl *func_00210610(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */

@@ -203,7 +203,7 @@ static inline int t165_held(Chara *c) {
 void func_0016AF20(Chara *o);                   /* tu_00167600.c (returns int there) */
 void func_0016D940(T165Wpn *w);                 /* Weapon.c (asm): release a weapon */
 void func_00164B50(Chara *o);                   /* tu_00164810 */
-void func_00249FE0(int side);                   /* tu_00249FE0 (asm) */
+void func_00249FE0(u8 side);                   /* tu_00249FE0 (asm) */
 void func_001FCEE0(Chara *o);                   /* StgTexture.c */
 void func_001FCE50(Chara *o);                   /* StgTexture.c */
 void func_00152080(Chara *o, int f);            /* tu_00151020.c */

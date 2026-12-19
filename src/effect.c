@@ -210,7 +210,7 @@ extern int D_0057EA3C[];
 extern int D_0057EA40[];
 static void func_001D1F40(Fx524F30 *p);
 static void func_001CAC20(FxLists *l, FxNodeB *n);
-void func_00249E00(int side, FxLists *o);
+void func_00249E00(u8 side, FxLists *o);
 static void func_001C9F90(FxLists *l);
 static void func_001CAFF0(FxLists *l);
 static void func_001CB530(FxLists *l);
@@ -2460,7 +2460,7 @@ static void func_001CCA20(Mat *d, u8 a, u8 b) {
     vu0CopyVector(&d->r[2], (void *)0x70000020);
 }
 
-void *func_0014FBE0(int a, int k);
+void *func_0014FBE0(int a, int k); /* keeps its view: the definition (tu_00147B30) has (T147Inst2 *p, u8 k); with it func_001CCC00 falls to 97.8% (batch 261) */
 static void func_001CCA20(Mat *d, u8 a, u8 b);
 static void func_001CC770(u32 f, Mat *d, Mat *m);
 
@@ -2626,8 +2626,8 @@ static Fx5743A0 *func_001D1C10(void);
  * twice (CSE'd): an `int k` local gives k in a0 instead of a1 (20 bad), batch 35 */
 #define FX_VIEW_COPY(h) \
     vu0CopyMatrix(((FxHdr *)(h))->f50[SPR(int, 0x150) ^ 1].m, ((FxHdr *)(h))->f50[SPR(int, 0x150)].m)
-int func_00249D30(int side);  /* 0 = no room for a new effect on this side [I] */
-void func_00249D60(int side, FxLists *l);
+int func_00249D30(u8 side);  /* 0 = no room for a new effect on this side [I] */
+void func_00249D60(u8 side, FxLists *l);
 /* per side (Chara.f14E): the 8 FxLists effects registered through func_00249D60 */
 typedef struct { u8 pad0[0x50]; FxLists *l[8]; } Fx59AB28;
 extern Fx59AB28 D_0059AB28[];  /* .bss, 0x70 each */

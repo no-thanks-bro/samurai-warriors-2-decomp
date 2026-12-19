@@ -77,7 +77,7 @@ int func_001F44D0(T17DU *t, int dead);              /* tu_001F2180 */
 void func_001DBA80(T17DG *g, int d, int notify);    /* tu_001DB650.c (Rec6C *) */
 void func_001DB920(int side, int pct, int d);       /* tu_001DB650.c */
 void func_001BFAD0(T17DU **p, T17DU *src);         /* tu_001BF8E0.c (T1BFU **, T1BFU *) */
-int func_001F9030(T17DU *u);                        /* tu_001F6F20 (sc_ctrl.c: Unit88 *) */
+int func_001F9030(T17DU *u);                        /* tu_001F6F20 (sc_ctrl.c: Unit88 *); keeps its view: the definition (tu_001F6F20) returns u8; with it func_0017D360 falls to 99.0% (batch 261) */
 void func_0017C0D0(int a);                          /* tu_0017BFE0.c */
 
 /* ---- this unit ---- */
