@@ -126,7 +126,7 @@ Notes → `docs/notes/batch271.md` (what changed, the seconds before / after for
 step, what was left out and why). `docs/build.md` gets the new behaviour.
 Commit: `tools/commit_batch.sh build 271 "<what>"` — a commit after each step that holds.
 
-### [ ] 273 | real build | process tooling 2: one call per question, triage of the parked files
+### [x] 273 | real build | process tooling 2: one call per question, triage of the parked files
 
 Needs: 271 ticked (one real-build agent at a time). No decomp in this item. Why:
 `docs/process_review.md` — three quarters of a batch's cost is cache read = turns ×

@@ -3,6 +3,7 @@
 
     tools/dk.sh python3 tools/m2c.py 0x1F90B0                  # by address or name
     tools/dk.sh python3 tools/m2c.py 0x1F90B0 --ctx            # + types/externs of its C unit
+    tools/dk.sh python3 tools/m2c.py 0x1F90B0 --ctx-file staging/tu_00118010.c   # another C file
     tools/dk.sh python3 tools/m2c.py 0x1F90B0 -- --valid-syntax  # extra m2c options after --
 
 The asm comes from tools/funcasm.py. Before m2c sees it:
@@ -103,9 +104,10 @@ def jump_tables(text: str) -> str:
     return "\n".join(out) + "\n" if out else ""
 
 
-def context_file(unit: str) -> str:
-    """The unit's C file run through cpp (INCLUDE_ASM lines vanish), for --context."""
-    src = ROOT / "src" / f"{unit}.c"
+def context_file(unit: str, src: Path = None) -> str:
+    """The unit's C file (or `src`, e.g. a staging file) run through cpp (INCLUDE_ASM lines
+    vanish), for --context."""
+    src = src or ROOT / "src" / f"{unit}.c"
     if not src.exists():
         return None
     p = subprocess.run(["cpp", "-P", "-undef", "-nostdinc", f"-I{ROOT / 'include'}", str(src)],
@@ -126,6 +128,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("func", help="address (0x1F90B0) or name")
     ap.add_argument("--ctx", action="store_true", help="use the function's C unit as m2c --context")
+    ap.add_argument("--ctx-file", metavar="FILE",
+                    help="use this C file as the context (e.g. a staging/<Unit>.c; tools/card.py)")
     ap.add_argument("--show-asm", action="store_true", help="print the preprocessed asm instead")
     a = ap.parse_args(argv)
     addr, name, size, unit = funcasm.lookup(a.func)
@@ -141,7 +145,12 @@ def main():
         tmp = f.name
     cmd = ["python3", "/opt/m2c/m2c.py", "-t", "mipsee-mwcc-c"]
     ctx = None
-    if a.ctx and unit:
+    if a.ctx_file:
+        p = Path(a.ctx_file)
+        ctx = context_file(None, p if p.is_absolute() else ROOT / p)
+        if ctx:
+            cmd += ["--context", ctx]
+    elif a.ctx and unit:
         ctx = context_file(unit[:-2] if unit.endswith(".c") else unit)
         if ctx:
             cmd += ["--context", ctx]
