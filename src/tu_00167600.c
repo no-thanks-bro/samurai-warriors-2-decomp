@@ -21,6 +21,7 @@
 #include "effect.h"         /* func_001CE7B0 */
 #include "tu_001D5740.h"    /* func_001D5740 */
 #include "tu_00250FD0.h"    /* func_002513E0 */
+#include "tu_0015FB70.h"    /* func_0015FB70 */
 
 /* ---- types ---- */
 
@@ -230,7 +231,6 @@ void func_00155610(Chara *o, Chara *p, T167Mot *m, int v);
 void *func_0014FBE0(void *mdl, u8 k);
 void func_00150F80(Chara *o);                   /* tu_0014FF00 (model.h has the same; this file does not include it:
                                                    its parked func_00168AD0 declares func_0014FD40(void *)) */
-void func_0015FB70(Chara *o, int k);
 void func_00166C40(Chara *o);
 int func_001C5EC0(u8 k);
 int func_0029D4D0(Chara *o);

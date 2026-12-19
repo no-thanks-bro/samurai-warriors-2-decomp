@@ -27,6 +27,7 @@
 #include "vu0.h"            /* vu0CopyVector, wrap_h */
 #include "ObjAction.h"      /* func_002BB340 */
 #include "tu_002E9440.h"    /* func_002EB0E0 */
+#include "tu_0015FB70.h"    /* func_0015FB70 */
 
 /* ---- types ---- */
 
@@ -104,7 +105,6 @@ void func_0020D9E0(TefE *e, u32 m);         /* tu_0020A1F0.c */
 void func_0020DA00(TefE *e);                /* tu_0020A1F0.c */
 void func_0020DA90(TefE *e, int b);         /* tu_0020A1F0.c */
 void func_001659F0(Chara *o, QVec *p);      /* tu_00151020.c */
-void func_0015FB70(Chara *o, int k);        /* tu_0015FB70 (asm) */
 TefFx *func_00303D30(void *a, QVec *pos, QVec *dir, f32 t);   /* tu_00300360.c (Eff *, T302Fx *) */
 int func_0020F9B0(TefE *e);                 /* tu_0020A1F0.c (T20AE *) */
 void func_001914E0(void *out, void *pos);   /* tu_00190780.c: an area-local x / z to the world */

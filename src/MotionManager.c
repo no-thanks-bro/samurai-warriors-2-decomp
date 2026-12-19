@@ -1432,7 +1432,7 @@ int func_0017ADF0(int i, int b, int w) {
 
 int func_001C5E20(int i);
 int func_001C5E40(int i);
-void func_0015FD50(void *p, void *q, u8 k);
+int func_0015FD50(void *p, void *q, u8 k);   /* tu_0015FB70.c (returns 1 = set up; its T15FHdr / MotSet views) */
 void func_00147D70(void *p, MdlObj20 *m);
 
 /* record pointer through an accessor: gives r the lower s-register than i (batch 22) */

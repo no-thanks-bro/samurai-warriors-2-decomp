@@ -21,6 +21,7 @@
 #include "macros.h"         /* SPR */
 #include "tu_00258A10.h"    /* func_0025C020, func_0025C990, func_0025C9D0, func_0025CC50 */
 #include "tu_002E9440.h"    /* func_002EB0E0 */
+#include "tu_0015FB70.h"    /* func_0015FB70 */
 
 /* ---- types ---- */
 
@@ -70,7 +71,6 @@ extern u32 D_005BD9C0[];            /* .bss [143] aura type bits per character (
 
 /* ---- functions of other units ---- */
 
-void func_0015FB70(Chara *o, int k);                /* tu_0015FB70 (asm) */
 void func_00164F30(Chara *c, int k);                /* tu_00164C10 */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* tu_001652F0 (its definition has u32 params) */
 void func_00165A90(Chara *c);                       /* tu_001652F0 */

@@ -12,6 +12,7 @@
 #include "common.h"
 #include "types.h"
 #include "vu0.h"
+#include "tu_0015FB70.h"   /* this unit's functions other units call (batch 259) */
 
 /* ---- types ---- */
 

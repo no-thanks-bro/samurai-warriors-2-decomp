@@ -98,7 +98,7 @@ Notes → `docs/notes/batch255.md`.
 Commit: `tools/commit_batch.sh build 255 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
-### [ ] 259 | real build | promote the six files of batch 266 and six of batch 268
+### [x] 259 | real build | promote the six files of batch 266 and six of batch 268
 
 Needs: 255, 266 and 268 ticked (one real-build agent at a time).
 
