@@ -159,9 +159,9 @@ pragma sweep.
 
 ## Totals
 
-- **58 functions added (all by the eight promotions): tu_0023A040 28, tu_0023BAE0 9, tu_0017C2F0 1,
+- **54 functions added (all by the eight promotions; 4,277 -> 4,331): tu_0023A040 28, tu_0023BAE0 9, tu_0017C2F0 1,
   tu_0017CEA0 4, tu_0017D360 1, tu_00180FF0 4, tu_00181470 1, tu_00181970 6.** Eight new C units
-  (178 -> 186); progress 69.609% -> 70.1% (the part 8 commit line has the exact figure).
+  (178 -> 186); progress 69.609% -> 70.176%.
 - Parked, carried over, still `INCLUDE_ASM`: func_0023C070 (89.4%, three lead runs this batch),
   func_0017CFA0 (66.7%), func_00181470 (89.6%). None new.
 - Three new headers: `include/tu_0023A040.h`, `include/tu_0023BAE0.h`, `include/tu_0017CEA0.h`
