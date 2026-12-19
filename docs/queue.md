@@ -18,10 +18,10 @@ Last checkpoint: after batch 251 (2026-12-19; own verify PASS at 69.609%, 4277 f
 the loop runs until they say stop. The harness lane ran ahead of the promotions (about
 thirty staging files wait), so until fewer than about ten wait: **one** harness agent at a
 time beside the real-build agent, and the real-build lane runs its four promotion items
-first (253 → 255 → 259 → 261 → 263), then 257. A from-scratch report always ends `NEEDS FABLE:
+first (253 → 255 → 259 → 261 → 263 → 265), then 257. A from-scratch report always ends `NEEDS FABLE:
 yes — boundary`: write the decision under the promotion item (`--only docs/queue.md`
 commit) before launching it — 253, 255, 259, 261 and 263 have theirs.
-Next free batch numbers: **265** (real-build lane, odd numbers), **276** (harness lane).
+Next free batch numbers: **267** (real-build lane, odd numbers), **276** (harness lane).
 
 ---
 
@@ -267,9 +267,39 @@ Notes → `docs/notes/batch263.md`.
 Commit: `tools/commit_batch.sh build 263 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist).
 
+### [ ] 265 | real build | promote tu_00114ED0 (batch 272) and the files of batch 274
+
+Needs: 263, 272 and 274 ticked, and the main session's decisions for batch 274 under this
+item.
+
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch272.md`, `docs/notes/batch274.md`).
+3. As budget allows: what items 261 / 263 left.
+
+Decisions (main session, after batch 272; the sha1 gate is the judge):
+
+- `staging/tu_00114ED0.c` → unit **tu_00114ED0** (0x114ED0–0x118010, the whole file-map
+  row tu_00114ED0_gs_cdvd as one unit — confirmed: calls cross it end to end, one shared
+  `.sbss` block). First with the data columns empty; then `.rodata` 0x374840–0x374850 from
+  C if `tools/rodata_range.py` says every user is C (fallback: empty). `.data`, `.sbss`
+  and `.bss` stay extern. func_00117000 static (required for func_001171B0); the five
+  parked functions (0x115580, 0x115C60, 0x1166C0, 0x1169D0, 0x116C10) are `INCLUDE_ASM`
+  and not retried.
+- `config/file_map.csv`: D_0035D6F8 (0x35D6F8–0x35D754) is the movie library's
+  configuration record, so the row's `.data` probably starts at 0x35D754 — move the border
+  only as a label fix, if the sha1 stays OK; else leave it and say so in the notes.
+- The caller prototypes that differ (SeManager.c, tu_0017BFE0.c, tu_00100840.c, file.c —
+  the promotion list of `docs/notes/batch272.md`): the definition's type through the test
+  of step 2 (a new `include/tu_00114ED0.h`); a unit that changes keeps its local view.
+- The guide gets the line batch 272 proposes: a caller stuck near 98% with a same-file
+  callee — try the callee `static` before a pragma sweep.
+
+Notes → `docs/notes/batch265.md`.
+Commit: `tools/commit_batch.sh build 265 "<what>" staging/<each promoted file>.c` (and the
+`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
+
 ### [ ] 257 | real build | header steps and the smallest untried functions
 
-Needs: 263 ticked (one real-build agent at a time).
+Needs: 265 ticked (one real-build agent at a time).
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
@@ -376,9 +406,10 @@ Items below may be revised at the checkpoint.
 
 ### [ ] 274 | harness-only | the rows around tu_00114ED0: tu_001145F0 and 0x118010–0x119208 (staging)
 
-Needs: 272 ticked (its notes say whether these rows' code is the project's compiler, and
-which functions of the row tu_00114ED0 are left — take those first, into the staging file
-batch 272 named for them). The standing lines at the top of this lane (borders, checks,
+Needs: 272 ticked (`docs/notes/batch272.md`: the row tu_00114ED0 is the project's compiler
+and flags and is one file, `staging/tu_00114ED0.c` — not to be edited; nothing of it is
+left for this item. Say whether tu_00118150 / tu_001181A0, which its func_00115360 calls,
+belong to that file). The standing lines at the top of this lane (borders, checks,
 notes, commit) are part of this item.
 
 Seven asm rows between Sony library islands, 27 functions, 1 of 0x400 and more, none in
