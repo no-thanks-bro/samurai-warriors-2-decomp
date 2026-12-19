@@ -165,10 +165,10 @@ too: every file its own unit, no join now, the sha1 gate is the judge).
   tu_001A9210.c's func_001A9210 / func_001A9920 — its own unit, the join into
   tu_001A9210.c is a backlog candidate); `staging/tu_001D5280.c` → **tu_001D5280**
   (0x1D5280–0x1D5740; func_001D5310 `INCLUDE_ASM` until step 3).
-- The row **tu_001A0380** (both functions parked, 62.2% / 71.1%) stays an asm row: no
-  unit. Move `staging/tu_001A0380.c` and `staging/nonmatching/tu_001A0380` to where batch
-  254 put the standalone attempts of tu_0024BF70 / tu_0024C7F0 (`docs/notes/batch254.md`),
-  so nothing of it is left in `staging/`.
+- The row **tu_001A0380** (both functions parked, 62.2% / 71.1%): **leave
+  `staging/tu_001A0380.c` and `staging/nonmatching/tu_001A0380` where they are** - batch
+  280 showed the row is part of the file tu_0019E2E0 (four rows), and item 269 promotes
+  that file and moves these parked attempts with it.
 
 Notes → `docs/notes/batch261.md`.
 Commit: `tools/commit_batch.sh build 261 "<what>" staging/<each promoted file>.c` (and the
@@ -296,8 +296,8 @@ Commit: `tools/commit_batch.sh build 267 "<what>" staging/<each promoted file>.c
 
 ### [ ] 269 | real build | promote the files of batches 278 and 280
 
-Needs: 267 ticked (one real-build agent at a time), and the main session's decisions for
-batch 280 under this item (batch 278's are below).
+Needs: 267 ticked (one real-build agent at a time). The decisions for both batches are
+below.
 
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
 3. As budget allows: the largest pools (`tools/untried.py`).
@@ -329,6 +329,28 @@ sections; the sha1 gate is the judge; parked functions `INCLUDE_ASM` and not ret
   and tu_0023C8C0.c) into types.h through the test of step 2; `func_0011BAB0` stays local.
 - `config/file_map.csv`: the `.bss` border 0x5F3BB4 → 0x5F3BB0 (SpbCam's first word) as a
   label fix only, if the sha1 stays OK; else leave it and say so in the notes.
+
+Decisions (main session, after batch 280 - its notes' promotion lists and "Unit boundary"
+sections; the same rules):
+
+- `staging/tu_0019E2E0.c` → unit **tu_0019E2E0** (0x19E2E0–0x1A1CA0: the rows tu_0019E2E0,
+  tu_0019F230, tu_001A0380 and tu_001A0B20 as one unit - calls cross all four; fallback:
+  the file map's rows, every function global), data columns empty (the row's `.data` /
+  `.sdata` belong to the two giants and stay asm data). func_0019E7D0 (95.7%),
+  func_001A0380 and func_001A0580 (batch 268's, 62.2% / 71.1%) `INCLUDE_ASM`, the giants
+  func_0019F230 and func_001A0B20 `INCLUDE_ASM`. `staging/tu_001A0380.c` is superseded:
+  delete it; its parked files `staging/nonmatching/tu_001A0380/` go to
+  `nonmatching/tu_0019E2E0/` with this promotion (item 261 leaves them where they are).
+  It is **not** joined to tu_0019D020.c now (a backlog candidate: func_0019E7D0 is the
+  twin of its func_0019DA50).
+- func_001A1B40's `n` is `u32` at the definition; StatePostBattle.c's `int n` prototype
+  changes only where the test of step 2 holds, else it keeps its local view.
+  func_0019F230's prototype (two views among its callers) is decided when it is written.
+- `staging/tu_00337D30.c` → unit **tu_00337D30** (0x337D30–0x339C10, its own row);
+  `.rodata` 0x399400–0x399420 from C (jtbl_00399400 only - the other two tables go with the
+  parked functions; fallback: empty); `.data` 0x36E7C0–0x36E7E0 from C as a second build
+  (fallback: extern). func_00338910 / func_00339300 (99.5% each, one shared miss)
+  `INCLUDE_ASM` and not retried here - they are a study candidate (backlog). All global.
 
 Notes → `docs/notes/batch269.md`.
 Commit: `tools/commit_batch.sh build 269 "<what>" staging/<each promoted file>.c` (and the
