@@ -376,7 +376,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 288 | harness-only (study) | the register leads of `tools/regwhatif.py`
+### [x] 288 | harness-only (study) | the register leads of `tools/regwhatif.py`
 
 Needs nothing (one harness session at a time). Why: batch 277 ran the colouring check
 over the 51 parked files `docs/parked_triage.md` calls `[regs]` (same instructions, other
@@ -390,7 +390,7 @@ local reused or split, the coalescing forms of study 286).
 - [x] Part A: the first nine of the 26 renumber leads (the order of batch 277's list),
   func_002C2AA0 among them (swap r74 / r76 — batch 277's check 1).
 - [x] Part B: the next nine.
-- [ ] Part C: the last eight, then the seven "order only" ones; first one run each for
+- [x] Part C: the last eight, then the seven "order only" ones; first one run each for
   the two leads Part B's notes name (the fabs statement form on func_003372D0, the reused
   `top` form on func_0028A960).
 

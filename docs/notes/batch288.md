@@ -301,3 +301,241 @@ Details behind the two misses:
 - `#pragma opt_arithtransformation off` decided a commutative operand order of a
   two-definition local (func_00152B30): the pragma sweep is worth its 1 s on every [regs]
   leftover of one or two instructions.
+
+## Part C
+
+### Summary
+
+First the two leads of Part B (one run each), then the last eight of batch 277's 26 "renumber"
+leads (003283A0, 0024F6B0, 00236C40, 00343800, 001A1CA0, 00159190, 00194F50, 00335830), then the
+seven "order only" ones (002970C0, 0030A990, 00343710 - operands; 00156AF0, 00346AF0, 0019C3F0,
+0020D840 - instructions). `tools/regwhatif.py` was run again on all fifteen parked files (live
+tree, `scratch_b288/rw_func_*.txt`): the verdicts are batch 277's.
+
+- **11 matched** (fix files, 0x18C0 bytes): func_003372D0 (tu_00332E20, 0x420), func_0028A960
+  (tu_00289F90, 0x150), func_003283A0 (tu_00327170, 0x2D0), func_0024F6B0 (tu_0024EDC0, 0x110),
+  func_00236C40 (tu_00236970, 0xD0), func_00159190 (tu_00151020, 0x1B0), func_00335830
+  (tu_00332E20, 0x80), func_002970C0 (PartsSugo6, 0x750), func_00343710 (RelayCamera, 0xF0),
+  func_00346AF0 (tu_00346AD0, 0x3E0), func_0020D840 (tu_0020A1F0, 0x50).
+- 2 better, not matched: func_00343800 (RelayCamera) 92.1% -> **99.0%**, func_001A1CA0
+  (tu_001A1CA0) 92.0% -> **93.1%** (the versions are below; both parked files are under
+  `nonmatching/`, so they are not in the files).
+- 4 not matched, no change (three forms each): func_00194F50, func_0030A990, func_0019C3F0,
+  func_00156AF0.
+- Both Part B leads matched on their one run. Of the 11 matches, 7 took one form (one sweep),
+  3 took two, func_00346AF0 three. Tool calls: about 90.
+
+### Per function
+
+| function | unit | size | regwhatif verdict | forms (versions) | result |
+|---|---|---:|---|---|---|
+| func_003372D0 | tu_00332E20 | 0x420 | FPR: length r34 after the fabs result r46 | 1 (12) | **MATCH** - `f_s_o` (Part B's lead) |
+| func_0028A960 | tu_00289F90 | 0x150 | (func_0028A820's class) | 1 (6) | **MATCH** - `n_k2` (Part B's lead) |
+| func_003283A0 | tu_00327170 | 0x2D0 | constant 1 r110 after the ord[1] load r111 | 2 (16 + 12) | **MATCH** - `k1GC` |
+| func_0024F6B0 | tu_0024EDC0 | 0x110 | FPR: quotient r38 after the attack cvt r40 (+ an add.s operand order) | 1 (30) | **MATCH** - `012_s5` |
+| func_00236C40 | tu_00236970 | 0xD0 | node IV r38 after the offset IV r39 | 2 (24 + 12) | **MATCH** - `f_l_b_b_e2` |
+| func_00343800 | RelayCamera | 0x1A0 | CSE x + w r72 after y + h r73 (+ or operands) | 3 (20 + 20 + 12) + the sibling's form (24) | **99.0%** (was 92.1%), one or of the scissor word |
+| func_001A1CA0 | tu_001A1CA0 | 0x160 | base + kind r100 before the chara * 0xEC chain r94-r98 | 3 (4 + 12 + 8) | **93.1%** (was 92.0%) |
+| func_00159190 | tu_00151020 | 0x1B0 | constant 1 r63 first, before the CH() chain r53 | 1 (12) | **MATCH** - `k1_a` |
+| func_00194F50 | Stage | 0x1E0 | swap oz r37 / x0's MAX temp r45 | 3 (48 + 24 + 120) | 87.3%, no change |
+| func_00335830 | tu_00332E20 | 0x80 | FPR: u r39 first, before vu0Sqrt's r36 / r37 | 2 (10 + 24) | **MATCH** - `012_m2` |
+| func_002970C0 | PartsSugo6 | 0x750 | operand order of 4 `or` | 2 (12 + 9) | **MATCH** - `a_a_a` |
+| func_0030A990 | tu_00300360 | 0x120 | operand order of one `and` | 3 (15 + 32 + 16) | 98.6%, no change |
+| func_00343710 | RelayCamera | 0xF0 | operand order of 2 `or` | 3 (16 + 12 + 12) | **MATCH** - `i_n3` |
+| func_00156AF0 | tu_00151020 | 0x3C0 | order: the base addiu one slot early | 3 (8 + pragma sweep 464 + 8) | 99.6%, no change |
+| func_00346AF0 | tu_00346AD0 | 0x3E0 | order: e = p / i = 0 copies | 3 (24 + 24 + 96) | **MATCH** - `0123_ei_l` |
+| func_0019C3F0 | tu_0019BA20 | 0x1A0 | order: the two IV increments | 3 (6 + 6 + pragma sweep 58) | 99.0%, no change |
+| func_0020D840 | tu_0020A1F0 | 0x50 | order: &d before &e->f20 / the e->f14 load | 1 (6) | **MATCH** - `bad` |
+
+### What made each match (one line each, for `docs/guide/index.md`)
+
+- *[regs] FPR: a length numbered after the fabs of it (the test inline nests fabs_bits)* -> the
+  fabs asm as a **statement into a declared local** (`T33_FABS(ab, l); if (t33_s(ab))`, t33_s
+  the if / return 0 / return 1 form) - Part B's func_003355B0 form, again (func_003372D0; only
+  the first test needs it).
+- *[regs] two loads of one comparison swapped (index load numbered late)* -> the index into the
+  **reused** local: `top = ord[1]; if (G->pl[j].money < G->pl[top].money * 3 / 2)`
+  (func_0028A960; func_0028A820's `top = <money>` form gives [order] here).
+- *[regs] a constant stored through a reloaded index* -> the index into the **reused loop
+  counter** (`k = G->ord[1]; GC->pl[k].f2B = 1;`, func_00327EA0's form); and *[referent] a member
+  offset folded into the base (`sb 0x0` / orig `sb 0x2E73`)* -> store through the unit's **cast
+  view** `GC` (func_003283A0).
+- *[regs] FPR: a quotient numbered before an independent cvt* -> **interleave the statements**:
+  a two-definition local for the other term whose second definition follows the quotient:
+  `m = 200.0f + E; a = (f32)A; m /= 400.0f; a = a + 5.0f; r = 250.0f * a * m / k;`
+  (func_0024F6B0; any declaration order).
+- *[regs] two strength-reduced IVs swapped (s + i*16 / i*16)* -> the expression of the IV that
+  must come first in a **two-definition local before the other use**: `e = s->c->f4; e += i *
+  16; p = &s->n[i];` (func_00236C40; a single-definition e is substituted: no change; spellings
+  of both expressions, statement order: no change).
+- *[regs] the constant of a compare numbered after an address chain* -> the constant in a
+  **declared local**: `int k = 1; Chara *c = CH(o->f15B); if (o->f15A == k)` - it is not folded
+  and takes a declared local's number (func_00159190; k assigned after c: no change).
+- *[regs] FPR: a value coalesced with a VU0 inline's parameter numbered late* -> the other
+  inline (vu0Micro30) as the **same asm as a statement macro into a declared local**
+  (`T33_M30(t, u, s); return t;`), so u keeps its declared number (func_00335830).
+- *[regs] `or` of a GS XYZ word with the y term as rs (orig x term)* -> the **y word in an s64
+  local already shifted** and the **x word in an int local**: `y0 = (u64)(...) << 16; a = (int)x
+  * 16 + 0x7000; p[6] = (u64)a | y0 | ((u64)z << 32);` (func_002970C0; func_00343710 with `a = x +
+  w` and `(u64)GS_X(a)`; u64 locals or one reused y local keep the swap).
+- *[order] two register copies before a loop (e = p / i = 0), the second loop's e / i swapped*
+  -> the first loop `for (e = p, i = 0; ...)` and the **second loop with its own counter** `int l`
+  (reusing i: its later web is numbered after e's) (func_00346AF0).
+- *[order] &d computed before the other two addresses of a vu0 inline* -> the inline as an
+  **asm statement with the operand list reordered** - `"r"(b), "r"(a), "r"(d)` (only this one of
+  six) (func_0020D840; inline parameter orders never move it - parameters are substituted).
+
+The rule of Parts A / B held for the [regs] leads (a value moves in the numbering once it lives
+in a variable the compiler does not substitute: a declared constant local, a two-definition
+local, a reused variable, an asm output). New in Part C: **an asm statement's operand list
+order is evaluation order** (func_0020D840) and **an inline call that gives a value its
+parameter's number can be replaced by its asm as a statement** (func_00335830).
+
+### Fix files and their checks (study mode: checked here, not by the commit script)
+
+Each is a variants file against the live unit (`//== fix`, header comment first), checked against
+the live `include/` and the live `src/` right before the commit (the real-build lane's batch 263
+had Part B's fixes for tu_00151020 / tu_00289F90 / tu_00332E20 in `src/` at that time), and with
+`tools/apply_variant.py` on a scratch copy of the unit followed by `--data` (exit 0, every
+function of the copy MATCH, no `DIFF` / `LABELS` / `GAP`); the script is `scratch_b288/chk.sh
+UNIT FIX...` (below):
+
+| fix file | command (`tools/dk.sh python3 tools/mwcc_try.py ...`) | result | `--data` on the unit copy |
+|---|---|---|---|
+| `staging/fixes/tu_00332E20__func_003372D0.c` | `src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_003372D0.c` | `fix MATCH 0 bad comp 261 100.0%` | with func_00335830's fix too: 63/63 MATCH |
+| `staging/fixes/tu_00332E20__func_00335830.c` | `src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_00335830.c` | `fix MATCH 0 bad comp 30 100.0%` | (same copy) 63/63 MATCH |
+| `staging/fixes/tu_00289F90__func_0028A960.c` | `src/tu_00289F90.c --variants staging/fixes/tu_00289F90__func_0028A960.c` | `fix MATCH 0 bad comp 83 100.0%` | 15/15 MATCH, .rodata layout OK |
+| `staging/fixes/tu_00327170__func_003283A0.c` | `src/tu_00327170.c --variants staging/fixes/tu_00327170__func_003283A0.c` | `fix MATCH 0 bad comp 178 100.0%` | 16/16 MATCH, data OK |
+| `staging/fixes/tu_0024EDC0__func_0024F6B0.c` | `src/tu_0024EDC0.c --variants staging/fixes/tu_0024EDC0__func_0024F6B0.c` | `fix MATCH 0 bad comp 68 100.0%` | 56/56 MATCH |
+| `staging/fixes/tu_00236970__func_00236C40.c` | `src/tu_00236970.c --variants staging/fixes/tu_00236970__func_00236C40.c` | `fix MATCH 0 bad comp 52 100.0%` | 31/31 MATCH |
+| `staging/fixes/tu_00151020__func_00159190.c` | `src/tu_00151020.c --variants staging/fixes/tu_00151020__func_00159190.c` | `fix MATCH 0 bad comp 106 100.0%` | 62/62 MATCH, data OK |
+| `staging/fixes/PartsSugo6__func_002970C0.c` | `src/PartsSugo6.c --variants staging/fixes/PartsSugo6__func_002970C0.c` | `fix MATCH 0 bad comp 465 100.0%` | 75/75 MATCH, data OK |
+| `staging/fixes/RelayCamera__func_00343710.c` | `src/RelayCamera.c --variants staging/fixes/RelayCamera__func_00343710.c` | `fix MATCH 0 bad comp 58 100.0%` | 12/12 MATCH, data OK |
+| `staging/fixes/tu_00346AD0__func_00346AF0.c` | `src/tu_00346AD0.c --variants staging/fixes/tu_00346AD0__func_00346AF0.c` | `fix MATCH 0 bad comp 248 100.0%` | 12/12 MATCH |
+| `staging/fixes/tu_0020A1F0__func_0020D840.c` | `src/tu_0020A1F0.c --variants staging/fixes/tu_0020A1F0__func_0020D840.c` | `fix MATCH 0 bad comp 17 100.0%` | 63/63 MATCH, .rodata layout OK |
+
+To apply (real-build lane): `tools/apply_variant.py src/<Unit>.c staging/fixes/<file>.c fix`, then
+`--data`, delete the parked file `nonmatching/<Unit>/func_X.c`. None owns a jump table or new
+`.rodata`; no `config/units.csv` change. Points to watch:
+
+- **func_003372D0**: its head brings `t33_s` (inline) and `T33_FABS` inside `#ifndef T33_FABS`
+  (the macro is already in `src/tu_00332E20.c` with batch 263's func_003355B0 fix); the parked
+  file's `t33_small` stays (the second test uses it).
+- **func_00335830**: the head declares `extern f32 D_00399150[];` again (the unit's extern stands
+  below this function) and the macro `T33_M30` (guarded); every declaration order matches.
+- **func_00159190**: the parked file was standalone; the head brings the 0x40-byte work block as
+  `T151Trace` (SecretsScene.h's `SecHit` is 0x30 and 16-aligned, the frame needs 0x40) and the
+  call is `func_001FAA80((SecHit *)&w)`; func_001FA700 / func_001FAA80 come from SecretsScene.h.
+- **func_00343710**: standalone parked file; the head is only the tag (GS_X / GS_Y are the
+  unit's). Applied together with func_00343800's parked file nothing changes there.
+- **func_0020D840**: the head defines `T20A_SUBV(d, a, b)` (vu0SubVector's asm, operands listed
+  b, a, d).
+- **func_002970C0**: the PS_WOB macro in the version changes (two locals `s64 _y0, _y1; int _a;`).
+
+### Header lines for the real-build lane
+
+All six parked files are under `nonmatching/`; paste each line under the first line of the header:
+
+- `nonmatching/RelayCamera/func_00343800.c`: " * Batch 288 Part C: best 99.0% (1 bad) with the
+  sums as int locals assigned right before p[5] (`yh = y + h; xw = x + w;`, used in p[5] and the
+  scissor: the s6 / s7 swap of tools/regwhatif.py gone, 97.0%) plus func_00343710's matching
+  XYZ form (`b = (u64)GS_Y(y) << 16; p[4] = (u64)GS_X(x) | b | ((u64)0xFFFF << 32); d =
+  (u64)GS_Y(yh) << 16; p[5] = (u64)GS_X(xw) | d | ...`, s64 b / d) - left: the scissor word's last
+  or has yh << 48 as rs (orig the accumulated x | xw << 16 | y << 32). The version is in
+  docs/notes/batch288.md, Part C. Not tried: the scissor's yh term as an s64 shifted local."
+- `nonmatching/tu_001A1CA0/func_001A1CA0.c`: " * Batch 288 Part C: best 93.1% (6 bad) with the
+  test split and the byte's row base in a two-definition local, `if (need && kind < 0x28) { b =
+  (u8 *)&D_004DEAB0; b += (u32)kind; if ((u8)(((u8 (*)[0xEC])b)[T1A1_GS->pl[pl].chara][0xC5] &
+  ~0x80) < need) break; }` (`u8 *b;` after kind); tools/regwhatif.py then wants b's addu (r95)
+  after the chara load (r96): a chara local (single or two definitions, before / between / after
+  b's statements) and b through the reused h or e pointer changed nothing (3 forms, 24 versions)."
+- `nonmatching/Stage/func_00194F50.c`: " * Batch 288 Part C (tools/regwhatif.py: swap oz r37 /
+  the first MAX's ternary temp r45; 3 forms, 192 versions, none better): x0's conversion through
+  oz's variable (oz reused, 24 declaration orders: 74-83%), conversion locals tx / tz (substituted
+  away: no change), oz unnamed (r[1] at each use, 120 declaration orders: 59-64%, the andi
+  0xFF on oz lost)."
+- `nonmatching/tu_00300360/func_0030A990.c`: " * Batch 288 Part C (tools/regwhatif.py: operand
+  order only; 3 forms, 63 versions, none better): the mask in a two-definition int / u32 / u8
+  local and `b != 0` (91-92%, [flow]), the byte local as s64 / u64 / int / u16 with either
+  operand order or a mask local (98.6%), the byte through a two-definition local (index first)
+  with the mask first in the source (92.8%) - RelayCamera's matching or form (an s64 local for
+  one term) does not carry over to the `and`."
+- `nonmatching/tu_0019BA20/func_0019C3F0.c`: " * Batch 288 Part C (tools/regwhatif.py: order
+  only, the two IV increments; 3 forms, none better): the group pointer `g` as a two-definition
+  local before the calls (`g = D_004E5BE0.grp; g += k;`: 74.5%, [code]), with a dead first
+  definition at function scope (NULL or the grp base) assigned at the block top / before either
+  call (99.0%), and the pragma sweep --set all (58 forms, 99.0%)."
+- `nonmatching/tu_00151020/func_00156AF0.c`: " * Batch 288 Part C (tools/regwhatif.py: order
+  only, the loop base addiu before the CH() base's lo; 3 forms, none better): the element
+  address spelt `(Chara *)D_00484350 + (i + base)`, `&((Chara *)D_00484350)[base + i]`, through a
+  pointer local t, the 0x89 inside the loop expression in four spellings with base = f14E * 3
+  (99.2-99.6%), `base += 0x89` in two definitions, and the pragma sweep --set all over these 8
+  forms (464 versions): 99.6% at best."
+
+Versions behind the two improved scores (for the real-build lane, against the live unit):
+
+```c
+/* func_00343800, 99.0% against nonmatching/RelayCamera/func_00343800.c (standalone) */
+void func_00343800(int x, int y, int w, int h) {
+    u64 *s = func_001051D0();
+    u64 *p = func_00105510();
+    u8 *c = func_002211D0(7, 0);
+    int xw;
+    int yh;
+    s64 b;
+    s64 d;
+    p[3] = SCE_GS_SET_RGBAQ(c[0], c[1], c[2], 0x80, 0x3F800000);
+    b = (u64)GS_Y(y) << 16;
+    p[4] = (u64)GS_X(x) | b | ((u64)0xFFFF << 32);
+    yh = y + h;
+    xw = x + w;
+    d = (u64)GS_Y(yh) << 16;
+    p[5] = (u64)GS_X(xw) | d | ((u64)0xFFFF << 32);
+    func_00105670(p);
+    func_00343710(x, y, w, h, 0);
+    s[2] = SCE_GS_SET_SCISSOR(x, xw, y, yh);
+    s[3] = SCE_GS_SCISSOR_1;
+    func_00105490(s);
+}
+/* func_001A1CA0, 93.1%: the parked best with `u8 *b;` after `int kind;` and this loop */
+    for (i = 0; i < 3; i++) {
+        kind = r->f22[i];
+        need = r->f25[i];
+        if (need && kind < 0x28) {
+            b = (u8 *)&D_004DEAB0;
+            b += (u32)kind;
+            if ((u8)(((u8 (*)[0xEC])b)[T1A1_GS->pl[pl].chara][0xC5] & ~0x80) < need) {
+                break;
+            }
+        }
+    }
+```
+
+### Tools (scratch, described here; not in `tools/`)
+
+- `scratch_b288/mk.py` / `mkfix.py` (Part A) made every sweep and fix file again; for a
+  standalone parked file `mk.py PARKED.c - SPEC.py OUT.c` and the sweep runs against the parked
+  file itself (`mwcc_try.py nonmatching/<Unit>/func_X.c --variants v.c`).
+- `scratch_b288/chk.sh UNIT FIX [FIX ...]` (run as `tools/dk.sh sh scratch_b288/chk.sh ...`):
+  each fix file `--variants` against `src/UNIT.c`, then all of them applied in order with
+  `apply_variant.py` to a copy `scratch_b288/u/UNIT.c`, then `--data` on the copy (exit code, the
+  MATCH count, any other line). One call checks a unit's fix files together - worth a real tool
+  (`tools/check_fixes.py`?) for the real-build lane's apply step and for every study commit.
+- `tools/regwhatif.py ... --variants v.c --version NAME` after each improved version told the
+  next move (func_001A1CA0, func_00346AF0: the third form came from it).
+
+### For the next review
+
+- 11 fix files are ready for a real-build item (table above); none needs a `config/units.csv`
+  change. Six header lines above go into parked files under `nonmatching/`.
+- **func_00343800 is one `or` from a match** (99.0%): one run with the scissor's yh << 48 term as
+  an s64 shifted local (the form that fixed the XYZ words) is the obvious next step.
+- The GS-word `or` form (an s64 shifted y local, an int x local) matched both parked RelayCamera /
+  PartsSugo6 functions of that class; other parked functions with an `or` operand swap in a GS
+  packet word (docs/parked_triage.md, [regs] operand order) are worth one run of it.
+- `tools/gen_variants.py`: a part used inside a `//%%perm` item (`@{T}` in the perm lines) does
+  not add its key to the version name, so two versions get one name (`10_s1` twice in the
+  func_00343800 sweep; mwcc_try reports both under it). Either name the nested keys or refuse.
+- Of the 26 renumber leads (Parts A-C) 16 matched (func_00335220 had matched before), of the 7
+  "order only" 4; the misses are values the codegen or macro expansion makes (luis, an assignment's right side, IV increments,
+  ternary temps) - those need a different idea than a statement / declaration change.
