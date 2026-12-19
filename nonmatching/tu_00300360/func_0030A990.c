@@ -1,4 +1,9 @@
 /* func_0030A990 - NON-MATCHING (batch 114, harness only; in src since batch 115): 1 bad of 69 (98.6%), operand order only.
+ * Batch 288 Part C (tools/regwhatif.py: operand order only; 3 forms, 63 versions, none better):
+ * the mask in a two-definition int / u32 / u8 local and `b != 0` (91-92%, [flow]), the byte local
+ * as s64 / u64 / int / u16 with either operand order or a mask local (98.6%), the byte through a
+ * two-definition local (index first) with the mask first in the source (92.8%) - RelayCamera's
+ * matching or form (an s64 local for one term) does not carry over to the `and`.
  * Type 28's f14 iterator: how many objects fn(i, arg) accepts among those whose kind
  * (func_002081B0(f54, 10)) has its bit set in row p[0] + 2 of D_005E8010 (bit 0 = none).
  * Exact: every register (cnt declared before o, as in func_0030A3F0), the byte index with `srl`

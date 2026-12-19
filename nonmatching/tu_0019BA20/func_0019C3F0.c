@@ -1,5 +1,11 @@
 /* func_0019C3F0 (tu_0019BA20, 0x1A0): PARKED by batch 238 - best 99.0% (2 bad of 103, same
-   length; order only). A --variants file against staging/tu_0019BA20.c (later the unit's C file):
+   length; order only).
+ * Batch 288 Part C (tools/regwhatif.py: order only, the two IV increments; 3 forms, none
+ * better): the group pointer `g` as a two-definition local before the calls (`g =
+ * D_004E5BE0.grp; g += k;`: 74.5%, [code]), with a dead first definition at function scope
+ * (NULL or the grp base) assigned at the block top / before either call (99.0%), and the pragma
+ * sweep --set all (58 forms, 99.0%).
+   A --variants file against staging/tu_0019BA20.c (later the unit's C file):
    tools/dk.sh python3 tools/mwcc_try.py src/tu_0019BA20.c --variants nonmatching/tu_0019BA20/func_0019C3F0.c
 
    Best: "best" 99.0% - the only miss is the order of the three increments at the end of the

@@ -1,4 +1,14 @@
-/* Score (batch 165, tools/check_parked.sh): best 92.1% today, standalone (8 bad) - the header's 96.6% below is the sibling func_00343710's. */
+/* func_00343800 (RelayCamera, 0x1A0) - PARKED, standalone.
+ * Batch 288 Part C: best 99.0% (1 bad) with the sums as int locals assigned right before p[5]
+ * (`yh = y + h; xw = x + w;`, used in p[5] and the scissor: the s6 / s7 swap of
+ * tools/regwhatif.py gone, 97.0%) plus func_00343710's matching XYZ form (`b = (u64)GS_Y(y) <<
+ * 16; p[4] = (u64)GS_X(x) | b | ((u64)0xFFFF << 32); d = (u64)GS_Y(yh) << 16; p[5] =
+ * (u64)GS_X(xw) | d | ...`, s64 b / d) - left: the scissor word's last or has yh << 48 as rs
+ * (orig the accumulated x | xw << 16 | y << 32). The version is the function below (batch 279
+ * put it in; also in docs/notes/batch288.md, Part C). Not tried: the scissor's yh term as an
+ * s64 shifted local.
+ * Score (batch 165, tools/check_parked.sh): 92.1% then, standalone (8 bad) - the header's 96.6%
+ * below is the sibling func_00343710's (it matches since batch 279: src/RelayCamera.c). */
 /* 2026-11-30 batch 79: not retried - the sibling 0x343710 (same or / schedule class) did not
    move in 4 runs of batch 76's forms (see its header). */
 /* func_00343800 - NON-MATCHING (parked in batch 2; notes from the attempt):
@@ -120,12 +130,20 @@ void func_00343800(int x, int y, int w, int h) {
     u64 *s = func_001051D0();
     u64 *p = func_00105510();
     u8 *c = func_002211D0(7, 0);
+    int xw;
+    int yh;
+    s64 b;
+    s64 d;
     p[3] = SCE_GS_SET_RGBAQ(c[0], c[1], c[2], 0x80, 0x3F800000);
-    p[4] = XYZ_YX(GS_X(x), GS_Y(y), 0xFFFF);
-    p[5] = XYZ_YX(GS_X(x + w), GS_Y(y + h), 0xFFFF);
+    b = (u64)GS_Y(y) << 16;
+    p[4] = (u64)GS_X(x) | b | ((u64)0xFFFF << 32);
+    yh = y + h;
+    xw = x + w;
+    d = (u64)GS_Y(yh) << 16;
+    p[5] = (u64)GS_X(xw) | d | ((u64)0xFFFF << 32);
     func_00105670(p);
     func_00343710(x, y, w, h, 0);
-    s[2] = SCE_GS_SET_SCISSOR(x, x + w, y, y + h);
+    s[2] = SCE_GS_SET_SCISSOR(x, xw, y, yh);
     s[3] = SCE_GS_SCISSOR_1;
     func_00105490(s);
 }

@@ -180,7 +180,7 @@ Notes → `docs/notes/batch263.md`.
 Commit: `tools/commit_batch.sh build 263 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — one commit per group.
 
-### [ ] 279 | real build | put in the eleven fix files of study 288 Part C
+### [x] 279 | real build | put in the eleven fix files of study 288 Part C
 
 Needs: 263 ticked (one real-build agent at a time). A short wrap-up of this round's
 results, not a promotion item: it does not count towards the checkpoint interval.

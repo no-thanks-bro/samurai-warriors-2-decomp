@@ -1,5 +1,11 @@
 /* PARKED func_00156AF0 0x156AF0 (0x3C0) - 99.6% (2 bad, batch 76 / 77); batch 15: 96.7%
-   (10 bad, orig 240 comp 240), 6 harness runs. Residual (1) below is solved by the scheduling
+   (10 bad, orig 240 comp 240), 6 harness runs.
+ * Batch 288 Part C (tools/regwhatif.py: order only, the loop base addiu before the CH() base's
+ * lo; 3 forms, none better): the element address spelt `(Chara *)D_00484350 + (i + base)`,
+ * `&((Chara *)D_00484350)[base + i]`, through a pointer local t, the 0x89 inside the loop
+ * expression in four spellings with base = f14E * 3 (99.2-99.6%), `base += 0x89` in two
+ * definitions, and the pragma sweep --set all over these 8 forms (464 versions): 99.6% at best.
+   Residual (1) below is solved by the scheduling
    rule (guide section 6 "Scheduling order of independent chains"): `Atk *bq = 0; bq = b->f14;`
    before the second if (two definitions: the load stays in place and fills the q test's delay
    slot; `Atk *bq = *(Atk *volatile *)&b->f14;` gives the same). Left: residual (2), the loop
