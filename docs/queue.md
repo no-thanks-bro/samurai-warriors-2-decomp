@@ -127,7 +127,7 @@ Notes → `docs/notes/batch261.md`.
 Commit: `tools/commit_batch.sh build 261 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — one commit per group (the rule at the top of this lane).
 
-### [ ] 263 | real build | promote the thirteen files of batch 270
+### [x] 263 | real build | promote the thirteen files of batch 270
 
 Needs: 261 ticked (one real-build agent at a time).
 
@@ -135,7 +135,7 @@ Needs: 261 ticked (one real-build agent at a time).
   (one group).
 - [x] Part B: steps 1 and 2 for the six files of the second bullet (one group), and the
   two prototype questions of the third bullet.
-- [ ] Part C: first the fix files that wait in `staging/fixes/` (study 288 Part B's six,
+- [x] Part C: first the fix files that wait in `staging/fixes/` (study 288 Part B's six,
   and Part C's if they are committed by then) with the header lines its notes list -
   standing line 3 of this lane; then step 3 (func_002AF950: `tools/card.py` first, three
   runs without improvement, then park). Item 261 Part C left nothing.

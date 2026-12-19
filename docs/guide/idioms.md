@@ -6926,3 +6926,6 @@ docs/notes/batch259.md)**
 - *Two stack locals in swapped slots, every instruction else the same* (only the `sp` offsets
   differ): the declaration order decides the slots - in func_00217D00 the input vector `QVec v`
   is declared before the vftoi4 result (83.7% the other way; batch 270, 0x217D00). One run.
+- *`x == 0 || x == 1` on a u8 field that the original keeps as two branches* (`beqz; li 1; bne`
+  on one `lbu`): the plain spelling becomes `sltiu 2`, `!x || x == 1` adds an `andi 0xFF`;
+  `(k = o->f15A) == 0 || k == 1` with an `int k` keeps the two compares (batch 263, 0x2AF950).

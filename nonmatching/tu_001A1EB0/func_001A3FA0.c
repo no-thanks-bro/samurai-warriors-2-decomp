@@ -1,4 +1,10 @@
 /* func_001A3FA0 (0x1A3FA0, 0x2B0, tu_001A1EB0) - PARKED, batch 149 (template, 8 runs). 95.3%
+ * Batch 288 (tools/regwhatif.py: renumber - row's value r48 after find3's result r38 and before
+ * the TBL base la r46, or the base after row; 3 forms, 32 versions, none better): the
+ * single-definition row is copy-propagated into its codegen temp, which the base's la always
+ * precedes; tried a dead first definition of row, the second use as TBL->stg[s] (CSE: 57-71%),
+ * nine spellings of the row address (same or [order]), the row statement after / inside the
+ * open_r test or through a block-local copy (78-95%).
  * (8 bad, 172 / 172); the pragma sweep moved nothing.
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A3FA0.c
  * Opens the stages: for each stage s < 0x18 whose condition holds (a switch on s: the stage's

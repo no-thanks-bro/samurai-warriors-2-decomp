@@ -163,3 +163,90 @@ switch cases).
 - `static_scan.py` missed tables printed as raw words; fixed. The 102 mode-table functions made
   static before (`static_scan.py --tbl-statics`) could go back to global for faithfulness - no
   byte changes either way; a decision for the main session, not urgent.
+
+## Part C
+
+### Summary
+
+- **Fix files (standing line 3)**: the six of study 288 Part B applied with
+  `tools/apply_variant.py src/<Unit>.c staging/fixes/<file>.c fix` (whole version, as Part A
+  did): func_00351000 (tu_0034D1E0, 0xC30), func_003355B0 (tu_00332E20, 0x280), func_00152B30
+  (tu_00151020, 0x270, with its `#pragma opt_arithtransformation off` push / pop), func_00205150
+  (tu_00204B00, 0x7E0), func_001BFC90 (tu_001BF8E0, 0x3C4), func_0028A820 (tu_00289F90, 0x140) -
+  **6 functions, 0x1E04 bytes**. `mwcc_try.py src/<Unit>.c --data` on each of the six units:
+  every function MATCH, data / layout OK, exit 0 (the one compiler warning in tu_00151020.c,
+  `r` not initialised at line 1534, is func_00156190's and was there before). The six parked
+  files and the six fix files are deleted. No `config/units.csv` change.
+- Study 288 Part C's five fix files (func_00236C40, func_0024F6B0, func_0028A960,
+  func_003283A0, func_003372D0) were still uncommitted (untracked) when this part ran:
+  not applied - they wait for the next real-build item.
+- **Header lines**: batch 288 Part B's two lead lines pasted under the first line of
+  `nonmatching/tu_001A1EB0/func_001A3FA0.c` and `nonmatching/tu_001E2F60/func_001E3290.c`.
+  `tools/check_parked.sh` on them and on the remaining parked files of the six units: 16 OK,
+  scores unchanged (95.3 / 94.7%; tu_00289F90's func_0028A960 94.0%, tu_00332E20's func_003372D0
+  98.1%, ...), 0 BROKEN.
+- **func_002AF950** (0xA70, tu_002AF810): `tools/card.py` (no twin at 0.40; the light set-up
+  of tu_001E2F60's func_001E4920 is the closest relative), one template, 8 runs: 75.7% ->
+  **81.1% parked** (82.1% with func_002AF8E0 / func_002AF920 static), three runs without a gain
+  at the end (6, 7, the pragma sweep). `nonmatching/tu_002AF810/func_002AF950.c` (variants file
+  against the unit, `tools/check_parked.sh`: OK 81.1%); the unit keeps its `INCLUDE_ASM` line
+  with a NON-MATCHING comment. func_002AF8E0 / func_002AF920 stay **global** (an asm function
+  calls them).
+
+### Per-function table
+
+| function | unit | size | runs | result |
+| --- | --- | ---: | ---: | --- |
+| func_00351000 | tu_0034D1E0 | 0xC30 | - | fix file (study 288 Part B) |
+| func_003355B0 | tu_00332E20 | 0x280 | - | fix file |
+| func_00152B30 | tu_00151020 | 0x270 | - | fix file (pragma push / pop in the unit) |
+| func_00205150 | tu_00204B00 | 0x7E0 | - | fix file |
+| func_001BFC90 | tu_001BF8E0 | 0x3C4 | - | fix file |
+| func_0028A820 | tu_00289F90 | 0x140 | - | fix file |
+| func_002AF950 | tu_002AF810 | 0xA70 | 8 | PARKED 81.1% (registers) |
+
+### Parked: func_002AF950 - best 81.1%, [order] / registers only
+
+The parked file's header has the whole story; in short:
+
+- With **func_002AF8E0 / func_002AF920 static** the score is 82.1%: the original keeps
+  `s = o + 0xD0` in t2 and the flag `lit` in t3 across both calls (the "static callee keeps
+  registers" idiom). They must become static together with this function's match.
+- Found on the way: the original's bits are **b19C_7** (bit 7) and **b19C_1** (bit 1) of
+  Chara + 0x19C and bits 0 / 2 of the linked-model byte (MWCC numbers bitfields from bit 0); the
+  bit 7 value goes through an `s8` local (the re-narrowing `dsll32 24; dsra32 24`); `f15A == 0 ||
+  f15A == 1` must be `(k = o->f15A) == 0 || k == 1` (new idiom below); the bit 1 test must be a
+  materialised `on = c != 0` (the `sltu`); the pl index an if / else (a ternary adds `andi`);
+  descending declaration order gives the original's frame.
+- Residual (`tools/regwhatif.py`: "no renumbering: the interference graph differs"): (1)
+  `&D_00369B80` / `&a1` swapped in v0 / v1 in the vu0ScaleVector / vu0CopyVector of a1; (2) the
+  bit 7 local c and the `e->fBC` value swapped (v1 / v0), which moves the four buff flags and the
+  blend index one register; (3) FPR: the loop's step and x swapped (f4 / f3).
+- Leads: c as a block-local of the else block, or the buff part as a static inline with its
+  own locals (residual 2, about 60 of the 153 bad rows); a pointer local or a source-first
+  inline / macro for `D_00369B80` (residual 1).
+
+### Idioms
+
+- New (appended to `docs/guide/idioms.md`, line in `docs/guide/index.md`, `guide_index.py
+  --check` OK): *`x == 0 || x == 1` on a u8 field kept as two branches* (`beqz; li 1; bne`) - the
+  plain spelling becomes `sltiu 2`, `!x || x == 1` adds `andi 0xFF`, `(k = o->f15A) == 0 || k ==
+  1` with an `int k` keeps both compares.
+
+### Timing
+
+| step | what | time |
+| --- | --- | --- |
+| fix files | six `apply_variant.py`, six `--data`, deletes, two header lines, `check_parked.sh` (16 files) | 22:50 -> 22:53 UTC (~3 min) |
+| func_002AF950 | card, template, 8 runs, regwhatif, park | 22:53 -> 23:04 UTC (~11 min) |
+| commit | one `tools/commit_batch.sh build` for everything | this commit's time in `git log` is the end; its `timing:` line is in the final report |
+
+### What remains / for the next review
+
+- Study 288 Part C's five fix files (untracked now) go into the next real-build item once
+  committed; func_0028A960 and func_003372D0's fix files were written against tu_00289F90 /
+  tu_00332E20 while this part's Part B fixes were in the working tree (tu_00332E20 now has the
+  `t33_w` / `T33_FABS` helpers at file scope - a fix file that defines them again will clash;
+  check with `mwcc_try.py --variants` before applying).
+- func_002AF950: no more runs unless a study takes lead (2); the item's "what item 261 step 3
+  left" - item 261 Part C left nothing.

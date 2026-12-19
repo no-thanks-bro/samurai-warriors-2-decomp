@@ -1,4 +1,10 @@
 /* func_001E3290 (0x1E3290, 0x2F0, VU0) -- PARKED, batch 141: best 94.7% (10 bad, comp 188 vs orig 188).
+   Batch 288 (tools/regwhatif.py: renumber - &t (hoisted la, r126) after &a r113 and before the
+   loop body's i*16 temp r123; 3 forms, 17 versions, none better): codegen emits v's sll before
+   the call's &t (the complex argument first); tried &t through a pointer at the body top (no
+   change), in the for-init or before the loop (87%: the la before the guard), the first
+   vu0SubVector as an asm macro with the operands in order, &o->f10[i] passed directly with v
+   assigned after it or not at all (no change).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001E2F60.c --variants nonmatching/tu_001E2F60/func_001E3290.c --short
    Called by func_001E3580 (parked) with its link l and object o: the segment from model
    l->f8's bone 0x11 to bone 0x10 (both points (0,0,0,1) through the bone matrices), d = twice

@@ -87,4 +87,6 @@ void func_002AF920(QVec *a, int k)
     vu0CopyVector(a, D_0058E150[k]);
 }
 
+/* func_002AF950: NON-MATCHING (batch 263 (81.1%, registers; 82.1% with func_002AF8E0 /
+   func_002AF920 static)), best attempt in nonmatching/tu_002AF810/func_002AF950.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002AF810", func_002AF950);
