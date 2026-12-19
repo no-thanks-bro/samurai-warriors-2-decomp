@@ -152,3 +152,12 @@ Work in progress - the totals follow at the end.
 - configure + `tools/promote.py tu_001C5DE0`: 9 / 9, `--data` clean. All global
   (`tools/static_scan.py`: no candidate - MotionManager, StateBattle and five more units call
   them); the callers' prototypes agree (batch 268's list).
+
+## Promotion 11: tu_001DD9B0 (save / load / clear of the group pool, 4 / 4)
+
+- `config/units.csv`: `tu_001DD9B0,c,0x1DD9B0-0x1DDC50,,,` between tu_001DB650 and tu_001DDC50 (its
+  own row, not tu_001DB650.c's tail now). File-map row and tu_names were already
+  `tu_001DD9B0`. No data.
+- configure + `tools/promote.py tu_001DD9B0`: 4 / 4, `--data` clean. All global (tu_001BF8E0
+  calls all four; `tools/static_scan.py`: no candidate); tu_001BF8E0.c's four declarations
+  agree.
