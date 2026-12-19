@@ -87,3 +87,12 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   `ninja` sha1 OK at the first build. Linkage: func_00339C10 static (was already); func_00339CF0
   global (tu_0020A1F0.c's `void func_00339CF0(T20AE *e)` - its own view of the entry, stays
   local); `tools/static_scan.py`: no candidate.
+
+## Promotion 4: tu_0033A180 (event mode 3: hunt the nearest record 0x1FA entry, 4 / 4)
+
+- `config/units.csv`: `tu_0033A180,c,0x33A180-0x33A640,,,` after tu_00339C10, no data. File-map
+  row and tu_names were already `tu_0033A180`.
+- configure + `tools/promote.py tu_0033A180`: 4 / 4, `--data` clean, no `LABELS:`.
+  `ninja` sha1 OK at the first build. Linkage: func_0033A180 / 1E0 / 370 static (were already);
+  func_0033A5E0 global (tu_0020A1F0.c `(T20AE *, int)`, tu_002413E0.c `(T241E *, int)` - two
+  views of one entry, both stay local); `tools/static_scan.py`: no candidate.
