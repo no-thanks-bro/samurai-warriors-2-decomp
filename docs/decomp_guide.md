@@ -7137,6 +7137,12 @@ docs/notes/batch255.md)**
   its own `return` keeps the last store out of the jump's delay slot (func_0033B190).
 - *A title-screen update from 92.9% to MATCH by template* (func_00160800, 0x8E0): `u32 rep =
   pad_rep()` / `trig` as locals, the clamp `x > 1 ? 1 : x`, `tt_pad_btn() != 0` over `pad_ok()`.
+- *An `andi rX, s0, 0xFF` before storing a u8 local that is already a u8*
+  (func_002DCC40, tu_002DC670, 99.1% to MATCH in batch 255): pass the store through an
+  inline that takes an int and returns the u8 - `static inline u8 t2de_u8(int v) { return v; }`,
+  `c->f17E = t2de_u8(def);` - at **every** store of that branch (only one of the two: still
+  99.1%). A plain `def`, `(u8)(def & 0xFF)`, `(int)def`, an int copy and `(int)def & 0xFF` all
+  drop the `andi`; the same wrapper did not help a register-allocation diff (func_002DD150).
 
 ## 7. VU0 functions: `include/vu0.h`
 

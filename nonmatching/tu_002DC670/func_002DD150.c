@@ -8,9 +8,13 @@
  * Tried (6 runs + the full pragma sweep): x as an assignment in the test, x--, x
  * declared in the block, the clamp as nested inlines (t2de_clamp(h[0], x),
  * t2de_max16(e->f82 - 1, 1): 92.4%), the T2DE_MIN macro.
- * Untried: x as an int with an s16 cast at the call, the h[1] store through a second
- * pointer.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_002DC670/func_002DD150.c --diff
+ * Tried in batch 255 (1 run, none better): x as an int with an s16 cast at the calls
+ * (88.3%), x as an int (88.3%), the h[1] store through a second pointer (79.7%), the
+ * `s16 inline(int)` wrapper that matched func_002DCC40 around x at the calls (91.5%) or
+ * around e->f82 - 1 (94.5%), the min inline with int parameters (93.0%).
+ * Untried: x kept as e->f82 itself (decrement in place), the two MIN calls through a
+ * local of the first.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_002DC670/func_002DD150.c --diff
  */
 #include "common.h"
 #include "types.h"          /* Chara, Act, QVec, D_004E5BE0, D_004E2F70, D_0039C4A8, D_0039C4F0 */

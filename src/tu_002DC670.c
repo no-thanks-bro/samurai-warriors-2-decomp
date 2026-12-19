@@ -243,8 +243,93 @@ void func_002DCC20(T2DERec *r, int a) {
     func_0017A840(&r->shake, a);
 }
 
-/* func_002DCC40: NON-MATCHING (99.1%), best attempt in nonmatching/tu_002DC670/func_002DCC40.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002DC670", func_002DCC40);
+/* a level of at least 1 */
+static inline s16 t2de_lv1(u8 v) {
+    return (v > 1) ? v : 1;
+}
+
+/* the default kind as a u8 through an int (batch 255: gives the original's `andi 0xFF` before the
+   two stores of the case "k && func_00277F50(c)"; a plain `def` / cast / `& 0xFF` does not) */
+static inline u8 t2de_u8(int v) {
+    return v;
+}
+
+/* the reaction kind (0x17E) and level (0x17F) of c's current action */
+//@ func_002DCC40 0x2DCC40
+void func_002DCC40(Chara *c) {
+    T2DEAtk *k = (T2DEAtk *)c->m.f30->f14;
+    T2DEEnt *e;
+    T2DELv *l;
+    u8 def;
+
+    if (c->b19C_7) {
+        c->f17E = 0;
+        c->f17F = 0;
+        return;
+    }
+    e = (T2DEEnt *)&D_004E5BE0.e[c->f178];
+    l = &e->f98;
+    def = e->fB4;
+    if (c->b19E_1 && func_00277F50(c)) {
+        if (T2DE_1BF(c) != 0 && T2DE_1BF(c) < 6) {
+            c->f17E = T2DE_1BF(c);
+        } else {
+            c->f17E = (def != 0) ? def : 4;
+        }
+        c->f17F = 2;
+    } else if (c->b19D_5 && c->b19C_1) {
+        c->f17E = 3;
+        if (c->f14E < 2) {
+            c->f17F = l->f16 + 1;
+        } else {
+            c->f17F = 1;
+        }
+    } else if (c->f14E < 2 && c->b19F_1 && c->b19C_1) {
+        if (l->f18 >= 3) {
+            c->f17E = 5;
+        } else {
+            c->f17E = 1;
+        }
+        c->f17F = l->f16 + 1;
+    } else if (k != NULL && k->f19 != 0 && k->f19 < 6) {
+        c->f17E = k->f19;
+        if (k->f28 & 0x4000) {
+            c->f17F = t2de_lv1(l->f14);
+        } else if (k->f28 & 0x8000) {
+            c->f17F = t2de_lv1(l->f15);
+        } else {
+            c->f17F = 1;
+        }
+    } else if (k != NULL && func_00277F50(c)) {
+        c->f17E = t2de_u8(def);
+        if (c->f14E < 2) {
+            if (k->f28 & 0x4000) {
+                c->f17F = l->f14;
+            } else if (k->f28 & 0x8000) {
+                c->f17F = l->f15;
+            } else {
+                c->f17F = 0;
+            }
+        } else {
+            c->f17E = t2de_u8(def);
+            if (e->f7B < 11) {
+                c->f17F = 0;
+            } else if (e->f7B < 14) {
+                c->f17F = 1;
+            } else if (e->f7B < 17) {
+                c->f17F = 2;
+            } else {
+                c->f17F = 3;
+            }
+        }
+    } else if (k != NULL || (c->m.f30->f18 & 0x8000000)) {
+        c->f17E = def;
+        c->f17F = 0;
+    }
+    if ((c->m.f30->f18 & 0x8000000) && c->f17E != 1) {
+        c->f17E = 0;
+    }
+}
 
 /* c is hit by o with the attack k: the reaction of o's kind / level (or the attacker's own,
    k->f1C & 0x200) */
