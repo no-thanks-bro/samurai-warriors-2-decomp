@@ -73,7 +73,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 261 | real build | promote the other six files of batch 268
+### [x] 261 | real build | promote the other six files of batch 268
 
 Needs: 259 ticked (one real-build agent at a time).
 
@@ -83,7 +83,7 @@ Needs: 259 ticked (one real-build agent at a time).
   in func_002C04C0's parked file (batch 277: a MATCH with `#pragma
   opt_optimizecontrolflow off` around the function; `tools/apply_variant.py`).
 - [x] Part B: step 3 (a), the prototype sweep.
-- [ ] Part C: step 3 (b), the three large functions (`tools/card.py` first; a miss that
+- [x] Part C: step 3 (b), the three large functions (`tools/card.py` first; a miss that
   `tools/wall.py` calls `[regs]` goes to `tools/regwhatif.py` before any sweep; at most
   three runs each without improvement, then park).
 

@@ -6906,3 +6906,17 @@ docs/notes/batch259.md)**
   func_001F9030, func_00208310, func_00208340, func_002105B0, func_002BA640, func_00309B10 fell to
   88-99% - they use v0 without an `andi` or mask it themselves): a caller's prototype of a function
   that returns `u8` says `int`. No parked score moved with any of the 25 callees.
+- *A constant added to a reused sum is folded into it* (the original `addiu t, a0, 2` on the
+  kept `l + (y + 0x12)`, ours `addiu t0, s3, 0x14; addu`, one instruction more): a named local
+  for the sum, assigned **right before the store that first uses it** (`b = l + (y + 0x12);
+  p[38] = ...(b)...; ... b + 2`) - assigned one statement block earlier it is computed early
+  ([order], 94.8%); the sum written out three times, `2 + (...)` or `(...) + 2` all fold
+  (batch 261, func_001A7EA0 0x1A7EA0, the sprite macro unrolled for that one sprite).
+- *A byte field kept in an s-register and passed with `andi aN, sX, 0xFF` to a `u8` parameter*:
+  the local is an `int` (`int n = u->f74;`); a `u8` local passes it without the mask and also
+  takes another s-register (batch 261, func_001D5310 0x1D5310: with `int n` the e / n
+  registers came right as well).
+- *Two loops of one function reuse the counters; only one loop's pair is swapped* (s1 / s2): the
+  counters are copied locals (call arguments), so swap their **declarations** (`int x; int z;`)
+  - each loop's pair is its own web, the declaration order numbers them all (batch 261,
+  func_00196450 0x196450, 97.5% -> MATCH; `tools/regwhatif.py` named the two webs).

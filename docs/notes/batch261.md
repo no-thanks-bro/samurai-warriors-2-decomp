@@ -144,3 +144,66 @@ corrected by hand to "returns u8"; the tool now writes "returns u8" itself and t
 ### What remains
 
 - Part C: step 3 (b), the three large functions (unchanged from Part A's list).
+
+## Part C
+
+### Summary
+
+- **The three large functions batch 268 did not reach (step 3 (b)) all match**, each as a
+  `tools/gen_variants.py` template from the first draft: func_001D5310 (0x430, tu_001D5280),
+  func_00196450 (0x640, tu_001961E0), func_001A7EA0 (0x9C0, tu_001A7EA0). **3 functions, 0x1430
+  = 5168 bytes**; nothing parked. Every unit of the three is now fully C.
+- `card.py` found no twin for 0x1D5310 / 0x196450 (best 0.32 / 0.28); 0x1A7EA0's twins
+  (0.47, func_001A8A00 / func_001A9210's sprite macro) gave its form: tu_001A8A00.c's
+  `T1A8_SPR` with the screen scaling applied to each y on its own.
+- Linkage: func_001D5280, func_00196390 and func_001A7EA0 have only C callers of their own unit
+  now and became `static` (`tools/make_static.py`; each unit still all MATCH with `--data`).
+- Step 2 for the new definitions: the callers already had the definitions' types
+  (`void func_001D5310(Chara *)` in tu_001652F0.c / tu_001D5740.c - tu_001652F0.c's comment
+  "(asm)" dropped; `void func_00196450(void)` in Stage.c; func_001A7EA0 has no other caller).
+
+### Per-function table
+
+| function | size | runs | what made it match |
+| --- | --- | --- | --- |
+| func_001D5310 (tu_001D5280) | 0x430 | 7 + 1 regwhatif | the battle entry as a local `T1D5E` (tu_002F75C0.c's T2F7E view of `D_004E5BE0.e[]`); the slot index `D_004FC4E0[...] = 0x184` as an enum local set in if / else (an int ternary gave `xor; sltu`); the loop over the entries' `f08` as `p = next; if (p != NULL) do ... while` (`beqz s4; daddu a1, s4` - a plain `if (next)` left a nop); **`int n = u->f74`** (a `u8` n lost the `andi a2, s1, 0xFF` and swapped s1 / s2); the clamp `u8 t = n + v->f74; v->f74 = t > 9 ? 9 : t;` (`slti at`; `if (t >= 10) t = 9` gave `slti v0` - regwhatif: "instruction selection") |
+| func_00196450 (tu_001961E0) | 0x640 | 4 + 1 regwhatif | first draft 91.2%: `QVec pos` declared before `Cell *q[4]` (frame: q at 0x60, pos at 0x70) -> 97.5%; then only the first loop's counters swapped (s1 / s2): `int x` declared before `int z` -> MATCH. Local `T196Cell` / `T196Blk` views of Stage.c's Cell / Blk with the 7-bit fields at 0x0C / 0x06 |
+| func_001A7EA0 (tu_001A7EA0) | 0x9C0 | 5 + 1 regwhatif | the twin's sprite macro, the y scaling per coordinate; prologue and spills matched at once (alpha spilled, t0 / t1 kept with `sq`); **sprite 4's `b + 2`**: written out, MWCC folds `l + (y + 0x12) + 2` to `l + (y + 0x14)` (one instruction more, 18.8%); a local `b` set before sprite 3 -> 94.8% [order]; `b` set right before sprite 3's second XYZ store (that sprite unrolled) -> MATCH |
+
+Also learned: batch 268's note "the 0x3F28 handle is fetched and not used" holds only for
+func_001A8860 - func_001A7EA0 fetches it too and uses it for the last three sprites (the thumb);
+the unit's header comment says so now.
+
+### New idioms
+
+Appended to `docs/guide/idioms.md` (one reference each in `docs/guide/index.md`;
+`tools/guide_index.py --check`: INDEX OK 368):
+
+- *A constant added to a reused sum is folded into it* (ours `l + (y + 0x14)`, the original
+  `CSE + 2`) -> a named local assigned right before the store that first uses it.
+- *A byte field kept in an s-register and passed with `andi aN, sX, 0xFF` to a `u8` parameter*
+  -> the local is an `int`.
+- *Two loops reuse the counters, only one loop's pair is swapped* -> swap the counters'
+  declarations (copied locals; each loop is its own web).
+
+### Timing
+
+Part C ran from about 22:15 UTC (first card) to 22:31 UTC (notes); the three functions took 16
+compile runs together (about 1-2 s each, variants files of 1-12 versions) and 3 regwhatif runs.
+The commit script's `timing:` line is in the final report.
+
+### For the next review
+
+- Large functions with no twin are not out of reach: both no-twin functions here matched in
+  4-7 runs from a careful first draft (types from the neighbours' views, then `--brief` class ->
+  idiom). `tools/regwhatif.py` decided each `[regs]` step in one run: "renumber ... swap r33 /
+  r34" (a declaration swap), "instruction selection" (a spelling, not an order), "split web"
+  (a value the original keeps apart - here the folded sum).
+- `--diff` output of a 600-instruction function is hard to align when the count differs by one;
+  a small opcode-only diff (difflib on the mnemonics) found the extra `addu` at once. Worth a
+  `--opdiff` option in `tools/mwcc_try.py` (not done here).
+
+### What remains
+
+- tu_001D5280, tu_001961E0, tu_001A7EA0: nothing (all functions C).
+- Item 261 is done with this part.

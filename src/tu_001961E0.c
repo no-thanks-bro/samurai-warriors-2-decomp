@@ -17,6 +17,7 @@
 #include "types.h"          /* D_004E2FA8, func_00118E30 */
 #include "linkdata.h"       /* func_00102D00 */
 #include "macros.h"         /* SPR */
+#include "Stage.h"          /* func_00193780 */
 
 /* ---- types ---- */
 
@@ -92,7 +93,7 @@ void func_00196250(void *p)
 /* the index of kind k (2..5): 5..8 when b is set, else 1..4; others 9 / 0. The cases in
    ascending order give the original's descending compare chain (5, 4, 3, 2) */
 //@ func_00196390 0x196390
-int func_00196390(int k, int b)
+static int func_00196390(int k, int b)
 {
     int r = 0;
 
@@ -115,7 +116,133 @@ int func_00196390(int k, int b)
     return r;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001961E0", func_00196450);
+/* Stage.c's grid vertex (SPR 0x7F0, (w + 1) x (h + 1), its Cell) and block record (SPR
+   0x7F4[i], its Blk) with the bit fields func_00196450 writes */
+typedef struct {
+    void *f00;          /* 0x00 */
+    u8 pad04[0xC - 0x4];
+    u8 b0C_0 : 7;       /* 0x0C the kind's index (func_00196390) */
+    u8 b0C_7 : 1;
+    u8 b0D_0 : 2;       /* 0x0D */
+    u8 b0D_2 : 3;       /*   kind */
+    u8 b0D_5 : 3;
+    u8 b0E_0 : 3;       /* 0x0E the edge's direction */
+    u8 b0E_3 : 2;
+    u8 b0E_5 : 1;       /*   an edge between two kinds */
+    u8 b0E_6 : 1;
+    u8 b0E_7 : 1;
+    u8 pad0F[0x14 - 0xF];
+} T196Cell; /* 0x14 */
+
+typedef struct {
+    void *f00;          /* 0x00 */
+    u8 pad04[2];
+    u8 b06_0 : 7;       /* 0x06 the kind's index (func_00196390) */
+    u8 b06_7 : 1;
+    u8 b07_0 : 2;       /* 0x07 bit 0: used */
+    u8 b07_2 : 3;       /*   kind */
+    u8 b07_5 : 3;
+    u8 pad08[4];
+} T196Blk; /* 0x0C */
+
+/* ---- other units ---- */
+
+T196Blk *func_00194830(int i, int x, int z);        /* Stage.c (its Blk) */
+void func_001947A0(T196Cell **out, int x, int z);   /* Stage.c (its Cell) */
+int func_00193770(void);                            /* Stage.c */
+int func_00190890(u8 *c, int k);                    /* tu_00190780 */
+int func_00190910(QVec *pos, int k);                /* tu_00190780 */
+
+/* Sets every block's and grid vertex's kind index (func_00196390; flag 1 where
+ * func_00190910 / func_00190890 hold at its centre / its cell of 10) and marks each grid
+ * square whose four corners differ in kind with an edge flag and a direction. Game mode 2
+ * only does the blocks of map 0. Batch 261 (4 runs: x declared before z, which numbers the
+ * first loop's counters as the original; pos declared before q for the frame). */
+//@ func_00196450 0x196450
+void func_00196450(void)
+{
+    int i;
+    int x;
+    int z;
+    T196Blk *b;
+    T196Cell *c;
+    QVec pos;
+    T196Cell *q[4];
+    u8 m[2];
+
+    if (D_004E2DC0[0] == 2) {
+        for (z = 0; z < SPR(u8, 0x841); z++) {
+            for (x = 0; x < SPR(u8, 0x840); x++) {
+                b = func_00194830(0, x, z);
+                if (b != NULL) {
+                    pos.x = 500.0f * (0.5f + x);
+                    pos.y = func_00193780(0);
+                    pos.z = 500.0f * (0.5f + z);
+                    pos.w = 1.0f;
+                    b->b06_0 = func_00196390(b->b07_2, 0);
+                }
+            }
+        }
+        return;
+    }
+    if (func_00193770()) {
+        for (i = 0; i <= SPR(int, 0x84C); i++) {
+            for (z = 0; z < SPR(u8, 0x841); z++) {
+                for (x = 0; x < SPR(u8, 0x840); x++) {
+                    b = func_00194830(i, x, z);
+                    if (b != NULL) {
+                        pos.x = 500.0f * (0.5f + x);
+                        pos.y = func_00193780(i);
+                        pos.z = 500.0f * (0.5f + z);
+                        pos.w = 1.0f;
+                        if (func_00190910(&pos, 0x80)) {
+                            b->b06_0 = func_00196390(b->b07_2, 1);
+                        } else {
+                            b->b06_0 = func_00196390(b->b07_2, 0);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (z = 0; z < SPR(u8, 0x841) + 1; z++) {
+        c = &SPR(T196Cell *, 0x7F0)[(SPR(u8, 0x840) + 1) * z];
+        for (x = 0; x < SPR(u8, 0x840) + 1; x++, c++) {
+            m[0] = x / 10;
+            m[1] = z / 10;
+            if (func_00190890(m, 0x80)) {
+                c->b0C_0 = func_00196390(c->b0D_2, 1);
+            } else {
+                c->b0C_0 = func_00196390(c->b0D_2, 0);
+            }
+        }
+    }
+    for (z = 0; z < SPR(u8, 0x841); z++) {
+        for (x = 0; x < SPR(u8, 0x840); x++) {
+            func_001947A0(q, x, z);
+            if (q[0]->b0D_2 != q[1]->b0D_2) {
+                q[0]->b0E_5 = 1;
+                if (q[1]->b0D_2 == q[2]->b0D_2) {
+                    q[0]->b0E_0 = 1;
+                } else if (q[1]->b0D_2 == q[3]->b0D_2) {
+                    q[0]->b0E_0 = 0;
+                } else {
+                    q[0]->b0E_0 = 7;
+                }
+            } else if (q[0]->b0D_2 != q[2]->b0D_2) {
+                q[0]->b0E_5 = 1;
+                if (q[2]->b0D_2 == q[3]->b0D_2) {
+                    q[0]->b0E_0 = 2;
+                } else {
+                    q[0]->b0E_0 = 3;
+                }
+            } else if (q[0]->b0D_2 != q[3]->b0D_2) {
+                q[0]->b0E_5 = 1;
+                q[0]->b0E_0 = 1;
+            }
+        }
+    }
+}
 
 //@ func_00196A90 0x196A90
 void func_00196A90(void)
