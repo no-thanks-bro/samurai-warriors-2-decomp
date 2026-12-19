@@ -215,7 +215,7 @@ static inline f32 t167_fabs(f32 x) {
 
 /* ---- functions of other units ---- */
 
-void func_0016E910(T167Rec *r, int side);       /* tu_0016E910 (asm): side = Chara.f14E, for func_00211110 */
+int func_0016E910(T167Rec *r, int side, f32 f);  /* tu_0016E910 (its T16ERec view; f widens the trail): side = Chara.f14E, for func_00211110 */
 void func_002111B0(T167Trail *t);               /* tu_00210B60 */
 void func_00211A80(QVec *a, QVec *b, u8 k, int n);  /* tu_00211A80 */
 T167Trail *func_00211090(void);
@@ -277,7 +277,7 @@ static void func_00167600(int side, T167Rec *r, int on, f32 f)
     u8 live;    /* a u8 flag: the compare as a value (slt), not a branch (blez) */
 
     if (on && t == NULL) {
-        func_0016E910(r, side);
+        func_0016E910(r, side, f);
         r->b60_2 = 0;
     } else if (!on) {
         if (t != NULL) {

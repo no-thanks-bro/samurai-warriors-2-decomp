@@ -70,3 +70,17 @@ Work in progress - the totals follow at the end.
 - Linkage: all global (`tools/static_scan.py`: no candidate - SeManager, StateBattle, tu_001D34B0,
   tu_0020A1F0, tu_00151020, tu_00167600, tu_001D5740 call them). The callers' prototypes agree
   with the definitions (batch 266's list): nothing to change.
+
+## Promotion 5: tu_0016E910 (start a blade trail, 1 / 1)
+
+- `config/units.csv`: `tu_0016E910,c,0x16E910-0x16E9E0,,,` between Weapon and tu_0016E9E0 (not
+  tu_0016E9E0.c's head now, as decided). File-map row and tu_name were already `tu_0016E910`.
+  No data.
+- configure + `tools/promote.py tu_0016E910`: 1 / 1, `--data` clean. Global (tu_00167600 calls
+  it; `tools/static_scan.py`: no candidate).
+- Prototype (step 2, the test held): **tu_00167600.c's view takes the float now** -
+  `int func_0016E910(T167Rec *r, int side, f32 f)` and its one call `func_0016E910(r, side, f)`
+  passes func_00167600's own `f` (the same $f12 the old two-argument call left there): MATCH,
+  the unit 28 / 28, its two parked files unchanged (71.3% / 84.8%). The definition's `u8 side`
+  does not carry over: with `u8 side` at the caller func_00167600 falls to 73.9% (an `andi` for
+  the int it passes), so the caller keeps `int side` (and its T167Rec view).
