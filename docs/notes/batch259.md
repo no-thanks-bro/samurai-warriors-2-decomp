@@ -125,3 +125,10 @@ Work in progress - the totals follow at the end.
   static** (only func_00196AA0 calls it; still 5 / 5). **func_00196390 stays global**: the asm
   func_00196450 of this unit calls it three times (`jal func_00196390`) - an asm caller needs the
   global name (the rule item 269 states for tu_0034B300). Stage.c's prototypes agree.
+
+## Promotion 8: tu_00196C20 (the stage's three scratchpad words, 1 / 1)
+
+- `config/units.csv`: `tu_00196C20,c,0x196C20-0x196D40,,,` after tu_001961E0 (its own row, as
+  decided). File-map row and tu_name were already `tu_00196C20`. No data.
+- configure + `tools/promote.py tu_00196C20`: 1 / 1, `--data` clean. Global (Stage.c calls it;
+  its `void func_00196C20(u32 a, u32 b, u32 c)` is the definition's type).
