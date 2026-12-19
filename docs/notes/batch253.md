@@ -132,3 +132,74 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
   (D_0039C4E8, the stage header pointer Field.c reads and writes). Both still extern; configure
   reads only the `.text` rows of the file map, so the build is unchanged (the commit's verify
   re-ran configure and ninja with it: sha1 OK).
+
+## Promotion 8: tu_00181970 (the battle entries: alloc, free, load, save, end, start, 6 / 6)
+
+- `config/units.csv`: `tu_00181970,c,0x181970-0x181EC0,,,` after tu_00181470, right before sc_ctrl,
+  no data, all six global (tu_001BF8E0.c declares all of them; func_00181A00 also sc_ctrl.c and
+  tu_0020A1F0.c). configure + `tools/promote.py tu_00181970`: 6 / 6, `--data` clean, no `LABELS:`;
+  `ninja` sha1 OK at the first build; `tools/static_scan.py`: no candidate.
+- As decided: func_00181A00's four parameter type names (T1BFE / ScBe / T20AE / T181E - the same
+  0xC0 battle entry, types.h's Obj4F5940) stay local views; no header.
+
+## Step 3 (as budget allows): func_002DCC40, two runs, still 99.1%
+
+The main session asked for a stop during this batch ("finish the round, start nothing new"),
+so step 3 got only one function of what item 251 left: func_002DCC40 (tu_002DC670, 99.1%), on a
+scratch copy of its standalone parked file while the part 8 commit ran. The miss: the original
+stores the default kind in the branch f14E >= 2 as `andi a0, s0, 0xFF` (moved into the delay
+slot of the f14E test - it is the first instruction of that block) + `sb a0, 0x17E`; ours `sb
+s0`. Run 1 (6 versions): `int def` (86.5%: changes the rest), `int` + `(u8)def` / a u8 block
+copy / `& 0xFF`, `u32 def` + cast (all 86.5%), a u8 block copy with `u8 def` (99.1%). Run 2 (6
+versions): an inline returning u8 / int of a u8 parameter, `(u8)(int)def`, `(u8)(def + 0)`, a
+function-level `u8 kd` with two definitions (all 99.1%), the store from `e->fB4` again (92.8%:
+reloaded). No form makes MWCC copy the u8 value with an `andi`; the parked file is unchanged
+(its header lists the earlier tries; these are here). Total on this function: 7 runs + the
+pragma sweep.
+
+## Totals
+
+- **58 functions added (all by the eight promotions): tu_0023A040 28, tu_0023BAE0 9, tu_0017C2F0 1,
+  tu_0017CEA0 4, tu_0017D360 1, tu_00180FF0 4, tu_00181470 1, tu_00181970 6.** Eight new C units
+  (178 -> 186); progress 69.609% -> 70.1% (the part 8 commit line has the exact figure).
+- Parked, carried over, still `INCLUDE_ASM`: func_0023C070 (89.4%, three lead runs this batch),
+  func_0017CFA0 (66.7%), func_00181470 (89.6%). None new.
+- Three new headers: `include/tu_0023A040.h`, `include/tu_0023BAE0.h`, `include/tu_0017CEA0.h`
+  (guide §2 headers table); guide §6 has the idioms of batches 258 / 260 and the second `""`
+  spacing case.
+- `tools/mwcc_try.py`: the compile-check-only cache race is fixed (part 0).
+
+## What remains
+
+- func_0023C070 (89.4%): the lead "make MWCC hoist &D_004C90A0" is spent (the global itself is
+  not hoisted at all: every access gets its own `%lo`); open. The register rotation (m s3, play
+  s2, id / u s4 in the original) has no known form.
+- func_0017CFA0 (66.7%): its parameters are (.., f32 s, int big) now; the lead in its header
+  (p / item as later webs) is untried.
+- func_00181470 (89.6%): the 1.1666666f / 0xFFFB marker pattern is also in sc_ctrl.c's
+  func_0018B1B0 and tu_0017DAE0 0x17DF80 (asm) - match it once in the largest of them first.
+- func_002DCC40 (99.1%): see step 3; the last untried idea is the whole k-branch as an inline
+  returning the kind.
+- Item 251's other leftovers (func_00211A80 84.4%, func_002DD150 94.5%, func_00150080 91.5%) and
+  the untried functions past item 257's list (`tools/untried.py --list --max 0x700`: PartsSugo6
+  0x299650, tu_0027C110 0x287030, cmnparts 0x1B04F0, SceneTitle 0x29E680 / 0x29F470 - the last two
+  look like func_0029DE40's relatives) were not reached (stop).
+
+## For the next review
+
+- **A promotion's staging `--data` OK does not prove the spacing of a short literal**: tu_0023A040's
+  `""` after a jump table came out 4 bytes early in the build (promotion 1; fixed with batch 164's
+  `static const char s[8] = "";`). A harness agent could catch it by checking that the address
+  of the item after a jump table equals the original's - a `tools/mwcc_try.py --data` check of
+  the layout (each C item's offset from the unit's first `.rodata` item against the original's)
+  would make this visible before the promotion. Worth a small tool change.
+- `config/functions.csv` tu_names must equal the unit name for `tools/static_scan.py` (it finds a
+  unit's functions by them): the suffixed file-map names `tu_0023A040_memcard` /
+  `tu_0023BAE0_gs` were renamed in the file map and functions.csv at the promotion. Older units
+  promoted without the rename (e.g. tu_00103060 = `tu_00103060_pad_multitap` in functions.csv)
+  get no static candidates from the scan.
+- func_0023BC70 is the one function of tu_0023BAE0 not in its header: one shared type for the
+  message block D_004C90A0 (sc_ctrl.c Sc4C90A0 / ScMsgW, tu_00343F40.c T343Msg, tu_00245B90.c
+  T245Msg, tu_0023BAE0.c T23BMsg) would let it in - a header step for a later item.
+- A static C function whose only caller is still `INCLUDE_ASM` in the same unit links fine
+  (func_0017CF00, promotion 4): the asm's `jal` resolves to the local symbol in the same object.
