@@ -132,3 +132,14 @@ Work in progress - the totals follow at the end.
   decided). File-map row and tu_name were already `tu_00196C20`. No data.
 - configure + `tools/promote.py tu_00196C20`: 1 / 1, `--data` clean. Global (Stage.c calls it;
   its `void func_00196C20(u32 a, u32 b, u32 c)` is the definition's type).
+
+## Promotion 9: tu_00196D40 (a box's corners through VU0, 2 / 2)
+
+- `config/units.csv`: `tu_00196D40,c,0x196D40-0x196E60,,,` after tu_00196C20 (its own row, not
+  tu_00196E60.c's head now). File-map row and tu_names were already `tu_00196D40`. No data.
+- configure + `tools/promote.py tu_00196D40`: 2 / 2, `--data` clean.
+- Linkage: `tools/static_scan.py` listed func_00196D40 (only func_00196DB0 calls it), but
+  **static, func_00196DB0 falls to 57.1%** (20 bad, 37 instructions for 42 - MWCC inlines it):
+  global, said in its comment. func_00196DB0 global (StgTexture.c). StgTexture.c's view
+  `void func_00196DB0(StBox *d, Obj70 *o, void *s)` stays local (the definition has `void *`
+  for all three: a differing struct view stays local).

@@ -14,7 +14,8 @@
 
 /* ---- this unit ---- */
 
-/* the eight corners of the box b (vf3 = min, vf10 = max) */
+/* the eight corners of the box b (vf3 = min, vf10 = max); global: static, func_00196DB0 falls
+   to 57.1% (batch 259) */
 //@ func_00196D40 0x196D40
 void func_00196D40(void *d, void *b)
 {
