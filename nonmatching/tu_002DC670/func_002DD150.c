@@ -12,8 +12,11 @@
  * (88.3%), x as an int (88.3%), the h[1] store through a second pointer (79.7%), the
  * `s16 inline(int)` wrapper that matched func_002DCC40 around x at the calls (91.5%) or
  * around e->f82 - 1 (94.5%), the min inline with int parameters (93.0%).
- * Untried: x kept as e->f82 itself (decrement in place), the two MIN calls through a
- * local of the first.
+ * Tried in batch 259 (1 run against src/tu_002DC670.c, the base form scores 94.5% there too):
+ * the decrement in place - h[1]-- (86.2%) or e->f82 = e->f82 - 1 (86.8%) - and the first
+ * MIN through a local, s16 / int / two definitions (78.9%: the second MIN folds away); x
+ * with two definitions (x = e->f82; x = x - 1;) stays 94.5%. Both ideas of batch 255 are
+ * closed; no lead left.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/tu_002DC670/func_002DD150.c --diff
  */
 #include "common.h"

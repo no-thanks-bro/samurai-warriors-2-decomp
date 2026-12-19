@@ -980,4 +980,28 @@ void func_00221860(int c, int sel) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_00221AA0);
+/* the packet's word groups (tu_00221B50.c's t221_w4 / t221_w2 form) */
+static inline u32 *sa_w4(u32 *p, u32 a, u32 b, u32 c, u32 d) {
+    p[0] = a;
+    p[1] = b;
+    p[2] = c;
+    p[3] = d;
+    return p + 4;
+}
+static inline u32 *sa_d2(u32 *p, u64 a, u64 b) {
+    ((u64 *)p)[0] = a;
+    ((u64 *)p)[1] = b;
+    return p + 4;
+}
+/* the fog colour packet of slot 7 (func_002211D0(7, 0)) at the scratchpad's packet pointer: the
+   word groups through inlines that return the advanced pointer keep the original's chain of
+   three `addiu 0x10` with the stores on the base (batch 259; written out, 81.0%) */
+//@ func_00221AA0 0x221aa0
+void func_00221AA0(void) {
+    u32 *p = SPR(u32 *, 0x158);
+    u8 *c = func_002211D0(7, 0);
+    p = sa_w4(p, 0x10000002, 0, 0x11000000, 0x50000002);
+    p = sa_d2(p, 0x8001 | ((u64)0x10000000 << 32), 0xE);
+    p = sa_d2(p, (u64)c[0] | ((u64)c[1] << 8) | ((u64)c[2] << 16), 0x3D);
+    SPR(u32 *, 0x158) = p;
+}

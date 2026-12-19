@@ -184,3 +184,20 @@ Work in progress - the totals follow at the end.
   `src/tu_0027B5C0.c` with `tools/apply_variant.py` (unchanged C, a short comment in place of
   the parked header); `nonmatching/tu_0027B5C0/func_0027BC30.c` removed; the unit is complete
   (21 / 21). The other twelve parked files of the four units: unchanged.
+
+## Part 13 (step 3, as budget allowed): func_00221AA0 matched, func_002DD150 closed
+
+- **func_00221AA0** (StgAmbient, the fog colour packet; parked by batch 255 at 81.0%):
+  **MATCH** in one variants run (5 forms) with the lead its header named - the word groups
+  through inlines that return the advanced pointer, tu_00221B50.c's t221_w4 / t221_w2 form:
+  `p = sa_w4(p, 0x10000002, 0, 0x11000000, 0x50000002); p = sa_d2(p, tag, 0xE); p = sa_d2(p,
+  col, 0x3D); SPR(u32 *, 0x158) = p;` (`sa_d2` stores a u64 pair and returns `p + 4`). Four of
+  the five forms match (u32 or u64 inline chain, a separate pointer, the colour in a local); the
+  three calls nested in one expression give 61.9%. The body and the two inlines went into
+  `src/StgAmbient.c` with `tools/apply_variant.py`; `nonmatching/StgAmbient/func_00221AA0.c`
+  removed; StgAmbient 21 / 21 with `layout .rodata OK 2 items`, its other two parked files
+  unchanged (99.6% / 96.2%). Idiom in guide section 6 (the batch 266 / 268 block).
+- **func_002DD150** (tu_002DC670, 94.5%): one run of the two ideas batch 255 left - the
+  decrement in place (`h[1]--` 86.2%, `e->f82 = e->f82 - 1` 86.8%) and the first MIN through a
+  local (s16 / int / two definitions: 78.9%, the second MIN folds away); x with two definitions
+  stays 94.5%. No lead left - written into its header.

@@ -367,6 +367,7 @@ Shared declarations go to `include/`:
 | `include/tu_0023A040.h` | (batch 253, new; tu_0023A040.c, saveload.c and tu_00106300.c include it; common.h only) the memory-card layer's 17 global functions with the definitions' types: `func_0023A040` / `func_0023A080(int port)`, `func_0023A6A0(int k)`, `int func_0023A6E0`, `char *func_0023A710(int i)`, `u32 func_0023A780`, `int func_0023A7B0` / `7E0` / `810` / `8A0`, `func_0023A890`, `func_0023A8B0(int cmd)`, `func_0023A8C0(void *buf, int size)`, `func_0023A900(int whence, int offset)`, `func_0023A940(int mode, u8 *name)`, `func_0023A990(u8 *name)`, `func_0023A9C0` (init). The ten command handlers and the two state steps are static (the handler table D_0037C4C0 is the unit's own `.rodata`). saveload.c dropped 16 copies, tu_00106300.c one. Every unit and parked score unchanged |
 | `include/tu_0023BAE0.h` | (batch 253, new; tu_0023BAE0.c, sc_ctrl.c, tu_00245B90.c and tu_00343F40.c include it; common.h only) the scenario message window: `func_0023BAE0(u8 *flags, int id, int mode)`, `func_0023BDB0` / `func_0023BE00(u8 *out, int k)`, `func_0023BE50`, `func_0023C070(int play)` (asm, parked), `func_0023C860` / `C890` / `C8A0(void)`, `func_0023C870(u8 *a, u8 *b)`. **func_0023BC70 is not in it**: it takes the message block D_004C90A0, which has no shared type yet (the unit's `T23BMsg *`, tu_00245B90.c's `T245Msg *` - each keeps its own prototype). sc_ctrl.c dropped eight copies, tu_00343F40.c two, tu_00245B90.c one. Every unit and parked score unchanged |
 | `include/tu_0017CEA0.h` | (batch 253, new; tu_0017CEA0.c and MotionManager.c include it, includes `types.h`) the characters' search grid: `T17Node` (0x30), `T17Grid` (0x1E30: the count, the root, 0xA0 nodes, eight big items), `T17List` (MotionManager.c's ChList with `void *e[160]`) and `func_0017CEA0(T17Grid *)`, **`int func_0017CFA0(T17Grid *g, QVec *p, void *item, f32 s, int big)`** (asm, parked: the float before the int - MotionManager.c's parked func_00177CB0 needs that order, the parked definition scores 66.7% either way), **`u32 func_0017D2C0(T17Grid *, T17List *, f32 *box)`** (MotionManager.c had `void` and `void *grid`). MotionManager.c dropped three copies and casts its grids (`extern u8 D_004C2120[]` / `D_004C02F0[]`) `(T17Grid *)` and its `ChList` `(T17List *)&l` at the calls, as do its two parked files - same code. func_0017CF00 / func_0017D0C0 are static (func_0017CF00's only caller, the asm func_0017CFA0, links to it in the same object). Every unit and parked score unchanged |
+| `include/tu_0015FB70.h` | (batch 259, new; tu_0015FB70.c, tu_00167600.c, tu_0024DFE0.c and tu_0031EF00.c include it) the character helpers with the definitions' types: **`func_0015FB70(Chara *o, u16 id)`** (the three callers had `int k`: every call passes a constant, same code; the parked nonmatching/tu_0024DFE0/func_0024E240.c dropped its `int` copy) and `func_0015FB90(Chara *o, Chara *p)`. Not in it: tu_001F2180.c keeps its `(T1F2Chr *c, int k)` view of func_0015FB70; func_0015FD30 / func_0015FD50 (MotionManager.c passes `void *` views of the motion set; its func_0015FD50 copy returns `int` now) |
 
 The rule: a declaration lives in the C file that uses it while only that file uses it
 (unit-private: `static` functions, the unit's own structs, externs only it needs). As soon
@@ -7143,6 +7144,62 @@ docs/notes/batch255.md)**
   `c->f17E = t2de_u8(def);` - at **every** store of that branch (only one of the two: still
   99.1%). A plain `def`, `(u8)(def & 0xFF)`, `(int)def`, an int copy and `(int)def & 0xFF` all
   drop the `andi`; the same wrapper did not help a register-allocation diff (func_002DD150).
+
+**Character helpers, a small state, the model set-up, sc_ctrl.c's unit groups, Stage.c's blocks,
+the motion accessors and the event script's argument readers, 0x15FB70-0x16E9E0 /
+0x18BC80-0x18C480 / 0x1961E0-0x196E60 / 0x1C5DE0 / 0x1DD9B0-0x1DEA00 (batches 266 / 268,
+staging; promoted in batch 259, docs/notes/batch266.md, docs/notes/batch268.md,
+docs/notes/batch259.md)**
+
+- *`<= 3u` against `< 4u`* (func_00164850): an unsigned compare with an immediate written `<= 3u`
+  gives `sltiu at` (a branch only), `< 4u` gives `sltiu v0`; signed the same: `id > 0x23E` gives
+  `slti at, 0x23F`, `id >= 0x23F` `slti v0` (func_0018BDA0, func_00164F30's `f138 > 5`).
+- *A pointer to a field pair defined before the test* (func_00164F30): `f32 *p = &q->f210; if
+  (q->f214 > 0.0f) { p[0] = 0; p[1] = 0; }` gives `addiu v0, v1, 0x210` and stores at 0 / 4;
+  defined inside the `if`, the offset folds into the stores.
+- *A global indexed directly beside a pointer to the same element* (func_00164F30): the tests
+  read `D_0051F8A0[kind].fE0.f8` (the folded label + index), `res = &D_0051F8A0[kind]` serves the
+  rest; one pointer for both loses the separate s0.
+- *u8 to float* (func_0018BC80): `(f32)` of a u8 converts through the unsigned path (`bltz`,
+  `srl / andi / or`, `add.s`); `(int)u->f40.x` gives one `cvt.s.w`.
+- *An empty if-arm that assigns the initial value again* (func_0018BDE0): `T *g = D_x; if (a <
+  0x1F) { g = D_x; } else if (a >= 0x1F && a < 0x3F) { g++; } else return;` keeps the original's
+  two evaluations of `a < 0x1F`.
+- *An array index added in its own local* (func_0018BDE0): `id = a + 0x168; m = D_00388EC0[id];`
+  keeps `addiu; sll; addu base`; written inline, MWCC folds 0x168 * 4 into the `%lo`.
+- *Two sweep pragmas that matched* (`tools/pragma_variants.py`, push / pop around the function):
+  `opt_dead_assignments off` (func_0016BBE0, a load order / register swap at the entry) and
+  `opt_propagation off` (func_0018C280, a constant address kept in s0 across a call instead of
+  rebuilt).
+- *A callee's narrow parameter types fix the caller's argument loads* (batch 268 /
+  batch 259): func_001DE990 matched only once func_001DE8F0 took `u8 a, u8 b` (53.3% with int,
+  whatever the caller looked like); in batch 259 the same `u8` in four callers' prototypes
+  matched the parked func_0027BC30 (tu_0027B5C0, 92.0% for one register: the record pointer in a3,
+  not a2) with no change of its own. **A parked caller whose only miss is the register of a value
+  around a call: check the callee's parameter widths in its prototype first** (the brief's
+  batch 65 / 87 rule, now with a parked match by it alone).
+- *`p++` as a call argument* puts the pointer increment into the `jal` delay slot
+  (func_001961E0: `func_00118E30(p++, ...)` with a 0x70-byte record type).
+- *`(int)i < 5` on a u32 i keeps a short loop rolled* where an int i unrolls it (func_00196250).
+- *VU0 inline asm: the operand list order is the register order* (func_00196DB0: `"r"(d),
+  "r"(m), "r"(c), "r"((u8 *)d + 0x10)`; 83.3% in the natural order).
+- *A twin with other constants* (func_001A8A00 = tu_001A9210.c's func_001A9210 with another
+  texture and UVs): look for a same-size function that calls the same helpers before drafting a
+  large GS-packet writer.
+- *Two stores of one expression* (func_001A7B50): write `PS_SY(h) + PS_SY(y)` out again at the
+  second store; a `sy` local swaps the `addu` operands.
+- *Linkage at the promotion* (batch 259): `tools/static_scan.py` lists a same-unit callee whose
+  only caller is C, but a callee MWCC inlines when it is static breaks its caller (func_00196D40:
+  func_00196DB0 57.1%; func_0018BDA0: func_0018BDE0 66.7%) - such callees stay global, with the
+  reason at their definition. A C function that an `INCLUDE_ASM` function of its own unit calls
+  (`jal` in the asm) stays global (func_00196390).
+- *A GS packet head as inlines that return the advanced pointer* (func_00221AA0, StgAmbient,
+  81.0% to MATCH in batch 259): `p = sa_w4(p, w0, w1, w2, w3); p = sa_d2(p, tag, 0xE); p =
+  sa_d2(p, col, 0x3D); SPR(u32 *, 0x158) = p;` with `static inline u32 *sa_w4(u32 *p, ...) {
+  p[0] = a; ... return p + 4; }` and a u64 pair `sa_d2` returning `p + 4` gives the original's
+  chain of three `addiu 0x10` with every store on the base; the words written out with one
+  pointer (u32 or u64) fold two steps into one `addiu 0x20` (tu_00221B50.c's t221_w4 / t221_w2
+  form; nesting the three calls in one expression: 61.9%).
 
 ## 7. VU0 functions: `include/vu0.h`
 
