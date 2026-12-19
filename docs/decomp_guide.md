@@ -86,6 +86,27 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    helpers that clash with what the moves put into headers. When a header gains a type or an
    inline, re-run the parked `nonmatching/` files of the units that include it: standalone ones
    with a local copy of the same name stop compiling (batch 60 fixed seven).
+   **Names (batch 255):** at every promotion make the unit's row name in `config/file_map.csv`
+   (every section's row of the unit) and the `tu_name` of its functions in
+   `config/functions.csv` equal to the unit's name (`tu_0023A040_memcard` -> `tu_0023A040`):
+   `tools/static_scan.py` finds a unit's functions by the tu_name and lists no candidate for a
+   unit whose functions still carry the old name (batch 253).
+   **The `layout` line of `--data` (batch 255)** says where the build will put the unit's C
+   data: the object's sections of one name (`.rodata`, `.data`, `.sdata`) laid out the way the
+   linker does it (object order, each at its own alignment) from the first one whose original
+   address is known, each compared with the original's address. `layout .rodata OK  3 items
+   from 0x37c4c0: +0 +0x30 +0x50` = every C item lands at its original address. `layout
+   .rodata GAP  <item> here 0x37c50c (+0x4c), original 0x37c510 (+0x50): 4 bytes ...` = the
+   build puts that item (and everything after it) 4 bytes early, **unless an asm item fills
+   the gap**: in a `src/` unit the line then names it (`the asm item jtbl_X starts there (the
+   build fills them)` - the jump table of an `INCLUDE_ASM` function or an `INCLUDE_RODATA`
+   item; five units in the build have such a line and are fine). A GAP with no asm item
+   there is a C item that needs the original's size or alignment (batch 253: tu_0023A040's
+   1-byte `""` after a jump table, 4-aligned in the C, 8-aligned in the original - fixed with
+   `static const char s[8] = "";`, section 6 batch 164); in a staging file no asm is known,
+   so check the original's data at the gap's start (`tools/funcasm.py`, the asm data file)
+   before the promotion. A unit with one C item per section name has no line. Report only:
+   the word DIFF is never in it, so `tools/harness_all.py` and `tools/verify.sh` ignore it.
 4. **Parked files and variant files (tools, batch 67).**
    - `tools/check_parked.sh [paths...]` (Git Bash; ~10 s for all 78 files): compiles every
      `nonmatching/**/*.c` the way its header says - a `--variants` file (`//==` lines) against
@@ -468,7 +489,8 @@ the original code uses, but not where the linker will put it. ObjAction's two fu
 apart where the original has them 8 apart (4 zero bytes after each): the build failed 16 bytes
 short. `t[5] = {0,1,2,3,0}` (the code reads index 4 too) gave the original layout. When
 `ninja` fails right after a rodata range is set, compare the built bytes of the range with
-the original before suspecting code. A harness-only fix with a function-local `static const`
+the original before suspecting code. Since batch 255 `--data` prints a `layout` line that
+shows such a spacing error before the build (section 2, step 3: how to read it). A harness-only fix with a function-local `static const`
 table that lies OUTSIDE the unit's rodata range (ObjAction 0x2BA400: `D_0038DDB0[16]`, the
 range is 0x38E360-0x38E37C) would add those bytes to the C object: make it an extern of the
 splat label instead. When the code indexes `t[a0 - 1]`, splat's label is the folded one

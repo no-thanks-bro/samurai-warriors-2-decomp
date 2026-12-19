@@ -48,6 +48,10 @@ other labels than the original's - a symbol with a known address (func_ / D_ / j
 a config/symbol_addrs.txt name, a tagged function) used where the original uses another
 address: two stores / loads / calls to separate labels in swapped order, which the masking
 hides and only the build's sha1 shows. Aliases (`sym + off`) compare by address.
+layout (batch 255, report only, with --data): the object's data sections laid out as the
+linker will place them (object order, each at its alignment) against the original's
+addresses - `layout .rodata OK ...` or a `GAP` line per item that would land elsewhere
+(guide section 2: how to read it; layout_lines below).
 
 Exit code 0 if every checked function matched for at least one combination.
 --data on a file with no //@ functions (a staging file whose functions are all parked or
@@ -534,7 +538,7 @@ def parse_annotations(src):
     return fns
 
 
-def check_data(obj, implied, img, funcaddr=None):
+def check_data(obj, implied, img, funcaddr=None, asmdir=None):
     """Compare the object's data (.rodata/.data/.sdata items) with the game's bytes.
 
     The code comparison masks relocated fields, so a wrong string literal or table
@@ -652,7 +656,89 @@ def check_data(obj, implied, img, funcaddr=None):
                     name, sec.name, size, addr, j))
                 print("          compiled %r" % bytes(mine[max(0, j - 8):j + 24]))
                 print("          original %r" % bytes(orig[max(0, j - 8):j + 24]))
+        try:
+            layout_lines(secs, items, asmdir)
+        except Exception as ex:  # report only: never let it break the data check
+            print("    layout ??    (%s: %s)" % (type(ex).__name__, ex))
     return bad
+
+
+def asm_label_at(asmdir, addr):
+    """Name of an asm data label (jtbl_ / D_XXXXXXXX) at addr in asmdir's .s files, or None."""
+    if not asmdir or not os.path.isdir(asmdir):
+        return None
+    pat = re.compile(r"\b((?:jtbl|D)_%08X)\b" % addr)
+    for fn in sorted(os.listdir(asmdir)):
+        if fn.endswith(".s"):
+            with open(os.path.join(asmdir, fn), errors="replace") as f:
+                m = pat.search(f.read())
+            if m:
+                return m.group(1)
+    return None
+
+
+def layout_lines(secs, items, asmdir=None):
+    """The `layout` lines of --data (batch 255; report only: no DIFF, exit code unchanged).
+
+    The data check above compares each item with the bytes at the address the original
+    uses for it, not where the linker will put it: tu_0023A040's 1-byte `""` after a jump
+    table said `data OK` in staging and came out 4 bytes early in the build (batch 253 - a
+    short literal is 4-aligned, the original's was 8-aligned). Here every data section of
+    the object (each MWCC literal / table has its own) is laid out the way the linker does
+    it - in object order, each at its own alignment - from the first section whose original
+    address is known, and each section whose original address is known is compared with
+    that position. One line per section name (.rodata, .data, .sdata):
+      layout .rodata OK    3 items from 0x37c4c0: +0 +0x30 +0x50
+      layout .rodata GAP   <item> here 0x37c50c (+0x4c), original 0x37c510 (+0x50): 4 bytes ...
+    A GAP is either an asm item of the unit that the harness object does not hold (the jump
+    table of an INCLUDE_ASM function, an INCLUDE_RODATA item: look at the asm data at that
+    address - then the build fills it and all is well) or a C item the build would place
+    off the original (give it the original's size / alignment, guide section 5). For a src/
+    unit the GAP line names the asm item when asm/nonmatchings/<unit>/ has a label at the
+    GAP's start (`the asm item jtbl_X starts there`): such a GAP is harmless."""
+    secname, secaddr = {}, {}
+    for k, name, sh, sec, val, size, addrs in sorted(items, key=lambda it: (it[2], it[4])):
+        secname.setdefault(sh, name)
+        if len(addrs) == 1 and sh not in secaddr:
+            secaddr[sh] = next(iter(addrs)) - val
+    groups = {}
+    for i, sec in enumerate(secs):
+        if sec["sh_type"] != "SHT_PROGBITS" or not (sec["sh_flags"] & 2) or (sec["sh_flags"] & 4) \
+                or sec.name.startswith(".text") or sec["sh_size"] == 0:
+            continue
+        groups.setdefault(sec.name, []).append(i)
+    for gname, idxs in groups.items():
+        if len(idxs) < 2 or not any(i in secaddr for i in idxs):
+            continue
+        pos = first = None
+        offs, gaps = [], []
+        for i in idxs:
+            sec = secs[i]
+            al = max(1, sec["sh_addralign"])
+            o = secaddr.get(i)
+            if pos is None:
+                if o is None:
+                    continue  # before the first known section: cannot be placed
+                pos = first = o
+            else:
+                pos = (pos + al - 1) // al * al
+                if o is not None and o != pos:
+                    gaps.append((i, pos, o))
+                    pos = o
+            offs.append("+%#x" % (pos - first) if pos != first else "+0")
+            pos += sec["sh_size"]
+        if not gaps:
+            print("    layout %-7s OK    %d items from %#x: %s%s" % (
+                gname, len(offs), first, " ".join(offs[:12]), " ..." if len(offs) > 12 else ""))
+        for i, here, o in gaps:
+            asm_item = asm_label_at(asmdir, here) if o > here else None
+            why = ("%d bytes: the asm item %s starts there (the build fills them)" % (o - here, asm_item)) \
+                if asm_item else \
+                ("%d bytes the C object does not fill: an asm item there, or this item needs the "
+                 "original's size / alignment" % (o - here)) if o > here else \
+                ("the original has it %d bytes lower: C items bigger or in another order" % (here - o))
+            print("    layout %-7s GAP   %-22s here %#x (+%#x), original %#x (+%#x): %s" % (
+                gname, secname.get(i, "#%d" % i), here, here - first, o, o - first, why))
 
 
 def split_variants(path):
@@ -964,7 +1050,11 @@ def main():
                     if not isinstance(item, str):
                         for sname, addrs in item[1]["syms"].items():
                             implied.setdefault(sname, set()).update(addrs)
-                if check_data(obj, implied, img, dict(fns)):
+                asmdir = None
+                if os.path.basename(os.path.dirname(os.path.abspath(a.src))) == "src":
+                    asmdir = os.path.join(ROOT, "asm", "nonmatchings",
+                                          os.path.splitext(os.path.basename(a.src))[0])
+                if check_data(obj, implied, img, dict(fns), asmdir):
                     data_bad = True
             if msg.strip() and not a.quiet:
                 print("  [compiler output] " + msg.strip().replace("\n", "\n  "))
