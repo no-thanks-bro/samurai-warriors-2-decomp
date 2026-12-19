@@ -30,7 +30,7 @@ the sitting, write it here at the start.
 build), 278 and 280 (harness, one after the other) - then the checkpoint, the full handoff
 and a stop. The user also wants a report on how the faster `tools/verify.sh` did (time per
 promotion against the 12 minutes of batches 251 / 253, any trouble).**
-Next free batch numbers: **269** (real-build lane, odd numbers), **282** (harness lane).
+Next free batch numbers: **271** (real-build lane, odd numbers), **282** (harness lane).
 
 ---
 
@@ -272,8 +272,8 @@ Commit: `tools/commit_batch.sh build 265 "<what>" staging/<each promoted file>.c
 Needs: 265 ticked (one real-build agent at a time; tu_00114ED0 must be in the build).
 
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch276.md`).
-3. As budget allows: the files of batches 278 / 280 that have the main session's decisions
-   under this item by then; else the largest pools (`tools/untried.py`).
+3. As budget allows: the largest pools (`tools/untried.py`); the files of batches 278 / 280
+   are item 269's.
 
 Decisions (main session, after batch 276 — its notes' promotion lists and "Unit boundary"
 sections; the sha1 gate is the judge; parked functions `INCLUDE_ASM` and not retried;
@@ -294,9 +294,49 @@ Notes → `docs/notes/batch267.md`.
 Commit: `tools/commit_batch.sh build 267 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
 
+### [ ] 269 | real build | promote the files of batches 278 and 280
+
+Needs: 267 ticked (one real-build agent at a time), and the main session's decisions for
+batch 280 under this item (batch 278's are below).
+
+Steps 1 and 2 as in item 251 (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
+3. As budget allows: the largest pools (`tools/untried.py`).
+
+Decisions (main session, after batch 278 - its notes' promotion lists and "Unit boundary"
+sections; the sha1 gate is the judge; parked functions `INCLUDE_ASM` and not retried;
+`.bss` / `.sbss` / `.data` extern; a commit after each file):
+
+- `staging/tu_0034A6A0.c` → unit **tu_0034A6A0** (0x34A6A0–0x34B300, its own row), data
+  columns empty (D_0037816D / D_003781DD are offsets into the shared rows table: extern);
+  func_0034AB30 (97.9%) `INCLUDE_ASM`; func_0034A960 static, func_0034A6A0 through
+  `tools/static_scan.py`. The stale comment at tu_0025CDA0.c's prototype of func_0034B2C0
+  goes.
+- `staging/tu_0034B300.c` → unit **tu_0034B300** (0x34B300–0x34D1E0: the rows tu_0034B300
+  and tu_0034CB00 as one unit, as staged - the join rests on shared data only, no call
+  crosses, so the fallback gives the same bytes: the two rows as two units, every function
+  global); data columns empty; func_0034CC10 (94.9%) and func_0034C1E0 (59.9%)
+  `INCLUDE_ASM`; func_0034B300 and func_0034B680 static only if `tools/static_scan.py`
+  agrees while func_0034C1E0 is asm (an asm caller needs the global name - else global).
+- `config/symbol_addrs.txt`: `fptodp = 0x124CC8` and `_dpfle = 0x143B50` (MWCC's runtime
+  names, called by func_0034C150's double compare; tu_00143B50 is a C unit after item 263,
+  so 0x143B50 then has two names - if the link or the sha1 does not hold with the alias,
+  func_0034C150 goes back to `INCLUDE_ASM` and the notes say what differed).
+- types.h's stage tables D_00399710 / D_00399860 as `QVec []` (batch 278: func_0034CC10
+  94.9% → 96.0%): only through the test of step 2 with `&D_00399710[k]` at the
+  `u8 [][16]` users; if any unit or parked score changes, types.h stays and the parked
+  file keeps a local view. func_0034CC10 stays parked either way.
+- `int func_0034CB00(void);` and `int func_0034C1E0(void);` (declared in StatePreBattle.c
+  and tu_0023C8C0.c) into types.h through the test of step 2; `func_0011BAB0` stays local.
+- `config/file_map.csv`: the `.bss` border 0x5F3BB4 → 0x5F3BB0 (SpbCam's first word) as a
+  label fix only, if the sha1 stays OK; else leave it and say so in the notes.
+
+Notes → `docs/notes/batch269.md`.
+Commit: `tools/commit_batch.sh build 269 "<what>" staging/<each promoted file>.c` (and the
+`staging/nonmatching/<Unit>` directories that exist) — commit after each promotion.
+
 ### [ ] 257 | real build | header steps and the smallest untried functions
 
-Needs: 267 ticked (one real-build agent at a time).
+Needs: 269 ticked (one real-build agent at a time).
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
