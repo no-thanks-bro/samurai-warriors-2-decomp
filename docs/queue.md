@@ -432,7 +432,7 @@ mode with the staging files instead, when a part changed one) — a commit per p
 
 ### [ ] 282 | harness-only | the row tu_001B2E80 (staging), then two functions of tu_0024BF70 / tu_0024C7F0
 
-- [ ] Part A: step 1 (the row tu_001B2E80).
+- [x] Part A: step 1 (the row tu_001B2E80).
 - [ ] Part B: step 2 (func_0024C240 and func_0024CA70).
 
 Needs nothing (one harness agent at a time while more than about ten staging files wait).
