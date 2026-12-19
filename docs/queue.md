@@ -395,7 +395,7 @@ The twelve under 0x400 first; then 0x34B680, 0x34AB30, 0x34CC10 and 0x34C1E0 as 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 280 | harness-only | rows of large functions: tu_00337D30, tu_0019E2E0, tu_0019F230, tu_001A0B20 (staging)
+### [x] 280 | harness-only | rows of large functions: tu_00337D30, tu_0019E2E0, tu_0019F230, tu_001A0B20 (staging)
 
 Needs: 278 ticked (one harness agent at a time for now). The standing lines at the top of
 this lane (borders, checks, notes, commit) are part of this item.

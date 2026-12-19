@@ -1,0 +1,369 @@
+/* tu_0019E2E0: written from scratch as a staging file (batch 280). The character growth after
+   src/tu_0019D020.c: the file-map rows tu_0019E2E0 (0x19E2E0-0x19F230), tu_0019F230
+   (0x19F230-0x1A0380), tu_001A0380 (0x1A0380-0x1A0B20, batch 268's held-back row) and
+   tu_001A0B20 (0x1A0B20-0x1A1CA0) as one file, 0x19E2E0-0x1A1CA0. Boundary:
+   docs/notes/batch280.md, "Unit boundary: tu_0019E2E0".
+
+   func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus block (D_004E5BE0.e[k] + 0x98)
+   from the player's character / officer, func_0019E7D0 the officer's sc_ubase record and battle
+   stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 / func_001A0B20 are the
+   level-ups of a character / officer (giants, still asm), func_001A0380 / func_001A0580 the
+   player's rewards and experience (batch 268, parked), func_001A1B40 adds experience to the
+   player's officer. */
+
+#include "common.h"
+#include "types.h"          /* D_004DEAB0, GcItem, GameChara, D_004E5BE0, D_00484350, D_00378680,
+                               func_00118E30; tu_0019D020.h: func_0019D550, func_0019D650 */
+#include "sc_ubase.h"       /* D_004C7850 */
+#include "effect.h"         /* func_001CEF70 */
+#include "macros.h"         /* MIN, MAX, SPR */
+
+/* ---- other units ---- */
+
+/* tu_001A1EB0.c: an officer's stat k with his rank bonus (global, not in tu_001A1EB0.h) */
+int func_001A5D60(int i);
+int func_001A5DD0(int i);
+int func_001A5E40(int i);
+int func_001A5EB0(int i);
+int func_001A5F20(int i);
+int func_001A5F90(int i);
+int func_001A6000(int i);
+int func_001A6070(int i);
+
+/* ---- types ---- */
+
+/* the side of a battle entry, materialised with branches (tu_0019D020.c's T19DBool) */
+typedef enum { T19E_P0, T19E_P1, T19E_P2, T19E_P3 } T19ESide;
+
+/* a character as tu_001A1EB0.c reads it (T1AChr): D_004DEAB0 + 4 + 0xEC * c, types.h's
+   GameChara starts 4 bytes earlier */
+typedef struct {
+    u32 st[8];          /* 0x00 */
+    int exp;            /* 0x20 */
+    u8 lv;              /* 0x24 */
+    u8 pad25[3];
+    GcItem r[8];        /* 0x28 */
+    u8 sel;             /* 0xC0 */
+    u8 bon[0x28];       /* 0xC1 a byte per item kind: count in bits 0..6, bit 7 = off */
+    u8 fE9;             /* 0xE9 */
+    u8 fEA;             /* 0xEA */
+    u8 padEB;
+} T19EChr; /* 0xEC */
+
+/* an officer (tu_001A1EB0.c's T1AOff): D_004DEAB0 + 0x17FC + 0x2C * i */
+typedef struct {
+    u32 st[8];          /* 0x00 */
+    u32 exp;            /* 0x20 experience, at most 99999 */
+    u8 lv;              /* 0x24 rank 0 .. 0x13 */
+    u8 pad25[0x2C - 0x25];
+} T19EOff; /* 0x2C */
+
+/* a player (types.h GsPlayer) */
+typedef struct {
+    int chara;          /* 0x00 */
+    u8 pad04[0x1C - 0x04];
+    u32 f1C;            /* 0x1C bit 0: item kind 0x27 on */
+    u8 pad20[0x48 - 0x20];
+} T19EPl; /* 0x48 */
+
+/* the game state as this unit reads it (a cast view: the offsets stay in the displacement) */
+typedef struct {
+    u32 f0000;                  /* 0x0000 */
+    T19EChr chr[0x1A];          /* 0x0004 */
+    T19EOff off[0x36];          /* 0x17FC */
+    u8 pad2144[0x4340 - 0x2144];
+    T19EPl pl[2];               /* 0x4340 */
+    struct {
+        int f0;                 /* 0x43D0 the officer taken (0x36 = none) */
+        u32 f4;
+    } mine[2];
+} T19EGs;
+#define T19E_GS ((T19EGs *)&D_004DEAB0)
+
+/* the constant table D_00378680 (tu_001A1EB0.c's T1ATbl) */
+typedef struct {
+    u8 pad0000[0x1550];
+    struct {
+        u8 f0;          /* 0x00 */
+        u8 f1;          /* 0x01 */
+        u8 pad2[0x1E];
+    } crow[0x1A];               /* 0x1550 a row per character */
+    u8 pad1890[0x1B98 - 0x1890];
+    u8 kind[0x28][8];           /* 0x1B98 [k][7] = the rate of item kind k */
+    u8 pad1CD8[0x1D28 - 0x1CD8];
+    u32 exp[0x31];              /* 0x1D28 experience per rank */
+} T19ETbl;
+#define T19E_TBL ((T19ETbl *)D_00378680)
+
+/* a battle entry's bonus block: D_004E5BE0.e[k] + 0x98 (ItemModel.c's ImE98, tu_001A1EB0.c's
+   T1ASc) */
+typedef struct {
+    f32 f0;             /* 0x98 */
+    f32 f4;             /* 0x9C */
+    f32 f8;             /* 0xA0 */
+    u8 padC[0xE - 0xC];
+    u8 fE;              /* 0xA6 */
+    u8 fF;              /* 0xA7 */
+    u8 f10;             /* 0xA8 */
+    u8 f11;             /* 0xA9 */
+    u8 f12;             /* 0xAA */
+    u8 f13;             /* 0xAB */
+    u8 f14;             /* 0xAC */
+    u8 f15;             /* 0xAD */
+    u8 f16;             /* 0xAE */
+    u8 f17;             /* 0xAF */
+    u8 f18;             /* 0xB0 */
+    u8 f19;             /* 0xB1 */
+    u8 f1A;             /* 0xB2 */
+    u8 f1B;             /* 0xB3 */
+    u8 f1C;             /* 0xB4 */
+} T19EBon;
+#define T19E_BON(k) ((T19EBon *)(D_004E5BE0.e[k].data + 0x98))
+
+/* a battle entry's stats: D_004E5BE0.e[k] + 0x80 (tu_0019D020.c's T19DSt) */
+typedef struct {
+    s16 hp;             /* 0x80 */
+    u8 pad82[0x86 - 0x82];
+    s16 f06;            /* 0x86 */
+    u8 pad88[0x8A - 0x88];
+    s16 f0A;            /* 0x8A */
+    s16 f0C;            /* 0x8C */
+    s16 f0E;            /* 0x8E */
+    f32 f10;            /* 0x90 */
+    f32 f14;            /* 0x94 */
+} T19ESt;
+#define T19E_ST(k) ((T19ESt *)(D_004E5BE0.e[k].data + 0x80))
+
+/* a record of sc_ubase's table D_004C7850 (0x2C; tu_0019D020.c's T19DRec) */
+typedef struct {
+    u8 pad00[0x0C];
+    s16 st[8];          /* 0x0C the eight stats, clamped */
+    u8 pad1C[0x28 - 0x1C];
+    u32 f28;            /* 0x28 bit 31: being set up */
+} T19ERec; /* 0x2C */
+#define T19E_REC(i) (&((T19ERec *)D_004C7850[0])[i])
+
+/* v limited to 1 .. n (tu_0019D020.c's T19D_CLAMP) */
+#define T19E_CLAMP(v, n) MAX(MIN(n, v), 1)
+
+/* ---- this unit ---- */
+
+void func_0019E7D0(int p, int b);
+void func_0019EFC0(int p);
+void func_001A0B20(int p, u8 lv);
+
+/* item byte b is set and not switched off (tu_001A1EB0.c's t1a_on) */
+static inline int t19e_on(u8 b) {
+    if (b == 0) {
+        return 0;
+    }
+    return (b & 0x80) == 0;
+}
+
+/* one-instruction EE FPU min / max (tu_0019D020.c's t19d_fmin / t19d_fmax) */
+static inline float t19e_fmin(float a, float b) {
+    float r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline float t19e_fmax(float a, float b) {
+    float r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* func_0019E2E0: a bonus byte from the character's item kind k */
+#define T19E_B(dst, k)                                 \
+    if (t19e_on(h->bon[k])) {                           \
+        b->dst = h->bon[k] & ~0x80;                     \
+    } else {                                            \
+        b->dst = 0;                                     \
+    }
+
+//@ func_0019E2E0 0x19e2e0
+void func_0019E2E0(int p)
+{
+    int c = T19E_GS->pl[p].chara;
+    T19EBon *b;
+    GameChara *g;
+    T19EChr *h;
+    u8 x;
+    GcItem it;
+    {
+        T19ESide k;
+        if (p == 0) {
+            k = T19E_P0;
+        } else {
+            k = T19E_P1;
+        }
+        b = T19E_BON(k);
+    }
+    b->f0 = 1.0f;
+    b->f4 = 1.0f;
+    b->f11 = 0;
+    g = &D_004DEAB0.chara[c];
+    h = (T19EChr *)&g->f04;
+    x = g->fC5[0x14];
+    if (t19e_on(x)) {
+                s16 v = func_0019D650(c, 9);
+                u32 m = (u8)(x & ~0x80) * T19E_TBL->kind[0x14][7];
+                m += v;
+                b->f8 = m;
+    } else {
+        b->f8 = func_0019D650(c, 9);
+    }
+    if (t19e_on(h->bon[0x15])) {
+        b->fF = (u8)(h->bon[0x15] & ~0x80) * T19E_TBL->kind[0x15][7];
+    } else {
+        b->fF = 0;
+    }
+    T19E_B(f10, 0x16)
+    T19E_B(f12, 0x17)
+    T19E_B(f13, 0x18)
+    T19E_B(f14, 0x19)
+    T19E_B(f15, 0x1A)
+    T19E_B(f16, 0x1B)
+    T19E_B(f17, 0x1C)
+    T19E_B(f18, 0x1D)
+    T19E_B(fE, 0x20)
+    T19E_B(f19, 0x21)
+    if (t19e_on(h->bon[0x27])) {
+        T19E_GS->pl[p].f1C |= 1;
+    } else {
+        T19E_GS->pl[p].f1C &= ~1;
+    }
+    if (t19e_on(((u8 *)g)[0xED])) {
+        b->f1A = c;
+    } else {
+        b->f1A = 0x1A;
+    }
+    b->f1B = T19E_TBL->crow[c].f1;
+    it = *(GcItem *)((u8 *)g + g->fC4 * 19 + 0x2C);
+    b->f1C = it.f1;
+}
+
+/* func_0019E7D0: asm -- PARKED best 95.7% (the item byte re-read with its address recomputed), staging/nonmatching/tu_0019E2E0/func_0019E7D0.c */
+
+//@ func_0019EFC0 0x19EFC0
+void func_0019EFC0(int p)
+{
+    int i = T19E_GS->mine[p].f0;
+    T19EBon *b;
+    u8 n;
+    {
+        T19ESide k;
+        if (p == 0) {
+            k = T19E_P2;
+        } else {
+            k = T19E_P3;
+        }
+        b = T19E_BON(k);
+    }
+    b->f0 = 1.0f;
+    b->f4 = 1.0f;
+    b->f11 = 0;
+    n = func_0019D550(i, 0x14);
+    if (n > 0) {
+        b->f8 = n * T19E_TBL->kind[0x14][7];
+    } else {
+        b->f8 = 0.0f;
+    }
+    n = func_0019D550(i, 0x15);
+    if (n > 0) {
+        b->fF = n * T19E_TBL->kind[0x15][7];
+    } else {
+        b->fF = 0;
+    }
+    n = func_0019D550(i, 0x16);
+    if (n > 0) {
+        b->f10 = n;
+    } else {
+        b->f10 = 0;
+    }
+    n = func_0019D550(i, 0x17);
+    if (n > 0) {
+        b->f12 = n * T19E_TBL->kind[0x17][7];
+    } else {
+        b->f12 = 0;
+    }
+    n = func_0019D550(i, 0x18);
+    if (n > 0) {
+        b->f13 = n * T19E_TBL->kind[0x18][7];
+    } else {
+        b->f13 = 0;
+    }
+    n = func_0019D550(i, 0x19);
+    if (n > 0) {
+        b->f14 = n * T19E_TBL->kind[0x19][7];
+    } else {
+        b->f14 = 0;
+    }
+    n = func_0019D550(i, 0x1A);
+    if (n > 0) {
+        b->f15 = n * T19E_TBL->kind[0x1A][7];
+    } else {
+        b->f15 = 0;
+    }
+    n = func_0019D550(i, 0x1B);
+    if (n > 0) {
+        b->f16 = n * T19E_TBL->kind[0x1B][7];
+    } else {
+        b->f16 = 0;
+    }
+    n = func_0019D550(i, 0x1C);
+    if (n > 0) {
+        b->f17 = n * T19E_TBL->kind[0x1C][7];
+    } else {
+        b->f17 = 0;
+    }
+    n = func_0019D550(i, 0x1D);
+    if (n > 0) {
+        b->f18 = n * T19E_TBL->kind[0x1D][7];
+    } else {
+        b->f18 = 0;
+    }
+    b->f1A = 0x1A;
+    b->f1B = 1;
+    b->f1C = 0;
+}
+
+/* func_0019F230: asm */
+
+/* func_001A0380: asm -- PARKED best 62.2% (batch 268: the flag word's address in a register), staging/nonmatching/tu_001A0380/func_001A0380.c */
+
+/* func_001A0580: asm -- PARKED best 71.1% (batch 268: frame 0xA0 vs 0xB0, item-byte CSE), staging/nonmatching/tu_001A0380/func_001A0580.c */
+
+/* func_001A0B20: asm */
+
+//@ func_001A1B40 0x1a1b40
+int func_001A1B40(int p, u32 n, int f)
+{
+    int i = T19E_GS->mine[p].f0;
+    u8 lv = T19E_GS->off[i].lv;
+    u32 max;
+        u64 e;
+    if (lv >= 0x13) {
+        max = 100000;
+    } else {
+        max = T19E_TBL->exp[(u8)(lv + 1)];
+    }
+        e = (u64)T19E_GS->off[i].exp + n;
+        if (e > 99999) {
+            e = 99999;
+        }
+        T19E_GS->off[i].exp = e;
+    if (lv >= 0x13) {
+        return 0;
+    }
+    if (T19E_GS->off[i].exp < max) {
+        return 0;
+    }
+    func_001A0B20(p, lv + 1);
+    func_0019E7D0(p, 1);
+    func_0019EFC0(p);
+    if (f == 0) {
+        SPR(int, 0xD60) = 0;
+        func_001CEF70(0x25, &D_00484350[p + 2], 0, 0x204);
+    }
+    return 1;
+}
