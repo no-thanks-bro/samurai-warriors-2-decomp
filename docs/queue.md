@@ -441,7 +441,7 @@ Seven asm rows between Sony library islands, 27 functions, 1 of 0x400 and more, 
   118200/20 118220/60 118280/80 118300/10; tu_00118310_dma_gs: 118310/240 118550/120;
   tu_00118670: 118670/D0 118740/1E0 118920/30 118950/270 118BC0/270 118E30/3D8
 
-### [ ] 276 | harness-only | the unit-pool row tu_0017DAE0 and the stream row tu_0017B170 (staging)
+### [x] 276 | harness-only | the unit-pool row tu_0017DAE0 and the stream row tu_0017B170 (staging)
 
 Needs nothing (one harness agent at a time for now). The standing lines at the top of
 this lane (borders, checks, notes, commit) are part of this item.
