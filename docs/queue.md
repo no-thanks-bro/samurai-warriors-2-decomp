@@ -21,7 +21,7 @@ time beside the real-build agent, and the real-build lane runs its four promotio
 first (253 → 255 → 259 → 261 → 263 → 265), then 257. A from-scratch report always ends `NEEDS FABLE:
 yes — boundary`: write the decision under the promotion item (`--only docs/queue.md`
 commit) before launching it — 253, 255, 259, 261 and 263 have theirs.
-Next free batch numbers: **267** (real-build lane, odd numbers), **276** (harness lane).
+Next free batch numbers: **267** (real-build lane, odd numbers), **280** (harness lane).
 
 ---
 
@@ -269,8 +269,7 @@ Commit: `tools/commit_batch.sh build 263 "<what>" staging/<each promoted file>.c
 
 ### [ ] 265 | real build | promote tu_00114ED0 (batch 272) and the files of batch 274
 
-Needs: 263, 272 and 274 ticked, and the main session's decisions for batch 274 under this
-item.
+Needs: 263 ticked (one real-build agent at a time).
 
 Steps 1 and 2 as in item 251 (notes `docs/notes/batch272.md`, `docs/notes/batch274.md`).
 3. As budget allows: what items 261 / 263 left.
@@ -292,6 +291,26 @@ Decisions (main session, after batch 272; the sha1 gate is the judge):
   of step 2 (a new `include/tu_00114ED0.h`); a unit that changes keeps its local view.
 - The guide gets the line batch 272 proposes: a caller stuck near 98% with a same-file
   callee — try the callee `static` before a pragma sweep.
+
+Decisions (main session, after batch 274 — its notes' promotion lists and "Unit boundary"
+sections; every file its own unit, the sha1 gate is the judge, parked functions
+`INCLUDE_ASM` and not retried, `.bss` / `.sbss` extern). Order: tu_00114ED0 first, then
+the five files below, a commit after each.
+
+- `staging/tu_00118010.c` → unit **tu_00118010** (0x118010–0x1181C0: the rows
+  tu_00118010_sound, tu_00118150 and tu_001181A0_sound as one unit, as staged; fallback:
+  the three rows). It is **not** joined to tu_00114ED0 now (the evidence is split —
+  `docs/notes/batch274.md`; a backlog candidate).
+- `staging/tu_001145F0.c` → unit **tu_001145F0** (0x1145F0–0x114ED0; func_00114840 93.7%
+  `INCLUDE_ASM`).
+- `staging/tu_001181C0.c` → unit **tu_001181C0** (0x1181C0–0x118310) with its `#pragma
+  no_branch_likely off` and the three `config/symbol_addrs.txt` lines at 0x39BE80 its
+  promotion list names; if the sha1 does not hold, the row stays asm and the notes say what
+  differed.
+- `staging/tu_00118310.c` → unit **tu_00118310** (0x118310–0x118670); `.data`
+  0x35E050–0x35E0F0 from C as a second build (fallback: extern). The file map's `.data` row
+  that is 0x10 too wide: a label fix only, if the sha1 stays OK.
+- `staging/tu_00118670.c` → unit **tu_00118670** (0x118670–0x119208).
 
 Notes → `docs/notes/batch265.md`.
 Commit: `tools/commit_batch.sh build 265 "<what>" staging/<each promoted file>.c` (and the
@@ -421,6 +440,45 @@ Seven asm rows between Sony library islands, 27 functions, 1 of 0x400 and more, 
   tu_00118150: 118150/10 118160/40; tu_001181A0_sound: 1181A0/20; tu_001181C0: 1181C0/40
   118200/20 118220/60 118280/80 118300/10; tu_00118310_dma_gs: 118310/240 118550/120;
   tu_00118670: 118670/D0 118740/1E0 118920/30 118950/270 118BC0/270 118E30/3D8
+
+### [ ] 276 | harness-only | the unit-pool row tu_0017DAE0 and the stream row tu_0017B170 (staging)
+
+Needs nothing (one harness agent at a time for now). The standing lines at the top of
+this lane (borders, checks, notes, commit) are part of this item.
+
+Two asm rows, 18 functions, 5 of 0x400 and more (one a giant), none in `config/units.csv`.
+A twin search in `src/` before each large function.
+
+- tu_0017DAE0 (between `src/tu_0017D360.c` and `src/tu_00180FF0.c` — both promoted by
+  batch 253, types from them, from `src/sc_ctrl.c` and `include/sc_ctrl.h`; say whether
+  tu_00180FF0.c is this row's tail — `docs/notes/batch260.md`, "Unit boundary:
+  tu_00180FF0"): 17F6C0/1D0 17F890/140 17F9D0/330 17FD00/110 17FE10/170 17FF80/30 17FFB0/40
+  17FFF0/120 180110/180 180290/640 1808D0/720 — the giant 17DAE0/1BE0 stays a placeholder
+  (`INCLUDE_ASM` in the staging file's place), not attempted.
+- tu_0017B170_gs_dma (between `src/MotionManager.c` and `src/tu_0017BFE0.c`; it calls the
+  stream / sound service functions of `staging/tu_00114ED0.c` — prototypes from there, the
+  file is not to be edited; types.h has func_0017BD10): 17BA50/D0 17BB20/60 17BB80/E0
+  17BC60/B0 17BD10/2D0 17B170/8E0
+
+The thirteen under 0x400 first; then 0x180290, 0x1808D0 and 0x17B170 as templates
+(`tools/gen_variants.py`) with budget to spare, in that order.
+
+### [ ] 278 | harness-only | the three rows 0x34A6A0–0x34D1E0 (staging)
+
+Needs nothing (one harness agent at a time for now). The standing lines at the top of
+this lane (borders, checks, notes, commit) are part of this item.
+
+Three asm rows between `src/tu_003498E0.c` and `src/tu_0034D1E0.c` (types from both), 16
+functions, 4 of 0x400 and more, mostly VU0 (`include/vu0.h`; the VU0 idioms of guide §6),
+none in `config/units.csv`. A twin search in `src/` before each large function.
+
+- tu_0034A6A0: 34A6A0/2C0 34A960/50 34A9B0/180 34AB30/550 34B080/240 34B2C0/40
+- tu_0034B300: 34B300/380 34B680/4B0 34BB30/2E0 34BE10/C0 34BED0/260 34C130/20 34C150/90
+  34C1E0/920
+- tu_0034CB00: 34CB00/110 34CC10/5D0
+
+The twelve under 0x400 first; then 0x34B680, 0x34AB30, 0x34CC10 and 0x34C1E0 as templates
+(`tools/gen_variants.py`) with budget to spare, smallest first.
 
 ---
 
