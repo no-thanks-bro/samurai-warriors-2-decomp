@@ -3602,7 +3602,7 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x00221330,0x80,mwcc,StgAmbient.c,func_00221330,,JA,score g0/m0 +zone
 0x002213B0,0x4B0,mwcc,StgAmbient.c,func_002213B0,,JA,score g0/m3
 0x00221860,0x240,mwcc,StgAmbient.c,func_00221860,,JA,score g0/m3
-0x00221AA0,0xB0,mwcc,tu_00221AA0,func_00221AA0,,JA,score g0/m3
+0x00221AA0,0xB0,mwcc,StgAmbient.c,func_00221AA0,,JA,score g0/m3
 0x00221B50,0x80,mwcc,tu_00221B50,func_00221B50,,JA,score g0/m1
 0x00221BD0,0x70,mwcc,tu_00221B50,func_00221BD0,,JR,score g0/m2
 0x00221C40,0x670,mwcc,tu_00221B50,func_00221C40,,JR,score g0/m2

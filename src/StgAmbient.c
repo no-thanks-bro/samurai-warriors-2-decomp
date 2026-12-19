@@ -1,4 +1,5 @@
-/* StgAmbient.c -- 0x21E350-0x221AA0 (23 functions, 0x3750 bytes). Written as a staging file
+/* StgAmbient.c -- 0x21E350-0x221B50 (24 functions, 0x3800 bytes; the one-function row tu_00221AA0,
+   the fog colour packet func_00221AA0, joined as its tail in batch 255). Written as a staging file
    (batch 88), promoted in batch 89.
    The stage ambience: the LINKDATA file D_0039C640 (one per stage, six in game mode 3) holds a
    light direction, a default parameter set and two alternative sets (AmbSet: six vectors) and
@@ -978,3 +979,5 @@ void func_00221860(int c, int sel) {
         }
     }
 }
+
+INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_00221AA0);

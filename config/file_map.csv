@@ -190,8 +190,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00217F50,0x00218550,.text,mwcc,tu_00217F50,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x00218550,0x0021DBE0,.text,mwcc,MiniMap.c,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: medium; 25 funcs; __FILE__ MiniMap.c; both ends corrected by hand in batch 87 (was 0x218C10-0x21DAA0; tu_00218550 / tu_0021DAA0 and func_0021DBB0 use the map objects: docs/notes/batch86.md)
 0x0021DBE0,0x0021E350,.text,mwcc,tu_0021DBE0,low,batch 94: tu_0021DFD0 merged (one module on the StageHdr f10 cell pairs); start corrected by hand in batch 87; 7 funcs
-0x0021E350,0x00221AA0,.text,mwcc,StgAmbient.c,low,start: gap between two bonded units; end: low; 23 funcs; __FILE__ StgAmbient.c
-0x00221AA0,0x00221B50,.text,mwcc,tu_00221AA0,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x0021E350,0x00221B50,.text,mwcc,StgAmbient.c,low,start: gap between two bonded units; end: low; 24 funcs; __FILE__ StgAmbient.c; batch 255: the one-function row tu_00221AA0 joined as its tail
 0x00221B50,0x00223270,.text,mwcc,tu_00221B50,low,start: next to functions with no bonding evidence; end: medium; 12 funcs
 0x00223270,0x00223410,.text,mwcc,im_main.c,low,start: gap between two bonded units; end: low; 4 funcs; __FILE__ im_main.c
 0x00223410,0x00223470,.text,mwcc,tu_00223410,low,start: next to functions with no bonding evidence; end: low; 2 funcs

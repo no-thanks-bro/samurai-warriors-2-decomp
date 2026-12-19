@@ -135,3 +135,31 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   is C.
 - `ninja` sha1 OK at the first build. Linkage: all global (decision; tu_00151020.c, tu_00167600.c,
   tu_001F2180.c, tu_00277F50.c call them); `tools/static_scan.py`: no candidate.
+
+## Part 8: the row tu_0033A640 stays asm; the join test tu_00221AA0 -> StgAmbient.c
+
+- **tu_0033A640** (one function, parked at 69.0%): no unit, as decided. Batch 254's standalone
+  attempts of tu_0024BF70 / tu_0024C7F0 live in `staging/nonmatching/<row>/` as standalone files
+  (`#include "common.h"`, the types in the file, no staging/<row>.c), so the same here:
+  `staging/nonmatching/tu_0033A640/func_0033A640.c` got the head of `staging/tu_0033A640.c`
+  (includes, types, externs, helpers) and its best version (no `//==` line; header: STANDALONE
+  since batch 255, re-run line without the staging file), and `staging/tu_0033A640.c` is deleted -
+  no staging file of the row is left. `tools/check_parked.sh` on it: `OK 69.0% [standalone]`, the
+  same score as against the staging file. (The item says "nothing of it is left in `staging/`";
+  batch 254's place is under `staging/nonmatching/`, so the parked file stays there - the playbook
+  line "kept as a standalone parked file (batch 254's way)" agrees.)
+- **Join test (as item 251 step 3): the row tu_00221AA0 is StgAmbient.c's tail - the join
+  stays.** `config/units.csv`: `StgAmbient,c,0x21E350-0x221B50,0x37BD90-0x37BE18,,` (was
+  0x221AA0); `config/file_map.csv`: the StgAmbient.c `.text` row ends at 0x221B50, the row
+  tu_00221AA0 is gone (it had no data rows); `config/functions.csv`: func_00221AA0's tu_name is
+  `StgAmbient.c`. `src/StgAmbient.c` ends with `INCLUDE_ASM("asm/nonmatchings/StgAmbient",
+  func_00221AA0);` (its head comment says the range). configure (no note, no warning), `--data`
+  20 / 20 with `layout .rodata OK 2 items`, `ninja` **sha1 OK** at the first build.
+- func_00221AA0 as C (at most two tries): **81.0%, parked** in `nonmatching/StgAmbient/func_00221AA0.c`
+  (check_parked 81.0%). The GS fog-colour packet (slot 7's colour bytes, FOGCOL 0x3D at SPR
+  0x158). Run 1 (4 forms): `*p++` words / indexed / u32 pointer stepped per qword 71.4%, `u64 *q`
+  with `*q++` 81.0%; run 2 (5 forms): `q += 2` per qword 81.0% (three variants), the colour
+  c[2]-first 66.7%, u32 steps 71.4%. The miss: the original builds the new pointer with three
+  `addiu 0x10` (s0 + 0x10, + 0x10, + 0x10), ours folds the last two into one `+ 0x20`, which moves
+  `sw zero, 4` and the 0xE / tag stores. Lead in the header: the qwords through inlines that
+  return the advanced pointer (tu_00221B50.c's t221_w4 / t221_w2 form).
