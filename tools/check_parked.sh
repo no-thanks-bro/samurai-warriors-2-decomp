@@ -7,9 +7,17 @@
 #   tools/check_parked.sh                         every nonmatching/**/*.c (~1 min)
 #   tools/check_parked.sh nonmatching/sc_ctrl     one unit's folder (or single files;
 #                                                 staging/nonmatching/<Unit> works too)
+#   tools/check_parked.sh --triage                rebuild docs/parked_triage.md: every parked
+#                                                 file of nonmatching/ and staging/nonmatching/
+#                                                 by mechanical class (tools/wall.py, ~35 s)
 #
 # The work is done by tools/check_parked.py inside the toolchain container (details there).
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+if [ "${1:-}" = "--triage" ]; then
+    shift
+    tools/dk.sh python3 tools/wall.py --md docs/parked_triage.md "$@"
+    exit 0
+fi
 tools/dk.sh python3 tools/check_parked.py "$@"
 exit 0

@@ -40,6 +40,12 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   ends note the section of each data symbol and the address of renamed symbols, raw
   `OFF($gp)` and unpaired `lui` constants (`--raw` turns the notes off). `--refs` lists the
   symbols used and which are gp-relative. `--full` prints splat's lines, `--path` only the file.
+- **Everything to start a function in one call (batch 273):** `tools/dk.sh python3 tools/card.py
+  0x1F90B0 [func_X ...] [--skip asm,m2c | --only callees,twins]` - size / unit / file-map row /
+  state, the parked header, the nearest matched twins (`tools/twins.py`: edit distance over the
+  opcode sequence) and unmatched siblings, each callee's declarations (`DISAGREE` when they
+  differ), the callers, the data with its users, the asm and the m2c draft. Use it instead of
+  separate funcasm / m2c / refs / users calls.
 - Who else uses a symbol (static or global?): `tools/dk.sh python3 tools/refs.py D_0043F460`
   (or an address) - functions grouped by unit. Many symbols in one scan, or the callers of every
   function of a unit (the "who calls whom" check of a boundary or of linkage):
@@ -173,6 +179,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `INCLUDE_ASM` with no `nonmatching/<unit>/<func>.c` (untried count, bytes, how many under
      0x400 / 0x900) and the parked count / bytes; `--list [--max 0x400] [--unit U ...]` lists the
      untried ones by size with the VU0 / FPU flags (`--parked`: the parked ones).
+   - (batch 273) `tools/check_parked.sh --triage` (= `tools/dk.sh python3 tools/wall.py --md
+     docs/parked_triage.md`, ~35 s) rebuilds `docs/parked_triage.md`: every parked file of
+     `nonmatching/` and `staging/nonmatching/` with its score and mechanical class (1 referent,
+     2 calls, 3 flow, 4 regs / order / code; the first test that differs) and the totals per class.
+     `tools/wall.py [paths]` prints the same as one line per file.
 
 ## 3. The loop for one function
 
@@ -202,7 +213,14 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_001F90B0 --diff   # whole side by side
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --data                    # every //@ function + its data
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --variants scratch_x/v.c  # several versions, one line each
+   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_001F90B0 --brief  # score + class + first diverging rows
    ```
+   `--brief` (batch 273; works with `--variants` and `--data`): each line ends with the class of
+   `tools/wall.py` - `[referent]` (only targets / immediates differ: a declaration or a constant),
+   `[calls]`, `[flow]`, `[regs]` (same instructions, other registers or stack slots), `[order]`,
+   `[code]` (instructions added / missing) - and the rows around the first difference follow (of
+   the best version only); on a whole file only the functions that do not match get a line, and
+   `--data` shows only what is not clean. Prefer it to `--short` / `--diff` for a first look.
    The harness compiles the file exactly as the build does (compiler and flags from
    `config/compiler.txt`, `-I` the source's directory and `include/`), takes the
    function's bytes and compares them with the game, masking relocated fields. `MATCH*` =

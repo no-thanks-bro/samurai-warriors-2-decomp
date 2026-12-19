@@ -53,6 +53,14 @@ linker will place them (object order, each at its alignment) against the origina
 addresses - `layout .rodata OK ...` or a `GAP` line per item that would land elsewhere
 (guide section 2: how to read it; layout_lines below).
 
+--brief (batch 273): the shortest useful output. On a whole file only the functions that do
+not match get a line (with -f the named ones always do). Each such line (or version line) ends with
+its class from tools/wall.py (`[regs] same instructions, other registers at 6 place(s) ...`;
+1 referent, 2 calls, 3 flow, 4 regs / order / code - the first that differs), followed by the
+rows around its first difference (for --variants: of the best version only, under `best:`);
+--data prints only the data / layout lines that are not clean; no compiler output, no
+--diff / --short. The default output is unchanged (tools/verify.sh and harness_all.py read it).
+
 Exit code 0 if every checked function matched for at least one combination.
 --data on a file with no //@ functions (a staging file whose functions are all parked or
 asm, batch 97) only compiles it: `0/0 match` and exit 0, or COMPILE ERROR and exit 1.
@@ -513,20 +521,64 @@ def disasm(w, va):
         return ".word 0x%08x" % w
 
 
+def diff_row(addr, orig, comp, res, i, j, ok):
+    lo = "%06x %08x %-34s" % (addr + 4 * i, orig[i], disasm(orig[i], addr + 4 * i)[:34]) if i is not None else " " * 51
+    if j is not None:
+        r = res["rinfo"].get(j)
+        rr = (" <%s %s>" % ({4: "26", 5: "hi", 6: "lo", 7: "gp"}.get(r[0], str(r[0])), r[1])) if r else ""
+        ro = "%04x %08x %s%s" % (4 * j, comp[j], disasm(comp[j], addr + 4 * j)[:34], rr)
+    else:
+        ro = ""
+    return "%s %s %s" % (lo, " " if ok else "|", ro)
+
+
 def print_diff(fn, addr, orig, comp, res, only_bad=False):
     print("--- %s @ %#x   orig %d insns | compiled %d insns   [%s, %d bad]" % (
         fn, addr, len(orig), len(comp), res["status"], res["bad"]))
     for i, j, ok in res["rows"]:
         if only_bad and ok:
             continue
-        lo = "%06x %08x %-34s" % (addr + 4 * i, orig[i], disasm(orig[i], addr + 4 * i)[:34]) if i is not None else " " * 51
-        if j is not None:
-            r = res["rinfo"].get(j)
-            rr = (" <%s %s>" % ({4: "26", 5: "hi", 6: "lo", 7: "gp"}.get(r[0], str(r[0])), r[1])) if r else ""
-            ro = "%04x %08x %s%s" % (4 * j, comp[j], disasm(comp[j], addr + 4 * j)[:34], rr)
-        else:
-            ro = ""
-        print("%s %s %s" % (lo, " " if ok else "|", ro))
+        print(diff_row(addr, orig, comp, res, i, j, ok))
+
+
+# ------------------------------------------------------------- --brief (batch 273)
+def brief_class(orig, comp, res, addr, label=None):
+    """(class, detail) of tools/wall.py for one compared function."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import wall
+    try:
+        return wall.classify(orig, comp, res, addr, label)
+    except Exception as ex:  # report only: never let the class break a compare
+        return "?", "%s: %s" % (type(ex).__name__, ex)
+
+
+def brief_window(addr, orig, comp, res, before=2, after=5, indent="      "):
+    """The rows around the first differing one (side by side, as --diff prints them)."""
+    rows = res["rows"]
+    k = next((n for n, r in enumerate(rows) if not r[2]), None)
+    if k is None:
+        return
+    for i, j, ok in rows[max(0, k - before):k + after + 1]:
+        print(indent + diff_row(addr, orig, comp, res, i, j, ok))
+
+
+def brief_tag(cls, detail, width=150):
+    s = "[%s] %s" % (cls, detail) if detail else "[%s]" % cls
+    return s if len(s) <= width else s[:width - 3] + "..."
+
+
+def print_data_brief(fn, *args):
+    """Run check_data and print only what is not clean (no `data OK`, `bss`, `layout ... OK`)."""
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        bad = fn(*args)
+    for line in buf.getvalue().splitlines():
+        if re.match(r"\s+data\s+(OK|bss)\b", line) or re.match(r"\s+layout\s+\S+\s+OK\b", line):
+            continue
+        print(line)
+    return bad
 
 
 def parse_annotations(src):
@@ -819,7 +871,7 @@ def run_variants(a):
     with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
         res = list(ex.map(lambda j: compile_one(ccid, flags, j[1], j[2], extra), jobs))
     wid = max(len(v) for v, _, _ in jobs)
-    print("%s %#x: %d variants, orig %d insns   (%s %s)" % (name, addr, len(jobs), len(orig0), ccid, flags))
+    print("%s %#x: %d variants, orig %d insns%s" % (name, addr, len(jobs), len(orig0), "" if a.brief else "   (%s %s)" % (ccid, flags)))
     best = None
     for (vname, path, d), (obj, msg, cmd) in zip(jobs, res):
         if obj is None and msg.startswith(TIMEOUT_MSG):
@@ -841,18 +893,23 @@ def run_variants(a):
         body, rels = funcs[name]
         comp = list(struct.unpack("<%dI" % (len(body) // 4), body))
         r = compare(orig0, comp, rels, addr, a.gp)
-        print("  %-*s %-6s %3d bad  comp %3d  %5.1f%%%s" % (wid, vname, r["status"], r["bad"], len(comp), r["score"],
-              ("  inconsistent: " + ",".join(r["inconsistent"])) if r["inconsistent"] else ""))
         lab = label_line(r, tagged) if r["status"].startswith("MATCH") else None
+        cls = brief_class(orig0, comp, r, addr, lab) if a.brief else None
+        print("  %-*s %-6s %3d bad  comp %3d  %5.1f%%%s%s" % (wid, vname, r["status"], r["bad"], len(comp), r["score"],
+              ("  inconsistent: " + ",".join(r["inconsistent"])) if r["inconsistent"] else "",
+              ("  " + brief_tag(*cls, width=110)) if cls and cls[0] != "match" else ""))
         if lab:
             print("    " + lab)
         print_warnings(None, unk, "    ")
-        if (a.diff or a.short) and not (a.short and r["status"] == "MATCH"):
+        if (a.diff or a.short) and not a.brief and not (a.short and r["status"] == "MATCH"):
             print_diff("%s [%s]" % (name, vname), addr, orig0, comp, r, only_bad=a.short)
         if best is None or r["score"] > best[1]:
-            best = (vname, r["score"], r["status"])
+            best = (vname, r["score"], r["status"], comp, r, cls)
     if best:
-        print("best: %s (%s, %.1f%%)" % (best[0], best[2], best[1]))
+        print("best: %s (%s, %.1f%%)%s" % (best[0], best[2], best[1],
+                                            ("  " + brief_tag(*best[5])) if best[5] and best[5][0] != "match" else ""))
+        if a.brief and best[5] and best[5][0] != "match":
+            brief_window(addr, orig0, best[3], best[4], indent="  ")
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)
     sys.exit(0 if best and best[2].startswith("MATCH") else 1)
@@ -906,6 +963,9 @@ def main():
                     help="seconds one compile may take (default %(default)s); a slower one is "
                          "killed and reported as one line")
     ap.add_argument("-q", "--quiet", action="store_true", help="summary lines only")
+    ap.add_argument("--brief", action="store_true",
+                    help="per function: its line with the class of tools/wall.py and the rows around "
+                         "the first difference; --data prints only what is not clean (batch 273)")
     ap.add_argument("-g", "--grid", action="store_true",
                     help="one line per combination: M = match, m = match with symbol "
                          "inconsistency, number = differing instructions")
@@ -1018,20 +1078,26 @@ def main():
                                  else "%3d" % min(r["bad"], 99))
             print("%-26s %-22s %2d/%d %s" % (c, fl, nmatch, len(fns), "".join(cells)))
             continue
-        print("%-26s %-28s %d/%d match" % (c, fl, nmatch, len(fns)))
+        print(("%d/%d match" % (nmatch, len(fns))) if a.brief else ("%-26s %-28s %d/%d match" % (c, fl, nmatch, len(fns))))
         if not a.quiet:
             for item in line:
                 if isinstance(item, str):
                     print("    " + item)
                     continue
                 n, res, orig, comp = item
-                print("    %-*s %-6s %3d bad  orig %3d  comp %3d  %5.1f%%%s" % (
-                    wid, n, res["status"], res["bad"], res["n_orig"], res["n_comp"], res["score"],
-                    ("  inconsistent: " + ",".join(res["inconsistent"])) if res["inconsistent"] else ""))
                 lab = label_line(res, ann) if res["status"].startswith("MATCH") else None
+                cls = brief_class(orig, comp, res, dict(fns)[n], lab) if a.brief else None
+                if cls and cls[0] == "match" and not a.func:
+                    continue   # --brief on a whole file: only what does not match
+                print("    %-*s %-6s %3d bad  orig %3d  comp %3d  %5.1f%%%s%s" % (
+                    wid, n, res["status"], res["bad"], res["n_orig"], res["n_comp"], res["score"],
+                    ("  inconsistent: " + ",".join(res["inconsistent"])) if res["inconsistent"] else "",
+                    ("  " + brief_tag(*cls)) if cls and cls[0] != "match" else ""))
                 if lab:
                     print("      " + lab)
-            if a.diff or a.short:
+                if cls and cls[0] != "match":
+                    brief_window(dict(fns)[n], orig, comp, res)
+            if (a.diff or a.short) and not a.brief:
                 for item in line:
                     if not isinstance(item, str):
                         n, res, orig, comp = item
@@ -1054,9 +1120,10 @@ def main():
                 if os.path.basename(os.path.dirname(os.path.abspath(a.src))) == "src":
                     asmdir = os.path.join(ROOT, "asm", "nonmatchings",
                                           os.path.splitext(os.path.basename(a.src))[0])
-                if check_data(obj, implied, img, dict(fns), asmdir):
+                if (print_data_brief(check_data, obj, implied, img, dict(fns), asmdir) if a.brief
+                        else check_data(obj, implied, img, dict(fns), asmdir)):
                     data_bad = True
-            if msg.strip() and not a.quiet:
+            if msg.strip() and not a.quiet and not a.brief:
                 print("  [compiler output] " + msg.strip().replace("\n", "\n  "))
         if (c, fl) == combos[0]:
             print_warnings(protos, unknown_undefined(obj))
