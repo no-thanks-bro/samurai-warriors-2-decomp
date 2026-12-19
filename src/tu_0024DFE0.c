@@ -71,7 +71,7 @@ extern u32 D_005BD9C0[];            /* .bss [143] aura type bits per character (
 
 /* ---- functions of other units ---- */
 
-void func_00164F30(Chara *c, int k);                /* tu_00164C10 */
+int func_00164F30(Chara *c, int k);                /* tu_00164810 (returns 0 / 1; its T165Ch view) */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* tu_001652F0 (its definition has u32 params) */
 void func_00165A90(Chara *c);                       /* tu_001652F0 */
 void func_0016B970(int i);                          /* tu_0016B970.c */

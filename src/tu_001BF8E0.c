@@ -284,7 +284,7 @@ void func_001914B0(void *out, void *pos);
 void func_00191510(void *xz, void *pos);
 void func_00190F10(QVec *out, u32 k);                   /* tu_00190F10 (asm) */
 u32 func_00190F40(void);                                /* tu_00190F10 (asm) */
-void func_00164F30(Chara *c, int k);                    /* tu_00164C10 */
+int func_00164F30(Chara *c, int k);                    /* tu_00164810 (returns 0 / 1; its T165Ch view) */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h); /* tu_001652F0 */
 int func_001F80E0(int a);                               /* tu_001F6F20.c */
 u8 func_001F97F0(T1BFE *e);                             /* tu_001F6F20.c (T1F6E *) */

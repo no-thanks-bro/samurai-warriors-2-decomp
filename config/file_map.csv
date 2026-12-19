@@ -87,8 +87,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0015FFD0,0x00161110,.text,mwcc,tu_0015FFD0,medium,start: gap between two bonded units; end: medium; 11 funcs
 0x00161110,0x00161620,.text,mwcc,StateInitialize.c,medium,start: gap between two bonded units [data interleaves: rodata]; end: medium; 8 funcs; __FILE__ StateInitialize.c
 0x00161620,0x00164810,.text,mwcc,tu_00161620,low,start: gap between two bonded units; end: low; 22 funcs
-0x00164810,0x00164C10,.text,mwcc,tu_00164810,low,start: next to functions with no bonding evidence; end: low; 4 funcs
-0x00164C10,0x001652F0,.text,mwcc,tu_00164C10,low,start: next to functions with no bonding evidence; end: low; 4 funcs
+0x00164810,0x001652F0,.text,mwcc,tu_00164810,low,"start: next to functions with no bonding evidence; end: low; joined by hand in batch 259: the row tu_00164C10 (4 funcs) is the second half of this file - func_00164F30 calls its func_00164C10 / func_00164C70 / func_00164CD0 and both rows work on one Chara view (docs/notes/batch266.md section Unit boundary: tu_00164810); 8 funcs"
 0x001652F0,0x00167600,.text,mwcc,tu_001652F0,low,start: next to functions with no bonding evidence; end: low; 10 funcs
 0x00167600,0x0016B1C0,.text,mwcc,tu_00167600,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: low; 30 funcs
 0x0016B1C0,0x0016B6D0,.text,mwcc,tu_0016B1C0,low,start: next to functions with no bonding evidence; end: low; 7 funcs
@@ -455,7 +454,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00376E40,0x00376E60,.rodata,mwcc,tu_0015FFD0,low,1 unit-private items in monotone chain
 0x00376E60,0x00376E80,.rodata,mwcc,StateInitialize.c,low,1 unit-private items in monotone chain
 0x00376E80,0x00376EB0,.rodata,mwcc,tu_00164810,low,1 unit-private items in monotone chain
-0x00376EB0,0x00376ED0,.rodata,mwcc,tu_00164C10,low,1 unit-private items in monotone chain
+0x00376EB0,0x00376ED0,.rodata,mwcc,tu_00164810,low,1 unit-private items in monotone chain
 0x00376ED0,0x00376F08,.rodata,mwcc,tu_001652F0,low,2 unit-private items in monotone chain
 0x00376F08,0x00376F18,.rodata,mwcc,Weapon.c,low,1 unit-private items in monotone chain; end corrected by hand in batch 83 (0x376F18 is libpad's string)
 0x00376F18,0x00377088,.rodata,gcc,libpad_0016F7D0,low,2 unit-private items in monotone chain; start corrected by hand in batch 83

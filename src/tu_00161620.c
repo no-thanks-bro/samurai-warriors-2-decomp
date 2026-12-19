@@ -152,7 +152,7 @@ extern f32 D_0039C744;              /* .sbss */
 /* ---- other units ---- */
 /* func_0014D930: model.h (batch 135) */
 void func_00147D80(T161Ev *e, T161Key *k, f32 t);  /* tu_00147B30 */
-void func_00164F30(Chara *c, int k);            /* tu_00164C10 */
+int func_00164F30(Chara *c, int k);            /* tu_00164810 (returns 0 / 1; its T165Ch view) */
 void func_00166280(Chara *c);                   /* tu_001652F0 */
 void func_00167AD0(Chara *c);                   /* tu_00167600 */
 void func_00178240(Chara *c);                   /* MotionManager.c */

@@ -202,7 +202,7 @@ static inline int t165_held(Chara *c) {
 /* func_00150DE0 / func_00150EF0 / func_00150F80: model.h (tu_0014FF00, batch 251) */
 void func_0016AF20(Chara *o);                   /* tu_00167600.c (returns int there) */
 void func_0016D940(T165Wpn *w);                 /* Weapon.c (asm): release a weapon */
-void func_00164B50(Chara *o);                   /* tu_00164810 (asm) */
+void func_00164B50(Chara *o);                   /* tu_00164810 */
 void func_00249FE0(int side);                   /* tu_00249FE0 (asm) */
 void func_001FCEE0(Chara *o);                   /* StgTexture.c */
 void func_001FCE50(Chara *o);                   /* StgTexture.c */

@@ -250,7 +250,7 @@ void func_00164B50(T165Ch *o) {
 
 /* the model pool of kind k */
 //@ func_00164C10 0x164C10
-ModelInst2 *func_00164C10(int k) {
+static ModelInst2 *func_00164C10(int k) {
     if (k == 0x3C) {
         return func_001C5990();
     }
@@ -261,7 +261,7 @@ ModelInst2 *func_00164C10(int k) {
 }
 
 //@ func_00164C70 0x164C70
-ModelInst2 *func_00164C70(int k) {
+static ModelInst2 *func_00164C70(int k) {
     if (k == 0x3C) {
         return func_001C5990();
     }

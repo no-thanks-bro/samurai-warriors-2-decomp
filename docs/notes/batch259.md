@@ -37,3 +37,26 @@ Work in progress - the totals follow at the end.
   tu_0015FFD0.c's tt_mode_req / tt_mode_step (no decision asked for a shared header).
 - `tools/verify.sh` prints a `timing:` line now (configure / ninja / progress + units / total
   seconds, report only) - for the timing table at the end.
+
+## Promotion 3: tu_00164810 (the character model set-up, the rows tu_00164810 + tu_00164C10, 8 / 8)
+
+- Two rows as one unit, as decided (not joined to tu_001652F0.c now). `config/file_map.csv`:
+  the two `.text` rows are one row `tu_00164810` 0x164810-0x1652F0 ("joined by hand in batch
+  259", evidence in the row), the `.rodata` row 0x376EB0-0x376ED0 is named `tu_00164810` (was
+  tu_00164C10); `config/functions.csv`: the four tu_names of the second row are `tu_00164810`.
+- `tools/rodata_range.py --staging` after the renaming: `rodata 0x376EB0-0x376ED0`
+  (jtbl_00376EB0, func_00164CD0's switch, emitted by the C); D_00376E80 (0x376E80-0x376EB0, the
+  records' ten defaults) stays an extern - an asm `.rodata` chunk before the unit's range.
+  `config/units.csv`: `tu_00164810,c,0x164810-0x1652F0,0x376EB0-0x376ED0,,` after tu_00161620.
+- configure + `tools/promote.py tu_00164810`: 8 / 8, `data OK .rodata size 0x1c @ 0x376eb0`, no
+  `LABELS:`.
+- Linkage: `tools/static_scan.py`: func_00164C10 / func_00164C70 (the model pools, only
+  func_00164F30 calls them) - **static** with `tools/make_static.py`, still 8 / 8. The other six
+  are used outside (MotionManager, tu_00151020, tu_001652F0, tu_00161620, tu_001BF8E0).
+- Prototypes (step 2): func_00164F30 is `int (T165Ch *o, int k)` (returns 0 / 1); the callers'
+  local views tu_00161620.c, tu_001BF8E0.c, tu_0024DFE0.c and the parked
+  `nonmatching/tu_0024DFE0/func_0024E240.c` return `int` now and keep their `Chara *` (the
+  definition's T165Ch is a private view union over Chara: a differing struct view stays local).
+  func_00164810 / 0x164850 / 0x164B20 / 0x164B50: the callers' `Chara *` views stay local (the
+  same pointer); their "(asm)" comments are gone. `tools/harness_all.py` 196 units bad 0,
+  `tools/check_parked.sh` identical (241 OK / MATCH 2).

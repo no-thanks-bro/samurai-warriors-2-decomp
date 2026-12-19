@@ -516,7 +516,7 @@ static void func_0017ABC0(void);
 void func_0016BDA0(void);       /* tu_0016B6D0 (asm) */
 void func_002EBD50(void);       /* FlagModel.c */
 void func_001B4E90(void);       /* Bullet.c */
-void func_00164810(Chara *c);   /* tu_00164810 (asm) */
+void func_00164810(Chara *c);   /* tu_00164810 */
 void func_00164850(Chara *c, u8 i);
 typedef struct {
     int f0;
