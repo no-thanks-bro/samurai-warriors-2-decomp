@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–256
-(forty-six checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–276
+(forty-eight checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -224,7 +224,9 @@ The scripts do what the main session used to do by hand:
   `docs/playbook_history.md`): a batch takes an Opus agent 25–95 minutes and 100k–355k
   tokens — a promotion is the cheap end, a from-scratch group of 40 functions or a study
   the dear end. A sitting of 8 batches costs 1.6M–2.1M agent tokens and brings +1.9–2.7%
-  of progress. The 5-hour usage limit is hit once in some sittings (section 5).
+  of progress. The 5-hour usage limit is hit once in some sittings (section 5). The sitting
+  of 2026-12-18 / 19 (2 real-build and 10 harness batches, about 3.2M agent tokens) shows
+  the other shape: +1.3% in the build and 272 functions more waiting in staging.
 - **The shape of a sitting of 8 batches** (used eight times, 177–240): four real-build and
   four harness batches. Launch the real-build opener (it needs no staging file) and two
   harness items together; start the other two harness items as slots come free, so all
@@ -585,6 +587,9 @@ When the user says stop, wrap up, or that the usage limit is near:
 - [ ] `tools/push.sh` ended `PUSH: OK …` after the final commit (it runs the personal
       check first), and `git status -sb` shows nothing ahead of `origin/main`. If the
       push failed, say so and why in the final report — the user then pushes.
+- [ ] No untracked file is left: a staging file an agent held back (2026-12-19: two
+      files of batch 270 whose functions were all parked) is checked with
+      `tools/verify.sh staging/<file>.c` and committed with the handoff.
 - [ ] `docs/queue.md` has the next items of both lanes written out completely enough for
       an agent to work from them without this chat, with "Needs" and the next free batch
       number correct; ticked items match `git log`.

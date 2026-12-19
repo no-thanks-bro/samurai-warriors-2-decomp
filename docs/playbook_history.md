@@ -347,3 +347,10 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   156 → 171 units; 61 functions more wait in seven staging files); agent tokens: about
   1.95M (166k–368k per batch, the real-build batches about 90 minutes each). One power
   cut during batch 249, resumed in the same chat.
+- 2026-12-18 / 19, a new chat, "continue" with no number; the user stopped it after the
+  second real-build batch ("let this checkpoint/round get finished and wrap up"): batches
+  251, 253 (real build) and 258, 260, 262, 264, 266, 268, 270, 272, 274, 276 (harness).
+  68.848% → 70.176% (4214 → 4331 functions, 171 → 186 units; 272 functions more
+  wait in 46 staging files); agent tokens: about 3.2M (190k–310k per batch; a harness
+  batch 30–50 minutes, the two real-build batches about two and a half and two hours).
+  One usage cut-off (batch 270), resumed in the same chat.
