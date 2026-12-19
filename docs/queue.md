@@ -135,8 +135,10 @@ Needs: 261 ticked (one real-build agent at a time).
   (one group).
 - [x] Part B: steps 1 and 2 for the six files of the second bullet (one group), and the
   two prototype questions of the third bullet.
-- [ ] Part C: step 3 (func_002AF950: `tools/card.py` first, three runs without
-  improvement, then park), then what item 261 Part C left.
+- [ ] Part C: first the fix files that wait in `staging/fixes/` (study 288 Part B's six,
+  and Part C's if they are committed by then) with the header lines its notes list -
+  standing line 3 of this lane; then step 3 (func_002AF950: `tools/card.py` first, three
+  runs without improvement, then park). Item 261 Part C left nothing.
 
 0. `staging/tu_00217F50.c` and `staging/tu_00353EC0.c` (all functions parked; committed
    with the handoff of 2026-12-19) are not promoted: deal with them as the last decision
