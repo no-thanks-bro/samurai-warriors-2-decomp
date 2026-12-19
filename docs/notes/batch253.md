@@ -111,3 +111,11 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
 - As decided: types.h's `GsPlayer.f04` stays `s16`; the unit keeps its view T17DGs (the word at
   0x4344) and its local callee prototypes. tu_001F2180.c's prototype (`T1F2U *`, the same shape as
   the unit's `T17DU *`) stays local; only its comment says the function is C now.
+
+## Promotion 6: tu_00180FF0 (the unit pool: load, save, end, start, 4 / 4)
+
+- `config/units.csv`: `tu_00180FF0,c,0x180FF0-0x181470,,,` after tu_0017D360 (tu_0017DAE0 between
+  them stays asm), no data, all four global (tu_001BF8E0.c's save / load chain; its prototypes
+  agree). configure + `tools/promote.py tu_00180FF0`: 4 / 4, `--data` clean, no `LABELS:`; `ninja`
+  sha1 OK at the first build; `tools/static_scan.py`: no candidate. Whether the row is
+  tu_0017DAE0's tail stays open (decided when that row is opened).
