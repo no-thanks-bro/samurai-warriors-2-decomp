@@ -6,6 +6,12 @@
 #                                        and mwcc_try.py --data on every src/*.c unit (all
 #                                        units in parallel, then each unit that was not
 #                                        clean again on its own - see "every src/*.c unit").
+#   tools/verify.sh --clean              the same FULL check from nothing (batch 271): asm/,
+#                                        assets/, build/ and ninja's logs are deleted first,
+#                                        then a fresh configure (no split skipped) and a full
+#                                        build - nothing of an earlier run is reused. The main
+#                                        session runs this one at each checkpoint (about four
+#                                        minutes); the commit script keeps the incremental check.
 #   tools/verify.sh staging/Unit.c ...   HARNESS check of staging files only. No configure,
 #                                        no ninja - safe for a harness-only agent.
 #
@@ -18,6 +24,13 @@ SHA='sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches disc/SLUS_214.62 (273
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 fail=()
+
+clean=0
+if [ "${1:-}" = "--clean" ]; then
+    clean=1
+    shift
+    [ $# -eq 0 ] || { echo "VERIFY FAIL"; echo "  - --clean takes no staging files"; exit 1; }
+fi
 
 finish() {
     if [ ${#fail[@]} -eq 0 ]; then
@@ -47,8 +60,24 @@ fi
 # ---- full mode: the real build --------------------------------------------------------
 # A "timing:" line before "src units=" gives the seconds of each phase (batch 259; report
 # only): a commit after a header change rebuilds every C unit in its ninja phase.
+# configure.py skips the split when nothing it reads changed (batch 271, its stamp); the
+# split itself runs in the container and rewrites only the files that differ, so ninja
+# rebuilds only what changed. --clean starts from nothing instead.
 t0=$SECONDS
-tools/dk.sh python3 configure.py 2>&1 | tail -1 | tr -d '\r'
+conf_args=()
+tag=""
+if [ $clean -eq 1 ]; then
+    echo "clean check: asm/ assets/ build/ .ninja_log .ninja_deps deleted, fresh configure + full build"
+    rm -f .ninja_log .ninja_deps
+    conf_args=(--clean)
+    tag=" (clean)"
+fi
+if tools/dk.sh python3 configure.py "${conf_args[@]}" >"$tmp" 2>&1; then
+    grep '^configure.py: \(split \|wrote\|WARNING\)' "$tmp" | tr -d '\r'
+else
+    tail -5 "$tmp" | tr -d '\r'
+    fail+=("configure.py failed")
+fi
 t1=$SECONDS
 sha_line="$(tools/dk.sh ninja 2>&1 | tail -1 | tr -d '\r')"
 t2=$SECONDS
@@ -115,6 +144,6 @@ else
     for f in src/*.c; do check_unit "$f"; done
 fi
 t3=$SECONDS
-echo "timing: configure $((t1 - t0)) s, ninja $((t2 - t1)) s, progress + units $((t3 - t2)) s, total $((t3 - t0)) s"
+echo "timing$tag: configure $((t1 - t0)) s, ninja $((t2 - t1)) s, progress + units $((t3 - t2)) s, total $((t3 - t0)) s"
 echo "src units=$units"
-finish "$prog | $units C units"
+finish "$prog | $units C units${tag:+ |$tag}"

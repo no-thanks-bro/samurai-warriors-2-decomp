@@ -83,7 +83,7 @@ Write the times as `docs/notes/batch259.md` did ("Timing": per group its files, 
 seconds from the first edit to the commit script's `RESULT:` line, the `timing:` line of
 `tools/verify.sh`): the next checkpoint compares them with batch 259's 410 s per file.
 
-### [ ] 271 | real build | process tooling 1: a promotion without the fixed costs
+### [x] 271 | real build | process tooling 1: a promotion without the fixed costs
 
 Needs nothing. No decomp in this item. Why: `docs/process_review.md` and
 `docs/notes/batch259.md` ("Timing"): of about 410 s per promoted file about 330 s are two
