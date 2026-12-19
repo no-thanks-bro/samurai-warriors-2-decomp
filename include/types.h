@@ -1061,7 +1061,7 @@ int func_0016B230(Chara *o);                /* tu_0016B1C0: o is a player (effec
    returns 1 when the gauge is full) */
 int func_0016B260(Chara *o);                /* tu_0016B1C0: o's unit record has flag 2 */
 int func_0016B370(Chara *o, f32 f);         /* tu_0016B1C0: musou gauge + f, 1 = full */
-void func_00222FF0(int k, QVec *pos);       /* tu_00221B50, asm (tu_00257480.c, tu_00258A10.c) */
+int func_00222FF0(int k, QVec *pos);        /* tu_00221B50 (tu_00257480.c, tu_00258A10.c); returns func_00221C40's result (the callers ignore it) */
 /* batch 131, moved from the C units' local copies (same type everywhere) */
 int func_00277F70(Chara *o);                /* tu_00277F50, asm (ItemModel.c, tu_00151020.c, tu_00258A10.c) */
 

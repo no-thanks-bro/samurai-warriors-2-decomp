@@ -21,9 +21,7 @@
      D_00359570: the VU1 micro program (vu1 section) */
 
 #include "common.h"
-#define func_00222FF0 t221_func_00222FF0_void   /* types.h says void; the definition returns func_00221C40's result (notes) */
-#include "types.h"          /* Chara, QVec, D_0039C4C0, func_00118BC0 */
-#undef func_00222FF0
+#include "types.h"          /* Chara, QVec, D_0039C4C0, func_00118BC0, func_00222FF0 */
 #include "macros.h"         /* SPR */
 #include "vu0.h"
 #include "effect.h"         /* func_001D2E10 */
@@ -113,12 +111,40 @@ typedef union {
 } T221VU;
 
 /* ---- data ---- */
-extern T221VU D_00369F50;           /* .data (0, 0, 1, 1)-like start offset of the matrix */
+/* .data 0x369BA0-0x369F60 and .sdata 0x39C0EC from C (batch 255; only this unit uses them):
+   the seven trail definitions, the VU1 packet head (3 qwords), the matrix's start offset */
+T221Def D_00369BA0[7] = {
+    { /* 0 */ {80.0f, 0.0f, 0.0f, 1.0f}, {-80.0f, 0.0f, 0.0f, 1.0f}, {0x3C, 0x64, 0x80, 0x5A},
+      3, 3, 29, {0}, 0, 0,
+      0.0f, 0.0f, 0.0f, -7.7f, 0.0f, 12.7f, 0.0f, -17.5f, 0.0f, 5.5f, 0.0f, 0.2f, 0.3f },
+    { /* 1 */ {100.0f, 0.0f, 0.0f, 1.0f}, {-100.0f, 0.0f, 0.0f, 1.0f}, {0x27, 0x40, 0x80, 0x80},
+      3, 3, 29, {0}, 0, 0,
+      0.0f, 0.0f, 0.0f, -11.55f, 0.0f, 16.95f, 0.0f, -24.15f, 0.0f, 21.15f, 0.0f, 0.15f, 0.3f },
+    { /* 2 */ {29.9f, 0.0f, 0.0f, 1.0f}, {-18.3f, 0.0f, 0.0f, 1.0f}, {0x5F, 0x7D, 0x80, 0x80},
+      2, 2, 30, {0}, 1, 1,
+      33.2f, 0.0f, 90.0f, -10.6f, 0.0f, 4.0f, 0.0f, -32.3f, 0.0f, 12.0f, 90.0f, 0.1f, 0.2f },
+    { /* 3 */ {70.0f, 0.0f, 0.0f, 1.0f}, {-70.0f, 0.0f, 0.0f, 1.0f}, {0x5F, 0x7D, 0x80, 0x80},
+      2, 2, 35, {0}, 1, 1,
+      33.2f, 0.0f, 90.0f, -11.0f, 0.0f, 3.2f, -0.1f, -16.0f, 0.0f, 14.6f, 90.0f, 0.2f, 0.3f },
+    { /* 4 */ {30.0f, 0.0f, 0.0f, 1.0f}, {-30.0f, 0.0f, 0.0f, 1.0f}, {0x4E, 0x47, 0x80, 0x80},
+      1, 2, 29, {0}, 0, 0,
+      0.0f, 0.0f, 0.0f, -9.0f, 0.0f, 9.3f, -0.2f, -10.0f, 0.0f, 20.0f, 0.0f, 0.0f, 0.3f },
+    { /* 5 */ {50.0f, 0.0f, 0.0f, 1.0f}, {-50.0f, 0.0f, 0.0f, 1.0f}, {0x80, 0x80, 0x80, 0x80},
+      2, 2, 45, {0}, 1, 1,
+      30.0f, 0.0f, 90.0f, -4.0f, 0.0f, 4.0f, -0.1f, -9.0f, 0.0f, 5.0f, 90.0f, 0.2f, 0.5f },
+    { /* 6 */ {50.0f, 0.0f, 0.0f, 1.0f}, {-50.0f, 0.0f, 0.0f, 1.0f}, {0x80, 0x80, 0x80, 0x80},
+      2, 2, 0, {0}, 0, 0,
+      0.0f, 0.0f, 0.0f, -1.5f, 0.0f, 0.0f, 0.0f, -10.0f, 0.0f, 100.0f, 0.0f, 0.0f, 1.0f }
+};
+u32 D_00369F20[12] = {
+    0x8002, 0x10000000, 0xE, 0x0,
+    0x48, 0x80, 0x42, 0x0,
+    0x5000D, 0x0, 0x47, 0x0
+};
+T221VU D_00369F50 = {{0.0f, 0.0f, 1.0f, 0.0f}};
+u32 D_0039C0EC = 4;                 /* .sdata free slots */
 extern u32 D_0039C670;              /* .sbss lowest slot that may be free */
-extern u32 D_0039C0EC;              /* .sdata free slots */
 extern T221Fx D_005906B0[4];        /* .bss */
-extern T221Def D_00369BA0[7];       /* .data */
-extern u32 D_00369F20[];            /* .data VU1 packet head (3 qwords) */
 extern u8 D_00359570[];             /* vu1 the micro program */
 extern int D_0039C568;              /* .sbss (effect.c): the pass 0 / 1 */
 extern u8 D_00378140[];             /* .rodata 0x70: rows per texture id (effect.c) */
@@ -130,12 +156,12 @@ void func_00249EB0(u8 k, T221Fx *o);   /* tu_002488C0.c: register on character k
 void func_00249F50(u8 k, T221Fx *o);   /* tu_002488C0.c: unregister */
 
 /* ---- this unit ---- */
-T221Fx *func_00221B50(void);
-void func_00221BD0(T221Fx *f);
-int func_00221C40(QVec *pos, Chara *c, u8 k, T221Def *d, int id);
-void func_002222B0(T221Fx *f);
+static T221Fx *func_00221B50(void);
+static void func_00221BD0(T221Fx *f);
+static int func_00221C40(QVec *pos, Chara *c, u8 k, T221Def *d, int id);
+static void func_002222B0(T221Fx *f);
 static int func_00222750(QVec *pos);
-u32 *func_00222810(u32 *p, T221Fx *f);
+static u32 *func_00222810(u32 *p, T221Fx *f);
 
 typedef enum { T221_FALSE, T221_TRUE } T221Bool;
 
@@ -146,7 +172,7 @@ static inline u32 t221_rand(void) {
 }
 
 //@ func_00221B50 0x221B50
-T221Fx *func_00221B50(void) {
+static T221Fx *func_00221B50(void) {
     T221Fx *r = NULL;
     if (D_0039C670 < 4) {
         r = &D_005906B0[D_0039C670];
@@ -163,7 +189,7 @@ T221Fx *func_00221B50(void) {
 }
 
 //@ func_00221BD0 0x221BD0
-void func_00221BD0(T221Fx *f) {
+static void func_00221BD0(T221Fx *f) {
     if (f != NULL) {
         f->id = 7;
         if (f->owner != NULL) {
@@ -178,7 +204,7 @@ void func_00221BD0(T221Fx *f) {
 }
 
 //@ func_00221C40 0x221C40
-int func_00221C40(QVec *pos, Chara *c, u8 k, T221Def *d, int id) {
+static int func_00221C40(QVec *pos, Chara *c, u8 k, T221Def *d, int id) {
     QVec m[4];
     T221VU up = D_00369F50;
     int r = 1;
@@ -270,7 +296,7 @@ int func_00221C40(QVec *pos, Chara *c, u8 k, T221Def *d, int id) {
 }
 
 //@ func_002222B0 0x2222B0
-void func_002222B0(T221Fx *f) {
+static void func_002222B0(T221Fx *f) {
     QVec m[4];
     T221Def *d;
     int j;
@@ -358,7 +384,7 @@ static int func_00222750(QVec *pos) {
 /* the packet pointer is advanced before each copy (a saved copy q, then p += n): the
    original's addiu chain runs ahead of the lq / sq blocks */
 //@ func_00222810 0x222810
-u32 *func_00222810(u32 *p, T221Fx *f) {
+static u32 *func_00222810(u32 *p, T221Fx *f) {
     f32 s;
     f32 t;
     QVec m[4];
