@@ -31,12 +31,12 @@ names a number of rounds or batches for the sitting, write it here at the start.
 **Process tooling first (2026-12-19, the user's word after the process review —
 `docs/process_review.md`: "I like your fixes and sure you can download. Persona 4
 projects, public compiler. Do whatever you need to do. Add any fixes you want to add. And
-then let me know. Don't start anything until I tell you."):** items 271 → 273 → 275 (real
+then let me know. Don't start anything until I tell you."):** items 271 → 273 → 277 → 275 (real
 build lane, one after the other) and 286 (study, beside them) are tooling, not decomp;
 they do not count towards the checkpoint interval. **No decomp item (261, 282, ...) is
 launched until the user says so.** Workers are launched with `subagent_type:
 "decomp-worker"`.
-Next free batch numbers: **277** (real-build lane, odd numbers), **288** (harness lane).
+Next free batch numbers: **279** (real-build lane, odd numbers), **288** (harness lane).
 
 ---
 
@@ -163,9 +163,46 @@ Notes → `docs/notes/batch273.md` (usage of each tool in three lines, the triag
 Commit: `tools/commit_batch.sh build 273 "<what>" docs/parked_triage.md` — a commit after
 each tool.
 
-### [ ] 275 | real build | process tooling 3: what an agent reads at the start
+### [ ] 277 | real build | process tooling 3: the register-colouring check and many copies per compile
 
-Needs: 273 ticked (one real-build agent at a time). No decomp in this item. Why:
+Needs: 273 ticked (one real-build agent at a time). No decomp in this item. Why: study
+286 (`docs/notes/batch286.md`, "Adopt this" items 1 and 2, and its steps 3 / 4 for the
+recipes): the Persona 4 project's pass capture and colouring model run on our compiler
+(the same `mwccps2.exe`, sha256 checked) - one query says which virtual register must
+take which colour, or that no renumbering can give the original (then no order sweep is
+worth a run); and many renamed copies of a function in one compile are 14 times faster
+than one compile per variant, with identical code per copy.
+
+1. **A study image, never the toolchain image**: `docker/Dockerfile.study` (`FROM` the
+   toolchain image; GDB; the debugger repository (MIT) and the colour-model script (CC0)
+   fetched at the commits batch 286's notes name, the way `docker/Dockerfile` pins m2c)
+   and an option of `tools/dk.sh` to run a command in it. Nothing of the techniques
+   repository (no licence) goes into the image or the repo.
+2. **`tools/regcapture.py`** (our own driver, as batch 286's notes describe it - its
+   scratch copy is in `scratch_p4/` if that still exists; read it, rewrite it clean) and
+   **`tools/regwhatif.py <file.c> <func>`**: aligns our object with the original, finds
+   each differing register's virtual register and the colour it should have, runs the
+   model's single moves and pair swaps, and prints one of: the declaration / first-use
+   order that gives the original's numbering, or "no renumbering: the interference graph
+   differs" with the two virtual registers and the place. A few lines of output.
+   `tools/wall.py` (item 273) names it for its "same instructions, other registers"
+   class. Check: the nine functions of batch 286's pilot give the answers its notes list.
+3. **Many copies per compile** in the variants path (`tools/gen_variants.py` /
+   `tools/pragma_variants.py` through `tools/mwcc_try.py`): N renamed copies of the
+   function in one translation unit, scored in one compile; the best ones are compiled
+   again on their own and only that result is reported (the single compile stays the
+   judge). Statics, local labels and data the function owns must not collide - where
+   they would, fall back to one compile per variant. Check: a sweep of 100 and more
+   variants on three parked functions gives the same scores both ways; the seconds.
+4. Usage in the guide (three lines per tool, in the tools part).
+
+Notes → `docs/notes/batch277.md`.
+Commit: `tools/commit_batch.sh build 277 "<what>" docker/Dockerfile.study` - a commit
+after each step that holds.
+
+### [ ] 275 | real build | process tooling 4: what an agent reads at the start
+
+Needs: 277 ticked (one real-build agent at a time). No decomp in this item. Why:
 `docs/process_review.md` — an agent reads about 31k tokens of `docs/decomp_guide.md`
 (§0–§5; one row of §4's headers table is 19 KB), 7k of `docs/agent_brief.md` and its
 queue item at the start, and carries them through every later call. Target: **under 12k
@@ -187,6 +224,8 @@ Nothing is deleted: text moves, pointers stay.
    → the heading and line range in `docs/guide/idioms.md`. Group by `tools/wall.py`'s
    classes (item 273). An agent reads the index (a few thousand tokens) and then only
    the idioms that fit; say so in the core.
+   The idioms study 286 lists (`docs/notes/batch286.md`, "New idioms" and step 2's
+   list - our own summaries only) go in with their symptoms.
 3. **`docs/agent_brief.md`**: §1 names the new reading list (brief, guide core, the item,
    the notes it names; the index when a function does not match). New habits, short:
    every tool call re-reads the whole conversation — combine commands that do not depend
