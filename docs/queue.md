@@ -480,7 +480,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 286 | harness-only (study) | the Persona 4 project's tools for our compiler build
+### [x] 286 | harness-only (study) | the Persona 4 project's tools for our compiler build
 
 Needs nothing; runs beside items 271–275 (it does not use `build/`, and it edits nothing
 in `tools/`, `src/`, `config/`, `docs/decomp_guide.md`). The user allowed this download
