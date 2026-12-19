@@ -81,7 +81,8 @@ static inline u32 t1d3_rand(void) {
 /* the hit of attacker p (or none) on o with the motion m: the damage of func_0020E140; the
    motion's flag 0x20000000 as the entry's 0x80000; in a cut-scene state only the effect 5;
    a kind-4 attacker drains o's gauge by twice its level (to 1 at least) */
-/* func_001D34B0: asm -- PARKED best 95.1% (staging/nonmatching/tu_001D34B0/func_001D34B0.c) */
+/* func_001D34B0: NON-MATCHING (95.1%), best attempt in nonmatching/tu_001D34B0/func_001D34B0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001D34B0", func_001D34B0);
 
 /* o is knocked down: its entry's flag 2; a unit not yet counted (f79 set, no 0x1000) gets
    o's f185 from func_0020DE60 */
@@ -101,7 +102,7 @@ void func_001D36F0(Chara *c) {
     }
 }
 
-/* func_001D37B0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001D34B0", func_001D37B0);
 
 /* state 3 for 50 - f7B frames plus a random half of that; a downed entry's character gets
    the flags 4 / ~8 of 0x19C and the timers 0x12C / 0x12E = 0x20 */

@@ -120,3 +120,18 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   re-run line now name `src/tu_0033B5C0.c`). Not retried (decision).
   `ninja` sha1 OK at the first build. Linkage: both global (tu_0020A1F0.c); `tools/static_scan.py`:
   no candidate.
+
+## Promotion 7: tu_001D34B0 (battle helpers of the characters, 6 / 8)
+
+- `config/units.csv`: `tu_001D34B0,c,0x1D34B0-0x1D5280,,,` after effect (its own row - not
+  effect.c's tail, not joined with tu_001D5280), data columns empty. File-map row and tu_names
+  were already `tu_001D34B0`.
+- configure + `tools/promote.py tu_001D34B0`: 6 C, func_001D34B0 (95.1%, parked) and the giant
+  func_001D37B0 (not attempted) `INCLUDE_ASM`; `--data` clean, no `LABELS:`.
+  `staging/nonmatching/tu_001D34B0/` moved to `nonmatching/tu_001D34B0/` (check_parked 95.1%
+  against the src unit, as before; header and re-run line name `src/tu_001D34B0.c`). Not retried.
+- Prototypes (decision): every caller keeps its view - func_001D37B0 `void` (tu_00151020.c) /
+  `int` (tu_00167600.c), func_001D36F0 `(Chara *)` / `(T1F2Chr *)`; settled when func_001D37B0
+  is C.
+- `ninja` sha1 OK at the first build. Linkage: all global (decision; tu_00151020.c, tu_00167600.c,
+  tu_001F2180.c, tu_00277F50.c call them); `tools/static_scan.py`: no candidate.

@@ -1,5 +1,5 @@
 /* func_001D34B0 - NON-MATCHING (batch 264): best 95.1% (7 bad of 142) against
- * staging/tu_001D34B0.c as it is now. The hit of attacker p (or none) on o with the motion m:
+ * src/tu_001D34B0.c (promoted in batch 255) as it is now. The hit of attacker p (or none) on o with the motion m:
  * the damage of func_0020E140 (8 arguments, the last a cleared int), the motion's flag
  * 0x20000000 copied to the entry's 0x80000, the effect 5 in a cut-scene state, and the gauge
  * drain of a kind-4 attacker (f2 -= 2 * level, at least 1, clamped to 0..f0, high mark f4).
@@ -15,7 +15,7 @@
  * floor; the full pragma sweep (--set all): best stays 95.1%.
  * Untried: v as a u16 / int with the clamp written out without MIN / MAX; the floor as
  * `v = (v <= 0) ? 1 : v`; the whole drain in an inline taking the entry.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_001D34B0.c --variants staging/nonmatching/tu_001D34B0/func_001D34B0.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001D34B0.c --variants nonmatching/tu_001D34B0/func_001D34B0.c --short
  */
 //@ func_001D34B0 0x1d34b0
 //== best
