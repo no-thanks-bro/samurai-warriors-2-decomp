@@ -71,7 +71,7 @@ extern u8 D_0039C517;
 static void func_001C6010(int);
 
 //@ func_001C5F00 0x1C5F00
-u8 func_001C5F00(void) {
+int func_001C5F00(void) {
     return D_0039C516;
 }
 

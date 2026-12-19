@@ -51,3 +51,29 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   defined in address order where their externs were (initialisers written by a script from the
   asm data file: floats in the shortest decimal form that gives the same word). `--data`:
   all four `data OK`, `layout .data OK 3 items from 0x369ba0: +0 +0x380 +0x3b0`.
+
+## Promotion 2: tu_0015FFD0 (the title-screen state, 11 / 11)
+
+- `config/units.csv`: `tu_0015FFD0,c,0x15FFD0-0x161110,0x376E40-0x376E60,,0x39BF70-0x39BF78`
+  between tu_00151020 and StateInitialize (its own row, as decided). File-map rows and the 11
+  tu_names were already `tu_0015FFD0`.
+- configure + `tools/promote.py tu_0015FFD0`: 11 / 11, `data OK` for jtbl_00376E40, no
+  `LABELS:`; `ninja` sha1 OK at the first build.
+- Linkage: **StateInitialize.c's way carries over**: its static entries reach their state table
+  as raw words - the table is in `.rodata` 0x374300 (`asm/data/rodata_00374300.rodata.s`, e.g.
+  0x374308 = 0x001613F0 StateInitialize's, 0x374328 = 0x00160390 this unit's init), written by
+  splat as plain words with no symbol, so a static entry needs no relocation. `tools/static_scan.py
+  tu_0015FFD0` listed nine candidates (the table is not a symbol use): func_0015FFE0,
+  func_00160000 and the seven entries func_00160390 / 0610 / 0720 / 07E0 / 0800 / 10E0 / 10F0 -
+  all nine static with `tools/make_static.py`, still 11 / 11, sha1 OK. Global: func_0015FFD0
+  (saveload.c), func_0015FFF0 (types.h; StateBattle.c, StateDemo.c).
+- func_001C5F00 (step 2, the test held): **`int` at its definition in StateDemo.c** (`return
+  D_0039C516;` of a u8 extern - the same code) and declared in `include/StateDemo.h`; this unit
+  includes StateDemo.h and dropped its local `int` copy. `tools/harness_all.py` 188 units bad 0,
+  `tools/check_parked.sh` identical (239 OK / MATCH 2).
+- Second build: **`.sdata` 0x39BF70-0x39BF78 from C** (`tools/users.py`: the four items are used
+  by this unit only). `u32 D_0039BF70 = 0; u8 D_0039BF74 = 0; u8 D_0039BF75 = 1; u8 D_0039BF76 =
+  0;` first went to `.sbss` (zero values: `data bss` lines); **`#pragma explicit_zero_data on` /
+  `reset` around the four definitions** keeps them in `.sdata`: four `data OK`, `layout .sdata OK
+  4 items from 0x39bf70: +0 +0x4 +0x5 +0x6`, sha1 OK (the pad byte 0x39BF77 comes from the
+  section's size / the next chunk's alignment). New idiom, guide §5 "Defining variables in C".

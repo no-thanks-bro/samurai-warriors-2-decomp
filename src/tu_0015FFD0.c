@@ -23,14 +23,17 @@
 #include "SceneStageSel.h"
 #include "tu_0017BFE0.h"
 #include "tu_003524F0.h"
+#include "StateDemo.h"      /* int func_001C5F00 (the demo flag; tested without an andi) */
 
 /* ---- externs ---- */
 
-/* .sdata of this unit */
-extern u32 D_0039BF70;          /* idle frames left (0x708) before the demo */
-extern u8 D_0039BF74;           /* the update's phase 0..4 */
-extern u8 D_0039BF75;           /* func_0015FFF0's flag */
-extern u8 D_0039BF76;           /* func_0015FFD0's flag */
+/* .sdata of this unit (0x39BF70-0x39BF78, defined here since batch 255; only this unit uses it) */
+#pragma explicit_zero_data on    /* the zeros below stay in .sdata (else .sbss) */
+u32 D_0039BF70 = 0;             /* idle frames left (0x708) before the demo */
+u8 D_0039BF74 = 0;              /* the update's phase 0..4 */
+u8 D_0039BF75 = 1;              /* func_0015FFF0's flag */
+u8 D_0039BF76 = 0;              /* func_0015FFD0's flag */
+#pragma explicit_zero_data reset
 
 extern int D_005F4200[];        /* .bss the save block (StateConfig.c / SceneTitle.c: int[]) */
 extern s16 D_004E2FCC[];        /* = GS->f451C .. f4522 (tu_001A1EB0.c) */
@@ -48,8 +51,6 @@ void func_002A6680(u8 k);       /* set the menu phase */
 u8 func_002A6900(void);         /* the menu phase */
 void func_002A6A90(void);       /* menu update */
 void func_002A6BF0(void);       /* menu draw */
-/* StateDemo.c (defined there as u8: this caller tests v0 without an andi) */
-int func_001C5F00(void);
 /* SceneCharaSel.c / SceneStageSel.c */
 void func_002AD960(void);
 void func_002B4FC0(void);
@@ -57,7 +58,7 @@ void func_002B4FC0(void);
 void func_001A52A0(u8 *src);    /* load the save info (asm, parked) */
 void func_001A5640(u8 *dst, u8 *src);
 
-int func_00160000(u8 k);
+static int func_00160000(u8 k);
 
 /* ---- helpers ---- */
 
@@ -97,7 +98,7 @@ void func_0015FFD0(int on) {
 }
 
 //@ func_0015FFE0 0x15FFE0
-int func_0015FFE0(void) {
+static int func_0015FFE0(void) {
     return D_0039BF76 == 1;
 }
 
@@ -107,7 +108,7 @@ void func_0015FFF0(int on) {
 }
 
 //@ func_00160000 0x160000
-int func_00160000(u8 k) {
+static int func_00160000(u8 k) {
     int r = 1;
     func_00244840(0x302, 2);
     D_004E2F7C[0] = 0;
@@ -180,7 +181,7 @@ int func_00160000(u8 k) {
 }
 
 //@ func_00160390 0x160390
-void func_00160390(void) {
+static void func_00160390(void) {
     func_001013D0(0);
     func_00103810(0);
     D_0039BF70 = 0x708;
@@ -233,7 +234,7 @@ void func_00160390(void) {
 }
 
 //@ func_00160610 0x160610
-void func_00160610(void) {
+static void func_00160610(void) {
     func_002447C0();
     if (D_0039C894.cur == 0x17) {
         func_002B6C40();
@@ -263,7 +264,7 @@ void func_00160610(void) {
 }
 
 //@ func_00160720 0x160720
-void func_00160720(void) {
+static void func_00160720(void) {
     func_001013D0(0);
     TT_SE(0x302, 2);
     func_0017C170(0x18);
@@ -284,12 +285,12 @@ void func_00160720(void) {
 }
 
 //@ func_001607E0 0x1607E0
-void func_001607E0(void) {
+static void func_001607E0(void) {
     func_002447C0();
 }
 
 //@ func_00160800 0x160800
-int func_00160800(void) {
+static int func_00160800(void) {
     u32 rep = pad_rep();
     u32 trig = pad_trig();
     u32 d;
@@ -432,10 +433,10 @@ int func_00160800(void) {
 }
 
 //@ func_001610E0 0x1610E0
-void func_001610E0(void) {
+static void func_001610E0(void) {
 }
 
 //@ func_001610F0 0x1610F0
-void func_001610F0(void) {
+static void func_001610F0(void) {
     func_002A6BF0();
 }
