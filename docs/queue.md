@@ -26,6 +26,10 @@ decisions. A from-scratch report always ends `NEEDS FABLE: yes — boundary`: wr
 decision under a promotion item (`--only docs/queue.md` commit) before launching it — a
 new item 269 for batches 278 / 280. If the user names a number of rounds or batches for
 the sitting, write it here at the start.
+**This sitting (2026-12-19, the user's number): one round = 4 batches - 255 and 259 (real
+build), 278 and 280 (harness, one after the other) - then the checkpoint, the full handoff
+and a stop. The user also wants a report on how the faster `tools/verify.sh` did (time per
+promotion against the 12 minutes of batches 251 / 253, any trouble).**
 Next free batch numbers: **269** (real-build lane, odd numbers), **282** (harness lane).
 
 ---
