@@ -13,7 +13,7 @@ sees the repo): keep scratch files in a git-ignored `scratch_<name>/` folder.
 tools/dk.sh --build                                  # toolchain image (pinned tools, incl. mwccgap)
 .venv/Scripts/python tools/extract_iso.py "Samurai Warriors 2 (USA).iso" disc
 tools/fetch_compilers.sh mwcps2-3.0.1b210-060308     # the one compiler the build uses
-tools/dk.sh python3 configure.py                     # splat split + build.ninja   (~30 s)
+tools/dk.sh python3 configure.py                     # splat split + build.ninja   (~20 s; docs/build.md)
 tools/dk.sh ninja                                    # must end with the OK line  (~11-14 s)
 ```
 
@@ -86,6 +86,17 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    helpers that clash with what the moves put into headers. When a header gains a type or an
    inline, re-run the parked `nonmatching/` files of the units that include it: standalone ones
    with a local copy of the same name stop compiling (batch 60 fixed seven).
+   **A group of plain files (batch 271): `tools/dk.sh python3 tools/promote_group.py tu_A tu_B
+   ... [--dry-run]`** (a row is `name` = its one file-map `.text` row, no data, or the full
+   `units.csv` row `name,c,0xS-0xE,data,rodata,sdata`; `--rows FILE`): checks the rows (a range
+   over several file-map rows or off their borders is refused - such a file goes alone, by
+   hand), inserts them in address order, sets the file-map names and tu_names below, runs
+   configure **once**, then per unit `promote.py`, the move of `staging/nonmatching/<Unit>/` to
+   `nonmatching/<Unit>/`, `--data`, `check_parked.py` on the moved files, and one
+   `static_scan.py` for all; it prints one table (C / asm, match, data, parked scores, static
+   candidates, LABELS) and details only for what is not clean (exit 0 = all clean). It never
+   makes a function static, edits a header, deletes a staging file or commits. Two files took
+   33 s, the commit's check after it 66 s (batch 271; before: about 410 s per file).
    **Names (batch 255):** at every promotion make the unit's row name in `config/file_map.csv`
    (every section's row of the unit) and the `tu_name` of its functions in
    `config/functions.csv` equal to the unit's name (`tu_0023A040_memcard` -> `tu_0023A040`):

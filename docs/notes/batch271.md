@@ -22,7 +22,13 @@ step 1 was undone.
 - **Step 3 (skip the configure when nothing changed): done, inside `configure.py`** (so every
   configure benefits, the verify's too): `build/configure_stamp.json` = a digest of every input
   of the split + size / mtime of every file it wrote. Details and the input list below.
-- Step 4 (`tools/promote_group.py`) and step 5 (persistent container): see their sections.
+- **Step 4 (`tools/promote_group.py`): done.** Rows → config, one configure, per unit
+  promote / parked move / `--data` / parked scores, one static scan, one table. Two staging
+  files in 33 s, the commit's check after it 66 s (before: about 410 s per file); the scratch
+  run was undone.
+- **Step 5 (persistent container): left out** - runs would share the container's `/tmp`, where
+  two compiler copies are trusted without a check. Measured 1.0 s per new container against
+  0.26 s per `docker exec`; what it would need is in its section.
 
 ## Step 1 — where the time went, what changed
 
@@ -110,9 +116,65 @@ it splits), ninja a few seconds per new unit, units ~35 s, commit + push. A grou
 well under two minutes of tool time plus the agent's own steps; item 261's "Timing" table will
 say.
 
+## Step 4 — `tools/promote_group.py`
+
+Usage in its docstring and guide §2 (step 3). One call does: the rows (`name` alone = its one
+file-map `.text` row with empty data columns, or the full `units.csv` row; `--rows FILE`;
+`--dry-run`) are checked - `staging/<name>.c` exists, the name is new, no `src/<name>.c`, the
+range is exactly one file-map `.text` row (several rows = a join, off the borders = a boundary
+change: **refused**, such a file goes alone, by hand), no overlap; inserted into
+`config/units.csv` in address order; the file-map rows of the old name and the tu_names of the
+range set to the unit name (one field per line edited: the files' evidence columns hold
+unquoted commas, a csv round trip would rewrite them); **one** configure; per unit (in
+parallel) `tools/promote.py`, the move of `staging/nonmatching/<name>/*.c` to
+`nonmatching/<name>/` (never over an existing file), `tools/mwcc_try.py --data`,
+`tools/check_parked.py` on the moved files; one `tools/static_scan.py` for all units; then the
+table, details only for what is not clean, and the steps left to the agent. It never makes a
+function static, edits a header or prototype, deletes a staging file or commits. Exit 0 = all
+clean, 1 = something to look at, 2 = refused (nothing changed).
+
+Scratch test (undone): `tools/promote_group.py tu_001A1CA0 tu_001A7980` - 33 s:
+
+```
+unit               C/asm       match data      parked                     static cand. LABELS
+tu_001A1CA0          1/1   1/1 match OK        func_001A1CA0 92.0%                   0 -
+tu_001A7980          3/0   3/3 match OK        -                                     0 -
+```
+
+then `tools/verify.sh` (the commit's check) PASS at 71.453% (207 units) in 66 s (configure 23,
+ninja 6, units 37) - **about 100 s for the two files** against about 820 s before. Undone:
+the three config files restored from copies, the two `src/` files deleted, the parked file moved
+back to `staging/nonmatching/tu_001A1CA0/`, configure + ninja, sha1 OK, `git status` clean but
+for the new tool. Refusals tested with `--dry-run`: a two-row range, an unknown name, an
+existing unit. The map edits were tested on their own (a row and three tu_names renamed and back
+gave the original bytes; no rename = no change).
+
+## Step 5 — a persistent container for `tools/dk.sh`: left out
+
+Measured: `tools/dk.sh true` (a new container per call) **1.0 s**; `docker exec` into a running
+container **0.26 s** (`mwcc_try.py --help`: 1.07 s against 0.31 s); `docker inspect` 0.23 s.
+So about 0.75 s per call, 2-3 minutes of wall time in a batch of 150-250 calls, no tokens.
+Left out because runs would see each other's state, which the item names as the reason to leave
+it out: they would share the container's `/tmp`, and two things there are trusted without a
+check - `tools/mwcc_try.py`'s compiler copy `/tmp/mwcc_cc/<id>` (used while a `.ok` file exists,
+never compared with `tools/compilers/<id>` again) and ninja's `/tmp/sw2_mwcc` (its copy rule is
+`rm -rf` + `cp -p`, not atomic; a run killed during it would leave a half compiler that ninja
+then treats as current). A fresh container per call makes both impossible. What it would need,
+if the main session wants the 0.75 s: a container named by the image ID (a rebuilt image never
+runs in an old container; `dk.sh` already pays one `docker image inspect` per call), a TMPDIR
+per call, both compiler copies keyed by the compiler's hash and written by rename, and
+`tools/dk.sh --stop`.
+
 ## For the next review
 
 - The unit check (`tools/harness_all.py`, 33-43 s) is now the largest part of a verify. It
   recompiles every unit every time. A cache keyed by the unit file, every header, the compiler
   flags and the tool itself would make it a few seconds when little changed - not done here
   (not in the item; the check is the gate, so it needs its own careful item).
+- The queue's "promotion in groups" rule can name `tools/promote_group.py` (item 275 moves the
+  rule into the brief): a group is then one call, then step 2, the static decisions, deleting
+  the staging files and one commit.
+- A configure run by hand right after editing `configure.py` itself, `config/units.csv` & co.
+  is now cheap; ninja no longer runs it a second time. If an agent's `ninja` ever prints
+  `Re-running configure.py` after a hand-run configure, `.ninja_log`'s restat failed (configure
+  prints a note then).
