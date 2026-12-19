@@ -60,3 +60,13 @@ Work in progress - the totals follow at the end.
   func_00164810 / 0x164850 / 0x164B20 / 0x164B50: the callers' `Chara *` views stay local (the
   same pointer); their "(asm)" comments are gone. `tools/harness_all.py` 196 units bad 0,
   `tools/check_parked.sh` identical (241 OK / MATCH 2).
+
+## Promotion 4: tu_0016BB80 (five small character helpers, 5 / 5)
+
+- `config/units.csv`: `tu_0016BB80,c,0x16BB80-0x16BDA0,,,` between tu_0016B970 and Weapon. File-map
+  row and tu_names were already `tu_0016BB80`. No data.
+- configure + `tools/promote.py tu_0016BB80`: 5 / 5, `--data` clean, no `LABELS:`;
+  func_0016BBE0 keeps its sweep pragma (`opt_dead_assignments off`, push / pop), as decided.
+- Linkage: all global (`tools/static_scan.py`: no candidate - SeManager, StateBattle, tu_001D34B0,
+  tu_0020A1F0, tu_00151020, tu_00167600, tu_001D5740 call them). The callers' prototypes agree
+  with the definitions (batch 266's list): nothing to change.
