@@ -39,7 +39,7 @@ How the lanes run from here (playbook §2):
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it — a new item 279 for
   batch 282. If the user names a number of rounds or batches, write it here at the start.
-Next free batch numbers: **279** (real-build lane, odd numbers), **290** (harness lane).
+Next free batch numbers: **281** (real-build lane, odd numbers), **290** (harness lane).
 
 ---
 
@@ -179,6 +179,24 @@ judge). Order: the thirteen files below, in two groups (the rule at the top of t
 Notes → `docs/notes/batch263.md`.
 Commit: `tools/commit_batch.sh build 263 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — one commit per group.
+
+### [ ] 279 | real build | put in the eleven fix files of study 288 Part C
+
+Needs: 263 ticked (one real-build agent at a time). A short wrap-up of this round's
+results, not a promotion item: it does not count towards the checkpoint interval.
+
+Standing line 3 of this lane for what waits in `staging/fixes/` (study 288 Part C,
+`docs/notes/batch288.md`, section "Part C": eleven fix files - func_003372D0,
+func_0028A960, func_003283A0, func_0024F6B0, func_00236C40, func_00159190, func_00335830,
+func_002970C0, func_00343710, func_00346AF0, func_0020D840), and the header lines and the
+two improved versions that section lists for parked files under `nonmatching/`
+(func_00343800 99.0%, func_001A1CA0 93.1%, four unchanged). func_003372D0 and
+func_0028A960 go into units batch 263 Part C changed after the fixes were written: check
+each against the unit as it is now. One commit for all that hold; a fix that does not
+hold stays in `staging/fixes/` and the notes say why. Nothing else in this item.
+
+Notes → `docs/notes/batch279.md`.
+Commit: `tools/commit_batch.sh build 279 "<what>" staging/fixes`.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.
