@@ -202,7 +202,7 @@ void func_001F9FC0(T1F2U *u);
 void func_001F63F0(T1F2U *u);
 int func_001F9120(u8 k);                                     /* tu_001F6F20.c: the attack interval of mode k */
 int func_00182B70(void);                                     /* sc_ctrl.c */
-void func_0017D360(T1F2U *a, T1F2U *t, int n, int dead, int k); /* tu_0017D360 (asm) */
+void func_0017D360(T1F2U *a, T1F2U *t, int n, int dead, int k); /* tu_0017D360.c (C since batch 253; there T17DU) */
 
 /* this unit */
 int func_001F46B0(T1F2U *u, int a);

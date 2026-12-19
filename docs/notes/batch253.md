@@ -102,3 +102,12 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
   prototype dropped). `tools/harness_all.py` 182 units bad 0, `tools/check_parked.sh` identical
   apart from the new parked file (238, OK 238 / MATCH 2; func_00172DD0 74.4%, func_00177CB0 as
   before).
+
+## Promotion 5: tu_0017D360 (kills and the fall of a unit, 1 / 1)
+
+- `config/units.csv`: `tu_0017D360,c,0x17D360-0x17DAE0,,,` after tu_0017CEA0, no data, global.
+  configure + `tools/promote.py tu_0017D360`: 1 / 1 (0x774), `--data` clean, no `LABELS:`; `ninja`
+  sha1 OK at the first build; `tools/static_scan.py`: no candidate (tu_001F2180.c calls it).
+- As decided: types.h's `GsPlayer.f04` stays `s16`; the unit keeps its view T17DGs (the word at
+  0x4344) and its local callee prototypes. tu_001F2180.c's prototype (`T1F2U *`, the same shape as
+  the unit's `T17DU *`) stays local; only its comment says the function is C now.
