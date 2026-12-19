@@ -186,6 +186,14 @@ batches they name — then stop by yourself after the last one, with the full ha
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–280 and kept it; nothing was said about option B.
 
+- **Process review (2026-12-19, after the handoff, asked for by the user): read
+  `docs/process_review.md` before launching anything.** It measures where a batch's
+  tokens go (three quarters is cache read = turns × context; `tools/agent_cost.py`) and
+  ranks the changes: a slim worker agent type (`.claude/agents/decomp-worker.md`, not
+  yet used by a batch), shorter sessions, less start-up reading, fatter tool calls, an
+  object cache, and — only with the user's yes, it is a download — the Persona 4
+  project's tools for our compiler build. Its last section says what holds if the user
+  has not answered.
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
   (clean tree, Docker up), then launch **batch 261** (real build: the other six files of
   batch 268 as **one group — the pilot of the promotion in groups** — then the prototype

@@ -1,0 +1,123 @@
+# Process review (2026-12-19): where the time and the tokens go, and what to change
+
+Asked for by the user after the round of batches 255 / 259 / 278 / 280: look at a page of
+links (a list of AI game-modding / decomp resources) and at our own process for anything
+that makes the work faster, more efficient or cheaper — the result stays the same
+(matching decomp, sha1 gate). Two Opus agents read the sources; the main session measured
+our own agents with `tools/agent_cost.py`. **Status: proposed to the user in the chat;
+see "Decision" at the end.**
+
+## 1. Measured: what a batch costs
+
+`tools/agent_cost.py` over the four agent transcripts of the round (tokens; "eq" = input
+token equivalents at the usual price ratios: cache read 0.1, cache write 1.25, output 5):
+
+| batch | turns | cache read | cache write | output | context first / mean / max | eq |
+|---|---|---|---|---|---|---|
+| 259 real build (12 promotions) | 155 | 33.4M | 274k | 93k | 53k / 217k / 306k | 4.2M |
+| 255 real build (7 promotions) | 227 | 56.2M | 442k | 111k | 53k / 249k / 366k | 6.8M |
+| 278 harness (16 functions) | 199 | 46.1M | 660k | 205k | 53k / 235k / 366k | 6.5M |
+| 280 harness (10 functions) | 174 | 38.9M | 593k | 196k | 53k / 226k / 365k | 5.6M |
+
+- **Three quarters of a batch's cost is cache read = turns × context.** Every tool call
+  re-reads the whole conversation so far. The "about 300k tokens per batch" the app
+  reports is only the final context size.
+- A worker starts at **53k** before it has read anything (the general-purpose agent type
+  carries the schemas of every connected tool). A test agent with two tools started at
+  **13.6k**.
+- The first reads add 40–50k that stay for the whole batch: the guide's §0–§5 (about
+  31k; one table row of §4 is 19 KB), the whole `docs/queue.md` with its backlog (11k),
+  the brief (7k).
+- Three of the four agents hit the context limit (about 366k) and were auto-summarised
+  in mid-batch.
+- The main session (Fable) in the same chat: 13.5M cache read, 369k cache write, 106k
+  output — about a tenth of the agents' tokens, at a higher price per token.
+- A container start is 1.3 s per tool run (150–250 runs per batch: a few minutes).
+
+## 2. What the sources say (only what carries over to a matching decomp)
+
+- **Short, fresh sessions beat long ones.** Chris Lewis's Snowboard Kids 2 write-ups
+  (one function per headless call, exit after a match or about ten tries without
+  progress), the KH2 project (PS2: one conversation per function, a script-built context
+  bundle of disassembly + m2c draft + callee prototypes + nearest matched twin, park
+  after four tries without improvement), macabeus: nearly half of all matches come at
+  the first attempt; after the third the chance of ever matching is about a quarter.
+- **The Persona 4 decomp uses our exact compiler (MWCC PS2 3.0.1 build 210)** and has
+  published tools for it: a content-addressed object cache (warm build 37 min → 115 s),
+  many renamed copies of a function in one compile (about 10× cheaper per variant), a
+  debugger capture of the compiler's passes and a register-allocation "what-if" replay
+  (their notes call it the most consistently useful tool on stuck functions), and a
+  techniques collection with 16 register-allocation entries.
+- **Order by twins and expected bytes**, not easiest-first, in the long tail (coddog:
+  edit distance over opcode sequences; KH2: P(match) × size).
+- **Classify a near-miss mechanically before working on it** (relocation target / call
+  set / control flow / register-schedule, in that order) so effort goes to the right
+  lever.
+- **Index the guide by symptom**; briefs point at line ranges.
+- **What does not pay**: blind sweeps of spellings / declaration orders on pure register
+  swaps (KH2: 0 of 718; Persona 4: "moved nothing"); the random permuter (low or no
+  yield on MWCC-like compilers, token burn when agents read its output — at most a
+  deadline-bound background job on functions above 95%); more retries on the extreme
+  tail; functions above about 1,000 instructions and vector math resist agents (our
+  giants and VU0 code). Not adopted on purpose: readability / naming passes, more
+  parallel agents, disassembler MCP servers, other models.
+
+## 3. Proposals, ranked (saving × confidence ÷ effort)
+
+A. No download needed, result unchanged (the main session's call):
+
+1. **A slim worker agent type** (`.claude/agents/decomp-worker.md`: Bash, Read, Edit,
+   Write, Grep, Glob; model opus). About 35k less fixed context on every turn: roughly
+   12% of a batch. Loaded at the start of a chat: launch workers with
+   `subagent_type: "decomp-worker"`; check the first-turn context with
+   `tools/agent_cost.py` (expected under 20k) and that a batch completes as usual.
+2. **Shorter sessions**: one agent per promotion group or per staging file / row (about
+   60–90 turns) instead of one per queue item (150–230). Cost per turn follows the
+   context, so half-length sessions should cut the cache reads of the same work by about
+   half and end the mid-batch auto-summaries. The price: about twice as many dispatches
+   by the main session (keep its own context small: a fresh chat per sitting, a short
+   queue file). The 2–3 agent rule and the checkpoint interval (the user's number) do not
+   change — whether a "batch" for that count is an item or a session is the user's call.
+3. **Less to read at the start**: the backlog out of `docs/queue.md` into its own file
+   (agents and the main session read the queue whole); a guide core of a few thousand
+   tokens (procedure + tools) with the headers table and §6 reached through a symptom
+   index (`grep`), not read through.
+4. **Fewer, fatter tool calls**: a bundle script per function (asm, m2c draft, callee
+   prototypes, nearest twin — one call), a promote-group script (units.csv rows,
+   configure, promote, data check, static scan — one call), terse default output of the
+   compare tool (score, class, first divergence), and a brief line: every call re-reads
+   the context, so combine commands.
+5. **Build**: promotion in groups (decided, item 261); then an object cache keyed on
+   source + includes + flags so a `config/units.csv` change does not recompile the C
+   units that did not change; one configure per promotion instead of two.
+6. **Triage of the parked files without a model**: the four-class check as a tool, run
+   over all 235; referent and call-set cases are cheap fixes, register / schedule cases
+   wait for B.
+7. **Queue order**: twins first (the nearest matched function goes into the bundle),
+   then expected bytes; park after four tries without improvement.
+
+B. Needs the user's yes (a download of public tools from GitHub, run locally):
+
+8. **The Persona 4 project's MWCC b210 tools** on our parked functions (10% of the code
+   bytes): first check that our `mwccps2.exe` is byte-identical to the build they
+   support, then pilot the register-allocation what-if and the many-copies scoring on
+   five parked register-swap functions. The gate stays wibo + sha1; these tools only
+   search.
+
+Expected together (to be measured, not promised): items 1–4 roughly halve the tokens per
+batch of the same work; item 5 takes a promotion from about 7 minutes to a few; item 8 is
+the only thing the sources back for the near-misses, where our sweeps are weakest.
+
+## 4. How to tell whether it worked
+
+Baseline from this round: batch 259 — 4.2M eq for 9,888 promoted bytes (12 files);
+batch 278 — 6.5M eq for 13 matched functions; batch 280 — 5.6M eq for 5. After a pilot,
+run `tools/agent_cost.py` on the new transcripts and compare eq per promoted file and per
+matched function, and the mean context.
+
+## Decision
+
+Proposed in the chat on 2026-12-19; the user had not answered when this was written. If
+a new chat starts with only "continue": carry out part A as the first real-build work of
+the sitting (items 1 and 3 first — they are an hour of tooling — then pilot item 2 on
+queue items 261 and 282), measure as section 4 says, and ask the user about part B.
