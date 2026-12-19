@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # One-command check of the project. Run from Git Bash on the host (it calls tools/dk.sh).
 #
-#   tools/verify.sh                      FULL check of the real build (a few minutes):
+#   tools/verify.sh                      FULL check of the real build (two to three minutes):
 #                                        configure, ninja, the sha1 line, the progress line,
-#                                        and mwcc_try.py --data on every src/*.c unit.
+#                                        and mwcc_try.py --data on every src/*.c unit (all
+#                                        units in parallel, then each unit that was not
+#                                        clean again on its own - see "every src/*.c unit").
 #   tools/verify.sh staging/Unit.c ...   HARNESS check of staging files only. No configure,
 #                                        no ninja - safe for a harness-only agent.
 #
@@ -58,9 +60,11 @@ case "$prog" in
     *) fail+=("no progress line from tools/progress.py") ;;
 esac
 
-units=0
-for f in src/*.c; do
-    units=$((units + 1))
+# ---- every src/*.c unit against the original bytes ---------------------------------------
+# One unit, checked on its own: the rule of this script since its first version. Only this
+# function can add a unit to the failures.
+check_unit() {
+    local f="$1"
     if ! tools/dk.sh python3 tools/mwcc_try.py "$f" --data >"$tmp" 2>&1; then
         fail+=("compare tool failed (non-zero exit): $f")
         echo "FAIL $f"
@@ -70,6 +74,40 @@ for f in src/*.c; do
         echo "DATA/STAR $f"
     fi
     grep 'WARNING:' "$tmp" | sed "s|^ *|WARN $f: |" | head -5   # batch 169 (no failure)
+}
+
+# All units at once first: tools/harness_all.py runs the same mwcc_try.py --data on every
+# unit in parallel inside ONE container (about half a minute for 186 units; one container
+# per unit, one after another, took about six minutes). It calls a unit clean by the same
+# rule as check_unit (exit 0, no DIFF, no MATCH*) and is stricter on a compile error.
+#   - a unit it calls clean has passed;
+#   - a unit it calls BAD is checked again on its own with check_unit, which decides
+#     (so a hiccup of the parallel run can never fail the check by itself);
+#   - when its answer is not complete (no result line, another unit count than src/*.c,
+#     a BAD line that names no file), every unit is checked on its own, as before.
+# Serial and parallel output were compared unit by unit on 2026-12-19 (186 units, three
+# parallel runs, one on a cold compiler cache): no difference.
+units="$(ls src/*.c | wc -l | tr -d ' ')"
+par="$(mktemp)"
+trap 'rm -f "$tmp" "$par"' EXIT
+tools/dk.sh python3 tools/harness_all.py 2>&1 | tr -d '\r' >"$par"
+bad_n="$(tail -1 "$par" | sed -n "s/^units $units, bad \([0-9][0-9]*\)$/\1/p")"
+mapfile -t bad_files < <(awk '$1 == "BAD" { print $2 }' "$par")
+complete=1
+[ -n "$bad_n" ] && [ "$bad_n" -eq "${#bad_files[@]}" ] || complete=0
+for f in "${bad_files[@]}"; do
+    case "$f" in src/*.c) [ -f "$f" ] || complete=0 ;; *) complete=0 ;; esac
 done
+if [ $complete -eq 1 ]; then
+    grep '^WARN \|^LABEL ' "$par"                # no failure (batch 169)
+    for f in "${bad_files[@]}"; do
+        echo "RECHECK $f (not clean in the parallel run: $(grep -m1 "^BAD  *$f " "$par" | cut -c1-160))"
+        check_unit "$f"
+    done
+else
+    echo "note: the parallel run gave no complete answer - every unit is checked on its own"
+    tail -3 "$par"
+    for f in src/*.c; do check_unit "$f"; done
+fi
 echo "src units=$units"
 finish "$prog | $units C units"

@@ -116,7 +116,8 @@ them into the guide.
   the unit's short tag (`PB_`, `Pb…`, `ms_…`).
 - Real-build agent: after changing a shared header run `tools/check_parked.sh` (all
   parked files in ~7 s) and repair parked files your change broke. Between header moves
-  `tools/harness_all.py` (all units, ~5 s) is enough; the full `tools/verify.sh` once per
+  `tools/harness_all.py` (all units, about 30 s) is enough; the full `tools/verify.sh` (about
+  2.5 minutes since 2026-12-19: it runs the units in parallel) once per
   group of moves.
 - **Every large function (≥ 0x400 bytes) is written as a `tools/gen_variants.py`
   template from the first draft on** (usage in the script and guide §2): the base

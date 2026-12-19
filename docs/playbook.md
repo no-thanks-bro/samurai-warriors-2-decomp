@@ -175,7 +175,7 @@ The scripts do what the main session used to do by hand:
 - Agents' own tools worth knowing by name (usage lines in each; all in guide §2):
   `tools/promote.py` (staging → src), `tools/gen_variants.py` (variant templates; every
   large function is written this way), `tools/apply_variant.py`, `tools/harness_all.py`
-  (all units in ~5 s), `tools/check_parked.sh` (every parked attempt compiled and scored
+  (all units in about 30 s), `tools/check_parked.sh` (every parked attempt compiled and scored
   in ~7 s, report-only), `tools/store_decode.py` / `tools/case_stores.py` (store blasts),
   `tools/local_protos.py` (header clean-up worklist).
 - At a `CHECKPOINT` line the two batches of the pair rarely end together: start the
@@ -266,6 +266,15 @@ The scripts do what the main session used to do by hand:
   real-build lane never waits for the main session. `tools/rows.py 100000-356100` filtered
   for rows without `(C UNIT` lists every row nobody opened — group them by address into
   items of 35–45 functions; a row's neighbours come from `config/units.csv`.
+- **The full check was most of a promotion's time** (measured 2026-12-19, when the user
+  asked why the checkpoints took longer): a promotion of a small file took about 12
+  minutes, 7.7 of them `tools/verify.sh`, and its unit loop (one container per unit, one
+  after another) grew with every unit - about 2 minutes at 70 units, 6 at 186. Since
+  then the loop is one parallel run (`tools/harness_all.py`) plus a re-check of each
+  unit that run calls BAD; the full check takes about 2.5 minutes, so a small promotion
+  should take about 7. When a sitting feels slow, time the fixed steps (`tools/verify.sh`,
+  the commit, the push) before changing how the agents work. Grouped promotion (one
+  full check for several files) was left out on purpose - `STATE.md`, "Decisions".
 - **A staging file whose functions are all parked** (a one-function row at 60–90%) is not
   promoted: the row stays an asm row and the attempt is kept as a standalone parked file
   (batch 254's way). Say so in the promotion item.
@@ -366,7 +375,7 @@ when a lane runs dry, and always at a stop.
    in. The `STATE.md` edits are easiest as one small Python script (replace the
    "Checked with …" paragraph, the "Running / next" block, add the Done lines before
    `## Lessons learned` and the lessons before `## How to build / verify`).
-1. Run `tools/verify.sh` yourself (a few minutes; it uses the build directory, so do
+1. Run `tools/verify.sh` yourself (about 2.5 minutes; it uses the build directory, so do
    not launch a real-build agent until it has finished — a harness-only agent can
    start at once). Start it once, as a background command of the Bash tool, with its
    output in a log file: a run started with `&` inside another command stays alive, and a

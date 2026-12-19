@@ -92,6 +92,21 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   `tools/push.sh` once. Pushing the main session's own commits too is Fable's reading of
   the rule (otherwise a handoff commit would wait for the next batch). Rules:
   `CLAUDE.md` §9, `docs/playbook.md` §1.
+- Faster full check (2026-12-19). The user asked why the checkpoints took longer and
+  left the decision to Fable "as long as the result is the same". Measured: a promotion
+  step took about 12 minutes, 7.7 of them the full `tools/verify.sh` (configure 72 s,
+  ninja 40 s, and about 350 s for the units, checked one after another with a new
+  container each - that part grew with every unit). Now `tools/verify.sh` runs
+  `tools/harness_all.py` (the same `mwcc_try.py --data`, all units in parallel in one
+  container, about 30 s) and checks every unit that run calls BAD again on its own by
+  the old rule; with no complete answer from the parallel run it checks every unit on
+  its own as before. The full check takes about 2.5 minutes. Tested: serial and
+  parallel output identical for all 186 units (three parallel runs, one on a cold
+  compiler cache); a function broken on purpose gives VERIFY FAIL; a clean unit flagged
+  by a stub passes after its re-check; a stub with no answer takes the old path.
+  **Grouped promotion (one full check for several staging files) was weighed and left
+  out**: about 20% more on top, paid with coarser commits. Look at it again only if
+  promotions are still the slow part after a sitting with the faster check.
 
 ## Phase
 
@@ -3232,7 +3247,8 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
 - Fetch compilers: `tools/fetch_compilers.sh` (checksums in `tools/compilers.sha256`).
 - Progress: `tools/dk.sh python3 tools/progress.py`. Decomp procedure: `docs/decomp_guide.md`.
 - **Everything in one command:** `tools/verify.sh` (configure, ninja, sha1 line, progress,
-  every `src/*.c` through `mwcc_try.py --data`; ends `VERIFY PASS` / `VERIFY FAIL`).
+  every `src/*.c` through `mwcc_try.py --data` - all units in parallel, a unit that is
+  not clean again on its own; about 2.5 minutes; ends `VERIFY PASS` / `VERIFY FAIL`).
   A staging file only: `tools/verify.sh staging/<Unit>.c`. Check + commit a batch:
   `tools/commit_batch.sh build|staging <N> "<what>" [paths]` (see its header).
 - Stats: `tools/dk.sh python3 tools/split_stats.py`; shiftability: `tools/dk.sh python3 tools/shift_test.py`.

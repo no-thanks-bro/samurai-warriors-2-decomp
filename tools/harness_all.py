@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """mwcc_try.py --data on every src/*.c unit (or the given C files) in parallel - the harness half
-of tools/verify.sh in ~5 s instead of minutes (no configure, no ninja, no sha1: use it between
-header moves, then run tools/verify.sh once at the end).
+of tools/verify.sh in about 30 s (no configure, no ninja, no sha1: use it between header moves,
+then run tools/verify.sh once at the end). tools/verify.sh itself runs this script for its unit
+check and checks each unit reported BAD here again on its own, so keep the line formats
+`BAD  <file> ...` and `units N, bad M` (the last line) as they are.
 
     tools/dk.sh python3 tools/harness_all.py                 # all src/*.c
     tools/dk.sh python3 tools/harness_all.py src/StateBattle.c staging/SceneStageSel.c
