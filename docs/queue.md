@@ -343,7 +343,7 @@ file is not edited (take its types from it).
 The forty-three under 0x400 first; 0x2AF950 as a template (`tools/gen_variants.py`; a
 twin search in `src/` first) with budget to spare.
 
-### [ ] 272 | harness-only | the CD / GS service row tu_00114ED0, 0x114ED0–0x118010 (staging)
+### [x] 272 | harness-only | the CD / GS service row tu_00114ED0, 0x114ED0–0x118010 (staging)
 
 Needs nothing (one harness agent at a time for now). The standing lines at the top of
 this lane (borders, checks, notes, commit) are part of this item.
