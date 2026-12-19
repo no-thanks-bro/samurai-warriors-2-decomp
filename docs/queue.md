@@ -387,7 +387,7 @@ local reused or split, the coalescing forms of study 286).
 
 - [x] Part A: the first nine of the 26 renumber leads (the order of batch 277's list),
   func_002C2AA0 among them (swap r74 / r76 — batch 277's check 1).
-- [ ] Part B: the next nine.
+- [x] Part B: the next nine.
 - [ ] Part C: the last eight, then the seven "order only" ones.
 
 For each function: copy its parked file to `scratch_b288/`, `tools/regwhatif.py` on it,

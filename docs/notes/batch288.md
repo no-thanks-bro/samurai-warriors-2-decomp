@@ -144,3 +144,160 @@ Details behind the leads:
   statement could carry it; the misses were values the codegen or macro expansion creates
   (luis, an assignment's right side, an inline's parameter). Part B / C: try the non-substituted
   variable forms first (a second definition, a reused counter, a named call argument).
+
+## Part B
+
+### Summary
+
+The next nine of batch 277's 26 "renumber" leads (list positions 9-12 and 14-18): 00351000,
+003355B0, 00152B30, 00205150, 001BFC90, 001A3FA0, 001E3290, 00335220, 0028A820.
+`tools/regwhatif.py` was run again on all eight parked files (live tree): every one still says
+"renumber" (`scratch_b288/rw_func_*.txt`).
+
+- **6 matched** (fix files, 0x1E04 bytes): func_00351000 (tu_0034D1E0, 0xC30), func_003355B0
+  (tu_00332E20, 0x280), func_00152B30 (tu_00151020, 0x270), func_00205150 (tu_00204B00, 0x7E0),
+  func_001BFC90 (tu_001BF8E0, 0x3C4), func_0028A820 (tu_00289F90, 0x140).
+- 2 not matched (three forms each, no change): func_001A3FA0 (tu_001A1EB0), func_001E3290
+  (tu_001E2F60); their header lines are in the list below (both parked files are under
+  `nonmatching/`).
+- **func_00335220 was already matched** (study 286's fix, applied by batch 261 Part A; no parked
+  file left), so Part B had eight functions. The item's ninth slot is that one, not a function of
+  Part C's list (Part C is still positions 19-26: 003283A0 ... 00335830).
+- Forms: 4 of the 6 matches took one form (one sweep), 00205150 two, 00152B30 three plus the
+  pragma sweep. Tool calls: about 60.
+
+### Per function
+
+| function | unit | size | regwhatif verdict | forms (versions) | result |
+|---|---|---:|---|---|---|
+| func_00351000 | tu_0034D1E0 | 0xC30 | B00 call result r199 after ti r49 (before r84) | 1 (24) | **MATCH** - version `ati_g1_e0` |
+| func_003355B0 | tu_00332E20 | 0x280 | FPR: len r34 after the fabs result r36 | 3 (8 + 8 + 6) | **MATCH** - version `C_a_n_c_w` (form 3) |
+| func_00152B30 | tu_00151020 | 0x270 | FPR: the f9C load r39 before the cvt r37 / r38 (+ an operand order) | 3 (30 + 15 + 24) + pragma sweep (58) | **MATCH** - `y2_x0` + `opt_arithtransformation off` |
+| func_00205150 | tu_00204B00 | 0x7E0 | FPR: the 0.0 r43 after lim r32, before the 0.5 r37 | 2 (40 + 24) | **MATCH** - version `lim_top_z` |
+| func_001BFC90 | tu_001BF8E0 | 0x3C4 | swap pos r37 / g r39 | 1 (24) | **MATCH** - declaration order f, g, k, pos |
+| func_001A3FA0 | tu_001A1EB0 | 0x2B0 | row r48 after r38, before the TBL base r46 | 3 (16 + 10 + 6) | 95.3%, no change |
+| func_001E3290 | tu_001E2F60 | 0x2F0 | &t r126 after r113, before the i*16 temp r123 | 3 (8 + 4 + 5) | 94.7%, no change |
+| func_00335220 | tu_00332E20 | 0x150 | - | 0 | already matched (batch 261) |
+| func_0028A820 | tu_00289F90 | 0x140 | ord[1] load r61 before j's money r60 | 1 (6) | **MATCH** - version `k5` |
+
+### What made each match (one line each, for `docs/guide/index.md`, `[regs]`)
+
+- *A call result passed straight into the next call, numbered as a temporary* -> **name it**
+  (`u64 g;` declared after the local it must follow): `g = func_00104B00(img, 0x1D00, 1); tex =
+  func_00107000(g, func_00104E20(img, 0x3FFC, 1));` (func_00351000; Part A's func_002C2AA0 form
+  again; `g = ...` inside the argument list gives no change, declared before ti fails).
+- *The result of an inline nested in another inline (fabs_bits inside the test inline) numbered
+  after a top-level inline's value* -> **write the nested asm as a statement into a declared
+  local**: a macro `T33_FABS(ab, len)` (the same five instructions as `fabs_bits`, `"=f"(ab) :
+  "f"(len)`) and the test as an inline on the local, `if (t33_w(ab))` (func_003355B0). Nested
+  inlines are expanded after all top-level ones, so their values are numbered late; a wrapper
+  inline around `vu0Distance` / `fabs_bits` becomes a **call** (inline depth); the plain test
+  `!(0.0001f <= ab)` loses the materialised `li 1 / 0; xori` ([flow]). Same class as Part A's
+  func_003372D0 (see "For the next review").
+- *Int -> float times float field: the field's FPR one off* -> a two-definition local holding
+  the **field first**, `y = eo->f9C; y = eo->f8C * y;` (batch 84's x form, now for y), and *a
+  two-definition local put first in a commutative `mul.s` where the original keeps it second*
+  -> **`#pragma opt_arithtransformation off`** around the function (found by the pragma sweep;
+  also seen in SceneCharaSel.c) (func_00152B30).
+- *A hoisted loop-invariant float constant numbered after the inline values of the body* -> a
+  **declared local assigned the constant as the first statement of the loop body** and used
+  everywhere the constant is (the loop test and the asm clamp's operand): `zero = 0.0f; if (zero
+  < *fp)` ... `t204_clamp(col, zero, lim)` (func_00205150). It is hoisted to the preheader after
+  the guard like the other constants; assigned before the loop or in the for-init, its `mtc1`
+  lands before the guard ([order], 96.2%); with the clamp's literal 0.0f nothing changes.
+- *A plain swap verdict between two multi-definition locals* -> **swap their declarations**
+  (func_001BFC90: `u32 f; u32 g; int k; QVec *pos;`). Batch 198's 720-order sweep predated the
+  local g, so g was never put before pos - re-run a declaration sweep after adding a local.
+- *Two loads of one comparison in swapped registers (the left one must be numbered later)* ->
+  **the right side's load into a reused local first**: `top = T28A_GAME->pl[ord[1]].money; if
+  (T28A_GAME->pl[j].money < top * 3 / 2)` (func_0028A820; `top` already held the first money;
+  `top = ord[1]` as the index matches too; a new single-definition local is substituted, no change).
+
+The rule of Part A holds: each match put the value into a variable the compiler does not
+forward-substitute (a second definition, a named call argument, an asm output, a loop-body
+assignment of a constant used as an asm operand) or reordered declarations of such variables.
+
+### Fix files and their checks (study mode: checked here, not by the commit script)
+
+Each is a variants file against the live unit (`//== fix`, header comment first). Checked against
+the live `include/` right before the commit, and with `tools/apply_variant.py` on a scratch copy
+of the unit followed by `--data` (every function of the copy MATCH, exit 0, no `DIFF` / `LABELS` /
+`GAP`):
+
+| fix file | command (`tools/dk.sh python3 tools/mwcc_try.py ...`) | result | `--data` on the unit copy |
+|---|---|---|---|
+| `staging/fixes/tu_0034D1E0__func_00351000.c` | `src/tu_0034D1E0.c --variants staging/fixes/tu_0034D1E0__func_00351000.c` | `fix MATCH 0 bad comp 779 100.0%` | 23 functions MATCH, data OK |
+| `staging/fixes/tu_00332E20__func_003355B0.c` | `src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_003355B0.c` | `fix MATCH 0 bad comp 160 100.0%` | 61 functions MATCH |
+| `staging/fixes/tu_00151020__func_00152B30.c` | `src/tu_00151020.c --variants staging/fixes/tu_00151020__func_00152B30.c` | `fix MATCH 0 bad comp 153 100.0%` | 61 functions MATCH, data OK |
+| `staging/fixes/tu_00204B00__func_00205150.c` | `src/tu_00204B00.c --variants staging/fixes/tu_00204B00__func_00205150.c` | `fix MATCH 0 bad comp 503 100.0%` | 33 functions MATCH, data OK |
+| `staging/fixes/tu_001BF8E0__func_001BFC90.c` | `src/tu_001BF8E0.c --variants staging/fixes/tu_001BF8E0__func_001BFC90.c` | `fix MATCH 0 bad comp 241 100.0%` | 22 functions MATCH, data OK |
+| `staging/fixes/tu_00289F90__func_0028A820.c` | `src/tu_00289F90.c --variants staging/fixes/tu_00289F90__func_0028A820.c` | `fix MATCH 0 bad comp 78 100.0%` | 14 functions MATCH, layout .rodata OK |
+
+To apply (real-build lane): `tools/apply_variant.py src/<Unit>.c staging/fixes/<file>.c fix`, then
+`--data`, delete the parked file `nonmatching/<Unit>/func_X.c`. Points to watch:
+
+- **func_00152B30**: its parked file was standalone (`#include "common.h"`, a copy of the unit's
+  types); the fix file's head is only the `//@` tag (the unit has every type). The function is
+  wrapped in `#pragma push` / `#pragma opt_arithtransformation off` / `#pragma pop` (in the
+  version text, so `apply_variant.py` writes it).
+- **func_003355B0**: the head adds two unit-private helpers above the tag, `t33_w` (inline) and
+  `T33_FABS` (macro); the parked file's own `t33_z` inline is dropped (unused now).
+- **func_00205150**: as in the parked file, the block between `//== fix` and the function (the
+  T204Gnd type, the inlines, the T204_SHADOW macro) goes to file scope with it.
+- None of the six owns a jump table or new `.rodata`; no `config/units.csv` change.
+
+### Header lines for the real-build lane
+
+`tools/commit_batch.sh study` does not take `nonmatching/` paths; the real-build lane pastes each
+line under the first line of the parked file's header:
+
+- `nonmatching/tu_001A1EB0/func_001A3FA0.c`: " * Batch 288 (tools/regwhatif.py: renumber - row's
+  value r48 after find3's result r38 and before the TBL base la r46, or the base after row; 3
+  forms, 32 versions, none better): the single-definition row is copy-propagated into its
+  codegen temp, which the base's la always precedes; tried a dead first definition of row, the
+  second use as TBL->stg[s] (CSE: 57-71%), nine spellings of the row address (same or [order]),
+  the row statement after / inside the open_r test or through a block-local copy (78-95%)."
+- `nonmatching/tu_001E2F60/func_001E3290.c`: " * Batch 288 (tools/regwhatif.py: renumber - &t
+  (hoisted la, r126) after &a r113 and before the loop body's i*16 temp r123; 3 forms, 17
+  versions, none better): codegen emits v's sll before the call's &t (the complex argument
+  first); tried &t through a pointer at the body top (no change), in the for-init or before the
+  loop (87%: the la before the guard), the first vu0SubVector as an asm macro with the operands in
+  order, &o->f10[i] passed directly with v assigned after it or not at all (no change)."
+
+Details behind the two misses:
+
+- **func_001A3FA0**: at codegen `row = TBL->stg[s]` is `sll / subu / sll` (r43-r45), `la TBL`
+  (r46), `addu` (r47), `addiu 0x1400` (r48), `dmove row(r33), r48`; before allocation r33 is
+  replaced by r48. The model wants row's node among the frontend values after the inline values
+  (r39-r42: find3's i, its CSE of row[i], the body's CSE temps). A frontend CSE of the row
+  expression would be numbered there, but the second occurrence is after the switch and the CSE
+  does not cross it. Open.
+- **func_001E3290**: at codegen the body is `v = &o->f10[i]` (sll r123, lw, addu, dmove v),
+  then the SubVector arguments left to right (&t r126, v, &a r127). With v as the argument
+  expression the complex argument is still evaluated first. Open.
+
+### Tools (scratch, described here; not in `tools/`)
+
+- `scratch_b288/mk.py` / `mkfix.py` (Part A) did every sweep and fix file of Part B.
+- `scratch_b288/pick.py OUT.c PRAGMA FILE:VERSION ...` - one variants file from named versions
+  of several variants files, each also wrapped in `#pragma push` / `PRAGMA off` / `pop` (used to
+  test one pragma on earlier versions: func_00152B30's `opt_arithtransformation off` matches with
+  the y form alone, not with the old version).
+- `regwhatif.py --keep DIR` plus a grep of `capture/000001-codegen_entry.pcode.txt` for the named
+  virtuals told what each one is (a declared local, an inline value, a frontend CSE temp, a
+  codegen temp) - worth a line in the guide: the numbering ranges were declared locals, then
+  inline values (top-level expansions in code order, nested ones after), then frontend CSE /
+  constant temps, then codegen temps in code order.
+
+### For the next review
+
+- 6 fix files are ready for a real-build item (table above), none needs a `units.csv` change.
+- The two header lines above go into the parked files under `nonmatching/`.
+- **func_003372D0** (Part A, not matched, same verdict class as func_003355B0: a length's FPR web
+  must be numbered after the fabs result) - the `T33_FABS` statement form is untried there and
+  is a likely match (same unit tu_00332E20; Part A used two forms, so one is left).
+- **func_0028A960** (tu_00289F90, parked by batch 228 with "the same residue" as func_0028A820):
+  the reused-`top` form is worth one run.
+- `#pragma opt_arithtransformation off` decided a commutative operand order of a
+  two-definition local (func_00152B30): the pragma sweep is worth its 1 s on every [regs]
+  leftover of one or two instructions.
