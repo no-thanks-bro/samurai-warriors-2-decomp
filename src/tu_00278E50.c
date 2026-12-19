@@ -168,7 +168,7 @@ static void func_00278FC0(void) {
    nonmatching/tu_00278E50/func_00278FD0.c */
 u8 func_002B5120(void);
 extern u8 D_005C1CD8[];
-void func_0022AF20(int k);
+void func_0022AF20(u8 k);
 typedef struct {
     u8 pad0[8];
     u8 f8;

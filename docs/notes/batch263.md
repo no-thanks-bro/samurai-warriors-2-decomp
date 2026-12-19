@@ -88,3 +88,78 @@ in batch 270's notes and its parked file.
 - Nothing blocked. The group of seven plus four fixes and the rodata change went through one
   configure; the fix files of a study need nothing but `apply_variant.py`, `--data` and the
   row change its notes name.
+
+## Part B
+
+### Summary
+
+- **Group 2 (six files, one `tools/promote_group.py` run, one configure, 38 s)**: tu_0022AB40,
+  tu_00240BA0, tu_00240C90, tu_00248460, tu_00323850, tu_002AF810 - each its own unit with its
+  file-map `.text` row, no data columns (`.sbss` 0x39C67C of tu_0022AB40 and `.bss` / `.data` /
+  `.rodata` of tu_002AF810 stay extern / asm, as the promotion lists say). Every unit `match`,
+  data OK, no parked file, no `LABELS:`. 29 functions to C, 0x9A0 bytes (0x3F0 + 0xF0 + 0x50 +
+  0x260 + 0xE0 + 0x130); func_002AF950 (0xA70) stays `INCLUDE_ASM` for Part C. The six staging
+  files are deleted. `tools/harness_all.py`: units 224, bad 0.
+- **Linkage: no function made static.** `static_scan.py` named 17 candidates; 15 of them
+  (tu_0022AB40's five mode functions, all five of tu_00240BA0 and of tu_00240C90) are entries of
+  the mode table (tu_00100240's `.rodata` 0x374300, `rodata_00374300.rodata.s`), which splat
+  printed as raw `.float` words, so the tool did not see them. Another unit's table holds their
+  addresses: global. The other two (func_002AF8E0, func_002AF920) are called only by
+  func_002AF950 (asm, same unit): global until Part C decides with func_002AF950 in C.
+- **Tool fix** (`tools/static_scan.py`): a raw word of a data file that equals a function's
+  address now counts as a table (`TBL ... :raw`); new `--tbl-statics` lists every `static` C
+  function whose address is in a data table: **110 today, 102 of them mode-table entries** made
+  static by earlier batches (e.g. tu_00278E50, tu_0027C110). They match all the same (the table
+  is raw words, nothing to relocate); not changed here.
+
+### Per-function table
+
+| unit | functions | bytes | how |
+| --- | --- | ---: | --- |
+| tu_0022AB40 | func_0022AB40, func_0022ABF0, func_0022AC80, func_0022AED0, func_0022AEF0, func_0022AF20 | 0x3F0 | promoted (batch 270) |
+| tu_00240BA0 | func_00240BA0, func_00240C50 / C60 / C70 / C80 | 0xF0 | promoted |
+| tu_00240C90 | func_00240C90 / CA0 / CB0 / CC0 / CD0 | 0x50 | promoted |
+| tu_00248460 | func_00248460 (static), func_002484A0, func_00248590, func_00248600, func_00248670 | 0x260 | promoted |
+| tu_00323850 | func_00323850, func_003238C0 | 0xE0 | promoted |
+| tu_002AF810 | func_002AF810 / 830 / 860 / 8A0 / 8E0 / 920 (6 of 7) | 0x130 | promoted; func_002AF950 asm |
+
+### Step 2 (prototypes) and the two questions of the item
+
+- `tools/proto_sweep.py --reverse` for the group: two disagreements, both applied with
+  `--apply ... --batch 263`:
+  - **func_00182550** (sc_ctrl.c: `u8 d`): **REVERTED** - with `u8 d`, tu_00248460's
+    func_002484A0 falls to 98.3%. tu_00248460.c keeps its `int d` view with the tool's
+    "keeps its view ... (batch 263)" comment.
+  - **func_0022AF20** (tu_0022AB40: `u8 k`; tu_00278E50.c said `int k`): **KEPT** - tu_00278E50
+    stays clean with `void func_0022AF20(u8 k);`.
+- **func_002AF8A0** (pointer type, not a sweep case): tu_00151020.c's declaration is now the
+  definition's `QVec *pos` (both callers pass `&o->f90`, a QVec of types.h).
+  `mwcc_try.py src/tu_00151020.c --data`: every function MATCH, data OK;
+  `tools/check_parked.sh nonmatching/tu_00151020`: 96.7 / 99.6 / 89.6 / 97.8%, unchanged.
+  No shared header for tu_002AF810 (one other C caller per function; left local).
+- tu_001E2F60.c's `QVec *func_002AF810(int k)` already equals the definition.
+
+### Idioms
+
+None new: batch 270's notes name only known ones for these six files (the volatile
+mode-request store, a same-unit callee static above its caller, pointer locals, ascending
+switch cases).
+
+### Timing
+
+| group | files | first edit -> commit start | commit script |
+| --- | --- | --- | --- |
+| 2 | six files + two prototype changes + one declaration + the `static_scan.py` fix | 22:41:41 UTC -> about 22:50 UTC (~8 min; `promote_group.py` 38 s: configure split 13 s + copy-back 4 s; `proto_sweep --apply` 9 s; `harness_all.py` ~30 s; the raw-word check of the static candidates and the tool fix ~4 min) | this commit's time in `git log` is the end; its `timing:` line is in the final report |
+
+### What remains (Part C)
+
+- func_002AF950 (0xA70, tu_002AF810): `tools/card.py` first, three runs without improvement,
+  then park; with it in C, decide func_002AF8E0 / func_002AF920's linkage (static only if the
+  unit stays clean).
+- Then what item 261 Part C left.
+
+### For the next review (Part B)
+
+- `static_scan.py` missed tables printed as raw words; fixed. The 102 mode-table functions made
+  static before (`static_scan.py --tbl-statics`) could go back to global for faithfulness - no
+  byte changes either way; a decision for the main session, not urgent.

@@ -133,7 +133,7 @@ Needs: 261 ticked (one real-build agent at a time).
 
 - [x] Part A: step 0, then steps 1 and 2 for the seven files of the first bullet below
   (one group).
-- [ ] Part B: steps 1 and 2 for the six files of the second bullet (one group), and the
+- [x] Part B: steps 1 and 2 for the six files of the second bullet (one group), and the
   two prototype questions of the third bullet.
 - [ ] Part C: step 3 (func_002AF950: `tools/card.py` first, three runs without
   improvement, then park), then what item 261 Part C left.

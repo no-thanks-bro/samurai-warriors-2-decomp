@@ -965,7 +965,7 @@ void func_001536F0(Chara *o) {
 
 int func_0029D1A0(Chara *o, void *b);
 int func_0029D860(Chara *o, int k, f32 *out);
-void func_002AF8A0(void *pos, int a, int b, f32 f);
+void func_002AF8A0(QVec *pos, int a, int b, f32 f);
 
 /* f194 read as u16 (lhu) */
 inline int chr_busy(Chara *o) {

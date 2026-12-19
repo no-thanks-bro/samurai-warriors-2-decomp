@@ -27,7 +27,7 @@ extern T248Blk D_004C7840;
 
 /* sc_ctrl.c (its own prototype has `u8 d`; the caller here passes its int argument
    unmasked) */
-int func_00182550(int a, u32 b, int c, int d, int e);
+int func_00182550(int a, u32 b, int c, int d, int e); /* keeps its view: the definition (sc_ctrl) has (int a, u32 b, int c, u8 d, int e); with it func_002484A0 falls to 98.3% (batch 263) */
 
 /* ---- this unit ---- */
 

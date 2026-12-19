@@ -87,4 +87,4 @@ void func_002AF920(QVec *a, int k)
     vu0CopyVector(a, D_0058E150[k]);
 }
 
-/* func_002AF950: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_002AF810", func_002AF950);
