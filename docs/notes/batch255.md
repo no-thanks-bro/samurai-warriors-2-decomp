@@ -163,3 +163,82 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   `addiu 0x10` (s0 + 0x10, + 0x10, + 0x10), ours folds the last two into one `+ 0x20`, which moves
   `sw zero, 4` and the 0xE / tag stores. Lead in the header: the qwords through inlines that
   return the advanced pointer (tu_00221B50.c's t221_w4 / t221_w2 form).
+
+## Part 9 (step 3, as budget allowed): func_002DCC40 matched, func_002DD150 one more run
+
+- **func_002DCC40** (tu_002DC670, parked by batch 254 at 99.1%): **MATCH**. One variants run of
+  the two untried leads plus four more forms: the default kind `def` (a `u8` local) stored
+  through `static inline u8 t2de_u8(int v) { return v; }` at **both** stores of the case
+  "k && func_00277F50(c)" gives the original's `andi a0, s0, 0xFF` (100.0%); the wrapper at only
+  the second store, an int copy and `(int)def & 0xFF` stay at 99.1%; the whole k-branch as an
+  inline returning the kind 90.2% (int parameter) / 89.7% (u8). The body went into
+  `src/tu_002DC670.c` in place of its `INCLUDE_ASM` (with the helpers t2de_lv1 / t2de_u8): 7 / 7,
+  `--data` 2 / 2 with `layout .rodata OK 2 items`; `nonmatching/tu_002DC670/func_002DCC40.c`
+  removed. Idiom in guide §6 (end of the batch 262 / 264 block).
+- **func_002DD150** (same unit, 94.5%, register allocation): one run of six forms, none better -
+  x as an int with or without an s16 cast at the calls 88.3%, the h[1] store through a second
+  pointer 79.7%, the s16 wrapper around x 91.5% / around `e->f82 - 1` 94.5%, the min inline with
+  int parameters 93.0%. Header updated (tries, two new untried ideas, its re-run line now points
+  at `nonmatching/`, not the old staging path).
+
+## Totals
+
+- **43 functions** to matching C (4331 -> 4374), progress **70.176% -> 70.978%**, C units
+  186 -> 193 (seven promotions; the StgAmbient join adds none). 10 commits, every one
+  `VERIFY PASS` and `PUSH: OK` at the first try; sha1 OK throughout.
+- Parked: new func_00221AA0 (81.0%, StgAmbient); carried from staging func_0033B6D0 (57.3%) and
+  func_001D34B0 (95.1%); func_0033A640 (69.0%) a standalone file under `staging/nonmatching/`;
+  func_002DCC40's parked file gone (matched). func_001D37B0 (the giant of tu_001D34B0) is asm,
+  not attempted.
+- Data defined in C for the first time: tu_00221B50 (`.data` 0x369BA0-0x369F60, `.sdata`
+  0x39C0EC), tu_0015FFD0 (`.sdata` 0x39BF70-0x39BF78, with `#pragma explicit_zero_data`).
+  Headers: `int func_00222FF0` (types.h), `int func_001C5F00` (StateDemo.h); both checked with
+  `tools/harness_all.py` / `tools/check_parked.sh` unchanged.
+
+## Timing of the faster `tools/verify.sh` (what the user asked about)
+
+Every commit timed from the start of `tools/commit_batch.sh` to its `RESULT:` line (full
+verify - build, sha1, progress, every unit - then commit and push), while the harness agent
+(batch 278) worked at the same time:
+
+| commit | part | seconds |
+|---|---|---|
+| 6913b6a | 0 (tools / guide) | 150 |
+| bec9dd7 | 1 tu_00221B50 | 153 |
+| afa38d0 | 2 tu_0015FFD0 | 161 |
+| da643c1 | 3 tu_00339C10 | 162 |
+| 51c5744 | 4 tu_0033A180 | 152 |
+| 92f795b | 5 tu_0033AAC0 | 155 |
+| 0b4932b | 6 tu_0033B5C0 | 159 |
+| 6c9fb85 | 7 tu_001D34B0 | 163 |
+| 1f8d48c | 8 join / standalone | 161 |
+| d5a5c88 | 9 func_002DCC40 | 168 |
+
+About **2.6 minutes per commit** (150-168 s, mean 159 s) against about **12 minutes** per
+commit in batches 251 / 253: roughly 4.5 times faster, steady over the batch (the slow rise
+follows the growing number of C units). No failure, no retry, no push trouble, no result that
+differed from the agent's own checks before the commit. One small thing: while a commit's
+`configure` regenerates `asm/`, a read of `asm/` (a Grep of mine) found it missing for a moment -
+read-only tools should not read `asm/` during a commit (the brief's rule for `mwcc_try.py` on
+`src/` covers the same window). The agent's own checks between commits were not faster: a
+`ninja` after a header change still took about 2-3 minutes and `configure` about 70 s.
+
+## What remains
+
+- From this item: func_001D37B0 (asm, the giant), func_0033B6D0 57.3%, func_001D34B0 95.1%,
+  func_00221AA0 81.0% (lead: the qwords through inlines that return the advanced pointer),
+  func_0033A640 69.0% (standalone), func_002DD150 94.5% (two untried ideas in its header).
+- Step 3 leftovers not touched this batch: func_0017CFA0 66.7%, func_00211A80 84.4%,
+  func_00150080 91.5%; untried relatives SceneTitle 0x29E680 / 0x29F470 (of func_0029DE40),
+  PartsSugo6 0x299650, tu_0027C110 0x287030, cmnparts 0x1B04F0.
+
+## For the next review
+
+- The `layout` line of `--data` works on all 186 + 7 units (GAP only where an asm item sits);
+  every new promotion with data printed `layout ... OK` before its build, and every build matched.
+- New idioms: `#pragma explicit_zero_data on` / `reset` keeps zero-initialised definitions in
+  `.sdata`; `u8 inline(int)` around a u8 store gives the original's `andi 0xFF` (guide §5 / §6).
+- The join test held (StgAmbient.c ends at 0x221B50); the row name / tu_name rule is in guide §2.
+- The item's wording "nothing of it is left in `staging/`" for tu_0033A640 and batch 254's place
+  for standalone files (`staging/nonmatching/<row>/`) disagree; batch 254's way was followed.
+- Timing: see the table above - 2.5-2.8 min per commit with an agent in the other lane.
