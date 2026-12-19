@@ -96,3 +96,15 @@ Queue item 255, in the order of the main session's decisions (a commit after eac
   `ninja` sha1 OK at the first build. Linkage: func_0033A180 / 1E0 / 370 static (were already);
   func_0033A5E0 global (tu_0020A1F0.c `(T20AE *, int)`, tu_002413E0.c `(T241E *, int)` - two
   views of one entry, both stay local); `tools/static_scan.py`: no candidate.
+
+## Promotion 5: tu_0033AAC0 (event mode 5: the 5 x 5 map of 1000-unit squares, 6 / 6)
+
+- `config/units.csv`: `tu_0033AAC0,c,0x33AAC0-0x33B5C0,0x399470-0x3994A0,,` after tu_0033A180 (the
+  asm row tu_0033A640 between them), its `.rodata` from C as decided (`tools/rodata_range.py
+  tu_0033AAC0`: `rodata 0x399470-0x3994A0`, jtbl_00399470 ok, used by func_0033B430). File-map
+  rows and tu_names were already `tu_0033AAC0`.
+- configure + `tools/promote.py tu_0033AAC0`: 6 / 6, `data OK @978 .rodata size 0x28 @ 0x399470`,
+  no `LABELS:` (one item: no layout line).
+  `ninja` sha1 OK at the first build. Linkage: func_0033AAC0 / AAF0 / AB90 / AE50 / B190 static
+  (were already); func_0033B430 global (tu_0020A1F0.c `(T20AE *, int)`, tu_00241190.c `(T2411E *,
+  int)` - local views stay); `tools/static_scan.py`: no candidate.
