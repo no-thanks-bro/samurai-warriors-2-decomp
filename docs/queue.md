@@ -381,7 +381,7 @@ first). A renumber verdict says which virtuals; which C gives that numbering is 
 (`docs/guide/index.md`, the `[regs]` group: declaration order, order of first use, a
 local reused or split, the coalescing forms of study 286).
 
-- [ ] Part A: the first nine of the 26 renumber leads (the order of batch 277's list),
+- [x] Part A: the first nine of the 26 renumber leads (the order of batch 277's list),
   func_002C2AA0 among them (swap r74 / r76 — batch 277's check 1).
 - [ ] Part B: the next nine.
 - [ ] Part C: the last eight, then the seven "order only" ones.
