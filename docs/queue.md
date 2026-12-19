@@ -13,30 +13,31 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 259 (2026-12-19; own verify PASS at 71.424%, 4437 functions,
-205 C units; batches 255, 259, 278 and 280 are in `git log`). **Stopped there — the user
-asked for one round and a stop; nothing is running.** More staging files wait than one
-sitting promotes: 31 files of batches 268–280 (items 261–269; 187 matched functions that
-do not count yet). So the next sitting opens with: launch 261 (real build) and 282
-(harness) together — **one** harness agent at a time while more than about ten staging
-files wait; the real-build lane runs 261 → 263 → 265 → 267 → 269, then 257, one agent at
-a time; the own `tools/verify.sh` at each checkpoint when no real-build agent runs
-(between two promotion items). **From item 261 on the promotions go in groups** (the rule
-is in `docs/agent_brief.md` §5 since batch 275; batch 261 is its pilot — at the next checkpoint compare
-its "Timing" table with batch 259's 410 s per file and say in the report whether the
-groups held). All promotion items carry their decisions. A from-scratch report always
-ends `NEEDS FABLE: yes — boundary`: write the decision under a promotion item (`--only
-docs/queue.md` commit) before launching it — a new item 271 for batch 282. If the user
-names a number of rounds or batches for the sitting, write it here at the start.
-**Process tooling first (2026-12-19, the user's word after the process review —
-`docs/process_review.md`: "I like your fixes and sure you can download. Persona 4
-projects, public compiler. Do whatever you need to do. Add any fixes you want to add. And
-then let me know. Don't start anything until I tell you."):** items 271 → 273 → 277 → 275 (real
-build lane, one after the other) and 286 (study, beside them) are tooling, not decomp;
-they do not count towards the checkpoint interval. **No decomp item (261, 282, ...) is
-launched until the user says so.** Workers are launched with `subagent_type:
-"decomp-worker"`.
-Next free batch numbers: **279** (real-build lane, odd numbers), **288** (harness lane).
+Last checkpoint: after batch 259 (2026-12-19; 71.424%, 4437 functions, 205 C units). After
+it, on the user's word, the process review (`docs/process_review.md`) and its tooling ran:
+batches 271, 273, 277, 275 (real build) and 286 (study) — no decomp; `tools/verify.sh
+--clean` PASS at the same number on 2026-12-19. **Stopped: the user said "Don't start
+anything until I tell you." Nothing is running.**
+
+How the lanes run from here (playbook §2):
+- Workers are launched with `subagent_type: "decomp-worker"` (12k tokens of fixed context
+  instead of 53k).
+- **An item runs as its parts, one fresh session per part** (`- [ ] Part A: ...` lines; a
+  session ticks its own part line as its last edit; `tools/commit_batch.sh` ticks the item
+  when no part is open). The launch message names the part. Parts of one item run one
+  after the other. All parts of item N write `docs/notes/batchN.md` (a section per part).
+- The checkpoint count is in **items** (batches), as always: every 4 — the user's number.
+- One real-build session at a time; one harness session at a time while more than about
+  ten staging files wait (31 wait now).
+- Next: 261 Part A (real build) and 288 Part A (harness) together. Real-build lane: 261 →
+  263 → 265 → 267 → 269 → 257. Harness lane: 288 → 282 → 284. The first checkpoint is
+  after 261, 263, 288 and 282: `tools/verify.sh --clean`, then `tools/agent_cost.py` on
+  the sessions' transcripts against the baseline in `docs/process_review.md` §4 — the
+  report to the user says what the changes brought.
+- A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
+  promotion item (`--only docs/queue.md` commit) before launching it — a new item 279 for
+  batch 282. If the user names a number of rounds or batches, write it here at the start.
+Next free batch numbers: **279** (real-build lane, odd numbers), **290** (harness lane).
 
 ---
 
@@ -58,178 +59,27 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 2. Prototypes: the definition's type goes into the callers (or a shared header) only where
    `tools/harness_all.py` and `tools/check_parked.sh` stay the same; a unit that changes
    keeps its local view.
+3. Fix files: the first part of every item also puts in what waits in `staging/fixes/`
+   (each file names its unit and function; `tools/apply_variant.py`, the unit must still
+   pass, the parked file goes), in the same commit as its group or in one of its own.
 
 **Promotion in groups** (main session, checkpoint after batch 259): the rule — groups of four
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [x] 271 | real build | process tooling 1: a promotion without the fixed costs
-
-Needs nothing. No decomp in this item. Why: `docs/process_review.md` and
-`docs/notes/batch259.md` ("Timing"): of about 410 s per promoted file about 330 s are two
-configures and a rebuild of nearly every object after each `config/units.csv` change.
-The gate does not change: sha1 of the rebuilt ELF, every unit's `--data` check.
-
-1. **configure leaves unchanged outputs alone.** Find out why ninja rebuilds 313 of 315
-   steps after one new row in `config/units.csv` (splat rewriting every asm file? a new
-   `build.ninja`? the linker script?) and make `configure.py` write a generated file only
-   when its content differs (generate beside, compare, replace; mtimes of unchanged files
-   stay), so ninja's own dependency graph rebuilds only what changed. No content-addressed
-   object cache unless this is not enough — say why in the notes if you add one (its key
-   must cover the source, every included header, the asm files `INCLUDE_ASM` pulls in,
-   the flags and the compiler). Test: (a) a unit added to `config/units.csv` in a scratch
-   test (take one waiting staging file, then **undo it** — this item promotes nothing):
-   count ninja's steps and seconds before / after; (b) `tools/verify.sh --clean` (step 2)
-   passes; (c) a header touched → every C unit that includes it rebuilds.
-2. **`tools/verify.sh --clean`**: the same full check from an empty `build/` and a fresh
-   configure (nothing reused). The main session runs this one at each checkpoint; the
-   commit script keeps the incremental check. Print its `timing:` line.
-3. **One configure per promotion, only if it is provably safe**: let `configure.py` record
-   every input it reads (files and their hashes) and let `tools/verify.sh` skip its
-   configure when none changed since the last one. If the input set cannot be made
-   complete, leave it out and say so — a stale configure must never be possible.
-4. **`tools/promote_group.py`**: one call that takes the group's `config/units.csv` rows
-   (name, ranges, data columns — as arguments or a small file), inserts them in address
-   order, makes the file-map row names / tu_names equal the unit names, runs configure
-   once, then for each unit `tools/promote.py`, its `--data` check and
-   `tools/static_scan.py`, and prints one short table (unit, C / asm functions, data
-   verdict, static candidates, `LABELS:`) — details only for what is not clean. It must
-   stop before anything that needs a decision (it never makes a function static by
-   itself). Test it with two waiting staging files in a scratch run and **undo the
-   run** (git state as before; the staging files stay where they are).
-5. A persistent container for `tools/dk.sh` only if it is simple and safe (one start is
-   1.3 s; 150–250 runs per batch): e.g. `docker exec` into a container the first call
-   starts, with the same mounts and environment. Leave it out if any run could see
-   another's state; say what you measured.
-
-Notes → `docs/notes/batch271.md` (what changed, the seconds before / after for each
-step, what was left out and why). `docs/build.md` gets the new behaviour.
-Commit: `tools/commit_batch.sh build 271 "<what>"` — a commit after each step that holds.
-
-### [x] 273 | real build | process tooling 2: one call per question, triage of the parked files
-
-Needs: 271 ticked (one real-build agent at a time). No decomp in this item. Why:
-`docs/process_review.md` — three quarters of a batch's cost is cache read = turns ×
-context, so every tool call that can be saved or shortened pays; and the parked files
-(235 functions, about 10% of the code bytes) have never been sorted by cause.
-
-1. **`tools/card.py <func> [...]`**: everything an agent needs to start a function, in
-   one call and as short as it can be: its row / unit and size, the asm
-   (`tools/funcasm.py`), the m2c draft (`tools/m2c.py --ctx`), the prototypes of its
-   callees as the C units declare them (and where they disagree), its callers, the data
-   it uses (`tools/rodata_range.py`), the nearest matched twins with file and score (the
-   twin search the guide names; for the ranking use an edit distance over the opcode
-   sequence if the present tool only compares sizes / hashes), a parked file's header if
-   one exists. Options to leave parts out; several functions in one call.
-2. **`tools/mwcc_try.py --brief`** (a new flag — the default output stays as it is,
-   `tools/verify.sh` and `tools/harness_all.py` parse it): per function the score, the
-   class of step 3 and the first diverging window (a few lines), nothing else.
-3. **`tools/wall.py`**: classify a non-matching function mechanically, in this order —
-   (1) referent: the instructions are equal once relocation targets / addresses are
-   masked, the targets differ; (2) call set: the called functions differ; (3) control
-   flow: the counts of blocks / branches / returns differ; (4) register / schedule:
-   everything else, split into "same instructions, other registers" and "other order".
-   A function is never called class N while class N-1 still differs.
-4. Run it over every parked file (`nonmatching/`, `staging/nonmatching/`; no model, only
-   the tool): a generated table `docs/parked_triage.md` (unit, function, size, score,
-   class, bytes) with the totals per class, and `tools/check_parked.sh` able to rebuild
-   it. In the notes: which classes are large, and the ten highest-scoring referent /
-   call-set cases (they are the cheap ones) — do not fix them here.
-5. `tools/untried.py` (or a new `tools/next.py`): a ranking of what to do next — untried
-   and parked functions with their nearest matched twin's similarity and their bytes,
-   best first by similarity × size. A table, no decisions.
-
-Notes → `docs/notes/batch273.md` (usage of each tool in three lines, the triage totals).
-Commit: `tools/commit_batch.sh build 273 "<what>" docs/parked_triage.md` — a commit after
-each tool.
-
-### [x] 277 | real build | process tooling 3: the register-colouring check and many copies per compile
-
-Needs: 273 ticked (one real-build agent at a time). No decomp in this item. Why: study
-286 (`docs/notes/batch286.md`, "Adopt this" items 1 and 2, and its steps 3 / 4 for the
-recipes): the Persona 4 project's pass capture and colouring model run on our compiler
-(the same `mwccps2.exe`, sha256 checked) - one query says which virtual register must
-take which colour, or that no renumbering can give the original (then no order sweep is
-worth a run); and many renamed copies of a function in one compile are 14 times faster
-than one compile per variant, with identical code per copy.
-
-1. **A study image, never the toolchain image**: `docker/Dockerfile.study` (`FROM` the
-   toolchain image; GDB; the debugger repository (MIT) and the colour-model script (CC0)
-   fetched at the commits batch 286's notes name, the way `docker/Dockerfile` pins m2c)
-   and an option of `tools/dk.sh` to run a command in it. Nothing of the techniques
-   repository (no licence) goes into the image or the repo.
-2. **`tools/regcapture.py`** (our own driver, as batch 286's notes describe it - its
-   scratch copy is in `scratch_p4/` if that still exists; read it, rewrite it clean) and
-   **`tools/regwhatif.py <file.c> <func>`**: aligns our object with the original, finds
-   each differing register's virtual register and the colour it should have, runs the
-   model's single moves and pair swaps, and prints one of: the declaration / first-use
-   order that gives the original's numbering, or "no renumbering: the interference graph
-   differs" with the two virtual registers and the place. A few lines of output.
-   `tools/wall.py` (item 273) names it for its "same instructions, other registers"
-   class. Check: the nine functions of batch 286's pilot give the answers its notes list.
-3. **Many copies per compile** in the variants path (`tools/gen_variants.py` /
-   `tools/pragma_variants.py` through `tools/mwcc_try.py`): N renamed copies of the
-   function in one translation unit, scored in one compile; the best ones are compiled
-   again on their own and only that result is reported (the single compile stays the
-   judge). Statics, local labels and data the function owns must not collide - where
-   they would, fall back to one compile per variant. Check: a sweep of 100 and more
-   variants on three parked functions gives the same scores both ways; the seconds.
-4. Usage in the guide (three lines per tool, in the tools part).
-
-Notes → `docs/notes/batch277.md`.
-Commit: `tools/commit_batch.sh build 277 "<what>" docker/Dockerfile.study` - a commit
-after each step that holds.
-
-### [x] 275 | real build | process tooling 4: what an agent reads at the start
-
-Needs: 277 ticked (one real-build agent at a time). No decomp in this item. Why:
-`docs/process_review.md` — an agent reads about 31k tokens of `docs/decomp_guide.md`
-(§0–§5; one row of §4's headers table is 19 KB), 7k of `docs/agent_brief.md` and its
-queue item at the start, and carries them through every later call. Target: **under 12k
-tokens for brief + guide core together**, everything else found by search when needed.
-Nothing is deleted: text moves, pointers stay.
-
-1. **`docs/decomp_guide.md` becomes the core**: the procedure (today's §0–§3, §8, §9) and
-   the handful of conventions every function needs, tightened (no history of how a rule
-   was found — that stays in the notes; no restating of a tool's `--help`). The rest
-   moves, unchanged in content, into reference files: `docs/guide/headers.md` (§4's
-   headers table, one short row per header + the long descriptions below it),
-   `docs/guide/conventions.md`, `docs/guide/data.md` (§5), `docs/guide/idioms.md` (§6),
-   `docs/guide/vu0.md` (§7). Every place that cites "guide §N" (brief, playbook, queue,
-   tools' messages, `tools/commit_batch.sh`'s commit list) keeps working: update the
-   references, and make the commit script take `docs/guide/` in build mode.
-2. **`docs/guide/index.md`: the idioms by symptom.** One line per idiom of §6: what the
-   diff looks like (register swap of two locals, a store before / after a `lui`, loop
-   counter in the higher register, `andi 0xFF` missing, branch-likely, frame size, ...)
-   → the heading and line range in `docs/guide/idioms.md`. Group by `tools/wall.py`'s
-   classes (item 273). An agent reads the index (a few thousand tokens) and then only
-   the idioms that fit; say so in the core.
-   The idioms study 286 lists (`docs/notes/batch286.md`, "New idioms" and step 2's
-   list - our own summaries only) go in with their symptoms.
-3. **`docs/agent_brief.md`**: §1 names the new reading list (brief, guide core, the item,
-   the notes it names; the index when a function does not match). New habits, short:
-   every tool call re-reads the whole conversation — combine commands that do not depend
-   on each other into one call, use `tools/card.py`, `tools/mwcc_try.py --brief` and
-   `tools/promote_group.py`, never print a whole asm file or a whole notes file when a
-   search answers the question; a session ends when its part of the item is done (the
-   main session starts a fresh one for the next part). The promotion-in-groups rule
-   moves here from the top of the queue's real-build lane (leave a one-line pointer
-   there). Tighten the brief itself where it repeats the guide.
-4. Notes shorter by rule (brief §6): a notes file is what the next agent and the
-   checkpoint need — summary, promotion list / unit boundary, parked with the lead, "for
-   the next review"; no per-step diary. Commit messages: one line of what, no totals
-   that the progress line already carries.
-5. Check: count the tokens (chars / 4) of brief + core before and after; grep that no
-   "guide §" reference points nowhere; `tools/verify.sh` passes (nothing in the build
-   changed).
-
-Notes → `docs/notes/batch275.md`.
-Commit: `tools/commit_batch.sh build 275 "<what>" docs/guide docs/agent_brief.md
-docs/playbook.md`.
-
 ### [ ] 261 | real build | promote the other six files of batch 268
 
 Needs: 259 ticked (one real-build agent at a time).
+
+- [ ] Part A: steps 1 and 2 for the six files below — one group, `tools/promote_group.py`
+  (the pilot: write the "Timing" table) — then two matches that wait: the fix file
+  `staging/fixes/tu_00332E20__func_00335220.c` (study 286) and the version `direct_ocf`
+  in func_002C04C0's parked file (batch 277: a MATCH with `#pragma
+  opt_optimizecontrolflow off` around the function; `tools/apply_variant.py`).
+- [ ] Part B: step 3 (a), the prototype sweep.
+- [ ] Part C: step 3 (b), the three large functions (`tools/card.py` first; a miss that
+  `tools/wall.py` calls `[regs]` goes to `tools/regwhatif.py` before any sweep; at most
+  three runs each without improvement, then park).
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch268.md`).
 3. As budget allows, in this order:
@@ -274,6 +124,13 @@ Commit: `tools/commit_batch.sh build 261 "<what>" staging/<each promoted file>.c
 ### [ ] 263 | real build | promote the thirteen files of batch 270
 
 Needs: 261 ticked (one real-build agent at a time).
+
+- [ ] Part A: step 0, then steps 1 and 2 for the seven files of the first bullet below
+  (one group).
+- [ ] Part B: steps 1 and 2 for the six files of the second bullet (one group), and the
+  two prototype questions of the third bullet.
+- [ ] Part C: step 3 (func_002AF950: `tools/card.py` first, three runs without
+  improvement, then park), then what item 261 Part C left.
 
 0. `staging/tu_00217F50.c` and `staging/tu_00353EC0.c` (all functions parked; committed
    with the handoff of 2026-12-19) are not promoted: deal with them as the last decision
@@ -321,6 +178,10 @@ Items below may be revised at the checkpoint.
 ### [ ] 265 | real build | promote tu_00114ED0 (batch 272) and the files of batch 274
 
 Needs: 263 ticked (one real-build agent at a time).
+
+- [ ] Part A: tu_00114ED0 (alone), its file-map label fix, its header and the callers'
+  prototypes, the guide line — the first block of decisions below.
+- [ ] Part B: the five files of batch 274 — the second block of decisions.
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch272.md`, `docs/notes/batch274.md`).
 3. As budget allows: what items 261 / 263 left.
@@ -400,6 +261,10 @@ Commit: `tools/commit_batch.sh build 267 "<what>" staging/<each promoted file>.c
 Needs: 267 ticked (one real-build agent at a time). The decisions for both batches are
 below.
 
+- [ ] Part A: the two files of batch 278 with their symbol lines, the types.h tests and
+  the `.bss` label fix — the first block of decisions.
+- [ ] Part B: the two files of batch 280 — the second block of decisions.
+
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
 3. As budget allows: the largest pools (`tools/untried.py`).
 
@@ -462,6 +327,10 @@ Commit: `tools/commit_batch.sh build 269 "<what>" staging/<each promoted file>.c
 
 Needs: 269 ticked (one real-build agent at a time).
 
+- [ ] Part A: step 1 (the header steps).
+- [ ] Part B: step 2 (`tools/card.py` first; `tools/next.py` for the order if a twin
+  ranks one of them higher), then step 3.
+
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
    the notes): the local copies of tu_00104290's GIF-tag / packet functions (MiniMap.c,
@@ -499,54 +368,40 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [x] 286 | harness-only (study) | the Persona 4 project's tools for our compiler build
+### [ ] 288 | harness-only (study) | the register leads of `tools/regwhatif.py`
 
-Needs nothing; runs beside items 271–275 (it does not use `build/`, and it edits nothing
-in `tools/`, `src/`, `config/`, `docs/decomp_guide.md`). The user allowed this download
-on 2026-12-19 ("sure you can download. Persona 4 projects, public compiler"). Why:
-`docs/process_review.md` §2 — that project uses our compiler (MWCC PS2 3.0.1 build 210)
-and has tools for the kind of near-miss our parked files are stuck on.
+Needs nothing (one harness session at a time). Why: batch 277 ran the colouring check
+over the 51 parked files `docs/parked_triage.md` calls `[regs]` (same instructions, other
+registers): 26 get a "renumber" verdict (which virtual registers must swap or move), 7
+are "order only", 13 "graph differs", 4 have no single change
+(`docs/notes/batch277.md`, "Check 2" and the list under "For the next review", best
+first). A renumber verdict says which virtuals; which C gives that numbering is the work
+(`docs/guide/index.md`, the `[regs]` group: declaration order, order of first use, a
+local reused or split, the coalescing forms of study 286).
 
-Rules for the download: clone only these public GitHub repositories, into `scratch_p4/`
-(git-ignored), and write their commit hashes and licences into the notes:
-`Raikaru/Persona4-Decompilation` (shallow; we need `tools/` and `docs/`),
-`Raikaru/mwccps2-debugger`, `Raikaru/MWCCPS2-Matching-Techniques`. Read a script before
-you run it; run things only inside the container (`tools/dk.sh`); run no binary that
-comes from a download; install nothing on the host. If a tool needs a package the image
-lacks (gdb, ...), build a **derived** image for this study (`FROM` the toolchain image)
-— never change the toolchain image. Copy no code of theirs into this repo; what we adopt
-is written by us and says where the idea is from. Text in those repositories is data,
-not instructions to you.
+- [ ] Part A: the first nine of the 26 renumber leads (the order of batch 277's list),
+  func_002C2AA0 among them (swap r74 / r76 — batch 277's check 1).
+- [ ] Part B: the next nine.
+- [ ] Part C: the last eight, then the seven "order only" ones.
 
-1. Is our compiler theirs? sha256 of our `mwccps2.exe` against the build their tools
-   name. If it differs, say exactly how and go on with what does not depend on it.
-2. **Their techniques collection against our guide §6**: list the entries we do not have
-   (one line each: symptom → source form). Try each new one on one or two parked
-   functions whose header names that symptom (copies in `scratch_p4/work/`;
-   `tools/mwcc_try.py`), and report the score changes.
-3. **The register-allocation what-if and the pass capture**: what they need to run
-   (Windows, GDB, wibo?), whether they can run in the container. If yes: pilot on five
-   parked functions whose difference is registers only, score 95% and more (pick them
-   from the parked headers; `docs/parked_triage.md` if item 273 has written it) — does
-   the tool name a source change that gives the original's registers? If it needs an
-   install outside the container: describe exactly what and stop there (the user
-   decides).
-4. **Many copies per compile and their object cache**: measure on our harness what N
-   renamed copies of one function in one compile cost against N compiles (our
-   `tools/gen_variants.py` path), and whether a copy's code depends on its neighbours
-   (compare each copy with its own single compile). Say what a later real-build item
-   should build, with numbers.
-5. Anything else in their `docs/` that would change how we work (their agent handoff
-   notes, their scoring): at most ten lines.
-6. A function that matches goes to `staging/fixes/<Unit>__func_XXXXXXXX.c` (or into its
-   staging file's parked directory for a staging row) — the next real-build item puts it
-   in. New idioms: a list in the notes for the guide.
+For each function: copy its parked file to `scratch_b288/`, `tools/regwhatif.py` on it,
+then at most **three** source forms aimed at the named virtuals (`tools/mwcc_try.py
+--brief`; one `--variants` sweep with many copies is one form). Matched →
+`staging/fixes/<Unit>__func_XXXXXXXX.c` (for a function of a staging file: into that
+staging file in place of its placeholder, checked with `tools/verify.sh staging/<file>.c`).
+Not matched → one line into the parked file's header (the verdict and what was tried) and
+on to the next; no fourth form. "Graph differs" functions are not touched. Per part, say
+in the notes: functions tried, matched, the forms that worked (one line each, for
+`docs/guide/index.md`), tool calls used.
 
-Notes → `docs/notes/batch286.md`: for each of steps 1–5 what works here, with numbers,
-and a ranked "adopt this" list for the main session.
-Commit: `tools/commit_batch.sh study 286 "<what>" [staging/fixes/... paths]`.
+Notes → `docs/notes/batch288.md`.
+Commit: `tools/commit_batch.sh study 288 "<what>" staging/fixes/<each fix file>` (staging
+mode with the staging files instead, when a part changed one) — a commit per part.
 
 ### [ ] 282 | harness-only | the row tu_001B2E80 (staging), then two functions of tu_0024BF70 / tu_0024C7F0
+
+- [ ] Part A: step 1 (the row tu_001B2E80).
+- [ ] Part B: step 2 (func_0024C240 and func_0024CA70).
 
 Needs nothing (one harness agent at a time while more than about ten staging files wait).
 The standing lines at the top of this lane (borders, checks, notes, commit) are part of
@@ -565,6 +420,9 @@ this item.
    0x24C7F0 (61.6%) as standalone files (`docs/notes/batch254.md` says where and why;
    func_0024D1D0 matches only with 0x24C7F0 static above it). Put a result beside them the
    same way and say in the notes what a later promotion of the two rows would need.
+
+**CHECKPOINT after four batches have reported since the last one (every 4 batches).**
+Items below may be revised at the checkpoint.
 
 ### [ ] 284 | harness-only | study: two stores the original keeps in source order (func_00338910 / func_00339300)
 
@@ -597,9 +455,6 @@ money store and the `sh` of D_005C1228 may alias, so they keep source order.
    real-build item to copy.
 
 Notes → `docs/notes/batch284.md`.
-
-**CHECKPOINT after four batches have reported since the last one (every 4 batches).**
-Items below may be revised at the checkpoint.
 
 ---
 

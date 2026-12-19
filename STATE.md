@@ -127,13 +127,13 @@ complete. Current number (the line between the markers is rewritten by
 **Progress: 71.424% of game code in matching C (1,582,136 / 2,215,120 bytes; 4437 / 4974 functions), 205 C units, sha1 OK** — written by `tools/commit_batch.sh` after batch 275 (2026-12-19).
 <!-- progress:end -->
 
-Checked with `tools/verify.sh` by the main session at the checkpoint of 2026-12-19 (after
-batch 259: sha1 OK, 71.424%, 4437 functions, all 205 units pass `mwcc_try.py --data`; the
-run took 134 s).
+Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
+on 2026-12-19, after the tooling batches 271–277: sha1 OK, 71.424%, 4437 functions, all
+205 units pass `mwcc_try.py --data`.
 Docker Desktop must be running for every build step.
 Waiting outside the build: 31 staging files of batches 268–280 (items 261, 263, 265, 267
 and 269 promote them; all 34 files in `staging/` pass `tools/verify.sh staging/<file>.c`);
-`staging/fixes/` holds no result.
+`staging/fixes/` holds one result (func_00335220, item 261 Part A puts it in).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -165,7 +165,8 @@ Number: `tools/dk.sh ninja progress`.
 ### Running / next
 
 **Stopped (2026-12-19) after one round — batches 255 and 259 (real build), 278 and 280
-(harness) — and the checkpoint; nothing is running, nothing is half-done.** In the same
+(harness) — the checkpoint, and the process tooling that followed (first bullet below);
+nothing is running, nothing is half-done.** In the same
 chat the user had asked why the checkpoints took longer and left the remedy to the main
 session ("You have complete authority here, as long as the result is the same. The goal is
 to optimize the process."); after the faster full check was built and tested they said:
@@ -186,30 +187,35 @@ batches they name — then stop by yourself after the last one, with the full ha
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
 The user tried it over batches 60–280 and kept it; nothing was said about option B.
 
-- **Process review (2026-12-19, after the handoff, asked for by the user): read
-  `docs/process_review.md` before launching anything.** It measures where a batch's
-  tokens go (three quarters is cache read = turns × context; `tools/agent_cost.py`) and
-  ranks the changes: a slim worker agent type (`.claude/agents/decomp-worker.md`, not
-  yet used by a batch), shorter sessions, less start-up reading, fatter tool calls, an
-  object cache, and — only with the user's yes, it is a download — the Persona 4
-  project's tools for our compiler build. Its last section says what holds if the user
-  has not answered.
-- **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 261** (real build: the other six files of
-  batch 268 as **one group — the pilot of the promotion in groups** — then the prototype
-  sweep and three large functions) and **batch 282** (harness: the row tu_001B2E80, 6
-  functions, mostly VU0, then two functions of tu_0024BF70 / tu_0024C7F0) together, each
-  with the four-line launch message of playbook §2. The harness lane gets **one** agent
-  at a time while more than about ten staging files wait: 284 (a study of the two 99.5%
-  functions of tu_00337D30) after 282. The real-build lane runs 261 → 263 → 265 → 267 →
-  269, then 257, one agent at a time; every promotion item has its decisions written
-  under it. The own verify at each checkpoint runs between two promotion items (no
-  real-build agent running); the **checkpoint** report when four batches have reported
-  (every 4 batches — the user's number): there, read the "Timing" tables of batches 261 /
-  263 first, compare them with batch 259's 410 s per file, and tell the user whether the
-  groups held (if they did, the rule moves from the queue into `docs/agent_brief.md`). All
-  items are written out in `docs/queue.md`. Next free batch numbers: 271 (real build),
-  286 (harness).
+- **Process review and its tooling (2026-12-19, after the round, on the user's word):**
+  `docs/process_review.md` — where a batch's tokens go (three quarters is cache read =
+  turns × context), what other projects do, and what was changed. Done by batches 271,
+  273, 277, 275 (real build) and 286 (study), no decomp: configure replaces only files
+  whose bytes changed (a new unit: configure 21 s + ninja 5 s instead of 70 s + 115 s;
+  the incremental full check 43 s; `tools/verify.sh --clean` from an empty build for the
+  checkpoints, PASS at 71.424% on 2026-12-19); `tools/promote_group.py`; `tools/card.py`
+  (a function's start in one call), `tools/mwcc_try.py --brief`, `tools/wall.py` +
+  `docs/parked_triage.md` (262 parked files: 206 register / schedule, 52 control flow,
+  no cheap class), `tools/next.py`; the Persona 4 project's tools for our compiler
+  (the same `mwccps2.exe`): `tools/regwhatif.py` (which registers must renumber, or that
+  no order can do it) in a study image, many copies per compile for sweeps; the guide is
+  a short core + `docs/guide/` with a symptom index (an agent's start reading 8k tokens
+  instead of 37k); the worker agent type `decomp-worker` (12k fixed context instead of
+  53k); queue items run as parts, one fresh session each. The user: "Don't start anything
+  until I tell you." — so no decomp batch was launched.
+- **First when the user says to start / "continue":** resume checklist of
+  `docs/playbook.md` §1 (clean tree, Docker up), then launch **261 Part A** (real build:
+  the six files of batch 268 as one group with `tools/promote_group.py`, then the two
+  matches that wait — a fix file and a recorded version) and **288 Part A** (harness
+  study: the first nine register leads) together, each with the launch message of
+  playbook §2 and `subagent_type: "decomp-worker"`. Then part after part, item after
+  item: real-build lane 261 → 263 → 265 → 267 → 269 → 257, harness lane 288 → 282 → 284
+  (one harness session at a time while more than about ten staging files wait). The
+  **checkpoint** comes after four items (261, 263, 288, 282 — the user's number counts
+  items, not parts): `tools/verify.sh --clean`, `tools/agent_cost.py` on the sessions
+  against the baseline of `docs/process_review.md` §4, and a report that says what the
+  changes brought (tokens per promoted file and per matched function, minutes per
+  promotion). Next free batch numbers: 279 (real build), 290 (harness).
 - **Waiting outside the build: 31 staging files** (187 matched functions that do not
   count yet) — batches 268 (6 files: item 261), 270 (13: item 263), 272 and 274 (6: item
   265), 276 (2: item 267), 278 and 280 (4: item 269), with their parked attempts in
@@ -245,7 +251,8 @@ The user tried it over batches 60–280 and kept it; nothing was said about opti
   255); the rows 0x1145F0–0x119208 between the library islands are game code built
   with the project's compiler and flags (batches 272 / 274); the real-build order puts
   the promotions (259, 261, 263, 265, 267) before the header item 257.
-- Where the rest of the game code is: the first backlog bullet of `docs/queue.md` (groups
+- Where the rest of the game code is: `tools/next.py` (a ranking), the first bullet of
+  `docs/backlog.md` (groups
   of small rows nobody opened; they match best), `tools/rows.py` (prints a row group for a
   queue item and marks rows that are C units already) and `tools/untried.py`.
 - All earlier decisions (batches up to 256) are in "Decisions by sitting" further down,
@@ -1485,6 +1492,15 @@ The user tried it over batches 60–280 and kept it; nothing was said about opti
     files (187 matched functions) wait for items 261–269; full handoff. The round:
     70.176% → 71.424% (4331 → 4437 functions, 186 → 205 C units) in 2 real-build and 2
     harness batches.
+  - After the round, on the user's word (2026-12-19): the process review
+    (`docs/process_review.md`) and its tooling, no decomp — batch 286 (study: the Persona
+    4 project's tools run on our compiler; func_00335220 matched as a fix file), 271
+    (configure replaces only changed files, `tools/verify.sh --clean`,
+    `tools/promote_group.py`), 273 (`tools/card.py`, `--brief`, `tools/wall.py`, the
+    parked triage, `tools/next.py`), 277 (`tools/regwhatif.py`, many copies per compile),
+    275 (guide core + `docs/guide/`, the symptom index, the brief); the worker agent
+    type; queue items in parts. `tools/verify.sh --clean` PASS at 71.424%.
+
 
 
 

@@ -64,8 +64,15 @@ they are missing — set the identity, write the patterns file and run
 ## 2. The loop between checkpoints (cheap on purpose)
 
 **Launch.** Two Opus agents at a time, one per lane (`Agent` tool, `model: "opus"`,
-`subagent_type: "general-purpose"`; they run in the background and report back). The
-whole brief is this, with the numbers filled in:
+`subagent_type: "decomp-worker"` — `.claude/agents/decomp-worker.md`, six tools, 12k
+tokens of fixed context instead of the general-purpose type's 53k; the type is loaded when
+a chat starts; they run in the background and report back). **An item runs as its parts,
+one fresh session per part** (process review of 2026-12-19, `docs/process_review.md`: a
+session's cost is turns × context, so two half-length sessions cost about half of one
+long one): the third line of the brief then reads "Your task is Part B of item N of
+docs/queue.md." Parts of one item run one after the other; when a part reports, launch
+the item's next open part, and after the last one the lane's next item. The checkpoint
+count stays in items. The whole brief is this, with the numbers filled in:
 
 ```
 You are batch N, the <real-build | harness-only> agent of the Samurai Warriors 2 (PS2)
@@ -393,7 +400,9 @@ when a lane runs dry, and always at a stop.
    in. The `STATE.md` edits are easiest as one small Python script (replace the
    "Checked with …" paragraph, the "Running / next" block, add the Done lines before
    `## Lessons learned` and the lessons before `## How to build / verify`).
-1. Run `tools/verify.sh` yourself (about 2.5 minutes; it uses the build directory, so do
+1. Run `tools/verify.sh --clean` yourself (since batch 271: an empty `build/`, a fresh
+   configure, nothing reused — about 2 minutes; the agents' commits use the incremental
+   check, about 45 s; it uses the build directory, so do
    not launch a real-build agent until it has finished — a harness-only agent can
    start at once). Start it once, as a background command of the Bash tool, with its
    output in a log file: a run started with `&` inside another command stays alive, and a
@@ -407,6 +416,11 @@ when a lane runs dry, and always at a stop.
    usual form, nothing unexpected in `git status`.
 3. Read the **Summary**, **Parked** and **For the next review** sections of each new
    `docs/notes/batchN.md` (not the per-function tables).
+3a. `python tools/agent_cost.py <the chat's subagents folder>` (on the host; the folder is
+   in Claude Code's own project directory, next to the chat's transcript): turns, cache
+   read and mean context per session. Compare with the baseline of
+   `docs/process_review.md` §4; a session above about 120 turns or 200k mean context
+   means its part was cut too large — cut the next ones smaller.
 4. Ask the three questions of CLAUDE.md §2: still on the right path? is the result really
    verified? what did these batches teach that should change the next ones? Put the
    answers where agents will read them: a rule or habit → `docs/agent_brief.md`; a
@@ -611,6 +625,16 @@ When the user says stop, wrap up, or that the usage limit is near:
   build), 278 and 280 (harness, one after the other) ran with no cut-off; then the
   checkpoint, the full handoff and the report on the faster check (section 3). 261 / 282
   were not started. Option A stays.
+- 2026-12-19, the same chat, after the one round: the user gave a page of links to mine
+  for process ideas and asked for the main session's own ("faster process and also more
+  efficient process, and also would be great if it uses less credit"; "You decide which
+  ones you want to look into"), then on the proposals of `docs/process_review.md`: "I
+  like your fixes and sure you can download. Persona 4 projects, public compiler. Do
+  whatever you need to do. Add any fixes you want to add. And then let me know. Don't
+  start anything until I tell you." **The download approval covers the Persona 4
+  project's public tools** (the debugger and the colour model are pinned in
+  `docker/Dockerfile.study`); anything else from outside still needs a new yes. Batches
+  271, 273, 277, 275 and 286 built the tooling; no decomp batch was started.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

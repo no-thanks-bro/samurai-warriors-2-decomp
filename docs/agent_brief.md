@@ -85,7 +85,10 @@ session is, and three quarters of a batch's cost is these re-reads. So:
   when a search answers the question (`grep -n`, `Read` with offset / limit).
 - A session does its part of the item (the whole item when the launch message names no part)
   and **ends when that part is done**; the main session starts a fresh session for the next
-  part. Within the part keep taking the next entry until it is done or the session has made
+  part. Your part is a `- [ ] Part X: ...` line of your item: tick it (`- [x]`) as your last
+  edit before the part's last commit — the one edit of `docs/queue.md` you make; the commit
+  script ticks the item when no part is open. Write your part's section into the item's notes
+  file (`## Part X`), below what earlier parts wrote. Within the part keep taking the next entry until it is done or the session has made
   about 250 tool calls. A compaction of the context is normal: re-read your item and your notes
   (keep them current as you go) and carry on. Resumed with "do not start any new function":
   finish what is in hand, the notes and the commit — nothing else.

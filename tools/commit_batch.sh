@@ -150,7 +150,12 @@ if [ "$mode" = "build" ]; then
         || no "could not update the README's progress display (tools/progress_svg.py); nothing was committed"
 fi
 
-if grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null; then
+# An item with parts ("- [ ] Part A: ..." lines; each session ticks its own) is ticked only
+# when no part is open any more.
+open_parts="$(awk -v n="$n" '/^### \[.\] /{p = ($0 ~ ("^### \\[.\\] " n " \\|"))} p && /^- \[ \] Part /{c++} END{print c + 0}' docs/queue.md 2>/dev/null)"
+if grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null && [ "${open_parts:-0}" -gt 0 ]; then
+    echo "note: item $n has $open_parts open part(s) in docs/queue.md (the item is ticked with its last part)"
+elif grep -q "^### \[ \] $n |" docs/queue.md 2>/dev/null; then
     sed -i "s/^### \[ \] $n |/### [x] $n |/" docs/queue.md
 else
     echo "note: no open item '### [ ] $n |' in docs/queue.md (nothing ticked)"

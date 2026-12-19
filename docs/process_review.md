@@ -4,8 +4,8 @@ Asked for by the user after the round of batches 255 / 259 / 278 / 280: look at 
 links (a list of AI game-modding / decomp resources) and at our own process for anything
 that makes the work faster, more efficient or cheaper — the result stays the same
 (matching decomp, sha1 gate). Two Opus agents read the sources; the main session measured
-our own agents with `tools/agent_cost.py`. **Status: proposed to the user in the chat;
-see "Decision" at the end.**
+our own agents with `tools/agent_cost.py`. **Status: approved by the user and carried out;
+see "Decision and what was done" at the end.**
 
 ## 1. Measured: what a batch costs
 
@@ -115,9 +115,26 @@ batch 278 — 6.5M eq for 13 matched functions; batch 280 — 5.6M eq for 5. Aft
 run `tools/agent_cost.py` on the new transcripts and compare eq per promoted file and per
 matched function, and the mean context.
 
-## Decision
+## Decision and what was done
 
-Proposed in the chat on 2026-12-19; the user had not answered when this was written. If
-a new chat starts with only "continue": carry out part A as the first real-build work of
-the sitting (items 1 and 3 first — they are an hour of tooling — then pilot item 2 on
-queue items 261 and 282), measure as section 4 says, and ask the user about part B.
+The user, 2026-12-19: "I like your fixes and sure you can download. Persona 4 projects,
+public compiler. Do whatever you need to do. Add any fixes you want to add. And then let
+me know. Don't start anything until I tell you."
+
+| proposal | done by | result |
+|---|---|---|
+| 1 slim worker type | the main session | first-turn context 12k instead of 53k (five sessions measured) |
+| 2 shorter sessions | queue + playbook §2 + brief | items run as parts, one fresh session each; not yet measured on decomp work |
+| 3 less start reading | batch 275, the main session | brief + guide core 8.1k tokens instead of 37.5k; the backlog is `docs/backlog.md` |
+| 4 fatter tool calls | batches 271, 273 | `tools/promote_group.py`, `tools/card.py`, `tools/mwcc_try.py --brief` |
+| 5 build | batch 271 | a new unit: configure 21 s + ninja 5 s (was 70 s + 115 s); incremental full check 43 s; `tools/verify.sh --clean` 112 s; two files promoted in a test in about 100 s (about 820 s before); the persistent container left out (shared /tmp) |
+| 6 triage | batch 273 | `tools/wall.py`, `docs/parked_triage.md`: 262 parked files — 206 register / schedule (regs 51, order 84, code 71), 52 control flow, 1 call set, no referent case |
+| 7 queue order | batch 273 | `tools/next.py` (nearest matched twin × size); parking after three runs without improvement |
+| 8 Persona 4 tools | batches 286, 277 | the same compiler binary; `tools/regwhatif.py` in a study image: of the 51 `[regs]` parked files 26 get a renumber lead, 13 "graph differs" (no order sweep is worth a run), 7 order only; one function matched in the pilot (a fix file), one more has a matching version recorded; sweeps with many copies per compile 3 times faster |
+
+The tooling sessions themselves (already on the slim type): 66–152 turns, mean context
+165–220k — the context still grows by 2–3k tokens a turn, so the part size is what keeps
+a session cheap. Target for a decomp part: under about 120 turns.
+
+Not measured yet: what a decomp batch costs now. The first checkpoint after the restart
+does that (section 4; playbook §4 step 3a).
