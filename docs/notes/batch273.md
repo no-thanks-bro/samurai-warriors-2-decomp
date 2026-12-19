@@ -9,8 +9,12 @@ Real-build lane, queue item 273. No decomp: tools only. The build is unchanged (
 - Steps 2-4: `tools/mwcc_try.py --brief`, `tools/wall.py` (the class), `docs/parked_triage.md`
   (262 parked files, no model) and `tools/check_parked.sh --triage`. One commit for the three:
   `--brief` prints the class of `wall.py`, and the triage is `wall.py` run over the parked files.
-- Guide: three short entries (§1 card.py, §2 item 4 the triage, §3 `--brief`). The full usage is in
-  each script's docstring.
+- Step 5: `tools/next.py` — the ranking of what is not matched yet (349 functions) by nearest
+  matched twin. (Its first draft slipped into the steps 2-4 commit 1c2c770, because the commit
+  script adds all of `tools/` and the file existed while the check ran; the finished version is
+  in the step 5 commit.)
+- Guide: four short entries (§1 card.py and next.py, §2 item 4 the triage, §3 `--brief`). The full
+  usage is in each script's docstring.
 
 ## Tools — usage in three lines each
 
@@ -32,6 +36,27 @@ whole file only the non-matching functions get a line; `--data` prints only what
 (1 referent, 2 calls, 3 flow, 4 regs / order / code; the first test that differs wins). Over
 parked files it prints one line per file and the totals; `tools/check_parked.sh --triage` rewrites
 `docs/parked_triage.md` (about 35 s for all 262).
+
+**`tools/next.py [-n N] [--state S,..] [--unit U] [--max SIZE] [--sort value|sim|size]`** —
+every mwcc function not matched yet with its state (untried / parked / staging / staging-parked /
+asm-unit), size, nearest matched twin and file, and for parked ones the triage score and class;
+best first by similarity x size, twins under `--floor` 0.40 after all others. About 25 s.
+
+## What next.py shows (2026-12-19)
+
+- **349 functions are not matched**: untried 70 (0x43D80 = 277,888 bytes — every one 0x400 or
+  more, 20 of them under 0x900), parked 238 (0x3AC00), staging 7, staging-parked 23, asm-unit 11. So
+  nearly all the remaining work sits inside C units; only 11 functions (0x59E0 bytes) are in
+  units with no C or staging file at all.
+- Real twins (0.40 or more) exist for the top of the list: func_00278FD0 (parked 99.4% regs,
+  0x1470) ~ func_0027A620 0.62 in its own unit; func_002F9D10 (untried, 0xEB0) ~ func_0034D1E0
+  0.60; func_001ADFD0 (parked 90.4% code) ~ func_001AD7E0 0.78; func_0019E7D0 (staging-parked
+  95.7%) ~ func_0019DA50 0.72; func_0016ED30 (parked 88.9%) ~ func_0016E9E0 0.80.
+- The giant untried functions (func_00149B00 0x3C60, func_00273AA0 / func_00270C00 0x2EE0)
+  have no twin above 0.14-0.16: no shortcut there.
+- One parked file is stale: `nonmatching/tu_00332E20/func_00335220.c` — the function has the fix
+  file `staging/fixes/tu_00332E20__func_00335220.c` (batch 286, MATCH); next.py counts it as
+  matched.
 
 ## Checks
 

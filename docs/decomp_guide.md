@@ -31,6 +31,10 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 - Good starting points: small integer-only functions with few calls
   (`docs/segments.md`, "First-target candidates"). Work through one unit at a time:
   decompiling a unit's functions together lets you share its types and statics.
+- **What next, by twins (batch 273):** `tools/dk.sh python3 tools/next.py [-n 40] [--state
+  untried,parked] [--unit U] [--max 0x400]` - every function not matched yet (untried, parked with
+  its triage score / class, staging, asm unit) with its nearest matched twin, best first by
+  similarity x size (twins under 0.40 last); `tools/twins.py <func>` for one function's twins.
 - **Overview of a unit:** `tools/dk.sh python3 tools/funcasm.py --unit SecretsScene` - one
   line per function: address, size, `C`/`asm` (still an `INCLUDE_ASM` line), number of calls,
   `VU0` (uses COP2: write it with `include/vu0.h`, section 7), `FPU`, and the class if not `mwcc`.

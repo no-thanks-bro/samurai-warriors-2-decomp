@@ -13,11 +13,13 @@ staging/*.c or staging/fixes/*.c file) gets a state:
   parked          in a C unit, with nonmatching/<unit>/<func>.c (score / class from
                   docs/parked_triage.md, tools/check_parked.sh --triage)
   staging         a placeholder comment of a staging/<Unit>.c file, no parked file
-  staging-parked  the same with a staging/nonmatching/<Unit>/<func>.c file
+  staging-parked  a staging/nonmatching/<Unit>/<func>.c file (with or without a staging file)
   asm-unit        in a unit that has neither a C file nor a staging file yet
 and its nearest matched twin (tools/twins.py: 1 - Levenshtein / longer length over the opcode
-sequences). value = similarity x size in bytes: big functions with a close matched twin first.
-A twin is a hint for the form, not the form: read it with tools/card.py.
+sequences). value = similarity x size in bytes: big functions with a close matched twin first;
+a twin under --floor (0.40, the floor of tools/card.py) is noise, so those rows come after all
+others (still by similarity x size). A twin is a hint for the form, not the form: read it with
+tools/card.py. About 25 s for all (about 350 functions).
 """
 import argparse
 import os
@@ -52,6 +54,8 @@ def main():
     ap.add_argument("--max", type=lambda x: int(x, 0), help="only functions smaller than this many bytes")
     ap.add_argument("--min-sim", type=float, default=0.0, help="only twins at least this similar (0..1)")
     ap.add_argument("--sort", choices=["value", "sim", "size"], default="value")
+    ap.add_argument("--floor", type=float, default=0.40,
+                    help="--sort value: twins below this similarity rank after all others (default 0.40)")
     a = ap.parse_args()
     want = set(a.state.split(","))
     bad = want - set(STATES)
@@ -69,6 +73,7 @@ def main():
     for p in sorted((ROOT / "staging").glob("*.c")):
         for m in re.finditer(r"^/\* (func_\w+): asm", p.read_text(encoding="latin-1"), re.M):
             placeholders[m.group(1)] = p.stem
+    staged = {p.stem: p.parent.name for p in (ROOT / "staging/nonmatching").glob("*/*.c")}
     tri = triage_table()
 
     rows = []
@@ -84,9 +89,10 @@ def main():
             if name not in asm_left[unit]:
                 continue   # C in src (should be in matched; defensive)
             st = "parked" if (ROOT / "nonmatching" / unit / f"{name}.c").exists() else "untried"
+        elif name in staged:
+            unit, st = staged[name], "staging-parked"
         elif name in placeholders:
-            unit = placeholders[name]
-            st = "staging-parked" if (ROOT / "staging/nonmatching" / unit / f"{name}.c").exists() else "staging"
+            unit, st = placeholders[name], "staging"
         else:
             unit = r["tu_name"][:-2] if r["tu_name"].endswith(".c") else r["tu_name"]
             st = "asm-unit"
@@ -98,7 +104,11 @@ def main():
         best = ix.nearest(row[0], 1, a.min_sim)
         row += list(best[0]) if best else [0.0, "-", "-"]
     rows = [r for r in rows if r[5] >= a.min_sim]
-    key = {"value": lambda r: -(r[5] * r[2]), "sim": lambda r: (-r[5], -r[2]), "size": lambda r: -r[2]}[a.sort]
+
+    def value(r):   # a twin under the floor is noise: such rows come after every real twin
+        return (r[5] >= a.floor, r[5] * r[2])
+    key = {"value": lambda r: tuple(-x for x in value(r)), "sim": lambda r: (-r[5], -r[2]),
+           "size": lambda r: -r[2]}[a.sort]
     rows.sort(key=key)
     shown = rows if a.n == 0 else rows[:a.n]
     print("%-4s %-15s %-15s %-14s %7s %5s  %-15s %-26s %s" % (
