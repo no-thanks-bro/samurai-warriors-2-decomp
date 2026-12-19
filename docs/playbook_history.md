@@ -354,3 +354,11 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   wait in 46 staging files); agent tokens: about 3.2M (190k–310k per batch; a harness
   batch 30–50 minutes, the two real-build batches about two and a half and two hours).
   One usage cut-off (batch 270), resumed in the same chat.
+- 2026-12-19, a new chat: first the faster full check (the user asked why the checkpoints
+  took longer and left the change to the main session), then one round on the user's
+  word, to see how it does: batches 255, 259 (real build) and 278, 280 (harness).
+  70.176% → 71.424% (+1.248%, 4331 → 4437 functions, 186 → 205 units; 187 functions more
+  wait in 31 staging files); agent tokens: about 1.3M (290k–360k per batch; the harness
+  batches about 40 minutes each, the real-build batches 84 and 100 minutes for 7 and 12
+  promotions — 6.5–7 minutes per promotion against 12 in the sitting before). No cut-off
+  happened.

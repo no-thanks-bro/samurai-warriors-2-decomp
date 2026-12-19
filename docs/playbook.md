@@ -9,8 +9,8 @@ for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–276
-(forty-eight checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–280
+(forty-nine checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -271,10 +271,24 @@ The scripts do what the main session used to do by hand:
   minutes, 7.7 of them `tools/verify.sh`, and its unit loop (one container per unit, one
   after another) grew with every unit - about 2 minutes at 70 units, 6 at 186. Since
   then the loop is one parallel run (`tools/harness_all.py`) plus a re-check of each
-  unit that run calls BAD; the full check takes about 2.5 minutes, so a small promotion
-  should take about 7. When a sitting feels slow, time the fixed steps (`tools/verify.sh`,
-  the commit, the push) before changing how the agents work. Grouped promotion (one
-  full check for several files) was left out on purpose - `STATE.md`, "Decisions".
+  unit that run calls BAD; the full check takes about 2.5 minutes (134 s at 205 units).
+  **The round of batches 255 / 259 measured it**: a small promotion took 6.5–7 minutes,
+  as estimated; 25 commits passed and were pushed at the first try, nothing was
+  re-checked. What is left of a promotion is fixed cost as well — of batch 259's 410 s
+  per file about 330 s do not depend on the file: `tools/promote.py` needs a configure
+  (about 80 s), the commit's check runs another, and every `config/units.csv` change
+  makes ninja rebuild nearly every object (about 115 s). Hence the **promotion in
+  groups** from item 261 on (the rule at the top of the queue's real-build lane): one
+  configure and one commit for four to seven plain files; a file with data from C, a row
+  join or a named fallback goes alone. Batch 261 is the pilot: read its "Timing" table at
+  the next checkpoint, and if the groups held, move the rule into `docs/agent_brief.md`.
+  Two habits from this: (a) time a promotion from the first edit to the commit script's
+  `RESULT:` line, not the commit alone — an agent that runs its own `ninja` before each
+  commit (batch 255) pays the rebuild in its own time and the commit looks fast;
+  `tools/verify.sh` prints a `timing:` line per phase since batch 259; (b) measure a step
+  before estimating what a change to it brings — the 20% first given for grouped
+  promotion assumed the rest of a promotion was the agent's own work. When a sitting
+  feels slow, time the fixed steps before changing how the agents work.
 - **A staging file whose functions are all parked** (a one-function row at 60–90%) is not
   promoted: the row stays an asm row and the attempt is kept as a standalone parked file
   (batch 254's way). Say so in the promotion item.
@@ -579,6 +593,19 @@ When the user says stop, wrap up, or that the usage limit is near:
   checkpoint/round gets finished and wrap up. Don't start the next checkpoint. I'll let
   you know when to continue." The two running agents (253, 276) finished, nothing new was
   launched, the checkpoint and the full handoff followed. Option A stays.
+- 2026-12-19, a new chat. The user first asked why the last checkpoints took so much
+  longer, then about a faster check: "I want you to make the decision. If it's worth it,
+  let's go with it. You have complete authority here, as long as the result is the same.
+  The goal is to optimize the process." **So a change to how the checks or the promotions
+  run is the main session's call when the gate (sha1, every unit's `--data` check) and
+  the committed result stay the same** — test it first, say in the chat what changed,
+  write it into `STATE.md` "Decisions". After the faster full check was in: "Okay, I want
+  you to continue, but do it only for one round or checkpoint. I want you to stop after
+  that. And I want you to check how things went, how much faster it was, if it was
+  exactly what you expected, or if you faced any issues." Batches 255 and 259 (real
+  build), 278 and 280 (harness, one after the other) ran with no cut-off; then the
+  checkpoint, the full handoff and the report on the faster check (section 3). 261 / 282
+  were not started. Option A stays.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

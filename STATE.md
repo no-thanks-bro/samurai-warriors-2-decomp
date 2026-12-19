@@ -104,9 +104,16 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
   parallel output identical for all 186 units (three parallel runs, one on a cold
   compiler cache); a function broken on purpose gives VERIFY FAIL; a clean unit flagged
   by a stub passes after its re-check; a stub with no answer takes the old path.
-  **Grouped promotion (one full check for several staging files) was weighed and left
-  out**: about 20% more on top, paid with coarser commits. Look at it again only if
-  promotions are still the slow part after a sitting with the faster check.
+  Grouped promotion (one full check for several staging files) was first left out,
+  estimated at about 20% more. The round of batches 255 / 259 (2026-12-19) measured it:
+  with the faster check a promotion takes 6.5–7 minutes (12 before), as estimated — but
+  about 330 of batch 259's 410 s per file do not depend on the file (two configures of
+  about 80 s, a rebuild of nearly every object after each `config/units.csv` change,
+  about 115 s, the unit check, the push), so the 20% was wrong. **Decided at the
+  checkpoint after batch 259: promotions go in groups from item 261 on** (four to seven
+  plain files with one configure and one commit; the rule is at the top of the real-build
+  lane in `docs/queue.md`; batch 261 is the pilot — compare its times at the next
+  checkpoint). The gate and the build are the same; the price is one commit per group.
 
 ## Phase
 
@@ -121,10 +128,12 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh` by the main session at the checkpoint of 2026-12-19 (after
-batch 253: sha1 OK, 70.176%, 4331 functions, all 186 units pass `mwcc_try.py --data`).
+batch 259: sha1 OK, 71.424%, 4437 functions, all 205 units pass `mwcc_try.py --data`; the
+run took 134 s).
 Docker Desktop must be running for every build step.
-Waiting outside the build: the 46 staging files of batches 262–276 (items 255, 259, 261,
-263, 265 and 267 promote them); `staging/fixes/` holds no result.
+Waiting outside the build: 31 staging files of batches 268–280 (items 261, 263, 265, 267
+and 269 promote them; all 34 files in `staging/` pass `tools/verify.sh staging/<file>.c`);
+`staging/fixes/` holds no result.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -155,39 +164,63 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-19) after batches 251, 253 and the harness batches 258–276 and the
-checkpoint — nothing is running, nothing is half-done.** The sitting started in a new
-chat with only "continue"; later the user said: "I want you to let this checkpoint/round
-gets finished and wrap up. Don't start the next checkpoint. I'll let you know when to
-continue." The two running agents (253, 276) finished, nothing new was launched. The
+**Stopped (2026-12-19) after one round — batches 255 and 259 (real build), 278 and 280
+(harness) — and the checkpoint; nothing is running, nothing is half-done.** In the same
+chat the user had asked why the checkpoints took longer and left the remedy to the main
+session ("You have complete authority here, as long as the result is the same. The goal is
+to optimize the process."); after the faster full check was built and tested they said:
+"Okay, I want you to continue, but do it only for one round or checkpoint. I want you to
+stop after that. And I want you to check how things went, how much faster it was, if it
+was exactly what you expected, or if you faced any issues." What the round showed
+(`docs/playbook.md` §3; the "Timing" sections of `docs/notes/batch255.md` and
+`batch259.md`): a promotion took 6.5–7 minutes against 12 before, as estimated; 25 agent
+commits and the main session's own run all passed at the first try (134 s for the own run
+against 462 s), nothing had to be re-checked; 19 files were promoted in about three
+hours. Not as expected: the rest of a promotion is fixed cost too (two configures and a
+rebuild of everything per `config/units.csv` change), so grouped promotion is worth far
+more than the 20% first estimated — it starts with item 261 ("Decisions" above). The
 standing checkpoint interval is 4 batches. How many rounds the next sitting gets is the
 user's call (run the loop as usual until they say stop, or for the number of rounds or
 batches they name — then stop by yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–276 and kept it; nothing was said about option B.
+The user tried it over batches 60–280 and kept it; nothing was said about option B.
 
 - **First when the user says "continue":** resume checklist of `docs/playbook.md` §1
-  (clean tree, Docker up), then launch **batch 255** (real build: promotes the seven
-  staging files of batches 262 and 264, then the join test of tu_00221AA0 into
-  StgAmbient.c) and **batch 278** (harness: the three rows 0x34A6A0–0x34D1E0, 16
-  functions, mostly VU0) together, each with the four-line launch message of playbook §2.
-  The harness lane ran far ahead of the promotions in this sitting, so it gets **one**
-  agent at a time while more than about ten staging files wait: 280 (rows of large
-  functions) after 278. The real-build lane runs 255 → 259 → 261 → 263 → 265 → 267, then
-  257, one agent at a time; every promotion item has its decisions written under it. The
-  own verify at each checkpoint runs between two promotion items (no real-build agent
-  running); the **checkpoint** report when four batches have reported (every 4 batches —
-  the user's number). All items are written out in `docs/queue.md`. Next free batch
-  numbers: 269 (real build), 282 (harness).
-- **Waiting outside the build: 46 staging files** (272 matched functions that do not
-  count yet) — batches 262 (2 files), 264 (5), 266 (6), 268 (12), 270 (13), 272 (1: the 82
-  functions of tu_00114ED0), 274 (5), 276 (2), with their parked attempts in
-  `staging/nonmatching/`. Three more staging files hold only parked functions and are not
-  promoted (the rows stay asm; items 261 and 263 move them to the standalone parked
-  place): `staging/tu_001A0380.c`, `staging/tu_0033A640.c` (committed by batch 253's part 0),
-  `staging/tu_00217F50.c` and `staging/tu_00353EC0.c` (batch 270's; committed with the
-  handoff after the tool fix let them pass `tools/verify.sh`). Nothing is half-done.
+  (clean tree, Docker up), then launch **batch 261** (real build: the other six files of
+  batch 268 as **one group — the pilot of the promotion in groups** — then the prototype
+  sweep and three large functions) and **batch 282** (harness: the row tu_001B2E80, 6
+  functions, mostly VU0, then two functions of tu_0024BF70 / tu_0024C7F0) together, each
+  with the four-line launch message of playbook §2. The harness lane gets **one** agent
+  at a time while more than about ten staging files wait: 284 (a study of the two 99.5%
+  functions of tu_00337D30) after 282. The real-build lane runs 261 → 263 → 265 → 267 →
+  269, then 257, one agent at a time; every promotion item has its decisions written
+  under it. The own verify at each checkpoint runs between two promotion items (no
+  real-build agent running); the **checkpoint** report when four batches have reported
+  (every 4 batches — the user's number): there, read the "Timing" tables of batches 261 /
+  263 first, compare them with batch 259's 410 s per file, and tell the user whether the
+  groups held (if they did, the rule moves from the queue into `docs/agent_brief.md`). All
+  items are written out in `docs/queue.md`. Next free batch numbers: 271 (real build),
+  286 (harness).
+- **Waiting outside the build: 31 staging files** (187 matched functions that do not
+  count yet) — batches 268 (6 files: item 261), 270 (13: item 263), 272 and 274 (6: item
+  265), 276 (2: item 267), 278 and 280 (4: item 269), with their parked attempts in
+  `staging/nonmatching/`. Three more staging files are not promoted:
+  `staging/tu_00217F50.c` and `staging/tu_00353EC0.c` (all functions parked; item 263
+  makes them standalone parked files) and `staging/tu_001A0380.c` (superseded by
+  `staging/tu_0019E2E0.c`; item 269 deletes it and moves its parked files). Standalone
+  parked attempts of asm rows live in `staging/nonmatching/<row>/` (tu_0024A750,
+  tu_0024BF70, tu_0024C7F0, tu_0033A640). Nothing is half-done.
+- Decisions of the round of 2026-12-19, batches 255–280 (do not re-decide; those still to
+  be carried out are under item 269 with their fallbacks): the full check runs the units
+  in parallel and promotions go in groups ("Decisions" above); **tu_00221AA0 is the tail
+  of StgAmbient.c** (item 255's join test, sha1 OK); the row tu_0033A640 stays an asm row
+  (a standalone parked file); the twelve files of batches 266 / 268 are each their own
+  unit (done in batch 259); **tu_0034A6A0** is its own unit, **tu_0034B300** is the rows
+  tu_0034B300 + tu_0034CB00, **tu_0019E2E0** is four rows (0x19E2E0–0x1A1CA0, the parked
+  row tu_001A0380 among them; not joined to tu_0019D020.c), **tu_00337D30** is its own
+  unit; a callee that `tools/static_scan.py` lists stays global when its caller stops
+  matching with it static (func_0018BDA0, func_00196D40) or an asm function calls it.
 - Decisions of the sitting of 2026-12-18 / 19, batches 251–276 (do not re-decide; each is
   written under its queue item with its fallback): every staging file of batches 258–276
   becomes its own unit with its file-map row, except **tu_0017CEA0** (func_0017CEA0 + the
@@ -197,10 +230,11 @@ The user tried it over batches 60–276 and kept it; nothing was said about opti
   "probably the tail / head" of a neighbouring C unit is **not** joined (a join pays only
   when a function needs the neighbour's statics — the candidates are in the queue's first
   backlog bullet); a row whose functions are all parked stays an asm row without a unit
-  (tu_0033A640, tu_001A0380, tu_00217F50, tu_00353EC0); **tu_00211A80 is the tail of
+  (tu_0033A640, tu_00217F50, tu_00353EC0; tu_001A0380 turned out to be part of the file
+  tu_0019E2E0 — item 269); **tu_00211A80 is the tail of
   tu_00210B60.c** (item 251's join test, sha1 OK; its table is a global `const` until
-  func_00211A80 is C); the same join test is queued for tu_00221AA0 into StgAmbient.c
-  (item 255); the rows 0x1145F0–0x119208 between the library islands are game code built
+  func_00211A80 is C); the same join test held for tu_00221AA0 into StgAmbient.c (batch
+  255); the rows 0x1145F0–0x119208 between the library islands are game code built
   with the project's compiler and flags (batches 272 / 274); the real-build order puts
   the promotions (259, 261, 263, 265, 267) before the header item 257.
 - Where the rest of the game code is: the first backlog bullet of `docs/queue.md` (groups
@@ -1421,6 +1455,29 @@ The user tried it over batches 60–276 and kept it; nothing was said about opti
     functions) wait for the promotions 255–267; queue written for the next sitting; full
     handoff. The sitting: 68.848% → 70.176% (4214 → 4331 functions, 171 → 186 C
     units) in 2 real-build and 10 harness batches.
+  - 2026-12-19, before the next round: the faster full check — `tools/verify.sh` runs the
+    units in parallel through `tools/harness_all.py` and re-checks what that run calls BAD
+    ("Decisions": "Faster full check"); 462 s → about 140 s, same result.
+  - Batch 255 (real build): `tools/mwcc_try.py --data` prints a layout line per data
+    section; the seven staging files of batches 262 / 264 promoted (tu_00221B50,
+    tu_0015FFD0, tu_00339C10, tu_0033A180, tu_0033AAC0, tu_0033B5C0, tu_001D34B0); the row
+    tu_00221AA0 joined to StgAmbient.c; func_002DCC40 matched. 70.978%, 4374 functions,
+    193 C units.
+  - Batch 278 (harness): the rows 0x34A6A0–0x34D1E0 in two files, 13 of 16.
+  - Batch 280 (harness): rows of large functions (tu_0019E2E0 as four rows, tu_00337D30),
+    5 of 10.
+  - Batch 259 (real build): the six files of batch 266 and six of batch 268 promoted
+    (tu_0015FB70, tu_0015FE20, tu_00164810, tu_0016BB80, tu_0016E910, tu_0018BC80,
+    tu_001961E0, tu_00196C20, tu_00196D40, tu_001C5DE0, tu_001DD9B0, tu_001DE8B0);
+    func_0027BC30 (by its callee's `u8` prototype) and func_00221AA0 matched;
+    `tools/verify.sh` prints a `timing:` line. 71.424%, 4437 functions, 205 C units.
+  - Checkpoint after batch 259 + stop (2026-12-19): own `tools/verify.sh` PASS at 71.424%
+    in 134 s; the round was the test of the faster full check (a promotion 6.5–7 minutes
+    against 12, no failed check); promotions go in groups from item 261 on; 31 staging
+    files (187 matched functions) wait for items 261–269; full handoff. The round:
+    70.176% → 71.424% (4331 → 4437 functions, 186 → 205 C units) in 2 real-build and 2
+    harness batches.
+
 
 
 ## Decisions by sitting (reference — search, do not re-decide)
@@ -3231,6 +3288,28 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
   resumed with `SendMessage`, checked its files on disk and committed 15 minutes later.
   (4) A caller stuck near 98% with a callee in the same file: try the callee `static`
   before a pragma sweep (batch 272).
+- Checkpoint after batch 259 + stop (2026-12-19), the round that tested the faster full
+  check: (1) The check held: 25 agent commits and the main session's own run all passed
+  at the first try, with no re-check and no fall-back to the one-by-one loop; the own run
+  took 134 s at 205 units (462 s at 186 before); a small promotion took 6.5–7 minutes
+  against 12 — the estimate. (2) The estimate for grouped promotion (20% more) was wrong:
+  with the check fast, about 330 of a promotion's 410 s are still fixed cost (two
+  configures, a rebuild of everything per `config/units.csv` change). Measure a step
+  before estimating what a change to it brings. (3) A commit's seconds say little when
+  the agent builds before it (255: 2.6 minutes per commit after an own `ninja`; 259: 4
+  minutes with the build left to the commit; the promotions took the same time) — time a
+  promotion from the first edit to the `RESULT:` line. (4) A callee declared wider than
+  its definition can hold a parked caller back: func_001DE8F0's `u8` parameters in four
+  callers matched func_0027BC30 (92.0%) with no change of its own — the sweep over all
+  such prototypes is item 261 step 3. (5) A lead written into a parked file's header
+  pays: func_00221AA0 (81.0%) matched in one run from the lead batch 255 left there.
+  (6) `tools/static_scan.py` is right about linkage but cannot see that MWCC inlines a
+  static callee (func_0018BDA0, func_00196D40 stay global); "keep it only if the unit
+  still matches" caught both. (7) Rows of large functions give about half (278: 13 of
+  16, 280: 5 of 10) at about 300k tokens a batch, and few rows are left (tu_001B2E80,
+  tu_0024A750, tu_0028AFD0): after items 282 / 284 the harness lane is fix files and
+  studies.
+
 
 
 ## How to build / verify
