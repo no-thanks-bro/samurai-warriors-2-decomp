@@ -27,7 +27,7 @@ void func_001A7AA0(int n, u64 *p);          /* tu_001A7980: the small digit's te
 
 /* the sprite of digit d at (x, y), size w x h, depth z */
 //@ func_001A7B50 0x1A7B50
-void func_001A7B50(u64 *p, int d, int x, int y, int z, int w, int h, int alpha)
+static void func_001A7B50(u64 *p, int d, int x, int y, int z, int w, int h, int alpha)
 {
     int sy;
 

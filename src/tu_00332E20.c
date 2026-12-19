@@ -1334,8 +1334,41 @@ void func_003351F0(T33Own *w) {
     D_0039C6B8 = p;
 }
 
-/* PARKED: nonmatching/tu_00332E20/func_00335220.c (94.0%; k / q swapped in s0 / s2) */
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335220);
+/* func_00335220: q needs a copy use (`r = q;` read after the calls) to stay a declared local
+   and get s0 / s2 right (batch 286, the colouring capture; applied batch 261) */
+void func_003355B0(O33 *o, int k);
+//@ func_00335220 0x335220
+int func_00335220(T33Own *w, f32 dt) {
+    T33Vec v;
+    T33Tm *p = w->f10;
+    int a;
+    f32 t;
+    t = *(volatile f32 *)&p->f04 + dt;
+    a = 4.0f * p->f04;
+    p->f04 = t;
+    if (a != (int)(4.0f * t)) {
+        func_002EACD0(0x70A, 0, (u8 *)w->f14 + 0x40);
+    }
+    if (!(t < 2.3f)) {
+        u8 *q;
+        O33 *o;
+        u16 k;
+        u8 *r;
+        u16 id;
+        o = w->f14;
+        id = o->f54;
+        k = func_002081D0(id);
+        q = func_002081F0(id);
+        o->f69 |= 7;
+        func_003355B0(o, 0x7D);
+        r = q;
+        vu0InterVector(&v, r + 0x20, r + 0x10, 0.5f);
+        vu0ApplyMatrix(&v, o, &v);
+        func_0024F9B0(k, &v);
+        return 1;
+    }
+    return 0;
+}
 
 //@ func_00335370 0x335370
 void func_00335370(T33Own *w) {
@@ -1379,7 +1412,6 @@ void func_00335590(T33Own *w) {
 
 /* func_003355B0: NON-MATCHING (96.9%, the distance and its fabs in swapped FPRs), best attempt in nonmatching/tu_00332E20/func_003355B0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003355B0);
-void func_003355B0(O33 *o, int k);
 
 /* PARKED: nonmatching/tu_00332E20/func_00335830.c (80%, VU0 exact; FPR colouring) */
 INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_00335830);

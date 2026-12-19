@@ -55,7 +55,8 @@ typedef struct {
 
 /* ---- this unit ---- */
 
-/* func_001A1CA0: asm -- PARKED best 92.0% (two loop temporaries swapped), staging/nonmatching/tu_001A1CA0/func_001A1CA0.c */
+/* func_001A1CA0: NON-MATCHING (92.0% (two loop temporaries swapped)), best attempt in nonmatching/tu_001A1CA0/func_001A1CA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001A1CA0", func_001A1CA0);
 
 //@ func_001A1E00 0x1A1E00
 void func_001A1E00(int pl, int k, int n)

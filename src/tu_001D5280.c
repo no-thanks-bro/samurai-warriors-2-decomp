@@ -40,4 +40,4 @@ int func_001D5280(void)
     return 0x17;
 }
 
-/* func_001D5310: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001D5280", func_001D5310);

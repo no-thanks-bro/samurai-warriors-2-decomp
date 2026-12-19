@@ -14,7 +14,7 @@
 
 void func_001A7EA0(u64 *p, int x, int y, int z, int w, int h, int alpha, int n, int vis, int pos);
 
-/* func_001A7EA0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_001A7EA0", func_001A7EA0);
 
 //@ func_001A8860 0x1A8860
 void func_001A8860(int x, int y, int z, int w, int h, int alpha, int n, int vis, int pos, int a)

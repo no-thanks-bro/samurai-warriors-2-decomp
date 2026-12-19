@@ -73,7 +73,7 @@ is in `docs/agent_brief.md` §5 since batch 275.
 
 Needs: 259 ticked (one real-build agent at a time).
 
-- [ ] Part A: steps 1 and 2 for the six files below — one group, `tools/promote_group.py`
+- [x] Part A: steps 1 and 2 for the six files below — one group, `tools/promote_group.py`
   (the pilot: write the "Timing" table) — then two matches that wait: the fix file
   `staging/fixes/tu_00332E20__func_00335220.c` (study 286) and the version `direct_ocf`
   in func_002C04C0's parked file (batch 277: a MATCH with `#pragma

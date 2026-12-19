@@ -32,7 +32,7 @@
 /* the nine-sprite frame of texture 0x3F5D of the pack D_004E3078: tu_001A9210.c's
    func_001A9210 (the frame of 0x3EF4) with this texture and its UV rows / columns */
 //@ func_001A8A00 0x1A8A00
-void func_001A8A00(u64 *p, int x, int y, int z, int w, int h, int a)
+static void func_001A8A00(u64 *p, int x, int y, int z, int w, int h, int a)
 {
     u64 t = func_00107040(D_004E3078[0], 0x3F5D);
     int y0 = T1A8_Y(y);

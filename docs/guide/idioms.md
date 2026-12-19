@@ -6889,3 +6889,10 @@ docs/notes/batch259.md)**
   cursor from the result first, then the stable alias. *R14*: a collapsed join block -> assign
   the arms' pointer in each arm and the continuing base once after the join. *R15 / S09*: a
   float operand orientation -> the new value into a different dead float local.
+
+**Batch 261 (matches of batch 277 / study 286 applied)**
+
+- *A loop's close inverted around the body's first load* (ours `slti at; beqz join; nop; b body;
+  lw a2`, the original `slti v0; bnez body; nop; b join; nop`, the 8-align pads shifted after it):
+  `#pragma opt_optimizecontrolflow off` (push / pop) around the whole function - func_002C04C0
+  (0x10B0 bytes) matched with no other change after 12 runs of spellings; the pragma sweep found it.

@@ -55,6 +55,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop guarded twice, entered with `b test`, test at the top, two exits 913-914 "A loop guarded twice", 4639-4641 "The loop guarded twice", 2740-2742 "counter = loop entered with", 1919-1922 "A search loop with the test at the top", 3780-3786 "A loop whose guard and end test", 4204-4204 "A loop with two exits"
 - A loop the original unrolls (8x, constant count) or keeps rolled 400-401 "A variable-bound loop the original unrolls 8x", 250-253 "A constant-count loop the original did not unroll", 2013-2015 "A nested constant loop keeps an outer", 6641-6641 "keeps a short loop rolled", 3006-3011 "A straight-line quaternion"
 - A `bne` chain on a call result → an if chain, not a switch 5061-5064 "A bne chain on a call result"
+- A loop's close inverted (ours `beqz join; nop; b body` with the body's first load in the slot, the original `bnez body; nop; b join; nop`) → `#pragma opt_optimizecontrolflow off` around the function 6895-6898 "A loop's close inverted around"
 
 ## [regs] same instructions, other registers
 
