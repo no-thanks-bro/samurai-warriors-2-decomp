@@ -1831,11 +1831,11 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x0017C2C0,0x20,mwcc,tu_0017BFE0,func_0017C2C0,,JA,score g0/m1
 0x0017C2E0,0x10,mwcc,tu_0017BFE0,func_0017C2E0,,JA,score g0/m0 +zone
 0x0017C2F0,0xBB0,mwcc,tu_0017C2F0,func_0017C2F0,,JR,score g0/m0 +zone
-0x0017CEA0,0x60,mwcc,tu_0017C2F0,func_0017CEA0,,JA,score g0/m1
-0x0017CF00,0xA0,mwcc,tu_0017CF00,func_0017CF00,,JA,score g0/m1
-0x0017CFA0,0x120,mwcc,tu_0017CF00,func_0017CFA0,,JA,score g0/m3
-0x0017D0C0,0x200,mwcc,tu_0017D0C0,func_0017D0C0,,JA,score g0/m3
-0x0017D2C0,0xA0,mwcc,tu_0017D0C0,func_0017D2C0,,JA,score g0/m2
+0x0017CEA0,0x60,mwcc,tu_0017CEA0,func_0017CEA0,,JA,score g0/m1
+0x0017CF00,0xA0,mwcc,tu_0017CEA0,func_0017CF00,,JA,score g0/m1
+0x0017CFA0,0x120,mwcc,tu_0017CEA0,func_0017CFA0,,JA,score g0/m3
+0x0017D0C0,0x200,mwcc,tu_0017CEA0,func_0017D0C0,,JA,score g0/m3
+0x0017D2C0,0xA0,mwcc,tu_0017CEA0,func_0017D2C0,,JA,score g0/m2
 0x0017D360,0x780,mwcc,tu_0017D360,func_0017D360,,JA,score g0/m3
 0x0017DAE0,0x1BE0,mwcc,tu_0017DAE0,func_0017DAE0,,JA,score g0/m3
 0x0017F6C0,0x1D0,mwcc,tu_0017DAE0,func_0017F6C0,,JA,score g0/m3

@@ -103,9 +103,8 @@ start,end,section,compiler,name,confidence,evidence
 0x001713B0,0x0017B170,.text,mwcc,MotionManager.c,medium,start: compiler switch gcc->mwcc; end: medium; 50 funcs; __FILE__ MotionManager.c
 0x0017B170,0x0017BFE0,.text,mwcc,tu_0017B170_gs_dma,medium,start: gap between two bonded units [data interleaves: bss]; end: medium; 6 funcs
 0x0017BFE0,0x0017C2F0,.text,mwcc,tu_0017BFE0,low,start: gap between two bonded units [data interleaves: sbss]; end: low; 14 funcs
-0x0017C2F0,0x0017CF00,.text,mwcc,tu_0017C2F0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
-0x0017CF00,0x0017D0C0,.text,mwcc,tu_0017CF00,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
-0x0017D0C0,0x0017D360,.text,mwcc,tu_0017D0C0,low,start: gap between two bonded units; end: low; 2 funcs
+0x0017C2F0,0x0017CEA0,.text,mwcc,tu_0017C2F0,low,"batch 253: ends at 0x17CEA0 - the row's last function func_0017CEA0 belongs to the search grid (docs/notes/batch260.md, Unit boundary); 1 funcs"
+0x0017CEA0,0x0017D360,.text,mwcc,tu_0017CEA0,medium,"batch 253: one source file - func_0017CEA0 (the tail of the row tu_0017C2F0) and the rows tu_0017CF00 / tu_0017D0C0 joined: the characters' search grid, its static callees reachable only inside (docs/notes/batch260.md, Unit boundary); 5 funcs"
 0x0017D360,0x0017DAE0,.text,mwcc,tu_0017D360,low,start: next to functions with no bonding evidence; end: low; 1 funcs
 0x0017DAE0,0x00180FF0,.text,mwcc,tu_0017DAE0,low,start: next to functions with no bonding evidence; end: low; 12 funcs
 0x00180FF0,0x00181470,.text,mwcc,tu_00180FF0,low,start: next to functions with no bonding evidence; end: low; 4 funcs

@@ -64,3 +64,15 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
   tu_00343F40.c two (func_0023BE00, func_0023C070), tu_00245B90.c one (func_0023BAE0).
   `tools/harness_all.py` 180 units bad 0, `tools/check_parked.sh` identical to the baseline apart
   from the new parked file (237, OK 237 / MATCH 2).
+
+## Promotion 3: tu_0017C2F0 (the stage-clear tune, 1 / 1)
+
+- `config/units.csv`: `tu_0017C2F0,c,0x17C2F0-0x17CEA0,0x3771C0-0x377220,,` after tu_0017BFE0 (the
+  jump table jtbl_003771C0 from C, as decided).
+- `config/file_map.csv`: the row tu_0017C2F0 ends at 0x17CEA0 now, and the rows 0x17CEA0-0x17CF00
+  (its old tail), tu_0017CF00 and tu_0017D0C0 are **one row tu_0017CEA0 0x17CEA0-0x17D360**
+  (promotion 4's unit; until then an asm unit of that name). `config/functions.csv`: the tu_name
+  of func_0017CEA0 / 0x17CF00 / 0x17CFA0 / 0x17D0C0 / 0x17D2C0 is tu_0017CEA0.
+- configure + `tools/promote.py tu_0017C2F0`: 1 / 1 (0xBA8, 746 insns), `data OK` for the table, no
+  `LABELS:`; `ninja` sha1 OK at the first build. `tools/static_scan.py`: no candidate (global:
+  StatePostBattle.c's prototype agrees with the definition; tu_0022AB40's asm calls it too).
