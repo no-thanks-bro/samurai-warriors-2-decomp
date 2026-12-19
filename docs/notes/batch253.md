@@ -76,3 +76,29 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
 - configure + `tools/promote.py tu_0017C2F0`: 1 / 1 (0xBA8, 746 insns), `data OK` for the table, no
   `LABELS:`; `ninja` sha1 OK at the first build. `tools/static_scan.py`: no candidate (global:
   StatePostBattle.c's prototype agrees with the definition; tu_0022AB40's asm calls it too).
+
+## Promotion 4: tu_0017CEA0 (the characters' search grid, 4 / 5)
+
+- `config/units.csv`: `tu_0017CEA0,c,0x17CEA0-0x17D360,,,` after tu_0017C2F0, no data (the file map
+  row of promotion 3).
+- configure + `tools/promote.py tu_0017CEA0`: 4 / 4 C + func_0017CFA0 `INCLUDE_ASM`, `--data` clean,
+  no `LABELS:`; `staging/nonmatching/tu_0017CEA0/` moved to `nonmatching/tu_0017CEA0/` (66.7%);
+  `ninja` sha1 OK at the first build.
+- Linkage: `tools/static_scan.py tu_0017CEA0` listed func_0017CF00 and func_0017D0C0; both static
+  with `tools/make_static.py`: 4 / 4 and **sha1 OK - so func_0017CF00 is static although its only
+  caller func_0017CFA0 is still `INCLUDE_ASM`** (the assembled function is in the same object
+  and its `jal` resolves to the local symbol). func_0017CEA0 / func_0017D2C0 stay global
+  (MotionManager.c).
+- Header (step 2; the test held): new `include/tu_0017CEA0.h` with T17Node / T17Grid / T17List
+  (moved from the unit) and the three global prototypes `func_0017CEA0(T17Grid *)`, `u32
+  func_0017D2C0(T17Grid *, T17List *, f32 *box)` and **`int func_0017CFA0(T17Grid *g, QVec *p,
+  void *item, f32 s, int big)`** - the float before the int: MotionManager.c's parked
+  func_00177CB0 found that order (its caller's delay slot), and the parked definition scores
+  66.7% with either order (checked on a scratch copy of the staging file first), so the parked
+  `nonmatching/tu_0017CEA0/func_0017CFA0.c` takes it too. MotionManager.c includes the header,
+  dropped its three copies (`void func_0017CEA0(void *)` twice, `void func_0017D2C0(void *,
+  ChList *, f32 *)`) and casts at the seven calls (`(T17Grid *)D_004C2120`, `(T17List *)&l`);
+  its parked func_00172DD0.c / func_00177CB0.c the same (func_00177CB0.c's local func_0017CFA0
+  prototype dropped). `tools/harness_all.py` 182 units bad 0, `tools/check_parked.sh` identical
+  apart from the new parked file (238, OK 238 / MATCH 2; func_00172DD0 74.4%, func_00177CB0 as
+  before).

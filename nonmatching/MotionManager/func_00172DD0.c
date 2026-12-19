@@ -113,7 +113,7 @@ void func_00172DD0(void) {
         box[2] = c->f40.z - e;
         box[3] = c->f40.z + e;
         l.n = 0;
-        func_0017D2C0(D_004C2120, &l, box);
+        func_0017D2C0((T17Grid *)D_004C2120, (T17List *)&l, box);
         for (n = 0; n < l.n; n++) {
             Chara *o = l.e[n];
             int done = 0;

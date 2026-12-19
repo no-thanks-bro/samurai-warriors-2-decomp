@@ -26,7 +26,7 @@ extern int D_0039C4A0;
 void func_0025CD50(void);
 void func_00172DD0(void);
 void func_00173380(void);
-void func_0017CFA0(void *grid, QVec *pos, Chara *c, f32 r, int f);
+/* func_0017CFA0: include/tu_0017CEA0.h (batch 253; the float before the int there too) */
 void func_0015EE50(Chara *c, f32 dt, f32 s);
 void func_00165DC0(Chara *c, f32 dt);
 void func_001B3A90(Eff *e, f32 dt);
@@ -92,10 +92,10 @@ void func_00177CB0(f32 dt) {
             continue;
         }
         if (D_0039C4A0 == 0) {
-            func_0017CFA0(D_004C02F0, &c->f40, c, c->f114->f80.z, 0);
+            func_0017CFA0((T17Grid *)D_004C02F0, &c->f40, c, c->f114->f80.z, 0);
         }
         if (c->f11C) {
-            func_0017CFA0(D_004C2120, &c->f40, c, c->f114->f80.z, (u32)(c->f118 - 0x3D) < 3);
+            func_0017CFA0((T17Grid *)D_004C2120, &c->f40, c, c->f114->f80.z, (u32)(c->f118 - 0x3D) < 3);
         }
     }
     if (!(D_004E2F70[0] & 0x280000)) {

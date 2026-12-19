@@ -12,42 +12,19 @@
 
 #include "common.h"
 #include "types.h"          /* QVec */
+#include "tu_0017CEA0.h"
 
 /* ---- types ---- */
 
-/* a node of the tree (0x30) */
-typedef struct T17Node {
-    QVec pos;               /* 0x00 the item's position */
-    f32 size;               /* 0x10 its half size */
-    void *item;             /* 0x14 the item (a Chara) */
-    struct T17Node *up;     /* 0x18 the parent node */
-    u8 pad1C[4];
-    struct T17Node *c[4];   /* 0x20 by quadrant: 0 = +z +x, 1 = +z -x, 2 = -z +x, 3 = -z -x */
-} T17Node; /* 0x30 */
-
-/* the grid (MotionManager.c's D_004C2120 / D_004C02F0) */
-typedef struct {
-    u32 n;                  /* 0x0000 nodes used */
-    T17Node *root;          /* 0x0004 */
-    u8 pad08[8];
-    T17Node node[0xA0];     /* 0x0010 */
-    void *big[8];           /* 0x1E10 the big items, outside the tree */
-} T17Grid;
-
-/* the result list (MotionManager.c's ChList) */
-typedef struct {
-    void *e[160];           /* 0x000 */
-    u32 n;                  /* 0x280 */
-} T17List;
+/* T17Node, T17Grid, T17List and the global prototypes: include/tu_0017CEA0.h (batch 253) */
 
 /* the unit's enum, a boolean */
 typedef enum { T17_FALSE, T17_TRUE } T17Bool;
 
 /* ---- this unit ---- */
 
-T17Node *func_0017CF00(int *q, T17Node *n, QVec *p);
-int func_0017CFA0(T17Grid *g, QVec *p, void *item, int big, f32 s);
-void func_0017D0C0(T17Grid *g, T17List *l, T17Node *n, f32 *box);
+static T17Node *func_0017CF00(int *q, T17Node *n, QVec *p);
+static void func_0017D0C0(T17Grid *g, T17List *l, T17Node *n, f32 *box);
 
 /* clear the grid. The children in a loop of their own (written out, the node loop is
    unrolled) and the counter declared after the node pointer (before it: the two swap a1 /
@@ -74,7 +51,7 @@ void func_0017CEA0(T17Grid *g)
 
 /* the node below which p goes, and in *q the quadrant there */
 //@ func_0017CF00 0x17CF00
-T17Node *func_0017CF00(int *q, T17Node *n, QVec *p)
+static T17Node *func_0017CF00(int *q, T17Node *n, QVec *p)
 {
     int k;
 
@@ -100,7 +77,8 @@ T17Node *func_0017CF00(int *q, T17Node *n, QVec *p)
 
 /* add an item at p with the half size s; big = 1 puts it into the extra list.
    1 = added, 0 = full */
-/* func_0017CFA0: asm -- PARKED best 66.7% (staging/nonmatching/tu_0017CEA0/func_0017CFA0.c) */
+/* func_0017CFA0: NON-MATCHING (66.7%, registers only: the new node, p and the item rotated), best attempt in nonmatching/tu_0017CEA0/func_0017CFA0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0017CEA0", func_0017CFA0);
 
 /* add an item to the list unless it is full (the item is read before the test) */
 static inline void t17_add(T17List *l, void *it)
@@ -115,7 +93,7 @@ static inline void t17_add(T17List *l, void *it)
    load comes after the count test: 98.4%); each box test sets the enum ok in an if / else
    (the original's materialised 0 / 1) */
 //@ func_0017D0C0 0x17D0C0
-void func_0017D0C0(T17Grid *g, T17List *l, T17Node *n, f32 *box)
+static void func_0017D0C0(T17Grid *g, T17List *l, T17Node *n, f32 *box)
 {
     T17Bool ok;
 

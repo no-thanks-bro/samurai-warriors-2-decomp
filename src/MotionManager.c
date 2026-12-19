@@ -10,6 +10,7 @@
 #include "Weapon.h"      /* func_0016BEF0 / func_0016BF20 (batch 83) */
 #include "HorseModel.h"  /* func_002F3B80 (batch 163) */
 #include "tu_002DC670.h" /* func_002DCFC0 (batch 251) */
+#include "tu_0017CEA0.h" /* the search grid func_0017CEA0 / func_0017D2C0 (batch 253) */
 
 typedef QVec Vec;  /* include/types.h */
 typedef struct { f32 m[4][4]; } __attribute__((aligned(16))) MmMat;
@@ -330,7 +331,6 @@ typedef struct {
     u32 n;
 } ChList;
 extern u8 D_004C2120[];
-void func_0017D2C0(void *grid, ChList *l, f32 *box);
 
 /* func_00172DD0: NON-MATCHING (74.4%, the hoisted body-point loop start and the registers), best attempt in nonmatching/MotionManager/func_00172DD0.c */
 INCLUDE_ASM("asm/nonmatchings/MotionManager", func_00172DD0);
@@ -357,7 +357,7 @@ Chara *func_00173C10(Chara *o, int side, f32 r, f32 h) {
     box[2] = o->f40.z - e;
     box[3] = o->f40.z + e;
     l.n = 0;
-    func_0017D2C0(D_004C2120, &l, box);
+    func_0017D2C0((T17Grid *)D_004C2120, (T17List *)&l, box);
     for (i = 0; i < l.n; i++) {
         Chara *c = l.e[i];
         if (c->b198_1 && c->f11C && c != o && side == c->f155 &&
@@ -384,7 +384,7 @@ int func_00173DA0(Vec *a, f32 r) {
     box[2] = a->z - r;
     box[3] = a->z + r;
     l.n = 0;
-    func_0017D2C0(D_004C02F0, &l, box);
+    func_0017D2C0((T17Grid *)D_004C02F0, (T17List *)&l, box);
     for (i = 0; i < l.n; i++) {
         Chara *c = l.e[i];
         if (c->b198_1) {
@@ -422,7 +422,7 @@ int func_00173EB0(Vec *a, Vec *b, f32 w) {
     box[1] = cx + len;
     box[2] = cz - len;
     box[3] = cz + len;
-    func_0017D2C0(D_004C02F0, &l, box);
+    func_0017D2C0((T17Grid *)D_004C02F0, (T17List *)&l, box);
     vu0Micro70(&rot, (void *)0x70000000, ra);
     vu0UnitMatrix(&m);
     m.m[3][0] = -1.0f * a->x;
@@ -518,7 +518,6 @@ void func_002EBD50(void);       /* FlagModel.c */
 void func_001B4E90(void);       /* Bullet.c */
 void func_00164810(Chara *c);   /* tu_00164810 (asm) */
 void func_00164850(Chara *c, u8 i);
-void func_0017CEA0(void *grid);
 typedef struct {
     int f0;
     int f4;
@@ -583,8 +582,8 @@ void func_00177750(void) {
     D_0039C4AC = 0;
     D_0039C4B0 = 0;
     D_0039C4B4 = 0;
-    func_0017CEA0(D_004C2120);
-    func_0017CEA0(D_004C02F0);
+    func_0017CEA0((T17Grid *)D_004C2120);
+    func_0017CEA0((T17Grid *)D_004C02F0);
     D_0039BF7C = 1.0f;
     D_0039C4A4 = 0;
     D_0039C4C8 = 0;
@@ -627,7 +626,6 @@ extern Chara *D_00484310[];     /* .bss: 16 pointers right before D_00484350 */
 extern u32 D_0039C4B8;          /* .sbss: count of D_00484310 */
 void func_00164B20(Chara *c);
 void func_00164850(Chara *c, u8 i);
-void func_0017CEA0(void *grid);
 
 //@ func_00177A20 0x177a20
 void func_00177A20(void) {
@@ -659,8 +657,8 @@ void func_00177A20(void) {
         e->f94 = i;
     }
     D_0039C4BC = 0;
-    func_0017CEA0(D_004C2120);
-    func_0017CEA0(D_004C02F0);
+    func_0017CEA0((T17Grid *)D_004C2120);
+    func_0017CEA0((T17Grid *)D_004C02F0);
     D_0039BF7C = 1.0f;
     D_0039BF84 = 15;
     D_0039C4A4 = 0;
