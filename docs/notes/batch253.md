@@ -40,3 +40,27 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
   MATCH 2 - identical after): new `include/tu_0023A040.h` with the 17 global prototypes (the
   definitions' types, which agreed with the callers already). The unit includes it (its own copies
   dropped), saveload.c dropped 16 local copies, tu_00106300.c one (func_0023A9C0).
+
+## Promotion 2: tu_0023BAE0 (the message window, 9 / 10)
+
+- `config/units.csv`: `tu_0023BAE0,c,0x23BAE0-0x23C8C0,,,` between DistantView and tu_0023C8C0, no
+  data. `config/file_map.csv` / `config/functions.csv` (10 tu_names): `tu_0023BAE0_gs` ->
+  `tu_0023BAE0`.
+- configure + `tools/promote.py tu_0023BAE0`: 9 / 9 C + func_0023C070 `INCLUDE_ASM`, `--data` clean,
+  no `LABELS:`; `staging/nonmatching/tu_0023BAE0/` moved to `nonmatching/tu_0023BAE0/`
+  (check_parked 89.4%, as before); `ninja` sha1 OK at the first build.
+- Linkage: all global (decision); `tools/static_scan.py tu_0023BAE0`: no candidate.
+- **func_0023C070's lead (at most three runs): no match, stays parked at 89.4%.** Run 1: m as the
+  global itself through a `#define` (MWCC does not hoist the address then: every access gets its
+  own `%lo`, 531 insns, 74%), id block-local in case 2 with m as the const pointer (89.0%), m a
+  plain non-const pointer (87.5%). Run 2 / 3: id and u at function scope declared before m, u
+  first, m first, m declared after skip / slot, `play` copied into a local declared last - all
+  89.4% with the same rotation (run 2 lost two of its four versions to a C89 declaration-order
+  slip, run 3 repeated them correctly). The parked file's header says so.
+- Header (step 2): new `include/tu_0023BAE0.h` with nine prototypes - **not func_0023BC70**: its
+  first parameter is the message block, which the unit sees as `T23BMsg *` and tu_00245B90.c as
+  `T245Msg *` (12 calls); one shared type for D_004C90A0 is not part of this item, so both keep
+  their own prototype. The unit includes the header; sc_ctrl.c dropped eight copies,
+  tu_00343F40.c two (func_0023BE00, func_0023C070), tu_00245B90.c one (func_0023BAE0).
+  `tools/harness_all.py` 180 units bad 0, `tools/check_parked.sh` identical to the baseline apart
+  from the new parked file (237, OK 237 / MATCH 2).

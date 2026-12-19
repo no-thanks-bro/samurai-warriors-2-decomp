@@ -1,5 +1,5 @@
 /* func_0023C070 - NON-MATCHING (batch 258): best 89.4% (65 bad of 508) against
- * staging/tu_0023BAE0.c as it is now. Opens the message window of D_004C90A0's kind: kind 0
+ * src/tu_0023BAE0.c as it is now (promoted in batch 253; 89.4% in staging too). Opens the message window of D_004C90A0's kind: kind 0
  * the plain frame (slot 2, frame f0 mapped from the second digit), kind 2 the event frame
  * (slot 2, layout 2 for voice 6 else 1, moved up for a two-line text), kind 1 the portrait
  * window (slot 4: the speaker's name pair and portrait), kind 3 slot 3's fields; then lays the
@@ -25,7 +25,12 @@
  * Lead: the guide's "hoisted constant address takes the highest s-register" with block
  * locals above it fits the original exactly (h s5, id / u s4, m s3, play s2, skip s1,
  * slot s0) - find the spelling that makes MWCC hoist &D_004C90A0 itself.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0023BAE0.c --variants staging/nonmatching/tu_0023BAE0/func_0023C070.c --short
+ * Batch 253 (the lead, three runs as the queue allowed, 12 versions): m as the global itself
+ * (#define, not hoisted: 531 insns, 74%), id block-local in case 2 (89.0%), m non-const
+ * (87.5%), id and u at function scope declared before / after m, m declared last, play
+ * copied into a local declared last - all 89.4%, the same rotation. Not hoisted by any
+ * spelling tried; open.
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0023BAE0.c --variants nonmatching/tu_0023BAE0/func_0023C070.c --short
  */
 //@ func_0023C070 0x23C070
 //== best

@@ -27,6 +27,7 @@
 #include "SeManager.h"      /* func_00245070 (u8 volume) */
 #include "tu_0017BFE0.h"    /* func_0017C2C0 (u8 volume) */
 #include "sc_ubase.h"       /* D_004C7850 */
+#include "tu_0023BAE0.h"     /* the nine prototypes other units call (batch 253) */
 
 /* ---- types ---- */
 
@@ -131,16 +132,9 @@ int func_00244490(int id);
 
 /* ---- prototypes ---- */
 
-void func_0023BAE0(u8 *flags, int id, int mode);
+/* the others: include/tu_0023BAE0.h (batch 253); this one takes the unit's view of the
+   message block, so each caller keeps its own copy */
 void func_0023BC70(T23BMsg *m, u8 *out, u8 *src);
-void func_0023BDB0(u8 *out, int k);
-void func_0023BE00(u8 *out, int k);
-void func_0023BE50(void);
-void func_0023C070(int play);
-void func_0023C860(void);
-void func_0023C870(u8 *a, u8 *b);
-void func_0023C890(void);
-void func_0023C8A0(void);
 
 /* ---- functions ---- */
 
@@ -320,7 +314,8 @@ void func_0023BE50(void)
     }
 }
 
-/* func_0023C070: asm -- PARKED best 89.4% (staging/nonmatching/tu_0023BAE0/func_0023C070.c) */
+/* func_0023C070: NON-MATCHING (89.4%, an s-register rotation of the block pointer, the parameter and the case locals), best attempt in nonmatching/tu_0023BAE0/func_0023C070.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0023BAE0", func_0023C070);
 
 //@ func_0023C860 0x23C860
 void func_0023C860(void)

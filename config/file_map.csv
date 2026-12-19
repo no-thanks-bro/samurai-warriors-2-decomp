@@ -204,7 +204,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00236970,0x0023A040,.text,mwcc,tu_00236970,medium,start: gap between two bonded units; end: medium; 37 funcs
 0x0023A040,0x0023AA00,.text,mwcc,tu_0023A040,medium,start: gap between two bonded units; end: medium; 28 funcs
 0x0023AA00,0x0023BAE0,.text,mwcc,DistantView.c,low,start: gap between two bonded units; end: low; 8 funcs; __FILE__ DistantView.c
-0x0023BAE0,0x0023C8C0,.text,mwcc,tu_0023BAE0_gs,low,start: next to functions with no bonding evidence; end: low; 10 funcs
+0x0023BAE0,0x0023C8C0,.text,mwcc,tu_0023BAE0,low,start: next to functions with no bonding evidence; end: low; 10 funcs
 0x0023C8C0,0x00240BA0,.text,mwcc,tu_0023C8C0,low,start: next to functions with no bonding evidence; end: medium; 23 funcs
 0x00240BA0,0x00240C90,.text,mwcc,tu_00240BA0,medium,start: gap between two bonded units; end: medium; 5 funcs
 0x00240C90,0x00240CE0,.text,mwcc,tu_00240C90,medium,start: gap between two bonded units; end: medium; 5 funcs

@@ -17,6 +17,7 @@
 #include "vu0.h"         /* wrap_h (batch 221) */
 #include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
 #include "tu_0031DDD0.h"    /* func_0031E100 / E9A0 / EB40 / EB60 (batch 245) */
+#include "tu_0023BAE0.h"    /* the message window func_0023BAE0 ... func_0023C8A0 (batch 253) */
 
 /* sc_ctrl.c - 0x181EC0-0x18BC80 (130 functions). Batch 31: the first C functions, batch 33: 26 more; see
  * docs/notes/batch31.md / batch33.md. Script command handlers take a u16 argument array. */
@@ -157,7 +158,6 @@ extern u8 D_004CA8CB[];         /* .bss flag byte (func_00182770) */
 extern char D_00377220[];       /* "sc_ctrl.c", also used by the asm 0x183A20 / 0x185AC0 */
 
 int func_002481A0(u8 *p);
-void func_0023BE50(void);
 static void func_00182270(void);
 static void func_00182380(void);
 static void func_001833B0(UnitInfo *info);
@@ -172,10 +172,8 @@ void func_0018AC90(ScEnts *d, ScEnt *e);
 void func_0018C560(void);
 void func_0018C3F0(void);
 void func_0030B1C0(void);
-void func_0023C890(void);
 void func_0018C220(void);
 static void func_0018BB10(void);
-void func_0023C860(void);
 static void func_00186420(void);
 void func_0019CCE0(void);
 void func_001C3D80(void);
@@ -210,12 +208,8 @@ extern u8 D_004E2FB9[];
 extern u8 D_004E2FBA[];
 void func_0019CCF0(u8 *a);
 static void func_00186470(int a, int b, int *c);
-void func_0023C870(u8 *a, u8 *b);
-void func_0023C8A0(void);
 void func_001C3DB0(void);
 static void func_00184B30(void);
-void func_0023BE00(u8 *buf, int n);
-void func_0023BAE0(u8 *a, int b, int c);
 void func_0018B130(int id, int a1, int a2, u8 *s);
 static void func_0018B020(u8 id, int c);
 static void func_0018B0F0(u8 id, u8 *arg);
@@ -2240,7 +2234,6 @@ typedef struct {
     u8 pad138[0x14];
     int f14C;
 } ScMsgW;
-void func_0023BDB0(u8 *buf, int n);
 
 /* batch 97: message for unit-base record p[0] (15 instead of 0x25 when a player is 0xD); returns
    early when the unit of that record is active but not live. Matched by: the cast view
