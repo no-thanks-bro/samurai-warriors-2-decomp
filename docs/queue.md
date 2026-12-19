@@ -404,7 +404,7 @@ where you stopped, so the next item can take the rest.
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.
 
-### [ ] 274 | harness-only | the rows around tu_00114ED0: tu_001145F0 and 0x118010–0x119208 (staging)
+### [x] 274 | harness-only | the rows around tu_00114ED0: tu_001145F0 and 0x118010–0x119208 (staging)
 
 Needs: 272 ticked (`docs/notes/batch272.md`: the row tu_00114ED0 is the project's compiler
 and flags and is one file, `staging/tu_00114ED0.c` — not to be edited; nothing of it is
