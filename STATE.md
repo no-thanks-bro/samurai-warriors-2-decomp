@@ -140,8 +140,16 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running (sitting of 2026-12-18 / 19; the user said only "continue", so the loop runs
-until they say stop).** Done in it so far: 251 (real build) and the harness batches 258,
+**Stop requested (2026-12-19).** The user: "I want you to let this checkpoint/round gets
+finished and wrap up. Don't start the next checkpoint. I'll let you know when to
+continue." So batches 253 (real build) and 276 (harness) finish and nothing new is
+launched; the checkpoint and the full handoff follow and replace this paragraph. If a new
+chat finds this paragraph still here, the chat was cut off before the handoff: do step 2
+of the resume checklist (`docs/playbook.md` §1 — a dirty tree is verified and committed),
+then go on in the order below, starting with the first open item of each lane.
+
+**The sitting of 2026-12-18 / 19** (the user said only "continue", so the loop ran until
+the stop above).** Done in it so far: 251 (real build) and the harness batches 258,
 260, 262, 264, 266, 268; 270 was cut off by the usage limit and resumed in the same chat.
 The standing checkpoint interval is 4 batches.
 

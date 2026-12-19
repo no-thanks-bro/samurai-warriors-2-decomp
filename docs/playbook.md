@@ -253,6 +253,20 @@ The scripts do what the main session used to do by hand:
   batches first, their staging files then wait (fourteen files, 122 functions that time).
   The next sitting's queue opens with one promotion item per harness batch (or pair), each
   with its decisions written out, and two fresh harness items beside the first.
+- **The harness lane outruns the real-build lane on small rows** (2026-12-19, batches
+  251–276): a harness batch of 20–45 small functions took 35–50 minutes, the real-build
+  batch with seven or eight promotions and an "as budget allows" tail two and a half
+  hours, so with two harness agents about fifty staging files waited after ten harness
+  batches. What to do: run **one** harness agent while more than about ten staging files
+  wait; cut a promotion item at about eight small files (or two large ones) and keep its
+  "as budget allows" list to large functions of the units it just promoted; write the
+  decisions under the promotion item the moment a harness report arrives, so the
+  real-build lane never waits for the main session. `tools/rows.py 100000-356100` filtered
+  for rows without `(C UNIT` lists every row nobody opened — group them by address into
+  items of 35–45 functions; a row's neighbours come from `config/units.csv`.
+- **A staging file whose functions are all parked** (a one-function row at 60–90%) is not
+  promoted: the row stays an asm row and the attempt is kept as a standalone parked file
+  (batch 254's way). Say so in the promotion item.
 - **`tools/rows.py <start>-<end> …`** prints the file-map rows of an address range with
   every function as address/size, the totals, and `(C UNIT)` behind a row that
   `config/units.csv` already has — paste its lines into a from-scratch item (item 246
@@ -547,6 +561,13 @@ When the user says stop, wrap up, or that the usage limit is near:
   the other). A power cut hit during 249's last step; the user asked whether the work
   was finished, the agent was resumed (section 5). Then the checkpoint and the full
   handoff; 251 / 258 / 260 were not started. Option A stays.
+- 2026-12-18 / 19, a new chat, only "continue": 251 (real build), 258 and 260 (harness)
+  were launched, then 262, 264, 266, 268, 270, 272, 274, 276 as harness slots came free and
+  253 after 251. The usage limit cut batch 270 off; the user said "continue" in the same
+  chat and the agent was resumed (section 5). Then the user: "I want you to let this
+  checkpoint/round gets finished and wrap up. Don't start the next checkpoint. I'll let
+  you know when to continue." The two running agents (253, 276) finished, nothing new was
+  launched, the checkpoint and the full handoff followed. Option A stays.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
