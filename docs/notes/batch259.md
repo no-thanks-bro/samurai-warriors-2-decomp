@@ -143,3 +143,12 @@ Work in progress - the totals follow at the end.
   global, said in its comment. func_00196DB0 global (StgTexture.c). StgTexture.c's view
   `void func_00196DB0(StBox *d, Obj70 *o, void *s)` stays local (the definition has `void *`
   for all three: a differing struct view stays local).
+
+## Promotion 10: tu_001C5DE0 (the motion record accessors, 9 / 9)
+
+- `config/units.csv`: `tu_001C5DE0,c,0x1C5DE0-0x1C5F00,,,` between ModelManager and StateDemo (its
+  own row, not ModelManager.c's tail now). File-map row and tu_names were already
+  `tu_001C5DE0`. Its `.data` row 0x364790-0x364A80 (D_00364790) stays extern, as decided.
+- configure + `tools/promote.py tu_001C5DE0`: 9 / 9, `--data` clean. All global
+  (`tools/static_scan.py`: no candidate - MotionManager, StateBattle and five more units call
+  them); the callers' prototypes agree (batch 268's list).
