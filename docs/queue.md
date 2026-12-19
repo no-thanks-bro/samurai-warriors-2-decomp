@@ -16,8 +16,10 @@ A checkpoint comes after every **4 batches** (two pairs) — the user set this o
 Last checkpoint: after batch 259 (2026-12-19; 71.424%, 4437 functions, 205 C units). After
 it, on the user's word, the process review (`docs/process_review.md`) and its tooling ran:
 batches 271, 273, 277, 275 (real build) and 286 (study) — no decomp; `tools/verify.sh
---clean` PASS at the same number on 2026-12-19. **Stopped: the user said "Don't start
-anything until I tell you." Nothing is running.**
+--clean` PASS at the same number on 2026-12-19. **This sitting (2026-12-19, the
+user: "Okay, start, but only one round, then stop and report"): one round = the four
+items 261, 263 (real build) and 288, 282 (harness), part by part - then the checkpoint,
+the full handoff, a stop and the report on what the process changes brought.**
 
 How the lanes run from here (playbook §2):
 - Workers are launched with `subagent_type: "decomp-worker"` (12k tokens of fixed context
