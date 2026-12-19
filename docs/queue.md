@@ -63,7 +63,11 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
    keeps its local view.
 3. Fix files: the first part of every item also puts in what waits in `staging/fixes/`
    (each file names its unit and function; `tools/apply_variant.py`, the unit must still
-   pass, the parked file goes), in the same commit as its group or in one of its own.
+   pass, the parked file goes), in the same commit as its group or in one of its own. A
+   fix file's notes may name a data range its unit then needs (batch 288 Part A:
+   func_00278FD0 - tu_00278E50's `.rodata` starts at 0x38C150 with its three jump
+   tables). The same part copies the "header lines" a study's notes list for parked files
+   under `nonmatching/` into those files (study mode cannot commit them).
 
 **Promotion in groups** (main session, checkpoint after batch 259): the rule — groups of four
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
@@ -392,7 +396,11 @@ then at most **three** source forms aimed at the named virtuals (`tools/mwcc_try
 `staging/fixes/<Unit>__func_XXXXXXXX.c` (for a function of a staging file: into that
 staging file in place of its placeholder, checked with `tools/verify.sh staging/<file>.c`).
 Not matched → one line into the parked file's header (the verdict and what was tried) and
-on to the next; no fourth form. "Graph differs" functions are not touched. Per part, say
+on to the next; no fourth form. **Decision (main session, after Part A):** for a parked
+file under `nonmatching/` (study mode does not commit that path) the line goes into the
+notes instead, in a list "Header lines for the real-build lane" (file → line); the
+real-build lane copies them (its standing line 3). Files under `staging/nonmatching/` you
+edit yourself, as Part A did. "Graph differs" functions are not touched. Per part, say
 in the notes: functions tried, matched, the forms that worked (one line each, for
 `docs/guide/index.md`), tool calls used.
 
