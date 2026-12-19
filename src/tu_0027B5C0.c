@@ -97,7 +97,7 @@ extern Chara *D_004F5A14[];         /* .bss D_004E5BE0.e[1].f14 */
 
 /* ---- functions of other units ---- */
 
-u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);  /* tu_001DE8B0 (asm): read one argument */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one argument (u8 kind / size: batch 259) */
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 int func_002EA880(int se);                          /* tu_002E9440.c: the bank remap */
 void *func_001E89A0(u16 k);                         /* tu_001E2F60.c: model k (E2Mi *) */
@@ -270,8 +270,13 @@ void func_0027BAC0(T27BScr *s) {
 }
 
 /* command 2: the listener mode */
-/* func_0027BC30: NON-MATCHING (92.0% (one register: the listener record in a3, not a2)), best attempt in nonmatching/tu_0027B5C0/func_0027BC30.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0027B5C0", func_0027BC30);
+/* matched in batch 259 with no change of its own: parked by batch 220 at 92.0% (the record in
+   a3, not a2) until func_001DE8F0's prototype took its kind / size as u8 */
+//@ func_0027BC30 0x27bc30
+void func_0027BC30(T27BScr *s) {
+    T27BCtl *q = D_0039C700[D_0039C5C0];
+    t27b_arg(s, &q->mode);
+}
 
 /* command 3: SeManager's func_00244F10(0) (func_0027BFC0 calls it with 1) */
 //@ func_0027BCA0 0x27BCA0

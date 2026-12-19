@@ -115,7 +115,7 @@ extern u64 *D_00597BC0[];             /* .bss, 9 handles */
 extern void *D_00597BF0[];            /* .bss, 5 + 4 handles */
 
 /* func_00102090: types.h (batch 46) */
-u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c (u8 kind / size: batch 259) */
 static void func_00228D40(Scr *s);
 static void func_00226660(Scr *s);
 void func_00223EB0(Im *m, Rec *r);

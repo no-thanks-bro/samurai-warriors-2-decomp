@@ -161,3 +161,26 @@ Work in progress - the totals follow at the end.
 - configure + `tools/promote.py tu_001DD9B0`: 4 / 4, `--data` clean. All global (tu_001BF8E0
   calls all four; `tools/static_scan.py`: no candidate); tu_001BF8E0.c's four declarations
   agree.
+
+## Promotion 12: tu_001DE8B0 (the event end and the event script's argument readers, 4 / 4)
+
+- `config/units.csv`: `tu_001DE8B0,c,0x1DE8B0-0x1DEA00,0x37AF20-0x37AF50,,` between tu_001DDC50 and
+  tu_001DEA00 (one row of four, not split, as decided). File-map rows and tu_names were already
+  `tu_001DE8B0`. `.rodata` from C: jtbl_0037AF20 (func_001DE8F0's switch; `tools/rodata_range.py`:
+  every user is this unit) - `data OK .rodata size 0x24 @ 0x37af20`.
+- configure + `tools/promote.py tu_001DE8B0`: 4 / 4, no `LABELS:`. All global
+  (`tools/static_scan.py`: no candidate - StateBattle, tu_001DEA00, im_manager, tu_001E2F60 call
+  them).
+- Prototypes (step 2, the test held in all four units): **func_001DE8F0's kind / size are `u8`
+  now** in im_manager.c, tu_001DEA00.c, tu_001E2F60.c and tu_0027B5C0.c (was `int a, int b`):
+  im_manager 80 / 80, tu_001DEA00 80 / 80, tu_001E2F60 62 / 62, tu_0027B5C0 20 / 20 (then
+  21 / 21, below). types.h's `f32 func_001DE990(u8 *cmd)`, tu_001DEA00.c's `int
+  func_001DE9D0(int n)` and StateBattle.c's `void func_001DE8B0(void)` agree already.
+- **A parked function matched by this alone: func_0027BC30** (tu_0027B5C0, the event command
+  "the listener mode", parked by batch 220 at 92.0% - "the listener record in a3, not a2").
+  `tools/check_parked.sh` on the four units' parked files printed `OK MATCH` for it right after
+  the u8 change: with `u8 a, u8 b` the caller no longer keeps the kind byte's register busy, and
+  the record pointer gets a2 as in the original. Its best version went into
+  `src/tu_0027B5C0.c` with `tools/apply_variant.py` (unchanged C, a short comment in place of
+  the parked header); `nonmatching/tu_0027B5C0/func_0027BC30.c` removed; the unit is complete
+  (21 / 21). The other twelve parked files of the four units: unchanged.

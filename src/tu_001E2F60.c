@@ -245,7 +245,7 @@ extern E2Cmd D_003690D0[8];         /* .data */
 
 /* ---- functions of other units ---- */
 
-u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);  /* tu_001DE8B0 (asm): read one argument */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one argument (u8 kind / size: batch 259) */
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 u16 func_00216B70(int i);                           /* ev_config.c */
 void func_003498E0(E2Obj *o);                       /* tu_003498E0.c (T349Obj *) */

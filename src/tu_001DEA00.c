@@ -177,7 +177,7 @@ extern int D_004E2FB4[];            /* .bss game state word */
 
 /* ---- functions of other units ---- */
 
-u8 *func_001DE8F0(void *dst, u8 *p, int a, int b);   /* tu_001DE8B0 (asm): read one argument */
+u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);   /* tu_001DE8B0.c: read one argument (u8 kind / size: batch 259) */
 void func_00147D80(TdeEvCam *e, TdeKey *k, f32 t);   /* tu_00147B30 */
 void func_00221300(f32 *r, f32 *g, f32 *b, f32 *a);  /* StgAmbient.c */
 void func_00221330(f32 r, f32 g, f32 b, f32 a);      /* StgAmbient.c */
