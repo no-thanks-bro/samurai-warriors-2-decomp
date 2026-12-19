@@ -15,7 +15,7 @@ staging/fixes/*.c file) and the best k are printed with their file:
       0.97  func_002C69E0  0x2C69E0 0x1e8  src/tu_002C2160.c
       0.81  func_00319220  0x319220 0x200  staging/tu_00318B50.c
 
-A twin is a hint for the form of the C (guide section 6, "Look for a twin first"), not the
+A twin is a hint for the form of the C (docs/guide/idioms.md, "Look for a twin first"), not the
 form itself. Used by tools/card.py and tools/next.py (import: Index().nearest(...)).
 The distance is Hyyro's bit-vector algorithm (exact Levenshtein, pure Python), with two
 bounds that skip most candidates: length ratio and the multiset overlap of operations.

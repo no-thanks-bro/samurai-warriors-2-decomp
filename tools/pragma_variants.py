@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Wrap versions of a --variants file in every optimizer pragma (batch 139; the sweep of
-batch 138 as a tool for one function - the last try before parking, guide §6 "The pragma
+batch 138 as a tool for one function - the last try before parking, docs/guide/idioms.md "The pragma
 sweep and `const` tables").
 
     tools/dk.sh python3 tools/pragma_variants.py V.c [NAME ...] -o OUT.c [--set core|all]
@@ -21,7 +21,7 @@ pragma setting, wrapped as
 
 (version names `<NAME>` and `<NAME>__<pragma>`). --set core = the 12 settings that matched
 or moved functions most often, all (default) = the 58 of batch 138 minus `peephole off`
-(never used in the build, guide §7). A matched version keeps its two pragma lines and gets a
+(never used in the build, docs/guide/vu0.md). A matched version keeps its two pragma lines and gets a
 comment saying that a pragma matched it. The settings are each pragma's non-default value at
 the build's flags (batch 138 read them with `#if __option(name)`).
 """

@@ -755,7 +755,7 @@ def layout_lines(secs, items, asmdir=None):
     A GAP is either an asm item of the unit that the harness object does not hold (the jump
     table of an INCLUDE_ASM function, an INCLUDE_RODATA item: look at the asm data at that
     address - then the build fills it and all is well) or a C item the build would place
-    off the original (give it the original's size / alignment, guide section 5). For a src/
+    off the original (give it the original's size / alignment, docs/guide/data.md). For a src/
     unit the GAP line names the asm item when asm/nonmatchings/<unit>/ has a label at the
     GAP's start (`the asm item jtbl_X starts there`): such a GAP is harmless."""
     secname, secaddr = {}, {}

@@ -4,7 +4,7 @@ usage: tools/dk.sh python3 tools/loop_guards.py [--unit NAME]
 
 A guard = `daddu rX, zero, zero` / `addiu rX, zero, K` followed (rX not redefined) by
 `slti/sltiu at, rX, imm` and a `beqz at` forward branch that is a real loop guard (not a loop
-head test). MWCC keeps such a guard only for a loop whose counter has an enum type (guide §6
+head test). MWCC keeps such a guard only for a loop whose counter has an enum type (docs/guide/idioms.md
 "Loop pragmas as plain C", rule (A)): write that loop's counter as an enum when the function is
 decompiled. Prints one line per function: address, unit, C / asm / C+pragma state (from
 src/*.c), guard count, and the guard addresses. A bound from memory (slt / sltu with a register)

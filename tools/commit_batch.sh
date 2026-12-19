@@ -7,7 +7,7 @@
 #       STATE.md, updates the README's progress display (its sentence and the row of
 #       blocks, docs/progress-*.svg), ticks item N in docs/queue.md, and commits:
 #       STATE.md README.md docs/progress-*.svg docs/queue.md config include src nonmatching tools configure.py
-#       docs/decomp_guide.md docs/build.md docs/notes/batchN.md + the extra paths
+#       docs/decomp_guide.md docs/guide docs/build.md docs/notes/batchN.md + the extra paths
 #       (e.g. staging files a promotion deleted or moved).
 #
 #   tools/commit_batch.sh staging <N> "<what was done>" staging/Unit.c [extra paths...]
@@ -48,6 +48,10 @@ build)
     out="$(tools/verify.sh)"; rc=$?
     echo "$out"
     [ $rc -eq 0 ] || no "tools/verify.sh failed (fix it, or put the function back to INCLUDE_ASM and park the attempt)"
+    # The idioms index must still point at its idioms (batch 275). Report only: a stale
+    # index does not stop the commit, but the note says how to repair it.
+    gi="$(tools/dk.sh python3 tools/guide_index.py --check 2>&1 | tail -1)"
+    case "$gi" in "INDEX OK"*) ;; *) echo "note: docs/guide/index.md: $gi" ;; esac
     prog="$(echo "$out" | grep '^progress:' | tail -1)"
     pct="$(echo "$prog" | sed 's/^progress: *\([0-9.]*%\).*/\1/')"
     funcs="$(echo "$prog" | sed 's/.*; *\([0-9]*\) *\/ *[0-9]* functions.*/\1/')"
@@ -55,7 +59,7 @@ build)
     msg="Batch $n: $what — progress $pct ($funcs functions, $units C units), sha1 OK"
     paths=(STATE.md README.md docs/progress-dark.svg docs/progress-light.svg docs/queue.md
            config include src nonmatching tools configure.py
-           docs/decomp_guide.md docs/build.md "$notes" "$@")
+           docs/decomp_guide.md docs/guide docs/build.md "$notes" "$@")
     ;;
 staging)
     # Only staging/<Unit>.c files are units to check; a fix file (staging/fixes/*.c) or a

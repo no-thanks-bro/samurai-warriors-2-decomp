@@ -19,7 +19,7 @@ in the scan order, or swapping two, gives the original's registers everywhere. I
 
   => renumber: <the moves / swaps that work>  (scan order = virtual number: parameters, then
      declared locals in declaration order, then the compiler's temporaries in code order, a
-     reused variable's later web last - guide section 6 "Register numbering")
+     reused variable's later web last - docs/guide/idioms.md "Register numbering")
   => no renumbering: the interference graph differs - <two virtuals / a fixed register and the
      place>   (then no declaration-order sweep can work: change what is live, not the order)
   => no single move or swap gives it  (the graph allows it; two moves or a coalescing question)
@@ -632,7 +632,7 @@ def analyse_class(a, W, cid, label, jpath, ppath, final, objs, omap, orig, comp,
     diff = {v: cs for v, cs in want.items() if any(c != cur.get(v) for c in cs)}
     if swapped:
         print("  %s: operands of a commutative operator in the other order at %s - the frontend's tree, not "
-              "colouring (guide section 6: operand order)" % (label, ", ".join("+%#x %s" % s for s in swapped[:4])))
+              "colouring (docs/guide/index.md: operand order)" % (label, ", ".join("+%#x %s" % s for s in swapped[:4])))
     if not diff and not fixed:
         if unmapped:
             print("  %s: %d differing place(s) could not be mapped to the compiler's code" % (label, unmapped))

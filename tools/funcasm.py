@@ -21,7 +21,7 @@ asm/<unit>.s (asm units, cut out between `glabel NAME` and the next function).
 The unit and the function's size come from config/functions.csv.
 
 --unit flags: VU0 = uses COP2 (lqc2/sqc2/qmtc2/qmfc2/ctc2/cfc2/vcallms or a v* macro op):
-skip such functions for now (docs/decomp_guide.md, "VU0 / inline-asm functions");
+write them with include/vu0.h (docs/guide/vu0.md);
 FPU = uses floating point; calls = number of jal.
 """
 import argparse

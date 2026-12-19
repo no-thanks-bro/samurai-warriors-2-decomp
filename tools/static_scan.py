@@ -11,7 +11,7 @@ default - a promoted staging file still on disk made its own unit's callers look
     tools/dk.sh python3 tools/static_scan.py tu_001E2F60 StateShop      # ~7 s
     tools/dk.sh python3 tools/make_static.py src/<Unit>.c func_X ...      # then apply them
 
-Static C callees change their callers' code (guide section 6 "Static callee keeps registers"; batch
+Static C callees change their callers' code (docs/guide/idioms.md "Static callee keeps registers"; batch
 177 made 630 of them static, docs/notes/batch177.md): check the unit with mwcc_try --data and
 its parked files with tools/check_parked.sh afterwards and keep only what still matches.
 """

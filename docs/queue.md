@@ -22,7 +22,7 @@ do not count yet). So the next sitting opens with: launch 261 (real build) and 2
 files wait; the real-build lane runs 261 → 263 → 265 → 267 → 269, then 257, one agent at
 a time; the own `tools/verify.sh` at each checkpoint when no real-build agent runs
 (between two promotion items). **From item 261 on the promotions go in groups** (the rule
-at the top of the real-build lane; batch 261 is its pilot — at the next checkpoint compare
+is in `docs/agent_brief.md` §5 since batch 275; batch 261 is its pilot — at the next checkpoint compare
 its "Timing" table with batch 259's 410 s per file and say in the report whether the
 groups held). All promotion items carry their decisions. A from-scratch report always
 ends `NEEDS FABLE: yes — boundary`: write the decision under a promotion item (`--only
@@ -53,35 +53,15 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
    to `nonmatching/`; the row's name in `config/file_map.csv` and the functions' tu_name
    equal the unit's name; `tools/static_scan.py` / `tools/make_static.py` for each new
    unit (a function stays global when its unit stops matching with it static, or when an
-   asm function calls it); the idioms the notes list go into guide §6.
+   asm function calls it); the idioms the notes list go to the end of `docs/guide/idioms.md`,
+   one line each in `docs/guide/index.md` (`tools/guide_index.py --check`).
 2. Prototypes: the definition's type goes into the callers (or a shared header) only where
    `tools/harness_all.py` and `tools/check_parked.sh` stay the same; a unit that changes
    keeps its local view.
 
-**Promotion in groups (main session, checkpoint after batch 259; it replaces "a commit
-after each promotion").** Batch 259 measured about 410 s per promoted file, and about
-330 s of it is the same for every file: two configures (about 80 s each), a rebuild of
-nearly every object after each `config/units.csv` change (about 115 s), the unit check,
-the push. So the files of an item are promoted in **groups of four to seven** (fewer when
-the item has no more plain files), in the item's order:
-
-- one edit of `config/units.csv` for the whole group (with the file-map / tu_name
-  renames), **one** configure, then for each file `tools/promote.py`, its `--data` check
-  and `tools/static_scan.py`; step 2 once for the group; then **one**
-  `tools/commit_batch.sh build` for the group (the message names every unit, the paths
-  are the staging files of all of them), with no `ninja` of your own before it — the
-  commit's check is the build;
-- a file that takes data from C as a "second build", joins rows, has a named fallback or
-  needs a `config/symbol_addrs.txt` line is promoted **alone** (after its item's groups,
-  unless the item's order says otherwise), so that a sha1 miss names its file;
-- if a group's commit fails on the sha1 line, take the group apart — one file per commit,
-  as before — and say in the notes which file it was;
-- if a tool does not allow several new units after one configure, say so in the notes and
-  do what it allows.
-
-Write the times as `docs/notes/batch259.md` did ("Timing": per group its files, the
-seconds from the first edit to the commit script's `RESULT:` line, the `timing:` line of
-`tools/verify.sh`): the next checkpoint compares them with batch 259's 410 s per file.
+**Promotion in groups** (main session, checkpoint after batch 259): the rule — groups of four
+to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
+is in `docs/agent_brief.md` §5 since batch 275.
 
 ### [x] 271 | real build | process tooling 1: a promotion without the fixed costs
 
@@ -200,7 +180,7 @@ Notes → `docs/notes/batch277.md`.
 Commit: `tools/commit_batch.sh build 277 "<what>" docker/Dockerfile.study` - a commit
 after each step that holds.
 
-### [ ] 275 | real build | process tooling 4: what an agent reads at the start
+### [x] 275 | real build | process tooling 4: what an agent reads at the start
 
 Needs: 277 ticked (one real-build agent at a time). No decomp in this item. Why:
 `docs/process_review.md` — an agent reads about 31k tokens of `docs/decomp_guide.md`

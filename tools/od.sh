@@ -2,7 +2,7 @@
 # Compile a minimal-test C file with the build's MWCC (through mwcc_try.py --keep) and print the
 # disassembly of every function, one instruction per line (batch 76's scratch_sched/od.sh, moved
 # here in batch 77). One compile answers several "what does MWCC do with form X" questions
-# without a real function to compare against (guide section 6, "Scheduling order of
+# without a real function to compare against (docs/guide/idioms.md, "Scheduling order of
 # independent chains").
 #   tools/od.sh scratch_x/m2.c [func ...]
 # Git Bash, repo root. The file must be inside the repo (the container sees only the repo) and

@@ -59,7 +59,7 @@ for f in sorted(glob.glob(os.path.join(d, "agent-*.jsonl")), key=os.path.getsize
                         if n == "Read":
                             p = (i.get("file_path") or "").replace("\\", "/")
                             base = p.rsplit("/", 1)[-1]
-                            if "decomp_guide" in base:
+                            if "decomp_guide" in base or "/docs/guide/" in p:
                                 key = "Read guide"
                             elif "/notes/" in p:
                                 key = "Read notes"
@@ -79,7 +79,7 @@ for f in sorted(glob.glob(os.path.join(d, "agent-*.jsonl")), key=os.path.getsize
                                 key = "Bash build/commit"
                             elif "funcasm" in cmd or "disasm" in cmd or "objdump" in cmd:
                                 key = "Bash asm"
-                            elif "decomp_guide" in cmd:
+                            elif "decomp_guide" in cmd or "docs/guide/" in cmd:
                                 key = "Bash guide"
                             else:
                                 key = "Bash other"

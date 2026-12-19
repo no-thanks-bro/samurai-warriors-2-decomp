@@ -4,8 +4,9 @@ How the main session (Fable, the "brain") runs the decomp loop. `CLAUDE.md` hold
 user's rules; `STATE.md` holds where the project is; `docs/queue.md` holds the work that
 is lined up; this file holds **how to operate**, so a brand-new chat (maybe on another
 Claude account) can carry on with no chat history. `docs/agent_brief.md` is the standing
-brief every agent follows and `docs/decomp_guide.md` is the agents' manual — neither is
-for the main session to read through.
+brief every agent follows and `docs/decomp_guide.md` is the core of the agents' manual (its
+reference files are `docs/guide/`; the idioms by symptom are `docs/guide/index.md`, since
+batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
@@ -172,7 +173,8 @@ The scripts do what the main session used to do by hand:
   (no staging unit file): no check is run, it ticks the item and commits the notes and the
   given paths only (the agent checks its fix files itself; the real build verifies them
   when a later batch applies them).
-- Agents' own tools worth knowing by name (usage lines in each; all in guide §2):
+- Agents' own tools worth knowing by name (usage lines in each; all in the guide's core,
+  sections 1–3):
   `tools/promote.py` (staging → src), `tools/gen_variants.py` (variant templates; every
   large function is written this way), `tools/apply_variant.py`, `tools/harness_all.py`
   (all units in about 30 s), `tools/check_parked.sh` (every parked attempt compiled and scored
@@ -245,8 +247,9 @@ The scripts do what the main session used to do by hand:
     scratch directory (the agent's commits sweep `docs/queue.md` and `STATE.md`), and
     apply them with one Python script after the last report (`encoding='utf-8'`, keep the
     line endings with `newline=''`). The final own verify runs meanwhile.
-  - A queue step that asks an agent to change `docs/agent_brief.md` cannot be done by the
-    agent (the brief's hard rule): the main session makes that edit itself.
+  - A queue step that asks an agent to change `docs/agent_brief.md` must say so in the item
+    (the brief's hard rule allows it only then; batch 275 rewrote the brief that way);
+    otherwise the main session makes that edit itself.
   - `tools/funcasm.py`, `tools/users.py` and `tools/rodata_range.py` can fail while a
     configure or the own verify rewrites `asm/` — retry after a minute.
 - **A sitting the user stops after its first round** (241–248, 2026-12-18: "finish this
@@ -278,10 +281,11 @@ The scripts do what the main session used to do by hand:
   per file about 330 s do not depend on the file: `tools/promote.py` needs a configure
   (about 80 s), the commit's check runs another, and every `config/units.csv` change
   makes ninja rebuild nearly every object (about 115 s). Hence the **promotion in
-  groups** from item 261 on (the rule at the top of the queue's real-build lane): one
+  groups** from item 261 on (the rule is in `docs/agent_brief.md` §5 since batch 275): one
   configure and one commit for four to seven plain files; a file with data from C, a row
   join or a named fallback goes alone. Batch 261 is the pilot: read its "Timing" table at
-  the next checkpoint, and if the groups held, move the rule into `docs/agent_brief.md`.
+  the next checkpoint and say whether the groups held (batch 275 already moved the rule into
+  the brief).
   Two habits from this: (a) time a promotion from the first edit to the commit script's
   `RESULT:` line, not the commit alone — an agent that runs its own `ninja` before each
   commit (batch 255) pays the rebuild in its own time and the commit looks fast;
@@ -406,8 +410,9 @@ when a lane runs dry, and always at a stop.
 4. Ask the three questions of CLAUDE.md §2: still on the right path? is the result really
    verified? what did these batches teach that should change the next ones? Put the
    answers where agents will read them: a rule or habit → `docs/agent_brief.md`; a
-   matching idiom → make sure it reached guide §6 (a queue item can say "copy the idioms
-   of batch N into the guide"); a tool gap → a queue item.
+   matching idiom → make sure it reached the end of `docs/guide/idioms.md` with a line in
+   `docs/guide/index.md` (a queue item can say "copy the idioms of batch N into the guide";
+   `tools/guide_index.py --check`); a tool gap → a queue item.
 5. Refill `docs/queue.md`: three pairs ahead, remove ticked items that are older than
    the last checkpoint (they are in `git log`), update the backlog and the next free
    number, move the `CHECKPOINT` lines.
@@ -633,6 +638,6 @@ When the user says stop, wrap up, or that the usage limit is near:
       waiting outside the build (`staging/`, `staging/fixes/`).
 - [ ] Anything learned in this chat about *how to work* is in this playbook or in
       `docs/agent_brief.md`; anything learned about *how to match code* is in
-      `docs/decomp_guide.md` or a notes file.
+      the guide (`docs/decomp_guide.md`, `docs/guide/`) or a notes file.
 - [ ] Every user rule / approval from this chat is in `CLAUDE.md` or `STATE.md`.
 - [ ] Nothing needed is only in chat history or in Claude's memory folder.
