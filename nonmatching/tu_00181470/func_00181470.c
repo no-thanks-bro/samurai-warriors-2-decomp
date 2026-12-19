@@ -1,6 +1,6 @@
 /* func_00181470 - NON-MATCHING (batch 260): best 89.6% (38 bad, orig 268 / compiled 266 insns)
- * against staging/tu_00181470.c (a --variants file: the version below replaces the
- * function's placeholder there). The player's mini-map marker (two map sides) and the
+ * against src/tu_00181470.c as it is now (promoted in batch 253; a --variants file: the
+ * version below replaces the function's INCLUDE_ASM line there). The player's mini-map marker (two map sides) and the
  * escort's map switch. Diff class: scheduling only - (1) the float constants of the marker
  * quad: the original loads 6.0f, then builds 1.1666666f late with `lui a0; ori a1, a0`
  * (ours: both early, `ori a0, a0`), one nop more per side (the branch offsets follow). Every
@@ -15,7 +15,7 @@
  * Leads: the 0xFFFB / 1.1666666f pattern is also in sc_ctrl.c's func_0018B1B0 (asm) and
  * tu_0017DAE0 (0x17DF80, z 0xFFFA) - one shared macro or inline, matched there it would fix
  * this.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_00181470.c --variants staging/nonmatching/tu_00181470/func_00181470.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00181470.c --variants nonmatching/tu_00181470/func_00181470.c --short
  */
 //@ func_00181470 0x181470
 //== best

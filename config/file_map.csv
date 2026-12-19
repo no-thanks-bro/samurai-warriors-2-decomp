@@ -621,7 +621,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C494,0x0039C4A0,.sbss,mwcc,Weapon.c,low,3 unit-private items in monotone chain
 0x0039C4A0,0x0039C4CC,.sbss,mwcc,MotionManager.c,medium,6 unit-private items in monotone chain
 0x0039C4CC,0x0039C4E0,.sbss,mwcc,tu_0017B170_gs_dma,medium,3 unit-private items in monotone chain
-0x0039C4E0,0x0039C4EC,.sbss,mwcc,tu_00181470,low,1 unit-private items in monotone chain
+0x0039C4E0,0x0039C4E8,.sbss,mwcc,tu_00181470,low,"batch 253: split at 0x39C4E8 - D_0039C4E0 (8 bytes, two ints by side) is this unit's; still extern"
+0x0039C4E8,0x0039C4EC,.sbss,mwcc,Field.c,low,"batch 253: split off the row tu_00181470 - D_0039C4E8 (the current stage header pointer) is Field.c's (it reads and writes it); still extern"
 0x0039C4EC,0x0039C4F8,.sbss,mwcc,Stage.c,low,1 unit-private items in monotone chain
 0x0039C4F8,0x0039C510,.sbss,mwcc,ModelManager.c,low,1 unit-private items in monotone chain
 0x0039C510,0x0039C518,.sbss,mwcc,StateDemo.c,low,5 unit-private items in monotone chain

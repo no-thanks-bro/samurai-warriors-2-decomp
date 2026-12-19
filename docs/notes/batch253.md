@@ -119,3 +119,16 @@ Queue item 253, in the order of the main session's decisions (a commit after eac
   agree). configure + `tools/promote.py tu_00180FF0`: 4 / 4, `--data` clean, no `LABELS:`; `ninja`
   sha1 OK at the first build; `tools/static_scan.py`: no candidate. Whether the row is
   tu_0017DAE0's tail stays open (decided when that row is opened).
+
+## Promotion 7: tu_00181470 (the entries' per-frame pass, 1 / 2)
+
+- `config/units.csv`: `tu_00181470,c,0x181470-0x181970,,,` after tu_00180FF0, data columns empty (the
+  `.sbss` D_0039C4E0 stays extern). configure + `tools/promote.py tu_00181470`: func_001818A0 C,
+  func_00181470 `INCLUDE_ASM` (89.6%, stays global as decided); `--data` clean, no `LABELS:`;
+  `staging/nonmatching/tu_00181470/` moved to `nonmatching/tu_00181470/` (89.6%); `ninja` sha1 OK
+  at the first build; `tools/static_scan.py`: no candidate (func_001818A0: tu_001BF8E0).
+- `config/file_map.csv`: **the `.sbss` row 0x39C4E0-0x39C4EC split at 0x39C4E8** (a label fix):
+  0x39C4E0-0x39C4E8 tu_00181470 (D_0039C4E0, two ints by side), 0x39C4E8-0x39C4EC Field.c
+  (D_0039C4E8, the stage header pointer Field.c reads and writes). Both still extern; configure
+  reads only the `.text` rows of the file map, so the build is unchanged (the commit's verify
+  re-ran configure and ninja with it: sha1 OK).

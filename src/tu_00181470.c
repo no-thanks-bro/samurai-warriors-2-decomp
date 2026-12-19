@@ -116,7 +116,8 @@ void func_0020D2C0(T181E *e);           /* tu_0020A1F0.c (T20AE *): an entry's s
 
 void func_00181470(T181E *e);
 
-/* func_00181470: asm -- PARKED best 89.6% (staging/nonmatching/tu_00181470/func_00181470.c) */
+/* func_00181470: NON-MATCHING (89.6%, scheduling only: the marker quad's 1.1666666f built late in the original), best attempt in nonmatching/tu_00181470/func_00181470.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00181470", func_00181470);
 
 /* the entries' per-frame pass. The life block through l (kept in a1 for the store, the
    tu_0020A1F0.c form) */
