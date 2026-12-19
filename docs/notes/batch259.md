@@ -23,3 +23,17 @@ Work in progress - the totals follow at the end.
   func_0015FD50: MotionManager.c's local view is `int func_0015FD50(void *p, void *q, u8 k)` now
   (the definition returns 0 / 1; the void * views of the motion set stay local, like
   func_0015FD30's). `tools/harness_all.py` 194 units bad 0, `tools/check_parked.sh` identical.
+
+## Promotion 2: tu_0015FE20 (a small game state: init / exit / update, 5 / 5)
+
+- `config/units.csv`: `tu_0015FE20,c,0x15FE20-0x15FFD0,,,` between tu_0015FB70 and tu_0015FFD0.
+  File-map row and the 5 tu_names were already `tu_0015FE20`. No data.
+- configure + `tools/promote.py tu_0015FE20`: 5 / 5, `--data` clean, no `LABELS:`.
+- Linkage: **all five static** - `tools/static_scan.py` listed all five, and the entries reach
+  their state table the way StateInitialize.c's / tu_0015FFD0's do: the table in `.rodata`
+  0x374300 holds them as raw words with no symbol (0x3746D0-0x3746E0: 0x15FF30, 0x15FFB0,
+  0x15FE40, 0x15FE30, 0x15FE20), so a static entry needs no relocation. `tools/make_static.py`,
+  still 5 / 5. The mode inlines t15e_mode_req / t15e_mode_step stay local copies of
+  tu_0015FFD0.c's tt_mode_req / tt_mode_step (no decision asked for a shared header).
+- `tools/verify.sh` prints a `timing:` line now (configure / ninja / progress + units / total
+  seconds, report only) - for the timing table at the end.

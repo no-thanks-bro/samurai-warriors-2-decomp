@@ -45,8 +45,13 @@ if [ $# -gt 0 ]; then
 fi
 
 # ---- full mode: the real build --------------------------------------------------------
+# A "timing:" line before "src units=" gives the seconds of each phase (batch 259; report
+# only): a commit after a header change rebuilds every C unit in its ninja phase.
+t0=$SECONDS
 tools/dk.sh python3 configure.py 2>&1 | tail -1 | tr -d '\r'
+t1=$SECONDS
 sha_line="$(tools/dk.sh ninja 2>&1 | tail -1 | tr -d '\r')"
+t2=$SECONDS
 echo "$sha_line"
 case "$sha_line" in
     OK*"$SHA"*) ;;
@@ -109,5 +114,7 @@ else
     tail -3 "$par"
     for f in src/*.c; do check_unit "$f"; done
 fi
+t3=$SECONDS
+echo "timing: configure $((t1 - t0)) s, ninja $((t2 - t1)) s, progress + units $((t3 - t2)) s, total $((t3 - t0)) s"
 echo "src units=$units"
 finish "$prog | $units C units"

@@ -52,16 +52,16 @@ static inline void t15e_mode_step(void) {
 /* ---- functions ---- */
 
 //@ func_0015FE20 0x15FE20
-void func_0015FE20(void) {
+static void func_0015FE20(void) {
 }
 
 //@ func_0015FE30 0x15FE30
-void func_0015FE30(void) {
+static void func_0015FE30(void) {
 }
 
 /* update: once the BGM has faded out, restore the volumes and go to mode 1 */
 //@ func_0015FE40 0x15FE40
-int func_0015FE40(void) {
+static int func_0015FE40(void) {
     if (!func_0017C020()) {
         func_0017C270(D_004E18F2[0], 1);
         func_00245070(D_004E18F3[0]);
@@ -73,7 +73,7 @@ int func_0015FE40(void) {
 
 /* init */
 //@ func_0015FF30 0x15FF30
-void func_0015FF30(void) {
+static void func_0015FF30(void) {
     func_00103810(0);
     func_0017C0E0(1);
     func_0017C0C0();
@@ -90,6 +90,6 @@ void func_0015FF30(void) {
 
 /* exit */
 //@ func_0015FFB0 0x15FFB0
-void func_0015FFB0(void) {
+static void func_0015FFB0(void) {
     func_00103810(1);
 }
