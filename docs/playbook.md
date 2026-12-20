@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–294
-(fifty-two checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–298
+(fifty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -421,6 +421,18 @@ classes "order" and "code" the register check names nothing; the PCode stages th
 from. With no staging file left to promote, a round's points are what it matches: about
 half of the three rounds before for the same cost.
 
+The round of batches 283–298 measured it: 1.1 points for 25.4M (23.0M a point; 17.8M
+without the tools item and the header part). What follows from it for the queue: **a part
+is one function** (a fresh one, or a parked one with its lead; three a part ran 86–93
+turns); **fresh functions with a matched twin first** (`tools/next.py`; the one with a
+twin of the same shape matched at the first compile for 0.63M); **each lane has its own
+units** (a fix file is checked against `src/` as it is); **fix files get an apply part of
+their own**, written into the running real-build item when two or more wait
+(`tools/check_fixes.py --apply`, 45–55 turns for four or five; the launch message says
+"an untracked file in staging/fixes/ or staging/improved/ belongs to the running study
+and is left alone"); **tool wishes wait** until they fill one part of three small steps
+and a coming item needs them.
+
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
 The interval is the user's number (2026-11-28: every 4 batches; 6 was too many, every
@@ -687,6 +699,10 @@ When the user says stop, wrap up, or that the usage limit is near:
   was stuck: say so in one line and go on), and after a power cut "I lost power please
   continue": the tree was clean, the one interrupted session was resumed with
   `SendMessage` (§5), and the round was finished.
+- 2026-12-20, the same chat: "continue for 1 more round and then stop" again — items 283,
+  257, 296 and 298, the checkpoint, the handoff and the report. No extra item was
+  needed: the studies' fix files went in through apply parts written into item 257 while
+  it ran.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

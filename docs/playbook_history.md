@@ -382,3 +382,8 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   more). About 15.6M token equivalents, sessions of 33–90 turns with a mean context of
   66–154k tokens, about 2 h of agent time. One power cut in the middle of study 294 Part
   D; the session was resumed in the same chat and nothing was lost.
+- 2026-12-20, the same chat, "continue for 1 more round and then stop" (the second time):
+  items 283 (tools), 257 (real build) and 296, 298 (harness studies), sixteen sessions.
+  76.115% → 77.218% (+1.103%, 4682 → 4696 functions, 238 units; all fourteen are new
+  matches). About 25.4M token equivalents, sessions of 41–125 turns with a mean context
+  of 64–170k tokens, about 2 h 20 of agent time. No cut-off.

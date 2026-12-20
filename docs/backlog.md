@@ -8,8 +8,25 @@ Older bullets (batches 60–216: parked functions with their leads, study candid
 candidates, chores) are in `docs/backlog_archive.md` — search it for a unit or function
 name when an item is written; do not read it through.
 
-- From batches 269–294 (2026-12-20; the newest state - where a bullet below disagrees,
-  this one holds): **everything matched is in the build; `staging/` holds no file.**
+- From batches 283–298 (2026-12-20; the newest state - where a bullet below disagrees,
+  this one holds): 278 functions are left - 62 untried (275k bytes), 208 parked (213k
+  bytes), 8 others; `staging/` holds no file. **Fresh with a twin, not in the queue yet**
+  (`tools/next.py --state untried`): func_00281420 (tu_0027C110, 0xA60, 0.40),
+  func_0027DF30 (0xC70, 0.37), func_00178CC0 (MotionManager, 0xC30, 0.36), func_00265BD0
+  (tu_00260250, 0x1780, 0.37), func_00281FD0 (tu_0027C110, 0x1700, 0.36); then the
+  functions above 0x1000 with a twin under 0.3 (about forty; the giants func_00149B00
+  0x3C60, func_00273AA0 0x2EE0, func_00270C00 0x2EA0 last). **Parked, with a lead**
+  (item 302): func_0018B1B0 92.8%, func_001D0F10 98.8%, func_0034CC10 97.6%,
+  func_0021CC70 96.8%; func_001A50E0 88.3% (a colouring question: v0 kept busy across a
+  store tail); func_0023FD00 99.0% (LICM's separate preheader block, three forms spent).
+  **Parked, tried, no lead:** func_00276CA0 87.1%, func_00277330 85.0%, func_00277A00
+  48.8% (their misses are in the loop bodies); Stage's func_00195130 / func_001954B0
+  wait on func_00194F50 (87.3%). **Left in units:** PartsSugo6 nine asm functions (three
+  parked), MiniMap func_00218550 (73.9%) and func_0021CC70, effect three (all parked).
+  **Chores:** the 28 functions `tools/static_scan.py` now lists as "stays global (asm
+  caller)" are left as they are; two small header moves named at the end of
+  `docs/notes/batch257.md`; the open tool wishes are item 289 Part A.
+- From batches 269–294 (2026-12-20): **everything matched is in the build; `staging/` holds no file.**
   292 functions are left (`tools/next.py`; `tools/untried.py` by unit: tu_002691D0 six
   untried / 43 kB, tu_00151020 seven / 31 kB, tu_0027C110 seven / 24 kB, MotionManager six
   / 23 kB, tu_00260250 three / 18 kB, tu_00147B30 two / 18 kB, tu_001B5390 three / 17 kB).

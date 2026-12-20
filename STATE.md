@@ -132,8 +132,8 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
-on 2026-12-20, at the checkpoint after batch 294: sha1 OK, 76.115%, 4682 functions, all
-238 units pass `mwcc_try.py --data` (122 s); 213 parked files check OK.
+on 2026-12-20, at the checkpoint after batch 298: sha1 OK, 77.218%, 4696 functions, all
+238 units pass `mwcc_try.py --data` (118 s); 208 parked files check OK.
 Docker Desktop must be running for every build step.
 Nothing waits outside the build: `staging/` holds no file, `staging/fixes/` and
 `staging/improved/` are empty (`staging/nonmatching/` keeps the standalone parked files of
@@ -168,38 +168,58 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-20) after a third round with the new process — items 269, 281 (real
-build), 292 and 294 (harness studies), with the short apply item 285 — and its
-checkpoint; nothing is running, nothing is half-done.** The user: "continue for 1 more
-round and then stop". The round: 74.409% → 76.115% (+1.706 points, 46 functions, 6 units)
-in about 2 h of agent time for about 15.6M token equivalents — 9.1M a point (9.5M and
-10.0M in the two rounds before, 18.5M before the changes; `docs/process_review.md`, last
-section). Every commit passed at the first try and the main session's `tools/verify.sh
---clean` gave the same number. A power cut stopped the chat in the middle of the last
-study part; nothing was lost (the session was resumed with `SendMessage`). The standing
-checkpoint interval is 4 batches. How many rounds the next sitting gets is the user's call
-(run the loop as usual until they say stop, or for the number of rounds or batches they
-name — then stop by yourself after the last one, with the full handoff).
+**Stopped (2026-12-20) after a fourth round with the new process — items 283, 257 (real
+build), 296 and 298 (harness studies) — and its checkpoint; nothing is running, nothing
+is half-done.** The user: "continue for 1 more round and then stop". The round: 76.115% →
+77.218% (+1.103 points, 14 functions, all of them new matches) in about 2 h 20 of agent
+time for about 25.4M token equivalents — 23.0M a point, 17.8M without the tools item and
+the header part (9.1M, 9.5M and 10.0M in the three rounds before, which also drew on
+finished files that waited; `docs/process_review.md`, last section). Every commit passed
+its full check and the main session's `tools/verify.sh --clean` gave the same number.
+The standing checkpoint interval is 4 batches. How many rounds the next sitting gets is
+the user's call (run the loop as usual until they say stop, or for the number of rounds
+or batches they name — then stop by yourself after the last one, with the full handoff).
 
-**What changes from here:** everything that was matched is in the build; no staging file
-waits. 292 functions are left (`tools/next.py`): 71 never tried (about 4 kB each, 293k
-bytes), 213 parked (about 1 kB each, 219k bytes), 8 others. A round will bring fewer
-points than the last three, because those also drew on finished files that waited.
+**Where the decomp stands:** 278 functions are left (`tools/next.py`, `tools/untried.py`):
+62 never tried (275k bytes, about 4.4 kB each), 208 parked (213k bytes, about 1 kB
+each), 8 others. Everything matched is in the build. A round now brings about one point.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–294 and kept it; nothing was said about option B.
+The user tried it over batches 60–298 and kept it; nothing was said about option B.
 
 - **First when the user says to start / "continue":** resume checklist of
-  `docs/playbook.md` §1 (clean tree, Docker up), then launch **283 Part A** (real build,
-  tools: the fix-file checker) and **296 Part A** (harness study: the separate-symbol
-  rule on three named functions) together, each with the launch message of playbook §2
-  and `subagent_type: "decomp-worker"`. Then part after part, item after item: real-build
-  lane 283 → 257 → 287, harness lane 296 → 298 (one harness session at a time). The
-  **checkpoint** comes after four items (283, 257, 296, 298 — the user's number counts
-  items, not parts): `tools/verify.sh --clean`, `tools/agent_cost.py` on the sessions
-  (playbook §4 step 3a). When the studies leave fix files after the real-build lane's
-  last part, a short apply item first (as 279 and 285). Next free batch numbers: 289
-  (real build), 300 (harness).
+  `docs/playbook.md` §1 (clean tree, Docker up), then launch **287 Part A** (real build:
+  the fresh function func_001B1B30 of cmnparts) and **300 Part A** (harness study: the
+  fresh function func_002ED2E0) together, each with the launch message of playbook §2 and
+  `subagent_type: "decomp-worker"`. Then part after part: real-build lane 287 → 289,
+  harness lane 300 → 302. When two or more fix files wait in `staging/fixes/` and the
+  real-build session is free, write an apply part into the running real-build item
+  (`docs/queue.md`, head). The **checkpoint** comes after four items (287, 289, 300, 302 —
+  the user's number counts items, not parts): `tools/verify.sh --clean`,
+  `tools/agent_cost.py` on the sessions (playbook §4 step 3a). Next free batch numbers:
+  291 (real build), 304 (harness).
+- Decisions of the round of 2026-12-20, batches 283–298 (do not re-decide): **a part is
+  one function** (two only when they share a lead); **the two lanes never work in one
+  unit at the same time**; **fix files are applied by a part of their own**
+  (`tools/check_fixes.py --apply`), written into the running real-build item when two or
+  more wait. In the build: func_00156350 (tu_00151020) **stays global** although
+  `tools/static_scan.py` lists it (func_00156EB0 only matches that way; the unit's
+  comment says so); func_0021A820 / func_0021ABF0 (MiniMap) are static although their
+  caller func_0021CC70 is asm (same unit); func_002E6990 (ModelSugo6) stays global;
+  ModelSugo6 and StateTreasures are all C; SceneLoading's `.rodata` starts at 0x39B5E0,
+  tu_002F9D10's is 0x38F960–0x38F9E0, PartsSugo6's `.sdata` starts at 0x39C138 and its
+  `.rodata` ends at 0x38D300 (jump tables and templates from C; the strings "%4d" / "%d"
+  as `const char [8]`, "%d" with `force_not_migration`); the packet / GIF-tag prototypes
+  are in `include/tu_00104290.h`, new headers `include/tu_0030B0B0.h` and
+  `include/tu_0027C110.h` (sc_ctrl.c and tu_00245B90.c keep their own view of
+  func_0030B0B0). "An asm caller keeps a function global" stays the rule for a new
+  static (`tools/static_scan.py` status ASM); the functions that are static already
+  stay as they are. Method, new: `#pragma opt_serializeassignments on` for a
+  constant-store schedule; an enum-typed local stops a constant from being folded into a
+  float conversion; a 64-bit word as `f | g` with `g` set right after its input; a block
+  of member stores as one struct copy; a cast struct view of a shared struct is not
+  neutral (pad derefs are); a fresh store-blast switch with a matched twin goes through
+  `tools/case_stores.py --draft` and the twin's inlines.
 - Decisions of the round of 2026-12-20, batches 269–294 (do not re-decide): **tu_0034A6A0
   is its own unit** (6 of 6); **tu_0034B300 is two rows joined** (8 of 10; the stage
   tables D_00399710 / D_00399860 are `QVec []` in types.h; the `.bss` border is at
@@ -1599,6 +1619,31 @@ The user tried it over batches 60–294 and kept it; nothing was said about opti
     third round after the process changes (about 15.6M token equivalents and 2 h of agent
     time for +1.706 points); full handoff. The round: 74.409% → 76.115% (4636 → 4682
     functions, 232 → 238 C units).
+  - Batch 283 (2026-12-20, three parts, tools): `tools/check_fixes.py [--apply]`,
+    `tools/check_parked.sh --unit`, `tools/apply_variant.py` (no header copy, unknown
+    options refused), `tools/mwcc_try.py --opdiff`, `tools/gen_variants.py` (unique
+    names), `tools/regwhatif.py` (best-scoring version), `tools/promote_group.py --join`,
+    `tools/static_scan.py` status ASM, `tools/staging_order.py`, `tools/tidy_comments.py`
+    (18 stale parked blocks and 141 `(asm)` marks out of `src/`), `tools/wall.py` WAITS /
+    STALE marks, three lines in the agent brief. Nothing in the build changed.
+  - Batch 296 (study, three parts): nine named leads, six match - func_00298390,
+    func_00354B20, func_0019D730, func_002191D0, func_002CBBD0, func_001EED10; func_001A50E0
+    88.3%, func_0034CC10 97.6%, func_0023FD00 no gain.
+  - Batch 257 (six parts): the nine fix files of studies 296 and 298 put in (Parts A, E);
+    five small untried functions: MiniMap func_0021ABF0 (and its parked sibling
+    func_0021A820), PartsSugo6 func_00299220 and func_002916A0, ModelSugo6 func_002E6990
+    match, effect func_001D0F10 parked at 98.8%; the three tu_002691D0 prologue files: no
+    gain; the header steps (three headers, 16 callers of tu_00104290). 77.218%, 4696
+    functions.
+  - Batch 298 (study, four parts): four fresh large functions from the asm, three match -
+    func_0015DF70 (0xA60) and func_00156EB0 (0xD40) of tu_00151020, func_002F9D10 (0xEB0,
+    at the first compile in its twin's form); func_0018B1B0 (sc_ctrl, 0x8E0) parked at
+    92.8%.
+  - Checkpoint after batch 298 + stop (2026-12-20): `tools/verify.sh --clean` PASS at
+    77.218% in 118 s; 208 parked files pass; nothing waits in `staging/`; the
+    fourth round after the process changes (about 25.4M token equivalents and 2 h 20 of
+    agent time for +1.103 points); full handoff. The round: 76.115% → 77.218% (4682 →
+    4696 functions, 238 C units).
 
 
 
@@ -3503,6 +3548,31 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
   one resume message and about 0.3M of re-read context; the scratch files had survived
   and the agent re-ran its last check before going on. Nothing else was touched, because
   every finished part was already committed and pushed.
+- Checkpoint after batch 298 + stop (2026-12-20), the fourth round with the process
+  changes and the first without a backlog to promote: (1) A point now costs 23.0M token
+  equivalents (17.8M without the tools item and the header part) against 9–10M in the
+  three rounds before: those drew half their points from finished files; this round's 14
+  functions are all new matches. The forecast "half the points for the same cost" was too
+  kind - it was two thirds of the points for 1.6 times the cost. (2) Where the points
+  came from: three fresh large functions 0.44 points for 4.7M (the fourth, not matched,
+  2.3M more); six named leads 0.41 points for 6.0M; five small untried functions 0.25
+  points for 2.9M (a sixth, parked at 98.8%, 2.4M more). The cheapest by far was the
+  fresh function with a matched twin of the same shape: 3.8 kB at the first compile, 41
+  turns, 0.63M. Take functions with a twin first. (3) The sessions grew long again: 9 of
+  16 ran 79 turns or more (1.05–2.5M each). The study parts held three functions each
+  (86–93 turns), the tools parts four steps (75 and 125 turns). From here a part is one
+  function, a tools part three small steps. (4) The tools item cost 4.7M and the header
+  steps 1.05M for no progress - 23% of the round. `tools/check_fixes.py --apply` paid at
+  once (nine fix files in two parts of 45 and 55 turns); the rest is convenience. Tool
+  wishes are now collected until they fill one part, and only those a coming item needs.
+  (5) Named leads keep working (6 of 9), and what found them was reading the compiler's
+  stages (`tools/regwhatif.py --keep`, also on a miniature of the block) before writing a
+  form; the one rule tried across three look-alike files (257 step 3) moved nothing,
+  again. (6) Both lanes worked in tu_00151020 without a clash only because the real-build
+  lane happened not to touch it; the queue now gives each lane its own units. (7) Apply
+  parts were written into the running real-build item as fix files arrived (Parts A and
+  E of 257), with the word to leave untracked study files alone - this kept the build
+  number current and needed no extra item at the end.
 
 
 

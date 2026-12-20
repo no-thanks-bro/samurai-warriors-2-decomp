@@ -249,3 +249,42 @@ What it says:
 - **A parked function cost 0.67M** (0.36M, 0.5M before): as dear as a fresh one. And the
   files that waited to be promoted are used up, so the next rounds earn their points from
   new matches only - about half as many points for the same cost is the honest forecast.
+
+## Measured: the fourth round (batches 283–298, 2026-12-20) - the first without a backlog
+
+Items 283 (tools), 257 (real build), 296 and 298 (harness studies) — sixteen sessions.
+Nothing waited to be promoted any more: all fourteen functions are new matches.
+
+| | before the changes | first round | second round | third round | fourth round |
+|---|---|---|---|---|---|
+| progress | +1.248 | +1.805 | +1.180 | +1.706 | +1.103 |
+| functions into the build | 106 | 76 | 123 | 46 | 14 |
+| agent time | about 3 h | about 1 h 45 | about 1 h 10 | about 2 h | about 2 h 20 |
+| eq, all sessions | 23.1M | 18.0M | 11.2M | 15.6M | 25.4M |
+| eq per point of progress | 18.5M | 10.0M | 9.5M | 9.1M | 23.0M |
+| agent minutes per point | 147 | 58 | 58 | 70 | 127 |
+| sessions, turns each | 4, 155–227 | 12, 37–132 | 8, 47–111 | 15, 33–90 | 16, 41–125 |
+
+Per kind of work (eq, points, eq a point):
+
+| | eq | points | eq a point |
+|---|---|---|---|
+| three fresh large functions that matched (298 A–C) | 4.7M | 0.44 | 10.6M |
+| the fourth, parked at 92.8% (298 D) | 2.3M | 0 | |
+| nine named leads, six matched (296) | 6.0M | 0.41 | 14.7M |
+| five small untried functions that matched (257 B, C) | 2.9M | 0.25 | 11.7M |
+| a sixth, parked at 98.8%, and three one-run files (257 D) | 2.4M | 0 | |
+| nine fix files put in (257 A, E) | 1.3M | | |
+| tools (283) and header steps (257 F) | 5.7M | 0 | |
+
+What it says:
+
+- **The 9–10M a point of the three rounds before was half promotion.** A point of new
+  matches costs 11–15M when the function matches and about 18M with the misses in it;
+  this round paid 23M because a quarter of it went to tools and headers.
+- **The sessions were too long again**: 9 of 16 at 79 turns or more. Three functions in a
+  study part and four steps in a tools part are too many; one function a part from here.
+- **A twin is worth more than anything else**: 3.8 kB matched at the first compile in 41
+  turns for 0.63M, where its neighbours without one took 69–90 turns and 1.6–2.5M.
+- **Forecast for the next round** (eight fresh functions with twins, five named leads, one
+  small tools part): about one point for 18–20M.
