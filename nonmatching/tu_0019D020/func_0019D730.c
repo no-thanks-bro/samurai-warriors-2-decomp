@@ -20,7 +20,9 @@
    Tried (5 runs + one pragma_variants run, --set all: nothing above 96.0%): rate updated as
    `rate += ...`, through an inline taking rate / b as arguments, `rate = 100` as a statement
    before the flag test, u8 b, the bonus test as a ternary or `&&`. Not tried: rate as a
-   parameter-like local set in both branches, a float local for the product. */
+   parameter-like local set in both branches, a float local for the product.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r66 one value in
+   ours, v1 / a1 in the original; FPR r36 split too. */
 //@ func_0019D730 0x19d730
 //== best
 int func_0019D730(int pl, int amt)

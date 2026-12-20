@@ -19,6 +19,9 @@
  * callers pass alpha in t1, so not likely); the record through a cast view
  * (`((int *)D_00398940)[i * 4 + k]`).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0030BFF0.c --variants nonmatching/tu_0030BFF0/func_0031D9C0.c --diff
+ * Batch 290 Part B (the GS-word form, 1 run of 12): no gain - the UV word's v term as an s64 / u64
+ * shifted local (`vv = (u64)((D_00398940[i].v << 4) | 8) << 16`) before the RGBAQ store, then `p[5]
+ * = (u64)u-term | vv` (or u in an int local), six statement orders: 66.3-74.8%.
  */
 /* an icon of the image: texel rectangle (u, v) - (u + w, v + h) */
 typedef struct {

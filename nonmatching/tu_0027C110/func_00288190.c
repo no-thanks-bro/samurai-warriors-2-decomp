@@ -20,7 +20,11 @@
    `k = 0` (`sw a2, 0(a1); blez; daddu t3`), ours with the store (`daddu t3; blez; sw a2`); the
    seven other loops are exact. Tried: out[0] = 0x50 before / between the x / z reads (99.4% /
    97.5%), z read first (75.8%), a separate counter for the direction loops (96.7%), the 57
-   pragmas (none better). */
+   pragmas (none better).
+   batch 292 (regwhatif: registers agree; 3 forms, 26 versions): k = 0 stays above the out[0] = 0x50
+   store - for-init orders, separate statements in both orders, 0x50 through a local, a while loop,
+   a volatile store, a pointer to out, const views of the cell table: all 4 bad, a block-local
+   counter 96.7%. */
 //@ func_00288190 0x288190
 //== best
 static inline T27Cell *t27_cellu(u32 sq) {

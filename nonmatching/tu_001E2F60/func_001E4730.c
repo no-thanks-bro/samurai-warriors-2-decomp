@@ -8,7 +8,9 @@
    t0 (ours v1). Tried without effect: r / t / m block locals in the loop, int j, the table
    read written out. Next: func_001E39D0's `int i = id` idea here (an int copy of k or id).
    Batch 133: func_001E44D0 takes a fifth argument, the table selector j (t0 = the f1C[k] byte
-   this caller loads for the table address); passing `E2_SET->f1C[k]` gives 95.9%. */
+   this caller loads for the table address); passing `E2_SET->f1C[k]` gives 95.9%.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - a fixed register: ours a0 at
+   +0xf8 where the original has a2. */
 //@ func_001E4730 0x1E4730
 //== best
 void func_001E4730(u16 k, u16 id, int a) {

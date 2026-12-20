@@ -1,5 +1,7 @@
 /* func_001FCB90 - NON-MATCHING (StgTexture.c, batch 6).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/StgTexture/func_001FCB90.c --diff
+   Batch 290 Part D: the same 92.2% as a variants version against src/StgTexture.c (func_001FC070
+   static above) - not linkage.
  */
 /* PARKED: 5 bad, orig 64 / compiled 64 insns, 92.2% (7 harness runs, ~35 variants).
  * Residual: register colouring only - the original loads the SPR 0x88C index into a1 and

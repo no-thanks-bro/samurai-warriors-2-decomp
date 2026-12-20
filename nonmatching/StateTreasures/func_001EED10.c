@@ -23,7 +23,9 @@
    by volatile in its own statement / inside the switch expression / the whole word volatile,
    two-definition forms. Idea left: what makes the original's index chain come first without a
    pinned variable (maybe an inline over (l, pos, cur) whose pos parameter is used twice).
-   Uses the unit file's TR_CAT macro, TrList and W (staging/StateTreasures.c). */
+   Uses the unit file's TR_CAT macro, TrList and W (staging/StateTreasures.c).
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r173 one value in
+   ours, v0 / a0 in the original. */
 //@ func_001EED10 0x1eed10
 //== best
 void func_001EED10(void)

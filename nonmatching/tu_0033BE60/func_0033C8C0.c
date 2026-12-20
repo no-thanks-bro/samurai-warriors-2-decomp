@@ -2,7 +2,9 @@
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0033BE60.c --variants nonmatching/tu_0033BE60/func_0033C8C0.c
  * Diff class: the same owner-byte address scheduling as func_0033C5A0 (v * 3 into v1 and
  * the lui after it in the original). See func_0033C5A0.c for what was tried; the pragma
- * sweep (57 settings) changed nothing here either. */
+ * sweep (57 settings) changed nothing here either.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - two need one colour (as its
+ * sibling func_0033C5A0). */
 /* the inline the version needs (not in the unit while both users are parked) */
 /* The last test of func_0033C5A0 / func_0033C8C0: keep v unless the cost x is below diff
  * (an inline: the result goes through v1 and a `bnez; nop; b` pair). */

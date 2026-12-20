@@ -1,5 +1,5 @@
 /* func_003542E0 (0x3542E0, 0x840, SceneLoading) - PARKED, batch 10.
- * Harness: diff 76 bad, orig 526 / comp 526, 89.2%
+ * Harness: best 91.8% (batch 290 Part B's GS-word form below; batch 10: 76 bad, 89.2%)
  *   (tools/dk.sh python3 tools/mwcc_try.py nonmatching/SceneLoading/func_003542E0.c --diff)
  * VU0: vu0Sqrt (twice, inside a MIN-style ternary), vu0FTOI4Vector x4 - all exact.
  * Residual: register colouring of the four SCE_GS_SET_XYZ packings (x/y temporaries a0/a1 vs
@@ -7,7 +7,14 @@
  * GS-macro x | y<<16 operand order). Everything else (FP lerps, clamps, ST/RGBAQ stores) matches.
  * Needed and kept in src/SceneLoading.c: func_00354200 and func_00354240 static (the original
  * keeps a2/a3/f5-f8 live across their calls), the u64 * packet pointer, TexInfo.h, Layer.f4.
- * Tried: x/y in int locals (yloc = this, xyloc, xloc), macro operand orders zyx/yxz. */
+ * Tried: x/y in int locals (yloc = this, xyloc, xloc), macro operand orders zyx/yxz.
+ * Batch 290 Part B (the GS-word form, 1 run of 8; put in by batch 269 Part C): best 91.8% [order] -
+ * SL_VTX's last line as `y0 = (u64)yy << 16; p[k] = (u64)(iv.x + 0x7000) | y0 | ((u64)0xFFFE <<
+ * 32)` with `s64 y0;` (u64 91.6%; the y expression straight into y0 91.8%; x in an int local 91.6%,
+ * assigned before y0 89.0%; `y0 | x` 91.3%): the middle two vertices are exact now. Left: the first
+ * vertex (the 0x8000 constant hoisted to it; regwhatif: the graph differs - yy's + 0x7FFF / + 1
+ * steps are two values in the original, one in ours) and the last vertex's XYZ / ST interleave (the
+ * lwu of 0x88 / 0x8C). */
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"
@@ -70,7 +77,8 @@ typedef struct { int x, y, z, w; } __attribute__((aligned(16))) SlIVec;
     v.y = y; \
     vu0FTOI4Vector(&iv, &v); \
     yy = (iv.y * 640 / 480 * 448 / 512 - 0xE00) / SPR(int, 0x154) + 0x8000; \
-    p[k] = SCE_GS_SET_XYZ(iv.x + 0x7000, yy, 0xFFFE)
+    y0 = (u64)yy << 16; \
+    p[k] = (u64)(iv.x + 0x7000) | y0 | ((u64)0xFFFE << 32)
 //@ func_003542E0 0x3542E0
 int func_003542E0(u64 *p, Layer *l, int pass) {
     f32 s;
@@ -88,6 +96,8 @@ int func_003542E0(u64 *p, Layer *l, int pass) {
     u32 flags;
     f32 sc, px, py, w, hh, cx, cy, fw, fh;
     int xx, yy;
+    s64 y0;
+    int xa;
 
     tex = func_001072C0(l->tim);
     s = 1.0f / (u32)tex->w;

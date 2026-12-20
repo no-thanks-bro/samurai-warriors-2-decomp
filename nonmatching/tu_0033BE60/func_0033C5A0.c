@@ -8,7 +8,9 @@
  * written in place MWCC gives `slt at; beqz` - 91.9%). Tried for the owner load (in the
  * twin func_0033C8C0): D_005BE140[0x2F0A + v * 6], a u8 * row pointer, a T33Sq * pointer
  * (also for the price), a cast of D_005BE140 + 0x2F08, o as u8, o / ok declared elsewhere
- * (94.0% - 98.5%). The pragma sweep (57 settings) changed nothing. */
+ * (94.0% - 98.5%). The pragma sweep (57 settings) changed nothing.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - two need one colour: r90 and
+ * r93 both need v1, live together in ours. */
 /* the inline the version needs (not in the unit while both users are parked) */
 /* The last test of func_0033C5A0 / func_0033C8C0: keep v unless the cost x is below diff
  * (an inline: the result goes through v1 and a `bnez; nop; b` pair). */

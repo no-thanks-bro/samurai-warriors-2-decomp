@@ -9,7 +9,9 @@
  * (`addu v1, v1, v0; lui v0, ..; lw s0, 0(v1)`). Tried: SPR(u32), a pointer expression,
  * the index in a local, D_00583100.buf[] direct / through a `hud` pointer, a two-definition
  * `T250Buf **pb` (93.1%, moves the base to a0). `(u32)j` as the index: 77.0%.
- * Batch 166 (old version below): SPR(u32) in the final store reads the bound in every pass. */
+ * Batch 166 (old version below): SPR(u32) in the final store reads the bound in every pass.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r43 needs
+ * v1, v0 comes first in ours. */
 //@ func_00254AB0 0x254AB0
 //== best
 void func_00254AB0(void) {

@@ -157,3 +157,67 @@ to `nonmatching/tu_0019E2E0/func_0019E7D0.c` in this part, so it belongs to Part
   already runs check_parked on moved files; the by-hand path does not).
 - func_001A0580 is declared in three C files (ItemModel.c, StatePostBattle.c, tu_0017D360.c,
   all `int (int p, int n, int f)`): a candidate for types.h in a header step (item 257).
+
+## Part C
+
+### Summary
+
+No decomp (standing line 3 of the real-build lane). Done:
+
+- **Fix file applied**: `staging/fixes/tu_0027C110__func_00283830.c` (study 292 Part B) into
+  `src/tu_0027C110.c` with `tools/apply_variant.py ... fix` (the version's macros T27_MONEY /
+  T27_MSG1 / T27_MSG2 / T27_MSGE / T27_EV land above the tag; no `--func-only`, the unit has
+  none of them). `mwcc_try.py src/tu_0027C110.c --data`: 85/85 match, three `.rodata` items OK,
+  `layout .rodata OK`, exit 0. The function is a compare chain (no jump table: the 26 cases
+  are `beq` tests on D_005BE130), so the unit's `.rodata` column stays as it is.
+  `nonmatching/tu_0027C110/func_00283830.c` and the fix file are deleted; the old
+  "NON-MATCHING" comment in the unit gave way to a short one. tu_0027C110: 84 of 97 C.
+- **Header lines** put into 44 parked files under `nonmatching/` (by `scratch_b269c/hdr.py`,
+  described below; each line at the end of the file's first comment):
+  - study 292 Part A: the 26 "graph differs" files (the table's `graph:` rows; func_0019E7D0 is
+    under `nonmatching/tu_0019E2E0/` since Part B) get "no declaration-order sweep (regwhatif:
+    graph differs, batch 292)" plus the kind and the virtuals in a few words;
+  - study 292 Part B: its five lines (func_002CBBD0, func_0021F9B0, func_00288190, func_002AD970,
+    func_0018D8E0);
+  - study 290 Part B: its five lines, and the three improved versions, re-checked first
+    (`scratch_b290/b/`): func_002191D0 gets `//== ein_s` (96.3%) as its first version, header
+    "best 96.3%"; func_00202CA0 gets `//== xy_s` (67.0%), the old `//== best` renamed `b205` so
+    that `tools/regwhatif.py` (which takes `best`, else the first) does not pick the old one,
+    header "best 67.0%"; func_003542E0 (standalone) is study 290's `yx_s.c` (SL_VTX's last line
+    and `s64 y0;`), header "best 91.8%";
+  - study 290 Part D: its eight lines (func_0018B130's stub MATCH, func_001FCB90,
+    func_001EB700, and the five "unchanged with the callee global").
+  `tools/check_parked.sh` on the 44 files: OK 44, BROKEN 0, every score equal to its header.
+- **Study 292 Part C is not committed yet** (batch 292 runs now): its header lines and any fix
+  file are left for item 281 Part A, as the item says.
+- **Guide**: study 292 Part B's form (bit-field stores to a label inside a big block as a byte
+  offset of the block) and its negative result (a compiler-made instruction one slot off: no
+  source form moves it), study 290 Part B's three GS-word forms and Part D's empty-static-stub
+  test appended to `docs/guide/idioms.md` (section "Study 290 Parts B and D, study 292 Part B"),
+  one line each in `docs/guide/index.md` (the alias line now says "bit-field stores too");
+  `tools/guide_index.py --check`: INDEX OK 448. (Batch 267 had put in study 290 Part A only;
+  Part C's forms belong to item 281's promotion of its two staging files.)
+- **Triage**: `tools/check_parked.sh --triage` rebuilt `docs/parked_triage.md`: 235 files -
+  calls 1, flow 52, regs 26, order 82, code 67, match 7. The 7 "match" rows are not stale: the
+  five staging files of tu_0024BF70 / tu_0024C7F0 (study 290 Part C, promoted by item 281 Part
+  B) and Stage's func_00195130 / func_001954B0 (they match only with func_00194F50 as static C
+  above them, batch 113).
+
+Functions added: 1 (func_00283830, 0xD90). Parked: none new. Tool calls: about 35.
+
+### Tools (scratch, described here; not in `tools/`)
+
+- `scratch_b269c/hdr.py [--dry]`: a list of (parked file, line); each line goes at the end of
+  the file's first comment (before its first `*/`), in that comment's style (` * ` or three
+  spaces), wrapped at 100 columns; the three study 290 versions are put in by exact-once text
+  edits (asserting one hit each). A general `tools/add_header_line.py FILE "TEXT"` would save the
+  next apply part a script; not written (one use so far).
+
+### For the next review
+
+- The three improved parked versions sat only in `scratch_b290/` (git-ignored) - a study that
+  improves a parked file under `nonmatching/` should put the version text into its notes or a
+  `staging/fixes/` file marked "not a match, version only", or the real-build part has to hunt
+  for it in scratch.
+- 7 "match" rows in the triage are expected (above); `tools/wall.py` could mark rows whose
+  file is a staging file waiting for promotion, so they do not read as stale.

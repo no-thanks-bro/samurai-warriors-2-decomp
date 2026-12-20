@@ -91,7 +91,7 @@ both batches are below.
   the full 0x399400–0x399470 (all three jump tables from C), and it has no parked files.
   Part A: since study 290 Part A `staging/tu_0034A6A0.c` is complete too (6 of 6;
   func_0034AB30 matches, no `INCLUDE_ASM` line and no parked file for it).
-- [ ] Part C: no decomp (standing line 3): the fix file that waits in `staging/fixes/`
+- [x] Part C: no decomp (standing line 3): the fix file that waits in `staging/fixes/`
   (func_00283830 of study 292 Part B: `--data` on `src/tu_0027C110.c` after it, a 26-case
   switch); the header lines study 290 lists for parked files under
   `nonmatching/` (`docs/notes/batch290.md`, Parts B and D), and study 292's: the line "no

@@ -34,7 +34,8 @@
    Tried in batch 72 (12 runs): the order-loop test `i < 11` / `i <= 10`; `int sel` / `(u8)sel`;
    record loop through `SpbRec *r` / `rec[i]` / a pointer IV; the key loop as `j <= 10`, `j != 3`
    first, an `int *q` pointer, a switch, `s[3]` constant, a separate counter (n / m / k); all 24
-   orders of the scalar declarations. */
+   orders of the scalar declarations.
+   Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage. */
 #define SPB_N(p) (((SpbBss *)D_00598480)->pl[p].n)
 //@ func_00231C50 0x231c50
 //== best

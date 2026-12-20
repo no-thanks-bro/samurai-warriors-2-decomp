@@ -14,7 +14,9 @@
    (CSE), r before / after / inline, the sum on either side, a sum local, two-definition locals
    (dx = e->x; dx -= f260) in every order (this form gives the load order), a volatile e->y
    read, three inline forms (mn_far*). The sibling func_0021ABF0 has the same block: solve it
-   once for both. */
+   once for both.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r63 needs
+   f2, f1 comes first in ours. */
 //@ func_0021A820 0x21A820
 static inline int mn_far1(MnMap *m, MnEnt *e) {
     f32 r = 50.0f / m->f244;

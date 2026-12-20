@@ -8,7 +8,9 @@
  * (`if (q->f0C < q->f08) q->f0C = q->f08;` keeps the original's v1 = 0 compare and the stray
  * nop; with the parameter it is folded away), the k-loop of bit clears as written.
  * Left: `lui a0, %hi(D_004E2FB0)` comes one store early. Tried: D_004E2FA8[1] / [2] for
- * FAC / FB0; the pragma sweep moved nothing. */
+ * FAC / FB0; the pragma sweep moved nothing.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - two need one colour: r74 and
+ * r75 both need a0, live together in ours. */
 //@ func_001A4F70 0x1A4F70
 /* t1a_set08m: in src/tu_001A1EB0.c since batch 152 */
 //== best

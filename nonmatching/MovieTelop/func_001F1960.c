@@ -17,6 +17,7 @@
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/MovieTelop.c --variants nonmatching/MovieTelop/func_001F1960.c --short
  * (a --variants file: the body replaces the INCLUDE_ASM line of src/MovieTelop.c). The
  * batch-7 whole-unit copy this file used to be is in git history.
+ * Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage.
  */
 /* func_001F1960 - NON-MATCHING (MovieTelop.c, batch 7).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/MovieTelop/func_001F1960.c --diff

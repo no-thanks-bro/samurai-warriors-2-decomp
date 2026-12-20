@@ -35,7 +35,9 @@
    0x11 set; the neighbour cell in direction 2k; then [2] / [3] = a sub-cell (x * 5 + col,
    z * 5 + row) on the shared edge that is free in both cells' 5 x 5 bit grids (FldInfo f18),
    tried from the middle outwards (2, 3, 1, 4, 0), else the r-th free sub-cell of the
-   neighbour (r = random % 25). */
+   neighbour (r = random % 25).
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r55 one value in
+   ours, a3 / t9 in the original. */
 //@ func_0021DBE0 0x21DBE0
 //== best
 void func_0021DBE0(StageHdr *h)

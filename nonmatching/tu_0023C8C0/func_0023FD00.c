@@ -17,7 +17,9 @@
    func_002BC070) and src/tu_0023C8C0.c has the externs and the inlines t23_ddm / t23_mark, so
    this file is the bare function. Tried: i declared in the block (before / after p), p read
    in the loop (hoisted the same), p at function scope, do-while, while, a volatile read of p
-   (all 99.0%); the store through a `u8 *` local (92.4%); the pragma sweep (no setting kept the 99.0). */
+   (all 99.0%); the store through a `u8 *` local (92.4%); the pragma sweep (no setting kept the 99.0).
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r219
+   needs v1, v0 comes first in ours. */
 //@ func_0023FD00 0x23fd00
 //== best
 void func_0023FD00(void) {

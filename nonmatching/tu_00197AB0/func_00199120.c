@@ -10,7 +10,9 @@
    lw v0, D_004E2DF0; lw a0, D_004E2DC4` (stage first, two address registers); ours loads
    D_004E2DC4 first and reuses v0. Tried without effect: the stage in a local declared first,
    T197_GS->pl[0].chara / D_004DEAB0.pl[0].chara for the switch, D_004E2DC0[1] and
-   (&T197_GS->f4310)[1] for D_004E2DC4, the compare written k == c, the global read twice. */
+   (&T197_GS->f4310)[1] for D_004E2DC4, the compare written k == c, the global read twice.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r57 one value in
+   ours, v0 / a0 in the original. */
 //@ func_00199120 0x199120
 //== best
 u8 func_00199120(u16 *a) {

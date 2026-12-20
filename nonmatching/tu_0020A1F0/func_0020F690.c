@@ -13,6 +13,8 @@
  * &D_004F5940[0] / via q, the side compare both ways, best initialised at its declaration
  * or before the f08 block, an inline for the per-player distance.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0020A1F0.c --variants nonmatching/tu_0020A1F0/func_0020F690.c --short
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r53 needs
+ * a2, v1 comes first in ours.
  */
 //@ func_0020F690 0x20F690
 //== best

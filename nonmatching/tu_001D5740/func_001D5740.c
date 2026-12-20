@@ -11,6 +11,8 @@
  * the slots as members of D_004E5BE0 (ScenePreBattle.c: D_004FC4AC = D_004E5BE0 + 0x168CC; a
  * cast view builds the 0x168CC address in a register, 48.2%) - the original uses its own symbol.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001D5740.c --variants nonmatching/tu_001D5740/func_001D5740.c --short
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r120
+ * needs a2, a1 comes first in ours.
  */
 
 //@ func_001D5740 0x1D5740

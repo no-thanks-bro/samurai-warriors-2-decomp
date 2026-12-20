@@ -17,7 +17,8 @@
  * `xy = e->pos` read above) with cc or c (the call result's later web) for its cell, the cell
  * read after the store (`e->cell`): all 5 bad, no change - batch 96's numbering does not reach
  * these v0 / v1 temps. st.e / st.cell / the old cell each in a named local (u16 or int), all 6
- * declaration orders x 6 read orders: 16-20 bad (the loads move). */
+ * declaration orders x 6 read orders: 16-20 bad (the loads move).
+ * Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage. */
 //@ func_002391A0 0x2391A0
 //== best
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out)

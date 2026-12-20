@@ -4,7 +4,9 @@
    a local alias prototype func_001AF990_q - same EABI registers, so the real fix is the prototype
    in cmnparts.c, NOT applied: func_001AF990 is asm and the rule says change it only when callee
    and all callers match). Left: the first call's `mov.s f21, f13` in its delay slot (ours: the
-   `daddu a3, s2`); all 28 float positions and two-definition sx / sy copies tried (4 runs). */
+   `daddu a3, s2`); all 28 float positions and two-definition sx / sy copies tried (4 runs).
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - a fixed register: ours f13 at
+   +0x6c where the original has f12 (version floatmid). */
 /* func_001AFF60 (0x1AFF60, 0x1F0, FPU) -- batch 52 draft, 95.1% (10 bad, orig 122 / comp 122), 2 runs.
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/cmnparts.c --variants nonmatching/cmnparts/func_001AFF60.c --short
    Residual: delay-slot choice at both calls of func_001AF990 only (orig: mov.s f21, f13 / daddu a2, s3 in

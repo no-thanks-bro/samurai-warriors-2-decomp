@@ -8,7 +8,9 @@
    AC, B0, B4 at the loop end. Residual: lui / constant scheduling of those six stores (ours
    loads 1 and pairs the B0 / B4 luis; the original puts `i++` right after the first store and
    B0 / B4 as plain lui+sw pairs); volatile externs, a struct view, an inline, chained stores,
-   other store orders and an explicit `i++` before the stores do not change it. */
+   other store orders and an explicit `i++` before the stores do not change it.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r104 one value in
+   ours, a1 / a2 in the original. */
 //@ func_00298390 0x298390
 //== best
 void func_00298390(u8 sel) {

@@ -6,7 +6,9 @@
  * first and tests the parameter register (`bnez a0` with `daddu s0, a0` in the delay slot);
  * ours copies head to s0 first and tests s0 (cmp's copy in the delay slot). Tried: return head,
  * the body inside `if (head != NULL)`, K&R brace, declaration orders (q first: 12 bad), a
- * separate pivot local pv = list, a for loop for the partition, a local copy of cmp. */
+ * separate pivot local pv = list, a for loop for the partition, a local copy of cmp.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a fixed register: ours a1 at
+ * +0x20 where the original has a0. */
 //@ func_00236970 0x236970
 //== best
 TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *)) {

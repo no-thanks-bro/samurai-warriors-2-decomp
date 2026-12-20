@@ -9,6 +9,8 @@
  * Uses the types / prototypes of src/sc_ctrl.c plus the two prototypes below: paste it over
  * the INCLUDE_ASM line there and run
  * tools/dk.sh python3 tools/mwcc_try.py src/sc_ctrl.c -f func_001894D0 --short
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r47 needs
+ * t0, a1 comes first in ours.
  */
 void func_001909B0(u8 *a, u8 *b, int c, u8 d);
 void func_00190B60(u8 *a, u8 *b, u8 c, int d);

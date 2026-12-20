@@ -11,6 +11,8 @@
  * but F5 stored first. Tried (9 runs, 22 forms): temps in all orders, block/function-scope
  * declarations, non-volatile casts, pointer locals, inline helpers, comma forms, static
  * func_001EACF0 / EA7C0 / EA670.
+ * Batch 290 Part D: the same 98.6% inside src/StateConfig.c with its four static callees above -
+ * not linkage.
  */
 
 #include "common.h"

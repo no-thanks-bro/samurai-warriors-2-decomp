@@ -12,7 +12,9 @@
  * u16 parameter), a copy `O33 *q = o`, a `void *` parameter, a K&R definition; the pragma
  * sweep (58 forms) moved nothing. What matched on the way: the hit record as a 0x40-byte local
  * (frame 0xE0; types.h's SecHit is 0x30), declaration order s, d, c, a, p1, b, p2, the hit
- * record's stores f10, f8, fC, f0, f4, group 1 in the order y, z, x, group 3 as x before z. */
+ * record's stores f10, f8, fC, f0, f4, group 1 in the order y, z, x, group 3 as x before z.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a fixed register: ours a0 at
+ * +0x20 where the original has v0. */
 typedef struct { u8 pad[0x10]; T33Vec lo; T33Vec hi; } T33Box;
 //@ func_003376F0 0x3376F0
 //== best

@@ -21,7 +21,9 @@
    (const D_0038D870 + types.h's `char *const D_00388EC0`), or keeps &D_00388EC0[k] (cast to
    `char **`, or a non-const D_00388EC0 tested with a header copy). Tried: k / u16 / block-local
    index, `char **` pointer to the slot, const / non-const D_0038D870. Next idea: the original's
-   index may come from a function (an asm getter) or a differently typed table. */
+   index may come from a function (an asm getter) or a differently typed table.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - two need one colour: r424 and
+   r441 both need s2, live together in ours. */
 //@ func_002AABA0 0x2aaba0
 //== best
 void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);

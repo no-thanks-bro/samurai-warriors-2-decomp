@@ -14,6 +14,8 @@
  * index re-read with no local c, an inline reading the byte, the raw byte address, a
  * volatile read; the full pragma sweep (none better).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0019E2E0.c --variants nonmatching/tu_0019E2E0/func_0019E7D0.c --short
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r105 one value in
+ * ours, a0 / a1 in the original.
  */
 //@ func_0019E7D0 0x19E7D0
 //== best

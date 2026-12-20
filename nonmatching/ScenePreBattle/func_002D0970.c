@@ -36,7 +36,9 @@
    because a2 still holds the font).
    Ideas left: a font pointer that is a real web - a value with two unfolded definitions or one
    that comes from a load (e.g. a `PbFont *` read from memory or returned by a non-inline call
-   in the original); check cmnparts.c's callers of D_00361E70 for the original's spelling. */
+   in the original); check cmnparts.c's callers of D_00361E70 for the original's spelling.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r160 one value in
+   ours, v1 / a2 in the original. */
 //@ func_002D0970 0x2d0970
 typedef struct { int v[3]; } PbI3;
 extern int D_0036D220[];        /* .data template: the name colours of the three kinds */

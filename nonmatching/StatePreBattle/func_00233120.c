@@ -14,7 +14,8 @@
    Tried (8 runs, ~60 versions; templates in scratch_b77/t*_233120.c, not kept): inline parameter
    orders (i, pl) / (pl, i), u32 / u8 parameters, a pointer to the byte, two-definition and
    volatile reads of the player word / the cursor at each arm, function-scope `me` / `cur`
-   assigned per arm (both declaration orders), the player word through SPBV->f68C. */
+   assigned per arm (both declaration orders), the player word through SPBV->f68C.
+   Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage. */
 extern u8 D_00598C6C[];         /* .bss each player's pick in list D_00598C68 */
 extern u8 D_004E18C2[];         /* owner bits by item (StateShop.c's extern; types.h once C) */
 static inline void spb_clr(int i, int pl)

@@ -15,7 +15,11 @@
    Tried for the mtc1 (6 runs): every order of the blast's tail (F0 block, DC, E0, 634), DC
    first, a volatile DC store, DC / E0 as one f32[2], a float local `one` (top / middle /
    chained), the constant as 1 / (f32)1 / 1.0, pragmas propagation / loop invariants /
-   common subs / scheduling off. */
+   common subs / scheduling off.
+   batch 292 (regwhatif: registers agree; 3 forms, all 2 bad): the `mtc1 v1, f20` of the hoisted
+   1.0f follows its `lui` whatever the source - 1.0f in a two-definition float local set after DC /
+   E0 / 634, DC stored from it, a read of D_0039C0DC forwarded into the loop (same code), DC as an
+   int store (an extra lui), the 57 pragmas. */
 //@ func_0021F9B0 0x21F9B0
 //== best
 void func_0021F9B0(void) {

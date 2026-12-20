@@ -10,7 +10,9 @@
  * then lw 0(v1)) and orders its lui before D_0047C0CF's; ours folds %lo into the lw (a pointer
  * local, a cast view, `*(CpBuf **)&` and `(&D)->pack` all fold); (2) the end - the original
  * converts the saved bit into a0 (sltu a0) and stores the four 5s from a2 with two lui
- * registers; ours sltu in place. The restore before the 5s: 95.9%. */
+ * registers; ours sltu in place. The restore before the 5s: 95.9%.
+ * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r338
+ * needs a0, v1 comes first in ours. */
 //@ func_00298590 0x298590
 //== best
 typedef struct {

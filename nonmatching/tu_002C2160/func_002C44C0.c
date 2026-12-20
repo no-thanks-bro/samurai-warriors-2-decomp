@@ -7,7 +7,9 @@
    (orig: the other way round) - scheduler ties. Tried in batch 215: the copy as `t = D`, `*(T *)&D`
    (95.0%), `*&D`, through a pointer local (88.2%); three declaration orders; one `f32 l` for the
    three divisions (18%, another loop); the first loop as do-while; a separate j for the second
-   loop (88.2%); the template as a union with a u32 view. Same forms for func_002C4840. */
+   loop (88.2%); the template as a union with a u32 view. Same forms for func_002C4840.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - two need one colour: r119 and
+   r120 both need v1; FPR r36 split too. */
 /* (batch 188 header) func_002C44C0 (0x2C44C0, 0x380) -- PARKED, batch 188: best 94.6% (24 bad, 221 insns, same count).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002C44C0.c --short
    Diff class: scheduling only (every instruction present; three places are ordered differently).

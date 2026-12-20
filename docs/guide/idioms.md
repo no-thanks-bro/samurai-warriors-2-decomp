@@ -7179,3 +7179,35 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] A product added to a value with the `addu` operands swapped*: the product into a
   local first, `u32 m = byte * rate; m += v;`; and a call result kept in an `s16 v` local
   (func_0019E2E0, 95.9% -> 99.7% -> MATCH, batch 280).
+
+### Study 290 Parts B and D, study 292 Part B (put in by batch 269 Part C)
+
+- *[order] A load from a big block that the original keeps below a bit-field store to a label
+  inside the block* (`T27_GAME->pl[j].f00` = D_005BE140 + 0x2E48 + j * 0x30 against
+  D_005C1287 = D_005BE140 + 0x3147): write the label's bit-field store as a byte offset of the
+  block, `((SgBits *)(D_005BE140 + 0x3147))->b1 = 0;` - study 284's rule (a separate label
+  inside a big block) holds for read-modify-write bit-field stores too (func_00283830, 99.3% ->
+  MATCH; both such stores of the function had to change, one alone gave 99.9%).
+- *[order] One instruction one slot off that the compiler makes itself* (a hoisted float
+  constant's `mtc1`, a loop counter's `= 0`, an argument's sign extension, a loop index `subu`)
+  against a plain instruction: no source form moved it in five functions (statement order,
+  two-definition locals, volatile reads, block-scoped pointers, for-init orders, the pragma
+  sweep) - one form, then park (func_002CBBD0, func_0021F9B0, func_00288190, func_002AD970,
+  func_0018D8E0, study 292).
+- *[order] A GS scissor word whose y1 << 48 term the original computes first*: the y1 term as an
+  s64 local assigned before the word, the other three terms in the expression with `| e` last -
+  y1's chain moves up (func_002191D0, 93.6 -> 96.3%, not a match: y0 still first).
+- *[order] / graph-differs XYZ words of a vertex macro, x / y temps in swapped registers*: the y
+  term shifted into an s64 local, x in place - the middle vertices became exact (func_003542E0,
+  89.2 -> 91.8%).
+- *[order] XYZ words whose x term the original computes before the y division*: x in an int
+  local assigned first, then the y term shifted into an s64 local (func_00202CA0, 58.1 ->
+  67.0%). The GS-word forms fix an `or`'s operands only where the word's schedule is otherwise
+  right; where the miss is a load order around the stores (func_0031D9C0, func_0017B170) they
+  make it worse.
+- *[regs] regwhatif "graph differs: rN needs v1, but v0 comes first ... another value is live in
+  v0" in a function whose next call on that path goes to a same-unit asm function defined
+  above*: that callee was a `static` C function that never writes v0 - test it with an **empty
+  static stub** in a unit copy (one run); a MATCH means the callee (and its callees) must become
+  matching static C first (func_0018B130 / func_0018ADD0, study 290). A static same-unit callee
+  made global changed none of five other "graph differs" callers: there linkage is not the lever.

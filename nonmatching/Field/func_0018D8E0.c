@@ -13,7 +13,12 @@
  * the f0/f1 roles of the two sub.s swap, in both relative-vector blocks; the last call's
  * dsra32 lands before the jal instead of in its delay slot. Tried: u8/int/u32 indices, a cast
  * base, i[f->e], an inline taking &f->e[i] or (f, i), (long)hit.
- * Note: StgTexture's func_001FC110 is written `void` but returns func_001FBB50's value. */
+ * Note: StgTexture's func_001FC110 is written `void` but returns func_001FBB50's value.
+ * batch 292 (3 forms, all 4 bad): hit's sign extension for the long parameter is set up before a1
+ * (a converted argument is evaluated before the plain ones; the original evaluates it last) - in
+ * the unit with the static func_0018D6C0 taking `long r` (it still matches with long), (int) /
+ * (u32) pointer parameters, a two-definition long local, inline wrappers (int / long / pointer,
+ * reversed parameters), casts on all arguments. */
 #include "common.h"
 #include "types.h"
 

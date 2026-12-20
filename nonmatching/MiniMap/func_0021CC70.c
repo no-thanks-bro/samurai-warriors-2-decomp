@@ -33,7 +33,9 @@
    (map-scaled world position when on, else the raw position), call func_00219AA0 on a toggle,
    set fl.b4 from the area when the unit flag 0x4000000 is set, then refresh the icons
    (func_0021B000 / func_0021B120 / func_00219F60 or the scrolling map), the fans
-   (func_00219CD0), clear the marker quads and redraw the pt[12] / ent[8] markers. */
+   (func_00219CD0), clear the marker quads and redraw the pt[12] / ent[8] markers.
+   no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r605 one value in
+   ours, v1 / a0 in the original (25 GPR virtuals to recolour). */
 //@ func_0021CC70 0x21CC70
 int func_00191070(u8 *c);                   /* tu_00190F10 (asm): the f9 of the cell's record */
 void func_0021A820(int k, MnEnt *e, MnQuad *q);

@@ -11,6 +11,7 @@
  * second inner product (ip) and func_00300C80's result (m) as named FP locals declared before or
  * after them (48 forms): 11 or 14 bad, no move - the lever does not reach it.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00300360.c --variants nonmatching/tu_00300360/func_00301530.c --short
+ * Batch 290 Part D: unchanged with the static same-unit callee(s) made global - not linkage.
  */
 //@ func_00301530 0x301530
 //== best

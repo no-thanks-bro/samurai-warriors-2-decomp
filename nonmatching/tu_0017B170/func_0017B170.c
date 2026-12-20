@@ -18,6 +18,11 @@
  * Lead: the RGBAQ words as one local per vertex group, or the four RGBAQ / UV / XYZ stores
  * per vertex in a loop of 4 unrolled by hand in a different order.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0017B170.c --variants nonmatching/tu_0017B170/func_0017B170.c --short
+ * Batch 290 Part B (the GS-word form, 1 run of 9): no gain - the XYZ words with the y terms as s64
+ * / u64 shifted locals y0 / y1 and x in int locals or in place: 60.3-61.2% in place ([flow] 42
+ * blocks / 41), 32.8-33.0% above the RGBAQ words, the macros moved above them 25.4%. The or swaps
+ * there are in the RGBAQ byte packing (dsll 8 / 16 / 24); the miss stays the byte-load interleave
+ * (the lead above stands).
  */
 //@ func_0017B170 0x17B170
 //== best

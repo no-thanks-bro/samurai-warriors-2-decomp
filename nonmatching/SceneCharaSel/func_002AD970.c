@@ -24,7 +24,12 @@
    function scope; d as u8 (175 bad) / u32; a volatile read of d (same as plain); d read before
    the first switch (10 bad). Ideas left: a `goto` form for the slot test, a second symbol for
    D_0039C710, the k == 0 arm's statements permuted with gen_variants (whole arm), scheduling
-   pragmas around the function. */
+   pragmas around the function.
+   batch 292: regwhatif on the read-after-the-test form (load after `beq; nop`, 36 bad) says
+   renumber: the D_0039C710 load (r92) before the test's constant 0x18 (r91, reused for cs_slot's
+   case 0x18), or swap them; d as a two-definition local (block / function scope, reused for
+   D_0039C714) leaves the load's number as it is; labels or a goto keep the load in the delay slot;
+   pragmas over three forms: no change. */
 typedef struct {
     u8 pad0[0x2144];
     u8 flags[0x40];

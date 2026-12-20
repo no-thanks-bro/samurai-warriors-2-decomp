@@ -9,7 +9,12 @@
    inline (96.0%), the r[] stores in other orders (99.4%), the digit in an int before / between
    the r[] stores, a u8 pointer to the digit, a `continue`, d[(u8)(n - i) - 1] (98.2%).
    Next: a `//%%perm` sweep of the loop's declarations, or the loop as a do-while.
-   (batch 207 header follows) */
+   (batch 207 header follows)
+   batch 292 (regwhatif: registers agree; 3 forms, 348 versions, all 2 bad): the loop-top `subu` of
+   n - i stays above the first `lh` whatever the source order - the index or the digit in the reused
+   v at every place among the r[] stores, a volatile / two-definition read of tgt[0], a block-scoped
+   lerp / tgt / byte pointer, the loop as do-while. Not statement order: a scheduler priority
+   question. */
 /* (batch 207) best 94.9% (60 bad, 783 insns for 783).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002CBBD0.c --short
    Diff class: scheduling only - the 12 stores of the lerp[17] set-up in the frame-9 and
