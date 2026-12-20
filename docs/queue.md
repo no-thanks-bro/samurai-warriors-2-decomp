@@ -207,7 +207,7 @@ scheduler after it made the miss, and the form must change a register or a slot,
 source order (`docs/notes/batch296.md`, Part C). Matched → `staging/fixes/`; better →
 `staging/improved/`; no gain → one header line in the notes.
 
-- [ ] Part A: func_0018B1B0 (sc_ctrl, 92.8%, written in batch 298: the float constants
+- [x] Part A: func_0018B1B0 (sc_ctrl, 92.8%, written in batch 298: the float constants
   7.5f / 1.1666666f of the draw block take each other's registers - assign `sy` twice so
   that 1.1666666f is numbered first, idioms.md "forward-substituted"; then the one
   scheduling pair of the loop-2 preheader).
