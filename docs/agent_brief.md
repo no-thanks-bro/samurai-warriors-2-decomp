@@ -193,8 +193,9 @@ the commit script's `RESULT:` line, the `timing:` line of `tools/verify.sh`).
    ```
    COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh staging N "<what>" staging/<Unit>.c
    ```
-   Harness-only **study** (no staging unit file; no check is run, so check each fix file
-   yourself with `mwcc_try.py` and write the command and its result in the notes):
+   Harness-only **study** (no staging unit file; no check is run, so check the fix files yourself
+   with `tools/check_fixes.py staging/fixes/<Unit>__func_X.c ...` — each in a copy of its unit, one
+   line per file, MATCH / score / CLASH — and write the command and its result in the notes):
    ```
    COAUTHOR="Co-Authored-By: ..." tools/commit_batch.sh study N "<what>" [staging/fixes/<Unit>__func_XXXXXXXX.c ...]
    ```
