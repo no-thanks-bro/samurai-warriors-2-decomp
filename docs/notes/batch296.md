@@ -279,3 +279,158 @@ version per combination, each with its own inline names); PCode captures `k730`,
 
 Part B: about 55 tool calls; 7 forms over three functions (1 + 3 + 3), 141 versions, 4 PCode
 captures, 6 miniature compiles, 2 final checks.
+
+## Part C: the nearest `order` files, read through their PCode stages
+
+**Summary:** 3 functions tried, **2 match** (fix files), 1 without gain:
+
+- `staging/fixes/tu_002C2160__func_002CBBD0.c` (0xC40, 99.9% -> MATCH): in the W.f364 == 2 arm
+  the four `r[j] = tgt[j]` stores of a lerp's target written as ONE 8-byte struct copy,
+  `*(T2C2Rect *)r = *(T2C2Rect *)T2C2_LP(23, i)->tgt;` (`typedef struct { s16 v[4]; } T2C2Rect;`
+  - 2-byte aligned, so MWCC copies it with the same four lh / sh pairs); the lerp[21] read before
+  the loop the same way. Head lines: T2C2Rect, and the parked version's T2C2_LS / T2C2Dig /
+  T2C2_LP (check_fixes: "head +8").
+- `staging/fixes/StateTreasures__func_001EED10.c` (0x6C0, 99.5% -> MATCH): after the
+  func_0034FA70 call, `u8 c = W.f122;` first, then the list position in a two-definition local,
+  `int p = W.f124; int k3; p = l->id[p]; TR_CAT(k3, p)`. Nothing outside the function.
+- func_0023FD00 (tu_0023C8C0, 99.0%): three forms, no gain - a header line below.
+
+| address | size | forms (versions) | result | what did it |
+| --- | --- | --- | --- | --- |
+| 0x2CBBD0 | 0xC40 | 2 (58-pragma sweep; 3) | MATCH | the r[] copy as one T2C2Rect struct assignment (loop alone: MATCH; lerp[21] alone: 99.9%; both: MATCH, taken) |
+| 0x1EED10 | 0x6C0 | 1 (4) | MATCH | c read first, then the index pinned AFTER it (`p = W.f124; p = l->id[p];`); a volatile u8 read of W.f124 or a volatile int read of `l->id[W.f124]` after c match too |
+| 0x23FD00 | 0x4F0 | 3 (3; 116-pragma sweep; 4) | 99.0% [regs]/[order] | nothing: p read in the loop, the pragma sweep over it, goto / do-while loops (98.1-99.0%) |
+
+### What the PCode stages and the miniatures showed
+
+The deciding tool this time was a **miniature compiled under the capture**:
+`tools/dk.sh --study python3 tools/regwhatif.py <miniature.c> <func> --keep DIR` works on any file
+with a `//@ <func> 0x<an address of the image>` tag (the comparison is junk, the PCode stages are
+real). With `tools/od.sh` for the final code it shows which pass made an order.
+
+- func_002CBBD0: the loop body's `after_register_allocation` stage is ALREADY the original's final
+  order (`lh a1, 0x204(s4); subu v0, s0, s3; addu; lh v1; lbu; ...`). The capture stops there; the
+  **post-allocation scheduler** (not captured) then put the `subu` above the `lh` in ours. In the
+  allocated code the `lh a1` / `addiu a1, v0, 0x84` and `lbu v0` / `lh v0, 0x20A` register reuse
+  adds WAR edges that make the digit chain the longer path. A miniature (`scratch_b296/pc/m2.c`,
+  built by `gen_m.py`) reproduced the miss; of eight forms (volatile, const, reversed stores,
+  pointer locals, u16, a base pointer set long before the loop, ...) only the struct copy
+  (`m_scopy`) gave the original's order - the copy's loads / stores are scheduled with other
+  priorities. A form "r[3] = 0; r[2] = 0" (no WAR on a1) also put the `lh` first, which is how the
+  WAR edges were found.
+- func_001EED10: after the call, the block's codegen order is c's lui / lbu, `k3 = 0` (TR_CAT's
+  `t = 0`, a dmove), the index's lui / lbu / sll / addu / lw, the switch's range branch. The
+  pre-allocation scheduler fills the slot after c's lui with the NEXT ready instruction in code
+  order: the dmove (ours: `lui c; dmove; lbu c; lui idx; lbu idx`), so the two luis never overlap,
+  both get v0, and the post-allocation scheduler cannot move the index chain up (WAR on v0). With
+  the dmove AFTER the index load in code order (the switch operand pinned in a two-definition
+  local before TR_CAT), the slot is filled by the index's lui (`lui c; lui idx; lbu c; lbu idx`),
+  the two luis interfere (idx's lui, numbered later at macro expansion, is coloured first: v0; c's
+  lui v1), and the post-allocation scheduler moves the index chain first - the original exactly.
+  Batch 78's pinned forms read the index BEFORE c: its lui then has the lower number and v1 (the
+  "registers swapped" of its header). Miniatures `scratch_b296/pc/e2.c` (`gen_e.py` + `e1..e6.py`):
+  the default-case form (no `k3 = 0`) pairs the luis too but puts c's load into the branch's delay
+  slot; separate gp symbols showed that the post-allocation scheduler hoists the index load when
+  the registers allow it.
+- func_0023FD00: after LICM the hoisted invariants (0x10, `lui %hi(D_0059AA72)`, 1) sit in a NEW
+  preheader block after the block that loads p (`lui %hi(D_0059AA60); lw p`); the pre-allocation
+  scheduler works on each block alone, so in the allocator's order p's lui dies before AA72's lui
+  is born - both v0. The original's p lui is v1: AA72's lui must be live across p's lui / lw, i.e.
+  p's load was in the LICM preheader AFTER the invariants (hoisted by the back end, not the front
+  end). Every form tried has p's load in the block before (the front end hoists `D_0059AA60[0]`
+  out of the loop even when it is read in the loop, codegen_entry shows it there).
+
+### Forms tried
+
+- func_002CBBD0, form 1: the 58-pragma sweep on `best`: nothing below 2 bad. Form 2 (3 versions):
+  the struct copy in the loop / before the loop / both: loop and both MATCH.
+- func_001EED10, form 1 (4 versions): c first, then the index pinned - `p = W.f124; p =
+  l->id[p];` (k3 declared before or after p), a volatile u8 read of W.f124, a volatile int read of
+  the id: all four MATCH; `pin2` (the plain two-definition form) taken.
+- func_0023FD00, form 1 (3): p read in the loop through t23_mark, a block-local p in the loop, the
+  test written out as a ternary: 99.0% (front end hoists the load anyway). Form 2 (116): the
+  57-pragma sweep over the two in-loop versions: 99.0% at best. Form 3 (4): goto loops with p in /
+  out of the loop and a do-while: 98.1% (the mark test's branch inverted), do-while 99.0%.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- *[order] a loop body's first `lh` of a copied record field one slot after an independent
+  `subu` (the post-allocation scheduler; the pre-allocation order is already the original's)* ->
+  copy the record's four s16 fields as ONE struct assignment of a 2-byte-aligned 8-byte struct
+  (`*(Rect *)r = *(Rect *)p->tgt;` - the same lh / sh pairs): func_002CBBD0 MATCH.
+- *[regs] / [order] two luis of one block `lui v0 (B); lui v1 (A); lbu v0, B; lbu a0, A` where
+  ours has `lui v0; lbu a0, A; lui v0; lbu v0, B`, with a `k = 0` (or another cheap ALU op) between
+  the two reads in code order* -> keep A's read first and pin B's read in a two-definition local
+  BEFORE the `k = 0` (`p = W.f124; p = l->id[p];`): the scheduler then pairs the two luis, they
+  interfere and B's (numbered later) takes v0 (func_001EED10 MATCH). Pinning B before A swaps the
+  two lui registers.
+- *Method:* the PCode stages of a miniature (`regwhatif.py <miniature.c> <func> --keep DIR` with a
+  `//@ <func> 0x<any image address>` tag) - when `after_register_allocation` already has the
+  original's order, the miss is made by the post-allocation scheduler: look at the WAR edges the
+  allocated registers add, not at the source order.
+
+### For the real-build lane (applying the fix files)
+
+- `tools/dk.sh python3 tools/check_fixes.py --apply staging/fixes/tu_002C2160__func_002CBBD0.c
+  staging/fixes/StateTreasures__func_001EED10.c` puts both in and deletes the fix and parked files
+  (`nonmatching/tu_002C2160/func_002CBBD0.c`, `nonmatching/StateTreasures/func_001EED10.c`).
+- tu_002C2160: the head lines (T2C2Rect, T2C2_LS, T2C2Dig, T2C2_LP) stay above the function
+  ("head +8"); linkage unchanged (func_002CBBD0 is declared at line 366, its only caller
+  func_002C5FC0 is asm). No data of its own.
+- StateTreasures: nothing outside the function. Its three jump tables (jtbl_0037B170 / 0037B1E0 /
+  0037B250) then come from C: check_fixes prints "new data items: .rodata +3 ... may need a data
+  range", but `tools/rodata_range.py StateTreasures` shows the unit's row already has
+  0x37B110-0x37B340 with every user C after the fix - `--data` says data OK. The sha1 gate decides.
+
+### Check (commands and results)
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002C2160__func_002CBBD0.c staging/fixes/StateTreasures__func_001EED10.c
+  MATCH        staging/fixes/tu_002C2160__func_002CBBD0.c     783/783  marker -1 line, head +8
+  MATCH        staging/fixes/StateTreasures__func_001EED10.c  431/431  marker -1 line
+  unit StateTreasures: 17/17 MATCH, data OK; new data items: .rodata +3 (the unit's config/units.csv row may need a data range: tools/rodata_range.py StateTreasures)
+  unit tu_002C2160: 55/55 MATCH, data OK
+  fix files: 2   MATCH 2
+```
+Both fix files also give `fix MATCH 0 bad` with no `LABELS:` line under `tools/mwcc_try.py
+--variants`.
+
+### Header lines for the real-build lane (study mode does not commit `nonmatching/`)
+
+- `nonmatching/tu_0023C8C0/func_0023FD00.c`: "batch 296 Part C (PCode stages; 3 forms, 123
+  versions, 99.0% at best): LICM puts the hoisted 0x10 / lui AA72 / 1 into a new preheader block
+  AFTER the block with p's `lui AA60; lw` and each block is scheduled alone, so p's lui dies before
+  AA72's lui and both take v0; the original's v1 needs p's load in the preheader after the
+  invariants (hoisted by the back end). The front end hoists p's read out of the loop whatever
+  the form (codegen_entry): p read in the loop, block-local p, a ternary test, the pragma sweep
+  over them, goto loops (98.1%), do-while. Lead: a read the front end cannot hoist but the back
+  end can."
+
+### For the next review
+
+- Two of three `order` files matched once the PCode stages were read on a miniature; both misses
+  were made by a scheduler step with a register / slot reason (WAR edges after allocation; the
+  slot after a lui filled by the next instruction in code order), not by the source order.
+  Batch 292's "one instruction one slot off that the compiler makes itself" line (idioms.md
+  7191-7196) should say: capture the stages first; when `after_register_allocation` already has
+  the original's order, the post-allocation scheduler did it.
+- Other parked files whose header says "two luis" / "lui registers swapped" after a pin are
+  one-run candidates for the func_001EED10 form (pin the second read after the first, not before).
+- The applying part: these two fix files wait in `staging/fixes/` (257 Part A applied the earlier
+  ones already).
+
+### Scripts and scratch (described here; not in `tools/`)
+
+`scratch_b296/pc/`: the copies (units, include/, parked files), PCode captures `kcbbd0`,
+`keed10`, `k3fd00`, `k3fd00_il` and of the miniatures `ke_*`; `gen_m.py` (+ `b1..b3.py`: one
+miniature function per body over the loop of func_002CBBD0) and `gen_e.py` (+ `e1..e6.py`: the
+same for func_001EED10's block), `tagfile.py IN OUT FUNC` (moves the `//@` tag onto one function so
+the capture takes it), `blk.py CAPDIR REGEX [stages]` (prints the PCode block holding a matching
+line at each stage), `luimove.py CAPDIR` (which luis the pre-allocation scheduler moved); the
+variants writers `mk_cbbd0.py`, `mk_eed10.py`, `mk_3fd00.py`, `mk_3fd00b.py` and the fix writers
+`mk_fix_*.py`.
+
+### Budget
+
+Part C: about 100 tool calls; 6 forms over three functions (2 + 1 + 3), 188 versions, 4 PCode
+captures of the real functions and 6 of miniatures, 9 miniature compiles, 2 final checks.

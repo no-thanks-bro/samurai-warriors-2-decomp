@@ -222,7 +222,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 296 | harness-only (study) | named leads of the round of batches 269–294
+### [x] 296 | harness-only (study) | named leads of the round of batches 269–294
 
 Needs nothing but this lane's order (one harness session at a time). Every lead below
 names its function, its miss and the next form; three forms each at most (one
@@ -248,7 +248,7 @@ that worked (one line each, for `docs/guide/index.md`), tool calls used.
   branches of the flag test, or through an inline), func_002191D0 (MiniMap, 98.8%; what
   is left is in `docs/notes/batch294.md`, Part B), func_0034CC10 (tu_0034B300, 96.0%; the
   stick-byte select, the pad-stick helper lead of `docs/notes/batch269.md`, Part A).
-- [ ] Part C: the nearest `order` files, read through their PCode stages: func_002CBBD0
+- [x] Part C: the nearest `order` files, read through their PCode stages: func_002CBBD0
   (tu_002C2160, 99.9%; study 292 Part B's three forms did not move it - do not repeat
   them), func_001EED10 (StateTreasures, 99.5%), func_0023FD00 (tu_0023C8C0, 99.0%).
 
