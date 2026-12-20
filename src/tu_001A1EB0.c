@@ -1075,7 +1075,7 @@ void func_001A4F70(void) {
     D_004E2FD9[0] = 0;
 }
 
-/* func_001A50E0: NON-MATCHING (86.2%, the tail: a0 = 0 hoisted, lui pairing), best attempt in nonmatching/tu_001A1EB0/func_001A50E0.c */
+/* func_001A50E0: NON-MATCHING (88.3%, the tail: luis take v0 / v1 where the original keeps v0 busy), best attempt in nonmatching/tu_001A1EB0/func_001A50E0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A50E0);
 
 //@ func_001A5260 0x1A5260

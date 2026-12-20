@@ -36,6 +36,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two stack locals in each other's slots (only the `sp` offsets differ) → swap their declarations 6926-6928 "Two stack locals in swapped slots"
 - A member offset folded into a table's symbol (`%lo(D_X + 0x4)`, load at 0), ours adds it at the load → declare the table struct-typed (`extern QVec D_X[];`, read `D_X[k].y`) 7150-7153 "A struct member's offset folded"
 - A small struct extern reached with `lui` / `%lo` against `%gp_rel` (or the other way round) → the view's declared size decides it (8 bytes or less: gp-relative) 7168-7171 "A small struct extern reached"
+- A record byte read as `%lo(D_X + 4) + k * size`, `lbu 4` (the member's offset in the symbol), ours folds both into the load → index a record view from the member's address, `((T *)D_X[0].member)[k].f` 7386-7389 "A record byte read as"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -68,6 +69,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An inline argument expression (a sum, an atan2 call) repeated in all three arms of an angle wrap → a sum: assign first (`a = a + x; a = wrap_h(a);`); a call the original does repeat: the wrap as a ternary macro around it 7261-7263 "A whole roll expression repeated", 7270-7272 "An atan2 (vcallms 0x30)"
 - A bool from an inline as `beqz; b; li 1 / daddu 0` (ours `sltu`) → an int return `x ? 1 : 0` 7275-7276 "A bool from an inline as"
 - `daddu iN, zero, zero` in the delay slot of an early-return `beqz` (ours after the loop guard) → `i = 0;` before the early return, the loop as `for (; i < n; i++)` 7354-7356 "in the delay slot of an early-return"
+- A select `bnez ok -> load; b; li 0x80` where ours has `beqz ok -> 0x80` → `if (ok(k) == 0) { r = 0x80; } else { r = load; }` (`!ok`, a ternary, an early return all give `beqz`) 7390-7392 "bnez ok -> load"
 
 ## [regs] same instructions, other registers
 
@@ -102,6 +104,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two maps of one type cleared by one inline, ours folds each map's address into `%lo` (three `lui` per map) → the map pointers as locals assigned in the block before each call 7332-7336 "Two maps of one type cleared by one inline"
 - A constant address `sym + 0x160` the original computes apart (`lui; addiu`), ours from a base register or numbered first → the byte-offset cast `(T *)(D_0058DBA0 + 0x160)` 7349-7353 "A constant address the original computes separately"
 - regwhatif "number j after q, before m" in the second of two search loops that reuse q / j / m → the second loop with its own pointer and counter 7357-7360 "in the second of two search loops"
+- A GS packet word whose last `or` takes the last term as rs (`or v1, y1, acc`, the original `or v1, acc, y1`) → two locals: `g = (u64)y1 << 48;` right after y1's definition, `f` = the other terms, `f | g` (MWCC puts the last term of a one-expression chain first) 7381-7385 "A GS packet word whose last"
+- A tail of stores before a call whose luis take v0 / v1, the original v1 / a0 → the original keeps v0 live across the tail (`.end r2` does it in a tail that ends the function); not solved before two calls 7372-7375 "A tail of stores before a call whose luis"
 
 ## [order] the same instructions in another order
 
@@ -136,6 +140,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Where an order is decided: the PCode stages that `regwhatif.py --keep DIR` writes (codegen entry, before / after scheduling) 7315-7317 "for an [order] miss the PCode stages"
 - A load in a flag test's delay slot in the original, ours `nop` there and the load after it → write the load before the test in the source 7342-7344 "A load in the delay slot of a flag test"
 - A swapped `base + index` `addu` of a plain load address → no spelling moves it (the front end canonicalises the sum): look at the schedule / the result's register instead 7322-7327 "that is a plain load address"
+- Constant stores of one block (a switch case) where the original keeps each `lui` next to its own store in one register, the other blocks scheduled normally → `#pragma push` / `#pragma opt_serializeassignments on` / the function / `#pragma pop`, the stores in the original's order (the pragma sweep finds it) 7361-7366 "Constant stores of a switch case"
+- A run of stores to own symbols, luis paired or one ahead, the original `lui; sw` pairs in one register → one `//%%perm` sweep of the stores' source order (the final order is not the source order; take the one clean MATCH, not a MATCH*) 7367-7371 "A run of stores to own symbols with luis"
+- A GS packet word's root `or` with its operands swapped → the last term as its own local (see [regs]) 7381-7385 "A GS packet word whose last"
 
 ## [code] instructions added or missing
 
@@ -190,3 +197,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `and aN, aN, vM; andi vM, aN, 0xFF` ... later `andi aN, aN, 0xFF` (a masked value narrowed twice, ours once and shared) → the second use as `(u32)(u8)b` 7318-7321 "A masked value"
 - `not; sltu; beqz` (ours `not; beqz` / `beq k, -1`) or `sltiu v1, v1, K; beqz v1` (ours `sltiu at`) → the compare stored in a `u8` local first (`u8 ok = ~k != 0; if (ok)`) 7337-7341 "before its branch; ours"
 - Two words of each record of an unrolled 3-step loop: the original keeps two bases (`ori at, 0x9EE0` / `0x9EF0`), ours one or six → two `u64 *` pointers stepped by the record size 7345-7348 "Two words of each record of an unrolled"
+- An int constant held in a local folded into its float conversion (`lui 0x42C8; mtc1`), the original `mtc1 s0; cvt.s.w` of the register set at entry → declare the local with an enum type (`typedef enum { X_BASE = 100 } XRate;`): the front end does not propagate an enum constant 7376-7380 "An int constant held in a local folded"

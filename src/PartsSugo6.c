@@ -5,7 +5,8 @@
    select_study.md, batch55.md.
 
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
-   in nonmatching/PartsSugo6/): func_00298390, func_0029A6F0, func_0029C020 (func_002970C0 matches since batch 279).
+   in nonmatching/PartsSugo6/): func_0029A6F0, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
+   since batch 257 from study 296).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -1941,8 +1942,53 @@ static void func_002981D0(int x, int y, int c, int k) {
     }
 }
 
-/* func_00298390: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_00298390.c */
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00298390);
+//@ func_00298390 0x298390
+void func_00298390(u8 sel) {
+    u8 buf[0x100];
+    int i;
+    u64 *p = func_00105730();
+    u64 c = SCE_GS_SET_RGBAQ(0x10, 0x10, 0x10, 0x60, 0x3F800000);
+    p[3] = c;
+    p[5] = c;
+    p[7] = c;
+    p[9] = c;
+    p[4] = SCE_GS_SET_XYZ(0x7000, 0x7900, 0xFFFE);
+    p[6] = SCE_GS_SET_XYZ(0x9000, 0x7900, 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ(0x7000, 0x8700, 0xFFFE);
+    p[10] = SCE_GS_SET_XYZ(0x9000, 0x8700, 0xFFFE);
+    func_001057D0(p, 1);
+    for (i = 0; i < 2; i++) {
+        if (sel == i) {
+            D_0047C0B8[0] = 3;
+            D_0047C0B4[0] = 4;
+            D_0047C0A4[0] = 5;
+            D_0047C0A8[0] = 5;
+            D_0047C0AC[0] = 5;
+            D_0047C0B0[0] = 5;
+        } else {
+            D_0047C0B8[0] = 1;
+            D_0047C0A4[0] = 0;
+            D_0047C0A8[0] = 0;
+            D_0047C0AC[0] = 0;
+            D_0047C0B0[0] = 0;
+        }
+        switch (i) {
+        case 0:
+            func_00120C98(buf, D_00396490);
+            break;
+        case 1:
+            func_00120C98(buf, D_00396494);
+            break;
+        }
+        func_00146630(buf, 0xC8, 0xAC + i * 0x1E, 1, 0);
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+        D_0047C0B8[0] = 1;
+        D_0047C0B4[0] = 5;
+    }
+}
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00298590);
 //@ func_00298C20 0x298C20
 static void func_00298C20(void) {

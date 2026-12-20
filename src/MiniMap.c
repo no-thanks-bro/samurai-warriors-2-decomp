@@ -8,7 +8,7 @@
    picture (a textured sprite), up to 48 icons of the map's 12-byte object list (f274 / n27E),
    five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
    dynamic quads and the scissor set-up.
-   20 of 25 functions in C; parked: func_00218550 (60.9%), func_002191D0 (93.6%), func_0021A820
+   21 of 25 functions in C (func_002191D0 batch 257 from study 296); parked: func_00218550 (60.9%), func_0021A820
    (97.5%), func_0021CC70 (95.7%); func_0021ABF0 (the sibling of 0x21A820) still asm.
    `static` (batch 97): func_00219CD0 / 0x219F60 / 0x21A460 / 0x21B000 / 0x21B120 - their only
    caller is func_0021CC70 (func_00219AA0 calls 0x21A460 too); none writes v0, so func_0021CC70
@@ -320,8 +320,108 @@ static void func_00218F10(int k, QVec *c, f32 r) {
     }
 }
 
-/* func_002191D0: NON-MATCHING (98.8%, the order of the fl.b3 scissor terms; batch 294 Part B), best attempt in nonmatching/MiniMap/func_002191D0.c */
-INCLUDE_ASM("asm/nonmatchings/MiniMap", func_002191D0);
+//@ func_002191D0 0x2191d0
+void func_002191D0(int k, int on, int b)
+{
+    MnMap *m = &MN[k];
+    MnBuf *p;
+    QVec v;
+    f32 s;
+    f32 t;
+    if (on) {
+        p = m->buf[b];
+        v.x = 396.0f;
+        v.y = 32.0f;
+        v.z = 0.0f;
+        v.w = 0.0f;
+        if (k == 1) {
+            v.y += 192.0f;
+        }
+        p->f40 = mn_xyz(&v);
+        v.x = 496.0f;
+        v.y = 132.0f;
+        v.z = 0.0f;
+        v.w = 0.0f;
+        if (k == 1) {
+            v.y += 192.0f;
+        }
+        p->f48 = mn_xyz(&v);
+        v.x = 396.0f;
+        v.y = 496.0f;
+        v.z = 32.0f;
+        v.w = 132.0f;
+        if (k == 1) {
+            v.z += 192.0f;
+            v.w += 192.0f;
+        }
+        p->f2E0 = SCE_GS_SET_SCISSOR((int)v.x, (int)v.y - 1, (int)(1.1666666f * (1.0f + 0.5f * *(volatile f32 *)&v.z)),
+                                     (int)(1.1666666f * (0.5f * v.w)));
+        p->f2E8 = 0x41;
+        return;
+    }
+    p = m->buf[b];
+    v.x = m->f250;
+    v.y = m->f254 - m->f24C * m->f240;
+    v.z = 8.0f;
+    v.w = 0.0f;
+    p->f40 = mn_xyz(&v);
+    v.x = m->f250 + m->f248 * m->f240;
+    v.y = m->f254;
+    v.z = 8.0f;
+    v.w = 0.0f;
+    p->f48 = mn_xyz(&v);
+    if (m->fl.b3) {
+        f32 dy = 0.0f;
+        int y1a;
+        int x0a;
+        int y0;
+        int y1b;
+        u64 fa;
+        u64 fb;
+        u64 ga;
+        u64 gb;
+        int x0b;
+        if (k == 1) {
+            dy = 192.0f;
+        }
+        y1a = (int)(1.1666666f * (0.5f * (32.0f + dy + 120.0f * m->f240) - 1.0f));
+        ga = (u64)y1a << 48;
+        x0a = (int)(496.0f - 120.0f * m->f240);
+        y0 = (int)(1.1666666f * (0.5f * (32.0f + dy)));
+        fa = (u64)x0a | ((u64)495 << 16) | ((u64)y0 << 32);
+        p->f2E0 = fa | ga;
+        p->f2E8 = 0x41;
+        y1b = (int)(1.1666666f * (0.5f * (32.0f + dy + 120.0f * m->f240) - 1.0f));
+        gb = (u64)y1b << 48;
+        x0b = (int)(496.0f - 120.0f * m->f240);
+        fb = (u64)x0b | ((u64)495 << 16) | ((u64)y0 << 32);
+        p->f18E0 = fb | gb;
+        p->f18E8 = 0x41;
+    } else {
+        p->f2E0 = SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1);
+        p->f2E8 = 0x41;
+        p->f18E0 = SCE_GS_SET_SCISSOR(0, func_00100F80() - 1, 0, func_00100F90() - 1);
+        p->f18E8 = 0x41;
+    }
+    s = 0.0f;
+    t = (256.0f - m->f24C) / 256.0f;
+    p->map.q.uv0 = MN_ST(s, t);
+    t = 1.0f;
+    s = m->f248 / 256.0f;
+    p->map.q.uv1 = MN_ST(s, t);
+    v.x = m->f250;
+    v.y = m->f254 - m->f24C * m->f240;
+    v.z = 7.0f;
+    v.w = 0.0f;
+    p->map.q.xyz0 = mn_xyz(&v);
+    v.x = m->f250 + m->f248 * m->f240;
+    v.y = m->f254;
+    v.z = 7.0f;
+    v.w = 0.0f;
+    p->map.q.xyz1 = mn_xyz(&v);
+    func_00218F10(k, &v, 0.0f);
+    func_00218C10(k, b);
+}
 
 static inline int mn_on(MnFlags *f, int on) { if (f->b1) { return 0; } f->b0 = (on != 0); return 1; }
 static inline int mn_on2(MnFlags *f, int on) { int r = 0; if (!f->b1) { f->b0 = (on != 0); r = 1; } return r; }

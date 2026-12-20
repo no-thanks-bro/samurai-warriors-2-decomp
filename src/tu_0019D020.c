@@ -23,8 +23,12 @@
 
 /* ---- types ---- */
 
-/* the module's boolean (materialised compare; parked func_0019D730) */
+/* the module's boolean (materialised compare; func_0019D730) */
 typedef enum { T19D_FALSE, T19D_TRUE } T19DBool;
+
+/* the money / points rate in percent: an enum, so the front end does not fold a local holding it
+   into its float conversion (func_0019D730, batch 296 Part B) */
+typedef enum { T19D_RATE_BASE = 100 } T19DRate;
 
 /* a record of sc_ubase's table D_004C7850 (0x2C; sc_ubase.h UBaseRec) with the two name ids */
 typedef struct {
@@ -119,7 +123,7 @@ extern char *D_0037E520[];      /* .rodata: name strings (another unit's; SceneP
 extern char *D_00380A00[];      /* .rodata: character titles (another unit's) */
 extern char *D_003814F0[];      /* .rodata: stage names (another unit's) */
 extern char *D_0037FE40[];      /* .rodata: stage places (another unit's) */
-extern u8 D_0037A347[];         /* .rodata: = D_00378680 + 0x1CC7, the money bonus per level (parked func_0019D730) */
+extern u8 D_0037A347[];         /* .rodata: = D_00378680 + 0x1CC7, the money bonus per level (func_0019D730) */
 
 /* ---- other units' functions ---- */
 
@@ -308,8 +312,81 @@ s16 func_0019D650(int c, int k)
     return v;
 }
 
-/* func_0019D730: NON-MATCHING (98.0%, the base rate converted from its register, ours folds 100.0f; batch 294 Part C), best attempt in nonmatching/tu_0019D020/func_0019D730.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019D020", func_0019D730);
+//@ func_0019D730 0x19d730
+int func_0019D730(int pl, int amt)
+{
+    T19DRate rate = 100; /* enum: the front end does not fold it into (f32)rate */
+    int lv;
+    int ch = ((GameState *)&D_004DEAB0)->pl[pl].chara;
+    int b;
+    T19DBool ok;
+    if (D_004E2F70[0] & 0x10) {
+        return D_004E0BF8[0];
+    }
+    b = ((GameChara *)&D_004DEAB0)[ch].fC5[0x25];
+    lv = 6;
+    if (b == 0) {
+        ok = 0;
+    } else {
+        ok = (b & 0x80) == 0;
+    }
+    if (ok) {
+        b &= ~0x80;
+        rate = rate + 10.0f * (f32)(u32)((u8)b * D_0037A347[0]);
+        switch ((u32)(u8)b) {
+        case 1:
+            lv = 1;
+            break;
+        case 2:
+            lv = 3;
+            break;
+        case 3:
+            lv = 4;
+            break;
+        case 4:
+            lv = 5;
+            break;
+        }
+    }
+    switch (amt) {
+    case 5:
+        func_002513E0((u8)pl, 0x10, lv);
+        break;
+    case 25:
+        func_002513E0((u8)pl, 0x11, lv);
+        break;
+    case 50:
+        func_002513E0((u8)pl, 0x12, lv);
+        break;
+    case 100:
+        func_002513E0((u8)pl, 0x13, lv);
+        break;
+    case 200:
+        func_002513E0((u8)pl, 0x14, lv);
+        break;
+    case 500:
+        func_002513E0((u8)pl, 0x15, lv);
+        break;
+    case 2000:
+        func_002513E0((u8)pl, 0x16, lv);
+        break;
+    }
+    if (D_004E2DC0[0] == 2) {
+        int v = amt * rate / 100;
+        u64 s = (u64)v + D_004E2FC8[0];
+        if (s > 9999999) {
+            s = 9999999;
+        }
+        return D_004E2FC8[0] = s;
+    } else {
+        int v = amt * rate / 100;
+        u64 s = D_004E0BF8[0] + (u64)(u32)v;
+        if (s > 9999999) {
+            s = 9999999;
+        }
+        return D_004E0BF8[0] = s;
+    }
+}
 
 //@ func_0019DA50 0x19da50
 /* a player's character into its battle record: the eight stats of the sc_ubase record 0x24E + a

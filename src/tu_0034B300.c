@@ -352,5 +352,5 @@ static inline u8 t34b_ry(int k)
 
 int func_0011BAB0(int x);           /* abs (owner asm; StateBattle.c) */
 
-/* func_0034CC10: NON-MATCHING (94.9%, table / pad addressing), best attempt in nonmatching/tu_0034B300/func_0034CC10.c */
+/* func_0034CC10: NON-MATCHING (97.6%, the daddiu 0x80 and the a0 / a1 swap of the pad pointer and k * 0x68), best attempt in nonmatching/tu_0034B300/func_0034CC10.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0034B300", func_0034CC10);

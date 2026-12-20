@@ -7358,3 +7358,35 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   j / m*: the second loop with its own pointer and counter (`q2`, `j2`, declared after the first
   loop's k, q, j, m; m and k reused) - a reused variable's web is numbered by its first web
   (func_0018AC90).
+- *[order] Constant stores of a switch case (or any block) where the original keeps each `lui`
+  next to its own store in ONE register, while the function's other blocks are scheduled
+  normally*: `#pragma push` / `#pragma opt_serializeassignments on` / the function / `#pragma
+  pop`, the stores in the original's order. With the source order right, the PCode
+  `before_scheduling` stage (`regwhatif.py --keep DIR`) already shows the original's final order;
+  the pragma sweep finds the pragma (90.8 -> 96.1% in one run; func_00354B20, study 296 Part A).
+- *[order] A run of stores to own symbols with luis paired or one ahead, where the original keeps
+  `lui; sw` pairs in one register*: one `//%%perm` sweep of the stores' source order - the
+  original's final order is not its source order (func_00298390: source A4, A8, AC, B0, B8, B4
+  against the final A4, A8, B8, AC, B0, B4; six other orders were MATCH* with inconsistent labels,
+  only one clean; study 296 Part A).
+- *[regs] A tail of stores before a call whose luis take v0 / v1 where the original takes v1 / a0
+  (and keeps `daddu a0` for the call last)*: the original keeps r2 (v0) live across the tail; a
+  tail that ends the function gets that from `.end r2` by itself (func_001A4E30 / 4F70). Not solved
+  where two calls follow the tail (func_001A50E0, 88.3%; study 296 Part A).
+- *[code] An int constant held in a local folded into its float conversion (`lui 0x42C8; mtc1`)
+  where the original converts the register (`mtc1 s0; cvt.s.w`), the local set at entry*: declare
+  the local with an **enum type** (`typedef enum { X_BASE = 100 } XRate; XRate rate = 100;`) - the
+  front end propagates an int / s16 / long / register local's constant, not an enum one
+  (func_0019D730, study 296 Part B).
+- *[regs] / [order] A GS packet word whose last `or` takes the last term as rs (`or v1, y1, acc`)
+  where the original has `or v1, acc, y1`*: two locals - the last term `g = (u64)y1 << 48;` right
+  after y1's own definition, `f` = the other terms, `word = f | g;`. MWCC puts the last term of any
+  one-expression `|` chain first in the root `or`, whatever the source order (func_002191D0;
+  RelayCamera.c func_00343800; study 296 Part B).
+- *[referent] A record byte read as `%lo(D_X + 4) + k * size`, `lbu 4` (the member's offset in the
+  symbol, the index in the load) where ours folds both into the load*: index a record view from
+  the member's address, `((T34BRd *)D_0043FA00[0].rd)[k].rx` (T34BRd = the record seen from the
+  member; func_0034CC10 96.0 -> 97.6%, study 296 Part B).
+- *[flow] A select `bnez ok -> load; b; li 0x80` where ours has `beqz ok -> 0x80`*: `if (ok(k) ==
+  0) { r = 0x80; } else { r = <load>; }` - `!ok(k)`, a ternary, an early return and the plain
+  `if (ok(k))` all give `beqz` (func_0034CC10, study 296 Part B).
