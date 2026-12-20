@@ -7120,3 +7120,34 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   T26A_SY(ofs + 0x10)) << 16;` inside the arm, so MWCC hoists it in first-use order after its
   own hoists (k * 0x1740); a variable set before the loop is computed first (func_002691D0,
   77.2% -> 89.3%, batch 267).
+- *[code] MAX's double evaluation should re-read a member just stored* (ours re-uses the
+  register both times): write the member in the expression, `r->dang = k; n = MAX(count(
+  r->dang), a);` - the first evaluation takes the stored register, the second reads r->dang
+  back as the original; `MAX(count(k), a)` gives 10 bad (func_0034BB30, batch 278).
+- *[regs] madd.s / mul.s with its two operands swapped in a lerp*: the difference as its own
+  statement, `dx = b - a; x = a + dx * t;` gives `madd.s d, dx, t` (`a + (b - a) * t` gives
+  `madd.s d, t, dx`); for a plain product `a = hi - lo; a = a * t;` (`(hi - lo) * t` and
+  `t * (hi - lo)` both swap); two block locals `a0 = lo; b = hi;` read in that order give the
+  pair's load order (func_0034CB00, func_0034B300, batch 278).
+- *[code] Frame 0x10 bytes too small with an unused vector local*: an unused local whose address
+  is taken keeps its slot, `QVec v; QVec *p = &v;` (a plain unused local is dropped; `*(f32 *)&a`
+  on a float in use changes the code) (func_0034B680, batch 278).
+- *[code] A global word not reloaded after a vector copy (ours keeps it in a register)*:
+  `vu0CopyVector(&d, &src[k])` instead of the struct assignment `d = src[k];` - the asm helper is
+  a memory clobber, so the next inline that reads the mode word loads it again as the original
+  (func_0034BED0, batch 278).
+- *[flow] A clip test as a `c.lt.s; bc1t; c.le.s; bc1t` ladder*: an inline with one if-return
+  per axis, `if (x < -w || x > w) return 1;` ...; one `return a || b || ...` expression does not
+  give the ladder (func_0034AB30, batch 278).
+- *[order] An index load the original does above a packet's first store*: read it first in the
+  source, `T34APkt *pk = &s->p[SPR(int, 0x150)];` at the top of the loop body; `&ss->p[..]`
+  through a sub-struct pointer local gives the original's `addu` operand order (func_0034AB30,
+  batch 278).
+- *[calls] `jal fptodp; jal _dpfle` (a float compared as a double, the double constant in a1)*:
+  `(double)fabs_asm(x) <= (double)0.7853982f` - abs.s, then MWCC's runtime calls; the unit then
+  needs `fptodp` (0x124CC8) and the linker-only `_dpfle` (0x143B50) in config/symbol_addrs.txt
+  (func_0034C150, batch 278 / 269).
+- *[referent] A struct member's offset folded into a table symbol (`%lo(D_X + 0x4)`, load at 0)
+  where ours adds it to the load*: MWCC folds it only for a struct-typed array symbol - declare
+  the table `extern QVec D_X[];` and read `D_X[k].y`; no cast of a `u8 [][16]` table does it
+  (func_0034CC10, 94.9% -> 96.0%, batch 269: D_00399710 / D_00399860 in types.h).

@@ -1051,7 +1051,7 @@ typedef struct {
     f32 f204;       /* 0x204 */
 } SpbObj;
 extern SpbObj D_005F3C70;
-void func_0034CC10(int k);                  /* tu_0034CB00, asm (StatePreBattle.c, tu_0023C8C0.c) */
+void func_0034CC10(int k);                  /* tu_0034B300, asm (StatePreBattle.c, tu_0023C8C0.c) */
 
 /* batch 127, each moved from the C units' local copies (same type everywhere) */
 int func_0016B230(Chara *o);                /* tu_0016B1C0: o is a player (effect.c, tu_00151020.c,
@@ -1067,16 +1067,20 @@ int func_00277F70(Chara *o);                /* tu_00277F50, asm (ItemModel.c, tu
 
 /* batch 141, moved from StatePreBattle.c (tu_0023C8C0.c 0x23FD00 has the same camera block):
    the stage tables of the pre-battle camera (another unit's .rodata, indexed by the stage
-   word) and the camera functions of tu_0034B300 (asm) */
+   word) and the camera functions of tu_0034B300 (C since batch 269) */
 typedef struct { f32 x, y; } SpbF2;                 /* D_00399EA0 (D_00399EA4 = .y) */
 typedef struct { f32 f0; f32 f4; f32 f8; } SpbF12;  /* D_00399DA0 (D_00399DA4 / DA8 = .f4 / .f8) */
 extern SpbF2 D_00399EA0[];
 extern QVec D_00399B00[];
-extern u8 D_00399710[][16];
+extern QVec D_00399710[];
 extern SpbF12 D_00399DA0[];
 void func_0034BED0(void);
 void func_0034BE10(void *p, void *t, f32 v);
 void func_0034BB30(void *p, void *t, int a, f32 v);
+/* batch 269, moved from StatePreBattle.c and tu_0023C8C0.c (both called from their camera step;
+   func_0034CB00 is C, func_0034C1E0 asm) */
+int func_0034CB00(void);
+int func_0034C1E0(void);
 extern u8 D_004E18C2[];                     /* = D_004DEAB0.l2E12 (StateShop.c, tu_0023C8C0.c) */
 /* batch 141, moved from StateShop.c (tu_0023C8C0.c 0x23F3F0): .bss words of an asm owner, set
    together when a list page opens / closes */
@@ -1086,8 +1090,8 @@ extern int D_005EC598[];
 extern int D_005EC59C[];
 /* batch 157, moved from StatePreBattle.c (tu_0023C8C0.c 0x23C9A0, the twin of its func_0022FB10;
    StatePostBattle.c dropped its D_005C5418 copy): more stage tables of the pre-battle camera,
-   ScenePreBattle.c's W.f328 as its own label and the camera call of tu_0034B300 (asm) */
-extern u8 D_00399860[][16];
+   ScenePreBattle.c's W.f328 as its own label and the camera call of tu_0034B300 (C since batch 269) */
+extern QVec D_00399860[];
 extern QVec D_003999B0[];
 extern QVec D_00399C50[];
 extern f32 D_00399F48[];        /* (two floats: D_00399F48 / D_00399F4C, separate %lo) */

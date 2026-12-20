@@ -236,7 +236,7 @@ static void func_0023C9A0(void)
     len = vu0Distance(&d, (void *)0x700000C0);
     vu0ScaleVector(&d, &d, 1.0f / len);
     func_0034BE10(s->f50, &d, len);
-    func_0034BB30(s->f50, D_00399710[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f0);
+    func_0034BB30(s->f50, &D_00399710[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f0);
     D_005C4D40[0] = 1;
     switch (D_0059AA54[0]) {
     case 0:
@@ -252,7 +252,7 @@ static void func_0023C9A0(void)
         vu0CopyVector(&v, &D_00399B00[t23_ddm()]);
         s->f38 = 0xF;
         s->f10 = v;
-        func_0034BB30(s->f50, D_00399710[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f0);
+        func_0034BB30(s->f50, &D_00399710[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f0);
         D_0059AA7C[0] = 1;
         if (D_0059AA50[0] == 2) {
             D_005F3BB0.fB8 = 0;
@@ -279,7 +279,7 @@ static void func_0023C9A0(void)
         vu0CopyVector(&v, &D_00399C50[t23_ddm()]);
         s->f38 = 0xF;
         s->f10 = v;
-        func_0034BB30(s->f50, D_00399860[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f4);
+        func_0034BB30(s->f50, &D_00399860[t23_ddm()], 0xF, D_00399DA0[t23_ddm()].f4);
         D_0059AA7C[0] = 1;
         D_005C5418[0] = D_0059AA60[0];
         if (D_0059AA50[0] == 0) {
@@ -1235,8 +1235,6 @@ extern char *const D_00389368[];
 extern char *const D_0038936C[];
 extern char *const D_00389370[];
 extern char *const D_00389374[];
-int func_0034CB00(void);
-int func_0034C1E0(void);
 void func_00323100(void);
 void func_002BCAC0(void);
 void func_002BDA50(int k, int c);

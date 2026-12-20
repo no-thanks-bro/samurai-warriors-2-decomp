@@ -1,5 +1,5 @@
 /* func_0034C1E0 - NON-MATCHING (batch 278): a draft, best 59.9% (278 bad, orig 583 / compiled
- * 524 insns) against staging/tu_0034B300.c (a --variants file: the version below replaces the
+ * 524 insns) against src/tu_0034B300.c (a --variants file: the version below replaces the
  * function's placeholder there; T34B_ROT and the D_005F3C30 / 3C / 40 / 44 / 48 externs stay
  * in the staging file). Parked by the rule (a large function under 70% after 3 runs; 6 runs
  * + the full pragma sweep, none better).
@@ -23,7 +23,7 @@
  * Lead: the at point's step is probably a shared vector-lerp inline with a QVec-sized union
  * result; find a twin of the double copy from a global QVec member (StatePreBattle.c
  * func_002336A0 sets f00 / f10).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0034B300.c --variants staging/nonmatching/tu_0034B300/func_0034C1E0.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0034B300.c --variants nonmatching/tu_0034B300/func_0034C1E0.c --short
  */
 //@ func_0034C1E0 0x34c1e0
 /* a vector as the guide's 4-aligned union (a copy is two element copies) */

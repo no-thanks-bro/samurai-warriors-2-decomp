@@ -27,6 +27,11 @@ litodp = 0x1256F8; // type:func
 dpdiv = 0x125448; // type:func
 dptoul = 0x1258D8; // type:func
 dptoli = 0x1257B0; // type:func
+// MWCC's float -> double ("jal fptodp", was func_00124CC8, libc_00124B80) and its double
+// compare "jal _dpfle" (0x143B50, tu_00143B50.c's func_00143B50 - a C unit, so a linker-only
+// second name): tu_0034B300.c's func_0034C150 compares a float as a double (batch 269).
+fptodp = 0x124CC8; // type:func
+// ld: _dpfle = 0x143B50;
 
 // libcdvd: separate function that splat folded into func_00119310 (docs/segments.md).
 func_001193E0 = 0x1193E0; // type:func

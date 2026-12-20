@@ -200,8 +200,6 @@ extern char *const D_003890B4;  /* .rodata message pointer (func_00230900, butto
 /* other units. types.h (batch 75): func_0034C130, func_0019E2E0, func_00311EE0 /
    func_00311F70, func_0019D120, func_001B6660, func_001A4910, func_0030B810; SceneLoading.h:
    func_00355010; tu_0023C8C0.h: func_0023FD00 / 0x2401F0 / 0x240230 / 0x2406C0 / 0x2406E0 */
-int func_0034CB00(void);            /* tu_0034CB00 (asm; func_002345D0) */
-int func_0034C1E0(void);            /* tu_0034B300 (asm; func_002345D0) */
 void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
 /* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
@@ -353,7 +351,7 @@ static void func_0022FB10(void)
     len = vu0Distance(&d, (void *)0x700000C0);
     vu0ScaleVector(&d, &d, 1.0f / len);
     func_0034BE10(s->f50, &d, len);
-    func_0034BB30(s->f50, D_00399710[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f0);
+    func_0034BB30(s->f50, &D_00399710[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f0);
     D_00598C74[0] = 0;
     switch (D_00598B04[0]) {
     case 0:
@@ -369,7 +367,7 @@ static void func_0022FB10(void)
         vu0CopyVector(&v, &D_00399B00[spb_ddm()]);
         s->f38 = 0xF;
         s->f10 = v;
-        func_0034BB30(s->f50, D_00399710[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f0);
+        func_0034BB30(s->f50, &D_00399710[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f0);
         D_00598C84[0] = 1;
         if (D_00598B00[0] == 2) {
             D_005F3BB0.fB8 = 0;
@@ -399,7 +397,7 @@ static void func_0022FB10(void)
         vu0CopyVector(&v, &D_00399C50[spb_ddm()]);
         s->f38 = 0xF;
         s->f10 = v;
-        func_0034BB30(s->f50, D_00399860[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f4);
+        func_0034BB30(s->f50, &D_00399860[spb_ddm()], 0xF, D_00399DA0[spb_ddm()].f4);
         func_002CDBF0(0x12);
         if (D_00598B00[0] == 0) {
             func_002CDBF0(1);
@@ -1200,8 +1198,8 @@ static void func_002336A0(void)
     s->f10 = s->f00 = D_00399B00[spb_ddm()];
     s->f34 = 0;
     s->f38 = 0;
-    func_0034BE10(s->f50, D_00399710[spb_ddm()], D_00399DA0[spb_ddm()].f0);
-    func_0034BB30(s->f50, D_00399710[spb_ddm()], 0, D_00399DA0[spb_ddm()].f0);
+    func_0034BE10(s->f50, &D_00399710[spb_ddm()], D_00399DA0[spb_ddm()].f0);
+    func_0034BB30(s->f50, &D_00399710[spb_ddm()], 0, D_00399DA0[spb_ddm()].f0);
     func_002CDBF0(0);
     func_0030C0C0();
     func_0030C100();

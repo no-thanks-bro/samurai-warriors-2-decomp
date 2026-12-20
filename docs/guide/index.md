@@ -34,6 +34,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - 64-bit constants with bit 63 set; `(u64)` of a float calls `__fixunssfdi` 6394-6396 "64-bit constants with bit 63 set", 338-338 "of a float"
 - A case value / table of a switch wrong although the code matches → `--data` on the jump table; cases in table order 4584-4590 "A switch's case bodies are laid out in source order", 6448-6450 "A jump table needs every case listed"
 - Two stack locals in each other's slots (only the `sp` offsets differ) → swap their declarations 6926-6928 "Two stack locals in swapped slots"
+- A member offset folded into a table's symbol (`%lo(D_X + 0x4)`, load at 0), ours adds it at the load → declare the table struct-typed (`extern QVec D_X[];`, read `D_X[k].y`) 7150-7153 "A struct member's offset folded"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -42,6 +43,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Calls in another order: an OR / sum of two terms with calls, an argument with a call → evaluation order of operands 2611-2615 "An OR of two terms that each hold a call", 3994-3995 "A sum of two calls and a field", 1149-1151 "A global read before a nested call argument", 3966-3969 "Ternary with the call in the second arm"
 - A call to `fptodp` / doubles → a float callee without a prototype (procedure.md "fptodp"); K&R definitions 5654-5656 "A K&R definition keeps calls"
 - `vu0Sqrt` / `vu0InnerProduct` as an argument becomes a call 2781-2784 "as an argument of", 3820-3821 "as an argument of another vu0 inline"
+- `jal fptodp; jal _dpfle` with a double constant in a1 → a float compared as a double, `(double)fabs(x) <= (double)K`; symbol_addrs names both 7146-7149 "jal fptodp; jal _dpfle"
 
 ## [flow] branches, blocks, returns differ
 
@@ -61,6 +63,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A call-until-true loop: the original tests at the top, ours at the bottom → `for (;;) { if (f()) break; g(); }`, not `while (!f()) g();` 6923-6925 "A call-until-true loop tested at the top", 6948-6949 "A search-retry loop with"
 - `bc1t next; nop; b join; nop` (an else-if arm that changes nothing) → write the empty-looking arm (`else if (d >= o->f44) { g = 0.0f; }` with g already 0) 7060-7061 "An empty else-if arm"
 - A float flag set by a compare (`bc1t` to the set arm, a shared `return 1`), an insertion sort's inner test → `if (!(x < y)) { clear } else { set }`; `if (!(a[k] < a[k - 1])) break;` 7087-7089 "A float flag set by a compare", 7090-7091 "Insertion sort"
+- A clip test as a `c.lt.s; bc1t; c.le.s; bc1t` ladder → one if-return per axis in an inline, not one `||` expression 7139-7141 "A clip test as a"
 
 ## [regs] same instructions, other registers
 
@@ -84,6 +87,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Study 288's FPR forms: a nested inline's asm (fabs_bits) or a VU0 inline as a statement into a declared local, a field loaded first into a two-definition local, `opt_arithtransformation off` for a commutative `mul.s`, a float constant assigned in the loop body, interleaved statements for a quotient 6985-6989 "the result of an inline nested in another inline", 7016-7018 "a value coalesced with a VU0 inline", 6990-6993 "int -> float times a float field", 6994-6997 "A hoisted loop-invariant float constant numbered after", 7007-7009 "a quotient numbered before an independent cvt"
 - Study 290's forms: the index load into a reused dead parameter (its later web), a vu0 inline in a loop as an asm statement macro with the same operand list 7114-7117 "Two temps of an indexed byte address", 7106-7109 "Two loop-invariant arguments of a vu0"
 - A compare's temp in `at` against `v0` / `v1` → `n > 0x1E` (not `>= 0x1F`), `lo <= c && c <= hi` (bound on the left); the magic-number register of a division rotated → repeated casts instead of int locals (or the other way round) 7095-7096 "An unsigned compare against a constant", 7077-7079 "A range test", 7080-7083 "Byte cells from repeated casts"
+- `madd.s` / `mul.s` operands swapped in a lerp → the difference as its own statement (`dx = b - a; x = a + dx * t;`) 7127-7131 "madd.s / mul.s with its two"
 
 ## [order] the same instructions in another order
 
@@ -102,6 +106,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Study 286's order forms: a reload kept after a copy (one-element aggregates), a global the original loads before the index math (a block-scoped base), the call result tested in v0 before its copy (assign inside the condition) 6858-6859 "A reload the original keeps after a copy", 6864-6865 "A global loaded after index arithmetic", 6873-6874 "Retail tests v0 before copying"
 - Study 288's order forms: the second loop with its own counter (two register copies before a loop), a vu0 asm statement with its operand list reordered (the operand list is evaluation order) 7022-7024 "Two register copies before a loop", 7025-7027 "computed before the other two addresses of a vu0"
 - Only the delay-slot choice wrong 2705-2709 "Only the delay-slot choice wrong", 1447-1450 "A pinned load before a branch goes into its delay slot", 891-894 "Which branch to a shared"
+- An index load the original does above a packet's first store → read it first in the source (`pk = &s->p[SPR(int, 0x150)];` at the loop top) 7142-7145 "An index load the original does"
 
 ## [code] instructions added or missing
 
@@ -141,3 +146,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A `bnel` the flags forbid (a runtime file built with branch-likely) → `#pragma no_branch_likely off` at the file's top 7069-7070 "A runtime file built without"
 - One `lui` where the original has four for the same address (linker symbols) → four distinct externs at one address 7071-7073 "Four linker symbols at one address"
 - Two pointer arguments sharing one `lui` (`0x70000040` / `0x70000000`) → both are arguments, not a temp 7067-7068 "Call arguments sharing one"
+- MAX should re-read a member just stored (ours re-uses the register) → write the member in the MAX expression 7123-7126 "MAX's double evaluation should"
+- Frame 0x10 bytes small with an unused vector local → take its address (`QVec v; QVec *p = &v;`) 7132-7134 "Frame 0x10 bytes too small"
+- A global word not reloaded after a struct copy (ours keeps it) → `vu0CopyVector` (a memory clobber) instead of the assignment 7135-7138 "A global word not reloaded after"

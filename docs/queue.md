@@ -84,7 +84,7 @@ is in `docs/agent_brief.md` §5 since batch 275.
 Needs nothing but this lane's order (one real-build agent at a time). The decisions for
 both batches are below.
 
-- [ ] Part A: the two files of batch 278 with their symbol lines, the types.h tests and
+- [x] Part A: the two files of batch 278 with their symbol lines, the types.h tests and
   the `.bss` label fix — the first block of decisions.
 - [ ] Part B: the two files of batch 280 — the second block of decisions.
   Since study 284 `staging/tu_00337D30.c` is complete (4 of 4): its `.rodata` column is

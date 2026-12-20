@@ -263,7 +263,7 @@ void func_0034BED0(void)
     /* lq / sq through the helper: a struct copy is a store that does not make the next
        t34b_dd() read the mode word again */
     vu0CopyVector(&D_005F3C70.f1D0, &D_00399B00[t34b_dd()]);
-    vu0ScaleVector(&v, D_00399710[t34b_dd()], D_00399DA0[t34b_dd()].f0);
+    vu0ScaleVector(&v, &D_00399710[t34b_dd()], D_00399DA0[t34b_dd()].f0);
     vu0AddVector(&D_005F3C70.f1C0, &D_005F3C70.f1D0, &v);
     ((f32 *)&D_005F3C70)[0x84] = 3000.0f;
     ((f32 *)&D_005F3C70)[0x85] = 1000000.0f;
@@ -291,7 +291,8 @@ void func_0034C150(void *p, int k)
     }
 }
 
-/* func_0034C1E0: asm -- PARKED best 59.9% (draft: the at point's copy shape), staging/nonmatching/tu_0034B300/func_0034C1E0.c */
+/* func_0034C1E0: NON-MATCHING (59.9%, draft: the at point's copy shape), best attempt in nonmatching/tu_0034B300/func_0034C1E0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0034B300", func_0034C1E0);
 
 /* ======== tu_0034CB00 (0x34CB00-0x34D1E0) ======== */
 
@@ -351,4 +352,5 @@ static inline u8 t34b_ry(int k)
 
 int func_0011BAB0(int x);           /* abs (owner asm; StateBattle.c) */
 
-/* func_0034CC10: asm -- PARKED best 94.9% (table / pad addressing), staging/nonmatching/tu_0034B300/func_0034CC10.c */
+/* func_0034CC10: NON-MATCHING (94.9%, table / pad addressing), best attempt in nonmatching/tu_0034B300/func_0034CC10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0034B300", func_0034CC10);

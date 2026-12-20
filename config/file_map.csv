@@ -298,8 +298,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00348540,0x003498E0,.text,mwcc,tu_00348540,low,start: gap between two bonded units [data interleaves: data]; end: low; 11 funcs
 0x003498E0,0x0034A6A0,.text,mwcc,tu_003498E0,low,start: next to functions with no bonding evidence; end: low; 3 funcs
 0x0034A6A0,0x0034B300,.text,mwcc,tu_0034A6A0,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: medium; 6 funcs
-0x0034B300,0x0034CB00,.text,mwcc,tu_0034B300,low,start: gap between two bonded units; end: low; 8 funcs
-0x0034CB00,0x0034D1E0,.text,mwcc,tu_0034CB00,low,start: next to functions with no bonding evidence [data interleaves: bss]; end: low; 2 funcs
+0x0034B300,0x0034D1E0,.text,mwcc,tu_0034B300,low,"start: gap between two bonded units; end: low; batch 269: the rows tu_0034B300 (8 funcs) and tu_0034CB00 (0x34CB00-0x34D1E0, 2 funcs) joined - one source file, the pre-battle camera (both rows work on SpbCam D_005F3BB0 and SpbObj D_005F3C70 and read the same stage tables; no call crosses: docs/notes/batch278.md, Unit boundary: tu_0034B300); 10 funcs"
 0x0034D1E0,0x003524F0,.text,mwcc,tu_0034D1E0,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: medium; 25 funcs
 0x003524F0,0x00352680,.text,mwcc,tu_003524F0,low,"start: gap between two bonded units; end: low; joined by hand in batch 229: the row tu_00352660 (1 func) clears the state word and flag byte that func_003525E0 / func_00352620 set (D_005F4200.f0, D_005C19D0[0]); all six work on the save block (docs/notes/batch230.md section Unit boundary - tu_003524F0); 6 funcs"
 0x00352680,0x00352ED0,.text,mwcc,tu_00352680,low,start: next to functions with no bonding evidence; end: medium; 6 funcs
@@ -556,7 +555,7 @@ start,end,section,compiler,name,confidence,evidence
 0x003995F0,0x00399600,.rodata,mwcc,RelayCamera.c,low,1 unit-private items in monotone chain
 0x00399600,0x003996B0,.rodata,mwcc,tu_00343F40,medium,4 unit-private items in monotone chain
 0x003996B0,0x00399714,.rodata,mwcc,tu_003498E0,low,4 unit-private items in monotone chain
-0x00399714,0x00399F50,.rodata,mwcc,tu_0034CB00,low,2 unit-private items in monotone chain
+0x00399714,0x00399F50,.rodata,mwcc,tu_0034B300,low,2 unit-private items in monotone chain; was tu_0034CB00 (joined into tu_0034B300 in batch 269); the stage tables stay asm data (StatePreBattle.c / tu_0023C8C0.c read them too)
 0x00399F50,0x0039A270,.rodata,mwcc,tu_0034D1E0,low,"13 unit-private items in monotone chain; ends at jtbl_0039A200's padding (batch 223, docs/notes/batch222.md Unit boundary)"
 0x0039A270,0x0039A2D0,.rodata,mwcc,tu_003524F0,low,"split off tu_0034D1E0's row in batch 223: D_0039A270 / D_0039A2A0 are read by func_003525E0 / func_00352620 (docs/notes/batch222.md)"
 0x0039A2D0,0x0039B568,.rodata,mwcc,unknown_0039A2D0,low,"split off tu_0034D1E0's row in batch 223, owners open (D_0039A2D0 .. D_0039B330 no users found; D_0039B550 read by Field.c / MiniMap.c: docs/notes/batch222.md)"
@@ -770,9 +769,9 @@ start,end,section,compiler,name,confidence,evidence
 0x005F2C50,0x005F3150,.bss,mwcc,tu_00341060,low,"split off in batch 181; owner set in batch 187: D_005F2C50 (0x500 bytes, 16 cells of 0x50) is filled by func_00341D40 / func_00341F40 and read by func_00341980 (and tu_00212E40), never used by tu_0033BE60 (docs/notes/batch186.md section Unit boundary - tu_00341060)"
 0x005F3150,0x005F3400,.bss,mwcc,RelayCamera.c,medium,6 unit-private items in monotone chain
 0x005F3400,0x005F3480,.bss,mwcc,tu_00346AD0,medium,4 unit-private items in monotone chain
-0x005F3480,0x005F3BB4,.bss,mwcc,tu_0034A6A0,low,4 unit-private items in monotone chain
-0x005F3BB4,0x005F3C58,.bss,mwcc,tu_0034B300,medium,15 unit-private items in monotone chain
-0x005F3C58,0x005F3EB0,.bss,mwcc,tu_0034CB00,low,3 unit-private items in monotone chain
+0x005F3480,0x005F3BB0,.bss,mwcc,tu_0034A6A0,low,4 unit-private items in monotone chain; end moved from 0x5F3BB4 to 0x5F3BB0 in batch 269 (0x5F3BB0 is SpbCam's first word - tu_0034B300's)
+0x005F3BB0,0x005F3C58,.bss,mwcc,tu_0034B300,medium,15 unit-private items in monotone chain; start moved from 0x5F3BB4 to 0x5F3BB0 in batch 269 (SpbCam D_005F3BB0)
+0x005F3C58,0x005F3EB0,.bss,mwcc,tu_0034B300,low,3 unit-private items in monotone chain; was tu_0034CB00 (joined into tu_0034B300 in batch 269)
 0x005F3EB0,0x005F4200,.bss,mwcc,tu_0034D1E0,low,211 unit-private items in monotone chain
 0x005F4200,0x00614230,.bss,mwcc,tu_003524F0,low,"batch 229: the save block D_005F4200 (0x5F4200-0x614228, padded to 0x614230; its first word was in tu_0034D1E0's row, split at the D_005F4204 label that off[k] produces - docs/notes/batch230.md section Unit boundary - tu_003524F0)"
 0x00614230,0x006145B0,.bss,mwcc,tu_00352680,low,1 unit-private items in monotone chain
