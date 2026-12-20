@@ -73,7 +73,9 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
    tables). The same part copies the "header lines" a study's notes list for parked files
    under `nonmatching/` into those files (study mode cannot commit them). The forms that
    worked, which a study's notes list per part, go into the guide like the idioms of
-   line 1.
+   line 1. Files in `staging/improved/` (a study's better version of a parked file) are
+   copied over the parked file they name, checked with `tools/check_parked.sh`, and
+   deleted from `staging/improved/`.
 
 **Promotion in groups** (main session, checkpoint after batch 259): the rule — groups of four
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
@@ -344,7 +346,11 @@ the notes alone) — a commit per part.
 
 Needs: 292 ticked (one harness session at a time). The rules of item 292's Parts B–D
 (scratch directory `scratch_b294/`, where a match and a header line go, the notes); the
-run budget is the one each part names.
+run budget is the one each part names. **A version that is better but not a match** for a
+parked file under `nonmatching/` is committed as `staging/improved/<Unit>__func_XXXXXXXX.c`
+(the whole parked file with the new version and its header line; study mode commits
+`staging/`), not left in the scratch directory - the real-build lane copies it over the
+parked file (its standing line 3).
 
 - [ ] Part A: one cause, three functions of `src/tu_002691D0.c` - func_0026A520 (99.0%),
   func_00270910 (98.4%), func_002691D0 (94.8%): all miss only on the k * 0x2C temporaries
