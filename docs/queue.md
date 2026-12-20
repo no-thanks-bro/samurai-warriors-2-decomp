@@ -86,7 +86,7 @@ both batches are below.
 
 - [x] Part A: the two files of batch 278 with their symbol lines, the types.h tests and
   the `.bss` label fix — the first block of decisions.
-- [ ] Part B: the two files of batch 280 — the second block of decisions.
+- [x] Part B: the two files of batch 280 — the second block of decisions.
   Since study 284 `staging/tu_00337D30.c` is complete (4 of 4): its `.rodata` column is
   the full 0x399400–0x399470 (all three jump tables from C), and it has no parked files.
   Part A: since study 290 Part A `staging/tu_0034A6A0.c` is complete too (6 of 6;
@@ -300,15 +300,17 @@ register / schedule classes that never went through the check: "order" (84 files
   notes get a table (file, score, verdict, the virtuals or the order it names), best
   first, and the counts per verdict.
 - [x] Part B: the first six "renumber" / "order only" leads of that table.
-- [ ] Part C: the next six.
-- [ ] Part D: **decision (main session, after Part A - the table has 13 leads, not 18):**
-  lead 13 (func_00331B60); func_002374F0 ("no single move": the four values that trade
-  s0 / s1 - one form to see whether it is coalescing); then the four best "registers
-  agree, an instruction more or less" files: func_00346ED0 (lacks a `nop`), func_003037D0
-  (one `addiu` more), func_0015EB70 (one `nop` more), func_00329370 (lacks two `nop`).
-  Also write the header line "no declaration-order sweep (regwhatif: graph differs, batch
-  292)" into `staging/nonmatching/tu_0019E2E0/func_0019E7D0.c` if item 269 has not moved
-  it yet (else it is in the notes' list with the others).
+- [ ] Part C: leads 7–11 and 13 (the decision below).
+**Decision (main session, after Part B - one match from six leads):** there is no Part D.
+Part C takes leads 7–11 and 13 (lead 12, func_00254940, is left out: Part B's notes expect
+nothing from it). For each lead, look first whether a store and a load of one block are
+involved (the alias rule of study 284 that matched func_00283830: a byte-offset view of
+the block). Where the instruction that sits one slot off is a value the compiler makes
+itself (a loop index, a hoisted constant, a counter's `= 0`, a sign extension), **one**
+form, then the header line - Part B found that no source form moves those. The functions
+first meant for Part D (func_002374F0 and the four "registers agree, an instruction more
+or less" files) are not tried: they are the class Part B could not move; they go to the
+backlog.
 
 Rules for Parts B–D: copy the parked file to `scratch_b292/`, `tools/regwhatif.py` on it,
 then at most **three** source forms aimed at the verdict (`tools/mwcc_try.py --brief`; one
