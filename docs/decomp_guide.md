@@ -105,7 +105,15 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `tools/join_variants.sh` — several selections of one template in one file.
    - `tools/pragma_variants.py V.c --set all -o OUT.c` — the pragma sweep, cheap since many
      copies go into one compile.
-   - `tools/apply_variant.py src/<Unit>.c v.c NAME [--func-only]` — writes a version into the unit.
+   - `tools/apply_variant.py src/<Unit>.c v.c NAME [--func-only]` — writes a version into the unit
+     (without the file's header comment; an unknown option is refused).
+   - **`tools/check_fixes.py [--apply] [staging/fixes/<Unit>__func_X.c ...]`** — the fix-file step:
+     puts a unit's fix files (address order) into a copy of it, drops the old parked markers above
+     each, leaves out head lines the unit already has, runs `--data` once: one line per fix file
+     (MATCH / score / CLASH), one per unit (only what got worse than before). `--apply` writes the
+     units whose fixes all match over `src/`, deletes the fix and parked files, prints the commit
+     paths. `tools/check_parked.sh [--unit U] staging/improved/<Unit>__func_X.c` checks a parked
+     file outside `nonmatching/<Unit>/`.
    - `tools/harness_all.py` — `--data` on every `src/*.c` (about 5 s; one line per unit that is
      not clean); `tools/local_protos.py src/U.c` — a unit's local prototypes of other units'
      functions (header clean-up worklist).

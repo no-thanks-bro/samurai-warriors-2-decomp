@@ -7,7 +7,11 @@
 #   tools/check_parked.sh                         every nonmatching/**/*.c (~1 min)
 #   tools/check_parked.sh nonmatching/sc_ctrl     one unit's folder (or single files;
 #                                                 staging/nonmatching/<Unit> works too)
-#   tools/check_parked.sh --triage                rebuild docs/parked_triage.md: every parked
+#   tools/check_parked.sh --unit MiniMap staging/improved/MiniMap__func_002191D0.c
+#                                                 a parked file outside nonmatching/<Unit>/ (a
+#                                                 study's staging/improved/ file; batch 283) -
+#                                                 a `<Unit>__func_X.c` name says its unit alone
+#   tools/check_parked.sh --triage               rebuild docs/parked_triage.md: every parked
 #                                                 file of nonmatching/ and staging/nonmatching/
 #                                                 by mechanical class (tools/wall.py, ~35 s)
 #

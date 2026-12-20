@@ -73,16 +73,18 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
    `tools/harness_all.py` and `tools/check_parked.sh` stay the same; a unit that changes
    keeps its local view.
 3. Fix files: the first part of every item also puts in what waits in `staging/fixes/`
-   (`tools/check_fixes.py --apply` once item 283 Part A has written it)
-   (each file names its unit and function; `tools/apply_variant.py`, the unit must still
-   pass, the parked file goes), in the same commit as its group or in one of its own. A
+   with `tools/check_fixes.py --apply` (batch 283: each fix file into a copy of its unit, one
+   line each; the units whose fixes all match go over `src/`, the fix and parked files are
+   deleted, the commit paths printed; a unit with a miss stays - run it on the fix files that
+   hold), in the same commit as its group or in one of its own. A
    fix file's notes may name a data range its unit then needs (batch 288 Part A:
    func_00278FD0 - tu_00278E50's `.rodata` starts at 0x38C150 with its three jump
    tables). The same part copies the "header lines" a study's notes list for parked files
    under `nonmatching/` into those files (study mode cannot commit them). The forms that
    worked, which a study's notes list per part, go into the guide like the idioms of
    line 1. Files in `staging/improved/` (a study's better version of a parked file) are
-   copied over the parked file they name, checked with `tools/check_parked.sh`, and
+   checked with `tools/check_parked.sh staging/improved/<Unit>__func_X.c` (the name says the
+   unit; `--unit U` otherwise), copied over the parked file they name, and
    deleted from `staging/improved/`.
 
 **Promotion in groups** (main session, checkpoint after batch 259): the rule — groups of four
@@ -96,7 +98,7 @@ unit must still pass after each step (`tools/verify.sh`). A short test of each t
 notes. First (Part A, standing line 3): whatever waits in `staging/fixes/` and
 `staging/improved/`.
 
-- [ ] Part A: steps 1–3 (the fix-file tools).
+- [x] Part A: steps 1–3 (the fix-file tools).
 - [ ] Part B: steps 4–6 (the try / sweep / check tools).
 - [ ] Part C: steps 7–10 (promotion tools, the tidy pass, the brief).
 
@@ -232,7 +234,7 @@ tried) in a list "Header lines for the real-build lane" in the notes (study mode
 commit `nonmatching/`). Per part, say in the notes: functions tried, matched, the forms
 that worked (one line each, for `docs/guide/index.md`), tool calls used.
 
-- [ ] Part A: the separate-symbol rule of study 294 Part B (every tail word through its
+- [x] Part A: the separate-symbol rule of study 294 Part B (every tail word through its
   own symbol, not the block view; the stores in the natural order) on func_001A50E0
   (tu_001A1EB0, 86.2%, the same tail miss as its two matched siblings), func_00298390
   (PartsSugo6, 95.2%, "lui / constant scheduling of six stores") and func_00354B20.

@@ -5,7 +5,8 @@ Report only: never changes a file, always exits 0 (not part of tools/verify.sh).
     tools/check_parked.sh                                # every nonmatching/**/*.c
     tools/check_parked.sh nonmatching/sc_ctrl            # one unit's folder
     tools/check_parked.sh nonmatching/Stage/func_00191570.c staging/nonmatching/SceneStageSel
-    (= tools/dk.sh python3 tools/check_parked.py [paths...] [-j N] [-v])
+    tools/check_parked.sh --unit MiniMap staging/improved/MiniMap__func_002191D0.c
+    (= tools/dk.sh python3 tools/check_parked.py [paths...] [--unit U] [-j N] [-v])
 
 Each file is compiled the way its header's re-run line says, picked by its form:
 
@@ -17,7 +18,11 @@ Each file is compiled the way its header's re-run line says, picked by its form:
               INCLUDE_ASM line"): compiled as a one-version variants file against the unit
 
 The unit file is src/<Unit>.c for nonmatching/<Unit>/..., staging/<Unit>.c for
-staging/nonmatching/<Unit>/...  Output, one line per file, then a count line:
+staging/nonmatching/<Unit>/...  A file elsewhere (a study's better version in staging/improved/,
+a copy in a scratch folder) names its unit with --unit U (batch 283: src/U.c, else staging/U.c,
+for every file given); without --unit a file named `<Unit>__func_X.c` (the staging/improved/ and
+staging/fixes/ form) takes the unit from its name. The function is the file name without the
+`<Unit>__` part.  Output, one line per file, then a count line:
 
   OK     81.2%  nonmatching/cmnparts/func_001AF1F0.c  [variants]  header 81.2%
   OK     MATCH  ...          (a parked attempt that matches now: promote it)
@@ -55,12 +60,24 @@ def files_from(args):
     return sorted(set(os.path.relpath(f, ROOT).replace(os.sep, "/") for f in out))
 
 
+UNIT = None          # --unit U (batch 283)
+
+
 def unit_file(rel):
+    if UNIT:
+        for cand in ("src/%s.c" % UNIT, "staging/%s.c" % UNIT):
+            if os.path.isfile(os.path.join(ROOT, cand)):
+                return cand
+        return "src/%s.c" % UNIT
     parts = rel.split("/")
     if len(parts) >= 4 and parts[0] == "staging" and parts[1] == "nonmatching":
         return "staging/%s.c" % parts[2]
     if len(parts) >= 3 and parts[0] == "nonmatching":
         return "src/%s.c" % parts[1]
+    m = re.match(r"^(\w+?)__\w+\.c$", parts[-1])
+    if m:
+        return "src/%s.c" % m.group(1) if os.path.isfile(os.path.join(ROOT, "src", m.group(1) + ".c")) \
+            else "staging/%s.c" % m.group(1)
     return None
 
 
@@ -94,7 +111,7 @@ def run(cmd):
 def check(rel):
     path = os.path.join(ROOT, rel)
     text = open(path, encoding="latin-1").read()
-    name = os.path.splitext(os.path.basename(rel))[0]
+    name = os.path.splitext(os.path.basename(rel))[0].split("__")[-1]
     hdr = header_score(text)
     variants = re.search(r"^//==", text, re.M) is not None
     if variants or not re.search(r'^\s*#\s*include\s+"common\.h"', text, re.M):
@@ -138,8 +155,11 @@ def check(rel):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*", help="files or folders (default: nonmatching)")
+    ap.add_argument("--unit", help="the unit of every file given (a parked file outside nonmatching/<Unit>/)")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     a = ap.parse_args()
+    global UNIT
+    UNIT = a.unit
     files = files_from(a.paths)
     with cf.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
         res = list(ex.map(check, files))

@@ -175,7 +175,20 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      directly above the definition, the version's helpers / typedefs above it - move them to the
      unit's lists afterwards). `--func-only` (batch 93) takes only the function (definition line to
      the first `}` in column 0) and lists the head lines it left out - for fix files whose head
-     repeats the unit's own typedefs / externs. `tools/dk.sh python3 tools/case_stores.py 0xADDR --reg s1=W:0x5C1D30
+     repeats the unit's own typedefs / externs. Since batch 283 it leaves out the comment blocks at
+     the top of the file (a parked / fix file's header; `--keep-comment` takes them) and refuses an
+     option it does not know. (batch 283) `tools/dk.sh python3 tools/check_fixes.py [--apply]
+     [FIX.c ... | DIR] [--unit-file F] [--keep DIR]`: the fix files of `staging/fixes/` (default)
+     per unit in address order into a copy of the unit (`scratch_chkfix_*/`) with apply_variant's
+     code, minus the old parked markers right above each function and the head items the unit
+     already has above it word for word ("dup"), a global prototype made static for a static fix;
+     one `--data` of the copy and one of the unit as it is: MATCH / `diff N%` / CLASH (a name the
+     head defines otherwise, or the compile error the fix brings in - found by adding the fixes
+     one by one) per file, and per unit what got worse plus "new data items" (a range for
+     `config/units.csv`). `--apply` puts in each unit whose fixes all match and whose copy is clean,
+     deletes the fix files and the parked files `nonmatching/<Unit>/func_X.c`,
+     `staging/nonmatching/<Unit>/func_X.c`, `staging/improved/<Unit>__func_X.c`, prints the paths
+     for the commit script. The scratch `chk.sh` of batches 279 / 288 did this by hand. `tools/dk.sh python3 tools/case_stores.py 0xADDR --reg s1=W:0x5C1D30
      --reg s0=O:0x5C1830 --rec W.lerp=8,0x14,22 --rec O.lerp=0x10,0x14,1 --member W.phase=0x1C0
      ... --draft [--nonzero]`: a phase switch / store blast per label block (jump-table cases
      named), each store as `name = value`, the records in last-store order, and with `--draft` the
