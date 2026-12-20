@@ -70,7 +70,13 @@ _TEXTS = {}
 def read(p):
     t = _TEXTS.get(p)
     if t is None:
-        t = _TEXTS[p] = p.read_text(encoding="latin-1")
+        try:
+            t = p.read_text(encoding="latin-1")
+        except FileNotFoundError:
+            # batch 283: a file that vanished while src/ was scanned (the commit check's
+            # src/tmp*.c of tools/verify.sh / mwcc_try.py) reads as empty
+            t = ""
+        _TEXTS[p] = t
     return t
 
 
@@ -162,8 +168,10 @@ DECL_FILES = None
 def decl_files():
     global DECL_FILES
     if DECL_FILES is None:
+        # batch 283: the temporary src/tmp*.c of a running check are not declarations
         DECL_FILES = (sorted((ROOT / "include").glob("*.h")) + sorted((ROOT / "src").glob("*.h")) +
-                      sorted((ROOT / "src").glob("*.c")) + sorted((ROOT / "staging").glob("*.c")))
+                      sorted(p for p in (ROOT / "src").glob("*.c") if not p.name.startswith("tmp")) +
+                      sorted((ROOT / "staging").glob("*.c")))
     return DECL_FILES
 
 

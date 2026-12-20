@@ -32,6 +32,15 @@ way tools/check_parked.py does (a --variants file against its unit, a standalone
 fragment) with `--brief`, and the class of its best version is taken. BROKEN = it does not
 compile, MATCH = it matches as it is. `--md FILE` writes the table (unit, function, size,
 score, class, detail) with the totals per class (functions and bytes).
+
+A row whose function is not really open is marked at the start of its detail (batch 283), so
+that it does not read as a stale row:
+  WAITS: a matching fix staging/fixes/<Unit>__func_X.c (tools/check_fixes.py --apply), a better
+         version staging/improved/<Unit>__func_X.c, or the parked file matches as it is (a
+         staging unit's file: its promotion / the staging file takes it; under nonmatching/:
+         apply it, or its header names what it waits for);
+  STALE: the function is C (tagged, no INCLUDE_ASM / placeholder) in its unit file - delete the
+         parked file.
 """
 import argparse
 import collections
@@ -396,11 +405,43 @@ def sizes():
     return {r["name"]: int(r["size"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "config", "functions.csv")))}
 
 
+_UNIT_TEXT = {}
+
+
+def waits(rel, cls):
+    """batch 283: 'WAITS: ...' / 'STALE: ...' when the row's function is not really open, else ''."""
+    parts = rel.replace("\\", "/").split("/")
+    name, unit = os.path.splitext(parts[-1])[0], parts[-2] if len(parts) > 1 else ""
+    if "__" in name:                       # a staging/improved/ or a fixes-form file given by hand
+        unit, name = name.split("__", 1)
+    staged = rel.startswith("staging/nonmatching/")
+    ufile = ("staging/%s.c" if staged else "src/%s.c") % unit
+    fix = "staging/fixes/%s__%s.c" % (unit, name)
+    if os.path.isfile(os.path.join(ROOT, fix)):
+        return "WAITS: a matching fix %s (tools/check_fixes.py --apply)" % fix
+    if ufile not in _UNIT_TEXT:
+        try:
+            _UNIT_TEXT[ufile] = open(os.path.join(ROOT, ufile), encoding="latin-1").read()
+        except OSError:
+            _UNIT_TEXT[ufile] = None
+    t = _UNIT_TEXT[ufile]
+    if t is not None and re.search(r"^//@\s*%s\b" % name, t, re.M) and not re.search(
+            r'^\s*INCLUDE_ASM\(\s*"[^"]*"\s*,\s*%s\s*\)|^\s*/\*\s*%s:\s*asm\b' % (name, name), t, re.M):
+        return "STALE: %s is C in %s - delete the parked file" % (name, ufile)
+    imp = "staging/improved/%s__%s.c" % (unit, name)
+    if os.path.isfile(os.path.join(ROOT, imp)) and not rel.startswith("staging/improved/"):
+        return "WAITS: a better version %s (copy it over this file)" % imp
+    if cls == "match":
+        return ("WAITS: matches as it is - %s takes it (its promotion)" % ufile if staged else
+                "WAITS: matches as it is - apply it (tools/apply_variant.py), or its header names what it waits for")
+    return ""
+
+
 def write_md(path, res):
     sz = sizes()
     order = CLASSES + ["match", "broken", "?"]
     tot = collections.OrderedDict((c, [0, 0]) for c in order)
-    rows = []
+    rows, marks = [], collections.Counter()
     for rel, st, sc, cls, det in res:
         name = os.path.splitext(os.path.basename(rel))[0]
         unit = rel.split("/")[-2]
@@ -408,6 +449,10 @@ def write_md(path, res):
         tot.setdefault(cls, [0, 0])
         tot[cls][0] += 1
         tot[cls][1] += b
+        w = waits(rel, cls)
+        if w:
+            marks[w.split(":")[0]] += 1
+            det = w + (" - " + det if det else "")
         rows.append((order.index(cls) if cls in order else 99, -(sc or 0), unit, name, b, sc, cls, det, rel))
     rows.sort()
     out = ["# Parked functions by mechanical class",
@@ -423,6 +468,8 @@ def write_md(path, res):
         if k:
             out.append("| %s%s | %d | %d |" % ((NUM[c] + " ") if c in NUM else "", c, k, b))
     out.append("| total | %d | %d |" % (sum(v[0] for v in tot.values()), sum(v[1] for v in tot.values())))
+    out += ["", "Rows marked WAITS: %d (a matching fix, a better version, or the file matches as it is - "
+                "not stale); STALE: %d (the function is C now - delete the parked file)." % (marks["WAITS"], marks["STALE"])]
     out += ["", "| unit | function | size | score | class | detail |", "|---|---|---:|---:|---|---|"]
     for _, _, unit, name, b, sc, cls, det, rel in rows:
         det = det.replace("|", "\\|")
@@ -453,6 +500,8 @@ def main():
         tot[cls] += 1
         totb[cls] += sz.get(name, 0)
         if not a.md:
+            w = waits(rel, cls)
+            det = w + (" - " + det if det and w else det)
             print("%-8s %6s  %-52s %s" % (cls, ("%.1f%%" % sc) if sc is not None else "-", rel, det[:110]))
     print("classes: " + "  ".join("%s %d (%d bytes)" % (c, tot[c], totb[c])
                                   for c in CLASSES + ["match", "broken", "?"] if tot[c]))

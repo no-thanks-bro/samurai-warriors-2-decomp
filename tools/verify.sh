@@ -13,7 +13,9 @@
 #                                        session runs this one at each checkpoint (about four
 #                                        minutes); the commit script keeps the incremental check.
 #   tools/verify.sh staging/Unit.c ...   HARNESS check of staging files only. No configure,
-#                                        no ninja - safe for a harness-only agent.
+#                                        no ninja - safe for a harness-only agent. Also fails
+#                                        when a file's //@ tags and placeholders are not in
+#                                        address order (tools/staging_order.py, batch 283).
 #
 # Last line of output: "VERIFY PASS ..." (exit 0) or "VERIFY FAIL" + the reasons (exit 1).
 # tools/commit_batch.sh runs this and refuses to commit when it fails.
@@ -44,6 +46,12 @@ finish() {
 
 # ---- harness mode: staging files only -------------------------------------------------
 if [ $# -gt 0 ]; then
+    # batch 283: the //@ tags and the asm placeholders in address order (promote.py refuses
+    # a file that is not - found here while it is a staging file)
+    if ! tools/dk.sh python3 tools/staging_order.py "$@" >"$tmp" 2>&1; then
+        fail+=("functions out of address order (tools/staging_order.py)")
+    fi
+    tr -d '\r' <"$tmp"
     for f in "$@"; do
         if [ ! -f "$f" ]; then fail+=("no such file: $f"); continue; fi
         if ! tools/dk.sh python3 tools/mwcc_try.py "$f" --short --data >"$tmp" 2>&1; then

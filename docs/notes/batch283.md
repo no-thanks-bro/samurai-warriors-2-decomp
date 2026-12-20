@@ -202,3 +202,32 @@ Tests (in copies of old commits made with `git archive` under `scratch_b283/`, `
 | the same with `--join --note "batch 269 test"` (real run, 39 s) | `units.csv`, `functions.csv` and `src/tu_0019E2E0.c` equal batch 269's commit `1e05168`; `file_map.csv` equal but for the evidence texts; the three parked files moved, func_001A0380 / func_001A0580 each with the WARNING line (`undefined identifier 'T1A0Pl'`, from staging/tu_001A0380.c) - what batch 269 found by hand; exit 1 |
 | batch 261's group of six at `931dafa^` (regression, name-only rows) | the same table as batch 261 (6 units match, func_001A1CA0 92.0%), static candidates func_001A7B50 / func_001A8A00, and `tu_001D5280: stays global (asm caller): func_001D5280 (func_001D5310)` - batch 261's note; exit 0 |
 | `tu_00103060` name only; `--bogus` | the full-row hint; `unknown option --bogus` (exit 2) |
+
+### Step 8: `tools/card.py`, `tools/staging_order.py` (in `tools/verify.sh`), `tools/wall.py`
+
+- `tools/card.py`: a file that vanishes while it scans reads as empty (`read()` catches
+  `FileNotFoundError`), and the declaration scan leaves out `src/tmp*.c` (the commit check's
+  temporary files; batch 267's crash). Test: `read()` of a missing `src/tmp_gone_123.c` -> `''`;
+  `card.py 0x1A4E30 --only callees` with a `src/tmpcardtest.c` present: the card as before.
+- **`tools/staging_order.py FILE...`** (new): the `//@` tags and the asm placeholders
+  (`/* NAME: asm ... */` at a line start) of a staging file in address order - `order OK - N
+  functions (T tagged, P placeholders)` or `ORDER` / `TWICE` / `UNKNOWN` / `ADDRESS` lines and
+  exit 1 (placeholder addresses from `config/functions.csv`). **`tools/verify.sh staging/X.c`
+  runs it first** and fails on it ("functions out of address order"). Tests: 153 staging files
+  from the history (`git show` of every 8th commit that touched `staging/*.c`): 152 OK, and the
+  one FAIL is real - batch 272's `staging/tu_00114ED0.c` with func_001150E0 above
+  func_00115020 / func_00115040, the order `promote.py` refused after the configure in batch 265
+  (`docs/notes/batch265.md`); a copy of `staging/tu_0019E2E0.c` with two placeholders swapped and
+  one added twice: three `ORDER` lines and one `TWICE`, `VERIFY FAIL`; the unchanged copy
+  `VERIFY PASS`.
+- `tools/wall.py`: a row whose function is not really open gets a mark at the start of its
+  detail (terminal and `--md`), and the table's head counts them:
+  `WAITS: a matching fix staging/fixes/U__func_X.c (tools/check_fixes.py --apply)`,
+  `WAITS: a better version staging/improved/U__func_X.c (copy it over this file)`,
+  `WAITS: matches as it is - ...` (class match: a staging unit's file waits for its promotion; under
+  `nonmatching/`: apply it, or its header names what it waits for - Stage's two standalone
+  files), `STALE: func_X is C in src/U.c - delete the parked file`. Tests: the four parked files
+  with a fix in `staging/fixes/` today (PartsSugo6, SceneLoading, tu_0019D020, MiniMap) say WAITS,
+  func_001A50E0 names its improved file, Stage's func_00195130 / func_001954B0 WAITS (match),
+  func_00191570 nothing; `waits()` on `nonmatching/tu_001A1EB0/func_001A4E30.c` (C since batch
+  285) -> STALE.
