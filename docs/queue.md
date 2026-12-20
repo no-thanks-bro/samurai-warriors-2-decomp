@@ -153,11 +153,16 @@ Commit: `tools/commit_batch.sh build 283 "<what>"` — a commit after each step 
 
 Needs: 283 ticked (one real-build agent at a time).
 
-- [ ] Part A: step 1 (the header steps). First (standing line 3): what waits in
-  `staging/fixes/` and `staging/improved/` (`tools/check_fixes.py --apply`).
+- [ ] Part A: only standing line 3: what waits in `staging/fixes/` and
+  `staging/improved/` (`tools/check_fixes.py --apply`; study 296 Parts A and B left four
+  fix files and two improved versions - func_00354B20 brings its jump table, so
+  SceneLoading's `.rodata` range grows to 0x39B5E0, see its header), the study's forms
+  into `docs/guide/index.md`, the triage rebuilt. No header step in this part.
 - [ ] Part B: step 2, the first two functions (MiniMap 0x21ABF0, PartsSugo6 0x299220).
 - [ ] Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990.
 - [ ] Part D: step 2, effect 0x1D0F10; then step 3.
+- [ ] Part E: step 1 (the header steps); first what study 296 Part C and study 298 have
+  left in `staging/fixes/` and `staging/improved/` by then.
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
