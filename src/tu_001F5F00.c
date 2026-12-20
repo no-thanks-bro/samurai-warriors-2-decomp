@@ -100,8 +100,8 @@ extern int D_004FC4C0[];            /* .bss: [0..2] the most units a side had, [
 
 /* ---- functions of other units ---- */
 
-void func_001C02B0(T1F5U *u);       /* tu_001BF8E0 (asm) */
-void func_001C1470(T1F5U *u);       /* tu_001BF8E0 (asm) */
+void func_001C02B0(T1F5U *u);       /* tu_001BF8E0.c */
+void func_001C1470(T1F5U *u);       /* tu_001BF8E0.c */
 int func_001F8190(int a);           /* tu_001F6F20.c */
 void func_001F9EC0(T1F5U *u);       /* tu_001F6F20.c */
 void func_001F9FC0(T1F5U *u);       /* tu_001F6F20.c */

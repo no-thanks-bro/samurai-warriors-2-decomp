@@ -210,9 +210,9 @@ extern f32 D_00369110[];
 
 /* ---- functions of other units ---- */
 
-int func_00190890(u8 *c, int k);            /* tu_00190890 (asm) */
-int func_00191070(u8 *c);                   /* tu_00190F10 (asm) */
-int func_0018C640(u8 *c);                   /* tu_0018C480 (asm) */
+int func_00190890(u8 *c, int k);            /* tu_00190780.c */
+int func_00191070(u8 *c);                   /* tu_00190780.c */
+int func_0018C640(u8 *c);                   /* tu_0018C480.c */
 int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns
                                                func_001FBB50's result) */
 u8 func_0016C170(int k);                    /* Weapon.c */

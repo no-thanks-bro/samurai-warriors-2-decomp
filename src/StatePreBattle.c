@@ -204,7 +204,7 @@ void func_0019E7D0(int a, int b);
 void func_0019EFC0(int a);
 /* the 0x9A record list (owner tu_00310490 is asm; StateShop.c ShopPl *, StatePostBattle.c
    SpoPl *): stays local until one record type is shared (docs/notes/batch75.md) */
-void func_001A4800(int p, int item);        /* tu_001A1EB0 (asm) */
+void func_001A4800(int p, int item);        /* tu_001A1EB0.c */
 /* func_0034C150 (tu_0034B300, asm; func_0022FB10): types.h (batch 157) */
 void func_001A7580(void);                   /* tu_001A1EB0 (asm; func_0022FB10) */
 /* ScenePreBattle.c's func_002CDBF0 / 0x2CEF70 / 0x2CF4C0 / 0x2CF860 / 0x2CF960 / 0x2CFD40:

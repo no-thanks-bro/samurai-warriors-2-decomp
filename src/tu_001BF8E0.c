@@ -282,8 +282,8 @@ void func_001905B0(void);
 int func_00190910(QVec *pos, int k);
 void func_001914B0(void *out, void *pos);
 void func_00191510(void *xz, void *pos);
-void func_00190F10(QVec *out, u32 k);                   /* tu_00190F10 (asm) */
-u32 func_00190F40(void);                                /* tu_00190F10 (asm) */
+void func_00190F10(QVec *out, u32 k);                   /* tu_00190780.c */
+u32 func_00190F40(void);                                /* tu_00190780.c */
 int func_00164F30(Chara *c, int k);                    /* tu_00164810 (returns 0 / 1; its T165Ch view) */
 void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h); /* tu_001652F0 */
 int func_001F80E0(int a);                               /* tu_001F6F20.c */
@@ -329,7 +329,7 @@ void func_00181410(void);
 void func_00181420(void);
 void func_001DDC20(void);
 void func_00181CD0(void);
-void func_0031F930(T1BFE *e, QVec *pos, f32 dir);       /* tu_0031EF00 (asm) */
+void func_0031F930(T1BFE *e, QVec *pos, f32 dir);       /* tu_0031EF00.c */
 void func_0020FB70(T1BFE *e, T1BFXZ *p);                /* tu_0020A1F0.c (T20AE *, T20AXZ *) */
 void func_00165A90(Chara *c);                           /* tu_001652F0 */
 void func_001DBC10(Unit88 *u);                          /* tu_001DB650.h (asm) */
@@ -493,37 +493,7 @@ void func_001BFAD0(T1BFU **p, T1BFU *src) {
     D_004CA8C0[0] = 1;
 }
 
-/* func_001BFC90: NON-MATCHING (95.4%:), best attempt in nonmatching/tu_001BF8E0/func_001BFC90.c */
 /* func_001BFC90 (tu_001BF8E0, 0x3C4) - MATCH, batch 288 (study): the parked file's version g with the declarations of pos and g swapped (`u32 f; u32 g; int k; QVec *pos;`): tools/regwhatif.py said swap r37 (pos) / r39 (g), both multi-definition locals that keep declaration order; g's later version (after batch 198's 720-order sweep, which had no g) was never put before pos. Orders 0321 / 3021 / 3201 / 3210 of (f, pos, k, g) match. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001BF8E0.c --variants staging/fixes/tu_001BF8E0__func_001BFC90.c */
-/* func_001BFC90 (0x1BFC90, 0x3C4) -- PARKED, batch 198: best 95.4% (11 bad, version g).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_001BF8E0.c --variants nonmatching/tu_001BF8E0/func_001BFC90.c --short
-   (the types T1BFU / T1BFE / T1BFRec / T1BFLife and the inlines are in src/tu_001BF8E0.c).
-   Makes a pool entry (func_001BF920) for unit t: at src's character position (src != NULL) or at
-   t's cell centre (func_001914B0 of f30 / f28); refuses when the cell is taken (func_00190910) and
-   src carries no 0xC flag; sets the entry's record r = D_004C7850[0] + (k + 0x23C) with k the kind
-   byte of src's record / t's f08 record, the life block f80 from r's s16 stats (clamped 1..1000,
-   1..300) and the two f32 scales 0.1 * f16 / f18 clamped 1..24; places the character, copies the
-   flag 0x800 from src and marks the entry 0x401.
-   Exact: everything but three registers. Diff class: register numbering. The original keeps the
-   position pointer pos in s5 and the two flag values (src->fB8 & 0xC before the cell test, the
-   0x401 | 0x800 after it) both in s0; ours puts pos in s0 and the flags in s1 / s5. pos is numbered
-   last whatever its declaration place (720 orders of pos / f / cell / e / k / c tried: all <= 90%,
-   pos stays s0), as if it were a later web or an optimiser value; the original numbers it among
-   the first real locals. A second variable g for the 0x401 flags (instead of reusing f) took the
-   score from 90.0% to 95.4% (k / c then right in s4).
-   func_001659B0 takes an int third parameter since batch 197 (include/tu_001652F0.h): the
-   call passes k without `andi 0xFF` (the u8 form costs one `andi`); the local renamed
-   prototype of batch 198 is gone.
-   Tried (8 runs + the pragma sweep, 57 settings, nothing better): declaration orders (120 + 720),
-   s16 v local vs direct loads for the f80 block, a chained / local direction store (c->m.f58,
-   c->f50.y), statement order inside both branches (pos / f, f / pos), f and g as one or two
-   variables, g declared first / last, pos = &xz and f = 0 before the if (with &xz or pos as the
-   func_001914B0 argument).
-   Next idea: pos as a different kind of value (a QVec * cast of an int address, a block-local in
-   each branch with a shared variable after, or the else branch first: `if (src == NULL)`); or f as
-   an int / u8 with the 0xC mask.
-*/
-
 //@ func_001BFC90 0x1bfc90
 T1BFE *func_001BFC90(T1BFU *t, T1BFE *src) {
     QVec xz;

@@ -54,7 +54,7 @@ typedef struct {
 /* ---- functions of other units ---- */
 
 u8 *func_001F96F0(T240E *e);                        /* tu_001F6F20.c (T1F6E *) */
-int func_001FC170(QVec *a, QVec *b);                /* StgTexture.c (asm) */
+int func_001FC170(QVec *a, QVec *b);                /* StgTexture.c */
 void func_0020D930(T240E *e);                       /* tu_0020A1F0.c (T20AE *) */
 void func_0020D9B0(T240E *e, u32 m);
 void func_0020D9E0(T240E *e, u32 m);

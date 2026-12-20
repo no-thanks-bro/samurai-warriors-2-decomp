@@ -520,28 +520,7 @@ int func_00327DB0(void)
     return 2;
 }
 
-/* func_00327EA0: NON-MATCHING (98.4%: registers), best attempt in nonmatching/tu_00327170/func_00327EA0.c */
 /* func_00327EA0 (tu_00327170, 0x500) - MATCH, batch 288 (study): the parked file's best version with the back path's index reloaded into the reused counter i for the first store only (`i = T327_SB.cur; GC->pl[i].f04 = 5; GC->pl[T327_SB.cur].f15 = ...;`): i's later web puts the index load before the constant 5 (tools/regwhatif.py: r211 after r212). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants staging/fixes/tu_00327170__func_00327EA0.c */
-/* func_00327EA0 (0x327EA0, 0x500) -- PARKED, batch 195: best 98.4% (5 bad, 319 insns for 319).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants nonmatching/tu_00327170/func_00327EA0.c --short
-   Phase 3 of the board game scene, the set-up panel (lerp[4] busy -> 3): up / down move the
-   row PS.f589 (mod 3), left / right change the board size G->size (0..1) or the option
-   G->f3140 (0..3), confirm on row 2 starts the game (sound 1, mode 4, lerps 4 / 5) -> 4, back
-   undoes the last character pick (D_0039C7D2--, the player's f04 = 5, f15 = the cursor's
-   character) -> 1; else 3.
-   Diff class: registers only, in the back path: the constant 5 and the reloaded index
-   D_0039C7D2 in t3 / t2, the original t2 / t3 (5 lower = numbered later).
-   What decided the rest (12 runs): the pads as `rep |= padn_rep(i); trig |= padn_trig(i);`
-   (u32, rep declared first); the decrement `old - MIN(old, 1)`; the increments as `(old + 1 >
-   K) ? K : old + 1` (the K arm coalesced with the case constant 1: MIN / an if gave other
-   registers or the other branch sense, 90-94%); NO explicit `return 3` in the up / down arms
-   (the first arm's `b epilogue; li v0, 3` is the delay-slot filler's, an explicit return gave
-   it to the second arm too: 97.8%).
-   Tried for the 5 / index pair (no change): the two stores swapped (87.8%), a record pointer, an
-   index local (block or function scope, declared first or last), the list byte first, the 5 as
-   a reused variable (`i = 5`), two inlines (the 5 as a parameter), the pragma sweep.
-*/
-
 void func_00292D50(void);
 extern u8 D_005C1CD6[];
 extern u8 D_005C1CDC[];
@@ -660,28 +639,6 @@ int func_00327EA0(void)
 }
 
 /* func_003283A0 (tu_00327170, 0x2D0) - MATCH, batch 288 Part C (study): the parked best with the second colour store through the reused loop counter k, k = G->ord[1]; GC->pl[k].f2B = 1; (tools/regwhatif.py: the constant 1 r110 after the ord[1] load r111 - the class of func_00327EA0), and the four colour stores through the cast view GC (the 0x2E73 member offset stays in the sb; through G it folds into the base: [referent]). Also matching: t (the swap byte) instead of k, the counter for stores 1-3 or 0-3. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants staging/fixes/tu_00327170__func_003283A0.c */
-/* func_003283A0 (0x3283A0, 0x2D0) -- PARKED, batch 196: best 93.3% (12 bad, 178 insns for 178)
-   against the unit (D_005BE140 a struct-typed global, which func_00328670 / 0x327DB0 need; the
-   swap through G->ord gives the same 93.3%). An earlier draft of batch 196, with D_005BE140
-   declared `u8 []` and a cast view, reached 94.4% (10 bad) - not possible in this unit. (Batch
-   211 checked that the score did not fall: this file against the unit before batch 207, and
-   batch 196's own copy against its staging file, both give 93.3%; only this line said 94.4%.)
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00327170.c --variants nonmatching/tu_00327170/func_003283A0.c --short
-   Phase 4 of the board game scene: the turn order shuffled by one random swap, then the pads:
-   0x40 = start (sound 1, hold 0x78 frames then phase 5, the piece colours by turn order,
-   func_0017C150) -> 7; 0x10 = back (sound 2, board UI mode 3, panels 3-5) -> 3; 4 while
-   panel 5 moves or nothing was pressed.
-   Diff class: registers only, in the four colour stores `G->pl[G->ord[k]].f2B = k`: the
-   original keeps the constants 1 / 2 / 3 in a3 / a2 / a1 and the index temp in t0, ours puts
-   1 in t0 and the temp in a3. The instruction order is the original's.
-   What decided the rest: the turn bytes as members of the game block (G->ord, not the
-   separate D_005C127A struct: each ord load stays after the store before it, 86.0% -> 87.2%);
-   the swap through the incomplete array D_005C127A[] with u32 indices (the %lo(D_005C127A)
-   base, 87.6% -> 94.4%).
-   Tried (10 runs + the pragma sweep, nothing better): the colours as an unrolled loop over k
-   or i, through sugoroku.h's SG_GAME, a local game pointer, a player pointer, u8 * stores; the
-   swap through pointers into G->ord (87.1%).
-*/
 extern u8 D_005C127A[];
 
 //@ func_003283A0 0x3283a0

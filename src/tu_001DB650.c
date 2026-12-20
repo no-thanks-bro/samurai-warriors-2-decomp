@@ -78,10 +78,10 @@ typedef enum { TDB_FALSE, TDB_TRUE } TdbBool;
 /* ---- functions of other units ---- */
 
 /* func_002484A0 and the unit setters func_001F42B0 ... func_001F6A10: types.h (batch 113) */
-void func_00190F10(QVec *out, u32 k);                       /* tu_00190F10 (asm) */
-u32 func_00190F40(void);                                    /* tu_00190F10 (asm) */
-u16 *func_0021E010(u8 *c, u8 k);                            /* tu_0021DFD0 (asm) */
-void func_001C1E70(void *a, TdbUnit *u, TdbGrp *g);         /* tu_001BF8E0 (asm): join a group */
+void func_00190F10(QVec *out, u32 k);                       /* tu_00190780.c */
+u32 func_00190F40(void);                                    /* tu_00190780.c */
+u16 *func_0021E010(u8 *c, u8 k);                            /* tu_0021DBE0.c */
+void func_001C1E70(void *a, TdbUnit *u, TdbGrp *g);         /* tu_001BF8E0.c: join a group */
 
 /* ---- helpers ---- */
 

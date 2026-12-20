@@ -157,7 +157,7 @@ extern const u32 D_0038C0A0[];
 /* ---- functions of other units ---- */
 
 void func_00152990(Chara *o);               /* tu_00151020.c */
-void func_001D36F0(Chara *c);               /* tu_001D34B0 (asm) */
+void func_001D36F0(Chara *c);               /* tu_001D34B0.c */
 void func_0020D840(T277E *e, int k);        /* tu_0020A1F0 (asm, parked) */
 void func_0020D890(T277E *e);               /* tu_0020A1F0.c */
 void func_0020D930(T277E *e);               /* tu_0020A1F0.c */

@@ -65,12 +65,12 @@ void func_0020DB80(T2F7E *e);           /* tu_0020A1F0.c */
 int func_0020F9B0(T2F7E *e);            /* tu_0020A1F0.c */
 int func_00240E20(T2F7E *e);            /* tu_00240CE0.c (T240E *) - the reach test */
 int func_001FC110(void *a, void *b);    /* StgTexture.c (void there; tu_001F6F20.c's declaration) */
-void func_0020FB30(T2F7E *e, QVec *p);  /* tu_0020A1F0.c (asm) */
-void func_0020FE90(T2F7E *e, QVec *p, int k, f32 dir); /* tu_0020A1F0.c (asm) */
-void func_0020D840(T2F7E *e, int k);    /* tu_0020A1F0.c (asm) */
+void func_0020FB30(T2F7E *e, QVec *p);  /* tu_0020A1F0.c */
+void func_0020FE90(T2F7E *e, QVec *p, int k, f32 dir); /* tu_0020A1F0.c */
+void func_0020D840(T2F7E *e, int k);    /* tu_0020A1F0.c */
 void func_0020D890(T2F7E *e);           /* tu_0020A1F0.c */
 int func_001FC140(void *a, void *b);    /* StgTexture.c (void there) */
-int func_001FC170(QVec *a, QVec *b);    /* StgTexture.c (asm); tu_00240CE0.c's declaration */
+int func_001FC170(QVec *a, QVec *b);    /* StgTexture.c; tu_00240CE0.c's declaration */
 extern const u8 D_00397FE0[][7];        /* .rodata per entry kind (tu_0020A1F0.c: u8, not const) */
 
 /* ---- this unit ---- */

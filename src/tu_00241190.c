@@ -50,11 +50,11 @@ int func_00242860(T2411E *e, f32 *out);             /* tu_002413E0.c (T241E *) *
 int func_00242E20(T2411E *e);
 void func_00243600(T2411E *e, int b);
 int func_002436B0(T2411E *e);
-void func_002B82D0(T2411E *e);                      /* tu_002B8110 (asm) */
+void func_002B82D0(T2411E *e);                      /* tu_002B8110.c */
 void func_002B8410(T2411E *e);
 void func_002B8450(T2411E *e, int k);               /* tu_0020A1F0.c has (T20AE *, int) */
-void func_002B8730(T2411E *e);                      /* tu_002B85C0 (asm) */
-void func_0033B430(T2411E *e, int k);               /* tu_0033AAC0 (asm); tu_0020A1F0.c has (T20AE *, int) */
+void func_002B8730(T2411E *e);                      /* tu_002B8110.c */
+void func_0033B430(T2411E *e, int k);               /* tu_0033AAC0.c; tu_0020A1F0.c has (T20AE *, int) */
 
 /* ---- this unit ---- */
 

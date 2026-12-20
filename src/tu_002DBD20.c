@@ -50,7 +50,7 @@ typedef struct {
 /* ---- other units ---- */
 f32 func_001FA740(void *p);                     /* SecretsScene.c */
 void func_001FA780(T2DBGnd *g);                 /* SecretsScene.c */
-void func_001FB4C0(T2DBRay *r);                 /* StgTexture (asm) */
+void func_001FB4C0(T2DBRay *r);                 /* StgTexture.c */
 
 /* ---- functions ---- */
 

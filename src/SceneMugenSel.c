@@ -116,7 +116,7 @@ int func_001B4EF0(MsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bull
 /* (types.h, batch 71: func_003238C0, func_0031DC50, func_0030B610, func_0030B500, D_00397810,
    D_00388EC0) */
 /* func_00147060: font.h (batch 95) */
-void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_00315390 (asm); t0 `sb` */
+void func_0031AA60(int a, int x, int y, int z, u8 alpha, int k);   /* tu_0030BFF0.c; t0 `sb` */
 /* func_002EF4D0: tu_002ED2E0.h (batch 171; v int: the u32 money argument is converted, so
    loaded first) */
 

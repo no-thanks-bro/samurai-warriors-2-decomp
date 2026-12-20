@@ -534,7 +534,7 @@ extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00196E60
 
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_00151020.c (local there) */
 int func_00190F50(u8 *cell, u8 k);
-void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* Stage (asm): for each cell */
+void func_001907E0(int (*fn)(u8 *cell, T302Col *c), T302Col *c);     /* tu_00190780.c: for each cell */
 void func_003008A0(QVec *d, QVec *v);       /* this unit (front) */
 void func_00300590(void *m, QVec *v);       /* this unit (front) */
 void func_001B3A30(Eff *e);                 /* Bullet.c (Bullet *) */
@@ -551,9 +551,9 @@ void func_00301510(T305Phys *c, f32 dt);    /* this unit (front) */
 int func_00301530(T305Phys *c, QVec *n, f32 dt);   /* this unit (asm, parked) */
 static void func_00301FC0(void *d, void *m, QVec *axis);  /* this unit (front) */
 void func_003006E0(void *a, void *b, QVec *q);     /* this unit (front) */
-int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190F10 (asm): the cell has a bit of mask */
-int func_001910F0(u8 *out, u8 *cell);       /* tu_00190F10 (asm): grid zone and cell of a cell */
-void func_002DCC20(Rec0F0 *r, u32 t);       /* tu_002DC670 (asm): camera shake */
+int func_00190FE0(u8 *cell, u32 mask);      /* tu_00190780.c: the cell has a bit of mask */
+int func_001910F0(u8 *out, u8 *cell);       /* tu_00190780.c: grid zone and cell of a cell */
+void func_002DCC20(Rec0F0 *r, u32 t);       /* tu_002DC670.c: camera shake */
 /* ObjAction.c */
 int func_002BB2A0(int n);
 ActSlot *func_002BA7D0(int i);
@@ -1761,7 +1761,7 @@ static int func_00303550(T302Grp *g, Obj70 *o, int st)
 }
 
 /* PARKED 98.2% (batch 104: one unfolded stack offset in a vu0CopyVector operand),
-   nonmatching/tu_00302200/func_003037D0.c; static-able once C (only 0x3031A0 calls it) */
+   nonmatching/tu_00300360/func_003037D0.c; static-able once C (only 0x3031A0 calls it) */
 INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003037D0);
 
 //@ func_00303CF0 0x303CF0

@@ -215,15 +215,15 @@ void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
 void func_001BF250(int f);                      /* tu_001B5390.c */
 void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.c: a sound */
 void func_00262770(void *p, int k);             /* tu_00260250 (asm) */
-void func_002645E0(void *p, int k);             /* tu_00260250 (asm) */
+void func_002645E0(void *p, int k);             /* tu_00260250.c */
 void func_00264A70(void *p, T1FEE *e);          /* tu_00260250 (asm) */
 void func_00265BD0(void *p, int k);             /* tu_00260250 (asm) */
 void func_00267350(void *p, T1FEE *e);          /* tu_00260250 (asm) */
 void func_00268130(void *p, CpObj *o);          /* tu_00268030 (C since batch 215) */
 void func_00268A00(void);                       /* tu_00268030 (asm) */
-void func_002691D0(int k);                      /* tu_002691D0 (asm) */
+void func_002691D0(int k);                      /* tu_002691D0.c */
 void func_002696A0(int k);                      /* tu_002691D0 (asm) */
-void func_0026AA90(int k, int a);               /* tu_0026A1B0 (asm) */
+void func_0026AA90(int k, int a);               /* tu_002691D0.c */
 void func_0026B060(int k, int a);
 void func_0026B6D0(int k);
 void func_0026EBA0(int k);

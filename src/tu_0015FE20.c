@@ -24,7 +24,7 @@ extern u8 D_004E18F2[];         /* .bss the BGM volume byte (StateConfig.c) */
 /* tu_001A1EB0.c (asm, parked) */
 void func_001A72A0(void);
 void func_001A50E0(void);
-/* tu_00245B50 (asm) */
+/* tu_00245B50.c */
 void func_00245B60(void);
 
 /* ---- helpers ---- */

@@ -234,7 +234,7 @@ extern Sc4C90A0 D_004C90A0;
    to / from p and returns the end */
 u8 *func_0019CBE0(u8 *p);       /* tu_0019CBE0 */
 u8 *func_0019CC60(u8 *p);
-u8 *func_0019A630(u8 *p);       /* sc_ubase.c (asm) */
+u8 *func_0019A630(u8 *p);       /* sc_ubase.c */
 u8 *func_0019A6A0(u8 *p);
 u8 *func_0018C1A0(u8 *p);       /* tu_0018C1A0 */
 u8 *func_0018C1E0(u8 *p);
@@ -1755,7 +1755,7 @@ typedef struct ScBe {
     u32 fB8;                    /* 0xB8 flags */
     u32 fBC;
 } ScBe;                         /* 0xC0 */
-void func_00181A00(ScBe *e);    /* tu_00181A00 (asm) */
+void func_00181A00(ScBe *e);    /* tu_00181970.c */
 void func_001F9EC0(Unit88 *u);                          /* tu_001F6F20.c */
 void func_001F9FC0(Unit88 *u);
 void func_0020FB70(ScBe *e, ScPt8 *p);                 /* tu_0020A1F0.c */
@@ -2099,7 +2099,7 @@ typedef struct {
     u8 fE;                      /* 0x0E the leader's level (set by the caller) */
     u8 padF[0x11];
 } ScSlot;
-int func_0019A780(ScSlot *o, u32 k, int x, int z);      /* sc_ubase.c (asm) */
+int func_0019A780(ScSlot *o, u32 k, int x, int z);      /* sc_ubase.c */
 extern f32 D_003772D0[];        /* .rodata: directions (sc_ctrl.c 0x1876E0, 0x188660) */
 
 /* batch 221: move unit p[1] to cell (p[2], p[3]) facing D_003772D0[p[4]]; with p[0] == 0 its
@@ -2513,7 +2513,7 @@ void func_00220AA0(int k);              /* StgAmbient */
 void func_002BA400(int a0, int a1);     /* ObjAction */
 void func_002BB430(int i, int a1);      /* ObjAction */
 void func_0018F430(void);               /* Field */
-u32 func_00190F40(void);                /* tu_00190F10 (asm) */
+u32 func_00190F40(void);                /* tu_00190780.c */
 void *func_001975B0(int i);             /* tu_00196E60: point i's position (a QVec) */
 extern u8 D_004E2FBE[];                 /* .bss: the name id of each kind (ScenePreBattle.c) */
 typedef struct { f32 x, z; } ScXZ;      /* func_00191510's world x / z pair */

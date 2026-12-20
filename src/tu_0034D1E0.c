@@ -859,23 +859,6 @@ static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int
 }
 
 /* func_00351000 (tu_0034D1E0, 0xC30) - MATCH, batch 288 (study): the parked file's best version with loop 2's cursor-arm texture call result named (`u64 g;` declared after ti; `g = func_00104B00(img, 0x1D00, 1); tex = func_00107000(g, func_00104E20(img, 0x3FFC, 1));`): the named local passed straight to a call is numbered among the declared locals after ti (tools/regwhatif.py: number r199 after r49 and before r84; declared after ti, p or k all match, before ti does not; g inside the call's argument list does not). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0034D1E0.c --variants staging/fixes/tu_0034D1E0__func_00351000.c */
-/* func_00351000 (0x351000, 0xC30) -- PARKED, batch 233: best 97.0% (23 bad, comp 779 vs orig 779).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0034D1E0.c --variants nonmatching/tu_0034D1E0/func_00351000.c --short
-   The treasure grid of the collection page (0x36 cells, 8 per row, 0x1E x 0x24 apart): the cell
-   frames (image 0x36; the cursor cell larger, its texture state 1), the empty cells (image 0x34,
-   func_00313740) for the treasures not owned (bits T34D_GS->own = D_004E189E), a dark untextured
-   quad (func_00105730 / func_001056F0 / func_001057D0) under the owned ones, their pictures from
-   W.tex[i] (func_00350C10, u / v from the cell number), then the cursor frame (image 0x1A) drawn
-   twice, plain and with the blink alpha under additive blending (as func_00351E80).
-   Decided in 12 runs (76.6% -> 97.0%): **a no-op `(s32)i` in the positions after the bit test**
-   (MWCC no longer reuses the test's `i % 8` / `i >> 3`; the original recomputes them: 90.1%, 779
-   instructions; plain, `n = i` copies, inline helpers, `continue` / else forms did not stop the
-   reuse), loop 4's positions and u / v as locals (97.0%).
-   Residual (23 bad, all register numbers in loop 2): the original has the image in s1 and the
-   texture in s3, the cursor cell's x / y in s7 / fp and the state-1 texture's first half in s6;
-   ours s3 / s1, s6 / s7, fp. Not moved by: a second image variable, three declaration orders,
-   px / py or block-local x / y in the cursor arm, the texture call as an argument, the 57 pragmas. */
-
 //@ func_00351000 0x351000
 void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur) {
     void *img;

@@ -438,8 +438,8 @@ void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreB
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 double func_00137068(double x, double y);  /* gcclib_00137068: pow */
-void func_001A7AA0(int d, u64 *p);  /* tu_001A7980 (asm): the texel corners of digit d */
-int func_001A7980(int v);           /* tu_001A7980 (asm): number of digits (tu_002C2160.c) */
+void func_001A7AA0(int d, u64 *p);  /* tu_001A7980.c: the texel corners of digit d */
+int func_001A7980(int v);           /* tu_001A7980.c: number of digits (tu_002C2160.c) */
 
 /* ---- this unit, defined later or still asm ---- */
 
@@ -2167,7 +2167,7 @@ static inline int t315_on(u8 v)
     return (v & 0x80) == 0;
 }
 
-/* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_00313FD0/func_00315430.c */
+/* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_0030BFF0/func_00315430.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_00315430);
 
 /* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the

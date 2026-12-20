@@ -107,7 +107,7 @@ extern const u8 D_0038AC20[];       /* func_00235B70 kind, 0x1F = none */
 extern const u8 D_0038ACB0[];       /* slot group, 0x10 = none */
 
 /* ---- other units ---- */
-u32 *func_001D1480(u32 *p, HxFx *n, int r, f32 t);      /* effect.c (asm) */
+u32 *func_001D1480(u32 *p, HxFx *n, int r, f32 t);      /* effect.c */
 u32 *func_001D3470(u32 *p, int a, u32 b);               /* effect.c */
 
 /* ---- functions ---- */

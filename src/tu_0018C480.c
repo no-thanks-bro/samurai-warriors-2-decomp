@@ -16,7 +16,7 @@ typedef struct {
 extern T18CBlk D_004C7840;
 extern int D_004C93E8[0x10];    /* = D_004C7840.f1BA8: func_0018C570 reaches it by its own label */
 
-int func_00190780(u8 *c);       /* tu_00190780 (asm): fld_cell(D_0039C4E8, c) != NULL */
+int func_00190780(u8 *c);       /* tu_00190780.c: fld_cell(D_0039C4E8, c) != NULL */
 int func_0011BAB0(int x);       /* abs (im_manager.c) */
 
 //@ func_0018C480 0x18c480

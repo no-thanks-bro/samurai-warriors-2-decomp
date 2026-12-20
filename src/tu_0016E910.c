@@ -27,7 +27,7 @@ typedef struct {
 
 /* ---- functions of other units ---- */
 
-T16ETrail *func_00211090(void);                 /* tu_00210B60 (asm) */
+T16ETrail *func_00211090(void);                 /* tu_00210B60.c */
 void func_00211110(T16ETrail *t, QVec *a, QVec *b, u8 k);
 
 /* ---- functions ---- */

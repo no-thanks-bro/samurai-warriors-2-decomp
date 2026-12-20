@@ -54,7 +54,7 @@ typedef struct {
 
 /* ---- other units' functions ---- */
 
-void *func_00169370(Chara *c, u8 k);        /* tu_00167600 (asm): the matrix of c's part k */
+void *func_00169370(Chara *c, u8 k);        /* tu_00167600.c: the matrix of c's part k */
 
 /* ---- this unit's functions ---- */
 

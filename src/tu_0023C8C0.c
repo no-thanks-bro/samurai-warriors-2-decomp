@@ -123,8 +123,8 @@ extern int D_005C4D34[];        /* tu_002BBF00's .bss: the stage record index (f
 
 static void func_0023C8F0(int k);
 static void func_0023F180(void);
-void func_001BF340(void);       /* tu_001B5390 (asm) */
-int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0 (asm): a list cursor */
+void func_001BF340(void);       /* tu_001B5390.c */
+int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0.c: a list cursor */
 
 /* ---- helpers ---- */
 

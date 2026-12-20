@@ -87,7 +87,7 @@ extern u8 D_0036C6F0[24];           /* .data per type: mode of func_001CF3D0 */
 extern T258Fx *D_0039C6F0;          /* .sbss the camera effect of 0x25CCE0 / 0x25CD50 */
 
 /* ---- other units ---- */
-int func_00277FD0(Chara *c);                        /* tu_00277F50 (asm): level */
+int func_00277FD0(Chara *c);                        /* tu_00277F50.c: level */
 
 /* clear type bit k of character c. The u32 parameter numbers k before the constant 1
    (with an int k, or the expression written out, the two swap registers) */

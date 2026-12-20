@@ -111,7 +111,7 @@ u16 D_0036D620[27][5] = {
 
 /* ---- other units ---- */
 void func_00147D80(T2DCEv *e, T2DCKey *k, f32 t);   /* tu_00147B30 */
-void func_001FB4C0(T2DCRay *r);                     /* StgTexture (asm) */
+void func_001FB4C0(T2DCRay *r);                     /* StgTexture.c */
 
 /* ---- functions ---- */
 

@@ -327,14 +327,14 @@ extern int D_0038E6A0[];
 /* func_001AE8F0 (the three-part bar): types.h (batch 215) */
 
 void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
-void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);    /* tu_00315070 (asm) */
+void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);    /* tu_0030BFF0.c */
 void func_00316E10(void *pk, void *b, int x, int y, int w, int h, int z, void *e, int m,
-                   int hide);                                              /* tu_00315390 (asm) */
+                   int hide);                                              /* tu_0030BFF0.c */
 int func_001B4EF0(T2C2Lerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 void func_003126C0(CpBuf *b, int a, int c, int d, int e, int f, int g, int h, int i, int j,
                    int k, u8 l, int m);     /* tu_003126C0 (asm; tu_002ED2E0.c) */
-void func_00312670(void *p);                /* tu_00312030 (asm): a 0x1C-byte frame part */
-void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1);  /* tu_00312BE0 (asm): colours */
+void func_00312670(void *p);                /* tu_0030BFF0.c: a 0x1C-byte frame part */
+void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1);  /* tu_0030BFF0.c: colours */
 void func_00312F30(u64 *p, f32 u0, f32 v0, f32 u1, f32 v1);  /* ... texture rectangle */
 void func_00312BE0(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1);  /* ... screen rectangle */
 void func_00105DD0(u64 *p);                 /* (im_manager.c) */
@@ -344,7 +344,7 @@ void func_003149C0(T2C2Cnt *c, int a, int b, int n);
 int func_001A7980(int v);           /* tu_001A7980: number of digits */
 int func_00310630(u8 ch, u8 i);      /* tu_00310490 (asm; tu_002F9D10.c) */
 int func_003109D0(int id, int j);    /* tu_00310490 (asm; tu_002ED2E0.c) */
-void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);  /* tu_00315390 (asm) */
+void func_00319D40(int x, int y, int z, int w, int h, u8 *c, int a, int b);  /* tu_0030BFF0.c */
 void func_0031D170(int x, int y, int z, int w, int h, int a, int b, int k, u8 n, u8 lv);  /* u8 lv: as tu_00310490.c */
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
@@ -542,26 +542,7 @@ void func_002C2810(CpBuf *pk, int page, int c, int k)
     func_00105A20(p, k);
 }
 
-/* func_002C2AA0: NON-MATCHING (96.1% (registers)), best attempt in nonmatching/tu_002C2160/func_002C2AA0.c */
 /* func_002C2AA0 (tu_002C2160, 0x3A0) - MATCH, batch 288 (study): the parked file's best version with the first packet call's result named (`u64 g;` in the loop block; `g = func_00104B00(img, 0x1D00, k); p = func_00105980(func_00107000(g, func_00104E20(img, 0x3FFC, k)), 0);`): a named local passed straight to a call ranks among the declared locals, so it is numbered before ti and img / ti swap s5 / s4 (tools/regwhatif.py: swap r74 / r76; every declaration place of g matches). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants staging/fixes/tu_002C2160__func_002C2AA0.c */
-/* func_002C2AA0 (0x2C2AA0, 0x3A0) -- PARKED, batch 188: best 96.1% (9 bad, 231 insns, same count).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_002C2160.c --variants nonmatching/tu_002C2160/func_002C2AA0.c --short
-   Diff class: registers only (img and ti swap s4 / s5; every instruction in place).
-   A list of n pack images at the positions t[i] (T2C2Pos, = ScenePreBattle.c's PbPos), the
-   entry sel at full brightness, the others at 0.45; with f == 1 first the cursor bar
-   func_0030C740 at t[sel].f4 - 2. The body is ScenePreBattle.c's PB_SLIDE (func_002D4CE0 /
-   func_002D5160) without the slide: fixed size 0x88 x 0x1C, vram 0x1D00 instead of 0x1320.
-   Called by func_002C7B50 (with D_0036D010, n 2) - the caller's prototype here is a guess
-   from the registers.
-   What decided the shape: PB_SLIDE's `i = 0; if (n > 0) for (; i < n; i++)` (two blez), the
-   image address spelled out as in PB_SLIDE (CP_IMG(b, q->f8): 90.9%).
-   Residual: the original keeps img in s5 and ti in s4 (sel's register, dead after the loop's
-   `andi s7`); ours the other way round.
-   Tried (4 runs + the pragma sweep): ternary / if-else for s, 10 orders of the five loop locals,
-   `int i = 0;` (93.1%), img or ti at function scope, t[i] instead of q, CP_IMG; the 57 settings
-   of tools/pragma_variants.py (none better).
-   Next: give the image address its own block, or pass `img` through a `u8 *` / `CpBuf *`
-   local, or ti read only through a copy of w / h taken right after func_001072C0. */
 void func_0030C740(int x, int y, int w, int h, int z, int a);
 #define T2C2_ENT(b) ((CpEnt *)((u8 *)(b) + 0x10))
 

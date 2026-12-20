@@ -101,7 +101,7 @@ extern u8 D_0035BCA0[];         /* the VU1 microprogram */
 
 /* ---- callees ---- */
 
-void func_001FB4C0(T346Ray *r);                 /* StgTexture (asm) */
+void func_001FB4C0(T346Ray *r);                 /* StgTexture.c */
 int func_0018C5C0(void *p);                     /* tu_0018C480 (asm; sc_ubase.c) */
 int func_00190910(void *pos, int mask);         /* tu_00190780 (asm; StgAmbient.c) */
 QVec *func_001DF460(int c);                     /* tu_001DEA00.c (StgAmbient.c) */
@@ -137,18 +137,6 @@ void func_00346AE0(int on) {
 
 /* the particles of one side around the camera, and its two packets (func_00346ED0) */
 /* func_00346AF0 (tu_00346AD0, 0x3E0) - MATCH, batch 288 Part C (study): the parked best with the first loop written for (e = p, i = 0; ...) (the copies in the original order) and the second loop counting with its own int l (declared after j), for (e = p, l = 0; l < 100; l++, e++) vu0CopyVector(&q->v[l], &e->b); - with i reused there its later web was numbered after e, swapping t5 / t6 (tools/regwhatif.py: number i r56 before e r55). l anywhere after i and e in the declarations matches; a second pointer f instead (i reused) does not. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00346AD0.c --variants staging/fixes/tu_00346AD0__func_00346AF0.c */
-/* func_00346AF0 (0x346AF0, 0x3E0, tu_00346AD0) - PARKED, batch 178. 99.6% (2 bad, 248 / 248).
- * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00346AD0.c --variants nonmatching/tu_00346AD0/func_00346AF0.c
- * Diff class: the order of two register copies before the first loop. The original sets
- * e = p (t6) and then i = 0 (t7); here i = 0 comes first, everything else (registers too)
- * is exact. Written `for (e = p, i = 0; ...)` the copies come in the original's order but
- * the second loop's e / i swap registers (96.8%); `e = p;` before the loop, a second
- * pointer for the second loop, `e = &p[i]` per iteration (90.4%) do not help. What made it
- * 99.6%: (r / 65535.0f) and 0.5f * r written inline (hoisted as compiler values: f1 / f0),
- * `int i;` declared before `T346Pt *e;`, the second loop `for (e = p, i = 0; ...)`, and
- * D_0036FA90 declared with its size [2] (the SPR seed store then makes the second read of
- * D_0036FA90[kind].a load again). The pragma sweep (57 settings) changed nothing. */
-
 //@ func_00346AF0 0x346af0
 void func_00346AF0(T346Pt *p, T346Pkt *k, int kind, f32 r) {
     int i;

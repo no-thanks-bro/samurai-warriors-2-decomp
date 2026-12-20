@@ -187,20 +187,20 @@ void func_002207E0(void);                            /* StgAmbient.c */
 u64 *func_00105270(void);                           /* tu_00105100: an A+D packet (im_manager.c) */
 u8 *func_00217780(u32 size);                         /* ev_config.c: allocate from the event heap */
 void *func_00217320(void);                           /* ev_config.c */
-void *func_0014FBE0(void *mdl, u8 k);                /* tu_00147B30 (asm): bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */
-int func_001DE9D0(int n);                            /* tu_001DE8B0 (asm) */
+void *func_0014FBE0(void *mdl, u8 k);                /* tu_00147B30.c: bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */
+int func_001DE9D0(int n);                            /* tu_001DE8B0.c */
 int func_0019CDF0(int a);                            /* cmnparts.c */
-int func_00190910(QVec *pos, int k);                 /* tu_00190780 (asm) */
-int func_00190E90(QVec *pos, QVec *p);               /* (asm) */
-void func_00190F10(QVec *out, u32 k);                /* tu_00190F10 (asm) */
-u32 func_00191060(void);                             /* (asm) */
-void func_001BEF60(char *s, int *w, int *h);         /* (asm) */
-void func_001BEED0(char *s, int x, int y, int k);    /* (asm) */
-void func_0027B860(TdeScr *s, u16 k);                /* tu_0027B5C0 (asm) */
-void func_0027BF20(TdeScr *s);                       /* tu_0027B5C0 (asm) */
-void func_0027BFC0(TdeScr *s);                       /* tu_0027B5C0 (asm) */
-void func_0027C020(TdeScr *s, f32 dt);               /* tu_0027B5C0 (asm) */
-void func_0027C040(TdeScr *s);                       /* tu_0027B5C0 (asm) */
+int func_00190910(QVec *pos, int k);                 /* tu_00190780.c */
+int func_00190E90(QVec *pos, QVec *p);               /* (tu_00190780.c) */
+void func_00190F10(QVec *out, u32 k);                /* tu_00190780.c */
+u32 func_00191060(void);                             /* (tu_00190780.c) */
+void func_001BEF60(char *s, int *w, int *h);         /* (tu_001B5390.c) */
+void func_001BEED0(char *s, int x, int y, int k);    /* (tu_001B5390.c) */
+void func_0027B860(TdeScr *s, u16 k);                /* tu_0027B5C0.c */
+void func_0027BF20(TdeScr *s);                       /* tu_0027B5C0.c */
+void func_0027BFC0(TdeScr *s);                       /* tu_0027B5C0.c */
+void func_0027C020(TdeScr *s, f32 dt);               /* tu_0027B5C0.c */
+void func_0027C040(TdeScr *s);                       /* tu_0027B5C0.c */
 /* tu_001E2F60 */
 void *func_001E89A0(u16 k);                          /* tu_001E2F60: model k (E2Mi *) */
 void *func_001E8A20(u16 k);

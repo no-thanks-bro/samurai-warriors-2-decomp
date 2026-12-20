@@ -165,7 +165,7 @@ static inline u32 t33_rand(void) {
 }
 
 extern T33Vec *func_002106B0(u16 id);   /* tu_002105B0.h has QVec *: this unit's own vector view */
-u8 func_002081B0(u16 id, int k);   /* tu_002081B0 (asm); u16 here, int in types.h */
+u8 func_002081B0(u16 id, int k);   /* tu_002081B0.c; u16 here, int in types.h */
 void func_0024F2C0(O33 *o, int i, u8 k);     /* tu_0024EDC0 (int k there; 0x332D30 needs u8 here - batch 147, local) */
 
 /* a random float lo..hi (called by func_00335FE0 and func_003372D0 only) */
@@ -1411,21 +1411,6 @@ void func_00335590(T33Own *w) {
 }
 
 /* func_003355B0 (tu_00332E20, 0x280) - MATCH, batch 288 (study): the parked file's best version with |len| computed by the fabs asm as a statement (macro T33_FABS) into a declared local ab, and the test as an inline on ab (t33_w): a declared local is numbered before the inline expansions, so |len| (fabs_bits' r, numbered at its nested expansion inside t33_z, after vu0Distance's r) moves ahead of len (tools/regwhatif.py: number r36 first, or r34 after r36). Every declaration place of ab matches; the plain test !(0.0001f <= ab) is not materialised ([flow]); fabs_bits / vu0Distance in wrapper inlines become calls. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_003355B0.c */
-/* func_003355B0 (0x3355B0, 0x280, tu_00332E20) - PARKED, batch 142. 96.9% (5 bad, 160 / 160).
- * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003355B0.c
- * Spawns the object's flying parts (class D_00399020 = func_003335A0 ...): an effect at the
- * object (func_001776A0 / func_001B3410 with the 0x48-byte record k of D_0039C4F0 + 0x10), then
- * per entry of the object record a part task whose velocity points away from o + 0x40
- * (1800 / distance, or zero when the distance is under 0.0001).
- * Exact: the whole code but two FPRs. Left: the distance (vu0Distance's result) comes out in
- * f1 and its |x| (fabs_bits) in f0; the original has len in f0, |len| in f1 (mtc1 t1 / mfc1 t2 /
- * mtc1 t2 / c.le.s / div.s). Tried without a change (8 runs): the test as an inline returning
- * !(0.0001f <= fabs_bits(x)) (the original materialises it: c.le.s; li 1 / 0; xori; beqz), as
- * an int local, a separate f32 for |len| declared first, len as a reuse of an earlier float
- * variable (o->f50), the test inline with the copy / scale inside (71.9%); the pragma sweep
- * (58 forms) moved nothing. What matched on the way: `u16 id` (no andi; func_002081D0 takes a u16, see 0x334DF0), the
- * record pointer built as base + 0x10 then `fp += k`, `1800.0f`, declaration order v, q, d
- * (stack 0x90 / 0x80 / 0x70), the for increment `e = func_002082B0(e), n--`. */
 #include "MotionManager.h"
 extern T33A50 D_0039C2C0;
 extern u8 D_00399020[];
@@ -1974,39 +1959,8 @@ void func_00336F40(O33 *o) {
 }
 
 /* func_003372D0 (tu_00332E20, 0x420) - MATCH, batch 288 Part C (study): the parked best with the first length test written as the fabs asm statement T33_FABS(ab, l) into a declared local ab and the test as an inline on ab (t33_s, the if / return 0 / return 1 form of t33_small); the second test stays t33_small(l). tools/regwhatif.py: the length web r34 after the fabs result r46 - the declared local is numbered before the nested inline expansion. Both tests in the new form match too; the !(0.0001f <= a) inline loses the branch layout ([flow]). T33_FABS is the same macro as in the func_003355B0 fix (guarded here). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants staging/fixes/tu_00332E20__func_003372D0.c */
-/* func_003372D0 (0x3372D0, 0x414, tu_00332E20) - PARKED, batches 143 / 145. 98.1% (5 bad, 261 / 261)
- * Batch 288 (regwhatif: renumber - the first length's FPR web r34 = t33_small's x after the fabs
- * result r46; 2 forms, 14 versions, nothing moved): a local for the fabs inside the inline, a
- * copy of x, the fabs as the inline's argument, a ternary / no inline, a fabs local with two
- * definitions (both tests).
- * with func_00332310 as the static C function above it in src/tu_00332E20.c (since batch 145,
- * when the unit was widened to start at 0x332310); with it extern it was 49.6%.
- * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00332E20.c --variants nonmatching/tu_00332E20/func_003372D0.c
- *
- * The parts of an object fly off from a character's hit (class D_00399020): per entry of the
- * object record a part task at the entry's point turned by c's bone 0 (vu0Micro70 by pi, then
- * c's matrix), a random direction scaled to 300 (or SPR 0x20 * 300 when it is near zero) and a
- * random spin of length 0..2pi.
- *
- * The original keeps r in a1 and the second length in f2 across `jal func_00332310` (a random
- * float lo..hi, static, the unit's first function) - batch 80's rule, solved by the boundary
- * change of batch 145 (docs/notes/batch143.md "Unit boundary").
- *
- * Exact: everything but the first length test's two FPRs: the original has the length in f1 and
- * its fabs_bits in f2 (mtc1 t1,f1 / mfc1 t2,f1 / mtc1 t2,f2 / c.le.s f0,f2 / div.s f0,f0,f1),
- * ours f2 / f1 (the second test matches: f2 / f1). The same class as the parked 0x3355B0. Tried
- * (4 runs + the pragma sweep, 58 forms, nothing moved): the test inline as if / return,
- * `return !(..)`, `<`, with a local for the fabs; the first length as its own variable declared
- * before / after `l`, as a later web of a variable that held pi or a random value, the block as
- * an inline. Matched on the way: declaration order m, q, a (stack 0x70 / 0x60 / 0xB8), the for
- * increment `e = func_002082B0(e), i++`, the test inline `if (0.0001f <= fabs_bits(x)) return 0;
- * return 1;` (the b / li 0 / li 1 layout).
- * Batch 145 (1 run, 72 forms, all 98.1% or worse): the first length as its own variable (block
- * or function scope, declared first / last), the fabs result as a declared local (before / after
- * the length) passed to an inline `if (0.0001f <= fa)`, the length re-used through `fa = l;
- * fa = fabs_bits(fa)`, the inline taking `f32 *` (96.6%) - the two FPRs never moved. */
 extern T33A50 D_0039C2E8;   /* .sdata: the argument of the parts below (prm, entry) */
-void *func_00169370(Chara *c, u8 k);                 /* tu_00167600 (asm): matrix of c's bone k */
+void *func_00169370(Chara *c, u8 k);                 /* tu_00167600.c: matrix of c's bone k */
 static inline int t33_small(f32 x) {
     if (0.0001f <= fabs_bits(x)) {
         return 0;

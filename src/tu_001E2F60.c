@@ -249,23 +249,23 @@ u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one arg
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 u16 func_00216B70(int i);                           /* ev_config.c */
 void func_003498E0(E2Obj *o);                       /* tu_003498E0.c (T349Obj *) */
-void func_00349C10(E2Obj *o);                       /* tu_003498E0.c (asm) */
+void func_00349C10(E2Obj *o);                       /* tu_003498E0.c */
 E2Wp *func_0016BFA0(int i);                         /* Weapon.c */
-void func_00148340(void *o, void *a);               /* tu_00147B30 (asm) */
-void func_0014F490(E2Mi *m);                        /* (asm) */
-void func_0014F4B0(E2Mi *m, u8 c);               /* (asm) */
+void func_00148340(void *o, void *a);               /* tu_00147B30.c */
+void func_0014F490(E2Mi *m);                        /* (tu_00147B30.c) */
+void func_0014F4B0(E2Mi *m, u8 c);               /* (tu_00147B30.c) */
 void func_0014F880(E2Mi *m, QVec *dir, QVec *n, QVec *pt, u8 *col);  /* tu_00147B30 (asm, parked) */
 void func_0014FE20(E2Mi *m);                        /* tu_00147B30 (a ModelInst) */
-void *func_0014FBE0(E2Mi *m, u8 k);               /* tu_00147B30 (asm): bone matrix k (Weapon.c has u8 k, not shared) */
+void *func_0014FBE0(E2Mi *m, u8 k);               /* tu_00147B30.c: bone matrix k (Weapon.c has u8 k, not shared) */
 void func_0016F6D0(void *unused, void *m1, void *m2);  /* tu_0016E9E0.c (its own Mat type; no header yet) */
 void func_001FA780(void *g);                        /* SecretsScene.c: ground probe */
 QVec *func_002210F0(int a, u8 i);                   /* StgAmbient.c (asm; Stage.c declares (int, int)) */
-QVec *func_002AF810(int k);                         /* tu_002AF810 (asm): &D_0038DB90[k] */
+QVec *func_002AF810(int k);                         /* tu_002AF810.c: &D_0038DB90[k] */
 void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
-void func_00147F60(E2O10 *o);                       /* tu_00147B30 (asm) */
-void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30 (asm) */
-void func_00149AF0(ModelInst2 *m);                  /* (asm) */
+void func_00147F60(E2O10 *o);                       /* tu_00147B30.c */
+void func_00147F80(void *file, E2O10 *o);           /* tu_00147B30.c */
+void func_00149AF0(ModelInst2 *m);                  /* (tu_00147B30.c) */
 /* func_0014D930: model.h (batch 135) */
 ModelInst2 *func_001C5940(void);                    /* ModelManager.c */
 ModelInst2 *func_001C5990(void);                    /* ModelManager.c */

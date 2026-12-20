@@ -391,7 +391,7 @@ void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_001A5660 / 0x1A5740 / 0x1A5820 / 0x1A5900: tu_001A1EB0.h (batch 241) */
 /* func_003238C0: types.h (batch 71) */
 /* func_0019D340 / 0x19D310: types.h (batch 171) */
-void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_00315070 (asm) */
+void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_0030BFF0.c */
 /* func_001ADF40: types.h (batch 215) */
 
 /* ---- this unit, defined later or still asm ---- */

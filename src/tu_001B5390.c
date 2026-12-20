@@ -273,7 +273,7 @@ void func_00105910(u64 *p, u64 tex, int a);     /* texture header (MiniMap.c) */
 void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
 void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (MiniMap.c) */
 int func_001474C0(u8 *s);                       /* font.c: number of lines */
-int func_00244330(void);                        /* SeManager (asm) */
+int func_00244330(void);                        /* SeManager.c */
 void func_001A9A20(T1B5Pk2 *p, int x, int y, int z, int w, int h, int col);   /* tu_001A9210 */
 void func_001AA7E0(T1B5Quad *q, int x, int y, int z, int w, int h, int a);  /* tu_001A9210 */
 void func_001A9DE0(u64 *p, int x, int y, int z, int w, int h, int a, int f);  /* tu_001A9210 */

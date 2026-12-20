@@ -70,8 +70,8 @@ extern int D_0036C340[12];      /* .data: element code of each Atk.f12 bit */
 
 /* ---- other units ---- */
 int func_001CEFA0(int id, Chara *o, int b, int c);   /* effect.c */
-int func_00223040(int id, Chara *c, u8 k);      /* tu_00221B50 (asm) */
-void func_00223250(T24Obj *o);                  /* tu_00221B50 (asm) */
+int func_00223040(int id, Chara *c, u8 k);      /* tu_00221B50.c */
+void func_00223250(T24Obj *o);                  /* tu_00221B50.c */
 void func_002111B0(void *t);                    /* tu_00210B60 (asm; Weapon.c WpTrail *) */
 
 /* ---- this unit ---- */

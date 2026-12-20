@@ -278,8 +278,8 @@ extern u32 D_004CA8B8[];        /* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 po
 
 /* ---- functions ---- */
 
-/* other units (the func_002C.... page / draw functions are tu_002C2160 (asm), func_00310490 ..
-   0x311F70 tu_00310490 (asm); func_001A6FD0, func_00105670, func_001A4460: types.h, func_00352660:
+/* other units (the func_002C.... page / draw functions are tu_002C2160.c - func_002C7B50 still
+   asm -, func_00310490 .. 0x311F70 tu_0030BFF0.c; func_001A6FD0, func_00105670, func_001A4460: types.h, func_00352660:
    tu_003524F0.h,
    func_002E60D0: StateShop.h (batch 77)) */
 int func_001A0580(int p, int n, int f);

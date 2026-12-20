@@ -54,7 +54,7 @@ typedef struct {
 
 extern u32 D_004FC484[];        /* .bss: the unit the next update starts with (tu_001F2180.c) */
 
-void func_0017FE10(T180U *u);   /* tu_0017DAE0 (asm): one step along the route */
+void func_0017FE10(T180U *u);   /* tu_0017DAE0.c: one step along the route */
 
 /* ---- this unit ---- */
 

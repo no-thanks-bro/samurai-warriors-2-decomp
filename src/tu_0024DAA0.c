@@ -55,7 +55,7 @@ extern s16 D_0036C370[][4];
 
 /* ---- functions of other units ---- */
 
-void func_00352BB0(int side, int k);                /* tu_00352680 (asm) */
+void func_00352BB0(int side, int k);                /* tu_00352680.c */
 
 inline u32 t24db_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;

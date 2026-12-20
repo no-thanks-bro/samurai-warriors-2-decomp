@@ -119,7 +119,7 @@ const QVec D_0038EC20 = { 0.0f, 0.0f, 1.0f, 0.0f };    /* .rodata 0x38EC20 (batc
 void func_0017A840(T2DEShake *p, int a);            /* MotionManager.c */
 void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);   /* Bullet.c (as tu_00151020.c, tu_001D5740.c, tu_00212E40.c, tu_0024D360.c) */
 void func_001536F0(Chara *o);                       /* tu_00151020.c */
-void func_001FB4C0(T2DERay *r);                     /* StgTexture (asm) */
+void func_001FB4C0(T2DERay *r);                     /* StgTexture.c */
 int func_00277F50(Chara *o);                        /* tu_00277F50 */
 
 /* LCG on the scratchpad word 0x7000015C (tu_00151020.c's rand_sp) */

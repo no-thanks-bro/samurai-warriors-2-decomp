@@ -138,34 +138,6 @@ static void func_00278FC0(void) {
 }
 
 /* func_00278FD0 (tu_00278E50, 0x1470) - MATCH, batch 288 (study): the parked file's best version with case 3's store index reloaded into id (`id = T278_TBL->st[k].last; G278->r2150[id].f8 = 2;`, a second definition of id): the load is then numbered before the constant 2 (tools/regwhatif.py: r204 after r210). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00278E50.c --variants staging/fixes/tu_00278E50__func_00278FD0.c. To make it C: tu_00278E50's .rodata row must start at 0x38C150 (its three jump tables; see the parked file's header below). */
-/* func_00278FD0 (tu_00278E50, 0x1470, state 3's step): best 99.4% (8 bad of 1306). PARKED by batch
-   229 after 12 runs (11 template runs of tools/gen_variants.py + one pragma_variants run, --set
-   core: no gain). A --variants file against src/tu_00278E50.c, stamped from the MATCH twin
-   func_0027A620 (cases 0-2, 6, 7, 12 are its cases 0-2, 4, 5, 11; the same spellings).
-
-   The residue: case 3 only - in `G278->r2150[T278_TBL->st[k].last].f8 = 2` the original puts k * 14
-   (and then the loaded id) in a2 and the constant 2 in a1 (case 2 of the following character
-   switch copies that a1); ours swaps them. Everything else is exact.
-   What made it: (86% -> 89%) the stage-row search as t1bf_find, the character / stage maps as
-   SHOP_CAT-style switches, `k = (u8)k` after the stage switch of case 6 (the andi); (-> 90.4%)
-   case 3's `int id = T278_TBL->st[k].last;` read FIRST in the loop body (it decides the three
-   induction registers: t3 = row for id, t2 = the GameState records, t1 = row for the search);
-   (-> 98.7%) case 11's stg_cur() through the member D_004DEAB0.f4310 (t278_stg: the store to the
-   GameState record before it may alias, so the load stays after it) and its mode test through
-   D_004E2DC0 (a second symbol: reloaded); case 13's search as an inline t278_pos(D_004E2DC4[0])
-   that calls stg_cur() itself (DC4 then sits in v1 across the loop); (-> 99.1%) case 13's row
-   pointer assigned before the id; (-> 99.4%) case 6's `t = 0;` assigned before the load of k (a
-   switch macro without its own `t = 0`).
-   Tried for the residue without a change: the store through an inline with the value first or
-   last (int / u8), through a pointer to the byte or to the record, a flat byte index, the id
-   local for the store (reload lost: 95.8%), `(T278_TBL->st + k)->last`, the f1 update through a
-   pointer, `c = 0` before the store / at the declaration (94%), four declaration orders of c / id /
-   n, D_0039C6F4 = 4 after the f1 update (96.0%).
-   To make it C once it matches: tu_00278E50's .rodata row in config/units.csv must start at
-   0x38C150 (its three jump tables 0x38C150 case 6's stage switch, 0x38C1C0 case 3's character
-   switch, 0x38C220 the main switch).
-   Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00278E50.c --variants
-   nonmatching/tu_00278E50/func_00278FD0.c */
 u8 func_002B5120(void);
 extern u8 D_005C1CD8[];
 void func_0022AF20(u8 k);

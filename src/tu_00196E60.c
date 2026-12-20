@@ -48,10 +48,10 @@ extern T196Mats D_004DDFC0;
 
 extern void (*D_0036DFA0[])(Obj70 *o, f32 f);   /* .data draw table (tu_00300360.c) */
 
-void func_001FE660(int id, QVec *v, f32 f, int k);  /* StgTexture (asm) */
-void func_00208970(Obj70 *o, ModelInst2 *m);        /* tu_00208760 (asm) */
-void func_00208B40(void);                           /* tu_00208B40 (asm) */
-void func_00208B50(u32 a, u32 b);                   /* tu_00208B40 (asm) */
+void func_001FE660(int id, QVec *v, f32 f, int k);  /* StgTexture.c */
+void func_00208970(Obj70 *o, ModelInst2 *m);        /* tu_00208760.c */
+void func_00208B40(void);                           /* tu_00208B40.c */
+void func_00208B50(u32 a, u32 b);                   /* tu_00208B40.c */
 
 //@ func_00196E60 0x196e60
 static u16 func_00196E60(int i) {

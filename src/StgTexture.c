@@ -233,7 +233,7 @@ int func_001FB080(StQuad *o, Chara *c, int a) {
     return SPR(int, 0x738) & 0x200;
 }
 
-int func_00190890(u8 *c, int k);                            /* tu_00190890 (asm) */
+int func_00190890(u8 *c, int k);                            /* tu_00190780.c */
 //@ func_001FB290 0x1fb290
 int func_001FB290(StVec *p, f32 r) {
     u8 c[2];

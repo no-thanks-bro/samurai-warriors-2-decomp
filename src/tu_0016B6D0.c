@@ -44,8 +44,8 @@ typedef struct {
 
 void func_00152080(Chara *o, int f);    /* tu_00151020.c */
 int func_00152230(Chara *o);            /* tu_00151020.c */
-int func_00278310(Chara *o);            /* tu_00277F50 (asm) */
-int func_00278360(Chara *o, f32 x);     /* tu_00277F50 (asm) */
+int func_00278310(Chara *o);            /* tu_00277F50.c */
+int func_00278360(Chara *o, f32 x);     /* tu_00277F50.c */
 
 /* ---- helpers ---- */
 

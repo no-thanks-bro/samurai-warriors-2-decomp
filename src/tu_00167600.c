@@ -242,10 +242,10 @@ int func_001D7820(Chara *o, Chara *p, T167Mot *m, QVec *v);         /* tu_001D57
 void func_001536D0(Chara *o);                                       /* tu_00151020.c */
 int func_00152AA0(Chara *o, Chara *p, T167Mot *m);                  /* tu_00151020.c (Atk *) */
 void func_00153650(Chara *o, QVec *v);                              /* tu_00151020.c (Vec *) */
-int func_00152B30(Chara *o, Chara *p, T167Mot *m, QVec *v, int *k); /* tu_00151020 (asm) */
+int func_00152B30(Chara *o, Chara *p, T167Mot *m, QVec *v, int *k); /* tu_00151020.c */
 int func_001D34B0(Chara *o, Chara *p, T167Mot *m, QVec *pos);       /* tu_001D34B0 (asm) */
 int func_00153770(Chara *o, void *b, T167Mot *m, QVec *v, int k, int keep_dir, int no_act); /* tu_00151020.c */
-void func_0016BD30(Chara *o, int pad, int a, int b, int c);         /* tu_0016BB80 (asm) */
+void func_0016BD30(Chara *o, int pad, int a, int b, int c);         /* tu_0016BB80.c */
 int func_001D37B0(Chara *o, Chara *p, T167Mot *m, QVec *d, QVec *pos, int f, int g, int h, int i, int j); /* (asm) */
 int func_00154380(Chara *o, Chara *p, T167Mot *m, QVec *pos, QVec *d, s16 k, int r); /* tu_00151020 (asm) */
 Chara *func_0016B030(Chara *o);
@@ -256,9 +256,9 @@ void func_0014DA90(void *p);                                        /* tu_00147B
 void func_0014DD70(void *p, void *a, f32 t);                        /* tu_00147B30.c (T147Anm *) */
 void func_0014E750(void *p);                                        /* tu_00147B30.c */
 void func_0016DCC0(T167Wpn *w, void *m, int b, int upd, int upd2, f32 p, f32 q);   /* Weapon.c (Wp *) */
-void func_0016F120(T167Wpn *w, int on, void *a, void *b, int c);    /* tu_0016E9E0 (asm) */
-void func_0016F540(T167Wpn *w, int on, void *a, void *b);           /* tu_0016E9E0 (asm) */
-int func_00211A50(void);                                            /* tu_00210B60 (asm) */
+void func_0016F120(T167Wpn *w, int on, void *a, void *b, int c);    /* tu_0016E9E0.c */
+void func_0016F540(T167Wpn *w, int on, void *a, void *b);           /* tu_0016E9E0.c */
+int func_00211A50(void);                                            /* tu_00210B60.c */
 extern int D_00363010[12];  /* .data of this unit (asm): the model part of each effect slot */
 
 /* this unit, defined below */

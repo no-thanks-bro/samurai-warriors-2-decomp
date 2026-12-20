@@ -159,22 +159,22 @@ extern u8 D_00378020[];             /* .rodata per character: 1 = effect flag 8 
 #define T25C_CAM ((T25CCam *)D_004C4130)
 
 /* ---- other units ---- */
-QVec *func_0014FBE0(void *mdl, u8 k);                   /* tu_00147B30 (asm): bone matrix k */
+QVec *func_0014FBE0(void *mdl, u8 k);                   /* tu_00147B30.c: bone matrix k */
 void func_00147D70(void *p, MdlObj20 *m);               /* tu_00147B30 */
 void func_00147D80(MdlObj20 *a, T25CKey *k, f32 t);    /* tu_00147B30: key at time t */
 void func_00148320(void *r);                            /* tu_00147B30 */
-void func_00148340(void *r, int k);                     /* tu_00147B30 (asm) */
+void func_00148340(void *r, int k);                     /* tu_00147B30.c */
 void func_00150080(void *cam);                          /* tu_00150080 (asm) */
 /* func_001501D0 / func_001504B0 / func_00150660: model.h (batch 251) */
 void func_0015EE50(Chara *c, f32 a, f32 b);             /* tu_00151020 (asm) */
 void func_00168AD0(Chara *c, int k);
 void func_001CFDB0(int a, int k);                       /* effect.c */
 void func_001FA780(void *g);                            /* SecretsScene.c: ground probe */
-void func_001FB4C0(T25CRay *r);                         /* StgTexture (asm) */
-void func_00217AE0(T25CEl *e, QVec *src, f32 t);        /* tu_002179F0 (asm) */
+void func_001FB4C0(T25CRay *r);                         /* StgTexture.c */
+void func_00217AE0(T25CEl *e, QVec *src, f32 t);        /* tu_002179F0.c */
 void func_00217B20(T25CEl *e, f32 dt);                  /* tu_002179F0 */
-void func_00217B70(T25CEl *e, T25CCam *cam, int a, int b);  /* tu_002179F0 (asm) */
-void func_00217C60(void);                               /* tu_002179F0 (asm) */
+void func_00217B70(T25CEl *e, T25CCam *cam, int a, int b);  /* tu_002179F0.c */
+void func_00217C60(void);                               /* tu_002179F0.c */
 void func_00217CC0(void);                               /* tu_00217CC0 */
 void func_00217D00(T25CEl *e, T25CImg *img, u64 col, f32 x, f32 y);  /* tu_00217CC0 */
 void func_0034B2C0(void);                               /* tu_0034A6A0 */

@@ -188,7 +188,7 @@ int func_00239920(T20ANav *n, T20AXZ *out);                /* tu_00236970.c */
 int func_00239DD0(T20ANav *n, T20AXZ *p);                  /* tu_00236970.c */
 void func_00241AA0(T20AE *e);               /* tu_002413E0.c (T241E *) */
 void func_002561A0(int k, Chara *c);        /* ItemModel.c */
-int func_00278BB0(T20AE *e);                /* tu_00277F50 (asm) */
+int func_00278BB0(T20AE *e);                /* tu_00277F50.c */
 void func_00240DC0(T20AE *e);
 void func_00242560(T20AE *e, int k);
 void func_002410F0(T20AE *e);

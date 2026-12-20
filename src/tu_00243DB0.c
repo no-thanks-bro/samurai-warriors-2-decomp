@@ -49,7 +49,7 @@ int func_00242860(T243DE *e, f32 *out);             /* tu_002413E0.c (T241E *) *
 int func_00242E20(T243DE *e);
 void func_00243600(T243DE *e, int b);
 int func_002436B0(T243DE *e);
-void func_002B8BA0(T243DE *e);                      /* tu_002B8AF0 (asm) */
+void func_002B8BA0(T243DE *e);                      /* tu_002B8AF0.c */
 void func_002B8C40(T243DE *e, int k);               /* tu_0020A1F0.c has (T20AE *, int) */
 void func_002B8DF0(T243DE *e);
 

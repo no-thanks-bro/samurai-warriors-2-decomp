@@ -101,7 +101,7 @@ u8 *func_001DE8F0(void *dst, u8 *p, u8 a, u8 b);  /* tu_001DE8B0.c: read one arg
 u8 *func_00217780(u32 size);                        /* ev_config.c: allocate from the event heap */
 int func_002EA880(int se);                          /* tu_002E9440.c: the bank remap */
 void *func_001E89A0(u16 k);                         /* tu_001E2F60.c: model k (E2Mi *) */
-void *func_0014FBE0(void *mdl, u8 k);               /* tu_00147B30 (asm): bone matrix k */
+void *func_0014FBE0(void *mdl, u8 k);               /* tu_00147B30.c: bone matrix k */
 
 /* ---- helpers ---- */
 

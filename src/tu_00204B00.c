@@ -101,8 +101,8 @@ T204Mdl *func_002105D0(u16 id);                                 /* tu_002105B0 (
 T204Mdl *func_002105F0(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
 T204Mdl *func_00210610(u16 id);                                 /* tu_002105B0 (C; not its header: int / T204Mdl views) */
 T204Mdl *func_00210630(int k);                                  /* tu_002105B0 (C; not its header: int / T204Mdl views) */
-void func_00208D60(QVec *v);                                    /* tu_00208D40 (asm) */
-void func_00208F90(void *p);                                    /* tu_00208EC0 (asm) */
+void func_00208D60(QVec *v);                                    /* tu_00208D40.c */
+void func_00208F90(void *p);                                    /* tu_00208EC0.c */
 f32 func_00136E30(f32 x);                                       /* gcclib */
 
 /* ---- this unit's functions ---- */
@@ -285,31 +285,7 @@ int func_002050E0(Obj70 *o, f32 f)
     return 0;
 }
 
-/* func_00205150: NON-MATCHING (96.2%, three float registers numbered in another order), best attempt in nonmatching/tu_00204B00/func_00205150.c */
 /* func_00205150 (tu_00204B00, 0x7E0) - MATCH, batch 288 (study): the parked file's best version with the 0.0 of the loop test as a declared local (`f32 zero;` after lim), assigned as the first statement of the outer loop body (`zero = 0.0f; if (zero < *fp)`; the loop-invariant assignment is hoisted to the preheader after the guard like the other constants) and passed to the clamp (`t204_clamp(col, zero, lim)`): the 0.0 is numbered among the declared locals, before vu0InterVector's 0.5 (tools/regwhatif.py: number r43 after r32 and before r37). Declared after lim, d or col all match; `if ((zero = 0.0f) < *fp)` matches too; zero assigned before the loop or in the for-init puts its mtc1 before the n == 0 guard ([order], 96.2%); the clamp with a literal 0.0f keeps the old registers. Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00204B00.c --variants staging/fixes/tu_00204B00__func_00205150.c */
-/* func_00205150 (0x205150, 0x7E0, tu_00204B00) - PARKED, batch 171. 96.2% (19 bad, 503 / 503).
- * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00204B00.c --variants nonmatching/tu_00204B00/func_00205150.c
- * 8 runs. Every instruction and the whole stack frame are exact; the only miss is the
- * numbering of three float registers: the original has d (the xz length) in $f27, 0.5 in
- * $f28 and 0.0 in $f29, this C gives 0.0 $f27, d $f28, 0.5 $f29. Tried without effect: the
- * place / scope of d's declaration (top, after col, block-local), `*fp > 0.0f`, a `zero`
- * local, the clamp as two inlines or with 0.0f inside, the order of the v.y and colour
- * statements; the shadow as a static inline function (70%: worse).
- * What made the rest exact: the packet block of ItemModel.c func_002558C0 (twin) as a macro
- * T204_SHADOW for the two branches (ground normal g.nrm for kind 0x36, the scratchpad's up
- * vector 0x70000130 otherwise); fp / i / j / op declared in that order (op gets s1); the
- * colour as `col = t.z - cam.y; col = col * cam.x; col = 255.0f - clamp(col, 0.0f, lim);`
- * (one expression gives the swapped mul.s); `tp = &t;` for the camera ApplyMatrix (with `&t`
- * MWCC forms the matrix pointer in a0 and &t in v1, swapped); max.s + min.s in one asm.
- * Batch 177 (3 runs, 168 forms, none better than 96.2%): the two-definition local of batch 165
- * for d (`d = cam.z - cam.w; lim = cam.x * d;`, also through col), a `zero` / `half` local
- * assigned once, twice or three times in a row (declared first / after lim / last; used in the
- * loop test, the clamp and InterVector), the declaration orders of lim / d / col / zero. What
- * the diff says: the original numbers 0.0 first (its loop-test use), then 0.5, then d (d $f27,
- * 0.5 $f28, 0.0 $f29); this C numbers 0.0 after d (0.0 $f27, d $f28, 0.5 $f29) - the open point
- * is why the loop-invariant 0.0 is numbered at a late use here.
- * To promote: the block below the `//== best` line up to the function goes to file scope. */
-
 typedef struct {
     QVec *pos;          /* 0x00 the point to probe */
     u8 pad04[0xC];
@@ -318,7 +294,7 @@ typedef struct {
     QVec nrm;           /* 0x30 the ground normal */
 } T204Gnd;              /* 0x40 */
 void func_001FA780(T204Gnd *g);                 /* SecretsScene.c: ground probe */
-QVec *func_002106B0(u16 id);                    /* tu_00210220 (asm): a vector pair */
+QVec *func_002106B0(u16 id);                    /* tu_002105B0.c: a vector pair */
 static inline int t204_clip_out(QVec *v)
 {
     if (v->x < -v->w || v->x > v->w) {

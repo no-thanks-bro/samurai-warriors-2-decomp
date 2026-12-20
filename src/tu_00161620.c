@@ -159,7 +159,7 @@ void func_00178240(Chara *c);                   /* MotionManager.c */
 void func_0017A7F0(T161Shake *p);               /* MotionManager.c */
 void func_0017A950(T161Shake *p);               /* MotionManager.c */
 void func_001FA780(T161Gnd *g);                 /* SecretsScene.c */
-void func_001FB4C0(T161Ray *r);                 /* StgTexture (asm) */
+void func_001FB4C0(T161Ray *r);                 /* StgTexture.c */
 void func_00203970(int side);                   /* tu_001FEBA0 */
 void func_002DC500(T161Rec *r, f32 dt);         /* tu_002DC210 */
 void func_002DC680(T161Rec *r, Chara *o);       /* tu_002DC670 */

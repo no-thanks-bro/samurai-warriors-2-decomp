@@ -215,7 +215,7 @@ typedef struct { u8 pad[0x70]; FldEnt e[3]; u8 padA0[0xF8 - 0xA0]; u8 fF8; } Fld
 typedef struct { u8 pad[8]; u16 *tbl[2]; } FldHdrT;
 static void func_0018D4E0(StageHdr *h);
 static void func_0018DD90(StageHdr *h);
-void func_00238470(StageHdr *h);                        /* tu_00236970 (asm) */
+void func_00238470(StageHdr *h);                        /* tu_00236970.c */
 void func_0021DBE0(StageHdr *h);                        /* tu_0021DBE0 (parked) */
 
 /* batch 97: load the stage file parts into h. Matched by: the three leaf callees above made

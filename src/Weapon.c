@@ -118,10 +118,10 @@ extern WpSeg D_0047CFE0;        /* .bss */
 extern WpRec D_0047D000[0xA0];  /* .bss */
 extern u8 D_00483E00[0x85];     /* .bss */
 
-/* tu_00147B30 (asm): the model's bone matrix k. Unit-local on purpose (batch 83): u8 from the
+/* tu_00147B30.c: the model's bone matrix k. Unit-local on purpose (batch 83): u8 from the
    callee's andi; effect.c's caller needs `int k` (model.h) */
 QVec *func_0014FBE0(void *mdl, u8 k);
-/* tu_00210B60 (asm): the trail objects */
+/* tu_00210B60.c: the trail objects */
 void func_002111B0(WpTrail *t);
 void func_00211270(WpTrail *t, QVec *m, int b);
 

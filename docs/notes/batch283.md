@@ -231,3 +231,32 @@ Tests (in copies of old commits made with `git archive` under `scratch_b283/`, `
   func_001A50E0 names its improved file, Stage's func_00195130 / func_001954B0 WAITS (match),
   func_00191570 nothing; `waits()` on `nonmatching/tu_001A1EB0/func_001A4E30.c` (C since batch
   285) -> STALE.
+
+### Step 9: the tidy pass over `src/` (comments only) - `tools/tidy_comments.py` (new)
+
+- **`tools/tidy_comments.py [--apply] [src/X.c ...]`** (report by default): (1) a comment block
+  that names `nonmatching/<U>/func_X` files which all no longer exist, of functions that are all
+  C now, and is a parked marker (PARKED / NON-MATCHING / best attempt / Re-run / Check:) is
+  dropped with the blank lines under it (the same policy as `tools/check_fixes.py --apply`; the
+  MATCH one-liners above the functions stay); a named parked file that moved (exactly one file of
+  that name in another `nonmatching/` or `staging/nonmatching/` folder) gets its new path
+  (MOVED); anything else is reported (NOTE / MISSING). (2) an `(asm)` mark on a declaration of a
+  function that is C now (comment on the declaration's last line, alone under it, or a group
+  header `/* tu_Y (asm) */` over declarations of one unit) becomes `/* <unit>.c */` with the unit
+  the function is in now (`config/units.csv`); other `(asm)` text near a C function or naming a C
+  unit is reported (ASMTEXT). "C" = in a C unit's range and no `INCLUDE_ASM` line for it.
+- The pass: **20 parked blocks** (18 stale markers, 266 lines net, in PartsSugo6, tu_001BF8E0,
+  tu_00204B00, tu_00278E50, tu_00289F90, tu_002C2160, tu_00327170 (3), tu_00332E20 (2),
+  tu_00346AD0, tu_00348540, tu_0034D1E0 - the functions batch 288's fixes and earlier applies
+  made C; 2 MOVED paths: tu_00300360's func_003037D0 and tu_0030BFF0's func_00315430 named their
+  pre-join folders tu_00302200 / tu_00313FD0) and **141 `(asm)` marks** in 60 files (some with a
+  corrected owner after a join: e.g. `tu_003126C0 (asm)` -> `tu_0030BFF0.c`, `Stage (asm)` on
+  func_001907E0 -> `tu_00190780.c`); the six ASMTEXT lines fixed by hand (PartsSugo6 x2,
+  StatePostBattle, StateShop, Weapon x2). 44 `(asm)` marks remain - all on functions that are
+  still asm, data or library code.
+- Check: every changed file's code with the comments removed (token list) equals HEAD's
+  (`scratch_b283/codecmp.py`: 63 files, 0 code changes); a second run of the tool: nothing left;
+  no `__LINE__` in `src/` (a dropped line cannot move a line number into the code); the commit's
+  full check is the build.
+- Left as it is: `src/tu_0024C7F0.c:40` names `staging/nonmatching/tu_0024A750/func_0024A750.c`
+  (exists).

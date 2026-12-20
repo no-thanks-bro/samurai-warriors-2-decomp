@@ -195,8 +195,8 @@ extern char *const D_00389208;  /* .rodata (func_002F2AC0: an empty list) */
 /* ---- other units ---- */
 int func_001B4EF0(T2EDLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 void func_003126C0(CpBuf *b, int a, int c, int d, int e, int f, int g, int h, int i, int j,
-                   int k, u8 l, int m);     /* tu_003126C0 (asm) */
-void func_00312670(void *p);                /* tu_00312030 (asm) */
+                   int k, u8 l, int m);     /* tu_0030BFF0.c */
+void func_00312670(void *p);                /* tu_0030BFF0.c */
 /* func_0030EE30, func_0030F700, func_0030C1B0, func_0030C330, func_0030CD00, func_0030B420:
    types.h; func_001B15B0: cmnparts.h (batch 171) */
 void func_0030E3D0(int x, int y, int z, int w, int h, int alpha, int k);    /* tu_0030BFF0 */
@@ -209,11 +209,11 @@ void func_00317F30(void *x, void *y, int z, int r0, int r1, int f, u8 id, int b)
 void func_003151F0(CpBuf *b, QVec *pos, u8 *col, int k, int id, f32 sx, f32 sy); /* tu_00315070 */
 void func_00315170(void *b, int x, int y, int w, int h, int k, int id);       /* tu_00315070 */
 void func_003153E0(void *b, int x, int y, int w, int h, u8 a, int k);         /* tu_00315390 */
-int func_00315240(int id);                  /* tu_00315070 (asm): an item's image */
-int func_003109D0(int id, int j);           /* tu_00310490 (asm): masks id itself (a u8 there) */
-int func_00311CD0(int id, int j);           /* tu_00310490 (asm) */
-f32 func_00311710(int id, int j);           /* tu_00310490 (asm) */
-void func_00316DE0(void *c, void *b, int x, int y, int z, GcItem *it, int m);  /* tu_00315390 (asm) */
+int func_00315240(int id);                  /* tu_0030BFF0.c: an item's image */
+int func_003109D0(int id, int j);           /* tu_0030BFF0.c: masks id itself (a u8 there) */
+int func_00311CD0(int id, int j);           /* tu_0030BFF0.c */
+f32 func_00311710(int id, int j);           /* tu_0030BFF0.c */
+void func_00316DE0(void *c, void *b, int x, int y, int z, GcItem *it, int m);  /* tu_0030BFF0.c */
 
 /* ---- this unit (the functions other units call: tu_002ED2E0.h) ---- */
 void func_002EE2A0(void *img, u64 *p, int x, int y, int z, int w, int h, int alpha);

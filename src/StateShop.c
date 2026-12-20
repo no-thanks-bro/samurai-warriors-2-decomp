@@ -295,7 +295,7 @@ void func_001A2830(ShopRec19 *r);
 /* func_002AF330 / 0x2AF3A0 / 0x2AF460 / 0x2AF680: SceneCharaSel.h (batch 73) */
 /* the shop's screens func_002ED2E0 .. func_002F3540: tu_002ED2E0.h (batch 171; its record
    types are incomplete tags there, the calls cast ShopItem / ShopEnt / ShopRec) */
-/* (batch 71) func_002E3A40's callees (asm): tu_001B5390, tu_0030B0B0 (the list cursor; m is
+/* (batch 71) func_002E3A40's callees: tu_001B5390.c, tu_0030B0B0.c (the list cursor; m is
    u8: with an int parameter the u8 local is masked again at the call) */
 void func_001B69A0(int u);
 

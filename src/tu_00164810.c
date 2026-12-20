@@ -135,8 +135,8 @@ T164Wm *func_0016BFA0(int i);                   /* Weapon.c */
 ModelInst2 *func_001C5940(void);                /* ModelManager.c: the model pools */
 ModelInst2 *func_001C5990(void);
 ModelInst2 *func_001C5BC0(void);
-void func_00149AF0(ModelInst2 *m);              /* tu_00147B30 (asm) */
-ModelInst *func_002EC200(void);                 /* tu_002EC1C0 (asm) */
+void func_00149AF0(ModelInst2 *m);              /* tu_00147B30.c */
+ModelInst *func_002EC200(void);                 /* FlagModel.c */
 Model *func_002EC1C0(int k);
 
 /* ---- prototypes ---- */

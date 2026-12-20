@@ -226,13 +226,13 @@ static inline u32 ps_rand_raw(void) {
 u64 func_00104B70(void *tim, int vram);
 u64 func_00104D50(void *tim, int cbp);
 /* func_00104FF0 / func_00107000 / func_00105730 / func_0030F810: types.h (batch 63) */
-/* font.c (asm): func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
+/* font.c: func_001475B0 / func_00146630 / func_00146F10 and the draw state D_0047C0A4 ..
    D_0047C0B4, D_0047C0C0 / C4: font.h (batch 63) */
 /* func_0017A1F0 / func_00179EC0: MotionManager.h on MmCam * (batch 67; PsSub * is cast) */
 /* func_001CF320: effect.h (batch 60) */
 void func_002E8E70(void);           /* ModelSugo6.c */
 /* D_0047C0B8: font.h (batch 171) */
-/* func_0030B500 (font (asm): text draw variants): types.h (batch 71) */
+/* func_0030B500 (tu_0030B0B0.c: text draw variants): types.h (batch 71) */
 void func_0030B2C0(void *buf, int x, int y, int a, int *b);
 /* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
 int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
@@ -1658,28 +1658,6 @@ static void func_00296F50(int i, int j) {
     func_0028CDE0(0xB0, r, q, 0x80, 0, 0);
 }
 /* func_002970C0 (PartsSugo6, 0x750) - MATCH, batch 288 Part C (study): the parked best with the two XYZ words of the wobble sprite (PS_WOB) built from an s64 y word already shifted, _y0 = (u64)(_sy * 8 + 0x7900) << 16; and the x word in an int local, _a = (int)_x * 16 + 0x7000; _p[6] = (u64)_a | _y0 | ((u64)0xFFFE << 32); (the same for _p[8] with _a reused) - the or then takes the x word as rs (orig or v0, x, y). tools/regwhatif.py: operand order only. The form of RelayCamera func_00343710 (batch 288 Part C). With the x word as (int)_x in the local and * 16 + 0x7000 at the store the first or stays swapped; a second int local for the other store matches too. Check: tools/dk.sh python3 tools/mwcc_try.py src/PartsSugo6.c --variants staging/fixes/PartsSugo6__func_002970C0.c */
-/* func_002970C0 (0x2970C0, 0x750) -- PARKED, batch 241: best 99.1% (4 bad, orig 465 / comp 465,
-   version `best` below; 6 runs + the pragma sweep, which gave nothing better).
-   Re-run (against the INCLUDE_ASM line of src/PartsSugo6.c):
-     tools/dk.sh python3 tools/mwcc_try.py src/PartsSugo6.c --variants nonmatching/PartsSugo6/func_002970C0.c --short
-   The two dice of the dice screen (image 0xE9, 96 x 124 at x 212, y 18 and y 246): a die still
-   rolling (D_005C1290.f78 / f79 == 10) is drawn with frame 0 plus a fading, sliding copy (alpha
-   128 (1 - f), shifted by 64 f, f = 1 - (rand % 10) / 10 - the second die's rand + 5), a stopped
-   one with frame 1 (v 124); then the face numbers: a rolling die gets picture a + 0xDD / b + 0xDD
-   (48 x 48) and the pad icon func_001AB080, a stopped one picture f78 + 0xCE (0x50 x 0x70).
-   Certain: the y words of both XYZ before the float x (the y values as int locals first: 88.8%
-   -> 99.1%, the float x computed at the XYZ store or as a local gives 88.8%), the CSE of 64 f
-   for x and y, the float `96 + x` of the second vertex, PS_SPR for the plain frames.
-   Residual: the operand order of the two `or` per wobble sprite (orig `or v0, x, y`, ours
-   `or v0, y, x`) - (u64)y << 16 first, a u64 shifted local, or x | (y | z) do not change it
-   (x | (y | z): 94.0%). Next: a GS-word helper whose XYZ macro puts y in a separate
-   statement, or an inline for the wobble sprite.
-   Batch 247 (4 runs, nothing better): the x word as an int local (before or after the y
-   locals), an inline `ps_xyz(x, y)` (one expression or a `v = x; v |= y << 16; v |= z` chain)
-   and the `|=` chain written out all compute x before y: 88.8%; `(u64)(s64)x | y << 16 | z`,
-   z before y in the `|` chain, and the y locals as u64 / s64 (unshifted) keep the 4 swapped
-   `or` operands (99.1%). The operand order does not follow the source order here. */
-
 /* the swaying copy of a die picture: alpha 128 * (1 - f), shifted by 64 * f */
 #define PS_WOB(YF)                                                                        \
     {                                                                                     \
