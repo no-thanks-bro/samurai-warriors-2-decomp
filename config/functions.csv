@@ -532,8 +532,8 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x00118220,0x60,mwcc,tu_001181C0,func_00118220,,JA,score g0/m0 +zone
 0x00118280,0x80,mwcc,tu_001181C0,func_00118280,,JA,score g0/m3
 0x00118300,0x10,mwcc,tu_001181C0,func_00118300,,JA,score g0/m1
-0x00118310,0x240,mwcc,tu_00118310_dma_gs,func_00118310,,JA,score g0/m1
-0x00118550,0x120,mwcc,tu_00118310_dma_gs,func_00118550,,JA,score g0/m0 +zone
+0x00118310,0x240,mwcc,tu_00118310,func_00118310,,JA,score g0/m1
+0x00118550,0x120,mwcc,tu_00118310,func_00118550,,JA,score g0/m0 +zone
 0x00118670,0xD0,mwcc,tu_00118670,func_00118670,,JA,score g0/m1
 0x00118740,0x1E0,mwcc,tu_00118670,func_00118740,,JA,score g0/m1
 0x00118920,0x30,mwcc,tu_00118670,func_00118920,,JA,score g0/m0 +zone

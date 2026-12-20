@@ -92,6 +92,12 @@
 
 ### Summary
 
+- **All five files of batch 274 promoted and study 284's two fix files put in** (four commits):
+  +2 functions in tu_00288D20 (0x320 bytes, the unit complete), and the units tu_001145F0 (6 of 7
+  C), tu_00118670 (6), tu_00118010 (7, three file-map rows joined), tu_001181C0 (5) and
+  tu_00118310 (2, `.data` from C) - 26 functions, 0x1BD8 bytes; 5 more static. One function
+  parked (func_00114840, as staged). Every commit sha1 OK.
+
 - **Study 284's two fix files put in** (standing line 3): `src/tu_00288D20.c` reads the board
   size through the board block (`#define T28D_TURN ((T28DTurn *)(D_005BE140 + 0x313A))` in place
   of `extern T28DTurn D_005C127A;`, t28d_home's `T28D_TURN->size == 1`), then
@@ -141,3 +147,66 @@
   - Linkage: func_00118220 / 8280 / 8300 static (only same-file callers; 5/5 MATCH);
     func_001181C0 / 8200 global (main, tu_001029F0.c - its two prototypes already `void (void)`,
     the comments now say C runtime).
+- **tu_00118310 alone** (row `tu_00118310,c,0x118310-0x118670,,0x35E050-0x35E0F0,` after
+  tu_001181C0 - `.data` from C, as decided): 2/2 C MATCH with `--data`, the eight templates
+  `data OK`, `layout .data OK 8 items from 0x35e050`. The file map's `.text` / `.data` rows and
+  the two functions' tu_name renamed tu_00118310_dma_gs -> tu_00118310. splat puts the rest of
+  the old row (0x35E0F0 on) into the asm chunk `data_0035E0F0` with libcdvd's data.
+  - Linkage: func_00118310 static (only func_00118550 calls it); func_00118550 global
+    (tu_00106300.c, `void (void)` as defined).
+  - **The file map's `.data` label fix**: tu_00118310's row ends at 0x35E100 (was 0x35E110),
+    libcdvd_00119208's row starts at 0x35E100 with its version string. Both lie in the one asm
+    chunk data_0035E0F0, so the build's bytes cannot move (configure: split skipped, nothing
+    changed); the commit's sha1 is the check.
+
+### Per function
+
+| function | size | runs | result |
+|---|---|---|---|
+| func_00288DB0 | 0x190 | 1 (`--data` after the edit) | MATCH - study 284's fix file after the board-size edit |
+| func_00288F40 | 0x190 | 1 | MATCH - the same |
+| tu_001145F0 (6 functions) | 0x480 | - | MATCH as staged (func_00114840 parked 93.7%, `INCLUDE_ASM`) |
+| tu_00118670 (6) | 0xB98 | - | MATCH as staged |
+| tu_00118010 (7) | 0x1B0 | - | MATCH as staged; func_00118010 static |
+| tu_001181C0 (5) | 0x150 | - | MATCH as staged; three static, linker-only names |
+| tu_00118310 (2) | 0x360 | - | MATCH as staged, .data from C; func_00118310 static |
+
+Nothing new was decompiled; the item was promotion only. Parked: func_00114840 (93.7%, FP
+registers, `nonmatching/tu_001145F0/func_00114840.c`, not retried).
+
+### Tools changed
+
+- `configure.py` (add_unlinked_data_refs): `// ld: NAME = 0xADDR;` comment lines of
+  `config/symbol_addrs.txt` become absolute entries of `build/undefined_syms_auto.txt` - a second
+  name for an address the asm already labels (splat refuses two user names at one address).
+- `tools/mwcc_try.py`: reads those `// ld:` lines as known names (no "undefined symbol" warning,
+  the LABELS check knows their address).
+
+### Timing
+
+| commit | files | seconds from the first edit to `RESULT:` | `timing:` of tools/verify.sh |
+|---|---|---|---|
+| 77be873 | tu_00288D20 fix files + guide, group tu_001145F0 / tu_00118670 | ~200 for the group (promote_group to RESULT); ~500 with the fix files and the guide | configure 23 s, ninja 6 s, units 40 s, total 69 s |
+| 0d58f73 | tu_00118010 (join) + header | ~315 | configure 23, ninja 47, units 38, total 108 s |
+| 1dade97 | tu_001181C0 + linker-only names (configure.py, mwcc_try.py) | ~205 | configure 23, ninja 7, units 39, total 69 s |
+| the last | tu_00118310 + .data label fix + these notes | ~330 (see the commit report) | in the commit report |
+
+### What remains
+
+- The rows 0x1145F0-0x119208 are all C now except func_00114840 (parked). The item's five files
+  are in; `staging/` keeps eight files (items 267 / 269 / 281 and the harness lane's).
+- Backlog candidates: tu_00118010 joined into tu_00114ED0 (one source file, batch 274's
+  evidence); one struct set for tu_001145F0.c and tu_002E9440.c (S114* / Se3*) so that a
+  `include/tu_001145F0.h` can carry the seven prototypes.
+
+### For the next review
+
+- **The promotion list's `config/symbol_addrs.txt` lines were wrong as written** (three names at
+  one address: a splat error) - solved with the new `// ld:` lines; a harness agent writing
+  such a list should say "linker-only names".
+- `promote_group.py` refuses joins (as documented); a join is a by-hand row edit (three
+  `.text` rows -> one, the data rows renamed, tu_name). A `--join` option could do it the way
+  `scratch_b265/join118010.py` did (about 40 lines).
+- batch 274's "static candidate" func_00118670 is called by two asm functions of other units
+  (SceneStageSel, SceneCharaSel): a harness agent's linkage guess needs `tools/refs.py`, not
+  only the C callers.

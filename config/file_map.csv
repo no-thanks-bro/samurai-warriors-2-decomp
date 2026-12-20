@@ -24,7 +24,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00114ED0,0x00118010,.text,mwcc,tu_00114ED0,low,start: next to functions with no bonding evidence [data interleaves: data]; end: medium; 82 funcs
 0x00118010,0x001181C0,.text,mwcc,tu_00118010,medium,"batch 265: the rows tu_00118010_sound / tu_00118150 / tu_001181A0_sound joined - one source file (batch 274's staging file; the stream side of the sound service: func_00118010 reads tu_00114ED0's D_0039C428, func_00118160 / func_001181A0 are called only by its func_00115360; docs/notes/batch274.md, Unit boundary); 7 funcs"
 0x001181C0,0x00118310,.text,mwcc,tu_001181C0,low,start: next to functions with no bonding evidence; end: medium; 5 funcs
-0x00118310,0x00118670,.text,mwcc,tu_00118310_dma_gs,low,start: gap between two bonded units; end: low; 2 funcs
+0x00118310,0x00118670,.text,mwcc,tu_00118310,low,start: gap between two bonded units; end: low; 2 funcs
 0x00118670,0x00119208,.text,mwcc,tu_00118670,low,start: next to functions with no bonding evidence; end: high; 6 funcs
 0x00119208,0x0011B268,.text,gcc,libcdvd_00119208,high,start: compiler switch mwcc->gcc; end: high; 38 funcs
 0x0011B268,0x0011BA98,.text,gcc,libdma_0011B268,low,start: last/first functions carry different libraries; end: low; 18 funcs
@@ -314,8 +314,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0035D6B0,0x0035D6F8,.data,mwcc,tu_00106300,medium,"func_00106820's module table (the template of its local initializer, from C since batch 249)"
 0x0035D6F8,0x0035D754,.data,gcc,gcclib_00107928,low,"D_0035D6F8, the movie library's configuration record (0x5C bytes; func_00117000 of tu_00114ED0 fills it), used by gcclib_00107928 / gcclib_0010B320, not by tu_00106300 (batch 252; border moved from 0x35D6FC, batch 265)"
 0x0035D754,0x0035E050,.data,mwcc,tu_00114ED0,low,"26 unit-private items in monotone chain (start 0x35D754 after the movie library's record, batch 265)"
-0x0035E050,0x0035E110,.data,mwcc,tu_00118310_dma_gs,medium,40 unit-private items in monotone chain
-0x0035E110,0x0035FCD0,.data,gcc,libcdvd_00119208,medium,35 unit-private items in monotone chain
+0x0035E050,0x0035E100,.data,mwcc,tu_00118310,medium,"the eight VU0 constant templates 0x35E050-0x35E0F0 (from C since batch 265), then zero padding; 0x35E100 is libcdvd's version string (end moved from 0x35E110, batch 265)"
+0x0035E100,0x0035FCD0,.data,gcc,libcdvd_00119208,medium,"35 unit-private items in monotone chain; starts with its version string at 0x35E100 (batch 265)"
 0x0035FCD0,0x0035FFF8,.data,gcc,libdma_0011B268,low,1 unit-private items in monotone chain
 0x0035FFF8,0x00360470,.data,gcc,libc_0011BAF0,low,10 unit-private items in monotone chain
 0x00360470,0x003604B0,.data,gcc,libgraph_00125978,low,2 unit-private items in monotone chain

@@ -29,10 +29,10 @@ void func_00143318(void *d, void *s, f32 r);              /* the same about anot
 /* .data: the VIF1 packet (tu_00106300's) */
 extern u8 D_00370100[];
 
-void func_00118310(void);
+static void func_00118310(void);
 
 //@ func_00118310 0x118310
-void func_00118310(void)
+static void func_00118310(void)
 {
     f32 sn[4] = { 1.0f, -0.16666667f, 0.008333334f, -0.0001984127f };
     f32 cs[4] = { -0.5f, 0.041666668f, -0.0013888889f, 2.4801588e-05f };
