@@ -1,0 +1,173 @@
+# Batch 292 — study: `tools/regwhatif.py` over the parked files of the classes "order" and "code"
+
+Harness-only lane, queue item 292. A study: no staging unit file, nothing in the build changes.
+
+## Part A
+
+### Summary
+
+- The register check of batch 277 ("Check 2") run over every parked file of the triage classes
+  `order` and `code` (`docs/parked_triage.md`) that scores 95% or more: **49 rows, 45 files**.
+  Four rows are stale - their functions match since the triage was written (2026-12-19):
+  func_00288DB0 and func_00288F40 (C in `src/tu_00288D20.c`), func_00338910 and func_00339300
+  (`staging/tu_00337D30.c` complete since study 284). No parked file exists for them.
+- Each file's best version first (`tools/mwcc_try.py --variants --brief`, as `tools/wall.py`
+  classifies it), then `tools/regwhatif.py` on exactly that version (`--version NAME`). Every
+  score equals the triage's. No crash, no capture failure; in all 32 register classes the model
+  was asked about it reproduces the compiler's colouring.
+- Result: these two classes are **mostly not a colouring question**. 2 renumber leads, 11 "order
+  only" leads (registers already agree; one of them is a `not a colouring question` verdict), 1
+  "no single move or swap", 5 files whose registers agree but which have an instruction more or
+  less, and **26 files where the interference graph differs** (no declaration-order sweep can
+  work for them: what is live has to change). For comparison, batch 277 found 26 renumber leads
+  in the 51 `[regs]` files.
+- The lead list for Parts B-D is below: **13 renumber / order-only leads**, so Part D as written
+  ("the next six") has one; a proposal for the rest of Part D is under "For the next review".
+
+### How it was run
+
+```
+cp include/*.h scratch_b292/inc/                       # snapshot: batch 269 runs at the same time
+tools/dk.sh --study python3 scratch_b292/run.py scratch_b292/list.txt -j 3
+tools/dk.sh python3 scratch_b292/table.py              # the table below from the outputs
+```
+
+- `scratch_b292/run.py` (git-ignored; the description is the copy that counts): for each parked
+  file of the list, `tools/mwcc_try.py <unit> --variants <file> -f <func> -j 1 --brief -I
+  scratch_b292/inc` (a fragment as a one-version `//== try` file, a standalone file as it is),
+  then `tools/regwhatif.py <file> -I scratch_b292/inc --version <the best version>`; both outputs
+  into `scratch_b292/out/<func>.txt`. Three files at a time. `regwhatif.py` alone takes the
+  version named `best`, else the **first** one - not always the one the triage scores; name the
+  version when a parked file's best is not called `best` (here one file: func_001AFF60, whose
+  first version is `draft` and whose best is `floatmid`; fragments and standalone files need
+  no name).
+- `scratch_b292/table.py`: one row per output - the score of the `regwhatif` line, the class and
+  the detail of `docs/parked_triage.md`, the `=>` verdict, the virtuals it names or the exchanged
+  instruction pairs. The detail of the "registers agree" rows was then written by hand from the
+  first differing rows of `--brief`.
+- `include/` was unchanged at the end (only `.h` files compared: `diff -rq include
+  scratch_b292/inc`).
+
+### Table (best first)
+
+Verdicts: **renumber** (a single move or swap of the scan order gives the original's registers);
+**registers agree: order** (`no register of a virtual differs`: every register already agrees,
+the miss is the order of instructions); **not colouring: order** (with the named instruction pairs
+exchanged every register agrees); **registers agree: code** (registers agree, an instruction more
+or less); **no single move or swap** (the graph allows it; two moves or coalescing); **graph: ...**
+(no renumbering can work): *split web* = one of our values is two in the original; *lower colour
+free* = the original's colour is higher than the lowest one nothing live holds, so the original
+has another value live there; *two need one colour* = two of our values live together need the
+same register; *fixed register* = an argument / return register differs (not colouring).
+Offsets are ours (`+0x...` from the function start).
+
+| file | size | score | class | verdict | virtuals / order |
+|---|---:|---:|---|---|---|
+| `nonmatching/tu_002C2160/func_002CBBD0.c` | 0xc40 | 99.9% | order | registers agree: order | the original loads `lh a1, 0x204(s4)` before `subu v0, s0, s3` (+0xb7c): a load above the index arithmetic |
+| `nonmatching/StgAmbient/func_0021F9B0.c` | 0x450 | 99.6% | order | registers agree: order | the original stores `sw v1, D_0039C0DC` (1.0f) before `mtc1 v1, f20` (+0x134) |
+| `nonmatching/tu_0027C110/func_00288190.c` | 0x810 | 99.6% | order | registers agree: order | the original: `sw a2, 0(a1)` before `blez t0` and `daddu t3, zero, zero` in its delay slot; ours sets t3 first and puts the store in the slot (+0x120) |
+| `nonmatching/StateTreasures/func_001EED10.c` | 0x6c0 | 99.5% | order | graph: split web | r173 is one value in ours but v0 at +0x3a8 and a0 at +0x3a4 in the original |
+| `nonmatching/SceneCharaSel/func_002AD970.c` | 0x570 | 99.4% | order | registers agree: order | the original keeps `beq t0, a1; nop` and loads `lbu a2, D_0039C710` after it; ours fills the delay slot with that load (+0x198) - the open class "a pinned load the original keeps after a `beq; nop`" (guide §8) |
+| `nonmatching/Field/func_0018D8E0.c` | 0x4b0 | 99.3% | order | registers agree: order | call of func_0018D6C0: the original sets a0, a1, then `dsra32 a2, a2, 0` in the `jal` delay slot; ours `dsra32` before a1 and a1 in the slot (+0x464) - the order of the arguments (a2 is a 64-bit / sign-extended value) |
+| `nonmatching/tu_0027C110/func_00283830.c` | 0xd90 | 99.3% | order | registers agree: order | the original: `lui v0; sb a0, 0x1815(v1); lbu t0, 0x1287(v0); sll v1, s1, 1`; ours `sb; lui; sll; lbu` (+0x3e0) |
+| `nonmatching/tu_001E2F60/func_001E39D0.c` | 0x1c0 | 99.1% | order | registers agree: order | call of func_001499F0: the original sets a1 (`daddu a1, s3`) before a2 (`addiu a2, s0, 0xE0`); ours a2 first (+0x13c) |
+| `nonmatching/tu_0024DFE0/func_0024E240.c` | 0x380 | 99.1% | order | registers agree: order | argument set-up: the original `lbu a3, 0x158(s3); andi a2, v0, 0xFF; lw a1, 0x118(s3)`, ours `lw a1` first (+0x20c). `mwcc_try` warns: func_0015FB70 called without a prototype (this standalone file) - fix that first, a prototype decides the argument order |
+| `nonmatching/tu_0023C8C0/func_0023FD00.c` | 0x4f0 | 99.0% | order | graph: lower colour free | r219 needs v1, but v0 comes first and nothing live with r219 can hold it in ours (set at +0x54 `lui v0, 0x0`) |
+| `nonmatching/tu_00346AD0/func_00346ED0.c` | 0x570 | 98.8% | code | registers agree: code | 345 / ours 344 insns; ours lacks: nop (a delay slot ours fills, the original leaves empty) |
+| `nonmatching/tu_00197AB0/func_00199120.c` | 0x220 | 98.5% | order | graph: split web | r57 is one value in ours but v0 at +0x90 and a0 at +0x8c in the original |
+| `nonmatching/tu_0033BE60/func_0033C5A0.c` | 0x320 | 98.5% | order | graph: two need one colour | r90 and r93 both need v1, live together in ours (r90 set at +0x120 `sll a0, v0, 1`; r93 at +0x124 `lui v1, 0x0`) |
+| `nonmatching/tu_0033BE60/func_0033C8C0.c` | 0x320 | 98.5% | order | graph: two need one colour | the same as func_0033C5A0 at +0x128 / +0x12c (sibling) |
+| `nonmatching/tu_001A1EB0/func_001A72A0.c` | 0x2d0 | 98.3% | order | **renumber** | swap the numbers of r70 and r72 (or r70 after r72 and last; r72 first, before r70). r70 a0 -> v0, set at +0xa8 `lbu a0, 0x8(v0)`; r72 v0 -> a0, set at +0xb4 `addu v0, a3, t0` |
+| `nonmatching/ScenePreBattle/func_002D0970.c` | 0xa70 | 98.2% | code | graph: split web | r160 is one value in ours but v1 at +0x7dc and a2 at +0x7c in the original; exchanged +0x124 / +0x12c, +0x124 / +0x134 |
+| `nonmatching/tu_00300360/func_003037D0.c` | 0x520 | 98.2% | code | registers agree: code | 325 / ours 326 insns; ours has one `addiu` more |
+| `nonmatching/sc_ctrl/func_00182810.c` | 0x1b0 | 98.1% | order | registers agree: order | the original: `lwc1 f0, 0x18(sp); addiu t0, a1, 0x10; lwc1 f1, 0x1C(sp); daddu a3, zero, zero`; ours sets a3 = 0 right after the first `lwc1` (+0xe4) |
+| `nonmatching/tu_00204B00/func_00204C50.c` | 0x340 | 98.0% | code | not colouring: order | exchanged +0x144 / +0x14c; besides, the original computes `addiu v0, sp, 0x60` where ours copies `daddu v0, a1, zero` (+0x128: ours reuses an address already in a1) |
+| `nonmatching/tu_00250FD0/func_00254940.c` | 0xd0 | 98.0% | order | registers agree: order | the original `daddu s0, zero, zero` before `sw zero, 0(s4)`; ours the store first (+0x30) |
+| `nonmatching/tu_0034D1E0/func_0034FF80.c` | 0x7b0 | 98.0% | order | graph: split web | r35 is one value in ours but v1 at +0x5dc and s4 at +0x50 in the original |
+| `nonmatching/tu_00332E20/func_003376F0.c` | 0x300 | 97.9% | code | graph: fixed register | ours has a0 at +0x20 where the original has v0; exchanged +0x90 / +0x94 |
+| `nonmatching/tu_00151020/func_0015EB70.c` | 0x2e0 | 97.8% | code | registers agree: code | 184 / ours 185 insns; ours has one `nop` more |
+| `nonmatching/tu_001A1EB0/func_001A4F70.c` | 0x170 | 97.8% | order | graph: two need one colour | r74 and r75 both need a0, live together in ours (r74 set at +0x124 `lui a0, 0x0`; r75 at +0x128 `lui v1, 0x0`); exchanged +0x128 / +0x13c |
+| `nonmatching/tu_00250FD0/func_00254AB0.c` | 0x160 | 97.7% | order | graph: lower colour free | r43 needs v1, but v0 comes first and nothing live with r43 can hold it (set at +0x50 `addu v0, v1, v0`) |
+| `nonmatching/SceneCharaSel/func_002AABA0.c` | 0xb00 | 97.7% | code | graph: two need one colour | r424 and r441 both need s2, live together in ours (r424 set at +0x8b4 `sll s5, s2, 2`; r441 at +0xa00 `lhu v1, 0x0(s2)`) |
+| `nonmatching/tu_0021DBE0/func_0021DBE0.c` | 0x3f0 | 97.6% | code | graph: split web | r55 is one value in ours but a3 at +0x38c and t9 at +0x208 in the original |
+| `nonmatching/cmnparts/func_001AFF60.c` | 0x1f0 | 97.5% | order | graph: fixed register | ours has f13 at +0x6c where the original has f12 (best version `floatmid`) |
+| `nonmatching/MiniMap/func_0021A820.c` | 0x3d0 | 97.5% | order | graph: lower colour free | r63 needs f2, but f1 comes first and nothing live with r63 can hold it (set at +0xb8 `lwc1 f2, 0x264(v1)`) |
+| `nonmatching/tu_002C2160/func_002C44C0.c` | 0x380 | 97.3% | order | graph: two need one colour | r119 and r120 both need v1, live together in ours (+0x50 `lui v1` / +0x5c `lui v0`); also FPR r36 split (f0 at +0x7c, f1 at +0x64); exchanged +0x6c / +0x70 |
+| `nonmatching/tu_002C2160/func_002C4840.c` | 0x380 | 97.3% | order | graph: two need one colour | the same as func_002C44C0 (sibling) |
+| `nonmatching/tu_0020A1F0/func_0020F690.c` | 0x230 | 97.1% | order | graph: lower colour free | r53 needs a2, but v1 comes first and nothing live with r53 can hold it (set at +0x4 `lw a2, 0x10(a0)`); exchanged +0x10 / +0x14 |
+| `nonmatching/tu_00236970/func_00236970.c` | 0x110 | 96.9% | order | graph: fixed register | ours has a1 at +0x20 where the original has a0 |
+| `nonmatching/tu_00236970/func_002374F0.c` | 0x5a0 | 96.9% | order | no single move or swap | 1930 orders tried; s0 / s1 change places for four values: r35 s1 -> s0 (+0x30 `daddu s1, a3, zero`), r84 s0 -> s1 (+0x44 `lhu s0, 0x6(a1)`), r58 s1 -> s0 (+0x98 `andi s1, s0, 0xFFFF`), r96 s0 -> s1 (+0xa0 `addu s0, a0, a1`) - two moves, or coalescing |
+| `nonmatching/tu_00327170/func_00329370.c` | 0x310 | 96.9% | code | registers agree: code | 194 / ours 192 insns; ours lacks two `nop` |
+| `nonmatching/tu_00329680/func_00331B60.c` | 0x200 | 96.8% | order | **renumber** | swap the numbers of r85 and r87 (or r85 after r87 and last; r87 first, before r85). r87 v0 -> v1, set at +0x16c `addu v0, v0, sp`; r85 v1 -> v0, set at +0x170 `addiu v1, zero, 0x50` |
+| `nonmatching/PartsSugo6/func_00298590.c` | 0x690 | 96.6% | code | graph: lower colour free | r338 needs a0, but v1 comes first and nothing live with r338 can hold it (set at +0x60c `andi v1, v1, 0x1`); exchanged +0x4 / +0xc, +0x614 / +0x61c |
+| `nonmatching/StateBattle/func_001D9530.c` | 0x350 | 96.2% | code | registers agree: code | 210 / ours 209 insns; ours lacks one `addiu` (9 places differ) |
+| `nonmatching/tu_0019D020/func_0019D730.c` | 0x320 | 96.0% | code | graph: split web | r66 is one value in ours but v1 at +0xa0 and a1 at +0x100; also FPR r36 split (f0 at +0xe0, f1 at +0xec) |
+| `nonmatching/tu_001E2F60/func_001E4730.c` | 0x1f0 | 95.9% | code | graph: fixed register | ours has a0 at +0xf8 where the original has a2; exchanged +0xc8 / +0xcc |
+| `nonmatching/sc_ctrl/func_001894D0.c` | 0xc0 | 95.7% | code | graph: lower colour free | r47 needs t0, but a1 comes first and nothing live with r47 can hold it (set at +0x3c `sltiu a1, a1, 0x1`) |
+| `staging/nonmatching/tu_0019E2E0/func_0019E7D0.c` | 0x7f0 | 95.7% | code | graph: split web | r105 is one value in ours but a0 at +0x3c and a1 at +0xd0 in the original |
+| `nonmatching/tu_001D5740/func_001D5740.c` | 0x290 | 95.7% | order | graph: lower colour free | r120 needs a2, but a1 comes first and nothing live with r120 can hold it (set at +0x1bc `or a1, a3, a2`); exchanged +0x1b0 / +0x1b4, +0x26c / +0x270 |
+| `nonmatching/MiniMap/func_0021CC70.c` | 0xde0 | 95.7% | order | graph: split web | r605 is one value in ours but v1 at +0x4 and a0 at +0x718 (25 GPR virtuals to recolour); exchanged +0x470 / +0x478, +0x740 / +0x748 |
+| `nonmatching/PartsSugo6/func_00298390.c` | 0x200 | 95.2% | order | graph: split web | r104 is one value in ours but a1 at +0x1c4 and a2 at +0x190; exchanged +0x19c / +0x1ac |
+
+### Counts per verdict
+
+| verdict | files | of them class order / code |
+|---|---:|---|
+| renumber (a single move or swap works) | 2 | 2 / 0 |
+| registers agree: order (order only) | 10 | 10 / 0 |
+| not colouring: order (order only) | 1 | 0 / 1 |
+| registers agree: code (an instruction more / less) | 5 | 0 / 5 |
+| no single move or swap | 1 | 1 / 0 |
+| graph differs: split web | 9 | 5 / 4 |
+| graph differs: a lower colour nothing live holds | 7 | 4 / 3 |
+| graph differs: two values live together need one colour | 6 | 4 / 2 |
+| graph differs: a fixed (argument / return) register | 4 | 2 / 2 |
+| **total** | **45** | 28 / 17 |
+
+### The leads for Parts B-D (renumber / order only, best first)
+
+| # | function | score | verdict | the lead in one line |
+|---:|---|---:|---|---|
+| 1 | func_002CBBD0 | 99.9% | order | `lh a1, 0x204(s4)` above the index `subu`: first-block load order |
+| 2 | func_0021F9B0 | 99.6% | order | the store of 1.0f to D_0039C0DC before its `mtc1` to f20 |
+| 3 | func_00288190 | 99.6% | order | loop counter `= 0` after the `*a1 = 0x50` store (the counter in the `blez` slot) |
+| 4 | func_002AD970 | 99.4% | order | `beq; nop` kept, then the load - an open class (guide §8); try at most a label two paths share |
+| 5 | func_0018D8E0 | 99.3% | order | the arguments of func_0018D6C0: a2's sign extension last (in the `jal` slot) |
+| 6 | func_00283830 | 99.3% | order | the byte store vs the next statement's `lui` / `sll` |
+| 7 | func_001E39D0 | 99.1% | order | the arguments of func_001499F0: a1 before a2 |
+| 8 | func_0024E240 | 99.1% | order | the arguments' order; the prototype of func_0015FB70 is missing in the file - first |
+| 9 | func_001A72A0 | 98.3% | renumber | swap r70 (`lbu ... 0x8(v0)`) and r72 (`addu v0, a3, t0`) |
+| 10 | func_00182810 | 98.1% | order | `a3 = 0` after the two `lwc1` and the `addiu t0` |
+| 11 | func_00204C50 | 98.0% | not colouring: order | the pair +0x144 / +0x14c, and `sp + 0x60` computed again (ours copies a1) |
+| 12 | func_00254940 | 98.0% | order | the counter `s0 = 0` before the store `*s4 = 0` |
+| 13 | func_00331B60 | 96.8% | renumber | swap r85 (`addiu v1, zero, 0x50`) and r87 (`addu v0, v0, sp`) |
+
+Part B = 1-6, Part C = 7-12, Part D = 13 and what the main session decides (below).
+
+### Timing and cost
+
+- The whole run: 99 s for the 45 files, three at a time (per file `mwcc_try` + `regwhatif`:
+  median 5.0 s, max 29 s - func_001D9530 while the others ran). The table script ~1 s.
+- Tool calls of this part: about 25.
+
+### For the next review
+
+- **Part D has one lead** (item 292 expects six per part; the table has 13). Proposal, best first:
+  func_00331B60 (lead 13), func_002374F0 (no single move: the four values that trade s0 / s1 -
+  a two-move question; one form may be enough to see whether it is coalescing), then the four best
+  "registers agree: code" files: func_00346ED0 (lacks a `nop`), func_003037D0 (one `addiu`
+  more), func_0015EB70 (one `nop` more), func_00329370 (lacks two `nop`). Or leave Part D at one
+  lead and give its budget to item 294.
+- The 26 "graph differs" files (list in the table) should get a header line "no
+  declaration-order sweep (regwhatif: graph differs, batch 292)" - a real-build part can write
+  them under `nonmatching/` (study mode does not commit that path); one is under
+  `staging/nonmatching/` (func_0019E7D0) and Parts B-D could add it there.
+- `docs/parked_triage.md` is stale by four rows (the matched functions above); `tools/check_parked.sh
+  --triage` in the next real-build part refreshes it.
+- `tools/regwhatif.py` on a parked file takes the version `best` or the first one, not the
+  best-scoring one (`wall.py` / `check_parked.py` take the best-scoring one). A small tool fix for
+  item 283's list: pick the best-scoring version (as `wall.py` does) when no `--version` is given.
+- The lesson for the method: the register check pays off for `[regs]` (26 of 51 renumber) but
+  not for `order` / `code` (2 of 45). For these classes the order sweeps of study 288 / 290 (first
+  block's loads, argument order, the prototype) are the tool; the register check only rules out
+  the 26 graph files.

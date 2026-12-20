@@ -288,7 +288,7 @@ into matches for about a third of what a fresh function costs. The triage has tw
 register / schedule classes that never went through the check: "order" (84 files) and
 "code" (71 files).
 
-- [ ] Part A: no source forms. Run the capture and the check as batch 277 did
+- [x] Part A: no source forms. Run the capture and the check as batch 277 did
   (`docs/notes/batch277.md`, "Check 2": `tools/dk.sh --study`, `tools/regcapture.py`,
   `tools/regwhatif.py`) over the files of the two classes that score 95% and more. The
   notes get a table (file, score, verdict, the virtuals or the order it names), best
