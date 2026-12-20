@@ -99,3 +99,118 @@ candidates for both: func_00157C70's frame-count block is `mot_last` written out
   not for the evaluation order in a float compare. Worth one line in the guide's conventions
   next to "a local view of a shared struct".
 - Tool calls used: about 50.
+
+## Part B
+
+### Summary
+
+func_00156EB0 (tu_00151020, 0xD40, 846 insns; never tried, no twin at 0.40 or more) written
+from the asm: **MATCH** as the fix file `staging/fixes/tu_00151020__func_00156EB0.c` in 8
+variants runs (70.2% on the first draft; plus 3 regwhatif runs and 2 check_fixes runs). It needs
+**one edit outside the function**: `func_00156350` must be global (see below). Its head reuses
+Part A's `MV_LOOPS`, `MV_T5C`, `ACT_NEXT` and `set_b9C_5` word for word, so the two fix files go
+into the unit together (Part A's four items are dropped as "dup"). Global (25 callers in the
+unit, tu_0015FB70's func_0015FB70). Functions tried 1, matched 1.
+
+Check (study mode runs none; brief section 6), the unit copy with `func_00156350` global:
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b298b/ua/tu_00151020.c staging/fixes/tu_00151020__func_00156EB0.c staging/fixes/tu_00151020__func_0015DF70.c
+MATCH        staging/fixes/tu_00151020__func_00156EB0.c  846/846  head +80
+MATCH        staging/fixes/tu_00151020__func_0015DF70.c  661/661  dup -4 (MV_LOOPS, MV_T5C, ACT_NEXT, set_b9C_5), head +61
+unit tu_00151020: 65/65 MATCH, data OK
+fix files: 2   MATCH 2
+```
+
+Against the unit as it is (func_00156350 static): `diff 98.9% ... 11 bad` (unit 63/64 MATCH,
+data OK) - so `check_fixes.py --apply` alone does not put it in.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x156EB0 | 0xD40 | 8 | func_00156350 global; the two early returns as one condition with the record assigned inside; the animation index read into a block-local int first; one function-level loop counter declared first (the slot loops as a macro); inline / ternary wraps; `0.0001f < d`; `if (y > g)`; GameState cast view |
+
+What the function is: the character's action setter (`func_00156EB0(o, id)`). With id below the
+motion set's count, the record not empty (f02 != 0xFFFF) and, for a second-table record, the set's
+second table loaded (`D_004C45D0[set].b6C_0`, MotionManager.c's MmRec s60.bC_0): the motion step of
+the old action (func_00156350, not for 0x55 / 0x56), Mov f34 = old action, f30 = the new record;
+speed f48 = f4C (old action flags 0x800 / not 0x40, not id 0x45); the jump actions 0x34 / 0x35
+(f44 5, speed * 0.5) and 0x36 / 0x37 (7, * 0.75) with bit 9C.1 and a rumble on the player's pad
+(func_0016BD30(o, pl[f14E].f42, 1, 0xFF, 0xF)); the hold / grab hooks (func_00156230 on a
+0x8000000 change, func_00156190 for an attack record with 0x800 while held); f16C cleared; a
+landing height from the new animation (Anm20 +0x14) against the ground block (GND f10); the
+facing - toward the scratchpad vector for actions 1..4 (vu0Distance2XZ, vu0Micro30) or +pi / -pi/2
+/ +pi/2 by flag (a rider, f155 == 1, then skips the model resync) - wrapped into Mov f58 / Chara
+f50.y (bit 9C.0 = not kind 0x3C) and into the model's part angles 1 / 8 (MdlSrc f10); the four
+weapon slots released (func_0016D940 on each used slot, func_00164CD0(o, v), bit 19D.0 = v) when
+the action's 0x2000000 flag and bit 19D.0 disagree; func_00148F30(model, 0xE, 0x15) after an
+action with 0x10; the blend timers of the model and both weapon models stopped (bit 9C.5
+cleared); func_00156450 (model sync) when the action has f06 > 0, is not the old action's
+follower with 0x80000, and the animation changed; Mov f3C = the attack record's f05 (flag
+0x800000), f5C / f40 / f38 cleared, f54 = 1, bit 9C.4 = 9C.3, 9C.3 = 0, Mov +0x98 = 0xFFFF, 9C.6 =
+1, bits 19F.0 / 19F.6 cleared by flag; func_00150D00, func_001693A0, func_00156AF0.
+
+How it got there (runs): 1 - draft, 70.2% [flow]; 2 - the three static helpers global in a unit
+copy: 70.7%, id in s5 (only func_00156350 matters, checked at the end); 3 - template of 96
+(lookup operand order, three early-return forms, three wrap forms, two k forms): 75.2%, length
+equal; 4 - six early-return forms: `n <= id || (e = ...)->f02 == 0xFFFF` 75.9%; 5 - 120
+declaration orders: nothing (75.8 / 75.9); regwhatif: no single move; 6 - the index into a
+block-local int in the two D_004C45E8 arms: 82.3%, regwhatif "number r57 (x, the second
+mot_anm's local) after r65 (the first slot loop's counter), before r73"; 7 - x passed to a k
+inline as a parameter: nothing; 8 - one function-level counter declared first, the slot loops as
+a macro: MATCH.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- A caller keeps values in t-registers across `jal` to a same-unit callee that
+  `tools/static_scan.py` made static while its only caller was asm; the original keeps them in
+  s-registers → the callee must be global (the reverse of "a static callee keeps registers").
+- The second test of an early return as `bne; nop; b epilogue+4; ld ra` with a record pointer
+  computed between the two tests → one condition with the assignment inside it:
+  `if (n <= id || (e = &ms->f08[id])->f02 == 0xFFFF) return;` (the bound on the left gives its
+  load the higher register; two ifs merge into one `beq`).
+- `lhu idx` before the `lbu` of the table selector in `&D_X[set].tab[idx]` (ours: base first) →
+  the index into a block-local `int n = e->f02;` in that arm first (`idx + base` gives the same
+  code as `&base[idx]`).
+- regwhatif "number X (an inline's local) after r (the loop counter of a later inline)" → make
+  that counter one function-level local declared first and the loop a macro over it (the counter's
+  number moves before X; passing X to a later inline did nothing).
+- `addu v1, s2, v0` (object first), `lb 0x2DC(v1)` and `addiu a0, v1, 0x290` in the `jal`'s delay
+  slot → the slot pointer `(WSlot *)(o->pad290 + i * 0x70)` written in the test and in the argument,
+  no local (a local puts the `addiu` before the test).
+- An if / else-if angle wrap in one arm of an if / else whose `+= 2 pi` arm falls into a separate
+  `b join; lw ...` block → the wrap as an inline returning the value (`ang = wrap(x)`); the ternary
+  wrap gives `b +1` after the `2 pi + x` arm (add.s f1, f0, f1).
+- `c.lt.s const, d; bc1f` → `0.0001f < d`; `c.le.s y, g; bc1t <y store>` with the g store falling
+  through → `if (y > g) f = g; else f = y;`.
+- `lbu a1, 0x4382(v0)` (the member offset kept in the load) → `((GameState *)&D_004DEAB0)->pl[k].f42`
+  (the direct member folds 0x4382 into %lo).
+
+### Notes for the real-build lane (fix-file step)
+
+1. In `src/tu_00151020.c` drop `static` from `func_00156350`'s definition (line 1568:
+   `void func_00156350(Chara *o, Vec *out) {`) and add to the unit's head comment that it must
+   stay global (func_00156EB0 needs it; `tools/static_scan.py` will list it as a static candidate
+   again - do not apply that line). func_00156190 / func_00156230 can stay static.
+2. `tools/dk.sh python3 tools/check_fixes.py --apply staging/fixes/tu_00151020__func_00156EB0.c
+   staging/fixes/tu_00151020__func_0015DF70.c` (both: Part A's head finds its four shared items in
+   this file's head). No data range, no parked file, no header edit.
+3. Later header step (not in passing): Mov +0x98 (u16, 0xFFFF) joins Part A's list of Mov pads;
+   Anm20 +0x14 (f32); `MotRec` is a fourth local view of MotionManager.c's `D_004C45D0` records
+   (MmRec, T165Set in tu_001652F0.c, T1F6Mm in tu_001F6F20.c); `func_0016D940` has a fourth
+   prototype (`WSlot *`; Weapon.c `Wp *`).
+
+### What remains in the unit, next
+
+tu_00151020: 5 untried after Parts A and B (func_0015AEF0 0x1350, func_0015C640 0x1930,
+func_00159A80 0x1470, func_00154380 0x1290, func_0015EE50 0xD20), 2 parked. func_0015EE50 calls
+both new functions and func_00156EB0's inlines (`mot_anm`, the Mov pad macros, `turn_to`) are
+ready for it.
+
+### For the next review
+
+- Nothing blocked. One edit outside the function (a `static` removed); written into the fix
+  file's header and above. A general lesson: the static scan can make a callee static whose
+  only caller is still asm, and that later costs the caller its match - worth a line in the
+  guide next to "Static callee keeps registers" (check the callee's linkage when an asm caller
+  becomes C and its values sit in t-registers where the original has s-registers).
+- Tool calls used: about 55.
