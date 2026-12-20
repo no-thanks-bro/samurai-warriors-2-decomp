@@ -167,6 +167,12 @@ Commit: `tools/commit_batch.sh build 269 "<what>" staging/<each promoted file>.c
 Needs: 269 ticked (one real-build agent at a time).
 
 - [ ] Part A: the join of `staging/tu_001B2E80.c` into `src/Bullet.c` (alone, not in a group).
+  First (standing line 3) the four fix files of study 292 Part C (func_001E39D0,
+  func_0024E240, func_00182810, func_00331B60) and its two header lines: two of the fixes
+  need an edit outside the function - func_001499F0's third parameter as a pointer in
+  `include/model.h` with one call in `src/tu_00164810.c`, and the unit's own declaration
+  of func_00165450 in `src/tu_0024DFE0.c` (`docs/notes/batch292.md`, Part C, lists them;
+  every unit must still pass).
 - [ ] Part B: the row tu_0024C7F0 as a unit, and the declarations of the second decision.
   **Changed by study 290 Part C:** both helpers match now, so both rows are promoted in
   full - tu_0024BF70 (2 of 2) and tu_0024C7F0 (3 of 3), five functions, no `INCLUDE_ASM`
