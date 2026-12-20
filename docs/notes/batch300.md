@@ -177,3 +177,109 @@ parked func_001BF3A0 (nonmatching/).
   sibling (func_001BABD0, same switch, same font save / restore, same caller) was a better
   starting point than the named twin func_002A9410 (0.45). A "same unit, same caller" line in
   the card's twin list would point at it.
+
+## Part C
+
+### Summary
+
+func_0027C110 (tu_0027C110, 0xAA0, 677 insns; never tried) written from the asm: **not matched
+at the run cap** (10 runs): best 66.8% (293 bad) with the original's instruction count (677 / 677),
+class [order] / [regs]. Saved as `staging/improved/tu_0027C110__func_0027C110.c` (variants file
+against the unit, version `best`, the lead in its header). No fix file.
+
+Check (against the live `src/tu_0027C110.c` and `include/`):
+
+```
+tools/check_parked.sh --unit tu_0027C110 staging/improved/tu_0027C110__func_0027C110.c
+OK     66.8%  staging/improved/tu_0027C110__func_0027C110.c  [variants vs src/tu_0027C110.c]  header 66.8%
+parked files: 1   OK 1 (MATCH 0)   BROKEN 0
+```
+
+| address | size | runs | result |
+| --- | --- | --- | --- |
+| 0x27C110 | 0xAA0 | 10 | PARKED 66.8% [order]/[regs], 677/677 insns: the callee-saved registers of five values and one load pair in the trig arm |
+
+What the function is (the header has it in full): the board-game square cursor of the current
+player - trig 0x10 / rep 8 / rep 4 set the cursor slot D_005BE129 and the square D_005C1570, the
+eight neighbours from func_00288190, the arrows (func_0029A280) when a0 and the cursor is on the
+player's square, a direction press moves the cursor by the .data pair table D_0036C9B0 (a local
+`int tbl[8][2]` initializer: its template is this function's), the camera target D_005C1550
+follows the cursor square.
+
+How it got there (63.2% / 649 insns at run 1 -> 66.8% / 677 at run 8; runs 9-10 changed nothing
+in the right form):
+- runs 1-5: the three pad values (D_0043FA4C trig, 4E rep, 48 btn) recompute the player record
+  from `j` in each block only when each inline's player parameter has its own type: `int j =
+  T27_CUR;` + t27_trig (u8) + an int one + an enum one (T27E); the fourth record (the human test
+  before func_00299650) as `SG_GAME->pl[(u32)j]`. Same type twice: the record address is kept;
+  u16 / T27_CUR again: `andi`; s16 / s64: `dsll32 / dsra32`.
+- run 3: `k = list[i]; if (k < 0x50) D_005C1570[0] = k;` folds the 0x110 into the `lw`.
+- runs 6-8: the trig arm reads the square again after the store to D_005C1570 with turn, ord
+  and the record all reloaded - only when the turn byte is read through an incomplete array
+  (the label `D_005C127E[]`, or the board block view T27_GX, equal); `D_005C127A.turn` (struct)
+  is kept across the store; the ord through T27_GX folds 0x313A into the load (wrong).
+- run 9: the declaration order of trig / rep / btn / ps (24 perms, ps assigned as a statement,
+  tbl in an inner block): all 24 identical (293 bad).
+- run 10: `D_005C1310.f260` read directly (no pointer): 74.6% but no s3 base at all (a 0x120
+  frame, lui + lw at every read) - wrong form despite the score; the size as a local before /
+  after k, k through the SG view: no gain.
+
+### Parked
+
+func_0027C110: best 66.8%, [order] / [regs]. Residual: (1) registers - original param s2, ps
+(`&D_005C1310`) s3, trig s4, rep s1, btn s0; ours param s3, ps s0, rep s2, btn s1 (ps is the
+compiler's temporary r260, numbered in code order, so the declaration order does not move it);
+(2) in the trig arm after the store the original loads ord[turn] before the size byte with one
+register less. regwhatif stops at "the interference graph differs" (caused by (2)). Lead: (2)
+first (a form of the size / k reads that keeps the ord load ahead: keep the stages with
+`regwhatif.py --keep` and compare `before_scheduling` - ours has the size load as the CSE
+variable r132 after k), then regwhatif for (1); for (1) the pointer must be a value MWCC numbers
+before param / rep / btn and does not propagate.
+
+### New idioms (for the guide, one line each)
+
+- Three pad reads of one player (trig / rep / held) each recompute the player record in the
+  original (`sll; addu; sll 4; addu` from the same index register): give each inline's player
+  parameter another type over one `int j` - u8, int, an enum - and a fourth use `(u32)j`; one
+  type twice shares the address, u16 adds `andi 0xFFFF`, s16 / s64 a `dsll32 / dsra32` pair.
+- A struct global's byte (D_005C127A.turn) read after a store to an incomplete array
+  (D_005C1570[0]) is kept in its register; the original reloads it: read it through an
+  incomplete label (`extern u8 D_005C127E[]`) or through the board block view - both give the
+  same relocation.
+- A pointer to a global struct kept in an s-register (`lui s3; addiu s3`; reads `lw 0x260(s3)`)
+  with the stores to the member's own label (`sw %lo(D_005C1570)`): `T *ps = &D_005C1310;` for
+  the reads, the label for the stores; a direct `D_005C1310.f260` gives lui + lw at every read.
+- A local `int tbl[8][2] = {...}` gives the original's `lw / lw / sw / sw` 8-byte copy loop of a
+  .data template (D_0036C9B0, 0x40 bytes) - as in idioms.md "A local array initializer".
+
+### Notes for the real-build lane
+
+Nothing to apply (no fix file). When the function matches: the unit's row needs the .data column
+`0x36C9B0-0x36C9F0` (the template of tbl, 0x40 bytes; func_0027EBA0's D_0036C9F0 follows it
+directly - if Part D matches too, `0x36C9B0-0x36CA30`), the head of the improved file (T27Ps +
+`extern T27Ps D_005C1310`, `extern u8 D_005BE129[]`, `extern u8 D_005C127E[]`, the prototypes of
+func_00299650 / func_00288190 / func_0029A280, `typedef enum T27E`, the inlines t27_repx /
+t27_padbtn / t27_btn) above the function. func_0027C110 stays global (its prototype is in the
+unit's list and in tu_00329680.c).
+
+### Unit boundary
+
+Unchanged: tu_0027C110 is a C unit; the function starts its row and uses the unit's .bss bytes
+(D_005BE129), the turn block, the board block, PartsSugo6.c's camera block and its own .data
+template D_0036C9B0.
+
+### What remains in the unit, next
+
+tu_0027C110: 85 of 97 in C (asm: func_0027C110 (improved here), func_0027CBB0, func_0027DF30,
+func_0027EBA0 (Part D), func_00280520 / func_00280960 / func_00285670 / func_00288190 (parked),
+func_00281420, func_00281FD0, func_00284FB0, func_00287030). Part D (func_0027EBA0) has the same
+pair table (D_0036C9F0) and probably the same pad / cursor head: reuse this file's head and
+forms; func_0027DF30 also reads D_0043FA48 (the held buttons).
+
+### For the next review
+
+- The 10-run cap ended this part with the instruction count equal and the rest registers + one
+  pair: a register-numbering study (regwhatif `--keep`, the ps pointer's numbering) is the next
+  step, not more forms of the same.
+- The best score (66.8%) understates how close it is: 677 / 677 instructions, the same
+  mnemonics in place; 293 "bad" are nearly all the five s-registers.
