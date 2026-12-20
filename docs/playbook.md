@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–280
-(forty-nine checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–282
+(fifty checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -191,6 +191,16 @@ The scripts do what the main session used to do by hand:
   review of the finished side (own `tools/verify.sh`, its notes) while the other batch
   runs, but edit `docs/queue.md` / `STATE.md` only when no agent is running — an agent's
   commit includes `docs/queue.md`.
+- A small decision an agent's report asks for (or a lead its notes name for the next part)
+  is written into the queue item it concerns and committed at once with `--only
+  docs/queue.md` — the exception to the line above; check that `.git/batch_commit.lock`
+  is absent first. The next part's launch message stays the four lines.
+- A notice that an agent "is waiting on its own background work" needs nothing: its
+  report comes when its commit check ends.
+- A study writes fix files (`staging/fixes/`); the next real-build part puts them in
+  (standing line 3 of that lane in the queue). When the real-build lane has no part left
+  before a checkpoint or a stop, write a short apply item (item 279: one session of 37
+  turns put in eleven) so that the number shows the study's result.
 
 ## 3. Shape of the work (what goes into queue items)
 
@@ -387,6 +397,12 @@ paths. Caps, rules, definition of done and report format are **not** repeated �
 in `docs/agent_brief.md`. Keep three batch pairs queued ahead (one pair more than a
 checkpoint interval, so a lane never runs dry just before a checkpoint).
 
+**Size of a part** (measured in the round of batches 261–282, `docs/process_review.md`,
+last section): a session's cost goes with the square of its turns. About 50 turns (0.5M
+token equivalents) is the target: one group of four to seven files to promote; six
+register leads at three forms each; one large function, or two small ones, from scratch;
+one tool. A part of 100 turns costs four times as much, not twice.
+
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
 The interval is the user's number (2026-11-28: every 4 batches; 6 was too many, every
@@ -419,8 +435,9 @@ when a lane runs dry, and always at a stop.
 3a. `python tools/agent_cost.py <the chat's subagents folder>` (on the host; the folder is
    in Claude Code's own project directory, next to the chat's transcript): turns, cache
    read and mean context per session. Compare with the baseline of
-   `docs/process_review.md` §4; a session above about 120 turns or 200k mean context
-   means its part was cut too large — cut the next ones smaller.
+   `docs/process_review.md` (§4 and the measured round at its end); a session above
+   about 70 turns or 120k mean context means its part was cut too large — cut the next
+   ones smaller (§3, "Size of a part").
 4. Ask the three questions of CLAUDE.md §2: still on the right path? is the result really
    verified? what did these batches teach that should change the next ones? Put the
    answers where agents will read them: a rule or habit → `docs/agent_brief.md`; a
@@ -635,6 +652,11 @@ When the user says stop, wrap up, or that the usage limit is near:
   project's public tools** (the debugger and the colour model are pinned in
   `docker/Dockerfile.study`); anything else from outside still needs a new yes. Batches
   271, 273, 277, 275 and 286 built the tooling; no decomp batch was started.
+- 2026-12-19 / 20, the same chat: "Okay, start, but only one round, then stop and
+  report" — items 261, 263, 288 and 282 (with the short apply item 279, added by the main
+  session so the study's last fix files reached the build), the checkpoint, the handoff
+  and a report on what the process changes brought. Midway the chat stood still until
+  the user wrote "continue please"; nothing was lost (the agents had committed).
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

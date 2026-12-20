@@ -8,7 +8,23 @@ Older bullets (batches 60–216: parked functions with their leads, study candid
 candidates, chores) are in `docs/backlog_archive.md` — search it for a unit or function
 name when an item is written; do not read it through.
 
-- From batches 255–280 (the newest state; where an older bullet disagrees, this one
+- From batches 261–282 (2026-12-20; the newest state): **in the build** — the nineteen
+  files of batches 268 and 270, the three large functions func_001D5310 / func_00196450 /
+  func_001A7EA0, and the 21 parked functions study 288 matched. **Parked, with a lead**
+  (study 290): func_00343800 99.0% (one `or`), func_0034AB30 99.4%, func_001B3410 98.7%
+  (`staging/nonmatching/tu_001B2E80/`), func_001A1CA0 93.1%, the pair func_0024BF70 90.4%
+  / func_0024C7F0 61.6% (three more functions follow them). **Parked, no lead:**
+  func_002AF950 81.1% (registers; 82.1% with its two callees static - make them static
+  when it matches), and study 288's nine unchanged ones (func_001EB700, func_001A6FD0,
+  func_001A7580, func_001A3FA0, func_001E3290, func_00194F50, func_0030A990,
+  func_0019C3F0, func_00156AF0: values the code generator makes - not a statement change).
+  **Not tried by the register check:** the 13 "graph differs" and 4 "no single change"
+  files of batch 277's list, and the triage classes "order" and "code" (item 292).
+  **Open giants:** func_001B3A90 (0xFA0, the per-frame step of Bullet.c, no twin).
+  **Chores:** the reverse prototype case (`tools/proto_sweep.py --reverse`: 17 callees
+  whose definition is wide and a caller narrow - mostly deliberate); Bullet.c's `Bullet`
+  and MotionManager.h's `Eff` are one 0xC0 object (a header step after item 281).
+- From batches 255–280 (where an older bullet disagrees, this one
   holds): **in the build since batch 255** — tu_00221B50 (12 of 12, its `.data` / `.sdata`
   from C), tu_0015FFD0 (11 of 11), tu_00339C10 (2 of 2), tu_0033A180 (4 of 4), tu_0033AAC0
   (6 of 6), tu_0033B5C0 (1 of 2), tu_001D34B0 (6 of 8), tu_0015FB70 (4 of 4), tu_0015FE20

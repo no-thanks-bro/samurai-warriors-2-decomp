@@ -136,5 +136,53 @@ The tooling sessions themselves (already on the slim type): 66–152 turns, mean
 165–220k — the context still grows by 2–3k tokens a turn, so the part size is what keeps
 a session cheap. Target for a decomp part: under about 120 turns.
 
-Not measured yet: what a decomp batch costs now. The first checkpoint after the restart
-does that (section 4; playbook §4 step 3a).
+## Measured: the first round with the changes (batches 261–282, 2026-12-19 / 20)
+
+One round on the user's word: items 261, 263 (real build), 288 (harness study), 282
+(harness) and the short apply item 279 — twelve sessions of the `decomp-worker` type.
+Token equivalents (eq) as in section 1; all numbers from `tools/agent_cost.py`.
+
+| | round 255–280 (before) | round 261–282 (after) |
+|---|---|---|
+| progress | 70.176% → 71.424% (+1.248) | 71.424% → 73.229% (+1.805) |
+| functions into the build | 106 | 76 (5,168 bytes in three large ones; 21 from parked files) |
+| staging files promoted | 19 | 19 |
+| agent time, first launch to last commit | about 3 h | about 1 h 45 |
+| eq, all sessions | 23.1M | 18.0M |
+| eq per point of progress | 18.5M | 10.0M |
+| sessions, turns each | 4, 155–227 | 12, 37–132 |
+| context, first turn / mean | 53k / 217k and more | 12k / 62–161k |
+
+By kind of work:
+
+| work | before | after |
+|---|---|---|
+| promote a plain staging file | 0.35M eq, 6.5–7 minutes (batch 259: 12 files, 4.2M) | 0.08M eq, a little over a minute (three groups of 6, 7, 6 files: 0.49M, 0.57M, 0.51M; 7–8 minutes a group, fix files included) |
+| the commit's full check | 134 s | 75 s (115 s from an empty build) |
+| match a function | fresh rows: 0.5M (278: 13 for 6.5M) to 1.1M (280: 5 for 5.6M) | parked functions through the register check: 0.36M (288: 21 for 7.5M); fresh rows: 0.6M (282: 6 for 3.7M); three large functions without a twin: 0.66M each |
+| put a study's fix files in | — | 0.05M each (279: eleven in 37 turns, 0.50M) |
+
+Per session (turns, mean context, eq): 261 A 46 / 62k / 0.49M; 261 B (prototype sweep and
+its tool) 44 / 95k / 0.82M; 261 C 98 / 134k / 1.97M; 263 A 42 / 75k / 0.57M; 263 B 46 /
+66k / 0.51M; 263 C 89 / 140k / 1.98M; 279 37 / 68k / 0.50M; 288 A 96 / 137k / 2.15M; 288
+B 98 / 138k / 2.18M; 288 C 132 / 161k / 3.13M; 282 A 110 / 137k / 2.24M; 282 B 72 / 123k
+/ 1.47M.
+
+What it says:
+
+- **It worked, and about as the review expected.** The same result (every commit `VERIFY
+  PASS` at the first try, `tools/verify.sh --clean` at the same number) for less: the
+  round cost 22% less and brought 45% more progress. Most of it comes from three things:
+  grouped promotion, sessions that start at 12k instead of 53k, and parts.
+- **Not as expected: the parts were still too long.** The target was "under about 120
+  turns"; the cost goes with the square of the turns (2–3k tokens more context every
+  turn, read again every turn), so the sessions of about 45 turns cost 0.5M and those of
+  about 100 turns 2M. Nine register leads in one part was too many. New target: about 50
+  turns a part (playbook §3, "Size of a part"); the queue's next study items have six
+  leads a part.
+- **Better than expected: the register check.** The review ranked it as a tool to sort
+  parked files; it also names the change, and 21 of 33 parked functions matched with at
+  most three source forms each — cheaper than a fresh function. Item 292 runs it over the
+  two triage classes that have not been through it (155 files).
+- **Small things the round asked for** are item 283: a checker for fix files, an
+  opcode-only diff, three fixes to the tools.

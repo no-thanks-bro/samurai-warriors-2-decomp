@@ -362,3 +362,12 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   batches about 40 minutes each, the real-build batches 84 and 100 minutes for 7 and 12
   promotions — 6.5–7 minutes per promotion against 12 in the sitting before). No cut-off
   happened.
+- 2026-12-19 / 20, the same chat: the process review and its tooling (batches 271, 273,
+  277, 275, 286; no decomp), then one round on the user's word as the test of the
+  changes: items 261, 263, 279 (real build) and 288, 282 (harness), twelve sessions of
+  the `decomp-worker` type. 71.424% → 73.229% (+1.805%, 4437 → 4513 functions, 205 → 224
+  units; 12 staging files and the new tu_001B2E80 wait). Measured with
+  `tools/agent_cost.py`: about 18M token equivalents (the round before: 23M), sessions of
+  37–132 turns with a mean context of 62–161k tokens (before: 155–227 turns, 217k and
+  more); about 1 h 45 of agent time (before: 3 h). No cut-off; the chat stood still once
+  until the user wrote "continue please".
