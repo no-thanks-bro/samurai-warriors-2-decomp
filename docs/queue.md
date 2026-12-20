@@ -178,6 +178,8 @@ below.
 - [ ] Part B: the two files of batch 280 — the second block of decisions.
   Since study 284 `staging/tu_00337D30.c` is complete (4 of 4): its `.rodata` column is
   the full 0x399400–0x399470 (all three jump tables from C), and it has no parked files.
+  Part A: since study 290 Part A `staging/tu_0034A6A0.c` is complete too (6 of 6;
+  func_0034AB30 matches, no `INCLUDE_ASM` line and no parked file for it).
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
 3. As budget allows: the largest pools (`tools/untried.py`).
@@ -253,8 +255,10 @@ Decisions (main session, checkpoint after batch 282; the sha1 gate is the judge)
   of func_001B3410 and func_001B3A90, the parked file's move to `nonmatching/Bullet/`) is
   that file's "Promotion list: staging/tu_001B2E80.c". Every function of Bullet.c that
   matched before must still match. Fallback when the joined unit does not hold: its own
-  unit `tu_001B2E80,c,0x1B2E80-0x1B4A30,,,` between the rows cmnparts and Bullet. If study
-  290 Part A matched func_001B3410 in the staging file, it comes along.
+  unit `tu_001B2E80,c,0x1B2E80-0x1B4A30,,,` between the rows cmnparts and Bullet. Study
+  290 Part A matched func_001B3410 in the staging file (5 of 6 now): its callee
+  func_001B2E80 is `static` there and **must stay static** in Bullet.c (the match depends
+  on it); no parked file moves any more.
 - **tu_0024C7F0 becomes a unit with one C function** (func_0024CA70; func_0024C7F0 and
   func_0024D1D0 stay `INCLUDE_ASM`): row `tu_0024C7F0,c,0x24C7F0-0x24D360,,,` with the
   rodata column empty, the body and the parked files' move as in `docs/notes/batch282.md`,
@@ -394,6 +398,14 @@ a few ended one step from a match, and its notes name the next form for each.
   func_0024BF70 first; about 25 runs for the pair. When func_0024BF70 matches,
   func_0024C240 follows at once (it matches with func_0024BF70 static above it); when
   func_0024C7F0 matches, func_0024D1D0 does.
+- [ ] Part D (added after Part A): a callee's linkage changes its caller's registers -
+  func_001B3410 matched when its same-file callee became `static`, although the register
+  check had said "graph differs" (`docs/notes/batch290.md`, Part A). List the parked
+  `[regs]` files (`docs/parked_triage.md`; the 13 "graph differs" ones of
+  `docs/notes/batch277.md` first) whose function calls a global function of its own unit
+  that no other unit and no asm function calls (`tools/static_scan.py`); one run each with
+  that callee static, on at most eight. A callee made static stays static only if every
+  function of the unit still matches (a fix file then says so in its header).
 
 Rules for every part (as in study 288): copy the parked file to `scratch_b290/`,
 `tools/regwhatif.py` on it, then at most **three** source forms aimed at the verdict
