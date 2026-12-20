@@ -7418,3 +7418,82 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   (`o = 500.0f;` after the first two packet stores: hoisted third, as the original); assigned
   before the loop it keeps the FPR but its `mtc1` goes first in the preheader (effect
   func_001D0F10, batch 257).
+
+### Study 296 Part C, study 298 Parts A-C (put in by batch 257 Part E)
+
+- *Method: an `[order]` miss read through the PCode stages of a miniature* - `tools/dk.sh
+  --study python3 tools/regwhatif.py <miniature.c> <func> --keep DIR` works on any file with a
+  `//@ <func> 0x<any image address>` tag (the comparison is junk, the stages are real). When the
+  `after_register_allocation` stage already has the original's order, the miss is made by the
+  post-allocation scheduler (not captured): look at the WAR edges the allocated registers add,
+  not at the source order. This refines "One instruction one slot off that the compiler makes
+  itself" (study 292): capture the stages first (study 296 Part C).
+- *[order] A loop body's first `lh` of a copied record field one slot after an independent
+  `subu` (the post-allocation scheduler; the pre-allocation order is already the original's)*:
+  copy the record's four s16 fields as ONE struct assignment of a 2-byte-aligned 8-byte struct,
+  `*(T2C2Rect *)r = *(T2C2Rect *)p->tgt;` with `typedef struct { s16 v[4]; } T2C2Rect;` (the
+  same four lh / sh pairs, scheduled with other priorities) - func_002CBBD0 99.9% -> MATCH.
+- *[regs] / [order] Two luis of one block `lui v0 (B); lui v1 (A); lbu v0, B; lbu a0, A` where
+  ours has `lui v0; lbu a0, A; lui v0; lbu v0, B`, with a `k = 0` (or another cheap ALU op)
+  between the two reads in code order*: keep A's read first and pin B's read in a two-definition
+  local BEFORE the `k = 0` (`u8 c = W.f122; int p = W.f124; p = l->id[p];`): the pre-allocation
+  scheduler then fills the slot after A's lui with B's lui, the two interfere and B's (numbered
+  later) takes v0 - func_001EED10 99.5% -> MATCH. Pinning B before A swaps the two lui registers.
+- *[regs] / [code] `mov.s f20, f12` before a `mul.s f20, f20, fX` at the top of a function with a
+  float parameter*: reuse the parameter as the product (`dt *= mv->f54;`), not a new local
+  `dt2 = k * mv->f54` (func_0015DF70, study 298 Part A).
+- *[code] A field read through a cast struct view (`((V *)p)->f04`) keeps `p + 4` in an
+  s-register across calls (`addiu s4, v1, 4`, loads at 0(s4)) where the original reads the field
+  off p*: write it as a deref of the pad, `*(u16 *)&p->pad02[2]` - the same code as a real field.
+  A cast view of a shared struct is not neutral in MWCC (address kept in a register, operand
+  evaluated first); with a `%lo`-folded global it costs nothing (func_0015DF70, study 298 A / C).
+- *[regs] FPR `c.le.s` with the two floats swapped on `(f32)n <= *(f32 *)&mv->pad70[4]`* (MWCC
+  emits the pad deref before the conversion; a real field the other way): one block-local `f32
+  fl;` assigned `fl = n;` before each compare (two separate block locals leave one compare
+  swapped) - func_0015DF70.
+- *[order] `lw t1, 0x110(s2)` before a test with `lw t0, 8(t1)` in its delay slot, where two other
+  copies of the same lookup load them inside the else block*: an inline that reads the motion set
+  and its table first (`ms = o->f110; tab = ms->f08; a = o->m.f30; t = a->f14;`) - func_0015DF70.
+- *[order] The original loads the test pointer (`lw a1, 0x11C(a0)`) before an unrelated pointer
+  (`lw s4, 0x210(a0)`) in the entry block*: read it into a local in its own statement before the
+  other assignment (`m = MDL(o); a = o->m.f30; if (m) s = &m->s210;`) - func_0015DF70.
+- *[regs] `addu v1, s2, v1` (base first) for a slot `o + idx * 0x70 + 0x290`*: `(WSlot *)(o->pad290
+  + idx * 0x70)`; `&WSL(o)[idx]` gives `addu v1, v1, s2`. Where the original has `addu v1, s2, v0`,
+  `lb 0x2DC(v1)` and `addiu a0, v1, 0x290` in the `jal`'s delay slot: the slot pointer written out
+  in the test and in the argument, no local (a local puts the `addiu` before the test) -
+  func_0015DF70, func_00156EB0.
+- *[order] A bitfield write through an inline with a constant 0 (`andi a0, zero, 1; sll a1, a0, 5`)
+  after two stores*: the stores in source order first, then the inline - the `lb` reuses the
+  stores' base register (`set_b9C_5(mv, 0)`) - func_0015DF70.
+- *[regs] A caller keeps values in t-registers across a `jal` to a same-unit callee where the
+  original keeps them in s-registers, and `tools/static_scan.py` made that callee static while its
+  only caller was asm*: the callee must be global (the reverse of "Static callee keeps
+  registers"); check the callee's linkage whenever an asm caller becomes C (func_00156EB0 needs
+  func_00156350 global, study 298 Part B).
+- *[flow] The second test of an early return as `bne; nop; b epilogue+4; ld ra` with a record
+  pointer computed between the two tests*: one condition with the assignment inside, `if (n <= id
+  || (e = &ms->f08[id])->f02 == 0xFFFF) return;` (the bound on the left gives its load the higher
+  register; two ifs merge into one `beq`) - func_00156EB0.
+- *[order] `lhu idx` before the `lbu` of the table selector in `&D_X[set].tab[idx]` (ours: base
+  first)*: the index into a block-local `int n = e->f02;` in that arm first - func_00156EB0.
+- *[regs] regwhatif "number X (an inline's local) after r (the loop counter of a later inline)"*:
+  make that counter one function-level local declared first and the loop a macro over it (passing
+  X to the later inline did nothing) - func_00156EB0.
+- *[flow] An if / else-if angle wrap in one arm of an if / else whose `+= 2 pi` arm falls into a
+  separate `b join; lw ...` block*: the wrap as an inline returning the value (`ang = wrap(x)`);
+  the ternary wrap gives `b +1` after the `2 pi + x` arm - func_00156EB0.
+- *[flow] `c.lt.s const, d; bc1f`* -> `0.0001f < d`; *`c.le.s y, g; bc1t <y store>` with the g
+  store falling through* -> `if (y > g) f = g; else f = y;` - func_00156EB0.
+- *[referent] `lbu a1, 0x4382(v0)` (the member offset kept in the load) where ours folds it into
+  `%lo`*: the game state through a cast view, `((GameState *)&D_004DEAB0)->pl[k].f42` -
+  func_00156EB0.
+- *[order] / [code] A store blast of interpolator records (a switch of set-up steps)*: an all-zero
+  record (both rects zero) is one `from` command (cur, tgt, time, a0, a1, len), a record with any
+  nonzero coordinate at + to - even when its target rect is zero too; draft with
+  `tools/case_stores.py ADDR --rec ... --draft` and a template of the from / at + to choice per
+  record (func_002F9D10 matched at the first compile in its twin func_0034D1E0's form, study 298
+  Part C).
+- *[code] A record that another unit's function works on (a blink: `lbu +6; sb +4`) while the
+  unit's struct has `s16` at +4 / +6*: a cast view of the global's address,
+  `((T2F9Bk *)&D_005E7100.cur[i])->a = ...->lo` - free with a `%lo`-folded global
+  (func_002F9D10).

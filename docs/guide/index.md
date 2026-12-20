@@ -20,6 +20,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A caller near 98% (an argument set-up scheduled around a `jal`) with a same-file callee that only it calls → make the callee `static` before the pragma sweep 6935-6938 "A caller stuck near 98% with a same-file callee", 142-169 "Static callee keeps registers"
 - Prototype / extern warnings of `mwcc_try.py` (a call without a prototype, an inline used above its definition, a macro the unit does not include) → fix first; they look like register misses 4645-4654 "Calls without a prototype", 1275-1277 "An inline used before its definition", 3656-3659 "A macro the unit does not include", 6755-6759 "Template trap"
 - Many independent first definitions or stores in the wrong order → one `//%%perm` sweep 6679-6684 "An order residual gets a", 979-982 "Variant generators", 234-237 "Init blocks: generate the store orders"
+- An `[order]` miss: capture the PCode stages first (`regwhatif.py --keep DIR`, also on a miniature with any `//@` tag); when `after_register_allocation` already has the original's order, the post-allocation scheduler made the miss (look at the WAR edges of the allocated registers) 7424-7430 "Method: an"
+- An asm caller became C and its values sit in t-registers across a `jal` to a same-unit callee that the static scan made static (the original: s-registers) → make the callee global again 7468-7472 "A caller keeps values in t-registers"
 
 ## [referent] same instructions, a target or an immediate differs
 
@@ -37,6 +39,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A member offset folded into a table's symbol (`%lo(D_X + 0x4)`, load at 0), ours adds it at the load → declare the table struct-typed (`extern QVec D_X[];`, read `D_X[k].y`) 7150-7153 "A struct member's offset folded"
 - A small struct extern reached with `lui` / `%lo` against `%gp_rel` (or the other way round) → the view's declared size decides it (8 bytes or less: gp-relative) 7168-7171 "A small struct extern reached"
 - A record byte read as `%lo(D_X + 4) + k * size`, `lbu 4` (the member's offset in the symbol), ours folds both into the load → index a record view from the member's address, `((T *)D_X[0].member)[k].f` 7386-7389 "A record byte read as"
+- `lbu a1, 0x4382(v0)` (a member offset kept in the load), ours folds it into `%lo` → the global through a cast view, `((GameState *)&D_004DEAB0)->pl[k].f42` 7487-7489 "lbu a1, 0x4382"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -70,6 +73,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A bool from an inline as `beqz; b; li 1 / daddu 0` (ours `sltu`) → an int return `x ? 1 : 0` 7275-7276 "A bool from an inline as"; `bnez; b; daddu 0 / li 1` (the 0 arm falls through) → `x == 0 ? 0 : 1` 7403-7407 "the 0 arm falls through"
 - `daddu iN, zero, zero` in the delay slot of an early-return `beqz` (ours after the loop guard) → `i = 0;` before the early return, the loop as `for (; i < n; i++)` 7354-7356 "in the delay slot of an early-return"
 - A select `bnez ok -> load; b; li 0x80` where ours has `beqz ok -> 0x80` → `if (ok(k) == 0) { r = 0x80; } else { r = load; }` (`!ok`, a ternary, an early return all give `beqz`) 7390-7392 "bnez ok -> load"
+- The second test of an early return as `bne; nop; b epilogue+4; ld ra` with a record pointer computed between the two tests → one condition with the assignment inside (`if (n <= id || (e = &t[id])->f02 == 0xFFFF) return;`) 7473-7476 "The second test of an early return as"
+- An if / else-if angle wrap whose `+= 2 pi` arm falls into a separate `b join; lw` block → the wrap as an inline returning the value; the ternary gives `b +1` 7482-7484 "An if / else-if angle wrap"
+- `c.lt.s const, d; bc1f` → `0.0001f < d`; `c.le.s y, g; bc1t <y store>` with the g store falling through → `if (y > g) f = g; else f = y;` 7485-7486 "c.lt.s const, d"
 
 ## [regs] same instructions, other registers
 
@@ -108,6 +114,12 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - regwhatif "number j after q, before m" in the second of two search loops that reuse q / j / m → the second loop with its own pointer and counter 7357-7360 "in the second of two search loops"
 - A GS packet word whose last `or` takes the last term as rs (`or v1, y1, acc`, the original `or v1, acc, y1`) → two locals: `g = (u64)y1 << 48;` right after y1's definition, `f` = the other terms, `f | g` (MWCC puts the last term of a one-expression chain first) 7381-7385 "A GS packet word whose last"
 - A tail of stores before a call whose luis take v0 / v1, the original v1 / a0 → the original keeps v0 live across the tail (`.end r2` does it in a tail that ends the function); not solved before two calls 7372-7375 "A tail of stores before a call whose luis"
+- Two luis of one block `lui v0 (B); lui v1 (A)` where ours reuses v0 for both, a `k = 0` between the reads → A's read first, B's pinned in a two-definition local before the `k = 0` (`p = W.f124; p = l->id[p];`) 7436-7441 "Two luis of one block"
+- `mov.s f20, f12` before `mul.s f20, f20, fX` at the top → the float parameter reused as the product (`dt *= mv->f54;`) 7442-7444 "mov.s f20, f12"
+- FPR `c.le.s` operands swapped on `(f32)n <= <pad deref>` → one block-local `f32 fl;` assigned `fl = n;` before each compare 7450-7453 "FPR `c.le.s` with the two"
+- `addu v1, s2, v1` (base first) for a slot `o + idx * 0x70 + 0x290` → `(WSlot *)(o->pad290 + idx * 0x70)`, written out in the test and the argument (no local) 7460-7464 "addu v1, s2, v1"
+- A caller's values in t-registers across a same-unit `jal` where the original has s-registers → the callee global (the reverse of "Static callee keeps registers") 7468-7472 "A caller keeps values in t-registers"
+- regwhatif "number X (an inline's local) after r (the loop counter of a later inline)" → that counter one function-level local declared first, the loop a macro over it 7479-7481 "(an inline's local) after r"
 
 ## [order] the same instructions in another order
 
@@ -146,6 +158,12 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Constant stores of one block (a switch case) where the original keeps each `lui` next to its own store in one register, the other blocks scheduled normally → `#pragma push` / `#pragma opt_serializeassignments on` / the function / `#pragma pop`, the stores in the original's order (the pragma sweep finds it) 7361-7366 "Constant stores of a switch case"
 - A run of stores to own symbols, luis paired or one ahead, the original `lui; sw` pairs in one register → one `//%%perm` sweep of the stores' source order (the final order is not the source order; take the one clean MATCH, not a MATCH*) 7367-7371 "A run of stores to own symbols with luis"
 - A GS packet word's root `or` with its operands swapped → the last term as its own local (see [regs]) 7381-7385 "A GS packet word whose last"
+- A loop body's first `lh` of a copied record field one slot after an independent `subu` (the post-allocation scheduler) → the four s16 fields copied as ONE 8-byte struct assignment (`*(Rect *)r = *(Rect *)p->tgt;`) 7431-7435 "A loop body's first"
+- `lw t1, 0x110(s2)` before a test with `lw t0, 8(t1)` in its delay slot (two other copies of the lookup load inside the else) → an inline that reads the set and its table first 7454-7456 "lw t1, 0x110(s2)"
+- The original loads the test pointer before an unrelated pointer in the entry block → read it into a local in its own statement before the other assignment 7457-7459 "The original loads the test pointer"
+- A bitfield write through an inline with a constant 0 after two stores → the stores first in source order, then the inline (the `lb` reuses the stores' base) 7465-7467 "A bitfield write through an inline with a constant 0"
+- `lhu idx` before the `lbu` of the table selector in `&D_X[set].tab[idx]` (ours: base first) → the index into a block-local `int n = e->f02;` first 7477-7478 "lhu idx"
+- A store blast of interpolator records (a set-up switch) → an all-zero record as one `from` command, any record with a nonzero coordinate as at + to; `tools/case_stores.py --draft` and a template of the choice per record 7490-7495 "A store blast of interpolator"
 
 ## [code] instructions added or missing
 
@@ -201,3 +219,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `not; sltu; beqz` (ours `not; beqz` / `beq k, -1`) or `sltiu v1, v1, K; beqz v1` (ours `sltiu at`) → the compare stored in a `u8` local first (`u8 ok = ~k != 0; if (ok)`) 7337-7341 "before its branch; ours"
 - Two words of each record of an unrolled 3-step loop: the original keeps two bases (`ori at, 0x9EE0` / `0x9EF0`), ours one or six → two `u64 *` pointers stepped by the record size 7345-7348 "Two words of each record of an unrolled"
 - An int constant held in a local folded into its float conversion (`lui 0x42C8; mtc1`), the original `mtc1 s0; cvt.s.w` of the register set at entry → declare the local with an enum type (`typedef enum { X_BASE = 100 } XRate;`): the front end does not propagate an enum constant 7376-7380 "An int constant held in a local folded"
+- A field read through a cast struct view keeps `p + 4` in an s-register across calls (`addiu s4, v1, 4`; loads at 0(s4)) → a deref of the pad (`*(u16 *)&p->pad02[2]`), the same code as a real field; a cast view of a `%lo`-folded global costs nothing 7445-7449 "A field read through a cast struct view", 7496-7499 "A record that another unit"

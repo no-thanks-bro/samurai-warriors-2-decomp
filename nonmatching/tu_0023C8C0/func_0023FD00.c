@@ -1,4 +1,4 @@
-/* func_0023FD00 (0x23FD00) -- PARKED, batch 137: 99.0%; batch 141: still 99.0% (4 bad, 315 insns, same count).
+/* func_0023FD00 (0x23FD00) -- PARKED, best 99.0% (batch 296 Part C); batch 137: 99.0%; batch 141: still 99.0% (4 bad, 315 insns, same count).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0023C8C0.c --variants nonmatching/tu_0023C8C0/func_0023FD00.c --short
    Diff class: scheduling only - in the marks loop's preheader the original hoists
    `lui %hi(D_0059AA72)` before `addiu a1, zero, 1` (the p == 1 constant); ours after it, and
@@ -19,7 +19,14 @@
    in the loop (hoisted the same), p at function scope, do-while, while, a volatile read of p
    (all 99.0%); the store through a `u8 *` local (92.4%); the pragma sweep (no setting kept the 99.0).
    no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r219
-   needs v1, v0 comes first in ours. */
+   needs v1, v0 comes first in ours.
+   Batch 296 Part C (PCode stages; 3 forms, 123 versions, 99.0% at best): LICM puts the hoisted
+   0x10 / lui AA72 / 1 into a new preheader block AFTER the block with p's `lui AA60; lw` and
+   each block is scheduled alone, so p's lui dies before AA72's lui and both take v0; the
+   original's v1 needs p's load in the preheader after the invariants (hoisted by the back end).
+   The front end hoists p's read out of the loop whatever the form (codegen_entry): p read in the
+   loop, block-local p, a ternary test, the pragma sweep over them, goto loops (98.1%), do-while.
+   Lead: a read the front end cannot hoist but the back end can. */
 //@ func_0023FD00 0x23fd00
 //== best
 void func_0023FD00(void) {

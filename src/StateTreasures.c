@@ -8,9 +8,9 @@
    pages are drawn by tu_0034D1E0 (asm).
    Notes: docs/notes/batch78.md, docs/notes/batch81.md.
 
-   Status: 16 of 17 functions in C (--data clean: the six C rodata items): all 15 under 0x400
-   bytes and func_001EF4C0 (0x430). 1 parked in nonmatching/StateTreasures/: func_001EED10
-   (0x6C0) 99.5%. No statics, no pragmas.
+   Status: 17 of 17 functions in C (--data clean: the nine C rodata items): all 15 under 0x400
+   bytes, func_001EF4C0 (0x430) and func_001EED10 (0x6C0; study 296 Part C, applied in batch
+   257 Part E - its three jump tables come from C). No statics, no pragmas.
 
    Data (docs/notes/batch78.md):
      .bss    0x582A40-0x582B70: ONE work block `TrWork W` (D_00582A40). func_001F0120 reaches
@@ -94,7 +94,7 @@ static void func_001EE660(int k);
 static void func_001EE6F0(void);
 static int func_001EE980(TrList *l);
 static void func_001EEB30(void);
-void func_001EED10(void);
+static void func_001EED10(void);
 static void func_001EF3D0(void);
 static void func_001EF4C0(void);
 static void func_001EF8F0(void);
@@ -328,8 +328,83 @@ static void func_001EEB30(void)
     }
 }
 
-/* func_001EED10: NON-MATCHING (99.5% (index / cursor load order after a call)), best attempt in nonmatching/StateTreasures/func_001EED10.c */
-INCLUDE_ASM("asm/nonmatchings/StateTreasures", func_001EED10);
+//@ func_001EED10 0x1eed10
+static void func_001EED10(void)
+{
+    int t = pad_trig();
+    int r = pad_rep();
+    TrList *const l = &W.list[0];
+
+    if (W.f127) {
+        int id = l->id[W.f124];
+        u8 n;
+        if (id < 0x1A) {
+            int k;
+            TR_CAT(k, id)
+            n = D_0039A000[(u8)k][0];
+        } else {
+            n = D_0039A000[0x18][0];
+        }
+        if (t & 0x40) {
+            if (id == 0x1A) {
+                int c = D_0039A000[0x18][1 + W.f122];
+                if (D_004E187F[c >> 3] & (u8)(1 << (c % 8))) {
+                    func_0017BD10(c);
+                    func_0017C170(0x1C);
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            } else {
+                int k2;
+                TR_CAT(k2, *(volatile int *)&l->id[W.f124])
+                if (func_0034FA70(k2, W.f122)) {
+                    u8 c = W.f122;
+                    int p = W.f124;
+                    int k3;
+                    p = l->id[p];
+                    TR_CAT(k3, p)
+                    func_0017BD10(D_0039A000[(u8)k3][c + 1]);
+                    func_0017C170(0x1C);
+                } else {
+                    func_00244890(4, 0, 0x2CDC, 0x2CDC, 0x1000);
+                }
+            }
+        } else if (t & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            W.f122 = 7;
+            W.f127 = 0;
+            W.f0F8 = 0;
+            func_0034D1E0(9);
+            func_0034D1E0(0x18);
+            func_0034D1E0(0x13);
+            func_0034D1E0(0x1B);
+        } else if (r & 0x8000) {
+            if (W.f122 > 0) {
+                W.f122--;
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else if (r & 0x2000) {
+            if (W.f122 < n - 1) {
+                W.f122++;
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        }
+    } else if (t & 0x40) {
+        func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        W.f122 = 0;
+        W.f127 = 1;
+        W.f0F8 = 3;
+        func_0034D1E0(8);
+        func_0034D1E0(0x17);
+        func_0034D1E0(0x14);
+        func_0034D1E0(0x1A);
+    } else if (t & 0x10) {
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        func_001EE660(0);
+    } else {
+        func_001EE980(l);
+    }
+}
 
 /* page 2 */
 //@ func_001EF3D0 0x1ef3d0

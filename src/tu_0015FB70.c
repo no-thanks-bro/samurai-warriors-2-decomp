@@ -48,7 +48,7 @@ struct MotSet {
 
 /* ---- functions of other units ---- */
 
-void func_00156EB0(Chara *o, u16 id);   /* tu_00151020.c (asm): the action setter */
+void func_00156EB0(Chara *o, u16 id);   /* tu_00151020.c: the action setter */
 
 /* ---- helpers ---- */
 

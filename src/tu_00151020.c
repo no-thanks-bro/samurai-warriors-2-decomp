@@ -2,7 +2,9 @@
    action / movement code: every function takes a character, most keep `Mov *mv = &o->m`
    (o + 0x1E0). Chara / Mov / Act: include/types.h. Matched in batch 9 (staging), promoted in
    batch 13; parked attempts: nonmatching/tu_00151020/. func_00157BF0 must stay static
-   (func_00157C70 relies on it keeping t-registers). The rodata range (units.csv) is the jump
+   (func_00157C70 relies on it keeping t-registers); func_00156350 must stay global although
+   tools/static_scan.py lists it (func_00156EB0 keeps its values in s-registers only with a
+   global callee; docs/notes/batch298.md, Part B). The rodata range (units.csv) is the jump
    table jtbl_00376E00 of func_0015EA30; D_00376DE8 / D_00376DF0 stay extern (asm users).
    Notes: docs/notes/batch9.md, docs/notes/batch13.md (later: batch15, batch18, batch20). */
 
@@ -1565,7 +1567,7 @@ void func_001562D0(Chara *o, f32 f) {
 }
 
 //@ func_00156350 0x156350
-static void func_00156350(Chara *o, Vec *out) {
+void func_00156350(Chara *o, Vec *out) {
     vu0ScaleVector(out, &o->f80, o->f60.x);
     o->f40.x += out->x;
     o->f40.z += out->z;
@@ -1651,7 +1653,7 @@ static inline void mdl_sync(Mdl *m, f32 f) {
    pointer w is a real local, so `w->f44` keeps `addiu a0, s5, 0x290` while the bit test
    folds to 0x2DC(s5); src is reused for the first part's y (the lwc1 after the first store) */
 //@ func_00156450 0x156450
-void func_00156450(Chara *o) {
+static void func_00156450(Chara *o) {
     Mov *mv = &o->m;
     u32 i;
     u8 n;
@@ -1697,7 +1699,275 @@ void func_00156450(Chara *o) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00156AF0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00156EB0);
+#define MV_LOOPS(mv) (*(int *)(mv)->pad40)
+#define MV_T5C(mv) (*(f32 *)(mv)->pad5C)
+#define ACT_NEXT(a) (*(u16 *)&(a)->pad02[2])
+#define MV_H98(mv) (*(u16 *)&(mv)->pad97[1])
+#define ANM_F14(x) (*(f32 *)&(x)->pad[0x10])
+/* weapon slot i of a character (Chara + 0x290 + i * 0x70; the address o + i * 0x70 first) */
+#define WSLOT(o, i) ((WSlot *)((o)->pad290 + (i) * 0x70))
+/* an angle wrapped into -pi..pi (the ternary: the 2 pi add ends with `b +1`) */
+#define PI_WRAP(x) ((3.1415927f < (x)) ? (x) - 6.2831855f : ((-3.1415927f >= (x)) ? 6.2831855f + (x) : (x)))
+/* MotionManager.c's motion records (MmRec, 0xD0): bit 0 of 0x6C (MmSet s60.bC_0) = the set's
+   second table is loaded */
+typedef struct { u8 pad00[0x6C]; s8 b6C_0 : 1; u8 pad6D[0xD0 - 0x6D]; } MotRec;
+extern MotRec D_004C45D0[];
+void func_0016BD30(Chara *o, int pad, int a, int b, int c);
+void func_0016D940(WSlot *w);
+int func_00164CD0(Chara *o, int v);
+void func_00148F30(Mdl *m, int a, int b);
+void func_001693A0(Chara *o);
+void func_00156AF0(Chara *o);
+
+inline void set_b9C_5(Mov *mv, int v) {
+    mv->b9C_5 = v;
+}
+
+inline void mv_b0(Mov *mv, int v) {
+    mv->b9C_0 = v;
+}
+
+inline void mv_b3(Mov *mv, int v) {
+    mv->b9C_3 = v;
+}
+
+inline void set_b19D_0(Chara *o, int v) {
+    o->b19D_0 = v;
+}
+
+inline void set_b19F_0(Chara *o, int v) {
+    o->b19F_0 = v;
+}
+
+inline void set_b19F_6(Chara *o, int v) {
+    o->b19F_6 = v;
+}
+
+/* the animation record of action a (the three tables of mot_last); the index read first in
+   the two D_004C45E8 arms */
+inline Anm20 *mot_anm(Chara *o, Act *a) {
+    Mot20 *e = &o->f110->f08[a->f00];
+    Anm20 *x;
+    if (e->f1C & 0x40000000) {
+        x = &D_004C7838[0][e->f02];
+    } else if (e->f1C & 0x80000000) {
+        int n = e->f02;
+        x = &D_004C45E8[o->f110->f1C].f50[n];
+    } else {
+        int n = e->f02;
+        x = &D_004C45E8[o->f110->f1C].f00[n];
+    }
+    return x;
+}
+
+/* the four weapon slots released, func_00164CD0 and the flag 0x19D.0; the caller's counter i */
+#define WPN_REL(o, v) \
+    for (i = 0; i < 4; i++) { \
+        if (WSLOT(o, i)->b4C_0) { \
+            func_0016D940(WSLOT(o, i)); \
+        } \
+    } \
+    func_00164CD0(o, v); \
+    set_b19D_0(o, v);
+
+/* the facing turned by ang: Mov f58 and Chara f50.y, Mov f50 cleared, bit 9C.0 = v */
+inline void turn_to(Chara *o, Mov *mv, f32 ang, int v) {
+    f32 d = o->f50.y + ang;
+    d = PI_WRAP(d);
+    mv->f58 = d;
+    o->f50.y = d;
+    mv->f50 = 0.0f;
+    mv_b0(mv, v);
+}
+
+/* a model's blend timer stopped: 1 if it ran */
+inline int blend_off(Mdl *m) {
+    MdlSub *s = &m->s210;
+    if (s->f4 > 0.0f) {
+        s->f0 = 0.0f;
+        s->f4 = 0.0f;
+        return 1;
+    }
+    return 0;
+}
+
+inline f32 ang_wrap(f32 a) {
+    if (a > 3.1415927f) {
+        a -= 6.2831855f;
+    } else if (a < -3.1415927f) {
+        a += 6.2831855f;
+    }
+    return a;
+}
+
+//@ func_00156EB0 0x156eb0
+void func_00156EB0(Chara *o, u16 id) {
+    int i;
+    Mov *mv = &o->m;
+    QVec v = {0};
+    int skip;
+    Anm20 *old;
+    Anm20 *x;
+    MotSet *ms;
+    Mot20 *e;
+    Act *a;
+    Atk *t;
+    f32 ang;
+    skip = 0;
+    ms = o->f110;
+    if (ms->f04->f08 <= id || (e = &ms->f08[id])->f02 == 0xFFFF) {
+        return;
+    }
+    if ((e->f1C & 0x80000000) && !D_004C45D0[ms->f1C].b6C_0) {
+        return;
+    }
+    if (id != 0x55 && id != 0x56) {
+        func_00156350(o, &v);
+    }
+    mv->f34 = mv->f30;
+    old = mot_anm(o, mv->f30);
+    mv->f30 = (Act *)e;
+    a = mv->f34;
+    if (a && (!(a->f18 & 0x20) || (a->f18 & 0x800))) {
+        if ((a->f18 & 0x800) && !(a->f18 & 0x40) && id != 0x45) {
+            mv->f48 = mv->f4C;
+        }
+    }
+    a = mv->f30;
+    t = a->f14;
+    if (a->f00 == 0x34 || a->f00 == 0x35) {
+        mv->f44 = 5.0f;
+        mv_b1(mv, 1);
+        mv->f48 *= 0.5f;
+        mv->f4C *= 0.5f;
+        if (o->f14E < 2) {
+            func_0016BD30(o, ((GameState *)&D_004DEAB0)->pl[o->f14E].f42, 1, 0xFF, 0xF);
+        }
+    } else if (a->f00 == 0x36 || a->f00 == 0x37) {
+        mv->f44 = 7.0f;
+        mv_b1(mv, 1);
+        mv->f48 *= 0.75f;
+        mv->f4C *= 0.75f;
+        if (o->f14E < 2) {
+            func_0016BD30(o, ((GameState *)&D_004DEAB0)->pl[o->f14E].f42, 1, 0xFF, 0xF);
+        }
+    }
+    if (mv->f34 && !(a->f18 & 0x8000000) && (mv->f34->f18 & 0x8000000)) {
+        func_00156230(o);
+    }
+    if (t && (t->f2C & 0x800) && mv->fA0) {
+        func_00156190(o, t);
+    }
+    if (!(a->f18 & 0x800)) {
+        o->f16C = NULL;
+    }
+    x = mot_anm(o, mv->f30);
+    if (((mv->f34->f18 & 0x40000000) && (mv->f30->f18 & 0x20)) ||
+        ((mv->f34->f18 & 0x40000) && (mv->f30->f18 & 0x800) && (mv->f30->f18 & 0x20))) {
+        f32 y = o->f90.y - ANM_F14(x);
+        o->m.f44 = mv->f44;
+        o->m.b9C_1 = 1;
+        vu0CopyVector(&mv->v20, &o->f1D0);
+        if (y > GND(o)->f10) {
+            o->f40.y = GND(o)->f10;
+        } else {
+            o->f40.y = y;
+        }
+    }
+    if ((mv->f30->f00 == 1 || mv->f30->f00 == 2 || mv->f30->f00 == 3 || mv->f30->f00 == 4) &&
+        0.0001f < vu0Distance2XZ(&o->f1D0, SPR_VEC) && o->f155 == 0) {
+        ang = ang_wrap(vu0Micro30(o->f1D0.x, o->f1D0.z) - o->f50.y);
+    } else if (mv->f30->f18 & 0x4000) {
+        ang = 3.1415927f;
+        skip = o->f155 == 1;
+    } else if (mv->f30->f18 & 0x8000) {
+        ang = -1.5707964f;
+        skip = o->f155 == 1;
+    } else if (mv->f30->f18 & 0x10000) {
+        ang = 1.5707964f;
+        skip = o->f155 == 1;
+    } else {
+        ang = 0.0f;
+    }
+    if (o->f118 == 0x3C) {
+        turn_to(o, mv, ang, 0);
+    } else {
+        turn_to(o, mv, ang, 1);
+    }
+    if (o->f11C && o->f155 == 0) {
+        MdlSrc *p = &MDL(o)->f208[1];
+        f32 d = p->f10 - ang;
+        p->f10 = PI_WRAP(d);
+        p = &MDL(o)->f208[8];
+        d = p->f10 + ang;
+        p->f10 = PI_WRAP(d);
+    }
+    if (o->f11C) {
+        if (mv->f30->f1C & 0x2000000) {
+            if (!o->b19D_0) {
+                WPN_REL(o, 1)
+            }
+        } else if (o->b19D_0) {
+            WPN_REL(o, 0)
+        }
+        if (mv->f34 && (mv->f34->f1C & 0x10) && o->f11C) {
+            func_00148F30(MDL(o), 0xE, 0x15);
+        }
+    }
+    if (o->f11C) {
+        if (blend_off(MDL(o))) {
+            set_b9C_5(mv, 0);
+        }
+        if (mv->f30->f0A != 0xFFFF) {
+            WSlot *w = &WSL(o)[0];
+            if (w->b4C_2) {
+                blend_off(w->f44);
+            }
+        }
+        if (mv->f30->f08 != 0xFFFF) {
+            WSlot *w = &WSL(o)[1];
+            if (w->b4C_2) {
+                blend_off(w->f44);
+            }
+        }
+        if (!skip) {
+            int k = mv->f30->f06 > 0;
+            if (ACT_NEXT(mv->f34) == mv->f30->f00 && (mv->f34->f18 & 0x80000)) {
+                k = 0;
+            }
+            if (k && old != x) {
+                func_00156450(o);
+            }
+        }
+    }
+    {
+        Atk *u = o->m.f30->f14;
+        int f0;
+        if (u && (u->f28 & 0x800000)) {
+            f0 = u->f05;
+        } else {
+            f0 = 0;
+        }
+        mv->f3C = f0;
+    }
+    MV_T5C(mv) = 0.0f;
+    MV_LOOPS(mv) = 0;
+    mv->f54 = 1.0f;
+    mv->f38 = NULL;
+    mv->b9C_4 = mv->b9C_3;
+    mv_b3(mv, 0);
+    MV_H98(mv) = 0xFFFF;
+    mv->b9C_6 = 1;
+    if (!(mv->f30->f18 & 0x800)) {
+        set_b19F_0(o, 0);
+    }
+    if (!(mv->f30->f18 & 0x8000000)) {
+        set_b19F_6(o, 0);
+    }
+    func_00150D00(o);
+    func_001693A0(o);
+    func_00156AF0(o);
+}
 
 //@ func_00157BF0 0x157bf0
 static int func_00157BF0(Chara *o) {
@@ -2407,7 +2677,247 @@ static void func_0015C240(Chara *o, f32 dt) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015C640);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015DF70);
+#define MV_SUB(mv) (*(Act **)&(mv)->pad70[0])
+#define MV_SUBT(mv) (*(f32 *)&(mv)->pad70[4])
+/* a weapon slot's own animation (WSlot +0x60 / +0x64) */
+typedef struct { u8 pad00[0x60]; Anm20 *f60; f32 f64; } WSlotAnm;
+extern int D_0039BF68[2];   /* .sdata: the two slot indices */
+
+/* the last frame of action a (the attack record's f06 with its flag 0x800000) */
+inline int mot_last(Chara *o, Act *a) {
+    Atk *t = a->f14;
+    if (t && (t->f28 & 0x800000)) {
+        return t->f06;
+    } else {
+        Mot20 *e = &o->f110->f08[a->f00];
+        Anm20 *x;
+        if (e->f1C & 0x40000000) {
+            x = &D_004C7838[0][e->f02];
+        } else if (e->f1C & 0x80000000) {
+            x = &D_004C45E8[o->f110->f1C].f50[e->f02];
+        } else {
+            x = &D_004C45E8[o->f110->f1C].f00[e->f02];
+        }
+        return x->f00->f8 - 1;
+    }
+}
+
+/* mot_last of o's current action with the motion set and its table read first */
+inline int mot_last_cur(Chara *o) {
+    MotSet *ms = o->f110;
+    Mot20 *tab = ms->f08;
+    Act *a = o->m.f30;
+    Atk *t = a->f14;
+    if (t && (t->f28 & 0x800000)) {
+        return t->f06;
+    } else {
+        Mot20 *e = &tab[a->f00];
+        Anm20 *x;
+        if (e->f1C & 0x40000000) {
+            x = &D_004C7838[0][e->f02];
+        } else if (e->f1C & 0x80000000) {
+            x = &D_004C45E8[ms->f1C].f50[e->f02];
+        } else {
+            x = &D_004C45E8[ms->f1C].f00[e->f02];
+        }
+        return x->f00->f8 - 1;
+    }
+}
+
+/* act_queued with a flag: 1 = an action was started */
+inline int act_queued_r(Chara *o) {
+    Act *n = o->m.f38;
+    Mov *mv = &o->m;
+    int r = 0;
+    if (n) {
+        Atk *u = n->f14;
+        if (u && (u->f28 & 0x2000)) {
+            if (mv->b9C_3) {
+                func_00156EB0(o, n->f00);
+                r = 1;
+            }
+            mv->f38 = NULL;
+        } else {
+            func_00156EB0(o, n->f00);
+            mv->f38 = NULL;
+            r = 1;
+        }
+    }
+    return r;
+}
+
+//@ func_0015DF70 0x15df70
+void func_0015DF70(Chara *o, f32 dt) {
+    MdlSub *s;
+    int done;
+    Mov *mv = &o->m;
+    Act *a;
+    int on;
+    int lim;
+    Mdl *m;
+    s = NULL;
+    done = 0;
+    dt *= mv->f54;
+    m = MDL(o);
+    a = o->m.f30;
+    if (m) {
+        s = &m->s210;
+    }
+    if (s && s->f4 > 0.0f) {
+        on = 1;
+    } else {
+        on = 0;
+    }
+    if (on) {
+        s->f0 -= dt;
+        if (s->f0 < 0.0001f) {
+            s->f0 = 0.0f;
+            s->f4 = 0.0f;
+            set_b9C_5(mv, 0);
+        }
+        if (mv->f30->f0A != 0xFFFF) {
+            WSlot *w = &WSL(o)[0];
+            if (w->b4C_2) {
+                MdlSub *q = &w->f44->s210;
+                q->f0 -= dt;
+                if (q->f0 < 0.0001f) {
+                    q->f0 = 0.0f;
+                    q->f4 = 0.0f;
+                }
+            }
+        }
+        if (mv->f30->f08 != 0xFFFF) {
+            WSlot *w = &WSL(o)[1];
+            if (w->b4C_2) {
+                MdlSub *q = &w->f44->s210;
+                q->f0 -= dt;
+                if (q->f0 < 0.0001f) {
+                    q->f0 = 0.0f;
+                    q->f4 = 0.0f;
+                }
+            }
+        }
+    }
+    if (!on || mv->b9C_5) {
+        lim = mot_last(o, o->m.f30);
+        mv->f3C += dt;
+        if (a->f1C & 0x40) {
+            if (MV_LOOPS(mv) >= 4) {
+                func_00156EB0(o, ACT_NEXT(a));
+                done = 1;
+            } else if ((f32)lim < mv->f3C) {
+                if (dt > (f32)lim) {
+                    mv->f3C = 0.0f;
+                } else {
+                    mv->f3C = mv->f3C - (f32)(lim + 1);
+                }
+                MV_LOOPS(mv)++;
+            }
+        } else if (o->f118 == 0x3C && ACT_NEXT(a) == 0) {
+            if ((f32)lim < mv->f3C) {
+                mv->f3C = (f32)lim;
+                if (!act_queued_r(o)) {
+                    u32 r = rand_sp() % 100;
+                    if (r < 50) {
+                        func_00156EB0(o, 0);
+                    } else if (r < 75) {
+                        func_00156EB0(o, 1);
+                    } else {
+                        func_00156EB0(o, 2);
+                    }
+                }
+                done = 1;
+            }
+        } else if (ACT_NEXT(a) != 0xFFFF && a->f00 != ACT_NEXT(a)) {
+            if ((f32)lim < mv->f3C) {
+                mv->f3C = (f32)lim;
+                if (!act_queued_r(o)) {
+                    func_00156EB0(o, ACT_NEXT(a));
+                }
+                done = 1;
+            }
+        } else if (ACT_NEXT(a) != 0xFFFF) {
+            if ((f32)lim < mv->f3C) {
+                if (dt > (f32)lim) {
+                    mv->f3C = 0.0f;
+                } else {
+                    mv->f3C = mv->f3C - (f32)(lim + 1);
+                }
+                MV_LOOPS(mv)++;
+            }
+        } else if ((f32)lim < mv->f3C) {
+            mv->f3C = (f32)lim;
+        }
+        if (!done) {
+            u32 i;
+            for (i = 0; i < 2; i++) {
+                WSlot *w = (WSlot *)(o->pad290 + D_0039BF68[i] * 0x70);
+                if (w->b4C_2) {
+                    WSlotAnm *x = (WSlotAnm *)w;
+                    if (x->f60) {
+                        int n = x->f60->f00->f8;
+                        x->f64 += dt;
+                        if ((f32)n <= x->f64) {
+                            x->f64 = (f32)(n - 1);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (!on && !mv->b9C_5) {
+        if (MV_SUB(mv)) {
+            lim = mot_last(o, MV_SUB(mv));
+            MV_SUBT(mv) += dt;
+            {
+                f32 fl;
+                if (ACT_NEXT(MV_SUB(mv)) != 0xFFFF && MV_SUB(mv)->f00 != ACT_NEXT(MV_SUB(mv))) {
+                    fl = lim;
+                    if (fl <= MV_SUBT(mv)) {
+                        MV_SUB(mv) = (Act *)&o->f110->f08[ACT_NEXT(MV_SUB(mv))];
+                        MV_SUBT(mv) = 0.0f;
+                        if (MV_SUB(mv)->f1C & 0x10000000) {
+                            MV_SUB(mv) = NULL;
+                        }
+                        if (o->f11C) {
+                            func_00156450(o);
+                            set_b9C_5(mv, 1);
+                        }
+                    }
+                } else {
+                    fl = lim;
+                    if (fl <= MV_SUBT(mv)) {
+                        MV_SUBT(mv) = fl;
+                    }
+                }
+            }
+            if (!(mv->f30->f1C & 0x10000000)) {
+                MV_SUB(mv) = NULL;
+                MV_SUBT(mv) = 0.0f;
+                if (o->f11C) {
+                    func_00156450(o);
+                    set_b9C_5(mv, 1);
+                }
+            }
+        }
+    }
+    if (o->f14E < 2 && o->f118 < 0x3C && mv->f30->f00 == 0x58 && o->f11C) {
+        Chara *p = o->m.fA8;
+        if (p && (p->m.f30->f00 == 7 || p->m.f30->f00 == 0x13)) {
+            lim = mot_last_cur(o);
+            mv->f3C = dt + p->m.f3C;
+            if ((f32)lim < mv->f3C) {
+                if (dt > (f32)lim) {
+                    mv->f3C = 0.0f;
+                } else {
+                    mv->f3C = mv->f3C - (f32)(lim + 1);
+                }
+                MV_LOOPS(mv)++;
+            }
+        }
+    }
+    MV_T5C(mv) += dt;
+}
 
 //@ func_0015E9D0 0x15e9d0
 int func_0015E9D0(int *out, int id) {

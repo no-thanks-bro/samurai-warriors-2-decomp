@@ -291,3 +291,58 @@ the same); `x = h->f38` read before `if (!out ...)` fills the bnez delay slot.
   loop bodies, as batch 294 suspected.
 - What remains in effect: three asm functions, all parked (func_001C6870, func_001CB770 and now
   func_001D0F10).
+
+## Part E: only standing line 3 - the five fix files of studies 296 Part C and 298 Parts A-C
+
+**Summary:** 5 functions match (0x3950 bytes), applied from
+`staging/fixes/`; one parked file got its header line; the studies' 19 forms are in the guide;
+the triage rebuilt. Two commits: (1) tu_002C2160, StateTreasures and tu_00151020 (two fix files)
+with the guide and the header line, (2) tu_002F9D10 alone (its `.rodata` range grows by the jump
+table).
+
+| unit | function | size | what made it match (study) |
+| --- | --- | --- | --- |
+| tu_002C2160 | func_002CBBD0 | 0xC40 | the r[] copy as one 8-byte T2C2Rect struct assignment (296 Part C) |
+| StateTreasures | func_001EED10 | 0x6C0 | c read first, the list index pinned after it in a two-definition local (296 Part C) |
+| tu_00151020 | func_0015DF70 | 0xA60 | fresh from the asm; pad-deref macros, `dt *=`, one block-local `fl` (298 Part A) |
+| tu_00151020 | func_00156EB0 | 0xD40 | fresh from the asm; func_00156350 global, one-condition early return (298 Part B) |
+| tu_002F9D10 | func_002F9D10 | 0xEB0 | fresh from the asm; the twin func_0034D1E0's from / at + to split (298 Part C) |
+
+### Commit 1: tu_002C2160, StateTreasures, tu_00151020; the guide; the header line
+
+- `src/tu_00151020.c`: `static` dropped from func_00156350's definition (line 1568, no other
+  prototype in the file); the unit's head comment says it must stay global although
+  `tools/static_scan.py` lists it (study 298 Part B).
+- Check before applying (`tools/check_fixes.py` on the four files, func_00156350 global):
+  ```
+  MATCH        staging/fixes/tu_002C2160__func_002CBBD0.c     783/783  marker -1 line, head +8
+  MATCH        staging/fixes/StateTreasures__func_001EED10.c  431/431  marker -1 line
+  MATCH        staging/fixes/tu_00151020__func_00156EB0.c     846/846  head +80
+  MATCH        staging/fixes/tu_00151020__func_0015DF70.c     661/661  dup -4 (MV_LOOPS, MV_T5C, ACT_NEXT, set_b9C_5), head +61
+  unit StateTreasures: 17/17 MATCH, data OK; new data items: .rodata +3 (...)
+  unit tu_00151020: 65/65 MATCH, data OK
+  unit tu_002C2160: 55/55 MATCH, data OK
+  ```
+  `--apply` wrote the three units and deleted the four fix files and
+  `nonmatching/{StateTreasures/func_001EED10,tu_002C2160/func_002CBBD0}.c`.
+- StateTreasures: `tools/rodata_range.py StateTreasures` - the row's range 0x37B110-0x37B340
+  already holds the three new jump tables (jtbl_0037B170 / 0037B1E0 / 0037B250), every item `ok`;
+  `--data`: 9 `.rodata` items, layout OK. The unit's status comment: 17 of 17 in C.
+- Linkage (`tools/static_scan.py` on the three units, then `tools/make_static.py`): func_001EED10
+  (StateTreasures, only caller func_001F0490 of the unit), func_002CBBD0 (tu_002C2160; the study's
+  "only caller func_002C5FC0 is asm" is out of date - func_002C5FC0 is C since batch 215) and
+  func_00156450 (tu_00151020; its only callers are now the two new C functions) made static; all
+  three units stay all-MATCH under `--data` (17/17, 55/55, 65/65), `tools/harness_all.py` "units
+  238, bad 0", the six parked files of tu_00151020 / tu_002C2160 keep their scores. Kept global:
+  func_00156350 (above), func_0015DF70 / func_00159190 (asm caller func_0015EE50), func_002C3AD0
+  (its comment: func_002C5390 matches only so, batch 215).
+- `tools/tidy_comments.py --apply`: one stale "(asm)" mark (src/tu_0015FB70.c line 51,
+  func_00156EB0).
+- `nonmatching/tu_0023C8C0/func_0023FD00.c`: study 296 Part C's header line, the first line now
+  "best 99.0% (batch 296 Part C)"; `tools/check_parked.sh` on it: OK 99.0%.
+- Guide: the 19 forms of study 296 Part C and study 298 Parts A-C at the end of
+  `docs/guide/idioms.md` (7422-7499, a heading of their own; the "method" line refines study 292's
+  "One instruction one slot off ... that the compiler makes itself": capture the PCode stages
+  first), with 19 lines in `docs/guide/index.md` (two in "Before any spelling": the stage capture
+  and the static-scan trap); `tools/guide_index.py --check`: INDEX OK 512 references. The study
+  298 Part A note (a cast view of a shared struct is not neutral) went into the [code] entry.
