@@ -10,7 +10,7 @@
 
 struct CpBuf;               /* cmnparts.h */
 
-void func_002F9D10(int k);                                      /* asm */
+void func_002F9D10(int k);
 void func_002FABC0(struct CpBuf *b);
 void func_002FADD0(struct CpBuf *b, int mode, int x, int y, int z, int w, int h, u8 a, int pl);
 void func_002FB870(u64 *p, int i, int x, int y, int z, int w, int h, int alpha);

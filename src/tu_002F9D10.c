@@ -1,6 +1,8 @@
 /* tu_002F9D10 -- 0x2F9D10-0x300360 (31 functions). Written from scratch in staging (batch 170),
    promoted in batch 169 (29 of 31 C: + the large 2FB0F0 / 2FBC70 / 2FD460 / 2FDD20 /
-   2FE570; asm: 2F9D10, 2FF940 - parked at 83.1% in batch 171, nonmatching/tu_002F9D10/); boundary: docs/notes/batch170.md, "Unit boundary".
+   2FE570; asm: 2FF940 - parked at 83.1% in batch 171, nonmatching/tu_002F9D10/; func_002F9D10
+   from study 298 Part C, applied in batch 257 Part E: 30 of 31 C, its jump table jtbl_0038F960 is
+   the rodata range of units.csv); boundary: docs/notes/batch170.md, "Unit boundary".
    Functions other C units call: include/tu_002F9D10.h.
 
    The options screen's windows (StateConfig.c's func_001EE000 draws one per mode) and the
@@ -190,7 +192,183 @@ static void func_002FCAE0(CpBuf *b, int i, int x, int y, int z, int w, int h, in
 void func_002FD460(CpBuf *b, int x, int y, int z, int w, int h, int alpha, int a, int *l, int n,
                    u8 c, u8 sel);
 
-INCLUDE_ASM("asm/nonmatchings/tu_002F9D10", func_002F9D10);
+typedef struct {
+    f32 t;          /* 0x00 */
+    u8 a;           /* 0x04 the alpha */
+    u8 hi;          /* 0x05 */
+    u8 lo;          /* 0x06 */
+    u8 pad7;
+    int dir;        /* 0x08 1 = up */
+    int hold;       /* 0x0C nonzero = stopped */
+    u8 pad10[8];
+} T2F9Bk;           /* 0x18 */
+#define T2F9_BK(i) ((T2F9Bk *)&D_005E7100.cur[i])
+
+static inline void t2f9_at(T2F9Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void t2f9_to(T2F9Lerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
+
+static inline void t2f9_from(T2F9Lerp *l, s16 x0, s16 y0, s16 w0, s16 h0, s16 x1, s16 y1, s16 w1,
+                             s16 h1, u8 a0, u8 a1, u8 n)
+{
+    l->cur[0] = x0;
+    l->cur[1] = y0;
+    l->cur[2] = w0;
+    l->cur[3] = h0;
+    l->tgt[0] = x1;
+    l->tgt[1] = y1;
+    l->tgt[2] = w1;
+    l->tgt[3] = h1;
+    l->time = 0;
+    l->a0 = a0;
+    l->a1 = a1;
+    l->len = n;
+}
+
+//@ func_002F9D10 0x2f9d10
+void func_002F9D10(int k) {
+    D_005E7100.frame = 0;
+    t2f9_from(&D_005E7100.a[1], 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x80, 0x28);
+    switch (k) {
+    case 21:
+        func_0030C160((TbfBlink *)T2F9_BK(0));
+        break;
+    case 23:
+        func_0030C190((TbfBlink *)T2F9_BK(0), 1.0f, 0, 0x40, 0, 1);
+        break;
+    case 22:
+        func_0030C190((TbfBlink *)T2F9_BK(0), 1.0f, 0, 0x40, 0, 1);
+        break;
+    case 24:
+        T2F9_BK(0)->a = T2F9_BK(0)->lo;
+        T2F9_BK(0)->dir = 0;
+        T2F9_BK(0)->hold = 1;
+        break;
+    case 25:
+        T2F9_BK(0)->a = T2F9_BK(0)->lo;
+        T2F9_BK(0)->dir = 1;
+        T2F9_BK(0)->hold = 0;
+        break;
+    case 26:
+        func_0030C160((TbfBlink *)T2F9_BK(1));
+        func_0030C190((TbfBlink *)T2F9_BK(1), 1.0f, 0, 0x20, 0, 1);
+        break;
+    case 27:
+        T2F9_BK(1)->a = T2F9_BK(1)->lo;
+        T2F9_BK(1)->dir = 0;
+        T2F9_BK(1)->hold = 1;
+        break;
+    case 28:
+        T2F9_BK(1)->a = T2F9_BK(1)->lo;
+        T2F9_BK(1)->dir = 1;
+        T2F9_BK(1)->hold = 0;
+        break;
+    case 20:
+        t2f9_at(&D_005E7100.a[1], 0, 0, 0, 0, 0x80);
+        t2f9_to(&D_005E7100.a[1], 0, 0, 0, 0, 0, 0xF);
+        break;
+    case 19:
+        t2f9_at(&D_005E7100.a[3], -0x20, 0x30, 0x20, 0x18, 0x80);
+        t2f9_to(&D_005E7100.a[3], 0x10, 0x30, 0x20, 0x18, 0, 0xF);
+        break;
+    case 0:
+        t2f9_at(&D_005E7100.a[4], 0, -0x28, 0x130, 0x38, 0);
+        t2f9_to(&D_005E7100.a[4], 0, 0, 0x130, 0x38, 0x80, 0xF);
+        t2f9_at(&D_005E7100.a[5], 0, -0x10, 0x168, 0x28, 0);
+        t2f9_to(&D_005E7100.a[5], 0, 0, 0x168, 0x28, 0x80, 0xF);
+        t2f9_at(&D_005E7100.a[6], 0xD0, 0x170, 0x130, 0x38, 0);
+        t2f9_to(&D_005E7100.a[6], 0xD0, 0x148, 0x130, 0x38, 0x80, 0xF);
+        t2f9_at(&D_005E7100.a[7], 0x98, 0x168, 0x168, 0x28, 0);
+        t2f9_to(&D_005E7100.a[7], 0x98, 0x158, 0x168, 0x28, 0x80, 0xF);
+        break;
+    case 5:
+        func_002CDBF0(8);
+        break;
+    case 6:
+        func_002CDBF0(10);
+        break;
+    case 9:
+        t2f9_at(&D_005E7100.a[13], 0x200, 0x5C, 0xA4, 0x4E, 0);
+        t2f9_to(&D_005E7100.a[13], 0x154, 0x5C, 0xA4, 0x4E, 0x80, 10);
+        t2f9_at(&D_005E7100.a[14], 0x200, 0xAC, 0xDC, 0x9E, 0);
+        t2f9_to(&D_005E7100.a[14], 0x11C, 0xAC, 0xDC, 0x9E, 0x80, 10);
+        t2f9_at(&D_005E7100.a[17], 0xE8, 0x14C, -1, -1, 0);
+        t2f9_to(&D_005E7100.a[17], 0xE8, 0x14C, -1, -1, 0x70, 0x28);
+        t2f9_at(&D_005E7100.a[16], -0x2C, 0x20, 0x100, 0x138, 0);
+        t2f9_to(&D_005E7100.a[16], -0x2C, 0x20, 0x100, 0x138, 0x53, 0x28);
+        t2f9_at(&D_005E7100.a[18], -0x2C, 0x20, 0x100, 0x138, 0);
+        t2f9_to(&D_005E7100.a[18], -0x2C, 0x20, 0x100, 0x138, 0x70, 0x28);
+        break;
+    case 10:
+        t2f9_at(&D_005E7100.a[17], 0xE8, 0x14C, -1, -1, 0);
+        t2f9_to(&D_005E7100.a[17], 0xE8, 0x14C, -1, -1, 0x80, 0x28);
+        t2f9_at(&D_005E7100.a[16], -0x2C, 0x20, 0x100, 0x138, 0);
+        t2f9_to(&D_005E7100.a[16], -0x2C, 0x20, 0x100, 0x138, 0x53, 0x28);
+        t2f9_at(&D_005E7100.a[18], -0x2C, 0x20, 0x100, 0x138, 0);
+        t2f9_to(&D_005E7100.a[18], -0x2C, 0x20, 0x100, 0x138, 0x80, 0x28);
+        break;
+    case 8:
+        t2f9_from(&D_005E7100.a[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x28);
+        break;
+    case 11:
+        t2f9_at(&D_005E7100.a[2], 0x338, 0x12, 0x138, 0x44, 0);
+        t2f9_to(&D_005E7100.a[2], 0xCC, 0x12, 0x138, 0x44, 0x80, 10);
+        break;
+    case 13:
+        t2f9_at(&D_005E7100.pl[0], -0xB0, 0xAB, 0xB0, 0x80, 0x80);
+        t2f9_to(&D_005E7100.pl[0], 0x3D, 0xAB, 0xB0, 0x80, 0x80, 10);
+        t2f9_at(&D_005E7100.pl[1], 0x200, 0xAB, 0xB0, 0x80, 0x80);
+        t2f9_to(&D_005E7100.pl[1], 0x111, 0xAB, 0xB0, 0x80, 0x80, 10);
+        t2f9_at(&D_005E7100.plk[0], -0x8C, 0, 0, 0, 0x80);
+        t2f9_to(&D_005E7100.plk[0], 0x4B, 0, 0, 0, 0x80, 10);
+        t2f9_at(&D_005E7100.plk[1], 0x200, 0, 0, 0, 0x80);
+        t2f9_to(&D_005E7100.plk[1], 0x11E, 0, 0, 0, 0x80, 10);
+        break;
+    case 14:
+        t2f9_from(&D_005E7100.a[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x28);
+        t2f9_at(&D_005E7100.c[0], 0xA8, 0xAB, 0xB0, 0x80, 0x80);
+        t2f9_to(&D_005E7100.c[0], 0xA8, 0xAB, 0xB0, 0x80, 0x80, 10);
+        t2f9_at(&D_005E7100.c[1], 0, 0, 0, 0, 0);
+        t2f9_to(&D_005E7100.c[1], 0, 0, 0, 0, 0x80, 10);
+        break;
+    case 15:
+        t2f9_from(&D_005E7100.a[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x28);
+        t2f9_at(&D_005E7100.c[0], 0xA8, 0xAB, 0xB0, 0x80, 0x80);
+        t2f9_to(&D_005E7100.c[0], 0xA8, 0xAB, 0xB0, 0x80, 0x80, 10);
+        t2f9_at(&D_005E7100.c[1], 0, 0, 0, 0, 0);
+        t2f9_to(&D_005E7100.c[1], 0, 0, 0, 0, 0x80, 10);
+        break;
+    case 16:
+        t2f9_from(&D_005E7100.a[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x28);
+        t2f9_at(&D_005E7100.c[0], 0xA8, 0xAB, 0xB0, 0x80, 0x80);
+        t2f9_to(&D_005E7100.c[0], 0xA8, 0xAB, 0xB0, 0x80, 0x80, 10);
+        t2f9_at(&D_005E7100.c[1], 0, 0, 0, 0, 0x80);
+        t2f9_to(&D_005E7100.c[1], 0, 0, 0, 0, 0x80, 0);
+        break;
+    case 17:
+        D_005E7100.frame = 10000000;
+        break;
+    case 18:
+        t2f9_from(&D_005E7100.a[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x80, 0x28);
+        break;
+    }
+}
 
 //@ func_002FABC0 0x2FABC0
 void func_002FABC0(CpBuf *b) {

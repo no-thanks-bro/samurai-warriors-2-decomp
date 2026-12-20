@@ -346,3 +346,45 @@ table).
   first), with 19 lines in `docs/guide/index.md` (two in "Before any spelling": the stage capture
   and the static-scan trap); `tools/guide_index.py --check`: INDEX OK 512 references. The study
   298 Part A note (a cast view of a shared struct is not neutral) went into the [code] entry.
+
+Result: `COMMITTED 37bb71c`, progress 77.049% (4695 functions, 238 C units), sha1 OK, push OK.
+
+### Commit 2: tu_002F9D10 func_002F9D10 alone
+
+- `config/units.csv`: `tu_002F9D10,c,0x2F9D10-0x300360,,,` became
+  `tu_002F9D10,c,0x2F9D10-0x300360,0x38F960-0x38F9E0,,` (`tools/rodata_range.py tu_002F9D10 --also
+  func_002F9D10` prints exactly this range: jtbl_0038F960, 0x74 bytes + padding; the other items of
+  the file map's `.rodata` row stay extern); configure.
+- `tools/check_fixes.py --apply staging/fixes/tu_002F9D10__func_002F9D10.c`: MATCH 940/940, head +45,
+  unit 30/30 MATCH, data OK; the fix file deleted (there was no parked file). `--data` on the unit:
+  `data OK @181 .rodata size 0x74 @ 0x38f960`, 30 MATCH, nothing else.
+- Linkage: global (StateConfig.c, StateTreasures.c, PartsSugo6.c, tu_0034D1E0.c call it);
+  `tools/static_scan.py tu_002F9D10`: no static candidates.
+- Comments: the unit's head comment (30 of 31 C, the jump table is the units.csv range) and
+  `include/tu_002F9D10.h` line 13 (the `/* asm */` after the prototype dropped). The unit's parked
+  func_002FF940 keeps OK 83.1%. `tools/tidy_comments.py`: nothing stale.
+
+### The triage
+
+`tools/check_parked.sh --triage` rebuilt `docs/parked_triage.md`: 211 parked files (213 before),
+WAITS 2 (Stage func_00195130 / func_001954B0, waiting for func_00194F50 as before), STALE 0.
+
+### Timing
+
+- Commit 1 (three units, four fix files, the guide, the header line): about 25 minutes from the
+  first edit to the `RESULT:` line (`timing: configure 22 s, ninja 10 s, progress + units 38 s,
+  total 70 s`).
+- Commit 2 (tu_002F9D10 alone): about 5 minutes of edits; see the commit script's line.
+
+### For the next review
+
+- All five fix files matched in their units exactly as the studies said; the one edit outside a
+  function each (func_00156350 global; the `.rodata` range) was enough.
+- Study 296 Part C's note on tu_002C2160 ("func_002CBBD0's only caller func_002C5FC0 is asm") was
+  out of date: func_002C5FC0 is C, and the static scan made func_002CBBD0 static without a change.
+  Likewise func_00156450 became a static candidate once both its asm callers were C; it is static
+  now (all units and parked files unchanged).
+- Study 298 Part C's tool wish (`tools/case_stores.py` should carry the entry block's constants
+  into the jump-table targets) is not done here - it is a tools item.
+- Part F (the header steps, `docs/queue.md`) is next in this lane; `staging/fixes/` and
+  `staging/improved/` are empty after this part.

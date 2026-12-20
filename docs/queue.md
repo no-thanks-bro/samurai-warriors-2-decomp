@@ -161,7 +161,7 @@ Needs: 283 ticked (one real-build agent at a time).
 - [x] Part B: step 2, the first two functions (MiniMap 0x21ABF0, PartsSugo6 0x299220).
 - [x] Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990.
 - [x] Part D: step 2, effect 0x1D0F10; then step 3.
-- [ ] Part E: only standing line 3: the five fix files that git tracks in
+- [x] Part E: only standing line 3: the five fix files that git tracks in
   `staging/fixes/` - func_002CBBD0, func_001EED10 (study 296 Part C), func_0015DF70,
   func_00156EB0 (study 298 Parts A / B: both into `src/tu_00151020.c` together;
   func_00156350 loses its `static` first - func_00156EB0 only matches with it global,

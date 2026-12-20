@@ -10,12 +10,12 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | 2 calls | 1 | 2336 |
 | 3 flow | 51 | 68080 |
 | 4 regs | 23 | 17648 |
-| 4 order | 71 | 67952 |
+| 4 order | 69 | 63088 |
 | 4 code | 65 | 61088 |
 | match | 2 | 1664 |
-| total | 213 | 218768 |
+| total | 211 | 213904 |
 
-Rows marked WAITS: 4 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -94,10 +94,8 @@ Rows marked WAITS: 4 (a matching fix, a better version, or the file matches as i
 | Bullet | func_001B4B70 | 0x60 | 85.7% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0x14: lbu  $a1, 0x1A($a1) / ours lbu  $a0, 0x1A($a1) |
 | tu_00147B30 | func_0014DBB0 | 0x1c0 | 81.2% | regs | same instructions, other registers (tools/regwhatif.py) at 19 place(s), first +0x60: lw   $t7, 0x0($a0) / ours lw   $t6, 0x0($a0) |
 | MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | same instructions, other registers (tools/regwhatif.py) at 82 place(s), first +0x164: addu $a1, $a2, $a1 / ours addu $a2, $a2, $a1 |
-| tu_002C2160 | func_002CBBD0 | 0xc40 | 99.9% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002CBBD0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
 | tu_0027C110 | func_00288190 | 0x810 | 99.6% | order | same instructions, other order: first at +0x120 (sw / ours daddu) |
-| StateTreasures | func_001EED10 | 0x6c0 | 99.5% | order | WAITS: a matching fix staging/fixes/StateTreasures__func_001EED10.c (tools/check_fixes.py --apply) - same instructions, other order: firs... |
 | SceneCharaSel | func_002AD970 | 0x570 | 99.4% | order | same instructions, other order: first at +0x198 (nop / ours lbu) |
 | Field | func_0018D8E0 | 0x4b0 | 99.3% | order | same instructions, other order: first at +0x464 (daddu / ours dsra32) |
 | tu_0023C8C0 | func_0023FD00 | 0x4f0 | 99.0% | order | same instructions, other order: first at +0x6c (lui / ours addiu) |
