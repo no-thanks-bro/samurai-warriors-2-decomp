@@ -211,7 +211,7 @@ source order (`docs/notes/batch296.md`, Part C). Matched → `staging/fixes/`; b
   7.5f / 1.1666666f of the draw block take each other's registers - assign `sy` twice so
   that 1.1666666f is numbered first, idioms.md "forward-substituted"; then the one
   scheduling pair of the loop-2 preheader).
-- [ ] Part B: func_001D0F10 (effect, 98.8%, written in batch 257: before its two
+- [x] Part B: func_001D0F10 (effect, 98.8%, written in batch 257: before its two
   func_001D1480 calls the original has `mov.s f12, f20` before the `jal` and `daddu a2,
   s5` in the delay slot, ours the other way round - the stages of the call first).
 - [ ] Part C: func_0034CC10 (tu_0034B300, 97.6%: the `daddiu 0x80` and the a0 / a1

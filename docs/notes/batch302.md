@@ -91,3 +91,100 @@ is built with lui / ori), no header change. sc_ctrl then keeps 6 asm functions, 
 `scratch_b302/a/`: `h1.c` / `h2.c` (helper inlines of forms 1 / 2), `f1.c`, `f2.c`, `f3.c`
 (the variants files), `mk3.py` (writes form 3's versions from the parked body), `keep*/` (the
 captured stages). Nothing there is needed later.
+
+## Part B
+
+### Summary
+
+func_001D0F10 (effect, 0x570, 347 insns; parked at 98.8% in batch 257 Part D) **matches**:
+`staging/fixes/effect__func_001D0F10.c`. The one change: func_001D1480's float parameter before
+its trailing int, `u32 *func_001D1480(u32 *p, FxHdr *h, f32 f, u32 a)`, the calls
+`func_001D1480(p, h, t, r)` - the batch 73 rule (idioms.md "A float parameter's position decides
+the jal delay slot"). First form, first run. Functions tried 1, matched 1. Nothing in the build
+changed.
+
+The fix needs three edits outside the function (its header names them; all tested in copies of
+the units in `scratch_b302/b/`):
+
+- `src/effect.c`, the definition of func_001D1480 (line 4033): `u32 *func_001D1480(u32 *p, FxHdr
+  *h, f32 f, u32 a) {` (was `u32 a, f32 f`). **Before** `check_fixes.py --apply`: against the live
+  unit the fix's prototype clashes with the old definition (CLASH, compile error). The callee's
+  code is the same (f in f12, a in a2 by type): effect 161/161 MATCH with the fix in.
+- `src/tu_00257480.c` line 110 / 226: `u32 *func_001D1480(u32 *p, HxFx *n, f32 t, int r);`,
+  `func_001D1480(p, n, s->t, r)` - the unit stays 10/10 MATCH.
+- `src/tu_002F3C20.c` line 129 / 493: `u32 *func_001D1480(u32 *p, T2F3Fx *n, f32 t, int r);`,
+  `func_001D1480(p, n, t, r)` - the unit stays 21/21 MATCH, data OK.
+
+No other caller (`tools/refs.py`, the asm: only these three units call it).
+
+Check (study mode runs none; brief section 6), against the live `src/` / `include/`:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/effect__func_001D0F10.c
+CLASH        staging/fixes/effect__func_001D0F10.c  compile error: identifier 'func_001D1480(unsigned int *, struct  *, float, unsigned int)' (line 4152: u32 *func_001D1480(u32 *p, FxHdr *h, u32 a, f32 f) {)  marker -2 lines, head +22, desc +4 lines
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b302/b/effect.c staging/fixes/effect__func_001D0F10.c
+MATCH        staging/fixes/effect__func_001D0F10.c  347/347  marker -2 lines, head +22, desc +4 lines
+unit effect: 161/161 MATCH, data OK
+tools/dk.sh python3 tools/mwcc_try.py scratch_b302/b/tu_00257480.c --data   -> 10/10 match
+tools/dk.sh python3 tools/mwcc_try.py scratch_b302/b/tu_002F3C20.c --data   -> 21/21 match, data OK
+```
+
+(`scratch_b302/b/effect.c` = the live `src/effect.c` with only the definition line changed -
+`diff` checked before the commit.)
+
+| address | size | forms (versions) | result | what did it |
+| --- | --- | --- | --- | --- |
+| 0x1D0F10 | 0x570 | 1 (1) | MATCH | func_001D1480 as `(p, h, f32 f, u32 a)` in its definition and all three callers |
+
+### What the stages showed
+
+`tools/regwhatif.py ... --keep` on the parked version and on the matched twin func_002F44C0
+(tu_002F3C20):
+
+- Ours: codegen order `sw 0xD64; dmove a0; dmove a1; dmove a2, r; fcopy f12, t; jal` (parameter
+  order). The pre-allocation scheduler only moves `dmove a1` up into the lui's shadow; at
+  `after_register_allocation` the order is still `dmove a2 (s5); fcopy f12; jal`, and the delay
+  slot takes the last copy - `mov.s f12`. So no register or source order of the body could help:
+  only the order of the argument copies, i.e. the prototype.
+- The twin, same prototype: codegen `dmove a2, v0; fcopy f12`, but the **pre-allocation
+  scheduler** (stage 5 -> 6) swapped them to `fcopy; dmove a2, v0` - r was still in the physical
+  v0 there (the func_001D2E10 result, never copied to a virtual). That is why both matched callers
+  matched with the wrong parameter order and hid it; with the swapped prototype they match too.
+
+### New idioms (one line each, symptom first)
+
+- *[order] at a call the original has `mov.s f12, fX; jal; daddu aN, sY` (the int argument in
+  the delay slot), ours `daddu aN; jal; mov.s f12` - the callee's float parameter comes after
+  its ints* -> the batch 73 rule again: put the float BEFORE the trailing ints in the callee's
+  definition and every caller (same callee code). Matched callers are no evidence for the old
+  order when their int argument is still in `v0` at the call (a direct call result): there the
+  pre-allocation scheduler swaps the two copies by itself, so they match either way
+  (func_001D0F10, 98.8% -> MATCH; callers func_00257650, func_002F44C0 unchanged).
+
+### Promotion (real-build lane)
+
+1. Edit the three places above (definition in `src/effect.c`, prototype + call in
+   `src/tu_00257480.c` and `src/tu_002F3C20.c`).
+2. `tools/check_fixes.py --apply staging/fixes/effect__func_001D0F10.c`: puts the head (the new
+   prototype, the externs D_00524F2C / D_00377F50 / 60 / 70, the inlines fx_w2 / fx_clipw) and
+   the function into `src/effect.c`, drops the parked marker, deletes the fix file and
+   `nonmatching/effect/func_001D0F10.c`.
+3. Linkage stays global (prototype at the top of effect.c; its callers func_001D02B0 /
+   func_001D0E10 are C in effect.c). No data of its own, no header change. effect then keeps 2
+   asm functions, both parked (func_001C6870, func_001CB770).
+
+### For the next review
+
+- The parked header's lead (r as a later web) was not needed: the stages showed the copies'
+  order is fixed from codegen on, which points at the prototype. Worth a search over the other
+  parked files whose header says "argument order" / "delay slot" of a call to a **C** callee
+  with a float after an int (`grep -ln "delay slot" nonmatching/*/*.c`): one prototype edit, one
+  run each.
+- The fix touches two units outside effect (tu_00257480, tu_002F3C20): give the apply part those
+  units (they are real-build units already; nothing of the harness lane is in them).
+
+### Scripts and scratch (not in `tools/`)
+
+`scratch_b302/b/`: `p.c` (the parked file), `f1.c` (the one-version variants file), the three
+edited unit copies `effect.c`, `tu_00257480.c`, `tu_002F3C20.c`, `keep0/` / `keept/` (the stages
+of ours and of the twin). Nothing there is needed later.
