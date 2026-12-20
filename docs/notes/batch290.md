@@ -386,3 +386,124 @@ all five MATCH.
   first block's loads, the locals assigned in the permuted order) is a cheap first try for a
   "graph differs" verdict whose two virtuals are both set in the first block.
 - Item 281 Part B grows to two full rows (5 functions, 0x13F0 bytes) instead of one function.
+
+## Part D
+
+### Summary
+
+**The item's list is empty**: no parked `[regs]` function calls a global function of its own
+unit that `tools/static_scan.py` would allow to be static. Of the 26 parked `[regs]` files left
+(`docs/parked_triage.md`; 002C04C0 of the 13 "graph differs" ones matched since batch 277), 15
+call no function of their own unit; the same-unit callees of the other 11 are already `static`
+(most of them since batch 177), still asm, or global because another unit calls them
+(func_0019BD90 ← sc_ctrl func_00183A20; func_003003E0 / func_00300B40 ← tu_00332E20). So the
+form "callee made static" could not be run as written (`NEEDS FABLE: yes - item wrong`).
+
+What I did instead with the eight runs, the same lever (a same-unit callee's linkage), "graph
+differs" ones first:
+
+- **func_0018B130 (sc_ctrl, 0x80, 93.5%): MATCH with its callee func_0018ADD0 as a `static`
+  function defined above** - tested with an empty static stub (one run, `stub MATCH 0 bad 31/31`).
+  The callee is asm today, so no fix file: the real fix needs func_0018ADD0 **and its two
+  callees func_0018AAF0 / func_0018AC90** as matching static C above it (none of the three
+  writes v0; all three have parked files: 15.4%, 8.2%, 61.2%). regwhatif's verdict had named it
+  exactly: "r49 needs v1, but v0 comes first ... in the original another value is live in v0
+  there".
+- Two standalone parked files compiled inside their real unit, where the callees are static C
+  above (= the "callee static" run): func_001FCB90 (StgTexture, func_001FC070) and func_001EB700
+  (StateConfig, four static callees) - both unchanged (92.2%, 98.6%).
+- Five variants files with their static same-unit callees above made **global** (the idiom's
+  reverse, `idioms.md` 162-163): func_002391A0, func_00231C50, func_00233120, func_00301530,
+  func_001F1960 - every score unchanged.
+
+Functions tried: 8; matched: 0 in the build (1 harness match that waits for three parked
+callees). Tool calls: about 40.
+
+### The list: parked `[regs]` files and their same-unit callees
+
+`scratch_b290/d/scan.py` (described below) over `docs/parked_triage.md` and the output of
+`tools/static_scan.py` (all units with parked files); "above" = lower address = defined earlier.
+
+| function | unit | score | regwhatif (today) | same-unit callees |
+|---|---|---:|---|---|
+| func_002391A0 | tu_00236970 | 97.1% | graph differs: r114 one value, orig v0 / v1 (split web) | 00237A90, 00237EE0 static above; 002394F0 static below |
+| func_0018B130 | sc_ctrl | 93.5% | graph differs: r49 needs v1, orig has another value live in v0 | 0018ADD0 **asm** above; 0018AEA0 static above |
+| func_001FCB90 | StgTexture | 92.2% | graph differs: fixed a1 at +0x58, orig a0 | 001FC070 static above (the parked file is standalone: extern there) |
+| func_001F1960 | MovieTelop | 66.7% | graph differs: r167 would need `at` | 001F16D0 static above |
+| func_00231C50 | StatePreBattle | 96.5% | no single move or swap | 00231BD0 static above |
+| func_00233120 | StatePreBattle | 94.6% | no single move or swap | 0022FAA0 static above |
+| func_00301530 | tu_00300360 | 92.0% | no single move or swap | 00300C80, 00300F80 static above; 003003E0, 00300B40 global (other unit) |
+| func_001EB700 | StateConfig | 98.6% | renumber r194 after r195 | 001EA670, 001EA7C0, 001EACF0, 001EADA0 static above (standalone file) |
+| func_0019C3F0 | tu_0019BA20 | 99.0% | not colouring (order) | 0019BF30 static above; 0019BD90 global (sc_ctrl calls it) |
+| func_00156AF0 | tu_00151020 | 99.6% | - | 00158D40 static below |
+| func_00257A50 | tu_00257480 | 99.4% | (stack slots) | 00257480, 00257520, 00257590 static below |
+
+No same-unit callee: func_0026A520, func_00309C20, func_00270910, func_00203690, func_0025D030,
+func_001D34B0, func_002DD150, func_001B4B70 (the other eight "graph differs" ones), and
+func_0030A990, func_001A7580, func_001A6FD0, func_001A3FA0, func_001E3290, func_00194F50,
+func_0014DBB0.
+
+### Per function (the eight runs)
+
+| function | regwhatif | the run (one each) | result |
+|---|---|---|---|
+| func_0018B130 | graph differs (v0 live in the original) | a copy of `src/sc_ctrl.c` with func_0018ADD0's prototype (line 189) `static` and its `INCLUDE_ASM` line replaced by `static void func_0018ADD0(ScEnts *d, u32 n) { }`; the fragment as a `//== stub` version | **MATCH** (31/31); against the unchanged unit 93.5% |
+| func_001FCB90 | graph differs | its body (and `full_if`) as a variants file against `src/StgTexture.c` (func_001FC070 static above) | 92.2%, the same miss (`lw a1, 0x88C` / ours a0) |
+| func_001EB700 | renumber | its body as a variants file against `src/StateConfig.c` (cast `(CfgOpt *)&D_00582950` as the unit declares a CfgBlk) | 98.6%, the same miss (the two luis) |
+| func_002391A0 | graph differs | func_00237A90 / func_00237EE0 global in a unit copy | 97.1%, unchanged |
+| func_001F1960 | graph differs (`at`) | func_001F16D0 global | 66.7%, unchanged |
+| func_00231C50 | no single move | func_00231BD0 global | 96.5%, unchanged |
+| func_00233120 | no single move | func_0022FAA0 global | 94.6%, unchanged |
+| func_00301530 | no single move | func_00300C80 / func_00300F80 global | 92.0%, unchanged |
+
+Commands: `tools/dk.sh python3 tools/mwcc_try.py scratch_b290/d/src/<copy>.c --variants
+<file> -I scratch_b290/d/inc --brief` (unit copies and `include/` copied at the start).
+func_0019C3F0 (order, not colouring) was not run: linkage cannot move instructions.
+
+### What the runs say (one line each, for `docs/guide/index.md`)
+
+- *[regs] regwhatif "graph differs: rN needs v1, but v0 comes first ... in the original another
+  value is live in v0" in a void function whose next call on that path goes to a same-unit asm
+  function* -> that callee was a `static` C function defined above that never writes v0
+  (`idioms.md` 142-169): test it with an **empty static stub** in a unit copy (one run); a
+  MATCH means the callee (and its callees) must become matching static C first
+  (func_0018B130 / func_0018ADD0).
+- A static same-unit callee made global changed none of five "graph differs" / "no single
+  move" callers, and two standalone parked files gave the same score inside their unit with
+  the static callees above: for these misses linkage is not the lever.
+
+### Header lines for the real-build lane (study mode does not commit `nonmatching/`)
+
+- `nonmatching/sc_ctrl/func_0018B130.c`: "Batch 290 Part D: MATCH in the harness once
+  func_0018ADD0 is a static function defined above (an empty static stub gives 31/31) - it
+  waits for func_0018ADD0, func_0018AAF0 and func_0018AC90 as matching static C (none writes
+  v0); regwhatif: graph differs, v0 live in the original."
+- `nonmatching/StgTexture/func_001FCB90.c`: "Batch 290 Part D: the same 92.2% as a variants
+  version against src/StgTexture.c (func_001FC070 static above) - not linkage."
+- `nonmatching/StateConfig/func_001EB700.c`: "Batch 290 Part D: the same 98.6% inside
+  src/StateConfig.c with its four static callees above - not linkage."
+- `nonmatching/tu_00236970/func_002391A0.c`, `nonmatching/MovieTelop/func_001F1960.c`,
+  `nonmatching/StatePreBattle/func_00231C50.c`, `nonmatching/StatePreBattle/func_00233120.c`,
+  `nonmatching/tu_00300360/func_00301530.c`: "Batch 290 Part D: unchanged with the static
+  same-unit callee(s) made global - not linkage."
+
+### Tools (scratch, described here; not in `tools/`)
+
+- `scratch_b290/d/scan.py`: for every `regs` row of `docs/parked_triage.md` with a parked file,
+  the `jal` targets of its asm that belong to its own unit, each marked C-global / static / asm,
+  `cand` when `tools/static_scan.py`'s output (saved to `scratch_b290/d/static_scan.txt`) lists
+  it, a header that declares it, and how many other functions of the unit call it. Worth a
+  `--callees` option of `tools/static_scan.py` (or of `tools/wall.py`) if the question comes back.
+
+### For the next review
+
+- Item wrong: the list of Part D is empty (above). Batch 177 made nearly every same-unit callee
+  static already, so the static-callee lever is used up for C callees; what is left is the
+  same-unit **asm** callee above a caller - the stub test finds those cheaply.
+- A chain worth an item: func_0018AAF0 (0x1A0, parked 8.2%, structure), func_0018AC90 (0x140,
+  61.2%) and func_0018ADD0 (0x60, 15.4% only because its callee is asm) as static C above
+  func_0018B130 release four functions (0x3C0 bytes) of sc_ctrl at once; func_0018B130 is
+  proven by the stub. The root is func_0018AAF0's structure (`nonmatching/sc_ctrl/func_0018AAF0.c`
+  says what is missing).
+- Study 292 (order / code classes) could run the same stub screen on parked files whose miss
+  is a v0 / v1 temp next to a call of a same-unit asm function defined above.

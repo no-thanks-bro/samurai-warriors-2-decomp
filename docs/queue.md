@@ -381,7 +381,7 @@ money store and the `sh` of D_005C1228 may alias, so they keep source order.
 
 Notes → `docs/notes/batch284.md`.
 
-### [ ] 290 | harness-only (study) | the near misses that study 288 and batch 282 left
+### [x] 290 | harness-only (study) | the near misses that study 288 and batch 282 left
 
 Needs: 284 ticked (one harness session at a time). Why: study 288 matched 21 parked
 functions out of 33 leads with `tools/regwhatif.py` and at most three source forms each;
@@ -402,7 +402,7 @@ a few ended one step from a match, and its notes name the next form for each.
   func_0024BF70 first; about 25 runs for the pair. When func_0024BF70 matches,
   func_0024C240 follows at once (it matches with func_0024BF70 static above it); when
   func_0024C7F0 matches, func_0024D1D0 does.
-- [ ] Part D (added after Part A): a callee's linkage changes its caller's registers -
+- [x] Part D (added after Part A): a callee's linkage changes its caller's registers -
   func_001B3410 matched when its same-file callee became `static`, although the register
   check had said "graph differs" (`docs/notes/batch290.md`, Part A). List the parked
   `[regs]` files (`docs/parked_triage.md`; the 13 "graph differs" ones of
