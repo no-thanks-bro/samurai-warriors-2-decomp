@@ -55,8 +55,52 @@ typedef struct {
 
 /* ---- this unit ---- */
 
-/* func_001A1CA0: NON-MATCHING (92.0% (two loop temporaries swapped)), best attempt in nonmatching/tu_001A1CA0/func_001A1CA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1CA0", func_001A1CA0);
+/* func_001A1CA0 (0x160) - MATCH, batch 290 Part A (study; put in by batch 267): the chara
+   index read into the reused parameter k (dead after e = T1A1_E(k)) right before the test,
+   and the byte addressed in place as ((u8 (*)[0xEC])((u8 *)&D_004DEAB0 + kind))[k][0xC5] -
+   the load is numbered before base + kind, as tools/regwhatif.py asked. A two-definition
+   local b, a fresh chara local or the read in an inline give 92.0-98.9%
+   (docs/notes/batch290.md). */
+typedef struct { s16 max; s16 pad; s16 cur; } T1A1Hp;
+
+//@ func_001A1CA0 0x1a1ca0
+void func_001A1CA0(int pl, int k)
+{
+    T1A1E *e = T1A1_E(k);
+    T1A1Hp *h = (T1A1Hp *)&e->f80;
+    T1A1Rec *r;
+    int idx;
+    int i;
+    int need;
+    int kind;
+
+    if (D_004E2F70[0] & 0x1C) {
+        return;
+    }
+    if (h->max * 80 / 100 > h->cur) {
+        return;
+    }
+    r = e->f68;
+    idx = r - (T1A1Rec *)D_004C7850[0];
+    if (idx == T1A1_GS->pl[pl].f34) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        kind = r->f22[i];
+        need = r->f25[i];
+        if (need && kind < 0x28) {
+            k = T1A1_GS->pl[pl].chara;
+            if ((u8)(((u8 (*)[0xEC])((u8 *)&D_004DEAB0 + kind))[k][0xC5] & ~0x80) < need) {
+                break;
+            }
+        }
+    }
+    if (i < 3) {
+        T1A1_GS->pl[pl].f34 = idx;
+        T1A1_GS->pl[pl].f38 = 0;
+        T1A1_GS->pl[pl].f3A = 0;
+    }
+}
 
 //@ func_001A1E00 0x1A1E00
 void func_001A1E00(int pl, int k, int n)

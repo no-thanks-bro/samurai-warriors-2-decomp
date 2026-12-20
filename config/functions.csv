@@ -1810,12 +1810,12 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x0017AEF0,0x1A0,mwcc,MotionManager.c,func_0017AEF0,,JA,score g0/m3
 0x0017B090,0xB0,mwcc,MotionManager.c,func_0017B090,,JA,score g0/m2
 0x0017B140,0x30,mwcc,MotionManager.c,func_0017B140,,JA,score g0/m1
-0x0017B170,0x8E0,mwcc,tu_0017B170_gs_dma,func_0017B170,,AC,score g0/m3
-0x0017BA50,0xD0,mwcc,tu_0017B170_gs_dma,func_0017BA50,,JA,score g0/m0 +zone
-0x0017BB20,0x60,mwcc,tu_0017B170_gs_dma,func_0017BB20,,JA,score g0/m0 +zone
-0x0017BB80,0xE0,mwcc,tu_0017B170_gs_dma,func_0017BB80,,AC,score g0/m0 +zone
-0x0017BC60,0xB0,mwcc,tu_0017B170_gs_dma,func_0017BC60,,AC,score g0/m1
-0x0017BD10,0x2D0,mwcc,tu_0017B170_gs_dma,func_0017BD10,,JA,score g0/m3
+0x0017B170,0x8E0,mwcc,tu_0017B170,func_0017B170,,AC,score g0/m3
+0x0017BA50,0xD0,mwcc,tu_0017B170,func_0017BA50,,JA,score g0/m0 +zone
+0x0017BB20,0x60,mwcc,tu_0017B170,func_0017BB20,,JA,score g0/m0 +zone
+0x0017BB80,0xE0,mwcc,tu_0017B170,func_0017BB80,,AC,score g0/m0 +zone
+0x0017BC60,0xB0,mwcc,tu_0017B170,func_0017BC60,,AC,score g0/m1
+0x0017BD10,0x2D0,mwcc,tu_0017B170,func_0017BD10,,JA,score g0/m3
 0x0017BFE0,0x20,mwcc,tu_0017BFE0,func_0017BFE0,,JA,score g0/m1
 0x0017C000,0x20,mwcc,tu_0017BFE0,func_0017C000,,JR,score g0/m0 +zone
 0x0017C020,0x40,mwcc,tu_0017BFE0,func_0017C020,,JR,score g0/m0 +zone

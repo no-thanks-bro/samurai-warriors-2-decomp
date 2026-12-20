@@ -14,7 +14,7 @@ void func_001151E0(void);
 /* the sound output: reverb, mode, start (SeManager.c, tu_002E9440.c, tu_0017B170) */
 void func_00115040(int m);
 u8 func_001150E0(int m);
-u8 func_00115160(void);
+int func_00115160(void);   /* int: tu_0017B170.c compares the result with 3 unmasked (batch 267) */
 int func_00115360(int a, int b);
 
 /* the music stream (tu_0017BFE0.c) */

@@ -138,7 +138,7 @@ Notes → `docs/notes/batch265.md`.
 Commit: `tools/commit_batch.sh build 265 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — one commit per group (the rule at the top of this lane).
 
-### [ ] 267 | real build | promote the two files of batch 276
+### [x] 267 | real build | promote the two files of batch 276
 
 Needs: 265 ticked (one real-build agent at a time; tu_00114ED0 must be in the build).
 

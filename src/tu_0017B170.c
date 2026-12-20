@@ -1,4 +1,5 @@
-/* tu_0017B170: written from scratch as a staging file (batch 276). The file map's row
+/* tu_0017B170: written from scratch as a staging file (batch 276), promoted in batch 267 (5 of 6
+   functions C, func_0017B170 parked INCLUDE_ASM, all global). The file map's row
    tu_0017B170_gs_dma (0x17B170-0x17BFE0, 6 functions), between MotionManager.c and
    tu_0017BFE0. Boundary: docs/notes/batch276.md, "Unit boundary: tu_0017B170".
 
@@ -22,6 +23,7 @@
 #include "tu_0017BFE0.h"    /* func_0017C020, func_0017C150 */
 #include "tu_00143B80.h"    /* func_00144210, func_00144270 */
 #include "tu_00104290.h"    /* T104Fill D_0046FC10 */
+#include "tu_00114ED0.h"    /* func_00115160 (int: the caller does not mask it), func_001151E0, func_001171B0, func_00117340 */
 
 /* ---- types ---- */
 
@@ -107,10 +109,6 @@ void func_001020B0(void);                                       /* tu_00100DE0.c
 void func_001038F0(void);                                       /* tu_00103060: the pads' frame update */
 void func_00106530(void);                                       /* tu_00106300.c */
 void func_00106C10(void);                                       /* tu_00106300.c */
-int func_00115160(void);    /* tu_00114ED0 (staging; defined u8 there: an int here, the caller does not mask it) */
-void func_001151E0(void);                                       /* tu_00114ED0 (staging) */
-int func_001171B0(int a, int b, int *q, int d, int (*e)(void), void (*f)(int)); /* tu_00114ED0 (staging): play a stream */
-void func_00117340(void);                                       /* tu_00114ED0 (staging) */
 void func_001F0BA0(int n);                                      /* MovieTelop.c: the subtitles of movie n */
 void func_001F0C80(void);                                       /* MovieTelop.c */
 void func_001F0D00(u32 a0);                                     /* MovieTelop.c: per frame */
@@ -129,7 +127,8 @@ static inline u64 *t17b_ad(u64 *p, u64 v, u64 r) {
     return p;
 }
 
-/* func_0017B170: asm -- PARKED 74.4% (staging/nonmatching/tu_0017B170/func_0017B170.c) */
+/* func_0017B170: NON-MATCHING (74.4%), best attempt in nonmatching/tu_0017B170/func_0017B170.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0017B170", func_0017B170);
 
 /* the movie frame's GS set-up: TEXFLUSH, TEXA, TEX1_1, CLAMP_1, ALPHA_1, TEST_1 */
 //@ func_0017BA50 0x17BA50

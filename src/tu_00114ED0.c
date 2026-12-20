@@ -561,7 +561,7 @@ u8 func_001150E0(int m)
 }
 
 //@ func_00115160 0x115160
-u8 func_00115160(void)
+int func_00115160(void)
 {
     return D_0039C418;
 }

@@ -7071,3 +7071,47 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *Four linker symbols at one address*: func_001181C0 passes 0x39BE80 four times, each with its
   own `lui / addiu`; one symbol gives one `lui` and three copies. Four distinct externs match
   (`config/symbol_addrs.txt` names the three extra ones).
+
+### Batch 276 (tu_0017DAE0, tu_0017B170) and study 290 Part A (put in by batch 267)
+
+- *A range test `lo <= c && c <= hi`* (the bound on the left in the low test) gives `slt at, c,
+  lo; bnez at` like the high test; `c >= lo` gives `slt v1` for the low test (func_00180290,
+  72.2% -> 94.0%).
+- *Byte cells from repeated casts*: `c5[0] = (int)p.x / 5000; c5[1] = (int)p.z / 5000; c1[0] =
+  (int)p.x / 1000; ...` - MWCC CSEs the two cvt.w.s and gets the original's registers; int
+  locals x / z rotate the magic-number register (97.8%). Where the values are reused across a
+  call (func_001808D0) the int locals are the original's form - try both.
+- *vu0CopyVector with the source operand first* (`"lq $6, 0(%0)" "sq $6, 0(%1)" : : "r"(s),
+  "r"(d)`) sets up the source address (`lui; addiu v1`) before the destination (`addiu v0, sp`);
+  the vu0.h order is the other way round (func_001808D0).
+- *A float flag set by a compare whose true path is placed second*: `if (!(x < y)) { clear }
+  else { set }` gives `c.lt.s; bc1t <set>`; a following `else if (!(x < y)) return 0; return 1;`
+  shares the `return 1` label (func_00180290's tail).
+- *Insertion sort*: `for (k = i; k != 0; k--) { if (!(a[k] < a[k - 1])) break; swap }` - the
+  `&&` in the for condition gives another loop shape (func_001808D0).
+- *Set-up instructions after a div*: list pointers set in the for initialiser `for (u = .., i = 4,
+  pl = list, pd = dist; ...)` come after the `div` of the statement before; set before the loop
+  they come first (func_001808D0).
+- *An unsigned compare against a constant*: `n > 0x1E` gives `sltiu at, a0, 0x1F; bnez at`,
+  `n >= 0x1F` gives `sltiu v0` (func_0017BB80).
+- *Three ids skipping a call*: a switch with the cases ascending (0x48, 0x4A, 0x4D) gives the
+  original's beq chain; the `||` chain (97.2%) or descending cases (98.9%) do not (func_0017BD10).
+- *A packet-alloc inline that reads the buffer index once for both paths*: initialise the index
+  local at its declaration, before the used / end loads (`int h = D_0039C4DC;`); without it
+  each path loads it (func_0017B170, 67.1% -> 74.4%).
+- *[regs] A GS scissor word whose last `or` takes the yh << 48 term as rs* (the original: the
+  accumulated x | xw << 16 | y << 32): the first three terms in one s64 local and the last term
+  shifted into a second, `f = (u64)x | ((u64)xw << 16) | ((u64)y << 32); e = (u64)yh << 48;
+  s[2] = f | e;` (func_00343800). The macro or the four terms in one expression keep the swap.
+- *[regs] / [order] Two loop-invariant arguments of a vu0 inline in a loop hoisted in swapped
+  registers* (or one preheader slot off): the inline as an asm statement macro with the same
+  operand list `"r"(d), "r"(m), "r"(v)` and `&v` written in the call (func_0034AB30; the lists
+  with m before d do not match).
+- *[regs] The float constants of a call to a same-file function take v0 / v1, the original's
+  a0 / v1 (regwhatif: "no renumbering, the interference graph differs")*: make the callee
+  `static`, defined above the caller - MWCC then keeps physical v0 live across the call and the
+  temps start at v1 (func_001B3410 calling func_001B2E80). Linkage changes a caller's registers.
+- *[regs] Two temps of an indexed byte address swapped (regwhatif: number the index load
+  before base + kind)*: load the index into a dead parameter reused (its later web) right
+  before the test and write base + kind in place, `k = GS->pl[pl].chara; if (((u8 (*)[0xEC])
+  ((u8 *)&D + kind))[k][0xC5] ...)` (func_001A1CA0; a fresh local or an inline: 92-93%).

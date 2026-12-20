@@ -1,4 +1,5 @@
-/* tu_0017DAE0: written from scratch as a staging file (batch 276). The file map's row
+/* tu_0017DAE0: written from scratch as a staging file (batch 276), promoted in batch 267 (11 of
+   12 functions C, six static, the giant func_0017DAE0 INCLUDE_ASM). The file map's row
    tu_0017DAE0 (0x17DAE0-0x180FF0, 12 functions), between tu_0017D360 and tu_00180FF0.
    Boundary: docs/notes/batch276.md, "Unit boundary: tu_0017DAE0".
 
@@ -189,7 +190,7 @@ static inline void tda_cpy(void *d, void *s) {
 
 void func_0017DAE0(TdaU *u, int *n, int a, int b);
 
-/* func_0017DAE0: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0017DAE0", func_0017DAE0);
 
 /* the unit's timers; a player's unit (D_004FC4E0) counts its own timer D_004FC4D8 down and is
    let go when it runs out; one that stays near the player's unit loses the bits 0x102 */

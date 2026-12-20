@@ -98,7 +98,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0016F7D0,0x00170F00,.text,gcc,libpad_0016F7D0,high,start: compiler switch mwcc->gcc; end: high; 33 funcs
 0x00170F00,0x001713B0,.text,gcc,libmtap_00170F00,high,start: adjacent bonded units with different libraries; end: high; 10 funcs
 0x001713B0,0x0017B170,.text,mwcc,MotionManager.c,medium,start: compiler switch gcc->mwcc; end: medium; 50 funcs; __FILE__ MotionManager.c
-0x0017B170,0x0017BFE0,.text,mwcc,tu_0017B170_gs_dma,medium,start: gap between two bonded units [data interleaves: bss]; end: medium; 6 funcs
+0x0017B170,0x0017BFE0,.text,mwcc,tu_0017B170,medium,start: gap between two bonded units [data interleaves: bss]; end: medium; 6 funcs
 0x0017BFE0,0x0017C2F0,.text,mwcc,tu_0017BFE0,low,start: gap between two bonded units [data interleaves: sbss]; end: low; 14 funcs
 0x0017C2F0,0x0017CEA0,.text,mwcc,tu_0017C2F0,low,"batch 253: ends at 0x17CEA0 - the row's last function func_0017CEA0 belongs to the search grid (docs/notes/batch260.md, Unit boundary); 1 funcs"
 0x0017CEA0,0x0017D360,.text,mwcc,tu_0017CEA0,medium,"batch 253: one source file - func_0017CEA0 (the tail of the row tu_0017C2F0) and the rows tu_0017CF00 / tu_0017D0C0 joined: the characters' search grid, its static callees reachable only inside (docs/notes/batch260.md, Unit boundary); 5 funcs"
@@ -612,7 +612,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C47C,0x0039C494,.sbss,mwcc,StateInitialize.c,medium,4 unit-private items in monotone chain
 0x0039C494,0x0039C4A0,.sbss,mwcc,Weapon.c,low,3 unit-private items in monotone chain
 0x0039C4A0,0x0039C4CC,.sbss,mwcc,MotionManager.c,medium,6 unit-private items in monotone chain
-0x0039C4CC,0x0039C4E0,.sbss,mwcc,tu_0017B170_gs_dma,medium,3 unit-private items in monotone chain
+0x0039C4CC,0x0039C4E0,.sbss,mwcc,tu_0017B170,medium,3 unit-private items in monotone chain
 0x0039C4E0,0x0039C4E8,.sbss,mwcc,tu_00181470,low,"batch 253: split at 0x39C4E8 - D_0039C4E0 (8 bytes, two ints by side) is this unit's; still extern"
 0x0039C4E8,0x0039C4EC,.sbss,mwcc,Field.c,low,"batch 253: split off the row tu_00181470 - D_0039C4E8 (the current stage header pointer) is Field.c's (it reads and writes it); still extern"
 0x0039C4EC,0x0039C4F8,.sbss,mwcc,Stage.c,low,1 unit-private items in monotone chain

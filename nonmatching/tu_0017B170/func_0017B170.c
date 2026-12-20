@@ -1,7 +1,7 @@
 /* func_0017B170 - NON-MATCHING (batch 276): best 74.4% (188 bad, orig 567 / compiled 567 insns)
- * against staging/tu_0017B170.c (a --variants file: the version below replaces the
- * function's placeholder there; the font types T17BFRec / T17BFCtx / T17BFSt stay in the
- * staging file). Diff class: scheduling / register allocation. The control flow, the
+ * against src/tu_0017B170.c (a --variants file: the version below replaces the function's
+ * INCLUDE_ASM line there; the font types T17BFRec / T17BFCtx / T17BFSt stay in the unit;
+ * promoted in batch 267). Diff class: scheduling / register allocation. The control flow, the
  * packet layout (GIF tag REGLIST 0xE400000000008001 / 0x0053153153153160, PRIM 0x15C, TEX0,
  * 4 x RGBAQ / UV / XYZ2 grouped by register), the 128-bit spills of the loop constants and
  * the DMA tags (REF 0x30000008, 0x13000000, DIRECT 0x51000008) are the original's; the
@@ -17,7 +17,7 @@
  * and texture select, but through func_00105980 / VU0).
  * Lead: the RGBAQ words as one local per vertex group, or the four RGBAQ / UV / XYZ stores
  * per vertex in a loop of 4 unrolled by hand in a different order.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0017B170.c --variants staging/nonmatching/tu_0017B170/func_0017B170.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0017B170.c --variants nonmatching/tu_0017B170/func_0017B170.c --short
  */
 //@ func_0017B170 0x17B170
 //== best
