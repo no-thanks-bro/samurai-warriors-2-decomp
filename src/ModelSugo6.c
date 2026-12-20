@@ -6,8 +6,8 @@
 
    func_002E7080 matched in batch 77 from batch 76's fix; func_002E64B0 (batch 102's fix),
    func_002E6690 and func_002E67E0 matched in batch 103 (a chain of same-unit static callees:
-   each caller keeps a value in a register across its call). Still asm: func_002E6990
-   (hand-written VU0 code). Parked (nonmatching/ModelSugo6/): none.
+   each caller keeps a value in a register across its call). func_002E6990 (the
+   last asm function, VU0 inline asm) matched in batch 257: all 57 are C. Parked: none.
 
    Data the C emits (.rodata, units.csv range 0x38F080-0x38F0C0): jtbl 0x38F080 (0x30,
    func_002E76F0) and "ModelSugo6.c" 0x38F0B0 (0xD, func_002E8A90). Data of this unit used
@@ -317,7 +317,7 @@ static f32 func_002E6690(f32 a) {
     return r;
 }
 /* func_002E67E0: keeps its argument in a1 across the calls of func_002E6540 and
-   func_002E6690, so both are static C above it; global, the asm func_002E6990 calls it.
+   func_002E6690, so both are static C above it; static, its only caller is func_002E6990.
    Its last miss (the first lwc1 read p through a0, the original through the a1 copy) was
    func_002E6540's parameter order: `(f32 *p, f32 a)` - the pointer argument is evaluated
    first, so a0 is overwritten before the float load (batch 103). */
@@ -336,7 +336,71 @@ static void func_002E67E0(SgObjA *p) {
     }
     p->f190.z = wrap_h(p->f190.z);
 }
-INCLUDE_ASM("asm/nonmatchings/ModelSugo6", func_002E6990);
+/* one physics step of object a[i] (caller func_002E8D30): saves the position in f1A0, moves it by
+   the velocity f180, turns the angles f1C0 by f190 (wrap_h), rebuilds the matrix from them
+   (vu0Micro50 times a unit matrix, Sony's vu0MulMatrix loop - the asm's "handwritten" addi
+   lines); while f1D0 is set, a bounce off the floor (-50, with damping and func_002E67E0) and
+   off the walls (+-300 / -600), friction 0.98 and gravity +5, and f1D0 cleared once the
+   angles are square (func_002E64B0) and it moved less than 0.01. Batch 257: MATCH at the
+   first run - `m` declared before `d` (d at sp+0x10), the compares as `!(c <= v)` / `c < v`.
+   Global: static changes func_002E8D30's code (94.8%). */
+//@ func_002E6990 0x2e6990
+void func_002E6990(int i) {
+    SgObjA *p = D_005C5C30.a[i];
+    QVec m[4];
+    QVec d;
+    vu0CopyVector(&p->f1A0, &p->pos);
+    vu0AddVector(&p->pos, &p->pos, &p->f180);
+    p->f1C0.x = wrap_h(p->f1C0.x + p->f190.x);
+    p->f1C0.y = wrap_h(p->f1C0.y + p->f190.y);
+    p->f1C0.z = wrap_h(p->f1C0.z + p->f190.z);
+    p->f1C0.w = 0.0f;
+    vu0UnitMatrix(m);
+    vu0Micro50(p->m.m120, &p->f1C0, &p->pos);
+    vu0MulMatrix(p->m.m120, p->m.m120, m);
+    if (p->f1D0 == 0) {
+            p->f180.x = 0.0f;
+            p->f180.y = 0.0f;
+            p->f180.z = 0.0f;
+            p->f180.w = 0.0f;
+            p->f190.x = 0.0f;
+            p->f190.y = 0.0f;
+            p->f190.z = 0.0f;
+            p->f190.w = 0.0f;
+            return;
+        }
+        vu0SubVector(&d, &p->pos, &p->f170);
+        if (-50.0f <= d.y) {
+            vu0ScaleVector(&p->f180, &p->f180, 0.9f);
+            p->f180.y *= -0.9f;
+            p->pos.y = -50.0f + p->f170.y;
+            func_002E67E0(p);
+        } else if (!(-600.0f <= d.y)) {
+            p->f180.y *= -1.0f;
+            p->pos.y = -600.0f + p->f170.y;
+        }
+        if (!(-300.0f <= d.x)) {
+            p->f180.x *= -1.0f;
+            p->pos.x = -300.0f + p->f170.x;
+        } else if (300.0f < d.x) {
+            p->f180.x *= -1.0f;
+            p->pos.x = 300.0f + p->f170.x;
+        }
+        if (!(-300.0f <= d.z)) {
+            p->f180.z *= -1.0f;
+            p->pos.z = -300.0f + p->f170.z;
+        } else if (300.0f < d.z) {
+            p->f180.z *= -1.0f;
+            p->pos.z = 300.0f + p->f170.z;
+        }
+        vu0ScaleVector(&p->f180, &p->f180, 0.98f);
+        p->f180.y += 5.0f;
+        if (func_002E64B0(p->f1C0.x) && func_002E64B0(p->f1C0.y) && func_002E64B0(p->f1C0.z)) {
+            if (!(0.0001f <= vu0Distance2(&p->f1A0, &p->pos))) {
+                p->f1D0 = 0;
+            }
+        }
+}
 
 //@ func_002E6EA0 0x2E6EA0
 static void func_002E6EA0(int i) {

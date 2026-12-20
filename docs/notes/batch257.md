@@ -162,3 +162,55 @@ with r first: 95.4-97.3%.
   late); the remaining MiniMap asm function is func_00218550 (73.9%).
 - A data change that a C jump table needs can pull in strings of asm functions: defining them
   as `const char [8]` globals worked without INCLUDE_RODATA (mwccgap fails on string items).
+
+## Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990
+
+**Summary:** 2 functions match (0x9C0 bytes): PartsSugo6 func_002916A0 (78 of 87 in C) and
+ModelSugo6 func_002E6990 (the unit's last asm function: ModelSugo6 is all C, 57 of 57). The
+`D_0039C140` line is out of `config/symbol_addrs.txt` (configure + ninja: sha1 OK before the
+commit). One commit.
+
+| unit | function | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| PartsSugo6 | func_002916A0 | 0x4B0 | 3 | ps_badge with the alpha / last argument as parameters; a new inline `ps_human(i)` = `SG_GAME->pl[i].f24.b1 == 0 ? 0 : 1` (the original's `bnez; b; daddu 0 / li 1`); `s16 r[4]; s16 q[4];` in this order (q at 0xA0, r at 0xA8); the pad byte through PS_G48 (moved up) |
+| ModelSugo6 | func_002E6990 | 0x510 | 1 | vu0CopyVector / AddVector, three `wrap_h(f1C0.c + f190.c)`, vu0UnitMatrix + vu0Micro50 + `vu0MulMatrix(m120, m120, m)` (the "handwritten" addi lines are that inline), `QVec m[4]; QVec d;` in this order, compares as `!(c <= v)` / `c < v` (`v >= c` / `v < c` gave `bc1f`: 83%) |
+
+Run 1 of func_002916A0 (32 versions, ps_human `? 1 : 0` forms, u8 / int locals, the pad byte by
+view or by raw offset, the call compare's operand order): 85.9%, the four bool selects `beqz`
+where the original has `bnez`. Run 2 (six bool spellings): `== 0 ? 0 : 1` and the if-return
+`if (b1 == 0) return 0; return 1;` 89.2%, only the stack slots of r / q swapped. Run 3 (the
+declaration order): MATCH (int / u8 locals, the view and the call compare's order all match).
+
+### Changes around them
+
+- PartsSugo6: `ps_badge(r, q, i, x, y)` became `ps_badge(r, q, i, x, y, a, b)` (alpha and the last
+  argument of func_0028CDE0; func_002962F0's two calls pass `0x80, 0` - the unit stays 78/78,
+  its data layout OK). PsPl48 / PsGame48 / PS_G48 moved from above func_0029BA10's block to
+  just below ps_badge (a pointer comment where they were). Local prototypes for func_00291B50
+  (static, defined below), func_003271D0 (tu_00327170) and the .rodata string pointers
+  D_003893C8 / D_003893D0 (`extern char *const`, only this function). Linkage: global (its
+  caller SceneCharaSel func_002AF680 is in another unit); SceneCharaSel.c's prototype comment
+  says "C since batch 257".
+- `config/symbol_addrs.txt`: `D_0039C140 = 0x39C140;` and its comment removed (no asm reads the
+  ps_badge template any more); configure + `ninja`: sha1 OK.
+- ModelSugo6 func_002E6990: static_scan named it a candidate, but static it changes its caller
+  func_002E8D30 (94.8%): kept global, the reason in its comment. (static_scan also names
+  func_002E76F0 / func_002E8170 - not tried, not in this item.) func_002E67E0's comment no longer
+  says an asm function calls it.
+- Unit header comments of both units brought up to date; `tools/tidy_comments.py`: nothing stale;
+  `tools/check_parked.sh nonmatching/PartsSugo6 nonmatching/SceneCharaSel`: 6 OK, scores
+  unchanged (96.6 / 39.7 / 72.2 / 97.7 / 68.5 / 99.4).
+- Guide: one idiom (idioms.md 7403-7407, the bool inline whose 0 arm falls through) with its
+  index line next to the `? 1 : 0` one; `tools/guide_index.py --check`: INDEX OK 490.
+
+### Timing
+
+- Part C from the first card to the commit script: about 25 minutes (3 + 1 compile runs, one
+  configure + ninja for the symbol_addrs line); the commit script's line is in the commit message.
+
+### For the next review
+
+- Both functions went fast because their unit already had every inline they needed (ps_badge,
+  wrap_h, the VU0 helpers): "handwritten" in the card of a VU0 function is the vu0MulMatrix
+  inline's `addi` lines, not hand-written code.
+- PartsSugo6 has 9 asm functions left (3 parked: func_00298590, func_0029A6F0, func_0029C020).

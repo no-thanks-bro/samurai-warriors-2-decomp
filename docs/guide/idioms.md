@@ -7400,3 +7400,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   e->y)) far = 1; }` (MiniMap func_0021A820 97.5% -> MATCH and func_0021ABF0, batch 257; ~45
   spellings in the function body, an inline on the record pointer and an inline with r first
   never gave it: the parameters and loads stay live across the division).
+- *[flow] A bool from an inline as `bnez; nop; b; daddu 0 / li 1` (the 0 arm falls through,
+  ours `beqz` with the 1 arm first)*: `return x == 0 ? 0 : 1;` (or `if (x == 0) return 0;
+  return 1;`) with an int return; `x ? 1 : 0`, `x != 0 ? 1 : 0` give `beqz`, `!x ? 0 : 1` adds
+  instructions, `!!x` gives `sltu` - PartsSugo6's ps_human (func_002916A0, batch 257: the
+  inline on `SG_GAME->pl[i].f24.b1`, the record address recomputed at every call).

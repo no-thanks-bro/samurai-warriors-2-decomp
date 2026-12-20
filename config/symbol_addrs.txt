@@ -41,10 +41,6 @@ func_001193E0 = 0x1193E0; // type:func
 // in the asm and moves with .sdata.
 _gp = 0x3A3EF0; // defined:True
 
-// PartsSugo6.c's .sdata template of the inline ps_badge ({0, 2, 3, 4, 1}): the C object emits
-// it (anonymous, at 0x39C140 since batch 241), the asm func_002916A0 still reads it by this
-// name (an inlined ps_badge of its own).
-D_0039C140 = 0x39C140;
 // tu_00210B60.c defines the blade-part table D_0037BCF0 (since batch 251, the join of the row
 // tu_00211A80); the asm func_00211A80 also reads its folded label D_0037BCF1 (= [0][1]).
 D_0037BCF1 = 0x37BCF1;

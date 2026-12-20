@@ -124,7 +124,7 @@ extern char D_0038D8E8[];       /* .rodata "%s(%s)" */
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(CsLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_002916A0(int a, int b, int c);    /* PartsSugo6 (asm; the parked func_002AF680) */
+void func_002916A0(int a, int b, int c);    /* PartsSugo6 (C since batch 257; the parked func_002AF680) */
 int func_003271D0(void);                    /* tu_00327170 (asm; lbu getters, but the callers */
 int func_003271E0(void);                    /* use the value unmasked: int; func_002AF680) */
 void func_001A49F0(void);                   /* tu_001A1EB0 (asm; func_002ADEE0) */

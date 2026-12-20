@@ -6,7 +6,7 @@
 
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
    in nonmatching/PartsSugo6/): func_0029A6F0, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
-   since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87).
+   since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87), func_002916A0 since Part C (78 of 87).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -24,8 +24,8 @@
    the asm func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220); .sdata
    0x39C138-0x39C188 (0x39C140 since batch 241, 0x39C138 since batch 257): template 0x39C138
    (8 bytes, the inline ps_pages: func_00299220), template 0x39C140 (5 bytes {0, 2, 3, 4, 1},
-   the inline ps_badge: func_002962F0, and the asm func_002916A0 by the name D_0039C140 -
-   config/symbol_addrs.txt), templates 0x39C148 / 150 / 158 / 160 / 168 (8 each,
+   the inline ps_badge: func_002916A0 and func_002962F0; its D_0039C140 line left
+   config/symbol_addrs.txt in batch 257 Part C), templates 0x39C148 / 150 / 158 / 160 / 168 (8 each,
    func_002948C0) and 0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50); .data 0x36CB10-0x36CB20: template
    0x36CB10 (0x10, s16[8], func_002948C0).
    Data used through externs:
@@ -670,11 +670,11 @@ static inline int ps_pages(int k) {
     return n[k];
 }
 /* the pad badge of a human player: row t[i] of image 0x94 (i = the pad index, 5 = none). An
-   inline: both of func_002962F0's calls copy from one .sdata template (0x39C140) into their
-   own stack slot; written out twice, MWCC emits the template twice. The asm func_002916A0
-   reads the same template (D_0039C140, config/symbol_addrs.txt): defined here, before
-   func_002948C0, so its template comes before that function's five (batch 241) */
-static inline void ps_badge(s16 *r, s16 *q, int i, int x, int y) {
+   inline: func_002916A0's and func_002962F0's calls copy from one .sdata template (0x39C140)
+   into their own stack slot; written out twice, MWCC emits the template twice. Defined here,
+   before func_002948C0, so its template comes before that function's five (batch 241); the
+   alpha `a` and the last argument `b` are parameters since func_002916A0 (batch 257) */
+static inline void ps_badge(s16 *r, s16 *q, int i, int x, int y, int a, int b) {
     u8 t[5] = {0, 2, 3, 4, 1};
     q[0] = 0;
     q[1] = t[i] * 20;
@@ -684,10 +684,109 @@ static inline void ps_badge(s16 *r, s16 *q, int i, int x, int y) {
     r[1] = y;
     r[2] = 0x20;
     r[3] = 0x14;
-    func_0028CDE0(0x94, r, q, 0x80, 0, 0);
+    func_0028CDE0(0x94, r, q, a, 0, b);
+}
+/* the players' 0x30-byte records seen from 0x2E48 (as tu_00327170.c's T327Pl) */
+typedef struct {
+    int f00;
+    u8 f04;           /* 0x2E4C + 0x30 * j: the player's pad */
+    u8 pad05[0x2C - 5];
+    SgBits f2C;       /* 0x2E74 = SgPl.f24: b1 = a human player */
+    u8 pad2D[3];
+} PsPl48;
+typedef struct {
+    u8 pad[0x2E48];
+    PsPl48 pl[4];
+} PsGame48;
+#define PS_G48 ((PsGame48 *)D_005BE140)
+static void func_00291B50(int sel, int x, int y, int a, int b);
+int func_003271D0(void);    /* tu_00327170 */
+extern char *const D_003893C8;  /* .rodata string pointer (only func_002916A0) */
+extern char *const D_003893D0;  /* .rodata string pointer (only func_002916A0) */
+/* player i is a human player, as an int 0 / 1: the original's `bnez; b; daddu 0 / li 1` (the
+   0 arm falls through) is `== 0 ? 0 : 1`; `? 1 : 0` gives `beqz`, `!!` / `!= 0` a `sltu`.
+   The record's address is computed again at every call (batch 257) */
+static inline int ps_human(int i) {
+    return SG_GAME->pl[i].f24.b1 == 0 ? 0 : 1;
 }
 
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_002916A0);
+/* the player list of the character-select screen (caller SceneCharaSel func_002AF680): per
+   player a frame, the pad icon (row i when human, else row 4), a blinking copy of it between
+   two GS ALPHA packets for the player func_003271D0 names, the pad badge (ps_badge) and the
+   character's name image; then the help line of the last player with a character (k is unset
+   when none has one, as in the original). Batch 257: MATCH in 3 runs - `r` declared before `q`
+   (q at 0xA0, r at 0xA8) and ps_human's `== 0 ? 0 : 1` */
+//@ func_002916A0 0x2916a0
+void func_002916A0(int x, int y, int a) {
+    s16 r[4];
+    s16 q[4];
+    int i;
+    int k;
+    int c;
+        int n;
+        int pad;
+    for (i = 0; i < 4; i++) {
+        n = SG_GAME->pl[i].fD;
+                pad = PS_G48->pl[i].f04;
+        if (n < 0x1A) {
+            c = 0x80;
+            k = i;
+        } else {
+            c = 0x40;
+        }
+        func_0028DA20(x, y, 0, 0xF0, 0x16, c, a);
+        if (ps_human(i)) {
+            q[0] = 0;
+            q[1] = i * 16;
+            q[2] = 0x20;
+            q[3] = 0x10;
+        } else {
+            q[0] = 0;
+            q[1] = 0x40;
+            q[2] = 0x20;
+            q[3] = 0x10;
+        }
+        r[0] = x + 0x1C;
+        r[1] = y + 3;
+        r[2] = 0x20;
+        r[3] = 0x10;
+        func_0028CDE0(0x95, r, q, c, 0, a);
+        if (func_003271D0() == i) {
+            u64 *p = func_001051D0();
+            p[2] = 0x48;
+            p[3] = 0x43;
+            func_00105310(p, a);
+            {
+                f32 m = (u32)func_00102090() % 60;
+                f32 s = vu0Micro00(3.1415927f * m / 60.0f);
+                func_0028CDE0(0x95, r, q, (int)(96.0f * s) + 0x20, 0, a);
+            }
+            p = func_001051D0();
+            p[2] = 0x44 | ((u64)0x80 << 32);
+            p[3] = 0x43;
+            func_00105310(p, a);
+        }
+        if (ps_human(i) && pad < 5) {
+            ps_badge(r, q, pad, x + 0x58, y, c, a);
+        }
+        r[0] = x + 0x94;
+        r[1] = y + 3;
+        r[2] = -1;
+        r[3] = -1;
+        if (n < 0x1A) {
+            func_0028CD90(n + 0xD, r, 0x80, 0, a);
+        } else {
+            func_0028CD90(0x96, r, 0x80, 0, a);
+        }
+        y += 0x18;
+    }
+    func_00291B50(ps_human(k), 4, 0x114, 0x80, a);
+    if (ps_human(k)) {
+        func_001AD6D0(D_003893C8, 0x80, 2);
+    } else {
+        func_001AD6D0(D_003893D0, 0x80, 2);
+    }
+}
 //@ func_00291B50 0x291B50
 static void func_00291B50(int sel, int x, int y, int a, int b) {
     s16 r[4];
@@ -1541,14 +1640,14 @@ void func_002962F0(int k0, int a0, int k1, int a1) {
     r[3] = 0x14;
     func_0028CD90(SG_GAME->pl[k0].fD + 0xB4, r, 0x80, 0, 0);
     if (SG_GAME->pl[k0].f24.b1 && D_004E2E32[0] != 5) {
-        ps_badge(r, q, D_004E2E32[0], 0xAC, 0xF);
+        ps_badge(r, q, D_004E2E32[0], 0xAC, 0xF, 0x80, 0);
     }
     if (on) {
         tex = func_0028D1C0((k1 >= 4 ? 4 : SG_GAME->pl[k1].f23) + 0xE5, 0);
         PS_SPR(tex, 256, 346, 256, 28, 0, 0, 8, 28, 0xFFFE)
         PS_STRIP4(PS_C0, PS_C1, PS_C0, PS_C1, 0, 0, 8, 28, 112, 346, 256, 374)
         if (SG_GAME->pl[k1].f24.b1 && D_004E2E7A[0] != 5) {
-            ps_badge(r, q, D_004E2E7A[0], 0x134, 0x15D);
+            ps_badge(r, q, D_004E2E7A[0], 0x134, 0x15D, 0x80, 0);
         }
         q[0] = 0;
         q[1] = k1 * 16;
@@ -2438,19 +2537,7 @@ INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029A6F0);
 void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.h */
 void func_0028AF20(int j);  /* tu_00289F90.c */
 void func_0029A6F0(int j);  /* asm, below */
-/* the players' 0x30-byte records seen from 0x2E48 (as tu_00327170.c's T327Pl) */
-typedef struct {
-    int f00;
-    u8 f04;           /* 0x2E4C + 0x30 * j: the player's pad */
-    u8 pad05[0x2C - 5];
-    SgBits f2C;       /* 0x2E74 = SgPl.f24: b1 = a human player */
-    u8 pad2D[3];
-} PsPl48;
-typedef struct {
-    u8 pad[0x2E48];
-    PsPl48 pl[4];
-} PsGame48;
-#define PS_G48 ((PsGame48 *)D_005BE140)
+/* PsPl48 / PsGame48 / PS_G48 (the players' records seen from 0x2E48): above func_002916A0 */
 /* the pad buttons of player j (0 for a computer player), as tu_0027C110.c's t27_trig */
 static inline int ps_ptrig(PsPl48 *p) {
     if (p->f2C.b1 == 0) {

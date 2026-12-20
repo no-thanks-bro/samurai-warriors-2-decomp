@@ -67,7 +67,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A float flag set by a compare (`bc1t` to the set arm, a shared `return 1`), an insertion sort's inner test → `if (!(x < y)) { clear } else { set }`; `if (!(a[k] < a[k - 1])) break;` 7087-7089 "A float flag set by a compare", 7090-7091 "Insertion sort"
 - A clip test as a `c.lt.s; bc1t; c.le.s; bc1t` ladder → one if-return per axis in an inline, not one `||` expression 7139-7141 "A clip test as a"
 - An inline argument expression (a sum, an atan2 call) repeated in all three arms of an angle wrap → a sum: assign first (`a = a + x; a = wrap_h(a);`); a call the original does repeat: the wrap as a ternary macro around it 7261-7263 "A whole roll expression repeated", 7270-7272 "An atan2 (vcallms 0x30)"
-- A bool from an inline as `beqz; b; li 1 / daddu 0` (ours `sltu`) → an int return `x ? 1 : 0` 7275-7276 "A bool from an inline as"
+- A bool from an inline as `beqz; b; li 1 / daddu 0` (ours `sltu`) → an int return `x ? 1 : 0` 7275-7276 "A bool from an inline as"; `bnez; b; daddu 0 / li 1` (the 0 arm falls through) → `x == 0 ? 0 : 1` 7403-7407 "the 0 arm falls through"
 - `daddu iN, zero, zero` in the delay slot of an early-return `beqz` (ours after the loop guard) → `i = 0;` before the early return, the loop as `for (; i < n; i++)` 7354-7356 "in the delay slot of an early-return"
 - A select `bnez ok -> load; b; li 0x80` where ours has `beqz ok -> 0x80` → `if (ok(k) == 0) { r = 0x80; } else { r = load; }` (`!ok`, a ternary, an early return all give `beqz`) 7390-7392 "bnez ok -> load"
 

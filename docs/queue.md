@@ -159,7 +159,7 @@ Needs: 283 ticked (one real-build agent at a time).
   SceneLoading's `.rodata` range grows to 0x39B5E0, see its header), the study's forms
   into `docs/guide/index.md`, the triage rebuilt. No header step in this part.
 - [x] Part B: step 2, the first two functions (MiniMap 0x21ABF0, PartsSugo6 0x299220).
-- [ ] Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990.
+- [x] Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990.
 - [ ] Part D: step 2, effect 0x1D0F10; then step 3.
 - [ ] Part E: step 1 (the header steps); first what study 296 Part C and study 298 have
   left in `staging/fixes/` and `staging/improved/` by then.
