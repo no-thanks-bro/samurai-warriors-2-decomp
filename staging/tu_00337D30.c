@@ -7,12 +7,13 @@
    pad, vibration and key set-up of board player k; func_00337ED0 / func_00338910 /
    func_00339300 are the three battle set-ups tu_00329680.c's func_00329680 calls with
    (j, 4), state machines on D_005BE133 that return 1 when the step reaches 10.
-   func_00337D30 and func_00337ED0 match; func_00338910 and func_00339300 are parked at
-   99.5% (staging/nonmatching/tu_00337D30/).
+   All four functions match: func_00337D30 and func_00337ED0 since batch 280, func_00338910
+   and func_00339300 since batch 284 (the kept-back money as a byte offset of the board block,
+   T337_KEPT).
 
    Data of the row: .data 0x36E7C0-0x36E7E0 (func_00337ED0's local table {0, 4, 1, 2, 3},
    0x14 bytes, then zeros), .rodata 0x399400-0x399470 (the jump tables of func_00337ED0 /
-   0x338910 / 0x339300; only the first is from C while the other two are asm). */
+   0x338910 / 0x339300, all three from C). */
 
 #include "common.h"
 #include "types.h"          /* D_004DEAB0, D_0043FA00 (tu_00103060.h), padn_ok */
@@ -100,7 +101,13 @@ extern u8 D_005BE128[];             /* the event timer (tu_00329680.c) */
 extern u8 D_005BE12C[];             /* state (tu_0027C110.c) */
 extern u8 D_005BE133[];             /* the step of the battle set-ups */
 extern u8 D_004E2FD9[];             /* the battle's result: 0, 1, 2 (tu_00289F90.c) */
-extern u16 D_005C1228[];            /* .bss the money kept back */
+/* the money kept back, .bss 0x5C1228 = the board block D_005BE140 + 0x30E8 (right after its
+   squares). Read as a byte offset of the board block, not as its own symbol D_005C1228: then
+   the money store into the block and the kept money's `sh` may alias and keep their source
+   order (batch 284; as D_005C1228[0] the `lui` of the `sh` goes first, `b; nop` for the
+   original's `b; sw`). A struct member of a T337Game view does not do (the block's base stays
+   in a register, 92.8%). */
+#define T337_KEPT (*(u16 *)(D_005BE140 + 0x30E8))
 extern char *D_00396420[];          /* .rodata message pointers (another unit's) */
 extern char D_005C1610[];           /* .bss message box text (PartsSugo6.c) */
 extern SgBits D_005C1815[];         /* .bss b5 = message shown (PartsSugo6.c) */
@@ -342,6 +349,329 @@ int func_00337ED0(int j, int k)
     return 0;
 }
 
-/* func_00338910: asm -- PARKED best 99.5% (step 5: the clamp join schedules the lui of D_005C1228 before the money store), staging/nonmatching/tu_00337D30/func_00338910.c */
+/* the second battle set-up (event step 2): the fade and the battle flag, the board UI
+   modes 0xB / 5, the result with the money and the kept-back money T337_KEPT, the pads'
+   button 0x40 to go on, the piece moves; at step 10 both players' f43 = 10 */
+//@ func_00338910 0x338910
+int func_00338910(int j, int k)
+{
+    char fmt[0x100];
+    char buf[0x100];
+    QVec o;
+    int m;
+    int add;
+    int a;
+    int b;
+    switch (D_005BE133[0]) {
+    case 0:
+        func_001BF590(1, 6, 8);
+        func_0028A5F0(j, k);
+        T337_MODE(0xB);
+        func_00297A00();
+        D_005BE133[0]++;
+        break;
+    case 1:
+        if (D_005C1817[0] == 0xC) {
+            D_005BE128[0] = 0xB4;
+            D_005BE133[0]++;
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005BE133[0]++;
+                T337_MODE(5);
+            }
+        }
+        break;
+    case 3:
+        func_002E8A80(T337_CUR >= 4 ? 4 : T337_GAME->pl[T337_CUR].col);
+        func_002E87B0(T337_CUR >= 4 ? 4 : T337_GAME->pl[T337_CUR].col);
+        if (k < 4) {
+            if (D_004E2FD9[0] == 0) {
+                func_002879C0(7, 1, j);
+                func_00289350(T337_GAME->pl[j].sq, j, 1);
+                D_005BE128[0] = 0x3C;
+                D_005BE133[0] = 6;
+                D_005BE12C[0] = 0;
+            } else {
+                func_002879C0(8, 1, k);
+                D_005BE133[0] = 10;
+            }
+        } else {
+            add = func_0028A7F0();
+            if (D_004E2FD9[0] == 0) {
+                func_00120C98(fmt, D_00396420[451]);
+                func_00120820((u8 *)buf, fmt, add);
+                func_00120C98(D_005C1610, buf);
+                D_005C1815[0].b5 = 1;
+            } else {
+                {
+                    u64 g = (u16)add;
+                    g += T337_KEPT;
+                    T337_KEPT = T337_MIN(g, 0xFFFF);
+                }
+                func_00120C98(fmt, D_00396420[452]);
+                func_00120C98(D_005C1610, fmt);
+                D_005C1815[0].b5 = 1;
+            }
+            D_005BE128[0] = 0xB4;
+            D_005BE133[0]++;
+        }
+        D_005C1815[0].b7 = 0;
+        D_005C1815[0].b0 = 1;
+        break;
+    case 4:
+        {
+            int a;
+            int b;
+            a = padn_trig(T337_GS->pl[0].f42);
+            b = 0;
+            if (k < 4) {
+                b = padn_trig(T337_GS->pl[1].f42);
+            }
+            if ((a & 0x40) || (b & 0x40)) {
+                func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+                if (D_004E2FD9[0] == 0) {
+                    add = func_0028A7F0();
+                    m = add + T337_GAME->pl[j].money;
+                    T337_GAME->pl[j].money = T337_CLAMP(m);
+                    o.x = 0.0f;
+                    o.y = -150.0f;
+                    o.z = 0.0f;
+                    o.w = 0.0f;
+                    func_002E8010(j, 0xED, &o);
+                    func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    if (T337_KEPT > 0) {
+                        func_00120C98(fmt, D_00396420[39]);
+                        func_00120820((u8 *)buf, fmt, T337_KEPT);
+                        func_00120C98(D_005C1610, buf);
+                        D_005BE133[0]++;
+                    } else {
+                        T337_KEPT = 0;
+                        D_005BE133[0] = 10;
+                        D_005C1815[0].b5 = 0;
+                    }
+                } else {
+                    D_005BE133[0] = 10;
+                    D_005C1815[0].b5 = 0;
+                }
+            }
+        }
+        break;
+    case 5:
+        a = padn_trig(T337_GS->pl[0].f42);
+        if (k < 4) {
+            b = padn_trig(T337_GS->pl[1].f42);
+        }
+        if ((a & 0x40) || (b & 0x40)) {
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            m = T337_KEPT + T337_GAME->pl[j].money;
+            T337_GAME->pl[j].money = T337_CLAMP(m);
+            T337_KEPT = 0;
+            o.x = 0.0f;
+            o.y = -150.0f;
+            o.z = 0.0f;
+            o.w = 0.0f;
+            func_002E8010(j, 0xED, &o);
+            func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE133[0] = 10;
+            D_005C1815[0].b5 = 0;
+        }
+        break;
+    case 6:
+        {
+            u8 d = T337_MIN(D_005BE128[0], 1);
+            D_005BE128[0] -= d;
+        }
+        if (D_005BE128[0] == 0) {
+            D_005BE133[0]++;
+        }
+        break;
+    case 7:
+        if (func_00280520(T337_GAME->pl[j].sq, j, NULL, 0)) {
+            D_005BE133[0]++;
+        }
+        break;
+    case 8:
+        if (func_00280960(T337_GAME->pl[j].sq, k, 0)) {
+            D_005BE133[0] = 10;
+        }
+        break;
+    }
+    if (D_005BE133[0] >= 10) {
+        T337_GS->pl[0].f43 = 10;
+        T337_GS->pl[1].f43 = 10;
+        func_001A4460();
+        T337_GS->pl[0].chara = 0x1A;
+        T337_GS->pl[1].chara = 0x1A;
+        D_005BE133[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
-/* func_00339300: asm -- PARKED best 99.5% (step 6: the clamp join schedules the lui of D_005C1228 before the money store), staging/nonmatching/tu_00337D30/func_00339300.c */
+/* the third battle set-up (event step 3): the message, the battle result (func_0033E6E0),
+   the money (clamped to -99999 .. 99999, the kept-back money at most 0xFFFF), the piece
+   moves (func_00280520 / func_00280960); returns 1 when the step reaches 10 */
+//@ func_00339300 0x339300
+int func_00339300(int j, int k)
+{
+    char fmt[0x100];
+    char buf[0x100];
+    char n1[0x40];
+    char n2[0x40];
+    QVec o;
+    int m;
+    int add;
+    int two = k < 4;
+    switch (D_005BE133[0]) {
+    case 0:
+        if (func_0033E6E0(j, k)) {
+            D_004E2FD9[0] = 0;
+        } else if (two) {
+            D_004E2FD9[0] = 1;
+        } else {
+            D_004E2FD9[0] = 2;
+        }
+        if (two) {
+            func_00120C98(fmt, D_00396420[457]);
+            func_00120820((u8 *)buf, fmt, func_0019D0B0(n1, T337_GAME->pl[j].kind),
+                          func_0019D0B0(n2, T337_GAME->pl[k].kind));
+        } else {
+            func_00120C98(fmt, D_00396420[454]);
+            func_00120820((u8 *)buf, fmt, func_0019D0B0(n1, T337_GAME->pl[j].kind));
+        }
+        func_00120C98(D_005C1610, buf);
+        D_005C1815[0].b5 = 1;
+        D_005BE128[0] = 0xB4;
+        D_005BE133[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                switch (D_004E2FD9[0]) {
+                case 0:
+                    if (!two) {
+                        func_00120C98(fmt, D_00396420[455]);
+                        func_00120820((u8 *)buf, fmt, func_0028A7F0());
+                    } else {
+                        func_00120C98(fmt, D_00396420[459]);
+                        func_00120820((u8 *)buf, fmt, func_0019D0B0(n1, T337_GAME->pl[j].kind),
+                                      func_0019D0B0(n2, T337_GAME->pl[k].kind));
+                        func_00289350(T337_GAME->pl[j].sq, j, 1);
+                    }
+                    break;
+                case 1:
+                    func_00120C98(fmt, D_00396420[458]);
+                    {
+                        int t = T337_GAME->pl[k].kind;
+                        func_00120820((u8 *)buf, fmt, func_0019D0B0(n2, t), func_0019D0B0(n2, t));
+                    }
+                    break;
+                case 2:
+                    func_00120C98(buf, D_00396420[456]);
+                    {
+                        u64 g = (u16)func_0028A7F0();
+                        g += T337_KEPT;
+                        T337_KEPT = T337_MIN(g, 0xFFFF);
+                    }
+                    break;
+                }
+                func_00120C98(D_005C1610, buf);
+                D_005BE128[0] = 0xB4;
+                D_005BE133[0]++;
+            }
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                if (two && D_004E2FD9[0] == 0) {
+                    func_00289350(T337_GAME->pl[j].sq, j, 1);
+                    D_005BE128[0] = 0x3C;
+                    D_005BE133[0]++;
+                    D_005BE12C[0] = 0;
+                } else if (!two && D_004E2FD9[0] == 0) {
+                    if (T337_KEPT > 0) {
+                        add = func_0028A7F0();
+                        m = add + T337_GAME->pl[j].money;
+                        T337_GAME->pl[j].money = T337_CLAMP(m);
+                        o.x = 0.0f;
+                        o.y = -150.0f;
+                        o.z = 0.0f;
+                        o.w = 0.0f;
+                        func_002E8010(j, 0xED, &o);
+                        func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        func_00120C98(fmt, D_00396420[39]);
+                        func_00120820((u8 *)buf, fmt, T337_KEPT);
+                        func_00120C98(D_005C1610, buf);
+                        D_005C1815[0].b5 = 1;
+                        D_005BE128[0] = 0xB4;
+                        D_005BE133[0] = 6;
+                    } else {
+                        add = func_0028A7F0();
+                        m = add + T337_GAME->pl[j].money;
+                        T337_GAME->pl[j].money = T337_CLAMP(m);
+                        o.x = 0.0f;
+                        o.y = -150.0f;
+                        o.z = 0.0f;
+                        o.w = 0.0f;
+                        func_002E8010(j, 0xED, &o);
+                        func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+                        D_005BE133[0] = 10;
+                    }
+                } else {
+                    D_005BE133[0] = 10;
+                }
+            }
+        }
+        break;
+    case 3:
+        {
+            u8 d = T337_MIN(D_005BE128[0], 1);
+            D_005BE128[0] -= d;
+        }
+        if (D_005BE128[0] == 0) {
+            D_005BE133[0]++;
+        }
+        break;
+    case 4:
+        if (func_00280520(T337_GAME->pl[j].sq, j, NULL, 0)) {
+            D_005BE133[0]++;
+        }
+        break;
+    case 5:
+        if (func_00280960(T337_GAME->pl[j].sq, k, 0)) {
+            D_005BE133[0] = 10;
+        }
+        break;
+    case 6:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                D_005BE133[0] = 10;
+                m = T337_KEPT + T337_GAME->pl[j].money;
+                T337_GAME->pl[j].money = T337_CLAMP(m);
+                T337_KEPT = 0;
+                o.x = 0.0f;
+                o.y = -150.0f;
+                o.z = 0.0f;
+                o.w = 0.0f;
+                func_002E8010(j, 0xED, &o);
+                func_00244890(0xD, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        }
+        break;
+    }
+    if (D_005BE133[0] >= 10) {
+        D_005BE133[0] = 0;
+        return 1;
+    }
+    return 0;
+}

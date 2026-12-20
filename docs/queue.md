@@ -336,7 +336,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 284 | harness-only | study: two stores the original keeps in source order (func_00338910 / func_00339300)
+### [x] 284 | harness-only | study: two stores the original keeps in source order (func_00338910 / func_00339300)
 
 Needs nothing but this lane's order (one harness agent at a time for now), and item 269 **not** running (it
 promotes `staging/tu_00337D30.c`; if 269 is ticked already, this is a fix-file study on
