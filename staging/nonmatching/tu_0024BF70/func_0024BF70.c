@@ -9,7 +9,10 @@
  * Tried (5 runs + the core pragma sweep: opt_propagation off 91.5%, no match): side as
  * u8 / int, the 6 orders of r / i / lv, hd = ms->f04 as a local, t24b_lv with the checks
  * nested, with an ok flag, with (lv, r) parameters, on the flags word (u32 f).
- * Untried: the level as an inline function (64% on the twin func_0024C7F0), def as u16.
+ * Untried: the level as an inline function (64% on the twin func_0024C7F0).
+ * Batch 282: def and the return are u16 now - its caller func_0024C240 (MATCH with this as the
+ * static function above it, func_0024C240.c here) passes its u16 id unmasked (an int def adds
+ * an andi before every call there). Here still 90.4% (u16 def with an int return: 89.3%).
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0024BF70/func_0024BF70.c --diff
  */
 #include "common.h"
@@ -68,7 +71,7 @@ inline int t24b_lv(T24BRec *r, int lv) {
 /* the animation of the last record of kind `kind` (flag 0x800) that fits the current action
    at c's level, def if none */
 //@ func_0024BF70 0x24BF70
-static int func_0024BF70(Chara *c, int def, int kind) {
+static u16 func_0024BF70(Chara *c, u16 def, int kind) {
     T24BMs *ms = T24B_MS(c);
     Act *a = T24B_A(c);
     T24BAtk *k = T24B_K(c);
