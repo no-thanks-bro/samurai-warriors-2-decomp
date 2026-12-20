@@ -29,6 +29,7 @@
 #include "common.h"
 #include "macros.h"         /* SPR */
 #include "types.h"          /* D_0039C894, D_004E5BCE + ready_4E5BCE, D_0043FA00 + padn_trig, func_001BF220, func_001BF590 */
+#include "tu_0027C110.h"  /* batch 257 */
 #include "sugoroku.h"       /* D_005BE140, SgBits */
 #include "saveload.h"       /* func_00323100 */
 #include "SeManager.h"      /* func_00244890, func_00244500 */

@@ -16,6 +16,7 @@
 #include "types.h"          /* Chara, D_00484350, QVec, func_00118BC0, D_0039C4C0, D_004E2F70 */
 #include "vu0.h"            /* vu0CopyVector, vu0CopyMatrix */
 #include "macros.h"         /* SPR */
+#include "effect.h"  /* batch 257 */
 
 /* ---- types ---- */
 
@@ -95,7 +96,6 @@ extern u8 D_003693A0[];
 extern u8 D_003693B0[];
 extern u8 D_003693C0[];
 extern u8 D_003693D0[];
-extern int D_0039C568;              /* .sbss (effect.c): the pass (0 / 1) whose hidden trails are skipped */
 
 /* ---- helpers ---- */
 

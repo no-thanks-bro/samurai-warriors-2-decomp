@@ -14,6 +14,7 @@
 
 #include "common.h"
 #include "types.h"          /* D_004E2FAC, func_00120C98, func_00118E30, padn_trig / padn_rep */
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146630 / 0x146F10 / 0x1471D0 */
 #include "SeManager.h"      /* func_00244890 */
 
@@ -47,16 +48,7 @@ extern T30BFlags D_0047C0CF[];          /* .bss font.c's FontState.b0 / b1 */
 
 /* ---- prototypes ---- */
 
-void func_0030B0B0(f32 *pt, char *s);
-u8 *func_0030B140(u8 *p);
-u8 *func_0030B180(u8 *p);
-void func_0030B1C0(void);
-void func_0030B1D0(void);
-void func_0030B220(void *buf, int x, int y, int a, int *b, f32 sc);
-void func_0030B2C0(void *buf, int x, int y, int a, int *b);
 /* func_0030B380 / 0x30B420 / 0x30B500 / 0x30B610 / 0x30B810: types.h */
-void func_0030B750(void *s, int x, int y, int w, int a, int b, f32 sc);
-int func_0030BC00(int k, u8 *pos, u8 *cur, u8 m, u8 n);
 
 //@ func_0030B0B0 0x30B0B0
 void func_0030B0B0(f32 *pt, char *s) {

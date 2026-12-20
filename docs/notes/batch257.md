@@ -425,3 +425,59 @@ WAITS 2 (Stage func_00195130 / func_001954B0, waiting for func_00194F50 as befor
 - Check: `tools/harness_all.py` "units 238, bad 0" before and after; `tools/check_parked.sh`
   208 files, OK 208 (MATCH 2), identical scores before and after.
 - `docs/guide/headers.md`: the short row and the description of `include/tu_00104290.h`.
+
+### Commit 3: header steps 2-5 (each checked alone; step 6 was already done)
+
+Each step was judged alone by `tools/harness_all.py` ("units 238, bad 0" before and after each)
+and `tools/check_parked.sh` (208 files, OK 208, MATCH 2, every score identical to the baseline
+after each); the four steps go into one commit (the sha1 line is the commit's check).
+
+- **Step 2, `include/tu_0030B0B0.h` (new):** the definitions' types of func_0030B0B0,
+  0x30B140, 0x30B180, 0x30B1C0, 0x30B1D0, 0x30B220, 0x30B2C0, 0x30B750, 0x30BC00 (the five in
+  types.h - 0x30B380 / 0x30B420 / 0x30B500 / 0x30B610 / 0x30B810 - stay there). Included by
+  tu_0030B0B0.c (its own prototype list dropped), PartsSugo6.c, ScenePreBattle.c, SceneTitle.c,
+  tu_0023C8C0.c, tu_002C2160.c, tu_0030BFF0.c, tu_0034D1E0.c, whose differing views changed with
+  no code change: `char *s` -> `void *s` for func_0030B750 (four units), SceneTitle.c's `int b` ->
+  `int *b` for func_0030B220 (it passes 0), tu_0023C8C0.c's `int m, int n` -> `u8 m, u8 n` for
+  func_0030BC00 (its arguments are 1 and a byte). **Kept their view (do not include it):**
+  sc_ctrl.c (`func_0030B0B0(ScPt8 *p, u8 *s)`, plus its agreeing copies of 0x30B140 / 0x30B180 /
+  0x30B1C0 / 0x30B1D0) and tu_00245B90.c (`func_0030B0B0(T245XZ *p, u8 *s)`): a struct pointer
+  for the point would need a cast at each call.
+- **Step 3, `D_0039C568` into `include/effect.h`** (its owner: the file map's `.sbss` row
+  0x39C518-0x39C590 is effect.c's): the three `extern int` copies (effect.c, tu_00210B60.c,
+  tu_00221B50.c) dropped; tu_00210B60.c includes effect.h now.
+- **Step 4, `include/tu_0027C110.h` (new):** `int func_0027FCE0(int j, int *out, int a2)`;
+  tu_0027C110.c and tu_00329680.c include it (tu_00329680.c's copy had the same type).
+- **Step 5, func_001A0580 into `include/types.h`** (after func_0019E2E0, its unit's other line;
+  the function is asm, parked): `int func_001A0580(int p, int n, int f)`, the copies in
+  ItemModel.c, StatePostBattle.c and tu_0017D360.c dropped (all the same type).
+- **Step 6 (func_00118160 / func_001181A0 into a header of tu_00118010) was already done:**
+  `include/tu_00118010.h` declares both since batch 265 and tu_00114ED0.c (the only C caller)
+  includes it; no local copy is left.
+- `docs/guide/headers.md`: two short rows and two descriptions (the new headers), the effect.h row
+  and description, the types.h description.
+- The edits were made with `scratch_b257f/edit_hdr.py` (drops single-line local declarations of
+  named symbols and adds an include after types.h / macros.h / common.h, past a multi-line
+  comment) - a one-off, not in `tools/`.
+- `tools/check_parked.sh --triage` rebuilt `docs/parked_triage.md` (212 files with the new sc_ctrl
+  one).
+
+**Header steps left: none** of the item's six. Later candidates seen on the way (not in the
+item): tu_00104290's upload-packet functions func_00104560 / 0x104640 / 0x104720 / 0x1048A0
+(cmnparts.c, tu_00143B80.c keep `void *`; the definitions take `T104Up *`, which would have to
+move into the header first); the 20-odd tu_00104290 functions types.h declares could move into
+`include/tu_00104290.h` (every includer of types.h that calls them would need the header);
+sc_ctrl.c / tu_00245B90.c's views of func_0030B0B0.
+
+### Timing
+
+- Commit 1 (the improved file and the guide): about 4 minutes from the first edit to `RESULT:`.
+- Commit 2 (header step 1): about 5 minutes (`timing: configure 5 s, ninja 7 s, progress + units
+  39 s, total 51 s`).
+- Commit 3 (header steps 2-5): about 10 minutes of edits and checks, then the script.
+
+### For the next review
+
+- The item's six header steps are done; nothing in the build changed (no function added).
+- Study 298 Part D's cheap lead on func_0018B1B0 (sy as a real variable, one 4-8-version sweep)
+  is still open - a small study part.

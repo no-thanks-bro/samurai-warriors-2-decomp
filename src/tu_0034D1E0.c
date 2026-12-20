@@ -22,6 +22,7 @@
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
 #include "types.h"          /* D_004DEAB0, func_00105980 / 0x105A20, func_001077D0, the windows
                                func_0030DBC0 / 0x30E9A0 / 0x30EE30, func_0030B420, func_00120820 */
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "cmnparts.h"       /* CpBuf / CP_IMG, func_001B1890 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
@@ -124,7 +125,6 @@ extern char *D_003826E0[];      /* .rodata record names (another unit's row) */
 /* ---- functions of other units ---- */
 
 int func_001B4EF0(T34DLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
-void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
 /* tu_0030BFF0.c, not in its header: ScenePreBattle.c (which includes it) and tu_002ED2E0.c
    declare their own views of func_00315300 / func_00317F30 */
 void func_00315070(CpBuf *b, int x, int y, int w, int h, int k, u8 id);

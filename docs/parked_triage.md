@@ -8,12 +8,12 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | class | functions | bytes |
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
-| 3 flow | 51 | 68080 |
+| 3 flow | 52 | 70352 |
 | 4 regs | 23 | 17648 |
 | 4 order | 69 | 63088 |
 | 4 code | 65 | 61088 |
 | match | 2 | 1664 |
-| total | 211 | 213904 |
+| total | 212 | 216176 |
 
 Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
@@ -31,6 +31,7 @@ Rows marked WAITS: 2 (a matching fix, a better version, or the file matches as i
 | tu_0027C110 | func_00280520 | 0x440 | 95.5% | flow | blocks 49 / ours 48 |
 | tu_0027C110 | func_00280960 | 0x400 | 95.3% | flow | blocks 45 / ours 44 |
 | tu_00102A50 | func_00102BA0 | 0x160 | 94.3% | flow | blocks 32 / ours 31 |
+| sc_ctrl | func_0018B1B0 | 0x8e0 | 92.8% | flow | blocks 68 / ours 67 |
 | tu_00236970 | func_00238A50 | 0x430 | 91.4% | flow | blocks 38 / ours 37 |
 | sc_ctrl | func_001898D0 | 0x110 | 90.8% | flow | jump 2 / ours 1, blocks 12 / ours 10 |
 | tu_00190780 | func_001909B0 | 0x130 | 90.5% | flow | blocks 18 / ours 19 |

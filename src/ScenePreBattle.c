@@ -32,6 +32,7 @@
 #include "macros.h"
 #include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "vu0.h"
 #include "linkdata.h"     /* func_00102E90 */
 #include "cmnparts.h"     /* CpBuf / CpObj, func_001AEA40 / 0x1AF930 / 0x1B0250 / 0x1B1890 / 0x1B2AA0 */
@@ -386,7 +387,6 @@ typedef struct {
     f32 x, y;
 } __attribute__((aligned(8))) PbPt;
 static int func_002D2CF0(PbUnit *u, PbPt *t);   /* static: all callers are in this unit (batch 81) */
-void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);
 /* func_0019D260: types.h (batch 71) */
 /* func_0030B420, func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
 /* func_001A5660 / 0x1A5740 / 0x1A5820 / 0x1A5900: tu_001A1EB0.h (batch 241) */

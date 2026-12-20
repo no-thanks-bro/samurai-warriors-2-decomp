@@ -146,7 +146,6 @@ u32 D_0039C0EC = 4;                 /* .sdata free slots */
 extern u32 D_0039C670;              /* .sbss lowest slot that may be free */
 extern T221Fx D_005906B0[4];        /* .bss */
 extern u8 D_00359570[];             /* vu1 the micro program */
-extern int D_0039C568;              /* .sbss (effect.c): the pass 0 / 1 */
 extern u8 D_00378140[];             /* .rodata 0x70: rows per texture id (effect.c) */
 extern u8 D_003781B0[];             /* .rodata 0x70: columns per texture id (effect.c) */
 extern u64 D_003689F0[];            /* .data TEX0 per texture id (another unit) */

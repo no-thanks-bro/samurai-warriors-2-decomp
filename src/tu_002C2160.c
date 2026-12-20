@@ -14,6 +14,7 @@
 #include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"          /* D_004DEAB0, D_004E2DC0, D_004E2F70, D_00378680, D_005C5418,
                                func_00105980 / 0x105A20 / 0x107040, D_004E3078 */
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "cmnparts.h"       /* CpBuf, func_001B1890 / 0x1B15B0 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
 #include "BriefingCmnParts.h" /* func_0031DD70 */
@@ -327,7 +328,6 @@ extern int D_0038E6A0[];
 
 /* func_001AE8F0 (the three-part bar): types.h (batch 215) */
 
-void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
 void func_003150C0(void *a, int x, int y, int w, int h, int k, int v);    /* tu_0030BFF0.c */
 void func_00316E10(void *pk, void *b, int x, int y, int w, int h, int z, void *e, int m,
                    int hide);                                              /* tu_0030BFF0.c */

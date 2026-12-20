@@ -24,6 +24,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "vu0.h"
 #include "cmnparts.h"
 #include "SeManager.h"
@@ -523,7 +524,6 @@ extern char *D_00382890[];
 extern char *D_00398228[];
 /* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
 /* func_0030B380: types.h (batch 73) */
-void func_0030B220(void *s, int x, int y, int a, int b, f32 sc);
 int func_0019CEC0(int a, int b, f32 sc);
 
 /* frames (60 per second) to minutes, seconds, milliseconds: `p != NULL` keeps the original's

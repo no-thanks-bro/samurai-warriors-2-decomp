@@ -146,7 +146,6 @@ void func_001FA780(void *g);                /* SecretsScene.c (HitObj *): ground
 /* func_00150010: model.h (batch 251) */
 void func_0011EEF0(void *dst, void *src, u32 size); /* memcpy */
 void func_00352BB0(int a, int b);           /* tu_00352680 */
-int func_001A0580(int p, int n, int f);     /* tu_0019E2E0, asm (StatePostBattle.c declares it) */
 void func_001A2C50(int p);                  /* tu_001A1EB0 */
 void func_001A32C0(int p);                  /* tu_001A1EB0 */
 extern Obj4F5940 D_004F5940[];  /* = D_004E5BE0.e (a second symbol; tu_00151020.c: RecC0) */

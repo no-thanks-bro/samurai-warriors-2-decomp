@@ -149,7 +149,7 @@ notes. First (Part A, standing line 3): whatever waits in `staging/fixes/` and
 Notes → `docs/notes/batch283.md`.
 Commit: `tools/commit_batch.sh build 283 "<what>"` — a commit after each step that holds.
 
-### [ ] 257 | real build | header steps and the smallest untried functions
+### [x] 257 | real build | header steps and the smallest untried functions
 
 Needs: 283 ticked (one real-build agent at a time).
 
@@ -170,7 +170,7 @@ Needs: 283 ticked (one real-build agent at a time).
   its unit row needs the `.rodata` range 0x38F960-0x38F9E0 for the jump table); study
   296 Part C's header line for func_0023FD00; the studies' forms into the guide; the
   triage rebuilt. An untracked file there belongs to the running study: leave it.
-- [ ] Part F: what study 298 Part D left in `staging/fixes/` or `staging/improved/`;
+- [x] Part F: what study 298 Part D left in `staging/fixes/` or `staging/improved/`;
   then step 1 (the header steps), as far as about 50 turns go - say in the notes which
   header steps are left.
 

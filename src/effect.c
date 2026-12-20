@@ -293,7 +293,6 @@ static void func_001D0E10(void);
 void func_00106C80(void *p, int a, int b, int c, int d, int e, int f, int g);
 extern int D_0057EA20[];  /* .bss */
 extern int D_0039C564;  /* .sbss */
-extern int D_0039C568;
 static void *func_001D01A0(void *p);
 static void *func_001D2970(u32 *p, int a);
 static u32 *func_001D2CD0(u32 *p, void *a, void *b, void *c);

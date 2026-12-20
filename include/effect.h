@@ -42,6 +42,9 @@ extern void *D_0057E1B0[];      /* .bss, 4 texture slots for ids 13..16, right a
    tu_001D5740.c func_001D75E0 sets their 0x800 flag and clears them, func_001C6870 clears all
    four) - moved from those files' own views (Pair8 / T57Fx * / int) */
 extern int D_0057E0A0[][2];     /* .bss 0x57E0A0-0x57E0B0 */
+/* batch 257: the trail pass (0 / 1) whose hidden trails are skipped (.sbss; effect.c sets it,
+   tu_00210B60.c / tu_00221B50.c read it) - moved from the three local copies */
+extern int D_0039C568;
 void func_001CF320(void);       /* (PartsSugo6.c) */
 void func_001CF4E0(int k);
 /* (batch 67, moved from StateBattle.c's local list) */

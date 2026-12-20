@@ -15,6 +15,7 @@
 #include "ScenePreBattle.h" /* func_002CDBF0 (batch 137) */
 #include "vu0.h"
 #include "macros.h"         /* MIN (batch 137) */
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "tu_002BBF00.h"   /* D_005C4D40, func_002BC070 (batch 141) */
 #include "tu_00204B00.h"     /* func_00205D80 / 0x205DC0 (batch 167; was in types.h) */
 #include "tu_001D5740.h"     /* func_001D83F0 (batch 169: was called without a prototype) */
@@ -124,7 +125,6 @@ extern int D_005C4D34[];        /* tu_002BBF00's .bss: the stage record index (f
 static void func_0023C8F0(int k);
 static void func_0023F180(void);
 void func_001BF340(void);       /* tu_001B5390.c */
-int func_0030BC00(int k, u8 *pos, u8 *cur, int m, int n);  /* tu_0030B0B0.c: a list cursor */
 
 /* ---- helpers ---- */
 

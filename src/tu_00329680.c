@@ -22,6 +22,7 @@
 #include "types.h"          /* D_004DEAB0, D_0039C894 + MODE_NONE, D_004E2DC8, D_0038C9F0, QVec,
                                func_00120820 / func_00120C98 */
 #include "macros.h"         /* SPR */
+#include "tu_0027C110.h"  /* batch 257 */
 #include "sugoroku.h"       /* SgBits, D_005BE140, func_00289970 */
 #include "SeManager.h"      /* func_00244890 */
 #include "vu0.h"            /* vu0CopyVector, vu0SubVector, vu0Distance2 */
@@ -168,7 +169,6 @@ void func_00288060(int k, int on);              /* tu_0027C110.c */
 u8 func_00280D60(int sq, int j);                /* tu_0027C110.c: the kind of square sq for player j */
 int func_00280960(int sq, int j, int a2);       /* tu_0027C110, asm (parked) */
 int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm (tu_0027C110.c) */
-int func_0027FCE0(int j, int *sq, int k);       /* tu_0027C110, asm: a square picked by player j */
 int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
 void func_002E72F0(int i, int *t0, int *t1);    /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);      /* ModelSugo6.c */

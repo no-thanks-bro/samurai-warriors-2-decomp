@@ -981,6 +981,7 @@ void func_001B6660(int a, int k);           /* tu_001B5390, asm (StateShop.c) */
 extern int D_004E2E80[];                    /* D_004DEAB0 + 0x43D0: player 0's item, < 0x36 = set (StateShop.c) */
 extern int D_004E2E88[];                    /* D_004DEAB0 + 0x43D8: player 1's item */
 void func_0019E2E0(int a);                  /* tu_0019E2E0 (C since batch 269; StateDemo.c) */
+int func_001A0580(int p, int n, int f);      /* tu_0019E2E0, asm, parked (batch 257: moved from ItemModel.c, StatePostBattle.c, tu_0017D360.c) */
 /* func_0019D120: include/tu_0019D020.h since batch 237 */
 /* batch 171 (moved from ScenePreBattle.c and tu_002ED2E0.c): lhu of UBaseRec 0x1A4 + i (f0 / f2) */
 /* func_0019D340 / func_0019D310: include/tu_0019D020.h since batch 237 */

@@ -48,6 +48,7 @@
 #include "macros.h"
 #include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "vu0.h"
 #include "effect.h"   /* func_001CF1F0 */
 #include "SceneTitle.h" /* func_002A7550 */
@@ -236,7 +237,6 @@ static inline u32 ps_rand_raw(void) {
 void func_002E8E70(void);           /* ModelSugo6.c */
 /* D_0047C0B8: font.h (batch 171) */
 /* func_0030B500 (tu_0030B0B0.c: text draw variants): types.h (batch 71) */
-void func_0030B2C0(void *buf, int x, int y, int a, int *b);
 /* func_001A9110 (tu_001A8A00 frame): types.h (batch 73) */
 int func_001B4EF0(PsLerp *l, s16 *out, u8 *outb, int linear, f32 scale);  /* Bullet.c */
 /* .rodata pointer words (tu_00308A80's range in the file map; only users here) */

@@ -56,6 +56,7 @@
                                func_00107040, func_0031DC50, func_0019D310 / 0x19D340,
                                func_0030E9A0 / 0x30EE30 / 0x30F700 */
 #include "macros.h"
+#include "tu_0030B0B0.h"  /* batch 257 */
 #include "vu0.h"            /* vu0FTOI4Vector (func_00312BE0 / 0x312F30) */
 #include "cmnparts.h"       /* CpBuf, func_001B1890, func_001B15B0, func_001B0250 / 0x1B03C0 */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_00146F10 */
@@ -433,7 +434,6 @@ int func_001A5F20(int i);
 int func_001A5F90(int i);
 int func_001A6000(int i);
 int func_001A6070(int i);
-void func_0030B750(char *s, int x, int y, int w, int k, int a, f32 sc);  /* (ScenePreBattle.c) */
 void func_002D2660(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2AC0(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
 void func_002D2890(int x, int y, int w, int h, int k, u8 alpha);   /* (ScenePreBattle.c) */
