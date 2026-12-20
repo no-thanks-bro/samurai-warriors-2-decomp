@@ -48,6 +48,11 @@ D_0039C140 = 0x39C140;
 // tu_00210B60.c defines the blade-part table D_0037BCF0 (since batch 251, the join of the row
 // tu_00211A80); the asm func_00211A80 also reads its folded label D_0037BCF1 (= [0][1]).
 D_0037BCF1 = 0x37BCF1;
+// PartsSugo6.c defines the string "%d" D_0038D2D0 (const char [8], batch 257: its range covers
+// func_00299220's jump table at 0x38D2E0); the asm func_00298590 reads it by this name. Without
+// force_not_migration splat moves it into func_00298590's INCLUDE_ASM file, where mwccgap
+// refuses a string item ("Unexpected entry in .rodata section").
+D_0038D2D0 = 0x38D2D0; // force_not_migration:True
 
 // tu_001181C0 (the C runtime, batch 265): func_001181C0 passes the (empty) constructor table
 // D_0039BE80 under four names, each with its own lui / addiu. splat gives an address one name,

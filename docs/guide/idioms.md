@@ -7390,3 +7390,13 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[flow] A select `bnez ok -> load; b; li 0x80` where ours has `beqz ok -> 0x80`*: `if (ok(k) ==
   0) { r = 0x80; } else { r = <load>; }` - `!ok(k)`, a ternary, an early return and the plain
   `if (ok(k))` all give `beqz` (func_0034CC10, study 296 Part B).
+- *[regs] / [order] FPRs of a distance test `r * r <= dx * dx + dy * dy` (r = K / field) where the
+  original gives the point's coordinates and both centre fields FPRs of their own (y highest) and
+  computes both differences before `mula.s dy, dy; mul.s r, r; madd.s dx, dx`, ours reusing the
+  constant's FPR for a field and putting the dx `sub.s` after `mul.s r, r`*: an inline that takes
+  the point as float parameters, the differences first and the radius last - `static inline int
+  mn_far(MnMap *m, f32 x, f32 y) { f32 dx = x - m->f260; f32 dy = y - m->f264; f32 r = 50.0f /
+  m->f244; return r * r <= dx * dx + dy * dy; }`, called `if (m->fl.b0) { if (mn_far(m, e->x,
+  e->y)) far = 1; }` (MiniMap func_0021A820 97.5% -> MATCH and func_0021ABF0, batch 257; ~45
+  spellings in the function body, an inline on the record pointer and an inline with r first
+  never gave it: the parameters and loads stay live across the division).

@@ -10,12 +10,12 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | 2 calls | 1 | 2336 |
 | 3 flow | 51 | 68080 |
 | 4 regs | 23 | 17648 |
-| 4 order | 71 | 67536 |
+| 4 order | 70 | 66560 |
 | 4 code | 65 | 61088 |
 | match | 2 | 1664 |
-| total | 213 | 218352 |
+| total | 212 | 217376 |
 
-Rows marked WAITS: 3 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+Rows marked WAITS: 4 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -97,7 +97,7 @@ Rows marked WAITS: 3 (a matching fix, a better version, or the file matches as i
 | tu_002C2160 | func_002CBBD0 | 0xc40 | 99.9% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002CBBD0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
 | tu_0027C110 | func_00288190 | 0x810 | 99.6% | order | same instructions, other order: first at +0x120 (sw / ours daddu) |
-| StateTreasures | func_001EED10 | 0x6c0 | 99.5% | order | same instructions, other order: first at +0x39c (lui / ours lbu) |
+| StateTreasures | func_001EED10 | 0x6c0 | 99.5% | order | WAITS: a matching fix staging/fixes/StateTreasures__func_001EED10.c (tools/check_fixes.py --apply) - same instructions, other order: firs... |
 | SceneCharaSel | func_002AD970 | 0x570 | 99.4% | order | same instructions, other order: first at +0x198 (nop / ours lbu) |
 | Field | func_0018D8E0 | 0x4b0 | 99.3% | order | same instructions, other order: first at +0x464 (daddu / ours dsra32) |
 | tu_0023C8C0 | func_0023FD00 | 0x4f0 | 99.0% | order | same instructions, other order: first at +0x6c (lui / ours addiu) |
@@ -108,14 +108,13 @@ Rows marked WAITS: 3 (a matching fix, a better version, or the file matches as i
 | tu_00250FD0 | func_00254940 | 0xd0 | 98.0% | order | same instructions, other order: first at +0x30 (daddu / ours sw) |
 | tu_0034D1E0 | func_0034FF80 | 0x7b0 | 98.0% | order | same instructions, other order: first at +0x5a4 (lbu / ours lq) |
 | tu_00250FD0 | func_00254AB0 | 0x160 | 97.7% | order | same instructions, other order: first at +0x54 (lui / ours lw) |
-| MiniMap | func_0021A820 | 0x3d0 | 97.5% | order | same instructions, other order: first at +0xc8 (sub.s / ours mul.s) |
 | cmnparts | func_001AFF60 | 0x1f0 | 97.5% | order | same instructions, other order: first at +0x64 (daddu / ours mov.s) |
 | tu_002C2160 | func_002C44C0 | 0x380 | 97.3% | order | same instructions, other order: first at +0x14 (addiu / ours daddu) |
 | tu_002C2160 | func_002C4840 | 0x380 | 97.3% | order | same instructions, other order: first at +0x14 (addiu / ours daddu) |
 | tu_0020A1F0 | func_0020F690 | 0x230 | 97.1% | order | same instructions, other order: first at +0xc (lw / ours mtc1) |
 | tu_00236970 | func_00236970 | 0x110 | 96.9% | order | same instructions, other order: first at +0x10 (daddu / ours sq) |
 | tu_00236970 | func_002374F0 | 0x5a0 | 96.9% | order | same instructions, other order: first at +0x30 (lhu / ours daddu) |
-| MiniMap | func_0021CC70 | 0xde0 | 95.7% | order | same instructions, other order: first at +0x434 (ori / ours lui) |
+| MiniMap | func_0021CC70 | 0xde0 | 96.8% | order | same instructions, other order: first at +0x434 (ori / ours lui) |
 | tu_001D5740 | func_001D5740 | 0x290 | 95.7% | order | same instructions, other order: first at +0x1b8 (or / ours sw) |
 | tu_001E2F60 | func_001E8BE0 | 0x5e0 | 93.9% | order | same instructions, other order: first at +0x108 (addiu / ours lui) |
 | tu_00289F90 | func_0028ADB0 | 0xc0 | 93.8% | order | same instructions, other order: first at +0x50 (daddu / ours addiu) |

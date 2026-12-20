@@ -20,7 +20,7 @@ typedef struct {
     u8 b1 : 1;
 } PsFontB;
 extern PsFontB D_0047C0CF[];
-extern char D_0038D2D0[];
+/* D_0038D2D0 "%d": defined in src/PartsSugo6.c (const char [8], batch 257) */
 int func_00289630(int j);
 #define PS_CA SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000)
 #define PS_PLI(k) (((int *)&SG_GAME->pl[k])[-2])
@@ -92,7 +92,7 @@ void func_00298590(int k, int x, int y, int alpha, int a) {
             D_0047C0AC[0] = 1;
             D_0047C0B0[0] = 1;
         }
-        func_00120820(buf, D_0038D2D0, v);
+        func_00120820(buf, (char *)D_0038D2D0, v);
     func_001471D0(buf, &w, &h);
     func_0030B2C0(buf, x + ((0x70 - w) >> 1), y + 0x1C, a, 0);
     D_0047C0A4[0] = 6;
@@ -101,12 +101,12 @@ void func_00298590(int k, int x, int y, int alpha, int a) {
     D_0047C0B0[0] = 6;
     PS_RQ(0x30, 0x14)
     func_0028CDE0(0xA9, r, q, alpha, 0, a);
-    func_00120820(buf, D_0038D2D0, func_00289630(k));
+    func_00120820(buf, (char *)D_0038D2D0, func_00289630(k));
     func_001471D0(buf, &w, &h);
     func_0030B2C0(buf, x + ((0x70 - w) >> 1), y + 0x44, a, 0);
     PS_RQ(0x58, 0x28)
     func_0028CDE0(0xA9, r, q, alpha, 0, a);
-    func_00120820(buf, D_0038D2D0, SG_GAME->pl[k].fE);
+    func_00120820(buf, (char *)D_0038D2D0, SG_GAME->pl[k].fE);
     func_001471D0(buf, &w, &h);
     func_0030B2C0(buf, x + ((0x70 - w) >> 1), y + 0x6C, a, 0);
         D_0047C0A4[0] = 5;

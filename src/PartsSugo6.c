@@ -6,7 +6,7 @@
 
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
    in nonmatching/PartsSugo6/): func_0029A6F0, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
-   since batch 257 from study 296).
+   since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -17,10 +17,13 @@
    argument. The unit before this one, tu_0028CC60 (0x28CC60-0x28CD50, 2 asm functions on the
    same work block), is probably the start of this file; not merged (batch 55).
 
-   Data the C emits (config/units.csv): .rodata 0x38D290-0x38D2C8: "PartsSugo6.c" 0x38D290
-   (0xD; func_00292BD0 / 292CB0 / 292F50 / 293AB0), "%5d" 0x38D2A0 (4, func_00294590), "%02d"
-   0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18, func_00296C30); .sdata
-   0x39C140-0x39C188 (0x39C140 since batch 241): template 0x39C140 (5 bytes {0, 2, 3, 4, 1},
+   Data the C emits (config/units.csv): .rodata 0x38D290-0x38D300 (0x38D300 since batch 257):
+   "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 / 293AB0), "%5d" 0x38D2A0 (4,
+   func_00294590), "%02d" 0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18, func_00296C30),
+   D_0038D2C8 "%4d" and D_0038D2D0 "%d" (const char [8] each; func_00297CC0 / func_002981D0 and
+   the asm func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220); .sdata
+   0x39C138-0x39C188 (0x39C140 since batch 241, 0x39C138 since batch 257): template 0x39C138
+   (8 bytes, the inline ps_pages: func_00299220), template 0x39C140 (5 bytes {0, 2, 3, 4, 1},
    the inline ps_badge: func_002962F0, and the asm func_002916A0 by the name D_0039C140 -
    config/symbol_addrs.txt), templates 0x39C148 / 150 / 158 / 160 / 168 (8 each,
    func_002948C0) and 0x39C170 (5 bytes {0, 2, 3, 4, 1}, func_00296F50); .data 0x36CB10-0x36CB20: template
@@ -35,7 +38,7 @@
                              D_005C5DB8 through its own label)
      .data 0x3690F0          D_003690F0[8] key offsets (StateConfig.c)
      .bss 0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
-     .rodata                 "%4d" 0x38D2C8 (also func_00297CC0) and string-pointer words
+     .rodata                 string-pointer words D_0039643C..84 (func_00299220), D_00389364 / 78,
                              D_00396490/94, D_003982A0/A4/A8/AC/B0, D_00398300..14, D_003893C4;
                              D_0038C9F0 (square tables, another unit), D_0038D300 (vector)
      .sbss 0x39C4C0          D_0039C4C0, the current camera pointer (MotionManager.c etc.) */
@@ -249,8 +252,31 @@ extern char *const D_00398308;
 extern char *const D_0039830C;
 extern char *const D_00398310;
 extern char *const D_00398314;
-extern char D_0038D2C8[];   /* .rodata "%4d" (this unit) */
+/* .rodata "%4d" 0x38D2C8 (func_00297CC0 / func_002981D0) and "%d" 0x38D2D0 (the asm
+   func_00298590): defined below (batch 257) */
 extern char *const D_003893C4;  /* .rodata string pointer (0x37C528 block) */
+/* .rodata string pointer words of func_00299220's help pages (only that function) */
+extern char *const D_0039643C;
+extern char *const D_00396440;
+extern char *const D_00396444;
+extern char *const D_00396448;
+extern char *const D_0039644C;
+extern char *const D_00396450;
+extern char *const D_00396454;
+extern char *const D_00396458;
+extern char *const D_0039645C;
+extern char *const D_00396460;
+extern char *const D_00396464;
+extern char *const D_00396468;
+extern char *const D_0039646C;
+extern char *const D_00396470;
+extern char *const D_00396474;
+extern char *const D_00396478;
+extern char *const D_0039647C;
+extern char *const D_00396480;
+extern char *const D_00396484;
+extern char *const D_00389378;  /* .rodata string pointer (also StatePostBattle, asm) */
+extern char *const D_00389364;  /* .rodata string pointer */
 u64 func_00107080(void *tex, int a, int b, int c, int w, int h);   /* (im_manager.c) */
 /* the 0x24-byte object at PsWork.f6C (func_00144060 / func_00143ED0, tu_00143B80) */
 typedef struct {
@@ -635,6 +661,13 @@ static void func_00291490(int sel, void *msg, int a) {
     D_0047C0A8[0] = 5;
     D_0047C0AC[0] = 5;
     D_0047C0B0[0] = 5;
+}
+/* the number of pages of help topic k (func_00299220). An inline defined here, before ps_badge:
+   its .sdata template is the first of the unit (0x39C138, batch 257; MWCC emits an inline's
+   template where the inline is defined - docs/guide/data.md) */
+static inline int ps_pages(int k) {
+    u8 n[8] = {1, 2, 1, 5, 2, 2, 4, 2};
+    return n[k];
 }
 /* the pad badge of a human player: row t[i] of image 0x94 (i = the pad index, 5 = none). An
    inline: both of func_002962F0's calls copy from one .sdata template (0x39C140) into their
@@ -1827,6 +1860,10 @@ extern u32 D_004E2E3C[];
    middle, a caption and the count ("%4d"); the second bar only for a player k1 < 4. The flag
    is an enum local set to TRUE and cleared in an if (the original's slti / bnez over the clear;
    an if / else or an int gives slti $at / beqz / b), the index ternary written `k >= 4 ? 4 :`. */
+/* "%4d" (func_00297CC0 / func_002981D0): an 8-byte const array at its place, so it lands
+   8-aligned at 0x38D2C8 between func_00296C30's jump table and "%d" (batch 257, guide data.md
+   "Short strings spaced 8 apart") */
+const char D_0038D2C8[8] = "%4d";
 #define PS_HSTRIP(c0, c1, x, y)                                               \
     p = func_00105C70(tex, 0);                                                \
     p[4] = c0;                                                                \
@@ -1868,7 +1905,7 @@ static void func_00297CC0(int k0, int k1) {
     D_0047C0AC[0] = 0xE;
     D_0047C0B0[0] = 0xE;
     D_0047C0B4[0] = 6;
-    func_00120820(buf, D_0038D2C8, D_004E2DF4[0]);
+    func_00120820(buf, (char *)D_0038D2C8, D_004E2DF4[0]);
     func_0030B500(buf, 0xA0, 0x29, 0, 0);
     D_0047C0A4[0] = 5;
     D_0047C0A8[0] = 5;
@@ -1892,7 +1929,7 @@ static void func_00297CC0(int k0, int k1) {
         D_0047C0AC[0] = 0xE;
         D_0047C0B0[0] = 0xE;
         D_0047C0B4[0] = 6;
-        func_00120820(buf, D_0038D2C8, D_004E2E3C[0]);
+        func_00120820(buf, (char *)D_0038D2C8, D_004E2E3C[0]);
         func_0030B500(buf, 0x1E4, 0x143, 0, 0);
         D_0047C0A4[0] = 5;
         D_0047C0A8[0] = 5;
@@ -1931,7 +1968,7 @@ static void func_002981D0(int x, int y, int c, int k) {
         D_0047C0A8[0] = 1;
         D_0047C0AC[0] = 1;
         D_0047C0B0[0] = 1;
-        func_00120820(buf, D_0038D2C8, c);
+        func_00120820(buf, (char *)D_0038D2C8, c);
         func_0030B500(buf, x + 0x6A, y + 0x24, 0, 0);
         D_0047C0A4[0] = 5;
         D_0047C0A8[0] = 5;
@@ -1989,6 +2026,9 @@ void func_00298390(u8 sel) {
         D_0047C0B4[0] = 5;
     }
 }
+/* "%d" of the asm func_00298590 (it links to this global by name): defined here so that
+   func_00299220's jump table (0x38D2E0) can come from C (batch 257) */
+const char D_0038D2D0[8] = "%d";
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00298590);
 //@ func_00298C20 0x298C20
 static void func_00298C20(void) {
@@ -2074,7 +2114,126 @@ static void func_00298E60(int sel) {
     func_0028CD90(0xEB, r, 0x80, 0, 0);
     func_001AD6D0(D_003893C4, 0x80, 3);
 }
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299220);
+/* func_00299220 (batch 257): help topic k, page sel - the frame, the topic's title (row k of image
+   0xF0), the page text, and a bobbing "next page" button while pages follow */
+//@ func_00299220 0x299220
+void func_00299220(int k, int sel) {
+    s16 r[4];
+    s16 q[4];
+    u8 buf[0x208];
+    char *msg;
+    func_0028DA20(0, 0x5A, 0, 0x200, 0xE0, 0x80, 0);
+    q[0] = 0;
+    q[1] = k * 32;
+    q[2] = 0xA8;
+    q[3] = 0x20;
+    r[0] = 0xA9;
+    r[1] = 0x4B;
+    r[2] = 0xA8;
+    r[3] = 0x20;
+    func_0028CDE0(0xF0, r, q, 0x80, 0, 0);
+    switch (k) {
+    case 0:
+        msg = D_0039643C;
+        break;
+    case 1:
+        switch (sel) {
+        case 0:
+            msg = D_00396440;
+            break;
+        case 1:
+            msg = D_00396444;
+            break;
+        }
+        break;
+    case 2:
+        msg = D_00396448;
+        break;
+    case 3:
+        switch (sel) {
+        case 0:
+            msg = D_0039644C;
+            break;
+        case 1:
+            msg = D_00396450;
+            break;
+        case 2:
+            msg = D_00396454;
+            break;
+        case 3:
+            msg = D_00396458;
+            break;
+        case 4:
+            msg = D_0039645C;
+            break;
+        }
+        break;
+    case 4:
+        switch (sel) {
+        case 0:
+            msg = D_00396460;
+            break;
+        case 1:
+            msg = D_00396464;
+            break;
+        }
+        break;
+    case 5:
+        switch (sel) {
+        case 0:
+            msg = D_00396468;
+            break;
+        case 1:
+            msg = D_0039646C;
+            break;
+        }
+        break;
+    case 6:
+        switch (sel) {
+        case 0:
+            msg = D_00396470;
+            break;
+        case 1:
+            msg = D_00396474;
+            break;
+        case 2:
+            msg = D_00396478;
+            break;
+        case 3:
+            msg = D_0039647C;
+            break;
+        }
+        break;
+    case 7:
+        switch (sel) {
+        case 0:
+            msg = D_00396480;
+            break;
+        case 1:
+            msg = D_00396484;
+            break;
+        }
+        break;
+    }
+    if (sel < ps_pages(k) - 1) {
+        f32 m = (u32)func_00102090() % 60;
+        f32 s = vu0Micro00(3.1415927f * m / 60.0f);
+        func_001AB080(0x1C0, 0x11C, 0, (int)(64.0f * s) + 0x40, 0, 0x14, 0x14);
+        func_001AD6D0(D_00389378, 0x80, 3);
+    } else {
+        func_001AD6D0(D_00389364, 0x80, 3);
+    }
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    func_001475B0(msg, buf, 0x160, 0, 0);
+    func_00146630(buf, 0x50, 0x72, 0, 0);
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+}
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00299650);
 /* func_00299BF0 (batch 239): the board panels slide in / out - k = 0 / 0xE also move
    SceneCharaSel's bars (its work block D_005C1B00, CsWork: lerp[2..7]); 1 / 2 / 3 / 4: the two

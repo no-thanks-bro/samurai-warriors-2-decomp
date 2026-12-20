@@ -1,5 +1,7 @@
-/* func_0021CC70 (0x21CC70, 0xDE0, MiniMap) -- PARKED, best 95.7% (52 bad, comp 885 vs orig 885
-   insns; batch 97, `//== best`); batch 95's version `//== b95` was 60.2% (399 bad) against the
+/* func_0021CC70 (0x21CC70, 0xDE0, MiniMap) -- PARKED, best 96.8% (42 bad, comp 885 vs orig 885
+   insns, `//== best`) against the unit of batch 257 (func_0021A820 / func_0021ABF0 static C
+   above it: the last two loops' 10 bad are gone, only (1) below is left); 95.7% (52 bad;
+   batch 97, `//== best`) before; batch 95's version `//== b95` was 60.2% (399 bad) against the
    old unit, 6 runs (template scratch_b95/tcc70.c).
    Batch 97 (3 runs): the "v0 gap" of batch 95 (from the first func_00191070 call to the end the
    original never uses $v0 as a temporary) is the guide's "v0 is live at the exit of a void
@@ -17,6 +19,7 @@
    loops (pt[12] / ent[8], 10 bad): the original computes the record address in v1, i.e. v0 live
    across func_0021A820 / func_0021ABF0 - both must be static C defined above this function and
    never write v0 (0x21A820 is parked at 97.5%, 0x21ABF0 is asm): a prerequisite, not a spelling.
+   Batch 257: both are static C now (above this function) - (2) is exact.
    Found (keep): the flag tests are inlines `if (!MN[k].fl.bX) return 0; return 1;` (the
    original's materialised bool falls through to 0); the pad test is the same early-return
    chain (mn_pb / mn_pok / mn_trig; the trig word through D_0043FA4C as 0x68-byte records, the

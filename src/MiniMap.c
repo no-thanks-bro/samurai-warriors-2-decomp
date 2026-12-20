@@ -8,11 +8,13 @@
    picture (a textured sprite), up to 48 icons of the map's 12-byte object list (f274 / n27E),
    five circle fans, the unit markers (three quads per entry of pt[12] / ent[8]), a list of
    dynamic quads and the scissor set-up.
-   21 of 25 functions in C (func_002191D0 batch 257 from study 296); parked: func_00218550 (60.9%), func_0021A820
-   (97.5%), func_0021CC70 (95.7%); func_0021ABF0 (the sibling of 0x21A820) still asm.
+   23 of 25 functions in C (func_002191D0 batch 257 from study 296; func_0021A820 / func_0021ABF0
+   batch 257 Part B: the distance test as the inline mn_far); parked: func_00218550 (60.9%),
+   func_0021CC70 (96.8%).
    `static` (batch 97): func_00219CD0 / 0x219F60 / 0x21A460 / 0x21B000 / 0x21B120 - their only
    caller is func_0021CC70 (func_00219AA0 calls 0x21A460 too); none writes v0, so func_0021CC70
    keeps v0 free after its first func_00191070 call (guide §6 "Static callee keeps registers").
+   func_0021A820 / func_0021ABF0 static too (batch 257; func_0021CC70's last loops, 95.7% -> 96.8%).
    Notes: docs/notes/batch86.md. */
 
 #include "common.h"
@@ -617,10 +619,128 @@ static void func_0021A460(int k, int on) {
     }
 }
 
-/* func_0021A820: NON-MATCHING (97.5%, FPR colouring of the distance test), best attempt in nonmatching/MiniMap/func_0021A820.c */
-INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021A820);
+/* is the point (x, y) 50 / f244 or farther from the player? The differences come before the
+   radius: the inline's float parameters and both loads are live across the division, which gives
+   the original's FPRs (batch 257; this was the open block of func_0021A820's parked file) */
+static inline int mn_far(MnMap *m, f32 x, f32 y) {
+    f32 dx = x - m->f260;
+    f32 dy = y - m->f264;
+    f32 r = 50.0f / m->f244;
+    return r * r <= dx * dx + dy * dy;
+}
 
-INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021ABF0);
+//@ func_0021A820 0x21A820
+static void func_0021A820(int k, MnEnt *e, MnQuad *q) {
+    MnMap *m = &MN[k];
+    QVec v;
+    f32 cx, cy;
+    int i, far;
+    {
+        int d = 0xF0 - e->n;
+        int r = d % 24;
+        int j = d / 24 % 3;
+        if (e->n > 0x3C && r == 0) {
+            e->t[j] = 60;
+        }
+    }
+    far = 0;
+    if (m->fl.b0) {
+        if (mn_far(m, e->x, e->y)) {
+            far = 1;
+        }
+    }
+    cx = m->f250 + e->x * m->f244;
+    cy = m->f254 - e->y * m->f244;
+    e->n--;
+    for (i = 0; i < 3; i++, q++) {
+        if (e->n == 0) {
+            e->t[i] = 0;
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        } else if (e->t[i] <= 0) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        } else {
+            if (!far) {
+                f32 a = (f32)e->t[i] / 60.0f;
+                f32 d = 32.0f * a;
+                v.x = cx - d;
+                v.y = cy - d;
+                v.z = 3.0f;
+                v.w = 0.0f;
+                q->xyz0 = mn_xyz(&v);
+                v.x = cx + d;
+                v.y = cy + d;
+                v.z = 3.0f;
+                v.w = 0.0f;
+                q->xyz1 = mn_xyz(&v);
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (u8)(108.0f * (1.0f - a)), 0x3F800000);
+            } else {
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+            e->t[i]--;
+        }
+    }
+}
+
+//@ func_0021ABF0 0x21ABF0
+static void func_0021ABF0(int k, MnEnt *e, MnQuad *q) {
+    MnMap *m = &MN[k];
+    QVec v;
+    f32 cx, cy;
+    int i, far;
+    {
+        int r = e->n % 24;
+        int j = e->n / 24 % 3;
+        if (r == 0) {
+            e->t[j] = 30;
+        }
+    }
+    far = 0;
+    if (m->fl.b0) {
+        if (mn_far(m, e->x, e->y)) {
+            far = 1;
+        }
+    }
+    cx = m->f250 + e->x * m->f244;
+    cy = m->f254 - e->y * m->f244;
+    e->n++;
+    for (i = 0; i < 3; i++, q++) {
+        if (e->t[i] <= 0) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        } else {
+            if (!far) {
+                f32 a = (f32)e->t[i] / 30.0f;
+                f32 d = 12.5f * a;
+                u8 al;
+                v.x = cx - d;
+                v.y = cy - d;
+                v.z = 3.0f;
+                v.w = 0.0f;
+                q->xyz0 = mn_xyz(&v);
+                v.x = cx + d;
+                v.y = cy + d;
+                v.z = 3.0f;
+                v.w = 0.0f;
+                q->xyz1 = mn_xyz(&v);
+                al = (u8)(168.0f * (1.0f - a));
+                if (e->kind == 0) {
+                    q->rgbaq = SCE_GS_SET_RGBAQ(0x20, 0xC0, 0xC0, al, 0x3F800000);
+                } else if (e->kind == 1) {
+                    q->rgbaq = SCE_GS_SET_RGBAQ(0xDD, 0x40, 0x20, al, 0x3F800000);
+                } else {
+                    q->rgbaq = SCE_GS_SET_RGBAQ(0xA0, 0xDD, 0x20, al, 0x3F800000);
+                }
+            } else {
+                q->xyz0 = 0;
+                q->xyz1 = 0;
+            }
+            e->t[i]--;
+        }
+    }
+}
 
 //@ func_0021B000 0x21B000
 static void func_0021B000(int k, u8 v, int b) {
@@ -1109,7 +1229,7 @@ void func_0021CBC0(void) {
     }
 }
 
-/* func_0021CC70: NON-MATCHING (95.7%: two arrow-head schedules; the last loops need func_0021A820 / func_0021ABF0 as static C), best attempt in nonmatching/MiniMap/func_0021CC70.c */
+/* func_0021CC70: NON-MATCHING (96.8%: two arrow-head schedules), best attempt in nonmatching/MiniMap/func_0021CC70.c */
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_0021CC70);
 
 //@ func_0021DA50 0x21DA50
