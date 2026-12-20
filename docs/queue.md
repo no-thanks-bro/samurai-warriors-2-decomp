@@ -388,7 +388,7 @@ a few ended one step from a match, and its notes name the next form for each.
   C), func_0034AB30 (99.4%, Part A), func_001B3410 (98.7%, a function of
   `staging/tu_001B2E80.c`; the f42 / f41 lead of `docs/notes/batch282.md`, "Parked"),
   func_001A1CA0 (93.1%, Part C).
-- [ ] Part B: the GS-word `or` form (an s64 shifted y local, an int x local -
+- [x] Part B: the GS-word `or` form (an s64 shifted y local, an int x local -
   `docs/guide/index.md`) on other parked functions with an operand swap in a GS packet
   word: list them from `docs/parked_triage.md` (`[regs]` and "order", operand order) and
   the parked files' headers, then one run each on at most six, best score first.

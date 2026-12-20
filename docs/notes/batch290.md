@@ -140,3 +140,130 @@ staging/tu_001B2E80.c` -> `5/5 match, VERIFY PASS` (the commit script runs both 
 - `tools/gen_variants.py`: a part used only inside another part's value (here `@{X}` inside
   `@{W}`) does name its key in the version (`s_u_w4`) - fine; batch 288's nested-perm naming
   problem did not come up.
+
+## Part B
+
+### Summary
+
+The GS-word form (one term of a GS packet word shifted into an s64 local, the x term in an int
+local or in place) on the parked functions with an operand / register swap in a GS packet word:
+**5 functions tried, one run each, 0 matched, 3 improved** (func_002191D0 93.6 -> 96.3%,
+func_003542E0 89.2 -> 91.8%, func_00202CA0 58.1 -> 67.0%), 2 worse (func_0031D9C0,
+func_0017B170: their parked versions stay the best). All five are under `nonmatching/`, so
+nothing is committed but these notes: the header lines for the real-build lane are below
+(with the exact form, so the improved version can be added to the parked file). No fix file.
+Tool calls: about 50.
+
+How the list was made: a scan of every parked file (237: `nonmatching/`, `staging/nonmatching/`;
+its best version compiled alone with `--short`) for rows where the original and ours have the
+same commutative R-type op (`or` / `and` / `addu` / `daddu` / `xor`) with rs / rt the other way
+round (strict) or the result register on the other operand (loose), and a `dsll` / `dsll32`
+within six rows above (a packet word built from shifted terms): 40 files have such a row, 6 of
+them next to shifts. Of those, a GS packet word is the place in func_002191D0, func_003542E0,
+func_0017B170, func_00202CA0 and (not flagged by the scan: an [order] miss of a UV / RGBAQ pair,
+from `docs/parked_triage.md` and its header) func_0031D9C0. func_00343800 (99.0%) is Part A's
+(its fix file waits in the real-build lane).
+
+### Per function (best score first)
+
+| function | unit | size | before | after (version) | the form (one run) |
+|---|---|---:|---:|---:|---|
+| func_002191D0 | MiniMap | 0x8D0 | 93.6% | **96.3%** (`ein_s`, [order]) | the fl.b3 arm's scissor words: y1 << 48 as an s64 local assigned first, `\| e` last in the word (16 versions) |
+| func_003542E0 | SceneLoading | 0x840 | 89.2% | **91.8%** (`yx_s`, [order]) | SL_VTX's XYZ word: `y0 = (u64)yy << 16` (s64), x in place (8 standalone copies) |
+| func_0031D9C0 | tu_0030BFF0 | 0x290 | 84.7% | 74.8% (no gain) | the UV word's v term as an s64 shifted local before the RGBAQ store, six statement orders x s64 / u64 (12) |
+| func_0017B170 | tu_0017B170 | 0x8E0 | 74.4% | 61.2% (no gain) | the eight XYZ words with y0 / y1 s64 shifted locals, x in int locals or in place, in place or above the RGBAQ words (9) |
+| func_00202CA0 | tu_001FEBA0 | 0x9F0 | 58.1% | **67.0%** (`xy_s`, [order]) | every XYZ word as `xv = T1FE_X(..); ya = (u64)T1FE_Y(..) << 16; q->xyzN = (u64)xv \| ya \| ((u64)0xFFFE << 32);` (6) |
+
+`tools/dk.sh --study python3 tools/regwhatif.py` on func_003542E0 (the one with a register
+verdict to look for): "no renumbering: the interference graph differs - r165 is one value in
+ours but v0 at +0x4c0 and a1 at +0x4c8 in the original" (yy's `+ 0x7FFF` / `+ 1` steps of the
+first vertex are two values in the original). The others are [order] / [code] misses (regwhatif
+is for [regs]).
+
+### Header lines for the real-build lane (study mode does not commit `nonmatching/`)
+
+- `nonmatching/MiniMap/func_002191D0.c`: " * Batch 290 Part B (the GS-word form, 1 run of 16):
+  best 96.3% [order] - both fl.b3 scissor words with the y1 term as an s64 local assigned
+  first, `e = (u64)(int)(1.1666666f * (0.5f * (32.0f + dy + 120.0f * m->f240) - 1.0f)) << 48;
+  p->f2E0 = (u64)(int)(496.0f - 120.0f * m->f240) | ((u64)495 << 16) | ((u64)(int)(1.1666666f
+  * (0.5f * (32.0f + dy))) << 32) | e;` (the same two statements for f18E0; `s64 e;` in the
+  block; u64 the same): y1's chain moves up, but y0 is still computed before it and the last
+  or keeps e as rs (orig: accumulated | y1). e plus f = the other three terms (`f | e`): 96.3%
+  [code], one nop short; f assigned before e: 92.3%; the form on the first word only: 93.4%.
+  Lead: y1, x0, y0 into three locals in the original's order." (Add the version as
+  `//== ein_s` and make the header's first score "best 96.3%".)
+- `nonmatching/SceneLoading/func_003542E0.c`: " * Batch 290 Part B (the GS-word form, 1 run
+  of 8): best 91.8% [order] - SL_VTX's last line as `y0 = (u64)yy << 16; p[k] = (u64)(iv.x +
+  0x7000) | y0 | ((u64)0xFFFE << 32)` with `s64 y0;` (u64 91.6%; the y expression straight
+  into y0 91.8%; x in an int local 91.6%, assigned before y0 89.0%; `y0 | x` 91.3%): the
+  middle two vertices are exact now. Left: the first vertex (the 0x8000 constant hoisted to
+  it; regwhatif: the graph differs - yy's + 0x7FFF / + 1 steps are two values in the
+  original, one in ours) and the last vertex's XYZ / ST interleave (the lwu of 0x88 / 0x8C)."
+  (The file is standalone: the improved version replaces the macro's last line.)
+- `nonmatching/tu_0030BFF0/func_0031D9C0.c`: " * Batch 290 Part B (the GS-word form, 1 run of
+  12): no gain - the UV word's v term as an s64 / u64 shifted local (`vv = (u64)((D_00398940[i].v
+  << 4) | 8) << 16`) before the RGBAQ store, then `p[5] = (u64)u-term | vv` (or u in an int
+  local), six statement orders: 66.3-74.8%."
+- `nonmatching/tu_0017B170/func_0017B170.c`: " * Batch 290 Part B (the GS-word form, 1 run of 9):
+  no gain - the XYZ words with the y terms as s64 / u64 shifted locals y0 / y1 and x in int
+  locals or in place: 60.3-61.2% in place ([flow] 42 blocks / 41), 32.8-33.0% above the RGBAQ
+  words, the macros moved above them 25.4%. The or swaps there are in the RGBAQ byte packing
+  (dsll 8 / 16 / 24); the miss stays the byte-load interleave (the lead above stands)."
+- `nonmatching/tu_001FEBA0/func_00202CA0.c`: " * Batch 290 Part B (the GS-word form, 1 run of 6):
+  best 67.0% [order] (was 58.1%) - every XYZ word as `xv = T1FE_X(<x>); ya = (u64)T1FE_Y(<y>)
+  << 16; q->xyzN = (u64)xv | ya | ((u64)0xFFFE << 32);` with `int xv; s64 ya;` (one ya for all
+  sixteen words); the y local before xv: 54.5%; the y local alone (x in place), one or two y
+  locals, s64 / u64: 54.8%. Left: the w[] loads (the original's lead above stands)." (Add the
+  version as `//== xy_s` and make "best 67.0%" the first score.)
+
+### Listed but not tried (why)
+
+- func_00218550 (MiniMap, 73.9% [flow]): its header says the two XYZ words are right; the
+  scan's two `or` rows are result-register shifts from the m copy in a0 / a1 (ours s0).
+- func_001A52A0 (tu_001A1EB0, 77.5%): the shifted `or` packs the saved option bits, no GS word.
+- func_0014F880 (tu_00147B30, 81.2%): the `or` is a VIF UNPACK word's result register, after
+  the first miss (alpha's colour in the head).
+- func_001D34B0 (95.1%) / func_002DD150 (94.5%): `docs/parked_triage.md` shows a `dsll32` row,
+  but both are s16 MIN clamps, no packet word.
+- func_0023B120 (DistantView, 47.9% [flow]), func_0034DEF0 (tu_0034D1E0, 16.3%): the structure
+  differs first; func_001A4AD0 (62.6%): no GS word; func_0030A990 (98.6%): an `and`, study 288
+  Part C tried three forms.
+
+### What the runs say (one line each, for `docs/guide/index.md`)
+
+- *[order] a GS scissor word whose y1 << 48 term the original computes first* -> the y1 term
+  as an s64 local assigned before the word, the other three terms in the expression with `| e`
+  last: y1's chain moves up (func_002191D0, 93.6 -> 96.3%, not a match: y0 still first).
+- *[order] / graph-differs XYZ words of a vertex macro, x / y temps in swapped registers* ->
+  the y word shifted into an s64 local, x in place: the middle vertices become exact
+  (func_003542E0, 89.2 -> 91.8%).
+- *[order] XYZ words whose x term the original computes before the y division* -> x in an int
+  local assigned first, then the y term shifted into an s64 local (func_00202CA0, 58.1 ->
+  67.0%).
+- The form fixes an `or`'s operands only where the word's schedule is otherwise right; where
+  the miss is a load order around the stores (func_0031D9C0's UV / RGBAQ pair, func_0017B170's
+  RGBAQ bytes) it makes things worse.
+
+### Tools (scratch, described here; not in `tools/`)
+
+- `scratch_b290/swapscan.py [paths] [-j N] [-I DIR]`: for every parked file, its best version
+  (as `tools/wall.py` picks it) compiled alone with `--short`; prints the files with a
+  commutative R-type row whose operands are swapped (strict) or whose result register sits on
+  the other operand (loose), and `gs` when a `dsll` / `dsll32` is within six rows above. About 4
+  minutes for 237 files at `-j 4`. Worth a `--swaps` option of `tools/wall.py`.
+- `scratch_b290/gsv.py`: `emit(parked, out, version, {name: [(old, new), ...]})` - a variants
+  file from a parked file's best version by exact-once text edits (the five runs above were
+  each a 30-line script on it).
+
+### For the next review
+
+- The scan's commutative-swap list for a later study (40 files; the ones at 80% and above,
+  besides the five above and Part A's func_00343800): func_00254AB0 (addu, 97.7% [order]),
+  func_0019D730 (and, 96.0% [code]), func_002E18F0 (addu, 91.4%), func_00202100 (addu, 89.4%),
+  func_001E5D60 (three addu, 88.9%), func_001A36D0 (addu, 88.7%), func_001E4150 (addu, 85.4%),
+  func_003205E0 (addu, 84.7% [flow]), func_001E3580 (addu, 84.4%), func_001AF990 (addu, 83.2%),
+  func_002FF940 (two addu, 83.1%), func_001EA8C0 (addu, 82.1%). Mostly address sums (base +
+  index), so the "index-first `addu`" form of study 286 is the one to try there, not this one.
+- The GS-word form is used up: no parked GS packet word with an operand swap is left that it
+  can turn into a match. func_002191D0 (96.3%) has a concrete next step (three locals in the
+  original's order) for a study.
