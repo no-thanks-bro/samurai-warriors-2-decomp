@@ -17,6 +17,7 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_RGBAQ / UV / XYZ */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"          /* Pad68 D_0043FA00 + padn_trig / padn_rep, D_004E2F70, D_004E5BCC / 5BCE + ready_4E5BCE, D_0058DBA0, D_0058DE23, func_00120C98, func_00105A20 / 51D0 / 5510 / 55B0 / 5310 / 7040, func_001BF220; D_004E3090 (struct T1B5Work, completed below) and func_001BF590 (batch 191) */
 #include "font.h"           /* D_0047C0A4 .. D_0047C0C4, func_001475B0, func_00146630, func_001471D0 */
 #include "SeManager.h"      /* func_00244890 */
@@ -269,9 +270,6 @@ typedef struct {
 
 /* ---- functions of other units ---- */
 
-void func_00105910(u64 *p, u64 tex, int a);     /* texture header (MiniMap.c) */
-void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
-void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (MiniMap.c) */
 int func_001474C0(u8 *s);                       /* font.c: number of lines */
 int func_00244330(void);                        /* SeManager.c */
 void func_001A9A20(T1B5Pk2 *p, int x, int y, int z, int w, int h, int col);   /* tu_001A9210 */

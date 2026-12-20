@@ -19,6 +19,7 @@
 #include "common.h"
 #include "types.h"          /* QVec, D_004E2F70, func_00102090, func_00107040 */
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "vu0.h"
 
 /* ---- types ---- */
@@ -113,8 +114,6 @@ extern int D_005BE100[2][4];    /* .bss: their x (tu_00352680's func_00352740 re
 
 /* ---- other units' functions ---- */
 
-void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
-void func_00105E90(u64 *p, u64 tex);            /* tu_00105100: strip header */
 
 /* min.s through asm (as tu_001FEBA0's t1fe_min) */
 static inline f32 t260_min(f32 a, f32 b) {

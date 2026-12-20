@@ -10,6 +10,7 @@
    (PartsSugo6.c's versus screen). No data of its own (.bss extern). */
 
 #include "common.h"
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"          /* func_00104B00, func_00107000 */
 #include "cmnparts.h"       /* CpBuf, CpEnt, func_001B1460 */
 
@@ -20,7 +21,6 @@ typedef struct {
 } T28CWork;
 extern T28CWork D_005C1290;
 
-u64 func_00104CE0(void *tim, int cbp, int k);   /* tu_00104290: TEX0 of a TIM2 CLUT */
 
 /* ---- this unit ---- */
 

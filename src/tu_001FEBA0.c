@@ -19,6 +19,7 @@
                                D_004E2DC8, D_004E2DF0, func_001051D0, func_00105310,
                                func_00107040 */
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "linkdata.h"       /* func_00102D80, func_00102E90 */
 #include "cmnparts.h"       /* CpObj, func_001AF930, func_001B2CE0 */
 #include "font.h"           /* D_0047C0A4 .., func_00146630, func_001471D0 */
@@ -208,10 +209,6 @@ extern int D_004E2F88[];        /* game-state words: the counts */
 
 /* ---- other units' functions ---- */
 
-void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
-void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
-void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
-void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
 void func_001BF250(int f);                      /* tu_001B5390.c */
 void func_00244890(int id, int a1, int a2, int a3, int a4); /* SeManager.c: a sound */
 void func_00262770(void *p, int k);             /* tu_00260250 (asm) */

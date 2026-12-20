@@ -22,6 +22,7 @@
    (func_0021C720, func_00219CD0; an incomplete array is hoisted / not ordered against stores) */
 #include "types.h"
 #include "macros.h"
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "linkdata.h"       /* func_001026A0, func_00102D80, func_00102E90 */
 #include "vu0.h"
 #include "MiniMap.h"
@@ -186,18 +187,11 @@ typedef char MnMapSize[sizeof(MnMap) == 0x290 ? 1 : -1];
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) MnIVec;
 
 /* ---- other units ---- */
-void func_00105190(u64 *p);                 /* tu_00105100: GIF tag */
-void func_001054E0(u64 *p);
-void func_00105E50(u64 *p);
-void func_00105910(u64 *p, u64 tex, int a); /* texture header */
-void func_001051B0(u64 *p);                 /* GIF tag (A+D) */
-void func_00105B60(u64 *p, u64 tex, int a); /* strip header */
 /* D_004E3070: types.h (batch 245) */
 extern const u8 D_0037BD6C[];               /* .rodata colour r, g, b (func_0021B470; splat labels
                                                each byte, lui-addressed: arrays) */
 extern const u8 D_0037BD6D[];
 extern const u8 D_0037BD6E[];
-void func_00105040(void *p, u32 size, int a);   /* tu_00104F90: send a packet (DMA) */
 
 /* ---- this unit ---- */
 static void func_00218C10(int k, int b);   /* static (batch 89): only this unit calls it; its callers then keep v0 free */

@@ -16,6 +16,7 @@
 #include "common.h"
 #include "types.h"          /* QVec, Unit88, Chara, D_004E5BE0, func_00107040 */
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "cmnparts.h"       /* CpObj, func_001AEAF0, func_001AF1F0, func_001AF920, func_001AFF60 */
 #include "sc_ubase.h"       /* UBaseRec, D_004C7850 */
 
@@ -113,7 +114,6 @@ extern u64 D_00361E78[];
 extern u16 D_00361E98[];
 extern u16 D_00361E9A[];
 
-void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
 int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, u32 *out, f32 sx, f32 sy);
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g);
 static void func_00268030(void);

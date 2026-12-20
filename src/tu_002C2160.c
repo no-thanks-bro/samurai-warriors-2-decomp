@@ -11,6 +11,7 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"          /* D_004DEAB0, D_004E2DC0, D_004E2F70, D_00378680, D_005C5418,
                                func_00105980 / 0x105A20 / 0x107040, D_004E3078 */
 #include "cmnparts.h"       /* CpBuf, func_001B1890 / 0x1B15B0 */
@@ -337,7 +338,6 @@ void func_00312670(void *p);                /* tu_0030BFF0.c: a 0x1C-byte frame 
 void func_00313010(u64 *p, u8 r, u8 g, u8 b, u8 a0, u8 a1);  /* tu_0030BFF0.c: colours */
 void func_00312F30(u64 *p, f32 u0, f32 v0, f32 u1, f32 v1);  /* ... texture rectangle */
 void func_00312BE0(u64 *p, int z, f32 x0, f32 y0, f32 x1, f32 y1);  /* ... screen rectangle */
-void func_00105DD0(u64 *p);                 /* (im_manager.c) */
 void func_003142B0(int k, int j, int x, int y, int z, int w, int h, int a, int b);
 void func_00314660(int v, int a, int x, int y, int z, int w, int h, int c, int b);
 void func_003149C0(T2C2Cnt *c, int a, int b, int n);

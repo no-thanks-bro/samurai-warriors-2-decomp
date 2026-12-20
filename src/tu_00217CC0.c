@@ -10,6 +10,7 @@
 #include "common.h"
 #include "types.h"          /* QVec, func_001051D0 / func_00105490 / func_00105C70 */
 #include "macros.h"         /* SCE_GS_SET_XYZ */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "vu0.h"            /* vu0FTOI4Vector */
 
 /* ---- types ---- */
@@ -30,7 +31,6 @@ typedef struct {
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T217IVec;
 
 /* ---- other units' functions ---- */
-void func_00105DD0(u64 *p);         /* tu_00104290.c: send a packet of func_00105C70 */
 
 /* ---- this unit's functions ---- */
 void func_00217CC0(void);

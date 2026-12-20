@@ -28,6 +28,7 @@
 #include "common.h"
 #include "types.h"          /* Chara D_00484350, Big4E5BE0 D_004E5BE0, Unit88, Rec240 D_004C4130, D_0039C4C0, D_004E2F70, D_004E18F0, func_00107040 */
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "vu0.h"
 #include "tu_00250FD0.h"     /* this unit's functions other units call (batch 167) */
 
@@ -180,8 +181,6 @@ extern u16 D_00361E9A[];
 
 /* ---- other units' functions ---- */
 
-void func_00105190(u64 *p);                 /* tu_00105100: GIF tag */
-void func_00105910(u64 *p, u64 tex, int a); /* texture header */
 void *func_0014FBE0(int m, u8 k);          /* tu_00147B30: a model's bone matrix k */
 int func_0019CEC0(int a, int b, f32 sc);    /* the width of a name (SceneTitle.c) */
 int func_001AFF60(u64 *p, int a, int b, f32 *pos, int col, int alpha, f32 sx, f32 sy, int f,

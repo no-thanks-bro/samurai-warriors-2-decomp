@@ -30,6 +30,7 @@
 
 #include "common.h"
 #include "macros.h"
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"
 #include "vu0.h"
 #include "linkdata.h"     /* func_00102E90 */
@@ -875,7 +876,6 @@ void func_002CFE10(int x, int y, int z, int k, u8 alpha)
    pointer IV swap s0 / s1). */
 extern u64 D_004E3070[];    /* cmnparts.c's work block (CpTex.h[0]): a texture handle */
 extern u32 D_004E2F84[];    /* the number of set PGS->f44D8 values (sc_ctrl.c) */
-void func_00105910(u64 *p, u64 tex, int a); /* texture header (MiniMap.c) */
 static inline int pb_unit(u32 i)
 {
     return i >= D_004E2F84[0] ? 0 : PGS->f44D8[i];

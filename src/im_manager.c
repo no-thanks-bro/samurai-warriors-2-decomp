@@ -15,6 +15,7 @@
 #include "SeManager.h"
 #include "vu0.h"
 #include "macros.h"
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "im_manager.h"
 #include "tu_00143B80.h"   /* func_00143F80 / 0x144020 / 0x144060 (batch 251) */
 
@@ -121,15 +122,9 @@ static void func_00226660(Scr *s);
 void func_00223EB0(Im *m, Rec *r);
 static void func_00227E80(Mgr *m, Rec *r);
 
-void func_00105DD0(u64 *h);
-void *func_00105F20(void);
 static void func_00228140(Mgr *m);
 static void func_00228310(int z, u32 r, u32 g, u32 b, u32 a, int k);
 static void func_002281B0(Rec *r, void *src);
-void func_00106080(void *h);
-void func_00105FC0(void *h, int k);
-u64 *func_00105270(void);
-void func_001053D0(u64 *p, int k);
 static void func_00228730(Im *m);
 static void func_00223B90(Mgr *m, int n);
 static void func_00223540(Rec *r, u8 *src);

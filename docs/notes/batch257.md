@@ -404,3 +404,24 @@ WAITS 2 (Stage func_00195130 / func_001954B0, waiting for func_00194F50 as befor
   references.
 - Not done (not in the item): study 298's cheap lead (1) on the parked file (sy as a real
   variable so 1.1666666f is numbered before 7.5f) - a one-sweep study part.
+
+### Commit 2: header step 1 - tu_00104290's packet functions into `include/tu_00104290.h`
+
+- `include/tu_00104290.h` declares 18 more of the unit's functions with the definitions' types:
+  func_00104B70 / 0x104CE0 / 0x104D50 / 0x104DB0 (TIM2 TEX0 words, `u64 (void *tim, ...)`) and
+  func_00105040, 0x105190, 0x1051B0, 0x105270, 0x1053D0, 0x1054E0, 0x105910, 0x105B60,
+  0x105DD0, 0x105E50, 0x105E90, 0x105F20, 0x105FC0, 0x106080 (the immediate send and the GIF tag
+  / primitive headers).
+- 16 callers include the header and dropped their copies (`scratch_b257f/edit_h1.py`, a one-off):
+  MiniMap.c (7), im_manager.c (6), tu_001FEBA0.c (4), tu_001B5390.c, tu_002691D0.c (3 each),
+  PartsSugo6.c, cmnparts.c (incl. func_00104290), tu_00250FD0.c, tu_00260250.c (2 each),
+  ModelSugo6.c, ScenePreBattle.c, tu_001DEA00.c, tu_00217CC0.c, tu_00268030.c, tu_0028CC60.c,
+  tu_002C2160.c (1 each). The only differing view, im_manager.c's `void *func_00105F20(void)`
+  (the header: `u64 *`), changed with the rest - the result goes into a `void *` array, same code.
+- Kept local (a unit that differs keeps its view): func_00104560 / 0x104640 / 0x104720 /
+  0x1048A0 in cmnparts.c and tu_00143B80.c (`void *p`; the definitions take tu_00104290.c's own
+  `T104Up *`, which is not in the header). The unit's other exported functions stay in types.h
+  (lines 711-719, 819-821, 840, 923-934, 1006) - not part of this step.
+- Check: `tools/harness_all.py` "units 238, bad 0" before and after; `tools/check_parked.sh`
+  208 files, OK 208 (MATCH 2), identical scores before and after.
+- `docs/guide/headers.md`: the short row and the description of `include/tu_00104290.h`.

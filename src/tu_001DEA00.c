@@ -28,6 +28,7 @@
 
 #include "common.h"
 #include "macros.h"         /* SPR */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "types.h"          /* QVec, D_0039C5C0, D_0039C4C0, D_0039C650, D_004E2DC0, Info64 D_004C7844, func_00118BC0, func_00191550 */
 #include "vu0.h"
 #include "effect.h"         /* func_001CEB30, func_001CF060, func_001CF1F0, func_001CF320, func_001CF4E0, func_001CFAC0 */
@@ -184,7 +185,6 @@ void func_00221330(f32 r, f32 g, f32 b, f32 a);      /* StgAmbient.c */
 void func_002213B0(int c, int sel);                  /* StgAmbient.c */
 void func_00221860(int c, int sel);                  /* StgAmbient.c */
 void func_002207E0(void);                            /* StgAmbient.c */
-u64 *func_00105270(void);                           /* tu_00105100: an A+D packet (im_manager.c) */
 u8 *func_00217780(u32 size);                         /* ev_config.c: allocate from the event heap */
 void *func_00217320(void);                           /* ev_config.c */
 void *func_0014FBE0(void *mdl, u8 k);                /* tu_00147B30.c: bone matrix k (Weapon.c: u8 k; tu_001E2F60: int k) */

@@ -20,6 +20,7 @@
 #include "common.h"
 #include "types.h"          /* D_004DEAB0 (GameState), D_004E2F70, func_00107040 */
 #include "macros.h"         /* SCE_GS_SET_* */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 
 /* ---- types ---- */
 
@@ -131,9 +132,6 @@ extern u64 D_004E3070[];        /* .bss texture pack handles (cmnparts.c CpTex) 
 
 /* ---- other units' functions ---- */
 
-void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
-void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
-void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
 void func_001A7AA0(int n, u64 *p);              /* tu_001A7980: the UV corners of a small digit */
 
 /* ---- this unit's functions ---- */

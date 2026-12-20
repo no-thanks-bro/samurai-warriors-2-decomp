@@ -11,6 +11,7 @@
 #include "linkdata.h"
 #include "types.h"
 #include "macros.h"     /* SCE_GS_SET_RGBAQ / UV / XYZ */
+#include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "cmnparts.h"
 
 /* the unit's .bss work block, 0x4E2FE0-0x4E3090 */
@@ -42,10 +43,8 @@ extern CpWork D_004E2FE0;
 
 extern char D_00377D30[]; /* "cmnparts.c" */
 
-void *func_00104290(u32 size);
 void func_00104720(void *p, int a);
 void func_00104560(void *p);                       /* packet set-up (func_001AEAF0) */
-void func_00105910(u64 *p, u64 tex, int a);        /* texture header (MiniMap.c) */
 void func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, int f, f32 sx, f32 sy);
 f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, int f, f32 sx, f32 sy);
 int func_0019CDF0(int a);
