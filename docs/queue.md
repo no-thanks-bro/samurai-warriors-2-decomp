@@ -245,6 +245,10 @@ Needs: 269 ticked (one real-build agent at a time).
 
 - [ ] Part A: the join of `staging/tu_001B2E80.c` into `src/Bullet.c` (alone, not in a group).
 - [ ] Part B: the row tu_0024C7F0 as a unit, and the declarations of the second decision.
+  **Changed by study 290 Part C:** both helpers match now, so both rows are promoted in
+  full - tu_0024BF70 (2 of 2) and tu_0024C7F0 (3 of 3), five functions, no `INCLUDE_ASM`
+  and no parked file left; the unit rows and the steps are in `docs/notes/batch290.md`,
+  Part C, and they replace what the second decision below says about one C function.
 
 Decisions (main session, checkpoint after batch 282; the sha1 gate is the judge):
 
