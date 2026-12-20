@@ -376,3 +376,9 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   (+1.180%, 4513 → 4636 functions, 224 → 232 units; six staging files and two complete
   rows wait). About 11M token equivalents, sessions of 47–111 turns with a mean context
   of 85–139k tokens, about 1 h 10 of agent time. No cut-off.
+- 2026-12-20, the same chat, "continue for 1 more round and then stop": items 269, 281,
+  285 (real build) and 292, 294 (harness studies), fifteen sessions. 74.409% → 76.115%
+  (+1.706%, 4636 → 4682 functions, 232 → 238 units; nothing waits in `staging/` any
+  more). About 15.6M token equivalents, sessions of 33–90 turns with a mean context of
+  66–154k tokens, about 2 h of agent time. One power cut in the middle of study 294 Part
+  D; the session was resumed in the same chat and nothing was lost.

@@ -8,8 +8,27 @@ Older bullets (batches 60–216: parked functions with their leads, study candid
 candidates, chores) are in `docs/backlog_archive.md` — search it for a unit or function
 name when an item is written; do not read it through.
 
-- From batches 265–290 (2026-12-20; the newest state - where the next bullet disagrees,
-  this one holds): **in the build** - tu_00114ED0 (77 of 82; five parked in
+- From batches 269–294 (2026-12-20; the newest state - where a bullet below disagrees,
+  this one holds): **everything matched is in the build; `staging/` holds no file.**
+  292 functions are left (`tools/next.py`; `tools/untried.py` by unit: tu_002691D0 six
+  untried / 43 kB, tu_00151020 seven / 31 kB, tu_0027C110 seven / 24 kB, MotionManager six
+  / 23 kB, tu_00260250 three / 18 kB, tu_00147B30 two / 18 kB, tu_001B5390 three / 17 kB).
+  **Parked, with a lead** (items 296 / 257): func_001A50E0 86.2%, func_00298390 95.2%,
+  func_00354B20, func_0019D730 98.0%, func_002191D0 98.8%, func_0034CC10 96.0%,
+  func_002CBBD0 99.9%, func_001EED10 99.5%, func_0023FD00 99.0%, the three tu_002691D0
+  files with the `h` / `r` prologue. **Parked, tried, no lead:** study 292's seven misses
+  (func_0021F9B0, func_00288190, func_002AD970, func_0018D8E0, func_001A72A0,
+  func_00204C50, func_002CBBD0's three forms), the functions first meant for its Part D
+  (func_002374F0 and the four "registers agree, an instruction more or less" files:
+  func_00346ED0, func_003037D0, func_0015EB70, func_00329370), study 294 Part C's three
+  without gain (func_00254AB0, func_00202100, func_001A36D0), the 26 "graph differs"
+  files of `docs/notes/batch292.md`. **Fresh, named** (items 298 / 287): func_0015DF70,
+  func_00156EB0, func_002F9D10, func_0018B1B0, func_001B1B30, func_002BC070,
+  func_0027C110. **Giants:** func_001B3A90 (Bullet.c, 0xFA0), func_0017DAE0,
+  func_0019F230, func_001A0B20. **Chores:** one type for Bullet.c's `Bullet` and
+  MotionManager.h's `Eff`; tu_00151020.c's `Mdl` and model.h's `ModelInst2` are likely one
+  object; func_0018D6C0's third parameter as `long r` when func_0018D8E0 is worked again.
+- From batches 265–290 (2026-12-20): **in the build** - tu_00114ED0 (77 of 82; five parked in
   `nonmatching/tu_00114ED0/`), tu_001145F0 (func_00114840 parked 93.7%), tu_00118670,
   tu_00118010, tu_001181C0, tu_00118310, tu_0017DAE0 (the giant func_0017DAE0 asm),
   tu_0017B170 (func_0017B170 parked 74.4%), func_00288DB0 / func_00288F40, func_00343800

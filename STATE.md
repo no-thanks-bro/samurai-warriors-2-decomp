@@ -132,14 +132,12 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
-on 2026-12-20, at the checkpoint after batch 290: sha1 OK, 74.409%, 4636 functions, all
-232 units pass `mwcc_try.py --data` (124 s); 222 parked files check OK.
+on 2026-12-20, at the checkpoint after batch 294: sha1 OK, 76.115%, 4682 functions, all
+238 units pass `mwcc_try.py --data` (122 s); 213 parked files check OK.
 Docker Desktop must be running for every build step.
-Waiting outside the build: four staging files of batches 278 / 280 (item 269; two of them
-are complete since studies 284 / 290), `staging/tu_001B2E80.c` (5 of 6; item 281 joins it
-into `src/Bullet.c`) and the two complete rows tu_0024BF70 / tu_0024C7F0 as standalone
-files (item 281); all six files in `staging/` pass `tools/verify.sh staging/<file>.c`;
-`staging/fixes/` is empty.
+Nothing waits outside the build: `staging/` holds no file, `staging/fixes/` and
+`staging/improved/` are empty (`staging/nonmatching/` keeps the standalone parked files of
+four asm rows).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -170,42 +168,56 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-20) after one more round — items 265, 267 (real build), 284 and 290
-(harness studies) — and its checkpoint; nothing is running, nothing is half-done.** The
-user: "continue, one more round then stop and report". It was the second round with the
-process changes of `docs/process_review.md`, and it held the gain of the first
-(`docs/process_review.md`, last section): 73.229% → 74.409% (+1.180 points, 123
-functions, 8 units) in about 1 h 10 of agent time for about 11M token equivalents — 9.5M
-a point (10.0M in the round before, 18.5M before the changes), 58 minutes a point in both
-rounds (147 before). Every commit passed at the first try and the main session's
-`tools/verify.sh --clean` gave the same number. The standing checkpoint interval is 4
-batches. How many rounds the next sitting gets is the user's call (run the loop as usual
-until they say stop, or for the number of rounds or batches they name — then stop by
-yourself after the last one, with the full handoff).
+**Stopped (2026-12-20) after a third round with the new process — items 269, 281 (real
+build), 292 and 294 (harness studies), with the short apply item 285 — and its
+checkpoint; nothing is running, nothing is half-done.** The user: "continue for 1 more
+round and then stop". The round: 74.409% → 76.115% (+1.706 points, 46 functions, 6 units)
+in about 2 h of agent time for about 15.6M token equivalents — 9.1M a point (9.5M and
+10.0M in the two rounds before, 18.5M before the changes; `docs/process_review.md`, last
+section). Every commit passed at the first try and the main session's `tools/verify.sh
+--clean` gave the same number. A power cut stopped the chat in the middle of the last
+study part; nothing was lost (the session was resumed with `SendMessage`). The standing
+checkpoint interval is 4 batches. How many rounds the next sitting gets is the user's call
+(run the loop as usual until they say stop, or for the number of rounds or batches they
+name — then stop by yourself after the last one, with the full handoff).
+
+**What changes from here:** everything that was matched is in the build; no staging file
+waits. 292 functions are left (`tools/next.py`): 71 never tried (about 4 kB each, 293k
+bytes), 213 parked (about 1 kB each, 219k bytes), 8 others. A round will bring fewer
+points than the last three, because those also drew on finished files that waited.
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–290 and kept it; nothing was said about option B.
+The user tried it over batches 60–294 and kept it; nothing was said about option B.
 
 - **First when the user says to start / "continue":** resume checklist of
-  `docs/playbook.md` §1 (clean tree, Docker up), then launch **269 Part A** (real build:
-  the two files of batch 278) and **292 Part A** (harness study: the register check over
-  the parked files of the classes "order" and "code", no source forms yet) together, each
-  with the launch message of playbook §2 and `subagent_type: "decomp-worker"`. Then part
-  after part, item after item: real-build lane 269 → 281 → 283 → 257, harness lane 292 →
-  294 (one harness session at a time). The **checkpoint** comes after four items (269,
-  281, 292, 294 — the user's number counts items, not parts): `tools/verify.sh --clean`,
-  `tools/agent_cost.py` on the sessions (playbook §4 step 3a). Next free batch numbers:
-  285 (real build), 296 (harness).
-- **Waiting outside the build** — item 269: `staging/tu_0034A6A0.c` (complete, 6 of 6),
-  `staging/tu_0034B300.c`, `staging/tu_0019E2E0.c`, `staging/tu_00337D30.c` (complete, 4
-  of 4, its `.rodata` 0x399400–0x399470), with their parked attempts in
-  `staging/nonmatching/`; `staging/tu_001A0380.c` is not promoted (superseded by
-  `staging/tu_0019E2E0.c`; item 269 deletes it and moves its parked files). Item 281:
-  `staging/tu_001B2E80.c` (5 of 6, the giant func_001B3A90 asm) and the rows tu_0024BF70
-  (2 of 2) and tu_0024C7F0 (3 of 3), complete as standalone files in
-  `staging/nonmatching/<row>/`. Other standalone parked files of asm rows:
-  tu_0024A750, tu_0033A640, tu_00217F50, tu_00353EC0. Header lines for parked files under
-  `nonmatching/` wait in `docs/notes/batch290.md` (Parts B and D; item 269 Part C).
+  `docs/playbook.md` §1 (clean tree, Docker up), then launch **283 Part A** (real build,
+  tools: the fix-file checker) and **296 Part A** (harness study: the separate-symbol
+  rule on three named functions) together, each with the launch message of playbook §2
+  and `subagent_type: "decomp-worker"`. Then part after part, item after item: real-build
+  lane 283 → 257 → 287, harness lane 296 → 298 (one harness session at a time). The
+  **checkpoint** comes after four items (283, 257, 296, 298 — the user's number counts
+  items, not parts): `tools/verify.sh --clean`, `tools/agent_cost.py` on the sessions
+  (playbook §4 step 3a). When the studies leave fix files after the real-build lane's
+  last part, a short apply item first (as 279 and 285). Next free batch numbers: 289
+  (real build), 300 (harness).
+- Decisions of the round of 2026-12-20, batches 269–294 (do not re-decide): **tu_0034A6A0
+  is its own unit** (6 of 6); **tu_0034B300 is two rows joined** (8 of 10; the stage
+  tables D_00399710 / D_00399860 are `QVec []` in types.h; the `.bss` border is at
+  0x5F3BB0; `_dpfle` is a linker-only `// ld:` name because 0x143B50 is a C function);
+  **tu_0019E2E0 is four rows joined** (3 of 8; its parked files carry the superseded
+  file's types); **tu_00337D30 is complete** (`.rodata` 0x399400–0x399470 and `.data`
+  0x36E7C0–0x36E7E0 from C); **Bullet.c is 0x1B2E80–0x1B5390** (func_001B2E80 and
+  func_001B2F90 static; only the giant func_001B3A90 is asm); **tu_0024BF70 and
+  tu_0024C7F0 are complete units**; func_001499F0's third parameter is a pointer
+  (`include/model.h`); GameState has `u32 f44C0`; `Act.f08` / `f0A` and fmodf
+  (func_00137098) are in types.h; D_004E2FD4 / D_004E2FD6 / D_004E2FD9 are symbols of
+  their own. Method: the register check (`tools/regwhatif.py`) names a change for
+  `[regs]` files (26 of 51) but not for the classes "order" and "code" (2 of 45) - for
+  those, read the PCode stages it keeps (`--keep`); a store and a load of one block keep
+  source order through a byte-offset view; a tail of stores to neighbouring words goes
+  through each word's own symbol; a study's better-but-not-matching version is committed
+  under `staging/improved/`. Used up: the GS-word `or` form, the static-callee lever, the
+  index-first `addu` form (the front end canonicalises an address sum).
 - Decisions of the round of 2026-12-20, batches 265–290 (do not re-decide; those still to
   be carried out are under items 269 / 281 as "Changed by study ..."): **tu_00114ED0 is
   one unit** (0x114ED0–0x118010, 77 of 82 in C, its `.rodata` stays extern - the
@@ -1563,6 +1575,30 @@ The user tried it over batches 60–290 and kept it; nothing was said about opti
     round after the process changes (about 11M token equivalents and 1 h 10 of agent time
     for +1.180 points); full handoff. The round: 73.229% → 74.409% (4513 → 4636
     functions, 224 → 232 C units).
+  - Batch 269 (2026-12-20, four parts): the files of batches 278 / 280 promoted
+    (tu_0034A6A0 6 of 6, tu_0034B300 8 of 10 as two rows, tu_0019E2E0 3 of 8 as four
+    rows, tu_00337D30 4 of 4); study 292's func_00283830 put in and 44 parked files given
+    the studies' header lines; func_00156450 (tu_00151020, 0x6A0) matched from the asm in
+    8 runs. 75.427%, 4659 functions, 236 C units.
+  - Batch 292 (study, three parts): the register check over the 45 parked files of the
+    classes "order" and "code" at 95% and more - 2 renumber, 11 order only, 26 graph
+    differs; of 12 leads 5 match (func_00283830, func_001E39D0, func_0024E240,
+    func_00182810, func_00331B60). Part D dropped.
+  - Batch 281 (three parts): seven fix files put in (studies 292 and 294); the row
+    tu_001B2E80 joined into `src/Bullet.c` (five functions); the rows tu_0024BF70 and
+    tu_0024C7F0 as complete units (five functions). 76.042%, 4676 functions, 238 C units.
+  - Batch 294 (study, four parts): the tu_002691D0 family matches (three functions: the
+    record pointer taken from the symbol before the base pointer); func_001A4F70 /
+    func_001A4E30 match (each tail word its own symbol), func_002191D0 98.8%; the
+    index-first `addu` form on six: none; the sc_ctrl chain matches (four functions,
+    three of them rewritten from the asm).
+  - Batch 285 (one short session): study 294's six fix files and four improved parked
+    versions put in. 76.115%, 4682 functions, 238 C units.
+  - Checkpoint after batch 294 + stop (2026-12-20): `tools/verify.sh --clean` PASS at
+    76.115% in 122 s; 213 parked files pass; nothing waits in `staging/`; the
+    third round after the process changes (about 15.6M token equivalents and 2 h of agent
+    time for +1.706 points); full handoff. The round: 74.409% → 76.115% (4636 → 4682
+    functions, 232 → 238 C units).
 
 
 
@@ -3442,6 +3478,31 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
   (7) What a study changes for a waiting promotion item was written into that item at
   once (four short `--only docs/queue.md` commits); the promotion sessions then needed no
   word from the main session.
+- Checkpoint after batch 294 + stop (2026-12-20), the third round with the process
+  changes: (1) The cost a point stays where the changes put it: 9.1M token equivalents
+  (9.5M, 10.0M; 18.5M before). Nine of fifteen sessions had 53 turns or fewer (0.5–0.8M
+  each); the long ones were study and from-scratch sessions of 78–90 turns (1.5–2.4M).
+  Splitting an item into an apply part, a join part and a rows part before launching it
+  (281) gave three sessions of 39–48 turns. (2) The backlog of finished files is used up:
+  about half of the last three rounds' points came from promoting files matched earlier.
+  From here a round is worth what it matches - expect about half the points for the same
+  cost. (3) A parked function now costs what a fresh one does (0.36M → 0.5M → 0.67M a
+  function; per kB about the same as the fresh func_00156450). The harness lane is half
+  named leads, half fresh functions from the next round on. (4) Named leads against
+  sweeps, again: the tu_002691D0 family 3 of 3, the tail pair 2 of 3, the sc_ctrl chain
+  4 of 4, the second half of study 292 4 of 6 once it looked for alias pairs first -
+  against 0 of 6 for the index-first form and 1 of 6 for study 292's first half. The
+  register check does not name a change for the classes "order" and "code" (2 of 45);
+  what explained those misses was reading the PCode stages `regwhatif.py --keep` saves.
+  No sweep parts any more. (5) A parked first draft with a low score says nothing about
+  the function: the three sc_ctrl callees (8%, 15%, 61%) matched when they were written
+  again from the asm with `tools/card.py`. Below about 60%, write again; do not patch.
+  (6) A study that improves a parked file must commit the version (`staging/improved/`);
+  three improved versions had been left in a git-ignored scratch directory and were only
+  found because the next agent looked there. (7) A power cut in the middle of a part cost
+  one resume message and about 0.3M of re-read context; the scratch files had survived
+  and the agent re-ran its last check before going on. Nothing else was touched, because
+  every finished part was already committed and pushed.
 
 
 

@@ -218,3 +218,34 @@ What it says:
 - **Sessions were still longer than the 50-turn target** where the work was not plain: a
   very large unit, a join, data from C, and a "budget allows" tail. The tail is a part of
   its own from the next round on.
+
+## Measured: the third round (batches 269–294, 2026-12-20)
+
+Items 269, 281 (real build), 292 and 294 (harness studies) and the short apply item 285 —
+fifteen sessions.
+
+| | before the changes | first round | second round | third round |
+|---|---|---|---|---|
+| progress | +1.248 | +1.805 | +1.180 | +1.706 |
+| functions into the build | 106 | 76 | 123 | 46 |
+| agent time | about 3 h | about 1 h 45 | about 1 h 10 | about 2 h |
+| eq, all sessions | 23.1M | 18.0M | 11.2M | 15.6M |
+| eq per point of progress | 18.5M | 10.0M | 9.5M | 9.1M |
+| agent minutes per point | 147 | 58 | 58 | 70 |
+| sessions, turns each | 4, 155–227 | 12, 37–132 | 8, 47–111 | 15, 33–90 |
+
+Per item: 269 3.9M (four files promoted in two parts 1.7M, an apply part 0.7M, one fresh
+function of 1.7 kB 1.5M); 281 1.65M (seven fix files 0.47M, a join 0.64M, two rows 0.54M);
+285 0.63M; 292 3.4M (the check over 45 files 0.5M, twelve leads 2.9M: five matches); 294
+6.1M (nine matches; the part that swept a form over six files 0.8M for nothing; the last
+part 2.4M with a power cut in it).
+
+What it says:
+
+- **Three rounds in a row at 9–10M a point**: the saving is the process, not luck.
+- **The parts are the right size now where the work is plain** (apply, join, promote: 39–53
+  turns, 0.5–0.7M). Study and from-scratch sessions still run 78–90 turns; one function
+  or one lead family a part is the cut for the next round.
+- **A parked function cost 0.67M** (0.36M, 0.5M before): as dear as a fresh one. And the
+  files that waited to be promoted are used up, so the next rounds earn their points from
+  new matches only - about half as many points for the same cost is the honest forecast.

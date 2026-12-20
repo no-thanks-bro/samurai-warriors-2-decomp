@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–290
-(fifty-one checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–294
+(fifty-two checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -412,6 +412,14 @@ swept over files that only look alike matched nothing (two parts). A sweep gets 
 part at most; a study's "for the next review" leads become the next study item's parts.
 The cost of a parked function is rising (0.36M, then 0.5M token equivalents): when it
 passes what a fresh function costs (about 0.6M), the harness lane goes back to fresh code.
+It passed it in the round of batches 269–294 (0.67M): from item 298 on the harness lane
+is half named leads, half fresh functions from the asm (one a part, `tools/card.py`
+first, at most ten runs), handed over as fix files like a study's matches. A parked first
+draft below about 60% is written again from the asm, not patched. For a miss of the
+classes "order" and "code" the register check names nothing; the PCode stages that
+`tools/regwhatif.py --keep` saves show which statement a misplaced store or `lui` came
+from. With no staging file left to promote, a round's points are what it matches: about
+half of the three rounds before for the same cost.
 
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
@@ -673,6 +681,12 @@ When the user says stop, wrap up, or that the usage limit is near:
   the user say what a number means, in plain words, before the number. Then: "continue,
   one more round then stop and report" — items 265, 267, 284 and 290, the checkpoint,
   the handoff and the report.
+- 2026-12-20, the same chat: "continue for 1 more round and then stop" — items 269, 281,
+  292 and 294 (with the short apply item 285), the checkpoint, the handoff and the
+  report. The user wrote "continue please" once while two sessions were running (nothing
+  was stuck: say so in one line and go on), and after a power cut "I lost power please
+  continue": the tree was clean, the one interrupted session was resumed with
+  `SendMessage` (§5), and the round was finished.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and
