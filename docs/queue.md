@@ -169,7 +169,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 300 | harness-only (study) | fresh functions from the asm, one a part
+### [x] 300 | harness-only (study) | fresh functions from the asm, one a part
 
 Needs nothing but this lane's order (one harness session at a time). Why: in the round
 of batches 283–298 three of four fresh functions matched (2.7–3.8 kB each, 0.6–2.5M),

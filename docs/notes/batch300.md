@@ -283,3 +283,112 @@ forms; func_0027DF30 also reads D_0043FA48 (the held buttons).
   step, not more forms of the same.
 - The best score (66.8%) understates how close it is: 677 / 677 instructions, the same
   mnemonics in place; 293 "bad" are nearly all the five s-registers.
+
+## Part D
+
+### Summary
+
+func_0027EBA0 (tu_0027C110, 0xBE0, 759 insns; never tried) written from the asm: **not matched
+at the run cap** (10 runs, the last one the pragma sweep): best 93.5% (63 bad) with the
+original's instruction count (759 / 759), class [order]. Saved as
+`staging/improved/tu_0027C110__func_0027EBA0.c` (variants file against the unit, version `best`,
+what it is, what made it and the lead in its header). No fix file.
+
+Check (against the live `src/tu_0027C110.c` and `include/`):
+
+```
+tools/check_parked.sh --unit tu_0027C110 staging/improved/tu_0027C110__func_0027EBA0.c staging/improved/tu_0027C110__func_0027C110.c
+OK     66.8%  staging/improved/tu_0027C110__func_0027C110.c  [variants vs src/tu_0027C110.c]  header 66.8%
+OK     93.5%  staging/improved/tu_0027C110__func_0027EBA0.c  [variants vs src/tu_0027C110.c]  header 93.5%
+parked files: 2   OK 2 (MATCH 0)   BROKEN 0
+```
+
+| address | size | runs | result |
+| --- | --- | --- | --- |
+| 0x27EBA0 | 0xBE0 | 10 | PARKED 93.5% [order], 759/759 insns: two scheduling blocks (the pop's path store) and s0 / s1 swapped |
+
+What the function is: the "go back" box of the board game (func_00285E50 calls it with
+T27_CUR): step 0 waits for func_0027DF30(j); step 1 is a yes / no box on player j's pad (0x40 /
+0x10 take back the last square of the walked path SgPl.pad16 = T27Pl + 0x1E: cursor, camera
+target, die 0 put beside it; 0x40 on "no" goes to step 2); step 2 clears the last path square,
+makes it the player's square, takes its side piece (func_002890D0) and may call
+func_002879C0(3, 1, j). The twin func_0032D360 (0.40) gave only the arm shapes; the unit's
+func_0027F780 is the closer sibling (the same 0x8000 / 0x2000 / 0x40 / 0x10 box).
+
+How it got there (runs, best of each): 1: 81.3% (a T27Pl pointer local); 2-3: 77-83% (index
+types of the two pad reads, the pop through a pointer-returning inline); 4: 83.5% (the game block
+offset by the player); 5: 90.5% / 759 insns (`u8 *gb` + the pop's getter written like its
+store); 6: 92.4% (step 2's reads through a u32-index inline); 7: 93.4% (the clear through one
+too); 8: 93.5% (`int v = 0x50`); 9: declaration order of i / k, u8 * stores: no change; 10: the
+pragma sweep (57 settings x 2 versions): nothing better.
+
+### Parked
+
+func_0027EBA0: best 93.5%, [order]. Residual: (1) the pop store of both arms (0x27EDFC,
+0x27F118): the original issues n + 0x1E, the reload of D_005BE12A, 0x50, the record address,
+then the ++ and its store, then the path store; ours puts the base `la` and the ++ store before
+the record address is complete (before_scheduling: ours has inc, Y, P, 0x50, n + 0x1E, addr, sb).
+(2) step 2's "no" branch: the original loads the board size after the two stores to the player
+record; ours hoists it above them (MWCC knows gb points into D_005BE140; the label D_005C127F[0]
+and a u8 * store change nothing). (3) gb s0 / k s1 against s1 / s0. regwhatif: "the interference
+graph differs" because of (1). Lead: (1) first with `regwhatif.py --keep` (compare the pop block
+of `before_scheduling`: the original's order suggests the 0x50 and the record pointer are
+evaluated before the ++ - a form that computes the pointer first without making it a folded
+local), then (2) a store form MWCC cannot place (a pointer it does not track), then regwhatif
+for (3).
+
+### New idioms (for the guide, one line each)
+
+- A player record base computed ONCE into an s-register before a second test and read at
+  0x2E4C / 0x2E5F / 0x2E60 off it (base + j * 0x30, the record offset in the displacement): a
+  pointer to the game block offset by the player, `u8 *gb = D_005BE140 + (u32)j * 0x30;` read as
+  `((T27Game *)gb)->pl[0].f`; a `T27Pl *` local gives base + j * 0x30 + 0x2E48 with 0x4 / 0x17
+  displacements, another index type computes the record inside the test.
+- An unused pad read still shows in the original (padn_ok's branches, then `beqz; nop; b; nop`
+  to the same label): write the read (`int rep = t27_repg(...)`, never used) - dropping it loses
+  ~20 instructions.
+- A shared bit test (`lbu; dsll32; dsrl32`) followed by `andi 0xFF` and reused by a second human
+  test: the first inline has an int player index and the second one's test uses the same index.
+- `addiu a0, n, 0x1E; ... addiu P, Y, 0x2E48; addu; lbu/sb 0(...)` (an array member of a record
+  at 0x2E48 + 0x30 * j, the member offset added to the index): read and write it through an
+  inline that RETURNS the record pointer (`t27_walke(j)->path[n]`); a pointer parameter, a pointer
+  local or a direct `T27_WG->pl[j].path[n]` fold the offsets into the displacement.
+- A count-down loop over a record's byte array where ours walks a pointer IV (`addiu a2, Y, 0xB`
+  and two decrements) and the original adds base + i each pass: read (and clear) the element
+  through an inline with a u32 index parameter (t27_pathd(int j, u32 i)) - as idioms.md's
+  `(u32)k` pad loops.
+
+### Notes for the real-build lane
+
+Nothing to apply (no fix file). When it matches: no data range (the function owns no data; the
+.data table D_0036C9F0 that Part C's notes gave it is func_0027DF30's), global linkage (in the
+unit's prototype list; func_00285E50 calls it), the head above the tag in the improved file
+(T27Walk / T27WGame / T27_WG, `typedef enum { T27_E0 } T27E;` - the same line as Part C's file,
+the prototype `int func_0027DF30(int j);`) and the inlines t27_trigi / t27_repg / t27_pathd /
+t27_pathclr / t27_walke above the function.
+
+### Unit boundary
+
+Unchanged: tu_0027C110 is a C unit; the function uses the unit's .bss bytes (D_005BE128 /
+D_005BE12A / D_005BE12C), the board block D_005BE140, the turn block, PartsSugo6.c's work block
+(D_005C1570, D_005C1815, D_005C1550) and ModelSugo6.c's dice block D_005C5C30.
+
+### What remains in the unit, next
+
+tu_0027C110: 85 of 97 in C (asm: func_0027C110 (improved, 66.8%), func_0027EBA0 (improved,
+93.5%), func_0027CBB0, func_0027DF30, func_00280520 / func_00280960 / func_00285670 /
+func_00288190 (parked), func_00281420, func_00281FD0, func_00284FB0, func_00287030).
+func_0027DF30 (0xC70, the caller of the walked path's push: it reads the same path with the
+same `addiu 0x1E; addiu 0x2E48` shape and the pair table D_0036C9F0) is the natural next one:
+this file's head (t27_walke, T27Walk) and Part C's tbl / pad forms both apply.
+
+### For the next review
+
+- Fresh large function, never tried: 93.5% at the cap with the instruction count equal - the
+  three residuals are one scheduling block twice, one hoisted load and one register pair; a
+  study part with `regwhatif --keep` on the pop block is the next step, not more forms.
+- The forms that moved it most were about WHERE MWCC computes an address (a game-block pointer
+  offset by the player; a pointer returned by an inline): worth a line in the guide's index under
+  "[code] / [regs]: the record address computed in another place".
+- Helpers of this part (scratch, not kept): a two-column view of a `--diff` output by index
+  (orig | ours, no alignment) - `--opdiff` covers most of it.
