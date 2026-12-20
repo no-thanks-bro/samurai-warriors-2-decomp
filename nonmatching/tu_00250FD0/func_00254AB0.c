@@ -11,7 +11,13 @@
  * `T250Buf **pb` (93.1%, moves the base to a0). `(u32)j` as the index: 77.0%.
  * Batch 166 (old version below): SPR(u32) in the final store reads the bound in every pass.
  * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r43 needs
- * v1, v0 comes first in ours. */
+ * v1, v0 comes first in ours.
+ * Batch 294 Part C (the index-first `addu` form, 1 run of 28): no gain - b's sum as
+ * `*(T250Buf **)(off + (s32)D_005833E0)` (s32 / u32 off), base-first `(int)D_005833E0 + SPR * 4`,
+ * an accessor inline `&t[j]`: the same code as the plain index (97.7%); b assigned after the e
+ * loads / after the D_0039C4C0 store / after `s->n = 0`: 85.1-90.8%. The miss is the schedule:
+ * the original issues the D_004E2F70 `lui v0` between the addu and `lw s0`, so the sum lives
+ * across it and takes v1. */
 //@ func_00254AB0 0x254AB0
 //== best
 void func_00254AB0(void) {

@@ -67,6 +67,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A clip test as a `c.lt.s; bc1t; c.le.s; bc1t` ladder → one if-return per axis in an inline, not one `||` expression 7139-7141 "A clip test as a"
 - An inline argument expression (a sum, an atan2 call) repeated in all three arms of an angle wrap → a sum: assign first (`a = a + x; a = wrap_h(a);`); a call the original does repeat: the wrap as a ternary macro around it 7261-7263 "A whole roll expression repeated", 7270-7272 "An atan2 (vcallms 0x30)"
 - A bool from an inline as `beqz; b; li 1 / daddu 0` (ours `sltu`) → an int return `x ? 1 : 0` 7275-7276 "A bool from an inline as"
+- `daddu iN, zero, zero` in the delay slot of an early-return `beqz` (ours after the loop guard) → `i = 0;` before the early return, the loop as `for (; i < n; i++)` 7354-7356 "in the delay slot of an early-return"
 
 ## [regs] same instructions, other registers
 
@@ -98,6 +99,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A record pointer `&h->r[k]` (a k * 0x2C chain) next to a flag test, "graph differs" (the chain's temp against the flag's lui) → take the pointer from the symbol BEFORE the base pointer: `r = &D_X.r[k]; h = &D_X;` 7252-7257 "A record pointer `&h->r[k]`"
 - `lbu` of self->f after c->f where the original loads it first (with the `beq c, self` test before) → `(k = self->f154, c->f154 != k)` with a u8 local inside the `&&` chain 7273-7274 "of self->f before c->f"
 - regwhatif "graph differs": a first-block load lands between a float constant's `ori` and `mtc1` (the original shares one register) → reorder the initialised locals (MWCC schedules before register allocation); one `//%%perm` run of the initialiser orders 7280-7285 "a value loaded in the first block shares"
+- Two maps of one type cleared by one inline, ours folds each map's address into `%lo` (three `lui` per map) → the map pointers as locals assigned in the block before each call 7332-7336 "Two maps of one type cleared by one inline"
+- A constant address `sym + 0x160` the original computes apart (`lui; addiu`), ours from a base register or numbered first → the byte-offset cast `(T *)(D_0058DBA0 + 0x160)` 7349-7353 "A constant address the original computes separately"
+- regwhatif "number j after q, before m" in the second of two search loops that reuse q / j / m → the second loop with its own pointer and counter 7357-7360 "in the second of two search loops"
 
 ## [order] the same instructions in another order
 
@@ -126,6 +130,12 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A preset `best = NULL` one slot early among a block head's loads → locals without initialisers, one `//%%perm` sweep of the head's plain assignments 7245-7247 "A preset `best = NULL` one slot"
 - A random float `lo + s * k`: the 65535.0f built before the 0xFFFF divisor, or `madd.s k, s` → an inline with the roll first and the scale in a local (`u32 k = rand % 0xFFFF; f32 s = (hi - lo) / 65535.0f; return lo + s * (f32)k;`) 7264-7267 "A random float"
 - A loop preheader with a hoisted shift `1 << (x + k)` numbered before a hoisted large constant (`lui` / `ori`) the original sets up first → the front end hoisted the shift: write the amount into the inline's own parameter (`x += k; ... 1 << x`) so only the back end hoists, in loop order 7286-7292 "A loop preheader with a hoisted shift"
+- The terms of a packet word in another order than the original, next to a term two words share → every term its own single-definition local, distinct locals per word 7299-7305 "The terms of a packet word computed in another order"
+- A run of game-state word stores whose `lui`s pair differently (`lui; lui; sw; sw` against `lui; sw; lui; sw`) → each word through its own symbol, not a member / an offset of the D_004DEAB0 block 7306-7310 "A run of stores to game-state words whose"
+- Struct-field stores written in the original's final order that MWCC still moves → write them in the natural order (record by record) and let the scheduler interleave them 7311-7314 "Stores to struct fields written in the original's final"
+- Where an order is decided: the PCode stages that `regwhatif.py --keep DIR` writes (codegen entry, before / after scheduling) 7315-7317 "for an [order] miss the PCode stages"
+- A load in a flag test's delay slot in the original, ours `nop` there and the load after it → write the load before the test in the source 7342-7344 "A load in the delay slot of a flag test"
+- A swapped `base + index` `addu` of a plain load address → no spelling moves it (the front end canonicalises the sum): look at the schedule / the result's register instead 7322-7327 "that is a plain load address"
 
 ## [code] instructions added or missing
 
@@ -176,3 +186,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A pointer load chain before a float store, the field's `lwc1` after it → the pointer in a variable before the store, the field read after 7227-7231 "A load chain split around"
 - A u8 field converted to float with the unsigned `bltz` path (ours) against `mtc1; cvt.s.w` → cast it, `(int)a->f3A` 7268-7269 "A u8 field to float as"
 - `andi v0, a1, 0xFFFF` before `return def` where the original has `daddu v0, a1, zero` → the return type is u16 (a u16 parameter returned through an int return is masked) 7293-7295 "before `return def` where the original"
+- A flag word re-read every pass in the original, hoisted (the loop unswitched) in ours, next to stores through pointers → read it as a member of its block (`D_004DEAB0.f44C0`), not through the incomplete-array symbol 7328-7331 "A flag word re-read every pass in the original, hoisted"
+- `and aN, aN, vM; andi vM, aN, 0xFF` ... later `andi aN, aN, 0xFF` (a masked value narrowed twice, ours once and shared) → the second use as `(u32)(u8)b` 7318-7321 "A masked value"
+- `not; sltu; beqz` (ours `not; beqz` / `beq k, -1`) or `sltiu v1, v1, K; beqz v1` (ours `sltiu at`) → the compare stored in a `u8` local first (`u8 ok = ~k != 0; if (ok)`) 7337-7341 "before its branch; ours"
+- Two words of each record of an unrolled 3-step loop: the original keeps two bases (`ori at, 0x9EE0` / `0x9EF0`), ours one or six → two `u64 *` pointers stepped by the record size 7345-7348 "Two words of each record of an unrolled"

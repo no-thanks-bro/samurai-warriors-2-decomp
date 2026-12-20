@@ -211,7 +211,7 @@ Notes → `docs/notes/batch281.md`.
 Commit: `tools/commit_batch.sh build 281 "<what>" staging/tu_001B2E80.c staging/nonmatching`
 — a commit per part.
 
-### [ ] 285 | real build | put in what study 294 left (fix files, improved versions, header lines)
+### [x] 285 | real build | put in what study 294 left (fix files, improved versions, header lines)
 
 Needs: 281 ticked, and study 294 finished (all its parts ticked). A short wrap-up of the
 round, one session, no decomp of its own.

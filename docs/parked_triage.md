@@ -9,11 +9,11 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 |---|---:|---:|
 | 2 calls | 1 | 2336 |
 | 3 flow | 52 | 69568 |
-| 4 regs | 26 | 19680 |
-| 4 order | 82 | 75424 |
-| 4 code | 67 | 60912 |
-| match | 7 | 6768 |
-| total | 235 | 234688 |
+| 4 regs | 24 | 19904 |
+| 4 order | 73 | 68656 |
+| 4 code | 65 | 60400 |
+| match | 2 | 1664 |
+| total | 217 | 222528 |
 
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
@@ -73,12 +73,11 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00151020 | func_00156AF0 | 0x3c0 | 99.6% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x2e8: addiu       $v1, $v1, 0x4350 / ours addiu       $a1,... |
 | tu_00257480 | func_00257A50 | 0xb20 | 99.4% | regs | same instructions and registers, other stack slots at 4 place(s), first +0x44: sw   $a2, 0xE0($sp) / ours sw   $a2, 0xEC($sp) |
 | tu_0019BA20 | func_0019C3F0 | 0x1a0 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x148: addiu       $s1, $s1, 0x6C / ours addiu       $s2, $... |
-| tu_002691D0 | func_0026A520 | 0x480 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0xc: addu $v0, $v0, $a0 / ours addu $v1, $v0, $a0 |
 | tu_00300360 | func_00309C20 | 0x190 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xb0: bne  $v0, $v1, . + 4 + (0x25 << 2) / ours bne  $v1, $... |
+| MiniMap | func_002191D0 | 0x8d0 | 98.8% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0x568: dsll32      $t0, $v1, 16 / ours dsll32      $a0, $v1... |
 | StateConfig | func_001EB700 | 0x470 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x1ec: lui  $v0, 0x4E / ours lui  $v1, 0x0 |
 | tu_00300360 | func_0030A990 | 0x120 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xac: and  $v0, $v0, $a0 / ours and  $v0, $a0, $v0 |
 | tu_001A1EB0 | func_001A7580 | 0x400 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x8c: addu $a0, $t0, $t5 / ours addu $v1, $t0, $t5 |
-| tu_002691D0 | func_00270910 | 0x2f0 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0xc: addu $v0, $v0, $a0 / ours addu $v1, $v0, $a0 |
 | tu_001A1EB0 | func_001A6FD0 | 0x2d0 | 97.8% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x84: addu $a1, $t1, $v1 / ours addu $a0, $t1, $v1 |
 | tu_00236970 | func_002391A0 | 0x2c0 | 97.1% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x258: lw   $v0, 0xC($s2) / ours lw   $v1, 0xC($s2) |
 | tu_001FEBA0 | func_00203690 | 0x2e0 | 96.7% | regs | same instructions, other registers (tools/regwhatif.py) at 6 place(s), first +0x1a0: slt  $at, $a2, $a0 / ours slt  $a0, $a2, $a0 |
@@ -89,7 +88,6 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_001E2F60 | func_001E3290 | 0x2f0 | 94.7% | regs | same instructions, other registers (tools/regwhatif.py) at 10 place(s), first +0x140: addiu       $a3, $sp, 0x50 / ours addiu       $a2, ... |
 | StatePreBattle | func_00233120 | 0x580 | 94.6% | regs | same instructions, other registers (tools/regwhatif.py) at 19 place(s), first +0x208: addu $a1, $v1, $a0 / ours addu $a2, $v1, $a0 |
 | tu_002DC670 | func_002DD150 | 0x200 | 94.5% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0xe0: dsll32      $a0, $a0, 16 / ours dsll32      $t0, $a0, 16 |
-| sc_ctrl | func_0018B130 | 0x80 | 93.5% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x60: addiu       $v1, $a1, 0x1 / ours addiu       $v0, $a1... |
 | StgTexture | func_001FCB90 | 0x100 | 92.2% | regs | same instructions, other registers (tools/regwhatif.py) at 5 place(s), first +0x34: lw   $a1, 0x88C($v0) / ours lw   $a0, 0x88C($v0) |
 | tu_00300360 | func_00301530 | 0x230 | 92.0% | regs | same instructions, other registers (tools/regwhatif.py) at 11 place(s), first +0x2c: mov.s       $f21, $f12 / ours mov.s       $f20, $f12 |
 | Stage | func_00194F50 | 0x1e0 | 87.3% | regs | same instructions, other registers (tools/regwhatif.py) at 15 place(s), first +0x3c: mfc1 $t2, $f1 / ours mfc1 $t0, $f1 |
@@ -102,17 +100,13 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | StateTreasures | func_001EED10 | 0x6c0 | 99.5% | order | same instructions, other order: first at +0x39c (lui / ours lbu) |
 | SceneCharaSel | func_002AD970 | 0x570 | 99.4% | order | same instructions, other order: first at +0x198 (nop / ours lbu) |
 | Field | func_0018D8E0 | 0x4b0 | 99.3% | order | same instructions, other order: first at +0x464 (daddu / ours dsra32) |
-| tu_001E2F60 | func_001E39D0 | 0x1c0 | 99.1% | order | same instructions, other order: first at +0x13c (daddu / ours addiu) |
-| tu_0024DFE0 | func_0024E240 | 0x380 | 99.1% | order | same instructions, other order: first at +0x20c (lbu / ours lw) |
 | tu_0023C8C0 | func_0023FD00 | 0x4f0 | 99.0% | order | same instructions, other order: first at +0x6c (lui / ours addiu) |
 | tu_00197AB0 | func_00199120 | 0x220 | 98.5% | order | same instructions, other order: first at +0x84 (lui / ours lw) |
 | tu_0033BE60 | func_0033C5A0 | 0x320 | 98.5% | order | same instructions, other order: first at +0x124 (addu / ours lui) |
 | tu_0033BE60 | func_0033C8C0 | 0x320 | 98.5% | order | same instructions, other order: first at +0x12c (addu / ours lui) |
 | tu_001A1EB0 | func_001A72A0 | 0x2d0 | 98.3% | order | same instructions, other order: first at +0xb0 (addu / ours daddu) |
-| sc_ctrl | func_00182810 | 0x1b0 | 98.1% | order | same instructions, other order: first at +0xe4 (addiu / ours daddu) |
 | tu_00250FD0 | func_00254940 | 0xd0 | 98.0% | order | same instructions, other order: first at +0x30 (daddu / ours sw) |
 | tu_0034D1E0 | func_0034FF80 | 0x7b0 | 98.0% | order | same instructions, other order: first at +0x5a4 (lbu / ours lq) |
-| tu_001A1EB0 | func_001A4F70 | 0x170 | 97.8% | order | same instructions, other order: first at +0x130 (sw / ours lui) |
 | tu_00250FD0 | func_00254AB0 | 0x160 | 97.7% | order | same instructions, other order: first at +0x54 (lui / ours lw) |
 | MiniMap | func_0021A820 | 0x3d0 | 97.5% | order | same instructions, other order: first at +0xc8 (sub.s / ours mul.s) |
 | cmnparts | func_001AFF60 | 0x1f0 | 97.5% | order | same instructions, other order: first at +0x64 (daddu / ours mov.s) |
@@ -121,28 +115,24 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_0020A1F0 | func_0020F690 | 0x230 | 97.1% | order | same instructions, other order: first at +0xc (lw / ours mtc1) |
 | tu_00236970 | func_00236970 | 0x110 | 96.9% | order | same instructions, other order: first at +0x10 (daddu / ours sq) |
 | tu_00236970 | func_002374F0 | 0x5a0 | 96.9% | order | same instructions, other order: first at +0x30 (lhu / ours daddu) |
-| tu_00329680 | func_00331B60 | 0x200 | 96.8% | order | same instructions, other order: first at +0x170 (daddu / ours addiu) |
-| MiniMap | func_002191D0 | 0x8d0 | 96.3% | order | same instructions, other order: first at +0x500 (lwc1 / ours lui) |
 | MiniMap | func_0021CC70 | 0xde0 | 95.7% | order | same instructions, other order: first at +0x434 (ori / ours lui) |
 | tu_001D5740 | func_001D5740 | 0x290 | 95.7% | order | same instructions, other order: first at +0x1b8 (or / ours sw) |
 | PartsSugo6 | func_00298390 | 0x200 | 95.2% | order | same instructions, other order: first at +0x1a4 (addiu / ours lui) |
-| tu_002691D0 | func_002691D0 | 0x4d0 | 94.8% | order | same instructions, other order: first at +0x4 (sll / ours lui) |
 | SceneLoading | func_00354B20 | 0x260 | 94.1% | order | same instructions, other order: first at +0x11c (sw / ours lui) |
 | tu_001E2F60 | func_001E8BE0 | 0x5e0 | 93.9% | order | same instructions, other order: first at +0x108 (addiu / ours lui) |
 | tu_00289F90 | func_0028ADB0 | 0xc0 | 93.8% | order | same instructions, other order: first at +0x50 (daddu / ours addiu) |
 | tu_00245B90 | func_00247FA0 | 0x200 | 93.0% | order | same instructions, other order: first at +0x128 (lbu / ours addiu) |
+| StateShop | func_002E18F0 | 0x2f0 | 92.0% | order | same instructions, other order: first at +0x1b4 (addu / ours lui) |
 | SceneLoading | func_003542E0 | 0x840 | 91.8% | order | same instructions, other order: first at +0x458 (sll / ours ori) |
 | tu_002ED2E0 | func_002EE2A0 | 0x790 | 91.7% | order | same instructions, other order: first at +0x384 (sll / ours lui) |
 | tu_0014FF00 | func_00150080 | 0x150 | 91.5% | order | same instructions, other order: first at +0x70 (lw / ours mul.s) |
-| StateShop | func_002E18F0 | 0x2f0 | 91.4% | order | same instructions, other order: first at +0x1b4 (addu / ours lui) |
 | Stage | func_001941E0 | 0x110 | 91.0% | order | same instructions, other order: first at +0xc (addiu / ours sq) |
 | sc_ctrl | func_00183A20 | 0x350 | 91.0% | order | same instructions, other order: first at +0x2a4 (addiu / ours ori) |
 | tu_001B5390 | func_001BF3A0 | 0x1c0 | 91.0% | order | same instructions, other order: first at +0xc0 (lui / ours lw) |
 | tu_00114ED0 | func_001166C0 | 0x220 | 90.4% | order | same instructions, other order: first at +0x1c (sq / ours daddu) |
-| tu_001A1EB0 | func_001A4E30 | 0x130 | 90.4% | order | same instructions, other order: first at +0x7c (sb / ours lui) |
 | ObjAction | func_002B9B40 | 0x2a0 | 89.7% | order | same instructions, other order: first at +0x44 (sll / ours lbu) |
+| tu_001E2F60 | func_001E5D60 | 0x2b0 | 89.5% | order | same instructions, other order: first at +0x1d4 (addu / ours sll) |
 | tu_0023BAE0 | func_0023C070 | 0x7f0 | 89.4% | order | same instructions, other order: first at +0x14 (sq / ours lui) |
-| tu_001E2F60 | func_001E5D60 | 0x2b0 | 88.9% | order | same instructions, other order: first at +0x1d4 (addu / ours sll) |
 | StateShop | func_002E3720 | 0x320 | 88.4% | order | same instructions, other order: first at +0x248 (lui / ours addiu) |
 | tu_0025CDA0 | func_0025D480 | 0x200 | 88.3% | order | same instructions, other order: first at +0xbc (sw / ours lui) |
 | tu_00103060 | func_001038F0 | 0x4e0 | 87.8% | order | same instructions, other order: first at +0x1c (lui / ours sq) |
@@ -169,7 +159,6 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00342260 | func_00343290 | 0x160 | 65.1% | order | same instructions, other order: first at +0x14 (sll / ours srl) |
 | SceneStageSel | func_002B5960 | 0x1d0 | 63.8% | order | same instructions, other order: first at +0xc (lui / ours sll) |
 | effect | func_001CB770 | 0x1c0 | 61.8% | order | same instructions, other order: first at +0x14 (sq / ours addiu) |
-| sc_ctrl | func_0018AC90 | 0x140 | 61.2% | order | same instructions, other order: first at +0x4 (beqz / ours lui) |
 | StateConfig | func_001EAAB0 | 0xc0 | 57.8% | order | same instructions, other order: first at +0x4 (lbu / ours addu) |
 | SceneTitle | func_002A8F10 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
 | SceneTitle | func_002A9000 | 0xf0 | 56.7% | order | same instructions, other order: first at +0xc (addiu / ours daddu) |
@@ -181,6 +170,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00346AD0 | func_00346ED0 | 0x570 | 98.8% | code | 345 / ours 344 insns; ours lacks: nop |
 | ScenePreBattle | func_002D0970 | 0xa70 | 98.2% | code | 668 / ours 669 insns; ours has more: lbu |
 | tu_00300360 | func_003037D0 | 0x520 | 98.2% | code | 325 / ours 326 insns; ours has more: addiu |
+| tu_0019D020 | func_0019D730 | 0x320 | 98.0% | code | 200 / ours 200 insns; ours has more: lui; ours lacks: cvt.s.w |
 | tu_00204B00 | func_00204C50 | 0x340 | 98.0% | code | 205 / ours 205 insns; ours has more: daddu; ours lacks: addiu |
 | tu_00332E20 | func_003376F0 | 0x300 | 97.9% | code | 190 / ours 189 insns; ours lacks: daddu |
 | tu_00151020 | func_0015EB70 | 0x2e0 | 97.8% | code | 184 / ours 185 insns; ours has more: nop |
@@ -189,7 +179,6 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00327170 | func_00329370 | 0x310 | 96.9% | code | 194 / ours 192 insns; ours lacks: nop x2 |
 | PartsSugo6 | func_00298590 | 0x690 | 96.6% | code | 417 / ours 416 insns; ours has more: andi; ours lacks: sltu, addiu |
 | StateBattle | func_001D9530 | 0x350 | 96.2% | code | 210 / ours 209 insns; ours lacks: addiu |
-| tu_0019D020 | func_0019D730 | 0x320 | 96.0% | code | 200 / ours 199 insns; ours has more: lui; ours lacks: andi, cvt.s.w |
 | tu_001E2F60 | func_001E4730 | 0x1f0 | 95.9% | code | 123 / ours 123 insns; ours has more: andi; ours lacks: daddu |
 | sc_ctrl | func_001894D0 | 0xc0 | 95.7% | code | 47 / ours 47 insns; ours has more: andi; ours lacks: daddu |
 | tu_0019E2E0 | func_0019E7D0 | 0x7f0 | 95.7% | code | 507 / ours 499 insns; ours lacks: sll x3, subu x2, addu, addiu, lui |
@@ -241,14 +230,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00114ED0 | func_001169D0 | 0x240 | 25.2% | code | 143 / ours 41 insns; ours lacks: or x15, dsll32 x15, and x14, dsrl32 x14, andi x12 ... |
 | tu_00210B60 | func_00210B60 | 0x170 | 21.5% | code | 90 / ours 93 insns; ours has more: sll, addu, lbu |
 | tu_0034D1E0 | func_0034DEF0 | 0x780 | 16.3% | code | 480 / ours 521 insns; ours has more: sll x9, dsll32 x9, dsra32 x9, ori x9, lw x7 ...; ours lacks: lui x5, subu x2, addiu |
-| sc_ctrl | func_0018ADD0 | 0x60 | 15.4% | code | 22 / ours 26 insns; ours has more: lq x2, sq x2 |
 | tu_00217F50 | func_00217F50 (staging) | 0x270 | 15.0% | code | 153 / ours 149 insns; ours has more: lui x2, nop; ours lacks: addiu x3, dsll32, dsra32, lq, sq |
-| sc_ctrl | func_0018AAF0 | 0x1a0 | 8.2% | code | 102 / ours 159 insns; ours has more: daddu x22, addu x16, lq x9, sq x9, lui x6 ...; ours lacks: ori x8, sltu |
 | tu_001A1EB0 | func_001A6730 | 0x110 | 7.6% | code | 66 / ours 64 insns; ours has more: nop; ours lacks: addu, addiu, lui |
 | Stage | func_00195130 | 0x380 | 100.0% | match |  |
 | Stage | func_001954B0 | 0x300 | 100.0% | match |  |
-| tu_0024BF70 | func_0024BF70 (staging) | 0x2d0 | 100.0% | match |  |
-| tu_0024BF70 | func_0024C240 (staging) | 0x5b0 | 100.0% | match |  |
-| tu_0024C7F0 | func_0024C7F0 (staging) | 0x280 | 100.0% | match |  |
-| tu_0024C7F0 | func_0024CA70 (staging) | 0x760 | 100.0% | match |  |
-| tu_0024C7F0 | func_0024D1D0 (staging) | 0x190 | 100.0% | match |  |

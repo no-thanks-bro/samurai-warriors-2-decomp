@@ -317,6 +317,9 @@ extern s16 D_004E2FCC[];            /* = GS->f451C .. f4522: the two sides' gaug
 extern s16 D_004E2FCE[];
 extern s16 D_004E2FD0[];
 extern s16 D_004E2FD2[];
+extern s16 D_004E2FD4[];            /* = GS->f4524 (func_001A4F70 stores the tail words through their own symbols) */
+extern s16 D_004E2FD6[];            /* = GS->f4526 */
+extern u8 D_004E2FD9[];             /* = GS->f4529 */
 
 /* ---- functions of other units ---- */
 
@@ -998,15 +1001,79 @@ void func_001A4A30(int p) {
 /* func_001A4AD0: NON-MATCHING (62.6%: the timer loop's induction variables), best attempt in nonmatching/tu_001A1EB0/func_001A4AD0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4AD0);
 
-/* func_001A4E30: NON-MATCHING (90.4%, lui pairing / order of the player stores), best attempt in nonmatching/tu_001A1EB0/func_001A4E30.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4E30);
+/* func_001A4E30: batch 285 (study 294 Part B) - the player stores in the natural order, the tail words through their own symbols */
+//@ func_001A4E30 0x1a4e30
+void func_001A4E30(void) {
+    func_00118BC0(&D_004DEAB0, 0x452C);
+    func_001A6F70();
+    D_004E2DC0[0] = 8;
+    GS->pl[0].chara = 0x1A;
+    GS->pl[0].f34 = -1;
+    GS->pl[0].f38 = 0;
+    GS->pl[0].f3A = 0;
+    GS->pl[0].f3E = 0;
+    GS->pl[0].f42 = 0;
+    GS->mine[0].f0 = 0x36;
+    GS->pl[1].chara = 0x1A;
+    GS->pl[1].f34 = -1;
+    GS->pl[1].f38 = 0;
+    GS->pl[1].f3A = 0;
+    GS->pl[1].f3E = 0;
+    GS->pl[1].f42 = 0;
+    GS->mine[1].f0 = 0x36;
+    func_001A4800(0, 0);
+    func_001A4800(1, 0xC);
+    func_001A2790();
+    func_001A27E0();
+    D_004E2F70[0] = 0;
+    D_004E2F74[0] = 0;
+    D_004E2F78[0] = 0;
+    D_004E2F7C[0] = 0;
+    D_004E2F80[0] = 0;
+    D_004E2FCC[0] = 0;
+    D_004E2FCE[0] = 0;
+    D_004E2FD0[0] = 0;
+    D_004E2FD2[0] = 0;
+}
 
 //@ func_001A4F60 0x1A4F60
 void func_001A4F60(void) {
 }
 
-/* func_001A4F70: NON-MATCHING (97.8%, one lui early in the tail stores), best attempt in nonmatching/tu_001A1EB0/func_001A4F70.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4F70);
+/* func_001A4F70: batch 285 (study 294 Part B) - the six tail words each through its own symbol, not the GS view */
+//@ func_001A4F70 0x1a4f70
+void func_001A4F70(void) {
+    int i;
+    int k;
+    if (D_004E2DC0[0] != 3) {
+        GS->pl[0].f42 = 0;
+        GS->pl[1].f42 = 4;
+    }
+    for (i = 0; i < 2; i++) {
+        GS->pl[i].f04 = 0;
+        t1a_set08m(&GS->pl[i], 0);
+        GS->pl[i].f0C = 0;
+        func_001A4A30(i);
+        for (k = 0; k < 5; k++) {
+            GS->pl[i].f1C &= ~(1 << k);
+            GS->pl[i].f20[k] = 0;
+        }
+        GS->pl[i].f34 = -1;
+        GS->pl[i].f38 = 0;
+        GS->pl[i].f3A = 0;
+        GS->pl[i].f44.b0 = 0;
+        GS->pl[i].f3E = 0;
+        GS->mine[i].f4 = 0;
+    }
+    func_001A2790();
+    func_001A27E0();
+    D_004E2F80[0] = 0;
+    D_004E2FAC[0] = 0;
+    D_004E2FB0[0] = 0;
+    D_004E2FD4[0] = 0;
+    D_004E2FD6[0] = 0;
+    D_004E2FD9[0] = 0;
+}
 
 /* func_001A50E0: NON-MATCHING (86.2%, the tail: a0 = 0 hoisted, lui pairing), best attempt in nonmatching/tu_001A1EB0/func_001A50E0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A50E0);

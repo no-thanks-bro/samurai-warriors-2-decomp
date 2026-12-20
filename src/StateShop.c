@@ -1519,7 +1519,7 @@ static void func_002E18D0(ShopEnt *a, ShopEnt *b) {
     a->f8 = b->f8;
 }
 
-/* func_002E18F0: NON-MATCHING (91.4% (t-register colouring of the insertion loop's preheader; batch 79)), best attempt in nonmatching/StateShop/func_002E18F0.c */
+/* func_002E18F0: NON-MATCHING (92.0%, t-register colouring of the insertion loop's preheader; batch 79, batch 294 Part C), best attempt in nonmatching/StateShop/func_002E18F0.c */
 INCLUDE_ASM("asm/nonmatchings/StateShop", func_002E18F0);
 
 /* the buy list (state 4), func_002E3A40's sibling on e280: pad 0x10 back, 0x40 buy the entry

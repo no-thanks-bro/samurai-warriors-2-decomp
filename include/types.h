@@ -465,7 +465,8 @@ typedef struct {
     GsMine f43D0[2];                /* 0x43D0 each player's own item (batch 79) */
     GsDrop f43E0[8];                /* 0x43E0 items dropped in the battle */
     GsGet f4480[8];                 /* 0x4480 pick-ups */
-} GameState; /* (at least 0x44C0; D_004E2F70 = 0x44C0 and the words up to 0x4514 follow) */
+    u32 f44C0;                      /* 0x44C0 = D_004E2F70 (sc_ctrl.c func_0018AAF0 / func_0018AC90 read it as a member) */
+} GameState; /* (at least 0x44C4; the words up to 0x4514 follow D_004E2F70) */
 extern GameState D_004DEAB0;
 
 /* Stage info record, 0x64 bytes; the table pointer D_004C7844 is lui-addressed (use [0]);

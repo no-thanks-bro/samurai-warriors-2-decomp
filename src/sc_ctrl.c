@@ -168,7 +168,7 @@ static void func_00186F00(u16 *p);
 static void func_0018AF20(u8 *b);
 static void func_0018A5A0(u16 *p, u8 a1, int a2);
 int func_00185E40(u32 id);
-void func_0018AC90(ScEnts *d, ScEnt *e);
+static void func_0018AC90(ScEnts *d, ScEnt *e);
 void func_0018C560(void);
 void func_0018C3F0(void);
 void func_0030B1C0(void);
@@ -188,7 +188,7 @@ void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
 void func_001F8580(ScPt8 *p, f32 *x, f32 *y);  /* tu_001F6F20 (T1F6XZ * there) */
 void func_00219AA0(int k, int on);      /* map k on / off (MiniMap.h) */
-void func_0018ADD0(ScEnts *d, u32 n);
+static void func_0018ADD0(ScEnts *d, u32 n);
 /* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
 static void func_0018AFB0(int i);
 void func_0018BDE0(u32 a, int *b);     /* tu_0018BC80.c (the range tests are sltiu: u32 at the definition) */
@@ -3233,11 +3233,125 @@ static void func_0018A5A0(u16 *p, u8 a1, int a2) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018AAF0);
+/* func_0018AAF0..func_0018B130: batch 285 (study 294 Part D). The flag D_004E2F70 is read as the
+ * member D_004DEAB0.f44C0 (re-read every pass after the map stores); the map pointers are locals
+ * set before each clear; the -1 / < 16 tests as stored u8 compares; xyz0 / xyz1 through two u64 *. */
+static inline void sc_map_clr(ScMap *m, u32 k) {
+    int s;
+    u64 *pa;
+    u64 *pb;
+    m->ent[k].f0 = 0;
+    m->ent[k].f4 = 0;
+    m->ent[k].f8 = 0;
+    m->ent[k].fC = 0;
+    m->ent[k].f10 = -1.0f;
+    m->ent[k].f14 = -1.0f;
+    m->ent[k].f18 = 0;
+    pa = &m->buf[0]->r[k].s[0].a;
+    pb = &m->buf[0]->r[k].s[0].b;
+    for (s = 0; s < 3; s++) {
+        *pa = 0;
+        *pb = 0;
+        pa += 10;
+        pb += 10;
+    }
+    pa = &m->buf[1]->r[k].s[0].a;
+    pb = &m->buf[1]->r[k].s[0].b;
+    for (s = 0; s < 3; s++) {
+        *pa = 0;
+        *pb = 0;
+        pa += 10;
+        pb += 10;
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018AC90);
+//@ func_0018AAF0 0x18aaf0
+static void func_0018AAF0(ScEnts *d) {
+    u32 j;
+    ScMap *m0;
+    ScMap *m1;
+    u32 k;
+    for (j = 0; j < 8; j++) {
+        u8 ok = ~d->f1704[j] != 0;
+        if (ok) {
+            m0 = SC_MAP0;
+            sc_map_clr(m0, d->f1704[j]);
+            m1 = &D_0058DE30;
+            k = d->f1704[j];
+            if (D_004DEAB0.f44C0 & 2) {
+                sc_map_clr(m1, k);
+            }
+            d->f1704[j] = -1;
+        }
+    }
+}
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018ADD0);
+//@ func_0018AC90 0x18ac90
+static void func_0018AC90(ScEnts *d, ScEnt *e) {
+    u32 i;
+    u32 n = e->m;
+    ScMap *m1;
+    ScMap *m0;
+    i = 0;
+    if (n == 0) return;
+    m1 = &D_0058DE30;
+    m0 = SC_MAP0;
+    for (; i < n; i++) {
+        int k;
+        ScMapEnt *q;
+        int j;
+        int m;
+        ScMapEnt *q2;
+        int j2;
+        q = m1->ent;
+        m = 0;
+        if (!(D_004DEAB0.f44C0 & 2)) {
+            k = 8;
+        } else {
+            k = 8;
+            for (j = 0; j < 8; j++, q++) {
+                int v = q->f0;
+                if (v == 0) {
+                    k = j;
+                    break;
+                }
+                if (m < v) {
+                    m = v;
+                    k = j;
+                }
+            }
+            m1->ent[k].f0 = 1;
+        }
+        d->f1704[i] = k;
+        q2 = (ScMapEnt *)(D_0058DBA0 + 0x160);
+        m = 0;
+        k = 8;
+        for (j2 = 0; j2 < 8; j2++, q2++) {
+            int v = q2->f0;
+            if (v == 0) {
+                k = j2;
+                break;
+            }
+            if (m < v) {
+                m = v;
+                k = j2;
+            }
+        }
+        m0->ent[k].f0 = 1;
+        d->f1704[i] = k;
+    }
+}
+
+//@ func_0018ADD0 0x18add0
+static void func_0018ADD0(ScEnts *d, u32 n) {
+    u8 ok = d->f1724 < 16;
+    if (ok) {
+        func_0018AAF0(d);
+    }
+    d->f1724 = n;
+    d->f1728 = 0;
+    func_0018AC90(d, &d->e[n]);
+}
 
 //@ func_0018AE30 0x18ae30
 static u32 func_0018AE30(ScEnts *d) {
@@ -3337,7 +3451,27 @@ static void func_0018B0F0(u8 id, u8 *arg) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018B130);
+//@ func_0018B130 0x18b130
+void func_0018B130(int id, int a1, int a2, u8 *a3) {
+    ScEnt *e = func_0018AEA0();
+    if (e) {
+        e->f0 = 1;
+        e->id = id;
+        e->f2 = a1;
+        e->fE = a2;
+        e->f3 = 0;
+        e->f4 = D_004E2FAC[0];
+        func_00120C98(e->f70, a3);
+        {
+            ScEnts *const d = &D_004C7970;
+            u32 n = d->f1700;
+            if (n < 16) {
+                d->f1700 = n + 1;
+            }
+            func_0018ADD0(d, n);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018B1B0);
 

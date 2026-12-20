@@ -19,6 +19,12 @@
    the buffer expression (D_005833E0[s], D_00583100.buf[s], h->buf[s]) change nothing.
    Next idea: d as a value MWCC cannot propagate (a two-definition local, or the block passed
    in from an inline taking `T1FEEnts *`), so that it is numbered first.
+   Batch 294 Part C (the index-first `addu` form, 1 run of 15): no gain - msg as
+   `(u8 *)(off + (s32)d) + 0x70` (s32 off), `((T1FEEnt *)(off + (s32)d))->f70`,
+   `(s32)d + k * 0x170 + 0x70`, `k * 0x170 + (s32)d + 0x70`, crossed with b as
+   `*(T1FEBuf **)((s32)D_005833E0 + SPR * 4)` / index-first: all the same code (89.4%). The
+   swapped sums follow from d being propagated into `%lo(D_004C7970 + ..)` (the lead above
+   stands).
 */
 //@ func_00202100 0x202100
 //== best

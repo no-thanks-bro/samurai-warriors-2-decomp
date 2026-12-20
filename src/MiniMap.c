@@ -320,7 +320,7 @@ static void func_00218F10(int k, QVec *c, f32 r) {
     }
 }
 
-/* func_002191D0: NON-MATCHING (93.6%, the order of the fl.b3 scissor terms), best attempt in nonmatching/MiniMap/func_002191D0.c */
+/* func_002191D0: NON-MATCHING (98.8%, the order of the fl.b3 scissor terms; batch 294 Part B), best attempt in nonmatching/MiniMap/func_002191D0.c */
 INCLUDE_ASM("asm/nonmatchings/MiniMap", func_002191D0);
 
 static inline int mn_on(MnFlags *f, int on) { if (f->b1) { return 0; } f->b0 = (on != 0); return 1; }

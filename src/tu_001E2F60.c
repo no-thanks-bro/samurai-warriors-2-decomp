@@ -1071,7 +1071,7 @@ void func_001E5C90(E2Scr *s) {
     }
 }
 
-/* func_001E5D60: NON-MATCHING (batch 133 (88.9%, registers inside the id tests and the bone arguments)), best attempt in nonmatching/tu_001E2F60/func_001E5D60.c */
+/* func_001E5D60: NON-MATCHING (89.5%, registers inside the id tests and the bone arguments; batch 133, batch 294 Part C), best attempt in nonmatching/tu_001E2F60/func_001E5D60.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E5D60);
 
 //@ func_001E6010 0x1E6010

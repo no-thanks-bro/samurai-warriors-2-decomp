@@ -7293,3 +7293,68 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[code] `andi v0, a1, 0xFFFF` before `return def` where the original has `daddu v0, a1, zero`*
   -> the return type is u16 (a u16 parameter returned through an int return is masked) -
   func_0024C7F0.
+
+### Study 294 Parts B-D (put in by batch 285)
+
+- *[order] The terms of a packet word computed in another order than the original, next to a
+  term both words share* (the PCode shows the shared chain as temps at the top of the statement):
+  every term in its own local with ONE definition, distinct locals per word (y1a / x0a for the
+  first, y1b / x0b for the second, the shared y0 once) - a local's definition that a later
+  definition kills is substituted into its use, a common subexpression goes to the top of the
+  statement that uses it first, the last definition of a local stays where it is (MiniMap
+  func_002191D0, 96.3 -> 98.8%).
+- *[order] A run of stores to game-state words whose `lui`s pair differently* (original `lui a0;
+  lui v1; sw; sw`, ours `lui a0; sw; lui a0; sw`, or the other way round): each word through its
+  own symbol (`D_004E2FD4[0] = 0;`), not as a member or an offset of the D_004DEAB0 block
+  (`GS->f4524`) - block-offset stores carry another PCode flag and keep their pre-allocation
+  interleave after register allocation (func_001A4F70 MATCH, func_001A4E30's tail).
+- *[order] Stores to struct fields written in the original's final order, some of which MWCC
+  still moves*: write them in the natural order (all fields of one record, then the next) and let
+  the scheduler make the original's interleave (func_001A4E30 MATCH; the original's order as
+  source 93.2%). Volatile stores do not stop MWCC's scheduler from moving stores past each other.
+- *[order] tool*: for an [order] miss the PCode stages of `tools/dk.sh --study python3
+  tools/regwhatif.py ... --keep DIR` (codegen entry, before / after scheduling) show where an
+  order is decided - the deciding tool in all three functions of study 294 Part B.
+- *[code] `and aN, aN, vM; andi vM, aN, 0xFF` ... later `andi aN, aN, 0xFF`* (a masked value
+  narrowed twice, ours narrows once and shares it): the second use as `(u32)(u8)b` (or
+  `(u8)(u32)b`) - the front end does not CSE the two narrowings, the cleared value stays in b's
+  own register (func_0019D730, 96.0 -> 98.0%).
+- *A swapped `base + index` `addu` that is a plain load address*: no spelling moves it (array
+  index, index-first `off + (s32)base`, base-first byte offset, an accessor inline all give one
+  code - the front end canonicalises the sum); look for the schedule / the register of the result
+  instead (study 294 Part C, three functions). The index-first form works only where the sum's
+  index is a value kept in a local the original numbers first (func_002E18F0's record pointer:
+  91.4 -> 92.0%) or the sum is a call argument (func_001E5D60, 88.9 -> 89.5%).
+- *[code] A flag word re-read every pass in the original, hoisted (and the loop unswitched) in
+  ours, next to stores through pointers*: read it as a member of the block it lives in
+  (`D_004DEAB0.f44C0` for D_004E2F70), not through the incomplete-array symbol - a pointer store
+  kills a member load, never an `extern T X[]` load (batch 42; func_0018AAF0, func_0018AC90).
+- *[regs] / [referent] Two maps of one type cleared by one inline: ours folds each map's address
+  into `%lo` of every access (three `lui` per map), the original keeps one base register per map*:
+  the map pointers as locals assigned in the block before each call (`m0 = SC_MAP0; clr(m0, k);
+  m1 = &D_0058DE30;`), not inline parameters given the address and not locals initialised at the
+  top (that gives the second map the register of a later constant) - func_0018AAF0.
+- *[code] `not; sltu; beqz` (a materialised `~k != 0` before its branch; ours `not; beqz` or
+  `beq k, -1`) and `sltiu v1, v1, K; beqz v1` (ours `sltiu at`)*: the compare stored in a `u8`
+  local first, `u8 ok = ~k != 0; if (ok)`, `u8 ok = x < 16; if (ok)` (an enum local works too
+  but cost two nops; an int local or an inline is folded into the branch) - func_0018AAF0,
+  func_0018ADD0.
+- *[order] A load in the delay slot of a flag test in the original, ours `nop` there and the load
+  after it*: write the load before the test in the source (`k = d->f1704[j]; if (flag & 2)
+  clr(m1, k);`) - MWCC fills a delay slot only from the block before the branch (func_0018AAF0).
+- *[referent] / [code] Two words of each record of an unrolled 3-step loop: the original keeps two
+  bases (`ori at, 0x9EE0; addu` / `0x9EF0`, offsets 0 / 0x50 / 0xA0), ours one base (+0, +0x10,
+  ...) or six bases (`lui 1` + negative offsets)*: two `u64 *` pointers to the two words, each
+  stepped by the record size in the loop (`pa += 10; pb += 10;`) - func_0018AAF0.
+- *[regs] A constant address the original computes separately (`lui; addiu` of `sym + 0x160`, an
+  asm label of its own) where ours derives it from a base register (`addiu t5, a2, 0x160`) or
+  numbers it first*: the byte-offset cast of the array symbol `(T *)(D_0058DBA0 + 0x160)`, not
+  `((T *)D_0058DBA0)->member` (numbered before the loop variables: every t register one off) and
+  not `m0->member` (no lui) - func_0018AC90.
+- *[flow] `daddu iN, zero, zero` in the delay slot of an early-return `beqz` in the original (ours
+  after the loop guard), and an empty block after a `b` that ours drops*: `i = 0;` before the
+  early return and the loop as `for (; i < n; i++)` - func_0018AC90.
+- *[regs] regwhatif "number j after q, before m" in the second of two search loops that reuse q /
+  j / m*: the second loop with its own pointer and counter (`q2`, `j2`, declared after the first
+  loop's k, q, j, m; m and k reused) - a reused variable's web is numbered by its first web
+  (func_0018AC90).

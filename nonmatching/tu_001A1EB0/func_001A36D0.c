@@ -8,7 +8,13 @@
  * forms &f04 in the clamp's delay slot, or the pl pointer) and the bonus
  * block's order (the original loads hp before the mult, b & ~0x80 in v1, the table byte in v0);
  * writing the inline out or reading hp first: no gain.
- * Older: (batch 227, tools/check_parked.sh) 80.0% - func_00270420(p) (the player in a0, which it still holds: the callee takes int k since batch 227); before that 60.0% plain, the pragma sweep 62.9% with opt_propagation off. */
+ * Older: (batch 227, tools/check_parked.sh) 80.0% - func_00270420(p) (the player in a0, which it still holds: the callee takes int k since batch 227); before that 60.0% plain, the pragma sweep 62.9% with opt_propagation off.
+ * Batch 294 Part C (the index-first `addu` form, 1 run of 12): no gain - `pl` as
+ * `(T1APl *)(off + (s32)GS + 0x4340)` with `s32 off = p * 0x48` or through
+ * `u8 *rb = (u8 *)(off + (s32)GS)`: 88.7% (= best); `(s32)GS + p * 0x48 + 0x4340`,
+ * `p * 0x48 + (s32)GS + 0x4340`, `&((T1APl *)((s32)GS + 0x4340))[p]`: 84.0%; same_len's
+ * `GS->pl[p]` as the same byte offsets: 82.1-86.8%. The original's `addu a1, v1, a1` (the sum in
+ * the index's register) with 0x4344 / 0x4340 as load offsets stays out of reach. */
 /* func_001A36D0 (0x1A36D0, 0x1B0, tu_001A1EB0) - PARKED, batch 148. 60.0% (43 bad, 105 / 103);
  * the pragma sweep's best is opt_propagation off, 62.9%.
  * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_001A1EB0.c --variants nonmatching/tu_001A1EB0/func_001A36D0.c
