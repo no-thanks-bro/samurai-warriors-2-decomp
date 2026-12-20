@@ -247,7 +247,7 @@ the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 
 
 ### `include/tu_002BBF00.h`
 
-(batch 141, new; tu_002BBF00.c and tu_0023C8C0.c include it) `extern int D_005C4D40[4]` (moved from tu_002BBF00.c), `void func_002BC070(int a)` (asm; its entry compares a0 as an int)
+(batch 141, new; tu_002BBF00.c and tu_0023C8C0.c include it) `extern int D_005C4D40[4]` (moved from tu_002BBF00.c), `void func_002BC070(int a)` (C since batch 287; its entry compares a0 as an int)
 
 ### `include/StateShop.h`
 

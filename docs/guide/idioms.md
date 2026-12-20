@@ -7553,3 +7553,9 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   locals first set later (regwhatif "number r33 (pk) after r35 (h)")* -> declare the ints first
   (`int w; int h; T1B5Win *pk;`, `pk = NULL;` as a statement); a `//%%perm` of the three
   declarations found it in 6 versions (study 300 Part B).
+- *[code] A set-up switch compiled as a compare chain (sparse cases 0..20 tested from 20 down,
+  the bodies ascending) that stores whole interpolator records and calls the blink / sound
+  functions* -> the cases in ascending order, `tools/case_stores.py --draft` per case and the
+  at / to inlines of the twin ScenePreBattle.c func_002CDBF0 (`pb_at` / `pb_to` as `tb_at` /
+  `tb_to`): func_002BC070 (tu_002BBF00, 659 insns) matched at the first compile (batch 287 Part
+  B). A `sw $zero` to an f32 global there is plain `= 0.0f` (an int-cast store gives the same).

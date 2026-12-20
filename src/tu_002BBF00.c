@@ -165,6 +165,8 @@ extern TbLerp D_005C4ABC;       /* .bss interpolators (func_002BDFE0) */
 extern TbLerp D_005C4AD0;
 extern TbLerp D_005C4AF8;
 extern TbLerp D_005C4CD8;       /* .bss interpolator (func_002BFA60) */
+extern TbLerp D_005C4C88;       /* .bss interpolator (func_002BC070) */
+extern f32 D_005C4D2C[];        /* .bss angle (func_002C04C0; func_002BC070 clears it) */
 extern char *D_003814F0[];      /* .rodata stage name table (by Info64.f04) */
 /* D_0047C0B8: font.h (batch 171) */
 extern int D_0036CD40[];        /* .data template (func_002BD6C0) */
@@ -239,7 +241,116 @@ static int func_002BC010(int p)
     return n;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BC070);
+/* interpolator commands (ScenePreBattle.c pb_at / pb_to): at = the current rect and alpha,
+   time 0; to = the target rect, alpha and length */
+static inline void tb_at(TbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void tb_to(TbLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
+
+/* the window set-up of step a (tu_0023C8C0.c): the step counter cleared, the interpolators of the
+   windows that slide in (the cases in ascending order: the compare chain tests them from 20
+   down), the sounds (func_002CDBF0) and the cursor blink; matched at the first compile in
+   ScenePreBattle.c func_002CDBF0's form (batch 287) */
+//@ func_002BC070 0x2bc070
+void func_002BC070(int a)
+{
+    D_005C4D30[0] = 0;
+    switch (a) {
+    case 0:
+        if (D_004E2DC0[0] != 2) {
+            tb_at(&D_005C4AD0, 0x258, 0x34, 0, 0, 0x80);
+            tb_to(&D_005C4AD0, 0x100, 0x34, 0, 0, 0x80, 0xA);
+            tb_at(&D_005C4AF8, 0x200, 0x46, 0, 0, 0x80);
+            tb_to(&D_005C4AF8, 0xC4, 0x46, 0, 0, 0x80, 0xA);
+        }
+        tb_at(&D_005C4A80, 0x10, -0x28, 0xD8, 0x28, 0x80);
+        tb_to(&D_005C4A80, 0x10, 8, 0xD8, 0x28, 0x80, 0xA);
+        tb_at(&D_005C4ABC, 0x200, 0x4E, 0xA0, 0, 0x80);
+        tb_to(&D_005C4ABC, 0x14A, 0x4E, 0xA0, 0, 0x80, 0xA);
+        tb_at(&D_005C4AE4, 0x200, 0x144, 0, 0, 0x80);
+        tb_to(&D_005C4AE4, 0xFC, 0x144, 0, 0, 0x80, 0xA);
+        tb_at(&D_005C4B20, 0x200, 0x4E, 0x100, 0xC0, 0x80);
+        tb_to(&D_005C4B20, 0xF8, 0x4E, 0x100, 0xC0, 0x80, 0xA);
+        tb_at(&D_005C4B0C, 0x200, 0x110, 0x160, 0x34, 0x80);
+        tb_to(&D_005C4B0C, 0x98, 0x110, 0x160, 0x34, 0x80, 0xA);
+        func_0030C190((TbfBlink *)D_005C4D14, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 1:
+        if (D_004E2DC0[0] != 2) {
+            tb_at(&D_005C4AD0, 0x258, 0x34, 0, 0, 0x80);
+            tb_to(&D_005C4AD0, 0x100, 0x34, 0, 0, 0x80, 0xA);
+            tb_at(&D_005C4AF8, 0x200, 0x46, 0, 0, 0x80);
+            tb_to(&D_005C4AF8, 0xC4, 0x46, 0, 0, 0x80, 0xA);
+        }
+        tb_at(&D_005C4AE4, 0x200, 0x144, 0, 0, 0x80);
+        tb_to(&D_005C4AE4, 0xFC, 0x144, 0, 0, 0x80, 0xA);
+        tb_at(&D_005C4ABC, 0x200, 0x4E, 0xA0, 0, 0x80);
+        tb_to(&D_005C4ABC, 0x14A, 0x4E, 0xA0, 0, 0x80, 0xA);
+        tb_at(&D_005C4B20, 0x200, 0x4E, 0x100, 0xC0, 0x80);
+        tb_to(&D_005C4B20, 0xF8, 0x4E, 0x100, 0xC0, 0x80, 0xA);
+        func_0030C190((TbfBlink *)D_005C4D14, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 3:
+        tb_at(&D_005C4B84, 0x200, 0x4E, 0, 0, 0x80);
+        tb_to(&D_005C4B84, 0xF4, 0x4E, 0x104, 0xFC, 0x80, 0xA);
+        break;
+    case 5:
+        func_002CDBF0(8);
+        tb_at(&D_005C4CD8, 0x200, 0x20, 0, 0, 0x80);
+        tb_to(&D_005C4CD8, 0x184, 0x20, 0, 0, 0x80, 0xA);
+        func_0030C190((TbfBlink *)D_005C4D14, 1.0f, 0x40, 0x40, 0, 0);
+        func_0030C190((TbfBlink *)D_005C4D14, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 7:
+        tb_at(&D_005C4C88, 0x100, 0x128, 0, 0, 0x80);
+        tb_to(&D_005C4C88, 0x20, 0xF8, 0x1C0, 0x60, 0x80, 0xA);
+        func_002CDBF0(0x12);
+        break;
+    case 9:
+        func_002CDBF0(0x14);
+        break;
+    case 11:
+        D_005C4D2C[0] = 0.0f;
+        tb_at(&D_005C4C9C, 0x100, 0x11E, 0, 0, 0x80);
+        tb_to(&D_005C4C9C, 0x1C, 0xE2, 0x1CA, 0x78, 0x80, 0xA);
+        func_0030C190((TbfBlink *)D_005C4D14, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 13:
+        func_002CDBF0(0x16);
+        break;
+    case 15:
+        func_002CDBF0(0x18);
+        break;
+    case 17:
+        func_002CDBF0(0x1A);
+        break;
+    case 19:
+        func_0030C190((TbfBlink *)D_005C4D14, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 20:
+        tb_at(&D_005C4A94, 0x70, -0x18, 0x88, 0x18, 0x80);
+        tb_to(&D_005C4A94, 0x70, 0x1A, 0x88, 0x18, 0x80, 0xA);
+        tb_at(&D_005C4B70, -0x88, 0x2B, 0x88, 0x18, 0x80);
+        tb_to(&D_005C4B70, 0x10, 0x2B, 0x88, 0x18, 0x80, 0xA);
+        break;
+    }
+}
 
 //@ func_002BCAC0 0x2BCAC0
 void func_002BCAC0(void)
@@ -870,7 +981,7 @@ extern T2CMB D_0036CE50;        /* .data matrix template */
 extern T2CEnts D_004C7970;      /* .bss (sc_ctrl.c ScEnts) */
 extern char *D_00381FA0[];      /* .rodata name table */
 extern char D_0038E510[];       /* .rodata format */
-extern f32 D_005C4D2C[];        /* .bss angle */
+/* D_005C4D2C: at the top (batch 287) */
 extern int D_005C4D34[];        /* .bss stage record index */
 int func_002CEE80(QVec *out, void *pos);        /* ScenePreBattle.c */
 void func_00205BD0(int k, T2CMat *m);

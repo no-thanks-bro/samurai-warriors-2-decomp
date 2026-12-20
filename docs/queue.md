@@ -115,7 +115,7 @@ Units of this item: cmnparts, tu_002BBF00, tu_0025CDA0 (the harness lane stays o
   static if the unit still passes - `docs/notes/batch300.md`, Parts A / B); the study's
   forms into the guide. An untracked file in `staging/fixes/` or `staging/improved/`
   belongs to the running study: leave it.
-- [ ] Part B: func_002BC070 (tu_002BBF00, 0xA50; twin func_0034D1E0 - the twin of
+- [x] Part B: func_002BC070 (tu_002BBF00, 0xA50; twin func_0034D1E0 - the twin of
   func_002F9D10, which matched at the first compile in that form).
 - [ ] Part C: func_002BE460 (tu_002BBF00, 0x960; twin func_002D6170 in ScenePreBattle.c).
 - [ ] Part D: func_0025F040 (tu_0025CDA0, 0xE70; twin func_0025E070 in the same unit).

@@ -139,3 +139,62 @@ Fix file 2: about 3 minutes to the commit script (apply, static scan, guide line
 
 - Nothing blocked. Both fix files matched in the build exactly as the study's check said; the
   data range came straight from `rodata_range.py --also`.
+
+## Part B
+
+### Summary
+
+func_002BC070 (tu_002BBF00, 0xA50, 659 instructions) is C and **matches at the first compile**
+(`tools/mwcc_try.py src/tu_002BBF00.c --data`: 23/23 match, the function `MATCH 0 bad 659/659`).
+Global (tu_0023C8C0.c's func_0023C9A0 / func_0023FD00 call it). Functions tried 1, matched 1.
+
+What the function is: the window set-up of step a (tu_0023C8C0.c): the step counter D_005C4D30
+cleared, then a sparse switch (cases 0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 20 - a compare chain
+tested from 20 down, the bodies ascending) of interpolator records (the unit's TbLerp externs
+D_005C4A80 .. D_005C4CD8; cases 0 / 1 set records 4 / 6 only when the game mode D_004E2DC0 is not
+2), the sounds func_002CDBF0(8 / 0x12 / 0x14 / 0x16 / 0x18 / 0x1A) and the cursor blink
+func_0030C190(D_005C4D14, 1.0f, 0x40, 0x40, 0, 1) (case 5: once with dir 0, then 1; case 11 also
+clears the angle D_005C4D2C).
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2BC070 | 0xA50 | 1 | ScenePreBattle.c func_002CDBF0's form (a closer twin than the card's func_0034D1E0: same TbLerp records, same blink call, the same `D_004E2DC0[0] != 2` block): `case_stores.py --draft` per case, `tb_at` / `tb_to` = `pb_at` / `pb_to`, the cases ascending; the template's one part (the f32 clear as `= 0.0f` / int cast) matched both ways |
+
+The `case_stores.py` call: `tools/case_stores.py 0x2BC070 --reg t9=L:0x5C4A80 --rec
+L.r=0,0x14,33 --member L.step=0x2B0 --member L.blink=0x294 --draft --prefix tb` (a dummy `--reg`
+names the base; the folded `%lo` stores are found by address).
+
+Unit edits: the two inlines `tb_at` / `tb_to` above the function; `extern TbLerp D_005C4C88`
+(new, only this function) and `extern f32 D_005C4D2C[]` moved up to the data section (its later
+copy above func_002C04C0 replaced by a pointer comment). `include/tu_002BBF00.h`'s "asm" comment
+after the prototype and `docs/guide/headers.md`'s row brought up to date (comment only, no type
+change: no check_parked run needed). `tools/static_scan.py tu_002BBF00`: the one candidate is the
+old func_002C04C0 (not touched).
+
+### Forms that worked (also at the end of `docs/guide/idioms.md`, one line in `index.md`)
+
+- [code] A set-up switch compiled as a compare chain (sparse cases tested from the highest down)
+  storing whole interpolator records: cases ascending, `case_stores.py --draft` per case, the
+  twin's at / to inlines - first compile. `tools/guide_index.py --check`: `INDEX OK 527`.
+
+### Parked
+
+None.
+
+### Timing
+
+About 12 minutes from the card to the commit script's start (one compile run of 2 versions,
+one `--data`, one static scan). The `timing:` line of `tools/verify.sh` is in the commit
+script's output.
+
+### What remains in the unit, next
+
+tu_002BBF00: func_002BE460 (Part C of this item) is the last `INCLUDE_ASM` of the unit.
+
+### For the next review
+
+- The card's twins (func_0034D1E0 0.52, func_002F9D10 0.48) were the right family but the
+  nearest form in practice was ScenePreBattle.c func_002CDBF0 (same records, same blink object
+  call, same game-mode block), which `tools/twins.py` did not list: a grep of the callee
+  (`func_0030C190(`) across `src/` found it. Worth a line for the queue: for a store-blast
+  set-up, grep the C callers of its callees for a twin before writing the inlines.
