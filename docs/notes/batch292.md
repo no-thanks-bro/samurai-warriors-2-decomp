@@ -262,3 +262,120 @@ One line each, for the parked file's header (under `nonmatching/`, so not writte
   file: `regwhatif.py src/<Unit>.c func_X --variants FILE --version NAME`. A usage line in the
   docstring would save the next agent a run.
 - Tool calls of this part: about 55.
+
+## Part C
+
+### Summary
+
+- Leads 7-11 and 13 of Part A's list (the main session's decision: lead 12, func_00254940, left
+  out), each with Part A's `tools/regwhatif.py` verdict, the alias check first, and at most three
+  source forms (a `--variants` sweep counted as one form). **4 of 6 matched**, all with the
+  first or second form:
+  - func_001E39D0 (tu_001E2F60, 0x1C0, 99.1% -> MATCH) -> `staging/fixes/tu_001E2F60__func_001E39D0.c`
+  - func_0024E240 (tu_0024DFE0, 0x380, 99.1% -> MATCH) -> `staging/fixes/tu_0024DFE0__func_0024E240.c`
+  - func_00182810 (sc_ctrl, 0x1B0, 98.1% -> MATCH) -> `staging/fixes/sc_ctrl__func_00182810.c`
+  - func_00331B60 (tu_00329680, 0x200, 96.8% -> MATCH) -> `staging/fixes/tu_00329680__func_00331B60.c`
+- Two need an edit outside their fix file (written at the top of each fix file): func_001E39D0
+  needs `include/model.h`'s func_001499F0 with a pointer third parameter and the matching edit of
+  one call in `src/tu_00164810.c`; func_0024E240 needs `int kind` in `src/tu_0024DFE0.c`'s own
+  declaration of func_00165450. func_00182810 brings two prototypes the unit lacks above it.
+- Not matched (header lines below): func_001A72A0 (batch 165's open class "a scalar assignment
+  numbers the right side first") and func_00204C50 (the caller reuses a1 after the static call).
+- The two argument-order leads were **prototype** questions, as `index.md` [order] says ("a
+  converted argument is evaluated before the plain ones"): the fix was in the callee's declaration,
+  not in the caller's spelling. The two others were a declared local / statement order.
+
+### Per function
+
+| # | function | size | forms | result | what was tried / what made it match |
+|---:|---|---:|---:|---|---|
+| 7 | func_001E39D0 | 0x1c0 | 1 (3 versions) | **MATCH** | func_001499F0's third parameter as `Model *m2` (was `int a`; its definition in src/tu_00147B30.c takes a pointer): `&r->m[1]` is then a plain argument and a1 (m0) loads before a2, as the original. `r->m + 1` and `&D_0051F8A0[i].m[1]` match too |
+| 8 | func_0024E240 | 0x380 | 2 (31 versions) | **MATCH** | the callee's view `func_00165450(Chara *c, int kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h)` and e / f / g as u32 block locals: the two converted u8 arguments (d, chara) load first, the plain int o->f118 last - the original's `lbu a3; andi a2; lw a1`. Form 1 (the unit's all-u32 view, 24 spellings of the locals / casts): 96.4% at best - u32 kind is itself a conversion and loads first. `int chara` or int e / f / g match too; u8 e / f / g add three andi |
+| 9 | func_001A72A0 | 0x2d0 | 2 (19 versions) | 98.3% (4 bad), not matched | regwhatif: renumber - the remainder's byte (r70) after its destination GS + i (r72). The byte in a declared local (u8 / u32 / int, before / after p, read before / after p is set: 12, all 4 bad - substituted); p with two definitions (`p = GS; p += i`, also outside the loop), a copy q = p, the index through k (7): the two-definition forms break the unrolled main loop (57-75%), the others 4 bad. Batch 165's open class (idioms.md 4568-4574) |
+| 10 | func_00182810 | 0x1b0 | 1 (120 versions) | **MATCH** | block 2's head as plain assignments (declarations without initialisers) in the order `e = map->pt; fy = y; best = NULL; m = 0xF0; fx = x;` - one `//%%perm` sweep over the 120 orders of the five statements; six match (03124 03142 03412 30124 30142 30412) |
+| 11 | func_00204C50 | 0x340 | 1 (3 versions) | 98.0% (6 bad), not matched | not an alias question: the caller copies a1 (`daddu v0, a1`, &y still in a1 after the static call) where the original recomputes `addiu v0, sp, 0x60`. An empty asm statement with a `"$5"` clobber in the static callee func_00204B00 (at its end, in its early return, both): the callee still matches, the caller unchanged - MWCC's knowledge of what a static callee keeps does not come from asm clobbers. Our callee writes neither a1 nor a3 in its code, yet the original keeps a3 and not a1 across the call |
+| 13 | func_00331B60 | 0x200 | 1 (10 versions) | **MATCH** | `s = list[r]; T329_GAME->pl[k].last = 0x50; T329_GAME->pl[k].sq = s;` with `int s` declared (after r, before r or as u8: all match) - the read in a declared local numbers list[r]'s address before the constant 0x50 (regwhatif: r85 after r87). Not: a pointer e = &list[r] (96.8%), the store as a byte offset of D_005BE140 (76.7%), sq stored first (97.6%) |
+
+Functions tried: 6; matched: 4 (0x1c0 + 0x380 + 0x1b0 + 0x200 = 0xBC0 bytes).
+
+### Checks of the fix files
+
+Run against copies of the live files (batch 269 was running: no `mwcc_try` on `src/`), each with
+the one edit its header names; all four `fix MATCH 0 bad`, no `LABELS:` line, no warning:
+
+```
+mkdir -p scratch_b292/final/inc && cp include/*.h scratch_b292/final/inc/
+sed -i 's/Model \*m, int a);/Model *m, Model *m2);/' scratch_b292/final/inc/model.h
+cp src/tu_001E2F60.c src/tu_0024DFE0.c src/sc_ctrl.c src/tu_00329680.c scratch_b292/final/
+sed -i 's/func_00165450(Chara \*c, u32 kind,/func_00165450(Chara *c, int kind,/' scratch_b292/final/tu_0024DFE0.c
+tools/dk.sh python3 tools/mwcc_try.py scratch_b292/final/tu_001E2F60.c --variants staging/fixes/tu_001E2F60__func_001E39D0.c -f func_001E39D0 -I scratch_b292/final/inc
+tools/dk.sh python3 tools/mwcc_try.py scratch_b292/final/tu_0024DFE0.c --variants staging/fixes/tu_0024DFE0__func_0024E240.c -f func_0024E240
+tools/dk.sh python3 tools/mwcc_try.py scratch_b292/final/sc_ctrl.c --variants staging/fixes/sc_ctrl__func_00182810.c -f func_00182810
+tools/dk.sh python3 tools/mwcc_try.py scratch_b292/final/tu_00329680.c --variants staging/fixes/tu_00329680__func_00331B60.c -f func_00331B60
+```
+
+Whole units with the fix applied (`tools/apply_variant.py <copy> <fix file> fix`, then
+`mwcc_try.py <copy> --data`): tu_001E2F60 63/63 (with the pointer prototype), tu_0024DFE0 8/8
+(with `int kind`: func_0024E5C0 stays matched), sc_ctrl 119/119 (rodata OK), tu_00329680 33/33
+(rodata layout OK). The other callers of func_001499F0 with the pointer prototype:
+src/tu_00164810.c 8/8 (its call written `&res->fE0` instead of `(int)&res->fE0`),
+src/tu_002EC250.c 15/15, src/Weapon.c 23/23 (they pass 0). func_001499F0's definition
+(src/tu_00147B30.c) has its own types and does not include `model.h`'s prototype.
+
+For the real-build part that applies them: func_001E39D0 = `include/model.h` line
+`void func_001499F0(ModelInst2 *p, Model *m, Model *m2);` + src/tu_00164810.c func_00164F30's call
+`&res->fE0` + the fix (then `tools/check_parked.sh`: a parked file that calls func_001499F0 with an
+int would break); func_0024E240 = src/tu_0024DFE0.c line 75 `int kind` + the fix; func_00182810 =
+the fix (its two prototypes go above func_00182810 - sc_ctrl.c declares func_00219AA0 only at
+line ~2436 and func_001F8580 not at all; an identical second declaration compiles); func_00331B60
+= the fix alone. Then delete the four parked files (`nonmatching/tu_001E2F60/func_001E39D0.c`,
+`nonmatching/tu_0024DFE0/func_0024E240.c`, `nonmatching/sc_ctrl/func_00182810.c`,
+`nonmatching/tu_00329680/func_00331B60.c`).
+
+### The forms that worked (for `docs/guide/index.md`)
+
+- [order] Argument loads in the wrong order where one argument is passed through a cast
+  (`(int)&r->m[1]`) -> give the callee's parameter the argument's real type (a pointer): the
+  converted argument was evaluated first (func_001E39D0; the prototype rule of batch 87, idioms.md
+  6665-6669, again).
+- [order] A plain int argument the original loads LAST behind u8 values -> the caller's view of
+  the callee with `int` for that parameter and u32 for the u8 ones: the converted u8 arguments go
+  first (right to left), the plain one after them (func_0024E240: `(Chara *, int kind, u32 chara,
+  u32 d, ...)`; an all-u32 view loads the int first, an all-u8 view loads it first too).
+- [order] `best = NULL` (a preset 0) one slot early among loads of a block head -> declare the
+  locals without initialisers and sweep the order of the head's plain assignments
+  (`//%%perm`, 120 orders of five statements in one compile; func_00182810).
+- [regs] A constant store and an indexed stack-array load swapped (regwhatif: the constant after
+  the address) -> read the array element into a declared local before the constant's store, then
+  store the local (func_00331B60; a pointer local to the element does not do it).
+
+### Header lines for the real-build lane
+
+- `nonmatching/tu_001A1EB0/func_001A72A0.c`: "batch 292 (regwhatif: renumber - the remainder's byte
+  after GS + i; 2 forms, 19 versions): the byte in a declared local (u8 / u32 / int, either
+  declaration and statement order) is substituted (4 bad); p with two definitions or a copy breaks
+  the unrolled main loop (57-75%). Batch 165's open class; no new lead."
+- `nonmatching/tu_00204B00/func_00204C50.c`: "batch 292 (1 form): an empty asm statement with a
+  "$5" clobber in func_00204B00 (end / early return / both) keeps the callee matched and changes
+  nothing in the caller - MWCC does not take a static callee's kept registers from asm clobbers.
+  Our callee writes neither a1 nor a3, yet the original keeps only a3: look for what the original
+  callee did with b (a1) - a reassigned parameter, another helper - not for clobbers."
+
+### What remains, and for the next review
+
+- Item 292 is complete with this part (Part D dropped by the decision). Over Parts B and C: 12
+  leads, **5 matched** (func_00283830, func_001E39D0, func_0024E240, func_00182810, func_00331B60).
+  What separated them: the matches were a declaration question (an alias view, the callee's
+  prototype, a declared local, plain assignments in a swept order); every miss had a compiler-made
+  value one slot off. The rule "alias / prototype / declared local first, one form for a
+  compiler-made value" held in both parts.
+- The four fix files need a real-build part to apply them (list above); two of them change a
+  declaration other units share (`include/model.h`: run `tools/check_parked.sh`).
+- `nonmatching/sc_ctrl/func_00182810.c` (superseded by the fix) declares func_00219AA0 as
+  `(int a, int b)`, which no longer compiles as a variant against sc_ctrl.c (a redeclaration:
+  the unit's spelling `(int k, int on)` is below the function) - moot once the fix is applied.
+- func_0018D8E0 (Part B, lead 5): the converted argument (hit's sign extension for a `long`
+  parameter) is the one the original sets last; today's two matches confirm that converted
+  arguments are evaluated first, so its fix is probably a view in which the other arguments are
+  converted too or hit's parameter is not - worth one form when it is worked again.
+- Tool calls of this part: about 45.

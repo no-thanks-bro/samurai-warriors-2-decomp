@@ -289,7 +289,7 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [ ] 292 | harness-only (study) | `tools/regwhatif.py` over the parked files of the classes "order" and "code"
+### [x] 292 | harness-only (study) | `tools/regwhatif.py` over the parked files of the classes "order" and "code"
 
 Needs nothing but this lane's order (one harness session at a time). Why: batch 277 ran
 the register check
@@ -304,7 +304,7 @@ register / schedule classes that never went through the check: "order" (84 files
   notes get a table (file, score, verdict, the virtuals or the order it names), best
   first, and the counts per verdict.
 - [x] Part B: the first six "renumber" / "order only" leads of that table.
-- [ ] Part C: leads 7–11 and 13 (the decision below).
+- [x] Part C: leads 7–11 and 13 (the decision below).
 **Decision (main session, after Part B - one match from six leads):** there is no Part D.
 Part C takes leads 7–11 and 13 (lead 12, func_00254940, is left out: Part B's notes expect
 nothing from it). For each lead, look first whether a store and a load of one block are
