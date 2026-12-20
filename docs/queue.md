@@ -43,7 +43,7 @@ How the lanes run (playbook §2):
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it. If the user names a
   number of rounds or batches, write it here at the start.
-Next free batch numbers: **285** (real-build lane, odd numbers), **296** (harness lane).
+Next free batch numbers: **287** (real-build lane, odd numbers), **296** (harness lane).
 
 ---
 
@@ -210,6 +210,25 @@ Decisions (main session, checkpoint after batch 282; the sha1 gate is the judge)
 Notes → `docs/notes/batch281.md`.
 Commit: `tools/commit_batch.sh build 281 "<what>" staging/tu_001B2E80.c staging/nonmatching`
 — a commit per part.
+
+### [ ] 285 | real build | put in what study 294 left (fix files, improved versions, header lines)
+
+Needs: 281 ticked, and study 294 finished (all its parts ticked). A short wrap-up of the
+round, one session, no decomp of its own.
+
+Standing line 3 of this lane for everything in `staging/fixes/` and `staging/improved/`
+(`docs/notes/batch294.md`, Parts B, C and D): the two fix files for `src/tu_001A1EB0.c`
+(func_001A4F70, func_001A4E30 - their headers say where the three new externs
+D_004E2FD4, D_004E2FD6 and D_004E2FD9 are declared); the improved parked versions
+(MiniMap func_002191D0 98.8%, func_0019D730 98.0%, func_002E18F0 92.0%, func_001E5D60
+89.5%) over their parked files; Part D's fix files for `src/sc_ctrl.c` if it committed
+any (in the order and with the linkage their headers name); the header lines those parts
+list for parked files under `nonmatching/`; the forms that worked into the guide; then
+`tools/check_parked.sh --triage`. Every unit must still pass; a fix that does not hold
+stays where it is and the notes say why.
+
+Notes → `docs/notes/batch285.md`.
+Commit: `tools/commit_batch.sh build 285 "<what>" staging/fixes staging/improved`.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.
