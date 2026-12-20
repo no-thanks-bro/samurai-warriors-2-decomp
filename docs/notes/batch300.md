@@ -85,3 +85,95 @@ tu_002ED2E0 after the fix: 29 of 30 C; only func_002EE2A0 (parked, 91.7%, nonmat
   computed x go from m2c's draft unchanged.
 - `case_stores.py` needs a `--reg` to map folded `%lo(D_X)` stores to records; any unused
   register works (`--reg k0=W:ADDR`) - a `--base W:ADDR` option would say it plainly.
+
+## Part B
+
+### Summary
+
+func_001B8CB0 (tu_001B5390, 0xB10, 707 insns; never tried) written from the asm: **MATCH at the
+third compile run**. Fix file: `staging/fixes/tu_001B5390__func_001B8CB0.c`.
+
+Check (against the live `src/tu_001B5390.c` and `include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py --keep scratch_b300b/chk staging/fixes/tu_001B5390__func_001B8CB0.c
+MATCH        staging/fixes/tu_001B5390__func_001B8CB0.c  707/707  head +13
+unit tu_001B5390: 41/41 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+`mwcc_try.py --data` on the checked copy: `41/41 match`, no `LABELS:` line, no warning, no data
+item (the function owns no data; its `switch (i)` is a compare chain, no jump table).
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x1B8CB0 | 0xB10 | 3 | the unit's func_001BABD0 for the packet switch and the font-state save / restore, tu_001A9210.c's T1A9_PX / T1A9_PY sprite words, `t = call; p = &pk->q[k]; p[3] = t`, the range test `(u32)(e->st - 4) < 4`, the locals declared `int w; int h; T1B5Win *pk;` |
+
+What the function is: the draw of slots 0 / 1's window (func_001BEFC0 calls it; the packet by i
+as in func_001BABD0, slots 0 / 1 use T1B5Win): w / h from the record - st 1 times (1 - time)
+(the full size when f126 == 1), st 8 times time - at least 0x20 x 0x10, the nine-sprite frame
+func_001A9210 (alpha 0x80) centred on the record's box, the packet sent (0x370); in st 2 and
+4..7 the text through func_00146630 with the font callback func_001B75D0 (asm), colour e->col,
+mode 5, and `&i` as the fifth argument (i lives on the stack); for i == 1 in st 5 / 6 two arrow
+sprites in quads 9 / 10 below the box (textures 0x3F3A / 0x3F39, swapped in st 6; x = e->x + w / 2
+-0x4C..-4 and +4..+0x4C, y = SY(e->y + h - 0x28) .. + 0x20).
+
+How it got there (about 25 tool calls): card.py (twin func_002A9410 of SceneCharaSel gave only
+the sprite-word macros; the unit's own func_001BABD0 is the real sibling) -> one template, four
+versions (RNG `(u32)(st - 4) < 4` / `st >= 4 && st <= 7`; QH call result in `t` first / straight
+into `p[3]`): best 91.7% `[regs]`, pk / w / h in s3 / s2 / s1 where the original has s1 / s3 / s2
+(the `>= 4 && <= 7` form 91.0% `[flow]`: one more branch; the `p[3] = call` form 43%: p is live
+across the call). `regwhatif.py` said "number r33 (pk) anywhere after r35 (h)": the declaration
+order as a `//%%perm` part (6 versions), `w, h, pk` = MATCH.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- Sprite stores at `s1 + 0x2E8 .. 0x308` folded into the offsets but the two XYZ words through a
+  register `addiu v0, s1, 0x2D0` made after the texture call: `t = func_00107040(..); p = (u64
+  *)&pk->q[k]; p[3] = t; ...` - the pointer is assigned after the call (copy propagation folds it
+  in its own block, the later blocks after the divisions use the register); `p[3] =
+  func_00107040(..)` with p set first keeps p across the call (43%).
+- A u8 state test `beq st, 2; addiu v1, st, -4; sltiu at, v1, 4; beqz` = `st == 2 || (u32)(st -
+  4) < 4`; `st >= 4 && st <= 7` gives one more branch.
+- A pointer local set in a switch at the top that the original numbers after the two int locals
+  first set later (regwhatif "number r33 after r35"): declare the ints first (`int w; int h; T1B5Win
+  *pk;`, `pk = NULL;` as a statement).
+
+### Notes for the real-build lane (fix-file step)
+
+1. No `config/` edit: the function owns no data; the unit's row stays `tu_001B5390,c,0x1B5390-0x1BF8E0,,,`.
+2. `tools/dk.sh python3 tools/check_fixes.py --apply staging/fixes/tu_001B5390__func_001B8CB0.c`
+   (the fix file only; it can go into an apply group with other plain fix files). The head (13
+   code lines: func_001A9210's and func_001B75D0's prototypes, T1B5_PX / T1B5_PY / T1B5_QUAD)
+   lands above the function; no name clash with the unit or its parked func_001BF3A0.c.
+3. Later (not in passing): the two prototypes belong in the unit's lists ("functions of other
+   units": func_001A9210 beside func_001A9A20; "this unit": func_001B75D0 beside func_001B70C0).
+   Linkage: func_001B8CB0's only caller is func_001BEFC0 (static, same unit; `tools/refs.py`: 1
+   function in 1 unit) - a static candidate for `tools/static_scan.py` after the apply, like its
+   siblings func_001BABD0 / func_001BAF20 / func_001BB4A0 (the fix keeps the unit's global
+   prototype; the code is the same either way). func_001B75D0 (asm) has this function as its
+   only user (`tools/refs.py`), so it is a static candidate too once it is C.
+4. The unit's head comment says nothing about the asm functions; after the fix tu_001B5390 has
+   41 of 44 functions in C (asm: func_001B75D0, func_001BBBA0, func_001BF3A0 - parked).
+
+### Unit boundary
+
+Unchanged: tu_001B5390 is a C unit since batch 192 (boundary in `docs/notes/batch192.md`); the
+function lies inside its row and uses only the unit's .bss block D_004E3090 and font.c's /
+cmnparts.c's shared state (D_0047C0A0..B8, D_004E3070).
+
+### What remains in the unit, next
+
+tu_001B5390 after the fix: 41 of 44 in C. Left: func_001B75D0 (0x16E0, the font callback this
+function sets - never tried; the unit's func_001B70C0 / func_001B97C0 / func_001BA1F0 /
+func_001BDA90 are its matched siblings), func_001BBBA0 (asm, never tried; global, 0x1EF0) and the
+parked func_001BF3A0 (nonmatching/).
+
+### For the next review
+
+- Nothing blocked. Third fresh function of this item matched; this one by a register-numbering
+  fix that `regwhatif.py` named exactly (the declaration-order perm of three locals, 6 versions).
+- `tools/card.py` ranks twins by opcode similarity across the whole build: the unit's own
+  sibling (func_001BABD0, same switch, same font save / restore, same caller) was a better
+  starting point than the named twin func_002A9410 (0.45). A "same unit, same caller" line in
+  the card's twin list would point at it.
