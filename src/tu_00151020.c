@@ -2321,15 +2321,10 @@ INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00159A80);
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015AEF0);
 
-int func_0024C240(Chara *o, int *f, int m);
-int func_0024AAE0(Chara *o, int *f, int m);
-int func_0024CA70(Chara *o, Atk *t);
-int func_0024D1D0(Chara *o, Atk *t);   /* tu_0024C7F0 (asm): the definition returns a u16 (batch 254: an int return adds an andi there) */
-
-int func_0024C240(Chara *o, int *f, int m);
-int func_0024AAE0(Chara *o, int *f, int m);
-int func_0024CA70(Chara *o, Atk *t);
-int func_0024D1D0(Chara *o, Atk *t);   /* tu_0024C7F0 (asm): the definition returns a u16 (batch 254: an int return adds an andi there) */
+u16 func_0024C240(Chara *o, int *f, int m);    /* tu_0024BF70.c */
+int func_0024AAE0(Chara *o, int *f, int m);    /* tu_0024A750 (asm) */
+u16 func_0024CA70(Chara *o, Atk *t);           /* tu_0024C7F0.c */
+u16 func_0024D1D0(Chara *o, Atk *t);           /* tu_0024C7F0.c */
 
 /* next action id by o->f118 (< 0x3C: func_0024C240 / func_0024AAE0 with a flag out) */
 inline u16 act_pick(Chara *o, Atk *t, int *f, int m) {

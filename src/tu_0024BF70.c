@@ -1,24 +1,16 @@
-/* func_0024C240 - PARKED (batch 282): best 100% here (MATCH, orig 361 insns, 3 runs), but only
- * with func_0024BF70 as the static C function defined above it: it keeps the func_001C5E80
- * result in t9 across the eight calls of func_0024BF70 (with func_0024BF70 as an extern / asm
- * function: 97.8%, one more saved register and a bigger frame). func_0024BF70 matches since
- * batch 290 (func_0024BF70.c here; the copy below is that form), so the row is complete in C.
- * The copy of func_0024BF70 below has no //@ tag (it is only the callee); its def parameter is
- * u16 (an int def adds an andi before every call: 87.3%) and so is its return (90.4% for the
- * helper itself; an int return with the u16 def 89.3%; this function matches with either).
- * What mattered: `Mov *mv = &c->m;` first and `a = mv->f30` (a = c->m.f30 first: 95.8%, a / t /
- * mv in the wrong s-registers; regwhatif: number mv after id, before a); no `default:` in the
- * switch (`default: return id;` puts the case constants into v0); the u16 return (int 38-50%);
- * the 0x6E re-pick as `if (func_00278060(c) || !(c->f13C & 0x20000)) id = ..; else return id;`;
- * the 0x5D test on mv->f30->f00 re-read (CSE'd with the compare above it); the switch's cases in
- * the reverse order of the original's compare chain.
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0024BF70/func_0024C240.c --diff
+/* tu_0024BF70 (0x24BF70-0x24C7F0, no data): the level pick of the guard / special actions of a
+ * character kind < 0x3C - func_0024BF70 (static: the animation of the last motion record of a
+ * kind that fits the current action at the character's level) and its only caller
+ * func_0024C240 (tu_00151020.c's act_pick). Assembled by batch 281 Part C from the parked
+ * files of batch 282 and study 290 Part C. func_0024BF70 must stay static and defined above
+ * func_0024C240: func_0024C240 matches only so (it keeps the func_001C5E80 result in t9 across
+ * the eight calls; with func_0024BF70 extern it is 97.8%).
  */
 #include "common.h"
 #include "types.h"          /* Chara, Mov, Act, D_004DEAB0 */
 #include "tu_0024A2C0.h"    /* func_0024A500 */
 
-/* ---- types (the views of staging/nonmatching/tu_0024BF70/func_0024BF70.c) ---- */
+/* ---- types ---- */
 
 typedef struct {
     u8 pad0[0xC];
@@ -70,8 +62,9 @@ inline int t24b_lv(T24BRec *r, int lv) {
     return 0;
 }
 
-/* func_0024BF70 (staging/nonmatching/tu_0024BF70/func_0024BF70.c, MATCH since batch 290) as
-   the static callee above it - no tag here; def and the return are u16 */
+/* the animation of the last record of kind `kind` that fits the current action at c's level,
+   def if none (study 290 Part C: `Act *a` loaded before ms; t24b_lv shifts by its own lv) */
+//@ func_0024BF70 0x24bf70
 static u16 func_0024BF70(Chara *c, u16 def, int kind) {
     Act *a = T24B_A(c);
     T24BMs *ms = T24B_MS(c);

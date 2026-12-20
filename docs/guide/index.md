@@ -97,6 +97,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A constant store and an indexed stack-array load swapped (regwhatif: the constant after the address) → read the element into a declared local before the constant's store (a pointer local to it does not do it) 7248-7251 "A constant store and an indexed stack-array"
 - A record pointer `&h->r[k]` (a k * 0x2C chain) next to a flag test, "graph differs" (the chain's temp against the flag's lui) → take the pointer from the symbol BEFORE the base pointer: `r = &D_X.r[k]; h = &D_X;` 7252-7257 "A record pointer `&h->r[k]`"
 - `lbu` of self->f after c->f where the original loads it first (with the `beq c, self` test before) → `(k = self->f154, c->f154 != k)` with a u8 local inside the `&&` chain 7273-7274 "of self->f before c->f"
+- regwhatif "graph differs": a first-block load lands between a float constant's `ori` and `mtc1` (the original shares one register) → reorder the initialised locals (MWCC schedules before register allocation); one `//%%perm` run of the initialiser orders 7280-7285 "a value loaded in the first block shares"
 
 ## [order] the same instructions in another order
 
@@ -124,6 +125,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Argument loads in the wrong order, one argument passed through `(int)` → the callee's parameter with the argument's real type (a pointer) 7235-7239 "Argument loads in the wrong order where one"; a plain int argument loaded LAST behind u8 values → the caller's view with `int` for it and u32 for the u8 ones 7240-7244 "A plain int argument the original loads LAST"
 - A preset `best = NULL` one slot early among a block head's loads → locals without initialisers, one `//%%perm` sweep of the head's plain assignments 7245-7247 "A preset `best = NULL` one slot"
 - A random float `lo + s * k`: the 65535.0f built before the 0xFFFF divisor, or `madd.s k, s` → an inline with the roll first and the scale in a local (`u32 k = rand % 0xFFFF; f32 s = (hi - lo) / 65535.0f; return lo + s * (f32)k;`) 7264-7267 "A random float"
+- A loop preheader with a hoisted shift `1 << (x + k)` numbered before a hoisted large constant (`lui` / `ori`) the original sets up first → the front end hoisted the shift: write the amount into the inline's own parameter (`x += k; ... 1 << x`) so only the back end hoists, in loop order 7286-7292 "A loop preheader with a hoisted shift"
 
 ## [code] instructions added or missing
 
@@ -173,3 +175,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop counter in a higher s-register than the pointers it walks with → declare the counter first (also in an inline) 7224-7226 "A loop counter in a higher"
 - A pointer load chain before a float store, the field's `lwc1` after it → the pointer in a variable before the store, the field read after 7227-7231 "A load chain split around"
 - A u8 field converted to float with the unsigned `bltz` path (ours) against `mtc1; cvt.s.w` → cast it, `(int)a->f3A` 7268-7269 "A u8 field to float as"
+- `andi v0, a1, 0xFFFF` before `return def` where the original has `daddu v0, a1, zero` → the return type is u16 (a u16 parameter returned through an int return is masked) 7293-7295 "before `return def` where the original"

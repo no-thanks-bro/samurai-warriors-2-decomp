@@ -7274,3 +7274,22 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   `(k = self->f154, c->f154 != k)` with a u8 local inside the `&&` chain (func_001B2F90).
 - *[flow] A bool from an inline as `beqz; b; li 1 / daddu 0`*: an int return `x ? 1 : 0` (a u8
   return or `!= 0` give `sltu`) - Bullet.c's blt_mdl_ready (func_001B3410).
+
+### Study 290 Part C, the rows tu_0024BF70 / tu_0024C7F0 (put in by batch 281 Part C)
+
+- *[regs] "graph differs": a value loaded in the first block shares no register with a float
+  constant's `lui` / `ori` / `mtc1` in the original, ours loads it between the `ori` and the
+  `mtc1`* -> reorder the initialised locals (`Act *a = c->m.f30;` before `ms = c->f110;`): MWCC
+  schedules before register allocation and the schedule follows the order of the loads in the
+  source; sweep the initialiser orders (`//%%perm`, one variants run of 120) - func_0024BF70,
+  func_0024C7F0.
+- *[regs] / [order] A loop preheader with a hoisted shift (`1 << (x + k)`) numbered before a
+  hoisted large constant (`lui` / `ori`) that the original sets up first* -> the front end hoists
+  the shift itself (a temporary before the loop, numbered first), the back end hoists the
+  constant later; write the shift amount into the inline's own parameter (`x += k; ... 1 << x`)
+  so the front end leaves it in the loop and the back end hoists both in loop order (the capture
+  `--keep DIR` shows it: `000001-codegen_entry.pcode.txt` against
+  `000004-after_loop_invariants.pcode.txt`) - func_0024BF70, func_0024C7F0.
+- *[code] `andi v0, a1, 0xFFFF` before `return def` where the original has `daddu v0, a1, zero`*
+  -> the return type is u16 (a u16 parameter returned through an int return is masked) -
+  func_0024C7F0.

@@ -162,7 +162,7 @@ Notes → `docs/notes/batch269.md`.
 Commit: `tools/commit_batch.sh build 269 "<what>" staging/<each promoted file>.c` (and the
 `staging/nonmatching/<Unit>` directories that exist) — one commit per group (the rule at the top of this lane).
 
-### [ ] 281 | real build | tu_001B2E80 into `src/Bullet.c`, and the row tu_0024C7F0 as a unit
+### [x] 281 | real build | tu_001B2E80 into `src/Bullet.c`, and the row tu_0024C7F0 as a unit
 
 Needs: 269 ticked (one real-build agent at a time).
 
@@ -177,7 +177,7 @@ Needs: 269 ticked (one real-build agent at a time).
   committed by then. Every unit must still pass.
 - [x] Part B: the join of `staging/tu_001B2E80.c` into `src/Bullet.c` (alone, not in a
   group) - the first decision below.
-- [ ] Part C: the rows tu_0024BF70 and tu_0024C7F0 as units, and the declarations of the
+- [x] Part C: the rows tu_0024BF70 and tu_0024C7F0 as units, and the declarations of the
   second decision. **Changed by study 290 Part C:** both helpers match now, so both rows
   are promoted in full - tu_0024BF70 (2 of 2) and tu_0024C7F0 (3 of 3), five functions,
   no `INCLUDE_ASM` and no parked file left; the unit rows and the steps are in
