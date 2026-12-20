@@ -17,7 +17,9 @@ Last checkpoint: after batch 282 (2026-12-20; 73.229%, 4513 functions, 224 C uni
 `tools/verify.sh --clean` PASS). The round before it was the first with the process changes
 of `docs/process_review.md` (grouped promotion, parts, the lean worker type, the register
 check); what they brought is in that file's last section. Stopped after it on the user's
-word; nothing is running.
+word. **This sitting (2026-12-20, the user: "continue, one more round then stop and
+report"): one round = the four items 265, 267 (real build) and 284, 290 (harness), part by
+part - then the checkpoint, the full handoff, a stop and the report.**
 
 How the lanes run (playbook §2):
 - Workers are launched with `subagent_type: "decomp-worker"` (12k tokens of fixed context
