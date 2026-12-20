@@ -11,7 +11,8 @@
    Data used (all extern, other units'):
      .bss    0x5BE140   the board-game block (sugoroku.h; players from 0x2E48, squares from
                         0x2F08)
-     .bss    0x5C127A   the turn block (tu_0027C110.c; the board size at +5)
+     .bss    0x5C127A   the turn block (tu_0027C110.c; the board size at +5), read here as
+                        D_005BE140 + 0x313A (T28D_TURN, batch 284)
      .rodata 0x38C9F0   the square tables (types.h; the home squares at 0x77E) */
 
 #include "common.h"
@@ -61,7 +62,10 @@ typedef struct {
     u8 size;            /* 0x05 D_005C127F: 1 = big board (0x50 squares, else 0x39) */
     u8 pad06[0x16 - 0x06];          /* (a struct of 8 bytes or less would be gp-addressed) */
 } T28DTurn;
-extern T28DTurn D_005C127A;
+/* read through the board block (D_005BE140 + 0x313A), not as its own symbol D_005C127A:
+   then the price store into the block may alias the size byte, and the size's lui stays
+   after the `sh` as in the original (batch 284; as D_005C127A.size: 99.0%) */
+#define T28D_TURN ((T28DTurn *)(D_005BE140 + 0x313A))
 
 void func_002E72F0(int i, int *t0, int *t1);        /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);          /* ModelSugo6.c */
@@ -76,7 +80,7 @@ int func_00288F40(int sq, int j);
 typedef enum { T28D_H0 } T28DH;
 static inline int t28d_home(int j) {
     T28DH h;
-    if (D_005C127A.size == 1) {
+    if (T28D_TURN->size == 1) {
         h = T28D_HT->h[T28D_GAME->pl[j].kind].big;
     } else {
         h = T28D_HT->h[T28D_GAME->pl[j].kind].small;
@@ -92,8 +96,54 @@ int func_00288D20(int sq) {
     return 0.2f * (u32)T28D_GAME->sq[sq].price;
 }
 
-/* func_00288DB0: NON-MATCHING (99.0% (the lui of the board size before the sh)), best attempt in nonmatching/tu_00288D20/func_00288DB0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00288D20", func_00288DB0);
+/* func_00288DB0 (0x190): raises the level: + 0.4 of the price. Matched by batch 284 (study) once the board size is
+   read through the board block (T28D_TURN); before: 99.0%, the size's lui before the
+   price's sh. What made it: no square pointer (each access through T28D_GAME->sq[sq]),
+   the price read into an int local before the call, v declared first. */
+//@ func_00288DB0 0x288db0
+int func_00288DB0(int sq, int j) {
+    int v;
+    int t0;
+    int t1;
+    if (T28D_GAME->sq[sq].lv >= 6U) {
+        func_002E7B50(sq, 0xAA, 0);
+        func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 0;
+    }
+    v = T28D_GAME->sq[sq].price;
+    T28D_GAME->sq[sq].price = v + func_00288C90(sq);
+    if (sq != t28d_home(j)) {
+        T28D_GAME->sq[sq].lv++;
+        func_002E72F0(sq, &t0, &t1);
+        func_002E7A60(sq, t0, t1);
+    }
+    func_002E7B50(sq, 0xAA, 0);
+    func_00244890(6, 0, 0x2CDC, 0x2CDC, 0x1000);
+    return 1;
+}
 
-/* func_00288F40: NON-MATCHING (99.0% (the lui of the board size before the sh)), best attempt in nonmatching/tu_00288D20/func_00288F40.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00288D20", func_00288F40);
+/* func_00288F40 (0x190): lowers the level: - 0.2 of the price. Matched by batch 284 (study) once the board size is
+   read through the board block (T28D_TURN); before: 99.0%, the size's lui before the
+   price's sh. What made it: no square pointer (each access through T28D_GAME->sq[sq]),
+   the price read into an int local before the call, v declared first. */
+//@ func_00288F40 0x288f40
+int func_00288F40(int sq, int j) {
+    int v;
+    int t0;
+    int t1;
+    if (T28D_GAME->sq[sq].lv == 1) {
+        func_002E7B50(sq, 0xB9, 0);
+        func_00244890(0x231, 0, 0x2CDC, 0x2CDC, 0x1000);
+        return 0;
+    }
+    v = T28D_GAME->sq[sq].price;
+    T28D_GAME->sq[sq].price = v - func_00288D20(sq);
+    if (sq != t28d_home(j)) {
+        T28D_GAME->sq[sq].lv--;
+        func_002E72F0(sq, &t0, &t1);
+        func_002E7A60(sq, t0, t1);
+    }
+    func_002E7B50(sq, 0xB9, 0);
+    func_00244890(0x231, 0, 0x2CDC, 0x2CDC, 0x1000);
+    return 1;
+}

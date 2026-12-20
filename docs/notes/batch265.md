@@ -87,3 +87,29 @@
   func_001181A0 are called by tu_00114ED0's func_00115360: tu_00114ED0.c declares them locally
   (`/* tu_00118150 / tu_001181A0_sound */`), so Part B can move those two prototypes into a
   header of the new unit if it wants one.
+
+## Part B
+
+### Summary
+
+- **Study 284's two fix files put in** (standing line 3): `src/tu_00288D20.c` reads the board
+  size through the board block (`#define T28D_TURN ((T28DTurn *)(D_005BE140 + 0x313A))` in place
+  of `extern T28DTurn D_005C127A;`, t28d_home's `T28D_TURN->size == 1`), then
+  `tools/apply_variant.py ... fix` for func_00288DB0 and func_00288F40 (0x190 each). `--data`:
+  3/3 MATCH - the unit is complete. `nonmatching/tu_00288D20/` and the two fix files are
+  deleted; the long parked headers became one short comment each.
+- **Guide**: study 284's rule (a label inside a big block as a byte offset of the block's
+  symbol) and batch 274's ten idioms appended to `docs/guide/idioms.md` (7029-7073); index: one
+  reference added to the `[order]` alias line, seven new `[code]` lines, one new `[flow]` line,
+  references added to three lines (`tools/guide_index.py --check`: INDEX OK 412 references).
+- **Group 1 (plain): tu_001145F0 + tu_00118670** by `tools/promote_group.py` (rows
+  `tu_001145F0,c,0x1145F0-0x114ED0,,,` and `tu_00118670,c,0x118670-0x119208,,,`, one configure):
+  tu_001145F0 6/6 C MATCH + func_00114840 `INCLUDE_ASM` (93.7%, moved to
+  `nonmatching/tu_001145F0/`), tu_00118670 6/6 MATCH, data OK, no LABELS line.
+  - Linkage: `tools/static_scan.py` - 0 candidates in both. func_00118670 is **not** a static
+    candidate (batch 274 thought so): SceneStageSel.c and SceneCharaSel.c's asm call it too.
+  - Prototypes (step 2): nothing moved. tu_002E9440.c's seven prototypes agree with the
+    definitions except the struct names (Se3Lis / Se3Obj / Se3Voice against S114Lis / S114Obj /
+    S114Voice, the same layouts with other fields named); a shared header would need one struct
+    set for both files - left as a backlog step. tu_00118670's memory functions keep the types.h
+    prototypes; im_manager.c keeps its `ImKey *` view of func_00118740.

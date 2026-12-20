@@ -289,7 +289,8 @@ void func_00114820(S114Obj *o, f32 a, f32 b, f32 c, f32 d)
     o->f44 = d;
 }
 
-/* func_00114840: asm -- PARKED best 93.7% (FP registers), staging/nonmatching/tu_001145F0/func_00114840.c */
+/* func_00114840: NON-MATCHING (93.7%, FP registers), best attempt in nonmatching/tu_001145F0/func_00114840.c */
+INCLUDE_ASM("asm/nonmatchings/tu_001145F0", func_00114840);
 
 //@ func_00114C40 0x114C40
 void func_00114C40(S114Voice *v)

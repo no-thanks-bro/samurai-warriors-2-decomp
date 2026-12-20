@@ -7025,3 +7025,49 @@ moved the numbering.
 - *[order] `&d` computed before the other two addresses of a vu0 inline*: the inline as an **asm
   statement with the operand list reordered** (`"r"(b), "r"(a), "r"(d)`): an asm statement's
   operand list order is evaluation order; inline parameter orders never move it (func_0020D840).
+
+**Study 284 (two stores the original keeps in source order; put into the guide by batch 265 Part B)**
+
+- *A store (or load) of a separate label inside a big block keeps source order after a store
+  into the block* (ours `b J; nop` where the original has `b J+4; sw`, or the label's `lui`
+  scheduled before the block store - `[code] ours has more: nop; ours lacks: sw` at a join, or
+  `[order] (sh / ours lui)`): read and write the label **as a byte offset of the block's own
+  symbol**, e.g. `*(u16 *)(D_005BE140 + 0x30E8)` for D_005C1228, or `((T28DTurn *)(D_005BE140
+  + 0x313A))->size` for D_005C127F. The two accesses are then one object and may alias, so
+  MWCC keeps their order. A struct member of a view of the block (`((View *)D_005BE140)->kept`)
+  does not work: the block's base is kept in a register (92.8%). Fixed func_00338910 /
+  func_00339300 (99.5%) and func_00288DB0 / func_00288F40 (99.0%). This is "Rule 2" (a load the
+  original keeps below a store) for stores as well as loads.
+
+**Batch 274 (the rows around tu_00114ED0: listener / voice library, stream wrapper, C runtime,
+VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)**
+
+- *`sqrt.s` from C* (`c1 0x...` in objdump: EE sqrt.s): `sqrtf(x)` gives sqrt.s, but this
+  library has it as a **volatile asm** `static inline f32 s114Sqrt(f32 x) { f32 r; __asm__
+  __volatile__("sqrt.s %0, %1\n" : "=f"(r) : "f"(x)); return r; }`: it keeps a root whose result
+  is never used (sqrtf drops it) and schedules the code around it as the original (func_00114C80
+  87.6% -> 93.1%, then MATCH). `__builtin_sqrtf` is a real call.
+- *Sony libvu0 text in reorder mode* (no `.set noreorder`): helpers on vf4..vf9 (qmfc2.ni + mtc1
+  for InnerProduct) without the noreorder brackets fold member addresses into the operands
+  (`lqc2 $vf4, 0x60($a0)`) while local arrays stay `addiu vX, sp, n` - func_00114650
+  (sceVu0CameraMatrix inlined) matched at the first compile with local `s114*` helpers;
+  include/vu0.h's vu0ApplyMatrixSony is the noreorder variant.
+- *A 128-bit integer type*: `typedef int T __attribute__((mode(TI)));` works in MWCC (lq / sq,
+  `sq $zero` for `= 0`) - the quadword fill / copy loops of tu_00118670.
+- *A float product's operand order*: `x = 16383.0f * x;` (result into an operand variable) gives
+  `mul.s d, x, k`; `(int)(16383.0f * x * v->f00)` in one expression keeps `k, x` (so does a
+  product into a new variable).
+- *An empty else-if arm* gives `bc1t next; nop; b join; nop`: `else if (d >= o->f44) { g = 0.0f; }`
+  with g already 0.
+- *Loops*: an int counter against `16u` stays rolled (func_00118950's byte loop); reusing the
+  earlier counter `i` gave the original's registers where a fresh `k` swapped them. A
+  quicksort's push tests are `i - lo > 10` (not `>= 11`), its partition test `i - lo > hi - j`
+  (`hi - j < i - lo` swaps the subtraction registers).
+- *A clamp by ternary* `k = (k < nq) ? k : nq;` (func_00118E30; the if-form schedules otherwise).
+- *Call arguments sharing one `lui`*: `func_00143270((void *)0x70000040, (void *)0x70000000, f)`
+  - a1 is the second pointer argument, not a temp.
+- *A runtime file built without `-flag no_branch_likely`*: func_00118220's `bnel` needs
+  `#pragma no_branch_likely off` at the top of the file (the C runtime, tu_001181C0).
+- *Four linker symbols at one address*: func_001181C0 passes 0x39BE80 four times, each with its
+  own `lui / addiu`; one symbol gives one `lui` and three copies. Four distinct externs match
+  (`config/symbol_addrs.txt` names the three extra ones).
