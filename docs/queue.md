@@ -153,7 +153,7 @@ Commit: `tools/commit_batch.sh build 283 "<what>"` — a commit after each step 
 
 Needs: 283 ticked (one real-build agent at a time).
 
-- [ ] Part A: only standing line 3: what waits in `staging/fixes/` and
+- [x] Part A: only standing line 3: what waits in `staging/fixes/` and
   `staging/improved/` (`tools/check_fixes.py --apply`; study 296 Parts A and B left four
   fix files and two improved versions - func_00354B20 brings its jump table, so
   SceneLoading's `.rodata` range grows to 0x39B5E0, see its header), the study's forms

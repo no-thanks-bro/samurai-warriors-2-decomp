@@ -41,10 +41,42 @@ data OK.
   select) with one line each in `docs/guide/index.md` (the GS word in [regs] and [order]);
   `tools/guide_index.py --check`: INDEX OK 488 references.
 
+Result: `COMMITTED 36019e0`, progress 76.276% (4685 functions), sha1 OK, push OK.
+
 ### Commit 2: SceneLoading func_00354B20 alone
 
-(below, once done)
+- `config/units.csv`: `SceneLoading,c,0x354200-0x355230,0x39B5F8-0x39B610,,` became
+  `SceneLoading,c,0x354200-0x355230,0x39B5E0-0x39B610,,` (the jump table at 0x39B5E0, 24 bytes,
+  then the string at 0x39B5F8); configure.
+- `tools/check_fixes.py --apply staging/fixes/SceneLoading__func_00354B20.c`: MATCH 152/152
+  ("marker -2 lines, head +3" = the inline `img_u` and the pragma push / `opt_serializeassignments
+  on` lines above the tag, as the study said); the fix file and
+  `nonmatching/SceneLoading/func_00354B20.c` deleted.
+- Linkage: `tools/static_scan.py SceneLoading` named func_00354B20 (its only caller is
+  func_00355010 of the unit); `tools/make_static.py` made it static (definition and the prototype
+  at line 51); the unit stays 12/12 under `--data`.
+- `--data`: 12/12 match, `.rodata size 0x18 @ 0x39b5e0` OK, `0x39b5f8` OK, `layout .rodata OK
+  2 items from 0x39b5e0`.
+- The unit's header comment: 12/13 MATCH, the jump table comes from C, the range 0x39B5E0.
+
+### The triage
+
+`tools/check_parked.sh --triage` rebuilt `docs/parked_triage.md`: 213 parked files (217 before),
+WAITS 3 (9 before): the study's untracked fix tu_002C2160 func_002CBBD0 (study 296 Part C, not
+mine) and Stage func_00195130 / func_001954B0 (match standalone only; their headers say they wait
+for func_00194F50, parked 87.3%).
 
 ### Timing
 
+- Commit 1 (three fix files, two improved files, the guide): about 11 minutes from the first
+  edit to the `RESULT:` line, of which the commit script took 106 s (`timing: configure 24 s,
+  ninja 8 s, progress + units 41 s, total 73 s`).
+- Commit 2 (SceneLoading alone): see the commit script's line; the edits took about 5 minutes.
+
 ### For the next review
+
+- Nothing went wrong: the four fix files matched in their units as the study said, and both
+  improved files kept their scores in `nonmatching/`.
+- `tools/make_static.py --help` treats `--help` as a file name (a traceback); its usage is only
+  in the docstring.
+- `staging/fixes/tu_002C2160__func_002CBBD0.c` (untracked, study 296 Part C) waits for Part E.

@@ -2,15 +2,16 @@
    Batch 7 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. 2 of 13 functions use VU0 (func_00354240, func_003542E0), written with
    include/vu0.h (batch 10).
-   Status: 11/13 MATCH (--data clean); func_003542E0 (89.2%) and func_00354B20 parked
-   (nonmatching/SceneLoading/).
+   Status: 12/13 MATCH (--data clean); func_003542E0 (89.2%) parked (nonmatching/SceneLoading/).
+   func_00354B20 matches since batch 257 (study 296: #pragma opt_serializeassignments on for it
+   alone; static, its only caller is func_00355010).
    Loading screen: six animated sprite layers (Layer, 0x34 bytes) in a block allocated by
    func_00354F90, two LINKDATA files (BNS 0xA2 + a, 0x89 + b), drawn by the VU0 function
    func_003542E0 through func_00354DE0.
 
    Data of this unit:
-     .rodata 0x39B5E0 jump table of the asm func_00354B20 (6 entries, stays in the asm data),
-             0x39B5F8 "SceneLoading.c" (func_00355010; units.csv range 0x39B5F8-0x39B610)
+     .rodata 0x39B5E0 jump table of func_00354B20 (6 entries, from C since batch 257),
+             0x39B5F8 "SceneLoading.c" (func_00355010; units.csv range 0x39B5E0-0x39B610)
      .bss    0x614730 Load (0x10) -- extern */
 
 #include "common.h"
@@ -48,7 +49,7 @@ typedef struct {
 extern Load D_00614730;
 
 int func_003542E0(u64 *p, Layer *l, int pass);
-void func_00354B20(Load *L);
+static void func_00354B20(Load *L);
 static void func_00354D80(Load *L);
 static void func_00354DE0(Layer *l);
 static void func_00354F20(Load *L);
@@ -82,9 +83,89 @@ static void func_00354240(f32 *x, f32 *y, f32 cx, f32 cy, f32 a) {
    SCE_GS_SET_XYZ packings) -- draws one layer as a rotated sprite; VU0 parts exact */
 INCLUDE_ASM("asm/nonmatchings/SceneLoading", func_003542E0);
 
-/* PARKED: nonmatching/SceneLoading/func_00354B20.c (94.1%, constant-store scheduling in two
-   switch cases) -- layer init; its jump table 0x39B5E0 comes with the asm */
-INCLUDE_ASM("asm/nonmatchings/SceneLoading", func_00354B20);
+static inline void *img_u(Load *L, u32 k) { return (u8 *)L->fileC + L->fileC[k + 1]; }
+
+#pragma push
+#pragma opt_serializeassignments on
+//@ func_00354B20 0x354b20
+static void func_00354B20(Load *L)
+{
+    int i;
+    Layer *last;
+    Layer *l;
+    TexInfo *t;
+
+    for (i = 0; i < 6; i++) {
+        l = &L->layer[i];
+        l->f8 = 128.0f;
+        l->f1C = 1.0f;
+        l->f20 = 1.0f;
+        l->end = 60.0f;
+        if (i < 5) {
+            l->tim = img_u(L, i);
+            func_001072C0(l->tim);
+        }
+        switch (i) {
+        case 0:
+            l->flags = 8;
+            l->fC = 0.0f;
+            l->f14 = 316.0f;
+            l->f10 = l->fC;
+            l->f18 = l->f14;
+            l->end = 120.0f;
+            l->f28 = 60.0f;
+            break;
+        case 1:
+            l->flags = 0x64;
+            l->fC = 0.0f;
+            l->f14 = 328.0f;
+            l->f10 = l->fC;
+            l->f18 = l->f14;
+            l->f8 = 255.0f;
+            l->end = 120.0f;
+            l->f28 = 60.0f;
+            break;
+        case 2:
+            l->flags = 0x63;
+            l->f18 = l->f14 = 284.0f;
+            l->f8 = 255.0f;
+            l->end = 105.0f;
+            l->f28 = 60.0f;
+            break;
+        case 3:
+            l->fC = 128.0f;
+            l->f14 = 102.0f;
+            l->f10 = l->fC;
+            l->f18 = l->f14;
+            l->f1C = 2.3f;
+            l->f20 = 2.0f;
+            l->end = 50.0f;
+            break;
+        case 4:
+            l->fC = 296.0f;
+            l->f14 = 280.0f;
+            l->f10 = l->fC;
+            l->f18 = l->f14;
+            l->f1C = 1.2f;
+            l->end = 90.0f;
+            l->f28 = 60.0f;
+            last = l;
+            break;
+        case 5:
+            l->tim = L->file8;
+            func_001072C0(l->tim);
+            l->flags = 0x80;
+            l->fC = -50.0f;
+            l->end = 15.0f;
+            break;
+        }
+    }
+    t = func_001072C0(last->tim);
+    l = &L->layer[2];
+    l->fC = last->f10 - 64.0f;
+    l->f10 = last->f10 + (t->w - 0x20);
+}
+#pragma pop
 
 //@ func_00354D80 0x354D80
 static void func_00354D80(Load *L)
