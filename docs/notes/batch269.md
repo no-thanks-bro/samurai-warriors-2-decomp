@@ -105,3 +105,55 @@ fallback, the other takes `.rodata` and `.data` from C):
     the end of `docs/guide/idioms.md` (lines 7154-7181), one line each in `docs/guide/index.md`
     (`tools/guide_index.py --check`: INDEX OK 442 references). Batch 284's byte-offset rule was
     already in (idioms.md 7031-7040).
+  Commit 1e05168.
+- **tu_00337D30** (0x337D30-0x339C10, its own row; `staging/tu_00337D30.c`, complete since study
+  284): **4 of 4 C, nothing parked**. units.csv row
+  `tu_00337D30,c,0x337D30-0x339C10,0x399400-0x399470,0x36E7C0-0x36E7E0,` (after tu_00332E20):
+  the `.rodata` column is the full 0x399400-0x399470 (study 284: all three jump tables from C,
+  not the decision's 0x399400-0x399420), the `.data` column func_00337ED0's local table.
+  `--data`: 4/4 MATCH, `@143` .data 0x14 @ 0x36E7C0 OK, `@335` / `@590` / `@839` .rodata OK,
+  `layout .rodata OK 3 items`. No fallback was needed (the commit's sha1 line is the check).
+  All global as decided: `tools/static_scan.py` names func_00337D30 a candidate (only
+  func_00337ED0 calls it); kept global per the decision ("All global"), not tried static.
+  Prototypes: tu_00329680.c's three agree with the definitions (owner comments "asm" ->
+  `tu_00337D30.c`). No file-map / functions.csv change (the rows already carry the name).
+  D_005C1228 is not named in C (study 284's `T337_KEPT`), so no symbol line.
+
+No function was written or retried (promotion only). `staging/fixes/` held nothing for this
+part when it started (the untracked `staging/fixes/` that appeared meanwhile is study 292's and
+not in these commits). The header line study 292 wants in func_0019E7D0's parked file ("no
+declaration-order sweep (regwhatif: graph differs, batch 292)") was not written: the file moved
+to `nonmatching/tu_0019E2E0/func_0019E7D0.c` in this part, so it belongs to Part C's list.
+
+### Parked (unchanged, not retried)
+
+| function | unit | best | class | lead |
+|---|---|---|---|---|
+| func_0019E7D0 | tu_0019E2E0 | 95.7% | [code] (regwhatif: graph differs, split web) | the item byte re-read with its address recomputed inside the branch (twin of tu_0019D020's func_0019DA50) |
+| func_001A0380 | tu_0019E2E0 | 62.2% | draft | the flag word GsPlayer +0x1C's address kept in t0 |
+| func_001A0580 | tu_0019E2E0 | 71.1% | draft | frame 0xA0 vs 0xB0 (the level copy on the stack), the item byte re-read |
+| func_0019F230 / func_001A0B20 | tu_0019E2E0 | - | giants (0x1150 / 0x1020), never tried | each other's twins (character / officer level-up): a study, one as a template from the other |
+
+### Timing
+
+| group | files | seconds (first edit -> `RESULT:`) | verify `timing:` |
+|---|---|---|---|
+| 1 | tu_0019E2E0 (+ the join, the parked-file repair, the prototype test, the guide) | ~546 (05:02:11 -> 05:11:17) | configure 23 s, ninja 51 s, progress + units 44 s, total 118 s |
+| 2 | tu_00337D30 | see the commit (first edit 05:11:22) | (in the commit log) |
+
+### What remains in the units
+
+- tu_0019E2E0: five functions asm (three parked, two giants). The giants are the larger pool
+  (0x2170 bytes together) - a study item; func_0019E7D0 could join tu_0019D020.c's twin
+  func_0019DA50 later (the backlog's join candidate).
+- tu_00337D30: complete.
+
+### For the next review
+
+- A join that supersedes another staging file breaks that file's parked attempts: they were
+  written against the old file's context. The repair (the old file's types / inlines /
+  prototypes above each `//@` tag) is cheap; a promotion item that supersedes a staging file
+  could say so, or `tools/promote_group.py` could warn when a moved parked file is BROKEN (it
+  already runs check_parked on moved files; the by-hand path does not).
+- func_001A0580 is declared in three C files (ItemModel.c, StatePostBattle.c, tu_0017D360.c,
+  all `int (int p, int n, int f)`): a candidate for types.h in a header step (item 257).

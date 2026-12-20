@@ -176,9 +176,9 @@ void func_0019F230(int c, int n, int x);        /* asm */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */
-int func_00337ED0(int j, int k);                /* tu_00337D30, asm */
-int func_00338910(int j, int k);                /* tu_00337D30, asm */
-int func_00339300(int j, int k);                /* tu_00337D30, asm */
+int func_00337ED0(int j, int k);                /* tu_00337D30.c */
+int func_00338910(int j, int k);                /* tu_00337D30.c */
+int func_00339300(int j, int k);                /* tu_00337D30.c */
 int func_0033E150(int j);                       /* tu_0033BE60.c: the computer's square */
 void func_002E8770(void);                       /* ModelSugo6.c */
 void func_0027C110(int a0);                     /* tu_0027C110, asm */
