@@ -13,11 +13,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 args = sys.argv[1:]
+# batch 289: --help / -h print this usage (it was taken as the file name); no arguments or an
+# unknown option is refused with the usage instead of a traceback
+if "--help" in args or "-h" in args:
+    print(__doc__.strip())
+    sys.exit(0)
 dry = "--dry" in args
 args = [a for a in args if a != "--dry"]
+bad = [a for a in args if a.startswith("-")]
+if bad or len(args) < 2:
+    sys.exit(("make_static.py: unknown option %s\n" % " ".join(bad) if bad else "")
+             + "usage: make_static.py src/<Unit>.c func_X [func_Y ...] [--dry]   (--help: the whole text)")
 path = Path(args[0])
 if not path.is_absolute():
     path = ROOT / path
+if not path.is_file():
+    sys.exit("make_static.py: no such file: %s" % args[0])
 funcs = args[1:]
 text = path.read_text()
 lines = text.split("\n")

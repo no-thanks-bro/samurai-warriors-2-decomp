@@ -114,7 +114,10 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      (without the file's header comment; an unknown option is refused).
    - **`tools/check_fixes.py [--apply] [staging/fixes/<Unit>__func_X.c ...]`** — the fix-file step:
      puts a unit's fix files (address order) into a copy of it, drops the old parked markers above
-     each, leaves out head lines the unit already has, runs `--data` once: one line per fix file
+     each, leaves out head lines the unit already has, puts one `/* what it does */` comment above
+     each function (the header's `What it is:` sentence, else its first sentence - so a study
+     starts a fix file's header with one short sentence of what the function does), runs `--data`
+     once: one line per fix file
      (MATCH / score / CLASH), one per unit (only what got worse than before). `--apply` writes the
      units whose fixes all match over `src/`, deletes the fix and parked files, prints the commit
      paths. `tools/check_parked.sh [--unit U] staging/improved/<Unit>__func_X.c` checks a parked
@@ -149,7 +152,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_X --diff    # side by side
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_X --opdiff  # mnemonics only: [code] +-1 insn
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --data              # every //@ function + its data
-   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --variants v.c [--brief]
+   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --variants v.c [--brief] [--version NAME]  # one version: its --short / --opdiff
    ```
    - The harness compiles exactly as the build does and compares the function's bytes with the
      game, relocated fields masked. Score = equal instructions / the longer length (`orig` /

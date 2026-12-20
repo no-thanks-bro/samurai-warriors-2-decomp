@@ -127,7 +127,7 @@ Commit: `tools/commit_batch.sh build 287 "<what>"` — a commit per part.
 
 Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151020.
 
-- [ ] Part A: the tool steps 1–4 below (no decomp; a short test of each in the notes;
+- [x] Part A: the tool steps 1–4 below (no decomp; a short test of each in the notes;
   every unit must still pass).
 - [ ] Part B: func_00154380 (tu_00151020, 0x1290) from the asm - `tools/card.py` first;
   its twin is func_0015DF70 in the same unit (matched in batch 298 with func_00156EB0:

@@ -19,7 +19,13 @@ same text mwcc_try.py --variants compiles - and four clean-ups:
     above the function word for word - an extern, a prototype, a typedef, a struct, an inline, a
     macro, an #ifndef-guarded macro the unit defines - is left out ("dup");
   - a prototype of func_X in the unit that is not static while the fix defines it static becomes
-    static (MWCC makes the function local either way).
+    static (MWCC makes the function local either way);
+  - one comment goes directly above the function's //@ tag (batch 289): what the function does,
+    from the header - its sentence `What it is: ...` / `What it does: ...`, else its first
+    sentence without the leading `func_X (Unit, 0xSIZE):` label - wrapped at 100 columns
+    (`desc +N lines`). None when the file has no header, its first sentence is a match report
+    (`Fix file (...) ... MATCHES`, `func_X (...) - MATCH, batch N`), or a comment already ends
+    right above the tag (`desc: the unit's comment above the tag kept`).
 Then one `mwcc_try.py --data` on the copy (the build's check of a unit). Output, one line per fix
 file, then one per unit, then a count:
 
@@ -416,7 +422,87 @@ def prepare(text, fx):
     out = apply_variant.apply_text(text, func, fx["addr"], combined)
     if out is None:
         return text, notes, None, "no spot for %s in %s" % (func, fx["unit_file"])
+    out, dn = put_desc(out, func, fx["addr"], fx.get("desc"))
+    if dn:
+        notes.append(dn)
     return out, notes, None, None
+
+
+# ------------------------------------------------------------------ the description line
+
+def header_sentence(header, func):
+    """What the function does, from the fix file's header comment (batch 289): a sentence that
+    starts `What it is:` / `What it does:`, else the first sentence - its leading label
+    `func_X (Unit, 0xSIZE):` left out. None for no header, or when the first sentence is a match
+    report (`Fix file (...)`, `... - MATCH, batch N`) - the older headers."""
+    lines = []
+    for ln in header.splitlines():
+        s = ln.strip()
+        if s.startswith("//"):
+            s = s[2:]
+        s = s.replace("/*", " ").replace("*/", " ").strip()
+        s = re.sub(r"^\*+\s?", "", s).strip()
+        lines.append(s)
+    paras, cur = [], []
+    for s in lines + [""]:
+        if s:
+            cur.append(s)
+        elif cur:
+            paras.append(" ".join(cur))
+            cur = []
+    if not paras:
+        return None
+
+    def sentences(t):
+        out, depth, k0 = [], 0, 0
+        for k, ch in enumerate(t):
+            depth += {"(": 1, ")": -1}.get(ch, 0)
+            if ch == "." and depth <= 0 and (k + 1 == len(t) or t[k + 1].isspace()) \
+                    and not re.search(r"(?:\be\.g|\bi\.e|\bcf|\bvs)$", t[k0:k]):
+                out.append(t[k0:k + 1].strip())
+                k0 = k + 1
+        if t[k0:].strip():
+            out.append(t[k0:].strip())
+        return out
+
+    sents = [s for p in paras for s in sentences(p)]
+    for s in sents:
+        m = re.match(r"What it (?:is|does):\s*(.+)", s)
+        if m:
+            return _tidy(m.group(1), func)
+    s = sentences(paras[0])[0]
+    if re.match(r"Fix file\b", s) or re.search(r"\bMATCH(?:ES)?\b", s):
+        return None
+    return _tidy(s, func)
+
+
+def _tidy(s, func):
+    s = re.sub(r"^%s\s*(?:\([^()]*\))?\s*[:-]\s*" % re.escape(func), "", s).strip()
+    s = re.sub(r"\s+", " ", s).rstrip(".").strip()
+    return s or None
+
+
+def put_desc(text, func, addr, desc, width=100):
+    """text with `/* desc */` directly above the function's //@ tag line (wrapped at `width`,
+    the continuation lines indented by three blanks); unchanged when there is no description
+    or a comment already ends right above the tag. Returns (text, note or None)."""
+    if not desc:
+        return text, None
+    m = re.search(r"^//@\s*%s\s+0x[0-9A-Fa-f]+[^\n]*\n" % re.escape(func), text, re.M)
+    if not m:
+        return text, None
+    above = text[:m.start()][:-1].rsplit("\n", 1)[-1].strip()     # the line right above the tag
+    if above.endswith("*/") or (above.startswith("//") and not above.startswith("//@")):
+        return text, "desc: the unit's comment above the tag kept"
+    words, rows, row = desc.replace("*/", "* /").split(), [], "/*"
+    for w in words:
+        if len(row) + 1 + len(w) > width - 3 and row.strip() not in ("/*", ""):
+            rows.append(row)
+            row = "  "
+        row += " " + w
+    rows.append(row + " */")
+    return text[:m.start()] + "\n".join(rows) + "\n" + text[m.start():], "desc +%d line%s" % (
+        len(rows), "s" if len(rows) > 1 else "")
 
 
 # ------------------------------------------------------------------ compile and read --data
@@ -589,6 +675,7 @@ def load_fix(path, unit_file=None):
         return fx
     fx["func"], fx["addr"] = tag
     fx["version"] = want
+    fx["desc"] = header_sentence(apply_variant.strip_lead_comments(prefix)[1], tag[0])
     try:
         fx["combined"] = apply_variant.version_text(path, want)[2]
     except SystemExit as ex:

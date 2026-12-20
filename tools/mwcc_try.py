@@ -27,6 +27,8 @@ that function's INCLUDE_ASM line, its staging placeholder comment (`/* NAME: asm
 `/* NAME: asm -- PARKED ... */`) or its //@-tagged definition in SRC (rest of the unit
 unchanged), all are compiled in parallel, and one line per version is printed
 (status, bad, compiled length, score; COMPILE ERROR with the message).
+--version NAME (batch 289; repeatable or a comma list): only that version of FILE, as
+tools/regwhatif.py takes it - `--variants v.c --version best3 --short` shows one version's diff.
 
 Numbers: "orig N" is the original function's length in instructions (its size in
 config/functions.csv minus the alignment nops: the same for every variant); "bad" counts
@@ -1015,6 +1017,14 @@ def run_variants(a):
     prefix, tag, vs = split_variants(a.variants)
     if not vs:
         sys.exit("--variants: no `//== NAME` lines in %s" % a.variants)
+    if a.version:
+        want = [w for v in a.version for w in v.split(",") if w]
+        names = [v for v, _ in vs]
+        miss = [w for w in want if w not in names]
+        if miss:
+            sys.exit("--version: no version %s in %s (%s%s)" % (", ".join(miss), a.variants,
+                     ", ".join(names[:20]), " ..." if len(names) > 20 else ""))
+        vs = [v for v in vs if v[0] in want]
     if a.func:
         n, _, ad = a.func[0].partition("@")
         tag = (n, int(ad, 16) if ad else (tag[1] if tag and tag[0] == n else None))
@@ -1248,6 +1258,9 @@ def main():
     ap.add_argument("--variants", metavar="FILE",
                     help="try each variant in FILE (blocks after `//== NAME` lines) in place of one "
                          "function of SRC; one result line per variant")
+    ap.add_argument("--version", action="append", default=[], metavar="NAME",
+                    help="--variants: only the version(s) NAME (repeatable or a comma list), e.g. for "
+                         "--diff / --short / --opdiff of one version (batch 289)")
     ap.add_argument("--multi", action="store_true",
                     help="--variants: many renamed copies per compile even below %d versions" % MULTI_MIN)
     ap.add_argument("--single", action="store_true",

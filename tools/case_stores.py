@@ -21,7 +21,9 @@ case) shows that constant, no longer the previous block's. `addiu r, x, %lo(D_X)
 with D_X at a base's ADDR makes r that base anywhere (also a register not given with --reg). `--rec NAME.f=OFF,SIZE,COUNT` names records of the StLerp layout (0x14:
 cur[4], tgt[4], a0, a1, len, time) inside a base; `--member NAME.f=OFF` names single members.
 The jump table entries that point at a block (any jtbl in asm/data/ whose `.word .L...` are
-labels of this function) are printed with the block: `case k`.
+labels of this function) are printed with the block: `case k`. Since batch 289 every label of
+the table a `jr` dispatches on (the last jtbl_X named above it) counts as a successor of the
+`jr` block, so constants set before the dispatch (`li a3, 0x80` at entry) reach the cases.
 
 Per block, `last:` lists the records in the order of their LAST store (batch 71: writing the
 commands in that order placed all 522 stores of SceneMugenSel 0x326250 at the first compile),
@@ -95,6 +97,7 @@ def main():
             labels.add(int(mm.group(1), 16))
     # jump tables pointing into this function
     cases = {}
+    jtargets = {}       # jtbl name -> the labels of this function it holds (batch 289)
     for path in glob.glob(os.path.join(ROOT, "asm", "data", "*.s")):
         tbl, k = None, 0
         for line in open(path, encoding="latin-1"):
@@ -107,6 +110,8 @@ def main():
                 t = int(mm.group(1), 16)
                 if fstart <= t < fstart + fsize:
                     cases.setdefault(t, []).append("%s case %d" % (tbl, k))
+                    if t not in jtargets.setdefault(tbl, []):
+                        jtargets[tbl].append(t)
                 k += 1
             elif tbl and "enddlabel" in line:
                 tbl = None
@@ -171,9 +176,10 @@ def main():
                     elif m2.group(2) not in SRC_FIRST and not m2.group(2).startswith(("b", "j")):
                         w.add(o2[0])
     snaps = {}          # label -> register states of the branches to it seen so far
-    brq = None          # (target or None, unconditional) of a branch whose delay slot is next
+    brq = None          # (targets, unconditional) of a branch whose delay slot is next
     rec = None          # ... whose delay slot is done: record the state before the next line
     dead = False        # the code above the next label ends in an unconditional jump
+    jref = None         # the last jtbl_X an instruction named (the table a `jr` dispatches on)
 
     for line in lines[1:]:
         if clobber:
@@ -184,8 +190,8 @@ def main():
                     if r in regs0:
                         killed.add(r)
         if rec is not None:
-            if rec[0] is not None:
-                snaps.setdefault(rec[0], []).append(dict(regs))
+            for t in rec[0]:
+                snaps.setdefault(t, []).append(dict(regs))
             if rec[1]:
                 dead = True
             rec = None
@@ -215,10 +221,19 @@ def main():
         addr, op, args = mm.groups()
         args = args.split("#")[0].strip().replace("$", "")
         ops = [x.strip().lstrip("$") for x in re.split(r",\s*", args)] if args else []
+        mj = re.search(r"\b(jtbl_\w+)", args)
+        if mj:
+            jref = mj.group(1)
         if op.startswith("b") or op in ("j", "jr"):
             mt = re.search(r"\.L([0-9A-F]+)", args)
             unc = op in ("b", "j", "jr") or (op == "beq" and ops[:2] == ["zero", "zero"])
-            brq = (int(mt.group(1), 16) if mt else None, unc)
+            tg = [int(mt.group(1), 16)] if mt else []
+            # Batch 289: a `jr` through a jump table goes to every label of that table (the one
+            # the code above named; all tables into this function if none), so the entry
+            # block's constants reach the cases (0x2F9D10: a3 = 0x80, t0 = 0x28 were ?a3 / ?t0).
+            if op == "jr" and ops and ops[0] != "ra":
+                tg = list(jtargets.get(jref) or sorted(cases))
+            brq = (tg, unc)
         ev = blocks[-1][2]
         mlo = re.match(r"%lo\((\w+)\)$", ops[2]) if op == "addiu" and len(ops) == 3 else None
         mla = re.search(r"_([0-9A-F]{8})$", mlo.group(1)) if mlo else None
