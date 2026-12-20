@@ -370,7 +370,7 @@ parked file (its standing line 3).
   capture of the prologue first (`--keep`); then the test as a switch, an inline, a table;
   the order of the first block's loads. About 20 runs for the family; the form that
   matches one is tried on the other two at once.
-- [ ] Part B: func_002191D0 (MiniMap, 96.3%: the three locals in the original's order -
+- [x] Part B: func_002191D0 (MiniMap, 96.3%: the three locals in the original's order -
   `docs/notes/batch290.md`, Part B) and the pair func_001A4F70 (98.9%) / func_001A4E30
   (the `lui` pairing of the GameState word stores at the end of the battle resets -
   `docs/notes/batch284.md`). Three forms each.
