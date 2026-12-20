@@ -1,11 +1,11 @@
 /* tu_00118010: written from scratch as a staging file (batch 274). The file map's rows
    tu_00118010_sound (0x118010-0x118150, 4 functions), tu_00118150 (0x118150-0x1181A0, 2) and
    tu_001181A0_sound (0x1181A0-0x1181C0, 1): 0x118010-0x1181C0, 7 functions. Boundary:
-   docs/notes/batch274.md, "Unit boundary: tu_00118010" - these three rows are the tail of
-   the file of staging/tu_00114ED0.c (func_00118010 reads its .sbss D_0039C428, the value
-   its last function func_00118000 sets; func_00118160 / func_001181A0 are called only by its
-   func_00115360), written as a file of their own so that staging/tu_00114ED0.c stays as
-   batch 272 left it.
+   docs/notes/batch274.md, "Unit boundary: tu_00118010" - these three rows are probably the
+   tail of tu_00114ED0's source file (func_00118010 reads its .sbss D_0039C428, the value its
+   last function func_00118000 sets; func_00118160 / func_001181A0 are called only by its
+   func_00115360). Promoted as a unit of its own (batch 265 Part B, the main session's
+   decision); joining it to tu_00114ED0 is a backlog candidate.
 
    The second sound library's side of the sound service (the stream voices of libsdr's
    neighbour sd_call_00111E38): the stream volume getter, a voice-state query, the stop, the
@@ -13,6 +13,7 @@
    library's set-up call. */
 
 #include "common.h"
+#include "tu_00118010.h"    /* this unit's functions other units call */
 
 /* SeManager.c's LINKDATA.ANS entry (its SeFile) */
 typedef struct {
@@ -37,10 +38,10 @@ int func_00113F38(int a, int ch, int b, int c, int d, int e, int f, int g);
 int func_00114120(int a, int b);
 int func_00130398(u32 size);                /* sceSifAllocIopHeap (tu_00106300.c's prototype) */
 
-u16 func_00118010(void);
+static u16 func_00118010(void);
 
 //@ func_00118010 0x118010
-u16 func_00118010(void)
+static u16 func_00118010(void)
 {
     return D_0039C428;
 }

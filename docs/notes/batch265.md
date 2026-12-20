@@ -113,3 +113,17 @@
     S114Voice, the same layouts with other fields named); a shared header would need one struct
     set for both files - left as a backlog step. tu_00118670's memory functions keep the types.h
     prototypes; im_manager.c keeps its `ImKey *` view of func_00118740.
+- **tu_00118010 alone** (the join of three file-map rows, by hand - `promote_group.py` refuses
+  joins): units.csv row `tu_00118010,c,0x118010-0x1181C0,,,` after tu_00114ED0; the file map's
+  three `.text` rows tu_00118010_sound / tu_00118150 / tu_001181A0_sound became one row
+  `0x00118010,0x001181C0,.text,mwcc,tu_00118010` (evidence: the join), the `.sbss` row
+  0x39C474-0x39C47C renamed tu_00118150 -> tu_00118010, the seven functions' tu_name set (script
+  `scratch_b265/join118010.py`, not committed; the three edits are listed here). Configure,
+  `tools/promote.py tu_00118010`: 7/7 C MATCH with `--data`, no parked files, no data columns
+  (.sbss D_0039C474 / D_0039C478 and tu_00114ED0's D_0039C428 stay extern).
+  - Linkage: func_00118010 static (its only caller func_00118070 is in the file; 7/7 MATCH).
+  - Header: new `include/tu_00118010.h` (func_00118020 / 8050 / 8150 / 8160 / 81A0, the
+    definitions' types = the callers' types); SeManager.c dropped three `extern` lines,
+    tu_00114ED0.c its two prototypes. func_00118070 stays out (SeManager.c's `SeFile *` against
+    the unit's `T118File *`, one 0x14-byte entry). `tools/harness_all.py`: 228 units, bad 0;
+    `tools/check_parked.sh`: 222 OK. `docs/guide/headers.md`: the row and the description.

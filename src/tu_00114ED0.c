@@ -11,6 +11,7 @@
 #include "common.h"
 #include "types.h"          /* func_00120820 (sprintf), func_00120C98 (strcpy) */
 #include "tu_00114ED0.h"    /* this unit's functions other units call; SeBank (SeManager.h) */
+#include "tu_00118010.h"    /* func_00118160 / func_001181A0 (batch 265) */
 
 /* a 16-bit ramp: from -> to over n steps, i = the step */
 typedef struct {
@@ -451,9 +452,6 @@ void func_00116100(void);     /* tu_00100840.c: int - not in the header (batch 2
 u16 func_00118000(u16 v);   /* SeManager.c: void (int) - not in the header (batch 265) */
 void func_001168E0(void);
 
-/* tu_00118150 / tu_001181A0_sound */
-void func_00118160(int b);
-void func_001181A0(void);
 
 /* ---- this unit ---- */
 

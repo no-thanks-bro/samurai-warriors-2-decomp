@@ -22,6 +22,7 @@
 #include "types.h"
 #include "SeManager.h"
 #include "tu_00114ED0.h"    /* the sound / CD service (batch 265) */
+#include "tu_00118010.h"    /* the stream side of the sound service (batch 265) */
 extern void func_00118000(int);     /* tu_00114ED0: u16 (u16) there; the u16 view masks the argument (func_002446F0) */
 #include "tu_0017BFE0.h"
 #include "tu_002E9440.h"    /* func_002EB920 / BB80 / BBD0 / BC00 / BC40 / BD00 (batch 155) */
@@ -98,10 +99,7 @@ extern SeMgr D_0059AA90;
 extern SeQueue D_0059AAB8;
 
 extern void func_002EA130(long, SeEnt16 *, int);
-extern int func_00118020(int);
-extern void func_00118050(void);
-extern void func_00118070(SeFile *, int, int, int, int, int);
-extern u8 *func_00118150(void);
+extern void func_00118070(SeFile *, int, int, int, int, int);   /* tu_00118010.h names the others */
 
 extern int D_004CA8C4[];
 typedef struct {

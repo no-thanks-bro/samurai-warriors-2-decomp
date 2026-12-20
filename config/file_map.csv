@@ -22,9 +22,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00111E38,0x001145F0,.text,gcc,sd_call_00111E38,medium,start: gap between two bonded units; end: high; 34 funcs
 0x001145F0,0x00114ED0,.text,mwcc,tu_001145F0,low,start: compiler switch gcc->mwcc; end: low; 7 funcs
 0x00114ED0,0x00118010,.text,mwcc,tu_00114ED0,low,start: next to functions with no bonding evidence [data interleaves: data]; end: medium; 82 funcs
-0x00118010,0x00118150,.text,mwcc,tu_00118010_sound,medium,start: gap between two bonded units; end: medium; 4 funcs
-0x00118150,0x001181A0,.text,mwcc,tu_00118150,low,start: gap between two bonded units; end: low; 2 funcs
-0x001181A0,0x001181C0,.text,mwcc,tu_001181A0_sound,low,start: next to functions with no bonding evidence; end: low; 1 funcs
+0x00118010,0x001181C0,.text,mwcc,tu_00118010,medium,"batch 265: the rows tu_00118010_sound / tu_00118150 / tu_001181A0_sound joined - one source file (batch 274's staging file; the stream side of the sound service: func_00118010 reads tu_00114ED0's D_0039C428, func_00118160 / func_001181A0 are called only by its func_00115360; docs/notes/batch274.md, Unit boundary); 7 funcs"
 0x001181C0,0x00118310,.text,mwcc,tu_001181C0,low,start: next to functions with no bonding evidence; end: medium; 5 funcs
 0x00118310,0x00118670,.text,mwcc,tu_00118310_dma_gs,low,start: gap between two bonded units; end: low; 2 funcs
 0x00118670,0x00119208,.text,mwcc,tu_00118670,low,start: next to functions with no bonding evidence; end: high; 6 funcs
@@ -610,7 +608,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C400,0x0039C404,.sbss,mwcc,tu_00102A50,low,1 unit-private items in monotone chain
 0x0039C404,0x0039C418,.sbss,mwcc,tu_00103060_pad_multitap,medium,3 unit-private items in monotone chain
 0x0039C418,0x0039C474,.sbss,mwcc,tu_00114ED0,low,25 unit-private items in monotone chain
-0x0039C474,0x0039C47C,.sbss,mwcc,tu_00118150,low,2 unit-private items in monotone chain
+0x0039C474,0x0039C47C,.sbss,mwcc,tu_00118010,low,2 unit-private items in monotone chain
 0x0039C47C,0x0039C494,.sbss,mwcc,StateInitialize.c,medium,4 unit-private items in monotone chain
 0x0039C494,0x0039C4A0,.sbss,mwcc,Weapon.c,low,3 unit-private items in monotone chain
 0x0039C4A0,0x0039C4CC,.sbss,mwcc,MotionManager.c,medium,6 unit-private items in monotone chain
