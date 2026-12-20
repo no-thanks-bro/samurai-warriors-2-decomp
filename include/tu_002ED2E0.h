@@ -13,7 +13,7 @@ struct T2EDItem;            /* an item slot of the shop's grid (StateShop.c's Sh
 struct T2EDEnt;             /* an entry of the two sale lists (StateShop.c's ShopEnt) */
 struct T2EDRec;             /* a player's record list entry (StateShop.c's ShopRec) */
 
-void func_002ED2E0(int k);                                      /* asm */
+void func_002ED2E0(int k);
 void func_002EED40(struct CpBuf *b, int a);
 void func_002EEE00(struct CpBuf *b, int m, int pl);
 void func_002EF4D0(struct CpBuf *b, int i, int x, int y, int w, int h, int v, int k);

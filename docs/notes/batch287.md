@@ -77,3 +77,19 @@ cmnparts: func_001AF1F0, func_001AF990, func_001AFF60, func_001B0150, func_001B0
   and the block around it is reordered, read the stages before any numbering move.
 - `tools/mwcc_try.py --version NAME` (item 289's tool step 2) would have saved two
   one-version variants files here.
+
+## Part E
+
+### Summary
+
+Standing line 3 only: the two fix files of study 300 (`docs/notes/batch300.md`, Parts A / B) put
+into the build with `tools/check_fixes.py --apply`, each in a commit of its own.
+
+1. func_002ED2E0 (tu_002ED2E0, 0xF70) - alone, as the item says: `config/units.csv` row
+   `tu_002ED2E0,c,0x2ED2E0-0x2F3750,0x38F510-0x38F570,,` (jtbl_0038F510; `tools/rodata_range.py
+   tu_002ED2E0 --also func_002ED2E0` printed exactly this range, its one item `ok`), configure,
+   then `check_fixes.py --apply`: `MATCH 985/985 head +36`, `unit tu_002ED2E0: 29/29 MATCH, data
+   OK`; `mwcc_try.py --data`: `data OK @383 .rodata size 0x5c @ 0x38f510`. The unit's head
+   comment (status, data) and `include/tu_002ED2E0.h`'s "asm" comment after the prototype were
+   brought up to date (`docs/guide/headers.md` says so). The parked func_002EE2A0.c still
+   `OK 91.7%` (`tools/check_parked.sh`). tu_002ED2E0: 29 of 30 C.

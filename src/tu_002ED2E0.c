@@ -17,14 +17,14 @@
 
    Status (batch 173): 28 of 30 functions match (all 19 small ones and the large 0x2F01B0,
    0x2F07D0, 0x2F0FC0 (batch 171: the bar limit as `lim = (lim > 9) ? 9 : lim`), 0x2F1470,
-   0x2F1920 (batch 171), 0x2F1E40, 0x2F2240, 0x2EF6A0 / 0x2F2AC0 (batch 173)); 0x2ED2E0 and
-   0x2EE2A0 are still asm.
+   0x2F1920 (batch 171), 0x2F1E40, 0x2F2240, 0x2EF6A0 / 0x2F2AC0 (batch 173)); 29 of 30 since
+   batch 287 Part E (0x2ED2E0, study 300 Part A); 0x2EE2A0 is still asm (parked).
 
    Data: .bss D_005D2E10 (T2EDWork) is the whole .bss row, extern. .data 0x36D870-0x36D950
    (templates of MWCC aggregate initialisers and tables) and the .sdata templates
    0x39C207-0x39C220 are read through their splat labels while asm functions still use the
    ranges. .rodata: "%d" D_0038F570 is shared with the asm functions (extern); the C emits
-   no data. */
+   func_002ED2E0's jump table jtbl_0038F510 (the row's .rodata range 0x38F510-0x38F570). */
 
 #include "common.h"
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
@@ -231,7 +231,173 @@ void func_002F0FC0(void *b, CpBuf *c, int x, int y, int w, int h, int id, int k,
 /* the game state D_004DEAB0 as a cast view (offsets stay in the load) */
 #define T2ED_GS ((GameState *)&D_004DEAB0)
 
-INCLUDE_ASM("asm/nonmatchings/tu_002ED2E0", func_002ED2E0);
+typedef struct TbfBlink TbfBlink;
+void func_0030C190(TbfBlink *o, f32 t, u8 a, u8 hi, u8 lo, int dir);   /* tu_0030BFF0.h */
+void func_002CDBF0(int k);                                              /* ScenePreBattle.h */
+
+/* the interpolator commands (ScenePreBattle.c pb_put / pb_at / pb_to): put = start and target
+   the same, at = start, to = target and length */
+static inline void t2ed_put(T2EDLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->len = 0;
+    l->time = 0;
+    l->a0 = a;
+    l->a1 = a;
+}
+
+static inline void t2ed_at(T2EDLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a)
+{
+    l->cur[0] = x;
+    l->cur[1] = y;
+    l->cur[2] = w;
+    l->cur[3] = h;
+    l->time = 0;
+    l->a0 = a;
+}
+
+static inline void t2ed_to(T2EDLerp *l, s16 x, s16 y, s16 w, s16 h, u8 a, u8 n)
+{
+    l->tgt[0] = x;
+    l->tgt[1] = y;
+    l->tgt[2] = w;
+    l->tgt[3] = h;
+    l->a1 = a;
+    l->len = n;
+}
+
+/* the windows of step k slide in: start and target of their interpolators, the cursor blinks */
+//@ func_002ED2E0 0x2ed2e0
+void func_002ED2E0(int k)
+{
+    int i;
+
+    W.f1F4 = 0;
+    switch (k) {
+    case 0x14:
+        t2ed_at(&W.l14C, -0x20, 0x27, 0x20, 0x18, 0x80);
+        t2ed_to(&W.l14C, 0xE, 0x27, 0x20, 0x18, 0x80, 0xA);
+        break;
+    case 0x15:
+        t2ed_at(&W.l160, 0x80, -0x24, 0xB8, 0x24, 0x80);
+        t2ed_to(&W.l160, 0x80, 0xC, 0xB8, 0x24, 0x80, 0xA);
+        break;
+    case 0:
+        for (i = 0; i < 4; i++) {
+            t2ed_put(&W.l174[i], -0x80 - i * 0x12C / 10, i * 0x1C + 0xA8, 0x80, 0x18, 0x80);
+            t2ed_to(&W.l174[i], 0x16, i * 0x1C + 0xA8, 0x80, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l5C, 0x34, 0x2E, 0, 0, 0);
+        t2ed_to(&W.l5C, 0x34, 0x2E, 0, 0, 0x80, 0xA);
+        t2ed_at(&W.l84, -0x1F8, 0x13F, 0x1F8, 0x1C, 0x80);
+        t2ed_to(&W.l84, 4, 0x13F, 0x1F8, 0x1C, 0x80, 0xA);
+        t2ed_at(&W.l70, 0x200, 0x26, 0xE8, 0x1C, 0x80);
+        t2ed_to(&W.l70, 0x110, 0x26, 0xE8, 0x1C, 0x80, 0xA);
+        func_0030C190((TbfBlink *)&W.c0, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 1:
+        for (i = 0; i < 4; i++) {
+            t2ed_put(&W.l174[i], 0x16, i * 0x1C + 0xA8, 0x80, 0x18, 0x80);
+            t2ed_to(&W.l174[i], -0x80, i * 0x1C + 0xA8, 0x80, 0x18, 0x80, 0xA);
+        }
+        t2ed_at(&W.l70, 0x110, 0x26, 0xE8, 0x1C, 0x80);
+        t2ed_to(&W.l70, 0x200, 0x26, 0xE8, 0x1C, 0x80, 0xA);
+        t2ed_at(&W.l84, 4, 0x13F, 0x1F8, 0x1C, 0x80);
+        t2ed_to(&W.l84, -0x1F8, 0x13F, 0x1F8, 0x1C, 0x80, 0xA);
+        W.f1F4 = 1;
+        break;
+    case 2:
+        for (i = 0; i < 4; i++) {
+            t2ed_put(&W.l174[i], -0x80 - i * 0x12C / 10, i * 0x1C + 0xA8, 0x80, 0x18, 0x80);
+            t2ed_to(&W.l174[i], 0x16, i * 0x1C + 0xA8, 0x80, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l5C, 0x34, 0x2E, 0, 0, 0);
+        t2ed_to(&W.l5C, 0x34, 0x2E, 0, 0, 0x80, 0xA);
+        t2ed_at(&W.l84, -0x1F8, 0x13F, 0x1F8, 0x1C, 0x80);
+        t2ed_to(&W.l84, 4, 0x13F, 0x1F8, 0x1C, 0x80, 0xA);
+        func_0030C190((TbfBlink *)&W.c0, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 3:
+        for (i = 0; i < 4; i++) {
+            t2ed_put(&W.l174[i], -0x80 - i * 0x12C / 10, i * 0x1C + 0xA8, 0x80, 0x18, 0x80);
+            t2ed_to(&W.l174[i], 0x16, i * 0x1C + 0xA8, 0x80, 0x18, 0x80, i * 2 + 10);
+        }
+        for (i = 0; i < 5; i++) {
+            t2ed_put(&W.row[i], 0x200 + i * 0x2FC / 10, i * 0x30 + 0x6C, 0x160, 0x2E, 0x80);
+            t2ed_to(&W.row[i], 0x98, i * 0x30 + 0x6C, 0x160, 0x2E, 0x80, i * 2 + 10);
+        }
+        func_0030C190((TbfBlink *)&W.c0, 1.0f, 0x40, 0x40, 0, 1);
+        break;
+    case 4:
+    case 0xB:
+        for (i = 0; i < 8; i++) {
+            t2ed_put(&W.row[i], -0xFA - i * 0x204 / 10, i * 0x18 + 0x7E, 0xFA, 0x18, 0x80);
+            t2ed_to(&W.row[i], 8, i * 0x18 + 0x7E, 0xFA, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l138, 0x200, 0x4E, 0xE2, 0x10C, 0x80);
+        t2ed_to(&W.l138, 0x116, 0x4E, 0xE2, 0x10C, 0x80, 0xA);
+        break;
+    case 5:
+        for (i = 0; i < 8; i++) {
+            t2ed_put(&W.row[i], -0xF8 - i * 0x200 / 10, i * 0x18 + 0x7E, 0xF8, 0x18, 0x80);
+            t2ed_to(&W.row[i], 8, i * 0x18 + 0x7E, 0xF8, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l138, 0x200, 0x7C, 0xDC, 0xD6, 0x80);
+        t2ed_to(&W.l138, 0x10C, 0x7C, 0xDC, 0xD6, 0x80, 0xA);
+        break;
+    case 6:
+    case 0xC:
+        for (i = 0; i < 8; i++) {
+            t2ed_put(&W.row[i], -0xF8 - i * 0x200 / 10, i * 0x18 + 0x7E, 0xF8, 0x18, 0x80);
+            t2ed_to(&W.row[i], 8, i * 0x18 + 0x7E, 0xF8, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l138, 0x200, 0x4E, 0xD8, 0xBC, 0x80);
+        t2ed_to(&W.l138, 0x116, 0x4E, 0xD8, 0xBC, 0x80, 0xA);
+        break;
+    case 0xD:
+        for (i = 0; i < 8; i++) {
+            t2ed_put(&W.row[i], -0xE0 - i * 0x1D0 / 10, i * 0x18 + 0x50, 0xE0, 0x18, 0x80);
+            t2ed_to(&W.row[i], 8, i * 0x18 + 0x50, 0xE0, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l138, 0x200, 0x4E, 0xE2, 0x10C, 0x80);
+        t2ed_to(&W.l138, 0x116, 0x4E, 0xE2, 0x10C, 0x80, 0xA);
+        break;
+    case 0xE:
+        for (i = 0; i < 3; i++) {
+            t2ed_put(&W.row[i], -0xF8 - i * 0x200 / 10, i * 0x18 + 0x50, 0xF8, 0x18, 0x80);
+            t2ed_to(&W.row[i], 8, i * 0x18 + 0x50, 0xF8, 0x18, 0x80, i * 2 + 10);
+        }
+        t2ed_at(&W.l138, 0x200, 0x4E, 0xD8, 0xBC, 0x80);
+        t2ed_to(&W.l138, 0x10C, 0x4E, 0xD8, 0xBC, 0x80, 0xA);
+        break;
+    case 0xF:
+        func_002CDBF0(8);
+        func_002CDBF0(0xA);
+        break;
+    case 0x10:
+        for (i = 0; i < 5; i++) {
+            t2ed_put(&W.row[i], 0x98, i * 0x30 + 0x6C, 0x160, 0x2E, 0x80);
+            t2ed_to(&W.row[i], 0x98, i * 0x30 + 0x6C, 0x160, 0x2E, 0x80, 0);
+        }
+        break;
+    case 0x11:
+        func_002CDBF0(0xA);
+        break;
+    case 0x16:
+        t2ed_at(&W.l1D8, -0x48, -0x14, 0xD8, 0x3C, 0x80);
+        t2ed_to(&W.l1D8, 0, 0, 0x48, 0x14, 0x80, 0xA);
+        func_0030C190((TbfBlink *)&W.cur[0], 1.0f, 0x26, 0x26, 0, 0);
+        func_0030C190((TbfBlink *)&W.cur[1], 1.0f, 0x14, 0x14, 0, 0);
+        break;
+    }
+}
 
 //@ func_002EE250 0x2EE250
 static void func_002EE250(CpBuf *b, int x, int y, int w, int h, u8 a, int c) {
