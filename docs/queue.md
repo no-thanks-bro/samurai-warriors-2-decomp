@@ -93,7 +93,11 @@ both batches are below.
   func_0034AB30 matches, no `INCLUDE_ASM` line and no parked file for it).
 - [ ] Part C: step 3, in a session of its own.
   First (standing line 3): the header lines study 290 lists for parked files under
-  `nonmatching/` (`docs/notes/batch290.md`, Parts B and D).
+  `nonmatching/` (`docs/notes/batch290.md`, Parts B and D), and study 292's: the line "no
+  declaration-order sweep (regwhatif: graph differs, batch 292)" for the 26 files its
+  table calls "graph differs" plus what its Parts B–D list (`docs/notes/batch292.md`);
+  then `tools/check_parked.sh --triage` (the triage is stale by the functions matched
+  since).
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
 3. (Part C) The largest pool (`tools/untried.py`): one function, `tools/card.py` first,
@@ -224,6 +228,8 @@ after each step. A short test of each tool in the notes.
    gets `--join` for several `.text` rows that become one unit (what
    `docs/notes/batch265.md`, Part B, did by hand); `tools/verify.sh staging/<file>.c`
    fails when a staging file's `//@` tags and placeholders are not in address order.
+8. `tools/regwhatif.py` on a parked file takes the best-scoring version when no
+   `--version` is given (as `tools/wall.py` does), not `best` or the first one.
 7. `docs/agent_brief.md`, the harness part, two lines: a promotion list that needs a second
    name at one address says "linker-only name" (a `// ld:` line, batch 265 - splat refuses
    two names at one address); a "static candidate" is checked with `tools/refs.py` (asm
@@ -295,7 +301,14 @@ register / schedule classes that never went through the check: "order" (84 files
   first, and the counts per verdict.
 - [ ] Part B: the first six "renumber" / "order only" leads of that table.
 - [ ] Part C: the next six.
-- [ ] Part D: the next six.
+- [ ] Part D: **decision (main session, after Part A - the table has 13 leads, not 18):**
+  lead 13 (func_00331B60); func_002374F0 ("no single move": the four values that trade
+  s0 / s1 - one form to see whether it is coalescing); then the four best "registers
+  agree, an instruction more or less" files: func_00346ED0 (lacks a `nop`), func_003037D0
+  (one `addiu` more), func_0015EB70 (one `nop` more), func_00329370 (lacks two `nop`).
+  Also write the header line "no declaration-order sweep (regwhatif: graph differs, batch
+  292)" into `staging/nonmatching/tu_0019E2E0/func_0019E7D0.c` if item 269 has not moved
+  it yet (else it is in the notes' list with the others).
 
 Rules for Parts B–D: copy the parked file to `scratch_b292/`, `tools/regwhatif.py` on it,
 then at most **three** source forms aimed at the verdict (`tools/mwcc_try.py --brief`; one
