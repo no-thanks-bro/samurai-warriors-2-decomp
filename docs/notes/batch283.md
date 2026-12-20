@@ -161,3 +161,44 @@ alone for item 257 Part A.
   20 such rows: `docs/parked_triage.md` lines 170-189); it says where, not why.
 - gen_variants names can change for templates with parts reached only through unused parts (one
   key fewer); a note quoting an old version name of such a template may not find it again.
+
+## Part C - promotion tools, the tidy pass, the brief (steps 7-10)
+
+### Step 7: `tools/promote_group.py` (and `tools/static_scan.py`)
+
+- `tools/static_scan.py`: a new status **ASM** - nothing outside the unit uses the function, but
+  an `INCLUDE_ASM` function of the unit calls it (the unit's `INCLUDE_ASM(...)` lines are read):
+  always printed as `ASM  func_X stays global (asm caller func_Y)`, not counted as a candidate
+  (the header line adds `; stays global (asm caller): N`). Over all 238 C units: 28 functions
+  that were "OK" candidates before are ASM now (e.g. tu_00114ED0's seven, tu_001A1EB0's four).
+- `tools/promote_group.py`:
+  - prints `stays global (asm caller): func_X (func_Y)` under the table (from static_scan's ASM
+    lines) instead of listing such a function as a static candidate;
+  - usage text: a file-map row whose name has a suffix (`tu_00103060_pad_multitap`) needs the
+    full unit row; a name-only row that finds no row but a suffixed one says
+    `the row tu_00103060_pad_multitap - give the full row tu_00103060,c,0x103060-0x104290,,,`;
+  - **`--join`** (`--note TEXT` for the evidence): a row whose range covers several whole,
+    adjacent mwcc `.text` rows joins them - one file-map row named like the unit (evidence
+    `joined by tools/promote_group.py --join: the rows A (range, k funcs), ...; N funcs; NOTE`,
+    confidence the lowest), every other section's row of a joined name renamed with
+    `; was OLD (joined into NAME)` in its evidence, the functions' tu_name. Without `--join` such
+    a row is refused with the hint; a range off the rows' borders (a boundary change) and a
+    non-mwcc row are always refused;
+  - a superseded staging file (`staging/<old>.c` of a joined row) is named; its
+    `staging/nonmatching/<old>/` files move to `nonmatching/<name>/` with the unit's own and are
+    checked; **a moved parked file that is BROKEN gets a WARNING line** (for a superseded file's:
+    "written against staging/OLD.c (superseded by the join): copy its context ... above the
+    file's //@ tag (batch 269 Part B)"). The BROKEN lines of check_parked were mis-parsed before
+    (the mode `[variants vs src/U.c]` has spaces: the parked column showed a wrong name);
+  - unknown options are refused; "left to do" names the superseded staging files and prints the
+    commit paths.
+
+Tests (in copies of old commits made with `git archive` under `scratch_b283/`, `disc/` and
+`tools/compilers/` linked in; nothing in the real tree):
+
+| test | result |
+|---|---|
+| batch 269 Part B's join at `1e05168^`: `tu_0019E2E0,c,0x19E2E0-0x1A1CA0,,,` without `--join` / with a range ending at 0x1A1000 | refused: "covers 4 file-map .text rows ... give --join" / "not whole file-map .text rows ... a boundary change" |
+| the same with `--join --note "batch 269 test"` (real run, 39 s) | `units.csv`, `functions.csv` and `src/tu_0019E2E0.c` equal batch 269's commit `1e05168`; `file_map.csv` equal but for the evidence texts; the three parked files moved, func_001A0380 / func_001A0580 each with the WARNING line (`undefined identifier 'T1A0Pl'`, from staging/tu_001A0380.c) - what batch 269 found by hand; exit 1 |
+| batch 261's group of six at `931dafa^` (regression, name-only rows) | the same table as batch 261 (6 units match, func_001A1CA0 92.0%), static candidates func_001A7B50 / func_001A8A00, and `tu_001D5280: stays global (asm caller): func_001D5280 (func_001D5310)` - batch 261's note; exit 0 |
+| `tu_00103060` name only; `--bogus` | the full-row hint; `unknown option --bogus` (exit 2) |

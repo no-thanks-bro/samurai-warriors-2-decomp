@@ -7,7 +7,9 @@ word of a data file that equals the function's address, e.g. the mode table), or
 another src/*.c (prototypes do not count); with --staging also in staging/*.c (batch 245: off by
 default - a promoted staging file still on disk made its own unit's callers look external, batch
 243). Default units: every C unit with parked files in nonmatching/<unit>/. -v also lists the EXT
-(used outside) and TBL (address in a table) ones. --tbl-statics: instead, every `static` C
+(used outside) and TBL (address in a table) ones. ASM (always listed, batch 283): nothing outside
+the unit uses it, but an INCLUDE_ASM function of the unit calls it - "stays global (asm caller)",
+not counted as a candidate. --tbl-statics: instead, every `static` C
 function of src/*.c whose address is in a data table (batch 263: 110, 102 of them raw words of
 the mode table of tu_00100240 - another unit's table, so the original had them global; they match
 all the same. A table of the function's own unit allows `static`).
@@ -113,21 +115,25 @@ if tbl_statics:
     print(f"static C functions with their address in a data table: {n}")
     sys.exit(0)
 
+INC = re.compile(r'^\s*INCLUDE_ASM\(\s*"[^"]*"\s*,\s*(\w+)\s*\)', re.M)
 for u in units:
     path = ROOT / "src" / (u + ".c")
     rel_own = path.relative_to(ROOT).as_posix()
     text = path.read_text(errors="replace")
     defs = [m.group(2) for m in DEF.finditer(text)]
     sdefs = [m.group(1) for m in SDEF.finditer(text)]
+    inc_asm = set(INC.findall(text))   # batch 283: the unit's INCLUDE_ASM functions
     res = []
     for f in defs:
         if unit_of.get(f) != u:
             continue
-        ext, tab = [], []
+        ext, tab, asmc = [], [], []
         for kind, where in idx.get(f, []):
             if kind == "asm":
                 if where != f and unit_of.get(where) != u:
                     ext.append(f"{where}({unit_of.get(where)})")
+                elif where != f and where in inc_asm:
+                    asmc.append(where)
             elif kind == "word" or kind == "data":
                 tab.append(where)
             elif kind == "ccall":
@@ -135,10 +141,16 @@ for u in units:
                     ext.append(where + ":call")
             elif kind == "cuse":
                 (tab if where == rel_own else ext).append(where + ":use")
-        st = "OK" if not ext and not tab else ("TBL" if not ext else "EXT")
-        res.append((f, st, sorted(set(ext)), sorted(set(tab))))
+        # batch 283: ASM = no use outside the unit, but an INCLUDE_ASM function of the unit calls
+        # it: it stays global (the real-build lane's standing line 1), not a candidate
+        st = "EXT" if ext else "TBL" if tab else "ASM" if asmc else "OK"
+        res.append((f, st, sorted(set(ext)), sorted(set(tab)), sorted(set(asmc))))
     ok = [r for r in res if r[1] == "OK"]
-    print(f"== {u}: {len(defs)} global C defs, {len(sdefs)} static; static candidates: {len(ok)}")
-    for f, st, ext, tab in res:
-        if st == "OK" or verbose:
+    nasm = sum(1 for r in res if r[1] == "ASM")
+    print(f"== {u}: {len(defs)} global C defs, {len(sdefs)} static; static candidates: {len(ok)}"
+          + (f"; stays global (asm caller): {nasm}" if nasm else ""))
+    for f, st, ext, tab, asmc in res:
+        if st == "ASM":
+            print(f"   ASM  {f} stays global (asm caller {', '.join(asmc[:3])})")
+        elif st == "OK" or verbose:
             print(f"   {st:4} {f} {ext[:3] if st == 'EXT' else ''}{tab[:3] if st == 'TBL' else ''}")
