@@ -372,7 +372,7 @@ Notes → `docs/notes/batch292.md`.
 Commit: `tools/commit_batch.sh study 292 "<what>" staging/fixes/<each fix file>` (Part A:
 the notes alone) — a commit per part.
 
-### [ ] 294 | harness-only (study) | four leads the round of batches 265–290 left
+### [x] 294 | harness-only (study) | four leads the round of batches 265–290 left
 
 Needs: 292 ticked (one harness session at a time). The rules of item 292's Parts B–D
 (scratch directory `scratch_b294/`, where a match and a header line go, the notes); the
@@ -398,7 +398,7 @@ parked file (its standing line 3).
   func_00254AB0 (97.7%), func_0019D730 (96.0%, an `and`), func_002E18F0 (91.4%),
   func_00202100 (89.4%), func_001E5D60 (88.9%), func_001A36D0 (88.7%) - the list of
   `docs/notes/batch290.md`, Part B.
-- [ ] Part D: the sc_ctrl chain. func_0018B130 (93.5%) matches when func_0018ADD0 is a
+- [x] Part D: the sc_ctrl chain. func_0018B130 (93.5%) matches when func_0018ADD0 is a
   static function above it (`docs/notes/batch290.md`, Part D); that needs func_0018ADD0
   (15.4%), func_0018AAF0 (8.2%) and func_0018AC90 (61.2%) as static C first - four
   functions, 0x3C0 bytes, small ones with low scores: write the three again from the asm

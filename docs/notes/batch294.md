@@ -363,3 +363,131 @@ version first into a parked file, updates the first score and appends a header p
 ### Budget
 
 Part C: about 30 tool calls; 6 runs (one sweep each, 111 versions), 3 final checks.
+
+## Part D: the sc_ctrl chain (func_0018AAF0, func_0018AC90, func_0018ADD0, func_0018B130)
+
+**Summary:** all four functions MATCH (0x3C0 bytes; 0x1A0 + 0x140 + 0x60 + 0x80) as four fix files
+for `src/sc_ctrl.c` (study mode: nothing in the build changed). With them in a copy of the unit
+the whole unit checks 123/123 (live 119/119), `--data` and `.rodata` layout OK. They need **one
+header line** (the GameState member f44C0 in `include/types.h`) and two prototypes made `static`:
+
+- `staging/fixes/sc_ctrl__func_0018AAF0.c` (0x1A0, parked 8.2% -> MATCH), static
+- `staging/fixes/sc_ctrl__func_0018AC90.c` (0x140, parked 61.2% -> MATCH), static
+- `staging/fixes/sc_ctrl__func_0018ADD0.c` (0x60, parked 15.4% -> MATCH), static
+- `staging/fixes/sc_ctrl__func_0018B130.c` (0x80, parked 93.5% -> MATCH), global as now (batch 33's
+  text unchanged: it matches once func_0018ADD0 is static C above it, study 290 Part D)
+
+The key to the chain was batch 42's finding for func_0018AC90, now applied to func_0018AAF0 too:
+the flag word D_004E2F70 is read as a **member of the GameState block** (`D_004DEAB0.f44C0`), so
+the stores through pointers kill it and it is re-read every pass (the incomplete array is
+hoisted and the loop unswitched - batch 33's "159 insns"). Each function is written from the asm
+again (`tools/card.py` first; the parked files were old drafts).
+
+| function | size | runs | what made it match |
+| --- | ---: | ---: | --- |
+| func_0018AAF0 | 0x1A0 | 8 | flag as `D_004DEAB0.f44C0`; map pointers m0 / m1 as locals assigned inside the `if` (m0 before the first clear, m1 after it); `u8 ok = ~k != 0; if (ok)` (`not; sltu; beqz`); k re-read into a local before the flag test (fills its delay slot); the xyz0 / xyz1 clears through two `u64 *` stepped by 10 (two bases `+0x9EE0` / `+0x9EF0`) |
+| func_0018AC90 | 0x140 | 6 | `i = 0;` before the early return, `for (; i < n; i++)`; m1 / m0 assigned after the return; map 0's walk from `(ScMapEnt *)(D_0058DBA0 + 0x160)`; map 0's search with its own `q2` / `j2` declared after k, q, j, m |
+| func_0018ADD0 | 0x60 | 2 | `u8 ok = d->f1724 < 16; if (ok)` (sltiu v1, not at); static, defined after func_0018AAF0 so it keeps t5 / t6 across the call |
+| func_0018B130 | 0x80 | 1 | nothing new: batch 33's text with func_0018ADD0 static C above |
+
+### For the real-build lane (item 285): how to put them in
+
+In this order, one group (one unit, one header):
+
+1. `include/types.h`, GameState: after `GsGet f4480[8];` add
+   `u32 f44C0;                      /* 0x44C0 = D_004E2F70 (sc_ctrl.c func_0018AAF0 / func_0018AC90 read it as a member) */`
+   and update the closing comment ("at least 0x44C0" -> 0x44C4). Layout-neutral: nothing uses
+   `sizeof(GameState)` (grep), the other views of the block (tu_001A1EB0's own type, sc_ctrl's
+   Sc1851Gs) are separate types. `docs/guide/headers.md` row of types.h: one line.
+2. `src/sc_ctrl.c` prototypes: `void func_0018AC90(ScEnts *d, ScEnt *e);` (line 171) and
+   `void func_0018ADD0(ScEnts *d, u32 n);` (line 191) become `static void ...`. func_0018AAF0
+   needs no prototype (defined above its only C caller; the asm func_0018B1B0 calls it too - a
+   static C function may be called by INCLUDE_ASM functions of its unit, guide section 9).
+3. `tools/dk.sh python3 tools/apply_variant.py src/sc_ctrl.c staging/fixes/sc_ctrl__func_0018<X>.c fix`
+   for X = AAF0, AC90, ADD0, B130 in this order (the first one brings the inline `sc_map_clr`
+   above its tag). apply_variant copies each file's header comment into the unit: cut it to a
+   line or two.
+4. Delete `nonmatching/sc_ctrl/func_0018AAF0.c`, `func_0018AC90.c`, `func_0018ADD0.c`,
+   `func_0018B130.c` and the four fix files. `tools/refs.py`: all four are used only inside
+   sc_ctrl (func_0018AAF0 <- 0018ADD0, 0018B1B0; func_0018AC90 <- 0018ADD0; func_0018ADD0 <-
+   0018B130, 0018B1B0; func_0018B130 <- 00187C30, 00187E20).
+
+Nothing of Part D needs a header line for a parked file (all four parked files go away).
+
+### Check (commands and results)
+
+A fresh copy of the live `src/sc_ctrl.c` and `include/` in `scratch_b294/final_d/`, step 1 and 2
+above applied to the copies, then the four `apply_variant.py ... fix` calls of step 3:
+
+```
+tools/dk.sh python3 tools/mwcc_try.py scratch_b294/final_d/sc_ctrl.c --data -I scratch_b294/final_d/inc
+  ... 123/123 match; func_0018AAF0 MATCH 102/102, func_0018AC90 MATCH 80/80,
+  func_0018ADD0 MATCH 22/22, func_0018B130 MATCH 31/31; data OK x2, layout .rodata OK
+tools/dk.sh python3 tools/mwcc_try.py src/sc_ctrl.c --data        (live unit, unchanged)
+  119/119 match
+tools/dk.sh python3 tools/mwcc_try.py scratch_b294/final_d/sc_ctrl_pre.c --variants staging/fixes/sc_ctrl__func_0018AAF0.c -f func_0018AAF0 -I scratch_b294/final_d/inc --brief
+  fix MATCH 0 bad comp 102 100.0%     (sc_ctrl_pre.c = live unit + step 2 only)
+tools/dk.sh python3 tools/mwcc_try.py scratch_b294/final_d/sc_ctrl.c --variants staging/fixes/sc_ctrl__func_0018<X>.c -f func_0018<X> -I scratch_b294/final_d/inc --brief
+  AC90 / ADD0 / B130: fix MATCH (each with the earlier fixes in place)
+```
+
+No `LABELS:` line on any of the four.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- *[code] a flag word re-read every pass in the original, hoisted (and the loop unswitched) in
+  ours, next to stores through pointers* -> read it as a member of the block it lives in
+  (`D_004DEAB0.f44C0` for D_004E2F70), not through the incomplete-array symbol: a pointer store
+  kills a member load, never an `extern T X[]` load (batch 42, now two functions).
+- *Two maps of one type cleared by one inline: ours folds each map's address into `%lo` of
+  every access (three `lui` per map), the original keeps one base register per map* -> the map
+  pointers as locals assigned in the block before each call (`m0 = SC_MAP0; clr(m0, k); m1 =
+  &D_0058DE30;`), not inline parameters given the address and not locals initialised at the
+  top (that gives the second map the register of a later constant).
+- *`not; sltu; beqz` (a materialised `~k != 0` before its branch; ours `not; beqz` or `beq k,
+  -1`)* and *`sltiu v1, v1, K; beqz v1` (ours `sltiu at`)* -> the compare stored in a `u8` local
+  first: `u8 ok = ~k != 0; if (ok)`, `u8 ok = x < 16; if (ok)` (an enum local works too, but
+  cost two nops in func_0018AAF0; an int local or inline is folded into the branch).
+- *A load in the delay slot of a flag test in the original, ours `nop` there and the load after
+  it* -> the load is written before the test in the source (`k = d->f1704[j]; if (flag & 2)
+  clr(m1, k);`): MWCC fills a delay slot only from the block before the branch.
+- *Two words of each record of an unrolled 3-step loop: the original keeps two bases (`ori at,
+  0x9EE0; addu` / `0x9EF0`, offsets 0 / 0x50 / 0xA0), ours one base (+0, +0x10, ...) or six
+  bases (`lui 1` + negative offsets)* -> two `u64 *` pointers to the two words, each stepped by
+  the record size in the loop (`pa += 10; pb += 10;`).
+- *A constant address the original computes separately (`lui; addiu` of `sym + 0x160`, an asm
+  label of its own) where ours derives it from a base register (`addiu t5, a2, 0x160`) or
+  numbers it first* -> the byte-offset cast of the array symbol `(T *)(D_0058DBA0 + 0x160)`,
+  not `((T *)D_0058DBA0)->member` (numbered before the loop variables: every t register one
+  off) and not `m0->member` (no lui).
+- *`daddu iN, zero, zero` in the delay slot of an early-return `beqz` in the original (ours after
+  the loop guard), and an empty block after a `b` that ours drops* -> `i = 0;` before the early
+  return and the loop as `for (; i < n; i++)`.
+- *regwhatif "number j after q, before m" in the second of two search loops that reuse q / j / m*
+  -> the second loop with its own pointer and counter (`q2`, `j2`, declared after the first
+  loop's k, q, j, m; m and k reused): a reused variable's web is numbered by its first web.
+
+### Scripts and scratch (described here; not in `tools/`)
+
+`scratch_b294/d/`: `t_aaf0*.c`, `t_ac90*.c` (gen_variants templates), `v*.c` (the sweeps), small
+inline Python generators for the fresh-variable perm sweep (v_ac90h.c: 40 versions, 5 subsets
+of fresh q / k / j / m x their declaration orders), `aaf0_final.c` / `ac90_final.c` (the matching
+versions); `scratch_b294/final_d/` the final check (patched copies of `src/sc_ctrl.c` and
+`include/`). Note: `tools/apply_variant.py` does not take `-I` (with it, it silently wrote
+nothing) - it does not need the headers.
+
+### For the next review
+
+- The chain is done in the harness: item 285 puts it in (four functions, 0x3C0 bytes, one
+  header line). sc_ctrl then has func_0018B1B0 (asm, large; calls func_0018AAF0 and
+  func_0018ADD0) as the next neighbour - now its static callees are C, a fresh try is cheaper.
+- Two of the forms are general and new: the stored `u8` compare for a materialised `sltu` /
+  `sltiu v1` (twice here), and the load written before a test so it fills the delay slot.
+- A power cut stopped this session in the middle (nothing lost: the scratch files survived; the
+  last check was re-run before the fix files were written).
+
+### Budget
+
+Part D: about 75 tool calls (with the restart); runs: func_0018AAF0 8 (sweeps of 4-20
+versions), func_0018AC90 6 (one sweep regenerated after a renaming slip: it did not compile),
+func_0018ADD0 2, func_0018B130 1; final checks 7.
