@@ -1,4 +1,7 @@
-/* func_00277A00 (tu_002691D0, 0x550, FPU): best 48.5%. PARKED by batch 226 after 3 runs (+ one
+/* func_00277A00 (tu_002691D0, 0x550, FPU): best 48.8% (batch 257 Part D, one run: r taken from the
+   symbol before h as statements, `r = &D_00583100.r[k]; h = &D_00583100;` with h not const - the
+   form that matched three siblings in batch 294 - one instruction more; 48.5% with h first).
+   PARKED by batch 226 after 3 runs (+ one
    pragma_variants run, --set all: no gain). A --variants file against
    src/tu_002691D0.c (the staging file of batch 226 was staging/tu_0026A1B0.c). The KO-count digits: v rounded down to
    a multiple of 50, its digit count (func_001A7980) into r->f28, the start position from
@@ -27,7 +30,7 @@ int func_001A7980(int v);
 //@ func_00277A00 0x277a00
 //== best
 void func_00277A00(int k, int v) {
-    T26AHud *const h = &D_00583100;
+    T26AHud *h;
     T26ARec *r;
         int two;
         int off;
@@ -44,7 +47,8 @@ void func_00277A00(int k, int v) {
         T26AStrip *s;
     two = 0;
     off = 0;
-    r = &h->r[k];
+    r = &D_00583100.r[k];
+    h = &D_00583100;
     if (D_004E2F70[0] & 2) {
         off = (k == 0) ? 0 : 0xC0;
         two = 1;

@@ -923,5 +923,5 @@ INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00276CA0);
 /* func_00277330: NON-MATCHING (85.0% (func_00276CA0's twin, the same open loop)), best attempt in nonmatching/tu_002691D0/func_00277330.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277330);
 
-/* func_00277A00: NON-MATCHING (48.5% (register colouring)), best attempt in nonmatching/tu_002691D0/func_00277A00.c */
+/* func_00277A00: NON-MATCHING (48.8% (register colouring)), best attempt in nonmatching/tu_002691D0/func_00277A00.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277A00);

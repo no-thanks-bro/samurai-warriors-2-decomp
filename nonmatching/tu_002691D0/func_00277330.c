@@ -9,7 +9,10 @@
    else that differs is func_00276CA0's open main-loop shape (the pragma's `b` to the test
    where the original has the rotated, guarded loop) - solve that one first, then copy it here.
    The offset forms `(k == 0) ? 0 : 0xC0` and an if / else into an int local, with fo declared
-   with its 0.0f or assigned before the test: all the same code. */
+   with its 0.0f or assigned before the test: all the same code. 
+   Batch 257 Part D (one run): r taken from the symbol before h, `T26ARec *r = &D_00583100.r[k];
+   T26AHud *const h = &D_00583100;` (the form that matched three siblings in batch 294): 85.0%,
+   no change. */
 #include "vu0.h"
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T26AIVec;
 static inline u64 t26a_scr(QVec *s) {

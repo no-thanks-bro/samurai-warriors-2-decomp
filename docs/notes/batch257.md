@@ -214,3 +214,80 @@ declaration order): MATCH (int / u8 locals, the view and the call compare's orde
   wrap_h, the VU0 helpers): "handwritten" in the card of a VU0 function is the vu0MulMatrix
   inline's `addi` lines, not hand-written code.
 - PartsSugo6 has 9 asm functions left (3 parked: func_00298590, func_0029A6F0, func_0029C020).
+
+## Part D: step 2, effect 0x1D0F10; then step 3
+
+**Summary:** no function matched. effect func_001D0F10 (0x570) parked at **98.8%** after 12 runs
+and the pragma sweep (only the argument order of its two func_001D1480 calls is left). Step 3:
+one run each on the three parked tu_002691D0 files with r taken from the symbol before h -
+func_00276CA0 87.1% and func_00277330 85.0% unchanged, func_00277A00 48.5% -> 48.8% (its parked
+file now holds that form). One commit, nothing in the build changed but two comments.
+
+| unit | function | size | runs | result |
+| --- | --- | --- | --- | --- |
+| effect | func_001D0F10 | 0x570 | 12 + pragma sweep | PARKED 98.8% `[order]` (8 bad) |
+| tu_002691D0 | func_00276CA0 | 0x690 | 1 | 87.1%, no change |
+| tu_002691D0 | func_00277330 | 0x6D0 | 1 | 85.0%, no change |
+| tu_002691D0 | func_00277A00 | 0x550 | 1 | 48.5% -> 48.8% (`r = &D_00583100.r[k]; h = &D_00583100;` as statements, h not const) |
+
+### func_001D0F10 (the effect node's draw packet)
+
+The twin is tu_002F3C20 func_002F44C0 (clip test, fog clamp, the `t2f3_w2` packet inline,
+func_001D2E10 / func_001D1480). The runs, by what each fixed:
+
+1. Draft in the twin's form (68.3%): flow right, but no loop constant hoisted, frame 0xE0.
+2. Loop forms (for / do, u32 / int counter, copy as assignment / inline): no change.
+3. Inline asm as the cause of the missing hoists (VU0 / min.s removed): no.
+4. The two 0x40-byte copies as **vu0CopyMatrix** (the `lq a2/a3/t0/t1` are sceVu0CopyMatrix):
+   frame 0x100, every hoist right; registers shuffled.
+5-6. `Mat c;` before `Vec v;` (stack slots right, 71.8%); `int r;` declared first (79.8%).
+7-8. regwhatif's "r after fl / after i": `u32 i;` first, `int r;` right after fl - every GPR
+   right (95.7%); the fog's `f32 d = D_00524F2C[0];` (an incomplete array: the original uses lui).
+9-11. The 500.0f as a declared local `o`: assigned before the loop it fixes t's FPR (98.0%) but
+   its mtc1 goes first in the preheader; assigned in the loop after the two packet stores the
+   preheader is right but t / o swap FPRs. u32 r, an inline wrapper with t before r, the SPR
+   store inside an inline with the call: no change to the call order.
+12. t given an earlier web (`t = v.w;` passed to the clip inline as its bound) with o in the
+   loop: **98.8%**, everything right but the call order. func_001D1480's third parameter as int
+   (definition edited for the run, then restored): no change.
+Pragma sweep (57 pragmas): nothing better (best of them 95.7%).
+
+Left: the original sets `mov.s f12, f20` before `jal` and `daddu a2, s5` in the delay slot; ours
+`daddu a2, s5; jal; mov.s f12, f20`. Lead (in the parked header): in both matched callers of
+func_001D1480 r is still in v0 at the call; here it lives in s5 - a form where r is also a later
+web (a reused variable) is untried.
+
+Other details for the next attempt: D_00524F20 (the fog block passed to func_002F5560) is read as
+`*(f32 *)D_00524F20` and `D_00524F2C[0]` (two separate luis in the original); the `out` flag
+stays in v0 across the static callee func_001D0D10 (MWCC knows that callee's registers - ours does
+the same); `x = h->f38` read before `if (!out ...)` fills the bnez delay slot.
+
+### Files
+
+- `nonmatching/effect/func_001D0F10.c` (new, OK 98.8%), its PARKED marker above the INCLUDE_ASM
+  line in `src/effect.c`.
+- `nonmatching/tu_002691D0/func_00276CA0.c`, `func_00277330.c`: one header line each (the run, no
+  change); `func_00277A00.c`: the new form as its best version, header "best 48.8%"; the unit's
+  comment above its INCLUDE_ASM line says 48.8%. `tools/check_parked.sh nonmatching/tu_002691D0`:
+  4 OK, scores as in the headers.
+- Guide: two idioms at the end of `docs/guide/idioms.md` (7408-7420: vu0CopyMatrix for an
+  `lq a2..t1` matrix copy - the struct assignment blocked every hoist; a call-crossing float local
+  given an earlier web against a hoisted loop constant) with their index lines;
+  `tools/guide_index.py --check`: INDEX OK 492.
+- `docs/parked_triage.md` rebuilt (213 files: func_001D0F10 new, func_00277A00 48.8%).
+
+### Timing
+
+- Part D from the first card to the commit script: about 45 minutes (12 + 1 sweep runs on
+  func_001D0F10, 3 runs for step 3); no build before the commit (nothing in the build changed but
+  comments).
+
+### For the next review
+
+- func_001D0F10 is one schedule away (98.8%): a study part with regwhatif `--keep` on the call
+  (which PCode order the two argument copies have before scheduling) is the next step; it is not
+  in a known open class.
+- Step 3's form (r before h) did nothing for the three VU0 / FPU siblings: their misses are in the
+  loop bodies, as batch 294 suspected.
+- What remains in effect: three asm functions, all parked (func_001C6870, func_001CB770 and now
+  func_001D0F10).

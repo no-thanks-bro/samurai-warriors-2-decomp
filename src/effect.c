@@ -4015,6 +4015,8 @@ static void func_001D0E10(void) {
     SPR(u32 *, 0x158) = p;
 }
 
+/* func_001D0F10: PARKED 98.8% (batch 257) - only the argument order of its two func_001D1480
+ * calls differs (the original sets f12 before a2); nonmatching/effect/func_001D0F10.c */
 INCLUDE_ASM("asm/nonmatchings/effect", func_001D0F10);
 
 static u32 *func_001D2700(u32 *p, void *tim, int dbp, int psm, int x, int y, int w, int h);

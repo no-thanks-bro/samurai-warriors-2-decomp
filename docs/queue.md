@@ -160,7 +160,7 @@ Needs: 283 ticked (one real-build agent at a time).
   into `docs/guide/index.md`, the triage rebuilt. No header step in this part.
 - [x] Part B: step 2, the first two functions (MiniMap 0x21ABF0, PartsSugo6 0x299220).
 - [x] Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990.
-- [ ] Part D: step 2, effect 0x1D0F10; then step 3.
+- [x] Part D: step 2, effect 0x1D0F10; then step 3.
 - [ ] Part E: step 1 (the header steps); first what study 296 Part C and study 298 have
   left in `staging/fixes/` and `staging/improved/` by then.
   Changed by study 298: before `tools/check_fixes.py --apply` on the two tu_00151020 fix

@@ -27,7 +27,10 @@
    `ori at`). The open question is the colouring: which C form gives the rotated loop AND k / h
    in s-registers. Ideas not tried: the loop body's VU0 inlines written out (the asm blocks
    change liveness?), k / h used again after the clear loop, n as a u8 local.
-   The twin func_00277330 (0x6D0, two players) follows this one. */
+   The twin func_00277330 (0x6D0, two players) follows this one. 
+   Batch 257 Part D (one run): r taken from the symbol before h, `T26ARec *r = &D_00583100.r[k];
+   T26AHud *const h = &D_00583100;` (the form that matched three siblings in batch 294): 87.1%,
+   no change. */
 #include "vu0.h"
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T26AIVec;
 static inline u64 t26a_scr(QVec *s) {

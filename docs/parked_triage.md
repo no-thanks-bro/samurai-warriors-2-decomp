@@ -10,10 +10,10 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | 2 calls | 1 | 2336 |
 | 3 flow | 51 | 68080 |
 | 4 regs | 23 | 17648 |
-| 4 order | 70 | 66560 |
+| 4 order | 71 | 67952 |
 | 4 code | 65 | 61088 |
 | match | 2 | 1664 |
-| total | 212 | 217376 |
+| total | 213 | 218768 |
 
 Rows marked WAITS: 4 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
 
@@ -62,7 +62,7 @@ Rows marked WAITS: 4 (a matching fix, a better version, or the file matches as i
 | tu_001F2180 | func_001F4A20 | 0x260 | 67.1% | flow | blocks 37 / ours 36 |
 | tu_00268030 | func_00268A00 | 0x6b0 | 63.5% | flow | blocks 57 / ours 55 |
 | tu_0025CDA0 | func_0025ED70 | 0x240 | 58.0% | flow | cond 0 / ours 1, blocks 1 / ours 3 |
-| tu_002691D0 | func_00277A00 | 0x550 | 48.5% | flow | blocks 20 / ours 21 |
+| tu_002691D0 | func_00277A00 | 0x550 | 48.8% | flow | blocks 20 / ours 21 |
 | DistantView | func_0023B120 | 0x700 | 47.9% | flow | jump 9 / ours 8 |
 | StatePostBattle | func_0022BEA0 | 0x540 | 46.7% | flow | blocks 57 / ours 56 |
 | tu_002691D0 | func_0026EBA0 | 0xbb0 | 46.4% | flow | blocks 54 / ours 55 |
@@ -101,6 +101,7 @@ Rows marked WAITS: 4 (a matching fix, a better version, or the file matches as i
 | SceneCharaSel | func_002AD970 | 0x570 | 99.4% | order | same instructions, other order: first at +0x198 (nop / ours lbu) |
 | Field | func_0018D8E0 | 0x4b0 | 99.3% | order | same instructions, other order: first at +0x464 (daddu / ours dsra32) |
 | tu_0023C8C0 | func_0023FD00 | 0x4f0 | 99.0% | order | same instructions, other order: first at +0x6c (lui / ours addiu) |
+| effect | func_001D0F10 | 0x570 | 98.8% | order | same instructions, other order: first at +0x39c (mov.s / ours daddu) |
 | tu_00197AB0 | func_00199120 | 0x220 | 98.5% | order | same instructions, other order: first at +0x84 (lui / ours lw) |
 | tu_0033BE60 | func_0033C5A0 | 0x320 | 98.5% | order | same instructions, other order: first at +0x124 (addu / ours lui) |
 | tu_0033BE60 | func_0033C8C0 | 0x320 | 98.5% | order | same instructions, other order: first at +0x12c (addu / ours lui) |

@@ -7405,3 +7405,16 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   return 1;`) with an int return; `x ? 1 : 0`, `x != 0 ? 1 : 0` give `beqz`, `!x ? 0 : 1` adds
   instructions, `!!x` gives `sltu` - PartsSugo6's ps_human (func_002916A0, batch 257: the
   inline on `SG_GAME->pl[i].f24.b1`, the record address recomputed at every call).
+- *[code] / [regs] A loop whose two-instruction constants the original hoists into s-registers
+  (and its float constant into f21) while ours rebuilds them in the body, next to a 0x40-byte
+  copy `lq a2 / a3 / t0 / t1; sq` through a base register (`addiu v1, sp, 0xC0`)*: the copy is
+  `vu0CopyMatrix(&c, (void *)0x70000000)` / `vu0CopyMatrix(q, &c)` (sceVu0CopyMatrix asm), not a
+  struct assignment - with the assignment (sp-relative `sq`) MWCC hoisted nothing out of that
+  loop and the frame came out 0x20 smaller (effect func_001D0F10, batch 257, parked 98.8%).
+- *[regs] FPR: a call-crossing float local t in the original's lower FPR against a hoisted loop
+  float constant*: give t an earlier web - `t = v.w;` as the bound of the clip test, passed to
+  the clip inline as a parameter (`fx_clipw(&v, t)`) - so its value at the calls is a later web;
+  the loop constant as a declared local assigned in the loop body where the original hoists it
+  (`o = 500.0f;` after the first two packet stores: hoisted third, as the original); assigned
+  before the loop it keeps the FPR but its `mtc1` goes first in the preheader (effect
+  func_001D0F10, batch 257).
