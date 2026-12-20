@@ -238,7 +238,7 @@ that worked (one line each, for `docs/guide/index.md`), tool calls used.
   own symbol, not the block view; the stores in the natural order) on func_001A50E0
   (tu_001A1EB0, 86.2%, the same tail miss as its two matched siblings), func_00298390
   (PartsSugo6, 95.2%, "lui / constant scheduling of six stores") and func_00354B20.
-- [ ] Part B: func_0019D730 (tu_0019D020, 98.0%; one miss left: the rate = 100 constant
+- [x] Part B: func_0019D730 (tu_0019D020, 98.0%; one miss left: the rate = 100 constant
   is folded into 100.0f where the original converts it from s0 - rate set in both
   branches of the flag test, or through an inline), func_002191D0 (MiniMap, 98.8%; what
   is left is in `docs/notes/batch294.md`, Part B), func_0034CC10 (tu_0034B300, 96.0%; the

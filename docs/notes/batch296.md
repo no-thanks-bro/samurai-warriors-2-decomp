@@ -144,3 +144,138 @@ perm, made from t4b20.c with a short awk / sed); PCode captures in `scratch_b296
 
 Part A: about 60 tool calls; 9 forms over three functions (3 each), 330 versions, one pragma
 sweep, 6 PCode captures, 3 final checks.
+
+## Part B: the rate fold, the MiniMap scissor words and the stick-byte select
+
+**Summary:** 3 functions tried, **2 match** (fix files), 1 improved:
+
+- `staging/fixes/tu_0019D020__func_0019D730.c` (0x320, 98.0% -> MATCH): the base rate declared
+  with an **enum type** (`T19DRate rate = 100;`, a new `typedef enum { T19D_RATE_BASE = 100 }
+  T19DRate;` that goes next to T19DBool). One form.
+- `staging/fixes/MiniMap__func_002191D0.c` (0x8D0, 98.8% -> MATCH): each fl.b3 scissor word as two
+  u64 locals, `ga = (u64)y1a << 48;` right after y1a, `fa = x0 | 495 << 16 | y0 << 32;`, then
+  `p->f2E0 = fa | ga;` (the same with y1b / fb / gb). Nothing outside the function changes.
+- `staging/improved/tu_0034B300__func_0034CC10.c` (0x5D0, 96.0% -> 97.6%, not a match): the whole
+  parked file with the new version `b296` first and its header (best 97.6% first, the lead).
+
+| address | size | forms (versions) | result | what did it |
+| --- | --- | --- | --- | --- |
+| 0x19D730 | 0x320 | 1 (3) | MATCH | `rate` as an enum-typed local: MWCC's front end propagates an int constant held in a local into `(f32)rate` (100.0f, `lui 0x42C8`), not an enum one - `mtc1 s0; cvt.s.w` as the original |
+| 0x2191D0 | 0x8D0 | 3 (18, 18, 12) | MATCH | `ga = (u64)y1a << 48;` right after y1a's definition, `fa` = the other three terms, `fa \| ga`; ga assigned after fa or `fa \| ((u64)y1a << 48)`: 95.9%, two nops short |
+| 0x34CC10 | 0x5D0 | 3 (20, 25, 10) | 97.6% [code] | the read `((T34BRd *)D_0043FA00[0].rd)[k].rx` (%lo(D_0043FA04), `lbu 4`) and the select `if (padn_ok(k) == 0) r = 0x80; else r = read;` (`bnez`); left: `daddiu` 0x80 and the a0 / a1 swap of the pad pointer and k * 0x68 |
+
+### What the PCode stages and the miniatures showed
+
+- func_0019D730: `codegen_entry` already has `lui 0x42C8` (100.0f) - the fold is in the front end
+  (IRO), not the back end. Miniatures (`scratch_b296/pb/m730*.c`, `tools/od.sh`): an `int` / `s16` /
+  `long` / `register` local, the value through an inline parameter, a pointer inline, a goto, a
+  loop, a float local, a copy local - all fold; a local struct member or a one-element array
+  stays unfolded but lives on the stack; **an enum-typed local stays in its register and is
+  converted at the use** - exactly the original's `addiu s0, 0x64` in the flag test's delay slot,
+  then `mtc1 s0, f0; lui 0x4120; cvt.s.w f1, f0`.
+- func_002191D0: at `codegen_entry` the y1 << 48 term (sext + dsll32 16) is emitted before x0
+  and is the first operand of the word's last `or`. Miniatures (`m191*.c`): MWCC puts the last
+  term of any `a | b | c | d` chain first in the root `or` (`or v1, d, acc`), also with plain
+  parameters, ints, u64 operands and with the d term written first in the source
+  (`(d << 48) | (a | b | c)`); the matched func_00219F60 of the same unit has `or t1, y1, acc` too.
+  Only two locals (`fa | ga`, as RelayCamera.c func_00343800) keep the written order. With the
+  y1 term first in the macro (form 1, `B`): 99.1%, the colours exact, the or order wrong.
+- func_0034CC10: regwhatif (`kcc10b`): "renumber: swap the numbers of r57 and r172" - r57 is
+  padn_ok's local pd (types.h), r172 the k * 0x68 temporary; the colour miss is that numbering.
+  The `daddiu` miss: a miniature (`mcc10.c`) gives `addiu 0x80` for u8, u64 and s64 locals alike.
+
+### Forms tried
+
+- func_0019D730, form 1 (3 versions): b294c with `rate` as T19DBool, as a new enum (declared first
+  or after lv): all MATCH.
+- func_002191D0, form 1 (18): nine spellings of the scissor macro (y1 first, y0 first, the
+  y0 / y1 terms grouped, right-associated, `(s64)` / `(u64)(s64)` on y1) x y1a int / s64: best
+  99.1% [order] (y1 written first: colours exact, but the or chain starts with y1). Form 2 (18):
+  y1a and x0a as int / s64 / f32 locals (the f32 ones converted in the word) x two macros: nothing
+  above 99.1%. Form 3 (12): the RelayCamera form - `fa` (u64 / s64) for the first three terms, the
+  y1 term inline, as `ga` assigned right after y1a or right after fa, x y1a int / s64: `ga` right
+  after y1a MATCH in all four type pairs; the two others 95.9% (two nops short).
+- func_0034CC10, form 1 (20): four read spellings (T34BPad view, `D_0043FA00[k].rd[4]`,
+  `(&D_0043FA00[k])->rd[4]`, `*(rd + 4)`) x five select shapes: 96.0% at best (MWCC folds the
+  whole 8 into the load). Form 2 (25): the read through the rd member's address cast to a 0x68
+  record from +4 (`((T34BRd *)D_0043FA00[0].rd)[k].rx`, `&...rd`, `(u8 (*)[0x68])`) - the
+  original's %lo(D_0043FA04) + `lbu 4` - x five select shapes: `padn_ok(k) == 0` gives `bnez`,
+  97.6%. Form 3 (10): padn_ok or a copy without the pd pointer (84.1%) x the select in an inline
+  returning u8 / int, u8 locals in the function declared first / last, a ternary: 97.6% at best.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- *[code] an int constant held in a local folded into its float conversion (`lui 0x42C8; mtc1`)
+  where the original converts the register (`mtc1 s0; cvt.s.w`), the local set at entry* ->
+  declare the local with an **enum type** (`typedef enum { X_BASE = 100 } XRate; XRate rate =
+  100;`): the front end does not propagate an enum-typed constant (func_0019D730 MATCH).
+- *[regs] / [order] a GS packet word whose last `or` takes the last term as rs (`or v1, y1, acc`)
+  where the original has `or v1, acc, y1`* -> two locals: the last term `g = (u64)y1 << 48;`
+  right after y1's own definition, `f` = the other terms, `word = f | g;` - MWCC puts the last
+  term of any one-expression chain first (func_002191D0 MATCH; RelayCamera.c func_00343800).
+- *[referent] a record byte read as `%lo(D_X + 4) + k * size`, `lbu 4` (the member's offset in
+  the symbol, the index in the load) where ours folds both into the load* -> index a record view
+  from the member's address: `((T34BRd *)D_0043FA00[0].rd)[k].rx` (T34BRd = the record seen from
+  the member; func_0034CC10 96.0 -> 97.6%).
+- *[flow] a select `bnez ok -> load; b; li 0x80` where ours has `beqz ok -> 0x80`* -> `if (ok(k)
+  == 0) { r = 0x80; } else { r = <load>; }`; `!ok(k)`, a ternary, an early return and the plain
+  `if (ok(k))` all give `beqz` (func_0034CC10).
+
+### For the real-build lane (applying the fix files and the improved file)
+
+- `tools/dk.sh python3 tools/check_fixes.py --apply staging/fixes/tu_0019D020__func_0019D730.c
+  staging/fixes/MiniMap__func_002191D0.c` puts both in and deletes the fix and parked files
+  (`nonmatching/tu_0019D020/func_0019D730.c`, `nonmatching/MiniMap/func_002191D0.c`).
+  tu_0019D020: the head line `typedef enum { T19D_RATE_BASE = 100 } T19DRate;` stays above the
+  function ("head +1"); move it next to T19DBool (src/tu_0019D020.c line 27). Linkage unchanged
+  (func_0019D730 is global, called from sc_ctrl.c / ItemModel.c - they declare it void, the code is
+  the same). MiniMap: nothing else. Neither has a switch over data of its own; `--data` clean.
+- `staging/improved/tu_0034B300__func_0034CC10.c` is copied over
+  `nonmatching/tu_0034B300/func_0034CC10.c` (header "best 97.6%"); the unit's comment above the
+  INCLUDE_ASM line ("94.9%, table / pad addressing") becomes 97.6% (daddiu 0x80, a0 / a1). When it
+  ever matches, its head (`T34BRd`, `t34b_sx` / `t34b_sy`) goes into the unit; t34b_rx / t34b_ry
+  have no other user then.
+
+### Check (commands and results)
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MiniMap__func_002191D0.c staging/fixes/tu_0019D020__func_0019D730.c
+  MATCH        staging/fixes/MiniMap__func_002191D0.c      561/561  marker -1 line
+  MATCH        staging/fixes/tu_0019D020__func_0019D730.c  200/200  marker -1 line, head +1
+  unit MiniMap: 21/21 MATCH, data OK
+  unit tu_0019D020: 15/15 MATCH, data OK
+  fix files: 2   MATCH 2
+tools/check_parked.sh --unit tu_0034B300 staging/improved/tu_0034B300__func_0034CC10.c
+  OK     97.6%  staging/improved/tu_0034B300__func_0034CC10.c  [variants vs src/tu_0034B300.c]  header 97.6%
+```
+
+### Header lines for the real-build lane (study mode does not commit `nonmatching/`)
+
+None: two functions match (their parked files go with the fixes), func_0034CC10's new header is
+in its improved file.
+
+### For the next review
+
+- The enum rule is new and general: other parked files whose header says "a constant folded"
+  (a literal where the original converts or uses a register set at entry) are one-run candidates.
+- MWCC's root-`or` order (the last term of a one-expression chain first) explains every
+  "the last or keeps X as rs" note; the `f | g` two-local form (g right after its input) should
+  go into the guide next to the GS-word idioms.
+- func_0034CC10: two leads left - the `daddiu 0x80` (not the local's type; maybe the shape of the
+  original's helper - MotionManager func_001769A0 (asm) has the same select with `lbu 6` and could
+  show it) and the pd / k * 0x68 numbering (padn_ok's pd must be numbered after the k * 0x68
+  temporary). The pragma sweep on b296 is not run yet (the item's three forms were spent).
+
+### Scripts and scratch (described here; not in `tools/`)
+
+`scratch_b296/pb/`: the copies (units, include/, parked files), the miniatures `m730*.c`,
+`m191*.c`, `mcc10.c` (`tools/od.sh`), the templates `t191.c` / `t191b.c` (gen_variants, the
+second with per-version `#define`s in the head for linked parts) and the variants files
+`v730_1.c`, `v191_1..3.c`, `vcc10_1..3.c` (written by short inline Python scripts that build one
+version per combination, each with its own inline names); PCode captures `k730`, `k191`,
+`kcc10`, `kcc10b`.
+
+### Budget
+
+Part B: about 55 tool calls; 7 forms over three functions (1 + 3 + 3), 141 versions, 4 PCode
+captures, 6 miniature compiles, 2 final checks.
