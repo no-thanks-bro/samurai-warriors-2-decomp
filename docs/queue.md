@@ -299,7 +299,7 @@ register / schedule classes that never went through the check: "order" (84 files
   `tools/regwhatif.py`) over the files of the two classes that score 95% and more. The
   notes get a table (file, score, verdict, the virtuals or the order it names), best
   first, and the counts per verdict.
-- [ ] Part B: the first six "renumber" / "order only" leads of that table.
+- [x] Part B: the first six "renumber" / "order only" leads of that table.
 - [ ] Part C: the next six.
 - [ ] Part D: **decision (main session, after Part A - the table has 13 leads, not 18):**
   lead 13 (func_00331B60); func_002374F0 ("no single move": the four values that trade

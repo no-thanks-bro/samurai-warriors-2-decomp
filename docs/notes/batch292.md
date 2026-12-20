@@ -171,3 +171,94 @@ Part B = 1-6, Part C = 7-12, Part D = 13 and what the main session decides (belo
   not for `order` / `code` (2 of 45). For these classes the order sweeps of study 288 / 290 (first
   block's loads, argument order, the prototype) are the tool; the register check only rules out
   the 26 graph files.
+
+## Part B
+
+### Summary
+
+- Leads 1-6 of Part A's list tried, each with `tools/regwhatif.py` (Part A's run, and for
+  func_002AD970 a new run on another form) and at most three source forms (a `--variants` sweep
+  with many copies counted as one form). **1 of 6 matched**: func_00283830 (tu_0027C110, 0xD90,
+  99.3% -> MATCH) -> `staging/fixes/tu_0027C110__func_00283830.c`. The other five are under
+  `nonmatching/` (study mode does not commit that path): their header lines are listed below
+  for the real-build lane.
+- The match was an **alias** question (a store and a load of two labels in one block), solved by
+  study 284's rule. The five that did not match all have one instruction one slot off that **no
+  source form moved at all** (every form scored exactly the same, or worse): a compiler-made value
+  (a hoisted float constant's `mtc1`, a loop counter's `= 0`, an argument's sign extension, a
+  loop's index `subu`) against a plain instruction. Statement order, two-definition locals,
+  volatile reads, block-scoped pointers, for-init order and the pragmas do not reach them.
+
+### Per function
+
+| # | function | size | forms | result | what was tried / what made it match |
+|---:|---|---:|---:|---|---|
+| 1 | func_002CBBD0 | 0xc40 | 3 (348 versions) | 99.9% (2 bad), not matched | the loop's index `n - i` or the digit in the reused `v` at every place among the four r[] stores (240), a volatile / two-definition read of tgt[0] with the r[] stores permuted (96), a block-scoped lerp / tgt / byte pointer and the loop as do-while (12) |
+| 2 | func_0021F9B0 | 0x450 | 3 (85 versions) | 99.6% (2 bad), not matched | 1.0f in a two-definition / volatile float local set after DC / E0 / 634 or at the top, DC stored from it or chained, DC as an int store (an extra lui), the loop's store as int bits (15); a read of D_0039C0DC into the loop's local, forwarded (12: same code, the mtc1 still first); the 57-pragma sweep (58) |
+| 3 | func_00288190 | 0x810 | 3 (26 versions) | 99.6% (4 bad), not matched | for-init orders (`out[0] = 0x50, k = 0`, x / z in the init), k = 0 and the store as separate statements in both orders, 0x50 through v / c, `*out`, a guard `if (n > 0)`, a while loop (13); a volatile store, a block-local counter (96.7%), a pointer local to out, the minimum kept in a local (7); const views of the cell table for z / x and z / the first loop / every cell read (6) |
+| 4 | func_002AD970 | 0x570 | 3 (190 versions) | 99.4% (3 bad), not matched | regwhatif on the "read after the test" form (the load stays after `beq; nop`, 36 bad): **renumber** - the D_0039C710 load (r92) numbered before the test's constant 0x18 (r91), or the two swapped; d as a two-definition local in the block, before c, at function scope, reused for D_0039C714 in one / both / all arms (11: all still 36 bad - the load's temporary keeps its number whatever d is); labels between the load and the test, a goto form (5: the load stays in the delay slot); the pragma sweep over `best`, the "after" form and the goto form (174) |
+| 5 | func_0018D8E0 | 0x4b0 | 3 (16 versions) | 99.3% (4 bad), not matched | in a scratch copy of src/Field.c with the static func_0018D6C0 taking `long r` (it still matches) - the call with casts (3); standalone: (int) / (u32) pointer parameters, one of them int, hit through a two-definition long local, a volatile read, a u64 parameter (7); inline wrappers with an int / long / pointer parameter or the parameters reversed, casts on all three arguments, `*&hit` (6) |
+| 6 | func_00283830 | 0xd90 | 2 (12 versions) | **MATCH** | the cleared bit of D_005C1287 at the head of steps 3 and 0x18 written as a byte offset of the board block: `((SgBits *)(D_005BE140 + 0x3147))->b1 = 0;` (b3 in step 0x18). Step 3 alone: 99.9% (step 0x18's address `addu` one slot early); both: MATCH. D_005C1289 / D_005C1815 as byte offsets too also match; either of them alone changes nothing |
+
+Checks of the fix file (both MATCH, no `LABELS:` line, no warning):
+```
+tools/dk.sh python3 tools/mwcc_try.py src/tu_0027C110.c --variants staging/fixes/tu_0027C110__func_00283830.c -f func_00283830 -I scratch_b292/inc
+tools/dk.sh python3 tools/mwcc_try.py src/tu_0027C110.c --variants staging/fixes/tu_0027C110__func_00283830.c -f func_00283830 --data
+```
+`--data` with `--variants` prints no data lines (exit 0). The function is a 26-case switch: the
+part that applies the fix runs `--data` on `src/tu_0027C110.c` after `tools/apply_variant.py`
+(its jump table then comes from C), then deletes `nonmatching/tu_0027C110/func_00283830.c`.
+
+### The form that worked (for `docs/guide/index.md`)
+
+- [order] a load from a big block (`T27_GAME->pl[j].f00` = D_005BE140 + 0x2E48 + j * 0x30) that
+  the original keeps below a **bit-field store** to a label inside the block (D_005C1287 =
+  D_005BE140 + 0x3147) -> write the label's bit-field store as a byte offset of the block,
+  `((SgBits *)(D_005BE140 + 0x3147))->b1 = 0;` (func_00283830, 99.3% -> MATCH). Study 284's rule
+  (idioms.md "A store (or load) of a separate label inside a big block", 7031-7040), now seen for
+  a read-modify-write bit-field store; add "bit-field stores too" to that index line.
+
+### Header lines for the real-build lane
+
+One line each, for the parked file's header (under `nonmatching/`, so not written here):
+
+- `nonmatching/tu_002C2160/func_002CBBD0.c`: "batch 292 (regwhatif: registers agree; 3 forms, 348
+  versions, all 2 bad): the loop-top `subu` of n - i stays above the first `lh` whatever the
+  source order - the index or the digit in the reused v at every place among the r[] stores, a
+  volatile / two-definition read of tgt[0], a block-scoped lerp / tgt / byte pointer, the loop as
+  do-while. Not statement order: a scheduler priority question."
+- `nonmatching/StgAmbient/func_0021F9B0.c`: "batch 292 (regwhatif: registers agree; 3 forms, all
+  2 bad): the `mtc1 v1, f20` of the hoisted 1.0f follows its `lui` whatever the source - 1.0f in a
+  two-definition float local set after DC / E0 / 634, DC stored from it, a read of D_0039C0DC
+  forwarded into the loop (same code), DC as an int store (an extra lui), the 57 pragmas."
+- `nonmatching/tu_0027C110/func_00288190.c`: "batch 292 (regwhatif: registers agree; 3 forms, 26
+  versions): k = 0 stays above the out[0] = 0x50 store - for-init orders, separate statements in
+  both orders, 0x50 through a local, a while loop, a volatile store, a pointer to out, const views
+  of the cell table: all 4 bad, a block-local counter 96.7%."
+- `nonmatching/SceneCharaSel/func_002AD970.c`: "batch 292: regwhatif on the read-after-the-test
+  form (load after `beq; nop`, 36 bad) says renumber: the D_0039C710 load (r92) before the test's
+  constant 0x18 (r91, reused for cs_slot's case 0x18), or swap them; d as a two-definition local
+  (block / function scope, reused for D_0039C714) leaves the load's number as it is; labels or a
+  goto keep the load in the delay slot; pragmas over three forms: no change."
+- `nonmatching/Field/func_0018D8E0.c`: "batch 292 (3 forms, all 4 bad): hit's sign extension for
+  the long parameter is set up before a1 (a converted argument is evaluated before the plain
+  ones; the original evaluates it last) - in the unit with the static func_0018D6C0 taking
+  `long r` (it still matches with long), (int) / (u32) pointer parameters, a two-definition long
+  local, inline wrappers (int / long / pointer, reversed parameters), casts on all arguments."
+
+### What remains, and for the next review
+
+- Part C (leads 7-12) as planned. Lesson for it: first look whether the two swapped instructions
+  are **a store and a load of two labels in one block** (the alias rules: byte offset of the
+  block, const table, a named local) - that kind was solvable here. A swap between a
+  compiler-made value (a hoisted constant, a counter's `= 0`, an argument's conversion, a loop
+  index) and a plain instruction did not move under any form in five functions; lead 12
+  (func_00254940: `s0 = 0` against `*s4 = 0`) is that kind - one form at most, or skip it.
+  Leads 7, 8 (argument order) should start with the callee's prototype (`index.md` [order]).
+- `src/Field.c`: func_0018D6C0 still matches with its third parameter `long r` (as func_0018D8E0's
+  sign extension of hit asks); worth setting when func_0018D8E0 is worked again.
+- Tool: `tools/regwhatif.py` on a variants file outside `nonmatching/<Unit>/` compiles it
+  standalone (no unit context: "';' expected" at the unit's own types) - pass the unit and the
+  file: `regwhatif.py src/<Unit>.c func_X --variants FILE --version NAME`. A usage line in the
+  docstring would save the next agent a run.
+- Tool calls of this part: about 55.
