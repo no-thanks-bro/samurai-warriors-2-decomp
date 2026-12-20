@@ -253,3 +253,113 @@ as a `//==` version).
 
 Part B: about 90 tool calls; 9 forms over the three functions (3 each), 366 versions, one pragma
 sweep, 6 PCode captures, 4 final checks.
+
+## Part C: the "index-first `addu`" form of study 286 on six parked functions with a swapped address sum
+
+**Summary:** 6 functions tried, one run each (one `--variants` sweep of 12-32 versions), **0
+match, 3 improved** (committed as `staging/improved/`, the whole parked file with the new version
+`b294c` first and its header line), 3 no gain (header lines below):
+
+- `staging/improved/tu_0019D020__func_0019D730.c` (0x320): 96.0% -> **98.0%** [code].
+- `staging/improved/StateShop__func_002E18F0.c` (0x2F0): 91.4% -> **92.0%** [order].
+- `staging/improved/tu_001E2F60__func_001E5D60.c` (0x2B0): 88.9% -> **89.5%** [order].
+
+The finding: **the front end canonicalises an address sum** - every spelling of one `base +
+index` (array index, index-first `off + (s32)base` with an `off` local, base-first byte offset,
+an accessor inline, `(u32)`) gives the same code wherever the sum is a plain load address (all
+versions of func_00254AB0, func_00202100 identical; func_001A36D0's equal or worse). The form
+moved something only where the sum feeds more than a load: a value the original keeps (the
+`off` local of func_002E18F0's record pointer, numbered first), a call argument
+(func_001E5D60). The scan's "swapped `addu`" rows are mostly not a sum-order question but the
+register of the result (the base's or the index's register): a scheduling / numbering miss
+elsewhere (func_00254AB0: a lui scheduled between the addu and its load; func_00202100: the
+block pointer propagated into `%lo`; func_001A36D0: the 0x4340 folded into a pointer).
+
+| function | unit | size | before | after | versions | what it did |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| func_00254AB0 | tu_00250FD0 | 0x160 | 97.7% | 97.7% | 28 | 7 sum spellings x 4 places of `b = ...`: the spellings identical; b later 85.1-90.8% |
+| func_0019D730 | tu_0019D020 | 0x320 | 96.0% | **98.0%** | 32 | `switch ((u32)(u8)b)` (or `(u8)(u32)b`): the `and` result stays in b's register, the switch re-masks late |
+| func_002E18F0 | StateShop | 0x2F0 | 91.4% | **92.0%** | 12 | `s32 off; ... off = D.f7B1 * 12; e = (ShopEnt *)(off + (s32)list);`: the head's index + base `addu` exact |
+| func_00202100 | tu_001FEBA0 | 0x340 | 89.4% | 89.4% | 15 | msg / b sums in 5 x 3 spellings: all identical code |
+| func_001E5D60 | tu_001E2F60 | 0x2B0 | 88.9% | **89.5%** | 12 | the two func_0014FBE0 arguments as `*(E2Mi **)((s32)E2_SET->f00 + p->fC * 4)` |
+| func_001A36D0 | tu_001A1EB0 | 0x1B0 | 88.7% | 88.7% | 12 | `pl` / `GS->pl[p]` as byte offsets (index-first, base-first, `off` local): 82.1-88.7% |
+
+func_0019D730's `and` is not an address sum: the form there was the same idea for the `and`
+(the operands and the two `(u8)b` uses spelled apart), as the item's "(an `and`)" asked.
+
+### Header lines for the real-build lane (study mode does not commit `nonmatching/`)
+
+- `nonmatching/tu_00250FD0/func_00254AB0.c`: " * Batch 294 Part C (the index-first `addu` form, 1
+  run of 28): no gain - b's sum as `*(T250Buf **)(off + (s32)D_005833E0)` (s32 / u32 off), base-first
+  `(int)D_005833E0 + SPR * 4`, an accessor inline `&t[j]`: the same code as the plain index (97.7%);
+  b assigned after the e loads / after the D_0039C4C0 store / after `s->n = 0`: 85.1-90.8%. The miss
+  is the schedule: the original issues the D_004E2F70 `lui v0` between the addu and `lw s0`, so the
+  sum lives across it and takes v1."
+- `nonmatching/tu_001FEBA0/func_00202100.c`: " * Batch 294 Part C (the index-first `addu` form, 1
+  run of 15): no gain - msg as `(u8 *)(off + (s32)d) + 0x70` (s32 off), `((T1FEEnt *)(off +
+  (s32)d))->f70`, `(s32)d + k * 0x170 + 0x70`, `k * 0x170 + (s32)d + 0x70`, crossed with b as
+  `*(T1FEBuf **)((s32)D_005833E0 + SPR * 4)` / index-first: all the same code (89.4%). The swapped
+  sums follow from d being propagated into `%lo(D_004C7970 + ..)` (the lead above stands)."
+- `nonmatching/tu_001A1EB0/func_001A36D0.c`: " * Batch 294 Part C (the index-first `addu` form, 1
+  run of 12): no gain - `pl` as `(T1APl *)(off + (s32)GS + 0x4340)` with `s32 off = p * 0x48` or
+  through `u8 *rb = (u8 *)(off + (s32)GS)`: 88.7% (= best); `(s32)GS + p * 0x48 + 0x4340`, `p *
+  0x48 + (s32)GS + 0x4340`, `&((T1APl *)((s32)GS + 0x4340))[p]`: 84.0%; same_len's `GS->pl[p]` as
+  the same byte offsets: 82.1-86.8%. The original's `addu a1, v1, a1` (the sum in the index's
+  register) with 0x4344 / 0x4340 as load offsets stays out of reach."
+
+The three improved files carry their own new header lines (the real-build lane copies each over
+its `nonmatching/<unit>/func_X.c`, standing line 3).
+
+### New idioms (for `docs/guide/index.md`)
+
+- *[code] `and aN, aN, vM; andi vM, aN, 0xFF` ... later `andi aN, aN, 0xFF` (a masked value
+  narrowed twice, ours narrows once and shares it)* -> the second use as `(u32)(u8)b` (or
+  `(u8)(u32)b`): the front end does not CSE the two narrowings, the cleared value stays in b's own
+  register (func_0019D730, 96.0 -> 98.0%).
+- *A swapped `base + index` `addu` that is a plain load address* -> no spelling moves it (array
+  index, index-first `off + (s32)base`, base-first byte offset, an accessor inline all give one
+  code): look for the schedule / the register of the result instead (study 294 Part C, three
+  functions). The index-first form works where the sum's index is a value kept in a local the
+  original numbers first (func_002E18F0's record pointer: 91.4 -> 92.0%).
+
+### For the real-build lane (applying the improved files)
+
+Copy each `staging/improved/<Unit>__func_X.c` over `nonmatching/<Unit>/func_X.c` (the version
+`b294c` first, "best N%" its header's first score), then delete the staging copy;
+`tools/check_parked.sh nonmatching/<Unit>/func_X.c` must say `OK 98.0` / `OK 92.0` / `OK 89.5`.
+Nothing in `src/` or `include/` changes.
+
+### Check (commands and results)
+
+Against copies of the live `src/` units (`scratch_b294/final/`) and the live `include/`:
+
+```
+tools/dk.sh python3 tools/mwcc_try.py scratch_b294/final/tu_0019D020.c --variants staging/improved/tu_0019D020__func_0019D730.c --brief
+  b294c diff 7 bad comp 200 98.0% [code]; best 96.0%
+tools/dk.sh python3 tools/mwcc_try.py scratch_b294/final/StateShop.c --variants staging/improved/StateShop__func_002E18F0.c --brief
+  b294c diff 22 bad comp 187 92.0% [order]; best 91.4%
+tools/dk.sh python3 tools/mwcc_try.py scratch_b294/final/tu_001E2F60.c --variants staging/improved/tu_001E2F60__func_001E5D60.c --brief
+  b294c diff 21 bad comp 171 89.5% [order]; best 88.9%
+```
+
+### For the next review
+
+- The "index-first `addu`" form is used up on the scan's list: the address sum itself is
+  canonicalised by the front end, so the remaining entries of batch 290's list (func_001E4150,
+  func_003205E0, func_001E3580, func_001AF990, func_002FF940, func_001EA8C0, all 82-85%) are not
+  worth a run with it. A swapped `addu` row in the scan is a symptom, not a class.
+- func_0019D730 (98.0%) has one concrete miss left: the rate = 100 constant folded into 100.0f
+  (the original converts it from s0) - one run for a later study (rate set in both branches of the
+  flag test, or through an inline / a volatile).
+
+### Scripts (scratch, described here; not in `tools/`)
+
+`scratch_b294/c/`: `gsv.py` (batch 290's variants-by-text-edit helper, copied), one generator per
+function (`g_254ab0.py`, `g_19d730.py`, `g_2e18f0.py`, `g_202100.py`, `g_1e5d60.py`,
+`g_1a36d0.py`: each a product of spellings written as `//==` versions), `mk_improved.py` (puts a
+version first into a parked file, updates the first score and appends a header paragraph -> the
+`staging/improved/` file).
+
+### Budget
+
+Part C: about 30 tool calls; 6 runs (one sweep each, 111 versions), 3 final checks.

@@ -374,7 +374,7 @@ parked file (its standing line 3).
   `docs/notes/batch290.md`, Part B) and the pair func_001A4F70 (98.9%) / func_001A4E30
   (the `lui` pairing of the GameState word stores at the end of the battle resets -
   `docs/notes/batch284.md`). Three forms each.
-- [ ] Part C: the "index-first `addu`" form of study 286 (`docs/guide/index.md`) on the
+- [x] Part C: the "index-first `addu`" form of study 286 (`docs/guide/index.md`) on the
   parked functions with a swapped address sum, best first, one run each on at most six:
   func_00254AB0 (97.7%), func_0019D730 (96.0%, an `and`), func_002E18F0 (91.4%),
   func_00202100 (89.4%), func_001E5D60 (88.9%), func_001A36D0 (88.7%) - the list of
