@@ -1586,7 +1586,114 @@ static f32 func_001563B0(Chara *o, Mov *mv) {
     return mv->f30->f06;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00156450);
+/* The model object a character points to (Chara.f11C, and WSlot.f44); func_00156450. */
+typedef struct { u8 pad[0x29]; u8 f29; } MdlCnt;               /* f29 = number of parts */
+typedef struct { QVec v0; f32 f10, f14, f18; u8 pad1C[0x70 - 0x1C]; } MdlSrc;
+typedef struct { f32 x, y, z; u8 padC[4]; QVec v10; } MdlDst;
+typedef struct {
+    f32 f0;             /* 0x210 */
+    f32 f4;             /* 0x214 */
+    MdlDst *f8;         /* 0x218 */
+    u8 padC;
+    u8 fD;              /* 0x21D */
+    u8 fE;              /* 0x21E */
+} MdlSub;
+typedef struct {
+    u8 pad000[0x1E8];
+    MdlCnt *f1E8;
+    MdlCnt *f1EC;
+    u8 pad1F0[0x208 - 0x1F0];
+    MdlSrc *f208;
+    s8 b20C_0 : 1;
+    s8 b20C_1 : 1;
+    u8 pad20D[3];
+    MdlSub s210;
+} Mdl;
+#define MDL(o) ((Mdl *)(o)->f11C)
+/* Chara + 0x290 + k * 0x70: two weapon slots. */
+typedef struct {
+    u8 pad00[0x44];
+    Mdl *f44;
+    u8 pad48[4];
+    s8 b4C_0 : 1;
+    s8 b4C_1 : 1;
+    s8 b4C_2 : 1;
+    u8 pad4D[0x70 - 0x4D];
+} WSlot;
+#define WSL(o) ((WSlot *)(o)->pad290)
+/* fmodf(x, 2 pi) wrapped into -pi..pi; a macro, so every test calls func_00137098 again.
+   The second test is written `-pi >= a` (c.lt.s -pi, a; bc1t), the wrap_h form (wrap study). */
+#define MDL_FMOD(x) func_00137098((x), 6.2831855f)
+#define MDL_WRAP(x) ((3.1415927f < MDL_FMOD(x)) ? MDL_FMOD(x) - 6.2831855f : ((-3.1415927f >= MDL_FMOD(x)) ? 6.2831855f + MDL_FMOD(x) : MDL_FMOD(x)))
+
+/* the source parts of a model copied into its draw parts, the three angles wrapped;
+   i declared before dst / src (the counter takes the higher s-register) */
+static inline void mdl_sync(Mdl *m, f32 f) {
+    int i;
+    MdlDst *dst = m->s210.f8;
+    MdlSrc *src = m->f208;
+    u8 n;
+    m->s210.f0 = m->s210.f4 = f;
+    m->s210.fD = 0;
+    m->s210.fE = 1;
+    n = (m->b20C_1 ? m->f1EC : m->f1E8)->f29;
+    for (i = 0; i < n; i++) {
+        vu0CopyVector(&dst->v10, &src->v0);
+        dst->x = MDL_WRAP(src->f10);
+        dst->y = MDL_WRAP(src->f14);
+        dst->z = MDL_WRAP(src->f18);
+        src++;
+        dst++;
+    }
+}
+
+/* the early return gives the epilogue's restore order (lwc1 f22 before lq s7); the slot
+   pointer w is a real local, so `w->f44` keeps `addiu a0, s5, 0x290` while the bit test
+   folds to 0x2DC(s5); src is reused for the first part's y (the lwc1 after the first store) */
+//@ func_00156450 0x156450
+void func_00156450(Chara *o) {
+    Mov *mv = &o->m;
+    u32 i;
+    u8 n;
+    MdlDst *dst = MDL(o)->s210.f8;
+    MdlSub *s = &MDL(o)->s210;
+    MdlSrc *src = MDL(o)->f208;
+    MdlDst *d;
+    WSlot *w;
+    if (!src) {
+        return;
+    }
+    s->f0 = s->f4 = func_001563B0(o, mv);
+    s->fD = (mv->f34->f18 & 0x40000000) != 0;
+    s->fE = (mv->f30->f18 & 0x8000000) != 0;
+    n = (MDL(o)->b20C_1 ? MDL(o)->f1EC : MDL(o)->f1E8)->f29;
+    for (i = 0; i < n; i++) {
+        vu0CopyVector(&dst->v10, &src->v0);
+        dst->x = MDL_WRAP(src->f10);
+        dst->y = MDL_WRAP(src->f14);
+        dst->z = MDL_WRAP(src->f18);
+        src++;
+        dst++;
+    }
+    src = MDL(o)->f208;
+    d = s->f8;
+    d->v10.x = 0.0f;
+    d->v10.y = src->v0.y;
+    d->v10.z = 0.0f;
+    d->v10.w = 1.0f;
+    if (mv->f30->f0A != 0xFFFF) {
+        w = &WSL(o)[0];
+        if (w->b4C_2) {
+            mdl_sync(w->f44, s->f4);
+        }
+    }
+    if (mv->f30->f08 != 0xFFFF) {
+        w = &WSL(o)[1];
+        if (w->b4C_2) {
+            mdl_sync(w->f44, s->f4);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00156AF0);
 

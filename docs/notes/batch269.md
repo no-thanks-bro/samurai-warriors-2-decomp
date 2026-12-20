@@ -221,3 +221,75 @@ Functions added: 1 (func_00283830, 0xD90). Parked: none new. Tool calls: about 3
   for it in scratch.
 - 7 "match" rows in the triage are expected (above); `tools/wall.py` could mark rows whose
   file is a staging file waiting for promotion, so they do not read as stale.
+
+## Part D
+
+### Summary
+
+Step 3: the largest pool of `tools/untried.py` without tu_002691D0 is **tu_00151020** (8
+untried, all large). Taken: its smallest, **func_00156450** (0x6A0, 422 insns; the only one
+under 0x900; no twin at 0.40 or more). **MATCH** in 8 compile runs (run 9 = the unit's
+`--data`: `63/63 match`, exit 0, no data item). Global (its callers func_00156EB0 and
+func_0015DF70 are asm).
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x156450 | 0x6A0 | 8 | the fmod wrap macro; a real slot pointer local; counter declared before the pointers (function and inline); early return; `src` reused before the first store |
+
+What the function is: the character's model object (`Chara.f11C`, a new local `Mdl` view in
+tu_00151020.c with `MdlSub` at 0x210, `MdlSrc` 0x70-byte source parts at 0x208, `MdlDst`
+0x20-byte draw parts at 0x218) gets `f210 = f214 = func_001563B0(o, mv)` and two action flags;
+every part's vector is copied and its three angles become `wrap(fmodf(a, 2 pi))`; part 0's
+`v10` is then set to (0, y, 0, 1). The same copy (`mdl_sync`, an inline) runs for the two weapon
+slots at Chara + 0x290 / + 0x300 (local `WSlot`, 0x70: `f44` the slot's `Mdl *`, bit 2 of 0x4C
+= in use) when `mv->f30->f0A` / `f08` is not 0xFFFF.
+
+How it got there (runs): 1 - first template, 60.2% [code] (`lw 0x2D4(s5)` where the original
+has `addiu a0, s5, 0x290; lw 0x44(a0)`); 2-3 - bit test inside the inline: flow +2 blocks,
+still folded; 4 - `vp()` on the inline's parameter: still folded; 5 - the slot pointer as a
+real local of the function assigned in the test's block: [order], 61.6%; regwhatif: "no single
+move or swap (2148 orders)"; 6 - a `//%%perm` of the inline's declarations: `int i` before
+`dst` / `src` 93.6%, of the function's: 67.1%; 7 - both: 99.1% (one `lwc1` one slot early, the
+epilogue's float restores after the `lq`s); 8 - early return (`if (!src) return;`, the known
+epilogue idiom) and `src = MDL(o)->f208;` before the stores: MATCH.
+
+### Header changes (step 2 of the lane: `tools/harness_all.py` units 236 bad 0,
+`tools/check_parked.sh` 226 OK / 0 BROKEN, every score equal to its header)
+
+- `include/types.h`: `Act.f08` / `Act.f0A` (u16, 0xFFFF = none; were part of `pad08`, which
+  no file used); `f32 func_00137098(f32 x, f32 y)` (gcclib fmodf) moved from tu_00204B00.c
+  (now two C users); `docs/guide/headers.md` updated.
+
+### New idioms (in `docs/guide/idioms.md` 7214-7231 and `docs/guide/index.md`)
+
+- An fmod angle wrap with a `jal func_00137098` in every test and arm: a macro around the
+  call, `(PI < FM(x)) ? FM(x) - 2PI : ((-PI >= FM(x)) ? 2PI + FM(x) : FM(x))`.
+- `addiu a0, s5, 0x290` in the delay slot of a bit test that folds to `lb 0x2DC(s5)`, then
+  `lw 0x44(a0)`: a real pointer local assigned in the test's block (an inline parameter and
+  `vp()` fold).
+- A loop counter in a higher s-register than the pointers it walks with: declare it first,
+  also inside an inline.
+- A pointer load chain before a float store with the field's `lwc1` after it: the pointer in a
+  variable before the store, the field read after it.
+- Confirmed: `if (!p) return;` instead of `if (p) { ... }` gives the epilogue's `lwc1 f22`
+  before `lq s7` (idioms 2040-2042, func_0021BF60).
+
+### What remains in the unit
+
+tu_00151020: 7 untried (func_0015AEF0 0x1350, func_0015C640 0x1930, func_00159A80 0x1470,
+func_00154380 0x1290, func_00156EB0 0xD40, func_0015EE50 0xD20, func_0015DF70 0xA60), 2
+parked. func_00156EB0 and func_0015DF70 (the two callers of func_00156450) have the same slot
+shape (`addiu v1, s2, 0x290; lw 0x44(v1)`, `addiu v0, v1, 0x210` for `&m->s210`) and the wrap
+study's 2 pi wraps: with the `Mdl` / `WSlot` views and the real-local idiom they are the next
+candidates of this unit (func_0015DF70 first, the smaller).
+
+### Timing
+
+One function, no promotion: about 45 tool calls; `tools/harness_all.py` 43 s,
+`tools/check_parked.sh` 32 s; the commit's verify time is on its `timing:` line.
+
+### For the next review
+
+- Nothing blocked. The `Mdl` / `WSlot` views are local to tu_00151020.c; tu_00161620.c casts
+  `c->f11C` to `ModelInst2 *` (model.h; `used` bit at 0x20C) - `Mdl` is likely the same object
+  (0x20C bit 1 here). Merging the two views is a header question for a later item, not done here.

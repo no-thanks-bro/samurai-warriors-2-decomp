@@ -160,3 +160,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A global word not reloaded after a struct copy (ours keeps it) → `vu0CopyVector` (a memory clobber) instead of the assignment 7135-7138 "A global word not reloaded after"
 - An extra `andi 0xFFFF` before the tests of pad values → `int` locals (block-scoped per switch case) 7164-7167 "An extra `andi 0xFFFF` before"
 - A clamped u16 / u32 add with `daddu` / `daddiu` → widen to u64 first, clamp the wide sum 7172-7175 "A clamped u16 or u32 add"
+- An fmod angle wrap with a `jal func_00137098` in every test and arm → a macro around the call, `-PI >= FM(x)` as the second test 7214-7218 "An fmod angle wrap"
+- A member address kept as `addiu aN, sM, K` before `lw off(aN)` while the bit test before it folds → a real pointer local assigned in the test's block (an inline parameter or `vp()` folds) 7219-7223 "A member address kept as"
+- A loop counter in a higher s-register than the pointers it walks with → declare the counter first (also in an inline) 7224-7226 "A loop counter in a higher"
+- A pointer load chain before a float store, the field's `lwc1` after it → the pointer in a variable before the store, the field read after 7227-7231 "A load chain split around"

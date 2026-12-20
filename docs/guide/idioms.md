@@ -7211,3 +7211,21 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   static stub** in a unit copy (one run); a MATCH means the callee (and its callees) must become
   matching static C first (func_0018B130 / func_0018ADD0, study 290). A static same-unit callee
   made global changed none of five other "graph differs" callers: there linkage is not the lever.
+- *An fmod angle wrap that calls `func_00137098` again in every test and arm* (`jal; c.lt.s pi,
+  f0; bc1f` / `jal; b J; sub.s` / `jal; c.lt.s -pi, f0; bc1t` / `jal; b J; add.s` / `jal`): a
+  macro around the call, `(PI < FM(x)) ? FM(x) - 2PI : ((-PI >= FM(x)) ? 2PI + FM(x) : FM(x))`
+  with `FM(x) = func_00137098((x), 2PI)` (tu_00151020 func_00156450, nine sites; the three
+  constants are hoisted into f20-f22 by the compiler before each loop).
+- *A member address kept as `addiu a0, s5, 0x290` (in the delay slot of a bit test that folds to
+  `lb 0x2DC(s5)`), then `lw a0, 0x44(a0)`*: a real pointer local assigned in the test's block,
+  `w = &WSL(o)[0]; if (w->b4C_2) { ... w->f44 ... }` - the use in the next block goes through the
+  register. The same access through an inline's parameter or `vp()` folds to `lw 0x2D4(s5)`
+  (func_00156450; the same shape is in func_00156EB0 and func_0015DF70).
+- *A loop counter in a higher s-register than the two pointers it walks with* (`i` s4, `src` s2,
+  `dst` s3): declare the counter before the pointers, also inside an inline (func_00156450:
+  61.6% -> 99.1% from the declaration order alone, in the function and in its inline).
+- *A load chain split around a float store* (`lw p, 0x11C(o); lw p, 0x208(p)` before `sw $zero,
+  0x10(d)`, the `lwc1 4(p)` after it): the pointer in a variable before the store, the field read
+  after it (`src = MDL(o)->f208; d->v10.x = 0.0f; d->v10.y = src->v0.y;`); the value read into a
+  local first puts the `lwc1` before the store, the direct expression puts the whole chain after
+  it (func_00156450).

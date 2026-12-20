@@ -81,7 +81,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 269 | real build | promote the files of batches 278 and 280
+### [x] 269 | real build | promote the files of batches 278 and 280
 
 Needs nothing but this lane's order (one real-build agent at a time). The decisions for
 both batches are below.
@@ -101,7 +101,7 @@ both batches are below.
   table calls "graph differs" plus what its Parts B–D list (`docs/notes/batch292.md`);
   then `tools/check_parked.sh --triage` (the triage is stale by the functions matched
   since). Lines of a study part that is not committed yet are left for item 281.
-- [ ] Part D: step 3, in a session of its own.
+- [x] Part D: step 3, in a session of its own.
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
 3. (Part D) The largest pool (`tools/untried.py`): one function, `tools/card.py` first,

@@ -72,7 +72,9 @@ typedef struct {
     u16 f00;            /* 0x00 action id */
     u8 pad02[4];
     s16 f06;            /* 0x06 */
-    u8 pad08[0xC];
+    u16 f08;            /* 0x08 0xFFFF = none (func_00156450: second weapon slot) */
+    u16 f0A;            /* 0x0A 0xFFFF = none (func_00156450: first weapon slot) */
+    u8 pad0C[8];
     struct Atk *f14;    /* 0x14 attack record (tu_00151020.c Atk) */
     u32 f18;            /* 0x18 flags */
     u32 f1C;            /* 0x1C flags */
@@ -719,6 +721,7 @@ void func_00105D10(u64 *p, int a);                  /* (SceneLoading.c, im_manag
    with a float alpha, im_manager.c func_002254F0), so it is named in config/symbol_addrs.txt.
    No C file calls it directly. */
 u64 __fixunssfdi(f32 x);
+f32 func_00137098(f32 x, f32 y);                    /* gcclib: fmodf (tu_00204B00.c, tu_00151020.c; batch 269) */
 int func_001BF590(int, int, int);                   /* tu_001B5390: start a fade, returns 1 = was not busy (batch 191: was void) (StateInitialize.c, SceneChapterTitle.c) */
 /* func_00101440: include/tu_00100DE0.h (included at the top) since batch 235 */
 int func_0017BD10(int);                             /* tu_0017B170_gs_dma */
