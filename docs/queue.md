@@ -108,7 +108,7 @@ s-registers, look at the linkage of its callees first (a callee made static whil
 caller was asm - `docs/notes/batch298.md`, Part B). First part: standing line 3.
 Units of this item: cmnparts, tu_002BBF00, tu_0025CDA0 (the harness lane stays out).
 
-- [ ] Part A: func_001B1B30 (cmnparts, 0xAD0; twin func_002A9410 in SceneCharaSel.c).
+- [x] Part A: func_001B1B30 (cmnparts, 0xAD0; twin func_002A9410 in SceneCharaSel.c).
 - [ ] Part B: func_002BC070 (tu_002BBF00, 0xA50; twin func_0034D1E0 - the twin of
   func_002F9D10, which matched at the first compile in that form).
 - [ ] Part C: func_002BE460 (tu_002BBF00, 0x960; twin func_002D6170 in ScenePreBattle.c).

@@ -63,6 +63,9 @@ void func_001B1890(CpBuf *p, int i, int x, int y, int z, int w, int h, int a, in
 void func_001B18F0(CpBuf *p, int i, int x, int y, int z, int w, int h, int u, int v, int uw,
                    int vh, int a, int b, int c);
 void func_001B1AF0(CpBuf *p, int i, int *w, int *h);
+/* texel rect uv of tex at the screen rect r as two quads split by the phase k % n of n (depth z,
+   layer b; batch 287) */
+void func_001B1B30(s16 *r, s16 *uv, int z, int b, u64 tex, int k, int n);
 /* glyph b (and glyph func_0019CDF0(a) from the second packet p + 0x50 if a != b) at pos,
    advancing pos->x; *out (may be NULL) = the width drawn; returns 1 or 2 glyphs (batch 52).
    The two f32 scales stand after alpha (batch 207: only their place in the list decides the

@@ -7521,3 +7521,15 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] `dy * dy + dx * dx` order (the `mula` of the first-loaded difference)*: write dx first
   and `dx * dx + dy * dy` (the original loads f264 / dy first: MWCC evaluates the right product
   first) - func_0018B1B0.
+- (batch 287, cmnparts 0x1B1B30) *[code] One s-register too many (`sq s7` / `lq s7`) in a store
+  blast that builds a computed colour (`c1 = SCE_GS_SET_RGBAQ(a, a, a, a, q)`) next to a constant
+  one (`c0`); the original materialises q first, then `<< 8`, `<< 16`, `<< 24`* -> the store of the
+  constant before the statement that computes the other (`p[4] = c0; c1 = ...; p[7] = c1;`) and a
+  float-to-int `w = fw` after the second store: the prepass scheduler follows the statement order
+  and the colouring follows the schedule (a parameter moved from s1 to s7; 49 bad -> 1).
+- *[flow] Float range tests `c.le.s 0, t; bc1t` then `c.lt.s 1, t; bc1f`* -> `if (0.0f > t) ...
+  else if (1.0f < t)`; `t < 0.0f` and `t > 1.0f` give the other compare / branch (batch 287).
+- *[regs] `or` of a GS UV word in the other operand order (`or a1, a2, a1`: the `<< 16` term
+  first) where u and v are both sums of two loads (`uv[2] + uv[0]`, `uv[3] + uv[1]`)* -> write the
+  word with the v term first, `((u64)CP_UV(v) << 16) | (u64)CP_UV(u)`; SCE_GS_SET_UV gives the
+  other order when the two operands weigh the same (batch 287).

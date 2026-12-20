@@ -423,7 +423,88 @@ void func_001B1AF0(CpBuf *p, int i, int *w, int *h) {
     func_001B1410(CP_IMG(p, i), w, h);
 }
 
-INCLUDE_ASM("asm/nonmatchings/cmnparts", func_001B1B30);
+/* EE min.s / max.s through one-instruction inline asm (as fx_min / fx_max in effect.c) */
+static inline f32 cp_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline f32 cp_max(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+#define CP_UV(t) (((t) << 4) | 8)
+#define CP_X(v) (((v) << 4) + 0x7000)
+
+/* the flash of SceneTitle.c's logo (batch 287: MATCH in 8 runs): texture tex, texel rect uv
+   (u, v, w, h) drawn at the screen rect r (x, y, w, h), depth z, layer b, between two ALPHA
+   packets, as two quads split at w = uv[2] * clamp(t), t = (k % n) / (n / 3) - 1: black
+   (c0) on the outer edges, grey a (c1) at the split, a = 255 for 0 <= t <= 1 and falling off
+   on both sides. Matching forms: p[4] = c0 before c1 is computed and `w = fw` after p[7]
+   (anything else schedules the colour block differently and puts z in s7); the last UV word
+   written with the v term first (SCE_GS_SET_UV gives the other `or` operand order there) */
+//@ func_001B1B30 0x1b1b30
+void func_001B1B30(s16 *r, s16 *uv, int z, int b, u64 tex, int k, int n) {
+    u64 *p;
+    f32 t;
+    f32 fw;
+    int a;
+    u64 c0;
+    u64 c1;
+    int w;
+    int zz;
+
+    p = func_001051D0();
+    p[2] = 0x48;
+    p[3] = 0x43;
+    func_00105310(p, b);
+    t = (f32)(k % n) / (f32)(n / 3) - 1.0f;
+    fw = uv[2] * cp_max(0.0f, cp_min(1.0f, t));
+    if (0.0f > t) {
+        a = cp_max(0.0f, cp_min(255.0f, 255.0f + 2.0f * (255.0f * t)));
+    } else if (1.0f < t) {
+        a = cp_max(0.0f, cp_min(255.0f, 255.0f - 2.0f * (255.0f * (t - 1.0f))));
+    } else {
+        a = 0xFF;
+    }
+    p = func_00105C70(tex, 0);
+    c0 = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+    p[4] = c0;
+    c1 = SCE_GS_SET_RGBAQ(a, a, a, a, 0x3F800000);
+    p[7] = c1;
+    w = fw;
+    p[10] = c0;
+    p[13] = c1;
+    zz = 0xFFFE - z;
+    p[5] = SCE_GS_SET_UV(CP_UV(uv[0]), CP_UV(uv[1]));
+    p[8] = SCE_GS_SET_UV(CP_UV(w + uv[0]), CP_UV(uv[1]));
+    p[11] = SCE_GS_SET_UV(CP_UV(uv[0]), CP_UV(uv[3] + uv[1]));
+    p[14] = SCE_GS_SET_UV(CP_UV(w + uv[0]), CP_UV(uv[3] + uv[1]));
+    p[6] = SCE_GS_SET_XYZ(CP_X(r[0]), CP_YD(CP_YS(r[1])), zz);
+    p[9] = SCE_GS_SET_XYZ(CP_X(w + r[0]), CP_YD(CP_YS(r[1])), zz);
+    p[12] = SCE_GS_SET_XYZ(CP_X(r[0]), CP_YD(CP_YS(r[3]) + CP_YS(r[1])), zz);
+    p[15] = SCE_GS_SET_XYZ(CP_X(w + r[0]), CP_YD(CP_YS(r[3]) + CP_YS(r[1])), zz);
+    func_00105D10(p, b);
+    p = func_00105C70(tex, 0);
+    p[4] = c1;
+    p[7] = c0;
+    p[10] = c1;
+    p[13] = c0;
+    p[5] = SCE_GS_SET_UV(CP_UV(uv[0] + w), CP_UV(uv[1]));
+    p[8] = SCE_GS_SET_UV(CP_UV(uv[2] + uv[0]), CP_UV(uv[1]));
+    p[11] = SCE_GS_SET_UV(CP_UV(uv[0] + w), CP_UV(uv[3] + uv[1]));
+    p[14] = ((u64)CP_UV(uv[3] + uv[1]) << 16) | (u64)CP_UV(uv[2] + uv[0]);
+    p[6] = SCE_GS_SET_XYZ(CP_X(r[0] + w), CP_YD(CP_YS(r[1])), zz);
+    p[9] = SCE_GS_SET_XYZ(CP_X(r[2] + r[0]), CP_YD(CP_YS(r[1])), zz);
+    p[12] = SCE_GS_SET_XYZ(CP_X(r[0] + w), CP_YD(CP_YS(r[3]) + CP_YS(r[1])), zz);
+    p[15] = SCE_GS_SET_XYZ(CP_X(r[2] + r[0]), CP_YD(CP_YS(r[3]) + CP_YS(r[1])), zz);
+    func_00105D10(p, b);
+    p = func_001051D0();
+    p[2] = 0x44 | ((u64)0x80 << 32);
+    p[3] = 0x43;
+    func_00105310(p, b);
+}
 
 //@ func_001B2600 0x1b2600
 static void func_001B2600(CpBuf *p, int i, int *w, int *h) {

@@ -397,7 +397,6 @@ static void func_0029DD80(void)
 #define ST_X(v) ((v) * 16 + 0x7000)
 #define ST_Y(v) (((v) * 16 - 0xE00) / SPR(int, 0x154) + 0x8000)
 
-void func_001B1B30(s16 *r, s16 *uv, int a, int b, u64 tex, int k, int n);   /* cmnparts.c (asm) */
 /* 1 in n (st_rand): the if / return form keeps the original's materialised 0 / 1 */
 static inline int st_one_in(u32 n) { if (st_rand() % n == 0) { return 1; } return 0; }
 

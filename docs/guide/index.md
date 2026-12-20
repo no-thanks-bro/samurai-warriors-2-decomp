@@ -227,3 +227,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One flag test written in both arms of an if inside a loop: the original hoists two separate loads of the flag word, ours one CSE'd load → read it as the member (`D_004DEAB0.f44C0`) in both arms, not the array form 7505-7509 "One test written in both arms"
 - `&map->ent[k]` (map a pointer IV, k invariant): ours strength-reduces it into a second IV shared by both arms, the original adds `map + k * size` in each arm → the byte-offset cast `(T *)((u8 *)map + k * size + off)` 7510-7512 "`&map->ent[k]`"
 - An `andi 0xFF` hoisted into a t register for a byte stored as a word → a local u32 (`u32 side = u->f79;`), not a u8 passed to a u32 parameter 7516-7517 "An `andi 0xFF` hoisted"
+- One s-register too many (`sq s7`) in a store blast with a computed colour next to a constant one, the colour's shifts in another order → the constant's store before the statement that computes the other colour, a float-to-int after the second store 7524-7529 "One s-register too many"
+- Float range tests `c.le.s 0, t; bc1t` / `c.lt.s 1, t; bc1f` → `0.0f > t` / `1.0f < t` 7530-7531 "Float range tests"
+- `or` of a GS UV word with the `<< 16` term first when u and v are both sums → the word written v first, `((u64)V << 16) | (u64)U` 7532-7535 "of a GS UV word in the other operand order"
