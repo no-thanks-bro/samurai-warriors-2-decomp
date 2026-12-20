@@ -299,3 +299,104 @@ tu_002F9D10 after the fix: 30 of 31 C; only func_002FF940 (parked, 83.1%, nonmat
   jump-table targets (`?a3` / `?t0`); m2c's draft has the values. A small tool fix for the
   real-build lane: treat every jump-table target as a successor of the block with the `jr`.
 - Tool calls used: about 27.
+
+## Part D
+
+### Summary
+
+func_0018B1B0 (sc_ctrl, 0x8E0, 565 insns; never tried; no twin at 0.40+) written fresh from
+the asm: **not matched, best 92.8%** (64 bad, ours 567 insns) after the run cap - parked as
+`staging/improved/sc_ctrl__func_0018B1B0.c` (a variants file against the live `src/sc_ctrl.c`,
+the lead in its header). Its static callees func_0018AE30 / func_0018AAF0 / func_0018ADD0 (C
+since batch 285) were enough: their register use made the `a0` / `v0` kept across the calls
+come out by themselves. Functions tried 1, matched 0, parked 1. Nothing in the build changed.
+
+Check (study mode runs none; brief section 6), against the live `src/` and `include/`:
+
+```
+tools/check_parked.sh --unit sc_ctrl staging/improved/sc_ctrl__func_0018B1B0.c
+OK     92.8%  staging/improved/sc_ctrl__func_0018B1B0.c  [variants vs src/sc_ctrl.c]  header 92.8%
+```
+
+| address | size | runs | result |
+| --- | --- | --- | --- |
+| 0x18B1B0 | 0x8E0 | 11 (+ the pragma sweep) | 92.8% parked: [regs] / [order] of the float constants in the draw block |
+
+What it is: the per-frame update of the current record e of D_004C7970 (16 ScEnt): every point
+pt[0..n) becomes a blinking marker in a free quad of each mini map's packet buffer (MiniMap.c
+MnBuf.fA630[8]; RGBAQ 0xDDDDDD with alpha 84 * |2t - 1|, t from the vsync counter % 90; two
+XYZ2 words at +- 7.5 around the map's screen point; with map bit 0 only within 50 / zoom of the
+player); every unit f50[0..m) moves its map entry ent[k] (x, y, side), or clears it (func_0018AAF0's
+sc_map_clr on both maps) when the unit is gone. The record is switched (func_0018AE30 /
+func_0018ADD0) when e->f3 is set or after 120 frames.
+
+### Parked: residual and lead
+
+- (1) Both copies of the draw block: 7.5f / 1.1666666f take the other GPRs (original 7.5f's lui
+  in v1 after the abs.s, 1.1666666f's ori in a0; ours 7.5f in a0, built before the 0x3F95 lui):
+  the block schedules differently with one nop more per copy (the 2 extra insns; the nop at the
+  j-loop end of loop 1 follows from them). Lead: idioms.md 4552-4558 ("Hoisted float constants
+  are numbered in evaluation order"): sy is forward-substituted, so `sy - 7.5f` needs more
+  registers than 1.1666666f and its 7.5f is numbered first; make sy (and sx) real variables
+  (assigned twice: `sy = 0.0f; sy = sy + map->f254 - py * map->f244;`) so the tie puts
+  1.1666666f first. Not tried: run cap.
+- (2) Loop-2 preheader: the original loads y (`lwc1 f0, 0xA8(sp)`) before map's
+  `addiu a1, %lo(D_0058DBA0)`, ours after (one pair). Lead: a `//%%perm` of the loop-2 head
+  after (1).
+- The pragma sweep (`tools/pragma_variants.py --set all`, 57 settings): nothing above 92.8%.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- *A materialised `sltiu; xori 1; beqz` (`x >= K` as a value) as the second operand of `||`;
+  ours folds it into the branch (plain) or adds `andi 0xFF` (`(u8)` cast)* ->
+  `e->f3 || (++d->f1728 >= 120 ? 1 : 0)`.
+- *One test written in both arms of an if inside a loop: the original hoists two separate loads
+  of the flag word (two `lw D_004E2F70` in the preheader), ours one CSE'd load* -> read it as the
+  member `D_004DEAB0.f44C0` in both arms (the array form `D_004E2F70[0]` is merged; mixed
+  forms 73%); the stores in the loop go through the map view, so the member loads still hoist.
+- *`&map->ent[k]` (map a pointer IV, k invariant): ours strength-reduces it into a second IV
+  (`addiu t1, 0x290`) shared by both arms, the original adds `map + k * 0x1C` in each arm* ->
+  the byte-offset cast `(ScMapEnt *)((u8 *)map + k * 0x1C + 0x160)`.
+- *A pointer IV passed to a call (pt) that the original keeps in s0 below the inner loop's map /
+  j* -> declare map and j at the function head; as block-locals of the loop body (after pt) they
+  were numbered after pt (pt s2, map s1, j s0).
+- *An `andi 0xFF` hoisted into a t register for a byte stored as a word (`sw s1, 0x18`)* -> the
+  local u32 (`u32 side = u->f79;`), not u8 passed to a u32 parameter.
+- *The struct base in an s-register from the prologue (`lui s5; addiu s5`; first load
+  `lw a0, 0x1724(s5)`), ours folds the first load into `%lo` and reloads* -> the cast view
+  `(ScEnts *)&D_004C7970` (idioms.md 1744, again).
+- *`dy * dy + dx * dx` order (`mula` of the first-loaded difference)*: write `dx` first and
+  `dx * dx + dy * dy` (the original loads f264 / dy first: MWCC evaluates the right product
+  first).
+
+### Notes for the real-build lane
+
+- Put `staging/improved/sc_ctrl__func_0018B1B0.c` as `nonmatching/sc_ctrl/func_0018B1B0.c` (it is
+  a variants file against `src/sc_ctrl.c`; its head - ScQuad / ScMapBufQ / ScMapV views,
+  sc_fabs, sc_spr, sc_markA / sc_markB - is not in the unit) and add the parked marker above the
+  `INCLUDE_ASM` line. No header changes; it uses `D_004DEAB0.f44C0` (types.h since batch 285),
+  sc_unit_ok and sc_map_clr of the unit. Linkage when it matches: global (func_001832F0 calls it).
+- Later header step (not in passing): ScMap could take MiniMap.c MnMap's fields (f240..f264,
+  f283) in place of its pad, and ScMapBuf the fA630 quads; then the ScMapV / ScMapBufQ views go.
+
+### What remains in the unit
+
+sc_ctrl keeps 7 asm functions, all parked: func_00183A20, func_00183F40, func_00188660,
+func_00188A20, func_001894D0, func_001898D0 (nonmatching/sc_ctrl/) and func_0018B1B0 (this one).
+
+### Scripts and scratch (not in `tools/`)
+
+`scratch_b298/d/`: `t_b1b0.c`, `t2.c`, `t3.c` (gen_variants templates; t3 is the last), `v1`-`v6.c`
+(the sweeps, joined with `tools/join_variants.sh` where the pt forms had to be tied), `diff*.txt`
+and `rw*.txt` (the diffs and `tools/regwhatif.py` reports), `vp.c` (the pragma sweep),
+`edit*.py` (template rewrites), `sc_ctrl_live.c` + `inc/` (the copies compiled against).
+
+### For the next review
+
+- Over the item's run cap by one (10): 11 `mwcc_try.py` runs (6 sweeps of 1-64 versions, 5
+  single-version diffs) and the pragma sweep; the score went 64.7 -> 65.4 -> 73.4 -> 79.2 ->
+  92.8%. Each jump came from reading the diff (not from regwhatif, whose verdict was "the
+  interference graph differs" while code-level differences were left).
+- The constant-numbering lead (1) is a known idiom and cheap: one 4-8-version sweep on the parked
+  file should say whether it closes the function (the rest is one scheduling pair).
+- Tool calls used: about 60.

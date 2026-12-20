@@ -266,7 +266,7 @@ Notes → `docs/notes/batch296.md`.
 Commit: `tools/commit_batch.sh study 296 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 298 | harness-only (study) | fresh functions from the asm, one a part
+### [x] 298 | harness-only (study) | fresh functions from the asm, one a part
 
 Needs: 296 ticked (one harness session at a time). Why: a parked function cost 0.67M
 token equivalents in the round of batches 269–294, more than a fresh one of its size; and
@@ -284,7 +284,7 @@ with the lead in its header (the real-build lane puts it under `nonmatching/<Uni
 - [x] Part B: func_00156EB0 (tu_00151020; the same shape).
 - [x] Part C: func_002F9D10 (tu_002F9D10, 0xEB0; twin func_0034D1E0 in tu_0034D1E0.c,
   similarity 0.60 - the best twin among the untried).
-- [ ] Part D: func_0018B1B0 (sc_ctrl; it calls func_0018AAF0 and func_0018ADD0, static C
+- [x] Part D: func_0018B1B0 (sc_ctrl; it calls func_0018AAF0 and func_0018ADD0, static C
   since batch 285 - `docs/notes/batch294.md`, Part D, has the unit's forms).
 
 Notes → `docs/notes/batch298.md`.
