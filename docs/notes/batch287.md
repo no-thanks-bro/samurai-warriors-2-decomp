@@ -93,3 +93,49 @@ into the build with `tools/check_fixes.py --apply`, each in a commit of its own.
    comment (status, data) and `include/tu_002ED2E0.h`'s "asm" comment after the prototype were
    brought up to date (`docs/guide/headers.md` says so). The parked func_002EE2A0.c still
    `OK 91.7%` (`tools/check_parked.sh`). tu_002ED2E0: 29 of 30 C.
+2. func_001B8CB0 (tu_001B5390, 0xB10) - no `config/` edit (no data of its own):
+   `check_fixes.py --apply`: `MATCH 707/707 head +13`, `unit tu_001B5390: 41/41 MATCH, data OK`.
+   `tools/static_scan.py tu_001B5390`: two candidates, func_001B8CB0 (new; its only caller is the
+   unit's static func_001BEFC0) and func_001BE520 (an old candidate, left as it was).
+   `tools/make_static.py src/tu_001B5390.c func_001B8CB0` (definition and the unit's prototype),
+   then `mwcc_try.py --data`: 41/41 match - it stays static, as its siblings func_001BABD0 /
+   func_001BAF20 / func_001BB4A0. The parked func_001BF3A0.c still `OK 91.0%`. tu_001B5390: 41 of
+   44 C.
+
+| address | size | unit | check_fixes | linkage |
+| --- | --- | --- | --- | --- |
+| 0x2ED2E0 | 0xF70 | tu_002ED2E0 | MATCH 985/985 (data OK, jtbl in the row's range) | global (StateShop.c) |
+| 0x1B8CB0 | 0xB10 | tu_001B5390 | MATCH 707/707 | static |
+
+The study's forms (`docs/notes/batch300.md`, "Forms that worked" of Parts A and B) are at the end
+of `docs/guide/idioms.md` (4 entries) with one line each in `docs/guide/index.md` - [flow] (the u8
+state test), [regs] (the pointer declared after the ints), [code] (the slide-in loop with the
+case_stores recipe; the quad pointer assigned after the texture call); `tools/guide_index.py
+--check`: `INDEX OK 526 references`.
+
+### Parked
+
+None.
+
+### Timing
+
+Fix file 1 (alone, a data range): about 2 minutes from the row edit to the commit script's start;
+the script's `timing:` line `configure 22 s, ninja 48 s, progress + units 41 s, total 111 s`.
+Fix file 2: about 3 minutes to the commit script (apply, static scan, guide lines, notes).
+
+### What remains, next
+
+- tu_002ED2E0: only func_002EE2A0 (parked, 91.7%). tu_001B5390: func_001B75D0 (asm, never tried;
+  the font callback func_001B8CB0 sets; siblings func_001B70C0 / func_001B97C0 / func_001BA1F0 /
+  func_001BDA90; static candidate once C), func_001BBBA0 (asm, never tried), func_001BF3A0
+  (parked).
+- Left for a header step (not done in passing, as the study's notes say): tu_002ED2E0's local
+  TbfBlink / func_0030C190 (tu_0030BFF0.h, whose func_0031B090 view differs) and func_002CDBF0
+  (ScenePreBattle.h) copies; tu_001B5390's func_001A9210 / func_001B75D0 prototypes into the
+  unit's lists.
+- Part B of this item is next (func_002BC070, tu_002BBF00).
+
+### For the next review
+
+- Nothing blocked. Both fix files matched in the build exactly as the study's check said; the
+  data range came straight from `rodata_range.py --also`.

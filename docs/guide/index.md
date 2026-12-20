@@ -78,6 +78,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An if / else-if angle wrap whose `+= 2 pi` arm falls into a separate `b join; lw` block → the wrap as an inline returning the value; the ternary gives `b +1` 7482-7484 "An if / else-if angle wrap"
 - `c.lt.s const, d; bc1f` → `0.0001f < d`; `c.le.s y, g; bc1t <y store>` with the g store falling through → `if (y > g) f = g; else f = y;` 7485-7486 "c.lt.s const, d"
 - A materialised `sltiu; xori 1; beqz` (`x >= K` as a value) as the second operand of `||`, ours folds it into the branch or adds `andi 0xFF` → the ternary `a || (++n >= K ? 1 : 0)` 7502-7504 "A materialised `sltiu; xori 1; beqz`"
+- A u8 state test `beq st, 2; addiu -4; sltiu 4; beqz` → `st == 2 || (u32)(st - 4) < 4`; `st >= 4 && st <= 7` adds a branch 7550-7551 "A u8 state test"
 
 ## [regs] same instructions, other registers
 
@@ -123,6 +124,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A caller's values in t-registers across a same-unit `jal` where the original has s-registers → the callee global (the reverse of "Static callee keeps registers") 7468-7472 "A caller keeps values in t-registers"
 - regwhatif "number X (an inline's local) after r (the loop counter of a later inline)" → that counter one function-level local declared first, the loop a macro over it 7479-7481 "(an inline's local) after r"
 - A pointer IV passed to a call that the original keeps in s0, below the inner loop's locals (ours: s2) → declare the inner loop's locals at the function head, not as block-locals after the IV 7513-7515 "A pointer IV passed to a call"
+- regwhatif "number r (a pointer local set in a switch at the top) after r (an int set later)" → declare the ints first, the pointer last, its `= NULL` as a statement 7552-7555 "A pointer local set in a switch at the top"
 
 ## [order] the same instructions in another order
 
@@ -230,3 +232,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One s-register too many (`sq s7`) in a store blast with a computed colour next to a constant one, the colour's shifts in another order → the constant's store before the statement that computes the other colour, a float-to-int after the second store 7524-7529 "One s-register too many"
 - Float range tests `c.le.s 0, t; bc1t` / `c.lt.s 1, t; bc1f` → `0.0f > t` / `1.0f < t` 7530-7531 "Float range tests"
 - `or` of a GS UV word with the `<< 16` term first when u and v are both sums → the word written v first, `((u64)V << 16) | (u64)U` 7532-7535 "of a GS UV word in the other operand order"
+- A slide-in loop x as `mult 0x66666667; sra 2` + sign bit, `subu` from B, the IV stepping by K → `B - i * K / 10` with K folded (MWCC strength-reduces `i * K`); a store-blast set-up with a matched twin: `case_stores.py --draft`, the twin's inlines, the jump table's block order 7536-7543 "A slide-in loop whose x is"
+- Sprite XYZ words through `addiu v0, s1, off` made after the texture call while ours keeps the quad pointer across the call → `t = call(..); p = &pk->q[k]; p[3] = t;` (the pointer assigned after the call) 7544-7549 "Sprite stores folded into"

@@ -308,7 +308,7 @@ void func_001B69A0(int i);
 static int func_001B6A40(T1B5Ent *e, int i);
 static void func_001B6D10(void);
 void func_001B70C0(void *c, void *s);           /* font callback */
-void func_001B8CB0(T1B5Ent *e, int i);
+static void func_001B8CB0(T1B5Ent *e, int i);
 void func_001B97C0(void *c, void *s);           /* font callback */
 void func_001BA1F0(void *c, void *s);           /* font callback */
 static void func_001BABD0(T1B5Ent *e, int i);
@@ -1123,7 +1123,107 @@ void func_001B70C0(void *cp, void *s)
 
 INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B75D0);
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B8CB0);
+void func_001A9210(u64 *p, int x, int y, int z, int w, int h, int a);   /* tu_001A9210 */
+void func_001B75D0(void *c, void *s);           /* font callback (asm) */
+
+/* the corner words of a sprite (tu_001A9210.c's T1A9_PX / T1A9_PY) and one sprite of quad k of
+   the window packet pk: texture tex of the pack D_004E3070, grey 0x80, texel corners u0 / v0 -
+   u1 / v1, screen corners xa / ya - xb / yb at depth 0xFFFE - e->z */
+#define T1B5_PX(v) (((v) << 4) + 0x7000)
+#define T1B5_PY(v) (((v) * 16 - 0xE00) / *(int *)0x70000154 + 0x8000)
+#define T1B5_QUAD(k, tex, u0, v0, u1, v1, xa, ya, xb, yb)                 \
+    t = func_00107040(D_004E3070[0], tex);                                 \
+    p = (u64 *)&pk->q[k];                                                  \
+    p[3] = t;                                                              \
+    p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);           \
+    p[5] = SCE_GS_SET_UV(u0, v0);                                          \
+    p[7] = SCE_GS_SET_UV(u1, v1);                                          \
+    p[6] = SCE_GS_SET_XYZ(T1B5_PX(xa), T1B5_PY(ya), 0xFFFE - e->z);        \
+    p[8] = SCE_GS_SET_XYZ(T1B5_PX(xb), T1B5_PY(yb), 0xFFFE - e->z);
+
+//@ func_001B8CB0 0x1b8cb0
+static void func_001B8CB0(T1B5Ent *e, int i) {
+    int w;
+    int h;
+    T1B5Win *pk;
+    int mode;
+    int col;
+    u64 t;
+    u64 *p;
+    pk = NULL;
+    switch (i) {
+    case 0:
+    case 1:
+        pk = &W.a[SPR(int, 0x150)];
+        break;
+    case 3:
+        pk = (T1B5Win *)&W.b[SPR(int, 0x150)];
+        break;
+    case 2:
+        pk = (T1B5Win *)&W.c[SPR(int, 0x150)];
+        break;
+    case 4:
+        pk = (T1B5Win *)&W.d[SPR(int, 0x150)];
+        break;
+    }
+    if (e->st == 1) {
+        w = e->w * (1 - e->time);
+        h = e->h * (1 - e->time);
+        if (e->f126 == 1) {
+            w = e->w;
+            h = e->h;
+        }
+    } else if (e->st == 8) {
+        w = e->w * e->time;
+        h = e->h * e->time;
+    } else {
+        w = e->w;
+        h = e->h;
+    }
+    if (w < 0x20) {
+        w = 0x20;
+    }
+    if (h < 0x10) {
+        h = 0x10;
+    }
+    func_001A9210((u64 *)pk, e->x + (e->w - w) / 2, e->y + (e->h - h) / 2, e->z, w, h, 0x80);
+    func_00105040(pk, 0x370, e->pri);
+    if (e->st == 2 || (u32)(e->st - 4) < 4) {
+        D_0047C0A0[0] = (void *)func_001B75D0;
+        mode = D_0047C0B8[0];
+        D_0047C0B8[0] = 5;
+        col = D_0047C0A4[0];
+        D_0047C0A4[0] = e->col;
+        D_0047C0A8[0] = e->col;
+        D_0047C0AC[0] = e->col;
+        D_0047C0B0[0] = e->col;
+        if (i == 1) {
+            func_00146630(e->text, e->x + e->ml, e->y + e->mt, e->pri, &i);
+            if (e->st == 5) {
+                T1B5_QUAD(9, 0x3F3A, 0x1B48, 8, 0x1FC8, 0x1B8,
+                          e->x + w / 2 - 0x4C, T1B5_SY(e->y + h - 0x28),
+                          e->x + w / 2 - 4, T1B5_SY(e->y + h - 0x28) + 0x20)
+                T1B5_QUAD(10, 0x3F39, 0x1B48, 0x1C8, 0x1FC8, 0x378,
+                          e->x + w / 2 + 4, T1B5_SY(e->y + h - 0x28),
+                          e->x + w / 2 + 0x4C, T1B5_SY(e->y + h - 0x28) + 0x20)
+            } else if (e->st == 6) {
+                T1B5_QUAD(9, 0x3F39, 0x1B48, 8, 0x1FC8, 0x1B8,
+                          e->x + w / 2 - 0x4C, T1B5_SY(e->y + h - 0x28),
+                          e->x + w / 2 - 4, T1B5_SY(e->y + h - 0x28) + 0x20)
+                T1B5_QUAD(10, 0x3F3A, 0x1B48, 0x1C8, 0x1FC8, 0x378,
+                          e->x + w / 2 + 4, T1B5_SY(e->y + h - 0x28),
+                          e->x + w / 2 + 0x4C, T1B5_SY(e->y + h - 0x28) + 0x20)
+            }
+        } else {
+            func_00146630(e->text, e->x + e->ml, e->y + e->mt, e->pri, &i);
+        }
+        D_0047C0A4[0] = col;
+        D_0047C0A8[0] = col;
+        D_0047C0AC[0] = col;
+        D_0047C0B0[0] = col;
+        D_0047C0B8[0] = mode;
+    }
+}
 
 /* func_001B97C0: the font callback of the windows of slots 0 / 1 (func_001BABD0 sets it): the
    glyph as a four-vertex strip (func_00105C70 / func_00105D10, colour col[0] at every vertex,
