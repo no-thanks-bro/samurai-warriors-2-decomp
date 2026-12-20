@@ -91,7 +91,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 283 | real build (tools) | the small tools the rounds of batches 261–294 asked for
+### [x] 283 | real build (tools) | the small tools the rounds of batches 261–294 asked for
 
 Needs nothing but this lane's order (one real-build agent at a time). No decomp; every
 unit must still pass after each step (`tools/verify.sh`). A short test of each tool in the
@@ -100,7 +100,7 @@ notes. First (Part A, standing line 3): whatever waits in `staging/fixes/` and
 
 - [x] Part A: steps 1–3 (the fix-file tools).
 - [x] Part B: steps 4–6 (the try / sweep / check tools).
-- [ ] Part C: steps 7–10 (promotion tools, the tidy pass, the brief).
+- [x] Part C: steps 7–10 (promotion tools, the tidy pass, the brief).
 
 1. `tools/check_fixes.py [--apply] <fix file>...` — what the scratch `chk.sh` of study 288
    and batches 279 / 281 / 285 did by hand (`docs/notes/batch279.md`): put each fix file

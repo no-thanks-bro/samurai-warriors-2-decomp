@@ -15,6 +15,8 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | match | 2 | 1664 |
 | total | 217 | 222528 |
 
+Rows marked WAITS: 9 (a matching fix, a better version, or the file matches as it is - not stale); STALE: 0 (the function is C now - delete the parked file).
+
 | unit | function | size | score | class | detail |
 |---|---|---:|---:|---|---|
 | tu_0034B300 | func_0034C1E0 | 0x920 | 59.9% | calls | ours also calls _dpfle; ours lacks func_00143B50 (calls 8 / ours 8) |
@@ -26,7 +28,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00236970 | func_002384D0 | 0x2b0 | 97.1% | flow | blocks 58 / ours 59 |
 | tu_001E2F60 | func_001E73A0 | 0x6e0 | 96.6% | flow | blocks 70 / ours 69 |
 | StgAmbient | func_002210F0 | 0xe0 | 96.2% | flow | blocks 14 / ours 13 |
-| tu_0034B300 | func_0034CC10 | 0x5d0 | 96.0% | flow | branch kinds: original bnez x2 / ours beqz x2 |
+| tu_0034B300 | func_0034CC10 | 0x5d0 | 96.0% | flow | WAITS: a better version staging/improved/tu_0034B300__func_0034CC10.c (copy it over this file) - branch kinds: original bnez x2 / ours be... |
 | tu_0027C110 | func_00280520 | 0x440 | 95.5% | flow | blocks 49 / ours 48 |
 | tu_0027C110 | func_00280960 | 0x400 | 95.3% | flow | blocks 45 / ours 44 |
 | tu_00102A50 | func_00102BA0 | 0x160 | 94.3% | flow | blocks 32 / ours 31 |
@@ -74,7 +76,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00257480 | func_00257A50 | 0xb20 | 99.4% | regs | same instructions and registers, other stack slots at 4 place(s), first +0x44: sw   $a2, 0xE0($sp) / ours sw   $a2, 0xEC($sp) |
 | tu_0019BA20 | func_0019C3F0 | 0x1a0 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 2 place(s), first +0x148: addiu       $s1, $s1, 0x6C / ours addiu       $s2, $... |
 | tu_00300360 | func_00309C20 | 0x190 | 99.0% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xb0: bne  $v0, $v1, . + 4 + (0x25 << 2) / ours bne  $v1, $... |
-| MiniMap | func_002191D0 | 0x8d0 | 98.8% | regs | same instructions, other registers (tools/regwhatif.py) at 7 place(s), first +0x568: dsll32      $t0, $v1, 16 / ours dsll32      $a0, $v1... |
+| MiniMap | func_002191D0 | 0x8d0 | 98.8% | regs | WAITS: a matching fix staging/fixes/MiniMap__func_002191D0.c (tools/check_fixes.py --apply) - same instructions, other registers (tools/r... |
 | StateConfig | func_001EB700 | 0x470 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x1ec: lui  $v0, 0x4E / ours lui  $v1, 0x0 |
 | tu_00300360 | func_0030A990 | 0x120 | 98.6% | regs | same instructions, other registers (tools/regwhatif.py) at 1 place(s), first +0xac: and  $v0, $v0, $a0 / ours and  $v0, $a0, $v0 |
 | tu_001A1EB0 | func_001A7580 | 0x400 | 98.4% | regs | same instructions, other registers (tools/regwhatif.py) at 4 place(s), first +0x8c: addu $a0, $t0, $t5 / ours addu $v1, $t0, $t5 |
@@ -94,7 +96,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | Bullet | func_001B4B70 | 0x60 | 85.7% | regs | same instructions, other registers (tools/regwhatif.py) at 3 place(s), first +0x14: lbu  $a1, 0x1A($a1) / ours lbu  $a0, 0x1A($a1) |
 | tu_00147B30 | func_0014DBB0 | 0x1c0 | 81.2% | regs | same instructions, other registers (tools/regwhatif.py) at 19 place(s), first +0x60: lw   $t7, 0x0($a0) / ours lw   $t6, 0x0($a0) |
 | MovieTelop | func_001F1960 | 0x3d0 | 66.7% | regs | same instructions, other registers (tools/regwhatif.py) at 82 place(s), first +0x164: addu $a1, $a2, $a1 / ours addu $a2, $a2, $a1 |
-| tu_002C2160 | func_002CBBD0 | 0xc40 | 99.9% | order | same instructions, other order: first at +0xb7c (lh / ours subu) |
+| tu_002C2160 | func_002CBBD0 | 0xc40 | 99.9% | order | WAITS: a matching fix staging/fixes/tu_002C2160__func_002CBBD0.c (tools/check_fixes.py --apply) - same instructions, other order: first a... |
 | StgAmbient | func_0021F9B0 | 0x450 | 99.6% | order | same instructions, other order: first at +0x134 (sw / ours mtc1) |
 | tu_0027C110 | func_00288190 | 0x810 | 99.6% | order | same instructions, other order: first at +0x120 (sw / ours daddu) |
 | StateTreasures | func_001EED10 | 0x6c0 | 99.5% | order | same instructions, other order: first at +0x39c (lui / ours lbu) |
@@ -117,8 +119,8 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00236970 | func_002374F0 | 0x5a0 | 96.9% | order | same instructions, other order: first at +0x30 (lhu / ours daddu) |
 | MiniMap | func_0021CC70 | 0xde0 | 95.7% | order | same instructions, other order: first at +0x434 (ori / ours lui) |
 | tu_001D5740 | func_001D5740 | 0x290 | 95.7% | order | same instructions, other order: first at +0x1b8 (or / ours sw) |
-| PartsSugo6 | func_00298390 | 0x200 | 95.2% | order | same instructions, other order: first at +0x1a4 (addiu / ours lui) |
-| SceneLoading | func_00354B20 | 0x260 | 94.1% | order | same instructions, other order: first at +0x11c (sw / ours lui) |
+| PartsSugo6 | func_00298390 | 0x200 | 95.2% | order | WAITS: a matching fix staging/fixes/PartsSugo6__func_00298390.c (tools/check_fixes.py --apply) - same instructions, other order: first at... |
+| SceneLoading | func_00354B20 | 0x260 | 94.1% | order | WAITS: a matching fix staging/fixes/SceneLoading__func_00354B20.c (tools/check_fixes.py --apply) - same instructions, other order: first ... |
 | tu_001E2F60 | func_001E8BE0 | 0x5e0 | 93.9% | order | same instructions, other order: first at +0x108 (addiu / ours lui) |
 | tu_00289F90 | func_0028ADB0 | 0xc0 | 93.8% | order | same instructions, other order: first at +0x50 (daddu / ours addiu) |
 | tu_00245B90 | func_00247FA0 | 0x200 | 93.0% | order | same instructions, other order: first at +0x128 (lbu / ours addiu) |
@@ -138,7 +140,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00103060 | func_001038F0 | 0x4e0 | 87.8% | order | same instructions, other order: first at +0x1c (lui / ours sq) |
 | tu_00260250 | func_00267350 | 0xce0 | 87.6% | order | same instructions, other order: first at +0x6cc (addiu / ours sll) |
 | Field | func_0018D840 | 0xa0 | 86.8% | order | same instructions, other order: first at +0x60 (sw / ours andi) |
-| tu_001A1EB0 | func_001A50E0 | 0x180 | 86.2% | order | same instructions, other order: first at +0x11c (lui / ours daddu) |
+| tu_001A1EB0 | func_001A50E0 | 0x180 | 86.2% | order | WAITS: a better version staging/improved/tu_001A1EB0__func_001A50E0.c (copy it over this file) - same instructions, other order: first at... |
 | tu_001E2F60 | func_001E7040 | 0x360 | 84.7% | order | same instructions, other order: first at +0x78 (sll / ours lw) |
 | tu_0030BFF0 | func_0031D9C0 | 0x290 | 84.7% | order | same instructions, other order: first at +0x7c (sd / ours or) |
 | tu_001E2F60 | func_001E3580 | 0x270 | 84.4% | order | same instructions, other order: first at +0x24 (lui / ours lw) |
@@ -170,7 +172,7 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_00346AD0 | func_00346ED0 | 0x570 | 98.8% | code | 345 / ours 344 insns; ours lacks: nop |
 | ScenePreBattle | func_002D0970 | 0xa70 | 98.2% | code | 668 / ours 669 insns; ours has more: lbu |
 | tu_00300360 | func_003037D0 | 0x520 | 98.2% | code | 325 / ours 326 insns; ours has more: addiu |
-| tu_0019D020 | func_0019D730 | 0x320 | 98.0% | code | 200 / ours 200 insns; ours has more: lui; ours lacks: cvt.s.w |
+| tu_0019D020 | func_0019D730 | 0x320 | 98.0% | code | WAITS: a matching fix staging/fixes/tu_0019D020__func_0019D730.c (tools/check_fixes.py --apply) - 200 / ours 200 insns; ours has more: lu... |
 | tu_00204B00 | func_00204C50 | 0x340 | 98.0% | code | 205 / ours 205 insns; ours has more: daddu; ours lacks: addiu |
 | tu_00332E20 | func_003376F0 | 0x300 | 97.9% | code | 190 / ours 189 insns; ours lacks: daddu |
 | tu_00151020 | func_0015EB70 | 0x2e0 | 97.8% | code | 184 / ours 185 insns; ours has more: nop |
@@ -232,5 +234,5 @@ as `tools/check_parked.py` does, classified by its best version (classes in `too
 | tu_0034D1E0 | func_0034DEF0 | 0x780 | 16.3% | code | 480 / ours 521 insns; ours has more: sll x9, dsll32 x9, dsra32 x9, ori x9, lw x7 ...; ours lacks: lui x5, subu x2, addiu |
 | tu_00217F50 | func_00217F50 (staging) | 0x270 | 15.0% | code | 153 / ours 149 insns; ours has more: lui x2, nop; ours lacks: addiu x3, dsll32, dsra32, lq, sq |
 | tu_001A1EB0 | func_001A6730 | 0x110 | 7.6% | code | 66 / ours 64 insns; ours has more: nop; ours lacks: addu, addiu, lui |
-| Stage | func_00195130 | 0x380 | 100.0% | match |  |
-| Stage | func_001954B0 | 0x300 | 100.0% | match |  |
+| Stage | func_00195130 | 0x380 | 100.0% | match | WAITS: matches as it is - apply it (tools/apply_variant.py), or its header names what it waits for |
+| Stage | func_001954B0 | 0x300 | 100.0% | match | WAITS: matches as it is - apply it (tools/apply_variant.py), or its header names what it waits for |

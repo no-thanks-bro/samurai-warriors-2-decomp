@@ -109,13 +109,19 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    with a local copy of the same name stop compiling (batch 60 fixed seven).
    **A group of plain files (batch 271): `tools/dk.sh python3 tools/promote_group.py tu_A tu_B
    ... [--dry-run]`** (a row is `name` = its one file-map `.text` row, no data, or the full
-   `units.csv` row `name,c,0xS-0xE,data,rodata,sdata`; `--rows FILE`): checks the rows (a range
-   over several file-map rows or off their borders is refused - such a file goes alone, by
-   hand), inserts them in address order, sets the file-map names and tu_names below, runs
+   `units.csv` row `name,c,0xS-0xE,data,rodata,sdata` - always the full row when the file-map
+   name has a suffix, `tu_00103060_pad_multitap`; `--rows FILE`): checks the rows (a range off
+   the rows' borders is refused - a boundary change goes alone, by hand; a range over several
+   whole rows only with **`--join`** (batch 283; `--note TEXT` for the evidence): the rows become
+   one file-map row, the other sections' rows of the joined names are renamed, a superseded
+   `staging/<old>.c`'s parked files move along and each one that is BROKEN afterwards gets a
+   WARNING line - its context is the old file's), inserts them in address order, sets the file-map names and tu_names below, runs
    configure **once**, then per unit `promote.py`, the move of `staging/nonmatching/<Unit>/` to
    `nonmatching/<Unit>/`, `--data`, `check_parked.py` on the moved files, and one
    `static_scan.py` for all; it prints one table (C / asm, match, data, parked scores, static
-   candidates, LABELS) and details only for what is not clean (exit 0 = all clean). It never
+   candidates, LABELS) and details only for what is not clean (exit 0 = all clean); a function
+   that only an `INCLUDE_ASM` function of its unit calls is "stays global (asm caller)", not a
+   candidate (`static_scan.py`'s ASM lines, batch 283). It never
    makes a function static, edits a header, deletes a staging file or commits. Two files took
    33 s, the commit's check after it 66 s (batch 271; before: about 410 s per file).
    **Names (batch 255):** at every promotion make the unit's row name in `config/file_map.csv`
@@ -211,7 +217,14 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      docs/parked_triage.md`, ~35 s) rebuilds `docs/parked_triage.md`: every parked file of
      `nonmatching/` and `staging/nonmatching/` with its score and mechanical class (1 referent,
      2 calls, 3 flow, 4 regs / order / code; the first test that differs) and the totals per class.
-     `tools/wall.py [paths]` prints the same as one line per file.
+     `tools/wall.py [paths]` prints the same as one line per file. A row whose function is not
+     open says so first (batch 283): `WAITS:` a matching fix in `staging/fixes/`, a better version
+     in `staging/improved/`, or the file matches as it is; `STALE:` the function is C now.
+   - (batch 283) `tools/dk.sh python3 tools/tidy_comments.py [--apply]`: stale comments in `src/`
+     - parked markers of functions that match now (dropped), parked paths that moved (corrected),
+     `(asm)` marks on callees that are C now (their unit's file); comments only.
+     `tools/staging_order.py staging/<Unit>.c`: the `//@` tags and placeholders in address order
+     (`tools/verify.sh staging/<Unit>.c` runs it and fails on it).
    - (batch 277) **A `[regs]` miss: ask the colouring model before any order sweep.**
      `tools/dk.sh --study python3 tools/regwhatif.py src/<Unit>.c func_X [--variants v.c
      --version NAME]` (or a parked file: `... tools/regwhatif.py nonmatching/<Unit>/func_X.c`;

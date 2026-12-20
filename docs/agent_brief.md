@@ -126,6 +126,12 @@ How to work a function (the details are in the guide; the idioms through `docs/g
   `/* func_XXXXXXXX: asm -- PARKED … */` as its placeholder (`tools/promote.py` knows only
   these two). An edit by script is keyed on the function's definition line (`… {`), not on its
   name (a match on the prototype creates a silent global).
+- Harness-only agent, the promotion list: a second name at one address is a **linker-only name**
+  (`// ld: NAME = 0xADDR;` in `config/symbol_addrs.txt` - splat refuses two names at one
+  address; also the way to name a C function's address); a "static candidate" is checked with
+  `tools/refs.py` (asm callers in other units), not only against the C callers. A better but
+  not matching version of a parked file under `nonmatching/` is committed as
+  `staging/improved/<Unit>__func_XXXXXXXX.c`.
 - A parked file's header carries **one score first: "best N%" against the unit as it is now**;
   older scores after it, without the word "best".
 - Useful scripts you write go into `tools/` with a usage line (real-build agent) or are

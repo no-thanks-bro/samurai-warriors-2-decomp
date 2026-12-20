@@ -164,6 +164,17 @@ alone for item 257 Part A.
 
 ## Part C - promotion tools, the tidy pass, the brief (steps 7-10)
 
+**Summary.** Four steps, no decomp, four commits (every one `sha1 OK`, 76.115% unchanged):
+step 7 `tools/promote_group.py --join` (+ the suffix hint, the WARNING for BROKEN moved parked
+files) and `tools/static_scan.py`'s ASM status ("stays global (asm caller)"); step 8
+`tools/staging_order.py` (run by `tools/verify.sh staging/X.c`), `tools/card.py` robust against
+vanishing files, `tools/wall.py`'s WAITS / STALE marks; step 9 the comment tidy of `src/` with the
+new `tools/tidy_comments.py` (20 parked blocks, 141 + 6 `(asm)` marks, code unchanged); step 10
+three harness lines in `docs/agent_brief.md` §5. `docs/decomp_guide.md` §2 and
+`docs/guide/procedure.md` name the new options and tools; `docs/parked_triage.md` rebuilt (217
+files, 9 rows WAITS, 0 STALE). Standing line 3 (fix files) is not this part's: study 296's fix
+files wait for item 257 Part A (the triage now marks them).
+
 ### Step 7: `tools/promote_group.py` (and `tools/static_scan.py`)
 
 - `tools/static_scan.py`: a new status **ASM** - nothing outside the unit uses the function, but
@@ -260,3 +271,41 @@ Tests (in copies of old commits made with `git archive` under `scratch_b283/`, `
   full check is the build.
 - Left as it is: `src/tu_0024C7F0.c:40` names `staging/nonmatching/tu_0024A750/func_0024A750.c`
   (exists).
+
+### Step 10: `docs/agent_brief.md` §5, the harness lines
+
+One new bullet after the placeholder rule: a second name at one address in a promotion list is a
+**linker-only name** (`// ld: NAME = 0xADDR;`, batch 265; also the way to name a C function's
+address, batch 269); a "static candidate" is checked with `tools/refs.py` (asm callers in other
+units, batch 265's func_00118670), not only against the C callers; a better but not matching
+version of a parked file under `nonmatching/` is committed as
+`staging/improved/<Unit>__func_XXXXXXXX.c`.
+
+### Timing
+
+| commit | step | commit script (start -> `RESULT:`) | `timing:` of tools/verify.sh |
+|---|---|---|---|
+| 97b9226 | 7 | 17:00:53 -> ~17:02 (~65 s) | configure 6 s, ninja 3 s, progress + units 39 s, total 48 s |
+| cb1c0a9 | 8 | 17:04:50 -> ~17:06 (~70 s) | configure 5 s, ninja 2 s, progress + units 39 s, total 46 s |
+| 84fc3d9 | 9 (63 src files, comments) | 17:09:35 -> ~17:11 (~90 s) | configure 6 s, ninja 19 s, progress + units 42 s, total 67 s |
+| the last | 10 + guide + triage + these notes | see the commit report | in the commit report |
+
+The join test in a copy took 39 s (configure 12 s of it); the triage rebuild 33 s.
+
+### For the next review
+
+- `promote_group.py --join` was tested only in copies of old commits (batch 269's join reproduced
+  exactly but for the evidence text); the first real join should still go alone, with the
+  WARNING lines read before the commit.
+- `tools/static_scan.py` now lists 28 functions as "stays global (asm caller)" that it listed as
+  candidates before; the rule "an asm caller keeps a function global" is the lane's standing
+  line 1, but batch 16 / 160 / 269 kept such functions static and they matched (a static C
+  function may be called by its unit's INCLUDE_ASM functions, guide section 9). If the main
+  session wants those static after all, the ASM status is still the list of them.
+- The tidy dropped the old PARKED blocks of 18 matched functions with their descriptions (what
+  the function does) - the policy of `tools/check_fixes.py --apply`; the text is in git
+  (`84fc3d9^`). A one-line description above each applied function would need a rule (Part A's
+  open question).
+- Stage's two standalone parked files (func_00195130 / func_001954B0) match only with
+  func_00194F50 compiled in front of them; the triage marks them WAITS. They wait on
+  func_00194F50 (parked 87.3%), not on a promotion.

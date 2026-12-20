@@ -77,12 +77,15 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    - **a group of plain files: `tools/promote_group.py tu_A tu_B ... [--dry-run] [--rows FILE]`**
      — inserts the rows, one configure, then per unit `promote.py`, the move of
      `staging/nonmatching/<Unit>/` to `nonmatching/<Unit>/`, `--data`, the parked check, and one
-     `static_scan.py`; one table, details only for what is not clean (exit 0 = all clean). It
-     never makes a function static, edits a header, deletes a staging file or commits;
-   - a file alone (a range over several file-map rows, a fallback, data from C, a
-     `config/symbol_addrs.txt` line): row, configure, `tools/promote.py <Unit>` (checks the
-     function order against the skeleton, `--check` only compares), move its parked files,
-     `--data`;
+     `static_scan.py`; one table, details only for what is not clean (exit 0 = all clean;
+     "stays global (asm caller)" = not a static candidate). It
+     never makes a function static, edits a header, deletes a staging file or commits. A file-map
+     name with a suffix needs the full unit row (`tu_00103060,c,0x103060-0x104290,,,`);
+   - a file alone (a fallback, data from C, a `config/symbol_addrs.txt` line): row, configure,
+     `tools/promote.py <Unit>` (checks the function order against the skeleton, `--check` only
+     compares), move its parked files, `--data`. A join of several whole file-map rows: alone too,
+     with `tools/promote_group.py '<full row>' --join [--note TEXT]` (joins the rows, renames the
+     other sections', moves a superseded staging file's parked files and warns for each BROKEN one);
    - make the unit's row name in `config/file_map.csv` (every section) and its functions'
      `tu_name` in `config/functions.csv` equal to the unit's name;
    - header moves after, one verified step at a time (`tools/harness_all.py`,
@@ -98,7 +101,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    - `tools/check_parked.sh [paths]` — compiles every parked file (`nonmatching/`,
      `staging/nonmatching/`) the way its header says: `OK <score>` / `BROKEN <first error>`. Run
      it after every shared-header change and repair what breaks. `--triage` rebuilds
-     `docs/parked_triage.md` (`tools/wall.py`: the class of every parked file).
+     `docs/parked_triage.md` (`tools/wall.py`: the class of every parked file; `WAITS:` / `STALE:`
+     on rows whose function is not open). `tools/tidy_comments.py [--apply]` — stale comments in
+     `src/` (parked markers of matched functions, moved parked paths, `(asm)` on C callees).
    - `tools/gen_variants.py T.c [NAME=k1,k2 | NAME='*'] -o v.c` — a template (`//%% BASE` with
      `@{NAME}`, `//%% NAME key` spellings, `//%%perm NAME` lines or `//--` blocks to permute) →
      one variants file with every combination (`--list`, at most `--max` 200).
