@@ -363,7 +363,7 @@ def named_addrs():
     if _ADDRS is None:
         _ADDRS = {}
         for line in open(os.path.join(ROOT, "config", "symbol_addrs.txt"), encoding="latin-1"):
-            m = re.match(r"\s*([A-Za-z_.$][\w.$]*)\s*=\s*(0x[0-9A-Fa-f]+)", line)
+            m = re.match(r"\s*(?://\s*ld:\s*)?([A-Za-z_.$][\w.$]*)\s*=\s*(0x[0-9A-Fa-f]+)", line)  # `// ld:` = linker-only (batch 265)
             if m:
                 _ADDRS[m.group(1)] = int(m.group(2), 16)
     return _ADDRS
@@ -471,7 +471,7 @@ def known_names():
     if _KNOWN is None:
         _KNOWN = set()
         for line in open(os.path.join(ROOT, "config", "symbol_addrs.txt"), encoding="latin-1"):
-            m = re.match(r"\s*([A-Za-z_.$][\w.$]*)\s*=\s*0x", line)
+            m = re.match(r"\s*(?://\s*ld:\s*)?([A-Za-z_.$][\w.$]*)\s*=\s*0x", line)
             if m:
                 _KNOWN.add(m.group(1))
     return _KNOWN

@@ -44,6 +44,13 @@ D_0039C140 = 0x39C140;
 // tu_00211A80); the asm func_00211A80 also reads its folded label D_0037BCF1 (= [0][1]).
 D_0037BCF1 = 0x37BCF1;
 
+// tu_001181C0 (the C runtime, batch 265): func_001181C0 passes the (empty) constructor table
+// D_0039BE80 under four names, each with its own lui / addiu. splat gives an address one name,
+// so the other three are linker-only names (configure.py add_unlinked_data_refs).
+// ld: _rt_ctors_end = 0x39BE80;
+// ld: _rt_tbl_start = 0x39BE80;
+// ld: _rt_tbl_end = 0x39BE80;
+
 // BEGIN names imported from config/functions.csv by tools/import_names.py (do not edit)
 sceCdInit = 0x11A038; // type:func  (medium, gcc)
 sceCdStRead = 0x11AE88; // type:func  (high, gcc)

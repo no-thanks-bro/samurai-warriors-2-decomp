@@ -127,3 +127,17 @@
     tu_00114ED0.c its two prototypes. func_00118070 stays out (SeManager.c's `SeFile *` against
     the unit's `T118File *`, one 0x14-byte entry). `tools/harness_all.py`: 228 units, bad 0;
     `tools/check_parked.sh`: 222 OK. `docs/guide/headers.md`: the row and the description.
+- **tu_001181C0 alone** (row `tu_001181C0,c,0x1181C0-0x118310,,,` after tu_00118010; the C runtime
+  with `#pragma no_branch_likely off` at its top): 5/5 C MATCH with `--data`.
+  - **The three names at 0x39BE80 could not be `config/symbol_addrs.txt` lines as the promotion
+    list wrote them**: splat allows one name per address (two user names at one address are a
+    "Duplicate symbol detected" error, splat/util/symbols.py; with `allow_duplicated` only one of
+    them would label the address and D_0039BE80 would disappear from the asm). They are
+    **linker-only names** now: comment lines `// ld: _rt_ctors_end = 0x39BE80;` (and
+    `_rt_tbl_start`, `_rt_tbl_end`) in `config/symbol_addrs.txt`, which splat skips and
+    `configure.py` (add_unlinked_data_refs) writes into `build/undefined_syms_auto.txt` as
+    absolute entries; `tools/mwcc_try.py` reads them as known names (no "undefined symbol"
+    warning). D_0039BE80 stays the asm's label.
+  - Linkage: func_00118220 / 8280 / 8300 static (only same-file callers; 5/5 MATCH);
+    func_001181C0 / 8200 global (main, tu_001029F0.c - its two prototypes already `void (void)`,
+    the comments now say C runtime).

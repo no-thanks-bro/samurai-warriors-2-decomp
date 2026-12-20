@@ -472,11 +472,24 @@ def fixup_undefined_auto(asm_dir: Path) -> int:
 
 def add_unlinked_data_refs(asm_dir: Path) -> None:
     """Absolute entries for the data names config/symbol_addrs.txt lists that only a C unit's
-    own (not linked) data file defines - opt-in, one line per name (batch 241)."""
+    own (not linked) data file defines - opt-in, one line per name (batch 241).
+
+    Also (batch 265) the linker-only names: a comment line `// ld: NAME = 0xADDR;` in
+    config/symbol_addrs.txt (splat skips comments) always gets an absolute entry - a second
+    name for an address the asm already labels, which splat cannot give (one name per address;
+    two user names at one address are a "Duplicate symbol" error). tu_001181C0's C runtime
+    passes 0x39BE80 under four names (_rt_ctors_end / _rt_tbl_start / _rt_tbl_end)."""
     if not LD_SCRIPT.exists() or not UNDEF_SYMS.exists():
         return
-    named = dict(re.findall(r"^\s*(D_[0-9A-F]{8})\s*=\s*(0x[0-9A-Fa-f]+)\s*;",
-                            Path("config/symbol_addrs.txt").read_text(), re.M))
+    text = Path("config/symbol_addrs.txt").read_text()
+    ld_only = re.findall(r"^\s*//\s*ld:\s*([A-Za-z_][\w.$]*)\s*=\s*(0x[0-9A-Fa-f]+)\s*;", text, re.M)
+    if ld_only:
+        have = set(re.findall(r"^\s*([\w.$]+)\s*=", UNDEF_SYMS.read_text(), re.M))
+        with UNDEF_SYMS.open("a") as f:
+            for name, addr in ld_only:
+                if name not in have:
+                    f.write(f"{name} = {addr};\n")
+    named = dict(re.findall(r"^\s*(D_[0-9A-F]{8})\s*=\s*(0x[0-9A-Fa-f]+)\s*;", text, re.M))
     if not named:
         return
     linked = {str(o) for o in objects_from_ld_script()}

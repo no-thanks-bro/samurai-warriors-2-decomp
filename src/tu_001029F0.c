@@ -7,8 +7,8 @@
 
 #include "common.h"
 
-void func_001181C0(void);       /* tu_001181C0 (asm) */
-void func_00118200(void);       /* tu_001181C0 (asm) */
+void func_001181C0(void);       /* tu_001181C0 (C runtime: static constructors) */
+void func_00118200(void);       /* tu_001181C0 (C runtime: exit) */
 void func_00106AE0(void);       /* tu_00106300 */
 void func_00106B60(void);       /* tu_00106300 */
 void func_00106BA0(void);       /* tu_00106300 */
