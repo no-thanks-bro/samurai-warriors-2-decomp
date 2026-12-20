@@ -254,7 +254,112 @@ static inline int t34a_out(QVec *v)
     return 0;
 }
 
-/* func_0034AB30: asm -- PARKED best 97.9% (registers), staging/nonmatching/tu_0034A6A0/func_0034AB30.c */
+/* func_0034AB30 (batch 290, study): vu0ApplyMatrix as an asm statement with its own operand
+   list (d, m, v) and &v written in the call - the statement numbers &v before the camera
+   matrix (the inline gave the two hoisted arguments the other registers, 97.9%; &v through
+   a reused pointer q gave the registers but one schedule slot off, 99.4%). */
+#define T34A_APPLY(d, m, v) __asm__ __volatile__(VU0_NR \
+    "lqc2 $vf1, 0x0(%1)\n" \
+    "lqc2 $vf2, 0x10(%1)\n" \
+    "lqc2 $vf3, 0x20(%1)\n" \
+    "lqc2 $vf4, 0x30(%1)\n" \
+    "lqc2 $vf5, 0x0(%2)\n" \
+    "vmulax.xyzw $ACC, $vf1, $vf5x\n" \
+    "vmadday.xyzw $ACC, $vf2, $vf5y\n" \
+    "vmaddaz.xyzw $ACC, $vf3, $vf5z\n" \
+    "vmaddw.xyzw $vf6, $vf4, $vf5w\n" \
+    "sqc2 $vf6, 0x0(%0)\n" \
+    VU0_RE : : "r"(d), "r"(m), "r"(v) : "memory")
+
+typedef struct { QVec r[4]; } T34AMat;
+
+//@ func_0034AB30 0x34ab30
+void func_0034AB30(void)
+{
+    int done;
+    Chara *b;
+    T34AEnt *e;
+    u32 i;
+    int ok;
+    Chara *a;
+    u32 *p;
+    u32 j;
+    u32 k;
+    void *m[4];
+    QVec v;
+    QVec *q;
+
+    p = SPR(u32 *, 0x158);
+    done = 0;
+    for (i = 0; i < 2; i++) {
+        e = &D_005F3480[(int)i];
+        a = &D_00484350[(int)i];
+        if (a->b198_1) {
+            b = e->f08;
+            ok = b != NULL && a->f11C != 0 && b->f11C != 0 && func_00278060(a) != 0 &&
+                 !a->b19C_1 && !b->b19C_1 && !(a->m.f30->f18 & 0x8000000) &&
+                 !(b->m.f30->f18 & 0x8000000) && (a->m.f30->f18 & 0x400000) &&
+                 (b->m.f30->f18 & 0x400000);
+            if (ok) {
+                m[0] = (u8 *)func_00169350(a, 0x13) + 0x30;
+                m[1] = (u8 *)func_00169350(a, 0x12) + 0x30;
+                m[3] = (u8 *)func_00169350(e->f08, 0x13) + 0x30;
+                m[2] = (u8 *)func_00169350(e->f08, 0x12) + 0x30;
+                for (k = 0; k < 4; k++) {
+                    T34A_APPLY(&v, (u8 *)D_0039C4C0 + 0x180, m[k]);
+                    if (t34a_out(&v)) {
+                        ok = 0;
+                        break;
+                    }
+                }
+            }
+        } else {
+            ok = 0;
+        }
+        if (!ok) {
+            func_0034A960(e);
+        }
+        if (e->f00 != 0) {
+            if (!done) {
+                done = 1;
+                p = t34a_w2(p, 0x30000003, (u32)D_005F3B80);
+                p = t34a_w2(p, 0x13000000, 0x51000003);
+                p = t34a_w2(p, 0x50000000, (u32)D_0035C750);
+                p = t34a_w2(p, 0x11000000, 0);
+                p = t34a_w2(p, 0x10000000, 0);
+                p = t34a_w2(p, 0, 0x14000000);
+                p = t34a_w2(p, 0x10000004, 0);
+                p = t34a_w2(p, 0x11000000, 0x6C040000);
+                {
+                    T34AMat *mm = (T34AMat *)p;
+                    vu0CopyMatrix(mm++, (u8 *)D_0039C4C0 + 0x100);
+                    p = (u32 *)mm;
+                }
+            }
+            for (j = 0; j < 2; j++) {
+                T34ASub *ss = &e->s[(int)j];
+                T34APkt *pk = &ss->p[SPR(int, 0x150)];
+
+                p = t34a_w2(p, 0x10000002, 0);
+                p = t34a_w2(p, 0x11000000, 0x6C028000);
+                q = (QVec *)p;
+                if (j == 0) {
+                    vu0CopyVector(q++, m[0]);
+                    vu0CopyVector(q++, m[2]);
+                } else {
+                    vu0CopyVector(q++, m[1]);
+                    vu0CopyVector(q++, m[3]);
+                }
+                p = (u32 *)q;
+                p = t34a_w2(p, 0x3000000D, (u32)pk);
+                p = t34a_w2(p, 0x11000000, 0x6C0D8002);
+                p = t34a_w2(p, 0x10000000, 0);
+                p = t34a_w2(p, 0, 0x17000000);
+            }
+        }
+    }
+    SPR(u32 *, 0x158) = p;
+}
 
 /* per frame: each player's partner and the record's start / end */
 //@ func_0034B080 0x34b080

@@ -379,7 +379,7 @@ Needs: 284 ticked (one harness session at a time). Why: study 288 matched 21 par
 functions out of 33 leads with `tools/regwhatif.py` and at most three source forms each;
 a few ended one step from a match, and its notes name the next form for each.
 
-- [ ] Part A: func_00343800 (99.0%, one `or` in the scissor word: the yh << 48 term as an
+- [x] Part A: func_00343800 (99.0%, one `or` in the scissor word: the yh << 48 term as an
   s64 shifted local, the form that fixed its XYZ words - `docs/notes/batch288.md`, Part
   C), func_0034AB30 (99.4%, Part A), func_001B3410 (98.7%, a function of
   `staging/tu_001B2E80.c`; the f42 / f41 lead of `docs/notes/batch282.md`, "Parked"),
