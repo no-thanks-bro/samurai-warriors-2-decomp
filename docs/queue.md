@@ -135,6 +135,15 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
   unit's forms, `docs/notes/batch298.md`, Parts A / B). At most twelve runs, then park.
 - [ ] Part C: func_0015AEF0 (tu_00151020, 0x1350; twin func_001D5B60 in tu_001D5740.c),
   the same way.
+- [ ] Part D (an apply part; runs when the real-build session is free): only standing
+  line 3 - study 302's fix files that git tracks: func_0018B1B0 (sc_ctrl) and
+  func_001D0F10 (effect). Changed by study 302: func_001D0F10 only goes in with
+  func_001D1480 taking its float before its trailing int, `(u32 *p, FxHdr *h, f32 f, u32
+  a)` - the definition line in `src/effect.c` first (before `tools/check_fixes.py
+  --apply`; against the live unit the fix says CLASH), then the prototype and the call in
+  `src/tu_00257480.c` and `src/tu_002F3C20.c` (`docs/notes/batch302.md`, Part B; each
+  unit keeps its result). The study's forms into the guide. An untracked file in
+  `staging/fixes/` or `staging/improved/` belongs to the running study: leave it.
 
 1. `tools/case_stores.py`: every jump-table target is a successor of the block with the
    `jr`, so the entry block's constants reach the cases (they print as `?a3` / `?t0` now -
