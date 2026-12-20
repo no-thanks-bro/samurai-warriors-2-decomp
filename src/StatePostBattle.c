@@ -283,7 +283,7 @@ extern u32 D_004CA8B8[];        /* .bss u32 (sc_ctrl.c: inside its D_004CA8B0 po
    tu_003524F0.h,
    func_002E60D0: StateShop.h (batch 77)) */
 int func_001A0580(int p, int n, int f);
-int func_001A1B40(int p, int n, int f);
+int func_001A1B40(int p, u32 n, int f);    /* tu_0019E2E0 (batch 269: n is u32 at the definition) */
 void func_002C2160(int k);
 void func_002C5EA0(SpoE *e);
 void func_002C5F30(SpoE *e);

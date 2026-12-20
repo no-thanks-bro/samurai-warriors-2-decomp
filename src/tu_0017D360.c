@@ -72,7 +72,7 @@ typedef enum { T17D_FALSE, T17D_TRUE } T17DBool;
 /* ---- other units ---- */
 
 void func_001A36D0(int p, int n);                   /* tu_001A1EB0 (asm) */
-int func_001A0580(int p, int n, int f);             /* tu_001A0380 (StatePostBattle.c) */
+int func_001A0580(int p, int n, int f);             /* tu_0019E2E0, asm (StatePostBattle.c) */
 int func_001F44D0(T17DU *t, int dead);              /* tu_001F2180 */
 void func_001DBA80(T17DG *g, int d, int notify);    /* tu_001DB650.c (Rec6C *) */
 void func_001DB920(int side, int pct, int d);       /* tu_001DB650.c */

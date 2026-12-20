@@ -1,5 +1,5 @@
 /* func_0019E7D0 - NON-MATCHING (batch 280): best 95.7% (23 bad, orig 507 / compiled 499 insns)
- * against staging/tu_0019E2E0.c (a --variants file: the version below replaces the function's
+ * against src/tu_0019E2E0.c (a --variants file: the version below replaces the function's
  * placeholder there). The officer's twin of tu_0019D020.c's func_0019DA50: the officer's
  * sc_ubase record 0x1A4 + i copied to the player's slot 0x250 + p, its eight stats (the
  * officer stat functions of tu_001A1EB0 plus the character's item-kind-8 bonuses b1 / b2)
@@ -13,7 +13,7 @@
  * from it. Tried: the GameState / GameChara cast views for the test or the value, the
  * index re-read with no local c, an inline reading the byte, the raw byte address, a
  * volatile read; the full pragma sweep (none better).
- * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/tu_0019E2E0.c --variants staging/nonmatching/tu_0019E2E0/func_0019E7D0.c --short
+ * Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_0019E2E0.c --variants nonmatching/tu_0019E2E0/func_0019E7D0.c --short
  */
 //@ func_0019E7D0 0x19E7D0
 //== best

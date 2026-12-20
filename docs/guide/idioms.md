@@ -7151,3 +7151,31 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   where ours adds it to the load*: MWCC folds it only for a struct-typed array symbol - declare
   the table `extern QVec D_X[];` and read `D_X[k].y`; no cast of a `u8 [][16]` table does it
   (func_0034CC10, 94.9% -> 96.0%, batch 269: D_00399710 / D_00399860 in types.h).
+- *[order] A record's address computed before a call whose result is added to a member*: put
+  the call's result into a local first, `add = func(); m = add + rec->money;` - written inline
+  (`m = func() + rec->money`) MWCC computes the record's address before the call (85% against
+  99.5%; func_00339300, batch 280).
+- *[order] Two independent stores whose address work the original interleaves*: the source
+  order of the two stores still counts - the original's `sh price; sb step` came from
+  price-then-step in the source (the other order: 97.9%; func_00337ED0, batch 280).
+- *[regs] A bool stored into a bitfield, its `sltu` in another register*: `fl->b3 = v ? 1 : 0`
+  gives the original's register where `fl->b3 = v != 0` does not (97.0%); for `!bit` into a
+  bitfield `0 == bit` gives `xor; sltiu` (func_00337D30, func_00337ED0, batch 280).
+- *[code] An extra `andi 0xFFFF` before the tests of pad values*: values from padn_trig() go
+  into `int` locals (u16 locals add the mask); when two cases of a switch use them, block-scoped
+  locals per case take the original's registers (function-scoped: 98.6%; func_00338910 case 4,
+  batch 280).
+- *[referent] A small struct extern reached with `lui` / `%lo` against the original's
+  `%gp_rel` (or the other way round)*: a struct extern of 8 bytes or less is addressed through
+  $gp, so the declared size of a view decides it - tu_00329680.c's turn block view must stay
+  0x14 bytes (T337Turn) (batch 280).
+- *[code] A clamped u16 or u32 add with `daddu` / `daddiu`*: widen to u64 first and clamp the
+  wide sum, `u64 g = (u16)add; g += T337_KEPT; T337_KEPT = MIN(g, 0xFFFF);` (the same for the
+  battle count D_004E2FD8 + 1: `daddiu`; func_00338910 / func_00339300) and `u64 e = (u64)exp +
+  n; if (e > 99999) e = 99999;` with n `u32` (`e >= 100000`: 73.3%; func_001A1B40, batch 280).
+- *[regs] An argument register the original never sets before a call*: it is the function's
+  own parameter still in that register - pass the parameter (`k`: func_00280960's second
+  argument in steps 5 / 8 of func_00337ED0, batch 280).
+- *[order] A product added to a value with the `addu` operands swapped*: the product into a
+  local first, `u32 m = byte * rate; m += v;`; and a call result kept in an `s16 v` local
+  (func_0019E2E0, 95.9% -> 99.7% -> MATCH, batch 280).

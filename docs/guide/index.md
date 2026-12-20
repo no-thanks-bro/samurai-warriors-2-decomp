@@ -35,6 +35,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A case value / table of a switch wrong although the code matches → `--data` on the jump table; cases in table order 4584-4590 "A switch's case bodies are laid out in source order", 6448-6450 "A jump table needs every case listed"
 - Two stack locals in each other's slots (only the `sp` offsets differ) → swap their declarations 6926-6928 "Two stack locals in swapped slots"
 - A member offset folded into a table's symbol (`%lo(D_X + 0x4)`, load at 0), ours adds it at the load → declare the table struct-typed (`extern QVec D_X[];`, read `D_X[k].y`) 7150-7153 "A struct member's offset folded"
+- A small struct extern reached with `lui` / `%lo` against `%gp_rel` (or the other way round) → the view's declared size decides it (8 bytes or less: gp-relative) 7168-7171 "A small struct extern reached"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -88,6 +89,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Study 290's forms: the index load into a reused dead parameter (its later web), a vu0 inline in a loop as an asm statement macro with the same operand list 7114-7117 "Two temps of an indexed byte address", 7106-7109 "Two loop-invariant arguments of a vu0"
 - A compare's temp in `at` against `v0` / `v1` → `n > 0x1E` (not `>= 0x1F`), `lo <= c && c <= hi` (bound on the left); the magic-number register of a division rotated → repeated casts instead of int locals (or the other way round) 7095-7096 "An unsigned compare against a constant", 7077-7079 "A range test", 7080-7083 "Byte cells from repeated casts"
 - `madd.s` / `mul.s` operands swapped in a lerp → the difference as its own statement (`dx = b - a; x = a + dx * t;`) 7127-7131 "madd.s / mul.s with its two"
+- A bool stored into a bitfield, its `sltu` in another register → `b = v ? 1 : 0` (not `v != 0`); `!bit` → `0 == bit` (`xor; sltiu`) 7161-7163 "A bool stored into a bitfield"
+- An argument register the original never sets before a call → it is the caller's own parameter still there: pass the parameter 7176-7178 "An argument register the original never sets"
 
 ## [order] the same instructions in another order
 
@@ -107,6 +110,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Study 288's order forms: the second loop with its own counter (two register copies before a loop), a vu0 asm statement with its operand list reordered (the operand list is evaluation order) 7022-7024 "Two register copies before a loop", 7025-7027 "computed before the other two addresses of a vu0"
 - Only the delay-slot choice wrong 2705-2709 "Only the delay-slot choice wrong", 1447-1450 "A pinned load before a branch goes into its delay slot", 891-894 "Which branch to a shared"
 - An index load the original does above a packet's first store → read it first in the source (`pk = &s->p[SPR(int, 0x150)];` at the loop top) 7142-7145 "An index load the original does"
+- A record's address computed before a call whose result is added to a member → the call's result into a local first 7154-7157 "A record's address computed before"
+- Two independent stores, their address work interleaved → the source order of the stores still counts 7158-7160 "Two independent stores whose address"
+- `addu` operands of a product plus a value swapped → the product into a local first (`m = byte * rate; m += v;`) 7179-7181 "A product added to a value"
 
 ## [code] instructions added or missing
 
@@ -149,3 +155,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - MAX should re-read a member just stored (ours re-uses the register) → write the member in the MAX expression 7123-7126 "MAX's double evaluation should"
 - Frame 0x10 bytes small with an unused vector local → take its address (`QVec v; QVec *p = &v;`) 7132-7134 "Frame 0x10 bytes too small"
 - A global word not reloaded after a struct copy (ours keeps it) → `vu0CopyVector` (a memory clobber) instead of the assignment 7135-7138 "A global word not reloaded after"
+- An extra `andi 0xFFFF` before the tests of pad values → `int` locals (block-scoped per switch case) 7164-7167 "An extra `andi 0xFFFF` before"
+- A clamped u16 / u32 add with `daddu` / `daddiu` → widen to u64 first, clamp the wide sum 7172-7175 "A clamped u16 or u32 add"

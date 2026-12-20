@@ -242,7 +242,8 @@ void func_0019E2E0(int p)
     b->f1C = it.f1;
 }
 
-/* func_0019E7D0: asm -- PARKED best 95.7% (the item byte re-read with its address recomputed), staging/nonmatching/tu_0019E2E0/func_0019E7D0.c */
+/* func_0019E7D0: NON-MATCHING (95.7%, the item byte re-read with its address recomputed), best attempt in nonmatching/tu_0019E2E0/func_0019E7D0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_0019E7D0);
 
 //@ func_0019EFC0 0x19EFC0
 void func_0019EFC0(int p)
@@ -327,13 +328,15 @@ void func_0019EFC0(int p)
     b->f1C = 0;
 }
 
-/* func_0019F230: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_0019F230);
 
-/* func_001A0380: asm -- PARKED best 62.2% (batch 268: the flag word's address in a register), staging/nonmatching/tu_001A0380/func_001A0380.c */
+/* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);
 
-/* func_001A0580: asm -- PARKED best 71.1% (batch 268: frame 0xA0 vs 0xB0, item-byte CSE), staging/nonmatching/tu_001A0380/func_001A0580.c */
+/* func_001A0580: NON-MATCHING (71.1%, batch 268: frame 0xA0 vs 0xB0, item-byte CSE), best attempt in nonmatching/tu_0019E2E0/func_001A0580.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0580);
 
-/* func_001A0B20: asm */
+INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0B20);
 
 //@ func_001A1B40 0x1a1b40
 int func_001A1B40(int p, u32 n, int f)

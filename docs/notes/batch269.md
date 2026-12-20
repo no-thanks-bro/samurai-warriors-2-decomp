@@ -69,3 +69,39 @@ standing line 3 in this part; the header lines of study 290 are Part C).
   (here `_dpfle`); worth a line in `docs/guide/procedure.md` step 4 next to `fptodp`.
 - func_0034CC10 is one class away (the stick-byte select); a study candidate with the pad-stick
   helper lead.
+
+## Part B
+
+### Summary
+
+The two staging files of batch 280, each alone (the decision: one joins four rows with a
+fallback, the other takes `.rodata` and `.data` from C):
+
+- **tu_0019E2E0** (0x19E2E0-0x1A1CA0: the file-map rows tu_0019E2E0, tu_0019F230, tu_001A0380
+  and tu_001A0B20 joined, as staged): 3 of 8 C (func_0019E2E0, func_0019EFC0, func_001A1B40),
+  data columns empty. `INCLUDE_ASM`: func_0019E7D0 (95.7%), batch 268's func_001A0380 (62.2%) and
+  func_001A0580 (71.1%), the giants func_0019F230 / func_001A0B20. `staging/tu_001A0380.c`
+  deleted (superseded); the three parked files are in `nonmatching/tu_0019E2E0/`.
+  `tools/static_scan.py`: 3 global, 0 candidates (all have callers outside the unit).
+  - Batch 268's two parked files were written against `staging/tu_001A0380.c` and came out
+    BROKEN against the joined unit (`undefined identifier 'T1A0Pl'`): that file's context (its
+    "other units" prototypes, the T1A0 views, t1a0_on / t1a0_raise, `#include "tu_00250FD0.h"`)
+    now stands above each file's `//@` tag. `tools/check_parked.sh nonmatching/tu_0019E2E0`:
+    3 OK at their header scores (95.7%, 62.2%, 71.1%). The headers' re-run lines name
+    `src/tu_0019E2E0.c`.
+  - `config/file_map.csv`: the four `.text` rows as one row (evidence: batch 280's "Unit
+    boundary: tu_0019E2E0"); the `.data` rows 0x3632A0-0x363320 / 0x363320-0x3635B0 and the
+    `.sdata` row 0x39BFA8-0x39BFE8 renamed tu_0019F230 / tu_001A0B20 -> tu_0019E2E0 (labels;
+    the data stays asm data with the giants). `config/functions.csv`: tu_name of the five
+    functions of the three joined rows = tu_0019E2E0.
+  - Prototypes (step 2): StatePostBattle.c's `func_001A1B40(int p, int n, int f)` -> `u32 n`
+    (the definition's type): `tools/harness_all.py` "units 235, bad 0", `tools/check_parked.sh`
+    "227 OK, BROKEN 0" (the two MATCH lines are nonmatching/Stage's old 100% standalone files,
+    not this step). Stale owner comments: func_001A0580 in ItemModel.c / tu_0017D360.c
+    (tu_001A0380 -> tu_0019E2E0), func_0019E2E0 in types.h (now C). func_0019F230's two views
+    (`void (int, int, int)` in tu_0027C110.c / tu_00329680.c, `int (int, int, int)` in batch 268's
+    parked file) stay as they are until it is written.
+  - The idioms of batch 280's notes (seven) plus func_0019E2E0's product-into-a-local form are at
+    the end of `docs/guide/idioms.md` (lines 7154-7181), one line each in `docs/guide/index.md`
+    (`tools/guide_index.py --check`: INDEX OK 442 references). Batch 284's byte-offset rule was
+    already in (idioms.md 7031-7040).

@@ -124,10 +124,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0019BA20,0x0019CBE0,.text,mwcc,tu_0019BA20,low,start: gap between two bonded units; end: low; 10 funcs
 0x0019CBE0,0x0019D020,.text,mwcc,tu_0019CBE0,low,start: next to functions with no bonding evidence; end: low; 6 funcs
 0x0019D020,0x0019E2E0,.text,mwcc,tu_0019D020,medium,start: next to functions with no bonding evidence; end: low; batch 237 join of the rows tu_0019D020 + tu_0019D310 (one string pool, docs/notes/batch238.md); 15 funcs
-0x0019E2E0,0x0019F230,.text,mwcc,tu_0019E2E0,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 3 funcs
-0x0019F230,0x001A0380,.text,mwcc,tu_0019F230,low,start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; 1 funcs
-0x001A0380,0x001A0B20,.text,mwcc,tu_001A0380,low,start: next to functions with no bonding evidence; end: medium; 2 funcs
-0x001A0B20,0x001A1CA0,.text,mwcc,tu_001A0B20,low,start: gap between two bonded units [data interleaves: rodata]; end: low; 2 funcs
+0x0019E2E0,0x001A1CA0,.text,mwcc,tu_0019E2E0,low,"start: next to functions with no bonding evidence [data interleaves: rodata]; end: low; batch 269: the rows tu_0019E2E0 (3 funcs), tu_0019F230 (0x19F230-0x1A0380, 1 func), tu_001A0380 (0x1A0380-0x1A0B20, 2 funcs) and tu_001A0B20 (0x1A0B20-0x1A1CA0, 2 funcs) joined - one source file, the character / officer growth (calls cross all four rows: func_001A1B40 calls func_001A0B20 / func_0019E7D0 / func_0019EFC0, func_001A0580 calls func_0019E2E0 / func_0019F230; the .data / .sdata run on without gaps: docs/notes/batch280.md, Unit boundary: tu_0019E2E0); 8 funcs"
 0x001A1CA0,0x001A1EB0,.text,mwcc,tu_001A1CA0,low,start: next to functions with no bonding evidence; end: low; 2 funcs
 0x001A1EB0,0x001A7980,.text,mwcc,tu_001A1EB0,low,start: next to functions with no bonding evidence; end: low; 64 funcs
 0x001A7980,0x001A7B50,.text,mwcc,tu_001A7980,low,start: next to functions with no bonding evidence; end: low; 3 funcs
@@ -347,8 +344,8 @@ start,end,section,compiler,name,confidence,evidence
 0x00363110,0x00363210,.data,mwcc,MotionManager.c,low,1 unit-private items in monotone chain
 0x00363210,0x00363270,.data,mwcc,sc_ctrl.c,low,21 unit-private items in monotone chain
 0x00363270,0x003632A0,.data,mwcc,tu_0019AD10,low,11 unit-private items in monotone chain
-0x003632A0,0x00363320,.data,mwcc,tu_0019F230,low,24 unit-private items in monotone chain
-0x00363320,0x003635B0,.data,mwcc,tu_001A0B20,medium,96 unit-private items in monotone chain
+0x003632A0,0x00363320,.data,mwcc,tu_0019E2E0,low,24 unit-private items in monotone chain; was tu_0019F230 (joined into tu_0019E2E0 in batch 269)
+0x00363320,0x003635B0,.data,mwcc,tu_0019E2E0,medium,96 unit-private items in monotone chain; was tu_001A0B20 (joined into tu_0019E2E0 in batch 269)
 0x003635B0,0x00363610,.data,mwcc,tu_001A1EB0,low,20 unit-private items in monotone chain
 0x00363610,0x003636B0,.data,mwcc,cmnparts.c,medium,10 unit-private items in monotone chain
 0x003636B0,0x00364790,.data,mwcc,ModelManager.c,medium,9 unit-private items in monotone chain
@@ -574,7 +571,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039BF78,0x0039BF88,.sdata,mwcc,MotionManager.c,low,2 unit-private items in monotone chain
 0x0039BF88,0x0039BF90,.sdata,mwcc,tu_0018BC80,low,3 unit-private items in monotone chain
 0x0039BF90,0x0039BFA8,.sdata,mwcc,tu_0019AD10,low,6 unit-private items in monotone chain
-0x0039BFA8,0x0039BFE8,.sdata,mwcc,tu_0019F230,low,8 unit-private items in monotone chain
+0x0039BFA8,0x0039BFE8,.sdata,mwcc,tu_0019E2E0,low,8 unit-private items in monotone chain; was tu_0019F230 (joined into tu_0019E2E0 in batch 269)
 0x0039BFE8,0x0039C080,.sdata,mwcc,tu_001A1EB0,low,6 unit-private items in monotone chain
 0x0039C080,0x0039C0D8,.sdata,mwcc,effect.c,medium,22 unit-private items in monotone chain
 0x0039C0D8,0x0039C0DC,.sdata,mwcc,tu_00210B60,low,1 unit-private items in monotone chain

@@ -2293,11 +2293,11 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x0019E2E0,0x4F0,mwcc,tu_0019E2E0,func_0019E2E0,,JA,score g0/m3
 0x0019E7D0,0x7F0,mwcc,tu_0019E2E0,func_0019E7D0,,JR,score g0/m2
 0x0019EFC0,0x270,mwcc,tu_0019E2E0,func_0019EFC0,,JA,score g0/m2
-0x0019F230,0x1150,mwcc,tu_0019F230,func_0019F230,,JA,score g0/m2
-0x001A0380,0x200,mwcc,tu_001A0380,func_001A0380,,JR,score g0/m0 +zone
-0x001A0580,0x5A0,mwcc,tu_001A0380,func_001A0580,,JA,score g0/m3
-0x001A0B20,0x1020,mwcc,tu_001A0B20,func_001A0B20,,JR,score g0/m2
-0x001A1B40,0x160,mwcc,tu_001A0B20,func_001A1B40,,JA,score g0/m3
+0x0019F230,0x1150,mwcc,tu_0019E2E0,func_0019F230,,JA,score g0/m2
+0x001A0380,0x200,mwcc,tu_0019E2E0,func_001A0380,,JR,score g0/m0 +zone
+0x001A0580,0x5A0,mwcc,tu_0019E2E0,func_001A0580,,JA,score g0/m3
+0x001A0B20,0x1020,mwcc,tu_0019E2E0,func_001A0B20,,JR,score g0/m2
+0x001A1B40,0x160,mwcc,tu_0019E2E0,func_001A1B40,,JA,score g0/m3
 0x001A1CA0,0x160,mwcc,tu_001A1CA0,func_001A1CA0,,JA,score g0/m1
 0x001A1E00,0xB0,mwcc,tu_001A1CA0,func_001A1E00,,JA,score g0/m0 +zone
 0x001A1EB0,0x70,mwcc,tu_001A1EB0,func_001A1EB0,,JA,score g0/m1
