@@ -88,6 +88,9 @@ Needs nothing but this lane's order (one real-build agent at a time).
   `[regs]` group; `tools/guide_index.py --check`) — they were not copied when its fix
   files were put in, and studies 290 / 292 read them there.
 - [ ] Part B: the five files of batch 274 — the second block of decisions.
+  First (standing line 3) the two fix files of study 284 for `src/tu_00288D20.c`
+  (func_00288DB0, func_00288F40): they need one edit of the unit's board-size read as
+  well - the steps are in `docs/notes/batch284.md`; its guide §6 line goes into the guide.
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch272.md`, `docs/notes/batch274.md`).
 3. Items 261 / 263 left nothing for this item.
@@ -173,6 +176,8 @@ below.
 - [ ] Part A: the two files of batch 278 with their symbol lines, the types.h tests and
   the `.bss` label fix — the first block of decisions.
 - [ ] Part B: the two files of batch 280 — the second block of decisions.
+  Since study 284 `staging/tu_00337D30.c` is complete (4 of 4): its `.rodata` column is
+  the full 0x399400–0x399470 (all three jump tables from C), and it has no parked files.
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
 3. As budget allows: the largest pools (`tools/untried.py`).
