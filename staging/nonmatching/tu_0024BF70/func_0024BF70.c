@@ -1,18 +1,21 @@
-/* func_0024BF70 - NON-MATCHING (batch 254): best 90.4% (20 bad, orig 177 / compiled 177 insns)
- * standalone (no staging/tu_0024BF70.c yet: its other function, the large func_0024C240,
- * is not attempted - it keeps t9 across its calls of this static helper, so it needs it as
- * a static C function above it). Diff class: register allocation only - the original loads
- * ms->f04 into v1 before n (ours reuses a3), and its loop preheader sets 0x7F000 (a0), 1 (v1)
- * and the level bit (v0) in that order (ours 1, bit, 0x7F000). Control flow, the level
- * (cast view T24B_GS, side as u32: sltiu), the stray nops of t24b_lv and the loop are the
- * original's (i declared before r).
- * Tried (5 runs + the core pragma sweep: opt_propagation off 91.5%, no match): side as
- * u8 / int, the 6 orders of r / i / lv, hd = ms->f04 as a local, t24b_lv with the checks
- * nested, with an ok flag, with (lv, r) parameters, on the flags word (u32 f).
- * Untried: the level as an inline function (64% on the twin func_0024C7F0).
- * Batch 282: def and the return are u16 now - its caller func_0024C240 (MATCH with this as the
- * static function above it, func_0024C240.c here) passes its u16 id unmasked (an int def adds
- * an andi before every call there). Here still 90.4% (u16 def with an int return: 89.3%).
+/* func_0024BF70 - batch 290 (study, Part C): best 100% (MATCH, orig 177 insns, 3 forms);
+ * batch 254: 90.4%. Standalone (no staging/tu_0024BF70.c yet). With it the row tu_0024BF70 is
+ * complete in C: func_0024C240.c here matches with this function as the static C function above
+ * it (that file's copy is this form). def and the return are u16 (batch 282).
+ * What made it match - two separate misses:
+ * - The first block: declare and load `Act *a` before `T24BMs *ms` (a = c->m.f30 first). With
+ *   ms first, the scheduler that runs before register allocation puts the ms->f04 load between
+ *   the ori and the mtc1 of the 0.0001f constant, so ms->f04 cannot share v1 with the constant
+ *   (regwhatif: "the interference graph differs", r57 / r61). 48 of the 120 orders of the five
+ *   initialised locals match - none with ms first.
+ * - The loop preheader: t24b_lv does `lv += 11;` on its own parameter and shifts by it
+ *   (`1 << lv`). With `1 << (lv + 11)` the front end hoists the level bit out of the loop itself
+ *   (a temporary numbered before the 0x7F000 mask, which only the back end hoists); with the
+ *   parameter written inside the inline the front end leaves it, the back end hoists the mask,
+ *   lv + 11, the 1 and the shift in loop order, and the registers are the original's (regwhatif:
+ *   "number r127 (the mask) before r120 (the 1)").
+ * Batch 254 tried: side as u8 / int, the 6 orders of r / i / lv, hd = ms->f04 as a local,
+ * t24b_lv nested / with an ok flag / with (lv, r) parameters / on the flags word, the pragmas.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0024BF70/func_0024BF70.c --diff
  */
 #include "common.h"
@@ -60,8 +63,11 @@ inline int t24b_lv(T24BRec *r, int lv) {
     if (!(r->f2C & 0x7F000)) {
         return 1;
     }
-    if (lv > 0 && (r->f2C & (1 << (lv + 11)))) {
-        return 1;
+    if (lv > 0) {
+        lv += 11;
+        if (r->f2C & (1 << lv)) {
+            return 1;
+        }
     }
     return 0;
 }
@@ -72,8 +78,8 @@ inline int t24b_lv(T24BRec *r, int lv) {
    at c's level, def if none */
 //@ func_0024BF70 0x24BF70
 static u16 func_0024BF70(Chara *c, u16 def, int kind) {
-    T24BMs *ms = T24B_MS(c);
     Act *a = T24B_A(c);
+    T24BMs *ms = T24B_MS(c);
     T24BAtk *k = T24B_K(c);
     int n = ms->f04->f0C;
     u32 side = c->f14E;

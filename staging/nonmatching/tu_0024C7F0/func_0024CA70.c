@@ -21,9 +21,10 @@
 extern u32 D_005BD9C0[];        /* .bss [143] type bits per character (tu_00151020.c) */
 extern u16 D_00389CA0[];        /* .rodata u16[3] 0x389CA0 (this row's only data, only user) */
 
-/* the parked helper above it (staging/nonmatching/tu_0024C7F0/func_0024C7F0.c, 61.6%):
-   as an extern this function matches too */
-int func_0024C7F0(Chara *c, u16 def, int kind);
+/* the helper above it (staging/nonmatching/tu_0024C7F0/func_0024C7F0.c, MATCH since batch
+   290, u16 return): this function matches with it as an extern (int or u16 return) and as the
+   static C function above it */
+u16 func_0024C7F0(Chara *c, u16 def, int kind);
 
 /* the SPR LCG (tu_00151020.c's rand_sp) */
 inline u32 rand_sp(void) {

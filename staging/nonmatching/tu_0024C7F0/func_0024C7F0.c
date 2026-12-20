@@ -1,13 +1,12 @@
-/* func_0024C7F0 - NON-MATCHING (batch 254): best 61.6% (69 bad, orig 159 / compiled 159 insns; 64.2% with an int def)
- * standalone (no staging/tu_0024C7F0.c yet: func_0024CA70 is not attempted and
- * func_0024D1D0 matches only with this function as the static C function above it - see
- * func_0024D1D0.c here). The twin of func_0024BF70 (no flag 0x800 test, no id 11); same
- * code as its 90.4% version, but the original's allocation differs from the twin: the level
- * lives in a0 (c's register), i in t3 (side's), r in t2. Diff class: register allocation.
- * def is u16 (func_0024D1D0 passes its u16 id unmasked).
- * Tried (3 runs + the core pragma sweep: opt_dead_code off 77.4%, no match): the 24 orders of
- * the locals, the level as an inline function (with / without a side local: 62.9% / 56.5%).
- * Untried: no locals for ms / a / k (macros as in func_0024A750), side as int.
+/* func_0024C7F0 - batch 290 (study, Part C): best 100% (MATCH, orig 159 insns); batch 254: 61.6%.
+ * Standalone (no staging/tu_0024C7F0.c yet). The twin of func_0024BF70 (no flag 0x800 test, no
+ * id 11), matched by the same two forms (func_0024BF70.c's header): `Act *a` declared and loaded
+ * before `T24BMs *ms`, and t24b_lv with `lv += 11;` / `1 << lv` on its own parameter. The return
+ * is u16 (an int return puts `andi v0, a1, 0xFFFF` where the original has `daddu v0, a1, zero`,
+ * at both returns); def is u16 (func_0024D1D0 passes its u16 id unmasked). With it the row
+ * tu_0024C7F0 is complete in C: func_0024CA70.c and func_0024D1D0.c here match with this
+ * function (u16 return) as the static C function above them.
+ * Batch 254 tried: the 24 orders of the locals, the level as an inline function, the pragmas.
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/tu_0024C7F0/func_0024C7F0.c --diff
  */
 #include "common.h"
@@ -55,8 +54,11 @@ inline int t24b_lv(T24BRec *r, int lv) {
     if (!(r->f2C & 0x7F000)) {
         return 1;
     }
-    if (lv > 0 && (r->f2C & (1 << (lv + 11)))) {
-        return 1;
+    if (lv > 0) {
+        lv += 11;
+        if (r->f2C & (1 << lv)) {
+            return 1;
+        }
     }
     return 0;
 }
@@ -66,9 +68,9 @@ inline int t24b_lv(T24BRec *r, int lv) {
 /* the animation of the last record of kind `kind` that fits the current action at c's level,
    def if none */
 //@ func_0024C7F0 0x24C7F0
-static int func_0024C7F0(Chara *c, u16 def, int kind) {
-    T24BMs *ms = T24B_MS(c);
+static u16 func_0024C7F0(Chara *c, u16 def, int kind) {
     Act *a = T24B_A(c);
+    T24BMs *ms = T24B_MS(c);
     T24BAtk *k = T24B_K(c);
     int n = ms->f04->f0C;
     u32 side = c->f14E;

@@ -267,3 +267,122 @@ is for [regs]).
 - The GS-word form is used up: no parked GS packet word with an operand swap is left that it
   can turn into a match. func_002191D0 (96.3%) has a concrete next step (three locals in the
   original's order) for a study.
+
+## Part C
+
+### Summary
+
+The twin pair func_0024BF70 (90.4%) / func_0024C7F0 (61.6%): **both MATCH**, and with them
+their callers that waited for them - func_0024C240 (needs func_0024BF70 as the static C
+function above it) and func_0024D1D0 (needs func_0024C7F0 so). **Both rows are now complete in
+C**: tu_0024BF70 = 2 of 2 functions (0x2D0 + 0x5B0 bytes), tu_0024C7F0 = 3 of 3 (0x280 + 0x760 +
+0x190). Two source forms did it, the same two for both twins. Everything is in the parked files
+under `staging/nonmatching/tu_0024BF70/` and `staging/nonmatching/tu_0024C7F0/` (these rows
+have no staging file, so the matched functions stay beside the parked files; the five files
+were updated in place). About 12 compile runs for the pair (four variants sweeps of 8-120
+versions), 2 `tools/regwhatif.py` runs, about 35 tool calls.
+
+### Per function
+
+| function | size | before | after | what made it match |
+|---|---:|---:|---:|---|
+| func_0024BF70 | 0x2D0 | 90.4% | MATCH | `Act *a` before `T24BMs *ms`; t24b_lv shifts by its own parameter after `lv += 11;` |
+| func_0024C7F0 | 0x280 | 61.6% | MATCH | the same two forms; the return u16 (was int) |
+| func_0024C240 | 0x5B0 | MATCH (waited) | MATCH | its copy of func_0024BF70 is now the matching form |
+| func_0024D1D0 | 0x190 | MATCH (waited) | MATCH | its copy of func_0024C7F0 is now the matching form (u16 return) |
+| func_0024CA70 | 0x760 | MATCH | MATCH | prototype of func_0024C7F0 now `u16` (matches with int or u16, extern or static C above it) |
+
+Run log: (1) regwhatif on func_0024BF70: "graph differs" - r57 (ms->f04) and r61 (the 0.0001f
+constant 0x38D1B717) both v1 in the original, live together in ours. The capture
+(`--keep`) shows MWCC schedules **before** register allocation (`before_scheduling` ->
+`after_scheduling` -> `before_register_allocation`): ours put `lw ms->f04` between the
+constant's `ori` and `mtc1`. (2) the 120 orders of the five initialisers (`ORD='*'`, the locals
+declared without initialiser, assigned in the permuted order): 48 at 93.2% - every one loads
+a (or k, which loads a) before ms, or side, ms, a; none with ms first - the first block now
+exact, the loop preheader left. (3) regwhatif on that version: "number r127 (the 0x7F000 mask)
+after r54 (lv) and before r120 (the 1)". The capture shows why: at codegen entry the front end
+has already hoisted `1 << (lv + 11)` into a block before the loop (r119-r121, a front-end
+temporary), while the mask is still inside the loop and only the back end's loop-invariant pass
+hoists it, with a later number. (4) eight spellings of t24b_lv (join_variants): the one with
+`lv += 11; if (r->f2C & (1 << lv))` inside `if (lv > 0)` MATCH; `int s = lv + 11;` as an inline
+local 97.2%; `u32 bit = 1 << (lv + 11);`, `1U <<`, a mask local, a pointer parameter, a flags
+word parameter: 93.2% (unchanged). (5) both twins with the new inline and `ORD='*'`: the same
+48 orders MATCH for each (func_0024C7F0 with the u16 return; with the int return 64.8% at the
+old inline). (6) the final files with initialised declarations in the order a, ms, k, n, side:
+all five MATCH.
+
+### What made each match (one line each, for `docs/guide/index.md`)
+
+- *[regs] "graph differs": a value loaded in the first block shares no register with a float
+  constant's lui / ori / mtc1 in the original, ours loads it between the ori and the mtc1* ->
+  reorder the initialised locals (here: `Act *a = c->m.f30;` before `ms = c->f110;`) - MWCC's
+  scheduler runs before register allocation and its result depends on the order of the loads
+  in the source; sweep the initialiser orders (`//%%perm`, one variants run of 120).
+- *[regs] / [order] in a loop preheader: a hoisted shift (`1 << (x + k)`) numbered before a
+  hoisted large constant (lui / ori) that the original sets up first* -> the front end hoists
+  the shift itself (a temporary before the loop, numbered first) and the back end hoists the
+  constant later; write the shift amount into the inline's own parameter (`x += k; ... 1 << x`)
+  so the front end leaves it in the loop and the back end hoists both in loop order.
+- *[code] `andi v0, a1, 0xFFFF` before `return def` where the original has `daddu v0, a1,
+  zero`* -> the return type is u16 (a u16 parameter returned through an int return is masked).
+
+### Forms tried that did not match (for the record)
+
+- t24b_lv with the shift amount in an inline local (`int s = lv + 11;`): 97.2%; with the bit in
+  an inline local, `1U << (lv + 11)`, the mask in a local, `int *lv`, `u32 f` (flags word)
+  parameter: 93.2% each (no change to the preheader).
+
+### Fix files and their checks (study mode: checked here, not by the commit script)
+
+- `tools/check_parked.sh staging/nonmatching/tu_0024BF70 staging/nonmatching/tu_0024C7F0` ->
+  `parked files: 5   OK 5 (MATCH 5)   BROKEN 0`.
+- `tools/dk.sh python3 tools/mwcc_try.py staging/nonmatching/<row>/<func>.c --data` on each of
+  the five, against the live `include/` -> `func_0024BF70 MATCH 0 bad orig 177 comp 177`,
+  `func_0024C240 MATCH 0 bad orig 361 comp 361`, `func_0024C7F0 MATCH 0 bad orig 159 comp 159`,
+  `func_0024CA70 MATCH 0 bad orig 472 comp 472`, `func_0024D1D0 MATCH 0 bad orig 99 comp 99`;
+  no `LABELS:` line, no warning, exit 0.
+- The two rows assembled as one file each (scratch, not committed) and checked whole:
+  tu_0024BF70 = func_0024C240.c with a `//@ func_0024BF70 0x24BF70` tag on its copy -> `2/2
+  match`; tu_0024C7F0 = func_0024D1D0.c with a `//@ func_0024C7F0 0x24C7F0` tag on its copy,
+  func_0024CA70.c's head (its four includes tu_0024A2C0.h / tu_00258A10.h / macros.h / vu0.h,
+  D_005BD9C0, D_00389CA0, rand_sp, T24C_F40, T24C_NODIR, t24c_lr - not its prototype of
+  func_0024C7F0) after types.h and its function in place of `/* func_0024CA70: asm */` -> `3/3
+  match`, `--data` exit 0. `tools/rodata_range.py --staging` on both: "its C functions use no
+  .rodata - leave the rodata column empty" (D_00389CA0 stays an extern).
+- `tools/loop_guards.py --unit tu_0024BF70` / `--unit tu_0024C7F0`: 0 guards each.
+
+### For items 281 (and the real-build lane)
+
+- **Item 281 Part B can promote both rows in full**, not tu_0024C7F0 with one C function:
+  - `tu_0024BF70,c,0x24BF70-0x24C7F0,,,` and `tu_0024C7F0,c,0x24C7F0-0x24D360,,,`, in this
+    order between `tu_0024A2C0,c,0x24A2C0-0x24A750,,,` and `tu_0024D360,c,0x24D360-0x24DAA0,,,`
+    (tu_0024A750 has no row); rodata columns empty (D_00389CA0, 0x389CA0-0x389CB0, stays asm
+    data reached through the extern - as batch 282 said).
+  - Bodies: as the two assembled files above (the copies in func_0024C240.c /
+    func_0024D1D0.c get the `//@` tag; the standalone func_0024BF70.c / func_0024C7F0.c are the
+    same code with a header). func_0024BF70 and func_0024C7F0 are **static** (callers:
+    func_0024C240 only / func_0024CA70 and func_0024D1D0 only - `tools/refs.py`; no asm caller)
+    and must stay static and above their callers (func_0024C240 and func_0024D1D0 match only so).
+  - Return types: func_0024BF70, func_0024C7F0, func_0024C240, func_0024CA70, func_0024D1D0 all
+    return u16. `src/tu_00151020.c` declares func_0024C240 / func_0024CA70 / func_0024D1D0 as
+    `int` (twice each, lines ~2217-2225): item 281's step on those declarations stands.
+  - The five parked files then move out (they are the sources; nothing stays parked in these
+    rows). One `t24b_lv` per row file (the new form: `lv += 11;` on the parameter).
+- func_0024A750 (row tu_0024A750, 44.3%) has its own copy of t24b_lv in the old form: when it is
+  worked on again, take the new form (its main miss is elsewhere - hoisted addresses, see its
+  header).
+
+### For the next review
+
+- The front-end hoisting finding is new and general: where a loop's preheader holds a shift or
+  another front-end-hoisted expression *before* a large constant the back end hoisted (the
+  original has the constant first), the fix is to keep the front end from hoisting the
+  expression (an assignment to the inline's parameter / a variable in the loop). Worth a line
+  in `idioms.md` (above) and a check in `tools/regwhatif.py`'s verdict text: when the virtuals
+  to move are preheader values and one of them is a front-end temporary, say so. The capture
+  (`--keep DIR`) shows it directly: compare `000001-codegen_entry.pcode.txt` (front-end hoists
+  are already before the loop) with `000004-after_loop_invariants.pcode.txt`.
+- MWCC schedules before register allocation: an initialiser order sweep (`//%%perm` over the
+  first block's loads, the locals assigned in the permuted order) is a cheap first try for a
+  "graph differs" verdict whose two virtuals are both set in the first block.
+- Item 281 Part B grows to two full rows (5 functions, 0x13F0 bytes) instead of one function.

@@ -392,7 +392,7 @@ a few ended one step from a match, and its notes name the next form for each.
   `docs/guide/index.md`) on other parked functions with an operand swap in a GS packet
   word: list them from `docs/parked_triage.md` (`[regs]` and "order", operand order) and
   the parked files' headers, then one run each on at most six, best score first.
-- [ ] Part C: the pair func_0024BF70 (90.4%) / func_0024C7F0 (61.6%), twins of one helper
+- [x] Part C: the pair func_0024BF70 (90.4%) / func_0024C7F0 (61.6%), twins of one helper
   (`staging/nonmatching/tu_0024BF70/`, `staging/nonmatching/tu_0024C7F0/`;
   `docs/notes/batch254.md`, `docs/notes/batch282.md` Part B). `tools/regwhatif.py` on
   func_0024BF70 first; about 25 runs for the pair. When func_0024BF70 matches,

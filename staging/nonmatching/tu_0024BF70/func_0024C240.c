@@ -1,8 +1,8 @@
 /* func_0024C240 - PARKED (batch 282): best 100% here (MATCH, orig 361 insns, 3 runs), but only
  * with func_0024BF70 as the static C function defined above it: it keeps the func_001C5E80
  * result in t9 across the eight calls of func_0024BF70 (with func_0024BF70 as an extern / asm
- * function: 97.8%, one more saved register and a bigger frame). func_0024BF70 itself is 90.4%
- * (func_0024BF70.c here), so this waits for it, like func_0024D1D0 waits for func_0024C7F0.
+ * function: 97.8%, one more saved register and a bigger frame). func_0024BF70 matches since
+ * batch 290 (func_0024BF70.c here; the copy below is that form), so the row is complete in C.
  * The copy of func_0024BF70 below has no //@ tag (it is only the callee); its def parameter is
  * u16 (an int def adds an andi before every call: 87.3%) and so is its return (90.4% for the
  * helper itself; an int return with the u16 def 89.3%; this function matches with either).
@@ -61,17 +61,20 @@ inline int t24b_lv(T24BRec *r, int lv) {
     if (!(r->f2C & 0x7F000)) {
         return 1;
     }
-    if (lv > 0 && (r->f2C & (1 << (lv + 11)))) {
-        return 1;
+    if (lv > 0) {
+        lv += 11;
+        if (r->f2C & (1 << lv)) {
+            return 1;
+        }
     }
     return 0;
 }
 
-/* the parked func_0024BF70 (staging/nonmatching/tu_0024BF70/func_0024BF70.c, 90.4%) as the
-   static callee above it - no tag; def and the return are u16 */
+/* func_0024BF70 (staging/nonmatching/tu_0024BF70/func_0024BF70.c, MATCH since batch 290) as
+   the static callee above it - no tag here; def and the return are u16 */
 static u16 func_0024BF70(Chara *c, u16 def, int kind) {
-    T24BMs *ms = T24B_MS(c);
     Act *a = T24B_A(c);
+    T24BMs *ms = T24B_MS(c);
     T24BAtk *k = T24B_K(c);
     int n = ms->f04->f0C;
     u32 side = c->f14E;

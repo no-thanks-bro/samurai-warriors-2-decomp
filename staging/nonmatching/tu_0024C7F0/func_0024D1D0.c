@@ -1,7 +1,7 @@
 /* func_0024D1D0 - PARKED (batch 254): 100% MATCH here, but only with func_0024C7F0 as the
  * static C function defined above it (it keeps t9 / t8 across the four calls - the brief's
- * static-callee rule); func_0024C7F0 itself is 64.2% (func_0024C7F0.c here), so this waits
- * for it. The copy of func_0024C7F0 below has no //@ tag (it is only the callee).
+ * static-callee rule). func_0024C7F0 matches since batch 290 (func_0024C7F0.c here; the copy
+ * below is that form, with the u16 return); the copy has no //@ tag (it is only the callee).
  * Found: the return type is u16 (int adds an andi at the end; tu_00151020.c declares
  * `int func_0024D1D0(Chara *o, Atk *t)` - its caller func_0015C240 returns the value on), the
  * guard kinds 0..4 are a switch with a break (an if-chain gives sltiu; `return` in the case
@@ -53,8 +53,11 @@ inline int t24b_lv(T24BRec *r, int lv) {
     if (!(r->f2C & 0x7F000)) {
         return 1;
     }
-    if (lv > 0 && (r->f2C & (1 << (lv + 11)))) {
-        return 1;
+    if (lv > 0) {
+        lv += 11;
+        if (r->f2C & (1 << lv)) {
+            return 1;
+        }
     }
     return 0;
 }
@@ -63,9 +66,9 @@ inline int t24b_lv(T24BRec *r, int lv) {
 
 /* the animation of the last record of kind `kind` that fits the current action at c's level,
    def if none */
-static int func_0024C7F0(Chara *c, u16 def, int kind) {
-    T24BMs *ms = T24B_MS(c);
+static u16 func_0024C7F0(Chara *c, u16 def, int kind) {
     Act *a = T24B_A(c);
+    T24BMs *ms = T24B_MS(c);
     T24BAtk *k = T24B_K(c);
     int n = ms->f04->f0C;
     u32 side = c->f14E;
