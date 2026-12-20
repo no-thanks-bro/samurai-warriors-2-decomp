@@ -189,7 +189,7 @@ stays out).
   ScenePreBattle.c, similarity 0.48).
 - [x] Part B: func_001B8CB0 (tu_001B5390, 0xB10; twin func_002A9410 in SceneCharaSel.c).
 - [x] Part C: func_0027C110 (tu_0027C110, 0xAA0; twin func_00330AD0 in tu_00329680.c).
-- [ ] Part D: func_0027EBA0 (tu_0027C110, 0xBE0; twin func_0032D360 in tu_00329680.c;
+- [x] Part D: func_0027EBA0 (tu_0027C110, 0xBE0; twin func_0032D360 in tu_00329680.c;
   a second fix file for the unit reuses the head of Part C's by the same names).
 
 Notes → `docs/notes/batch300.md`.
@@ -225,6 +225,11 @@ source order (`docs/notes/batch296.md`, Part C). Matched → `staging/fixes/`; b
   conversion; the second read pinned after the first where it says "two luis" / "lui
   registers swapped". This is the last part of this kind: if it matches fewer than two,
   no rule is tried across files again.
+- [ ] Part E: func_0025F040 (tu_0025CDA0, 0xE70, parked at 99.7% in batch 287 Part D:
+  one `addiu` where the original has `daddiu` for the 0x3E fallback constant, and the
+  comma condition's 16-byte stack slot) - the untried lead of its header first (`m = m &
+  0xFF;` before the compare chain). If it matches, its fix file's header names the
+  unit's `.rodata` range 0x38BBE0-0x38BC40.
 
 Notes → `docs/notes/batch302.md`.
 Commit: `tools/commit_batch.sh study 302 "<what>" staging/fixes/<each fix file>
