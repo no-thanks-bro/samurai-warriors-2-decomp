@@ -54,3 +54,13 @@ description comment of `check_fixes.py` (§2.4); each tool's docstring says the 
   sentence of what the function does (the old opening, "func_X (...) - MATCH, batch N ...", gives
   none): worth a line in the harness lane's standing lines.
 - Tool calls used: about 30.
+
+## Part B
+
+### Standing line 3 (a commit of its own)
+
+`staging/fixes/` was empty; `staging/improved/` held study 300's two tracked files of
+tu_0027C110. Both checked with `tools/check_parked.sh` (OK 66.8% / OK 93.5%, the headers'
+scores), moved to `nonmatching/tu_0027C110/func_0027C110.c` and `func_0027EBA0.c` (the
+re-run lines now name those paths), and a `NON-MATCHING ... best attempt in ...` marker put
+above each `INCLUDE_ASM` line in `src/tu_0027C110.c`. Nothing in the build changed.

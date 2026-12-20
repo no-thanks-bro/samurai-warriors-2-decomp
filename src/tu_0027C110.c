@@ -373,12 +373,14 @@ static inline int t27_square(int j) {
     return SG_GAME->pl[j].fF;
 }
 
+/* func_0027C110: NON-MATCHING (study 300: 66.8%, the callee-saved registers of five values and one scheduling pair), best attempt in nonmatching/tu_0027C110/func_0027C110.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027C110);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027CBB0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027DF30);
 
+/* func_0027EBA0: NON-MATCHING (study 300: 93.5%, the path store scheduling of both pop arms and an s0 / s1 pair), best attempt in nonmatching/tu_0027C110/func_0027EBA0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027EBA0);
 
 //@ func_0027F780 0x27f780

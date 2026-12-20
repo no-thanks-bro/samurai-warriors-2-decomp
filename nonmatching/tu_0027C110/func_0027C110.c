@@ -5,7 +5,7 @@
  * Never tried before; written fresh from the asm (twin func_00330AD0 of tu_00329680.c, 0.41:
  * its cell / camera blocks; the unit's own func_0027FCE0 / func_00285940 for the pad inlines).
  * Re-run:
- *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0027C110.c --variants staging/improved/tu_0027C110__func_0027C110.c --brief
+ *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0027C110.c --variants nonmatching/tu_0027C110/func_0027C110.c --brief
  *
  * What it is: the board-game square cursor of the current player (func_0027FCE0, func_00285670
  * and four events of tu_00329680.c call it with 0; a0 != 0 also draws the arrows). For a human

@@ -5,7 +5,7 @@
  * Never tried before; written fresh from the asm (twin func_0032D360 of tu_00329680.c, 0.40, and
  * the unit's own func_0027F780 for the yes / no box arms).
  * Re-run:
- *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0027C110.c --variants staging/improved/tu_0027C110__func_0027EBA0.c --brief
+ *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0027C110.c --variants nonmatching/tu_0027C110/func_0027EBA0.c --brief
  *
  * What it is: the "go back" box of the board game (func_00285E50 calls it with T27_CUR; 1 =
  * done). Step D_005BE12C: 0 - func_0027DF30(j) until it returns nonzero, then func_002E8770 and
