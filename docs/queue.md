@@ -358,7 +358,7 @@ parked file under `nonmatching/` is committed as `staging/improved/<Unit>__func_
 `staging/`), not left in the scratch directory - the real-build lane copies it over the
 parked file (its standing line 3).
 
-- [ ] Part A: one cause, three functions of `src/tu_002691D0.c` - func_0026A520 (99.0%),
+- [x] Part A: one cause, three functions of `src/tu_002691D0.c` - func_0026A520 (99.0%),
   func_00270910 (98.4%), func_002691D0 (94.8%): all miss only on the k * 0x2C temporaries
   of the record pointer in the set-up code, next to the nested `off = 0 / 0xC0` test
   (`docs/notes/batch267.md`, "Step 3"; the parked files' headers). A `tools/regwhatif.py`
