@@ -214,3 +214,88 @@ ready for it.
   guide next to "Static callee keeps registers" (check the callee's linkage when an asm caller
   becomes C and its values sit in t-registers where the original has s-registers).
 - Tool calls used: about 55.
+
+## Part C
+
+### Summary
+
+func_002F9D10 (tu_002F9D10, 0xEB0, 940 insns; never tried; twin func_0034D1E0 in tu_0034D1E0.c,
+similarity 0.60) written from the asm: **MATCH** as the fix file
+`staging/fixes/tu_002F9D10__func_002F9D10.c` at the **first compile** (one 32-version template).
+It needs **one edit outside the function**: the unit's `config/units.csv` row gets the `.rodata`
+range of the switch's jump table (below). Global (StateConfig.c, StateTreasures.c, PartsSugo6.c,
+tu_0034D1E0.c call it). Functions tried 1, matched 1.
+
+Check (study mode runs none; brief section 6), against the live `src/` and `include/`:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002F9D10__func_002F9D10.c
+MATCH        staging/fixes/tu_002F9D10__func_002F9D10.c  940/940  head +45
+unit tu_002F9D10: 30/30 MATCH, data OK; new data items: .rodata +1 (the unit's config/units.csv row may need a data range: tools/rodata_range.py tu_002F9D10)
+fix files: 1   MATCH 1
+```
+
+`mwcc_try.py --data` on the checked copy (`--keep`): `data OK @181 .rodata size 0x74 @ 0x38f960`
+(the 29 words of jtbl_0038F960 equal), no `LABELS:` line, no warning.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2F9D10 | 0xEB0 | 1 | the twin's form: the all-zero records as one `from` command, every other record at + to; the cursor records through a TbfBlink-layout view; the cases in block order |
+
+What the function is: the UI set-up of step k (k < 29, a jump table; 1-4, 7, 12 do nothing).
+First the frame counter (W +0xAC4) = 0 and a[1] = all zero, alphas 0x80 / 0x80, length 0x28. Then
+per k: the interpolators of the work block's windows (a[0], a[2], a[3], a[4..7], a[13], a[14],
+a[16..18], the per-pad pl[] / plk[], c[]), the two cursor blinks D_005E7B1C / D_005E7B34
+(func_0030C160 reset, func_0030C190 start with 1.0f, 0, 0x40 / 0x20, 0, 1; or alpha = lo with
+dir / hold set), func_002CDBF0(8 / 10) (k 5 / 6), frame = 10000000 (k 17).
+
+How it got there: `tools/case_stores.py 0x2F9D10 --rec W.a=0x8A0,0x14,19 --rec
+W.cur=0xA1C,0x18,2 --rec W.pl=0xA4C,0x14,2 --rec W.plk=0xA74,0x14,2 --rec W.c=0xA9C,0x14,2
+--member W.frame=0xAC4 --draft` gave every record's values (its `?a3` / `?t0` are the entry's
+0x80 / 0x28, which the tool does not carry through the `jr`); written with the twin's
+`t34d_at` / `t34d_to` / `t34d_from` as `t2f9_*`; a template with five parts (the entry record,
+case 20's record, the a[0] blocks, c[1] of cases 14 / 15, c[1] of case 16; `from` or at + to
+each): 32 versions, one MATCH (from / atto / from / atto / atto), the rest 94.7-99.6% `[order]`.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- A store blast of interpolator records: an all-zero record (both rects zero) is one `from`
+  command (cur, tgt, time, a0, a1, len), a record with any nonzero coordinate at + to - even
+  when its target rect is zero too (case 20's a[1], alphas 0x80 / 0; c[1] of cases 14-16); the
+  32-version choice per record found it at once (the twin func_0034D1E0 uses the same split).
+- A record a blink function (tu_0030BFF0.c TbfBlink) works on while the unit's struct has `s16`
+  at +4 / +6 (the original: `lbu +6; sb +4`): a cast view of the global's address,
+  `((T2F9Bk *)&D_005E7100.cur[i])->a = ...->lo` - with a `%lo`-folded global the view costs
+  nothing (unlike a pointer kept in a register, Part A).
+
+### Notes for the real-build lane (fix-file step)
+
+1. `config/units.csv`: `tu_002F9D10,c,0x2F9D10-0x300360,0x38F960-0x38F9E0,,` (the rodata column
+   = jtbl_0038F960, 0x74 bytes + padding to 0x38F9E0; `tools/rodata_range.py tu_002F9D10 --also
+   func_002F9D10` prints exactly this range, the item `ok`, used only by this function). The
+   other items of the unit's file-map `.rodata` row (D_0038F940 / 947 / 94E, D_0038F9E0 ..,
+   D_0038FA20) stay extern. A file with a data range from C is promoted alone (brief section 5).
+2. Configure, then `tools/dk.sh python3 tools/check_fixes.py --apply
+   staging/fixes/tu_002F9D10__func_002F9D10.c`. The head (T2F9Bk, T2F9_BK, the three inlines)
+   lands above the function; no name clashes with the unit or its parked func_002FF940.c.
+3. Comments: the unit's head comment ("asm: 2F9D10, 2FF940") and `include/tu_002F9D10.h` line 13
+   (`/* asm */` after func_002F9D10's prototype) are stale after the fix.
+4. Later header step (not in passing): the unit's `T2F9Cur` is a TbfBlink (tu_0030BFF0.c: f32
+   t; u8 a, hi, lo; int dir; int hold); its `s16 f4 / f6` fields are used nowhere by name, so the
+   struct could take TbfBlink's layout and the view go.
+
+### What remains in the unit, next
+
+tu_002F9D10 after the fix: 30 of 31 C; only func_002FF940 (parked, 83.1%, nonmatching/) is left.
+
+### For the next review
+
+- Nothing blocked. The cheapest fresh function so far: a store-blast switch with a matched twin
+  of the same shape goes through `case_stores.py --draft` + the twin's inlines + one template
+  of the from / at + to choice per record, matched at the first compile. Worth a queue line:
+  other untried store-blast set-ups with a twin of 0.5+ (`tools/next.py --state untried`, the
+  switch functions whose twin is a `*_at` / `*_to` user).
+- `case_stores.py` does not carry the entry block's constants (a3 = 0x80, t0 = 0x28) into the
+  jump-table targets (`?a3` / `?t0`); m2c's draft has the values. A small tool fix for the
+  real-build lane: treat every jump-table target as a successor of the block with the `jr`.
+- Tool calls used: about 27.

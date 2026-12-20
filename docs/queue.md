@@ -277,7 +277,7 @@ with the lead in its header (the real-build lane puts it under `nonmatching/<Uni
 - [x] Part A: func_0015DF70 (tu_00151020; the shape of func_00156450, which it calls -
   `docs/notes/batch269.md`, Part D, has the forms that matched that one).
 - [x] Part B: func_00156EB0 (tu_00151020; the same shape).
-- [ ] Part C: func_002F9D10 (tu_002F9D10, 0xEB0; twin func_0034D1E0 in tu_0034D1E0.c,
+- [x] Part C: func_002F9D10 (tu_002F9D10, 0xEB0; twin func_0034D1E0 in tu_0034D1E0.c,
   similarity 0.60 - the best twin among the untried).
 - [ ] Part D: func_0018B1B0 (sc_ctrl; it calls func_0018AAF0 and func_0018ADD0, static C
   since batch 285 - `docs/notes/batch294.md`, Part D, has the unit's forms).
