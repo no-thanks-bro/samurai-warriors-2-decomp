@@ -6,7 +6,12 @@
  * callee keeps a1, while the original did not reuse it. Tried: other store orders of q / p,
  * a block-local pointer to y (98.0%), `p[1] = (QVec *)((u8 *)&x - 0x10)` (98.5%, not kept);
  * the pragma sweep changed nothing. Lead: a different signature / body of func_00204B00 that
- * makes MWCC treat a1 as written (its stores through a1 are the vu0 asm). */
+ * makes MWCC treat a1 as written (its stores through a1 are the vu0 asm).
+ * batch 292 (1 form): an empty asm statement with a "$5" clobber in func_00204B00 (end / early
+ * return / both) keeps the callee matched and changes nothing in the caller - MWCC does not take
+ * a static callee's kept registers from asm clobbers. Our callee writes neither a1 nor a3, yet the
+ * original keeps only a3: look for what the original callee did with b (a1) - a reassigned
+ * parameter, another helper - not for clobbers. */
 //@ func_00204C50 0x204c50
 //== best
 u8 *func_00204C50(u8 *d, void *m, int a, int b, int c)

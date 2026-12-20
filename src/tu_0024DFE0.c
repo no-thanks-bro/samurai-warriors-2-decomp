@@ -72,7 +72,7 @@ extern u32 D_005BD9C0[];            /* .bss [143] aura type bits per character (
 /* ---- functions of other units ---- */
 
 int func_00164F30(Chara *c, int k);                /* tu_00164810 (returns 0 / 1; its T165Ch view) */
-void func_00165450(Chara *c, u32 kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* tu_001652F0 (its definition has u32 params) */
+void func_00165450(Chara *c, int kind, u32 chara, u32 d, u32 e, u32 f, u32 g, u32 h);  /* tu_001652F0 (u32 params there; int kind = a caller's view: func_0024E240 loads it after the converted u8 arguments, batch 292) */
 void func_00165A90(Chara *c);                       /* tu_001652F0 */
 void func_0016B970(int i);                          /* tu_0016B970.c */
 
@@ -136,8 +136,82 @@ static Chara *func_0024E100(Chara *self, int a, int b, int c, int d) {
     return &D_00484350[l[j].f4];
 }
 
-/* func_0024E240: NON-MATCHING (99.1%, the order of two loads; needs a u8 view of func_00165450), best attempt in nonmatching/tu_0024DFE0/func_0024E240.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0024DFE0", func_0024E240);
+//@ func_0024E240 0x24e240
+void func_0024E240(Chara *c, T24EItem *t) {
+    Chara *o;
+    int back = 0;
+    u8 s15A;
+    u8 s15B;
+    f32 s160;
+    f32 s164;
+    int i;
+    if (c->b19C_7) {
+        s15A = c->f15A;
+        s15B = c->f15B;
+        s160 = c->f160;
+        s164 = c->f164;
+        back = 1;
+        o = &D_00484350[s15B];
+    } else if (t->f2C & 0x20) {
+        o = func_0024E100(c, 0, 0x1B, 0x40, 0x40);
+        if (!o) {
+            o = func_0024E100(c, 0x1C, 0x21, 0x2E, 0x38);
+        }
+        if (!o) {
+            o = func_0024E100(c, 0x22, 0x32, 0x40, 0x40);
+        }
+    } else if (t->f2C & 0x10) {
+        o = func_0024E100(c, 0x1C, 0x21, 0x2E, 0x38);
+        if (!o) {
+            o = func_0024E100(c, 0, 0x1B, 0x40, 0x40);
+        }
+        if (!o) {
+            o = func_0024E100(c, 0x22, 0x32, 0x40, 0x40);
+        }
+    } else {
+        o = func_0024E100(c, 0x22, 0x32, 0x40, 0x40);
+        if (!o) {
+            o = func_0024E100(c, 0, 0x1B, 0x40, 0x40);
+        }
+        if (!o) {
+            o = func_0024E100(c, 0x1C, 0x21, 0x2E, 0x38);
+        }
+    }
+    if (!o) {
+        func_0015FB70(c, 0xF);
+        return;
+    }
+    {
+        u32 e = c->f156;
+        u32 f = c->f154;
+        u32 g = c->f14F;
+        func_00165A90(c);
+        func_00165450(c, o->f118, t24e_id(o), o->f158, e, f, g, 0);
+    }
+    func_00164F30(c, 1);
+    if (back) {
+        c->b19C_7 = 1;
+        c->f160 = s160;
+        c->f164 = s164;
+        c->f15A = s15A;
+        c->f15B = s15B;
+        func_0025C9D0(c, s15A);
+    }
+    c->b19E_2 = 1;
+    func_0015FB70(c, 0xF);
+    func_0025C990(c);
+    if (c->f14E < 2) {
+        func_0016B970(c->f14E);
+    }
+    if (!c->b19C_7) {
+        for (i = 0; i < 3; i++) {
+            Chara *s = &D_00484350[c->f14E * 3 + 0x89 + i];
+            if (s && s->b198_1) {
+                func_0024E240(s, t);
+            }
+        }
+    }
+}
 
 //@ func_0024E5C0 0x24e5c0
 int func_0024E5C0(Chara *c) {

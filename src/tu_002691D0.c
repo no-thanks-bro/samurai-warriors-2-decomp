@@ -134,6 +134,7 @@ extern u64 D_004E3070[];        /* .bss texture pack handles (cmnparts.c CpTex) 
 void func_00105190(u64 *p);                     /* tu_00105100: GIF tag */
 void func_00105910(u64 *p, u64 tex, int a);     /* texture header */
 void func_00105B60(u64 *p, u64 tex, int a);     /* tu_00105100: strip header */
+void func_001A7AA0(int n, u64 *p);              /* tu_001A7980: the UV corners of a small digit */
 
 /* ---- this unit's functions ---- */
 
@@ -159,8 +160,87 @@ void func_00277A00(int k, int v);
 
 /* ---- functions ---- */
 
-/* func_002691D0: NON-MATCHING (94.8% (the temps of k * 0x2C, the prologue's schedule)), best attempt in nonmatching/tu_002691D0/func_002691D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002691D0);
+//@ func_002691D0 0x2691d0
+void func_002691D0(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    T26AHud *const h = &D_00583100;
+    int split;
+    int ofs;
+    int v;
+    int i;
+    T26AQuad *q;
+    int j;
+    s64 ya;
+    s64 yb;
+    int a;
+    int n;
+
+    split = 0;
+    ofs = 0;
+    if (D_004E2F70[0] & 2) {
+        split = 1;
+        if (k == 0) {
+            ofs = 0;
+        } else {
+            ofs = 0xC0;
+        }
+    }
+    v = D_004E2FB0[0] - D_004E2FAC[0];
+    if (v < 0) {
+        v = 0;
+    }
+    r->f00 = v;
+    r->f2B = 0;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 8; j++) {
+            q = &h->buf[i]->part[k].f000[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F42), 0);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+            if (split) {
+                ya = (s64)T26A_Y8(T26A_SY(ofs + 0x10)) << 16;
+                a = T26A_X(0x10 + j * 0xE);
+                q->xyz0 = (u64)a | ya | ((u64)0xFFFE << 32);
+                yb = (s64)T26A_Y8(T26A_SY(ofs + 0x10) + 0x12) << 16;
+                a = T26A_X(0x20 + j * 0xE);
+                q->xyz1 = (u64)a | yb | ((u64)0xFFFE << 32);
+            } else {
+                q->xyz0 = T26A_XYZ(T26A_X(0x180 + j * 0xE), T26A_Y8(0x146));
+                q->xyz1 = T26A_XYZ(T26A_X(0x190 + j * 0xE), T26A_Y8(0x158));
+            }
+            if (j == 2) {
+                q->uv0 = SCE_GS_SET_UV(0x1B88, 0xC08);
+                q->uv1 = SCE_GS_SET_UV(0x1C88, 0xD08);
+            } else if (j == 5) {
+                q->uv0 = SCE_GS_SET_UV(0x1B88, 0xD08);
+                q->uv1 = SCE_GS_SET_UV(0x1C88, 0xE08);
+            } else {
+                func_001A7AA0(0, q->hdr);
+            }
+        }
+        for (j = 0; j < 4; j++) {
+            q = &h->buf[i]->part[k].f280[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F42), 0);
+            q->rgbaq = SCE_GS_SET_RGBAQ(0, 0, 0, 0, 0x3F800000);
+            if (j < 2) {
+                if (split) {
+                    ya = (s64)T26A_Y8(T26A_SY(ofs + 0x10)) << 16;
+                    a = T26A_X(0x10 + j * 0xE);
+                    q->xyz0 = (u64)a | ya | ((u64)0xFFFE << 32);
+                    yb = (s64)T26A_Y8(T26A_SY(ofs + 0x10) + 0x12) << 16;
+                    a = T26A_X(0x20 + j * 0xE);
+                    q->xyz1 = (u64)a | yb | ((u64)0xFFFE << 32);
+                } else {
+                    q->xyz0 = T26A_XYZ(T26A_X(0x180 + j * 0xE), T26A_Y8(0x146));
+                    q->xyz1 = T26A_XYZ(T26A_X(0x190 + j * 0xE), T26A_Y8(0x158));
+                }
+            } else {
+                q->xyz0 = T26A_XYZ(T26A_X(0x180 + (j + 1) * 0xE), T26A_Y8(0x146));
+                q->xyz1 = T26A_XYZ(T26A_X(0x190 + (j + 1) * 0xE), T26A_Y8(0x158));
+            }
+            func_001A7AA0(0, q->hdr);
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002696A0);
 
@@ -221,8 +301,71 @@ static void func_0026A1B0(int k) {
     }
 }
 
-/* func_0026A520: NON-MATCHING (99.0% (the temps of k * 0x2C)), best attempt in nonmatching/tu_002691D0/func_0026A520.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_0026A520);
+//@ func_0026A520 0x26a520
+void func_0026A520(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    T26AHud *const h = &D_00583100;
+    int i;
+    int off;
+    int j;
+    int x;
+    int y;
+    T26AQuad *q;
+    T26AHdr *t;
+    off = 0;
+    if (D_004E2F70[0] & 2) {
+        off = (k == 0) ? 0 : 0xC0;
+    }
+    r->f14 = 0;
+    r->f1C = 0;
+    r->f20 = 0;
+    r->f25 = 0;
+    r->f26 = 4;
+    for (i = 0; i < 2; i++) {
+        q = &h->buf[i]->part[k].fC30;
+        x = 0x1DD;
+        y = off + 0x99;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3F02), 0);
+        q->rgbaq = T26A_GREY;
+        q->uv0 = SCE_GS_SET_UV(0x8, 0x748);
+        q->uv1 = SCE_GS_SET_UV(0x388, 0xA48);
+        q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+        q->xyz1 = T26A_XYZ(T26A_X(x + 0x1E), T26A_Y8(T26A_SY(y) + 0x1C));
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        x -= 0x4D;
+        y = off + 0x99;
+        for (j = 0; j < 5; j++) {
+            q = &h->buf[i]->part[k].fC80[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EEF), 0);
+            q->rgbaq = T26A_GREY;
+            q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+            q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+            q->xyz0 = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+            q->xyz1 = T26A_XYZ(T26A_X(x + 0x15), T26A_Y8(T26A_SY(y) + 0x1C));
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            q = &h->buf[i]->part[k].fE30[j];
+            func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EEF), 0);
+            q->rgbaq = T26A_GREY;
+            q->uv0 = SCE_GS_SET_UV(0xC88, 0x8);
+            q->uv1 = SCE_GS_SET_UV(0xF08, 0x308);
+            q->xyz0 = T26A_XYZ(T26A_X(x + 0x10), T26A_Y8(T26A_SY(y)));
+            q->xyz1 = T26A_XYZ(T26A_X(x + 0x25), T26A_Y8(T26A_SY(y) + 0x1C));
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+            x += 0x1D;
+            t = &h->buf[i]->part[k].fFC0;
+            func_00105190(t->tag);
+            t->val = T26A_ALPHA(0, 1, 0, 1, 0x80);
+            t->reg = 0x43;
+            t = &h->buf[i]->part[k].fE10;
+            func_00105190(t->tag);
+            t->val = T26A_ALPHA(0, 1, 0, 1, 0x80);
+            t->reg = 0x43;
+        }
+    }
+}
 
 //@ func_0026A9A0 0x26a9a0
 static void func_0026A9A0(int k) {
@@ -650,8 +793,60 @@ void func_002706D0(int k) {
     }
 }
 
-/* func_00270910: NON-MATCHING (98.4% (the temps of k * 0x2C)), best attempt in nonmatching/tu_002691D0/func_00270910.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00270910);
+//@ func_00270910 0x270910
+void func_00270910(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    T26AHud *const h = &D_00583100;
+    int y;
+    int off;
+    int i;
+    int j;
+    T26AQuad *q;
+    T26AStrip *s;
+    T26AHdr *t;
+    off = 0;
+    if (D_004E2F70[0] & 2) {
+        off = (k == 0) ? 0 : 0xC0;
+    }
+    r->f04 = 0;
+    r->f0C = 1;
+    r->f08 = 1;
+    r->f2A = 5;
+    y = off + 0x8F;
+    for (i = 0; i < 2; i++) {
+        q = &h->buf[i]->part[k].fFE0;
+        func_00105910(q->hdr, func_00107040(D_004E3070[0], 0x3EFE), 0);
+        q->rgbaq = T26A_GREY;
+        q->uv0 = SCE_GS_SET_UV(0x8, 0xB88);
+        q->uv1 = SCE_GS_SET_UV(0x308, 0xE08);
+        q->xyz0 = T26A_XYZ(T26A_X(0x1B0), T26A_Y8(T26A_SY(y)));
+        q->xyz1 = T26A_XYZ(T26A_X(0x1C4), T26A_Y8(T26A_SY(y) + 0x13));
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+        for (j = 0; j < 5; j++) {
+            s = &h->buf[i]->part[k].f1030[j];
+            func_00105B60(s->hdr, func_00107040(D_004E3070[0], 0x3EF1), 0);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+            s = &h->buf[i]->part[k].f1280[j];
+            func_00105B60(s->hdr, func_00107040(D_004E3070[0], 0x3EF1), 0);
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        }
+        t = &h->buf[i]->part[k].f14B0;
+        func_00105190(t->tag);
+        t->val = T26A_ALPHA(0, 1, 0, 1, 0x80);
+        t->reg = 0x43;
+        t = &h->buf[i]->part[k].f1260;
+        func_00105190(t->tag);
+        t->val = T26A_ALPHA(0, 2, 0, 1, 0);
+        t->reg = 0x43;
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00270C00);
 

@@ -30,6 +30,10 @@
  * a later web, u32 / s8 types, chained assignment, memcpy, whole-struct copies (a counted lb / sb
  * loop). A loop-carried `p++` gives the main loop but reuses p in the remainder (one instruction
  * short). Open class: docs/notes/batch165.md, guide section 6 (batch 165). */
+/* batch 292 (regwhatif: renumber - the remainder's byte after GS + i; 2 forms, 19 versions): the
+ * byte in a declared local (u8 / u32 / int, either declaration and statement order) is
+ * substituted (4 bad); p with two definitions or a copy breaks the unrolled main loop (57-75%).
+ * Batch 165's open class; no new lead. */
 extern u32 D_004E18F8[];
 void func_001A7570(void);
 extern u8 D_004E1889[];

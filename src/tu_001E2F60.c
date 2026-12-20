@@ -634,8 +634,42 @@ static void func_001E3970(void) {
     }
 }
 
-/* func_001E39D0: NON-MATCHING (batch 130 (99.1%, argument order)), best attempt in nonmatching/tu_001E2F60/func_001E39D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E39D0);
+//@ func_001E39D0 0x1e39d0
+E2Mi *func_001E39D0(u16 k, u16 id) {
+    E2Mi *m;
+    E2Res *r;
+    Model *m0;
+    int i = id;
+    if (i == 0x3C) {
+        m = (E2Mi *)func_001C5940();
+    } else if ((u32)(i - 0x3D) < 3) {
+        m = (E2Mi *)func_001C5BC0();
+    } else if (D_0051F8A0[i].m[1].f8) {
+        m = (E2Mi *)func_001C5990();
+    } else {
+        m = (E2Mi *)func_001C5940();
+    }
+    r = &D_0051F8A0[i];
+    m0 = &r->m[0];
+    if (func_00216A80() || func_00216AB0()) {
+        m = (E2Mi *)func_001C59E0();
+    }
+    if (m == NULL) {
+        return NULL;
+    }
+    if ((u32)(i - 0x3D) < 3) {
+        m->f208 = m->f1F0;
+        func_00197370((ModelInst2 *)m);
+    } else if (D_0051F8A0[i].m[1].f8) {
+        func_001499F0((ModelInst2 *)m, m0, &r->m[1]);
+    } else {
+        func_001499F0((ModelInst2 *)m, m0, 0);
+    }
+    m->used = 1;
+    func_00149AF0((ModelInst2 *)m);
+    m->b2 = 1;
+    return m;
+}
 
 //@ func_001E3B90 0x1E3B90
 static void func_001E3B90(E2Tbl *t) {

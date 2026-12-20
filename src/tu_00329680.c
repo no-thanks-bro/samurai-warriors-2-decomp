@@ -2495,8 +2495,43 @@ static int func_00331950(void) {
 }
 
 /* event 34: every player is moved to a random square of a list */
-/* func_00331B60: NON-MATCHING (96.8% (schedule of one loop step)), best attempt in nonmatching/tu_00329680/func_00331B60.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00329680", func_00331B60);
+//@ func_00331B60 0x331b60
+int func_00331B60(void) {
+    char buf[0x100];
+    int list[0x50];
+    int k;
+    int n;
+    u32 r;
+    int s;
+    switch (D_005BE131[0]) {
+    case 0:
+        T329_MSG(buf, 76);
+        D_005BE131[0]++;
+        break;
+    case 1:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                D_005C1815[0].b5 = 0;
+                n = func_00289BE0(list);
+                for (k = 0; k < 4; k++) {
+                    r = n ? t329_rand() % n : 0;
+                    s = list[r];
+                    T329_GAME->pl[k].last = 0x50;
+                    T329_GAME->pl[k].sq = s;
+                    func_002890D0(T329_GAME->pl[k].sq, k, 1);
+                }
+                D_005BE131[0]++;
+            }
+        }
+        break;
+    }
+    if (D_005BE131[0] >= 2) {
+        D_005BE131[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 /* the dispatcher: event k (D_005BE132) on square sq for player j */
 //@ func_00331D60 0x331d60

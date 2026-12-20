@@ -7229,3 +7229,29 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   after it (`src = MDL(o)->f208; d->v10.x = 0.0f; d->v10.y = src->v0.y;`); the value read into a
   local first puts the `lwc1` before the store, the direct expression puts the whole chain after
   it (func_00156450).
+
+### Study 292 Part C, study 294 Part A (put in by batch 281 Part A)
+
+- *[order] Argument loads in the wrong order where one argument is passed through a cast*
+  (`(int)&r->m[1]`, a2 set before a1): give the callee's parameter the argument's real type (a
+  pointer) in the shared prototype - the converted argument is evaluated first, a plain one in
+  source order (func_001E39D0: `include/model.h` func_001499F0 `Model *m2`, 99.1% -> MATCH; the
+  rule "Prototypes decide the order" again).
+- *[order] A plain int argument the original loads LAST behind u8 values* (`lbu a3; andi a2; lw
+  a1`): the caller's view of the callee with `int` for that parameter and u32 for the u8 ones - the
+  converted u8 arguments go first (right to left), the plain one after them; an all-u32 or all-u8
+  view loads the int first (func_0024E240: `func_00165450(Chara *, int kind, u32 chara, u32 d,
+  ...)` as the unit's own declaration, 99.1% -> MATCH).
+- *[order] A preset `best = NULL` one slot early among the loads of a block head*: declare the
+  locals without initialisers and sweep the order of the head's plain assignments (one `//%%perm`
+  sweep, 120 orders of five statements in one compile; six match - func_00182810, 98.1% -> MATCH).
+- *[regs] A constant store and an indexed stack-array load swapped* (regwhatif: number the
+  constant after the address): read the array element into a declared local before the
+  constant's store, then store the local (`s = list[r]; pl[k].last = 0x50; pl[k].sq = s;`); a
+  pointer local to the element does not do it (func_00331B60, 96.8% -> MATCH).
+- *[regs] / [order] A record pointer `&h->r[k]` (a k * 0x2C chain) whose temps get other registers
+  next to a flag test in the first block* (regwhatif: "the interference graph differs", the chain's
+  temp against the flag's lui): take the pointer from the symbol itself BEFORE the base pointer,
+  `T26ARec *r = &D_00583100.r[k]; T26AHud *const h = &D_00583100;` - the chain is emitted ahead of
+  the la and the flag's lui is scheduled behind it; h first and r after it changes nothing
+  (func_00270910, func_0026A520, func_002691D0, 94.8-99.0% -> MATCH; study 294 Part A).

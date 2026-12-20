@@ -186,6 +186,8 @@ void func_00182BE0(int a);
 int func_0017C260(void);
 void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
+void func_001F8580(ScPt8 *p, f32 *x, f32 *y);  /* tu_001F6F20 (T1F6XZ * there) */
+void func_00219AA0(int k, int on);      /* map k on / off (MiniMap.h) */
 void func_0018ADD0(ScEnts *d, u32 n);
 /* func_002A8900 / 8980 / 8A20 / 8AA0: SceneTitle.h (batch 54; types.h before) */
 static void func_0018AFB0(int i);
@@ -578,7 +580,87 @@ void func_00182770(int a) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00182810);
+//@ func_00182810 0x182810
+void func_00182810(ScPt8 *p) {
+    f32 x;
+    f32 y;
+    func_001F8580(p, &x, &y);
+    {
+        ScMap *map = SC_MAP0;
+        ScMapEnt *e = SC_MAP0->pt;
+        f32 fx;
+        f32 fy;
+        ScMapEnt *best = NULL;
+        int i;
+        int m = 0xF0;
+        fy = y;
+        fx = x;
+        for (i = 0; i < 12; i++, e++) {
+            if (e->f0 == 0) {
+                best = e;
+                break;
+            }
+            if ((int)e->f0 < m) {
+                m = e->f0;
+                best = e;
+            }
+        }
+        if (best != NULL) {
+            best->f0 = 0xF0;
+            best->f10 = fx;
+            best->f14 = fy;
+            best->f4 = 0;
+            best->f8 = 0;
+            best->fC = 0;
+            if (D_0058DE23.b0) {
+                map->f280 = 0xF0;
+                func_00219AA0(0, 0);
+            } else if (map->f280 > 0) {
+                map->f280 = 0xF0;
+            }
+        }
+    }
+    {
+        ScMap *const map = &D_0058DE30;
+        ScMapEnt *e;
+        f32 fx;
+        f32 fy;
+        ScMapEnt *best;
+        int i;
+        int m;
+        e = map->pt;
+        fy = y;
+        best = NULL;
+        m = 0xF0;
+        fx = x;
+        if (D_004E2F70[0] & 2) {
+            for (i = 0; i < 12; i++, e++) {
+                if (e->f0 == 0) {
+                    best = e;
+                    break;
+                }
+                if ((int)e->f0 < m) {
+                    m = e->f0;
+                    best = e;
+                }
+            }
+            if (best != NULL) {
+                best->f0 = 0xF0;
+                best->f10 = fx;
+                best->f14 = fy;
+                best->f4 = 0;
+                best->f8 = 0;
+                best->fC = 0;
+                if (D_0058E0B3.b0) {
+                    map->f280 = 0xF0;
+                    func_00219AA0(1, 0);
+                } else if (map->f280 > 0) {
+                    map->f280 = 0xF0;
+                }
+            }
+        }
+    }
+}
 
 //@ func_001829C0 0x1829c0
 f32 func_001829C0(void) {
@@ -2433,7 +2515,6 @@ void func_002BB430(int i, int a1);      /* ObjAction */
 void func_0018F430(void);               /* Field */
 u32 func_00190F40(void);                /* tu_00190F10 (asm) */
 void *func_001975B0(int i);             /* tu_00196E60: point i's position (a QVec) */
-void func_00219AA0(int k, int on);      /* map k on / off (MiniMap.h) */
 extern u8 D_004E2FBE[];                 /* .bss: the name id of each kind (ScenePreBattle.c) */
 typedef struct { f32 x, z; } ScXZ;      /* func_00191510's world x / z pair */
 

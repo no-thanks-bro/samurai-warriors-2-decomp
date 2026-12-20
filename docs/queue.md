@@ -166,7 +166,7 @@ Commit: `tools/commit_batch.sh build 269 "<what>" staging/<each promoted file>.c
 
 Needs: 269 ticked (one real-build agent at a time).
 
-- [ ] Part A: no join yet - standing line 3 for all that waits in `staging/fixes/` and
+- [x] Part A: no join yet - standing line 3 for all that waits in `staging/fixes/` and
   `staging/improved/`: the four fix files of study 292 Part C (func_001E39D0,
   func_0024E240, func_00182810, func_00331B60) and its two header lines - two of the
   fixes need an edit outside the function: func_001499F0's third parameter as a pointer

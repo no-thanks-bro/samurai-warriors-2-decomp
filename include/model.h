@@ -59,7 +59,7 @@ void func_00149960(ModelInst2 *, const float (*)[4], const float (*)[4], const f
 void func_0014FD40(ModelInst *inst);                /* draw: reads 0x160 / 0x164 / 0x165, lq of m120 (Bullet.c) */
 void func_0014FF00(const float (*)[4], const float (*)[4], const float *); /* lights, as func_00149960 */
 /* batch 83 (Weapon.c) */
-void func_001499F0(ModelInst2 *p, Model *m, int a);   /* set a ModelInst2 up from a Model */
+void func_001499F0(ModelInst2 *p, Model *m, Model *m2);   /* set a ModelInst2 up from a Model */
 /* batch 135: build the bone matrices of both frames, then n more frames (flag = func_00149B00's
  * byte flag; tu_00161620.c passes 0 / 1, tu_001E2F60.c an int). tu_00147B30.c defines it on
  * its own T147Inst2 view (it does not include this header). */

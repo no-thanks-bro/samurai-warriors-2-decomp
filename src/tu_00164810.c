@@ -370,7 +370,7 @@ int func_00164F30(T165Ch *o, int k) {
             o->c.f11C = 0;
             return 0;
         }
-        func_001499F0((ModelInst2 *)o->c.f11C, mb, (int)&res->fE0);
+        func_001499F0((ModelInst2 *)o->c.f11C, mb, &res->fE0);
     } else {
         func_001499F0((ModelInst2 *)o->c.f11C, mb, 0);
     }

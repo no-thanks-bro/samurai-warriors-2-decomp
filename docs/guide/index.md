@@ -92,6 +92,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A bool stored into a bitfield, its `sltu` in another register → `b = v ? 1 : 0` (not `v != 0`); `!bit` → `0 == bit` (`xor; sltiu`) 7161-7163 "A bool stored into a bitfield"
 - An argument register the original never sets before a call → it is the caller's own parameter still there: pass the parameter 7176-7178 "An argument register the original never sets"
 - regwhatif "graph differs: ... another value is live in v0" next to a call of a same-unit asm function defined above → test that callee as an empty static stub in a unit copy (one run); a MATCH = the callee must become static C first 7208-7213 "regwhatif "graph differs: rN needs v1"
+- A constant store and an indexed stack-array load swapped (regwhatif: the constant after the address) → read the element into a declared local before the constant's store (a pointer local to it does not do it) 7248-7251 "A constant store and an indexed stack-array"
+- A record pointer `&h->r[k]` (a k * 0x2C chain) next to a flag test, "graph differs" (the chain's temp against the flag's lui) → take the pointer from the symbol BEFORE the base pointer: `r = &D_X.r[k]; h = &D_X;` 7252-7257 "A record pointer `&h->r[k]`"
 
 ## [order] the same instructions in another order
 
@@ -116,6 +118,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `addu` operands of a product plus a value swapped → the product into a local first (`m = byte * rate; m += v;`) 7179-7181 "A product added to a value"
 - One instruction one slot off that the compiler makes itself (a hoisted constant's `mtc1`, a counter's `= 0`, an argument's sign extension, a loop index) → no source form moved it in five functions: one form, then park 7191-7196 "One instruction one slot off that the compiler"
 - GS packet words (scissor / XYZ) with their terms in the other order → one term shifted into an s64 local first (y1 << 48 first; y << 16 with x in place or in an int local) 7197-7199 "A GS scissor word whose y1", 7200-7202 "graph-differs XYZ words", 7203-7207 "XYZ words whose x term"
+- Argument loads in the wrong order, one argument passed through `(int)` → the callee's parameter with the argument's real type (a pointer) 7235-7239 "Argument loads in the wrong order where one"; a plain int argument loaded LAST behind u8 values → the caller's view with `int` for it and u32 for the u8 ones 7240-7244 "A plain int argument the original loads LAST"
+- A preset `best = NULL` one slot early among a block head's loads → locals without initialisers, one `//%%perm` sweep of the head's plain assignments 7245-7247 "A preset `best = NULL` one slot"
 
 ## [code] instructions added or missing
 
