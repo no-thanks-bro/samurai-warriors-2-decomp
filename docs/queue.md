@@ -269,7 +269,7 @@ with the function in place). Matched → `staging/fixes/<Unit>__func_XXXXXXXX.c`
 matched → the best version as a new parked file `staging/improved/<Unit>__func_XXXXXXXX.c`
 with the lead in its header (the real-build lane puts it under `nonmatching/<Unit>/`).
 
-- [ ] Part A: func_0015DF70 (tu_00151020; the shape of func_00156450, which it calls -
+- [x] Part A: func_0015DF70 (tu_00151020; the shape of func_00156450, which it calls -
   `docs/notes/batch269.md`, Part D, has the forms that matched that one).
 - [ ] Part B: func_00156EB0 (tu_00151020; the same shape).
 - [ ] Part C: func_002F9D10 (tu_002F9D10, 0xEB0; twin func_0034D1E0 in tu_0034D1E0.c,
