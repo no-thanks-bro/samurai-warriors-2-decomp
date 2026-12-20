@@ -132,12 +132,14 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
-on 2026-12-20, at the checkpoint after batch 282: sha1 OK, 73.229%, 4513 functions, all
-224 units pass `mwcc_try.py --data` (115 s).
+on 2026-12-20, at the checkpoint after batch 290: sha1 OK, 74.409%, 4636 functions, all
+232 units pass `mwcc_try.py --data` (124 s); 222 parked files check OK.
 Docker Desktop must be running for every build step.
-Waiting outside the build: 12 staging files of batches 272–280 (items 265, 267 and 269
-promote them) and `staging/tu_001B2E80.c` (item 281 joins it into `src/Bullet.c`); all 14
-files in `staging/` pass `tools/verify.sh staging/<file>.c`; `staging/fixes/` is empty.
+Waiting outside the build: four staging files of batches 278 / 280 (item 269; two of them
+are complete since studies 284 / 290), `staging/tu_001B2E80.c` (5 of 6; item 281 joins it
+into `src/Bullet.c`) and the two complete rows tu_0024BF70 / tu_0024C7F0 as standalone
+files (item 281); all six files in `staging/` pass `tools/verify.sh staging/<file>.c`;
+`staging/fixes/` is empty.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -168,43 +170,56 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-20) after one round — items 261, 263 (real build), 288 (harness study)
-and 282 (harness), with the short apply item 279 — and its checkpoint; nothing is
-running, nothing is half-done.** The user: "Okay, start, but only one round, then stop
-and report". It was the first round with the process changes of `docs/process_review.md`.
-What it showed (the last section of that file has the table): 71.424% → 73.229% (+1.805
-points, 76 functions, 19 units) in about 1 h 45 of agent time for about 18M token
-equivalents, against +1.248 points in about 3 h for about 23M in the round before. A
-group of six or seven files is promoted by one session of about 45 turns in 7–8 minutes
-(about 0.08M a file against 0.35M); the register check turned 21 parked functions into
-matches at about 0.36M each; every commit passed at the first try and the main session's
+**Stopped (2026-12-20) after one more round — items 265, 267 (real build), 284 and 290
+(harness studies) — and its checkpoint; nothing is running, nothing is half-done.** The
+user: "continue, one more round then stop and report". It was the second round with the
+process changes of `docs/process_review.md`, and it held the gain of the first
+(`docs/process_review.md`, last section): 73.229% → 74.409% (+1.180 points, 123
+functions, 8 units) in about 1 h 10 of agent time for about 11M token equivalents — 9.5M
+a point (10.0M in the round before, 18.5M before the changes), 58 minutes a point in both
+rounds (147 before). Every commit passed at the first try and the main session's
 `tools/verify.sh --clean` gave the same number. The standing checkpoint interval is 4
 batches. How many rounds the next sitting gets is the user's call (run the loop as usual
 until they say stop, or for the number of rounds or batches they name — then stop by
 yourself after the last one, with the full handoff).
 
 The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–282 and kept it; nothing was said about option B.
+The user tried it over batches 60–290 and kept it; nothing was said about option B.
 
 - **First when the user says to start / "continue":** resume checklist of
-  `docs/playbook.md` §1 (clean tree, Docker up), then launch **265 Part A** (real build:
-  tu_00114ED0 alone) and **284** (harness study: two stores the original keeps in source
-  order) together, each with the launch message of playbook §2 and `subagent_type:
-  "decomp-worker"`. Then part after part, item after item: real-build lane 265 → 267 →
-  269 → 281 → 283 → 257, harness lane 284 → 290 → 292 (one harness session at a time
-  while more than about ten staging files wait). The **checkpoint** comes after four
-  items (265, 267, 284, 290 — the user's number counts items, not parts):
-  `tools/verify.sh --clean`, `tools/agent_cost.py` on the sessions (playbook §4 step 3a).
-  Next free batch numbers: 285 (real build), 294 (harness).
-- **Waiting outside the build: 12 staging files** — batches 272 and 274 (6 files: item
-  265), 276 (2: item 267), 278 and 280 (4: item 269), with their parked attempts in
-  `staging/nonmatching/`; and `staging/tu_001B2E80.c` (batch 282: 4 of 6 functions match;
-  item 281). `staging/tu_001A0380.c` is not promoted (superseded by
-  `staging/tu_0019E2E0.c`; item 269 deletes it and moves its parked files). Standalone
-  files of asm rows live in `staging/nonmatching/<row>/` (tu_0024A750, tu_0024BF70,
-  tu_0024C7F0, tu_0033A640, tu_00217F50, tu_00353EC0); two of them **match** and wait for
-  their rows: func_0024CA70 (row tu_0024C7F0: item 281 Part B) and func_0024C240 (row
-  tu_0024BF70: only with func_0024BF70 static above it, 90.4% — study 290 Part C).
+  `docs/playbook.md` §1 (clean tree, Docker up), then launch **269 Part A** (real build:
+  the two files of batch 278) and **292 Part A** (harness study: the register check over
+  the parked files of the classes "order" and "code", no source forms yet) together, each
+  with the launch message of playbook §2 and `subagent_type: "decomp-worker"`. Then part
+  after part, item after item: real-build lane 269 → 281 → 283 → 257, harness lane 292 →
+  294 (one harness session at a time). The **checkpoint** comes after four items (269,
+  281, 292, 294 — the user's number counts items, not parts): `tools/verify.sh --clean`,
+  `tools/agent_cost.py` on the sessions (playbook §4 step 3a). Next free batch numbers:
+  285 (real build), 296 (harness).
+- **Waiting outside the build** — item 269: `staging/tu_0034A6A0.c` (complete, 6 of 6),
+  `staging/tu_0034B300.c`, `staging/tu_0019E2E0.c`, `staging/tu_00337D30.c` (complete, 4
+  of 4, its `.rodata` 0x399400–0x399470), with their parked attempts in
+  `staging/nonmatching/`; `staging/tu_001A0380.c` is not promoted (superseded by
+  `staging/tu_0019E2E0.c`; item 269 deletes it and moves its parked files). Item 281:
+  `staging/tu_001B2E80.c` (5 of 6, the giant func_001B3A90 asm) and the rows tu_0024BF70
+  (2 of 2) and tu_0024C7F0 (3 of 3), complete as standalone files in
+  `staging/nonmatching/<row>/`. Other standalone parked files of asm rows:
+  tu_0024A750, tu_0033A640, tu_00217F50, tu_00353EC0. Header lines for parked files under
+  `nonmatching/` wait in `docs/notes/batch290.md` (Parts B and D; item 269 Part C).
+- Decisions of the round of 2026-12-20, batches 265–290 (do not re-decide; those still to
+  be carried out are under items 269 / 281 as "Changed by study ..."): **tu_00114ED0 is
+  one unit** (0x114ED0–0x118010, 77 of 82 in C, its `.rodata` stays extern - the
+  fallback; the file map's `.data` border is at 0x35D754); **tu_00118010 is three rows
+  joined**; tu_00118310's `.data` comes from C (the border at 0x35E100); a second name at
+  one address is a "linker-only" `// ld:` line in `config/symbol_addrs.txt` (splat
+  refuses two names; `configure.py` and `tools/mwcc_try.py` read the lines since batch
+  265); func_00115160 returns `int`; **func_001B2E80 stays `static`** when tu_001B2E80
+  joins Bullet.c (func_001B3410's match depends on it); **the rows tu_0024BF70 and
+  tu_0024C7F0 are promoted in full** (both helpers match since study 290 Part C); the
+  kept-back money D_005C1228 is written as a byte offset of the board block (D_005BE140 +
+  0x30E8) - a struct member does not work; the GS-word `or` form and the static-callee
+  lever have no further parked candidates (study 290 Parts B and D); an "as budget
+  allows" step is a part of its own.
 - Decisions of the round of 2026-12-19 / 20, batches 261–282 (do not re-decide; those
   still to be carried out are under items 281 / 283 with their fallbacks): **tu_001B2E80
   is the head of `src/Bullet.c`** (item 281 Part A; fallback its own unit); **the row
@@ -1527,6 +1542,27 @@ The user tried it over batches 60–282 and kept it; nothing was said about opti
     changes (about 18M token equivalents and 1 h 45 of agent time for +1.805 points,
     against 23M and 3 h for +1.248); full handoff. The round: 71.424% → 73.229% (4437 →
     4513 functions, 205 → 224 C units).
+  - Batch 284 (2026-12-20, study, one session): two stores that may alias keep source
+    order - func_00338910 and func_00339300 match (`staging/tu_00337D30.c` complete), and
+    func_00288DB0 / func_00288F40 by the same rule (fix files).
+  - Batch 265 (two parts): tu_00114ED0 promoted alone (77 of 82 functions,
+    `include/tu_00114ED0.h`); the five files of batch 274 (tu_001145F0, tu_00118670,
+    tu_00118010 as three rows, tu_001181C0, tu_00118310 with its `.data`) and study 284's
+    two fix files; "linker-only" names in `config/symbol_addrs.txt`. 74.019%, 4618
+    functions, 230 C units.
+  - Batch 290 (study, four parts): the four near misses match (func_0034AB30,
+    func_001B3410, func_00343800, func_001A1CA0); the GS-word form on five more: none;
+    the pair func_0024BF70 / func_0024C7F0 matches and with it the rows tu_0024BF70 and
+    tu_0024C7F0 in full; the static-callee lever: no candidate left (func_0018B130
+    matches behind three parked callees).
+  - Batch 267 (one session): tu_0017DAE0 (11 of 12) and tu_0017B170 (5 of 6) promoted as
+    one group, study 290's two fix files put in (RelayCamera complete); func_002691D0
+    parked at 94.8%. 74.409%, 4636 functions, 232 C units.
+  - Checkpoint after batch 290 + stop (2026-12-20): `tools/verify.sh --clean` PASS at
+    74.409% in 124 s; all six staging files and 222 parked files pass; the second
+    round after the process changes (about 11M token equivalents and 1 h 10 of agent time
+    for +1.180 points); full handoff. The round: 73.229% → 74.409% (4513 → 4636
+    functions, 224 → 232 C units).
 
 
 
@@ -3383,6 +3419,29 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
   three short decisions written into queue items while the agents ran (each committed
   `--only docs/queue.md` at once). (7) An agent's notice "waiting on its own background
   work" needs nothing: its report comes when the commit check ends.
+- Checkpoint after batch 290 + stop (2026-12-20), the second round with the process
+  changes: (1) The gain held: 9.5M token equivalents and 58 minutes of agent time a point
+  of progress, as in the round before (18.5M and 147 minutes before the changes). (2) The
+  sessions were 47–111 turns, not 50: the promotions of this round were not plain (one
+  82-function unit with a header, a join of three rows, data from C - four commits in one
+  part), and item 267's "as budget allows" tail (ten runs on a large function, parked)
+  cost about half its session. Such a tail is a part of its own from now on. (3) A lead
+  with a named next step pays; a form tried on files that only look alike does not: all
+  twelve matches of the two studies came from leads an earlier study or batch had written
+  down (two stores, four near misses, the twin helpers and their callers), while the two
+  sweeps of a form over similar files matched nothing (the GS-word form on five, the
+  static-callee lever). Write study parts from named leads; a sweep gets one small part
+  at most. (4) A parked function cost 0.5M this round (0.36M in the round before): the
+  best leads go first, so this number will keep rising - watch it at each checkpoint and
+  move the harness lane back to fresh code (large functions with `tools/card.py`) when it
+  passes what a fresh function costs (about 0.6M). (5) A helper that matches frees its
+  callers: two helpers gave four functions and two whole rows; chains of small parked
+  callees are worth an item (294 Part D). (6) Promotion agents repaired tools on the way
+  (`tools/promote_group.py`, `tools/promote.py`, the `// ld:` lines in `configure.py`);
+  the commit's full check and the checkpoint's clean check cover that, no extra step.
+  (7) What a study changes for a waiting promotion item was written into that item at
+  once (four short `--only docs/queue.md` commits); the promotion sessions then needed no
+  word from the main session.
 
 
 

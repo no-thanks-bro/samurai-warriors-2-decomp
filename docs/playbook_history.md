@@ -371,3 +371,8 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   37–132 turns with a mean context of 62–161k tokens (before: 155–227 turns, 217k and
   more); about 1 h 45 of agent time (before: 3 h). No cut-off; the chat stood still once
   until the user wrote "continue please".
+- 2026-12-20, the same chat, "continue, one more round then stop and report": items 265,
+  267 (real build) and 284, 290 (harness studies), eight sessions. 73.229% → 74.409%
+  (+1.180%, 4513 → 4636 functions, 224 → 232 units; six staging files and two complete
+  rows wait). About 11M token equivalents, sessions of 47–111 turns with a mean context
+  of 85–139k tokens, about 1 h 10 of agent time. No cut-off.

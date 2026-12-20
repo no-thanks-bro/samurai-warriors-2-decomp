@@ -13,13 +13,10 @@ batches it names are ticked.
 (`docs/playbook.md` §4), refill this queue, report to the user.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
-Last checkpoint: after batch 282 (2026-12-20; 73.229%, 4513 functions, 224 C units;
-`tools/verify.sh --clean` PASS). The round before it was the first with the process changes
-of `docs/process_review.md` (grouped promotion, parts, the lean worker type, the register
-check); what they brought is in that file's last section. Stopped after it on the user's
-word. **This sitting (2026-12-20, the user: "continue, one more round then stop and
-report"): one round = the four items 265, 267 (real build) and 284, 290 (harness), part by
-part - then the checkpoint, the full handoff, a stop and the report.**
+Last checkpoint: after batch 290 (2026-12-20; 74.409%, 4636 functions, 232 C units;
+`tools/verify.sh --clean` PASS). Stopped after it on the user's word; nothing is running.
+The two rounds since the process changes are measured in the last sections of
+`docs/process_review.md`.
 
 How the lanes run (playbook §2):
 - Workers are launched with `subagent_type: "decomp-worker"` (12k tokens of fixed context
@@ -28,20 +25,23 @@ How the lanes run (playbook §2):
   session ticks its own part line as its last edit; `tools/commit_batch.sh` ticks the item
   when no part is open). The launch message names the part. Parts of one item run one
   after the other. All parts of item N write `docs/notes/batchN.md` (a section per part).
-  A part should stay near 50 turns (a session of 100 turns costs four times one of 50).
+  A part should stay near 50 turns (a session of 100 turns costs four times one of 50):
+  an "as budget allows" step is a part of its own, never the tail of a promotion part.
 - The checkpoint count is in **items** (batches), as always: every 4 — the user's number.
-- One real-build session at a time; one harness session at a time while more than about
-  ten staging files wait (12 wait now).
-- Next: 265 Part A (real build) and 284 (harness) together. Real-build lane: 265 → 267 →
-  269 → 281 → 283 → 257. Harness lane: 284 → 290 → 292. The next checkpoint is after 265,
-  267, 284 and 290.
+- One real-build session at a time; one harness session at a time (the studies share the
+  parked files).
+- Next: 269 Part A (real build) and 292 Part A (harness) together. Real-build lane: 269 →
+  281 → 283 → 257. Harness lane: 292 → 294. The next checkpoint is after 269, 281, 292
+  and 294.
 - A study's fix files (`staging/fixes/`) are put in by the next real-build part (standing
   line 3 of that lane). When the real-build lane has no part left before a checkpoint or a
   stop, write a short apply item (as item 279 was: one session, about 40 turns).
+- What a study's report changes for a waiting promotion item is written into that item
+  at once (`--only docs/queue.md` commit), as "Changed by study N: ...".
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it. If the user names a
   number of rounds or batches, write it here at the start.
-Next free batch numbers: **285** (real-build lane, odd numbers), **294** (harness lane).
+Next free batch numbers: **285** (real-build lane, odd numbers), **296** (harness lane).
 
 ---
 
@@ -77,101 +77,10 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [x] 265 | real build | promote tu_00114ED0 (batch 272) and the files of batch 274
-
-Needs nothing but this lane's order (one real-build agent at a time).
-
-- [x] Part A: tu_00114ED0 (alone), its file-map label fix, its header and the callers'
-  prototypes, the guide line — the first block of decisions below.
-  Also, once: the forms that worked in study 288 (`docs/notes/batch288.md`, the list in
-  each of its three parts) go into `docs/guide/idioms.md` and `docs/guide/index.md` (the
-  `[regs]` group; `tools/guide_index.py --check`) — they were not copied when its fix
-  files were put in, and studies 290 / 292 read them there.
-- [x] Part B: the five files of batch 274 — the second block of decisions.
-  First (standing line 3) the two fix files of study 284 for `src/tu_00288D20.c`
-  (func_00288DB0, func_00288F40): they need one edit of the unit's board-size read as
-  well - the steps are in `docs/notes/batch284.md`; its guide §6 line goes into the guide.
-
-Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch272.md`, `docs/notes/batch274.md`).
-3. Items 261 / 263 left nothing for this item.
-
-Decisions (main session, after batch 272; the sha1 gate is the judge):
-
-- `staging/tu_00114ED0.c` → unit **tu_00114ED0** (0x114ED0–0x118010, the whole file-map
-  row tu_00114ED0_gs_cdvd as one unit — confirmed: calls cross it end to end, one shared
-  `.sbss` block). First with the data columns empty; then `.rodata` 0x374840–0x374850 from
-  C if `tools/rodata_range.py` says every user is C (fallback: empty). `.data`, `.sbss`
-  and `.bss` stay extern. func_00117000 static (required for func_001171B0); the five
-  parked functions (0x115580, 0x115C60, 0x1166C0, 0x1169D0, 0x116C10) are `INCLUDE_ASM`
-  and not retried.
-- `config/file_map.csv`: D_0035D6F8 (0x35D6F8–0x35D754) is the movie library's
-  configuration record, so the row's `.data` probably starts at 0x35D754 — move the border
-  only as a label fix, if the sha1 stays OK; else leave it and say so in the notes.
-- The caller prototypes that differ (SeManager.c, tu_0017BFE0.c, tu_00100840.c, file.c —
-  the promotion list of `docs/notes/batch272.md`): the definition's type through the test
-  of step 2 (a new `include/tu_00114ED0.h`); a unit that changes keeps its local view.
-- The guide gets the line batch 272 proposes: a caller stuck near 98% with a same-file
-  callee — try the callee `static` before a pragma sweep.
-
-Decisions (main session, after batch 274 — its notes' promotion lists and "Unit boundary"
-sections; every file its own unit, the sha1 gate is the judge, parked functions
-`INCLUDE_ASM` and not retried, `.bss` / `.sbss` extern). Order: tu_00114ED0 first and
-alone, then the five files below by the rule at the top of this lane (tu_001145F0 and
-tu_00118670 are plain: one group; the other three carry a fallback or data: each alone).
-
-- `staging/tu_00118010.c` → unit **tu_00118010** (0x118010–0x1181C0: the rows
-  tu_00118010_sound, tu_00118150 and tu_001181A0_sound as one unit, as staged; fallback:
-  the three rows). It is **not** joined to tu_00114ED0 now (the evidence is split —
-  `docs/notes/batch274.md`; a backlog candidate).
-- `staging/tu_001145F0.c` → unit **tu_001145F0** (0x1145F0–0x114ED0; func_00114840 93.7%
-  `INCLUDE_ASM`).
-- `staging/tu_001181C0.c` → unit **tu_001181C0** (0x1181C0–0x118310) with its `#pragma
-  no_branch_likely off` and the three `config/symbol_addrs.txt` lines at 0x39BE80 its
-  promotion list names; if the sha1 does not hold, the row stays asm and the notes say what
-  differed.
-- `staging/tu_00118310.c` → unit **tu_00118310** (0x118310–0x118670); `.data`
-  0x35E050–0x35E0F0 from C as a second build (fallback: extern). The file map's `.data` row
-  that is 0x10 too wide: a label fix only, if the sha1 stays OK.
-- `staging/tu_00118670.c` → unit **tu_00118670** (0x118670–0x119208).
-
-Notes → `docs/notes/batch265.md`.
-Commit: `tools/commit_batch.sh build 265 "<what>" staging/<each promoted file>.c` (and the
-`staging/nonmatching/<Unit>` directories that exist) — one commit per group (the rule at the top of this lane).
-
-### [x] 267 | real build | promote the two files of batch 276
-
-Needs: 265 ticked (one real-build agent at a time; tu_00114ED0 must be in the build).
-
-Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch276.md`).
-3. As budget allows: the largest pools (`tools/untried.py`); the files of batches 278 / 280
-   are item 269's.
-
-Decisions (main session, after batch 276 — its notes' promotion lists and "Unit boundary"
-sections; the sha1 gate is the judge; parked functions `INCLUDE_ASM` and not retried;
-`.bss` / `.sbss` extern; differing struct views of the callers stay local):
-
-- `staging/tu_0017DAE0.c` → unit **tu_0017DAE0** (0x17DAE0–0x180FF0, its own row — not
-  joined with tu_0017D360.c or tu_00180FF0.c: no shared static, no shared data), data
-  columns empty; the giant func_0017DAE0 `INCLUDE_ASM`; the six static functions of its
-  promotion list through `tools/static_scan.py`; the new extern labels its list names.
-- `staging/tu_0017B170.c` → unit **tu_0017B170** (0x17B170–0x17BFE0, the file-map row
-  tu_0017B170_gs_dma, its own file), data columns empty; func_0017B170 (74.4%)
-  `INCLUDE_ASM`; all functions global.
-- func_00115160 becomes `int` at its definition in `src/tu_00114ED0.c` (batch 276 checked
-  that it still matches there) and in the header item 265 made — through the test of
-  step 2; if anything changes, tu_0017B170.c keeps a local `int` view.
-
-Notes → `docs/notes/batch267.md`.
-Commit: `tools/commit_batch.sh build 267 "<what>" staging/<each promoted file>.c` (and the
-`staging/nonmatching/<Unit>` directories that exist) — one commit per group (the rule at the top of this lane).
-
-**CHECKPOINT after four batches have reported since the last one (every 4 batches).**
-Items below may be revised at the checkpoint.
-
 ### [ ] 269 | real build | promote the files of batches 278 and 280
 
-Needs: 267 ticked (one real-build agent at a time). The decisions for both batches are
-below.
+Needs nothing but this lane's order (one real-build agent at a time). The decisions for
+both batches are below.
 
 - [ ] Part A: the two files of batch 278 with their symbol lines, the types.h tests and
   the `.bss` label fix — the first block of decisions.
@@ -180,9 +89,13 @@ below.
   the full 0x399400–0x399470 (all three jump tables from C), and it has no parked files.
   Part A: since study 290 Part A `staging/tu_0034A6A0.c` is complete too (6 of 6;
   func_0034AB30 matches, no `INCLUDE_ASM` line and no parked file for it).
+- [ ] Part C: step 3, in a session of its own.
+  First (standing line 3): the header lines study 290 lists for parked files under
+  `nonmatching/` (`docs/notes/batch290.md`, Parts B and D).
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
-3. As budget allows: the largest pools (`tools/untried.py`).
+3. (Part C) The largest pool (`tools/untried.py`): one function, `tools/card.py` first,
+   at most ten runs, then park. Not tu_002691D0 (study 294 Part A has its family).
 
 Decisions (main session, after batch 278 - its notes' promotion lists and "Unit boundary"
 sections; the sha1 gate is the judge; parked functions `INCLUDE_ASM` and not retried;
@@ -277,6 +190,9 @@ Notes → `docs/notes/batch281.md`.
 Commit: `tools/commit_batch.sh build 281 "<what>" staging/tu_001B2E80.c staging/nonmatching`
 — a commit per part.
 
+**CHECKPOINT after four batches have reported since the last one (every 4 batches).**
+Items below may be revised at the checkpoint.
+
 ### [ ] 283 | real build (tools) | the small tools the round of batches 261–282 asked for
 
 Needs: 281 ticked (one real-build agent at a time). No decomp; every unit must still pass
@@ -300,6 +216,16 @@ after each step. A short test of each tool in the notes.
    `--func-only` no longer copies the parked file's long header comment into the unit.
 5. A tidy pass over `src/` (comments only): "PARKED ... nonmatching/X.c" blocks that name a
    file which no longer exists, and "(asm)" marks on callees that are C now.
+6. From the round of batches 265–290: `tools/card.py` skips files that vanish while it
+   scans `src/` (it crashed on the commit check's `src/tmp*.c`); `tools/promote_group.py`
+   says in its usage text that a file-map row with a suffix needs the full unit row, and
+   gets `--join` for several `.text` rows that become one unit (what
+   `docs/notes/batch265.md`, Part B, did by hand); `tools/verify.sh staging/<file>.c`
+   fails when a staging file's `//@` tags and placeholders are not in address order.
+7. `docs/agent_brief.md`, the harness part, two lines: a promotion list that needs a second
+   name at one address says "linker-only name" (a `// ld:` line, batch 265 - splat refuses
+   two names at one address); a "static candidate" is checked with `tools/refs.py` (asm
+   callers in other units), not only against the C callers.
 
 Notes → `docs/notes/batch283.md`.
 Commit: `tools/commit_batch.sh build 283 "<what>"` — a commit after each step that holds.
@@ -310,7 +236,9 @@ Needs: 283 ticked (one real-build agent at a time).
 
 - [ ] Part A: step 1 (the header steps).
 - [ ] Part B: step 2 (`tools/card.py` first; `tools/next.py` for the order if a twin
-  ranks one of them higher), then step 3.
+  ranks one of them higher). func_002691D0 is parked since batch 267 (94.8%; study
+  294 Part A) - skip it.
+- [ ] Part C: step 3.
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
@@ -349,90 +277,10 @@ boundary" section per staging file. Commit: `tools/commit_batch.sh staging <N> "
 staging/<each file you wrote>.c` (add the `staging/nonmatching/<Unit>` directories that
 exist). Sizes are address/size in hex (`tools/rows.py <start>-<end>` prints them again).
 
-### [x] 284 | harness-only | study: two stores the original keeps in source order (func_00338910 / func_00339300)
-
-Needs nothing but this lane's order (one harness agent at a time for now), and item 269 **not** running (it
-promotes `staging/tu_00337D30.c`; if 269 is ticked already, this is a fix-file study on
-`src/tu_00337D30.c` instead: results as `staging/fixes/tu_00337D30__func_XXXXXXXX.c`).
-
-Batch 280 parked func_00338910 and func_00339300 at 99.5% with one shared miss
-(`staging/nonmatching/tu_00337D30/`, `docs/notes/batch280.md`, "Parked"): the source is
-`m = D_005C1228[0] + money; money = CLAMP(m); D_005C1228[0] = 0;` - the original stores the
-money before the `lui` of D_005C1228 (so the store fills the then-branch's delay slot,
-`b; sw`), ours schedules the `lui` first (`b; nop`). The likely cause: in the original the
-money store and the `sh` of D_005C1228 may alias, so they keep source order.
-
-1. Copy the two parked files to `scratch_b284/` and work there. The lead: a declaration of
-   D_005C1228 (or of the record the money lives in) that makes the two stores may-alias
-   without changing the loads - the same type for both lvalues, one of them through a
-   pointer to the other's type, D_005C1228 as a member of the record's own struct, a union
-   view. Batch 280 tried: an if / else clamp, D_005C1228 as a scalar and as a member of the
-   board block at 0x30E8, a volatile store, the money through an `int` pointer - do not
-   repeat those. About 25 harness runs for the pair.
-2. Scan for further members: parked files (`nonmatching/`, `staging/nonmatching/`) whose
-   header or diff shows a `b; nop` against the original's `b; sw` / `b; sh`, or two stores
-   in swapped order near a join block. List them; try the form that worked on the two
-   highest-scoring ones.
-3. If both functions match: put them into `staging/tu_00337D30.c` in place of their
-   placeholders (then the unit's `.rodata` is 0x399400–0x399470 - all three jump tables -
-   say so in the notes for item 269) and commit in `staging` mode; else `study` mode with
-   the notes. A rule that held goes into the notes as a guide §6 line for the next
-   real-build item to copy.
-
-Notes → `docs/notes/batch284.md`.
-
-### [x] 290 | harness-only (study) | the near misses that study 288 and batch 282 left
-
-Needs: 284 ticked (one harness session at a time). Why: study 288 matched 21 parked
-functions out of 33 leads with `tools/regwhatif.py` and at most three source forms each;
-a few ended one step from a match, and its notes name the next form for each.
-
-- [x] Part A: func_00343800 (99.0%, one `or` in the scissor word: the yh << 48 term as an
-  s64 shifted local, the form that fixed its XYZ words - `docs/notes/batch288.md`, Part
-  C), func_0034AB30 (99.4%, Part A), func_001B3410 (98.7%, a function of
-  `staging/tu_001B2E80.c`; the f42 / f41 lead of `docs/notes/batch282.md`, "Parked"),
-  func_001A1CA0 (93.1%, Part C).
-- [x] Part B: the GS-word `or` form (an s64 shifted y local, an int x local -
-  `docs/guide/index.md`) on other parked functions with an operand swap in a GS packet
-  word: list them from `docs/parked_triage.md` (`[regs]` and "order", operand order) and
-  the parked files' headers, then one run each on at most six, best score first.
-- [x] Part C: the pair func_0024BF70 (90.4%) / func_0024C7F0 (61.6%), twins of one helper
-  (`staging/nonmatching/tu_0024BF70/`, `staging/nonmatching/tu_0024C7F0/`;
-  `docs/notes/batch254.md`, `docs/notes/batch282.md` Part B). `tools/regwhatif.py` on
-  func_0024BF70 first; about 25 runs for the pair. When func_0024BF70 matches,
-  func_0024C240 follows at once (it matches with func_0024BF70 static above it); when
-  func_0024C7F0 matches, func_0024D1D0 does.
-- [x] Part D (added after Part A): a callee's linkage changes its caller's registers -
-  func_001B3410 matched when its same-file callee became `static`, although the register
-  check had said "graph differs" (`docs/notes/batch290.md`, Part A). List the parked
-  `[regs]` files (`docs/parked_triage.md`; the 13 "graph differs" ones of
-  `docs/notes/batch277.md` first) whose function calls a global function of its own unit
-  that no other unit and no asm function calls (`tools/static_scan.py`); one run each with
-  that callee static, on at most eight. A callee made static stays static only if every
-  function of the unit still matches (a fix file then says so in its header).
-
-Rules for every part (as in study 288): copy the parked file to `scratch_b290/`,
-`tools/regwhatif.py` on it, then at most **three** source forms aimed at the verdict
-(`tools/mwcc_try.py --brief`; one `--variants` sweep with many copies is one form; Part C
-has its own budget). Matched → `staging/fixes/<Unit>__func_XXXXXXXX.c` for a function of
-a C unit; into the staging file in place of its placeholder for a function of a staging
-file (`tools/verify.sh staging/<file>.c`); beside the parked file for a row without a
-staging file. Not matched → one line (the verdict and what was tried): into the parked
-file's header when it is under `staging/nonmatching/`; into a list "Header lines for the
-real-build lane" in the notes when it is under `nonmatching/` (study mode does not commit
-that path). No fourth form. Per part, say in the notes: functions tried, matched, the
-forms that worked (one line each, for `docs/guide/index.md`), tool calls used.
-
-Notes → `docs/notes/batch290.md`.
-Commit: `tools/commit_batch.sh study 290 "<what>" staging/fixes/<each fix file>` (staging
-mode with the staging files instead, when a part changed one) — a commit per part.
-
-**CHECKPOINT after four batches have reported since the last one (every 4 batches).**
-Items below may be revised at the checkpoint.
-
 ### [ ] 292 | harness-only (study) | `tools/regwhatif.py` over the parked files of the classes "order" and "code"
 
-Needs: 290 ticked (one harness session at a time). Why: batch 277 ran the register check
+Needs nothing but this lane's order (one harness session at a time). Why: batch 277 ran
+the register check
 only over the 51 files `docs/parked_triage.md` calls `[regs]`; study 288 turned 21 of them
 into matches for about a third of what a fresh function costs. The triage has two more
 register / schedule classes that never went through the check: "order" (84 files) and
@@ -447,15 +295,68 @@ register / schedule classes that never went through the check: "order" (84 files
 - [ ] Part C: the next six.
 - [ ] Part D: the next six.
 
-Rules for Parts B–D: those of item 290 (three forms, where a match and a header line go).
+Rules for Parts B–D: copy the parked file to `scratch_b292/`, `tools/regwhatif.py` on it,
+then at most **three** source forms aimed at the verdict (`tools/mwcc_try.py --brief`; one
+`--variants` sweep with many copies is one form). Matched →
+`staging/fixes/<Unit>__func_XXXXXXXX.c` for a function of a C unit; into the staging file
+in place of its placeholder for a function of a staging file (`tools/verify.sh
+staging/<file>.c`). Not matched → one line (the verdict and what was tried): into the
+parked file's header when it is under `staging/nonmatching/`; into a list "Header lines
+for the real-build lane" in the notes when it is under `nonmatching/` (study mode does not
+commit that path). No fourth form. Per part, say in the notes: functions tried, matched,
+the forms that worked (one line each, for `docs/guide/index.md`), tool calls used.
 The forms that worked in study 288, first: the value in a variable the compiler does not
 forward-substitute (a second definition, a reused local, a named call argument), a
 declaration swap, a constant in a declared local, the operand order of an asm statement,
-`#pragma opt_arithtransformation off` for a one- or two-instruction leftover.
+`#pragma opt_arithtransformation off` for a one- or two-instruction leftover. From
+studies 284 / 290 (`docs/guide/index.md` has them): for a "graph differs" verdict whose
+virtuals are both set in the first block, a sweep over the order of the first block's
+loads (MWCC schedules before it assigns registers); a shift or sum the front end hoists
+out of a loop before a large constant - keep it in the loop through an assignment to a
+variable; a value the original keeps out of v0 next to a call of a same-file function -
+the callee's linkage; two stores that may alias keep source order (a byte-offset view of
+the block, not a struct member).
 
 Notes → `docs/notes/batch292.md`.
 Commit: `tools/commit_batch.sh study 292 "<what>" staging/fixes/<each fix file>` (Part A:
 the notes alone) — a commit per part.
+
+### [ ] 294 | harness-only (study) | four leads the round of batches 265–290 left
+
+Needs: 292 ticked (one harness session at a time). The rules of item 292's Parts B–D
+(scratch directory `scratch_b294/`, where a match and a header line go, the notes); the
+run budget is the one each part names.
+
+- [ ] Part A: one cause, three functions of `src/tu_002691D0.c` - func_0026A520 (99.0%),
+  func_00270910 (98.4%), func_002691D0 (94.8%): all miss only on the k * 0x2C temporaries
+  of the record pointer in the set-up code, next to the nested `off = 0 / 0xC0` test
+  (`docs/notes/batch267.md`, "Step 3"; the parked files' headers). A `tools/regwhatif.py`
+  capture of the prologue first (`--keep`); then the test as a switch, an inline, a table;
+  the order of the first block's loads. About 20 runs for the family; the form that
+  matches one is tried on the other two at once.
+- [ ] Part B: func_002191D0 (MiniMap, 96.3%: the three locals in the original's order -
+  `docs/notes/batch290.md`, Part B) and the pair func_001A4F70 (98.9%) / func_001A4E30
+  (the `lui` pairing of the GameState word stores at the end of the battle resets -
+  `docs/notes/batch284.md`). Three forms each.
+- [ ] Part C: the "index-first `addu`" form of study 286 (`docs/guide/index.md`) on the
+  parked functions with a swapped address sum, best first, one run each on at most six:
+  func_00254AB0 (97.7%), func_0019D730 (96.0%, an `and`), func_002E18F0 (91.4%),
+  func_00202100 (89.4%), func_001E5D60 (88.9%), func_001A36D0 (88.7%) - the list of
+  `docs/notes/batch290.md`, Part B.
+- [ ] Part D: the sc_ctrl chain. func_0018B130 (93.5%) matches when func_0018ADD0 is a
+  static function above it (`docs/notes/batch290.md`, Part D); that needs func_0018ADD0
+  (15.4%), func_0018AAF0 (8.2%) and func_0018AC90 (61.2%) as static C first - four
+  functions, 0x3C0 bytes, small ones with low scores: write the three again from the asm
+  (`tools/card.py` first; their parked files are old first drafts), at most eight runs
+  each, then func_0018B130 on top. Results as fix files for `src/sc_ctrl.c` with the
+  order and the linkage they need in their headers.
+
+Notes → `docs/notes/batch294.md`.
+Commit: `tools/commit_batch.sh study 294 "<what>" staging/fixes/<each fix file>` — a commit
+per part.
+
+**CHECKPOINT after four batches have reported since the last one (every 4 batches).**
+Items below may be revised at the checkpoint.
 
 ---
 

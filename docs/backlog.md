@@ -8,7 +8,23 @@ Older bullets (batches 60–216: parked functions with their leads, study candid
 candidates, chores) are in `docs/backlog_archive.md` — search it for a unit or function
 name when an item is written; do not read it through.
 
-- From batches 261–282 (2026-12-20; the newest state): **in the build** — the nineteen
+- From batches 265–290 (2026-12-20; the newest state - where the next bullet disagrees,
+  this one holds): **in the build** - tu_00114ED0 (77 of 82; five parked in
+  `nonmatching/tu_00114ED0/`), tu_001145F0 (func_00114840 parked 93.7%), tu_00118670,
+  tu_00118010, tu_001181C0, tu_00118310, tu_0017DAE0 (the giant func_0017DAE0 asm),
+  tu_0017B170 (func_0017B170 parked 74.4%), func_00288DB0 / func_00288F40, func_00343800
+  (RelayCamera complete), func_001A1CA0. **Matched and waiting:** func_0034AB30,
+  func_001B3410, func_00338910, func_00339300 (staging files, items 269 / 281) and the
+  five functions of the rows tu_0024BF70 / tu_0024C7F0 (item 281). **Parked, with a lead**
+  (study 294): the tu_002691D0 family (func_0026A520 99.0%, func_00270910 98.4%,
+  func_002691D0 94.8%), func_002191D0 96.3%, func_001A4F70 98.9% / func_001A4E30, the
+  swapped address sums (func_00254AB0 97.7% and five more), the sc_ctrl chain
+  (func_0018B130 93.5% behind func_0018ADD0 / func_0018AAF0 / func_0018AC90). **Parked,
+  improved, no lead:** func_003542E0 91.8%, func_00202CA0 67.0%. **Used up:** the GS-word
+  `or` form; the static-callee lever. **Chores** beyond item 283: func_00118160 /
+  func_001181A0's prototypes into a header of tu_00118010; the rest of the 40-file
+  commutative-swap list of `docs/notes/batch290.md`, Part B.
+- From batches 261–282 (2026-12-20): **in the build** — the nineteen
   files of batches 268 and 270, the three large functions func_001D5310 / func_00196450 /
   func_001A7EA0, and the 21 parked functions study 288 matched. **Parked, with a lead**
   (study 290): func_00343800 99.0% (one `or`), func_0034AB30 99.4%, func_001B3410 98.7%

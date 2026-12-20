@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–282
-(fifty checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–290
+(fifty-one checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -402,6 +402,16 @@ last section): a session's cost goes with the square of its turns. About 50 turn
 token equivalents) is the target: one group of four to seven files to promote; six
 register leads at three forms each; one large function, or two small ones, from scratch;
 one tool. A part of 100 turns costs four times as much, not twice.
+An "as budget allows" step at the end of a promotion item is a part of its own (batch
+267: such a tail doubled the session). A promotion that is not plain - a join of rows, data
+from C, a unit of many functions with a new header - is a part alone.
+
+**Study parts are written from named leads** (round of batches 265–290): a lead that an
+earlier batch wrote down with its next step matched every time (twelve of twelve); a form
+swept over files that only look alike matched nothing (two parts). A sweep gets one small
+part at most; a study's "for the next review" leads become the next study item's parts.
+The cost of a parked function is rising (0.36M, then 0.5M token equivalents): when it
+passes what a fresh function costs (about 0.6M), the harness lane goes back to fresh code.
 
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
@@ -657,6 +667,12 @@ When the user says stop, wrap up, or that the usage limit is near:
   session so the study's last fix files reached the build), the checkpoint, the handoff
   and a report on what the process changes brought. Midway the chat stood still until
   the user wrote "continue please"; nothing was lost (the agents had committed).
+- 2026-12-20, the same chat: after the report the user asked for it again in plain words
+  ("don't just give me the numbers. Explain to me in very simple terms and high level
+  how much better we got. I consider I have no prior knowledge or context") - reports to
+  the user say what a number means, in plain words, before the number. Then: "continue,
+  one more round then stop and report" — items 265, 267, 284 and 290, the checkpoint,
+  the handoff and the report.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

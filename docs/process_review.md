@@ -186,3 +186,35 @@ What it says:
   two triage classes that have not been through it (155 files).
 - **Small things the round asked for** are item 283: a checker for fix files, an
   opcode-only diff, three fixes to the tools.
+
+## Measured: the second round (batches 265–290, 2026-12-20)
+
+Items 265, 267 (real build), 284 and 290 (harness studies) — eight sessions.
+
+| | before the changes (255–280) | first round (261–282) | second round (265–290) |
+|---|---|---|---|
+| progress | +1.248 | +1.805 | +1.180 |
+| functions into the build | 106 | 76 | 123 |
+| agent time | about 3 h | about 1 h 45 | about 1 h 10 |
+| eq, all sessions | 23.1M | 18.0M | 11.2M |
+| eq per point of progress | 18.5M | 10.0M | 9.5M |
+| agent minutes per point | 147 | 58 | 58 |
+| sessions, turns each | 4, 155–227 | 12, 37–132 | 8, 47–111 |
+
+Per session (turns, mean context, eq): 265 A (one unit of 82 functions, its header) 79 /
+105k / 1.30M; 265 B (five files in four commits, two fix files) 111 / 111k / 1.70M; 267
+(two files, two fix files, then ten runs on a large function) 110 / 135k / 2.25M; 284 57
+/ 85k / 0.89M; 290 A 93 / 139k / 2.02M; 290 B 76 / 113k / 1.34M; 290 C 55 / 96k / 0.97M;
+290 D 47 / 86k / 0.77M.
+
+What it says:
+
+- **The gain is not a one-off.** Per point of progress the second round cost what the
+  first did - about half of what the same progress cost before the changes, in about 40%
+  of the time.
+- **The studies are getting dearer, as expected:** twelve parked functions for 6.0M (0.5M
+  each, 0.36M in the first round). Every match came from a lead with a named next step;
+  the two parts that swept a form over similar files found nothing.
+- **Sessions were still longer than the 50-turn target** where the work was not plain: a
+  very large unit, a join, data from C, and a "budget allows" tail. The tail is a part of
+  its own from the next round on.
