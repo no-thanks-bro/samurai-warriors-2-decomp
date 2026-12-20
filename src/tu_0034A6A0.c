@@ -101,7 +101,7 @@ static void func_0034A960(T34AEnt *e);
 
 /* start / move the four effects and step the two quads */
 //@ func_0034A6A0 0x34a6a0
-void func_0034A6A0(T34AEnt *e, Chara *a, Chara *b)
+static void func_0034A6A0(T34AEnt *e, Chara *a, Chara *b)
 {
     int cols = D_003781B0[0x2D];
     int rows = D_00378140[0x2D];

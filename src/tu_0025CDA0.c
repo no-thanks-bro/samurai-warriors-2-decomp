@@ -177,7 +177,7 @@ void func_00217B70(T25CEl *e, T25CCam *cam, int a, int b);  /* tu_002179F0 (asm)
 void func_00217C60(void);                               /* tu_002179F0 (asm) */
 void func_00217CC0(void);                               /* tu_00217CC0 */
 void func_00217D00(T25CEl *e, T25CImg *img, u64 col, f32 x, f32 y);  /* tu_00217CC0 */
-void func_0034B2C0(void);                               /* tu_0034B2C0 (asm) */
+void func_0034B2C0(void);                               /* tu_0034A6A0 */
 
 /* ---- this unit (asm here) ---- */
 void func_0025D030(Chara *c, f32 a);                    /* parked; called by func_0025D480 */
