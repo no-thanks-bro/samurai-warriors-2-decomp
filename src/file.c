@@ -16,6 +16,7 @@
 #include "linkdata.h"
 #include "tu_00100840.h"   /* sceCdlFILE and the CD read queue (batch 235) */
 #include "types.h"
+#include "tu_00114ED0.h"    /* func_00115E80, func_00116030 (batch 265) */
 
 /* The table pointer is read through an explicit cast of the work struct: without the cast
    MWCC folds the member offset into %lo(sym+0x18); the original keeps it in the load,
@@ -32,8 +33,6 @@ char *D_0035D6A0[4] = {
 };
 char *D_0039BF04 = "/LINKDATA.BNS";
 
-extern int func_00116030(void);
-extern u32 func_00115E80(char *);
 extern int func_00115580(void);
 
 /* load a file by path (same file / line convention; static: only this unit calls it) */

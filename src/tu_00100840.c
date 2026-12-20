@@ -18,6 +18,7 @@
 
 #include "common.h"
 #include "tu_00100840.h"   /* sceCdlFILE, this unit's functions other units call */
+#include "tu_00114ED0.h"    /* func_00115E10, func_00116040 (batch 265) */
 
 /* ---- types ---- */
 
@@ -37,9 +38,7 @@ extern T1008Req D_0039C8F0[];       /* .bss the queue */
 
 /* ---- prototypes ---- */
 
-int func_00115E10(sceCdlFILE *fp, char *name, int x);  /* tu_00114ED0_gs_cdvd: search a file */
 void func_00115F80(T1008Req *list);                     /* tu_00114ED0_gs_cdvd: read a list */
-int func_00116040(int mode);                            /* tu_00114ED0_gs_cdvd: sync; 1 = busy */
 int func_00116100(void);                                /* tu_00114ED0_gs_cdvd */
 
 static void func_00100890(void);

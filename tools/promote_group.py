@@ -285,7 +285,8 @@ def main():
             clean = False
     details = [(r["name"], n) for r in results for n in r["notes"] + r.get("labels", [])]
     details += [(u, "static candidates: " + " ".join(c)) for u, c in cand.items() if c]
-    details += [(r["name"], "parked: " + ", ".join(r["parked"])) for r in results if len(", ".join(r["parked"])) > 26]
+    details += [(r["name"], "parked: " + ", ".join(r.get("parked", []))) for r in results
+                if len(", ".join(r.get("parked", []))) > 26]  # a failed promote.py has no "parked" (batch 265)
     if details:
         print()
         for u, n in details:

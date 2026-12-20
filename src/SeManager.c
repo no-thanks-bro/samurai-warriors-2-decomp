@@ -21,22 +21,13 @@
 #include "linkdata.h"
 #include "types.h"
 #include "SeManager.h"
+#include "tu_00114ED0.h"    /* the sound / CD service (batch 265) */
+extern void func_00118000(int);     /* tu_00114ED0: u16 (u16) there; the u16 view masks the argument (func_002446F0) */
 #include "tu_0017BFE0.h"
 #include "tu_002E9440.h"    /* func_002EB920 / BB80 / BBD0 / BC00 / BC40 / BD00 (batch 155) */
 #include "tu_0031DDD0.h"    /* func_0031DEE0 / func_0031DEF0 (batch 245) */
 
-/* One SE bank (0x24 bytes), table of 181 (0xB5) banks at 0x36A9B0 (.data) */
-typedef struct {
-    u32 spu;     /* 0x00 SPU2 address of the bank (set when loaded) */
-    int f04;     /* 0x04 */
-    int f08;     /* 0x08 */
-    int f0C;     /* 0x0C */
-    int f10;     /* 0x10 sectors of the second part (0 = none) */
-    int f14;     /* 0x14 sector offset in BNS 0xF5 */
-    u32 size;    /* 0x18 bytes in SPU2 RAM */
-    int lib;     /* 0x1C sound library group/handle (4..10 = loadable banks) */
-    int slot;    /* 0x20 library slot, 15 = not loaded */
-} SeBank;
+/* SeBank (one SE bank, 0x24 bytes): include/SeManager.h since batch 265 */
 #define SE_NUM_BANKS 0xB5
 #define SE_NO_SLOT 15
 
@@ -106,18 +97,7 @@ extern SeBank D_0036A9B0[SE_NUM_BANKS];
 extern SeMgr D_0059AA90;
 extern SeQueue D_0059AAB8;
 
-extern void func_00115040(int);
-extern void func_001150E0(int);
-extern void func_001151E0(void);
-extern void func_00115360(int, int);
-extern void func_00117610(int, int, int, int, int, int, int);
-extern void func_001176F0(int, int, int, int);
-extern void func_001177A0(int, int, int, int, int, int, int);
-extern void func_001179B0(int);
-extern void func_001179E0(int, int);
-extern void func_00117C30(void);
 extern void func_002EA130(long, SeEnt16 *, int);
-extern void func_00118000(int);
 extern int func_00118020(int);
 extern void func_00118050(void);
 extern void func_00118070(SeFile *, int, int, int, int, int);
@@ -150,12 +130,6 @@ extern const int D_00389850[11];
 extern const int D_00389890[28];
 extern const int D_00389900[28];
 #endif
-extern void func_00117DD0(int, int);
-extern void func_00117E20(int, int);
-extern void func_00117880(int, int, int);
-extern void func_00117E70(int, int);
-extern int func_00117F20(void);
-extern int func_00117EB0(int, SeBank *);
 extern void func_00244AD0(int, int);
 extern void func_0016BB80(void *);
 extern void func_0020DA00(void *);

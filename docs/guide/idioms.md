@@ -6929,3 +6929,99 @@ docs/notes/batch259.md)**
 - *`x == 0 || x == 1` on a u8 field that the original keeps as two branches* (`beqz; li 1; bne`
   on one `lbu`): the plain spelling becomes `sltiu 2`, `!x || x == 1` adds an `andi 0xFF`;
   `(k = o->f15A) == 0 || k == 1` with an `int k` keeps the two compares (batch 263, 0x2AF950).
+
+**Batch 272 (tu_00114ED0, the CD / GS / sound service; put into the guide by batch 265)**
+
+- *A caller stuck near 98% with a same-file callee: try the callee `static` before a pragma
+  sweep* - func_001171B0 (0x1171B0) matched only once func_00117000, its only caller's callee,
+  was `static` (as a global: 97.8% after a 120-order sweep, the argument set-up scheduled around
+  the `jal` differently). Check every function whose only caller is in the file.
+- *The sound command macro*: `WaitSema(sema); if (pos > 0x3F2) { flush(3, pos, buf); pos = 0; }
+  n = cmd(&buf[pos], ...); if (n > 0) pos += n; SignalSema(sema);` - eleven functions share it (a
+  `#define SND_LOCK()`); `> 0x3F2` gives the original's `slti at` (`>= 0x3F3` gives `slti v0`).
+- *An int store written before a byte store comes out after it*: `D_0039C470 += n;
+  D_00472280[i].vol = v;` gives the original's `sb` then `sw` (the other source order loads the
+  position after the address arithmetic) - func_001179E0, func_00117C70.
+- *A loop-invariant byte argument hoisted out of the loop* (`andi s0` before it): `f(..., v &
+  0xFF)` with an `int` parameter on the callee; a `u8` parameter re-masks inside the loop
+  (func_00117C70).
+- *A search-retry loop with `sltu; xori; bnez`*: `for (;;) { if (f()) break; }`; `while (!f())`
+  becomes `beqz` (func_00115E10).
+- *A clamp `sltiu at, n, 0x401; bnez; daddu k, n (slot); li k, 0x400`*: `k = n; if (k > 0x400)
+  k = 0x400;` (the `?:` form adds a branch).
+- *A frame 0x10 smaller than the original's around `sceCdlFILE`*: the struct is 0x24 bytes (with
+  the `flag` word); the 0x20 version gives the smaller frame.
+- *A 31-bit pointer field* (`dsll32 x, w, 1; dsrl32 x, x, 1`): `((T *)&w)->addr` with `u32 addr :
+  31; u32 isname : 1;` (func_00115F80's request words).
+- *libgraph PMODE / FRAME / ZBUF fields as u32 bitfields* again: func_00117340 (0x1F0) matched
+  first try with tu_00100DE0's field order, the PMODE fields in a `for (i = 0; i < 2; i++)` over
+  `disp[i].pmode` as EN1, EN2, MMOD, SLBG, ALP (other orders 75-81%).
+
+**Study 288 (the register leads of `tools/regwhatif.py`, Parts A-C; put into the guide by batch 265)**
+
+The common rule: regwhatif's "number X after Y" becomes statement order **once the value lives in
+a variable the compiler does not forward-substitute** - a second definition, a reused variable
+(a later web), a named local passed straight to a call, a declared constant local, an asm
+output. Single-definition locals, inline parameters and pointer locals are substituted and never
+moved the numbering.
+
+- *[regs] A constant stored through a reloaded index has the other register of the two* (an
+  assignment numbers its right side first): load the index into a variable that **already has a
+  definition**, then store - `id = T->st[k].last; G->r2150[id].f8 = 2;` (func_00278FD0); a new
+  single-definition local, a `(u8)` cast or store inlines change nothing.
+- *The same with a loop counter at hand*: the index into the **reused counter** for the first
+  store only - `i = SB.cur; GC->pl[i].f04 = 5; GC->pl[SB.cur].f15 = ...;` (func_00327EA0,
+  func_003283A0 with `k = G->ord[1]; GC->pl[k].f2B = 1;`).
+- *A hoisted loop invariant (a divisor constant) numbered after `&local`*: its expression in its
+  own statement into a **two-definition** variable that also holds the loop's earlier value - `r =
+  rand() % 0xFFFF; ... r = rand() % 0xF4; vu0ScaleVector(&t, &e->d, 4.5f * r);` (func_00348540).
+- *Two s-registers swapped: a pointer call result and a call result passed straight into the next
+  call*: **name the intermediate result** (`u64 g;` declared after the local it must follow) -
+  `g = func_00104B00(img, 0x1D00, k); p = func_00105980(func_00107000(g, ...), 0);`
+  (func_002C2AA0, func_00351000; `g = ...` inside the argument list: no change).
+- (partial) *A stack address `&v` argument of a vu0 inline in a loop, the hoisted pair swapped*:
+  `&v` through a **reused** pointer assigned in the for-init, `for (k = 0, q = &v; k < 4; k++)`
+  - registers right, one schedule left (func_0034AB30, 99.4%).
+- *[regs] FPR: the result of an inline nested in another inline (fabs_bits inside a test inline)
+  numbered after a top-level inline's value*: write the nested asm as a **statement into a
+  declared local** - a macro `T33_FABS(ab, len)` (`"=f"(ab) : "f"(len)`), then `if (t33_w(ab))`
+  (func_003355B0, func_003372D0). Nested inlines expand after all top-level ones; a wrapper inline
+  around them becomes a call (inline depth).
+- *[regs] FPR: int -> float times a float field, the field's FPR one off*: a two-definition local
+  holding the **field first**, `y = eo->f9C; y = eo->f8C * y;`; a two-definition local put first
+  in a commutative `mul.s` where the original keeps it second: **`#pragma opt_arithtransformation
+  off`** around the function (func_00152B30; found by the pragma sweep).
+- *[regs] A hoisted loop-invariant float constant numbered after the inline values of the body*:
+  a **declared local assigned the constant as the loop body's first statement**, used everywhere
+  the constant is - `zero = 0.0f; if (zero < *fp) ... t204_clamp(col, zero, lim)`
+  (func_00205150; assigned before the loop: `mtc1` before the guard, [order] 96.2%).
+- *[regs] A plain swap verdict between two multi-definition locals*: **swap their declarations**
+  (func_001BFC90) - re-run a declaration sweep after adding a local (an old 720-order sweep
+  predated it).
+- *[regs] Two loads of one comparison in swapped registers*: the right side's load (or its index)
+  into a **reused** local first - `top = G->pl[ord[1]].money; if (G->pl[j].money < top * 3 / 2)`
+  (func_0028A820) or `top = ord[1]; if (G->pl[j].money < G->pl[top].money * 3 / 2)`
+  (func_0028A960, where the money form gives [order]).
+- *[referent] A member offset folded into the base (`sb 0x0`, orig `sb 0x2E73`)*: store through
+  the unit's **cast view** (func_003283A0).
+- *[regs] FPR: a quotient numbered before an independent cvt*: **interleave the statements** with
+  a two-definition local whose second definition follows the quotient - `m = 200.0f + E; a =
+  (f32)A; m /= 400.0f; a = a + 5.0f; r = 250.0f * a * m / k;` (func_0024F6B0).
+- *[regs] Two strength-reduced IVs swapped (s + i*16 / i*16)*: the IV that must come first as a
+  **two-definition local before the other use** - `e = s->c->f4; e += i * 16; p = &s->n[i];`
+  (func_00236C40).
+- *[regs] The constant of a compare numbered after an address chain*: the constant in a **declared
+  local** - `int k = 1; Chara *c = CH(o->f15B); if (o->f15A == k)` (func_00159190; k assigned
+  after c: no change).
+- *[regs] FPR: a value coalesced with a VU0 inline's parameter numbered late*: the other inline as
+  the **same asm as a statement macro into a declared local** (`T33_M30(t, u, s); return t;`),
+  so the value keeps its declared number (func_00335830).
+- *[regs] `or` of a GS XYZ word with the y term as rs (orig the x term)*: the **y word in an s64
+  local already shifted**, the **x word in an int local** - `y0 = (u64)(...) << 16; a = (int)x *
+  16 + 0x7000; p[6] = (u64)a | y0 | ((u64)z << 32);` (func_002970C0, func_00343710).
+- *[order] Two register copies before a loop (e = p / i = 0), the second loop's pair swapped*:
+  the first loop `for (e = p, i = 0; ...)`, the **second loop with its own counter** `int l`
+  (reusing i: its later web is numbered after e's) (func_00346AF0).
+- *[order] `&d` computed before the other two addresses of a vu0 inline*: the inline as an **asm
+  statement with the operand list reordered** (`"r"(b), "r"(a), "r"(d)`): an asm statement's
+  operand list order is evaluation order; inline parameter orders never move it (func_0020D840).

@@ -17,18 +17,7 @@
 #include "SeManager.h"
 #include "tu_0017BFE0.h"
 
-/* One SE bank (0x24 bytes), table of 181 (0xB5) banks at 0x36A9B0 (.data) */
-typedef struct {
-    u32 spu;     /* 0x00 SPU2 address of the bank (set when loaded) */
-    int f04;     /* 0x04 */
-    int f08;     /* 0x08 */
-    int f0C;     /* 0x0C */
-    int f10;     /* 0x10 sectors of the second part (0 = none) */
-    int f14;     /* 0x14 sector offset in BNS 0xF5 */
-    u32 size;    /* 0x18 bytes in SPU2 RAM */
-    int lib;     /* 0x1C sound library group/handle (4..10 = loadable banks) */
-    int slot;    /* 0x20 library slot, 15 = not loaded */
-} SeBank;
+/* SeBank (one SE bank, 0x24 bytes): include/SeManager.h since batch 265 */
 #define SE_NUM_BANKS 0xB5
 #define SE_NO_SLOT 15
 

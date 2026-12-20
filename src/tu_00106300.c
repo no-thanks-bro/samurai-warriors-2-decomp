@@ -30,6 +30,7 @@
 #include "tu_00104290.h"   /* the packet buffer and the ordering table */
 #include "tu_00143B80.h"   /* func_00143EA0 / func_00144210 / func_00144270 (batch 251) */
 #include "tu_0023A040.h"   /* func_0023A9C0 (batch 253) */
+#include "tu_00114ED0.h"    /* func_001151E0 (batch 265) */
 
 /* ---- types ---- */
 
@@ -106,7 +107,6 @@ int func_0012D180(void);                                    /* sceFsReset */
 void FlushCache(int op);
 int GetThreadId(void);
 int ChangeThreadPriority(int id, int prio);
-void func_001151E0(void);
 
 /* the packet rows before (0x104290-0x106300, asm) */
 /* func_00104320 / func_00104380 (the end / start of the frame's DMA chain): include/tu_00104290.h */

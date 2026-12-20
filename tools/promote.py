@@ -37,6 +37,8 @@ def short_why(text):
     if m and m.start() > 0:  # the score first
         rest = (why[:m.start()] + why[m.end():]).strip(' ,;')
         why = m.group(0) + (', ' + rest if rest else '')
+    # batch 265: `best 93.0% (prologue schedule)` gave `(93.0% (prologue schedule))`
+    why = re.sub(r'^(\d+(?:\.\d+)?%)\s*\(([^()]*)\)', r'\1, \2', why)
     return why
 
 

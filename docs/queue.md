@@ -81,7 +81,7 @@ is in `docs/agent_brief.md` §5 since batch 275.
 
 Needs nothing but this lane's order (one real-build agent at a time).
 
-- [ ] Part A: tu_00114ED0 (alone), its file-map label fix, its header and the callers'
+- [x] Part A: tu_00114ED0 (alone), its file-map label fix, its header and the callers'
   prototypes, the guide line — the first block of decisions below.
   Also, once: the forms that worked in study 288 (`docs/notes/batch288.md`, the list in
   each of its three parts) go into `docs/guide/idioms.md` and `docs/guide/index.md` (the

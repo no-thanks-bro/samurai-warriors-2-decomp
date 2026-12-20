@@ -1,4 +1,5 @@
-/* tu_00114ED0: written from scratch as a staging file (batch 272). The file map's row
+/* tu_00114ED0: written from scratch as a staging file (batch 272), promoted in batch 265 (77 of
+   82 functions C, func_00117000 and 30 others static, the 5 parked ones INCLUDE_ASM). The file map's row
    tu_00114ED0_gs_cdvd (0x114ED0-0x118010, 82 functions), between the libsdr island
    sd_call_00111E38 / tu_001145F0 and tu_00118010_sound. Boundary: docs/notes/batch272.md,
    "Unit boundary: tu_00114ED0".
@@ -9,6 +10,7 @@
 
 #include "common.h"
 #include "types.h"          /* func_00120820 (sprintf), func_00120C98 (strcpy) */
+#include "tu_00114ED0.h"    /* this unit's functions other units call; SeBank (SeManager.h) */
 
 /* a 16-bit ramp: from -> to over n steps, i = the step */
 typedef struct {
@@ -28,7 +30,7 @@ typedef struct {
     int vol;                /* 0x14 */
 } T114Strm; /* 0x18 */
 
-/* a CD read request */
+/* a CD read request (func_00115F80 takes a list of them) */
 typedef struct {
     int lsn;                /* 0x0 */
     int n;                  /* 0x4 */
@@ -244,18 +246,7 @@ typedef struct {
     int f58;                /* 0x58 */
 } T114MvCfg;
 
-/* SeManager.c's SE bank record (0x24) - this file reads spu and f04 */
-typedef struct {
-    u32 spu;     /* 0x00 SPU2 address of the bank (set when loaded) */
-    int f04;     /* 0x04 */
-    int f08;     /* 0x08 */
-    int f0C;     /* 0x0C */
-    int f10;     /* 0x10 */
-    int f14;     /* 0x14 */
-    u32 size;    /* 0x18 */
-    int lib;     /* 0x1C */
-    int slot;    /* 0x20 */
-} SeBank;
+/* SeBank, SeManager.c's SE bank record (0x24; this file reads spu and f04): include/SeManager.h */
 
 /* one sound library's slots (0x472280, 16 of them) */
 typedef struct {
@@ -423,46 +414,41 @@ int func_00126420(void *p);
         D_0039C470 = 0;                                         \
     }
 
-/* this unit, defined below */
-void func_00114F20(u16 v);
-u16 func_00114F60(T114Ramp *r);
-u16 func_00114FC0(int v, u16 n);
+/* this unit, defined below (the ones other units call: include/tu_00114ED0.h) */
+static void func_00114F20(u16 v);
+static u16 func_00114F60(T114Ramp *r);
+static u16 func_00114FC0(int v, u16 n);
 void func_00115020(int v);
-void func_00115040(int m);
-u8 func_001150E0(int m);
-void func_00115170(void);
-void func_001151A0(int on);
-void func_00115630(void);
-void func_00115660(void);
-void func_00115770(void);
-void func_00115810(int v, u16 n);
-void func_00115860(int v);
-void func_00115960(int v);
-void func_001159B0(int k);
-void func_00115BD0(int v);
-int func_00115BE0(void);
-void func_00115C20(int on);
+static void func_00115170(void);
+static void func_001151A0(int on);
+static void func_00115630(void);
+static void func_00115660(void);
+static void func_00115770(void);
+static void func_00115860(int v);
+static void func_00115960(int v);
+static void func_001159B0(int k);
+static void func_00115BD0(int v);
+static int func_00115BE0(void);
+static void func_00115C20(int on);
 void func_00115C60(char *out, u8 *in);
 int func_00115D60(void *fp, char *name, int c);
-int func_00115F30(int n);
-int func_00116040(int mode);
-void func_00116100(void);
-u16 func_00117330(u16 v);
-void func_00117530(void);
-void func_00117540(void);
+static int func_00115F30(int n);
+static u16 func_00117330(u16 v);
+static void func_00117530(void);
+static void func_00117540(void);
 void func_001166C0(T114Cd *d);
 void func_001169D0(void);
 void func_00116C10(int k);
-void func_001175B0(int k);
-void func_00117C30(void);
-void func_00117B10(int i, int v);
-void func_00117E20(int i, int v);
-void func_00117DD0(int i, int v);
-void func_00117C70(int i, int v);
-void func_001179B0(int v);
-void func_00117F30(int a);
-void func_00117F60(void);
-u16 func_00118000(u16 v);
+static void func_001175B0(int k);
+static void func_00117B10(int i, int v);
+static void func_00117C70(int i, int v);
+static void func_00117F30(int a);
+static void func_00117F60(void);
+void func_001157B0(u16 n);     /* tu_0017BFE0.c: int - not in the header (batch 265) */
+u16 func_001157F0(void);       /* tu_0017BFE0.c: int */
+int func_00115F80(T114Req *p); /* tu_00100840.c: void (T1008Req *) - not in the header (batch 265) */
+void func_00116100(void);     /* tu_00100840.c: int - not in the header (batch 265) */
+u16 func_00118000(u16 v);   /* SeManager.c: void (int) - not in the header (batch 265) */
 void func_001168E0(void);
 
 /* tu_00118150 / tu_001181A0_sound */
@@ -481,7 +467,7 @@ void func_00114ED0(void)
 }
 
 //@ func_00114F20 0x114F20
-void func_00114F20(u16 v)
+static void func_00114F20(u16 v)
 {
     D_0035DE70[3] = v;
     D_0035DE70[1] = v;
@@ -489,7 +475,7 @@ void func_00114F20(u16 v)
 }
 
 //@ func_00114F60 0x114f60
-u16 func_00114F60(T114Ramp *r)
+static u16 func_00114F60(T114Ramp *r)
 {
     if (++r->i >= r->n) {
         r->n = 0;
@@ -499,7 +485,7 @@ u16 func_00114F60(T114Ramp *r)
 }
 
 //@ func_00114FC0 0x114fc0
-u16 func_00114FC0(int v, u16 n)
+static u16 func_00114FC0(int v, u16 n)
 {
     u16 old = D_0039C41C;
     u16 k = v & 0x7FFF;
@@ -513,29 +499,6 @@ u16 func_00114FC0(int v, u16 n)
         D_0039C448.to = k;
         D_0039C448.from = old;
     }
-    return old;
-}
-
-//@ func_001150E0 0x1150e0
-u8 func_001150E0(int m)
-{
-    u8 old = D_0039C418;
-    int k;
-
-    D_0039C418 = m;
-    func_0010C750(1, m == 0);
-    switch (m) {
-    case 0:
-        k = 2;
-        break;
-    case 1:
-        k = 1;
-        break;
-    default:
-        k = 0;
-        break;
-    }
-    func_0010D990(1, k);
     return old;
 }
 
@@ -576,6 +539,29 @@ void func_00115040(int m)
     func_0010DE00(1, &r);
 }
 
+//@ func_001150E0 0x1150e0
+u8 func_001150E0(int m)
+{
+    u8 old = D_0039C418;
+    int k;
+
+    D_0039C418 = m;
+    func_0010C750(1, m == 0);
+    switch (m) {
+    case 0:
+        k = 2;
+        break;
+    case 1:
+        k = 1;
+        break;
+    default:
+        k = 0;
+        break;
+    }
+    func_0010D990(1, k);
+    return old;
+}
+
 //@ func_00115160 0x115160
 u8 func_00115160(void)
 {
@@ -583,14 +569,14 @@ u8 func_00115160(void)
 }
 
 //@ func_00115170 0x115170
-void func_00115170(void)
+static void func_00115170(void)
 {
     func_00117530();
     func_00115630();
 }
 
 //@ func_001151A0 0x1151A0
-void func_001151A0(int on)
+static void func_001151A0(int on)
 {
     if (on) {
         func_001175B0(3);
@@ -714,10 +700,11 @@ end:
     return r;
 }
 
-/* func_00115580: asm -- PARKED best 93.0% (prologue schedule), staging/nonmatching/tu_00114ED0/func_00115580.c */
+/* func_00115580: NON-MATCHING (93.0%, prologue schedule), best attempt in nonmatching/tu_00114ED0/func_00115580.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_00115580);
 
 //@ func_00115630 0x115630
-void func_00115630(void)
+static void func_00115630(void)
 {
     WaitSema(D_0039C430);
     D_004703E0.flags = 0;
@@ -725,7 +712,7 @@ void func_00115630(void)
 }
 
 //@ func_00115660 0x115660
-void func_00115660(void)
+static void func_00115660(void)
 {
     int r;
 
@@ -757,7 +744,7 @@ void func_001156E0(int a, int b, int c)
 }
 
 //@ func_00115770 0x115770
-void func_00115770(void)
+static void func_00115770(void)
 {
     WaitSema(D_0039C430);
     D_004703E0.flags = (D_004703E0.flags & ~0x31) | 2;
@@ -798,7 +785,7 @@ void func_00115810(int v, u16 n)
 }
 
 //@ func_00115860 0x115860
-void func_00115860(int v)
+static void func_00115860(int v)
 {
     func_00115810(v, 0);
 }
@@ -826,7 +813,7 @@ int func_00115880(int a)
 }
 
 //@ func_00115910 0x115910
-void func_00115910(void)
+static void func_00115910(void)
 {
     if (D_0039C450.n) {
         D_0039C450.n = 0;
@@ -841,7 +828,7 @@ void func_00115910(void)
 }
 
 //@ func_00115960 0x115960
-void func_00115960(int v)
+static void func_00115960(int v)
 {
     WaitSema(D_0039C430);
     D_004703E0.flags |= 8;
@@ -850,7 +837,7 @@ void func_00115960(int v)
 }
 
 //@ func_001159B0 0x1159b0
-void func_001159B0(int k)
+static void func_001159B0(int k)
 {
     WaitSema(D_0039C430);
     if (D_0039C458 && !func_00116040(1) && !(func_0010C8E8() & 1) && !(D_004703E0.flags & 3)) {
@@ -905,13 +892,13 @@ end:
 }
 
 //@ func_00115BD0 0x115BD0
-void func_00115BD0(int v)
+static void func_00115BD0(int v)
 {
     D_0039C458 = v;
 }
 
 //@ func_00115BE0 0x115BE0
-int func_00115BE0(void)
+static int func_00115BE0(void)
 {
     if ((func_0010C880(1) & 0x41) == 1) {
         func_0010C7D0(1);
@@ -921,14 +908,15 @@ int func_00115BE0(void)
 }
 
 //@ func_00115C20 0x115C20
-void func_00115C20(int on)
+static void func_00115C20(int on)
 {
     if (on && (func_0010C880(1) & 0x41) == 0x41) {
         func_0010C828(1);
     }
 }
 
-/* func_00115C60: asm -- PARKED best 73.8% (registers), staging/nonmatching/tu_00114ED0/func_00115C60.c */
+/* func_00115C60: NON-MATCHING (73.8%, registers), best attempt in nonmatching/tu_00114ED0/func_00115C60.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_00115C60);
 
 //@ func_00115D60 0x115d60
 int func_00115D60(void *fp, char *name, int c)
@@ -988,7 +976,7 @@ int func_00115E80(char *name)
 }
 
 //@ func_00115F30 0x115F30
-int func_00115F30(int n)
+static int func_00115F30(int n)
 {
     D_00470400.n = n;
     D_00470400.f820 = 0;
@@ -1066,7 +1054,7 @@ void func_00116100(void)
 }
 
 //@ func_00116160 0x116160
-void func_00116160(u8 *m)
+static void func_00116160(u8 *m)
 {
     if (m) {
         *(T114RMode *)D_00471C28 = *(T114RMode *)m;
@@ -1078,7 +1066,7 @@ void func_00116160(u8 *m)
 }
 
 //@ func_001161C0 0x1161c0
-int func_001161C0(int fd, int x, int lsn, int n, u32 buf)
+static int func_001161C0(int fd, int x, int lsn, int n, u32 buf)
 {
     void *p = (void *)(buf & ~3);
 
@@ -1098,7 +1086,7 @@ int func_001161C0(int fd, int x, int lsn, int n, u32 buf)
 }
 
 //@ func_00116280 0x116280
-int func_00116280(int base, int off, int n, u32 buf)
+static int func_00116280(int base, int off, int n, u32 buf)
 {
     void *p = (void *)(buf & ~3);
     int lsn;
@@ -1169,7 +1157,7 @@ int func_00116450(u32 a, int b, int c, u32 d)
 }
 
 //@ func_001164E0 0x1164E0
-int func_001164E0(int a, int b, int c, int d)
+static int func_001164E0(int a, int b, int c, int d)
 {
     int r = func_0010BB68(1, a, b, c, d);
 
@@ -1216,7 +1204,8 @@ int func_001165C0(void)
     return 1;
 }
 
-/* func_001166C0: asm -- PARKED best 90.4% (registers), staging/nonmatching/tu_00114ED0/func_001166C0.c */
+/* func_001166C0: NON-MATCHING (90.4%, registers), best attempt in nonmatching/tu_00114ED0/func_001166C0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_001166C0);
 
 //@ func_001168E0 0x1168e0
 void func_001168E0(void)
@@ -1250,9 +1239,11 @@ void func_001168E0(void)
     func_001291A0(D_00470400.thread, &D_00470400);
 }
 
-/* func_001169D0: asm -- PARKED best 25.2% (copy form), staging/nonmatching/tu_00114ED0/func_001169D0.c */
+/* func_001169D0: NON-MATCHING (25.2%, copy form), best attempt in nonmatching/tu_00114ED0/func_001169D0.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_001169D0);
 
-/* func_00116C10: asm -- PARKED best 46.4% (copy form), staging/nonmatching/tu_00114ED0/func_00116C10.c */
+/* func_00116C10: NON-MATCHING (46.4%, copy form), best attempt in nonmatching/tu_00114ED0/func_00116C10.c */
+INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_00116C10);
 
 //@ func_00116CF0 0x116CF0
 void func_00116CF0(int a)
@@ -1324,7 +1315,7 @@ void func_00116ED0(T114Mv *m)
 }
 
 //@ func_00116F40 0x116F40
-int func_00116F40(int base, int *q)
+static int func_00116F40(int base, int *q)
 {
     T114Mv *m = D_0039C468;
     T114Thread t;
@@ -1378,7 +1369,7 @@ static void func_00117000(int a, int b)
 }
 
 //@ func_00117140 0x117140
-void func_00117140(int on)
+static void func_00117140(int on)
 {
     if (on) {
         func_00116040(0);
@@ -1434,7 +1425,7 @@ int func_001171B0(int a, int b, int *q, int d, int (*e)(void), void (*f)(int))
 }
 
 //@ func_00117330 0x117330
-u16 func_00117330(u16 v)
+static u16 func_00117330(u16 v)
 {
     u16 old = D_0039C42C;
 
@@ -1468,13 +1459,13 @@ void func_00117340(void)
 }
 
 //@ func_00117530 0x117530
-void func_00117530(void)
+static void func_00117530(void)
 {
     D_0039C470 = 0;
 }
 
 //@ func_00117540 0x117540
-void func_00117540(void)
+static void func_00117540(void)
 {
     int n;
 
@@ -1487,7 +1478,7 @@ void func_00117540(void)
 }
 
 //@ func_001175B0 0x1175B0
-void func_001175B0(int k)
+static void func_001175B0(int k)
 {
     WaitSema(D_0039C430);
     if (D_0039C470) {
@@ -1588,7 +1579,7 @@ void func_001179E0(int i, int j)
 }
 
 //@ func_00117B10 0x117B10
-void func_00117B10(int i, int v)
+static void func_00117B10(int i, int v)
 {
     int n;
 
@@ -1622,7 +1613,7 @@ void func_00117C30(void)
 }
 
 //@ func_00117C70 0x117c70
-void func_00117C70(int i, int v)
+static void func_00117C70(int i, int v)
 {
     T114SeLib *p;
 
@@ -1702,7 +1693,7 @@ int func_00117F20(void)
 }
 
 //@ func_00117F30 0x117F30
-void func_00117F30(int a)
+static void func_00117F30(int a)
 {
     if (a) {
         D_0039C46C = func_00130398();
@@ -1710,7 +1701,7 @@ void func_00117F30(int a)
 }
 
 //@ func_00117F60 0x117f60
-void func_00117F60(void)
+static void func_00117F60(void)
 {
     int i;
     T114SeLib *p;

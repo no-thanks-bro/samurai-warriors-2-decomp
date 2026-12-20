@@ -21,7 +21,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0010D5D0,0x00111E38,.text,gcc,sd_call_0010D5D0,low,start: next to functions with no bonding evidence; end: medium; 55 funcs
 0x00111E38,0x001145F0,.text,gcc,sd_call_00111E38,medium,start: gap between two bonded units; end: high; 34 funcs
 0x001145F0,0x00114ED0,.text,mwcc,tu_001145F0,low,start: compiler switch gcc->mwcc; end: low; 7 funcs
-0x00114ED0,0x00118010,.text,mwcc,tu_00114ED0_gs_cdvd,low,start: next to functions with no bonding evidence [data interleaves: data]; end: medium; 82 funcs
+0x00114ED0,0x00118010,.text,mwcc,tu_00114ED0,low,start: next to functions with no bonding evidence [data interleaves: data]; end: medium; 82 funcs
 0x00118010,0x00118150,.text,mwcc,tu_00118010_sound,medium,start: gap between two bonded units; end: medium; 4 funcs
 0x00118150,0x001181A0,.text,mwcc,tu_00118150,low,start: gap between two bonded units; end: low; 2 funcs
 0x001181A0,0x001181C0,.text,mwcc,tu_001181A0_sound,low,start: next to functions with no bonding evidence; end: low; 1 funcs
@@ -314,8 +314,8 @@ start,end,section,compiler,name,confidence,evidence
 0x0035D600,0x0035D6A0,.data,mwcc,tu_00100DE0,low,1 unit-private items in monotone chain
 0x0035D6A0,0x0035D6B0,.data,mwcc,file.c,low,1 unit-private items in monotone chain
 0x0035D6B0,0x0035D6F8,.data,mwcc,tu_00106300,medium,"func_00106820's module table (the template of its local initializer, from C since batch 249)"
-0x0035D6F8,0x0035D6FC,.data,gcc,gcclib_00107928,low,"D_0035D6F8, used by gcclib_00107928 / gcclib_0010B320, not by tu_00106300 (batch 252)"
-0x0035D6FC,0x0035E050,.data,mwcc,tu_00114ED0_gs_cdvd,low,26 unit-private items in monotone chain
+0x0035D6F8,0x0035D754,.data,gcc,gcclib_00107928,low,"D_0035D6F8, the movie library's configuration record (0x5C bytes; func_00117000 of tu_00114ED0 fills it), used by gcclib_00107928 / gcclib_0010B320, not by tu_00106300 (batch 252; border moved from 0x35D6FC, batch 265)"
+0x0035D754,0x0035E050,.data,mwcc,tu_00114ED0,low,"26 unit-private items in monotone chain (start 0x35D754 after the movie library's record, batch 265)"
 0x0035E050,0x0035E110,.data,mwcc,tu_00118310_dma_gs,medium,40 unit-private items in monotone chain
 0x0035E110,0x0035FCD0,.data,gcc,libcdvd_00119208,medium,35 unit-private items in monotone chain
 0x0035FCD0,0x0035FFF8,.data,gcc,libdma_0011B268,low,1 unit-private items in monotone chain
@@ -423,7 +423,7 @@ start,end,section,compiler,name,confidence,evidence
 0x003747B0,0x003747F0,.rodata,mwcc,tu_00106300,low,1 unit-private items in monotone chain
 0x003747F0,0x00374818,.rodata,gcc,sd_call_0010D5D0,low,1 unit-private items in monotone chain
 0x00374818,0x00374840,.rodata,gcc,sd_call_00111E38,low,1 unit-private items in monotone chain
-0x00374840,0x00374850,.rodata,mwcc,tu_00114ED0_gs_cdvd,low,1 unit-private items in monotone chain
+0x00374840,0x00374850,.rodata,mwcc,tu_00114ED0,low,1 unit-private items in monotone chain
 0x00374850,0x00374C00,.rodata,gcc,libcdvd_00119208,medium,11 unit-private items in monotone chain
 0x00374C00,0x00374D80,.rodata,gcc,libdma_0011B268,medium,4 unit-private items in monotone chain
 0x00374D80,0x00374F70,.rodata,gcc,libc_0011BAF0,low,11 unit-private items in monotone chain
@@ -609,7 +609,7 @@ start,end,section,compiler,name,confidence,evidence
 0x0039C384,0x0039C400,.sbss,mwcc,tu_00100DE0,medium,25 unit-private items in monotone chain
 0x0039C400,0x0039C404,.sbss,mwcc,tu_00102A50,low,1 unit-private items in monotone chain
 0x0039C404,0x0039C418,.sbss,mwcc,tu_00103060_pad_multitap,medium,3 unit-private items in monotone chain
-0x0039C418,0x0039C474,.sbss,mwcc,tu_00114ED0_gs_cdvd,low,25 unit-private items in monotone chain
+0x0039C418,0x0039C474,.sbss,mwcc,tu_00114ED0,low,25 unit-private items in monotone chain
 0x0039C474,0x0039C47C,.sbss,mwcc,tu_00118150,low,2 unit-private items in monotone chain
 0x0039C47C,0x0039C494,.sbss,mwcc,StateInitialize.c,medium,4 unit-private items in monotone chain
 0x0039C494,0x0039C4A0,.sbss,mwcc,Weapon.c,low,3 unit-private items in monotone chain
@@ -675,7 +675,7 @@ start,end,section,compiler,name,confidence,evidence
 0x00470180,0x004702D0,.bss,gcc,gcclib_0010BDA0,medium,5 unit-private items in monotone chain
 0x004702D0,0x004702F8,.bss,gcc,sd_call_0010D5D0,low,1 unit-private items in monotone chain
 0x004702F8,0x00470360,.bss,gcc,sd_call_00111E38,medium,3 unit-private items in monotone chain
-0x00470360,0x00472680,.bss,mwcc,tu_00114ED0_gs_cdvd,low,52 unit-private items in monotone chain
+0x00470360,0x00472680,.bss,mwcc,tu_00114ED0,low,52 unit-private items in monotone chain
 0x00472680,0x00472690,.bss,mwcc,tu_001181C0,low,1 unit-private items in monotone chain
 0x00472690,0x00472740,.bss,mwcc,tu_00118670,low,2 unit-private items in monotone chain
 0x00472740,0x004729E0,.bss,gcc,libcdvd_00119208,medium,15 unit-private items in monotone chain

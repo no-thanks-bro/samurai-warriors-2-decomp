@@ -1,0 +1,89 @@
+# Batch 265 (real build): promote tu_00114ED0 (batch 272) and the files of batch 274 (queue item 265)
+
+## Part A
+
+### Summary
+
+- **tu_00114ED0 promoted alone** (0x114ED0-0x118010, the whole file-map row
+  `tu_00114ED0_gs_cdvd` as one unit, data columns empty): 77 of 82 functions C (0x2B10 bytes,
+  all MATCH with `--data`), the five parked ones `INCLUDE_ASM` with their attempts moved to
+  `nonmatching/tu_00114ED0/` (5 OK in `tools/check_parked.sh`, scores unchanged: 93.0 / 73.8 /
+  90.4 / 25.2 / 46.4%). `config/units.csv` row `tu_00114ED0,c,0x114ED0-0x118010,,,` after
+  `tu_00106C80`; the file map's five rows and the 82 functions' tu_name renamed
+  `tu_00114ED0_gs_cdvd` -> `tu_00114ED0` (by `tools/promote_group.py` with the full row).
+- **.rodata stays extern**: `tools/rodata_range.py --staging` says the C functions use no
+  .rodata of their own ("cdrom0:" D_00374848 is an extern until func_00115C60, the user of
+  "\\%s;1", is C) - the column stays empty, as the decision's fallback says.
+- **Linkage**: func_00117000 static (as staged) and **30 more static** - `tools/static_scan.py`
+  gave 37 candidates; the 7 that an asm function of the unit calls stay global (func_00115020,
+  func_001168E0 by func_00115580; func_00115D60, func_001163F0, func_00116450, func_00116540,
+  func_001165C0 by func_001166C0). With the 30 static: 77/77 MATCH, the five parked files
+  unchanged.
+- **The file-map label fix** (D_0035D6F8, the movie library's 0x5C-byte configuration record):
+  the `.data` border moved from 0x35D6FC to 0x35D754 (gcclib_00107928 0x35D6F8-0x35D754,
+  tu_00114ED0 0x35D754-0x35E050). Both rows are asm data in one chunk (`data_0035D6F8` in
+  splat.yaml), so the build's bytes cannot move; the commit's sha1 is the check.
+- **Header and callers' prototypes** (step 2): a new `include/tu_00114ED0.h` with the
+  definitions' types; `SeBank` moved into `include/SeManager.h` (from SeManager.c,
+  tu_00114ED0.c and the parked `nonmatching/SeManager/func_00245190.c`). Seven units include the
+  new header now and dropped their local copies: SeManager.c (16 prototypes), tu_0017BFE0.c (2),
+  tu_00100840.c (2), file.c (2), tu_00343F40.c, tu_00106300.c, tu_002E9440.c (1 each). Every unit
+  still matches (`tools/harness_all.py`: 225 units, bad 0) and every parked file is unchanged
+  (`tools/check_parked.sh`: 223 OK, the 2 "MATCH" are the old standalone Stage files).
+- **Kept out of the header** (the caller's code changes with the definition's type; each side
+  keeps its own prototype, a comment says why):
+  - `u16 func_00118000(u16)` - SeManager.c keeps `void (int)`: the u16 parameter makes
+    func_002446F0 mask the argument (89.5%).
+  - `func_001157B0(u16)`, `u16 func_001157F0(void)`, `func_00115810(int, u16)` - tu_0017BFE0.c
+    keeps `int`: func_0017BFE0 88.9%, func_0017C0E0 96.4%, func_0017C270 94.7% (one `andi` each).
+  - `int func_00115F80(T114Req *)`, `void func_00116100(void)` - tu_00100840.c keeps
+    `void (T1008Req *)` and `int` (its func_00100A70 is `return func_00116100();`, the original
+    returns v0 of a void callee; an `int` view is the only one that compiles there).
+  The types that differed and did not change any code are the header's now: `u8 func_001150E0`
+  and `int func_00115360` (SeManager.c had `void`), `u16 func_00117880(int, int, u16)` (SeManager
+  passes a constant 0), `func_001156E0(int, int, int)` (tu_0017BFE0.c had `u32, u32, int`),
+  `int func_00115E10(void *, ...)` (tu_00100840.c had `sceCdlFILE *`), `int func_00115E80`
+  (file.c had `u32`).
+- **Guide**: batch 272's nine idioms (the first one is the queue's line: a caller stuck near 98%
+  with a same-file callee - try the callee `static` before a pragma sweep) and study 288's forms
+  of all three parts (19 lines and the common rule) appended to `docs/guide/idioms.md`; index
+  lines: a new line under "Before any spelling", two new `[regs]` lines (study 288's register and
+  FPR forms), one new `[order]` line, references added to nine existing lines
+  (`tools/guide_index.py --check`: INDEX OK 400 references). `docs/guide/headers.md`: the new
+  header's row and description, SeBank in SeManager.h's description.
+- Standing line 3: `staging/fixes/` was empty at the start (study 288's fix files were put in by
+  batch 279). A file `staging/fixes/RelayCamera__func_00343800.c` appeared during this session -
+  written by the harness batch running beside this one; not touched, not committed here.
+
+### Tools fixed
+
+- `tools/promote_group.py`: a unit whose `promote.py` failed crashed the table (`KeyError:
+  'parked'`) after the configure had run - fixed (`r.get("parked", [])`).
+- `tools/promote.py` (`short_why`): a staging placeholder `PARKED best 93.0% (prologue schedule)`
+  gave `NON-MATCHING (93.0% (prologue schedule))`; now `(93.0%, prologue schedule)`.
+- `tools/promote_group.py` refuses a bare unit name whose file-map row has another name
+  (`tu_00114ED0` while the row was `tu_00114ED0_gs_cdvd`): give the full row
+  `tu_00114ED0,c,0x114ED0-0x118010,,,` - it then renames the row itself (not a bug, a usage note).
+
+### What went wrong on the way
+
+- **The staging file had func_001150E0 above func_00115020 / func_00115040** (address order is
+  0x115020, 0x115040, 0x1150E0): `promote.py` refused (`ORDER MISMATCH`) after the configure.
+  The block was moved to its place (the functions do not depend on each other; 77/77 again). The
+  harness compares each function alone, so `tools/verify.sh staging/...` cannot see this - a
+  check of the tag order against `config/functions.csv` in the staging check would catch it.
+
+### Timing
+
+- tu_00114ED0 alone: from `tools/promote_group.py` (the first edit) to the notes about 670 s;
+  the commit script's time and the `timing:` line of `tools/verify.sh` are in the commit report
+  (the configure 15 s, `harness_all.py` 43 s, `check_parked.sh` all ~10 s).
+
+### For the next review
+
+- A staging check could compare the order of a staging file's `//@` tags and placeholders with
+  the address order (batch 272's staging file had one function out of order).
+- Part B (the five files of batch 274) is next. tu_00118010's notes say func_00118160 /
+  func_001181A0 are called by tu_00114ED0's func_00115360: tu_00114ED0.c declares them locally
+  (`/* tu_00118150 / tu_001181A0_sound */`), so Part B can move those two prototypes into a
+  header of the new unit if it wants one.

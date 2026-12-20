@@ -1,6 +1,10 @@
 #include "common.h"
 #include "linkdata.h"   /* FileState D_0043F460: the BGM archive's sector and table */
 #include "tu_0017BFE0.h"
+#include "tu_00114ED0.h"    /* func_001156E0, func_00115880 (batch 265) */
+int func_001157F0(void);                    /* tu_00114ED0 (u16 there): the stream is busy */
+void func_001157B0(int fade);               /* tu_00114ED0 (u16 there): stop */
+void func_00115810(int vol, int fade);      /* tu_00114ED0 ((int, u16) there): volume */
 
 /* tu_0017BFE0.c - 0x17BFE0-0x17C2F0, the BGM front end over the sound driver (tu_00115xxx):
  * the requested and the playing BGM id (0x28 = none). Batch 217: the whole unit in C. */
@@ -10,11 +14,6 @@ extern u8 D_0039C4D4;           /* .sbss the playing BGM id (0x28 = none) */
 extern u8 D_004E1889[];         /* .bss BGM unlocked bits (StateConfig.c) */
 extern const u8 D_00377190[];   /* .rodata per BGM id: 1 = loops */
 
-int func_001157F0(void);                    /* tu_00115xxx (asm): the stream is busy */
-int func_00115880(int k);                   /* (asm) */
-void func_001157B0(int fade);               /* (asm) stop */
-void func_001156E0(u32 lsn, u32 sector, int loop);   /* (asm) start */
-void func_00115810(int vol, int fade);      /* (asm) volume */
 
 //@ func_0017BFE0 0x17bfe0
 int func_0017BFE0(void) {

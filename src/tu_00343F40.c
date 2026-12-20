@@ -24,6 +24,7 @@
 #include "tu_0017BFE0.h"    /* func_0017C020, func_0017C170 */
 #include "tu_001F2180.h"    /* func_001F5A90 */
 #include "tu_00343F40.h"    /* this unit's functions other units call (batch 173) */
+#include "tu_00114ED0.h"    /* func_00114ED0 (batch 265) */
 #include "MiniMap.h"        /* func_00219AA0 */
 #include "tu_0031DDD0.h"    /* func_0031E100 (batch 245) */
 #include "tu_0023BAE0.h"    /* func_0023BE00, func_0023C070 (batch 253) */
@@ -100,7 +101,6 @@ extern f32 D_00399600[10][2];   /* the drop points of func_00345B40 (this unit's
 /* ---- other units' functions ---- */
 
 void func_00106C10(void);
-void func_00114ED0(void);
 void func_001A36D0(int i, u32 n);          /* tu_001A1EB0 (asm) */
 void func_001B6810(int);
 void func_001F9EC0(T343U *u);              /* tu_001F6F20.c */

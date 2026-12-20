@@ -27,6 +27,7 @@
 #include "StgAmbient.h"     /* D_0058E1A0 */
 #include "tu_002E9440.h"    /* this unit's functions other units call */
 #include "tu_0031DDD0.h"    /* func_0031DDD0 / func_0031DE70 (batch 245) */
+#include "tu_00114ED0.h"    /* func_00115040 (batch 265) */
 
 /* ---- types ---- */
 
@@ -203,7 +204,6 @@ void func_00114820(Se3Obj *o, f32 a, f32 b, f32 c, f32 d);
 void func_00114840(Se3Obj *o, Se3Lis *l);
 void func_00114C40(Se3Voice *v);
 void func_00114C80(Se3Voice *v, Se3Obj *o);
-void func_00115040(int);                    /* (SeManager.c) */
 void func_002447F0(int id, int a1, int a2, int a3, int a4);    /* SeManager.c: set */
 void func_00245100(void);                   /* SeManager.c */
 void func_001FA780(void *g);                /* SecretsScene.c: ground probe */
