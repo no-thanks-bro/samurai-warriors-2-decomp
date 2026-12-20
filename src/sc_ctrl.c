@@ -3473,6 +3473,7 @@ void func_0018B130(int id, int a1, int a2, u8 *a3) {
     }
 }
 
+/* NON-MATCHING (study 298 Part D, 92.8%): nonmatching/sc_ctrl/func_0018B1B0.c */
 INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_0018B1B0);
 
 //@ func_0018BA90 0x18ba90

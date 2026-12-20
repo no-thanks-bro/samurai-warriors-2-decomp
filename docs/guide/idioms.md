@@ -7497,3 +7497,27 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   unit's struct has `s16` at +4 / +6*: a cast view of the global's address,
   `((T2F9Bk *)&D_005E7100.cur[i])->a = ...->lo` - free with a `%lo`-folded global
   (func_002F9D10).
+### Study 298 Part D (put in by batch 257 Part F)
+
+- *[flow] A materialised `sltiu; xori 1; beqz` (`x >= K` as a value) as the second operand of
+  `||`; ours folds it into the branch (plain) or adds `andi 0xFF` (a `(u8)` cast)* -> the
+  ternary `e->f3 || (++d->f1728 >= 120 ? 1 : 0)` - func_0018B1B0 (sc_ctrl, parked 92.8%).
+- *[code] One test written in both arms of an if inside a loop: the original hoists two separate
+  loads of the flag word (two `lw D_004E2F70` in the preheader), ours one CSE'd load* -> read it
+  as the member `D_004DEAB0.f44C0` in both arms (the array form `D_004E2F70[0]` is merged; mixed
+  forms 73%); the stores in the loop go through another view, so the member loads still hoist -
+  func_0018B1B0.
+- *[code] `&map->ent[k]` (map a pointer IV, k invariant): ours strength-reduces it into a second
+  IV (`addiu t1, 0x290`) shared by both arms, the original adds `map + k * 0x1C` in each arm* ->
+  the byte-offset cast `(ScMapEnt *)((u8 *)map + k * 0x1C + 0x160)` - func_0018B1B0.
+- *[regs] A pointer IV passed to a call (pt) that the original keeps in s0, below the inner
+  loop's map / j* -> declare map and j at the function head; as block-locals of the loop body
+  (after pt) they were numbered after pt (pt s2, map s1, j s0) - func_0018B1B0.
+- *[code] An `andi 0xFF` hoisted into a t register for a byte stored as a word (`sw s1, 0x18`)* ->
+  a local u32 (`u32 side = u->f79;`), not a u8 passed to a u32 parameter - func_0018B1B0.
+- *[referent] The struct base in an s-register from the prologue (`lui s5; addiu s5`; first load
+  `lw a0, 0x1724(s5)`), ours folds the first load into `%lo` and reloads* -> the cast view
+  `(ScEnts *)&D_004C7970` (the rule at 1736-1745 again) - func_0018B1B0.
+- *[order] `dy * dy + dx * dx` order (the `mula` of the first-loaded difference)*: write dx first
+  and `dx * dx + dy * dy` (the original loads f264 / dy first: MWCC evaluates the right product
+  first) - func_0018B1B0.

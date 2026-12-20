@@ -388,3 +388,19 @@ WAITS 2 (Stage func_00195130 / func_001954B0, waiting for func_00194F50 as befor
   into the jump-table targets) is not done here - it is a tools item.
 - Part F (the header steps, `docs/queue.md`) is next in this lane; `staging/fixes/` and
   `staging/improved/` are empty after this part.
+
+## Part F: what study 298 Part D left; then step 1 (the header steps)
+
+### Commit 1: study 298 Part D's improved file and its forms
+
+- `staging/improved/sc_ctrl__func_0018B1B0.c` (a variants file against `src/sc_ctrl.c`; there was
+  no parked file yet) moved to `nonmatching/sc_ctrl/func_0018B1B0.c`; `tools/check_parked.sh` on
+  it: `OK 92.8% ... header 92.8%`. `src/sc_ctrl.c` got the parked marker above its `INCLUDE_ASM`
+  line (`/* NON-MATCHING (study 298 Part D, 92.8%): nonmatching/sc_ctrl/func_0018B1B0.c */`).
+  `staging/fixes/` and `staging/improved/` are empty now.
+- Guide: the seven forms of study 298 Part D at the end of `docs/guide/idioms.md` (7500-7523, a
+  heading of their own) with seven lines in `docs/guide/index.md` (one each in [referent],
+  [flow], [regs], [order], three in [code]); `tools/guide_index.py --check`: INDEX OK 519
+  references.
+- Not done (not in the item): study 298's cheap lead (1) on the parked file (sy as a real
+  variable so 1.1666666f is numbered before 7.5f) - a one-sweep study part.
