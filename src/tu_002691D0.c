@@ -55,7 +55,8 @@ typedef struct {
 
 /* a player's part of a frame buffer (tu_001FEBA0's T1FEBuf + 0xA310 + k * 0x1740) */
 typedef struct {
-    u8 pad000[0x3C0];       /* 0x000 tu_002691D0's sprites */
+    T26AQuad f000[8];       /* 0x000 func_002691D0's sprites */
+    T26AQuad f280[4];       /* 0x280 func_002691D0's sprites */
     T26AQuad f3C0;          /* 0x3C0 */
     T26AStrip f410[5];      /* 0x410 */
     T26AStrip f640[5][2];   /* 0x640 */
@@ -158,6 +159,7 @@ void func_00277A00(int k, int v);
 
 /* ---- functions ---- */
 
+/* func_002691D0: NON-MATCHING (94.8% (the temps of k * 0x2C, the prologue's schedule)), best attempt in nonmatching/tu_002691D0/func_002691D0.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002691D0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_002696A0);

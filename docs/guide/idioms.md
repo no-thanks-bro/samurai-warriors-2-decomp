@@ -7115,3 +7115,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   before base + kind)*: load the index into a dead parameter reused (its later web) right
   before the test and write base + kind in place, `k = GS->pl[pl].chara; if (((u8 (*)[0xEC])
   ((u8 *)&D + kind))[k][0xC5] ...)` (func_001A1CA0; a fresh local or an inline: 92-93%).
+- *[order] / [regs] Loop invariants hoisted in the wrong order (their spill slots swapped, two
+  padding nops missing)*: write the invariant in the loop at its use, `ya = (s64)T26A_Y8(
+  T26A_SY(ofs + 0x10)) << 16;` inside the arm, so MWCC hoists it in first-use order after its
+  own hoists (k * 0x1740); a variable set before the loop is computed first (func_002691D0,
+  77.2% -> 89.3%, batch 267).
