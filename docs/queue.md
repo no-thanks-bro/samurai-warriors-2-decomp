@@ -109,6 +109,12 @@ caller was asm - `docs/notes/batch298.md`, Part B). First part: standing line 3.
 Units of this item: cmnparts, tu_002BBF00, tu_0025CDA0 (the harness lane stays out).
 
 - [x] Part A: func_001B1B30 (cmnparts, 0xAD0; twin func_002A9410 in SceneCharaSel.c).
+- [ ] Part E (runs before Part B): only standing line 3 - the two fix files of study 300
+  that git tracks: func_002ED2E0 (tu_002ED2E0; alone, its unit row needs the `.rodata`
+  range 0x38F510-0x38F570 for the jump table) and func_001B8CB0 (tu_001B5390; no data;
+  static if the unit still passes - `docs/notes/batch300.md`, Parts A / B); the study's
+  forms into the guide. An untracked file in `staging/fixes/` or `staging/improved/`
+  belongs to the running study: leave it.
 - [ ] Part B: func_002BC070 (tu_002BBF00, 0xA50; twin func_0034D1E0 - the twin of
   func_002F9D10, which matched at the first compile in that form).
 - [ ] Part C: func_002BE460 (tu_002BBF00, 0x960; twin func_002D6170 in ScenePreBattle.c).
