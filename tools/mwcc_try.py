@@ -61,6 +61,15 @@ rows around its first difference (for --variants: of the best version only, unde
 --data prints only the data / layout lines that are not clean; no compiler output, no
 --diff / --short. The default output is unchanged (tools/verify.sh and harness_all.py read it).
 
+--opdiff (batch 283): for each function that does not match (--variants: the best version) the
+two instruction lists aligned on their MNEMONICS only (difflib; registers, immediates and
+relocations ignored) - one `@@` hunk per stretch where they differ, two equal rows around it
+(`-` only in the original, `+` only in ours, `!` another mnemonic in the same place), then
+`ours has more: ...; ours lacks: ...`. For a large function whose length differs by one or two
+instructions: --diff aligns on opcode + registers, so after a register change it can pair the
+wrong rows for a long stretch; this shows the added / missing instruction at once (batch 261
+Part C). Works with --brief.
+
 Exit code 0 if every checked function matched for at least one combination.
 --data on a file with no //@ functions (a staging file whose functions are all parked or
 asm, batch 97) only compiles it: `0/0 match` and exit 0, or COMPILE ERROR and exit 1.
@@ -549,6 +558,59 @@ def print_diff(fn, addr, orig, comp, res, only_bad=False):
         if only_bad and ok:
             continue
         print(diff_row(addr, orig, comp, res, i, j, ok))
+
+
+# ------------------------------------------------------------- --opdiff (batch 283)
+def mnemonic(w, va):
+    t = disasm(w, va)
+    if t.startswith(".word") and "# " in t:   # e.g. cvt.w.s: rabbitizer shows it as data (R5900)
+        t = t.split("# ", 1)[1]
+    s = t.split(None, 1)
+    return s[0] if s else "?"
+
+
+def print_opdiff(fn, addr, orig, comp, res=None, context=2):
+    """The two functions aligned on their mnemonics only (difflib; registers, immediates and
+    relocations ignored): one `@@` hunk per stretch where the mnemonic sequences differ, with
+    `context` equal rows around it, then the mnemonics one side has more of. For a large
+    function whose length differs by one or two instructions, where --diff's alignment (opcode
+    + registers) pairs the wrong rows after a register change (batch 261 Part C)."""
+    from collections import Counter
+    mo = [mnemonic(w, addr + 4 * i) for i, w in enumerate(orig)]
+    mc = [mnemonic(w, addr + 4 * j) for j, w in enumerate(comp)]
+    sm = difflib.SequenceMatcher(None, mo, mc, autojunk=False)
+    ops = sm.get_opcodes()
+    neq = sum(i2 - i1 for t, i1, i2, _, _ in ops if t == "equal")
+    nh = sum(1 for t, *_ in ops if t != "equal")
+    print("--- %s @ %#x   opdiff: orig %d | compiled %d insns, %d equal mnemonics, %d hunk(s)%s" % (
+        fn, addr, len(orig), len(comp), neq, nh, ("  [%s]" % res["status"]) if res else ""))
+
+    def row(i, j, mark):
+        lo = "%06x %-34s" % (addr + 4 * i, disasm(orig[i], addr + 4 * i)[:34]) if i is not None else " " * 41
+        ro = "%04x %s" % (4 * j, disasm(comp[j], addr + 4 * j)[:34]) if j is not None else ""
+        print(("%s %s %s" % (lo, mark, ro)).rstrip())
+
+    for group in (sm.get_grouped_opcodes(context) if nh else []):
+        t0, i1, _, j1, _ = group[0]
+        print("@@ orig %06x (#%d) / ours %04x (#%d)" % (addr + 4 * i1, i1, 4 * j1, j1))
+        for t, i1, i2, j1, j2 in group:
+            if t == "equal":
+                for k in range(i2 - i1):
+                    row(i1 + k, j1 + k, " ")
+            elif t == "replace" and i2 - i1 == j2 - j1:
+                for k in range(i2 - i1):
+                    row(i1 + k, j1 + k, "!")
+            else:
+                for i in range(i1, i2):
+                    row(i, None, "-")
+                for j in range(j1, j2):
+                    row(None, j, "+")
+    co, cc = Counter(mo), Counter(mc)
+    more = sorted((cc - co).items())
+    less = sorted((co - cc).items())
+    fmt = lambda xs: ", ".join(m if n == 1 else "%s x%d" % (m, n) for m, n in xs)
+    if more or less:
+        print("    ours has more: %s; ours lacks: %s" % (fmt(more) or "-", fmt(less) or "-"))
 
 
 # ------------------------------------------------------------- --brief (batch 273)
@@ -1118,6 +1180,8 @@ def run_variants(a):
                                             ("  " + brief_tag(*best[5])) if best[5] and best[5][0] != "match" else ""))
         if a.brief and best[5] and best[5][0] != "match":
             brief_window(addr, orig0, best[3], best[4], indent="  ")
+        if a.opdiff and best[2] != "MATCH":
+            print_opdiff("%s [%s]" % (name, best[0]), addr, orig0, best[3], best[4])
     if not a.keep:
         shutil.rmtree(outdir, ignore_errors=True)
     sys.exit(0 if best and best[2].startswith("MATCH") else 1)
@@ -1160,6 +1224,10 @@ def main():
     ap.add_argument("-I", dest="incs", action="append", default=[], help="include dir (passed as -I)")
     ap.add_argument("--diff", action="store_true", help="side-by-side diff for each function")
     ap.add_argument("--short", action="store_true", help="like --diff, but only the differing lines")
+    ap.add_argument("--opdiff", action="store_true",
+                    help="per function that does not match: a diff of the mnemonics only (difflib), "
+                         "for a length that differs by one or two; --variants: of the best version "
+                         "(batch 283)")
     ap.add_argument("--data", action="store_true",
                     help="also compare the object's data (string literals, tables) with the game")
     ap.add_argument("--syms", action="store_true", help="list symbol addresses implied by the original")
@@ -1316,6 +1384,11 @@ def main():
                         if a.short and res["status"] == "MATCH":
                             continue
                         print_diff(n, dict(fns)[n], orig, comp, res, only_bad=a.short)
+            if a.opdiff:
+                for item in line:
+                    if not isinstance(item, str) and item[1]["status"] != "MATCH":
+                        n, res, orig, comp = item
+                        print_opdiff(n, dict(fns)[n], orig, comp, res)
             if a.syms:
                 for item in line:
                     if not isinstance(item, str):

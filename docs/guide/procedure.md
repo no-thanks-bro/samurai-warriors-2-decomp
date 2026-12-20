@@ -224,6 +224,16 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `=> not a colouring question` (commutative operands in the other order) or `no single move or
      swap`. It also names instructions that sit in the other order. Study image once per machine:
      `tools/dk.sh --build-study` (docker/Dockerfile.study; the toolchain image is unchanged).
+     Without `--version` it takes the version `mwcc_try.py --brief` scores best (batch 283); a
+     variants file outside `nonmatching/<Unit>/` (`staging/improved/`, a fix file) goes in as
+     `regwhatif.py src/<Unit>.c func_X --variants FILE [--version NAME]`.
+   - (batch 283, from study 294 Part B) **An `[order]` miss: read the PCode stages** that
+     `regwhatif.py ... --keep DIR` saves (`000001-codegen_entry`, `000005-before_scheduling`,
+     `000006-after_scheduling`, `000007-before_register_allocation` ... `.pcode.txt`): they show
+     which statement each store / `lui` came from, whether the order is already in the tree
+     (codegen entry: a local's last definition stays in place, common subexpressions become temps
+     before the statement that first uses them) or made by the scheduler (a store's PCode flags),
+     and so which change can move it - the deciding tool of all three functions of that study.
 
 ## 3. The loop for one function
 
@@ -261,6 +271,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    `[code]` (instructions added / missing) - and the rows around the first difference follow (of
    the best version only); on a whole file only the functions that do not match get a line, and
    `--data` shows only what is not clean. Prefer it to `--short` / `--diff` for a first look.
+   `--opdiff` (batch 283; with `--variants` of the best version) aligns the two functions on the
+   mnemonics only (difflib) and prints each stretch where they differ (`-` only in the original,
+   `+` only in ours, `!` another mnemonic) with `ours has more / lacks`: for a `[code]` miss of
+   one or two instructions in a large function, where `--diff`'s opcode + register alignment
+   pairs the wrong rows after a register change.
    The harness compiles the file exactly as the build does (compiler and flags from
    `config/compiler.txt`, `-I` the source's directory and `include/`), takes the
    function's bytes and compares them with the game, masking relocated fields. `MATCH*` =

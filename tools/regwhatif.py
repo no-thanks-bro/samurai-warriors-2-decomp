@@ -6,6 +6,18 @@
     tools/dk.sh --study python3 tools/regwhatif.py nonmatching/<Unit>/func_X.c        (a parked file)
     options: -I DIR, --keep DIR (keep the capture), --all (list every hit)
 
+A variants file anywhere else (a study's `staging/improved/<Unit>__func_X.c`, a fix file, a
+scratch file) is given with its unit:
+    tools/dk.sh --study python3 tools/regwhatif.py src/<Unit>.c func_X --variants FILE --version NAME
+Without --version (a parked file or --variants) the version tools/mwcc_try.py scores best is
+taken, as tools/wall.py does (batch 283; one --brief run first, printed as `regwhatif: version
+NAME - the best-scoring of N ...`).
+
+--keep DIR keeps every PCode stage of the capture (`000001-codegen_entry`, `000005-before_
+scheduling`, `000006-after_scheduling`, `000007-before_register_allocation`, ... `.pcode.txt`):
+for an [order] miss they show which statement each store / `lui` came from and whether the
+order is set before or by the scheduler (study 294 Part B; guide procedure.md section 2).
+
 For a function whose miss is registers ("same instructions, other registers" - the [regs]
 class of tools/wall.py / `mwcc_try.py --brief`). It compiles the function under GDB
 (tools/regcapture.py: the compiler's own virtual registers and interference graph), compares
@@ -177,9 +189,15 @@ def build_source(a, tmp):
     elif len(parts) >= 4 and parts[0] == "staging" and parts[1] == "nonmatching":
         parked_unit = "staging/%s.c" % parts[2]
     func = a.func or (os.path.splitext(parts[-1])[0] if parked_unit else None)
+    text = open(a.src, encoding="latin-1").read()
+    if not parked_unit and re.search(r"^//==", text, re.M):
+        m = re.match(r"(\w+?)__(func_[0-9A-Fa-f]{8})\.c$", parts[-1])   # <Unit>__func_X.c
+        sys.exit("regwhatif: %s is a variants file - name the unit it goes into:\n"
+                 "  tools/dk.sh --study python3 tools/regwhatif.py src/%s.c %s --variants %s "
+                 "[--version NAME]" % (rel, m.group(1) if m else "<Unit>", func or (m.group(2) if m else
+                                       "func_X"), rel))
     if not func:
         sys.exit("regwhatif: name the function (SRC.c FUNC)")
-    text = open(a.src, encoding="latin-1").read()
     incs = list(a.incs)
     vfile = a.variants
     unit = a.src
@@ -203,7 +221,7 @@ def build_source(a, tmp):
             m = re.search(r"_([0-9A-Fa-f]{8})$", func)
             addr = int(m.group(1), 16) if m else None
         names = [n for n, _ in vs]
-        want = a.version or ("best" if "best" in names else names[0])
+        want = a.version or best_version(unit, vfile, func, names, incs)
         if want not in names:
             sys.exit("regwhatif: no version %r in %s (%s)" % (want, vfile, ", ".join(names[:20])))
         body = dict(vs)[want]
@@ -354,6 +372,27 @@ class ClassModel:
 
     def run_slow(self, ats=(), swaps=()):
         return self.slow.run(ats=ats, swaps=swaps)
+
+
+def best_version(unit, vfile, func, names, incs):
+    """The version tools/mwcc_try.py scores best (its `best:` line with --brief, as tools/wall.py
+    takes a parked file's score; batch 283) - before, `best` or the first version was taken,
+    which in many parked files is not the best-scoring one."""
+    if len(names) == 1:
+        return names[0]
+    import subprocess
+    cmd = [sys.executable, os.path.join(ROOT, "tools", "mwcc_try.py"), unit, "--variants", vfile,
+           "-f", func, "--brief"] + ["-I" + d for d in incs]
+    out = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT,
+                         universal_newlines=True, errors="replace").stdout
+    m = re.search(r"^best: (\S+) \((\S+), ([\d.]+)%\)", out, re.M)
+    if not m or m.group(1) not in names:
+        want = "best" if "best" in names else names[0]
+        print("regwhatif: no best version from mwcc_try.py - taking %s (--version picks one)" % want)
+        return want
+    print("regwhatif: version %s - the best-scoring of %d (%s, %s%%; --version picks another)"
+          % (m.group(1), len(names), m.group(2), m.group(3)))
+    return m.group(1)
 
 
 # ------------------------------------------------------------------ main

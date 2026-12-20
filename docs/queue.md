@@ -99,7 +99,7 @@ notes. First (Part A, standing line 3): whatever waits in `staging/fixes/` and
 `staging/improved/`.
 
 - [x] Part A: steps 1–3 (the fix-file tools).
-- [ ] Part B: steps 4–6 (the try / sweep / check tools).
+- [x] Part B: steps 4–6 (the try / sweep / check tools).
 - [ ] Part C: steps 7–10 (promotion tools, the tidy pass, the brief).
 
 1. `tools/check_fixes.py [--apply] <fix file>...` — what the scratch `chk.sh` of study 288

@@ -123,7 +123,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      --version NAME]`** (or a parked file; 1–5 s) — for a `[regs]` miss, before any order sweep:
      `=> renumber: number rA after rB / swap ...` (find each named value in the C, then the
      "Register numbering" idioms), `=> no renumbering: the interference graph differs` (no order
-     can work: change what is live), `=> not a colouring question`.
+     can work: change what is live), `=> not a colouring question`. Without `--version`: the
+     best-scoring version. An `[order]` miss: `--keep DIR` saves the PCode stages (codegen entry,
+     before / after scheduling) - they show which statement a store or `lui` came from.
 
 ## 3. The loop for one function
 
@@ -140,6 +142,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_X --brief   # score, class, first diverging rows
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_X --short   # only the differing lines
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_X --diff    # side by side
+   tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c -f func_X --opdiff  # mnemonics only: [code] +-1 insn
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --data              # every //@ function + its data
    tools/dk.sh python3 tools/mwcc_try.py src/<unit>.c --variants v.c [--brief]
    ```

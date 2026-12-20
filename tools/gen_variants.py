@@ -34,10 +34,12 @@ The template T.c (any path inside the repo):
 
 Selection arguments: NAME=k1,k2 (or k1|k2) for several keys, NAME='*' for all keys (all
 permutations of a perm part), nothing = the default key. Every combination of the selected
-keys is written; the version name joins the keys (`pc_og_012`). A value may span several
-lines: when @{NAME} stands alone on its line, the value's later lines get its indentation.
-A value may itself contain @{OTHER} (expanded too). More than --max versions (default 200)
-is refused - narrow the selection.
+keys is written; the version name joins the keys of the parts in use (`pc_og_012`). A value
+may span several lines: when @{NAME} stands alone on its line, the value's later lines get its
+indentation. A value - a dict value or an item of a perm part - may itself contain @{OTHER}
+(expanded too; OTHER's key joins the name: batch 283). Two versions with one name are refused
+(several keys of a part nothing uses), so are more than --max versions (default 200) - narrow
+the selection.
 
 @{NAME} in the shared head works too (batch 73): such a head is expanded per version and
 written in front of that version's BASE (its //@ tag lines stay shared). mwcc_try.py puts
@@ -111,6 +113,22 @@ def subst(text, vals, depth=0):
     return PH.sub(one, text)
 
 
+def reachable(head, base, parts):
+    """The parts BASE or the head use, directly or through the values of used parts - dict
+    values and perm items alike (batch 283: a part used only inside a //%%perm item was left
+    out of the version name, so two versions got one name - study 288 Part C)."""
+    used, todo = [], PH.findall(base) + PH.findall(head)
+    while todo:
+        n = todo.pop(0)
+        if n in used or n not in parts:
+            continue
+        used.append(n)
+        kind, data = parts[n]
+        for t in (data if kind == "perm" else [t for _, t in data]):
+            todo += PH.findall(t)
+    return used
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("template")
@@ -120,8 +138,7 @@ def main():
     ap.add_argument("--max", type=int, default=200, help="refuse more versions than this (default 200)")
     a = ap.parse_args()
     head, base, parts = parse(a.template)
-    used = PH.findall(base) + PH.findall(head) + [n for _, (kind, d) in parts.items() if kind == "dict"
-                                                  for _, t in d for n in PH.findall(t)]
+    used = reachable(head, base, parts)
     if a.list:
         for name, (kind, data) in parts.items():
             ks = keys_of(kind, data)
@@ -161,9 +178,18 @@ def main():
                 if n not in parts:
                     sys.exit("template head: @{%s} (line `%s`): no such part" % (n, l.strip()))
     out = [head.rstrip("\n") + "\n" if head.strip() else ""]
+    seen = {}
     for combo in itertools.product(*lists):
         vals = {n: value(parts[n][0], parts[n][1], k) for n, k in zip(names, combo)}
         vname = "_".join(k for n, k in zip(names, combo) if n in used or not used) or "base"
+        if vname in seen:   # never two versions of one name (mwcc_try.py would report both under it)
+            other = seen[vname]
+            diff = [n for n, k1, k2 in zip(names, other, combo) if k1 != k2]
+            sys.exit("two versions would be named %r (%s): part(s) %s %s - select one key of %s"
+                     % (vname, " / ".join("_".join(c) for c in (other, combo)), ", ".join(diff),
+                        "are not used in BASE" if all(n not in used for n in diff)
+                        else "give the same name", "it" if len(diff) == 1 else "each"))
+        seen[vname] = combo
         body = subst(base, vals)
         if vhead:
             body = subst(vhead, vals) + "\n\n" + body

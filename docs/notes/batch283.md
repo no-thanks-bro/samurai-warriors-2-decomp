@@ -93,3 +93,71 @@ Run time: about 3.5 s for one unit of 4 fixes (two compiles in parallel).
 - The fix's header comment is no longer copied; the description of a matched function now lives
   only in the notes and in git (batch 285 wrote a one-line comment by hand). If the main session
   wants a one-line pointer above each applied function, that is a small addition.
+
+## Part B - the try / sweep / check tools (steps 4-6)
+
+**Summary.** Three tool steps, no decomp, nothing in `src/` changed: `tools/mwcc_try.py --opdiff`
+(new), `tools/gen_variants.py` names the parts used inside `//%%perm` items and refuses two
+versions of one name, `tools/regwhatif.py` takes the best-scoring version when no `--version` is
+given. `docs/decomp_guide.md` (section 3 compare block, section 2.4 regwhatif line) and
+`docs/guide/procedure.md` (the `--brief` paragraph, the regwhatif paragraph and a new `[order]`
+line for the PCode stages of `--keep DIR`) name them. Standing line 3: not this part's job (Part A
+did it); study 296 has since committed two fix files and one improved file, and a third fix file
+(`staging/fixes/tu_0019D020__func_0019D730.c`, untracked) appeared while this part ran - left
+alone for item 257 Part A.
+
+### Step 4: `tools/mwcc_try.py --opdiff`
+
+- Per function that does not match (with `--variants`: the best version, after the `best:` line)
+  the two instruction lists aligned on their mnemonics only (`difflib.SequenceMatcher`,
+  `autojunk=False`; a `.word ... # cvt.w` row counts as `cvt.w`): one `@@ orig ADDR (#i) / ours
+  OFF (#j)` hunk per stretch where they differ, two equal rows of context, marks `-` (only in the
+  original), `+` (only in ours), `!` (another mnemonic in the same place), then `ours has more:
+  ...; ours lacks: ...`. Works with `--brief`; the default output is unchanged.
+- Tests: ScenePreBattle func_002D0970 (parked, 668 / ours 669, `--variants ... --brief --opdiff`
+  and `-f` on a scratch copy with the version applied): one hunk, the extra `lbu $v1, 0x461($s2)`
+  between `mfc1` and `bgez` at orig 0x2D0A78 (`--brief`'s first rows are at 0x2D09E4: a branch
+  offset and register rows that follow from it); SceneCharaSel func_002AABA0 (701 / 703): two hunks, each an extra `lhu` plus
+  the `sll` / `addu` of the index moved below the `lui` (`ours has more: lhu x2`). A whole file
+  that matches (PartsSugo6 `--brief --opdiff`): nothing extra.
+
+### Step 5: `tools/gen_variants.py`
+
+- The parts in use are now those BASE or the head reach, directly or through the values of used
+  parts - dict values and perm items alike (`reachable()`); before, perm items were not searched,
+  so a part used only inside a `//%%perm` item (study 288 Part C's `@{T}`) did not add its key to
+  the name. A part reached only through an unused part no longer adds its key either.
+- Two versions with one name are refused: `two versions would be named 'X' (combo / combo):
+  part(s) U are not used in BASE - select one key of it` (exit 1).
+- Tests: a miniature (`ORD` perm whose item holds `@{T}`, `T=s1,s2`, unused `U`): old tool
+  `012 012 021 021`, new `012_s1 012_s2 021_s1 021_s2`; `U='*'` refused; `--list` marks U
+  "(not used in BASE)". Regression over 80 templates of the scratch folders (old and new tool,
+  default selection and the first three parts `'*'`): 150 of 160 runs equal; the 10 others are
+  the fix - ta9410 (`CA`/`CB`/`CU` in perm items: `a_sw_e_012_sce_cu` -> `a_sw_e_012_v_v_v_sce_cu`),
+  t74f0c (`TYC`/`TYK`), t5150 (CLC reached only through the unused COL: one key fewer), and four
+  selections that gave duplicate names before (unused parts with several keys) now refused.
+
+### Step 6: `tools/regwhatif.py`
+
+- Without `--version` (a parked file or `--variants FILE`) and with two versions or more, one
+  `mwcc_try.py --variants FILE -f func --brief` run picks the version of the `best:` line (as
+  `tools/wall.py` scores a parked file) and says so: `regwhatif: version floatmid - the
+  best-scoring of 2 (diff, 97.5%; --version picks another)`. Before: `best` if it existed, else
+  the first version. If mwcc_try gives no `best:` line, the old choice with a note.
+- A variants file given as the source outside `nonmatching/` (e.g. `staging/improved/<Unit>__func_X.c`)
+  stops with the exact command (`... regwhatif.py src/<Unit>.c func_X --variants FILE [--version
+  NAME]`, unit and function from the file name); the usage text says the same and describes the
+  PCode stages `--keep DIR` saves (for `[order]` misses, study 294 Part B).
+- Tests: cmnparts func_001AFF60 (versions `draft`, `floatmid`; old default `draft` 95.1%): now
+  `floatmid` 97.5%, and `--version draft` still gives the 95.1% analysis; `src/cmnparts.c
+  func_001AFF60 --variants <the parked file>` the same; MiniMap func_002191D0 (3 versions): b294_l
+  98.8% (= the first, ~4 s with the extra run); `staging/improved/tu_001A1EB0__func_001A50E0.c`
+  as the source: the command line above. A scan of 8 multi-version parked files without a `best`
+  version: only cmnparts func_001AFF60's first version was not the best one.
+
+### For the next review
+
+- `--opdiff` is a first-look tool for `[code]` misses of one or two instructions (the triage has
+  20 such rows: `docs/parked_triage.md` lines 170-189); it says where, not why.
+- gen_variants names can change for templates with parts reached only through unused parts (one
+  key fewer); a note quoting an old version name of such a template may not find it again.
