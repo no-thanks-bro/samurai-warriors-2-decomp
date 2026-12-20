@@ -179,7 +179,7 @@ the code is the same); checked standalone against the unit (`tools/mwcc_try.py`,
 header. Units of this item: tu_002ED2E0, tu_001B5390, tu_0027C110 (the real-build lane
 stays out).
 
-- [ ] Part A: func_002ED2E0 (tu_002ED2E0, 0xF70; twin func_002CDBF0 in
+- [x] Part A: func_002ED2E0 (tu_002ED2E0, 0xF70; twin func_002CDBF0 in
   ScenePreBattle.c, similarity 0.48).
 - [ ] Part B: func_001B8CB0 (tu_001B5390, 0xB10; twin func_002A9410 in SceneCharaSel.c).
 - [ ] Part C: func_0027C110 (tu_0027C110, 0xAA0; twin func_00330AD0 in tu_00329680.c).
