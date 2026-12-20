@@ -161,13 +161,18 @@ Needs: 283 ticked (one real-build agent at a time).
 - [x] Part B: step 2, the first two functions (MiniMap 0x21ABF0, PartsSugo6 0x299220).
 - [x] Part C: step 2, PartsSugo6 0x2916A0 and ModelSugo6 0x2E6990.
 - [x] Part D: step 2, effect 0x1D0F10; then step 3.
-- [ ] Part E: step 1 (the header steps); first what study 296 Part C and study 298 have
-  left in `staging/fixes/` and `staging/improved/` by then.
-  Changed by study 298: before `tools/check_fixes.py --apply` on the two tu_00151020 fix
-  files, func_00156350 in `src/tu_00151020.c` loses its `static` (func_00156EB0 only
-  matches with it global - `docs/notes/batch298.md`, Part B); the unit's comment says
-  that it stays global although `tools/static_scan.py` lists it. If the apply step and
-  the header steps together pass about 50 turns, stop after the apply step and say so.
+- [ ] Part E: only standing line 3: the five fix files that git tracks in
+  `staging/fixes/` - func_002CBBD0, func_001EED10 (study 296 Part C), func_0015DF70,
+  func_00156EB0 (study 298 Parts A / B: both into `src/tu_00151020.c` together;
+  func_00156350 loses its `static` first - func_00156EB0 only matches with it global,
+  `docs/notes/batch298.md`, Part B - and the unit's comment says that it stays global
+  although `tools/static_scan.py` lists it) and func_002F9D10 (study 298 Part C: alone,
+  its unit row needs the `.rodata` range 0x38F960-0x38F9E0 for the jump table); study
+  296 Part C's header line for func_0023FD00; the studies' forms into the guide; the
+  triage rebuilt. An untracked file there belongs to the running study: leave it.
+- [ ] Part F: what study 298 Part D left in `staging/fixes/` or `staging/improved/`;
+  then step 1 (the header steps), as far as about 50 turns go - say in the notes which
+  header steps are left.
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
