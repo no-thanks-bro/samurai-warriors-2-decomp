@@ -7574,3 +7574,31 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   `for (i = 0, sel = 0x10; i < 3; i++)`; a statement before the loop, `sel = 0x10, i = 0`, a
   declaration initialiser and `i = 0;` as its own statement all gave the early slot
   (func_002BE460, batch 287 Part C).
+- *[regs] A key address `buf + buf->keys + chara * 0x140 + k * 0x20` whose product the
+  original numbers after the sum `buf + keys`* (regwhatif: "number rX anywhere after rY", rX =
+  the `sll 2; addu` of the product): the indexed load as its own statement, `int cb =
+  ((GameState *)&D_004DEAB0)->pl[b->f14E].chara;`, and the product in the key expression; the
+  load inside the expression or `base = ... * 0x140;` first give other numberings
+  (func_0025F040, batch 287 Part D).
+- *[regs] A trailing loop's object pointer and counter in swapped s-registers* (the original's
+  pointer in s0, the counter in s1) -> declare `int i;` before `Chara *c;` (func_0025F040, batch
+  287 Part D).
+- *[regs] A u8 value mapped by a compare chain that the original copies first* (`andi v1, v0,
+  0xFF`, then compares, subtracts and assigns the copy, `andi v0, v1, 0xFF` at the use) -> the
+  chain as an inline with a `u8` parameter returning it (the parked file's `t25c_mk(u8 m)`);
+  the chain written on the local itself subtracts from the unmasked value (func_0025F040, batch
+  287 Part D, parked on one `daddiu` of the fallback constant).
+- *[regs] A constant address `&T25C_CAM[0].eye` CSE'd into an s-register across a call where the
+  original rematerialises `lui / addiu` of a mid-struct label (D_004C42F0) at each use* -> name
+  the label: `extern QVec D_004C42F0;` and `&D_004C42F0` (splat's own symbol, links as it is)
+  (func_0025F040, batch 287 Part D).
+- *[regs] Two constant locals held in s7 / fp for the cases of a second switch while the first
+  switch has them as immediates*: plain `int` locals assigned once before both switches - MWCC
+  does this itself; the s-register order follows the declarations and the assignments (`int e2;
+  int e1; ... e2 = 0x142; e1 = 0x161;` gave s7 = 0x142, fp = 0x161) (func_0025F040, batch 287
+  Part D).
+- *[regs] A comma condition costs a stack slot*: `if (e = TBL[ch], s->f45 = 1, e)` gave the
+  original's v0 / v1 for a flag load and a store of 1 in the branch delay slot, but its value is
+  a compiler temporary with a 16-byte stack home (frame 0xD0 against 0xC0); the same three
+  statements as statements, or an inline returning `e`, keep the frame and swap the two
+  registers (func_0025F040, batch 287 Part D, open).

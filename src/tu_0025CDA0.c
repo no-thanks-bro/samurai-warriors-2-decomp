@@ -72,6 +72,7 @@ typedef struct {
     int keys;           /* 0x4 camera keys: 10 per character (0x140) */
     int imgs;           /* 0x8 image parts: 3 per variant (0x60) */
     int mdl;            /* 0xC model */
+    int mkeys;          /* 0x10 camera keys by motion type (0x40 = 2 keys each; func_0025F040) */
 } T25CFile;
 
 /* an effect record of effect.c (0x120; struct FxN2) */
@@ -181,6 +182,7 @@ void func_0034B2C0(void);                               /* tu_0034A6A0 */
 
 /* ---- this unit (asm here) ---- */
 void func_0025D030(Chara *c, f32 a);                    /* parked; called by func_0025D480 */
+int func_0025D480(Chara *a, Chara *b);                  /* parked; called by func_0025F040 */
 
 #define T25C_SPR_PKT SPR(u32 *, 0x158)
 #define T25C_PKT32(v) (*T25C_SPR_PKT++ = (v))
@@ -854,6 +856,8 @@ void func_0025EFB0(T25CScene *s) {
     D_0039C564 = 2;
 }
 
+/* mode 2 step: both characters' cameras and two switches (s->step for a, s->f20 for b) */
+/* func_0025F040: NON-MATCHING (99.7% (one daddiu of the motion-type fallback; the comma form's stack temp)), best attempt in nonmatching/tu_0025CDA0/func_0025F040.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0025CDA0", func_0025F040);
 
 /* draw one half of the split screen */

@@ -266,3 +266,95 @@ tu_002BBF00: nothing (all C). Part D of this item is next (func_0025F040, tu_002
 - The early-return / padding-nop pair may be worth a line in the guide's label rule (section
   "Fixed by the flags"): the epilogue label after a loop is padded when the loop closes an
   if-body, not when the function returns early before the loop.
+
+## Part D
+
+### Summary
+
+func_0025F040 (tu_0025CDA0, 0xE70, 921 instructions) - **parked at 99.7%** (3 bad, 921 / 921)
+after the item's ten runs; the attempt is `nonmatching/tu_0025CDA0/func_0025F040.c` (two
+versions; `tools/check_parked.sh`: `OK 99.7%`). Functions tried 1, matched 0, parked 1. The
+build is unchanged (the `INCLUDE_ASM` line stays, with a NON-MATCHING comment above it).
+
+What the function is: mode 2's step (the two-character duel of SecretsScene.c; a = s->p28, b =
+s->p2C). While s->step < 5 both work cameras come from the camera keys (`s->f04` = 0 / 1 stored
+and read back - the store-to-load forwarding of the parked func_0025ED70); b's key comes from
+a new part of the scene file, `T25CFile.mkeys` (0x10: two keys per motion type, the type
+mapped 0x1A..0x23 -> 0..9, 0x26 -> 10, 0x2A -> 11) when b is no player (f14E >= 2). Then two
+8-case switches written as func_0025E070's (twin): s->step drives a (jtbl_0038BC20; case 4 waits
+for b's s->f20 == 4, pushes the pair apart with func_0025D480 and picks the camera with
+func_0025D680; case 6 restores camera 0 and plays the finishing effects), s->f20 drives b
+(jtbl_0038BC00; its case 2 / 6 effects only for a player). The tail runs both characters
+(func_0015EE50), b's pad func_001769A0, and the three companion objects
+D_00484350[0x89 + side * 3 + i] of the one with motion type 4.
+
+| address | size | runs | result |
+| --- | --- | --- | --- |
+| 0x25F040 | 0xE70 | 10 | PARKED 99.7%: first draft 86.4%; `int side` for the fl tests and D_004C3F50[side], `int k`, `&D_004C42F0` for camera 0's eye, the key in a local before the first func_0025CF00 -> 94.3%; the motion map as a u8 inline, `e` read before `s->f45 = 1` -> 96.5%; `int i;` before `Chara *c;` -> 97.5%; `int cb = pl[b->f14E].chara;` as a statement -> 99.1%; the comma condition -> 99.7% |
+
+Runs: 10 compiles of variants files (16, 48, 48, 8, 30, 9, 5, 4, 10 versions and the pragma
+sweep, 348 versions) plus single-version views and three `tools/regwhatif.py` calls (the
+second one named the cb fix: "number the product after buf + keys").
+
+### Parked
+
+- func_0025F040, best 99.7%, class [code]: one constant, `daddiu v0, zero, 0x3E` (the
+  motion-type fallback of b in the step < 5 block) is `addiu` in ours, and the best version's
+  comma condition `if (e = D_00378000[ch], s->f45 = 1, e)` costs a 16-byte stack temp (frame
+  0xD0 against 0xC0); written as statements (99.1%) the frame is right but the D_00378000
+  address / the 1 swap v0 and v1 (regwhatif: the interference graph differs). Tried for the
+  daddiu: the fallback as a u8 / u16 / u32 / u64 / s64 / int local, the t25c_mot inline, a
+  ternary, `m = t25c_mk(m)`, `n = m` with the chain on n, an int-parameter inline, a preset
+  (flow differs), the pragma sweep. **Lead**: the daddiu came only when the constant's C
+  variable is also the chain's variable (the chain written on m directly: daddiu, but the
+  subtraction then reads the unmasked m, 94.3%) - one variable with a masking redefinition
+  between, `m = m & 0xFF;` / `m = (u8)m;`, then the chain on m. All of it is in the parked
+  file's header.
+
+### Unit edits (src/tu_0025CDA0.c, no code change)
+
+- `T25CFile` gets `int mkeys; /* 0x10 */` (the motion-type key sets; only func_0025F040 reads it).
+- The prototype `int func_0025D480(Chara *a, Chara *b);` (asm, parked; the parked file's
+  definition has the same type) in the unit's "this unit (asm here)" list.
+- A comment above func_0025F040's `INCLUDE_ASM` line (what it is, the NON-MATCHING pointer).
+- `tools/mwcc_try.py src/tu_0025CDA0.c --data`: every C function MATCH, `data OK` (.rodata
+  0x38BBE0, 0x18). `tools/check_parked.sh`: 209 OK, 0 BROKEN (the two MATCH files are the old
+  Stage ones). No shared header changed.
+
+### Forms that worked (also at the end of `docs/guide/idioms.md`, one line each in `index.md`)
+
+- [regs] A key address `buf + keys + chara * 0x140 + k * 0x20` whose product the original
+  numbers after the sum -> the indexed chara load as its own statement (`int cb = ...chara;`),
+  the product in the key expression.
+- [regs] A trailing loop's pointer and counter in swapped s-registers -> `int i;` declared before
+  `Chara *c;`.
+- [regs] A u8 copied with `andi v1, v0, 0xFF` before a compare chain that works on the copy ->
+  the chain as an inline with a `u8` parameter.
+- [regs] `&T25C_CAM[0].eye` CSE'd into s0 across a call where the original rematerialises the
+  mid-struct label -> `extern QVec D_004C42F0;`, `&D_004C42F0`.
+- [regs] Two constant locals in s7 / fp in a second switch, immediates in the first: plain int
+  locals assigned once (MWCC's own behaviour); the order follows declarations and assignments.
+- [regs] A comma condition's value is a stack temp (+0x10 frame); open.
+  `tools/guide_index.py --check`: `INDEX OK 536 references`.
+
+### Timing
+
+About 45 minutes from the card to the commit script's start (10 compile runs of 1-10 s each,
+the pragma sweep 5 s for 348 versions, three regwhatif calls of ~7 s). The `timing:` line of
+`tools/verify.sh` is in the commit script's output.
+
+### What remains in the unit, next
+
+tu_0025CDA0: 18 of 23 functions C; asm: func_0025D030 (parked 95.5%), func_0025D480 (parked
+88.3%), func_0025ED70 (parked 58.0%), func_0025F040 (parked 99.7%, this part), func_0025FFA0
+(parked 71.8%). When func_0025F040 matches, its unit row needs the .rodata range
+0x38BBE0-0x38BC40 (`tools/rodata_range.py tu_0025CDA0 --also func_0025F040` prints it; both
+jump tables `ok`). Item 287 is done with this part; 289 is next in the real-build lane.
+
+### For the next review
+
+- func_0025F040 is one constant from a match: worth one study run on the lead above (the
+  masking redefinition `m = m & 0xFF;` before the chain) and on a form for the f45 block that
+  keeps the original's registers without the comma's stack temp. A good small study item.
+- The item's ten-run cap stopped this one with an untested lead; for a function at 99%+ the
+  pragma sweep took the tenth run (the brief's "one or two differences left" step).

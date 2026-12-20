@@ -96,7 +96,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 287 | real build | fresh large functions, one a part
+### [x] 287 | real build | fresh large functions, one a part
 
 Needs nothing but this lane's order (one real-build agent at a time). Each part: one
 function from the asm, `tools/card.py` first, the twin's shape and inlines where the card
@@ -118,7 +118,7 @@ Units of this item: cmnparts, tu_002BBF00, tu_0025CDA0 (the harness lane stays o
 - [x] Part B: func_002BC070 (tu_002BBF00, 0xA50; twin func_0034D1E0 - the twin of
   func_002F9D10, which matched at the first compile in that form).
 - [x] Part C: func_002BE460 (tu_002BBF00, 0x960; twin func_002D6170 in ScenePreBattle.c).
-- [ ] Part D: func_0025F040 (tu_0025CDA0, 0xE70; twin func_0025E070 in the same unit).
+- [x] Part D: func_0025F040 (tu_0025CDA0, 0xE70; twin func_0025E070 in the same unit).
 
 Notes → `docs/notes/batch287.md`.
 Commit: `tools/commit_batch.sh build 287 "<what>"` — a commit per part.
