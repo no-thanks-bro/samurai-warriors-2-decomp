@@ -91,16 +91,18 @@ both batches are below.
   the full 0x399400–0x399470 (all three jump tables from C), and it has no parked files.
   Part A: since study 290 Part A `staging/tu_0034A6A0.c` is complete too (6 of 6;
   func_0034AB30 matches, no `INCLUDE_ASM` line and no parked file for it).
-- [ ] Part C: step 3, in a session of its own.
-  First (standing line 3): the header lines study 290 lists for parked files under
+- [ ] Part C: no decomp (standing line 3): the fix file that waits in `staging/fixes/`
+  (func_00283830 of study 292 Part B: `--data` on `src/tu_0027C110.c` after it, a 26-case
+  switch); the header lines study 290 lists for parked files under
   `nonmatching/` (`docs/notes/batch290.md`, Parts B and D), and study 292's: the line "no
   declaration-order sweep (regwhatif: graph differs, batch 292)" for the 26 files its
   table calls "graph differs" plus what its Parts B–D list (`docs/notes/batch292.md`);
   then `tools/check_parked.sh --triage` (the triage is stale by the functions matched
-  since).
+  since). Lines of a study part that is not committed yet are left for item 281.
+- [ ] Part D: step 3, in a session of its own.
 
 Steps 1 and 2 of this lane's standing lines (notes `docs/notes/batch278.md`, `docs/notes/batch280.md`).
-3. (Part C) The largest pool (`tools/untried.py`): one function, `tools/card.py` first,
+3. (Part D) The largest pool (`tools/untried.py`): one function, `tools/card.py` first,
    at most ten runs, then park. Not tu_002691D0 (study 294 Part A has its family).
 
 Decisions (main session, after batch 278 - its notes' promotion lists and "Unit boundary"
