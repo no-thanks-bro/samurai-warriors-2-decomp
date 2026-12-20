@@ -135,8 +135,7 @@ start,end,section,compiler,name,confidence,evidence
 0x001AABA0,0x001AD1A0,.text,mwcc,tu_001AABA0,low,"joined by hand in batch 184: the rows tu_001ACA90 (2 funcs) and tu_001ACD60 (2 funcs) are members of the same button-icon family, all called only by font.c func_001463B0, no data of their own (docs/notes/batch183.md section Unit boundary - tu_001AABA0); 26 funcs"
 0x001AD1A0,0x001AE940,.text,mwcc,tu_001AD1A0,low,"joined by hand in batch 215: the rows tu_001AD7E0 (4 funcs) and tu_001ADFD0 (3 funcs) are one UI-window family with tu_001AD1A0 (fillers, wrappers, the same texture pack), no data of their own (docs/notes/batch214.md section Unit boundary - tu_001AD1A0); 10 funcs"
 0x001AE940,0x001B2E80,.text,mwcc,cmnparts.c,medium,start: gap between two bonded units; end: medium; 40 funcs; __FILE__ cmnparts.c
-0x001B2E80,0x001B4A30,.text,mwcc,tu_001B2E80,low,start: gap between two bonded units; end: low; 6 funcs
-0x001B4A30,0x001B5390,.text,mwcc,Bullet.c,low,start: next to functions with no bonding evidence; end: low; 8 funcs; __FILE__ Bullet.c
+0x001B2E80,0x001B5390,.text,mwcc,Bullet.c,low,start: gap between two bonded units; end: low; 14 funcs; __FILE__ Bullet.c; the row tu_001B2E80 (0x1B2E80-0x1B4A30) joined in batch 281 (docs/notes/batch282.md Unit boundary: tu_001B2E80)
 0x001B5390,0x001BF8E0,.text,mwcc,tu_001B5390,low,start: next to functions with no bonding evidence; end: medium; 44 funcs
 0x001BF8E0,0x001C40D0,.text,mwcc,tu_001BF8E0,medium,"start: gap between two bonded units; end: medium (ModelManager.c); joined by hand in batch 211: the row tu_001C3350 (4 funcs) is its tail - its functions save / load / set up / free this unit's pool, reach D_004FC4AC from the base of D_004E5BE0 and call func_001BFC90 / func_001C1470 / func_001C3260 (docs/notes/batch210.md section Unit boundary - tu_001C3350); 24 funcs"
 0x001C40D0,0x001C5DE0,.text,mwcc,ModelManager.c,low,start: gap between two bonded units; end: low; 37 funcs; __FILE__ ModelManager.c

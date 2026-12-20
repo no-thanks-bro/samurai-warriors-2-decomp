@@ -175,7 +175,7 @@ Needs: 269 ticked (one real-build agent at a time).
   the three fix files of study 294 Part A for `src/tu_002691D0.c` (func_00270910,
   func_0026A520, func_002691D0 - `docs/notes/batch294.md`); what study 294 Part B has
   committed by then. Every unit must still pass.
-- [ ] Part B: the join of `staging/tu_001B2E80.c` into `src/Bullet.c` (alone, not in a
+- [x] Part B: the join of `staging/tu_001B2E80.c` into `src/Bullet.c` (alone, not in a
   group) - the first decision below.
 - [ ] Part C: the rows tu_0024BF70 and tu_0024C7F0 as units, and the declarations of the
   second decision. **Changed by study 290 Part C:** both helpers match now, so both rows

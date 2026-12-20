@@ -65,6 +65,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `bc1t next; nop; b join; nop` (an else-if arm that changes nothing) → write the empty-looking arm (`else if (d >= o->f44) { g = 0.0f; }` with g already 0) 7060-7061 "An empty else-if arm"
 - A float flag set by a compare (`bc1t` to the set arm, a shared `return 1`), an insertion sort's inner test → `if (!(x < y)) { clear } else { set }`; `if (!(a[k] < a[k - 1])) break;` 7087-7089 "A float flag set by a compare", 7090-7091 "Insertion sort"
 - A clip test as a `c.lt.s; bc1t; c.le.s; bc1t` ladder → one if-return per axis in an inline, not one `||` expression 7139-7141 "A clip test as a"
+- An inline argument expression (a sum, an atan2 call) repeated in all three arms of an angle wrap → a sum: assign first (`a = a + x; a = wrap_h(a);`); a call the original does repeat: the wrap as a ternary macro around it 7261-7263 "A whole roll expression repeated", 7270-7272 "An atan2 (vcallms 0x30)"
+- A bool from an inline as `beqz; b; li 1 / daddu 0` (ours `sltu`) → an int return `x ? 1 : 0` 7275-7276 "A bool from an inline as"
 
 ## [regs] same instructions, other registers
 
@@ -94,6 +96,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - regwhatif "graph differs: ... another value is live in v0" next to a call of a same-unit asm function defined above → test that callee as an empty static stub in a unit copy (one run); a MATCH = the callee must become static C first 7208-7213 "regwhatif "graph differs: rN needs v1"
 - A constant store and an indexed stack-array load swapped (regwhatif: the constant after the address) → read the element into a declared local before the constant's store (a pointer local to it does not do it) 7248-7251 "A constant store and an indexed stack-array"
 - A record pointer `&h->r[k]` (a k * 0x2C chain) next to a flag test, "graph differs" (the chain's temp against the flag's lui) → take the pointer from the symbol BEFORE the base pointer: `r = &D_X.r[k]; h = &D_X;` 7252-7257 "A record pointer `&h->r[k]`"
+- `lbu` of self->f after c->f where the original loads it first (with the `beq c, self` test before) → `(k = self->f154, c->f154 != k)` with a u8 local inside the `&&` chain 7273-7274 "of self->f before c->f"
 
 ## [order] the same instructions in another order
 
@@ -120,6 +123,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - GS packet words (scissor / XYZ) with their terms in the other order → one term shifted into an s64 local first (y1 << 48 first; y << 16 with x in place or in an int local) 7197-7199 "A GS scissor word whose y1", 7200-7202 "graph-differs XYZ words", 7203-7207 "XYZ words whose x term"
 - Argument loads in the wrong order, one argument passed through `(int)` → the callee's parameter with the argument's real type (a pointer) 7235-7239 "Argument loads in the wrong order where one"; a plain int argument loaded LAST behind u8 values → the caller's view with `int` for it and u32 for the u8 ones 7240-7244 "A plain int argument the original loads LAST"
 - A preset `best = NULL` one slot early among a block head's loads → locals without initialisers, one `//%%perm` sweep of the head's plain assignments 7245-7247 "A preset `best = NULL` one slot"
+- A random float `lo + s * k`: the 65535.0f built before the 0xFFFF divisor, or `madd.s k, s` → an inline with the roll first and the scale in a local (`u32 k = rand % 0xFFFF; f32 s = (hi - lo) / 65535.0f; return lo + s * (f32)k;`) 7264-7267 "A random float"
 
 ## [code] instructions added or missing
 
@@ -168,3 +172,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A member address kept as `addiu aN, sM, K` before `lw off(aN)` while the bit test before it folds → a real pointer local assigned in the test's block (an inline parameter or `vp()` folds) 7219-7223 "A member address kept as"
 - A loop counter in a higher s-register than the pointers it walks with → declare the counter first (also in an inline) 7224-7226 "A loop counter in a higher"
 - A pointer load chain before a float store, the field's `lwc1` after it → the pointer in a variable before the store, the field read after 7227-7231 "A load chain split around"
+- A u8 field converted to float with the unsigned `bltz` path (ours) against `mtc1; cvt.s.w` → cast it, `(int)a->f3A` 7268-7269 "A u8 field to float as"

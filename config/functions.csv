@@ -2455,12 +2455,12 @@ addr,size,class,tu_name,name,name_confidence,start_evidence,class_rule
 0x001B2CE0,0x60,mwcc,cmnparts.c,func_001B2CE0,,JA,score g0/m2
 0x001B2D40,0x120,mwcc,cmnparts.c,func_001B2D40,,JR,score g0/m2
 0x001B2E60,0x20,mwcc,cmnparts.c,func_001B2E60,,JA,score g0/m1
-0x001B2E80,0x110,mwcc,tu_001B2E80,func_001B2E80,,JA,score g0/m0 +zone
-0x001B2F90,0x390,mwcc,tu_001B2E80,func_001B2F90,,JR,score g0/m0 +zone
-0x001B3320,0xF0,mwcc,tu_001B2E80,func_001B3320,,JA,score g0/m3
-0x001B3410,0x620,mwcc,tu_001B2E80,func_001B3410,,JA,score g0/m3
-0x001B3A30,0x60,mwcc,tu_001B2E80,func_001B3A30,,JA,score g0/m3
-0x001B3A90,0xFA0,mwcc,tu_001B2E80,func_001B3A90,,JA,score g0/m3
+0x001B2E80,0x110,mwcc,Bullet.c,func_001B2E80,,JA,score g0/m0 +zone
+0x001B2F90,0x390,mwcc,Bullet.c,func_001B2F90,,JR,score g0/m0 +zone
+0x001B3320,0xF0,mwcc,Bullet.c,func_001B3320,,JA,score g0/m3
+0x001B3410,0x620,mwcc,Bullet.c,func_001B3410,,JA,score g0/m3
+0x001B3A30,0x60,mwcc,Bullet.c,func_001B3A30,,JA,score g0/m3
+0x001B3A90,0xFA0,mwcc,Bullet.c,func_001B3A90,,JA,score g0/m3
 0x001B4A30,0x110,mwcc,Bullet.c,func_001B4A30,,JA,score g0/m3
 0x001B4B40,0x30,mwcc,Bullet.c,func_001B4B40,,JA,score g0/m0 +zone
 0x001B4B70,0x60,mwcc,Bullet.c,func_001B4B70,,JR,score g0/m2

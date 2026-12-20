@@ -68,7 +68,7 @@ extern u8 D_004CA8CC[];                                 /* (sc_ctrl.c, tu_00197A
 u8 func_002082E0(T212Ent *e, u8 v);                     /* tu_002081B0 (asm); StgTexture.c: u16 *e */
 void func_0033F050(T212Hit *h, T212Box *b, int k);      /* tu_0033F050: side test (C since batch 184 on its own */
 void func_0033F1B0(T212Hit *h);                         /* view T33FHit, which adds the normal at 0x30: kept local) */
-void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 (asm) (tu_001D5740.c) */
+void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);  /* Bullet.c (tu_001D5740.c) */
 int func_002BA640(int i);                               /* ObjAction.c (u8 there; 0x213EF0 stores it unmasked); keeps its view: the definition (ObjAction) returns u8; with it func_00213EF0 falls to 99.0% (batch 261) */
 int func_001C5EE0(u8 k);                                /* tu_001C5DE0 (asm); StateBattle.c has int k */
 

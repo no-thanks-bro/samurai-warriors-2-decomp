@@ -128,7 +128,7 @@ extern const QVec D_0038EC20;           /* .rodata (0, 0, 1, 0) */
 
 /* ---- other units ---- */
 void func_0017A840(T2DEShake *p, int a);            /* MotionManager.c */
-void func_001B3410(Eff *e, T2DE48 *a, QVec *b, QVec *c, Chara *o);  /* tu_001B2E80 */
+void func_001B3410(Eff *e, T2DE48 *a, QVec *b, QVec *c, Chara *o);  /* Bullet.c */
 void func_001536F0(Chara *o);                       /* tu_00151020.c */
 void func_001FB4C0(T2DERay *r);                     /* StgTexture (asm) */
 int func_00277F50(Chara *o);                        /* tu_00277F50 */

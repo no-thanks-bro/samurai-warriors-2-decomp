@@ -13,7 +13,7 @@
      of the second one, which func_0024DA20 (func_0015EE50) runs every 16 battle frames
      (D_0039C4C8) until the index is -1.
    The objects are tu_00151020's effect parameter records (0x48 bytes at D_0039C4F0 + 0x10)
-   started through MotionManager's func_001776A0 / tu_001B2E80's func_001B3410. */
+   started through MotionManager's func_001776A0 / Bullet.c's func_001B3410. */
 
 #include "common.h"
 #include "types.h"          /* Chara, QVec, D_0039C4F0, D_0039C4C8, func_002EACD0 */
@@ -54,7 +54,7 @@ inline T24DFx *t24d_fx(T24DFx *t, int k) {
 /* ---- functions of other units ---- */
 
 int func_0015E9D0(int *out, int id);                /* tu_00151020.c */
-void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);    /* tu_001B2E80 (asm) */
+void func_001B3410(Eff *e, void *a, QVec *b, QVec *c, Chara *o);    /* Bullet.c */
 
 inline u32 t24d_rand(void) {
     SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;

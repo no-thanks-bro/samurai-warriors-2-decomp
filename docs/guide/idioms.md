@@ -7255,3 +7255,22 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   `T26ARec *r = &D_00583100.r[k]; T26AHud *const h = &D_00583100;` - the chain is emitted ahead of
   the la and the flag's lui is scheduled behind it; h first and r after it changes nothing
   (func_00270910, func_0026A520, func_002691D0, 94.8-99.0% -> MATCH; study 294 Part A).
+
+### Batch 282 Part A, the head of Bullet.c (put in by batch 281 Part B)
+
+- *[flow] A whole roll expression repeated in all three arms of an angle wrap* (3x the divu /
+  cvt code): `wrap_h(a + x)` - MWCC substitutes an inline's unmodified argument expression into
+  the body; assign first, `a = a + x; a = wrap_h(a);` (func_001B2E80).
+- *[order] / [regs] A random float `lo + s * k` with the 0xFFFF divisor built before 65535.0f and
+  `madd.s s, k`*: an inline `u32 k = rand % 0xFFFF; f32 s = (hi - lo) / 65535.0f; return lo + s *
+  (f32)k;` - `(hi - lo) / 65535.0f * (f32)k` gives `madd.s k, s`, the roll inside the expression
+  builds 65535.0f first (Bullet.c's blt_rnd, func_001B2E80).
+- *[code] A u8 field to float as `mtc1; cvt.s.w` without the unsigned `bltz` path*: cast it,
+  `(int)a->f3A` (a plain u8 converts as unsigned) - func_001B3320, func_001B3410.
+- *[flow] An atan2 (vcallms 0x30) computed again in each arm of the angle wrap*: the wrap as a
+  ternary macro around the call, `BLT_WRAP(vu0Micro30(x, z))` (tu_00332E20.c's T33_WRAP form) -
+  func_001B2F90.
+- *[regs] `lbu` of self->f before c->f but the `beq c, self` test first* (two loads swapped):
+  `(k = self->f154, c->f154 != k)` with a u8 local inside the `&&` chain (func_001B2F90).
+- *[flow] A bool from an inline as `beqz; b; li 1 / daddu 0`*: an int return `x ? 1 : 0` (a u8
+  return or `!= 0` give `sltu`) - Bullet.c's blt_mdl_ready (func_001B3410).
