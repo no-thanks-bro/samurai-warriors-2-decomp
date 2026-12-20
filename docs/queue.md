@@ -163,6 +163,11 @@ Needs: 283 ticked (one real-build agent at a time).
 - [ ] Part D: step 2, effect 0x1D0F10; then step 3.
 - [ ] Part E: step 1 (the header steps); first what study 296 Part C and study 298 have
   left in `staging/fixes/` and `staging/improved/` by then.
+  Changed by study 298: before `tools/check_fixes.py --apply` on the two tu_00151020 fix
+  files, func_00156350 in `src/tu_00151020.c` loses its `static` (func_00156EB0 only
+  matches with it global - `docs/notes/batch298.md`, Part B); the unit's comment says
+  that it stays global although `tools/static_scan.py` lists it. If the apply step and
+  the header steps together pass about 50 turns, stop after the apply step and say so.
 
 1. Header steps, each one judged by `tools/harness_all.py` + `tools/check_parked.sh`
    staying the same and the sha1 line (a unit that changes keeps its local view; say so in
