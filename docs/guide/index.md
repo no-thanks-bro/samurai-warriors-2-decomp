@@ -79,6 +79,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `c.lt.s const, d; bc1f` → `0.0001f < d`; `c.le.s y, g; bc1t <y store>` with the g store falling through → `if (y > g) f = g; else f = y;` 7485-7486 "c.lt.s const, d"
 - A materialised `sltiu; xori 1; beqz` (`x >= K` as a value) as the second operand of `||`, ours folds it into the branch or adds `andi 0xFF` → the ternary `a || (++n >= K ? 1 : 0)` 7502-7504 "A materialised `sltiu; xori 1; beqz`"
 - A u8 state test `beq st, 2; addiu -4; sltiu 4; beqz` → `st == 2 || (u32)(st - 4) < 4`; `st >= 4 && st <= 7` adds a branch 7550-7551 "A u8 state test"
+- A padding nop before the epilogue after a function-ending loop, the body in `if (f == 0) { ... }` → the early return `if (f != 0) { return; }` 7568-7571 "A padding nop before the epilogue"
 
 ## [regs] same instructions, other registers
 
@@ -170,6 +171,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `lhu idx` before the `lbu` of the table selector in `&D_X[set].tab[idx]` (ours: base first) → the index into a block-local `int n = e->f02;` first 7477-7478 "lhu idx"
 - A store blast of interpolator records (a set-up switch) → an all-zero record as one `from` command, any record with a nonzero coordinate as at + to; `tools/case_stores.py --draft` and a template of the choice per record 7490-7495 "A store blast of interpolator"
 - `dy * dy + dx * dx` order (the `mula` of the first-loaded difference) → dx declared first and `dx * dx + dy * dy` (MWCC evaluates the right product first) 7521-7523 "`dy * dy + dx * dx` order"
+- A spilled local's constant preset (`li; sw` to its slot) one slot early in the entry block → the preset in the for-init after the counter (`for (i = 0, sel = 0x10; ...)`) 7572-7576 "A spilled local's preset"
 
 ## [code] instructions added or missing
 
@@ -235,3 +237,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A slide-in loop x as `mult 0x66666667; sra 2` + sign bit, `subu` from B, the IV stepping by K → `B - i * K / 10` with K folded (MWCC strength-reduces `i * K`); a store-blast set-up with a matched twin: `case_stores.py --draft`, the twin's inlines, the jump table's block order 7536-7543 "A slide-in loop whose x is"
 - Sprite XYZ words through `addiu v0, s1, off` made after the texture call while ours keeps the quad pointer across the call → `t = call(..); p = &pk->q[k]; p[3] = t;` (the pointer assigned after the call) 7544-7549 "Sprite stores folded into"
 - A set-up switch as a compare chain (sparse cases tested from the highest down) storing whole interpolator records → cases ascending, `case_stores.py --draft` per case, the twin's at / to inlines (ScenePreBattle.c func_002CDBF0) 7556-7561 "A set-up switch compiled as a compare chain"
+- Four constant font-state stores (TB_COL / PB_COL) the original repeats right before an identical set, ours drops the first → the second set as volatile stores (`TB_COLV`) 7562-7567 "Four constant font-state stores"

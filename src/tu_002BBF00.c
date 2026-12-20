@@ -6,6 +6,9 @@
 #include "ScenePreBattle.h"   /* D_005C5420 (batch 75) */
 #include "tu_002BBF00.h"      /* D_005C4D40, func_002BC070 (batch 141) */
 #include "tu_0030BFF0.h"      /* func_0030C740 (batch 219) */
+#include "cmnparts.h"         /* func_001B0250 / 0x1B03C0 / 0x1AEA40 (func_002BE460, batch 287) */
+#include "tu_0019D020.h"      /* func_0019D220 .. func_0019D370 (func_002BE460) */
+#include "tu_0030B0B0.h"      /* func_0030B750 (func_002BE460) */
 
 /* ---- types (batch 121) ---- */
 
@@ -73,6 +76,9 @@ typedef struct {
     int v[10];
 } TbI10;
 typedef struct {
+    int v[5];
+} TbI5;     /* (func_002BE460's value templates) */
+typedef struct {
     int u, v;
 } TbUV;
 typedef struct {
@@ -124,6 +130,14 @@ typedef struct {
 static inline int tb_new(u8 c) { if (c == 0) return 0; return (c & 0x80) == 0; }
 /* grey c with alpha a, both u8 (`andi 0xFF` on each) */
 static inline u64 tb_rgba(u8 c, u8 a) { return SCE_GS_SET_RGBAQ(c, c, c, a, 0x3F800000); }
+/* kind i is marked for player p (bit 6 of the game list for player 1, bit 7 otherwise;
+   tu_0023C8C0.c t23_mark) */
+static inline int tb_mark(int p, int i) {
+    if (p == 1) {
+        return (TB_GS->l2E12[i] & 0x40) != 0;
+    }
+    return (TB_GS->l2E12[i] & 0x80) != 0;
+}
 
 /* font.c state: colour words and cell size (ScenePreBattle.c PB_COL / PB_CELL) */
 #define TB_COL(c)                                                                       \
@@ -131,6 +145,13 @@ static inline u64 tb_rgba(u8 c, u8 a) { return SCE_GS_SET_RGBAQ(c, c, c, a, 0x3F
     D_0047C0A8[0] = c;                                                                  \
     D_0047C0AC[0] = c;                                                                  \
     D_0047C0B0[0] = c;
+/* the same as volatile stores: MWCC drops a TB_COL whose words a later TB_COL overwrites with
+   nothing in between; the original keeps both (func_002BE460's item block, then the bars) */
+#define TB_COLV(c)                                                                      \
+    *(volatile int *)D_0047C0A4 = c;                                                    \
+    *(volatile int *)D_0047C0A8 = c;                                                    \
+    *(volatile int *)D_0047C0AC = c;                                                    \
+    *(volatile int *)D_0047C0B0 = c;
 #define TB_CELL(w, h)                                                                   \
     D_0047C0C0[0] = w;                                                                  \
     D_0047C0C4[0] = h;
@@ -177,6 +198,11 @@ extern u8 D_0038E387[];
 extern u8 D_0038E38E[];
 extern char D_0038E460[];       /* .rodata format */
 extern char *D_00381E00[];      /* .rodata name table */
+extern int D_0036CDB0[];        /* .data templates of func_002BE460 (10, 5, 10, 5 words) */
+extern int D_0036CDE0[];
+extern int D_0036CE00[];
+extern int D_0036CE30[];
+extern char *D_0037F7F0[];      /* .rodata record names (ScenePreBattle.c) */
 /* D_0036D180 / 190 / 1A0 (the gradient bars): ScenePreBattle.h (batch 121) */
 
 /* ---- other units ---- */
@@ -190,16 +216,18 @@ void func_002CAFD0(int a, u8 r0, u8 r1, int p);
 /* func_0030C1B0, func_0030C330, func_0030CD00: types.h (batch 171) */
 /* func_0030C740: tu_0030BFF0.h (batch 219) */
 void func_0031B040(int a, int y, int b, u8 c, int d);          /* (asm; ScenePreBattle.c) */
+int func_00311B60(int ch, int i);       /* tu_0030BFF0 (ScenePreBattle.c's view) */
+int func_00310510(u8 ch, u8 i);         /* tu_0030BFF0 (ScenePreBattle.c's view) */
 /* func_00310390, func_00318B50, func_0031A050, func_0031A8D0: types.h (batch 121) */
 
-/* ---- this unit, still asm ---- */
+/* ---- this unit (all C since batch 287; the ones used above their definition) ---- */
 
 static void func_002BCC40(TbPos *t, u8 n, int sel, int k);
 static void func_002BD0F0(TbPos *t, u8 n, u8 *sel, int k, int *off);
 struct T2CSrc;  /* the message window's sources (layout: at func_002C04C0 below) */
 void func_002C04C0(int x, int y, int c, int d, int f, int e, int sel, struct T2CSrc *t, u8 p1, u8 p,
                    u8 unused, int skip);
-void func_002BE460(int x, int y, int w, int h, int z, int k, int f);
+static void func_002BE460(int x, int y, int w, int h, int k, int p, int f);
 static void func_002BEE40(int x, int y, int z, int w, u8 a, int n);
 
 /* ======================================================================= functions ==== */
@@ -611,7 +639,113 @@ void func_002BDFE0(u8 *sel, struct PbList *l, struct PbTeam *t, int *p)
     func_002D0070(r[0], r[1], 0);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002BBF00", func_002BE460);
+/* player p's character page in the window (x, y, w, h) at alpha k (f != 0: only the window):
+   the name, the character's emblem (a cmnparts object), ten labels, the level and the second
+   value (colour 1 when func_00311B60 says so), the title, a rule, the selected item's name, the
+   player's own item (f43D0), the first marked kind of the game list (bit 6 / 7 by player), five
+   value bars with their numbers from the second on. ScenePreBattle.c func_002D6170 /
+   func_002D6610's form; matched in 7 runs: the early return (with `if (f == 0) { ... }` a
+   padding nop before the epilogue), `for (i = 0, sel = 0x10; ...)` (sel = 0x10 as a statement
+   before the loop sets its constant one slot early), the TB_COL(5) before the bars as volatile
+   stores (else MWCC drops the item block's last TB_COL(5)), lv read before e */
+//@ func_002BE460 0x2be460
+static void func_002BE460(int x, int y, int w, int h, int k, int p, int f)
+{
+    TbI10 lb = *(TbI10 *)D_0036CDB0;
+    TbI5 vi = *(TbI5 *)D_0036CDE0;
+    TbI10 ly = *(TbI10 *)D_0036CE00;
+    TbI5 vy = *(TbI5 *)D_0036CE30;
+    int ch = TB_GS->pl[p].chara;
+    int sel;
+    GcItem it;
+    u8 buf[0x80];
+    CpObj *o;
+    int i;
+    u8 lv;
+    int e;
+    int col;
+    int c;
+    int m;
+    for (i = 0, sel = 0x10; i < 3; i++) {
+        if (tb_mark(p, i) == 1) {
+            sel = (u8)(D_004E18C2[i] & ~0xC0);
+            break;
+        }
+    }
+    func_0030DBC0(x, y, 0, w, h, 0x80, k);
+    if (f != 0) {
+        return;
+    }
+    func_001B0250(func_0019D220(ch), func_0019D1E0(ch), x + 0x10, y + 0xC, 0, k, 6, 0x80, 20.0f, 20.0f);
+    o = func_001AEA40(x + 0xB0, y + 0x10, 0, 0x3C, 0x44, 0x80, 0, 1);
+    func_001AF1F0(o, func_0030C2E0(ch), 1);
+    func_001AF930(o, 0);
+    for (i = 0; i < 10; i++) {
+        func_0031DC50(lb.v[i], x + 0x10, y + ly.v[i], 0, k, 0x80);
+    }
+    lv = TB_GS->chara[ch].f28 + 1;
+    e = TB_GS->chara[ch].f24;
+    col = func_00311B60(ch, 9) ? 1 : 6;
+    func_00120820(buf, D_0038E460, lv);
+    func_0030B420(buf, x + 0x46, y + 0x28, k, 0, col, 16.0f);
+    col = func_00311B60(ch, 8) ? 1 : 6;
+    func_00120820(buf, D_0038E460, e);
+    func_0030B420(buf, x + 0x46, y + 0x3A, k, 0, col, 16.0f);
+    func_00120C98(buf, func_0019D370(ch));
+    TB_COL(6)
+    TB_CELL(16.0f, 16.0f)
+    func_00146F10(buf, x + 0x46, y + 0x5C, 0xAE, 0x10, k, 0);
+    TB_CELL(16.0f, 16.0f)
+    TB_COL(5)
+    func_00310390(x + 0x10, y + 0xBF, 0, w - 0x20, 8, 0x80, k);
+    it = TB_GS->chara[ch].r[TB_GS->chara[ch].fC4];
+    c = it.id;
+    m = c % 4;
+    if ((u8)m >= 3) {
+        func_0030B750(D_0037F7F0[c], x + 0x5C, y + 0xC4, 0x98, k, 0, 16.0f);
+    } else {
+        TB_COL(6)
+        TB_CELL(16.0f, 16.0f)
+        func_00146F10(D_0037F7F0[c], x + 0x5C, y + 0xC4, 0x98, 0x10, k, 0);
+        TB_CELL(16.0f, 16.0f)
+        TB_COL(5)
+    }
+    {
+        int id = TB_GS->f43D0[p].f0;
+        if (id < 0x36) {
+            u8 *t = D_00378680 + id * 12;
+            if (t[0x1891] >= 5) {
+                func_001B03C0(func_0019D340(id), func_0019D310(id), x + 0x5C, y + 0xD7, 0, k,
+                              0x17, 0x16, 0x80, 16.0f, 16.0f);
+            } else {
+                func_001B0250(func_0019D340(id), func_0019D310(id), x + 0x5C, y + 0xD7, 0, k,
+                              6, 0x80, 16.0f, 16.0f);
+            }
+        }
+    }
+    if (sel < 0x10 && D_004E2DC0[0] != 2) {
+        u8 *t = D_00378680 + sel * 2;
+        if (t[0x1D07] >= 4) {
+            func_0030B750(D_0037FAE0[sel], x + 0x5C, y + 0xE8, 0x98, k, 0, 16.0f);
+        } else {
+            TB_COL(6)
+            TB_CELL(16.0f, 16.0f)
+            func_00146F10(D_0037FAE0[sel], x + 0x5C, y + 0xE8, 0x98, 0x10, k, 0);
+            TB_CELL(16.0f, 16.0f)
+            TB_COL(5)
+        }
+    }
+    TB_COLV(5)
+    for (i = 4; i < 9; i++) {
+        f32 v = func_00310BC0(ch, vi.v[i - 4]);
+        func_001ADFA0(x + 0x46, y + vy.v[i - 4], 0, i, 0, 0x60, k, v, 0.0f, 1.0f);
+        if (i != 4) {
+            col = func_00311B60(ch, vi.v[i - 4]) ? 1 : 6;
+            func_00120820(buf, D_0038E460, func_00310510(ch, vi.v[i - 4]));
+            func_0030B610(buf, x + 0xD4, y + vy.v[i - 4] - 3, k, 0, col, 14.0f);
+        }
+    }
+}
 
 //@ func_002BEDC0 0x2BEDC0
 void func_002BEDC0(int k)

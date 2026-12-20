@@ -198,3 +198,71 @@ tu_002BBF00: func_002BE460 (Part C of this item) is the last `INCLUDE_ASM` of th
   call, same game-mode block), which `tools/twins.py` did not list: a grep of the callee
   (`func_0030C190(`) across `src/` found it. Worth a line for the queue: for a store-blast
   set-up, grep the C callers of its callees for a twin before writing the inlines.
+
+## Part C
+
+### Summary
+
+func_002BE460 (tu_002BBF00, 0x960, 597 instructions) is C and matches: `tools/mwcc_try.py
+src/tu_002BBF00.c --data`: 24/24 match, no data item. **tu_002BBF00 is now all C** (`tools/next.py
+--unit tu_002BBF00`: 0 functions). Functions tried 1, matched 1, parked 0. Made static
+(`tools/static_scan.py` named it; its only caller is func_002BEDC0 of the unit; the unit still
+24/24 with it static).
+
+What the function is: player p's character page (x, y, w, h, alpha k; f != 0 = only the window):
+the window func_0030DBC0, the name (func_001B0250 of func_0019D220 / 0x19D1E0), the emblem object
+(func_001AEA40 / 0x1AF1F0 / 0x1AF930), ten labels (two .data templates of 10 words), the level
+and the second value (colour 1 / 6 by func_00311B60), the title, a rule (func_00310390), the
+selected item's name (the 0x13-byte GcItem copied by value, `id % 4 >= 3` picks func_0030B750 or
+the boxed text), the player's own item (GameState f43D0, as ScenePreBattle.c func_002D6610), the
+first kind of the game list l2E12 marked for p (bit 6 for player 1, bit 7 otherwise; tu_0023C8C0.c's
+t23_mark as `tb_mark`), then five value bars (two .data templates of 5 words, the loop counter
+4..8 indexes `v[i - 4]`) with their numbers from the second bar on.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x2BE460 | 0x960 | 7 | ScenePreBattle.c func_002D6170 / func_002D6610's form (first compile 95.0%); the GcItem declared before the 0x80 buffer (stack order), `lv` read before `e`, the TB_COL(5) before the bars as volatile stores (`TB_COLV`; else MWCC drops the item block's last TB_COL(5)), the early return `if (f != 0) return;` (else a padding nop before the epilogue), `for (i = 0, sel = 0x10; ...)` |
+
+Runs: 7 compiles of variants files (8, 1, 20, 1, 8, 6, 8 versions; two of them `--short` /
+`--diff` views of one version).
+
+Unit edits (src/tu_002BBF00.c): includes `cmnparts.h`, `tu_0019D020.h`, `tu_0030B0B0.h`; the type
+`TbI5`; the inline `tb_mark`; the macro `TB_COLV`; the externs `D_0036CDB0` / `D_0036CDE0` /
+`D_0036CE00` / `D_0036CE30` (.data templates, only this function; they stay extern - the unit row
+has no data range) and `D_0037F7F0` (ScenePreBattle.c's copy); local prototypes
+`func_00311B60(int, int)` / `func_00310510(u8, u8)` (ScenePreBattle.c's view). No shared header
+changed (so no check_parked run was needed).
+
+### Forms that worked (also at the end of `docs/guide/idioms.md`, one line each in `index.md`)
+
+- [code] Four constant font-state stores (TB_COL(5)) the original repeats right before an
+  identical set, ours without the first set -> MWCC drops stores that a later identical store
+  overwrites with nothing between; the second set as volatile stores (`TB_COLV`) keeps both.
+  Volatile on either set gave the same 597 instructions; the second set is the one in the unit.
+- [flow] A padding nop before the epilogue after the function-ending loop (body inside
+  `if (f == 0) { ... }`) -> the early return `if (f != 0) { return; }`.
+- [order] The spilled `sel = 0x10` preset one slot early (ours before the `lw` of `ch`) -> the
+  preset in the for-init after the counter, `for (i = 0, sel = 0x10; ...)`; a statement before the
+  loop, `sel = 0x10, i = 0`, a declaration initialiser and a separate `i = 0;` gave the early slot.
+  `tools/guide_index.py --check`: `INDEX OK 530 references`.
+
+### Parked
+
+None.
+
+### Timing
+
+About 25 minutes from the card to the commit script's start (7 compile runs of 1-2.5 s, one
+static scan). The `timing:` line of `tools/verify.sh` is in the commit script's output.
+
+### What remains in the unit, next
+
+tu_002BBF00: nothing (all C). Part D of this item is next (func_0025F040, tu_0025CDA0).
+
+### For the next review
+
+- A `GameChara *` local for the chara block (`gc->f24`, `gc->r[gc->fC4]`) scored 0.2 points
+  below the repeated `TB_GS->chara[ch].` form (the address CSE'd either way).
+- The early-return / padding-nop pair may be worth a line in the guide's label rule (section
+  "Fixed by the flags"): the epilogue label after a loop is padded when the loop closes an
+  if-body, not when the function returns early before the loop.

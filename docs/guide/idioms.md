@@ -7559,3 +7559,18 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   at / to inlines of the twin ScenePreBattle.c func_002CDBF0 (`pb_at` / `pb_to` as `tb_at` /
   `tb_to`): func_002BC070 (tu_002BBF00, 659 insns) matched at the first compile (batch 287 Part
   B). A `sw $zero` to an f32 global there is plain `= 0.0f` (an int-cast store gives the same).
+- *[code] Four constant font-state stores (TB_COL(5) / PB_COL(5)) that the original repeats
+  right before an identical set (an else arm's last TB_COL(5), then the TB_COL(5) before the
+  next loop), ours without the first set* -> MWCC drops the stores a later identical store
+  overwrites with no load or call between; the second set as volatile stores
+  (`*(volatile int *)D_0047C0A4 = c;` ..., tu_002BBF00.c `TB_COLV`) keeps both (func_002BE460,
+  batch 287 Part C; the same as StateBattle's `next` store).
+- *[flow] A padding nop before the epilogue after a function-ending loop (the label at an
+  address ending in 4 in the original, ours 8-aligned)* with the body in `if (f == 0) { ... }` ->
+  the early return `if (f != 0) { return; }` and the body after it (func_002BE460, batch 287
+  Part C).
+- *[order] A spilled local's preset (`li v0, 0x10; sw v0, 0xC0(sp)`) one slot early in ours,
+  before the `lw` of the entry's other chain* -> the preset in the for-init after the counter:
+  `for (i = 0, sel = 0x10; i < 3; i++)`; a statement before the loop, `sel = 0x10, i = 0`, a
+  declaration initialiser and `i = 0;` as its own statement all gave the early slot
+  (func_002BE460, batch 287 Part C).
