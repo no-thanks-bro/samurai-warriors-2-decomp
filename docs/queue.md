@@ -14,7 +14,10 @@ batches it names are ticked.
 A checkpoint comes after every **4 batches** (two pairs) — the user set this on 2026-11-28.
 
 Last checkpoint: after batch 294 (2026-12-20; 76.115%, 4682 functions, 238 C units;
-`tools/verify.sh --clean` PASS). Stopped after it on the user's word; nothing is running.
+`tools/verify.sh --clean` PASS).
+**This sitting (2026-12-20, the user: "continue for 1 more round and then stop"): one round =
+the four items 283, 257 (real build) and 296, 298 (harness); then the checkpoint, the full
+handoff and stop. Item 287 is not part of it.**
 The three rounds since the process changes are measured in the last sections of
 `docs/process_review.md`. **Nothing waits outside the build any more** (`staging/` holds no
 file): from here on every point of progress is a new match - 292 functions are left (71
