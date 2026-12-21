@@ -55,7 +55,7 @@ How the lanes run (playbook §2):
 - A from-scratch report ends `NEEDS FABLE: yes — boundary`: write the decision under a
   promotion item (`--only docs/queue.md` commit) before launching it. If the user names a
   number of rounds or batches, write it here at the start.
-Next free batch numbers: **291** (real-build lane, odd numbers), **304** (harness lane).
+Next free batch numbers: **293** (real-build lane, odd numbers), **304** (harness lane).
 
 ---
 
@@ -157,6 +157,24 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
 
 Notes → `docs/notes/batch289.md`.
 Commit: `tools/commit_batch.sh build 289 "<what>"` — a commit per part.
+
+### [ ] 291 | real build | a short session puts in what study 302 left, then its one-run leads
+
+Needs nothing (no other real-build agent is running). Two short parts.
+
+- [ ] Part A: only standing line 3 - `staging/fixes/tu_00181470__func_00181470.c`
+  (`tools/check_fixes.py --apply`; static if the unit still passes) and
+  `staging/improved/tu_0025CDA0__func_0025F040.c` (99.8%, over its parked file); study
+  302 Parts D and E: the header lines of the six files that gained nothing, the forms
+  into the guide; the triage rebuilt.
+- [ ] Part B: the five parked files that `docs/notes/batch302.md`, Part D, lists with
+  the same 7/6 Y-product of the marker quad: one run each with the `(f32)` cast on the
+  screen y inside the 1.1666666f product (the form that matched func_0018B1B0 and
+  func_00181470), no second form. A match goes into its unit at once; a gain replaces
+  the parked version; no gain is one header line.
+
+Notes → `docs/notes/batch291.md`.
+Commit: `tools/commit_batch.sh build 291 "<what>"` — a commit per part.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
 Items below may be revised at the checkpoint.
