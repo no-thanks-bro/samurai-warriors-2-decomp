@@ -247,7 +247,7 @@ int func_001D34B0(Chara *o, Chara *p, T167Mot *m, QVec *pos);       /* tu_001D34
 int func_00153770(Chara *o, void *b, T167Mot *m, QVec *v, int k, int keep_dir, int no_act); /* tu_00151020.c */
 void func_0016BD30(Chara *o, int pad, int a, int b, int c);         /* tu_0016BB80.c */
 int func_001D37B0(Chara *o, Chara *p, T167Mot *m, QVec *d, QVec *pos, int f, int g, int h, int i, int j); /* (asm) */
-int func_00154380(Chara *o, Chara *p, T167Mot *m, QVec *pos, QVec *d, s16 k, int r); /* tu_00151020 (asm) */
+int func_00154380(Chara *o, Chara *p, T167Mot *m, QVec *pos, QVec *d, s16 k, int r); /* tu_00151020 (its view of m: HitPrm) */
 Chara *func_0016B030(Chara *o);
 /* func_00167AD0's callees */
 void func_0014D760(void *p, int flag);                              /* tu_00147B30.c (T147Inst2 *) */

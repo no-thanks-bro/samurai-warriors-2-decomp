@@ -68,6 +68,12 @@ typedef struct {
     u16 f10;            /* 0x10 action id */
     u8 pad12[2];
     s8 f14;             /* 0x14 */
+    u8 f15;             /* 0x15 frames of the f54 speed (func_00154380) */
+    u8 pad16[0x1C - 0x16];
+    u16 f1C;            /* 0x1C flags (8: func_0024E7C0) */
+    u8 pad1E[0x28 - 0x1E];
+    u32 f28;            /* 0x28 flags (0x10000: f54 from f15) */
+    u32 f2C;            /* 0x2C flags (0x400) */
 } HitPrm;
 
 /* (func_001599E0) */
@@ -1118,7 +1124,7 @@ inline u32 rand_raw(void) {
 }
 typedef struct { u8 pad[0x82]; u16 f82; } E82;
 //@ func_00153B50 0x153b50
-static int func_00153B50(Chara *o, HitPrm *p, int k, Vec *v, Atk *q, int f, int *out) {
+static int func_00153B50(Chara *o, HitPrm *p, u8 k, Vec *v, Atk *q, int f, int *out) {
     Mov *mv = &o->m;
     int id = p->f0C;
     Mot20 *e = &o->f110->f08[id];
@@ -1266,7 +1272,269 @@ static int func_001542D0(Chara *o, Chara *p, Life *q) {
     return 0.25f >= (f32)q->f82 / (f32)q->f80;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00154380);
+/* The model object a character points to (Chara.f11C, and WSlot.f44); func_00156450. */
+typedef struct { u8 pad[0x29]; u8 f29; } MdlCnt;               /* f29 = number of parts */
+typedef struct { QVec v0; f32 f10, f14, f18; u8 pad1C[0x70 - 0x1C]; } MdlSrc;
+typedef struct { f32 x, y, z; u8 padC[4]; QVec v10; } MdlDst;
+typedef struct {
+    f32 f0;             /* 0x210 */
+    f32 f4;             /* 0x214 */
+    MdlDst *f8;         /* 0x218 */
+    u8 padC;
+    u8 fD;              /* 0x21D */
+    u8 fE;              /* 0x21E */
+} MdlSub;
+typedef struct {
+    u8 pad000[0x1E8];
+    MdlCnt *f1E8;
+    MdlCnt *f1EC;
+    u8 pad1F0[0x208 - 0x1F0];
+    MdlSrc *f208;
+    s8 b20C_0 : 1;
+    s8 b20C_1 : 1;
+    u8 pad20D[3];
+    MdlSub s210;
+} Mdl;
+#define MDL(o) ((Mdl *)(o)->f11C)
+/* Chara + 0x290 + k * 0x70: two weapon slots. */
+typedef struct {
+    u8 pad00[0x44];
+    Mdl *f44;
+    u8 pad48[4];
+    s8 b4C_0 : 1;
+    s8 b4C_1 : 1;
+    s8 b4C_2 : 1;
+    u8 pad4D[0x70 - 0x4D];
+} WSlot;
+#define WSL(o) ((WSlot *)(o)->pad290)
+
+/* weapon slot i of a character (Chara + 0x290 + i * 0x70; the address o + i * 0x70 first) */
+#define WSLOT(o, i) ((WSlot *)((o)->pad290 + (i) * 0x70))
+void func_0016D940(WSlot *w);
+int func_00164CD0(Chara *o, int v);
+
+inline void set_b19D_0(Chara *o, int v) {
+    o->b19D_0 = v;
+}
+
+/* the animation record of action a (the three tables of mot_last); the index read first in
+   the two D_004C45E8 arms */
+inline Anm20 *mot_anm(Chara *o, Act *a) {
+    Mot20 *e = &o->f110->f08[a->f00];
+    Anm20 *x;
+    if (e->f1C & 0x40000000) {
+        x = &D_004C7838[0][e->f02];
+    } else if (e->f1C & 0x80000000) {
+        int n = e->f02;
+        x = &D_004C45E8[o->f110->f1C].f50[n];
+    } else {
+        int n = e->f02;
+        x = &D_004C45E8[o->f110->f1C].f00[n];
+    }
+    return x;
+}
+
+void func_0024E7C0(Chara *o, HitPrm *p);
+void func_001692B0(Chara *o, QVec *v, int k);
+void func_0015EB70(Chara *o, Chara *p, Atk *q, s16 dmg, int f4, int f5, int f6);  /* asm; parked: nonmatching/tu_00151020/func_0015EB70.c */
+extern MotSet D_004C6690;
+/* the motion record of action id (an inline: the record pointer gets the lower register) */
+inline Mot20 *mot_rec(Chara *o, u16 id) {
+    return &o->f110->f08[id];
+}
+/* character i of side s (D_00484350[s * 3 + 0x89 + i]); the base written into the inline's
+   own parameter, so the front end leaves it in the loop and the back end hoists it after the
+   loop's constants */
+inline Chara *side_ch(int s, int i) {
+    s = s * 3 + 0x89;
+    return &D_00484350[i + s];
+}
+inline void set_b19D_3(Chara *o, int v) {
+    o->b19D_3 = v;
+}
+inline void set_b19F_4(Chara *o, int v) {
+    o->b19F_4 = v;
+}
+/* remap_id with the record pointer in a local (ori 0xFD60 kept, the 0xAB offset in the lbu) */
+inline u16 remap_e(Chara *o, u16 id) {
+    Obj4F5940 *e = &D_004E5BE0.e[o->f178];
+    if (e->data[0xAB] > 0) {
+        if (id == 0x22) return 0x13;
+        if (id == 0x23) return 0x14;
+    }
+    return id;
+}
+/* the hit reaction: pushed away from v with speed p->f08, the action p->f0C + k (remapped;
+   0x1A / 0x20 / 0x92 have random variants), the vertical speed p->f09 and the animation
+   speed f54 from the animation length and the hit strength h. A macro: the vu0 inlines and
+   mot_anm would be calls inside an inline. */
+#define HIT_REACT(o, p, v, k, h) { \
+    Mov *mv_ = &(o)->m; \
+    s16 hh = (h); \
+    u16 id; \
+    (v)->y = 0.0f; \
+    vu0Normalize((v), (v)); \
+    vu0ScaleVector(&mv_->v10, (v), -1.0f); \
+    mv_->f4C = (p)->f08; \
+    id = remap_e((o), (p)->f0C + (u8)(k)); \
+    if (id == (p)->f0C) { \
+        if ((p)->f0C == 0x1A) { \
+            if (rand_sp() % 100 < 50) { \
+                id = 0x7C; \
+            } \
+        } else if ((p)->f0C == 0x20) { \
+            u32 r_ = rand_sp() % 100; \
+            if (r_ < 33) { \
+                id = 0x7E; \
+            } else if (r_ < 66) { \
+                id = 0x90; \
+            } \
+        } else if ((p)->f0C == 0x92) { \
+            if (rand_sp() % 100 < 50) { \
+                id = 0x94; \
+            } \
+        } \
+    } \
+    func_00156EB0((o), id); \
+    if ((p)->f09 && (mv_->f30->f18 & 0x20)) { \
+        (o)->m.f44 = (p)->f09; \
+        (o)->m.b9C_1 = 1; \
+    } \
+    if (!(mv_->f30->f18 & 0x8000420)) { \
+        int n_ = mot_anm((o), mv_->f30)->f00->f8; \
+        s16 d_ = ((s16)hh / 2 > 25) ? 25 : (s16)hh / 2; \
+        mv_->f54 = (f32)n_ / (f32)(n_ + d_); \
+    } \
+}
+/* knocked down: pushed away from v, action k + 0x2C */
+#define HIT_FALL(o, v, k) { \
+    Mov *mv_ = &(o)->m; \
+    (v)->y = 0.0f; \
+    vu0Normalize((v), (v)); \
+    vu0ScaleVector(&mv_->v10, (v), -1.0f); \
+    mv_->f4C = 3.0f; \
+    func_00156EB0((o), (u8)(k) + 0x2C); \
+    (o)->m.f44 = 10.0f; \
+    (o)->m.b9C_1 = 1; \
+}
+/* a character o hit by p (prm = the attack record, v = the push direction, h = the hit
+   strength, f = guard): k = hit from behind (v against the facing f70); the life record's
+   flags, a boss's (func_001542D0) weapon release and effect, then the reaction - the grab
+   (func_00153B50), a stagger timer (func_00153FF0), a counter (func_00153ED0 / func_00154070)
+   or by the action flags one of func_00154180 / func_00152330 / func_00152820 / func_00152760 /
+   func_00152480, the guard (Mov f64 = 5, *done) or HIT_REACT / HIT_FALL; then f54 from the
+   record's frame count (f28 0x10000), the side's three helpers' f160 capped at 30 and
+   func_0015EB70 (not for bit 19C.7). Returns func_00153B50's result, else 0. */
+
+//@ func_00154380 0x154380
+int func_00154380(Chara *o, Chara *p, HitPrm *prm, Vec *pos, Vec *v, s16 h, int f) {
+    int done = 0;
+    Mov *mv = &o->m;
+    Act *a = o->m.f30;
+    Atk *q = (Atk *)&D_004E5BE0.e[o->f178];
+    int r = 0;
+    int flag = 0;
+    u8 k;
+    int i;
+    Vec w;
+    k = !(0.0f < vu0InnerProduct(&o->f70, v));
+    if (q->fB8 & 2) {
+        o->f172 = 0;
+    }
+    if (prm->f2C & 0x400) {
+        o->f172 = 0;
+    }
+    if (prm->f1C & 8) {
+        func_0024E7C0(o, prm);
+    }
+    if (o->b19D_3) {
+        set_b19D_3(o, 0);
+    }
+    if (func_001542D0(o, p, (Life *)q)) {
+        o->f110 = &D_004C6690;
+        flag = 1;
+        set_b19D_0(o, 0);
+        for (i = 0; i < 4; i++) {
+            if (WSLOT(o, i)->b4C_0) {
+                func_0016D940(WSLOT(o, i));
+            }
+        }
+        o->f158 = 0x6C;
+        func_00164CD0(o, 0);
+        if (o->f11C) {
+            func_001692B0(o, &w, 0x15);
+            SPR(int, 0xD60) = 1;
+            func_001CE720(8, &w, v, 0);
+        }
+    }
+    if ((u32)(o->f118 - 0x3D) < 3) {
+        func_002EB0E0(o->f14E, 0x229);
+        return 0;
+    }
+    if (o->m.fA8) {
+        r = func_00153B50(o, prm, k, v, q, f, &done);
+    } else if (o->f172 > 0) {
+        func_00153FF0(o, prm, v);
+    } else if (!(q->fB8 & 2) && func_00153ED0(o, p, q)) {
+        func_00154070(o, p, prm, v);
+    } else {
+        u32 fl2 = prm->f2C;
+        int m = fl2 & 0x400;
+        if (m) {
+            if (a->f18 & 0x20) {
+                func_00154180(o, prm, v, k);
+            } else HIT_REACT(o, prm, v, k, h)
+        } else {
+            u32 fl = a->f18;
+            if (!(fl & 0x60) && flag) {
+                func_00152330(o);
+            } else if (o->b19C_5) {
+                func_00152820(o, a, prm, q->fB8 & 2, k);
+            } else if (q->fB8 & 2) {
+                if (fl & 0x20) {
+                    func_00154180(o, prm, v, k);
+                } else if ((fl & 0x40) && (fl2 & 2)) {
+                    func_00152760(o, a, prm);
+                } else {
+                    func_00152480(o, prm, k, v);
+                }
+            } else if (f) {
+                mv->f64 = 5.0f;
+                done = 1;
+            } else if (fl & 0x20) {
+                func_00154180(o, prm, v, k);
+            } else if ((fl & 0x40000) && !m) {
+                if (mot_rec(o, prm->f0C)->f18 & 0x400) HIT_REACT(o, prm, v, k, h)
+                else HIT_FALL(o, v, k)
+            } else if ((fl & 0x40) && (fl2 & 2)) {
+                func_00152760(o, a, prm);
+                o->f190 = 10;
+            } else HIT_REACT(o, prm, v, k, h)
+        }
+    }
+    if (prm->f28 & 0x10000) {
+        Act *b = mv->f30;
+        u32 c;
+        if (!(b->f18 & 0x8000420) && !done && (c = prm->f15)) {
+            u32 n = mot_anm(o, b)->f00->f8;
+            mv->f54 = (f32)n / (f32)c;
+        }
+    }
+    if (o->f14E < 2 && !done) {
+        for (i = 0; i < 3; i++) {
+            Chara *c = side_ch(o->f14E, i);
+            if (c && c->b198_1 && c->f15A != 2 && c->f15A != 3 && c->f160 > 30.0f) {
+                c->f160 = 30.0f;
+                break;
+            }
+        }
+    }
+    if (!o->b19C_7) {
+        func_0015EB70(o, p, (Atk *)prm, h, o->b19F_4, (q->fB8 & 2) && !o->b19F_4, f);
+        set_b19F_4(o, 0);
+    }
+    return r;
+}
 
 //@ func_00155610 0x155610
 void func_00155610(Chara *o, Chara *p, HitPrm *prm, Vec *v) {
@@ -1588,41 +1856,6 @@ static f32 func_001563B0(Chara *o, Mov *mv) {
     return mv->f30->f06;
 }
 
-/* The model object a character points to (Chara.f11C, and WSlot.f44); func_00156450. */
-typedef struct { u8 pad[0x29]; u8 f29; } MdlCnt;               /* f29 = number of parts */
-typedef struct { QVec v0; f32 f10, f14, f18; u8 pad1C[0x70 - 0x1C]; } MdlSrc;
-typedef struct { f32 x, y, z; u8 padC[4]; QVec v10; } MdlDst;
-typedef struct {
-    f32 f0;             /* 0x210 */
-    f32 f4;             /* 0x214 */
-    MdlDst *f8;         /* 0x218 */
-    u8 padC;
-    u8 fD;              /* 0x21D */
-    u8 fE;              /* 0x21E */
-} MdlSub;
-typedef struct {
-    u8 pad000[0x1E8];
-    MdlCnt *f1E8;
-    MdlCnt *f1EC;
-    u8 pad1F0[0x208 - 0x1F0];
-    MdlSrc *f208;
-    s8 b20C_0 : 1;
-    s8 b20C_1 : 1;
-    u8 pad20D[3];
-    MdlSub s210;
-} Mdl;
-#define MDL(o) ((Mdl *)(o)->f11C)
-/* Chara + 0x290 + k * 0x70: two weapon slots. */
-typedef struct {
-    u8 pad00[0x44];
-    Mdl *f44;
-    u8 pad48[4];
-    s8 b4C_0 : 1;
-    s8 b4C_1 : 1;
-    s8 b4C_2 : 1;
-    u8 pad4D[0x70 - 0x4D];
-} WSlot;
-#define WSL(o) ((WSlot *)(o)->pad290)
 /* fmodf(x, 2 pi) wrapped into -pi..pi; a macro, so every test calls func_00137098 again.
    The second test is written `-pi >= a` (c.lt.s -pi, a; bc1t), the wrap_h form (wrap study). */
 #define MDL_FMOD(x) func_00137098((x), 6.2831855f)
@@ -1704,8 +1937,6 @@ INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00156AF0);
 #define ACT_NEXT(a) (*(u16 *)&(a)->pad02[2])
 #define MV_H98(mv) (*(u16 *)&(mv)->pad97[1])
 #define ANM_F14(x) (*(f32 *)&(x)->pad[0x10])
-/* weapon slot i of a character (Chara + 0x290 + i * 0x70; the address o + i * 0x70 first) */
-#define WSLOT(o, i) ((WSlot *)((o)->pad290 + (i) * 0x70))
 /* an angle wrapped into -pi..pi (the ternary: the 2 pi add ends with `b +1`) */
 #define PI_WRAP(x) ((3.1415927f < (x)) ? (x) - 6.2831855f : ((-3.1415927f >= (x)) ? 6.2831855f + (x) : (x)))
 /* MotionManager.c's motion records (MmRec, 0xD0): bit 0 of 0x6C (MmSet s60.bC_0) = the set's
@@ -1713,8 +1944,6 @@ INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00156AF0);
 typedef struct { u8 pad00[0x6C]; s8 b6C_0 : 1; u8 pad6D[0xD0 - 0x6D]; } MotRec;
 extern MotRec D_004C45D0[];
 void func_0016BD30(Chara *o, int pad, int a, int b, int c);
-void func_0016D940(WSlot *w);
-int func_00164CD0(Chara *o, int v);
 void func_00148F30(Mdl *m, int a, int b);
 void func_001693A0(Chara *o);
 void func_00156AF0(Chara *o);
@@ -1731,33 +1960,12 @@ inline void mv_b3(Mov *mv, int v) {
     mv->b9C_3 = v;
 }
 
-inline void set_b19D_0(Chara *o, int v) {
-    o->b19D_0 = v;
-}
-
 inline void set_b19F_0(Chara *o, int v) {
     o->b19F_0 = v;
 }
 
 inline void set_b19F_6(Chara *o, int v) {
     o->b19F_6 = v;
-}
-
-/* the animation record of action a (the three tables of mot_last); the index read first in
-   the two D_004C45E8 arms */
-inline Anm20 *mot_anm(Chara *o, Act *a) {
-    Mot20 *e = &o->f110->f08[a->f00];
-    Anm20 *x;
-    if (e->f1C & 0x40000000) {
-        x = &D_004C7838[0][e->f02];
-    } else if (e->f1C & 0x80000000) {
-        int n = e->f02;
-        x = &D_004C45E8[o->f110->f1C].f50[n];
-    } else {
-        int n = e->f02;
-        x = &D_004C45E8[o->f110->f1C].f00[n];
-    }
-    return x;
 }
 
 /* the four weapon slots released, func_00164CD0 and the flag 0x19D.0; the caller's counter i */

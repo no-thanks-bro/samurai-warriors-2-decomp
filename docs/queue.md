@@ -129,7 +129,7 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
 
 - [x] Part A: the tool steps 1–4 below (no decomp; a short test of each in the notes;
   every unit must still pass).
-- [ ] Part B: func_00154380 (tu_00151020, 0x1290) from the asm - `tools/card.py` first;
+- [x] Part B: func_00154380 (tu_00151020, 0x1290) from the asm - `tools/card.py` first;
   its twin is func_0015DF70 in the same unit (matched in batch 298 with func_00156EB0:
   the pad-field macros, the weapon-slot view and the four inlines above them are the
   unit's forms, `docs/notes/batch298.md`, Parts A / B). At most twelve runs, then park.

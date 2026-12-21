@@ -7602,3 +7602,34 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   a compiler temporary with a 16-byte stack home (frame 0xD0 against 0xC0); the same three
   statements as statements, or an inline returning `e`, keep the frame and swap the two
   registers (func_0025F040, batch 287 Part D, open).
+- *[calls] A block written three times in the original (vu0 normalize / scale, a lookup inline,
+  calls) that an inline function turns into `jal vu0Normalize` / `jal mot_anm`*: write it as a
+  block macro with its own copies at the top (`{ Mov *mv_ = &(o)->m; s16 hh = (h); ... }`) - the
+  vu0 inlines and the lookup inline expand at depth one, and the copies give the original's
+  `addiu s0, s5, 0x1E0` and `lh v0, 0xCE(sp); daddu s1, v0` at the block's entry (func_00154380,
+  batch 289 Part B: 66% -> 86%).
+- *[flow] A compare chain on one value in ascending source order (`addiu v1, 0x1A; bne v0, v1`,
+  then 0x20, then 0x92) where ours tests the cases with `beq` in descending order*: an if /
+  else-if chain, not a `switch` (three sparse cases of a switch become MWCC's descending `beq`
+  chain) (func_00154380, batch 289 Part B).
+- *[order] `ori v1, zero, 0xFD60; addu v1, v1, a0; lbu v1, 0xAB(v1)` where ours folds the member
+  into `lui v1, 1; lbu v1, -0x1F5(v1)`*: the record address in a local pointer first
+  (`Obj4F5940 *e = &D_004E5BE0.e[o->f178]; if (e->data[0xAB] > 0)`), not one expression (the
+  unit's remap_id folds; remap_e keeps the add) (func_00154380, batch 289 Part B).
+- *[code] A u8 local passed unmasked (`daddu a2, s2`) to a callee whose prototype says `int`
+  (ours `andi a2, s2, 0xFF`) while the same local goes unmasked to u8 parameters too*: the callee's
+  parameter is u8 - check that the matched callee still matches with `u8` (func_00153B50 did: its
+  body masks at each use either way) (func_00154380, batch 289 Part B).
+- *[regs] `lw v0, 0x110(s5); lhu v1, 0xC(s4)` (the table base in the lower register) for
+  `o->f110->f08[p->f0C].f18`, ours the other way round*: the record through an inline,
+  `mot_rec(o, p->f0C)->f18` with `inline Mot20 *mot_rec(Chara *o, u16 id) { return
+  &o->f110->f08[id]; }` (func_00154380, batch 289 Part B).
+- *[order] / [regs] A loop's index base `s * 3 + 0x89` set up after the hoisted constants in the
+  original (the byte it reads keeps a later register, `lbu a2`), first in ours (the front end
+  hoists it into the for-init block, `000001-codegen_entry`)*: the base written into an inline's
+  own parameter, `inline Chara *side_ch(int s, int i) { s = s * 3 + 0x89; return &T[i + s]; }`
+  (i first for `addu a2, v0, t0`) - no front-end hoist, no strength reduction, the back end hoists
+  it in loop order; `(u32)i` in the index alone stops the reduction but keeps the front-end hoist
+  (func_00154380, batch 289 Part B; the shift rule 7286-7292 in another shape).
+- *[flow] `c.lt.s f0, f1; bc1t; addiu v0, 1` then `xori v1, v0, 1` for a flag "not in front"*:
+  `k = !(0.0f < d);` - `!(d > 0.0f)` gives `c.le.s f1, f0; bc1f` (func_00154380, batch 289 Part B).
