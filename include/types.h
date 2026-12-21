@@ -53,12 +53,15 @@ typedef struct Atk {
     s8 f07;             /* 0x07 (func_00153770: Mov f4C) */
     u8 pad08[0x12 - 8];
     u16 f12;            /* 0x12 the parts it hits, a bit each (Chara.f148; tu_00167600) */
-    u8 pad14[0x19 - 0x14];
+    u8 pad14[2];
+    u8 f16;             /* 0x16 (func_0015AEF0: the flags of frames below both f05 and f16) */
+    u8 pad17[0x19 - 0x17];
     u8 f19;             /* 0x19 the reaction kind it causes (1..5, 6 = held; tu_002DC670 func_002DCFC0) */
     u8 pad1A[0x1C - 0x1A];
     u16 f1C;            /* 0x1C flags (bit 0: func_00156AF0) */
     u8 f1E;             /* 0x1E 0xFF = none (func_0015E9D0 id) */
-    u8 pad1F[3];
+    u8 pad1F;
+    s16 f20;            /* 0x20 frame, < 0 = none (func_0015AEF0: the facing update before it) */
     s16 f22;            /* 0x22 frame of the next action (func_0015C240) */
     u8 pad24[4];
     u32 f28;            /* 0x28 flags (0x40000000) */
@@ -200,7 +203,7 @@ typedef struct Chara {
     u8 f18B;            /* 0x18B (tu_00167600) */
     u8 pad18C[4];
     s16 f190;           /* 0x190 */
-    u8 pad192[2];
+    u16 f192;           /* 0x192 (func_0015AEF0: nonzero adds flag 0x1000) */
     s16 f194;           /* 0x194 */
     u8 f196;            /* 0x196 (func_00156AF0) */
     u8 pad197;

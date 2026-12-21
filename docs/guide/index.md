@@ -251,3 +251,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `o->f110->f08[p->f0C]` with the table base in the lower register in the original → the record through an inline returning `&o->f110->f08[id]` 7623-7626 "`lw v0, 0x110(s5); lhu v1"
 - A loop's index base set up after the hoisted constants in the original, first in ours (front-end hoist in `codegen_entry`) → the base written into an inline's own parameter (`s = s * 3 + 0x89; return &T[i + s];`) 7627-7633 "A loop's index base"
 - `c.lt.s 0, d; bc1t` then `xori 1` for a negated compare → `!(0.0f < d)`, not `!(d > 0.0f)` 7634-7635 "`c.lt.s f0, f1; bc1t"
+- `lw v0, 0x8(v0)` after `addu` with the array base where ours folds the member into `%lo(D + 8)` → the record from an inline returning `&D[s]` 7636-7641 "`lui; addiu %lo(D)"
+- An `||` materialised (`sltu; bnez; ...; sltu; beqz`) before an `&&` → an inline returning `a != 0 || b != 0` 7642-7645 "`sltu v0, zero, s2"
+- `slti at, v0, K; bnez at` (ours `slti v0, v0, K`) → `x > K - 1`, not `x >= K` 7646-7648 "`slti at, v0, K"
+- A clamp at zero with `c.le.s 0, x` (ours `c.lt.s x, 0`) → `(0.0f > x) ? 0.0f : x` 7649-7651 "`c.le.s f0(0), f1"
+- A Mov bitfield read through the Chara (`lb 0x27C(s4)`, ours `lb 0x9C(s1)`) → `o->m.b9C_2` 7652-7654 "A bitfield of the Mov block"

@@ -7633,3 +7633,22 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   (func_00154380, batch 289 Part B; the shift rule 7286-7292 in another shape).
 - *[flow] `c.lt.s f0, f1; bc1t; addiu v0, 1` then `xori v1, v0, 1` for a flag "not in front"*:
   `k = !(0.0f < d);` - `!(d > 0.0f)` gives `c.le.s f1, f0; bc1f` (func_00154380, batch 289 Part B).
+- *[referent] `lui; addiu %lo(D); ...; addu; lw v0, 0x8(v0)` (the member offset in the load) where
+  ours folds it into `%lo(D + 8)` and `lw v0, 0x0(v0)`, for a member of a global record array
+  indexed by a variable*: the record from an inline that returns its pointer,
+  `elem_rec(s)->f08` with `static inline T151Elem *elem_rec(u8 s) { return &D_0059AB28[s]; }`;
+  a pointer local (`T151Elem *e = &D[s];`) inside the `||` inline computes the address before
+  the `||`'s first test instead (func_0015AEF0, batch 289 Part C).
+- *[flow] `sltu v0, zero, s2; bnez v0; ...; lw; sltu v0, zero, v0; beqz v0` (an `||` as a value
+  before the `&&`)*: an inline returning `fl != 0 || rec->f08 != 0` used as `if (due(fl, s) &&
+  !o->b19C_7)`; the same `||` written in the `if` branches directly (func_0015AEF0, batch 289
+  Part C).
+- *[regs] `slti at, v0, K; bnez at` where ours has `slti v0, v0, K; bnez v0`*: the test is
+  `x > K - 1` (`o->f17F > 1`, `(int)t > 0x1E`); `x >= K` gives the `v0` form - the original has
+  both in one function (`o->f14E >= 2` matched as written) (func_0015AEF0, batch 289 Part C).
+- *[flow] `c.le.s f0(0), f1; bc1t` for a clamp at zero where ours has `c.lt.s f1, f0`*:
+  `x = (0.0f > x) ? 0.0f : x;` - `(x >= 0.0f) ? x : 0.0f` gives the other compare
+  (func_0015AEF0, batch 289 Part C).
+- *[regs] A bitfield of the Mov block read as `lb 0x27C(s4)` (through the Chara) where ours reads
+  `lb 0x9C(s1)` (through `mv`)*: write it `o->m.b9C_2`; the stores of the same function use `mv`
+  (func_0015AEF0, batch 289 Part C).

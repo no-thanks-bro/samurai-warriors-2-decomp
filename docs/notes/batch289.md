@@ -142,3 +142,78 @@ called by this function with seven arguments (t0 = bit 19F.4, t1 = flag 2 && !19
   after_loop_invariants) that pointed at the existing shift rule; worth keeping in the briefs:
   "a preheader order miss: compare those two stages first".
 - Tool calls used: about 75.
+
+## Part C
+
+### Summary
+
+func_0015AEF0 (tu_00151020, 0x1350, 1233 insns; never tried, no twin at 0.40 - best 0.33
+func_001D5B60) written from the asm: **MATCH** in 5 compile runs (88.1% on the first template,
+98.7% once the u8 frames were cast through int). Global (its caller func_0015EE50 is asm in the
+same unit). tu_00151020: 67 of 72 functions C now. Functions tried 1, matched 1.
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x15AEF0 | 0x1350 | 5 | `(f32)(int)t->f05` for the u8 frames; the frame test as an inline `t151_cross` (tu_001D5740's t57_cross); `frm_open` for the f20 test; `wpn_kind` inline for the two weapon blocks; the `||` before `&& !o->b19C_7` as an inline returning `fl != 0 || elem_rec(s)->f08 != 0` with the record pointer from an inline; `o->f17F > 1` / `(int)MV_T5C(mv) > 0x1E` (slti at); `o->m.b9C_2` read through o; the clamp `(0.0f > x) ? 0.0f : x` |
+
+What the function is: the per-frame update of a character's action. A pending action
+(Mov h98 != 0xFFFF) is started (f44 = -1, f48 = 0, v20 = SPR vector, func_00156EB0; a held
+character is released through func_0016AF20 / func_00150DE0). Then by o->f155: 0 = the facing
+update (func_00157C70 / func_00157F00 / func_00158270, the f58 angle wrapped with PI_WRAP), the step
+sounds (func_001D5B60 0/1/2), func_001D72F0, the ambience-slot dust every 8*dt frames, the
+water effect func_0025CA40, the element flag word fl (bits from the attack record's f28 / f2C /
+f1C, the frame window f05 / f06 / f16, o->f118, the Chara bits 19E.0/1/3, f168, f192, f17E / f17F)
+passed to func_0024A0A0 when fl or the last word (D_0059AB28[side].f08) is nonzero, and to
+func_0024A370 when bit 19E.5; at frame f05 the attack's start effect (weapon slots
+func_00158D40 kind 0 / 1 / 3, func_001D7BE0, the eleven item starters func_0024D360 ..
+func_0024DA10); f28 0x200000 / 0x400000 set / clear bit 19D.3; the step sounds of actions 0xE /
+0xF / 0xB1 (frames 2 / 6), 0x79 (20 / 23) and 0xB4 (D_00362E70 per character id). 1 = the step
+sounds of 14 action ids. Last the Mov f64 timer: counted down by dt, clamped at 0, returns 0
+while it runs and 1 when it is out.
+
+Runs: 1 - first template: 88.1% [flow] (`(f32)t->f05` of a u8 took the unsigned path, +106
+insns); 2 - `(f32)(int)`: 98.7% (the `||` as a value, `lw 0x8` folded, the clamp compare); 3 - the
+`||` inline forms x clamp forms: 99.5% [regs] (two `slti at`, `lb 0x27C(s4)`, `lw 0x0`); 4 - `>
+K-1` forms, `o->m.b9C_2`, pointer forms of the record: 99.9% [referent] (`lw 0x8(v0)` only; a
+pointer local inside the inline hoists the address above the `fl != 0` test); 5 - the record
+pointer returned by an inline inside the `||` (also an inline with the pointer local, called as
+the `||`'s right operand): MATCH. Clean version: `--data` 67/67, data OK.
+
+Edits outside the function:
+- include/types.h: `Atk.f16` (u8, 0x16; was in pad14), `Atk.f20` (s16, 0x20; was in pad1F) and
+  Chara `u16 f192` (was pad192[2]). `tools/check_parked.sh`: 211 OK, 0 BROKEN (the two MATCH are
+  the Stage files that already said 100%); `tools/harness_all.py`: 238 units, 0 bad.
+  docs/guide/headers.md records it.
+- src/tu_00151020.c: includes tu_0024A2C0.h and StgAmbient.h; the Gnd view names f1D (u8 at 0xED,
+  the ambience slot); new above the function: prototypes of 18 callees (the item starters typed
+  with `Atk *` - their units say T24DItem / T24DBItem / T24EItem: more DISAGREE views), the
+  externs D_0039C56C, D_004E2FB4, D_0059AB28 (local view T151Elem, f08 = the last flag word),
+  D_00362E70 (`s8 [][2]`; the asm names the second byte D_00362E71 - `[i][1]` gives the same
+  code), the inlines t151_cross, amb_on, frm_open, elem_rec, elem_due, wpn_kind.
+- include/StgAmbient.h: its comment no longer says the function is asm.
+
+### New idioms (into docs/guide/idioms.md 7636-7654 and the index)
+
+- `lw v0, 0x8(v0)` after the array base where ours folds the member into `%lo(D + 8)` → the
+  record pointer returned by an inline.
+- A materialised `||` (`sltu; bnez; ...; sltu; beqz`) before an `&&` → an inline returning
+  `a != 0 || b != 0`.
+- `slti at, v0, K; bnez at` (ours `slti v0, v0, K`) → `x > K - 1`; `x >= K` gives the v0 form.
+- A clamp at zero with `c.le.s 0, x` → `(0.0f > x) ? 0.0f : x`.
+- A Mov bitfield read as `lb 0x27C(s4)` (ours through mv) → `o->m.b9C_2`.
+
+### What remains in the unit, next
+
+tu_00151020: 67 of 72 C. Untried: func_0015C640 (0x1930), func_00159A80 (0x1470), func_0015EE50
+(the caller of this function; asm); parked: func_00156AF0 (99.6%), func_0015EB70 (97.8%).
+
+### For the next review
+
+- D_0039C56C (.sbss) and D_004E2FB4 (.bss game state word) are local declarations in several C
+  units now (effect.c / tu_00151020.c; StgAmbient.c, tu_001D5740.c, tu_001DEA00.c, tu_002E9440.c,
+  tu_00151020.c), all with the same type: a header move (types.h next to D_004E2F80, or
+  effect.h) is a small clean-up item for a real-build part.
+- m2c showed extra arguments for func_001D7BE0 / func_0024DAA0 / func_001D80B0 (registers that
+  happened to hold values); the definitions' prototypes were right - func_001D7BE0's `side` is
+  o->f14E kept in a1 from the test above.
+- Tool calls used: about 45.

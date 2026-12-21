@@ -20,6 +20,8 @@
 #include "tu_001D5740.h"    /* func_001D5740 .. func_001D7FF0 (batch 117) */
 #include "tu_00258A10.h"    /* func_0025C020 / 0x25C3B0 / 0x25C9D0 (batch 131) */
 #include "tu_002E9440.h"    /* func_002EADC0 / B0E0 (batch 155) */
+#include "tu_0024A2C0.h"    /* func_0024A2C0 / A370 / A500 (func_0015AEF0) */
+#include "StgAmbient.h"     /* D_0058E1A0 (func_0015AEF0) */
 
 #define SPR_VEC ((void *)0x700000C0)
 
@@ -1595,7 +1597,9 @@ typedef struct {
     u8 pad14[4];
     u8 b18_0 : 1;       /* 0xE8 */
     u8 b18_1 : 1;
-    u8 pad19[7];
+    u8 pad19[4];
+    u8 f1D;             /* 0xED ambience slot (StgAmbient's D_0058E1A0; func_0015AEF0) */
+    u8 pad1E[2];
     Vec f20;            /* 0xF0 */
     u8 pad30[0x10];
 } Gnd;
@@ -2797,7 +2801,401 @@ static void func_001599E0(Chara *o, Rng14 *p, f32 f) {
 
 INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_00159A80);
 
-INCLUDE_ASM("asm/nonmatchings/tu_00151020", func_0015AEF0);
+int func_00190910(QVec *pos, int k);           /* tu_00190780.c */
+void func_001D5B60(Chara *o, int f, f32 dt);   /* tu_001D5740.c */
+void func_001D72F0(Chara *o, int f);           /* tu_001D5740.c */
+void func_001D7BE0(Chara *o, int side);        /* tu_001D5740.c */
+void func_001D80B0(Chara *o);                  /* tu_001D5740.c */
+void func_001D5B10(Chara *o, int k);           /* tu_001D5740.c */
+void func_001F8870(Chara *o);                  /* tu_001F6F20.c */
+void func_0024A0A0(u8 k, u32 f);               /* tu_002488C0.c */
+void func_0024D360(Chara *o, Atk *t);          /* tu_0024D360.c (T24DItem *) */
+void func_0024DA00(Chara *o, Atk *t);          /* tu_0024D360.c (T24DItem *) */
+void func_0024DA10(Chara *o, Atk *t);          /* tu_0024D360.c (T24DItem *) */
+void func_0024DAA0(Chara *o);                  /* tu_0024DAA0.c */
+void func_0024DAD0(Chara *o, Atk *t);          /* tu_0024DAA0.c (T24DBItem *) */
+void func_0024DB00(Chara *o, Atk *t);          /* asm */
+void func_0024E240(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
+void func_0024E820(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
+void func_0024E940(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
+void func_0024E970(Chara *o, Atk *t);          /* tu_0024DFE0.c (T24EItem *) */
+extern int D_0039C56C;          /* .sbss (effect.c has the same local declaration) */
+extern int D_004E2FB4[];        /* .bss game state word (StgAmbient.c, tu_001D5740.c: the same) */
+/* D_0059AB28[143] (.bss, 0x70 each; tu_002488C0.c T24Rec): f08 = the flag word of the last
+   func_0024A0A0 */
+typedef struct { u8 pad00[8]; u32 f08; u8 pad0C[0x70 - 0xC]; } T151Elem;
+extern T151Elem D_0059AB28[];
+extern s8 D_00362E70[][2];      /* .data: two step frames per character id, < 0 = none */
+
+/* the motion time t passes the frame x in this step (tu_001D5740.c t57_cross) */
+static inline int t151_cross(f32 t, f32 dt, f32 x) {
+    if (x >= t && t + dt > x) {
+        return 1;
+    }
+    return 0;
+}
+/* is ambience slot i on (tu_00204B00.c t204_on) */
+static inline u8 amb_on(int i) {
+    u8 r = 0;
+    if (i < 10) {
+        r = D_0058E1A0[i];
+    }
+    return r;
+}
+/* the attack has no frame f20 (NULL) or the motion time has not reached it yet */
+inline int frm_open(Atk *t, f32 f) {
+    if (t == NULL) {
+        return 1;
+    }
+    if (t->f20 < 0) {
+        return 0;
+    }
+    if (t->f20 >= 0 && t->f20 < (s16)f) {
+        return 0;
+    }
+    return 1;
+}
+/* the element record of character s: a pointer from an inline, so the 8 stays in the lw */
+static inline T151Elem *elem_rec(u8 s) {
+    return &D_0059AB28[s];
+}
+/* flags now or at the last update (the || as a value: sltu, bnez, sltu) */
+static inline int elem_due(u32 fl, u8 s) {
+    return fl != 0 || elem_rec(s)->f08 != 0;
+}
+/* the weapon effects of kind k: one, two or three slots by the attack's f2C bits 0x20 / 0x10 */
+inline void wpn_kind(Chara *o, Atk *t, u8 k) {
+    func_00159060(o, 4);
+    if (t->f2C & 0x20) {
+        func_00158D40(o, k, 0);
+        func_00158D40(o, k, 1);
+        func_00158D40(o, k, 2);
+        o->f196 = 3;
+    } else if (t->f2C & 0x10) {
+        func_00158D40(o, k, 0);
+        func_00158D40(o, k, 1);
+        o->f196 = 2;
+    } else {
+        func_00158D40(o, k, 0);
+        o->f196 = 1;
+    }
+}
+/* the per-frame update of a character's action: the pending action (Mov h98), then by o->f155
+   (0: the facing update, step sounds, the hit-flag word for func_0024A0A0 / func_0024A370, the
+   attack's frame-f05 events, the step sounds of actions 0xE / 0xF / 0xB1 / 0x79 / 0xB4; 1: the
+   step sounds), last the Mov f64 timer: 0 while it runs, 1 when it is out */
+//@ func_0015AEF0 0x15aef0
+int func_0015AEF0(Chara *o, f32 dt) {
+    Mov *mv = &o->m;
+    Act *a = o->m.f30;
+    Atk *t = a->f14;
+    int x, y;
+    f32 d;
+    f32 now;
+    u32 fl;
+    Chara *c;
+
+    if (MV_H98(&o->m) != 0xFFFF) {
+        mv->f44 = -1.0f;
+        mv->b9C_1 = 1;
+        mv->f48 = 0.0f;
+        vu0CopyVector(&mv->v20, SPR_VEC);
+        func_00156EB0(o, MV_H98(mv));
+        mv->b9C_7 = 1;
+        c = mv->fA0;
+        if (c != NULL) {
+            func_0016AF20(o);
+            func_00150DE0(c);
+        }
+    }
+    switch (o->f155) {
+    case 0:
+        if (func_0024A500(o)) {
+            mv->f64 = 0.0f;
+        }
+        if (o->m.b9C_2) {
+            if (mv->fA0 != NULL && func_00157C70(o, &x, &y)) {
+                func_00157F00(o, x, y);
+            }
+            mv->f64 = 0.0f;
+        }
+        if (o->f14E < 2) {
+            if (mv->b9C_4) {
+                f32 ang = func_00158270(o, &d);
+                if (mv->f90 != NULL && frm_open(a->f14, mv->f3C)) {
+                    f32 r = o->f50.y + ang;
+                    mv->f58 = PI_WRAP(r);
+                    mv->f50 = d;
+                    mv_b0(mv, 0);
+                }
+            }
+        } else {
+            mv->f90 = NULL;
+            lock_b4(mv, 0);
+        }
+        if (!o->f181 && o->f11C && !o->b19C_7) {
+            if (a->f00 == 5) {
+                func_001D5B60(o, 0, dt);
+            } else if (a->f18 & 0x100) {
+                func_001D5B60(o, 1, dt);
+            } else if ((a->f18 & 0x10000000) && (a->f18 & 0x80)) {
+                func_001D5B60(o, 2, dt);
+            }
+        }
+        if ((u32)(a->f00 - 0x6D) < 2 && (int)MV_T5C(mv) > 0x1E) {
+            func_001D72F0(o, 1);
+        } else if (D_005BD9C0[o->f14E] & 1) {
+            func_001D72F0(o, 0);
+        }
+        now = mv->f3C;
+        fl = 0;
+        if (o->f14E < 2 && o->f11C) {
+            if (amb_on(GND(o)->f1D)) {
+                int n = (int)(8.0f * dt);
+                if (n > 0 && (int)now % n == 0) {
+                    if (!(D_004E2F70[0] & 0x14280000)) {
+                        func_001F8870(o);
+                    }
+                    SPR(int, 0xD60) = 0;
+                    func_001CEF70(0xE2, o, 0, 0x208);
+                }
+            }
+            if ((a->f18 & 1) && (u32)(D_004E2FB4[0] - 2) < 2 && !func_00190910(&o->f40, 0x100)) {
+                func_0025CA40(o);
+            }
+        } else if (!o->f181 && o->f11C && !D_0039C56C && (a->f18 & 1) &&
+                   (u32)(D_004E2FB4[0] - 2) < 2 && !func_00190910(&o->f40, 0x100)) {
+            func_0025CA40(o);
+        }
+        if (t != NULL) {
+            if (now < (f32)(int)t->f05 && now < (f32)(int)t->f16) {
+                u32 f28 = t->f28;
+                u16 f1C;
+                if (f28 & 1) {
+                    fl |= 1;
+                }
+                if (t->f2C & 0x8000000) {
+                    fl |= 2;
+                }
+                if (f28 & 0x4000000) {
+                    fl |= 8;
+                }
+                if (f28 & 0x8000000) {
+                    fl |= 4;
+                }
+                f1C = t->f1C;
+                if (f1C & 0x40) {
+                    fl |= 0x10;
+                }
+                if (o->f17F > 1 && o->f17E > 0) {
+                    fl |= 0x100000 << (o->f17E - 1);
+                }
+                if ((f1C & 0x20) && t151_cross(now, dt, 1.0f) && o->f14E >= 2) {
+                    func_0025C020(0xC, o);
+                }
+            } else if (t->f1C & 0x100) {
+                if (o->f118 == 2) {
+                    if (now < (f32)(int)t->f06) {
+                        fl |= 0x10000;
+                    }
+                } else if (o->f118 != 8 && o->f118 != 0xF) {
+                    fl |= 0x20000;
+                }
+            }
+            if (o->f118 == 8 && !(t->f1C & 0x100) && now < (f32)(int)t->f06) {
+                fl |= 0x80;
+            }
+            if (o->f14E < 2) {
+                u32 f2C = t->f2C;
+                if (f2C & 0x80000) {
+                    if (now >= (f32)(int)t->f05) {
+                        if (o->f118 == 2) {
+                            fl |= 0x60;
+                        }
+                        if (o->f118 == 0x15) {
+                            fl |= 0x300;
+                        }
+                    }
+                } else if (!(o->f168 <= 0.0001f)) {
+                    if (o->f118 == 2) {
+                        fl |= 0x20;
+                    }
+                    if (o->f118 == 0x15) {
+                        fl |= 0x100;
+                    }
+                }
+                if (t->f28 & 0x20000) {
+                    if (now >= (f32)(int)t->f05) {
+                        fl |= 0xC00;
+                    }
+                } else if (o->b19E_1) {
+                    fl |= 0x400;
+                } else if (t->f1C & 0x80) {
+                    if (now >= (f32)(int)t->f05) {
+                        fl |= 0x3000;
+                    }
+                } else if (o->f192 != 0) {
+                    fl |= 0x1000;
+                }
+                if (f2C & 0x80) {
+                    if (now >= (f32)(int)t->f05) {
+                        fl |= 0xC000;
+                    }
+                } else if (o->b19E_0) {
+                    fl |= 0x4000;
+                } else if (t->f1C & 0x10) {
+                    if (now >= (f32)(int)t->f05) {
+                        fl |= 0xC0000;
+                    }
+                } else if (o->b19E_3) {
+                    fl |= 0x40000;
+                }
+                if (o->f118 == 0xF && (t->f1C & 0x100)) {
+                    fl &= 0xFE0FFFFF;
+                }
+            }
+        } else if (o->f14E < 2) {
+            if (!(o->f168 <= 0.0001f)) {
+                if (o->f118 == 2) {
+                    fl |= 0x20;
+                }
+                if (o->f118 == 0x15) {
+                    fl |= 0x100;
+                }
+            }
+            if (o->b19E_1) {
+                fl |= 0x400;
+            } else if (o->f192 != 0) {
+                fl |= 0x1000;
+            }
+            if (o->b19E_0) {
+                fl |= 0x4000;
+            } else if (o->b19E_3) {
+                fl |= 0x40000;
+            }
+        }
+        if (elem_due(fl, o->f14E) && !o->b19C_7) {
+            func_0024A0A0(o->f14E, fl);
+        }
+        if (o->f118 == 0x15) {
+            func_0024A2C0(o);
+        }
+        if (o->b19E_5) {
+            if (o->f17E > 0 && o->f17F > 0) {
+                fl |= 0x100000 << (o->f17E - 1);
+            }
+            func_0024A370(o, fl);
+        }
+        if (o->f14E < 2 && t != NULL && t151_cross(mv->f3C, dt, (f32)(int)t->f05)) {
+            u32 f2C = t->f2C;
+            if (f2C & 0x400000) {
+                wpn_kind(o, t, 0);
+            } else if (f2C & 0x800000) {
+                wpn_kind(o, t, 1);
+            } else if (t->f28 & 0x10000000) {
+                func_001D7BE0(o, o->f14E);
+            } else if (f2C & 0x10000000) {
+                func_00158D40(o, 3, 0);
+                o->f196 = 1;
+            } else if ((t->f1C & 2) || (f2C & 1)) {
+                func_0024D360(o, t);
+            } else if (f2C & 0x200) {
+                func_0024DB00(o, t);
+            } else if (f2C & 0x80) {
+                func_0024DAA0(o);
+            } else if (t->f28 & 0x20000) {
+                func_0024DAD0(o, t);
+            } else if (t->f1C & 4) {
+                func_0024E240(o, t);
+            } else if (f2C & 0x4000000) {
+                func_001D80B0(o);
+            } else if (t->f1C & 0x10) {
+                func_0024E940(o, t);
+            } else if (f2C & 0x40) {
+                func_0024E820(o, t);
+            } else if (t->f1C & 0x80) {
+                func_0024E970(o, t);
+            } else if (t->f1C & 0x1000) {
+                func_0024DA00(o, t);
+            } else if (t->f1C & 0x2000) {
+                func_0024DA10(o, t);
+            }
+        }
+        if (t != NULL) {
+            if (t->f28 & 0x200000) {
+                if (t151_cross(mv->f3C, dt, (f32)(int)t->f05)) {
+                    o->b19D_3 = 1;
+                    SPR(int, 0xD60) = 0;
+                    func_001CE720(0x65, &o->f40, NULL, 0);
+                    func_0025C020(0x17, o);
+                }
+            } else if (t->f28 & 0x400000) {
+                if (t151_cross(mv->f3C, dt, (f32)(int)t->f05)) {
+                    set_b19D_3(o, 0);
+                }
+            }
+        }
+        if (o->f14E < 2) {
+            u16 id = a->f00;
+            if (id == 0xE || id == 0xF || id == 0xB1) {
+                if (t151_cross(mv->f3C, dt, 2.0f)) {
+                    func_001D5B10(o, 0);
+                } else if (t151_cross(mv->f3C, dt, 6.0f)) {
+                    func_001D5B10(o, 1);
+                }
+            } else if (id == 0x79) {
+                if (t151_cross(mv->f3C, dt, 20.0f)) {
+                    func_001D5B10(o, 0);
+                } else if (t151_cross(mv->f3C, dt, 23.0f)) {
+                    func_001D5B10(o, 1);
+                }
+            } else if (id == 0xB4) {
+                int i = cid(o);
+                if (i < 0x1A && i >= 0) {
+                    if (D_00362E70[i][0] >= 0 && t151_cross(mv->f3C, dt, (f32)D_00362E70[i][0])) {
+                        func_001D5B10(o, 1);
+                    }
+                    if (D_00362E70[i][1] >= 0 && t151_cross(mv->f3C, dt, (f32)D_00362E70[i][1])) {
+                        func_001D5B10(o, 0);
+                    }
+                }
+            }
+        }
+        break;
+    case 1:
+        if (!o->f181 && o->f11C && !o->b19C_7) {
+            switch (a->f00) {
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 0x13:
+            case 0x14:
+            case 0x99:
+            case 0x9A:
+            case 0x1C:
+                func_001D5B60(o, 0, dt);
+                break;
+            case 0xA:
+            case 0xB:
+            case 0xC:
+            case 0xD:
+                func_001D5B60(o, 1, dt);
+                break;
+            }
+        }
+        break;
+    case 2:
+        break;
+    }
+    if (!(mv->f64 <= 0.0001f)) {
+        mv->f64 -= dt;
+        mv->f64 = (0.0f > mv->f64) ? 0.0f : mv->f64;
+        return 0;
+    }
+    return 1;
+}
 
 u16 func_0024C240(Chara *o, int *f, int m);    /* tu_0024BF70.c */
 int func_0024AAE0(Chara *o, int *f, int m);    /* tu_0024A750 (asm) */

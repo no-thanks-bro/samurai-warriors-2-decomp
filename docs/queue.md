@@ -133,7 +133,7 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
   its twin is func_0015DF70 in the same unit (matched in batch 298 with func_00156EB0:
   the pad-field macros, the weapon-slot view and the four inlines above them are the
   unit's forms, `docs/notes/batch298.md`, Parts A / B). At most twelve runs, then park.
-- [ ] Part C: func_0015AEF0 (tu_00151020, 0x1350; twin func_001D5B60 in tu_001D5740.c),
+- [x] Part C: func_0015AEF0 (tu_00151020, 0x1350; twin func_001D5B60 in tu_001D5740.c),
   the same way.
 - [ ] Part D (an apply part; runs when the real-build session is free): only standing
   line 3 - study 302's fix files that git tracks: func_0018B1B0 (sc_ctrl) and

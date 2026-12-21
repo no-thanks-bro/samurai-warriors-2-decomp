@@ -14,7 +14,7 @@ void func_0021F9B0(void);       /* asm (parked); StateBattle.c */
 void func_0021FE00(void);       /* the per-frame update (StateBattle.c); C since batch 93 */
 u8 *func_002211D0(int a, int b);    /* the colour bytes of a slot (RelayCamera.c) */
 /* (batch 115, from tu_00300360.c) the ambience slots 0..9: on / restart / off, and their "on"
-   bytes (tu_00151020 0x15AEF0, asm, tests the same byte) */
+   bytes (tu_00151020.c func_0015AEF0 tests the same byte) */
 extern u8 D_0058E1A0[];         /* .bss */
 void func_00220B60(int i);
 void func_00220C90(int i);
