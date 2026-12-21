@@ -30,7 +30,9 @@
    The twin func_00277330 (0x6D0, two players) follows this one. 
    Batch 257 Part D (one run): r taken from the symbol before h, `T26ARec *r = &D_00583100.r[k];
    T26AHud *const h = &D_00583100;` (the form that matched three siblings in batch 294): 87.1%,
-   no change. */
+   no change.
+   Batch 291 Part B (1 run): `0.5f * (f32)(1.1666666f * (f32)v.y)` in t26a_xyz (the func_0018B1B0 /
+   func_00181470 cast form) - 87.1%, no change (same bad count). */
 #include "vu0.h"
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) T26AIVec;
 static inline u64 t26a_scr(QVec *s) {

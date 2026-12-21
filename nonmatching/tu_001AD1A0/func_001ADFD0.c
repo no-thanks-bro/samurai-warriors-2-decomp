@@ -16,7 +16,9 @@
    both want the length as a variable first (as func_001AD7E0's `l + x`). Not a lead: s1 with
    `l = (f32)w * va; l += x;` and bar C as `l = (f32)w * vc;` used as GX(l) - WITHOUT + x, wrong
    code - scores 93.4%, so bar C's add is where the colours turn. Make it static
-   again when it matches (its only caller func_001AE730 matches with either linkage). */
+   again when it matches (its only caller func_001AE730 matches with either linkage).
+   Batch 291 Part B (1 run): `1.1666666f * (f32)fh` / `1.1666666f * (f32)fb` in the six Y corners
+   (the func_0018B1B0 / func_00181470 cast form) - 90.4%, no change (same bad count). */
 //@ func_001ADFD0 0x1adfd0
 //== best
 void func_001ADFD0(u64 *p, int x, int y, int z, u8 *ca, u8 *cb, u8 *cc, int w, int pri, u8 ab,

@@ -25,6 +25,9 @@
    `int xv; s64 ya;` (one ya for all sixteen words); the y local before xv: 54.5%; the y local alone
    (x in place), one or two y locals, s64 / u64: 54.8%. Left: the w[] loads (the original's lead
    above stands).
+   Batch 291 Part B (no run): the 7/6 product already casts the screen y,
+   `1.1666666f * (f32)(y + 4)`, and the original adds the 4 as an int before its cvt.s.w
+   (0x202FA0), so the func_0018B1B0 / func_00181470 cast form has nothing to change here.
 */
 //@ func_00202CA0 0x202ca0
 typedef struct {

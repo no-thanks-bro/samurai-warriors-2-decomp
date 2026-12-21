@@ -266,3 +266,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Was a select rebuilt? Two reads of the field and a `zext` per arm in `codegen_entry` = not rebuilt; `daddiu` next to `addiu` = the `addiu` ones were `?:` 7699-7705 "Method (the rebuild question)"
 - A comma condition `if (e = X, s->f = 1, e)` gives the registers but a 16-byte stack home for e (frame 0x10 too big) 7706-7710 "A comma condition `if (e = X"
 - A header's "`(f32)` casts tried" without where → still try the cast on the variable inside `K * ((f32)v - c)` (second match) 7711-7715 "Confirmation of 7655-7660"
+- A 7/6 product `K * (v - c)` whose `lui`s are already in the original's order → the `(f32)` cast does nothing (0 of 4); try it only when ours builds K first 7716-7721 "Scope of 7655-7660"

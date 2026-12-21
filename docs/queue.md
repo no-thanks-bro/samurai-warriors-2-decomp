@@ -158,7 +158,7 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
 Notes → `docs/notes/batch289.md`.
 Commit: `tools/commit_batch.sh build 289 "<what>"` — a commit per part.
 
-### [ ] 291 | real build | a short session puts in what study 302 left, then its one-run leads
+### [x] 291 | real build | a short session puts in what study 302 left, then its one-run leads
 
 Needs nothing (no other real-build agent is running). Two short parts.
 
@@ -167,7 +167,7 @@ Needs nothing (no other real-build agent is running). Two short parts.
   `staging/improved/tu_0025CDA0__func_0025F040.c` (99.8%, over its parked file); study
   302 Parts D and E: the header lines of the six files that gained nothing, the forms
   into the guide; the triage rebuilt.
-- [ ] Part B: the five parked files that `docs/notes/batch302.md`, Part D, lists with
+- [x] Part B: the five parked files that `docs/notes/batch302.md`, Part D, lists with
   the same 7/6 Y-product of the marker quad: one run each with the `(f32)` cast on the
   screen y inside the 1.1666666f product (the form that matched func_0018B1B0 and
   func_00181470), no second form. A match goes into its unit at once; a gain replaces

@@ -7713,3 +7713,9 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   89.6% -> MATCH; its "two nops fewer" `[code]` class came from the same constant order) - the
   cast sits on the variable inside the product with the constant; a header's "`(f32)` casts
   tried" that does not say where is no evidence against it (study 302 Part D).
+- *Scope of 7655-7660 (no gain)*: the cast `K * ((f32)v - c)` fixes only the constant order -
+  before trying it, look in `--diff` at the two `lui`s of the product: when ours already builds c
+  before K as the original does, the cast changes nothing. Batch 291 Part B ran it on four parked
+  files with the same 7/6 product (MiniMap func_00218550, tu_001AD1A0 func_001ADFD0, tu_002691D0
+  func_00276CA0 / func_00277330): the same bad count each (MiniMap's `lui`s were already in the
+  original's order); an int y (`K * (f32)(y + 4)`, the int add before the cvt) has its cast.

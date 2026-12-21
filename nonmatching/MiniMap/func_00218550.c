@@ -32,7 +32,11 @@
    world x / z of a (func_00191510); if a's map cell (5000 units) is in the map's area f282 and
    a is within 5000 * level of the map centre (f260 / f264), and (when fl.b0) nearer than
    50 / f244 from it, add a 4x4 marker quad at a's map position to the ring f18F0[f27F]
-   (32 entries) of the current packet buffer. */
+   (32 entries) of the current packet buffer.
+   Batch 291 Part B (1 run): the `(f32)` cast on sy inside the 1.1666666f product of both quads' Y
+   corners (`1.1666666f * ((f32)sy - 2.0f)` / `(2.0f + (f32)sy)`, the func_0018B1B0 / func_00181470
+   cast form) - 74.2%, no change (same bad count); ours already builds 2.0f before 1.1666666f, as
+   the original does. */
 //@ func_00218550 0x218550
 int func_00191070(u8 *c);                   /* tu_00190F10 (asm): the f9 of the cell's record */
 #define MN_GS ((GameState *)&D_004DEAB0)
