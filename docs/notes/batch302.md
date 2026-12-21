@@ -312,3 +312,118 @@ func_0021DA50 still matches. MiniMap then keeps 1 asm function (func_00218550, p
 form 3, `fc.c`, from the parked file: the macro's declarations in five orders), `mkfix.py` +
 `fix_header.txt` (write the fix file), `m1.c` .. `m8.c` (the select miniatures), `k296/`, `kmm/`,
 `kp1/` (stages). Nothing there is needed later.
+
+## Part E
+
+### Summary
+
+func_0025F040 (tu_0025CDA0, 0xE70, 921 insns; parked at 99.7% in batch 287 Part D): **better,
+not matched** - best 99.8% (2 bad: only the frame, 0xD0 against 0xC0), written as
+`staging/improved/tu_0025CDA0__func_0025F040.c` (versions off_comma 99.8%, off_stmt 99.2%).
+The `daddiu v0, zero, 0x3E` miss is solved: the function needs `#pragma
+opt_rebuildconditionals off` (push / pop around it), with the tail's two motion-type tests
+written through a `?:` inline (t25c_mt) so that they keep the original's `addiu`. The header's
+lead (a masking redefinition before the chain) gave nothing. Functions tried 1, matched 0,
+improved 1. Nothing in the build changed.
+
+Check (study mode runs none), against the live `src/` / `include/`:
+
+```
+tools/check_parked.sh --unit tu_0025CDA0 staging/improved/tu_0025CDA0__func_0025F040.c
+OK     99.8%  staging/improved/tu_0025CDA0__func_0025F040.c  [variants vs src/tu_0025CDA0.c]  header 99.8%
+parked files: 1   OK 1 (MATCH 0)   BROKEN 0
+```
+
+| address | size | forms (versions) | result | what did it |
+| --- | --- | --- | --- | --- |
+| 0x25F040 | 0xE70 | 3 (6; 6; 8) | 99.8% [regs], frame only | `#pragma opt_rebuildconditionals off` + the tail's motion type as a written `?:` (t25c_mt) -> daddiu fixed; the comma condition's stack home stays |
+
+- Form 1 (the header's lead, 6 versions): `t = t & 0xFF;` / `t = (u8)t;` before the compare
+  chain written on t (with `t * 0x40` or `(u8)t * 0x40`), the masking line before
+  `t25c_mk(t)`, the parked form as a control - all 99.7%, `addiu` everywhere. The code is the
+  original's in shape (the chain works on a masked copy), only the constant stays `addiu`.
+- Form 2 (6 versions): opt_rebuildconditionals off / on x the tail as t25c_mot (if / else) or
+  t25c_mt (`?:`) x the f45 block as comma / statements. off + t25c_mt + comma: 99.8%, only the
+  frame; off + t25c_mot: the tail's two `0x3E` become `daddiu` too (99.6%).
+- Form 3 (8 versions, the f45 block under the pragma): the store first (`s->f45 = 1;` then the
+  read, with or without e, or `if (s->f45 = 1, D_00378000[ch])`): 98.3%, two nops more; `e !=
+  0`, `(u8)e`, `(int)` casts as the comma's last operand: 99.2%, the statement form's swapped v0
+  / v1; `e = ...; if (s->f45 = 1, e)`: 99.8% with the 0xD0 frame again.
+
+### What the stages showed (`tools/regwhatif.py --keep`, miniatures with `tools/od.sh`)
+
+- At `codegen_entry` our step < 5 block is `addiu r152, 0x3E; dmove r153, r152; dmove r151,
+  r153` and one `zext` after the join: MWCC's opt_rebuildconditionals made `if (b->f110) t =
+  ...; else t = 0x3E;` one conditional expression (study 302 Part C found the same for
+  func_0034CC10's `daddiu 0x80`). Not rebuilt, each arm keeps `zext` of its value; the backend
+  folds `zext` of a constant into a 64-bit `li` - `daddiu`. A u8 local assigned a constant
+  directly is therefore `daddiu` only while its if / else is not rebuilt.
+- It is not rebuilt when the variable's web holds more definitions (the chain written on t
+  without a mask: `daddiu`, but then the subtraction reads the unmasked t - batch 287's 94.3%).
+  Every other form tried in miniatures was rebuilt: the mask redefinition, a u8 identity inline,
+  `(u8)0x3E`, an enum, a static const, a const local, the arms swapped, the early-return inline
+  of tu_00151020 (`cid`), a vu0 asm statement before / after, the select in a nested branch,
+  t reused later for another u8.
+- The other units: tu_0025CDA0's own func_0025D680 has the same t25c_mot select as `daddiu`
+  (five times) and its PCode reads `b->f110` twice and keeps each arm's `zext` - that function
+  behaves as compiled without the rebuild (it matches as it is). tu_00151020's func_001589F0
+  (`daddiu 0x3E`) is the same case. A scan of the game's code for `b; lbu rX` + `li rX, 0x3E`
+  + `andi rY, rX, 0xFF` found 21 sites (0x3E and two 0x80): `daddiu` in func_001589F0,
+  func_0024AAE0 (asm), func_0025D680, func_0025F040's head; `addiu` in func_0015AEF0 (asm),
+  func_00177CB0 (asm), func_00240F30, func_0024DFE0, func_002B76E0 (C units that write the
+  select as `?:`), func_001D8B50 (0x80) and func_0025F040's tail.
+- The comma condition `if (e = D_00378000[ch], s->f45 = 1, e)`: its value is the lvalue e, so
+  `codegen_entry` has `sb e, -1(sp)`, `la r, -1(sp)` and an `lbu` from the stack; the backend
+  forwards the store and the load away (the lbu becomes a new, late virtual r607 - which is why
+  it gets the original's v0 and the 1 gets v1), but e's 16-byte home stays in the frame.
+
+### Parked / improved
+
+- func_0025F040, best 99.8%, class [regs] (frame only, 0xD0 against 0xC0). Lead: keep e out of
+  memory but number its load after the 1 - a pointer to the flag, `u8 *ep = &D_00378000[ch];
+  s->f45 = 1; if (*ep)` (address first, then the 1, then the load; the store-first versions show
+  MWCC moves the load above the store), or the pragma sweep on off_stmt. The header of the
+  improved file says all of it.
+
+### New idioms (one line each, symptom first)
+
+- *[code] `daddiu rX, zero, C` for the constant arm of a u8 select that ours rebuilds (`addiu`
+  + copy) while other selects of the same function keep `addiu`* -> `#pragma
+  opt_rebuildconditionals off` around the function and write the selects that must stay
+  `addiu` as a written `?:` (an inline `return c ? x : C;`): a written conditional is a temp
+  either way (func_0025F040 99.7% -> 99.8%, the daddiu fixed).
+- *Method*: a function whose PCode reads the same field twice in a select's test and arm and
+  keeps `zext` in each arm (func_0025D680, func_001589F0) was compiled without the rebuild; a
+  `daddiu` constant arm next to `addiu` ones in one function = the `addiu` ones were written as
+  `?:`.
+- *[regs] A comma condition `if (e = X, s->f = 1, e)` gives the right registers through a stack
+  round trip of e (the value of the comma is the lvalue e)*: the frame keeps e's 16-byte home.
+
+### Promotion (real-build lane, when it matches)
+
+Not yet: the improved file is 99.8%. When it matches: the head adds the inline `t25c_mt` (a
+`?:` motion type) next to t25c_mot, the function goes between its `#pragma push` / `#pragma
+opt_rebuildconditionals off` / `#pragma pop` lines in place of its `INCLUDE_ASM` line, and the
+unit row needs the `.rodata` range 0x38BBE0-0x38BC40 (`tools/rodata_range.py tu_0025CDA0 --also
+func_0025F040`; both jump tables `ok` in batch 287). The improved file then replaces
+`nonmatching/tu_0025CDA0/func_0025F040.c`.
+
+### For the next review
+
+- The rebuild question is now answered twice (Part C, Part E): a `daddiu` constant arm is a
+  select that was not rebuilt. When one function has both kinds, the pragma plus `?:` for the
+  `addiu` ones solves it; worth a line in the guide's index next to Part C's.
+- func_0025F040 is one stack slot from a match: one more run of the pointer form above (and the
+  pragma sweep on off_stmt) is a small study item.
+- func_0025D680 and func_001589F0 match without the pragma although their selects look not
+  rebuilt; I did not find why (both read `b->f110` twice at `codegen_entry`) - the pragma made
+  func_0025F040 behave the same way, so the trigger in those two is unknown.
+
+### Scripts and scratch (not in `tools/`)
+
+`scratch_b302/e/`: `p.c` (the parked file), `tu_0025CDA0.c` + `inc/` (copies), `mk.py` +
+`parts1.c` (form 1 template), `mk2.py` (form 2: pragma x tail inline x f45), `mk3.py` (form 3:
+f45 spellings), `mkimp.py` + `hdr.txt` (write the improved file), `scan.py` (the game-wide scan
+for `b; lbu` + `li 0x3E` + `andi`, with each site's function and C / asm state), `m1.c` ..
+`m8.c` (miniatures), `kc/`, `kd/`, `ks/`, `kcm/`, `km/`, `km5/` (stages). Nothing there is
+needed later.

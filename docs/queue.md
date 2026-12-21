@@ -237,7 +237,7 @@ source order (`docs/notes/batch296.md`, Part C). Matched → `staging/fixes/`; b
   Before the rules, one named lead (study 302 Part A): func_00181470 (tu_00181470,
   89.6%) draws the same marker as func_0018B1B0 and its header names the same miss - one
   run with the `(f32)` cast on the screen y in the 1.1666666f product.
-- [ ] Part E: func_0025F040 (tu_0025CDA0, 0xE70, parked at 99.7% in batch 287 Part D:
+- [x] Part E: func_0025F040 (tu_0025CDA0, 0xE70, parked at 99.7% in batch 287 Part D:
   one `addiu` where the original has `daddiu` for the 0x3E fallback constant, and the
   comma condition's 16-byte stack slot) - the untried lead of its header first (`m = m &
   0xFF;` before the compare chain). If it matches, its fix file's header names the
