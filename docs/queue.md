@@ -223,7 +223,7 @@ source order (`docs/notes/batch296.md`, Part C). Matched → `staging/fixes/`; b
 - [x] Part B: func_001D0F10 (effect, 98.8%, written in batch 257: before its two
   func_001D1480 calls the original has `mov.s f12, f20` before the `jal` and `daddu a2,
   s5` in the delay slot, ours the other way round - the stages of the call first).
-- [ ] Part C: func_0034CC10 (tu_0034B300, 97.6%: the `daddiu 0x80` and the a0 / a1
+- [x] Part C: func_0034CC10 (tu_0034B300, 97.6%: the `daddiu 0x80` and the a0 / a1
   numbering; the pragma sweep was not run on it; MotionManager's asm func_001769A0 has
   the same select and may show the helper's shape) and func_0021CC70 (MiniMap, 96.8%:
   only the MN_ARROW head left - the index k * 0x29 first, the base `lui` late).

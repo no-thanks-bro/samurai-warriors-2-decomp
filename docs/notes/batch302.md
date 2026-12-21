@@ -188,3 +188,127 @@ tools/dk.sh python3 tools/mwcc_try.py scratch_b302/b/tu_002F3C20.c --data   -> 2
 `scratch_b302/b/`: `p.c` (the parked file), `f1.c` (the one-version variants file), the three
 edited unit copies `effect.c`, `tu_00257480.c`, `tu_002F3C20.c`, `keep0/` / `keept/` (the stages
 of ours and of the twin). Nothing there is needed later.
+
+## Part C
+
+### Summary
+
+Two functions tried, **one matches**:
+
+- func_0021CC70 (MiniMap, 0xDE0, 885 insns; parked at 96.8%) **matches**:
+  `staging/fixes/MiniMap__func_0021CC70.c`. The one change: in the arrow macro MN_ARROW the three
+  float arguments are read first (`f32 aa = (ANG), az = (Z), ax = (X);` declared before `MnMap *am
+  = &MN[K];` and the strip address r). Third form, first run. Nothing outside the function.
+- func_0034CC10 (tu_0034B300, 0x5D0; parked at 97.6%): three forms, no gain - the cause of the
+  `daddiu 0x80` is found (below), but its fix (`#pragma opt_rebuildconditionals off`) breaks the
+  stage-word selects of the same function (69.4%). Header line: "func_0034CC10 - 97.6%, no gain
+  (study 302 Part C: pragma sweep; rebuildconditionals off + 4 stage-word spellings 67-69%; an
+  offset local for the a0 / a1 swap 95.5-97.6%)".
+
+Nothing in the build changed.
+
+Check (study mode runs none; brief section 6), against the live `src/` / `include/`:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MiniMap__func_0021CC70.c
+MATCH        staging/fixes/MiniMap__func_0021CC70.c  885/885  marker -1 line, head +51, desc +4 lines
+unit MiniMap: 24/24 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+(`tools/mwcc_try.py src/MiniMap.c --variants staging/fixes/MiniMap__func_0021CC70.c`: MATCH, no
+`LABELS:` line.)
+
+| address | size | forms (versions) | result | what did it |
+| --- | --- | --- | --- | --- |
+| 0x21CC70 | 0xDE0 | 3 (1; 58-pragma sweep; 5) | MATCH | MN_ARROW reads aa / az / ax before am / r (also: am / r / sx / sy declared first, am and r assigned after the floats) |
+| 0x34CC10 | 0x5D0 | 3 (58-pragma sweep; 6; 6) | 97.6% [code] | nothing: the daddiu needs rebuildconditionals off, which costs the stage-word selects |
+
+### func_0021CC70: what the stages showed
+
+- The miss (21 bad per arrow): the original computes k * 0x29 alone (`sll; ori at, 0xB3F0; addu;
+  sll; addu; lui D_0058DBA0; sll 4; addiu; lui 0x7000; addu am; lw 0x150; lwc1 x3`), ours pairs
+  the chain with the base `la`, the SPR `lui` / `lw` and the three stack `lwc1` (`sll; lui MN;
+  addu; addiu; lui 0x7000; sll; lw 0x150; lwc1; ...`, `ori at` late).
+- `regwhatif.py --keep`: the `after_scheduling` stage (the pre-allocation scheduler) already has
+  ours (`sll; la MN; addu; lui 0x7000; sll; lw spr; addu; lwc1; sll; lwc1; ...`), so the order is
+  made before allocation; the original's registers (v1 reused for the chain and then the base, a0
+  for k * 0x29 and then 0x7000) show its pre-allocation order had the base after the chain.
+- Form 1 (1 version): the SPR word read through `volatile int` - no change (42 bad). Form 2: the
+  pragma sweep on `best` - nothing below 42. Form 3 (5 versions, `scratch_b302/c/gen_c.py`): the
+  macro's declarations in five orders - floats first MATCH, declared-then-assigned with the floats
+  first MATCH, am / floats / r 98.6%, an `int ai = K * 0x29` index and the SPR word in a local
+  after am 96.8%. With the three lwc1 first in code order the scheduler fills the chain's slots
+  with nothing of the address part.
+
+### func_0034CC10: why `daddiu 0x80` (miniatures `scratch_b302/c/m1.c` .. `m8.c`, `tools/od.sh`)
+
+- `if (padn_ok(k) == 0) r = 0x80; else r = <read>;` is turned by MWCC's
+  **opt_rebuildconditionals** into one conditional expression: at `codegen_entry` the arm is
+  `addiu r51, 0x80; dmove r52, r51` (a temp, then a copy into r) - `addiu`. Not rebuilt, the
+  constant is assigned to the variable directly - `daddiu`. So `daddiu` for a constant of a
+  select = the if / else stayed assignments to a variable.
+- Not rebuilt (all `daddiu`): `#pragma opt_rebuildconditionals off` (around the function; around
+  only the inline's definition does nothing), a third arm (`else if`), a switch, a preset (`r =
+  0x80; if (ok) r = ...`). The last three change the branch shape (switch: `beq` and an extra `b`;
+  preset: the 0x80 in the first test's delay slot). Still rebuilt (`addiu`): goto / do-break
+  forms, the arms' order, u8 / u16 / u32 / u64 / int / volatile result variables, `0x80U`, the
+  constant or the read through an inline, a volatile read, a dead extra assignment in the arm, a
+  block-local in the arm, a use of r between, a call between.
+- In the real function (form 2, 6 versions): rebuildconditionals off gives the original's select
+  (`bnez; b; daddiu 0x80`) but moves the stage word (D_004E2DC0, CSE'd over the six t34b_dd
+  expansions) from a1 to v0 and reorders the MAX block: 69.4%; the stage word as a ternary (both
+  polarities) or an if / else assignment: 67.2-69.4%. With the pragma the a0 / a1 swap stays - the
+  two misses are independent.
+- Form 3 (6 versions, the a0 / a1 swap: `regwhatif` says the CSE variable of the pad address r57
+  must be numbered after the k * 0x68 temporary r172): k * 0x68 as a declared `int off` / `u32
+  off` passed to the stick inline, or declared in the inline before padn_ok: 95.5% (an extra
+  addiu each) or copy-propagated back to 97.6%.
+- The asm twins (MotionManager func_001769A0, PartsSugo6 func_00299650) have the same `bnez; b;
+  daddiu 0x80` select AND a branchy, not-rebuilt padn_ok (`bnez; b; daddu 0; addiu 1`, `bne v1,
+  a1(=1)`): they look like whole functions compiled with rebuildconditionals off. In func_0034CC10
+  padn_ok's own code is the same either way, so only the stage-word selects decide.
+
+### New idioms (one line each, symptom first)
+
+- *[order] an index chain (`sll; addu; sll; addu; sll` of k * 0x29) run alone with the table
+  base `lui` after it and `ori at, 0xB3F0` in the second slot, where ours pairs the base `la`, an
+  SPR read and stack `lwc1` with the chain* -> in code order, read the float locals first
+  (`f32 aa = .., az = .., ax = ..;` before `T *am = &TBL[k]; ... *r = &am->buf[SPR]->f;`): the
+  pre-allocation scheduler then has nothing of the address part to pair with the chain
+  (func_0021CC70, 96.8% -> MATCH, both arrows of the macro).
+- *[code] `daddiu rX, zero, C` where ours has `addiu` for a constant arm of a two-arm if / else
+  into one variable* -> the original's select was not rebuilt into a conditional expression:
+  `#pragma opt_rebuildconditionals off` around the function gives `daddiu` (a rebuilt `?:` arm
+  is a temp: `addiu` + copy); a third arm, a switch or a preset also give `daddiu` but change the
+  branches. Check the function's other selects first - the pragma changes all of them
+  (func_0034CC10: select exact, stage-word selects 69.4%).
+- *Method*: `codegen_entry` tells rebuilt and not-rebuilt selects apart - `addiu rT; dmove rV, rT`
+  (rebuilt) against a constant written straight into the variable.
+
+### Promotion (real-build lane)
+
+func_0021CC70: `tools/check_fixes.py --apply staging/fixes/MiniMap__func_0021CC70.c` puts the head
+(func_00191070 / func_0021A820 / func_0021ABF0 prototypes, MnGsIt, MnPadT, MN_PAD, the mn_*
+inlines, MN_ARROW) and the function into `src/MiniMap.c`, drops the parked marker and deletes the
+fix file and `nonmatching/MiniMap/func_0021CC70.c`. No data, no header change. Linkage stays
+global (prototype at the top of src/MiniMap.c); its only caller is the C func_0021DA50 in the same
+unit, so `tools/static_scan.py MiniMap` will list it as a static candidate - keep `static` only if
+func_0021DA50 still matches. MiniMap then keeps 1 asm function (func_00218550, parked at 60.9%).
+
+### For the next review
+
+- The new MiniMap form ("floats first in code order") is cheap to try on other parked files whose
+  header names an address chain paired with independent loads (`lui` / `la` of a table base early,
+  "the index first" in the original).
+- func_0034CC10: the remaining lead is a two-arm select form that MWCC does not rebuild but that
+  compiles to the same diamond - none of 30 miniature forms found one. Unless the review wants it,
+  drop the function from study items (two misses, independent, both understood).
+
+### Scripts and scratch (not in `tools/`)
+
+`scratch_b302/c/`: `p1.c` / `p2.c` (the parked files), `p1_pr.c` / `p2_pr.c` (pragma sweeps),
+`f2.c` / `f3.c` (func_0034CC10 forms 2 / 3), `f4.c` (MiniMap form 1), `gen_c.py` (writes MiniMap
+form 3, `fc.c`, from the parked file: the macro's declarations in five orders), `mkfix.py` +
+`fix_header.txt` (write the fix file), `m1.c` .. `m8.c` (the select miniatures), `k296/`, `kmm/`,
+`kp1/` (stages). Nothing there is needed later.
