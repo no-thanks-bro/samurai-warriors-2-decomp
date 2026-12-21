@@ -136,8 +136,8 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
 - [x] Part C: func_0015AEF0 (tu_00151020, 0x1350; twin func_001D5B60 in tu_001D5740.c),
   the same way.
 - [ ] Part D (an apply part; runs when the real-build session is free): only standing
-  line 3 - study 302's fix files that git tracks: func_0018B1B0 (sc_ctrl) and
-  func_001D0F10 (effect). Changed by study 302: func_001D0F10 only goes in with
+  line 3 - study 302's fix files that git tracks: func_0018B1B0 (sc_ctrl),
+  func_0021CC70 (MiniMap; no edit outside the function) and func_001D0F10 (effect). Changed by study 302: func_001D0F10 only goes in with
   func_001D1480 taking its float before its trailing int, `(u32 *p, FxHdr *h, f32 f, u32
   a)` - the definition line in `src/effect.c` first (before `tools/check_fixes.py
   --apply`; against the live unit the fix says CLASH), then the prototype and the call in
