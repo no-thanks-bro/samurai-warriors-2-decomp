@@ -185,7 +185,7 @@ tu_00260250 (the real-build lane stays out).
 
 - [x] Part A: func_001B75D0 (tu_001B5390, 0x16E0; twin func_001BDA90 in the same unit;
   its only user is func_001B8CB0, matched in batch 300 in the unit's func_001BABD0 form).
-- [ ] Part B: func_001769A0 (MotionManager, 0xD00; twin func_0021CC70 in MiniMap.c,
+- [x] Part B: func_001769A0 (MotionManager, 0xD00; twin func_0021CC70 in MiniMap.c,
   matched in batch 302: its macro reads the float arguments before the record pointer).
 - [ ] Part C: func_00178CC0 (MotionManager, 0xC30; twin func_00205150 in tu_00204B00.c).
 - [ ] Part D: func_00265BD0 (tu_00260250, 0x1780; twin func_0028DA20 in PartsSugo6.c).
