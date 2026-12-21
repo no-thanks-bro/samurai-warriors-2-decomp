@@ -107,7 +107,7 @@ extern const u8 D_0038AC20[];       /* func_00235B70 kind, 0x1F = none */
 extern const u8 D_0038ACB0[];       /* slot group, 0x10 = none */
 
 /* ---- other units ---- */
-u32 *func_001D1480(u32 *p, HxFx *n, int r, f32 t);      /* effect.c */
+u32 *func_001D1480(u32 *p, HxFx *n, f32 t, int r);      /* effect.c */
 u32 *func_001D3470(u32 *p, int a, u32 b);               /* effect.c */
 
 /* ---- functions ---- */
@@ -223,7 +223,7 @@ static u32 *func_00257650(u32 *p, HxSlot *s) {
             p = (u32 *)(q + 1); /* before the copy (a3 / a0 of the original) */
             vu0CopyVector(q, (void *)0x700000C0);
             SPR(int, 0xD64) = 0;
-            p = func_001D1480(p, n, r, s->t);
+            p = func_001D1480(p, n, s->t, r);
         }
     }
     return p;

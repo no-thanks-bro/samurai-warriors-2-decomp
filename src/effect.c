@@ -229,7 +229,7 @@ extern int D_0057EA2C[];    /* .bss, group 7's word (func_001CFCC0) */
 extern u8 D_00524CE0[];     /* .bss, 0x240 camera copy (func_001CFCC0) */
 extern void *D_0039C530;    /* .sbss, saved D_0039C4C0 */
 /* func_0017A1F0: MotionManager.h on MmCam * (batch 67; D_00524CE0 is cast) */
-u32 *func_001D0F10(u32 *p, void *node, int f);
+static u32 *func_001D0F10(u32 *p, void *node, int f);
 static u32 *func_001D3420(u32 *p);
 static u32 *func_001D2FD0(u32 *p, void *a, void *b, void *c);
 extern void *D_0039C584;  /* .sbss, cleared by func_001CDB60 (with D_0039C57C / 588) */
@@ -4014,9 +4014,128 @@ static void func_001D0E10(void) {
     SPR(u32 *, 0x158) = p;
 }
 
-/* func_001D0F10: PARKED 98.8% (batch 257) - only the argument order of its two func_001D1480
- * calls differs (the original sets f12 before a2); nonmatching/effect/func_001D0F10.c */
-INCLUDE_ASM("asm/nonmatchings/effect", func_001D0F10);
+u32 *func_001D1480(u32 *p, FxHdr *h, f32 f, u32 a);
+extern f32 D_00524F2C[];
+extern char D_00377F50[];
+extern char D_00377F60[];
+extern char D_00377F70[];
+static inline u32 *fx_w2(u32 *p, u32 a, u32 b) {
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+static inline int fx_clipw(Vec *v, f32 w) {
+    if (v->x < -w || v->x > w) {
+        return 1;
+    }
+    if (v->y < -w || v->y > w) {
+        return 1;
+    }
+    if (v->z < -w || v->z > w) {
+        return 1;
+    }
+    return 0;
+}
+
+/* the draw packet of one effect node: clip test of its matrix position, the view flags 0x40 /
+   0x80 against D_0039C568 (h->f38 bit 2), the fog factor, the texture / matrix tags by fl bits
+   2-4, then func_001D1480 once, and four more times with the matrix shifted by +-500 in x / z
+   when fl has 0x40000 and 0x10 */
+//@ func_001D0F10 0x1d0f10
+static u32 *func_001D0F10(u32 *p, void *node, int f) {
+    u32 i;
+    FxHdr *h = node;
+    u32 fl = h->f34;
+    int r;
+    Mat *m = (Mat *)h->f50[SPR(int, 0x150)].m;
+    Mat c;
+    Vec v;
+    f32 o;
+    f32 t;
+    int out;
+    u32 x;
+    vu0ApplyMatrix(&v, (u8 *)D_0039C4C0 + 0x180, &m->r[3]);
+    t = v.w;
+    if (fx_clipw(&v, t) && !(fl & 0x20)) {
+        out = 1;
+    } else {
+        out = 0;
+    }
+    if ((fl & 0x40 && D_0039C568 == 1) || (fl & 0x80 && D_0039C568 == 0)) {
+        h->f38 &= ~2;
+    } else {
+        h->f38 |= 2;
+        if (SPR(int, 0xD60) == 7) {
+            func_001D0D10(m, (Vec *)f);
+        }
+    }
+    x = h->f38;
+    if (!out && !(x & 0xC) && (x & 2)) {
+        h->f38 = x | 1;
+        if (!(x & 0x10)) {
+            if (x & 0x20) {
+                f32 d = D_00524F2C[0];
+                t = fx_max(0.0f, fx_min(1.0f, *(f32 *)D_00524F20 * (d - v.z)));
+                t = t * h->f2C;
+            } else {
+                t = h->f2C;
+            }
+            r = func_001D2E10(fl, &m->r[3]);
+            if (fl & 0x1C) {
+                if (fl & 4) {
+                    p = fx_w2(p, 0x30000001, (u32)D_00377F50);
+                    p = fx_w2(p, 0x11000000, 0x6C010017);
+                } else if (fl & 8) {
+                    p = fx_w2(p, 0x30000001, (u32)D_00377F60);
+                    p = fx_w2(p, 0x11000000, 0x6C010017);
+                } else {
+                    p = fx_w2(p, 0x30000001, (u32)D_00377F70);
+                    p = fx_w2(p, 0x11000000, 0x6C010017);
+                }
+                p = fx_w2(p, 0x30000001, (u32)&m->r[3]);
+                p = fx_w2(p, 0x11000000, 0x6C010016);
+            } else {
+                p = fx_w2(p, 0x30000005, (u32)&h->f50[SPR(int, 0x150)]);
+                p = fx_w2(p, 0, 0);
+                p = fx_w2(p, 0x30000001, 0x700000C0);
+                p = fx_w2(p, 0x11000000, 0x6C010017);
+            }
+            SPR(int, 0xD64) = 0;
+            p = func_001D1480(p, h, t, r);
+            if ((fl & 0x40000) && (fl & 0x10)) {
+                for (i = 0; i < 4; i++) {
+                    p = fx_w2(p, 0x10000004, 0);
+                    p = fx_w2(p, 0x11000000, 0x6C040013);
+                    o = 500.0f;
+                    vu0CopyMatrix(&c, (void *)0x70000000);
+                    if (i == 0) {
+                        c.r[3].x += o;
+                        c.r[3].z += o;
+                    } else if (i == 1) {
+                        c.r[3].x -= o;
+                        c.r[3].z -= o;
+                    } else if (i == 2) {
+                        c.r[3].x += o;
+                        c.r[3].z -= o;
+                    } else {
+                        c.r[3].x -= o;
+                        c.r[3].z += o;
+                    }
+                    {
+                        Mat *q = (Mat *)p;
+                        p = (u32 *)(q + 1);
+                        vu0CopyMatrix(q, &c);
+                    }
+                    p = fx_w2(p, 0x30000001, 0x700000C0);
+                    p = fx_w2(p, 0x11000000, 0x6C010017);
+                    SPR(int, 0xD64) = 0;
+                    p = func_001D1480(p, h, t, r);
+                }
+            }
+        }
+    }
+    return p;
+}
 
 static u32 *func_001D2700(u32 *p, void *tim, int dbp, int psm, int x, int y, int w, int h);
 static u32 *func_001D2F10(u32 *p, u32 *q);
@@ -4030,7 +4149,7 @@ int func_001072D0(void *t);  /* texture width (lhu) */
 static inline u32 fx_neu(int a, int b) { return a != b; }
 
 //@ func_001D1480 0x1d1480
-u32 *func_001D1480(u32 *p, FxHdr *h, u32 a, f32 f) {
+u32 *func_001D1480(u32 *p, FxHdr *h, f32 f, u32 a) {
     FxSub *s;
     int func_001072F0(void *);  /* a block-scope int view: the height goes to t3 as is
                                  * (the file's u64 prototype below gives dsll32 / dsra32) */

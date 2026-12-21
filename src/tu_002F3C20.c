@@ -126,7 +126,7 @@ extern u64 D_00368C00[];            /* .data GS word (TEX0_1 of func_002F5690; l
 
 /* ---- functions of other units ---- */
 
-u32 *func_001D1480(u32 *p, T2F3Fx *n, int r, f32 t);    /* effect.c */
+u32 *func_001D1480(u32 *p, T2F3Fx *n, f32 t, int r);    /* effect.c */
 void func_001CF670(T2F3Fx *o);                          /* effect.c */
 
 /* ---- helpers ---- */
@@ -490,7 +490,7 @@ static u32 *func_002F44C0(u32 *p, T2F3Slot *s, T2F3Fog *b, f32 t) {
             p = (u32 *)(q + 1);
             vu0CopyVector(q, (void *)0x700000C0);
             SPR(int, 0xD64) = 0;
-            p = func_001D1480(p, n, r, t);
+            p = func_001D1480(p, n, t, r);
         }
     }
     return p;

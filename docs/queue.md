@@ -123,7 +123,7 @@ Units of this item: cmnparts, tu_002BBF00, tu_0025CDA0 (the harness lane stays o
 Notes → `docs/notes/batch287.md`.
 Commit: `tools/commit_batch.sh build 287 "<what>"` — a commit per part.
 
-### [ ] 289 | real build | four small tool steps, then fresh functions of tu_00151020
+### [x] 289 | real build | four small tool steps, then fresh functions of tu_00151020
 
 Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151020.
 
@@ -135,7 +135,7 @@ Needs: 287 ticked (one real-build agent at a time). Units of this item: tu_00151
   unit's forms, `docs/notes/batch298.md`, Parts A / B). At most twelve runs, then park.
 - [x] Part C: func_0015AEF0 (tu_00151020, 0x1350; twin func_001D5B60 in tu_001D5740.c),
   the same way.
-- [ ] Part D (an apply part; runs when the real-build session is free): only standing
+- [x] Part D (an apply part; runs when the real-build session is free): only standing
   line 3 - study 302's fix files that git tracks: func_0018B1B0 (sc_ctrl),
   func_0021CC70 (MiniMap; no edit outside the function) and func_001D0F10 (effect). Changed by study 302: func_001D0F10 only goes in with
   func_001D1480 taking its float before its trailing int, `(u32 *p, FxHdr *h, f32 f, u32

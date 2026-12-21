@@ -7652,3 +7652,41 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] A bitfield of the Mov block read as `lb 0x27C(s4)` (through the Chara) where ours reads
   `lb 0x9C(s1)` (through `mv`)*: write it `o->m.b9C_2`; the stores of the same function use `mv`
   (func_0015AEF0, batch 289 Part C).
+- *[regs] / [order] A product `K * (v - c)` of two float constants built with lui (v a register
+  variable): the original builds c first (`lui c; mtc1; lui K; ori; mtc1`), ours K first; the
+  constants then take each other's GPRs and the block schedules with an extra nop*: a cast on the
+  variable, `K * ((f32)v - c)` - the cast node makes the subtree heavier than the constant, so
+  MWCC evaluates it first. `(v - c) * K`, v assigned twice, an inline taking `v - c`, locals or a
+  local array of the corners change nothing (func_0018B1B0, study 302 Part A, 92.8% -> 99.6%).
+- *Correction to 4552-4558 "Hoisted float constants are numbered in evaluation order"*: before
+  assuming which constant is numbered first, read `codegen_entry` (`regwhatif.py --keep`) - in
+  func_0018B1B0 ours was already the "tie" order and the original's needed the heavier subtree
+  (study 302 Part A).
+- *[order] In a loop preheader the original has `daddu a0, zero, zero` (j = 0) and a hoisted
+  `lwc1` before the `addiu` of a pointer set from a symbol (`map = (T *)D_X`), ours the addiu
+  first*: set j before the pointer in code order, `for (j = 0, map = (T *)D_X; ...)` (also `j = 0;
+  map = ...; for (; ...)`) - the post-allocation scheduler keeps the input order among
+  equal-priority instructions; `for (map = ..., j = 0; ...)` does not (func_0018B1B0, study 302
+  Part A, 99.6% -> MATCH).
+- *[order] At a call the original has `mov.s f12, fX; jal; daddu aN, sY` (the int argument in the
+  delay slot), ours `daddu aN; jal; mov.s f12` - the callee's float parameter comes after its
+  ints*: the rule of 1185-1191 again - the float BEFORE the trailing ints in the callee's
+  definition and every caller (the callee's code is the same). Matched callers are no evidence for
+  the old order when their int argument is still in `v0` at the call (a direct call result): there
+  the pre-allocation scheduler swaps the two copies by itself, so they match either way
+  (func_001D0F10, study 302 Part B, 98.8% -> MATCH; callers func_00257650 / func_002F44C0 match
+  with the new order too).
+- *[order] An index chain (`sll; addu; sll; addu; sll` of k * 0x29) run alone, with the table base
+  `lui` after it and `ori at, 0xB3F0` in the second slot, where ours pairs the base `la`, an SPR
+  read and stack `lwc1` with the chain*: read the float locals first in code order (`f32 aa = ..,
+  az = .., ax = ..;` before `T *am = &TBL[k]; ... *r = &am->buf[SPR]->f;`) - the pre-allocation
+  scheduler then has nothing of the address part to pair with the chain (func_0021CC70, study 302
+  Part C, 96.8% -> MATCH, both arrows of the macro MN_ARROW).
+- *[code] `daddiu rX, zero, C` where ours has `addiu` for the constant arm of a two-arm if / else
+  into one variable*: the original's select was not rebuilt into a conditional expression -
+  `#pragma opt_rebuildconditionals off` around the function gives `daddiu` (a rebuilt `?:` arm is
+  a temp: `addiu` + copy); a third arm, a switch or a preset also give `daddiu` but change the
+  branches. Check the function's other selects first - the pragma changes all of them
+  (func_0034CC10, study 302 Part C: the select exact, its stage-word selects 69.4%; still parked).
+  Method: `codegen_entry` (`regwhatif.py --keep`) tells the two apart - `addiu rT; dmove rV, rT`
+  (rebuilt) against a constant written straight into the variable.

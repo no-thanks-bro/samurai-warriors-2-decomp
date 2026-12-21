@@ -1,5 +1,8 @@
-/* func_00218550 (0x218550, 0x6C0, MiniMap) -- PARKED, batch 95: then 60.9% (236 bad, comp 423
-   best 73.9% (140 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_propagation off` around the
+/* func_00218550 (0x218550, 0x6C0, MiniMap) -- PARKED: best 74.2% against src/MiniMap.c as of
+   batch 289 Part D (func_00191070 declared `int`, as item 4 below asked: the unit's own
+   prototype since func_0021CC70 went in is `int`, the old `u8` clashed).
+   Batch 95: then 60.9% (236 bad, comp 423
+   73.9% (140 bad) since batch 139: batch 138's pragma sweep - `#pragma opt_propagation off` around the
    function (staging/fixes/MiniMap__func_00218550.c, applied here); the version before it is kept as
    `nopragma`. If it matches one day, keep a comment saying the pragma matched it.
    vs orig 430 insns), 6 runs (template scratch_b95/t550.c, 46 versions). Diff class: CSE /
@@ -31,7 +34,7 @@
    50 / f244 from it, add a 4x4 marker quad at a's map position to the ring f18F0[f27F]
    (32 entries) of the current packet buffer. */
 //@ func_00218550 0x218550
-u8 func_00191070(u8 *c);                    /* tu_00190F10 (asm): the f9 of the cell's record */
+int func_00191070(u8 *c);                   /* tu_00190F10 (asm): the f9 of the cell's record */
 #define MN_GS ((GameState *)&D_004DEAB0)
 static inline int mn_has(int pl) {
     GameChara *g = &D_004DEAB0.chara[pl];

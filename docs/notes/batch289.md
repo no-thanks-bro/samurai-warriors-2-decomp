@@ -217,3 +217,65 @@ tu_00151020: 67 of 72 C. Untried: func_0015C640 (0x1930), func_00159A80 (0x1470)
   happened to hold values); the definitions' prototypes were right - func_001D7BE0's `side` is
   o->f14E kept in a1 from the test above.
 - Tool calls used: about 45.
+
+## Part D
+
+### Summary
+
+Apply part (standing line 3): study 302's three tracked fix files are in the build - 3 functions
+matched, 0x8E0 + 0xDE0 + 0x570 = 0x1CB0 bytes, no data, no header change:
+
+- sc_ctrl: func_0018B1B0 (0x8E0) - study 302 Part A (the `(f32)` cast on the screen y in sc_spr,
+  `for (j = 0, map = ...; ...)`). sc_ctrl keeps 6 asm functions, all parked.
+- MiniMap: func_0021CC70 (0xDE0) - study 302 Part C (MN_ARROW reads its three floats first).
+  MiniMap keeps 1 asm function (func_00218550, parked).
+- effect: func_001D0F10 (0x570) - study 302 Part B. First (as the queue item said) the swap of
+  func_001D1480's parameters to `(u32 *p, FxHdr *h, f32 f, u32 a)`: its definition in
+  `src/effect.c`, then the prototype and the call in `src/tu_00257480.c` (`(p, n, s->t, r)`)
+  and `src/tu_002F3C20.c` (`(p, n, t, r)`). Each unit kept its result: tu_00257480 10/10,
+  tu_002F3C20 21/21 + data OK, effect 161/161. effect keeps 2 asm functions, both parked.
+
+`tools/check_fixes.py --apply` on the three: MATCH 565/565, 885/885, 347/347; MiniMap 24/24,
+effect 161/161, sc_ctrl 124/124, data OK. Its new description comment (Part A, step 3) is above
+each of the three functions.
+
+### Linkage
+
+`tools/static_scan.py MiniMap effect sc_ctrl` listed the three new functions as candidates (plus
+func_002191D0, func_00182BE0, func_00188EC0, func_0018B130, which earlier batches left global -
+not touched). `tools/make_static.py` made func_0021CC70, func_001D0F10 and func_0018B1B0 static;
+`tools/harness_all.py`: units 238, bad 0.
+
+### Parked files
+
+- `nonmatching/MiniMap/func_00218550.c` broke (`check_parked.sh`: func_00191070 redeclared): the
+  fix's head brought `int func_00191070(u8 *c);` into src/MiniMap.c, the parked file had `u8`.
+  Its header (item 4) already said the callee returns int: changed to `int` - now **74.2%** (was
+  73.9%), the header's first score updated.
+- `nonmatching/tu_0034B300/func_0034CC10.c`: study 302 Part C's header line copied in (no gain,
+  the rebuildconditionals cause); still 97.6%.
+- `tools/check_parked.sh` after all: 207 OK, 0 BROKEN (the two MATCH files are the standalone
+  Stage files whose headers say 100%, as before).
+- `tools/tidy_comments.py --apply`: one stale `(asm)` mark in src/MiniMap.c (func_00191070 is
+  in tu_00190780.c now).
+
+### Guide
+
+Study 302's forms into `docs/guide/idioms.md` 7655-7692 (six entries: the `(f32)` cast for a
+constant product, a correction note to 4552-4558, the loop preheader order, the float parameter
+before trailing ints, the floats first before an index chain, the not-rebuilt select) and six
+index lines; `tools/guide_index.py --check`: INDEX OK 554 references.
+
+### Timing
+
+One group (3 fix files, 5 units touched): from the first edit to the commit script's `RESULT:`
+line - see the commit script's run (about 7 minutes of work before it).
+
+### For the next review
+
+- A fix file's head can add a prototype that clashes with a parked file of the same unit
+  (`check_fixes.py` checks the fix against the unit, not the unit's other parked files): run
+  `tools/check_parked.sh nonmatching/<U>/*.c` after each apply (here it caught one).
+- The untracked `staging/fixes/tu_00181470__func_00181470.c` belongs to the running study 302
+  Part D: left alone.
+- Tool calls used: about 30.

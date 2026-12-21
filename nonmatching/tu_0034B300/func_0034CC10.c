@@ -2,6 +2,11 @@
  * `addiu v0, zero, 0x80` x2 where the original has `daddiu`, and the [regs] swap a0 / a1 of the
  * pad pointer and k * 0x68) against src/tu_0034B300.c; 96.0% (19 bad, [flow], the second version,
  * batch 269); 94.9% (23 bad) in batch 278 against the staging file.
+ * func_0034CC10 - 97.6%, no gain (study 302 Part C: pragma sweep; rebuildconditionals off + 4
+ * stage-word spellings 67-69%; an offset local for the a0 / a1 swap 95.5-97.6%). The `daddiu
+ * 0x80` = a select MWCC's opt_rebuildconditionals did not rebuild (`#pragma
+ * opt_rebuildconditionals off` gives it, but moves the stage word D_004E2DC0 and its selects:
+ * 69.4%); the a0 / a1 swap is independent of it (docs/notes/batch302.md, Part C).
  * Study 296 Part B (3 forms, 55 versions; PCode of tools/regwhatif.py --keep):
  *  - the stick address (solved): the read as `((T34BRd *)D_0043FA00[0].rd)[k].rx` (T34BRd = the
  *    0x68-byte pad record seen from its +4, rx / ry at +4 / +5; also `((u8 (*)[0x68])
