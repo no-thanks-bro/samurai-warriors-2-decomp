@@ -11,8 +11,8 @@ any copyrighted game data extracted from it — keep them in `.gitignore`.
 
 ## 1. Roles: Fable is the brain, Opus is the muscle
 
-- **This is an Opus 5.5 decomp.** The large majority of the work (and of the tokens)
-  must be done by Opus 5.5 subagents (`Agent` tool with `model: "opus"`).
+- **This is an Opus 5.6 decomp.** The large majority of the work (and of the tokens)
+  must be done by Opus 5.6 subagents (`Agent` tool with `model: "opus"`).
 - **Fable 5.2** (the main session) is used only strategically: planning, deciding,
   reviewing results, course-correcting. It does not do bulk work itself — no long
   reading of disassembly, no function-by-function decompiling, no large research

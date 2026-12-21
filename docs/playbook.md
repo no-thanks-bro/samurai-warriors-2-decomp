@@ -627,7 +627,7 @@ When the user says stop, wrap up, or that the usage limit is near:
 
 ## 8. Things the user has decided or approved (also in CLAUDE.md / STATE.md)
 
-- Only Fable (main) + Opus 5.5 (agents). Few parallel agents. Infinite loop until "stop".
+- Only Fable (main) + Opus 5.6 (agents). Few parallel agents. Infinite loop until "stop".
 - **Light-Fable mode, option A (2026-11-28)**: agents verify and commit through the
   scripts; Fable dispatches from the queue and reviews at checkpoints. The user watches
   the usage for a few batches. If it is not low enough, the user may ask for option B
