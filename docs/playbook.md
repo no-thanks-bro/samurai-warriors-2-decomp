@@ -476,7 +476,9 @@ when a lane runs dry, and always at a stop.
    `docs/notes/batchN.md` (not the per-function tables).
 3a. `python tools/agent_cost.py <the chat's subagents folder>` (on the host; the folder is
    in Claude Code's own project directory, next to the chat's transcript): turns, cache
-   read and mean context per session. Compare with the baseline of
+   read and mean context per session; `python tools/agent_cost_sum.py <its output file>
+   <batch numbers>` sums it per session and per item in token equivalents (keep the
+   output file outside the repo: it names the host folder). Compare with the baseline of
    `docs/process_review.md` (§4 and the measured round at its end); a session above
    about 70 turns or 120k mean context means its part was cut too large — cut the next
    ones smaller (§3, "Size of a part").
