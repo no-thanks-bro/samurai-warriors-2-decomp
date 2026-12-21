@@ -427,3 +427,93 @@ f45 spellings), `mkimp.py` + `hdr.txt` (write the improved file), `scan.py` (the
 for `b; lbu` + `li 0x3E` + `andi`, with each site's function and C / asm state), `m1.c` ..
 `m8.c` (miniatures), `kc/`, `kd/`, `ks/`, `kcm/`, `km/`, `km5/` (stages). Nothing there is
 needed later.
+
+## Part D
+
+### Summary
+
+- **The named lead matches**: func_00181470 (tu_00181470, 0x430, 268 insns; parked at 89.6% since
+  batch 260) is `staging/fixes/tu_00181470__func_00181470.c` - the `(f32)` cast on the screen y
+  inside the 1.1666666f product of the marker quad's two Y corners (inline t181_quad:
+  `1.1666666f * ((f32)sy - 6.0f)` / `1.1666666f * (6.0f + (f32)sy)`), Part A's func_0018B1B0 form.
+  One run, two versions (the parked best 89.6%, the cast MATCH, no `LABELS:` line). Nothing else in
+  the parked version changed.
+- **The three rules of study 296: 0 of 6 files gained** (one run each, one form each; scores
+  below). By the item's own rule (fewer than two matches) **no rule is tried across files again**.
+- The enum rule had **no candidate**: no parked header (`nonmatching/`, `staging/nonmatching/`,
+  `staging/improved/`) names an int constant folded into its float conversion (searched:
+  "folded", "conver", "cvt", "mtc1", "constant" with register / local / literal); the six runs
+  went to the other two rules.
+- Nothing in the build changed. Functions matched 1 (0x430 bytes), parked 0 new.
+
+Check (study mode runs none; brief section 6), against the live `src/` and `include/`:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00181470__func_00181470.c
+MATCH        staging/fixes/tu_00181470__func_00181470.c  268/268  marker -1 line, head +92, desc +1 line
+unit tu_00181470: 2/2 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | unit | size | rule (header's words) | versions | before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0x181470 | tu_00181470 | 0x430 | lead: `(f32)` cast on sy in the 7/6 product | 2 | 89.6% | **MATCH** |
+| 0x199120 | tu_00197AB0 | 0x220 | pin the second read after the first ("lui v0; lui v1" before the switch) | 5 | 98.5% | 98.5% (s, c, k = 0 in that order; c volatile; c two definitions), 96.3% (the stage volatile) |
+| 0x1EB700 | StateConfig | 0x470 | pin the second read after the first ("the two luis ... F6 -> v1, F5 -> v0") | 4 | 98.6% | 98.2% (a = p->fC; b = p->f8 as locals; b through a two-definition address local; b volatile) |
+| 0x23ADC0 | DistantView | 0x360 | `opt_serializeassignments on` ("store scheduling") | 2 | 69.5% | 69.5% |
+| 0x3205E0 | saveload | 0x540 | `opt_serializeassignments on` (the four D_0047C0A4..B0 stores, luis paired) | 2 | 84.7% | 84.7% |
+| 0x298590 | PartsSugo6 | 0x690 | `opt_serializeassignments on` (the four 5s stored with two lui registers) | 2 | 96.6% | 96.6% |
+| 0x29A6F0 | PartsSugo6 | 0x140 | `opt_serializeassignments on` ("load / store scheduling ... key stores"; batch 138's sweep predates the pragma's entry in `tools/pragma_variants.py`, batch 139) | 4 | 39.7% | 39.7% (with and without opt_propagation off) |
+
+Every "versions" count includes the parked version as the baseline in the same compile. The
+pragma left all four functions at exactly the old bad count.
+
+### Header lines for the real-build lane (study mode does not commit `nonmatching/`)
+
+- `nonmatching/tu_00181470/func_00181470.c`: delete it when the fix file goes in (it is the fix).
+- `nonmatching/tu_00197AB0/func_00199120.c`: "study 302 Part D (1 run, 4 forms of the 296 pin):
+  stage read into s, then c, then k = 0, switch (s) - 98.5%; c volatile or with two definitions
+  98.5%; the stage read volatile 96.3%. Ours still reads D_004E2DC4 first."
+- `nonmatching/StateConfig/func_001EB700.c`: "study 302 Part D (1 run): the two values in locals,
+  p->fC first and p->f8 pinned after it (plain, two-definition, volatile) - 98.2%, worse."
+- `nonmatching/DistantView/func_0023ADC0.c`, `nonmatching/saveload/func_003205E0.c`,
+  `nonmatching/PartsSugo6/func_00298590.c`, `nonmatching/PartsSugo6/func_0029A6F0.c`: "study 302
+  Part D: `#pragma opt_serializeassignments on` around the function - no change (same bad count)."
+
+### New idioms (one line each, symptom first)
+
+- Confirmation, no new idiom: Part A's *[regs] / [order] `K * (v - c)` with both float constants
+  built by lui, the original building c first* -> `K * ((f32)v - c)` matched a second function,
+  func_00181470 (6.0f / 1.1666666f, 89.6% -> MATCH; its "two nops fewer" `[code]` class came from
+  the same constant order). The header there listed "`(f32)` casts" as tried without naming
+  where; the cast that works sits on the variable inside the product with the constant.
+
+### Promotion (real-build lane)
+
+`tools/dk.sh python3 tools/check_fixes.py --apply staging/fixes/tu_00181470__func_00181470.c`:
+puts the head (the externs D_0058DBA8 / D_0058DDE4 / D_0058DE00 / D_0058DE04, T181_FL0, the
+inlines t181_quad / t181_mark / t181_esc - all from the parked file) and the function into
+`src/tu_00181470.c` in place of its `INCLUDE_ASM` line, drops the parked marker, deletes the fix
+file and `nonmatching/tu_00181470/func_00181470.c`. No data of its own (the float constants are
+lui / ori). Linkage: global as now; its only caller is the C func_001818A0 in the same unit, so
+it is a static candidate for `tools/static_scan.py`. No header change. tu_00181470 is then all C
+(2/2).
+
+### For the next review
+
+- The rule part is closed: 0 of 6 (the enum rule had no candidate), so by the item no rule is
+  tried across files again. The named lead of a sibling (same drawing code, same miss in the
+  header) matched at once again - leads of that kind are the cheap ones.
+- The 7/6 Y-product with a lui-built constant is in more parked files: `nonmatching/MiniMap/
+  func_00218550.c`, `nonmatching/tu_001AD1A0/func_001ADFD0.c`, `nonmatching/tu_001FEBA0/
+  func_00202CA0.c`, `nonmatching/tu_002691D0/func_00276CA0.c` / `func_00277330.c` (not read for
+  their miss; a one-run candidate each where the header names a constant order or a missing nop
+  near the product). The asm func_0017DAE0 (tu_0017DAE0, 0x1BE0, an asm unit) holds the same
+  marker quad (0x17DF80, z 0xFFFA): write its Y corners with the cast from the start.
+- The fix file waits in `staging/fixes/` for the real-build lane.
+
+### Scripts and scratch (not in `tools/`)
+
+`scratch_b302/d/`: copies of the units and parked files, `inc/`; `mk_cast.py` (the lead's two
+versions), `mk_fix181.py` + `fixmark.py` (write the fix file), `mk_v199.py`, `mk_vb700.py` (the
+pin forms), `mk_ser.py` (the pragma versions). Nothing there is needed later.

@@ -205,7 +205,7 @@ Notes → `docs/notes/batch300.md`.
 Commit: `tools/commit_batch.sh study 300 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 302 | harness-only (study) | named leads of the round of batches 283–298
+### [x] 302 | harness-only (study) | named leads of the round of batches 283–298
 
 Needs: 300 ticked (one harness session at a time). Every part names its function, its
 miss and the next form; three forms each at most. Rules as in study 296: copy the parked
@@ -227,7 +227,7 @@ source order (`docs/notes/batch296.md`, Part C). Matched → `staging/fixes/`; b
   numbering; the pragma sweep was not run on it; MotionManager's asm func_001769A0 has
   the same select and may show the helper's shape) and func_0021CC70 (MiniMap, 96.8%:
   only the MN_ARROW head left - the index k * 0x29 first, the base `lui` late).
-- [ ] Part D: the three new rules of study 296 on the parked files whose own header
+- [x] Part D: the three new rules of study 296 on the parked files whose own header
   names that miss - at most six files, one run each, no second form: `#pragma
   opt_serializeassignments on` where the header says "constant-store scheduling" or "lui
   kept next to its store"; an enum-typed local where it says a constant is folded into a
