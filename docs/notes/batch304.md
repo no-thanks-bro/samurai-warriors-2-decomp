@@ -114,3 +114,63 @@ could move up and the macro go (not tested). `/* asm */` at its prototype in
   numbering of padn_ok's pointer): its attempts all use types.h's padn_ok. The two-level pad test
   of this function has no such pointer and gives `daddiu` without the pragma - one run with
   these inlines is worth it (a lead, not tested). PartsSugo6 func_00299650 has the same select.
+
+## Part C
+
+### Summary
+
+func_00178CC0 (MotionManager, 0xC30, 780 insns; never tried) written from the asm: **MATCH at the
+third round of variants**. Fix file: `staging/fixes/MotionManager__func_00178CC0.c`.
+
+Check (against the live `src/MotionManager.c` and `include/`, together with Part B's fix file):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MotionManager__func_00178CC0.c staging/fixes/MotionManager__func_001769A0.c
+MATCH        staging/fixes/MotionManager__func_00178CC0.c  780/780  head +54, desc +2 lines
+MATCH        staging/fixes/MotionManager__func_001769A0.c  829/829  head +38, desc +1 line
+unit MotionManager: 44/44 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x178CC0 | 0xC30 | 3 rounds (4, 96, 20 versions) | ItemModel.c's shadow (func_002558C0) and fog packet, a camera block pointer, the declaration order |
+
+What the function is: the draw of the characters in the current camera's list. First loop: fog
+value (f186), the flags b198_3 / b19F_2 by distance, the round shadow; second loop: the model
+set-up when resource or frame changes, then func_00168AD0; the kind 0x3C ones with b198_3 are
+collected in D_00484310 for func_001798F0. Then the items and the effect objects.
+
+How it got there: round 1 89.2%, round 2 97.8%, round 3 MATCH (`tools/regwhatif.py` named the
+swap of the list pointer and its walking copy). The named twin func_00205150 has the same shadow
+code; the first draft took ItemModel.c's func_002558C0, which has it without the twin's macro.
+
+Edits outside the function: its head includes `tu_00204B00.h` for func_00205150 (at the apply
+the line belongs to the top of the unit). No data, linkage or `config/` change; it stays global
+(StateBattle.c calls it). At the apply:
+- `/* asm */` at its prototype in `include/MotionManager.h` is stale;
+- the unit's own prototypes of func_00150080 / func_00168AD0 (below the function) become
+  duplicates of the fix file's head;
+- `struct Chara` could name 0xE0 (f32, the shadow's height), 0x100 (QVec, the ground normal) and
+  bit 5 of 0x198; the fix file reaches them with casts (not tested as members).
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- `[code]` `addiu v0, zero, -0x3D; addu v0, a0, v0; sltiu`, ours `addiu v0, a0, -0x3D`: the
+  constant added as unsigned, `(u32)(x + -0x3Du) > 2`; the plain `(u32)(x - 0x3D)` gives the
+  folded form (this function has both, one per loop).
+- `[code]` `c.le.s lim, z; bc1t`, ours `c.lt.s z, lim; bc1f`: `if (!(lim <= z))`, not `z < lim`.
+- `[regs]` the two argument addresses of one call taken in the other order (`addiu a1` before the
+  `jal`, `addiu a0` in its delay slot): the second argument in a block-local pointer set before
+  the call. One block pointer for the shared base instead changes the code (98.2%).
+- `[regs]` vu0ApplyMatrix with the matrix from a global pointer (cam in v1, the target in a0;
+  ours a0 / v1): the global read into a block-local pointer first (ItemModel.c's note, confirmed).
+- `[order]` / `[regs]` a loop whose counter is used again in a later loop: here one shared counter
+  (a second counter for the first loop: 97.8% -> 93.6%) - the opposite of Part B's function.
+
+### For the next review
+
+- `tools/card.py`'s m2c draft failed for this function: "K&R-style function header is not
+  supported: void func_0017A530(v)" (the context comes from the unit's source) - every function
+  of MotionManager still in asm loses its draft.
+- Still `INCLUDE_ASM` in the unit once Parts B and C are applied: func_001718D0, func_00172DD0
+  (parked), func_00173380, func_00174150, func_00174ED0, func_00177CB0 (parked).

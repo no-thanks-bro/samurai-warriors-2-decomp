@@ -113,7 +113,7 @@ item: tu_00151020 (the harness lane stays out).
 
 - [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
   every unit must still pass). First: standing line 3.
-- [ ] Part B: func_0015EE50 (tu_00151020, 0xD20) from the asm - `tools/card.py` first.
+- [x] Part B: func_0015EE50 (tu_00151020, 0xD20) from the asm - `tools/card.py` first.
   It calls func_0015DF70, func_00156EB0, func_00154380 and func_0015AEF0, all matched in
   batches 298 / 289: the unit's pad-field macros, views and inlines are its forms
   (`docs/notes/batch289.md`, Parts B / C). When it is C, look at the linkage of the
@@ -193,7 +193,7 @@ tu_00260250 (the real-build lane stays out).
   its only user is func_001B8CB0, matched in batch 300 in the unit's func_001BABD0 form).
 - [x] Part B: func_001769A0 (MotionManager, 0xD00; twin func_0021CC70 in MiniMap.c,
   matched in batch 302: its macro reads the float arguments before the record pointer).
-- [ ] Part C: func_00178CC0 (MotionManager, 0xC30; twin func_00205150 in tu_00204B00.c).
+- [x] Part C: func_00178CC0 (MotionManager, 0xC30; twin func_00205150 in tu_00204B00.c).
 - [ ] Part D: func_00265BD0 (tu_00260250, 0x1780; twin func_0028DA20 in PartsSugo6.c).
 
 Notes → `docs/notes/batch304.md`.
