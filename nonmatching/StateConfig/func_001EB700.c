@@ -13,6 +13,8 @@
  * func_001EACF0 / EA7C0 / EA670.
  * Batch 290 Part D: the same 98.6% inside src/StateConfig.c with its four static callees above -
  * not linkage.
+ * study 302 Part D (1 run): the two values in locals, p->fC first and p->f8 pinned after it
+ * (plain, two-definition, volatile) - 98.2%, worse.
  */
 
 #include "common.h"

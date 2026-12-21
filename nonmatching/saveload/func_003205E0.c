@@ -2,6 +2,8 @@
  * Re-run: tools/dk.sh python3 tools/mwcc_try.py nonmatching/saveload/func_003205E0.c --diff
  * Result: 66 bad, orig 333 / comp 333, 84.7% (9 runs)
  * Residual / tried: instruction scheduling only: the four D_0047C0A4..B0 stores (orig pairs two luis per two stores, value in a0), the eight hoisted msg loads (orig alternates v1/a0 lui registers) and the order of the three magic-number divisions for the time string. Needs the const message table (in src) to hoist at all. Tried: struct vs 4 arrays for the colour words, an inline colour setter, locals for the time parts (3 orders), x2 local.
+ * study 302 Part D: `#pragma opt_serializeassignments on` around the function - no change (same
+ * bad count).
  */
 
 /* saveload.c -- 0x31FC30-0x323850 (38 functions, 0x3C20 bytes).

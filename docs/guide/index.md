@@ -262,3 +262,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `mov.s f12; jal; daddu aN` (the int in the delay slot), ours the other way → the float before the trailing ints in the callee (matched callers with the int in `v0` prove nothing) 7671-7678 "At a call the original has `mov.s f12"
 - An index chain run alone with the table base after it, ours pairing the base / SPR read / `lwc1` with it → read the float locals first in code order 7679-7684 "An index chain (`sll; addu"
 - `daddiu rX, zero, C` (ours `addiu`) for a constant arm of a two-arm if / else → the select was not rebuilt: `#pragma opt_rebuildconditionals off` (changes every select of the function) 7685-7692 "`daddiu rX, zero, C`"
+- `daddiu` for one select's constant arm, `addiu` for the others in the same function → the pragma off and the `addiu` ones as a written `?:` inline 7693-7698 "`daddiu rX, zero, C` for the constant arm of one u8"
+- Was a select rebuilt? Two reads of the field and a `zext` per arm in `codegen_entry` = not rebuilt; `daddiu` next to `addiu` = the `addiu` ones were `?:` 7699-7705 "Method (the rebuild question)"
+- A comma condition `if (e = X, s->f = 1, e)` gives the registers but a 16-byte stack home for e (frame 0x10 too big) 7706-7710 "A comma condition `if (e = X"
+- A header's "`(f32)` casts tried" without where → still try the cast on the variable inside `K * ((f32)v - c)` (second match) 7711-7715 "Confirmation of 7655-7660"

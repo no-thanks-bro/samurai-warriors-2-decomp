@@ -9,7 +9,9 @@
  * `u32 i, j, k` reused per nest (58% -> 69.5%), lui-addressed .data u64s as arrays.
  * Residual: scheduling / register choice of the straight-line header stores between the two
  * loop nests (D_00368CA0/CA8/C98, D_00599380/90/A0); tried separate/chained stores, plain
- * arrays vs u64 *const bases. Park pattern: store scheduling. */
+ * arrays vs u64 *const bases. Park pattern: store scheduling.
+ * study 302 Part D: `#pragma opt_serializeassignments on` around the function - no change (same
+ * bad count). */
 #include "common.h"
 #include "linkdata.h"
 #include "types.h"

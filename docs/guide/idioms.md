@@ -7690,3 +7690,26 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   (func_0034CC10, study 302 Part C: the select exact, its stage-word selects 69.4%; still parked).
   Method: `codegen_entry` (`regwhatif.py --keep`) tells the two apart - `addiu rT; dmove rV, rT`
   (rebuilt) against a constant written straight into the variable.
+- *[code] `daddiu rX, zero, C` for the constant arm of one u8 select while other selects of the
+  same function keep `addiu`*: `#pragma opt_rebuildconditionals off` around the function (push /
+  pop) and the selects that must stay `addiu` written as a `?:` through an inline (`return c ? x :
+  C;`) - a written conditional is a temp either way, so it keeps `addiu` under the pragma; the
+  same select as an if / else inline turns `daddiu` too (func_0025F040, study 302 Part E, 99.7%
+  -> 99.8%; still parked on its frame).
+- *Method (the rebuild question)*: a function whose `codegen_entry` reads the same field twice
+  in a select's test and arm and keeps a `zext` in each arm was compiled without the rebuild
+  (func_0025D680, func_001589F0 match as written; their trigger is unknown); `daddiu` constant
+  arms next to `addiu` ones in one function = the `addiu` ones were written as `?:`. Under the
+  rebuild a u8 select's constant arm stays `addiu` with every other spelling tried (a masking
+  redefinition, `(u8)C`, an enum, a static / const local, the arms swapped, an asm statement next
+  to it) (study 302 Part E).
+- *[regs] A comma condition `if (e = X, s->f = 1, e)` gives the original's registers (X's address
+  in v0, the 1 in v1, the load late) where three statements swap v0 / v1*: the value of the comma
+  is the lvalue e, so e takes a stack round trip; the backend forwards the store and the load away
+  but the frame keeps e's 16-byte home (0xD0 against 0xC0) (func_0025F040, study 302 Part E; the
+  open lead: `u8 *ep = &X; s->f = 1; if (*ep)`).
+- *Confirmation of 7655-7660*: `K * ((f32)v - c)` matched a second function, func_00181470 (the
+  marker quad's Y corners, `1.1666666f * ((f32)sy - 6.0f)` / `1.1666666f * (6.0f + (f32)sy)`,
+  89.6% -> MATCH; its "two nops fewer" `[code]` class came from the same constant order) - the
+  cast sits on the variable inside the product with the constant; a header's "`(f32)` casts
+  tried" that does not say where is no evidence against it (study 302 Part D).

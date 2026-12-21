@@ -10,7 +10,9 @@
    opt_rebuildconditionals off) 7.7%, `!w->f20` / ternary 23.1%, if/else 12.0%. Residual: load /
    store scheduling and colouring of the flag computation interleaved with the key stores - the
    twin of StateConfig 0x1EA8C0 (parked there at 82.1% after 25 forms). The original loads f20
-   before f21 and stores b2 before reading the key words. */
+   before f21 and stores b2 before reading the key words.
+ * study 302 Part D: `#pragma opt_serializeassignments on` around the function - no change (same
+ * bad count). */
 //@ func_0029A6F0 0x29A6F0
 //== best
 #pragma push

@@ -162,7 +162,7 @@ Commit: `tools/commit_batch.sh build 289 "<what>"` — a commit per part.
 
 Needs nothing (no other real-build agent is running). Two short parts.
 
-- [ ] Part A: only standing line 3 - `staging/fixes/tu_00181470__func_00181470.c`
+- [x] Part A: only standing line 3 - `staging/fixes/tu_00181470__func_00181470.c`
   (`tools/check_fixes.py --apply`; static if the unit still passes) and
   `staging/improved/tu_0025CDA0__func_0025F040.c` (99.8%, over its parked file); study
   302 Parts D and E: the header lines of the six files that gained nothing, the forms

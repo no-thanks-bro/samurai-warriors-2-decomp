@@ -12,7 +12,10 @@
    T197_GS->pl[0].chara / D_004DEAB0.pl[0].chara for the switch, D_004E2DC0[1] and
    (&T197_GS->f4310)[1] for D_004E2DC4, the compare written k == c, the global read twice.
    no declaration-order sweep (regwhatif: graph differs, batch 292) - split web: r57 one value in
-   ours, v0 / a0 in the original. */
+   ours, v0 / a0 in the original.
+   study 302 Part D (1 run, 4 forms of the 296 pin): stage read into s, then c, then k = 0, switch
+   (s) - 98.5%; c volatile or with two definitions 98.5%; the stage read volatile 96.3%. Ours still
+   reads D_004E2DC4 first. */
 //@ func_00199120 0x199120
 //== best
 u8 func_00199120(u16 *a) {

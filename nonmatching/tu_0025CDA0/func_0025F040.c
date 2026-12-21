@@ -1,32 +1,42 @@
-/* func_0025F040 (0x25F040, 0xE70, tu_0025CDA0) - PARKED, batch 287 Part D. best 99.7% (3 bad, 921 / 921).
- * Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants nonmatching/tu_0025CDA0/func_0025F040.c
- * Mode 2 step (the two-character duel: a = s->p28, b = s->p2C). Cameras 0 / 1 from the keys
- * while step < 5 (b's key from the motion type's set T25CFile.mkeys when b is no player), then
- * two 8-case switches: s->step drives a (jtbl_0038BC20), s->f20 drives b (jtbl_0038BC00); the
- * tail runs both characters and, when one has motion type 4, its three companion objects
- * D_00484350[0x89 + side * 3 + i]. The unit needs the .rodata range 0x38BBE0-0x38BC40 once
- * this is C (tools/rodata_range.py tu_0025CDA0 --also func_0025F040).
- * Class [code], one constant: `daddiu v0, zero, 0x3E` in the original (the motion-type
- * fallback of b in the step < 5 block), `addiu` in ours. Version comma_f45 (99.7%) also has a
- * 0xD0 frame against 0xC0: its comma condition `if (e = D_00378000[ch], s->f45 = 1, e)` gets a
- * 16-byte stack temp; it is the only form that gave the original's registers in that block
- * (the D_00378000 address in v0, the 1 in v1). stmt_f45 (the same three statements, 99.1%)
- * keeps the frame but has those two swapped (regwhatif: "the interference graph differs").
- * Matched by the run: `int cb = pl[b->f14E].chara;` as its own statement (regwhatif: the
- * product after buf + keys), `int i;` declared before `Chara *c;` (c in s0, i in s1), the
- * motion type mapped by a u8 inline (t25c_mk: the parameter copy is the original's `andi v1,
- * v0, 0xFF`), the int `side` local for the fl tests and D_004C3F50[side], e2 / e1 as int
- * locals (MWCC folds them into switch 1, keeps them in s7 / fp for switch 2 - both
- * original and ours), the camera-0 eye as `&D_004C42F0` (`&T25C_CAM[0].eye` is CSE'd into s0).
- * Tried for the daddiu: the fallback as a u8 / u16 / u32 / u64 / s64 / int local, the
- * t25c_mot inline, a ternary, `m = t25c_mk(m)`, `n = m` and the chain on n, an int-parameter
- * inline, a preset `k = 0x3E` (flow differs), the chain written directly on m (that gives
- * daddiu, but then the subtraction reads the unmasked m: 94.3%), the pragma sweep (no
- * change). Lead: one C variable that holds both the fallback and the chain with a masking
- * redefinition between, `m = m & 0xFF;` (or `m = (u8)m;`) then the chain on m - the
- * daddiu came only when the constant's variable is also the chain's. Second lead for
- * comma_f45's frame: the e / f45 order through an inline returning e (t25c_f45: 99.1%, as
- * stmt_f45) did not keep the registers either. */
+/* func_0025F040 (0x25F040, 0xE70, tu_0025CDA0) - NON-MATCHING (study 302 Part E; parked in batch 287 Part D).
+ * best 99.8% (2 bad, 921 / 921) against src/tu_0025CDA0.c as it is now; 99.7% before
+ * (nonmatching/tu_0025CDA0/func_0025F040.c, batch 287 Part D).
+ * Re-run:
+ *   tools/dk.sh python3 tools/mwcc_try.py src/tu_0025CDA0.c --variants staging/improved/tu_0025CDA0__func_0025F040.c --brief
+ * What it is: mode 2's step of SecretsScene (the two-character duel: a = s->p28, b = s->p2C).
+ * Cameras 0 / 1 from the keys while step < 5 (b's key from the motion type's set
+ * T25CFile.mkeys when b is no player), then two 8-case switches: s->step drives a
+ * (jtbl_0038BC20), s->f20 drives b (jtbl_0038BC00); the tail runs both characters and, when one
+ * has motion type 4, its three companion objects D_00484350[0x89 + side * 3 + i]. The unit
+ * needs the .rodata range 0x38BBE0-0x38BC40 once this is C (tools/rodata_range.py tu_0025CDA0
+ * --also func_0025F040).
+ * Class of off_comma: [regs], only the frame: 0xD0 against the original's 0xC0 (the prologue
+ * and epilogue `addiu sp`); every instruction and register is the original's. The comma
+ * condition `if (e = D_00378000[ch], s->f45 = 1, e)` takes e's address (its value is the
+ * lvalue e: codegen_entry has `sb e, -1(sp)`, `la`, `lbu` from the stack); the backend
+ * forwards the store away, but the 16-byte home stays. That stack round trip is also what
+ * gives the original's registers (the forwarded lbu is a late virtual, numbered after the 1):
+ * off_stmt (the same three statements) keeps the frame but swaps v0 / v1 there (99.2%,
+ * regwhatif: "the interference graph differs").
+ * Fixed in study 302 Part E: the `daddiu v0, zero, 0x3E` of b's motion-type fallback. MWCC's
+ * opt_rebuildconditionals turned `if (b->f110) t = ...->f1C; else t = 0x3E;` into one
+ * conditional expression (the arm is a temp: `addiu` + copy); not rebuilt, the u8 assignment
+ * keeps its zero-extension of the constant, which the backend folds into `daddiu`. So the
+ * function is compiled with `#pragma opt_rebuildconditionals off` (push / pop around it), and
+ * the tail's two motion-type tests, whose `addiu 0x3E` the original keeps, use t25c_mt (the
+ * motion type as a written `?:`, tu_00240CE0.c's t240_id form) instead of t25c_mot.
+ * Tried in Part E without gain: the header's lead (`t = t & 0xFF;` / `t = (u8)t;` before the
+ * chain written on t; the masking line before t25c_mk(t)) - all 99.7%, the select is rebuilt
+ * either way. For the frame: the store first (`s->f45 = 1;` then the read, with or without e;
+ * 98.3%, two nops more), `e != 0`, `(u8)e`, `(int)` casts as the last comma operand (99.2%,
+ * the off_stmt registers), `e = ...; if (s->f45 = 1, e)` (99.8%, the same frame).
+ * Lead: the original keeps e out of memory and still numbers the lbu after the 1 - a pointer to
+ * the flag, `u8 *ep = &D_00378000[ch]; s->f45 = 1; if (*ep)` (address first, the 1, then the
+ * load; MWCC schedules the load before the store - see the store-first versions), or the
+ * pragma sweep on off_stmt.
+ * Matched by batch 287 (unchanged here): `int cb = pl[b->f14E].chara;` as its own statement,
+ * `int i;` before `Chara *c;`, the motion type mapped by the u8 inline t25c_mk, the int `side`
+ * local, e2 / e1 as int locals, the camera-0 eye as `&D_004C42F0`. */
 static inline void t25c_b19D_5(Chara *c, int v) {
     c->b19D_5 = v;
 }
@@ -42,8 +52,14 @@ static inline u8 t25c_mk(u8 m) {
     return m;
 }
 extern QVec D_004C42F0;             /* .bss camera 0's eye (T25C_CAM[0].eye) */
+/* the motion type as a conditional expression (tu_00240CE0.c's t240_id form) */
+static inline u8 t25c_mt(Chara *c) {
+    return c->f110 ? ((T25CMot *)c->f110)->f1C : 0x3E;
+}
 //@ func_0025F040 0x25f040
-//== comma_f45
+//== off_comma
+#pragma push
+#pragma opt_rebuildconditionals off
 int func_0025F040(T25CScene *s) {
     QVec pos;
     Chara *a;
@@ -307,10 +323,10 @@ int func_0025F040(T25CScene *s) {
         b->f13C &= 4;
     }
     func_0015EE50(b, spb, 1.0f);
-    if (t25c_mot(a) == 4) {
+    if (t25c_mt(a) == 4) {
         sp = spa;
         c = a;
-    } else if (t25c_mot(b) == 4) {
+    } else if (t25c_mt(b) == 4) {
         sp = spb;
         c = b;
     } else {
@@ -329,7 +345,10 @@ int func_0025F040(T25CScene *s) {
     func_001CF1F0();
     return 1;
 }
-//== stmt_f45
+#pragma pop
+//== off_stmt
+#pragma push
+#pragma opt_rebuildconditionals off
 int func_0025F040(T25CScene *s) {
     QVec pos;
     Chara *a;
@@ -595,10 +614,10 @@ int func_0025F040(T25CScene *s) {
         b->f13C &= 4;
     }
     func_0015EE50(b, spb, 1.0f);
-    if (t25c_mot(a) == 4) {
+    if (t25c_mt(a) == 4) {
         sp = spa;
         c = a;
-    } else if (t25c_mot(b) == 4) {
+    } else if (t25c_mt(b) == 4) {
         sp = spb;
         c = b;
     } else {
@@ -617,3 +636,4 @@ int func_0025F040(T25CScene *s) {
     func_001CF1F0();
     return 1;
 }
+#pragma pop

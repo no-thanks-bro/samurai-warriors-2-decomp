@@ -12,7 +12,9 @@
  * converts the saved bit into a0 (sltu a0) and stores the four 5s from a2 with two lui
  * registers; ours sltu in place. The restore before the 5s: 95.9%.
  * no declaration-order sweep (regwhatif: graph differs, batch 292) - a lower colour free: r338
- * needs a0, v1 comes first in ours. */
+ * needs a0, v1 comes first in ours.
+ * study 302 Part D: `#pragma opt_serializeassignments on` around the function - no change (same
+ * bad count). */
 //@ func_00298590 0x298590
 //== best
 typedef struct {
