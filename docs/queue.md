@@ -120,6 +120,12 @@ item: tu_00151020 (the harness lane stays out).
   functions it calls (`tools/static_scan.py`; func_00156350 stays global).
 - [ ] Part C: func_00159A80 (tu_00151020, 0x1470), the same way.
 - [ ] Part D: func_0015C640 (tu_00151020, 0x1930; twin func_0015AEF0 in the same unit).
+- [ ] Part E (apply; the main session launches it between two other parts, once study
+  304 Part C has reported - MotionManager is the study's unit until then): standing
+  line 3 - `tools/check_fixes.py --apply` on what waits in `staging/fixes/` (tu_001B5390
+  func_001B75D0, MotionManager func_001769A0 and what Part C left), the idioms of
+  `docs/notes/batch304.md` Parts A-C into the guide. An untracked file in
+  `staging/fixes/` or `staging/improved/` belongs to the running study.
 
 1. `tools/card.py`: a line "same unit" - the matched functions of the function's own
    unit that share its caller or three or more of its callees (batch 300 Part B: the
