@@ -10,8 +10,8 @@ batch 275) — none of them is for the main session to read through.
 
 **Since 2026-11-28 the project runs in light-Fable mode ("option A", CLAUDE.md §7):**
 agents verify and commit their own work through scripts, the work comes from the queue,
-and the main session only dispatches between checkpoints. It ran for batches 60–298
-(fifty-three checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
+and the main session only dispatches between checkpoints. It ran for batches 60–302
+(fifty-four checkpoints) without a failed commit; the user kept it. One commit (batch 90) took
 in three renames another agent had staged — the cause was the local post-commit hook,
 fixed in batch 91 (section 5).
 
@@ -433,6 +433,18 @@ their own**, written into the running real-build item when two or more wait
 and is left alone"); **tool wishes wait** until they fill one part of three small steps
 and a coming item needs them.
 
+The round of batches 287–302 ran on those rules: 1.47 points for 25.6M (17.4M a point).
+Two more rules came out of it. **The relay:** a session that has not matched its function
+at about 60 tool calls saves the best version with the next step and ends its `RESULT:`
+line with `| CONTINUE` (`docs/agent_brief.md`); the main session launches one fresh
+session for the same part - the same four-line message plus "This part was started: go on
+from <the saved file>, its header names the next step." - and no second one. **The
+model:** a fresh function is put in the queue with the matched function it can be written
+after (the twin of `tools/next.py`, a sibling of its unit, a C function that calls the
+same callees); seven of seven such functions matched, none of three without. And one
+rule became final: **one form is never tried across look-alike files** - the main
+session does not add such a part either (item 291 Part B was its own idea: 0 of 5).
+
 ## 4. Checkpoint: the full review (every 4 batches = two pairs)
 
 The interval is the user's number (2026-11-28: every 4 batches; 6 was too many, every
@@ -703,6 +715,9 @@ When the user says stop, wrap up, or that the usage limit is near:
   257, 296 and 298, the checkpoint, the handoff and the report. No extra item was
   needed: the studies' fix files went in through apply parts written into item 257 while
   it ran.
+- 2026-12-20/21, the same chat: "continue for 1 more round and then stop" a third time —
+  items 287, 289, 300 and 302 with the short apply item 291, the checkpoint, the handoff
+  and the report.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

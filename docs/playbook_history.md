@@ -387,3 +387,9 @@ chat has less to read. Reference only; the rules that came out of it are in the 
   76.115% → 77.218% (+1.103%, 4682 → 4696 functions, 238 units; all fourteen are new
   matches). About 25.4M token equivalents, sessions of 41–125 turns with a mean context
   of 64–170k tokens, about 2 h 20 of agent time. No cut-off.
+- 2026-12-20/21, the same chat, "continue for 1 more round and then stop" (the third
+  time): items 287, 289, 291 (real build) and 300, 302 (harness studies), twenty
+  sessions. 77.218% → 78.689% (+1.471%, 4696 → 4707 functions, 238 units; seven fresh
+  large functions and four parked ones). About 25.6M token equivalents, sessions of
+  26–115 turns with a mean context of 51–208k tokens, about 2 h 30 of agent time. No
+  cut-off.

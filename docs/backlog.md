@@ -8,8 +8,30 @@ Older bullets (batches 60–216: parked functions with their leads, study candid
 candidates, chores) are in `docs/backlog_archive.md` — search it for a unit or function
 name when an item is written; do not read it through.
 
-- From batches 283–298 (2026-12-20; the newest state - where a bullet below disagrees,
-  this one holds): 278 functions are left - 62 untried (275k bytes), 208 parked (213k
+- From batches 287–302 (2026-12-21; the newest state - where a bullet below disagrees,
+  this one holds): 267 functions are left - 52 untried (241k bytes), 207 parked (214k
+  bytes), 8 others; `staging/` holds no file. **Fresh, not in the queue yet**
+  (`tools/next.py --state untried`): tu_0027C110's func_00281420 (0xA60), func_0027DF30
+  (0xC70; it owns the table D_0036C9F0, `.data` 0x36C9B0-0x36C9F0), func_0027CBB0,
+  func_00281FD0 - wait until one of the unit's two parked functions shows the unit's
+  register forms (item 306 Parts B / C); MotionManager func_001718D0 (0xEC0),
+  func_00174ED0 (0x1AD0); tu_00151020's last one after item 293; func_0017DAE0 (0x1BE0,
+  the marker quad of func_0021CC70 / func_00181470); then the functions above 0x1400
+  (about thirty; the giants func_00149B00 0x3C60, func_00273AA0 0x2EE0, func_00270C00
+  0x2EA0 last). **Parked, close** (item 306): func_0025F040 99.8%, func_0027EBA0 93.5%,
+  func_0027C110 66.8%. **Parked, dropped from study items:** func_0034CC10 97.6% (a
+  select MWCC did not rebuild; the pragma costs the stage-word selects; an a0 / a1 swap
+  of its own), func_0023FD00 99.0%, func_001A50E0 88.3%. **Parked, the cast or the
+  rules did nothing:** func_00218550 74.2%, func_001ADFD0 90.4%, func_00276CA0 87.1%,
+  func_00277330 85.0%, func_00202CA0, func_00199120 98.5%, func_001EB700 98.6%,
+  func_0023ADC0, func_003205E0, func_00298590, func_0029A6F0. **An idea, not a part:** a
+  parked file whose diff shows the argument copies of a call to a C callee swapped
+  around the delay slot may have the callee's parameter order wrong (func_001D1480,
+  batch 302 Part B) - only for a file whose own diff shows it. **Chores:** D_0039C56C
+  and D_004E2FB4 are declared locally in several units (a header move);
+  `tools/check_fixes.py` could run `tools/check_parked.sh` on the unit's parked files
+  after `--apply`; Stage's func_00195130 / func_001954B0 wait on func_00194F50 (87.3%).
+- From batches 283–298 (2026-12-20): 278 functions are left - 62 untried (275k bytes), 208 parked (213k
   bytes), 8 others; `staging/` holds no file. **Fresh with a twin, not in the queue yet**
   (`tools/next.py --state untried`): func_00281420 (tu_0027C110, 0xA60, 0.40),
   func_0027DF30 (0xC70, 0.37), func_00178CC0 (MotionManager, 0xC30, 0.36), func_00265BD0

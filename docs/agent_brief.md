@@ -88,8 +88,16 @@ session is, and three quarters of a batch's cost is these re-reads. So:
   part. Your part is a `- [ ] Part X: ...` line of your item: tick it (`- [x]`) as your last
   edit before the part's last commit — the one edit of `docs/queue.md` you make; the commit
   script ticks the item when no part is open. Write your part's section into the item's notes
-  file (`## Part X`), below what earlier parts wrote. Within the part keep taking the next entry until it is done or the session has made
-  about 250 tool calls. A compaction of the context is normal: re-read your item and your notes
+  file (`## Part X`), below what earlier parts wrote. Within the part keep taking the next entry until it is done.
+  **A session whose function is not matched at about 60 tool calls stops there**: save the
+  best version (real build: the parked file under `nonmatching/`; study:
+  `staging/improved/`) with a header that says what is left, what was tried and the next
+  step; write the notes; commit; and end your report's `RESULT:` line with ` | CONTINUE`
+  when a next step is named. The main session starts one fresh session that goes on from
+  that file (a session of 110 turns costs what three of 55 do). A session launched with
+  "This part was started: go on from <file>" reads that file's header and the part's
+  notes first, does not repeat what they list as tried, and parks for good when it does
+  not match within its own 60 tool calls. A compaction of the context is normal: re-read your item and your notes
   (keep them current as you go) and carry on. Resumed with "do not start any new function":
   finish what is in hand, the notes and the commit — nothing else.
 

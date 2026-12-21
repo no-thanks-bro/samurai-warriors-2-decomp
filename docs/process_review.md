@@ -288,3 +288,38 @@ What it says:
   turns for 0.63M, where its neighbours without one took 69–90 turns and 1.6–2.5M.
 - **Forecast for the next round** (eight fresh functions with twins, five named leads, one
   small tools part): about one point for 18–20M.
+
+## Measured: the fifth round (batches 287–302, 2026-12-21)
+
+Items 287, 289 (real build), 300 and 302 (harness studies) and the short apply item 291 —
+twenty sessions, one function a part.
+
+| | fourth round | fifth round |
+|---|---|---|
+| progress | +1.103 | +1.471 |
+| functions into the build | 14 | 11 |
+| agent time | about 2 h 20 | about 2 h 30 |
+| eq, all sessions | 25.4M | 25.6M |
+| eq per point of progress | 23.0M | 17.4M |
+| agent minutes per point | 127 | 102 |
+| sessions, turns each | 16, 41–125 | 20, 26–115 |
+
+Per kind of work (eq, points, eq a point):
+
+| | eq | points | eq a point |
+|---|---|---|---|
+| seven fresh large functions that matched (each with a model) | 9.4M | 1.10 | 8.6M |
+| three fresh ones that did not (99.7%, 93.5%, 66.8%; no model) | 8.1M | 0 | |
+| four parked functions that matched (302 A–D) | 4.4M | 0.37 | 11.7M |
+| one parked 99.7 → 99.8% and one form on five look-alikes | 2.1M | 0 | |
+| six fix files and three improved files put in | 1.0M | | |
+| four small tool steps | 0.6M | 0 | |
+
+What it says:
+
+- **With a model a fresh function costs 8.6M a point** - as little as the rounds that
+  only promoted finished files. Without one it costs 2–3.5M and does not match.
+- **Half the round went into five sessions of 88–115 turns**; the relay rule (stop at
+  about 60 tool calls, one fresh session continues) is the answer to them.
+- **Forecast for the next round** (seven fresh functions with models, three close parked
+  ones, one tools part): 1.2–1.5 points for about 20M.
