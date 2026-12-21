@@ -11,6 +11,10 @@ Parts, in this order (names for --skip / --only):
   parked   the first comment block of its parked file (nonmatching/ or staging/nonmatching/)
   twins    the nearest MATCHED functions by edit distance over the opcode sequence
            (tools/twins.py; -k N, default 3) and unmatched siblings at 0.90 or more
+  models   (batch 293) C functions to copy the form from that are no opcode twins:
+           "same unit" - matched functions of its own unit that share a caller or three or
+           more callees with it; "same callees" - C functions of other units that call its
+           rarest callees (each shared callee with the number of functions that call it)
   callees  each called function: C / asm, where it is declared (include/, src/, staging/) and
            how - one line per distinct prototype; "DISAGREE" when the declarations differ
   callers  who calls it (jal / j in the original), grouped by unit with C / asm; tables
@@ -27,6 +31,7 @@ import argparse
 import bisect
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -38,7 +43,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import funcasm  # noqa: E402
 import twins  # noqa: E402
 
-PARTS = ["parked", "twins", "callees", "callers", "data", "asm", "m2c"]
+PARTS = ["parked", "twins", "models", "callees", "callers", "data", "asm", "m2c"]
 TWIN_FLOOR = 0.40   # below this a "twin" is noise: only the best one is named
 TEXT = (0x100000, 0x356100)
 DATA_SECS = [(0x35D600, 0x370100), (0x374300, 0x39BF00), (0x39BF00, 0x39C380)]
@@ -118,6 +123,7 @@ class Xref:
     def __init__(self, ix):
         self.ix = ix
         self.calls = {}      # target -> set of caller names
+        self.callees = {}    # function name -> set of targets (filled by models())
         self.addr_code = {}  # target -> set of function names with a lui / addiu pair
         d, va0, off0, fsz = ix.d, ix.va0, ix.off0, ix.fsz
         n = (min(TEXT[1], va0 + fsz) - va0) // 4
@@ -250,6 +256,69 @@ def refs_index():
     return refs
 
 
+# ------------------------------------------------------------------ models (batch 293)
+SAME_UNIT_CALLEES = 3   # shared callees that make a function of the own unit a model
+RARE = 40               # a callee with more callers than this says nothing about the form
+
+
+def models(ix, xr, name, addr, unit):
+    """(same unit, same callees): [(score, name, shared callers, shared callees)], best first.
+
+    The score adds log(all functions / callers) over the shared callees, so one callee with
+    three callers counts more than several that everything calls; at equal scores the
+    function nearest in size comes first."""
+    if not xr.callees:
+        for t, cs in xr.calls.items():
+            for c in cs:
+                xr.callees.setdefault(c, set()).add(t)
+    mine = xr.callees.get(name, set()) - {addr}
+    callers = xr.calls.get(addr, set()) - {name}
+
+    def size_of(f):
+        return max(int(ix.by_name[f]["size"], 16), 4)
+    weight = {t: math.log(len(ix.starts) / len(xr.calls[t])) for t in mine}
+    same, other = [], []
+    for o in ix.matched():
+        if o == name:
+            continue
+        oa = int(ix.by_name[o]["addr"], 16)
+        sc = sorted(mine & xr.callees.get(o, set()), key=lambda t: (len(xr.calls[t]), t))
+        score = sum(weight[t] for t in sc)
+        if unit and unit[1] <= oa < unit[2]:
+            who = sorted(c for c in callers if oa in xr.callees.get(c, ()))
+            if who or len(sc) >= SAME_UNIT_CALLEES:
+                same.append((score, o, who, sc))
+        else:
+            rare = [t for t in sc if len(xr.calls[t]) <= RARE]
+            if rare:
+                other.append((sum(weight[t] for t in rare), o, [], rare))
+
+    def key(x):
+        return -round(x[0], 6), abs(math.log(size_of(x[1]) / size_of(name))), x[1]
+    return sorted(same, key=key), sorted(other, key=key)
+
+
+def print_models(ix, xr, name, addr, unit, n=5):
+    same, other = models(ix, xr, name, addr, unit)
+    m = ix.matched()
+
+    def line(o, bits):
+        r = ix.by_name[o]
+        print(f"      {o:24} 0x{int(r['addr'], 16):06X} {int(r['size'], 16):#6x}  {m[o]}  {'; '.join(bits)}")
+
+    def called(ts):
+        return short_list((f"{ix.by_addr[t]['name']} ({len(xr.calls[t])})" for t in ts), 4)
+    print("-- models (C functions; a callee's number = how many functions call it)")
+    if unit:
+        print(f"   same unit ({len(same)})" + ("" if same else ": none"))
+        for _, o, who, sc in same[:n]:
+            line(o, ([f"shares {len(sc)}: " + called(sc)] if sc else []) +
+                 (["same caller: " + short_list(who, 2)] if who else []))
+    print(f"   same callees, other units ({len(other)})" + ("" if other else ": none"))
+    for _, o, _, sc in other[:n]:
+        line(o, [called(sc)])
+
+
 # ------------------------------------------------------------------ the card
 def short_list(items, n=8):
     items = list(items)
@@ -298,6 +367,9 @@ def card(ix, xr, key, parts, k, cache):
         if sib:
             print("   unmatched siblings: " + ", ".join(f"{o} {s:.2f}" + (" (parked)" if parked_file_of(o) else "")
                                                   for s, o in sib))
+
+    if "models" in parts:
+        print_models(ix, xr, name, addr, cu)
 
     if "callees" in parts:
         callees = []
@@ -430,7 +502,7 @@ def main():
     if bad:
         ap.error("unknown part(s) %s; parts: %s" % (",".join(sorted(bad)), ",".join(PARTS)))
     ix = twins.Index()
-    xr = Xref(ix) if "callers" in parts else None
+    xr = Xref(ix) if parts & {"callers", "models"} else None
     cache = {}
     for key in a.func:
         card(ix, xr, key, parts, a.k, cache)

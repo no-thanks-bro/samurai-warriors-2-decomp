@@ -7538,7 +7538,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   stepping by K* -> write `B - i * K / 10` with the folded constant K (`-0xFA - i * 0x204 / 10`):
   MWCC strength-reduces `i * K` itself; a length `i * 2 + 10` gives the second IV and the register
   copy of 10 that the stores after the loop reuse. A store-blast set-up with a matched twin:
-  `tools/case_stores.py --draft` (a `--reg kN=W:ADDR` of an unused register turns folded
+  `tools/case_stores.py --draft` (`--base W:ADDR`, since batch 293, turns folded
   `%lo(D_X)` stores into records), the twin's inlines, the cases in the jump table's block order,
   the loops from m2c's draft - MATCH at the first compile.
 - (study 300 Part B, tu_001B5390 0x1B8CB0) *[code] Sprite stores folded into `s1 + 0x2E8 ..` offsets

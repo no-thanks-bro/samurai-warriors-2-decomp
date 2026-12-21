@@ -111,7 +111,7 @@ is in `docs/agent_brief.md` §5 since batch 275.
 Needs nothing but this lane's order (one real-build agent at a time). Units of this
 item: tu_00151020 (the harness lane stays out).
 
-- [ ] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
+- [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
   every unit must still pass). First: standing line 3.
 - [ ] Part B: func_0015EE50 (tu_00151020, 0xD20) from the asm - `tools/card.py` first.
   It calls func_0015DF70, func_00156EB0, func_00154380 and func_0015AEF0, all matched in

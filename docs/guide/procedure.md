@@ -58,7 +58,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 - **Everything to start a function in one call (batch 273):** `tools/dk.sh python3 tools/card.py
   0x1F90B0 [func_X ...] [--skip asm,m2c | --only callees,twins]` - size / unit / file-map row /
   state, the parked header, the nearest matched twins (`tools/twins.py`: edit distance over the
-  opcode sequence) and unmatched siblings, each callee's declarations (`DISAGREE` when they
+  opcode sequence) and unmatched siblings, the `models` part (batch 293: matched functions of the
+  own unit that share its caller or three callees, and C functions of other units that call its
+  rarest callees, with the number of callers of each), each callee's declarations (`DISAGREE` when they
   differ), the callers, the data with its users, the asm and the m2c draft. Use it instead of
   separate funcasm / m2c / refs / users calls.
 - Who else uses a symbol (static or global?): `tools/dk.sh python3 tools/refs.py D_0043F460`
@@ -196,7 +198,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      `staging/nonmatching/<Unit>/func_X.c`, `staging/improved/<Unit>__func_X.c`, prints the paths
      for the commit script. The scratch `chk.sh` of batches 279 / 288 did this by hand. `tools/dk.sh python3 tools/case_stores.py 0xADDR --reg s1=W:0x5C1D30
      --reg s0=O:0x5C1830 --rec W.lerp=8,0x14,22 --rec O.lerp=0x10,0x14,1 --member W.phase=0x1C0
-     ... --draft [--nonzero]`: a phase switch / store blast per label block (jump-table cases
+     ... [--base W:0x5D2E10 for a block no register holds] --draft [--nonzero]`: a phase switch / store blast per label block (jump-table cases
      named), each store as `name = value`, the records in last-store order, and with `--draft` the
      interpolator commands as C (`ss_put` / `ss_at` / `ss_to`, calls at their place) - SceneStageSel
      0x2B5D10's 877 instructions matched in 3 runs from its draft (§6 "SceneStageSel (batch 73)").

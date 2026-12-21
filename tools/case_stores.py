@@ -9,7 +9,9 @@ funcasm.py's listing of the function is split at its labels; per block every sto
 as `name = value` (constants tracked through `addiu r, zero, imm` / `daddu r, zero, zero` /
 register copies; a value the tool cannot follow shows as ?reg), calls and branches in between.
 Bases: `--reg REG=NAME:ADDR` (a register that holds &NAME = ADDR, e.g. `SsWork *const w = &W;`
-in s1) and every folded `%lo(D_X)` store whose D_X lies in [ADDR, ADDR+0x1000). Since batch 89
+in s1), `--base NAME:ADDR` (the same record block when no register
+holds it: every store is folded; batch 293 - no made-up `--reg k0=W:ADDR`) and every folded
+`%lo(D_X)` store whose D_X lies in [ADDR, ADDR+0x1000). Since batch 89
 a --reg base is followed per block: from each label until the register is redefined in that
 block (a constant, copy, load, other write or call), so an a-register base that other blocks
 reuse for constants is found (SceneCharaSel 0x2ADEE0: a2 = &D_005C1830, `li a2, 0x172` in
@@ -52,6 +54,8 @@ def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("func")
     ap.add_argument("--reg", action="append", default=[], help="REG=NAME:ADDR")
+    ap.add_argument("--base", action="append", default=[],
+                    help="NAME:ADDR - a block no register holds (its stores are folded %%lo(D_X))")
     ap.add_argument("--rec", action="append", default=[], help="NAME.f=OFF,SIZE,COUNT")
     ap.add_argument("--member", action="append", default=[], help="NAME.f=OFF")
     ap.add_argument("--draft", action="store_true", help="print a C draft per block")
@@ -70,6 +74,11 @@ def main():
         reg, _, rest = r.partition("=")
         name, _, addr = rest.partition(":")
         regs0[reg] = name
+        bases[name] = int(addr, 16)
+    for b in a.base:
+        name, sep, addr = b.partition(":")
+        if not sep:
+            sys.exit("case_stores: --base wants NAME:ADDR, got %s" % b)
         bases[name] = int(addr, 16)
     recs = []
     for r in a.rec:

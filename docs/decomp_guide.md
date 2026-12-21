@@ -52,7 +52,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   size. `tools/untried.py [--list]` — untried / parked counts per unit.
 - **`tools/card.py 0x1F90B0 [func_X ...] [--skip asm,m2c | --only callees,twins]` — everything
   to start a function in one call**: size, unit, state, a parked file's header, the nearest
-  matched twins (`tools/twins.py`) and unmatched siblings, each callee's declarations
+  matched twins (`tools/twins.py`) and unmatched siblings, the **models** ("same unit": matched
+  functions of its unit with the same caller or callees; "same callees": C functions of other
+  units that call its rarest callees - take one when no twin is near), each callee's declarations
   (`DISAGREE` when units differ), the callers, the data with its users, the asm, the m2c draft.
   Use it instead of separate calls.
 - `tools/funcasm.py --unit U` — one line per function (C / asm, calls, `VU0`, `FPU`);
@@ -62,7 +64,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   unit's functions (linkage, unit boundaries).
 - `tools/store_decode.py ADDR [--src src/U.c [--variants v.c]]` — a run of stores as
   `target = value`, original against ours; `tools/case_stores.py` — a phase switch's store blast
-  per case, with `--draft` as C.
+  per case, with `--draft` as C (`--base W:ADDR` for a block that no register holds).
 
 ## 2. Make a unit a C unit, promote a staging file
 
