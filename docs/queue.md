@@ -183,7 +183,7 @@ linkage, a prototype). Not matched → `staging/improved/<Unit>__func_XXXXXXXX.c
 is left and the next step in its header. Units of this item: tu_001B5390, MotionManager,
 tu_00260250 (the real-build lane stays out).
 
-- [ ] Part A: func_001B75D0 (tu_001B5390, 0x16E0; twin func_001BDA90 in the same unit;
+- [x] Part A: func_001B75D0 (tu_001B5390, 0x16E0; twin func_001BDA90 in the same unit;
   its only user is func_001B8CB0, matched in batch 300 in the unit's func_001BABD0 form).
 - [ ] Part B: func_001769A0 (MotionManager, 0xD00; twin func_0021CC70 in MiniMap.c,
   matched in batch 302: its macro reads the float arguments before the record pointer).
