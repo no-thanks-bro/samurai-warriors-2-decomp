@@ -312,7 +312,7 @@ Units of this item: tu_00236970, tu_00300360, SceneTitle, tu_00210B60, tu_0020A1
 Notes → `docs/notes/batch328.md`.
 Commit: `tools/commit_batch.sh study 328 "<what>" staging/fixes/<file> staging/improved/<file>`.
 
-### [ ] 330 | harness-only (study) | fast lane: 25 parked functions in 12 units
+### [x] 330 | harness-only (study) | fast lane: 25 parked functions in 12 units
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stage, effect,
@@ -334,7 +334,7 @@ Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stag
   effect: func_001CB770 (0x1C0, 61.8%, order), func_001C6870 (0x240, 42.3%, code).
 - [x] Part I: tu_0024DAA0: func_0024DB00 (0x4E0, 83.0%, code); tu_001145F0: func_00114840
   (0x400, 93.7%, code).
-- [ ] Part J: tu_00147B30: func_0014F880 (0x360, 81.2%, order); tu_00245B90: func_00247FA0
+- [x] Part J: tu_00147B30: func_0014F880 (0x360, 81.2%, order); tu_00245B90: func_00247FA0
   (0x200, 93.0%, order). (func_00217F50 went to item 336 Part D.)
 
 Notes → `docs/notes/batch330.md`.

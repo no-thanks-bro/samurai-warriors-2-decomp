@@ -360,12 +360,35 @@ the two changes that closed the function.
   and not on the load (unchecked elsewhere).
 - Two float registers swapped where one value is a member read in an `||` / `&&`: the assignment inside the condition (unchecked elsewhere).
 
-## Part J - tu_00245B90: func_00247FA0 (MATCH; the unit is all C with it); tu_00147B30: func_0014F880
+## Part J - tu_00245B90: func_00247FA0; tu_00147B30: func_0014F880 (both MATCH; both units are all C with them)
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
-| func_00247FA0 | 0x200 | MATCH (was 93.0%) | the line number as a select of the unit's two enum constants, `k = u->f79 == 1 ? T245_FALSE : T245_TRUE;` (first run, 170 versions; about 370 versions of batches 162 / 164 had if / else and 0 / 1 only) |
+| func_00247FA0 | 0x200 | MATCH (was 93.0%) | the line number as a select of the unit's two enum constants, `k = u->f79 == 1 ? T245_FALSE : T245_TRUE;` (first run, 169 versions; about 370 versions of batches 162 / 164 had if / else and 0 / 1 only) |
+| func_0014F880 | 0x360 | MATCH (was 82.2%) | both DMA ref tags of the head inline through a helper that ORs in the tag id itself, `t147_ref(count, address)`; `addr = 0x14;` right after the alpha store (64 versions in 2 runs) |
 
 Fix file: `staging/fixes/tu_00245B90__func_00247FA0.c`: no edit outside, no data range. Stale once it is in: the "Status" sentence
 in the head comment of `src/tu_00245B90.c`.
 Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00245B90__func_00247FA0.c` -> MATCH, unit 25/25, data OK.
+
+Fix file: `staging/fixes/tu_00147B30__func_0014F880.c`: **one edit outside first, the `sed` command in its header** (it changes the
+unit's `t147_head` and adds `t147_ref` above it). func_0014F4B0 uses the same inline and still matches, so nothing is copied. Without the
+edit the file scores 81.2% and `check_fixes.py` says diff. No data range, stays global (callers in tu_001E2F60).
+Check: with the edit made in a copy of the live unit, `tools/dk.sh python3 tools/check_fixes.py --unit-file <copy>
+staging/fixes/tu_00147B30__func_0014F880.c` -> MATCH, unit 65/65, data OK. The full build was not run (study).
+Stale once it is in: "(asm, parked)" at the prototype in `src/tu_001E2F60.c`.
+
+### Idioms (Part J)
+
+- `[regs]` / `[order]` `li v0, 1; bne v1, v0, L; (delay slot); move v0, zero; L:` where the value shares the compare's constant 1, ours has the
+  value in another register -> a select of two enum constants, `s == 1 ? T_FALSE : T_TRUE`. The target's type does not matter; an if / else gives
+  other registers, literals 0 / 1 gave no match in any of the forms tried.
+- `[regs]` packet tags built by an inline: two registers swapped between the tag word and the packet pointer, `regwhatif.py` says "swap the
+  numbers" of the two -> the `| 0x30000000` belongs inside the helper, after its pointer is loaded: `ref(cnt, addr)`, not
+  `dma(cnt | 0x30000000, addr)`. The tag with a constant count goes through a helper as well, not the macro (82.2 -> 92.5% alone).
+
+### Leads for others (Part J)
+
+- Parked functions that write DMA ref tags (`0x30000000 | n`) with register misses only: the helper with the tag id inside (unchecked elsewhere).
+- The parked note blamed the alpha byte's register, where the first difference shows; the cause was in the tags further down. The full list of
+  `regwhatif.py` showed that most values to recolour were there.
