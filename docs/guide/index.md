@@ -467,3 +467,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `lb K(s2)` for a bitfield, ours `addiu s0, s1, K; lb 0(s0)` → the struct's own bitfield, not a cast view 8325-8326 "for a bitfield, ours"
 - Two addresses of one record live side by side → one member through the global view, the other through a pointer local 8330-8332 "Two addresses of one record live side by side"
 - A second `lui; addiu %lo(SYM + K)` for a byte, the original `lbu K(a1)` → the byte through the same cast view as the other accesses 8333-8334 "for a byte of a global, the original adds K"
+- `dsll32 v1, v1, 0` of a packet's Q word goes to another register, the whole UV block one off → the table read written in each UV word, no u / v locals 8376-8378 "Two consecutive GS packets, the UV pairs"
+- One colour word kept in an s register over two packets, the original builds it again → a statement per store, not a chained assignment 8379-8381 "One RGBAQ constant kept in an s register"
+- A two-packet loop's texture number and array pointer swapped in s0 / s1, or the table's member offset folded into the symbol → the table read written as the argument in the loop 8382-8384 "A loop over two packets, the texture number"

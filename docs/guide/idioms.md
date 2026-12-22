@@ -8373,3 +8373,12 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] / [regs] `vu0Micro70(m, SPR, K * (x * dt) / 180.0f)`: the constants' `lui; ori` and the matrix address in other
   registers*: only the inner product in a local by its own statement, `w = x * dt;`; the whole angle in the local does nothing
   here (compare func_00270C00) (func_001B3A90).
+- *[regs] Two consecutive GS packets, the UV pairs from a table row: from the last XYZ word on every register of the UV block one
+  off (`dsll32 a2, v1, 0` for `dsll32 v1, v1, 0`)*: the table read written in each word, `SCE_GS_SET_UV((T[a].f0 + 1) << 4 | 8,
+  (T4[a].f0 + 1) << 4 | 8)`, not int locals for u and v: 72 -> 7 bad (func_002D5580).
+- *[code] One RGBAQ constant kept in an s register over a second packet's block (`sd s0` in both), the original builds it again
+  (`ori 0x8080; dsll; ori; or`)*: a statement per store, not `q[4] = q[7] = q[10] = q[13] = C;`. The place of the four stores
+  before or after the UV words may differ between the two packets (func_002D5580: after in the first, before in the second).
+- *[regs] A loop over two packets, the texture number and the array pointer in each other's s registers*: the table read written
+  as the argument in the loop (`func_00107040(D_004E3078[0], T[a].f8 + 0x3F53)`, twice), no local before it; MWCC hoists it.
+  It also gives `lw 8(v0)` where the local before the loop folds the 8 into the symbol (func_002D5580).

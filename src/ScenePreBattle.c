@@ -4,11 +4,9 @@
    font.c text state D_0047C0A4.., GS sprites) and its file loading (func_002CF960). Notes:
    docs/notes/batch61.md, docs/notes/batch62.md, docs/notes/batch63.md, docs/notes/batch67.md.
 
-   Status: 42 of 51 functions MATCH, 33,312 bytes (batch 67: +0x2CEF70 / 0x2D6610 / 0x2D9010;
-   batch 81: +0x2D2CF0 / 0x2D7320 / 0x2D78C0; batch 85: +0x2D6CB0; batch 97: +0x2DAAA0; batch
-   101: +0x2D0070); 5 parked (func_002CF4C0, func_002D0970, func_002D1A40, func_002D48F0,
-   func_002D9EA0: nonmatching/ScenePreBattle/), 4 not attempted (all 0x5A0 bytes or more;
-   func_002D3850 was looked at in batch 101: its 4x4 matrix copies, docs/notes/batch101.md). Every C function is global except func_002D2CF0
+   Status: 47 of 51 functions MATCH (the last one func_002D5580, batch 307); the four left are
+   parked in nonmatching/ScenePreBattle/ (func_002CF4C0, func_002D0970, func_002D1A40,
+   func_002D9EA0). In batch 81 every C function was global except func_002D2CF0
    (static, batch 81: its callers are all in this unit, and 0x2D7320 / 0x2D78C0 keep an argument
    register across the call); outside callers: StatePreBattle (asm) for most
    (func_002CF960, func_002D13E0 among them), tu_002BBF00 (func_002CEE80 / 0x2CFE10 / 0x2D17C0 /
@@ -401,7 +399,7 @@ void func_00315300(int b, int x, int y, int w, int h, int k, u8 id);  /* tu_0030
 /* func_002D1A40: ScenePreBattle.h (batch 121) */
 void func_002D4CE0(CpBuf *b, PbPos *t, u8 n, u8 *sel, int k);
 void func_002D5160(CpBuf *b, PbPos *t, u8 n, u8 sel, int k);
-void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c);
+static void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c);
 static void func_002D6170(CpBuf *pk, void *a, void *b, void *c, int r0, int r1, int z, int ch);
 static void func_002D6610(CpBuf *pk, void **a, void **b, int p2, int r0, int r1, int z, int p, int p5);
 static void func_002D7320(int x, int y, int z, int w, u8 a, int f, PbSide *s, int p2, int d);
@@ -1453,7 +1451,138 @@ PB_SLIDE(func_002D4CE0, u8 *sel,
 //@ func_002D5160 0x2d5160
 PB_SLIDE(func_002D5160, u8 sel, s = (i == sel) ? 1.0f : 0.45f;)
 
-INCLUDE_ASM("asm/nonmatchings/ScenePreBattle", func_002D5580);
+/* the pointer line of a panel: the underline of the panel (packet 0, from x to x + w at y) and,
+   with c set, the slanted line from its right (b == 1) or left (b == 0) end to the screen point v
+   (packet 1), textures of row a of D_0038EBD0; x and y in 640 x 480 units. The second line's two
+   edges are 2.14 pixels apart; which edge comes first depends on the sign of the slope. v is
+   changed (z cleared, moved by the edge step) */
+extern const PbPos D_0038EBD0[4];   /* .rodata: {u, v, texture - 0x3F53} per kind */
+extern const PbPos D_0038EBD4[4];   /* the same table from its v on */
+typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PbIVec;
+/* the XYZ2 word of a screen vector through the VU0 (cmnparts.c cp_xyz) */
+static inline u64 pb_xyz(QVec *q)
+{
+    PbIVec i;
+    vu0FTOI4Vector(&i, q);
+    i.z >>= 4;
+    return SCE_GS_SET_XYZ(i.x, i.y, i.z);
+}
+/* the panel's x / y as GS primitive coordinates */
+#define PB_LX(v) (1792.0f + (f32)(v))
+#define PB_LY(v) (1936.0f + 1.1666666f * (0.5f * (f32)(v)))
+#define PB_LPT(px, py) p.x = px; p.y = py; p.z = 0.0f; p.w = 1.0f;
+#define PB_LC SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000)
+/* a store each: one value for all four keeps it in a register for both quads */
+#define PB_LCOL(q)                                                                      \
+    q[4] = PB_LC;                                                                       \
+    q[7] = PB_LC;                                                                       \
+    q[10] = PB_LC;                                                                      \
+    q[13] = PB_LC;
+/* the table read again in each word (locals for u and v give other registers) */
+#define PB_LU(d) ((D_0038EBD0[a].f0 + (d)) << 4 | 8)
+#define PB_LV(d) ((D_0038EBD4[a].f0 + (d)) << 4 | 8)
+#define PB_LUV(q)                                                                       \
+    q[5] = SCE_GS_SET_UV(PB_LU(1), PB_LV(1));                                           \
+    q[8] = SCE_GS_SET_UV(PB_LU(3), PB_LV(1));                                           \
+    q[11] = SCE_GS_SET_UV(PB_LU(1), PB_LV(3));                                          \
+    q[14] = SCE_GS_SET_UV(PB_LU(3), PB_LV(3));
+#define PB_LSTEP 2.1428573f
+//@ func_002D5580 0x2d5580
+static void func_002D5580(int x, int y, int w, QVec *v, int k, int a, int b, int c)
+{
+    u64 *q[2];
+    QVec d;
+    QVec n;
+    QVec p;
+    u64 *pk;
+    int i;
+
+    pk = func_001051D0();
+    pk[2] = 0x3000D;
+    pk[3] = 0x48;
+    func_00105310(pk, k);
+    for (i = 0; i < 2; i++) {
+        q[i] = func_00105C70(func_00107040(D_004E3078[0], D_0038EBD0[a].f8 + 0x3F53), 0);
+        q[i][3] = func_00107040(D_004E3078[0], D_0038EBD0[a].f8 + 0x3F53);
+    }
+    PB_LPT(PB_LX(x), 1.0f + PB_LY(y))
+    q[0][6] = pb_xyz(&p);
+    PB_LPT(PB_LX(x + w), 1.0f + PB_LY(y))
+    q[0][9] = pb_xyz(&p);
+    PB_LPT(PB_LX(x), PB_LY(y))
+    q[0][12] = pb_xyz(&p);
+    PB_LPT(PB_LX(x + w), PB_LY(y))
+    q[0][15] = pb_xyz(&p);
+    PB_LUV(q[0])
+    PB_LCOL(q[0])
+    func_00105D10(q[0], k);
+    if (c) {
+        v->z = 0.0f;
+        if (b == 1) {
+            PB_LPT(PB_LX(x + w), 1.0f + PB_LY(y))
+            n.y = d.y = v->x - p.x;
+            n.x = d.x = v->y - p.y;
+        } else if (b == 0) {
+            PB_LPT(PB_LX(x), 1.0f + PB_LY(y))
+            n.y = d.y = v->x - p.x;
+            n.x = d.x = v->y - p.y;
+        }
+        d.x = 2.0f * (d.x / vu0Sqrt(n.x * n.x + n.y * n.y));
+        d.y = 2.0f * (d.y / vu0Sqrt(n.x * n.x + n.y * n.y));
+        if (b == 1) {
+            if (d.x * d.y < 0.0f) {
+                q[1][6] = pb_xyz(&p);
+                q[1][9] = pb_xyz(v);
+                p.x -= PB_LSTEP;
+                p.y -= 1.0f;
+                q[1][12] = pb_xyz(&p);
+                v->x -= PB_LSTEP;
+                v->y -= 1.0f;
+                q[1][15] = pb_xyz(v);
+            } else {
+                p.x -= PB_LSTEP;
+                q[1][6] = pb_xyz(&p);
+                v->x -= PB_LSTEP;
+                q[1][9] = pb_xyz(v);
+                p.x += PB_LSTEP;
+                p.y -= 1.0f;
+                q[1][12] = pb_xyz(&p);
+                v->x += PB_LSTEP;
+                v->y -= 1.0f;
+                q[1][15] = pb_xyz(v);
+            }
+        } else if (b == 0) {
+            if (d.x * d.y > 0.0f) {
+                q[1][6] = pb_xyz(&p);
+                q[1][9] = pb_xyz(v);
+                p.x += PB_LSTEP;
+                p.y -= 1.0f;
+                q[1][12] = pb_xyz(&p);
+                v->x += PB_LSTEP;
+                v->y -= 1.0f;
+                q[1][15] = pb_xyz(v);
+            } else {
+                p.x += PB_LSTEP;
+                q[1][6] = pb_xyz(&p);
+                v->x += PB_LSTEP;
+                q[1][9] = pb_xyz(v);
+                p.x -= PB_LSTEP;
+                p.y -= 1.0f;
+                q[1][12] = pb_xyz(&p);
+                v->x -= PB_LSTEP;
+                v->y -= 1.0f;
+                q[1][15] = pb_xyz(v);
+            }
+        }
+        PB_LCOL(q[1])
+        PB_LUV(q[1])
+        func_00105D10(q[1], k);
+        pk = func_001051D0();
+        pk[2] = 0x44 | ((u64)0x80 << 32);
+        pk[3] = 0x43;
+        func_00105310(pk, k);
+    }
+}
 
 /* the character page: window, the three images a / c / b, seven labels, the level and the
    second value (colour 1 when func_00311B60 says so), the name, five value bars */

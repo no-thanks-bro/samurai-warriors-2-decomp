@@ -21,6 +21,28 @@ Global (MotionManager calls it). func_001B4B70 (parked, 85.7%, not tried here) i
 
 - `func_001B4B70`'s parked file is a standalone file with its own types; the unit now has a prototype with `BulletOwner *`.
 
+## Part B
+
+### Summary
+
+func_002D5580 (ScenePreBattle, 0x2D5580, 0xBF0, the underline of a panel and the slanted line from its end to a map point)
+MATCH from the asm: **+1 function, 3,056 bytes**. Static (its four callers are all in the unit). What is left in the unit are
+its four parked files (func_002CF4C0 78.0%, func_002D0970 98.2%, func_002D1A40 33.9%, func_002D9EA0 92.3%), not tried here;
+their scores did not change.
+
+- Runs with a score: 87.6% (the first draft), 91.4% (30 versions), 94.2% (36), 99.1% (45), MATCH (the last two fixes joined).
+- 87.6 -> 91.4%: a statement per RGBAQ store instead of a chained assignment.
+- 91.4 -> 94.2%: the UV words before the colours in the first packet (after them in the second), and the texture number written
+  as the argument inside the loop.
+- 94.2% -> MATCH: the table row read again in each UV word, no locals for u and v.
+- No twin; the XYZ inline is `cp_xyz` of cmnparts.c (`pb_xyz` here, private to the unit).
+- The original reaches the table through D_0038EBD0 and D_0038EBD4 (the same rows from their second word on): two externs.
+- Three idioms at the end of `docs/guide/idioms.md`.
+
+### For the next review
+
+- Nothing to decide. The first draft in the unit's own macros was at 87.6%; the rest took three variants files, no order sweep.
+
 ## Part E
 
 ### Summary

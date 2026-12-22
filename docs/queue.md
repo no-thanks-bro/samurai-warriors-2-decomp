@@ -272,7 +272,7 @@ Units of this item: Bullet, ScenePreBattle, StgAmbient, tu_0020A1F0; Part E: wha
 318 Parts F / G left.
 
 - [x] Part A: func_001B3A90 (Bullet, 0xFA0).
-- [ ] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
+- [x] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
 - [ ] Part C: func_0021EB30 (StgAmbient, 0xA20).
 - [ ] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).
 - [x] Part E (apply; the main session launches it between two other parts once study 318
