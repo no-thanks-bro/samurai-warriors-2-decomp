@@ -8086,3 +8086,10 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[code] A step byte's stores in the wrong place among other stores of a switch arm (`step++` against timer / flag stores), no
   `LABELS:` line*: one `//%%perm` sweep per arm, each arm on its own - the arms are independent and the best keys add up
   (func_00281FD0: 93.7% -> 99.9% in one combination).
+- *[order] A packet's end x, `w + 0x10`, is added early, in the block of the store before it (`addiu v0, v0, 0x10` ahead of that
+  store's `sd`), ours adds it after the y division*: `x = w + 0x10;` as a statement of its own, in the one local that holds
+  the other bars' end x too. A second local used only for these (x2, two or three definitions) does not do it
+  (func_00267350: 88.2% -> 98.2%).
+- *[regs] An icon loop's x, its x * 16 and the icon pointer in each other's s registers, nothing else left*: the loop's x is a
+  local of its own, not the one the code before the loop used (func_00267350: 98.2% -> MATCH; its twin func_00264A70 matches
+  with one local for both).

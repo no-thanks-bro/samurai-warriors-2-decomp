@@ -47,3 +47,37 @@ Parked: func_00280520, func_00280960 (Part C), func_00284FB0, func_00285670 (Par
   a likely source: it works because the offset lies past the declared struct. The source may have been written otherwise.
 - `tools/gen_variants.py` could refuse an `-o` that is its own template (compared as real paths). Not done here.
 
+## Part B
+
+### Summary
+
+func_00267350 (tu_00260250, 0xCE0, 822 insns) **MATCH**, +1 function, 3296 bytes. It draws a player's gauge panel each frame,
+func_00264A70 at the other place. The unit has no asm function left (16 / 16). It stays global (func_00204790 of tu_001FEBA0
+calls it). No data range or shared header changed.
+
+| step | score |
+| --- | --- |
+| the parked file | 87.6% |
+| the twin's locals, u8 inlines and declaration order; the pointer g or the plain member (same score) | 88.2% |
+| the end x of the musou and life bars through the shared local x | 98.2% |
+| the icon loop's x in a local of its own | MATCH |
+
+Runs: 3 variants files (48, 32 and 8 versions); the third only looked for the plainest form that matches.
+
+- The item's lead was right for the life tests (`slt v1`) and for pl / l (s0 / s1 now), but these two did not show in the
+  score: what was left was the two forms of x.
+- `dy` as a `?:`; with if / else 85.9%. The last-icon test is `n - 1 != i`, as in the twin (`i != n - 1`: 1 difference).
+- The twin's int local for the full-life test is not needed here.
+
+### New idioms (in the guide)
+
+Two entries at the end of docs/guide/idioms.md, one index line each: a packet's end x as a statement in the shared local, a loop's
+x in a local of its own.
+
+### What changed outside the function
+
+- The stale `(asm)` mark at func_00267350's prototype in tu_001FEBA0.c is gone; the parked file is deleted.
+
+### What remains in the unit
+
+Nothing.

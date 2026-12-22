@@ -1153,6 +1153,161 @@ void func_00265BD0(T260Part *p, int k) {
     func_00260E80(&p->f000, k, 0, y);
 }
 
-/* func_00267350: NON-MATCHING (87.6% since batch 209 - see the
-   file's header), best attempt in nonmatching/tu_00260250/func_00267350.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00260250", func_00267350);
+/* draws player pl's gauge panel each frame: the mount's life bar when there is one, the musou and
+   life bars with their frames and colours, the item row and the musou stock icons - func_00264A70
+   at the other place, without the quarter disc; the panel's rows are dy lower for the second player */
+//@ func_00267350 0x267350
+void func_00267350(T260Part *p, T260E *e) {
+    int pl;
+    int dy;                 /* the second player's panel is 0xC0 lower */
+    int hm;                 /* widths on the screen, as in func_00264A70 */
+    int hc;
+    int seg;
+    int w80;
+    int w82;
+    int w84;
+    int w86;
+    int w88;
+    int m6;                 /* full stocks (n: all of them) */
+    int r1;
+    int r2;
+    int a;
+    int b;
+    int c;
+    int y;
+    f32 r;
+    f32 f;
+    T260Life *l;
+    s16 *g;    T260Quad *q;
+    int i;
+    int n;
+    T260Quad *q2;
+    int x;
+    int xx;                 /* of a stock icon */
+    if (e->fB8 & 4) {
+        pl = 0;
+    } else if (e->fB8 & 8) {
+        pl = 1;
+    }
+    dy = pl == 0 ? 0 : 0xC0;
+    if (t260_ride(e)) {
+        r = (f32)e->fC->l.max / 430.0f;
+        hm = (int)(250.0f * r);
+        hc = (int)(250.0f * (r * ((f32)e->fC->l.cur / (f32)e->fC->l.max)));
+    } else {
+        hm = 0;
+        hc = 0;
+    }
+    l = &e->l;
+    g = &T260_GS->pl[pl].f3C;    n = l->mmax / *g;
+    r = (f32)l->max / 430.0f;
+    f = 250.0f * r;
+    w80 = (int)f;
+    w84 = (int)(f * (f32)l->f84 / (f32)l->max);
+    w82 = (int)(250.0f * (r * ((f32)l->cur / (f32)l->max)));
+    seg = (int)(250.0f * ((f32)*g / 430.0f));
+    r = (f32)l->mmax / 430.0f;
+    w86 = (int)(250.0f * r);
+    w88 = (int)(250.0f * (r * ((f32)l->mcur / (f32)l->mmax)));
+    if (hm > 0) {
+        q = &p->f5A0[0];
+        q->xyz0 = SCE_GS_SET_XYZ(T260_X(-8), T260_Y8(dy + 0x86), 0xFFFD);
+        q->xyz1 = SCE_GS_SET_XYZ(T260_X(0x10), T260_Y8D(dy + 0x86, 0xE), 0xFFFD);
+        p->f5A0[1].xyz0 = SCE_GS_SET_XYZ(T260_X(0x10), T260_Y8(dy + 0x86), 0xFFFD);
+        x = hm + 0x10;
+        p->f5A0[1].xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8D(dy + 0x86, 0xE), 0xFFFD);
+        p->f5A0[2].xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x86), 0xFFFD);
+        p->f5A0[2].xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x20), T260_Y8D(dy + 0x86, 0xE), 0xFFFD);
+        q = &p->f2D0[0];
+        q->xyz0 = SCE_GS_SET_XYZ(T260_X(0x10), T260_Y8(dy + 0x88), 0xFFFD);
+        q->xyz1 = SCE_GS_SET_XYZ(T260_X(hm + 0x14), T260_Y8D(dy + 0x88, 5), 0xFFFD);
+        p->f410[0].xyz0 = SCE_GS_SET_XYZ(T260_X(0x10), T260_Y8(dy + 0x88), 0xFFFD);
+        p->f410[0].xyz1 = SCE_GS_SET_XYZ(T260_X(hc + 0x10), T260_Y8D(dy + 0x88, 4), 0xFFFD);
+        p->f410[0].rgbaq = SCE_GS_SET_RGBAQ(0x6B, 0x38, 0x08, 0x80, 0x3F800000);
+    } else {
+        p->f5A0[0].xyz0 = 0;
+        p->f5A0[0].xyz1 = 0;
+        p->f5A0[1].xyz0 = 0;
+        p->f5A0[1].xyz1 = 0;
+        p->f5A0[2].xyz0 = 0;
+        p->f5A0[2].xyz1 = 0;
+        p->f2D0[0].xyz0 = 0;
+        p->f2D0[0].xyz1 = 0;
+        p->f410[0].xyz0 = 0;
+        p->f410[0].xyz1 = 0;
+    }
+    for (i = 0; i < 2; i++) {
+        q = &p->f500[i];
+        if (n <= i) {
+            q->xyz0 = 0;
+            q->xyz1 = 0;
+        } else {
+            x = seg * (i + 1) + 0xC;
+            q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x9F), 0xFFFD);
+            q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 8), T260_Y8D(dy + 0x9F, 0xB), 0xFFFD);
+        }
+    }
+    x = w86 + 0x10;
+    q = &p->f5A0[4];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0xA8), 0xFFFD);
+    q = &p->f5A0[5];
+    q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x9D), 0xFFFD);
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x20), T260_Y8D(dy + 0x9D, 0xE), 0xFFFD);
+    q = &p->f2D0[2];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 4), T260_Y8(dy + 0xA7), 0xFFFD);
+    q = &p->f410[2];
+    x = w88 + 0x10;    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0xA6), 0xFFFD);
+    func_00261B50(q, l->mcur / *g);
+    x = w80 + 0x10;
+    p->f5A0[7].xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x9D), 0xFFFD);
+    q = &p->f5A0[8];
+    q->xyz0 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x91), 0xFFFD);
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 0x20), T260_Y8D(dy + 0x91, 0xE), 0xFFFD);
+    q = &p->f2D0[1];
+    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x + 4), T260_Y8(dy + 0x9B), 0xFFFD);
+    q = &p->f410[1];
+    x = w82 + 0x10;    q->xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x9A), 0xFFFD);
+    x = w84 + 0x10;
+    p->f2D0[3].xyz1 = SCE_GS_SET_XYZ(T260_X(x), T260_Y8(dy + 0x9A), 0xFFFD);
+    a = 0;
+    b = 0;
+    q2 = &p->f2D0[3];
+    if (t260_low(l)) {
+        q2->rgbaq = SCE_GS_SET_RGBAQ(0x60, 0x25, 0x27, 0x78, 0x3F800000);
+        a = 1;
+    } else if (t260_half(l)) {
+        q2->rgbaq = SCE_GS_SET_RGBAQ(0x69, 0x50, 0x1E, 0x78, 0x3F800000);
+        b = 1;
+    } else {
+        q2->rgbaq = SCE_GS_SET_RGBAQ(0x26, 0x4F, 0x40, 0x78, 0x3F800000);
+    }
+    c = 0;
+    if (l->cur == l->max) {
+        c = 1;
+    }    func_00261870(q, a, b, c);
+    if (hm > 0) {
+        func_00261270(pl, &p->f000, 0, dy - 0xC);
+    } else {
+        func_00261270(pl, &p->f000, 0, dy);
+    }
+    m6 = l->mcur / *g;
+    y = dy + 0xA7;
+    xx = 12;
+    r1 = func_00262240(p, n, pl, xx, y);
+    r2 = func_00261DB0(p, m6, pl, xx, y);
+    for (i = 0; i < n; i++) {
+        q = &p->f8C0[i];
+        if (r1 != 0 || n - 1 != i) {
+            if (r2 == 0 && i < m6) {
+                q->hdr[3] = func_00107040(D_004E3070[0], 0x3F40);
+                func_00262140(q);
+            } else {
+                q->hdr[3] = func_00107040(D_004E3070[0], 0x3F41);
+                q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0x80, 0x3F800000);
+            }
+            q->xyz0 = SCE_GS_SET_XYZ(T260_X(xx), T260_Y8(y), 0xFFFD);
+            q->xyz1 = SCE_GS_SET_XYZ(T260_X(xx + 0x10), T260_Y8D(y, 0x12), 0xFFFD);
+            xx += 14;
+        }
+    }
+}

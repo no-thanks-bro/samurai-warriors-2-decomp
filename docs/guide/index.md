@@ -369,3 +369,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One flag byte stored three times (bit A, bit B, bit A), ours lacks the first store → the first one through a byte offset past a smaller struct's end 8078-8082 "Three stores to one flag byte"
 - A member's address in an s register for the whole function, the record's other members through another → a pointer local defined after the first values 8083-8085 "A member's address held in an s register"
 - `step++` in another place among an arm's stores → one permutation sweep per switch arm, the best keys together 8086-8088 "A step byte's stores in the wrong place"
+- The next packet's end x (`w + 0x10`) added before the previous packet's `sd`, ours after the y division → `x = w + 0x10;` as a statement, in the local the other end x share 8089-8092 "A packet's end x"
+- A loop's x, its x * 16 and the element pointer in each other's s registers → the loop's x in a local of its own 8093-8095 "An icon loop's x"

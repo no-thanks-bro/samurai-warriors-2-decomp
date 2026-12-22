@@ -133,7 +133,7 @@ part: standing line 3.
   enum index for "the record's address made again", and the pad inlines `t27_on` /
   `t27_ok` / `t27_oktrig` / `t27_human` (`docs/notes/batch299.md`, Part C;
   `docs/notes/batch297.md`, Part C).
-- [ ] Part B: func_00267350 (tu_00260250, 0xCE0, parked at 87.6%): written again as a
+- [x] Part B: func_00267350 (tu_00260250, 0xCE0, parked at 87.6%): written again as a
   copy of its twin func_00264A70 (matched in batch 299 Part D: the same draw at the other
   screen place) with its own constants - not a patch of the parked file. The twin's u8
   inlines close the `slt v1` / `slt at` difference its header lists
