@@ -61,6 +61,8 @@ For the main session:
   array (`docs/notes/batch332.md`, Part H).
 - Register misses only: list for each value the values alive at the same time (its colouring
   neighbours) and look for the one that must not be there (`docs/notes/batch328.md`, Part D).
+- An early return that ends in `b epilogue+4; ld ra` (an open class of guide section 8):
+  `switch (flag) { case 0: break; default: return; }` (`docs/notes/batch330.md`, Part F).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
