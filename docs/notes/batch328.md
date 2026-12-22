@@ -83,15 +83,16 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATC
 ## Part C
 
 **Summary.** tu_00236970: func_00238780 (0x2D0, was 70.1%) **MATCH** (fix file). The unit then has only func_002391A0 open.
-tu_00300360: func_0030A990 (0x120, was 98.6%) **MATCH** (fix file).
+tu_00300360: func_0030A990 (0x120, was 98.6%) and func_003037D0 (0x520, was 98.2%) **MATCH** (fix files). Nothing of the part is left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_00238780 | 0x238780 | 0x2D0 | 6 (about 130 versions) | the real table types (`u8 buf[8][16][8]`, `TuBlk [][16][8]`, a bit-field store) instead of byte arithmetic; the count of the last inner loop read as `((FldInfo **)c)[0]->f1D` |
 | func_0030A990 | 0x30A990 | 0x120 | 1 (48 versions) | the mask first in the `&`, the byte read before it through `u8 *const q` |
+| func_003037D0 | 0x3037D0 | 0x520 | 2 (108 versions) | the random pick and the player record as two nested inlines, `&t303_chr(t303_pick(lst, cnt))->f40` |
 
 Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/fixes/tu_00236970__func_00238A50.c` -> both MATCH, unit 36/36; the same with
-`staging/fixes/tu_00300360__func_0030A990.c` -> MATCH.
+`staging/fixes/tu_00300360__func_003037D0.c staging/fixes/tu_00300360__func_0030A990.c` -> both MATCH, unit 199/199.
 
 ### Idioms (Part C)
 
@@ -103,3 +104,13 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/
 - `[order]` one `and` with its operands swapped where the byte is loaded before the mask is built -> the mask first in the
   source and the byte read through a `const` pointer local, `u8 *const q = &bits[k]; m = *q; (1 << s) & m`: a plain (or const)
   u8 local is propagated into the `&` and the load moves behind the mask (func_0030A990).
+- `[code]` one `addiu rX, rX, frame offset` more: a local array's element read as `addu; addiu; lw 0(rX)` where the original
+  folds the offset, `addu; lw 0xD0(rX)`, and the element indexes a table inside an asm-inline operand -> two nested
+  inlines, one that returns the element (`pick(lst, n)`) and one that takes it as a value (`chr(int i)`, returns the
+  record). One of the two alone, const locals and casts do not fold it (func_003037D0).
+
+### Leads for others (Part C)
+
+- A parked file that says "the load moves behind ..." or "is propagated": the value read through `T *const q = &x;` first.
+- A random or searched index used once inside a vu0 operand: the nested-inline form of func_003037D0.
+- func_003037D0 is a static candidate (its only caller, func_003031A0, is C in the unit); not tried.
