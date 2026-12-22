@@ -333,7 +333,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   three forms each.
 - [x] Part I: func_0029A6F0 (PartsSugo6, parked at 39.7%): written again as a copy of its
   twin func_001EA8C0 (StateConfig, study 322 Part F: enum locals, flags as `? 1 : 0`).
-- [ ] Part J: func_00218550 (MiniMap): the untried lead of study 322 Part G (its notes, "Part
+- [x] Part J: func_00218550 (MiniMap): the untried lead of study 322 Part G (its notes, "Part
   G"); its own diff first.
 - [ ] Part K: func_00166FC0 (tu_001652F0, 72.4%, the unit's last asm function): the same
   misses as func_00166C40, which study 322 Part H matched (the key loop in an inline that

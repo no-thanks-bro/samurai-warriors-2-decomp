@@ -616,3 +616,69 @@ The item allows three forms and the brief 8 runs for a small function; I went ov
 - Lead (not tried): parked `[order]` files with a run of like statements whose instructions are all right: the reused locals. An order sweep cannot find this form, it
   only moves statements.
 - The full build was not run (harness-only).
+
+## Part J
+
+### Summary
+
+func_00218550 (MiniMap, 0x6C0, puts a small marker on the map of each player whose officer has item kind 0x27; parked at 74.2%): **MATCH**,
+fix file `staging/fixes/MiniMap__func_00218550.c`. No edit outside the function, and the old pragma (`opt_propagation off`) is gone. It was the
+unit's last asm function.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MiniMap__func_00218550.c
+MATCH        staging/fixes/MiniMap__func_00218550.c  430/430  marker -1 line, head +66, desc +2 lines
+unit MiniMap: 25/25 MATCH, data OK
+```
+
+| address | size | was | sweeps | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x218550 | 0x6C0 | 74.2% | 6 (242 versions) | the marker block in the form of the matched func_00181470, the second map through its own symbol, one of the two item reads with an unsigned index |
+
+The item allows three forms; I went past that because each sweep raised the score.
+
+### func_00218550
+
+The lead of Part G (the reassigned variable) was right about the miss, a product the original computes again, but not about the form: `n = D[0];
+n = ...chara[n]...` scores the same as without it (93.7%). What moved the score:
+
+| step | score |
+| --- | --- |
+| the parked version | 74.2% |
+| the marker block as an inline with one arm per map (func_00181470's form: symbols of the first map's members, early returns), with the old pragma; the first half then matches | 87.9% |
+| the second map as `(MnMap *)D_0058DE30` in the function and in the inline, no pragma | 93.7% |
+| one of the two item reads with an unsigned index | **MATCH** |
+
+- Without the pragma all that was left at 93.7% was the character's address (`sll` / `subu`), shared by ours and computed twice by the original. The
+  unsigned index may be on either read: `mn_has(u32 ch)` or `chara[(u32)D[0]]`. On both, it is shared again.
+- With the second map as `&MN[1]` the inline's copy of the pointer (`daddu a0, s0`) is missing and f260 / f264 are not loaded again.
+  The symbol in only one of the two places: 93.0%.
+- Needed, each checked by taking it out: `D_0058DE30` declared as bytes (as `MnMap []`: 95.4%), the `(f32)` casts on sy (the parked header's "no change"
+  was for the old structure), and the second item read through the cast view `MN_GS` (`D_004DEAB0.chara` puts the offset into the symbol: 2 immediates differ).
+- Not needed: reading the point a second time in the inline's arms, which func_00181470 does.
+
+I did not look at the compiler's stages, so why the symbol's type and the casts matter is not known.
+
+### Idioms
+
+- `[code]` a table element's address (`sll` / `subu` chain) computed again for a second read of the same index, ours shares it -> an unsigned index in one
+  of the two reads (an inline's `u32` parameter is enough). A third solved case of "a duplicated expression the original does not CSE"; the same rule as
+  the index's "x and z of one table cell" line, which should also be named under the duplicated-expression line.
+- `[code]` a copy of a struct pointer (`daddu a0, s0`) before an inlined block and its members loaded again, ours uses the one pointer -> the object
+  through its own symbol (`(T *)D_0058DE30`, a byte array) in the caller and in the inline, not `&TABLE[1]`.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the one file; no `config/units.csv` or header change.
+- By hand: the unit's head comment (its count, and func_00218550 in the parked list). The fix's `func_00191070` prototype makes the one further down in the file
+  (above func_0021A820's prototype) a duplicate: remove the later one.
+- Linkage: stays global (func_00197620 of tu_00196E60 calls it, `tools/refs.py`).
+- D_0058DBA8, D_0058DDE4, D_0058DE00 and D_0058DE04 are now declared in two C files (tu_00181470.c, MiniMap.c), D_0058DBA8 with each file's own buffer type,
+  and D_0058DE30 is `ScMap` in sc_ctrl.c but bytes here. They stay local unless the map types are joined; not tried.
+
+### For the next review
+
+- Queue an apply part for the fix file (item 311 Part H covers it).
+- How the model was found: `card.py` named func_00181470 only as "none at 0.40 or more (best 0.27)", but its data table listed four symbols that only
+  tu_00181470 also uses. For a parked function without a twin, the one other unit that uses its rarest data symbols is worth reading first.
+- The full build was not run (harness-only).
