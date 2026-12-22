@@ -22,6 +22,15 @@ For the main session:
   for others") become its next parts, for a session that has not seen them before.
 - Last checkpoint: after batch 307 (2026-12-22; 89.576%, 4787 functions).
 
+**Leads across lanes** (read this list for your functions):
+
+- func_0023ADC0, func_003542E0, func_0034DEF0: the vertex words with `/ SPR(int, 0x154)`: the X
+  word goes into a `long` before the Y word's division (`docs/notes/batch332.md`, Part B).
+- func_0017B170, func_0014F880: better versions since batch 311 Part C, in `nonmatching/`.
+- func_00190B60: its `bits` is an `int` parameter (`docs/notes/batch334.md`, Part A).
+- Byte-copy loops whose remainder differs: byte arrays as arrays of a 1-byte struct in the
+  types (`docs/notes/batch326.md`, Part A).
+
 Next free batch numbers: **315** (real build), **336** (harness).
 
 ---

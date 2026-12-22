@@ -241,6 +241,7 @@ harness-only study lanes, each with its own item, batch number, units and notes 
   matched. There is no cap on runs while a score rises; leave a function after about 40 tool
   calls without a gain and take the next. The session ends when the part is done or at about
   120 tool calls: save, tick only what is finished, `| CONTINUE` as in section 5.
+- First look at "Leads across lanes" at the top of `docs/queue.md` for your functions.
 - Read a function again against the matched functions of its own unit as it is in `src/` now
   (types, inlines, macros, parameter orders); below about 75% write it from the asm, do not
   patch the old file. Look first for: a wrong value, parameter order or argument count; a
