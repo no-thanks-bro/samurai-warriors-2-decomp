@@ -4,8 +4,8 @@
    0x38C9F0 is the square table D_0038C9F0 of the next rows). Boundary:
    docs/notes/batch228.md, "Unit boundary".
 
-   Board-game (sugoroku) rules on the game block D_005BE140 (sugoroku.h; its owner is the
-   asm row tu_0028AFD0): the squares free to buy or to take, the step test between two
+   Board-game (sugoroku) rules on the game block D_005BE140 (sugoroku.h; its owner is
+   tu_0028AFD0.c): the squares free to buy or to take, the step test between two
    squares, the money goal (func_0028AD50, sugoroku.h) and the end test, the turn change,
    the three chance tests of the special events (func_0028A960 / 0x28AAB0 / 0x28AC00), and
    two battle set-up helpers on the game state (func_0028A490: the item buff of a player at

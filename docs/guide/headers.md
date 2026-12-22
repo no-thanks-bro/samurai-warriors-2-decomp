@@ -85,6 +85,7 @@ Old section numbers (`guide §N`, `section N` in notes, tools and this text) poi
 | `include/tu_00103060.h` | pad record `T103Pad D_0043FA00` (included by types.h), pad functions |
 | `include/tu_0024A2C0.h` | seven character helpers |
 | `include/tu_0031DDD0.h` | battle sound sources and event requests (`TddRec`) |
+| `include/tu_0028AFD0.h` | the board game's set-up and the way back (`func_0028AFD0`, `func_0028C210`) |
 | `include/tu_00104290.h` | DMA packet library (`T104Node` / `T104Ot` / `T104Fill`, `t104_get`; the packet / GIF-tag functions other units call) |
 | `include/tu_002105B0.h` | stage model set (`T210Mdl`) |
 | `include/tu_002DB8E0.h`, `include/tu_002DBD20.h` | battle camera helpers (`T2DBCam`) |
@@ -281,7 +282,7 @@ Batch 301: `PartsSugo6.h` also declares `func_00296290` / `func_002962C0` (the r
 
 ### `include/sugoroku.h`
 
-(batch 55) the board-game state block `D_005BE140` (`extern u8 []`, owner tu_0028AFD0 is asm) + `SG_GAME`, its per-player records `SgPl` (0x30 at 0x2E50) / `SgGame` (`ord[4]` at 0x313A) and the bit byte `SgBits`; ModelSugo6.c and PartsSugo6.c (both still match). The turn bytes at 0x5C127A stay unit-local: ModelSugo6 needs incomplete arrays, PartsSugo6 one struct (`SgTurn`). effect.c still declares `extern u8 D_005BE140[]` itself (same type); batch 181: `int func_00289970(int j, int *ord)` (the rank order of the players into ord[4], returns j's place - PartsSugo6.c / tu_0027C110.c had a `void` copy, tu_0033BE60.c switches on it) and `u32 func_0028AD50(void)` (the money goal, compared unsigned), both asm then; tu_0033BE60.c includes it too; batch 227 (the six board-game rule units tu_002889A0 .. tu_00289F90 promoted, all include it): 23 prototypes of their functions that other C units declared, with the definitions' types (all users agreed; tu_002890D0 returns **`int`** - tu_00329680.c / tu_0033BE60.c had `void`, same code) - tu_0027C110.c, tu_00329680.c, tu_0033BE60.c and StateBattle.c (which includes it now, for func_0028A490) dropped their copies; tu_00327170.c keeps its func_00289490 (its own struct `D_005BE140` clashes with the header); every unit and parked score unchanged
+(batch 55) the board-game state block `D_005BE140` (`extern u8 []`, owner tu_0028AFD0.c, which has its own types for it) + `SG_GAME`, its per-player records `SgPl` (0x30 at 0x2E50) / `SgGame` (`ord[4]` at 0x313A) and the bit byte `SgBits`; ModelSugo6.c and PartsSugo6.c (both still match). The turn bytes at 0x5C127A stay unit-local: ModelSugo6 needs incomplete arrays, PartsSugo6 one struct (`SgTurn`). effect.c still declares `extern u8 D_005BE140[]` itself (same type); batch 181: `int func_00289970(int j, int *ord)` (the rank order of the players into ord[4], returns j's place - PartsSugo6.c / tu_0027C110.c had a `void` copy, tu_0033BE60.c switches on it) and `u32 func_0028AD50(void)` (the money goal, compared unsigned), both asm then; tu_0033BE60.c includes it too; batch 227 (the six board-game rule units tu_002889A0 .. tu_00289F90 promoted, all include it): 23 prototypes of their functions that other C units declared, with the definitions' types (all users agreed; tu_002890D0 returns **`int`** - tu_00329680.c / tu_0033BE60.c had `void`, same code) - tu_0027C110.c, tu_00329680.c, tu_0033BE60.c and StateBattle.c (which includes it now, for func_0028A490) dropped their copies; tu_00327170.c keeps its func_00289490 (its own struct `D_005BE140` clashes with the header); every unit and parked score unchanged
 Batch 301: also `func_0028A820`, `func_002892D0` (moved from their units) and the three battle set-ups `func_00337ED0` /
 `func_00338910` / `func_00339300` (moved from tu_00329680.c).
 Batch 301 Part C: `func_00280520(..., int *out, ...)` / `func_00280960` (tu_0027C110.c; tu_00329680.c and tu_00337D30.c had
@@ -439,3 +440,7 @@ a unit's public types and prototypes, once another C file needs them (named afte
 ### `include/tu_00260250.h`
 
 (batch 301, new; tu_00260250.c and tu_0019E2E0.c include it; common.h only) the level-up line of a player: `void func_00262740(int k)`.
+
+### `include/tu_0028AFD0.h`
+
+(batch 313, new; tu_0028AFD0.c, StateBattle.c, tu_0027C110.c and tu_00327170.c include it; no include of its own) `void func_0028AFD0(void)` (sets a board game up) and `void func_0028C210(void)` (the way back). tu_0028AFD0.c must not include types.h or sugoroku.h: it declares D_004DEAB0 and D_005BE140 with its own struct type.

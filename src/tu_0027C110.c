@@ -47,6 +47,7 @@
 #include "linkdata.h"       /* func_00102930 */
 #include "tu_001A1EB0.h"    /* func_001A60E0 */
 #include "vu0.h"            /* vu0CopyVector (func_0027FCE0) */
+#include "tu_0028AFD0.h"    /* func_0028AFD0, func_0028C210 */
 
 /* ---- types ---- */
 
@@ -249,7 +250,6 @@ static int func_002880A0(int k);
 static void func_002880D0(int k, int on);
 static char *func_00288110(int k, int i);
 static int func_00288170(int k);
-void func_0028C210(void);                   /* tu_0028AFD0, asm (StateBattle.c) */
 void func_0029C750(void);                   /* PartsSugo6.c */
 void func_001D8860(void);                   /* StateBattle.c */
 int func_00244530(int id);                  /* SeManager.c */

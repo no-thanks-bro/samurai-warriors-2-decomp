@@ -2,8 +2,8 @@
    0x289490-0x289F90 (13 functions); no data of its own (the file map gives the row no
    .rodata / .data / .bss row). Boundary: docs/notes/batch228.md, "Unit boundary".
 
-   Board-game (sugoroku) queries on the game block D_005BE140 (sugoroku.h; its owner is the
-   asm row tu_0028AFD0): the squares a player owns (count, price sum, the list of an area),
+   Board-game (sugoroku) queries on the game block D_005BE140 (sugoroku.h; its owner is
+   tu_0028AFD0.c): the squares a player owns (count, price sum, the list of an area),
    the rank order of the players by money (func_00289970, sugoroku.h), the squares a side
    piece may be moved to (func_00289E20, with the path search of tu_0033BE60.c) and the
    move of a side piece (func_00289490). Callers: tu_0027C110.c, tu_00327170.c,

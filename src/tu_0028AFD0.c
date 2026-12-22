@@ -13,6 +13,7 @@
    its own) and folds each member's offset into %lo; through a cast it is one block copy. */
 
 #include "common.h"
+#include "tu_0028AFD0.h"
 #include "tu_00103060.h"  /* D_0043FA00, func_001036C0 */
 
 /* ---- types ---- */

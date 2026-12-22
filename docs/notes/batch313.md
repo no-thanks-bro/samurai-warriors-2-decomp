@@ -98,3 +98,6 @@ func_001FBB50, func_001FBE10, func_001FE170 (StgTexture).
 | 2 | func_001E3290, func_001E3580, func_001E4150, func_001E4370, func_001E5D60, func_001E9A80 (tu_001E2F60; the unit is all C) | study 324 Parts G, H (and later) | head comment |
 
 Made static with group 2: func_001E3290, func_001E39D0, func_001E4150, func_001E4370, func_001E44D0, func_001E7040, func_001E73A0 (tu_001E2F60).
+
+**Whole unit tu_0028AFD0** (study 336 Parts A, B; alone in its commit): func_0028AFD0 (0x1240) and func_0028C210 (0xA50), both global; row
+`tu_0028AFD0,c,0x28AFD0-0x28CC60,,,`, no data from C. New `include/tu_0028AFD0.h` with the two prototypes (three local copies gone).

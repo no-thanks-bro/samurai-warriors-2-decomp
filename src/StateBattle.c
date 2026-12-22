@@ -52,6 +52,7 @@
 #include "sugoroku.h"      /* func_0028A490 (batch 227) */
 #include "tu_0024A2C0.h"   /* func_0024A580 (batch 243) */
 #include "tu_0031DDD0.h"   /* func_0031DFC0 / func_0031EAC0 (batch 245) */
+#include "tu_0028AFD0.h"    /* func_0028AFD0, func_0028C210 */
 
 /* MODE_NONE, Mode39C894 D_0039C894: include/types.h */
 
@@ -125,7 +126,6 @@ void func_001C32E0(void);
 /* func_00343410 / 34B0 / 3530 / 35A0: tu_00342260.h (batch 173; func_00343530 was in types.h) */
 void func_00221AA0(void);
 void func_00204A20(void);
-void func_0028C210(void);
 void func_001A4F70(void);
 void func_00204350(void);
 void func_00254E80(void);

@@ -1,6 +1,6 @@
 /* tu_0028CC60: written from scratch as a staging file (batch 270). The file map's row
-   tu_0028CC60 (0x28CC60-0x28CD50, 2 functions), before src/PartsSugo6.c (the row tu_0028AFD0
-   before it was not part of the item). Boundary: docs/notes/batch270.md, "Unit boundary:
+   tu_0028CC60 (0x28CC60-0x28CD50, 2 functions), before src/PartsSugo6.c (the unit
+   before it is tu_0028AFD0.c). Boundary: docs/notes/batch270.md, "Unit boundary:
    tu_0028CC60".
 
    Two image helpers on PartsSugo6.c's picture packs (its work block D_005C1290: img[] at

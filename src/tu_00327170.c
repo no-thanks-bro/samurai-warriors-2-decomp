@@ -31,6 +31,7 @@
 #include "tu_0017BFE0.h"    /* func_0017C150, func_0017C170 */
 #include "SeManager.h"      /* func_00244890 */
 #include "vu0.h"            /* vu0CopyVector (func_00329370, parked) */
+#include "tu_0028AFD0.h"    /* func_0028AFD0, func_0028C210 */
 
 /* ---- types ---- */
 
@@ -179,8 +180,6 @@ extern T327Sb D_0039C7D0;
 #define T327_SB D_0039C7D0
 
 /* ---- other units' functions (asm) ---- */
-void func_0028AFD0(void);                   /* tu_0028AFD0 */
-void func_0028C210(void);                   /* tu_0028AFD0 (StateBattle.c) */
 void func_00289490(int j, int k);           /* tu_00289490 (tu_0027C110.c) */
 void func_00292CB0(void);                   /* PartsSugo6.c */
 void func_00292D80(void);

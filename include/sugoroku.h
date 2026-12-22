@@ -1,7 +1,7 @@
 #ifndef SUGOROKU_H
 #define SUGOROKU_H
-/* The board-game (sugoroku) state block at .bss 0x5BE140 (batch 55). Its owner is still asm
-   (tu_0028AFD0 per the file map); ModelSugo6.c and PartsSugo6.c read it. Only the bytes the C
+/* The board-game (sugoroku) state block at .bss 0x5BE140 (batch 55). Its owner is
+   tu_0028AFD0.c (own types there); ModelSugo6.c and PartsSugo6.c read it. Only the bytes the C
    reads are named. The turn bytes at 0x5C127A stay unit-local: ModelSugo6.c reaches them as
    incomplete arrays (D_005C127A / 7E / 7F), PartsSugo6.c as one struct (SgTurn) - each form is
    what its unit's matches need. */
