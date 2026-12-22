@@ -351,10 +351,13 @@ Guesses from these four functions, not checked elsewhere:
 
 ## Part G
 
-**Summary.** tu_001E2F60: func_001E7040 (0x360, a model's bones from its key stream; was 84.7%) **MATCH**.
+**Summary.** tu_001E2F60: func_001E7040 (0x360, a model's bones from its key stream; was 84.7%), func_001E8BE0 (0x5E0, the event's
+side models; was 93.9%) and func_001E4730 (0x1F0, a model gets a resource id; was 95.9%) **MATCH**.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001E7040 | 0x1E7040 | 0x360 | 4 | the key loop as the inline of its twin func_00166FC0 (t165_pose), the time read before the key stream inside it; the valid test as `n > k` |
+| func_001E4730 | 0x1E4730 | 0x1F0 | 1 | the third parameter `u16`, the model stored through a setter inline with its own `u16 k` |
+| func_001E8BE0 | 0x1E8BE0 | 0x5E0 | 1 | that `u16` in the prototype, `w = lk` before the model count's store, `if ((bit = 1 << k) & fF0)` |
 
 Check: `tools/check_fixes.py staging/fixes/tu_001E2F60__func_001E7040.c` -> MATCH 216/216, unit 65/65, data OK.
