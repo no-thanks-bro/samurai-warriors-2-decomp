@@ -1,0 +1,29 @@
+# Batch 328 - study: fast lane, 29 parked functions in 13 units (harness-only)
+
+## Part A
+
+**Summary.** tu_00236970: func_00236970 (0x110) and func_002384D0 (0x2B0) **MATCH** (fix files in `staging/fixes/`);
+func_002391A0 (0x2C0) still 97.1%, see below.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00236970 | 0x236970 | 0x110 | 4 | the list parameter `TuNode *const head`, copied into a local before the test |
+| func_002384D0 | 0x2384D0 | 0x2B0 | 1 (27 versions) | fld_cell with its bytes as `(u8)(int)c[0]` in the tests and in the index |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00236970.c staging/fixes/tu_00236970__func_002384D0.c` -> both MATCH.
+
+### Idioms
+
+- `[order]` at the entry: the original tests the parameter register (`bnez a0`) with the copy `daddu s0, a0` in the
+  delay slot, ours copies first and tests s0 -> a `const` parameter (`T *const p`) copied into a local before the test:
+  MWCC does not propagate copies of a const value. `#pragma opt_propagation off` with the same copy matches too, so where a
+  matched function needs that pragma, a const local or parameter is worth a try (func_00236970).
+- `[flow]` / `[code]` one `andi rX, rX, 0xFF` missing where a byte loaded in an earlier block (a loop test) is used again
+  -> the later read as `(u8)(int)c[0]`; plain `(u8)c[0]`, `& 0xFF`, a u8 local or a u8 inline parameter do not give it
+  (func_002384D0).
+
+### Leads for others
+
+- tu_00190780 **func_001909B0 MATCHES** (was 90.5%) when its `fld_cell` is the inline `fld_cell_u8` of
+  `staging/fixes/tu_00236970__func_002384D0.c`; func_00190B60 goes from 82.9% to 92.1% (`[regs]`, 6 rows left).
+  The cast cannot go into Field.h itself: Field.c's func_0018F0F0 and func_00190220 stop matching, all other users stay.
