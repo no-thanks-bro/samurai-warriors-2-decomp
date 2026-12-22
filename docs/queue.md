@@ -156,6 +156,13 @@ are left out of the sweep).
   names are edited by hand, and the idioms of its Parts A / B go into the guide (standing
   lines 1 and 3). Any other file in `staging/fixes/` or `staging/improved/` belongs to
   the running study and is left alone.
+- [ ] Part F (apply, launched between two function parts): the fix file of study 320 Part C,
+  `staging/fixes/tu_0017DAE0__func_0017DAE0.c`, with `tools/check_fixes.py --apply` (no
+  data range, no include); then the unit's head comment, which still calls the function
+  asm, is edited by hand, and the idioms of `docs/notes/batch320.md` Part C go into the
+  guide (the one on a duplicated expression also where the guide lists that class as
+  open). Fix files the main session adds to this line go in the same way; any other
+  file in `staging/fixes/` or `staging/improved/` belongs to the running study.
 
 Notes → `docs/notes/batch309.md`.
 Commit: `tools/commit_batch.sh build 309 "<what>"` — a commit per part.
