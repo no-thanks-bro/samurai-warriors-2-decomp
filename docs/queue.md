@@ -165,6 +165,15 @@ are left out of the sweep).
   (study 320 Part D: stays global, its caller func_00315430 is asm; the unit's head
   comment by hand; the two idioms of Part D into the guide). Any other
   file in `staging/fixes/` or `staging/improved/` belongs to the running study.
+- [ ] Part G (apply, launched right after Part C): `staging/fixes/tu_001B5390__func_001BBBA0.c`
+  (study 320 Part E) with `tools/check_fixes.py --apply`, and in the same commit the unit's
+  `.rodata` range 0x377D50-0x377DD0 in `config/units.csv` (four jump tables; check the end
+  with `tools/rodata_range.py`). Then the prototype of func_001B04F0: decision (main
+  session) - the two floats before `u32 *out` in the definition and every caller, kept only
+  if `tools/harness_all.py` and `tools/check_parked.sh` (the parked func_00268A00 calls it)
+  stay the same or get better; otherwise leave it as it is. The five idioms of
+  `docs/notes/batch320.md` Part E into the guide. Any other file in `staging/fixes/` or
+  `staging/improved/` belongs to the running study.
 
 Notes → `docs/notes/batch309.md`.
 Commit: `tools/commit_batch.sh build 309 "<what>"` — a commit per part.
