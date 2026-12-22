@@ -244,3 +244,59 @@ The product may be written in each timer or kept in an f32 local; converted to u
 - `D_0037A34F` gets a second local extern (src/ItemModel.c has the first, same type): one header for both. The fix file
   also carries the prototype of func_001D7F30, which no header declares.
 - The parked header's lead (members f1C / f20[]) was half of it: the parked file had both through one pointer.
+
+## Part F
+
+### Summary
+
+func_00288190 (tu_0027C110, 0x810, 513 insns, was parked at 99.6%): **MATCH with one header edit**, fix file
+`staging/fixes/tu_0027C110__func_00288190.c`. It was the unit's last asm function. No data range; it stays global.
+
+**Outside the function (real-build lane, needed first)**: the square table is `.rodata` and must be declared const.
+
+| file | edit |
+| --- | --- |
+| `include/types.h` | `extern const u8 D_0038C9F0[];` (was `extern u8`) |
+| `src/tu_0027C110.c` func_00280D60, `src/ModelSugo6.c` func_002E72F0, `src/PartsSugo6.c` func_00294590 | the local `u8 *e;` -> `const u8 *e;` |
+| `src/SceneCharaSel.c` func_002AB6A0 | the local `u8 *t;` -> `const u8 *t;` |
+| `nonmatching/tu_00327170/func_00329370.c` | t327_sq's `u8 *e;` -> `const u8 *e;` |
+
+Against the live headers the fix file is still 99.6% (4 bad), because it cannot carry the edit. With the edit in a scratch copy
+(the unit and `types.h` side by side in one folder):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0027C110__func_00288190.c
+diff  99.6%  4 bad, orig 513 comp 513        unit tu_0027C110: 96/97 MATCH, data OK
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b318f/live/tu_0027C110.c staging/fixes/tu_0027C110__func_00288190.c
+MATCH        513/513                         unit tu_0027C110: 97/97 MATCH, data OK
+```
+
+All 13 units in `src/` that name D_0038C9F0 were compiled with the edit (`--data`, scratch copies): every C function
+still matches and no data differs. The full build was not run (harness lane).
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x288190 | 0x810 | 99.6% | 3 sweeps (14, 19, 2 new versions) | the const table; the C of the function is the parked form unchanged |
+
+How it was found: `regwhatif.py --keep` shows the scheduler moving `k = 0` above the store only in the first direction
+loop, the one block that also holds a load (`lh` of z). `int *__restrict out` put the store back in place (and broke the
+loops, 46.4%), so the store was waiting for the load. The item's leads: the size through the board block into a
+local gave the same 4 bad, an enum counter 28.5%; the form of `t27_cellpos` (size as an argument, u32 second square)
+74.9%; the int local before a `% 4` test has no place here.
+
+### Idioms
+
+- `[order]` a constant store that the original keeps above `k = 0` (`sw; blez; daddu k`), ours below it, in a block that
+  starts with a load from a `.rodata` table -> declare the table `extern const`. The store then does not wait for the
+  load. A const cast at the access (`((const T *)p)->z`) does not do it, the extern itself must be const.
+- `[order]` a probe for "is this store waiting for a load": `__restrict` on the pointer the store goes through. If the
+  block becomes right, look for what makes the two independent (a const table); restrict itself is not the answer.
+
+### For the next review
+
+- The apply part must make the header edit and the five `const` edits above before it runs
+  `tools/check_fixes.py --apply`; with it in, tu_0027C110 has no asm function left.
+- The const table alone does not help the parked users of the same table: func_00329370 96.9%, func_0029C020 72.2%,
+  func_0033B6D0 57.3%, all unchanged (one run each).
+- Other `.rodata` tables declared without const in `include/` can hide the same miss: worth checking for the parked
+  `[order]` functions that read one.

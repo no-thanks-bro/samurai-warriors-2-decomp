@@ -430,7 +430,7 @@ real-build lane stays out).
   function): its header's untried lead; the unit's player struct has the members it
   needs since batch 301 Part E (`docs/notes/batch301.md`, Part E). Below 60% after the
   first form: write it again from the asm in func_001A0580's forms.
-- [ ] Part F: func_00288190 (tu_0027C110, parked at 99.6% - the unit's last asm
+- [x] Part F: func_00288190 (tu_0027C110, parked at 99.6% - the unit's last asm
   function): the forms that closed its siblings in batch 301 Parts C / D - the board
   size read through the board block (`D_005BE140 + 0x313F`) into a local, `t27_cellpos`,
   an int local before a `% 4` test, the enum index.
