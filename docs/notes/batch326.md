@@ -96,3 +96,20 @@ brings its jump table (0x377C00) into C: inside the unit's .rodata range, `tools
 ### For the next review (Part B)
 
 - Nothing to decide. D_004E2FD8 (u8) is now declared in three C files (also tu_00289F90.c, tu_00337D30.c): a header move for later.
+
+## Part C
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001A63F0 | 0x1A63F0 | 0x340 | 9 (about 1700 versions) | two pointers to the character record, one by pointer arithmetic from the symbol, one as the member, taken late |
+
+### Idioms (Part C)
+
+- `[code]` / `[regs]` the original keeps `BASE + i * size` in an s-register over a call for some accesses and builds the same address
+  again after the call for others -> two pointer locals in two spellings: `(T *)&GLOBAL + i` before the call, `&GLOBAL.member[i]`
+  as a statement of its own where the second address is formed. Both as members, or both as casts, are one value.
+- `[order]` a wrong load order in the unrolled copy before it: move that second pointer's statement (and the constant store before it)
+  behind the copy's tail (93.7% -> MATCH), the copy itself was right.
+- `[code]` a copy of n words where word 0 is stored through the pointer passed to the clear call and words 1.. through the record's
+  base -> `u32 *st = (u32 *)g + 1;` for the call and `((u32 *)g)[1 + k] = r->v[k];` over all n (a member array: every store from one base).
+- `[regs]` `x = value | (old & 0x80)` with the value loaded first -> `u8 v = value; v |= old & 0x80; x = v;`.
