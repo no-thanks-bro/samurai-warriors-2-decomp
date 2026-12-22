@@ -2908,8 +2908,8 @@ merged in batch 115; docs/notes/batch114.md)** - 39 of 42, 31 at the first compi
   / inline spellings fold to `sltu`; 0x309C20). Batch 96's numbering: `int cnt = 0;` declared
   before `Obj70 *o` swaps their s-registers (0x30A3F0); two QVec locals swapped on the stack:
   swap their declarations (0x30AC80).
-- Open (parked): operand order of a `bne` / `and` whose other spellings move a load (0x309C20,
-  0x30A990, 1 bad each); 0x30AFA0 (3 bad): with the cell in one `int n` (if / else, the matched
+- Open (parked): operand order of a `bne` / `and` whose other spellings move a load (0x30A990,
+  1 bad; 0x309C20 matched: an enum); 0x30AFA0 (3 bad): with the cell in one `int n` (if / else, the matched
   twin 0x303550's form) the block order is right but o / st / r take s1 / s0 / s2 instead of s2 /
   s1 / s0; with a separate k or the inline the registers are right and the `r != NULL` test
   moves above the cell (batch 115, 13 forms).
@@ -8332,3 +8332,9 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   through a pointer local (`q = &GS->pl[i]; q->cnt[k]`); everything through one of the two gives one address (func_001A0380).
 - *[code] A second `lui; addiu %lo(SYM + K)` for a byte of a global, the original adds K in the load (`lbu 0xEB(a1)`)*: the byte
   through the same cast view as the other accesses, not through the symbol's own type (func_001A0380).
+- *[regs] `bne v0(loaded byte), v1(value of a two-arm inline)`, ours swapped, and the byte's load moves above the arms when the
+  C operands are swapped*: the inline's result in an **enum** local, the byte on the left of the test: `T309Kind c =
+  t309_cell(o); if (D_0039C798[k] == c)`; every integer type and a cast in the test fail (func_00309C20).
+- *[regs] The two `lui`s of a pair of byte stores in each other's register, the instruction order right*: store through the
+  members of the enclosing block (`D_004E18F0.pad[3]`), not through the bytes' own symbols, the value the original loads first in
+  a local; look for another unit that writes the same bytes (func_001EB700).

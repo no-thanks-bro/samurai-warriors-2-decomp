@@ -1,10 +1,9 @@
 /* StateConfig.c -- 0x1EA370-0x1EE660 (34 functions, 0x42F0 bytes).
    Batch 8 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
    tools/mwcc_try.py. No VU0 functions.
-   Status: 31/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
-   staging/ in batch 23; batch 42: +1, func_001EC600). Parked (best attempts in
-   nonmatching/StateConfig/, docs/notes/batch17.md, batch19.md): func_001EAAB0, func_001EA8C0,
-   func_001EB700.
+   Status: 32/34 MATCH (--data clean; batch 8: 13, batch 17: +11, batch 19: +6; promoted from
+   staging/ in batch 23; batch 42: +1, func_001EC600; batch 307: +1, func_001EB700). Parked (best attempts in
+   nonmatching/StateConfig/, docs/notes/batch17.md, batch19.md): func_001EAAB0, func_001EA8C0.
    Options screen: copies the settings bytes after D_004E18F0 and the two pad set-ups in the
    game state to work copies (D_00582950 block, .bss) and back.
    func_001EA430 must stay static (func_001EC170 relies on its clobber set, batch 19).
@@ -119,7 +118,7 @@ void func_00318330(void *p);
 /* func_002F9D10: tu_002F9D10.h */
 static void func_001EADA0(int);
 static void func_001EB250(void);
-void func_001EB700(void);
+static void func_001EB700(void);
 static void func_001EBB70(void);
 static void func_001EC170(void);
 static void func_001EC600(void);
@@ -565,9 +564,105 @@ static void func_001EB560(void)
     }
 }
 
-/* PARKED: nonmatching/StateConfig/func_001EB700.c (98.6%, lui register colouring of two
-   volatile stores). */
-INCLUDE_ASM("asm/nonmatchings/StateConfig", func_001EB700);
+/* the option screen's input step, the cursor over the five rows, the on / off rows and the leave
+   / cancel keys */
+//@ func_001EB700 0x1eb700
+static void func_001EB700(void)
+{
+    int t = pad_trig();
+    int r = pad_rep();
+    CfgOpt *const p = (CfgOpt *)&D_00582950;
+
+    if (D_00582A3C[0]) {
+        if (++D_00582A28[0] > 0xF) {
+            func_001EADA0(1);
+            D_00582A28[0] = 0;
+            D_00582A3C[0] = 0;
+        }
+        return;
+    }
+    if (t & 0x40) {
+        switch (D_00582A2B[0] + 0xD) {
+        case 0x10:
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_001EADA0(8);
+            break;
+        case 0x11:
+            func_00244890(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+            func_001EADA0(1);
+            func_001EA670(p);
+            break;
+        }
+    } else if (t & 0x10) {
+        int x;
+
+        func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        if (func_001EA7C0(p)) {
+            D_00582A28[0] = 0;
+            D_00582A3C[0] = 1;
+        } else {
+            D_00582A28[0] = 0xF;
+            D_00582A3C[0] = 1;
+        }
+        func_001EACF0();
+        x = p->fC;
+        D_004E18F0.pad[3] = p->f8;
+        D_004E18F0.pad[4] = x;
+        func_00100EA0(&p->f8, &p->fC);
+    } else if (r & 0x1000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_00582A2B[0] = (D_00582A2B[0] + 4) % 5;
+    } else if (r & 0x4000) {
+        func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+        D_00582A2B[0] = (D_00582A2B[0] + 1) % 5;
+    } else if (r & 0x8000) {
+        switch (D_00582A2B[0] + 0xD) {
+        case 0xD:
+            if (p->f10 > 0) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                p->f10 = 0;
+            }
+            break;
+        case 0xE:
+            if (p->f11 > 0) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                p->f11 = 0;
+            }
+            break;
+        case 0xF:
+            if (p->f12 > 0) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                p->f12 = 0;
+            }
+            break;
+        case 0x10:
+            break;
+        }
+    } else if (r & 0x2000) {
+        switch (D_00582A2B[0] + 0xD) {
+        case 0xD:
+            if (p->f10 < 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                p->f10 = 1;
+            }
+            break;
+        case 0xE:
+            if (p->f11 < 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                p->f11 = 1;
+            }
+            break;
+        case 0xF:
+            if (p->f12 < 1) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                p->f12 = 1;
+            }
+            break;
+        case 0x10:
+            break;
+        }
+    }
+}
 
 //@ func_001EBB70 0x1ebb70
 static void func_001EBB70(void)

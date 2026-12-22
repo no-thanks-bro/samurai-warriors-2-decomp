@@ -40,7 +40,7 @@
    draw-table entry func_003098F0), 22 (objects thrown along a parabola, D_005E8200 /
    D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists D_005E8110), 28 (object bit
    rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
-   Parked (nonmatching/tu_00300360/): 0x301530, 0x3037D0, 0x306150, 0x309C20, 0x30A990,
+   Parked (nonmatching/tu_00300360/): 0x301530, 0x3037D0, 0x306150, 0x30A990,
    0x30AFA0. */
 
 #include "common.h"
@@ -4052,7 +4052,43 @@ void func_00309BF0(u8 *data, u32 size)
     func_00118E30(D_0039C798, data, 2);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00309C20);
+typedef enum { T309_P1, T309_P2 } T309Side;
+/* what t309_cell gives: the kind number, 0x28 = no kind */
+typedef enum { T309_NOKIND = 0x28 } T309Kind;
+
+/* type 7's f14 iterator, calls fn(i, arg) for each object of this mode's cell kind that has a
+   cell of id p[0] in its box */
+//@ func_00309C20 0x309c20
+int func_00309C20(u8 *p, int (*fn)(u32, void *), void *arg)
+{
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i = 0;
+    u32 n = func_00196F70();
+    T309Side k = (D_004E2F70[0] & 0x100000) ? T309_P2 : T309_P1;
+
+    for (; i < n; i++, o++) {
+        T309Kind c = t309_cell(o);
+
+        if (D_0039C798[k] == c) {
+            u8 *b = &o->f6C;
+            int found = 0;
+            int x;
+            int z;
+
+            for (z = b[1]; z <= b[3] && !found; z++) {
+                for (x = b[0]; x <= b[2] && !found; x++) {
+                    if (p[0] == func_00194CC0(o->f60, x, z)) {
+                        found = 1;
+                    }
+                }
+            }
+            if (found) {
+                fn(i, arg);
+            }
+        }
+    }
+    return 1;
+}
 
 /* switch the objects of kind D_0039C798[a] / [b] on a cell of id id */
 //@ func_00309DB0 0x309DB0

@@ -194,6 +194,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A sprite inner loop all shifted, the preheader hoists `j * 2` before `j * 0xA0` → the sprite pointer after the lerps, before the alpha 8303-8305 "A sprite loop's inner loop with every register shifted"
 - A decoder loop where a second name `ty = type` for the switch value changes nothing → give it another type (an enum) 8312-8316 "A decoder loop where"
 - `sltu t3, hi, idx; bnez t3` for an upper bound, ours `sltu at` → `!(hi < idx)`; the score may fall until the other residual is fixed 8317-8319 "for an upper bound, ours"
+- `bne` of a loaded byte and a two-arm inline's value, operands swapped → the inline's result in an enum local, the byte on the left 8335-8337 "value of a two-arm inline"
+- The two `lui`s of a pair of byte stores in each other's register → store through the enclosing block's members 8338-8340 "of a pair of byte stores in each other"
 
 ## [order] the same instructions in another order
 
