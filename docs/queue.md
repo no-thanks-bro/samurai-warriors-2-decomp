@@ -217,7 +217,10 @@ study is in), and in Parts A / B the units of the parked files they match.
   unit is all C then); `staging/fixes/StateConfig__func_001EA8C0.c` and
   `__func_001EAAB0.c` (the unit's last two); `staging/fixes/tu_0023C8C0__func_0023FD00.c`
   (study 322 Part F: `src/tu_0023C8C0.c` first gets the edit in the fix file's header, the
-  `sed` line there). The idioms of `docs/notes/batch322.md` Parts E / F into the guide;
+  `sed` line there); `staging/fixes/cmnparts__func_001B0150.c` and
+  `staging/fixes/Bullet__func_001B4B70.c` (study 322 Part C: the same, each unit first gets
+  the `sed` edit in its fix file's header). Two commits are fine. The idioms of
+  `docs/notes/batch322.md` Parts C / E / F into the guide;
   `docs/parked_triage.md` rebuilt.
 - Apply parts: the main session writes them here as studies 320 / 322 report fix files
   (standing line 3).
