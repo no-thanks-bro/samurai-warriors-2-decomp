@@ -141,3 +141,9 @@ func_001A4AD0 uses the type T1AGv that came with func_001A36D0's fix (already in
 ### For the next review (Part C)
 
 - Nothing to decide.
+
+## Part D
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001A6730 | 0x1A6730 | 0x110 | 2 (about 170 versions) | no pointer local: every access spelled out from the global; the table bytes as in func_001A63F0 |
