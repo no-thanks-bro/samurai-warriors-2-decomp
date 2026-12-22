@@ -79,3 +79,21 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATC
 - A v0 / v1 or s-register swap where named locals are "propagated away" (the parked headers' words): the copy through the address,
   `v = *(u32 *)&x;`, is a form those files have not tried. It does not help func_002391A0 (about 750 versions, header of its
   improved file).
+
+## Part C
+
+**Summary.** tu_00236970: func_00238780 (0x2D0, was 70.1%) **MATCH** (fix file). The unit then has only func_002391A0 open.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00238780 | 0x238780 | 0x2D0 | 6 (about 130 versions) | the real table types (`u8 buf[8][16][8]`, `TuBlk [][16][8]`, a bit-field store) instead of byte arithmetic; the count of the last inner loop read as `((FldInfo **)c)[0]->f1D` |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_00238780.c staging/fixes/tu_00236970__func_00238A50.c` -> both MATCH, unit 36/36.
+
+### Idioms (Part C)
+
+- `[code]` a nibble pass `(d & ~0xF0) | ((v & 0xF) << 4)` written by hand over byte offsets `k * 8 + j` -> the element's
+  bit-field struct and a real 3-D array, with one row pointer per table (`s = buf[m][k]; b = blk[..][k]; b[j].w = s[j] - mn[j];`);
+  the declaration order of the two row pointers decides their registers (func_00238780).
+- A count that the original loads again in a later loop where ours keeps the first load -> read that one through another
+  type, `((FldInfo **)c)[0]->f1D`; only the place that is reloaded, not all of them (func_00238780).
