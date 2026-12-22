@@ -59,6 +59,8 @@ For the main session:
   unit's own inlines in `src/` first (func_00156AF0 closed on one, `docs/notes/batch326.md`, Part F).
 - Swapped increments at the end of a loop over parallel arrays: a counter of its own for each
   array (`docs/notes/batch332.md`, Part H).
+- Register misses only: list for each value the values alive at the same time (its colouring
+  neighbours) and look for the one that must not be there (`docs/notes/batch328.md`, Part D).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
