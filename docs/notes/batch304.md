@@ -174,3 +174,61 @@ the line belongs to the top of the unit). No data, linkage or `config/` change; 
   of MotionManager still in asm loses its draft.
 - Still `INCLUDE_ASM` in the unit once Parts B and C are applied: func_001718D0, func_00172DD0
   (parked), func_00173380, func_00174150, func_00174ED0, func_00177CB0 (parked).
+
+## Part D
+
+### Summary
+
+func_00265BD0 (tu_00260250, 0x1780, 1504 insns; never tried) written from the asm: **MATCH at the
+fourth round of variants**. Fix file: `staging/fixes/tu_00260250__func_00265BD0.c`.
+
+Check (against the live `src/tu_00260250.c` and `include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00260250__func_00265BD0.c
+MATCH        staging/fixes/tu_00260250__func_00265BD0.c  1504/1504  head +17, desc +2 lines
+unit tu_00260250: 13/13 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x265BD0 | 0x1780 | 4 rounds (4, 48, 60, 30 versions) | func_002645E0's start and order, func_00260E80's sprite set-up (T260_X / T260_Y / T260_SY), the screen y written out at every use, the last row's y in a local |
+
+What the function is: the set-up of player k's part of the HUD frame when it shows sprites at
+fixed places (func_002645E0 only clears them): 24 sprites and three strips, their texture header,
+colour, UV corners and position (player 0 at y 0, player 1 at y 0xC0), 12 of them hidden again right
+after; then two blend-mode packets at 0xC20 / 0xBB0 and the item row (func_00260E80).
+
+How it got there: the models were the unit's own func_002645E0 (named by the card's "same unit"
+line) and func_00260E80 (its callee); the named twin func_0028DA20 (0.37) was not opened. Round 1
+98.7% (y written out) / 52.5% (y in one local), round 2 99.4% (i declared before s), round 3 no
+gain (the last loop's y in a local as a whole, the for-init forms), round 4 MATCH.
+
+Edits outside the function: none (no data, no linkage, no prototype change; it stays global,
+func_00204350 of tu_001FEBA0 calls it). At the apply `/* tu_00260250 (asm) */` at its prototype in
+`src/tu_001FEBA0.c` is stale. The fix file reaches T260Part's padBB0 / padC20 through a cast to
+its T260Reg; they could become members (not tested).
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- `[code]` 52% with `sll` / `addiu` / `lq` / `sq` missing in a run of sprites that share a row: the
+  original keeps the GS y (`sy * 16 - 0xE00`) of each row in a saved register, ours the screen y:
+  write `T260_SY(y + 0x86)` out at every use, no `sy` local (52.5% -> 98.7%).
+- `[code]` / `[order]` a loop preheader where a hoisted `(y + K) * 640 / 480 ..` starts with the sum
+  in a0 (the original v1) and lacks one `nop` before `mfhi`: only the sum in a local, `ty = y + K;`,
+  used in the loop **and** after it (before the loop, in the for-init or in the body: all MATCH);
+  used in the loop only 97.5%; the whole product in a local 99.4%.
+- `[regs]` a loop counter and its block pointer swapped (s1 / s2): the counter declared before the
+  pointer (`int i;` above `T260Strip *s;`; 98.7% -> 99.4%).
+
+### Remaining in the unit
+
+Still `INCLUDE_ASM` once this is applied: func_00262770, func_00264A70, func_00267350 (parked).
+func_00262770 is set up by the same caller (func_00204350); T260_SPR and the two y rules above are
+the first thing to try there (a lead, its asm was not read).
+
+### For the next review
+
+- `docs/queue.md`: this was the item's last part. The fix file waits in `staging/fixes/` for the
+  next apply part of the real-build lane.
