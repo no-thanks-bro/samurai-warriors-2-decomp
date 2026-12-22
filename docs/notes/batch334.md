@@ -443,3 +443,19 @@ parked function left (tu_001B5390 44 of 44, StgTexture 51 of 51).
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001B5390__func_001BF3A0.c` -> `MATCH 111/111`, `unit tu_001B5390: 44/44 MATCH, data OK`.
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StgTexture__func_001FCB90.c` -> `MATCH 64/64`, `unit StgTexture: 51/51 MATCH, data OK`.
 For the next review: guide section 8 lists "a preset 0 / 1 flag" as an open class with no fix; it has one now.
+
+## Part L (tu_0033B5C0, tu_0024A750, tu_001F2180)
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0033B6D0 | 0x33B6D0 | 0x3E0 | 57.3% | one distance variable for both loops, the best item preset to 5, the slot read through an integer address |
+
+### New idioms
+
+- *[code] A local array's element read as `addu a0, i4, sp; addiu v1, a0, 0x70; lw v1, 0(v1)` where ours folds the offset (`lw 0x70(a0)`)*: the
+  address as an integer, `*(u32 *)(u32)&idx[i]` (also through a `u32` / `int` local); 25 pointer, volatile, struct and inline spellings all
+  fold - func_0033B6D0.
+- *[regs] A value of a first loop in f2, the original in f1, regwhatif "r32 and r33 both need f1 but are live at the same time"*: the second
+  one is set only under a condition later, so it is live from the function's entry. One variable for both - func_0033B6D0.
+- *[regs] A constant that is used twice, `li a3, 5` ... `daddu t5, a3, zero` before the loop*: a3 is a variable that starts at the constant
+  and is overwritten in the loop (`best = 5; n = best - level;`), the copy is the hoisted constant - func_0033B6D0.
