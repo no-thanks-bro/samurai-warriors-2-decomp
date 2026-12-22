@@ -181,7 +181,7 @@ Units of this item: tu_002691D0.
   line 3.
 - [x] Part B: func_002696A0 (tu_002691D0, 0xB10).
 - [x] Part C: func_0026B840 (tu_002691D0, 0x1990).
-- [ ] Part D: func_0026D1D0 (tu_002691D0, 0x19D0).
+- [x] Part D: func_0026D1D0 (tu_002691D0, 0x19D0).
 
 1. `tools/check_fixes.py --apply` still drops a comment that stands directly below the
    `//@` tag of a fix file (batch 297 Part F; batch 299 Part A fixed the one below the
@@ -373,7 +373,7 @@ real-build lane stays out).
 - [x] Part D: func_00177CB0 (MotionManager, parked at 69.6% - the unit's last asm
   function): the lead in its header (study 314 Part F: the pointer assigned in two
   steps, loop variables shared by both passes; `docs/notes/batch314.md`, Part F).
-- [ ] Part E: func_001A0380 (tu_0019E2E0, parked at 62.2% - the unit's last asm
+- [x] Part E: func_001A0380 (tu_0019E2E0, parked at 62.2% - the unit's last asm
   function): its header's untried lead; the unit's player struct has the members it
   needs since batch 301 Part E (`docs/notes/batch301.md`, Part E). Below 60% after the
   first form: write it again from the asm in func_001A0580's forms.

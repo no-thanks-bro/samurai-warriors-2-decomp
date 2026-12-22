@@ -196,3 +196,51 @@ already had `c` and `i` at function level, and its different loop registers came
   MotionManager has no asm function left.
 - **Lead**: parked loops with "constants not hoisted" and a 16-byte struct assignment in the body: try
   `vu0CopyVector` first (a grep of `nonmatching/` headers for "hoist"). Not tried here.
+
+## Part E
+
+### Summary
+
+func_001A0380 (tu_0019E2E0, 0x200, 125 insns, was parked at 62.2%): **MATCH**, fix file
+`staging/fixes/tu_0019E2E0__func_001A0380.c`. It makes a player's four item timers run for at least 300 frames, longer
+by his item kind 0x26. It was the unit's last asm function. No data range; it stays global. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0019E2E0__func_001A0380.c
+MATCH        staging/fixes/tu_0019E2E0__func_001A0380.c  125/125
+unit tu_0019E2E0: 8/8 MATCH, data OK
+```
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x1A0380 | 0x200 | 62.2% | 4 sweeps (16, 32, 12, 6 versions) | the form below |
+
+The first form was written again from ItemModel.c's IM_TIMER (func_002561A0: the same timers, one at a time), with the
+unit's own types. Scores of the steps (the timer expression written out each time):
+
+| flag word | timer | item byte | score |
+| --- | --- | --- | --- |
+| `T19E_GS->pl[pl].f1C` | `T19E_GS->pl[pl].f20[k]` | `T19E_GS->chr[q->chara].bon[0x26]` | 50.4% |
+| `T19E_GS->pl[pl].f1C` | `q->f20[k]` | `D_004DEAB0.chara[q->chara].fC5[0x26]` | 89.0% |
+| `T19E_GS->pl[pl].f1C` | `q->f20[k]` | `T19E_GS->chr[q->chara].bon[0x26]` | **MATCH** |
+| the last row with the game state in a local `gs` for the head | | | 78.3% |
+
+The product may be written in each timer or kept in an f32 local; converted to u32 once in a local it was
+36.6-41.1% (tried with the flag / timer forms of the first row and its relatives, not with the matching one).
+
+### Idioms
+
+- `[code]` / `[regs]` two addresses of one record live side by side, `lw 0x435C(v1)` + `addiu t0, v1, 0x435C` (base +
+  index, whole displacement) and `addiu v0, v1, 0x4340` with `0x28(v0)` -> two spellings in the C: the member at `v1`
+  through the global view (`GS->pl[i].flags`), the member at `v0` through a pointer local (`q = &GS->pl[i]; q->cnt[k]`).
+  Everything through q, or everything through the view, gives one address.
+- `[code]` a second `lui; addiu %lo(SYM + K)` for a byte in the same global while the original adds K in the load
+  (`lbu 0xEB(a1)`) -> the byte through the same cast view as the other accesses, not through the symbol's own type.
+
+### For the next review
+
+- Queue an apply part for the fix file (real-build lane): nothing to change in `config/units.csv`. With it in,
+  tu_0019E2E0 has no asm function left.
+- `D_0037A34F` gets a second local extern (src/ItemModel.c has the first, same type): one header for both. The fix file
+  also carries the prototype of func_001D7F30, which no header declares.
+- The parked header's lead (members f1C / f20[]) was half of it: the parked file had both through one pointer.
