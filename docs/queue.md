@@ -262,7 +262,7 @@ Notes → `docs/notes/batch312.md`.
 Commit: `tools/commit_batch.sh study 312 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 314 | harness-only (study) | parked functions with a lead from study 310's lists, one lead a part
+### [x] 314 | harness-only (study) | parked functions with a lead from study 310's lists, one lead a part
 
 Needs: 312 ticked (one harness session at a time). Each part names its function(s), what
 is left and the form to try; three forms at most, then save the best version with the
@@ -289,7 +289,7 @@ better → `staging/improved/`; no gain → one header line in the notes.
   parked functions whose own diff shows a miss at that read - func_0031F300
   (tu_0031EF00, 77.7%), func_001941E0 (Stage, 91.0%), func_00199120 (tu_00197AB0, 98.5%:
   the views of D_004E2DF0 and D_004E2DC4 both at once) - one run each, no other file.
-- [ ] Part F: func_00172DD0 (MotionManager, parked at 74.4%): its difference (3), the
+- [x] Part F: func_00172DD0 (MotionManager, parked at 74.4%): its difference (3), the
   rider select, in the form func_00173380 needed (`docs/notes/batch308.md`, Part A);
   its hoisted loop start with a separate local for each block (Part B). Needs 312 Part F
   reported (the same unit).

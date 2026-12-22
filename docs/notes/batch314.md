@@ -237,3 +237,63 @@ limit of three.
 - Static candidate: the only caller is func_0031F7A0 of the same unit, already C (`tools/refs.py`), and only
   `src/tu_0031EF00.c` declares it. Not tried as static here.
 - The headers of the two parked files under `nonmatching/` were not edited (not this lane's path): their new leads are above.
+
+## Part F
+
+### Summary
+
+func_00172DD0 (MotionManager, 0x5B0, 361 insns, was parked at 74.4%): **MATCH**, fix file in `staging/fixes/`, no edit
+outside the function. With it and study 312's func_00174ED0 in, the unit's only asm function is the parked
+func_00177CB0 (this one's caller).
+
+Checked against the live unit alone, and together with the func_00174ED0 fix file (the unit file is the live unit with
+only the type move that file's header names; `diff` checked):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/MotionManager__func_00172DD0.c
+MATCH        staging/fixes/MotionManager__func_00172DD0.c  361/361
+unit MotionManager: 48/48 MATCH, data OK
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b312f/u/MotionManager.c staging/fixes/MotionManager__func_00172DD0.c staging/fixes/MotionManager__func_00174ED0.c
+unit MotionManager: 49/49 MATCH, data OK
+fix files: 2   MATCH 2
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x172DD0 | 0x5B0 | 5 rounds (36, 18, 25, 20, 14 versions) | the start of the body-point loop in two steps, the two rider selects in two different forms, function-level loop variables but a local `a` in each pass, the 0x40-byte MmHit |
+
+The item allowed three forms; the third round stopped the hoist, so two more rounds finished it.
+
+The item's two leads:
+- the rider select of func_00173380 (the link read twice) gives the original's branch; the inline `mm_rider` with two
+  returns gives the same code and is the one kept;
+- a separate local for each block did not stop the hoisted loop start (the same 74.4%, or lower with separate i and c).
+
+How it got there: 72% to 74% with a dozen pointer forms of the loop start (by index: no hoist, but 67% at best; the pointer forms are all hoisted by the front end: the `addiu` is
+outside the loop at `codegen_entry` already); the two-step assignment gives the original's instructions there; then
+`regwhatif.py --passes` showed which values the original numbers late, which is a reused variable's later web:
+99.7% with those at function level, MATCH with `f` before `k` in the last for-init.
+
+### Idioms (for the guide)
+
+- *[code] `addiu s0, s5, 0x450` (the start of an inner loop's pointer) stays in the outer loop in the original, ours
+  computes it once before the outer loop and spills it*: assign the pointer in two steps, `f = (T *)c; f = MM_FX(f);`.
+  A copy of c, an inline, an integer cast, `&x[0]` or a block-local pointer do not help.
+- *[code] a `nop` before the join of `if (o->f118 == 0x3C) o = o->link;` that the original lacks*: the original has an
+  if / else into a new variable (`q = o->link; else q = o;`) that got o's register, so the else arm vanished. In this
+  function an if / else join is not aligned and a plain `if` join is.
+- *[regs] two passes over the same data, the counters in s0 / s1 in the later pass, a value set early in it (the
+  attack record) in s5*: the counters and the loop pointers at function level, shared by both passes (a later web is numbered
+  late), the early value a local of each pass. Which counter each inner loop uses matters (k for the first loop and j for
+  the second: 99.7%; k for both: 87.5%).
+- *The frame 0x10 short and the hit record's neighbours shifted*: SecHit is only the first words; the block is the
+  0x40-byte MmHit.
+
+### For the next review
+
+- Apply both MotionManager fix files in the real-build lane (item 303 Part F): the edit in the func_00174ED0 header
+  first, then `tools/check_fixes.py --apply` with both files.
+- func_00177CB0 (parked, 69.6%) is then the unit's last asm function. Its header's difference (2), loop
+  registers that differ per loop, looks like the third idiom above. A lead, not tested.
+- MmWpn / MmChW here and MmShWpn / MmShCh (func_00173380) are two views of the same weapon block; one type would do
+  (not tested).
