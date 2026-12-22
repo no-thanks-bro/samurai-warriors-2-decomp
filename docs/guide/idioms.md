@@ -7896,3 +7896,15 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   values are stuck at 25 or more neighbours, which are pushed): a value stuck in pass 1 is coloured
   among the first. The script is in `docs/notes/batch306.md`, Part C, "Method" (func_0027C110, 66.8%
   -> MATCH).
+- *[regs] `sym + c * stride` computed again although `c * stride` is shared, or the reverse*: the
+  product is shared only between accesses whose view has the same text. Write every access through
+  one view macro (`GS->chr[c]`); a second view of the same record (`EX[c].s`) makes the shifts again
+  (func_0019F230, parked, 88.7% -> 94.6% with the next entry).
+- *[order] A pointer made inside the first block of a function, after its stack tables are filled;
+  ours makes it before the copy*: assign it after the array initialisers in that block, not in front
+  of the block (func_0019F230: a statement parameter of the block's macro).
+- *[offset] A byte table's `i + 12` added apart (`addiu v1, a1, 12; addu v1, v1, s7; lbu 0(v1)`),
+  ours folds it into the load*: `((u8 (*)[1])row)[i + 12][0]`; a u32 cast of the index gives the
+  same but for a register (func_0019F230).
+- *[regs] A 64-bit limit `m < s ? m : s` with the registers swapped*: u64 locals, the limit assigned
+  first, the sum second (func_0019F230's eight stats).

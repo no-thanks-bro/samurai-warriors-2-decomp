@@ -97,6 +97,57 @@ the rebuild pragma; the clamp of step 7.
 - Parked functions whose file uses `opt_rebuildconditionals off` and is left with a register cycle may have the same
   cause: a retry without the pragma and with enum selects.
 
+## Part C
+
+### Summary
+
+func_0019F230 (tu_0019E2E0, 0x1150) is not finished: parked at 98.6% (22 rows, 1108 / 1108 instructions) in
+`nonmatching/tu_0019E2E0/func_0019F230.c`, a `--variants` file. It is the level-up: eight stats grow by a curve, a
+random part and a luck part; at level 0x31 they take their limits; with f the level's items are given.
+In `src/` only types changed (T19ETbl's stat tables, the T19E_ROW_ enum, `bon[0x29]`); the unit still all matches.
+
+| step | score |
+| --- | --- |
+| first draft from the asm | 10.2% |
+| the switch-off test before the draw, u64 locals for the limit, the early return in t19e_step | 52% |
+| the tail through h (a2) instead of g | 79.8% |
+| raw `D_00378680 + ...` addressing in the level 0x31 arm | 88.7% |
+| every access through `T19E_GS->chr[c]`, h set after the first block's tables | 94.6% |
+| the row index not folded | 95.8% |
+| declaration order got, row, t, g | 98.6% |
+
+Left, three independent spots; all between 0x19F2B4 and 0x1A0288 is exact:
+
+1. 0x19F2A4: `lw v0; li v1, 3; beq v0, v1`, `addiu s7, s1, 0x1550` in the delay slot. Ours: v0 / v1 swapped, the
+   addiu before the li.
+2. 0x1A030C: the item byte is read once, the store has an address of its own.
+3. 0x1A0334: `daddiu a0, zero, 1; or v1, a0, v1`; ours `ori v1, v1, 1`.
+
+Tried without effect (do not repeat):
+
+- Spot 1: `3 != x`, a u32 read, `!(x == 3)`, a switch, an empty then-arm, a local for 3, row set before / after lv.
+- Spot 2: 75 pairs of views for test, read and store, a u8 local for the byte, eight spellings of the store address.
+  All without the second read fall to 65-70%: the address in v0 is then no longer the one of blocks 2-8.
+- Spot 3: `1L`, long / int / u8 parameters, an enum value, `got` as the value. `u64 n = 1` costs two instructions more
+  (not looked at).
+- All 57 pragmas of `tools/pragma_variants.py --set all`: none is better than the plain version.
+
+### What was wrong in the item
+
+The twin it names, func_0017C2F0, scores 0.24 and is no model. The function was written from the asm.
+Budget: about 60 tool calls, and far more compile runs than ten (template sweeps of up to 100 versions).
+
+### New idioms (in the guide)
+
+Four entries at the end of docs/guide/idioms.md, one index line each.
+
+### For the next review
+
+- When it matches: `config/units.csv` needs `.data` 0x3632A0-0x363320 and `.sdata` 0x39BFA8-0x39BFE8 for the unit
+  (the tables of the eight blocks). Not set now.
+- The next session goes on from the parked file; the "asm" comments at the prototypes in src/tu_0027C110.c and
+  src/tu_00329680.c stay until then.
+
 ## Part D
 
 ### Summary

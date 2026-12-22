@@ -30,6 +30,9 @@ int func_001A5F90(int i);
 int func_001A6000(int i);
 int func_001A6070(int i);
 
+f32 func_001829C0(void);    /* sc_ctrl.c */
+extern f32 D_004E2FA4[];    /* .bss (sc_ctrl.c) */
+
 /* ---- types ---- */
 
 /* the side of a battle entry, materialised with branches (tu_0019D020.c's T19DBool) */
@@ -44,8 +47,7 @@ typedef struct {
     u8 pad25[3];
     GcItem r[8];        /* 0x28 */
     u8 sel;             /* 0xC0 */
-    u8 bon[0x28];       /* 0xC1 a byte per item kind: count in bits 0..6, bit 7 = off */
-    u8 fE9;             /* 0xE9 */
+    u8 bon[0x29];       /* 0xC1 a byte per item kind: count in bits 0..6, bit 7 = off */
     u8 fEA;             /* 0xEA */
     u8 padEB;
 } T19EChr; /* 0xEC */
@@ -80,14 +82,20 @@ typedef struct {
 } T19EGs;
 #define T19E_GS ((T19EGs *)&D_004DEAB0)
 
+/* bytes of a character's row in the constant table */
+enum {
+    T19E_ROW_TYPE = 0,          /* how he grows: column of func_0019F230's tables */
+    T19E_ROW_LV = 2,            /* the level that brings item kind 0x28 */
+    T19E_ROW_ITEM = 0x0C,       /* [10] the item kinds of levels 4, 9, 14 ... (0x28.. = none) */
+    T19E_ROW_N = 0x16           /* [10] ... and their counts */
+};
+
 /* the constant table D_00378680 (tu_001A1EB0.c's T1ATbl) */
 typedef struct {
-    u8 pad0000[0x1550];
-    struct {
-        u8 f0;          /* 0x00 */
-        u8 f1;          /* 0x01 */
-        u8 pad2[0x1E];
-    } crow[0x1A];               /* 0x1550 a row per character */
+    int base[0x1A][8];          /* 0x0000 a character's eight stats at level 1 */
+    u32 cap[0x1A][8];           /* 0x0340 ... and their limits */
+    u8 pad0680[0x1550 - 0x680];
+    u8 crow[0x1A][0x20];        /* 0x1550 a row per character */
     u8 pad1890[0x1B98 - 0x1890];
     u8 kind[0x28][8];           /* 0x1B98 [k][7] = the rate of item kind k */
     u8 pad1CD8[0x1D28 - 0x1CD8];
@@ -237,7 +245,7 @@ void func_0019E2E0(int p)
     } else {
         b->f1A = 0x1A;
     }
-    b->f1B = T19E_TBL->crow[c].f1;
+    b->f1B = T19E_TBL->crow[c][1];
     it = *(GcItem *)((u8 *)g + g->fC4 * 19 + 0x2C);
     b->f1C = it.f1;
 }
@@ -328,6 +336,7 @@ void func_0019EFC0(int p)
     b->f1C = 0;
 }
 
+/* func_0019F230: NON-MATCHING (98.6%, batch 295: a load order at the head, one store address and a 64-bit constant at the end), best attempt in nonmatching/tu_0019E2E0/func_0019F230.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_0019F230);
 
 /* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */

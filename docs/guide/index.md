@@ -317,3 +317,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A clamp's MIN arms sign-extended again without the pragma → an early-return inline with the int copy and the raw s16 7842-7846 "A clamp whose MIN arms sign-extend"
 - A run of sprites sharing rows, about 52%, the GS y of a row in a saved register (ours the screen y) → the screen y written out at every use, no local 7847-7850 "A run of sprites on shared rows"
 - A constant byte store stays in front of a table load and the branch has a `nop` (original: the store in the delay slot) → the table `extern const`, the store written first 7857-7861 "a constant byte store in front of a table load"
+- `c * stride` made again for a second access of the same record, the original shares it → every access through one view, the same text 7899-7902 "computed again although"
+- A record pointer made after a local table's copy loop, ours before it → assign it inside the block, after the array initialisers 7903-7905 "A pointer made inside the first block"
+- A byte table's constant index part added apart, ours in the load's offset → `((u8 (*)[1])row)[i + K][0]` 7906-7908 "A byte table's `i + 12` added apart"
+- A 64-bit limit's two values in swapped registers → u64 locals, the limit assigned before the sum 7909-7910 "A 64-bit limit `m < s"
