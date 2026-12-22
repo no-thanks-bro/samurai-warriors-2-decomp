@@ -227,7 +227,7 @@ in its header. Units of this item: SceneStageSel, tu_0017DAE0, tu_0030BFF0, tu_0
 
 - [x] Part A: func_002B1D00 (SceneStageSel, 0x1290).
 - [x] Part B: func_002B2F90 (SceneStageSel, 0x14D0; look at Part A's result first).
-- [ ] Part C: func_0017DAE0 (tu_0017DAE0, 0x1BE0 - the unit's first function).
+- [x] Part C: func_0017DAE0 (tu_0017DAE0, 0x1BE0 - the unit's first function).
 - [ ] Part D: func_0031B3D0 (tu_0030BFF0, 0x1DA0).
 - [ ] Part E: func_001BBBA0 (tu_001B5390, 0x1EF0; the unit's `t1b5_scr` / `T1B5_PT`
   corner code, the same as SceneTitle's `st_scr` / `ST_PT`).

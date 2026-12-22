@@ -103,3 +103,61 @@ func_002B5960 stays parked) and the comment above func_002B0550 calls its two ca
 ### For the next review
 
 Nothing to decide. Left in the unit after the apply part: func_002B5960 (parked, 63.8%).
+
+## Part C
+
+### Summary
+
+func_0017DAE0 (tu_0017DAE0, 0x1BE0, never tried before; the unit's last asm function): **MATCH**, fix
+file `staging/fixes/tu_0017DAE0__func_0017DAE0.c`. It draws one battle unit's markers on the
+mini-maps: a player's horse, the dots of the unit or of its soldiers, the growing ring of a unit with
+flag 0x200.
+
+**Edits outside the function**: its prototype becomes `static` (the only caller is func_0017FD00, C,
+same unit; `check_fixes.py` does it). The fix file's head brings the types TdaQuad / TdaBuf / TdaFl /
+TdaMap / TdaCol (views of MiniMap.c's MnQuad / MnBuf / MnFlags / MnMap, as tu_00181470.c has them),
+the extern D_0037BD40 (`.rodata`, 13 colours, stays in asm), the macro `TDA_QUAD` and four inlines.
+No data range, no include. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0017DAE0__func_0017DAE0.c
+MATCH        staging/fixes/tu_0017DAE0__func_0017DAE0.c  1782/1782  proto static (line 191), head +161
+unit tu_0017DAE0: 12/12 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x17DAE0 | 0x1BE0 | 9 (four with a variants file of many versions) + 1 for the clean fix file | tu_00181470's func_00181470 as the model (marker quad, distance test, early returns), one inline per kind of marker: 76.1% on the first run; then the forms below |
+
+### What moved the score
+
+- 76.1% -> 80.8%: the two players' index as an if / else on the unit's enum, `D_004DEAB0.f44C0` in place
+  of `D_004E2F70[0]` (the array form was hoisted out of the loop), the function as one if / else-if
+  chain, `1.1666666f * ((f32)sy - d)` (idioms.md 7655-7660, third function).
+- -> 93.6%: the colour copied **after** the two corner stores (`TDA_QUAD(...); c = D_0037BD40[..];`).
+- -> 96.7%: `TdaFl *fl` set in the caller and passed to the inline next to `m` (the `addiu s0, s1,
+  0x283` in the delay slot); the entry's character through a local; two declaration orders.
+- -> MATCH: `0.5f - t` before `0.5f + t`, and the reassigned `t` below.
+
+### Idioms
+
+- `[code]` a product computed again after a float -> u8 cast (`mul.s f1, f3, f3` twice) where ours
+  reuses the first -> reassign the variable for the second use: `al = (u8)(128.0f * (1.0f - t * t *
+  t)); ... t = t * t; d = 12.0f * t;`. A no-op cast, an inline, `d = t * t; d = 12.0f * d` do not stop
+  the reuse. (A case of the open class "a duplicated expression the original does not CSE".)
+- `[order]` / `[regs]` a 4-byte colour struct's `lbu` / `sb` pairs mixed into the block before the first
+  float constant, ours; the original loads the constants first -> the struct copy stands after the
+  statement with the floats.
+- `[regs]` `sw` spill where the original has `sq` -> the flag is an `int`, not the unit's enum.
+- `[regs]` two float weights in each other's registers -> declare and compute the one that must get
+  the lower number first (`f32 r; f32 p; r = 0.5f - t; p = 0.5f + t;`).
+
+### For the apply part
+
+`check_fixes.py --apply` with this one file; by hand after it: the unit's head comment still calls
+func_0017DAE0 the giant INCLUDE_ASM ("11 of 12 functions C", "the giant, still asm"). tu_0017DAE0 is
+complete then (12 of 12).
+
+### For the next review
+
+Nothing to decide.
