@@ -197,6 +197,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `sltu t3, hi, idx; bnez t3` for an upper bound, ours `sltu at` → `!(hi < idx)`; the score may fall until the other residual is fixed 8317-8319 "for an upper bound, ours"
 - `bne` of a loaded byte and a two-arm inline's value, operands swapped → the inline's result in an enum local, the byte on the left 8335-8337 "value of a two-arm inline"
 - The two `lui`s of a pair of byte stores in each other's register → store through the enclosing block's members 8338-8340 "of a pair of byte stores in each other"
+- `vu0Micro70` with the matrix address one register off and `lui 0x7000` too early → the angle in a local set before the call 8360-8361 "the matrix address one register off"
 
 ## [order] the same instructions in another order
 
@@ -278,6 +279,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A constant store the original keeps above `k = 0`, in a block that loads from a `.rodata` table → declare the table `extern const` 8341-8343 "A constant store that the original keeps above"
 - Is a store waiting for a load? → probe with `__restrict` on the store's pointer, then look for the const table 8344-8345 "Is a store waiting for a load?"
 - `v * 3` before the `lui` of the block in a member load, ours the `lui; addiu` first → the flag preset `ok = 0;` before the load 8346-8348 "of a member load `o = GAME->sq[v].owner;`"
+- The tail of a digit loop (`srl; lui 0x6666; mult` of the `/ 10` among the last stores) in another order → the division in the loop head, `i++, a /= 10` 8354-8357 "The tail of a digit loop"
+- Address sums of `&b->part[k].x[4 - i]` after a vector's member stores, mixed with them in the original → the pointer assignment first 8358-8359 "A vector filled member by member"
+- Two constants' `lui` swapped before two scales of one parameter (`1 + 3 * p * p`, `1 + p`) → the longer one first, with the products that use it 8362-8364 "Two scales from one parameter"
 
 ## [code] instructions added or missing
 

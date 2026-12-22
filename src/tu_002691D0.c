@@ -3,7 +3,7 @@
    per-player record and buffer part, the same callers - docs/notes/batch226.md, "Unit
    boundary"). 25 functions; written from scratch as the staging file tu_0026A1B0.c (batch
    226), promoted in batch 227. .rodata 0x38BC80-0x38BCF8 holds only the four jump tables of
-   the two giants (func_00270C00 / func_00273AA0, asm); no .data / .bss of its own in C (its
+   the two giants (func_00270C00 in C: 0x38BC80-0x38BCC0; func_00273AA0 asm: the rest); no .data / .bss of its own in C (its
    records lie in tu_001FEBA0's HUD block D_00583100 and stay extern).
 
    The battle HUD's per-player panels: each player k has a state record of 0x2C bytes at
@@ -87,9 +87,9 @@ typedef struct {
 /* a player's state record (D_00583100 + 0x3E8 + k * 0x2C) */
 typedef struct {
     int f00;            /* 0x00 the frames left shown last (func_002696A0) */
-    int f04;            /* 0x04 */
-    int f08;            /* 0x08 */
-    int f0C;            /* 0x0C */
+    int f04;            /* 0x04 the third panel's frames left in its mode f2A */
+    int f08;            /* 0x08 the third panel's count shown */
+    int f0C;            /* 0x0C the count it runs to */
     int f10;            /* 0x10 the KO count shown */
     int f14;            /* 0x14 the timed panel's KO count */
     int f18;            /* 0x18 the KO count shown before */
@@ -101,7 +101,7 @@ typedef struct {
     u8 f27;             /* 0x27 */
     u8 f28;             /* 0x28 the KO count's number of digits */
     u8 f29;             /* 0x29 the KO count's timer (func_00276CA0), 105 = not shown */
-    u8 f2A;             /* 0x2A */
+    u8 f2A;             /* 0x2A mode of the third panel (func_00270C00), 5 = off */
     u8 f2B;             /* 0x2B frames left of the changed digits' effect */
 } T26ARec;              /* 0x2C */
 
@@ -131,11 +131,13 @@ typedef struct {
 
 extern T26AHud D_00583100;      /* .bss (tu_001FEBA0) */
 extern T26ABuf *D_005833E0[];   /* .bss = D_00583100.buf (a second symbol) */
+extern int D_004E2DF8[];        /* .bss game state word: the count func_00270C00 shows */
 extern u64 D_004E3070[];        /* .bss texture pack handles (cmnparts.c CpTex) */
 
 /* ---- other units' functions ---- */
 
 int func_001A7980(int v);                       /* tu_001A7980: the number of digits */
+void func_001A79D0(int n, u64 *p);              /* tu_001A7980: the UV corners of a large digit */
 void func_001A7AA0(int n, u64 *p);              /* tu_001A7980: the UV corners of a small digit */
 
 /* ---- this unit's functions ---- */
@@ -834,6 +836,13 @@ void func_0026B6D0(int k) {
 static inline f32 t26a_fmax(f32 a, f32 b) {
     f32 r;
     __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* EE min.s the same way */
+static inline f32 t26a_fmin(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
     return r;
 }
 
@@ -1864,7 +1873,393 @@ void func_00270910(int k) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00270C00);
+/* Draws player k's third counter panel (it follows the game state word D_004E2DF8) on the
+   one-player screen each frame while it is on: the panel and the digits in the mode f2A (0 start,
+   1 counting by one, 2 at each 50, 3 reached, 4 the end, 5 off); then runs the mode's frame
+   counter f04. func_00273AA0 is the two-player version. */
+//@ func_00270C00 0x270c00
+void func_00270C00(int k) {
+    T26ARec *r = &D_00583100.r[k];
+    T26ABuf *b = D_005833E0[SPR(int, 0x150)];
+    int total = D_004E2DF8[0];
+    QVec pos;
+    QVec v;
+    QVec d;
+    QVec m[4];
+    f32 ang;
+    int next;
+    int n;
+    int i;
+    int a;
+    int c;
+    T26AQuad *q;
+    T26AStrip *s;
+    f32 z;
+    f32 p;
+    f32 z2;
+    f32 w;
+    f32 h;
+    f32 w2;
+    f32 h2;
+    if (r->f2A == 5) {
+        if (r->f0C < total) {
+            r->f0C = total;
+            r->f2A = 0;
+            r->f04 = 5;
+        } else {
+            if (total == 0) {
+                r->f0C = 1;
+            }
+            return;
+        }
+    }
+    if (r->f2A == 3 && r->f0C < total) {
+        r->f0C = total;
+        r->f2A = 1;
+        r->f04 = 4;
+    }
+    if (r->f2A != 4 && total == 0) {
+        r->f2A = 4;
+        r->f04 = 0x2D;
+        return;
+    }
+    /* the count shown (a) and the next one (c), digit by digit from the right */
+    n = func_001A7980(r->f08);
+    next = r->f08 + 1 > r->f0C ? r->f0C : r->f08 + 1;
+    a = r->f08;
+    c = next;
+    pos.x = 465.0f;
+    pos.y = 197.0f;
+    pos.z = 0.0f;
+    pos.w = 0.0f;
+    switch (r->f2A) {
+    case 0:
+        /* the start (5 frames): the panel grows by a fifth and fades in, the digits with it */
+        p = (f32)(5 - r->f04) / 5.0f;
+        z = 1.0f + 0.2f * p;
+        w = 41.0f * z;
+        h = 34.0f * z;
+        vu0CopyVector(&v, &pos);
+        v.x -= 0.5f * (w - 41.0f);
+        v.y -= 0.5f * (h - 34.0f);
+        q = &b->part[k].fFE0;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += w;
+        v.y += h;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * t26a_fmin(1.0f, 2.0f * p)), 0x3F800000);
+        z = 1.0f + 0.2f * p;
+        w = 28.0f * z;
+        h = 34.0f * z;
+        vu0CopyVector(&v, &pos);
+        v.x -= 0.5f * (w - 28.0f);
+        v.y -= 0.5f * (h - 34.0f);
+        for (i = 0; n > i; i++, a /= 10) {
+            v.x -= 20.0f;
+            s = &b->part[k].f1030[4 - i];
+            func_001A79D0(a % 10, s->hdr);
+            s->v[0].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[1].xyz = t26a_xyz(&v);
+            v.x -= w;
+            v.y += h;
+            s->v[2].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[3].xyz = t26a_xyz(&v);
+            s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+            s = &b->part[k].f1280[4 - i];
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        }
+        break;
+    case 1:
+        /* a step of the count (4 frames): a digit that stays is drawn as it is; of one that changes
+           the old digit fades out and the new one turns a quarter round into its place */
+        p = (f32)(4 - r->f04) / 4.0f;
+        w = 41.0f;
+        h = 34.0f;
+        vu0CopyVector(&v, &pos);
+        q = &b->part[k].fFE0;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += w;
+        v.y += h;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = T26A_GREY;
+        z = 1.0f + 0.3f * (1.0f - p);
+        pos.x += 14.0f;
+        pos.y += 17.0f;
+        w = 28.0f * z;
+        h = 34.0f * z;
+        for (i = 0; n > i; i++, a /= 10, c /= 10) {
+            pos.x -= 20.0f;
+            if (c % 10 == a % 10) {
+                vu0CopyVector(&v, &pos);
+                w2 = 28.0f;
+                h2 = 34.0f;
+                s = &b->part[k].f1030[4 - i];
+                v.x -= 0.5f * w2;
+                v.y -= 0.5f * h2;
+                s->v[0].xyz = t26a_xyz(&v);
+                v.x += w2;
+                s->v[1].xyz = t26a_xyz(&v);
+                v.x -= w2;
+                v.y += h2;
+                s->v[2].xyz = t26a_xyz(&v);
+                v.x += w2;
+                s->v[3].xyz = t26a_xyz(&v);
+                s->rgbaq = T26A_GREY;
+                func_001A79D0(a % 10, s->hdr);
+                s = &b->part[k].f1280[4 - i];
+                s->v[0].xyz = 0;
+                s->v[1].xyz = 0;
+                s->v[2].xyz = 0;
+                s->v[3].xyz = 0;
+            } else {
+                ang = 1.5707964f * (1.0f - p);
+                vu0Micro70(m, (void *)0x70000000, ang);
+                v.x = 0.5f * w;
+                v.y = 0.0f;
+                v.z = 0.5f * h;
+                v.w = 1.0f;
+                vu0ApplyMatrix(&d, m, &v);
+                s = &b->part[k].f1280[4 - i];
+                v.x = pos.x - d.x;
+                v.y = pos.y - d.z;
+                v.z = pos.z;
+                v.w = 0.0f;
+                func_001A79D0(c % 10, s->hdr);
+                s->v[0].xyz = t26a_xyz(&v);
+                v.x = pos.x + d.z;
+                v.y = pos.y - d.x;
+                v.z = pos.z;
+                v.w = 0.0f;
+                s->v[1].xyz = t26a_xyz(&v);
+                v.x = pos.x - d.z;
+                v.y = pos.y + d.x;
+                v.z = pos.z;
+                v.w = 0.0f;
+                s->v[2].xyz = t26a_xyz(&v);
+                v.x = pos.x + d.x;
+                v.y = pos.y + d.z;
+                v.z = pos.z;
+                v.w = 0.0f;
+                s->v[3].xyz = t26a_xyz(&v);
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(255.0f * p * p), 0x3F800000);
+                vu0CopyVector(&v, &pos);
+                w2 = 28.0f;
+                h2 = 34.0f;
+                s = &b->part[k].f1030[4 - i];
+                func_001A79D0(a % 10, s->hdr);
+                v.x -= 0.5f * w2;
+                v.y -= 0.5f * h2;
+                s->v[0].xyz = t26a_xyz(&v);
+                v.x += w2;
+                s->v[1].xyz = t26a_xyz(&v);
+                v.x -= w2;
+                v.y += h2;
+                s->v[2].xyz = t26a_xyz(&v);
+                v.x += w2;
+                s->v[3].xyz = t26a_xyz(&v);
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * (1.0f - p)), 0x3F800000);
+            }
+        }
+        break;
+    case 2:
+        /* at each 50 (30 frames): the count stands out, a second copy grows over it and fades out */
+        p = (f32)(0x1E - r->f04) / 30.0f;
+        z2 = 1.0f + 3.0f * (p * p);
+        w2 = 28.0f * z2;
+        h2 = 34.0f * z2;
+        z = 1.0f + p;
+        w = 28.0f * z;
+        h = 34.0f * z;
+        vu0CopyVector(&v, &pos);
+        v.x += 14.0f;
+        v.y += 17.0f;
+        for (i = 0; n > i; i++, a /= 10) {
+            v.x -= 20.0f * z;
+            s = &b->part[k].f1030[4 - i];
+            func_001A79D0(a % 10, s->hdr);
+            v.x -= 0.5f * w;
+            v.y -= 0.5f * h;
+            s->v[0].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[1].xyz = t26a_xyz(&v);
+            v.x -= w;
+            v.y += h;
+            s->v[2].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[3].xyz = t26a_xyz(&v);
+            s->rgbaq = T26A_GREY;
+            v.x -= 0.5f * w;
+            v.y -= 0.5f * h;
+            s = &b->part[k].f1280[4 - i];
+            func_001A79D0(a % 10, s->hdr);
+            v.x -= 0.5f * w2;
+            v.y -= 0.5f * h2;
+            s->v[0].xyz = t26a_xyz(&v);
+            v.x += w2;
+            s->v[1].xyz = t26a_xyz(&v);
+            v.x -= w2;
+            v.y += h2;
+            s->v[2].xyz = t26a_xyz(&v);
+            v.x += w2;
+            s->v[3].xyz = t26a_xyz(&v);
+            s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(192.0f * (1.0f - p * p)), 0x3F800000);
+            v.x -= 0.5f * w2;
+            v.y -= 0.5f * h2;
+        }
+        break;
+    case 3:
+        /* the count is reached (90 frames): it stands and fades out */
+        p = (f32)(0x5A - r->f04) / 90.0f;
+        w = 41.0f;
+        h = 34.0f;
+        vu0CopyVector(&v, &pos);
+        q = &b->part[k].fFE0;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += w;
+        v.y += h;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * (1.0f - p)), 0x3F800000);
+        vu0CopyVector(&v, &pos);
+        w = 28.0f;
+        h = 34.0f;
+        for (i = 0; n > i; i++, a /= 10) {
+            v.x -= 20.0f;
+            s = &b->part[k].f1030[4 - i];
+            s->v[0].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[1].xyz = t26a_xyz(&v);
+            v.x -= w;
+            v.y += h;
+            s->v[2].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[3].xyz = t26a_xyz(&v);
+            s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * (1.0f - p)), 0x3F800000);
+            func_001A79D0(a % 10, s->hdr);
+            v.x -= w;
+            v.y -= h;
+            s = &b->part[k].f1280[4 - i];
+            s->v[0].xyz = 0;
+            s->v[1].xyz = 0;
+            s->v[2].xyz = 0;
+            s->v[3].xyz = 0;
+        }
+        break;
+    case 4:
+        /* the end (45 frames): it flashes once, a copy grows over it */
+        p = (f32)(0x2D - r->f04) / 45.0f;
+        z = 1.0f + p * p;
+        p = p * 2.0f;
+        /* the constant first: `p >= 1.0f` compiles to the other branch */
+        if (1.0f <= p) {
+        p = 2.0f - p;
+        }
+        w = 28.0f;
+        h = 34.0f;
+        w2 = w * z;
+        h2 = h * z;
+        vu0CopyVector(&v, &pos);
+        q = &b->part[k].fFE0;
+        q->xyz0 = t26a_xyz(&v);
+        v.x += 41.0f;
+        v.y += 34.0f;
+        q->xyz1 = t26a_xyz(&v);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+        vu0CopyVector(&v, &pos);
+        v.x += 0.5f * w;
+        v.y += 0.5f * h;
+        for (i = 0; n > i; i++, a /= 10) {
+            v.x -= 20.0f;
+            s = &b->part[k].f1030[4 - i];
+            v.x -= 0.5f * w;
+            v.y -= 0.5f * h;
+            s->v[0].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[1].xyz = t26a_xyz(&v);
+            v.x -= w;
+            v.y += h;
+            s->v[2].xyz = t26a_xyz(&v);
+            v.x += w;
+            s->v[3].xyz = t26a_xyz(&v);
+            s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(128.0f * p), 0x3F800000);
+            func_001A79D0(a % 10, s->hdr);
+            v.x -= 0.5f * w;
+            v.y -= 0.5f * h;
+            s = &b->part[k].f1280[4 - i];
+            func_001A79D0(a % 10, s->hdr);
+            v.x -= 0.5f * w2;
+            v.y -= 0.5f * h2;
+            s->v[0].xyz = t26a_xyz(&v);
+            v.x += w2;
+            s->v[1].xyz = t26a_xyz(&v);
+            v.x -= w2;
+            v.y += h2;
+            s->v[2].xyz = t26a_xyz(&v);
+            v.x += w2;
+            s->v[3].xyz = t26a_xyz(&v);
+            s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, (int)(64.0f * p * p), 0x3F800000);
+            v.x -= 0.5f * w2;
+            v.y -= 0.5f * h2;
+        }
+        break;
+    case 5:
+        break;
+    }
+    if (D_004E2F70[0] & 0x2800000) {
+        return;
+    }
+    if (r->f26 == 1 && r->f2A == 3) {
+        return;
+    }
+    if (r->f04 > 0) {
+        r->f04--;
+        if (r->f04 == 0) {
+            switch (r->f2A) {
+            case 0:
+                r->f2A = 1;
+                r->f04 = 4;
+                break;
+            case 1:
+                r->f08 = next;
+                if (next % 50 == 0 && next > 0) {
+                    r->f2A = 2;
+                    r->f04 = 0x1E;
+                } else if (r->f08 >= r->f0C) {
+                    r->f2A = 3;
+                    r->f04 = 0x5A;
+                } else {
+                    r->f04 = 4;
+                }
+                break;
+            case 2:
+                if (r->f08 >= r->f0C) {
+                    r->f2A = 3;
+                    r->f04 = 0x5A;
+                } else {
+                    r->f2A = 1;
+                    r->f04 = 4;
+                    r->f08 = r->f0C;
+                }
+                break;
+            case 3:
+                r->f2A = 4;
+                r->f04 = 0x2D;
+                break;
+            case 4:
+                r->f2A = 5;
+                func_002705F0(k);
+                r->f0C = total;
+                break;
+            case 5:
+                break;
+            }
+        }
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00273AA0);
 

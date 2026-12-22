@@ -255,7 +255,7 @@ StateConfig belongs to the running study (318 Parts F / G) - item 307 applies th
   three forms each at most: a value set in the main loop's for-init after the counter
   (batch 303 Part B's form - `docs/notes/batch303.md`, Parts B / C), then
   `tools/order_sweep.py` (batch 303 Part D) on the best version.
-- [ ] Part C: func_00270C00 (tu_002691D0, 0x2EA0, fresh): `tools/card.py` first; the
+- [x] Part C: func_00270C00 (tu_002691D0, 0x2EA0, fresh): `tools/card.py` first; the
   models are func_0026B840 / func_0026D1D0 (batch 303 Parts C / D: start from a copy of
   the nearer one if the card's opcode similarity is above 0.8) and the unit's VU0
   inlines. At most ten runs, then `| CONTINUE` once if it stands above 90%.

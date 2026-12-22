@@ -83,3 +83,47 @@ index line on `slt at` (func_0026B840) described a small register miss; here the
 - No other parked file uses `opt_rotateloops off` now. Parked files held near by another pragma may hide a right form in the same way: a new
   form is worth one run with and one without the pragma.
 - For Parts C / D: look at each loop end of the giants for `slt at` first and write those tests as `n > i` in the first draft.
+
+## Part C
+
+### Summary
+
+func_00270C00 (tu_002691D0, 0x2EA0, 2984 insns; the one-player screen's third counter panel, each frame) written from the asm: **MATCH** in
+seven steps of variants. +1 function, 11,936 bytes. It stays global (tu_001FEBA0 calls it). tu_002691D0: 23 of 25 functions C now; left are
+its two-player version func_00273AA0 (Part D) and the parked func_00277A00 (48.8%).
+
+| step | what | score |
+| --- | --- | --- |
+| 1 | first draft from the asm, in the unit's forms (`t26a_xyz`, `n > i` in all five loops, no pragma) | 86.6% |
+| 2 | the sizes as locals everywhere (`w = 41.0f; h = 34.0f;` before the copy of the position), `1.0f <= p`, `i` declared before `a` | 96.4% |
+| 3 | the scale declared before the parameter; the strip's pointer after the sizes; the angle in a local; `v.x -= w; v.y -= h;` before the clear | 98.4% |
+| 4 | the pointer before the four member stores; the order of the two scales (modes 2 and 4) | 99.5% |
+| 5 | orders of the two loop tails (about 100 versions): nothing | 99.5% |
+| 6 | `a /= 10` in the loop head behind `i++` | MATCH |
+| 7 | the same head in all five loops, helpers removed, in the unit with `--data` | MATCH, 23/23 |
+
+Steps 2-6 were small sweeps, so the harness ran about 25 times.
+
+### What it does
+
+`r->f2A` is the panel's mode, `r->f04` its frames left, `r->f08` the count shown, `r->f0C` the count it runs to (the game state word
+`D_004E2DF8`). 0 start (5 frames, panel and digits grow and fade in), 1 counting by one (4 frames; the old digit fades out, the new one
+turns a quarter round into its place), 2 at each 50 (30 frames; a copy grows to four times the size and fades out), 3 reached (90 frames,
+fades out), 4 the end (45 frames, one flash), 5 off. In mode 0 the loop does not take the digit's size back out of the position, so a count of
+more than one digit would be drawn askew; that is the original's code.
+
+### Outside the function
+
+- `config/units.csv`: the unit's `.rodata` range 0x38BC80-0x38BCC0 (its two jump tables from C). **Part D widens it to 0x38BCF8.**
+- `t26a_fmin` stands next to `t26a_fmax`; the comments of `f04`, `f08`, `f0C`, `f2A` in `T26ARec` say what they are.
+- `D_004E2DF8` and `func_001A79D0` are declared in this unit only (their other users have no C declaration of them).
+
+### New idioms (in the guide)
+
+Four: the division in the loop head; the pointer before the member stores; the angle of `vu0Micro70` in a local; the order of two scales.
+
+### For the next review
+
+- **Part D, func_00273AA0** (0.99 by opcodes): start from a copy of this function with every order as it stands; to change are the
+  positions, the sizes and the player's offset (as func_0026D1D0 from func_0026B840). An opcode diff of the two asm files gives them.
+- func_00277A00 (parked 48.8%) has digit loops too: `n > j` and the division in the loop head have not been tried there.

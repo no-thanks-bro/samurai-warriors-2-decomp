@@ -8351,3 +8351,14 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   test as `n > j`: MATCH at once (`j < n` 58.6%; under the pragma `n > j` is worse, 86.9%; func_00276CA0, func_00277330). A pragma
   that helps can hide the right form: try a new form without it too. The clear loop is `for (j = 0; j < 5; j++)` with the element's
   pointer set in the body, which MWCC unrolls without the pragma only.
+- *[order] The tail of a digit loop: the `/ 10` of the count (`srl; lui 0x6666; mult`) mixed with the last stores in another order
+  than ours, everything else equal*: the division in the loop head behind the counter, `for (i = 0; n > i; i++, a /= 10)`; as the last
+  statement of the body, or before `i++`, it does not match (func_00270C00, two loops, 99.5% -> MATCH; loops with a call at their end
+  match both ways).
+- *[order] A vector filled member by member, then a call that takes `&b->part[k].x[4 - i]`: our address sums come after the member
+  stores, the original mixes them (`li 4` first)*: the pointer assignment before the member assignments (func_00270C00).
+- *[regs] `vu0Micro70(m, (void *)0x70000000, K * (1.0f - p))`: the matrix address one register off, the `lui 0x7000` before the
+  `sub.s`*: the angle in a local set by its own statement before the call (func_00270C00).
+- *[order] Two scales from one parameter, `1 + 3 * p * p` and `1 + p`: the constants' `lui` in swapped order*: the statement whose
+  value needs more goes first, with the two products that use it (`z2 = ...; w2 = ...; h2 = ...; z = ...; w = ...; h = ...;`;
+  func_00270C00). The same for `p * 2.0f` and `1.0f + p * p`: the second first, then `p = p * 2.0f;`.
