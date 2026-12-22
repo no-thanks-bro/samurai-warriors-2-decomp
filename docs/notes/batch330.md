@@ -74,3 +74,27 @@ The lead "D_00378680 as a const struct object" was wrong for func_002DF380: the 
 
 - tu_001A1EB0 func_001A1F20 and sc_ctrl func_00183F40 have the same `addiu id, 0xC1`: try the enum index and the f04 address.
 - An item id in the game's code is an enum (0 .. 0x28): where an `int` / `u8` id gives a wrong schedule, try the enum local.
+
+## Part C - PartsSugo6: func_00298590 (MATCH)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_00298590 | 0x690 | MATCH (was 96.6%) | the unit's `PsWork *w = &D_005C1290;` for the pack; the font bit saved as `b1 ? 1 : 0` and restored as `save ? 1 : 0` (45 versions, one run) |
+
+Fix file: `staging/fixes/PartsSugo6__func_00298590.c`, no edit outside the function, no data range. It stays global as in the unit's
+prototype; its only caller is func_00298C20 of the same unit (a static candidate, not tried).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_00298590.c` -> MATCH.
+Four comments of `src/PartsSugo6.c` call this function asm / parked (the file header, twice; "this unit (func_00298590 still asm)"; the one
+above D_0038D2D0): stale once the fix is in.
+
+### Idioms (Part C)
+
+- `[order]` / `[code]` a saved flag bit put back: the original has `sltu a0, zero, saved; sll 1` and stores constants from a2 with two alternating
+  `lui` registers, ours `andi saved, 1` -> `D.b1 = save ? 1 : 0;` (`= save` and `= save != 0` give the `andi`): 96.6% -> 99.0%.
+- `[code]` `lui; addiu; lw 0(v1)` for the first member of a global struct used once, ours folds `%lo` into the `lw` -> a pointer local
+  `T *w = &D;` declared **before** the flag's `save = b1 ? 1 : 0`. With `save = b1 != 0` the same pointer local folds: the ternary at the save is what
+  keeps the address (so an earlier "a pointer local folds" result must be tried again once the other form is right).
+
+### Leads for others (Part C)
+
+- Any function that saves and restores the font bit D_0047C0CF.b1: use tu_0030B0B0's form, `? 1 : 0` at both ends.

@@ -301,7 +301,7 @@ Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stag
   order).
 - [x] Part B: StateShop: func_002DF5C0 (0x760, 76.4%, order), func_002DF380 (0x240, 69.9%,
   code).
-- [ ] Part C: PartsSugo6: func_00298590 (0x690, 96.6%, code).
+- [x] Part C: PartsSugo6: func_00298590 (0x690, 96.6%, code).
 - [ ] Part D: PartsSugo6: func_0029C020 (0x730, 72.2%, flow).
 - [ ] Part E: Field: func_0018D8E0 (0x4B0, 99.3%, order), func_0018D840 (0xA0, 86.8%, order),
   func_0018C9A0 (0x1A0, 85.4%, code), func_0018D230 (0x1C0, 36.0%, flow).
