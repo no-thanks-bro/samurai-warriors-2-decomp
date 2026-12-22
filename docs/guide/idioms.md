@@ -8382,3 +8382,10 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] A loop over two packets, the texture number and the array pointer in each other's s registers*: the table read written
   as the argument in the loop (`func_00107040(D_004E3078[0], T[a].f8 + 0x3F53)`, twice), no local before it; MWCC hoists it.
   It also gives `lw 8(v0)` where the local before the loop folds the 8 into the symbol (func_002D5580).
+- *[code] `lui; addiu %lo(D); lb 0x198(v1)` for a bitfield of one fixed record, ours folds it into `lb %lo(D + 0x198)`*: an
+  inline that takes the index and reads the bit through a pointer local, `static inline int on(int k) { Chara *c = &D[k];
+  return c->b198_1; }`. An inline that takes or returns the pointer, `D[k].b` in the inline and casts all fold (func_0021EB30).
+- *[regs] `add.s f0, f2, f0` (the variable first, then the constant), ours `add.s f0, f0, f2`, as the argument of a min.s /
+  max.s inline*: the sum as its own statement, `v += K; v = f_min(v, 1.0f);`; the order inside one expression changes nothing.
+- *[regs] A constant in an s register from the prologue on (`li s6, 0x100`, used only as `sllv a1, s6, s2` in a loop)*: an
+  int local set as the function's first statement; the literal in the loop gives 7 points less (func_0021EB30).

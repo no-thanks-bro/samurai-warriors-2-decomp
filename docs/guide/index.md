@@ -470,3 +470,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `dsll32 v1, v1, 0` of a packet's Q word goes to another register, the whole UV block one off → the table read written in each UV word, no u / v locals 8376-8378 "Two consecutive GS packets, the UV pairs"
 - One colour word kept in an s register over two packets, the original builds it again → a statement per store, not a chained assignment 8379-8381 "One RGBAQ constant kept in an s register"
 - A two-packet loop's texture number and array pointer swapped in s0 / s1, or the table's member offset folded into the symbol → the table read written as the argument in the loop 8382-8384 "A loop over two packets, the texture number"
+- A bitfield of one fixed record read with its base in a register (`addiu %lo(D); lb 0x198(v1)`), ours folded → an inline that takes the index, with a pointer local 8385-8387 "for a bitfield of one fixed record"
+- `add.s f0, f2, f0` with a constant before a `min.s` / `max.s`, ours has the operands swapped → `v += K;` as its own statement 8388-8389 "the variable first, then the constant"
+- A shift's constant kept in an s register from the prologue on → an int local set in the first statement 8390-8391 "A constant in an s register from the prologue on"

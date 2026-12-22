@@ -8,10 +8,10 @@
    D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step rate
    D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
    and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
-   20 of 23 functions in C (0x2800 bytes; func_00220860 since batch 91, func_0021FE00 since
-   batch 93); parked: func_0021F9B0 99.6%, func_002210F0 96.2% (nonmatching/StgAmbient/); not
-   attempted: func_0021EB30 (0xA20, the 4 x 4 matrix template copy).
-   Notes: docs/notes/batch88.md, docs/notes/batch93.md (func_0021FE00). */
+   22 of 24 functions in C; parked: func_0021F9B0 99.6%, func_002210F0 96.2%
+   (nonmatching/StgAmbient/).
+   Notes: docs/notes/batch88.md, docs/notes/batch93.md (func_0021FE00), docs/notes/batch307.md
+   (func_0021EB30). */
 
 #include "common.h"
 #include "types.h"
@@ -22,6 +22,7 @@
 #include "vu0.h"
 #include "StgAmbient.h"     /* what other units use of this unit (batch 89) */
 #include "tu_00342260.h"    /* func_00343660 (batch 173) */
+#include "tu_002E9440.h"    /* func_002E9E20 */
 #include "tu_00346AD0.h"    /* func_00346AD0 / 6AE0 / 7440 (batch 179) */
 
 /* ---- the ambience file (types.h: `extern struct Obj1E8 *D_0039C640;`, tu_001E2F60.c reads
@@ -48,7 +49,8 @@ typedef struct Obj1E8 AmbFile;
 
 /* effect record (effect.c's pooled 0x120 record; func_001CEB30 returns it as an int) */
 typedef struct {
-    u8 pad00[0x38];
+    u8 pad00[0x34];
+    u32 f34;            /* 0x34 flags, bit 0 = running */
     u32 f38;            /* 0x38 flags, 8 = end */
     u8 pad3C[4];
     int f40;            /* 0x40 state */
@@ -71,6 +73,7 @@ typedef enum { AMB_SLOT0, AMB_SLOTS = 30 } AmbSlot;
 
 /* ---- data of this unit (all extern: .data / .sdata / .sbss / .bss) ---- */
 extern int D_00369930[];        /* .data effect ids per slot 1..9 (0x17E = none) */
+extern u32 D_00369960[];        /* .data effect flags per slot (index 0 unused) */
 extern u32 D_00369964[];        /* .data effect flags per slot 1..9 */
 extern u32 D_0036997C[];        /* .data */
 extern int D_00369990[];        /* .data stage variant per stage texture set */
@@ -121,6 +124,8 @@ extern QVec D_0058FA70[][30];   /* .bss [6][30] steps */
 extern int D_005905B0[];        /* .bss [30] */
 extern int D_00590630[];        /* .bss [30] */
 
+extern int D_0058D678[];        /* .bss ev_config.c: second event (0xB0 = none) */
+
 extern int D_004E2FB4[];        /* game state word: the current set's mode */
 
 /* ---- other units ---- */
@@ -133,7 +138,7 @@ f32 func_00136F08(f32 a);                   /* gcclib_00134350 (a sine), asm */
 
 /* ---- this unit ---- */
 static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add);   /* only callers: this unit */
-void func_0021EB30(int s, Chara *c);        /* asm; c = &D_00484350[s] in a1 (func_0021FE00) */
+static void func_0021EB30(int s, Chara *c); /* c = &D_00484350[s] in a1 (func_0021FE00) */
 static void func_0021F550(void);
 static void func_00220860(int k);
 
@@ -281,7 +286,228 @@ static void func_0021E410(int i, AmbSet *s, AmbSub *b, int add) {
     D_005905B0[i] = 0;      /* after the colour bytes (before them: 93.4%) */
 }
 
-INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021EB30);
+/* EE min.s / max.s through one-instruction inline asm (as fx_min / fx_max in effect.c) */
+static inline f32 amb_min(f32 a, f32 b) {
+    f32 r;
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+static inline f32 amb_max(f32 a, f32 b) {
+    f32 r;
+    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* scratchpad LCG (0x7000015C, as shop_rand in StateShop.c) and a roll below 0xFFFF: the two
+   nested inlines build the 0xFFFF divisor before the seed is read, as the original does (the
+   modulo written in the caller builds it after the multiplier) */
+static inline u32 amb_rand(void) {
+    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
+    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
+}
+static inline u32 amb_rnd(void) {
+    return amb_rand() % 0xFFFF;
+}
+
+/* the per-player camera (types.h Rec240 = D_004C4130[c]; D_0039C4C0 points at the current one) */
+typedef struct {
+    u8 pad000[0x230];
+    s8 b0 : 1;          /* 0x230 */
+    s8 b1 : 1;
+    s8 b2 : 1;          /* far view */
+    s8 rest : 5;
+    u8 pad231[7];
+    f32 f238;           /* 0x238 */
+    f32 f23C;           /* 0x23C */
+} AmbCam;
+/* the game mode word read again after stg_cur(): a second symbol for D_004E2DC0 */
+#define AMB_MODE (D_004DEAB0.f4310)
+/* w[k] of player c (k a constant), the member offset folded into the symbol: %lo(D_0058E1B0 + 0x1C) + c * 0x2C;
+   D_0058E1CC is splat's label of the same word (the second symbol keeps the two addresses apart) */
+extern AmbFx *D_0058E1CC[];
+#define AMB_W(c, k) (((AmbFxSet *)&D_0058E1B0[0].w[k])[c].w[0])
+#define AMB_W7(c) AMB_W(c, 7)
+/* the camera's view distance (written out twice in the original: the tails are not merged) */
+#define AMB_CAM(cam, r)                             \
+    do {                                            \
+        (cam)->f238 = (r);                          \
+        if ((cam)->b2) {                            \
+            (cam)->f23C = 4500.0f * (r);            \
+        } else {                                    \
+            (cam)->f23C = 10000.0f * (r);           \
+        }                                           \
+    } while (0)
+
+/* one roll of n in 100 (0 / 1) */
+static inline int amb_chance(u32 n) {
+    if (amb_rand() % 100 < n) {
+        return 1;
+    }
+    return 0;
+}
+/* the camera distance of a stage texture set */
+static inline f32 amb_far(u32 t) {
+    f32 r = 1.0f;
+    if (t < 0x1A) {
+        r = D_00369A00[t];
+    }
+    return r;
+}
+/* chara k is in the battle; the pointer local keeps the record's address in a register
+   (`addiu %lo(D); lb 0x198`, not folded; batch 307) */
+static inline int amb_present(int k) {
+    Chara *c = &D_00484350[k];
+    return c->b198_1;
+}
+
+/* a vector copied from a .data template: lq / sq, then every word twice (guide section 6,
+   "Template double copy") */
+typedef struct {
+    f32 x, y, z, w;
+} AmbV4;
+typedef union {
+    f32 a[4];
+    QVec q;
+    AmbV4 s;
+} AmbVU;
+extern AmbVU D_00369B90;        /* .data (0, 0, 100, 1) */
+
+/* the per-frame step of player s (c = its Chara), p = its position or func_001DF460's point: in
+   sets 0 / 1 starts / ends the effects of slots 1..9 by func_00190910's test of p; in set 3 (no
+   second player, two rolls of 2 in 100) starts effect 0x127 with sound 0x60B and func_0021FE00's
+   fade-in, D_0058E0E0 = its direction; effect 0x111 (w[10]) runs while D_0058E1A0 of the chara's
+   slot is set. Then the position + light direction, and the camera distance: a step towards the
+   stage's value while the slot 7 effect is on, back towards 1.0 while it is off (batch 307) */
+static void func_0021EB30(int s, Chara *c) {
+    int id;
+    AmbSlot i;
+    u32 fl;
+    QVec *p;
+    int bit;
+    bit = 0x100;        /* a local: the original keeps it in s6 from the entry on */
+    if (s == 0) {
+        fl = 0x40;
+    } else {
+        fl = 0x80;
+    }
+    if ((D_004E2F70[0] & 0x100000) && D_0058D678[0] != 0xB0) {
+        p = func_001DF460(s);
+    } else {
+        p = &c->f40;
+    }
+    if (!(D_004E2F70[0] & 0x100000)) {
+        if (D_0039C66C == 0 || D_0039C66C == 1) {
+            for (i = 1; i < 10u; i++) {
+                id = D_00369930[i];
+                if (id != 0x17E) {
+                    int hit;
+                    if (i == 7 && (D_004E2F70[0] & 2)) {
+                        hit = 0;
+                    } else {
+                        hit = func_00190910(p, bit << i);
+                    }
+                    if (hit) {
+                        if (!D_0058E1B0[s].w[i]) {
+                            SPR(int, 0xD60) = 2;
+                            vu0CopyVector(&D_0058E240[s], p);
+                            D_0058E240[s].y = func_001FA700(p);
+                            D_0058E1B0[s].w[i] = (AmbFx *)func_001CEB30(id, &D_0058E240[s], 0, fl | 0x31 | D_00369960[i]);
+                        }
+                    } else if (D_0058E1B0[s].w[i]) {
+                        D_0058E1B0[s].w[i]->f34 &= ~1;
+                        D_0058E1B0[s].w[i] = NULL;
+                    }
+                }
+            }
+        } else if (D_0039C66C == 3) {
+            if (!(D_004E2F70[0] & 0x100000) && !amb_present(1) && amb_chance(2) && amb_chance(2)) {
+                int h;
+                QVec d;
+                QVec m[4];
+                AmbVU v = D_00369B90;
+                SPR(int, 0xD60) = 4;
+                vu0CopyVector(&d, (void *)0x700000C0);
+                d.y = 3.1415927f * ((f32)(int)(amb_rand() % 90) - 45.0f) / 180.0f;
+                func_001CE720(0x127, &D_0058E240[s], &d, fl | 0x80020);
+                vu0Micro70(m, (void *)0x70000000, d.y);
+                vu0ApplyMatrix(&v, m, &v);
+                D_0039C630 = 1;
+                D_0039C0E0 = 0.0f;
+                D_0039C634 = 0;
+                vu0ScaleVector(&D_0058E0E0, &v, -1.0f);
+                D_0058E0E0.y = 0.0f;
+                vu0Normalize(&D_0058E0E0, &D_0058E0E0);
+                vu0AddVector(&v, &D_0058E240[s], &v);
+                h = func_002EACD0(0x60B, 0, &v);
+                if (h != 0x107) {
+                    func_002E9E20(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
+                }
+            }
+        }
+        if (D_0058E1A0[c->pad0D0[0x1D]]) {
+            if (!AMB_W(s, 10)) {
+                SPR(int, 0xD60) = 2;
+                vu0CopyVector(&D_0058E240[s], p);
+                D_0058E240[s].y = func_001FA700(p);
+                AMB_W(s, 10) = (AmbFx *)func_001CEB30(0x111, &D_0058E240[s], 0, fl | 0x31 | D_00369960[10]);
+                if ((D_004E2F70[0] & 0x100000) && AMB_W(s, 10)) {
+                    func_001CF670(AMB_W(s, 10));
+                }
+            }
+        } else if (AMB_W(s, 10)) {
+            AMB_W(s, 10)->f34 &= ~1;
+            AMB_W(s, 10) = NULL;
+        }
+    }
+    vu0CopyVector(&D_0058E240[s], p);
+    D_0058E240[s].y = func_001FA700(p);
+    vu0AddVector(&D_0058E180[s], &c->f40, D_0039C640);
+    D_0039C0E8 = D_0058F4D0[0].w;
+    {
+        u32 t;
+        int k = stg_cur();
+        if (AMB_MODE == 2) {
+            k = 0x54;
+        } else if (AMB_MODE == 3) {
+            k = 0x55;
+        }
+        {
+            Info64 *rec = &D_004C7844[0][k];
+            t = rec->f2;
+        }
+        if (t < 0x1A) {
+            f32 v;
+            f32 r;
+            v = ((AmbCam *)&D_004C4130[s])->f238;
+            r = amb_far(t);
+            if (AMB_W7(s)) {
+                if (v > r) {
+                    AmbCam *cam;
+                    v = amb_max(v - 1.0f / 240.0f, r);
+                    cam = (AmbCam *)&D_004C4130[s];
+                    AMB_CAM(cam, v);
+                    if (r >= 1.0f) {
+                        D_0039C648[s] = 0.0f;
+                    } else {
+                        D_0039C648[s] = 1.0f - (v - r) / (1.0f - r);
+                    }
+                }
+            } else if (v < 1.0f) {
+                AmbCam *cam;
+                v += 1.0f / 240.0f;     /* its own statement: `add.s v, k` */
+                v = amb_min(v, 1.0f);
+                cam = (AmbCam *)&D_004C4130[s];
+                AMB_CAM(cam, v);
+                if (r >= 1.0f) {
+                    D_0039C648[s] = 0.0f;
+                } else {
+                    D_0039C648[s] = 1.0f - (v - r) / (1.0f - r);
+                }
+            }
+        }
+    }
+    SPR(int, 0xD60) = 0;
+}
 
 //@ func_0021F550 0x21F550
 static void func_0021F550(void) {
@@ -404,29 +630,6 @@ void func_0021F920(void) {
 
 /* func_0021F9B0: NON-MATCHING (99.6%, one mtc1 (the 1.0f into f20) scheduled before the sw of the same constant), best attempt in nonmatching/StgAmbient/func_0021F9B0.c */
 INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_0021F9B0);
-
-/* EE min.s / max.s through one-instruction inline asm (as fx_min / fx_max in effect.c) */
-static inline f32 amb_min(f32 a, f32 b) {
-    f32 r;
-    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
-    return r;
-}
-static inline f32 amb_max(f32 a, f32 b) {
-    f32 r;
-    __asm__("max.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
-    return r;
-}
-
-/* scratchpad LCG (0x7000015C, as shop_rand in StateShop.c) and a roll below 0xFFFF: the two
-   nested inlines build the 0xFFFF divisor before the seed is read, as the original does (the
-   modulo written in the caller builds it after the multiplier) */
-static inline u32 amb_rand(void) {
-    SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 12345;
-    return (SPR(u32, 0x15C) >> 16) & 0xFFFF;
-}
-static inline u32 amb_rnd(void) {
-    return amb_rand() % 0xFFFF;
-}
 
 /* the camera sub-set toggle of slot 10 / 20 when its blend ends: the index m is an AmbSlot (an
    int m, every if / else or ternary spelling, is if-converted to `xori; sltu`; the enum keeps the
@@ -804,34 +1007,6 @@ void func_00221330(f32 r, f32 g, f32 b, f32 a) {
     c->w = a;
     D_0039C0E8 = a;
 }
-
-/* the per-player camera (types.h Rec240 = D_004C4130[c]; D_0039C4C0 points at the current one) */
-typedef struct {
-    u8 pad000[0x230];
-    s8 b0 : 1;          /* 0x230 */
-    s8 b1 : 1;
-    s8 b2 : 1;          /* far view */
-    s8 rest : 5;
-    u8 pad231[7];
-    f32 f238;           /* 0x238 */
-    f32 f23C;           /* 0x23C */
-} AmbCam;
-/* the game mode word read again after stg_cur(): a second symbol for D_004E2DC0 */
-#define AMB_MODE (D_004DEAB0.f4310)
-/* w[7] of player c, the member offset folded into the symbol: %lo(D_0058E1B0 + 0x1C) + c * 0x2C;
-   D_0058E1CC is splat's label of the same word (the second symbol keeps the two addresses apart) */
-extern AmbFx *D_0058E1CC[];
-#define AMB_W7(c) (((AmbFxSet *)&D_0058E1B0[0].w[7])[c].w[0])
-/* the camera's view distance (written out twice in the original: the tails are not merged) */
-#define AMB_CAM(cam, r)                             \
-    do {                                            \
-        (cam)->f238 = (r);                          \
-        if ((cam)->b2) {                            \
-            (cam)->f23C = 4500.0f * (r);            \
-        } else {                                    \
-            (cam)->f23C = 10000.0f * (r);           \
-        }                                           \
-    } while (0)
 
 /* effect 0x109 (slot 7) of player c and the camera distance from the stage's texture set.
    opt_propagation off keeps the store pointer q computed before the call (in m's register);

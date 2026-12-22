@@ -43,6 +43,29 @@ their scores did not change.
 
 - Nothing to decide. The first draft in the unit's own macros was at 87.6%; the rest took three variants files, no order sweep.
 
+## Part C
+
+### Summary
+
+func_0021EB30 (StgAmbient, 0x21EB30, 0xA20, the per-frame step of one player: slot effects, camera distance) MATCH from the
+asm: **+1 function, 2,592 bytes**. Static (its one caller is func_0021FE00). What is left in the unit are its two parked files
+(func_0021F9B0 99.6%, func_002210F0 96.2%), not tried here; their scores did not change.
+
+- Runs with a score: 91.0% (the first draft, 12 versions), 99.1% (132), 99.2% (17), MATCH (12).
+- In the first draft: the set's mode as an if / else chain (a switch: 85.8%), `bit = 0x100;` as a local (the literal: 83.9%).
+- 91.0 -> 99.1%: the prototype of func_002E9E20, `i < 10u` on the AmbSlot counter, the block's locals declared in the
+  reverse order (h, d, m, v), the function's locals in the order id, i, fl, p.
+- 99.1% -> MATCH: `v += 1.0f / 240.0f;` as its own statement; chara 1's bit through an inline with a pointer local.
+- The 0x10-byte vector D_00369B90 is the three-member union of the guide ("Template double copy"), not a 4 x 4 matrix as the
+  unit's head comment had said.
+- `AmbFx` got f34. The camera view, `AMB_CAM`, `AMB_W7` and the float / random inlines moved above the function.
+- Three idioms at the end of `docs/guide/idioms.md`.
+
+### For the next review
+
+- `extern int D_0058D678[];` is now declared in five C files, the same everywhere (tu_001DDC50, tu_001DEA00, tu_001E2F60,
+  tu_0027B5C0, StgAmbient); it could move to a shared header with the next header change.
+
 ## Part E
 
 ### Summary
