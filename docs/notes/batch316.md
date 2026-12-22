@@ -298,3 +298,62 @@ free. The set with the scales after col was chosen because func_001AFF60 is the 
   parked files of func_001AF990 and func_001AFF60 go with it; func_001B0150's parked file under
   `nonmatching/cmnparts/` is replaced by the improved one.
 - func_001B0150 deserves one more short try after that (the lead above).
+
+## Part F
+
+### Summary
+
+func_00166280 (tu_001652F0, 0x9C0, never tried before): **MATCH**, fix file
+`staging/fixes/tu_001652F0__func_00166280.c`. It poses the bones of a character for this frame and
+sets its motion offset f80 and position f90. Nothing outside the function has to change first.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001652F0__func_00166280.c
+MATCH        staging/fixes/tu_001652F0__func_00166280.c  622/622  head +110
+unit tu_001652F0: 8/8 MATCH, data OK; new data items: .rodata +1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x166280 | 0x9C0 | 11 with variants (over the cap of 10 by one; the first draft had 77.4%) | the models below, then two "second names" found with `regwhatif.py --passes` |
+
+Models: the key loop is the inline `t2ec_keys` of the parked func_002EC600 (tu_002EC250; the same bones
+0x1A..0x2E from D_004C45B0), the choice of the animation is `mot_anm` of tu_00151020.c, the angle is
+`wrap_h` of `vu0.h`, the end is the tail of the parked func_00166C40.
+
+**For the apply part**: its jump table comes from C, so the unit's row in `config/units.csv` gets the
+.rodata range `0x376ED0-0x376EF0` (`tools/rodata_range.py tu_001652F0 --also func_00166280`; the data
+check against 0x376ED0 is OK). The function stays global (callers func_00178440 in MotionManager and
+func_00161FA0 in tu_00161620).
+
+### Idioms
+
+- `[regs]` a decoder loop whose counter and jump table address sit one register too low (t2 / t3, the
+  original t3 / t4) and whose `type` is one too high -> give the switch value a **second name in a later
+  block**: `type = (w >> 8) & 0x1F;` at the start of the bone block, `ty = type; switch (ty)` at its end.
+  `type` then stays a declared local, is numbered below the temporaries, keeps 25 neighbours in the
+  first pass and is coloured before the counter: 32 of the last 42 differences. `(int)type`, an `&=` in
+  two steps and the declaration orders did nothing.
+- `[regs]` a record loaded before an `if` and the pointer an inline chooses inside it swapped (a2 / a3) ->
+  the same: `Act *a = m->f30; if (...) { b = bones(...); Act *c = a; ... c->f1C ...}` with the copy
+  **after** the inline's result (before it: no change; casts of `a`: no change).
+- `[order]` a helper inline's result as a call argument beside a reload of the pointer just tested, all
+  temporaries one register up -> the result in its own local first: `x = t165_anm(o, m->f70); f(p, x, ...)`.
+- `[order]` `lbu f14E; lw %gp_rel(frame counter)` before the sign fix of `% 2`, ours loads the counter
+  after it -> the counter in a local first (`n = D_0039C4C8; if (o->f14E % 2 == (n & 1) ...)`).
+- How to read `--passes`: a value with 24 neighbours is one short of being coloured among the first. The
+  tool prints only the stuck values; the count of the others (`m._deg0` and the first pass's pushed list
+  in `print_passes`) showed that `type` had 24 when it was scanned and 25 before.
+
+### For the next review
+
+- **A lead for three parked functions with the same key loop**: func_002EC600 (tu_002EC250, 88.8%; its
+  header says that only the place of `type` is left, and that `type` in the bone block turns the
+  whole colouring), func_0014DBB0 (81.2%) and func_00147B90 (45.1%, both tu_00147B30). None was tried
+  with `ty = type; switch (ty)` or with this file's key order (k, n, cnt, q); func_0014DBB0 and
+  func_00147B90 not with func_002EC600's curve (`d = s[0] - prev;`, no `u2`) either. One or two runs
+  each; func_0014DDB0 (78.3%) blames the same registers.
+- An apply part for this fix file can be queued for the real-build lane (one file, alone because of the
+  .rodata range); it adds 0x9C0 bytes.
+- `regwhatif.py --passes` could print the neighbour count of every value it wants recoloured, not only
+  of the stuck ones.

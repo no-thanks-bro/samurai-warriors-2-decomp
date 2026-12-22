@@ -179,7 +179,7 @@ Units of this item: tu_002691D0.
 - [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
   every unit must still pass), then `docs/parked_triage.md` rebuilt. First: standing
   line 3.
-- [ ] Part B: func_002696A0 (tu_002691D0, 0xB10).
+- [x] Part B: func_002696A0 (tu_002691D0, 0xB10).
 - [ ] Part C: func_0026B840 (tu_002691D0, 0x1990).
 - [ ] Part D: func_0026D1D0 (tu_002691D0, 0x19D0).
 
@@ -307,7 +307,7 @@ Notes → `docs/notes/batch314.md`.
 Commit: `tools/commit_batch.sh study 314 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 316 | harness-only (study) | fresh functions from the asm, one a part (second round of the sitting)
+### [x] 316 | harness-only (study) | fresh functions from the asm, one a part (second round of the sitting)
 
 Needs: 314 ticked (one harness session at a time). Launched before the checkpoint
 because the harness lane finished its round early (playbook §3); it counts for the
@@ -323,7 +323,7 @@ tu_001652F0 (the real-build lane stays out).
 - [x] Part C: func_0029ECB0 (SceneTitle, 0x7C0).
 - [x] Part D: func_002A11B0 (SceneTitle, 0x7C0).
 - [x] Part E: func_001B04F0 (cmnparts, 0x620).
-- [ ] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
+- [x] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
   tu_00151020.c - func_00156EB0 and the unit's pad-field macros, `docs/notes/batch289.md`).
 
 - [x] Part G (a lead of Part E; three forms at most): func_001AF990 (cmnparts, parked at
