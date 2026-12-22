@@ -216,3 +216,74 @@ parked).
 ### For the next review
 
 Nothing to decide.
+
+## Part E
+
+### Summary
+
+func_001BBBA0 (tu_001B5390, 0x1EF0, never tried before): **MATCH**, fix file
+`staging/fixes/tu_001B5390__func_001BBBA0.c`. It draws the plate of slot 3 (the side line): an icon or a
+portrait, then one glyph, a name or a number of up to four digits, sliding in at the right edge, and on
+each mini-map the line from the plate to its map point.
+
+**Edits outside the function**: `config/units.csv`: tu_001B5390 gets the `.rodata` range
+**0x377D50-0x377DD0** (the function's four jump tables; `tools/rodata_range.py` says the same), then
+configure. Its prototype becomes `static` (the only caller is func_001BEFC0, C, same unit;
+`check_fixes.py` does it). The fix file's head brings the extern D_00361E88, the prototype of
+func_001B04F0, the type T1B5Map and the macros T1B5_MAP / T1B5_XY / T1B5_FX / T1B5_FZ / T1B5_LINE /
+T1B5_ICON. No include. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001B5390__func_001BBBA0.c
+MATCH        staging/fixes/tu_001B5390__func_001BBBA0.c  1980/1980  proto static (line 317), head +69, desc +3 lines
+unit tu_001B5390: 43/43 MATCH, data OK; new data items: .rodata +4
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x1BBBA0 | 0x1EF0 | 5 (variants files, most with many versions; two more runs only printed the differences) + the check of the clean fix file | the unit's func_001BB4A0 / func_001BE520 as the model (slot switches, `T1B5_SY` in every word), one macro per map line and per icon: 84.4% on the first run; then the forms below |
+
+The item's text expected the unit's `t1b5_scr` / `T1B5_PT` corner code; the function has no VU0 code. Its
+corners are the integer form (`T1B5_SY(y) * 8 + 0x7900`), the digits the `T1B5_PX` / `T1B5_PY` form.
+
+### What moved the score
+
+- 84.4% -> 94.3%: the two clear loops unrolled (below), `d` declared before `s`, the first map's flags
+  through D_0058DE23, the icon's texture number through a local.
+- -> 99.5%: `z` and the digit's u, v as locals, the floats of func_001B04F0 before `out`.
+- -> MATCH: the order u, v, `num /= 10`, the quad pointer, z (a sweep of the 120 orders).
+
+### Idioms
+
+- `[flow]` a loop from a call's result to a small constant unrolled 8x with the `0x7FFFFFFF` /
+  `0x80000000` checks, ours rolled -> the call into a local of its own, then the loop with an init from
+  it, indexing the array: `j = func(..); for (k = j; k < 2; k++) pk->c[k].xyz0 = 0;`. With the call in
+  the for-init it stays rolled.
+- `[code]` `addiu v0, v1, 0x34; addiu a1, v0, 0x3EE3` (two constants added one after the other), ours one
+  folded constant -> the first sum in an int local: `t = s->f2EE + 0x34; f(.., t + 0x3EE3)`. An inline
+  with the second sum folds it too.
+- `[code]` `(v + 0x30) << 4` and `(u + 0x28) << 4` computed from u, v, ours `(digit / 5 + 1) * 0x30` and a
+  folded `0xF0` -> u and v as int locals (a digit's texel corner).
+- `[referent]` two maps of one array, the first one's flag byte by `%lo(D_0058DE23)`, the second's by
+  `addiu; lbu 0` -> the first through its own symbol, the second as `MAP[1].fl`; both tests of the byte
+  through the same expression (`m->fl` for the second one loads it again).
+- `[order]` a call's `mov.s f13` before the `jal` with the last int in its slot, ours the other way round
+  -> the floats stand before the last int in the callee's parameter list (Part B's idiom).
+
+### For the apply part
+
+- `check_fixes.py --apply` with this one file and the `.rodata` range above in `config/units.csv`
+  (then configure), in one commit.
+- By hand after it: the unit's head comment says "no data of its own in C (the .rodata row
+  0x377D50-0x377DD0 belongs to asm functions)". 43 of 44 functions are C then; func_001BF3A0 stays parked.
+- func_001B04F0: its real parameter order is `(.., int e, f32 sx, f32 sy, u32 *out)`. Change the
+  prototype, the definition and the one call in `src/cmnparts.c` and the prototype in
+  `src/tu_00268030.c`: copies of both units with it are all MATCH (38/38, 4/4). The parked
+  `nonmatching/tu_00268030/func_00268A00.c` calls it and needs the same order (not tried: it may
+  help that function).
+- Possible clean-up (not tried): T1B5Sub3's f2E0 / f2E4 are floats and f2E8 / f2EA are u16 here; with
+  the struct changed the casts go.
+
+### For the next review
+
+Nothing to decide. Item 320 is complete: five parts, five functions matched.
