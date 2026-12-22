@@ -6,6 +6,7 @@
    Batch 241: func_00286110 (the end of the game) C (83 of 97); func_00288190 (99.6%) and
    func_00283830 (99.3%) parked. Batch 269 Part C: func_00283830 C (study 292 Part B's fix:
    D_005C1287's bit-field stores as a byte offset of the board block D_005BE140 + 0x3147).
+   Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes).
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -15,7 +16,8 @@
    D_005C127A through the .data tables D_0036CA30 .. D_0036CAF0 (getters / setters by index),
    and look up message pointers (D_00396420) through two .rodata tables.
 
-   Data of this unit (all extern):
+   Data of this unit (extern but the first):
+     .data   0x36C9B0..0x36C9F0  the template of func_0027C110's local table (from C)
      .bss    0x5BE120..0x5BE13F  the event state bytes D_005BE120 .. D_005BE13C (lui-addressed:
                                  incomplete arrays; D_005BE128 / 12C / 131 ... are read by
                                  tu_00329680 / tu_00337D30 / tu_0033BE60 too)
@@ -187,13 +189,13 @@ extern u8 D_004E5724[];             /* .bss, next to D_004E5723 (SceneStageSel.c
 /* ---- functions ---- */
 
 int func_0027CBB0(int sq, int k);
-int func_0027EBA0(int j);
+static int func_0027EBA0(int j);
 static int func_0027F780(int sq, int j, int a2);
 int func_00280520(int sq, int j, void *p, int a3);
 static int func_00280FB0(int sq, int j);
 int func_00281420(int sq, int j, int a2);
 int func_00281FD0(int sq, int j, int a2);
-int func_00283830(int sq, int j);
+static int func_00283830(int sq, int j);
 static int func_002845C0(int sq, int j);
 static int func_00284800(void);
 static int func_00284BE0(void);
@@ -373,15 +375,379 @@ static inline int t27_square(int j) {
     return SG_GAME->pl[j].fF;
 }
 
-/* func_0027C110: NON-MATCHING (study 300: 66.8%, the callee-saved registers of five values and one scheduling pair), best attempt in nonmatching/tu_0027C110/func_0027C110.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027C110);
+/* the camera work block of PartsSugo6.c (PsSub at D_005C1310 = PsWork + 0x80): its f260 is
+   D_005C1570, the square the camera follows */
+typedef struct {
+    u8 pad[0x260];
+    int f260;           /* 0x260 = D_005C1570 */
+} T27Ps;
+extern T27Ps D_005C1310;
+extern u8 D_005BE129[];             /* the turn slot the cursor shows */
+extern u8 D_005C127E[];             /* = D_005C127A.turn as its own label */
+int func_00299650(void);                                    /* PartsSugo6, asm */
+void func_00288190(int sq, int *out, int prev, int more);   /* tu_0027C110 (parked) */
+void func_0029A280(QVec *pos, int *d);                      /* PartsSugo6.c */
+typedef enum { T27_E0 } T27E;
+
+/* the pad values of player j (trig / auto-repeat / held) with an enum index: from T27_CUR each
+   call computes the player record again */
+static inline int t27_trige(T27E j) {
+    if (!SG_GAME->pl[j].f24.b1) {
+        return 0;
+    }
+    return padn_trig(T27_GAME->pl[j].f04);
+}
+static inline int t27_repe(T27E j) {
+    if (!SG_GAME->pl[j].f24.b1) {
+        return 0;
+    }
+    return padn_rep(T27_GAME->pl[j].f04);
+}
+static inline u16 t27_padbtn(int k) {
+    if (padn_ok(k)) {
+        return D_0043FA00[k].btn;
+    }
+    return 0;
+}
+static inline int t27_btne(T27E j) {
+    if (!SG_GAME->pl[j].f24.b1) {
+        return 0;
+    }
+    return t27_padbtn(T27_GAME->pl[j].f04);
+}
+/* t27_cells / t27_cellsu with the step to the big board's table (80 cells) added to the pointer:
+   one value less in the caller's colouring; x is read with the int square, z with the u32 one */
+static inline T27Cell *t27_cellp(int s, int sq) {
+    T27Cell *c;
+    if (s == 1) {
+        c = (T27Cell *)(D_0038C9F0 + sq * 14);
+    } else {
+        c = (T27Cell *)(D_0038C9F0 + sq * 14);
+        c += 80;
+    }
+    return c;
+}
+static inline T27Cell *t27_cellpu(int s, u32 sq) {
+    T27Cell *c;
+    if (s == 1) {
+        c = (T27Cell *)(D_0038C9F0 + sq * 14);
+    } else {
+        c = (T27Cell *)(D_0038C9F0 + sq * 14);
+        c += 80;
+    }
+    return c;
+}
+/* the square of player j and the one before it */
+static inline int t27_f17(int j) {
+    return T27_GAME->pl[j].f17;
+}
+static inline int t27_f18(int j) {
+    return T27_GAME->pl[j].f18;
+}
+/* the position of board square sq */
+static inline void t27_cellpos(QVec *v, int sq) {
+    v->x = 330.0f * t27_cellp(D_005C127A.size, sq)->x;
+    v->y = 0.0f;
+    v->z = 330.0f * t27_cellpu(D_005C127A.size, sq)->z;
+    v->w = 1.0f;
+}
+/* move the camera target to square sq */
+static inline void t27_look(int sq) {
+    QVec v;
+    v.x = 330.0f * t27_cellp(D_005C127A.size, sq)->x;
+    v.y = 0.0f;
+    v.z = 330.0f * t27_cellpu(D_005C127A.size, sq)->z;
+    v.w = 1.0f;
+    vu0CopyVector(&D_005C1550, &v);
+}
+/* moves the board game's square cursor of the current player by his pad and keeps the camera
+   target on it */
+//@ func_0027C110 0x27c110
+void func_0027C110(int a0) {
+    int trig = t27_trige(T27_CUR);
+    int rep = t27_repe(T27_CUR);
+    int btn = t27_btne(T27_CUR);
+    int list[8];
+    int out[8];
+    QVec q;
+    T27Ps *ps = &D_005C1310;
+    int tbl[8][2] = {
+        {0x1000, 0x1000}, {0x2000, 0x1000}, {0x2000, 0x2000}, {0x2000, 0x4000},
+        {0x4000, 0x4000}, {0x8000, 0x4000}, {0x8000, 0x8000}, {0x8000, 0x1000},
+    };
+    int sq;
+    int i;
+    if (SG_GAME->pl[(int)T27_CUR].f24.b1 && !func_00299650()) {
+        if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE129[0] = D_005C127A.turn;
+            sq = T27_GAME->pl[T27_CUR].f17;
+            if (sq < 0x50) {
+                D_005C1570[0] = sq;
+            }
+            t27_look(T27_GAME->pl[D_005C127A.ord[D_005C127E[0]]].f17);
+        } else if (rep & 8) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE129[0] = (D_005BE129[0] + 1) % 4;
+            sq = T27_GAME->pl[D_005C127A.ord[D_005BE129[0]]].f17;
+            if (sq < 0x50) {
+                D_005C1570[0] = sq;
+            }
+            t27_look(ps->f260);
+        } else if (rep & 4) {
+            func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005BE129[0] = (D_005BE129[0] + 3) % 4;
+            sq = T27_GAME->pl[D_005BE129[0]].f17;
+            if (sq < 0x50) {
+                D_005C1570[0] = sq;
+            }
+            t27_look(ps->f260);
+        }
+        func_00288190(ps->f260, list, 0x50, 1);
+        for (i = 0; i < 8; i++) {
+            if (list[i] == t27_f18(T27_CUR)) {
+                out[i] = 0x50;
+            } else {
+                out[i] = list[i];
+            }
+        }
+        if (a0 != 0 && (sq = ps->f260) == t27_f17(T27_CUR)) {
+            t27_cellpos(&q, sq);
+            func_0029A280(&q, out);
+        } else {
+            func_002E8770();
+        }
+        if (rep & 0xF000) {
+            for (i = 0; i < 8; i++) {
+                if ((rep & tbl[i][0]) && (btn & tbl[i][1]) && list[i] != 0x50) {
+                    func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                    sq = list[i];
+                    if (sq < 0x50) {
+                        D_005C1570[0] = sq;
+                    }
+                    break;
+                }
+            }
+        }
+        t27_look(ps->f260);
+    }
+}
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027CBB0);
 
 INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027DF30);
 
-/* func_0027EBA0: NON-MATCHING (study 300: 93.5%, the path store scheduling of both pop arms and an s0 / s1 pair), best attempt in nonmatching/tu_0027C110/func_0027EBA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_0027EBA0);
+/* a player record seen from 0x2E48 with the squares it walked (SgPl.pad16, 0x2E66 + 0x30 * j):
+   twelve squares, 0x50 = empty */
+typedef struct {
+    u8 pad[0x1E];
+    u8 path[12];        /* 0x1E */
+    u8 pad2A[6];
+} T27Walk;
+typedef struct {
+    u8 pad[0x2E48];
+    T27Walk pl[4];      /* 0x2E48 */
+} T27WGame;
+#define T27_WG ((T27WGame *)D_005BE140)
+int func_0027DF30(int j);                   /* tu_0027C110, asm */
+
+/* the pad trig of player j with an int index (t27_trig has a u8 one) */
+static inline int t27_trigi(int j) {
+    if (!SG_GAME->pl[j].f24.b1) {
+        return 0;
+    }
+    return padn_trig(T27_GAME->pl[j].f04);
+}
+/* the game block offset by player j: his record is pl[0] of it */
+static inline u8 *t27_gb(int j) {
+    return D_005BE140 + (u32)j * 0x30;
+}
+/* the auto-repeat buttons of player j read through t27_gb */
+static inline int t27_repg(T27Game *g, int j) {
+    if (!SG_GAME->pl[j].f24.b1) {
+        return 0;
+    }
+    return padn_rep(g->pl[0].f04);
+}
+/* square i of player j's path, 0xA0 past its end; the clear of one (step 2's loops) */
+static inline int t27_pathd(int j, u32 i) {
+    if (i < 12) {
+        return T27_WG->pl[j].path[i];
+    }
+    return 0xA0;
+}
+static inline void t27_pathclr(T27E j, u32 i) {
+    T27_WG->pl[j].path[i] = 0x50;
+}
+/* the same through the record as a pointer (step 1): read and write of square n */
+static inline T27Walk *t27_walke(T27E j) {
+    return &T27_WG->pl[j];
+}
+static inline int t27_pg(int j, int n) {
+    return (u32)n < 12 ? t27_walke(j)->path[n] : 0xA0;
+}
+static inline void t27_ps(int j, int n, int v) {
+    t27_walke(j)->path[n] = v;
+}
+/* the "go back" box of the board game - waits for the player's move, asks yes / no, and takes
+   back the last square of the walked path or ends the move on it */
+//@ func_0027EBA0 0x27eba0
+static int func_0027EBA0(int j) {
+    QVec b1;
+    QVec b2;
+    QVec c;
+    QVec a1;
+    QVec a2;
+    int i;
+    int k;
+    int trig = t27_trigi(j);
+    int rep = t27_repg((T27Game *)t27_gb(j), j);
+    switch (D_005BE12C[0]) {
+    case 0:
+        if (func_0027DF30(j)) {
+            func_002E8770();
+            D_005BE12C[0]++;
+        }
+        break;
+    case 1:
+        if (trig & 0x40) {
+            D_005C1815[0].b3 = 0;
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+                {
+                    T27ObjA *o;
+                    k = t27_pg(j, D_005BE12A[0]);
+                    if (k < 0x50) {
+                        D_005C1570[0] = k;
+                    }
+                    t27_ps(j, D_005BE12A[0], 0x50);
+                    D_005BE12A[0]++;
+                    k = D_005C1570[0];
+                    a1.x = 330.0f * t27_cells(D_005C127A.size, k)->x;
+                    a1.y = 0.0f;
+                    a1.z = 330.0f * t27_cellsu(D_005C127A.size, k)->z;
+                    a1.w = 1.0f;
+                    vu0CopyVector(&D_005C1550, &a1);
+                    b1.x = 330.0f * t27_cells(D_005C127A.size, k)->x;
+                    b1.y = 0.0f;
+                    b1.z = 330.0f * t27_cellsu(D_005C127A.size, k)->z;
+                    b1.w = 1.0f;
+                    b1.x += 100.0f;
+                    b1.y -= 100.0f;
+                    o = D_005C5C30.a[0];
+                    vu0CopyVector(&o->pos, &b1);
+                    o->f180.x = 0.0f;
+                    o->f180.y = 0.0f;
+                    o->f180.z = 0.0f;
+                    o->f180.w = 0.0f;
+                    o->f1D0 = 0;
+                    D_005BE12C[0] = 0;
+                }
+            } else {
+                func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+                D_005BE128[0] = 6;
+                D_005BE12C[0]++;
+            }
+        } else if (trig & 0x10) {
+            func_00244890(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+            D_005C1815[0].b3 = 0;
+            {
+                T27ObjA *o;
+                k = t27_pg(j, D_005BE12A[0]);
+                if (k < 0x50) {
+                    D_005C1570[0] = k;
+                }
+                t27_ps(j, D_005BE12A[0], 0x50);
+                D_005BE12A[0]++;
+                k = D_005C1570[0];
+                a2.x = 330.0f * t27_cells(D_005C127A.size, k)->x;
+                a2.y = 0.0f;
+                a2.z = 330.0f * t27_cellsu(D_005C127A.size, k)->z;
+                a2.w = 1.0f;
+                vu0CopyVector(&D_005C1550, &a2);
+                b2.x = 330.0f * t27_cells(D_005C127A.size, k)->x;
+                b2.y = 0.0f;
+                b2.z = 330.0f * t27_cellsu(D_005C127A.size, k)->z;
+                b2.w = 1.0f;
+                b2.x += 100.0f;
+                b2.y -= 100.0f;
+                o = D_005C5C30.a[0];
+                vu0CopyVector(&o->pos, &b2);
+                o->f180.x = 0.0f;
+                o->f180.y = 0.0f;
+                o->f180.z = 0.0f;
+                o->f180.w = 0.0f;
+                o->f1D0 = 0;
+                D_005BE12C[0] = 0;
+            }
+        } else if (trig & 0x8000) {
+            if (!D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 1;
+        } else if (trig & 0x2000) {
+            if (D_005C1815[0].b4) {
+                func_00244890(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+            D_005C1815[0].b4 = 0;
+        }
+        break;
+    case 2:
+        if (D_005BE128[0] > 0) {
+            D_005BE128[0]--;
+            if (D_005BE128[0] == 0) {
+                for (i = 11; i >= 0; i--) {
+                    if (t27_pathd(j, i) != 0x50) {
+                        break;
+                    }
+                }
+                if (i < 0 && D_005C1570[0] == T27_GAME->pl[j].f17) {
+                    D_005BE12C[0] = 10;
+                }
+            }
+        } else {
+            for (i = 11; i >= 0; i--) {
+                k = t27_pathd(j, i);
+                if (k != 0x50) {
+                    t27_pathclr(j, i);
+                    break;
+                }
+            }
+            if (k == 0x50) {
+                k = D_005C1570[0];
+            }
+            func_00244890(3, 0, 0x2CDC, 0x2CDC, 0x1000);
+            ((T27Game *)t27_gb(j))->pl[0].f18 = ((T27Game *)t27_gb(j))->pl[0].f17;
+            ((T27Game *)t27_gb(j))->pl[0].f17 = k;
+            {
+                int z = *(u8 *)(D_005BE140 + 0x313F);   /* D_005C127A.size */
+                int m = ((T27Game *)t27_gb(j))->pl[0].f17;
+                c.x = 330.0f * t27_cells(z, m)->x;
+                c.y = 0.0f;
+                c.z = 330.0f * t27_cellsu(z, m)->z;
+            }
+            c.w = 1.0f;
+            vu0CopyVector(&D_005C1550, &c);
+            D_005BE128[0] = 6;
+            if (func_002890D0(k, j, 1)) {
+                if (SG_GAME->pl[(T27E)j].f24.b4 && SG_GAME->pl[(T27E)j].f24.b5 && SG_GAME->pl[(T27E)j].f24.b6) {
+                    if (k != (D_005C127A.size == 1 ? (int)T27_HT->h[T27_GAME->pl[(T27E)j].f15].big
+                                                   : (int)T27_HT->h[T27_GAME->pl[(T27E)j].f15].small)) {
+                        func_002879C0(3, 1, j);
+                    }
+                }
+            }
+        }
+        break;
+    }
+    if (D_005BE12C[0] >= 10) {
+        D_005C5C30.a[0]->f1D4 = 0;
+        D_005C5C30.a[1]->f1D4 = 0;
+        D_005BE12C[0] = 0;
+        return 1;
+    }
+    return 0;
+}
 
 //@ func_0027F780 0x27f780
 static int func_0027F780(int sq, int j, int a2) {
@@ -841,7 +1207,7 @@ static int func_00283810(int sq, int j, int a2) {
 #define T27_EV(a, b) D_005C1287[0].a = 1; D_005C1289[0] = j; D_005C1287[0].b = 1;
 
 //@ func_00283830 0x283830
-int func_00283830(int sq, int j) {
+static int func_00283830(int sq, int j) {
     char fmt[0x100];
         u8 buf[0x100];
         char name[0x40];

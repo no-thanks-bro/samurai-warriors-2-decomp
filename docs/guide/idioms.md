@@ -7601,7 +7601,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   original's v0 / v1 for a flag load and a store of 1 in the branch delay slot, but its value is
   a compiler temporary with a 16-byte stack home (frame 0xD0 against 0xC0); the same three
   statements as statements, or an inline returning `e`, keep the frame and swap the two
-  registers (func_0025F040, batch 287 Part D, open).
+  registers (func_0025F040, batch 287 Part D; solved in study 306:
+  the table is `const`, no comma; see the end of this file).
 - *[calls] A block written three times in the original (vu0 normalize / scale, a lookup inline,
   calls) that an inline function turns into `jal vu0Normalize` / `jal mot_anm`*: write it as a
   block macro with its own copies at the top (`{ Mov *mv_ = &(o)->m; s16 hh = (h); ... }`) - the
@@ -7707,7 +7708,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   in v0, the 1 in v1, the load late) where three statements swap v0 / v1*: the value of the comma
   is the lvalue e, so e takes a stack round trip; the backend forwards the store and the load away
   but the frame keeps e's 16-byte home (0xD0 against 0xC0) (func_0025F040, study 302 Part E; the
-  open lead: `u8 *ep = &X; s->f = 1; if (*ep)`).
+  lead `u8 *ep = &X; s->f = 1; if (*ep)` gave 97.8%; solved in study 306: X is a `const` table).
 - *Confirmation of 7655-7660*: `K * ((f32)v - c)` matched a second function, func_00181470 (the
   marker quad's Y corners, `1.1666666f * ((f32)sy - 6.0f)` / `1.1666666f * (6.0f + (f32)sy)`,
   89.6% -> MATCH; its "two nops fewer" `[code]` class came from the same constant order) - the
@@ -7843,3 +7844,55 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   n, `s16 min2(int a, int b) { return a < b ? a : b; }` and `s16 min(int a, int b, s16 c) { if (a < b) return a;
   return (u32)c; }`: the early return keeps the arms' extensions, the (u32) of the s16 extends the raw register
   again, the int copy m gives the compare its own register (func_001D37B0, 97.0% -> MATCH).
+- *[code] A run of sprites on shared rows at about 52%, `sll` / `addiu` / `lq` / `sq` missing*: the
+  original keeps each row's GS y (`sy * 16 - 0xE00`) in a saved register, ours the screen y. Write
+  the screen y out at every use (`T260_SY(y + 0x86)`), no `sy` local (func_00265BD0, 52.5% ->
+  98.7%).
+- *[order] A loop preheader whose hoisted `(y + K) * 640 / 480 ..` starts with the sum in a0 (the
+  original v1) and lacks a `nop` before `mfhi`*: only the sum in a local, `ty = y + K;`, used in the
+  loop and after it; used in the loop only 97.5%, the whole product in a local 99.4% (func_00265BD0,
+  MATCH).
+- *[regs] A loop counter and the block pointer beside it swapped (s1 / s2)*: the counter is declared
+  before the pointer, `int i;` above `T260Strip *s;` (func_00265BD0, 98.7% -> 99.4%).
+- *[code] Two `nop`s more, a constant byte store in front of a table load whose branch has a `nop`
+  in the delay slot (the original has the store in the slot)*: declare the `.rodata` table `const`
+  and write the store first, `s->f45 = 1; if (TBL[ch])`. With a const table the load may pass the
+  byte store, and it is numbered after the 1. This closes the comma-condition entries of batch 287 /
+  study 302: the comma was never in the source (func_0025F040, 98.3% -> MATCH).
+- *[regs] Two callee-saved registers (or a1 / a2) swapped, `regwhatif.py` says "swap the numbers"
+  and one of them is a local with a single definition*: declaration order cannot move it. Drop the
+  local and write the expression, or an inline that returns it, at every use: the optimiser then
+  makes the shared value itself and numbers it otherwise (func_0027EBA0: `t27_gb(j)` for `u8 *gb`,
+  `D_005BE12A[0]` for `int n`).
+- *[order] `D[0]++` of a global index beside a store to the array element it indexes, the index
+  loaded again for the `++`*: a getter and a setter inline that both take the global as the
+  argument, `k = get(j, D[0]); ... set(j, D[0], v); D[0]++;`. With `int n = D[0];` the counter's
+  store lands before the element's address (func_0027EBA0).
+- *[order] A size byte read through the block's byte offset (the alias rule "Rule 2") that then
+  costs an extra `la`*: read it once into a local, before the other value the block needs, and pass
+  the local to both calls; after that value a0 / a1 are swapped (func_0027EBA0).
+- *An order miss that resists every spelling*: write down the original's order, find with a volatile
+  probe which source order gives it in `before_scheduling`, then look for the plain form. Score the
+  block alone (its mnemonics, registers dropped): the function's score did not show which form was
+  nearest (func_0027EBA0, study 306 Part B).
+- *[regs] A rotation of the s-registers whose first use is one shared index (`int j = CUR;`)*: a
+  declared `j` is always numbered before the values made from it. Drop it, write the global
+  expression at every use, and give every inline it goes to the same enum parameter type: each then
+  computes the record address again (func_0027C110).
+- *[regs] A value of a table lookup in v0 where the original has a0 / a1, the base and product temps
+  shifted by one*: the value has 25 or 26 neighbours, one too many. Write the lookup's second arm as
+  two assignments of the returned pointer, `c = T + i * n; c += K;`, not `T + i * n + K`: one value
+  less (func_0027C110's t27_cellp).
+- *[regs] Several stack vectors after the last declared array, each used by one arm*: they are the
+  local of one inline that is expanded several times, not declared locals (func_0027C110's
+  t27_look).
+- *[regs] The operands of a `bne` / `beq` between a loaded word and a loaded byte swapped, no source
+  order moves it*: read the byte through a small inline that returns int (func_0027C110's t27_f17 /
+  t27_f18).
+- *[regs] A compare's loaded operand used again in the guarded block, in another register*: assign
+  it inside the condition, `if ((sq = ps->f260) == ...)` (func_0027C110).
+- *`regwhatif.py` says "the interference graph differs" to the end*: the miss can still be plain
+  numbering plus one value with one neighbour too many. Print the simplify loop pass by pass (which
+  values are stuck at 25 or more neighbours, which are pushed): a value stuck in pass 1 is coloured
+  among the first. The script is in `docs/notes/batch306.md`, Part C, "Method" (func_0027C110, 66.8%
+  -> MATCH).

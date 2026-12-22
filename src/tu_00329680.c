@@ -181,7 +181,7 @@ int func_00338910(int j, int k);                /* tu_00337D30.c */
 int func_00339300(int j, int k);                /* tu_00337D30.c */
 int func_0033E150(int j);                       /* tu_0033BE60.c: the computer's square */
 void func_002E8770(void);                       /* ModelSugo6.c */
-void func_0027C110(int a0);                     /* tu_0027C110, asm */
+void func_0027C110(int a0);                     /* tu_0027C110.c */
 int func_0033D680(int j);                       /* tu_0033BE60 (parked): the computer's square */
 int func_0033DA40(int j);                       /* tu_0033BE60 (parked): the computer's square */
 u8 func_0033E530(int j);                        /* tu_0033BE60.c (defined there as int: the u8

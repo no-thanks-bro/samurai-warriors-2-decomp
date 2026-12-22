@@ -96,3 +96,51 @@ the rebuild pragma; the clamp of step 7.
   tried there. A cheap retry.
 - Parked functions whose file uses `opt_rebuildconditionals off` and is left with a register cycle may have the same
   cause: a retry without the pragma and with enum selects.
+
+## Part D
+
+### Summary
+
+Apply part: study 304 Part D's and study 306's four fix files are in `src/`, all MATCH; +4 functions, 15440
+bytes (0xE70 + 0x1780 + 0xAA0 + 0xBE0). `staging/fixes/` and `staging/improved/` are empty now.
+
+```
+tools/dk.sh python3 tools/check_fixes.py --apply
+MATCH  tu_0025CDA0__func_0025F040.c 921/921     MATCH  tu_00260250__func_00265BD0.c 1504/1504
+MATCH  tu_0027C110__func_0027C110.c 677/677     MATCH  tu_0027C110__func_0027EBA0.c 759/759
+unit tu_0025CDA0: 19/19 MATCH    unit tu_00260250: 13/13 MATCH    unit tu_0027C110: 87/87 MATCH    (data OK)
+```
+
+| address | size | unit | edits outside the function | linkage |
+| --- | --- | --- | --- | --- |
+| 0x25F040 | 0xE70 | tu_0025CDA0 | `extern const u8 D_00378000[];`, `.rodata` 0x38BBE0-0x38BC40 | global |
+| 0x265BD0 | 0x1780 | tu_00260250 | none | global |
+| 0x27C110 | 0xAA0 | tu_0027C110 | `.data` 0x36C9B0-0x36C9F0 | global |
+| 0x27EBA0 | 0xBE0 | tu_0027C110 | none | static |
+
+### Clean-up (the units still all MATCH after it)
+
+- src/tu_00260250.c: T260Reg stands above T260Part, whose padBB0 / padC20 are its members fBB0 / fC20 now (no
+  cast); T260_CLR uses T260_HIDE.
+- src/tu_0027C110.c: func_0027EBA0 and func_00283830 static (`tools/static_scan.py` listed both; the only caller of
+  each is C in the unit). The fix file's "stays global" was not needed. The unit's head names the new `.data` range.
+- The two comments that `--apply` drops below a fix file's header (T27Ps, T27Walk) and T260Reg's were put back by hand.
+- Stale "asm" comments at the prototypes in src/tu_001FEBA0.c and src/tu_00329680.c.
+- `tools/check_parked.sh`: 204 OK, 0 BROKEN (MATCH 2 = the two old standalone Stage files). No clash over T27E.
+
+### Idioms
+
+Fourteen entries at the end of docs/guide/idioms.md with one index line each (study 304 Part D: 3; study 306 Part A:
+1, Part B: 4, Part C: 6). The two older comma-condition entries are marked solved.
+
+### What remains
+
+tu_0025CDA0: func_0025D030, func_0025D480, func_0025ED70, func_0025FFA0 (all parked). tu_00260250: func_00262770,
+func_00264A70, func_00267350 (parked). tu_0027C110: func_0027DF30 and func_0027CBB0 have named leads in
+`docs/notes/batch306.md`.
+
+### For the next review
+
+- `tools/check_fixes.py --apply` still drops the comment below the header (second apply part, batch 293 Part E before; three of four files):
+  worth a small fix in the tool.
+- Not done, from `docs/notes/batch306.md`: a `--passes` option of `tools/regwhatif.py` (the colouring trace).

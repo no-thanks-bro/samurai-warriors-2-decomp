@@ -153,7 +153,7 @@ this item: tu_002691D0, tu_001D34B0, tu_0019E2E0.
 - [ ] Part E: func_0026EBA0 (tu_002691D0, 0xBB0, parked at 46.4%): written again as a
   copy of its sibling func_0026F750 (matched in Part A, `docs/notes/batch295.md`) with
   its own constants - not a patch of the parked file; at most six runs.
-- [ ] Part D (apply; the main session launches it between two other parts, once study
+- [x] Part D (apply; the main session launches it between two other parts, once study
   306 Part C has reported - tu_0027C110 is the study's unit until then): standing
   line 3 - `tools/check_fixes.py --apply` on what waits in `staging/fixes/` (tu_00260250
   func_00265BD0; tu_0025CDA0 func_0025F040 - its header names two edits: `extern const u8
