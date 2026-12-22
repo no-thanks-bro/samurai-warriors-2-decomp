@@ -7735,3 +7735,41 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] Two f-registers both copied from f12 at the entry (`mov.s f20, f12; mov.s f21, f12`),
   ours the second from the first*: two locals initialised from the parameter, the parameter itself
   used for nothing else (`f32 dt = a; f32 d = a;`) (func_0015EE50).
+- *[code] / [regs] `mul.s fd, const, y` with the constant first, and in `0.5f * (k * y)` the first
+  product finished before 0.5f is loaded; ours swaps the operands*: a cast on the inner product,
+  `(f32)(1.1666666f * q.y)`, also where the product is the whole right side; writing `y * k` gives
+  the swapped form too (func_001B75D0, study 304 Part A).
+- *[calls] vu0FTOI4Vector called instead of inlined*: one inline level too many (an inline around
+  an inline that calls the vu0.h inlines): make the outer one a macro with block-local variables
+  (func_001B75D0, 23.9% -> 96.0%, study 304 Part A).
+- *[code] An int load in the delay slot of a u32 -> f32 conversion's `bltz`, its `cvt.s.w` after
+  the conversion*: read the value into an int local before the statement with the conversion (`x =
+  c->x; y = c->y + (int)((f32)(u32)c->h * k); pos.x = (f32)x;`) (func_001B75D0, 98.4% -> MATCH).
+- *[code] `daddiu v0, zero, 0x80` for the default of a pad stick read, without the
+  rebuildconditionals pragma*: a u8 inline that returns early (`if (!ok(n)) return 0x80; return
+  ..;`), or its if / else into a u8 local, over the two-level pad test (mmp_on / mmp_ok), its
+  result kept in an `int` local; the pragma on or off gives the same code (func_001769A0, study
+  304 Part B; the lead for func_0034CC10 and PartsSugo6 func_00299650, not tested there).
+- *[code] An extra `andi rX, 0xFF` at each use of a u8 inline's result*: the result is kept in a
+  u8 local; make the local int (func_001769A0, 64.6% -> 93.5%).
+- *[order] `andi v0, 0xFFFF` of a u16 inline's result right after the call's code (in the delay
+  slot of the next inline's first branch), ours both masks at the end*: a u32 / int local for the
+  result, not u16 (func_001769A0, 95.9% -> 99.3% with the own loop counter below).
+- *[order] / [regs] A loop preheader with the hoisted constant 1 before the table address, ours
+  after it*: declare the table pointer inside the loop body (`u8 *it = T->it[k]; int b = it[j];`) -
+  MWCC hoists it itself, after j = 0. Set in the for-init 99.3%, before the loop 99.4%, no pointer
+  98.1% (func_001769A0, study 304 Part B).
+- *[regs] Two loops in one function, a loop's counter in the wrong register*: try both, one counter
+  per loop and one shared counter. Own counters: func_001769A0, 97.7% -> 99.3%; shared (the counter
+  is used again in a later loop): func_00178CC0, where a second counter gives 97.8% -> 93.6%.
+- *[code] `addiu v0, zero, -0x3D; addu v0, a0, v0; sltiu`, ours `addiu v0, a0, -0x3D`*: the
+  constant added as unsigned, `(u32)(x + -0x3Du) > 2`; `(u32)(x - 0x3D)` gives the folded form
+  (func_00178CC0 has both, one per loop; study 304 Part C).
+- *[code] / [flow] `c.le.s lim, z; bc1t`, ours `c.lt.s z, lim; bc1f`*: `if (!(lim <= z))`, not
+  `z < lim` (func_00178CC0).
+- *[regs] The two argument addresses of one call taken in the other order (`addiu a1` before the
+  `jal`, `addiu a0` in its delay slot)*: the second argument in a block-local pointer set before
+  the call; one block pointer for the shared base changes the code instead (func_00178CC0).
+- *[regs] vu0ApplyMatrix with the matrix from a global pointer (original: the matrix in v1, the
+  target in a0; ours a0 / v1)*: read the global into a block-local pointer first (func_00178CC0;
+  ItemModel.c's func_002558C0 the same).

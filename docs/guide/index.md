@@ -50,6 +50,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A call to `fptodp` / doubles → a float callee without a prototype (procedure.md "fptodp"); K&R definitions 5654-5656 "A K&R definition keeps calls"
 - `vu0Sqrt` / `vu0InnerProduct` as an argument becomes a call 2781-2784 "as an argument of", 3820-3821 "as an argument of another vu0 inline"
 - `jal fptodp; jal _dpfle` with a double constant in a1 → a float compared as a double, `(double)fabs(x) <= (double)K`; symbol_addrs names both 7146-7149 "jal fptodp; jal _dpfle"
+- A vu0.h inline called instead of inlined (`vu0FTOI4Vector`) → one inline level too many: the outermost helper becomes a macro with block-local variables 7742-7744 "vu0FTOI4Vector called instead of inlined"
 
 ## [flow] branches, blocks, returns differ
 
@@ -80,6 +81,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A materialised `sltiu; xori 1; beqz` (`x >= K` as a value) as the second operand of `||`, ours folds it into the branch or adds `andi 0xFF` → the ternary `a || (++n >= K ? 1 : 0)` 7502-7504 "A materialised `sltiu; xori 1; beqz`"
 - A u8 state test `beq st, 2; addiu -4; sltiu 4; beqz` → `st == 2 || (u32)(st - 4) < 4`; `st >= 4 && st <= 7` adds a branch 7550-7551 "A u8 state test"
 - A padding nop before the epilogue after a function-ending loop, the body in `if (f == 0) { ... }` → the early return `if (f != 0) { return; }` 7568-7571 "A padding nop before the epilogue"
+- `c.le.s lim, z; bc1t`, ours `c.lt.s z, lim; bc1f` → `if (!(lim <= z))`, not `z < lim` 7768-7769 "c.le.s lim, z; bc1t"
 
 ## [regs] same instructions, other registers
 
@@ -126,6 +128,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - regwhatif "number X (an inline's local) after r (the loop counter of a later inline)" → that counter one function-level local declared first, the loop a macro over it 7479-7481 "(an inline's local) after r"
 - A pointer IV passed to a call that the original keeps in s0, below the inner loop's locals (ours: s2) → declare the inner loop's locals at the function head, not as block-locals after the IV 7513-7515 "A pointer IV passed to a call"
 - regwhatif "number r (a pointer local set in a switch at the top) after r (an int set later)" → declare the ints first, the pointer last, its `= NULL` as a statement 7552-7555 "A pointer local set in a switch at the top"
+- Two loops in one function, a counter in the wrong register → try both one counter per loop and one shared counter 7762-7764 "Two loops in one function, a loop's counter"
+- Two argument addresses of one call in the other order (`addiu a1` before the `jal`, `addiu a0` in the slot) → the second one in a block-local pointer set before the call 7770-7772 "The two argument addresses of one call"
+- vu0ApplyMatrix with the matrix from a global pointer, a0 / v1 swapped → read the global into a block-local pointer first 7773-7775 "vu0ApplyMatrix with the matrix from a global"
 
 ## [order] the same instructions in another order
 
@@ -172,6 +177,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A store blast of interpolator records (a set-up switch) → an all-zero record as one `from` command, any record with a nonzero coordinate as at + to; `tools/case_stores.py --draft` and a template of the choice per record 7490-7495 "A store blast of interpolator"
 - `dy * dy + dx * dx` order (the `mula` of the first-loaded difference) → dx declared first and `dx * dx + dy * dy` (MWCC evaluates the right product first) 7521-7523 "`dy * dy + dx * dx` order"
 - A spilled local's constant preset (`li; sw` to its slot) one slot early in the entry block → the preset in the for-init after the counter (`for (i = 0, sel = 0x10; ...)`) 7572-7576 "A spilled local's preset"
+- `andi 0xFFFF` of a u16 inline's result right after its code, ours late → keep the result in a u32 / int local, not u16 7755-7757 "of a u16 inline's result right after"
+- A loop preheader with the hoisted constant 1 before the table address, ours after it → declare the table pointer inside the loop body 7758-7761 "A loop preheader with the hoisted constant 1"
 
 ## [code] instructions added or missing
 
@@ -271,3 +278,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The `addiu` of a pointer local in the delay slot before a guarded call (ours a nop, the first load folded) → the guarded call goes into the inline that owns the pointer 7728-7730 "in the delay slot of the test before a guarded"
 - An output argument's address computed before a wrap / ternary (ours folded into the store) → a pointer local declared before the angle 7731-7734 "the address of an output argument"
 - Two f-registers both copied from the f12 parameter → two locals initialised from it 7735-7737 "Two f-registers both copied from f12"
+- `mul.s` with the constant as first operand (ours swapped), a nested product finished before the outer constant is loaded → a cast on the inner product, `0.5f * (f32)(K * y)` 7738-7741 "with the constant first, and in"
+- An int load in the delay slot of a u32 → f32 conversion's `bltz`, its `cvt.s.w` after it → read it into an int local before the statement with the conversion 7745-7747 "An int load in the delay slot"
+- `daddiu rX, zero, 0x80` as a pad stick's default, without the pragma → a u8 inline that returns early over a two-level pad test, the result in an int local 7748-7752 "for the default of a pad stick read"
+- An extra `andi 0xFF` at each use of a u8 inline's result → keep the result in an int local, not u8 7753-7754 "at each use of a u8 inline's result"
+- A range test with its negative constant in a register of its own (`addiu v0, zero, -C; addu; sltiu`) → `(u32)(x + -CU) > n`; `x - C` folds it 7765-7767 "addiu v0, zero, -0x3D; addu"

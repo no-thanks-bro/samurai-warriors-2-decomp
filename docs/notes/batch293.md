@@ -116,3 +116,57 @@ Both untried ones are called here as `(Chara *o, f32 dt)`, after func_0015DF70.
 ### For the next review
 
 - Nothing blocked. Tool calls used: about 30.
+
+## Part E
+
+### Summary
+
+Apply part: study 304's three fix files (Parts A-C) are in `src/`, all MATCH; +3 functions, 12304
+bytes. `staging/improved/` was empty, `staging/fixes/` is empty now. No data range, no `config/` edit.
+
+```
+tools/dk.sh python3 tools/check_fixes.py --apply
+MATCH  MotionManager__func_001769A0.c 829/829   MATCH  MotionManager__func_00178CC0.c 780/780
+MATCH  tu_001B5390__func_001B75D0.c 1464/1464
+unit MotionManager: 44/44 MATCH, data OK    unit tu_001B5390: 42/42 MATCH, data OK
+```
+
+| address | size | unit | after the apply |
+| --- | --- | --- | --- |
+| 0x1769A0 | 0xD00 | MotionManager | camera vectors as members (`&MM_CAM->at`), the cast macro MMP_CAM gone |
+| 0x178CC0 | 0xC30 | MotionManager | `c->b198_5`, the ground block MmGnd (f10, f30) in place of three casts |
+| 0x1B75D0 | 0x16E0 | tu_001B5390 | static |
+
+### Clean-up (every step: both units all MATCH, data OK)
+
+- src/MotionManager.c: `struct MmCam` moved above func_001769A0; the include of tu_00204B00.h at the
+  top; the second prototypes of func_00150080 / func_00168AD0 removed; the private bit view of
+  Chara 0x198 (MmBits / B198) replaced by the fields; MmGnd names f30 (Chara 0x100, the ground
+  normal).
+- include/types.h: `Chara` bits b198_4 and b198_5 named (an unnamed 2-bit gap before);
+  include/MotionManager.h: the two `asm` comments. docs/guide/headers.md records both.
+- Static: func_001B75D0, func_001BE520 (tu_001B5390), func_00172790 (MotionManager) - the last two
+  were old candidates of `tools/static_scan.py`. The scan did not list func_001B75D0;
+  `tools/refs.py` shows its address taken only by func_001B8CB0 in the same unit.
+- `tools/harness_all.py`: units 238, bad 0; `tools/check_parked.sh`: 207 OK, 0 BROKEN.
+
+### Idioms
+
+Twelve entries at the end of docs/guide/idioms.md, one index line each in its class section. The
+two opposite loop-counter findings of study 304 (Parts B and C) are one entry: try both.
+
+### What remains
+
+MotionManager: func_001718D0, func_00172DD0 (parked), func_00173380, func_00174150, func_00174ED0,
+func_00177CB0 (parked). tu_001B5390: func_001BBBA0, func_001BF3A0 (parked).
+
+### For the next review
+
+- `tools/check_fixes.py --apply` drops a comment that stands directly below a fix file's header
+  comment (here the ones on MMP_PAD and T1B5_PT; put back by hand). Not fixed.
+- `tools/tidy_comments.py` would have turned `/* font callback (asm) */` into `/* font
+  tu_001B5390.c */`: its report is worth reading before `--apply`.
+- tu_00250FD0.c (T250_B198) and tu_0031EF00.c (TEF_B198) keep private views of Chara 0x198; they
+  could use the fields now (not tested).
+- Study 304's lead for func_0034CC10 / func_00299650 (the pad test without the pragma) is in the
+  idiom entry; nobody has run it.

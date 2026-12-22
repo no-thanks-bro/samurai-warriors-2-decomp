@@ -217,7 +217,8 @@ typedef struct Chara {
     s8 b198_1 : 1;      /* (SeManager.c) */
     s8 b198_2 : 1;
     s8 b198_3 : 1;      /* the stage object of this character is drawn by func_00204F90 (tu_00196E60 0x197400; batch 131) */
-    s8 : 2;
+    s8 b198_4 : 1;
+    s8 b198_5 : 1;      /* never b198_3 / b19F_2 (MotionManager.c 0x178CC0) */
     s8 b198_6 : 1;      /* its weapon trails are not drawn while D_0039C568 == 0 (tu_00210B60 0x2118E0; batch 247) */
     s8 b198_7 : 1;      /* ... while D_0039C568 == 1 */
     s8 b199_0 : 1;      /* 0x199 */

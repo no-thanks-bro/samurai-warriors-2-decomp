@@ -316,7 +316,7 @@ static void func_001BAF20(T1B5Ent *e, int i);
 static void func_001BB4A0(T1B5Ent *e, int i);
 void func_001BBBA0(T1B5Ent *e, int i);
 void func_001BDA90(void *c, void *s);           /* font callback */
-void func_001BE520(T1B5Ent *e, int i);
+static void func_001BE520(T1B5Ent *e, int i);
 void func_001BEED0(char *s, int x, int y, int k);
 void func_001BEF60(char *s, int *w, int *h);
 static void func_001BEFC0(void);
@@ -1121,10 +1121,100 @@ void func_001B70C0(void *cp, void *s)
     func_00105A20(p, c->pri);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001B75D0);
+/* d = the GS XYZ word of the text point pos (640 x 480): a copy, y * 7 / 6 (halved when
+   D_0039C3C8 == 1), then t1b5_scr */
+#define T1B5_PT(d)                                      \
+    {                                                   \
+        QVec q;                                         \
+        u64 r;                                          \
+        vu0CopyVector(&q, &pos);                        \
+        if (D_0039C3C8 == 1) {                          \
+            q.y = 0.5f * (f32)(1.1666666f * q.y);       \
+            r = t1b5_scr(&q, 1936.0f);                  \
+        } else {                                        \
+            q.y = (f32)(1.1666666f * q.y);              \
+            r = t1b5_scr(&q, 1824.0f);                  \
+        }                                               \
+        d = r;                                          \
+    }
+
+/* the font callback of the text in the windows of slots 0 / 1 */
+//@ func_001B75D0 0x1b75d0
+static void func_001B75D0(void *cp, void *s)
+{
+    T1B5FSt *fs = (T1B5FSt *)D_0047C0A0;
+    T1B5FCtx *c = cp;
+    T1B5Ent *e = &W.e[*(int *)c->f00];
+    u32 code = c->code;
+    T1B5FRec *rec = c->rec;
+    u32 u;
+    u32 v;
+    u32 n;
+    u64 *p;
+    f32 k;
+    int x;
+    int y;
+    QVec pos;
+    T1B5_GLYPH_UV(rec, code, u, v)
+    n = rec->cols * rec->rows;
+    p = func_00105C70(t1b5_gtex(rec, code, n), 0);
+    p[4] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[7] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[10] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[13] = SCE_GS_SET_RGBAQ(c->col[0].r, c->col[0].g, c->col[0].b, c->col[0].a, 0x3F800000);
+    p[5] = SCE_GS_SET_UV((u << 4) | 8, (v << 4) | 8);
+    p[8] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, (v << 4) | 8);
+    p[11] = SCE_GS_SET_UV((u << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    p[14] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
+    if (e->st == 2) {
+        pos.x = (f32)c->x;
+        pos.y = (f32)c->y;
+        pos.z = (f32)fs->f1C;
+        pos.w = 0.0f;
+        T1B5_PT(p[6])
+        pos.x += (f32)(u32)c->w;
+        T1B5_PT(p[9])
+        pos.x -= (f32)(u32)c->w;
+        pos.y += (f32)(u32)c->h;
+        T1B5_PT(p[12])
+        pos.x += (f32)(u32)c->w;
+        T1B5_PT(p[15])
+    } else if (e->st == 7) {
+        k = (f32)(u32)e->time;
+        x = c->x;
+        y = c->y + (int)((f32)(u32)c->h * (1.0f - k));
+        pos.x = (f32)x;
+        pos.y = (f32)y;
+        pos.z = (f32)fs->f1C;
+        pos.w = 0.0f;
+        T1B5_PT(p[6])
+        pos.x += (f32)(u32)c->w;
+        T1B5_PT(p[9])
+        pos.x -= (f32)(u32)c->w;
+        pos.y += (f32)(u32)c->h * k;
+        T1B5_PT(p[12])
+        pos.x += (f32)(u32)c->w;
+        T1B5_PT(p[15])
+    } else if ((u32)(e->st - 4) < 3) {
+        pos.x = (f32)c->x;
+        pos.y = (f32)c->y;
+        pos.z = (f32)fs->f1C;
+        pos.w = 0.0f;
+        T1B5_PT(p[6])
+        pos.x += (f32)(u32)c->w;
+        T1B5_PT(p[9])
+        pos.x -= (f32)(u32)c->w;
+        pos.y += (f32)(u32)c->h;
+        T1B5_PT(p[12])
+        pos.x += (f32)(u32)c->w;
+        T1B5_PT(p[15])
+    } else {
+        return;
+    }
+    func_00105D10(p, c->pri);
+}
 
 void func_001A9210(u64 *p, int x, int y, int z, int w, int h, int a);   /* tu_001A9210 */
-void func_001B75D0(void *c, void *s);           /* font callback (asm) */
 
 /* the corner words of a sprite (tu_001A9210.c's T1A9_PX / T1A9_PY) and one sprite of quad k of
    the window packet pk: texture tex of the pack D_004E3070, grey 0x80, texel corners u0 / v0 -
@@ -1696,7 +1786,7 @@ void func_001BDA90(void *cp, void *s)
    their place only moves the scheduling of the argument set-up, 98.2%); and the font
    state saved in the order col, the four colours, mode, B8 = 5 (a 1260-order sweep). */
 //@ func_001BE520 0x1be520
-void func_001BE520(T1B5Ent *e, int i) {
+static void func_001BE520(T1B5Ent *e, int i) {
     T1B5Sub4 *s;
     T1B5Pk4 *pk;
     QVec p;
