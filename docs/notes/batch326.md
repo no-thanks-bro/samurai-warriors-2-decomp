@@ -102,6 +102,7 @@ brings its jump table (0x377C00) into C: inside the unit's .rodata range, `tools
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001A63F0 | 0x1A63F0 | 0x340 | 9 (about 1700 versions) | two pointers to the character record, one by pointer arithmetic from the symbol, one as the member, taken late |
+| func_001A4250 | 0x1A4250 | 0x210 | 4 (about 1100 versions) | the view struct at base + s * 4, one result variable with one return, the opening's statement order |
 
 ### Idioms (Part C)
 
@@ -113,3 +114,6 @@ brings its jump table (0x377C00) into C: inside the unit's .rodata range, `tools
 - `[code]` a copy of n words where word 0 is stored through the pointer passed to the clear call and words 1.. through the record's
   base -> `u32 *st = (u32 *)g + 1;` for the call and `((u32 *)g)[1 + k] = r->v[k];` over all n (a member array: every store from one base).
 - `[regs]` `x = value | (old & 0x80)` with the value loaded first -> `u8 v = value; v |= old & 0x80; x = v;`.
+- `[regs]` / `[order]` a `daddu v0, zero, zero` before the first loop of a function that ends without setting v0 on its last path -> one
+  result variable `r = 0;` set there and a single `return r;` at the end, every other arm assigns r (early `return` statements put the 0 at the end).
+- `[code]` a clamped table lookup with a materialised `slti v1, a0, N; bnez v1` before the default's load -> `c = t[i]; if (c >= N) { c = dflt; }`.
