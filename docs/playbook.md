@@ -63,6 +63,16 @@ they are missing — set the identity, write the patterns file and run
 
 ## 2. The loop between checkpoints (cheap on purpose)
 
+**While fast mode is active** (`CLAUDE.md` §7) the head of `docs/queue.md` replaces the launch
+and checkpoint rules of this section: one session per lane, the next part as soon as a report
+comes in, the build agent beside them. Launch message as below, with "Read
+docs/agent_brief.md (section 8, fast mode, applies)" and the list of the other running
+batches. After a report: one line to the user, launch, and put a lead that helps other lanes
+into the queue's list at once. Commit only your own files (`git commit --only <file>`, after
+`.git/batch_commit.lock` is gone). "Nothing to commit" after an edit of the queue means that
+another agent's commit carried it: check with `git show HEAD:docs/queue.md`. A `PUSH: FAILED`
+is mostly two pushes at the same moment: run `tools/push.sh` again.
+
 **Launch.** Two Opus agents at a time, one per lane (`Agent` tool, `model: "opus"`,
 `subagent_type: "decomp-worker"` — `.claude/agents/decomp-worker.md`, six tools, 12k
 tokens of fixed context instead of the general-purpose type's 53k; the type is loaded when
@@ -772,6 +782,13 @@ When the user says stop, wrap up, or that the usage limit is near:
 - 2026-12-22, the same chat, after that stop: "continue for 2 rounds" — items 301, 303, 312,
   314, a checkpoint without a stop, items 305, 307, 316, 318, the checkpoint and the full
   handoff; 309 / 320 were not started. Option A stays.
+- 2026-12-22, a new chat: "continue"; then, while items 309 / 311 / 320 / 322 ran: "I want to
+  speed things up ... as fast as you think is okay ... You make all the decisions. Keep it
+  going until you finish the decomp, or I tell you to stop." Since then fast mode
+  (`CLAUDE.md` §7): no stop between rounds. Later: "I think the progress might have gotten
+  slower. What's going on?" - the number had stood still because the first apply group was
+  too large; the answer gave measured rates (functions an hour before and after), said what
+  was at fault and what was changed.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

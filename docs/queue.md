@@ -20,7 +20,7 @@ For the main session:
   `STATE.md`, report to the user. The study lanes go on meanwhile.
 - When a lane is empty: its parked leftovers and the leads of the other lanes' notes ("Leads
   for others") become its next parts, for a session that has not seen them before.
-- Last checkpoint: after batch 307 (2026-12-22; 89.576%, 4787 functions).
+- Last checkpoint: after batch 313 Part A (2026-12-22; 97.496%, 4915 functions).
 
 **Leads across lanes** (read this list for your functions):
 

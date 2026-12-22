@@ -132,12 +132,10 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
-on 2026-12-22, at the checkpoint after batch 307: sha1 OK, 89.576%, 4787 functions, all
-238 units pass `mwcc_try.py --data`; 176 parked files check OK.
+on 2026-12-22, at the checkpoint after batch 313 Part A: sha1 OK, 97.496%, 4915 functions,
+all 238 units pass `mwcc_try.py --data`.
 Docker Desktop must be running for every build step.
-Nothing waits outside the build: `staging/` holds no file, `staging/fixes/` and
-`staging/improved/` are empty (`staging/nonmatching/` keeps the standalone parked files of
-four asm rows).
+What waits outside the build: `git ls-files staging/fixes` (matched, for item 313).
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -168,41 +166,27 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Stopped (2026-12-22) after a sitting of two rounds with the new process — items 301,
-303, 312, 314, then 305, 307, 316, 318 — and its checkpoints; nothing is running, nothing
-is half-done.** The user, in the same chat as the seventh round: "continue for 2 rounds".
-The sitting: 83.357% → 89.576% (+6.219 points, 52 functions: 24 fresh ones and 28 that
-were parked) for about 19.3M token equivalents in 49 sessions — 3.1M a point (4.4M in
-the round before; `docs/process_review.md`, last section). Every commit passed its full
-check and the main session's `tools/verify.sh --clean` gave the same number after each
-round. The standing checkpoint interval is 4 batches. How many rounds the next sitting
-gets is the user's call (run the loop as usual until they say stop, or for the number of
-rounds or batches they name — then stop by yourself after the last one, with the full
-handoff).
+**Running in fast mode since 2026-12-22** (`CLAUDE.md` §7 "Fast mode", `docs/agent_brief.md`
+§8, the head of `docs/queue.md`): study lanes (items 324, 326, 328, 330, 332, 334, 336) and one
+real-build agent (item 313) at the same time. The user: "Keep it going until you finish the
+decomp, or I tell you to stop."
 
-**Where the decomp stands:** 187 functions are left (`tools/next.py`, `tools/untried.py`):
-7 never tried (about 51k bytes: func_00149B00 alone is 15k), 172 parked (about 163k
-bytes, 1 kB each), 8 others. Everything matched is in the build. From here the progress
-comes almost only from parked functions: about 0.4 points per ten of them.
-
-The project runs in **light-Fable mode ("option A", `CLAUDE.md` §7, `docs/playbook.md`)**.
-The user tried it over batches 60–318 and kept it; nothing was said about option B.
-
-- **First when the user says to start / "continue":** resume checklist of
-  `docs/playbook.md` §1 (clean tree, Docker up), then launch **309 Part A** (real build:
-  the parked sweeps) and **320 Part A** (harness study: the fresh function
-  func_002B1D00) together, each with the launch message of playbook §2 and
-  `subagent_type: "decomp-worker"`. Then part after part: real-build lane 309 → 311,
-  harness lane 320 → 322. A report whose `RESULT:` line ends `| CONTINUE` gets one fresh
-  session for the same part (`docs/queue.md`, head). When a study part reports a fix
-  file whose unit the study has left and the real-build session is free, write an apply
-  part into the running real-build item (item 311 has the place for them). A lead a
-  report names for a function of the item's own unit becomes a part of that item at
-  once. An agent whose task ends without a hand-back report while `git status` shows its
-  work uncommitted is resumed with `SendMessage` (its commit check was still running) -
-  not replaced. The **checkpoint** comes after four items (309, 311, 320, 322):
-  `tools/verify.sh --clean`, `tools/agent_cost.py` on the sessions (playbook §4 step 3a).
-  Next free batch numbers: 313 (real build), 324 (harness).
+- **To resume in a new chat:** resume checklist of `docs/playbook.md` §1, then one session for
+  the next open part of every item in `docs/queue.md` that has one, and one for item 313 when
+  three or more files wait in `git ls-files staging/fixes`.
+- **Where the decomp stands (checkpoint after 313 Part A):** 59 functions are not in the
+  build: 55 parked ones (17 of them already had a matching fix file) and four never tried
+  (func_0028AFD0, func_0028C210, func_0024AAE0, func_002181C0: item 336). Every one of
+  them is in an open part of the queue. The last asm rows are tu_0028AFD0, tu_00217F50,
+  tu_0024A750, tu_0033A640 and tu_00353EC0.
+- **When every lane is empty:** what is still parked goes to fresh sessions, one function each,
+  written new from the asm. At 100%: the end of `CLAUDE.md` §4 (success criteria met), the
+  fast-mode rules out again, a proper README (`CLAUDE.md` §9), and the user decides what
+  comes next (names, comments, the inline `INCLUDE_ASM` left-overs of the libraries).
+- Decisions of this checkpoint (do not re-decide): apply groups of **at most eight**
+  functions, committed at once (a first group of 18 held the number still for 40
+  minutes); leads go into the list at the head of the queue the moment a report names them;
+  an empty lane takes the last parts of the longest one.
 - Decisions of the sitting of 2026-12-22, batches 301–318 (do not re-decide): **with more
   than one round named, a lane that ends its round early starts its next item at once**
   (the mid-sitting checkpoint then covers what has reported; it does not wait for the
@@ -1806,6 +1790,13 @@ The user tried it over batches 60–318 and kept it; nothing was said about opti
     89.576%; 176 parked files pass; nothing waits in `staging/`; full handoff.
     The sitting: 83.357% → 89.576% (4735 → 4787 functions, 238 C units), about 19.3M
     token equivalents.
+  - Items 309, 311, 320, 322 (2026-12-22): 35 functions, 89.576% → 93.330%: the large fresh
+    ones (func_00149B00, 0x3C60, the largest left; func_0017DAE0, func_0031B3D0, func_001BBBA0,
+    func_0022DAF0), the order sweep over the parked files, study 322's fix files.
+  - Fast mode, first stage (2026-12-22): item 313 Part A put 93 functions in (93.330% →
+    97.496%, 4822 → 4915) from studies 324–334, in 12 commits. One function of the six
+    lanes stayed parked (func_002391A0, 97.1%).
+  - Checkpoint after 313 Part A (2026-12-22): `tools/verify.sh --clean` PASS at 97.496%.
 
 
 
@@ -3814,6 +3805,17 @@ batches 231, 239, 248, 249 and 253. They hold unless a newer one in "Running / n
   and the real build one and a half; starting the next harness item early kept both
   busy. (6) One agent's task ended without a report while its commit check ran;
   resuming it with a message finished the commit.
+- **Checkpoint after batch 313 Part A (2026-12-22), the first stage of fast mode:** (1) Nearly
+  every parked function matched, also from 10–40%, when a fresh session read it again
+  against the unit as it is now (types, inlines and parameter orders known since it was
+  parked) and wrote it from the asm. The parked score said little about how far away it was.
+  (2) The usual causes: a callee that is `static` in the original; a `const` table read
+  through a cast; a flag that is an enum; a parameter of another type or in another place; an
+  old pragma, or an order sweep's best score, that hid the natural form. (3) A session with
+  one to four functions, committed one by one, never lost work. (4) The bottleneck was the one
+  real-build agent, not the studies: small groups, committed at once. (5) A command that
+  waits on stdin hangs an agent without a sign (15 minutes lost): give every command its
+  input.
 
 
 ## How to build / verify
