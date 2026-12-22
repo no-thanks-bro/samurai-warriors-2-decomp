@@ -40,3 +40,46 @@ First edit to the commit script's `RESULT:` line: group 1 121 s, group 2 99 s, g
 - `tools/static_scan.py` lists four more candidates in tu_00147B30 (0x147FB0, 0x148000, 0x148080, 0x148830), not tried.
 - Study 318 Part D's lead stands: parked loops with "constants not hoisted" and a 16-byte struct assignment in the body, try
   `vu0CopyVector` first.
+
+## Part B
+
+### Summary
+
+func_00276CA0 and func_00277330 (tu_002691D0; the KO count's digits while they are shown, one player / two players), parked at 87.1% and
+85.0% since batches 226 / 227, both **MATCH**: +2 functions, 3,424 bytes. Both stay global (tu_001FEBA0 calls them).
+tu_002691D0: 22 of 25 functions C now; left are the giants func_00270C00 / func_00273AA0 and the parked func_00277A00 (48.8%).
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x276CA0 | 0x690 | 2 (24 versions) | no `#pragma opt_rotateloops off`, and the main loop's test as `n > j` |
+| 0x277330 | 0x6D0 | 1 (8 versions) | the same |
+
+Scores of func_00276CA0 by loop test and pragma, with the clear at 105 written out by hand:
+
+| | `j < n` | `n > j` |
+| --- | --- | --- |
+| no pragma | 58.6% | **MATCH** |
+| `opt_rotateloops off` | 87.1% | 86.9% |
+
+- The item's lead (the value set in the for-init after the counter) makes no difference here: with `n > j` both places of `pos.x += ...`
+  match. The plain statement before the loop was kept. `tools/order_sweep.py` was not needed.
+- The clear at 105 is a plain `for (j = 0; j < 5; j++)` with the strip's pointer set in the body: MWCC unrolls it. It matches written out
+  by hand too; the loop was kept. A third loop over the four corners does not match (88.1%).
+
+### New idiom (in the guide)
+
+One: a loop that only `opt_rotateloops off` brings near, with `slt at, i, n; bnez at` at its end: drop the pragma, write `n > j`. The older
+index line on `slt at` (func_0026B840) described a small register miss; here the same test decides the colouring of the whole function.
+
+### Checks
+
+`tools/mwcc_try.py src/tu_002691D0.c --data`: 22/22; `tools/guide_index.py --check`: OK. No header changed.
+
+### For the next review
+
+- **Lead: func_002AC6E0** (SceneCharaSel, 0xE40, parked at 68.5%): a scan of the parked files (the original ends a loop with
+  `slt at` + a backward `bnez at`, the parked C tests `i < n`) names only this one; its two `for (i = 0; i < w->n; i++)` loops should be
+  `w->n > i`. Not tried here. (func_00329370 and func_0022BEA0 have such loops too, but no such `i < n` test in their C.)
+- No other parked file uses `opt_rotateloops off` now. Parked files held near by another pragma may hide a right form in the same way: a new
+  form is worth one run with and one without the pragma.
+- For Parts C / D: look at each loop end of the giants for `slt at` first and write those tests as `n > i` in the first draft.

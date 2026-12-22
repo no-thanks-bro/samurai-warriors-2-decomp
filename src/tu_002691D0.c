@@ -99,8 +99,8 @@ typedef struct {
     u8 f25;             /* 0x25 frames left */
     u8 f26;             /* 0x26 mode of the timed panel (0 start, 1 counting, 2 and 3 the end, 4 off) */
     u8 f27;             /* 0x27 */
-    u8 f28;             /* 0x28 */
-    u8 f29;             /* 0x29 */
+    u8 f28;             /* 0x28 the KO count's number of digits */
+    u8 f29;             /* 0x29 the KO count's timer (func_00276CA0), 105 = not shown */
     u8 f2A;             /* 0x2A */
     u8 f2B;             /* 0x2B frames left of the changed digits' effect */
 } T26ARec;              /* 0x2C */
@@ -1933,11 +1933,147 @@ void func_00276A30(int k) {
     }
 }
 
-/* func_00276CA0: NON-MATCHING (87.1% (the main loop's shape and register colouring; with #pragma opt_rotateloops off)), best attempt in nonmatching/tu_002691D0/func_00276CA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00276CA0);
+/* The KO count's digits while they are shown, each frame (one player): r->f29 (0..105) grows them from
+   3.2 to 3.5 times their size, then blows them up flat; at 105 the strips of both buffers are cleared. */
+//@ func_00276CA0 0x276ca0
+void func_00276CA0(int k) {
+    T26AHud *const h = &D_00583100;
+    T26ARec *r = &h->r[k];
+    T26ABuf *b = D_005833E0[SPR(int, 0x150)];
+    T26AStrip *s;
+    QVec v;
+    QVec pos;
+    f32 f;
+    f32 c;
+    f32 sx;
+    f32 sy;
+    int a;
+    int n;
+    int j;
+    int i;
+    if ((int)r->f29 < 30) {
+        f = (f32)(int)r->f29 / 30.0f;
+        c = f * f * f;
+        sx = sy = 12.8f + (3.2f - 12.8f) * c;
+        a = (int)(80.0f * c);
+    } else if ((int)r->f29 < 90) {
+        c = (f32)((int)r->f29 - 30) / 60.0f;
+        sx = sy = 3.2f + (3.5f - 3.2f) * c;
+        a = (int)(-30.0f * c) + 80;
+    } else {
+        f = (f32)((int)r->f29 - 90) / 15.0f;
+        c = f * f * f;
+        sx = 3.5f + (9.6f - 3.5f) * c;
+        sy = 3.5f + (0.0f - 3.5f) * c;
+        a = (int)(-50.0f * c) + 50;
+    }
+    n = r->f28;
+    pos.z = 0.0f;
+    pos.w = 0.0f;
+    func_00276980(&pos.x, &pos.y, 40.0f + 36.0f * (f32)(n - 1), 48.0f, sx, sy);
+    pos.x += 36.0f * (f32)(n - 1) * sx;
+    for (j = 0; n > j; j++) {
+        vu0CopyVector(&v, &pos);
+        s = &b->part[k].f14F0[4 - j];
+        s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        s->v[0].xyz = t26a_xyz(&v);
+        v.x += 40.0f * sx;
+        s->v[1].xyz = t26a_xyz(&v);
+        v.x -= 40.0f * sx;
+        v.y += 48.0f * sy;
+        s->v[2].xyz = t26a_xyz(&v);
+        v.x += 40.0f * sx;
+        s->v[3].xyz = t26a_xyz(&v);
+        pos.x -= 36.0f * sx;
+    }
+    if (r->f29 < 0x69) {
+        r->f29++;
+        if (r->f29 == 0x69) {
+            for (i = 0; i < 2; i++) {
+                for (j = 0; j < 5; j++) {
+                    s = &h->buf[i]->part[k].f14F0[j];
+                    s->v[0].xyz = 0;
+                    s->v[1].xyz = 0;
+                    s->v[2].xyz = 0;
+                    s->v[3].xyz = 0;
+                }
+            }
+        }
+    }
+}
 
-/* func_00277330: NON-MATCHING (85.0% (func_00276CA0's twin, the same open loop)), best attempt in nonmatching/tu_002691D0/func_00277330.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277330);
+/* The same on the two-player screen, at half the size; k = 1 sits 0xC0 lower on the split screen. */
+//@ func_00277330 0x277330
+void func_00277330(int k) {
+    T26AHud *const h = &D_00583100;
+    T26ARec *r = &h->r[k];
+    T26ABuf *b = D_005833E0[SPR(int, 0x150)];
+    f32 fo = 0.0f;
+    T26AStrip *s;
+    QVec v;
+    QVec pos;
+    f32 f;
+    f32 c;
+    f32 sx;
+    f32 sy;
+    int a;
+    int n;
+    int j;
+    int i;
+    if (D_004E2F70[0] & 2) {
+        fo = (k == 0) ? 0 : 0xC0;
+    }
+    if ((int)r->f29 < 30) {
+        f = (f32)(int)r->f29 / 30.0f;
+        c = f * f * f;
+        sx = sy = 6.4f + (1.6f - 6.4f) * c;
+        a = (int)(80.0f * c);
+    } else if ((int)r->f29 < 90) {
+        c = (f32)((int)r->f29 - 30) / 60.0f;
+        sx = sy = 1.6f + (2.0f - 1.6f) * c;
+        a = (int)(-30.0f * c) + 80;
+    } else {
+        f = (f32)((int)r->f29 - 90) / 15.0f;
+        c = f * f * f;
+        sx = 2.0f + (5.0f - 2.0f) * c;
+        sy = 2.0f + (0.0f - 2.0f) * c;
+        a = (int)(-50.0f * c) + 50;
+    }
+    n = r->f28;
+    pos.z = 0.0f;
+    pos.w = 0.0f;
+    func_00276980(&pos.x, &pos.y, 40.0f + 36.0f * (f32)(n - 1), 48.0f, sx, sy);
+    pos.y += fo;
+    pos.x += 36.0f * (f32)(n - 1) * sx;
+    for (j = 0; n > j; j++) {
+        vu0CopyVector(&v, &pos);
+        s = &b->part[k].f14F0[4 - j];
+        s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        s->v[0].xyz = t26a_xyz(&v);
+        v.x += 40.0f * sx;
+        s->v[1].xyz = t26a_xyz(&v);
+        v.x -= 40.0f * sx;
+        v.y += 48.0f * sy;
+        s->v[2].xyz = t26a_xyz(&v);
+        v.x += 40.0f * sx;
+        s->v[3].xyz = t26a_xyz(&v);
+        pos.x -= 36.0f * sx;
+    }
+    if (r->f29 < 0x69) {
+        r->f29++;
+        if (r->f29 == 0x69) {
+            for (i = 0; i < 2; i++) {
+                for (j = 0; j < 5; j++) {
+                    s = &h->buf[i]->part[k].f14F0[j];
+                    s->v[0].xyz = 0;
+                    s->v[1].xyz = 0;
+                    s->v[2].xyz = 0;
+                    s->v[3].xyz = 0;
+                }
+            }
+        }
+    }
+}
 
 /* func_00277A00: NON-MATCHING (48.8% (register colouring)), best attempt in nonmatching/tu_002691D0/func_00277A00.c */
 INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277A00);

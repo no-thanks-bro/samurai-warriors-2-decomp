@@ -251,7 +251,7 @@ StateConfig belongs to the running study (318 Parts F / G) - item 307 applies th
   4. MotionManager func_00177CB0 and tu_0019E2E0 func_001A0380 (no config change; both
      units are then all C - their head comments; `D_0037A34F` has two local externs).
   Then `tools/check_parked.sh` on those units and the idioms of the notes into the guide.
-- [ ] Part B: the parked func_00276CA0 (87.1%) and func_00277330 (85.0%) of tu_002691D0,
+- [x] Part B: the parked func_00276CA0 (87.1%) and func_00277330 (85.0%) of tu_002691D0,
   three forms each at most: a value set in the main loop's for-init after the counter
   (batch 303 Part B's form - `docs/notes/batch303.md`, Parts B / C), then
   `tools/order_sweep.py` (batch 303 Part D) on the best version.

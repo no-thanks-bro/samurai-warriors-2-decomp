@@ -8346,3 +8346,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] `sll; addu (v * 3); lui %hi(BLOCK)` of a member load `o = GAME->sq[v].owner;`, ours the `lui; addiu` first*: the flag's
   preset before the load, `ok = 0; o = GAME->sq[v].owner;` (five address forms and the pragma sweep had changed nothing;
   func_0033C5A0, func_0033C8C0). In general: a load's address out of order -> move the constant assignment beside it.
+- *[flow] / [regs] A loop over a count whose shape only `#pragma opt_rotateloops off` brought near (87%), plain C at 50-59% with the
+  long-lived values and the loop's own in each other's s / t registers, and `slt at, i, n; bnez at` at the end*: no pragma, and the
+  test as `n > j`: MATCH at once (`j < n` 58.6%; under the pragma `n > j` is worse, 86.9%; func_00276CA0, func_00277330). A pragma
+  that helps can hide the right form: try a new form without it too. The clear loop is `for (j = 0; j < 5; j++)` with the element's
+  pointer set in the body, which MWCC unrolls without the pragma only.

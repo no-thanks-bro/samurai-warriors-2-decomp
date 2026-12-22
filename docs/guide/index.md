@@ -189,6 +189,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A decoder loop's counter and jump table address one register too low, the switch value one too high → a second name for the switch value in a later block, `ty = type; switch (ty)` 8260-8263 "A decoder loop whose counter and jump table address"
 - A record loaded before an `if` and the pointer an inline chooses inside it swapped → `Act *c = a;` after the inline's result 8264-8266 "A record loaded before an `if` and the pointer"
 - `slt at, i, n; bnez at` at a loop's end, ours `slt v1` → `n > i` as the loop test 8273-8275 "A loop's end test as"
+- Long-lived values and a loop's own in each other's s / t registers, `slt at; bnez at` at its end, only `opt_rotateloops off` helps → no pragma, `n > j` as the loop test 8349-8353 "whose shape only"
 - Two hoisted loop values with swapped spill slots, nothing else → the first in its own early statement and redefined in place at its use, `f = a * a; ... f = fmax(0.0f, f);` 8280-8282 "Two hoisted loop values with their spill slots"
 - Two loop variables in each other's s register → swap their declarations 8297-8298 "Two loop variables in each other's s register"
 - A sprite inner loop all shifted, the preheader hoists `j * 2` before `j * 0xA0` → the sprite pointer after the lerps, before the alpha 8303-8305 "A sprite loop's inner loop with every register shifted"
