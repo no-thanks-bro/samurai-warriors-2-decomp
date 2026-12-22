@@ -200,3 +200,67 @@ func_00174ED0 (0x1AD0).
 ### For the next review
 
 - Nothing to decide. The three fix files of the unit match together (47/47).
+
+## Part D
+
+### Summary
+
+func_00299650 (PartsSugo6, 0x5A0, 360 insns; never tried) written from the asm: **MATCH at the
+third round of variants**. Fix file: `staging/fixes/PartsSugo6__func_00299650.c`.
+
+Check (against the live `src/PartsSugo6.c` and `include/`):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_00299650.c
+MATCH        staging/fixes/PartsSugo6__func_00299650.c  360/360  head +40, desc +1 line
+unit PartsSugo6: 79/79 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x299650 | 0x5A0 | 3 rounds (24, 36, 8 versions) + 1 set of single-change checks | the two-level pad test of func_001769A0, max.s / min.s in one noreorder asm block, a second pointer to the camera block |
+
+What the function is: the right stick of the current player's pad moves the board camera. The
+stick is turned by the camera's heading and added (times 10) to the camera's target, which is kept
+inside the board (other limits for the big board); the eye follows at a fixed offset. Returns 1
+when it moved.
+
+How it got there: 90.7% (first draft: the item's model func_001769A0 fitted the pad test and the
+whole VU0 part), 91.8% (declaration order, the end through its own pointer; the clamp as two
+inlines), MATCH with the clamp as a noreorder block.
+
+Edits outside the function: none (no data, linkage, prototype or `#include`). It stays global: its
+callers are func_0027C110 and func_0027DF30 of tu_0027C110 (`tools/refs.py`), and that unit
+declares it `int func_00299650(void)`. At the apply its `/* PartsSugo6, asm */` there is stale.
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+The score is that of the matching version with only this form changed.
+
+- `[code]` `mtc1; mtc1; max.s; min.s` with no `nop` between, and the next block's load not mixed
+  in: one asm statement with both instructions between `VU0_NR` and `VU0_RE` of vu0.h (94.5%
+  as the same statement without noreorder, 91.8% as two one-instruction inlines). `__volatile__` makes
+  no difference; a `"+f"` in-out operand moves the store (98.1%).
+- `[flow]` `daddiu v0, zero, 0x80` stick default and the 0 / 1 built twice per pad test: the
+  two-level test of func_001769A0 again; types.h's padn_ok gives 69.2%.
+- `[code]` the pad index computed again before each pad read: the expression written at each use
+  (a macro), not a local (81.7%).
+- `[code]` a block's address built again at the end (`lui a1; addiu a1`, then `addiu` offsets from
+  it) while an earlier pointer to it is still in a saved register: a new pointer local, in an
+  inline or a block (`PsSub *c = &D_005C1290.s;`); the global's address as an inline argument
+  gives one `lui` per member (97.8%).
+- `[regs]` a 0 / 1 flag in s1 below two ints in s2 / s3: declare the ints before `int moved = 0;`
+  (98.1% the other way round). Either order of the two ints gave the same score in round 2.
+
+### Remaining in the unit
+
+`INCLUDE_ASM` once this is applied: func_002933F0, func_00293B70, func_002952B0, func_0029B250,
+func_0029C7A0, and the parked func_00298590, func_0029A6F0, func_0029C020.
+
+### For the next review
+
+- Nothing to decide. The fix file needs an apply part: item 297 Part F names only the three
+  MotionManager files.
+- func_0034CC10 (tu_0034B300, parked at 97.6%): batch 304 Part B's lead (these pad inlines instead
+  of padn_ok) now held in a second function; still not tested there (item 310 Part B).
