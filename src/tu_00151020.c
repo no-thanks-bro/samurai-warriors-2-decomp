@@ -3488,7 +3488,7 @@ static int func_0015AEF0(Chara *o, f32 dt) {
 }
 
 u16 func_0024C240(Chara *o, int *f, int m);    /* tu_0024BF70.c */
-int func_0024AAE0(Chara *o, int *f, int m);    /* tu_0024A750 (asm) */
+u16 func_0024AAE0(Chara *o, int *f, int m);    /* tu_0024A750.c */
 u16 func_0024CA70(Chara *o, Atk *t);           /* tu_0024C7F0.c */
 u16 func_0024D1D0(Chara *o, Atk *t);           /* tu_0024C7F0.c */
 

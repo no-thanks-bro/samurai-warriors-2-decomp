@@ -149,3 +149,6 @@ as candidates: static breaks a caller for each of them, they stay global.
 
 **func_00315430** (tu_0030BFF0; the unit is all C), study 326 Part E, alone in its commit: D_0039C298 `extern [];` at the head, the two colours
 D_0039C298 / D_0039C29C defined behind the function, config/units.csv sdata 0x39C290-0x39C2A0.
+
+**Whole unit tu_0024A750** (study 334 Part L, study 336 Part C; alone in its commit): func_0024A750 (0x390, static) and func_0024AAE0 (0x1490, global);
+row `tu_0024A750,c,0x24A750-0x24BF70,,,`, no data from C.

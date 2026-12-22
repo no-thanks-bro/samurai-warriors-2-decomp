@@ -37,7 +37,7 @@ inline int t24c_lr(u16 id) {
 }
 
 
-/* ---- types (the views of staging/nonmatching/tu_0024A750/func_0024A750.c) ---- */
+/* ---- types (the views of tu_0024A750.c) ---- */
 
 /* the motion set (Chara.f110; tu_00151020.c's MotSet / MotHdr / Mot30) */
 typedef struct {
