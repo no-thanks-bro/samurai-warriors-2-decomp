@@ -265,3 +265,31 @@ Check: `tools/check_fixes.py staging/fixes/tu_0020A1F0__func_*.c` -> three MATCH
 ### For the next review
 
 - func_001ADFD0 is a static candidate: only func_001AE730 calls it, and the unit is 10/10 with it static too (the prototype above goes then).
+
+## Part H
+
+**Summary.** saveload: func_003205E0 (0x540, was 84.7%) **MATCH** (fix file); the unit is all C with it.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_003205E0 | 0x3205E0 | 0x540 | about 35 (about 1900 versions) | the clamp as `t = t > MAX ? MAX : t;`, the time divided in place, the text's x set before the colour stores and set again after the draw |
+
+Check: `tools/check_fixes.py staging/fixes/saveload__func_003205E0.c` -> MATCH, unit 42/42, data OK.
+
+### Idioms (Part H)
+
+- `[order]` the four colour stores (or any run of `lui; sw`) come out as `lui; lui; sw; sw` in the original and as `lui; sw; lui; sw` with the
+  arguments mixed in in ours, the same macro matching elsewhere in the same function -> **the block has one instruction more at its
+  top** before scheduling. The scheduler issues in pairs, so an instruction in front (also a label's alignment, or a copy that register
+  allocation removes later) shifts all pairs behind it. Look with `regwhatif.py --keep` at `before_scheduling` of a block that matches (it began
+  with `p2alignl`) and of the one that does not. `big = 0;` put in front of the stores is a quick test: the pairs appear. What fits
+  then: a call's argument set before the stores in a variable that is set again later (`tx = x + 0x20; COL(6) draw(tx); tx = x + 0x2A;`);
+  a variable set only once is substituted into the call and changes nothing (func_003205E0).
+- `[order]` a block behind a clamp `if (t > MAX) t = MAX;` one step off in the same way (a constant in v1 for a0, the argument load too early) ->
+  `t = t > MAX ? MAX : t;`: the merge leaves a copy at the top of the next block, which disappears in the allocation (func_003205E0).
+- `[order]` magic-number divisions of `h : m : s` in the order minutes, hours, seconds where ours has hours, minutes, seconds -> divide in place,
+  `hh = t / 216000; t %= 216000; mm = t / 3600; t %= 3600; .. t / 60`; all orders of locals with `t % 216000 / 3600` give one and the same code.
+
+### Leads for others (Part H)
+
+- Every parked file whose header says "scheduling only" or "the colour stores D_0047C0A4..B0 pair differently": the one-instruction test above.
