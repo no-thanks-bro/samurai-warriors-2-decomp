@@ -33,3 +33,39 @@ Fix files: `staging/fixes/sc_ctrl__func_001898D0.c`, `staging/fixes/sc_ctrl__fun
 
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/sc_ctrl__*.c` -> `MATCH 212/212`, `47/47`, `65/65`; `unit sc_ctrl: 129/129 MATCH, data OK`.
 Left in sc_ctrl: func_00183F40 (Part B). For the next review: nothing.
+
+## Part B (sc_ctrl)
+
+**Summary.** func_00183F40 MATCHES (0x810 bytes, 514 of 514 instructions), one fix file; nothing in the
+build changed. sc_ctrl has no parked function left once this file is in.
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00183F40 | 0x183F40 | 0x810 | 70.2% | the record table read through a view type (`((ScUb **)D_004C7850)[0][k]`), the kind byte as a u8 inline, `k` declared before `v` |
+
+About 55 versions in three runs. Fix file: `staging/fixes/sc_ctrl__func_00183F40.c` (static: only
+func_00185000 calls it). `sc_lt16u` in it is a second copy of the unit's `sc_lt16`, which stands further
+down; moving that inline up would make the copy unnecessary (not tried).
+
+### New idioms
+
+- *[flow] / [regs] A whole block has every register one higher than the original and the original loads a global
+  pointer a second time (ours is 2 instructions short: `lui; lw` missing)*: ours shares the first load, so its
+  value lives across the block and holds `$v1`. Read the pointer as another type than the one the `s16` stores
+  or the other read use: `((View **)D_X)[0][k]` in one of the two reads (either one) or both; a `volatile` read
+  does the same, an inline or an integer sum does not - func_00183F40. How it shows: `tools/regwhatif.py --passes`,
+  a short-lived-looking temporary with many neighbours (r107:45, the table pointer).
+- *[code] `daddiu v1, zero, 2 / 3 / 4` and two pad nops around a small switch, ours `addiu`*: the value is a `u8`
+  (a `u8` local, or an inline returning `u8`), not `s8` / `int` - func_00183F40.
+
+### Leads for others
+
+Parked files that also read `D_004C7850` and could have a shared load the original repeats (a guess from the
+symbol only, not checked): tu_001A1EB0 func_001A1F20, tu_001BF8E0 func_001C2770, tu_001DB650 func_001DBC10,
+tu_001E2F60 func_001E4150 / func_001E4370, tu_0023BAE0 func_0023C070, tu_00245B90 func_00247FA0.
+
+### Check
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/sc_ctrl__func_00183F40.c` -> `MATCH 514/514`;
+`unit sc_ctrl: 130/130 MATCH, data OK` (on the live unit, with Part A's three functions already in it).
+For the next review: nothing.
