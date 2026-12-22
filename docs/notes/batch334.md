@@ -125,3 +125,33 @@ New idioms:
   sum or its load (`mw = T[k].mw;`, `y1 = sy + th;`) set after the first use, the other one left written out - func_0034DEF0.
 - *Method*: `mwcc_try.py --opdiff`'s "equal mnemonics" and hunk count is the better guide than the score while the registers are
   all wrong (17-25% either way, but 480 / 480 mnemonics at the right structure).
+
+### func_00254940 (0xD0, was 98.0%) and func_00254AB0 (0x160, was 97.7%): both MATCH
+
+| function | runs | what made it match |
+| --- | --- | --- |
+| func_00254940 | 1 (100 versions) | the state as a member of the HUD block (batch 167's lead) and `hud` declared before `s` |
+| func_00254AB0 | 1 (135 versions) | the same view of the state, and the buffer read as `D_00583100.buf[..]` instead of `D_005833E0[..]` |
+
+Fix files: `staging/fixes/tu_00250FD0__func_00254940.c`, `staging/fixes/tu_00250FD0__func_00254AB0.c`; both bring the same type
+T250HudSt, the check drops the second copy; either one alone works too. Both functions stay global (callers in tu_001FEBA0).
+
+New idioms:
+
+- *[order] A load sinks below or rises above a store to another symbol that lies right behind it in `.bss`*: the two symbols are
+  one object in the original. Take both through one struct view (`&((HudSt *)&D_00583100)->st` and `D_00583100.buf[i]`, or a
+  view that starts at the second label): MWCC then keeps the store and the load in the source order - func_00254AB0.
+- *[order] `daddu i, zero, zero` and the first store through an address constant swapped before a loop, no order of the two
+  statements helps*: swap the declarations of the two `T *const p = &D_X;` pointers - func_00254940.
+
+Leads:
+
+- Part E (func_00254090, func_00254440): the one-object view alone changes nothing (79.0% and 61.0% with and without it).
+- For the clean-up: `T250St` could become a member of `T250Hud` for the whole unit (not tried); T250HudSt goes away then.
+
+### Check (Part D)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0034D1E0__func_0034DEF0.c` -> `MATCH 480/480`, `unit tu_0034D1E0: 24/24 MATCH, data OK`.
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00250FD0__func_00254940.c staging/fixes/tu_00250FD0__func_00254AB0.c`
+-> `MATCH 49/49`, `MATCH 87/87`, `unit tu_00250FD0: 28/28 MATCH, data OK`.
+For the next review: nothing.
