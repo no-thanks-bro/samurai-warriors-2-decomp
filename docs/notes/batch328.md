@@ -181,3 +181,32 @@ Check: `tools/check_fixes.py staging/fixes/tu_00210B60__func_00211A80.c` -> MATC
 - `[code]` one `daddu a0, s0` too many before the first call of each branch, where the original builds the pointer in a0 and copies
   it to the s-register in a delay slot -> a second local `T *c = p;` and the first call written with p, the later ones with c. The
   copy is not propagated away because p is still used after it (func_00211A80).
+
+## Part F
+
+**Summary.** tu_00210B60: func_00210B60 (0x170, was 21.5%) and func_00210E40 (0x250, was 10.2%) **MATCH** (fix files); with
+func_00211A80 of Part E the unit is all C.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00210B60 | 0x210B60 | 0x170 | 7 (about 900 versions) | a pointer local per packet part, `q = p + 8;` and `r = q + 4;`, the second set only after the vertex half's own stores; `> 2`; the values read before the stores in locals |
+| func_00210E40 | 0x210E40 | 0x250 | 10 (about 2200 versions) | the halves' addresses from an inline that changes its own parameter; func_00210CD0 static; the GS words as arrays; the copies in the order 1C0, 200, 240, 2C0, 280, 300, 340 and the two counters after them |
+
+Check: `tools/check_fixes.py --unit-file <src/tu_00210B60.c with the sed line of the 210E40 file> staging/fixes/tu_00210B60__func_00*.c`
+-> three MATCH, unit 12/12, data OK.
+
+### Idioms (Part F)
+
+- `[code]` / `[regs]` a packet writer whose pointer steps are a chain `addiu v0, a0, 0x20; addiu v1, v0, 0x10; .. addiu a0, v1, 0x10`
+  with all stores still off a0: `p += n` folds the chain into one step, writer inlines number the steps too early -> one pointer
+  local per part (`q = p + 8; .. r = q + 4; .. f(r + 4)`). Where `r = q + 4;` stands decides its number and the
+  schedule of the whole block: it belongs directly before the part it points to (func_00210B60).
+- `[order]` / `[code]` a loop preheader sets the counter, the byte offset, address A, a constant, address B (A and B are used again
+  after the loop); ours sets A and B first, or walks pointers (`+= 0x30`) instead of `base + offset` -> the front end hoists or strength-
+  reduces the addresses. Make them in the loop body by an inline that changes its own parameter
+  (`half(void *t, int o) { t = (u8 *)t + o; return t; }`) into locals declared outside: only the back end hoists them then,
+  in body order, and plain `a->v[j]` gives `base + offset` (func_00210E40).
+- `[code]` a 0 / 1.0f choice that goes through `dsll32; dsra32` and is stored as a word -> an f32 local set in an if / else and stored as
+  `*(int *)&p->t = *(int *)&v;` (func_00210E40).
+- `[order]` a block of 8-byte copies between globals: the original's `sd` order is not the source order; put the copies through all orders
+  (1380 versions, 10 s) and the plain stores next to them at every place (func_00210E40).
