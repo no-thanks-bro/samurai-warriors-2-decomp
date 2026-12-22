@@ -129,3 +129,24 @@ tu_00327170.c the "PartsSugo6.c, asm" beside the prototype.
 
 - Parked functions with a loop over the board players (`SG_GAME->pl[j]`) or any `T[j].x[k]` in an inner loop, whose rows ours hoists and the
   original does not: try u32-index inlines for every read of the row, crossed with int ones (`gen_variants.py`, one run).
+
+## Part E - Field: func_0018D8E0, func_0018C9A0 (MATCH)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0018D8E0 | 0x4B0 | MATCH (was 99.3%) | func_0018D6C0 static with the unit's `int r`; the offsets as `((FldHdrE *)h)->e[i].f8` (array at +0x70), no pragma |
+| func_0018C9A0 | 0x1A0 | MATCH (was 85.4%) | `cur = *(StageHdr **)&D_0039C4E8;` after the store; the record through `Info64 *r = &D_004C7844[0][k]` |
+
+Fix files: `staging/fixes/Field__func_0018D8E0.c` (needs three includes at the head, named in its header), `staging/fixes/Field__func_0018C9A0.c`
+(no edit outside). Both stay global, no data range. Stale once they are in: "asm" beside func_0018C9A0 in `include/Field.h`, beside func_0018D8E0 in
+`src/tu_00236970.c`, the parked list in the head of `src/Field.c`.
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/Field__func_0018C9A0.c staging/fixes/Field__func_0018D8E0.c` -> 2 MATCH, unit 48/48,
+data OK.
+
+### Idioms (Part E)
+
+- `[code]` / `[order]` `dsll32 rX, rY, 0; dsra32 rX, rX, 0` of an int or a pointer that was stored just before (a global, or a local whose address is
+  taken) -> it is the read-back of that memory, forwarded from the register, not a conversion and not a `long` parameter. A local whose address is taken: pass
+  it as a plain int. A global: read it through a cast, `p = *(T **)&D_X;` (the plain `p = D_X;` is propagated away).
+- `[regs]` `addu a1, s5, a1` against ours `a1, a1, s5` for `base + i * 16`, only right with `opt_treetransformation off` -> the array starts at another
+  member: the struct's real layout (`e[i].f8` of an array at +0x70), not a view whose array starts at the field read (+0x78).
