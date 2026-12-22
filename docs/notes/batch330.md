@@ -130,18 +130,24 @@ tu_00327170.c the "PartsSugo6.c, asm" beside the prototype.
 - Parked functions with a loop over the board players (`SG_GAME->pl[j]`) or any `T[j].x[k]` in an inner loop, whose rows ours hoists and the
   original does not: try u32-index inlines for every read of the row, crossed with int ones (`gen_variants.py`, one run).
 
-## Part E - Field: func_0018D8E0, func_0018C9A0 (MATCH)
+## Part E - Field: func_0018D8E0, func_0018C9A0, func_0018D840, func_0018D230 (all MATCH; the unit is all C with them)
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_0018D8E0 | 0x4B0 | MATCH (was 99.3%) | func_0018D6C0 static with the unit's `int r`; the offsets as `((FldHdrE *)h)->e[i].f8` (array at +0x70), no pragma |
 | func_0018C9A0 | 0x1A0 | MATCH (was 85.4%) | `cur = *(StageHdr **)&D_0039C4E8;` after the store; the record through `Info64 *r = &D_004C7844[0][k]` |
+| func_0018D840 | 0xA0 | MATCH (was 86.8%) | `id++` between the loop's two stores; a plain `while (--n > 0)` without the old pragma (310 versions, one run) |
+| func_0018D230 | 0x1C0 | MATCH (was 36.0%) | the pair through a pointer local set in the loop, `u8 *e = h->f10[i];`, and the record through the inline `fld_rec` (u8 index) |
 
 Fix files: `staging/fixes/Field__func_0018D8E0.c` (needs three includes at the head, named in its header), `staging/fixes/Field__func_0018C9A0.c`
 (no edit outside). Both stay global, no data range. Stale once they are in: "asm" beside func_0018C9A0 in `include/Field.h`, beside func_0018D8E0 in
 `src/tu_00236970.c`, the parked list in the head of `src/Field.c`.
 Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/Field__func_0018C9A0.c staging/fixes/Field__func_0018D8E0.c` -> 2 MATCH, unit 48/48,
 data OK.
+Later: `staging/fixes/Field__func_0018D840.c`, `staging/fixes/Field__func_0018D230.c`: no edit outside, no data range, both stay global
+(func_0018D840 has callers only in Field.c: a static candidate, not tried; func_0018D230 is in the table D_0039A270 of tu_003524F0). Check:
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/Field__func_0018D230.c staging/fixes/Field__func_0018D840.c` -> 2 MATCH, unit 50/50, data OK.
+Stale once they are in: "asm" beside func_0018D230 in `src/tu_003524F0.c`.
 
 ### Idioms (Part E)
 
@@ -150,3 +156,15 @@ data OK.
   it as a plain int. A global: read it through a cast, `p = *(T **)&D_X;` (the plain `p = D_X;` is propagated away).
 - `[regs]` `addu a1, s5, a1` against ours `a1, a1, s5` for `base + i * 16`, only right with `opt_treetransformation off` -> the array starts at another
   member: the struct's real layout (`e[i].f8` of an array at +0x70), not a view whose array starts at the field read (+0x78).
+- `[regs]` / `[flow]` an 8x-unrolled loop over two fields of `T[i]`, the pointer IV's next value computed early in another register (`addiu v0, a1, 0x20`
+  ... `daddu a1, v0, zero` in the branch's slot), ours increments in place at the end -> the element's address in a local inside the loop
+  (`e = T[i];`, then `e[0]`, `e[1]`), not `T[i][0]` / `T[i][1]` and not a pointer stepped by the loop. The record the first field selects through its u8 inline: with
+  a plain `rec[e[0]]` the two loads are swapped (48.6%).
+- `[order]` a counter's `addiu; andi` at the end of a small loop, ours right after the store that uses it -> move the `id++` **up**, between the stores, not down:
+  the scheduler's result runs against the source order here. Try every legal order of the loop's statements in one run before parking.
+
+### Leads for others (Part E)
+
+- Parked functions whose residue is a `dsll32; dsra32` pair of an int or pointer, or a `long` parameter / local put in to get one: look for a store of that value
+  just before, and read it back (first idiom). Files that hold `dsra32` in their header or body: SeManager func_00245190, tu_00210B60 func_00210E40, tu_0021DBE0
+  func_0021DBE0, tu_002AF810 func_002AF950, tu_0030BFF0 func_0031D9C0, tu_00217F50 func_00217F50 (unchecked).
