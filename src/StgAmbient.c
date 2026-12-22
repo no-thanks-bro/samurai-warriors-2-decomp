@@ -8,7 +8,7 @@
    D_0058E3F0[k][i] (the copy the other units read through func_002210F0), the slot's step rate
    D_0058E260[i] / progress D_0058E2E0[i] / busy flag D_00590630[i] / dirty flag D_005905B0[i],
    and per-slot colours D_0058F4D0[i] (floats) / D_0058E370[i] (bytes, = 128 * float).
-   22 of 24 functions in C; parked: func_0021F9B0 99.6%, func_002210F0 96.2%
+   23 of 24 functions in C; parked: func_0021F9B0 99.6%
    (nonmatching/StgAmbient/).
    Notes: docs/notes/batch88.md, docs/notes/batch93.md (func_0021FE00), docs/notes/batch307.md
    (func_0021EB30). */
@@ -936,34 +936,41 @@ void func_00220F70(int a) {
     }
 }
 
-/* camera-dependent slot map of slots 0..9 (camera 0: D_00369B10, camera 1: D_00369B40; none
-   for camera 2 or when that camera's sub-set is 3 = off). The early return for camera 2 gives the
-   original's `bne; b join` shape (an if / else-if gives `beq`). */
-static inline int amb_map(int b) {
-    int c = D_0039C650;
-    if (c == 2) {
-        return b;
-    }
-    if (D_0039C660[c] < 3) {
-        if (c == 0) {
-            b = D_00369B10[b];
-        } else {
-            b = D_00369B40[b];
+/* slot map of slots 0..9 for the camera (0: D_00369B10, 1: D_00369B40; none with the flag 0x100000,
+   for camera 2, or when that camera's sub-set is 3 = off). The early return for camera 2 gives
+   the original's `bne; b join` shape (an if / else-if gives `beq`); the flag test belongs in here:
+   outside, the branch ends at the inline's empty exit block and its delay slot stays a nop. */
+static inline int amb_slot(int b) {
+    if (!(D_004E2F70[0] & 0x100000)) {
+        int c = D_0039C650;
+        if (c == 2) {
+            return b;
+        }
+        if (D_0039C660[c] < 3) {
+            if (c == 0) {
+                b = D_00369B10[b];
+            } else {
+                b = D_00369B40[b];
+            }
         }
     }
     return b;
 }
 
-/* func_002210F0: NON-MATCHING (96.2%, delay slot of the camera-2 branch (`b join+4; sll` vs `b join; nop`)), best attempt in nonmatching/StgAmbient/func_002210F0.c */
-INCLUDE_ASM("asm/nonmatchings/StgAmbient", func_002210F0);
+/* Returns the published vector D_0058E3F0[a][slot] of vector a (0..5) and slot b (0..9), the
+   slot mapped per camera by amb_slot; out of range: D_0058EF30[0] */
+//@ func_002210F0 0x2210f0
+QVec *func_002210F0(int a, int b) {
+    if (a >= 0 && a < 6 && b < 10) {
+        return &D_0058E3F0[a][amb_slot(b)];
+    }
+    return D_0058EF30[0];
+}
 
 //@ func_002211D0 0x2211D0
 u8 *func_002211D0(int a, int b) {
     if (a == 7 && b < 10) {
-        if (!(D_004E2F70[0] & 0x100000)) {
-            b = amb_map(b);
-        }
-        return D_0058E370[b];
+        return D_0058E370[amb_slot(b)];
     }
     return D_0058E370[0];
 }

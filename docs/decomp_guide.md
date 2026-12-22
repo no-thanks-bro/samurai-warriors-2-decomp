@@ -262,7 +262,7 @@ register against our pointer IV with no block-local arm pointers to declare firs
 the original keeps after a `beq; nop` while ours fills the delay slot; a duplicated division the
 original does not CSE (first try the variable reassigned for the second use, `t = t * t;`); an
 unconditional `b` whose delay slot the original fills from the target (first try a label two paths
-share, then an `if (0)` block in that loop); a scissor word whose terms the original computes in the other order.
+share, then an `if (0)` block in that loop, then the `if` moved into the inline whose `return` the branch is); a scissor word whose terms the original computes in the other order.
 
 ## 9. When unit boundaries change
 

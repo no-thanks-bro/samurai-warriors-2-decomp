@@ -19,7 +19,10 @@
    batch 292 (regwhatif: registers agree; 3 forms, all 2 bad): the `mtc1 v1, f20` of the hoisted
    1.0f follows its `lui` whatever the source - 1.0f in a two-definition float local set after DC /
    E0 / 634, DC stored from it, a read of D_0039C0DC forwarded into the loop (same code), DC as an
-   int store (an extra lui), the 57 pragmas. */
+   int store (an extra lui), the 57 pragmas.
+   batch 322 Part D: the scheduler moves the mtc1 up (before_scheduling can have the original's
+   order), no statement order found; `sw; lwc1 f20` is the nearest other form; list in
+   docs/notes/batch322.md. */
 //@ func_0021F9B0 0x21F9B0
 //== best
 void func_0021F9B0(void) {

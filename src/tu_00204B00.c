@@ -22,7 +22,7 @@
 #include "types.h"          /* Obj70, ObjNode, QVec, Rec2081F0, D_0039C4C0, D_0039C640, D_004E2DC0, D_004E2F70, func_002081B0 / 81F0 / 82B0, func_00196F70, func_00118BC0 */
 #include "macros.h"         /* SPR */
 #include "vu0.h"
-#include "StgAmbient.h"     /* D_0058E1A0, func_002211D0 */
+#include "StgAmbient.h"     /* D_0058E1A0, func_002210F0, func_002211D0 */
 #include "tu_00204B00.h"     /* this unit's functions other units call (batch 167) */
 #include "tu_002081B0.h"    /* func_00208390 (batch 181) */
 
@@ -82,7 +82,6 @@ extern u8 D_00357A10[];         /* VU1 microprogram */
 
 /* ---- other units' functions ---- */
 
-void *func_002210F0(int a, int i);                              /* StgAmbient, parked */
 void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 T204Mat *func_001971B0(void);                                   /* tu_00196E60 */

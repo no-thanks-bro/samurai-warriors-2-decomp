@@ -19,7 +19,7 @@
 #include "macros.h"         /* SPR */
 #include "types.h"          /* QVec, D_0039C4C0, D_0039C640, D_0039C648 */
 #include "vu0.h"            /* vu0CopyVector, vu0CopyMatrix, vu0MulVector */
-#include "StgAmbient.h"     /* func_002211D0 */
+#include "StgAmbient.h"     /* func_002210F0, func_002211D0 */
 
 /* ---- types ---- */
 
@@ -108,7 +108,6 @@ extern u8 D_0035A680[];             /* VU1 microprogram (the far pass) */
 /* ---- other units' functions ---- */
 
 T208EMdl *func_00194640(void);      /* Stage.c (int there): the ground model */
-void *func_002210F0(int a, int i);  /* StgAmbient (parked; Stage.c: void *) */
 void func_00208D60(QVec *v);        /* tu_00208D40 */
 void *func_00194910(void);          /* Stage.c (int there): T208EGnd table */
 void *func_00194920(void);          /* Stage.c (int there): u64 GS word table */

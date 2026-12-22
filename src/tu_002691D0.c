@@ -1,7 +1,7 @@
 /* tu_002691D0: the file map's rows tu_002691D0 (0x2691D0-0x26A1B0, 2 functions) and
    tu_0026A1B0 (0x26A1B0-0x277F50, 23 functions) joined in batch 227 (one file: the same
    per-player record and buffer part, the same callers - docs/notes/batch226.md, "Unit
-   boundary"). 25 functions; written from scratch as the staging file tu_0026A1B0.c (batch
+   boundary"). 25 functions, all in C; written from scratch as the staging file tu_0026A1B0.c (batch
    226), promoted in batch 227. .rodata 0x38BC80-0x38BCF8 holds only the four jump tables of
    func_00270C00 and func_00273AA0; no .data / .bss of its own in C (its
    records lie in tu_001FEBA0's HUD block D_00583100 and stay extern).
@@ -143,7 +143,7 @@ void func_001A7AA0(int n, u64 *p);              /* tu_001A7980: the UV corners o
 
 /* ---- this unit's functions ---- */
 
-void func_0026A520(int k);
+static void func_0026A520(int k);
 void func_0026AA90(int k, int a);
 void func_0026B060(int k, int a);
 void func_0026B6D0(int k);
@@ -161,7 +161,7 @@ void func_00273AA0(int k);
 void func_00276A30(int k);
 void func_00276CA0(int k);
 void func_00277330(int k);
-void func_00277A00(int k, int v);
+static void func_00277A00(int k, int v);
 
 /* ---- functions ---- */
 
@@ -474,7 +474,7 @@ static void func_0026A1B0(int k) {
 }
 
 //@ func_0026A520 0x26a520
-void func_0026A520(int k) {
+static void func_0026A520(int k) {
     T26ARec *r = &D_00583100.r[k];
     T26AHud *const h = &D_00583100;
     int i;
@@ -2860,5 +2860,77 @@ void func_00277330(int k) {
     }
 }
 
-/* func_00277A00: NON-MATCHING (48.8% (register colouring)), best attempt in nonmatching/tu_002691D0/func_00277A00.c */
-INCLUDE_ASM("asm/nonmatchings/tu_002691D0", func_00277A00);
+/* Starts player k's KO count display: v rounded down to a multiple of 50, its digits laid out at
+   their first size with alpha 0 in both frame buffers (one player / two players at half the
+   size) */
+//@ func_00277A00 0x277a00
+static void func_00277A00(int k, int v) {
+    T26AHud *const h = &D_00583100;
+    T26ARec *r = &h->r[k];
+    int off = 0;
+    int two = 0;
+    f32 px;
+    f32 py;
+    int x;
+    int y;
+    int d;
+    int u;
+    int w;
+    int n;
+    int i;
+    int j;
+    T26AStrip *s;
+    if (D_004E2F70[0] & 2) {
+        off = (k == 0) ? 0 : 0xC0;
+        two = 1;
+    }
+    r->f29 = 0;
+    v = v / 50 * 50;
+    r->f28 = func_001A7980(v);
+    n = r->f28;
+    if (two) {
+        func_00276980(&px, &py, 40.0f + 36.0f * (f32)(n - 1), 48.0f, 6.4f, 6.4f);
+        px += 6.4f * (36.0f * (f32)(n - 1));
+    } else {
+        func_00276980(&px, &py, 40.0f + 36.0f * (f32)(n - 1), 48.0f, 12.8f, 12.8f);
+        px += 12.8f * (36.0f * (f32)(n - 1));
+    }
+    py += (f32)off;
+    for (j = 0; j < n; j++) {
+        d = v % 10;
+        u = d % 5 * 40 + 200;
+        w = d / 5 * 48;
+        v /= 10;
+        for (i = 0; i < 2; i++) {
+            s = &h->buf[i]->part[k].f14F0[4 - j];
+            if (two) {
+                x = (int)px;
+                y = (int)py;
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000);
+                s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
+                /* the two halves in this order here only, as in func_0026EBA0 */
+                s->v[1].uv = (u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 39);
+                s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 47));
+                s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 39), T26A_TO(w + 47));
+                s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+                s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x100), T26A_Y8(T26A_SY(y)));
+                s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y) + 0x165));
+                s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x100), T26A_Y8(T26A_SY(y) + 0x165));
+                px -= 36.0f * 6.4f;
+            } else {
+                x = (int)px;
+                y = (int)py;
+                s->rgbaq = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, 0, 0x3F800000);
+                s->v[0].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w));
+                s->v[1].uv = (u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 39);
+                s->v[2].uv = SCE_GS_SET_UV(T26A_TO(u), T26A_TO(w + 47));
+                s->v[3].uv = SCE_GS_SET_UV(T26A_TO(u + 39), T26A_TO(w + 47));
+                s->v[0].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y)));
+                s->v[1].xyz = T26A_XYZ(T26A_X(x + 0x200), T26A_Y8(T26A_SY(y)));
+                s->v[2].xyz = T26A_XYZ(T26A_X(x), T26A_Y8(T26A_SY(y) + 0x2CB));
+                s->v[3].xyz = T26A_XYZ(T26A_X(x + 0x200), T26A_Y8(T26A_SY(y) + 0x2CB));
+                px -= 36.0f * 12.8f;
+            }
+        }
+    }
+}

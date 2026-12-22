@@ -4858,11 +4858,11 @@ docs/notes/batch174.md and batch173.md)**
   `li` / `mov.s`): `x = (x > k) ? k : x;` (`sltiu 0x79; bnez` for k = 120, `c.le.s x, k; bc1t`
   for floats); `MIN(x, k)` gives `sltiu 0x78; beqz`. A float test `c.le.s 50, d; bc1t` is
   `if (50.0f > d)`. Two int fields compared with the second loaded first: `p->f28 > p->f2C`.
-- *Open: a loop's entry `b` filled from its target* (func_00346ED0, parked 98.8%): the original
+- *Solved (an `if (0)` block, end of this file): a loop's entry `b` filled from its target* (func_00346ED0): the original
   copies the loop test (`slti t3, s0, 8`) into the delay slot of the `b` to the bottom test;
   ours leaves a `nop`. `#pragma opt_returnloopdepthinstatementvalue on` (function-level; the only
   sweep setting that moves it) fills both such slots but drops the `nop` the original keeps
-  before another loop's test label - see the parked file.
+  before another loop's test label.
 - *A static callee changes the caller's registers* (batch 179): MWCC knows which caller-saved
   registers a static function defined earlier in the file uses, so the code after a call to it
   may pick another temporary (tu_001DEA00 func_001DF190: v1 instead of v0 after the call to
@@ -8474,3 +8474,24 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] A call's `mov.s f13` before the `jal` with the last int in its slot, ours the other way round*: the floats stand
   before the last int in the callee's parameter list, `(.., int e, f32 sx, f32 sy, u32 *out)`; the callee's own code and its
   other callers are the same in both orders (func_001B04F0, called by func_001BBBA0).
+- *[regs] Only the operands of one `mul.s` swapped where a value set above the `if` is scaled in an arm, and `a * t` / `t * a` /
+  `a *= t` all give the same code*: write the value out again, `a = t * (step * i)`; the compiler shares the product and keeps
+  the operand order (func_002AC6E0).
+- *[order] Stores of constants mixed with an address load and a `lbu`, one register for all the constants, ours two*: the
+  statement that loads stands before the stores in the C (func_002AC6E0: the character id read through a
+  `CsWork *const v = &W` before the four stores of the rectangle).
+- *[regs] A loop body in quite other registers, one instruction or two too many, and a float cast to int several times in a block
+  (`(int)px` in four macros)*: the cast once into a local at the top of the block, `x = (int)px; y = (int)py;`
+  (func_00277A00).
+- *[referent] A float constant one bit off a round decimal (0x43E66667 against 460.8f)*: a product of two constants the function
+  already uses, `36.0f * 12.8f` (func_00277A00).
+- *[regs] Only the counters of two nested loops swapped*: swap their declarations (func_00277A00: the inner one's `i` before
+  the outer one's `j`).
+- *[flow] `b J+4` with J's first instruction in the delay slot, ours `b J; nop`, and the branch comes from a `return` of an inline
+  called under an `if`*: the `if` into the inline (its exit block then is J), or the block written out with a second local for
+  the result. Check in `codegen_entry` (`regwhatif.py --keep`): our `b` goes to an empty block (func_002210F0).
+- *[order] Before an order sweep for one swapped pair*: look at `before_scheduling` in a form that has the pair in the original's
+  order; when the scheduler swaps it back, a sweep is unlikely to help (func_0021F9B0, 3,600 versions, none matched).
+- *Method: A form that was right in an old draft can score worse than a wrong one while another part of the function is wrong*:
+  after a large step, try the plain form of the remaining part again before reading register numbers (func_002AC6E0: x and y
+  read into locals looked better, then cost 8 `nop`s).

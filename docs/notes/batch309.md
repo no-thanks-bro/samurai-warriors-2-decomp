@@ -255,3 +255,35 @@ Apply part, no function written in it. First commit: the fix file of study 320 P
   `tools/harness_all.py` 238 units, 0 bad; func_00268A00 63.5% before and after (the order does not help it), the two
   parked cmnparts files the same.
 - The five idioms of study 320 Part E are at the end of `docs/guide/idioms.md`, with their lines in `docs/guide/index.md`.
+
+Second commit: three fix files of study 322 and the parked match of Part C. With the first one Part G is **+5 functions, 14,544 bytes, all MATCH**
+(`tools/harness_all.py`: 238 units, 0 bad; `tools/check_parked.sh`: 164 files, 0 BROKEN, every remaining score as before).
+
+| address | unit | size | linkage | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x2AC6E0 | SceneCharaSel | 0xE40 | static | study 322 Part A (`docs/notes/batch322.md`) |
+| 0x277A00 | tu_002691D0 | 0x550 | static | study 322 Part B |
+| 0x2210F0 | StgAmbient | 0xE0 | global (other units call it) | study 322 Part D |
+| 0x346ED0 | tu_00346AD0 | 0x570 | global (in the unit's header) | Part C above: two `if (0)` blocks, no pragma |
+
+- SceneCharaSel: the copy of `cs_slot` is out of `nonmatching/SceneCharaSel/func_002AD970.c` (99.4%, unchanged). No units.csv change.
+- StgAmbient: func_002211D0 uses the new inline amb_slot, amb_map is gone. func_002210F0's prototype is in `include/StgAmbient.h`
+  (`QVec *`, as the header's own comment planned; the header includes `types.h` for it); tu_00204B00 and tu_00208EC0 dropped
+  their `void *` copies. The header of the parked func_0021F9B0 has the result of study 322 Part D.
+- Made static beyond the item, both found by `tools/static_scan.py` on these units: func_00346AF0 (tu_00346AD0; its only caller
+  func_00346ED0 is C now) and func_0026A520 (tu_002691D0).
+- Comments by hand: the head comments of SceneCharaSel, StgAmbient and tu_002691D0, the comment above func_00346ED0.
+- Guide: eight entries from study 322 Parts A / B / D (six idioms, two on method; the `vu0CopyMatrix` one of Part A was known). The open
+  class "a `b` whose delay slot is filled from its target" names its two solved cases in `docs/guide/procedure.md` section 8 and
+  `docs/decomp_guide.md` section 8.
+
+### What remains in the units
+
+tu_002691D0 (25 functions) and tu_00346AD0 (13): nothing. SceneCharaSel: func_002AABA0 (97.7%), func_002AD970 (99.4%). StgAmbient:
+func_0021F9B0 (99.6%). tu_001B5390: func_001BF3A0 (91.0%).
+
+### For the next review
+
+- `docs/parked_triage.md` still lists the four parked files that are gone; it was not rebuilt here.
+- Study 322's guide text said for the swapped loop counters "inner one first here"; that is what the fix file has (`i` is the inner
+  counter) and what the guide says now.

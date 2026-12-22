@@ -427,7 +427,9 @@ study first). The details are in the §6 blocks named:
 - (batch 88) **an unconditional `b` whose delay slot the original fills from the target**: `b
   join+4; sll v1, a0, 4` (the join's first instruction copied into the slot), ours `b join; nop`.
   The same source matches the sibling whose join starts with a `lui` (the original leaves the nop
-  there). StgAmbient 0x2210F0 (96.2%, `nonmatching/StgAmbient/func_002210F0.c`). Lead (batch
+  there). StgAmbient 0x2210F0: solved in batch 322 (the `b` went to the empty exit block of an
+  inline; the `if` around the call moved into the inline). tu_00346AD0 0x346ED0: solved in batch
+  309 (an `if (0)` block in the loop). Lead (batch
   155): in tu_002E9440 0x2EA910 the same `b J+4; <J's first insn>` came from a branch to a label
   that two paths share (`default:` placed on a `set:` tail that another case reaches by `goto`)
   instead of a separate copy of the statement - try that shape first.

@@ -217,7 +217,7 @@ declarations several units share whose owner is unknown or still asm: `PackHeade
 
 ### `include/StgAmbient.h`
 
-(batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Batch 115: `extern u8 D_0058E1A0[]` (the slots' "on" bytes) and `void func_00220B60` / `00220C90` / `00220D10(int)` (tu_00300360.c; StgAmbient.c dropped its local extern). Not in it: `func_002210F0` (asm; Stage.c has `void *`, the parked C returns `QVec *` - the header takes `QVec *` once it is C). `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view)
+(batch 89, new; StgAmbient.c includes it; each moved from the other units' local copies) `extern int D_0039C644` (DistantView.c), `extern f32 D_0039C0E8` (ModelManager.c), `u8 *func_002211D0(int, int)` (RelayCamera.c), `void func_0021F700` / `0021F920` / `0021F9B0` (asm) / `0021FE00` (asm) (StateBattle.c). Batch 115: `extern u8 D_0058E1A0[]` (the slots' "on" bytes) and `void func_00220B60` / `00220C90` / `00220D10(int)` (tu_00300360.c; StgAmbient.c dropped its local extern). Batch 309: `QVec *func_002210F0(int, int)` (C now; tu_00204B00.c and tu_00208EC0.c dropped their `void *` copies; Stage.c, tu_00196E60.c and tu_001E2F60.c do not include the header and keep their own views), with it `#include "types.h"`. `struct Obj1E8` stays in StgAmbient.c (tu_001E2F60.c has its own one-member view)
 
 ### `include/im_manager.h`
 

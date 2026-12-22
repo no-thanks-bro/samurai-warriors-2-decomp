@@ -124,7 +124,7 @@ int func_00197060(void) {
 
 /* ---- the stage's two matrix tables, D_004DDFC0.a[k] / .b[k] (10 each per stage side k;
    Stage.c calls func_00197070(k)); the getters index them by the scratchpad word 0x88C */
-void *func_002210F0(int a, int i);                              /* StgAmbient, parked */
+void *func_002210F0(int a, int i);                              /* StgAmbient (QVec *) */
 void func_001434E8(void *d, void *s, void *a, void *b);         /* libvu0_00142E30 (gcc) */
 void func_001435A8(void *d, void *s, void *a, void *b, void *c); /* libvu0_00142E30 (gcc) */
 #define T196_SPR ((void *)0x700000C0)

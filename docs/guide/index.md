@@ -49,6 +49,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Only the stack offsets of a repeated macro's vectors and matrices differ → function-level locals, one set per use, the matrix copies declared last 8299-8302 "Only stack offsets differ, a macro with matrix copies"
 - `lui %hi(D + 0)`, `(D + 4)`, `(D + 8)` with one index register, a symbol each in ours → one array, `T[k]`, `T[k + 1]`, `T[k + 2]` 8425-8427 "One table read as"
 - Two records of one array, the first one's flag byte by `%lo` of its own symbol, the second's by `addiu; lbu 0` → the first through its symbol, the second as `MAP[1].fl` 8471-8473 "Two records of one array, the first one's flag byte"
+- A float constant one bit off a round decimal (0x43E66667 against 460.8f) → a product of two constants the function already uses, `36.0f * 12.8f` 8486-8487 "A float constant one bit off a round decimal"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -107,6 +108,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `c.le.s 1.0, t; bc1t` to the 1.0 arm of a MIN, ours `bc1f` or a materialised bool → `1.0f > t ? t : 1.0f` 8365-8367 "a MIN with 1.0 whose"
 - An angle wrap's lower test `c.lt.s -PI, a; bc1t`, ours `c.le.s a, -PI; bc1f` → `-PI >= a ? 2PI + a : a` 8428-8430 "A wrap's lower test"
 - A loop from a call's result up to a small constant unrolled 8x with `0x7FFFFFFF` / `0x80000000` checks, ours rolled → the result into a local of its own, the loop's init from it 8463-8465 "A loop from a call's result"
+- `b J+4` with J's first instruction in the delay slot, ours `b J; nop`, and the branch comes from a `return` of an inline called under an `if` → the `if` into the inline, or the block written out with a second local 8490-8492 "the branch comes from a `return` of an inline"
 
 ## [regs] same instructions, other registers
 
@@ -210,6 +212,9 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Two loops in the two arms of an `if`, the second one's registers permuted → each arm declares its own locals, the higher register first 8434-8436 "Two loops in the two arms of an"
 - A spilled flag as `sw`, the original `sq` → an `int`, not the unit's enum 8444-8444 "A spilled flag as"
 - Two float weights in each other's registers → declare and compute the one with the lower number first, `r = 0.5f - t; p = 0.5f + t;` 8445-8446 "Two float weights in each other's registers"
+- Only the operands of one `mul.s` swapped where a value set above the `if` is scaled in an arm; `a * t`, `t * a`, `a *= t` all give the same code → write the value out again, `a = t * (step * i)` 8477-8479 "Only the operands of one `mul.s` swapped where a value"
+- A loop body in quite other registers, one or two instructions too many, a float cast to int several times in a block → the cast once into a local at the top of the block 8483-8485 "a float cast to int several times in a block"
+- Only the counters of two nested loops swapped → swap their declarations 8488-8489 "Only the counters of two nested loops swapped"
 
 ## [order] the same instructions in another order
 
@@ -302,6 +307,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `andi 0xFF` of `x - 1` at every use, ours once at the definition → an `int` local with a `(u8)` cast at each use, not a `u8` local 8447-8448 "at every use, ours masks once at the definition"
 - One `lwc1` of an int table entry straight after a packet store, ours after the next statement's `andi` → that table declared `const` 8449-8452 "of an int table entry straight after a packet store"
 - A call's `mov.s f13` before the `jal` with the last int in its slot, ours the other way round → the floats before the last int in the callee's parameter list 8474-8476 "before the `jal` with the last int in its slot"
+- Stores of constants mixed with an address load and a `lbu`, one register for all the constants, ours two → the statement that loads stands before the stores 8480-8482 "one register for all the constants, ours two"
+- Before an order sweep for one swapped pair → look at `before_scheduling` in a form that has the original's order; when the scheduler swaps it back, a sweep is unlikely to help 8493-8494 "Before an order sweep for one swapped pair"
 
 ## [code] instructions added or missing
 
@@ -501,3 +508,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An angle wrapped twice changes its register at the second step → the wrap as a one-expression inline (nested ternary) 8460-8462 "An angle wrapped twice"
 - `addiu v0, v1, 0x34; addiu a1, v0, 0x3EE3` (two constants added one after the other), ours one folded constant → the first sum in an int local 8466-8468 "two constants added one after the other"
 - A digit's texel corners `(v + 0x30) << 4`, `(u + 0x28) << 4` computed from u, v, ours `(digit / 5 + 1) * 0x30` and a folded `0xF0` → u and v as int locals 8469-8470 "A digit's texel corners"
+- A form that was right in an old draft scores worse than a wrong one while another part is wrong → after a large step, try the plain form of the remaining part again 8495-8497 "A form that was right in an old draft"
