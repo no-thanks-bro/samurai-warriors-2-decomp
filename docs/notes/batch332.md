@@ -206,3 +206,24 @@ Leads for others:
 | --- | --- | --- | --- |
 | func_00197C10 | 0x140 | MATCH (was 97.5%), 1 run | the hit leaves the loop with a `goto` to the end of the function, the loop's normal end has its own `return r;`, case 1 sets `r` and breaks |
 | func_00198C20 | 0x1F0 | MATCH (was 71.4%), 1 run | the parked text unchanged, once func_00197C10 is static C: the two fix files go in together |
+| func_00199510 | 0x90 | MATCH (was 55.6%), 4 runs | the player's index in a local, the word read as `*(int *)&pl[k].f04`, `#pragma opt_propagation off` |
+
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00197AB0__func_*.c`: func_00197C10
+and func_00198C20 (with Part E's func_00199120) 3 MATCH, unit 42/42; func_00199510 MATCH, unit 43/43,
+data OK, run after the real-build agent had put the other three into `src/`. No full build was run
+here. tu_00197AB0 is all C with func_00199510. No edit outside the functions: the script turns the
+prototypes static.
+
+New idioms:
+- `b J+4` with `ld ra` in its delay slot at a loop's normal end, ours `b J; nop`, while the hit's
+  `bnez v0, J` stays `nop` -> `return r;` right after the loop, the hit as `goto out;` to the
+  function's last `return r;`, the other switch case `r = f(); break;` (not `return f();`).
+- A small function whose argument halfwords are loaded in another order (original: index, op, second
+  index, value) and whose two table bases have exchanged registers -> the first index in a local and
+  `#pragma opt_propagation off`; the local without the pragma and the pragma without the local both
+  leave it at 50%. With them, a member read as another type goes through the member's address
+  (`*(int *)&t[k].m`): `((T *)&t[k])->m` adds the index in another order (75%).
+
+Leads for others:
+- A parked function whose header says "matches only with X as static C": re-run it as soon as X has a
+  fix file, both files together.
