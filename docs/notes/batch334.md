@@ -298,3 +298,12 @@ New idioms:
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/SceneLoading__func_003542E0.c` -> `MATCH 526/526`,
 `unit SceneLoading: 13/13 MATCH, data OK`.
 For the next review: nothing.
+
+## Part I (tu_00190780, tu_00268030)
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001909B0 | 0x1909B0 | 0x130 | 90.5% | the inline `fld_cell_u8` of batch 328 (bytes as `(u8)(int)c[0]`) instead of `fld_cell` |
+| func_00190B60 | 0x190B60 | 0x130 | 82.9% | the same inline, `int bits`, the clear mask as `(u8)~(u8)bits` |
+
+The two fix files of tu_00190780 go in together (the first defines the inline the second uses).
