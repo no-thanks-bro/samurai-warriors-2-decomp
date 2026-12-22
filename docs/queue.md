@@ -57,6 +57,8 @@ For the main session:
   start, even at a lower score (func_0017B170, `docs/notes/batch332.md`, Part G).
 - An old standalone parked file misses the inlines its unit gained later: look through the
   unit's own inlines in `src/` first (func_00156AF0 closed on one, `docs/notes/batch326.md`, Part F).
+- Swapped increments at the end of a loop over parallel arrays: a counter of its own for each
+  array (`docs/notes/batch332.md`, Part H).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
