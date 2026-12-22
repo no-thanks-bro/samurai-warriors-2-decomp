@@ -76,7 +76,7 @@ How the lanes run (playbook §2):
   number of rounds or batches, write it here at the start.
 **This sitting (user, 2026-12-22): two rounds - items 301, 303, 312 and 314, a checkpoint,
 four more items, then the checkpoint and the full handoff; a third round is not started.**
-Next free batch numbers: **305** (real-build lane, odd numbers), **316** (harness lane).
+Next free batch numbers: **305** (real-build lane, odd numbers), **318** (harness lane).
 
 ---
 
@@ -296,6 +296,29 @@ better → `staging/improved/`; no gain → one header line in the notes.
 
 Notes → `docs/notes/batch314.md`.
 Commit: `tools/commit_batch.sh study 314 "<what>" staging/fixes/<each fix file>
+staging/improved/<each file>` — a commit per part.
+
+### [ ] 316 | harness-only (study) | fresh functions from the asm, one a part (second round of the sitting)
+
+Needs: 314 ticked (one harness session at a time). Launched before the checkpoint
+because the harness lane finished its round early (playbook §3); it counts for the
+sitting's second round. Every part exactly as the opening paragraph of item 312 says
+(one never-tried function, `tools/card.py` first - its "same unit" and "nearest parked"
+lines name the model -, at most ten runs, matched → `staging/fixes/`, not matched →
+`staging/improved/` with the next step). Units of this item: SceneTitle, cmnparts,
+tu_001652F0 (the real-build lane stays out).
+
+- [ ] Part A: func_0029E680 (SceneTitle, 0x630).
+- [ ] Part B: func_0029F470 (SceneTitle, 0x690; it and Part A share the twin
+  func_00311390 of tu_0030BFF0.c - look at each other's result first).
+- [ ] Part C: func_0029ECB0 (SceneTitle, 0x7C0).
+- [ ] Part D: func_002A11B0 (SceneTitle, 0x7C0).
+- [ ] Part E: func_001B04F0 (cmnparts, 0x620).
+- [ ] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
+  tu_00151020.c - func_00156EB0 and the unit's pad-field macros, `docs/notes/batch289.md`).
+
+Notes → `docs/notes/batch316.md`.
+Commit: `tools/commit_batch.sh study 316 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
 **CHECKPOINT after four batches have reported since the last one (every 4 batches).**
