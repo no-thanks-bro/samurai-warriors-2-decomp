@@ -156,7 +156,7 @@ int func_0018F590(StageHdr *h, FldQ *q, u16 *to, int *k);     /* Field.c */
 
 extern TuFn D_0037C460[11];     /* .rodata the 11 neighbour tests (Field.c 0x18DE30 / 0x18F590 too) */
 f32 func_0018C890(XY8 *a, XY8 *b);              /* tu_0018C480.c (V2 *): distance */
-int func_0018D8E0(StageHdr *h, TuRay *q);       /* Field.c (asm) */
+int func_0018D8E0(StageHdr *h, TuRay *q);       /* Field.c */
 int func_0018F8A0(StageHdr *h, FldQ *q);        /* Field.c */
 
 static f32 func_00239460(XY8 *a, XY8 *b);

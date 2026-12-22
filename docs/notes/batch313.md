@@ -31,6 +31,9 @@ One section per part. What made each function match is in the notes of the study
 | 6 | func_0029C020 (PartsSugo6, global; the unit is all C) | study 330 Part D | head comment |
 | 6 | func_00231C50, func_00233120 (StatePreBattle, static; the unit is all C) | study 334 Part F | head comment |
 | 6 | func_00115C60, func_001169D0, func_00116C10 (tu_00114ED0; the unit is all C) | study 332 Part E | config/units.csv rodata 0x374840-0x374850 (two literals from C); T114Frame's fields u64, T114Frame64 gone, D_0035DF60 typed as T114FrameAd [] |
+| 7 | func_0018C9A0, func_0018D8E0 (Field) | study 330 Part E | three includes at the unit's head; head comment |
+| 7 | func_002AF950 (tu_002AF810; the unit is all C) | study 324 Part E | func_002AF8E0 and func_002AF920 static |
+| 7 | func_0034C1E0 (tu_0034B300; the unit is all C) | study 334 Part G | none |
 
 `staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
 

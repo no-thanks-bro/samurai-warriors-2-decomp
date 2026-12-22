@@ -1,9 +1,6 @@
 /* Field.c -- 0x18C930-0x190780 (50 functions, 15,952 bytes; 1 VU0 function, 0x18D8E0).
-   Status: 42/50 C (batch 23: +14, batch 24: +14, batch 26: +2, batch 29: +6, batch 42: +2,
-   batch 97: +1, 0x18CF00 - with func_0018CEA0 / 0x18CEC0 / 0x18CEE0 made static; batch 109:
-   +1, 0x18DE30).
-   Parked (nonmatching/Field/): func_0018D8E0 (96.6%), func_0018D840 (86.8%),
-   func_0018C9A0 (85.4%), func_0018D230 (36.0%); func_0018E410 matched in batch 139 (const tables).
+   Status: 48/50 C (the last two in batch 313, from study 330). Parked (nonmatching/Field/):
+   func_0018D840 (86.8%), func_0018D230 (36.0%).
    Data: none emitted by the C ("Field.c" 0x3775C0 and the tables are externs; no rodata range).
    func_0018D3F0 / func_0018D480 are static (func_0018D560 keeps temps live across them). */
 #include "common.h"
@@ -13,6 +10,9 @@
 #include "ObjAction.h"
 #include "RelayCamera.h"
 #include "tu_003524F0.h"    /* func_003525B0 (batch 229) */
+#include "vu0.h"
+#include "Stage.h"          /* func_00193780 */
+#include "SecretsScene.h"   /* func_001FA700 */
 
 /* Field object = StageHdr (types.h), 0x110 bytes, 5 of them; D_0039C4E8 points at the
    current one (func_0018CBC0) */
@@ -102,7 +102,38 @@ static void func_0018C930(void *a, int idx)
     func_0018CF00(a, buf, func_00102650(1, idx));
 }
 
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018C9A0);
+extern int D_00377320[];            /* .rodata file index per stage texture set (Info64.f2) */
+extern int D_00377390[];            /* .rodata file index per f432C id, read as [id - 0x20] */
+
+/* loads the stage's Field object: all five in game mode 2 (one per f432C id), else the current
+   one */
+//@ func_0018C9A0 0x18c9a0
+void func_0018C9A0(void)
+{
+    u32 i;
+    StageHdr *h = D_004CA8D0;
+    D_0039C4E8 = h;
+    if (D_004E2DC0[0] == 2) {
+        for (i = 0; i < 5; h++, i++) {
+            func_0018C930(h, D_00377390[D_004DEAB0.f432C[i] - 0x20]);
+            func_0018E5C0(h, D_004DEAB0.f432C[i]);
+        }
+    } else {
+        StageHdr *cur;
+        Info64 *r;
+        int k = stg_cur();
+        if (D_004E2DC0[0] == 2) {
+            k = 0x54;
+        } else if (D_004E2DC0[0] == 3) {
+            k = 0x55;
+        }
+        cur = *(StageHdr **)&D_0039C4E8;    /* the cast keeps the read-back's sign extension */
+        r = &D_004C7844[0][k];
+        func_0018C930(cur, D_00377320[r->f2]);
+        func_0018E5C0(cur, stg_dd());
+    }
+    func_0018EC20();
+}
 
 //@ func_0018CB40 0x18cb40
 void func_0018CB40(void)
@@ -435,8 +466,130 @@ static void func_0018D6C0(StageHdr *h, Key18D480 *k, int r)
 /* PARKED: nonmatching/Field/func_0018D840.c (86.8%, id increment scheduled early) */
 INCLUDE_ASM("asm/nonmatchings/Field", func_0018D840);
 
-/* PARKED: nonmatching/Field/func_0018D8E0.c (96.6%, VU0 exact; addu operand order / colouring) */
-INCLUDE_ASM("asm/nonmatchings/Field", func_0018D8E0);
+int func_001FC110(void *a, void *b);        /* StgTexture.c (void there; it returns func_001FBB50's result) */
+int func_001FB880(void *a, void *b);        /* StgTexture.c */
+
+/* the ray (tu_00236970's TuRay): two x / z points, mode bit 0: stop r short of the end, bit 1: use the node list */
+typedef struct {
+    f32 *a;                 /* 0x0 */
+    f32 *b;                 /* 0x4 */
+    int mode;               /* 0x8 */
+    f32 r;                  /* 0xC */
+} FldRay;
+
+/* the cell at c, NULL outside the grid (fld_cell with the index sum the other way round) */
+static inline FldCell *fld_cell_xz(StageHdr *h, u8 *c)
+{
+    FldCell *r;
+    if (c == NULL || c[0] < 0 || c[0] > 0x1F || c[1] < 0 || c[1] >= 0x20) {
+        r = NULL;
+    } else {
+        r = ((FldCell **)h->f4)[c[0] + c[1] * 32];
+    }
+    return r;
+}
+
+/* line-of-sight test between the two field points of s, with the 0x40 results kept in the node
+   list */
+//@ func_0018D8E0 0x18d8e0
+int func_0018D8E0(StageHdr *h, FldRay *s)
+{
+    u8 c0[2];
+    u8 c1[2];
+    int hit;
+    QVec a;
+    QVec b;
+    QVec c;
+    QVec m;
+    QVec e;
+    QVec g;
+    int keep = (s->mode & 2) != 0;
+    f32 *p0;
+    f32 *p1;
+    FldCell *k0;
+    FldCell *k1;
+    int i0;
+    u8 i1;
+    QVec *pa;
+    QVec *pb;
+    QVec *src;
+    QVec *hi;
+    f32 d2, d;
+
+    if (keep && func_0018D560(h, (Key18D480 *)s, &hit)) {
+        return hit;
+    }
+    p0 = s->a;
+    p1 = s->b;
+    c0[0] = (int)p0[0] / 5000;
+    c0[1] = (int)p0[1] / 5000;
+    c1[0] = (int)p1[0] / 5000;
+    c1[1] = (int)p1[1] / 5000;
+    k0 = fld_cell_xz(h, c0);
+    if (k0 == NULL) {
+        return 0;
+    }
+    k1 = fld_cell_xz(h, c1);
+    if (k1 == NULL) {
+        return 0;
+    }
+    i0 = k0->f0->f9;
+    i1 = k1->f0->f9;
+    a.x = p0[0] - ((FldHdrE *)h)->e[i0].f8;
+    a.y = 0.0f;
+    a.z = p0[1] - ((FldHdrE *)h)->e[i0].fC;
+    a.w = 1.0f;
+    a.y = func_00193780(i0);
+    a.w = 1.0f;
+    b.x = p1[0] - ((FldHdrE *)h)->e[i1].f8;
+    b.y = 0.0f;
+    b.z = p1[1] - ((FldHdrE *)h)->e[i1].fC;
+    b.w = 1.0f;
+    b.y = func_00193780(i1);
+    b.w = 1.0f;
+    if (i0 == i1) {
+        pa = &a;
+        pb = &b;
+    } else {
+        if (i1 < i0) {
+            src = &b;
+            hi = &a;
+            pa = hi;
+            pb = &c;
+        } else if (i0 < i1) {
+            src = &a;
+            hi = &b;
+            pa = &c;
+            pb = hi;
+        }
+        vu0CopyVector(&c, src);
+        c.y = hi->y;
+        if (func_001FA700(&c) <= hi->y) {
+            return 0;
+        }
+    }
+    d2 = vu0Distance2XZ(pa, pb);
+    if (d2 < 0.1f * 0.1f) {
+        return 1;
+    }
+    if (!(s->mode & 1)) {
+        hit = func_001FC110(pa, pb);
+    } else {
+        d = vu0Sqrt(d2);
+        if (d - s->r < 0.1f) {
+            hit = func_001FB880(pa, pb);
+        } else {
+            vu0SubVector(&e, pb, pa);
+            vu0ScaleVector(&g, &e, (d - s->r) / d);
+            vu0AddVector(&m, pa, &g);
+            hit = func_001FC110(pa, &m) && func_001FB880(&m, pb);
+        }
+    }
+    if (keep) {
+        func_0018D6C0(h, (Key18D480 *)s, hit);
+    }
+    return hit;
+}
 
 /* the FldJ counter keeps the inner loop's unfolded guard (slti at, s0(=0), 2); the outer guard
    is folded in the original (blez f54), as MWCC folds it for a plain for (batch 90) */
