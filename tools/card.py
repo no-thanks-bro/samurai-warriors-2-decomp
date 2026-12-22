@@ -15,7 +15,8 @@ Parts, in this order (names for --skip / --only):
            "same unit" - matched functions of its own unit that share a caller, three or more
            callees, or all callees of a function that has only two (batch 299);
            "nearest parked in the unit" - parked functions of its unit with the same branches
-           and calls in the same order (batch 299; their files are drafts, not matches);
+           and calls in the same order (batch 299; their files are drafts, not matches), and
+           those that call most of its callees, whatever their branches (batch 303);
            "same callees" - C functions of other units that call its
            rarest callees (each shared callee with the number of functions that call it)
   callees  each called function: C / asm, where it is declared (include/, src/, staging/) and
@@ -302,6 +303,7 @@ def models(ix, xr, name, addr, unit):
 
 
 PARKED_FLOOR = 0.50     # below this the branches have nothing in common
+PARKED_SHARE = 0.60     # a parked sibling with this part of the callees (three or more) is a draft too
 
 
 def flow_seq(ix, name):
@@ -318,13 +320,16 @@ def flow_seq(ix, name):
     return out
 
 
-def parked_in_unit(ix, name, unit):
-    """[(flow similarity, opcode similarity, name)] of the parked functions of the unit, best first."""
+def parked_in_unit(ix, xr, name, unit):
+    """[(flow similarity, opcode similarity, name, shared callees)] of the parked functions of
+    the unit, best first (xr.callees as models() fills it)."""
+    calls = xr.callees.get(name, set())
     m, mine, out = ix.matched(), flow_seq(ix, name), []
     for a in ix.starts[bisect.bisect_left(ix.starts, unit[1]):bisect.bisect_left(ix.starts, unit[2])]:
         o = ix.by_addr[a]["name"]
         if o != name and o not in m and parked_file_of(o):
-            out.append((twins.similarity(mine, flow_seq(ix, o)), twins.similarity(ix.seq(name), ix.seq(o)), o))
+            out.append((twins.similarity(mine, flow_seq(ix, o)), twins.similarity(ix.seq(name), ix.seq(o)), o,
+                        len(calls & xr.callees.get(o, set()))))
     return sorted(out, reverse=True)
 
 
@@ -344,11 +349,15 @@ def print_models(ix, xr, name, addr, unit, n=5):
         for _, o, who, sc in same[:n]:
             line(o, ([f"shares {len(sc)}: " + called(sc)] if sc else []) +
                  (["same caller: " + short_list(who, 2)] if who else []))
-        pk = parked_in_unit(ix, name, unit)
-        good = [p for p in pk if p[0] >= PARKED_FLOOR]
+        pk = parked_in_unit(ix, xr, name, unit)
+        nc = len(xr.callees.get(name, ()))
+        good = [p for p in pk if p[0] >= PARKED_FLOOR][:2]
+        # most callees shared: named whatever the branches say (batch 303)
+        good += sorted((p for p in pk if p not in good and p[3] >= 3 and p[3] >= PARKED_SHARE * nc),
+                       key=lambda p: (-p[3], -p[0]))[:2]
         print("   nearest parked in the unit: " + (
-            "; ".join(f"{o} (branches and calls {f:.2f}, opcodes {s:.2f}) "
-                      f"{str(parked_file_of(o).relative_to(ROOT)).replace(os.sep, '/')}" for f, s, o in good[:2])
+            "; ".join(f"{o} (branches and calls {f:.2f}, opcodes {s:.2f}, shares {c} of {nc} callees) "
+                      f"{str(parked_file_of(o).relative_to(ROOT)).replace(os.sep, '/')}" for f, s, o, c in good)
             if good else f"none at {PARKED_FLOOR:.2f} or more" + (f" (best {pk[0][2]} {pk[0][0]:.2f})" if pk else "")))
     print(f"   same callees, other units ({len(other)})" + ("" if other else ": none"))
     for _, o, _, sc in other[:n]:

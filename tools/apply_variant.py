@@ -17,7 +17,9 @@ describe the attempt, not the function in the unit. Comments further down (on an
 a helper) stay, also one that stands directly below the header (batch 299): the first block is
 the header; a later block right above a code line (no blank line between them) belongs to that
 code, unless it opens with the function's own name or `batch N`, or says PARKED (a parked file's
-older header or run log). --keep-comment takes the header too (the behaviour before batch 283).
+older header or run log). The `//@` tag line ends the header too (batch 303): a comment
+below it stays, with or without a blank line under it (in a file with nothing above the tag:
+only right above a code line). --keep-comment takes the header too (the behaviour before batch 283).
 
 --func-only (batch 93): take only the function itself - from its definition line to the
 first `}` in column 0 after it - and leave out the shared head (comments, typedefs, externs,
@@ -72,33 +74,45 @@ def code_lines(text):
     return out
 
 
-def _code_comment(block, below, func):
-    """True when a comment block belongs to the code below it: a code line follows directly, and
+def _code_comment(block, below, func, under_tag=False):
+    """True when a comment block belongs to the code below it: a code line follows directly
+    (not asked of a block below the tag line of a file whose header stands above it), and
     the block is no older header (it opens with func's name or `batch N`, or says PARKED)."""
-    if not below.split("\n", 1)[0].strip():
+    if not under_tag and not below.split("\n", 1)[0].strip():
         return False
     return not (re.match(r"/[*/]+\s*(?:%s)\b" % (re.escape(func) if func else r"func_[0-9A-Fa-f]{8}"), block)
                 or re.match(r"/[*/]+\s*(?:[\d-]+ )?batch \d+\b", block, re.I)
                 or re.search(r"\bPARKED\b", block))
 
 
-def strip_lead_comments(text, func=None):
+def tag_offset(path):
+    """Where the first `//@ NAME 0xADDR` line of a variants file stood in the shared text that
+    mwcc_try.split_variants returns (which has the line taken out), or None."""
+    txt = re.split(r"^//==", open(path, encoding="latin-1").read(), maxsplit=1, flags=re.M)[0]
+    m = re.search(r"^//@\s*\w+\s+0x[0-9A-Fa-f]+", txt, re.M)
+    return m.start() if m else None
+
+
+def strip_lead_comments(text, func=None, tag_at=None):
     """(text without the file's header, the header): the comment blocks / blank lines at the start
     of text, up to the first block after the first one that belongs to the code below it
-    (_code_comment; func = the function the file is for). Neighbouring `//` lines are one block. A
+    (_code_comment; func = the function the file is for). Neighbouring `//` lines are one block, but
+    not across tag_at (tag_offset: where the file's //@ line was; below it no block is the header). A
     block comment ends the header only where its `*/` ends the line's code; a line that has
     code after a comment is kept whole."""
     k, first = 0, True
+    headed = tag_at is not None and bool(text[:tag_at].strip())     # something stands above the tag
     while k < len(text):
         j = k
         while j < len(text) and text[j] in " \t\r\n":
             j += 1
         if text.startswith("//", j):
             e = j
-            while text.startswith("//", e):
+            while text.startswith("//", e) and not (j < e == tag_at):
                 nl = text.find("\n", e)
                 e = len(text) if nl < 0 else nl + 1
-            if not first and _code_comment(text[j:e], text[e:], func):
+            under = tag_at is not None and j >= tag_at
+            if (not first or under) and _code_comment(text[j:e], text[e:], func, under and headed):
                 k = j
                 break
             k, first = e, False
@@ -112,7 +126,8 @@ def strip_lead_comments(text, func=None):
             if rest.strip():                    # code after the comment on its last line
                 break
             nl = len(text) if nl < 0 else nl + 1
-            if not first and _code_comment(text[j:nl], text[nl:], func):
+            under = tag_at is not None and j >= tag_at
+            if (not first or under) and _code_comment(text[j:nl], text[nl:], func, under and headed):
                 k = j
                 break
             k, first = nl, False
@@ -132,8 +147,11 @@ def version_text(vfile, want, func_only=False, keep_comment=False):
         sys.exit("%s: no version %s (versions: %s)" % (vfile, want, " ".join(n for n, _ in vs)))
     name, addr = tag
     if not keep_comment:
-        prefix = strip_lead_comments(prefix, name)[0]
-    combined = (prefix.strip() + "\n\n" if prefix.strip() else "") + body.rstrip() + "\n"
+        prefix = strip_lead_comments(prefix, name, tag_offset(vfile))[0]
+    # a comment right above the `//==` line is the function's: no blank line between them
+    last = prefix[:-1].rsplit("\n", 1)[-1].rstrip() if prefix.endswith("\n") else ""
+    gap = "\n" if last.strip() and code_lines(prefix)[-1:] != [last] else "\n\n"
+    combined = (prefix.strip() + gap if prefix.strip() else "") + body.rstrip() + "\n"
     left = []
     if func_only:
         m = def_line(name, combined)

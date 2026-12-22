@@ -176,7 +176,7 @@ functions - the card's "same unit" and "nearest parked" lines; func_0026F750 and
 func_0026EBA0 (the KO counters, `docs/notes/batch295.md`, Parts A / E) are the newest.
 Units of this item: tu_002691D0.
 
-- [ ] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
+- [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
   every unit must still pass), then `docs/parked_triage.md` rebuilt. First: standing
   line 3.
 - [ ] Part B: func_002696A0 (tu_002691D0, 0xB10).

@@ -6,6 +6,7 @@ Report only: never changes a file, always exits 0 (not part of tools/verify.sh).
     tools/check_parked.sh nonmatching/sc_ctrl            # one unit's folder
     tools/check_parked.sh nonmatching/Stage/func_00191570.c staging/nonmatching/SceneStageSel
     tools/check_parked.sh --unit MiniMap staging/improved/MiniMap__func_002191D0.c
+    tools/check_parked.sh --unit MiniMap                 # the unit's own folders (batch 303)
     (= tools/dk.sh python3 tools/check_parked.py [paths...] [--unit U] [-j N] [-v])
 
 Each file is compiled the way its header's re-run line says, picked by its form:
@@ -20,7 +21,8 @@ Each file is compiled the way its header's re-run line says, picked by its form:
 The unit file is src/<Unit>.c for nonmatching/<Unit>/..., staging/<Unit>.c for
 staging/nonmatching/<Unit>/...  A file elsewhere (a study's better version in staging/improved/,
 a copy in a scratch folder) names its unit with --unit U (batch 283: src/U.c, else staging/U.c,
-for every file given); without --unit a file named `<Unit>__func_X.c` (the staging/improved/ and
+for every file given; without a path: nonmatching/U/ and staging/nonmatching/U/, batch 303);
+without --unit a file named `<Unit>__func_X.c` (the staging/improved/ and
 staging/fixes/ form) takes the unit from its name. The function is the file name without the
 `<Unit>__` part.  Output, one line per file, then a count line:
 
@@ -48,6 +50,11 @@ TRY = os.path.join(ROOT, "tools", "mwcc_try.py")
 
 def files_from(args):
     paths = args or ["nonmatching"]
+    if UNIT and not args:                # the unit's own parked files, not everything against it
+        paths = [p for p in ("nonmatching/" + UNIT, "staging/nonmatching/" + UNIT)
+                 if os.path.isdir(os.path.join(ROOT, p))]
+        if not paths:
+            print("no parked files of %s (no nonmatching/%s/)" % (UNIT, UNIT))
     out = []
     for p in paths:
         ap = os.path.join(ROOT, p)
@@ -155,7 +162,8 @@ def check(rel):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="*", help="files or folders (default: nonmatching)")
-    ap.add_argument("--unit", help="the unit of every file given (a parked file outside nonmatching/<Unit>/)")
+    ap.add_argument("--unit", help="the unit of every file given (a parked file outside "
+                    "nonmatching/<Unit>/); without a path: the unit's own parked files")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4)
     a = ap.parse_args()
     global UNIT

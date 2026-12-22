@@ -11,6 +11,7 @@
 #                                                 a parked file outside nonmatching/<Unit>/ (a
 #                                                 study's staging/improved/ file; batch 283) -
 #                                                 a `<Unit>__func_X.c` name says its unit alone
+#   tools/check_parked.sh --unit MiniMap          no file named: the unit's own folders (batch 303)
 #   tools/check_parked.sh --triage               rebuild docs/parked_triage.md: every parked
 #                                                 file of nonmatching/ and staging/nonmatching/
 #                                                 by mechanical class (tools/wall.py, ~35 s)

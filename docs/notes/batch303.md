@@ -65,3 +65,43 @@ D_0039C4AC, D_0039C4B0, D_0039C4B4, D_0039C4C4 and D_0039BF84. Then
   through the views `MmDist` and `MmOrd`. func_00174ED0's match depends on some of these views (0x118, 0x150), so
   naming the members needs a check there. Not tried.
 - `D_0051F8A0` has three local types (MdlRes, T164Res, MmRes), as study 312 noted.
+
+## Part A
+
+### Summary
+
+Three tool fixes and `docs/parked_triage.md` rebuilt; no function added, nothing under `src/` changed. Standing line 3 was
+done by Parts E and F; what is in `staging/fixes/` now belongs to the running study 316 and was left alone.
+
+**1. `tools/check_fixes.py --apply`, a comment below the `//@` tag** (the cause is in `tools/apply_variant.py`).
+Correction to the item: the case batch 297 met (a `/* */` comment below the tag, right above code, with a header above the
+tag) was already covered by batch 299's fix. Still dropped until now, and kept now:
+- a `//` comment below the tag when the header is of `//` lines too (they were read as one block);
+- a comment with a blank line under it, or standing right above `//== fix`;
+- a comment right above a code line in a file that has no header above the tag.
+
+A comment right above `//== fix` now goes directly above the function, without a blank line.
+An older header (it opens with the function's name or `batch N`, or says PARKED) still goes.
+
+Tests: five small files, one per case above plus a comment below `//== fix`; old against new code on 325 files (the
+fix files deleted from `staging/fixes/` since they exist, today's, all parked files): 320 the same, 5 differ by the one
+blank line. The old fix file of func_0034CC10 with two probe comments: MATCH, unit 9/9, both comments kept.
+
+**2. `tools/card.py`, "nearest parked in the unit"**: also names a parked sibling (up to two) that has at least 60% of the
+function's callees, and at least three, whatever its branches; the line shows "shares N of M callees". Tests, with
+the matched sibling counted as parked: func_00264A70 names func_00267350 (branches 0.47, shares 6 of 7);
+func_0026F750 names func_0026EBA0 as before (0.85, shares 3 of 4). Over the 186 parked functions the new rule adds a name for
+two only: func_0019C050 and func_0019C3F0 name each other (0.42, 4 shared callees).
+
+**3. `tools/check_parked.sh --unit U`** without a file: takes `nonmatching/U/` and `staging/nonmatching/U/`. Tests:
+tu_002691D0: 3 files, 3 OK (no run over the other units' files); a unit without parked files: one line saying so.
+
+`tools/check_parked.sh`: 186 parked files, 0 broken. `docs/parked_triage.md`: 190 files (198 before), STALE 0, WAITS 2
+(func_00195130 and func_001954B0 of Stage: they match only with func_00194F50 in C, as their headers say).
+
+### For the next review
+
+- Parts B-D: the card finds few models for them. No parked sibling is near (best 0.26 / 0.30 / 0.30); func_0026EBA0 and
+  func_0026F750 share a caller with func_002696A0, func_0026A9A0 shares one with func_0026B840 and func_0026D1D0.
+- Not covered: when `check_fixes.py` leaves out an item the unit already has, a comment separated from that item by a blank
+  line now stays behind without its code. No fix file so far has this form.

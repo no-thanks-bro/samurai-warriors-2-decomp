@@ -13,7 +13,8 @@ version only). Per unit, in address order, every fix file goes into a copy of th
 (scratch_chkfix_*/src/<Unit>.c, deleted afterwards) with the code of tools/apply_variant.py - the
 same text mwcc_try.py --variants compiles - and four clean-ups:
   - the fix file's header comment is left out (apply_variant.py, batch 283); a comment directly
-    below it that stands right above a code line stays (batch 299);
+    below it that stands right above a code line stays (batch 299), and so does one below the
+    file's `//@` tag line (batch 303);
   - comment blocks directly above the function that name its parked file nonmatching/<Unit>/func_X
     (and no other parked file) are dropped - the old "NON-MATCHING / PARKED ..." markers;
   - an item of the fix's head (or of its version outside the function) that the unit already has
@@ -691,7 +692,8 @@ def load_fix(path, unit_file=None):
         return fx
     fx["func"], fx["addr"] = tag
     fx["version"] = want
-    fx["desc"] = header_sentence(apply_variant.strip_lead_comments(prefix, tag[0])[1], tag[0])
+    fx["desc"] = header_sentence(apply_variant.strip_lead_comments(
+        prefix, tag[0], apply_variant.tag_offset(path))[1], tag[0])
     try:
         fx["combined"] = apply_variant.version_text(path, want)[2]
     except SystemExit as ex:

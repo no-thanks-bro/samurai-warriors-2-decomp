@@ -54,7 +54,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
   to start a function in one call**: size, unit, state, a parked file's header, the nearest
   matched twins (`tools/twins.py`) and unmatched siblings, the **models** ("same unit": matched
   functions of its unit with the same caller or callees; "nearest parked in the unit": a parked
-  sibling with the same branches and calls, a draft to start from; "same callees": C functions of other
+  sibling with the same branches and calls, or with most of its callees, a draft to start from; "same callees": C functions of other
   units that call its rarest callees - take one when no twin is near), each callee's declarations
   (`DISAGREE` when units differ), the callers, the data with its users, the asm, the m2c draft.
   Use it instead of separate calls.
@@ -124,7 +124,7 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      (MATCH / score / CLASH), one per unit (only what got worse than before). `--apply` writes the
      units whose fixes all match over `src/`, deletes the fix and parked files, prints the commit
      paths. `tools/check_parked.sh [--unit U] staging/improved/<Unit>__func_X.c` checks a parked
-     file outside `nonmatching/<Unit>/`.
+     file outside `nonmatching/<Unit>/`; `--unit U` alone runs U's own folder.
    - `tools/harness_all.py` — `--data` on every `src/*.c` (about 5 s; one line per unit that is
      not clean); `tools/local_protos.py src/U.c` — a unit's local prototypes of other units'
      functions (header clean-up worklist).
