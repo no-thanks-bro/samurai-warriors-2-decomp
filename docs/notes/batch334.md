@@ -189,11 +189,15 @@ For the next review: nothing.
 
 ## Part F (StatePreBattle)
 
+**Summary.** func_00231C50 (0x410) and func_00233120 (0x580) MATCH; two fix files, nothing in the build changed. With
+them StatePreBattle has no parked function left.
+
 | function | address | size | was | runs | what made it match |
 | --- | --- | --- | --- | --- | --- |
+| func_00231C50 | 0x231C50 | 0x410 | 96.5% | 3 | the store of the selected index as `((u8 *)gc)[0xC4]`, the key-add loop through a block-local `SpbRec *r = &rec[i];` |
 | func_00233120 | 0x233120 | 0x580 | 94.6% | 3 | the two owner-bit inlines take the player first and as an enum (`spb_clr(SpbWho pl, int i)`) |
 
-Static: its only caller func_00234160 is in the unit.
+Both static: each has one caller, in the unit (func_00232060, func_00234160).
 
 New idioms:
 
@@ -201,3 +205,18 @@ New idioms:
   swap", every int / u32 / u8 parameter and order tried*: make the compared parameter an enum. An enum parameter is a copy the
   compiler numbers as a value of its own. Then the parameter order gives the order of the two loads: here the enum first
   (with the enum second the loads are swapped and a `nop` is missing, 98.0%) - func_00233120.
+- *[regs] / [order] A loop's preheader holds a member's address (`addiu t0, s5, 0xC4`) although the base is the loop's own
+  pointer IV; the plain member gives a copy of the base (`daddu`), a pointer local the wrong register or place*: write the store
+  through a byte view, `((u8 *)gc)[0xC4] = i;` (or `*(u8 *)((u32)gc + 0xC4)`): the compiler hoists the address itself, after the
+  other hoisted values - func_00231C50.
+- *[regs] Only the first copy of an unrolled loop has two temporaries swapped (regwhatif: swap the value and the element
+  address)*: a block-local record pointer inside the loop body, `SpbRec *r = &rec[i]; r->s[r->it.k[j] + 1] += r->it.v[j];`.
+  An int local, an inline or an element pointer does not do it - func_00231C50.
+
+Lead that was wrong: D_00378680 as a `const` struct object makes no difference in func_00231C50 (same score both ways).
+
+### Check (Part F)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/StatePreBattle__func_00231C50.c staging/fixes/StatePreBattle__func_00233120.c`
+-> `MATCH 260/260`, `MATCH 351/351`, `unit StatePreBattle: 27/27 MATCH, data OK`.
+For the next review: nothing.
