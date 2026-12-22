@@ -176,8 +176,10 @@ are left out of the sweep).
   `staging/fixes/SceneCharaSel__func_002AC6E0.c` (study 322 Part A; no units.csv change):
   the duplicate `cs_slot` inline goes out of `nonmatching/SceneCharaSel/func_002AD970.c`
   in the same commit; with it `staging/fixes/tu_002691D0__func_00277A00.c` (study 322
-  Part B; static; the unit is all C then); the six idioms of `docs/notes/batch322.md`
-  Parts A / B into the guide.
+  Part B; static; the unit is all C then) and
+  `staging/fixes/StgAmbient__func_002210F0.c` (study 322 Part D: func_002211D0 then uses
+  the new inline too and the old `amb_map` goes, by hand); the idioms of
+  `docs/notes/batch322.md` Parts A / B / D into the guide.
   Any other file in `staging/fixes/` or
   `staging/improved/` belongs to the running study.
 
@@ -295,6 +297,11 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   duplicated expression the original does not share) on the parked function at 0x22BD20
   (StatePostBattle), then func_0033DA40: read each one's own diff first, and take the file
   only when the duplicated expression is its miss (`docs/notes/batch309.md`, Part F).
+- [ ] Part H: the cause study 322 Part D found in func_002210F0 (its notes, "Part D") on
+  func_00346ED0, then func_00166C40: each one's own diff first, the file only when it shows
+  that miss; three forms each.
+- Parts E, F, G, H: no file of a unit that item 309 Part G edits (tu_001B5390, cmnparts,
+  tu_00268030, SceneCharaSel, tu_002691D0, StgAmbient) while that part is open.
 
 Notes → `docs/notes/batch322.md`.
 Commit: `tools/commit_batch.sh study 322 "<what>" staging/fixes/<each fix file>
