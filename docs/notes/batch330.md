@@ -168,3 +168,16 @@ Stale once they are in: "asm" beside func_0018D230 in `src/tu_003524F0.c`.
 - Parked functions whose residue is a `dsll32; dsra32` pair of an int or pointer, or a `long` parameter / local put in to get one: look for a store of that value
   just before, and read it back (first idiom). Files that hold `dsra32` in their header or body: SeManager func_00245190, tu_00210B60 func_00210E40, tu_0021DBE0
   func_0021DBE0, tu_002AF810 func_002AF950, tu_0030BFF0 func_0031D9C0, tu_00217F50 func_00217F50 (unchecked).
+
+## Part F - tu_0025CDA0: func_0025D030, func_0025FFA0, func_0025ED70
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_0025D030 | 0x270 | MATCH (was 96.2%) | the old `opt_common_subs off` dropped; the wraps as call arguments, the cosine as the left factor (`co * dx + s * dz`) (150 versions, one run) |
+
+Fix file: `staging/fixes/tu_0025CDA0__func_0025D030.c`: no edit outside, no data range, stays global (callers only in its unit: a static candidate, not tried).
+
+### Idioms (Part F)
+
+- `[regs]` a rotation (`mula.s` / `madd.s` / `msub.s`) in other FPRs in a function that "needs" `opt_common_subs off` -> sweep the forms again **without** the
+  pragma: with it the FPR colouring cannot come right, without it the plain form matches.
