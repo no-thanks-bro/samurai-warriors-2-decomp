@@ -4,6 +4,7 @@
    the function. What made it match: every access spelled out from the global (GS->chr[c].x,
    TBL->cst[c].v[k], the table bytes through the symbol as in func_001A63F0), no pointer local. */
 //@ func_001A6730 0x1A6730
+//== fix
 void func_001A6730(int c) {
     int k;
     for (k = 0; k < 8; k++) {
