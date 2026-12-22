@@ -146,3 +146,6 @@ func_002C3AD0 and func_001B2820 must stay global (static breaks a caller).
 
 `tools/static_scan.py` lists six functions of tu_00147B30 (func_00147FB0, func_00148000, func_00148080, func_00148830, func_001488B0, func_0014DDB0)
 as candidates: static breaks a caller for each of them, they stay global.
+
+**func_00315430** (tu_0030BFF0; the unit is all C), study 326 Part E, alone in its commit: D_0039C298 `extern [];` at the head, the two colours
+D_0039C298 / D_0039C29C defined behind the function, config/units.csv sdata 0x39C290-0x39C2A0.

@@ -10,7 +10,7 @@
    form (T315_PX / PY / SY).
    .data 0x36DFE0-0x36E280, .rodata 0x398410-0x398B80 (0x398940-0x398B80: the icon table
    D_00398940 of func_0031D9C0, still asm data), .sdata 0x39C290-0x39C2A0, .bss
-   0x5EC590-0x5EC5DC (map). 110 of 111 functions are C (func_00315430 parked).
+   0x5EC590-0x5EC5DC (map). All 111 functions are C (func_00315430 last, batch 313).
 
    Data from C (batch 213): the .rodata 0x398410-0x3986B0 - the ten jump tables of func_00310510
    .. 0x311CD0, the glyph table D_003985F0 and the four short strings (defined above
@@ -42,10 +42,10 @@
 
    The item / character panels of the pre-battle and post-battle screens (ScenePreBattle.c,
    tu_002BBF00.c, tu_002C2160.c, tu_002ED2E0.c, tu_002F9D10.c, SceneMugenSel.c call them):
-   name plates, level digits, rank pages, the character list records. 28 of 33 functions in C:
+   name plates, level digits, rank pages, the character list records. all 33 functions in C:
    all under 0x400 bytes plus func_00317F30 / func_00318DB0, then func_00319220 / 0x319710
-   (batch 197) and func_00315AF0 / func_00317500 (batch 199); the other large ones stay asm
-   (func_00315430 parked; func_0031AA60 matched in batch 203, func_0031B3D0 in batch 320). */
+   (batch 197) and func_00315AF0 / func_00317500 (batch 199),
+   func_0031AA60 (batch 203), func_0031B3D0 (batch 320), func_00315430 (batch 313). */
 
 #include "common.h"
 #define func_0031DC50 t315_func_0031DC50_u8  /* types.h says u8 alpha; func_00316210 passes an
@@ -395,7 +395,7 @@ extern int D_00398890[];            /* .rodata texture ids by id / 10 (func_0031
 extern int D_003986C0[][2];         /* .rodata the digits' texel corners (u, v) (func_0031AA60) */
 extern int D_00398820[13][2];       /* .rodata the texel corners (u, v) of the special plates'
                                        texts (func_0031D430) */
-extern u8 D_0039C298[4];            /* .sdata colour bytes; sized: gp-relative here (tu_002C2160.c,
+extern u8 D_0039C298[];             /* .sdata colour bytes; defined behind func_00315430 (tu_002C2160.c,
                                        tu_002ED2E0.c declare it []) */
 extern char *D_0037F7F0[];          /* .rodata record names (another unit's; ScenePreBattle.c) */
 extern u8 D_0037A198[];             /* .rodata a byte per record id (tu_002C2160.c) */
@@ -440,7 +440,7 @@ double func_00137068(double x, double y);  /* gcclib_00137068: pow */
 void func_001A7AA0(int d, u64 *p);  /* tu_001A7980.c: the texel corners of digit d */
 int func_001A7980(int v);           /* tu_001A7980.c: number of digits (tu_002C2160.c) */
 
-/* ---- this unit, defined later or still asm ---- */
+/* ---- this unit, defined later ---- */
 
 /* func_00312720's only caller is func_003126C0 above it: static matches too (batch 212);
    func_00312030 (only func_00312670) must stay global - static gives func_00312670 84.2% */
@@ -2166,8 +2166,106 @@ static inline int t315_on(u8 v)
     return (v & 0x80) == 0;
 }
 
-/* func_00315430: NON-MATCHING (80.9%: registers; D_0039C298 by lui / addiu), best attempt in nonmatching/tu_0030BFF0/func_00315430.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0030BFF0", func_00315430);
+/* the count of item kind i of character ch (bit 7 of the byte: dimmed) */
+static inline int t315_cnt(int ch, int i)
+{
+    GameChara *g = &T315_GS->chara[ch];
+    return (u8)(g->fC5[i] & ~0x80);
+}
+
+/* a character's special-item record (ScenePreBattle.c): side 0xFF = the character's own special
+   plate and its message, side < 0x28 = the plate and name of that item kind; the window, the
+   rare frame, the "own" sprite */
+//@ func_00315430 0x315430
+void func_00315430(int x, int y, int w, int h, u8 a, int f, int ch, u8 s, int d)
+{
+    int slot = D_005EC5D8[0];
+    u8 *c;
+    char buf[0x80];
+    u64 *p;
+    int on;
+    int j;
+    u8 n;
+    u8 lv;
+    int side = s;
+    if ((side == 0xFF && t315_cnt(ch, 0x28) <= 0) || (side < 0x28 && t315_cnt(ch, side) <= 0)) {
+        return;
+    }
+    if (side >= 0x28 && side < 0xFF) {
+        return;
+    }
+    func_0030DBC0(x, y, 0, w, h, a, f);
+    if (side < 0x28 && T315_T1B98->r[side].b[5] == 3) {
+        func_00319D40(x, y, 0, w, h, D_0039C298, 0, 0x32);
+    }
+    if (d) {
+        D_0047C0B8[0] = 1;
+        return;
+    }
+    if (side == 0xFF && (n = t315_cnt(ch, 0x28)) > 0) {
+        lv = T315_T1550->r[ch].b[3];
+        func_0031D430(x + 0x10, y + 4, 0, 0x80, 0x80, f, lv, n, 1.25f);
+        if (lv == 0) {
+            j = lv + 0xFC;
+            func_00120820((u8 *)buf, D_00388EC0[j], func_0030C090(slot, 0));
+        } else if (lv == 4) {
+            j = lv + 0xFC;
+            func_00120820((u8 *)buf, D_00388EC0[j], func_0030C090(slot, 5));
+        } else {
+            j = lv + 0xFC;
+            func_00120820((u8 *)buf, D_00388EC0[j]);
+        }
+        D_0047C0A4[0] = 6;
+        D_0047C0A8[0] = 6;
+        D_0047C0AC[0] = 6;
+        D_0047C0B0[0] = 6;
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        func_00146F10(buf, x + 0x10, y + 0x17, w - 0x20, 0x10, f, 0);
+        D_0047C0C0[0] = 16.0f;
+        D_0047C0C4[0] = 16.0f;
+        D_0047C0A4[0] = 5;
+        D_0047C0A8[0] = 5;
+        D_0047C0AC[0] = 5;
+        D_0047C0B0[0] = 5;
+        on = t315_on(T315_GS->chara[ch].fC5[0x28]);
+    } else if (side < 0x28) {
+        c = T315_GS->chara[ch].fC5;
+        if ((n = *(c + (u32)side) & ~0x80) > 0) {
+            func_0031B3D0(x + 0x10, y + 4, 0, 0x80, 0x80, f, side, n, 0, 1.25f);
+            D_0047C0A4[0] = 6;
+            D_0047C0A8[0] = 6;
+            D_0047C0AC[0] = 6;
+            D_0047C0B0[0] = 6;
+            D_0047C0C0[0] = 16.0f;
+            D_0047C0C4[0] = 16.0f;
+            j = side + 0xD4;
+            func_00146F10((void *)D_00388EC0[j], x + 0x10, y + 0x17, w - 0x20, 0x10, f, 0);
+            D_0047C0C0[0] = 16.0f;
+            D_0047C0C4[0] = 16.0f;
+            D_0047C0A4[0] = 5;
+            D_0047C0A8[0] = 5;
+            D_0047C0AC[0] = 5;
+            D_0047C0B0[0] = 5;
+            on = t315_on(c[side]);
+        }
+    }
+    if (on) {
+        p = func_00105980(func_00107040(D_004E3078[0], 0x3F7E), 0);
+        p[3] = func_00107040(D_004E3078[0], 0x3F7E);
+        p[4] = SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, a, 0x3F800000);
+        p[5] = SCE_GS_SET_UV(0xE08, 0x15C8);
+        p[7] = SCE_GS_SET_UV(0x1208, 0x1848);
+        p[6] = SCE_GS_SET_XYZ(T315_PX(x + 0x130), T315_PY(T315_SY(y - 0xC)), 0xFFFE);
+        p[8] = SCE_GS_SET_XYZ(T315_PX(x + 0x170), T315_PY(T315_SY(y + 0x1C)), 0xFFFE);
+        func_00105A20(p, f);
+    }
+}
+
+/* the file's two colours, defined here: func_00315430 above reaches the first with lui / addiu, the functions below
+   gp-relative; the second is read by SceneMugenSel.c and tu_002ED2E0.c */
+u8 D_0039C298[4] = {0xAB, 0x8C, 0x12, 0x80};
+u8 D_0039C29C[4] = {0x00, 0x00, 0x00, 0x80};
 
 /* the x corner as func_001A9210's T1A9_PX (a shift: T315_PX's `* 16` swaps the operands of the
    `or` of x and y in four of the twelve corner words) */
