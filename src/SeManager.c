@@ -2,9 +2,7 @@
    Batch 4 decomp, promoted to src/; functions tagged "//@ name 0xADDR" for tools/mwcc_try.py.
    Sound-effect manager: SE banks (table D_0036A9B0) uploaded to SPU2 RAM, SE files from
    LINKDATA.ANS entry 40 (0x28), per-character voice banks, stage SE list.
-   Status: 49/50 MATCH with the harness defaults (func_00245560 since batch 97); 1 still
-   INCLUDE_ASM (func_00245190): best attempt in nonmatching/SeManager/, residual in the
-   comment above its INCLUDE_ASM line. Variables stay extern; the
+   Status: 50/50 MATCH with the harness defaults (func_00245560 since batch 97); func_00245190 in batch 313. Variables stay extern; the
    DEFINE_DATA path is not enabled in the build (rodata range = the literal only).
 
    Data of this unit:
@@ -98,7 +96,7 @@ extern SeBank D_0036A9B0[SE_NUM_BANKS];
 extern SeMgr D_0059AA90;
 extern SeQueue D_0059AAB8;
 
-extern void func_002EA130(long, SeEnt16 *, int);
+extern void func_002EA130(u32, SeEnt16 *, int);
 extern void func_00118070(SeFile *, int, int, int, int, int);   /* tu_00118010.h names the others */
 
 extern int D_004CA8C4[];
@@ -144,7 +142,7 @@ static void func_002449B0(int bank, int wait);
 static void func_002446A0(void);
 static void func_00245130(void);
 static void func_002453E0(void);
-int func_00245190(void);
+static int func_00245190(void);
 static void func_00245560(void);
 static void func_00245710(void);
 static void func_00245840(void);
@@ -561,15 +559,79 @@ static void func_00245130(void) {
     }
 }
 
-/* func_00245190 0x245190 (0x250): PARKED, best 75.9% (35/145 differ);
-   attempt: nonmatching/SeManager/func_00245190.c.
-   Logic complete. Residual: the original frame is 0x90 (ours 0x80: 16 bytes of unexplained
-   stack), idx (0x8F..) lives in s0 and is sign-extended (dsll32/dsra32) before *every* use,
-   including before the increment (ours: no extension before addiu), and q/idx/i get
-   s1/s0/s5 (ours s0/s5/s1). Tried: long/int/u32 idx with (u32)/(u64) compares and
-   long/int params, i+0x8F as a derived IV, indexed vs pointer arrays, inline helpers for
-   the two switches, unused 16-byte local (removed by MWCC), 4 declaration orders. */
-INCLUDE_ASM("asm/nonmatchings/SeManager", func_00245190);
+/* reads the stage's sound-effect list (position, id per entry), registers each entry as a sound
+   object from 0x8F on, sets its kind and puts the loaded bank into its id; 0 when the objects
+   run out */
+//@ func_00245190 0x245190
+static int func_00245190(void) {
+    SeQueue *const q = &D_0059AAB8;
+    struct { u32 no; } obj;
+    u32 i;
+    u32 n;
+    SeEnt16 *e;
+    int *ids;
+    u8 *fl;
+    int id;
+    int bank;
+
+    e = q->p3C;
+    ids = q->p40;
+    fl = q->p44;
+    obj.no = 0x8F;
+    n = func_0031DEE0();
+    for (i = 0; i < n; i++, e++, ids++, fl++) {
+        if (obj.no >= 0xF3) {
+            return 0;
+        }
+        func_0031DEF0(i, e, ids);
+        func_002EA130(obj.no, e, *ids);
+        switch (*ids) {
+        case 0x404:
+        case 0x405:
+        case 0x407:
+            *fl = 1;
+            break;
+        case 0x40A:
+        case 0x40B:
+        case 0x40C:
+            *fl = 2;
+            break;
+        case 0x400:
+        case 0x401:
+        case 0x408:
+        case 0x409:
+        case 0x40D:
+        case 0x40F:
+            *fl = 3;
+            break;
+        case 0x60B:
+            *fl = 4;
+            break;
+        default:
+            *fl = 0;
+            break;
+        }
+        id = *ids;
+        bank = id >> 8;
+        switch (bank) {
+        case 4:
+            bank = q->f2C;
+            break;
+        case 5:
+            bank = q->f30;
+            break;
+        case 6:
+            bank = q->f34;
+            break;
+        case 7:
+            bank = q->f38;
+            break;
+        }
+        *ids = (bank << 8) + (id & 0xFF);
+        obj.no++;
+    }
+    return 1;
+}
 
 //@ func_002453E0 0x2453E0
 static void func_002453E0(void) {

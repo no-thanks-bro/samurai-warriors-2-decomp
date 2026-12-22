@@ -40,7 +40,7 @@
    draw-table entry func_003098F0), 22 (objects thrown along a parabola, D_005E8200 /
    D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists D_005E8110), 28 (object bit
    rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
-   Parked (nonmatching/tu_00300360/): 0x301530, 0x306150. */
+   Parked (nonmatching/tu_00300360/): 0x301530. */
 
 #include "common.h"
 #include "types.h"          /* Obj70, Chara D_00484350, Rec240 D_004C4130, GameState, QVec */
@@ -2629,8 +2629,30 @@ static void func_00306070(Obj70 *o, f32 f)
 }
 
 /* the type's f00: take the stage table rows of this stage */
-/* func_00306150: PARKED 94.3% (register copy of the size parameter), nonmatching/tu_00300360/func_00306150.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00306150);
+//@ func_00306150 0x306150
+void func_00306150(u8 *data, u32 size)
+{
+    u32 n;
+    T305Area *a = (T305Area *)data;
+    T305Area *p = D_005EBD30;
+
+    D_005EBEB0.n = 0;
+    D_0039C7B8 = 0;
+    for (n = size / sizeof(T305Area); n != 0; n--, a++) {
+        if (a->stage == t302_stage()) {
+            if (a->kind == 0) {
+                if (D_0039C7B8 >= 4) {
+                    return;
+                }
+                func_00118E30(p, a, sizeof(T305Area));
+                p++;
+                D_0039C7B8++;
+            } else {
+                func_00118E30(&D_005EBEB0, a, sizeof(T305Area));
+            }
+        }
+    }
+}
 
 /* the type's f08 */
 //@ func_00306270 0x306270

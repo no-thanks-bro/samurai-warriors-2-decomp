@@ -47,7 +47,7 @@ extern char D_00377D30[]; /* "cmnparts.c" */
 
 void func_00104720(void *p, int a);
 void func_00104560(void *p);                       /* packet set-up (func_001AEAF0) */
-int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, f32 sx, f32 sy, u32 *out);
+int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, int e, u32 *out);
 static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, int alpha, f32 sx, f32 sy, int f);
 int func_0019CDF0(int a);
 int func_001B4EF0(CpLerp *l, s16 *out, u8 *outb, int linear, f32 scale); /* Bullet.c */
@@ -372,7 +372,7 @@ void func_001B03C0(int a, int b, int x, int y, int z, int k, int col, int ocol, 
    D_00376C80; e != 0: integer XYZ with the 640/480 * 448/512 y scale, else cp_xyz. The advance
    sx * width / 20 is only set for a < 0x30. */
 //@ func_001B04F0 0x1b04f0
-int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, f32 sx, f32 sy, u32 *out) {
+int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, int e, u32 *out) {
     f32 s, t, w;
     u32 c;
     QVec va, vb;
@@ -449,7 +449,7 @@ void func_001B0B10(int a, int x, int y, int z, int k, int col, int alpha, f32 sx
     p = func_00105980(t, 1);
     p[6] = 0;
     p[8] = 0;
-    func_001B04F0(p, a, &v.q, col, alpha, 1, sx, sy, 0);
+    func_001B04F0(p, a, &v.q, col, alpha, sx, sy, 1, 0);
     func_00105A20(p, k);
 }
 

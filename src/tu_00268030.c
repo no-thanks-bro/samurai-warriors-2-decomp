@@ -1,8 +1,7 @@
 /* tu_00268030: written from scratch as a staging file (batch 214), a C unit since batch 215.
    The file map's row 0x268030-0x2691D0 (5 functions); no .data / .rodata / .bss of its own in
    C (its record D_00583488 lies in tu_001FEBA0's HUD block and stays extern). Boundary:
-   docs/notes/batch214.md, "Unit boundary - tu_00268030". Parked: func_00268A00 (63.5%,
-   nonmatching/tu_00268030/).
+   docs/notes/batch214.md, "Unit boundary - tu_00268030". All C since batch 313.
 
    The battle HUD's officer box: the part of 0x3C0 bytes at 0x8010 of each of tu_001FEBA0's two
    frame buffers (T268Part, twelve sprites) and the record D_00583488 (T268Rec) that says which
@@ -114,7 +113,7 @@ extern u64 D_00361E78[];
 extern u16 D_00361E98[];
 extern u16 D_00361E9A[];
 
-int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, f32 sx, f32 sy, u32 *out);
+int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, int e, u32 *out);
 void func_001AA340(u64 *p, int x, int y, int z, int w, int h, int a, int f, int g);
 static void func_00268030(void);
 
@@ -287,8 +286,100 @@ void func_00268130(T268Part *p, CpObj *o) {
 /* draw the box into this frame's buffer (or hide it when its time is up): the frame, the gauge
    (cap r->f8 = 300 pixels; the shown value f6 counts down to f4), the kind's glyph and the
    officer's name, and a bar behind the name as long as both */
-/* func_00268A00: NON-MATCHING (63.5% (register colours of the record / part pointers)), best attempt in nonmatching/tu_00268030/func_00268A00.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00268030", func_00268A00);
+//@ func_00268A00 0x268a00
+void func_00268A00(void) {
+    T268Rec *const r = &D_00583488;
+    T268Part *p;
+    CpObj *o;
+    T268Quad *q;
+    QVec v;
+    u32 out;
+    int f;
+    int n;
+    int i;
+    int x;
+    int l;
+    int lw;
+    f32 m;
+    f32 sc;
+    f32 w;
+    f32 s;
+    if (r->f0 == 0) {
+        func_00268030();
+        return;
+    }
+    f = SPR(int, 0x150);
+    p = &D_005833E0[f]->part;
+    {
+        CpObj *t = &D_00583100.cp[f];
+        o = *(CpObj **)&t;  /* a copy the compiler does not look through: r->fF is loaded after the stores to o */
+    }
+    if (r->f4 < r->f6) {
+        r->f6--;
+    }
+    m = (f32)r->f8;
+    sc = m / 1000.0f;
+    w = 300.0f * sc;
+    lw = (int)w;
+    l = (int)(w * (f32)r->f6 / m);
+    s = sc * ((f32)r->f4 / m);
+    q = &p->q[11];
+    q->xyz0 = T268_XYZ(T268_X(0x11), T268_Y2(0x19));
+    q->xyz1 = T268_XYZ(T268_X(0x49), T268_Y2(0x51));
+    o->f150 = T268_XYZ(T268_X(0x13), T268_Y2(0x16));
+    o->f160 = T268_XYZ(T268_X(0x40), T268_Y2(0x4F));
+    func_001AF1F0(o, r->fF, 1);
+    q = &p->q[8];
+    q->xyz0 = T268_XYZ(T268_X(0x2D), T268_Y2(0x23));
+    q->xyz1 = T268_XYZ(T268_X(0x45), T268_Y2(0x31));
+    q = &p->q[9];
+    q->xyz0 = T268_XYZ(T268_X(0x45), T268_Y2(0x23));
+    q->xyz1 = T268_XYZ(T268_X(lw + 0x45), T268_Y2(0x31));
+    q = &p->q[10];
+    q->xyz0 = T268_XYZ(T268_X(lw + 0x45), T268_Y2(0x23));
+    q->xyz1 = T268_XYZ(T268_X(lw + 0x65), T268_Y2(0x31));
+    q = &p->q[5];
+    q->xyz0 = T268_XYZ(T268_X(0x43), T268_Y2(0x26));
+    q->xyz1 = T268_XYZ(T268_X(lw + 0x43), T268_Y2(0x2E));
+    q = &p->q[7];
+    q->xyz0 = T268_XYZ(T268_X(0x43), T268_Y2(0x26));
+    q->xyz1 = T268_XYZ(T268_X((int)(300.0f * s) + 0x43), T268_Y2(0x2E));
+    if (r->fE == 1) {
+        q->rgbaq = SCE_GS_SET_RGBAQ(0xC0, 0x49, 0x4E, 0x4E, 0x3F800000);
+    } else if (r->fE == 2) {
+        q->rgbaq = SCE_GS_SET_RGBAQ(0xC0, 0xC0, 0x4E, 0x4E, 0x3F800000);
+    }
+    q = &p->q[6];
+    q->xyz0 = T268_XYZ(T268_X(0x43), T268_Y2(0x26));
+    q->xyz1 = T268_XYZ(T268_X(l + 0x43), T268_Y2(0x2E));
+    if (r->fE == 1) {
+        q->rgbaq = SCE_GS_SET_RGBAQ(0xC0, 0x49, 0x4E, 0x28, 0x3F800000);
+    } else if (r->fE == 2) {
+        q->rgbaq = SCE_GS_SET_RGBAQ(0xC0, 0xC0, 0x4E, 0x28, 0x3F800000);
+    }
+    v.x = 72.0f;
+    v.y = 46.0f;
+    v.w = 0.0f;
+    v.z = 0.0f;
+    x = 0;
+    n = func_001B04F0(p->q[2].hdr, D_004E2FBE[r->fE], &v, 5, 0x80, 16.0f, 16.0f, 1, &out);
+    for (i = n; i < 1; i++) {
+        q = &p->q[2] + i;
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+    }
+    x += out + 0x10;
+    v.x = (f32)(x + 0x48);
+    n = func_001AFF60(p->q[3].hdr, r->fA, r->fC, &v.x, 5, 0x80, 16.0f, 16.0f, 1, &out);
+    for (i = n; i < 2; i++) {
+        q = &p->q[3] + i;
+        q->xyz0 = 0;
+        q->xyz1 = 0;
+    }
+    x += out;
+    func_001AA340(p->q[0].hdr, 0x37, 0x2B, 0, x + 0x26, 0x18, 0x80, 1, 1);
+    r->f0--;
+}
 
 /* show officer k's box for 180 frames (when he is active and his unit has flag 0x800); r const
    (one base register for all stores, guide section 6), the base record read into b first and

@@ -1712,7 +1712,7 @@ static void func_001BB4A0(T1B5Ent *e, int i) {
 extern u8 *D_00361E88[];            /* .data font 1's glyph widths (cmnparts.h) */
 /* cmnparts.c; the two f32 scales stand before out (the order of the argument set-up), as in
    func_001AFF60 */
-int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, f32 sx, f32 sy, u32 *out);
+int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, f32 sx, f32 sy, int e, u32 *out);
 
 /* a map object D_0058DBA0[2] (MiniMap.c's MnMap), the part read here */
 typedef struct {
@@ -1935,7 +1935,7 @@ static void func_001BBBA0(T1B5Ent *e, int i) {
     case 0:
     case 6:
     case 7:
-        j = func_001B04F0(pk->c[0].hdr, s->f2F0, &p, col, 0x80, 1, 16.0f, 16.0f, NULL);
+        j = func_001B04F0(pk->c[0].hdr, s->f2F0, &p, col, 0x80, 16.0f, 16.0f, 1, NULL);
         for (k = j; k < 2; k++) {
             pk->c[k].xyz0 = 0;
             pk->c[k].xyz1 = 0;

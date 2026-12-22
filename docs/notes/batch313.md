@@ -44,6 +44,13 @@ One section per part. What made each function match is in the notes of the study
 | 10 | func_001909B0, func_00190B60 (tu_00190780; the unit is all C) | study 334 Part I | the inline fld_cell_u8 moved from tu_00236970.c to Field.h (both units use it) |
 | 10 | func_0025D030, func_0025ED70 (tu_0025CDA0) | study 330 Part F | func_0025D030 static |
 | 10 | func_0031D9C0 (tu_0030BFF0) | study 326 Part E | static; head comment |
+| 11 | func_002D1A40 (ScenePreBattle; the unit is all C) | study 324 Part F | head comment |
+| 11 | func_00245190 (SeManager, static; the unit is all C) | study 334 Part J | func_002EA130's first parameter u32 in the unit's prototype |
+| 11 | func_00156AF0, func_0015EB70 (tu_00151020) | study 326 Part F | none |
+| 11 | func_0016ED30 (tu_0016E9E0, static; the unit is all C) | study 334 Part J | head comment |
+| 11 | func_0017B170 (tu_0017B170; the unit is all C) | study 332 Part G | head comment |
+| 11 | func_00268A00 (tu_00268030; the unit is all C) | study 334 Part I | func_001B04F0's parameters are (.., int alpha, f32 sx, f32 sy, int e, u32 *out) in cmnparts.c, tu_001B5390.c and tu_00268030.c |
+| 11 | func_00306150 (tu_00300360) | study 328 Part D | none |
 
 `staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
 
