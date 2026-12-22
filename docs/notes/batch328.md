@@ -44,13 +44,16 @@ order the statements emit them, and that copies into named locals are propagated
 
 ## Part B
 
-**Summary.** tu_00236970: func_002374F0 (0x5A0) **MATCHES** (was 96.9%, fix file).
+**Summary.** tu_00236970: func_002374F0 (0x5A0, was 96.9%) and func_00238A50 (0x430, was 91.4%) **MATCH** (fix files). Nothing
+of the part is left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_002374F0 | 0x2374F0 | 0x5A0 | 18 (about 1600 versions) | `while (ok)` with the mask table read in the body; the parameter dir copied through its address, `start = *(u32 *)&dir;` |
+| func_00238A50 | 0x238A50 | 0x430 | 6 (about 1100 versions) | the first push copied as a byte; `head = 0;` apart from `k = tail = 0;`; nd declared at its use in the inner loop |
 
-Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATCH.
+Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATCH; the same with
+`tu_00236970__func_00238A50.c` -> MATCH.
 
 ### Idioms (Part B)
 
@@ -62,3 +65,16 @@ Check: `tools/check_fixes.py staging/fixes/tu_00236970__func_002374F0.c` -> MATC
 - A loop's hoisted values numbered in the wrong order (a table address, a mask, a widened u16) -> the loop as `while (ok)` with the
   constant table read in the body instead of a local before `if (ok) { while (1) ..`; `#pragma opt_optimizecontrolflow off`
   helping is the sign (func_002374F0).
+- `[order]` a loop's pointer `&q[head]` set up before the loop's guard, the original after it (head is a known 0): the address is
+  shared with an earlier access to `&q[0]` (here the first push `q[tail++] = s0`, tail known 0) -> write that access in another
+  form, `*(u8 *)&q[tail++] = *(u8 *)&s0;` for a one-byte struct (func_00238A50).
+- `[regs]` a loop preheader with the hoisted values in other registers -> declare a value computed once per outer pass (`u8 nd = d + 1;`)
+  in the inner block that uses it, so MWCC hoists it, instead of a local set before the loop; with the pointers `ne`, `cb` set
+  before the loop in that order (func_00238A50).
+
+### Leads for others (Part B)
+
+- func_00238780 (Part C of this item) calls func_00238A50 with `(TuBlk (*)[8], u8 (*)[8])` for blk / out; its parked head declares
+  them `u8 *`, which clashes with the fix file.
+- A v0 / v1 or s-register swap where named locals are "propagated away" (the parked headers' words): the copy through the address,
+  `v = *(u32 *)&x;`, is a form those files have not tried.
