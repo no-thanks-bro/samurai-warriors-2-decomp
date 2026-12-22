@@ -117,7 +117,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 301 | real build | one fresh function and the parked ones of three units that now have a model
+### [x] 301 | real build | one fresh function and the parked ones of three units that now have a model
 
 Needs nothing but this lane's order (one real-build agent at a time). Each part: its
 function(s) with the named lead; a fresh function goes `tools/card.py` first and at most

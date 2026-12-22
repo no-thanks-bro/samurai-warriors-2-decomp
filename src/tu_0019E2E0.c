@@ -7,8 +7,8 @@
    func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus block (D_004E5BE0.e[k] + 0x98)
    from the player's character / officer, func_0019E7D0 the officer's sc_ubase record and battle
    stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 / func_001A0B20 are the
-   level-ups of a character / officer, func_001A0380 / func_001A0580 the
-   player's rewards and experience (batch 268, parked), func_001A1B40 adds experience to the
+   level-ups of a character / officer, func_001A0380 (parked) / func_001A0580 the
+   player's rewards and experience, func_001A1B40 adds experience to the
    player's officer. */
 
 #include "common.h"
@@ -17,6 +17,8 @@
 #include "sc_ubase.h"       /* D_004C7850 */
 #include "effect.h"         /* func_001CEF70 */
 #include "macros.h"         /* MIN, MAX, SPR */
+#include "tu_00250FD0.h"    /* func_002513E0 */
+#include "tu_00260250.h"    /* func_00262740 */
 
 /* ---- other units ---- */
 
@@ -32,6 +34,9 @@ int func_001A6070(int i);
 
 f32 func_001829C0(void);    /* sc_ctrl.c */
 extern f32 D_004E2FA4[];    /* .bss (sc_ctrl.c) */
+extern u8 D_0037A2B7[];     /* .rodata, one byte: the experience item's rate */
+/* tu_001FEBA0.c: the big level number; u8 a, u8 lv there, but the caller here does not mask them */
+void func_00201470(int a, int lv, int b2, int c2);
 
 /* ---- types ---- */
 
@@ -63,9 +68,15 @@ typedef struct {
 /* a player (types.h GsPlayer) */
 typedef struct {
     int chara;          /* 0x00 */
-    u8 pad04[0x1C - 0x04];
-    u32 f1C;            /* 0x1C bit 0: item kind 0x27 on */
-    u8 pad20[0x48 - 0x20];
+    u8 pad04[0x10 - 0x04];
+    u32 f10;            /* 0x10 experience pool, at most 99999 */
+    u8 pad14[0x1C - 0x14];
+    u32 f1C;            /* 0x1C bit 0: item kind 0x27 on; bit k: f20[k] set */
+    u32 f20[5];         /* 0x20 */
+    u8 pad34[0x3C - 0x34];
+    s16 f3C;            /* 0x3C divisor of the strength word */
+    u16 f3E;            /* 0x3E at most 5000 */
+    u8 pad40[0x48 - 0x40];
 } T19EPl; /* 0x48 */
 
 /* the game state as this unit reads it (a cast view: the offsets stay in the displacement) */
@@ -102,7 +113,7 @@ typedef struct {
     u8 pad1B18[0x1B98 - 0x1B18];
     u8 kind[0x28][8];           /* 0x1B98 [k][7] = the rate of item kind k */
     u8 pad1CD8[0x1D28 - 0x1CD8];
-    u32 exp[0x31];              /* 0x1D28 experience per rank */
+    u32 exp[0x32];              /* 0x1D28 experience per rank / level */
 } T19ETbl;
 #define T19E_TBL ((T19ETbl *)D_00378680)
 
@@ -161,6 +172,7 @@ typedef struct {
 
 void func_0019E7D0(int p, int b);
 void func_0019EFC0(int p);
+void func_001A0380(int pl);
 static void func_001A0B20(int p, u8 lv);
 
 /* item byte b is set and not switched off (tu_001A1EB0.c's t1a_on) */
@@ -564,12 +576,6 @@ int func_0019F230(int c, u8 lv, int f)
     return got;
 }
 
-/* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);
-
-/* func_001A0580: NON-MATCHING (91.1%: frame 0xA0 vs 0xB0, the level copy, MAX registers), best attempt in nonmatching/tu_0019E2E0/func_001A0580.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0580);
-
 /* item kind k: its rate (T19ETbl.kind) */
 static inline int t19e_rate(int k) {
     return T19E_TBL->kind[k][7];
@@ -578,6 +584,149 @@ static inline int t19e_rate(int k) {
 /* character c's count of item kind k (the enum index: the record's address is made again) */
 static inline u8 t19e_cnt(T19ESide c, int k) {
     return T19E_GS->chr[c].bon[k] & ~0x80;
+}
+
+/* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
+INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);
+
+/* the rate of the experience item (item kind 0x13), read through an inline */
+static inline u8 t19e_exprate(void) {
+    return D_0037A2B7[0];
+}
+
+/* a - b, not below 0 (64-bit arguments: the first one is converted first) */
+static inline u32 t19e_less(u64 a, u64 b) {
+    return MAX(a, b) - b;
+}
+
+/* func_001A0580: gives player p n experience points (item kind 0x13 adds a share) and levels his
+   character up when he has enough; f = 1: no item message, no level-up effects. Returns 1 on a
+   level-up. l is u32: the u8 level is copied into it and kept across the calls */
+//@ func_001A0580 0x1a0580
+int func_001A0580(int p, int n, int f)
+{
+    T19EPl *q = &T19E_GS->pl[p];
+    GameChara *c = &D_004DEAB0.chara[q->chara];
+    u8 lv = c->f28;
+    int next;
+    u32 l;
+    int nl;
+    int old;
+    int r;
+    int k;
+    u32 *e;
+    T19ESt *h;
+
+    if (lv >= 0x31) {
+        next = 100000;
+    } else {
+        next = T19E_TBL->exp[(u8)(lv + 1)];
+    }
+    l = lv;
+    if (D_004E2F70[0] & 0x18) {
+        return 0;
+    }
+    if (!f) {
+        k = 6;
+        if (t19e_on(T19E_GS->chr[(T19ESide)q->chara].bon[0x13])) {
+            switch ((u8)(c->fC5[0x13] & ~0x80)) {
+            case 1:
+                k = 1;
+                break;
+            case 2:
+                k = 3;
+                break;
+            case 3:
+                k = 4;
+                break;
+            case 4:
+                k = 5;
+                break;
+            }
+        }
+        switch (n) {
+        case 50:
+            func_002513E0((u8)p, 0x17, k);
+            break;
+        case 100:
+            func_002513E0((u8)p, 0x18, k);
+            break;
+        case 200:
+            func_002513E0((u8)p, 0x19, k);
+            break;
+        case 300:
+            func_002513E0((u8)p, 0x1A, k);
+            break;
+        }
+    }
+    if (t19e_on(T19E_GS->chr[(T19ESide)q->chara].bon[0x13])) {
+        n += (int)(0.1f * (n * (f32)(u32)(t19e_cnt(q->chara, 0x13) * t19e_exprate())));
+    }
+    {
+        u64 s = n + (u64)T19E_GS->pl[p].f10;
+        if (s > 99999) {
+            s = 99999;
+        }
+        T19E_GS->pl[p].f10 = s;
+    }
+    {
+        u64 s = n + (u64)T19E_GS->pl[p].f3E;
+        if (s > 5000) {
+            s = 5000;
+        }
+        T19E_GS->pl[p].f3E = s;
+    }
+    {
+        u64 s;
+        e = (u32 *)&c->f24;
+        s = *e;
+        s += (u32)n;
+        if (s > 99999) {
+            s = 99999;
+        }
+        *e = s;
+    }
+    if (lv >= 0x31) {
+        int half = (T19E_TBL->exp[0x31] - T19E_TBL->exp[0x30]) >> 1;
+        if (T19E_GS->pl[p].f10 < half) {
+            return 0;
+        }
+        T19E_GS->pl[p].f10 = t19e_less(T19E_GS->pl[p].f10, half);
+        if (!f) {
+            func_001A0380(p);
+        }
+        return 0;
+    }
+    if (*e < next) {
+        return 0;
+    }
+    nl = (u8)(l + 1);
+    r = func_0019F230(q->chara, nl, 1);
+    if (!f) {
+        T19ESide side;
+        if (p == 0) {
+            side = T19E_P0;
+        } else {
+            side = T19E_P1;
+        }
+        h = T19E_ST(side);
+        old = h->f06 / T19E_GS->pl[p].f3C;
+        func_0019DA50(p, 1);
+        if (old < h->f06 / T19E_GS->pl[p].f3C) {
+            func_00262740(p);
+        }
+        func_0019E2E0(p);
+        func_001A0380(p);
+        T19E_GS->pl[p].f10 = t19e_less(T19E_GS->pl[p].f10, next);
+        k = 0;
+        if ((u8)nl % 3 == 0 && (u8)nl < 0x13) {
+            k = 1;
+        }
+        func_00201470(p, nl, k, r);
+        SPR(int, 0xD60) = 0;
+        func_001CEF70(0x25, &D_00484350[p], 0, 0x204);
+    }
+    return 1;
 }
 
 /* 1 with a chance of n in 100 */

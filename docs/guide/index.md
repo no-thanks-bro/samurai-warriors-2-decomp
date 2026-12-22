@@ -390,3 +390,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `addiu s0, s2, 0x2F0A; lbu 0(s0)` in ours, `lbu 0x2F0A(s2)` in the original, a byte read several times in a loop → the byte as a plain index of the u8 block 8136-8138 "A record byte whose address is hoisted"
 - `addiu s0, s1, 0x50D; lbu 0(s0)` where the original has `lbu 0x50D(s1)`, a cast macro on each access → one local of a struct type that has the member 8147-8149 "A member past the end of a struct view"
 - A lerp of two constants with int results as arguments, products swapped or two instructions more → `int x = b * t + a * (1.0f - t);`, that term order, in an int local 8150-8152 "A lerp of two constants"
+- A u8 level copied and spilled (`andi v1, s1, 0xFF; sq`, later `lq`), ours without the copy → the copy in a u32 local, its source u8 8157-8159 "A u8 local copied into another"
+- `MAX((u64)a, (u64)b) - b` with the conversions in the other order or v0 / v1 swapped → the MAX in an inline with u64 parameters 8160-8162 "with the two 64-bit conversions in"
+- `daddu` of two u32 values with the operands swapped, the source order does not matter → `s = *p; s += (u32)n;` in two statements 8163-8164 "A u64 sum of two u32 values"

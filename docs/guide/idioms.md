@@ -8154,3 +8154,11 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   array's 0x2E50 first or rotates three registers*: `SgGame *q = (SgGame *)(D_005BE140 + i * sizeof(SgPl)); q->pl[0].f22`,
   and the pointer it loads in a local of its own. No pointer 98.4%, `&SG_GAME->pl[i]` 98.8%, without the second local
   97.9% (func_0029C7A0: -> MATCH).
+- *[code] A u8 local copied into another at once, `andi v1, s1, 0xFF; sq v1, 0xA0(sp)`, and taken back with `lq` after calls,
+  ours has no copy and a frame 0x10 smaller*: the source local stays u8, the copy is a **u32** (`u32 l = lv;`). As u8 or int
+  the copy is propagated, as an enum it is worse (func_001A0580: 91.1% -> 94.4%).
+- *[regs] `MAX((u64)a, (u64)b) - b` with the two 64-bit conversions in the other order (b's `dsll32` first) or the pair v0 / v1
+  swapped*: the MAX in an inline, `static inline u32 less(u64 a, u64 b) { return MAX(a, b) - b; }`, or a and b in two u64
+  locals, a first; also `(b) < (a) ? (a) : (b)`. One of the two in a local changes nothing (func_001A0580, both places).
+- *[regs] A u64 sum of two u32 values with the operands of `daddu` swapped, `(u64)*p + (u32)n` in either order*: two
+  statements, `s = *p; s += (u32)n;`, or both terms in u64 locals (func_001A0580).

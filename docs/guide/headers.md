@@ -70,6 +70,7 @@ Old section numbers (`guide §N`, `section N` in notes, tools and this text) poi
 | `include/tu_00346AD0.h`, `include/tu_00348540.h` | snow / rain systems |
 | `include/tu_002081B0.h`, `include/tu_002ECBE0.h` | stage-object record helpers; the trail pool |
 | `include/tu_001AABA0.h` | the 14 button-icon draws |
+| `include/tu_00260250.h` | a player's level-up line (func_00262740) |
 | `include/tu_002F9D10.h` | option / pad / status pages (StateConfig.h's `CfgOpt` / `PadW`) |
 | `include/tu_002C2160.h` | post-battle page functions |
 | `include/tu_0030BFF0.h` | item lists `T310Pl`, values, blink, text helpers |
@@ -433,3 +434,7 @@ a unit's public types and prototypes, once another C file needs them (named afte
 ### `include/tu_00118010.h`
 
 (batch 265 Part B, new; tu_00118010.c, SeManager.c and tu_00114ED0.c include it) the functions of tu_00118010.c (0x118010-0x1181C0, the stream side of the sound service: the file-map rows tu_00118010_sound / tu_00118150 / tu_001181A0_sound joined) that other C units call, with the definitions' types: `int func_00118020(int)`, `func_00118050(void)`, `u8 *func_00118150(void)`, `func_00118160(int)`, `func_001181A0(void)` - every caller had these types already (SeManager.c's three `extern` lines and tu_00114ED0.c's two prototypes are gone). **Not in it**: `func_00118070(file, int, int, int, int, int)` - SeManager.c passes its `SeFile *`, the unit has its own `T118File` view of the same 0x14-byte entry; each keeps its prototype. Every unit and parked score unchanged.
+
+### `include/tu_00260250.h`
+
+(batch 301, new; tu_00260250.c and tu_0019E2E0.c include it; common.h only) the level-up line of a player: `void func_00262740(int k)`.

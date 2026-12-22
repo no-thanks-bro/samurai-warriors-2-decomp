@@ -21,6 +21,7 @@
 #include "macros.h"         /* SPR, SCE_GS_SET_* */
 #include "tu_00104290.h"  /* the packet functions (batch 257) */
 #include "vu0.h"
+#include "tu_00260250.h"   /* func_00262740 */
 
 /* ---- types ---- */
 
@@ -209,7 +210,6 @@ static void func_00261870(T260Quad *q, int a, int b, int c);
 static void func_00261B50(T260Quad *q, int n);
 static int func_00261DB0(T260Part *p, int n, int k, int x, int y);
 static void func_00262140(T260Quad *q);
-void func_00262740(int k);
 static int func_00262240(T260Part *p, int n, int k, int x, int y);
 void func_002645E0(T260Part *p, int k);
 

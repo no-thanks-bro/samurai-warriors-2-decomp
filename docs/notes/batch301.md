@@ -166,6 +166,52 @@ b % 4` with b loaded first.
 
 Parked: func_00288190 (99.6%), no lead from this part.
 
+## Part E
+
+### Summary
+
+func_001A0580 (tu_0019E2E0, 0x5A0, 360 insns) **MATCH**, +1 function, 1440 bytes: gives a player experience points and levels
+his character up. All four misses of the parked file (91.1%) closed, each on its own. It stays global (ItemModel.c,
+StatePostBattle.c and tu_0017D360.c call it). No data range changed.
+
+| miss of the parked file | what closed it | alone |
+| --- | --- | --- |
+| (1) the level's spilled copy | `u32 l = lv;` with lv a u8 | 94.4% |
+| (2) the item byte's 0xD8 folded into the symbol, `mult` swapped | the unit's inline t19e_cnt (enum index), the rate byte through an inline | 91.7% |
+| (3) both `MAX(f10, k) - k`: v0 / v1 swapped | one inline with u64 parameters, t19e_less | 93.9% / 93.1% |
+| (4) the character's exp sum swapped | the sum in two statements | 91.4% |
+
+Runs: five sweeps, one per miss (72 versions), one run with the winners together (32 versions, all MATCH), three to clean up
+(24 versions).
+
+- The clean-up removed the pragma `opt_arithtransformation off` (the side's 0 / 1 in a T19ESide local, set in both arms, as
+  elsewhere in the unit) and the parked file's own types: the function uses T19E_GS, T19E_TBL, T19E_ST and GameChara.
+- The character's pointer has to be a GameChara: a T19EChr pointer starts 4 bytes later and gives 90.3% (at that point still
+  with the plain 0 / 1 and the u8 prototype below).
+
+### New idioms (in the guide)
+
+Three entries at the end of docs/guide/idioms.md, one index line each: a u8 copied into a u32 local; MAX of two u64 minus the
+second; a u64 sum's operand order.
+
+### What changed outside the function
+
+- `include/tu_00260250.h` (new): func_00262740; the local prototype in tu_00260250.c is gone.
+- T19EPl has the members f10, f20, f3C, f3E; T19ETbl's exp has 0x32 words (tu_00260250.c's size); t19e_rate and t19e_cnt
+  stand above their new first user.
+- func_00201470 keeps a local prototype with int parameters: its definition (tu_001FEBA0.c) takes u8 a, u8 lv, and with those
+  types this caller gets two `andi` the original does not have.
+
+### What remains in the unit
+
+func_001A0380 (62.2%, parked). Not tried here. Its header's untried lead, the flag word and the counters as members of the
+player struct instead of the T1A0Pl view, is now cheap to test: T19EPl has them.
+
+### For the next review
+
+- One sweep per separate miss, then the winners together, closed in one sitting what one grid of all parts had not
+  (batch 297: 128 versions).
+
 ## Part F
 
 ### Summary
