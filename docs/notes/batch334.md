@@ -501,6 +501,10 @@ For the next review: func_0024AAE0 has no part in the queue.
 | function | address | size | was | what made it match |
 | --- | --- | --- | --- | --- |
 | func_00150080 | 0x150080 | 0x150 | 91.5% | its .bss vector is a function-local static in the original; the extern declared `const`, the store through a cast |
+| func_00343290 | 0x343290 | 0x160 | 65.1% | the shifted steps as locals of their own, the right edge's X in two steps, `i = 0` before the shifts |
+
+**Summary.** Both functions MATCH (0x2B0 bytes), two fix files; nothing in the build changed. With them tu_0014FF00 (17 of 17) and
+tu_00342260 (15 of 15) are all C. The item has no open part left.
 
 ### func_00150080 for the real build
 
@@ -517,7 +521,24 @@ Check: `tools/dk.sh python3 tools/check_fixes.py --unit-file <a copy of the unit
   `static QVec v;` in the function shows it; for the build (no .bss from C yet) `extern const QVec D_X;` and the store through a cast
   `((QVec *)&D_X)->w = ...` schedule the same way (a file-level `static` or any other extern form does not) - func_00150080. The same
   as the .sbss flag of func_00115580, here without a section attribute.
+- *[regs] A loop's hoisted `y << 4` sits one register too high, a step value (`dx << 4`) has the lower one*: MWCC colours the higher
+  numbers first, hoisted values are numbered after everything the statements before the loop compute. Give the steps locals of
+  their own computed before the loop (`dx16 = dx << 4;`) instead of `x += dx << 4` or `dx <<= 4` - func_00343290 (71% to 85%).
+- *[order] `x0 + dx` and its `<< 4` need another value computed between them*: two steps on the variable, `xb = x0 + dx;` ... `xb <<= 4;`,
+  with the other statements between (one expression keeps the pair together) - func_00343290 (85% to 98%).
+- *[order] A set-up shift that lands before `daddu i, zero, zero`, the original after it*: `i = 0;` as a statement before the shifts and
+  `for (; i < 8; i++)` - func_00343290 (98% to MATCH).
 
 ### Leads for others (Part M)
 
 - func_00168AD0 (tu_00167600): D_004C3F70 / D_004C3F74 are used by this function only - try them as function-local statics (above; unchecked).
+- An [order] / [regs] residual in a set-up block with a plateau: a climb instead of one `order_sweep.py` run - the same legal moves, but
+  declarations and statements both, 200 versions a round, each round starting from the ten best so far (about 6 s a round). It pays once the
+  form is right: with a wrong form it stops at a floor (here 36, then 19, then 4 bad); then read `regwhatif.py --keep`'s
+  `after_scheduling` stage for the value whose neighbours differ, change the form, climb again.
+
+### Check (Part M, func_00343290)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00342260__func_00343290.c` -> `MATCH 86/86`, `unit tu_00342260: 15/15 MATCH, data OK`.
+
+For the next review: `tools/order_sweep.py` could get this climb as an option (`--climb ROUNDS`; it also has to move declarations).

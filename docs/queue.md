@@ -371,7 +371,7 @@ Units of this item: tu_001FEBA0, DistantView, tu_00114ED0, tu_00197AB0, tu_0017B
 Notes → `docs/notes/batch332.md`.
 Commit: `tools/commit_batch.sh study 332 "<what>" staging/fixes/<file> staging/improved/<file>`.
 
-### [ ] 334 | harness-only (study) | fast lane: 22 parked functions in 13 units
+### [x] 334 | harness-only (study) | fast lane: 22 parked functions in 13 units
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B300,
@@ -399,7 +399,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
 - [x] Part L: tu_0033B5C0: func_0033B6D0 (0x3E0, 57.3%, code); tu_0024A750: func_0024A750
   (0x390, 44.3%, flow, standalone file in staging/nonmatching); tu_001F2180: func_001F4A20
   (0x260, 67.1%, flow).
-- [ ] Part M: tu_00342260: func_00343290 (0x160, 65.1%, order); tu_0014FF00: func_00150080
+- [x] Part M: tu_00342260: func_00343290 (0x160, 65.1%, order); tu_0014FF00: func_00150080
   (0x150, 91.5%, order).
 
 Notes → `docs/notes/batch334.md`.
