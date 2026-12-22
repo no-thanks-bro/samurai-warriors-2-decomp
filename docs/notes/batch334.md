@@ -449,9 +449,25 @@ For the next review: guide section 8 lists "a preset 0 / 1 flag" as an open clas
 | function | address | size | was | what made it match |
 | --- | --- | --- | --- | --- |
 | func_0033B6D0 | 0x33B6D0 | 0x3E0 | 57.3% | one distance variable for both loops, the best item preset to 5, the slot read through an integer address |
+| func_0024A750 | 0x24A750 | 0x390 | 44.3% | written in the form of the matched twin func_0024BF70, the float at 0xE0 through the member's address, the flag as `a ? b : 0` |
+
+### Promotion list: `staging/tu_0024A750.c` (opens an asm row)
+
+- `config/units.csv`: `tu_0024A750,c,0x24A750-0x24BF70,,,` between the rows tu_0024A2C0 and tu_0024BF70. The data columns stay empty (`.rodata`
+  0x389C98-0x389CA0 belongs to func_0024AAE0). Boundary as in the file map (both functions of the row; the neighbours are C units).
+- 1 of 2 functions in C; func_0024AAE0 (0x1490, never tried) becomes an `INCLUDE_ASM` line. It needs a part of its own: its nearest twin is the
+  matched func_0024C240 (tu_0024BF70), the same function for the character kinds below 0x3C.
+- func_0024A750 is global in the file (its only caller is asm); once func_0024AAE0 is C it is a static candidate (it matches with `static` too).
+- No header move. `src/tu_0024C7F0.c:40` names the old parked file in a comment; the views are in `src/tu_0024BF70.c` and this file now.
 
 ### New idioms
 
+- *[regs] Every register of a loop shifted, regwhatif shows one extra value `addiu rX, a0, 0xE0` before the loop*: a field read through a cast view
+  of the whole struct (`((View *)c)->fE0`) is hoisted as an address; through the member's own address (`((QVec *)&c->pad0D0[0x10])->x`,
+  `(&c->f40)[10].x`) it stays `lwc1 0xE0(a0)`. `*(f32 *)((u8 *)c + 0xE0)` hoists as well - func_0024A750 (42% to 91%).
+- *[code] A flag of two tests where only the second is materialised: `beqz bit, L0; c.le; bc1t L; li 1; li 0; b L; nop; L0: li 0`*: `int f = bit ? x <= y
+  : 0;`. `&&` gives a `sltu` on the bit, an if / else and a 1 / 0 inline give two instructions more - func_0024A750.
+- *`daddiu rX, zero, C` where ours has `addiu`*: the constant is assigned to a `u16` (here the parameter) - func_0024A750.
 - *[code] A local array's element read as `addu a0, i4, sp; addiu v1, a0, 0x70; lw v1, 0(v1)` where ours folds the offset (`lw 0x70(a0)`)*: the
   address as an integer, `*(u32 *)(u32)&idx[i]` (also through a `u32` / `int` local); 25 pointer, volatile, struct and inline spellings all
   fold - func_0033B6D0.
