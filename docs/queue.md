@@ -120,7 +120,7 @@ item: tu_00151020 (the harness lane stays out).
   functions it calls (`tools/static_scan.py`; func_00156350 stays global).
 - [ ] Part C: func_00159A80 (tu_00151020, 0x1470), the same way.
 - [ ] Part D: func_0015C640 (tu_00151020, 0x1930; twin func_0015AEF0 in the same unit).
-- [ ] Part E (apply; the main session launches it between two other parts, once study
+- [x] Part E (apply; the main session launches it between two other parts, once study
   304 Part C has reported - MotionManager is the study's unit until then): standing
   line 3 - `tools/check_fixes.py --apply` on what waits in `staging/fixes/` (tu_001B5390
   func_001B75D0, MotionManager func_001769A0 and what Part C left), the idioms of
@@ -210,7 +210,7 @@ in `codegen_entry` before it is tried (study 302 Part A's lead had the direction
 backwards). Matched → `staging/fixes/`; better → `staging/improved/`; no gain → one
 header line in the notes.
 
-- [ ] Part A: func_0025F040 (tu_0025CDA0, 0xE70, 99.8%): one thing left - the comma
+- [x] Part A: func_0025F040 (tu_0025CDA0, 0xE70, 99.8%): one thing left - the comma
   condition takes the address of `e`, which gives the original's registers but a 16-byte
   stack slot (frame 0xD0 against 0xC0). Next: a pointer to the flag
   (`docs/notes/batch302.md`, Part E), the pragma sweep on the off_stmt version. If it
