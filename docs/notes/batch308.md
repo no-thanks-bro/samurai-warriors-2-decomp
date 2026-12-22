@@ -66,7 +66,7 @@ Prototypes that disagree with the definition (all local to the fix file):
 ### Summary
 
 func_00174150 (MotionManager, 0xD80, 861 insns; never tried) written from the asm: **MATCH at the
-ninth round of variants**. Fix file: `staging/fixes/MotionManager__func_00174150.c`.
+tenth round of variants** (one more run before them only gave a compile error). Fix file: `staging/fixes/MotionManager__func_00174150.c`.
 
 Check (against the live `src/MotionManager.c` and `include/`, together with Part A's fix file):
 
@@ -80,7 +80,7 @@ fix files: 2   MATCH 2
 
 | address | size | rounds | what made it match |
 | --- | --- | --- | --- |
-| 0x174150 | 0xD80 | 9 (6 to 126 versions each) | the projection as a macro over an inline clip test, six stack objects at function level, an own `int r` for the first block, the second camera's flag through D_004C4130[1] |
+| 0x174150 | 0xD80 | 10 (8 to 96 versions each) | the projection as a macro over an inline clip test, six stack objects at function level, an own `int r` for the first block, the second camera's flag through D_004C4130[1] |
 
 What the function is: the list of the characters to draw for camera k (an entry's word 4 = the
 character index; returns the count), with the distance per camera (0x1C0), the "not drawn" bits
@@ -125,8 +125,8 @@ Prototypes: func_001692B0 and func_001936F0 are declared as their definitions
 
 Still `INCLUDE_ASM` once Parts A and B are applied: func_001718D0 (Part C), func_00172DD0 and
 func_00177CB0 (parked), func_00174ED0 (0x1AD0, the caller of this function: it starts with the
-same 64 / 32 and 4500 / 10000 limits and fills / sorts the lists D_004BC110 and D_004BCA00; only
-its start was read here).
+same 64 / 32 and 4500 / 10000 limits and calls this function with camera 0 and D_004BC110, the
+count to D_0039C4B0; only its start was read here).
 
 ### For the next review
 
