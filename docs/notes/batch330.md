@@ -204,3 +204,16 @@ Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0025CDA0__func
 - Parked functions with a pragma in the file: run the plain spellings once more without it (func_0025D030 matched in the first run).
 - Parked functions whose residue is an unconditional `b` with the epilogue's `ld ra` in its slot: the switch form above, one run.
 - Parked functions called "kept rolled" / "MWCC does not unroll": try the block as calls of an index inline, not as a loop (func_0025ED70).
+
+## Part G - tu_002C2160: func_002C4DA0, func_002C7B50 (both MATCH; the unit is all C with them)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_002C4DA0 | 0x330 | MATCH (was 85.1%) | the flag as a select of two **enum constants**, `f = ok() ? T2C2_ON : T2C2_OFF;`; the template by an initialiser through a cast (as its siblings) |
+| func_002C7B50 | 0x370 | MATCH (was 97.3%) | `sel = i == row && g == 3;` with `sel` of an **enum type** |
+
+Fix files: `staging/fixes/tu_002C2160__func_002C4DA0.c`, `staging/fixes/tu_002C2160__func_002C7B50.c`: no edit outside (types, externs and the enum
+go in with them), no data range, both stay global (func_002C4DA0 has callers only in its unit: a static candidate, not tried). About 155 versions in 4 runs.
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002C2160__func_002C4DA0.c staging/fixes/tu_002C2160__func_002C7B50.c` -> 2 MATCH,
+unit 59/59, data OK.
+Stale once they are in: "func_002C7B50 still asm" in `src/StatePostBattle.c`.
