@@ -15,7 +15,7 @@
      .data   0x3635B0 .. 0x363610  floats of func_001A1F20, a table of func_001A2C50
      .sdata  0x39BFE8 .. 0x39C080  (func_001A2C50)
      .rodata 0x377BC0 .. 0x377D10  the jump tables of func_001A3880 (C, 0x377BC0 .. 0x377C00),
-                                   func_001A3FA0 (asm, 0x377C00) and func_001A60E0 (C, 0x377C60);
+                                   func_001A3FA0 (C, 0x377C00) and func_001A60E0 (C, 0x377C60);
                                    the unit's range is 0x377BC0 .. 0x377CD0 (batch 152) */
 
 #include "common.h"
@@ -135,11 +135,16 @@ typedef struct {
     u8 pad6[2];
 } T1AGet;
 
+/* a byte that is copied as a record (func_001A6FD0) */
+typedef struct {
+    u8 v;
+} T1AByte; /* 0x1 */
+
 /* the save copy at 0x3080 (D_004E1B30, func_001A6FD0) */
 typedef struct {
     u32 money;          /* 0x000 */
     u32 f4;             /* 0x004 */
-    u8 a[0x801];        /* 0x008 = GS 0x25AA .. */
+    T1AByte a[0x801];   /* 0x008 = GS 0x25AA .. */
     u8 b[0x11];         /* 0x809 = GS 0x2DBE .. */
     u8 c[10];           /* 0x81A = GS 0x2DCF .. */
     u8 d[5];            /* 0x824 = GS 0x2DD9 .. */
@@ -174,7 +179,7 @@ typedef struct {
     s16 floor;                  /* 0x2540 */
     u8 pad2542[0x254A - 0x2542];
     T1ARec4 r254A[0x18];        /* 0x254A */
-    u8 f25AA[0x801];            /* 0x25AA (saved by func_001A6FD0) */
+    T1AByte f25AA[0x801];       /* 0x25AA (saved by func_001A6FD0) */
     u8 pad2DAB[0x2DBE - 0x2DAB];
     u8 bits[0x2E0A - 0x2DBE];   /* 0x2DBE bit array (D_004E186E) */
     u8 l2E0A[8];                /* 0x2E0A */
@@ -332,7 +337,7 @@ int func_001A3AF0(void);
 int func_001A3B60(void);
 int func_001A3BD0(void);
 void func_001A4A30(int p);
-void func_001A4990(int p);
+static void func_001A4990(int p);
 void func_001A2790(void);
 void func_001A27E0(void);
 void func_001A4800(int p, int it);
@@ -642,8 +647,45 @@ void func_001A32C0(int p) {
     }
 }
 
-/* func_001A36D0: NON-MATCHING (batch 231: 88.7%, the store address and the bonus block), best attempt in nonmatching/tu_001A1EB0/func_001A36D0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A36D0);
+/* the game state as seen from player p's record: base + p * 0x48 */
+typedef struct {
+    u8 pad[0x4340];
+    T1APl pl;           /* 0x4340 */
+} T1AGv;
+
+/* adds a to player p's counter f04 (at most 9999); every time the sum is a multiple of 100 the
+   bonus 0x1F of the player's character (count * the kind's rate) goes onto the gauge of his
+   side; then func_00270420 */
+//@ func_001A36D0 0x1a36d0
+void func_001A36D0(int p, u32 a) {
+    T1AGv *g = (T1AGv *)((u8 *)GS + p * 0x48);
+    u32 t;
+    u64 v;
+    v = (u64)a + g->pl.f04;
+    if (v > 9999) {
+        v = 9999;
+    }
+    t = v;
+    g->pl.f04 = t;
+    if (t % 100 == 0) {
+        u8 b = GS->chr[g->pl.chara].bon[0x1F];
+        if (t1a_on(b)) {
+            T1ASide s = p == 0 ? T1A_S0 : T1A_S1;
+            T1AEnt *e = &T1A_BE(s)->g;
+            u32 n = e->hp;
+            s16 v1;
+            s16 h;
+            n += (u8)(b & ~0x80) * TBL->kind[0x1F][7];
+            v1 = MIN(n, e->max);
+            h = MAX(MIN(e->max, v1), 0);
+            e->hp = h;
+            if (e->f84 < h) {
+                e->f84 = h;
+            }
+        }
+    }
+    func_00270420(p);
+}
 
 //@ func_001A3880 0x1A3880
 void func_001A3880(void) {
@@ -820,8 +862,97 @@ static int func_001A3C40(void) {
     return r;
 }
 
-/* func_001A3FA0: NON-MATCHING (95.3%, the TBL base / row registers swapped), best attempt in nonmatching/tu_001A1EB0/func_001A3FA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A3FA0);
+/* stage s may be opened */
+static inline int t1a_open_r(T1AStg s) {
+    int r = 0;
+    switch (s) {
+    case 0: case 1: case 2: case 3:
+    case 8: case 9: case 10: case 11: case 12: case 13: case 14:
+    case 16: case 17:
+    case 19: case 20: case 21: case 22: case 23:
+        if (GS->r254A[s].f1 >= 2) {
+            r = 1;
+        }
+        break;
+    case 4:
+        if (GS->r254A[s].f1 >= 2 && D_004DEAB0.f2548[7][3] >= 5) {
+            r = 1;
+        }
+        break;
+    case 5:
+        if (GS->r254A[s].f1 >= 2 && D_004DEAB0.f2548[9][3] >= 5) {
+            r = 1;
+        }
+        break;
+    case 6:
+        if (GS->r254A[s].f1 >= 2 && D_004DEAB0.f2548[8][3] >= 2) {
+            r = 1;
+        }
+        break;
+    case 7:
+        if (GS->r254A[s].f1 >= 2 && D_004DEAB0.f2548[4][3] >= 2) {
+            r = 1;
+        }
+        break;
+    case 15:
+        if (GS->r254A[s].f1 >= 2 && D_004DEAB0.f2548[0x14][3] >= 2 && D_004DEAB0.f2548[0][3] >= 2) {
+            r = 1;
+        }
+        break;
+    case 18:
+        if (GS->r254A[s].f1 >= 2 && D_004DEAB0.f2548[0][3] >= 5) {
+            r = 1;
+        }
+        break;
+    }
+    return r;
+}
+
+/* opens the stages - for each stage whose condition holds (played, for six stages also another
+   stage's result) the state becomes at least 3, the last id of its row is marked, and the index
+   of that id in the row (-1 = none) is kept in f0 / f2; returns the last stage's condition */
+//@ func_001A3FA0 0x1a3fa0
+int func_001A3FA0(void) {
+    T1AStg s;
+    int r;
+    u8 *row;
+    u8 *q;
+    u8 *p;
+    int c;
+    int i;
+    int ok;
+    for (s = 0; s < 0x18; s++) {
+        row = TBL->stg[s];
+        ok = t1a_open_r(s);
+        if (ok) {
+            p = &GS->r254A[s].f1;
+            if (*p < 3) {
+                *p = 3;
+            }
+            c = row[6];
+            GS->r2150[c].f8 = 1;
+            q = (u8 *)row;
+            for (i = 0; i < 6; i++) {
+                if (q[i] >= 0x54) {
+                    break;
+                }
+                if (c == q[i]) {
+                    r = i;
+                    goto done;
+                }
+            }
+            if ((u8)c == c) {
+                r = i;
+                goto done;
+            }
+            r = -1;
+        done:
+            GS->r254A[s].f0 = r;
+            GS->r254A[s].f2 = r;
+        }
+    }
+    return ok;
+}
 
 /* func_001A4250: NON-MATCHING (68.4%, template: s through its own symbol, flag registers), best attempt in nonmatching/tu_001A1EB0/func_001A4250.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A4250);
@@ -963,8 +1094,10 @@ void func_001A4910(int p) {
     }
 }
 
-//@ func_001A4990 0x1A4990
-void func_001A4990(int p) {
+/* looks the officer player p has taken into battle up in the officer table (own = 1 / 2) and
+   keeps its index */
+//@ func_001A4990 0x1a4990
+static void func_001A4990(int p) {
     int want = p == 0 ? 1 : 2;
     int i;
     for (i = 0; i < 0x36; i++) {
@@ -1075,8 +1208,50 @@ void func_001A4F70(void) {
     D_004E2FD9[0] = 0;
 }
 
-/* func_001A50E0: NON-MATCHING (88.3%, the tail: luis take v0 / v1 where the original keeps v0 busy), best attempt in nonmatching/tu_001A1EB0/func_001A50E0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A50E0);
+extern u8 D_004E2FD8[];             /* = GS->f4528, the battle count */
+
+/* the new-game reset of both players (as func_001A4F70, plus the character, f10 and the officer
+   taken) and of the battle words, then func_001A4990 for both players */
+//@ func_001A50E0 0x1a50e0
+void func_001A50E0(void) {
+    int i;
+    int k;
+    GS->pl[0].f42 = 0;
+    GS->pl[1].f42 = 4;
+    D_004E2FC4[0] = 0;
+    D_004E2FC8[0] = 0;
+    for (i = 0; i < 2; i++) {
+        GS->pl[i].chara = 0x1A;
+        GS->pl[i].f04 = 0;
+        t1a_set08m(&GS->pl[i], 0);
+        GS->pl[i].f0C = 0;
+        GS->pl[i].f10 = 0;
+        for (k = 0; k < 5; k++) {
+            GS->pl[i].f1C &= ~(1 << k);
+            GS->pl[i].f20[k] = 0;
+        }
+        GS->pl[i].f34 = -1;
+        GS->pl[i].f38 = 0;
+        GS->pl[i].f3A = 0;
+        GS->pl[i].f3E = 0;
+        GS->pl[i].f42 = 0;
+        GS->mine[i].f0 = 0x36;
+        GS->mine[i].f4 = 0;
+    }
+    func_001A2790();
+    func_001A27E0();
+    D_004E2F70[0] = 0;
+    D_004E2F74[0] = 0;
+    D_004E2F78[0] = 0;
+    D_004E2F7C[0] = 0;
+    D_004E2F80[0] = 0;
+    D_004E2FA8[0] = 0;
+    D_004E2FAC[0] = 0;
+    D_004E2FB0[0] = 0;
+    D_004E2FD8[0] = 0;
+    func_001A4990(0);
+    func_001A4990(1);
+}
 
 //@ func_001A5260 0x1A5260
 u8 *func_001A5260(u8 *dst) {
@@ -1333,8 +1508,47 @@ int func_001A60E0(int c) {
     return 1;
 }
 
-/* func_001A63F0: NON-MATCHING (71.5%: the bases of the stats and item stores after the clear call), best attempt in nonmatching/tu_001A1EB0/func_001A63F0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A63F0);
+/* sets up character c for a new game - clears the record, copies the eight stats of the constant
+   table, empties the eight items (id 0x7F), then item 0 = the character's own weapon (id c * 4)
+   with its bit in the items-seen array and the four start bonuses of the table (kind < 0x28; bit
+   7 of the bonus byte stays) */
+//@ func_001A63F0 0x1a63f0
+void func_001A63F0(int c) {
+    int k;
+    GameChara *h;
+    GcItem it;
+    T1ASt *r = &TBL->cst[c];
+    GameChara *g = (GameChara *)&D_004DEAB0 + c;
+    u32 *st = (u32 *)g + 1;
+    func_00118BC0(st, 0xEC);
+    for (k = 0; k < 8; k++) {
+        ((u32 *)g)[1 + k] = r->v[k];
+    }
+    g->f24 = 0;
+    g->f28 = 0;
+    it.id = 0x7F;
+    h = &D_004DEAB0.chara[c];
+    for (k = 0; k < 8; k++) {
+        h->r[k] = it;
+    }
+    it.id = c * 4;
+    it.f1 = 0;
+    for (k = 0; k < 8; k++) {
+        it.v[k] = 0xA;
+        it.v[8 + k] = 0;
+    }
+    it.n = 0;
+    h->r[0] = it;
+    h->fC4 = 0;
+    D_004E188E[it.id >> 3] |= (u8)(1 << (it.id % 8));
+    for (k = 0; k < 4; k++) {
+        if (D_00378680[0x1554 + c * 0x20 + k] < 0x28) {
+            u8 v = D_00378680[0x1558 + c * 0x20 + k];
+            v |= g->fC5[D_00378680[0x1554 + c * 0x20 + k]] & 0x80;
+            g->fC5[D_00378680[0x1554 + c * 0x20 + k]] = v;
+        }
+    }
+}
 
 /* func_001A6730: NON-MATCHING (7.6% by the score, shape right: the row base rebuilt), best attempt in nonmatching/tu_001A1EB0/func_001A6730.c */
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6730);
@@ -1473,16 +1687,136 @@ static void func_001A6F70(void) {
     func_001A6E30();
 }
 
-/* func_001A6FD0: NON-MATCHING (97.8%, one register swap in loop 1's remainder), best attempt in nonmatching/tu_001A1EB0/func_001A6FD0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A6FD0);
+extern u32 D_004E18F8[];
+extern u8 D_004E1889[];
+extern u8 D_004E188A[];
+extern u8 D_004E188B[];
+extern u8 D_004E188C[];
+extern u8 D_004E188D[];
+/* byte i of the game state's block at 0x25AA */
+static inline T1AByte *t1a_byte(int i) {
+    return &GS->f25AA[i];
+}
 
-/* func_001A72A0: NON-MATCHING (98.3%, one register swap in loop 1's remainder), best attempt in nonmatching/tu_001A1EB0/func_001A72A0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A72A0);
+/* Saves the board block into the first save copy of the game state (0x2E48): the money words,
+   the byte arrays, and both players' characters and officers */
+//@ func_001A6FD0 0x1a6fd0
+void func_001A6FD0(void) {
+    T1ABuf *b = &GS->bd.buf;
+    T1ABd *d;
+    int i;
+    b->money = D_004E0BF8[0];
+    b->f4 = D_004E0BFC[0];
+    for (i = 0; i < 0x801; i++) {
+        b->a[i] = *t1a_byte(i);
+    }
+    for (i = 0; i < 0x11; i++) {
+        b->b[i] = D_004DEAB0.pad2648[0x2DBE - 0x2648 + i];
+    }
+    for (i = 0; i < 10; i++) {
+        b->c[i] = D_004DEAB0.pad2648[0x2DCF - 0x2648 + i];
+    }
+    b->d[0] = D_004E1889[0];
+    b->d[1] = D_004E188A[0];
+    b->d[2] = D_004E188B[0];
+    b->d[3] = D_004E188C[0];
+    b->d[4] = D_004E188D[0];
+    d = &GS->bd;
+    for (i = 0; i < 2; i++) {
+        d->ch[i] = GS->pl[i].chara;
+        if (d->ch[i] < 0x1A) {
+            GS->bd.chr[i] = GS->chr[d->ch[i]];
+        }
+        d->of[i] = GS->mine[i].f0;
+        if (d->of[i] < 0x36) {
+            GS->bd.off[i] = GS->off[d->of[i]];
+        }
+    }
+    D_004E18F8[0] = GS->f0000;
+}
+
+void func_001A7570(void);
+
+/* Puts the first save copy (0x2E48) back into the game state when its first word fits, the
+   inverse of func_001A6FD0 */
+//@ func_001A72A0 0x1a72a0
+void func_001A72A0(void) {
+    T1ABuf *b;
+    T1ABd *d;
+    int i;
+    if (D_004E18F8[0] == GS->f0000) {
+        b = &GS->bd.buf;
+        D_004E0BF8[0] = b->money;
+        D_004E0BFC[0] = b->f4;
+        for (i = 0; i < 0x801; i++) {
+            *t1a_byte(i) = b->a[i];
+        }
+        for (i = 0; i < 0x11; i++) {
+            D_004DEAB0.pad2648[0x2DBE - 0x2648 + i] = b->b[i];
+        }
+        for (i = 0; i < 10; i++) {
+            D_004DEAB0.pad2648[0x2DCF - 0x2648 + i] = b->c[i];
+        }
+        D_004E1889[0] = b->d[0];
+        D_004E188A[0] = b->d[1];
+        D_004E188B[0] = b->d[2];
+        D_004E188C[0] = b->d[3];
+        D_004E188D[0] = b->d[4];
+        d = &GS->bd;
+        for (i = 0; i < 2; i++) {
+            if (d->ch[i] < 0x1A) {
+                GS->chr[d->ch[i]] = GS->bd.chr[i];
+            }
+            if (d->of[i] < 0x36) {
+                GS->off[d->of[i]] = GS->bd.off[i];
+            }
+        }
+        func_001A7570();
+    }
+}
 
 //@ func_001A7570 0x1A7570
 void func_001A7570(void) {
     GS->f2E48 = 0;
 }
 
-/* func_001A7580: NON-MATCHING (98.4%, one register swap in loop 1's remainder), best attempt in nonmatching/tu_001A1EB0/func_001A7580.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A7580);
+/* Saves the board block into the second save copy of the game state (0x38AC), as func_001A6FD0
+   does into the first */
+//@ func_001A7580 0x1a7580
+void func_001A7580(void) {
+    T1ASnap *s = &GS->sn2;
+    int i;
+    s->bd.buf.money = D_004E0BF8[0];
+    s->bd.buf.f4 = D_004E0BFC[0];
+    for (i = 0; i < 0x801; i++) {
+        s->bd.buf.a[i] = *t1a_byte(i);
+    }
+    for (i = 0; i < 0x11; i++) {
+        s->bd.buf.b[i] = D_004DEAB0.pad2648[0x2DBE - 0x2648 + i];
+    }
+    for (i = 0; i < 10; i++) {
+        s->bd.buf.c[i] = D_004DEAB0.pad2648[0x2DCF - 0x2648 + i];
+    }
+    s->bd.buf.d[0] = D_004E1889[0];
+    s->bd.buf.d[1] = D_004E188A[0];
+    s->bd.buf.d[2] = D_004E188B[0];
+    s->bd.buf.d[3] = D_004E188C[0];
+    s->bd.buf.d[4] = D_004E188D[0];
+    for (i = 0; i < 2; i++) {
+        s->bd.ch[i] = GS->pl[i].chara;
+        if (s->bd.ch[i] < 0x1A) {
+            s->bd.chr[i] = GS->chr[s->bd.ch[i]];
+            {
+                int j;
+                for (j = 0; j < 8; j++) {
+                    s->bd.chr[i].st.v[j] = GS->chr[s->bd.ch[i]].st.v[j];
+                }
+            }
+        }
+        s->bd.of[i] = GS->mine[i].f0;
+        if (s->bd.of[i] < 0x36) {
+            s->bd.off[i] = GS->off[s->bd.of[i]];
+        }
+    }
+    s->f0 = GS->f0000;
+}

@@ -248,10 +248,10 @@ static void func_001FF2D0(void);
 static void func_001FF360(void);
 void func_00201470(u8 a, u8 lv, int b2, int c2);
 static void func_00201FA0(void);
-void func_00202090(void);
+static void func_00202090(void);
 void func_00202100(void);
 static void func_00202440(int k, int x, int y);
-void func_00202CA0(int k, int x, int y);
+static void func_00202CA0(int k, int x, int y);
 void func_00203690(int reset);
 void func_00203970(int k);
 static void func_00203E20(int k);
@@ -755,8 +755,9 @@ static void func_00201FA0(void) {
     }
 }
 
+/* hides the caption sprites (func_00202100) in both frame buffers */
 //@ func_00202090 0x202090
-void func_00202090(void) {
+static void func_00202090(void) {
     T1FEHud *const h = &D_00583100;
     T1FEQuad *q;
     D_005834C4[0] = 0;
@@ -774,8 +775,65 @@ void func_00202090(void) {
     q->xyz1 = 0;
 }
 
-/* func_00202100: NON-MATCHING (89.4%), best attempt in nonmatching/tu_001FEBA0/func_00202100.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202100);
+/* draws the caption of the current map entry (D_004C7970.f1724 < 16): its text right-aligned at
+   x 0x1F0 (font size 14, colour words 6), then the two caption sprites of the frame's buffer
+   left of it (y 0xB8 with two players, else 0x12C); func_00202090 clears the sprites when there
+   is none or, with two players, while one of the bytes D_004E5973 / D_004E5A9B / D_004E5BC3 is
+   set */
+//@ func_00202100 0x202100
+void func_00202100(void) {
+    T1FEBuf *b = D_005833E0[SPR(int, 0x150)];
+    T1FEEnts *const d = &D_004C7970;
+    u32 k = d->f1724;
+    u8 *msg;
+    int w;
+    int x;
+    int y;
+    T1FEQuad *q;
+    if (k >= 16) {
+        func_00202090();
+        return;
+    }
+    if (D_004E2F70[0] & 2) {
+        if (D_004E5973[0] || D_004E5A9B[0] || D_004E5BC3[0]) {
+            func_00202090();
+            return;
+        }
+    }
+    msg = d->e[k].f70;
+    D_0047C0C0[0] = 14.0f;
+    D_0047C0C4[0] = 14.0f;
+    w = func_001471D0(msg, NULL, NULL);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    if (D_004E2F70[0] & 2) {
+        x = 0x1F0 - w;
+        func_00146630(msg, x, 0xB8, 1, NULL);
+        y = 0xD2;
+    } else {
+        x = 0x1F0 - w;
+        func_00146630(msg, x, 0x12C, 1, NULL);
+        y = 0x158;
+    }
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    D_0047C0C0[0] = 16.0f;
+    D_0047C0C4[0] = 16.0f;
+    q = &b->f9C50[0];
+    q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(x), T1FE_Y(y), 0xFFFE);
+    q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(0x200), T1FE_Y(y + 0x20), 0xFFFE);
+    q->uv0 = SCE_GS_SET_UV(0x488, 0x4C8);
+    q->uv1 = SCE_GS_SET_UV(0x4F8, 0x688);
+    q = &b->f9C50[1];
+    q->xyz0 = SCE_GS_SET_XYZ(T1FE_X(0x1A8 - w), T1FE_Y(y), 0xFFFE);
+    q->xyz1 = SCE_GS_SET_XYZ(T1FE_X(x), T1FE_Y(y + 0x20), 0xFFFE);
+    q->uv0 = SCE_GS_SET_UV(0x8, 0x4C8);
+    q->uv1 = SCE_GS_SET_UV(0x488, 0x688);
+}
 
 /* func_00202440: player k's score panel at screen (x, y) (x = y = -1: set up but hidden):
    resets the score counters D_005834C8 (as func_00203690(1)), then in both frame buffers the
@@ -889,11 +947,162 @@ static void func_00202440(int k, int x, int y) {
     }
 }
 
-/* func_00202CA0: NON-MATCHING (58.1%, scheduling), best attempt in nonmatching/tu_001FEBA0/func_00202CA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00202CA0);
+typedef struct {
+    u8 pad0000[0x4508];
+    u8 f4508[3];        /* 0x4508 per unit kind: set = left out (ScenePreBattle.c's PbGs) */
+} T1FEGs;
+#define T1FE_GS ((T1FEGs *)&D_004DEAB0)
+/* a vertex word: the X word is finished before the Y word's division */
+static inline u64 t1fe_xyz(int x, int y) {
+    long xw = T1FE_X(x);
+    return SCE_GS_SET_XYZ(xw, T1FE_Y(y), 0xFFFE);
+}
 
-/* func_00203690: NON-MATCHING (96.7%), best attempt in nonmatching/tu_001FEBA0/func_00203690.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001FEBA0", func_00203690);
+/* draws player k's score panel per frame: counts the reset timer of the score block down, turns
+   the base and current counts of the three unit kinds into bar widths (108 units in all, growing
+   after a reset) and sets the three bars and the blinking bars over them */
+//@ func_00202CA0 0x202ca0
+static void func_00202CA0(int k, int x, int y) {
+    T1FEBuf *b = D_005833E0[SPR(int, 0x150)];
+    T1FEScore *const s = &D_005834C8;
+    int i;
+    int w[3];
+    int v[3];
+    f32 sb;
+    f32 sc;
+    f32 t;
+    f32 a;
+    int y0;
+    T1FEQuad *q;
+    int al;
+    if (s->f00 > 0) {
+        if (--s->f00 == 0) {
+            s->f1C = 4;
+            s->base[0] = s->cur[0];
+            s->base[1] = s->cur[1];
+            s->base[2] = s->cur[2];
+        }
+    }
+    sb = 0.0f;
+    sc = 0.0f;
+    for (i = 0; i < 3; i++) {
+        if (!T1FE_GS->f4508[(u32)i]) {
+            sb += (f32)s->base[i];
+            sc += (f32)s->cur[i];
+        }
+        w[i] = 0;
+        v[i] = 0;
+    }
+    if (0.0f < sb) {
+        if (!T1FE_GS->f4508[0]) {
+            w[0] = (int)(108.0f * (f32)s->base[0] / sb);
+            v[0] = (int)(108.0f * (f32)s->cur[0] / sc);
+        }
+        if (s->cur[2] > 0) {
+            if (!T1FE_GS->f4508[1]) {
+                w[1] = (int)(108.0f * (f32)s->base[1] / sb);
+                v[1] = (int)(108.0f * (f32)s->cur[1] / sc);
+            }
+            if (!T1FE_GS->f4508[2]) {
+                w[2] = 108 - w[1] - w[0];
+                v[2] = 108 - v[1] - v[0];
+            }
+        } else if (!T1FE_GS->f4508[1]) {
+            w[1] = 108 - w[0];
+            v[1] = 108 - v[0];
+        }
+        if (s->f1C == 0) {
+            t = (f32)s->f00 / 60.0f;
+            a = 1.0f - t;
+            w[0] = (int)(a * (f32)v[0]);
+            w[1] = (int)(a * (f32)v[1]);
+            w[2] = (int)(a * (f32)v[2]);
+        } else if (s->f1C < 4) {
+            t = 0.5f * ((f32)((60 - s->f00) % 20) / 20.0f);
+            if (1.0f <= t) {
+                t = 2.0f - t;
+                w[0] = v[0];
+                w[1] = v[1];
+                w[2] = v[2];
+            }
+        }
+        y0 = (int)(1.1666666f * (f32)(y + 4));
+        q = &b->f9CF0[k].a[0];
+        q->xyz0 = t1fe_xyz(x + 0xE, y0);
+        q->xyz1 = t1fe_xyz(w[0] + (x + 0xE), y0 + 3);
+        q = &b->f9CF0[k].b[0];
+        if (s->f1C == 1) {
+            q->xyz0 = t1fe_xyz(x + 0xE, y0);
+            q->xyz1 = t1fe_xyz(w[0] + (x + 0xE), y0 + 3);
+        } else {
+            q->xyz0 = t1fe_xyz(x + 0xE, y0);
+            q->xyz1 = t1fe_xyz(w[0] + (x + 0xE), y0);
+        }
+        al = (int)(192.0f * t);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x14, 0x1D, 0x51, al, 0x3F800000);
+        q = &b->f9CF0[k].a[1];
+        q->xyz0 = t1fe_xyz(x + 0xE + w[0], y0);
+        q->xyz1 = t1fe_xyz(w[1] + (x + 0xE + w[0]), y0 + 3);
+        q = &b->f9CF0[k].b[1];
+        if (s->f1C == 2) {
+            q->xyz0 = t1fe_xyz(x + 0xE + w[0], y0);
+            q->xyz1 = t1fe_xyz(w[1] + (x + 0xE + w[0]), y0 + 3);
+        } else {
+            q->xyz0 = t1fe_xyz(x + 0xE + w[0], y0);
+            q->xyz1 = t1fe_xyz(w[1] + (x + 0xE + w[0]), y0);
+        }
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x32, 0x03, 0x00, al, 0x3F800000);
+        q = &b->f9CF0[k].a[2];
+        q->xyz0 = t1fe_xyz(w[1] + (x + 0xE + w[0]), y0);
+        q->xyz1 = t1fe_xyz(w[2] + (w[1] + (x + 0xE + w[0])), y0 + 3);
+        q = &b->f9CF0[k].b[2];
+        q->xyz0 = t1fe_xyz(w[1] + (x + 0xE + w[0]), y0);
+        q->xyz1 = t1fe_xyz(w[2] + (w[1] + (x + 0xE + w[0])), y0 + 3);
+        q->rgbaq = SCE_GS_SET_RGBAQ(0x3F, 0x32, 0x00, al, 0x3F800000);
+    }
+}
+
+/* the score counters D_005834C8: with reset, f00 = 60 and the current and the base counts = the
+   game-state counts D_004E2F88[0..2]; else the current counts are refreshed and a count that
+   rose by 5% of its base sets f00 = 60 and f1C = k + 1 (checked 2, 1, 0; each check stores the
+   count again) */
+//@ func_00203690 0x203690
+void func_00203690(int reset) {
+    T1FEScore *const s = &D_005834C8;
+    int d;
+    if (reset) {
+        s->f00 = 60;
+        s->f1C = 0;
+        s->cur[0] = T1FE_CNTV(0);
+        s->cur[1] = T1FE_CNTV(1);
+        s->cur[2] = T1FE_CNTV(2);
+        s->base[0] = T1FE_CNTV(0);
+        s->base[1] = T1FE_CNTV(1);
+        s->base[2] = T1FE_CNTV(2);
+        return;
+    }
+    s->cur[0] = T1FE_CNTV(0);
+    s->cur[1] = T1FE_CNTV(1);
+    s->cur[2] = T1FE_CNTV(2);
+    d = s->cur[2] - s->base[2];
+    if (s->base[2] * 5 / 100 <= d) {
+        s->f00 = 60;
+        s->f1C = 3;
+    }
+    s->cur[2] = T1FE_CNTV(2);
+    d = s->cur[1] - s->base[1];
+    if (s->base[1] * 5 / 100 <= d) {
+        s->f00 = 60;
+        s->f1C = 2;
+    }
+    s->cur[1] = T1FE_CNTV(1);
+    d = s->cur[0] - s->base[0];
+    if (s->base[0] * 5 / 100 <= d) {
+        s->f00 = 60;
+        s->f1C = 1;
+    }
+    s->cur[0] = T1FE_CNTV(0);
+}
 
 /* func_00203970: resets player k's gauge (state zeroed, f10 = 1) and sets up its five sprites
    in both frame buffers - the frame's left / middle / right part (image 0x3F22) and two fill

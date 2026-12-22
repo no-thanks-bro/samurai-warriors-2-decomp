@@ -181,7 +181,7 @@ static void func_00186E20(u16 *p);
 static void func_00186B80(u16 *p);
 static void func_00183D70(void);
 void func_001C3350(int a);
-void func_00183F40(void);
+static void func_00183F40(void);
 void func_00182BE0(int a);
 int func_0017C260(void);
 void func_0017C0D0(int a);
@@ -719,7 +719,7 @@ static inline int sc_unit_ok(Unit88 *u) {
 /* func_001F9030 (tu_001F6F20, C): the leader's weight 0..10. The definition returns u8 on the
    unit's own view; an int return here (the caller uses v0 without an andi) */
 int func_001F9030(Unit88 *u); /* keeps its view: the definition (tu_001F6F20) returns u8; with it func_00182BE0 falls to 97.7% (batch 261) */
-void func_00203690(int reset);  /* tu_001FEBA0 (asm): the score counters; gets this function's a */
+void func_00203690(int reset);  /* tu_001FEBA0.c: the score counters; gets this function's a */
 #define SCX ((GsX *)&D_004DEAB0)
 /* GsX.f44D8[0..2] by their own labels: the original stores 0x44E0 before 0x44DC in the
    mode-4 arm (through one base MWCC sorts the two stores by offset). The two stores of one
@@ -1070,8 +1070,92 @@ typedef struct {
     u8 f450B[3];
 } ScGsDigits;
 
-/* NON-MATCHING (batch 221, 91.0%): nonmatching/sc_ctrl/func_00183A20.c */
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00183A20);
+/* prepares the set-up records of a stage (two values and a byte taken from the stage's own
+   table, clamped), then sets the three digits of the stage: fixed for five stages, else random
+   and all different */
+//@ func_00183A20 0x183a20
+static void func_00183A20(int k, u8 *p) {
+    u32 i;
+    u32 m;
+    ScRec20 *r;
+    u8 *b;
+    ScRec20 *s;
+    u32 n;
+    int c;
+    c = D_004E2DDC[k];
+    n = *(u32 *)p;
+    r = (ScRec20 *)(p + 0x10);
+    if (c < 0x66) {
+        b = NULL;
+        s = NULL;
+        m = 0;
+    } else {
+        b = func_001026A0(1, c + 0x7EA, 0, 1, 0, 0, D_00377220, 0x3D8);
+        m = *(int *)b;
+        s = (ScRec20 *)(b + 0x10);
+    }
+    for (i = 0; i < n; i++, r++) {
+        r->f0 = func_0019BD90(r);
+        if (m) {
+            ScRec20 *q;
+            if (i < n - 4) {
+                if (i < m - 4) {
+                    q = &s[i];
+                } else {
+                    r->f18 = 1;
+                    continue;
+                }
+            } else {
+                q = &s[m - (n - i)];
+            }
+            r->f2 = MAX(SC_LIM63F(q->f2), 0);
+            r->f4 = MAX(SC_LIM63F(q->f4), 0);
+            r->fE = q->fE;
+        }
+    }
+    if (b) {
+        func_00102E90(b);
+    }
+    if (D_004E2FC4[0] == 0x13) {
+        ((ScGsDigits *)&D_004DEAB0)->f450B[0] = 0;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[1] = 2;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[2] = 0;
+    } else if (D_004E2FC4[0] == 0x1D) {
+        ((ScGsDigits *)&D_004DEAB0)->f450B[0] = 0;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[1] = 1;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[2] = 0;
+    } else if (D_004E2FC4[0] == 0x20) {
+        ((ScGsDigits *)&D_004DEAB0)->f450B[0] = 0;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[1] = 6;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[2] = 0;
+    } else if (D_004E2FC4[0] == 0x21) {
+        ((ScGsDigits *)&D_004DEAB0)->f450B[0] = 0;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[1] = 0;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[2] = 0;
+    } else if (D_004E2FC4[0] == 0x22) {
+        ((ScGsDigits *)&D_004DEAB0)->f450B[0] = 1;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[1] = 9;
+        ((ScGsDigits *)&D_004DEAB0)->f450B[2] = 0;
+    } else {
+        u8 v;
+        u32 x;
+        u8 *w;
+        w = (u8 *)&D_004DEAB0;
+        for (i = 0; i < 3;) {
+            v = sc_rand() % 10;
+            for (x = 0; x < i; x++) {
+                if (v == ((ScGsDigits *)&D_004DEAB0)->f450B[x]) {
+                    break;
+                }
+            }
+            if (x >= i) {
+                w[0x450B] = v;
+                i++;
+                w++;
+            }
+        }
+    }
+}
 
 //@ func_00183D70 0x183d70
 static void func_00183D70(void) {
@@ -1099,8 +1183,148 @@ static void func_00183D70(void) {
     }
 }
 
-/* NON-MATCHING (batch 231, 70.2%): nonmatching/sc_ctrl/func_00183F40.c */
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_00183F40);
+void func_0019C590(int i);      /* tu_0019BA20 */
+extern s16 D_004E2FD0[];
+/* a base record (UBaseRec) seen with the stat fields */
+typedef struct {
+    u8 pad00[8];
+    u8 f08;                     /* 0x08 the l2E12 mark */
+    u8 f09;                     /* 0x09 kind */
+    u8 pad0A[2];
+    s16 fC;                     /* 0x0C -> Unit88 f4C..f52 */
+    u8 pad0E[2];
+    s16 f10;                    /* 0x10 -> f54 */
+    s16 f12;                    /* 0x12 -> f56 */
+    u8 pad14[0x28 - 0x14];
+    u32 f28;                    /* 0x28 bit 31 = f08 may be written */
+} ScUb;
+/* a Unit88 seen with its stats */
+typedef struct {
+    u8 pad00[0x4C];
+    s16 f4C, f4E, f50, f52, f54, f56;
+    u8 pad58[0x7D - 0x58];
+    u8 f7D;
+    u8 pad7E[2];
+    u32 flags;                  /* 0x80 */
+    u8 pad84[4];
+} ScU88;
+/* record k; read as ScUb *, not as UBaseRec *: the load is not shared with the other type's */
+#define SC_UB(k) (&((ScUb **)D_004C7850)[0][(u32)(k)])
+#define SC_LIM10000(v) ((v) > 10000 ? 10000 : (v))
+/* the s16 min the original inlined; MAX (macros.h) evaluates it twice */
+static inline s16 sc_lt16(s16 a, s16 b) {
+    return a < b ? a : b;
+}
+static inline void sc_stats(ScU88 *u, ScUb *r) {
+    s16 c = r->fC;
+    u->f4C = MAX(SC_LIM1000(c), 0);
+    u->f4E = MAX(sc_lt16(u->f4C, c), 0);
+    u->f50 = MAX(SC_LIM10000(c), 0);
+    u->f52 = MAX(sc_lt16(u->f50, c), 0);
+    u->f54 = MAX(SC_LIM1000(r->f10), 1);
+    u->f56 = MAX(SC_LIM1000(r->f12), 1);
+}
+static inline u8 sc_f7D(ScUb *r) {
+    switch (r->f09) {
+    case 0x7D:
+        return 2;
+    case 0x7E:
+        return 3;
+    default:
+        return 4;
+    }
+}
+
+/* sets up the players' units for a battle: the stats of each unit (and of its partner i + 2 when
+   the player has an own item) from its base record, the partner's kind byte, the l2E12 mark into
+   the record; then has their models and motions loaded */
+//@ func_00183F40 0x183f40
+static void func_00183F40(void) {
+    int f[2];                   /* player i has an own item */
+    int show;
+    int nb;
+    int i;
+    int two;
+    int n;
+    int fl = D_004E2F70[0];
+    two = fl & 2;
+    n = two ? 2 : 1;
+    if (fl & 4) {
+        show = D_004E2FA8[0] % 5 == 0;
+    } else if (fl & 8) {
+        show = 0;
+    } else {
+        show = 1;
+    }
+    nb = !(fl & 0xC);
+    for (i = 0; i < n; i++) {
+        ScUb *r;
+        ScU88 *u;
+        if (D_004E2F70[0] & 8) {
+            f[i] = 0;
+        } else if (D_004E2F70[0] & 4) {
+            f[i] = D_004DEAB0.f43D0[i].f0 != 0x36;
+            if (f[i] && D_004E2FA8[0] % 5 > 0 && D_004E2FD0[0] == 0) {
+                f[i] = 0;
+            }
+        } else {
+            f[i] = D_004DEAB0.f43D0[i].f0 != 0x36;
+        }
+        r = SC_UB(i + 0x24E);
+        u = (ScU88 *)&D_004E5BE0.unit[(u32)i];
+        sc_stats(u, r);
+        if (f[i]) {
+            ScUb *r2 = SC_UB(i + 0x250);
+            ScU88 *u2 = (ScU88 *)&D_004E5BE0.unit[(u32)(i + 2)];
+            func_0019C590(i);
+            sc_stats(u2, r2);
+            u2->f7D = sc_f7D(r2);
+        }
+        if (nb) {
+            int k;
+            u8 v = 0x10;
+            for (k = 0; k < 3; k++) {
+                int t;
+                if (i == 1) {
+                    t = (D_004DEAB0.l2E12[k] & 0x40) != 0;
+                } else {
+                    t = (D_004DEAB0.l2E12[k] & 0x80) != 0;
+                }
+                if (t) {
+                    v = ((u8 *)&D_004DEAB0)[0x2E12 + k] & ~0xC0;
+                    break;
+                }
+            }
+            if (v < 0x10) {
+                r->f28 |= 0x80000000;
+                if (r->f28 & 0x80000000) {
+                    r->f08 = v;
+                }
+                r->f28 &= 0x7FFFFFFF;
+                u->flags |= 0x80000;
+            }
+        }
+    }
+    if (show) {
+        func_002A8790();
+        for (i = 0; i < n; i++) {
+            func_002A8A20(D_004C7850[0][(u32)(i + 0x24E)].f09);
+            if (f[i]) {
+                UBaseRec *q = &D_004C7850[0][(u32)(i + 0x250)];
+                func_002A8900(q->f06);
+                func_002A8980(q->f07, 0);
+                func_002A8A20(q->f09);
+            }
+        }
+        func_002A8B20(two);
+    }
+    for (i = 0; i < n; i++) {
+        func_001C1C00(&D_004E5BE0.unit[(u32)i], &D_004E5BE0.e[(u32)i]);
+        if (f[i]) {
+            func_001C19E0(&D_004E5BE0.unit[(u32)(i + 2)], &D_004E5BE0.e[(u32)(i + 2)]);
+        }
+    }
+}
 
 //@ func_00184750 0x184750
 static void func_00184750(void) {
@@ -1453,7 +1677,7 @@ void func_00185A80(void) {
     }
 }
 
-void func_00183A20(int k, u8 *p);
+static void func_00183A20(int k, u8 *p);
 
 //@ func_00185AC0 0x185ac0
 void func_00185AC0(void) {
@@ -1945,11 +2169,6 @@ static void func_001870F0(u16 *p) {
             func_001F5DC0(u);
         }
     }
-}
-
-/* the s16 min the original inlined; MAX (macros.h) evaluates it twice */
-static inline s16 sc_lt16(s16 a, s16 b) {
-    return a < b ? a : b;
 }
 
 //@ func_001871C0 0x1871c0
@@ -2881,7 +3100,38 @@ static void func_00189450(u16 *p) {
     D_004CA8C4[0] = p[0];
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001894D0);
+void func_001909B0(u8 *a, u8 *b, u32 mask, int on);             /* tu_00190780.c */
+void func_00190B60(u8 *a, u8 *b, u8 k, int bits, int on);       /* tu_00190780.c */
+
+/* sets or clears a flag in the stage cells of the rectangle p[3], p[4] */
+//@ func_001894D0 0x1894d0
+static void func_001894D0(u16 *p) {
+    u8 a[2];
+    u8 b[2];
+    int on;
+    int k;
+    a[0] = p[3];
+    a[1] = p[4];
+    b[0] = p[5];
+    b[1] = p[6];
+    on = p[2] == 1;
+    k = p[0];
+    switch (k) {
+    case 0:
+        func_001909B0(a, b, 0x8000, on);
+        break;
+    case 1:
+    case 2:
+    case 3: {
+        u8 c = p[1];
+        if (k < 0 || k >= 8) {
+            k = 8;
+        }
+        func_00190B60(a, b, c, 1 << k, on);
+        break;
+    }
+    }
+}
 
 //@ func_00189590 0x189590
 static void func_00189590(u16 *p) {
@@ -2939,7 +3189,27 @@ static void func_00189810(u16 *p) {
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/sc_ctrl", func_001898D0);
+/* applies a value to an active officer, through the officer's group when p[3] is 0 and it has
+   one, else directly */
+//@ func_001898D0 0x1898d0
+static void func_001898D0(u16 *p) {
+    int i = func_00185E40(p[0]);
+    if (!func_00185E20(i)) {
+        Unit88 *u = &D_004E5BE0.unit[i];
+        if (!(u->flags & 1) || (u->flags & 2) || (u->flags & 4)) {
+            return;
+        }
+        if (u->flags & 0x30) {
+            return;
+        }
+        if (p[3] == 0 && u->f10 < 0x70) {
+            func_001DC140(&D_004E5BE0.grp[u->f10], p[1], p[2] == 1);
+        } else {
+            func_001F42B0(u, p[1], p[2] == 1);
+        }
+        return;
+    }
+}
 
 //@ func_001899E0 0x1899e0
 static void func_001899E0(u16 *p) {
@@ -3220,8 +3490,8 @@ static void func_0018A540(u16 *p) {
 static void func_00188660(u16 *p);
 static void func_00188A20(u16 *p);
 /* the command handlers still in asm */
-void func_001894D0(u16 *p);
-void func_001898D0(u16 *p);
+static void func_001894D0(u16 *p);
+static void func_001898D0(u16 *p);
 
 /* runs one 0x10-byte u16 command: p[0] = the kind, the handler gets p + 1. The original
    tests the labels as a chain from the last one up (0xFF first): the cases in source order

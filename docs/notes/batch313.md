@@ -1,0 +1,13 @@
+# Batch 313 (real build): the committed fix files go in
+
+One section per part. What made each function match is in the notes of the study named.
+
+## Part A
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 1 | func_00167AD0 (tu_00167600, global) | study 324 Part B | func_0014D760's prototype in the unit's head is `(void *, u8)` now, the inner redeclaration removed; head comment |
+| 1 | func_00183A20, func_00183F40, func_001894D0, func_001898D0 (sc_ctrl, static; the unit is all C) | study 334 Parts A, B | the inline sc_lt16 moved up to its first user (the fix file had a copy, sc_lt16u) |
+| 1 | func_001A36D0, func_001A3FA0, func_001A50E0, func_001A63F0, func_001A6FD0, func_001A72A0, func_001A7580 (tu_001A1EB0); func_001A4990 made static | study 326 | `T1AByte` (a 1-byte struct) for T1ABuf.a and T1AGs.f25AA; the jump table 0x377C00 comes from C (inside the unit's .rodata range) |
+| 1 | func_00202100, func_00202CA0 (static), func_00203690 (tu_001FEBA0; the unit is all C); func_00202090 made static | study 332 Parts A, B | none |
+| 1 | func_00236970, func_002374F0, func_002384D0 (tu_00236970) | study 328 | none |

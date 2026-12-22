@@ -101,7 +101,7 @@ extern f32 D_00399600[10][2];   /* the drop points of func_00345B40 (this unit's
 /* ---- other units' functions ---- */
 
 void func_00106C10(void);
-void func_001A36D0(int i, u32 n);          /* tu_001A1EB0 (asm) */
+void func_001A36D0(int i, u32 n);          /* tu_001A1EB0.c */
 void func_001B6810(int);
 void func_001F9EC0(T343U *u);              /* tu_001F6F20.c */
 void func_001F9FC0(T343U *u);              /* tu_001F6F20.c */

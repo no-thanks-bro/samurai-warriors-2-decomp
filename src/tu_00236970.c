@@ -172,9 +172,45 @@ static int func_00238E80(StageHdr *h, TuRoute *r, XY8 *from, XY8 *to);
 int func_002391A0(StageHdr *h, TuRoute *r, XY8 *out);
 static int func_002394F0(StageHdr *h, u8 *e, TuSel *sel, TuStep *out);
 
-/* PARKED: nonmatching/tu_00236970/func_00236970.c (96.9%, batch 103: the entry test reads a0, ours
-   the s0 copy) - sorts a node list (quicksort on the links; cmp < 0 goes in front of the pivot) */
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00236970);
+/* sorts a node list (a recursive quicksort on the links; cmp < 0 goes in front of the pivot) */
+//@ func_00236970 0x236970
+TuNode *func_00236970(TuNode *const head, int (*cmp)(TuNode *, TuNode *)) {
+    TuNode *lo;
+    TuNode *hi;
+    TuNode *p;
+    TuNode *next;
+    TuNode **q;
+    TuNode *pivot;
+    pivot = head;
+    if (head == NULL) {
+        return NULL;
+    }
+    lo = NULL;
+    hi = NULL;
+    p = pivot->next;
+    while (p != NULL) {
+        next = p->next;
+        if (cmp(p, pivot) < 0) {
+            q = &lo;
+        } else {
+            q = &hi;
+        }
+        p->next = *q;
+        *q = p;
+        p = next;
+    }
+    lo = func_00236970(lo, cmp);
+    hi = func_00236970(hi, cmp);
+    if (lo == NULL) {
+        lo = pivot;
+    } else {
+        for (p = lo; p->next != NULL; p = p->next) {
+        }
+        p->next = pivot;
+    }
+    pivot->next = hi;
+    return lo;
+}
 
 //@ func_00236A80 0x236A80
 int func_00236A80(TuNode *a, TuNode *b) {
@@ -475,9 +511,126 @@ static void func_00237420(TuPath *p, u8 *cell, int kind)
     p->fC = (TuEdge *)func_00236970((TuNode *)p->fC, func_00236A80);
 }
 
-/* PARKED: nonmatching/tu_00236970/func_002374F0.c (91.6%, batch 103: s0 / s1 of dir and goal
-   swapped, one k reload) - walks the cells towards a goal for two directions, links the sets */
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002374F0);
+/* walks the stage cells from src->a towards src->b in two directions, then fills the node sets
+   of p and links them */
+//@ func_002374F0 0x2374f0
+int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir) {
+    volatile int k[2];
+    int d[2];
+    int flags[2];
+    FldQ q;
+    u16 cells[2];
+    u16 c[2];
+    StageHdr *h;
+    u16 goal;
+    int done;
+    u32 n;
+    int ok;
+    TuE i;
+    int start;
+
+    done = 0;
+    n = 0;
+    h = p->h;
+    goal = src->b;
+    start = *(u32 *)&dir;
+    cells[0] = src->a;
+    cells[1] = *to;
+    q.f0 = src->f0;
+    q.a = *to;
+    flags[0] = 0;
+    d[1] = 0;
+    flags[1] = 0;
+    d[0] = start;
+    q.b = goal;
+    ok = func_0018F590(h, &q, &c[0], (int *)&k[0]);
+    while (ok) {
+        FldCell *cur;
+        int e;
+
+        if (n > 0xFF) {
+            return 0;
+        }
+        e = D_0037C410[start];
+        cur = fld_cell(h, (u8 *)&q.a);
+        if (e >= 0 && e < 8 && !(D_003775E0[0] & (e + (u8 *)cur)[0x18])) {
+            ok = 0;
+            break;
+        }
+        done = 1;
+        for (i = 0; i < 2; i++) {
+            if (flags[i] == 0) {
+                int *dp = &d[i];
+                int nd = D_0037C150[*dp][k[0]];
+
+                if (nd >= 0 && nd < 0xB) {
+                    done = 0;
+                    if (c[0] != goal) {
+                        *dp = nd;
+                    }
+                } else {
+                    func_00236B30(&p->s[i + 4], cur, k[0]);
+                    flags[i] = 1;
+                }
+            }
+        }
+        if (done || c[0] == goal) {
+            break;
+        }
+        q.a = c[0];
+        n++;
+        ok = func_0018F590(h, &q, &c[0], (int *)&k[0]);
+    }
+    if (ok) {
+        if (!done) {
+            FldCell *a = fld_cell(h, (u8 *)&q.a);
+            FldCell *b = fld_cell(h, (u8 *)&q.b);
+
+            func_00236B20(&p->s[2], a);
+            func_00236B20(&p->s[3], b);
+        }
+    } else {
+        FldCell *cur;
+
+        if (k[0] == 0) {
+            return 0;
+        }
+        cur = fld_cell(h, (u8 *)&q.a);
+        for (i = 0; i < 2; i++) {
+            if (flags[i] == 0) {
+                func_00236B30(&p->s[i + 4], cur, k[0]);
+                flags[i] = 1;
+            }
+        }
+    }
+    {
+        int j = 0;
+
+        p->links = NULL;
+        for (i = 0; i < 2; i++) {
+            TuLink *l;
+
+            func_00236B20(&p->s[i], fld_cell(h, (u8 *)&cells[i]));
+            if (flags[i]) {
+                l = &p->l[j++];
+                l->next = p->links;
+                p->links = l;
+                func_00236D10(l, &p->s[i], &p->s[i + 4], d[i]);
+            } else {
+                l = &p->l[j++];
+                l->next = p->links;
+                p->links = l;
+                func_00236D10(l, &p->s[i], &p->s[3], D_0037C150[d[i]][k[0]]);
+                l = &p->l[j++];
+                l->next = p->links;
+                p->links = l;
+                func_00236D10(l, &p->s[i], &p->s[2], d[i]);
+            }
+        }
+    }
+    p->fC = 0;
+    return 1;
+}
 
 /* the path of r's walk from its entry towards r->cell (func_0018F590 steps, at most 0x100, the
    direction from D_0037C150): a blocked step ends it (sets 2 / 3 = the two cells), a direction
@@ -777,8 +930,40 @@ void func_00238470(StageHdr *h)
     }
 }
 
-/* PARKED: nonmatching/tu_00236970/func_002384D0.c (97.1%, batch 107: one andi in the fld_cell inline) */
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_002384D0);
+/* fld_cell (Field.h) with the bytes cast from int */
+static inline FldCell *fld_cell_u8(StageHdr *h, u8 *c)
+{
+    if (c == NULL || (int)(u8)(int)c[0] < 0 || (int)(u8)(int)c[0] >= 0x20 ||
+        (int)(u8)(int)c[1] < 0 || (int)(u8)(int)c[1] >= 0x20) {
+        return NULL;
+    }
+    return ((FldCell **)h->f4)[(u8)(int)c[1] * 32 + (u8)(int)c[0]];
+}
+
+/* sets the bit of every stage record whose cell lies in the box around the cells a */
+//@ func_002384D0 0x2384d0
+void func_002384D0(StageHdr *h, u8 *a, u8 *b)
+{
+    u8 x0, z0, x1, z1;
+    u8 pos[2];
+
+    x0 = MAX(MAX(a[0], b[0]) - 1, 0);
+    z0 = MAX(MAX(a[1], b[1]) - 1, 0);
+    x1 = MIN(b[0], a[0]) + 1 > 0x1F ? 0x1F : MIN(b[0], a[0]) + 1;
+    z1 = MIN(b[1], a[1]) + 1 > 0x1F ? 0x1F : MIN(b[1], a[1]) + 1;
+    for (pos[1] = z0; pos[1] <= z1; pos[1]++) {
+        for (pos[0] = x0; pos[0] <= x1; pos[0]++) {
+            FldCell *c = fld_cell_u8(h, pos);
+            if (c != NULL) {
+                u32 r = (u8)(c - (FldCell *)h->f50);
+                h->fA0[r >> 3] |= 1 << (r & 7);
+            }
+        }
+    }
+    if (func_00238340(h->fA0, &h->fF0)) {
+        h->f56 |= 0x80;
+    }
+}
 
 /* PARKED: nonmatching/tu_00236970/func_00238780.c (70.1%, batch 103: loop structure of the
    nibble pass; its head lists the declarations it needs) */
