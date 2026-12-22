@@ -63,3 +63,16 @@ func_001A4250 (tu_001A1EB0); func_00202100 (tu_001FEBA0); func_00236970, func_00
 func_001C0380 (tu_001BF8E0); func_002DEA60, func_002DF5C0, func_002E18F0, func_002E3720 (StateShop); func_00351000 (tu_0034D1E0).
 Must stay global (static breaks a caller): func_001A1EB0 (func_001A4AD0), func_001A27E0 (func_001A4F70, func_001A50E0), func_001A4A30 (func_001A4F70),
 func_00238340 (func_002384D0), func_0034F9B0 (func_0034FA70).
+
+Also static: func_0025D030 (tu_0025CDA0), func_0031D9C0 (tu_0030BFF0), func_00245190 (SeManager), func_0016ED30 (tu_0016E9E0), func_0019C3F0 (tu_0019BA20), func_001E4730 (tu_001E2F60).
+
+**Guide.** The idioms of studies 324 (Parts B-F), 326 (A-F), 328 (A-E), 330 (A-F), 332 (A-I) and 334 (A-J) are in `docs/guide/idioms.md` and `index.md`, one line each;
+the open entries of batch 165 (byte copy loop) and study 296 (tail of stores before two calls) are marked solved. `docs/parked_triage.md` rebuilt.
+
+**Timing.** The full check takes about 100 s alone and 2.5-5 minutes with the studies running; a group of eight needs three to four tool calls.
+About 15 minutes at the start were lost to a command of this session that waited on stdin before the commit script ran (no effect on the tree).
+
+**Waiting for Part B**: 13 files when this part ended (`git ls-files staging/fixes`); func_00315430 (tu_0030BFF0) needs three edits and its two colours from C:
+promote it alone, see its header.
+
+**For the next review.** `tools/check_fixes.py` says CLASH when a fix's inline is defined further down in the unit (func_0023B120): moving the unit's copy above the function is enough.

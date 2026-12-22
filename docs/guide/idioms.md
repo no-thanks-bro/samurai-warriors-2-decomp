@@ -4571,7 +4571,7 @@ docs/notes/batch165.md)**
   remainder of a byte loop unrolled by 4), a 1-byte struct or union copy (`*(S1 *)&b[i] = *(S1
   *)&GS[i]`) numbers the left side first and gives that remainder exactly - but it also changes
   which pointer the unrolled main loop strength-reduces (81-87 instructions for the original's
-  67). No form gives both; open (batch 165, 10 runs, the forms listed in the three parked files).
+  67). Solved in batch 326: the members themselves are arrays of a 1-byte struct (last entries of this file).
 - *A later web through reusing a pointer variable* (0x2EC2D0, 93.0% -> MATCH): the weapon
   loop's entry pointer must be numbered after everything (it took the lower register of a
   pair). `e = (T2ecWe *)&D_0051F8A0[ch].m[0]; func_001499F0(.., (Model *)e, 0);` - the same
@@ -7371,8 +7371,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   only one clean; study 296 Part A).
 - *[regs] A tail of stores before a call whose luis take v0 / v1 where the original takes v1 / a0
   (and keeps `daddu a0` for the call last)*: the original keeps r2 (v0) live across the tail; a
-  tail that ends the function gets that from `.end r2` by itself (func_001A4E30 / 4F70). Not solved
-  where two calls follow the tail (func_001A50E0, 88.3%; study 296 Part A).
+  tail that ends the function gets that from `.end r2` by itself (func_001A4E30 / 4F70). Where two
+  calls follow the tail: the callees are `static` (func_001A50E0, batch 326).
 - *[code] An int constant held in a local folded into its float conversion (`lui 0x42C8; mtc1`)
   where the original converts the register (`mtc1 s0; cvt.s.w`), the local set at entry*: declare
   the local with an **enum type** (`typedef enum { X_BASE = 100 } XRate; XRate rate = 100;`) - the
@@ -8586,3 +8586,201 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] Bitfields copied one by one between a record and a global, the original loads each global byte only after the store before it,
   ours hoists all the loads to the top*: the copies in the fields' own order, byte by byte (b0, b1, b2, f3, f5, then g0 of the next byte), not
   the next byte's field in between (func_001A52A0, 77.5% -> MATCH; the frame also needs the saved record at its own size, 8 bytes not 0x10).
+- *[regs] The s-registers rotated around a value used mostly outside the loops, and one loop of the original has no padding `nop`
+  before its labels while the others have*: an `if (0) { f(x); }` block in that loop: its uses then weigh as straight code in the
+  colouring too, not only for the padding (func_00167AD0, 69.7% -> 79.5%; 86.5% without it at the end).
+- *[regs] One loop counter in different registers in look-alike inner loops, ours one register for all*: a counter variable for
+  each loop (func_00167AD0, 88.9% -> 96.0%).
+- *[regs] A flag kept in the argument register a3, the `&&` value computed in v1 and copied to it (`daddu a3, v1`), ours computes
+  it in a3 itself*: `#pragma opt_propagation off` (func_00167AD0, 98.5% -> 99.6%; no plain form found).
+- *[order] An address argument's `sll; subu; sll; addu` before a float compare that is another argument, its last `addiu` after
+  it*: the record's base without the member offset in a local, then the compare in a local, `cw->w` in the call (func_00167AD0).
+- *[order] A call's bitfield argument loaded after a float constant's `lui; mtc1`, both through v1*: the nested call's result and
+  the constant in locals, the constant set after the nested call (func_00167AD0).
+- *[order] `addu a0, a0, s0` for `o->w[i].f48`, every one-expression spelling gives `s0, a0`*: two statements on an int: `t = i *
+  0x70; t += (int)o;` (func_00167AD0).
+- *[regs] The remainder of an unrolled byte copy loop: the destination's address numbered before the byte*: the element is a
+  1-byte struct, copied as a struct and declared so in the block's own type; a cast of the pointer or the array makes the
+  destination a second loop pointer (func_001A6FD0 / 72A0 / 7580, 98% -> MATCH).
+- *[code] An unrolled copy loop steps a second pointer for a side the original addresses as `base + i`*: look for a cast on that
+  side (`((T *)b)->a[i]`, `((S *)b->a)[i]`) and change the member's type in the struct instead (func_001A6FD0).
+- *[code] `addiu t, i, OFF; addu t, BASE, t; lbu 0(t)` for the original's `addu t, BASE, i; lbu OFF(t)`, BASE a global seen
+  through a cast macro*: an inline that returns the element's address, `*get(i)` (func_001A6FD0's t1a_byte).
+- *[order] The entry test reads the parameter register (`bnez a0`) with the copy `daddu s0, a0` in its delay slot, ours copies
+  first and tests s0*: a `const` parameter (`T *const p`) copied into a local before the test: MWCC does not propagate copies of a
+  const value. `#pragma opt_propagation off` with the same copy matches too, so where a function needs that pragma, try a const
+  local or parameter (func_00236970, 96.9% -> MATCH).
+- *[code] One `andi rX, rX, 0xFF` missing where a byte loaded in an earlier block (a loop test) is used again*: the later read as
+  `(u8)(int)c[0]`; `(u8)c[0]`, `& 0xFF`, a u8 local or a u8 inline parameter do not give it (func_002384D0, 97.1% -> MATCH).
+- *[regs] `slt at; bnez at` where ours is `slt a0; bnez a0` for `d >= pct`, and `pct <= d` computes the bound first*: `d` in ONE
+  local of the function, set before each of its tests (several definitions: not propagated), then `pct <= d`; a local per block
+  does not help (func_00203690, 96.7% -> MATCH).
+- *[regs] A void function whose head never uses v0 while ours gives v0 to a base pointer*: the same-unit callee of its early exits
+  never writes v0: make it `static` (the score fell first, 89.4% -> 83%, then the rest fell into place: func_00202100 /
+  func_00202090).
+- *[order] A tail of stores before the last calls whose luis avoid v0 (v1 / a0), the argument set last*: the callees behind the
+  tail are `static` and never write v0, so v0 stays live to the end of the void function (func_001A50E0 with func_001A4990, 88.3%
+  -> MATCH).
+- *[regs] A constant address kept in a register, ours folds the first load into `%lo`*: `T *const d = &D_X;`, a plain `T *d` folds
+  it (func_00202100, 95.7% without the const); it works only at the right place in the order of the initialisers.
+- *[order] A vertex word's X sign-extended (`dsll32 / dsra32`) before the `div` of its Y, ours after the division*: X in a `long`
+  local first: `xl = X; q->xyz0 = SCE_GS_SET_XYZ(xl, Y / d, z);`, or an inline with a long parameter; an `int` local is not enough
+  (func_00202CA0, 67.0% -> MATCH together with the types).
+- *[code] A value computed into `$t0`, copied with `daddu a3, t0` for one call and not used by the other call*: the other callee
+  has a fifth parameter the draft misses (`$t0` = argument 5; func_001894D0, 95.7% -> MATCH).
+- *[flow] One test in a row of early returns kept as `beqz v, next; nop; b epilogue+4`*: it is the last operand of an `||`
+  condition; split the row after it, `if (a || b || c) return; if (d) return;` (func_001898D0, 90.8% -> MATCH).
+- *[regs] A loop's base address loaded into the register the store then steps, ours loads the base elsewhere and copies it to the
+  store pointer*: the store goes through a C pointer stepped with the count (`w[OFF] = v; i++; w++;`), the reads stay indexed on
+  the symbol (func_00183A20).
+- *[regs] A loop counter numbered after the loop's strength-reduced pointers*: it is a variable used earlier in the function (its
+  later web is numbered last), not a local of the block (func_00183A20, 91.0% -> MATCH).
+- *[regs] A value loaded after a test and the test's constant swapped, no order or local helps*: the plain form (the global
+  written out at each use) with `#pragma opt_dead_assignments off` (func_002AD970); with it a call may load its float constant
+  before the other arguments: then `opt_pulloutconstants off` as well (func_002AABA0).
+- *[regs] A hoisted loop base and a pointer built from it in each other's registers, regwhatif: the pointer before the base*: the
+  pointer must stay a real local: give it a second name through a same-type cast, `q = (u8 *)row;`, used later (without the cast
+  it is folded); a search result that must be numbered before it: the inline written out in the caller, its result declared first
+  (func_001A3FA0, 95.3% -> MATCH).
+- *[code] A member's address formed (`addiu t, base, OFF; sw 0(t)`) where the original has `OFF(a1)`, a1 = GLOBAL + p * size*: a
+  view struct `{ u8 pad[OFF0]; Rec r; }` at `(View *)((u8 *)GLOBAL + p * size)`, every access `g->r.f` (func_001A36D0).
+- *[order] `x->hp + b * rate`: the original loads hp before the product*: `u32 n = x->hp; n += b * rate;`: two definitions pin the
+  load, one is folded back (func_001A36D0).
+- *[code] A record address kept over a call for some accesses and built again after it for others*: two pointer locals in two
+  spellings: `(T *)&GLOBAL + i` before the call, `&GLOBAL.member[i]` as a statement where the second address is formed
+  (func_001A63F0; that statement behind an unrolled copy's tail also fixes the copy's load order).
+- *[regs] `x = value | (old & 0x80)` with the value loaded first*: `u8 v = value; v |= old & 0x80; x = v;` (func_001A63F0).
+- *[regs] `daddu v0, zero, zero` before the first loop of a function whose last path does not set v0*: one result variable, `r =
+  0;` set there, a single `return r;` at the end, every other arm assigns r (func_001A63F0).
+- *[regs] A parameter kept across a call and a value loaded after it in swapped s-registers*: copy the parameter through its
+  address after the load, `v = *(u32 *)&param;` (no stack home; `v = param` and plain `*&param` are propagated away;
+  func_002374F0).
+- *[regs] A loop's hoisted values numbered in the wrong order, `opt_optimizecontrolflow off` helps*: the loop as `while (ok)` with
+  the constant table read in the body, no local before an `if (ok) { while (1)` (func_002374F0).
+- *[order] A loop's preheader loads a table byte once, the loop reads it again through a hoisted address*: the table is a `const`
+  struct OBJECT, `extern const Tbl T;` with `T.r[id].f0` in a plain `for`; a cast of an array, const or not, does not do it
+  (func_002E18F0; the second name of the address is an `// ld:` line in config/symbol_addrs.txt).
+- *[regs] A value loaded in a loop has a high t-register between the counter and the pointer IVs*: a variable (1) used before the
+  counter's first use and (2) assigned twice in the loop, once on one path only (`v = a[k - 1];` again at the end of the inner if;
+  func_002E3720, 88.9% -> MATCH).
+- *[regs] A later loop nest has its counter in the highest of its registers, ours in the lowest*: the nest has its own counter
+  variable, not the first loop's (func_0023ADC0).
+- *[regs] A load hoisted out of a loop lies between the constants hoisted with it, ours beside the straight-line code's*: only the
+  back end hoists it: read it through another type, `((struct { u64 v; } *)D)->v` (func_0023ADC0).
+- *[code] A packet pointer's `addiu` chain (+0x10, +8, +8), the stores all off the old base*: each step is an inline that stores
+  and returns the pointer moved on (`p[0..3] = ..; return p + 4;`), all on one `u32 *`; a macro folds the adds (func_0023B820,
+  52.8% -> MATCH).
+- *[regs] A whole block one register higher than the original, a global pointer loaded once instead of twice (`lui; lw` missing)*:
+  read the pointer as another type in one of the two reads, `((View **)D_X)[0][k]` (func_00183F40).
+- *[code] `daddiu v1, zero, 2 / 3 / 4` around a small switch, ours `addiu`*: the value is a `u8`: a local, or an inline returning
+  u8 (func_00183F40).
+- *[order] A stack parameter's `lbu` and its copy come before an address computation, ours after it*: the u8 parameter copied into
+  an `int` local by a statement at that place, `al = alpha;` (func_0034FF80 as its twin func_00351E80).
+- *[order] A coordinate computed after a `div`, just before its first use, ours in the head*: the local set between two packet
+  words, right before the word that first uses it: MWCC does not sink an assignment (func_0034DEF0).
+- *[regs] `addu t0, tmp, x1` / `or s2, v, u` with swapped operands that the source order does not change*: the lighter expression
+  comes first: a local for the sum or load of the operand the original has first (func_0034DEF0).
+- *[code] A clamp compares a value extended once more (`dsll32; dsra32`) and selects the register before that*: the value in an
+  `int` local, `(s16)x < y ? x : y`; a member read by a second MIN set through that local, `l->f0 = max = a;` (func_001C0380).
+- *[order] A spilled parameter's home at +0xC of its 16-byte stack area, the original at +0*: a local that takes the parameter in
+  both arms of an early if / else (`q = pb;` twice) and is used in its place: two definitions get a 16-byte slot (func_00257A50,
+  99.4% -> MATCH).
+- *[code] `sltu v0, zero, v1; beqz v0` on a flag that is tested again later*: the test as an inline that returns 1 / 0 by `if`,
+  not by `!= 0` (func_002AF950).
+- *[regs] A loop's pointer, counter and flag in the lowest registers, the constants and the hoisted address terms above*: the
+  address is computed INSIDE the loop through an inline accessor held in a pointer local of the body, `T *q = get(p);`, and
+  hoisted by the compiler (func_001A1F20).
+- *[regs] One saved register too many because a global's base is shared by two loops*: one loop through the cast view
+  (`GS->pl[i]`), the other as a direct member (`D_X.f4480[i]`) (func_001A1F20).
+- *[code] `addiu t, id, 0xC1; addu; lbu 4(t)`: a byte array in a block at +4 of a record*: the block through the address of the
+  member at +4, `((Stat *)&chara[c].f04)->cnt[id]`, the index in a local of an ENUM type (func_002DF5C0, func_001A1F20).
+- *[code] A count loaded again in a later loop, ours keeps the first load*: that one read through another type, `((FldInfo
+  **)c)[0]->f1D`; only the read that is reloaded (func_00238780).
+- *[order] One `and` with swapped operands, the byte loaded before the mask is built*: the mask first and the byte through a const
+  pointer local: `u8 *const q = &bits[k]; m = *q; (1 << s) & m` (func_0030A990).
+- *[code] A local array's element read with an `addiu` of its own (`addu; addiu; lw 0`) instead of `lw OFF`*: two nested inlines,
+  one that returns the element and one that takes it as a value, `chr(pick(lst, n))` (func_003037D0).
+- *[regs] Nested loops over `item[p][j][i]` with base, outer offset and inner pointer in three registers*: no element or row
+  pointer, the element written out at every use (func_002DF380, 69.9% -> MATCH with the declaration order).
+- *[order] A saved flag bit put back with `sltu a0, zero, saved; sll`, ours `andi saved, 1`*: `D.b1 = save ? 1 : 0;`, and the
+  ternary at the save as well: with it a pointer local declared before keeps its `lui; addiu` (func_00298590, 96.6% -> MATCH).
+- *[code] A table's row address computed again for the second field, ours reuses it*: two inlines, one with an `int` and one with
+  a `u32` index; where the original copies the address the int one twice; an inner loop's outer rows through inlines with u32
+  parameters (func_0029C020).
+- *[code] `dsll32; dsra32` of an int or pointer that was stored just before*: it is the read-back of that memory, not a
+  conversion: a global read through a cast, `p = *(T **)&D_X;`, a local whose address is taken as a plain int (func_0018C9A0,
+  func_0018D8E0).
+- *[regs] A packet pointer in ONE s-register across a call, ours in two*: `#pragma opt_propagation off` with every step an inline
+  that returns the pointer (func_0023B120).
+- *[order] A flag loaded gp-relative ABOVE the register saves*: the original's flag is a function-local `static`; until .sbss
+  comes from C: `extern const int D_X __attribute__((section(".sbss")));`, its one write as `*(int *)&D_X = 1;` (func_00115580).
+- *[code] One `ld` of a bitfield struct inserted field by field in registers, one `sd`*: a plain struct assignment whose
+  destination is an element of a declared array at a constant index, no cast on either side, the fields u64 (func_001169D0, 25.2%
+  -> MATCH).
+- *[code] An 8-byte struct copied as `lw / lw / sw / sw`, ours `lwc1 / swc1`*: a word loop, `for (i = 0; i < 2; i++) d[i] = s[i];`
+  (func_00116C10).
+- *[regs] Two s-registers exchanged, one of them a parameter, no declaration order helps*: copy the parameter into a `T *const d =
+  arg;` and declare the locals in the order of the original's registers, the highest first (func_001166C0).
+- *[regs] A float constant and a float local in swapped FPRs*: the local is an earlier variable assigned again in one statement,
+  `w = 0.8f * (4.0f + w);` (func_00254090).
+- *[code] `andi; srl 1; dsll32; dsra32` of a u8, ours `sra`*: `al / 2`, not `al >> 1` (func_00254090).
+- *[regs] Two values an inline takes in swapped registers, no single move or swap in regwhatif*: make the compared parameter an
+  enum; then the parameter order gives the order of the loads (func_00233120).
+- *[regs] A loop's preheader holds a member's address although the base is the loop's own pointer*: the store through a byte view,
+  `((u8 *)gc)[0xC4] = i;` (func_00231C50).
+- *[code] A vector copied twice from a global to a stack vector, the second time with loads of its own*: two assignments, the
+  first through a cast, the second as a member of a global declared as the vector union: `*(V4 *)o = *(V4 *)&D_X; o->a = D_X.a;`
+  (func_0034C1E0).
+- *[order] A lerp of x, y, z, w: all four computed, stored at the end*: an inline per component, `o->a.x = lerp(D.b.x, D.a.x,
+  t);`; the arguments are loaded last to first (func_0034C1E0).
+- *[order] Only the first vertex word of a macro differs, its constant set before the `mult`*: the whole vertex as an inline that
+  returns the u64 word and reads the point through pointers (func_003542E0).
+- *[order] One `b epilogue` with `ld ra` in the delay slot after a search loop*: the found member leaves with a goto to the
+  function's end, the loop's normal end has its own `return r;` (func_00197C10).
+- *[regs] Look-alike loops: the first has two registers one way round, all later ones the other way*: ONE counter variable of the
+  function for all of them, no pragma: only its first web keeps the declared number (func_002CF4C0, 78.0% -> MATCH; the opposite
+  of a counter for each loop, func_00167AD0).
+- *[code] A spilled `u8` parameter loaded again after a loop, the original keeps a copy in a register*: the parameter in an `int`
+  local, a `u8` local is propagated away (func_002D9EA0).
+- *[order] A sprite block with the right instructions, the record's loads in another order*: sweep the parameter order of its
+  inline first: texels before the screen position (func_002D1A40, 33.9% -> MATCH).
+- *[order] A sprite's texel fields loaded in two pairs around the RGBAQ store*: the fields in locals set in pairs right before the
+  word that first needs each (func_0031D9C0, 84.7% -> MATCH).
+- *[flow] An entry check that ends `bgtz next; nop; b end; ld ra`, ours one `blez end`*: two checks are one condition, `if ((A &&
+  B <= 0) || (C && D <= 0)) return;` (func_00315430).
+- *[code] `addu t, p, i; lbu 0(t)` with p = record + OFF kept, ours `addu; lbu OFF(t)`*: `p = rec->arr;` and the read as `*(p +
+  (u32)i)` (func_00315430).
+- *[order] A `nop` after `blez x` where the original loads the next tested byte*: that byte in an `int` local before the test; a
+  u8 local adds an `andi` at a later u32 argument (func_0015EB70).
+- *[regs] Values that live through a whole loop belong in the LAST registers, ours colours them first (`--passes`: stuck, 25
+  neighbours or more)*: declare the short-lived locals before them (each one pushed takes a neighbour away), a counter as a
+  variable of its own, and set the two as late as possible (func_002A8F10, 56.7% -> MATCH).
+- *[order] `daddu s0, a0; lw a1, 4(s0); jal`, ours loads through a0 before the copy*: the field has not the callee's parameter
+  type (int field, u32 parameter): give it that type; a cast at the call does not help (func_002A9360).
+- *[regs] f20-f23 in an order no declaration gives*: a float live across calls is coloured first at 32 neighbours: the variable
+  modified in place (`d -= dep`) as a new local (`push = d - dep`) is one neighbour more (func_00301530).
+- *[code] One `daddu a0, s0` too many before each branch's first call*: a second local `T *c = p;`, the first call written with p,
+  the later ones with c (func_00211A80).
+- *[flow] A block written out twice, copy 0 folded into `%lo(sym)`, copy 1 through base registers*: an inline that takes the INDEX
+  as an int parameter, called with 0 and with 1; `&T[i]` in an argument list folds, a `T *p = &T[i];` local keeps a base register
+  (func_0025ED70).
+- *[flow] `beqz flag, go; nop; b epilogue+4; ld ra` for `if (flag) return;`, ours `bnez flag, end`*: a switch on the flag, `switch
+  (flag) { case 0: break; default: return; }` (func_0025FFA0).
+- *[order] Constant stores to a stack struct in strict source order, ours pairs equal constants*: the local is `volatile`
+  (func_0025FFA0).
+- *[regs] A local used only in arithmetic takes a lower register than an inline's result, the original has it as a declared
+  local*: a conversion of it in a later statement, `(int)(x + (u32)w)`, no code is added (func_0017B170).
+- *[order] `lhu v0, N(a0); jal; daddu a0, v0`, ours `lhu a0, N(a0)` in the delay slot*: the argument read into a local, then the
+  parameter copied to a second pointer, then the call (func_003376F0, func_003379F0).
+- *[order] Two strength-reduced pointers stepped in the other order, all registers right*: the second array gets a counter of its
+  own with the same start, `g++; k++;` (func_0019C3F0).
+- *[code] A spilled parameter stored in the loop's pre-header, the original in the prologue*: the parameter has the callee's type:
+  an `int m` passed to a u32 parameter makes a converted copy (func_0019C050, 82.8% -> MATCH).
+- *[order] A load through a record pointer moved above a store into another global*: make one pointer's origin unknown: `T *t =
+  &D_X.a[f]; o = *(T **)&t;` (func_00268A00).
+- *[order] `addiu t1, 1` after the `mov.s f13, f12` of a call, ours before it*: the int parameter stands behind the floats in the
+  prototype (func_001B04F0).
+- *[code] A counter sign-extended before every use, the frame 16 bytes larger*: the counter is the member of a struct local,
+  `struct { u32 no; } obj;` (func_00245190, 77.2% -> MATCH).
+- *[regs] A chain of byte range tests with `slti at`, ours `slti a3`, all loop registers shifted*: the upper end inclusive, `c <=
+  0x9F`, not `c < 0xA0` (func_001F1960, 66.7% -> MATCH).
