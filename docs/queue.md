@@ -263,7 +263,7 @@ better → `staging/improved/`; no gain → one header line in the notes.
 - [x] Part B: func_00188660 (sc_ctrl, 93.7%), then its twin func_00188A20 (87.0%): no
   `#pragma opt_rebuildconditionals off`; `live` and the 0 / 1 index w as enum `?:`
   selects (batch 295 Part B's step; batch 299 Part B: an enum-typed local for a bound).
-- [ ] Part C: func_0033DA40 (tu_0033BE60, 0x710, 88.5%) - lead 4: the original loads
+- [x] Part C: func_0033DA40 (tu_0033BE60, 0x710, 88.5%) - lead 4: the original loads
   sq[i] again after the sort's inner loop; a volatile read in the swap, as func_0033D680
   of the same unit.
 - [ ] Part D: func_002EE2A0 (tu_002ED2E0, 0x790, 91.7%) - lead 5: its slices through an

@@ -101,3 +101,42 @@ fix files: 2   MATCH 2
 - The pragma list of batch 310 is down to two files: func_001EA8C0 (StateConfig, 82.1%; its flags are built under the
   pragma, so the enum selects are the untried step) and func_0022BD20 (StatePostBattle, 70.4%; instructions missing,
   this lead does not fit).
+
+## Part C
+
+### Summary
+
+func_0033DA40 (tu_0033BE60, 0x710, was 88.5%): **MATCH**. Fix file in `staging/fixes/`; no edit outside the
+function is needed. With it in, tu_0033BE60 has two asm functions left (func_0033C5A0, func_0033C8C0).
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0033BE60__func_0033DA40.c
+MATCH        staging/fixes/tu_0033BE60__func_0033DA40.c  451/451  marker -1 line, head +8, desc +1 line
+unit tu_0033BE60: 21/21 MATCH, data OK
+fix files: 1   MATCH 1
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x33DA40 | 0x710 | 2 (6 + 44 versions) | a volatile read in the sort's swap; the sort's inner counter in a local of its own |
+
+- Lead 4 was right: `t = *(volatile int *)&sq[i];` gives the original's reload (88.5 -> 96.0%, 18 bad, registers
+  only). `((volatile int *)sq)[i]` and a `volatile int *p = &sq[i]` used for the load and the store keep a second
+  copy of the array address (89.1%).
+- The rest: `regwhatif.py` said "r81 is one value in ours but a1 at +0x198 and a3 at +0x5b8 in the original": the
+  inner counter shared a local with an earlier loop. A new local for it alone matches with i, k, m or sum as the
+  outer counter (not bj) and whether it is declared first or last; every version with an old local as the inner counter
+  misses, and so do those with a new local for the outer counter.
+- The route loop's u32 counter was named `r` in the parked file; it is `s` now, `r` is the sort's inner counter.
+
+### Idioms (for the guide)
+
+- *[code] A selection sort's swap loads a[i] again after the inner loop, ours keeps the value from the loop top*:
+  `t = *(volatile int *)&a[i];` in the swap, the cast on the element's address, not on the array.
+- *[regs] `regwhatif.py`: "rN is one value in ours but X at one place and Y at another in the original"*: a local
+  reused by an earlier loop; give the later loop its own local before any order sweep.
+
+### For the next review
+
+- Apply the fix file (`tools/check_fixes.py --apply`, real-build lane). The only caller found is func_0032D360
+  (tu_00329680), another unit: the function stays global.
