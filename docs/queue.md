@@ -34,6 +34,9 @@ For the main session:
   (`docs/notes/batch328.md`).
 - A miss that `#pragma opt_propagation off` helps: a `const` parameter or a `const` local stops
   the copy propagation without the pragma (`docs/notes/batch328.md`, Part A).
+- func_001A1F20, func_001C2770, func_001DBC10, func_001E4150, func_001E4370, func_0023C070,
+  func_00247FA0 read the record table pointer D_004C7850: when the original loads it twice and
+  ours once, read the table through a view type (`docs/notes/batch334.md`, Part B; unchecked).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
