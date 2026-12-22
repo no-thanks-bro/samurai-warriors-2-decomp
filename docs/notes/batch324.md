@@ -192,3 +192,14 @@ table, `id * 4` in a local or in id, types and places of `id` and `k`, if (0) us
 
 - `opt_dead_assignments off` was behind both last registers of this unit: parked functions at 99% with a "renumber" verdict could get the sweep on their plain
   form, and a sweep of pragma pairs.
+
+## Part D
+
+**Summary.** tu_001BF8E0: func_001C2770 (0xAF0, sets up a unit from its W record; was 99.1%) **MATCH**. Fix file
+`staging/fixes/tu_001BF8E0__func_001C2770.c`; nothing in the build changed.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001C2770 | 0x1C2770 | 0xAF0 | 1 | the number of soldiers as one nested ternary into an `int` (func_001F5A90's form, `src/tu_001F2180.c`), the angle wrap as `wrap_h` of `vu0.h` |
+
+Check: `tools/check_fixes.py staging/fixes/tu_001BF8E0__func_001C2770.c` -> `MATCH 697/697`, `unit tu_001BF8E0: 23/23 MATCH, data OK`.
