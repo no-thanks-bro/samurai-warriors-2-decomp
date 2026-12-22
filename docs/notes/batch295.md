@@ -194,3 +194,39 @@ func_00264A70, func_00267350 (parked). tu_0027C110: func_0027DF30 and func_0027C
 - `tools/check_fixes.py --apply` still drops the comment below the header (second apply part, batch 293 Part E before; three of four files):
   worth a small fix in the tool.
 - Not done, from `docs/notes/batch306.md`: a `--passes` option of `tools/regwhatif.py` (the colouring trace).
+
+## Part E
+
+### Summary
+
+func_0026EBA0 (tu_002691D0, 0xBB0, 746 insns; a player's KO counter on the one-player screen, each frame)
+**MATCH** in 2 compile runs; +1 function, 2992 bytes. Written again as a copy of func_0026F750 (Part A) with its own
+constants, as the item says; the parked file (46.4%) is deleted. The function stays global (tu_001FEBA0's
+func_00204790 calls it). tu_002691D0: 17 of 25 functions C now. No data of its own.
+
+| run | what | score |
+| --- | --- | --- |
+| 1 | func_0026F750's text, a script put in the constants and took out the y offset; 120 orders of the digit block | 99.6% (the sibling's own order) |
+| 2 | 48 versions: the last block's four statements in every order, the two head statements in both | MATCH |
+
+### Against the sibling
+
+- The y positions are literals here (0x174 / 0x1A5 / 0x150 / 0x1D2, already scaled); only the rolling parts go through
+  T26A_SY, with 320 as the base.
+- The last block's order is u, w, f, s (func_0026F750: u, f, w, s). u, w, s, f gives the same code.
+- The swapped UV word of v[1] in the first arm is the same in both functions.
+
+### New idiom (in the guide)
+
+One: hoisted constants of a loop come in the order of the statements that use them.
+
+### What remains in the unit
+
+Asm: func_002696A0, func_0026B840, func_0026D1D0, func_00270C00, func_00273AA0 and the parked func_00276CA0 (87.1%), func_00277330 (85.0%),
+func_00277A00 (48.8%). The lead of Part A for the three parked ones still stands: look for int locals that hold a
+float conversion. func_0026A520 is still a static candidate, not tried.
+
+### For the next review
+
+- A parked function whose sibling has matched since is a cheap retry: this one went from 46.4% to MATCH in two runs. A
+  search of the parked list for functions with a matched sibling that is newer than the parked file may find more.

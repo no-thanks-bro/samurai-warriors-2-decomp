@@ -139,7 +139,7 @@ item: tu_00151020 (the harness lane stays out).
 Notes → `docs/notes/batch293.md`.
 Commit: `tools/commit_batch.sh build 293 "<what>"` — a commit per part.
 
-### [ ] 295 | real build | fresh functions, one a part
+### [x] 295 | real build | fresh functions, one a part
 
 Needs: 293 ticked (one real-build agent at a time). Each part: one function from the
 asm, `tools/card.py` first - write it in the form of the model the card names (twin,
@@ -150,7 +150,7 @@ this item: tu_002691D0, tu_001D34B0, tu_0019E2E0.
 - [x] Part A: func_0026F750 (tu_002691D0, 0xCD0; twin func_001AEAF0 in cmnparts.c).
 - [x] Part B: func_001D37B0 (tu_001D34B0, 0x1850; twin func_002561A0 in ItemModel.c).
 - [x] Part C: func_0019F230 (tu_0019E2E0, 0x1150; twin func_0017C2F0).
-- [ ] Part E: func_0026EBA0 (tu_002691D0, 0xBB0, parked at 46.4%): written again as a
+- [x] Part E: func_0026EBA0 (tu_002691D0, 0xBB0, parked at 46.4%): written again as a
   copy of its sibling func_0026F750 (matched in Part A, `docs/notes/batch295.md`) with
   its own constants - not a patch of the parked file; at most six runs.
 - [x] Part D (apply; the main session launches it between two other parts, once study

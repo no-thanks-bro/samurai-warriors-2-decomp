@@ -324,3 +324,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A byte table's constant index part added apart, ours in the load's offset → `((u8 (*)[1])row)[i + K][0]` 7906-7908 "A byte table's `i + 12` added apart"
 - A 64-bit limit's two values in swapped registers → u64 locals, the limit assigned before the sum 7909-7910 "A 64-bit limit `m < s"
 - `daddiu a0, zero, 1; or` where ours has `ori 1`, an inline called with a constant → the inline changes its parameter (`n |= ...; *b = n;`) 7920-7922 "daddiu a0, zero, 1; or v1"
+- A loop preheader with a hoisted `/ 5` constant and a float constant in swapped order → swap the two statements in the loop body that use them 7923-7926 "The loop preheader makes a hoisted division"

@@ -7920,3 +7920,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[code] `daddiu a0, zero, 1; or v1, a0, v1`, ours `ori v1, v1, 1`, in an inline called with 1*: the
   inline changes its own parameter: `n |= (u8)(*b & 0x80); *b = n;`, not `*b = n | ...`
   (func_0019F230).
+- *[order] The loop preheader makes a hoisted division constant (`lui 0x6666 / ori 0x6667`, a `/ 5`
+  or `/ 10`) before a float constant (`lui 0x4080 / mtc1`), ours the float first*: hoisted constants
+  come in the order of the statements that use them. Swap the two statements in the loop body: the
+  integer division first (`w = e / 5 * 48; f = (f32)(t - 8) / 4.0f;`) (func_0026EBA0: 99.6% -> MATCH).
