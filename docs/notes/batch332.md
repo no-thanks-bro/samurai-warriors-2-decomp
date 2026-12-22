@@ -299,6 +299,7 @@ Leads for others:
 | func_0019C050 | 0x3A0 | MATCH (was 82.8%), 7 runs | the parameter `u32 m` (it was int); the ids read as `ids[k]`, not through a pointer; set-up order n, w, u, stop; `k` declared before `w` before `u` |
 | func_00102FF0 | 0x40 | MATCH (was 86.7%), 4 runs | it returns the arena's size (the caller ignores it) |
 | func_00102BA0 | 0x160 | MATCH (was 94.3%), 7 runs | the loop `for (b = h->first; ; b = b->next)` ending in `if (b->next == 0) return 0;` |
+| func_001DBC10 | 0x430 | MATCH (was 97.4%), 3 runs | `int need = 0;` before `int idx = ...`, and `idx == 0x1F9 \|\| (u32)(idx - 0x1FA) < 4` |
 
 Check of func_0019C050: **one edit outside the function**, the unit's prototype gets the u32
 parameter (the `sed` line is in the fix file's header). On a copy of the unit with that line,
@@ -333,3 +334,20 @@ Check of func_00102BA0: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/
   after the copy is merged, but it counted as the loop code in front of the label. `do ... while (b)`,
   `b = b->next; if (b == 0) return 0;` and some 60 other shapes (outer loops, dead blocks, inlines) lack
   the nop.
+
+Check of func_001DBC10: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001DB650__func_001DBC10.c`
+-> MATCH, data OK; no edit outside the function.
+
+- [order] The magic constant of a division by a constant: the original `lw a0; lw a1; lui v0; ori v1, v0;
+  subu; mult; addiu v0, K; nop; mfhi`, ours `lw a0; lui v1; lw a1; ori v1, v1; addiu v0, K; subu; mult;
+  mfhi` -> a flag's `x = 0` stands between the quotient and its test in ours: set the flag before the
+  quotient is computed. The parked file had tried ten forms of the test, never this order.
+
+Leads for others:
+- A parked function whose first miss is the division's `lui` / `ori` pair (the record index
+  `x - D_004C7850[0]`, 0x2E8BA2E9): move the statement between the index and its first test in front of
+  the index, then try the test forms again (the best form changes with it).
+- A parked file that scores low in its last arm by exactly one pad nop: the test on `b->next` before the
+  step (func_00102BA0 above).
+- A parked function that calls a static function of its unit last or passes a value on: does it return
+  that value (func_00102FF0 above)?
