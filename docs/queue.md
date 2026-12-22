@@ -334,9 +334,7 @@ Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stag
   effect: func_001CB770 (0x1C0, 61.8%, order), func_001C6870 (0x240, 42.3%, code).
 - [ ] Part I: tu_0024DAA0: func_0024DB00 (0x4E0, 83.0%, code); tu_001145F0: func_00114840
   (0x400, 93.7%, code).
-- [ ] Part J: tu_00147B30: func_0014F880 (0x360, 81.2%, order); tu_00217F50: func_00217F50
-  (0x270, 15.0%, code, standalone file in staging/nonmatching); tu_00245B90: func_00247FA0
-  (0x200, 93.0%, order).
+- [ ] Part J: tu_00147B30: func_0014F880 (0x360, 81.2%, order). (func_00217F50 went to item 336 Part D.)
 
 Notes → `docs/notes/batch330.md`.
 Commit: `tools/commit_batch.sh study 330 "<what>" staging/fixes/<file> staging/improved/<file>`.
@@ -425,7 +423,8 @@ func_002181C0), tu_00236970 (only func_002391A0).
 - [x] Part B: tu_0028AFD0: func_0028C210 (0xA50, not tried).
 - [ ] Part C: tu_0024A750: func_0024AAE0 (0x1490, not tried): into `staging/tu_0024A750.c` (study 334
   Part L: func_0024A750 matches there); start from its twin func_0024C240 (`docs/notes/batch334.md`, Part L).
-- [ ] Part D: tu_00217F50: func_002181C0 (0x390, not tried; VU0 inline asm: `vu0.h`).
+- [ ] Part D: tu_00217F50: func_002181C0 (0x390, not tried; VU0 inline asm: `vu0.h`) and
+  func_00217F50 (0x270, parked in `staging/nonmatching/`): the whole unit.
 - [ ] Part E: tu_00236970: func_002391A0 (0x2C0, 97.1%, a v0 / v1 swap; what was tried is in its
   header: a fresh form from the asm, not more spellings of the step).
 
