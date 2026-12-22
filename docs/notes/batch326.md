@@ -53,3 +53,21 @@ With --apply the tool needs the edit in `src/` first. All three stay global (not
 ### For the next review
 
 - Nothing to decide. `docs/guide/idioms.md` (batch 165's entry) calls this class open: it is solved.
+
+## Part B
+
+**Summary.** tu_001A1EB0: func_001A50E0 **MATCH** (static func_001A4990). func_001A52A0 was matched by batch 311 before this part started.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001A50E0 | 0x1A50E0 | 0x180 | 1 | func_001A4990 (its last callee) static: it never writes v0 |
+| func_001A4990 | 0x1A4990 | 0x60 | 1 | already C; only `static` (fix file goes in with func_001A50E0's) |
+
+Check: `tools/check_fixes.py staging/fixes/tu_001A1EB0__func_001A50E0.c staging/fixes/tu_001A1EB0__func_001A4990.c` ->
+MATCH 94/94, MATCH 22/22, `unit tu_001A1EB0: 57/57 MATCH, data OK` (with Part A's three functions in the unit).
+
+### Idioms (Part B)
+
+- `[order]` / `[regs]` a tail of stores **before a call** whose luis avoid v0 (v1 / a0) while the argument is set last -> the
+  callees behind the tail are `static` and never write v0, so v0 stays live to the void function's end. Closes the open
+  entry "A tail of stores before a call whose luis take v0 / v1".
