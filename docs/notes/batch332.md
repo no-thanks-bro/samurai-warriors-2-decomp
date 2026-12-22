@@ -164,6 +164,7 @@ Check, on a copy of `src/tu_00114ED0.c` with the two `sed` edits of the headers:
 | func_00115C60 | 0x100 | MATCH (was 73.8%), 5 runs | the character an `int`, tested for 0, then copied into a `u8` for the compares and the call; the source pointer from a `const` copy of the parameter; locals declared in register order |
 | func_00116C10 | 0xE0 | MATCH (was 46.4%), 4 runs | the 8-byte registers copied by a two-pass word loop (an inline), the address as `(T *)&rec[0].member + k`, each updated right after its copy |
 | func_001169D0 | 0x240 | MATCH (was 25.2%), 3 runs | plain struct assignments of a u64-bitfield struct into an element of a declared array |
+| func_00199120 | 0x220 | MATCH (was 98.5%), 4 runs | the character-to-stage switch and its compare in one inline that takes the character and the stage as arguments, `#pragma opt_propagation off` |
 
 **Edits outside the functions** (also in the fix files' headers): func_00115C60 needs the rodata range
 `tu_00114ED0,c,0x114ED0-0x118010,0x374840-0x374850,,` in `config/units.csv` (its literal and "cdrom0:"
@@ -184,3 +185,17 @@ New idioms:
   base with offsets -> `(u32 *)((Rec *)&rec[0].member + k)`, not `&rec[k].member`.
 - `lbu v1; bnez v1; ... andi a0, v1, 0xFF` and a0 used from there on -> `int c = *q;` tested, then
   `u8 d = c;` for the rest.
+- Two globals loaded before a switch in the order (switch value, other), two `lui` first; ours loads
+  the other one first and the switch value last -> both as arguments of one inline (switch value
+  first) that holds the switch and the compare, with `#pragma opt_propagation off`. The pragma
+  alone or the inline alone does not do it (6 to 7 bad, or 3 bad).
+
+func_00199120's check: `tools/dk.sh python3 tools/check_fixes.py
+staging/fixes/tu_00197AB0__func_00199120.c` -> MATCH, unit 40/40 MATCH, data OK. Its jump table
+0x377880 is already inside the unit's rodata range; no edit outside the function.
+
+Leads for others:
+- Any parked function with a libgraph register copy (frame, zbuf, tex0, dispfb, display): the
+  first and second idiom above.
+- A `[order]` miss at 98-99% where two loads before a switch or a compare are exchanged: both as
+  arguments of an inline, with and without `opt_propagation off`.
