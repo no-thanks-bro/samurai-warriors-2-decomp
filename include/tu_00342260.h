@@ -6,7 +6,9 @@
 #define TU_00342260_H
 
 #include "common.h"
+#include "types.h"          /* QVec */
 
+void func_00342260(int side, QVec *out);    /* the point 30000 units from the camera (batch 313: tu_00217F50.c) */
 void func_00343410(int k);                  /* stage start: stage k's effect systems on */
 void func_003434B0(void);                   /* stage end */
 void func_00343530(f32 t);                  /* per frame: step by t */

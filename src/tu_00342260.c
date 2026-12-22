@@ -60,7 +60,6 @@ float func_001FA700(void *p);   /* SecretsScene.c: ground height under p */
 
 /* ---- this unit ---- */
 
-void func_00342260(int side, QVec *out);
 static void func_003423D0(void);
 static void func_00342A70(int k);
 static void func_00342A80(void);

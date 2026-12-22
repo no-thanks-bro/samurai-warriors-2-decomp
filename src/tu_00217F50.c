@@ -66,7 +66,6 @@ extern f32 D_00369750[5][7];        /* .data pass values per stage row */
 
 /* ---- other units ---- */
 int func_00190910(QVec *pos, int bit);
-void func_00342260(int side, QVec *out);
 
 /* ---- this unit ---- */
 void func_00217F50(void);

@@ -318,7 +318,7 @@ a unit's public types and prototypes, once another C file needs them (named afte
 
 ### `include/tu_00342260.h`
 
-(batch 173, new; tu_00342260.c, StateBattle.c, StgAmbient.c, tu_001DDC50.c, tu_001DEA00.c include it) the weather / sky layer: `func_00343410(int k)` (stage start), `func_003434B0` (end), `func_00343530(f32)` / `func_00343660` (step, settle; moved from types.h), `func_003435A0(int a, int b)` (draw); StateBattle.c and tu_001DEA00.c dropped their copies; batch 179 (tu_00346AD0.c includes it too): `u32 *func_00343150(u32 *)` / `u32 *func_003431D0(u32 *)` (work frame on / off), `func_00343290(u64, u8, ...)` (asm), `f32 func_003433F0(void *)` (was `void`; returns func_001FA700's height)
+(batch 173, new; tu_00342260.c, StateBattle.c, StgAmbient.c, tu_001DDC50.c, tu_001DEA00.c include it) the weather / sky layer: `func_00343410(int k)` (stage start), `func_003434B0` (end), `func_00343530(f32)` / `func_00343660` (step, settle; moved from types.h), `func_003435A0(int a, int b)` (draw); StateBattle.c and tu_001DEA00.c dropped their copies; batch 179 (tu_00346AD0.c includes it too): `u32 *func_00343150(u32 *)` / `u32 *func_003431D0(u32 *)` (work frame on / off), `func_00343290(u64, u8, ...)` (asm), `f32 func_003433F0(void *)` (was `void`; returns func_001FA700's height) Batch 313: `void func_00342260(int side, QVec *out)` (tu_00217F50.c uses it), so the header includes types.h.
 
 ### `include/tu_00343F40.h`
 
