@@ -242,7 +242,7 @@ Units of this item: tu_001A1EB0, tu_0030BFF0, tu_00151020, tu_0023BAE0, tu_00103
   code), func_001A50E0 (0x180, 88.3%, order), func_001A52A0 (0x2D0, 77.5%, order).
 - [x] Part C: tu_001A1EB0: func_001A63F0 (0x340, 71.5%, code), func_001A4250 (0x210, 68.4%,
   flow), func_001A4AD0 (0x360, 62.6%, code).
-- [ ] Part D: tu_001A1EB0: func_001A1F20 (0x870, 30.3%, flow), func_001A6730 (0x110, 7.6%,
+- [x] Part D: tu_001A1EB0: func_001A1F20 (0x870, 30.3%, flow), func_001A6730 (0x110, 7.6%,
   code).
 - [ ] Part E: tu_0030BFF0: func_0031D9C0 (0x290, 84.7%, order), func_00315430 (0x6C0, 80.9%,
   flow).
@@ -369,7 +369,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
 - [x] Part F: StatePreBattle: func_00231C50 (0x410, 96.5%, regs), func_00233120 (0x580, 94.6%,
   regs).
 - [x] Part G: tu_0034B300: func_0034C1E0 (0x920, 59.9%, calls).
-- [ ] Part H: SceneLoading: func_003542E0 (0x840, 91.8%, order).
+- [x] Part H: SceneLoading: func_003542E0 (0x840, 91.8%, order).
 - [ ] Part I: tu_00268030: func_00268A00 (0x6B0, 63.5%, flow); tu_00190780: func_001909B0
   (0x130, 90.5%, flow), func_00190B60 (0x130, 82.9%, flow).
 - [ ] Part J: MovieTelop: func_001F1960 (0x3D0, 66.7%, regs); tu_0016E9E0: func_0016ED30

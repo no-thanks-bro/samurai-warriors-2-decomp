@@ -260,3 +260,41 @@ New idioms:
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0034B300__func_0034C1E0.c` -> `MATCH 583/583`,
 `unit tu_0034B300: 10/10 MATCH, data OK`.
 For the next review: nothing.
+
+## Part H (SceneLoading)
+
+**Summary.** func_003542E0 (0x840 bytes) MATCHES, 526 of 526 instructions; one fix file, nothing in the build changed.
+With it SceneLoading has no parked function left (13 of 13).
+
+| function | address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- | --- |
+| func_003542E0 | 0x3542E0 | 0x840 | 91.8% | 1 (40 versions) | the XYZ word as an inline, the ST words without locals |
+
+| change | score |
+| --- | --- |
+| the vertex macro replaced by the inline `im_xyz2` of `src/im_manager.c` (takes `&x, &y`, returns the GS word) | 96.8% |
+| and the four ST words written out at each store, again in the `if (pass)` block, no `u64 st0..st3` | MATCH |
+
+Five forms of the inline give the same bytes (y through an int or s64 local, a depth parameter, z / w stored first); these do
+not, each with the written-out ST words: x and y as values 97.0%, the result through a `u64` local 92.0%, x in a `long` local
+88.4% (the `long` X lead of batch 332 Part B does not hold here: the original extends X after the `div`).
+
+Fix file: `staging/fixes/SceneLoading__func_003542E0.c`. It matches global and static; its only caller is func_00354DE0, so
+static is right (the `sed` line is in the header; the unit was 13/13 with it in a scratch copy).
+
+New idioms:
+
+- *[order] / [regs] Vertex words built by a macro: only the first one differs (the 0x8000 constant is set before the `mult`, in
+  the original after the `mflo`)*: make the whole vertex an inline that returns the `u64` word and reads the point through
+  pointers (`p[6] = xyz(&v, &iv, &x, &y);`) - func_003542E0, as func_002254F0.
+- *[order] The packed ST words of stack floats are loaded in another order and mixed with the last vertex's `sd`; the original
+  keeps them in registers for a second, conditional set of stores*: no locals, the expression written out at both places, the
+  compiler shares it itself - func_003542E0.
+- *Method*: a unit that has a copy of another unit's static helper (here func_00354240 = func_002236C0) has the code around it
+  from there too: read that unit's inlines before any sweep.
+
+### Check (Part H)
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/SceneLoading__func_003542E0.c` -> `MATCH 526/526`,
+`unit SceneLoading: 13/13 MATCH, data OK`.
+For the next review: nothing.
