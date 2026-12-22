@@ -308,7 +308,7 @@ lines name the model -, at most ten runs, matched → `staging/fixes/`, not matc
 `staging/improved/` with the next step). Units of this item: SceneTitle, cmnparts,
 tu_001652F0 (the real-build lane stays out).
 
-- [ ] Part A: func_0029E680 (SceneTitle, 0x630).
+- [x] Part A: func_0029E680 (SceneTitle, 0x630).
 - [ ] Part B: func_0029F470 (SceneTitle, 0x690; it and Part A share the twin
   func_00311390 of tu_0030BFF0.c - look at each other's result first).
 - [ ] Part C: func_0029ECB0 (SceneTitle, 0x7C0).
