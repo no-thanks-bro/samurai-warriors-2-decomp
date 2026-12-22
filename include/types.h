@@ -621,7 +621,11 @@ extern int D_004E2DC8[];    /* stage words [5] (StateDemo.c, SeManager.c, StgTex
 extern int D_004E2DDC[];    /* (StateDemo.c, StgTexture.c) */
 extern int D_004E2FA8[4];   /* (StateDemo.c, StgTexture.c); sized (batch 87): MiniMap.c 0x219CD0 reloads it in a loop */
 extern u32 D_004E2F70[];    /* flag word in the game state block 0x4DEAB0.. */
+extern u8 D_004E18F2[];     /* setting byte after D_004E18F0: the BGM volume (five units) */
 extern u8 D_004E18F3[];     /* sound setting byte after D_004E18F0 (SeManager.c, StateConfig.c) */
+extern u8 D_004E18F4[];
+extern volatile s8 D_004E18F5[];  /* volatile: StateConfig.c func_001EA370 reads each twice */
+extern volatile s8 D_004E18F6[];
 extern int D_004E2F7C[];    /* restore-pass flag word (StateDemo.c, Stage.c; ObjAction tests == 1) */
 extern int D_0039C4A8;      /* .sbss (SecretsScene.c, Stage.c) */
 extern int D_0039C4C8;      /* .sbss (MotionManager.c, tu_00151020.c; 7 units in all) */

@@ -63,7 +63,7 @@ Standing lines of this lane ("steps 1 and 2" in an item are these two):
 to seven files, one configure and one commit each, which files go alone, the "Timing" notes —
 is in `docs/agent_brief.md` §5 since batch 275.
 
-### [ ] 311 | real build | the fix files of studies 320 / 322, and two list parts
+### [x] 311 | real build | the fix files of studies 320 / 322, and two list parts
 
 Needs: 309 ticked. Units of this item: those of the fix files (never a unit the running
 study is in), and in Parts A / B the units of the parked files they match.

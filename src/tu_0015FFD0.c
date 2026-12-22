@@ -22,6 +22,7 @@
 #include "SceneCharaSel.h"
 #include "SceneStageSel.h"
 #include "tu_0017BFE0.h"
+#include "tu_001A1EB0.h"     /* func_001A52A0, load the save info */
 #include "tu_003524F0.h"
 #include "StateDemo.h"      /* int func_001C5F00 (the demo flag; tested without an andi) */
 
@@ -54,7 +55,6 @@ void func_002A6BF0(void);       /* menu draw */
 void func_002AD960(void);
 void func_002B4FC0(void);
 /* tu_001A1EB0.c */
-void func_001A52A0(u8 *src);    /* load the save info (asm, parked) */
 void func_001A5640(u8 *dst, u8 *src);
 
 static int func_00160000(u8 k);

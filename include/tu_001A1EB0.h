@@ -21,4 +21,7 @@ int func_001A5C80(int ch);
 /* unlock character c (0 = it was unlocked already; tu_0027C110.c's func_00286110) */
 int func_001A60E0(int c);
 
+/* the game state from a save buffer, the options kept (tu_0015FFD0.c) */
+void func_001A52A0(u8 *src);
+
 #endif

@@ -112,7 +112,6 @@ extern T23BS4 D_004E5030;
 extern u16 D_004E55F8[];       /* slot 4's portraits (bit 15 = none) */
 extern u8 D_004E55FC[];         /* slot 4's side */
 extern u8 D_004E5BD8[];         /* the layout flag (tu_001B5390.c) */
-extern u8 D_004E18F2[];         /* the BGM volume byte (StateConfig.c) */
 
 /* ---- other units' functions ---- */
 

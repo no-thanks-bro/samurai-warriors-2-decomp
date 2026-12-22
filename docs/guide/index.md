@@ -331,6 +331,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The element copy of a `.data` template interleaved another way with what follows → an initialiser through a cast, `T t = *(T *)&D;` 8533-8535 "The element copy of a `.data` template"
 - A run of like statements `*(T *)(TABLE[n] + c + base) = src[n]`, all instructions right, the base's `addiu` too early → the value and the offset in two locals every statement sets again 8555-8558 "A run of like statements"
 - A struct copy in a repeated macro: the original forms the destination before the source, ours the source first → the index and the source as locals of the function, set again at each use 8575-8578 "A struct copy `chara[c].r[k] = *src`"
+- Bitfields copied from a global one by one, ours hoists the loads of the global bytes → the copies in the fields' own order, one byte finished before the next 8586-8588 "Bitfields copied one by one between a record"
 
 ## [code] instructions added or missing
 

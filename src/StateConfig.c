@@ -30,10 +30,6 @@ typedef struct {
     u8 rest : 6;
 } Bits4E18F1;
 extern Bits4E18F1 D_004E18F1[];
-extern u8 D_004E18F2[];
-extern u8 D_004E18F4[];
-extern volatile s8 D_004E18F5[];  /* volatile: func_001EA370 reads each twice */
-extern volatile s8 D_004E18F6[];
 extern u8 D_004E18DC[];
 
 /* option work copy CfgOpt (func_001EA370 fills it from the settings): StateConfig.h */

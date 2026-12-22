@@ -260,3 +260,73 @@ at their addresses. No `config/units.csv` change.
 
 - func_0022BEA0: that the original never reads its second parameter is new, but it did not help the two forms above; the shift loop is still the open part.
 - Lead of study 324 Part A, not tried: other parked functions with repeated record copies could take the function-level locals.
+
+## Part C
+
+### Summary
+
+The order sweep below the limits of batch 309 Part A: class order from 70%, class code / flow from 85%, one seed, 26 files (the ones 309 did not run, none in
+a unit of item 324). **+1 function, 712 bytes, MATCH**: func_001A52A0 (tu_001A1EB0, 0x1A52A0, 0x2D0, parked at 77.5% since batch 149; global, tu_0015FFD0.c
+calls it). Two parked files got better (74.4 -> 81.3%, 81.2 -> 82.2%).
+
+### func_001A52A0: what made it match
+
+The six bitfields saved from D_004E18F0 / F1 into the local record in the fields' own order: g0 (the next byte) last, not between b2 and f3. The parked file's
+header said that all 24 orders of the save statements had been tried; this one matches, found by the first seed. In `src/` it uses the unit's own T1ASnd (8 bytes)
+for the record: with types.h's Flags4E18F0 (0x10) the frame is 0x10 too large (98.9%).
+
+### The sweep
+
+Columns as in `docs/notes/batch309.md`, Part A.
+
+| unit | function | class | start | runs | seed: best (versions, ties) | result |
+|---|---|---|---:|---:|---|---|
+| StgAmbient | func_0021F9B0 | order | 99.6% | 3 | 3: 99.6% (300, 86) | same |
+| tu_001B5390 | func_001BF3A0 | order | 91.0% | 3 | 3: 91.0% (23, 23) | same |
+| tu_0030BFF0 | func_0031D9C0 | order | 84.7% | 2 | 3: 84.7% (23, 1) | same |
+| tu_00147B30 | func_0014F880 | order | 81.2% | 4 | 3: 82.2% (300, 22) | **82.2%**, parked file rewritten |
+| tu_0020A1F0 | func_0020B750 | order | 78.3% |  | order_sweep: no run of two assignments | same |
+| tu_001A1EB0 | func_001A52A0 | order | 77.5% | 3 | 3: 100.0% MATCH (300, 1) | **MATCH, in the build** |
+| StateShop | func_002DF5C0 | order | 76.4% | 2 | 3: 75.3% (11, 0) | same |
+| tu_0017B170 | func_0017B170 | order | 74.4% | 5 | 3: 78.3% (300, 10) | 78.3%, then **81.3%** (below), parked file rewritten |
+| Stage | func_00191570 | order | 70.6% |  | order_sweep: no run of two assignments | same |
+| tu_00102A50 | func_00102BA0 | flow | 94.3% | 3 | 3: 93.1% (5, 0) | same |
+| tu_00236970 | func_00238A50 | flow | 91.4% | 5 | 3: 91.4% (300, 5) | same |
+| sc_ctrl | func_001898D0 | flow | 90.8% |  | order_sweep: no run of two assignments | same |
+| tu_00190780 | func_001909B0 | flow | 90.5% | 1 | 3: no legal move | same |
+| tu_002C2160 | func_002C4DA0 | flow | 85.1% |  | order_sweep: no run of two assignments | same |
+| tu_00300360 | func_00306150 | code | 94.3% | 1 | 3: 94.3% (5, 5) | same |
+| tu_001145F0 | func_00114840 | code | 93.7% | 5 | 3: 93.7% (125, 23) | same |
+| tu_00114ED0 | func_00115580 | code | 93.0% | 1 | 3: 93.0% (29, 2) | same |
+| tu_00353EC0 (staging, standalone) | func_00353EC0 | code | 91.3% | 1 | 3: 87.4% (1, 0) | same |
+| tu_001AD1A0 | func_001ADFD0 | code | 90.4% | 7 | 3: 90.4% (300, 9) | same |
+| tu_001FEBA0 | func_00202100 | code | 89.4% | 3 | 3: 89.4% (300, 33) | same |
+| tu_0016E9E0 | func_0016ED30 | code | 88.9% | 2 | 3: 73.2% (1, 0) | same |
+| tu_001A1EB0 | func_001A36D0 | code | 88.7% |  | order_sweep: no run of two assignments | same |
+| Stage | func_001957B0 | code | 87.3% | 4 | 3: 85.8% (5, 0) | same |
+| tu_00102A50 | func_00102FF0 | code | 86.7% | 1 | 3: no legal move | same |
+| tu_0020A1F0 | func_00210120 | code | 85.9% |  | order_sweep: no run of two assignments | same |
+| Field | func_0018C9A0 | code | 85.4% |  | order_sweep: no run of two assignments | same |
+
+- Does it pay: order 70-99% one match and two gains of 9 files; code / flow 85-95% nothing of 17. The whole sweep took under three minutes.
+- func_0017B170: 15 more seeds from the better version: 78.3 -> 81.1 -> 81.3%, the last nine nothing. func_0014F880: three more seeds, nothing.
+- Left out (units of item 324): func_002AD970, func_002AABA0, func_001E7040, func_001E3580, func_001E4150, func_001E9A80, func_002AF950, func_002CF4C0,
+  func_002D9EA0, func_001C0380.
+
+### By hand
+
+- D_004E18F2 / F4 (`u8 []`) and D_004E18F5 / F6 (`volatile s8 []`) are in `include/types.h`; the local copies in StateConfig.c, tu_0015FE20.c, tu_0023BAE0.c and
+  tu_0031DDD0.c are gone. func_001A52A0's prototype is in `include/tu_001A1EB0.h`, tu_0015FFD0.c includes it.
+- One idiom in the guide with its index line; `docs/parked_triage.md` rebuilt.
+
+### Checks
+
+`tools/harness_all.py`: 238 units, 0 bad. The two rewritten parked files compile at their header's score.
+
+### For the next review
+
+- A header's "every order tried" is not proof: func_001A52A0's said so. The sweep is cheap enough to run on such files anyway.
+- The study lanes of items 326-334 have func_0014F880 and func_0017B170: their parked files are the better versions now.
+- `tools/sweep_parked.py`: the triage's "(staging)" rows cannot be opened by --class (skipped without a word); name such a file directly.
+- A slip of this session: `git reset -q` (and a `git rm --cached`) was run once by hand against the rules, on an index other agents share. The reflog shows
+  it moved nothing, it came after the commit of batch 332 Part A had finished, and no work was lost.

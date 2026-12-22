@@ -1,5 +1,5 @@
-/* Score (batch 177, tools/check_parked.sh): 81.2% against src/tu_00147B30.c - func_0014F720 is static there since batch 177 (64.2% while it was global). */
-/* func_0014F880 (0x14F880) -- PARKED, batch 137: best 81.2% (40 bad, 213 insns, same count).
+/* Score (batch 177, tools/check_parked.sh): 82.2% (81.2% before batch 311) against src/tu_00147B30.c - func_0014F720 is static there since batch 177 (64.2% while it was global). */
+/* func_0014F880 (0x14F880) -- PARKED, batch 137: best 82.2% (38 bad, 213 insns, same count).
    Re-run: tools/dk.sh python3 tools/mwcc_try.py src/tu_00147B30.c --variants nonmatching/tu_00147B30/func_0014F880.c --short
    NOTE: the 81.2% needs `static void func_0014F720` in src (batch 80 rule: F880 keeps t0 across
    the call to its static callee above it; F880 is F720's only caller, and F720 still matches as
@@ -21,7 +21,8 @@
    col[3] through a u8 / int local, the outer m declared last or assigned after the head (65%).
    Next: find what makes MWCC narrow col[3] in place (`andi t0, t0, 0xFF`, F4B0 has `andi v0,
    a1` for its parameter): the head written out in F880 with a u8 local for alpha, or the
-   colour passed as a u8 array / struct of four u8. */
+   colour passed as a u8 array / struct of four u8.
+   Batch 311 Part C (order sweep): `addr = 0x14;` moved up in the head, 82.2%; three more seeds from there: nothing. */
 //@ func_0014F880 0x14f880
 //== best
 static inline void t147_head2(T147Inst2 *p, u8 alpha) {
@@ -35,6 +36,7 @@ static inline void t147_head2(T147Inst2 *p, u8 alpha) {
     b = &p->blk[SPR(int, 0x150)];
     m = T147_MDL(p);
     b->fC0[3] = alpha;
+    addr = 0x14;
     b->tex[0] = m->tex;
     b->fC0[2] = m->f24;
     w = p->f1E0[SPR(int, 0x150)];
@@ -44,7 +46,6 @@ static inline void t147_head2(T147Inst2 *p, u8 alpha) {
     q = &w[3];
     n = m->f24 * 4;
     cnt = n + 1;
-    addr = 0x14;
     if (n > 0x100) {
         *q = SCE_VIF1_SET_UNPACK(0x14, 0, 0x0C, 0);
         addr += 0x100;

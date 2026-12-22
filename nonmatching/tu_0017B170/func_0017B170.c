@@ -1,4 +1,4 @@
-/* func_0017B170 - NON-MATCHING (batch 276): best 74.4% (188 bad, orig 567 / compiled 567 insns)
+/* func_0017B170 - NON-MATCHING (batch 276): best 81.3% (batch 311; 74.4% before; orig 567 / compiled 567 insns)
  * against src/tu_0017B170.c (a --variants file: the version below replaces the function's
  * INCLUDE_ASM line there; the font types T17BFRec / T17BFCtx / T17BFSt stay in the unit;
  * promoted in batch 267). Diff class: scheduling / register allocation. The control flow, the
@@ -23,6 +23,9 @@
  * blocks / 41), 32.8-33.0% above the RGBAQ words, the macros moved above them 25.4%. The or swaps
  * there are in the RGBAQ byte packing (dsll 8 / 16 / 24); the miss stays the byte-load interleave
  * (the lead above stands).
+ * Batch 311 Part C (tools/sweep_parked.py, one seed, then a climb of 15 seeds): 74.4 -> 81.3% by the places of q in both
+ * blocks: loop: `q = D_0039C4D8;` after p[9], q[0] unchanged; tail: q before `p = t17b_get(0x80);`, `q[0] = 0x30000008;`
+ * after the 0x13000000 store. The last nine seeds gave nothing more: the rest is not statement order.
  */
 //@ func_0017B170 0x17B170
 //== best
@@ -103,7 +106,6 @@ void func_0017B170(T17BFCtx *c, void *s)
             x = c->x - 2 + (k % 2) * 4;
             y = c->y - 2 + (k / 2) * 4;
             p = t17b_get(0x80);
-            q = D_0039C4D8;
             p[0] = 0xE400000000008001;
             p[1] = 0x0053153153153160;
             p[2] = 0x15C;
@@ -118,6 +120,7 @@ void func_0017B170(T17BFCtx *c, void *s)
             p[14] = SCE_GS_SET_UV(((c->rec->gw + u) << 4) | 8, ((c->rec->f22 - 1 + v) << 4) | 8);
             p[6] = SCE_GS_SET_XYZ((x << 4) + 0x6C00, (y << 4) + 0x7200, fs->f1C);
             p[9] = SCE_GS_SET_XYZ(((x + c->w) << 4) + 0x6C00, (y << 4) + 0x7200, fs->f1C);
+            q = D_0039C4D8;
             p[12] = SCE_GS_SET_XYZ((x << 4) + 0x6C00, ((y + c->h) << 4) + 0x7200, fs->f1C);
             p[15] = SCE_GS_SET_XYZ(((x + c->w) << 4) + 0x6C00, ((y + c->h) << 4) + 0x7200, fs->f1C);
             q[0] = 0x30000008;
@@ -129,8 +132,8 @@ void func_0017B170(T17BFCtx *c, void *s)
             D_0039C4D8++;
         }
     }
-    p = t17b_get(0x80);
     q = D_0039C4D8;
+    p = t17b_get(0x80);
     p[0] = 0xE400000000008001;
     p[1] = 0x0053153153153160;
     p[2] = 0x15C;
@@ -147,12 +150,11 @@ void func_0017B170(T17BFCtx *c, void *s)
     p[9] = SCE_GS_SET_XYZ(((c->x + c->w) << 4) + 0x6C00, (c->y << 4) + 0x7200, fs->f1C);
     p[12] = SCE_GS_SET_XYZ((c->x << 4) + 0x6C00, ((c->y + c->h) << 4) + 0x7200, fs->f1C);
     p[15] = SCE_GS_SET_XYZ(((c->x + c->w) << 4) + 0x6C00, ((c->y + c->h) << 4) + 0x7200, fs->f1C);
-    q[0] = 0x30000008;
     q[1] = (u32)p;
     D_0039C4D8 = q + 2;
     *D_0039C4D8 = 0x13000000;
+    q[0] = 0x30000008;
     D_0039C4D8++;
     *D_0039C4D8 = 0x51000008;
     D_0039C4D8++;
 }
-

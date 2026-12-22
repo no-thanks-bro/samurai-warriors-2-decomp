@@ -114,7 +114,6 @@ typedef struct {
 
 /* ---- data (all extern) ---- */
 
-extern u8 D_004E18F2[];         /* .bss the BGM volume byte (StateConfig.c, tu_001A1EB0.c) */
 extern u8 D_004C9528[];         /* .bss sc_ctrl.c's flag byte */
 extern int D_004CA838[];        /* .bss sc_ctrl.c's row: two event ids [2] (only used here) */
 extern u8 *D_004CA8AC[];        /* .bss sc_ctrl.c's pointer, byte table at +0x42 (7 units) */

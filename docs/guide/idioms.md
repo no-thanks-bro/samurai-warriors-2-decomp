@@ -8583,3 +8583,6 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   order takes the fill (func_0022DAF0, 99.9% -> MATCH).
 - *[code] A load of a global in the delay slot of a switch's range check, its value used in two cases, ours loads it in each case*:
   read it into a local before the switch (func_0022DAF0, page 8's floor `D_004E2FA8`).
+- *[order] Bitfields copied one by one between a record and a global, the original loads each global byte only after the store before it,
+  ours hoists all the loads to the top*: the copies in the fields' own order, byte by byte (b0, b1, b2, f3, f5, then g0 of the next byte), not
+  the next byte's field in between (func_001A52A0, 77.5% -> MATCH; the frame also needs the saved record at its own size, 8 bytes not 0x10).

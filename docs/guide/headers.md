@@ -81,7 +81,7 @@ Old section numbers (`guide §N`, `section N` in notes, tools and this text) poi
 | `include/tu_003524F0.h` | save block functions |
 | `include/tu_00100DE0.h`, `include/tu_00100840.h` | display / vsync / DMA (included by types.h); CD read queue |
 | `include/tu_0019D020.h` | unit-name / title / stat-bonus functions (included by types.h) |
-| `include/tu_001A1EB0.h` | stat functions, `func_001A60E0` |
+| `include/tu_001A1EB0.h` | stat functions, `func_001A60E0`, `func_001A52A0` |
 | `include/tu_00103060.h` | pad record `T103Pad D_0043FA00` (included by types.h), pad functions |
 | `include/tu_0024A2C0.h` | seven character helpers |
 | `include/tu_0031DDD0.h` | battle sound sources and event requests (`TddRec`) |
@@ -378,6 +378,7 @@ a unit's public types and prototypes, once another C file needs them (named afte
 ### `include/tu_001A1EB0.h`
 
 (batch 241, new; tu_001A1EB0.c, ScenePreBattle.c, tu_0019D020.c and tu_0027C110.c include it) the eight stat functions `int func_001A5660 .. func_001A5C80(int ch)` with the definitions' `int` type (ScenePreBattle.c had `void` copies of the first four, tu_0019D020.c local `int` copies of all eight - both dropped) and `int func_001A60E0(int c)` (unlock character c; 0 = it was unlocked already); tu_0030BFF0.c still has its own `int func_001A5660(int ch)` line (same type) - every unit and parked score unchanged
+(batch 311) `void func_001A52A0(u8 *src)` (load the game state, the options kept; tu_0015FFD0.c includes the header for it). The setting bytes D_004E18F2 / F4 (`u8 []`) and F5 / F6 (`volatile s8 []`) are in `types.h` beside D_004E18F3 (the local copies of five units gone).
 
 ### `include/tu_00103060.h`
 

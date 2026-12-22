@@ -3,7 +3,7 @@
    func_001A6F70), the battle / player resets (func_001A4F70, func_001A50E0), the per-player
    counters, the officers carried into a battle (func_001A4800 / 4910 / 4990), the stat sums of
    the characters and officers (func_001A5660 .. func_001A6070), the unlock bits
-   (func_001A60E0) and the save copies (func_001A5260 / 5570 / 5640).
+   (func_001A60E0) and the save copies (func_001A5260 / 52A0 / 5570 / 5640).
 
    This unit sees the game state through its own view T1AGs (`GS`, a cast of &D_004DEAB0;
    offsets [V] from this unit's code). It differs from types.h's GameState where GameState is
@@ -1084,8 +1084,50 @@ u8 *func_001A5260(u8 *dst) {
     return dst + 0x452C;
 }
 
-/* func_001A52A0: NON-MATCHING (77.5%, the save half's load schedule), best attempt in nonmatching/tu_001A1EB0/func_001A52A0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A52A0);
+/* a load: the game state from the save buffer src, the options kept - the two pad set-ups, the
+   setting bits and the five setting bytes are saved in front of the copy and written back */
+typedef struct { T1APad p[2]; } T1APads;
+typedef struct {
+    T1APads pads;       /* 0x00 */
+    T1ASnd b;          /* 0x24: only its bits are used */
+} T1ASave2;
+
+static inline void t1a_getb(T1ASnd *q) {
+    q->b0 = D_004E18F0.b0;
+    q->b1 = D_004E18F0.b1;
+    q->b2 = D_004E18F0.b2;
+    q->f3 = D_004E18F0.f3;
+    q->f5 = D_004E18F0.f5;
+    q->g0 = D_004E18F0.g0;
+}
+
+//@ func_001A52A0 0x1A52A0
+void func_001A52A0(u8 *src) {
+    T1ASave2 sv;
+    u8 f2, f3, f4;
+    s8 f5, f6;
+
+    sv.pads = *(T1APads *)&D_004DEAB0.pad2E16[6];
+    t1a_getb(&sv.b);
+    f2 = D_004E18F2[0];
+    f3 = D_004E18F3[0];
+    f4 = D_004E18F4[0];
+    f5 = D_004E18F5[0];
+    f6 = D_004E18F6[0];
+    func_00118E30(&D_004DEAB0, src, 0x452C);
+    *(T1APads *)&D_004DEAB0.pad2E16[6] = sv.pads;
+    D_004E18F0.b0 = sv.b.b0;
+    D_004E18F0.b1 = sv.b.b1;
+    D_004E18F0.b2 = sv.b.b2;
+    D_004E18F0.f3 = sv.b.f3;
+    D_004E18F0.f5 = sv.b.f5;
+    D_004E18F0.g0 = sv.b.g0;
+    D_004E18F2[0] = f2;
+    D_004E18F3[0] = f3;
+    D_004E18F4[0] = f4;
+    D_004E18F5[0] = f5;
+    D_004E18F6[0] = f6;
+}
 
 /* the save record of the battle settings (12 bytes) */
 typedef struct {
