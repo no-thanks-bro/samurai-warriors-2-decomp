@@ -4,21 +4,24 @@
    the parts pack, 22 interpolators, the phase / cursor bytes, a group list and a stage list),
    the stage info table D_004C7844, the game state D_004DEAB0 (per-stage records at 0x2150, item
    records at 0x254A). Functions in address order; a function still in asm is an INCLUDE_ASM line.
-   Notes: docs/notes/batch66.md, batch69.md, batch73.md.
+   Notes: docs/notes/batch66.md, batch69.md, batch73.md, batch320.md.
 
-   Status: 35 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
+   Status: 37 of 38 functions MATCH. Batch 73 added the large func_002B0730 (0x420),
    func_002B0B50 (0x600), func_002B49C0 (0x470) and the phase switch func_002B5D10 (0xDC0).
    Parked in nonmatching/SceneStageSel/: func_002B5960 (63.8%). func_002B4460 (0x560) matched in
    batch 77 from batch 76's fix; the VU0 func_002B1360 (0x9A0) in batch 85.
-   Not attempted: the VU0 functions func_002B1D00 (0x1290), func_002B2F90 (0x14D0). Static: func_002B0670, func_002B06D0, func_002B5B30 (their C callers keep argument /
-   temp registers across the calls); everything else global. No pragmas.
+   The VU0 functions func_002B1D00 (0x1290) and func_002B2F90 (0x14D0), the rings of the group and
+   the stage pictures, in batch 309 from study 320's fix files. Static: the functions only this unit
+   calls (the C callers of func_002B0670, func_002B06D0 and func_002B5B30 keep argument / temp
+   registers across the calls). No pragmas.
 
    Data:
      .bss    0x5C1D30-0x5C1F20 D_005C1D30 (SsWork); D_005C1EF4 / D_005C1EF5 also read by the asm
              tu_00278E50
      .sbss   0x39C718 D_0039C718 (u8)
      .rodata 0x38DD60-0x38DDA0 from C (config/units.csv, batch 73): "%d" (func_002B49C0) and the
-             jump table of func_002B5D10. Externs: 0x38DC50-0x38DCF0 the position tables of
+             jump table of func_002B5D10. Externs: D_0038DC10 / D_0038DD1C (the path and the
+             places of the picture rings), 0x38DC50-0x38DCF0 the position tables of
              func_002B1150, D_0038DCF0 (stage ids, also func_002B4460), "SceneStageSel.c"
              D_0038DDA0 (its last byte is the folded label D_0038DDAF of ObjAction.c, so no C
              literal) */
@@ -126,8 +129,8 @@ static void func_002B0730(void);
 static void func_002B0B50(void);
 static void func_002B1150(int c, int k, int *x, int *y);
 static void func_002B1360(int k);
-void func_002B1D00(void);
-void func_002B2F90(void);
+static void func_002B1D00(void);
+static void func_002B2F90(void);
 static void func_002B4460(void);
 static void func_002B49C0(void);
 u8 func_002B5090(void);
@@ -239,7 +242,7 @@ static void func_002B04E0(int i, int j, s16 *pt, int a, f32 sx, f32 sy, int c, i
 }
 
 /* the floats before c / b (batch 85): the same code here, and the caller func_002B1360 sets
-   f13 early and t0 = b last (its other callers func_002B1D00 / func_002B2F90 are asm) */
+   f13 early and t0 = b last (func_002B1D00 / func_002B2F90 call it the same way) */
 //@ func_002B0550 0x2b0550
 static void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 {
@@ -252,8 +255,9 @@ static void func_002B0550(int i, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
     func_001B15B0(W.buf, i, pos, col, b, c, sx, sy);
 }
 
+/* Draws image i / j of the unit's parts pack at a point with a colour and two scales */
 //@ func_002B05B0 0x2b05b0
-static void func_002B05B0(int i, int j, s16 *pt, u8 *col, int c, int b, f32 sx, f32 sy)
+static void func_002B05B0(int i, int j, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)
 {
     f32 pos[4];
 
@@ -657,9 +661,403 @@ static void func_002B1360(int k)
     }
 }
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B1D00);
+/* a point of the group carousel's path (SceneTitle.c StPt) */
+typedef struct {
+    s16 x, y;
+} SsPt;
+typedef struct {
+    QVec r[4];
+} SsMat;
+/* a record of the draw order: tu_00118670's T118Rec, the key first */
+typedef struct {
+    f32 key;            /* 0x0 */
+    int k;              /* 0x4 the entry */
+    int f8, fC;
+} SsKey;
+extern const SsPt D_0038DC10[]; /* .rodata the path: four cubic Bezier segments, closed */
+void func_00118670(int n, SsKey *a);    /* tu_00118670: sorts by the key */
 
-INCLUDE_ASM("asm/nonmatchings/SceneStageSel", func_002B2F90);
+/* the point as ints; the NULL tests stay in the code for the caller's locals (SceneTitle.c st_out) */
+static inline void ss_out(int *x, int *y, QVec *o)
+{
+    if (x != NULL) {
+        *x = (int)o->x;
+    }
+    if (y != NULL) {
+        *y = (int)o->y;
+    }
+}
+
+/* the four control points from point n on into the matrix M */
+#define SS_CSEG(M, n)                                                                   \
+    for (j = 0; j < 4; j++) {                                                           \
+        M.r[j].x = D_0038DC10[n + j].x;                                                 \
+        M.r[j].y = D_0038DC10[n + j].y;                                                 \
+        M.r[j].z = 0.0f;                                                                \
+        M.r[j].w = 0.0f;                                                                \
+    }
+/* the point of the path at t (a variable, 0..4, wrapped round) into xN, yN (SceneTitle.c ST_CURVE);
+   N = the number of the function's locals q, out, m, mc */
+#define SS_CURVE(N, t)                                                                  \
+    {                                                                                   \
+        f32 u;                                                                          \
+        int j;                                                                          \
+                                                                                        \
+        if (0.0f > t) {                                                                 \
+            t += 4.0f;                                                                  \
+        }                                                                               \
+        if (4.0f <= t) {                                                                \
+            t -= 4.0f;                                                                  \
+        }                                                                               \
+        if (1.0f >= t) {                                                                \
+            SS_CSEG(m##N, 0)                                                            \
+        } else if (2.0f >= t) {                                                         \
+            t -= 1.0f;                                                                  \
+            SS_CSEG(m##N, 3)                                                            \
+        } else if (3.0f >= t) {                                                         \
+            t -= 2.0f;                                                                  \
+            SS_CSEG(m##N, 6)                                                            \
+        } else if (4.0f >= t) {                                                         \
+            t -= 3.0f;                                                                  \
+            SS_CSEG(m##N, 9)                                                            \
+        }                                                                               \
+        u = 1.0f - t;                                                                   \
+        q##N.x = u * u * u;                                                             \
+        q##N.y = 3.0f * t * u * u;                                                      \
+        q##N.z = 3.0f * t * t * u;                                                      \
+        q##N.w = t * t * t;                                                             \
+        vu0CopyMatrix(&mc##N, &m##N);                                                   \
+        vu0ApplyMatrix(&out##N, &mc##N, &q##N);                                         \
+        ss_out(&x##N, &y##N, &out##N);                                                  \
+    }
+
+/* Draws the ring of the group pictures: every entry of glist on a closed Bezier path (dir 1 / 2,
+   4: the ring turns by one entry with the timer, 3 / 5: the entries' distance from the first
+   point is scaled by it), drawn in the order of their y, the chosen entry last, larger and
+   bright; in phases 2 / 3 a pulsing image on the chosen entry and the images 0x4D / 0x4E left
+   and right of the path's first point */
+//@ func_002B1D00 0x2b1d00
+static void func_002B1D00(void)
+{
+    u8 col[4];
+    u8 col2[4];
+    int x1, y1;
+    int x2, y2;
+    int x3, y3;
+    SsRect r;
+    SsRect pt[22];      /* each entry's place on the path (w, h -1: the image's own size) */
+    SsKey key[22];      /* the draw order, by y */
+    QVec q1, out1;
+    SsMat m1;
+    QVec q2, out2;
+    SsMat m2;
+    QVec q3, out3;
+    SsMat m3;
+    SsMat mc1, mc2, mc3;
+    SsWork *const w = &W;
+    int i;
+    int k;
+    f32 sc;     /* the entry's scale */
+    f32 s;      /* the step's timer as 0..1; later the glow's random phase */
+    f32 t;      /* the entry's place on the path, 0..4; declared before step (their registers) */
+    f32 step;
+    u64 *p;
+
+    s = (f32)w->timer / 15.0f;
+    step = 4.0f / (f32)w->gn;
+    for (i = 0; w->gn > i; i++) {
+        t = step * (f32)i;
+        if (w->dir == 1) {
+            t = step * ((f32)i + s);
+        } else if (w->dir == 2) {
+            t = step * ((f32)i - s);
+        } else if (w->dir == 3) {
+            s = (f32)w->timer / 30.0f;
+            t = t * (1.0f - s);
+        } else if (w->dir == 5) {
+            s = (f32)w->timer / 30.0f;
+            t = t * s;
+        } else if (w->dir == 4) {
+            s = (f32)w->timer / 15.0f;
+            t = step * ((f32)i + s);
+        }
+        pt[i].v[2] = -1;
+        pt[i].v[3] = -1;
+        SS_CURVE(1, t)
+        pt[i].v[0] = x1;
+        pt[i].v[1] = y1;
+        if (i == 0) {
+            key[i].key = 448.0f;
+        } else {
+            key[i].key = pt[i].v[1];
+        }
+        key[i].k = i;
+    }
+    func_00118670(w->gn, key);
+    for (i = 0; w->gn > i; i++) {
+        int g;
+
+        k = key[i].k;
+        sc = 0.4f + 0.3f * ((f32)i / (f32)w->gn);
+        if (k == 0) {
+            if (w->dir == 3 || w->dir == 5) {
+                sc = 1.0f;
+            } else {
+                sc = 0.7f + 0.3f * (1.0f - s);
+            }
+        }
+        g = w->glist[(w->grp + k) % w->gn];
+        pt[k].v[0] -= (s16)(64.0f * sc);
+        pt[k].v[1] -= (s16)(100.0f * sc);
+        if (k != 0) {
+            col[0] = 0x30;
+            col[1] = 0x30;
+            col[2] = 0x30;
+            col[3] = 0x80;
+        } else {
+            col[0] = 0x80;
+            col[1] = 0x80;
+            col[2] = 0x80;
+            col[3] = 0x80;
+        }
+        if (g < 0x15) {
+            func_002B0550(g + 0xC2, pt[k].v, col, sc, sc, 0, w->gn / 2 <= i ? 3 : 1);
+        } else {
+            r = pt[k];
+            r.v[0] += (s16)(32.0f * sc);
+            r.v[1] += (s16)(-28.0f * sc);
+            func_002B0550(0xFE, r.v, col, sc, sc, 0, w->gn / 2 <= i ? 3 : 1);
+            func_002B0550(0xD9, pt[k].v, col, sc, sc, 0, w->gn / 2 <= i ? 3 : 1);
+        }
+    }
+    if (w->phase == 2 || w->phase == 3) {
+        u8 a;
+        f32 e;      /* not the loop's t: a variable of its own */
+
+        r = pt[k];
+        r.v[0] -= (s16)(12.0f * sc);
+        r.v[1] -= (s16)(12.0f * sc);
+        s = (f32)((u32)func_00102090() % 60) / 60.0f;
+        a = 128.0f * vu0Micro00(3.1415927f * s);
+        p = func_001051D0();
+        p[2] = 0x48;
+        p[3] = 0x43;
+        func_00105310(p, 3);
+        func_002B0480(0xF2, r.v, a, sc, sc, 0, 3);
+        p = func_001051D0();
+        p[2] = 0x44 | ((u64)0x80 << 32);
+        p[3] = 0x43;
+        func_00105310(p, 3);
+        e = 0.0f;
+        SS_CURVE(2, e)
+        r.v[0] = x2;
+        r.v[1] = y2;
+        r.v[2] = -1;
+        r.v[3] = -1;
+        r.v[0] -= 0x59;
+        r.v[1] -= 0x41;
+        a = 64.0f + 128.0f * vu0Micro00(3.1415927f * s);
+        col2[0] = a;
+        col2[1] = a;
+        col2[2] = a;
+        col2[3] = 0x80;
+        func_002A76E0(0x4D, r.v, col2, 1.0f, 1.0f, 0, 3);
+        e = 0.0f;
+        SS_CURVE(3, e)
+        r.v[0] = x3;
+        r.v[1] = y3;
+        r.v[0] += 0x41;
+        r.v[1] -= 0x41;
+        func_002A76E0(0x4E, r.v, col2, 1.0f, 1.0f, 0, 3);
+    }
+}
+
+extern const f32 D_0038DD1C[];  /* .rodata places on the path by distance from the cursor ([8] = on it) */
+/* EE min.s through one-instruction inline asm (cmnparts.c cp_min) */
+static inline f32 ss_min(f32 a, f32 b)
+{
+    f32 r;
+
+    __asm__("min.s %0, %1, %2" : "=f"(r) : "f"(a), "f"(b));
+    return r;
+}
+
+/* Draws the ring of the stage pictures: every entry of list on the closed Bezier path of
+   func_002B1D00, its place read from a table by its distance from the cursor (dir 1 / 2, 4:
+   between two table places with the timer, 3 / 5: capped by it), drawn in the order of their y,
+   the cursor's entry last, larger and bright; entry 0 and stage tb[6] get a second image; in
+   phases 2 / 3 a pulsing image on the cursor's entry and the images 0x4D / 0x4E beside it while
+   there is an entry on that side */
+//@ func_002B2F90 0x2b2f90
+static void func_002B2F90(void)
+{
+    u8 col[4];
+    u8 col2[4];
+    int x1, y1;
+    int x2, y2;
+    int x3, y3;
+    SsRect r;
+    SsRect pt[9];       /* each entry's place on the path (w, h -1: the image's own size) */
+    SsKey key[8];       /* the draw order, by y */
+    QVec q1, out1;
+    SsMat m1;
+    QVec q2, out2;
+    SsMat m2;
+    QVec q3, out3;
+    SsMat m3;
+    SsMat mc1, mc2, mc3;
+    SsWork *const w = &W;
+    u8 *tb;     /* the character's stage ids (as in func_002B1360); [6] = its fallback there */
+    int i;
+    int k;      /* the table index - 1; later the entry drawn */
+    f32 sc;     /* the entry's scale */
+    f32 s;      /* the step's timer as 0..1; later the glow's random phase */
+    f32 t;      /* the entry's place on the path (SS_CURVE wraps it into 0..4) */
+    u64 *p;
+
+    tb = D_00378680 + D_004E2DC4[0] * 14 + 0x1400;
+    s = (f32)w->timer / 15.0f;
+    for (i = 0; w->n > i; i++) {
+        k = i + 7 - w->cur;
+        t = D_0038DD1C[k + 1];
+        if (w->dir == 1) {
+            t = (1.0f - s) * D_0038DD1C[k + 1] + s * D_0038DD1C[k + 2];
+        } else if (w->dir == 2) {
+            t = (1.0f - s) * D_0038DD1C[k + 1] + s * D_0038DD1C[k];
+        } else if (w->dir == 3) {
+            s = (f32)w->timer / 30.0f;
+            t = ss_min(4.0f * (1.0f - s) - 2.0f, D_0038DD1C[k + 1]);
+        } else if (w->dir == 5) {
+            s = (f32)w->timer / 30.0f;
+            t = ss_min(4.0f * s - 2.0f, D_0038DD1C[k + 1]);
+        } else if (w->dir == 4) {
+            s = (f32)w->timer / 15.0f;
+            t = (1.0f - s) * D_0038DD1C[k + 1] + s * D_0038DD1C[k];
+        }
+        pt[i].v[2] = -1;
+        pt[i].v[3] = -1;
+        SS_CURVE(1, t)
+        pt[i].v[0] = x1;
+        pt[i].v[1] = y1;
+        if (w->cur == i) {
+            key[i].key = 448.0f;
+        } else {
+            key[i].key = pt[i].v[1];
+        }
+        key[i].k = i;
+    }
+    func_00118670(w->n, key);
+    for (i = 0; w->n > i; i++) {
+        k = key[i].k;
+        sc = 0.5f + 0.2f * ((f32)i / (f32)w->n);
+        if (w->cur == k) {
+            if (w->dir == 3 || w->dir == 5) {
+                sc = 1.0f;
+            } else {
+                sc = 0.7f + 0.3f * (1.0f - s);
+            }
+        }
+        pt[k].v[0] -= (s16)(64.0f * sc);
+        pt[k].v[1] -= (s16)(100.0f * sc);
+        r = pt[k];
+        if (w->cur != k) {
+            col[0] = 0x30;
+            col[1] = 0x30;
+            col[2] = 0x30;
+            col[3] = 0x80;
+        } else {
+            col[0] = 0x80;
+            col[1] = 0x80;
+            col[2] = 0x80;
+            col[3] = 0x80;
+        }
+        if (w->list[k] < 0x54) {
+            int g = func_002B06D0(w->list[k]);
+
+            if (w->list[k] == tb[6]) {
+                if (func_002B06D0(w->list[k]) == 0x13) {
+                    if (w->list[k] == 0x4E) {
+                        func_002B05B0(0xD5, 0xED, r.v, col, sc, sc, 0, 3);
+                    } else {
+                        func_002B05B0(0xD8, 0xF0, r.v, col, sc, sc, 0, 3);
+                    }
+                } else {
+                    func_002B05B0(g + 0xC2, g + 0xDA, r.v, col, sc, sc, 0, 3);
+                }
+            } else if (func_002B06D0(w->list[k]) == 0x13) {
+                if (w->list[k] == 0x4E) {
+                    func_002B0550(0xD5, r.v, col, sc, sc, 0, 3);
+                } else {
+                    func_002B0550(0xD8, r.v, col, sc, sc, 0, 3);
+                }
+            } else if (func_002B06D0(w->list[k]) == 0xD) {
+                if (w->list[k] == 0x37 || w->list[k] == 0x38) {
+                    func_002B0550(0xD7, r.v, col, sc, sc, 0, 3);
+                } else {
+                    func_002B0550(0xCF, r.v, col, sc, sc, 0, 3);
+                }
+            } else {
+                func_002B0550(g + 0xC2, r.v, col, sc, sc, 0, 3);
+            }
+        } else if (k == 0) {
+            func_002B0550(0xD9, r.v, col, sc, sc, 0, 3);
+        } else {
+            func_002B0550(0xF1, r.v, col, sc, sc, 0, 3);
+        }
+        r = pt[k];
+        r.v[0] += (s16)(32.0f * sc);
+        r.v[1] += (s16)(-28.0f * sc);
+        if (k == 0) {
+            func_002B0550(0xFE, r.v, col, sc, sc, 0, 3);
+        } else if (w->list[k] == tb[6]) {
+            func_002B0550(0xFD, r.v, col, sc, sc, 0, 3);
+        }
+    }
+    if (w->phase == 2 || w->phase == 3) {
+        u8 a;
+        f32 e;      /* not the loop's t: a variable of its own */
+
+        r = pt[k];
+        r.v[0] -= (s16)(12.0f * sc);
+        r.v[1] -= (s16)(12.0f * sc);
+        s = (f32)((u32)func_00102090() % 60) / 60.0f;
+        a = 128.0f * vu0Micro00(3.1415927f * s);
+        p = func_001051D0();
+        p[2] = 0x48;
+        p[3] = 0x43;
+        func_00105310(p, 3);
+        func_002B0480(0xF2, r.v, a, sc, sc, 0, 3);
+        p = func_001051D0();
+        p[2] = 0x44 | ((u64)0x80 << 32);
+        p[3] = 0x43;
+        func_00105310(p, 3);
+        e = D_0038DD1C[8];
+        SS_CURVE(2, e)
+        r.v[0] = x2;
+        r.v[1] = y2;
+        r.v[2] = -1;
+        r.v[3] = -1;
+        r.v[0] -= 0x59;
+        r.v[1] -= 0x41;
+        a = 64.0f + 128.0f * vu0Micro00(3.1415927f * s);
+        col2[0] = a;
+        col2[1] = a;
+        col2[2] = a;
+        col2[3] = 0x80;
+        if (w->cur != 0) {
+            func_002A76E0(0x4D, r.v, col2, 1.0f, 1.0f, 0, 3);
+        }
+        e = 0.0f;
+        SS_CURVE(3, e)
+        r.v[0] = x3;
+        r.v[1] = y3;
+        r.v[0] += 0x41;
+        r.v[1] -= 0x41;
+        if (w->cur != w->n - 1) {
+            func_002A76E0(0x4E, r.v, col2, 1.0f, 1.0f, 0, 3);
+        }
+    }
+}
 
 /* stage st's info record (0x54 / 0x55 in game modes 2 / 3: func_002B0670's remap) */
 static inline Info64 *ss_inf(int st)

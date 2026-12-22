@@ -47,6 +47,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The struct base in an s-register from the prologue (`lui s5; addiu s5`, first load `lw a0, 0x1724(s5)`), ours folds the first load into `%lo` and reloads → the cast view `(ScEnts *)&D_004C7970` 7518-7520 "The struct base in an s-register"
 - `daddiu v1, zero, 0xC80; addiu v1, v1, 0x7000` (a constant x * 16 made with `daddiu`), ours `addiu` → `(int)((u32)x * 16) + 0x7000` with an int x 8113-8115 "A constant x * 16 made with"
 - Only the stack offsets of a repeated macro's vectors and matrices differ → function-level locals, one set per use, the matrix copies declared last 8299-8302 "Only stack offsets differ, a macro with matrix copies"
+- `lui %hi(D + 0)`, `(D + 4)`, `(D + 8)` with one index register, a symbol each in ours → one array, `T[k]`, `T[k + 1]`, `T[k + 2]` 8425-8427 "One table read as"
 
 ## [calls] a call missing, extra, or in another order
 
@@ -201,6 +202,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `vu0Micro70` with the matrix address one register off and `lui 0x7000` too early → the angle in a local set before the call 8360-8361 "the matrix address one register off"
 - The object pointer in s1 for s2 through the whole function, one late block saves values over calls → that block's plain loads before its record pointer 8368-8370 "Every use of the object pointer in s1 for s2"
 - `vu0Micro70` with `K * (x * dt) / 180`, the matrix address and the constants in other registers → the inner product `w = x * dt;` in a local 8373-8375 "only the inner product in a local"
+- `slt at; bnez` on a `cond ? 3 : 1` argument, ours `slt v0` → the bound first, `n / 2 <= i ? 3 : 1` 8413-8414 "argument, ours `slt v0`"
+- Two FPRs swapped all through a loop (regwhatif: "swap the numbers") → the loop's float a function-level local declared first; the calls after the loop use a float of their own 8415-8417 "Two FPRs swapped all through a loop", 8418-8419 "That loop float used again"
 
 ## [order] the same instructions in another order
 
@@ -286,6 +289,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Address sums of `&b->part[k].x[4 - i]` after a vector's member stores, mixed with them in the original → the pointer assignment first 8358-8359 "A vector filled member by member"
 - Two constants' `lui` swapped before two scales of one parameter (`1 + 3 * p * p`, `1 + p`) → the longer one first, with the products that use it 8362-8364 "Two scales from one parameter"
 - `addiu base, 0x10` before the scaled index is added, ours adds 0x10 last → an inline with the table in a pointer local 8371-8372 "of a record in a loaded file, ours adds 0x10 last"
+- `mula.s s, b; madd.s (1 - s), a` of a blend, ours the products the other way round → `(1.0f - s) * a + s * b` (the second product is the `mula`) 8420-8421 "in a sum of two products the second one is"
+- A call's `mov.s f12` before `t0` / `t1`, ours the ints first → the floats before the last ints in the callee's parameter list 8422-8424 "before `t0` / `t1` with an int in the `jal` slot"
 
 ## [code] instructions added or missing
 
@@ -478,3 +483,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The second element of a global array used once more after calls (`addiu %lo(D+0x630); lbu 0x14E(v0)`), ours folded → the block's pointer for element 0 given its second value 8398-8401 "The second element of a global array used once more"
 - Two stack addresses in each other's v0 / v1 stored into a record before a call, or an address built again after a static callee → the order of the two stores 8402-8405 "Two addresses in each other's v0 / v1"
 - A byte the `if` compared kept in another register in its arms → no constant assignment first in an arm, the not yet loaded value first in the else arm 8406-8408 "A byte the `if` compared"
+- `lh` from an int local's stack slot, ours `lw` → the values stored into the s16 rect first, then corrected there (`r.v[0] = x; ... r.v[0] -= 0x59;`) 8409-8412 "from an int local's stack slot"

@@ -8406,3 +8406,22 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] A byte the `if` compared (`p1[0] == p2[0]`) in a3 for v1 in its arms*: a constant assignment is not the first statement
   of an arm, and the else arm computes first what the condition did not load (`y` from `p1[1]` before `x0` from `p1[0]`):
   20 -> 2 bad (func_002B9B40).
+- *[code] `lh` from an int local's stack slot (`lh a0, 0x4BC(sp); addiu -0x59; sh`), ours `lw`*: the point is stored into the
+  rect first and corrected there, `r.v[0] = x; r.v[1] = y; r.v[2] = -1; r.v[3] = -1; r.v[0] -= 0x59; r.v[1] -= 0x41;` (the first
+  stores vanish). `(s16)x - 0x59` gives the `lh` with two registers swapped; the `-1` pair before or after the other four moves
+  the loads (func_002B1D00).
+- *[regs] `slt at; bnez` on a `cond ? 3 : 1` argument, ours `slt v0`*: the bound first, `w->gn / 2 <= i ? 3 : 1`, not
+  `i >= w->gn / 2` - the loop-test rule holds for a select too (func_002B1D00).
+- *[regs] Two FPRs swapped all through a loop (f8 / f9 in 45 places; regwhatif: "swap the numbers of r34 and r35")*: the loop's
+  float is a function-level local declared before the one that must get the lower register (`f32 t; f32 step;`), not a local of
+  the loop (func_002B1D00).
+- *[regs] That loop float used again for the calls after the loop: 89.7%*: a variable of its own in the later block, `f32 e`
+  (func_002B1D00).
+- *[order] `mula.s s, b; madd.s (1 - s), a`, ours `mula.s (1 - s), a; madd.s s, b`*: in a sum of two products the second one is
+  the `mula`: `(1.0f - s) * a + s * b` (func_002B2F90).
+- *[order] A call's `mov.s f12` before `t0` / `t1` with an int in the `jal` slot, ours the ints first*: the floats stand before
+  the last ints in the callee's parameter list, `(int i, int j, s16 *pt, u8 *col, f32 sx, f32 sy, int c, int b)`; the callee's
+  own code is the same in both forms (func_002B05B0, called by func_002B2F90).
+- *[referent] One table read as `lui %hi(D + 0)`, `(D + 4)`, `(D + 8)` with one index register*: one array read as `T[k]`,
+  `T[k + 1]`, `T[k + 2]`; its first symbol is the array, the later ones are not objects of their own (D_0038DD1C, whose `T[8]` is
+  D_0038DD3C; func_002B2F90).

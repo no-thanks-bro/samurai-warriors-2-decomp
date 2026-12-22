@@ -105,3 +105,31 @@ one match gives all three.
   `%lo` (a search for "fold" in `nonmatching/`) - the block's own pointer given its second value.
 - func_00194F50 (Stage) is worth a study part: it carries two finished functions.
 - Timing: not measured from the first edit; the sweep itself 84 s and 101 s, side by side.
+
+## Part E
+
+### Summary
+
+The three SceneStageSel fix files of study 320 (Parts A / B) are in the build, put in together with one
+`tools/check_fixes.py --apply`. **+2 functions, 10,080 bytes, both MATCH, static**; func_002B05B0 was C already and only
+has its parameters in another order. No function was written in this part, no data range and no header changed.
+
+| address | unit | size | linkage | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x2B1D00 | SceneStageSel | 0x1290 | static | study 320 Part A (`docs/notes/batch320.md`) |
+| 0x2B2F90 | SceneStageSel | 0x14D0 | static | study 320 Part B; needs the new order of func_002B05B0 |
+| 0x2B05B0 | SceneStageSel | 0x70 | static | (C before) the floats before the last two ints |
+
+- By hand: the unit's head comment (37 of 38, the two functions, the static line, which was out of date, the two externs)
+  and the comment above func_002B0550.
+- The seven idioms of study 320 Parts A / B are at the end of `docs/guide/idioms.md`, with their lines in
+  `docs/guide/index.md` under their classes.
+- `tools/static_scan.py SceneStageSel`: 0 candidates.
+
+### What remains in the unit
+
+func_002B5960 only (parked at 63.8%).
+
+### For the next review
+
+Nothing to decide.
