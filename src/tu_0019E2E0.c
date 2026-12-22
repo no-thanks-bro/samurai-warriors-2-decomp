@@ -7,7 +7,7 @@
    func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus block (D_004E5BE0.e[k] + 0x98)
    from the player's character / officer, func_0019E7D0 the officer's sc_ubase record and battle
    stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 / func_001A0B20 are the
-   level-ups of a character / officer (the second still asm), func_001A0380 / func_001A0580 the
+   level-ups of a character / officer, func_001A0380 / func_001A0580 the
    player's rewards and experience (batch 268, parked), func_001A1B40 adds experience to the
    player's officer. */
 
@@ -94,9 +94,12 @@ enum {
 typedef struct {
     int base[0x1A][8];          /* 0x0000 a character's eight stats at level 1 */
     u32 cap[0x1A][8];           /* 0x0340 ... and their limits */
-    u8 pad0680[0x1550 - 0x680];
+    int obase[0x36][8];         /* 0x0680 an officer's eight stats at rank 0 */
+    u32 ocap[0x36][8];          /* 0x0D40 ... and their limits */
+    u8 pad1400[0x1550 - 0x1400];
     u8 crow[0x1A][0x20];        /* 0x1550 a row per character */
-    u8 pad1890[0x1B98 - 0x1890];
+    u8 orow[0x36][12];          /* 0x1890 a row per officer: [0] = how he grows */
+    u8 pad1B18[0x1B98 - 0x1B18];
     u8 kind[0x28][8];           /* 0x1B98 [k][7] = the rate of item kind k */
     u8 pad1CD8[0x1D28 - 0x1CD8];
     u32 exp[0x31];              /* 0x1D28 experience per rank */
@@ -158,7 +161,7 @@ typedef struct {
 
 void func_0019E7D0(int p, int b);
 void func_0019EFC0(int p);
-void func_001A0B20(int p, u8 lv);
+static void func_001A0B20(int p, u8 lv);
 
 /* item byte b is set and not switched off (tu_001A1EB0.c's t1a_on) */
 static inline int t19e_on(u8 b) {
@@ -470,10 +473,121 @@ int func_0019F230(int c, u8 lv, int f)
 /* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);
 
-/* func_001A0580: NON-MATCHING (71.1%, batch 268: frame 0xA0 vs 0xB0, item-byte CSE), best attempt in nonmatching/tu_0019E2E0/func_001A0580.c */
+/* func_001A0580: NON-MATCHING (70.8%, batch 268: frame 0xA0 vs 0xB0, item-byte CSE), best attempt in nonmatching/tu_0019E2E0/func_001A0580.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0580);
 
-INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0B20);
+/* item kind k: its rate (T19ETbl.kind) */
+static inline int t19e_rate(int k) {
+    return T19E_TBL->kind[k][7];
+}
+
+/* character c's count of item kind k (the enum index: the record's address is made again) */
+static inline u8 t19e_cnt(T19ESide c, int k) {
+    return T19E_GS->chr[c].bon[k] & ~0x80;
+}
+
+/* 1 with a chance of n in 100 */
+static inline int t19e_hit(u32 n) {
+    return T19E_RAND() % 100 < n;
+}
+
+/* t19e_step with the growth in a local of its own (it is worked out before the base) */
+static inline int t19e_ostep(int base, int lv, f32 rate, int cur, f32 d) {
+    f32 up = (lv - 1) * rate;
+    int x = (up + (f32)base - (f32)cur) / d;
+    if (x < 0) {
+        return 0;
+    }
+    return x;
+}
+
+/* officer k; the enum index makes the record's address again, stats 1 .. 7 share that one */
+#define T19E_OF(k) (&T19E_GS->off[(T19ESide)(k)])
+
+/* stat i of officer k: o = his status, decl = a declaration after the tables (stat 0 sets its
+   pointer there), n = the columns of the percentage table, luck = 0 / 1, d and a = the step and
+   the fixed part */
+#define T19E_UPO(o, decl, i, n, luck, d, a)                                                    \
+    {                                                                                          \
+        f32 rate[11] = T19E_OR##i;                                                             \
+        u8 pct[11][n] = T19E_OP##i;                                                            \
+        int x;                                                                                 \
+        u64 m;                                                                                 \
+        u64 s;                                                                                 \
+        decl                                                                                   \
+        x = t19e_ostep(T19E_TBL->obase[k][i], lv, rate[t], (o)->st[i], d);                     \
+        x += t19e_pick(pct[t]);                                                                \
+        x += a;                                                                                \
+        m = T19E_TBL->ocap[k][i];                                                              \
+        s = (u64)(o)->st[i] + (u32)(x + luck);                                                 \
+        (o)->st[i] = m < s ? m : s;                                                            \
+    }
+
+/* the growth rates (stat i, a column per officer type) and the cumulated percentages of the
+   random part */
+#define T19E_OR0 {6.3f, 6.1f, 6.1f, 5.9f, 5.9f, 5.7f, 5.7f, 5.5f, 6.5f, 5.9f, 6.1f}
+#define T19E_OP0 {{0, 70}, {0, 90}, {0, 90}, {10, 100}, {10, 100}, {30, 100}, \
+                  {30, 100}, {50, 100}, {0, 50}, {10, 100}, {0, 90}}
+#define T19E_OR1 {5.7f, 5.9f, 6.3f, 6.1f, 5.9f, 6.1f, 6.3f, 6.5f, 5.5f, 5.7f, 6.3f}
+#define T19E_OP1 {{30, 100}, {10, 100}, {0, 70}, {0, 90}, {10, 100}, {0, 90}, \
+                  {0, 70}, {0, 50}, {50, 100}, {30, 100}, {0, 70}}
+#define T19E_OR2 {4.1f, 4.1f, 3.9f, 3.9f, 3.7f, 3.6f, 3.6f, 3.4f, 4.2f, 3.7f, 3.9f}
+#define T19E_OP2 {{0, 90}, {0, 90}, {10, 100}, {10, 100}, {30, 100}, {40, 100}, \
+                  {40, 100}, {60, 100}, {0, 80}, {30, 100}, {10, 100}}
+#define T19E_OR3 {4.1f, 3.9f, 3.7f, 3.7f, 3.6f, 3.6f, 3.6f, 3.4f, 3.9f, 3.7f, 3.7f}
+#define T19E_OP3 {{0, 90}, {10, 100}, {30, 100}, {30, 100}, {40, 100}, {40, 100}, \
+                  {40, 100}, {60, 100}, {10, 100}, {30, 100}, {30, 100}}
+#define T19E_OR4 {4.1f, 3.9f, 4.1f, 3.9f, 3.6f, 3.6f, 3.6f, 3.4f, 3.4f, 3.4f, 4.1f}
+#define T19E_OP4 {{0, 90}, {10, 100}, {0, 90}, {10, 100}, {40, 100}, {40, 100}, \
+                  {40, 100}, {60, 100}, {60, 100}, {60, 100}, {0, 90}}
+#define T19E_OR5 {3.7f, 3.9f, 4.1f, 4.2f, 3.6f, 3.7f, 3.6f, 3.6f, 3.4f, 3.6f, 4.1f}
+#define T19E_OP5 {{30, 100}, {10, 100}, {0, 90}, {0, 80}, {40, 100}, {30, 100}, \
+                  {40, 100}, {40, 100}, {60, 100}, {40, 100}, {0, 90}}
+#define T19E_OR6 {3.7f, 3.9f, 4.1f, 4.2f, 3.6f, 3.7f, 3.6f, 3.6f, 3.4f, 3.6f, 4.1f}
+#define T19E_OP6 {{30, 100}, {10, 100}, {0, 90}, {0, 80}, {40, 100}, {30, 100}, \
+                  {40, 100}, {40, 100}, {60, 100}, {40, 100}, {0, 90}}
+#define T19E_OR7 {3.7f, 3.9f, 3.7f, 3.9f, 3.7f, 3.9f, 4.1f, 4.2f, 3.6f, 3.6f, 3.7f}
+#define T19E_OP7 {{30, 100}, {10, 100}, {30, 100}, {10, 100}, {30, 100}, {10, 100}, \
+                  {0, 90}, {0, 80}, {40, 100}, {40, 100}, {30, 100}}
+
+/* player p's officer reaches rank lv: his eight stats grow (rank 0x13: they take their limits);
+   the player's character adds luck by his item kind 0x12, one draw for stats 0 / 1 and one for
+   the others */
+//@ func_001A0B20 0x1a0b20
+static void func_001A0B20(int p, u8 lv)
+{
+    int k = T19E_GS->mine[p].f0;
+    u8 t = T19E_TBL->orow[k][0];
+    int luck0;
+    int luck1;
+    int i;
+
+    T19E_GS->off[k].lv = lv;
+    if (lv == 0x13) {
+        for (i = 0; i < 8; i++) {
+            T19E_GS->off[k].st[i] = T19E_TBL->ocap[k][i];
+        }
+        return;
+    }
+    luck0 = 0;
+    luck1 = 0;
+    if (t19e_on(T19E_GS->chr[T19E_GS->pl[p].chara].bon[0x12])) {
+        if (t19e_hit(t19e_cnt(T19E_GS->pl[p].chara, 0x12) * t19e_rate(0x12))) {
+            luck0 = 1;
+        }
+        if (t19e_hit(t19e_cnt(T19E_GS->pl[p].chara, 0x12) * 25)) {
+            luck1 = 1;
+        }
+    }
+    T19E_UPO(o, T19EOff *o = &T19E_GS->off[k];, 0, 2, luck0, 6.0f, 5)
+    T19E_UPO(T19E_OF(k), , 1, 3, luck0, 6.0f, 5)
+    T19E_UPO(T19E_OF(k), , 2, 2, luck1, 5.0f, 3)
+    T19E_UPO(T19E_OF(k), , 3, 2, luck1, 5.0f, 3)
+    T19E_UPO(T19E_OF(k), , 4, 2, luck1, 5.0f, 3)
+    T19E_UPO(T19E_OF(k), , 5, 2, luck1, 5.0f, 3)
+    T19E_UPO(T19E_OF(k), , 6, 2, luck1, 5.0f, 3)
+    T19E_UPO(T19E_OF(k), , 7, 2, luck1, 5.0f, 3)
+}
 
 //@ func_001A1B40 0x1a1b40
 int func_001A1B40(int p, u32 n, int f)

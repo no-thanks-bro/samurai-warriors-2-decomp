@@ -123,7 +123,7 @@ at most ten runs; read the diff at each step and the compiler's stages
 tu_0019E2E0, tu_0027C110, tu_00260250 (the harness lane stays out). First part: standing
 line 3.
 
-- [ ] Part A: func_001A0B20 (tu_0019E2E0, 0x1020, the officer's level-up): model
+- [x] Part A: func_001A0B20 (tu_0019E2E0, 0x1020, the officer's level-up): model
   func_0019F230 of the same unit, matched in batch 295 Part C - reuse its inlines, the
   two views of the character's record and the mode word as `D_004DEAB0.f4310`
   (`docs/notes/batch295.md`, Part C).

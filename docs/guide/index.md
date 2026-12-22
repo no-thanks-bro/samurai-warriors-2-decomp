@@ -325,3 +325,6 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A 64-bit limit's two values in swapped registers → u64 locals, the limit assigned before the sum 7909-7910 "A 64-bit limit `m < s"
 - `daddiu a0, zero, 1; or` where ours has `ori 1`, an inline called with a constant → the inline changes its parameter (`n |= ...; *b = n;`) 7920-7922 "daddiu a0, zero, 1; or v1"
 - A loop preheader with a hoisted `/ 5` constant and a float constant in swapped order → swap the two statements in the loop body that use them 7923-7926 "The loop preheader makes a hoisted division"
+- A record's address made again (`lui`, the index shifts) in a later block, ours reuses the first; other cast views do not help → the index cast to an enum, `GS->off[(E)k]` 7927-7932 "A record's address made again from the start"
+- `andi t, 0xFF` before `lv - 1` in a rate formula, ours after it with registers rotated → the product in a float local of the inline first 7933-7936 "the index of a rate table"
+- A `mult` with swapped operands, one a constant table's byte → read the byte through a small inline 7937-7939 "with the operands swapped, one of them a byte"

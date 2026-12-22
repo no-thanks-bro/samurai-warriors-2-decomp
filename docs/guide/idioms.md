@@ -7924,3 +7924,16 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   or `/ 10`) before a float constant (`lui 0x4080 / mtc1`), ours the float first*: hoisted constants
   come in the order of the statements that use them. Swap the two statements in the loop body: the
   integer division first (`w = e / 5 * 48; f = (f32)(t - 8) / 4.0f;`) (func_0026EBA0: 99.6% -> MATCH).
+- *[code] A record's address made again from the start (`lui D`, the shifts of the index) in a later
+  block although its index is still in a register and ours reuses the first one; every other cast
+  view of the record is shared too or folds the member's offset into the base*: index the same view
+  with the index cast to an enum (or u32), `GS->off[(E)k]`. All accesses with the cast share one
+  address, those without it another. Through an inline: an enum parameter
+  (func_001A0B20: 36.8% -> 76% -> 85.2%, the instruction count exact).
+- *[order] `andi t, 0xFF` (the index of a rate table) before `addiu lv - 1` in `(base + (lv - 1) *
+  rate[t] - cur) / d`, ours the other way round and four registers rotated through the function*: the
+  product in a float local of the inline first, `f32 up = (lv - 1) * rate; x = (up + base - cur) / d;`
+  (func_001A0B20: 153 rows -> 6).
+- *[regs] `mult t3, a1, t6` with the operands swapped, one of them a byte of a constant table;
+  swapping them in the C changes nothing*: read the table's byte through a small inline that returns
+  int or u8 (func_001A0B20).

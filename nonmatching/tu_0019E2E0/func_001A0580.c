@@ -1,4 +1,4 @@
-/* func_001A0580 - NON-MATCHING (batch 268): best 71.1% (orig 360 insns; `#pragma
+/* func_001A0580 - NON-MATCHING (batch 268): best 70.8% (orig 360 insns; `#pragma
  * opt_arithtransformation off` - without it 66.9%, 340 insns) against src/tu_0019E2E0.c
  * (a --variants file: the version below replaces the function's placeholder there).
  * What it is: give player p n experience points (f = 1: no item message, no level-up effects;
