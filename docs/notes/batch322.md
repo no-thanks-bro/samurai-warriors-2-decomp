@@ -416,3 +416,67 @@ were not looked at.
 
 - Queue an apply part for the two fix files, each with its unit edit.
 - The full build was not run (harness-only).
+
+## Part G
+
+### Summary
+
+func_0022BD20 (StatePostBattle, 0xE0, tells whether a player's character went up a rank in the battle; parked at 70.4%): **MATCH**, fix file
+`staging/fixes/StatePostBattle__func_0022BD20.c`. No edit outside the function, no pragma.
+
+**func_0033DA40 needed nothing: it is already C** (src/tu_0033BE60.c, put in by batch 303 Part E; run again here: MATCH, 451 / 451), so
+the item was out of date there.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/StatePostBattle__func_0022BD20.c
+MATCH        staging/fixes/StatePostBattle__func_0022BD20.c  54/54  marker -1 line, desc +2 lines
+unit StatePostBattle: 17/17 MATCH, data OK
+```
+
+| address | size | was | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x22BD20 | 0xE0 | 70.4% | 2 sweeps of 48 versions (without / with the old pragma), 1 of 3 for a clean spelling | the level's own variable takes the clamped value in both arms of an if / else |
+
+### func_0022BD20
+
+Its diff showed the item's miss: the second `level / 3` is computed again in the else arm (4 instructions). The form that keeps both:
+
+```
+int n = <level>;
+if (n / 3 > 6) { n = 6; } else { n = n / 3; }
+return a < (u8)n;
+```
+
+What the sweep says about it (without the pragma; `n` an int):
+
+| form | score |
+| --- | --- |
+| if / else, both arms assign `n` | **MATCH** (`n /= 3` too) |
+| if / else, `b = 6;` in one arm, `n = n / 3; b = n;` in the other | 64.8 - 68.5% |
+| if / else, both arms assign another variable | 64.8 - 68.5% |
+| `n = n / 3 > 6 ? 6 : n / 3;` | 64.8% |
+| the matching form with `n` a u32 / a u8 | 72.2% / 68.5% |
+
+The old pragma (`opt_rebuildconditionals off`) makes no difference to the match, so it goes.
+
+### Idioms
+
+- `[code]` / `[flow]` a clamp `x / 3 > 6 ? 6 : x / 3` whose division the original computes again in the else arm, ours reuses the quotient ->
+  if / else, not `?:`, and both arms assign the divided variable itself: `if (n / 3 > 6) n = 6; else n = n / 3;`. A second solved case of
+  "a duplicated expression the original does not CSE" (the first: `t = t * t;`, func_0017DAE0), and the first with a division.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the file; no `config/units.csv`, prototype or header change. The unit's head comment names func_0022BD20 twice
+  (the status line and the parked line) and its count is old: by hand.
+- Static candidate: the only caller is func_0022C3E0 (C, same unit; `tools/refs.py`). With the prototype `static` in a copy of the unit the same
+  check gives 54/54 and 17/17 MATCH.
+- The open class "a duplicated division the original does not CSE" in `docs/decomp_guide.md` section 8, `docs/guide/procedure.md` section 8 and
+  the two open entries on 0x22BD20 in `docs/guide/idioms.md` (lines 1409 and 4889) are solved with this.
+
+### For the next review
+
+- Queue an apply part for the fix file.
+- **Lead** (from a grep of the parked headers, not tried): func_00218550 (MiniMap): its header says ours keeps a product in a1 that the original
+  computes again; the reassigned variable is not among the forms it lists.
+- The full build was not run (harness-only).

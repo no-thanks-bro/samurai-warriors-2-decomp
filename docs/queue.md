@@ -146,7 +146,7 @@ are left out of the sweep).
   name, `!(hi < idx)`, the key order idx, n, cnt, q); its two tables follow the unit's
   `.rodata` range directly - widen it to 0x376DF0 (`docs/notes/batch305.md`, Part A).
 - [x] Part C: func_0014EAC0 (tu_00147B30, 0x9D0, fresh).
-- [ ] Part D: func_00149B00 (tu_00147B30, 0x3C60, fresh - the largest function left):
+- [x] Part D: func_00149B00 (tu_00147B30, 0x3C60, fresh - the largest function left):
   ten runs, then `| CONTINUE` once if it stands above 85%; a second continuation only
   above 95%.
 - [x] Part E (apply, launched right after Part A): the three SceneStageSel fix files of
@@ -306,7 +306,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   `lui`s of neighbouring `.bss` bytes are swapped (the bytes stored as members of one
   global, one value read into a local first): find them with a scan of the parked diffs,
   one run each, four files at most; func_001EA8C0 and func_001EAAB0 (StateConfig) first.
-- [ ] Part G: the reassignment idiom of study 320 Part C (`t = t * t; d = 12.0f * t;` - a
+- [x] Part G: the reassignment idiom of study 320 Part C (`t = t * t; d = 12.0f * t;` - a
   duplicated expression the original does not share) on the parked function at 0x22BD20
   (StatePostBattle), then func_0033DA40: read each one's own diff first, and take the file
   only when the duplicated expression is its miss (`docs/notes/batch309.md`, Part F).
