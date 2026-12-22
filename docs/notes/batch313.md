@@ -25,3 +25,14 @@ One section per part. What made each function match is in the notes of the study
 | 4 | func_00238780, func_00238A50 (tu_00236970) | study 328 Parts B, C | none |
 | 4 | func_00254090, func_00254440 (tu_00250FD0, static; the unit is all C) | study 334 Part E | head comment |
 | 4 | func_00257A50 (tu_00257480; the unit is all C) | study 324 Part E | none |
+| 5 | func_00298590 (PartsSugo6, static) | study 330 Part C | head comment |
+| 5 | func_00115580, func_001166C0 (tu_00114ED0) | study 332 | D_0039C438 declared `extern const int ... __attribute__((section(".sbss")))` |
+| 5 | func_003037D0 (static), func_0030A990 (tu_00300360) | study 328 Part C | head comment |
+
+`staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
+
+Made static with group 5 (`tools/static_scan.py`, each tried alone with `--data`): func_00182BE0, func_00188EC0, func_0018B130 (sc_ctrl); func_001A2790, func_001A3FA0,
+func_001A4250 (tu_001A1EB0); func_00202100 (tu_001FEBA0); func_00236970, func_00236C40, func_002374F0, func_00238A50 (tu_00236970); func_002AD970 (SceneCharaSel);
+func_001C0380 (tu_001BF8E0); func_002DEA60, func_002DF5C0, func_002E18F0, func_002E3720 (StateShop); func_00351000 (tu_0034D1E0).
+Must stay global (static breaks a caller): func_001A1EB0 (func_001A4AD0), func_001A27E0 (func_001A4F70, func_001A50E0), func_001A4A30 (func_001A4F70),
+func_00238340 (func_002384D0), func_0034F9B0 (func_0034FA70).

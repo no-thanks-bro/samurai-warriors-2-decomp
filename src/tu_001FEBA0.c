@@ -249,7 +249,7 @@ static void func_001FF360(void);
 void func_00201470(u8 a, u8 lv, int b2, int c2);
 static void func_00201FA0(void);
 static void func_00202090(void);
-void func_00202100(void);
+static void func_00202100(void);
 static void func_00202440(int k, int x, int y);
 static void func_00202CA0(int k, int x, int y);
 void func_00203690(int reset);
@@ -781,7 +781,7 @@ static void func_00202090(void) {
    is none or, with two players, while one of the bytes D_004E5973 / D_004E5A9B / D_004E5BC3 is
    set */
 //@ func_00202100 0x202100
-void func_00202100(void) {
+static void func_00202100(void) {
     T1FEBuf *b = D_005833E0[SPR(int, 0x150)];
     T1FEEnts *const d = &D_004C7970;
     u32 k = d->f1724;

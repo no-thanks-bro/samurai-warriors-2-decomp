@@ -336,7 +336,7 @@ void func_001DBC10(Unit88 *u);                          /* tu_001DB650.h (asm) *
 
 /* ---- this unit ---- */
 
-void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b);
+static void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b);
 T1BFE *func_001BFC90(T1BFU *t, T1BFE *src);
 static void func_001C0880(T1BFE *e);
 void func_001C1E70(T1BFW *w, T1BFU *u, Rec6C *g);
@@ -642,7 +642,7 @@ void func_001C02B0(T1BFU *u) {
 /* sets a battle entry's life block (life, attack, defence, speeds) from its unit and its
    unit-base record */
 //@ func_001C0380 0x1c0380
-void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b) {
+static void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b) {
     T1BFLife *l = &e->f80;
     int max;
     f32 sc;

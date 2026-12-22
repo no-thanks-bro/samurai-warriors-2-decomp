@@ -5,10 +5,11 @@
    select_study.md, batch55.md.
 
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
-   in nonmatching/PartsSugo6/): func_00298590, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
+   in nonmatching/PartsSugo6/): func_0029C020 (func_002970C0 matches since batch 279, func_00298390
    since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87), func_002916A0 since Part C (78 of 87).
    Batch 301 Part F (study 312's fix files): func_002933F0, func_00293B70, func_002952B0, func_0029B250,
    func_0029C7A0 (84 of 87). Batch 311 Part H (study 322): func_0029A6F0, static (85 of 87).
+   Batch 313: func_00298590, static (86 of 87).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -24,7 +25,7 @@
    "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 / 293AB0), "%5d" 0x38D2A0 (4,
    func_00294590), "%02d" 0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18, func_00296C30),
    D_0038D2C8 "%4d" and D_0038D2D0 "%d" (const char [8] each; func_00297CC0 / func_002981D0 and
-   the asm func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220),
+   func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220),
    the shared vector D_0038D300 (0x10, INCLUDE_RODATA), jump tables 0x38D310 and 0x38D350 (0x40 each,
    func_0029C7A0); .sdata
    0x39C138-0x39C190 (0x39C140 since batch 241, 0x39C138 since batch 257, 0x39C190 since batch 301): template 0x39C138
@@ -300,7 +301,7 @@ typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
 /* this unit (func_00298590 still asm) */
 static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 static void func_002922D0(int k, int x, int y, int alpha, int a);
-void func_00298590(int k, int x, int y, int a, int b);
+static void func_00298590(int k, int x, int y, int a, int b);
 void func_001A7D60(int n, int k, int x, int y, int z, int w, int h, int alpha, int a); /* number */
 void func_0028E5F0(int a, int b, int c, int d, int e, int f, int g);
 /* batch 53 */
@@ -2465,7 +2466,117 @@ static void func_00298390(u8 sel) {
 /* "%d" of the asm func_00298590 (it links to this global by name): defined here so that
    func_00299220's jump table (0x38D2E0) can come from C (batch 257) */
 const char D_0038D2D0[8] = "%d";
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_00298590);
+typedef struct {
+    u8 b0 : 1;
+    u8 b1 : 1;
+} PsFontB;
+extern PsFontB D_0047C0CF[];
+int func_00289630(int j);
+#define PS_CA SCE_GS_SET_RGBAQ(0x80, 0x80, 0x80, alpha, 0x3F800000)
+#define PS_PLI(k) (((int *)&SG_GAME->pl[k])[-2])
+
+#define PS_PANEL_RQ(ry, qv) \
+    q[0] = 0;           \
+    q[1] = (qv);        \
+    q[2] = 0x38;        \
+    q[3] = 0x14;        \
+    r[0] = x + 0x1E;    \
+    r[1] = y + (ry);    \
+    r[2] = 0x38;        \
+    r[3] = 0x14;
+
+/* one player's panel: a 0x50-wide sprite of image 0xAA with an alpha strip on each side, then
+   three numbers (the player's int at 0x2E48 + 0x30 k, func_00289630(k), SgPl.fE), each with a
+   func_0028CDE0 bar */
+//@ func_00298590 0x298590
+static void func_00298590(int k, int x, int y, int alpha, int a) {
+    PsWork *w = &D_005C1290;
+    int save = D_0047C0CF[0].b1 ? 1 : 0;
+    u64 tex;
+    u64 *p;
+    int tw;
+    int th;
+    s16 r[4];
+    s16 q[4];
+    u8 buf[0x18];
+    int sy;
+    int v;
+
+    func_001B1AF0(w->pack, 0xAA, &tw, &th);
+    tex = func_0028D1C0(0xAA, a);
+    p = func_00105980(tex, 0);
+    p[4] = PS_CA;
+    p[5] = SCE_GS_SET_UV(PS_UV(0), PS_UV(0));
+    p[7] = SCE_GS_SET_UV(PS_UV(tw), PS_UV(th));
+    sy = PS_SY(y);
+    p[6] = SCE_GS_SET_XYZ((x + 0x10) * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[8] = SCE_GS_SET_XYZ((x + 0x60) * 16 + 0x7000, (sy + PS_SY(0x88)) * 8 + 0x7900, 0xFFFE);
+    func_00105A20(p, a);
+    p = func_00105C70(tex, 0);
+    p[4] = PS_C0;
+    p[7] = PS_CA;
+    p[10] = PS_C0;
+    p[13] = PS_CA;
+    p[5] = SCE_GS_SET_UV(PS_UV(0), PS_UV(0));
+    p[8] = SCE_GS_SET_UV(PS_UV(tw), PS_UV(0));
+    p[11] = SCE_GS_SET_UV(PS_UV(0), PS_UV(th));
+    p[14] = SCE_GS_SET_UV(PS_UV(tw), PS_UV(th));
+    p[6] = SCE_GS_SET_XYZ(x * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[9] = SCE_GS_SET_XYZ((x + 0x10) * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[12] = SCE_GS_SET_XYZ(x * 16 + 0x7000, (sy + PS_SY(0x88)) * 8 + 0x7900, 0xFFFE);
+    p[15] = SCE_GS_SET_XYZ((x + 0x10) * 16 + 0x7000, (sy + PS_SY(0x88)) * 8 + 0x7900, 0xFFFE);
+    func_00105D10(p, a);
+    p = func_00105C70(tex, 0);
+    p[4] = PS_CA;
+    p[7] = PS_C0;
+    p[10] = PS_CA;
+    p[13] = PS_C0;
+    p[5] = SCE_GS_SET_UV(PS_UV(0), PS_UV(0));
+    p[8] = SCE_GS_SET_UV(PS_UV(tw), PS_UV(0));
+    p[11] = SCE_GS_SET_UV(PS_UV(0), PS_UV(th));
+    p[14] = SCE_GS_SET_UV(PS_UV(tw), PS_UV(th));
+    p[6] = SCE_GS_SET_XYZ((x + 0x60) * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[9] = SCE_GS_SET_XYZ((x + 0x70) * 16 + 0x7000, sy * 8 + 0x7900, 0xFFFE);
+    p[12] = SCE_GS_SET_XYZ((x + 0x60) * 16 + 0x7000, (sy + PS_SY(0x88)) * 8 + 0x7900, 0xFFFE);
+    p[15] = SCE_GS_SET_XYZ((x + 0x70) * 16 + 0x7000, (sy + PS_SY(0x88)) * 8 + 0x7900, 0xFFFE);
+    func_00105D10(p, a);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    D_0047C0CF[0].b1 = 1;
+    PS_PANEL_RQ(8, 0)
+    func_0028CDE0(0xA9, r, q, alpha, 0, a);
+    v = PS_PLI(k);
+    if (v <= 0) {
+        D_0047C0A4[0] = 1;
+        D_0047C0A8[0] = 1;
+        D_0047C0AC[0] = 1;
+        D_0047C0B0[0] = 1;
+    }
+    func_00120820(buf, (char *)D_0038D2D0, v);
+    func_001471D0(buf, &tw, &th);
+    func_0030B2C0(buf, x + ((0x70 - tw) >> 1), y + 0x1C, a, 0);
+    D_0047C0A4[0] = 6;
+    D_0047C0A8[0] = 6;
+    D_0047C0AC[0] = 6;
+    D_0047C0B0[0] = 6;
+    PS_PANEL_RQ(0x30, 0x14)
+    func_0028CDE0(0xA9, r, q, alpha, 0, a);
+    func_00120820(buf, (char *)D_0038D2D0, func_00289630(k));
+    func_001471D0(buf, &tw, &th);
+    func_0030B2C0(buf, x + ((0x70 - tw) >> 1), y + 0x44, a, 0);
+    PS_PANEL_RQ(0x58, 0x28)
+    func_0028CDE0(0xA9, r, q, alpha, 0, a);
+    func_00120820(buf, (char *)D_0038D2D0, SG_GAME->pl[k].fE);
+    func_001471D0(buf, &tw, &th);
+    func_0030B2C0(buf, x + ((0x70 - tw) >> 1), y + 0x6C, a, 0);
+    D_0047C0A4[0] = 5;
+    D_0047C0A8[0] = 5;
+    D_0047C0AC[0] = 5;
+    D_0047C0B0[0] = 5;
+    D_0047C0CF[0].b1 = save ? 1 : 0;
+}
 //@ func_00298C20 0x298C20
 static void func_00298C20(void) {
     s16 r[4];

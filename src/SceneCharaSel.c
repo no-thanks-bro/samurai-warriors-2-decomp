@@ -132,7 +132,7 @@ void func_001A49F0(void);                   /* tu_001A1EB0 (asm; func_002ADEE0) 
 /* func_002AABA0, func_002ABF20 and the entry points: SceneCharaSel.h */
 static void func_002AB6A0(s16 *r, u8 a);           /* u8: the original passes a unmasked (batch 70) */
 static void func_002AC6E0(void);
-void func_002AD970(int k);                  /* the character list (asm, parked) */
+static void func_002AD970(int k);                  /* the character list (asm, parked) */
 void func_002ADEE0(int k);                  /* the phase switch: `sb a0, phase` */
 
 /* ---- helpers ---- */
@@ -1260,7 +1260,7 @@ typedef struct {
 /* builds the character list of the select screen for one player (k = 0: player 1, else 2) and
    puts the cursor on that player's character */
 //@ func_002AD970 0x2ad970
-void func_002AD970(int k)
+static void func_002AD970(int k)
 {
     CsWork *const w = &W;
     int i;

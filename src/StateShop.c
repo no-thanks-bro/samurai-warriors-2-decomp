@@ -294,16 +294,16 @@ void func_001A2830(ShopRec19 *r);
 void func_001B69A0(int u);
 
 /* this unit, still asm */
-void func_002DEA60(int p);
+static void func_002DEA60(int p);
 static void func_002DF380(int p);
-void func_002DF5C0(int p);
+static void func_002DF5C0(int p);
 static void func_002E04D0(int p);
 static void func_002E0BD0(void);
 static void func_002E1BE0(int p);
 static void func_002E2310(int p);
 static void func_002E2980(void);
-void func_002E18F0(void);
-void func_002E3720(void);
+static void func_002E18F0(void);
+static void func_002E3720(void);
 static int func_002E3A40(int p);
 static int func_002E3ED0(int p);
 /* func_002E49C0 / func_002E4DE0: C since batch 69 (defined above their callers) */
@@ -950,7 +950,7 @@ typedef enum { SH_ID0, SH_IDS = 0x28 } ShopId;
 typedef enum { SH_ROW0, SH_ROWS = 4 } ShopRow;
 
 //@ func_002DEA60 0x2DEA60
-void func_002DEA60(int p)
+static void func_002DEA60(int p)
 {
     int cnt[4];
     ShopId i;
@@ -1136,7 +1136,7 @@ typedef struct {
 /* the input step of the item grid for player p: buys the item under the cursor once the question
    box is answered, else moves the cursor, asks or leaves */
 //@ func_002DF5C0 0x2df5c0
-void func_002DF5C0(int p)
+static void func_002DF5C0(int p)
 {
     int k;
     int trig;
@@ -1694,7 +1694,7 @@ extern u8 D_005C5A61[];
 /* buys the item under the cursor of the first sale list (money, "bought" bit, the list closed
    up) and puts its id into the sorted list l2E12 */
 //@ func_002E18F0 0x2e18f0
-void func_002E18F0(void) {
+static void func_002E18F0(void) {
     ShopEnt *list = D.e280;
     ShopEnt *e;
     int id;
@@ -2257,7 +2257,7 @@ static void func_002E3700(ShopEnt *a, ShopEnt *b) {
 /* buys the item under the cursor of the second sale list (money, "bought" bit, the list closed
    up) and puts its id into the sorted list l2E0A */
 //@ func_002E3720 0x2e3720
-void func_002E3720(void) {
+static void func_002E3720(void) {
     u32 id;
     u8 *b;
     u32 v; /* the price, then the id of a list entry */

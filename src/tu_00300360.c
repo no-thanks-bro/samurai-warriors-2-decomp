@@ -40,8 +40,7 @@
    draw-table entry func_003098F0), 22 (objects thrown along a parabola, D_005E8200 /
    D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists D_005E8110), 28 (object bit
    rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
-   Parked (nonmatching/tu_00300360/): 0x301530, 0x3037D0, 0x306150, 0x30A990,
-   0x30AFA0. */
+   Parked (nonmatching/tu_00300360/): 0x301530, 0x306150. */
 
 #include "common.h"
 #include "types.h"          /* Obj70, Chara D_00484350, Rec240 D_004C4130, GameState, QVec */
@@ -571,7 +570,7 @@ f32 func_002BB490(void);
 static f32 func_00300C80(T305Phys *c);
 static Mat *func_00300E50(T305Phys *c);
 void func_00301810(T305Phys *c, QVec *r, QVec *imp);
-Eff *func_003037D0(T302Rec *r);
+static Eff *func_003037D0(T302Rec *r);
 Eff *func_00303D30(T302Fx *a, QVec *pos, QVec *dir, f32 t);
 static int func_003069D0(ActSlot *s);
 static void func_00306D20(ActSlot *s);
@@ -1760,9 +1759,87 @@ static int func_00303550(T302Grp *g, Obj70 *o, int st)
     return 0;
 }
 
-/* PARKED 98.2% (batch 104: one unfolded stack offset in a vu0CopyVector operand),
-   nonmatching/tu_00300360/func_003037D0.c; static-able once C (only 0x3031A0 calls it) */
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_003037D0);
+/* a random one of the n entries of l */
+static inline int t303_pick(int *l, int n)
+{
+    return l[n ? t302_rand() % n : 0];
+}
+
+/* player record i */
+static inline Chara *t303_chr(int i)
+{
+    return &D_00484350[i];
+}
+
+/* starts the effect of a spawner row at a random cell of its kind, or near a random player who
+   stands on one, aimed away from the row's centre */
+//@ func_003037D0 0x3037d0
+static Eff *func_003037D0(T302Rec *r)
+{
+    u8 cell[2];
+    int lst[2];
+    T302XZ xz;
+    QVec w;
+    QVec v;
+    QVec d;
+    T302Col col;
+    T302Fx *fx = t305_fx((T302Fx *)((u8 *)D_0039C4F0 + 0x10), r->d05);
+
+    if (r->d06 == 0) {
+        u8 *c;
+        int n;
+        col.n = 0;
+        col.f0 = (u8 *)r;
+        func_001907E0(func_00302F90, &col);
+        n = col.n;
+        if (n > 0) {
+            c = (u8 *)&col.list[n ? t302_rand() % n : 0];
+            v.x = c[0] * 5000 + t302_rand() * 5000 / 0xFFFF;
+            v.y = func_00193780(0);
+            v.z = c[1] * 5000 + t302_rand() * 5000 / 0xFFFF;
+            v.w = 1.0f;
+            v.y = func_001FA700(&v);
+        } else {
+            return 0;
+        }
+    } else {
+        T304Idx i;
+        int cnt = 0;
+        for (i = 0; i < 2; i++) {
+            if (((T304Cam *)D_004C4130)[i].b0) {
+                func_00191510(&xz, &D_00484350[i].f40);
+                cell[0] = (int)xz.x / 5000;
+                cell[1] = (int)xz.z / 5000;
+                if (func_00190F50(cell, r->d03)) {
+                    lst[cnt++] = i;
+                }
+            }
+        }
+        if (cnt != 0) {
+            vu0CopyVector(&v, &t303_chr(t303_pick(lst, cnt))->f40);
+            v.x += 2000.0f * func_00300360(-1.0f, 1.0f);
+            v.z += 2000.0f * func_00300360(-1.0f, 1.0f);
+            xz.x = v.x;
+            xz.z = v.z;
+            cell[0] = (int)xz.x / 5000;
+            cell[1] = (int)xz.z / 5000;
+            if (func_00190F50(cell, r->d03)) {
+                v.y = func_001FA700(&v);
+            } else {
+                return 0;
+            }
+        } else {
+            return 0;
+        }
+    }
+    vu0CopyVector(&w, (void *)0x70000030);
+    w.x = r->f08;
+    w.z = r->f0C;
+    vu0SubVector(&d, &v, &w);
+    d.y = 0.0f;
+    vu0Normalize(&d, &d);
+    return func_00303D30(fx, &v, &d, r->d1C);
+}
 
 //@ func_00303CF0 0x303CF0
 static void func_00303CF0(T302Grp *g, u8 *k, int v)
@@ -4421,7 +4498,39 @@ void func_0030A950(u8 *data, u32 size)
     func_00118E30(D_005E8010, data, size);
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_0030A990);
+/* bit k of a row (bit 0 = none) */
+static inline int t30b_bit(u8 *bits, int k)
+{
+    if (k == 0) {
+        return 0;
+    } else {
+        u8 *const q = &bits[(u32)k >> 3];
+        u8 m = *q;
+
+        return ((1 << (k % 8)) & m) != 0;
+    }
+}
+
+/* counts the objects fn(i, arg) accepts among those whose kind (func_002081B0) has its bit set
+   in row p[0] + 2 of D_005E8010 */
+//@ func_0030A990 0x30a990
+int func_0030A990(u8 *p, int (*fn)(u32, void *), void *arg)
+{
+    int cnt = 0;
+    Obj70 *o = SPR(Obj70 *, 0x1D0);
+    u32 i = 0;
+    u32 n = func_00196F70();
+    u8 *bits = D_005E8010[p[0] + 2];
+
+    for (; i < n; i++, o++) {
+        if (t30b_bit(bits, func_002081B0(o->f54, 10))) {
+            if (fn(i, arg)) {
+                cnt++;
+            }
+        }
+    }
+    return cnt;
+}
 
 /* ObjAction 0x2BB7F0 */
 //@ func_0030AAB0 0x30AAB0

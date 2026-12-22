@@ -338,12 +338,12 @@ int func_001A3B60(void);
 int func_001A3BD0(void);
 void func_001A4A30(int p);
 static void func_001A4990(int p);
-void func_001A2790(void);
+static void func_001A2790(void);
 void func_001A27E0(void);
 void func_001A4800(int p, int it);
 static int func_001A3C40(void);
-int func_001A3FA0(void);
-int func_001A4250(int c);
+static int func_001A3FA0(void);
+static int func_001A4250(int c);
 int func_001A60E0(int c);
 void func_001A63F0(int c);
 static void func_001A6900(void);
@@ -383,7 +383,7 @@ void func_001A1EB0(int p) {
 INCLUDE_ASM("asm/nonmatchings/tu_001A1EB0", func_001A1F20);
 
 //@ func_001A2790 0x1A2790
-void func_001A2790(void) {
+static void func_001A2790(void) {
     GS->drop[0].owner = 2;
     GS->drop[1].owner = 2;
     GS->drop[2].owner = 2;
@@ -912,7 +912,7 @@ static inline int t1a_open_r(T1AStg s) {
    stage's result) the state becomes at least 3, the last id of its row is marked, and the index
    of that id in the row (-1 = none) is kept in f0 / f2; returns the last stage's condition */
 //@ func_001A3FA0 0x1a3fa0
-int func_001A3FA0(void) {
+static int func_001A3FA0(void) {
     T1AStg s;
     int r;
     u8 *row;
@@ -982,7 +982,7 @@ static inline int t1a_find(u8 *row, int c) {
    else the next id opens (f8 = 1) or the stage is complete (state 2); returns 1 when nothing is
    left to do on the stage, 0 while an id follows */
 //@ func_001A4250 0x1a4250
-int func_001A4250(int c) {
+static int func_001A4250(int c) {
     int s;
     u8 *row;
     T1ASv *g;

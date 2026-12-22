@@ -148,7 +148,7 @@ static void func_0034FAA0(u8 n, u8 cur, int x, int y, int z, int w, int h, int k
 static void func_0034FF80(CpBuf *pa, void *pc, u8 n, int x, int y, int z, int f, u8 alpha, u8 cur);
 static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    int alpha, int a, int centre);
-void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur);
+static void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur);
 static void func_00351E80(void *a, CpBuf *b, int x, int y, int z, int f, u8 alpha, u8 cur);
 
 typedef enum { T34D_0 } T34DIdx;    /* loop counter (guide section 6, rule (A)) */
@@ -1008,7 +1008,7 @@ static void func_00350C10(u64 tex, int x, int y, int z, int w, int h, int u, int
 
 /* func_00351000 (tu_0034D1E0, 0xC30) - MATCH, batch 288 (study): the parked file's best version with loop 2's cursor-arm texture call result named (`u64 g;` declared after ti; `g = func_00104B00(img, 0x1D00, 1); tex = func_00107000(g, func_00104E20(img, 0x3FFC, 1));`): the named local passed straight to a call is numbered among the declared locals after ti (tools/regwhatif.py: number r199 after r49 and before r84; declared after ti, p or k all match, before ti does not; g inside the call's argument list does not). Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_0034D1E0.c --variants staging/fixes/tu_0034D1E0__func_00351000.c */
 //@ func_00351000 0x351000
-void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur) {
+static void func_00351000(CpBuf *a, CpBuf *c, int x, int y, int z, int f, u8 alpha, u8 cur) {
     void *img;
     void *img2;
     u64 tex;

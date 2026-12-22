@@ -161,10 +161,10 @@ int func_0018F8A0(StageHdr *h, FldQ *q);        /* Field.c */
 
 static f32 func_00239460(XY8 *a, XY8 *b);
 /* this unit, still asm */
-TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
-void func_00236C40(TuSet *s, XY8 *to);
+static TuNode *func_00236970(TuNode *head, int (*cmp)(TuNode *, TuNode *));
+static void func_00236C40(TuSet *s, XY8 *to);
 static void func_00236D20(TuPath *p, TuLink *l);
-int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
+static int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir);
 static int func_00237A90(TuPath *p, TuRoute *r);     /* C since batch 115 (global: called by func_002391A0) */
 static int func_00237EE0(TuPath *p, TuRoute *r);     /* C since batch 115 (global: two same-unit callers) */
 void func_00238780(StageHdr *h, int idx);
@@ -174,7 +174,7 @@ static int func_002394F0(StageHdr *h, u8 *e, TuSel *sel, TuStep *out);
 
 /* sorts a node list (a recursive quicksort on the links; cmp < 0 goes in front of the pivot) */
 //@ func_00236970 0x236970
-TuNode *func_00236970(TuNode *const head, int (*cmp)(TuNode *, TuNode *)) {
+static TuNode *func_00236970(TuNode *const head, int (*cmp)(TuNode *, TuNode *)) {
     TuNode *lo;
     TuNode *hi;
     TuNode *p;
@@ -292,7 +292,7 @@ static void func_00236C00(TuSet *s, FldCell *c, u8 *e) {
 /* func_00236C40 (tu_00236970, 0xD0) - MATCH, batch 288 Part C (study): the entry pointer as a two-definition local e, e = s->c->f4; e += i * 16; before p = &s->n[i] (tools/regwhatif.py: the node IV s + i * 16 (r38) after the offset IV i * 16 (r39) - with e not forward-substituted the offset IV is made first). A single-definition e (block or function scope, before p) changes nothing; e = e + i * 16 matches too, every place of the declarations of e / p.  Check: tools/dk.sh python3 tools/mwcc_try.py src/tu_00236970.c --variants staging/fixes/tu_00236970__func_00236C40.c */
 
 //@ func_00236C40 0x236c40
-void func_00236C40(TuSet *s, XY8 *to) {
+static void func_00236C40(TuSet *s, XY8 *to) {
     if (s->ok == 0 && s->c != NULL) {
         u8 *e;
         u32 i;
@@ -514,7 +514,7 @@ static void func_00237420(TuPath *p, u8 *cell, int kind)
 /* walks the stage cells from src->a towards src->b in two directions, then fills the node sets
    of p and links them */
 //@ func_002374F0 0x2374f0
-int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir) {
+static int func_002374F0(TuPath *p, FldQ *src, u16 *to, int dir) {
     volatile int k[2];
     int d[2];
     int flags[2];
@@ -965,7 +965,7 @@ void func_002384D0(StageHdr *h, u8 *a, u8 *b)
     }
 }
 
-void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8]);
+static void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8]);
 
 /* the cost tables of the entries of stage record idx (func_00238A50), their minima per neighbour
    test k, and the costs above the minimum into the blocks of h->fF4 */
@@ -1023,7 +1023,7 @@ void func_00238780(StageHdr *h, int idx)
 /* breadth-first fill of the 11 x 8 tables blk / out from the cell entry ent (queue q of
    neighbour / entry pairs) */
 //@ func_00238A50 0x238a50
-void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8])
+static void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8])
 {
     u8 pos0[2];
     TuSel s0;

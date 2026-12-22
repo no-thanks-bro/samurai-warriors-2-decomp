@@ -182,7 +182,7 @@ static void func_00186B80(u16 *p);
 static void func_00183D70(void);
 void func_001C3350(int a);
 static void func_00183F40(void);
-void func_00182BE0(int a);
+static void func_00182BE0(int a);
 int func_0017C260(void);
 void func_0017C0D0(int a);
 void func_00182810(ScPt8 *p);
@@ -212,7 +212,7 @@ void func_0019CCF0(u8 *a);
 static void func_00186470(int a, int b, int *c);
 void func_001C3DB0(void);
 static void func_00184B30(void);
-void func_0018B130(int id, int a1, int a2, u8 *s);
+static void func_0018B130(int id, int a1, int a2, u8 *s);
 static void func_0018B020(u8 id, int c);
 static void func_0018B0F0(u8 id, u8 *arg);
 typedef struct {
@@ -746,7 +746,7 @@ static inline int sc_tick(void) {
    webs: i in the lower register, below the list IV); `sum +=` before `s[side] +=`; the mix as
    `v = k * f48; v = (v + (10 - k) * s) / 10;` (a two-definition local: the mult on k * f48). */
 //@ func_00182BE0 0x182be0
-void func_00182BE0(int a) {
+static void func_00182BE0(int a) {
     Rec6C *list[0x70];
     int s[3];
     u32 i;
@@ -2890,7 +2890,7 @@ typedef struct { f32 x, z; } ScXZ;      /* func_00191510's world x / z pair */
 #pragma push
 #pragma opt_loop_invariants off
 //@ func_00188EC0 0x188ec0
-void func_00188EC0(u16 *p) {
+static void func_00188EC0(u16 *p) {
     switch (p[0]) {
     case 0:
         func_001F61B0(p[1], (u8)p[2]);
@@ -3865,7 +3865,7 @@ static void func_0018B0F0(u8 id, u8 *arg) {
 }
 
 //@ func_0018B130 0x18b130
-void func_0018B130(int id, int a1, int a2, u8 *a3) {
+static void func_0018B130(int id, int a1, int a2, u8 *a3) {
     ScEnt *e = func_0018AEA0();
     if (e) {
         e->f0 = 1;

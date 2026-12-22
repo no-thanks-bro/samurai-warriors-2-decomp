@@ -1,5 +1,5 @@
 /* tu_00114ED0: written from scratch as a staging file (batch 272), promoted in batch 265 (77 of
-   82 functions C, func_00117000 and 30 others static, the 5 parked ones INCLUDE_ASM). The file map's row
+   82 functions C, func_00117000 and 30 others static, the parked ones INCLUDE_ASM: three since batch 313). The file map's row
    tu_00114ED0_gs_cdvd (0x114ED0-0x118010, 82 functions), between the libsdr island
    sd_call_00111E38 / tu_001145F0 and tu_00118010_sound. Boundary: docs/notes/batch272.md,
    "Unit boundary: tu_00114ED0".
@@ -266,7 +266,9 @@ extern u16 D_0039C424;
 extern u16 D_0039C428;
 extern int D_0039C430;      /* the stream semaphore */
 extern int D_0039C434;
-extern int D_0039C438;
+/* set once by func_00115580, its only user (a function-local static in the original): const and with its
+   section named, MWCC moves the load above the register saves as it does for the static */
+extern const int D_0039C438 __attribute__((section(".sbss")));
 extern u16 D_0039C43C;
 extern u16 D_0039C440;
 extern T114Ramp D_0039C448;
@@ -698,8 +700,34 @@ end:
     return r;
 }
 
-/* func_00115580: NON-MATCHING (93.0%, prologue schedule), best attempt in nonmatching/tu_00114ED0/func_00115580.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_00115580);
+/* starts the sound stream system once: its semaphore, the SPU2 driver, the CD read thread */
+//@ func_00115580 0x115580
+int func_00115580(void)
+{
+    T114Sema s;
+    int r;
+
+    if (D_0039C438 == 0) {
+        s.max_count = 1;
+        s.init_count = 1;
+        s.option = 0;
+        D_0039C430 = CreateSema(&s);
+        r = func_0010D440(0);
+        func_00114ED0();
+        if (r < 0) {
+            DeleteSema(D_0039C430);
+            return -1;
+        }
+        func_00115020(0);
+        func_00114ED0();
+        while (!func_0011AC90(2)) {
+        }
+        func_001168E0();
+        /* declared const for the load above (a function-local static in the original) */
+        *(int *)&D_0039C438 = 1;
+    }
+    return 0;
+}
 
 //@ func_00115630 0x115630
 static void func_00115630(void)
@@ -1202,8 +1230,84 @@ int func_001165C0(void)
     return 1;
 }
 
-/* func_001166C0: NON-MATCHING (90.4%, registers), best attempt in nonmatching/tu_00114ED0/func_001166C0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00114ED0", func_001166C0);
+/* the CD read thread: sleeps, runs the queued read requests (a sector number or a file name) in
+   chunks, then spins the drive down and signals the done semaphore */
+//@ func_001166C0 0x1166c0
+void func_001166C0(T114Cd *arg)
+{
+    /* declared in the order of their registers, fp down to s0 */
+    T114CdFile f;
+    u32 last;
+    int i;
+    u32 lsn;
+    u32 off;
+    u32 n;
+    u32 buf;
+    T114Cd *const d = arg;
+    u8 *p;
+    u32 k;
+    int r;
+
+    for (;;) {
+        SleepThread();
+        last = 0;
+        lsn = 0;
+        for (i = 0; i < d->n; i++) {
+            off = d->req[i].n;
+            n = d->req[i].f8;
+            buf = d->req[i].fC;
+            if (!(d->req[i].lsn & 0x80000000)) {
+                lsn = d->req[i].lsn;
+            } else if (d->req[i].lsn != last) {
+                p = (u8 *)((T114Name *)&d->req[i].lsn)->addr;
+                last = d->req[i].lsn;
+                while (*p++ != ':') {
+                }
+                for (;;) {
+                    if (func_00115D60(&f, (char *)p, 0)) {
+                        break;
+                    }
+                }
+                lsn = f.lsn;
+            }
+            do {
+                if (!func_001165C0()) {
+                    r = -2;
+                    break;
+                }
+                if (buf & 0x80000000) {
+                    r = func_00116450(lsn, off, n, buf);
+                } else if ((buf & 2) && !(buf & 1)) {
+                    r = func_00116540(lsn, off, n, buf);
+                } else {
+                    k = n;
+                    if (k > 0x400) {
+                        k = 0x400;
+                    }
+                    r = func_001163F0(-1, lsn, off, k, buf);
+                    if (r == 1) {
+                        n -= k;
+                        off += k;
+                        buf += k << 11;
+                        if (n) {
+                            r = -1;
+                        }
+                    }
+                }
+            } while (r == -1);
+            if (r == -2) {
+                break;
+            }
+            func_00132120();
+            d->f820++;
+            func_00132170();
+        }
+        if ((func_0010C880(1) & 0x41) == 0x41) {
+            func_0010C828(1);
+        }
+        SignalSema(d->sema_done);
+    }
+}
 
 //@ func_001168E0 0x1168e0
 void func_001168E0(void)
