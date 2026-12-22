@@ -1,6 +1,6 @@
 # Samurai Warriors 2 (PS2) decompilation
 
-A work-in-progress matching decompilation of the main executable of
+A matching decompilation of the main executable of
 *Samurai Warriors 2* (PlayStation 2, USA, `SLUS-214.62`). The goal is C source that
 compiles to a byte-identical copy of the original executable.
 

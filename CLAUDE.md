@@ -125,25 +125,6 @@ less Fable. It replaces "after every batch" in section 2 and steps 3–5 of sect
   does this same dispatching; Fable is used only for the checkpoint review (one Fable
   agent, or the user switches the model for one message). Switch only when the user says so.
 
-### Fast mode — set by the user 2026-12-22
-
-"Speed things up ... as fast as you think is okay ... You make all the decisions. Keep it
-going until you finish the decomp, or I tell you to stop." The user has plenty of usage until
-the end of the week; the rule holds until the user says otherwise. While it is active it
-overrides section 3 and these points of light-Fable mode:
-
-- **About seven agents at once**: six harness-only study lanes (each its own item and units)
-  and one real-build agent that only puts their results in. Never two real-build agents.
-- **A session takes a group of functions**, not one, and may use as many runs as it needs
-  while a score rises (`docs/agent_brief.md` §8).
-- **The checkpoint review comes after about every 40 functions put into the build** instead
-  of every 4 batches, and does not pause the study lanes. Every commit still passes the full
-  check (sha1, every unit) - only the review is rarer, never the check.
-- The main session may run on Opus; it dispatches and reviews.
-- No stop between rounds: go on until the decomp is done or the user says stop.
-- When the user ends it: remove this block, `docs/agent_brief.md` §8 and the fast-mode part of
-  `docs/queue.md`; the rules above it apply again (4 batches, 2-3 agents).
-
 ## 8. Stop = full handoff to a fresh chat
 
 The user keeps chats short on purpose (a long chat means a huge context). Every time

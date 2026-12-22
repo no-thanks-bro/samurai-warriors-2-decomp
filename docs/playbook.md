@@ -63,15 +63,17 @@ they are missing — set the identity, write the patterns file and run
 
 ## 2. The loop between checkpoints (cheap on purpose)
 
-**While fast mode is active** (`CLAUDE.md` §7) the head of `docs/queue.md` replaces the launch
-and checkpoint rules of this section: one session per lane, the next part as soon as a report
-comes in, the build agent beside them. Launch message as below, with "Read
-docs/agent_brief.md (section 8, fast mode, applies)" and the list of the other running
-batches. After a report: one line to the user, launch, and put a lead that helps other lanes
-into the queue's list at once. Commit only your own files (`git commit --only <file>`, after
-`.git/batch_commit.lock` is gone). "Nothing to commit" after an edit of the queue means that
-another agent's commit carried it: check with `git show HEAD:docs/queue.md`. A `PUSH: FAILED`
-is mostly two pushes at the same moment: run `tools/push.sh` again.
+**The decomp is finished** (2026-12-22, 100%): on "continue" there is no batch to launch; read
+`STATE.md` "Running / next" and ask the user what comes next.
+
+If the user asks for speed again, this worked in the last stage (seven to eight agents, 152
+functions in one stage): one study lane per group of units, one fresh session per part of one
+to four functions, a commit after every matched function; one single real-build agent that only
+puts committed fix files in, at most eight at a time; leads shared through a list at the head
+of the queue the moment a report names them; the checkpoint only between two sessions of the
+real-build agent. The git index is shared: nobody runs `git add` / `git reset` by hand. "Nothing
+to commit" after an edit of the queue means that another agent's commit carried it (`git show
+HEAD:docs/queue.md`); a `PUSH: FAILED` is mostly two pushes at the same moment.
 
 **Launch.** Two Opus agents at a time, one per lane (`Agent` tool, `model: "opus"`,
 `subagent_type: "decomp-worker"` — `.claude/agents/decomp-worker.md`, six tools, 12k
@@ -788,7 +790,7 @@ When the user says stop, wrap up, or that the usage limit is near:
   (`CLAUDE.md` §7): no stop between rounds. Later: "I think the progress might have gotten
   slower. What's going on?" - the number had stood still because the first apply group was
   too large; the answer gave measured rates (functions an hour before and after), said what
-  was at fault and what was changed.
+  was at fault and what was changed. The same day the decomp reached 100% and fast mode ended.
 - The user tells us when the 5-hour usage limit is near; treat that as "wrap up now" —
   unless they say "finish this batch and wrap up": then the running agents finish and
   nothing new is launched. After a stop the user comes back when the limit has reset and

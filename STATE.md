@@ -121,7 +121,7 @@ If the compiler turns out to be unobtainable or matching is impractical, fall ba
 
 ## Phase
 
-**Phase 1 — decompiling (in progress)**
+**Phase 1 — decompiling: complete (2026-12-22, 100% of the game code is matching C)**
 
 Phase 0 (triage, toolchain, byte-identical rebuild, compiler, segment map, C workflow) is
 complete. Current number (the line between the markers is rewritten by
@@ -132,10 +132,11 @@ complete. Current number (the line between the markers is rewritten by
 <!-- progress:end -->
 
 Checked with `tools/verify.sh --clean` (empty build, fresh configure) by the main session
-on 2026-12-22, at the checkpoint after batch 313 Part A: sha1 OK, 97.496%, 4915 functions,
-all 238 units pass `mwcc_try.py --data`.
+on 2026-12-22, after batch 313 Part B: sha1 OK (the same sha1 for `build/SLUS_214.62` and
+`disc/SLUS_214.62`), 100.000%, 4974 functions, all 243 units pass `mwcc_try.py --data`; no
+`INCLUDE_ASM` line is left in `src/`.
 Docker Desktop must be running for every build step.
-What waits outside the build: `git ls-files staging/fixes` (matched, for item 313).
+Nothing waits outside the build; nothing is parked.
 Number: `tools/dk.sh ninja progress`.
 
 ### How C is built (details: `docs/build.md`, procedure: `docs/decomp_guide.md`)
@@ -166,27 +167,24 @@ Number: `tools/dk.sh ninja progress`.
 
 ### Running / next
 
-**Running in fast mode since 2026-12-22** (`CLAUDE.md` §7 "Fast mode", `docs/agent_brief.md`
-§8, the head of `docs/queue.md`): study lanes (items 324, 326, 328, 330, 332, 334, 336) and one
-real-build agent (item 313) at the same time. The user: "Keep it going until you finish the
-decomp, or I tell you to stop."
+**The goal is reached (2026-12-22): 100% of the game code is matching C.** Nothing is running,
+nothing is half-done. Fast mode ended with it (the user: "Keep it going until you finish the
+decomp, or I tell you to stop") and its rules are out of `CLAUDE.md`, the brief and the queue.
 
-- **To resume in a new chat:** resume checklist of `docs/playbook.md` §1, then one session for
-  the next open part of every item in `docs/queue.md` that has one, and one for item 313 when
-  three or more files wait in `git ls-files staging/fixes`.
-- **Where the decomp stands (checkpoint after 313 Part A):** 59 functions are not in the
-  build: 55 parked ones (17 of them already had a matching fix file) and four never tried
-  (func_0028AFD0, func_0028C210, func_0024AAE0, func_002181C0: item 336). Every one of
-  them is in an open part of the queue. The last asm rows are tu_0028AFD0, tu_00217F50,
-  tu_0024A750, tu_0033A640 and tu_00353EC0.
-- **When every lane is empty:** what is still parked goes to fresh sessions, one function each,
-  written new from the asm. At 100%: the end of `CLAUDE.md` §4 (success criteria met), the
-  fast-mode rules out again, a proper README (`CLAUDE.md` §9), and the user decides what
-  comes next (names, comments, the inline `INCLUDE_ASM` left-overs of the libraries).
-- Decisions of this checkpoint (do not re-decide): apply groups of **at most eight**
-  functions, committed at once (a first group of 18 held the number still for 40
-  minutes); leads go into the list at the head of the queue the moment a report names them;
-  an empty lane takes the last parts of the longest one.
+- **What "100%" covers:** the 4974 functions the game's own compiler (MWCC) made, 2,215,120
+  bytes. Not counted, and still assembled from the disassembly: 938 GCC library functions
+  (228,628 bytes) and 197 hand-written assembly ones (5,916 bytes), as decided on
+  2026-11-21. Data that no C unit owns also still comes from the split. Vector code
+  (VU0) is inline assembly inside C (`include/vu0.h`).
+- **What it does not cover:** most functions and many globals still carry address names
+  (`func_00123456`), and matching C is not always the original wording: about 170 lines in
+  `src/` are `#pragma` lines, and func_002391A0 needs a dead test.
+- **Next, only when the user says so** (do not start by yourself on "continue": say that the
+  decomp is done and ask which one): item 315 of `docs/queue.md` (comments, func_002391A0); the
+  proper README (`CLAUDE.md` §9; until now only "work-in-progress" was taken out of its first
+  sentence); real names for functions, types and globals; the library functions.
+- Decisions of the last stage (do not re-decide): small apply groups, leads shared the moment
+  a report names them, an empty lane takes parts of the longest one.
 - Decisions of the sitting of 2026-12-22, batches 301–318 (do not re-decide): **with more
   than one round named, a lane that ends its round early starts its next item at once**
   (the mid-sitting checkpoint then covers what has reported; it does not wait for the
@@ -1797,6 +1795,10 @@ decomp, or I tell you to stop."
     97.496%, 4822 → 4915) from studies 324–334, in 12 commits. One function of the six
     lanes stayed parked (func_002391A0, 97.1%).
   - Checkpoint after 313 Part A (2026-12-22): `tools/verify.sh --clean` PASS at 97.496%.
+  - Fast mode, second stage (2026-12-22): item 313 Part B put the last 59 functions in (51 fix
+    files, five whole units: tu_0028AFD0, tu_0024A750, tu_00217F50, tu_00353EC0, tu_0033A640)
+    from studies 324–336. **100.000%, 4974 of 4974 functions, 243 C units.** Final check:
+    `tools/verify.sh --clean` PASS. This chat: 89.576% → 100% (187 functions).
 
 
 
