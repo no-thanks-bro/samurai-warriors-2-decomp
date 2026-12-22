@@ -301,3 +301,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A member loaded again with no store between → that read through another view of the record 7829-7831 "A member loaded again although"
 - `b J; nop` at the end of an inline whose result is unused → `(void)f(..)`, not a bare call 7832-7833 "`b J; nop` at the end of an inline"
 - `mult` operands of a product with a loaded field swapped in every spelling → an inline with both factors as int parameters 7834-7835 "of a product with a loaded field, ours"
+- A branchy 0 / 1 index right under `opt_rebuildconditionals off` but coloured last → drop the pragma, an enum local with `?:` 7836-7840 "A branchy 0 / 1 index under"
+- A clamp's MIN arms sign-extended again without the pragma → an early-return inline with the int copy and the raw s16 7841-7845 "A clamp whose MIN arms sign-extend"

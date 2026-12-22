@@ -148,7 +148,7 @@ compiler's stages (`tools/regwhatif.py --keep`) for an order or preheader miss. 
 this item: tu_002691D0, tu_001D34B0, tu_0019E2E0.
 
 - [x] Part A: func_0026F750 (tu_002691D0, 0xCD0; twin func_001AEAF0 in cmnparts.c).
-- [ ] Part B: func_001D37B0 (tu_001D34B0, 0x1850; twin func_002561A0 in ItemModel.c).
+- [x] Part B: func_001D37B0 (tu_001D34B0, 0x1850; twin func_002561A0 in ItemModel.c).
 - [ ] Part C: func_0019F230 (tu_0019E2E0, 0x1150; twin func_0017C2F0).
 - [ ] Part E: func_0026EBA0 (tu_002691D0, 0xBB0, parked at 46.4%): written again as a
   copy of its sibling func_0026F750 (matched in Part A, `docs/notes/batch295.md`) with

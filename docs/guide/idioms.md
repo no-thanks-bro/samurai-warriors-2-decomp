@@ -7819,7 +7819,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   one word with the high half first, `(u64)v << 16 | (u64)u` (func_0026F750, 99.9% -> MATCH; the
   same on a neighbour word breaks the block's order).
 
-### Batch 295 Part B, a hit's damage (func_001D37B0, parked at 96.6%)
+### Batch 295 Part B, a hit's damage (func_001D37B0; matched, see the end)
 
 - *[code] / [flow] Two `slt` arms that sign-extend (`dsll32; dsra32`) again after a join while the subtraction
   uses the raw register, an s16 through an inline's pointer*: write the update as `v -= *dmg;` /
@@ -7833,3 +7833,13 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   result needs a place, `(void)hit(..)` or an unused local; a bare `hit(..);` fills it (func_001D37B0).
 - *[regs] `mult v1, v1, a0` of a product with a loaded field, ours with the operands swapped in every
   spelling*: the product in an inline with both factors as int parameters (func_001D37B0).
+- *[regs] A branchy 0 / 1 index under `opt_rebuildconditionals off`, right but coloured last where the original
+  colours it first (its register v0, the neighbours shifted by one)*: the select was rebuilt in the original, so
+  its value is a late backend temp, not an early IRO variable. Drop the pragma and make the local an enum: `Bool k
+  = (x & 4) ? FALSE : TRUE;` keeps the branches (`codegen_entry`: `dmove r487` against `dmove r125`)
+  (func_001D37B0, 96.6% -> 97.0%, all the rest the clamp below).
+- *[code] A clamp whose MIN arms sign-extend again (`dsll32 v0, a0` / `dsll32 v0, v1`, then `dsll32 v1, v0`)
+  without the rebuild pragma*: `l->f2 = min2(l->f0, m) > 0 ? min(l->f0, m, n) : 0`, with `int m = n` of the s16
+  n, `s16 min2(int a, int b) { return a < b ? a : b; }` and `s16 min(int a, int b, s16 c) { if (a < b) return a;
+  return (u32)c; }`: the early return keeps the arms' extensions, the (u32) of the s16 extends the raw register
+  again, the int copy m gives the compare its own register (func_001D37B0, 97.0% -> MATCH).

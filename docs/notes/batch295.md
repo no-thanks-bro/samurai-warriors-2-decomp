@@ -50,11 +50,9 @@ record pointer as the last statement before its stores; one UV word with its hal
 
 ### Summary
 
-func_001D37B0 (tu_001D34B0, 0x1850, 1556 insns; the damage of a hit) written from the asm:
-**not matched, best 96.6%** (57 bad), all 1556 instructions right and in order, one register cycle left.
-Functions tried 1, matched 0. The attempt with its leads is `nonmatching/tu_001D34B0/func_001D37B0.c`;
-nothing in the build changed (the unit's view types got the fields it needs: T1D3Mot f28, T1D3E f08 / f0C /
-f68 / fB1). Part B stays open: CONTINUE, see "Next step".
+func_001D37B0 (tu_001D34B0, 0x1850, 1556 insns; the damage of a hit) written from the asm: **MATCH**, in two
+sessions (the first ended at 96.6%). Functions added 1 (0x1850 bytes), parked 0. The unit's view types got the
+fields it needs (T1D3Mot f28; T1D3E f08 / f0C / f68 / fB1); func_001D34B0 stays parked at 95.1%.
 
 | step | what | score |
 | --- | --- | --- |
@@ -63,8 +61,20 @@ f68 / fB1). Part B stays open: CONTINUE, see "Next step".
 | 3 | the index's flags read through the Obj4F5940 view (a reload), the record as an array element | 91.8% |
 | 4 | `v -= *dmg`, `*dmg -= 1`; u8 n; the kind compare through a u8 local | 95.8% |
 | 5 | the unused result as a value (`(void)`), kill = 0 first, the product in an inline | 96.6% |
+| 6 | the pragma dropped again; the 0 / 1 selects through the enum T1D3Bool with `?:` | 97.0% |
+| 7 | the clamp of the life as two inlines (one `?:`, one early return with the raw s16) | MATCH |
 
-More compile runs than the part's ten: the later ones were sweeps of the one residue.
+Far more compile runs than the part's ten: about 15 variants files in the second session, each one compile step.
+
+### What decided it
+
+The residue looked like one register cycle, but came from the pragma of step 2: with it a select's value is an
+early IRO variable (coloured last), without it a late backend temp (coloured first). `regwhatif.py --keep`,
+`codegen_entry`, shows it (`dmove r125` against `dmove r487`). The pragma had only been needed for the clamp,
+whose MIN arms sign-extend twice; no other function in the asm has that clamp shape (searched by mnemonics).
+
+Honest limit: the clamp's spelling (t1d3_min with a third, raw s16 parameter and a `(u32)` cast) was found by
+search. It gives the original's code, but the original source probably looked different.
 
 ### What was wrong in the item
 
@@ -72,22 +82,17 @@ The named twin func_002561A0 (0.28) was no model; its im_set82 (the clamp) was o
 func_0029D860 (tu_0029D080.c, the MIN(f0 / 4, 50) chain with a stored compare) and func_00188340 (sc_ctrl.c, the
 capped counter).
 
-### Next step
-
-Only the second expansion of the inline t1d3_hit (on e->f0C, result unused) differs: the original numbers kill as
-a late temp (v0), ours merges it into the 0 / 1 index temp (a1) and *dmg / flags / entry move along. The parked
-file's header lists what was tried (about 100 forms in 15 groups and the full pragma sweep). Do it in a miniature:
-the inline cut to the kill / index part, called three times, compared at stages 1 and 2 of
-`tools/regwhatif.py --keep`; the question is what keeps `dmove k, kill` through the backend's copy propagation
-when the result is dead.
-
 ### New idioms (in the guide)
 
-Five: `v -= *dmg` through an s16 pointer; u8 for a `sw` spill; a reload through another view; `(void)` for the
-unfilled slot after an unused inline; a product's operand order through an inline.
+Seven: `v -= *dmg` through an s16 pointer; u8 for a `sw` spill; a reload through another view; `(void)` for the
+unfilled slot after an unused inline; a product's operand order through an inline; the enum `?:` select instead of
+the rebuild pragma; the clamp of step 7.
 
 ### For the next review
 
 - The callers' prototypes return void (tu_00151020.c) / int (tu_00167600.c); the function returns an s16
-  (`daddu v0, s1`, no extension). When it matches, its prototype needs one form.
-- func_001D34B0 (parked, 95.1%) has the same clamp; its residue may fall to `v -=` forms - not tried.
+  (`daddu v0, s1`, no extension). The prototypes were left as they are (both callers match with them).
+- func_001D34B0 (parked, 95.1%) has the same clamp: t1d3_life (now in the unit) and the `v -=` form were not
+  tried there. A cheap retry.
+- Parked functions whose file uses `opt_rebuildconditionals off` and is left with a register cycle may have the same
+  cause: a retry without the pragma and with enum selects.
