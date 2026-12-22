@@ -152,3 +152,35 @@ Leads for others:
 - `T *const d = param;` is worth one run for every parked `[regs]` / `[order]` miss whose swapped
   pair holds a parameter.
 - `static` callees (the first check of the queue's list) changed nothing for func_001166C0.
+
+## Part E - tu_00114ED0: func_00115C60, func_00116C10, func_001169D0; tu_00197AB0: func_00199120
+
+Check, on a copy of `src/tu_00114ED0.c` with the two `sed` edits of the headers:
+`tools/dk.sh python3 tools/check_fixes.py --unit-file <copy> staging/fixes/tu_00114ED0__func_*.c` ->
+3 MATCH, unit 82/82 MATCH, data OK. No full build was run. tu_00114ED0 is all C with them.
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_00115C60 | 0x100 | MATCH (was 73.8%), 5 runs | the character an `int`, tested for 0, then copied into a `u8` for the compares and the call; the source pointer from a `const` copy of the parameter; locals declared in register order |
+| func_00116C10 | 0xE0 | MATCH (was 46.4%), 4 runs | the 8-byte registers copied by a two-pass word loop (an inline), the address as `(T *)&rec[0].member + k`, each updated right after its copy |
+| func_001169D0 | 0x240 | MATCH (was 25.2%), 3 runs | plain struct assignments of a u64-bitfield struct into an element of a declared array |
+
+**Edits outside the functions** (also in the fix files' headers): func_00115C60 needs the rodata range
+`tu_00114ED0,c,0x114ED0-0x118010,0x374840-0x374850,,` in `config/units.csv` (its literal and "cdrom0:"
+of func_00115E80) with one `sed`; func_001169D0 needs a `sed` (T114Frame with u64 fields,
+T114Frame64 dropped, D_0035DF60 as an array of frame + address). func_00116C10 needs none.
+
+New idioms:
+- One `ld` of a register struct, every bitfield inserted into the other one in registers
+  (`dsll32 / dsrl32 / andi / dsll / and / or`, a `pcpyld` mask for the last), one `sd` (ours: only
+  `ld / sd`) -> a plain struct assignment `arr[5].frame = db.frame;`: MWCC copies a struct of u64
+  bitfields field by field when the destination is an element of a **declared array** at a constant
+  index and neither side is a cast. A destination that is a plain global or a cast gives `ld / sd`;
+  field-by-field C gives `lhu / lbu / sb`.
+- An 8-byte struct copied to a local as `lw / lw / sw / sw`, ours `lwc1 / swc1` -> a word loop
+  `for (i = 0; i < 2; i++) d[i] = s[i];`; no struct type or cast gives `lw` (11 types tried), and
+  two written-out word copies lose the stores the later code forwards.
+- Two members of one indexed record, each with its own `lui %hi(D + off)` and its own `addu`, ours one
+  base with offsets -> `(u32 *)((Rec *)&rec[0].member + k)`, not `&rec[k].member`.
+- `lbu v1; bnez v1; ... andi a0, v1, 0xFF` and a0 used from there on -> `int c = *q;` tested, then
+  `u8 d = c;` for the rest.
