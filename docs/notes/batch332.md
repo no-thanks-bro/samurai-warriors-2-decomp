@@ -358,6 +358,7 @@ Leads for others:
 | --- | --- | --- | --- |
 | func_001D5740 | 0x290 | MATCH (was 95.7%), 2 runs | `a->f0C = T57_E(..); b = a->f0C;`: the entry pointer read back from the store |
 | func_001AF1F0 | 0x140 | MATCH (was 81.2%), 5 runs | the block pointer as the first local, the low byte before the high byte, the palette's address `(void *)((int)img + 0x1200)` |
+| func_002B5960 | 0x1D0 | MATCH (was 63.8%), 3 runs + one permutation of the entry | `i, s, f` declared before the pointers, `f = 1;` straight after `t = ...`, the test as `p >= pos(t, s)` |
 
 Check of func_001D5740: `tools/dk.sh python3 tools/check_fixes.py
 staging/fixes/tu_001D5740__func_001D5740.c` -> MATCH, data OK; no edit outside the function.
@@ -367,6 +368,10 @@ Check of func_001AF1F0: `tools/dk.sh python3 tools/check_fixes.py
 staging/fixes/cmnparts__func_001AF1F0.c` -> MATCH, data OK; outside the function only the prototype of
 func_00104640 at the head of the fix file (the owner's; tu_00143B80.c has the same local copy: a
 candidate for tu_00104290.h). cmnparts is all C with it.
+
+Check of func_002B5960: `tools/dk.sh python3 tools/check_fixes.py
+staging/fixes/SceneStageSel__func_002B5960.c` -> MATCH, data OK; outside the function two types and one
+inline (in the fix file). SceneStageSel is all C with it. The const table object was not needed.
 
 New idioms:
 - [order] `b->flags |= bit; GLOBAL = b;` with the global's store scheduled above the `or`, the original
@@ -380,3 +385,8 @@ New idioms:
 - [order] `lui; addiu` of a block's address first in the entry block, ours after the byte extraction, all
   registers one off -> not the pointer: the two bytes of a u16 parameter taken in the other order (the
   low one first).
+- [regs] / [order] A parked function with "every register one step down" in its entry and first loop: the
+  short locals (`i, s`, the flag) declared before the pointers and the loaded bytes (63.8 -> 87.9%), then
+  the entry's plain assignments permuted (2 of about 570 orders match, the flag second).
+- [code] `slt v1, p, j; bnez v1` where ours has `slt at` -> the compare written from the other side,
+  `p >= pos(...)` for `pos(...) <= p`; `!(p < pos(...))` gives v1 too, but one more branch.
