@@ -242,3 +242,33 @@ func_00194420 of the unit: a static candidate, not tried). Check: `tools/dk.sh p
   their triage rows (unchecked): func_001DBC10, func_00329370, func_00114840, func_001957B0, func_001ADFD0, func_0024DB00, func_00168AD0.
 - "A preset 0 / 1 flag" and "a constant assignment in a switch block" (open classes of guide section 8) are worth a run with enum constants (unchecked).
 - Two registers swapped and a mode / kind tested in several places: the inline with a parameter of another type.
+
+## Part H - Stage: func_00191570, func_001957B0 (both MATCH; the unit is all C with them and Part G's func_001941E0)
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_00191570 | 0x50 | MATCH (was 70.6%) | the returned row indexed with a `u32` cast, the four stores with the plain int (1 run, 220 versions) |
+| func_001957B0 | 0x310 | MATCH (was 87.3%) | the `abs.s` helper as `__volatile__` asm; the parked body is unchanged (1 run, 54 versions, and the checks below) |
+
+Fix files: `staging/fixes/Stage__func_00191570.c`, `staging/fixes/Stage__func_001957B0.c`: no edit outside, no data range, both stay global
+(only caller func_00195D40 of the unit: static candidates, not tried).
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/Stage__func_00191570.c staging/fixes/Stage__func_001941E0.c
+staging/fixes/Stage__func_001957B0.c` -> 3 MATCH, unit 72/72, data OK.
+Once they are in: the head comment of `src/Stage.c` ("Still INCLUDE_ASM: the three parked functions") is stale.
+
+func_001957B0, how sure the cause is: 48 of the 54 versions matched, also the unchanged body, because the file defined a volatile `abs.s` inline in front
+of all of them; the same body without that definition is 87.3%. Defining it is enough, calling it is not needed (the known effect in
+`docs/guide/idioms.md`, "Identical inline asm text is not independent"). So the bytes do not tell which calls used a volatile helper. The likely source is
+one volatile helper for the whole unit: `fabsf_ee` made `__volatile__` in a copy of the unit gives 70/70 with data OK, without a new inline.
+
+### Idioms (Part H)
+
+- `[order]` `lui at; ori at; addu v0, a0, at` for a returned element address while the stores to the same element have `lui` + offset each -> the
+  index of the returned address of another type than the stores' (`tbl[(u32)i]`, an enum, or a `const` / `volatile` element); an equal type shares the address.
+- `[code]` / `[regs]` long-lived floats in rotated f-registers, two `nop`s too many before an `abs.s` compare -> the unit's `abs.s` inline must be `__volatile__`.
+
+### Leads for others (Part H)
+
+- Units whose `abs.s` inline is plain `__asm__`: `src/MotionManager.c` (one of three), `src/tu_00151020.c` (one of two), `src/tu_0015FB70.c`.
+  A parked function there is worth one run with it volatile (unchecked).
+- A variants file whose head defines an inline with asm can score 100% through the definition alone: repeat the best version with `tools/check_fixes.py`.
