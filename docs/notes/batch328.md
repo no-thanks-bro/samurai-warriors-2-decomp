@@ -231,3 +231,19 @@ Check: `tools/check_fixes.py --unit-file <src/tu_00210B60.c with the sed line of
 
 - `staging/fixes/tu_00210B60__func_00210E40.c` needs its `sed` line first (11 externs as arrays, func_00210CD0 static); the other two of the
   unit need nothing. After the three the unit is all C: D_0037BCF0 and func_00210B60 are static candidates (not tried).
+
+## Part G
+
+**Summary.** tu_0020A1F0: func_0020B750 (0x150, was 78.3%) **MATCH** (fix file, one run); with the two fix files of Part F the unit is all C.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0020B750 | 0x20B750 | 0x150 | 1 (270 versions) | the setting byte read as the member `D_004DEAB0.f2E15`, not as the array `D_004E18C5[0]`; the chance as an inline's argument |
+
+Check: `tools/check_fixes.py staging/fixes/tu_0020A1F0__func_*.c` -> three MATCH, unit 67/67, data OK.
+
+### Idioms (Part G)
+
+- `[order]` a global byte that the original loads before a scratchpad load, and ours after it (sunk to its use) -> read it as a member of
+  the big record it lies in (`D_004DEAB0.f2E15` for `D_004E18C5[0]`), not as an array of its own: the array's load is moved, the member's
+  is not. A `*(volatile u8 *)` read gives the same bytes and shows the class at once (func_0020B750).
