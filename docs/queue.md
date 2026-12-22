@@ -232,7 +232,7 @@ Notes → `docs/notes/batch308.md`.
 Commit: `tools/commit_batch.sh study 308 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 310 | harness-only (study) | parked functions with a new lead, one a part
+### [x] 310 | harness-only (study) | parked functions with a new lead, one a part
 
 Needs: 308 ticked (one harness session at a time). Each part names its function, what
 is left and the next step; three forms at most (studies 306 Parts B / C ran about twenty
@@ -251,7 +251,7 @@ Units of this item: tu_001D34B0, tu_0034B300, and the units Part C names.
   the a0 / a1 numbering of `padn_ok`'s pointer - write the pad test as func_001769A0's
   two-level test, which has no such pointer and needs no pragma (`docs/notes/batch304.md`,
   Part B).
-- [ ] Part C (a list, no decomp, at most 30 tool calls): the parked functions whose
+- [x] Part C (a list, no decomp, at most 30 tool calls): the parked functions whose
   matched sibling is newer than their parked file - for each parked file of
   `tools/next.py --state parked -n 0`, the unit's matched functions with similarity 0.5
   or more that were committed after the parked file (`git log -1 --format=%cs` on both).

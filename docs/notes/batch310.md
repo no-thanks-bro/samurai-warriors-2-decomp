@@ -178,3 +178,112 @@ Once the fix is applied one `INCLUDE_ASM` line is left: func_0034C1E0 (parked, 5
 - The idiom corrects two guide lines: the `daddiu rX, zero, C` entry (the pragma is not the only way) and the
   "Method (the rebuild question)" entry's "stays `addiu` with every other spelling tried".
 - No other parked file names this miss (searched `nonmatching/` headers for `daddiu`), so no follow-up study.
+
+## Part C
+
+### Summary
+
+Lists only: no form was written or tried, nothing in the build changed. Of the 201 parked functions of
+`tools/next.py --state parked -n 0`, 23 have a matched function of similarity 0.5 or more in their own unit, and
+only **3** of those siblings are newer than the parked file; none of the three is a good lead. The useful leads
+came from newer functions outside that filter (below 0.5, or in another unit): five parts are proposed at the end.
+
+### Method
+
+- Parked side: the last commit that touched the file (`git log -1`), and beside it the last commit that changed
+  its code with comments stripped, so that a header-only note does not hide a sibling. Both give the same 3.
+- Matched side: the first commit with the function's `//@` tag in `src/` or `staging/`. Commits are compared by
+  their order, not by day. A tag committed before its function matched would date a sibling too early (not checked).
+- Similarity: `tools/twins.py` (operations only). Scores and diffs: `tools/mwcc_try.py --brief / --short / --diff` on
+  scratch copies of the units at commit e1321b4.
+
+### Table 1: a newer matched sibling in the same unit, similarity 0.5 or more
+
+| function | score | sibling (matched) | sim | what the sibling's form would change |
+| --- | --- | --- | --- | --- |
+| func_001E73A0 (tu_001E2F60, 0x6E0) | 96.6% | func_001E9420 (2026-12-12) | 0.60 | nothing: the residue is block 2's max.s / min.s clamp and func_001E9420 has none. Another function has it: lead 1 |
+| func_001B0150 (cmnparts, 0x100) | 90.8% | func_001B0B10 (2026-11-28, a later commit) | 0.52 | nothing: same head already. The header blames the callee func_001AF990 (not static C); it is still asm (parked, 83.2%) |
+| func_001B4B70 (Bullet, 0x60) | 85.7% | func_001B3A30 (2026-12-19) | 0.57 | nothing seen: it tests a byte through `e->f70`, not through the parameter whose register is the miss |
+
+### Table 2: newer matched functions outside that filter
+
+Not asked for in this form; read because table 1 was empty of leads. Other units' twins of 0.5 or more were listed
+for every parked function (the 8 nearest each); only the rows with a visible link to the residue are here.
+
+| function | score | newer function | sim | what its form would change |
+| --- | --- | --- | --- | --- |
+| func_00280520 (tu_0027C110, 0x440) | 95.5% | func_0032AD30 (tu_00329680, 2026-12-13) | 0.56 | lead 2 |
+| func_00280960 (tu_0027C110, 0x400) | 95.3% | func_0032AD30 | 0.57 | lead 2 |
+| func_0033DA40 (tu_0033BE60, 0x710) | 88.5% | func_0033D680 (same unit, 2026-12-17) | 0.47 | lead 4 |
+| func_002EE2A0 (tu_002ED2E0, 0x790) | 91.7% | func_0030DCC0 (tu_0030BFF0, 2026-12-15) | 0.65 | lead 5 |
+| func_0034DEF0 (tu_0034D1E0, 0x780) | 16.3% | func_001A8A00 (tu_001A8A00, 2026-12-18) | 0.65 | lead 5, weaker |
+| func_002AD970 (SceneCharaSel, 0x570) | 99.4% | func_001EED10 (StateTreasures, 2026-12-20) | 0.54 | little: its reload is a volatile read, and the header lists a volatile read of d as tried |
+
+### The leads
+
+1. **func_001E73A0**: left is `mtc1 zero` directly before `max.s` with no `nop` (ours has the `nop`). That is the
+   idiom of func_00299650 (study 308 Part D; `psp_clamp` in `src/PartsSugo6.c`): one asm statement between `VU0_NR` and
+   `VU0_RE`. The parked file has the one statement without noreorder; its header does not list noreorder as tried.
+   The bound's register (f0, ours f1) differs too; whether that follows is open.
+   **func_00223EB0** (im_manager, 0x2F0, 90.4%) has all 20 bad rows in such a clamp. Its header says MWCC refuses an
+   asm that names %0 twice; `psp_clamp` and func_001E73A0's `e2_clamp` both do and compile, so that note is out of date.
+2. **func_00280520 / func_00280960**: the original loads the board size once and tests it twice; ours loads it twice.
+   func_0032AD30's original has the same shape (one `lbu a1`, two `bne a1`) and matches with the size as an argument:
+   `t329_cells(D_005C127A.size, k)->x` (int square), `t329_cellsu(D_005C127A.size, k)->z` (u32 square). The unit has had
+   the same pair, t27_cells / t27_cellsu, since 2026-12-22. The headers list shared loads only with the size read
+   inside the inlines (93.7%).
+3. **func_00285670** (89.0%) and **func_00284FB0** (88.6%), same unit: the first has the same residue (size loaded
+   twice), the second a square read twice beside the size; the same pair of inlines is the form to try. They follow
+   lead 2.
+4. **func_0033DA40**: the original loads sq[i] again after the sort's inner loop. func_0033D680 gets a reload with a
+   volatile read (`*(volatile u8 *)&...f11[k]`); here `t = *(volatile int *)&sq[i];` in the swap. The header lists
+   pointer inlines and pragmas, no volatile read.
+5. **func_002EE2A0**: func_0030DCC0's slices go through the inline `tbf_sl(p, t, c, uv0, uv1, x, y, w, h, z)`, which
+   computes `x + w` and `y + h` in its body; the parked file writes every packet out with macros. Its residue is which
+   temporaries hold the divide result and the next y. The same inline is untried on func_0034DEF0, where 16.3% says
+   the structure is wrong, so that one is a rewrite.
+
+### The 13 files that name `D_004E2DC0[0]`
+
+"Miss at the read" = the `lw` of 0x4E2DC0, or the loads beside it, differ in the file's own diff.
+
+| file | score | at the read |
+| --- | --- | --- |
+| func_0031F300 (tu_0031EF00) | 77.7% | **yes**: the original loads the mode word before e->f10, ours after. The first read is the unit's tef_dd (`D_004E2DC0[0]`), the second already f4310; the header's main miss is the character pointer's register |
+| func_001941E0 (Stage) | 91.0% | **yes, beside it**: the mode `lw` is in place, the constant 2 and D_0039C4EC around it have other registers and order |
+| func_00199120 (tu_00197AB0) | 98.5% | no at 0x4E2DC0; **yes at the next two loads**, D_004E2DF0 / D_004E2DC4, also inside D_004DEAB0. The header lists member views of either one as tried, not of both at once |
+| func_0023ADC0 (69.5%), func_0023B120 (47.9%) (DistantView) | | no |
+| func_0018C9A0 (Field) | 85.4% | no |
+| func_002AC6E0 (68.5%), func_002AD970 (99.4%) (SceneCharaSel) | | no |
+| func_0022DAF0 (StatePostBattle) | 74.6% | no |
+| func_0021F9B0 (StgAmbient) | 99.6% | no (the miss is an `mtc1` one slot early) |
+| func_00306150 (tu_00300360) | 94.3% | no |
+| func_002B9B40 (ObjAction) | 89.7% | no read in the function (the name is in a helper it does not use) |
+| func_0034CC10 (tu_0034B300) | matched | Part D |
+
+So the member view is worth one run on func_0031F300, func_001941E0 and func_00199120 (all small), no sweep.
+
+### Parked files with the rebuild pragma
+
+Only 4 parked files compile with `#pragma opt_rebuildconditionals off`; others only mention it in the header.
+
+| file | score | register cycle left? |
+| --- | --- | --- |
+| func_00188660 (sc_ctrl) | 93.7% | **yes, at a select**: the 0 / 1 index w is a0 in the original, v1 in ours; also a missing `sltu` |
+| func_00188A20 (sc_ctrl, its twin) | 87.0% | **yes**: the same index, and n / t.w swapped between s0 and s2 |
+| func_001EA8C0 (StateConfig) | 82.1% | registers and order together, from the first flag on |
+| func_0022BD20 (StatePostBattle) | 70.4% | no: four instructions short (a second division); the registers differ around it |
+
+func_00188660 is the one to try batch 295 Part B's step on (no pragma, `live` and w as enum `?:` selects), then
+func_00188A20. The header says the pragma is what gives `live` its value form, so the enum has to replace that.
+
+### For the next review
+
+- Proposed parts, best first: (a) lead 2, func_00280960 then func_00280520 (lead 3 after it); (b) lead 1,
+  func_001E73A0 then func_00223EB0; (c) func_00188660 without the pragma, then func_00188A20; (d) lead 4,
+  func_0033DA40; (e) lead 5, func_002EE2A0; (f) the member view on the three small functions above.
+- tu_0027C110 is the real-build lane's unit in item 299, so (a) has to go there or wait.
+- "Newer sibling in the same unit" is a poor filter (3 of 201). Newer idioms matched against the parked headers'
+  residues gave lead 1.
+- The list was made with a throw-away script (`git log --raw` for the parked files, `git log -p` for the tags,
+  `twins.Index()` for the similarity); the method above is enough to write it again.
