@@ -5,9 +5,11 @@
  * three evaluations (t, t1, t2), blended v*(1-w1)+v1*w1, v*(1-w2)+v2*w2, then by u; for the
  * rotation channels (type < 3) each step is wrapped into -PI..PI (ModelManager's wrap_pi).
  * The bones are &p->f1F0[47] (0x1490 = 47 * 0x70) or NULL. Jump tables: the flag-0 loop's
- * jtbl_00376DB0 comes first, the flag loop's jtbl_00376DD0 second; 0x376D90 between the unit's
- * range (0x376D70-0x376D90) and them is the parked func_0014DBB0's table, so this function can
- * only join the build together with DBB0 (or with a split range).
+ * jtbl_00376DB0 comes first, the flag loop's jtbl_00376DD0 second; they follow the unit's range
+ * (0x376D50-0x376DB0 since batch 305, which put in the twin func_0014DBB0): widen it to 0x376DF0.
+ * Lead (study 318 Part C, not tried here): what matched the twin - a second name of an enum type
+ * for the switch value (`u32 type; T147Ty ty;`), the upper bound as `!(hi < idx)`, the key order
+ * idx, n, cnt, q - in both loops.
  * What helped (70.9% -> 78.3%, 6 runs, 50 forms): the blend products written second-first
  * (`v * (1.0f - w1) + v1 * w1` gives the original's `mula v1, w1` first); r2 its own local in
  * the non-wrap arm; the wrap as a ternary `PI < a ? a - 2PI : (a <= -PI ? 2PI + a : a)`.
