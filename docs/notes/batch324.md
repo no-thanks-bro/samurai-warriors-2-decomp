@@ -393,3 +393,13 @@ Not checked elsewhere:
 - Part H, same unit: `n > k` in the valid tests, setter / getter inlines with their own `u16 k`, `u16` for `int` parameters. func_001E3580 calls func_001E3290
   `(E2Link *l, E2Obj *o)`; func_001E4150 is `u16 (u16 id)` for its matched caller.
 - Any parked function with a `k < n ? t[k] != NULL : 0` test and its `sll` after the table's load: the count on the left.
+
+## Part H
+
+**Summary.** tu_001E2F60: func_001E4150 (0x150, the record id for a model id; was 85.4%) and func_001E4370 (0x160, a weapon's part table;
+was 79.8%) **MATCH**. Fix files `staging/fixes/tu_001E2F60__func_<address>.c`; nothing in the build changed.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001E4150 | 0x1E4150 | 0x150 | 2 | the side's id through a `u16` local with if / else, the loop's pointer set before the record is read, the record through a pointer local |
+| func_001E4370 | 0x1E4370 | 0x160 | 1 | the parts read as `w->e[j][i]` in both loops (no entry pointer), `== 2 \|\| == 3` for the range test, the record through a pointer local; the parked pragma is not needed |
