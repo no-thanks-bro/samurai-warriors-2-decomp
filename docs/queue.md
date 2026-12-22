@@ -175,7 +175,9 @@ are left out of the sweep).
   `docs/notes/batch320.md` Part E into the guide. Then, as a commit of its own,
   `staging/fixes/SceneCharaSel__func_002AC6E0.c` (study 322 Part A; no units.csv change):
   the duplicate `cs_slot` inline goes out of `nonmatching/SceneCharaSel/func_002AD970.c`
-  in the same commit; the three idioms of `docs/notes/batch322.md` Part A into the guide.
+  in the same commit; with it `staging/fixes/tu_002691D0__func_00277A00.c` (study 322
+  Part B; static; the unit is all C then); the six idioms of `docs/notes/batch322.md`
+  Parts A / B into the guide.
   Any other file in `staging/fixes/` or
   `staging/improved/` belongs to the running study.
 
@@ -274,7 +276,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   60%, so written again from the asm in the forms of func_00276CA0 / func_00277330 (the
   digit loops with `n > j`) and func_00270C00 (the division in the loop head,
   `i++, a /= 10`) - `docs/notes/batch305.md`, Parts B / C.
-- [ ] Part C: func_001B0150 (cmnparts, 0x100, 96.8%): its own parameter order, or a
+- [ ] Part C (launched after Part D: item 309 Part G edits cmnparts first): func_001B0150 (cmnparts, 0x100, 96.8%): its own parameter order, or a
   third place of the scales in func_001AF990's prototype (its header says it in full;
   func_001AFF60 must still match). Then func_001B4B70 (Bullet, 85.7% - the unit's last
   asm function): its parked file has its own types; move it to the unit's types
