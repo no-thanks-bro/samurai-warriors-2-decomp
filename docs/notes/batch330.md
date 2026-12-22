@@ -359,3 +359,13 @@ the two changes that closed the function.
 - A parked function with `#pragma opt_propagation off` or a volatile pin in its file: the pinned value as a `const` local, on the last computed value
   and not on the load (unchecked elsewhere).
 - Two float registers swapped where one value is a member read in an `||` / `&&`: the assignment inside the condition (unchecked elsewhere).
+
+## Part J - tu_00245B90: func_00247FA0 (MATCH; the unit is all C with it); tu_00147B30: func_0014F880
+
+| function | size | result | what made it match |
+| --- | --- | --- | --- |
+| func_00247FA0 | 0x200 | MATCH (was 93.0%) | the line number as a select of the unit's two enum constants, `k = u->f79 == 1 ? T245_FALSE : T245_TRUE;` (first run, 170 versions; about 370 versions of batches 162 / 164 had if / else and 0 / 1 only) |
+
+Fix file: `staging/fixes/tu_00245B90__func_00247FA0.c`: no edit outside, no data range. Stale once it is in: the "Status" sentence
+in the head comment of `src/tu_00245B90.c`.
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00245B90__func_00247FA0.c` -> MATCH, unit 25/25, data OK.
