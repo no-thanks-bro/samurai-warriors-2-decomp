@@ -67,6 +67,8 @@ For the main session:
   value negated in place (func_001FCB90, `docs/notes/batch334.md`, Part K).
 - A stray `nop` or a flag built as 1 / 0: the flag as an enum type, or passed to an inline whose
   parameter has another type; seven candidates are in `docs/notes/batch330.md`, Part G.
+- An address that ours folds into the loads or hoists out of a loop and the original does not:
+  an inline that changes its own parameter (`docs/notes/batch328.md`, Part F).
 
 Next free batch numbers: **315** (real build), **338** (harness).
 
