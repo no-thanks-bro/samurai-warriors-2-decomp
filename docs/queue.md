@@ -362,7 +362,7 @@ calls: save and `| CONTINUE`. Matched → `staging/fixes/`; better → `staging/
 Units of this item (the real-build lane's sweeps stay out): StatePostBattle, tu_00167600,
 tu_00257480, SceneCharaSel, tu_001BF8E0, tu_002AF810, ScenePreBattle, tu_001E2F60.
 
-- [ ] Part A: func_0022DAF0 (StatePostBattle, 0x1AD0, 74.6%).
+- [x] Part A: func_0022DAF0 (StatePostBattle, 0x1AD0, 74.6%).
 - [ ] Part B: func_00167AD0 (tu_00167600, 0x1000, 71.3%).
 - [ ] Part C: func_002AABA0 (SceneCharaSel, 0xB00, 97.7%; ours has two `lhu` more), with
   the forms of func_002AC6E0 (study 322 Part A).
