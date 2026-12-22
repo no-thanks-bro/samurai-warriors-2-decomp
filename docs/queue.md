@@ -50,6 +50,8 @@ For the main session:
   copy the compiler does not propagate away (`docs/notes/batch328.md`, Part B).
 - A global record read at an index: a view struct shifted by the index (`docs/notes/batch326.md`,
   Parts B / C: it closed most of tu_001A1EB0).
+- A `dsll32; dsra32` pair can be the read-back of a value just stored, not a `long` conversion;
+  the six parked functions to check for it are in `docs/notes/batch330.md`, Part E.
 
 Next free batch numbers: **315** (real build), **336** (harness).
 

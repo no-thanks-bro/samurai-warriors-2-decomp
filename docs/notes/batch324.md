@@ -294,3 +294,16 @@ staging/fixes/tu_002AF810__func_002AF950.c` -> 98.9% (8 bad) while the two calle
 - func_002B9B40 (ObjAction, 98.8%): the same spill slot. Batch 309 tried its copy in both arms with worse scores; its list names no try where
   the copy is made in an if / else that comes before the loops (not checked here).
 - A `[regs]` miss around a value read from an s8 or u8 bitfield: the int local and second name above.
+
+## Part F
+
+**Summary.** ScenePreBattle: func_002D0970 (0xA70, a team's name row; was 98.2%) and func_002D9EA0 (0x3E0, a player's item records; was
+92.3%) **MATCH**, two fix files `staging/fixes/ScenePreBattle__func_<address>.c`. Nothing in the build changed.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_002D0970 | 0x2D0970 | 0xA70 | 1 | the kind of the one-name branch in an `int` (or `u32`) local, on top of batch 139's two pragmas (`u8`: 98.5%) |
+| func_002D9EA0 | 0x2D9EA0 | 0x3E0 | 4 | the cursor in an `int` local set after the character number's local, both read by the record copy and the compare |
+
+Check: `tools/check_fixes.py staging/fixes/ScenePreBattle__func_002D0970.c staging/fixes/ScenePreBattle__func_002D9EA0.c` -> both MATCH (668/668,
+246/246), `unit ScenePreBattle: 49/49 MATCH, data OK`.
