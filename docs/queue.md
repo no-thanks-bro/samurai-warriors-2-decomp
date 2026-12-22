@@ -192,6 +192,22 @@ Units of this item: tu_002691D0.
 3. `tools/check_parked.sh --unit U` without file names runs every parked file against U
    (163 false BROKEN lines): take the unit's own directory then.
 
+- [ ] Part E (apply; run first, before Part A): standing line 3 on study 314's fix
+  files, one group: tu_001E2F60 func_001E73A0, im_manager func_00223EB0 (the unit's
+  comments that go stale are listed in `docs/notes/batch314.md`, Part A), sc_ctrl
+  func_00188660 and func_00188A20 (static candidates: `tools/static_scan.py`),
+  tu_0033BE60 func_0033DA40 (stays global), tu_002ED2E0 func_002EE2A0 (static
+  candidate; the unit's head comment goes stale), tu_0031EF00 func_0031F300. None needs
+  an edit outside its function. Then `tools/check_parked.sh` on those units and the
+  idioms of `docs/notes/batch314.md` Parts A-E into the guide. **Leave every
+  MotionManager file in `staging/fixes/` / `staging/improved/` alone** (the running
+  study's unit; Part F applies them).
+- [ ] Part F (apply; the main session launches it once study 314 Part F has reported):
+  MotionManager func_00174ED0 (study 312 Part F - first the edit its header names: the
+  draw-list type `Mm10` gets a float as its first word and moves above func_00174150
+  with eight externs) and what study 314 Part F left for func_00172DD0; the idioms of
+  `docs/notes/batch312.md` Part F and `docs/notes/batch314.md` Part F into the guide.
+
 Notes → `docs/notes/batch303.md`.
 Commit: `tools/commit_batch.sh build 303 "<what>"` — a commit per part.
 
