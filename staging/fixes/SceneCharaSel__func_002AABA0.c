@@ -1,32 +1,44 @@
-/* func_002AABA0 (0x2AABA0, 0xB00) -- PARKED, best 99.1% (6 bad, comp 701 vs orig 701), [regs] (batch 324 Part C; 97.7% before).
-   What it is: the mode 0-2 character panel: labels, level, experience, name and value bars, or the two texts about the character.
-   Re-run: tools/check_parked.sh --unit SceneCharaSel staging/improved/SceneCharaSel__func_002AABA0.c
-   What fixed the two `lhu` too many: the message index in a local and D_00388EC0[] read with two spellings of it,
-   `[k]` and `[(u32)k]` (one spelling: MWCC keeps the message pointer, 96.4%). The four colour stores of the
-   last CS_COL(save) are A8, A4, B0, AC (no LABELS line left).
-   Left: only two registers. The original has id * 4 in s2 and the first text's index in s5, ours the other way round.
-   tools/regwhatif.py --passes: id * 4 (r424) has to be numbered after the first index (r427), or the index
-   before it (a real variable) or after the load of h (r438); the second text's index (r478) must stay early.
-   Tried, all 99.1% or less: the index as a function / block / two locals (int, u32, u16, s16), in a local used
-   before (col, lv, id, the switch value), assigned inside the call, through inlines (id, index or pointer
-   parameter), volatile reads, a struct / flat / byte view of D_0038D870, D_00388EC0 as a pointer sum, id * 4 in a
-   local or in id (98.6%), the two texts as a loop (MWCC does not unroll it), if (0) uses, every pragma.
-   Found on the way: MWCC keeps a value in its variable's own number when a call in a LATER block takes it as a plain argument;
-   the original has no such call for this index, so what kept it apart is still open. */
+/* func_002AABA0 (0x2AABA0, 0xB00) - batch 324 Part C: MATCH (was 97.7%).
+ * What it is: the character panel of modes 0-2: c == 0 the labels, level, experience, name and value bars, else the two images and the two texts about the character.
+ *
+ * Matched with #pragma opt_dead_assignments off and #pragma opt_pulloutconstants off (without the
+ * first 99.1%: id * 4 and the first text's index in swapped registers; without the second 96.6%: the
+ * float constants of three calls before the coordinates). All of these are needed: D_0038D870 const;
+ * the index set again before the second call; the two subscripts `[k]` and `[(u32)k]` (one spelling:
+ * MWCC keeps the message pointer). The last four colour stores are in the order A8, A4, B0, AC.
+ * The head adds two prototypes, two externs, one struct view and two macros.
+ * By hand: the unit's head comment (with func_002AD970 in too: 25 of 25 in C, no parked file left).
+ * Stays global (SceneCharaSel.h; SceneMugenSel.c calls it). */
+char *func_0019D370(int ch);            /* tu_0019D020: a character's title by its level */
+int func_00311B60(int ch, int i);       /* value i of the character is at its limit */
+extern char D_0038D8D8[];               /* .rodata "%d" (another unit's) */
+extern const u16 D_0038D870[][2];       /* .rodata the two messages of each character */
+/* the character's rows of D_00378680 (byte 1: the kind of its picture) */
+typedef struct { u8 pad0[0x1550]; struct { u8 f0; u8 f1; u8 pad2[0x1E]; } r[1]; } CsChRows;
+/* the font colour */
+#define CS_COL(c)                                                                        \
+    D_0047C0A4[0] = c;                                                                   \
+    D_0047C0A8[0] = c;                                                                   \
+    D_0047C0AC[0] = c;                                                                   \
+    D_0047C0B0[0] = c;
+/* text sel of the character at y, in smaller letters when it is higher than 0x28 */
+#define CS_MSG(sel, y)                                                                   \
+    k = D_0038D870[id][sel];                                                             \
+    func_001475B0(D_00388EC0[k], buf, 0xCC, &w, &h);                                     \
+    if (h > 0x28) {                                                                      \
+        D_0047C0C0[0] = 14.0f;                                                           \
+        D_0047C0C4[0] = 16.0f;                                                           \
+        k = D_0038D870[id][sel];                                                         \
+        func_001475B0(D_00388EC0[(u32)k], buf, 0xCC, NULL, NULL);                        \
+    }                                                                                    \
+    func_00146630(buf, r[0] + 0x10, r[1] + (y), 3, 0);
 //@ func_002AABA0 0x2aaba0
 //== best
-void func_0030B420(void *buf, int x, int y, int k, int a, int c, f32 sc);
-char *func_0019D370(int ch);
-int func_00311B60(int ch, int i);
-extern char D_0038D8D8[];
-extern const u16 D_0038D870[][2];
-#define CS_MSG(sel, y) { k = D_0038D870[id][sel]; func_001475B0(D_00388EC0[k], buf, 0xCC, &w, &h); if (h > 0x28) { D_0047C0C0[0] = 14.0f; D_0047C0C4[0] = 16.0f; func_001475B0(D_00388EC0[(u32)k], buf, 0xCC, NULL, NULL); } func_00146630(buf, r[0] + 0x10, r[1] + (y), 3, 0); }
-typedef struct { u8 pad0[0x1550]; struct { u8 f0; u8 f1; u8 pad2[0x1E]; } r[1]; } CsChRows;
-#define CS_COL(c) D_0047C0A4[0] = c; D_0047C0A8[0] = c; D_0047C0AC[0] = c; D_0047C0B0[0] = c;
-
+#pragma push
+#pragma opt_dead_assignments off
+#pragma opt_pulloutconstants off
 void func_002AABA0(s16 *r, u8 a, int c)
 {
-    
     CsRect q;
     s16 uv[4];
     int w;
@@ -108,13 +120,11 @@ void func_002AABA0(s16 *r, u8 a, int c)
         CS_COL(6)
         save2 = D_0047C0CC[0];
         D_0047C0CC[0] = 0x12;
-        
         q = *(CsRect *)r;
         q.v[2] = 0x90;
         q.v[3] = 0x10;
         q.v[0] += 0x10;
         q.v[1] += 8;
-        
         switch (((CsChRows *)D_00378680)->r[id].f1) {
         case 0:
             uv[0] = 0;
@@ -162,9 +172,13 @@ void func_002AABA0(s16 *r, u8 a, int c)
         uv[3] = 0x10;
         func_002A75A0(0x5C, q.v, uv, a, 0, 3);
         CS_MSG(1, 0x6E)
-        D_0047C0A8[0] = save; D_0047C0A4[0] = save; D_0047C0B0[0] = save; D_0047C0AC[0] = save;
+        D_0047C0A8[0] = save;
+        D_0047C0A4[0] = save;
+        D_0047C0B0[0] = save;
+        D_0047C0AC[0] = save;
         D_0047C0C0[0] = sx;
         D_0047C0CC[0] = save2;
         D_0047C0C4[0] = sy;
     }
 }
+#pragma pop

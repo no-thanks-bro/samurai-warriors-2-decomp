@@ -129,47 +129,66 @@ a use 2, both times 8 per loop level.
 
 ## Part C
 
-**Summary.** SceneCharaSel: func_002AD970 (0x570, the character list of the select screen) **MATCH** (was 99.4%), fix file
-`staging/fixes/SceneCharaSel__func_002AD970.c`; func_002AABA0 (0xB00, the character panel) 97.7% -> **99.1%**, only two registers left,
-`staging/improved/SceneCharaSel__func_002AABA0.c`. Nothing in the build changed.
+**Summary.** SceneCharaSel: func_002AD970 (0x570, the character list of the select screen; was 99.4%) and func_002AABA0 (0xB00, the character
+panel; was 97.7%) **MATCH**. Two fix files, `staging/fixes/SceneCharaSel__func_002AD970.c` and `staging/fixes/SceneCharaSel__func_002AABA0.c`; the
+unit is complete with them (25 of 25). Nothing in the build changed.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_002AD970 | 0x2AD970 | 0x570 | 3 (2 variants runs, 1 pragma sweep) | the plain form (D_0039C710 written in both calls of `cs_slot`) with `#pragma opt_dead_assignments off` |
-| func_002AABA0 | 0x2AABA0 | 0xB00 | about 14 variants runs, 1 pragma sweep | not matched: 6 instructions, s2 / s5 swapped |
+| func_002AABA0 | 0x2AABA0 | 0xB00 | about 20 variants runs, 5 pragma sweeps | the index set again before the second call, two spellings of the subscript, `opt_dead_assignments` and `opt_pulloutconstants` off |
 
-Check: `tools/check_fixes.py staging/fixes/SceneCharaSel__func_002AD970.c` -> `MATCH 347/347`, `unit SceneCharaSel: 24/24 MATCH, data OK`;
-`tools/check_parked.sh --unit SceneCharaSel staging/improved/SceneCharaSel__func_002AABA0.c` -> `OK 99.1%`.
+Check: `tools/check_fixes.py staging/fixes/SceneCharaSel__func_002AABA0.c staging/fixes/SceneCharaSel__func_002AD970.c` -> both MATCH (701/701, 347/347),
+`unit SceneCharaSel: 25/25 MATCH, data OK`.
 
 ### func_002AD970
 
 The parked file read D_0039C710 before the slot test: right registers, but the load went into the delay slot (99.4%). The plain form has the
-load at its place and the two registers swapped (89.6%), which looked worse. The pragma sweep had been run on "three forms", evidently not on
-this one: on the plain form `opt_dead_assignments off` matches at once. With D_0039C710 in a local the pragma does nothing (89.6%).
+load at its place and the two registers swapped (89.6%), which looked worse. On the plain form `opt_dead_assignments off` matches at once. With
+D_0039C710 in a local the pragma does nothing (89.6%).
 
 ### func_002AABA0
 
-- The two extra `lhu`: the index in a local, and D_00388EC0 read with two spellings of it, `[k]` and `[(u32)k]`. One spelling keeps the
-  message pointer (96.4%), the table entry read twice reads the u16 again (97.7%). Batch 311 had cast the index only with the entry written out.
+- 97.7 -> 99.1% (all 701 instructions): the two extra `lhu`. The message index in a local, and D_00388EC0 read with two spellings of it, `[k]` and `[(u32)k]`.
+  One spelling keeps the message pointer (96.4%). Batch 311 had cast the index only with the table entry written out.
 - The last `CS_COL(save)` has its stores in the order A8, A4, B0, AC: the parked file had swapped labels there (the "inconsistent" line of the score).
-- Left: `id * 4` in s2 and the first text's index in s5, ours swapped. `regwhatif.py --passes 424=427` gives the original's registers
-  everywhere, so only the number of one of the two values is wrong. What was tried is in the file's header.
+- Left were two registers: `id * 4` in s2 and the first index in s5, ours swapped. `regwhatif.py --passes 424=427` gives the original's registers
+  everywhere, so only the number of one of the two values was wrong: the index had to keep a number of its own. It does when a copy of it is still
+  there in a later block: `k = D_0038D870[id][sel];` a second time before the second call (the table const), with `opt_dead_assignments off`.
+- That pragma alone gives 96.6%: the copies of the float constants stay too, and three calls load 16.0f / 1.0f / 14.0f before their coordinates.
+  `opt_pulloutconstants off` as the second pragma (a sweep on top of the first) -> MATCH.
+
+Taken out of the final version one at a time: `opt_dead_assignments` 99.1%, `opt_pulloutconstants` 96.6%, the second assignment 99.1%, the `(u32)` 96.4%, the
+const 97.7%, the last stores as `CS_COL(save)` MATCH* (swapped labels).
+Tried without effect (all 99.1% or less): the index in other locals (col, lv, id, the switch value), through inlines, volatile, a struct / flat / byte view of the
+table, `id * 4` in a local or in id, types and places of `id` and `k`, if (0) uses, the two texts as a loop (MWCC does not unroll a loop with calls), 300 statement orders.
 
 ### Idioms
 
 - `[regs]` a value loaded after a test and the test's constant swapped, regwhatif says "renumber", no order or local helps -> the plain form (the
   global written out at each use) with `#pragma opt_dead_assignments off` (func_002AD970).
 - `[code]` a table index kept across a call and the element address computed again after it, ours keeps the pointer or reads the index again -> the
-  index in a local and two spellings of the subscript, `T[k]` and `T[(u32)k]` (func_002AABA0; the same as func_0022DAF0's three spellings).
-- Method: run the pragma sweep on the plainest form too, also when it scores 10% below the tuned one.
-- Numbering, seen in the PCode stages: a local that is only used in expressions loses its own number (the load's temporary takes its place, numbered
-  in code order); a call in a later block that takes the local as a plain argument keeps it, and so did a loop that changes it.
+  index in a local and two spellings of the subscript, `T[k]` and `T[(u32)k]` (func_002AABA0; as func_0022DAF0's three spellings).
+- `[regs]` that index and an earlier value (`id * 4`) swapped, `--passes N=M` right for "the earlier value numbered after the index" -> set the index again
+  from its const table before the second use, `opt_dead_assignments off` (func_002AABA0).
+- `[order]` with `opt_dead_assignments off` a call loads its float constant before the other arguments, the original after them -> `opt_pulloutconstants off` as well.
+- Method: run the pragma sweep on the plainest form too, also when it scores 10% below the tuned one, and a second sweep on top of the first pragma when that
+  one repairs the registers and breaks an order elsewhere.
+- Numbering, seen in the PCode stages (`--keep`): a local only used in expressions loses its own number (the load's temporary takes its place, numbered in
+  code order). It keeps it when a later block copies it: a call there that takes it as a plain argument, a loop that changes it, or a kept dead assignment.
 
 ### For the apply part
 
-- `check_fixes.py --apply` with the one file. The head adds one struct view (CsGs2) and one macro (CS_ADD).
+- `check_fixes.py --apply` with the two files. The heads add two struct views, three macros, two prototypes (func_0019D370, also in
+  `tu_0019D020.h`; func_00311B60, local in ScenePreBattle.c, tu_002BBF00.c and tu_002F9D10.c too) and two externs (D_0038D8D8, D_0038D870).
 - `config/units.csv`: no change, the unit's `.rodata` range 0x38D8F0-0x38DB90 already holds the three tables 0x38D9D0 / 0x38DA40 / 0x38DAB0.
-- By hand: the unit's head comment (24 of 25 in C; the tables come from C now) and the "(asm, parked)" behind the prototype.
-- Linkage: func_002ADEE0 of the same unit is the only caller (`tools/refs.py`): a static candidate, not tried.
-- `staging/improved/SceneCharaSel__func_002AABA0.c` goes over the parked file.
+- By hand: the unit's head comment (25 of 25 in C, no parked file, two functions with pragmas; the tables come from C) and the "(asm, parked)" behind the
+  prototype of func_002AD970.
+- Linkage: func_002AD970's only caller is func_002ADEE0 of the same unit (`tools/refs.py`): a static candidate, not tried. func_002AABA0 stays global
+  (SceneMugenSel.c calls it).
 - The full build was not run (harness-only).
+
+### For the next review
+
+- `opt_dead_assignments off` was behind both last registers of this unit: parked functions at 99% with a "renumber" verdict could get the sweep on their plain
+  form, and a sweep of pragma pairs.
