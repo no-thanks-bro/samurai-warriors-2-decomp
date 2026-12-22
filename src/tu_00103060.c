@@ -79,26 +79,6 @@ static inline u16 t103_btn(int k) {
     return 0;
 }
 
-static inline u8 t103_mode(int k) {
-    if (D_0043FA00[k].fl.open) {
-        return D_0043FA00[k].rd[1];
-    }
-    return 0;
-}
-
-/* a DualShock 2 in analog mode */
-static inline int t103_analog(int k) {
-    u8 m;
-    if (!D_0043FA00[k].fl.open) {
-        return 0;
-    }
-    m = t103_mode(k);
-    if (m == 0x73 || m == 0x73 || m == 0x79) {
-        return 1;
-    }
-    return 0;
-}
-
 //@ func_00103060 0x103060
 static int func_00103060(int k) {
     T103Pad *p = &D_0043FA00[k];
@@ -332,8 +312,142 @@ static void func_00103820(void) {
     }
 }
 
-/* func_001038F0: NON-MATCHING (87.8%, two saved registers swapped: port and the pad pointer), best attempt in nonmatching/tu_00103060/func_001038F0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00103060", func_001038F0);
+/* t103_ok by the record; the mode byte; a DualShock 2 in analog mode */
+static inline int t103_okp(T103Pad *q) {
+    if (q->fl.open) {
+        return q->ok == 1;
+    }
+    return 0;
+}
+
+static inline u8 t103_modep(T103Pad *q) {
+    if (q->fl.open) {
+        return q->rd[1];
+    }
+    return 0;
+}
+
+static inline int t103_analogp(T103Pad *q) {
+    u8 m;
+    if (!q->fl.open) {
+        return 0;
+    }
+    m = t103_modep(q);
+    if (m == 0x73 || m == 0x73 || m == 0x79) {
+        return 1;
+    }
+    return 0;
+}
+
+/* The pads' frame update: the libpad state machine of each pad, the read, the button words, the
+   vibration, the soft-reset test */
+//@ func_001038F0 0x1038f0
+void func_001038F0(void) {
+    int k;
+    int req;
+    T103Pad *q;
+    int r;
+    q = D_0043FA00;
+    for (k = 0; k < 5; q++, k++) {
+        if (!q->fl.open) {
+            continue;
+        }
+        q->ok = 0;
+        r = func_001700F0(k / 4, k % 4);
+        D_0043FA00[k].state = r;
+        if (r == 1 || r == 5) {
+            continue;
+        }
+        if (r == 0 || r == 7) {
+            func_00103510(&D_0043FA00[k]);
+            continue;
+        }
+        if (D_0043FA00[k].phase != 4) {
+            req = func_00170258(k / 4, k % 4);
+            if (req == 2) {
+                continue;
+            }
+        }
+        if (q->fl.lock != 1) {
+            if (D_0043FA00[k].phase == 4) {
+                if (func_00170650(k / 4, k % 4, 1, 3) == 1) {
+                    D_0043FA00[k].phase = 0;
+                }
+                continue;
+            }
+            if (D_0043FA00[k].phase == 0) {
+                if (req == 1) {
+                    if (func_00170650(k / 4, k % 4, 1, 3) == 1) {
+                        D_0043FA00[k].phase = 0;
+                    }
+                    continue;
+                }
+                q->fl.lock = 1;
+                D_0043FA00[k].phase = 4;
+            }
+        }
+        if (q->fl.pchk != 1) {
+            if (func_00170A08(k / 4, k % 4) == 1) {
+                if (D_0043FA00[k].phase == 4) {
+                    if (func_00170A88(k / 4, k % 4) == 1) {
+                        D_0043FA00[k].phase = 2;
+                    }
+                    continue;
+                }
+                if (D_0043FA00[k].phase == 2) {
+                    if (req == 1) {
+                        if (func_00170A88(k / 4, k % 4) == 1) {
+                            D_0043FA00[k].phase = 2;
+                        }
+                        continue;
+                    }
+                    if (t103_okp(q)) {
+                        q->fl.press = 1;
+                    }
+                    D_0043FA00[k].phase = 4;
+                }
+            } else {
+                if (t103_okp(q)) {
+                    q->fl.press = 0;
+                }
+            }
+            q->fl.pchk = 1;
+        }
+        if (q->fl.vib == 1 && q->fl.achk != 1) {
+            if (D_0043FA00[k].phase == 4) {
+                if (func_001707D0(k / 4, k % 4, D_0043FA00[k].align) == 1) {
+                    D_0043FA00[k].phase = 1;
+                }
+                continue;
+            }
+            if (D_0043FA00[k].phase == 1) {
+                if (req == 1) {
+                    if (func_001707D0(k / 4, k % 4, D_0043FA00[k].align) == 1) {
+                        D_0043FA00[k].phase = 1;
+                    }
+                    continue;
+                }
+                q->fl.achk = 1;
+                D_0043FA00[k].phase = 4;
+            }
+        }
+        if (func_00170078(k / 4, k % 4, D_0043FA00[k].rd) != 0x20) {
+            func_00103510(&D_0043FA00[k]);
+            continue;
+        }
+        if (!t103_analogp(q)) {
+            func_00103510(&D_0043FA00[k]);
+            continue;
+        }
+        func_00103430(&D_0043FA00[k]);
+        if (func_00103060(k) == 0) {
+            func_00103510(&D_0043FA00[k]);
+            continue;
+        }
+        q->ok = 1;
+    }
+    func_00103820();
+}
 
 //@ func_00103DD0 0x103DD0
 static void func_00103DD0(int k) {

@@ -10,7 +10,7 @@
    step: pad input / state machine (func_001B6D10), the option list D_004E5BD0
    (func_001BF3A0), the window draws (func_001BEFC0) and the fade D_004E5BCC (func_001BF630).
 
-   43 of 44 functions in C; parked: func_001BF3A0 91.0% (nonmatching/tu_001B5390/).
+   All 44 functions in C (func_001BF3A0 last, batch 313).
 
    Data: .rodata 0x377D50-0x377DD0 (the four jump tables of func_001BBBA0, batch 309).
    The .bss is the extern `T1B5Work D_004E3090` (0x4E3090-0x4E5BCC: it starts at 0x4E3090,
@@ -327,7 +327,7 @@ static void func_001BF1E0(void);
 void func_001BF250(int f);
 void func_001BF340(void);
 static void func_001BF370(void);
-void func_001BF3A0(void);
+static void func_001BF3A0(void);
 static void func_001BF560(void);
 int func_001BF590(int m, int b, int c);
 static void func_001BF630(void);
@@ -2368,8 +2368,58 @@ static void func_001BF370(void) {
     m->sel = 0;
 }
 
-/* func_001BF3A0: NON-MATCHING (91.0% (scheduling)), best attempt in nonmatching/tu_001B5390/func_001BF3A0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001B5390", func_001BF3A0);
+/* draws the option list D_004E5BD0: a text in the colour of its state (the four font colour
+   words saved and restored), or a list of sprite packets */
+//@ func_001BF3A0 0x1bf3a0
+static void func_001BF3A0(void) {
+    T1B5Msg *m = T1B5_MSG;
+    int i;
+    for (i = 0; i < m->n; i++) {
+        T1B5Item *it = &m->list[i];
+        switch (it->kind) {
+        case 0: {
+            int col;
+            if (i == m->sel) {
+                T1B5Txt *t = it->b;
+                col = D_0047C0A4[0];
+                D_0047C0A4[0] = m->c7;
+                D_0047C0A8[0] = m->c7;
+                D_0047C0AC[0] = m->c7;
+                D_0047C0B0[0] = m->c7;
+                func_00146630(t->s, t->x, t->y, 5, NULL);
+            } else {
+                T1B5Txt *t;
+                int c = m->c6;
+                col = D_0047C0A4[0];
+                D_0047C0A4[0] = c;
+                D_0047C0A8[0] = c;
+                D_0047C0AC[0] = c;
+                D_0047C0B0[0] = c;
+                t = it->a;
+                func_00146630(t->s, t->x, t->y, 5, NULL);
+            }
+            D_0047C0A4[0] = col;
+            D_0047C0A8[0] = col;
+            D_0047C0AC[0] = col;
+            D_0047C0B0[0] = col;
+            break;
+        }
+        case 1: {
+            T1B5Spr *p;
+            int j;
+            if (i == m->sel) {
+                p = it->b;
+            } else {
+                p = it->a;
+            }
+            for (j = 0; j < p->n; j++) {
+                func_00105A20(p->pk[j].hdr, p->pri);
+            }
+            break;
+        }
+        }
+    }
+}
 
 //@ func_001BF560 0x1bf560
 static void func_001BF560(void) {

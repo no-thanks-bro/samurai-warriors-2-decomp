@@ -3,8 +3,7 @@
    "//@ name 0xADDR" for tools/mwcc_try.py.
    Movie subtitles ("telop"): text blocks loaded from LINKDATA BNS 0x9D7 + n (mode 1) and
    0xA1E + n (mode 2), "[text:ruby]" groups, two lines laid out centred at y 0x194.
-   Status: 15/16 MATCH (harness defaults, --data clean). Still INCLUDE_ASM: func_001F1960
-   (parked, nonmatching/MovieTelop/). func_001F0E30: batch 102's fix, applied in batch 103. func_001F11E0 / func_001F1D30: batch 7.
+   Status: 16/16 MATCH (harness defaults, --data clean); func_001F1960 last (batch 313). func_001F0E30: batch 102's fix, applied in batch 103. func_001F11E0 / func_001F1D30: batch 7.
    See docs/notes/batch5.md, docs/notes/batch7.md.
 
    Data of this unit:
@@ -78,7 +77,7 @@ static void func_001F0E30(void);
 static void func_001F1540(void);
 static void func_001F11E0(u32 t);
 static void func_001F1870(int);
-void func_001F1960(TelopLayout *L);
+static void func_001F1960(TelopLayout *L);
 static void func_001F1D30(u32 t);
 static void func_001F2150(void);
 
@@ -413,10 +412,90 @@ static void func_001F1870(int n)
     }
 }
 
-/* PARKED: nonmatching/MovieTelop/func_001F1960.c (83 bad, 243/243 insns, batch 42: all re-reads
-   reproduced; left: GPR colouring of the parse loop) -- the "[text:ruby]" parser for one
-   0x238-byte entry of D_0039C5E4 */
-INCLUDE_ASM("asm/nonmatchings/MovieTelop", func_001F1960);
+/* fills one entry of D_0039C5E4 (mode 2): the language list, the times and place, and the
+   "[text:ruby]" groups of its string */
+//@ func_001F1960 0x1f1960
+static void func_001F1960(TelopLayout *L)
+{
+    int i;
+    int j;
+    u8 *p;
+    int len;
+    int found;
+    u8 k;
+    u8 *str;
+    u8 *q;
+    u8 c;
+
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 22; j++) {
+            L->e[i][j].text = NULL;
+            L->e[i][j].ruby = NULL;
+        }
+    }
+    p = (u8 *)D_0039C5E8 + D_00582B74[0];
+    k = 1;
+    found = 0;
+    for (; *p != ','; p++, k++) {
+        if (*p == D_004E2DC4[0]) {
+            found = 1;
+        }
+    }
+    D_00582B74[0] += k;
+    L->f210 = ((int *)((u8 *)D_0039C5E8 + D_00582B78[0]))[0];
+    /* the second read of each offset goes through the neighbour label: the original reads it again */
+    L->f214 = ((int *)((u8 *)D_0039C5E8 + D_00582B74[1]))[1];
+    L->x0 = ((int *)((u8 *)D_0039C5E8 + D_00582B7C[0]))[0];
+    L->y0 = ((int *)((u8 *)D_0039C5E8 + D_00582B78[1]))[1];
+    str = (u8 *)D_0039C5E8 + D_00582B80[0];
+    len = 1;
+    for (q = str; *q; q++) {
+        len++;
+    }
+    D_00582B80[0] += len;
+    if (found) {
+        L->cnt[0] = 0;
+        L->cnt[1] = 0;
+        if (*str != '[') {
+            L->e[0][0].text = str;
+            L->cnt[0]++;
+        }
+        while (*str) {
+            c = *(volatile u8 *)str;
+            if (c == '[') {
+                *str++ = 0;
+                L->e[0][L->cnt[0]].text = str;
+            } else if (c == ':') {
+                *str++ = 0;
+                L->e[0][L->cnt[0]].ruby = str;
+            } else if (c == ']') {
+                *str++ = 0;
+                L->cnt[0]++;
+                if (*str != '[' && *str != ']' && *str != 0 && *str != 0x0A) {
+                    L->e[0][L->cnt[0]].text = str;
+                    L->cnt[0]++;
+                }
+            } else if (c == 0x0A) {
+                *str++ = 0;
+                if (*str != '[' && *str != ']' && *str != 0 && *str != 0x0A) {
+                    L->e[1][L->cnt[1]].text = str;
+                    L->cnt[1]++;
+                }
+                break;
+            } else if ((c >= 0x80 && c <= 0x9F) || (c >= 0xE0 && c <= 0xEF) || (c >= 0xFA && c <= 0xFC)) {
+                str += 2;
+            } else if (c == 0xF0) {
+                str += 2;
+            } else {
+                str++;
+            }
+        }
+    }
+    L->f234 = 0;
+    func_001F16D0(L);
+    D_00582B78[0] += 8;
+    D_00582B7C[0] += 8;
+}
 
 /* per-frame update/draw of mode 2: every entry of D_0039C5E4 visible at frame t, lines
    0x18 apart from y0, fading like func_001F11E0; D_0047C0B4 = 6 while drawing */

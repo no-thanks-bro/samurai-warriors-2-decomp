@@ -76,3 +76,18 @@ About 15 minutes at the start were lost to a command of this session that waited
 promote it alone, see its header.
 
 **For the next review.** `tools/check_fixes.py` says CLASH when a fix's inline is defined further down in the unit (func_0023B120): moving the unit's copy above the function is enough.
+
+## Part B
+
+| group | functions | from | edits outside the functions |
+| --- | --- | --- | --- |
+| 1 | func_001F1960 (MovieTelop; the unit is all C) | study 334 Part J | head comment |
+| 1 | func_001941E0 (Stage) | study 330 Part G | head comment |
+| 1 | func_0021F9B0 (StgAmbient; the unit is all C) | study 326 Part H | head comment |
+| 1 | func_001FCB90 (StgTexture; the unit is all C) | study 334 Part K | head comment |
+| 1 | func_00102BA0, func_00102FF0 (tu_00102A50, static; the unit is all C) | study 332 Part I | func_00102FF0 returns u32 in the unit's prototype |
+| 1 | func_001038F0 (tu_00103060; the unit is all C) | study 326 Part H | the inlines t103_mode / t103_analog (by index) gone, no user left |
+| 1 | func_001BF3A0 (tu_001B5390; the unit is all C) | study 334 Part K | head comment |
+
+Made static (`tools/static_scan.py`, each tried alone with `--data`): func_001F1960 (MovieTelop), func_001941E0 (Stage), func_001BF3A0 (tu_001B5390),
+func_001FBB50, func_001FBE10, func_001FE170 (StgTexture).

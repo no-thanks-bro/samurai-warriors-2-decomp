@@ -1,8 +1,8 @@
 /* Stage.c -- 0x191570-0x1961E0 (72 functions, 0x4C70 bytes).
    Stage / field grid code: the scratchpad holds the stage work area (SPR 0x7E0..0x8A0,
    0xB54..0xBA0); see docs/notes/batch11.md (structs) and batch12.md (large functions).
-   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the three parked functions
-   func_00191570, func_001941E0 and func_001957B0 (nonmatching/Stage/). func_00195130 / func_001954B0 match only with
+   Promoted from staging/Stage.c in batch 15. Still INCLUDE_ASM: the two parked functions
+   func_00191570 and func_001957B0 (nonmatching/Stage/). func_00195130 / func_001954B0 match only with
    func_00194F50 as a static C function in front of them. */
 
 #include "common.h"
@@ -134,7 +134,7 @@ static void func_00194080(int n);
 static void func_00196140(void);
 static void func_001961D0(void);
 static void func_00193D20(void);
-void func_001941E0(void);
+static void func_001941E0(void);
 static void func_00193CF0(void);
 static u8 func_00191880(int k, int m, u8 *pt);
 static u8 func_00191B40(int k, int m, u8 *pt);
@@ -996,7 +996,35 @@ static void func_00194080(int n) {
     func_00196450();
 }
 
-INCLUDE_ASM("asm/nonmatchings/Stage", func_001941E0);
+/* the stage index, the two special modes' own stages included */
+static inline int stg_cur_mode(int m) {
+    int k = stg_cur();
+    if (m == 2) {
+        k = 0x54;
+    } else if (m == 3) {
+        k = 0x55;
+    }
+    return k;
+}
+
+/* clears the stage work area and sets its cell map (by the stage's record) and its frame time */
+//@ func_001941E0 0x1941e0
+static void func_001941E0(void) {
+    u8 *base = (u8 *)D_0039C4EC[1] + 4;
+    const int m = D_004E2DC0[0];
+    u8 *p;
+    if (m == 2) {
+        p = base + 0x1B0;
+    } else {
+        Info64 *r = &D_004C7844[0][stg_cur_mode(m)];
+        p = base + r->f2 * 16;
+    }
+    func_00118BC0((void *)0x70000870, 0x330);
+    func_00118BC0(D_004CAE20, 0x131A0);
+    SPR(u8 *, 0xB50) = p;
+    SPR(f32, 0x874) = 60.0f;
+    SPR(f32, 0x878) = 1.0f / 60.0f;
+}
 
 //@ func_001942F0 0x1942f0
 void func_001942F0(void) {

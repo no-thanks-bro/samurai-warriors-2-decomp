@@ -1,13 +1,11 @@
 /* StgTexture.c -- 0x1FACE0-0x1FEBA0 (51 functions, 0x3EC0 bytes).
    Batch 6 decomp, written in the real build; functions tagged "//@ name 0xADDR" for
-   tools/mwcc_try.py. Status: 50/51 MATCH with the harness defaults (batch 217). VU0 functions use
+   tools/mwcc_try.py. Status: 51/51 MATCH with the harness defaults (batch 313). VU0 functions use
    include/vu0.h (batch 10: 0x1FACE0, 0x1FAEF0, 0x1FD330, 0x1FD490 matched; 0x1FE330 matched
    in batch 139 with an optimizer pragma;
    batch 217: the other ten matched, 0x1FB080, 0x1FB290, 0x1FB4C0, 0x1FB880, 0x1FBB50,
    0x1FBE10, 0x1FC170, 0x1FCFA0, 0x1FE170, 0x1FE660 - the "class D" note of batch 10 was
-   wrong: two vu0.h blocks back to back; docs/notes/batch217.md). Parked attempts in
-   nonmatching/StgTexture/: func_001FCB90 (register colouring); func_001FDAA0 matched in
-   batch 103.
+   wrong: two vu0.h blocks back to back; docs/notes/batch217.md); func_001FDAA0 matched in batch 103, func_001FCB90 in batch 313.
    Stage textures: the stage's TIM2 set (LINKDATA BNS 0x58D + stage info f2) is uploaded
    to GS memory and TEX0/TEX1 values kept per texture at SPR 0x760; plus the per-stage
    object table (0x70-byte objects, SPR 0x1D0) and its node lists / bit array.
@@ -107,9 +105,9 @@ extern int D_005830FC[];
 extern u8 *D_0039C5F0;
 
 static void func_001FACE0(SecHit *o, void *b, int c);   /* b unused */
-int func_001FBB50(void *a, void *b, int c, float f);
+static int func_001FBB50(void *a, void *b, int c, float f);
 static void func_001FD330(Obj70 *o);
-void func_001FBE10(void *a, void *b);
+static void func_001FBE10(void *a, void *b);
 void *func_001FDAA0();   /* (Obj70 *o), K&R definition: see func_001FDC90 */
 static void func_001FD8E0(Obj70 *o, void *sel);
 static int func_001FD490(Obj70 *o, u16 *e, void *k, int f);
@@ -405,7 +403,7 @@ int func_001FB880(void *a, void *b) {
 }
 
 //@ func_001FBB50 0x1fbb50
-int func_001FBB50(void *a, void *b, int c, float f) {
+static int func_001FBB50(void *a, void *b, int c, float f) {
     StVec p;
     StVec q;
     int n;
@@ -451,7 +449,7 @@ int func_001FBB50(void *a, void *b, int c, float f) {
 }
 
 //@ func_001FBE10 0x1fbe10
-void func_001FBE10(void *a, void *b) {
+static void func_001FBE10(void *a, void *b) {
     StVec p;
     StVec q;
     int n;
@@ -749,8 +747,36 @@ int func_001FCB00(ObjNode *list) {
     return 0xFF;
 }
 
-/* func_001FCB90: 92.2%, register-colouring residual (a0/a1); attempt in nonmatching/StgTexture/. */
-INCLUDE_ASM("asm/nonmatchings/StgTexture", func_001FCB90);
+/* starts the drawing of one stage view: the per-view set-up calls, four of them told whether the
+   view's value D_0039C648 is still under 1.0 (never in modes 2 and 3) */
+//@ func_001FCB90 0x1fcb90
+void func_001FCB90(void) {
+    int mode = SPR(int, 0x888);
+    int f = 0;
+    int a = !((0xC >> mode) & 1);
+    if (a) {
+        int k = SPR(volatile int, 0x88C);
+        int b;
+        b = D_0039C648[k] >= 1.0f;
+        b = !b;
+        if (b) {
+            f = 1;
+        }
+    }
+    func_001FC070(mode);
+    func_00118920(SPR_ADDR(0x1E0), 0x50);
+    SPR(int, 0x768) = 0;
+    func_00206AA0(1, f);
+    func_002066F0(f);
+    func_002075F0(f);
+    func_002068C0();
+    func_00207EB0(f);
+    func_00197400();
+    if (!((0xD >> mode) & 1)) {
+        func_00250BF0();
+    }
+    func_00206C70();
+}
 
 //@ func_001FCC90 0x1fcc90
 void func_001FCC90(void) {
@@ -1249,7 +1275,7 @@ static void func_001FE070(Obj70 *o, int a, int b) {
 
 int func_002F4F20(int k, QVec *pos, QVec *dir, f32 y);  /* tu_002F3C20.h */
 //@ func_001FE170 0x1fe170
-int func_001FE170(Obj70 *o) {
+static int func_001FE170(Obj70 *o) {
     int k;
     StMat m;
     Rec2081F0 *r = func_002081F0(o->f54);

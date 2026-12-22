@@ -56,8 +56,8 @@ extern u8 D_615000[];           /* the end of .bss */
 
 void *func_0011E320(u32 size);  /* libc: malloc */
 void func_0011E378(void *p);    /* libc: free */
-T102Blk *func_00102BA0(u32 *size);     /* asm (parked): take a free block of *size bytes */
-void func_00102FF0(void);              /* asm (parked): make the arena */
+static T102Blk *func_00102BA0(u32 *size);     /* take a free block of *size bytes */
+static u32 func_00102FF0(void);              /* make the arena; returns its size */
 
 //@ func_00102A50 0x102A50
 static T102Heap *func_00102A50(void) {
@@ -104,8 +104,61 @@ void func_00102B50(void) {
     D_0043F4A0.mfree = D_0043F4A0.free;
 }
 
-/* func_00102BA0: NON-MATCHING (94.3%, a label-padding nop), best attempt in nonmatching/tu_00102A50/func_00102BA0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00102A50", func_00102BA0);
+/* Takes the first free block that holds *size bytes: splits a larger one, or takes one of the
+   exact size whole */
+//@ func_00102BA0 0x102ba0
+static T102Blk *func_00102BA0(u32 *size) {
+    T102Heap *h = func_00102A50();
+    T102Blk *b;
+    T102Blk *n;
+    T102Blk *l;
+    for (b = h->first; ; b = b->next) {
+        if (b->data == 0) {
+            if (*size < b->size) {
+                if (D_0043F4A0.mode == 0) {
+                    n = (T102Blk *)((u8 *)b + *size);
+                } else {
+                    n = (T102Blk *)((u8 *)b - *size);
+                }
+                n->size = b->size - *size;
+                n->prev = b;
+                n->next = b->next;
+                n->data = 0;
+                if (n->next) {
+                    n->next->prev = n;
+                }
+                b->size = *size;
+                b->next = n;
+                b->data = D_0043F4A0.mode == 0 ? b + 1 : n + 1;
+                if (h->first == b) {
+                    h->first = n;
+                }
+                break;
+            }
+            if (*size == b->size) {
+                b->size = *size;
+                n = b->next;
+                b->data = D_0043F4A0.mode == 0 ? b + 1 : n + 1;
+                for (;;) {
+                    if (n->data == 0) {
+                        break;
+                    }
+                    n = n->next;
+                }
+                h->first = n;
+                break;
+            }
+        }
+        if (b->next == 0) {
+            return 0;
+        }
+    }
+    l = h->last;
+    if (D_0043F4A0.mode == 0 ? l < n : n < l) {
+        h->last = n;
+    }
+    return b;
+}
 
 //@ func_00102D00 0x102D00
 void *func_00102D00(u32 size) {
@@ -225,8 +278,18 @@ int func_00102FD0(int mode) {
     return old;
 }
 
-/* func_00102FF0: NON-MATCHING (86.7%, one register move), best attempt in nonmatching/tu_00102A50/func_00102FF0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00102A50", func_00102FF0);
+/* Makes the arena: from the end of .bss + 0x1000 to the top of memory; returns its size */
+//@ func_00102FF0 0x102ff0
+static u32 func_00102FF0(void) {
+    T102Blk *b;
+    u32 n;
+    func_00102FD0(1);
+    n = func_00102F90();
+    b = (T102Blk *)((u32)D_615000 + 0x1000);
+    n -= (u32)b;
+    func_00102AB0(b, n);
+    return n;
+}
 
 //@ func_00103030 0x103030
 void func_00103030(void) {
