@@ -63,3 +63,58 @@ No `INCLUDE_ASM` line once the fix is applied: tu_001D34B0 is complete (8 / 8).
   fix file's sentence above the tag; one of the two can go.
 - Part C could look for other parked files with a MIN / MAX clamp of an s16 and a `[regs]` miss: this form was
   not tried on any other function.
+
+## Part B
+
+### Summary
+
+func_0034CC10 (tu_0034B300, 0x5D0, 372 insns; parked at 97.6%): **97.6% -> 99.5%, not a match** (2 bad:
+`addiu 0x80` for `daddiu 0x80`, twice). Saved as `staging/improved/tu_0034B300__func_0034CC10.c`. Functions
+matched 0. Nothing in the build changed. Stopped at the part's cap of two forms.
+
+```
+tools/check_parked.sh --unit tu_0034B300 staging/improved/tu_0034B300__func_0034CC10.c
+OK     99.5%  staging/improved/tu_0034B300__func_0034CC10.c  [variants vs src/tu_0034B300.c]  header 99.5%
+parked files: 1   OK 1 (MATCH 0)   BROKEN 0
+```
+
+### Forms
+
+| form | versions | score |
+| --- | --- | --- |
+| 1. the pad test of func_001769A0 through its cast pad pointer, two levels | 2 | 89.8% (10 insns more, `addiu 0x80`) |
+| 1. the same cast pointer, the test's second level (or both) as an expression | 6 | 98.4% |
+| 1. the same eight without the cast (`D_0043FA00[n]`) | 8 | 83.3-88.7% |
+| 2. `#pragma opt_rebuildconditionals off`, 7 stage-word spellings x 3 of the MAX | 21 | 58.0-71.2% |
+| saved: form 1's one-level test in the parked file's stick inlines (`== 0`, if / else into a u8) | 1 | 99.5% |
+
+The saved version was compiled after form 2; it joins form 1 with the select that study 296 had already solved
+(form 1's drafts had `!ok(k)`, which gives `beqz`).
+
+### What the lead was worth
+
+- The a0 / a1 swap: solved. It is the cast pointer (`((Pad68 *)(u8 *)D_0043FA00)[k]`) in place of padn_ok's
+  local `pd`, not the two levels.
+- The `daddiu 0x80`: not solved, and the two-level test is not its cause: with it this function still gives `addiu`.
+- What differs at codegen entry (`regwhatif.py --keep`): func_00299650 (MATCH, `daddiu`) has `addiu 0x80; zext 8;
+  dmove` in the arm; the 99.5% version and the two-level one have the arm without a zext, and one zext after the
+  join. That the zext in the arm makes the `daddiu` is an inference from these captures, not tested.
+
+### Next step (not tried)
+
+The original has `daddiu` and also an `andi 0xFF` after the join. So: a form with the extension in both arms and
+again after them - the stick inline inside a second u8 inline, or its result in a u8 local (batch 304 Part B: a u8
+local gives the extra `andi`) - on the saved version, with early returns and with if / else. Study 296 tried u8
+locals only with padn_ok.
+
+### New idiom (one line, for `docs/guide/index.md`)
+
+- `[regs]` a pad test whose pad pointer and k * 0x68 are in each other's registers (`regwhatif.py`: the inline's
+  pointer local must be numbered after the index temporary): no pointer local, read `((Pad68 *)(u8 *)D_0043FA00)[k]`
+  at each test; without the cast the address is not shared (83%).
+
+### For the next review
+
+- One more form on func_0034CC10 looks worth it (the next step above); the cap of two stopped it here.
+- `staging/improved/tu_0034B300__func_0034CC10.c` can replace `nonmatching/tu_0034B300/func_0034CC10.c`; the unit's
+  comment above the `INCLUDE_ASM` line then says 99.5% and only the `daddiu 0x80`.

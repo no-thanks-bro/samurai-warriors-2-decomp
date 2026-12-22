@@ -127,7 +127,7 @@ line 3.
   func_0019F230 of the same unit, matched in batch 295 Part C - reuse its inlines, the
   two views of the character's record and the mode word as `D_004DEAB0.f4310`
   (`docs/notes/batch295.md`, Part C).
-- [ ] Part B: func_0027DF30 (tu_0027C110, 0xC70): models func_0027C110 and func_0027EBA0
+- [x] Part B: func_0027DF30 (tu_0027C110, 0xC70): models func_0027C110 and func_0027EBA0
   of the same unit, matched in study 306 - no local holds a shared address: the counter
   goes straight into getter / setter inlines, the player's block pointer is an inline at
   each use (`docs/notes/batch306.md`, Parts B / C).
@@ -246,7 +246,7 @@ Units of this item: tu_001D34B0, tu_0034B300, and the units Part C names.
   closed its sibling func_001D37B0 - the unit's `t1d3_life` inlines and the `v -=` form,
   enum `?:` selects instead of `#pragma opt_rebuildconditionals off`
   (`docs/notes/batch295.md`, Part B).
-- [ ] Part B: func_0034CC10 (tu_0034B300, 0x5D0, parked at 97.6%; it was dropped from
+- [x] Part B: func_0034CC10 (tu_0034B300, 0x5D0, parked at 97.6%; it was dropped from
   study items - this is one new lead, so two forms at most): the `daddiu 0x80` select and
   the a0 / a1 numbering of `padn_ok`'s pointer - write the pad test as func_001769A0's
   two-level test, which has no such pointer and needs no pragma (`docs/notes/batch304.md`,
