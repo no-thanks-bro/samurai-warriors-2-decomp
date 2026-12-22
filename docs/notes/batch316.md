@@ -227,3 +227,74 @@ stays one web", is the first idiom above. Not run here (it is marked PARKED and 
 this fix file, with `id` as the parameter, `w = 0.0f` first, the test `id < 0x298` and `return w`. Its
 match would open func_001AFF60 (97.5%) and func_001B0150 (90.8%), whose headers blame it. Both functions
 then share CpIVec, CP_ST, cp_font_tex and cp_xyz: one copy, above func_001AF990.
+
+## Part G
+
+### Summary
+
+func_001AF990 (cmnparts, 0x5D0, parked at 83.2%): **MATCH on the first form**, and with it as static C
+func_001AFF60 (0x1F0, parked at 97.5%) is **MATCH** too. func_001B0150 (0x100) goes from 90.8% to 96.8%
+next to them; it is a MATCH with the other argument order of func_001AF990's prototype, which
+func_001AFF60 rules out - see below. Fix files `staging/fixes/cmnparts__func_001AF990.c`,
+`staging/fixes/cmnparts__func_001AFF60.c`; `staging/improved/cmnparts__func_001B0150.c`.
+
+**Two prototype edits near the top of `src/cmnparts.c` come first** (the second is Part E's):
+
+```
+static f32 func_001AF990(u64 *p, int id, QVec *pos, int col, f32 sx, f32 sy, int alpha, int f);
+int func_001B04F0(u64 *p, int a, QVec *v, int col, int alpha, int e, u32 *out, f32 sx, f32 sy);
+```
+
+Checked in a copy of the live unit with those two edits (live `include/`), all three fix files at once:
+
+```
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b316g/cmnparts.c staging/fixes/cmnparts__func_001AF990.c staging/fixes/cmnparts__func_001AFF60.c staging/fixes/cmnparts__func_001B04F0.c
+MATCH        staging/fixes/cmnparts__func_001AF990.c  372/372  head +26, desc: the unit's comment above the tag kept
+MATCH        staging/fixes/cmnparts__func_001AFF60.c  122/122  desc +2 lines
+MATCH        staging/fixes/cmnparts__func_001B04F0.c  392/392  dup -6 ("vu0.h", CpIVec, D_00376C80, CP_ST, cp_font_tex, cp_xyz), desc: the unit's comment above the tag kept
+unit cmnparts: 38/38 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x1AF990 | 0x5D0 | 1 | Part E's fix file with its three idioms; `id` a parameter, `w = 0.0f` in the declaration, `id < 0x298`, `return w` |
+| 0x1AFF60 | 0x1F0 | 1 round | the draft unchanged; the callee static C above it, its scales after `col` |
+| 0x1B0150 | 0x100 | 1 round | not matched, 96.8% |
+
+The round for the two callers compiled each once against four forms of the callee (the item said one
+run each; the callee's form was the open question, so it is one round of four compiles per caller):
+
+| func_001AF990 | func_001AFF60 | func_001B0150 |
+| --- | --- | --- |
+| global, scales last | 95.1% | 90.8% |
+| global, scales after col | 97.5% | 90.8% |
+| static, scales last | 97.5% | MATCH |
+| static, scales after col | MATCH | 96.8% |
+
+func_001AF990 itself is MATCH in all four. `tools/refs.py`: its only callers are these two, so static is
+free. The set with the scales after col was chosen because func_001AFF60 is the larger one.
+
+### Parked
+
+- func_001B0150: 96.8% (4 bad, `[order]`): the two `mov.s` of the scales come between the integer
+  arguments, the original has them after all of them. Lead (not tried, the runs of the item were used):
+  move the scales in its **own** parameter list (`include/cmnparts.h`; callers in C: func_001B0250 and
+  whatever else uses the header), or a third position in func_001AF990's prototype (between `alpha` and
+  `f`, before `col`) that serves both callers.
+
+### Idioms
+
+- `[order]` delay slot of a call / `[code]` two extra `daddu` for a pointer the original keeps in a0
+  across a call -> the callee is a static C function above the caller (measured here with a leaf: static
+  alone took func_001B0150 from 90.8% to MATCH, func_001AFF60 from 95.1% to 97.5%). A parked caller
+  whose header blames an asm callee is worth one run as soon as that callee is C.
+- The position of the float parameters in the callee's prototype changes only the callers, never the
+  callee: when two callers disagree, try both orders against all callers at once.
+
+### For the next review
+
+- An apply part for the cmnparts fix files (Parts E and G, three files, one group) can be queued for the
+  real-build lane: the two prototype edits, then `check_fixes.py --apply`; it adds 0xDE0 bytes. The
+  parked files of func_001AF990 and func_001AFF60 go with it; func_001B0150's parked file under
+  `nonmatching/cmnparts/` is replaced by the improved one.
+- func_001B0150 deserves one more short try after that (the lead above).

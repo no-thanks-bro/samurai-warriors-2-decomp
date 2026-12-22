@@ -208,7 +208,7 @@ Units of this item: tu_002691D0.
   with eight externs) and what study 314 Part F left for func_00172DD0; the idioms of
   `docs/notes/batch312.md` Part F and `docs/notes/batch314.md` Part F into the guide.
 
-- [ ] Part G (apply; the main session launches it between two other parts): the four
+- [x] Part G (apply; the main session launches it between two other parts): the four
   SceneTitle fix files of study 316 Parts A-D in one group (func_0029E680, func_0029F470,
   func_0029ECB0, func_002A11B0). First the edits their headers name: the typedef `StV3`
   with the extern line of `D_0038D3D0` / `D_0038D430` and `st_fmax` move up in the unit;
@@ -326,7 +326,7 @@ tu_001652F0 (the real-build lane stays out).
 - [ ] Part F: func_00166280 (tu_001652F0, 0x9C0; its nearest matched functions are in
   tu_00151020.c - func_00156EB0 and the unit's pad-field macros, `docs/notes/batch289.md`).
 
-- [ ] Part G (a lead of Part E; three forms at most): func_001AF990 (cmnparts, parked at
+- [x] Part G (a lead of Part E; three forms at most): func_001AF990 (cmnparts, parked at
   83.2%) - it has the register problem that func_001B04F0's first idiom closed, the form
   its own header names as untried (`docs/notes/batch316.md`, Part E; check against the
   unit together with Part E's fix file and its prototype edit). If it matches: one run
