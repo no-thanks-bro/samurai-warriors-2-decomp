@@ -43,6 +43,9 @@ For the main session:
 - func_002DF380, func_002AABA0, func_002B5960, func_0022BEA0, func_00231C50, func_001A63F0:
   the table D_00378680 read as a `const` struct object, not through a cast; the same for any
   `.rodata` table read through a cast in a loop (`docs/notes/batch330.md`, Part A).
+- Functions at about 97-99.9% with registers swapped, when no plain form is found: the pragma
+  sweep with `opt_dead_assignments off` and pairs of pragmas (`opt_pulloutconstants off` with
+  it) - it closed func_002AABA0 and func_002AD970 (`docs/notes/batch324.md`, Part C).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
