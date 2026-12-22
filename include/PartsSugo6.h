@@ -13,4 +13,6 @@ void func_0029C000(void);
 void func_0029BC70(void);   /* (batch 139, tu_0027C110.c) */
 void func_0029BCF0(void);   /* (batch 139, tu_0027C110.c) */
 
+void func_0029C7A0(void);   /* (batch 301, tu_0027C110.c, tu_00327170.c) the 2D parts of the current mode */
+
 #endif /* PARTSSUGO6_H */

@@ -268,7 +268,7 @@ the im_manager object `Im` (0x104; `D_00597AB0`, declared in im_main.c) and the 
 Batch 299: `ModelSugo6.h` also declares `func_002E72F0` / `func_002E7A60` (the two models of a board square; the
 local copies in tu_00288D20.c, tu_002890D0.c and tu_00329680.c are gone). Batch 301: also `func_002E87B0` / `func_002E8A80`
 (a piece colour; the local copies in tu_0027C110.c and tu_00337D30.c are gone).
-Batch 301: `PartsSugo6.h` also declares `func_00296290` / `func_002962C0` (the rolling strip of battles; tu_0027C110.c).
+Batch 301: `PartsSugo6.h` also declares `func_00296290` / `func_002962C0` (the rolling strip of battles; tu_0027C110.c) and `func_0029C7A0` (the 2D parts of the current mode; tu_0027C110.c, tu_00327170.c); `sugoroku.h` also `func_0028A7F0` (tu_00289F90.c, tu_00337D30.c, PartsSugo6.c).
 
 ### `include/SceneMugenSel.h`
 

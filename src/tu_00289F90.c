@@ -141,7 +141,6 @@ extern u8 D_004E2FD9[];             /* the battle's result: 0, 1, 2 */
 /* ---- this unit ---- */
 
 void func_0028A5F0(int a, int k);
-int func_0028A7F0(void);
 int func_0028A960(int j);
 int func_0028AAB0(int j);
 int func_0028AC00(int j);

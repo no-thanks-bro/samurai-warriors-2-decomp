@@ -7,7 +7,8 @@
    66 of 87 functions are C (func_0029B0B0 batch 83); 74 after batch 241 (func_002962F0). Parked (best attempts as --variants files
    in nonmatching/PartsSugo6/): func_0029A6F0, func_0029C020 (func_002970C0 matches since batch 279, func_00298390
    since batch 257 from study 296). func_00299220 C since batch 257 Part B (77 of 87), func_002916A0 since Part C (78 of 87).
-   Batch 301 Part F (study 312's fix files): func_002933F0, func_00293B70, func_002952B0, func_0029B250.
+   Batch 301 Part F (study 312's fix files): func_002933F0, func_00293B70, func_002952B0, func_0029B250,
+   func_0029C7A0 (84 of 87).
    `static`: func_0029BA10 (above its only caller func_0029C020, still asm). No pragmas.
    Families written as macros: PS_FRAME (the six 0x810-byte frames), PF_STRIP + PF_SPRITE
    (func_0028DA20), PS_SPR / PS_SPR_X (one sprite, two store orders), PS_LINIT (lerp init).
@@ -15,14 +16,17 @@
    parameters; func_0028CF00's int `b` too and func_0028D020's `c` (batch 239: its callers
    func_00291D20 / func_00295CA0 matched only then, func_0029B0B0 matches either way), and
    func_0028D090's b and c (batch 301: func_0029B250 matches only then); func_0028CF00's and
-   func_0028D090's colour arguments are `u8 *` (as cmnparts.h); func_00105AE0 takes one argument. The unit before this one, tu_0028CC60 (0x28CC60-0x28CD50, 2 asm functions on the
+   func_0028D090's colour arguments are `u8 *` (as cmnparts.h); func_00105AE0 takes one argument.
+   The unit before this one, tu_0028CC60 (0x28CC60-0x28CD50, 2 asm functions on the
    same work block), is probably the start of this file; not merged (batch 55).
 
-   Data the C emits (config/units.csv): .rodata 0x38D290-0x38D300 (0x38D300 since batch 257):
+   Data the C emits (config/units.csv): .rodata 0x38D290-0x38D390 (0x38D390 since batch 301):
    "PartsSugo6.c" 0x38D290 (0xD; func_00292BD0 / 292CB0 / 292F50 / 293AB0), "%5d" 0x38D2A0 (4,
    func_00294590), "%02d" 0x38D2A8 (5, func_002948C0), jump table 0x38D2B0 (0x18, func_00296C30),
    D_0038D2C8 "%4d" and D_0038D2D0 "%d" (const char [8] each; func_00297CC0 / func_002981D0 and
-   the asm func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220); .sdata
+   the asm func_00298590 by name), jump table 0x38D2E0 (0x20, func_00299220),
+   the shared vector D_0038D300 (0x10, INCLUDE_RODATA), jump tables 0x38D310 and 0x38D350 (0x40 each,
+   func_0029C7A0); .sdata
    0x39C138-0x39C190 (0x39C140 since batch 241, 0x39C138 since batch 257, 0x39C190 since batch 301): template 0x39C138
    (8 bytes, the inline ps_pages: func_00299220), template 0x39C140 (5 bytes {0, 2, 3, 4, 1},
    the inline ps_badge: func_002916A0 and func_002962F0; its D_0039C140 line left
@@ -42,7 +46,7 @@
      .bss 0x47C0A4..C4       font.c draw state D_0047C0A4..B8 and text cell size C0 / C4
      .rodata                 string-pointer words D_0039643C..84 (func_00299220), D_00389364 / 78,
                              D_00396490/94, D_003982A0/A4/A8/AC/B0, D_00398300..14, D_003893C4;
-                             D_0038C9F0 (square tables, another unit), D_0038D300 (vector)
+                             D_0038C9F0 (square tables, another unit)
      .sbss 0x39C4C0          D_0039C4C0, the current camera pointer (MotionManager.c etc.) */
 
 #include "common.h"
@@ -293,7 +297,7 @@ typedef struct {
 } PsAnim;
 /* func_00143ED0: tu_00143B80.h (batch 251) */
 typedef struct { int x, y, z, w; } __attribute__((aligned(16))) PsIVec;
-/* this unit, still asm */
+/* this unit (func_00298590 still asm) */
 static void func_0028DA20(int a, int b, int c, int d, int e, int f, int g);
 static void func_002922D0(int k, int x, int y, int alpha, int a);
 void func_00298590(int k, int x, int y, int a, int b);
@@ -305,7 +309,7 @@ extern char *const D_003982A0;  /* .rodata string pointer words (tu_00308A80's m
 extern char *const D_003982A4;
 /* tu_0028CC60 (C since batch 263; probably this unit's first function): func_001B1460(img[i], j, pos, a, c, b, sx, sy) */
 void func_0028CC60(int i, int j, f32 *pos, int a, f32 sx, f32 sy, int b, int c);
-extern f32 D_0038D300[];        /* .rodata vector (also tu_0027C110 func_00287030): stays extern */
+extern const u8 D_0038D300[];   /* .rodata vector (f32[4]; also tu_0027C110 func_00287030): INCLUDE_RODATA above func_0029C020 */
 void func_00299BF0(u8 a);       /* this unit (C below): the board panels slide in / out (0 .. 0xE) */
 void func_002E8D30(f32 t);      /* ModelSugo6.c */
 
@@ -1929,7 +1933,7 @@ u64 func_0028CCA0(int k, int a, int b, int c);  /* tu_0028CC60 */
    strip, number, name and pad badge. Batch 241: MATCH in 5 runs - the work block through a
    pointer (it lives in s1), PS_SPR_X for the background, the badge as an inline */
 //@ func_002962F0 0x2962f0
-void func_002962F0(int k0, int a0, int k1, int a1) {
+static void func_002962F0(int k0, int a0, int k1, int a1) {
     PsWork *w = &D_005C1290;
     PsBool on;
     u64 tex;
@@ -2144,7 +2148,7 @@ static void func_00296F50(int i, int j) {
     }
 
 //@ func_002970C0 0x2970c0
-void func_002970C0(int a, int b) {
+static void func_002970C0(int a, int b) {
     PsWork *w = &D_005C1290;
     u64 tex = func_0028D1C0(0xE9, 0);
     s16 r[4];
@@ -2412,7 +2416,7 @@ static void func_002981D0(int x, int y, int c, int k) {
 }
 
 //@ func_00298390 0x298390
-void func_00298390(u8 sel) {
+static void func_00298390(u8 sel) {
     u8 buf[0x100];
     int i;
     u64 *p = func_00105730();
@@ -2549,7 +2553,7 @@ static void func_00298E60(int sel) {
 /* func_00299220 (batch 257): help topic k, page sel - the frame, the topic's title (row k of image
    0xF0), the page text, and a bobbing "next page" button while pages follow */
 //@ func_00299220 0x299220
-void func_00299220(int k, int sel) {
+static void func_00299220(int k, int sel) {
     s16 r[4];
     s16 q[4];
     u8 buf[0x208];
@@ -2707,7 +2711,7 @@ static inline void psp_look(QVec *p) {
     PsSub *c = &D_005C1290.s;
     vu0CopyVector(c->f240, p);
     vu0CopyVector(c->at, c->f240);
-    vu0AddVector(c->eye, c->at, D_0038D300);
+    vu0AddVector(c->eye, c->at, (f32 *)D_0038D300);
 }
 /* the pad of the player whose turn it is */
 #define PSP_CUR (PS_G48->pl[SG_CUR].f04)
@@ -3379,7 +3383,7 @@ void func_0029BD70(void) {
     D_0039C4C0 = &D_005C1290.s;   /* not `= s`: the stored address is a copy of s (a1) */
     {
         f32 *a = D_005C1290.s.at;   /* a0 for the operand (register order) */
-        vu0AddVector(D_005C1290.s.eye, a, D_0038D300);
+        vu0AddVector(D_005C1290.s.eye, a, (f32 *)D_0038D300);
     }
     vu0CopyVector((u8 *)D_0039C4C0 + 0x240, (u8 *)D_0039C4C0 + 0x1D0);
     s->f240[0] = 0.0f;
@@ -3427,6 +3431,7 @@ void func_0029C000(void) {
     func_00292C90();
 }
 
+INCLUDE_RODATA("asm/nonmatchings/PartsSugo6", D_0038D300);
 /* func_0029C020: NON-MATCHING, best attempt in nonmatching/PartsSugo6/func_0029C020.c */
 INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029C020);
 //@ func_0029C750 0x29C750
@@ -3438,4 +3443,238 @@ void func_0029C750(void) {
         func_001CF320();
     }
 }
-INCLUDE_ASM("asm/nonmatchings/PartsSugo6", func_0029C7A0);
+#include "model.h"              /* func_001501D0, func_001504B0 */
+extern u8 D_004E2FD9[];         /* the battle's result: 0, 1, 2 (tu_00289F90.c) */
+extern char *const D_003893CC;  /* .rodata string pointer words: two help lines */
+extern char *const D_003892EC;
+int func_003271E0(void);        /* tu_00327170.c */
+void func_00150080(void *cam);  /* tu_0014FF00 (asm) */
+void func_002E8EB0(void);       /* ModelSugo6.c */
+/* PsSub with the board-UI bytes past its end as members (the PS_SUBT cast on each access keeps
+   their addresses in registers) */
+typedef struct {
+    u8 pad0[0x250];
+    f32 f250[4];      /* 0x250 */
+    int f260;         /* 0x260 */
+    u8 pad264[0x300 - 0x264];
+    u8 f300;          /* 0x300 */
+    u8 pad301[0x500 - 0x301];
+    s16 f500;         /* 0x500 */
+    s16 f502;         /* 0x502 */
+    u8 f504;          /* 0x504 */
+    u8 pad505[4];
+    u8 f509;          /* 0x509 */
+    u8 pad50A[2];
+    u8 f50C;          /* 0x50C */
+    u8 f50D;          /* 0x50D */
+    u8 pad50E[2];
+    u8 f510;          /* 0x510 */
+    u8 pad511[3];
+    u8 f514;          /* 0x514 */
+    u8 f515;          /* 0x515 */
+} PsSubV;
+/* the flag bytes at PsSub + 0x505: which message boxes are up */
+#define PS_FLAGS ((SgBits *)D_005C1290.s.f505)
+
+/* draws the board game's 2D parts for the current mode (D_005C1290.s.f507, 0 .. 15) */
+//@ func_0029C7A0 0x29c7a0
+void func_0029C7A0(void) {
+    PsSubV *s = (PsSubV *)&D_005C1290.s;
+    int i;
+    int on;
+    switch (D_005C1290.s.f507) {
+    case 0:
+        func_00293030();
+        func_002933F0(D_005C1290.f589, PS_FLAGS[1].b0 != 0);
+        break;
+    case 1:
+        func_00293030();
+        func_002933F0(D_005C1290.f589, PS_FLAGS[1].b0 != 0);
+        func_0029B250(s->f510);
+        func_00291D20(s->f509, D_005C127A.size, D_005C127A.pad06[0]);
+        break;
+    case 2:
+        func_00293030();
+        func_0029B250(s->f510);
+        if (func_003271E0() > func_003271D0()) {
+            s16 r[4];
+            r[0] = 0x10;
+            r[1] = 0x30;
+            r[2] = -1;
+            r[3] = -1;
+            func_002A7550(func_003271D0() + 0x53, r, 0x80, 0, 0);
+        }
+        break;
+    case 3:
+        func_00293030();
+        func_00291D20(s->f509, D_005C127A.size, D_005C127A.pad06[0]);
+        func_0029B250(s->f510);
+        func_001AD6D0(D_003893CC, 0x80, 3);
+        break;
+    case 4:
+        func_00293030();
+        func_00292780(0, 0x7C);
+        func_001AD6D0(D_003892EC, 0x80, 3);
+        func_00291D20(s->f509, D_005C127A.size, D_005C127A.pad06[0]);
+        break;
+    case 6:
+        func_002962F0(s->f50C, 2, s->f50D, 2);
+        if (s->f50D >= 4) {
+            func_00296C30(D_004E2DC8[0]);
+        } else {
+            func_00296E60(D_004E2DC8[0]);
+        }
+        break;
+    case 7:
+        func_002962F0(s->f50C, 2, s->f50D, 2);
+        func_00296E60(D_004E2DC8[0]);
+        func_00296F50(s->f50D, D_004E2E7A[0]);
+        break;
+    case 8:
+        func_002962F0(s->f50C, 2, s->f50D, 2);
+        func_00296E60(D_004E2DC8[0]);
+        func_002970C0(s->f50C, s->f50D);
+        break;
+    case 9:
+    case 10:
+        func_002962F0(s->f50C, 1, s->f50D, 1);
+        if (s->f50D >= 4) {
+            func_00296C30(D_004E2DC8[0]);
+        } else {
+            func_00296E60(D_004E2DC8[0]);
+        }
+        func_00297900();
+        break;
+    case 11:
+        func_002962F0(s->f50C, 1, s->f50D, 1);
+        func_00297CC0(s->f50C, s->f50D);
+        if (s->f50D >= 4) {
+            func_00297A10(D_004E2FD9[0] == 0);
+        } else {
+            u8 k = s->f50D;
+                        if (D_004E2FD9[0] == 0) {
+                            k = s->f50C;
+                        }
+                        func_00297B40(k);
+        }
+        break;
+    case 12:
+        func_002962F0(s->f50C, 1, s->f50D, 1);
+        func_00297CC0(s->f50C, s->f50D);
+        if (s->f50D >= 4) {
+            func_00297A10(D_004E2FD9[0] == 0);
+            if (D_004E2FD9[0] == 0) {
+                func_002981D0(0x150, 0x108, func_0028A7F0(), 2);
+            }
+        } else {
+            u8 k = s->f50D;
+                        if (D_004E2FD9[0] == 0) {
+                            k = s->f50C;
+                        }
+                        func_00297B40(k);
+        }
+        break;
+    case 13:
+        func_00293B70(0, 0);
+        func_00298C20();
+        break;
+    case 14:
+        func_00293030();
+        func_00298E60(s->f514);
+        break;
+    case 15:
+        func_00293030();
+        func_00299220(s->f514, s->f515);
+        break;
+    case 5: {
+        /* f250's x / z as a share of 330 * square 0's x / square 1's z: they place the map */
+        f32 u = s->f250[0] / (330.0f * ps_cell(0)->x);
+                f32 v = s->f250[2] / (330.0f * ps_cell(1)->z);
+                int x = -466.0f * u + 158.0f * (1.0f - u);
+                int y = 110.0f * v + -206.0f * (1.0f - v);
+                func_00293B70(x, y);
+        D_0039C4C0 = s;
+        func_00150080(s);
+        func_001501D0();
+        func_001504B0(100);
+        func_002E8EB0();
+        for (i = 0; i < 4; i++) {
+                    QVec pos;
+                    /* the record pointer steps from the block's base: members at 0x2E50 + .. in the loads */
+            SgGame *q = (SgGame *)(D_005BE140 + i * sizeof(SgPl));
+                    PsObjB *o = D_005C5C30.b[q->pl[0].f22];
+                    vu0CopyVector(&pos, o->pos);
+                    if (i != SG_GAME->ord[D_005C127A.turn]) {
+                        pos.y -= 230.0f;
+                        if (q->pl[0].f14 != 1) {
+                            func_00292990(i, i >= 4 ? 4 : q->pl[0].f23, &pos);
+                        }
+                    }
+                }
+        func_001CFAC0(0);
+        if (SG_GAME->pl[D_005C127A.ord[0]].f14 != 1) {
+            func_002948C0(0, 7, 7);
+        }
+        if (SG_GAME->pl[D_005C127A.ord[1]].f14 != 1) {
+            func_002948C0(1, 0x159, 7);
+        }
+        if (SG_GAME->pl[D_005C127A.ord[2]].f14 != 1) {
+            func_002948C0(2, 7, 0x129);
+        }
+        if (SG_GAME->pl[D_005C127A.ord[3]].f14 != 1) {
+            func_002948C0(3, 0x159, 0x129);
+        }
+        func_00294590(s->f260, 0xAB, 8);
+        break;
+    }
+    }
+    if (PS_FLAGS[0].b0) {
+        func_002952B0(0xAC, 0x110, SG_CUR);
+    }
+    if (PS_FLAGS[0].b1) {
+        func_00295100(s->f500, s->f502, 0xA0, 0xF4);
+    }
+    if (PS_FLAGS[0].b2) {
+        func_00291490(s->f504, &s->f300, 0x80);
+    }
+    if (PS_FLAGS[1].b1) {
+        func_00291330(2, 0xCC, &s->f300, 0x80);
+    }
+    if (PS_FLAGS[0].b3) {
+        func_00290F20(2, 0xCC, &s->f300, 0x80, PS_FLAGS[0].b4 != 0);
+    }
+    if (PS_FLAGS[0].b5) {
+        func_00290E40(&s->f300, 0x80);
+    }
+    if (PS_FLAGS[0].b6) {
+        func_00295CA0(0x7C, 0x84, SG_CUR);
+    }
+    if (PS_FLAGS[0].b7) {
+        func_00298390(D_005C1290.f589);
+    }
+    on = 0;
+        switch (D_005C1290.s.f507) {
+        case 0:
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 14:
+        case 15:
+            on = 1;
+            break;
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 10:
+        case 11:
+        case 12:
+        case 13:
+            break;
+        }
+        if (on) {
+            func_0029A060();
+        }
+}

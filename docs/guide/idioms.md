@@ -8144,3 +8144,13 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[order] A drifting corner, `v.x -= a; v.y -= b;` between two uses of the vector, y stored first in the original*: x first in
   the source, the scheduler turns them (func_00293B70; y first 99.4%). The `lq; sq` of a stack vector, + 1792.0 / + 1936.0,
   65534.0 - z, `vftoi4`, z >> 4 is an inline that stands in four units: mn_scr (MiniMap.c), t260_scr, t1b5_scr, ps_scr.
+- *[code] A member past the end of a struct view, read through a cast macro on each access, `addiu s0, s1, 0x50D; lbu 0(s0)`, the
+  original `lbu 0x50D(s1)`*: one local of a struct type that has the member (`PsSubV *s = (PsSubV *)&D_005C1290.s;`)
+  (func_0029C7A0: 83.7% -> 91.4%, with a piece pointer in a local).
+- *[code] A lerp of two constants whose int results are arguments, `mula.s a, (1 - t); madd.s b, t`*: `int x = b * t + a * (1.0f -
+  t);` in a local. The other term order swaps the products and adds two instructions (90.8%), the same order inside the
+  call's arguments 94.0%, a float-returning inline 94.7 to 94.9% (func_0029C7A0).
+- *[regs] / [order] A loop's record address `base + i * 0x30` with the whole member offset in the load (0x2E72), ours adds the
+  array's 0x2E50 first or rotates three registers*: `SgGame *q = (SgGame *)(D_005BE140 + i * sizeof(SgPl)); q->pl[0].f22`,
+  and the pointer it loads in a local of its own. No pointer 98.4%, `&SG_GAME->pl[i]` 98.8%, without the second local
+  97.9% (func_0029C7A0: -> MATCH).

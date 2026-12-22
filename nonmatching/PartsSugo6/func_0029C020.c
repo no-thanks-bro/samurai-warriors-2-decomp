@@ -56,13 +56,13 @@ void func_0029C020(void) {
         }
         if (!(3600.0f < vu0Distance2(&t, (void *)0x700000C0))) {
             vu0CopyVector(s->at, s->f240);
-            vu0AddVector(s->eye, s->at, D_0038D300);
+            vu0AddVector(s->eye, s->at, (f32 *)D_0038D300);
         } else {
             vu0SubVector(&u, s->f240, s->at);
             vu0Normalize(&u, &u);
             vu0ScaleVector(&u, &u, 60.0f);
             vu0AddVector(s->at, s->at, &u);
-            vu0AddVector(s->eye, s->at, D_0038D300);
+            vu0AddVector(s->eye, s->at, (f32 *)D_0038D300);
         }
         {
             PsSub *w = &D_005C1290.s;

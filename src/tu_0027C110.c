@@ -251,7 +251,6 @@ static char *func_00288110(int k, int i);
 static int func_00288170(int k);
 void func_0028C210(void);                   /* tu_0028AFD0, asm (StateBattle.c) */
 void func_0029C750(void);                   /* PartsSugo6.c */
-void func_0029C7A0(void);                   /* PartsSugo6.c, asm */
 void func_001D8860(void);                   /* StateBattle.c */
 int func_00244530(int id);                  /* SeManager.c */
 void func_00244580(int id);                 /* SeManager.c */

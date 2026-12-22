@@ -167,6 +167,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - One s16 value of a clamp kept twice in the original (raw and sign-extended), once in ours → `s16 clamp(s16, s16)` around `s16 lower(int, int)`, not the MIN / MAX macros 8047-8051 "A clamp of an s16 where ours"
 - A pad pointer and k * 0x68 in each other's registers → no pointer local, `((Pad68 *)(u8 *)D_0043FA00)[k]` at each test 8052-8055 "A pad test whose pad pointer"
 - One of several look-alike loops has its counter and pointers in other s registers, or counter and pointer IV swapped (regwhatif: "one value in ours but two in the original") → a counter of its own for that loop 8130-8133 "One of several look-alike loops"
+- A loop's record address `base + i * 0x30` with the whole offset 0x2E72 in the load, ours adds 0x2E50 first → a pointer of the block's type at `base + i * size`, members through `pl[0]` 8153-8156 "whole member offset in the load"
 
 ## [order] the same instructions in another order
 
@@ -387,3 +388,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - `a % 4 == b % 4`, b loaded first, a's remainder made first → b in an int local, a in the test 8107-8109 "with b loaded first but a's remainder"
 - `addiu v1, zero, 0x70; addiu v1, v1, 0xC8; sll 4` (a sprite's x + width added at run time), ours one folded constant → x and width in int locals, not literals in the sprite macro 8110-8112 "A constant x + width added at run time"
 - `addiu s0, s2, 0x2F0A; lbu 0(s0)` in ours, `lbu 0x2F0A(s2)` in the original, a byte read several times in a loop → the byte as a plain index of the u8 block 8136-8138 "A record byte whose address is hoisted"
+- `addiu s0, s1, 0x50D; lbu 0(s0)` where the original has `lbu 0x50D(s1)`, a cast macro on each access → one local of a struct type that has the member 8147-8149 "A member past the end of a struct view"
+- A lerp of two constants with int results as arguments, products swapped or two instructions more → `int x = b * t + a * (1.0f - t);`, that term order, in an int local 8150-8152 "A lerp of two constants"

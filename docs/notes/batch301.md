@@ -191,3 +191,33 @@ Checks: `tools/check_fixes.py --apply` on the four: 4 MATCH, the unit 83 / 83, d
 - `config/units.csv`: the unit's `.data` ends at 0x36CB50, its `.sdata` at 0x39C190 (both the ends of the file map's rows).
 - `tu_002F9D10.h`: func_002FBB50 / func_002FCC00, instead of the fix file's local prototypes.
 - The idioms of study 312's Parts A, B, D and E: thirteen entries at the end of docs/guide/idioms.md, one index line each.
+
+**Second commit: func_0029C7A0 (0x8E0)** MATCH, +1 function, 2272 bytes, alone because of its data range. The fallback was not
+needed.
+
+- `config/units.csv`: the unit's `.rodata` ends at 0x38D390 (was 0x38D300), the end of the file map's row.
+- `INCLUDE_RODATA` for the shared vector D_0038D300 above func_0029C020; the unit's extern is `const u8 []`, its two readers
+  and the parked func_0029C020 cast it to `(f32 *)`. The `--data` line `layout .rodata GAP` names that item: the build fills it.
+- Its callees func_002962F0, func_002970C0, func_00298390 and func_00299220 are static now (no asm caller is left).
+- `PartsSugo6.h`: func_0029C7A0 (instead of the copies in tu_0027C110.c and tu_00327170.c); `sugoroku.h`: func_0028A7F0 (the
+  copies in tu_00289F90.c and tu_00337D30.c are gone).
+- Three idioms of study 312's Part C: at the end of docs/guide/idioms.md, one index line each.
+- Checks: `tools/check_fixes.py --apply`: MATCH, the unit 84 / 84, both jump tables OK; `tools/harness_all.py`: 238 units, 0
+  bad; `tools/check_parked.sh`: 195 parked files, 0 broken.
+
+### Timing
+
+First group (four files): 484 s from the first edit to the commit script's `RESULT:` line.
+
+### What remains in the unit
+
+PartsSugo6 is 84 of 87 C. Parked: func_00298590 (96.6%), func_0029A6F0 (39.7%), func_0029C020 (72.2%).
+
+### For the next review
+
+- `docs/parked_triage.md` lists two parked files of Stage as matching already (func_00195130, func_001954B0: `WAITS:`). Not
+  looked at here; their headers should say what they wait for.
+- The screen-to-GS inline (mn_scr, t260_scr, t1b5_scr, ps_scr) stands in four units under four names: it could move to a
+  shared header once.
+- The Part F tick in `docs/queue.md` went in with commit f5b9d2b (batch 314 Part B): both agents had the file open, and that
+  commit took the whole file. Nothing was lost.
