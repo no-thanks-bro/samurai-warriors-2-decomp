@@ -264,7 +264,7 @@ StateConfig belongs to the running study (318 Parts F / G) - item 307 applies th
 
 Notes → `docs/notes/batch305.md`.
 
-### [ ] 307 | real build | fresh functions of four units, one a part; study 318's last files (second round of the sitting)
+### [x] 307 | real build | fresh functions of four units, one a part; study 318's last files (second round of the sitting)
 
 Needs: 305 ticked. Parts A-D: one never-tried function from the asm, `tools/card.py`
 first (its "same unit" and "nearest parked" lines name the model), at most ten runs.
@@ -274,7 +274,7 @@ Units of this item: Bullet, ScenePreBattle, StgAmbient, tu_0020A1F0; Part E: wha
 - [x] Part A: func_001B3A90 (Bullet, 0xFA0).
 - [x] Part B: func_002D5580 (ScenePreBattle, 0xBF0).
 - [x] Part C: func_0021EB30 (StgAmbient, 0xA20).
-- [ ] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).
+- [x] Part D: func_0020E140 (tu_0020A1F0, 0xAC0).
 - [x] Part E (apply; the main session launches it between two other parts once study 318
   has ended): standing line 3 on what study 318 Parts F / G left for tu_0027C110
   func_00288190, tu_00300360 func_00309C20 and StateConfig func_001EB700; then

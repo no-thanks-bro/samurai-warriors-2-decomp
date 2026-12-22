@@ -66,6 +66,29 @@ asm: **+1 function, 2,592 bytes**. Static (its one caller is func_0021FE00). Wha
 - `extern int D_0058D678[];` is now declared in five C files, the same everywhere (tu_001DDC50, tu_001DEA00, tu_001E2F60,
   tu_0027B5C0, StgAmbient); it could move to a shared header with the next header change.
 
+## Part D
+
+### Summary
+
+func_0020E140 (tu_0020A1F0, 0x20E140, 0xAC0, the damage of a hit) MATCH from the asm: **+1 function, 2,752 bytes**.
+Global (tu_001D34B0 calls it). What is left in the unit are its three parked files (func_0020B750, func_0020F690,
+func_00210120), not tried here.
+
+- Runs with a score: 97.4% (the first draft, 4 versions), MATCH (12 versions).
+- The draft used the unit's own forms: `T20ABool has` for the partner tests, `t20a_min` / `t20a_max`, a
+  materialised-bool inline for the life tests, one f32 result set before a `goto out` with `return (s16)r;`.
+- 97.4% -> MATCH: the player's record through an inline that returns its address; `x > K ? n >= 1 : 0` in place of `&&`;
+  `f2 * 3 < f0`, not `f0 > f2 * 3`.
+- An `int` and an `s16` return give the same code here; it stays `int`, as tu_001D34B0 declares it.
+- `include/types.h`: `Chara.pad176` is `u16 f176` now (tu_001D5740's one use follows). `T20AE` got f8A, f8C (s16 now),
+  f8E, fB0 and f98.fE / f12, `T20AU` got f7C.
+- Two idioms at the end of `docs/guide/idioms.md`.
+- `docs/parked_triage.md` rebuilt.
+
+### For the next review
+
+- `T258_F176` (tu_00258A10.c) could read `Chara.f176` now; not changed (a cast and a member can differ in the code).
+
 ## Part E
 
 ### Summary

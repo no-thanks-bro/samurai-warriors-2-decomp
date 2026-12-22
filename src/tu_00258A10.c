@@ -64,7 +64,7 @@ typedef struct {
 } T258Rec;
 
 #define T258_POS(m) ((QVec *)((u8 *)(m) + 0x30))        /* translation row of a part matrix */
-#define T258_F176(c) (*(u16 *)((u8 *)(c) + 0x176))      /* Chara 0x176 (types.h: pad176) */
+#define T258_F176(c) (*(u16 *)((u8 *)(c) + 0x176))      /* Chara 0x176 (types.h: f176) */
 /* the position 0x1C0 in camera k (types.h Rec240; tu_00161620.c's T161Cam.eye) */
 #define T258_CAM(k) ((QVec *)((u8 *)&D_004C4130[k] + 0x1C0))
 /* the s16 at 0x88 of unit entry k (types.h D_004E5BE0.e[], Obj4F5940) */

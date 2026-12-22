@@ -193,7 +193,7 @@ typedef struct Chara {
     u8 pad170[2];
     u16 f172;           /* 0x172 */
     u16 f174;           /* 0x174 */
-    u8 pad176[2];
+    u16 f176;           /* 0x176 (func_0020E140: nonzero scales a hit's damage) */
     s16 f178;           /* 0x178 index into D_004E5BE0.e[] */
     u8 pad17A[2];
     u8 f17C;            /* 0x17C */

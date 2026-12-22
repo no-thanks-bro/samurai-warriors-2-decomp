@@ -6,8 +6,8 @@
    group A (the 44 functions under 0x260) written in staging by batch 126 and merged in batch
    125: 40 as C, 4 parked in nonmatching/tu_0020A1F0/; of group B (0x260 and up) batch 125
    wrote 0x20B440 / 0x20B8A0 / 0x20BF40 / 0x20CFF0 / 0x20D2C0 / 0x20FBB0 / 0x20FE90, batch 135
-   0x20AC50 / 0x20BBB0 / 0x20F2E0; 0x20E140 is still asm (docs/notes/batch126.md, batch125.md,
-   batch135.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
+   0x20AC50 / 0x20BBB0 / 0x20F2E0; 0x20E140 (a hit's damage) by batch 307 (docs/notes/batch126.md,
+   batch125.md, batch135.md, batch307.md). .rodata 0x37BC30-0x37BCF0 (four C jump tables).
    The battle entries' behaviour (D_004E5BE0.e[], types.h Obj4F5940, 0xC0; here the view
    T20AE): func_0020D600 runs a time-limited round robin over the 143 entries (cursor at
    D_004E5BE0 + 0x168AC) and dispatches on the entry's mode bits (fB8) to the per-mode
@@ -59,7 +59,8 @@ typedef struct T20AU {
     u8 f79;             /* 0x79 side */
     u8 f7A;             /* 0x7A state (2 = fighting, 3 = ...) */
     u8 f7B;             /* 0x7B kind */
-    u8 pad7C[4];
+    u8 f7C;             /* 0x7C (func_0020E140: under 3 halves a blow's extra damage) */
+    u8 pad7D[3];
     u32 flags;          /* 0x80 */
     u32 f84;            /* 0x84 */
 } T20AU; /* 0x88 */
@@ -90,8 +91,11 @@ typedef struct {
     f32 f4;             /* 0x9C */
     u8 pad08[4];
     u16 fC;             /* 0xA4 timer */
-    u8 padE[3];
+    u8 fE;              /* 0xA6 (func_0020E140: a throw's factor) */
+    u8 padF[2];
     u8 f11;             /* 0xA9 */
+    u8 f12;             /* 0xAA per hit of a player's combo */
+    u8 pad13;
 } T20A98;
 
 /* the walker at e + 0x38 (tu_00236970.c's TuNav, 0x30; func_00210220 passes it to
@@ -127,16 +131,24 @@ typedef struct T20AE {
     u8 pad7E;
     u8 f7F;             /* 0x7F */
     T20ALife f80;       /* 0x80 */
-    u8 pad8A[2];
-    u16 f8C;            /* 0x8C (func_00210220 sets 1) */
-    u8 pad8E[2];
+    s16 f8A;            /* 0x8A attack value (scaled by f98.f0) */
+    s16 f8C;            /* 0x8C defence value (scaled by f98.f4; func_00210220 sets 1) */
+    s16 f8E;            /* 0x8E a grab's share: (f8E + 200) / 400 */
     f32 f90;            /* 0x90 (func_00210220 scales it: 0.6 .. 0.9 times, clamped 1 .. 24) */
     u8 pad94[0x98 - 0x94];
     T20A98 f98;         /* 0x98 */
-    u8 padAC[0xB8 - 0xAC];
+    u8 padAC[4];
+    u8 fB0;             /* 0xB0 */
+    u8 padB1[0xB8 - 0xB1];
     u32 fB8;            /* 0xB8 mode flags */
     u32 fBC;            /* 0xBC flags (bits 6..18 a field, cleared with the state) */
 } T20AE; /* 0xC0 */
+
+/* the attack record of a hit (tu_001D34B0.c's T1D3Mot) */
+typedef struct {
+    u8 pad00[4];
+    u8 f4;              /* 0x4 power */
+} T20AMot;
 
 #define T20A_E(k) ((T20AE *)&D_004E5BE0.e[k])
 
@@ -158,6 +170,10 @@ extern u8 D_00397FE0[][7];          /* .rodata per entry kind */
 /* .data (data_0035D6B0, labels D_00369160..D_00369184): func_0020FBB0's offset template */
 extern f32 D_00369160[];
 
+/* .bss */
+extern f32 D_004E2F9C[];            /* game-state words read as floats (tu_001F2180.c) */
+extern f32 D_004FC4EC[];            /* the unit size factor (tu_001BF8E0.c func_001C3DB0) */
+
 /* ---- functions of other units (asm) ---- */
 
 /* func_00150660 / func_00150980 / func_00150CC0 / func_00150CE0: model.h (tu_0014FF00, batch 251) */
@@ -171,6 +187,8 @@ f32 func_0018C890(T20AXZ *a, T20AXZ *b);    /* tu_0018C480 (tu_00236970.c: XY8 *
 int func_00190890(u8 *c, int k);            /* tu_00190890 */
 int func_00190910(QVec *pos, int k);        /* (tu_001D5740.c) */
 int func_001C32D0(int a, int b, int c, int *d);
+u8 func_001F97F0(T20AE *e);                 /* tu_001F6F20.c (T1F6E *): the level */
+int func_0029DA60(Chara *c);                /* tu_0029D080.c */
 u8 *func_001F96F0(T20AE *e);                /* tu_001F6F20.c (T1F6E *) */
 int func_001F75A0(T20AU *a, T20AU *b);      /* tu_001F6F20.c */
 int func_001F7D70(T20AU *u);                /* tu_001F6F20.c */
@@ -1903,7 +1921,200 @@ static int func_0020E100(T20AE *e) {
     return 0;
 }
 
-INCLUDE_ASM("asm/nonmatchings/tu_0020A1F0", func_0020E140);
+/* a player's record; an inline: the row's address first, then its member (`lw 0x4348(v0)`;
+   func_0020E140) */
+static inline GsPlayer *t20a_pl(int k) {
+    return &D_004DEAB0.pl[k];
+}
+
+/* f168 runs and f18B is set, as a 0 / 1 value (f18B: `slti; xori`; func_0020E140) */
+static inline int t20a_boost(Chara *c) {
+    return c->f168 > 0.0001f ? c->f18B >= 1 : 0;
+}
+
+/* the life (l->f2) under a quarter of the maximum (at most 50) / under half (at most 100) */
+static inline T20ABool t20a_lowq(T20ALife *l) {
+    return l->f2 < MIN(l->f0 / 4, 50);
+}
+static inline T20ABool t20a_lowh(T20ALife *l) {
+    return l->f2 < MIN(l->f0 / 2, 100);
+}
+
+/* the damage of a hit on the entry e by t (NULL with kind 5: only the record's power). kind:
+   0..2 = attack against defence, 3 / 4 = the two throws' formulas; a = 1 / 2 a stronger blow,
+   b = 4 / 5 with the count n: a charge's extra damage; *out: func_0020DFD0. In a battle between
+   plain entries the levels scale it; at most 32767 */
+//@ func_0020E140 0x20e140
+int func_0020E140(T20AE *t, T20AE *e, T20AMot *m, int kind, int a, int b, int n, int *out) {
+    f32 dmg;
+    f32 r;
+    Chara *c;
+    Chara *o;
+    T20ABool has;
+    if (D_004E2F70[0] & 0x14280000) {
+        return 0;
+    }
+    if (e->fBC & 0x4000000) {
+        return 0;
+    }
+    if (D_0039C4A8 != 0 && (e->fB8 & 0x80000)) {
+        return 0;
+    }
+    if (kind == 5) {
+        if (func_0020E100(e)) {
+            return 0;
+        }
+        r = t20a_max((f32)m->f4 * D_004E2F9C[0], 1.0f);
+        goto out;
+    }
+    if (t == NULL) {
+        return 0;
+    }
+    if (!(t->fB8 & 0xC) && func_0020E100(e)) {
+        return 0;
+    }
+    if (func_0020DFD0(a, b, n, t, e, out)) {
+        r = e->f80.f0;
+        goto out;
+    }
+    switch (kind) {
+    case 0:
+    case 2:
+    case 1:
+        dmg = (f32)m->f4 * ((f32)t->f8A * t->f98.f0) / ((f32)e->f8C * e->f98.f4);
+        has = t->f0C != NULL;
+        if (has) {
+            dmg *= 0.0025f * (f32)(t->f8E + 200);
+        }
+        has = e->f0C != NULL;
+        if (has) {
+            dmg /= 0.0025f * (f32)(e->f8E + 200);
+        }
+        break;
+    case 3:
+        has = t->f0C != NULL;
+        if (has) {
+            dmg = 250.0f * (5.0f + (f32)t->f0C->f8A * t->f0C->f98.f0) / ((f32)e->f8C * e->f98.f4);
+            dmg *= 0.0025f * (200.0f + (1.0f + 0.5f * (f32)t->f98.fE) * (f32)t->f8E);
+        } else {
+            dmg = 250.0f * (5.0f + (f32)t->f8A * t->f98.f0) / ((f32)e->f8C * e->f98.f4);
+        }
+        break;
+    case 4:
+        dmg = 5.0f * (200.0f + (f32)t->f8C * t->f98.f4) / ((f32)e->f8C * e->f98.f4);
+        break;
+    default:
+        dmg = 0.0f;
+        break;
+    }
+    if (t->fB8 & 0xC) {
+        T20ABool pl;
+        int cnt;
+        if (t->fB8 & 4) {
+            pl = T20A_FALSE;
+        } else {
+            pl = T20A_TRUE;
+        }
+        cnt = t20a_pl(pl)->f08;
+        if (cnt >= 20) {
+            cnt = MIN(cnt, 300);
+            dmg *= 1.0f + 0.00055555557f * (f32)(cnt * t->f98.f12);
+        }
+    }
+    if (e->fB8 & 0xC) {
+        T20ALife *l = &e->f80;
+        if (t20a_lowq(l)) {
+            dmg *= 0.5f;
+        } else if (t20a_lowh(l)) {
+            dmg *= 0.75f;
+        }
+        dmg *= D_004FC4EC[0];
+        if (D_004E2DC0[0] == 0 && D_004E2F94[0] == 7) {
+            dmg *= 1.5f;
+        }
+    }
+    c = t->f14;
+    o = e->f14;
+    if (a == 1) {
+        dmg *= 1.5f;
+    }
+    if (a == 2) {
+        dmg *= 1.5f;
+    }
+    if (c->f176 > 0) {
+        dmg *= 1.5f;
+    }
+    if (o->f176 > 0) {
+        dmg *= 1.5f;
+    }
+    if (c->b19E_0) {
+        dmg *= 1.2f;
+    }
+    if (o->b19E_0) {
+        dmg *= 1.2f;
+    }
+    if (o->m.f30->f18 & 0x20) {
+        dmg *= 0.5f;
+    }
+    if (c->b19C_1 && t->fB0 > 0) {
+        dmg *= 1.2f;
+    }
+    if (c->f168 > 0.0001f) {
+        if (t20a_boost(c)) {
+            dmg *= 1.1f;
+        }
+        if (func_0029DA60(c)) {
+            dmg *= 1.2f;
+        }
+    }
+    if (e->f14->f172 > 0) {
+        dmg += 1.0f + 0.06666667f * (f32)n;
+    }
+    switch (b) {
+    case 4:
+        dmg += 2.0f * (f32)n;
+        break;
+    case 5:
+        if (n > 0) {
+            f32 x = (f32)e->f80.f2 / (f32)(D_004E18C5[0] + 6);
+            if ((e->fB8 & 0x80) && e->f10->f7C < 3) {
+                x *= 0.5f;
+            }
+            dmg += t20a_max(x, 1.0f);
+        }
+        break;
+    }
+    dmg = t20a_max(dmg, 1.0f);
+    if (!(t->fB8 & 0xC) && !(e->fB8 & 0x6C)) {
+        if (e->fB8 & 0x200) {
+            if (!(t->fB8 & 0x200)) {
+                dmg = t20a_max(0.5f * dmg, 1.0f);
+            }
+            if ((e->f10->flags & 0x200) && e->f10->f79) {
+                if (e->f80.f2 * 3 < e->f80.f0) {
+                    dmg = 0.0f;
+                } else {
+                    dmg = MIN(e->f80.f2 - 1, (int)dmg);
+                }
+            }
+        } else if (t->fB8 & 0x60) {
+            dmg *= 2.5f + 0.1f * (f32)func_001F97F0(t);
+        } else if (t->fB8 & 0x200) {
+            if (t->f10->flags & 0x200) {
+                dmg *= 4.0f;
+            } else if ((u32)(t->f68 - (T20ARec *)D_004C7850[0]) < 40) {
+                dmg *= 4.0f;
+            } else {
+                dmg *= 3.0f;
+            }
+        } else {
+            dmg *= 2.0f;
+        }
+    }
+    r = t20a_min(dmg, 32767.0f);
+out:
+    return (s16)r;
+}
 
 //@ func_0020EC00 0x20ec00
 void func_0020EC00(T20AE *e) {

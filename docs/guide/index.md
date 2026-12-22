@@ -473,3 +473,5 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A bitfield of one fixed record read with its base in a register (`addiu %lo(D); lb 0x198(v1)`), ours folded → an inline that takes the index, with a pointer local 8385-8387 "for a bitfield of one fixed record"
 - `add.s f0, f2, f0` with a constant before a `min.s` / `max.s`, ours has the operands swapped → `v += K;` as its own statement 8388-8389 "the variable first, then the constant"
 - A shift's constant kept in an s register from the prologue on → an int local set in the first statement 8390-8391 "A constant in an s register from the prologue on"
+- `lw 0x4348(v0)` for a member of a global struct's array row, ours `lw 0(v0)` with the offset in the symbol ([referent]) → an inline that returns the row's address 8392-8394 "for `D.pl[k].f08` of a global struct"
+- `slti v0, v0, 1; xori v0, v0, 1` as the second term of an AND, ours `blez; li 1` ([flow]) → `x > K ? n >= 1 : 0` in the inline, not `&&` 8395-8397 "the second term of an AND as a value"

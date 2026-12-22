@@ -794,7 +794,7 @@ void func_001D7A10(Chara *o, Chara *p) {
 void func_001D7B50(Chara *o, Chara *p) {
     T57E *a;
     T57E *b;
-    *(s16 *)o->pad176 = 1800;
+    *(s16 *)&o->f176 = 1800;
     a = T57_E(o->f178);
     b = T57_E(p->f178);
     t57_target(a, b);

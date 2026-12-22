@@ -8389,3 +8389,9 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   max.s inline*: the sum as its own statement, `v += K; v = f_min(v, 1.0f);`; the order inside one expression changes nothing.
 - *[regs] A constant in an s register from the prologue on (`li s6, 0x100`, used only as `sllv a1, s6, s2` in a loop)*: an
   int local set as the function's first statement; the literal in the loop gives 7 points less (func_0021EB30).
+- *[referent] `addiu v0, %lo(D); addu v0, v0, v1; lw a1, 0x4348(v0)` for `D.pl[k].f08` of a global struct, ours adds the
+  offset into the symbol and has `lw 0(v0)`*: an inline that returns the row's address, `static inline GsPlayer *pl(int k) {
+  return &D.pl[k]; }`, read as `pl(k)->f08`. `(&D)->pl[k]`, a pointer local and an inline returning the value fold (func_0020E140).
+- *[flow] `bc1t; lbu; slti v0, v0, 1; b; xori v0, v0, 1` + `daddu v0, zero`, then `beqz` (the second term of an AND as a value),
+  ours `blez; nop; li 1`*: `return x > K ? n >= 1 : 0;` in the inline (or `if (x > K) { return n >= 1; } return 0;`), not
+  `&&` (func_0020E140).
