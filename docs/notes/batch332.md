@@ -357,10 +357,16 @@ Leads for others:
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_001D5740 | 0x290 | MATCH (was 95.7%), 2 runs | `a->f0C = T57_E(..); b = a->f0C;`: the entry pointer read back from the store |
+| func_001AF1F0 | 0x140 | MATCH (was 81.2%), 5 runs | the block pointer as the first local, the low byte before the high byte, the palette's address `(void *)((int)img + 0x1200)` |
 
 Check of func_001D5740: `tools/dk.sh python3 tools/check_fixes.py
 staging/fixes/tu_001D5740__func_001D5740.c` -> MATCH, data OK; no edit outside the function.
 tu_001D5740 is all C with it. No full build was run here.
+
+Check of func_001AF1F0: `tools/dk.sh python3 tools/check_fixes.py
+staging/fixes/cmnparts__func_001AF1F0.c` -> MATCH, data OK; outside the function only the prototype of
+func_00104640 at the head of the fix file (the owner's; tu_00143B80.c has the same local copy: a
+candidate for tu_00104290.h). cmnparts is all C with it.
 
 New idioms:
 - [order] `b->flags |= bit; GLOBAL = b;` with the global's store scheduled above the `or`, the original
@@ -368,3 +374,9 @@ New idioms:
   and cannot touch the global. Read the pointer back from memory (`a->link = &TABLE[k]; b = a->link;`):
   no instruction is added, but b may now point anywhere. `volatile`, casts, inlines, a bitfield and
   integer arithmetic for the address change nothing.
+- [order] A call's `addiu a1, s1, K` two places after `addiu a0, s0, K2`, the original a1 first with the
+  stack argument's `sd` between them -> the second address added as an int, `(void *)((int)img + K)`
+  (also: the parameter declared int). The cast on the first argument changes nothing.
+- [order] `lui; addiu` of a block's address first in the entry block, ours after the byte extraction, all
+  registers one off -> not the pointer: the two bytes of a u16 parameter taken in the other order (the
+  low one first).
