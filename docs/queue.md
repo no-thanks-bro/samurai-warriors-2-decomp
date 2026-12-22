@@ -219,7 +219,7 @@ MotionManager (the real-build lane stays out).
   func_00299650 (study 308 Part D: the two-level pad test, the `psp_clamp` noreorder
   clamp, a second pointer to the camera block - `docs/notes/batch308.md`, Part D).
 - [x] Part B: func_0029B250 (PartsSugo6, 0x7C0).
-- [ ] Part C: func_0029C7A0 (PartsSugo6, 0x8E0).
+- [x] Part C: func_0029C7A0 (PartsSugo6, 0x8E0).
 - [ ] Part D: func_002952B0 (PartsSugo6, 0x9F0).
 - [ ] Part E: func_00293B70 (PartsSugo6, 0xA20).
 - [ ] Part F: func_00174ED0 (MotionManager, 0x1AD0 - the unit's last untried function):

@@ -134,3 +134,76 @@ to E), and the parked func_00298590, func_0029A6F0, func_0029C020.
 
 - The apply part for this file is more than `--apply`: edits 1 to 4 first. Promote it alone, or
   after Part A's file, so that a sha1 miss names it.
+
+## Part C
+
+### Summary
+
+func_0029C7A0 (PartsSugo6, 0x8E0, 565 insns; never tried) written from the asm: **MATCH**. Fix
+file: `staging/fixes/PartsSugo6__func_0029C7A0.c`. It goes in **after Parts A and B** and needs
+three edits outside the function (below) for its two jump tables.
+
+Checks, against the live `src/` and `include/`, then together with Parts A and B
+(`scratch_b312b/u/PartsSugo6.c` = the live unit with Part B's edits 1 and 2):
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_0029C7A0.c
+MATCH        staging/fixes/PartsSugo6__func_0029C7A0.c  565/565  head +45, desc +1 line
+unit PartsSugo6: 80/80 MATCH, data OK; new data items: .rodata +2
+tools/dk.sh python3 tools/check_fixes.py --unit-file scratch_b312b/u/PartsSugo6.c staging/fixes/PartsSugo6__func_002933F0.c staging/fixes/PartsSugo6__func_0029B250.c staging/fixes/PartsSugo6__func_0029C7A0.c
+fix files: 3   MATCH 3        (unit 82/82 MATCH; the dpmul warning is Part B's edit 3)
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x29C7A0 | 0x8E0 | 7 rounds (3, 1, 32, 22, 20, 60, 8 versions) | a typed view of the board-UI block, all 16 cases in the closing switch, the map position in int locals, the player record from the block's base |
+
+What it is: the drawing side of the board game: one switch on the mode D_005C1290.s.f507 (0 to 4
+the set-up menus, 5 the board, 6 to 12 the versus screen, 13 to 15 the result and help pages), the
+message boxes behind the flag bits at PsSub + 0x505 / 0x506, and func_0029A060 in seven modes.
+
+How it got there: 80.5% (first draft), 83.7% (all cases listed), 91.4% (the typed view and the piece
+pointer in a local), 98.4% (int locals and term order), MATCH (the record pointer).
+
+### Edits outside the function (before `tools/check_fixes.py --apply`)
+
+1. `config/units.csv`, PartsSugo6: `.rodata` 0x38D290-0x38D300 -> 0x38D290-**0x38D390**.
+2. `src/PartsSugo6.c`: `INCLUDE_RODATA("asm/nonmatchings/PartsSugo6", D_0038D300);` above
+   func_0029C020's line. The vector D_0038D300 lies between func_00299220's table and the two new ones
+   and is shared with tu_0027C110, whose own extern stays as it is.
+3. `src/PartsSugo6.c`: `extern f32 D_0038D300[];` -> `extern const u8 D_0038D300[];` and
+   `(f32 *)D_0038D300` in the two vu0AddVector calls (psp_look, func_0029BD70).
+
+Edits 2 and 3 were tried on a scratch copy of the unit with a zeroed
+`const unsigned char D_0038D300[16]` in place of the INCLUDE_RODATA line (what mwccgap puts there):
+80/80 MATCH, both tables OK at 0x38D310 (the closing switch) and 0x38D350 (the mode switch), `layout
+.rodata OK`; the only DIFF is the zeroed vector itself. The link was not tried (harness only).
+
+Linkage: global (callers in tu_0027C110 and tu_00327170, which declare it themselves).
+
+### Forms that worked (one line each, for `docs/guide/index.md`)
+
+- `[code]` `addiu s0, s1, 0x50D; lbu 0(s0)` where the original has `lbu 0x50D(s1)`: the cast macro on
+  each access (`PS_SUBT(s)->f50D`); one local of a struct type that has the member. (Known from
+  func_0029A830; it took two extra s-registers here.)
+- `[code]` `lerp` of two constants whose int results are arguments: `int x = b * t + a * (1.0f - t);`
+  gives `mula.s a, (1 - t); madd.s b, t` with both divisions started early. The other term order
+  gives the products swapped and two more instructions (90.8%), the same order inside the call's
+  arguments 94.0%, a float-returning inline 94.7 to 94.9%.
+- `[regs]` / `[order]` a loop's record address `base + i * 0x30` with members at 0x2E72 / 0x2E64 in the
+  loads, the base in a3 and the record in a1: a record pointer from the block's base,
+  `SgGame *q = (SgGame *)(D_005BE140 + i * sizeof(SgPl)); q->pl[0].f22`, and the loaded pointer in a
+  local of its own. No pointer 98.4% (three registers rotated), `&SG_GAME->pl[i]` 98.8% (0x2E50
+  added first), without the second local 97.9%.
+
+### Remaining in the unit
+
+`INCLUDE_ASM` once Parts A to C are applied: func_00293B70, func_002952B0 (Parts E and D), and the
+parked func_00298590, func_0029A6F0, func_0029C020.
+
+### For the next review
+
+- The apply order is A, B, C; C is best promoted alone (a new `.rodata` range with an
+  INCLUDE_RODATA line), so that a sha1 miss names it.
+- func_0028A7F0 gets a third local prototype (tu_00337D30, PartsSugo6; defined in tu_00289F90): it
+  could move to `include/sugoroku.h`. func_0029C7A0's own could go to `include/PartsSugo6.h`.
