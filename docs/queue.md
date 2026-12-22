@@ -172,7 +172,11 @@ are left out of the sweep).
   session) - the two floats before `u32 *out` in the definition and every caller, kept only
   if `tools/harness_all.py` and `tools/check_parked.sh` (the parked func_00268A00 calls it)
   stay the same or get better; otherwise leave it as it is. The five idioms of
-  `docs/notes/batch320.md` Part E into the guide. Any other file in `staging/fixes/` or
+  `docs/notes/batch320.md` Part E into the guide. Then, as a commit of its own,
+  `staging/fixes/SceneCharaSel__func_002AC6E0.c` (study 322 Part A; no units.csv change):
+  the duplicate `cs_slot` inline goes out of `nonmatching/SceneCharaSel/func_002AD970.c`
+  in the same commit; the three idioms of `docs/notes/batch322.md` Part A into the guide.
+  Any other file in `staging/fixes/` or
   `staging/improved/` belongs to the running study.
 
 Notes → `docs/notes/batch309.md`.
