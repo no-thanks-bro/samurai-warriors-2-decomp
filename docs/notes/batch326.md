@@ -339,16 +339,19 @@ Check: `tools/check_fixes.py staging/fixes/StgAmbient__func_0021F9B0.c staging/f
 ## Part I
 
 **Summary.** tu_0021DBE0: func_0021DBE0 (a stage's pairs placed on free sub-cells) and tu_00327170: func_00329370 (the end of the sugoroku
-board's loading scene), both **MATCH** (1788 bytes; were 97.6 / 96.9%). One fix file each, no edit outside the functions but the inlines they bring
-along. With them neither unit has an asm function left.
+board's loading scene); ObjAction: func_002B9B40 (a callback on the objects between two blocks). All three **MATCH** (2460 bytes; were 97.6 / 96.9 /
+98.8%). One fix file each, no edit outside the functions but the inlines the first two bring along. With them none of the three units has an asm
+function left.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_0021DBE0 | 0x21DBE0 | 0x3EC | 1 (39 versions) | the sub-cell's bit test through an inline with **u32** column / row parameters |
-| func_00329370 | 0x329370 | 0x310 | 4 (128 versions) | the third table access through an inline whose small-board arm sets its pointer in two steps |
+| func_00329370 | 0x329370 | 0x310 | 4 (127 versions) | the third table access through an inline whose small-board arm sets its pointer in two steps |
+| func_002B9B40 | 0x2B9B40 | 0x2A0 | 3 (142 versions) | the spilled parameter through a copy `g` set twice: `g = a0;` before the loops and again in the innermost body |
 
 Check: `tools/check_fixes.py staging/fixes/tu_00327170__func_00329370.c staging/fixes/tu_0021DBE0__func_0021DBE0.c` -> MATCH 194/194, 251/251,
-`unit tu_0021DBE0: 7/7 MATCH`, `unit tu_00327170: 17/17 MATCH`, data OK.
+`unit tu_0021DBE0: 7/7 MATCH`, `unit tu_00327170: 17/17 MATCH`, data OK; `... staging/fixes/ObjAction__func_002B9B40.c` -> MATCH 165/165,
+`unit ObjAction: 46/46 MATCH, data OK`.
 
 ### Idioms (Part I)
 
@@ -358,3 +361,22 @@ Check: `tools/check_fixes.py staging/fixes/tu_00327170__func_00329370.c staging/
 - `[flow]` one select in a loop whose join has its padding `nop` in the original and none in ours (a rebuilt select), the others right -> **two
   assignments in one arm** (`e = T + i * 14; e += 0x460;`), or an enum-typed temporary. A dead second variable, `if (0)`, goto, other pointer
   types or a ternary do nothing. Only that one select: with two steps in all of them two instructions are too many.
+- `[order]` a spilled parameter's home at +0xC of its 16-byte area, the original at +0 (func_00257A50's class), where a copy set in both arms of an early
+  if / else makes it worse (the arms store it themselves) -> the copy set once before the loops and **once more inside the loop body**, after its use:
+  `g = a0; ... for (n = f(g, x, y); n; ...) { g = a0; ... }`. The second statement costs nothing, but the merged value has two definitions. The
+  second place has to be at the start of the innermost body or beside the store in it; the other pairs did not match (111 versions, one run of 2 s).
+
+### Method (Part I)
+
+- A no-op statement (a copy, `g = a0`) whose place is unknown: number the places in the function and try the pairs in one run (here 13 places, the pairs
+  with at least one outside the arms and the body), not a few by hand; batches 103 and 309 had tried single places and arm pairs.
+
+### Leads for others (Part I)
+
+- func_00210E40 (tu_00210B60; `dsll32 / dsra32` of a value kept over a join), if still open: the first idiom, the earlier reads through an inline with a
+  parameter of another type (unchecked).
+- func_00168AD0 (tu_00167600; a padding nop after a branch): a select arm in two steps near that branch (unchecked).
+
+### For the next review (Part I)
+
+- The second `g = a0;` of func_002B9B40 and the two-step arm of func_00329370 are forms that match, not necessarily what the original source said.
