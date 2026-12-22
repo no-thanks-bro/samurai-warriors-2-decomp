@@ -296,3 +296,21 @@ Check: `tools/check_fixes.py staging/fixes/tu_0023BAE0__func_0023C070.c` -> MATC
 ### For the next review (Part G)
 
 - Nothing to decide.
+
+## Part H
+
+**Summary.** tu_00103060: func_001038F0 (the pads' frame update) **MATCH** (1248 bytes; was 87.8% since batch 244). One fix file, no edit
+outside it but three small inlines it brings along. The unit has no asm function left with it.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_001038F0 | 0x1038F0 | 0x4E0 | 3 (20 versions) | the roles of the two pointers exchanged: the walking pointer reads the flags, `D_0043FA00[k]` does the rest; `k / 4`, `k % 4` in each call; `q++, k++` |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00103060__func_001038F0.c` -> MATCH 312/312.
+
+### Idioms (Part H)
+
+- `[regs]` two s-registers for the same array in one loop (a walking pointer and the compiler's own `&D[k]`), swapped; regwhatif: "the graph
+  differs, rN is one value in ours but two in the original" -> look which register gets the `lui; addiu` and which is its `daddu` copy: the first
+  is the declared pointer, the copy is the indexed form. Write each access in the form its register asks for (also inside the inlines: by
+  pointer instead of by index).
