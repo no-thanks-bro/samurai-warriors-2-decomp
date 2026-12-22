@@ -326,7 +326,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   func_001F6A10, then the cause study 322 Part D found in func_002210F0 (its notes, "Part
   D") on func_00166C40: each one's own diff first, the file only when it shows that miss;
   three forms each.
-- [ ] Part I: func_0029A6F0 (PartsSugo6, parked at 39.7%): written again as a copy of its
+- [x] Part I: func_0029A6F0 (PartsSugo6, parked at 39.7%): written again as a copy of its
   twin func_001EA8C0 (StateConfig, study 322 Part F: enum locals, flags as `? 1 : 0`).
 - [ ] Part J: func_00218550 (MiniMap): the untried lead of study 322 Part G (its notes, "Part
   G"); its own diff first.

@@ -566,3 +566,53 @@ separate test.
   loop as an inline. Its header says inlines were worse, but not with this curve.
 - func_002C7B50 and func_001A4250 name the padding pragma: check their clamps for the select form first.
 - The full build was not run (harness-only).
+
+## Part I
+
+### Summary
+
+func_0029A6F0 (PartsSugo6, 0x140, writes the pad set-up work copy back into a player's record; parked at 39.7%) **MATCH**:
+`staging/fixes/PartsSugo6__func_0029A6F0.c`, no edit outside the function. After it the unit has two asm functions left (func_00298590, func_0029C020).
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/PartsSugo6__func_0029A6F0.c
+MATCH        staging/fixes/PartsSugo6__func_0029A6F0.c  78/78  marker -1 line, desc +2 lines
+unit PartsSugo6: 85/85 MATCH, data OK
+```
+
+| address | size | was | sweeps | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x29A6F0 | 0x140 | 39.7% | 12 (5046 versions, 3016 of them one pragma sweep) | the twin's flags (51.3%, all 78 instructions right, order wrong), then each button's value and offset through two locals set again for every button |
+
+The item allows three forms and the brief 8 runs for a small function; I went over both, because from 51.3% on only the order was left.
+
+### func_0029A6F0
+
+- The twin's form (enum locals, `? 1 : 0` through the record each time, no pragma) gives the original's instructions, but only the first 17 are in its order.
+  Int locals set by `== 0 ? 1 : 0` do the same as the enum locals; int locals set by a plain `== 0` lose one `sltu`.
+- What was left: ours computes the buttons' base (`addiu v1, a0, 0x2E48`) before the first offset is loaded, the original after it. The base in a
+  local, written out each time, from an inline, or assigned inside the first store: all 51.3%. So did 600 versions of `order_sweep.py` with a local of its own
+  for every value, offset and address, and no single pragma got above 52.5%.
+- `o = D_003690F0[n] + 5;` with **one** `o` for all eight buttons: 83.3%. The value in one `v` as well, set before `o`: MATCH. Where the base is set (before the first button,
+  in the middle of it, or written out each time) then makes no difference. `v` alone was not tried, and I did not look at the compiler's stages of the matching version.
+- The twin func_001EA8C0 matches without the two locals.
+
+### Idioms
+
+- `[order]` a run of like statements `*(T *)(TABLE[n] + c + base) = src[n]`, all instructions right, the base's `addiu` too early and the loads in another order -> the value and
+  the offset in two locals reused by every statement, `v = src[n]; o = TABLE[n] + c; *(T *)(o + base) = v;`. A local of its own per statement does
+  nothing (func_0029A6F0, 51.3% -> MATCH).
+
+### For the apply part
+
+- `check_fixes.py --apply` with the one file; no `config/units.csv` or header change.
+- Linkage: only func_0029A830 of the same unit calls it (`tools/refs.py`). Tried in a copy of the unit as `static`, with the prototype above func_0029A830
+  (`void func_0029A6F0(int j);  /* asm, below */`) removed: every function still matches. If it stays global, that comment is out of date.
+- By hand: the unit's head comment (line 8) lists it as parked.
+
+### For the next review
+
+- Queue an apply part for the fix file.
+- Lead (not tried): parked `[order]` files with a run of like statements whose instructions are all right: the reused locals. An order sweep cannot find this form, it
+  only moves statements.
+- The full build was not run (harness-only).
