@@ -40,14 +40,37 @@ Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StateShop__func_0
 
 - `config/symbol_addrs.txt` needs the line above before `check_fixes.py --apply` of the two files.
 
-## Part B - StateShop: func_002DF380, func_002DF5C0
+## Part B - StateShop: func_002DF380, func_002DF5C0 (both MATCH; the unit is all C with them)
 
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_002DF380 | 0x240 | MATCH (was 69.9%) | the slot written out as `D.item[p][j][i]` at every use, the table through T8 / T32, the level read before the kind |
+| func_002DF5C0 | 0x760 | MATCH (was 76.4%) | func_002DF380 static; the cursor and the id (an enum) in locals; the count byte through the status block at f04 |
 
-Fix file: `staging/fixes/StateShop__func_002DF380.c` (no edit outside the function; stays global).
-Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StateShop__func_002DF380.c`.
+Fix files: `staging/fixes/StateShop__func_002DF380.c` (in the build's hands already), `staging/fixes/StateShop__func_002DF5C0.c` (its head
+holds `static void func_002DF380(int p);`: that function must be static; tidier with its own prototype and definition static).
+No data range. func_002DF5C0 stays global.
+Check: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/StateShop__func_002DF5C0.c` -> MATCH, unit 43/43, data OK.
 
-The lead "D_00378680 as a const struct object" was wrong for this function: the object gives two more instructions
+The lead "D_00378680 as a const struct object" was wrong for func_002DF380: the object gives two more instructions
 (the member offset folded into a second `lui` / `addiu` pair); the plain cast of the non-const array is right.
+
+### Idioms (Part B)
+
+- `[regs]` / `[order]` nested loops over `item[p][j][i]` whose original keeps base, outer offset and inner pointer in three registers -> no `it`
+  pointer and no row pointer: the element written out at every use.
+- `[regs]` two loaded bytes of a loop body, ours with the second one far away in an s-register -> swap the two declarations (regwhatif names the place).
+- `[order]` a block of index math starts with one global's load (`lui; lui; lbu` of the cursor) although another load feeds the longer chain ->
+  that global in an int local, first in the block (76% -> 87% here); a volatile read gives the same.
+- `[order]` / `[code]` `addiu id, 0xC1; addu; lbu 4(..)` (a byte array inside a block that starts at +4 of a record) -> the block through the
+  address of the member at +4 (`((Stat *)&chara[c].f04)->cnt[id]`), and the index in a local of an **enum** type. The same index as int
+  schedules the whole block otherwise, as u32 shifts it by a few places, and a `(u8 *)&chara[c] + 4` base gets an `addiu 4` of its own.
+- `[regs]` a parameter kept in t1 against t0 and temps in v1 against v0 over a whole function -> the last callee on the path (a leaf without v0)
+  is static C; it had to match first.
+- `[regs]` `addu s0, a0, a3` with the operands swapped in base + p * 4 + j -> two steps, the second an s32 sum:
+  `row = base + p * 4; pn = (u8 *)((s32)row + j);`.
+
+### Leads for others (Part B)
+
+- tu_001A1EB0 func_001A1F20 and sc_ctrl func_00183F40 have the same `addiu id, 0xC1`: try the enum index and the f04 address.
+- An item id in the game's code is an enum (0 .. 0x28): where an `int` / `u8` id gives a wrong schedule, try the enum local.
