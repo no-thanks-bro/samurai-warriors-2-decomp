@@ -357,6 +357,7 @@ Leads for others:
 | function | size | result | what made it match |
 | --- | --- | --- | --- |
 | func_001D5740 | 0x290 | MATCH (was 95.7%), 2 runs | `a->f0C = T57_E(..); b = a->f0C;`: the entry pointer read back from the store |
+| func_00353EC0 | 0x340 | MATCH (was 91.3%), 1 run | `for (i = sum = 0; ...)`, chained in this order |
 | func_001AF1F0 | 0x140 | MATCH (was 81.2%), 5 runs | the block pointer as the first local, the low byte before the high byte, the palette's address `(void *)((int)img + 0x1200)` |
 | func_002B5960 | 0x1D0 | MATCH (was 63.8%), 3 runs + one permutation of the entry | `i, s, f` declared before the pointers, `f = 1;` straight after `t = ...`, the test as `p >= pos(t, s)` |
 
@@ -372,6 +373,17 @@ candidate for tu_00104290.h). cmnparts is all C with it.
 Check of func_002B5960: `tools/dk.sh python3 tools/check_fixes.py
 staging/fixes/SceneStageSel__func_002B5960.c` -> MATCH, data OK; outside the function two types and one
 inline (in the fix file). SceneStageSel is all C with it. The const table object was not needed.
+
+Check of func_00353EC0: it is a staging unit again, `staging/tu_00353EC0.c` (the parked standalone file
+is deleted): `tools/dk.sh python3 tools/mwcc_try.py staging/tu_00353EC0.c --data` -> 1/1 MATCH, data OK
+(the jump table).
+
+Promotion list, tu_00353EC0:
+- `config/units.csv`, between tu_00352ED0 and SceneLoading:
+  `tu_00353EC0,c,0x353EC0-0x354200,0x39B5C0-0x39B5E0,,` (the .data rows D_00370000 stay extern, so no
+  data range; batch 270's row had one).
+- global (tu_0020A1F0.c's func_0020C8D0 calls it). Its types and helpers are private copies (t353_*,
+  T353*) of tu_0020A1F0.c's. No header move is needed. Boundary: as the file map has it.
 
 New idioms:
 - [order] `b->flags |= bit; GLOBAL = b;` with the global's store scheduled above the `or`, the original
@@ -390,3 +402,17 @@ New idioms:
   the entry's plain assignments permuted (2 of about 570 orders match, the flag second).
 - [code] `slt v1, p, j; bnez v1` where ours has `slt at` -> the compare written from the other side,
   `p >= pos(...)` for `pos(...) <= p`; `!(p < pos(...))` gives v1 too, but one more branch.
+- [code] The set-up of a strength-reduced pointer that computes `i * 4` from a register just set to 0
+  (`daddu v1, zero, zero; sll a2, v1, 2; addu`), ours folds it away -> the counter and the sum set in one
+  chained statement, `i = sum = 0` (the counter outermost; `sum = i = 0` gives 84%). SceneMugenSel's
+  func_00325E50 has the same form, found by a scan of the asm for `daddu rX, zero, zero` followed by
+  `sll rY, rX, n`. The other sources of that pair in matched code: `cond ? x % n : 0` as an index, and an
+  index stored to memory and read back (`s->f04 = 0; T[s->f04]`, func_0025ED70).
+
+Leads for others:
+- Parked files with a flag / slot store after `p->flags |= bit` in the wrong order: is p an element of a
+  global array taken by index? Read it back from memory (func_001D5740 above).
+- Every callee whose image / data argument is a sum `ptr + K`: try the sum as an int before any other
+  form (func_001AF1F0 above).
+
+Nothing of Part J is left; item 332 is done.

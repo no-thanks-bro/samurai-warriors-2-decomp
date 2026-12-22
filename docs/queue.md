@@ -340,7 +340,7 @@ Units of this item: StateShop, PartsSugo6, Field, tu_0025CDA0, tu_002C2160, Stag
 Notes → `docs/notes/batch330.md`.
 Commit: `tools/commit_batch.sh study 330 "<what>" staging/fixes/<file> staging/improved/<file>`.
 
-### [ ] 332 | harness-only (study) | fast lane: 27 parked functions in 13 units
+### [x] 332 | harness-only (study) | fast lane: 27 parked functions in 13 units
 
 Needs nothing. How to work: `docs/agent_brief.md` §8.
 Units of this item: tu_001FEBA0, DistantView, tu_00114ED0, tu_00197AB0, tu_0017B170,
@@ -364,7 +364,7 @@ Units of this item: tu_001FEBA0, DistantView, tu_00114ED0, tu_00197AB0, tu_0017B
 - [x] Part I: tu_0019BA20: func_0019C050 (0x3A0, 82.8%, flow); tu_001DB650: func_001DBC10
   (0x430, 97.4%, flow); tu_00102A50: func_00102BA0 (0x160, 94.3%, flow), func_00102FF0 (0x40,
   86.7%, code).
-- [ ] Part J: tu_00353EC0: func_00353EC0 (0x340, 91.3%, code, standalone file in
+- [x] Part J: tu_00353EC0: func_00353EC0 (0x340, 91.3%, code, standalone file in
   staging/nonmatching); tu_001D5740: func_001D5740 (0x290, 95.7%, order); SceneStageSel:
   func_002B5960 (0x1D0, 63.8%, order); cmnparts: func_001AF1F0 (0x140, 81.2%, code).
 
