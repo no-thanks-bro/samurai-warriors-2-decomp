@@ -56,16 +56,19 @@ With --apply the tool needs the edit in `src/` first. All three stay global (not
 
 ## Part B
 
-**Summary.** tu_001A1EB0: func_001A50E0 **MATCH** (static func_001A4990), func_001A3FA0 **MATCH** (the search in the loop body). func_001A52A0 was matched by batch 311 before this part started.
+**Summary.** tu_001A1EB0: func_001A50E0 **MATCH** (static func_001A4990), func_001A3FA0 **MATCH** (the search in the loop body), func_001A36D0
+**MATCH** (a shifted view of the game state). 1504 bytes in three functions; fix files for all, no `sed` edit needed. func_001A52A0 was matched by batch 311 before this part started.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
 | func_001A50E0 | 0x1A50E0 | 0x180 | 1 | func_001A4990 (its last callee) static: it never writes v0 |
 | func_001A4990 | 0x1A4990 | 0x60 | 1 | already C; only `static` (fix file goes in with func_001A50E0's) |
 | func_001A3FA0 | 0x1A3FA0 | 0x2B0 | 6 (about 850 versions) | the search's result a real local declared before row; row kept a real local by `q = (u8 *)row` |
+| func_001A36D0 | 0x1A36D0 | 0x1B0 | 3 (about 350 versions) | the player through a view struct at base + p * 0x48; the gauge sum a u32 with two definitions |
 
-Check: `tools/check_fixes.py staging/fixes/tu_001A1EB0__func_001A50E0.c staging/fixes/tu_001A1EB0__func_001A4990.c` ->
-MATCH 94/94, MATCH 22/22, `unit tu_001A1EB0: 57/57 MATCH, data OK` (with Part A's three functions in the unit).
+Check: `tools/check_fixes.py staging/fixes/tu_001A1EB0__func_001A{36D0,3FA0,4990,50E0}.c` -> MATCH 105/105, 172/172, 22/22,
+94/94, `unit tu_001A1EB0: 59/59 MATCH, data OK` against the live unit (Part A's three functions and func_001A52A0 in it). func_001A3FA0
+brings its jump table (0x377C00) into C: inside the unit's .rodata range, `tools/rodata_range.py` says ok.
 
 ### Idioms (Part B)
 
@@ -77,3 +80,19 @@ MATCH 94/94, MATCH 22/22, `unit tu_001A1EB0: 57/57 MATCH, data OK` (with Part A'
   `q = (u8 *)row;`, used later. `q = row;` without the cast is folded (95.3%), an int / other pointer type for row does it too.
 - After that the search result has to be numbered before the pointer: an inline's result is numbered after every local of the
   caller -> write the inline out in the caller with a result local declared first (`r = i; goto done;`; the arms' `b; nop` stay).
+- `[code]` a store through `addiu t, base, OFF; sw 0(t)` (the member's address formed in a branch's delay slot) or a pointer at
+  the array's start, where the original has `lwu / sw OFF(a1)`, `lw OFF-4(a1)` with a1 = GLOBAL + p * size -> a view struct
+  `{ u8 pad[OFF0]; Rec r; } *g = (View *)((u8 *)GLOBAL + p * size)`, every access `g->r.f`. The same with an integer base (`(s32)GLOBAL +`): no gain.
+- `[order]` in `x->hp + b * rate` the original loads hp before the product -> `u32 n = x->hp; n += b * rate;` (two definitions pin
+  the load; `n = x->hp` used once in a sum is folded back). u32 or `n = n + ...` match, an int with `+=` misses by one.
+
+### Leads for others (Part B)
+
+- Any void function whose temps avoid v0 around its last calls: look at those callees' asm; when they never write v0 and only
+  their unit calls them, make them static.
+- Parked `[regs]` files that say "the local is copy-propagated / folded": a second name through a same-type cast (`q = (T *)p;`).
+- Parked files where a global array's member address is formed (`addiu` + `0(t)`): the shifted view struct.
+
+### For the next review (Part B)
+
+- Nothing to decide. D_004E2FD8 (u8) is now declared in three C files (also tu_00289F90.c, tu_00337D30.c): a header move for later.
