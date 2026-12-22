@@ -12,7 +12,8 @@ when there is no src file) with a `//@ func_X 0xADDR` line and the version `//==
 version only). Per unit, in address order, every fix file goes into a copy of the unit
 (scratch_chkfix_*/src/<Unit>.c, deleted afterwards) with the code of tools/apply_variant.py - the
 same text mwcc_try.py --variants compiles - and four clean-ups:
-  - the fix file's header comment is left out (apply_variant.py, batch 283);
+  - the fix file's header comment is left out (apply_variant.py, batch 283); a comment directly
+    below it that stands right above a code line stays (batch 299);
   - comment blocks directly above the function that name its parked file nonmatching/<Unit>/func_X
     (and no other parked file) are dropped - the old "NON-MATCHING / PARKED ..." markers;
   - an item of the fix's head (or of its version outside the function) that the unit already has
@@ -282,6 +283,16 @@ def find_spot(text, name):
     return None
 
 
+def comment_above(text, pos):
+    """The start of the /* */ comment block that ends on the line right above pos (a line start),
+    or pos when there is none (batch 299: a dropped `dup` item takes its comment along)."""
+    if not text[:pos].endswith("*/\n"):
+        return pos
+    s = text.rfind("/*", 0, pos - 3)
+    bs = text.rfind("\n", 0, s) + 1
+    return pos if s < 0 or text[bs:s].strip() or mask_comments(text[bs:pos]).strip() else bs
+
+
 PARKED_PATH = re.compile(r"nonmatching/(\w+)/(\w+?)(?:\.c)?\b")
 
 
@@ -400,6 +411,11 @@ def prepare(text, fx):
                 nl = len(combined)
             if not m[e:nl].strip():
                 e = min(len(combined), nl + 1)
+            # its comment goes too - for a line of a list (an extern, a macro) only when no other line
+            # is left below the comment
+            if it["kind"] in ("def", "type", "tag") or not combined[e:].split("\n", 1)[0].strip() \
+                    or combined[e:].lstrip(" \t").startswith(("/*", "//")):
+                s = comment_above(combined, s)
             combined = combined[:s] + combined[e:]
         combined = re.sub(r"\n{3,}", "\n\n", combined).lstrip("\n")
         notes.append("dup -%d (%s)" % (len(drops), ", ".join(dups)))
@@ -675,7 +691,7 @@ def load_fix(path, unit_file=None):
         return fx
     fx["func"], fx["addr"] = tag
     fx["version"] = want
-    fx["desc"] = header_sentence(apply_variant.strip_lead_comments(prefix)[1], tag[0])
+    fx["desc"] = header_sentence(apply_variant.strip_lead_comments(prefix, tag[0])[1], tag[0])
     try:
         fx["combined"] = apply_variant.version_text(path, want)[2]
     except SystemExit as ex:

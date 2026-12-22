@@ -1,0 +1,66 @@
+# Batch 299 - three tool fixes, then fresh functions (real build)
+
+## Part A
+
+### Summary
+
+Standing line 3: study 310's two fix files put in, **+2 functions, 2056 bytes**: func_001D34B0 (tu_001D34B0,
+0x238, 142 / 142; the unit is complete, 8 / 8) and func_0034CC10 (tu_0034B300, 0x5D0, 372 / 372). Then the three
+tool steps of the item. No function was decompiled in this part.
+
+By hand at the apply: the unit's fuller comment on func_001D34B0 replaces the tool's sentence above the tag;
+t34b_rx, t34b_ry and T34BPad (no user left) removed; two "asm" remarks at the prototypes (tu_00167600.c, types.h).
+`staging/improved/` was empty; no header lines for parked files were waiting. Study 310's three idioms and its
+correction of the rebuild entry are in the guide.
+
+### 1. `tools/check_fixes.py --apply`: the comment below the header
+
+The cause was in `tools/apply_variant.py` (`strip_lead_comments`): every comment block at the top went. Now the
+first block is the header, and a later one stays when a code line follows it directly, unless it opens with the
+function's name or `batch N`, or says PARKED (older headers, run logs).
+
+Tests:
+- old against new split over the 160 fix files that were ever deleted from `staging/fixes/` (from git), the two
+  of today and all parked files: 27 fix files would have kept a comment that was lost, among them the ones of
+  batch 293 Part E and batch 295 Part D. Read through: no old header is kept in a fix file. 17 parked files keep one
+  (all but func_001A0380 / func_001A0580's "context of batch 268" line describe the code below them).
+- today's apply: `/* the lower of a and b */` below func_001D34B0's header is in the unit.
+- second change, needed by the first: an item the unit already has ("dup") takes its own comment with it; a
+  comment over a list of externs / macros stays while a line of the list is left. Run on three old fix files
+  against today's units: no comment without its code is left.
+
+Not covered: a comment separated from its code by a blank line still counts as header.
+
+### 2. `tools/card.py`, `tools/m2c.py`
+
+- "same unit" also takes a function when the card's function has exactly two callees and both are shared. Test
+  func_001B75D0 (batch 304 Part A): func_001B97C0 is named now, and func_001BDA90.
+- "nearest parked in the unit": the parked functions of the unit by the edit distance over branches, calls (by
+  target) and returns; up to two at 0.50 or more, else the best one's name and value. Test func_0026F750 against
+  func_0026EBA0 (batch 295 Part A; matched since, so measured directly): 0.85, opcodes 0.76.
+- m2c refused a context with a K&R definition. `tools/m2c.py` rewrites those headers as prototypes in the context
+  only. Test: the three definitions there are (func_0017A530, func_001FDAA0, func_0030D170) come out right, and
+  the three functions still asm in MotionManager get a draft.
+
+### 3. `tools/regwhatif.py --passes [N=M ...]`
+
+Prints, per class with a differing register, each pass with the stuck and the pushed values and their neighbours
+left, then the values in the order of colouring with ours -> the original's register and where they are set. The
+trace is checked against the model's own stack before it is printed. `N=M` (float class `fN=fM`) moves value N after M.
+
+Test: func_001A3FA0 (parked, 95.3%) with `--passes 46=48`: 72 of 72 compared values have the original's register
+(69 before), the same move the verdict names. func_00280960, func_00285670 and func_001E3290: the trace without moves.
+Not repeated on batch 306's own case (func_0027C110 has matched since).
+
+### Models for Parts B-D (the new card lines)
+
+- func_00287030: no same-unit model; nearest parked func_00280960 (0.47).
+- func_00281420: same unit func_00283830 (5 shared callees, same caller), func_00284BE0, func_0027F780; nearest
+  parked func_00288190 (0.52).
+- func_00264A70: none by callees; nearest parked func_00267350 (0.47). Item 297 Part D's models stand.
+
+### For the next review
+
+- Part D's "same unit" line is empty (func_00264A70 shares no callee or caller with a matched function).
+- The verdict of regwhatif with "one move works" (func_001A3FA0, func_001A72A0, func_001166C0, func_001E3290) is a list of
+  parked functions with a named numbering; seen on a sample of 46 parked files, not on all.

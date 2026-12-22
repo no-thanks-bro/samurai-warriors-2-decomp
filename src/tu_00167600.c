@@ -242,7 +242,7 @@ void func_001536D0(Chara *o);                                       /* tu_001510
 int func_00152AA0(Chara *o, Chara *p, T167Mot *m);                  /* tu_00151020.c (Atk *) */
 void func_00153650(Chara *o, QVec *v);                              /* tu_00151020.c (Vec *) */
 int func_00152B30(Chara *o, Chara *p, T167Mot *m, QVec *v, int *k); /* tu_00151020.c */
-int func_001D34B0(Chara *o, Chara *p, T167Mot *m, QVec *pos);       /* tu_001D34B0 (asm) */
+int func_001D34B0(Chara *o, Chara *p, T167Mot *m, QVec *pos);       /* tu_001D34B0 */
 int func_00153770(Chara *o, void *b, T167Mot *m, QVec *v, int k, int keep_dir, int no_act); /* tu_00151020.c */
 void func_0016BD30(Chara *o, int pad, int a, int b, int c);         /* tu_0016BB80.c */
 int func_001D37B0(Chara *o, Chara *p, T167Mot *m, QVec *d, QVec *pos, int f, int g, int h, int i, int j); /* (tu_001D34B0.c) */

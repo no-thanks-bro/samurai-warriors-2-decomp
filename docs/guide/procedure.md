@@ -184,7 +184,8 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      unit's lists afterwards). `--func-only` (batch 93) takes only the function (definition line to
      the first `}` in column 0) and lists the head lines it left out - for fix files whose head
      repeats the unit's own typedefs / externs. Since batch 283 it leaves out the comment blocks at
-     the top of the file (a parked / fix file's header; `--keep-comment` takes them) and refuses an
+     the top of the file (a parked / fix file's header; `--keep-comment` takes them; since batch 299 a
+     later block right above a code line stays with that code) and refuses an
      option it does not know. (batch 283) `tools/dk.sh python3 tools/check_fixes.py [--apply]
      [FIX.c ... | DIR] [--unit-file F] [--keep DIR]`: the fix files of `staging/fixes/` (default)
      per unit in address order into a copy of the unit (`scratch_chkfix_*/`) with apply_variant's
@@ -242,6 +243,11 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      Without `--version` it takes the version `mwcc_try.py --brief` scores best (batch 283); a
      variants file outside `nonmatching/<Unit>/` (`staging/improved/`, a fix file) goes in as
      `regwhatif.py src/<Unit>.c func_X --variants FILE [--version NAME]`.
+     (batch 299) `--passes [N=M ...]`, given last: the trace of the colouring passes when the
+     verdict stops at "the graph differs" (the method of `docs/notes/batch306.md` Part C). A value
+     stuck in pass 1 is coloured among the first and gets a low register; one with 25 or 26
+     neighbours left needs one neighbour less (two values made one, a local dropped). `N=M` (float
+     class `fN=fM`) moves value N after M and counts how many registers then agree.
    - (batch 283, from study 294 Part B) **An `[order]` miss: read the PCode stages** that
      `regwhatif.py ... --keep DIR` saves (`000001-codegen_entry`, `000005-before_scheduling`,
      `000006-after_scheduling`, `000007-before_register_allocation` ... `.pcode.txt`): they show

@@ -4,6 +4,7 @@
     tools/dk.sh --study python3 tools/regwhatif.py src/<Unit>.c func_X
     tools/dk.sh --study python3 tools/regwhatif.py src/<Unit>.c func_X --variants v.c [--version NAME]
     tools/dk.sh --study python3 tools/regwhatif.py nonmatching/<Unit>/func_X.c        (a parked file)
+    tools/dk.sh --study python3 tools/regwhatif.py src/<Unit>.c func_X --passes [N=M ...]
     options: -I DIR, --keep DIR (keep the capture), --all (list every hit)
 
 A variants file anywhere else (a study's `staging/improved/<Unit>__func_X.c`, a fix file, a
@@ -17,6 +18,17 @@ NAME - the best-scoring of N ...`).
 scheduling`, `000006-after_scheduling`, `000007-before_register_allocation`, ... `.pcode.txt`):
 for an [order] miss they show which statement each store / `lui` came from and whether the
 order is set before or by the scheduler (study 294 Part B; guide procedure.md section 2).
+
+--passes (batch 299; the method of docs/notes/batch306.md Part C) prints the trace of the
+colouring passes for each class with a differing register - what to read when the verdict stops
+at "the interference graph differs": per pass, the values that are stuck (as many neighbours as
+there are registers, or more) and, from pass 2 on, the ones pushed, as `rN:neighbours left`
+(a pair counts twice; `*` = the original has it in another register). The value pushed last is
+coloured first and takes the lowest free register, so a value stuck in pass 1 is among the first; one or two
+neighbours over the limit are the ones to look at. `N=M` moves value N to directly after M
+(`fN=fM` in the float class) and shows the trace and the registers after the moves: which
+values changed, and how many of the compared ones then agree with the original. Give --passes
+last (it takes all the N=M behind it).
 
 For a function whose miss is registers ("same instructions, other registers" - the [regs]
 class of tools/wall.py / `mwcc_try.py --brief`). It compiles the function under GDB
@@ -374,6 +386,95 @@ class ClassModel:
         return self.slow.run(ats=ats, swaps=swaps)
 
 
+def trace_passes(m, pos):
+    """The simplify loop of the model with its passes: ([(pushed, stuck, spill)], stack), pushed /
+    stuck = [(array index, degree at that moment)] in scan order, spill = the value pushed over
+    the limit when the pass pushed nothing else (or None). stack = the order of colouring."""
+    deg, done, order, passes = dict(m._deg0), set(), [], []
+
+    def push(i):
+        done.add(i)
+        order.append(i)
+        for j, w in m._nbw[i]:
+            if j in deg and j not in done:
+                deg[j] -= w
+
+    def cost(i):
+        return float("inf") if m._inf[i] or not deg[i] else m._spill[i] / deg[i]
+
+    scan = sorted(m._act, key=lambda i: pos[i])
+    while len(done) < len(scan):
+        pushed, stuck = [], []
+        for i in scan:
+            if i in done:
+                continue
+            if deg[i] < m.K:
+                pushed.append((i, deg[i]))
+                push(i)
+            else:
+                stuck.append((i, deg[i]))
+        spill = None
+        if not pushed:
+            best = stuck[-1][0]                 # the compiler's list is built backwards
+            for i, _ in reversed(stuck[:-1]):
+                if cost(i) < cost(best):
+                    best = i
+            spill = (best, deg[best])
+            push(best)
+        passes.append((pushed, stuck, spill))
+    return passes, list(reversed(order))
+
+
+def print_passes(cm, cid, moves, want, diff, cur, where):
+    """--passes: the trace of one class, after the moves (N, M) when there are any."""
+    TRACED.add(cid)
+    m = cm.m
+    for n, k in moves:
+        for v in (n, k):
+            if v not in m.index or m.index[v] not in m._deg0:
+                print("  --passes: r%d is no value of this class that gets a register%s" % (
+                    v, " (merged into r%d)" % cm.canon(v) if cm.canon(v) != v else ""))
+                return
+    ats = [(n, k + 0.5) for n, k in moves]
+    pos = {i: float(i) for i in range(len(m.cap.nodes))}
+    for n, k in moves:
+        pos[m.index[n]] = m.index[k] + 0.5
+    passes, stack = trace_passes(m, pos)
+    if stack != m.stack(pos, {}):
+        print("  --passes: the trace does not follow the model's own stack - do not use it")
+        return
+
+    def show(items):
+        return " ".join("r%d:%d%s" % (m.number[i], d, "*" if m.number[i] in diff else "") for i, d in items) or "-"
+    print("  passes (%d registers; rN:neighbours left; * = to recolour)%s" % (
+        m.K, "; moved: " + ", ".join("r%d after r%d" % x for x in moves) if moves else ""))
+    named = []
+    for p, (pushed, stuck, spill) in enumerate(passes, 1):
+        print("    pass %d: %d pushed%s" % (p, len(pushed), "" if p == 1 or not pushed else ": " + show(pushed)))
+        if stuck:
+            print("      stuck: %s" % show(stuck))
+        if spill:
+            print("      nothing below the limit: pushed over it: %s" % show([spill]))
+        named += [i for i, _ in (pushed if p > 1 else []) + stuck if i not in named]
+    got = cm.run_slow(ats=ats)
+    if named:
+        print("    the values, first coloured first (register now%s -> original's):" % (" / after the moves" if moves else ""))
+    else:
+        print("    nothing is stuck: coloured in one run, the last value scanned (highest number) first")
+    for i in sorted(named, key=stack.index):
+        v = m.number[i]
+        cs = "/".join(regname(cid, c) for c in sorted(want.get(v, ()))) or "?"
+        reg = regname(cid, cur.get(v, -1)) + (" / " + regname(cid, got.get(v, -1)) if moves else "")
+        print("      r%-4d %-9s -> %-5s set at %s" % (v, reg, cs, where(v)))
+    if moves:
+        one = {v: next(iter(cs)) for v, cs in want.items() if len(cs) == 1}
+        ch = [v for v in cm.active if got.get(v) != cur.get(v)]
+        print("    after the moves: %d of %d compared values have the original's register (before: %d); changed: %s" % (
+            sum(got.get(v) == c for v, c in one.items()), len(one), sum(cur.get(v) == c for v, c in one.items()),
+            ", ".join("r%d %s -> %s" % (v, regname(cid, cur.get(v, -1)), regname(cid, got.get(v, -1))) for v in ch[:16])
+            + (" ... (+%d)" % (len(ch) - 16) if len(ch) > 16 else "") if ch else "none"))
+
+
 def best_version(unit, vfile, func, names, incs):
     """The version tools/mwcc_try.py scores best (its `best:` line with --brief, as tools/wall.py
     takes a parked file's score; batch 283) - before, `best` or the first version was taken,
@@ -405,7 +506,15 @@ def main():
     ap.add_argument("-I", dest="incs", action="append", default=[])
     ap.add_argument("--keep", help="keep the capture in this directory")
     ap.add_argument("--all", action="store_true", help="list every hit (default: the first few)")
+    ap.add_argument("--passes", nargs="*", metavar="N=M",
+                    help="trace the colouring passes; N=M moves value N after M (fN=fM: float class)")
     a = ap.parse_args()
+    a.moves = []
+    for s in a.passes or ():
+        m = re.fullmatch(r"([rf]?)(\d+)=([rf]?)(\d+)", s)
+        if not m or (m.group(1) == "f") != (m.group(3) == "f"):
+            ap.error("--passes takes N=M or fN=fM, not %r (give --passes last)" % s)
+        a.moves.append((1 if m.group(1) == "f" else 0, int(m.group(2)), int(m.group(4))))
     tmp = tempfile.mkdtemp(prefix="regwhatif_")
     try:
         return run(a, tmp)
@@ -472,6 +581,10 @@ def run(a, tmp):
         label, jpath, ppath = last_round[cid]
         verdicts.append(analyse_class(a, W, cid, label, jpath, ppath, final, objs, omap, orig, comp,
                                       align, valid, addr, otext))
+    if a.passes is not None:
+        for c in sorted(set(range(2)) - TRACED):
+            if not TRACED or any(c == x[0] for x in a.moves):
+                print("  --passes: no register of the %s class differs - no trace" % ("float" if c else "GPR"))
     v = [x for x in verdicts if x and x != "exchanged"]
     if not v and "exchanged" in verdicts:
         print("  => not a colouring question: with the instructions above in the original's order every "
@@ -484,6 +597,9 @@ def run(a, tmp):
 
 
 SHOWN = set()   # exchanged instruction pairs already printed (one line for both classes)
+
+
+TRACED = set()  # classes --passes has printed
 
 
 def zero_pattern(w):
@@ -695,6 +811,8 @@ def analyse_class(a, W, cid, label, jpath, ppath, final, objs, omap, orig, comp,
         cs = diff[v]
         tgt = "/".join("%s (at %s)" % (rn(c), ",".join("+%#x" % o for o in sorted(set(cs[c]))[:3])) for c in sorted(cs))
         print("    r%-4d %-4s -> %-26s set at %s" % (v, rn(cur.get(v, -1)), tgt, where(v)))
+    if a.passes is not None:
+        print_passes(cm, cid, [(n, m) for c, n, m in a.moves if c == cid], want, diff, cur, where)
     # --- the graph checks: no renumbering can give these
     reason = None
     for off, o, t in fixed:

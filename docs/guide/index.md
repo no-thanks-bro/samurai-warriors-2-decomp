@@ -160,6 +160,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - The values of several loops over one table swapped → the inner loop's object pointer declared at function level, after the outer pointer and before the counters 7994-7996 "the values of three loops over the same table"
 - `bne v1, a0` on two equal fields with the operands swapped → the second operand first into a local of its own type 8003-8005 "on two equal fields"
 - A 0 / 1 flag in s1 below two ints in s2 / s3 → declare the ints before `int moved = 0;` 8019-8020 "flag in s1 below two ints"
+- One s16 value of a clamp kept twice in the original (raw and sign-extended), once in ours → `s16 clamp(s16, s16)` around `s16 lower(int, int)`, not the MIN / MAX macros 8047-8051 "A clamp of an s16 where ours"
+- A pad pointer and k * 0x68 in each other's registers → no pointer local, `((Pad68 *)(u8 *)D_0043FA00)[k]` at each test 8052-8055 "A pad test whose pad pointer"
 
 ## [order] the same instructions in another order
 
@@ -357,3 +359,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - An int constant half folded in `x * 640 / 480` (`addiu a0, C; daddiu v1, 4 * C; addu; sll 7`) → the constant in an `s16` local set before the loop 8027-8031 "an int constant in `x * 640 / 480` half folded"
 - Points on an arc, the angle counter stepped between the vertices, a stack vector per vertex → one macro per vertex with `n++;` between 8032-8034 "A run of points on an arc"
 - A byte tested, then read again in the branch with its address made from the start, two products of it → one `u8` local read through an enum index, the test without the cast 8035-8041 "An item byte tested through one address"
+- `daddiu rX, zero, C` for one u8 select's constant arm, without the pragma → the other arm's byte by value through a u8 inline 8042-8046 "for the constant arm of a u8 select (ours"

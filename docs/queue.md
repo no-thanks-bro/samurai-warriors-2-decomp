@@ -160,7 +160,7 @@ Needs: 297 ticked (one real-build agent at a time). Parts B–D as in item 297 (
 function, the card first, the model named, at most ten runs). Units of this item:
 tu_0027C110, tu_00260250.
 
-- [ ] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
+- [x] Part A: the tool steps 1–3 below (no decomp; a short test of each in the notes;
   every unit must still pass). First: standing line 3.
 - [ ] Part B: func_00287030 (tu_0027C110, 0x5E0): models as in item 297 Part B.
 - [ ] Part C: func_00281420 (tu_0027C110, 0xA60), the same. Lead of batch 297 Part C: the

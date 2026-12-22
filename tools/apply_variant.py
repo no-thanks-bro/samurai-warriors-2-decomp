@@ -14,7 +14,10 @@ prints the result instead.
 The comment blocks at the very top of the shared text - the file's header (a parked file's or
 a fix file's description, its scores and re-run lines) - are left out (batch 283): they
 describe the attempt, not the function in the unit. Comments further down (on an extern, above
-a helper) stay. --keep-comment takes the header too (the behaviour before batch 283).
+a helper) stay, also one that stands directly below the header (batch 299): the first block is
+the header; a later block right above a code line (no blank line between them) belongs to that
+code, unless it opens with the function's own name or `batch N`, or says PARKED (a parked file's
+older header or run log). --keep-comment takes the header too (the behaviour before batch 283).
 
 --func-only (batch 93): take only the function itself - from its definition line to the
 first `}` in column 0 after it - and leave out the shared head (comments, typedefs, externs,
@@ -69,18 +72,36 @@ def code_lines(text):
     return out
 
 
-def strip_lead_comments(text):
-    """(text without the comment blocks / blank lines at its start, the part left out). A
+def _code_comment(block, below, func):
+    """True when a comment block belongs to the code below it: a code line follows directly, and
+    the block is no older header (it opens with func's name or `batch N`, or says PARKED)."""
+    if not below.split("\n", 1)[0].strip():
+        return False
+    return not (re.match(r"/[*/]+\s*(?:%s)\b" % (re.escape(func) if func else r"func_[0-9A-Fa-f]{8}"), block)
+                or re.match(r"/[*/]+\s*(?:[\d-]+ )?batch \d+\b", block, re.I)
+                or re.search(r"\bPARKED\b", block))
+
+
+def strip_lead_comments(text, func=None):
+    """(text without the file's header, the header): the comment blocks / blank lines at the start
+    of text, up to the first block after the first one that belongs to the code below it
+    (_code_comment; func = the function the file is for). Neighbouring `//` lines are one block. A
     block comment ends the header only where its `*/` ends the line's code; a line that has
     code after a comment is kept whole."""
-    k = 0
+    k, first = 0, True
     while k < len(text):
         j = k
         while j < len(text) and text[j] in " \t\r\n":
             j += 1
         if text.startswith("//", j):
-            e = text.find("\n", j)
-            k = len(text) if e < 0 else e + 1
+            e = j
+            while text.startswith("//", e):
+                nl = text.find("\n", e)
+                e = len(text) if nl < 0 else nl + 1
+            if not first and _code_comment(text[j:e], text[e:], func):
+                k = j
+                break
+            k, first = e, False
             continue
         if text.startswith("/*", j):
             e = text.find("*/", j + 2)
@@ -90,7 +111,11 @@ def strip_lead_comments(text):
             rest = text[e + 2:] if nl < 0 else text[e + 2:nl]
             if rest.strip():                    # code after the comment on its last line
                 break
-            k = len(text) if nl < 0 else nl + 1
+            nl = len(text) if nl < 0 else nl + 1
+            if not first and _code_comment(text[j:nl], text[nl:], func):
+                k = j
+                break
+            k, first = nl, False
             continue
         break
     return text[k:], text[:k]                   # k is always the start of a line
@@ -107,7 +132,7 @@ def version_text(vfile, want, func_only=False, keep_comment=False):
         sys.exit("%s: no version %s (versions: %s)" % (vfile, want, " ".join(n for n, _ in vs)))
     name, addr = tag
     if not keep_comment:
-        prefix = strip_lead_comments(prefix)[0]
+        prefix = strip_lead_comments(prefix, name)[0]
     combined = (prefix.strip() + "\n\n" if prefix.strip() else "") + body.rstrip() + "\n"
     left = []
     if func_only:

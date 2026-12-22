@@ -53,7 +53,8 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
 - **`tools/card.py 0x1F90B0 [func_X ...] [--skip asm,m2c | --only callees,twins]` — everything
   to start a function in one call**: size, unit, state, a parked file's header, the nearest
   matched twins (`tools/twins.py`) and unmatched siblings, the **models** ("same unit": matched
-  functions of its unit with the same caller or callees; "same callees": C functions of other
+  functions of its unit with the same caller or callees; "nearest parked in the unit": a parked
+  sibling with the same branches and calls, a draft to start from; "same callees": C functions of other
   units that call its rarest callees - take one when no twin is near), each callee's declarations
   (`DISAGREE` when units differ), the callers, the data with its users, the asm, the m2c draft.
   Use it instead of separate calls.
@@ -133,7 +134,9 @@ OK   build/SLUS_214.62: sha1 fbf675a6e7b35440f08999acb01f9b34c5cb0eb4 matches di
      --version NAME]`** (or a parked file; 1–5 s) — for a `[regs]` miss, before any order sweep:
      `=> renumber: number rA after rB / swap ...` (find each named value in the C, then the
      "Register numbering" idioms), `=> no renumbering: the interference graph differs` (no order
-     can work: change what is live), `=> not a colouring question`. Without `--version`: the
+     can work: change what is live), `=> not a colouring question`. After "the graph differs":
+     `--passes [N=M ...]` prints the colouring passes (values with too many neighbours, the order
+     of colouring; `N=M` moves value N after M and shows the registers it would give). Without `--version`: the
      best-scoring version. An `[order]` miss: `--keep DIR` saves the PCode stages (codegen entry,
      before / after scheduling) - they show which statement a store or `lui` came from.
 

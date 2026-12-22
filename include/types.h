@@ -1072,7 +1072,7 @@ typedef struct {
     f32 f204;       /* 0x204 */
 } SpbObj;
 extern SpbObj D_005F3C70;
-void func_0034CC10(int k);                  /* tu_0034B300, asm (StatePreBattle.c, tu_0023C8C0.c) */
+void func_0034CC10(int k);                  /* tu_0034B300 (StatePreBattle.c, tu_0023C8C0.c) */
 
 /* batch 127, each moved from the C units' local copies (same type everywhere) */
 int func_0016B230(Chara *o);                /* tu_0016B1C0: o is a player (effect.c, tu_00151020.c,

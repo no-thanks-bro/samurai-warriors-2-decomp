@@ -21,6 +21,8 @@ Not rewritten: float -> unsigned (`(u32)f`, `(u8)f`) shows as a compare with 2.1
 and two conversions - that is also just the plain cast.
 Everything else m2c cannot model (VU0 macro ops, lqc2/sqc2, min.s/max.s) stays and
 shows up as M2C_ERROR(unknown instruction ...) at the right place in the output.
+A K&R-style definition in the context (`static void f(v) Vec *v; {`), which m2c refuses, is
+given to it with a prototype header (batch 299).
 The draft is only a start: write it so that tools/mwcc_try.py matches.
 """
 import argparse
@@ -104,6 +106,33 @@ def jump_tables(text: str) -> str:
     return "\n".join(out) + "\n" if out else ""
 
 
+KNR = re.compile(r"^((?:[A-Za-z_]\w*[ \t*]+)+)(\w+)\s*\(\s*(\w+(?:\s*,\s*\w+)*)\s*\)\s*"
+                 r"((?:[A-Za-z_][^;{}()=]*;\s*)+)\{", re.M)
+
+
+def knr_to_proto(text: str) -> str:
+    """K&R-style definition headers as prototype headers: `void f(a, b) int a; T *b; {` becomes
+    `void f(int a, T *b) {` (a parameter without a declaration is an int)."""
+    def one(m):
+        types = {}
+        for d in m.group(4).split(";"):
+            parts = [p.strip() for p in d.split(",")]
+            t = re.match(r"(.*?[\s*])(\w+)((?:\s*\[[^\]]*\])*)$", parts[0], re.S)
+            if not t:
+                continue
+            base = t.group(1).rstrip(" \t\n*")
+            types[t.group(2)] = " ".join(parts[0].split())
+            for p in parts[1:]:
+                n = re.search(r"\w+", p)
+                if n:
+                    types[n.group(0)] = f"{base} {p}"
+        names = [n.strip() for n in m.group(3).split(",")]
+        if not types or set(types) - set(names):
+            return m.group(0)
+        return f"{m.group(1)}{m.group(2)}({', '.join(types.get(n, 'int ' + n) for n in names)}) {{"
+    return KNR.sub(one, text)
+
+
 def context_file(unit: str, src: Path = None) -> str:
     """The unit's C file (or `src`, e.g. a staging file) run through cpp (INCLUDE_ASM lines
     vanish), for --context."""
@@ -116,7 +145,7 @@ def context_file(unit: str, src: Path = None) -> str:
         sys.stderr.write(p.stderr)
         return None
     f = tempfile.NamedTemporaryFile("w", suffix=".c", delete=False)
-    f.write(p.stdout.replace("inline ", "static "))
+    f.write(knr_to_proto(p.stdout.replace("inline ", "static ")))
     f.close()
     return f.name
 

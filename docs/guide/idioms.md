@@ -7688,7 +7688,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   `#pragma opt_rebuildconditionals off` around the function gives `daddiu` (a rebuilt `?:` arm is
   a temp: `addiu` + copy); a third arm, a switch or a preset also give `daddiu` but change the
   branches. Check the function's other selects first - the pragma changes all of them
-  (func_0034CC10, study 302 Part C: the select exact, its stage-word selects 69.4%; still parked).
+  (func_0034CC10, study 302 Part C: the select exact, its stage-word selects 69.4%; matched since without it, 8042-8046).
   Method: `codegen_entry` (`regwhatif.py --keep`) tells the two apart - `addiu rT; dmove rV, rT`
   (rebuilt) against a constant written straight into the variable.
 - *[code] `daddiu rX, zero, C` for the constant arm of one u8 select while other selects of the
@@ -7703,7 +7703,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   arms next to `addiu` ones in one function = the `addiu` ones were written as `?:`. Under the
   rebuild a u8 select's constant arm stays `addiu` with every other spelling tried (a masking
   redefinition, `(u8)C`, an enum, a static / const local, the arms swapped, an asm statement next
-  to it) (study 302 Part E).
+  to it) (study 302 Part E) - but one: the other arm through a u8 inline, 8042-8046.
 - *[regs] A comma condition `if (e = X, s->f = 1, e)` gives the original's registers (X's address
   in v0, the 1 in v1, the load late) where three statements swap v0 / v1*: the value of the comma
   is the lvalue e, so e takes a stack round trip; the backend forwards the store and the load away
@@ -8039,3 +8039,17 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   MATCH). Where the original makes the address again at several places, not all of them take the cast:
   the ones with it share one address (func_001A0580: the two tests only 88.9%, the product's byte too
   80.3%, none 70.8%).
+- *[code] `daddiu rX, zero, C` for the constant arm of a u8 select (ours `addiu`) while the function's
+  other selects stay as they are, without the pragma*: pass the other arm's byte by value through
+  `static inline u8 byte(u8 v) { return v; }` inside the u8 inline with the default (func_0034CC10, study
+  310 Part D: 99.5% -> MATCH). An inline that does the read itself (index, pointer or record as its
+  parameter) gives 94.2%.
+- *[regs] A clamp of an s16 where ours keeps the value in one register and the original also keeps its
+  sign-extended copy, used in both MIN arms (`regwhatif.py`: "one value in ours but v0 at .. and v1 at
+  ..")*: an inline `s16 clamp(s16 n, s16 max)` around `s16 lower(int a, int b)`, not the MIN / MAX macros
+  (func_001D34B0, study 310 Part A: 95.1% -> MATCH; with int parameters on the clamp 93.7%). A sibling can
+  want the other form: func_001D37B0 falls to 97.2% with it.
+- *[regs] A pad test whose pad pointer and k * 0x68 are in each other's registers (`regwhatif.py`: the
+  inline's pointer local numbered after the index temporary)*: no pointer local, read `((Pad68 *)(u8
+  *)D_0043FA00)[k]` at each test; without the `(u8 *)` cast the address is not shared, 83% (func_0034CC10,
+  study 310 Part B: 97.6% -> 99.5%).

@@ -12,8 +12,11 @@ Parts, in this order (names for --skip / --only):
   twins    the nearest MATCHED functions by edit distance over the opcode sequence
            (tools/twins.py; -k N, default 3) and unmatched siblings at 0.90 or more
   models   (batch 293) C functions to copy the form from that are no opcode twins:
-           "same unit" - matched functions of its own unit that share a caller or three or
-           more callees with it; "same callees" - C functions of other units that call its
+           "same unit" - matched functions of its own unit that share a caller, three or more
+           callees, or all callees of a function that has only two (batch 299);
+           "nearest parked in the unit" - parked functions of its unit with the same branches
+           and calls in the same order (batch 299; their files are drafts, not matches);
+           "same callees" - C functions of other units that call its
            rarest callees (each shared callee with the number of functions that call it)
   callees  each called function: C / asm, where it is declared (include/, src/, staging/) and
            how - one line per distinct prototype; "DISAGREE" when the declarations differ
@@ -286,7 +289,7 @@ def models(ix, xr, name, addr, unit):
         score = sum(weight[t] for t in sc)
         if unit and unit[1] <= oa < unit[2]:
             who = sorted(c for c in callers if oa in xr.callees.get(c, ()))
-            if who or len(sc) >= SAME_UNIT_CALLEES:
+            if who or len(sc) >= SAME_UNIT_CALLEES or len(sc) == len(mine) == 2:
                 same.append((score, o, who, sc))
         else:
             rare = [t for t in sc if len(xr.calls[t]) <= RARE]
@@ -296,6 +299,33 @@ def models(ix, xr, name, addr, unit):
     def key(x):
         return -round(x[0], 6), abs(math.log(size_of(x[1]) / size_of(name))), x[1]
     return sorted(same, key=key), sorted(other, key=key)
+
+
+PARKED_FLOOR = 0.50     # below this the branches have nothing in common
+
+
+def flow_seq(ix, name):
+    """The branches (by operation), calls (by target) and returns of a function, in order."""
+    r = ix.by_name[name]
+    out = []
+    for w in ix.words(int(r["addr"], 16), int(r["size"], 16)):
+        op = w >> 26
+        if op == 3:
+            out.append(w)
+        elif op in (1, 2, 4, 5, 6, 7, 0x14, 0x15, 0x16, 0x17) or (op == 0x11 and (w >> 21) & 31 == 8) \
+                or (op == 0 and w & 0x3F in (8, 9)):
+            out.append(twins.opclass(w))
+    return out
+
+
+def parked_in_unit(ix, name, unit):
+    """[(flow similarity, opcode similarity, name)] of the parked functions of the unit, best first."""
+    m, mine, out = ix.matched(), flow_seq(ix, name), []
+    for a in ix.starts[bisect.bisect_left(ix.starts, unit[1]):bisect.bisect_left(ix.starts, unit[2])]:
+        o = ix.by_addr[a]["name"]
+        if o != name and o not in m and parked_file_of(o):
+            out.append((twins.similarity(mine, flow_seq(ix, o)), twins.similarity(ix.seq(name), ix.seq(o)), o))
+    return sorted(out, reverse=True)
 
 
 def print_models(ix, xr, name, addr, unit, n=5):
@@ -314,6 +344,12 @@ def print_models(ix, xr, name, addr, unit, n=5):
         for _, o, who, sc in same[:n]:
             line(o, ([f"shares {len(sc)}: " + called(sc)] if sc else []) +
                  (["same caller: " + short_list(who, 2)] if who else []))
+        pk = parked_in_unit(ix, name, unit)
+        good = [p for p in pk if p[0] >= PARKED_FLOOR]
+        print("   nearest parked in the unit: " + (
+            "; ".join(f"{o} (branches and calls {f:.2f}, opcodes {s:.2f}) "
+                      f"{str(parked_file_of(o).relative_to(ROOT)).replace(os.sep, '/')}" for f, s, o in good[:2])
+            if good else f"none at {PARKED_FLOOR:.2f} or more" + (f" (best {pk[0][2]} {pk[0][0]:.2f})" if pk else "")))
     print(f"   same callees, other units ({len(other)})" + ("" if other else ": none"))
     for _, o, _, sc in other[:n]:
         line(o, [called(sc)])

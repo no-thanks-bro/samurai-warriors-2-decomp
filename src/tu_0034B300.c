@@ -324,33 +324,69 @@ int func_0034CB00(void)
     return r;
 }
 
-/* pad k's right stick (StateBattle.c btl_lx / btl_ly: 0x80 when the pad is not read); the
-   read data as a nested record (the original's %lo(D_0043FA04) + 4) */
-typedef struct {
-    u8 *dma;
-    struct {
-        u8 f0, id, b0, b1;
-        u8 rx;          /* 0x08 */
-        u8 ry;          /* 0x09 */
-    } rd;
-    u8 pad0A[0x5E];
-} T34BPad; /* 0x68 */
-static inline u8 t34b_rx(int k)
-{
-    if (padn_ok(k)) {
-        return ((T34BPad *)D_0043FA00)[k].rd.rx;
-    }
-    return 0x80;
-}
-static inline u8 t34b_ry(int k)
-{
-    if (padn_ok(k)) {
-        return ((T34BPad *)D_0043FA00)[k].rd.ry;
-    }
-    return 0x80;
-}
-
 int func_0011BAB0(int x);           /* abs (owner asm; StateBattle.c) */
 
-/* func_0034CC10: NON-MATCHING (97.6%, the daddiu 0x80 and the a0 / a1 swap of the pad pointer and k * 0x68), best attempt in nonmatching/tu_0034B300/func_0034CC10.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0034B300", func_0034CC10);
+typedef struct { u8 b[4]; u8 rx; u8 ry; u8 pad6[0x62]; } T34BRd; /* 0x68: a pad record seen from its rd (+4) */
+/* the pads, read through a pointer (MotionManager.c's MMP_PAD) */
+#define T34B_PAD ((Pad68 *)(u8 *)D_0043FA00)
+/* is pad k read? */
+static inline int t34b_ok(int k)
+{
+    if (T34B_PAD[k].f64 & 1) {
+        return (T34B_PAD[k].f65 & 1) == 1;
+    }
+    return 0;
+}
+/* a stick byte as it was read; it has to go through an inline as a value: read
+   directly, the 0x80 default comes out as addiu, not daddiu */
+static inline u8 t34b_byte(u8 v) { return v; }
+/* the right stick; 0x80 = centre, also when the pad is not read */
+static inline u8 t34b_sx(int k)
+{
+    if (t34b_ok(k) == 0) {
+        return 0x80;
+    }
+    return t34b_byte(((T34BRd *)D_0043FA00[0].rd)[k].rx);
+}
+static inline u8 t34b_sy(int k)
+{
+    if (t34b_ok(k) == 0) {
+        return 0x80;
+    }
+    return t34b_byte(((T34BRd *)D_0043FA00[0].rd)[k].ry);
+}
+
+/* moves the pre-battle camera with pad k's right stick */
+//@ func_0034CC10 0x34cc10
+void func_0034CC10(int k)
+{
+    T34BCam *o = (T34BCam *)&D_005F3C70;
+    f32 h;
+    int x;
+    int z;
+    QVec d;
+    QVec e;
+
+    h = MAX(D_00399710[t34b_dd()].y * D_00399DA0[t34b_dd()].f0,
+            D_00399860[t34b_dd()].y * D_00399DA0[t34b_dd()].f4);
+    x = -(t34b_sx(k) - 0x80);
+    z = -(t34b_sy(k) - 0x80);
+    if (func_0011BAB0(x) > 0x40) {
+        QVec v = {0};
+        v.x = (f32)x / 128.0f;
+        func_002DBF60((T2DBCam *)o, &v);
+    }
+    if (func_0011BAB0(z) > 0x40) {
+        QVec v = {0};
+        T34BCam c = *o;
+        v.z = (f32)z / 128.0f;
+        vu0SubVector(&d, &o->at, &o->eye);
+        if (!(vu0Distance2XZ(&v, (void *)0x700000C0) <= 0.0001f)) {
+            func_002DBF60((T2DBCam *)&c, &v);
+            vu0SubVector(&e, &c.at, &c.eye);
+            if (!(d.x * e.x <= 0.0f) && !(e.y + h <= 0.0f)) {
+                *o = c;
+            }
+        }
+    }
+}
