@@ -11,9 +11,8 @@
    Only func_0019A470 is called from outside (sc_ctrl.c); everything else is static - several
    callers keep t-registers across calls of func_00197AB0 / func_00197C10 / func_00198010
    (docs/notes/batch134.md "Linkage").
-   39 of 43 in C (all MATCH); 4 parked in staging/nonmatching/tu_00197AB0 (func_00197C10,
-   func_00198C20 - it matches only with func_00197C10 as static C -, func_00199120,
-   func_00199510); those four are not static while they are asm.
+   42 of 43 in C (all MATCH); parked in nonmatching/tu_00197AB0/: func_00199510, not static while it
+   is asm.
    Functions tagged "//@ name 0xADDR"; promote.py placeholders for the asm ones. */
 
 #include "common.h"
@@ -120,10 +119,10 @@ f32 func_0018C890(f32 *a, f32 *b);                  /* tu_0018C480.c (V2 *): squ
 int func_002BABF0(int i);                           /* ObjAction.c */
 
 /* parked (asm in the build for now, so not static): */
-int func_00197C10(T197Unit *u, u16 *a, int big);
+static int func_00197C10(T197Unit *u, u16 *a, int big);
 u8 func_00199120(u16 *a);
 u8 func_00199510(u16 *a);
-u8 func_00198C20(u16 *a, int big);
+static u8 func_00198C20(u16 *a, int big);
 
 /* ---- helpers ---- */
 
@@ -173,8 +172,39 @@ static int func_00197AB0(T197Unit *u, u8 *lo, u8 *hi, int big) {
 }
 
 /* a[0] = 0: any member of u's group, 1: u itself, in the box a[2..5] */
-/* func_00197C10: NON-MATCHING (batch 134 (97.5%, delay slot of the loop exit branch)), best attempt in nonmatching/tu_00197AB0/func_00197C10.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00197C10);
+//@ func_00197C10 0x197c10
+static int func_00197C10(T197Unit *u, u16 *a, int big) {
+    u8 lo[2];
+    u8 hi[2];
+    int r = 0;
+    u32 i;
+    T197Unit **m;
+    lo[0] = a[2];
+    lo[1] = a[3];
+    hi[0] = a[4];
+    hi[1] = a[5];
+    switch (a[0]) {
+    case 0:
+        if (u->f10 < 0x70) {
+            m = (T197Unit **)D_004E5BE0.grp[u->f10].u;
+            for (i = 0; i < 13; i++, m++) {
+                if (*m && t197_ok(*m) && !((*m)->flags & 4) && (*m)->f7A != 3) {
+                    r = func_00197AB0(*m, lo, hi, big);
+                    if (r) {
+                        goto out;
+                    }
+                }
+            }
+            return r;
+        }
+        break;
+    case 1:
+        r = func_00197AB0(u, lo, hi, big);
+        break;
+    }
+out:
+    return r;
+}
 
 //@ func_00197D50 0x197D50
 static int func_00197D50(T197Unit *u, u16 k) {
@@ -538,8 +568,42 @@ static u8 func_00198B40(u16 *a) {
 }
 
 /* 0x14 / 0x16: unit a[1] (or its group, or the players) in the box a[2..5] */
-/* func_00198C20: NON-MATCHING (batch 134 (MATCH only with func_00197C10 as static C)), best attempt in nonmatching/tu_00197AB0/func_00198C20.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00198C20);
+//@ func_00198C20 0x198c20
+static u8 func_00198C20(u16 *a, int big) {
+    u32 id;
+    int i;
+    u8 r;
+    T197Unit *u;
+    id = func_00185E40(a[1]);
+    if (func_00185E20(id)) {
+        if (a[6] == 1) {
+            r = 0;
+            for (i = 0; i < 2; i++) {
+                if (D_004DEAB0.pl[i].active && func_00197C10(T197_U((u32)i), a, big)) {
+                    r |= (u8)(i == 0 ? 1 : 2);
+                }
+            }
+        } else {
+            r = 3;
+            for (i = 0; i < 2; i++) {
+                if (D_004DEAB0.pl[i].active && func_00197C10(T197_U((u32)i), a, big)) {
+                    r = 0;
+                    break;
+                }
+            }
+        }
+    } else {
+        r = 0;
+        u = T197_U(id);
+        if (t197_ok(u) && !(u->flags & 4)) {
+            int c = func_00197C10(u, a, big);
+            if (T197_IS(c, a[6])) {
+                r = 3;
+            }
+        }
+    }
+    return r;
+}
 
 /* 0x13: state a[1] of unit a[0] */
 //@ func_00198E10 0x198E10
@@ -623,8 +687,72 @@ static u8 func_001990D0(u16 *a) {
 }
 
 /* 0xD */
-/* func_00199120: NON-MATCHING (batch 134 (98.5%, load order (scheduling))), best attempt in nonmatching/tu_00197AB0/func_00199120.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00197AB0", func_00199120);
+/* the stage of character chara (0x18 = none) is stage */
+static inline int T197SameStage(int chara, int stage) {
+    int k = 0;
+    switch (chara) {
+    case 0: k = 0; break;
+    case 1: k = 1; break;
+    case 2: k = 2; break;
+    case 3: k = 3; break;
+    case 4: k = 4; break;
+    case 5: k = 5; break;
+    case 6: k = 24; break;
+    case 7: k = 6; break;
+    case 8: k = 7; break;
+    case 9: k = 8; break;
+    case 10: k = 9; break;
+    case 11: k = 10; break;
+    case 12: k = 24; break;
+    case 13: k = 11; break;
+    case 14: k = 12; break;
+    case 15: k = 13; break;
+    case 16: k = 14; break;
+    case 17: k = 15; break;
+    case 18: k = 16; break;
+    case 19: k = 17; break;
+    case 20: k = 18; break;
+    case 21: k = 19; break;
+    case 22: k = 20; break;
+    case 23: k = 21; break;
+    case 24: k = 22; break;
+    case 25: k = 23; break;
+    }
+    return stage == k;
+}
+
+#pragma opt_propagation off
+
+/* condition 0xD: a[0] = 0: script value D_004CA8CD (op a[1]) a[2]; 1: the stage is the one of
+   the player's character and its count (GameState.f2548[k][3]) is 2 or more; 2: the number
+   D_004E2FA8 + 1 lies within [a[1], a[2]] (0 = no bound) */
+//@ func_00199120 0x199120
+u8 func_00199120(u16 *a) {
+    switch (a[0]) {
+    case 0:
+        if (func_00198010((s16)a[2], D_004CA8CD[0], (s16)a[1])) {
+            return 3;
+        }
+        break;
+    case 1:
+        if (D_004E18C5[0] >= 2 && D_004E2DC0[0] == 0) {
+            if (T197SameStage(D_004E2DF0[0], D_004E2DC4[0]) && T197_GS->f2548[D_004E2DC4[0]][3] >= 2) {
+                return 3;
+            }
+        }
+        break;
+    case 2:
+        if (D_004E2F70[0] & 4) {
+            int n = D_004E2FA8[0] + 1;
+            if (((s16)a[1] == 0 || (s16)a[1] <= n) && ((s16)a[2] == 0 || n <= (s16)a[2])) {
+                return 3;
+            }
+        }
+        break;
+    }
+    return 0;
+}
+#pragma opt_propagation on
 
 /* 0xC: a player's value (a[2] = 0 / 1, 2 = the higher one) (op a[1]) script value a[0] */
 //@ func_00199340 0x199340
