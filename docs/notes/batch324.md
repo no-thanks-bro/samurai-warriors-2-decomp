@@ -442,3 +442,29 @@ Not checked elsewhere:
 
 - Parked functions with `.data` template copies whose only miss is a load hoisted above them: the constant argument in a local declared first.
 - Parked functions with a range test (`addiu -N; sltiu at`) against our `sltiu v`: the `==` chain, through an inline when negated.
+
+## Part I
+
+**Summary.** func_0022BEA0 (StatePostBattle, 0x540, the list of new pick-ups) **MATCH** (was 46.7%): fix file
+`staging/fixes/StatePostBattle__func_0022BEA0.c`; with it the unit is all C. func_00168AD0 (tu_00167600): see below. Nothing in the build changed.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0022BEA0 | 0x22BEA0 | 0x540 | 6 variants runs (about 600 versions) | see below |
+
+Check: `tools/check_fixes.py staging/fixes/StatePostBattle__func_0022BEA0.c` -> `MATCH 333/333`, `unit StatePostBattle: 19/19 MATCH, data OK` (live unit).
+
+### func_0022BEA0, in the order it was found
+
+- 46.7 -> 74.5%: the search walks a pointer (`q = W.b[p].e; for (j = 0;; j++) { .. q++; }`), not `e[j]`; one more `b->n = 0;` after the first loop; both sides of the
+  shift loop's copy through an inline that returns the element's address, `*get(p, m) = *get(p, m - 1)`: then the eight copies share one pointer.
+- -> 86.8% (all instructions there): the destination through a second inline that takes the array into a local first (`SpoGet *l = W.b[p].e; return &l[i];`): it
+  keeps the array's address as a base of its own, as the original does; the final store through the same inline.
+- -> MATCH: the declaration order `i, j, id, m, q, e` (the entry pointer last). The last loop's counter may be `i` or one of its own.
+
+### Idioms
+
+- `[code]` an 8x unrolled struct copy loop `a[m] = a[m - 1]` steps one pointer per copy (s0-s7) in ours, one or two in all in the original -> each element
+  through an inline that returns its address, `*get(p, m) = *get(p, m - 1)` (func_0022BEA0).
+- `[code]` in that loop the source is `W + p * size + folded offset`, the destination goes through a hoisted `addiu t5, t4, 0x21C` -> the destination's inline takes
+  the array into a pointer local (`T *l = W.b[p].e; return &l[i];`), the source's returns `&W.b[p].e[i]`. `l[m]` with `l` a local of the function gives eight pointers.
