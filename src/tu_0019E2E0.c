@@ -7,7 +7,7 @@
    func_0019E2E0 / func_0019EFC0 fill a side's battle-entry bonus block (D_004E5BE0.e[k] + 0x98)
    from the player's character / officer, func_0019E7D0 the officer's sc_ubase record and battle
    stats (the twin of tu_0019D020.c's func_0019DA50), func_0019F230 / func_001A0B20 are the
-   level-ups of a character / officer (giants, still asm), func_001A0380 / func_001A0580 the
+   level-ups of a character / officer (the second still asm), func_001A0380 / func_001A0580 the
    player's rewards and experience (batch 268, parked), func_001A1B40 adds experience to the
    player's officer. */
 
@@ -336,8 +336,136 @@ void func_0019EFC0(int p)
     b->f1C = 0;
 }
 
-/* func_0019F230: NON-MATCHING (98.6%, batch 295: a load order at the head, one store address and a 64-bit constant at the end), best attempt in nonmatching/tu_0019E2E0/func_0019F230.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_0019F230);
+/* a draw 0..0xFFFF (tu_001A1EB0.c's T1A_RAND) */
+#define T19E_RAND() (SPR(u32, 0x15C) = SPR(u32, 0x15C) * 0x41C64E6D + 0x3039, (SPR(u32, 0x15C) >> 16) & 0xFFFF)
+
+/* raises an item byte to count n, the off switch kept */
+static inline void t19e_give(u8 *b, u8 n) {
+    n |= (u8)(*b & 0x80);
+    *b = n;
+}
+
+/* the steps of 1 / d a stat lacks to its curve (the early return keeps the result a late temp) */
+static inline int t19e_step(int base, int lv, f32 rate, int cur, f32 d) {
+    int x = ((f32)base + (lv - 1) * rate - (f32)cur) / d;
+    if (x < 0) {
+        return 0;
+    }
+    return x;
+}
+
+/* 0..2 by a pair of cumulated percentages */
+static inline int t19e_pick(u8 *p) {
+    u32 r = T19E_RAND() % 100;
+    int j;
+    for (j = 0; j < 2; j++) {
+        if (r < p[j]) {
+            break;
+        }
+    }
+    return j;
+}
+
+/* one more point by the luck of item kind k */
+static inline int t19e_luck(T19EChr *h, int k) {
+    u8 b = h->bon[k];
+    if (!t19e_on(b)) {
+        return 0;
+    }
+    if (T19E_RAND() % 100 < (u8)(b & ~0x80) * T19E_TBL->kind[k][7]) {
+        return 1;
+    }
+    return 0;
+}
+
+/* character c's status through GameChara: another address than T19E_GS->chr[c] to the compiler,
+   func_0019F230 needs both */
+#define T19E_CH(c) ((T19EChr *)&D_004DEAB0.chara[c].f04)
+
+/* stat i: p, q = the character's status (q: read for the sum); d and a = the step and the fixed
+   part, r0..r2 the rate and p0..p5 the percentages per growth type; pre = a statement after the
+   tables (stat 0 sets h there) */
+#define T19E_UP(p, q, pre, i, d, a, r0, r1, r2, p0, p1, p2, p3, p4, p5)                        \
+    {                                                                                          \
+        f32 rate[3] = {r0, r1, r2};                                                            \
+        u8 pct[3][2] = {{p0, p1}, {p2, p3}, {p4, p5}};                                         \
+        int x;                                                                                 \
+        u64 m;                                                                                 \
+        u64 s;                                                                                 \
+        pre                                                                                    \
+        x = t19e_step(T19E_TBL->base[c][i], lv, rate[t], (p)->st[i], d);                       \
+        x += t19e_pick(pct[t]);                                                                \
+        x += t19e_luck(h, 0xA + i);                                                            \
+        x += a;                                                                                \
+        m = T19E_TBL->cap[c][i];                                                               \
+        s = (u64)(q)->st[i] + (u32)x;                                                          \
+        (p)->st[i] = m < s ? m : s;                                                            \
+    }
+
+/* character c reaches level lv: his eight stats grow (level 0x31: they take their limits) and,
+   with f, he gets the items of the level; returns 1 when he got one */
+//@ func_0019F230 0x19f230
+int func_0019F230(int c, u8 lv, int f)
+{
+    int got = 0;
+    u8 *row = T19E_TBL->crow[c];
+    u8 t = row[T19E_ROW_TYPE];
+    GameChara *g = &D_004DEAB0.chara[c];
+    T19EChr *h;
+    int i;
+
+    g->f28 = lv;
+    if (D_004DEAB0.f4310 != 3) {
+        D_004E2FA4[0] = func_001829C0();
+    }
+    if (lv == 0x31) {
+        for (i = 0; i < 8; i++) {
+            T19E_GS->chr[c].st[i] = ((u32 *)(D_00378680 + 0x340 + c * 32))[i];
+        }
+        if (f) {
+            for (i = 0; i < 10; i++) {
+                int k = (D_00378680 + 0x1550 + c * 32)[i + T19E_ROW_ITEM];
+                if (k < 0x28) {
+                    u8 n = (D_00378680 + 0x1550 + c * 32)[i + T19E_ROW_N];
+                    if ((u8)(D_004DEAB0.chara[c].fC5[k] & ~0x80) < n) {
+                        t19e_give(&D_004DEAB0.chara[c].fC5[k], n);
+                        got = 1;
+                    }
+                }
+            }
+        }
+        return got;
+    }
+    T19E_UP(T19E_CH(c), h, h = (T19EChr *)&g->f04;, 0, 5.0f, 3, 3.7f, 4.0f, 3.4f, 40, 90, 30, 70, 60, 100)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 1, 5.0f, 3, 4.0f, 3.6f, 4.4f, 30, 70, 40, 100, 0, 60)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 2, 4.0f, 1, 2.0f, 2.2f, 1.8f, 30, 70, 20, 60, 40, 80)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 3, 4.0f, 1, 2.0f, 2.2f, 1.8f, 30, 70, 20, 60, 40, 80)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 4, 4.0f, 1, 2.0f, 2.0f, 2.0f, 30, 70, 30, 70, 30, 70)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 5, 4.0f, 1, 1.4f, 1.3f, 1.5f, 60, 100, 70, 100, 50, 100)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 6, 4.0f, 1, 1.4f, 1.3f, 1.5f, 60, 100, 70, 100, 50, 100)
+    T19E_UP(&T19E_GS->chr[c], &T19E_GS->chr[c], , 7, 4.0f, 1, 2.0f, 2.0f, 2.0f, 30, 70, 30, 70, 30, 70)
+    if (f) {
+        if ((lv + 1) % 5 == 0) {
+            int k;
+            i = (lv + 1) / 5 - 1;
+            k = ((u8 (*)[1])row)[i + T19E_ROW_ITEM][0];    /* row[i + ..]; the index is added apart */
+            if (k < 0x28) {
+                u8 n = ((u8 (*)[1])row)[i + T19E_ROW_N][0];
+                u8 b = ((u8 *)h)[k + 0xC1];     /* h->bon[k] */
+                if ((u8)(b & ~0x80) < n) {
+                    n |= (u8)(b & 0x80);
+                    ((u8 *)&T19E_GS->chr[c])[k + 0xC1] = n;
+                    got = 1;
+                }
+            }
+        }
+        if (lv == T19E_TBL->crow[c][T19E_ROW_LV]) {
+            t19e_give(&T19E_GS->chr[c].bon[0x28], 1);
+            got = 1;
+        }
+    }
+    return got;
+}
 
 /* func_001A0380: NON-MATCHING (62.2%, batch 268: the flag word's address in a register), best attempt in nonmatching/tu_0019E2E0/func_001A0380.c */
 INCLUDE_ASM("asm/nonmatchings/tu_0019E2E0", func_001A0380);

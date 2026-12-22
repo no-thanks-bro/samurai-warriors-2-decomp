@@ -25,7 +25,6 @@
 extern u8 D_0037A34F[];             /* .rodata, one byte (ItemModel.c) */
 extern u8 D_0037A2B7[];             /* .rodata, one byte (ItemModel.c's D_0037A30F row) */
 void func_001D7F30(Chara *o);       /* tu_001D5740.c */
-int func_0019F230(int ch, int lv, int f);   /* tu_0019E2E0 (asm; its callers disagree) */
 void func_00262740(int p);          /* asm */
 void func_00201470(int p, int lv, int f, int a);    /* asm */
 

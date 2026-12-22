@@ -148,6 +148,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - Several stack vectors after the last declared array, one per arm → the local vector of one inline expanded several times 7886-7888 "Several stack vectors after the last declared"
 - `bne` / `beq` operands of a loaded word and a loaded byte swapped in every order → the byte through an inline returning int 7889-7891 "between a loaded word and a loaded byte swapped"
 - A compare's loaded operand used again in the guarded block, other register → assign it in the condition 7892-7893 "A compare's loaded operand used again"
+- A late store goes through the record address made at the top, the original through the one made again in the middle → two views of the record: one at the top, the other from the middle on 7915-7919 "A late access takes a saved register's copy"
 
 ## [order] the same instructions in another order
 
@@ -202,6 +203,7 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop preheader's hoisted `(y + K) * 640 / 480` with the sum in a0 (original v1), one `nop` short before `mfhi` → only the sum in a local, used in the loop and after it 7851-7854 "A loop preheader whose hoisted"
 - A global index's `++` beside a store to the element it indexes, the counter's store too early → getter / setter inlines that take the global itself, the `++` after the store 7867-7870 "of a global index beside a store to the array"
 - A size byte read through a block's byte offset adds a `la` → read it once into a local, before the block's other value 7871-7873 "A size byte read through the block"
+- `li; lw; beq` before a pointer's `addiu` in the delay slot, ours the addiu early and `v0` / `v1` swapped → read the word as a member of the big struct it lies in, not through its own symbol 7911-7914 "li v1, 3; lw v0"
 
 ## [code] instructions added or missing
 
@@ -321,3 +323,4 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A record pointer made after a local table's copy loop, ours before it → assign it inside the block, after the array initialisers 7903-7905 "A pointer made inside the first block"
 - A byte table's constant index part added apart, ours in the load's offset → `((u8 (*)[1])row)[i + K][0]` 7906-7908 "A byte table's `i + 12` added apart"
 - A 64-bit limit's two values in swapped registers → u64 locals, the limit assigned before the sum 7909-7910 "A 64-bit limit `m < s"
+- `daddiu a0, zero, 1; or` where ours has `ori 1`, an inline called with a constant → the inline changes its parameter (`n |= ...; *b = n;`) 7920-7922 "daddiu a0, zero, 1; or v1"

@@ -7899,7 +7899,7 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] `sym + c * stride` computed again although `c * stride` is shared, or the reverse*: the
   product is shared only between accesses whose view has the same text. Write every access through
   one view macro (`GS->chr[c]`); a second view of the same record (`EX[c].s`) makes the shifts again
-  (func_0019F230, parked, 88.7% -> 94.6% with the next entry).
+  (func_0019F230, 88.7% -> 94.6% with the next entry).
 - *[order] A pointer made inside the first block of a function, after its stack tables are filled;
   ours makes it before the copy*: assign it after the array initialisers in that block, not in front
   of the block (func_0019F230: a statement parameter of the block's macro).
@@ -7908,3 +7908,15 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   same but for a register (func_0019F230).
 - *[regs] A 64-bit limit `m < s ? m : s` with the registers swapped*: u64 locals, the limit assigned
   first, the sum second (func_0019F230's eight stats).
+- *[order] `li v1, 3; lw v0, %lo(X)(v0); beq v0, v1` with a pointer's `addiu` in the delay slot,
+  ours has the addiu early and the two registers swapped*: the word belongs to a big struct - read
+  the member (`D_004DEAB0.f4310`), not the symbol that splat gave the address (`D_004E2DC0[0]`)
+  (func_0019F230: 99.6% -> MATCH after about 1000 other spellings of the statement).
+- *[regs] A late access takes a saved register's copy of a record address (`s2`), the original the
+  address made again in a middle block (`v0`)*: the compiler keeps one temporary per written form of
+  the address and a single late use takes the first one that is alive. Write the uses at the top
+  through one view (`g->`, `D.chara[c].`) and those from the middle on through the other (`GS->chr[c]`)
+  (func_0019F230; `tools/regwhatif.py --keep`, stage 000002, shows which `dmove` temporary it takes).
+- *[code] `daddiu a0, zero, 1; or v1, a0, v1`, ours `ori v1, v1, 1`, in an inline called with 1*: the
+  inline changes its own parameter: `n |= (u8)(*b & 0x80); *b = n;`, not `*b = n | ...`
+  (func_0019F230).

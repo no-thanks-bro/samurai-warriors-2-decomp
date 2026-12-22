@@ -172,7 +172,7 @@ int func_00280520(int sq, int j, void *p, int a3);  /* tu_0027C110, asm (tu_0027
 int func_0033E330(int j);                       /* tu_0033BE60.c: the computer's yes / no */
 void func_002E72F0(int i, int *t0, int *t1);    /* ModelSugo6.c */
 void func_002E7A60(int i, int t0, int t1);      /* ModelSugo6.c */
-void func_0019F230(int c, int n, int x);        /* asm */
+void func_0019F230(int c, int n, int x);        /* tu_0019E2E0.c: int, a u8 level there */
 int func_002E6F10(int i);                       /* ModelSugo6.c: die i's number */
 void func_002E7B50(int i, int id, QVec *ofs);   /* ModelSugo6.c */
 void func_002E8010(int j, int id, QVec *ofs);   /* ModelSugo6.c */

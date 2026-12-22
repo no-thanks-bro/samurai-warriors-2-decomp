@@ -231,7 +231,7 @@ int func_0028A960(int j);                   /* tu_00289F90: the special events' 
 int func_0028AAB0(int j);
 int func_0028AC00(int j);
 void func_0027C110(int a0);
-void func_0019F230(int c, int n, int x);    /* asm */
+void func_0019F230(int c, int n, int x);    /* tu_0019E2E0.c: int, a u8 level there */
 int func_0033CF50(int j, int sq);           /* tu_0033BE60, asm */
 int func_0033D4B0(int j);                   /* tu_0033BE60, asm */
 

@@ -101,10 +101,11 @@ the rebuild pragma; the clamp of step 7.
 
 ### Summary
 
-func_0019F230 (tu_0019E2E0, 0x1150) is not finished: parked at 98.6% (22 rows, 1108 / 1108 instructions) in
-`nonmatching/tu_0019E2E0/func_0019F230.c`, a `--variants` file. It is the level-up: eight stats grow by a curve, a
-random part and a luck part; at level 0x31 they take their limits; with f the level's items are given.
-In `src/` only types changed (T19ETbl's stat tables, the T19E_ROW_ enum, `bon[0x29]`); the unit still all matches.
+func_0019F230 (tu_0019E2E0, 0x1150) MATCH, +1 function, 4432 bytes. It is the level-up: eight stats grow by a
+curve, a random part and a luck part; at level 0x31 they take their limits; with f the level's items are given. Two
+sessions: the first wrote it from the asm (98.6%), the second closed the three spots left. The function stays global
+(tu_0027C110 and tu_00329680 call it). `config/units.csv`: `.data` 0x3632A0-0x363320 and `.sdata`
+0x39BFA8-0x39BFE8 for the unit (the rate / percentage templates of the eight blocks), all `data OK`.
 
 | step | score |
 | --- | --- |
@@ -115,38 +116,36 @@ In `src/` only types changed (T19ETbl's stat tables, the T19E_ROW_ enum, `bon[0x
 | every access through `T19E_GS->chr[c]`, h set after the first block's tables | 94.6% |
 | the row index not folded | 95.8% |
 | declaration order got, row, t, g | 98.6% |
+| `n |= ...; *b = n;` in t19e_give (the `daddiu 1`) | 98.6%, 21 rows |
+| the item byte read once, lv / block 0 / the 0x31 loop through GameChara, the rest through T19E_GS | 99.3% |
+| block 0's sum read through h | 99.6% |
+| the mode word as `D_004DEAB0.f4310`, not `D_004E2DC0[0]` | MATCH |
 
-Left, three independent spots; all between 0x19F2B4 and 0x1A0288 is exact:
+How the second spot was found: `tools/regwhatif.py --keep` on the good and the bad version, the PCode stages compared
+after renaming the registers. The only difference was which temporary the late store used (the first record address or
+the one of block 1), so the question was the view, not the store's spelling.
 
-1. 0x19F2A4: `lw v0; li v1, 3; beq v0, v1`, `addiu s7, s1, 0x1550` in the delay slot. Ours: v0 / v1 swapped, the
-   addiu before the li.
-2. 0x1A030C: the item byte is read once, the store has an address of its own.
-3. 0x1A0334: `daddiu a0, zero, 1; or v1, a0, v1`; ours `ori v1, v1, 1`.
-
-Tried without effect (do not repeat):
-
-- Spot 1: `3 != x`, a u32 read, `!(x == 3)`, a switch, an empty then-arm, a local for 3, row set before / after lv.
-- Spot 2: 75 pairs of views for test, read and store, a u8 local for the byte, eight spellings of the store address.
-  All without the second read fall to 65-70%: the address in v0 is then no longer the one of blocks 2-8.
-- Spot 3: `1L`, long / int / u8 parameters, an enum value, `got` as the value. `u64 n = 1` costs two instructions more
-  (not looked at).
-- All 57 pragmas of `tools/pragma_variants.py --set all`: none is better than the plain version.
+What did not matter for the head (all the same 8 rows): the place of the row statement, about 30 forms of the
+condition, about 20 forms of the row's address.
 
 ### What was wrong in the item
 
 The twin it names, func_0017C2F0, scores 0.24 and is no model. The function was written from the asm.
-Budget: about 60 tool calls, and far more compile runs than ten (template sweeps of up to 100 versions).
+Budget: far more compile runs than ten (sweeps of up to 200 versions in one compile group).
 
 ### New idioms (in the guide)
 
-Four entries at the end of docs/guide/idioms.md, one index line each.
+Four entries from the first session, three from the second, at the end of docs/guide/idioms.md, one index line each.
+
+### What remains in the unit
+
+func_001A0B20 (the officer's level-up, the same shape: take func_0019F230's inlines and its two views first),
+func_0019E7D0, func_001A0380 and func_001A0580 (the last one calls func_0019F230).
 
 ### For the next review
 
-- When it matches: `config/units.csv` needs `.data` 0x3632A0-0x363320 and `.sdata` 0x39BFA8-0x39BFE8 for the unit
-  (the tables of the eight blocks). Not set now.
-- The next session goes on from the parked file; the "asm" comments at the prototypes in src/tu_0027C110.c and
-  src/tu_00329680.c stay until then.
+- Other parked functions that read `D_004E2DC0[0]` (or another symbol inside D_004DEAB0) and miss by a load order may
+  match with the member view; worth one cheap sweep.
 
 ## Part D
 
