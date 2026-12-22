@@ -396,9 +396,10 @@ Not checked elsewhere:
 
 ## Part H
 
-**Summary.** tu_001E2F60: func_001E4150 (0x150, the record id for a model id; was 85.4%) and func_001E4370 (0x160, a weapon's part table;
-was 79.8%), func_001E5D60 (0x2B0, the command that joins a link to a horse model; was 89.5%) and func_001E3580 (0x270, a link object's
-callback; was 84.4%) **MATCH**. Fix files `staging/fixes/tu_001E2F60__func_<address>.c`; nothing in the build changed.
+**Summary.** All five functions of the part **MATCH**, tu_001E2F60: func_001E9A80 (0x600, the event's draw; was 85.2%), func_001E5D60 (0x2B0, the
+command that joins a link to a horse model; was 89.5%), func_001E3580 (0x270, a link object's callback; was 84.4%), func_001E4150 (0x150, the
+record id for a model id; was 85.4%) and func_001E4370 (0x160, a weapon's part table; was 79.8%). Fix files
+`staging/fixes/tu_001E2F60__func_<address>.c`; nothing in the build changed. With them and func_001E3290 (Part G) in, the unit is all C.
 
 | function | address | size | runs | what made it match |
 | --- | --- | --- | --- | --- |
@@ -406,3 +407,38 @@ callback; was 84.4%) **MATCH**. Fix files `staging/fixes/tu_001E2F60__func_<addr
 | func_001E4370 | 0x1E4370 | 0x160 | 1 | the parts read as `w->e[j][i]` in both loops (no entry pointer), `== 2 \|\| == 3` for the range test, the record through a pointer local; the parked pragma is not needed |
 | func_001E5D60 | 0x1E5D60 | 0x2B0 | 3 | the bone models through `e2_mi` (`u16` index); the kind test an inline with both tables in pointer locals, the count through the macro, the tables through the record local |
 | func_001E3580 | 0x1E3580 | 0x270 | 3 | the first bone number in a local declared before the three template vectors (`int bone = 0x15;`), the link read after them; the tables through `u16` index inlines |
+| func_001E9A80 | 0x1E9A80 | 0x600 | 5 | the id range as an inline of three `==` tests; the count in a local before the vector is set; the model read before the kind test; no local for the resource index |
+
+Check: `tools/check_fixes.py staging/fixes/tu_001E2F60__*.c` -> MATCH 188/188 (func_001E3290, Part G), 154/154, 82/82, 88/88, 171/171, 384/384,
+`unit tu_001E2F60: 73/73 MATCH, data OK` (live unit, all six together).
+
+### Idioms
+
+- `[order]` a table read's index scaled before a loop's start values (`lui` / `li`) in ours, after them in the original -> the loop's pointer assigned before
+  the statement that reads the table, the record through a pointer local (func_001E4150; without the pointer local one register differs).
+- `[code]` a constant pair returned by if / else is masked (`andi v0, 0xFFFF`) in ours -> a `u16` local set in both arms (or a `u16` inline with two returns);
+  a `?:` or an `int` local keeps the mask (func_001E4150).
+- `[code]` `addiu -N; sltiu at, M; beqz / bnez` -> a chain of `== a || == b` tests, not `(u8)(x - a) < M` or `x - a >= M` (func_001E4370). A negated chain is not
+  folded: put the chain into an inline that returns it and negate the call (func_001E9A80).
+- `[regs]` / `[code]` an entry pointer kept beside the record in ours -> index the record in every access, `w->e[j][i]` (func_001E4370).
+- `[regs]` table and index swapped in `cond ? t[k] == x : 0` tests, the count read again in the next test -> an inline with the table in a pointer local taken from
+  the record local, and the count through the macro in one of the two tests, through the record local in the other (func_001E5D60).
+- `[order]` template vector copies that match only with a later load hoisted above them -> a constant argument in a local declared first, `int bone = 0x15;`: it takes
+  a slot in the first scheduling pass and leaves no other trace (func_001E3580; ~230 forms of declaration order did not find it).
+- `[code]` a loop test's count loaded again at the top of the body in ours -> stores to a local vector stand between: read the count into a local before them (func_001E9A80).
+- `[code]` one `daddu` more: a scaled index copied for later reads of the same tables -> drop the local that holds the first read, `t[k]` written out each time
+  (func_001E9A80; ten forms of the later reads did nothing).
+
+### For the apply part
+
+- `check_fixes.py --apply` with the six files; no `sed` line, no data range. func_001E3580's file declares func_001E3290, so it does not depend on that file.
+- Linkage: func_001E9A80 stays global (func_001E1490 of tu_001DEA00 calls it); func_001E5D60 is in a `.data` command table. func_001E3580, func_001E4150 and
+  func_001E4370 are named in no other unit (grep over `src/`, `include/`, `asm/`): static candidates, not tried.
+- The parked files' pragma for func_001E4370 is not needed. The full build was not run (harness-only).
+
+### Leads for others
+
+Not checked elsewhere:
+
+- Parked functions with `.data` template copies whose only miss is a load hoisted above them: the constant argument in a local declared first.
+- Parked functions with a range test (`addiu -N; sltiu at`) against our `sltiu v`: the `==` chain, through an inline when negated.
