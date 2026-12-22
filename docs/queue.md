@@ -276,6 +276,10 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   `lui`s of neighbouring `.bss` bytes are swapped (the bytes stored as members of one
   global, one value read into a local first): find them with a scan of the parked diffs,
   one run each, four files at most; func_001EA8C0 and func_001EAAB0 (StateConfig) first.
+- [ ] Part G: the reassignment idiom of study 320 Part C (`t = t * t; d = 12.0f * t;` - a
+  duplicated expression the original does not share) on the parked function at 0x22BD20
+  (StatePostBattle), then func_0033DA40: read each one's own diff first, and take the file
+  only when the duplicated expression is its miss (`docs/notes/batch309.md`, Part F).
 
 Notes → `docs/notes/batch322.md`.
 Commit: `tools/commit_batch.sh study 322 "<what>" staging/fixes/<each fix file>
