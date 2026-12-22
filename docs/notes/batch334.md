@@ -69,3 +69,31 @@ tu_001E2F60 func_001E4150 / func_001E4370, tu_0023BAE0 func_0023C070, tu_00245B9
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/sc_ctrl__func_00183F40.c` -> `MATCH 514/514`;
 `unit sc_ctrl: 130/130 MATCH, data OK` (on the live unit, with Part A's three functions already in it).
 For the next review: nothing.
+
+## Part C (tu_0034D1E0)
+
+**Summary.** func_0034FF80 MATCHES (0x7B0 bytes, 490 of 490 instructions) with the first variants file
+(52 versions, one run); one fix file, nothing in the build changed.
+
+| function | address | size | was | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0034FF80 | 0x34FF80 | 0x7B0 | 98.0% | the tail's `alpha` (a u8 parameter) copied into `int al`, set between the texture handle and the cursor x |
+
+Fix file: `staging/fixes/tu_0034D1E0__func_0034FF80.c`, static (only func_00350730 calls it; `tools/check_fixes.py`
+makes the unit's prototype `static void` itself). Left in the unit:
+func_0034DEF0 (Part D).
+
+### New idioms
+
+- *[order] A `lbu` of a stack parameter and its `daddu sN, v0` come before an address computation, ours after it, all else
+  equal; no order of the other statements moves it*: the u8 parameter is copied into an `int` local by a statement of its own
+  at that place (`al = alpha;`). It decides at the parameter's last use; a `u8` local does not do it. A `const int` local
+  does it only when the first call still takes the parameter - func_0034FF80, its twin func_00351E80.
+- *Method*: the matched twin's odd locals ("first, and set after tex") are the first thing to copy; order sweeps cannot
+  find a statement that is missing.
+
+### Check
+
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0034D1E0__func_0034FF80.c` -> `MATCH 490/490`, `unit tu_0034D1E0: 24/24 MATCH, data OK`.
+In a copy of the unit with the prototype static too: func_0034FF80 and its caller func_00350730 MATCH, data and layout OK.
+For the next review: nothing.
