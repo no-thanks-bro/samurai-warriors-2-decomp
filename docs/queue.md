@@ -381,7 +381,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
 - [x] Part H: SceneLoading: func_003542E0 (0x840, 91.8%, order).
 - [x] Part I: tu_00268030: func_00268A00 (0x6B0, 63.5%, flow); tu_00190780: func_001909B0
   (0x130, 90.5%, flow), func_00190B60 (0x130, 82.9%, flow).
-- [ ] Part J: MovieTelop: func_001F1960 (0x3D0, 66.7%, regs); tu_0016E9E0: func_0016ED30
+- [x] Part J: MovieTelop: func_001F1960 (0x3D0, 66.7%, regs); tu_0016E9E0: func_0016ED30
   (0x3A0, 88.9%, code); SeManager: func_00245190 (0x250, 77.2%, code).
 - [ ] Part K: tu_001B5390: func_001BF3A0 (0x1C0, 91.0%, order); StgTexture: func_001FCB90
   (0x100, 92.2%, regs).

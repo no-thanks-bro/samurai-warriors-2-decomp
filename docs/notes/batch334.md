@@ -355,12 +355,18 @@ For the next review: nothing.
 | --- | --- | --- | --- | --- |
 | func_00245190 | 0x245190 | 0x250 | 77.2% | the object number as the member of a one-member struct local; its increment last in the body; `u32` first parameter of func_002EA130 |
 | func_0016ED30 | 0x16ED30 | 0x3A0 | 88.9% | plain `p[0..11]; p += 12`, the second loop's vector through a pointer local `Vec *o = &d;` |
+| func_001F1960 | 0x1F1960 | 0x3D0 | 66.7% | the byte ranges with inclusive ends (`c <= 0x9F`), as in the matched sibling func_001F0E30 |
+
+**Summary.** All three functions MATCH (0x9C0 bytes), three fix files; nothing in the build changed. With them the three units have
+no parked function left (SeManager 50 of 50, tu_0016E9E0 7 of 7, MovieTelop 16 of 16).
 
 ### For the apply part
 
 - SeManager: **the `sed` line in the fix file's header comes first** (the unit's own prototype of func_002EA130 says `long`; the
   definition in `src/tu_002E9440.c` says `u32`). Without it the fix is one instruction off (99.3%).
 - tu_0016E9E0: nothing outside the function; the unit is complete with it (7 of 7).
+- MovieTelop: nothing outside the function. The status lines of its head comment and of SeManager's ("15/16", "49/50 ... still
+  INCLUDE_ASM") are stale once the files are in.
 
 ### New idioms
 
@@ -371,9 +377,21 @@ For the next review: nothing.
   address) after the loop counter and before the next load"*: a pointer local set at the top of the loop body (`Vec *o = &d;`) and used
   in **all** calls of the body; used only in the first call it changes nothing - func_0016ED30 (61.6% to MATCH; the parked form with a
   packet helper stood at 88.9% and led nowhere: natural body first, then regwhatif).
+- *[regs] A chain of byte range tests, `slti at, t0, 0xA0; bnez at` in the original, ours the same `slti` into a normal register
+  (`slti a3, t1, 0xA0`), and the loop's registers all shifted*: the upper end written inclusive, `c <= 0x9F` and not `c < 0xA0`
+  (both give `slti .., 0xA0`; with `<` only the last test of the chain used `$at`) - func_001F1960 (66.7% to MATCH in one run).
+
+### Leads for others (Part J)
+
+- Any parked function whose diff has `slti $at` / `sltiu $at` against ours in a normal register (or the reverse): change `<` to `<=`
+  (`>=` to `>`) with the neighbouring constant before anything else. The Shift-JIS lead byte test (0x80-0x9F, 0xE0-0xEF,
+  0xFA-0xFC) of the text parsers is the usual place.
+- A `dsll32; dsra32` before every use of a counter together with 16 unexplained bytes of frame: the struct local above.
 
 ### Check (Part J)
 
 `tools/dk.sh python3 tools/check_fixes.py --unit-file <copy after the sed line> staging/fixes/SeManager__func_00245190.c` -> `MATCH 145/145`,
 `unit SeManager: 50/50 MATCH, data OK`.
 `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_0016E9E0__func_0016ED30.c` -> `MATCH 232/232`, `unit tu_0016E9E0: 7/7 MATCH, data OK`.
+`tools/dk.sh python3 tools/check_fixes.py staging/fixes/MovieTelop__func_001F1960.c` -> `MATCH 243/243`, `unit MovieTelop: 16/16 MATCH, data OK`.
+For the next review: nothing.
