@@ -30,6 +30,10 @@ For the main session:
 - func_00190B60: its `bits` is an `int` parameter (`docs/notes/batch334.md`, Part A).
 - Byte-copy loops whose remainder differs: byte arrays as arrays of a 1-byte struct in the
   types (`docs/notes/batch326.md`, Part A).
+- func_001909B0 (tu_00190780): matches with the `fld_cell_u8` inline of study 328 Part A
+  (`docs/notes/batch328.md`).
+- A miss that `#pragma opt_propagation off` helps: a `const` parameter or a `const` local stops
+  the copy propagation without the pragma (`docs/notes/batch328.md`, Part A).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
