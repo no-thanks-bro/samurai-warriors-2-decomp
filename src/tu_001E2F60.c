@@ -847,8 +847,29 @@ void func_001E44D0(u16 k, E2Tbl *t, u16 id, E2Mi *m, u8 j) {
     }
 }
 
-/* func_001E4730: NON-MATCHING (batch 130 (95.1%, scheduling)), best attempt in nonmatching/tu_001E2F60/func_001E4730.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E4730);
+/* model k of the side becomes m */
+static inline void e2_miset(u16 k, E2Mi *m) {
+    E2_SET->f00[k] = m;
+}
+
+/* gives model k of the side the resource id: stores the id, makes the model (func_001E39D0) and
+   its parts for both part tables, then selects table 0 (1 for id 0x18) */
+//@ func_001E4730 0x1e4730
+static void func_001E4730(u16 k, u16 id, u16 a) {
+    u8 j;
+    if (id != 0x40 && (D_0051F8A0[id].f4 != 0 || (u32)(id - 0x3D) < 3)) {
+        E2_SET->f18[k] = id;
+        e2_miset(k, func_001E39D0(k, id));
+        for (j = 0; j < 2; j++) {
+            E2_SET->f1C[k] = j;
+            func_001E44D0(k, e2_tbl(k), a, E2_SET->f00[k], E2_SET->f1C[k]);
+        }
+        E2_SET->f1C[k] = 0;
+        if (id == 0x18) {
+            E2_SET->f1C[k] = 1;
+        }
+    }
+}
 
 /* the lights of model m for this frame (block SPR 0x150): direction set 0 = D_00582660, 0, and
    the direction from the side's E2Obj30 to v (zero without v or once the timer f14 has run out);
@@ -1284,8 +1305,133 @@ void func_001E6F00(E2Scr *s) {
     }
 }
 
-/* func_001E7040: NON-MATCHING (batch 141: 84.7%, registers only), best attempt in nonmatching/tu_001E2F60/func_001E7040.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E7040);
+/* a bone of a model (0x70; tu_001652F0.c's T165Bone) */
+typedef struct {
+    QVec v00;
+    QVec v10;
+    f32 m20[4][4];
+    void *f60;
+    void *f64;
+    u8 f68;
+    u8 f69;
+    u8 pad6A[6];
+} E2Bone;
+typedef struct {
+    u32 f0;
+    u32 f4;
+    int f8;
+    u32 keys[1];
+} E2Key;
+typedef struct {
+    u8 pad000[0x1F0];
+    E2Bone *f1F0;
+    E2Bone *f1F4;
+    u8 pad1F8[0x10];
+    E2Bone *f208;
+    s8 used : 1;
+    s8 b1 : 1;
+    s8 b2 : 1;
+} E2MiB;
+static inline E2Bone *e2_bones(E2MiB *p) {
+    E2Bone *e;
+    if (p->b1 && p->f1F4 != NULL) {
+        e = p->f1F4;
+    } else {
+        e = p->f1F0;
+    }
+    return e;
+}
+/* e2_valid with the count on the left: the count is loaded into the higher register and the
+   index scaled before the table is loaded (func_001E7040) */
+static inline int e2_valid3(u16 k) {
+    E2Set *r = E2_SET;
+    return r->n > k ? r->f00[k] != NULL : 0;
+}
+/* the bones up to lim of model mk at its time f10 (tu_001652F0.c's t165_pose) */
+static inline void e2_pose(E2MiB *m, u16 mk, u32 lim) {
+    E2Bone *bones = e2_bones(m);
+    f32 t = E2_SET->f10[mk];
+    E2Key *h = (E2Key *)((MdlObj20 *)E2_SET->f04)[mk].f0;
+    u32 *p = h->keys;
+    u32 i;
+    u32 type;
+    u32 w;
+    u32 k;
+    u32 n;
+    u32 cnt;
+    f32 *q;
+    f32 v;
+    u32 ty;
+
+    for (i = 0; i < h->f4; i++) {
+        w = *p;
+        k = w & 0xFF;
+        n = (w >> 13) & 7;
+        cnt = (w >> 18) & 0x3FFF;
+        q = (f32 *)(p + 1);
+        if (!(lim < k)) {
+            E2Bone *b;
+
+            type = (w >> 8) & 0x1F;
+            if (n == 0) {
+                v = 0.0f;
+            } else if (n == 1) {
+                v = q[0];
+            } else {
+                int j;
+                f32 prev = 0.0f;
+                f32 *s;
+                f32 u, d;
+
+                for (j = 0; q[j] <= t; j += n) {
+                    prev = q[j];
+                }
+                s = &q[j];
+                d = s[0] - prev;
+                u = (t - prev) / d;
+                v = s[4] + (s[1] * (u * (u * u)) + s[2] * (u * u) + u * s[3]);
+            }
+            b = &bones[k];
+            b->f68 = 1;
+            ty = type;
+            switch (ty) {
+            case 0: b->v10.x = v; break;
+            case 1: b->v10.y = v; break;
+            case 2: b->v10.z = v; break;
+            case 3: b->v00.x = v; break;
+            case 4: b->v00.y = v; break;
+            case 5: b->v00.z = v; break;
+            }
+        }
+        p = (u32 *)q + n * cnt;
+    }
+}
+
+/* sets the bones of model k from its key stream at the model's time (each channel gives one
+   value of a bone), then rebuilds the matrices of the bones it changed */
+//@ func_001E7040 0x1e7040
+void func_001E7040(u16 k) {
+    E2MiB *m;
+    E2Bone *r;
+    u32 i;
+    u32 lim;
+    if (E2_SET->f18[k] == 0x3E) {
+        lim = 6;
+    } else {
+        lim = 8;
+    }
+    if (e2_valid3(k) ? ((MdlObj20 *)E2_SET->f04)[k].f0 != 0 : 0) {
+        m = (E2MiB *)E2_SET->f00[k];
+        e2_pose(m, k, lim);
+        r = m->f208 = e2_bones(m);
+        for (i = 0; i < lim; i++, r++) {
+            if (r->f68) {
+                r->f68 = 0;
+                vu0Micro50(r->m20, &r->v10, &r->v00);
+            }
+        }
+    }
+}
 
 typedef struct {
     u32 f0;             /* 0x00 */
@@ -1563,8 +1709,100 @@ static void func_001E8B70(void) {
     vu0Normalize(&D_00582660, &D_00582660);
 }
 
-/* func_001E8BE0: NON-MATCHING (batch 177: 48.9%, the zero init of n and the side index kept across loops), best attempt in nonmatching/tu_001E2F60/func_001E8BE0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001E2F60", func_001E8BE0);
+/* the side's event record read as a direct member (E2_EV: a cast view) */
+#define E2_EVD (&D_00582340[D_0039C5C0])
+u16 func_001E4150(u16 id);
+static void func_001E4730(u16 k, u16 id, u16 a);
+int func_001DE9D0(int n);                           /* tu_001DE8B0.c */
+static inline u32 e2_bit1(u16 k) {
+    return 1 << k;
+}
+static inline u16 e2_f4(u16 k) {
+    return E2_EV->fF4[k];
+}
+static inline u16 e2_f134(u16 k) {
+    return E2_EV->f134[k];
+}
+
+/* sets up the event's side models: counts the linked ones, makes a model for every bit of the
+   event's model mask, then gives each linked one four free model slots and makes the same model
+   there */
+//@ func_001E8BE0 0x1e8be0
+void func_001E8BE0(E2Scr *s) {
+    int n = 0;
+    u16 *lk[2] = {0};
+    int cnt;
+    u16 k;
+    u16 **w;
+    u32 bit;
+    u16 u;
+    u16 v;
+    int j;
+    int c;
+    if (!(s->f00 & 1)) {
+        return;
+    }
+    cnt = func_001DE9D0(E2_EV->fF0);
+    for (k = 0; k < cnt; k++) {
+        if (e2_lnk(k)) {
+            n++;
+        }
+    }
+    if (n >= 3) {
+        return;
+    }
+    w = lk;
+    E2_SET->n = cnt + n * 4;
+    func_001E3EE0();
+    for (k = 0; k < E2_SET->n; k++) {
+        if ((bit = 1 << k) & E2_EVD->fF0) {
+            if (bit & E2_EVD->f68) {
+                *w++ = E2_SET->f30[k];
+            }
+            u = func_001E4310(func_001E42A0(E2_EVD->fF4[k]));
+            v = func_001E4150(E2_EVD->f134[k]);
+            func_001E4730(k, u, v);
+            if (bit & E2_EVD->f6C) {
+                E2O10 *o = &E2_SET->f08[k];
+                func_00147F60(o);
+                func_00147F80(E2_EVD->f70[k], o);
+                E2_SET->f14[k] = 0;
+                E2_SET->f24[k] |= 0x20;
+            }
+        }
+    }
+    for (j = 0; j < 2; j++) {
+        if (lk[j] == NULL) {
+            break;
+        }
+        c = 0;
+        for (k = 0; k < E2_SET->n; k++) {
+            u32 m = e2_bit1(k);
+            if (!(m & E2_EVD->fF0)) {
+                lk[j][c] = k;
+                c++;
+                E2_EVD->fF0 |= m;
+                if (c >= 4) {
+                    break;
+                }
+            }
+        }
+    }
+    for (k = 0; k < E2_SET->n; k++) {
+        if (e2_lnk(k)) {
+            u = func_001E4310(func_001E42A0(e2_f4(k)));
+            v = func_001E4150(e2_f134(k));
+            for (j = 0; j < 4; j++) {
+                func_001E4730(E2_SET->f30[k][j], u, v);
+            }
+        }
+    }
+    D_0039C5C8[0] = 0x20;
+    D_0039C5C8[3] = 0x50;
+    D_0039C5C8[1] = 0x20;
+    D_0039C5C8[2] = 0x20;
+    func_001E8B70();
+}
 
 //@ func_001E91C0 0x1E91C0
 void func_001E91C0(void) {

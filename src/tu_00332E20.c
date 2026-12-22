@@ -3,7 +3,7 @@
    batch 143 (docs/notes/batch142.md, docs/notes/batch143.md); the unit starts at 0x332310
    since batch 145 (the file map's rows tu_00332310 / tu_00332390 / tu_00332500 /
    tu_00332CF0 joined: func_00332310 is a static callee, the class tables mix the rows -
-   docs/notes/batch143.md "Unit boundary"). Parked attempts: nonmatching/tu_00332E20/.
+   docs/notes/batch143.md "Unit boundary"). All C since batch 313.
 
    Object tasks of the stage objects (Obj70): func_0024EB20 / func_0024EB50 (tu_0024EDC0)
    start a task for an object with a class (.rodata 0x398FD0-0x399350: init / free / update /
@@ -2033,12 +2033,122 @@ void func_003372D0(O33 *o, Chara *c) {
 }
 
 
-/* func_003376F0: NON-MATCHING (97.9%, o->f54 loaded into v0 and copied into a0 in the delay slot), best attempt in nonmatching/tu_00332E20/func_003376F0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003376F0);
+typedef struct { u8 pad[0x10]; T33Vec lo; T33Vec hi; } T33Box;
+
+/* The update of the stage-object class D_00399300: four hit tests along the sides of the
+   object's box */
+//@ func_003376F0 0x3376f0
+void func_003376F0(O33 *o) {
+    T33Hit s;
+    T33Vec d;
+    T33Vec c;
+    T33Vec a;
+    T33Vec p1;
+    T33Vec b;
+    T33Vec p2;
+    u16 id = o->f54;
+    T33Mat *m = (T33Mat *)o;   /* the object starts with its matrix */
+    T33Box *h = func_002081F0(id);
+    vu0SubVector(&d, &h->hi, &h->lo);
+    vu0InterVector(&c, &h->hi, &h->lo, 0.5f);
+    s.f10 = 100.0f;
+    s.f0 = &p1;
+    s.f4 = &p2;
+    a.w = 1.0f;
+    b.w = 1.0f;
+    s.f8 = NULL;
+    s.fC = 50.0f;
+    a.y = 100.0f + h->lo.y;
+    a.z = c.z;
+    a.x = h->lo.x - 51.0f;
+    b.x = 398.0f + a.x;
+    b.y = a.y;
+    b.z = c.z;
+    vu0ApplyMatrix(&p1, m, &a);
+    vu0ApplyMatrix(&p2, m, &b);
+    func_001FAED0(&s, 1);
+    a.x = 51.0f + h->hi.x;
+    b.x = a.x - 398.0f;
+    vu0ApplyMatrix(&p1, m, &a);
+    vu0ApplyMatrix(&p2, m, &b);
+    func_001FAED0(&s, 1);
+    a.x = c.x;
+    b.x = c.x;
+    a.z = h->lo.z - 51.0f;
+    b.z = 398.0f + a.z;
+    vu0ApplyMatrix(&p1, m, &a);
+    vu0ApplyMatrix(&p2, m, &b);
+    func_001FAED0(&s, 1);
+    a.z = 51.0f + h->hi.z;
+    b.z = a.z - 398.0f;
+    vu0ApplyMatrix(&p1, m, &a);
+    vu0ApplyMatrix(&p2, m, &b);
+    func_001FAED0(&s, 1);
+}
 void func_003376F0(O33 *o);
 
-/* func_003379F0: NON-MATCHING (97.9%, the same first-argument copy as 0x3376F0), best attempt in nonmatching/tu_00332E20/func_003379F0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_00332E20", func_003379F0);
+typedef struct { f32 v[4]; } __attribute__((aligned(16))) T33V4;
+typedef struct { u8 pad[0x10]; T33V4 lo; T33V4 hi; } T33BoxV;
+
+/* The update of the stage-object class D_00399308: a row of hit tests along the longer side of
+   the object's box */
+//@ func_003379F0 0x3379f0
+void func_003379F0(O33 *o) {
+    T33Hit s;
+    T33V4 d;
+    T33V4 c;
+    T33V4 a;
+    T33V4 p1;
+    T33V4 b;
+    T33V4 p2;
+    T33V4 st;
+    u16 id = o->f54;
+    T33Mat *m = (T33Mat *)o;   /* the object starts with its matrix */
+    T33BoxV *h = func_002081F0(id);
+    int i;
+    int j;
+    u32 n;
+    u32 k;
+    f32 w;
+    f32 l;
+    vu0SubVector(&d, &h->hi, &h->lo);
+    vu0InterVector(&c, &h->hi, &h->lo, 0.5f);
+    s.f8 = NULL;
+    s.f0 = &p1;
+    s.f4 = &p2;
+    s.f10 = 100.0f;
+    s.fC = 100.0f;
+    if (d.v[0] >= d.v[2]) {
+        i = 2;
+        j = 0;
+    } else {
+        i = 0;
+        j = 2;
+    }
+    w = 202.0f + d.v[i];
+    l = d.v[j] - 202.0f;
+    n = (u32)(l / vu0Sqrt(88804.0f - w * w)) + 1;
+    st.v[i] = 0.0f;
+    st.v[j] = l / (f32)n;
+    st.v[1] = 0.0f;
+    st.v[3] = 0.0f;
+    a.v[i] = h->lo.v[i] - 101.0f;
+    a.v[j] = 101.0f + h->lo.v[j];
+    a.v[1] = 0.0f;
+    a.v[3] = 1.0f;
+    b.v[i] = w + a.v[i];
+    b.v[j] = a.v[j];
+    b.v[3] = 1.0f;
+    b.v[1] = 0.0f;
+    vu0ApplyMatrix(&p1, m, &a);
+    vu0ApplyMatrix(&p2, m, &b);
+    vu0ApplyMatrix(&st, m, &st);
+    for (k = 0; k < n; k++) {
+        vu0AddVector(&p2, &p2, &st);
+        func_001FAED0(&s, 1);
+        vu0AddVector(&p1, &p1, &st);
+    }
+}
 void func_003379F0(O33 *o);
 
 //@ func_00337D00 0x337D00

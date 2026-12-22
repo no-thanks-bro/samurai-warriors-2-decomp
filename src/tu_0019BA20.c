@@ -111,8 +111,8 @@ int func_0019A520(u32 i);                               /* sc_ubase.c (sc_ubase.
 
 /* this unit's functions still in asm (parked; static once they match - only func_0019CB90
    calls them) */
-void func_0019C050(int m);
-void func_0019C3F0(void);
+void func_0019C050(u32 m);
+static void func_0019C3F0(void);
 
 /* ---- helpers ---- */
 
@@ -342,11 +342,114 @@ static u32 func_0019BF30(T19BW *w, int id, int m)
     return f;
 }
 
-/* func_0019C050: NON-MATCHING (best 82.8% (registers / stack slots: k and the unit slot pointer swap s3 / s5, stop / i / m in other slots)), best attempt in nonmatching/tu_0019BA20/func_0019C050.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019BA20", func_0019C050);
+/* the per-side counters behind the unit list (tu_001BF8E0.c's T1BFSide) */
+typedef struct {
+    u8 pad00000[0x168E0];
+    int mx[3];          /* 0x168E0 (= D_004FC4C0) */
+    int n[3];           /* 0x168EC (= D_004FC4CC) */
+} T19BSide;
+#define T19B_SIDE   ((T19BSide *)&D_004E5BE0)
 
-/* func_0019C3F0: NON-MATCHING (best 99.0% (order only: the group IV is stepped before the unit-slot IV)), best attempt in nonmatching/tu_0019BA20/func_0019C3F0.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0019BA20", func_0019C3F0);
+/* Places the troops of the stage's set-up block: for each record its soldiers around its point */
+//@ func_0019C050 0x19c050
+void func_0019C050(u32 m)
+{
+    Sc4C794C *const s = &D_004C794C;
+    u32 n;
+    u32 i;
+    int stop;       /* no unit slot is left */
+    u32 k;
+    T19BW *w;
+    T19BU *u;
+    u32 f;
+    u32 c;
+    s16 x;
+    s16 z;
+    int side;
+    int ids[12];    /* the soldiers' tile ids */
+    n = *s->p - 4;
+    w = (T19BW *)s->f4;
+    u = T19B_U(D_004FC480[0]);
+    stop = 0;
+    for (i = 0; i < n; i++, w++) {
+        if (T19B_U(w->f14)->flags & 0x30) {
+            continue;
+        }
+        if (T19B_ON(w->f18)) {
+            continue;
+        }
+        if (stop) {
+            w->f0F = 0;
+            continue;
+        }
+        f = func_0019BF30(w, 0x252, 0);
+        c = func_0019BC50(w, ids, m);
+        z = w->f04;
+        x = w->f02;
+        for (k = 0; k < c; k++) {
+            if (ids[k] != 0x1E2 && !func_0019A780(w, k, x, z)) {
+                continue;
+            }
+            func_001C2770(w, u, ids[k], f);
+            side = u->f79;
+            {
+                int v = ++T19B_SIDE->n[side];
+                if (T19B_SIDE->mx[side] < v) {
+                    T19B_SIDE->mx[side] = v;
+                }
+            }
+            func_001C1E70(w, u, &D_004E5BE0.grp[u->f00->f10]);
+            func_001F9FC0(u);
+            if ((u8)side) {
+                D_004CA8B8[0] += u->f74 + 1;
+            }
+            u++;
+            if ((u32)(u - T19B_U(0)) >= 0x184) {
+                break;
+            }
+        }
+        w->f02 = T19B_CLAMP(x);
+        w->f04 = T19B_CLAMP(z);
+        w->f0F = k;
+        if (k < c) {
+            stop = 1;
+        }
+    }
+    D_004FC4C0[0] = D_004FC4C0[0] * 7 / 5;
+}
+
+/* Places the records of the stage's set-up block that name a fixed unit slot, from slot 4 on */
+//@ func_0019C3F0 0x19c3f0
+static void func_0019C3F0(void)
+{
+    Sc4C794C *const s = &D_004C794C;
+    u8 *t = D_004CA8AC[0];
+    u32 i;
+    int k = 4;      /* unit slot */
+    int g = 4;      /* its group record */
+    T19BW *w = (T19BW *)s->f4;
+    u32 n = *s->p - 4;
+    for (i = 0; i < n; i++, w++) {
+        T19BBool none = w->f14 != 0x184;
+        if (!none) {
+            int side = t[w->f08 + 0xB];
+            int id;
+            w->f16 = side;
+            id = func_0019BD90(w);
+            func_001C2770(w, T19B_U(k), id, func_0019BF30(w, id, 1));
+            func_001C1E70(w, T19B_U(k), &D_004E5BE0.grp[g]);
+            func_001F9FC0(T19B_U(k));
+            if ((u8)side) {
+                if (t19b_unit_ok(T19B_U(k)) || !(T19B_U(k)->flags & 0x40000)) {
+                    D_004CA8B8[0] += T19B_U(k)->f74 + 1;
+                }
+            }
+            g++;
+            k++;
+        }
+    }
+    D_004FC480[0] = k;
+}
 
 //@ func_0019C590 0x19c590
 void func_0019C590(int i)

@@ -51,6 +51,10 @@ One section per part. What made each function match is in the notes of the study
 | 11 | func_0017B170 (tu_0017B170; the unit is all C) | study 332 Part G | head comment |
 | 11 | func_00268A00 (tu_00268030; the unit is all C) | study 334 Part I | func_001B04F0's parameters are (.., int alpha, f32 sx, f32 sy, int e, u32 *out) in cmnparts.c, tu_001B5390.c and tu_00268030.c |
 | 11 | func_00306150 (tu_00300360) | study 328 Part D | none |
+| 12 | func_0019C050, func_0019C3F0 (tu_0019BA20; the unit is all C) | study 332 Parts H, I | func_0019C050's parameter u32 in the unit's prototype |
+| 12 | func_001E4730, func_001E7040, func_001E8BE0 (tu_001E2F60) | study 324 Part G | none |
+| 12 | func_00301530 (tu_00300360; the unit is all C) | study 328 Part D | head comment |
+| 12 | func_003376F0, func_003379F0 (tu_00332E20; the unit is all C) | study 332 Part H | head comment |
 
 `staging/improved/tu_00236970__func_002391A0.c` (97.1%, the same code with more tried forms in its header) went over the parked file.
 

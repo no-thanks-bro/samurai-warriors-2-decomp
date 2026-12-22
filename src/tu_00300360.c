@@ -9,7 +9,7 @@
    library - quaternion / matrix functions (0x300590, 0x3006E0, 0x3008A0, 0x300980, 0x301FC0),
    the physics body T305Phys with its cached mass / inertia / inverse inertia (0x300C80-0x300E50),
    the impulse factor (0x300B80), the contact response (0x300F80), one step (0x3013E0), gravity
-   (0x301510), the ground contact (0x301530, parked) and its impact effect (0x3003E0), stop /
+   (0x301510), the ground contact (0x301530) and its impact effect (0x3003E0), stop /
    apply an impulse (0x301760 / 0x301810), and the shape callbacks of the two .rodata tables
    D_003981B0 (a box: 0x301AA0, 0x301B30, 0x301B80, 0x301C40) and D_003981A0 (round shapes:
    0x301E50, 0x301EA0, 0x301F00, 0x305AE0); 0x301D80 is the distance of a point to a box.
@@ -40,7 +40,7 @@
    draw-table entry func_003098F0), 22 (objects thrown along a parabola, D_005E8200 /
    D_005E8180), 26 (a counter slot D_0039C790), 27 (slot id lists D_005E8110), 28 (object bit
    rows D_005E8010) and 29 (effects spawned at an object, D_005E7BD0).
-   Parked (nonmatching/tu_00300360/): 0x301530. */
+   All C since batch 313. */
 
 #include "common.h"
 #include "types.h"          /* Obj70, Chara D_00484350, Rec240 D_004C4130, GameState, QVec */
@@ -1009,7 +1009,54 @@ void func_00301510(T305Phys *c, f32 dt)
 }
 
 /* the ground contact: 1 (and the ground normal in n) when the body is in the ground */
-INCLUDE_ASM("asm/nonmatchings/tu_00300360", func_00301530);
+//@ func_00301530 0x301530
+int func_00301530(T305Phys *c, QVec *n, f32 dt)
+{
+    T305Gnd g;
+    QVec p;
+    QVec r;
+    QVec pl;
+    QVec u;
+    QVec w;
+    QVec s;
+    f32 vn;
+    f32 e;
+    f32 dep;
+    f32 d;
+    f32 push;
+
+    g.pos = c->pos;
+    func_001FA780(&g);
+    vu0CopyVector(&p, c->pos);
+    vu0CopyVector(&pl, &g.nrm);
+    p.y = g.hit.x;
+    pl.w = vu0InnerProduct(&p, &g.nrm);
+    dep = ((T301Contact)c->fn[3])(c, &pl, &r);
+    p.y = g.hit.y;
+    d = vu0InnerProduct(&p, &g.nrm) - pl.w;
+    if (dep <= d) {
+        func_00300B40((Mat *)c->pos, &r, &u);
+        vn = vu0InnerProduct(&u, &g.nrm);
+        if (d < dep - vn) {
+            push = d - dep;
+            e = vn * (vn * func_00300C80(c));
+            vu0ScaleVector(&w, &g.nrm, push);
+            vu0AddVector(&w, &r, &w);
+            vu0AddVector(&w, c->pos, &w);
+            func_003003E0(g.f04, &w, e * c->f124);
+        }
+    }
+    if (dep < 0.0f) {
+        func_00300F80(c, &r, &g.nrm, dt);
+        vu0ScaleVector(&s, &g.nrm, -dep);
+        vu0AddVector(c->pos, c->pos, &s);
+        if (n != NULL) {
+            vu0CopyVector(n, &g.nrm);
+        }
+        return 1;
+    }
+    return 0;
+}
 
 /* stop the body's motion at the offset r */
 //@ func_00301760 0x301760
