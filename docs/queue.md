@@ -270,7 +270,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
 - [x] Part A: func_002AC6E0 (SceneCharaSel, 0xE40, 68.5%): its two loops
   `for (i = 0; i < w->n; i++)` end with `slt at` in the original - write `w->n > i`, no
   rotateloops pragma (`docs/notes/batch305.md`, Part B).
-- [ ] Part B: func_00277A00 (tu_002691D0, 48.8% - the unit's last asm function): below
+- [x] Part B: func_00277A00 (tu_002691D0, 48.8% - the unit's last asm function): below
   60%, so written again from the asm in the forms of func_00276CA0 / func_00277330 (the
   digit loops with `n > j`) and func_00270C00 (the division in the loop head,
   `i++, a /= 10`) - `docs/notes/batch305.md`, Parts B / C.

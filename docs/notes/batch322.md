@@ -63,3 +63,55 @@ run raised the score. The last run only checked simpler spellings.
 
 Nothing to decide. The `.rodata` match of the two tables is checked by `--data`; the full build was not run
 (harness-only).
+
+## Part B
+
+### Summary
+
+func_00277A00 (tu_002691D0, 0x550, starts the KO count display: the digits of v rounded down to a multiple of 50;
+parked at 48.8% since batches 226 / 257): **MATCH**, fix file `staging/fixes/tu_002691D0__func_00277A00.c`. It was the
+unit's last asm function. Checked against the live unit and headers:
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_002691D0__func_00277A00.c
+MATCH        staging/fixes/tu_002691D0__func_00277A00.c  340/340  marker -1 line, desc +3 lines
+unit tu_002691D0: 25/25 MATCH, data OK
+```
+
+| address | size | runs | what made it match |
+| --- | --- | --- | --- |
+| 0x277A00 | 0x550 | 5 (106 versions, the parked one included) | the x of each arm in a local next to the y, both read before the colour; `i` declared before `j` |
+
+### What moved the score
+
+- 48.8% -> 90.3%, one run of forms changed together, not scored one by one: `x = (int)px;` once per arm (the parked file wrote
+  `(int)px` in all four corners), and the start of func_00277330 (`T26AHud *const h = &D_00583100; T26ARec *r = &h->r[k];`
+  first, then the two flags; the flags before `r` cost 2.7%).
+- -> 92.4%: the other declaration order. Later narrowed down: only `i` before `j` counts (with `j` first 7 instructions
+  have the two counters' registers swapped); the places of the other locals do not matter.
+- -> 99.7%: `x = (int)px; y = (int)py;` as the first statements of each arm, before the colour and the UVs (the
+  original starts the y division and loads px above the first store), and the step written as `36.0f * 6.4f` / `36.0f * 12.8f`:
+  the original's constants are 0x43666667 / 0x43E66667, `230.4f` / `460.8f` give ...66.
+- -> MATCH: the second corner's UV with its halves swapped, `(u64)T26A_TO(w) << 16 | (u64)T26A_TO(u + 39)`, as in func_0026EBA0.
+
+The item's two leads do not apply: `j < n` and `n > j` both match (the loop ends with a plain `slt a3`, not `slt at`), and
+`v /= 10` in the loop head loses two `nop`s (86.5% against 90.3%); it stays in the body before the inner loop.
+
+### Idioms
+
+- `[regs]` a loop body in quite other registers, one instruction or two too many, and a float cast to int several times in
+  a block (`(int)px` in four macros) -> the cast once into a local at the top of the block.
+- `[referent]` a float constant one bit off a round decimal (0x43E66667 against 460.8f) -> a product of two constants the
+  function already uses (`36.0f * 12.8f`).
+- `[regs]` only the counters of two nested loops swapped -> swap their declarations (inner one first here).
+
+### For the apply part
+
+- `check_fixes.py --apply` with this one file; no change of `config/units.csv`, no new type or prototype.
+- By hand: the unit's head comment (all 25 functions are C).
+- Static candidate: its only callers are func_0026EBA0 / func_0026F750 of the same unit; `static` in the prototype and the
+  definition was tried on a copy of the unit: 25/25, data OK.
+
+### For the next review
+
+Nothing to decide. The full build was not run (harness-only).
