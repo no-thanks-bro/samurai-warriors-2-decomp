@@ -161,7 +161,9 @@ are left out of the sweep).
   data range, no include); then the unit's head comment, which still calls the function
   asm, is edited by hand, and the idioms of `docs/notes/batch320.md` Part C go into the
   guide (the one on a duplicated expression also where the guide lists that class as
-  open). Fix files the main session adds to this line go in the same way; any other
+  open). Also `staging/fixes/tu_0030BFF0__func_0031B3D0.c`
+  (study 320 Part D: stays global, its caller func_00315430 is asm; the unit's head
+  comment by hand; the two idioms of Part D into the guide). Any other
   file in `staging/fixes/` or `staging/improved/` belongs to the running study.
 
 Notes → `docs/notes/batch309.md`.
