@@ -74,7 +74,7 @@ study is in), and in Parts A / B the units of the parked files they match.
   run each with the table const (the edit goes in only with a match, and then every unit
   that uses the table is checked). A table of the results in the notes.
 - Part B dropped (2026-12-22): every fast lane tries its own files without their pragma.
-- [ ] Part C (tools, no decomp by hand): the sweep of batch 309 Part A below its limits
+- [x] Part C (tools, no decomp by hand): the sweep of batch 309 Part A below its limits
   (func_0025D480 matched from 88.3% there): `tools/sweep_parked.py --class order --min 70`
   and `--class code,flow --min 85`, one seed each, only the files Part A of item 309 did
   not run (table in `docs/notes/batch309.md`) and none in a unit of items 322 / 324. What
@@ -329,7 +329,7 @@ Units of this item: sc_ctrl, tu_0034D1E0, tu_00250FD0, StatePreBattle, tu_0034B3
   SceneLoading, tu_00268030, tu_00190780, MovieTelop, tu_0016E9E0, SeManager, tu_001B5390,
   StgTexture.
 
-- [ ] Part A: sc_ctrl: func_001894D0 (0xC0, 95.7%, code), func_00183A20 (0x350, 91.0%, order),
+- [x] Part A: sc_ctrl: func_001894D0 (0xC0, 95.7%, code), func_00183A20 (0x350, 91.0%, order),
   func_001898D0 (0x110, 90.8%, flow).
 - [ ] Part B: sc_ctrl: func_00183F40 (0x810, 70.2%, flow).
 - [ ] Part C: tu_0034D1E0: func_0034FF80 (0x7B0, 98.0%, order).
