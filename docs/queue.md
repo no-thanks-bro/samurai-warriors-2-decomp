@@ -37,6 +37,9 @@ For the main session:
 - func_001A1F20, func_001C2770, func_001DBC10, func_001E4150, func_001E4370, func_0023C070,
   func_00247FA0 read the record table pointer D_004C7850: when the original loads it twice and
   ours once, read the table through a view type (`docs/notes/batch334.md`, Part B; unchecked).
+- **Every parked function, first check (one run)**: its callees of the same unit made `static`
+  (also a callee that is global in `src/` today). It alone fixed func_00202100 and
+  func_001A50E0 (`docs/notes/batch332.md` Part A, `docs/notes/batch326.md` Part B).
 
 Next free batch numbers: **315** (real build), **336** (harness).
 
