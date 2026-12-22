@@ -53,3 +53,76 @@ Taken out of the final version one at a time: without the casts of the seen bit 
 - An item for the real-build lane is needed to apply the fix file.
 - The full build was not run (harness-only).
 - Lead, not tried: func_0022BEA0 (46.7%, the unit's last one) and other parked functions with record copies could take the function-level locals.
+
+## Part B
+
+**Summary.** func_00167AD0 (tu_00167600, 0x1000, a character's per-frame matrix update) **MATCH** (was 71.3%). One fix file,
+`staging/fixes/tu_00167600__func_00167AD0.c`; nothing in the build changed. The function needs one pragma, `opt_propagation off`.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_00167AD0 | 0x167AD0 | 0x1000 | 11 variants runs and 2 pragma sweeps (one over the item's ten; the score rose from step to step) | see below |
+
+Check: `tools/check_fixes.py staging/fixes/tu_00167600__func_00167AD0.c` -> `MATCH 1022/1022`, `unit tu_00167600: 29/29 MATCH, data OK`
+(against the live `include/` before the commit).
+
+### What was wrong, in the order it was found
+
+- 69.7 -> 79.5%: the parked file's open question "how is `m` real with one web". The colouring trace with the spill scores showed that ours picks
+  `m` first to be pushed over the limit, because every use inside the weapon loop weighs 16 (2 outside a loop) and `m` is hardly used in loops. The
+  original's order only comes out when the weapon loop's uses weigh 2, and that loop is also the one whose labels have no padding `nop`: it holds
+  dead code that MWCC removes late, `if (0) { func_0014E750(w->f44); }` (what the original's statement was is not known; three forms and places gave the same).
+  In the same step `atk` is set after `m`.
+- -> 88.9%: `w->f44` and the results of func_00169350 in different variables (one variable for all: 89.5% in the final version).
+- -> 96.0%: a counter of its own for each of the three blade loops.
+- -> 98.1%: the call of func_001676C0: the bit, the mask, the slot's base `(u8 *)o + i * 0x70` and the compare each in a local, in this order;
+  func_0014D760 with a u8 flag (a1 loaded first, a0 in the delay slot).
+- -> 99.6%: `#pragma opt_propagation off`: the flag `hit` of the ten effects then stays in a3 and the `&&` value is copied to it.
+- -> 99.9%: the second call of func_0016DCC0: the matrix and the 1.0f in locals, the constant set after the call.
+- -> MATCH: `part = i * 0x70; part += (int)o;` for the kind test (operand order of the `addu`).
+
+Taken out of the final version one at a time: no pragma 98.5%, no `if (0)` 86.5%, the unit's prototype of func_0014D760 99.8%, `atk` before `m` 97.8%,
+one blade counter 93.0%, one pointer variable 89.5%, 1.0f written in the call 99.7%, `T167W(o)[i].f48` 99.9%.
+Not needed: the enum counters of the parked file (`int` gives the same).
+Tried for the pragma's place, without effect: the flag assigned again, a second variable, u8 / u16 / s8 / s16 / long / enum types, an inline for the
+`&&` or for the whole call, `? 1 : 0`, `!!`, `!= 0`, `for (;;) { .. break; }`, `do .. while (0)`, `if (0)` blocks around it.
+
+### Idioms
+
+- `[regs]` a rotation of the s-registers around a value used mostly outside the loops (ours gives it the last one), and one loop of the original has no
+  padding `nop` before its labels while the others have -> an `if (0) { .. }` block in that loop: its uses then count as straight code in the colouring
+  too, not only for the padding (func_00167AD0, 69.7 -> 79.5%; 86.5% without it at the end).
+- `[regs]` one loop counter in different registers in look-alike inner loops (a2 / v0 / a2, ours one register for all) -> a counter variable for each loop
+  (88.9 -> 96.0%).
+- `[order]` an address argument's `sll; subu; sll; addu` before a float compare that is another argument, its last `addiu` after it -> the record's base
+  without the member offset in a local (`cw = (View *)((u8 *)o + i * 0x70)`), then the compare in a local, `cw->w` in the call.
+- `[order]` a call's bitfield argument loaded after a float constant's `lui; mtc1`, both through v1 -> the nested call's result and the constant in locals,
+  the constant set after the nested call.
+- `[order]` `addu a0, a0, s0` for `o->w[i].f48`, every one-expression spelling gives `s0, a0` -> two statements on an int: `t = i * 0x70; t += (int)o;`.
+- `[regs]` a flag kept in the argument register a3, the `&&` value computed in v1 and copied to a3 (`daddu a3, v1`), ours the `&&` value in a3 itself ->
+  `#pragma opt_propagation off` (no plain form found).
+
+### Method
+
+`regwhatif.py --passes` shows only the neighbours left; the value pushed over the limit is the one with the lowest spill score / neighbours. A copy of the tool
+whose `show()` in `print_passes` prints `m._spill[i]` beside each value answered the question in one run. In these traces a definition counted 1 and
+a use 2, both times 8 per loop level.
+
+### For the apply part
+
+- `check_fixes.py --apply` with the one file. The head adds seven inlines and one macro; no include, extern or prototype.
+- `config/units.csv`: no change; D_00363010 (.data) stays asm.
+- By hand: the unit's head comment (29 of 30 in C; only func_00168AD0 left, parked 84.8%).
+- func_0014D760 is declared again inside the function as `(void *, u8)`. The unit's other prototype can be changed to that and the inner line removed
+  (checked: MATCH too).
+- Linkage: global (MotionManager.c and tu_00161620.c call it).
+
+### For the next review
+
+- An item for the real-build lane is needed to apply the fix file.
+- The full build was not run (harness-only).
+- Lead, tried once in a scratch copy: with `u8 flag` in the definitions of both func_0014D760 and func_00149B00 (tu_00147B30.c) that unit keeps 63 of 64
+  functions; only func_0014D930 changes (6 bad, 96.5%). If that one matches with u8 as well, the prototypes agree everywhere.
+- The spill score is worth printing in `tools/regwhatif.py --passes` itself (one line in `show()`).
+- Lead: a parked function whose s-registers are rotated and whose loops differ in padding should be tried with the `if (0)` block first; func_00168AD0 (the
+  unit's last one) was not looked at.
