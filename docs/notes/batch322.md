@@ -682,3 +682,59 @@ I did not look at the compiler's stages, so why the symbol's type and the casts 
 - How the model was found: `card.py` named func_00181470 only as "none at 0.40 or more (best 0.27)", but its data table listed four symbols that only
   tu_00181470 also uses. For a parked function without a twin, the one other unit that uses its rarest data symbols is worth reading first.
 - The full build was not run (harness-only).
+
+## Part K
+
+### Summary
+
+func_00166FC0 (tu_001652F0, 0x3D0, the pose of a character's first bones at the current frame; parked at 72.4%): **MATCH**, fix file
+`staging/fixes/tu_001652F0__func_00166FC0.c`. No edit outside the function. It was the unit's last asm function.
+
+```
+tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_001652F0__func_00166FC0.c
+MATCH        staging/fixes/tu_001652F0__func_00166FC0.c  243/243  marker -1 line, head +56, desc +3 lines
+unit tu_001652F0: 10/10 MATCH, data OK; new data items: .rodata +1 (the unit's config/units.csv row may need a data range: ...)
+```
+
+| address | size | was | sweeps | what made it match |
+| --- | --- | --- | --- | --- |
+| 0x166FC0 | 0x3D0 | 72.4% | 4 (132 versions, the last one a check of what is needed) | the unit's t165_anm and the loop of t165_keys as an inline that takes the character and picks bones and time itself |
+
+### func_00166FC0
+
+| step | score |
+| --- | --- |
+| the parked version | 72.4% |
+| the unit's matched forms: t165_anm, the key loop of t165_keys as an inline, the root bone block of func_00166280 | 91.8% |
+| `r` declared before `i` for the last loop | 97.1% |
+| the inline takes `o` and has `bones`, `h`, `p`, `t` as its own locals | **MATCH** |
+
+- With the bones as an argument of the inline the bones and the loop counter swap t2 / t3 whatever the argument order, the place of the declaration or a
+  copy (36 versions, all 97.1%). The loop written out in the function's body matches too (five declaration orders, all MATCH); I took the inline because it is the
+  unit's form.
+- In the inline the bones must be picked before `h`; after `h`, `p` and `t`: 93.8%.
+- Needed, each checked by taking it out of the final version: `ty = type;` (without: 97.1%), `!(lim < k)` (`k <= lim`: 97.1%), the difference in a local d
+  (97.9%), `u * u` written out (with u2 and no d: 95.1%), the second name of the action (`Act *c = act;`, 95.9%), `r` before `i` (94.7%).
+- t165_mtx as an inline for the last loop was dropped: MWCC then calls vu0Micro50 instead of inlining it. The same happens to t165_anm when its call stands in
+  t165_pose's argument list.
+- The item's "key loop in an inline that returns" does not apply here: this loop has no early exit. What carried over from func_00166C40 is t165_anm and the curve.
+
+### Idioms
+
+- `[regs]` a pointer picked just before an inlined loop and that loop's counter swapped, and no argument or declaration order changes it -> let the inline pick
+  the pointer itself from the object it is given (or write the loop in the body), so that it is a local and not an argument (func_00166FC0, 97.1% -> MATCH).
+- `[calls]` ours calls a small inline that it inlines elsewhere -> its call stands in another inline's argument list, or inside another inline: give the result
+  a local in the outer function, or write that block out.
+
+### For the apply part
+
+- `config/units.csv`: the unit's .rodata range becomes `0x376ED0-0x376F08` (now `0x376ED0-0x376EF0`; the jump table at 0x376EF0 comes from C). This agrees with the
+  file map's .rodata row and with the next unit's range (Weapon starts at 0x376F08).
+- `check_fixes.py --apply` with the one file; no header or prototype change (MotionManager.c's local prototype already has `Chara *`).
+- By hand: the unit's head comment (the .rodata 0x376EF0-0x376F08 "stay asm" remark).
+- Linkage: stays global (func_00178440 of MotionManager calls it, `tools/refs.py`).
+
+### For the next review
+
+- Item 311 Part H covers the fix file; it needs the `config/units.csv` change above in the same commit.
+- The full build was not run (harness-only).

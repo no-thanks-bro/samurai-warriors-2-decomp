@@ -194,7 +194,7 @@ Commit: `tools/commit_batch.sh build 309 "<what>"` — a commit per part.
 Needs: 309 ticked. Units of this item: those of the fix files (never a unit the running
 study is in), and in Parts A / B the units of the parked files they match.
 
-- [ ] Part A: `.rodata` tables declared without `const` in `include/` (D_0039B550,
+- [x] Part A: `.rodata` tables declared without `const` in `include/` (D_0039B550,
   D_0039BE40, D_0039BE60, D_00378680 and what a search adds - batch 318 Part F matched
   func_00288190 by one `const`): for each table the parked functions that read it, one
   run each with the table const (the edit goes in only with a match, and then every unit
@@ -291,7 +291,7 @@ Notes → `docs/notes/batch320.md`.
 Commit: `tools/commit_batch.sh study 320 "<what>" staging/fixes/<each fix file>
 staging/improved/<each file>` — a commit per part.
 
-### [ ] 322 | harness-only (study) | parked functions with a lead from the rounds of batches 301-318, one lead a part
+### [x] 322 | harness-only (study) | parked functions with a lead from the rounds of batches 301-318, one lead a part
 
 Needs: 320 ticked (one harness session at a time). Each part names its function(s), what
 is left and the form to try; three forms at most, then save the best version with the
@@ -335,7 +335,7 @@ out a wrong value and a missing `const` first (studies 314 Part D, 318 Part F). 
   twin func_001EA8C0 (StateConfig, study 322 Part F: enum locals, flags as `? 1 : 0`).
 - [x] Part J: func_00218550 (MiniMap): the untried lead of study 322 Part G (its notes, "Part
   G"); its own diff first.
-- [ ] Part K: func_00166FC0 (tu_001652F0, 72.4%, the unit's last asm function): the same
+- [x] Part K: func_00166FC0 (tu_001652F0, 72.4%, the unit's last asm function): the same
   misses as func_00166C40, which study 322 Part H matched (the key loop in an inline that
   returns) - the same forms.
 - Parts E, F, G, H: no file of a unit that item 309 Part G edits (tu_001B5390, cmnparts,
