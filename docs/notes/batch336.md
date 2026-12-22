@@ -63,3 +63,47 @@ D_005BE140.save;`, with D_004E0BFC (= D_004DEAB0.f214C, the frame counter) read 
 before it. The struct types in the staging file are ready for it.
 
 **For the next review:** nothing to decide for Part A.
+
+## Part B - tu_0028AFD0: func_0028C210
+
+**Summary.** func_0028C210 (0xA50, 660 instructions, the way back from the board game: the held
+state goes back into the game state, the frame counter runs on, the pads get their vibration
+set-up again) **MATCH**, first session, never tried before. The unit is complete: 2/2.
+
+| function | address | size | runs | what made it match |
+| --- | --- | --- | --- | --- |
+| func_0028C210 | 0x28C210 | 0xA50 | 3 (two of them variants files, 16 + 12 versions) | Part A's struct assignment; on / off as an enum; the pads through the array, no pointer; `f0000 = 0` before the counter goes back |
+
+Scores: 85.2% (first draft, `? 0 : 1` and types.h's padn_ok form) -> 98.0% (enum on / off, the pad
+tests as `D_0043FA00[k].fl.open` / `.ok`) -> 99.7% (the second pad set-up by index in an inline)
+-> MATCH (the two single stores after the copy swapped).
+
+**Types.** `f2E1C[0x24]` of `T28FSave` is now `T28FPad pad[2]` (17 key bytes and the flag byte
+D_004E18DD / D_004E18EF, StateConfig.c's PadRec); the copy is the same code, func_0028AFD0
+still matches.
+
+**New idioms**
+
+- *One pad's flag byte is `lui a2; addiu a2; lbu 0(a2)` ... `sb 0(a2)` but the byte after it has
+  its own `lui`, and for index 0 everything is direct*: no pointer in the C. Each access is
+  `D_0043FA00[k].fl.x` through an inline with a constant k; MWCC shares the address by itself. A
+  `pd = &D_0043FA00[k]` or `fl = &...` local lost 4 to 11%.
+- *A flag's address in a saved register over calls (`s0`), though only two reads use it*: both
+  reads as inlines with the index as parameter, on the extern object itself (98.0% -> 99.7%); a
+  pointer local for that element, or a cast view for that element alone, gives the same code. A
+  cast view for BOTH elements costs two instructions (95.3%).
+- *Two constants / registers off in the middle of a long block copy*: they came from the code
+  after the copy (what is live in s0), not from the copy. Fix the tail first.
+
+**Promotion list** (replaces Part A's "nothing can be promoted alone")
+
+- The whole unit goes in: `tu_0028AFD0,c,0x28AFD0-0x28CC60,,,` right after the row `tu_00289F90`; no
+  data ranges.
+- Both functions stay global: func_0028C210's callers are in StateBattle, tu_0027C110 and
+  tu_00327170.
+- The file includes `tu_00103060.h` (the pads), still not types.h or sugoroku.h (Part A).
+
+**Check:** `tools/verify.sh staging/tu_0028AFD0.c` -> 2/2 match, order OK, VERIFY PASS.
+
+**For the next review:** tu_0028AFD0 is ready for the real-build agent. It is a staging file, not a
+fix file, so the "take every fix file" rule of item 313 does not find it.

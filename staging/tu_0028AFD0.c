@@ -5,7 +5,7 @@
    Board game (sugoroku): the game block D_005BE140. Its first 0x2E48 bytes are a copy of the
    first 0x2E48 bytes of the game state D_004DEAB0 (what the save holds), kept while the board
    game uses the game state for its own battles. func_0028AFD0 sets a game up, func_0028C210
-   (the way back) is not written yet.
+   is the way back. Both functions match (batch 336).
 
    Not included on purpose: types.h (its D_004DEAB0 is a GameState) and sugoroku.h (its
    D_005BE140 is a u8 array). The copy matches only as an assignment between two OBJECTS of the
@@ -13,6 +13,7 @@
    its own) and folds each member's offset into %lo; through a cast it is one block copy. */
 
 #include "common.h"
+#include "tu_00103060.h"  /* D_0043FA00, func_001036C0 */
 
 /* ---- types ---- */
 
@@ -36,6 +37,12 @@ typedef struct {
 typedef struct {
     u8 g0 : 2;
 } T28FCfg1;
+
+/* a player's pad set-up (StateConfig.c PadRec) */
+typedef struct {
+    u8 key[0x11];
+    T28FBits fl;        /* 0x11: b1 = vibration on, b2 = the pad's flag b3 */
+} T28FPad;              /* 0x12 */
 
 /* the saved part of the game state. The split into members is what the copy shows: an array of
    up to 4 bytes is copied as loads, then stores (so f2E1A is an array of 2), a longer one as a
@@ -72,7 +79,7 @@ typedef struct {
     T28FBits f2E18;     /* 0x2E18 = D_004E18C8 */
     T28FBits6 f2E19;    /* 0x2E19 = D_004E18C9 */
     u8 f2E1A[2];
-    u8 f2E1C[0x24];
+    T28FPad pad[2];     /* 0x2E1C the pad set-ups of the two players */
     T28FCfg f2E40;      /* 0x2E40 = D_004E18F0, the settings */
     T28FCfg1 f2E41;
     u8 f2E42;
@@ -143,6 +150,9 @@ typedef struct {
     u8 area;            /* 0xC */
     u8 padD;
 } T28FCell;
+
+/* func_001036C0's second argument */
+typedef enum { T28F_ON, T28F_OFF } T28FOff;
 
 /* ---- data (all extern) ---- */
 
@@ -233,4 +243,47 @@ void func_0028AFD0(void) {
     D_005BE140.goal = 0;
 }
 
-/* func_0028C210: asm */
+/* the vibration of pad k as in player pl's set-up (the bit set = on) */
+static inline void t28f_vib(int k, int pl) {
+    func_001036C0(k, D_004DEAB0.pad[pl].fl.b1 ? T28F_ON : T28F_OFF);
+}
+
+/* player pl's flag for t28f_pad_b3 */
+static inline int t28f_b2(int pl) {
+    return D_004DEAB0.pad[pl].fl.b2 != 0;
+}
+
+/* pad k is open and was read this frame (types.h padn_ok, without its pointer) */
+static inline int t28f_pad_ok(int k) {
+    if (D_0043FA00[k].fl.open) {
+        return D_0043FA00[k].ok == 1;
+    }
+    return 0;
+}
+
+static inline void t28f_pad_b3(int k, int v) {
+    if (t28f_pad_ok(k)) {
+        D_0043FA00[k].fl.b3 = v ? 1 : 0;
+    }
+}
+
+/* the way back from the board game: the game state takes over the held one, only its frame
+   counter runs on; nothing is held any more. Then the pads get their set-up again: 0 and 4 the
+   two players', 1 to 3 without vibration. */
+//@ func_0028C210 0x28c210
+void func_0028C210(void) {
+    u32 cnt = D_004DEAB0.f214C;
+    D_004DEAB0 = D_005BE140.save;
+    D_005BE140.save.f0000 = 0;
+    D_004DEAB0.f214C = cnt;
+    t28f_vib(0, 0);
+    t28f_vib(4, 1);
+    func_001036C0(1, T28F_OFF);
+    func_001036C0(2, T28F_OFF);
+    func_001036C0(3, T28F_OFF);
+    t28f_pad_b3(0, t28f_b2(0));
+    t28f_pad_b3(4, t28f_b2(1));
+    t28f_pad_b3(1, 0);
+    t28f_pad_b3(2, 0);
+    t28f_pad_b3(3, 0);
+}
