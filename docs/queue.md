@@ -69,6 +69,8 @@ For the main session:
   parameter has another type; seven candidates are in `docs/notes/batch330.md`, Part G.
 - An address that ours folds into the loads or hoists out of a loop and the original does not:
   an inline that changes its own parameter (`docs/notes/batch328.md`, Part F).
+- Ours shares an equal expression (CSE) and the original computes it twice: an inline with one
+  `const` parameter (func_001ADFD0, `docs/notes/batch328.md`, Part G).
 
 Next free batch numbers: **315** (real build), **338** (harness).
 
