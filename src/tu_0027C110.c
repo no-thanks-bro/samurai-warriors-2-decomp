@@ -9,7 +9,8 @@
    Batch 295 Part D: func_0027C110 and func_0027EBA0 C (study 306's fixes). Batch 297 Part B:
    func_0027DF30 C; Part C: func_0027CBB0 C. Batch 299 Part B: func_00287030 C; Part C:
    func_00281420 C. Batch 301 Part A: func_00281FD0 C; Part C: func_00280520 and
-   func_00280960 C; Part D: func_00284FB0 and func_00285670 C (func_00288190 is the last one parked).
+   func_00280960 C; Part D: func_00284FB0 and func_00285670 C (func_00288190 the last one
+   parked). Batch 307 Part E: func_00288190 C (study 318 Part F) - all 97 functions are C.
 
    The board-game (sugoroku) square events: func_00286D40 runs the event state machine,
    its steps return the next state; func_00285EF0 dispatches on the square kind
@@ -429,7 +430,7 @@ extern T27Ps D_005C1310;
 extern u8 D_005BE129[];             /* the turn slot the cursor shows */
 extern u8 D_005C127E[];             /* = D_005C127A.turn as its own label */
 int func_00299650(void);                                    /* PartsSugo6 */
-void func_00288190(int sq, int *out, int prev, int more);   /* tu_0027C110 (parked) */
+static void func_00288190(int sq, int *out, int prev, int more);
 void func_0029A280(QVec *pos, int *d);                      /* PartsSugo6.c */
 typedef enum { T27_E0 } T27E;
 
@@ -1514,7 +1515,7 @@ u8 func_00280D60(int sq, int j) {
     int f = D_005C127A.size;
     int k;
     int h;
-    u8 *e;
+    const u8 *e;
     u8 o;
     u8 r;
     for (k = 0; k < 4; k++) {
@@ -3401,5 +3402,109 @@ static int func_00288170(int k) {
     return D_0038C980[k].f2;
 }
 
-/* func_00288190: NON-MATCHING (batch 241: 99.6%, one delay slot of the first direction loop), best attempt in nonmatching/tu_0027C110/func_00288190.c */
-INCLUDE_ASM("asm/nonmatchings/tu_0027C110", func_00288190);
+/* t27_cell with a u32 square: the second load of a direction test */
+static inline T27Cell *t27_cellu(u32 sq) {
+    if (D_005C127A.size == 1) {
+        return (T27Cell *)(D_0038C9F0 + sq * 14);
+    }
+    return (T27Cell *)(D_0038C9F0 + sq * 14 + 0x460);
+}
+/* the diagonals: the link goes into out[a] and also into the straight direction out[b] */
+#define T27_ST2(a, b) { int e_ = list[k]; out[a] = e_; c++; out[b] = e_; }
+
+/* The eight neighbours of board square sq: out[0..7] = the linked square lying in that
+   direction, 0x50 = none */
+//@ func_00288190 0x288190
+static void func_00288190(int sq, int *out, int prev, int more) {
+    int list[4];
+    int n;
+    int k;
+    int v;
+    s16 x, z;
+    int c;
+
+    if (D_005C127A.size == 0) {
+        more = 0;
+    }
+    n = 0;
+    for (k = 0; k < 3; k++) {
+        v = t27_cell(sq)->link[k];
+        if (v != 0xFF && prev != v) {
+            list[n] = v;
+            n++;
+        }
+    }
+    if (more) {
+        v = t27_cell(sq)->fA;
+        if (v != 0xFF && prev != v) {
+            list[n] = v;
+            n++;
+        }
+    }
+    x = t27_cell(sq)->x;
+    z = t27_cell(sq)->z;
+    out[0] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (x == t27_cell(list[k])->x && z < t27_cellu(list[k])->z) {
+            out[0] = list[k];
+        }
+    }
+    out[4] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (x == t27_cell(list[k])->x && t27_cellu(list[k])->z < z) {
+            out[4] = list[k];
+        }
+    }
+    out[2] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (z == t27_cell(list[k])->z && x < t27_cellu(list[k])->x) {
+            out[2] = list[k];
+        }
+    }
+    out[6] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (z == t27_cell(list[k])->z && t27_cellu(list[k])->x < x) {
+            out[6] = list[k];
+        }
+    }
+    c = 0;
+    out[1] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (z < t27_cell(list[k])->z && x < t27_cellu(list[k])->x) {
+            T27_ST2(1, 0)
+        }
+    }
+    out[3] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (t27_cell(list[k])->z < z && x < t27_cellu(list[k])->x) {
+            T27_ST2(3, 4)
+        }
+    }
+    if (c == 1) {
+        if (out[1] != 0x50) {
+            out[2] = out[1];
+        } else {
+            out[2] = out[3];
+        }
+    }
+    c = 0;
+    out[7] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (z < t27_cell(list[k])->z && t27_cellu(list[k])->x < x) {
+            T27_ST2(7, 0)
+        }
+    }
+    out[5] = 0x50;
+    for (k = 0; k < n; k++) {
+        if (t27_cell(list[k])->z < z && t27_cellu(list[k])->x < x) {
+            T27_ST2(5, 4)
+        }
+    }
+    if (c == 1) {
+        if (out[7] != 0x50) {
+            out[6] = out[7];
+        } else {
+            out[6] = out[5];
+        }
+    }
+}

@@ -274,6 +274,8 @@ inserted in idioms.md, `--show "words"` gives a new reference).
 - A loop preheader two instructions short with a hoisted `trunc.w.s; mfc1` of a sprite's y in another place → `x = fx; y = fy;` at the top of the arm, before the pointer; unknown place: `tools/order_sweep.py` 8287-8290 "A loop's preheader two instructions short"
 - A preheader with the same hoisted constants in another order → move the loop body's statements that use them 8308-8309 "A loop preheader with the same hoisted constants in another order"
 - The constants of two straight-line float values in another order → swap the two assignments 8310-8311 "The constants of two straight-line float values"
+- A constant store the original keeps above `k = 0`, in a block that loads from a `.rodata` table → declare the table `extern const` 8341-8343 "A constant store that the original keeps above"
+- Is a store waiting for a load? → probe with `__restrict` on the store's pointer, then look for the const table 8344-8345 "Is a store waiting for a load?"
 
 ## [code] instructions added or missing
 

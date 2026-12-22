@@ -485,7 +485,7 @@ static void func_002AB6A0(s16 *r, u8 a)
     int x;
     CsChara *ch;
     int lv;
-    u8 *t;
+    const u8 *t;
 
     func_002A7F90(r[0], r[1], 0, r[2], r[3], a, 3);
     save = D_0047C0A4[0];

@@ -72,7 +72,9 @@ def main():
                 src = path
             start = "%s/%s.start.c" % (a.keep, func)
             with open(start, "w", encoding="utf-8", newline="\n") as f:
-                f.write(tag[0] + "//== best\n" + text[tag.end():])
+                # up to the closing brace: a `#pragma pop` after it belongs to the file
+                body = re.match(r"(?s).*?^\}\n", text[tag.end():], re.M)
+                f.write(tag[0] + "//== best\n" + (body[0] if body else text[tag.end():]))
         out, best, _ = scores(src, func, start)
         if not best:
             print("| %s | %s | %s | | | | start does not compile: %s |"

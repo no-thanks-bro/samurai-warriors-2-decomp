@@ -19,7 +19,7 @@
 */
 static inline T327SqT *t327_sq(int i)
 {
-    u8 *e;
+    const u8 *e;
     if (G->size == 1) {
         e = D_0038C9F0 + i * 14;
     } else {

@@ -7192,8 +7192,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
   constant's `mtc1`, a loop counter's `= 0`, an argument's sign extension, a loop index `subu`)
   against a plain instruction: no source form moved it in five functions (statement order,
   two-definition locals, volatile reads, block-scoped pointers, for-init orders, the pragma
-  sweep) - one form, then park (func_002CBBD0, func_0021F9B0, func_00288190, func_002AD970,
-  func_0018D8E0, study 292).
+  sweep) - one form, then park (func_002CBBD0, func_0021F9B0, func_002AD970, func_0018D8E0,
+  study 292; the fifth, func_00288190, was a table without `const`, study 318).
 - *[order] A GS scissor word whose y1 << 48 term the original computes first*: the y1 term as an
   s64 local assigned before the word, the other three terms in the expression with `| e` last -
   y1's chain moves up (func_002191D0, 93.6 -> 96.3%, not a match: y0 still first).
@@ -8338,3 +8338,8 @@ VU0 start-up, sort and memory utilities; put into the guide by batch 265 Part B)
 - *[regs] The two `lui`s of a pair of byte stores in each other's register, the instruction order right*: store through the
   members of the enclosing block (`D_004E18F0.pad[3]`), not through the bytes' own symbols, the value the original loads first in
   a local; look for another unit that writes the same bytes (func_001EB700).
+- *[order] A constant store that the original keeps above `k = 0` (`sw; blez; daddu k`), ours below it, in a block that starts with
+  a load from a `.rodata` table*: declare the table `extern const` (and the local pointers to it): the store then does not wait for
+  the load. A const cast at the access does not do it (func_00288190, D_0038C9F0).
+- *[order] Is a store waiting for a load?* Probe: `__restrict` on the pointer the store goes through. If the block becomes right,
+  look for what makes the two independent (a const table); restrict itself broke the loops (func_00288190).

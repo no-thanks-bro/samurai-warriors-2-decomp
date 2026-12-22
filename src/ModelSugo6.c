@@ -485,7 +485,7 @@ void func_002E72F0(int i, int *t0, int *t1) {
     u8 c;
     u32 v;
     u8 *r;
-    u8 *e;
+    const u8 *e;
     for (k = 0; k < 4; k++) {
         if (i == (f == 1 ? (int)D_0038C9F0[SG_GAME->pl[k].fD * 3 + 0x77E]
                          : (int)D_0038C9F0[SG_GAME->pl[k].fD * 3 + 0x77F])) {

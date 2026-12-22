@@ -1427,7 +1427,7 @@ static void func_00294590(int k, int x, int y) {
     s16 q[4];
     u8 buf[0x80];
     f32 v[4];
-    u8 *e;
+    const u8 *e;
     u8 *sq;
     int f;
     int i;
