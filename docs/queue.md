@@ -168,7 +168,7 @@ group by group, until nothing waits. Notes: one short section per part in
 `docs/notes/batch313.md`. First of all for Part A: the fix file of study 324 Part B
 (tu_00167600; its notes say how to clean up the redeclared func_0014D760).
 
-- [ ] Part A: apply session.
+- [x] Part A: apply session.
 - [ ] Part B: apply session.
 - [ ] Part C: apply session.
 - [ ] Part D: apply session.

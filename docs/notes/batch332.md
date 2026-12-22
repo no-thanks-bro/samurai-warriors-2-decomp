@@ -298,6 +298,7 @@ Leads for others:
 | --- | --- | --- | --- |
 | func_0019C050 | 0x3A0 | MATCH (was 82.8%), 7 runs | the parameter `u32 m` (it was int); the ids read as `ids[k]`, not through a pointer; set-up order n, w, u, stop; `k` declared before `w` before `u` |
 | func_00102FF0 | 0x40 | MATCH (was 86.7%), 4 runs | it returns the arena's size (the caller ignores it) |
+| func_00102BA0 | 0x160 | MATCH (was 94.3%), 7 runs | the loop `for (b = h->first; ; b = b->next)` ending in `if (b->next == 0) return 0;` |
 
 Check of func_0019C050: **one edit outside the function**, the unit's prototype gets the u32
 parameter (the `sed` line is in the fix file's header). On a copy of the unit with that line,
@@ -321,3 +322,14 @@ Check of func_00102FF0: **one edit outside the function**, its prototype returns
 in the fix file's header). On a copy of the unit with that line, `tools/dk.sh python3
 tools/check_fixes.py --unit-file COPY staging/fixes/tu_00102A50__func_00102FF0.c` -> MATCH, unit 12/12,
 data OK.
+
+Check of func_00102BA0: `tools/dk.sh python3 tools/check_fixes.py staging/fixes/tu_00102A50__func_00102BA0.c`
+-> MATCH, data OK; no edit outside the function. tu_00102A50 is all C with the two.
+
+- [flow] A padding nop the original has in front of a label right after a loop's `return 0;` arm (`lw v1,
+  4(v1); bnez v1, head; nop; b end; daddu v0, zero, zero; nop; found:`), ours without it, everything else
+  exact -> the test looks at the next element before the step: `for (b = first; ; b = b->next) { ...; if
+  (b->next == 0) return 0; }` (also as `while (1)` with the step after the test). The step block is empty
+  after the copy is merged, but it counted as the loop code in front of the label. `do ... while (b)`,
+  `b = b->next; if (b == 0) return 0;` and some 60 other shapes (outer loops, dead blocks, inlines) lack
+  the nop.
