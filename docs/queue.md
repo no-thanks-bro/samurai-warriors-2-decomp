@@ -149,6 +149,13 @@ are left out of the sweep).
 - [ ] Part D: func_00149B00 (tu_00147B30, 0x3C60, fresh - the largest function left):
   ten runs, then `| CONTINUE` once if it stands above 85%; a second continuation only
   above 95%.
+- [ ] Part E (apply, launched right after Part A): the three SceneStageSel fix files of
+  study 320 Parts A / B, together in one `tools/check_fixes.py --apply`
+  (`staging/fixes/SceneStageSel__func_002B1D00.c`, `__func_002B2F90.c`,
+  `__func_002B05B0.c`); then the two comments of the unit that `docs/notes/batch320.md`
+  names are edited by hand, and the idioms of its Parts A / B go into the guide (standing
+  lines 1 and 3). Any other file in `staging/fixes/` or `staging/improved/` belongs to
+  the running study and is left alone.
 
 Notes → `docs/notes/batch309.md`.
 Commit: `tools/commit_batch.sh build 309 "<what>"` — a commit per part.
