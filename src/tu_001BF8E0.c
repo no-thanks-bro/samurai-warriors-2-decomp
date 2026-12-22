@@ -636,8 +636,59 @@ void func_001C02B0(T1BFU *u) {
     func_0017FF80(u);
 }
 
-/* func_001C0380: NON-MATCHING (93.1%:), best attempt in nonmatching/tu_001BF8E0/func_001C0380.c */
-INCLUDE_ASM("asm/nonmatchings/tu_001BF8E0", func_001C0380);
+/* the current life: at least 1, at most the maximum */
+#define T1BF_LIFE_CUR(a, b) ((s16)T1BF_MAX((s16)MIN(a, b), 1))
+
+/* sets a battle entry's life block (life, attack, defence, speeds) from its unit and its
+   unit-base record */
+//@ func_001C0380 0x1c0380
+void func_001C0380(T1BFE *e, T1BFU *u, T1BFRec *r, s16 a, s16 b) {
+    T1BFLife *l = &e->f80;
+    int max;
+    f32 sc;
+    f32 m;
+    int atk;
+    int def;
+    s16 hp;
+    f32 x;
+    f32 y;
+    s16 v;
+    if (e->fB8 & 0x6C) {
+        sc = 1.0f;
+    } else {
+        sc = func_001F45D0(u, 2);
+    }
+    if (e->fB8 & 0x80) {
+        func_001F9230(u->f7E, &m);
+    } else {
+        m = 1.0f;
+    }
+    if (e->fB8 & 0x8000) {
+        atk = u->f54;
+        def = u->f56;
+    } else {
+        atk = m * (sc * r->f10);
+        def = m * (sc * r->f12);
+    }
+    hp = r->f14;
+    x = 0.1f * r->f16;
+    y = 0.1f * r->f18;
+    l->f0 = max = a;
+    l->f2 = T1BF_MAX((s16)((s16)max < T1BF_LIFE_CUR(a, b) ? max : T1BF_LIFE_CUR(a, b)), 0);
+    if (l->f4 < l->f2) {
+        l->f4 = l->f2;
+    }
+    v = l->f2;
+    l->f4 = T1BF_MAX((s16)MIN(l->f0, v), 0);
+    v = r->f0E;
+    l->f6 = v;
+    l->f8 = T1BF_MAX((s16)MIN(v, 0), 0);
+    l->fA = T1BF_MAX(T1BF_MIN((s16)atk, 1000), 1);
+    l->fC = T1BF_MAX(T1BF_MIN((s16)def, 1000), 1);
+    l->fE = T1BF_MAX(T1BF_MIN(hp, 300), 1);
+    l->f10 = t1bf_fmax(t1bf_fmin(x, 24.0f), 1.0f);
+    l->f14 = t1bf_fmax(t1bf_fmin(y, 24.0f), 1.0f);
+}
 
 //@ func_001C0880 0x1C0880
 static void func_001C0880(T1BFE *e) {

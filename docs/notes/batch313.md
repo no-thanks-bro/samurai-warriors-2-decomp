@@ -20,3 +20,8 @@ One section per part. What made each function match is in the notes of the study
 | 3 | func_0034DEF0, func_0034FF80 (tu_0034D1E0, static; the unit is all C) | study 334 Parts C, D | none |
 | 3 | func_0023B120 (DistantView; the unit is all C) | study 332 | the packet inlines (dv_w4, dv_w2, dv_ad) and their include moved above it (check_fixes said CLASH: dv_ad defined again below) |
 | 3 | func_001A4AD0, func_001A6730 (tu_001A1EB0) | study 326 Parts C, D | none |
+| 4 | func_002DF5C0 (StateShop; the unit is all C) | study 330 Part B | func_002DF380 static (prototype and definition) instead of the fix file's own prototype |
+| 4 | func_001C0380 (tu_001BF8E0; the unit is all C) | study 324 Part D | none |
+| 4 | func_00238780, func_00238A50 (tu_00236970) | study 328 Parts B, C | none |
+| 4 | func_00254090, func_00254440 (tu_00250FD0, static; the unit is all C) | study 334 Part E | head comment |
+| 4 | func_00257A50 (tu_00257480; the unit is all C) | study 324 Part E | none |

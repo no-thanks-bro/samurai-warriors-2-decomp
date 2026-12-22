@@ -965,13 +965,146 @@ void func_002384D0(StageHdr *h, u8 *a, u8 *b)
     }
 }
 
-/* PARKED: nonmatching/tu_00236970/func_00238780.c (70.1%, batch 103: loop structure of the
-   nibble pass; its head lists the declarations it needs) */
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238780);
+void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8]);
 
-/* PARKED: nonmatching/tu_00236970/func_00238A50.c (86.5%, batch 111: breadth-first fill of the
-   blk / out tables; registers and frame exact, two scheduling spots left) */
-INCLUDE_ASM("asm/nonmatchings/tu_00236970", func_00238A50);
+/* the cost tables of the entries of stage record idx (func_00238A50), their minima per neighbour
+   test k, and the costs above the minimum into the blocks of h->fF4 */
+//@ func_00238780 0x238780
+void func_00238780(StageHdr *h, int idx)
+{
+    FldCell *r = &((FldCell *)h->f50)[idx];
+    u8 buf[8][16][8];
+    u8 pos[4];
+    u32 i;
+    TuE k;
+
+    for (i = 0; i < r->f0->f1D; i++) {
+        u8 *e = TU_ENTS(r) + i * 16;
+
+        func_00238A50(h, e, ((TuBlk (*)[16][8])h->fF4)[(e - h->f5C) / 16], buf[i]);
+    }
+    for (k = 0; k < 11; k++) {
+        FldCell *c;
+        TuFn *t = &D_0037C460[k];
+
+        *(u16 *)pos = r->f0->f4;
+        if (t->fn(h, pos, pos, t->arg) == 0) {
+            c = NULL;
+        } else {
+            c = fld_cell(h, pos);
+        }
+        if (c != NULL) {
+            u8 *mn = r->f20[k];
+            u32 j;
+            u32 m;
+
+            for (j = 0; j < c->f0->f1D; j++) {
+                u8 v = 0xFF;
+
+                for (m = 0; m < r->f0->f1D; m++) {
+                    if (buf[m][k][j] < v) {
+                        v = buf[m][k][j];
+                    }
+                }
+                mn[j] = v;
+            }
+            for (m = 0; m < r->f0->f1D; m++) {
+                u8 *s = buf[m][k];
+                TuBlk *b = ((TuBlk (*)[16][8])h->fF4)[r->f0->f1E + m][k];
+
+                for (j = 0; j < ((FldInfo **)c)[0]->f1D; j++) {
+                    b[j].w = s[j] - mn[j];
+                }
+            }
+        }
+    }
+}
+
+/* breadth-first fill of the 11 x 8 tables blk / out from the cell entry ent (queue q of
+   neighbour / entry pairs) */
+//@ func_00238A50 0x238a50
+void func_00238A50(StageHdr *h, u8 *ent, TuBlk (*blk)[8], u8 (*out)[8])
+{
+    u8 pos0[2];
+    TuSel s0;
+    u8 pos[2];
+    TuSel s1;
+    TuSel q[0x58];
+    int tail;
+    int head;
+    u8 *e = ent;
+    int k;
+    FldCell *c;
+    int m;
+    u8 d;
+
+    head = 0;
+    k = tail = 0;
+    func_00118BC0(blk, 0x80);
+    func_00118950(out, 0x80, 0xFF);
+    *(u16 *)pos0 = ((TuEnt *)e)->cell;
+    c = fld_cell(h, pos0);
+    m = (u8)((e - TU_ENTS(c)) / 16);
+    s0.k = k;
+    s0.m = m;
+    *(u8 *)&q[tail++] = *(u8 *)&s0;
+    blk[k][m].on = 1;
+    out[k][m] = 0;
+    for (; head != tail; head++) {
+        TuEnt *ne;
+        TuBlk *cb;
+        u32 j;
+        FldCell *n;
+        TuFn *t;
+
+        d = out[k][m];
+        k = q[head].k;
+        m = q[head].m;
+        t = &D_0037C460[k];
+        *(u16 *)pos = c->f0->f4;
+        if (t->fn(h, pos, pos, t->arg) == 0) {
+            n = NULL;
+        } else {
+            n = fld_cell(h, pos);
+        }
+        ne = &((TuEnt *)n->f4)[m];
+        cb = &blk[k][m];
+        for (j = 0; j < 4; j++) {
+            TuFlag *f = &ne->fl[j];
+
+            if (f->on) {
+                int dir = D_0037C410[f->kind];
+
+                if (dir < 0 || dir >= 8 || (D_003775E0[0] & n->f18[dir])) {
+                    int nk = D_0037C150[k][f->kind];
+
+                    if (nk >= 0 && nk < 11) {
+                        u32 nm = f->b4;
+                        u8 nd = d + 1;
+
+                        if (nd < out[nk][nm]) {
+                            TuBlk *b;
+                            u8 jj;
+
+                            out[nk][nm] = nd;
+                            b = &blk[nk][nm];
+                            b->on = 1;
+                            if (head == 0) {
+                                jj = j;
+                            } else {
+                                jj = cb->j;
+                            }
+                            b->j = jj;
+                            s1.k = nk;
+                            s1.m = nm;
+                            q[tail++] = s1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 /* plan route r from .. to: straight when the goal is visible, else through the entries of one
    cell, of two neighbour cells (test k of func_0018F590) or of the start cell for test k */

@@ -94,7 +94,7 @@ typedef struct {
 extern u8 D_0036C630[];     /* .data in ItemModel.c's row: the alternate id of an effect */
 ModelInst *func_001C5B70(void);          /* ModelManager.c (global, not in ModelManager.h) */
 void func_00257A50(int k, void **a, void **b, void **c, BulletVec *p, BulletVec *d, Chara *o);
-                                         /* tu_00257480 (asm) */
+                                         /* tu_00257480.c */
 void func_00258570(void *a, void *b, void *c);  /* tu_00257480.c (HxFx *, HxFx *, HxSlot *) */
 
 void func_001FAEB0(void *a, void *b);    /* StgTexture.c (BulletHit *, unused) */
